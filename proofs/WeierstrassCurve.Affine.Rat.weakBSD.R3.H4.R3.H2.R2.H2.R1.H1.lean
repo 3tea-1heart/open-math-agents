@@ -8666,16 +8666,16 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
   have hp3ne : (3 : ZMod p) ≠ 0 := by
     intro h3; have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp ((ZMod.natCast_eq_zero_iff 3 p).mp h3); omega
   -- Define the three cubic Gauss periods `η₀, η₁, η₂ ∈ AddMonoidAlgebra ℤ (ZMod p)`
-  let η : Fin 3 → AddMonoidAlgebra ℤ (ZMod p) := fun j =>
+  let etaZ : Fin 3 → AddMonoidAlgebra ℤ (ZMod p) := fun j =>
     ∑ t : ZMod p, if t ≠ 0 ∧ chi3Ring hp hp3 ϖ hϖn t = omega1 ^ (j : ℕ) then AddMonoidAlgebra.single t 1 else 0
   let liftQ : AddMonoidAlgebra ℤ (ZMod p) →+* AddMonoidAlgebra (QuadRing 1) (ZMod p) :=
     mapCoeffRingHom (Int.castRingHom (QuadRing 1))
   let red3 : AddMonoidAlgebra ℤ (ZMod p) →+* AddMonoidAlgebra (ZMod 3) (ZMod p) :=
     mapCoeffRingHom (Int.castRingHom (ZMod 3))
   have hω_pow : omega1 ^ 0 = 1 ∧ omega1 ^ 1 = omega1 ∧ omega1 ^ 2 = ⟨0, -1⟩ := ⟨by decide, by decide, by decide⟩
-  have hη_Z : ∀ (j : Fin 3) (s : ZMod p), (η j).coeff s =
+  have hetaZ_Z : ∀ (j : Fin 3) (s : ZMod p), (etaZ j).coeff s =
       if s ≠ 0 ∧ chi3Ring hp hp3 ϖ hϖn s = omega1 ^ (j : ℕ) then (1 : ℤ) else 0 := fun j s => by
-    simp only [η, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    simp only [etaZ, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
     have hterm : ∀ t : ZMod p,
         (if t ≠ 0 ∧ chi3Ring hp hp3 ϖ hϖn t = omega1 ^ (j : ℕ) then AddMonoidAlgebra.single t (1 : ℤ) else 0).coeff s =
         if t = s then (if s ≠ 0 ∧ chi3Ring hp hp3 ϖ hϖn s = omega1 ^ (j : ℕ) then (1 : ℤ) else 0) else 0 := fun t => by
@@ -8691,11 +8691,11 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
     simp_rw [hterm]
     rw [Finset.sum_ite_eq' Finset.univ s, if_pos (Finset.mem_univ s)]
   have hG_eq : gaussSum (chi3Ring hp hp3 ϖ hϖn) =
-      liftQ (η 0 - η 2) + AddMonoidAlgebra.single (0 : ZMod p) omega1 * liftQ (η 1 - η 2) := by
+      liftQ (etaZ 0 - etaZ 2) + AddMonoidAlgebra.single (0 : ZMod p) omega1 * liftQ (etaZ 1 - etaZ 2) := by
     apply addMonoidAlgebra_ext; intro s
     rw [gaussSum_coeff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, single_zero_mul_apply,
       mapCoeffRingHom_coeff, mapCoeffRingHom_coeff, AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_sub,
-      Finsupp.sub_apply, Finsupp.sub_apply, hη_Z 0, hη_Z 1, hη_Z 2]
+      Finsupp.sub_apply, Finsupp.sub_apply, hetaZ_Z 0, hetaZ_Z 1, hetaZ_Z 2]
     by_cases hs : s = 0
     · subst hs; simp [chi3Ring_zero]
     · have hm := chi3Ring_mem_cubeUnits hp hp3 ϖ hϖn hs
@@ -8705,11 +8705,11 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
       · simp [hs, hω_pow]; decide
       · simp [hs, hω_pow]; decide
   have hGc_eq : gaussSum (fun t => (chi3Ring hp hp3 ϖ hϖn t).conj) =
-      liftQ (η 0 - η 2) + AddMonoidAlgebra.single (0 : ZMod p) omega1.conj * liftQ (η 1 - η 2) := by
+      liftQ (etaZ 0 - etaZ 2) + AddMonoidAlgebra.single (0 : ZMod p) omega1.conj * liftQ (etaZ 1 - etaZ 2) := by
     apply addMonoidAlgebra_ext; intro s
     rw [gaussSum_coeff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, single_zero_mul_apply,
       mapCoeffRingHom_coeff, mapCoeffRingHom_coeff, AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_sub,
-      Finsupp.sub_apply, Finsupp.sub_apply, hη_Z 0, hη_Z 1, hη_Z 2]
+      Finsupp.sub_apply, Finsupp.sub_apply, hetaZ_Z 0, hetaZ_Z 1, hetaZ_Z 2]
     by_cases hs : s = 0
     · subst hs; simp [chi3Ring_zero, QuadRing.conj]; rfl
     · have hm := chi3Ring_mem_cubeUnits hp hp3 ϖ hϖn hs
@@ -8733,11 +8733,11 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
     obtain ⟨_, h⟩ := chi3Ring_gauss_identities hp3 ϖ hϖn hϖp conjHom
     simpa [conjHom] using h
   -- Subtract: `3 * (η₀ - η₂)(η₁ - η₂)(η₀ - η₁) = -ϖ.im * (p - Φ)` in `AddMonoidAlgebra ℤ (ZMod p)`!
-  have hdiffZ : (η 0 - η 2) * (η 1 - η 2) * (η 0 - η 1) =
+  have hdiffZ : (etaZ 0 - etaZ 2) * (etaZ 1 - etaZ 2) * (etaZ 0 - etaZ 1) =
       AddMonoidAlgebra.single (0 : ZMod p) (-(ϖ.im / 3)) *
         (AddMonoidAlgebra.single (0 : ZMod p) (p : ℤ) - phiSum ℤ p) := by
     have hdiffQ : AddMonoidAlgebra.single (0 : ZMod p) ((3 : QuadRing 1) * (omega1 - omega1.conj)) *
-        liftQ ((η 0 - η 2) * (η 1 - η 2) * (η 0 - η 1)) =
+        liftQ ((etaZ 0 - etaZ 2) * (etaZ 1 - etaZ 2) * (etaZ 0 - etaZ 1)) =
         AddMonoidAlgebra.single (0 : ZMod p) (-(ϖ.im : QuadRing 1) * (omega1 - omega1.conj)) *
           liftQ (AddMonoidAlgebra.single (0 : ZMod p) (p : ℤ) - phiSum ℤ p) := by
       have hω_alg : ∀ A B : AddMonoidAlgebra (QuadRing 1) (ZMod p),
@@ -8763,7 +8763,7 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
           rw [h3s, ← AddMonoidAlgebra.single_sub, AddMonoidAlgebra.single_mul_single, zero_add]
         rw [hsub]
         linear_combination B ^ 3 * (h3 - h4) + 3 * A * B ^ 2 * (h1 - h2)
-      have hLHS := hω_alg (liftQ (η 0 - η 2)) (liftQ (η 1 - η 2))
+      have hLHS := hω_alg (liftQ (etaZ 0 - etaZ 2)) (liftQ (etaZ 1 - etaZ 2))
       rw [← hG_eq, ← hGc_eq, hG3, hGc3, ← map_sub, ← map_mul, ← map_mul] at hLHS
       have hsub_ϖ : (-ϖ : QuadRing 1) - (-ϖ.conj) = -(ϖ.im : QuadRing 1) * (omega1 - omega1.conj) := by
         apply QuadRing.ext
@@ -8773,7 +8773,7 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
           AddMonoidAlgebra.single (0 : ZMod p) (p : QuadRing 1) - phiSum (QuadRing 1) p := by
         simp only [liftQ, phiSum, map_sub, map_sum, mapCoeffRingHom_single, eq_intCast,
           Int.cast_natCast, map_one]
-      rw [show (η 0 - η 2) - (η 1 - η 2) = η 0 - η 1 by ring] at hLHS
+      rw [show (etaZ 0 - etaZ 2) - (etaZ 1 - etaZ 2) = etaZ 0 - etaZ 1 by ring] at hLHS
       rw [hlift_rhs, ← hLHS, ← sub_mul, ← AddMonoidAlgebra.single_sub, hsub_ϖ]
     apply addMonoidAlgebra_ext; intro s
     have hEq := congrArg (fun g : AddMonoidAlgebra (QuadRing 1) (ZMod p) => g.coeff s) hdiffQ
@@ -8789,23 +8789,23 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
     linarith
   -- Reduce `hdiffZ` modulo 3!
   have hdiff3 := congrArg red3 hdiffZ
-  have hη_app : ∀ (j : Fin 3) (t : ZMod p), (red3 (η j)).coeff t =
+  have hetaZ_app : ∀ (j : Fin 3) (t : ZMod p), (red3 (etaZ j)).coeff t =
       if t ≠ 0 ∧ chi3Ring hp hp3 ϖ hϖn t = omega1 ^ (j : ℕ) then (1 : ZMod 3) else 0 := fun j t => by
-    rw [mapCoeffRingHom_coeff, hη_Z j t]
+    rw [mapCoeffRingHom_coeff, hetaZ_Z j t]
     by_cases h : t ≠ 0 ∧ chi3Ring hp hp3 ϖ hϖn t = omega1 ^ (j : ℕ) <;> simp [h]
-  have hη_sum : red3 (η 0) + red3 (η 1) + red3 (η 2) = phiSum (ZMod 3) p - 1 := by
+  have hetaZ_sum : red3 (etaZ 0) + red3 (etaZ 1) + red3 (etaZ 2) = phiSum (ZMod 3) p - 1 := by
     apply addMonoidAlgebra_ext; intro s
     rw [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_sub,
       Finsupp.add_apply, Finsupp.add_apply, Finsupp.sub_apply, phiSum_coeff,
       AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
-      hη_app 0, hη_app 1, hη_app 2]
+      hetaZ_app 0, hetaZ_app 1, hetaZ_app 2]
     by_cases hs : s = 0
     · subst hs; simp
     · rw [if_neg (Ne.symm hs), sub_zero]
       have hm := chi3Ring_mem_cubeUnits hp hp3 ϖ hϖn hs
       simp only [cubeUnitFinset, Finset.mem_insert, Finset.mem_singleton] at hm
       rcases hm with h | h | h <;> rw [h] <;> simp [hs, hω_pow] <;> decide
-  set f3 := red3 (η 0) - red3 (η 1)
+  set f3 := red3 (etaZ 0) - red3 (etaZ 1)
   set S3 := phiSum (ZMod 3) p - 1
   have hchar3 : CharP (AddMonoidAlgebra (ZMod 3) (ZMod p)) 3 := addMonoidAlgebra_charP
   have h3zero : (3 : AddMonoidAlgebra (ZMod 3) (ZMod p)) = 0 := CharP.cast_eq_zero _ 3
@@ -8829,15 +8829,15 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
       · refine ⟨(g : ZMod p) ^ 2, pow_ne_zero 2 g.ne_zero, ?_⟩
         rw [sq, chi3Ring_mul, h]; decide
     have hsum0 : (∑ t : ZMod p, f3.coeff t) = 0 := by
-      have hsub : (∑ t : ZMod p, f3.coeff t) = (∑ t : ZMod p, (red3 (η 0)).coeff t) - ∑ t : ZMod p, (red3 (η 1)).coeff t := by
+      have hsub : (∑ t : ZMod p, f3.coeff t) = (∑ t : ZMod p, (red3 (etaZ 0)).coeff t) - ∑ t : ZMod p, (red3 (etaZ 1)).coeff t := by
         simp [f3, AddMonoidAlgebra.coeff_sub, Finset.sum_sub_distrib]
       rw [hsub]
-      have hbij : (∑ t : ZMod p, (red3 (η 0)).coeff t) = ∑ t : ZMod p, (red3 (η 1)).coeff t := by
+      have hbij : (∑ t : ZMod p, (red3 (etaZ 0)).coeff t) = ∑ t : ZMod p, (red3 (etaZ 1)).coeff t := by
         refine Finset.sum_bij (fun t _ => a * t) (fun _ _ => Finset.mem_univ _)
           (fun _ _ _ _ h => mul_left_cancel₀ ha0 h)
           (fun y _ => ⟨a⁻¹ * y, Finset.mem_univ _, by rw [← mul_assoc, mul_inv_cancel₀ ha0, one_mul]⟩)
           (fun t _ => ?_)
-        rw [hη_app 0, hη_app 1]
+        rw [hetaZ_app 0, hetaZ_app 1]
         have hiff : (t ≠ 0 ∧ chi3Ring hp hp3 ϖ hϖn t = omega1 ^ (0 : ℕ)) ↔
             (a * t ≠ 0 ∧ chi3Ring hp hp3 ϖ hϖn (a * t) = omega1 ^ (1 : ℕ)) := by
           rw [chi3Ring_mul, haω, hω_pow.1, hω_pow.2.1]
@@ -8857,12 +8857,12 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
     have hf3_eq : f3 = gaussSum (fun t => f3.coeff t) := by
       apply addMonoidAlgebra_ext; intro s; rw [gaussSum_coeff]
     rw [mul_comm, hf3_eq]; exact gaussSum_mul_phiSum hsum0
-  -- Algebraic reduction mod 3: `red3 ((η 0 - η 2)(η 1 - η 2)(η 0 - η 1)) = f3 - f3 ^ 3`!
-  have hLHS3 : red3 ((η 0 - η 2) * (η 1 - η 2) * (η 0 - η 1)) = f3 - f3 ^ 3 := by
-    have h1 : red3 (η 0) - red3 (η 2) = -f3 - S3 := by
-      linear_combination -hη_sum + red3 (η 0) * h3zero
-    have h2 : red3 (η 1) - red3 (η 2) = f3 - S3 := by
-      linear_combination -hη_sum + red3 (η 1) * h3zero
+  -- Algebraic reduction mod 3: `red3 ((etaZ 0 - etaZ 2)(etaZ 1 - etaZ 2)(etaZ 0 - etaZ 1)) = f3 - f3 ^ 3`!
+  have hLHS3 : red3 ((etaZ 0 - etaZ 2) * (etaZ 1 - etaZ 2) * (etaZ 0 - etaZ 1)) = f3 - f3 ^ 3 := by
+    have h1 : red3 (etaZ 0) - red3 (etaZ 2) = -f3 - S3 := by
+      linear_combination -hetaZ_sum + red3 (etaZ 0) * h3zero
+    have h2 : red3 (etaZ 1) - red3 (etaZ 2) = f3 - S3 := by
+      linear_combination -hetaZ_sum + red3 (etaZ 1) * h3zero
     have hSf : S3 * f3 = -f3 := by
       dsimp only [S3]; rw [sub_mul, one_mul, hphi_f3, zero_sub]
     have hS2f : S3 ^ 2 * f3 = f3 := by
@@ -8870,11 +8870,11 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
     rw [map_mul, map_mul, map_sub, map_sub, map_sub, h1, h2]
     calc (-f3 - S3) * (f3 - S3) * f3 = S3 ^ 2 * f3 - f3 ^ 3 := by ring
       _ = f3 - f3 ^ 3 := by rw [hS2f]
-  -- Frobenius on `red3 (η j)` in characteristic 3!
-  have hη_cube : ∀ (j : Fin 3) (c : Fin 3), chi3Ring hp hp3 ϖ hϖn 3 = omega1 ^ (c : ℕ) →
-      (red3 (η j)) ^ 3 = red3 (η (j + c)) := by
+  -- Frobenius on `red3 (etaZ j)` in characteristic 3!
+  have hetaZ_cube : ∀ (j : Fin 3) (c : Fin 3), chi3Ring hp hp3 ϖ hϖn 3 = omega1 ^ (c : ℕ) →
+      (red3 (etaZ j)) ^ 3 = red3 (etaZ (j + c)) := by
     intro j c hc
-    conv_lhs => rw [addMonoidAlgebra_eq_sum_single (red3 (η j))]
+    conv_lhs => rw [addMonoidAlgebra_eq_sum_single (red3 (etaZ j))]
     have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
     rw [finset_sum_pow_char]
     simp_rw [single_pow]
@@ -8885,11 +8885,11 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
       constructor
       · intro h; rw [← h, ← mul_assoc, inv_mul_cancel₀ hp3ne, one_mul]
       · intro h; rw [h, ← mul_assoc, mul_inv_cancel₀ hp3ne, one_mul]
-    have hsum : (∑ t : ZMod p, if (3 : ZMod p) * t = s then (red3 (η j)).coeff t ^ 3 else 0) =
-        ∑ t : ZMod p, if t = (3 : ZMod p)⁻¹ * s then (red3 (η j)).coeff t ^ 3 else 0 :=
+    have hsum : (∑ t : ZMod p, if (3 : ZMod p) * t = s then (red3 (etaZ j)).coeff t ^ 3 else 0) =
+        ∑ t : ZMod p, if t = (3 : ZMod p)⁻¹ * s then (red3 (etaZ j)).coeff t ^ 3 else 0 :=
       Finset.sum_congr rfl fun t _ => by simp [hiff t]
     rw [hsum, Finset.sum_ite_eq' Finset.univ ((3 : ZMod p)⁻¹ * s), if_pos (Finset.mem_univ _),
-      ZMod.pow_card, hη_app j, hη_app (j + c)]
+      ZMod.pow_card, hetaZ_app j, hetaZ_app (j + c)]
     have hcond_iff : ((3 : ZMod p)⁻¹ * s ≠ 0 ∧ chi3Ring hp hp3 ϖ hϖn ((3 : ZMod p)⁻¹ * s) = omega1 ^ (j : ℕ)) ↔
         (s ≠ 0 ∧ chi3Ring hp hp3 ϖ hϖn s = omega1 ^ ((j + c : Fin 3) : ℕ)) := by
       have hω3 : omega1 ^ 3 = 1 := by decide
@@ -8935,23 +8935,23 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
   have hm3 := chi3Ring_mem_cubeUnits hp hp3 ϖ hϖn hp3ne
   simp only [cubeUnitFinset, Finset.mem_insert, Finset.mem_singleton] at hm3
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  have hf3_cube : f3 ^ 3 = (red3 (η 0)) ^ 3 - (red3 (η 1)) ^ 3 := by
+  have hf3_cube : f3 ^ 3 = (red3 (etaZ 0)) ^ 3 - (red3 (etaZ 1)) ^ 3 := by
     dsimp only [f3]; rw [sub_eq_add_neg, add_pow_char, neg_eq_neg_one_mul, mul_pow]
     have : (-1 : AddMonoidAlgebra (ZMod 3) (ZMod p)) ^ 3 = -1 := by ring
     rw [this]; ring
   rcases hm3 with h3 | h3 | h3
   · have hc0 : chi3Ring hp hp3 ϖ hϖn 3 = omega1 ^ ((0 : Fin 3) : ℕ) := h3
     have h0 : f3 - f3 ^ 3 = 0 := by
-      rw [hf3_cube, hη_cube 0 0 hc0, hη_cube 1 0 hc0]; simp [f3]
+      rw [hf3_cube, hetaZ_cube 0 0 hc0, hetaZ_cube 1 0 hc0]; simp [f3]
     rw [h0, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hF_at1
     have hdiv3 : (3 : ℤ) ∣ (ϖ.im / 3) := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 3).mp hF_at1.symm
     have hmod0 : (ϖ.im / 3 % 3).toNat = 0 := by omega
     rw [h3, hmod0, pow_zero]; rfl
   · have hc1 : chi3Ring hp hp3 ϖ hϖn 3 = omega1 ^ ((1 : Fin 3) : ℕ) := h3
     have h1 : f3 - f3 ^ 3 = phiSum (ZMod 3) p - 1 := by
-      rw [hf3_cube, hη_cube 0 1 hc1, hη_cube 1 1 hc1, show (0 : Fin 3) + 1 = 1 by decide,
+      rw [hf3_cube, hetaZ_cube 0 1 hc1, hetaZ_cube 1 1 hc1, show (0 : Fin 3) + 1 = 1 by decide,
         show (1 : Fin 3) + 1 = 2 by decide]
-      linear_combination hη_sum - red3 (η 1) * h3zero
+      linear_combination hetaZ_sum - red3 (etaZ 1) * h3zero
     rw [h1, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, phiSum_coeff, AddMonoidAlgebra.one_def,
       AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
       if_neg (zero_ne_one : (0 : ZMod p) ≠ 1), sub_zero] at hF_at1
@@ -8962,9 +8962,9 @@ private lemma chi3Ring_three {p : ℕ} [Fact p.Prime] (hp3 : p % 3 = 1)
   · have hc2 : chi3Ring hp hp3 ϖ hϖn 3 = omega1 ^ ((2 : Fin 3) : ℕ) := by
       rw [h3]; exact (show omega1 ^ ((2 : Fin 3) : ℕ) = ⟨0, -1⟩ by decide).symm
     have h2 : f3 - f3 ^ 3 = -(phiSum (ZMod 3) p - 1) := by
-      rw [hf3_cube, hη_cube 0 2 hc2, hη_cube 1 2 hc2, show (0 : Fin 3) + 2 = 2 by decide,
+      rw [hf3_cube, hetaZ_cube 0 2 hc2, hetaZ_cube 1 2 hc2, show (0 : Fin 3) + 2 = 2 by decide,
         show (1 : Fin 3) + 2 = 0 by decide]
-      linear_combination -hη_sum + red3 (η 0) * h3zero
+      linear_combination -hetaZ_sum + red3 (etaZ 0) * h3zero
     rw [h2, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
       phiSum_coeff, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
       if_neg (zero_ne_one : (0 : ZMod p) ≠ 1), sub_zero] at hF_at1
