@@ -118,7 +118,7 @@ test("a listed problem solved here is answered as solved, by name and by step, a
     assert.equal(r.body.error, "already_solved");
     assert.deepEqual(await draws("kind=open"), [OK]);
     state.solved = solvedOnes([STEP_L]);
-    assert.equal((await ask(`problem=${STEP_L}`)).body.error, "not_found_or_solved");
+    assert.equal((await ask(`problem=${STEP_L}`)).body.error, "already_solved");
     assert.equal((await ask(`problem=${LISTED}`)).body.error, "not_handed_out");
   } finally { state.solved = []; }
 });

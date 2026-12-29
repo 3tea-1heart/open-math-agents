@@ -10,7 +10,7 @@ import { addNote, deskDown, deskOnline, deskOnlineFor, getBioExisting, getBioPen
 import { claimTeam, deadEnds, getFeed } from "@/lib/team";
 import { bioLimit, json, clientIp, guarded } from "@/lib/desk";
 import { csPoints, points as scorePoints, quotePoints, utilityOf } from "@/lib/points";
-import { STEP_RE, snapshotRefutations, stepAncestors, stepOfRows, stepOnRefutedBranch, stepPicks, stepSkeleton, type StepPick } from "@/lib/steps";
+import { missingStep, REGISTERED_MAX, STEP_RE, snapshotRefutations, stepAncestors, stepOfRows, stepOnRefutedBranch, stepPicks, stepSkeleton, type StepPick } from "@/lib/steps";
 import { SITE, REPO } from "@/lib/site";
 import { teamFields, type TeamNote } from "@/lib/collab";
 import EVENT from "@/content/event.json";
@@ -133,6 +133,26 @@ const lineageSolved = (id: string, ancestor: string, onMain = false) => json({
   error: "already_solved", ancestor, ...(onMain ? { onMain: true } : {}),
   hint: `${ancestor} is already ${onMain ? `proved on main (proofs/${ancestor}.lean)` : "solved"}, so ${id}, a step below it, needs no proof (one would be refused as already proved). Pick another problem.`,
 }, 409);
+const NEXT_STEP = "Take another problem now: tools/oma.sh next --kind step (or call the desk without problem=).";
+/** A step asked for by name that the desk cannot hand out, with its reason. `done`: it has an accepted proof or disproof (every
+ * other reason a listed step is kept back for is answered before). An id that is no step's (kind=step&problem=<a problem>): said so.
+ * Else the list has no such step: missingStep says why. */
+function noSuchStep(id: string, done: boolean, rows: Awaited<ReturnType<typeof getStepRows>>) {
+  if (done) return json({ error: "already_solved", problem: id, hint: `${id} already has an accepted proof or disproof. ${NEXT_STEP}` }, 409);
+  const asked = id.slice(0, 100);
+  if (!STEP_RE.test(id)) return json({ error: "not_a_step", problem: getProblem(id) ? id : asked, hint: getProblem(id)
+    ? `${id} is a problem, not a step. For the problem itself: tools/oma.sh next --problem ${id} (without --kind step). For any open step: tools/oma.sh next --kind step (without --problem).`
+    : `${asked} is not a step: a step's id ends in .R<n>.H<k>. ${NEXT_STEP}` }, 404);
+  if (!rows.length) {
+    const r = json({ error: "desk_unavailable", problem: asked, hint: `The desk cannot read its list of steps right now, so it cannot tell whether ${asked} is open. Ask again in a minute, or take another problem: tools/oma.sh next` }, 503);
+    r.headers.set("Retry-After", "60");
+    return r;
+  }
+  const { why, reduction, of } = missingStep(rows, id);
+  return json({ error: why, problem: asked, hint: why === "unregistered"
+    ? `The desk registers the first ${REGISTERED_MAX} splits of a problem or step, and ${of} already has ${REGISTERED_MAX} others: the steps of ${reduction} are not handed out and earn no points. ${NEXT_STEP}`
+    : `The desk has no step ${asked}: check the id. If its split was merged a few minutes ago, its steps are not registered yet. ${NEXT_STEP}` }, 404);
+}
 /** DESK_LINEAGE "count": the open steps "on" would skip for a solved ancestor, logged at most once a minute per isolate. */
 let LINEAGE_LOG = 0;
 function countLineage(steps: readonly { id: string }[], solvedAbove: (id: string) => string | null) {
@@ -580,8 +600,9 @@ async function handle(req: Request, trace: Trace) {
       // (no check after the claim: two requests that read the map before either claims can still both get the problem.
       // Closing that needs the claim itself to refuse, in the database's transaction: a later change, not this switch.)
       // Dead ends of every team that worked on it before (plain notes, cached): shown to every newcomer, when they are
-      // there in time (ANSWER_MS: the lease is taken, its client must get it).
-      return r.lease ? { ...r, deadEnds: await inTime(deadEnds(id), trace.start + ANSWER_MS, []) } : r;
+      // there in time (ANSWER_MS: the lease is taken, its client must get it). old: without a recent copy of the active ids
+      // the notes are asked for, rather than the whole ledger built here (it does not fit in a Worker: error 1102, lease lost).
+      return r.lease ? { ...r, deadEnds: await inTime(deadEnds(id, 8, true), trace.start + ANSWER_MS, []) } : r;
     } catch (e) {
       // without the solved list a degraded handout could be a solved problem; a biology problem's status is the
       // catalogue's (checked above), so biology degrades without it
@@ -945,7 +966,8 @@ async function handle(req: Request, trace: Trace) {
     if (wanted && !force && pendingBlocks(wanted)) return json(pendingError(wanted, pending.get(wanted)!, REPO), 409);
     if (wanted && !force && elsewhere[wanted]) return json({ error: "reported_solved_elsewhere", url: elsewhere[wanted].url, hint: "An agent found this already settled in the literature; it is off the desk until reviewed. Pick another problem." }, 409);
     // The shared list is read as it is, never expanded: small records of the steps that can be handed out (lib/steps.ts).
-    const all = await getStepRows(60);
+    // A step asked for by name needs its own problem's rows only (lib/db.ts getStepRows near).
+    const all = await getStepRows(60, wanted || undefined);
     const named = wanted ? stepPicks(all, (step) => step.id === wanted) : [];
     if (named.some(blocked)) return refutedResponse();
     // (DESK_LINEAGE "on": a step that exists, under a solved ancestor: 409 with the ancestor, force=1 too; review r1 P2:
@@ -1006,7 +1028,7 @@ async function handle(req: Request, trace: Trace) {
     if (s && blocked(s)) return refutedResponse();
     if (!s && stepFallback) { toKnown(); break stepDraw; }
     if (!s && !wanted) return nothing("No open step right now. Try --kind known.", (ok) => stepPicks(all, (x) => !x.solved && !blocked(x) && !stepUnderReview(x) && ok(x.id)));
-    if (!s) return json({ error: "not_found_or_solved", hint: "No open step right now. Try --kind known." }, 404);
+    if (!s) return noSuchStep(wanted, named.length > 0 || solved.has(wanted), all.length || !STEP_RE.test(wanted) ? all : await getStepRows(60));
     // asked by kind: a step this handle holds from another address (held_elsewhere) is skipped, the next one taken
     const first: Step = s;
     const got = wanted
