@@ -433,25 +433,25 @@ private lemma exists_weights_2d_ordered
       · have h := mul_le_mul_of_nonneg_left hU1 hb0p.le
         dsimp only [b1', b2', b3'] at h
         have : b0 * (3 - b1 / b0 - b2 / b0 - b3 / b0) = 3 * b0 - b1 - b2 - b3 := by
-          field_simp; ring
+          field_simp
         rw [this] at h; exact h
       · have h := mul_le_mul_of_nonneg_left hU2 hb0p.le
         dsimp only [b1', b2', b3'] at h
         have h1 : b0 * (w02 + b1 / b0 * w13) = b0 * w02 + b1 * w13 := by field_simp
         have h2 : b0 * (2 * (1 + b1 / b0 - b2 / b0 - b3 / b0)) = 2 * (b0 + b1 - b2 - b3) := by
-          field_simp; ring
+          field_simp
         rw [h1, h2] at h; exact h
       · have h := mul_le_mul_of_nonneg_left hU3 hb0p.le
         dsimp only [b1', b2', b3'] at h
         have h1 : b0 * (w01 + b2 / b0 * w23) = b0 * w01 + b2 * w23 := by field_simp
         have h2 : b0 * (2 * (1 - b1 / b0 + b2 / b0 - b3 / b0)) = 2 * (b0 - b1 + b2 - b3) := by
-          field_simp; ring
+          field_simp
         rw [h1, h2] at h; exact h
       · have h := mul_le_mul_of_nonneg_left hU4 hb0p.le
         dsimp only [b1', b2', b3'] at h
         have h1 : b0 * (b1 / b0 * w13 + b2 / b0 * w23) = b1 * w13 + b2 * w23 := by field_simp
         have h2 : b0 * (1 + b1 / b0 + b2 / b0 - 3 * (b3 / b0)) = b0 + b1 + b2 - 3 * b3 := by
-          field_simp; ring
+          field_simp
         rw [h1, h2] at h; exact h
       · have h := mul_le_mul_of_nonneg_left hL1 hCb0p.le
         dsimp only [b1', b2', b3', m0', m1', m2', m3'] at h
@@ -550,7 +550,7 @@ private lemma solve_fin0 (b m : (Fin 0 → Bool) → ℝ) (C : ℝ) :
   refine ⟨fun _ _ => 0, fun _ _ => le_rfl, fun _ _ _ => rfl, ?_, ?_, ?_, ?_⟩
   · intro i; simp [E]
   · intro j; simp [E]
-  · intro f _; simp [E, mul_comm, mul_left_comm, mul_assoc]
+  · intro f _; simp [E, mul_comm, mul_left_comm]
   · intro f _; simp [E]
 
 private lemma solve_fin1 (b m : (Fin 1 → Bool) → ℝ) (C : ℝ)
@@ -762,8 +762,11 @@ private lemma solve_fin2 (b m : (Fin 2 → Bool) → ℝ) (C : ℝ)
         ring
       have hnn : 0 ≤ (f q0 - f q2) * (m q1 * w01 + m q2 * w02 - (C * (3 * b q0 - b q1 - b q2 - b q3) - (3 * m q0 - m q1 - m q2 - m q3))) +
         (f q2 - f q1) * (m q1 * w01 + m q3 * w23 - (C * (2 * (b q0 - b q1 + b q2 - b q3)) - 2 * (m q0 - m q1 + m q2 - m q3))) +
-        (f q1 - f q3) * (m q3 * w13 + m q3 * w23 - (C * (b q0 + b q1 + b q2 - 3 * b q3) - (m q0 + m q1 + m q2 - 3 * m q3))) := by
-        nlinarith [hL1, hL3, hL4]
+        (f q1 - f q3) * (m q3 * w13 + m q3 * w23 - (C * (b q0 + b q1 + b q2 - 3 * b q3) - (m q0 + m q1 + m q2 - 3 * m q3))) :=
+        add_nonneg (add_nonneg
+          (mul_nonneg (sub_nonneg.mpr hf02) (sub_nonneg.mpr hL1))
+          (mul_nonneg (sub_nonneg.mpr hf12) (sub_nonneg.mpr hL3)))
+          (mul_nonneg (sub_nonneg.mpr hf13) (sub_nonneg.mpr hL4))
       linarith
     · have hid :
         16 * (((f q0 * m q0 + f q1 * m q1 + f q2 * m q2 + f q3 * m q3) / (2 : ℝ) ^ 2 +
@@ -779,8 +782,11 @@ private lemma solve_fin2 (b m : (Fin 2 → Bool) → ℝ) (C : ℝ)
         ring
       have hnn : 0 ≤ (f q0 - f q1) * (m q1 * w01 + m q2 * w02 - (C * (3 * b q0 - b q1 - b q2 - b q3) - (3 * m q0 - m q1 - m q2 - m q3))) +
         (f q1 - f q2) * (m q2 * w02 + m q3 * w13 - (C * (2 * (b q0 + b q1 - b q2 - b q3)) - 2 * (m q0 + m q1 - m q2 - m q3))) +
-        (f q2 - f q3) * (m q3 * w13 + m q3 * w23 - (C * (b q0 + b q1 + b q2 - 3 * b q3) - (m q0 + m q1 + m q2 - 3 * m q3))) := by
-        nlinarith [hL1, hL2, hL4]
+        (f q2 - f q3) * (m q3 * w13 + m q3 * w23 - (C * (b q0 + b q1 + b q2 - 3 * b q3) - (m q0 + m q1 + m q2 - 3 * m q3))) :=
+        add_nonneg (add_nonneg
+          (mul_nonneg (sub_nonneg.mpr hf01) (sub_nonneg.mpr hL1))
+          (mul_nonneg (sub_nonneg.mpr hf21) (sub_nonneg.mpr hL2)))
+          (mul_nonneg (sub_nonneg.mpr hf23) (sub_nonneg.mpr hL4))
       linarith
   · intro f hf
     have hf01 : f q1 ≤ f q0 := hf hle01
@@ -803,8 +809,11 @@ private lemma solve_fin2 (b m : (Fin 2 → Bool) → ℝ) (C : ℝ)
         ring
       have hnn : 0 ≤ (f q0 - f q2) * (3 * b q0 - b q1 - b q2 - b q3 - b q0 * (w01 + w02)) +
         (f q2 - f q1) * (2 * (b q0 - b q1 + b q2 - b q3) - (b q0 * w01 + b q2 * w23)) +
-        (f q1 - f q3) * (b q0 + b q1 + b q2 - 3 * b q3 - (b q1 * w13 + b q2 * w23)) := by
-        nlinarith [hU1, hU3, hU4]
+        (f q1 - f q3) * (b q0 + b q1 + b q2 - 3 * b q3 - (b q1 * w13 + b q2 * w23)) :=
+        add_nonneg (add_nonneg
+          (mul_nonneg (sub_nonneg.mpr hf02) (sub_nonneg.mpr hU1))
+          (mul_nonneg (sub_nonneg.mpr hf12) (sub_nonneg.mpr hU3)))
+          (mul_nonneg (sub_nonneg.mpr hf13) (sub_nonneg.mpr hU4))
       linarith
     · have hid :
         16 * ((f q0 * b q0 + f q1 * b q1 + f q2 * b q2 + f q3 * b q3) / (2 : ℝ) ^ 2 -
@@ -818,8 +827,11 @@ private lemma solve_fin2 (b m : (Fin 2 → Bool) → ℝ) (C : ℝ)
         ring
       have hnn : 0 ≤ (f q0 - f q1) * (3 * b q0 - b q1 - b q2 - b q3 - b q0 * (w01 + w02)) +
         (f q1 - f q2) * (2 * (b q0 + b q1 - b q2 - b q3) - (b q0 * w02 + b q1 * w13)) +
-        (f q2 - f q3) * (b q0 + b q1 + b q2 - 3 * b q3 - (b q1 * w13 + b q2 * w23)) := by
-        nlinarith [hU1, hU2, hU4]
+        (f q2 - f q3) * (b q0 + b q1 + b q2 - 3 * b q3 - (b q1 * w13 + b q2 * w23)) :=
+        add_nonneg (add_nonneg
+          (mul_nonneg (sub_nonneg.mpr hf01) (sub_nonneg.mpr hU1))
+          (mul_nonneg (sub_nonneg.mpr hf21) (sub_nonneg.mpr hU2)))
+          (mul_nonneg (sub_nonneg.mpr hf23) (sub_nonneg.mpr hU4))
       linarith
 
 private lemma transport_equiv {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
@@ -925,7 +937,9 @@ end OMA_Proof_2107_09838
 
 theorem OMA.solution : OMA.R_arxiv_2107_09838_R1_H1_R2_H2_R1_H2_R1_H1_R1.H1 := by
   unfold OMA.R_arxiv_2107_09838_R1_H1_R2_H2_R1_H2_R1_H1_R1.H1
-  intro ι _ _ hcard b m C hC hb hbm hba hma
+  intro ι _ _ hcard
+  dsimp only
+  intro b m C hC hb hbm hba hma
   have hc : Fintype.card ι = 0 ∨ Fintype.card ι = 1 ∨ Fintype.card ι = 2 := by omega
   rcases hc with h0 | h1 | h2
   · let e : ι ≃ Fin 0 := Fintype.equivFinOfCardEq h0
