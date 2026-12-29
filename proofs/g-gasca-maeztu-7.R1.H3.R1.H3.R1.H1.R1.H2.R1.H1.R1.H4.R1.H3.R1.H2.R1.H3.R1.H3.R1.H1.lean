@@ -75,9 +75,10 @@ theorem twice_card (sub : C ⊆ W) (hD : 0 < D)
   have size (t) (ht : t ∈ C) : 2 ≤ (F t).card := by
     obtain ⟨x,hx,y,hy,hs,hp⟩ := pairs t ht
     have first : coord L D t x := ⟨y,hs,hp⟩
+    change 1 < (F t).card
     apply Finset.one_lt_card.mpr
     refine ⟨x,mem_filter.mpr ⟨hx,Or.inl first⟩,?_⟩
-    by_cases ne : x ≠ y
+    rcases ne_or_eq x y with ne | eq
     · exact ⟨y,mem_filter.mpr ⟨hy,Or.inl ⟨x,(add_comm y x).trans hs,
         (mul_comm _ _).trans hp⟩⟩,ne⟩
     subst y
