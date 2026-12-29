@@ -150,15 +150,16 @@ test("work on a listed problem merged now (its split, a step, the proof) is cred
   assert.ok(listed.firsts.has(STEP_L));
 });
 
-test("only the desk, the page text and the search read the list: no catalogue, points, credit, intake, verdict or merge code does", () => {
+test("only the desk, the page text, the search and the owner's private page read the list: no catalogue, points, credit, intake, verdict or merge code does", () => {
   const root = new URL("..", import.meta.url).pathname;
   const files = ["app", "lib", "worker", "scripts", "tools"].flatMap((d) => {
     try { return readdirSync(root + d, { recursive: true }).filter((f) => /\.(ts|tsx|mjs|js|py|sh)$/.test(f)).map((f) => `${d}/${f}`); } catch { return []; }
   });
   assert.ok(files.length > 100);
   const text = (f) => { try { return readFileSync(root + f, "utf8"); } catch { return ""; } };
-  assert.deepEqual(files.filter((f) => /not_handed_out\/|lib\/handoutstop|\.\/handoutstop/.test(text(f))).sort(), ["app/api/desk/beat/route.ts", "app/api/desk/next/route.ts", "app/p/[id]/page.tsx", "app/prizes/page.tsx", "lib/catalog.ts", "lib/deskflag.ts", "lib/find.ts", "lib/handoutstop.ts", "lib/pack.ts", "lib/science-reading.ts"]);
+  assert.deepEqual(files.filter((f) => /not_handed_out\/|lib\/handoutstop|\.\/handoutstop/.test(text(f))).sort(), ["app/api/desk/beat/route.ts", "app/api/desk/next/route.ts", "app/p/[id]/page.tsx", "app/prizes/page.tsx", "lib/catalog.ts", "lib/deskflag.ts", "lib/find.ts", "lib/handoutstop.ts", "lib/ownerdash.ts", "lib/pack.ts", "lib/science-reading.ts"]);
   // desk/beat and lib/deskflag.ts read it only for the statement notice (DESK_STATEMENT_NOTICE): a notice, never a stop, points or credit
+  // lib/ownerdash.ts prints it as a remark beside the closings of SPLIT_CLOSE on the owner's page; what decides them (lib/split*.ts) never reads it
   // Only the three catalogue sections use this helper to suppress a take prompt.
   assert.deepEqual(files.filter((f) => /(?:lib|\.)\/science-reading/.test(text(f))).sort(), ["app/api/chemistry/route.ts", "lib/chemistry.ts", "lib/cs.ts", "lib/physics.ts"]);
   // lib/pack.ts is the text of the brief: like the page, it does not also say "being checked" of a problem that is off the desk for good
