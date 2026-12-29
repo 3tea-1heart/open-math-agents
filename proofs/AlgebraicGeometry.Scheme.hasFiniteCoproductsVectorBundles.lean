@@ -2,11 +2,9 @@ import FormalConjectures.Paper.HartshorneConjecture
 import Mathlib
 
 /-
-Direct sums of bundles. Construct the binary cofan in the induced category
-itself and use the universal property for carriers to define its desc.
-This avoids introducing or lifting along a fully faithful functor.
-The rank calculations and the empty free sheaf use the previous proof,
-originally credited to @Minimisthupper.
+Adapted from @Brian-Otten and the earlier proof credited to @Minimisthupper.
+Build the sum bundle on the common refinement of the two trivializing covers.
+The carrier coproduct gives the universal maps. The empty basis gives the initial object.
 -/
 -- Source: https://stacks.math.columbia.edu/tag/01C5
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/49937e713954df6c7fa7e3d9d683fa31c0ea0b5c/proofs/AlgebraicGeometry.Scheme.hasFiniteCoproductsVectorBundles.lean (via LTS Wiki)
@@ -41,10 +39,11 @@ private def restrictTrivialization {M : S.Modules} (D : M.FiniteRankVectorBundle
     (overMap S.ringCatSheaf f).mapIso (D.locallyFree i) ≪≫
     (mapFreeIso (overMap S.ringCatSheaf f) _ (overMapUnitIso f).symm).symm
 
-private lemma coprod_rank {M N : S.Modules} {m n : ℕ}
-    (hM : IsVectorBundleWithRank (J := Opens.grothendieckTopology S) M m)
-    (hN : IsVectorBundleWithRank (J := Opens.grothendieckTopology S) N n) :
-    IsVectorBundleWithRank (J := Opens.grothendieckTopology S) (M ⨿ N) (m + n) := by
+private lemma sumRank (X Y : S.VectorBundles) :
+    IsVectorBundleWithRank (J := Opens.grothendieckTopology S)
+      (X.carrier ⨿ Y.carrier) (X.rank + Y.rank) := by
+  obtain ⟨M,m,hM⟩ := X
+  obtain ⟨N,n,hN⟩ := Y
   obtain ⟨DM, hDM⟩ := hM.exists_vector_bundle_data
   obtain ⟨DN, hDN⟩ := hN.exists_vector_bundle_data
   have := DM.finite
@@ -65,12 +64,10 @@ private lemma coprod_rank {M N : S.Modules} {m n : ℕ}
   simp [D, Nat.card_sum, hDM, hDN]
 
 private lemma finite_sums : HasFiniteCoproducts S.VectorBundles := by
-  refine @CategoryTheory.hasFiniteCoproducts_of_has_binary_and_initial S.VectorBundles _ ?_ ?_
+  refine @hasFiniteCoproducts_of_has_binary_and_initial S.VectorBundles _ ?_ ?_
   · refine @hasBinaryCoproducts_of_hasColimit_pair S.VectorBundles _ ?_
     intro X Y
-    let B : S.VectorBundles :=
-      ⟨X.carrier ⨿ Y.carrier, X.rank + Y.rank,
-        coprod_rank S X.isLocallyFreeFiniteConstantRank Y.isLocallyFreeFiniteConstantRank⟩
+    let B : S.VectorBundles := ⟨X.carrier ⨿ Y.carrier, _, sumRank S X Y⟩
     refine ⟨⟨BinaryCofan.mk (⟨coprod.inl⟩ : X ⟶ B) (⟨coprod.inr⟩ : Y ⟶ B),
       BinaryCofan.isColimitMk (fun s => ⟨coprod.desc s.inl.hom s.inr.hom⟩)
         (fun s => InducedCategory.hom_ext (coprod.inl_desc ..))
@@ -85,7 +82,7 @@ private lemma finite_sums : HasFiniteCoproducts S.VectorBundles := by
     have (Y : S.VectorBundles) : Unique (Z ⟶ Y) := (e Y).unique
     exact hasInitial_of_unique Z
 
-theorem OMA.solution : type_of% @AlgebraicGeometry.Scheme.hasFiniteCoproductsVectorBundles := by
-  exact finite_sums
+theorem OMA.solution : type_of% @AlgebraicGeometry.Scheme.hasFiniteCoproductsVectorBundles :=
+  finite_sums
 
 end
