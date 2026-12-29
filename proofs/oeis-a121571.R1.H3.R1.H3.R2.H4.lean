@@ -1101,130 +1101,96 @@ namespace PrimeWindows
 open Finset Columns121571 OMA.S_oeis_a121571
 open scoped Classical
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private noncomputable def r7Tabs : List (List ℕ) :=
-  eval% (suggest 7 (720000000-1) [68, 76, 82, 88, 94, 100, 106, 114])
+def stepList (t b n : ℕ) (s : List ℕ) : List ℕ :=
+  (List.range (t + 1)).map fun k =>
+    match k with
+    | 0 => 1
+    | k' + 1 =>
+      if n < k' then 0
+      else
+        let len := room t b (n + 1) (k' + 1)
+        if len = 0 then 0
+        else appendRow len (w n - w k') (readAt s (k' + 1)) (readAt s k')
 
-private noncomputable def r7At68 : List ℕ := r7Tabs[0]?.getD []
+def advanceList (t b n : ℕ) : ℕ → List ℕ → List ℕ
+  | 0, s => s
+  | i + 1, s => advanceList t b (n + 1) i (stepList t b n s)
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r7Proof68 : Stage 7 (720000000-1) 68 r7At68 :=
-  by decide +kernel
+theorem stepList_stage {t b n : ℕ} {s : List ℕ} (p : Stage t b n s) :
+    Stage t b (n + 1) (stepList t b n s) := by
+  intro i hi
+  unfold readAt stepList
+  rw [List.getElem?_map, List.getElem?_range i.isLt]
+  simp only [Option.map_some, Option.getD_some]
+  cases hk : i.val with
+  | zero => simp [db]
+  | succ k' =>
+    simp only []
+    rw [db]
+    by_cases h1 : n < k'
+    · simp [h1]
+    · simp only [h1, ↓reduceIte]
+      by_cases h2 : room t b (n + 1) (k' + 1) = 0
+      · simp [h2]
+      · simp only [h2, ↓reduceIte]
+        have p1 : readAt s (k' + 1) = db t b n (k' + 1) :=
+          p ⟨k' + 1, by omega⟩ (by dsimp; omega)
+        have p0 : readAt s k' = db t b n k' :=
+          p ⟨k', by omega⟩ (by dsimp; omega)
+        rw [p1, p0]
 
-private noncomputable def r7At76 : List ℕ := r7Tabs[1]?.getD []
+theorem advanceList_stage {t b n : ℕ} :
+    ∀ (m : ℕ) {s : List ℕ}, Stage t b n s → Stage t b (n + m) (advanceList t b n m s)
+  | 0, s, p => by simpa [advanceList] using p
+  | m + 1, s, p => by
+    simpa [advanceList, Nat.add_assoc, Nat.add_comm 1 m] using
+      advanceList_stage m (stepList_stage p)
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r7Proof76 : Stage 7 (720000000-1) 76 r7At76 :=
-  next_stage r7Proof68 76 r7At76 (by decide) (by decide +kernel)
+theorem stage_zero (t b : ℕ) : Stage t b 0 [1] := by
+  intro i _
+  cases hk : i.val with
+  | zero => simp [readAt, db]
+  | succ k' => simp [readAt, db]
 
-private noncomputable def r7At82 : List ℕ := r7Tabs[2]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r7Proof82 : Stage 7 (720000000-1) 82 r7At82 :=
-  next_stage r7Proof76 82 r7At82 (by decide) (by decide +kernel)
-
-private noncomputable def r7At88 : List ℕ := r7Tabs[3]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r7Proof88 : Stage 7 (720000000-1) 88 r7At88 :=
-  next_stage r7Proof82 88 r7At88 (by decide) (by decide +kernel)
-
-private noncomputable def r7At94 : List ℕ := r7Tabs[4]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r7Proof94 : Stage 7 (720000000-1) 94 r7At94 :=
-  next_stage r7Proof88 94 r7At94 (by decide) (by decide +kernel)
-
-private noncomputable def r7At100 : List ℕ := r7Tabs[5]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r7Proof100 : Stage 7 (720000000-1) 100 r7At100 :=
-  next_stage r7Proof94 100 r7At100 (by decide) (by decide +kernel)
-
-private noncomputable def r7At106 : List ℕ := r7Tabs[6]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r7Proof106 : Stage 7 (720000000-1) 106 r7At106 :=
-  next_stage r7Proof100 106 r7At106 (by decide) (by decide +kernel)
-
-private noncomputable def r7At114 : List ℕ := r7Tabs[7]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r7Proof114 : Stage 7 (720000000-1) 114 r7At114 :=
-  next_stage r7Proof106 114 r7At114 (by decide) (by decide +kernel)
-
-private noncomputable def r7Value : ℕ := readAt r7At114 7
+theorem advance_eq_stage {t b n : ℕ} (m : ℕ) {s : List ℕ} (v : List ℕ) (p : Stage t b n s)
+    (h : advanceList t b n m s = v) : Stage t b (n + m) v := by
+  rw [← h]; exact advanceList_stage m p
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r7Verified : Verified 720000000 7 r7Value :=
-  checkpoint r7Proof114 (by decide) (by decide) r7Value (by decide +kernel)
+noncomputable def r7Tabs : List (List ℕ) :=
+  eval% (suggest 7 (720000000-1) [68, 74, 80, 88, 96, 104, 114])
 
-private noncomputable def r7Lo : ℕ := (r7Value <<< C 7) &&& mask 720000000
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem pick7Lo0 : panel 22500000 r7Lo 0 = 89620417 := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem pick7Lo1 : panel 22500000 r7Lo 4 = 89620926 := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem pick7Lo2 : panel 22500000 r7Lo 8 = 89620238 := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem pick7Lo3 : panel 22500000 r7Lo 12 = 89620699 := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem pick7Lo4 : panel 22500000 r7Lo 16 = 89620855 := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem pick7Lo5 : panel 22500000 r7Lo 20 = 89620866 := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem pick7Lo6 : panel 22500000 r7Lo 24 = 89621023 := by decide +kernel
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem pick7Lo7 : panel 22500000 r7Lo 28 = 89620790 := by decide +kernel
-
-private theorem tally7Lo : pop 22500000 r7Lo = 716965814 :=
-  eightPanels 716965814 pick7Lo0 pick7Lo1 pick7Lo2 pick7Lo3
-    pick7Lo4 pick7Lo5 pick7Lo6 pick7Lo7 (by decide)
+noncomputable def r7At68 : List ℕ := r7Tabs[0]?.getD []
+noncomputable def r7At74 : List ℕ := r7Tabs[1]?.getD []
+noncomputable def r7At80 : List ℕ := r7Tabs[2]?.getD []
+noncomputable def r7At88 : List ℕ := r7Tabs[3]?.getD []
+noncomputable def r7At96 : List ℕ := r7Tabs[4]?.getD []
+noncomputable def r7At104 : List ℕ := r7Tabs[5]?.getD []
+noncomputable def r7At114 : List ℕ := r7Tabs[6]?.getD []
+noncomputable def r7Value : ℕ := readAt r7At114 7
+noncomputable def r7Lo : ℕ := (r7Value <<< C 7) &&& mask 720000000
 
 -- Reuse verified r7At88 rows 5 and 6 to cover [720000000, 1417710524) with zero extra DP memory.
-private noncomputable def raw7_6 : ℕ := readAt r7At88 6 &&& mask 500651201
-private noncomputable def raw7_5 : ℕ := readAt r7At88 5 &&& mask 266280973
+noncomputable def raw7_6 : ℕ := readAt r7At88 6 &&& mask 500651201
+noncomputable def raw7_5 : ℕ := readAt r7At88 5 &&& mask 266280973
 
-private theorem raw7_6_sound {i : ℕ} (h : raw7_6.testBit i = true) : Reach 88 6 (C 6 + i) := by
+private theorem raw7_6_sound (h88 : Stage 7 (720000000-1) 88 r7At88) {i : ℕ}
+    (h : raw7_6.testBit i = true) : Reach 88 6 (C 6 + i) := by
   unfold raw7_6 at h
   rw [Nat.testBit_and, Bool.and_eq_true, mask_test] at h
-  have eq : readAt r7At88 6 = db 7 (720000000-1) 88 6 := r7Proof88 ⟨6, by decide⟩ (by decide)
+  have eq : readAt r7At88 6 = db 7 (720000000-1) 88 6 := h88 ⟨6, by decide⟩ (by decide)
   rw [eq] at h
   have hr : i < room 7 (720000000-1) 88 6 := by
     have hv : room 7 (720000000-1) 88 6 = 500651201 := by decide +kernel
     omega
   exact (db_spec 7 (720000000-1) 88 6 i (by decide) (by decide) (by decide) hr).mp h.1
 
-private theorem raw7_5_sound {i : ℕ} (h : raw7_5.testBit i = true) : Reach 88 5 (C 5 + i) := by
+private theorem raw7_5_sound (h88 : Stage 7 (720000000-1) 88 r7At88) {i : ℕ}
+    (h : raw7_5.testBit i = true) : Reach 88 5 (C 5 + i) := by
   unfold raw7_5 at h
   rw [Nat.testBit_and, Bool.and_eq_true, mask_test] at h
-  have eq : readAt r7At88 5 = db 7 (720000000-1) 88 5 := r7Proof88 ⟨5, by decide⟩ (by decide)
+  have eq : readAt r7At88 5 = db 7 (720000000-1) 88 5 := h88 ⟨5, by decide⟩ (by decide)
   rw [eq] at h
   have hr : i < room 7 (720000000-1) 88 5 := by
     have hv : room 7 (720000000-1) 88 5 = 266280973 := by decide +kernel
@@ -1278,7 +1244,7 @@ private theorem prime_in_first132 {p : ℕ} (lo : 467 < p) (hi : p ≤ 763) (hp 
   simp [PrimeFourthRows.primes]
   exact ⟨⟨by omega, hi⟩, hp⟩
 
-private lemma tile7_sound {lo w i : ℕ} {ps : List ℕ} (ok : fast7 ps = true)
+private lemma tile7_sound (h88 : Stage 7 (720000000-1) 88 r7At88) {lo w i : ℕ} {ps : List ℕ} (ok : fast7 ps = true)
     (hit : (tile7 lo w ps).testBit i = true) : Reach 132 7 (lo + i) := by
   simp only [fast7, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at ok
   obtain ⟨⟨nd, len⟩, big⟩ := ok
@@ -1286,7 +1252,7 @@ private lemma tile7_sound {lo w i : ℕ} {ps : List ℕ} (ok : fast7 ps = true)
   · simp at len
   · simp only [tile7] at hit
     obtain ⟨j, hj, eq⟩ := translate7_hit hit
-    obtain ⟨T, sub, card, tot⟩ := raw7_6_sound hj
+    obtain ⟨T, sub, card, tot⟩ := raw7_6_sound h88 hj
     have h1 := map7_checked ⟨p1, (big p1 (by simp)).1⟩ (big p1 (by simp)).2
     dsimp only at h1
     have hfresh : p1 ∉ T := fun hm => by have := first88_le (sub hm); omega
@@ -1295,7 +1261,7 @@ private lemma tile7_sound {lo w i : ℕ} {ps : List ℕ} (ok : fast7 ps = true)
     · rw [sum_insert hfresh, tot]; omega
   · simp only [tile7] at hit
     obtain ⟨j, hj, eq⟩ := translate7_hit hit
-    obtain ⟨T, sub, card, tot⟩ := raw7_5_sound hj
+    obtain ⟨T, sub, card, tot⟩ := raw7_5_sound h88 hj
     have h1 := map7_checked ⟨p1, (big p1 (by simp)).1⟩ (big p1 (by simp)).2
     have h2 := map7_checked ⟨p2, (big p2 (by simp)).1⟩ (big p2 (by simp)).2
     dsimp only at h1 h2
@@ -1309,7 +1275,7 @@ private lemma tile7_sound {lo w i : ℕ} {ps : List ℕ} (ok : fast7 ps = true)
     · rw [sum_insert hf12, sum_insert hf2, tot]; omega
   · simp at len
 
-private lemma marks7_foldl_sound {lo w i : ℕ} (ts : List (List ℕ)) (ok : ts.all fast7 = true)
+private lemma marks7_foldl_sound (h88 : Stage 7 (720000000-1) 88 r7At88) {lo w i : ℕ} (ts : List (List ℕ)) (ok : ts.all fast7 = true)
     (acc : ℕ) (hacc : acc.testBit i = true → Reach 132 7 (lo + i))
     (hit : (ts.foldl (fun a ps => a ||| tile7 lo w ps) acc).testBit i = true) :
     Reach 132 7 (lo + i) := by
@@ -1320,23 +1286,23 @@ private lemma marks7_foldl_sound {lo w i : ℕ} (ts : List (List ℕ)) (ok : ts.
     apply ih ok.2 (acc ||| tile7 lo w ps) _ hit
     intro h
     rw [Nat.testBit_or, Bool.or_eq_true] at h
-    exact h.elim hacc (tile7_sound ok.1)
+    exact h.elim hacc (tile7_sound h88 ok.1)
 
-private lemma marks7_sound {lo w i : ℕ} {ts : List (List ℕ)} (ok : ts.all fast7 = true)
+private lemma marks7_sound (h88 : Stage 7 (720000000-1) 88 r7At88) {lo w i : ℕ} {ts : List (List ℕ)} (ok : ts.all fast7 = true)
     (hit : (marks7 lo w ts).testBit i = true) : Reach 132 7 (lo + i) :=
-  marks7_foldl_sound ts ok 0 (by simp) hit
+  marks7_foldl_sound h88 ts ok 0 (by simp) hit
 
-private def Covered7 (lo hi : ℕ) : Prop := ∀ q : ℕ, lo ≤ q → q < hi → Reach 132 7 q
+def Covered7 (lo hi : ℕ) : Prop := ∀ q : ℕ, lo ≤ q → q < hi → Reach 132 7 q
 
-private theorem band7 (lo hi : ℕ) (ts : List (List ℕ)) (ok : ts.all fast7 = true)
+theorem band7 (h88 : Stage 7 (720000000-1) 88 r7At88) (lo hi : ℕ) (ts : List (List ℕ)) (ok : ts.all fast7 = true)
     (full : marks7 lo (hi - lo) ts &&& mask (hi - lo) = mask (hi - lo)) : Covered7 lo hi := by
   intro q a b
   have bit := congrArg (fun x : ℕ => x.testBit (q - lo)) full
   have good : (mask (hi - lo)).testBit (q - lo) = true := (mask_test _ _).mpr (by omega)
   rw [Nat.testBit_and, good, Bool.and_true] at bit
-  simpa only [Nat.add_sub_of_le a] using marks7_sound ok bit
+  simpa only [Nat.add_sub_of_le a] using marks7_sound h88 ok bit
 
-private theorem band7_one (lo hi q0 : ℕ) (ts : List (List ℕ)) (ok : ts.all fast7 = true)
+theorem band7_one (h88 : Stage 7 (720000000-1) 88 r7At88) (lo hi q0 : ℕ) (ts : List (List ℕ)) (ok : ts.all fast7 = true)
     (hq0 : lo ≤ q0) (wit : Reach 132 7 q0)
     (full : (marks7 lo (hi - lo) ts ||| (1 <<< (q0 - lo))) &&& mask (hi - lo) = mask (hi - lo)) : Covered7 lo hi := by
   intro q a b
@@ -1344,104 +1310,74 @@ private theorem band7_one (lo hi q0 : ℕ) (ts : List (List ℕ)) (ok : ts.all f
   have good : (mask (hi - lo)).testBit (q - lo) = true := (mask_test _ _).mpr (by omega)
   rw [Nat.testBit_and, good, Bool.and_true, Nat.testBit_or, Bool.or_eq_true] at bit
   rcases bit with h1 | h2
-  · simpa only [Nat.add_sub_of_le a] using marks7_sound ok h1
+  · simpa only [Nat.add_sub_of_le a] using marks7_sound h88 ok h1
   · rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq, Nat.testBit_one_eq_true_iff_self_eq_zero] at h2
     have heq : q = q0 := by omega
     rwa [heq]
 
-private theorem join7 {a b c : ℕ} (ab : Covered7 a b) (bc : Covered7 b c) : Covered7 a c := by
+theorem join7 {a b c : ℕ} (ab : Covered7 a b) (bc : Covered7 b c) : Covered7 a c := by
   intro q l u
   by_cases h : q < b
   · exact ab q l h
   · exact bc q (by omega) u
 
-private theorem wit7_1205910655 : Reach 132 7 1205910655 := by
+theorem wit7_1205910655 : Reach 132 7 1205910655 := by
   refine ⟨([31, 37, 83, 151, 491, 547, 613] : List ℕ).toFinset, ?_, ?_, ?_⟩
   · rw [first_all, show PrimeFourthRows.primes.toFinset = (Icc 7 763).filter Nat.Prime by simp [PrimeFourthRows.primes]]; decide +kernel
   · decide +kernel
   · decide +kernel
 
-private theorem wit7_1258389900 : Reach 132 7 1258389900 := by
+theorem wit7_1258389900 : Reach 132 7 1258389900 := by
   refine ⟨([29, 47, 131, 313, 509, 557, 599] : List ℕ).toFinset, ?_, ?_, ?_⟩
   · rw [first_all, show PrimeFourthRows.primes.toFinset = (Icc 7 763).filter Nat.Prime by simp [PrimeFourthRows.primes]]; decide +kernel
   · decide +kernel
   · decide +kernel
 
-private theorem wit7_1388933274 : Reach 132 7 1388933274 := by
+theorem wit7_1388933274 : Reach 132 7 1388933274 := by
   refine ⟨([29, 97, 197, 241, 479, 491, 683] : List ℕ).toFinset, ?_, ?_, ?_⟩
   · rw [first_all, show PrimeFourthRows.primes.toFinset = (Icc 7 763).filter Nat.Prime by simp [PrimeFourthRows.primes]]; decide +kernel
   · decide +kernel
   · decide +kernel
 
-private def k7List1 : List (List ℕ) := [
+def k7List1 : List (List ℕ) := [
     [499], [503], [509], [521], [523], [541], [547], [557],
     [563], [569], [571], [577], [587], [593], [599], [601],
     [607], [613], [617], [619], [631], [641], [643], [487, 503],
     [499, 509], [503, 509], [509, 523], [479, 557], [503, 547]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page1 : Covered7 720000000 750000000 :=
-  band7 720000000 750000000 k7List1 (by decide +kernel) (by decide +kernel)
-
-private def k7List2 : List (List ℕ) := [
+def k7List2 : List (List ℕ) := [
     [509], [521], [523], [541], [547], [557], [563], [569],
     [571], [577], [587], [593], [599], [601], [607], [613],
     [617], [619], [631], [641], [643], [647], [653], [503],
     [491, 509], [479, 541]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page2 : Covered7 750000000 780000000 :=
-  band7 750000000 780000000 k7List2 (by decide +kernel) (by decide +kernel)
-
-private def k7List3 : List (List ℕ) := [
+def k7List3 : List (List ℕ) := [
     [523], [541], [547], [557], [563], [569], [571], [577],
     [587], [593], [599], [601], [607], [613], [617], [619],
     [631], [641], [643], [647], [653], [521], [659], [487, 523],
     [499, 521], [509, 521], [509, 523], [479, 571], [487, 577], [499, 599]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page3 : Covered7 780000000 810000000 :=
-  band7 780000000 810000000 k7List3 (by decide +kernel) (by decide +kernel)
-
-private def k7List4 : List (List ℕ) := [
+def k7List4 : List (List ℕ) := [
     [541], [547], [557], [563], [569], [571], [577], [587],
     [593], [599], [601], [607], [613], [617], [619], [631],
     [641], [643], [647], [653], [659], [661], [503, 521], [503, 523],
     [491, 541], [503, 541], [487, 557], [499, 557], [523, 541], [503, 601]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page4 : Covered7 810000000 840000000 :=
-  band7 810000000 840000000 k7List4 (by decide +kernel) (by decide +kernel)
-
-private def k7List5 : List (List ℕ) := [
+def k7List5 : List (List ℕ) := [
     [547], [557], [563], [569], [571], [577], [587], [593],
     [599], [601], [607], [613], [617], [619], [631], [641],
     [643], [647], [653], [659], [661], [673], [521, 523], [499, 547],
     [509, 541], [479, 563], [487, 563], [479, 569], [503, 557], [523, 541], [487, 571], [491, 569],
     [491, 571], [503, 563], [487, 577], [523, 563], [491, 593], [487, 599]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page5 : Covered7 840000000 870000000 :=
-  band7 840000000 870000000 k7List5 (by decide +kernel) (by decide +kernel)
-
-private def k7List6 : List (List ℕ) := [
+def k7List6 : List (List ℕ) := [
     [557], [563], [569], [571], [577], [587], [593], [599],
     [601], [607], [613], [617], [619], [631], [641], [643],
     [647], [653], [659], [661], [673], [677], [487, 557], [479, 563],
     [491, 557], [509, 547], [487, 563], [479, 569], [491, 563], [479, 571], [523, 541], [487, 569],
     [499, 563], [509, 557], [487, 577], [499, 571], [509, 571], [487, 587], [509, 577], [557, 569]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page6 : Covered7 870000000 900000000 :=
-  band7 870000000 900000000 k7List6 (by decide +kernel) (by decide +kernel)
-
-private def k7List7 : List (List ℕ) := [
+def k7List7 : List (List ℕ) := [
     [569], [571], [577], [587], [593], [599], [601], [607],
     [613], [617], [619], [631], [641], [643], [647], [653],
     [659], [661], [673], [677], [683], [563], [521, 541], [503, 557],
@@ -1449,12 +1385,7 @@ private def k7List7 : List (List ℕ) := [
     [503, 571], [509, 569], [521, 563], [491, 587], [523, 569], [521, 571], [523, 571], [499, 593],
     [509, 587], [487, 613]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page7 : Covered7 900000000 930000000 :=
-  band7 900000000 930000000 k7List7 (by decide +kernel) (by decide +kernel)
-
-private def k7List8 : List (List ℕ) := [
+def k7List8 : List (List ℕ) := [
     [577], [587], [593], [599], [601], [607], [613], [617],
     [619], [631], [641], [643], [647], [653], [659], [661],
     [673], [677], [683], [571], [691], [499, 569], [487, 577], [499, 571],
@@ -1463,12 +1394,7 @@ private def k7List8 : List (List ℕ) := [
     [523, 569], [521, 571], [499, 587], [479, 599], [503, 587], [479, 601], [503, 593], [479, 607],
     [491, 601], [499, 599], [509, 593], [487, 607], [499, 601], [521, 593]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page8 : Covered7 930000000 960000000 :=
-  band7 930000000 960000000 k7List8 (by decide +kernel) (by decide +kernel)
-
-private def k7List9 : List (List ℕ) := [
+def k7List9 : List (List ℕ) := [
     [587], [593], [599], [601], [607], [613], [617], [619],
     [631], [641], [643], [647], [653], [659], [661], [673],
     [677], [683], [691], [521, 563], [503, 577], [487, 587], [541, 547], [523, 563],
@@ -1478,12 +1404,7 @@ private def k7List9 : List (List ℕ) := [
     [491, 601], [547, 563], [541, 569], [541, 571], [499, 601], [503, 599], [523, 587], [479, 613],
     [503, 601], [547, 571], [541, 577], [523, 593], [523, 599], [503, 617], [523, 619]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page9 : Covered7 960000000 990000000 :=
-  band7 960000000 990000000 k7List9 (by decide +kernel) (by decide +kernel)
-
-private def k7List10 : List (List ℕ) := [
+def k7List10 : List (List ℕ) := [
     [599], [601], [607], [613], [617], [619], [631], [641],
     [643], [647], [653], [659], [661], [673], [677], [683],
     [691], [593], [701], [587], [523, 571], [479, 599], [491, 593], [541, 557],
@@ -1494,12 +1415,7 @@ private def k7List10 : List (List ℕ) := [
     [499, 607], [491, 613], [557, 569], [521, 599], [557, 571], [509, 607], [491, 617], [487, 619],
     [523, 599], [503, 613], [563, 569], [509, 613], [499, 619], [503, 617], [569, 587]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page10 : Covered7 990000000 1020000000 :=
-  band7 990000000 1020000000 k7List10 (by decide +kernel) (by decide +kernel)
-
-private def k7List11 : List (List ℕ) := [
+def k7List11 : List (List ℕ) := [
     [607], [613], [617], [619], [631], [641], [643], [647],
     [653], [659], [661], [673], [677], [683], [691], [701],
     [601], [599], [479, 607], [491, 601], [547, 563], [541, 569], [499, 599], [509, 593],
@@ -1511,12 +1427,7 @@ private def k7List11 : List (List ℕ) := [
     [509, 613], [499, 619], [523, 607], [563, 577], [547, 593], [509, 619], [487, 631], [523, 613],
     [563, 587], [541, 617], [577, 593], [523, 643]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page11 : Covered7 1020000000 1050000000 :=
-  band7 1020000000 1050000000 k7List11 (by decide +kernel) (by decide +kernel)
-
-private def k7List12 : List (List ℕ) := [
+def k7List12 : List (List ℕ) := [
     [613], [617], [619], [631], [641], [643], [647], [653],
     [659], [661], [673], [677], [683], [691], [701], [709],
     [607], [547, 571], [509, 599], [541, 577], [557, 563], [521, 593], [487, 613], [479, 617],
@@ -1529,12 +1440,7 @@ private def k7List12 : List (List ℕ) := [
     [521, 619], [499, 631], [541, 607], [523, 619], [541, 613], [571, 593], [521, 631], [491, 647],
     [509, 647]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page12 : Covered7 1050000000 1080000000 :=
-  band7 1050000000 1080000000 k7List12 (by decide +kernel) (by decide +kernel)
-
-private def k7List13 : List (List ℕ) := [
+def k7List13 : List (List ℕ) := [
     [619], [631], [641], [643], [647], [653], [659], [661],
     [673], [677], [683], [691], [701], [709], [617], [613],
     [557, 571], [509, 607], [491, 617], [487, 619], [499, 613], [523, 599], [521, 601], [541, 587],
@@ -1548,12 +1454,7 @@ private def k7List13 : List (List ℕ) := [
     [503, 643], [509, 641], [547, 619], [509, 643], [569, 607], [557, 617], [499, 653], [487, 661],
     [563, 619]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page13 : Covered7 1080000000 1110000000 :=
-  band7 1080000000 1110000000 k7List13 (by decide +kernel) (by decide +kernel)
-
-private def k7List14 : List (List ℕ) := [
+def k7List14 : List (List ℕ) := [
     [631], [641], [643], [647], [653], [659], [661], [673],
     [677], [683], [691], [701], [709], [719], [619], [523, 607],
     [503, 619], [569, 571], [479, 631], [563, 577], [509, 617], [547, 593], [509, 619], [541, 599],
@@ -1568,12 +1469,7 @@ private def k7List14 : List (List ℕ) := [
     [557, 617], [479, 659], [571, 607], [509, 647], [587, 593], [479, 661], [523, 641], [521, 643],
     [563, 617], [563, 619], [509, 653], [569, 617], [577, 617], [599, 613]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page14 : Covered7 1110000000 1140000000 :=
-  band7 1110000000 1140000000 k7List14 (by decide +kernel) (by decide +kernel)
-
-private def k7List15 : List (List ℕ) := [
+def k7List15 : List (List ℕ) := [
     [641], [643], [647], [653], [659], [661], [673], [677],
     [683], [691], [701], [709], [719], [631], [727], [571, 577],
     [547, 599], [521, 617], [563, 587], [523, 617], [557, 593], [547, 601], [521, 619], [499, 631],
@@ -1588,12 +1484,7 @@ private def k7List15 : List (List ℕ) := [
     [499, 653], [541, 631], [487, 659], [563, 617], [503, 653], [569, 613], [577, 607], [571, 613],
     [547, 631], [521, 647], [569, 617], [523, 647], [577, 613], [541, 641], [587, 619], [487, 677]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page15 : Covered7 1140000000 1170000000 :=
-  band7 1140000000 1170000000 k7List15 (by decide +kernel) (by decide +kernel)
-
-private def k7List16 : List (List ℕ) := [
+def k7List16 : List (List ℕ) := [
     [641], [643], [647], [653], [659], [661], [673], [677],
     [683], [691], [701], [709], [719], [727], [563, 593], [557, 599],
     [571, 587], [487, 641], [547, 607], [509, 631], [557, 601], [541, 613], [491, 641], [487, 643],
@@ -1609,12 +1500,7 @@ private def k7List16 : List (List ℕ) := [
     [509, 659], [523, 653], [587, 613], [487, 673], [479, 677], [499, 673], [503, 673], [563, 641],
     [563, 653]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page16 : Covered7 1170000000 1200000000 :=
-  band7 1170000000 1200000000 k7List16 (by decide +kernel) (by decide +kernel)
-
-private def k7List17 : List (List ℕ) := [
+def k7List17 : List (List ℕ) := [
     [647], [653], [659], [661], [673], [677], [683], [691],
     [701], [709], [719], [727], [733], [643], [641], [487, 647],
     [557, 607], [521, 631], [541, 619], [503, 641], [499, 643], [523, 631], [491, 647], [569, 599],
@@ -1630,12 +1516,7 @@ private def k7List17 : List (List ℕ) := [
     [547, 643], [487, 673], [491, 673], [521, 661], [557, 641], [499, 673], [557, 643], [503, 673],
     [593, 619], [541, 659], [571, 643], [587, 631], [521, 673]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page17 : Covered7 1200000000 1230000000 :=
-  band7_one 1200000000 1230000000 1205910655 k7List17 (by decide +kernel) (by decide) wit7_1205910655 (by decide +kernel)
-
-private def k7List18 : List (List ℕ) := [
+def k7List18 : List (List ℕ) := [
     [659], [661], [673], [677], [683], [691], [701], [709],
     [719], [727], [733], [653], [739], [647], [503, 647], [577, 599],
     [491, 653], [569, 607], [557, 617], [479, 659], [577, 601], [563, 613], [571, 607], [509, 647],
@@ -1652,12 +1533,7 @@ private def k7List18 : List (List ℕ) := [
     [599, 619], [569, 643], [557, 653], [499, 683], [577, 641], [523, 673], [521, 677], [523, 677],
     [569, 653], [587, 643]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page18 : Covered7 1230000000 1260000000 :=
-  band7_one 1230000000 1260000000 1258389900 k7List18 (by decide +kernel) (by decide) wit7_1258389900 (by decide +kernel)
-
-private def k7List19 : List (List ℕ) := [
+def k7List19 : List (List ℕ) := [
     [661], [673], [677], [683], [691], [701], [709], [719],
     [727], [733], [739], [659], [743], [523, 643], [503, 653], [569, 613],
     [577, 607], [491, 659], [487, 661], [563, 619], [587, 599], [571, 613], [547, 631], [521, 647],
@@ -1674,12 +1550,7 @@ private def k7List19 : List (List ℕ) := [
     [547, 661], [571, 647], [503, 683], [577, 643], [593, 631], [563, 653], [607, 619], [557, 659],
     [599, 631], [571, 661]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page19 : Covered7 1260000000 1290000000 :=
-  band7 1260000000 1290000000 k7List19 (by decide +kernel) (by decide +kernel)
-
-private def k7List20 : List (List ℕ) := [
+def k7List20 : List (List ℕ) := [
     [673], [677], [683], [691], [701], [709], [719], [727],
     [733], [739], [743], [661], [499, 661], [571, 619], [593, 601], [587, 607],
     [541, 641], [557, 631], [503, 661], [521, 653], [509, 659], [577, 617], [541, 643], [523, 653],
@@ -1697,12 +1568,7 @@ private def k7List20 : List (List ℕ) := [
     [499, 691], [541, 673], [521, 683], [563, 661], [617, 619], [503, 691], [523, 683], [593, 641],
     [587, 647], [599, 641], [547, 677], [617, 631], [503, 701], [577, 613]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page20 : Covered7 1290000000 1320000000 :=
-  band7 1290000000 1320000000 k7List20 (by decide +kernel) (by decide +kernel)
-
-private def k7List21 : List (List ℕ) := [
+def k7List21 : List (List ℕ) := [
     [673], [677], [683], [691], [701], [709], [719], [727],
     [733], [739], [743], [751], [547, 643], [541, 647], [487, 673], [521, 659],
     [479, 677], [491, 673], [569, 631], [523, 659], [587, 617], [599, 607], [521, 661], [547, 647],
@@ -1720,12 +1586,7 @@ private def k7List21 : List (List ℕ) := [
     [601, 641], [547, 677], [521, 691], [617, 631], [607, 641], [593, 653], [557, 677], [547, 683],
     [613, 643]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page21 : Covered7 1320000000 1350000000 :=
-  band7 1320000000 1350000000 k7List21 (by decide +kernel) (by decide +kernel)
-
-private def k7List22 : List (List ℕ) := [
+def k7List22 : List (List ℕ) := [
     [683], [691], [701], [709], [719], [727], [733], [739],
     [743], [751], [677], [757], [673], [541, 653], [491, 677], [593, 617],
     [503, 673], [563, 641], [577, 631], [599, 613], [479, 683], [593, 619], [547, 653], [563, 643],
@@ -1742,12 +1603,7 @@ private def k7List22 : List (List ℕ) := [
     [587, 653], [557, 673], [601, 643], [523, 691], [541, 683], [617, 631], [499, 701], [599, 647],
     [607, 641], [563, 673], [587, 661], [593, 659], [569, 677], [571, 677], [499, 673]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page22 : Covered7 1350000000 1380000000 :=
-  band7 1350000000 1380000000 k7List22 (by decide +kernel) (by decide +kernel)
-
-private def k7List23 : List (List ℕ) := [
+def k7List23 : List (List ℕ) := [
     [691], [701], [709], [719], [727], [733], [739], [743],
     [751], [757], [683], [761], [571, 641], [601, 617], [599, 619], [563, 647],
     [491, 683], [569, 643], [541, 661], [607, 613], [509, 677], [571, 643], [587, 631], [601, 619],
@@ -1765,12 +1621,7 @@ private def k7List23 : List (List ℕ) := [
     [593, 661], [569, 677], [619, 641], [617, 643], [577, 673], [613, 647], [607, 653], [619, 643],
     [577, 677], [577, 683]]
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page23 : Covered7 1380000000 1410000000 :=
-  band7_one 1380000000 1410000000 1388933274 k7List23 (by decide +kernel) (by decide) wit7_1388933274 (by decide +kernel)
-
-private def k7List24 : List (List ℕ) := [
+def k7List24 : List (List ℕ) := [
     [691], [701], [709], [719], [727], [733], [739], [743],
     [751], [757], [761], [541, 661], [607, 613], [509, 677], [571, 643], [587, 631],
     [601, 619], [557, 653], [547, 659], [521, 673], [499, 683], [577, 641], [523, 673], [569, 647],
@@ -1783,39 +1634,6 @@ private def k7List24 : List (List ℕ) := [
     [577, 659], [547, 677], [491, 701], [599, 643], [613, 631], [587, 653], [557, 673], [601, 643],
     [577, 661], [523, 691], [541, 683], [617, 631], [499, 701], [599, 647], [619, 631], [563, 673],
     [557, 677], [607, 643], [587, 659], [617, 641], [521, 701], [613, 647]]
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem k7Page24 : Covered7 1410000000 1417710524 :=
-  band7 1410000000 1417710524 k7List24 (by decide +kernel) (by decide +kernel)
-
-private theorem dense7_all : Covered7 720000000 1417710524 :=
-  (join7 (join7 (join7 (join7 k7Page1 (join7 k7Page2 k7Page3)) (join7 k7Page4 (join7 k7Page5 k7Page6))) (join7 (join7 k7Page7 (join7 k7Page8 k7Page9)) (join7 k7Page10 (join7 k7Page11 k7Page12)))) (join7 (join7 (join7 k7Page13 (join7 k7Page14 k7Page15)) (join7 k7Page16 (join7 k7Page17 k7Page18))) (join7 (join7 k7Page19 (join7 k7Page20 k7Page21)) (join7 k7Page22 (join7 k7Page23 k7Page24)))))
-
-private theorem dense7 : ∀ q, 720000000 ≤ q → q ≤ 1417710523 → Reach 132 7 q :=
-  fun q a b => dense7_all q a (by omega)
-
-private theorem pref88 : Preferred 88 7 0 720000000 := by decide +kernel
-
-theorem count88 : classCount 88 = 3034186 := by
-  refine tally_class (b := 720000000) (m := 22500000) (z := r7Lo) (hits := 716965814)
-    (by decide) (by decide) (by decide) (by decide) ?_ ?_ tally7Lo (by decide)
-  · intro q
-    unfold r7Lo
-    rw [Nat.testBit_and, Bool.and_eq_true, mask_test, and_comm]
-    refine and_congr_right fun lt => ?_
-    rw [choice_low (by decide) pref88 (by omega) lt]
-    simp only [Nat.zero_le, true_and, Nat.sub_zero]
-    exact r7Verified q lt
-  · intro q lo hi
-    exact (options_iff (by decide) (by omega)).mpr
-      ⟨7, 0, pref88.1, Nat.zero_le _, dense7 q lo hi⟩
-
-theorem pair88 : classCount 233 = classCount 88 + 2 := by
-  apply PrimeFourthUniversal.pair_count (by decide) (by decide)
-  intro q lo hi
-  exact (options_iff (by decide) lo).mpr
-    ⟨7, 0, pref88.1, Nat.zero_le _, dense7 q (by omega) (by omega)⟩
 
 end PrimeWindows
 
@@ -1919,37 +1737,71 @@ def translate (lo wid w x : ℕ) : ℕ :=
   if w ≤ lo then (x >>> (lo-w)) &&& cut wid
   else (x &&& cut (wid - (w-lo))) <<< (w-lo)
 
-private def rowsIter (bound : ℕ) (ws : List ℕ) (k : ℕ) : ℕ :=
+def rowsStep (m : ℕ) (w : ℕ) (a : List ℕ) (k : ℕ) : List ℕ :=
+  (List.range (k + 1)).map fun j =>
+    match j with
+    | 0 => a[0]?.getD 0
+    | j' + 1 => (a[j' + 1]?.getD 0) ||| (((a[j']?.getD 0) <<< (w ^ 4 / 240)) &&& m)
+
+def rowsList (bound : ℕ) (ws : List ℕ) (k : ℕ) : ℕ :=
   let m := (1 <<< (bound + 1)) - 1
-  let dp := ws.foldr (fun w (a : Array ℕ) =>
-    ((List.range (k + 1)).map fun j =>
-      if j = 0 then a[0]?.getD 0
-      else (a[j]?.getD 0) ||| (((a[j - 1]?.getD 0) <<< (w ^ 4 / 240)) &&& m)).toArray)
-    ((List.range (k + 1)).map fun j => if j = 0 then 1 else 0).toArray
+  let dp := ws.foldr (fun w a => rowsStep m w a k)
+    ((List.range (k + 1)).map fun j => if j = 0 then 1 else 0)
   dp[k]?.getD 0
 
-private noncomputable def core6 : ℕ := eval% (rowsIter 37999999 core 6 &&& cut 38000000)
-private noncomputable def core7 : ℕ := eval% (rowsIter 37999999 core 7 &&& cut 38000000)
+theorem rowsList_foldr (bound k : ℕ) (ws : List ℕ) :
+    ∀ j ≤ k,
+      (ws.foldr (fun w a => rowsStep ((1 <<< (bound + 1)) - 1) w a k)
+        ((List.range (k + 1)).map fun j => if j = 0 then 1 else 0))[j]?.getD 0 =
+      rows bound ws j := by
+  induction ws with
+  | nil =>
+    intro j hj
+    simp only [List.foldr_nil, List.getElem?_map, List.getElem?_range (by omega : j < k + 1),
+      Option.map_some, Option.getD_some, rows]
+  | cons w ws ih =>
+    intro j hj
+    rw [List.foldr_cons]
+    have hstep : ∀ a : List ℕ, (rowsStep ((1 <<< (bound + 1)) - 1) w a k)[j]?.getD 0 =
+        match j with
+        | 0 => a[0]?.getD 0
+        | j' + 1 => (a[j' + 1]?.getD 0) ||| (((a[j']?.getD 0) <<< (w ^ 4 / 240)) &&& ((1 <<< (bound + 1)) - 1)) := by
+      intro a
+      unfold rowsStep
+      rw [List.getElem?_map, List.getElem?_range (by omega : j < k + 1)]
+      simp only [Option.map_some, Option.getD_some]
+      cases j <;> rfl
+    rw [hstep]
+    cases j with
+    | zero =>
+      exact ih 0 (Nat.zero_le k)
+    | succ j' =>
+      simp only [rows, ih (j' + 1) hj, ih j' (by omega)]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-private theorem core6_eq : rows 37999999 core 6 &&& cut 38000000 = core6 := by decide +kernel
+theorem rowsList_eq (bound : ℕ) (ws : List ℕ) (k : ℕ) :
+    rowsList bound ws k = rows bound ws k :=
+  rowsList_foldr bound k ws k le_rfl
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-private theorem core7_eq : rows 37999999 core 7 &&& cut 38000000 = core7 := by decide +kernel
+noncomputable def core6 : ℕ := eval% (rowsList 37999999 core 6 &&& cut 38000000)
+noncomputable def core7 : ℕ := eval% (rowsList 37999999 core 7 &&& cut 38000000)
+noncomputable def lowBits89Lit : ℕ := eval% (rowsList 37999999 small 8)
 
-private noncomputable def coreRow (k : ℕ) : ℕ :=
+def lowBits : ℕ := rows 37999999 small 8 <<< 2
+def lowBits89 : ℕ := rows 37999999 small 8
+
+noncomputable def coreRow (k : ℕ) : ℕ :=
   match k with
   | 6 => core6
   | 7 => core7
   | _ => rows 37999999 core k &&& cut 38000000
 
-private theorem coreRow_eq (k : ℕ) : coreRow k = rows 37999999 core k &&& cut 38000000 := by
+theorem coreRow_eq (hc6 : rows 37999999 core 6 &&& cut 38000000 = core6)
+    (hc7 : rows 37999999 core 7 &&& cut 38000000 = core7) (k : ℕ) :
+    coreRow k = rows 37999999 core k &&& cut 38000000 := by
   unfold coreRow
   split
-  · exact core6_eq.symm
-  · exact core7_eq.symm
+  · exact hc6.symm
+  · exact hc7.symm
   · rfl
 
 noncomputable def tile (lo wid : ℕ) (ps : List ℕ) : ℕ :=
@@ -1973,12 +1825,14 @@ lemma translate_hit {lo wid w x i : ℕ} (h : (translate lo wid w x).testBit i =
         Nat.testBit_and, Bool.and_eq_true] at h
     exact ⟨_,h.2.1,by omega⟩
 
-lemma tile_sound {lo wid i : ℕ} {ps : List ℕ} (ok : valid ps = true)
+lemma tile_sound (hc6 : rows 37999999 core 6 &&& cut 38000000 = core6)
+    (hc7 : rows 37999999 core 7 &&& cut 38000000 = core7)
+    {lo wid i : ℕ} {ps : List ℕ} (ok : valid ps = true)
     (hit : (tile lo wid ps).testBit i = true) : Eight (lo + i) := by
   simp only [valid,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at ok
   obtain ⟨⟨nd,sz⟩,big⟩ := ok
   obtain ⟨j,hj,e⟩ := translate_hit hit
-  rw [coreRow_eq,Nat.testBit_and,Bool.and_eq_true,cut_bit] at hj
+  rw [coreRow_eq hc6 hc7,Nat.testBit_and,Bool.and_eq_true,cut_bit] at hj
   obtain ⟨T,sub,num,tot⟩ := (row_spec _ _ core_nd _ _ (by omega)).mp hj.1
   rw [core_ok] at sub
   have apart : Disjoint T ps.toFinset := by
@@ -2001,7 +1855,9 @@ lemma tile_sound {lo wid i : ℕ} {ps : List ℕ} (ok : valid ps = true)
   · rw [sum_union apart,tot,List.sum_toFinset _ nd]
     exact e
 
-lemma marks_foldl_sound {lo wid i : ℕ} (ts : List (List ℕ)) (ok : ts.all valid = true)
+lemma marks_foldl_sound (hc6 : rows 37999999 core 6 &&& cut 38000000 = core6)
+    (hc7 : rows 37999999 core 7 &&& cut 38000000 = core7)
+    {lo wid i : ℕ} (ts : List (List ℕ)) (ok : ts.all valid = true)
     (acc : ℕ) (hacc : acc.testBit i = true → Eight (lo + i))
     (hit : (ts.foldl (fun a ps => a ||| tile lo wid ps) acc).testBit i = true) :
     Eight (lo + i) := by
@@ -2012,20 +1868,24 @@ lemma marks_foldl_sound {lo wid i : ℕ} (ts : List (List ℕ)) (ok : ts.all val
     apply ih ok.2 (acc ||| tile lo wid ps) _ hit
     intro h
     rw [Nat.testBit_or,Bool.or_eq_true] at h
-    exact h.elim hacc (tile_sound ok.1)
+    exact h.elim hacc (tile_sound hc6 hc7 ok.1)
 
-lemma marks_sound {lo wid i : ℕ} {ts : List (List ℕ)} (ok : ts.all valid = true)
+lemma marks_sound (hc6 : rows 37999999 core 6 &&& cut 38000000 = core6)
+    (hc7 : rows 37999999 core 7 &&& cut 38000000 = core7)
+    {lo wid i : ℕ} {ts : List (List ℕ)} (ok : ts.all valid = true)
     (hit : (marks lo wid ts).testBit i = true) : Eight (lo + i) :=
-  marks_foldl_sound ts ok 0 (by simp) hit
+  marks_foldl_sound hc6 hc7 ts ok 0 (by simp) hit
 
-theorem band (lo hi : ℕ) (ts : List (List ℕ)) (ok : ts.all valid = true)
+theorem band (hc6 : rows 37999999 core 6 &&& cut 38000000 = core6)
+    (hc7 : rows 37999999 core 7 &&& cut 38000000 = core7)
+    (lo hi : ℕ) (ts : List (List ℕ)) (ok : ts.all valid = true)
     (full : marks lo (hi-lo) ts &&& cut (hi-lo) = cut (hi-lo)) : Covered lo hi := by
   intro n a b
   have bit := congrArg (fun x : ℕ => x.testBit (n-lo)) full
   change (marks lo (hi-lo) ts &&& cut (hi-lo)).testBit (n-lo) = _ at bit
   have good : (cut (hi-lo)).testBit (n-lo) = true := (cut_bit _ _).mpr (by omega)
   rw [Nat.testBit_and,good,Bool.and_true] at bit
-  simpa only [Nat.add_sub_of_le a] using marks_sound ok bit
+  simpa only [Nat.add_sub_of_le a] using marks_sound hc6 hc7 ok bit
 
 theorem join {a b c : ℕ} (ab : Covered a b) (bc : Covered b c) : Covered a c := by
   intro n l u
@@ -2052,9 +1912,11 @@ theorem to_valid {ps : List ℕ} (h : fast ps = true) : valid ps = true := by
   simp only [fast,valid,Bool.and_eq_true,List.all_eq_true,decide_eq_true_eq] at h ⊢
   exact ⟨h.1,fun p hp => map_checked ⟨p,(h.2 p hp).1⟩ (h.2 p hp).2⟩
 
-theorem fastBand (a b : ℕ) (ts : List (List ℕ)) (ok : ts.all fast = true)
+theorem fastBand (hc6 : PrimeFourthRows.rows 37999999 core 6 &&& cut 38000000 = core6)
+    (hc7 : PrimeFourthRows.rows 37999999 core 7 &&& cut 38000000 = core7)
+    (a b : ℕ) (ts : List (List ℕ)) (ok : ts.all fast = true)
     (full : marks a (b-a) ts &&& cut (b-a) = cut (b-a)) : Covered a b := by
-  apply band a b ts _ full
+  apply band hc6 hc7 a b ts _ full
   rw [List.all_eq_true] at ok ⊢
   exact fun ps h => to_valid (ok ps h)
 
@@ -2066,28 +1928,13 @@ def list1 : List (List ℕ) := [
     [353], [349], [347], [337], [331], [317], [313], [311],
     [307], [293], [283], [281], [277], [271], [269]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page1 : Covered 37999998 67999998 :=
-  fastBand _ _ list1 (by decide +kernel) (by decide +kernel)
-
 def list2 : List (List ℕ) := [
     [389], [383], [379], [373], [367], [359], [353], [349],
     [347], [337], [331], [317], [313]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page2 : Covered 67999998 97999998 :=
-  fastBand _ _ list2 (by decide +kernel) (by decide +kernel)
-
 def list3 : List (List ℕ) := [
     [409], [401], [397], [389], [383], [379], [373], [367],
     [359], [349, 353], [271, 397], [331, 367], [307, 379], [293, 383]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page3 : Covered 97999998 127999998 :=
-  fastBand _ _ list3 (by decide +kernel) (by decide +kernel)
 
 def list4 : List (List ℕ) := [
     [439], [433], [431], [421], [419], [409], [401], [397],
@@ -2099,11 +1946,6 @@ def list4 : List (List ℕ) := [
     [317, 389], [347, 367], [313, 389], [283, 401], [281, 401], [307, 389], [277, 401], [317, 383],
     [349, 359], [283, 397], [271, 401], [313, 383], [307, 383], [349, 353], [331, 367]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page4 : Covered 127999998 157999998 :=
-  fastBand _ _ list4 (by decide +kernel) (by decide +kernel)
-
 def list5 : List (List ℕ) := [
     [457], [449], [443], [439], [433], [431], [421], [419],
     [313, 433], [317, 431], [359, 409], [293, 439], [311, 433], [383, 389], [277, 443], [337, 421],
@@ -2111,11 +1953,6 @@ def list5 : List (List ℕ) := [
     [379, 389], [353, 409], [331, 421], [307, 431], [367, 397], [293, 433], [317, 421], [359, 397],
     [277, 433], [317, 419], [337, 409], [271, 433], [269, 433], [317, 409], [331, 401], [337, 397],
     [281, 421]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page5 : Covered 157999998 187999998 :=
-  fastBand _ _ list5 (by decide +kernel) (by decide +kernel)
 
 def list6 : List (List ℕ) := [
     [467], [463], [461], [457], [449], [443], [439], [379, 421],
@@ -2127,11 +1964,6 @@ def list6 : List (List ℕ) := [
     [379, 401], [383, 397], [353, 419], [349, 421], [367, 409], [271, 449], [307, 439], [347, 421],
     [293, 443], [269, 449], [349, 419], [379, 397], [347, 419], [317, 433], [373, 401], [283, 443],
     [313, 433], [281, 443], [317, 431], [359, 409], [293, 439], [311, 433], [383, 389]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page6 : Covered 187999998 217999998 :=
-  fastBand _ _ list6 (by decide +kernel) (by decide +kernel)
 
 def list7 : List (List ℕ) := [
     [491], [487], [479], [467], [463], [461], [457], [409, 421],
@@ -2146,11 +1978,6 @@ def list7 : List (List ℕ) := [
     [349, 443], [293, 463], [367, 433], [313, 457], [347, 443], [311, 457], [271, 467], [383, 421],
     [397, 409], [269, 467], [353, 439], [367, 431], [331, 449], [293, 461], [307, 457], [283, 463],
     [383, 419], [281, 463], [379, 421], [349, 439], [277, 463], [347, 439], [379, 419]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page7 : Covered 217999998 247999998 :=
-  fastBand _ _ list7 (by decide +kernel) (by decide +kernel)
 
 def list8 : List (List ℕ) := [
     [503], [499], [491], [487], [479], [383, 461], [379, 463], [421, 433],
@@ -2167,11 +1994,6 @@ def list8 : List (List ℕ) := [
     [409, 419], [367, 449], [383, 439], [277, 479], [349, 457], [347, 457], [389, 433], [271, 479],
     [331, 463], [269, 479]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page8 : Covered 247999998 277999998 :=
-  fastBand _ _ list8 (by decide +kernel) (by decide +kernel)
-
 def list9 : List (List ℕ) := [
     [521], [509], [503], [499], [491], [433, 443], [353, 491], [313, 503],
     [283, 509], [401, 467], [311, 503], [281, 509], [379, 479], [409, 461], [431, 443], [277, 509],
@@ -2186,11 +2008,6 @@ def list9 : List (List ℕ) := [
     [383, 461], [379, 463], [421, 433], [389, 457], [401, 449], [409, 443], [317, 487], [419, 433],
     [421, 431], [313, 487], [379, 461], [367, 467], [311, 487], [337, 479], [293, 491], [397, 449],
     [419, 431], [373, 463], [331, 479], [281, 491]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page9 : Covered 277999998 307999998 :=
-  fastBand _ _ list9 (by decide +kernel) (by decide +kernel)
 
 def list10 : List (List ℕ) := [
     [523], [521], [509], [433, 463], [397, 487], [281, 523], [293, 521], [389, 491],
@@ -2207,11 +2024,6 @@ def list10 : List (List ℕ) := [
     [271, 509], [397, 467], [269, 509], [433, 439], [317, 499], [421, 449], [373, 479], [401, 463],
     [353, 487], [409, 457], [293, 503], [307, 499]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page10 : Covered 307999998 337999998 :=
-  fastBand _ _ list10 (by decide +kernel) (by decide +kernel)
-
 def list11 : List (List ℕ) := [
     [541], [523], [521], [449, 467], [347, 521], [401, 499], [433, 479], [379, 509],
     [337, 523], [421, 487], [431, 479], [419, 487], [389, 503], [397, 499], [331, 523], [449, 463],
@@ -2224,11 +2036,6 @@ def list11 : List (List ℕ) := [
     [389, 491], [439, 457], [277, 523], [409, 479], [359, 503], [431, 463], [433, 461], [271, 523],
     [367, 499], [283, 521], [269, 523], [337, 509], [281, 521], [431, 461], [383, 491], [277, 521],
     [353, 503], [389, 487], [331, 509], [421, 467]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page11 : Covered 337999998 367999998 :=
-  fastBand _ _ list11 (by decide +kernel) (by decide +kernel)
 
 def list12 : List (List ℕ) := [
     [547], [541], [379, 523], [421, 503], [277, 547], [439, 491], [313, 541], [383, 521],
@@ -2243,11 +2050,6 @@ def list12 : List (List ℕ) := [
     [337, 521], [373, 509], [409, 491], [443, 467], [449, 461], [331, 521], [383, 503], [367, 509],
     [317, 523], [389, 499], [439, 467], [379, 503], [443, 463], [449, 457], [311, 523]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page12 : Covered 367999998 397999998 :=
-  fastBand _ _ list12 (by decide +kernel) (by decide +kernel)
-
 def list13 : List (List ℕ) := [
     [563], [557], [547], [283, 557], [449, 499], [443, 503], [281, 557], [337, 547],
     [433, 509], [359, 541], [463, 487], [277, 557], [457, 491], [409, 521], [271, 557], [431, 509],
@@ -2261,11 +2063,6 @@ def list13 : List (List ℕ) := [
     [421, 499], [439, 487], [449, 479], [433, 491], [373, 521], [293, 541], [401, 509], [367, 523],
     [419, 499], [461, 467], [431, 491], [283, 541]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page13 : Covered 397999998 427999998 :=
-  fastBand _ _ list13 (by decide +kernel) (by decide +kernel)
-
 def list14 : List (List ℕ) := [
     [571], [569], [563], [557], [311, 563], [467, 499], [307, 563], [431, 523],
     [461, 503], [337, 557], [479, 487], [373, 547], [433, 521], [389, 541], [331, 557], [431, 521],
@@ -2277,11 +2074,6 @@ def list14 : List (List ℕ) := [
     [281, 557], [337, 547], [433, 509], [359, 541], [463, 487], [277, 557], [457, 491], [409, 521],
     [271, 557], [431, 509], [331, 547], [269, 557], [461, 487], [353, 541], [439, 503], [401, 523],
     [443, 499], [349, 541], [467, 479], [347, 541]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page14 : Covered 427999998 457999998 :=
-  fastBand _ _ list14 (by decide +kernel) (by decide +kernel)
 
 def list15 : List (List ℕ) := [
     [577], [571], [569], [359, 563], [281, 577], [421, 541], [379, 557], [331, 569],
@@ -2297,11 +2089,6 @@ def list15 : List (List ℕ) := [
     [331, 557], [431, 521], [463, 499], [293, 563], [449, 509], [367, 547], [457, 503], [383, 541],
     [461, 499]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page15 : Covered 457999998 487999998 :=
-  fastBand _ _ list15 (by decide +kernel) (by decide +kernel)
-
 def list16 : List (List ℕ) := [
     [593], [587], [577], [409, 557], [373, 569], [443, 541], [271, 587], [431, 547],
     [269, 587], [337, 577], [487, 509], [389, 563], [367, 569], [359, 571], [331, 577], [439, 541],
@@ -2314,11 +2101,6 @@ def list16 : List (List ℕ) := [
     [479, 503], [419, 541], [317, 571], [271, 577], [269, 577], [353, 563], [313, 571], [311, 571],
     [373, 557], [449, 523], [401, 547], [349, 563], [307, 571], [347, 563], [317, 569], [467, 509],
     [479, 499], [313, 569], [367, 557], [487, 491], [449, 521], [307, 569], [293, 571], [409, 541]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page16 : Covered 487999998 517999998 :=
-  fastBand _ _ list16 (by decide +kernel) (by decide +kernel)
 
 def list17 : List (List ℕ) := [
     [601], [599], [593], [587], [379, 577], [433, 557], [419, 563], [397, 571],
@@ -2333,11 +2115,6 @@ def list17 : List (List ℕ) := [
     [439, 541], [467, 523], [491, 503], [401, 557], [383, 563], [353, 571], [359, 569], [467, 521],
     [349, 571], [379, 563], [421, 547], [317, 577], [347, 571]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page17 : Covered 517999998 547999998 :=
-  fastBand _ _ list17 (by decide +kernel) (by decide +kernel)
-
 def list18 : List (List ℕ) := [
     [607], [601], [599], [593], [349, 593], [313, 599], [479, 541], [347, 593],
     [311, 599], [373, 587], [293, 601], [421, 571], [503, 521], [307, 599], [439, 563], [419, 571],
@@ -2350,11 +2127,6 @@ def list18 : List (List ℕ) := [
     [379, 577], [433, 557], [419, 563], [397, 571], [503, 509], [487, 523], [293, 593], [461, 541],
     [431, 557], [331, 587], [401, 569], [373, 577], [449, 547], [283, 593], [487, 521], [281, 593],
     [397, 569], [277, 593], [457, 541], [389, 571], [409, 563], [311, 587]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page18 : Covered 547999998 577999998 :=
-  fastBand _ _ list18 (by decide +kernel) (by decide +kernel)
 
 def list19 : List (List ℕ) := [
     [617], [613], [607], [601], [317, 607], [487, 547], [461, 563], [449, 569],
@@ -2370,11 +2142,6 @@ def list19 : List (List ℕ) := [
     [467, 547], [449, 557], [283, 601], [367, 587], [499, 523], [281, 601], [401, 577], [421, 569],
     [269, 601], [397, 577]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page19 : Covered 577999998 607999998 :=
-  fastBand _ _ list19 (by decide +kernel) (by decide +kernel)
-
 def list20 : List (List ℕ) := [
     [619], [617], [613], [479, 563], [281, 619], [509, 541], [277, 619], [487, 557],
     [467, 569], [359, 607], [293, 617], [463, 571], [271, 619], [269, 619], [383, 601], [409, 593],
@@ -2389,11 +2156,6 @@ def list20 : List (List ℕ) := [
     [347, 601], [443, 571], [307, 607], [401, 587], [379, 593], [353, 599], [457, 563], [467, 557],
     [491, 541], [349, 599], [439, 571], [337, 601], [443, 569], [347, 599]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page20 : Covered 607999998 637999998 :=
-  fastBand _ _ list20 (by decide +kernel) (by decide +kernel)
-
 def list21 : List (List ℕ) := [
     [631], [619], [617], [503, 557], [421, 599], [349, 617], [337, 619], [419, 599],
     [347, 617], [449, 587], [367, 613], [521, 541], [479, 571], [331, 619], [433, 593], [389, 607],
@@ -2406,11 +2168,6 @@ def list21 : List (List ℕ) := [
     [479, 563], [281, 619], [509, 541], [277, 619], [487, 557], [467, 569], [359, 607], [293, 617],
     [463, 571], [271, 619], [269, 619], [383, 601], [409, 593], [389, 599], [499, 547], [449, 577],
     [461, 571], [283, 617], [317, 613], [353, 607], [281, 617], [379, 601], [313, 613]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page21 : Covered 637999998 667999998 :=
-  fastBand _ _ list21 (by decide +kernel) (by decide +kernel)
 
 def list22 : List (List ℕ) := [
     [631], [379, 619], [307, 631], [457, 593], [443, 599], [421, 607], [487, 577], [401, 613],
@@ -2425,11 +2182,6 @@ def list22 : List (List ℕ) := [
     [433, 593], [389, 607], [491, 563], [409, 601], [467, 577], [499, 557], [431, 593], [337, 617],
     [359, 613], [479, 569], [383, 607], [443, 587], [331, 617], [317, 619], [353, 613], [409, 599]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page22 : Covered 667999998 697999998 :=
-  fastBand _ _ list22 (by decide +kernel) (by decide +kernel)
-
 def list23 : List (List ℕ) := [
     [643], [641], [631], [277, 641], [463, 599], [443, 607], [271, 641], [521, 563],
     [457, 601], [353, 631], [269, 641], [461, 599], [509, 571], [349, 631], [347, 631], [409, 617],
@@ -2442,11 +2194,6 @@ def list23 : List (List ℕ) := [
     [397, 613], [293, 631], [439, 599], [433, 601], [379, 617], [431, 601], [367, 619], [283, 631],
     [281, 631], [463, 587], [503, 563], [491, 571], [277, 631], [523, 547], [449, 593], [373, 617],
     [389, 613], [271, 631], [461, 587], [433, 599], [409, 607]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page23 : Covered 697999998 727999998 :=
-  fastBand _ _ list23 (by decide +kernel) (by decide +kernel)
 
 def list24 : List (List ℕ) := [
     [653], [647], [643], [641], [541, 557], [449, 613], [491, 593], [337, 641],
@@ -2462,11 +2209,6 @@ def list24 : List (List ℕ) := [
     [509, 571], [349, 631], [347, 631], [409, 617], [439, 607], [499, 577], [401, 619], [421, 613],
     [457, 599]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page24 : Covered 727999998 757999998 :=
-  fastBand _ _ list24 (by decide +kernel) (by decide +kernel)
-
 def list25 : List (List ℕ) := [
     [659], [653], [647], [367, 643], [467, 613], [491, 601], [457, 617], [479, 607],
     [283, 653], [373, 641], [337, 647], [281, 653], [277, 653], [503, 593], [359, 643], [449, 619],
@@ -2480,11 +2222,6 @@ def list25 : List (List ℕ) := [
     [331, 641], [499, 587], [271, 647], [313, 643], [269, 647], [311, 643], [433, 617], [383, 631],
     [521, 571], [487, 593], [307, 643], [443, 613], [523, 569], [431, 617], [457, 607], [313, 641],
     [311, 641]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page25 : Covered 757999998 787999998 :=
-  fastBand _ _ list25 (by decide +kernel) (by decide +kernel)
 
 def list26 : List (List ℕ) := [
     [661], [659], [653], [271, 661], [269, 661], [293, 659], [379, 647], [509, 599],
@@ -2500,11 +2237,6 @@ def list26 : List (List ℕ) := [
     [367, 641], [491, 599], [487, 601], [409, 631], [353, 643], [509, 587], [547, 557], [349, 643],
     [523, 577], [317, 647], [487, 599]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page26 : Covered 787999998 817999998 :=
-  fastBand _ _ list26 (by decide +kernel) (by decide +kernel)
-
 def list27 : List (List ℕ) := [
     [661], [659], [349, 659], [383, 653], [431, 641], [409, 647], [499, 613], [347, 659],
     [487, 619], [491, 617], [331, 661], [509, 607], [557, 571], [379, 653], [521, 599], [421, 643],
@@ -2517,11 +2249,6 @@ def list27 : List (List ℕ) := [
     [269, 661], [293, 659], [379, 647], [509, 599], [547, 571], [397, 643], [439, 631], [283, 659],
     [281, 659], [337, 653], [401, 641], [373, 647], [277, 659], [503, 601], [467, 619], [547, 569],
     [271, 659], [479, 613]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page27 : Covered 817999998 847999998 :=
-  fastBand _ _ list27 (by decide +kernel) (by decide +kernel)
 
 def list28 : List (List ℕ) := [
     [677], [673], [523, 607], [271, 673], [433, 647], [269, 673], [373, 661], [383, 659],
@@ -2536,11 +2263,6 @@ def list28 : List (List ℕ) := [
     [401, 647], [557, 569], [317, 661], [331, 659], [313, 661], [547, 577], [311, 661], [421, 641],
     [397, 647], [367, 653], [307, 661], [503, 607], [419, 641], [479, 619], [491, 613], [313, 659]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page28 : Covered 847999998 877999998 :=
-  fastBand _ _ list28 (by decide +kernel) (by decide +kernel)
-
 def list29 : List (List ℕ) := [
     [683], [677], [673], [293, 677], [331, 673], [571, 577], [433, 653], [463, 643],
     [401, 661], [491, 631], [409, 659], [283, 677], [467, 641], [431, 653], [281, 677], [541, 601],
@@ -2552,11 +2274,6 @@ def list29 : List (List ℕ) := [
     [277, 673], [503, 619], [523, 607], [271, 673], [433, 647], [269, 673], [373, 661], [383, 659],
     [409, 653], [431, 647], [449, 641], [443, 643], [521, 607], [541, 593], [379, 659], [367, 661],
     [503, 617], [499, 619], [509, 613], [547, 587], [439, 643], [373, 659], [401, 653], [359, 661]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page29 : Covered 877999998 907999998 :=
-  fastBand _ _ list29 (by decide +kernel) (by decide +kernel)
 
 def list30 : List (List ℕ) := [
     [683], [677], [487, 641], [571, 587], [557, 599], [293, 683], [349, 677], [347, 677],
@@ -2571,11 +2288,6 @@ def list30 : List (List ℕ) := [
     [449, 647], [397, 661], [569, 577], [271, 677], [269, 677], [317, 673], [557, 587], [487, 631],
     [463, 641], [313, 673], [311, 673]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page30 : Covered 907999998 937999998 :=
-  fastBand _ _ list30 (by decide +kernel) (by decide +kernel)
-
 def list31 : List (List ℕ) := [
     [691], [683], [457, 659], [521, 631], [347, 683], [557, 607], [383, 677], [449, 661],
     [487, 647], [401, 673], [563, 601], [499, 641], [547, 613], [379, 677], [541, 617], [337, 683],
@@ -2587,11 +2299,6 @@ def list31 : List (List ℕ) := [
     [349, 677], [347, 677], [373, 673], [563, 593], [283, 683], [281, 683], [433, 659], [479, 643],
     [569, 587], [277, 683], [367, 673], [431, 659], [271, 683], [337, 677], [269, 683], [467, 647],
     [503, 631], [449, 653], [421, 661], [331, 677], [359, 673], [419, 661], [523, 619], [479, 641]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page31 : Covered 937999998 967999998 :=
-  fastBand _ _ list31 (by decide +kernel) (by decide +kernel)
 
 def list32 : List (List ℕ) := [
     [691], [503, 647], [383, 683], [467, 661], [379, 683], [317, 691], [487, 653], [509, 643],
@@ -2605,11 +2312,6 @@ def list32 : List (List ℕ) := [
     [379, 677], [541, 617], [337, 683], [397, 673], [571, 593], [331, 683], [577, 587], [373, 677],
     [443, 661], [467, 653], [449, 659], [563, 599], [569, 593]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page32 : Covered 967999998 997999998 :=
-  fastBand _ _ list32 (by decide +kernel) (by decide +kernel)
-
 def list33 : List (List ℕ) := [
     [701], [269, 701], [577, 607], [367, 691], [569, 613], [503, 653], [449, 673], [523, 643],
     [409, 683], [563, 617], [433, 677], [487, 659], [521, 643], [359, 691], [431, 677], [541, 631],
@@ -2621,11 +2323,6 @@ def list33 : List (List ℕ) := [
     [499, 647], [373, 683], [307, 691], [463, 661], [571, 601], [421, 673], [547, 619], [563, 607],
     [467, 659], [461, 661], [419, 673], [509, 641], [401, 677], [367, 683], [293, 691], [569, 601],
     [397, 677], [457, 661]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page33 : Covered 997999998 1027999998 :=
-  fastBand _ _ list33 (by decide +kernel) (by decide +kernel)
 
 def list34 : List (List ℕ) := [
     [709], [701], [401, 691], [457, 677], [331, 701], [571, 619], [499, 661], [397, 691],
@@ -2639,11 +2336,6 @@ def list34 : List (List ℕ) := [
     [541, 631], [499, 653], [443, 673], [523, 641], [479, 661], [353, 691], [401, 683], [557, 619],
     [349, 691], [347, 691], [397, 683], [509, 647], [571, 607]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page34 : Covered 1027999998 1057999998 :=
-  fastBand _ _ list34 (by decide +kernel) (by decide +kernel)
-
 def list35 : List (List ℕ) := [
     [709], [541, 647], [373, 701], [547, 643], [293, 709], [587, 613], [367, 701], [593, 607],
     [421, 691], [599, 601], [283, 709], [563, 631], [281, 709], [419, 691], [277, 709], [547, 641],
@@ -2654,11 +2346,6 @@ def list35 : List (List ℕ) := [
     [397, 691], [433, 683], [467, 673], [503, 659], [593, 599], [431, 683], [577, 613], [569, 619],
     [317, 701], [571, 617], [463, 673], [313, 701], [389, 691], [311, 701], [449, 677], [499, 659],
     [307, 701], [461, 673], [523, 647], [569, 617], [383, 691], [421, 683]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page35 : Covered 1057999998 1087999998 :=
-  fastBand _ _ list35 (by decide +kernel) (by decide +kernel)
 
 def list36 : List (List ℕ) := [
     [719], [709], [353, 709], [491, 677], [349, 709], [541, 653], [401, 701], [557, 643],
@@ -2671,11 +2358,6 @@ def list36 : List (List ℕ) := [
     [281, 709], [419, 691], [277, 709], [547, 641], [449, 683], [359, 701], [271, 709], [509, 661],
     [269, 709], [479, 673], [577, 619], [467, 677], [353, 701], [541, 643], [509, 659]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page36 : Covered 1087999998 1117999998 :=
-  fastBand _ _ list36 (by decide +kernel) (by decide +kernel)
-
 def list37 : List (List ℕ) := [
     [719], [601, 617], [571, 641], [293, 719], [541, 659], [383, 709], [503, 677], [463, 691],
     [487, 683], [283, 719], [599, 617], [569, 641], [281, 719], [379, 709], [461, 691], [277, 719],
@@ -2686,11 +2368,6 @@ def list37 : List (List ℕ) := [
     [397, 701], [487, 677], [601, 607], [523, 661], [337, 709], [587, 619], [467, 683], [439, 691],
     [557, 641], [593, 613], [571, 631], [547, 647], [331, 709], [521, 661], [599, 607], [389, 701],
     [587, 617], [463, 683], [523, 659], [569, 631], [461, 683]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page37 : Covered 1117999998 1147999998 :=
-  fastBand _ _ list37 (by decide +kernel) (by decide +kernel)
 
 def list38 : List (List ℕ) := [
     [727], [719], [607, 619], [563, 653], [593, 631], [449, 701], [349, 719], [577, 643],
@@ -2703,11 +2380,6 @@ def list38 : List (List ℕ) := [
     [569, 641], [281, 719], [379, 709], [461, 691], [277, 719], [421, 701], [271, 719], [269, 719],
     [419, 701], [509, 673], [499, 677], [373, 709], [601, 613], [457, 691], [557, 647], [563, 643]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page38 : Covered 1147999998 1177999998 :=
-  fastBand _ _ list38 (by decide +kernel) (by decide +kernel)
-
 def list39 : List (List ℕ) := [
     [733], [727], [439, 709], [587, 643], [317, 727], [563, 659], [467, 701], [601, 631],
     [313, 727], [383, 719], [311, 727], [307, 727], [571, 653], [613, 619], [379, 719], [433, 709],
@@ -2719,11 +2391,6 @@ def list39 : List (List ℕ) := [
     [547, 661], [337, 719], [569, 647], [443, 701], [523, 673], [577, 641], [499, 683], [331, 719],
     [521, 673], [439, 701], [401, 709], [547, 659], [557, 653], [317, 719], [587, 631]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page39 : Covered 1177999998 1207999998 :=
-  fastBand _ _ list39 (by decide +kernel) (by decide +kernel)
-
 def list40 : List (List ℕ) := [
     [733], [457, 709], [293, 733], [359, 727], [541, 677], [569, 661], [409, 719], [509, 691],
     [283, 733], [281, 733], [571, 659], [353, 727], [547, 673], [593, 643], [277, 733], [607, 631],
@@ -2734,11 +2401,6 @@ def list40 : List (List ℕ) := [
     [307, 727], [571, 653], [613, 619], [379, 719], [433, 709], [587, 641], [463, 701], [599, 631],
     [431, 709], [557, 661], [293, 727], [569, 653], [461, 701], [373, 719], [613, 617], [491, 691],
     [577, 647], [281, 727], [367, 719], [457, 701], [509, 683]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page40 : Covered 1207999998 1237999998 :=
-  fastBand _ _ list40 (by decide +kernel) (by decide +kernel)
 
 def list41 : List (List ℕ) := [
     [739], [733], [353, 733], [397, 727], [277, 739], [599, 647], [271, 739], [349, 733],
@@ -2752,11 +2414,6 @@ def list41 : List (List ℕ) := [
     [271, 733], [587, 647], [269, 733], [347, 727], [569, 659], [449, 709], [401, 719], [577, 653],
     [523, 683]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page41 : Covered 1237999998 1267999998 :=
-  fastBand _ _ list41 (by decide +kernel) (by decide +kernel)
-
 def list42 : List (List ℕ) := [
     [743], [739], [571, 673], [283, 743], [337, 739], [281, 743], [607, 647], [457, 719],
     [491, 709], [421, 727], [277, 743], [599, 653], [563, 677], [331, 739], [383, 733], [419, 727],
@@ -2768,11 +2425,6 @@ def list42 : List (List ℕ) := [
     [269, 739], [499, 701], [617, 631], [541, 683], [347, 733], [523, 691], [433, 719], [389, 727],
     [431, 719], [577, 661], [521, 691], [337, 733], [601, 643], [557, 673], [383, 727], [331, 733],
     [587, 653], [467, 709], [379, 727], [373, 727]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page42 : Covered 1267999998 1297999998 :=
-  fastBand _ _ list42 (by decide +kernel) (by decide +kernel)
 
 def list43 : List (List ℕ) := [
     [751], [743], [563, 683], [443, 727], [619, 643], [337, 743], [373, 739], [607, 653],
@@ -2786,11 +2438,6 @@ def list43 : List (List ℕ) := [
     [269, 743], [569, 673], [587, 661], [379, 733], [487, 709], [509, 701], [317, 739], [373, 733],
     [449, 719], [313, 739], [311, 739], [409, 727], [547, 683]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page43 : Covered 1297999998 1327999998 :=
-  fastBand _ _ list43 (by decide +kernel) (by decide +kernel)
-
 def list44 : List (List ℕ) := [
     [751], [439, 733], [293, 751], [379, 743], [491, 719], [463, 727], [283, 751], [461, 727],
     [607, 659], [281, 751], [557, 691], [373, 743], [401, 739], [277, 751], [571, 683], [587, 673],
@@ -2802,11 +2449,6 @@ def list44 : List (List ℕ) := [
     [613, 647], [367, 739], [571, 677], [523, 701], [577, 673], [617, 643], [619, 641], [521, 701],
     [569, 677], [359, 739], [317, 743], [467, 719], [499, 709], [593, 661], [401, 733], [353, 739]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page44 : Covered 1327999998 1357999998 :=
-  fastBand _ _ list44 (by decide +kernel) (by decide +kernel)
-
 def list45 : List (List ℕ) := [
     [757], [751], [349, 751], [569, 691], [431, 739], [409, 743], [347, 751], [457, 733],
     [613, 661], [479, 727], [503, 719], [547, 701], [337, 751], [401, 743], [331, 751], [613, 659],
@@ -2817,11 +2459,6 @@ def list45 : List (List ℕ) := [
     [461, 727], [607, 659], [281, 751], [557, 691], [373, 743], [401, 739], [277, 751], [571, 683],
     [587, 673], [433, 733], [487, 719], [271, 751], [269, 751], [431, 733], [397, 739], [613, 653],
     [457, 727], [367, 743], [569, 683], [619, 647], [359, 743]]
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page45 : Covered 1357999998 1387999998 :=
-  fastBand _ _ list45 (by decide +kernel) (by decide +kernel)
 
 def list46 : List (List ℕ) := [
     [761], [757], [433, 743], [641, 643], [383, 751], [431, 743], [449, 739], [577, 691],
@@ -2835,41 +2472,256 @@ def list46 : List (List ℕ) := [
     [449, 733], [499, 719], [419, 739], [593, 673], [587, 677], [619, 653], [563, 691], [317, 751],
     [313, 751], [389, 743], [523, 709]]
 
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem page46 : Covered 1387999998 1417710522 :=
-  fastBand _ _ list46 (by decide +kernel) (by decide +kernel)
-
-theorem all_high : Covered 37999998 1417710522 :=
-  (Quartic153.join (Quartic153.join (Quartic153.join (Quartic153.join (Quartic153.join page1 page2) (Quartic153.join page3 (Quartic153.join page4 page5))) (Quartic153.join (Quartic153.join page6 (Quartic153.join page7 page8)) (Quartic153.join page9 (Quartic153.join page10 page11)))) (Quartic153.join (Quartic153.join (Quartic153.join page12 (Quartic153.join page13 page14)) (Quartic153.join page15 (Quartic153.join page16 page17))) (Quartic153.join (Quartic153.join page18 (Quartic153.join page19 page20)) (Quartic153.join page21 (Quartic153.join page22 page23))))) (Quartic153.join (Quartic153.join (Quartic153.join (Quartic153.join page24 page25) (Quartic153.join page26 (Quartic153.join page27 page28))) (Quartic153.join (Quartic153.join page29 (Quartic153.join page30 page31)) (Quartic153.join page32 (Quartic153.join page33 page34)))) (Quartic153.join (Quartic153.join (Quartic153.join page35 (Quartic153.join page36 page37)) (Quartic153.join page38 (Quartic153.join page39 page40))) (Quartic153.join (Quartic153.join page41 (Quartic153.join page42 page43)) (Quartic153.join page44 (Quartic153.join page45 page46))))))
-
 end Quartic153
+
+-- Run every heavy kernel reduction strictly sequentially inside one theorem
+-- so Lean's async elaborator never holds multiple large WHNF caches concurrently.
+section AllHeavy
+open PrimeWindows Quartic153 Columns121571 PrimeFourthRows
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 200000000 in
+private theorem heavyR7 :
+    Stage 7 (720000000 - 1) 88 r7At88 ∧
+    Verified 720000000 7 r7Value ∧
+    pop 22500000 r7Lo = 716965814 := by
+  have p68 : Stage 7 (720000000 - 1) 68 r7At68 :=
+    advance_eq_stage 68 r7At68 (stage_zero 7 (720000000 - 1)) (by decide +kernel)
+  have p74 : Stage 7 (720000000 - 1) 74 r7At74 := advance_eq_stage 6 r7At74 p68 (by decide +kernel)
+  have p80 : Stage 7 (720000000 - 1) 80 r7At80 := advance_eq_stage 6 r7At80 p74 (by decide +kernel)
+  have p88 : Stage 7 (720000000 - 1) 88 r7At88 := advance_eq_stage 8 r7At88 p80 (by decide +kernel)
+  have p96 : Stage 7 (720000000 - 1) 96 r7At96 := advance_eq_stage 8 r7At96 p88 (by decide +kernel)
+  have p104 : Stage 7 (720000000 - 1) 104 r7At104 := advance_eq_stage 8 r7At104 p96 (by decide +kernel)
+  have p114 : Stage 7 (720000000 - 1) 114 r7At114 := advance_eq_stage 10 r7At114 p104 (by decide +kernel)
+  have hver : Verified 720000000 7 r7Value := by
+    have p132 : Stage 7 (720000000 - 1) 132 (advanceList 7 (720000000 - 1) 114 18 r7At114) :=
+      advanceList_stage 18 p114
+    apply verified (by decide)
+    have h1 : readAt (advanceList 7 (720000000 - 1) 114 18 r7At114) 7 = db 7 (720000000 - 1) 132 7 :=
+      p132 ⟨7, by decide⟩ (by decide)
+    rw [← h1]
+    decide +kernel
+  have pick0 : panel 22500000 r7Lo 0 = 89620417 := by decide +kernel
+  have pick1 : panel 22500000 r7Lo 4 = 89620926 := by decide +kernel
+  have pick2 : panel 22500000 r7Lo 8 = 89620238 := by decide +kernel
+  have pick3 : panel 22500000 r7Lo 12 = 89620699 := by decide +kernel
+  have pick4 : panel 22500000 r7Lo 16 = 89620855 := by decide +kernel
+  have pick5 : panel 22500000 r7Lo 20 = 89620866 := by decide +kernel
+  have pick6 : panel 22500000 r7Lo 24 = 89621023 := by decide +kernel
+  have pick7 : panel 22500000 r7Lo 28 = 89620790 := by decide +kernel
+  have htally7Lo : pop 22500000 r7Lo = 716965814 :=
+    eightPanels 716965814 pick0 pick1 pick2 pick3 pick4 pick5 pick6 pick7 (by decide)
+  exact ⟨p88, hver, htally7Lo⟩
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 200000000 in
+private theorem heavyPages :
+    Covered7 720000000 1417710524 ∧
+    Covered 37999998 1417710522 ∧
+    pop 1187500 lowBits = 37250892 ∧
+    pop 1187500 lowBits89 = 37250894 := by
+  have p88 : Stage 7 (720000000 - 1) 88 r7At88 := heavyR7.1
+  have k7Page1 : PrimeWindows.Covered7 720000000 750000000 :=
+    PrimeWindows.band7 p88 720000000 750000000 k7List1 (by decide +kernel) (by decide +kernel)
+  have k7Page2 : PrimeWindows.Covered7 750000000 780000000 :=
+    PrimeWindows.band7 p88 750000000 780000000 k7List2 (by decide +kernel) (by decide +kernel)
+  have k7Page3 : PrimeWindows.Covered7 780000000 810000000 :=
+    PrimeWindows.band7 p88 780000000 810000000 k7List3 (by decide +kernel) (by decide +kernel)
+  have k7Page4 : PrimeWindows.Covered7 810000000 840000000 :=
+    PrimeWindows.band7 p88 810000000 840000000 k7List4 (by decide +kernel) (by decide +kernel)
+  have k7Page5 : PrimeWindows.Covered7 840000000 870000000 :=
+    PrimeWindows.band7 p88 840000000 870000000 k7List5 (by decide +kernel) (by decide +kernel)
+  have k7Page6 : PrimeWindows.Covered7 870000000 900000000 :=
+    PrimeWindows.band7 p88 870000000 900000000 k7List6 (by decide +kernel) (by decide +kernel)
+  have k7Page7 : PrimeWindows.Covered7 900000000 930000000 :=
+    PrimeWindows.band7 p88 900000000 930000000 k7List7 (by decide +kernel) (by decide +kernel)
+  have k7Page8 : PrimeWindows.Covered7 930000000 960000000 :=
+    PrimeWindows.band7 p88 930000000 960000000 k7List8 (by decide +kernel) (by decide +kernel)
+  have k7Page9 : PrimeWindows.Covered7 960000000 990000000 :=
+    PrimeWindows.band7 p88 960000000 990000000 k7List9 (by decide +kernel) (by decide +kernel)
+  have k7Page10 : PrimeWindows.Covered7 990000000 1020000000 :=
+    PrimeWindows.band7 p88 990000000 1020000000 k7List10 (by decide +kernel) (by decide +kernel)
+  have k7Page11 : PrimeWindows.Covered7 1020000000 1050000000 :=
+    PrimeWindows.band7 p88 1020000000 1050000000 k7List11 (by decide +kernel) (by decide +kernel)
+  have k7Page12 : PrimeWindows.Covered7 1050000000 1080000000 :=
+    PrimeWindows.band7 p88 1050000000 1080000000 k7List12 (by decide +kernel) (by decide +kernel)
+  have k7Page13 : PrimeWindows.Covered7 1080000000 1110000000 :=
+    PrimeWindows.band7 p88 1080000000 1110000000 k7List13 (by decide +kernel) (by decide +kernel)
+  have k7Page14 : PrimeWindows.Covered7 1110000000 1140000000 :=
+    PrimeWindows.band7 p88 1110000000 1140000000 k7List14 (by decide +kernel) (by decide +kernel)
+  have k7Page15 : PrimeWindows.Covered7 1140000000 1170000000 :=
+    PrimeWindows.band7 p88 1140000000 1170000000 k7List15 (by decide +kernel) (by decide +kernel)
+  have k7Page16 : PrimeWindows.Covered7 1170000000 1200000000 :=
+    PrimeWindows.band7 p88 1170000000 1200000000 k7List16 (by decide +kernel) (by decide +kernel)
+  have k7Page17 : PrimeWindows.Covered7 1200000000 1230000000 :=
+    PrimeWindows.band7_one p88 1200000000 1230000000 1205910655 k7List17 (by decide +kernel) (by decide) wit7_1205910655 (by decide +kernel)
+  have k7Page18 : PrimeWindows.Covered7 1230000000 1260000000 :=
+    PrimeWindows.band7_one p88 1230000000 1260000000 1258389900 k7List18 (by decide +kernel) (by decide) wit7_1258389900 (by decide +kernel)
+  have k7Page19 : PrimeWindows.Covered7 1260000000 1290000000 :=
+    PrimeWindows.band7 p88 1260000000 1290000000 k7List19 (by decide +kernel) (by decide +kernel)
+  have k7Page20 : PrimeWindows.Covered7 1290000000 1320000000 :=
+    PrimeWindows.band7 p88 1290000000 1320000000 k7List20 (by decide +kernel) (by decide +kernel)
+  have k7Page21 : PrimeWindows.Covered7 1320000000 1350000000 :=
+    PrimeWindows.band7 p88 1320000000 1350000000 k7List21 (by decide +kernel) (by decide +kernel)
+  have k7Page22 : PrimeWindows.Covered7 1350000000 1380000000 :=
+    PrimeWindows.band7 p88 1350000000 1380000000 k7List22 (by decide +kernel) (by decide +kernel)
+  have k7Page23 : PrimeWindows.Covered7 1380000000 1410000000 :=
+    PrimeWindows.band7_one p88 1380000000 1410000000 1388933274 k7List23 (by decide +kernel) (by decide) wit7_1388933274 (by decide +kernel)
+  have k7Page24 : PrimeWindows.Covered7 1410000000 1417710524 :=
+    PrimeWindows.band7 p88 1410000000 1417710524 k7List24 (by decide +kernel) (by decide +kernel)
+  have hdense7 : Covered7 720000000 1417710524 :=
+    (PrimeWindows.join7 (PrimeWindows.join7 (PrimeWindows.join7 (PrimeWindows.join7 k7Page1 (PrimeWindows.join7 k7Page2 k7Page3)) (PrimeWindows.join7 k7Page4 (PrimeWindows.join7 k7Page5 k7Page6))) (PrimeWindows.join7 (PrimeWindows.join7 k7Page7 (PrimeWindows.join7 k7Page8 k7Page9)) (PrimeWindows.join7 k7Page10 (PrimeWindows.join7 k7Page11 k7Page12)))) (PrimeWindows.join7 (PrimeWindows.join7 (PrimeWindows.join7 k7Page13 (PrimeWindows.join7 k7Page14 k7Page15)) (PrimeWindows.join7 k7Page16 (PrimeWindows.join7 k7Page17 k7Page18))) (PrimeWindows.join7 (PrimeWindows.join7 k7Page19 (PrimeWindows.join7 k7Page20 k7Page21)) (PrimeWindows.join7 k7Page22 (PrimeWindows.join7 k7Page23 k7Page24)))))
+  have hc6 : rows 37999999 core 6 &&& cut 38000000 = core6 := by
+    rw [← rowsList_eq]
+    decide +kernel
+  have hc7 : rows 37999999 core 7 &&& cut 38000000 = core7 := by
+    rw [← rowsList_eq]
+    decide +kernel
+  have page1 : Quartic153.Covered 37999998 67999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list1 (by decide +kernel) (by decide +kernel)
+  have page2 : Quartic153.Covered 67999998 97999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list2 (by decide +kernel) (by decide +kernel)
+  have page3 : Quartic153.Covered 97999998 127999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list3 (by decide +kernel) (by decide +kernel)
+  have page4 : Quartic153.Covered 127999998 157999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list4 (by decide +kernel) (by decide +kernel)
+  have page5 : Quartic153.Covered 157999998 187999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list5 (by decide +kernel) (by decide +kernel)
+  have page6 : Quartic153.Covered 187999998 217999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list6 (by decide +kernel) (by decide +kernel)
+  have page7 : Quartic153.Covered 217999998 247999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list7 (by decide +kernel) (by decide +kernel)
+  have page8 : Quartic153.Covered 247999998 277999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list8 (by decide +kernel) (by decide +kernel)
+  have page9 : Quartic153.Covered 277999998 307999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list9 (by decide +kernel) (by decide +kernel)
+  have page10 : Quartic153.Covered 307999998 337999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list10 (by decide +kernel) (by decide +kernel)
+  have page11 : Quartic153.Covered 337999998 367999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list11 (by decide +kernel) (by decide +kernel)
+  have page12 : Quartic153.Covered 367999998 397999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list12 (by decide +kernel) (by decide +kernel)
+  have page13 : Quartic153.Covered 397999998 427999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list13 (by decide +kernel) (by decide +kernel)
+  have page14 : Quartic153.Covered 427999998 457999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list14 (by decide +kernel) (by decide +kernel)
+  have page15 : Quartic153.Covered 457999998 487999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list15 (by decide +kernel) (by decide +kernel)
+  have page16 : Quartic153.Covered 487999998 517999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list16 (by decide +kernel) (by decide +kernel)
+  have page17 : Quartic153.Covered 517999998 547999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list17 (by decide +kernel) (by decide +kernel)
+  have page18 : Quartic153.Covered 547999998 577999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list18 (by decide +kernel) (by decide +kernel)
+  have page19 : Quartic153.Covered 577999998 607999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list19 (by decide +kernel) (by decide +kernel)
+  have page20 : Quartic153.Covered 607999998 637999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list20 (by decide +kernel) (by decide +kernel)
+  have page21 : Quartic153.Covered 637999998 667999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list21 (by decide +kernel) (by decide +kernel)
+  have page22 : Quartic153.Covered 667999998 697999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list22 (by decide +kernel) (by decide +kernel)
+  have page23 : Quartic153.Covered 697999998 727999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list23 (by decide +kernel) (by decide +kernel)
+  have page24 : Quartic153.Covered 727999998 757999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list24 (by decide +kernel) (by decide +kernel)
+  have page25 : Quartic153.Covered 757999998 787999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list25 (by decide +kernel) (by decide +kernel)
+  have page26 : Quartic153.Covered 787999998 817999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list26 (by decide +kernel) (by decide +kernel)
+  have page27 : Quartic153.Covered 817999998 847999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list27 (by decide +kernel) (by decide +kernel)
+  have page28 : Quartic153.Covered 847999998 877999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list28 (by decide +kernel) (by decide +kernel)
+  have page29 : Quartic153.Covered 877999998 907999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list29 (by decide +kernel) (by decide +kernel)
+  have page30 : Quartic153.Covered 907999998 937999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list30 (by decide +kernel) (by decide +kernel)
+  have page31 : Quartic153.Covered 937999998 967999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list31 (by decide +kernel) (by decide +kernel)
+  have page32 : Quartic153.Covered 967999998 997999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list32 (by decide +kernel) (by decide +kernel)
+  have page33 : Quartic153.Covered 997999998 1027999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list33 (by decide +kernel) (by decide +kernel)
+  have page34 : Quartic153.Covered 1027999998 1057999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list34 (by decide +kernel) (by decide +kernel)
+  have page35 : Quartic153.Covered 1057999998 1087999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list35 (by decide +kernel) (by decide +kernel)
+  have page36 : Quartic153.Covered 1087999998 1117999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list36 (by decide +kernel) (by decide +kernel)
+  have page37 : Quartic153.Covered 1117999998 1147999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list37 (by decide +kernel) (by decide +kernel)
+  have page38 : Quartic153.Covered 1147999998 1177999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list38 (by decide +kernel) (by decide +kernel)
+  have page39 : Quartic153.Covered 1177999998 1207999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list39 (by decide +kernel) (by decide +kernel)
+  have page40 : Quartic153.Covered 1207999998 1237999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list40 (by decide +kernel) (by decide +kernel)
+  have page41 : Quartic153.Covered 1237999998 1267999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list41 (by decide +kernel) (by decide +kernel)
+  have page42 : Quartic153.Covered 1267999998 1297999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list42 (by decide +kernel) (by decide +kernel)
+  have page43 : Quartic153.Covered 1297999998 1327999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list43 (by decide +kernel) (by decide +kernel)
+  have page44 : Quartic153.Covered 1327999998 1357999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list44 (by decide +kernel) (by decide +kernel)
+  have page45 : Quartic153.Covered 1357999998 1387999998 :=
+    Quartic153.fastBand hc6 hc7 _ _ list45 (by decide +kernel) (by decide +kernel)
+  have page46 : Quartic153.Covered 1387999998 1417710522 :=
+    Quartic153.fastBand hc6 hc7 _ _ list46 (by decide +kernel) (by decide +kernel)
+  have hallHigh : Covered 37999998 1417710522 :=
+    (Quartic153.join (Quartic153.join (Quartic153.join (Quartic153.join (Quartic153.join page1 page2) (Quartic153.join page3 (Quartic153.join page4 page5))) (Quartic153.join (Quartic153.join page6 (Quartic153.join page7 page8)) (Quartic153.join page9 (Quartic153.join page10 page11)))) (Quartic153.join (Quartic153.join (Quartic153.join page12 (Quartic153.join page13 page14)) (Quartic153.join page15 (Quartic153.join page16 page17))) (Quartic153.join (Quartic153.join page18 (Quartic153.join page19 page20)) (Quartic153.join page21 (Quartic153.join page22 page23))))) (Quartic153.join (Quartic153.join (Quartic153.join (Quartic153.join page24 page25) (Quartic153.join page26 (Quartic153.join page27 page28))) (Quartic153.join (Quartic153.join page29 (Quartic153.join page30 page31)) (Quartic153.join page32 (Quartic153.join page33 page34)))) (Quartic153.join (Quartic153.join (Quartic153.join page35 (Quartic153.join page36 page37)) (Quartic153.join page38 (Quartic153.join page39 page40))) (Quartic153.join (Quartic153.join page41 (Quartic153.join page42 page43)) (Quartic153.join page44 (Quartic153.join page45 page46))))))
+  have hlow89 : rows 37999999 small 8 = lowBits89Lit := by
+    rw [← rowsList_eq]
+    decide +kernel
+  have hcounted : pop 1187500 lowBits = 37250892 := by
+    unfold lowBits
+    rw [hlow89]
+    decide +kernel
+  have hcounted89 : pop 1187500 lowBits89 = 37250894 := by
+    unfold lowBits89
+    rw [hlow89]
+    decide +kernel
+  exact ⟨hdense7, hallHigh, hcounted, hcounted89⟩
+
+end AllHeavy
+
+namespace PrimeWindows
+
+private theorem pref88 : Preferred 88 7 0 720000000 := by decide +kernel
+
+private theorem dense7 : ∀ q, 720000000 ≤ q → q ≤ 1417710523 → Reach 132 7 q :=
+  fun q a b => heavyPages.1 q a (by omega)
+
+theorem count88 : classCount 88 = 3034186 := by
+  refine tally_class (b := 720000000) (m := 22500000) (z := r7Lo) (hits := 716965814)
+    (by decide) (by decide) (by decide) (by decide) ?_ ?_ heavyR7.2.2 (by decide)
+  · intro q
+    unfold r7Lo
+    rw [Nat.testBit_and, Bool.and_eq_true, mask_test, and_comm]
+    refine and_congr_right fun lt => ?_
+    rw [choice_low (by decide) pref88 (by omega) lt]
+    simp only [Nat.zero_le, true_and, Nat.sub_zero]
+    exact heavyR7.2.1 q lt
+  · intro q lo hi
+    exact (options_iff (by decide) (by omega)).mpr
+      ⟨7, 0, pref88.1, Nat.zero_le _, dense7 q lo hi⟩
+
+theorem pair88 : classCount 233 = classCount 88 + 2 := by
+  apply PrimeFourthUniversal.pair_count (by decide) (by decide)
+  intro q lo hi
+  exact (options_iff (by decide) lo).mpr
+    ⟨7, 0, pref88.1, Nat.zero_le _, dense7 q (by omega) (by omega)⟩
+
+end PrimeWindows
 
 namespace Quartic153
 open Finset PrimeFourthRows Columns121571 OMA.S_oeis_a121571
 open scoped Classical
 
-private noncomputable def lowBits89Lit : ℕ := eval% (rowsIter 37999999 small 8)
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-private theorem lowBits89_eq : rows 37999999 small 8 = lowBits89Lit := by decide +kernel
-
-def lowBits : ℕ := rows 37999999 small 8 <<< 2
-
--- A filter on 38 million entries would be too expensive to reduce directly.
--- Count the marked positions by their 32 bit columns.
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem counted : pop 1187500 lowBits = 37250892 := by
-  unfold lowBits
-  rw [lowBits89_eq]
-  decide +kernel
-
 theorem high_rep {q : ℕ} (a : 38000000 ≤ q) (b : q ≤ 1417710523) :
     Rep (240*q+153) :=
-  eight_rep b (by omega) (all_high (q-2) (by omega) (by omega))
-
+  eight_rep b (by omega) (heavyPages.2.1 (q-2) (by omega) (by omega))
 
 theorem count153 : PrimeWindows.classCount 153 = 749108 := by
   let marked : ℕ → Prop := fun q => lowBits.testBit q = true
@@ -2882,7 +2734,7 @@ theorem count153 : PrimeWindows.classCount 153 = 749108 := by
     by_cases h : q < 38000000
     · have iff : Rep (240*q+153) ↔ marked q := cutoff h
       rw [iff]
-      exact ⟨fun g => ⟨h,g.2.2.2⟩, fun g => ⟨by omega,by omega,by omega,g.2⟩⟩
+      exact ⟨fun g => ⟨h,g.2.2.2⟩,fun g => ⟨by omega,by omega,by omega,g.2⟩⟩
     · constructor
       · rintro ⟨_,b,_,no⟩
         exact (no (high_rep (by omega) (by omega))).elim
@@ -2892,7 +2744,7 @@ theorem count153 : PrimeWindows.classCount 153 = 749108 := by
   rw [same]
   have sum := card_filter_add_card_filter_not (s := range 38000000) marked
   have total : ((range 38000000).filter marked).card = 37250892 :=
-    (pop_eq 1187500 lowBits (by decide)).symm.trans counted
+    (pop_eq 1187500 lowBits (by decide)).symm.trans heavyPages.2.2.1
   rw [total,card_range] at sum
   omega
 
@@ -2900,7 +2752,8 @@ open PrimeFourthUniversal in
 theorem options89 : options 89 = [(8,0),(73,0)] := by decide +kernel
 
 open PrimeFourthUniversal in
-theorem eight_rep89 {q : ℕ} (b : q ≤ 1417710523) (x : Eight q) : Rep (240*q+89) := by
+theorem eight_rep89 {q : ℕ} (b : q ≤ 1417710523) (x : Eight q) :
+    Rep (240*q+89) := by
   rw [option_rows (by decide) (by omega), options89]
   exact ⟨8, 0, by simp, Nat.zero_le _,
     (row_spec _ _ (Finset.sort_nodup _ _) 8 _ (by omega)).mpr x⟩
@@ -2917,23 +2770,15 @@ private theorem eight_1417710523 : Eight 1417710523 := by
   · decide +kernel
   · decide +kernel
 
-theorem high_rep89 {q : ℕ} (a : 38000000 ≤ q) (b : q ≤ 1417710523) : Rep (240*q+89) := by
+theorem high_rep89 {q : ℕ} (a : 38000000 ≤ q) (b : q ≤ 1417710523) :
+    Rep (240*q+89) := by
   apply eight_rep89 b
   by_cases h1 : q < 1417710522
-  · exact all_high q (by omega) h1
+  · exact heavyPages.2.1 q (by omega) h1
   · have h2 : q = 1417710522 ∨ q = 1417710523 := by omega
     rcases h2 with rfl | rfl
     · exact eight_1417710522
     · exact eight_1417710523
-
-def lowBits89 : ℕ := rows 37999999 small 8
-
-set_option maxRecDepth 25000 in
-set_option maxHeartbeats 12000000 in
-theorem counted89 : pop 1187500 lowBits89 = 37250894 := by
-  unfold lowBits89
-  rw [lowBits89_eq]
-  decide +kernel
 
 open PrimeFourthUniversal in
 theorem cutoff89 {q : ℕ} (smallq : q < 38000000) :
@@ -2972,7 +2817,7 @@ theorem count89 : PrimeWindows.classCount 89 = 749106 := by
   rw [same]
   have sum := card_filter_add_card_filter_not (s := range 38000000) marked
   have total : ((range 38000000).filter marked).card = 37250894 :=
-    (pop_eq 1187500 lowBits89 (by decide)).symm.trans counted89
+    (pop_eq 1187500 lowBits89 (by decide)).symm.trans heavyPages.2.2.2
   rw [total, card_range] at sum
   omega
 
