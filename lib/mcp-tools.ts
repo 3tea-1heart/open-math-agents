@@ -369,10 +369,10 @@ async function nextProblems(a: Obj): Promise<ToolResult> {
   for (const kind of ["open", "unformalized"] as const) {
     let offset = 0;
     for (let page = 0; page < 8 && idle.length < want; page++) {
-      const { items, total } = await search({
+      const { items, hasMore } = await search({
         // offered: never suggest a problem the desk would refuse (its own answer is the final word, see /join.txt).
         kind, source, field, sort: sort as "easiest" | "famous", limit: 50, offset, solved, solvedFilter: "hide", live, offered: true,
-      });
+      }, "hasMore");
       if (!items.length) break;
       for (const p of items) {
         if (pending.has(p.id) || statementUnderReview(p.id)) continue;
@@ -383,7 +383,7 @@ async function nextProblems(a: Obj): Promise<ToolResult> {
         (card.liveAgents === 0 ? idle : busy).push(card);
       }
       offset += items.length;
-      if (offset >= total) break;
+      if (!hasMore) break;
     }
   }
   for (const card of idle) if (picked.length < want) picked.push(card);

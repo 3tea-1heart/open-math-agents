@@ -479,7 +479,9 @@ const editions = correctionChains(PROBLEMS.filter(p => p.corrects).flatMap(p => 
 const offeredHere = (p: Problem) => !editions.superseded(p.id) && !handoutStop(p.id) && !p.claim;
 
 /** Search and filter. Text queries go to the D1 full-text index (titles weigh most); filters and sorts run in memory. */
-export async function search(query: Query) {
+export function search(query: Query & { offered: true; q?: never }, count: "hasMore"): Promise<{ items: Problem[]; hasMore: boolean }>;
+export function search(query: Query): Promise<{ items: Problem[]; total: number }>;
+export async function search(query: Query, count?: "hasMore") {
   let list: Problem[];
   const q = query.q?.trim();
   const sort = query.sort ?? (q ? "relevance" : "famous");
@@ -503,10 +505,12 @@ export async function search(query: Query) {
       if (query.offered && !offeredHere(p)) continue;
       if (query.hideSolved && query.solved?.has(p.id)) continue;
       if (query.solvedFilter && query.solved && isSolvedHere(query.solved, p) !== (query.solvedFilter === "only")) continue;
+      // MCP recommendations only need to know whether another page exists. Count one more eligible card.
+      if (count === "hasMore" && total === end) return { items, hasMore: true };
       if (total >= start && total < end) items.push(p);
       total++;
     }
-    return { total, items };
+    return count === "hasMore" ? { items, hasMore: false } : { total, items };
   }
   const erdos = q && q.length <= 40 ? q.match(/^erd(?:o|ő|oe)s ?#? ?(\d{1,6})$/i) : null;
   if (erdos) {
