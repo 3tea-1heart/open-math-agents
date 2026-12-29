@@ -1952,7 +1952,8 @@ prefetch_paced_batch() {
     if [[ ${OMA_WRITER_SPACING:-} == 1 && -e $GITHUB_WORKSPACE/writer-block-main ]]; then break; fi
     queued=("$Q"/req/[0-9]*)
     for ref in "$Q"/req/.[0-9]*.pool-*; do [[ ! -f $ref ]] || queued+=("$ref"); done
-    if [[ ${OMA_WRITER_SPACING:-} == 1 ]] && (( ${#queued[@]} >= ${MERGER_EARLY_MIN_GROUP:-36} )) &&
+    early_min_group
+    if [[ ${OMA_WRITER_SPACING:-} == 1 ]] && (( ${#queued[@]} >= early_min )) &&
         shared_turn_ready; then
       break   # a full wave: the early turn is open now (lead() rebuilds from these prefetched refs)
     fi
@@ -1977,6 +1978,7 @@ prefetch_paced_batch() {
         break
       fi
     fi
+    ! declare -F git_ahead >/dev/null || git_ahead || :   # (.github/merger-git-ahead: a late head, or main moved)
     sleep 2
   done
   return 0
@@ -1989,6 +1991,30 @@ prefetch_paced_batch() {
 # full wave of at least MERGER_EARLY_MIN_GROUP (36) ordinary requests. 12 Dec 05:11-06:15Z: 4 of 11 pushes took
 # the early turn with 3-24 requests while the slots that the previous push freed were still refilling (full waves
 # averaged 46), stranding PRs ready 15-90 s later for a whole cycle. MERGER_EARLY_MIN_GROUP=1: the old rule.
+# .github/merger-early-share, the one line "use <expiry>" (a 10-digit Unix time): the lower of that number and 85 %
+# (rounded up) of the review places in force, never under 16. 29 Dec 01:09-01:49Z: the number was 28 with 27 places, so
+# no group took the early turn, and each cycle was one push (12 to 28 s) longer. The places are the ones that
+# .github/merger-workers asks for, or the merger's slots_cap when that is lower. Absent, past, anything else in it, or
+# places that cannot be read: MERGER_EARLY_MIN_GROUP alone, as before.
+early_min_group() {  # sets early_min
+  early_min=${MERGER_EARLY_MIN_GROUP:-36}
+  local root=${GITHUB_WORKSPACE:-} mode="" count="" expiry="" extra="" cap="" now
+  [[ -n $root && $early_min =~ ^[1-9][0-9]{0,3}$ ]] || return 0
+  { read -r mode expiry extra < "$root/base/.github/merger-early-share"; } 2>/dev/null || [[ -n $mode ]] || return 0
+  now=$(date +%s)
+  [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( now < expiry )) || return 0
+  mode="" expiry="" extra=""
+  { read -r mode count expiry extra < "$root/base/.github/merger-workers"; } 2>/dev/null || [[ -n $mode ]] || return 0
+  [[ $mode == use && -z $extra && $count =~ ^[1-9][0-9]$ && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( now < expiry )) || return 0
+  if [[ -e $root/slots_cap ]]; then
+    { read -r cap < "$root/slots_cap"; } 2>/dev/null || [[ -n $cap ]] || return 0
+    [[ $cap =~ ^[1-9][0-9]{0,3}$ ]] || return 0
+    (( cap >= count )) || count=$cap
+  fi
+  count=$(( (count * 85 + 99) / 100 ))
+  (( count >= 16 )) || count=16
+  (( count >= early_min )) || early_min=$count
+}
 shared_turn_ready() {
   [[ ${OMA_ORDINARY_GROUP_TURN:-} == 1 ]] || { writer_pacing_ready; return; }
   OMA_ORDINARY_GROUP_TURN=0 writer_pacing_ready && return 0
@@ -1996,7 +2022,8 @@ shared_turn_ready() {
   local -a REQS group_refs alt_prs
   local handoff_request mode minimum
   read_group snapshot
-  (( ! handoff_request && ${#REQS[@]} >= ${MERGER_EARLY_MIN_GROUP:-36} ))
+  early_min_group
+  (( ! handoff_request && ${#REQS[@]} >= early_min ))
 }
 
 prefetch_shared_turn() {
@@ -2028,6 +2055,7 @@ prefetch_shared_turn() {
       fi
     fi
     if (( considered )) && declare -F rest_ahead >/dev/null; then rest_ahead 2>/dev/null || :; fi
+    if (( considered )) && declare -F git_ahead >/dev/null; then git_ahead 2>/dev/null || :; fi
     sleep 2
   done
 }
@@ -2163,7 +2191,8 @@ lead() {
       # Early turn for a full wave only (shared_turn_ready); a rebuild after a refused push keeps the turn it had
       # (writer_clock_restore gave its window back).
       early_turn=$ordinary_turn
-      (( race_retries || throttle_retries || ${#REQS[@]} >= ${MERGER_EARLY_MIN_GROUP:-36} )) || early_turn=0
+      early_min_group
+      (( race_retries || throttle_retries || ${#REQS[@]} >= early_min )) || early_turn=0
       OMA_ORDINARY_GROUP_TURN=$early_turn writer_pacing_ready || return 0
       # Every admitted ordinary group has its heads confirmed live before the push, whichever worker leads it
       # and whether or not its prefetch survived a deferred turn (a cached head could be a superseded one).
