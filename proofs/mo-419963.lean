@@ -3,103 +3,43 @@ import Mathlib
 
 open OMA.S_mo_419963
 
-/-!
-`U` is the set of `x` with `x.fst = 0` and `x.snd.2 = 0`, and `V` the set of `x` with
-`x.fst = 0` and `x.snd.1 = 0`. A nonzero element of an ideal inside `U` is `inr (c, 0)` with
-`c ≠ 0`, and `inl c⁻¹` times it is `u`, so `U` is an atom; likewise for `V`; the two meet in `0`.
-If `e` is idempotent with `(· * e) '' (U ⊔ V) = U`, then `v * e ∈ U` forces `e.fst = 0`, then
-idempotence forces `e.snd = 0`, so `e = 0`, and `u` is not of the form `y * e`.
--/
-
 theorem OMA.solution : type_of% @OMA.S_mo_419963.main := by
   intro k _
-  have memU : ∀ x : A k,
-      x ∈ U k ↔ x.fst = 0 ∧ x.snd.2 = 0 := by
-    intro x
-    rw [U, Ideal.mem_span_singleton']
-    constructor
-    · rintro ⟨a, rfl⟩
-      simp [u]
-    · rintro ⟨h1, h2⟩
-      refine ⟨TrivSqZeroExt.inl x.snd.1, ?_⟩
-      ext
-      · simp [u, h1]
-      · simp [u]
-      · simp [u, h2]
-  have memV : ∀ x : A k,
-      x ∈ V k ↔ x.fst = 0 ∧ x.snd.1 = 0 := by
-    intro x
-    rw [V, Ideal.mem_span_singleton']
-    constructor
-    · rintro ⟨a, rfl⟩
-      simp [v]
-    · rintro ⟨h1, h2⟩
-      refine ⟨TrivSqZeroExt.inl x.snd.2, ?_⟩
-      ext
-      · simp [v, h1]
-      · simp [v, h2]
-      · simp [v]
-  have huU : u k ∈ U k := by
-    rw [memU]
-    simp [u]
-  have hvV : v k ∈ V k := by
-    rw [memV]
-    simp [v]
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩
-  · intro h
-    rw [h, Ideal.mem_bot] at huU
-    have h2 := congrArg (fun z : A k => z.snd.1) huU
-    simp [u] at h2
-  · intro I hI
-    by_contra hne
-    obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff I).1 hne
-    have hxU := (memU x).1 (hI.le hx)
-    have hc : x.snd.1 ≠ 0 := by
+  have atom (z : A k) (hz : z.fst = 0) (hne : z ≠ 0) : IsAtom (Ideal.span {z}) := by
+    refine ⟨by simpa using hne, fun I hI => ?_⟩
+    by_contra hn
+    obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff I).1 hn
+    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp (hI.le hx)
+    have h : a.fst ≠ 0 := by
       intro h
-      exact hx0 (TrivSqZeroExt.ext hxU.1 (Prod.ext h hxU.2))
-    have hu : TrivSqZeroExt.inl (x.snd.1)⁻¹ * x = u k := by
-      ext
-      · simp [u, hxU.1]
-      · simp [u, hc]
-      · simp [u, hxU.2]
-    have huI : u k ∈ I := hu ▸ I.mul_mem_left _ hx
-    have hle : U k ≤ I := by
-      rw [U, Ideal.span_singleton_le_iff_mem]
-      exact huI
-    exact lt_irrefl _ (hI.trans_le hle)
+      apply hx0
+      ext <;> simp [h, hz]
+    apply hI.not_ge
+    rw [Ideal.span_singleton_le_iff_mem]
+    have he : TrivSqZeroExt.inl a.fst⁻¹ * (a * z) = z := by
+      ext <;> simp [hz, h, smul_smul]
+    exact he ▸ I.mul_mem_left _ hx
+  have huU : u k ∈ U k := Ideal.subset_span (Set.mem_singleton _)
+  have hvV : v k ∈ V k := Ideal.subset_span (Set.mem_singleton _)
+  refine ⟨atom _ rfl ?_, atom _ rfl ?_, ?_, ?_⟩
   · intro h
-    rw [h, Ideal.mem_bot] at hvV
-    have h2 := congrArg (fun z : A k => z.snd.2) hvV
-    simp [v] at h2
-  · intro I hI
-    by_contra hne
-    obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff I).1 hne
-    have hxV := (memV x).1 (hI.le hx)
-    have hc : x.snd.2 ≠ 0 := by
-      intro h
-      exact hx0 (TrivSqZeroExt.ext hxV.1 (Prod.ext hxV.2 h))
-    have hv : TrivSqZeroExt.inl (x.snd.2)⁻¹ * x = v k := by
-      ext
-      · simp [v, hxV.1]
-      · simp [v, hxV.2]
-      · simp [v, hc]
-    have hvI : v k ∈ I := hv ▸ I.mul_mem_left _ hx
-    have hle : V k ≤ I := by
-      rw [V, Ideal.span_singleton_le_iff_mem]
-      exact hvI
-    exact lt_irrefl _ (hI.trans_le hle)
+    simpa [u] using congrArg (fun z : A k => z.snd.1) h
+  · intro h
+    simpa [v] using congrArg (fun z : A k => z.snd.2) h
   · rw [Submodule.disjoint_def]
-    intro x hxU hxV
-    rw [memU] at hxU
-    rw [memV] at hxV
-    exact TrivSqZeroExt.ext hxU.1 (Prod.ext hxV.2 hxU.2)
+    intro x hx hy
+    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hx
+    obtain ⟨b, h⟩ := Ideal.mem_span_singleton'.mp hy
+    have h1 := congrArg (fun z : A k => z.snd.1) h
+    simp [u, v] at h1
+    ext <;> simp [u, ← h1]
   · rintro ⟨e, he, h⟩
     have hv' : v k * e ∈ (U k : Set (A k)) := by
       rw [← h]
       exact ⟨v k, (le_sup_right : V k ≤ _) hvV, rfl⟩
     have ha : e.fst = 0 := by
-      have h2 := ((memU _).1 hv').2
-      simpa [v] using h2
+      obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp hv'
+      simpa [u, v] using (congrArg (fun z : A k => z.snd.2) ha).symm
     have hm : e.snd = 0 := by
       rw [← he.eq, TrivSqZeroExt.snd_mul, ha]
       simp

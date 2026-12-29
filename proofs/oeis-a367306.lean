@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a367306
-
 open OMA.S_oeis_a367306
 
 /-!
@@ -35,70 +34,41 @@ def weight : List Bool → ℕ
   | false :: w => weight w + 1
   | true :: w => weight w + 2
 
-theorem lower_bounds (n : ℕ) :
+lemma lower_bounds (n : ℕ) :
     (lower n : ℝ) ≤ Real.goldenRatio * n ∧
       Real.goldenRatio * n < lower n + 1 := by
   exact ⟨Nat.floor_le (mul_nonneg Real.goldenRatio_pos.le (Nat.cast_nonneg n)),
     Nat.lt_floor_add_one _⟩
 
-theorem lower_lower_add_one (n : ℕ) : lower (lower n + 1) = lower n + n + 1 := by
-  let p := Real.goldenRatio
-  let a : ℝ := lower n
-  let d := p * n - a
-  have hp : 1 < p := Real.one_lt_goldenRatio
-  have hp2 : p < 2 := Real.goldenRatio_lt_two
-  have hd0 : 0 ≤ d := sub_nonneg.mpr (lower_bounds n).1
-  have hd1 : d < 1 := by dsimp [d,a,p]; linarith [(lower_bounds n).2]
-  have hsq : p^2 * (n : ℝ) = (p+1) * n := congrArg (· * (n : ℝ)) Real.goldenRatio_sq
-  have he : p * (a+1) - (a+n+1) = (p-1)*(1-d) := by dsimp [d]; nlinarith [hsq]
-  have hlo : 0 ≤ (p-1)*(1-d) := mul_nonneg (by linarith) (by linarith)
-  have hhi : (p-1)*(1-d) < 1 := by
-    have := mul_nonneg (show 0 ≤ p-1 by linarith) hd0
-    nlinarith
-  apply (Nat.floor_eq_iff (by positivity)).mpr
-  push_cast
-  change a+n+1 ≤ p*(a+1) ∧ p*(a+1) < a+n+1+1
-  constructor <;> linarith
-
-theorem lower_upper_add_one (n : ℕ) :
+lemma lower_pair (n : ℕ) :
+    lower (lower n + 1) = lower n + n + 1 ∧
     lower (lower n + n + 1) = 2 * lower n + n + 1 := by
-  let p := Real.goldenRatio
-  let a : ℝ := lower n
-  let d := p * n - a
-  have hp : 1 < p := Real.one_lt_goldenRatio
-  have hp2 : p < 2 := Real.goldenRatio_lt_two
-  have hd0 : 0 ≤ d := sub_nonneg.mpr (lower_bounds n).1
-  have hd1 : d < 1 := by dsimp [d,a,p]; linarith [(lower_bounds n).2]
-  have hsq : p^2 * (n : ℝ) = (p+1) * n := congrArg (· * (n : ℝ)) Real.goldenRatio_sq
-  have he : p * (a+n+1) - (2*a+n+1) = (p-1)+(2-p)*d := by dsimp [d]; nlinarith [hsq]
-  have hlo : 0 ≤ (p-1)+(2-p)*d := by
-    have := mul_nonneg (show 0 ≤ 2-p by linarith) hd0
-    linarith
-  have hhi : (p-1)+(2-p)*d < 1 := by
-    have := mul_pos (show 0 < 2-p by linarith) (show 0 < 1-d by linarith)
-    nlinarith
-  apply (Nat.floor_eq_iff (by positivity)).mpr
-  push_cast
-  change 2*a+n+1 ≤ p*(a+n+1) ∧ p*(a+n+1) < 2*a+n+1+1
-  constructor <;> linarith
+  have s := sub_pos.mpr Real.one_lt_goldenRatio
+  have t := sub_pos.mpr Real.goldenRatio_lt_two
+  have u := sub_nonneg.mpr (lower_bounds n).1
+  have v := sub_pos.mpr (lower_bounds n).2
+  have w := congrArg (· * (n : ℝ)) Real.goldenRatio_sq
+  constructor <;> apply (Nat.floor_eq_iff (by positivity)).mpr <;>
+    push_cast <;> constructor <;>
+    linarith [mul_nonneg s.le u, mul_pos s v, mul_nonneg t.le u, mul_pos t v]
 
-theorem lower_one : lower 1 = 1 := by
+lemma lower_one : lower 1 = 1 := by
   apply (Nat.floor_eq_iff (by positivity)).mpr
   norm_num only [Nat.cast_one, mul_one, one_add_one_eq_two]
   exact ⟨Real.one_lt_goldenRatio.le, Real.goldenRatio_lt_two⟩
 
-theorem lower_two : lower 2 = 3 := by
-  simpa [lower_one] using lower_lower_add_one 1
+lemma lower_two : lower 2 = 3 := by
+  simpa [lower_one] using (lower_pair 1).1
 
-theorem lower_three : lower 3 = 4 := by
-  simpa [lower_one] using lower_upper_add_one 1
+lemma lower_three : lower 3 = 4 := by
+  simpa [lower_one] using (lower_pair 1).2
 
-theorem label_pos (w : List Bool) : 0 < label w := by
+lemma label_pos (w : List Bool) : 0 < label w := by
   cases w with
   | nil => decide
   | cons b w => cases b <;> simp [label]
 
-theorem label_append_pair (w : List Bool) (b : Bool) :
+lemma label_append_pair (w : List Bool) (b : Bool) :
     label (w ++ [b]) = label w + Nat.fib (weight w + if b then 3 else 2) ∧
       lower (label (w ++ [b])) + 1 = lower (label w) + 1 +
         Nat.fib (weight w + if b then 4 else 3) := by
@@ -110,16 +80,16 @@ theorem label_append_pair (w : List Bool) (b : Bool) :
     have hf3 := Nat.fib_add_two (n := weight w + 4)
     cases c <;> cases b <;>
       simp only [List.cons_append, label, weight, Bool.false_eq_true, ↓reduceIte] at * <;>
-      simp only [lower_lower_add_one, lower_upper_add_one] <;>
+      simp only [lower_pair] <;>
       norm_num only [Nat.add_assoc] at * <;>
       constructor <;> omega
 
-theorem weight_append (w v : List Bool) : weight (w ++ v) = weight w + weight v := by
+lemma weight_append (w v : List Bool) : weight (w ++ v) = weight w + weight v := by
   induction w with
   | nil => simp [weight]
   | cons b w ih => cases b <;> simp [weight, ih] <;> omega
 
-theorem label_bounds (w : List Bool) :
+lemma label_bounds (w : List Bool) :
     Nat.fib (weight w + 2) ≤ label w ∧ label w < Nat.fib (weight w + 3) := by
   induction w using List.reverseRecOn with
   | nil => norm_num [weight, label, Nat.fib]
@@ -134,7 +104,7 @@ theorem label_bounds (w : List Bool) :
 
 def fibIndex (n : ℕ) : ℕ := Nat.findGreatest (fun k => Nat.fib (k+1) ≤ n) (n+2)
 
-theorem fibIndex_of_bounds (n k : ℕ) (hk : 1 ≤ k)
+lemma fibIndex_of_bounds (n k : ℕ) (hk : 1 ≤ k)
     (hlo : Nat.fib (k+1) ≤ n) (hhi : n < Nat.fib (k+2)) : fibIndex n = k := by
   apply Nat.findGreatest_eq_iff.mpr
   have hbound := Nat.le_fib_add_one (k+1)
@@ -143,7 +113,7 @@ theorem fibIndex_of_bounds (n k : ℕ) (hk : 1 ≤ k)
   have hm := Nat.fib_mono (show k+2 ≤ m+1 by omega)
   omega
 
-theorem fibIndex_label (w : List Bool) : fibIndex (label w) = weight w + 1 := by
+lemma fibIndex_label (w : List Bool) : fibIndex (label w) = weight w + 1 := by
   apply fibIndex_of_bounds _ _ (by omega)
   · simpa [Nat.add_assoc] using (label_bounds w).1
   · simpa [Nat.add_assoc] using (label_bounds w).2
@@ -162,11 +132,11 @@ decreasing_by
 def pathCode (w : List Bool) : ℕ :=
   w.foldl (fun n b => 2*n + if b then 1 else 0) 1
 
-theorem pathCode_append (w : List Bool) (b : Bool) :
+lemma pathCode_append (w : List Bool) (b : Bool) :
     pathCode (w ++ [b]) = 2 * pathCode w + if b then 1 else 0 := by
   simp [pathCode, List.foldl_append]
 
-theorem code_label (w : List Bool) : code (label w) = pathCode (w.map Bool.not) := by
+lemma code_label (w : List Bool) : code (label w) = pathCode (w.map Bool.not) := by
   induction w using List.reverseRecOn with
   | nil => simp [label, code, pathCode]
   | append_singleton w b ih =>
@@ -188,12 +158,12 @@ theorem code_label (w : List Bool) : code (label w) = pathCode (w.map Bool.not) 
     simp only [List.map_cons, List.map_nil, pathCode_append, weight, Nat.add_assoc]
     cases b <;> norm_num [weight] <;> omega
 
-theorem pathCode_pos (w : List Bool) : 0 < pathCode w := by
+lemma pathCode_pos (w : List Bool) : 0 < pathCode w := by
   induction w using List.reverseRecOn with
   | nil => simp [pathCode]
   | append_singleton w b ih => rw [pathCode_append]; omega
 
-theorem pathCode_digits (w : List Bool) :
+lemma pathCode_digits (w : List Bool) :
     Nat.digits 2 (pathCode w) = (w.map (fun b => if b then 1 else 0)).reverse ++ [1] := by
   induction w using List.reverseRecOn with
   | nil => decide
@@ -207,7 +177,7 @@ theorem pathCode_digits (w : List Bool) :
 def pathWord (n : ℕ) : List Bool :=
   ((Nat.digits 2 n).reverse.drop 1).map (fun d => d == 1)
 
-theorem pathWord_pathCode (w : List Bool) : pathWord (pathCode w) = w := by
+lemma pathWord_pathCode (w : List Bool) : pathWord (pathCode w) = w := by
   have hf : (fun b : Bool => ((if b then 1 else 0) : ℕ) == 1) = id := by
     funext b
     cases b <;> rfl
@@ -216,12 +186,12 @@ theorem pathWord_pathCode (w : List Bool) : pathWord (pathCode w) = w := by
     List.map_map, Function.comp_def]
   rw [hf, List.map_id]
 
-theorem pathCode_injective : Function.Injective pathCode := by
+lemma pathCode_injective : Function.Injective pathCode := by
   intro w v h
   have := congrArg pathWord h
   simpa only [pathWord_pathCode] using this
 
-theorem label_injective : Function.Injective label := by
+lemma label_injective : Function.Injective label := by
   intro w v h
   have hc := congrArg code h
   rw [code_label, code_label] at hc
@@ -229,7 +199,7 @@ theorem label_injective : Function.Injective label := by
   have hn := congrArg (List.map Bool.not) hm
   simpa only [List.map_map, Function.comp_def, Bool.not_not, List.map_id'] using hn
 
-theorem fibIndex_bounds (n : ℕ) (hn : 0 < n) :
+lemma fibIndex_bounds (n : ℕ) (hn : 0 < n) :
     1 ≤ fibIndex n ∧ Nat.fib (fibIndex n+1) ≤ n ∧ n < Nat.fib (fibIndex n+2) := by
   have h1 : 1 ≤ fibIndex n := by
     apply Nat.le_findGreatest (by omega)
@@ -245,7 +215,7 @@ theorem fibIndex_bounds (n : ℕ) (hn : 0 < n) :
     (show fibIndex n < fibIndex n+1 by omega) (show fibIndex n+1 ≤ n+2 by omega)
   exact ⟨h1, hlo, by simpa only [Nat.add_assoc, Nat.reduceAdd, not_le] using hnot⟩
 
-theorem label_surjective_pos (n : ℕ) (hn : 0 < n) : ∃ w : List Bool, label w = n := by
+lemma label_surjective_pos (n : ℕ) (hn : 0 < n) : ∃ w : List Bool, label w = n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases hbase : n = 1
@@ -528,7 +498,7 @@ lemma sEval_zeros (k n : ℕ) : sEval (List.replicate k false) n = far^[k] n := 
 lemma wEval_cons (b : Bool) (w : List Bool) (s : ℕ × ℕ) :
     wEval (b::w) s = wEval w (step b s) := rfl
 
-theorem parser_correct (w : List Bool) :
+lemma parser_correct (w : List Bool) :
     (∀ s, Good s → sEval (moveAux 0 w) (s.1+1) = (wEval w s).1+1) ∧
     (∀ k s, Good s → sEval (moveAux (k+1) w) (s.1+1) =
       (wEval w (zeros (k+1) s)).1+1) := by
@@ -589,7 +559,7 @@ lemma near_one : near 1 = 2 := by
   norm_num
   constructor <;> linarith
 
-theorem word_identity (w : List Bool) :
+lemma word_identity (w : List Bool) :
     sEval (moveAux 0 (true::w)) 1 = (wEval w (1,2)).1+1 := by
   rw [moveAux, sEval_cons]
   change sEval (moveAux 0 w) (near 1) = _
@@ -735,7 +705,7 @@ lemma rank_pair (w : List Bool) :
     simp only [StolarskyBlock.wEval,List.foldl_append,List.foldl_cons,List.foldl_nil] at *
     rw [ih,he]
     cases b <;> simp only [StolarskyBlock.step, Bool.not_true, Bool.not_false,
-      Bool.false_eq_true, ↓reduceIte, label, lower_lower_add_one,lower_upper_add_one,rank] <;>
+      Bool.false_eq_true, ↓reduceIte, label, lower_pair,rank] <;>
       congr 1 <;> omega
 
 lemma T_cross (w v : List Bool) (hc : cost w+2 = cost v+1) :
@@ -959,10 +929,8 @@ lemma near_injective : Function.Injective near := by
   suffices StrictMono near from this.injective
   intro n m hnm
   have h : (n:ℝ)+1 ≤ m := by exact_mod_cast hnm
-  have hp := phi_bounds
-  have h1 := (near_bounds n).1
-  have h2 := (near_bounds m).2
-  have : (near n:ℝ) < near m := by nlinarith
+  have : (near n : ℝ) < near m := by
+    nlinarith [phi_bounds.1, (near_bounds n).1, (near_bounds m).2]
   exact_mod_cast this
 
 lemma far_injective {n m : ℕ} (hn : 0 < n) (hm : 0 < m) (he : far n = far m) : n = m := by
@@ -970,15 +938,12 @@ lemma far_injective {n m : ℕ} (hn : 0 < n) (hm : 0 < m) (he : far n = far m) :
   obtain ⟨hn1,hn2⟩ := far_bounds n hn
   obtain ⟨hm1,hm2⟩ := far_bounds m hm
   rw [he] at hn1 hn2
-  have hlt : ¬n < m := by
-    intro h
-    have : (n:ℝ)+1 ≤ m := by exact_mod_cast h
+  rcases lt_trichotomy n m with h|h|h
+  · have : (n:ℝ)+1 ≤ m := by exact_mod_cast h
     nlinarith
-  have hgt : ¬m < n := by
-    intro h
-    have : (m:ℝ)+1 ≤ n := by exact_mod_cast h
+  · exact h
+  · have : (m:ℝ)+1 ≤ n := by exact_mod_cast h
     nlinarith
-  omega
 
 lemma far_ne_near {n m : ℕ} (hn : 0 < n) (hm : 0 < m) : far n ≠ near m := by
   intro he
@@ -1116,30 +1081,15 @@ lemma decode_injective : Function.Injective decode := by
       rw [decode_zero] at he
       have hh := decode_ge_two n (by omega)
       omega
-    let b : Bool := n%2 == 1
-    let c : Bool := m%2 == 1
-    have hb : b.toNat = n%2 := by
-      have hh : n%2=0 ∨ n%2=1 := by omega
-      rcases hh with hh | hh <;> simp [b,hh]
-    have hc : c.toNat = m%2 := by
-      have hh : m%2=0 ∨ m%2=1 := by omega
-      rcases hh with hh | hh <;> simp [c,hh]
-    have hen : n = 2*(n/2)+b.toNat := by omega
-    have hem : m = 2*(m/2)+c.toNat := by omega
-    have hbn : 0 < n/2 ∨ b=true := by
-      by_cases hb : b=true
-      · exact Or.inr hb
-      · left; have hb' : b=false := Bool.eq_false_iff.mpr hb; rw [hb'] at hen; simp at hen; omega
-    have hcm : 0 < m/2 ∨ c=true := by
-      by_cases hc : c=true
-      · exact Or.inr hc
-      · left; have hc' : c=false := Bool.eq_false_iff.mpr hc; rw [hc'] at hem; simp at hem; omega
-    have hdn : decode n = stolStep b (decode (n/2)) := by
-      calc decode n = decode (2*(n/2)+b.toNat) := congrArg decode hen
-           _ = _ := decode_append _ _ hbn
-    have hdm : decode m = stolStep c (decode (m/2)) := by
-      calc decode m = decode (2*(m/2)+c.toNat) := congrArg decode hem
-           _ = _ := decode_append _ _ hcm
+    have step (k : ℕ) (hk : k ≠ 0) :
+        ∃ b : Bool, k = 2*(k/2)+b.toNat ∧ decode k = stolStep b (decode (k/2)) := by
+      let b : Bool := k%2 == 1
+      have e : k = 2*(k/2)+b.toNat := by
+        rcases Nat.mod_two_eq_zero_or_one k with h|h <;> simp [b,h] <;> omega
+      refine ⟨b, e, (congrArg decode e).trans (decode_append _ _ ?_)⟩
+      cases hb : b <;> simp [hb] at e ⊢ <;> omega
+    obtain ⟨b,hen,hdn⟩ := step n hn
+    obtain ⟨c,hem,hdm⟩ := step m hm
     rw [hdn,hdm] at he
     have haux : ∀ b c, stolStep b (decode (n/2)) = stolStep c (decode (m/2)) →
         b=c ∧ decode (n/2) = decode (m/2) := by
@@ -1151,7 +1101,7 @@ lemma decode_injective : Function.Injective decode := by
       · exact ⟨rfl,near_injective he⟩
     have hpair := haux b c he
     have hq := ih (n/2) (by omega) hpair.2
-    have hr : n%2 = m%2 := by rw [← hb,← hc,hpair.1]
+    have hr := congrArg Bool.toNat hpair.1
     omega
 
 lemma moved_canon (n : ℕ) : Canon (moveAux 0 (bits n)) := by
@@ -1180,7 +1130,7 @@ lemma decode_rearrange (n : ℕ) : decode (rearrange n) = inverseA n+1 := by
       rw [word_identity,rank_pair]
       simp only [rankNat,hh]
 
-theorem complete_solution (n : ℕ) : rearrange n = stolarsky (inverseA n+1) := by
+lemma complete_solution (n : ℕ) : rearrange n = stolarsky (inverseA n+1) := by
   rw [← decode_rearrange]
   exact (Function.leftInverse_invFun decode_injective (rearrange n)).symm
 
