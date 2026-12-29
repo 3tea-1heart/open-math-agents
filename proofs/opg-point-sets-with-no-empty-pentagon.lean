@@ -1,7 +1,7 @@
 import OMAStatements.S_opg_point_sets_with_no_empty_pentagon
 
 /- The no-hole/clique construction is due to Cibulka, Kynčl, and Valtr (SoCG 2013).
-   Their construction is realized here with an explicit parabolic cap and a lattice box. -/
+   We restrict the construction by @dogaozden to the convex hull of the chosen points. -/
 
 namespace PentagonObstruction
 
@@ -31,21 +31,10 @@ private lemma integralMidpoint (v w : ℤ × ℤ)
   have h1' := congrArg (fun x : ℤ => (x : ℝ)) (parity_sum _ _ h1)
   have h2' := congrArg (fun x : ℤ => (x : ℝ)) (parity_sum _ _ h2)
   push_cast at h1' h2'
-  apply Prod.ext
-  · simp only [intPoint, midpoint_eq_smul_add, Prod.fst_add, Prod.smul_fst, smul_eq_mul]
-    norm_num [invOf_eq_inv]
-    linarith
-  · simp only [intPoint, midpoint_eq_smul_add, Prod.snd_add, Prod.smul_snd, smul_eq_mul]
-    norm_num [invOf_eq_inv]
-    linarith
+  apply Prod.ext <;> norm_num [intPoint, midpoint_eq_smul_add, invOf_eq_inv] <;> linarith
 
 private lemma midpoint_distinct (a b : Point) (h : a ≠ b) : midpoint ℝ a b ≠ a := by
-  intro he
-  apply h
-  have h1 := congrArg Prod.fst he
-  have h2 := congrArg Prod.snd he
-  simp [midpoint_eq_smul_add] at h1 h2
-  exact Prod.ext (by linarith) (by linarith)
+  rwa [Ne, midpoint_eq_left_iff]
 
 theorem lattice_extra_point (Q : Finset Point) (hQ : Q.card = 5)
     (hli : ↑Q ⊆ lattice) (he : ∀ q ∈ Q, q ∉ convexHull ℝ (↑(Q.erase q) : Set Point)) :
@@ -91,31 +80,18 @@ private lemma cap_tangent (K x : ℝ) (hK : 0 ≤ K) {v : Pt} (hv : v ∈ cap K)
   unfold tangent
   nlinarith [mul_nonneg hK (sq_nonneg (v.1-x))]
 
+private lemma linear_part (K x : ℝ) :
+    IsLinearMap ℝ (fun v : Pt => v.2 - 2*K*x*v.1) := by
+  constructor <;> intros <;> simp [smul_eq_mul] <;> ring
+
 private lemma half_convex (K x : ℝ) : Convex ℝ {v : Pt | 0 ≤ tangent K x v} := by
-  intro v hv w hw a b ha hb hab
-  change 0 ≤ tangent K x v at hv
-  change 0 ≤ tangent K x w at hw
-  change 0 ≤ tangent K x (a • v + b • w)
-  have he : tangent K x (a • v + b • w) = a * tangent K x v + b * tangent K x w := by
-    simp [tangent, smul_eq_mul]
-    linear_combination -(K*x^2) * hab
-  rw [he]
-  positivity
+  simp only [tangent, ← neg_le_iff_add_nonneg]
+  exact convex_halfSpace_ge (linear_part K x) _
 
 private lemma openhalf_convex (K x : ℝ) : Convex ℝ {v : Pt | tangent K x v < 0} := by
-  intro v hv w hw a b ha hb hab
-  change tangent K x v < 0 at hv
-  change tangent K x w < 0 at hw
-  change tangent K x (a • v + b • w) < 0
-  have he : tangent K x (a • v + b • w) = a * tangent K x v + b * tangent K x w := by
-    simp [tangent, smul_eq_mul]
-    linear_combination -(K*x^2) * hab
-  rw [he]
-  rcases ha.eq_or_lt with h | h
-  · have hb' : 0 < b := by linarith
-    have := mul_neg_of_pos_of_neg hb' hw
-    simpa [← h] using this
-  · exact add_neg_of_neg_of_nonpos (mul_neg_of_pos_of_neg h hv) (mul_nonpos_of_nonneg_of_nonpos hb hw.le)
+  simp only [tangent, ← not_le, ← neg_le_iff_add_nonneg]
+  simp only [not_le]
+  exact convex_halfSpace_lt (linear_part K x) _
 
 theorem core_subset_cap (K : ℝ) (hK : 0 ≤ K) (Q : Finset Pt) (hne : Q.Nonempty)
     (hcross : ∀ p ∈ Q, ∀ q ∈ Q, p ≠ q → p ∉ cap K → q ∉ cap K →
@@ -186,15 +162,7 @@ private theorem protected_erase {T : Finset Plane} (g : Plane → ℝ)
 
 private theorem card_ai_le_three {T : Finset Plane}
     (h : AffineIndependent ℝ ((↑) : T → Plane)) : T.card ≤ 3 := by
-  rcases T.eq_empty_or_nonempty with he|hn
-  · simp [he]
-  have : Nonempty T := ⟨⟨hn.choose,hn.choose_spec⟩⟩
-  have h1 := h.finrank_vectorSpan_add_one
-  have h2 := Submodule.finrank_le (vectorSpan ℝ (Set.range ((↑) : T → Plane)))
-  have h3 : Module.finrank ℝ Plane = 2 := by simp [Module.finrank_prod]
-  rw [h3] at h2
-  rw [Fintype.card_coe] at h1
-  omega
+  simpa [Plane, Module.finrank_prod] using h.card_le_finrank_succ.trans (Nat.add_le_add_right (Submodule.finrank_le _) 1)
 
 private theorem exists_protected_erase {T : Finset Plane} (hn : 3 < T.card)
     (d : Plane) {p : Plane} (hp : p ∈ convexHull ℝ (↑T : Set Plane)) :
@@ -624,57 +592,27 @@ private lemma strict_chord_misses_cap {n i j : ℕ} (hij : i < j) (hj : j < n) {
   exact hy.trans_lt (hlt'.trans_le (mul_le_mul_of_nonneg_left hsq (K_pos n).le))
 
 
-private def bound (n : ℕ) : ℕ := xN n n ^ 2 + n + 1
-private def board (n : ℕ) : Set XY :=
-  Set.Icc (-(bound n : ℝ)) (bound n : ℝ) ×ˢ Set.Icc (-(bound n : ℝ)) (bound n : ℝ)
-private def tiles (n : ℕ) : Set XY := lattice ∩ board n
 private def ribs (n : ℕ) : Set XY := Set.range (fun i : Fin n => pt n i)
+private def board (n : ℕ) : Set XY := convexHull ℝ (ribs n)
+private def tiles (n : ℕ) : Set XY := lattice ∩ board n
 private def points (n : ℕ) : Set XY := (tiles n ∩ cap (K n)) ∪ ribs n
 
-private lemma board_convex (n : ℕ) : Convex ℝ (board n) := (convex_Icc _ _).prod (convex_Icc _ _)
+private lemma board_convex (n : ℕ) : Convex ℝ (board n) := convex_convexHull _ _
+
+private lemma tiles_finite (n : ℕ) : (tiles n).Finite := by
+  have hc : IsCompact (board n) := (Set.finite_range _).isCompact_convexHull ℝ
+  have he : Topology.IsClosedEmbedding intPoint :=
+    Int.isClosedEmbedding_coe_real.prodMap Int.isClosedEmbedding_coe_real
+  rw [tiles, lattice, ← Set.image_preimage_eq_range_inter]
+  exact (he.isCompact_preimage hc).finite_of_discrete.image _
 
 private lemma point_lattice (n i : ℕ) : pt n i ∈ lattice := by
   refine ⟨((xN n i : ℤ),(xN n i : ℤ)^2+i),?_⟩
   simp [intPoint,pt,xx]
 
-private lemma point_board {n i : ℕ} (hi : i < n) : pt n i ∈ board n := by
-  have hB : (bound n : ℝ) = xx n n^2 + n + 1 := by simp [bound,xx]
-  have hx := xx_pos n i
-  have hxN := xx_lb n n
-  have hxx := xx_lt (n := n) hi
-  have hi' : (i : ℝ) < n := by exact_mod_cast hi
-  have hcast : (0 : ℝ) ≤ i := by positivity
-  have hp : (0 : ℝ) ≤ n := by positivity
-  have hsq := pow_le_pow_left₀ hx.le hxx.le 2
-  change ⟨_,_⟩ ∈ board n
-  refine ⟨⟨?_,?_⟩,⟨?_,?_⟩⟩ <;> change _ ≤ _
-  · change -(bound n : ℝ) ≤ xx n i
-    rw [hB]
-    linarith [sq_nonneg (xx n n)]
-  · change xx n i ≤ (bound n : ℝ)
-    rw [hB]; nlinarith [sq_nonneg (xx n n - 1)]
-  · change -(bound n : ℝ) ≤ xx n i^2 + i
-    rw [hB]
-    linarith [sq_nonneg (xx n i),sq_nonneg (xx n n)]
-  · change xx n i^2 + i ≤ (bound n : ℝ)
-    rw [hB]; linarith
-
-private lemma tiles_finite (n : ℕ) : (tiles n).Finite := by
-  let J : Set ℤ := Set.Icc (-(bound n : ℤ)) (bound n : ℤ)
-  have hJ : J.Finite := Set.finite_Icc _ _
-  apply ((hJ.prod hJ).image intPoint).subset
-  rintro _ ⟨⟨v,rfl⟩,h⟩
-  refine ⟨v,?_,rfl⟩
-  rcases h with ⟨⟨h1,h2⟩,⟨h3,h4⟩⟩
-  have h1' : -(bound n : ℝ) ≤ (v.1 : ℝ) := h1
-  have h2' : (v.1 : ℝ) ≤ (bound n : ℝ) := h2
-  have h3' : -(bound n : ℝ) ≤ (v.2 : ℝ) := h3
-  have h4' : (v.2 : ℝ) ≤ (bound n : ℝ) := h4
-  exact ⟨⟨by exact_mod_cast h1',by exact_mod_cast h2'⟩,⟨by exact_mod_cast h3',by exact_mod_cast h4'⟩⟩
-
 private lemma ribs_tiles (n : ℕ) : ribs n ⊆ tiles n := by
   rintro _ ⟨i,rfl⟩
-  exact ⟨point_lattice n i,point_board i.isLt⟩
+  exact ⟨point_lattice n i, subset_convexHull ℝ (ribs n) ⟨i,rfl⟩⟩
 
 private lemma points_tiles (n : ℕ) : points n ⊆ tiles n := by
   rintro z (h | h)
