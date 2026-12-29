@@ -178,31 +178,16 @@ private lemma gf :
     (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
         ((1 - 3 * X) * (1 + X - X ^ 2)) =
       6 * X * (1 + 4 * X - 3 * X ^ 2)) := by
-  let F : ℚ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℚ))
-  change F * _ = _
-  have lhs : F * ((1 - 3 * X) * (1 + X - X ^ 2)) =
-      F - C 2 * (X ^ 1 * F) - C 4 * (X ^ 2 * F) + C 3 * (X ^ 3 * F) := by
-    simp only [map_ofNat]
-    ring
-  have rhs : (6 * X * (1 + 4 * X - 3 * X ^ 2) : ℚ⟦X⟧) =
-      C 6 * X ^ 1 + C 24 * X ^ 2 - C 18 * X ^ 3 := by
-    simp only [map_ofNat]
-    ring
-  rw [lhs, rhs]
-  ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow, F, coeff_mk]
-  by_cases hn : 4 ≤ n
-  · simp only [if_pos (show 1 ≤ n by omega), if_pos (show 2 ≤ n by omega),
-      if_pos (show 3 ≤ n by omega), if_neg (show n ≠ 0 by omega),
-      if_neg (show n-1 ≠ 0 by omega), if_neg (show n-2 ≠ 0 by omega),
-      if_neg (show n-3 ≠ 0 by omega), if_neg (show n ≠ 1 by omega),
-      if_neg (show n ≠ 2 by omega), if_neg (show n ≠ 3 by omega),
-      mul_zero, sub_zero, add_zero]
-    have h : (a n : ℚ) = 2*a (n-1) + 4*a (n-2) - 3*a (n-3) := by exact_mod_cast recZ n hn
-    linarith
-  · have v2 : a 2 = 36 := by exact_mod_cast initial.2.1
-    have v3 : a 3 = 78 := by exact_mod_cast initial.2.2.1
-    interval_cases n <;> norm_num [one_column, v2, v3]
+  have v2 : a 2 = 36 := by exact_mod_cast initial.2.1
+  have v3 : a 3 = 78 := by exact_mod_cast initial.2.2.1
+  ring_nf
+  ext (_ | _ | _ | _ | j) <;>
+    simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X,
+      coeff_X, one_column, v2, v3] <;> try norm_num
+  have h := recZ (j + 4) (by omega)
+  qify at h
+  simp only [Nat.reduceSubDiff] at h
+  linarith
 
 private noncomputable def alpha : ℝ := (-1 + Real.sqrt 5) / 2
 private noncomputable def beta : ℝ := (-1 - Real.sqrt 5) / 2
