@@ -1,120 +1,86 @@
 import OMAReductions.R_oeis_a247834_R2_H2_R1_H2_R1_H2_R1
 
 /-!
-Two primes between successive odd inputs raised to the three-halves power.
+# Four primes in short intervals between square roots of cubes
 
-For every odd p from 601 to 1199 the table supplies r and s such that
-p cubed is below r squared, r is below s, and s squared is at most
-the cube of p + 2. Checking coprimality with 210 factorial suffices
-for primality here because both witnesses are below 210 squared.
-Any larger odd q is at least p + 2, so the two primes also count for q.
+For every integer n from 601 through 1200, we certify at least four primes
+strictly above sqrt(n^3) and at most sqrt((n+2)^3). Neither endpoint index
+needs to be prime. The two-prime assertion for consecutive primes follows
+by monotonicity.
+
+Related computations for the distinct question of empty unit intervals
+appear in OEIS A144140 and Chamberland and Straub, Weakening the Legendre
+Conjecture, Example 4.1. The proof here uses no external prime data.
 -/
 
-private def pairs : List (ℕ × ℕ) :=
-  [(14737, 14741), (14813, 14821), (14887, 14891), (14957, 14969), (15031, 15053),
-   (15107, 15121), (15187, 15193), (15259, 15263), (15329, 15331), (15401, 15413),
-   (15493, 15497), (15551, 15559), (15629, 15641), (15727, 15731), (15787, 15791),
-   (15859, 15877), (15937, 15959), (16007, 16033), (16087, 16091), (16183, 16187),
-   (16229, 16231), (16319, 16333), (16381, 16411), (16477, 16481), (16547, 16553),
-   (16619, 16631), (16691, 16693), (16787, 16811), (16843, 16871), (16921, 16927),
-   (17011, 17021), (17077, 17093), (17159, 17167), (17231, 17239), (17317, 17321),
-   (17383, 17387), (17467, 17471), (17539, 17551), (17623, 17627), (17707, 17713),
-   (17783, 17789), (17851, 17863), (17929, 17939), (18013, 18041), (18089, 18097),
-   (18169, 18181), (18251, 18253), (18329, 18341), (18413, 18427), (18481, 18493),
-   (18583, 18587), (18661, 18671), (18731, 18743), (18803, 18839), (18899, 18911),
-   (18959, 18973), (19051, 19069), (19121, 19139), (19207, 19211), (19289, 19301),
-   (19373, 19379), (19441, 19447), (19531, 19541), (19603, 19609), (19687, 19697),
-   (19777, 19793), (19853, 19861), (19927, 19937), (20011, 20021), (20101, 20107),
-   (20173, 20177), (20261, 20269), (20341, 20347), (20431, 20441), (20507, 20509),
-   (20593, 20599), (20663, 20681), (20747, 20749), (20849, 20857), (20921, 20929),
-   (21001, 21011), (21089, 21101), (21163, 21169), (21247, 21269), (21341, 21347),
-   (21419, 21433), (21493, 21499), (21577, 21587), (21661, 21673), (21751, 21757),
-   (21839, 21841), (21911, 21929), (21997, 22003), (22079, 22091), (22171, 22189),
-   (22247, 22259), (22343, 22349), (22433, 22441), (22501, 22511), (22613, 22619),
-   (22679, 22691), (22769, 22777), (22853, 22859), (22937, 22943), (23011, 23017),
-   (23099, 23117), (23189, 23197), (23269, 23279), (23357, 23369), (23447, 23459),
-   (23531, 23537), (23623, 23627), (23719, 23741), (23789, 23801), (23869, 23873),
-   (23957, 23971), (24043, 24049), (24133, 24137), (24223, 24229), (24317, 24329),
-   (24391, 24407), (24481, 24499), (24571, 24593), (24659, 24671), (24749, 24763),
-   (24841, 24847), (24917, 24919), (25013, 25031), (25097, 25111), (25183, 25189),
-   (25301, 25303), (25357, 25367), (25447, 25453), (25537, 25541), (25621, 25633),
-   (25717, 25733), (25799, 25801), (25889, 25903), (25981, 25997), (26083, 26099),
-   (26153, 26161), (26249, 26251), (26339, 26347), (26423, 26431), (26513, 26539),
-   (26597, 26627), (26687, 26693), (26777, 26783), (26879, 26881), (26959, 26981),
-   (27059, 27061), (27143, 27179), (27239, 27241), (27329, 27337), (27407, 27409),
-   (27509, 27527), (27611, 27617), (27689, 27691), (27773, 27779), (27883, 27893),
-   (27953, 27961), (28051, 28057), (28151, 28163), (28229, 28277), (28319, 28349),
-   (28409, 28411), (28499, 28513), (28591, 28597), (28687, 28697), (28789, 28793),
-   (28867, 28871), (28961, 28979), (29059, 29063), (29147, 29153), (29243, 29251),
-   (29333, 29339), (29423, 29429), (29527, 29531), (29611, 29629), (29717, 29723),
-   (29803, 29819), (29917, 29921), (29983, 29989), (30071, 30089), (30169, 30181),
-   (30259, 30269), (30367, 30389), (30449, 30467), (30539, 30553), (30637, 30643),
-   (30727, 30757), (30829, 30839), (30931, 30937), (31013, 31019), (31121, 31123),
-   (31219, 31223), (31307, 31319), (31387, 31391), (31481, 31489), (31583, 31601),
-   (31687, 31699), (31769, 31771), (31873, 31883), (31957, 31963), (32051, 32057),
-   (32159, 32173), (32251, 32257), (32341, 32353), (32441, 32443), (32531, 32533),
-   (32633, 32647), (32749, 32771), (32831, 32833), (32917, 32933), (33013, 33023),
-   (33107, 33113), (33203, 33211), (33301, 33311), (33403, 33409), (33493, 33503),
-   (33589, 33599), (33703, 33713), (33791, 33797), (33889, 33893), (33997, 34019),
-   (34123, 34127), (34171, 34183), (34273, 34283), (34367, 34369), (34469, 34471),
-   (34583, 34589), (34667, 34673), (34757, 34759), (34871, 34877), (34961, 34963),
-   (35051, 35053), (35149, 35153), (35251, 35257), (35353, 35363), (35447, 35449),
-   (35543, 35569), (35671, 35677), (35747, 35753), (35839, 35851), (35951, 35963),
-   (36037, 36061), (36137, 36151), (36241, 36251), (36341, 36343), (36451, 36457),
-   (36541, 36551), (36637, 36643), (36739, 36749), (36833, 36847), (36943, 36947),
-   (37039, 37049), (37139, 37159), (37243, 37253), (37337, 37339), (37441, 37447),
-   (37537, 37547), (37643, 37649), (37747, 37781), (37847, 37853), (37951, 37957),
-   (38039, 38047), (38149, 38153), (38239, 38261), (38351, 38371), (38447, 38449),
-   (38543, 38557), (38651, 38653), (38747, 38749), (38851, 38861), (38953, 38959),
-   (39079, 39089), (39157, 39161), (39293, 39301), (39359, 39367), (39461, 39499),
-   (39563, 39569), (39667, 39671), (39769, 39779), (39869, 39877), (39971, 39979),
-   (40087, 40093), (40177, 40189), (40277, 40283), (40387, 40423), (40483, 40487),
-   (40591, 40597), (40693, 40697), (40801, 40813), (40897, 40903), (41011, 41017),
-   (41113, 41117), (41213, 41221), (41333, 41341), (41443, 41453), (41519, 41521)]
+namespace CubeWindows
 
-private def checked (r : ℕ) : Prop :=
-  2 ≤ r ∧ r < 210 ^ 2 ∧ Nat.gcd r (Nat.factorial 210) = 1
+/-- A number below 205 squared passes this sieve precisely when it is
+prime and larger than 204. Only the forward direction is needed. -/
+def hit (n : ℕ) : Bool :=
+  decide (204 < n ∧ n < 205 ^ 2 ∧ Nat.gcd n (Nat.factorial 204) = 1)
 
-private instance (r : ℕ) : Decidable (checked r) := by
-  unfold checked
-  infer_instance
-
-private lemma checked_prime {r : ℕ} (hr : checked r) : r.Prime := by
-  obtain ⟨lo, hi, hc⟩ := hr
-  refine Nat.prime_def_le_sqrt.mpr ⟨lo, ?_⟩
-  intro d hd hs hdiv
-  have bound : Nat.sqrt r < 210 := Nat.sqrt_lt.mpr hi
-  have hfac : d ∣ Nat.factorial 210 := Nat.dvd_factorial (by omega) (by omega)
-  have h := Nat.dvd_gcd hdiv hfac
-  rw [hc] at h
-  have := Nat.dvd_one.mp h
+theorem prime_of_hit {n : ℕ} (h : hit n = true) : n.Prime := by
+  simp only [hit, decide_eq_true_eq] at h
+  obtain ⟨lo, hi, hg⟩ := h
+  refine Nat.prime_def_le_sqrt.mpr ⟨by omega, ?_⟩
+  intro d hd hdn hdvd
+  have hs : n.sqrt < 205 := Nat.sqrt_lt.mpr hi
+  have hfac : d ∣ Nat.factorial 204 := Nat.dvd_factorial (by omega) (by omega)
+  have h1 := Nat.dvd_gcd hdvd hfac
+  rw [hg, Nat.dvd_one] at h1
   omega
 
-set_option maxRecDepth 4096 in
-private lemma verified : ∀ i : Fin 300,
-    let p := 601 + 2 * i.val
-    let w := pairs.getD i.val (0, 0)
-    checked w.1 ∧ checked w.2 ∧ p ^ 3 < w.1 * w.1 ∧ w.1 < w.2 ∧
-      w.2 * w.2 ≤ (p + 2) ^ 3 := by
+/-- Count the survivors in (a, a+w]. -/
+def score (a : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | w+1 => score a w + (hit (a + w + 1)).toNat
+
+theorem score_le (a w : ℕ) :
+    a.primeCounting + score a w ≤ (a + w).primeCounting := by
+  induction w with
+  | zero => simp [score]
+  | succ w ih =>
+    rw [score, ← Nat.add_assoc, Nat.add_succ]
+    by_cases h : hit (a + w + 1) = true
+    · rw [h, Bool.toNat_true]
+      have hp := prime_of_hit h
+      have hs : (a + w + 1).primeCounting = (a + w).primeCounting + 1 :=
+        Nat.count_succ_eq_succ_count_iff.mpr hp
+      exact (Nat.add_le_add_right ih 1).trans_eq hs.symm
+    · simp only [Bool.not_eq_true] at h
+      rw [h, Bool.toNat_false, Nat.add_zero]
+      exact ih.trans (Nat.monotone_primeCounting (Nat.le_succ _))
+
+def tally (n : ℕ) : ℕ :=
+  let a := (n ^ 3).sqrt
+  score a (((n + 2) ^ 3).sqrt - a)
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 4000000 in
+theorem certificate : ∀ i : Fin 600, 4 ≤ tally (601 + i.val) := by
   decide +kernel
 
-private lemma count_step {x r y : ℕ} (hr : r.Prime) (hx : x < r) (hy : r ≤ y) :
-    x.primeCounting < y.primeCounting :=
-  (Nat.count_monotone Nat.Prime (Nat.succ_le_of_lt hx)).trans_lt
-    (Nat.count_strict_mono (p := Nat.Prime) hr (Nat.lt_succ_of_le hy))
+theorem four {n : ℕ} (lo : 600 < n) (hi : n ≤ 1200) :
+    (n ^ 3).sqrt.primeCounting + 4 ≤ ((n + 2) ^ 3).sqrt.primeCounting := by
+  have h := certificate ⟨n - 601, by omega⟩
+  change 4 ≤ tally (601 + (n - 601)) at h
+  rw [show 601 + (n - 601) = n by omega] at h
+  have le : (n ^ 3).sqrt ≤ ((n + 2) ^ 3).sqrt :=
+    Nat.sqrt_le_sqrt (Nat.pow_le_pow_left (by omega) _)
+  refine (Nat.add_le_add_left h _).trans ?_
+  refine (score_le (n ^ 3).sqrt (((n + 2) ^ 3).sqrt - (n ^ 3).sqrt)).trans
+    (Nat.monotone_primeCounting ?_)
+  omega
+
+end CubeWindows
 
 theorem OMA.solution : OMA.R_oeis_a247834_R2_H2_R1_H2_R1_H2_R1.H1 := by
-  intro p q hlo hhi hp hq _ hpq _
-  obtain ⟨a, ha⟩ := hp.odd_of_ne_two (by omega)
-  obtain ⟨b, hb⟩ := hq.odd_of_ne_two (by omega)
-  let i : Fin 300 := ⟨a - 300, by omega⟩
-  have he : p = 601 + 2 * i.val := by
-    dsimp [i]
+  intro p q lo hi hp hq _ hpq _
+  have gap : p + 2 ≤ q := by
+    obtain ⟨a, ha⟩ := hp.odd_of_ne_two (by omega)
+    obtain ⟨b, hb⟩ := hq.odd_of_ne_two (by omega)
     omega
-  have hgap : 601 + 2 * i.val + 2 ≤ q := by omega
-  obtain ⟨hr, hs, hleft, hmid, hright⟩ := verified i
-  have h₁ := count_step (checked_prime hr) (Nat.sqrt_lt.mpr hleft) le_rfl
-  have h₂ := count_step (checked_prime hs) hmid
-    (Nat.le_sqrt.mpr (hright.trans (Nat.pow_le_pow_left hgap 3)))
-  rw [he]
-  exact Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.succ_le_of_lt h₁) h₂)
+  have h := CubeWindows.four lo hi
+  have h' := Nat.monotone_primeCounting (Nat.sqrt_le_sqrt (Nat.pow_le_pow_left gap 3))
+  omega
