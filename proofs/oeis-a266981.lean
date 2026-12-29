@@ -95,25 +95,16 @@ theorem c2 (n : ℕ) (hn : 3 < n) : (a n : ℤ) = 2 * (a (n - 2) : ℤ) - (a (n 
 
 open PowerSeries in
 theorem c3 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) ^ 2 * (1 + X) ^ 2) = 1 + 2 * X + X ^ 3 := by
-  let s := PowerSeries.mk (fun n => (a n : ℚ))
-  change s * _ = _
-  have hd : s * ((1 - X) ^ 2 * (1 + X) ^ 2) = PowerSeries.C (1 : ℚ) * (s * X ^ 0) +
-      PowerSeries.C (-2 : ℚ) * (s * X ^ 2) + PowerSeries.C (1 : ℚ) * (s * X ^ 4) := by
-    norm_num [map_ofNat] <;> ring
-  have hn : 1 + 2 * X + X ^ 3 = PowerSeries.C (1 : ℚ) * (X ^ 0 : PowerSeries ℚ) +
-      PowerSeries.C (2 : ℚ) * (X ^ 1 : PowerSeries ℚ) + PowerSeries.C (1 : ℚ) * (X ^ 3 : PowerSeries ℚ) := by
-    norm_num [map_ofNat]
-  rw [hd, hn]
+  rw [show ∀ f : ℚ⟦X⟧, f * ((1 - X) ^ 2 * (1 + X) ^ 2) =
+      f - 2 * (f * X ^ 2) + f * X ^ 4 by intro; ring]
   ext n
-  simp only [map_add, coeff_C_mul]
-  simp only [coeff_X_pow, coeff_mul_X_pow', s, coeff_mk]
+  simp only [map_add, map_sub, ← map_ofNat (C (R := ℚ)), coeff_C_mul, coeff_X, coeff_one,
+    coeff_X_pow, coeff_mul_X_pow', coeff_mk]
   by_cases h : n ≤ 3
   · interval_cases n <;> norm_num [show a 0 = 1 from rfl, show a 1 = 2 from rfl,
       show a 2 = 2 from rfl, show a 3 = 5 from rfl]
   · have hr : (a n : ℚ) = 2 * a (n - 2) - a (n - 4) := by exact_mod_cast c2 n (by omega)
-    simp only [if_pos (show 4 ≤ n by omega), if_pos (show 2 ≤ n by omega),
-      if_pos (show 0 ≤ n by omega), if_neg (show n ≠ 1 by omega), if_neg (show n ≠ 0 by omega),
-      if_neg (show n ≠ 3 by omega), Nat.sub_zero]
+    simp (disch := omega) only [if_pos, if_neg]
     linarith
 
 theorem c1 (n : ℕ) : (a n : ℚ) = (3 + (-1) ^ n - 2 * (-2 + (-1) ^ n) * (n : ℚ)) / 4 := by

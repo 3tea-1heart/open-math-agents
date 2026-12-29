@@ -17,19 +17,13 @@ theorem wsum (r j : ℕ) : ∑ i ∈ Finset.range (j + 2), w r i = 1 + r * j := 
   induction j with
   | zero => simp [Finset.sum_range_succ, w]
   | succ j ih =>
-    rw [show j + 1 + 2 = (j + 2) + 1 by ring, Finset.sum_range_succ, ih]
-    have h : w r (j + 2) = r := by rw [w, if_neg (by omega), if_neg (by omega)]
-    rw [h]
-    ring
+    rw [Nat.add_right_comm j 1 2, Finset.sum_range_succ, ih]
+    simp [w, mul_add, add_assoc]
 
 theorem arr_eq (r j : ℕ) : arr r j = r * (∑ i ∈ Finset.range j, w r i) + w r j := by
-  unfold arr
-  rw [Finset.sum_range_succ']
-  have h1 : ∀ i ∈ Finset.range j, u r (i + 1) * w r (j - (i + 1)) = r * w r (j - 1 - i) := by
-    intro i _
-    rw [show j - (i + 1) = j - 1 - i by omega, u, if_neg (by omega)]
-  rw [Finset.sum_congr rfl h1, ← Finset.mul_sum, Finset.sum_range_reflect (w r) j, u, if_pos rfl,
-    one_mul, Nat.sub_zero]
+  rw [arr, Finset.sum_range_succ', ← Finset.sum_range_reflect (w r) j, Finset.mul_sum]
+  simp [u]
+  exact Finset.sum_congr rfl fun i _ => by rw [show j - (i + 1) = j - 1 - i by omega]
 
 theorem arr0 (x : ℕ) : arr x 0 = 1 := by
   rw [arr_eq]; simp [w]
@@ -39,8 +33,7 @@ theorem arr1 (x : ℕ) : arr x 1 = x := by
 
 theorem arr2 (x s : ℕ) : arr x (s + 2) = x * (1 + x * s) + x := by
   rw [arr_eq, wsum]
-  have h : w x (s + 2) = x := by rw [w, if_neg (by omega), if_neg (by omega)]
-  rw [h]
+  simp [w]
 
 /-- 12 * Sum_{s<t} ((T - s)(1 + (T - s) s) + (T - s)) as a polynomial in T and t. -/
 theorem rsum (T : ℤ) (t : ℕ) :
@@ -77,7 +70,7 @@ theorem closed (t : ℕ) :
 theorem key (n : ℕ) (hn : 2 ≤ n) : ∃ X : ℤ, 12 * (a n : ℤ) =
     24 * X + (((n % 12 : ℕ) : ℤ) ^ 4 - 8 * ((n % 12 : ℕ) : ℤ) ^ 3 + 35 * ((n % 12 : ℕ) : ℤ) ^ 2
       - 52 * ((n % 12 : ℕ) : ℤ) + 36) := by
-  obtain ⟨t, rfl⟩ : ∃ t, n = t + 2 := ⟨n - 2, by omega⟩
+  obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rw [closed t]
   have hd := Nat.div_add_mod (t + 2) 12
   generalize (t + 2) / 12 = q at hd

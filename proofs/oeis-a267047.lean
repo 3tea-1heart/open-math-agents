@@ -61,13 +61,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267047.main := by
   refine ⟨K, R, ?_⟩
   have v : a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 5 ∧ a 3 = 9 ∧ a 4 = 14 ∧ a 5 = 22 ∧ a 6 = 27 := by decide
   set F := mk fun n => (a n : ℤ)
-  rw [show F * ((1 - X) ^ 3 * (1 + X) ^ 2) = F - F * X ^ 1 - (2 : ℤ) • (F * X ^ 2) +
-      (2 : ℤ) • (F * X ^ 3) + F * X ^ 4 - F * X ^ 5 by simp only [zsmul_eq_mul]; push_cast; ring,
-    show (1 + 2 * X + 2 * X ^ 4 + 2 * X ^ 5 - 3 * X ^ 6 : ℤ⟦X⟧) =
-      X ^ 0 + (2 : ℤ) • X ^ 1 + (2 : ℤ) • X ^ 4 + (2 : ℤ) • X ^ 5 - (3 : ℤ) • X ^ 6 by
-      simp only [zsmul_eq_mul]; push_cast; ring]
+  rw [show F * ((1 - X) ^ 3 * (1 + X) ^ 2) = F - F * X ^ 1 - 2 * (F * X ^ 2) +
+      2 * (F * X ^ 3) + F * X ^ 4 - F * X ^ 5 by ring]
   ext n
-  simp only [map_add, map_sub, map_zsmul, coeff_mul_X_pow', F, coeff_mk, coeff_X_pow, smul_eq_mul]
+  simp only [map_add, map_sub, ← map_ofNat (C (R := ℤ)), coeff_C_mul, coeff_mul_X_pow',
+    F, coeff_mk, coeff_one, coeff_X, coeff_C]
   rcases Nat.lt_or_ge n 7 with h | h
   · interval_cases n <;> simp [v]
   · have := R n (by omega)
