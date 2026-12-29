@@ -46350,6 +46350,88 @@
     "jswiergo"
    ],
    "issue": 235459
+  },
+  "mo-488028": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/488028",
+    "https://mathoverflow.net/a/511373",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-488028.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-488028.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235508"
+   ],
+   "reason": "Community review (issue 235508): The MathOverflow post conjectures for every integer n = 2 that both D + D~ and D*D~ are polynomials in the cross-ratios C_{ij,kl}, gives n = 4 as a single example, and asks for a general proof and a method to generate formulas for arbitrary n. The Lean statement formalizes only the fixed n = 4 identity for D + D~, which the author had already verified algebraically modulo the Plücker relations before this submission. - **Scope restriction** (`statements/mo-488028.lean:12-14,63-75`): quantifies only over `u v : Fin 4 → Fin 4 → ℂ` for `D u v + Dt u v`, dropping general `n ≥ 2`, `D * D~`, and the polynomial-generation ask (`proofs/mo-488028.lean:517-548`). - **Source and prior verification**: https://mathoverflow.net/questions/488028 and Answer 511373 (2026-05-17) at https://mathoverflow.net/a/511373 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-488028.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-488028.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "NikolaACTesla",
+    "jswiergo"
+   ],
+   "issue": 235508
+  },
+  "mo-513538": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/513538",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-513538.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-513538.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235516"
+   ],
+   "reason": "Community review (issue 235516): The MathOverflow post notes it is straightforward that finite intersection-closed families form a Fraïssé class and asks for a nice explicit construction comparable to the Rado graph rather than an abstract characterization by its extension property. The Lean statement asks only for bare classical existence of a family satisfying those extension properties, which the proof discharges noncomputably via `Classical.choose`. - **Pure existence target** (`statements/mo-513538.lean:38-50`): asks only `∃ U : Set (Finset ℕ), ...` satisfying countability, intersection closure, universality, extension, and homogeneity, with no explicit or constructive description. - **Noncomputable choice proof** (`proofs/mo-513538.lean:268-282,558-562`): builds `limitFamily` using `Classical.choose` in `requestAt` and `Stage.serve`. - **Source post**: https://mathoverflow.net/questions/513538 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-513538.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-513538.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235516
+  },
+  "mo-514842": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/514842",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514842.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514842.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235522"
+   ],
+   "reason": "Community review (issue 235522): The MathOverflow post asks for a universal constant A and deterministic strategy achieving competitive budget Ac against score-triggered tower boosts while the number of towers, initial heights, budget, and events vary arbitrarily. The Lean statement weakens this universal-constant question to an n-dependent competitive ratio indexed by fixed per-phase remaining sums. - **Unbounded phase-count factor** (`statements/mo-514842.lean:74-80`): proves only `spend s (onlinePlan s) n ≤ n * spend s offline n` and `(n : ℝ) / rho ^ 2 * spend s offline n` with fixed per-epoch budgets `s.remaining k`, leaving the competitive factor growing with `n`. - **Admitted gap** (`statements/mo-514842.lean:14-19`): docstring explicitly states that `'The arbitrary-epoch constant in the original question remains open here.'` - **Source post**: https://mathoverflow.net/questions/514842 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514842.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514842.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235522
+  },
+  "mo-514921": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/a/516202",
+    "https://mathoverflow.net/questions/514921",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514921.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514921.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235558"
+   ],
+   "reason": "Community review (issue 235558): The MathOverflow post asks for the value of Alice and Bob's hidden-information drinking game for arbitrary N = 2. Answer 516202 explicitly gave a partial answer solving only the N = 2 four-draw case (value -1/6, deterministic optimal strategies, and the passed-shots sign reduction), and the Lean statement both restricts the problem to that fixed N = 2 case and cites Answer 516202 directly. - **Fixed N = 2 restriction and cited prior answer** (`statements/mo-514921.lean:9-12,80-95`): restricts to four draws (`N = 2`) with title `# The four-draw case of the blind tasting game` and explicitly cites https://mathoverflow.net/a/516202 (`proofs/mo-514921.lean:7-17,101-105`), while general `N ≥ 2` remains open. - **Source thread and answer**: https://mathoverflow.net/questions/514921 and Answer 516202 (2026-10-20) at https://mathoverflow.net/a/516202 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514921.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514921.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235558
+  },
+  "mo-86356": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/86356",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-86356.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-86356.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235612"
+   ],
+   "reason": "Community review (issue 235612): The MathOverflow post asks for an O(n^-1) or o(n^-1/2) bound on the expected operator norm of the inverse of a white Wishart matrix, explicitly noting as background that `||W⁻¹||_op ≤ trace(W⁻¹)` already guarantees finiteness. The Lean statement omits the Wishart distribution and asymptotic expectation entirely and proves only that deterministic linear-algebra bound. - **Background inequality only** (`statements/mo-86356.lean:19-20`): proves `‖Matrix.toEuclideanCLM (𝕜 := ℝ) (n := Fin p) W⁻¹‖ ≤ W⁻¹.trace` for positive definite matrices via spectral diagonalization (`proofs/mo-86356.lean:4-25`). - **Admitted in docstring** (`statements/mo-86356.lean:9-14`): notes directly that the post's `O(1/n)` bound on `E ‖W⁻¹‖_op` is not what is stated. - **Source post**: https://mathoverflow.net/questions/86356 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-86356.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-86356.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 235612
   }
  },
  "known": {
@@ -90888,6 +90970,325 @@
     "jswiergo"
    ],
    "issue": 235479
+  },
+  "mo-466637": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/466637",
+    "https://arxiv.org/abs/2511.13709",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-466637.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-466637.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235486"
+   ],
+   "reason": "Community review (issue 235486): The question asks whether every graph has an optimal `χ(G)`-coloring satisfying `|Fib(c₀) \\ Fib(c)| ≤ |Fib(c) \\ Fib(c₀)|` ( https://mathoverflow.net/questions/466637 ). This was settled negatively by Theorem 1.5 in Section 3.3 of Lawrence Hollom and Benedict Randall Shaw ( https://arxiv.org/abs/2511.13709 ), which constructs a countable graph with chromatic number `ℵ₀` having no strongly minimal colouring via finite local recolorings preserving the palette, and `proofs/mo-466637.lean` explicitly credits that exact paper and theorem in its header docstring. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-466637.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-466637.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235486
+  },
+  "mo-449548": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/449548",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-449548.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-449548.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235499"
+   ],
+   "reason": "Community review (issue 235499): The Lean formalization narrows away the open higher-degree cases of MathOverflow 449548 and proves only the 4-point case whose proof and equality characterization the asker had already described in Edit 2 of the question. The Lean statement header itself quotes Edit 2 verbatim and notes that its third conjunct gives the equality cases named there. - Source thread: https://mathoverflow.net/questions/449548 - Verbatim Edit 2 quote (recorded in `statements/mo-449548.lean` lines 22-25): \"Edit 2: it turns out one can prove non-negativity of the RHS for the special case above using [...] a squared version of Ptolemy's inequality, [...] It is also possible to characterize the equality case using the equality case of Ptolemy's inequality and the equality case of the elementary formula in 3. I am still interested in higher degree cases though [...]\" - Formalization (`statements/mo-449548.lean` lines 37, 41-45, and 52-62): explicitly states \"These are the equality cases named in the source's Edit 2\" and \"only the degree-four case written down in the source is stated\", proving `0 ≤ f` and `f = 0` for `Fin 4` via `EuclideanGeometry.mul_dist_le_mul_dist_add_mul_dist` (`proofs/mo-449548.lean` li…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 235499
+  },
+  "mo-488809": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://www.journal-1.eu/2018/Giang-An-Kosnita.pdf",
+    "https://mathoverflow.net/questions/488809",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-488809.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-488809.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235509"
+   ],
+   "reason": "Community review (issue 235509): The MathOverflow post asks for a proof that three lines joining circumcenters of triangles formed from six concyclic points are concurrent or parallel, and an update on the question identifies it directly as Theorem 1.4 of a published 2018 paper. The Lean statement itself notes this identification in its header docstring, so the formalization proves an already-published theorem. - **Published theorem**: Theorem 1.4 of Nguyen Ngoc Giang and Le Viet An (2018), https://www.journal-1.eu/2018/Giang-An-Kosnita.pdf states for six concyclic points that lines `O_1 O_4`, `O_2 O_5`, and `O_3 O_6` are concurrent or parallel. - **Admitted in statement** (`statements/mo-488809.lean:19-20,24-40`): docstring explicitly cites this identification with Theorem 1.4; formalization solved in `proofs/mo-488809.lean:208-243`. - **Source post**: https://mathoverflow.net/questions/488809 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-488809.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-488809.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235509
+  },
+  "mo-514628": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://github.com/SergiuBisceanu/logarithmic-bound",
+    "https://mathoverflow.net/questions/514628",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514628.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514628.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235520"
+   ],
+   "reason": "Community review (issue 235520): The MathOverflow question asks whether an absolute constant C gives `α_n ≤ C / log n` for unions of n permutation parallelograms. Comment 1349826 on the thread already linked a GitHub repository containing both the writeup and a Lean proof of that exact `O(1 / log n)` bound prior to this submission. - **Pre-existing proof and Lean repository**: linked in comment 1349826 (2026-10-25) at https://github.com/SergiuBisceanu/logarithmic-bound where `PermutationStrips/FiniteUpper.lean` certified `permutation_upper` on 2026-11-27 prior to this submission on 2026-11-29. - **Shared development** (`proofs/mo-514628.lean:11,1945-2008`): reuses the `PermutationStrips` namespaces (`AreaShell`, `Crossings`, `Iteration`, `FiniteUpper`) and bridges `FiniteUpper.permutation_upper` to `OMA.S_mo_514628.main`. - **Source thread**: https://mathoverflow.net/questions/514628 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514628.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514628.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235520
+  },
+  "mo-477117": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/477117",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-477117.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-477117.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235533"
+   ],
+   "reason": "Community review (issue 235533): Converse B in this MathOverflow question asks whether every Lebesgue-null uncountable subset of `ℝ` is the image of an increasing function on an interval with dense countable discontinuities, which was already refuted both in the comments and in the author's own `Update 1`. The Lean statement formalizes only the already-refuted Converse B claim. - Source thread: https://mathoverflow.net/questions/477117 - Verbatim MO comments (2024-08-17): bof noted \"There are $2^{2^{\\aleph_0}}$ uncountable null sets but only $2^{\\aleph_0}$ increasing functions\" and that the Cantor set fails via its `(1/3, 2/3)` gap (\"If $f(a)=\\frac13$ and $f(b)=\\frac23$ what would $f(\\frac{a+b}2)$ be?\"), and Nate Eldredge noted that injective Borel images cannot include non-Borel null sets; Update 1 explicitly summarizes that Converse B fails. - Formalization (`statements/mo-477117.lean:32-43`, `proofs/mo-477117.lean:8-83`): formalizes Converse B verbatim and refutes it via the gap between `0, 1` and Liouville numbers above `2`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-477117.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-477117.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235533
+  },
+  "mo-477448": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/477448",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-477448.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-477448.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235535"
+   ],
+   "reason": "Community review (issue 235535): The MathOverflow post asks (1) whether every nilpotent polynomial group law on `ℝ^n` admits a polynomial embedding into upper unitriangular matrices, and (2) whether an explicit algorithm exists to find one. In the comments on 2024-08-23, YCor answered Question 1 affirmatively (a polynomial group law on affine space forces `G` to be unipotent, which embeds in unitriangular matrices by standard algebraic-group theory), while the Lean statement explicitly omits the algorithmic Question 2 and formalizes only Question 1. - Source thread: https://mathoverflow.net/questions/477448 - Verbatim MO comments by YCor (2024-08-23): \"1) yes, the law being polynomial on an affine space forces $G$ to be unipotent.\" and \"Yes: every continuous group homomorphism between two groups of this form ($\\mathbf{R}^n$, nilpotent polynomial group law) is polynomial.\" - Formalization (`statements/mo-477448.lean:13-15,52-67`): explicitly states \"This states Question 1 in all dimensions. The follow-up asks for an explicit algorithm and is not asserted here.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-477448.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235535
+  },
+  "mo-512148": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/512148",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-512148.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-512148.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235542"
+   ],
+   "reason": "Community review (issue 235542): The constant-6 lower bound `|G| = min(m, 6 m^{2/3})` formalized in `statements/mo-512148.lean` was already refuted in the MathOverflow 512148 Q&A in June 2026 prior to PR #179841 (December 2026). The formalization omits the secondary `k = 2.802` question and targets only the constant-6 bound, which the source thread already disproved using `p = 2 q^2` to achieve `|G| = 9 q^2 = 9 (2^{2/3}) m^{2/3} ~ 5.670 m^{2/3}`. Source question: https://mathoverflow.net/questions/512148 Verbatim admission in `statements/mo-512148.lean` (lines 21-22, 32-33): `main states the first proposed bound (constant 6). The second request (some constant k ≥ 2.802) is a separate sub-question and is not stated here.` `The answer on the source page gives a construction with |𝓖| ≈ 5.67 m^{2/3}, so the bound with constant 6 is expected to be false` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-512148.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-512148.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235542
+  },
+  "mo-67011": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/67011",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-67011.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-67011.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235578"
+   ],
+   "reason": "Community review (issue 235578): This formalization proves a standard handbook identity—Abramowitz and Stegun equation 5.1.11 (DLMF 6.6.2) for the complex exponential integral—rather than an open problem. The MathOverflow question explicitly asks how to derive the known equation, and both an answer and a textbook derivation were provided on the thread. In https://mathoverflow.net/questions/67011 the author asks \"How to derive that equation (5.1.11 in Abramowitz and Stegun)\" for `E_1(z) = -γ - ln z - ∑ (-1)^n z^n / (n n!)`. The posted answer links to derivations via the incomplete gamma function on Wikipedia and Wolfram MathWorld, and the author noted in the comments: \"got a derivation from Bender and Orszag, p253, thx\". Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-67011.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-67011.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235578
+  },
+  "mo-507364": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/507364",
+    "https://ami.uni-eszterhazy.hu/uploads/papers/finalpdf/AMI_43_from29to41.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-507364.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-507364.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235582"
+   ],
+   "reason": "Community review (issue 235582): The integer solutions for `n = 616`, `644`, and `2656` were already found and posted in the comments on the MathOverflow question prior to formalization. The Lean statement drops the post's computational question about descent scripts and verifies only the three integer triples recovered from those published comment points. In https://mathoverflow.net/questions/507364 the author focuses on `n = 616, 644, 2656` using the elliptic-curve equivalence from https://ami.uni-eszterhazy.hu/uploads/papers/finalpdf/AMI_43_from29to41.pdf and asks how to run higher descents, while comments on the same thread already provide the rational points `P` for `n = 644`, `P2` for `n = 2656`, and `x(P)` for `n = 616`. The formal statement's header confirms that `theorem main` takes its witnesses directly from those comment points via the Bremner-Macleod map. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-507364.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-507364.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235582
+  },
+  "mo-508103": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://arxiv.org/abs/2609.07996",
+    "https://github.com/tadamcz/koethe",
+    "https://mathoverflow.net/questions/508103",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-508103.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-508103.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235591"
+   ],
+   "reason": "Community review (issue 235591): This disproof is an immediate corollary of the September 2026 counterexample to Kothe's conjecture in https://arxiv.org/abs/2609.07996 and directly imports its public Lean formalization from https://github.com/tadamcz/koethe prior to this submission. That paper constructs a nil algebra `N` over a countable field whose `2 x 2` matrix ring `M_2(N)` contains a non-nilpotent matrix `W`, from which the unitization `A = k + N` is algebraic over `k` while `W` is transcendental in `M_2(A)`. **Prior art & derivation:** - Source question https://mathoverflow.net/questions/508103 asks whether `M_n(A)` having a transcendental element over `k` implies `A` has a transcendental element. - Theorem 1.1 of https://arxiv.org/abs/2609.07996 (Adamczewski, Bohmler, and Marczinzik, Sept 2026) exhibits a nil `k`-algebra `N` and non-nilpotent `W` in `M_2(N)`; every element of its unitization `k + N` is algebraic, and the standard nil-radical argument shows any algebraic matrix in `M_2(N)` must be nilpotent, so `W` is transcendental in `M_2(k + N)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-508103.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/mai…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235591
+  },
+  "mo-70174": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/70174",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-70174.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-70174.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235602"
+   ],
+   "reason": "Community review (issue 235602): The MathOverflow post asks how to verify the uncountably many marginalization constraints in a continuous transportation linear program without testing every continuous function or measurable set, inviting a sufficient condition. The Lean statement answers that request with a standard textbook theorem—Dynkin's pi-lambda uniqueness theorem for finite measures—rather than an open mathematical problem. In https://mathoverflow.net/questions/70174 the author asks: \"how do I go about showing feasibility for constraints (1) and (2) or for constraints (3) and (4), given I'd have to show feasibility over all continuous f_1 and f_2 or over all A?\" In response, `theorem main` assumes pi-systems `S` and `T` generating the Borel sigma-algebras on `X` and `Y` with matching marginals on `S` and `T` and deduces the full marginal set and continuous-integral identities, which the 27-line proof establishes directly via Mathlib's `ext_of_generate_finite` and `integral_map`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-70174.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-70174.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235602
+  },
+  "mo-72924": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/72924",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-72924.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-72924.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235608"
+   ],
+   "reason": "Community review (issue 235608): The MathOverflow question asks whether a coherent sheaf whose nonzero endomorphisms are invertible can have no nontrivial coherent subsheaves, and Torsten Ekedahl already refuted that equivalence on the thread using the structure sheaf of any positive-dimensional proper geometrically integral scheme. The Lean statement simply instantiates Ekedahl's counterexample on the projective line over a field. - **Settled on thread**: comment 185128 (2011-08-15) at https://mathoverflow.net/questions/72924 explicitly answers 'Consider for instance a proper geometrically integral scheme over a field and the structure sheaf, it is simple in this sense but there are lots of coherent ideals (unless the scheme is zero-dimensional).' - **Matching instantiation** (`statements/mo-72924.lean:5-27`): formalizes glued polynomial charts on `P^1` over `K` (`proofs/mo-72924.lean:168-241`) to exhibit `Ideal.span {(X : K[X])}` as a nontrivial coherent ideal. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-72924.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-72924.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235608
+  },
+  "mo-133905": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/133905",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-133905.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-133905.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235619"
+   ],
+   "reason": "Community review (issue 235619): The exact question and its formalization ask whether a commutative algebra of rank 2 over Z/p^nZ with invertible discriminant is uniquely determined up to isomorphism by its reduction modulo p, which is a classical remark of Serre proved directly in the MathOverflow answer. Source question and answer: https://mathoverflow.net/questions/133905 Verbatim answer excerpt: For artin local (R,\\mathfrak{m}) and k:=R/\\mathfrak{m}, a finite flat R-algebra A has \\text{disc}_R(A)\\in R^\\times iff \\text{disc}_k(A/\\mathfrak{m}A)\\neq 0 iff A/\\mathfrak{m}A=\\prod k_i for fields k_i/k separable. Via the unique decomposition of A as a product of R-flat local rings, a finite flat R-algebra A with K:=A/\\mathfrak{m}A a field separable over k is functorially determined by k. Lean theorem (`statements/mo-133905.lean`, lines 15–21): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-133905.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-133905.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235619
+  },
+  "mo-122273": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/122273",
+    "https://api.semanticscholar.org/CorpusID:17506973",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-122273.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-122273.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235623"
+   ],
+   "reason": "Community review (issue 235623): The result proved in `mo-122273` is a standard elementary calculus formula rather than an open mathematical problem. While https://mathoverflow.net/questions/122273 asks where an arithmetic error occurred in a game-programming calculation for a triangle's moment of inertia, `OMA.S_mo_122273.main` formalizes the classical triangle second-moment formula `nu_{2,0} + nu_{0,2}` documented in Carsten Steger, *On the Calculation of Arbitrary Moments of Polygons* (1996), https://api.semanticscholar.org/CorpusID:17506973 **Prior art & comparison:** - Standard second-moment formulas give `nu_{2,0} = (x_{i-1} y_i - x_i y_{i-1})(x_{i-1}^2 + x_{i-1} x_i + x_i^2) / 12` and `nu_{0,2} = (x_{i-1} y_i - x_i y_{i-1})(y_{i-1}^2 + y_{i-1} y_i + y_i^2) / 12`. - Summing these for a triangle `(0, P₁, P₂)` yields `|P₁.1 * P₂.2 - P₁.2 * P₂.1| / 12 * ((P₁.1 ^ 2 + P₁.2 ^ 2) + (P₁.1 * P₂.1 + P₁.2 * P₂.2) + (P₂.1 ^ 2 + P₂.2 ^ 2))`, matching `OMA.S_mo_122273.main` verbatim. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-122273.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-122273.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235623
+  },
+  "mo-122378": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/122378",
+    "https://ir.cwi.nl/pub/4802",
+    "https://ncatlab.org/nlab/show/list+of+notable+initial+algebras+and+terminal+coalgebras",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-122378.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-122378.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235624"
+   ],
+   "reason": "Community review (issue 235624): The theorem in `mo-122378` formalizes a textbook result in universal coalgebra rather than an open problem from https://mathoverflow.net/questions/122378 (which is no longer publicly indexed). Specifically, `OMA.S_mo_122378.main` proves only that infinite real-labeled binary trees (`List Bool → ℝ`) form the final coalgebra for the polynomial functor `X ↦ ℝ × X × X`, a canonical textbook example in Jan J. M. M. Rutten, *Universal Coalgebra: A Theory of Systems* (Theor. Comput. Sci. 249, 2000), https://ir.cwi.nl/pub/4802 and cataloged at https://ncatlab.org/nlab/show/list+of+notable+initial+algebras+and+terminal+coalgebras **Prior art & formal statement:** - Both references give the exact carrier `A^{{l, r}^*}` (`List Bool → ℝ`), structure map `t ↦ (t([], t_l, t_r))` (`adouble2Unfold`), and unique coalgebra morphism (`∀ (X : Type) (f : X → ℝ × X × X), ∃! h : X → adouble2Tree, ...`) stated in `OMA.S_mo_122378.main`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-122378.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-122378.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235624
+  },
+  "mo-125170": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/125170",
+    "https://doi.org/10.2140/pjm.2007.231.305",
+    "https://msp.org/pjm/2007/231-2/pjm-v231-n2-p04-p.pdf",
+    "https://mathoverflow.net/questions/125170#comment322873_125170",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-125170.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-125170.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235625"
+   ],
+   "reason": "Community review (issue 235625): The disproof of `mo-125170` establishes a known consequence of non-invertible knots, explicitly citing both Ryan Budney's comment on https://mathoverflow.net/questions/125170 about losing orientation at the open ends and Michael Eisermann's 2007 proof that the knot `8_17` is non-invertible at https://doi.org/10.2140/pjm.2007.231.305 and https://msp.org/pjm/2007/231-2/pjm-v231-n2-p04-p.pdf **Prior art:** - Relative isotopy of fixed-end tame arcs in the 3-ball corresponds to oriented knot types, whereas unoriented closure (`AmbientIsotopic ∅ (closure a) (closure b)`) forgets orientation, as noted in the submission's own citation of https://mathoverflow.net/questions/125170#comment322873_125170 - Example 2.22 of Eisermann (*Knot colouring polynomials*, Pacific J. Math. 231, no. 2, 2007, pp. 305–336) proves `8_17` is non-invertible via finite quandle/group colourings, which directly refutes injectivity in `OMA.S_mo_125170.main`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-125170.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-125170.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235625
+  },
+  "mo-132081": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/132081",
+    "https://math.bu.edu/people/yangzhe/Bosch_FormalRigidGeometry.pdf#page=165",
+    "https://www.uni-muenster.de/IVV5WS/WebHop/user/weckerm/heft378.pdf#page=131",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-132081.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-132081.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235629"
+   ],
+   "reason": "Community review (issue 235629): The theorem in `mo-132081` formalizes an already published textbook result from Siegfried Bosch's *Lectures on Formal and Rigid Geometry* (Springer LNM 2105, 2014), which is explicitly cited in the submission itself alongside https://mathoverflow.net/questions/132081 as well as https://math.bu.edu/people/yangzhe/Bosch_FormalRigidGeometry.pdf#page=165 and https://www.uni-muenster.de/IVV5WS/WebHop/user/weckerm/heft378.pdf#page=131 **Prior art:** - Bosch §7.3 Theorem 4 (and Corollary 5), based on Raynaud and Gruson (1971), proves that any `R`-algebra `A` of topologically finite type over a complete adic valuation ring `R` that is flat (torsion-free) over `R` is of topologically finite presentation, matching `OMA.S_mo_132081.main` directly. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-132081.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-132081.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235629
+  },
+  "mo-168261": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/168261",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-168261.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-168261.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235644"
+   ],
+   "reason": "Community review (issue 235644): The result proved in `mo-168261` formalizes standard ODE and distribution theory that was already directly answered on https://mathoverflow.net/questions/168261 itself. In response to the question asking for theorems showing solutions to `X' = A(t) X` with discontinuous coefficients are continuous, Christian Remling explained in the thread comments that locally integrable coefficients yield absolutely continuous solutions under Caratheodory theory (citing Coddington and Levinson). **Source comments & formal theorem:** - MO comment by Christian Remling on https://mathoverflow.net/questions/168261 : \"As long as the coefficients are locally integrable, you'll get absolutely continuous solutions\" and \"Any advanced ODE textbook will work, for example Coddington/Levinson\". - Formal `OMA.S_mo_168261.main` proves exactly that any distributional solution `x` with `x` and `A x` locally integrable on an open interval `J` has a continuous representative `y` equal a.e. to `x` and satisfying `y t = y s + ∫ r in s..t, (A r).mulVec (y r)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-168261.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/mai…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235644
+  },
+  "mo-171714": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/171714",
+    "https://arxiv.org/abs/2404.05381",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-171714.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-171714.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235646"
+   ],
+   "reason": "Community review (issue 235646): The claims proved in `mo-171714` were already resolved in the MathOverflow discussion and standard Fourier analysis cited by the submission itself (referencing https://mathoverflow.net/questions/171714 and Martin Friesen's paper at https://arxiv.org/abs/2404.05381). In the live thread comments, Christian Remling pointed out the obstruction to any global Sobolev membership (`f-hat * g-hat` failing to be locally `L^2`), and the weighted Fourier-`L^1` endpoint giving `W^{s+t, infty}` and `H^{s+t}_{loc}` regularity was explicitly derived in the discussion. **Prior art & formal statement:** - Christian Remling's comment: \"The convolution need not lie in any `H^s`. For that to happen, we need `f-hat g-hat` to lie in `L^2` after multiplication by some power, but that won't happen if the product isn't at least locally `L^2` to start with.\" - Thread comment on the weighted Fourier-`L^1` bound: `|(f * g)^| (1 + |xi|)^{s_1+s_2} in L^1`, yielding `W^{s_1+s_2, infty}` and `H^{s_1+s_2}_{loc}` regularity—matching every clause of `OMA.S_mo_171714.main`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-171714.lean Proof: https://github.com/lefttosolve2/open-math-a…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235646
   }
  },
  "checked": {
