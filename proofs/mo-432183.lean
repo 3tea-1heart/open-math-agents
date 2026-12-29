@@ -15,485 +15,231 @@ uses a variable superelliptic exponent and a change of coordinates.
 -/
 
 namespace FelixHyper
-
-/-- A nonzero critical parameter forces vanishing of the Wronskian. -/
-theorem cubic_critical {q m dq dm c : ℂ} (hc : c ≠ 0) (hcop : ¬ (q = 0 ∧ m = 0))
-    (hz : 4*(q+c*m)^3-q^3=0) (hd : 12*(q+c*m)^2*(dq+c*dm)-3*q^2*dq=0) :
-    m ≠ 0 ∧ dq*m-q*dm=0 := by
-  have hm : m ≠ 0 := by
-    intro he
-    apply hcop
-    refine ⟨?_,he⟩
-    rw [he,mul_zero,add_zero] at hz
-    have hq : q^3=0 := by linear_combination hz/3
-    simpa using hq
-  have hx : q+c*m ≠ 0 := by
-    intro he
-    rw [he] at hz
-    have hq : q = 0 := by simpa using hz
-    rw [hq,zero_add] at he
-    exact (mul_ne_zero hc hm) he
-  refine ⟨hm,?_⟩
-  have h : (12*c*(q+c*m)^2)*(dq*m-q*dm) = 0 := by
-    linear_combination 3*dq*hz - q*hd
-  exact (mul_eq_zero.mp h).resolve_left (mul_ne_zero (mul_ne_zero (by norm_num) hc) (pow_ne_zero _ hx))
-
-/-- For fixed coprime values with nonzero denominator, at most the three cubic roots can occur. -/
-theorem cubic_parameters_finite (q m : ℂ) (hm : m ≠ 0) :
-    {c : ℚ | 4*(q+(c:ℂ)*m)^3-q^3=0}.Finite := by
-  classical
-  let f (c : ℚ) : ℂ := q+(c:ℂ)*m
-  have hf : Function.Injective f := by
-    intro s t h
-    exact_mod_cast (mul_right_cancel₀ hm (add_left_cancel (show q+(s:ℂ)*m=q+(t:ℂ)*m from h)))
-  let S := Polynomial.nthRootsFinset 3 (q^3/4)
-  apply (S.finite_toSet.preimage hf.injOn).subset
-  intro c hc
-  apply (Polynomial.mem_nthRootsFinset (by decide : 0<3) _).mpr
-  change (q+(c:ℂ)*m)^3=q^3/4
-  change 4*(q+(c:ℂ)*m)^3-q^3=0 at hc
-  linear_combination hc/4
-
-end FelixHyper
-
 open Polynomial
-namespace FelixHyper
 
-private theorem bad_root {F : ℚ[X]} (h : ¬ F.Separable) :
-    ∃ z : ℂ, aeval z F = 0 ∧ aeval z (derivative F) = 0 := by
-  rw [separable_def, isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℚ ℂ] at h
-  push Not at h
-  exact h
+/-- If singular roots of a family only occur at zeros of the Wronskian of `Q` and `M`,
+then every infinite set of parameters contains a separable member. -/
+private lemma pick (F : ℚ → ℚ[X]) (Q M : ℚ[X]) (hcop : IsCoprime Q M) (hm : 0 < M.natDegree)
+    (S : Set ℚ) (hS : S.Infinite) (hf : ∀ z : ℂ, {c : ℚ | aeval z (F c) = 0}.Finite)
+    (h : ∀ c : ℚ, c ≠ 0 → ∀ z : ℂ, aeval z (F c) = 0 → aeval z (derivative (F c)) = 0 →
+      aeval z (derivative Q * M - Q * derivative M) = 0) :
+    ∃ c ∈ S, (F c).Separable := by
+  have hW : derivative Q * M - Q * derivative M ≠ 0 := fun he =>
+    hm.ne' (derivative_eq_zero.mp
+      (hcop.wronskian_eq_zero_iff.mp (by rw [wronskian]; linear_combination -he)).2)
+  obtain ⟨c, hc, hn⟩ := (hS.sdiff ((((derivative Q * M - Q * derivative M).rootSet_finite ℂ).biUnion
+    fun z _ => hf z).insert 0)).nonempty
+  refine ⟨c, hc, (isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℚ ℂ _ _).mpr fun z => ?_⟩
+  by_contra hz
+  simp only [not_or, not_not] at hz
+  exact hn (.inr (Set.mem_biUnion
+    ((mem_rootSet_of_ne hW).mpr (h c (fun h0 => hn (.inl h0)) z hz.1 hz.2)) hz.1))
 
-private theorem finite_over_roots (W : ℚ[X]) (bad : ℂ → Set ℚ)
-    (hf : ∀ z, (bad z).Finite) :
-    (⋃ z ∈ W.rootSet ℂ, bad z).Finite :=
-  (W.rootSet_finite ℂ).biUnion fun z _ => hf z
+private lemma nodal_zero (s : Finset ℚ) (x : ℚ) : (Lagrange.nodal s id).eval x = 0 ↔ x ∈ s := by
+  simp [Lagrange.eval_nodal, Finset.prod_eq_zero_iff, sub_eq_zero]
 
-private theorem linear_parameters_finite (q m : ℂ) (hm : m ≠ 0) :
-    {c : ℚ | q + (c:ℂ)*m=0}.Finite := by
-  have hs : {c : ℚ | q + (c:ℂ)*m=0}.Subsingleton := by
-    intro c hc d hd
-    change q+(c:ℂ)*m=0 at hc
-    change q+(d:ℂ)*m=0 at hd
-    have hh : ((c:ℂ)-(d:ℂ))*m=0 := by linear_combination hc-hd
-    exact_mod_cast sub_eq_zero.mp ((mul_eq_zero.mp hh).resolve_right hm)
-  exact hs.finite
-
-theorem linear_pencil_finite (Q M : ℚ[X]) (hcop : IsCoprime Q M)
-    (hw : derivative Q * M - Q * derivative M ≠ 0) :
-    {c : ℚ | ¬ (Q + C c * M).Separable}.Finite := by
-  let W := derivative Q*M-Q*derivative M
-  let bad (z : ℂ) : Set ℚ := {c | aeval z M ≠ 0 ∧ aeval z Q + (c:ℂ)*aeval z M=0}
-  have hf (z : ℂ) : (bad z).Finite := by
-    by_cases h : aeval z M=0
-    · simp [bad,h]
-    · exact (linear_parameters_finite _ _ h).subset (fun _ hx => hx.2)
-  apply (finite_over_roots W bad hf).subset
-  intro c hc
-  obtain ⟨z,hz,hd⟩ := bad_root hc
-  simp only [map_add, map_mul, aeval_C] at hz
-  simp only [derivative_mul, derivative_C, zero_mul, zero_add,
-    map_add, map_mul, aeval_C] at hd
-  have hM : aeval z M ≠ 0 := by
-    intro he
-    have hQ : aeval z Q = 0 := by simpa [he] using hz
-    have hk := (isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℚ ℂ Q M).mp hcop z
-    simp [hQ,he] at hk
-  refine Set.mem_iUnion.mpr ⟨z,Set.mem_iUnion.mpr ⟨?_,show c ∈ bad z from ⟨hM,hz⟩⟩⟩
-  rw [mem_rootSet_of_ne hw]
-  simp only [map_sub, map_mul]
-  linear_combination (aeval z M)*hd - (aeval z (derivative M))*hz
-
-theorem pencil_finite (Q M : ℚ[X]) (hcop : IsCoprime Q M)
-    (hw : derivative Q * M - Q * derivative M ≠ 0) :
-    {c : ℚ | ¬ (4*(Q+C c*M)^3-Q^3).Separable}.Finite := by
-  let W := derivative Q*M-Q*derivative M
-  let bad (z : ℂ) : Set ℚ := {c | aeval z M ≠ 0 ∧
-    4*(aeval z Q+(c:ℂ)*aeval z M)^3-(aeval z Q)^3=0}
-  have hf (z : ℂ) : (bad z).Finite := by
-    by_cases h : aeval z M=0
-    · simp [bad,h]
-    · exact (cubic_parameters_finite _ _ h).subset (fun _ hx => hx.2)
-  apply ((finite_over_roots W bad hf).insert (0:ℚ)).subset
-  intro c hbad
-  by_cases hc : c=0
-  · simp [hc]
-  right
-  obtain ⟨z,hz,hd⟩ := bad_root hbad
-  have h4 : aeval z (4:ℚ[X]) = (4:ℂ) := map_ofNat _ _
-  have hz' : 4*(aeval z Q+(c:ℂ)*aeval z M)^3-(aeval z Q)^3=0 := by simpa [h4] using hz
-  have hd' : 12*(aeval z Q+(c:ℂ)*aeval z M)^2*
-      (aeval z (derivative Q)+(c:ℂ)*aeval z (derivative M))-3*(aeval z Q)^2*aeval z (derivative Q)=0 := by
-    simp [derivative_mul, derivative_pow, h4] at hd
-    linear_combination hd
-  have hk := (isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℚ ℂ Q M).mp hcop z
-  have hc' : (c:ℂ) ≠ 0 := by exact_mod_cast hc
-  obtain ⟨hM,hW⟩ := cubic_critical hc' (not_and_or.mpr hk) hz' hd'
-  refine Set.mem_iUnion.mpr ⟨z,Set.mem_iUnion.mpr ⟨?_,show c ∈ bad z from ⟨hM,hz'⟩⟩⟩
-  rw [mem_rootSet_of_ne hw]
-  simpa [W] using hW
-
-theorem wronskian_ne_of_coprime_pos (Q M : ℚ[X]) (hcop : IsCoprime Q M)
-    (hm : 0 < M.natDegree) : derivative Q * M - Q * derivative M ≠ 0 := by
-  intro he
-  have hdvd : M ∣ Q * derivative M := by
-    rw [← sub_eq_zero.mp he]
-    exact dvd_mul_left _ _
-  have hzero := dvd_derivative_iff.mp (hcop.symm.dvd_of_dvd_mul_left hdvd)
-  have hconst := eq_C_of_derivative_eq_zero hzero
-  have hdeg := congrArg natDegree hconst
-  simp at hdeg
-  omega
-
-theorem wronskian_ne_of_coprime_lt (Q M : ℚ[X]) (hcop : IsCoprime Q M)
-    (_hQ : Q ≠ 0) (hlt : Q.natDegree < M.natDegree) :
-    derivative Q * M - Q * derivative M ≠ 0 :=
-  wronskian_ne_of_coprime_pos Q M hcop (by omega)
-
-end FelixHyper
-
-open Polynomial
-namespace FelixHyper
+private lemma nodal_coprime (s : Finset ℚ) (H : ℚ[X]) (hn : ∀ x ∈ s, H.eval x ≠ 0) :
+    IsCoprime (Lagrange.nodal s id) H :=
+  IsCoprime.prod_left fun i hi =>
+    ((irreducible_X_sub_C i).isCoprime_or_dvd H).resolve_right (mt dvd_iff_isRoot.mp (hn i hi))
 
 /-- Strictly positive, squarefree interpolation over the rational numbers. -/
 theorem positive_interp (D : Finset ℚ) (h : ℚ → ℚ) (hh : ∀ x ∈ D, 0 < h x) :
-    ∃ H : ℚ[X], H.Separable ∧ 1 ≤ H.natDegree ∧ (∀ x : ℚ, 0 < H.eval x) ∧
-      ∀ x ∈ D, H.eval x = h x := by
+    ∃ H : ℚ[X], H.Separable ∧ (∀ x : ℚ, 0 < H.eval x) ∧ ∀ x ∈ D, H.eval x = h x := by
   classical
   rcases D.eq_empty_or_nonempty with rfl | hD
-  · let H : ℚ[X] := X^2-C (-1)
-    refine ⟨H,separable_X_pow_sub_C (-1) (by norm_num) (by norm_num),?_,?_,by simp⟩
-    · change 1≤(X^2-C (-1:ℚ)).natDegree
-      rw [natDegree_X_pow_sub_C]
-      norm_num
-    · intro x
-      simp [H]
-      positivity
-  let T : ℚ[X] := ∏ x ∈ D, (X-C x)
-  let Q : ℚ[X] := ∑ x ∈ D, C (h x)*(Lagrange.basis D id x)^2
-  have node (y : ℚ) (hy : y∈D) : Q.eval y=h y := by
-    dsimp [Q]
-    rw [eval_finsetSum,Finset.sum_eq_single y]
-    · have key : (Lagrange.basis D id y).eval y=1 := Lagrange.eval_basis_self (v:=id) Function.injective_id.injOn hy
-      simp [key]
-    · intro j _ hj
-      have key : (Lagrange.basis D id j).eval y=0 := Lagrange.eval_basis_of_ne (v:=id) hj hy
-      simp [key]
-    · simp [hy]
-  have evT (y : ℚ) : T.eval y=0 ↔ y∈D := by
-    simp [T, eval_prod, Finset.prod_eq_zero_iff, sub_eq_zero]
-  have qpos (y : ℚ) : 0 ≤ Q.eval y := by
-    dsimp [Q]
+  · exact ⟨1, separable_one, by simp, by simp⟩
+  let Q := ∑ x ∈ D, C (h x) * Lagrange.basis D id x ^ 2
+  let M := Lagrange.nodal D id ^ 2
+  have node (y : ℚ) (hy : y ∈ D) : Q.eval y = h y := by
+    rw [eval_finsetSum, Finset.sum_eq_single_of_mem y hy fun j _ hj => ?_]
+    · simp [show (Lagrange.basis D id y).eval y = 1 from
+        Lagrange.eval_basis_self Function.injective_id.injOn hy]
+    · simp [show (Lagrange.basis D id j).eval y = 0 from Lagrange.eval_basis_of_ne (v := id) hj hy]
+  have hcop : IsCoprime Q M :=
+    (nodal_coprime D Q fun y hy => node y hy ▸ (hh y hy).ne').symm.pow_right
+  obtain ⟨c, hc, hs⟩ := pick (fun c => Q + C c * M) Q M hcop (by simp [M, natDegree_pow, hD.card_pos])
+    _ (Set.Ioi_infinite 0)
+    (fun z => ((finite_setOfPred_isRoot (p := C (aeval z Q) + X * C (aeval z M)) fun h => by
+        have h0 := congrArg (eval 0) h
+        have h1 := congrArg (eval 1) h
+        simp at h0 h1
+        simp [h0] at h1
+        exact ((isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℚ ℂ Q M).mp hcop z).elim
+          (· h0) (· h1)).preimage Rat.cast_injective.injOn).subset fun c hc => by simp at hc ⊢; linear_combination hc)
+    (fun c _ z hz hd => by
+      simp at hz hd ⊢
+      linear_combination aeval z M * hd - aeval z (derivative M) * hz)
+  refine ⟨_, hs, fun y => ?_, fun y hy => by simp [M, node y hy, (nodal_zero D y).2 hy]⟩
+  have qpos : 0 ≤ Q.eval y := by
     rw [eval_finsetSum]
-    exact Finset.sum_nonneg fun j hj => by
-      simpa using mul_nonneg (hh j hj).le (sq_nonneg ((Lagrange.basis D id j).eval y))
-  have hcop : IsCoprime Q T := by
-    apply IsCoprime.prod_right
-    intro j hj
-    apply IsCoprime.symm
-    apply ((irreducible_X_sub_C j).isCoprime_or_dvd Q).resolve_right
-    rw [dvd_iff_isRoot,IsRoot.def,node j hj]
-    exact (hh j hj).ne'
-  have hT : T.natDegree = D.card := natDegree_finsetProd_X_sub_C_eq_card D id
-  have hQ : Q.natDegree ≤ 2*(D.card-1) := by
-    apply natDegree_sum_le_of_forall_le
-    intro j hj
-    rw [natDegree_C_mul (hh j hj).ne',natDegree_pow,
-      Lagrange.natDegree_basis (v:=id) Function.injective_id.injOn hj]
-  have Dpos := Finset.card_pos.mpr hD
-  have hd : Q.natDegree < (T^2).natDegree := by rw [natDegree_pow,hT]; omega
-  have finiteBad := linear_pencil_finite Q (T^2) (hcop.pow_right)
-    (wronskian_ne_of_coprime_pos Q (T^2) hcop.pow_right (by omega))
-  obtain ⟨maxBad,hmax⟩ := finiteBad.bddAbove
-  obtain ⟨c,hcmax⟩ := exists_gt (max (0:ℚ) maxBad)
-  have hc : 0<c := (le_max_left _ _).trans_lt hcmax
-  have hbig : maxBad<c := (le_max_right _ _).trans_lt hcmax
-  let H := Q+C c*T^2
-  have hsep : H.Separable := by
-    by_contra he
-    exact (not_le_of_gt hbig) (hmax he)
-  have heval (y : ℚ) : H.eval y=Q.eval y+c*(T.eval y)^2 := by simp [H]
-  refine ⟨H,hsep,?_,?_,?_⟩
-  · dsimp [H]
-    rw [natDegree_add_eq_right_of_natDegree_lt, natDegree_C_mul hc.ne']
-    · omega
-    · rwa [natDegree_C_mul hc.ne']
-  · intro y
-    rw [heval]
-    by_cases hy : y∈D
-    · rw [node y hy,(evT y).2 hy]
-      simpa using hh y hy
-    · exact add_pos_of_nonneg_of_pos (qpos y) (mul_pos hc (sq_pos_of_ne_zero (mt (evT y).1 hy)))
-  · intro y hy
-    simp [heval,node y hy,(evT y).2 hy]
+    exact Finset.sum_nonneg fun j hj => by simpa using mul_nonneg (hh j hj).le (sq_nonneg _)
+  by_cases hy : y ∈ D
+  · simpa [M, node y hy, (nodal_zero D y).2 hy] using hh y hy
+  · have := mt (nodal_zero D y).1 hy
+    have : 0 < c := hc
+    simp [M]
+    positivity
 
-end FelixHyper
+private lemma degree_facts (A B T : ℚ[X]) (ha : A ≠ 0) (hb : 0 < B.natDegree) (ht : T.Monic) :
+    let Q := A * B ^ 2
+    let M := T ^ 2 * (Q ^ 3 + 2)
+    0 < M.natDegree ∧ ∀ c < 0, let f := C (1/3 : ℚ) * (A * (4 * (Q + C c * M) ^ 3 - Q ^ 3))
+      6 ≤ f.natDegree ∧ Even f.natDegree ∧ f.leadingCoeff < 0 := by
+  intro Q M
+  have hB := ne_zero_of_natDegree_gt hb
+  have hq : Q.natDegree = A.natDegree + 2 * B.natDegree := by
+    rw [natDegree_mul ha (pow_ne_zero _ hB), natDegree_pow]
+  have h2 : (2 : ℚ[X]).natDegree < (Q ^ 3).natDegree := by simp [natDegree_pow, hq]; omega
+  have hn := natDegree_add_eq_left_of_natDegree_lt h2
+  have hm : M.natDegree = 2 * T.natDegree + 3 * Q.natDegree := by
+    rw [natDegree_mul (pow_ne_zero _ ht.ne_zero) (ne_zero_of_natDegree_gt (hn ▸ h2)), hn,
+      natDegree_pow, natDegree_pow]
+  have hmc : M.leadingCoeff = Q.leadingCoeff ^ 3 := by
+    simp [M, ht.leadingCoeff, leadingCoeff_add_of_degree_lt' (degree_lt_degree h2)]
+  refine ⟨by omega, fun c hc => ?_⟩
+  have hl : Q.natDegree < (C c * M).natDegree := by rw [natDegree_C_mul hc.ne]; omega
+  have hp : (Q + C c * M).natDegree = M.natDegree := by
+    rw [natDegree_add_eq_right_of_natDegree_lt hl, natDegree_C_mul hc.ne]
+  have hpc : (Q + C c * M).leadingCoeff = c * M.leadingCoeff := by
+    rw [leadingCoeff_add_of_degree_lt (degree_lt_degree hl), leadingCoeff_mul, leadingCoeff_C]
+  generalize Q + C c * M = P at hp hpc ⊢
+  have h4 : (4 * P ^ 3).natDegree = 3 * M.natDegree := by
+    rw [← C_ofNat, natDegree_C_mul (by norm_num), natDegree_pow, hp]
+  have h3 : (Q ^ 3).natDegree < (4 * P ^ 3).natDegree := by rw [natDegree_pow, h4]; omega
+  have h5 := (natDegree_sub_eq_left_of_natDegree_lt h3).trans h4
+  intro f
+  have hf : f.natDegree = A.natDegree + 3 * M.natDegree := by
+    rw [natDegree_C_mul (by norm_num), natDegree_mul ha (ne_zero_of_natDegree_gt (n := 0) (by omega)), h5]
+  refine ⟨by omega, Nat.even_iff.mpr (by omega), ?_⟩
+  have := leadingCoeff_ne_zero.mpr ha
+  have := leadingCoeff_ne_zero.mpr hB
+  calc f.leadingCoeff = c ^ 3 * (4/3 * A.leadingCoeff ^ 10 * B.leadingCoeff ^ 18) := by
+        rw [leadingCoeff_mul, leadingCoeff_C, leadingCoeff_mul,
+          leadingCoeff_sub_of_degree_lt (degree_lt_degree h3), leadingCoeff_mul, leadingCoeff_pow,
+          hpc, hmc, ← C_ofNat, leadingCoeff_C]
+        simp [Q]
+        ring
+    _ < 0 := mul_neg_of_neg_of_pos (Odd.pow_neg (by decide) hc) (by positivity)
 
-open Polynomial
-namespace FelixHyper
-
-private theorem QM_degrees (A B T : ℚ[X]) (ha : A≠0) (hb : 0<B.natDegree) (ht:T.Monic) :
-    let Q := A*B^2
-    let M := T^2*(Q^3+2)
-    Q.natDegree=A.natDegree+2*B.natDegree ∧
-    M.natDegree=2*T.natDegree+3*Q.natDegree ∧ M.leadingCoeff=Q.leadingCoeff^3 := by
-  let Q := A*B^2
-  have hB : B≠0 := ne_zero_of_natDegree_gt hb
-  have hQ : Q.natDegree=A.natDegree+2*B.natDegree := by
-    dsimp only [Q]
-    rw [natDegree_mul ha (pow_ne_zero _ hB),natDegree_pow]
-  have hlt : (2:ℚ[X]).natDegree < (Q^3).natDegree := by simp [natDegree_pow,hQ]; omega
-  have hn := natDegree_add_eq_left_of_natDegree_lt hlt
-  have hp : Q^3+2≠0 := ne_zero_of_natDegree_gt (show 0<(Q^3+2).natDegree by
-    rw [hn,natDegree_pow,hQ]; omega)
-  refine ⟨hQ,?_,?_⟩
-  · rw [natDegree_mul (pow_ne_zero _ ht.ne_zero) hp,hn,natDegree_pow,natDegree_pow]
-  · rw [leadingCoeff_mul,leadingCoeff_pow,ht.leadingCoeff,
-      leadingCoeff_add_of_degree_lt' (degree_lt_degree hlt),leadingCoeff_pow]
-    simp [Q]
-
-theorem degree_Q_lt_M (A B T : ℚ[X]) (ha : A≠0) (hb : 0<B.natDegree) (ht:T.Monic) :
-    let Q := A*B^2
-    Q.natDegree < (T^2*(Q^3+2)).natDegree := by
-  obtain ⟨hQ,hM,_⟩ := QM_degrees A B T ha hb ht
-  dsimp only
-  omega
-
-theorem degree_facts (A B T : ℚ[X]) (ha : A≠0) (hb : 0<B.natDegree) (ht:T.Monic)
-    {c : ℚ} (hc : c<0) :
-    let Q := A*B^2
-    let M := T^2*(Q^3+2)
-    let H := 4*(Q+C c*M)^3-Q^3
-    let f := C (1/3:ℚ)*(A*H)
-    6≤f.natDegree ∧ Even f.natDegree ∧ f.leadingCoeff<0 := by
-  let Q := A*B^2
-  let M := T^2*(Q^3+2)
-  let P := Q + C c*M
-  let H := 4*P^3-Q^3
-  let f := C (1/3:ℚ)*(A*H)
-  obtain ⟨hQ,hM,hMc⟩ := QM_degrees A B T ha hb ht
-  have hl : Q.natDegree < M.natDegree := degree_Q_lt_M A B T ha hb ht
-  have hQc : Q.leadingCoeff=A.leadingCoeff*B.leadingCoeff^2 := by simp [Q]
-  have hcM : (C c*M).natDegree=M.natDegree := natDegree_C_mul hc.ne
-  have hlt : Q.natDegree < (C c*M).natDegree := hcM.symm ▸ hl
-  have hp : P.natDegree = M.natDegree := (natDegree_add_eq_right_of_natDegree_lt hlt).trans hcM
-  have hpc : P.leadingCoeff=c*M.leadingCoeff := by
-    dsimp only [P]
-    rw [leadingCoeff_add_of_degree_lt (degree_lt_degree hlt),leadingCoeff_mul,leadingCoeff_C]
-  have h₄ : (4:ℚ[X])=C (4:ℚ) := (map_ofNat C _).symm
-  have hv : (4*P^3).natDegree=3*M.natDegree := by rw [h₄,natDegree_C_mul (by norm_num),natDegree_pow,hp]
-  have ht' : (Q^3).natDegree < (4*P^3).natDegree := by rw [natDegree_pow,hv]; omega
-  have hH : H.natDegree=3*M.natDegree := (natDegree_sub_eq_left_of_natDegree_lt ht').trans hv
-  have hHn : H≠0 := ne_zero_of_natDegree_gt (show 0<H.natDegree by omega)
-  have hf : f.natDegree = A.natDegree+3*M.natDegree := by
-    dsimp only [f]
-    rw [natDegree_C_mul (by norm_num),natDegree_mul ha hHn,hH]
-  have hf' : f.natDegree = 10*A.natDegree+18*B.natDegree+6*T.natDegree := by
-    change Q.natDegree=_ at hQ
-    change M.natDegree = 2*T.natDegree+3*Q.natDegree at hM
-    omega
-  change 6≤f.natDegree ∧ Even f.natDegree ∧ f.leadingCoeff<0
-  refine ⟨by omega, ⟨5*A.natDegree+9*B.natDegree+3*T.natDegree,by omega⟩,?_⟩
-  have hHc : H.leadingCoeff = 4*P.leadingCoeff^3 := by
-    dsimp only [H]
-    rw [leadingCoeff_sub_of_degree_lt (degree_lt_degree ht'),h₄, leadingCoeff_mul,
-      leadingCoeff_C,leadingCoeff_pow]
-  change M.leadingCoeff=Q.leadingCoeff^3 at hMc
-  dsimp only [f]
-  rw [leadingCoeff_mul,leadingCoeff_C,leadingCoeff_mul,hHc,hpc,hMc,hQc]
-  have hB0 : B.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr (ne_zero_of_natDegree_gt hb)
-  have hA0 := leadingCoeff_ne_zero.mpr ha
-  have hneg : c^3<0 := by rw [pow_succ]; exact mul_neg_of_pos_of_neg (sq_pos_of_ne_zero hc.ne) hc
-  have hApos : 0<A.leadingCoeff^10 := by positivity
-  have hBpos : 0<B.leadingCoeff^18 := by positivity
-  calc
-    _ = (4/3:ℚ)*c^3*A.leadingCoeff^10*B.leadingCoeff^18 := by ring
-    _ < 0 := mul_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (mul_neg_of_pos_of_neg (by norm_num) hneg) hApos) hBpos
-
-end FelixHyper
-
-namespace FelixHyper
-
-theorem cube_add_two_ne_zero (q : ℚ) : q^3+2 ≠ 0 := by
-  intro h
-  have hn : -q ≠ 0 := by intro e; simp_all
-  apply (fermatLastTheoremFor_iff_rat.mp fermatLastTheoremThree) 1 1 (-q)
-    one_ne_zero one_ne_zero hn
-  linarith
-
-lemma cubic_points {u v : ℚ} (h : 3*v^2 = 4*u^3-1) : u=1 ∧ (v=1 ∨ v= -1) := by
-  have hu : u ≠ 0 := by
-    rintro rfl; nlinarith [sq_nonneg v]
-  have hv : v=1 ∨ v= -1 := by
-    by_contra! e
-    apply (fermatLastTheoremFor_iff_rat.mp fermatLastTheoremThree) (1+v) (1-v) (2*u)
-      (by intro k; apply e.2; linarith) (by intro k; apply e.1; linarith) (by positivity)
-    linear_combination 2*h
-  refine ⟨?_,hv⟩
-  have e : u^3 = 1^3 := by rcases hv with rfl | rfl <;> norm_num at h ⊢ <;> linarith
-  exact (Odd.pow_injective (by decide : Odd 3)) e
-
-lemma recover {a b m q p c y : ℚ} (hab : q = a*b^2) (he : p = q+c*m)
-    (hq : q ≠ 0) (hc : c ≠ 0) (hy : y^2 = a*(4*p^3-q^3)/3) :
-    m=0 ∧ (y=a^2*b^3 ∨ y= -(a^2*b^3)) := by
-  have ha : a ≠ 0 := by intro h; simp_all
-  have hb : b ≠ 0 := by intro h; simp_all
-  have eq : 3*(y/(a^2*b^3))^2 = 4*(p/q)^3-1 := by
-    rw [hab] at hy ⊢
-    field_simp [ha,hb] at hy ⊢
-    linear_combination hy
-  obtain ⟨hp,hv⟩ := cubic_points eq
-  have hpq : p=q := (div_eq_one_iff_eq hq).mp hp
-  refine ⟨by apply (mul_eq_zero.mp ?_).resolve_left hc; linarith, ?_⟩
-  have hden : a^2*b^3 ≠ 0 := by positivity
-  rcases hv with h | h
-  · exact Or.inl ((div_eq_one_iff_eq hden).mp h)
-  · right; field_simp [hden] at h; linarith
-
-end FelixHyper
-
-namespace FelixHyper
-open Polynomial
-variable (s : Finset ℚ)
-
-noncomputable def nodes : ℚ[X] := ∏ d ∈ s, (X-C d)
-
-lemma nodes_monic : (nodes s).Monic :=
-  monic_prod_of_monic _ _ fun _ _ => monic_X_sub_C _
-
-lemma nodes_sep : (nodes s).Separable :=
-  separable_prod_X_sub_C_iff'.mpr fun _ _ _ _ e => e
-
-@[simp] lemma nodes_eval (x : ℚ) : (nodes s).eval x = 0 ↔ x ∈ s := by
-  simp [nodes, eval_prod, Finset.prod_eq_zero_iff, sub_eq_zero]
-
-lemma nodes_coprime (H : ℚ[X]) (hn : ∀ x ∈ s, H.eval x ≠ 0) : IsCoprime (nodes s) H := by
-  apply IsCoprime.prod_left
-  intro i hi
-  apply (Polynomial.isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℚ (AlgebraicClosure ℚ) _ _).mpr
-  intro z
-  apply or_iff_not_imp_left.mpr
-  intro he
-  push Not at he
-  have hz : z=algebraMap ℚ _ i := by simpa [sub_eq_zero] using he
-  rw [hz, aeval_algebraMap_apply]
-  simpa using hn i hi
-
-lemma trigger_coprime (Q T : ℚ[X]) (h : IsCoprime T Q) :
-    IsCoprime Q (T^2*(Q^3+2)) := by
-  apply (Polynomial.isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℚ (AlgebraicClosure ℚ) _ _).mpr
-  intro z
-  by_cases e : aeval z Q = 0
-  · right
-    have ht := (Polynomial.aeval_ne_zero_of_isCoprime h z).resolve_right (not_not.mpr e)
-    norm_num [e, ht]
-    rw [map_ofNat]; norm_num
-  · exact Or.inl e
-
-lemma factor_coprime (A B Q M : ℚ[X]) (hQ : Q = A*B^2) (h : IsCoprime Q M) (c : ℚ)
-    (hc : c ≠ 0) : IsCoprime A (4*(Q+C c*M)^3-Q^3) := by
-  apply (Polynomial.isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℚ (AlgebraicClosure ℚ) _ _).mpr
-  intro z
-  by_cases e : aeval z A = 0
-  · right
-    have hq : aeval z Q = 0 := by simp [hQ,e]
-    have hm := (Polynomial.aeval_ne_zero_of_isCoprime h z).resolve_left (not_not.mpr hq)
-    norm_num [hq,hm,hc]
-    rw [map_ofNat]; norm_num
-  · exact Or.inl e
-
-lemma pullback_points (S : Finset ℚ) (r : ℚ → ℚ) (A B Q M P f : ℚ[X])
-    (hQ : Q=A*B^2) {c : ℚ} (hc : c ≠ 0) (hP : P=Q+C c*M)
-    (hf : f=C (1/3:ℚ)*(A*(4*P^3-Q^3)))
-    (hB : ∀ x, 0<B.eval x)
-    (hA : ∀ x, A.eval x=0 ↔ x∈S ∧ r x=0)
-    (hM : ∀ x, M.eval x=0 ↔ x∈S ∧ r x≠0)
-    (hR : ∀ x∈S, r x≠0 → (A.eval x)^2*(B.eval x)^3=|r x|) :
-    ∀ x y : ℚ, y^2=f.eval x ↔ x∈S ∧ (y=r x ∨ y= -(r x)) := by
-  intro x y
-  have eqQ : Q.eval x=A.eval x*(B.eval x)^2 := by simp [hQ]
-  have eqP : P.eval x=Q.eval x+c*M.eval x := by simp [hP]
-  have eqf : f.eval x=A.eval x*(4*(P.eval x)^3-(Q.eval x)^3)/3 := by simp [hf]; ring
-  by_cases ha : A.eval x=0
-  · obtain ⟨hx,hr⟩ := (hA x).mp ha
-    simp [eqf,ha,hx,hr]
-  have hq : Q.eval x ≠ 0 := by rw [eqQ]; exact mul_ne_zero ha (pow_ne_zero _ (hB x).ne')
-  constructor
-  · intro hy
-    obtain ⟨hm,hs⟩ := recover eqQ eqP hq hc (hy.trans eqf)
-    obtain ⟨hx,hr⟩ := (hM x).mp hm
-    refine ⟨hx,?_⟩
-    rw [hR x hx hr] at hs
-    cases le_total 0 (r x) with
-    | inl hp => simpa [abs_of_nonneg hp] using hs
-    | inr hn => simpa [abs_of_nonpos hn, or_comm] using hs
-  · rintro ⟨hx,hy⟩
-    have hr : r x ≠ 0 := fun hz => ha ((hA x).mpr ⟨hx,hz⟩)
-    have hm := (hM x).mpr ⟨hx,hr⟩
-    have hp : P.eval x=Q.eval x := by simp [eqP,hm]
-    have hs : (r x)^2=((A.eval x)^2*(B.eval x)^3)^2 := by rw [hR x hx hr, sq_abs]
-    rw [eqf,hp,eqQ]
-    rcases hy with rfl|rfl <;> linear_combination hs
-
-end FelixHyper
-
-namespace FelixHyper
-open Polynomial
+private lemma recover {a b c m y : ℚ} (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
+    (h : y ^ 2 = a * (4 * (a * b ^ 2 + c * m) ^ 3 - (a * b ^ 2) ^ 3) / 3) : m = 0 := by
+  have hy : y ^ 2 = (a ^ 2 * b ^ 3) ^ 2 := by
+    by_contra e
+    rw [sq_eq_sq_iff_eq_or_eq_neg, not_or] at e
+    refine fermatLastTheoremFor_iff_rat.mp fermatLastTheoremThree (a ^ 2 * b ^ 3 + y)
+      (a ^ 2 * b ^ 3 - y) (2 * a * b * (a * b ^ 2 + c * m)) (fun k => e.2 (by linear_combination k))
+      (fun k => e.1 (by linear_combination -k)) (mul_ne_zero (by positivity) fun k => ?_)
+      (by linear_combination 6 * (a ^ 2 * b ^ 3) * h)
+    have : 0 < (a ^ 2 * b ^ 3) ^ 2 := by positivity
+    rw [k] at h
+    linarith [sq_nonneg y]
+  simpa [hc] using (Odd.pow_injective (by decide : Odd 3))
+    (show (a * b ^ 2 + c * m) ^ 3 = (a * b ^ 2) ^ 3 from
+      mul_left_cancel₀ ha (by linear_combination 3/4 * hy - 3/4 * h))
 
 theorem hyper_locus (S : Finset ℚ) (r : ℚ → ℚ) :
     ∃ f : ℚ[X], f.Separable ∧ 6 ≤ f.natDegree ∧ Even f.natDegree ∧ f.leadingCoeff < 0 ∧
       ∀ x y : ℚ, y ^ 2 = f.eval x ↔ x ∈ S ∧ (y = r x ∨ y = -(r x)) := by
   classical
-  let Z := S.filter (fun x => r x = 0)
-  let D := S.filter (fun x => r x ≠ 0)
-  let J := nodes Z
-  let T := nodes D
-  have jd {x : ℚ} (hx : x∈D) : J.eval x ≠ 0 := by
-    rw [show J=nodes Z from rfl, Ne, nodes_eval]
-    have hr := (Finset.mem_filter.mp hx).2
-    simp [Z,hr]
-  have rd {x : ℚ} (hx : x∈D) : r x ≠ 0 := (Finset.mem_filter.mp hx).2
-  obtain ⟨H,hHs,_,hHp,hHv⟩ := positive_interp D (fun x => (|J.eval x| * |r x|)⁻¹)
-    (fun x hx => inv_pos.mpr (mul_pos (abs_pos.mpr (jd hx)) (abs_pos.mpr (rd hx))))
-  obtain ⟨B,_,hBd,hBp,hBv⟩ := positive_interp D (fun x => |r x|)
-    (fun _ hx => abs_pos.mpr (rd hx))
-  let A := J*H
-  let Q := A*B^2
-  let M := T^2*(Q^3+2)
-  have haEval (x : ℚ) : A.eval x=0 ↔ x∈S ∧ r x=0 := by
-    simp [A,J,Z,(hHp x).ne']
-  have haS : A.Separable := (nodes_sep Z).mul hHs (nodes_coprime Z H (fun x _ => (hHp x).ne'))
-  have ha : A ≠ 0 := haS.ne_zero
-  have htq : IsCoprime T Q := nodes_coprime D Q (by
-    intro x hx
-    have a : A.eval x≠0 := fun he => rd hx ((haEval x).mp he).2
-    simp [Q,a,(hBp x).ne'])
-  have hcop := trigger_coprime Q T htq
-  have hlt : Q.natDegree<M.natDegree := degree_Q_lt_M A B T ha (by omega) (nodes_monic D)
-  have hw := wronskian_ne_of_coprime_pos Q M hcop (by omega)
-  obtain ⟨c,hc,hs⟩ := ((Set.Iio_infinite (0:ℚ)).sdiff (pencil_finite Q M hcop hw)).nonempty
-  change c < 0 at hc
-  change ¬¬ (4*(Q+C c*M)^3-Q^3).Separable at hs
-  let P := Q+C c*M
-  let F := 4*P^3-Q^3
-  let f := C (1/3:ℚ)*(A*F)
-  have hsep : (A*F).Separable := haS.mul (not_not.mp hs) (factor_coprime A B Q M rfl hcop c hc.ne)
-  have hu : IsUnit (1/3:ℚ) := (by norm_num : (1/3:ℚ)≠0).isUnit
-  have hfs : f.Separable := (separable_C _ |>.mpr hu).mul hsep (by
-    refine ⟨C 3,0,?_⟩
-    rw [← C_mul]; norm_num)
-  obtain ⟨hd,hev,hlc⟩ := degree_facts A B T ha (by omega) (nodes_monic D) hc
-  refine ⟨f,hfs,hd,hev,hlc,pullback_points S r A B Q M P f rfl hc.ne rfl rfl hBp haEval ?_ ?_⟩
-  · intro x
-    simp [M,T,D,cube_add_two_ne_zero]
-  · intro x hx hr
-    have hd : x∈D := Finset.mem_filter.mpr ⟨hx,hr⟩
-    have hja := abs_pos.mpr (jd hd)
-    have hra := abs_pos.mpr hr
-    simp only [A, eval_mul, hHv x hd, hBv x hd]
-    field_simp
-    rw [sq_abs]
+  let Z := S.filter fun x => r x = 0
+  let D := S.filter fun x => r x ≠ 0
+  let J := Lagrange.nodal Z id
+  let T := Lagrange.nodal D id
+  have rd x (hx : x ∈ D) : r x ≠ 0 := (Finset.mem_filter.mp hx).2
+  have jd x (hx : x ∈ D) : J.eval x ≠ 0 := by simp [J, Z, nodal_zero, rd x hx]
+  obtain ⟨H, hHs, hHp, hHv⟩ := positive_interp D (fun x => |J.eval x * r x|⁻¹) fun x hx => by
+    have := mul_ne_zero (jd x hx) (rd x hx)
+    positivity
+  obtain ⟨G, hGs, hGp, hGv⟩ := positive_interp D (fun x => |r x| / (x ^ 2 + 1)) fun x hx => by
+    have := rd x hx
+    positivity
+  let A := J * H
+  let B := G * (X ^ 2 + C 1)
+  let Q := A * B ^ 2
+  let M := T ^ 2 * (Q ^ 3 + 2)
+  have hBd : 0 < B.natDegree := by
+    rw [natDegree_mul hGs.ne_zero (monic_X_pow_add_C 1 two_ne_zero).ne_zero, natDegree_X_pow_add_C]
+    omega
+  have hB x : B.eval x ≠ 0 := by
+    rw [eval_mul]
+    exact mul_ne_zero (hGp x).ne' (by simp; positivity)
+  have haEval x : A.eval x = 0 ↔ x ∈ S ∧ r x = 0 := by simp [A, J, Z, nodal_zero, (hHp x).ne']
+  have haS : A.Separable := (separable_prod_X_sub_C_iff'.mpr fun _ _ _ _ e => e).mul hHs
+    (nodal_coprime Z H fun x _ => (hHp x).ne')
+  have htq : IsCoprime T Q := nodal_coprime D Q fun x hx => by
+    have : A.eval x ≠ 0 := fun he => rd x hx ((haEval x).mp he).2
+    simp [Q, this, hB x]
+  have hcop : IsCoprime Q M := htq.symm.pow_right.mul_right
+    ((isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℚ ℂ _ _).mpr fun z =>
+      or_iff_not_imp_left.mpr fun e => by simp [not_not.mp e, map_ofNat])
+  obtain ⟨hMd, hfacts⟩ := degree_facts A B T haS.ne_zero hBd Lagrange.nodal_monic
+  have hk z := (isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℚ ℂ Q M).mp hcop z
+  obtain ⟨c, hc, hs⟩ := pick (fun c => 4 * (Q + C c * M) ^ 3 - Q ^ 3) Q M hcop hMd _ (Set.Iio_infinite 0)
+    (fun z => ((finite_setOfPred_isRoot
+      (p := 4 * (C (aeval z Q) + X * C (aeval z M)) ^ 3 - C (aeval z Q) ^ 3) fun h => by
+        have h0 := congrArg (eval 0) h
+        have h1 := congrArg (eval 1) h
+        simp at h0 h1
+        have hq : aeval z Q = 0 := (pow_eq_zero_iff three_ne_zero).mp (by linear_combination h0 / 3)
+        simp [hq] at h1
+        exact (hk z).elim (· hq) (· h1)).preimage Rat.cast_injective.injOn).subset
+          fun c hc => by simp [map_ofNat] at hc ⊢; linear_combination hc)
+    (fun c hc z hz hd => by
+      simp [derivative_pow, map_ofNat] at hz hd ⊢
+      have hx : aeval z Q + c * aeval z M ≠ 0 := fun he => by
+        have hq : aeval z Q = 0 := by simpa [he] using hz
+        simp [hq, hc] at he
+        exact (hk z).elim (· hq) (· he)
+      have : (12 * c * (aeval z Q + c * aeval z M) ^ 2) *
+          (aeval z (derivative Q) * aeval z M - aeval z Q * aeval z (derivative M)) = 0 := by
+        linear_combination 3 * aeval z (derivative Q) * hz - aeval z Q * hd
+      simpa [hc, hx] using this)
+  replace hc : c < 0 := hc
+  let f := C (1/3 : ℚ) * (A * (4 * (Q + C c * M) ^ 3 - Q ^ 3))
+  have hfs : f.Separable := (haS.mul hs
+    ((isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℚ ℂ _ _).mpr fun z =>
+      or_iff_not_imp_left.mpr fun e => by
+        have hq : aeval z Q = 0 := by simp [Q, not_not.mp e]
+        simp [hq, (hk z).resolve_left (not_not.mpr hq), hc.ne, map_ofNat])).unit_mul
+    (isUnit_C.mpr (by norm_num))
+  obtain ⟨h6, hev, hlc⟩ := hfacts c hc
+  refine ⟨f, hfs, h6, hev, hlc, fun x y => ?_⟩
+  have e : f.eval x = A.eval x * (4 * (A.eval x * B.eval x ^ 2 + c * M.eval x) ^ 3
+      - (A.eval x * B.eval x ^ 2) ^ 3) / 3 := by
+    simp [f, Q]
+    ring
+  rw [e, ← sq_eq_sq_iff_eq_or_eq_neg]
+  by_cases ha : A.eval x = 0
+  · obtain ⟨hx, hr⟩ := (haEval x).mp ha
+    simp [ha, hx, hr]
+  have hM : M.eval x = 0 ↔ x ∈ S ∧ r x ≠ 0 := by
+    have : Q.eval x ^ 3 + 2 ≠ 0 := fun h =>
+      fermatLastTheoremFor_iff_rat.mp fermatLastTheoremThree 1 1 (-Q.eval x) one_ne_zero one_ne_zero
+        (neg_ne_zero.mpr fun e => by simp [e] at h) (by linear_combination h)
+    simp [M, T, D, nodal_zero, this]
+  have hR (hx : x ∈ S) (hr : r x ≠ 0) : (A.eval x ^ 2 * B.eval x ^ 3) ^ 2 = r x ^ 2 := by
+    have hd : x ∈ D := Finset.mem_filter.mpr ⟨hx, hr⟩
+    have := jd x hd
+    have hb : B.eval x = |r x| := by
+      simp [B, hGv x hd]
+      field_simp
+    have : A.eval x ^ 2 * B.eval x ^ 3 = |r x| := by
+      rw [hb, eval_mul, hHv x hd, mul_pow, inv_pow, sq_abs]
+      field_simp
+      rw [sq_abs]
+    rw [this, sq_abs]
+  constructor
+  · intro hy
+    have hm := recover ha (hB x) hc.ne hy
+    obtain ⟨hx, hr⟩ := hM.mp hm
+    refine ⟨hx, ?_⟩
+    rw [hy, hm, ← hR hx hr]
+    ring
+  · rintro ⟨hx, hy⟩
+    have hr : r x ≠ 0 := fun h => ha ((haEval x).mpr ⟨hx, h⟩)
+    rw [hy, hM.mpr ⟨hx, hr⟩, ← hR hx hr]
+    ring
 
 end FelixHyper
 
