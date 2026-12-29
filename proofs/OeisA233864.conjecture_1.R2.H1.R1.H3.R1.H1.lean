@@ -3,6 +3,7 @@ import Mathlib.NumberTheory.LucasPrimality
 
 -- Step OeisA233864.conjecture_1.R2.H1.R1.H3.R1.H1: hypothesis H1 of reduction OeisA233864.conjecture_1.R2.H1.R1.H3.R1
 -- Credit: @benfavre
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/cf037e5d61fa1ad946fc98f40a1bee190bb253f6/proofs/OeisA233864.conjecture_1.R2.H1.R1.H3.R1.H1.lean
 
 namespace OMA.S_OeisA233864_R2_H1_R1_H3_R1_H1
 
@@ -251,8 +252,6 @@ private def block0 : List Entry := [
 
 private lemma block0_ok : checkEntries 2000000000000000001 block0 = true := by decide
 
-private lemma block0_len : block0.length = 50 := rfl
-
 private def block1 : List Entry := [
   Entry.comp 61, Entry.comp 3, Entry.comp 5, Entry.comp 79, Entry.comp 3,
   Entry.comp 127, Entry.comp 97, Entry.comp 3, Entry.comp 7, Entry.comp 11,
@@ -267,8 +266,6 @@ private def block1 : List Entry := [
 ]
 
 private lemma block1_ok : checkEntries 2000000000000000101 block1 = true := by decide
-
-private lemma block1_len : block1.length = 50 := rfl
 
 private def block2 : List Entry := [
   Entry.comp 7, Entry.comp 311, Entry.comp 3, Entry.comp 11, Entry.comp 421,
@@ -285,8 +282,6 @@ private def block2 : List Entry := [
 
 private lemma block2_ok : checkEntries 2000000000000000201 block2 = true := by decide
 
-private lemma block2_len : block2.length = 50 := rfl
-
 private def block3 : List Entry := [
   Entry.comp 3, Entry.gb 7949 false, Entry.comp 5, Entry.comp 3, Entry.comp 29,
   Entry.comp 73, Entry.comp 3, Entry.comp 5, Entry.comp 11, Entry.comp 3,
@@ -301,8 +296,6 @@ private def block3 : List Entry := [
 ]
 
 private lemma block3_ok : checkEntries 2000000000000000301 block3 = true := by decide
-
-private lemma block3_len : block3.length = 50 := rfl
 
 private def block4 : List Entry := [
   Entry.comp 13, Entry.comp 3, Entry.comp 5, Entry.comp 14243, Entry.comp 3,
@@ -319,8 +312,6 @@ private def block4 : List Entry := [
 
 private lemma block4_ok : checkEntries 2000000000000000401 block4 = true := by decide
 
-private lemma block4_len : block4.length = 50 := rfl
-
 private def block5 : List Entry := [
   Entry.comp 41, Entry.gb 8893 true, Entry.comp 3, Entry.comp 101, Entry.comp 7,
   Entry.comp 3, Entry.comp 28793371, Entry.comp 5, Entry.comp 3, Entry.comp 3083,
@@ -336,33 +327,27 @@ private def block5 : List Entry := [
 
 private lemma block5_ok : checkEntries 2000000000000000501 block5 = true := by decide
 
-private lemma block5_len : block5.length = 50 := rfl
-
 private lemma all_spec (k : ℕ) (hk : k < 300) :
     let mk := 2000000000000000001 + 2 * k
     (∃ d : ℕ, 1 < d ∧ d < mk ∧ d ∣ mk) ∨
     (∃ p : ℕ, 2 ≤ p ∧ p < mk ∧ p.Prime ∧ (2 * mk - p).Prime) := by
+  have part (L : List Entry) {m : ℕ} (j : ℕ) (h : checkEntries m L = true)
+      (len : L.length = 50) (hj : j < 50) (e : m + 2*j = 2000000000000000001 + 2*k) :
+      let mk := 2000000000000000001 + 2*k
+      (∃ d : ℕ, 1 < d ∧ d < mk ∧ d ∣ mk) ∨
+      (∃ p : ℕ, 2 ≤ p ∧ p < mk ∧ p.Prime ∧ (2 * mk - p).Prime) := by
+    simpa only [e] using checkEntries_spec L m j h (by rwa [len])
   by_cases h0 : k < 50
-  · exact checkEntries_spec block0 2000000000000000001 k block0_ok (by rw [block0_len]; omega)
+  · exact part block0 k block0_ok rfl h0 rfl
   by_cases h1 : k < 100
-  · have h := checkEntries_spec block1 2000000000000000101 (k - 50) block1_ok (by rw [block1_len]; omega)
-    have heq : 2000000000000000101 + 2 * (k - 50) = 2000000000000000001 + 2 * k := by omega
-    simpa [heq] using h
+  · exact part block1 (k-50) block1_ok rfl (by omega) (by omega)
   by_cases h2 : k < 150
-  · have h := checkEntries_spec block2 2000000000000000201 (k - 100) block2_ok (by rw [block2_len]; omega)
-    have heq : 2000000000000000201 + 2 * (k - 100) = 2000000000000000001 + 2 * k := by omega
-    simpa [heq] using h
+  · exact part block2 (k-100) block2_ok rfl (by omega) (by omega)
   by_cases h3 : k < 200
-  · have h := checkEntries_spec block3 2000000000000000301 (k - 150) block3_ok (by rw [block3_len]; omega)
-    have heq : 2000000000000000301 + 2 * (k - 150) = 2000000000000000001 + 2 * k := by omega
-    simpa [heq] using h
+  · exact part block3 (k-150) block3_ok rfl (by omega) (by omega)
   by_cases h4 : k < 250
-  · have h := checkEntries_spec block4 2000000000000000401 (k - 200) block4_ok (by rw [block4_len]; omega)
-    have heq : 2000000000000000401 + 2 * (k - 200) = 2000000000000000001 + 2 * k := by omega
-    simpa [heq] using h
-  · have h := checkEntries_spec block5 2000000000000000501 (k - 250) block5_ok (by rw [block5_len]; omega)
-    have heq : 2000000000000000501 + 2 * (k - 250) = 2000000000000000001 + 2 * k := by omega
-    simpa [heq] using h
+  · exact part block4 (k-200) block4_ok rfl (by omega) (by omega)
+  · exact part block5 (k-250) block5_ok rfl (by omega) (by omega)
 
 end OMA.S_OeisA233864_R2_H1_R1_H3_R1_H1
 
@@ -379,25 +364,7 @@ theorem OMA.solution : OMA.R_OeisA233864_conjecture_1_R2_H1_R1_H3_R1.H1 := by
   rw [hmk] at hres
   rcases hres with ⟨d, hd1, hdm, hdvd⟩ | ⟨p, hp2, hpm, hp, hq⟩
   · rcases hm.eq_one_or_self_of_dvd d hdvd with h | h <;> omega
-  · have hmem_p : p ∈ (Finset.Icc 2 (2 * n - 1)).filter
-        (fun x => x.Prime ∧ (2 * (2 * n - 1) - x).Prime) := by
-      simp only [Finset.mem_filter, Finset.mem_Icc]
-      exact ⟨⟨hp2, hpm.le⟩, hp, hq⟩
-    have hmem_m : 2 * n - 1 ∈ (Finset.Icc 2 (2 * n - 1)).filter
-        (fun x => x.Prime ∧ (2 * (2 * n - 1) - x).Prime) := by
-      simp only [Finset.mem_filter, Finset.mem_Icc]
-      refine ⟨⟨hm.two_le, le_rfl⟩, hm, ?_⟩
-      have hsub : 2 * (2 * n - 1) - (2 * n - 1) = 2 * n - 1 := by omega
-      rw [hsub]
-      exact hm
-    have hsub : ({p, 2 * n - 1} : Finset ℕ) ⊆ (Finset.Icc 2 (2 * n - 1)).filter
-        (fun x => x.Prime ∧ (2 * (2 * n - 1) - x).Prime) := by
-      intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      rcases hx with rfl | rfl
-      · exact hmem_p
-      · exact hmem_m
-    have hcard : ({p, 2 * n - 1} : Finset ℕ).card = 2 :=
-      Finset.card_pair (ne_of_lt hpm)
-    calc 2 = ({p, 2 * n - 1} : Finset ℕ).card := hcard.symm
-      _ ≤ _ := Finset.card_le_card hsub
+  · refine Finset.one_lt_card.mpr ⟨p, ?_, 2 * n - 1, ?_, hpm.ne⟩
+    · exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hp2, hpm.le⟩, hp, hq⟩
+    · refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hm.two_le, le_rfl⟩, hm, ?_⟩
+      rwa [show 2 * (2 * n - 1) - (2 * n - 1) = 2 * n - 1 by omega]
