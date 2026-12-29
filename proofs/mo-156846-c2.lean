@@ -1,416 +1,320 @@
 import OMAStatements.S_mo_156846_c2
+import Mathlib
+open OMA.S_mo_156846_c2 Finset Matrix
+namespace MarkovFormula
 
-namespace OMA.P_mo_156846_c2
-
-open OMA.S_mo_156846_c2 Matrix Finset
-
-lemma H_zero (p : ℕ) : H p 0 = 0 := by simp [H]
-
-lemma H_succ (p m : ℕ) : H p (m + 1) = H p m + 1 / ((m : ℝ) + 1) ^ p := by
+lemma hs (p i : ℕ) : H p (i+1) = H p i + 1 / ((i:ℝ)+1)^p := by
   unfold H
-  rw [Finset.sum_Icc_succ_top (by omega)]
+  rw [show Icc 1 (i+1) = insert (i+1) (Icc 1 i) by ext; simp; omega, sum_insert (by simp)]
   push_cast
-  rfl
+  ring
 
-lemma C_sum (n : ℕ) : ∑ i ∈ Finset.Icc 1 n, (i : ℝ) / ((i : ℝ) + 1)
-    = (n : ℝ) + 1 - H 1 n - 1 / ((n : ℝ) + 1) := by
+@[simp] lemma hz (p : ℕ) : H p 0 = 0 := by simp [H]
+
+lemma hr (n : ℕ) : ∑ i ∈ range n, 1 / ((i:ℝ)+1) = H 1 n := by
   induction n with
-  | zero => simp [H_zero]
-  | succ k ih =>
-    rw [Finset.sum_Icc_succ_top (by omega), ih, H_succ]
-    push_cast
-    have h1 : (k : ℝ) + 1 ≠ 0 := by positivity
-    have h2 : (k : ℝ) + 1 + 1 ≠ 0 := by positivity
-    field_simp
-    ring
-
-lemma C_eq (n : ℕ) : C n = 2 / ((n : ℝ) * ((n : ℝ) + 1)) *
-    ((n : ℝ) + 1 - H 1 n - 1 / ((n : ℝ) + 1)) := by
-  rw [C, C_sum]
-
-lemma row_sum (n i : ℕ) (hi : i < n) (g : ℕ → ℝ) :
-    ∑ j : Fin n, (if n ≤ i + (j : ℕ) + 1 then 1 / ((i : ℝ) + 1) else 0) * g ((j : ℕ) + 1)
-      = (∑ l ∈ range (i + 1), g (n - l)) / ((i : ℝ) + 1) := by
-  rw [Fin.sum_univ_eq_sum_range
-    (fun j => (if n ≤ i + j + 1 then 1 / ((i : ℝ) + 1) else 0) * g (j + 1)) n,
-    ← Finset.sum_range_reflect, Finset.sum_div]
-  symm
-  rw [← Finset.sum_subset (s₁ := range (i + 1)) (s₂ := range n)]
-  · refine Finset.sum_congr rfl fun l hl => ?_
-    rw [mem_range] at hl
-    rw [if_pos (by omega), show n - 1 - l + 1 = n - l by omega]
-    ring
-  · intro x hx
-    rw [mem_range] at *
-    omega
-  · intro x hx hx'
-    rw [mem_range] at *
-    rw [if_neg (by omega), zero_mul]
-
-lemma step (n i : ℕ) (hi : i < n) :
-    ((i : ℝ) + 1) * entry n (i + 1) - (i : ℝ) * entry n i
-      = entry n (n - i) + 1 / (((i : ℝ) + 1) * ((i : ℝ) + 2)) - C n := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = i + m + 1 := ⟨n - i - 1, by omega⟩
-  have e1 : i + m + 1 - (i + 1) = m := by omega
-  have e2 : i + m + 1 - i = m + 1 := by omega
-  have e3 : i + m + 1 - (m + 1) = i := by omega
-  unfold entry
-  rw [e2, e1, e3, C_eq]
-  generalize shift (i + m + 1) = κ
-  have hh : i = 0 → H 1 (i + m + 1) = H 1 m + 1 / ((m : ℝ) + 1) := by
-    rintro rfl
-    rw [zero_add, H_succ, pow_one]
-  generalize H 1 (i + m + 1) = h at *
-  simp only [H_succ]
-  push_cast
-  have hm : (m : ℝ) + 1 ≠ 0 := by positivity
-  have hm2 : (m : ℝ) + 2 ≠ 0 := by positivity
-  have hx1 : (i : ℝ) + 1 ≠ 0 := by positivity
-  have hx2 : (i : ℝ) + 2 ≠ 0 := by positivity
-  have hs : (i : ℝ) + m + 1 ≠ 0 := by positivity
-  have hs2 : (i : ℝ) + m + 2 ≠ 0 := by positivity
-  rw [show (i : ℝ) + m + 1 + 1 - i = m + 2 by ring,
-    show (i : ℝ) + m + 1 + 1 - (i + 1) = m + 1 by ring,
-    show (i : ℝ) + m + 1 + 1 - (m + 1) = i + 1 by ring,
-    show (i : ℝ) + m + 1 + 1 = i + m + 2 by ring,
-    show (i : ℝ) + 1 + 1 = i + 2 by ring, show (m : ℝ) + 1 + 1 = m + 2 by ring]
-  rcases Nat.eq_zero_or_pos i with h0 | h0
-  · have hh' := hh h0
-    clear hh
-    subst h0
-    subst hh'
-    simp only [H_zero]
-    push_cast
-    simp only [zero_add] at *
-    field_simp
-    ring
-  · have hx : (i : ℝ) ≠ 0 := by positivity
-    generalize H 1 i = a
-    generalize H 1 m = b
-    generalize H 2 i = a2
-    generalize H 2 m = b2
-    generalize (i : ℝ) = x at *
-    generalize (m : ℝ) = y at *
-    field_simp
-    ring
-
-lemma partial_sum (n i : ℕ) (hi : i ≤ n) :
-    (i : ℝ) * entry n i - ∑ l ∈ range i, entry n (n - l) = (i : ℝ) / ((i : ℝ) + 1) - i * C n := by
-  induction i with
   | zero => simp
-  | succ k ih =>
-    have h1 := ih (by omega)
-    have h2 := step n k (by omega)
-    rw [Finset.sum_range_succ]
+  | succ n ih => rw [sum_range_succ, ih, hs, pow_one]
+
+lemma sumH (n : ℕ) : ∑ i ∈ range (n+1), H 1 i = ((n:ℝ)+1)*H 1 n - n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, ih, hs, pow_one]
     push_cast
-    have e : ((k : ℝ) + 1) / ((k : ℝ) + 1 + 1) = (k : ℝ) / ((k : ℝ) + 1)
-        + 1 / (((k : ℝ) + 1) * ((k : ℝ) + 2)) := by
-      have hx1 : (k : ℝ) + 1 ≠ 0 := by positivity
-      have hx2 : (k : ℝ) + 2 ≠ 0 := by positivity
-      rw [show (k : ℝ) + 1 + 1 = k + 2 by ring]
+    field_simp
+    ring
+
+lemma sumHH (n : ℕ) :
+    ∑ i ∈ range n, H 1 (i+1) / ((i:ℝ)+1) = (H 1 n ^ 2 + H 2 n)/2 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, ih, hs 1, hs 2, pow_one]
+    field_simp
+    ring
+
+set_option maxHeartbeats 4000000 in
+lemma conv (n : ℕ) :
+    ∑ i ∈ range n, H 1 (n-i) / ((i:ℝ)+1) = H 1 (n+1)^2 - H 2 (n+1) := by
+  induction n with
+  | zero => simp [hs]
+  | succ n ih =>
+    have aux : ∀ i ∈ range (n+1), H 1 (n+1-i) / ((i:ℝ)+1) =
+        H 1 (n-i) / ((i:ℝ)+1) +
+        (1/((i:ℝ)+1) + 1/(((n+1-1-i:ℕ):ℝ)+1))/((n:ℝ)+2) := by
+      intro i hi
+      simp only [mem_range] at hi
+      rw [show n+1-i = n-i+1 by omega,hs,pow_one,Nat.add_sub_cancel]
+      have ha : (0:ℝ) < (n:ℝ)-i+1 := by
+        have : (i:ℝ) ≤ n := by exact_mod_cast Nat.le_of_lt_succ hi
+        linarith
+      rw [Nat.cast_sub (by omega)]
       field_simp
       ring
-    rw [e]
-    linarith
+    rw [sum_congr rfl aux, sum_add_distrib, ← sum_div, sum_add_distrib,
+      sum_range_reflect (fun i => 1/((i:ℝ)+1)) (n+1),hr,
+      sum_range_succ, ih, Nat.sub_self, hz, zero_div, add_zero, hs 1 (n+1),hs 2 (n+1)]
+    rw [Nat.cast_succ,show (n:ℝ)+1+1=n+2 by ring, pow_one]
+    field_simp
+    ring
 
-lemma solves (n : ℕ) : (1 - P n) *ᵥ closedForm n = rhs n (C n) := by
-  ext i
-  rw [Matrix.sub_mulVec, Matrix.one_mulVec, Pi.sub_apply]
-  have h1 := partial_sum n ((i : ℕ) + 1) i.2
-  have h2 := row_sum n i i.2 (entry n)
-  have h3 : (P n *ᵥ closedForm n) i = (∑ l ∈ range ((i : ℕ) + 1), entry n (n - l)) / ((i : ℝ) + 1) := by
-    rw [← h2]
-    rfl
-  rw [h3]
-  unfold closedForm rhs
-  push_cast at h1
-  have hx : ((i : ℕ) : ℝ) + 1 ≠ 0 := by positivity
-  have hx2 : ((i : ℕ) : ℝ) + 1 + 1 ≠ 0 := by positivity
-  have h4 : ∑ l ∈ range ((i : ℕ) + 1), entry n (n - l) = ((i : ℕ) + 1 : ℝ) * entry n ((i : ℕ) + 1)
-      - (((i : ℕ) : ℝ) + 1) / (((i : ℕ) : ℝ) + 1 + 1) + (((i : ℕ) : ℝ) + 1) * C n := by linarith
-  rw [h4]
+noncomputable def G (n i : ℕ) : ℝ :=
+  (H 1 i - H 1 (n-i))^2 + H 2 i + H 2 (n-i)
+
+set_option maxHeartbeats 4000000 in
+lemma gdiff (n i : ℕ) (hi : i < n) :
+    ((i:ℝ)+1)*(G n (i+1) - G n i) =
+      2*((n:ℝ)+1)*((H 1 (i+1) - H 1 (n-i))/((n:ℝ)-i)) := by
+  have ht : (0:ℝ) < (n:ℝ)-i := sub_pos.mpr (by exact_mod_cast hi)
+  unfold G
+  rw [show n-i=n-(i+1)+1 by omega,hs 1 i,hs 2 i,hs 1 (n-(i+1)),hs 2 (n-(i+1)),
+    Nat.cast_sub (by omega), Nat.cast_succ,show (n:ℝ)-(i+1)+1=n-i by ring,pow_one,pow_one]
   field_simp
   ring
 
-/-! Sums of harmonic numbers. -/
+set_option maxHeartbeats 4000000 in
+/-- Telescope the quadratic harmonic expression after reflecting its difference. -/
+lemma sumG (n : ℕ) :
+    ∑ i ∈ range (n+1), G n i = 4*((n:ℝ)+1)*H 2 n - 4*H 1 n := by
+  let u := fun i : ℕ => H 1 (n-i)/((i:ℝ)+1) - H 1 (i+1)/((i:ℝ)+1)
+  let F := fun i : ℕ => ((i:ℝ)+1)*G n i
+  have he : ∀ i ∈ range n, F (i+1) - F i =
+      G n (i+1) + 2*((n:ℝ)+1)*u (n-1-i) := by
+    intro i hi
+    simp only [mem_range] at hi
+    have h := gdiff n i hi
+    dsimp [F,u]
+    rw [show n-(n-1-i)=i+1 by omega, show n-1-i+1=n-i by omega, Nat.cast_succ,
+      Nat.cast_sub (by omega),Nat.cast_sub (by omega),Nat.cast_one,
+      show (n:ℝ)-1-i+1=n-i by ring,←sub_div]
+    linarith
+  have h := sum_congr rfl he
+  rw [sum_range_sub, sum_add_distrib, ←mul_sum, sum_range_reflect u] at h
+  have hu : ∑ i ∈ range n, u i = H 1 (n+1)^2 - H 2 (n+1) - (H 1 n^2+H 2 n)/2 := by
+    unfold u
+    rw [sum_sub_distrib, conv, sumHH]
+  rw [hu,hs 1 n,hs 2 n,pow_one] at h
+  have gn : G n n = H 1 n ^2 + H 2 n := by simp [G]
+  dsimp [F] at h
+  rw [gn] at h
+  rw [sum_range_succ']
+  linear_combination (norm := (field_simp; ring)) -h
 
-lemma sum_H1 (n : ℕ) : ∑ i ∈ range (n + 1), H 1 i = ((n : ℝ) + 1) * H 1 n - n := by
-  induction n with
-  | zero => simp [H_zero]
-  | succ k ih =>
-    rw [Finset.sum_range_succ, ih, H_succ]
-    push_cast
-    have h1 : (k : ℝ) + 1 ≠ 0 := by positivity
-    field_simp
-    ring
 
-lemma sum_H2 (n : ℕ) : ∑ i ∈ range (n + 1), H 2 i = ((n : ℝ) + 1) * H 2 n - H 1 n := by
-  induction n with
-  | zero => simp [H_zero]
-  | succ k ih =>
-    rw [Finset.sum_range_succ, ih, H_succ, H_succ]
-    push_cast
-    have h1 : (k : ℝ) + 1 ≠ 0 := by positivity
-    field_simp
-    ring
+lemma reflect (n : ℕ) (f : ℕ → ℝ) :
+    ∑ i ∈ range (n+1), f (n-i) = ∑ i ∈ range (n+1), f i := by
+  simpa only [Nat.add_sub_cancel] using sum_range_reflect f (n+1)
 
-lemma sum_sq (n : ℕ) : ∑ i ∈ range (n + 1), H 1 i ^ 2
-    = ((n : ℝ) + 1) * H 1 n ^ 2 - (2 * n + 1) * H 1 n + 2 * n := by
-  induction n with
-  | zero => simp [H_zero]
-  | succ k ih =>
-    rw [Finset.sum_range_succ, ih, H_succ]
-    push_cast
-    have h1 : (k : ℝ) + 1 ≠ 0 := by positivity
-    field_simp
-    ring
-
-lemma sum_inv (n : ℕ) : ∑ i ∈ range n, 1 / ((i : ℝ) + 1) = H 1 n := by
-  induction n with
-  | zero => simp [H_zero]
-  | succ k ih => rw [Finset.sum_range_succ, ih, H_succ, pow_one]
-
-lemma sum_inv' (n : ℕ) : ∑ i ∈ range n, 1 / ((n : ℝ) - i) = H 1 n := by
-  rw [← sum_inv, ← Finset.sum_range_reflect]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [mem_range] at hi
-  rw [Nat.sub_sub, Nat.cast_sub (by omega)]
-  push_cast
-  congr 1
-  ring
-
-lemma conv_inv (n : ℕ) : ∑ j ∈ range n, H 1 (n - 1 - j) / ((j : ℝ) + 1) = H 1 n ^ 2 - H 2 n := by
-  induction n with
-  | zero => simp [H_zero]
-  | succ k ih =>
-    rw [Finset.sum_range_succ, show k + 1 - 1 - k = 0 by omega, H_zero, zero_div, add_zero]
-    have h : ∀ j ∈ range k, H 1 (k + 1 - 1 - j) / ((j : ℝ) + 1) = H 1 (k - 1 - j) / ((j : ℝ) + 1)
-        + (1 / ((k : ℝ) + 1)) * (1 / ((j : ℝ) + 1) + 1 / ((k : ℝ) - j)) := by
-      intro j hj
-      rw [mem_range] at hj
-      obtain ⟨m, rfl⟩ : ∃ m, k = j + m + 1 := ⟨k - j - 1, by omega⟩
-      rw [show j + m + 1 + 1 - 1 - j = m + 1 by omega, show j + m + 1 - 1 - j = m by omega, H_succ]
-      push_cast
-      rw [show (j : ℝ) + m + 1 - j = m + 1 by ring]
-      have h1 : (j : ℝ) + 1 ≠ 0 := by positivity
-      have h2 : (m : ℝ) + 1 ≠ 0 := by positivity
-      have h3 : (j : ℝ) + m + 1 + 1 ≠ 0 := by positivity
-      field_simp
-      ring
-    rw [Finset.sum_congr rfl h, Finset.sum_add_distrib, ih, ← Finset.mul_sum,
-      Finset.sum_add_distrib, sum_inv, sum_inv', H_succ, H_succ]
-    have h1 : (k : ℝ) + 1 ≠ 0 := by positivity
-    field_simp
-    ring
-
-lemma conv (n : ℕ) : ∑ i ∈ range (n + 1), H 1 i * H 1 (n - i)
-    = ((n : ℝ) + 1) * (H 1 n ^ 2 - H 2 n) - 2 * n * H 1 n + 2 * n := by
-  induction n with
-  | zero => simp [H_zero]
-  | succ k ih =>
-    rw [Finset.sum_range_succ, Nat.sub_self, H_zero, mul_zero, add_zero]
-    have h : ∀ i ∈ range (k + 1), H 1 i * H 1 (k + 1 - i)
-        = H 1 i * H 1 (k - i) + H 1 i * (1 / ((k : ℝ) - i + 1)) := by
-      intro i hi
-      rw [mem_range] at hi
-      rw [show k + 1 - i = (k - i) + 1 by omega, H_succ, Nat.cast_sub (by omega), pow_one]
-      ring
-    have h2 : ∑ i ∈ range (k + 1), H 1 i * (1 / ((k : ℝ) - i + 1))
-        = H 1 (k + 1) ^ 2 - H 2 (k + 1) := by
-      rw [← conv_inv, ← Finset.sum_range_reflect]
-      refine Finset.sum_congr rfl fun i hi => ?_
-      rw [mem_range] at hi
-      rw [show k + 1 - 1 - i = k - i by omega, Nat.cast_sub (by omega)]
-      rw [show (k : ℝ) - (k - i) + 1 = i + 1 by ring]
-      ring
-    rw [Finset.sum_congr rfl h, Finset.sum_add_distrib, ih, h2, H_succ, H_succ]
-    push_cast
-    have h1 : (k : ℝ) + 1 ≠ 0 := by positivity
-    field_simp
-    ring
-
-lemma refl_sum (n : ℕ) (f : ℕ → ℝ) :
-    ∑ i ∈ range (n + 1), f (n - i) = ∑ i ∈ range (n + 1), f i := by
-  rw [← Finset.sum_range_reflect f]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [show n + 1 - 1 - i = n - i by omega]
-
-lemma sym_sum (n : ℕ) (f : ℕ → ℝ) (hf : ∀ i ≤ n, f (n - i) = f i) :
-    ∑ i ∈ range (n + 1), (i : ℝ) * f i = (n : ℝ) / 2 * ∑ i ∈ range (n + 1), f i := by
-  have h := refl_sum n (fun i => (i : ℝ) * f i)
-  have h2 : ∑ i ∈ range (n + 1), ((n - i : ℕ) : ℝ) * f (n - i)
-      = ∑ i ∈ range (n + 1), ((n : ℝ) * f i - (i : ℝ) * f i) := by
-    refine Finset.sum_congr rfl fun i hi => ?_
-    rw [mem_range] at hi
-    rw [hf i (by omega), Nat.cast_sub (by omega)]
-    ring
-  rw [h2, Finset.sum_sub_distrib, ← Finset.mul_sum] at h
+lemma symw (n : ℕ) (f : ℕ → ℝ) (h : ∀ i ≤ n, f (n-i) = f i) :
+    ∑ i ∈ range (n+1), (i:ℝ)*f i = n/2 * ∑ i ∈ range (n+1), f i := by
+  have a := reflect n (fun i => (i:ℝ)*f i)
+  have e : ∀ i ∈ range (n+1), ((n-i:ℕ):ℝ)*f (n-i) = (n:ℝ)*f i - i*f i := by
+    intro i hi
+    have il := Nat.le_of_lt_succ (mem_range.mp hi)
+    rw [h i il,Nat.cast_sub il,sub_mul]
+  rw [sum_congr rfl e,sum_sub_distrib,←mul_sum] at a
   linarith
 
-lemma frac_sum (n : ℕ) : ∑ i ∈ range (n + 1), (i : ℝ) / ((n : ℝ) + 1 - i)
-    = ((n : ℝ) + 1) * H 1 (n + 1) - (n + 1) := by
-  have h := sum_inv' (n + 1)
-  rw [← h, Finset.mul_sum]
-  have : ((n : ℝ) + 1) = ∑ i ∈ range (n + 1), (1 : ℝ) := by simp
-  have e : ∀ x : ℝ, x - ((n : ℝ) + 1) = x - ∑ i ∈ range (n + 1), (1 : ℝ) := fun x => by rw [← this]
-  rw [e, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [mem_range] at hi
-  push_cast
-  have h1 : (i : ℝ) + 1 ≤ n + 1 := by exact_mod_cast hi
-  have h2 : (n : ℝ) + 1 - i ≠ 0 := by intro h; linarith
-  field_simp
-  ring
+lemma si (n : ℕ) : ∑ i ∈ range (n+1), (i:ℝ) = n*((n:ℝ)+1)/2 := by
+  simpa [div_mul_eq_mul_div] using symw n (fun _ => 1) (by simp)
 
-lemma normal (n : ℕ) (hn : 1 ≤ n) : weight n ⬝ᵥ closedForm n = 0 := by
-  have hn0 : (n : ℝ) ≠ 0 := by positivity
-  have hn1 : (n : ℝ) + 1 ≠ 0 := by positivity
-  have h0 : weight n ⬝ᵥ closedForm n = ∑ i ∈ range (n + 1), (i : ℝ) * entry n i := by
-    rw [Finset.sum_range_succ']
-    simp only [Nat.cast_zero, zero_mul, add_zero]
-    rw [← Fin.sum_univ_eq_sum_range (fun i => ((i + 1 : ℕ) : ℝ) * entry n (i + 1)) n]
-    simp only [dotProduct, weight, closedForm]
-    push_cast
-    rfl
-  have h1 : ∀ i ∈ range (n + 1), (i : ℝ) * entry n i =
-      1 - 1 / ((i : ℝ) + 1) - 1 / ((n : ℝ) + 1) * ((i : ℝ) / ((n : ℝ) + 1 - i))
-      - 1 / (n : ℝ) * (H 1 n + H 1 i - H 1 (n - i))
-      - C n / 2 * ((i : ℝ) * (H 1 i + H 1 (n - i)))
-      + 1 / (2 * (n : ℝ) * ((n : ℝ) + 1)) *
-        ((i : ℝ) * ((H 1 i - H 1 (n - i)) ^ 2 + H 2 i + H 2 (n - i)))
-      + shift n * ((i : ℝ) * 1) := by
-    intro i hi
-    rw [mem_range] at hi
-    have h1 : (i : ℝ) + 1 ≤ n + 1 := by exact_mod_cast hi
-    have h2 : (n : ℝ) + 1 - i ≠ 0 := by intro h; linarith
-    have h3 : (i : ℝ) + 1 ≠ 0 := by positivity
-    rcases Nat.eq_zero_or_pos i with h0 | h0
-    · subst h0
-      simp [H_zero]
-    · have hx : (i : ℝ) ≠ 0 := by positivity
-      unfold entry
-      field_simp
-      ring
-  have s1 : ∑ i ∈ range (n + 1), (H 1 i + H 1 (n - i)) = 2 * (((n : ℝ) + 1) * H 1 n - n) := by
-    rw [Finset.sum_add_distrib, refl_sum n (H 1), sum_H1]; ring
-  have s2 : ∑ i ∈ range (n + 1), ((H 1 i - H 1 (n - i)) ^ 2 + H 2 i + H 2 (n - i))
-      = 4 * (((n : ℝ) + 1) * H 2 n - H 1 n) := by
-    have : ∀ i ∈ range (n + 1), (H 1 i - H 1 (n - i)) ^ 2 + H 2 i + H 2 (n - i)
-        = H 1 i ^ 2 + H 1 (n - i) ^ 2 - 2 * (H 1 i * H 1 (n - i)) + H 2 i + H 2 (n - i) := by
-      intro i _; ring
-    rw [Finset.sum_congr rfl this]
-    simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
-    rw [refl_sum n (H 2), refl_sum n (fun i => H 1 i ^ 2), sum_sq, sum_H2, conv]
+lemma cf (n : ℕ) : C n = 2 / ((n:ℝ)*(n+1)) * ((n:ℝ)+1-H 1 (n+1)) := by
+  unfold C
+  congr 1
+  rw [show Icc 1 n = range (n+1) \ {0} by ext; simp; omega,
+    sum_sdiff_eq_sub (by simp),sum_singleton]
+  simp only [Nat.cast_zero,zero_div,sub_zero]
+  have h : ∀ i ∈ range (n+1), (i:ℝ)/(i+1) = 1-1/((i:ℝ)+1) := by
+    intro i _
+    field_simp
     ring
-  have s3 : ∑ i ∈ range (n + 1), (H 1 n + H 1 i - H 1 (n - i)) = ((n : ℝ) + 1) * H 1 n := by
-    rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, refl_sum n (H 1)]
-    simp
-  have s4 := sum_inv (n + 1)
-  have r : ∀ i ≤ n, n - (n - i) = i := fun i hi => by omega
-  rw [h0, Finset.sum_congr rfl h1]
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
-  rw [sym_sum n (fun i => H 1 i + H 1 (n - i)) (fun i hi => by simp only [r i hi]; ring),
-    sym_sum n (fun i => (H 1 i - H 1 (n - i)) ^ 2 + H 2 i + H 2 (n - i))
-      (fun i hi => by simp only [r i hi]; ring),
-    sym_sum n (fun _ => 1) (fun _ _ => rfl)]
-  rw [s1, s2, s4, frac_sum]
-  have s3' := s3
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib] at s3'
-  rw [s3']
-  rw [shift, C_eq, H_succ]
-  simp only [Finset.sum_const, card_range, nsmul_eq_mul]
-  push_cast
+  rw [sum_congr rfl h,sum_sub_distrib,hr]
+  simp
+
+set_option maxHeartbeats 4000000 in
+/-- Center the solution by pairing indices i and n-i. -/
+lemma wf (n : ℕ) (hn : 1 ≤ n) :
+    ∑ i ∈ range (n+1), (i:ℝ)*entry n i = 0 := by
+  have hn' : (0:ℝ) < n := by exact_mod_cast hn
+  let S := fun i : ℕ => H 1 i + H 1 (n-i)
+  have sw := symw n S (by intro i hi; simp [S,Nat.sub_sub_self hi,add_comm])
+  have gw := symw n (G n) (by
+    intro i hi
+    unfold G
+    rw [Nat.sub_sub_self hi]
+    ring)
+  have ss : ∑ i ∈ range (n+1), S i = 2 * (((n:ℝ)+1)*H 1 n - n) := by
+    unfold S
+    rw [sum_add_distrib,reflect n (H 1),sumH]
+    ring
+  have e : ∀ i ∈ range (n+1), (i:ℝ)*entry n i =
+      (1-1/((i:ℝ)+1)) - (1/(((n-i:ℕ):ℝ)+1)-1/((n:ℝ)+1)) -
+      (H 1 n + H 1 i - H 1 (n-i))/(n:ℝ) -
+      C n / 2 * ((i:ℝ)*S i) + ((i:ℝ)*G n i)/(2*n*(n+1)) + i*shift n := by
+    intro i hi
+    have il := Nat.le_of_lt_succ (mem_range.mp hi)
+    by_cases h0 : i=0
+    · simp [h0]
+    have ip : (0:ℝ) < i := by exact_mod_cast Nat.pos_of_ne_zero h0
+    have hp : (0:ℝ) < (n:ℝ)+1-i := by
+      have : (i:ℝ) ≤ n := by exact_mod_cast il
+      linarith
+    unfold entry S G
+    rw [Nat.cast_sub il,show (n:ℝ)-i+1=n+1-i by ring]
+    field_simp
+    ring
+  rw [sum_congr rfl e]
+  simp only [sum_add_distrib,sum_sub_distrib,←sum_div,←mul_sum,←sum_mul,
+    reflect n (H 1),reflect n (fun i => 1/((i:ℝ)+1)),hr,sw,ss,gw,sumG,si,
+    sum_const,card_range,nsmul_eq_mul,Nat.cast_succ]
+  unfold shift
+  rw [cf,hs 1 n,pow_one]
   field_simp
   ring
 
-/-! Uniqueness, by the maximum principle. -/
 
-lemma P_nonneg (n : ℕ) (i j : Fin n) : 0 ≤ P n i j := by
-  simp only [P, Matrix.of_apply]
-  split_ifs
-  · positivity
-  · exact le_rfl
+noncomputable def F (n i : ℕ) : ℝ :=
+  (i:ℝ)*(entry n i - 1/((i:ℝ)+1) + C n)
 
-lemma P_row (n : ℕ) (i : Fin n) : ∑ j, P n i j = 1 := by
-  have h := row_sum n i i.2 (fun _ => 1)
-  simp only [mul_one, Finset.sum_const, card_range, nsmul_eq_mul] at h
-  have hx : ((i : ℕ) : ℝ) + 1 ≠ 0 := by positivity
-  push_cast at h
-  rw [div_self hx] at h
-  exact h
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 8192 in
+lemma step (n i : ℕ) (hi : i < n) :
+    F n (i+1) - F n i = entry n (n-i) := by
+  have hn : (0:ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt hi
+  have hp : (0:ℝ) < (n:ℝ)-i := sub_pos.mpr (by exact_mod_cast hi)
+  have hq : (0:ℝ) < (n:ℝ)+1-i := by linarith
+  have e : F n i =
+      - (i:ℝ)/(((n:ℝ)+1)*(n+1-i)) - (H 1 n + H 1 i - H 1 (n-i))/(n:ℝ)
+      - C n / 2 * ((i:ℝ)*(H 1 i + H 1 (n-i))) +
+      ((i:ℝ)*G n i)/(2*n*(n+1)) + i*shift n + i*C n := by
+    by_cases hi0 : i = 0
+    · simp [hi0,F]
+    have ip : (0:ℝ) < i := by exact_mod_cast Nat.pos_of_ne_zero hi0
+    unfold F entry G
+    field_simp
+    ring
+  rw [e]
+  unfold F entry G
+  rw [cf,hs 1 n,pow_one]
+  rw [Nat.sub_sub_self hi.le, Nat.cast_succ, Nat.cast_sub hi.le,
+    show (n:ℝ)+1-(i+1)=n-i by ring,show (n:ℝ)+1-(n-i)=i+1 by ring,
+    show n-i=n-(i+1)+1 by omega, hs 1 i,hs 2 i,hs 1 (n-(i+1)),hs 2 (n-(i+1)),
+    Nat.cast_sub (by omega), Nat.cast_succ,show (n:ℝ)-(i+1)+1=n-i by ring,pow_one,pow_one]
+  generalize shift n = s
+  field_simp
+  ring
 
-lemma row_diff (n : ℕ) (v : Fin n → ℝ) (t : ℝ) (h : (1 - P n) *ᵥ v = fun _ => t) (i : Fin n) :
-    ∑ j, P n i j * (v i - v j) = t := by
-  have h1 := congrFun h i
-  rw [Matrix.sub_mulVec, Matrix.one_mulVec, Pi.sub_apply] at h1
-  simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, P_row, one_mul]
-  exact h1
 
-lemma last (n : ℕ) (v : Fin n → ℝ) (i l : Fin n) (hl : (l : ℕ) + 1 = n)
-    (h0 : ∀ j, v j ≤ v i) (h : ∑ j, P n i j * (v i - v j) = 0) : v l = v i := by
-  rw [Finset.sum_eq_zero_iff_of_nonneg
-    (fun j _ => mul_nonneg (P_nonneg n i j) (sub_nonneg.2 (h0 j)))] at h
-  have h1 := h l (mem_univ l)
-  have h2 : P n i l ≠ 0 := by
-    simp only [P, Matrix.of_apply]
-    rw [if_pos (by omega)]
+lemma avg {n : ℕ} (i : Fin n) (w : ℕ → ℝ) :
+    (P n *ᵥ (fun j => w (j.val+1))) i =
+      (1/((i.val:ℝ)+1))*∑ j ∈ range (i.val+1), w (n-j) := by
+  simp only [mulVec,dotProduct,P,of_apply,ite_mul,zero_mul]
+  rw [Fin.sum_univ_eq_sum_range (fun j => if n ≤ i.val+j+1 then
+    1/((i.val:ℝ)+1)*w (j+1) else 0) n]
+  rw [←sum_range_reflect _ n]
+  have he : ∀ j ∈ range n, (if n ≤ i.val + (n-1-j)+1 then
+      1/((i.val:ℝ)+1)*w (n-1-j+1) else 0) =
+      if j ∈ range (i.val+1) then 1/((i.val:ℝ)+1)*w (n-j) else 0 := by
+    intro j hj
+    simp only [mem_range] at *
+    rw [show n-1-j+1=n-j by omega]
+    split_ifs <;> first | rfl | omega
+  rw [sum_congr rfl he,sum_ite_mem,inter_eq_right.mpr (range_mono i.isLt),mul_sum]
+
+lemma rowSum {n : ℕ} (i : Fin n) : ∑ j, P n i j = 1 := by
+  have h := avg i (fun _ => 1)
+  simpa [mulVec,dotProduct, one_div, inv_mul_cancel₀ (show (i.val:ℝ)+1 ≠ 0 by positivity)] using h
+
+set_option maxHeartbeats 4000000 in
+lemma works (n : ℕ) (hn : 1 ≤ n) :
+    (1 - P n) *ᵥ closedForm n = rhs n (C n) ∧ weight n ⬝ᵥ closedForm n = 0 := by
+  constructor
+  · rw [sub_mulVec,one_mulVec]
+    ext i
+    have he : ∑ j ∈ range (i.val+1), entry n (n-j) = F n (i.val+1) := by
+      rw [sum_congr rfl (g := fun j => F n (j+1) - F n j)
+        (fun j hj => (step n j (lt_of_lt_of_le (mem_range.mp hj) i.isLt)).symm),sum_range_sub]
+      simp [F]
+    rw [Pi.sub_apply]
+    unfold closedForm rhs
+    rw [avg i (entry n),he]
+    unfold F
+    rw [Nat.cast_succ]
+    field_simp
+    ring
+  · unfold weight closedForm dotProduct
+    have h := wf n hn
+    rw [sum_range_succ'] at h
+    rw [Fin.sum_univ_eq_sum_range (fun i => ((i:ℝ)+1)*entry n (i+1)) n]
+    simpa using h
+
+
+/-- Each row gives the last column positive weight, so a harmonic vector is constant. -/
+lemma maximumRow {n : ℕ} (v : Fin n → ℝ) (k : ℝ)
+    (e : ∀ i, v i - (P n *ᵥ v) i = k) (last : Fin n) (hl : last.val + 1 = n) :
+    0 ≤ k ∧ (k = 0 → ∀ i, v i ≤ v last) := by
+  obtain ⟨m,_,hm⟩ := exists_max_image univ v ⟨last,mem_univ last⟩
+  have hp : ∀ j ∈ univ, 0 ≤ P n m j * (v m - v j) := by
+    intro j hj
+    apply mul_nonneg _ (sub_nonneg.mpr (hm j hj))
+    simp only [P,of_apply]
+    split <;> positivity
+  have hs' : ∑ j, P n m j * (v m - v j) = k := by
+    simp only [mul_sub,sum_sub_distrib,←sum_mul,rowSum,one_mul]
+    exact e m
+  refine ⟨hs' ▸ sum_nonneg hp, fun hk i => ?_⟩
+  have hz' := (sum_eq_zero_iff_of_nonneg hp).mp (hs'.trans hk) last (mem_univ last)
+  have hl' : P n m last ≠ 0 := by
+    simp only [P,of_apply,if_pos (show n ≤ m.val + last.val + 1 by omega)]
     positivity
-  rcases mul_eq_zero.1 h1 with h3 | h3
-  · exact absurd h3 h2
-  · linarith
+  exact (hm i (mem_univ _)).trans (sub_eq_zero.mp ((mul_eq_zero.mp hz').resolve_left hl')).le
 
-lemma unique (n : ℕ) (hn : 1 ≤ n) (v : Fin n → ℝ) (t : ℝ) (h : (1 - P n) *ᵥ v = fun _ => t)
-    (h' : weight n ⬝ᵥ v = 0) : t = 0 ∧ v = 0 := by
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  obtain ⟨i, hi⟩ := Finite.exists_max v
-  obtain ⟨k, hk⟩ := Finite.exists_min v
-  have a1 := row_diff n v t h i
-  have a2 := row_diff n v t h k
-  have b1 : 0 ≤ t := by
-    rw [← a1]
-    exact Finset.sum_nonneg fun j _ => mul_nonneg (P_nonneg n i j) (sub_nonneg.2 (hi j))
-  have b2 : t ≤ 0 := by
-    rw [← a2]
-    exact Finset.sum_nonpos fun j _ =>
-      mul_nonpos_of_nonneg_of_nonpos (P_nonneg n k j) (sub_nonpos.2 (hk j))
-  have ht : t = 0 := le_antisymm b2 b1
-  subst ht
-  let l : Fin n := ⟨n - 1, by omega⟩
-  have hl : (l : ℕ) + 1 = n := by simp only [l]; omega
-  have c1 := last n v i l hl hi a1
-  have c2 := last n (fun j => - v j) k l hl (fun j => neg_le_neg (hk j)) (by
-    have : ∀ j ∈ (univ : Finset (Fin n)), P n k j * (- v k - - v j) = - (P n k j * (v k - v j)) := by
-      intro j _; ring
-    rw [Finset.sum_congr rfl this, Finset.sum_neg_distrib, a2, neg_zero])
-  have c3 : ∀ j, v j = v l := fun j => by
-    have := hi j
-    have := hk j
-    linarith
-  have hv : v l = 0 := by
-    have e : weight n ⬝ᵥ v = (∑ j, weight n j) * v l := by
-      rw [Finset.sum_mul]
-      exact Finset.sum_congr rfl fun j _ => by rw [c3 j]
-    have pos : 0 < ∑ j, weight n j :=
-      Finset.sum_pos (fun j _ => by unfold weight; positivity) univ_nonempty
-    rw [e] at h'
-    exact (mul_eq_zero.1 h').resolve_left pos.ne'
-  exact ⟨rfl, funext fun j => by rw [c3 j, hv]; rfl⟩
+end MarkovFormula
+open MarkovFormula
 
-end OMA.P_mo_156846_c2
-
-open OMA.S_mo_156846_c2 OMA.P_mo_156846_c2 Matrix in
 theorem OMA.solution : type_of% @OMA.S_mo_156846_c2.main := by
   intro n hn c w
+  obtain ⟨eqn,normal⟩ := works n hn
   constructor
-  · rintro ⟨h1, h2⟩
-    have h3 : (1 - P n) *ᵥ (w - closedForm n) = fun _ => C n - c := by
-      rw [Matrix.mulVec_sub, h1, solves]
-      ext i
-      simp only [Pi.sub_apply, rhs]
+  · rintro ⟨e,h⟩
+    let v := w - closedForm n
+    let last : Fin n := ⟨n-1,by omega⟩
+    have hl : last.val + 1 = n := by simp [last];omega
+    have ev : ∀ i, v i - (P n *ᵥ v) i = C n - c := by
+      rw [sub_mulVec,one_mulVec] at e eqn
+      intro i
+      have h1 := congrFun e i
+      have h2 := congrFun eqn i
+      simp only [Pi.sub_apply,rhs] at h1 h2
+      unfold v
+      rw [mulVec_sub, Pi.sub_apply, Pi.sub_apply]
+      linarith
+    have en : ∀ i, (-v) i - (P n *ᵥ (-v)) i = -(C n - c) := by
+      intro i
+      rw [mulVec_neg,Pi.neg_apply,Pi.neg_apply,← ev i]
       ring
-    have h4 : weight n ⬝ᵥ (w - closedForm n) = 0 := by
-      rw [dotProduct_sub, h2, normal n hn, sub_zero]
-    obtain ⟨h5, h6⟩ := unique n hn _ _ h3 h4
-    exact ⟨by linarith, sub_eq_zero.1 h6⟩
-  · rintro ⟨rfl, rfl⟩
-    exact ⟨solves n, normal n hn⟩
+    obtain ⟨hp,hmax⟩ := maximumRow v _ ev last hl
+    obtain ⟨hm,hmin⟩ := maximumRow (-v) _ en last hl
+    have hc : C n - c = 0 := by linarith
+    have hv : ∀ i, v i = v last := by
+      intro i
+      exact le_antisymm (hmax hc i) (neg_le_neg_iff.mp (hmin (by rw [hc,neg_zero]) i))
+    have hv0 : weight n ⬝ᵥ v = 0 := by
+      unfold v
+      rw [dotProduct_sub,h,normal,sub_zero]
+    have hw : 0 < ∑ i, weight n i := by
+      apply sum_pos _ ⟨last,mem_univ _⟩
+      intro i _
+      unfold weight
+      positivity
+    unfold dotProduct at hv0
+    rw [sum_congr rfl (g := fun i => weight n i * v last) (fun i _ => congrArg (weight n i * ·) (hv i))] at hv0
+    rw [←sum_mul] at hv0
+    have hlast := (mul_eq_zero.mp hv0).resolve_left hw.ne'
+    refine ⟨(sub_eq_zero.mp hc).symm, ?_⟩
+    ext i
+    exact sub_eq_zero.mp ((hv i).trans hlast)
+  · rintro ⟨rfl,rfl⟩
+    exact ⟨eqn,normal⟩
+
