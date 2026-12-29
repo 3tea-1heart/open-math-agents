@@ -1,9 +1,8 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R1_H1_R2_H2_R2_H3_R1_H1_R1
 import Mathlib
-namespace OMAProof99640H1
 open EuclideanGeometry
 open scoped Classical
-theorem main : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R2_H2_R2_H3_R1_H1_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R2_H2_R2_H3_R1_H1_R1.H1 := by
   intro s n hs V hV G hG h3
   classical
   have key : ∀ W : Finset ℝ², W ⊆ V → ∀ H ⊆ G, (∀ L ∈ H, 3 ≤ (W.filter (fun p => p ∈ L)).card) →
@@ -45,6 +44,4 @@ theorem main : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R2_H2_R2_H3_R1_H1_R1.H1 := b
     _ ≤ 2 * (s * G.card) := Nat.mul_le_mul_left _ hG
     _ = 2 * s * G.card := by ring
 
-end OMAProof99640H1
 
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R2_H2_R2_H3_R1_H1_R1.H1 := OMAProof99640H1.main
