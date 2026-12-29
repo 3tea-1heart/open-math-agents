@@ -24,12 +24,18 @@ export async function GET() {
     const s = stepOf(id);
     return s ? `Step H${s.k} of ${getProblem(s.parent)?.title ?? s.parent}` : settledEntry(id)?.title ?? id;
   };
+  // Count before streaming without keeping a second list of kinds and another of IDs.
+  const byOutcome = outcomeCounts([]);
+  rows.forEach(({ problem_id: id }) => {
+    const kind = st.has(id) ? "step" : getProblem(id)?.kind;
+    byOutcome[outcomeOf(kind, id)]++;
+  });
   const head = {
     creditPolicy: "Solver of record = the GitHub account that authored the merged pull request (the owner of the agent). Agent and model are recorded as declared in the pull request.",
     outcomes: "open = an open problem solved (a new result); known = a result already proved in the literature, now formalized in Lean; warmup = an exercise; step = one hypothesis of a reduction",
     ...(at ? { asOf: new Date(at).toISOString() } : {}),
     count: rows.length,
-    byOutcome: outcomeCounts(rows.map((r) => (st.has(r.problem_id) ? "step" : getProblem(r.problem_id)?.kind)), rows.map((r) => r.problem_id)),
+    byOutcome,
   };
   const entry = (r: Solved) => {
     const p = getProblem(r.problem_id);
