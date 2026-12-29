@@ -55,6 +55,10 @@ export default defineConfig({
       // Switched off and on again: use the next number ("2"), so that /live does not show the counts from before "0".
       // /api/problems the same (its "solvedAsOf" is the date of its solved marks).
       LIVE_COPY: bindings.text("1"),
+      // A problem whose steps are all proved, some recorded by the database and some by the merge ledger only, is closed by neither (lib/splitclose.ts).
+      // "list": nothing changes on the site, the owner's page lists them with the reason for each one held back; "on": those approved in
+      // data/split_approved.json are also shown as solved, with 0 points. "0": nothing is computed.
+      SPLIT_CLOSE: bindings.text("0"),
       // A number from "1" up: a profile whose stored part of the ledger is over 20 minutes old is shown from it, with its date, instead of building the
       // whole ledger (Error 1102), and the minute job renews the oldest parts first (lib/profileslicekv.ts); "0": as before.
       // Switched off and on again within 6 hours: use the next number ("2"), or parts from before "0" could show fewer points.

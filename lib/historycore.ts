@@ -15,11 +15,11 @@ export type History = { read: boolean; upTo: string | null; changes: HistoryChan
 
 const DAY = /^\d{4}-\d\d-\d\d$/, MAX = 40;
 const isDay = (d: unknown): d is string => typeof d === "string" && DAY.test(d) && !Number.isNaN(Date.parse(d));
-const isShard = (s: unknown): s is HistoryShard => {
+export const isShard = (s: unknown): s is HistoryShard => {
   const x = s as HistoryShard | null;
   return !!x && x.v === 1 && isDay(x.from) && isDay(x.upTo) && !!x.e && typeof x.e === "object" && !!x.red && typeof x.red === "object";
 };
-const dayOf = (from: string, n: unknown): string | null => (Number.isSafeInteger(n) && (n as number) >= 0 && (n as number) < 36_500 ? new Date(Date.parse(from) + (n as number) * 86_400_000).toISOString().slice(0, 10) : null);
+export const dayOf = (from: string, n: unknown): string | null => (Number.isSafeInteger(n) && (n as number) >= 0 && (n as number) < 36_500 ? new Date(Date.parse(from) + (n as number) * 86_400_000).toISOString().slice(0, 10) : null);
 /** The commits of one file on GitHub: every version with its date, author and difference. */
 const commits = (repo: string, file: string) => `${repo}/commits/main/${file.split("/").map(encodeURIComponent).join("/")}`;
 

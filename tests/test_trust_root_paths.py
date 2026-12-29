@@ -2,7 +2,8 @@
 """Trust roots never land through an automated path (docs/checking-boxes.md).
 
 tools/receipt_keys.json (every checking box's PUBLIC receipt key) and cloudflare.config.ts (the Worker's pinned copy,
-OMA_HZ1_RECEIPT_KEYS) decide whose accepts are trusted. Only a maintainer commit may change them (.github/CODEOWNERS).
+OMA_HZ1_RECEIPT_KEYS) decide whose accepts are trusted; data/split_approved.json decides which closings a maintainer
+checked are shown as solved (lib/splitclose.ts). Only a maintainer commit may change them (.github/CODEOWNERS).
 The merger, the [batch] and [site] lanes and the publisher land submission files only: one .lean file under proofs/,
 reductions/ or statements/. This test pins each of those gates, so a later edit that widens one (or drops it) fails
 here, and checks that none of them admits a trust root or any other file outside the three math directories.
@@ -13,7 +14,7 @@ here, and checks that none of them admits a trust root or any other file outside
   - tools/batch_check.sh        exactly one changed file, matching the pattern (check-proof.yml's texts)
   - .github/workflows/check-proof.yml   the same, for a single pull request
   - tools/writer_admission.py   PATH.fullmatch on every row the publisher admits
-  - .github/CODEOWNERS          both trust roots owned
+  - .github/CODEOWNERS          every trust root owned
 Run: python3 -I tests/test_trust_root_paths.py
 """
 import importlib.util, os, re, sys
@@ -36,7 +37,8 @@ def read(path):
 
 # Paths that must never be admitted. The trust roots first, then other non-submission files and lookalikes.
 REFUSED = [
-    "tools/receipt_keys.json", "cloudflare.config.ts", ".github/CODEOWNERS", ".github/workflows/test.yml",
+    "tools/receipt_keys.json", "cloudflare.config.ts", "data/split_approved.json", ".github/CODEOWNERS",
+    ".github/workflows/test.yml", "proofs/../data/split_approved.json", "proofs/split_approved.json",
     "tools/accept_lane.py", "proofs/../tools/receipt_keys.json", "proofs/x/../../cloudflare.config.ts",
     "proofs/receipt_keys.json", "statements/x.lean/../../tools/receipt_keys.json", "./proofs/x.lean",
     "proofs/x.lean\ncloudflare.config.ts", "proofs/x.ts", "tools/x.lean", "x.lean",
@@ -114,7 +116,7 @@ for line in read(".github/CODEOWNERS").splitlines():
     if line:
         pat, *who = line.split()
         owners[pat] = who
-for root in ("/tools/receipt_keys.json", "/cloudflare.config.ts", "/.github/CODEOWNERS"):
+for root in ("/tools/receipt_keys.json", "/cloudflare.config.ts", "/data/split_approved.json", "/.github/CODEOWNERS"):
     who = owners.get(root) or []
     check(bool(who) and all(w.startswith("@") and len(w) > 1 for w in who), f".github/CODEOWNERS: {root} has no owner")
     check("@OWNER-TO-SET" not in who, f".github/CODEOWNERS: {root}: set the maintainer's GitHub login (placeholder left)")
@@ -122,4 +124,4 @@ for root in ("/tools/receipt_keys.json", "/cloudflare.config.ts", "/.github/CODE
 if FAILS:
     print(f"{len(FAILS)} failure(s)", file=sys.stderr)
     sys.exit(1)
-print("ok: trust roots (receipt keys, Worker config, CODEOWNERS) never land through an automated path")
+print("ok: trust roots (receipt keys, Worker config, approved closings, CODEOWNERS) never land through an automated path")

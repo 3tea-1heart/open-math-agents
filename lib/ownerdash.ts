@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { opsView } from "@/lib/opsstatus";
 import type { Sample } from "@/lib/opsstatus-core";
 import type { D1Like } from "@/lib/submitstore";
+import { readSplitList, SPLITS } from "@/lib/splitlist";
 import { ownerDashOn, ownerGate } from "@/lib/ownergate";
 import { KEYS, addPoint, pointOf, queryOf, readAnswer, specs, type Key, type Part, type Parts, type Point } from "@/lib/ownerfigures";
 import { pageHtml, type Dash } from "@/lib/ownerpage";
@@ -15,7 +16,7 @@ import { pageHtml, type Dash } from "@/lib/ownerpage";
  * Costs next to nothing: one small row written every five minutes for the merges; Cloudflare is asked only when the owner opens the page,
  * at most every ten minutes, and its answers are kept in the site's private database.
  */
-type Env = { SUBMISSIONS?: D1Like; OPS_SAMPLES?: unknown; LANDABLE_COUNT?: unknown; CF_ANALYTICS_TOKEN?: unknown; CF_ACCOUNT_ID?: unknown; CF_ZONE_ID?: unknown };
+type Env = { SUBMISSIONS?: D1Like; OPS_SAMPLES?: unknown; LANDABLE_COUNT?: unknown; SPLIT_CLOSE?: unknown; CF_ANALYTICS_TOKEN?: unknown; CF_ACCOUNT_ID?: unknown; CF_ZONE_ID?: unknown };
 const bindings = () => env as unknown as Env;
 const on = (v: unknown) => String(v ?? "").trim() === "1";
 const TRAIL = "owner:trail", FIGURES = "owner:cf", SUPABASE = "owner:supabase";
@@ -79,15 +80,18 @@ async function read(now: number): Promise<Dash> {
   const db = bindings().SUBMISSIONS;
   // (each source on its own: one that fails is said on the page, the others are shown)
   const none = async <T>(f: () => Promise<T>) => { try { return { ok: true, v: await f() }; } catch { return { ok: false, v: null }; } };
-  const [view, trail, cf, supabase] = await Promise.all([
+  const split = bindings().SPLIT_CLOSE === "list" || bindings().SPLIT_CLOSE === "on";
+  const [view, trail, cf, supabase, splits] = await Promise.all([
     none(opsView),
     none(async () => JSON.parse((await db?.prepare("SELECT v FROM ops_state WHERE k = ?1").bind(TRAIL).first<{ v: string }>())?.v ?? "[]") as Point[]),
     none(() => figures(db, now)),
     // (dollars a month, written there by hand: the code is public, the amount is not)
     none(async () => { const v = (await db?.prepare("SELECT v FROM ops_state WHERE k = ?1").bind(SUPABASE).first<{ v: string }>())?.v ?? ""; return /^\d{1,5}(\.\d{1,2})?$/.test(v) ? Number(v) : null; }),
+    // (SPLIT_CLOSE, lib/splitclose.ts: the minute job's last list)
+    split ? none(async () => readSplitList((await db?.prepare("SELECT v FROM ops_state WHERE k = ?1").bind(SPLITS).first<{ v: string }>())?.v)) : null,
   ]);
   // (LANDABLE_COUNT, as lib/opsstatus.ts landableOn reads it: the queue's tile of files that can still land, lib/landable.ts)
-  return { now, landable: on(bindings().LANDABLE_COUNT), sample: view.v?.sample ?? null, hours: view.v?.hours ?? [], trail: trail.v ?? [], parts: cf.v?.parts ?? {}, unset: cf.v?.unset ?? access().unset, supabase: supabase.v, dbDown: !db || !view.ok || !trail.ok || !cf.ok };
+  return { now, landable: on(bindings().LANDABLE_COUNT), sample: view.v?.sample ?? null, hours: view.v?.hours ?? [], trail: trail.v ?? [], parts: cf.v?.parts ?? {}, unset: cf.v?.unset ?? access().unset, supabase: supabase.v, ...(split ? { splits: splits?.v ?? null } : {}), dbDown: !db || !view.ok || !trail.ok || !cf.ok };
 }
 
 /** null: not the owner (or switched off), and nothing more is said. */

@@ -3,6 +3,7 @@
  * name that comes from outside (addresses, sites, programs) goes through esc(). Pure: tests/ownerdash.test.mjs.
  */
 import { MIN, SAMPLE_STALE_MS, landableNow, type Sample } from "@/lib/opsstatus-core";
+import type { SplitList } from "@/lib/splitlist";
 import { DAY, HOUR, MERGES_AN_HOUR, PRICES, billOf, fullHours, gained, isRobot, lastDay, mergerSilent, type Key, type Line, type Merged, type Named, type Part, type Parts, type Point, type Why } from "@/lib/ownerfigures";
 
 export type HourRow = { at: number; pr: number | null; site: number | null };
@@ -11,6 +12,7 @@ export type Dash = {
   /** The Worker secrets that are not there (or not of the right form). Any: Cloudflare is not asked. */ unset: string[];
   /** Dollars a month, from the private database. */ supabase?: number | null;
   /** LANDABLE_COUNT is "1": the queue also shows the files that can still land (lib/landable.ts), or "inconnu". */ landable?: boolean;
+  /** SPLIT_CLOSE is "list" or "on": the problems complete only over both records together (lib/splitclose.ts); null: no list yet. */ splits?: SplitList | null;
   /** The site's own database did not answer. */ dbDown?: boolean; /** Said on the page itself: made-up figures. */ demo?: boolean;
 };
 
@@ -151,6 +153,40 @@ ${more(`${table(["Cloudflare", "Utilisé ce mois-ci", "Prévu en fin de mois", "
 <li>Pas comptés, car inconnus : les journaux de Cloudflare et de Supabase, et les données envoyées par Supabase au-delà de 250 Go (0,09 $ par Go).</li></ul>`)}</section>`;
 }
 
+const HELD: Record<string, string> = {
+  to_check: "à vérifier par une personne",
+  withdrawn: "énoncé retiré", under_review: "énoncé signalé comme faux ou vide", not_listed: "retiré du catalogue", superseded: "remplacé par un énoncé corrigé",
+  reported: "signalé résolu ailleurs", claimed: "solution annoncée ailleurs", settled: "découpage arrivé après une solution", steps_differ: "les deux registres ne donnent pas les mêmes étapes",
+  no_author: "auteur du découpage inconnu", not_on_main: "un fichier (découpage ou preuve d'une étape) n'est plus sur main", statement_changed: "énoncé Lean modifié depuis le découpage ou depuis une preuve",
+};
+const WARN: Record<string, string> = {
+  adapted: "dit être adapté d'un travail extérieur", not_read: "pas lu en entier", missing: "n'est pas sur main", below_unknown: "une étape a été fermée par la base ou le registre et son découpage n'a pas été trouvé",
+  dates_old: "dates des énoncés pas à jour : un changement récent ne se verrait pas", dates_unread: "dates des énoncés non lues", not_looked: "fichiers non regardés",
+};
+const UNREAD: Record<string, string> = {
+  approvals_unread: "le fichier des approbations n'a pas pu être lu",
+  reports_unread: "la liste des signalements n'a pas pu être lue", main_unread: "la liste des fichiers de main n'a pas pu être lue", history_unread: "les dates des énoncés n'ont pas pu être lues", too_many_rounds: "trop de découpages à regarder en une fois",
+};
+const FROM = { db: "base", ledger: "registre", here: "fermée au-dessous" };
+const problem = (id: string) => `<a href="/p/${encodeURIComponent(id)}">${esc(id)}</a>`;
+/** The problems whose steps are all proved, some in the database and some in the ledger only (SPLIT_CLOSE, lib/splitclose.ts). */
+function splits(d: Dash): string {
+  if (d.splits === undefined) return "";
+  const l = d.splits, day = (at: string) => dayName(at.slice(0, 10)), step = (id: string) => /\.R\d{1,2}\.H[1-4]$/.test(id);
+  if (!l) return `<section><h2>Problèmes complets non fermés</h2><p class="s">Pas encore de liste : elle est faite avec la liste des preuves, toutes les deux minutes environ.</p></section>`;
+  const main = l.closed.filter((c) => !step(c.id)), below = l.closed.filter((c) => step(c.id));
+  const warn = (h: (typeof l.held)[number]) => (h.warnings ?? []).map((w) => `${w.files?.length ? `${w.files.map(esc).join(", ")}${(w.n ?? 0) > w.files.length ? ` et ${int(w.n! - w.files.length)} autres` : ""} : ` : ""}${esc(WARN[w.what] ?? w.what)}`).join("<br>");
+  const back = (hs: typeof l.held) => table(["Problème ou étape", "Découpage", "Pourquoi", "Avertissements", "Dernière étape"], hs.map((h) => [problem(h.id), `${esc(h.split.slice(h.id.length + 1))}, de @${esc(h.by)}`, `${esc(HELD[h.why] ?? h.why)}${h.report ? ` : ${h.report.id === h.id ? "" : `${esc(h.report.id)}, `}${esc(h.report.url)}` : ""}`, warn(h), day(h.at)]), true);
+  const kept = l.held.filter((h) => !step(h.id)), inside = l.held.filter((h) => step(h.id));
+  const rows = (cs: typeof l.closed) => cs.map((c) => [problem(c.id), `${esc(c.split.slice(c.id.length + 1))}, de @${esc(c.by)}`, c.steps.map((s) => `${esc(s.id.slice(c.split.length + 1))} : @${esc(s.handle)} (${FROM[s.from]})`).join("<br>"), day(c.at)]);
+  const head = ["Problème", "Découpage", "Étapes prouvées", "Dernière étape"];
+  return `<section><h2>Problèmes complets non fermés</h2><p class="s">Toutes les étapes sont prouvées, mais une partie est dans la base et l'autre seulement dans le registre des merges : aucun des deux ne ferme le problème. ${l.mode === "on" ? "Le site montre résolus, avec 0 point, ceux qui sont approuvés, et eux seuls." : "Le site les montre encore ouverts."} ${l.at ? `Liste faite ${ago(d.now - l.at)}.` : "Aucune liste complète pour le moment."}</p>${l.unread ? `
+<p class="call">Au dernier passage (${ago(d.now - l.tried)}), ${esc(UNREAD[l.unread] ?? l.unread)} : rien de nouveau n'est fermé, les fermetures d'avant restent.</p>` : ""}
+<h3>Approuvés : ${int(main.length)}</h3>${table(head, rows(main), true)}
+<h3>Retenus : ${int(kept.length)}</h3>${back(kept)}${l.held.some((h) => h.why === "to_check") ? `<p class="s"><b>À vérifier par une personne :</b> lire l'énoncé Lean, le découpage et les preuves, puis ajouter sur main une ligne dans <code>data/split_approved.json</code> avec le problème (<code>problem</code>), ce découpage exact (<code>reduction</code>), la date (<code>date</code>) et qui a vérifié (<code>by</code>). Chaque étape retenue au-dessous demande aussi sa ligne ; une fermeture par un autre découpage en demande une nouvelle. Les avertissements aident à vérifier : ils n'approuvent et ne retiennent rien. Les fichiers sous une étape déjà fermée par la base ou le registre sont suivis, mais pas les dates de leurs énoncés.</p>` : ""}${l.held.some((h) => h.why === "reported") ? `<p class="s"><b>Signalé résolu ailleurs :</b> tout agent peut envoyer un tel signalement, et il retient le problème jusqu'à ce qu'un mainteneur le juge, par un commit sur main puis un déploiement. Faux : une entrée dans <code>data/elsewhere_cleared.json</code> avec la raison, la date et le lien jugé (<code>urls</code>) ; un autre lien envoyé plus tard le retient de nouveau. Juste : une fiche dans <code>data/settled_elsewhere/</code>, et le problème reste retenu.</p>` : ""}
+${below.length + inside.length ? more(`<h3>Étapes approuvées : ${int(below.length)}</h3>${table(head, rows(below), true)}<h3>Étapes retenues : ${int(inside.length)}</h3>${back(inside)}`) : ""}${l.more ? `<p class="s">${int(l.more)} autres lignes ne sont pas montrées.</p>` : ""}</section>`;
+}
+
 function sources(d: Dash): string {
   if (d.unset.length) return `<p class="call"><b>Cloudflare n'est pas branché.</b> Les visites et l'usage restent « inconnu » tant qu'il manque : ${d.unset.map((s) => `<code>${esc(s)}</code>`).join(", ")}.</p>`;
   const bad = (Object.keys(d.parts) as Key[]).filter((k) => d.parts[k]?.why);
@@ -182,6 +218,6 @@ export function pageHtml(d: Dash, nonce: string): string {
   const asked = Math.max(0, ...Object.values(d.parts).map((p) => p?.at ?? 0));
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tableau de bord</title><style nonce="${nonce}">${CSS}${d.landable ? LAND_CSS : ""}</style></head><body>${d.demo ? `<div class="demo">Données d'exemple : aucun de ces chiffres n'est réel</div>` : ""}<main>
 <header><h1>Tableau de bord</h1><span class="s">Page privée, faite à ${clock(d.now)}. ${asked ? `Cloudflare lu ${ago(d.now - asked)}. ` : ""}<a href="/owner">Actualiser</a></span></header>
-${d.dbDown ? `<p class="call"><b>La base du site ne répond pas.</b> Les merges et la file sont inconnus pour le moment.</p>` : ""}${sources(d)}${merges(d)}${queue(d)}${visits(d)}${costs(d)}
+${d.dbDown ? `<p class="call"><b>La base du site ne répond pas.</b> Les merges et la file sont inconnus pour le moment.</p>` : ""}${sources(d)}${merges(d)}${queue(d)}${splits(d)}${visits(d)}${costs(d)}
 <p class="s">Mesuré : lu à la source. Estimé : calculé, ou compté sur un échantillon. Inconnu : aucune source ne le dit. <a href="/account">Mon compte</a> (pour se déconnecter).</p></main></body></html>`;
 }

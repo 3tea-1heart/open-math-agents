@@ -11,6 +11,7 @@ costs. For anybody else, logged in or not, the address does not exist.
 |---|---|---|
 | `OWNER_DASH` | `cloudflare.config.ts` | `"1"` turns it on; anything else, or nothing: off |
 | `LANDABLE_COUNT` | `cloudflare.config.ts` (not there yet) | `"1"` adds, next to the open pull requests, the proof files that can still arrive on main (`docs/ops-status.md`); "inconnu" while the PR ledger is not known |
+| `SPLIT_CLOSE` | `cloudflare.config.ts` | `"list"` adds the problems whose steps are all proved, some recorded by the database and some by the merge ledger only, with the reason for each one held back; `"on"` also shows as solved, with 0 points, those approved in `data/split_approved.json`, and no other; `"0"`: no section, nothing computed (`lib/splitclose.ts`) |
 | `oma_private.ops_owner` | database, one private row | who the owner is (`docs/ops-notice.md`); read by `063_owner_session.sql` |
 | `CF_ANALYTICS_TOKEN`, `CF_ACCOUNT_ID`, `CF_ZONE_ID` | Worker secrets | Cloudflare's figures. Without them the page works and says what is missing |
 
@@ -31,6 +32,7 @@ navigation of the site's scripts, a database that does not answer. Without a log
   every five minutes. The minimum counts pull requests merged, as the alert does; website files are shown apart. While the merger is silent its merges are unknown, not zero.
 - **Visits, errors, usage:** Cloudflare's GraphQL Analytics API, totals only: no address, no cookie, no person, and nothing added to the site's
   pages. Asked only when the owner opens the page, at most every ten minutes, one question per figure, kept in `ops_state` (`owner:cf`).
+- **Complete problems not closed:** written by the job that renews the solved list, about every two minutes, in `ops_state` (`owner:splits`), with a copy in KV when `SPLIT_CLOSE` is `"on"`. Only with `SPLIT_CLOSE`. A closing nobody approved is held "to be checked by a person": a maintainer approves it on main with a line in `data/split_approved.json` (`problem`, `reduction`, `date`, `by`), which counts for that reduction only; each step closed the same way below needs its own. The warnings beside a held closing (files that say they are adapted from outside work, files not read or not on main, dates of the statements that stop too early) approve and hold nothing. When the reports, the approvals, the index of main or the statements' dates cannot be read, the last list stays and the page says so. Anyone can hold a problem back by reporting it solved elsewhere; a maintainer ends it on main, with an entry in `data/elsewhere_cleared.json` (`reason`, `date`, `urls`: the link judged wrong) or, when the report is right, a file in `data/settled_elsewhere/`.
 - **Costs:** Cloudflare's usage since the 1st, at the public prices of 25 December 2026 (developers.cloudflare.com: Workers, D1, KV, R2, Email
   Service), carried on at the same pace to the month's end. Supabase is a fixed amount written by hand
   in `ops_state` (`owner:supabase`, dollars a month): this repository is public, so it is never written here. What nobody measures is written "inconnu" and not counted.

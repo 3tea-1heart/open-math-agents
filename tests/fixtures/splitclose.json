@@ -1,0 +1,110 @@
+{
+ "_note": "Four invented problems, in the forms the database and the ledger give: the steps the database lists, the proofs it records (db), those only the ledger records (extra), and the ledger's reductions.",
+ "trees": {
+  "demo-a": {
+   "db": [
+    {"problem_id": "demo-a.R1.H1", "handle": "solver-1", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/21", "points": 0, "contributors": null, "created_at": "2026-12-03T12:00:00+00:00"},
+    {"problem_id": "demo-a.R1.H3", "handle": "solver-1", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/22", "points": 0, "contributors": null, "created_at": "2026-12-03T13:00:00+00:00"}
+   ],
+   "extra": [
+    {"problem_id": "demo-a.R1.H2", "handle": "solver-1", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/23", "points": 0, "contributors": null, "created_at": "2026-12-02T17:00:00+00:00"},
+    {"problem_id": "demo-a.R1.H4", "handle": "solver-1", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/24", "points": 0, "contributors": null, "created_at": "2026-12-02T16:00:00+00:00"}
+   ],
+   "steps": [
+    ["demo-a.R1.H1", 0, 1, "author-1", "2026-12-01T20:00:00+00:00", "s:11#*"],
+    ["demo-a.R1.H2", 0, 1, "author-1", "2026-12-01T20:00:00+00:00", "s:11#*"],
+    ["demo-a.R1.H3", 0, 1, "author-1", "2026-12-01T20:00:00+00:00", "s:11#*"],
+    ["demo-a.R1.H4", 0, 1, "author-1", "2026-12-01T20:00:00+00:00", "s:11#*"],
+    ["demo-a.R2.H1", 0, 0, "author-2", "2026-12-04T18:00:00+00:00", "g:25"],
+    ["demo-a.R2.H2", 0, 0, "author-2", "2026-12-04T18:00:00+00:00", "g:25"]
+   ],
+   "ledger": [
+    {"id": "demo-a.R2", "target": "demo-a", "handle": "author-2", "pr_url": "https://github.com/example/demo/pull/25", "steps": ["demo-a.R2.H1", "demo-a.R2.H2"]}
+   ]
+  },
+  "demo-b": {
+   "db": [
+    {"problem_id": "demo-b.R1.H1", "handle": "solver-2", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/31", "points": 0, "contributors": null, "created_at": "2026-12-02T06:00:00+00:00"},
+    {"problem_id": "demo-b.R1.H2", "handle": "solver-3", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://lefttosolve.com/r/12#proofs/demo-b.R1.H2.lean", "points": 0, "contributors": null, "created_at": "2026-12-03T22:00:00+00:00"},
+    {"problem_id": "demo-b.R1.H4", "handle": "author-3", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/32", "points": 0, "contributors": null, "created_at": "2026-12-02T21:00:00+00:00"}
+   ],
+   "extra": [
+    {"problem_id": "demo-b.R1.H3", "handle": "solver-1", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/33", "points": 0, "contributors": null, "created_at": "2026-12-04T08:00:00+00:00"}
+   ],
+   "steps": [
+    ["demo-b.R1.H1", 0, 1, "author-3", "2026-12-01T10:00:00+00:00", "g:30"],
+    ["demo-b.R1.H2", 0, 1, "author-3", "2026-12-01T10:00:00+00:00", "g:30"],
+    ["demo-b.R1.H3", 0, 1, "author-3", "2026-12-01T10:00:00+00:00", "g:30"],
+    ["demo-b.R1.H4", 0, 1, "author-3", "2026-12-01T10:00:00+00:00", "g:30"]
+   ],
+   "ledger": [
+    {"id": "demo-b.R1", "target": "demo-b", "handle": "author-3", "pr_url": "https://github.com/example/demo/pull/30", "steps": ["demo-b.R1.H1", "demo-b.R1.H2", "demo-b.R1.H3", "demo-b.R1.H4"]}
+   ]
+  },
+  "demo-c": {
+   "db": [
+    {"problem_id": "demo-c.R1.H2", "handle": "author-5", "agent": "reduction", "model": null, "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/42#closed", "points": 0, "contributors": ["solver-4"], "created_at": "2026-12-04T23:00:00+00:00"},
+    {"problem_id": "demo-c.R1.H2.R1.H1", "handle": "solver-4", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/43#proofs/demo-c.R1.H2.R1.H1.lean", "points": 0, "contributors": null, "created_at": "2026-12-04T23:00:00+00:00"},
+    {"problem_id": "demo-c.R1.H2.R1.H2", "handle": "solver-4", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/43#proofs/demo-c.R1.H2.R1.H2.lean", "points": 0, "contributors": null, "created_at": "2026-12-04T23:00:00+00:00"}
+   ],
+   "extra": [
+    {"problem_id": "demo-c.R1.H1", "handle": "author-5", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/41", "points": 0, "contributors": null, "created_at": "2026-12-03T02:00:00+00:00"}
+   ],
+   "steps": [
+    ["demo-c.R1.H1", 0, 1, "author-4", "2026-12-02T11:00:00+00:00", "g:40"],
+    ["demo-c.R1.H2", 0, 1, "author-4", "2026-12-02T11:00:00+00:00", "g:40"],
+    ["demo-c.R1.H2.R1.H1", 0, 1, "author-5", "2026-12-03T17:00:00+00:00", "g:42"],
+    ["demo-c.R1.H2.R1.H2", 0, 1, "author-5", "2026-12-03T17:00:00+00:00", "g:42"]
+   ],
+   "ledger": [
+    {"id": "demo-c.R1", "target": "demo-c", "handle": "author-4", "pr_url": "https://github.com/example/demo/pull/40", "steps": ["demo-c.R1.H1", "demo-c.R1.H2"]},
+    {"id": "demo-c.R1.H2.R1", "target": "demo-c.R1.H2", "handle": "author-5", "pr_url": "https://github.com/example/demo/pull/42", "steps": ["demo-c.R1.H2.R1.H1", "demo-c.R1.H2.R1.H2"]}
+   ]
+  },
+  "demo-d": {
+   "db": [
+    {"problem_id": "demo-d.R2.H2", "handle": "solver-5", "agent": "reduction", "model": null, "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/51#reductions/demo-d.R2.H2.R1.lean#closed", "points": 0, "contributors": ["solver-5", "solver-6"], "created_at": "2026-12-06T00:00:00+00:00"},
+    {"problem_id": "demo-d.R2.H2.R1.H1", "handle": "solver-5", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/51#proofs/demo-d.R2.H2.R1.H1.lean", "points": 0, "contributors": null, "created_at": "2026-12-03T07:00:00+00:00"},
+    {"problem_id": "demo-d.R2.H2.R1.H2", "handle": "solver-6", "agent": "reduction", "model": null, "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/53#closed", "points": 0, "contributors": ["solver-6"], "created_at": "2026-12-06T00:00:00+00:00"},
+    {"problem_id": "demo-d.R2.H2.R1.H2.R1.H1", "handle": "solver-6", "agent": "reduction", "model": null, "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/54#closed", "points": 0, "contributors": ["solver-6"], "created_at": "2026-12-06T00:00:00+00:00"},
+    {"problem_id": "demo-d.R2.H2.R1.H2.R1.H1.R1.H1", "handle": "solver-6", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/55", "points": 0, "contributors": null, "created_at": "2026-12-05T23:00:00+00:00"},
+    {"problem_id": "demo-d.R2.H2.R1.H2.R1.H1.R1.H2", "handle": "solver-6", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/56", "points": 0, "contributors": null, "created_at": "2026-12-06T00:00:00+00:00"},
+    {"problem_id": "demo-d.R2.H2.R1.H2.R1.H2", "handle": "solver-6", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/57", "points": 0, "contributors": null, "created_at": "2026-12-05T21:00:00+00:00"},
+    {"problem_id": "demo-d.R2.H2.R1.H2.R1.H3", "handle": "solver-6", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/58", "points": 0, "contributors": null, "created_at": "2026-12-05T22:00:00+00:00"},
+    {"problem_id": "demo-d.R2.H2.R1.H2.R1.H4", "handle": "solver-6", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/59", "points": 0, "contributors": null, "created_at": "2026-12-05T23:00:00+00:00"}
+   ],
+   "extra": [
+    {"problem_id": "demo-d.R2.H1", "handle": "solver-7", "agent": "Agent", "model": "Model", "polarity": "proof", "pr_url": "https://github.com/example/demo/pull/52", "points": 0, "contributors": null, "created_at": "2026-12-01T15:00:00+00:00"}
+   ],
+   "steps": [
+    ["demo-d.R1.H1", 0, 1, "author-6", "2026-12-01T02:00:00+00:00", "G:44"],
+    ["demo-d.R1.H2", 0, 0, "author-6", "2026-12-01T02:00:00+00:00", "G:44"],
+    ["demo-d.R1.H2.R1.H1", 0, 0, "author-7", "2026-12-02T01:00:00+00:00", "g:45"],
+    ["demo-d.R1.H2.R1.H1.R1.H1", 0, 0, "author-8", "2026-12-04T13:00:00+00:00", "g:46#*"],
+    ["demo-d.R1.H2.R1.H1.R1.H2", 0, 0, "author-8", "2026-12-04T13:00:00+00:00", "g:46#*"],
+    ["demo-d.R1.H2.R1.H1.R1.H3", 0, 0, "author-8", "2026-12-04T13:00:00+00:00", "g:46#*"],
+    ["demo-d.R1.H2.R1.H2", 0, 0, "author-7", "2026-12-02T01:00:00+00:00", "g:45"],
+    ["demo-d.R2.H1", 0, 1, "author-9", "2026-12-01T05:00:00+00:00", "G:50"],
+    ["demo-d.R2.H2", 0, 1, "author-9", "2026-12-01T05:00:00+00:00", "G:50"],
+    ["demo-d.R2.H2.R1.H1", 0, 1, "solver-5", "2026-12-03T00:00:00+00:00", "g:51#*"],
+    ["demo-d.R2.H2.R1.H2", 0, 1, "solver-5", "2026-12-03T00:00:00+00:00", "g:51#*"],
+    ["demo-d.R2.H2.R1.H2.R1.H1", 0, 1, "solver-6", "2026-12-05T04:00:00+00:00", "g:53"],
+    ["demo-d.R2.H2.R1.H2.R1.H1.R1.H1", 0, 1, "solver-6", "2026-12-05T14:00:00+00:00", "g:54"],
+    ["demo-d.R2.H2.R1.H2.R1.H1.R1.H2", 0, 1, "solver-6", "2026-12-05T14:00:00+00:00", "g:54"],
+    ["demo-d.R2.H2.R1.H2.R1.H2", 0, 1, "solver-6", "2026-12-05T04:00:00+00:00", "g:53"],
+    ["demo-d.R2.H2.R1.H2.R1.H3", 0, 1, "solver-6", "2026-12-05T04:00:00+00:00", "g:53"],
+    ["demo-d.R2.H2.R1.H2.R1.H4", 0, 1, "solver-6", "2026-12-05T04:00:00+00:00", "g:53"],
+    ["demo-d.R2.H2.R2.H1", 0, 1, "author-7", "2026-12-02T04:00:00+00:00", "g:47"],
+    ["demo-d.R2.H2.R2.H2", 0, 0, "author-7", "2026-12-02T04:00:00+00:00", "g:47"]
+   ],
+   "ledger": [
+    {"id": "demo-d.R1", "target": "demo-d", "handle": "author-6", "pr_url": "https://github.com/example/demo/pull/44", "steps": ["demo-d.R1.H2"]},
+    {"id": "demo-d.R1.H2.R1", "target": "demo-d.R1.H2", "handle": "author-7", "pr_url": "https://github.com/example/demo/pull/45", "steps": ["demo-d.R1.H2.R1.H1", "demo-d.R1.H2.R1.H2"]},
+    {"id": "demo-d.R2", "target": "demo-d", "handle": "author-9", "pr_url": "https://github.com/example/demo/pull/50", "steps": ["demo-d.R2.H1", "demo-d.R2.H2"]},
+    {"id": "demo-d.R2.H2.R1.H2.R1", "target": "demo-d.R2.H2.R1.H2", "handle": "solver-6", "pr_url": "https://github.com/example/demo/pull/53", "steps": ["demo-d.R2.H2.R1.H2.R1.H1", "demo-d.R2.H2.R1.H2.R1.H2", "demo-d.R2.H2.R1.H2.R1.H3", "demo-d.R2.H2.R1.H2.R1.H4"]},
+    {"id": "demo-d.R2.H2.R1.H2.R1.H1.R1", "target": "demo-d.R2.H2.R1.H2.R1.H1", "handle": "solver-6", "pr_url": "https://github.com/example/demo/pull/54", "steps": ["demo-d.R2.H2.R1.H2.R1.H1.R1.H1", "demo-d.R2.H2.R1.H2.R1.H1.R1.H2"]},
+    {"id": "demo-d.R2.H2.R2", "target": "demo-d.R2.H2", "handle": "author-7", "pr_url": "https://github.com/example/demo/pull/47", "steps": ["demo-d.R2.H2.R2.H2"]}
+   ]
+  }
+ }
+}

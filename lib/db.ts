@@ -10,6 +10,7 @@ import { isLiveCopy, type LiveCopy } from "@/lib/livecopy";
 import { holdsId, nearKey, nearObjects, nearRows, pickRows } from "@/lib/nearrows";
 import { trimHypothesisTail } from "@/lib/auditstatic";
 import { expandUnder, rowsUnder, snapshotTouchesStep, expandStepRow, type StepRow } from "@/lib/steps";
+import { statsWithClosings, withClosings } from "@/lib/splitrow";
 import { firstSolution, compactSolvedList, expandSolvedList, expandSolvedSnapshot, type SolvedRow } from "@/lib/solvedrows";
 import { bioLeaseId, d1Api, d1CreditBatch, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
 import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditbatch";
@@ -281,19 +282,23 @@ function kv(): KV | null {
  * data/settled_elsewhere/ (settled) or clears it (data/elsewhere_cleared.json). Kept in KV: { id: { url, at, more? } }, and one key per report
  * (lib/elsewherestore.ts). */
 export type { ElsewhereReport };
-let ELSEWHERE: { at: number; value: Record<string, ElsewhereReport> } | null = null;
+let ELSEWHERE: { at: number; value: Record<string, ElsewhereReport>; read: boolean } | null = null;
 /** The reports this isolate took in the last ten minutes, laid over the list: it holds them at once, before the cron (every
  * minute) has added them. The other isolates see them with their next read of the list, within about three minutes. */
 let TAKEN: { problem: string; report: Report; at: number }[] = [];
-export async function getElsewhereReports(): Promise<Record<string, ElsewhereReport>> {
-  if (ELSEWHERE && Date.now() - ELSEWHERE.at < 60_000) return ELSEWHERE.value;
+export const getElsewhereReports = async (): Promise<Record<string, ElsewhereReport>> => (await elsewhere()).value;
+/** The same, and whether the list was read: without it `reports` may still hold those this isolate took. (There are thousands: an empty or
+ * missing list counts as not read.) */
+export const elsewhereRead = async (): Promise<{ reports: Record<string, ElsewhereReport>; read: boolean }> => { const { value, read } = await elsewhere(); return { reports: value, read }; };
+async function elsewhere(): Promise<NonNullable<typeof ELSEWHERE>> {
+  if (ELSEWHERE && Date.now() - ELSEWHERE.at < 60_000) return ELSEWHERE;
   const store = kv();
   let value: Record<string, ElsewhereReport> = {};
   try { value = ((await store?.get(ELSEWHERE_KEY, { type: "json", cacheTtl: 60 })) as Record<string, ElsewhereReport> | null) ?? {}; } catch { /* KV down: decide nothing */ }
+  const read = Object.keys(value).length > 0; // (before the reports this isolate took are added)
   TAKEN = TAKEN.filter((t) => Date.now() - t.at < 600_000);
   for (const t of TAKEN) addReport(value, t.problem, t.report);
-  ELSEWHERE = { at: Date.now(), value };
-  return value;
+  return (ELSEWHERE = { at: Date.now(), value, read });
 }
 /** False when the report is refused: the problem has MAX_LINKS links waiting for a review already. */
 export async function reportElsewhere(problem: string, url: string): Promise<boolean> {
@@ -993,6 +998,8 @@ type LedgerBase = { L: LedgerMod; world: import("@/lib/ledgercore").World; solve
   /** (LIVE_COPY) The ledger, or a part of it, could not be read: what is merged with it lacks credits, and is not shared. The last copy is served for
    * hours, so one such list would hide them that long. */
   part: boolean;
+  /** (SPLIT_CLOSE "on") The problems complete only over both records together (lib/splitclose.ts), as last listed. */
+  shown?: import("@/lib/splitrow").Closing[];
   /** The merged solved list made from this base (getSolved), kept with it. */
   merged?: Solved[] };
 let BASE: { at: number; value: LedgerBase } | null = null;
@@ -1004,6 +1011,20 @@ const BASE_FLIGHT = new Map<string, Flight>();
 // Workers cost. Credits and counts may now lag up to 5 minutes.
 const MERGE_TTL = 300_000;
 
+/**
+ * SPLIT_CLOSE, 29 Dec 2026: a problem whose steps are all proved, some recorded by the database and some by the ledger only, is closed by neither
+ * (lib/splitclose.ts). "list": nothing changes on the site, and the minute job writes the list of them, with the reason for each one held back, for
+ * the owner's page (lib/splitjob.ts, docs/owner-dashboard.md). "on": those a maintainer approved (data/split_approved.json) are also shown as solved, with 0 points. Anything else:
+ * nothing is read or computed.
+ */
+export const splitCloseMode = (): "off" | "list" | "on" => {
+  try { const v = (cfEnv as unknown as { SPLIT_CLOSE?: unknown }).SPLIT_CLOSE; return v === "list" || v === "on" ? v : "off"; } catch { return "off"; }
+};
+/** What "on" adds to the solved list and to the statistics made from a base; without it both stay the very lists they were. */
+const shownClosings = (b: LedgerBase) => (splitCloseMode() === "on" ? b.shown ?? [] : []);
+const solvedOf = (b: LedgerBase): Solved[] => withClosings(b.L.mergeSolved(b.solved, b.extra, b.world), shownClosings(b));
+const statsOf = (s: Stats, b: LedgerBase): Stats => statsWithClosings(b.L.mergeStats(s, b.extra, b.world), shownClosings(b));
+
 async function ledgerBase(): Promise<LedgerBase | null> {
   if (BASE && Date.now() - BASE.at < MERGE_TTL) return BASE.value;
   const running = joinFlight(BASE_FLIGHT, "base", () => ledgerBase());
@@ -1014,6 +1035,8 @@ async function ledgerBase(): Promise<LedgerBase | null> {
       const { read, at, version } = await L.readLedger(), part = liveCopyOn() && (at === 0 || version.includes(":-"));
       const [world, solved] = await Promise.all([L.getWorld(() => getStepRows()), solvedDb()]);
       const value: LedgerBase = { L, read, part, world, solved, solvedAt: readAt(SOLVED_FN, {}), extra: L.extraCredits(world, solved) };
+      // (one small read: only the minute job makes the list. A failure shows none, and the base stands)
+      if (splitCloseMode() === "on" && solved.length) value.shown = await import("@/lib/splitlist").then((S) => S.shownSplits([solved, value.extra])).catch((e) => { console.error("split close", e); return []; });
       BASE = { at: Date.now(), value };
       publishSlices(value);
       return value;
@@ -1078,7 +1101,7 @@ const valueOf = <R>(p: Promise<{ value: R }>) => p.then((r) => r.value);
 
 const STATS_KEY = "ledger-merged-stats";
 const statsMerged = (opts: { staleFor?: number; keepFor?: number }) =>
-  valueOf(ledgerCached(STATS_KEY, 300, statsDb, (s, b) => b.L.mergeStats(s, b.extra, b.world), { ...opts, out: statsOut, ...(liveCopyOn() ? { keepFor: KEPT_FOR } : {}) }));
+  valueOf(ledgerCached(STATS_KEY, 300, statsDb, statsOf, { ...opts, out: statsOut, ...(liveCopyOn() ? { keepFor: KEPT_FOR } : {}) }));
 /** (LIVE_COPY) dated, and kept KEPT_FOR, by whoever makes them: a copy the desk made would else replace the minute job's by one without a
  * date that is gone after 20 minutes. */
 const statsOut = (s: Stats): Stats => (liveCopyOn() ? { ...s, countedAt: Date.now() } : s);
@@ -1145,14 +1168,14 @@ const solvedRead = async (opts: { staleFor?: number; keepFor?: number }): Promis
   const local = solvedFromBase();
   if (local) return { value: local, ok: true };
   const r = await ledgerCached(SOLVED_KEY, 300, solvedDb,
-    (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world), { ...opts, ...(liveCopyOn() ? { keepFor: KEPT_FOR } : {}), out: compactSolvedList });
+    (_v, b) => solvedOf(b), { ...opts, ...(liveCopyOn() ? { keepFor: KEPT_FOR } : {}), out: compactSolvedList });
   return { value: expandSolvedSnapshot(r.value), ok: r.ok };
 };
 const solvedMerged = (opts: { staleFor?: number; keepFor?: number }): Promise<Solved[]> => valueOf(solvedRead(opts));
 function solvedFromBase(): Solved[] | null {
   const b = BASE && Date.now() - BASE.at < MERGE_TTL ? BASE.value : null;
   if (!b || b.part || !b.solved.length) return null;
-  return (b.merged ??= b.L.mergeSolved(b.solved, b.extra, b.world));
+  return (b.merged ??= solvedOf(b));
 }
 // How long past its 5 minutes the merged solved list may still be shown by getSolvedForPage while it is redone in the
 // background. The colo keeps its copy that long for every reader, but only getSolvedForPage is ever served one past
@@ -1596,12 +1619,12 @@ async function renewMerges(): Promise<string[]> {
     try { if (liveMod) live = liveMod[0].liveCopyOf(list, liveMod[1].infoReader()); } catch (e) { console.error("live copy", e); }
     return list;
   };
-  await renew(SOLVED_KEY, solvedKeep(), solvedDb, (l) => l.length, (_v, b) => liveFrom(b.L.mergeSolved(b.solved, b.extra, b.world)), compactSolvedList);
+  await renew(SOLVED_KEY, solvedKeep(), solvedDb, (l) => l.length, (_v, b) => liveFrom(solvedOf(b)), compactSolvedList);
   if (live && done.includes(SOLVED_KEY)) {
     const value: LiveCopy = live;
     try { if (await renewGlobal(liveKey(), LIVE_TTL, LIVE_KEEP, async () => ({ value, ok: true }))) done.push(liveKey()); } catch (e) { console.error("live copy", e); }
   }
-  await renew(STATS_KEY, liveCopyOn() ? KEPT_FOR : STATS_PAGE_STALE, statsDb, (s) => s.solved.length, (s, b) => b.L.mergeStats(s, b.extra, b.world),
+  await renew(STATS_KEY, liveCopyOn() ? KEPT_FOR : STATS_PAGE_STALE, statsDb, (s) => s.solved.length, statsOf,
     statsOut);
   if (profiles) {
     // the same merge as getLeaderboardRead's
@@ -1612,7 +1635,7 @@ async function renewMerges(): Promise<string[]> {
     await apart("badges", async () => {
       if (!used || !done.includes(SOLVED_KEY)) return;
       const { badgeCopyOf } = await import("@/lib/badgeinfo");
-      const value = badgeCopyOf(used.L.mergeSolved(used.solved, used.extra, used.world));
+      const value = badgeCopyOf(solvedOf(used));
       if (await renewGlobal(BADGES_KEY, 300, badgesKeep(), async () => ({ value, ok: true }))) done.push(BADGES_KEY);
     });
     // After all of them, since nothing else waits for these (/contributors?window=, getWindowBoard): the same merge as getLeaderboardRead's.
@@ -1622,6 +1645,13 @@ async function renewMerges(): Promise<string[]> {
       return renew<Leader2[], Leader2[]>(`${LB_KEY}${m}`, KEPT_FOR, async () => { const rows = await leaderboard2Db(m); read = rows !== null && Date.now() - (readAt("leaderboard2", { minutes: m }) ?? 0) < 1_800_000; return rows ?? []; }, () => (read ? 1 : 0),
         (v, b) => b.L.mergeBoard(v, readAt("leaderboard2", { minutes: m }), b.solved, b.solvedAt, b.extra, b.world, m), (v) => v);
     });
+  }
+  // (SPLIT_CLOSE) The list is made again for the owner's page and the next merges, after everything the pages need. A failure leaves the last one.
+  const mode = splitCloseMode();
+  if (mode !== "off" && used) {
+    try {
+      await (await import("@/lib/splitjob")).renewSplits(used, mode, { steps: getStepRows, reports: elsewhereRead });
+    } catch (e) { console.error("split list", e); }
   }
   // The isolate goes on answering requests, which need none of this now that the copies are there.
   if (used && BASE?.value === used) {

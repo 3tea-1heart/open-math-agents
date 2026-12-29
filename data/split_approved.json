@@ -1,0 +1,4 @@
+{
+ "about": "Closings a maintainer checked and approved (SPLIT_CLOSE \"on\", lib/splitclose.ts): a problem or step whose steps are all proved, part in the database and part in the ledger, is shown as solved only with a line here. One line names one closing: {\"problem\": \"demo-a\", \"reduction\": \"demo-a.R1\", \"date\": \"2026-12-29\", \"by\": \"who checked it\"}. A closing by another reduction needs a line of its own, and so does each step closed the same way below the problem. Taking a line out hides the closing again.",
+ "entries": []
+}
