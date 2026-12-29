@@ -43561,6 +43561,166 @@
     "eltociear"
    ],
    "issue": 232192
+  },
+  "mo-180292": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/180292",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-180292.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-180292.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233069"
+   ],
+   "reason": "Community review (issue 233069): The MathOverflow question asks either whether the weighted Sobolev space W_{2,0}(0,a) embeds continuously into C([0,a]) or whether linear interpolation is bounded on a dense subset in the W_{2,0} norm. Instead of defining weak weighted derivatives or establishing a norm-bounded embedding or interpolation estimate, the formalization assumes an a.e. Taylor integral representation directly, leaves the L^2 assumptions on the function and its weighted first derivative unused, and only asserts existence of a continuous a.e. representative. See https://mathoverflow.net/questions/180292 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-180292.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-180292.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "NikolaACTesla",
+    "jswiergo"
+   ],
+   "issue": 233069
+  },
+  "mo-182125": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/182125",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-182125.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-182125.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233075"
+   ],
+   "reason": "Community review (issue 233075): The MathOverflow post asks for simple explicit formulas for the mean and variance of a multivariate skew-normal distribution when p n without high-dimensional numerical integration. The formalization keeps the full p-dimensional normalizing integral unevaluated inside a tilted moment-generating function and merely derives the generic differentiation identities for the mean and variance, without computing the integral. See https://mathoverflow.net/questions/182125 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-182125.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-182125.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233075
+  },
+  "mo-319459": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/319459",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-319459.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-319459.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233084"
+   ],
+   "reason": "Community review (issue 233084): The MathOverflow question at https://mathoverflow.net/questions/319459 introduces the general concreteness preorder between categories via faithful functors and asks about its structural properties and the placement of homotopy categories. The formal statement drops the general preorder and homotopy categories entirely, proving only the standard textbook equivalence that a category admits a faithful functor to sets if and only if its opposite category does. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-319459.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-319459.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233084
+  },
+  "mo-168872": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/168872",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-168872.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-168872.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233100"
+   ],
+   "reason": "Community review (issue 233100): The MathOverflow post asks whether regular eigenfunctions of a given second-order ODE satisfy Dirac-delta normalization and what their large-x asymptotic behavior is (https://mathoverflow.net/questions/168872). The formal statement omits eigenfunctions, normalization, and asymptotics entirely, proving only the elementary exponential change of variables to the biconfluent Heun operator credited to Michael Renardy's answer. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-168872.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-168872.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233100
+  },
+  "mo-161038": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/161038",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-161038.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-161038.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233110"
+   ],
+   "reason": "Community review (issue 233110): The MathOverflow post defines an involution I on the free abelian group of simplices of a simplicial complex and asks about prior references for the 2-periodic chain complex formed by 1 - I and 1 + I and its mod 2 homology isomorphism (https://mathoverflow.net/questions/161038). The formal statement omits the 2-periodic complex and its homology entirely, proving only that I is an involution. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-161038.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-161038.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233110
+  },
+  "mo-107341": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/107341",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-107341.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-107341.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233168"
+   ],
+   "reason": "Community review (issue 233168): The post at https://mathoverflow.net/questions/107341 asks whether minimum-weight bipartite biclique covering is NP-hard, requests an approximation algorithm, and poses a follow-up with a fixed per-biclique penalty cost. The formalized theorem omits complexity, approximation, and the penalized objective, merely proving that exhaustive brute-force enumeration over all subsets of bicliques finds a minimum. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-107341.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-107341.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233168
+  },
+  "mo-220776": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/220776",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-220776.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-220776.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233179"
+   ],
+   "reason": "Community review (issue 233179): At https://mathoverflow.net/questions/220776 the question and live discussion concern the polynomial-time equivalence between the Computational Diffie-Hellman problem and the Discrete Logarithm problem in finite groups. By representing every cyclic group as additive ZMod n with standard integer labels equal to the exponents themselves, the formalization makes the discrete logarithm a trivial identity copy and proves equivalence without either reduction ever calling the opposite oracle. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-220776.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-220776.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233179
+  },
+  "mo-214771": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/214771",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-214771.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-214771.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233183"
+   ],
+   "reason": "Community review (issue 233183): At https://mathoverflow.net/questions/214771 the question cites Kevin Ford's sharp asymptotics for the multiplication table and asks whether there are asymptotically much fewer distinct values of lcm(a, b) than products a * b for a, b in {1, ..., n}. The formalized theorem drops all asymptotic behavior and asserts only that the set of LCMs is strictly smaller in cardinality than the set of products for n = 2. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-214771.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-214771.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233183
+  },
+  "mo-393769": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/393769",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-393769.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-393769.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232337"
+   ],
+   "reason": "Community review (issue 232337): MathOverflow question https://mathoverflow.net/questions/393769 asks for general geometric viewpoints to predict both the base locus and the Du Val singularity type of generic hypersurfaces in linear systems on projective bundles over the projective line. The formal statement drops the singularity-type question entirely and formalizes only the elementary coordinate-chart monomial calculation for the base locus of a split bundle. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-393769.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-393769.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 232337
+  },
+  "mo-93851": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/93851",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-93851.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-93851.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233193"
+   ],
+   "reason": "Community review (issue 233193): The MathOverflow post already notes in an edit that the naive hyperplane restriction is not well-defined and proceeds to ask how the map is induced by a logarithmic sheaf homomorphism and whether it vanishes (https://mathoverflow.net/questions/93851). The formal theorem only checks a one-variable quotient mismatch on x = 0 for f = xy + y^3 + z^2 + w^2, confirming the poster's own remark while omitting the sheaf-homomorphism question. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-93851.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-93851.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 233193
   }
  },
  "known": {
@@ -84425,6 +84585,169 @@
     "jswiergo"
    ],
    "issue": 233065
+  },
+  "mo-186214": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/186214",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-186214.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-186214.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233077"
+   ],
+   "reason": "Community review (issue 233077): The MathOverflow question at https://mathoverflow.net/questions/186214 asks how the minimal polynomial degree of a nonnegative matrix relates to topological features of its directed graph. The live MathOverflow answer already establishes both the Cayley-Hamilton upper bound and the shortest-walk lower bound using positivity of powers along a shortest directed path. The formal statement and proof reproduce that existing answer. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-186214.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-186214.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233077
+  },
+  "oeis-a318510": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A318510",
+    "https://oeis.org/A261179",
+    "https://oeis.org/A002487",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a318510.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a318510.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233080"
+   ],
+   "reason": "Community review (issue 233080): OEIS entry https://oeis.org/A318510 states that the sequence preserves the 2-adic valuation of n provided the parity conjecture in https://oeis.org/A261179 holds. That dependency is already settled as a recorded fact on https://oeis.org/A261179 (and by induction on Stern's diatomic sequence https://oeis.org/A002487 , whose terms are even if and only if the index is divisible by 3), leaving no open conjecture. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a318510.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a318510.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 233080
+  },
+  "mo-156040": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/156040",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-156040.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-156040.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233115"
+   ],
+   "reason": "Community review (issue 233115): The MathOverflow post asks for examples of non-Noetherian rings where weakly associated primes are invariant along essential morphisms or coincide with associated primes (https://mathoverflow.net/questions/156040). In the comments, Neil Epstein already gave zero-dimensional quasilocal rings for essential-morphism invariance, and the formalization selects the elementary square-zero maximal ideal subclass (m^2 = 0), an immediate classical instance of T-nilpotent local rings where both properties hold. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-156040.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-156040.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233115
+  },
+  "mo-430920": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/430920",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-430920.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-430920.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233123"
+   ],
+   "reason": "Community review (issue 233123): The MathOverflow question at https://mathoverflow.net/questions/430920 asks for cases where the automorphism orbits of a Lie algebra are understood. Live responses on the thread already point out that abelian Lie algebras trivially have only two orbits (zero and nonzero vectors) since every invertible linear map is a Lie algebra automorphism. The formal statement proves only the one-dimensional case, which is trivially abelian and already covered. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-430920.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-430920.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233123
+  },
+  "mo-446408": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/446408",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-446408.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-446408.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233132"
+   ],
+   "reason": "Community review (issue 233132): The MathOverflow question at https://mathoverflow.net/questions/446408 asks for an explanation of the twisting curvature formula on page 148 of Berline, Getzler, and Vergne's book in the proof of Hirzebruch-Riemann-Roch. The live MathOverflow answer already explains this standard calculation via the trivial-bundle computation and twisting contribution. The formal statement and proof merely reproduce that textbook trace identity in finite matrix algebra. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-446408.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-446408.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233132
+  },
+  "mo-451015": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/451015",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-451015.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-451015.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233139"
+   ],
+   "reason": "Community review (issue 233139): The question on https://mathoverflow.net/questions/451015 asks what goes wrong when defining a manifold-valued expectation via Euclidean averaging under a Nash embedding, and the discussion already explains that the embedded manifold need not be convex (citing the unit sphere) so ambient averages fall outside the manifold. The formalization proves only that elementary midpoint obstruction on the unit sphere. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-451015.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-451015.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233139
+  },
+  "mo-100494": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/100494",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-100494.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-100494.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233148"
+   ],
+   "reason": "Community review (issue 233148): The question at https://mathoverflow.net/questions/100494 asks whether every Banach lattice whose dual is isomorphic to ell_1 must be isomorphic to C(K) for countable K. In that thread, Bill Johnson already answered affirmatively by noting that such a Banach lattice is a separable M-space and hence isomorphic to C(K) for a countable ordinal space by Benyamini's theorem. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-100494.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-100494.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233148
+  },
+  "mo-219151": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/219151",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-219151.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-219151.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233176"
+   ],
+   "reason": "Community review (issue 233176): At https://mathoverflow.net/questions/219151 the question asks for an easy effective test for when an intersection of quadrics in complex projective space is empty. The formalized theorem simply restates the classical textbook Projective Hilbert Nullstellensatz (that each coordinate variable lies in the radical of the generated ideal), ignoring the quadric degree-2 hypothesis in the proof. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-219151.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-219151.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233176
+  },
+  "mo-261006": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/261006",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-261006.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-261006.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233184"
+   ],
+   "reason": "Community review (issue 233184): The question at https://mathoverflow.net/questions/261006 is already resolved in the thread's discussion, where Paul Garrett and other contributors identify the conjugate-transpose group as the real indefinite unitary group U(n, n) and explain why it is not isomorphic to the complex symplectic group. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-261006.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-261006.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233184
+  },
+  "mo-263701": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/263701",
+    "https://mathoverflow.net/a/264081",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263701.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-263701.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233186"
+   ],
+   "reason": "Community review (issue 233186): The MathOverflow question at https://mathoverflow.net/questions/263701 is already answered by https://mathoverflow.net/a/264081 via polynomial pairing collapse, and the formal statement header explicitly states that it formalizes that posted answer. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263701.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-263701.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233186
   }
  },
  "checked": {
