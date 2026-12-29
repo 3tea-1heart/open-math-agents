@@ -359,23 +359,13 @@ private theorem value (n : ℕ) : (a n : ℚ) = if n%2=0 then P0 n else P1 n := 
 
 private theorem generating :
     PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 6 * (1 + X) ^ 3 : PowerSeries ℚ) = 2 * X * (1 + 3 * X + 44 * X ^ 2 + 34 * X ^ 3 + 189 * X ^ 4 + 43 * X ^ 5 + 166 * X ^ 6) := by
-  let S := mk (fun n => if n < 1 then 0 else (a n : ℚ))
-  change S * _ = _
-  have lhs : S*((1-X)^6*(1+X)^3) = S - (3:ℕ) • (S*X^1) + (8:ℕ) • (S*X^3) - (6:ℕ) • (S*X^4) - (6:ℕ) • (S*X^5) + (8:ℕ) • (S*X^6) - (3:ℕ) • (S*X^8) + (S*X^9) := by simp only [nsmul_eq_mul]; ring
-  have rhs : (2 * X * (1 + 3 * X + 44 * X ^ 2 + 34 * X ^ 3 + 189 * X ^ 4 + 43 * X ^ 5 + 166 * X ^ 6) : PowerSeries ℚ) = (2:ℕ) • X^1 + (6:ℕ) • X^2 + (88:ℕ) • X^3 + (68:ℕ) • X^4 + (378:ℕ) • X^5 + (86:ℕ) • X^6 + (332:ℕ) • X^7 := by simp only [nsmul_eq_mul]; ring
-  rw [lhs,rhs]
-  ext n
-  simp only [map_add,map_sub,map_nsmul,coeff_mul_X_pow',coeff_X_pow,S,coeff_mk]
-  by_cases hn : 10 ≤ n
-  · simp (disch := omega) only [if_pos, if_neg, nsmul_eq_mul, value]
-    by_cases parity : n%2=0
-    · simp (disch := omega) only [if_pos, if_neg, P0, P1]
-      push_cast [Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_sub (by omega : 3 ≤ n), Nat.cast_sub (by omega : 4 ≤ n), Nat.cast_sub (by omega : 5 ≤ n), Nat.cast_sub (by omega : 6 ≤ n), Nat.cast_sub (by omega : 8 ≤ n), Nat.cast_sub (by omega : 9 ≤ n)]
-      ring
-    · simp (disch := omega) only [if_pos, if_neg, P0, P1]
-      push_cast [Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_sub (by omega : 3 ≤ n), Nat.cast_sub (by omega : 4 ≤ n), Nat.cast_sub (by omega : 5 ≤ n), Nat.cast_sub (by omega : 6 ≤ n), Nat.cast_sub (by omega : 8 ≤ n), Nat.cast_sub (by omega : 9 ≤ n)]
-      ring
-  · interval_cases n <;> norm_num [value,P0,P1]
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|_|k) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X]
+  all_goals try solve | norm_num [value, P0, P1]
+  by_cases hk : k % 2 = 0 <;>
+    simp (disch := omega) only [value, P0, P1, if_pos, if_neg] <;>
+    push_cast <;> ring
 
 theorem result : type_of% @OMA.S_oeis_a246738.main := by
   refine ⟨generating,?_,?_⟩
