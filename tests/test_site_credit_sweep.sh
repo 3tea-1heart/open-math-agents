@@ -16,7 +16,7 @@ FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_GLOBAL=/dev/null
 export REPO=o/r SITE_OIDC=test-oidc SITE_MAIN_RETRY_SECONDS=0
-unset BATCH_MAIN_REF SITE_DEADLINE OMA_CREDIT_BATCH PUBLISHER_CLI OMA_WRITER_PG_URL SITE_SPLIT HOLD_HOURS SITE_SWEEP_MAX_SECONDS
+unset BATCH_MAIN_REF SITE_CREDIT_NEW_STATEMENT_HOURS SITE_DEADLINE OMA_CREDIT_BATCH PUBLISHER_CLI OMA_WRITER_PG_URL SITE_SPLIT HOLD_HOURS SITE_SWEEP_MAX_SECONDS
 
 # --- the site: owed gives at most <limit> files due (its order: due time, then number); credit records them as
 # lib/submitstore.ts does (held: until due; owed, withheld: two hours; ok, refused: never again)
@@ -42,16 +42,18 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         b = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         down = rd("down") == "1"
+        no = json.loads(rd("refuse", "[]")); why = {"ok": False, "error": rd("error", "unknown_problem")}
         if self.path == "/api/verdict/batch":
             log("batches.log", [i["receipt"] for i in b["items"]])
             one = {"status": 503, "body": {"error": "desk_unavailable"}} if down else {"status": 200, "body": {"ok": True}}
-            return self.send(200, {"ok": True, "results": [{"index": i, **one} for i in range(len(b["items"]))]})
+            return self.send(200, {"ok": True, "results": [{"index": i, **({"status": 409, "body": why} if it["receipt"] in no and not down else one)}
+                                                           for i, it in enumerate(b["items"])]})
         if self.path == "/api/verdict":
             log("sent.log", b["receipt"])
             if down:
                 return self.send(503, {"error": "desk_unavailable"})
-            if b["receipt"] in json.loads(rd("refuse", "[]")):
-                return self.send(400, {"error": "unknown_problem"})
+            if b["receipt"] in no:
+                return self.send(409, why)
             return self.send(200, {"ok": True})
         a = b.get("action"); log("actions.log", a)
         rows = json.loads(rd("rows.json", "[]")); now = time.time()
@@ -97,7 +99,7 @@ switch() {   # <the switch's content, or "-": no file>, on main, dated now; the 
   if [[ $1 == - ]]; then g rm -q -f --ignore-unmatch .github/site-credit-sweep; else put .github/site-credit-sweep "$1"; g add .github; cp "$f" "$r"; fi
   at "$NOW" commit -q --allow-empty -m switch; push
 }
-clear_site() { rm -f -- "${S:?}"/{actions,batches,sent,credits}.log "${S:?}"/{down,refuse,forget}; rm -rf -- "${fx:?}/bc"; }
+clear_site() { rm -f -- "${S:?}"/{actions,batches,sent,credits}.log "${S:?}"/{down,refuse,forget,error}; rm -rf -- "${fx:?}/bc"; }
 sweep() { RC=0; WS="$fx/ws" BC="$fx/bc" bash "$fx/repo/tools/site_batch.sh" --sweep > "$fx/out" 2> "$fx/err" || RC=$?; return "$RC"; }
 rows() { jq -Rsc 'split("\n") | map(select(length > 0) | split(" ")) | map({seq: (.[0] | tonumber), path: .[1], landedSha: .[2], state: "landed", credit: "owed"})' > "$S/rows.json"; }
 states() { jq -r '.[] | "\(.seq) \(.credit) \(.due // "")"' "$S/credits.log" 2>/dev/null | sort -n; }
@@ -233,6 +235,74 @@ exec "$GIT" "\$@"
 STUB_GIT
 many 3; clear_site; PATH="$fx/stub-git:$PATH" sweep || fail "6: $(tail -3 "$fx/err")"
 grep -q 'could not be read once for all' "$fx/err" && [[ $(states | awk '$2 == "ok"' | wc -l) == 3 && -f $fx/bc/added.$c ]] || fail "6: $(tail -3 "$fx/err")"
+
+# --- 7. SITE_CREDIT_NEW_STATEMENT_HOURS: the site does not know a problem whose statement is on main and newer than that:
+# owed, asked again; anything else as before. One by one and with credit_batch.py, one call and several
+h=3600; new_main; put README x; put statements/old.lean x; ci $(( NOW - 500 * h )); put statements/hold.lean x; ci $(( NOW - 50 * h ))
+put statements/a-c2.lean x; ci $(( NOW - 47 * h )); put statements/b-c2.lean x; ci $(( NOW - 3 * h )); put statements/gone-c2.lean x; ci $(( NOW - 2 * h ))
+put statements/old.lean rewritten; for p in old hold old.R1.H1 none; do put "proofs/$p.lean" x; done; put reductions/b-c2.R1.lean x; ci $(( NOW - h )); c=$(g rev-parse HEAD)
+g rm -q statements/gone-c2.lean; ci "$NOW"
+# 1 to 3: new statements and one taken away since; 4: rewritten, not new; 5: 50 h old; 6: no statement; 7: a step of an old
+# one; 8: accepted; 9: a new statement's reduction (HOLD_HOURS=1: sent now)
+new_rows() { printf '%s\n' "1 statements/a-c2.lean $c" "2 statements/b-c2.lean $c" "3 statements/gone-c2.lean $c" "4 proofs/old.lean $c" \
+  "5 proofs/hold.lean $c" "6 proofs/none.lean $c" "7 proofs/old.R1.H1.lean $c" "8 statements/b-c2.lean $c" "9 reductions/b-c2.R1.lean $c" | rows; }
+refused_as() {   # <case> <the variable> <the site's error> <the receipts wanted owed>
+  new_rows; clear_site; echo '[1, 2, 3, 4, 5, 6, 7, 9]' > "$S/refuse"; echo "$3" > "$S/error"
+  HOLD_HOURS=1 OMA_CREDIT_BATCH=$batch SITE_CREDIT_NEW_STATEMENT_HOURS=$2 sweep || fail "7, $1 (batch $batch): $(tail -3 "$fx/err")"
+  got=$(states | awk '$2 == "owed" { printf "%s ", $1 }')
+  [[ $got == "$4" && $(states | awk '$2 == "refused"' | wc -l) == $(( 8 - $(wc -w <<< "$4") )) && $(states | grep -c '^8 ok') == 1 ]] ||
+    fail "7, $1 (batch $batch): owed '$got', wanted '$4': $(states | tr '\n' ',')"
+}
+for v in off on; do
+  switch "$v"
+  for batch in 0 1; do
+    refused_as "off" 0 unknown_problem ""; ! compgen -G "$fx/bc/new-statements.*" > /dev/null && [[ ! -e $fx/bc/credit-paths ]] || fail "7: off, and something is read or kept"
+    refused_as "not set" "" unknown_problem ""
+    for bad in 048 1000 -5 48h on; do refused_as "'$bad' is off" "$bad" unknown_problem ""; done
+    refused_as "48 h" 48 unknown_problem "1 2 9 "
+    refused_as "72 h" 72 unknown_problem "1 2 5 9 "
+    refused_as "2 h: too old" 2 unknown_problem ""
+    refused_as "another refusal" 48 bad_request ""
+  done
+done
+# asked again once the site knows them: credited, once
+batch=1; refused_as "before the site's update" 48 unknown_problem "1 2 9 "
+jq -c 'map(.due = 0)' "$S/rows.json" > "$fx/rows" && cp "$fx/rows" "$S/rows.json"; rm -f -- "${S:?}"/{refuse,credits.log,batches.log}
+OMA_CREDIT_BATCH=1 HOLD_HOURS=1 SITE_CREDIT_NEW_STATEMENT_HOURS=48 sweep || fail "7, after: $(tail -3 "$fx/err")"
+[[ $(states | awk '{ printf "%s %s ", $1, $2 }') == "1 ok 2 ok 9 ok " && $(jq -c . "$S/batches.log") == "[1,2,9]" ]] || fail "7: after the site's update: $(states | tr '\n' ',')"
+# main cannot be read: owed, never refused for that (3 and 6 have no statement on main: refused)
+stub git <<STUB_GIT2
+#!/usr/bin/env bash
+[[ " \$* " != *" --since="*" -- statements "* || " \$* " == *" reductions "* ]] || exit 128
+exec "$GIT" "\$@"
+STUB_GIT2
+for batch in 0 1; do PATH="$fx/stub-git:$PATH" refused_as "history not readable" 48 unknown_problem "1 2 4 5 7 9 "; done
+stub git <<STUB_GIT3
+#!/usr/bin/env bash
+[[ " \$* " != *" ls-tree "*" statements/"* || " \$* " == *"^1 "* ]] || exit 128   # (main's, not the landing's parent)
+exec "$GIT" "\$@"
+STUB_GIT3
+for batch in 0 1; do PATH="$fx/stub-git:$PATH" refused_as "tree not readable" 48 unknown_problem "1 2 3 4 5 6 7 9 "; done
+
+# --- 8. The time a proof waited (.github/credit-wait.tsv) does not use up the hours. "hold" (5) is 50 h old, "old" (4 and 7)
+# far older. The file's changes on main are dated 40 h ago unless said
+waits() { mkdir -p "$W/.github"; printf '# x\n%s' "${2:+$2$'\n'}" > "$W/.github/credit-wait.tsv"; ci "$1"; push; }   # <epoch> <line>
+new_main; put README x; put statements/old.lean x; ci $(( NOW - 500 * h )); put statements/hold.lean x; ci $(( NOW - 50 * h ))
+for p in statements/a-c2 statements/b-c2 proofs/old proofs/hold proofs/old.R1.H1 proofs/none reductions/b-c2.R1; do put "$p.lean" x; done; ci $(( NOW - 47 * h )); c=$(g rev-parse HEAD)
+waits $(( NOW - 40 * h )) $'hold\t'"$(( NOW + 9 * h ))"$'\tr'
+for batch in 0 1; do
+  new_rows; clear_site; echo '[1, 2, 3, 4, 5, 6, 7, 9]' > "$S/refuse"; HOLD_HOURS=1 OMA_CREDIT_BATCH=$batch SITE_CREDIT_NEW_STATEMENT_HOURS=24 sweep || fail "8: $(tail -3 "$fx/err")"
+  [[ $(states | awk '$2 == "held" { printf "%s ", $1 }') == "5 " && $(states | awk '$2 == "owed"' | wc -l) == 0 ]] || fail "8, waiting (batch $batch): $(states | tr '\n' ',')"
+done
+waits $(( NOW - 39 * h )) $'hold\t'"$(( NOW - 23 * h ))"$'\tr'
+for batch in 0 1; do refused_as "its line expired 23 h ago" 24 unknown_problem "5 "; refused_as "and 23 h is more than 22" 22 unknown_problem ""; done
+waits $(( NOW - 5 * h )) ""
+for batch in 0 1; do refused_as "the file changed 5 h ago" 24 unknown_problem "4 5 7 "; refused_as "and 5 h is more than 4" 4 unknown_problem ""; refused_as "off" 0 unknown_problem ""; done
+# the site knows the problem then: credited
+batch=1; refused_as "the file changed 5 h ago" 24 unknown_problem "4 5 7 "
+jq -c 'map(.due = 0)' "$S/rows.json" > "$fx/rows" && cp "$fx/rows" "$S/rows.json"; rm -f -- "${S:?}"/{refuse,credits.log,batches.log}
+OMA_CREDIT_BATCH=1 HOLD_HOURS=1 SITE_CREDIT_NEW_STATEMENT_HOURS=24 sweep || fail "8, after: $(tail -3 "$fx/err")"
+[[ $(states | awk '{ printf "%s %s ", $1, $2 }') == "4 ok 5 ok 7 ok " ]] || fail "8: after the site's update: $(states | tr '\n' ',')"
 
 if (( FAILS )); then echo "test_site_credit_sweep: $FAILS failed" >&2; exit 1; fi
 echo "test_site_credit_sweep: all passed"

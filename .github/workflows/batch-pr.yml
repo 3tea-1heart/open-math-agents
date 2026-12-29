@@ -47,6 +47,9 @@ env:
   # repository variable GIT_READ_TOKEN: unset or 1 on; 0 off, for the jobs that start after it is set.
   GIT_READ_TOKEN: ${{ vars.GIT_READ_TOKEN || '1' }}
   OMA_CREDIT_BATCH: "1"
+  # Hours after a statement reaches main during which the site's "unknown_problem" about it, its proofs and its reductions
+  # is kept owed and asked again, not taken as final (tools/site_batch.sh credit_undeployed). Repository variable; 0: off.
+  SITE_CREDIT_NEW_STATEMENT_HOURS: ${{ vars.SITE_CREDIT_NEW_STATEMENT_HOURS || '0' }}
   # Shadow of credit at the checking server's accept (go-shadow, s2): the repository variable SITE_ACCEPT_SHADOW=1 makes
   # every site lane, split job and claim report the files it lands to the site's accept action (tools/site_batch.sh
   # accept_shadow: best effort, one try, records only, credits nothing; default 0: no call). RECHECK_ONE_IN (default 0:
