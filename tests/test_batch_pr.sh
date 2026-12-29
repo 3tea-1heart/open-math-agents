@@ -678,6 +678,24 @@ setup; printf '7 Alice\n' > "$fx/search.txt"; echo 'not json' > "$fx/blockers.js
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
   bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers unreadable: $(tail -5 "$fx/err")"
 grep -q '#7 checked' "$fx/err" && ! grep -q 'blockers first' "$fx/err" || fail "blockers unreadable: $(grep -E 'blockers|#7' "$fx/err" | head -3)"
+# BATCH_READY_FIRST=1 (.github/batch_ready.py): the small batch that can land something now (#8) goes before the older,
+# larger #7, which is still taken in the same pass; off, or its script failing: the order as before
+for ready in "BATCH_READY_FIRST=1" "BATCH_READY_FIRST=0" "BATCH_READY_FIRST=1 broken" "BATCH_READY_SHARE=0"; do
+setup; git -C "$fx/seed" checkout -q -B batch8d main
+echo "eight" > "$fx/seed/statements/eight.lean"
+git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch8d && git -C "$fx/seed" push -q -f "file://$fx/origin.git" "HEAD:refs/pull/8/head"
+jq -n --arg h "$(git -C "$fx/seed" rev-parse HEAD)" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Bob"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
+printf '7 Alice\n8 Bob\n' > "$fx/search.txt"
+cp "$here/.github/batch_ready.py" "$fx/repo/.github/"; [[ $ready != *broken ]] || echo 'raise SystemExit(1)' > "$fx/repo/.github/batch_ready.py"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=8 BATCH_PASS_MIN_LEFT=2 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=600 BATCH_BLOCKERS_FIRST=0 \
+  env BATCH_READY_FIRST=1 "${ready%% *}" bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "ready loop ($ready): $(tail -5 "$fx/err")"
+rm -f "$fx/repo/.github/batch_ready.py"
+l7=$(grep -n '#7 checked' "$fx/err" | head -1 | cut -d: -f1 || :); l8=$(grep -n '#8 checked' "$fx/err" | head -1 | cut -d: -f1 || :)
+[[ -n $l7 && -n $l8 ]] || fail "ready ($ready): not both checked: $(tail -5 "$fx/err")"
+if [[ $ready == "BATCH_READY_FIRST=1" ]]; then (( l8 < l7 )) && grep -q 'ready first: 1 batches of at most 2 files' "$fx/err" || fail "ready: #8 not first: $(grep -m2 ready "$fx/err")"
+else (( l7 < l8 )) || fail "ready ($ready): #8 first"; fi
+(( $(grep -c '#8 checked' "$fx/err") == 1 )) || fail "ready ($ready): #8 checked twice"
+done
 rm -f "$fx/search.txt" "$fx/blockers.json"
 git -C "$fx/seed" checkout -q batch
 # 12e. Filing order with single pull requests: an earlier open one from another author keeps its problem's file out of

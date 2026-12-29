@@ -463,6 +463,27 @@ case "${1:-}" in
         fi
         rm -f "$BC.order.live" "$BC.priority.tmp" "$BC.priority.all"
       fi
+      # BATCH_READY_FIRST=1 (repository variable; off by default): after the blockers, this shard's small batches that can
+      # land something now (.github/batch_ready.py: by this pass's map and main's file names, no read of GitHub), oldest
+      # first, one per author; then the order as before. They start only in the first BATCH_READY_SHARE percent (70) of a
+      # pass, and one batch of the order as before is always taken before a pass ends. An order only: every batch's own
+      # checks, the filing order of each file included, are the same. Anything that fails here: the order as before
+      READY=0
+      if [[ ${BATCH_READY_FIRST:-0} == 1 && $BATCH_OPEN_PATHS != unavailable && -s $BC.open-paths && -f $ROOT/.github/batch_ready.py ]] &&
+         (( ! NOLOCAL && ! sweep_only )); then
+        ready_most=${BATCH_READY_FILES:-2}; [[ $ready_most =~ ^[1-9][0-9]{0,2}$ ]] || ready_most=2
+        if GIT_NO_LAZY_FETCH=1 timeout -k 5 120 git -C "$WS" -c core.quotePath=false ls-tree -r --name-only refs/batch/main -- \
+             proofs reductions statements > "$BC.ready.main" 2>/dev/null &&
+           timeout -k 5 120 python3 -IB "$ROOT/.github/batch_ready.py" "$BC.order" "$BC.open-paths" "$BC.open-paths.nohead" "$BC.ready.main" \
+             "$BLOCKERS" "$shards" "$shard" "${BATCH_SWEEP_ALONE:-0}" "$ready_most" > "$BC.ready" 2>/dev/null &&
+           { head -n "$BLOCKERS" "$BC.order"; cat "$BC.ready"; tail -n "+$(( BLOCKERS + 1 ))" "$BC.order"; } > "$BC.ready.order" &&
+           (( $(wc -l < "$BC.ready.order") == $(wc -l < "$BC.order") + $(wc -l < "$BC.ready") )) && mv -f "$BC.ready.order" "$BC.order"; then
+          READY=$(wc -l < "$BC.ready")
+          echo "$(date -u +%H:%M:%S) ready first: $READY batches of at most $ready_most files can land something now, after the blockers (BATCH_READY_FIRST=1)" >&2
+        else echo "$(date -u +%H:%M:%S) ready first: not known this pass, the order as before" >&2; fi
+        rm -f "$BC.ready" "$BC.ready.main" "$BC.ready.order"
+      fi
+      ready_share=${BATCH_READY_SHARE:-70}; [[ $ready_share =~ ^[0-9]{1,2}$|^100$ ]] || ready_share=70; ready_share=$(( 10#$ready_share ))
       blk_cap=${BATCH_BLOCKERS_PER_PASS:-4}; [[ $blk_cap =~ ^[0-9]{1,4}$ ]] || blk_cap=4; blk_cap=$(( 10#$blk_cap ))
       blk_share=${BATCH_BLOCKERS_SHARE:-50}; [[ $blk_share =~ ^[0-9]{1,2}$|^100$ ]] || blk_share=50; blk_share=$(( 10#$blk_share ))
       # (the first pass's extra claim, before its batches; shard 0 sweeping alone takes no batch, so its pass's own
@@ -470,12 +491,13 @@ case "${1:-}" in
       if (( first_pass )); then first_pass=0; (( sweep_only )) || site_pass; pass_start=$(date +%s); fi   # (the batches still get their pass)
       if (( NOLOCAL )); then echo "$(date -u +%H:%M:%S) $nolocal_msg: no batch checked in this pass" >&2; fi
       (( NOLOCAL )) || while read -r n author _opened; do
-        li=$(( li + 1 )); isblk=$(( li <= BLOCKERS ))
+        li=$(( li + 1 )); isblk=$(( li <= BLOCKERS )); isready=$(( ! isblk && li <= BLOCKERS + READY ))
         [[ $n =~ ^[1-9][0-9]*$ ]] && takes "$n" || continue
         (( ! isblk || blk_taken < blk_cap )) || continue   # (past the cap: in its place below, as before)
         # (time kept for the order as before: a blocker goes first only in the first BATCH_BLOCKERS_SHARE percent (50)
         # of the pass, so slow blockers never take a whole pass; after that each keeps its place below)
         (( ! isblk || ($(date +%s) - pass_start) * 100 < pass_len * blk_share )) || continue
+        (( ! isready || ($(date +%s) - pass_start) * 100 < pass_len * ready_share )) || continue   # (BATCH_READY_FIRST)
         (( $(date +%s) - ${tried[$n]:-0} >= ${BATCH_RETRY_MINUTES:-20} * 60 )) || continue
         in_group "$n" "${group[@]}" && continue   # (checked, kept in the group for its landing: never checked again meanwhile)
         # a batch this pass's map found dead (its .nohead: no head on GitHub, or one sharing no history with main) cannot
@@ -497,7 +519,7 @@ case "${1:-}" in
           echo "$(date -u +%H:%M:%S) pass ended after $(( $(date +%s) - pass_start ))s: the open batches are read again" >&2; break
         fi
         maybe_sweep   # between batches too: a busy shard 0 still sweeps
-        tried[$n]=$(date +%s); did=1; if (( isblk )); then blk_taken=$(( blk_taken + 1 )); else ord_taken=$(( ord_taken + 1 )); fi
+        tried[$n]=$(date +%s); did=1; if (( isblk )); then blk_taken=$(( blk_taken + 1 )); elif (( ! isready )); then ord_taken=$(( ord_taken + 1 )); fi
         # (its deadline: the loop's end plus BATCH_DEADLINE_AFTER_LOOP, 70 minutes, as the site's claims: batch-pr.yml's
         # 280-minute step leaves 80 after the 200-minute loop. Dec 6: one batch of 16 slow proofs, each checked again
         # alone, ran into the step's limit; the job was killed unreported and the next run waited for it)

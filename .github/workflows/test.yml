@@ -271,7 +271,7 @@ jobs:
           node-version: 22
       - name: Shared batch proof discovery
         id: discovery
-        run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_open_map_throttle.sh && bash tests/test_open_map_rest.sh && bash tests/test_open_map_hold.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
+        run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_open_map_throttle.sh && bash tests/test_open_map_rest.sh && bash tests/test_open_map_hold.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh && bash tests/test_lane_checkout.sh && python3 -I tests/test_batch_ready.py
       - name: The open batches' map on a main read over REST, and its kept file lists (.github/batch-map-rest-main; off unless it holds exactly "on")
         id: map_main
         run: bash tests/test_batch_map_rest_main.sh && bash tests/test_batch_map_rest_main_stale.sh && bash tests/test_batch_map_kept_stale.sh && bash tests/test_batch_map_whole.sh   # (the first one runs test_batch_map_rest_main_backoff.py and test_batch_map_kept.sh too)
