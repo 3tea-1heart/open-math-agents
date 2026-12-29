@@ -189,35 +189,18 @@ private theorem recurrence (n : ℕ) (hn : 5 ≤ n) :
 
 private theorem generating :
     PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 4 : PowerSeries ℚ) = 9 * X * (1 + 5 * X - X ^ 2 + X ^ 3) := by
-  let S := mk (fun n => if n < 1 then 0 else (a n : ℚ))
-  change S * _ = _
-  have lhs : S*(1-X)^4 = S - (4:ℕ) • (S*X^1) + (6:ℕ) • (S*X^2) - (4:ℕ) • (S*X^3) + (S*X^4) := by simp only [nsmul_eq_mul]; ring
-  have rhs : (9 * X * (1 + 5 * X - X ^ 2 + X ^ 3) : PowerSeries ℚ) = (9:ℕ) • X^1 + (45:ℕ) • X^2 - (9:ℕ) • X^3 + (9:ℕ) • X^4 := by simp only [nsmul_eq_mul]; ring
-  rw [lhs,rhs]
+  ring_nf
   ext n
-  simp only [map_add,map_sub,map_nsmul,coeff_mul_X_pow',coeff_X_pow,S,coeff_mk]
   by_cases h : 5 ≤ n
-  · have recn := recurrence n h
-    simp only [nsmul_eq_mul, if_pos (show 1 ≤ n by omega),
-      if_pos (show 2 ≤ n by omega),
-      if_pos (show 3 ≤ n by omega),
-      if_pos (show 4 ≤ n by omega),
-      if_neg (show ¬ n < 1 by omega),
-      if_neg (show ¬ n-1 < 1 by omega),
-      if_neg (show ¬ n-2 < 1 by omega),
-      if_neg (show ¬ n-3 < 1 by omega),
-      if_neg (show ¬ n-4 < 1 by omega),
-      if_neg (show n ≠ 1 by omega),
-      if_neg (show n ≠ 2 by omega),
-      if_neg (show n ≠ 3 by omega),
-      if_neg (show n ≠ 4 by omega)]
-    norm_num
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
+    have r := recurrence _ h
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X, coeff_X] at r ⊢
     linarith
   · have e1 : a 1 = 9 := (value 0).trans (by rw [show v 0 = _ from initial_eq 0]; decide +kernel)
     have e2 : a 2 = 81 := (value 1).trans (by rw [show v 1 = _ from initial_eq 1]; decide +kernel)
     have e3 : a 3 = 261 := (value 2).trans (by rw [show v 2 = _ from initial_eq 2]; decide +kernel)
     have e4 : a 4 = 603 := (value 3).trans (by rw [show v 3 = _ from initial_eq 3]; decide +kernel)
-    interval_cases n <;> norm_num [e1,e2,e3,e4]
+    interval_cases n <;> simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X, coeff_X, e1,e2,e3,e4] <;> norm_num
 
 theorem result : type_of% @OMA.S_oeis_a207165.main := ⟨generating,recurrence⟩
 

@@ -84,16 +84,9 @@ private lemma frec (n : ℕ) : ((n : ℚ) + 2) ^ 2 * franel (n + 2) =
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a207318.main := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  rw [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega, show m + 3 - 3 = m by omega]
-  have r := frec m
-  have e1 : a (m + 1) = a m + (-1) ^ m * franel m := by simp [a, Finset.sum_range_succ]
-  have e2 : a (m + 2) = a (m + 1) + (-1) ^ (m + 1) * franel (m + 1) := by simp [a, Finset.sum_range_succ]
-  have e3 : a (m + 3) = a (m + 2) + (-1) ^ (m + 2) * franel (m + 2) := by simp [a, Finset.sum_range_succ]
-  have rz : ((m : ℤ) + 2) ^ 2 * franel (m + 2) =
-      (7 * (m : ℤ) ^ 2 + 21 * m + 16) * franel (m + 1) + 8 * ((m : ℤ) + 1) ^ 2 * franel m := by
-    exact_mod_cast r
-  rw [e3, e2, e1]
-  push_cast
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 3 ≤ n from hn)
+  have e k : a (k+1) = a k + (-1)^k * franel k := by simp [a, Finset.sum_range_succ]
+  simp only [Nat.reduceSubDiff, e]
+  qify
   rw [pow_succ, pow_succ]
-  linear_combination (-1 : ℤ) ^ m * rz
+  linear_combination (-1 : ℚ) ^ m * frec m

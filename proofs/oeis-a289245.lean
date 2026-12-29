@@ -12,10 +12,10 @@ lemma slopeBounds : 5 / 2 < slope ∧ slope < 8 / 3 := by
 
 lemma weights : weight 0 = 1 ∧ weight 1 = 4 ∧ weight 2 = 6 := by
   have ⟨lo,hi⟩ := slopeBounds
-  have h0 : ⌊slope⌋ = 2 := Int.floor_eq_iff.mpr ⟨by norm_num; linarith, by norm_num; linarith⟩
-  have h1 : ⌊2*slope⌋ = 5 := Int.floor_eq_iff.mpr ⟨by norm_num; linarith, by norm_num; linarith⟩
-  have h2 : ⌊3*slope⌋ = 7 := Int.floor_eq_iff.mpr ⟨by norm_num; linarith, by norm_num; linarith⟩
-  norm_num [weight, h0, h1, h2]
+  norm_num [weight, sub_eq_iff_eq_add, Int.floor_eq_iff]
+  all_goals
+    repeat' apply And.intro
+    all_goals linarith
 
 lemma differences (n : ℕ) : 2 ≤ weight (n+1)-weight n ∧ weight (n+1)-weight n ≤ 3 := by
   set x := ((n : ℝ)+1)*slope with hx

@@ -16,8 +16,8 @@ private theorem outside (t : ℕ) (x y : ℤ) (h : t < x.natAbs + y.natAbs) :
     change decide (x = 0 ∧ y = 0) = false
     exact decide_eq_false (by omega)
   | succ t ih =>
-    rw [state, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega),
-      ih _ _ (by omega), ih _ _ (by omega)]
+    rw [state]
+    simp (disch := omega) only [ih]
     cases t <;> simp only [Nat.zero_lt_succ, decide_true] <;> rfl
 
 private theorem stationary : state 5 = state 4 := by
@@ -25,10 +25,7 @@ private theorem stationary : state 5 = state 4 := by
   by_cases h : 5 < x.natAbs + y.natAbs
   · rw [outside 5 x y h, outside 4 x y (by omega)]
     rfl
-  have xl : -5 ≤ x := by omega
-  have xu : x ≤ 5 := by omega
-  have yl : -5 ≤ y := by omega
-  have yu : y ≤ 5 := by omega
+  obtain ⟨xl, xu, yl, yu⟩ : -5 ≤ x ∧ x ≤ 5 ∧ -5 ≤ y ∧ y ≤ 5 := by omega
   interval_cases x <;> interval_cases y <;> rfl
 
 private theorem step {s t : ℕ} (h : state s = state t) : state (s+1) = state (t+1) := by
