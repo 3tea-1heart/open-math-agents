@@ -20,7 +20,14 @@ For a squarefree fixed point with prime set `P`, `r = |P|` odd, the product equa
   `≡ 2^r + 1`, which forces `p + 1 ≡ 2^(2r-1-j) (mod q)` along the cycle; some `j < r`
   gives `q ∣ p`, impossible since every `p > 2^(r-1) ≥ r`.
 
-What stays open: `H1` (exactly three non-doubling steps) and `H2` (at least four).
+Two unconditional children cut out finitely many counts `r`, by the block argument
+of the merged proof `…H4.R1.H2.R1.H1` (one block of `L` unit steps forces minus one
+modulo every prime of a set `Q` with `2` primitive, then a closed table of
+(unused product, residues) states never returns): `H1` is `r ∈ {209, 215, 221, 235,
+259, 265, 299}`, `H2` is `r = 207`.
+
+What stays open: `H3` (exactly three non-doubling steps) and `H4` (at least four),
+both for the other counts.
 -/
 
 namespace OMA.R_OeisA245211_conjecture_R2_H3_R1_H2_R1_H2_R1_H2_R1_H4_R3_H3_R2_H2_R1_H2_R1
@@ -487,24 +494,39 @@ theorem no_cycle_small_K (P : Finset ℕ) (hp : ∀ p ∈ P, p.Prime) (hodd : Od
     f d hd hK'
 
 
-/-- Exactly three non-doubling steps in the prime cycle. -/
+/-- Seven counts closed by the block argument (blocks of 17 modulo 3, 5, 11, 13, 19; for 235
+blocks of 27 modulo 3, 5, 11, 13, 19, 29). -/
 def H1 : Prop :=
+  ∀ n : ℕ, Squarefree n → n.primeFactors.card ∈ ({209, 215, 221, 235, 259, 265, 299} : Finset ℕ) → OeisA245211.a n ≠ n
+
+/-- The count 207 (blocks of 17 modulo 3, 5, 11, 13, 19; a larger table). -/
+def H2 : Prop :=
+  ∀ n : ℕ, Squarefree n → n.primeFactors.card = 207 → OeisA245211.a n ≠ n
+
+/-- Exactly three non-doubling steps in the prime cycle. -/
+def H3 : Prop :=
   ∀ n : ℕ, 300 < n → Squarefree n → 99 ≤ n.primeFactors.card → Odd n.primeFactors.card → (∀ q k : ℕ, q.Prime → 0 < k → n.primeFactors.card ≠ q ^ k) → (∃ p : ℕ, p.Prime ∧ p ∣ 2 ^ n.primeFactors.card + 1 ∧ p % 3 = 2) → n.primeFactors.card ≠ 115 → n.primeFactors.card ≠ 133 → n.primeFactors.card ≠ 161 → n.primeFactors.card ≠ 185 → n.primeFactors.card ≠ 187 → n.primeFactors.card ≠ 205 → n.primeFactors.card ≠ 295 → n.primeFactors.card ≠ 141 → (¬ ( (∃ m t e : ℕ, ∃ L : List ℕ, m.Prime ∧ m ≤ 2 ^ (n.primeFactors.card - 1) ∧ t + 2 ≤ n.primeFactors.card ∧ 2 ^ (n.primeFactors.card - 1) % m = 4 ∧ 2 ^ (n.primeFactors.card - 2) % m = 2 ∧ 2 ^ t % m = 20 ∧ 32 % m ≠ 0 ∧ 20 % m ≠ 0 ∧ (∀ q ∈ (3 :: 3 :: e :: L : List ℕ), q.Prime) ∧ (3 :: 3 :: e :: L : List ℕ).prod = 2 ^ n.primeFactors.card + 1 ∧ e % 3 = 2 ∧ e % m = 1 ∧ (∀ q ∈ L, q % 3 = 1 ∧ q % m = 1)) ∨ (∃ l : ℕ, l.Prime ∧ 3 < l ∧ n.primeFactors.card = 3 * l ∧ IsPrimitiveRoot (2 : ZMod l) (l - 1) ∧ ∃ d : ℕ, (l - 1) / 2 < d ∧ d < l - 1 ∧ (2 : ZMod l) ^ d = -3))) → 199 < n.primeFactors.card ∧ n.primeFactors.card ≤ 300 →
+    n.primeFactors.card ≠ 207 → n.primeFactors.card ∉ ({209, 215, 221, 235, 259, 265, 299} : Finset ℕ) →
     (n.primeFactors.filter (fun p => ∀ q ∈ n.primeFactors, p ≠ 2 * q + 1)).card = 3 → OeisA245211.a n ≠ n
 
 /-- At least four non-doubling steps in the prime cycle. -/
-def H2 : Prop :=
+def H4 : Prop :=
   ∀ n : ℕ, 300 < n → Squarefree n → 99 ≤ n.primeFactors.card → Odd n.primeFactors.card → (∀ q k : ℕ, q.Prime → 0 < k → n.primeFactors.card ≠ q ^ k) → (∃ p : ℕ, p.Prime ∧ p ∣ 2 ^ n.primeFactors.card + 1 ∧ p % 3 = 2) → n.primeFactors.card ≠ 115 → n.primeFactors.card ≠ 133 → n.primeFactors.card ≠ 161 → n.primeFactors.card ≠ 185 → n.primeFactors.card ≠ 187 → n.primeFactors.card ≠ 205 → n.primeFactors.card ≠ 295 → n.primeFactors.card ≠ 141 → (¬ ( (∃ m t e : ℕ, ∃ L : List ℕ, m.Prime ∧ m ≤ 2 ^ (n.primeFactors.card - 1) ∧ t + 2 ≤ n.primeFactors.card ∧ 2 ^ (n.primeFactors.card - 1) % m = 4 ∧ 2 ^ (n.primeFactors.card - 2) % m = 2 ∧ 2 ^ t % m = 20 ∧ 32 % m ≠ 0 ∧ 20 % m ≠ 0 ∧ (∀ q ∈ (3 :: 3 :: e :: L : List ℕ), q.Prime) ∧ (3 :: 3 :: e :: L : List ℕ).prod = 2 ^ n.primeFactors.card + 1 ∧ e % 3 = 2 ∧ e % m = 1 ∧ (∀ q ∈ L, q % 3 = 1 ∧ q % m = 1)) ∨ (∃ l : ℕ, l.Prime ∧ 3 < l ∧ n.primeFactors.card = 3 * l ∧ IsPrimitiveRoot (2 : ZMod l) (l - 1) ∧ ∃ d : ℕ, (l - 1) / 2 < d ∧ d < l - 1 ∧ (2 : ZMod l) ^ d = -3))) → 199 < n.primeFactors.card ∧ n.primeFactors.card ≤ 300 →
+    n.primeFactors.card ≠ 207 → n.primeFactors.card ∉ ({209, 215, 221, 235, 259, 265, 299} : Finset ℕ) →
     4 ≤ (n.primeFactors.filter (fun p => ∀ q ∈ n.primeFactors, p ≠ 2 * q + 1)).card → OeisA245211.a n ≠ n
 
-theorem main : H1 → H2 → OMA.R_OeisA245211_conjecture_R2_H3_R1_H2_R1_H2_R1_H2_R1_H4_R3_H3_R2_H2_R1.H2 := by
-  intro hA hB n h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15
+theorem main : H1 → H2 → H3 → H4 → OMA.R_OeisA245211_conjecture_R2_H3_R1_H2_R1_H2_R1_H2_R1_H4_R3_H3_R2_H2_R1.H2 := by
+  intro hS hT hA hB n h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15
+  by_cases h207 : n.primeFactors.card = 207
+  · exact hT n h1 h207
+  by_cases hS1 : n.primeFactors.card ∈ ({209, 215, 221, 235, 259, 265, 299} : Finset ℕ)
+  · exact hS n h1 hS1
   by_cases hK : (n.primeFactors.filter (fun p => ∀ q ∈ n.primeFactors, p ≠ 2 * q + 1)).card ≤ 2
   · intro ha
     exact no_cycle_small_K _ (fun p hp => Nat.prime_of_mem_primeFactors hp) h3 (by omega) hK
       (OMA.R_OeisA245211_conjecture_R2.squarefree_fixed_point_product h1 ha)
   · rcases (show (n.primeFactors.filter (fun p => ∀ q ∈ n.primeFactors, p ≠ 2 * q + 1)).card = 3 ∨ 4 ≤ (n.primeFactors.filter (fun p => ∀ q ∈ n.primeFactors, p ≠ 2 * q + 1)).card by omega) with h | h
-    · exact hA n h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h
-    · exact hB n h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h
+    · exact hA n h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h207 hS1 h
+    · exact hB n h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h207 hS1 h
 
 end OMA.R_OeisA245211_conjecture_R2_H3_R1_H2_R1_H2_R1_H2_R1_H4_R3_H3_R2_H2_R1_H2_R1
