@@ -64,37 +64,14 @@ lemma count_single (t : ℕ) (p : ℤ × ℤ)
       (if (((i : ℤ) - t, (j : ℤ) - t) = p) then 1 else 0) = 1 := by
   obtain ⟨p1, p2⟩ := p
   simp only at h
-  have e1 : (((p1 + t).toNat : ℕ) : ℤ) = p1 + t := Int.toNat_of_nonneg (by omega)
-  have e2 : (((p2 + t).toNat : ℕ) : ℤ) = p2 + t := Int.toNat_of_nonneg (by omega)
-  rw [Finset.sum_eq_single (p1 + t).toNat]
-  · rw [Finset.sum_eq_single (p2 + t).toNat]
-    · rw [if_pos]
-      rw [e1, e2]
-      simp
-    · intro j _ hj
-      rw [if_neg]
-      intro heq
-      apply hj
-      have h2 := (Prod.mk.injEq _ _ _ _ |>.mp heq).2
-      omega
-    · intro hn
-      exfalso
-      apply hn
-      rw [Finset.mem_range]
-      omega
-  · intro i _ hi
-    apply Finset.sum_eq_zero
-    intro j _
-    rw [if_neg]
-    intro heq
-    apply hi
-    have h1 := (Prod.mk.injEq _ _ _ _ |>.mp heq).1
-    omega
-  · intro hn
-    exfalso
-    apply hn
-    rw [Finset.mem_range]
-    omega
+  have key (i j : ℕ) : ((i : ℤ) - t, (j : ℤ) - t) = (p1, p2) ↔
+      i = (p1 + t).toNat ∧ j = (p2 + t).toNat := by
+    rw [Prod.mk.injEq]; omega
+  rw [Finset.sum_eq_single_of_mem (p1 + t).toNat (by simp; omega)]
+  · rw [Finset.sum_eq_single_of_mem (p2 + t).toNat (by simp; omega)]
+    · simp only [key]; simp
+    · intro j _ hj; simp only [key]; simp [hj]
+  · intro i _ hi; simp [key, hi]
 
 lemma count_mem (t : ℕ) (L : List (ℤ × ℤ)) (hn : L.Nodup)
     (hb : ∀ p ∈ L, -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t) :
@@ -105,20 +82,9 @@ lemma count_mem (t : ℕ) (L : List (ℤ × ℤ)) (hn : L.Nodup)
   | cons p L ih =>
     have hp : p ∉ L := (List.nodup_cons.mp hn).1
     have hn' : L.Nodup := (List.nodup_cons.mp hn).2
-    have e : ∀ i j : ℕ, (if (((i : ℤ) - t, (j : ℤ) - t) ∈ p :: L) then 1 else 0) =
-        (if (((i : ℤ) - t, (j : ℤ) - t) = p) then 1 else 0) +
-        (if (((i : ℤ) - t, (j : ℤ) - t) ∈ L) then 1 else 0) := by
-      intro i j
-      by_cases h1 : ((i : ℤ) - t, (j : ℤ) - t) = p
-      · have h2 : ((i : ℤ) - t, (j : ℤ) - t) ∉ L := by rw [h1]; exact hp
-        rw [if_pos (by rw [h1]; exact List.mem_cons_self), if_pos h1, if_neg h2]
-      · by_cases h3 : ((i : ℤ) - t, (j : ℤ) - t) ∈ L
-        · rw [if_pos (List.mem_cons_of_mem _ h3), if_neg h1, if_pos h3]
-        · rw [if_neg (by
-            intro hm
-            rcases List.mem_cons.mp hm with h4 | h4
-            · exact h1 h4
-            · exact h3 h4), if_neg h1, if_neg h3]
+    have e (q : ℤ × ℤ) : (if q ∈ p :: L then 1 else 0) =
+        (if q = p then 1 else 0) + (if q ∈ L then 1 else 0) := by
+      by_cases h : q = p <;> simp [h, hp]
     simp only [e, Finset.sum_add_distrib]
     rw [count_single t p (hb p List.mem_cons_self),
       ih hn' (fun q hq => hb q (List.mem_cons_of_mem _ hq))]

@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a266872
 import Mathlib
 
-open OMA.S_oeis_a266872
+open OMA.S_oeis_a266872 Finset
 
 private def live (t : ℕ) (i : ℤ) : Prop :=
     (t = 0 ∧ (i = 0)) ∨
@@ -22,50 +22,51 @@ private lemma state_iff (t : ℕ) (i : ℤ) : state t i = true ↔ live t i := b
     rcases Nat.lt_or_ge t 1 with h | h
     · simp only [live]
       interval_cases t <;> omega
-    · simp only [live, eq_false (show ¬ t = 0 by omega), eq_false (show ¬ t + 1 = 0 by omega), eq_true (show 1 ≤ t by omega), eq_true (show 1 ≤ t + 1 by omega), false_and, false_or, or_false, true_and]
+    · simp only [live, h, show t ≠ 0 by omega, Nat.succ_ne_zero, Nat.succ_le_succ (Nat.zero_le t),
+        false_and, false_or, true_and]
       omega
 
 private lemma aval (t : ℕ) : (a t : ℤ) =
-    ∑ k ∈ Finset.range (2 * t + 1), (if state t ((k : ℤ) - t) then (10 : ℤ) ^ (2 * t - k) else 0) := by
+    ∑ k ∈ range (2 * t + 1), (if state t ((k : ℤ) - t) then (10 : ℤ) ^ (2 * t - k) else 0) := by
   unfold a; push_cast; rfl
 
 private lemma geometricParity (b : ℤ) (t p : ℕ) (hp : p ≤ 1) :
-    (b ^ 2 - 1) * ∑ k ∈ Finset.range (2*t+1),
+    (b ^ 2 - 1) * ∑ k ∈ range (2*t+1),
       (if k % 2 = p then b ^ (2*t-k) else 0) =
     b ^ (2*t+2-p) - b ^ p := by
   induction t with
   | zero =>
-    simp only [Nat.mul_zero, Nat.zero_add, Finset.sum_range_one]
+    simp only [Nat.mul_zero, Nat.zero_add, sum_range_one]
     interval_cases p <;> norm_num
   | succ t ih =>
-    have shift : (∑ k ∈ Finset.range (2*t+1), if k % 2 = p then b^(2*(t+1)-k) else 0) =
-        b^2 * ∑ k ∈ Finset.range (2*t+1), if k % 2 = p then b^(2*t-k) else 0 := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+    have shift : (∑ k ∈ range (2*t+1), if k % 2 = p then b^(2*(t+1)-k) else 0) =
+        b^2 * ∑ k ∈ range (2*t+1), if k % 2 = p then b^(2*t-k) else 0 := by
+      rw [mul_sum]
+      apply sum_congr rfl
       intro k hk
-      have ht := Finset.mem_range.mp hk
+      have ht := mem_range.mp hk
       rw [show 2*(t+1)-k = 2*t-k+2 by omega, pow_add]
       split_ifs <;> ring
-    rw [show 2*(t+1)+1 = 2*t+1+1+1 by omega, Finset.sum_range_succ,
-      Finset.sum_range_succ, shift, show (2*t+1)%2=1 by omega,
+    rw [show 2*(t+1)+1 = 2*t+1+1+1 by omega, sum_range_succ,
+      sum_range_succ, shift, show (2*t+1)%2=1 by omega,
       show (2*t+1+1)%2=0 by omega, show 2*(t+1)-(2*t+1)=1 by omega,
       show 2*(t+1)-(2*t+1+1)=0 by omega,
       show 2*(t+1)+2-p = (2*t+2-p)+2 by omega, pow_add]
     interval_cases p <;> norm_num at * <;> linear_combination b^2 * ih
 
-private lemma geo2_0 (t : ℕ) : ((10 : ℤ) ^ 2 - 1) * ∑ k ∈ Finset.range (2 * t + 1),
+private lemma geo2_0 (t : ℕ) : ((10 : ℤ) ^ 2 - 1) * ∑ k ∈ range (2 * t + 1),
     (if k % 2 = 0 then (10 : ℤ) ^ (2 * t - k) else 0) = (10 : ℤ) ^ (2 * t + 2) - 1 := by
   simpa using geometricParity 10 t 0 (by decide)
 
-private lemma geo2_1 (t : ℕ) : ((10 : ℤ) ^ 2 - 1) * ∑ k ∈ Finset.range (2 * t + 1),
+private lemma geo2_1 (t : ℕ) : ((10 : ℤ) ^ 2 - 1) * ∑ k ∈ range (2 * t + 1),
     (if k % 2 = 1 then (10 : ℤ) ^ (2 * t - k) else 0) = (10 : ℤ) ^ (2 * t + 1) - (10 : ℤ) := by
   simpa only [show 2*t+2-1=2*t+1 by omega, pow_one] using geometricParity 10 t 1 (by decide)
 
 private lemma wsumg (n : ℕ) (f g : ℕ → ℤ) (E : Finset ℕ)
-    (hE : E ⊆ Finset.range n) (h : ∀ k < n, k ∉ E → f k = g k) :
-    ∑ k ∈ Finset.range n, f k = ∑ k ∈ Finset.range n, g k + ∑ k ∈ E, (f k - g k) := by
-  rw [Finset.sum_subset hE (fun k hk hkE => by rw [h k (Finset.mem_range.mp hk) hkE]; ring),
-    Finset.sum_sub_distrib]
+    (hE : E ⊆ range n) (h : ∀ k < n, k ∉ E → f k = g k) :
+    ∑ k ∈ range n, f k = ∑ k ∈ range n, g k + ∑ k ∈ E, (f k - g k) := by
+  rw [sum_subset hE (fun k hk hkE => by rw [h k (mem_range.mp hk) hkE]; ring),
+    sum_sub_distrib]
   ring
 
 private lemma row0 (t : ℕ) (ht : 1 ≤ t) (hp : t % 2 = 0) :
@@ -142,7 +143,7 @@ private lemma v4 : a 4 = 101010101 := by
 private lemma recur (n : ℕ) (hn : 3 < n) : (a n : ℤ) = (10001 : ℤ) * a (n - 2) + (-10000 : ℤ) * a (n - 4) := by
   by_cases h : 4 < n
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega, show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega]
+    simp only [Nat.reduceSubDiff]
     have h0 := cc (m + 5) (by omega)
     have h1 := cc (m + 4) (by omega)
     have h2 := cc (m + 3) (by omega)
@@ -167,7 +168,7 @@ private lemma gf : mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 100 * X
   simp only [map_add, map_sub, map_zsmul, coeff_mul_X_pow', hF, coeff_mk, coeff_X_pow, smul_eq_mul]
   by_cases h : 4 < n
   · have hr := recur n (by omega)
-    simp only [show 2 ≤ n by omega, show 4 ≤ n by omega, show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega, if_true, if_false]
+    simp (disch := omega) only [if_pos, if_neg]
     linarith
   · interval_cases n <;> simp [v0, v1, v2, v3, v4]
 
