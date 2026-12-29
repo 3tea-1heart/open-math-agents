@@ -4,492 +4,224 @@ namespace OMA.S_mo_511107
 
 open Set FirstOrder FirstOrder.Language
 
-private theorem part_ext {X : Type*} {R : RelFamily X} {f g : Part R}
-    (h : ∀ x y, f.graph x y ↔ g.graph x y) : f = g := by
-  cases f
-  cases g
-  congr
-  funext x y
-  exact propext (h x y)
+variable {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
 
-private def zeroPart {X : Type*} (R : RelFamily X) : Part R := diag R ∅
+private theorem part_ext {f g : Part R} (h : ∀ x y, f.graph x y ↔ g.graph x y) : f = g := by
+  cases f; cases g; congr; ext; apply h
 
-private def point {X : Type*} (R : RelFamily X) (x : X) : Part R := diag R {x}
+private theorem mul_graph (f g : Part R) (x z : X) :
+    (f * g).graph x z ↔ ∃ y, g.graph x y ∧ f.graph y z := Iff.rfl
 
-private theorem zero_right {X : Type*} {R : RelFamily X} (f : Part R) :
-    f * zeroPart R = zeroPart R := by
-  apply part_ext
-  intro x y
-  change (∃ z, (x = z ∧ x ∈ (∅ : Set X)) ∧ f.graph z y) ↔ _
-  simp [zeroPart, diag]
+private theorem zero_left (f : Part R) : diag R ∅ * f = diag R ∅ :=
+  part_ext fun x y => by simp [mul_graph, diag]
 
-private theorem zero_left {X : Type*} {R : RelFamily X} (f : Part R) :
-    zeroPart R * f = zeroPart R := by
-  apply part_ext
-  intro x y
-  change (∃ z, f.graph x z ∧ (z = y ∧ z ∈ (∅ : Set X))) ↔ _
-  simp [zeroPart, diag]
+private theorem zero_right (f : Part R) : f * diag R ∅ = diag R ∅ :=
+  part_ext fun x y => by simp [mul_graph, diag]
 
-private theorem map_zero {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
-    (F : Part R ≃ Part S) (h : RespectsMul F) : F (zeroPart R) = zeroPart S := by
-  obtain ⟨a, ha⟩ := F.surjective (zeroPart S)
-  calc
-    F (zeroPart R) = F (zeroPart R * a) := by rw [zero_left]
-    _ = F (zeroPart R) * F a := h _ _
-    _ = zeroPart S := by rw [ha, zero_right]
+private theorem diag_mul (s t : Set X) : diag R s * diag R t = diag R (s ∩ t) :=
+  part_ext fun x y => by
+    simp [mul_graph, diag]
+    aesop
 
-private theorem diag_mul {X : Type*} {R : RelFamily X} (s t : Set X) :
-    diag R s * diag R t = diag R (s ∩ t) := by
-  apply part_ext
-  intro x y
-  change (∃ z, (x = z ∧ x ∈ t) ∧ (z = y ∧ z ∈ s)) ↔ x = y ∧ x ∈ s ∩ t
-  constructor
-  · rintro ⟨z, ⟨rfl, ht⟩, rfl, hs⟩
-    exact ⟨rfl, hs, ht⟩
-  · rintro ⟨rfl, hs, ht⟩
-    exact ⟨x, ⟨rfl, ht⟩, rfl, hs⟩
+private theorem diag_inj : Function.Injective (diag R) := fun s t h => by
+  ext x
+  simpa [diag] using congrArg (·.graph x x) h
 
-private theorem idem_diag {X : Type*} {R : RelFamily X} (f : Part R) (hf : f * f = f) :
-    f = diag R {x | f.graph x x} := by
-  apply part_ext
-  intro x y
-  change f.graph x y ↔ x = y ∧ f.graph x x
-  constructor
-  · intro h
-    have hh : (f * f).graph x y := hf.symm ▸ h
-    obtain ⟨z, hxz, hzy⟩ := hh
-    have hzy' : f.graph y y := f.functional hxz h ▸ hzy
-    have hxy : x = y := f.injective h hzy'
-    exact ⟨hxy, hxy.symm ▸ h⟩
-  · rintro ⟨rfl, h⟩
-    exact h
+private theorem ne_zero_iff (f : Part R) : f ≠ diag R ∅ ↔ ∃ x y, f.graph x y := by
+  refine ⟨fun h => ?_, fun ⟨x, y, h⟩ e => (e ▸ h : (diag R ∅).graph x y).2⟩
+  contrapose! h
+  exact part_ext fun x y => by simp [h, diag]
 
-private def Atom {X : Type*} {R : RelFamily X} (f : Part R) : Prop :=
-  f * f = f ∧ f ≠ zeroPart R ∧
-    ∀ g, g * g = g → g * f = g → g ≠ zeroPart R → g = f
+private theorem map_zero (F : Part R ≃ Part S) (h : RespectsMul F) : F (diag R ∅) = diag S ∅ := by
+  obtain ⟨a, ha⟩ := F.surjective (diag S ∅)
+  rw [← zero_left a, h, ha, zero_right]
 
-private theorem point_ne_zero {X : Type*} {R : RelFamily X} (x : X) :
-    point R x ≠ zeroPart R := by
-  intro h
-  have he : (point R x).graph x x := ⟨rfl, rfl⟩
-  rw [h] at he
-  exact he.2
+private theorem idem_diag {f : Part R} (hf : f * f = f) : f = diag R {x | f.graph x x} := by
+  have h {x y} (h : f.graph x y) : x = y := by
+    obtain ⟨z, hxz, hzy⟩ : (f * f).graph x y := hf.symm ▸ h
+    exact f.injective h (f.functional hxz h ▸ hzy)
+  refine part_ext fun x y => ⟨fun hxy => ?_, fun ⟨e, hx⟩ => e ▸ hx⟩
+  obtain rfl := h hxy
+  exact ⟨rfl, hxy⟩
 
-private theorem point_injective {X : Type*} {R : RelFamily X} :
-    Function.Injective (point R) := by
-  intro x y h
-  have he : (point R x).graph x x := ⟨rfl, rfl⟩
-  rw [h] at he
-  exact he.2
+private def Atom (f : Part R) : Prop :=
+  f * f = f ∧ f ≠ diag R ∅ ∧ ∀ g, g * g = g → g * f = g → g ≠ diag R ∅ → g = f
 
-private theorem atom_point {X : Type*} {R : RelFamily X} (x : X) : Atom (point R x) := by
-  refine ⟨by simp [point, diag_mul], point_ne_zero x, ?_⟩
-  intro g hg hgp hgz
-  let s : Set X := {y | g.graph y y}
-  have hs : g = diag R s := idem_diag _ hg
-  have hsub : s ⊆ {x} := by
-    intro y hy
-    have hh : (g * point R x).graph y y := hgp.symm ▸ hy
-    obtain ⟨z, hzy, _⟩ := hh
-    exact hzy.2
-  have hx : x ∈ s := by
-    by_contra hn
-    apply hgz
-    have hempty : s = ∅ := by
-      ext y
-      exact iff_false_intro (fun hy => hn ((Set.mem_singleton_iff.mp (hsub hy)) ▸ hy))
-    rw [hs, hempty, zeroPart]
-  rw [hs, point, show s = {x} from Subset.antisymm hsub (by simpa using hx)]
+private theorem atom_point (x : X) : Atom (diag R {x}) := by
+  refine ⟨by simp [diag_mul], diag_inj.ne (singleton_ne_empty x), fun g hg hgp hgz => ?_⟩
+  obtain ⟨s, rfl⟩ : ∃ s, g = diag R s := ⟨_, idem_diag hg⟩
+  rw [diag_mul, diag_inj.eq_iff, inter_eq_left] at hgp
+  obtain rfl | rfl := subset_singleton_iff_eq.1 hgp
+  exacts [(hgz rfl).elim, rfl]
 
-private theorem atom_iff {X : Type*} {R : RelFamily X} (f : Part R) :
-    Atom f ↔ ∃ x, point R x = f := by
-  constructor
-  · rintro ⟨hf, hfz, hmin⟩
-    let s : Set X := {x | f.graph x x}
-    have hfs : f = diag R s := idem_diag _ hf
-    obtain ⟨x, hx⟩ : s.Nonempty := by
-      by_contra h
-      rw [Set.not_nonempty_iff_eq_empty] at h
-      exact hfz (by rw [hfs, h, zeroPart])
-    refine ⟨x, hmin _ (atom_point x).1 ?_ (point_ne_zero x)⟩
-    conv_lhs => rw [hfs]
-    rw [point, diag_mul, inter_eq_left.mpr (by simpa using hx)]
-  · rintro ⟨x, rfl⟩
-    exact atom_point x
+private theorem atom_iff (f : Part R) : Atom f ↔ ∃ x, diag R {x} = f := by
+  refine ⟨fun ⟨hf, hfz, hmin⟩ => ?_, fun ⟨x, e⟩ => e ▸ atom_point x⟩
+  obtain ⟨s, rfl⟩ : ∃ s, f = diag R s := ⟨_, idem_diag hf⟩
+  obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.2 (ne_of_apply_ne (diag R) hfz)
+  exact ⟨x, hmin _ (atom_point x).1 (by rw [diag_mul, singleton_inter_of_mem hx])
+    (atom_point x).2.1⟩
 
-private theorem inverse_mul {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
-    (F : Part R ≃ Part S) (h : RespectsMul F) : RespectsMul F.symm := by
-  intro a b
-  apply F.injective
-  simp [h _ _]
-
-private theorem atom_map {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
-    (F : Part R ≃ Part S) (h : RespectsMul F) {f : Part R} (hf : Atom f) : Atom (F f) := by
+private theorem atom_map (F : Part R ≃ Part S) (h : RespectsMul F) {f : Part R} (hf : Atom f) :
+    Atom (F f) := by
   have h0 := map_zero F h
-  refine ⟨by rw [← h, hf.1], fun hz => hf.2.1 (F.injective (hz.trans h0.symm)), ?_⟩
-  intro g hg hgf hgz
+  refine ⟨by rw [← h, hf.1], h0 ▸ F.injective.ne hf.2.1, fun g hg hgf hgz => ?_⟩
   obtain ⟨p, rfl⟩ := F.surjective g
-  have hp : p * p = p := F.injective ((h _ _).trans hg)
-  have hpf : p * f = p := F.injective ((h _ _).trans hgf)
-  have hpz : p ≠ zeroPart R := fun e => hgz ((congrArg F e).trans h0)
-  rw [hf.2.2 p hp hpf hpz]
+  rw [← h, F.injective.eq_iff] at hg hgf
+  rw [hf.2.2 p hg hgf fun e => hgz (e ▸ h0)]
 
-private theorem sandwich {X : Type*} {R : RelFamily X} (f : Part R) (x y : X) :
-    (point R y * f) * point R x ≠ zeroPart R ↔ f.graph x y := by
-  let q := (point R y * f) * point R x
-  have hq (a b : X) : q.graph a b ↔ a = x ∧ b = y ∧ f.graph x y := by
-    change (∃ c, (a = c ∧ a = x) ∧ ∃ d, f.graph c d ∧ (d = b ∧ d = y)) ↔ _
-    constructor
-    · rintro ⟨_, ⟨rfl, rfl⟩, _, h, rfl, rfl⟩
-      exact ⟨rfl, rfl, h⟩
-    · rintro ⟨rfl, rfl, h⟩
-      exact ⟨a, ⟨rfl, rfl⟩, b, h, rfl, rfl⟩
-  change q ≠ zeroPart R ↔ _
-  constructor
-  · contrapose!
-    intro h
-    apply part_ext
-    simp [hq, h, zeroPart, diag]
-  · intro h he
-    have hx := (hq x y).mpr ⟨rfl, rfl, h⟩
-    rw [he] at hx
-    exact hx.2
+private theorem sandwich (f : Part R) (x y : X) :
+    diag R {y} * f * diag R {x} ≠ diag R ∅ ↔ f.graph x y := by
+  rw [ne_zero_iff]
+  simp [mul_graph, diag, and_assoc]
 
-private theorem reconstruct {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
-    (F : Part R ≃ Part S) (h : RespectsMul F) :
+private theorem reconstruct (F : Part R ≃ Part S) (h : RespectsMul F) :
     ∃! e : X ≃ Y, ∀ f x y, (F f).graph (e x) (e y) ↔ f.graph x y := by
-  classical
-  have hp (x : X) : ∃ y, point S y = F (point R x) :=
-    (atom_iff _).1 (atom_map F h (atom_point x))
-  choose p hp using hp
-  have hpi : Function.Injective p := by
-    intro x y he
-    apply point_injective (R := R)
-    apply F.injective
-    rw [← hp x, ← hp y, he]
-  have hps : Function.Surjective p := by
-    intro y
-    obtain ⟨x, hx⟩ := (atom_iff _).1 (atom_map F.symm (inverse_mul F h) (atom_point y))
-    refine ⟨x, point_injective (R := S) ?_⟩
-    rw [hp, hx, F.apply_symm_apply]
-  let e := Equiv.ofBijective p ⟨hpi, hps⟩
-  have he (f : Part R) (x y : X) : (F f).graph (e x) (e y) ↔ f.graph x y := by
-    change (F f).graph (p x) (p y) ↔ _
+  choose p hp using fun x => (atom_iff _).1 (atom_map F h (atom_point (R := R) x))
+  have hpi : Function.Injective p := fun x y he =>
+    singleton_injective (diag_inj (F.injective (by rw [← hp x, ← hp y, he])))
+  have hps : Function.Surjective p := fun y => by
+    have h' : RespectsMul F.symm := fun a b => F.injective (by simp [h _ _])
+    obtain ⟨x, hx⟩ := (atom_iff _).1 (atom_map F.symm h' (atom_point y))
+    exact ⟨x, singleton_injective (diag_inj (by rw [hp, hx, F.apply_symm_apply]))⟩
+  have he (f : Part R) (x y : X) : (F f).graph (p x) (p y) ↔ f.graph x y := by
     rw [← sandwich, ← sandwich, hp, hp, ← h, ← h, ← map_zero F h]
     exact F.injective.ne_iff
-  refine ⟨e, he, ?_⟩
-  intro e' he'
+  refine ⟨Equiv.ofBijective p ⟨hpi, hps⟩, he, fun e' he' => ?_⟩
   ext x
-  have hh : (F (point R x)).graph (e' x) (e' x) :=
-    (he' (point R x) x x).2 ⟨rfl, rfl⟩
+  have hh := (he' (diag R {x}) x x).2 ⟨rfl, rfl⟩
   rw [← hp x] at hh
   exact hh.2
 
-private theorem qf_iff_graph {X : Type*} {R : RelFamily X} {n : ℕ} (a b : Fin n → X) :
+private theorem qf_iff_graph {n : ℕ} (a b : Fin n → X) :
     SameQF R a b ↔ ∃ f : Part R, ∀ i, f.graph (a i) (b i) := by
-  classical
   constructor
   · rintro ⟨he, hr⟩
-    refine ⟨⟨fun x y => ∃ i, a i = x ∧ b i = y, ?_, ?_, ?_⟩, fun i => ⟨i, rfl, rfl⟩⟩
-    · rintro x y z ⟨i, hix, hiy⟩ ⟨j, hjx, hjz⟩
-      exact hiy.symm.trans (((he i j).1 (hix.trans hjx.symm)).trans hjz)
-    · rintro x y z ⟨i, hix, hiz⟩ ⟨j, hjy, hjz⟩
-      exact hix.symm.trans (((he i j).2 (hiz.trans hjz.symm)).trans hjy)
-    · intro k r hmem c d h
-      choose s hs ht using h
-      have hc : a ∘ s = c := funext hs
-      have hd : b ∘ s = d := funext ht
-      simpa only [hc, hd] using hr k r hmem s
+    refine ⟨⟨fun x y => ∃ i, a i = x ∧ b i = y, ?_, ?_, fun k r hk c d h => ?_⟩,
+      fun i => ⟨i, rfl, rfl⟩⟩
+    · rintro _ _ _ ⟨i, hi, rfl⟩ ⟨j, hj, rfl⟩
+      exact (he i j).1 (hi.trans hj.symm)
+    · rintro _ _ _ ⟨i, rfl, hi⟩ ⟨j, rfl, hj⟩
+      exact (he i j).2 (hi.trans hj.symm)
+    · choose s hs ht using h
+      obtain rfl : a ∘ s = c := funext hs
+      obtain rfl : b ∘ s = d := funext ht
+      exact hr k r hk s
   · rintro ⟨f, hf⟩
-    refine ⟨fun i j => ⟨?_, ?_⟩, ?_⟩
-    · intro h
-      exact f.functional (h ▸ hf i) (hf j)
-    · intro h
-      exact f.injective (h ▸ hf i) (hf j)
-    · intro k r hr s
-      exact f.preserves k r hr _ _ (fun i => hf (s i))
+    exact ⟨fun i j => ⟨fun h => f.functional (h ▸ hf i) (hf j),
+        fun h => f.injective (h ▸ hf i) (hf j)⟩,
+      fun k r hr s => f.preserves k r hr _ _ fun i => hf (s i)⟩
 
-private theorem qf_preserves {X : Type*} {R : RelFamily X} (p : X → X → Prop)
-    (h : ∀ (n : ℕ) (a b : Fin n → X), (∀ i, p (a i) (b i)) → SameQF R a b) :
-    Preserves R p := by
-  intro n r hr a b hp
-  exact (h n a b hp).2 n r hr id
+private theorem transfer (F : Part R ≃ Part S) (h : RespectsMul F) :
+    ∃ e : X ≃ Y, ∀ (n : ℕ) (a b : Fin n → X), SameQF R a b ↔ SameQF S (e ∘ a) (e ∘ b) := by
+  obtain ⟨e, he, -⟩ := reconstruct F h
+  refine ⟨e, fun n a b => ?_⟩
+  rw [qf_iff_graph, qf_iff_graph, F.surjective.exists]
+  simp [he]
 
-private theorem qf_transport {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
-    (e : X ≃ Y)
-    (h : ∀ (n : ℕ) (a b : Fin n → X), SameQF R a b ↔ SameQF S (e ∘ a) (e ∘ b)) :
-    ∀ n (a b : Fin n → Y), SameQF S a b ↔ SameQF R (e.symm ∘ a) (e.symm ∘ b) := by
-  intro n a b
-  have ha : e ∘ (e.symm ∘ a) = a := funext (fun i => e.apply_symm_apply (a i))
-  have hb : e ∘ (e.symm ∘ b) = b := funext (fun i => e.apply_symm_apply (b i))
-  simpa only [ha, hb] using (h n (e.symm ∘ a) (e.symm ∘ b)).symm
-
-private def relabel {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
-    (e : X ≃ Y)
-    (h : ∀ (n : ℕ) (a b : Fin n → X), SameQF R a b ↔ SameQF S (e ∘ a) (e ∘ b))
+private def relabel (e : X ≃ Y)
+    (h : ∀ (n : ℕ) (a b : Fin n → X), SameQF R a b → SameQF S (e ∘ a) (e ∘ b))
     (f : Part R) : Part S where
   graph x y := f.graph (e.symm x) (e.symm y)
   functional h₁ h₂ := e.symm.injective (f.functional h₁ h₂)
   injective h₁ h₂ := e.symm.injective (f.injective h₁ h₂)
-  preserves := by
-    apply qf_preserves
-    intro n a b hab
-    exact (qf_transport e h n a b).2 ((qf_iff_graph _ _).2 ⟨f, hab⟩)
+  preserves n r hr a b hab := by
+    simpa [Function.comp_def] using (h n _ _ ((qf_iff_graph _ _).2 ⟨f, hab⟩)).2 n r hr id
 
-private def relabelEquiv {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
-    (e : X ≃ Y)
+private def relabelEquiv (e : X ≃ Y)
     (h : ∀ (n : ℕ) (a b : Fin n → X), SameQF R a b ↔ SameQF S (e ∘ a) (e ∘ b)) :
     Part R ≃ Part S where
-  toFun := relabel e h
-  invFun := relabel e.symm (qf_transport e h)
-  left_inv f := by
-    apply part_ext
-    intro x y
-    change f.graph (e.symm (e x)) (e.symm (e y)) ↔ _
-    simp
-  right_inv f := by
-    apply part_ext
-    intro x y
-    change f.graph (e (e.symm x)) (e (e.symm y)) ↔ _
-    simp
+  toFun := relabel e fun n a b => (h n a b).1
+  invFun := relabel e.symm fun n a b hab => (h n _ _).2 (by simpa [Function.comp_def])
+  left_inv f := part_ext fun x y => by simp [relabel]
+  right_inv f := part_ext fun x y => by simp [relabel]
 
-private theorem relabel_mul {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
-    (e : X ≃ Y)
-    (h : ∀ (n : ℕ) (a b : Fin n → X), SameQF R a b ↔ SameQF S (e ∘ a) (e ∘ b)) :
-    RespectsMul (relabelEquiv e h) := by
-  intro f g
-  apply part_ext
-  intro x y
-  change (∃ a, g.graph (e.symm x) a ∧ f.graph a (e.symm y)) ↔
-    ∃ b, g.graph (e.symm x) (e.symm b) ∧ f.graph (e.symm b) (e.symm y)
-  constructor
-  · rintro ⟨a, h₁, h₂⟩
-    exact ⟨e a, by simpa using h₁, by simpa using h₂⟩
-  · rintro ⟨b, h₁, h₂⟩
-    exact ⟨e.symm b, h₁, h₂⟩
-
-private theorem qf_of_graph_equiv {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
-    (F : Part R ≃ Part S) (e : X ≃ Y)
-    (h : ∀ f x y, (F f).graph (e x) (e y) ↔ f.graph x y)
-    (n : ℕ) (a b : Fin n → X) :
-    SameQF R a b ↔ SameQF S (e ∘ a) (e ∘ b) := by
-  rw [qf_iff_graph, qf_iff_graph]
-  constructor
-  · rintro ⟨f, hf⟩
-    exact ⟨F f, fun i => (h f _ _).2 (hf i)⟩
-  · rintro ⟨g, hg⟩
-    obtain ⟨f, rfl⟩ := F.surjective g
-    exact ⟨f, fun i => (h f _ _).1 (hg i)⟩
-
-private theorem subbasis_preimage {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
-    (F : Part R → Part S) (e : X ≃ Y)
-    (h : ∀ f x y, (F f).graph (e x) (e y) ↔ f.graph x y)
-    (t : Bool) (U : Set (Part S)) (hU : U ∈ subbasis S t) :
-    F ⁻¹' U ∈ subbasis R t := by
-  have hh (f : Part R) (x y : Y) :
-      (F f).graph x y ↔ f.graph (e.symm x) (e.symm y) := by
-    simpa only [e.apply_symm_apply] using h f (e.symm x) (e.symm y)
-  have hd (f : Part R) (x : Y) :
-      (∃ y, (F f).graph x y) ↔ ∃ y, f.graph (e.symm x) y := by
-    constructor
-    · rintro ⟨y, hy⟩
-      exact ⟨e.symm y, (hh _ _ _).1 hy⟩
-    · rintro ⟨y, hy⟩
-      exact ⟨e y, (hh _ _ _).2 (by simpa using hy)⟩
-  have hr (f : Part R) (y : Y) :
-      (∃ x, (F f).graph x y) ↔ ∃ x, f.graph x (e.symm y) := by
-    constructor
-    · rintro ⟨x, hx⟩
-      exact ⟨e.symm x, (hh _ _ _).1 hx⟩
-    · rintro ⟨x, hx⟩
-      exact ⟨e x, (hh _ _ _).2 (by simpa using hx)⟩
-  rcases hU with ⟨x, y, rfl⟩ | hn
-  · apply Or.inl
-    exact ⟨e.symm x, e.symm y, Set.ext (fun f => hh f x y)⟩
-  · apply Or.inr
-    cases t
-    · obtain ⟨x, y, rfl⟩ := hn
-      exact ⟨e.symm x, e.symm y, Set.ext (fun f => not_congr (hh f x y))⟩
-    · rcases hn with ⟨x, rfl⟩ | ⟨y, rfl⟩
-      · exact Or.inl ⟨e.symm x, Set.ext (fun f => not_congr (hd f x))⟩
-      · exact Or.inr ⟨e.symm y, Set.ext (fun f => not_congr (hr f y))⟩
-
-private theorem graph_continuous {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
-    (F : Part R → Part S) (e : X ≃ Y)
+private theorem graph_continuous (F : Part R → Part S) (e : X ≃ Y)
     (h : ∀ f x y, (F f).graph (e x) (e y) ↔ f.graph x y) (t : Bool) :
     @Continuous _ _ (partTopology R t) (partTopology S t) F := by
-  change @Continuous _ _ (TopologicalSpace.generateFrom (subbasis R t))
-    (TopologicalSpace.generateFrom (subbasis S t)) F
-  rw [continuous_generateFrom_iff]
-  intro U hU
-  exact TopologicalSpace.GenerateOpen.basic _ (subbasis_preimage F e h t U hU)
+  have hh f x y : (F f).graph x y ↔ f.graph (e.symm x) (e.symm y) := by
+    simpa using h f (e.symm x) (e.symm y)
+  refine continuous_generateFrom_iff.2 fun U hU => TopologicalSpace.isOpen_generateFrom_of_mem ?_
+  obtain ⟨x, y, rfl⟩ | hn := hU
+  · exact Or.inl ⟨_, _, Set.ext fun f => hh f x y⟩
+  · refine Or.inr ?_
+    cases t
+    · obtain ⟨x, y, rfl⟩ := hn
+      exact ⟨_, _, Set.ext fun f => not_congr (hh f x y)⟩
+    · obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := hn
+      · exact Or.inl ⟨_, Set.ext fun f => not_congr (e.symm.exists_congr (hh f x))⟩
+      · exact Or.inr ⟨_, Set.ext fun f => not_congr (e.symm.exists_congr fun x => hh f x y)⟩
 
-private theorem aut_qf {X : Type*} {R : RelFamily X} (g : X ≃ X) :
-    IsAut R g ↔ ∀ (n : ℕ) (a : Fin n → X), SameQF R a (g ∘ a) := by
-  constructor
-  · intro hg n a
-    exact ⟨fun i j => g.injective.eq_iff.symm, fun k r hr s =>
-      hg k r hr (a ∘ s) (g ∘ a ∘ s) (fun _ => rfl)⟩
-  · intro h n r hr a b hab
-    have hb : g ∘ a = b := funext hab
-    exact hb ▸ (h n a).2 n r hr id
+private theorem aut_qf (g : X ≃ X) :
+    IsAut R g ↔ ∀ (n : ℕ) (a : Fin n → X), SameQF R a (g ∘ a) :=
+  ⟨fun hg _ _ => ⟨fun _ _ => g.injective.eq_iff.symm, fun k r hr _ => hg k r hr _ _ fun _ => rfl⟩,
+    fun h n r hr a b hab => (funext hab : g ∘ a = b) ▸ (h n a).2 n r hr id⟩
 
-private theorem aut_conjugate {X Y : Type*} {R : RelFamily X} {S : RelFamily Y}
-    (e : X ≃ Y)
-    (h : ∀ (n : ℕ) (a b : Fin n → X), SameQF R a b ↔ SameQF S (e ∘ a) (e ∘ b))
-    (g : X ≃ X) : IsAut R g ↔ IsAut S ((e.symm.trans g).trans e) := by
+private theorem aut_conjugate (e : X ≃ Y)
+    (h : ∀ (n : ℕ) (a b : Fin n → X), SameQF R a b ↔ SameQF S (e ∘ a) (e ∘ b)) (g : X ≃ X) :
+    IsAut R g ↔ IsAut S ((e.symm.trans g).trans e) := by
   rw [aut_qf, aut_qf]
-  constructor
-  · intro hg n a
-    have ha : e ∘ e.symm ∘ a = a := funext (fun i => e.apply_symm_apply (a i))
-    change SameQF S a (e ∘ g ∘ e.symm ∘ a)
-    simpa only [ha] using (h n (e.symm ∘ a) (g ∘ e.symm ∘ a)).1 (hg n (e.symm ∘ a))
-  · intro hg n a
-    apply (h n a (g ∘ a)).2
-    have hb : ((e.symm.trans g).trans e) ∘ e ∘ a = e ∘ g ∘ a :=
-      funext (fun i => by simp)
-    simpa only [hb] using hg n (e ∘ a)
-
-private theorem reconstruction {X Y : Type*} (R : RelFamily X) (S : RelFamily Y) :
-    ((∃ F : Part R ≃ Part S, RespectsMul F) ↔
-      (∃ e : X ≃ Y, ∀ (n : ℕ) (a b : Fin n → X),
-        SameQF R a b ↔ SameQF S (e ∘ a) (e ∘ b))) ∧
-    (∀ F : Part R ≃ Part S, RespectsMul F →
-      (∃! e : X ≃ Y, ∀ f x y, (F f).graph (e x) (e y) ↔ f.graph x y) ∧
-      ∀ t : Bool,
-        @Continuous _ _ (partTopology R t) (partTopology S t) F ∧
-        @Continuous _ _ (partTopology S t) (partTopology R t) F.symm) ∧
-    (∀ e : X ≃ Y, (∀ (n : ℕ) (a b : Fin n → X),
-        SameQF R a b ↔ SameQF S (e ∘ a) (e ∘ b)) →
-      ∀ g : X ≃ X, IsAut R g ↔ IsAut S ((e.symm.trans g).trans e)) := by
-  refine ⟨⟨?_, ?_⟩, ?_, aut_conjugate⟩
-  · rintro ⟨F, hF⟩
-    obtain ⟨e, he, _⟩ := reconstruct F hF
-    exact ⟨e, qf_of_graph_equiv F e he⟩
-  · rintro ⟨e, he⟩
-    exact ⟨relabelEquiv e he, relabel_mul e he⟩
-  · intro F hF
-    have h := reconstruct F hF
-    obtain ⟨e, he, _⟩ := reconstruct F hF
-    refine ⟨h, fun t => ⟨graph_continuous F e he t, graph_continuous F.symm e.symm ?_ t⟩⟩
-    intro f x y
-    simpa only [e.apply_symm_apply, F.apply_symm_apply] using
-      (he (F.symm f) (e.symm x) (e.symm y)).symm
-
-private theorem interpreted_symbol {X : Type*} {n : ℕ} (r : (Fin n → X) → Prop)
-    (a : Fin n → X) :
-    @Structure.RelMap (oneRel n) X (oneRelStructure r) n (relation n) a = r a := rfl
-
-private theorem marker_family : marker ∈ unaryFamily 1 :=
-  ⟨relation 1, funext (interpreted_symbol marker)⟩
-
-private theorem arrows_family_elim {n : ℕ} {r : (Fin n → ℕ) → Prop}
-    (h : r ∈ binaryFamily n) : ∃ e : n = 2, ∀ a, r a ↔ arrows (fun i => a (Fin.cast e.symm i)) := by
-  obtain ⟨⟨e⟩, rfl⟩ := h
-  exact ⟨e, fun _ => Iff.rfl⟩
-
-private theorem unary_no_edge (f : Part unaryFamily) : ¬ f.graph 0 1 := by
-  intro hf
-  have h := f.preserves 1 marker marker_family (fun _ => 0) (fun _ => 1) (fun _ => hf)
-  exact Nat.one_ne_zero (h.1 rfl)
-
-private def binarySingleton (x y : ℕ) : Part binaryFamily where
-  graph a b := a = x ∧ b = y
-  functional h k := h.2.trans k.2.symm
-  injective h k := h.1.trans k.1.symm
-  preserves := by
-    intro n r hr a b h
-    obtain ⟨e, he⟩ := arrows_family_elim hr
-    rw [he a, he b]
-    have ha (i : Fin n) : a i = x := (h i).1
-    have hb (i : Fin n) : b i = y := (h i).2
-    simp [arrows, ha, hb]
-
-private theorem monoids_differ :
-    ¬ ∃ F : Part binaryFamily ≃ Part unaryFamily, RespectsMul F := by
-  rintro ⟨F, hF⟩
-  obtain ⟨e, he, _⟩ := reconstruct F hF
-  let f := binarySingleton (e.symm 0) (e.symm 1)
-  apply unary_no_edge (F f)
-  simpa only [e.apply_symm_apply] using (he f (e.symm 0) (e.symm 1)).2 ⟨rfl, rfl⟩
+  exact forall_congr' fun n => (forall_congr' fun a => (h n _ _).trans
+    (by simp [Function.comp_def])).trans e.surjective.comp_left.forall.symm
 
 private theorem unary_realize_iff (X : Type*) [(oneRel 1).Structure X] :
     X ⊨ unarySentence ↔ ∃ z : X, ∀ x : X, Structure.RelMap (relation 1) ![x] ↔ x = z := by
-  simp only [Sentence.Realize, Formula.Realize, unarySentence, BoundedFormula.realize_ex,
-    BoundedFormula.realize_all, BoundedFormula.realize_iff, BoundedFormula.realize_rel₁,
-    BoundedFormula.realize_bdEqual, Term.realize_var, Sum.elim_inr]
+  simp [Sentence.Realize, Formula.Realize, unarySentence]
   rfl
 
 private theorem binary_realize_iff (X : Type*) [(oneRel 2).Structure X] :
     X ⊨ binarySentence ↔
       ∃ z : X, ∀ x y : X, Structure.RelMap (relation 2) ![x, y] ↔ x = z ∧ x ≠ y := by
-  simp only [Sentence.Realize, Formula.Realize, binarySentence, BoundedFormula.realize_ex,
-    BoundedFormula.realize_all, BoundedFormula.realize_iff, BoundedFormula.realize_rel₂,
-    BoundedFormula.realize_bdEqual, BoundedFormula.realize_inf, BoundedFormula.realize_not,
-    Term.realize_var, Sum.elim_inr]
+  simp [Sentence.Realize, Formula.Realize, binarySentence]
   rfl
 
-private theorem unary_model : @Sentence.Realize _ ℕ (oneRelStructure marker) unarySentence := by
-  letI := oneRelStructure marker
-  exact (unary_realize_iff ℕ).2 ⟨0, fun _ => Iff.rfl⟩
-
-private theorem binary_model : @Sentence.Realize _ ℕ (oneRelStructure arrows) binarySentence := by
-  letI := oneRelStructure arrows
-  exact (binary_realize_iff ℕ).2 ⟨0, fun _ _ => Iff.rfl⟩
-
-private theorem pointed_equiv (X : Type) [Countable X] [Infinite X] (z : X) :
-    ∃ e : ℕ ≃ X, e 0 = z := by
+private theorem pointed (X : Type) [Countable X] [Infinite X] (z : X) : ∃ e : ℕ ≃ X, e 0 = z := by
   classical
-  have h : Cardinal.mk ℕ = Cardinal.mk X :=
-    (Cardinal.mk_eq_aleph0 ℕ).trans (Cardinal.mk_eq_aleph0 X).symm
-  obtain ⟨e⟩ := Cardinal.eq.1 h
+  obtain ⟨e⟩ := nonempty_equiv_of_countable (α := ℕ) (β := X)
   exact ⟨e.trans (_root_.Equiv.swap (e 0) z), by simp⟩
-
-private theorem unary_categorical (X : Type) [Countable X] [Infinite X]
-    [s : (oneRel 1).Structure X] :
-    X ⊨ unarySentence → Nonempty (@Language.Equiv _ ℕ X (oneRelStructure marker) s) := by
-  intro h
-  obtain ⟨z, hz⟩ := (unary_realize_iff X).1 h
-  letI : (oneRel 1).Structure ℕ := oneRelStructure marker
-  obtain ⟨e, he⟩ := pointed_equiv X z
-  refine ⟨{ toEquiv := e, map_fun' := fun f => Empty.elim f, map_rel' := ?_ }⟩
-  rintro n ⟨rfl⟩ a
-  have hvec : (e ∘ a) = ![e (a 0)] := funext fun i => by fin_cases i; rfl
-  change Structure.RelMap (relation 1) (e ∘ a) ↔ marker a
-  rw [hvec, hz, ← he]
-  exact e.injective.eq_iff
-
-private theorem binary_categorical (X : Type) [Countable X] [Infinite X]
-    [s : (oneRel 2).Structure X] :
-    X ⊨ binarySentence → Nonempty (@Language.Equiv _ ℕ X (oneRelStructure arrows) s) := by
-  intro h
-  obtain ⟨z, hz⟩ := (binary_realize_iff X).1 h
-  letI : (oneRel 2).Structure ℕ := oneRelStructure arrows
-  obtain ⟨e, he⟩ := pointed_equiv X z
-  refine ⟨{ toEquiv := e, map_fun' := fun f => Empty.elim f, map_rel' := ?_ }⟩
-  rintro n ⟨rfl⟩ a
-  have hvec : (e ∘ a) = ![e (a 0), e (a 1)] := funext fun i => by fin_cases i <;> rfl
-  change Structure.RelMap (relation 2) (e ∘ a) ↔ arrows a
-  rw [hvec, hz, ← he]
-  exact and_congr e.injective.eq_iff (not_congr e.injective.eq_iff)
-
-private theorem define_arrows (a : Fin 2 → ℕ) :
-    @Formula.Realize _ ℕ (oneRelStructure marker) _ fromUnary a ↔ arrows a := by
-  letI := oneRelStructure marker
-  simp [fromUnary, interpreted_symbol, marker, arrows]
-
-private theorem define_marker (a : Fin 1 → ℕ) :
-    @Formula.Realize _ ℕ (oneRelStructure arrows) _ fromBinary a ↔ marker a := by
-  letI := oneRelStructure arrows
-  simp only [fromBinary, Formula.Realize, BoundedFormula.realize_ex,
-    BoundedFormula.realize_rel₂, Term.realize_var, Sum.elim_inl, Sum.elim_inr,
-    interpreted_symbol, arrows, marker, Matrix.cons_val_zero, Matrix.cons_val_one]
-  change (∃ y : ℕ, a 0 = 0 ∧ a 0 ≠ y) ↔ a 0 = 0
-  exact ⟨fun ⟨_, h, _⟩ => h, fun h => ⟨1, h, by omega⟩⟩
 
 end OMA.S_mo_511107
 
-open OMA.S_mo_511107 in
+open OMA.S_mo_511107 FirstOrder.Language in
 theorem OMA.solution : type_of% @OMA.S_mo_511107.main := by
-  exact ⟨fun _ _ R S => reconstruction R S, unary_model, binary_model,
-    unary_categorical, binary_categorical, define_arrows, define_marker, monoids_differ⟩
+  refine ⟨fun X Y R S => ⟨⟨fun ⟨F, hF⟩ => transfer F hF, fun ⟨e, he⟩ => ?_⟩, fun F hF => ?_,
+    aut_conjugate⟩, ?_, ?_, fun X _ _ s h => ?_, fun X _ _ s h => ?_, fun a => ?_, fun a => ?_, ?_⟩
+  · exact ⟨relabelEquiv e he, fun f g => part_ext fun x y => e.symm.surjective.exists⟩
+  · refine ⟨reconstruct F hF, fun t => ?_⟩
+    obtain ⟨e, he, -⟩ := reconstruct F hF
+    exact ⟨graph_continuous F e he t, graph_continuous F.symm e.symm
+      (fun f x y => by simpa using (he (F.symm f) (e.symm x) (e.symm y)).symm) t⟩
+  · letI := oneRelStructure marker
+    exact (unary_realize_iff ℕ).2 ⟨0, fun _ => Iff.rfl⟩
+  · letI := oneRelStructure arrows
+    exact (binary_realize_iff ℕ).2 ⟨0, fun _ _ => Iff.rfl⟩
+  · letI := oneRelStructure marker
+    obtain ⟨z, hz⟩ := (unary_realize_iff X).1 h
+    obtain ⟨e, he⟩ := pointed X z
+    refine ⟨⟨e, nofun, ?_⟩⟩
+    rintro n ⟨rfl⟩ a
+    have ha : e ∘ a = ![e (a 0)] := funext fun i => by fin_cases i; rfl
+    change Structure.RelMap (relation 1) (e ∘ a) ↔ marker a
+    rw [ha, hz, ← he]
+    exact e.injective.eq_iff
+  · letI := oneRelStructure arrows
+    obtain ⟨z, hz⟩ := (binary_realize_iff X).1 h
+    obtain ⟨e, he⟩ := pointed X z
+    refine ⟨⟨e, nofun, ?_⟩⟩
+    rintro n ⟨rfl⟩ a
+    have ha : e ∘ a = ![e (a 0), e (a 1)] := funext fun i => by fin_cases i <;> rfl
+    change Structure.RelMap (relation 2) (e ∘ a) ↔ arrows a
+    rw [ha, hz, ← he]
+    exact and_congr e.injective.eq_iff (not_congr e.injective.eq_iff)
+  · letI := oneRelStructure marker
+    exact Formula.realize_inf
+  · letI := oneRelStructure arrows
+    exact BoundedFormula.realize_ex.trans ⟨fun ⟨_, h, _⟩ => h,
+      fun h => ⟨1, h, fun e => Nat.zero_ne_one (h.symm.trans e)⟩⟩
+  · rintro ⟨F, hF⟩
+    obtain ⟨e, he⟩ := transfer F hF
+    have h := (he 1 (fun _ => e.symm 0) fun _ => e.symm 1).1
+      ⟨fun _ _ => by simp, fun k r hr s => by
+        obtain ⟨⟨rfl⟩, rfl⟩ := hr
+        exact iff_of_false (fun h => h.2 rfl) fun h => h.2 rfl⟩
+    exact Nat.one_ne_zero ((e.apply_symm_apply 1).symm.trans
+      ((h.2 1 marker ⟨relation 1, rfl⟩ id).1 (e.apply_symm_apply 0)))
