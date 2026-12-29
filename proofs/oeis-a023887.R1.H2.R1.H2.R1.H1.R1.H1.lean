@@ -10,6 +10,4 @@ import OMAReductions.R_oeis_a023887_R1_H2_R1_H2_R1_H1_R1
 theorem OMA.solution : OMA.R_oeis_a023887_R1_H2_R1_H2_R1_H1_R1.H1 := by
   apply Nat.not_prime_of_dvd_of_lt
     (m := 25 * (5 ^ 312) ^ 4 + 25 * (5 ^ 312) ^ 3 + 15 * (5 ^ 312) ^ 2 + 5 * 5 ^ 312 + 1)
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  all_goals decide +kernel

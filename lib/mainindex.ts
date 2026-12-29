@@ -141,8 +141,10 @@ export const MAIN_RULE_FILES = ["tools/lint.py", "tools/large_proofs.txt"] as co
  * with the Lean contract), as "<dir>=<tree or ->;..." in this order: a contract changed or removed between a file's
  * check and the index commit changes it (lib/acceptadmit.ts catalogue_changed) */
 export const MAIN_CATALOGUE_DIRS = ["content/proposals", "content/physics/problems"] as const;
-export const MAIN_FLAGGED_MAX = 5000;
-export const MAIN_FLAGGED_MAX_BYTES = 200_000;
+// (7,812 ids, 111,806 bytes on 28 Dec 2026: past the former 5,000 ids, so every new proof was deferred flags_unknown. The bytes
+// stay well under QUEUE_BODY_MAX, 512,000, on a chunk of their own.) The same two numbers as tools/main_sync.py.
+export const MAIN_FLAGGED_MAX = 25_000;
+export const MAIN_FLAGGED_MAX_BYTES = 380_000;
 const FLAG_ID_RE = /^[A-Za-z0-9_.'-]{1,128}$/;
 /** A sync body's facts (null: none sent, or not one: never a reason to refuse the chunk, whose index is what counts). */
 export function parseMainFacts(v: unknown): MainFacts | null {

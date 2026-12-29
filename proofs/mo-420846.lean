@@ -1,47 +1,57 @@
 import OMAStatements.S_mo_420846
-import Mathlib
+import Mathlib.Data.List.Sort
+import Mathlib.Data.Finset.Card
+import Mathlib.Algebra.BigOperators.Group.List.Basic
+import Mathlib.Tactic.Tauto
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 namespace OMA.Mo420846
 open OMA.S_mo_420846
 
-private abbrev Inc (A : List Nat) := A.Pairwise (· < ·)
-private abbrev Bdd (N : Nat) (A : List Nat) := ∀ x ∈ A, x < N
-private def C (N : Nat) (A : List Nat) :=
+abbrev Row := List ℕ
+
+variable {N x d : ℕ} {A B : Row} {S T : LusztigSymbol}
+
+abbrev Inc (A : Row) := A.Pairwise (· < ·)
+abbrev Bdd (N : ℕ) (A : Row) := ∀ x ∈ A, x < N
+def C (N : ℕ) (A : Row) :=
   (List.range N).filter fun y => !(N - 1 - y ∈ A)
-private def up (A : List Nat) := A.map (· + 1)
-private def parts (A : List Nat) :=
+def up (A : Row) := A.map (· + 1)
+def parts (A : Row) :=
   (A.zipIdx.map fun p => p.1 - p.2).reverse
 
-private theorem eqRow {A B : List Nat} (ha : Inc A) (hb : Inc B)
+lemma eqRow (ha : Inc A) (hb : Inc B)
     (h : ∀ x, x ∈ A ↔ x ∈ B) : A = B :=
   List.Pairwise.eq_of_mem_iff ha hb h
 
-private theorem memC {N x : Nat} {A : List Nat} :
+lemma memC :
     x ∈ C N A ↔ x < N ∧ N - 1 - x ∉ A := by
   simp [C]
 
-private theorem incC (N : Nat) (A : List Nat) : Inc (C N A) :=
+lemma incC (N : ℕ) (A : Row) : Inc (C N A) :=
   List.pairwise_lt_range.filter _
 
-private theorem bddC (N : Nat) (A : List Nat) : Bdd N (C N A) :=
+lemma bddC (N : ℕ) (A : Row) : Bdd N (C N A) :=
   fun _ h => (memC.mp h).1
 
-private theorem incUp {A : List Nat} (h : Inc A) : Inc (up A) := by
+lemma incUp (h : Inc A) : Inc (up A) := by
   simpa [up, List.pairwise_map] using h
 
-private theorem incShift {A : List Nat} (h : Inc A) : Inc (shiftRow A) := by
+lemma incShift (h : Inc A) : Inc (shiftRow A) := by
   simpa [shiftRow, List.pairwise_cons, List.pairwise_map] using h
 
-private theorem memUp {A : List Nat} {x : Nat} :
+lemma memUp :
     x ∈ up A ↔ 0 < x ∧ x - 1 ∈ A := by
   cases x <;> simp [up, List.mem_map]
 
-private theorem memShift {A : List Nat} {x : Nat} :
+lemma memShift :
     x ∈ shiftRow A ↔ x = 0 ∨ x - 1 ∈ A := by
   change x ∈ 0 :: up A ↔ _
   cases x <;> simp [memUp]
 
-private theorem cTwice {N : Nat} {A : List Nat} (ha : Inc A) (hb : Bdd N A) :
+lemma cTwice (ha : Inc A) (hb : Bdd N A) :
     C N (C N A) = A := by
   apply eqRow (incC _ _) ha
   intro x
@@ -51,7 +61,7 @@ private theorem cTwice {N : Nat} {A : List Nat} (ha : Inc A) (hb : Bdd N A) :
     simp [memC, hx, h₁, h₂]
   · simp [memC, hx, show x ∉ A from fun h => hx (hb x h)]
 
-private theorem cStep {N : Nat} {A : List Nat} (hb : Bdd N A) :
+lemma cStep (hb : Bdd N A) :
     C (N + 1) A = shiftRow (C N A) := by
   apply eqRow (incC _ _) (incShift (incC _ _))
   intro x
@@ -62,7 +72,7 @@ private theorem cStep {N : Nat} {A : List Nat} (hb : Bdd N A) :
     rw [show N - (x + 1) = N - 1 - x by omega]
     simp
 
-private theorem cAppend {N : Nat} {A : List Nat} :
+lemma cAppend :
     C (N + 1) (A ++ [N]) = up (C N A) := by
   apply eqRow (incC _ _) (incUp (incC _ _))
   intro x
@@ -77,7 +87,7 @@ private theorem cAppend {N : Nat} {A : List Nat} :
       simp [h, h', show x + 1 < N + 1 by omega]
     · simp [h, show ¬ x + 1 < N + 1 by omega]
 
-private theorem cShift {N : Nat} {A : List Nat} :
+lemma cShift :
     C (N + 1) (shiftRow A) = C N A := by
   apply eqRow (incC _ _) (incC _ _)
   intro x
@@ -87,7 +97,7 @@ private theorem cShift {N : Nat} {A : List Nat} :
   · simp [h, show x < N + 1 by omega, show N - x ≠ 0 by omega]
   · simp [h, show N - x = 0 by omega]
 
-private theorem splitRow {N : Nat} {A : List Nat} (ha : Inc A) (hb : Bdd (N + 1) A) :
+lemma splitRow (ha : Inc A) (hb : Bdd (N + 1) A) :
     Bdd N A ∨ ∃ B, Inc B ∧ Bdd N B ∧ A = B ++ [N] := by
   by_cases h : N ∈ A
   · obtain ⟨B, D, rfl⟩ := List.append_of_mem h
@@ -105,14 +115,14 @@ private theorem splitRow {N : Nat} {A : List Nat} (ha : Inc A) (hb : Bdd (N + 1)
     exact htail x hx N (by simp)
   · exact Or.inl fun x hx => by have := hb x hx; have : x ≠ N := fun e => h (e ▸ hx); omega
 
-private theorem lenParts (A : List Nat) : (parts A).length = A.length := by
+lemma lenParts (A : Row) : (parts A).length = A.length := by
   simp [parts]
 
-private theorem partsAppend (A : List Nat) (x : Nat) :
+lemma partsAppend (A : Row) (x : ℕ) :
     parts (A ++ [x]) = (x - A.length) :: parts A := by
   simp [parts, List.zipIdx_append]
 
-private theorem incIndex {A : List Nat} (h : Inc A) (i : Nat) (hi : i < A.length) :
+lemma incIndex (h : Inc A) (i : ℕ) (hi : i < A.length) :
     i ≤ A[i] := by
   induction i with
   | zero => omega
@@ -122,7 +132,7 @@ private theorem incIndex {A : List Nat} (h : Inc A) (i : Nat) (hi : i < A.length
     have hlt : A[i] < A[i+1] := List.pairwise_iff_getElem.mp h i (i+1) h' hi (by omega)
     omega
 
-private theorem partsMap {A : List Nat} (h : Inc A) :
+lemma partsMap (h : Inc A) :
     parts (up A) = (parts A).map (· + 1) := by
   unfold parts
   rw [List.map_reverse]
@@ -134,7 +144,7 @@ private theorem partsMap {A : List Nat} (h : Inc A) :
     have := incIndex h i (by simpa [up] using h₁)
     omega
 
-private theorem partsShift (A : List Nat) :
+lemma partsShift (A : Row) :
     parts (shiftRow A) = parts A ++ [0] := by
   simp only [parts, shiftRow, List.zipIdx_cons', List.map_cons, List.reverse_cons]
   congr 1
@@ -144,11 +154,11 @@ private theorem partsShift (A : List Nat) :
     simp [List.getElem_zipIdx, Nat.add_comm]
     omega
 
-private theorem partitionParts (A : List Nat) :
+lemma partitionParts (A : Row) :
     rowToPartition A = (parts A).filter (· > 0) := by
   simp [rowToPartition, parts, List.filter_reverse]
 
-private theorem partsBound {N : Nat} {A : List Nat} (ha : Inc A) (hb : Bdd N A) :
+lemma partsBound (ha : Inc A) (hb : Bdd N A) :
     A.length ≤ N ∧ (∀ x ∈ parts A, x ≤ N - A.length) ∧
       (parts A).Pairwise (· ≥ ·) := by
   induction N generalizing A with
@@ -170,7 +180,7 @@ private theorem partsBound {N : Nat} {A : List Nat} (ha : Inc A) (hb : Bdd N A) 
       · have := h₂ x hx
         omega
 
-private theorem countParts (A : List Nat) (j : Nat) :
+lemma countParts (A : Row) (j : ℕ) :
     (rowToPartition A).countP (· > j) = (parts A).countP (· > j) := by
   rw [partitionParts, List.countP_filter]
   apply List.countP_congr
@@ -179,24 +189,24 @@ private theorem countParts (A : List Nat) (j : Nat) :
   · simp [h, show x > 0 by omega]
   · simp [h]
 
-private theorem sumFilter (P : List Nat) :
+lemma sumFilter (P : Row) :
     (P.filter (· > 0)).sum = P.sum := by
   induction P with
   | nil => rfl
   | cons x P ih =>
     cases x <;> simp [ih]
 
-private theorem sumParts (A : List Nat) : (rowToPartition A).sum = (parts A).sum := by
+lemma sumParts (A : Row) : (rowToPartition A).sum = (parts A).sum := by
   rw [partitionParts, sumFilter]
 
-private theorem sumUp (A : List Nat) : (up A).sum = A.sum + A.length := by
+lemma sumUp (A : Row) : (up A).sum = A.sum + A.length := by
   induction A with
   | nil => rfl
   | cons x A ih =>
     change x + 1 + (up A).sum = x + A.sum + (A.length + 1)
     omega
 
-private theorem columns {N : Nat} {A : List Nat} (ha : Inc A) (hb : Bdd N A) :
+lemma columns (ha : Inc A) (hb : Bdd N A) :
     (C N A).length + A.length = N ∧
     parts (C N A) = (List.range (N - A.length)).map
       (fun j => (parts A).countP (· > j)) ∧
@@ -240,14 +250,14 @@ private theorem columns {N : Nat} {A : List Nat} (ha : Inc A) (hb : Bdd N A) :
         simp only [List.sum_cons]
         omega
 
-private theorem filterRange {m n : Nat} (h : m ≤ n) :
+lemma filterRange {m n : ℕ} (h : m ≤ n) :
     (List.range n).filter (· < m) = List.range m := by
   apply eqRow (List.pairwise_lt_range.filter _) List.pairwise_lt_range
   intro x
   simp only [List.mem_filter, List.mem_range, decide_eq_true_eq]
   omega
 
-private theorem transpose {N : Nat} {A : List Nat} (ha : Inc A) (hb : Bdd N A) :
+lemma transpose (ha : Inc A) (hb : Bdd N A) :
     rowToPartition (C N A) = conjPartition (rowToPartition A) := by
   rw [partitionParts (C N A), (columns ha hb).2.1]
   simp_rw [← countParts]
@@ -284,7 +294,7 @@ private theorem transpose {N : Nat} {A : List Nat} (ha : Inc A) (hb : Bdd N A) :
       (fun j => decide (0 < (m :: P).countP (· > j)))).map _ = _
     rw [e, filterRange (hb' m (he.symm ▸ List.mem_cons_self))]
 
-private theorem partsInj {A B : List Nat} (ha : Inc A) (hb : Inc B)
+lemma partsInj (ha : Inc A) (hb : Inc B)
     (h : parts A = parts B) : A = B := by
   have he := congrArg List.reverse h
   simp only [parts, List.reverse_reverse] at he
@@ -292,13 +302,13 @@ private theorem partsInj {A B : List Nat} (ha : Inc A) (hb : Inc B)
   · have := congrArg List.length h
     simpa [lenParts] using this
   · intro i h₁ h₂
-    have hh := congrArg (fun l : List Nat => l[i]!) he
+    have hh := congrArg (fun l : Row => l[i]!) he
     have := incIndex ha i h₁
     have := incIndex hb i h₂
     simp [List.getElem_zipIdx, h₁, h₂] at hh
     omega
 
-private theorem unfilter {P Q : List Nat} (hp : P.Pairwise (· ≥ ·))
+lemma unfilter {P Q : Row} (hp : P.Pairwise (· ≥ ·))
     (hq : Q.Pairwise (· ≥ ·)) (hl : P.length = Q.length)
     (hf : P.filter (· > 0) = Q.filter (· > 0)) : P = Q := by
   induction P generalizing Q with
@@ -307,7 +317,7 @@ private theorem unfilter {P Q : List Nat} (hp : P.Pairwise (· ≥ ·))
     cases Q with
     | nil => simp at hl
     | cons q Q =>
-      have hz (R : List Nat) (h : (0 :: R).Pairwise (· ≥ ·)) :
+      have hz (R : Row) (h : (0 :: R).Pairwise (· ≥ ·)) :
           R = List.replicate R.length 0 := by
         apply List.ext_getElem
         · simp
@@ -325,18 +335,18 @@ private theorem unfilter {P Q : List Nat} (hp : P.Pairwise (· ≥ ·))
       · simp at hf hl
         rw [hf.1, ih (List.pairwise_cons.mp hp).2 (List.pairwise_cons.mp hq).2 hl hf.2]
 
-private def D (N : Nat) (S : LusztigSymbol) : LusztigSymbol :=
+def D (N : ℕ) (S : LusztigSymbol) : LusztigSymbol :=
   ⟨C N S.bot, C N S.top⟩
 
-private abbrev Fits (N : Nat) (S : LusztigSymbol) := Bdd N S.top ∧ Bdd N S.bot
+abbrev Fits (N : ℕ) (S : LusztigSymbol) := Bdd N S.top ∧ Bdd N S.bot
 
-private theorem validD (N : Nat) (S : LusztigSymbol) : IsValidSymbol (D N S) :=
+lemma validD (N : ℕ) (S : LusztigSymbol) : IsValidSymbol (D N S) :=
   ⟨incC _ _, incC _ _⟩
 
-private theorem fitsD (N : Nat) (S : LusztigSymbol) : Fits N (D N S) :=
+lemma fitsD (N : ℕ) (S : LusztigSymbol) : Fits N (D N S) :=
   ⟨bddC _ _, bddC _ _⟩
 
-private theorem foldBound (A : List Nat) (k n : Nat) :
+lemma foldBound (A : Row) (k n : ℕ) :
     A.foldl max k ≤ n ↔ k ≤ n ∧ ∀ x ∈ A, x ≤ n := by
   induction A generalizing k with
   | nil => simp
@@ -344,33 +354,33 @@ private theorem foldBound (A : List Nat) (k n : Nat) :
     simp only [List.foldl_cons, ih, max_le_iff, List.forall_mem_cons]
     tauto
 
-private theorem fitsMax (N : Nat) (S : LusztigSymbol) :
+lemma fitsMax (N : ℕ) (S : LusztigSymbol) :
     Fits (N + 1) S ↔ symbolMax S ≤ N := by
-  simp [Fits, Bdd, symbolMax, foldBound]
+  simp [Fits, Bdd, symbolMax, foldBound, Nat.lt_succ_iff]
 
-private theorem canonical (S : LusztigSymbol) :
+lemma canonical (S : LusztigSymbol) :
     dualSymbol S = D (symbolMax S + 1) S := by
   simp [dualSymbol, dualSymbolAt, D, C, compRevRow]
 
-private theorem fitsCanonical (S : LusztigSymbol) : Fits (symbolMax S + 1) S :=
+lemma fitsCanonical (S : LusztigSymbol) : Fits (symbolMax S + 1) S :=
   (fitsMax _ _).mpr le_rfl
 
-private theorem dTwice {N : Nat} {S : LusztigSymbol} (hs : IsValidSymbol S)
+lemma dTwice (hs : IsValidSymbol S)
     (hf : Fits N S) : D N (D N S) = S := by
   cases S
   simp [D, cTwice hs.1 hf.1, cTwice hs.2 hf.2]
 
-private theorem dStep {N : Nat} {S : LusztigSymbol} (h : Fits N S) :
+lemma dStep (h : Fits N S) :
     D (N + 1) S = shift (D N S) := by
   simp [D, shift, cStep h.1, cStep h.2]
 
-private theorem dShift {N : Nat} (S : LusztigSymbol) :
+lemma dShift (S : LusztigSymbol) :
     D (N + 1) (shift S) = D N S := by
   simp [D, shift, cShift]
 
-private theorem shiftFits {N : Nat} {S : LusztigSymbol} (h : Fits N S) :
+lemma shiftFits (h : Fits N S) :
     Fits (N + 1) (shift S) := by
-  have f {A : List Nat} (hh : Bdd N A) : Bdd (N + 1) (shiftRow A) := by
+  have f {A : Row} (hh : Bdd N A) : Bdd (N + 1) (shiftRow A) := by
     intro x hx
     rcases memShift.mp hx with rfl | hx
     · omega
@@ -378,29 +388,29 @@ private theorem shiftFits {N : Nat} {S : LusztigSymbol} (h : Fits N S) :
       omega
   exact ⟨f h.1, f h.2⟩
 
-private theorem validShift {S : LusztigSymbol} (h : IsValidSymbol S) :
+lemma validShift (h : IsValidSymbol S) :
     IsValidSymbol (shift S) := ⟨incShift h.1, incShift h.2⟩
 
-private theorem iterAdd (a b : Nat) (S : LusztigSymbol) :
+lemma iterAdd (a b : ℕ) (S : LusztigSymbol) :
     shiftIter (a + b) S = shiftIter b (shiftIter a S) := by
   induction b with
   | zero => rfl
   | succ b ih => rw [Nat.add_succ, shiftIter, shiftIter, ih]
 
-private theorem eqvRefl (S : LusztigSymbol) : ShiftEquiv S S := ⟨0, 0, rfl⟩
+lemma eqvRefl (S : LusztigSymbol) : ShiftEquiv S S := ⟨0, 0, rfl⟩
 
-private theorem eqvSymm {S T : LusztigSymbol} (h : ShiftEquiv S T) : ShiftEquiv T S := by
+lemma eqvSymm (h : ShiftEquiv S T) : ShiftEquiv T S := by
   obtain ⟨a, b, e⟩ := h
   exact ⟨b, a, e.symm⟩
 
-private theorem eqvTrans {S T U : LusztigSymbol} (h : ShiftEquiv S T)
+lemma eqvTrans {S T U : LusztigSymbol} (h : ShiftEquiv S T)
     (j : ShiftEquiv T U) : ShiftEquiv S U := by
   obtain ⟨a, b, e⟩ := h
   obtain ⟨c, d, f⟩ := j
   refine ⟨a + c, d + b, ?_⟩
   rw [iterAdd, e, ← iterAdd, Nat.add_comm b c, iterAdd, f, ← iterAdd]
 
-private theorem dCut {N : Nat} {S : LusztigSymbol} (h : Fits N S) (k : Nat) :
+lemma dCut (h : Fits N S) (k : ℕ) :
     D (N + k) S = shiftIter k (D N S) := by
   induction k with
   | zero => rfl
@@ -408,7 +418,7 @@ private theorem dCut {N : Nat} {S : LusztigSymbol} (h : Fits N S) (k : Nat) :
     rw [Nat.add_succ, dStep, shiftIter, ih]
     exact ⟨fun x hx => by have := h.1 x hx; omega, fun x hx => by have := h.2 x hx; omega⟩
 
-private theorem dEqv {N : Nat} {S : LusztigSymbol} (h : Fits (N + 1) S) :
+lemma dEqv (h : Fits (N + 1) S) :
     ShiftEquiv (D (N + 1) S) (dualSymbol S) := by
   rw [canonical]
   have hl := (fitsMax _ _).mp h
@@ -417,36 +427,36 @@ private theorem dEqv {N : Nat} {S : LusztigSymbol} (h : Fits (N + 1) S) :
   congr 1
   omega
 
-private theorem dOneShift (S : LusztigSymbol) :
+lemma dOneShift (S : LusztigSymbol) :
     ShiftEquiv (dualSymbol (shift S)) (dualSymbol S) := by
   have h := dEqv (shiftFits (fitsCanonical S))
   rw [dShift, ← canonical] at h
   exact eqvSymm h
 
-private theorem dIter (k : Nat) (S : LusztigSymbol) :
+lemma dIter (k : ℕ) (S : LusztigSymbol) :
     ShiftEquiv (dualSymbol (shiftIter k S)) (dualSymbol S) := by
   induction k with
   | zero => exact eqvRefl _
   | succ k ih => exact eqvTrans (dOneShift _) ih
 
-private theorem dRespects {S T : LusztigSymbol} (h : ShiftEquiv S T) :
+lemma dRespects (h : ShiftEquiv S T) :
     ShiftEquiv (dualSymbol S) (dualSymbol T) := by
   obtain ⟨a, b, e⟩ := h
   have ha := dIter a S
   rw [e] at ha
   exact eqvTrans (eqvSymm ha) (dIter b T)
 
-private theorem dualTwice {S : LusztigSymbol} (h : IsValidSymbol S) :
+lemma dualTwice (h : IsValidSymbol S) :
     ShiftEquiv (dualSymbol (dualSymbol S)) S := by
   rw [canonical S]
   have he := dEqv (fitsD (symbolMax S + 1) S)
   rw [dTwice h (fitsCanonical S)] at he
   exact eqvSymm he
 
-private theorem shiftInj {S T : LusztigSymbol} (h : shift S = shift T) : S = T := by
-  have aux {A B : List Nat} (h : shiftRow A = shiftRow B) : A = B := by
-    have e (x : Nat) : x + 1 - 1 = x := by omega
-    have hh := congrArg (fun l : List Nat => l.map (· - 1)) h
+lemma shiftInj (h : shift S = shift T) : S = T := by
+  have aux {A B : Row} (h : shiftRow A = shiftRow B) : A = B := by
+    have e (x : ℕ) : x + 1 - 1 = x := by omega
+    have hh := congrArg (fun l : Row => l.map (· - 1)) h
     change (shiftRow A).map (· - 1) = (shiftRow B).map (· - 1) at hh
     simpa [shiftRow, List.map_map, Function.comp_def, e] using hh
   cases S
@@ -454,20 +464,20 @@ private theorem shiftInj {S T : LusztigSymbol} (h : shift S = shift T) : S = T :
   simp only [shift, LusztigSymbol.mk.injEq] at h ⊢
   exact ⟨aux h.1, aux h.2⟩
 
-private theorem iterInj {S T : LusztigSymbol} (k : Nat) (h : shiftIter k S = shiftIter k T) :
+lemma iterInj (k : ℕ) (h : shiftIter k S = shiftIter k T) :
     S = T := by
   induction k with
   | zero => exact h
   | succ k ih => exact ih (shiftInj h)
 
-private theorem iterLen (k : Nat) (S : LusztigSymbol) :
+lemma iterLen (k : ℕ) (S : LusztigSymbol) :
     (shiftIter k S).top.length = S.top.length + k ∧
     (shiftIter k S).bot.length = S.bot.length + k := by
   induction k with
   | zero => simp [shiftIter]
   | succ k ih => simp [shiftIter, shift, shiftRow, ih, Nat.add_assoc]
 
-private theorem eqOfEqv {S T : LusztigSymbol} (h : ShiftEquiv S T)
+lemma eqOfEqv (h : ShiftEquiv S T)
     (hl : S.top.length + S.bot.length = T.top.length + T.bot.length) : S = T := by
   obtain ⟨a, b, e⟩ := h
   obtain ⟨ha, ha'⟩ := iterLen a S
@@ -478,28 +488,28 @@ private theorem eqOfEqv {S T : LusztigSymbol} (h : ShiftEquiv S T)
   subst b
   exact iterInj a e
 
-private theorem iterValid {S : LusztigSymbol} (h : IsValidSymbol S) (k : Nat) :
+lemma iterValid (h : IsValidSymbol S) (k : ℕ) :
     IsValidSymbol (shiftIter k S) := by
   induction k with
   | zero => exact h
   | succ k ih => exact validShift ih
 
-private theorem iterParts (k : Nat) (S : LusztigSymbol) :
+lemma iterParts (k : ℕ) (S : LusztigSymbol) :
     rowToPartition (shiftIter k S).top = rowToPartition S.top ∧
     rowToPartition (shiftIter k S).bot = rowToPartition S.bot := by
-  have hh (A : List Nat) : rowToPartition (shiftRow A) = rowToPartition A := by
+  have hh (A : Row) : rowToPartition (shiftRow A) = rowToPartition A := by
     simp [partitionParts, partsShift, List.filter_append]
   induction k with
   | zero => exact ⟨rfl, rfl⟩
   | succ k ih => simpa [shiftIter, shift, hh] using ih
 
-private theorem iterDef (k : Nat) (S : LusztigSymbol) :
+lemma iterDef (k : ℕ) (S : LusztigSymbol) :
     signedDefect (shiftIter k S) = signedDefect S := by
   unfold signedDefect
   rw [(iterLen k S).1, (iterLen k S).2]
   omega
 
-private theorem classify {S T : LusztigSymbol} (hs : IsValidSymbol S) (ht : IsValidSymbol T) :
+lemma classify (hs : IsValidSymbol S) (ht : IsValidSymbol T) :
     ShiftEquiv S T ↔ signedDefect S = signedDefect T ∧
       rowToPartition S.top = rowToPartition T.top ∧ rowToPartition S.bot = rowToPartition T.bot := by
   constructor
@@ -510,9 +520,9 @@ private theorem classify {S T : LusztigSymbol} (hs : IsValidSymbol S) (ht : IsVa
   · rintro ⟨hd, hp, hq⟩
     let a := T.top.length - S.top.length
     let b := S.top.length - T.top.length
-    have same {A B : List Nat} (ha : Inc A) (hb : Inc B) (hl : A.length = B.length)
+    have same {A B : Row} (ha : Inc A) (hb : Inc B) (hl : A.length = B.length)
         (hp : rowToPartition A = rowToPartition B) : A = B := by
-      have bound {L : List Nat} : Bdd (L.foldl max 0 + 1) L := by
+      have bound {L : Row} : Bdd (L.foldl max 0 + 1) L := by
         intro x hx
         have := ((foldBound L 0 _).mp le_rfl).2 x hx
         omega
@@ -528,19 +538,19 @@ private theorem classify {S T : LusztigSymbol} (hs : IsValidSymbol S) (ht : IsVa
       (by simpa only [(iterParts a S).2, (iterParts b T).2] using hq)
     exact congrArg₂ LusztigSymbol.mk h₁ h₂
 
-private def tri (n : Nat) := (List.range n).sum
+def tri (n : ℕ) := (List.range n).sum
 
-private theorem triStep (n : Nat) : tri (n + 1) = tri n + n := by
+lemma triStep (n : ℕ) : tri (n + 1) = tri n + n := by
   simp [tri, List.range_succ, List.sum_append]
 
-private theorem triDouble (n : Nat) : 2 * tri n + n = n ^ 2 := by
+lemma triDouble (n : ℕ) : 2 * tri n + n = n ^ 2 := by
   induction n with
   | zero => rfl
   | succ n ih =>
     rw [triStep]
     nlinarith only [ih]
 
-private theorem rowSum {N : Nat} {A : List Nat} (ha : Inc A) (hb : Bdd N A) :
+lemma rowSum (ha : Inc A) (hb : Bdd N A) :
     A.sum = (parts A).sum + tri A.length := by
   induction N generalizing A with
   | zero =>
@@ -556,24 +566,16 @@ private theorem rowSum {N : Nat} {A : List Nat} (ha : Inc A) (hb : Bdd N A) :
         List.length_append, List.length_singleton, triStep]
       omega
 
-private theorem squareMod (n : Nat) : n ^ 2 % 4 = n % 2 := by
-  let k := n / 2
-  let r := n % 2
-  have h : n = 2 * k + r := by dsimp [k, r]; omega
-  have e : n ^ 2 = 4 * (k ^ 2 + k * r) + r ^ 2 := by rw [h]; ring
-  change n ^ 2 % 4 = r
-  have hr : r < 2 := by dsimp [r]; omega
-  have er : r ^ 2 = r := by interval_cases r <;> rfl
-  omega
+lemma squareMod (n : ℕ) : n ^ 2 % 4 = n % 2 := by
+  rw [Nat.pow_mod, ← Nat.mod_mod_of_dvd n (by decide : 2 ∣ 4)]
+  have := Nat.mod_lt n (by decide : 0 < 4)
+  interval_cases h : n%4 <;> decide
 
-private theorem rankBase {a b : Nat} (h : b ≤ a) :
+lemma rankBase {a b : ℕ} (h : b ≤ a) :
     tri a + tri b = (a + b - 1) ^ 2 / 4 + (a - b) ^ 2 / 4 := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
   by_cases hz : b + d + b = 0
-  · have : b = 0 := by omega
-    have : d = 0 := by omega
-    subst b
-    subst d
+  · obtain ⟨rfl,rfl⟩ : b=0 ∧ d=0 := by omega
     decide
   · let w := b + d + b - 1
     have hw : w + 1 = b + d + b := by dsimp [w]; omega
@@ -589,7 +591,7 @@ private theorem rankBase {a b : Nat} (h : b ≤ a) :
       nlinarith only [hp, hw, triDouble (b + d), triDouble b]
     omega
 
-private theorem rankFormula {S : LusztigSymbol} (hs : IsValidSymbol S) :
+lemma rankFormula (hs : IsValidSymbol S) :
     rank S = (rowToPartition S.top).sum + (rowToPartition S.bot).sum + defect S ^ 2 / 4 := by
   have hf := fitsCanonical S
   rw [rank, rowSum hs.1 hf.1, rowSum hs.2 hf.2, sumParts, sumParts]
@@ -603,7 +605,7 @@ private theorem rankFormula {S : LusztigSymbol} (hs : IsValidSymbol S) :
     rw [Nat.add_comm S.bot.length S.top.length] at he
     omega
 
-private theorem defectD {N : Nat} {S : LusztigSymbol} (hs : IsValidSymbol S) (hf : Fits N S) :
+lemma defectD (hs : IsValidSymbol S) (hf : Fits N S) :
     signedDefect (D N S) = signedDefect S ∧ defect (D N S) = defect S := by
   have h₁ := (columns hs.1 hf.1).1
   have h₂ := (columns hs.2 hf.2).1
@@ -615,27 +617,27 @@ private theorem defectD {N : Nat} {S : LusztigSymbol} (hs : IsValidSymbol S) (hf
     change (if (C N S.bot).length ≥ (C N S.top).length then _ else _) = _
     split <;> split <;> simp only [D] at * <;> omega
 
-private theorem rankD {N : Nat} {S : LusztigSymbol} (hs : IsValidSymbol S) (hf : Fits N S) :
+lemma rankD (hs : IsValidSymbol S) (hf : Fits N S) :
     rank (D N S) = rank S := by
   rw [rankFormula (validD _ _), rankFormula hs, (defectD hs hf).2]
   simp only [D, sumParts, (columns hs.1 hf.1).2.2, (columns hs.2 hf.2).2.2]
   omega
 
-private def hookList (A B : List Nat) (d : Nat) :=
+def hookList (A B : Row) (d : ℕ) :=
   A.filter fun x => d ≤ x && !(x - d ∈ B)
 
-private theorem memHook {A B : List Nat} {d x : Nat} :
+lemma memHook {d x : ℕ} :
     x ∈ (hookList A B d).toFinset ↔ x ∈ A ∧ d ≤ x ∧ x - d ∉ B := by
   simp [hookList]
 
-private theorem hookDual {N d : Nat} {A B : List Nat}
+lemma hookDual {A B : Row}
     (ha : Inc A) (ba : Bdd N A) (bb : Bdd N B) :
     (hookList A B d).length = (hookList (C N B) (C N A) d).length := by
   have h₁ : (hookList A B d).Nodup := ha.nodup.filter _
   have h₂ : (hookList (C N B) (C N A) d).Nodup := (incC N B).nodup.filter _
   rw [← List.toFinset_card_of_nodup h₁, ← List.toFinset_card_of_nodup h₂]
-  let f (x : Nat) := N - 1 - (x - d)
-  have fProp {U V : List Nat} {x : Nat} (hu : Bdd N U)
+  let f (x : ℕ) := N - 1 - (x - d)
+  have fProp {U V : Row} {x : ℕ} (hu : Bdd N U)
       (hx : x ∈ (hookList U V d).toFinset) :
       f x ∈ (hookList (C N V) (C N U) d).toFinset ∧ f (f x) = x := by
     obtain ⟨hx, hd, hm⟩ := memHook.mp hx
@@ -653,7 +655,7 @@ private theorem hookDual {N d : Nat} {A B : List Nat}
   · exact fun _ hx => (fProp ba hx).1
   · intro y hy
     have hh := (fProp (bddC N B) hy).1
-    have tc {R : List Nat} (hr : Bdd N R) {x : Nat} :
+    have tc {R : Row} (hr : Bdd N R) {x : ℕ} :
         x ∈ C N (C N R) ↔ x ∈ R := by
       by_cases h : x < N
       · have h₁ : N - 1 - x < N := by omega
@@ -665,32 +667,32 @@ private theorem hookDual {N d : Nat} {A B : List Nat}
   · exact fun _ hx => (fProp ba hx).2
   · exact fun _ hy => (fProp (bddC _ _) hy).2
 
-private theorem hookCount {N : Nat} {S : LusztigSymbol} (hs : IsValidSymbol S) (hf : Fits N S)
-    (d : Nat) : countHooks (D N S) d = countHooks S d := by
+lemma hookCount (hs : IsValidSymbol S) (hf : Fits N S)
+    (d : ℕ) : countHooks (D N S) d = countHooks S d := by
   simp only [countHooks, D, List.countP_eq_length_filter]
   change (hookList (C N S.bot) (C N S.bot) d).length +
     (hookList (C N S.top) (C N S.top) d).length =
     (hookList S.top S.top d).length + (hookList S.bot S.bot d).length
   rw [← hookDual hs.1 hf.1 hf.1, ← hookDual hs.2 hf.2 hf.2, Nat.add_comm]
 
-private theorem cohookCount {N : Nat} {S : LusztigSymbol} (hs : IsValidSymbol S) (hf : Fits N S)
-    (d : Nat) : countCohooks (D N S) d = countCohooks S d := by
+lemma cohookCount (hs : IsValidSymbol S) (hf : Fits N S)
+    (d : ℕ) : countCohooks (D N S) d = countCohooks S d := by
   simp only [countCohooks, D, List.countP_eq_length_filter]
   change (hookList (C N S.bot) (C N S.top) d).length +
     (hookList (C N S.top) (C N S.bot) d).length =
     (hookList S.top S.bot d).length + (hookList S.bot S.top d).length
   rw [← hookDual hs.1 hf.1 hf.2, ← hookDual hs.2 hf.2 hf.1]
 
-private theorem conjTwice {N : Nat} {A : List Nat} (ha : Inc A) (hf : Bdd N A) :
+lemma conjTwice (ha : Inc A) (hf : Bdd N A) :
     conjPartition (conjPartition (rowToPartition A)) = rowToPartition A := by
   rw [← transpose ha hf, ← transpose (incC N A) (bddC N A), cTwice ha hf]
 
-private theorem dParts {N : Nat} {S : LusztigSymbol} (hs : IsValidSymbol S) (hf : Fits N S) :
+lemma dParts (hs : IsValidSymbol S) (hf : Fits N S) :
     rowToPartition (D N S).top = conjPartition (rowToPartition S.bot) ∧
     rowToPartition (D N S).bot = conjPartition (rowToPartition S.top) :=
   ⟨transpose hs.2 hf.2, transpose hs.1 hf.1⟩
 
-private theorem ordered {S : LusztigSymbol} (h : IsValidSymbol S) :
+lemma ordered (h : IsValidSymbol S) :
     ShiftEquiv (dualSymbol S) S ↔ rowToPartition S.bot = conjPartition (rowToPartition S.top) := by
   rw [canonical, classify (validD _ _) h]
   obtain ⟨hp, hq⟩ := dParts h (fitsCanonical S)
@@ -701,7 +703,7 @@ private theorem ordered {S : LusztigSymbol} (h : IsValidSymbol S) :
   · intro he
     exact ⟨by rw [he, conjTwice h.1 (fitsCanonical S).1], he.symm⟩
 
-private theorem eqvFixed {N : Nat} {S : LusztigSymbol} (h : Fits N S) :
+lemma eqvFixed (h : Fits N S) :
     ShiftEquiv (D N S) (dualSymbol S) := by
   have hh : Fits (N + 1) S :=
     ⟨fun x hx => by have := h.1 x hx; omega, fun x hx => by have := h.2 x hx; omega⟩
@@ -709,14 +711,14 @@ private theorem eqvFixed {N : Nat} {S : LusztigSymbol} (h : Fits N S) :
   rw [dStep h] at h'
   exact eqvTrans ⟨1, 0, rfl⟩ h'
 
-private theorem totalD {N : Nat} {S : LusztigSymbol} (hs : IsValidSymbol S) (hf : Fits N S) :
+lemma totalD (hs : IsValidSymbol S) (hf : Fits N S) :
     (D N S).top.length + (D N S).bot.length + (S.top.length + S.bot.length) = 2 * N := by
   have h₁ := (columns hs.1 hf.1).1
   have h₂ := (columns hs.2 hf.2).1
   change (C N S.bot).length + (C N S.top).length + _ = _
   omega
 
-private theorem iterMem (k : Nat) (S : LusztigSymbol) :
+lemma iterMem (k : ℕ) (S : LusztigSymbol) :
     (∀ x ∈ S.top, x + k ∈ (shiftIter k S).top) ∧
     (∀ x ∈ S.bot, x + k ∈ (shiftIter k S).bot) := by
   induction k with
@@ -726,7 +728,7 @@ private theorem iterMem (k : Nat) (S : LusztigSymbol) :
     · exact memShift.mpr (Or.inr (by simpa using ih.1 x hx))
     · exact memShift.mpr (Or.inr (by simpa using ih.2 x hx))
 
-private theorem fixedFits {S : LusztigSymbol} (hs : IsValidSymbol S)
+lemma fixedFits (hs : IsValidSymbol S)
     (he : ShiftEquiv (dualSymbol S) S) : Fits (S.top.length + S.bot.length) S := by
   let N := symbolMax S + 1
   let t := S.top.length + S.bot.length
@@ -744,11 +746,11 @@ private theorem fixedFits {S : LusztigSymbol} (hs : IsValidSymbol S)
     exact ⟨fun x hx => by have := (fitsD N S).1 (x+k) (hm x hx); dsimp [k, t] at this; omega,
       fun x hx => by have := (fitsD N S).2 (x+k) (hm' x hx); dsimp [k, t] at this; omega⟩
 
-private theorem reflected {S : LusztigSymbol} (hs : IsValidSymbol S) :
+lemma reflected (hs : IsValidSymbol S) :
     ShiftEquiv (dualSymbol S) S ↔
       (∀ x ∈ S.top, x < S.top.length + S.bot.length) ∧
       (∀ y ∈ S.bot, y < S.top.length + S.bot.length) ∧
-      ∀ x : Nat, x < S.top.length + S.bot.length →
+      ∀ x : ℕ, x < S.top.length + S.bot.length →
         (x ∈ S.bot ↔ S.top.length + S.bot.length - 1 - x ∉ S.top) := by
   let t := S.top.length + S.bot.length
   constructor
@@ -778,7 +780,7 @@ private theorem reflected {S : LusztigSymbol} (hs : IsValidSymbol S) :
     rw [h] at hm
     exact eqvSymm hm
 
-private theorem orderedRank {S : LusztigSymbol} (hs : IsValidSymbol S)
+lemma orderedRank (hs : IsValidSymbol S)
     (he : ShiftEquiv (dualSymbol S) S) :
     rank S - defect S ^ 2 / 4 = 2 * (rowToPartition S.top).sum := by
   rw [rankFormula hs, sumParts, sumParts]
@@ -788,7 +790,7 @@ private theorem orderedRank {S : LusztigSymbol} (hs : IsValidSymbol S)
   simp only [D, sumParts] at e
   omega
 
-private theorem unordered {S : LusztigSymbol} (hs : IsValidSymbol S) :
+lemma unordered (hs : IsValidSymbol S) :
     UnorderedShiftEquiv (dualSymbol S) S ↔
       rowToPartition S.bot = conjPartition (rowToPartition S.top) ∨
       (S.top.length = S.bot.length ∧
@@ -808,16 +810,16 @@ private theorem unordered {S : LusztigSymbol} (hs : IsValidSymbol S) :
   rw [e]
   tauto
 
-private theorem cNil (N : Nat) : C N [] = List.range N := by
+lemma cNil (N : ℕ) : C N [] = List.range N := by
   simp [C]
 
-private theorem cRange (N : Nat) : C N (List.range N) = [] := by
+lemma cRange (N : ℕ) : C N (List.range N) = [] := by
   apply List.eq_nil_iff_forall_not_mem.mpr
   intro x hx
   obtain ⟨h, hm⟩ := memC.mp hx
   exact hm (List.mem_range.mpr (by omega))
 
-private theorem familyTriv (n : Nat) :
+lemma familyTriv (n : ℕ) :
     let triv : LusztigSymbol := ⟨[n], []⟩
     let stein : LusztigSymbol := ⟨List.range (n + 1), (List.range n).map (· + 1)⟩
     IsValidSymbol triv ∧ IsValidSymbol stein ∧ dualSymbol triv = stein ∧
@@ -841,7 +843,7 @@ private theorem familyTriv (n : Nat) :
   · rw [← he, rankD hv hfit, hr]
   · rw [← he, (defectD hv hfit).2, hd]
 
-private theorem familyCusp (d : Nat) :
+lemma familyCusp (d : ℕ) :
     let S : LusztigSymbol := ⟨List.range d, []⟩
     IsValidSymbol S ∧ rank S = d ^ 2 / 4 ∧ defect S = d ∧ ShiftEquiv (dualSymbol S) S := by
   let S : LusztigSymbol := ⟨List.range d, []⟩

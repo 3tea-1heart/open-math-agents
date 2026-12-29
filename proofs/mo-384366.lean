@@ -16,14 +16,21 @@ private def modValue (n : ℕ) [NeZero n] (f : Form) (x y : ZMod n) : ZMod n :=
 
 private theorem eliminate {a m c d : ℤ} {f : Form} {n : ℕ} [NeZero n] {R : List (ZMod n)}
     (hr : ∀ x y, modValue n f x y ∈ R)
-    (h : ∀ a ∈ R, a*(c : ZMod n) ∈ R → ∀ m : ZMod n, 4*a^2 ≠ m^2*(c : ZMod n)+(d : ZMod n))
     (hval : ∃ x y, a = value f x y) (hval' : ∃ x y, a*c = value f x y)
-    (he : 4*a^2 = m^2*c+d) : False := by
+    (he : 4*a^2 = m^2*c+d) {D : ℤ} (prod : c*d = D) (hc : 0 < c)
+    (u v : ℤ) (e : c.toNat = u.toNat) (hu : 0 < u := by decide)
+    (hp : u * v = D := by decide)
+    (h : ∀ a ∈ R, a*(u : ZMod n) ∈ R → ∀ m : ZMod n,
+      4*a^2 ≠ m^2*(u : ZMod n)+(v : ZMod n) := by decide) : False := by
+  have ec : c = u := by omega
+  subst c
+  have ed : d = v := mul_left_cancel₀ hu.ne' (prod.trans hp.symm)
+  subst d
   obtain ⟨x,y,ha⟩ := hval
-  obtain ⟨u,v,hac⟩ := hval'
+  obtain ⟨y₁,y₂,hac⟩ := hval'
   have mem (x y : ℤ) : ((value f x y : ℤ) : ZMod n) ∈ R := by
     simpa [modValue, value] using hr (x : ZMod n) (y : ZMod n)
-  have h' := h (a : ZMod n) (ha ▸ mem x y) (by simpa using (hac ▸ mem u v : ((a*c : ℤ) : ZMod n) ∈ R)) (m : ZMod n)
+  have h' := h (a : ZMod n) (ha ▸ mem x y) (by simpa using (hac ▸ mem y₁ y₂ : ((a*u : ℤ) : ZMod n) ∈ R)) (m : ZMod n)
   exact h' (by exact_mod_cast congrArg (fun t : ℤ => (t : ZMod n)) he)
 
 private theorem pell_residue (a : ℤ) (h : (2*a)%3=2) : (a : ZMod 3) = 1 := by
@@ -105,40 +112,8 @@ private def vals14_13 : List (ZMod 13) := [0,1,3,4,9,10,12]
 private theorem repr14_13 : ∀ x y, modValue 13 (14,8,29) x y ∈ vals14_13 := by decide
 private def vals14_16 : List (ZMod 16) := [0,2,3,4,5,8,11,12,13,14]
 private theorem repr14_16 : ∀ x y, modValue 16 (14,8,29) x y ∈ vals14_16 := by decide
-private theorem obs14_1 : ∀ a ∈ vals14_16, a*1 ∈ vals14_16 → ∀ m : ZMod 16, 4*a^2 ≠ m^2*1+1560 := by decide
-private theorem obs14_3 : ∀ a ∈ vals14_16, a*3 ∈ vals14_16 → ∀ m : ZMod 16, 4*a^2 ≠ m^2*3+520 := by decide
-private theorem obs14_2 : ∀ a ∈ vals14_9, a*2 ∈ vals14_9 → ∀ m : ZMod 9, 4*a^2 ≠ m^2*2+780 := by decide
-private theorem obs14_26 : ∀ a ∈ vals14_9, a*26 ∈ vals14_9 → ∀ m : ZMod 9, 4*a^2 ≠ m^2*26+60 := by decide
-private theorem obs14_65 : ∀ a ∈ vals14_9, a*65 ∈ vals14_9 → ∀ m : ZMod 9, 4*a^2 ≠ m^2*65+24 := by decide
-private theorem obs14_4 : ∀ a ∈ vals14_4, a*4 ∈ vals14_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*4+390 := by decide
-private theorem obs14_8 : ∀ a ∈ vals14_4, a*8 ∈ vals14_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*8+195 := by decide
-private theorem obs14_12 : ∀ a ∈ vals14_4, a*12 ∈ vals14_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*12+130 := by decide
-private theorem obs14_20 : ∀ a ∈ vals14_4, a*20 ∈ vals14_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*20+78 := by decide
-private theorem obs14_40 : ∀ a ∈ vals14_4, a*40 ∈ vals14_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*40+39 := by decide
-private theorem obs14_52 : ∀ a ∈ vals14_4, a*52 ∈ vals14_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*52+30 := by decide
-private theorem obs14_104 : ∀ a ∈ vals14_4, a*104 ∈ vals14_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*104+15 := by decide
-private theorem obs14_120 : ∀ a ∈ vals14_4, a*120 ∈ vals14_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*120+13 := by decide
-private theorem obs14_156 : ∀ a ∈ vals14_4, a*156 ∈ vals14_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*156+10 := by decide
-private theorem obs14_260 : ∀ a ∈ vals14_4, a*260 ∈ vals14_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*260+6 := by decide
-private theorem obs14_520 : ∀ a ∈ vals14_4, a*520 ∈ vals14_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*520+3 := by decide
-private theorem obs14_1560 : ∀ a ∈ vals14_4, a*1560 ∈ vals14_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*1560+1 := by decide
-private theorem obs14_5 : ∀ a ∈ vals14_5, a*5 ∈ vals14_5 → ∀ m : ZMod 5, 4*a^2 ≠ m^2*5+312 := by decide
-private theorem obs14_10 : ∀ a ∈ vals14_5, a*10 ∈ vals14_5 → ∀ m : ZMod 5, 4*a^2 ≠ m^2*10+156 := by decide
-private theorem obs14_30 : ∀ a ∈ vals14_5, a*30 ∈ vals14_5 → ∀ m : ZMod 5, 4*a^2 ≠ m^2*30+52 := by decide
-private theorem obs14_130 : ∀ a ∈ vals14_5, a*130 ∈ vals14_5 → ∀ m : ZMod 5, 4*a^2 ≠ m^2*130+12 := by decide
-private theorem obs14_6 : ∀ a ∈ vals14_3, a*6 ∈ vals14_3 → ∀ m : ZMod 3, 4*a^2 ≠ m^2*6+260 := by decide
-private theorem obs14_15 : ∀ a ∈ vals14_3, a*15 ∈ vals14_3 → ∀ m : ZMod 3, 4*a^2 ≠ m^2*15+104 := by decide
-private theorem obs14_24 : ∀ a ∈ vals14_3, a*24 ∈ vals14_3 → ∀ m : ZMod 3, 4*a^2 ≠ m^2*24+65 := by decide
-private theorem obs14_60 : ∀ a ∈ vals14_3, a*60 ∈ vals14_3 → ∀ m : ZMod 3, 4*a^2 ≠ m^2*60+26 := by decide
-private theorem obs14_78 : ∀ a ∈ vals14_3, a*78 ∈ vals14_3 → ∀ m : ZMod 3, 4*a^2 ≠ m^2*78+20 := by decide
-private theorem obs14_195 : ∀ a ∈ vals14_3, a*195 ∈ vals14_3 → ∀ m : ZMod 3, 4*a^2 ≠ m^2*195+8 := by decide
-private theorem obs14_312 : ∀ a ∈ vals14_3, a*312 ∈ vals14_3 → ∀ m : ZMod 3, 4*a^2 ≠ m^2*312+5 := by decide
-private theorem obs14_780 : ∀ a ∈ vals14_3, a*780 ∈ vals14_3 → ∀ m : ZMod 3, 4*a^2 ≠ m^2*780+2 := by decide
-private theorem obs14_13 : ∀ a ∈ vals14_13, a*13 ∈ vals14_13 → ∀ m : ZMod 13, 4*a^2 ≠ m^2*13+120 := by decide
-private theorem obs14_39 : ∀ a ∈ vals14_13, a*39 ∈ vals14_13 → ∀ m : ZMod 13, 4*a^2 ≠ m^2*39+40 := by decide
-
 set_option maxRecDepth 16000 in
-set_option maxHeartbeats 900000 in
+set_option maxHeartbeats 3200000 in
 private theorem not_nice14 : ¬ nice (14,8,29) := by
   rintro ⟨a,m,c,he⟩
   have hd := disc_same he
@@ -168,146 +143,34 @@ private theorem not_nice14 : ¬ nice (14,8,29) := by
   rw [show (1560 : ℕ).divisors = {1,2,3,4,5,6,8,10,12,13,15,20,24,26,30,39,40,52,60,65,78,104,120,130,156,195,260,312,390,520,780,1560} by decide] at hdiv
   simp only [Finset.mem_insert, Finset.mem_singleton] at hdiv
   rcases hdiv with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · have ec : c = 1 := by omega
-    subst c
-    have ed : d = 1560 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_16 obs14_1 hval hval' heq
-  · have ec : c = 2 := by omega
-    subst c
-    have ed : d = 780 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_9 obs14_2 hval hval' heq
-  · have ec : c = 3 := by omega
-    subst c
-    have ed : d = 520 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_16 obs14_3 hval hval' heq
-  · have ec : c = 4 := by omega
-    subst c
-    have ed : d = 390 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_4 obs14_4 hval hval' heq
-  · have ec : c = 5 := by omega
-    subst c
-    have ed : d = 312 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_5 obs14_5 hval hval' heq
-  · have ec : c = 6 := by omega
-    subst c
-    have ed : d = 260 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_3 obs14_6 hval hval' heq
-  · have ec : c = 8 := by omega
-    subst c
-    have ed : d = 195 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_4 obs14_8 hval hval' heq
-  · have ec : c = 10 := by omega
-    subst c
-    have ed : d = 156 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_5 obs14_10 hval hval' heq
-  · have ec : c = 12 := by omega
-    subst c
-    have ed : d = 130 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_4 obs14_12 hval hval' heq
-  · have ec : c = 13 := by omega
-    subst c
-    have ed : d = 120 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_13 obs14_13 hval hval' heq
-  · have ec : c = 15 := by omega
-    subst c
-    have ed : d = 104 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_3 obs14_15 hval hval' heq
-  · have ec : c = 20 := by omega
-    subst c
-    have ed : d = 78 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_4 obs14_20 hval hval' heq
-  · have ec : c = 24 := by omega
-    subst c
-    have ed : d = 65 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_3 obs14_24 hval hval' heq
-  · have ec : c = 26 := by omega
-    subst c
-    have ed : d = 60 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_9 obs14_26 hval hval' heq
-  · have ec : c = 30 := by omega
-    subst c
-    have ed : d = 52 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_5 obs14_30 hval hval' heq
-  · have ec : c = 39 := by omega
-    subst c
-    have ed : d = 40 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_13 obs14_39 hval hval' heq
-  · have ec : c = 40 := by omega
-    subst c
-    have ed : d = 39 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_4 obs14_40 hval hval' heq
-  · have ec : c = 52 := by omega
-    subst c
-    have ed : d = 30 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_4 obs14_52 hval hval' heq
-  · have ec : c = 60 := by omega
-    subst c
-    have ed : d = 26 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_3 obs14_60 hval hval' heq
-  · have ec : c = 65 := by omega
-    subst c
-    have ed : d = 24 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_9 obs14_65 hval hval' heq
-  · have ec : c = 78 := by omega
-    subst c
-    have ed : d = 20 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_3 obs14_78 hval hval' heq
-  · have ec : c = 104 := by omega
-    subst c
-    have ed : d = 15 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_4 obs14_104 hval hval' heq
-  · have ec : c = 120 := by omega
-    subst c
-    have ed : d = 13 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_4 obs14_120 hval hval' heq
-  · have ec : c = 130 := by omega
-    subst c
-    have ed : d = 12 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_5 obs14_130 hval hval' heq
-  · have ec : c = 156 := by omega
-    subst c
-    have ed : d = 10 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_4 obs14_156 hval hval' heq
-  · have ec : c = 195 := by omega
-    subst c
-    have ed : d = 8 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_3 obs14_195 hval hval' heq
-  · have ec : c = 260 := by omega
-    subst c
-    have ed : d = 6 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_4 obs14_260 hval hval' heq
-  · have ec : c = 312 := by omega
-    subst c
-    have ed : d = 5 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_3 obs14_312 hval hval' heq
+  · exact eliminate repr14_16 hval hval' heq prod hc 1 1560 h
+  · exact eliminate repr14_9 hval hval' heq prod hc 2 780 h
+  · exact eliminate repr14_16 hval hval' heq prod hc 3 520 h
+  · exact eliminate repr14_4 hval hval' heq prod hc 4 390 h
+  · exact eliminate repr14_5 hval hval' heq prod hc 5 312 h
+  · exact eliminate repr14_3 hval hval' heq prod hc 6 260 h
+  · exact eliminate repr14_4 hval hval' heq prod hc 8 195 h
+  · exact eliminate repr14_5 hval hval' heq prod hc 10 156 h
+  · exact eliminate repr14_4 hval hval' heq prod hc 12 130 h
+  · exact eliminate repr14_13 hval hval' heq prod hc 13 120 h
+  · exact eliminate repr14_3 hval hval' heq prod hc 15 104 h
+  · exact eliminate repr14_4 hval hval' heq prod hc 20 78 h
+  · exact eliminate repr14_3 hval hval' heq prod hc 24 65 h
+  · exact eliminate repr14_9 hval hval' heq prod hc 26 60 h
+  · exact eliminate repr14_5 hval hval' heq prod hc 30 52 h
+  · exact eliminate repr14_13 hval hval' heq prod hc 39 40 h
+  · exact eliminate repr14_4 hval hval' heq prod hc 40 39 h
+  · exact eliminate repr14_4 hval hval' heq prod hc 52 30 h
+  · exact eliminate repr14_3 hval hval' heq prod hc 60 26 h
+  · exact eliminate repr14_9 hval hval' heq prod hc 65 24 h
+  · exact eliminate repr14_3 hval hval' heq prod hc 78 20 h
+  · exact eliminate repr14_4 hval hval' heq prod hc 104 15 h
+  · exact eliminate repr14_4 hval hval' heq prod hc 120 13 h
+  · exact eliminate repr14_5 hval hval' heq prod hc 130 12 h
+  · exact eliminate repr14_4 hval hval' heq prod hc 156 10 h
+  · exact eliminate repr14_3 hval hval' heq prod hc 195 8 h
+  · exact eliminate repr14_4 hval hval' heq prod hc 260 6 h
+  · exact eliminate repr14_3 hval hval' heq prod hc 312 5 h
   · have ec : c = 390 := by omega
     subst c
     have ed : d = 4 := by linarith only [prod]
@@ -323,21 +186,9 @@ private theorem not_nice14 : ¬ nice (14,8,29) := by
       exact (by decide : (1 : ZMod 3) ∉ vals14_3) v
     apply hm
     exact pell_residue a h
-  · have ec : c = 520 := by omega
-    subst c
-    have ed : d = 3 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_4 obs14_520 hval hval' heq
-  · have ec : c = 780 := by omega
-    subst c
-    have ed : d = 2 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_3 obs14_780 hval hval' heq
-  · have ec : c = 1560 := by omega
-    subst c
-    have ed : d = 1 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr14_4 obs14_1560 hval hval' heq
+  · exact eliminate repr14_4 hval hval' heq prod hc 520 3 h
+  · exact eliminate repr14_3 hval hval' heq prod hc 780 2 h
+  · exact eliminate repr14_4 hval hval' heq prod hc 1560 1 h
 private theorem pell9 (n : ℕ) (X : ℤ) (hx : 0 < X)
     (he : X^2-90*(n : ℤ)^2=4) : X % 3 = 2 := by
   induction n using Nat.strong_induction_on generalizing X with
@@ -392,32 +243,9 @@ private def vals9_9 : List (ZMod 9) := [0,2,5,8]
 private theorem repr9_9 : ∀ x y, modValue 9 (9,6,11) x y ∈ vals9_9 := by decide
 private def vals9_16 : List (ZMod 16) := [0,1,3,4,8,9,10,11,12,14]
 private theorem repr9_16 : ∀ x y, modValue 16 (9,6,11) x y ∈ vals9_16 := by decide
-private theorem obs9_1 : ∀ a ∈ vals9_16, a*1 ∈ vals9_16 → ∀ m : ZMod 16, 4*a^2 ≠ m^2*1+360 := by decide
-private theorem obs9_2 : ∀ a ∈ vals9_16, a*2 ∈ vals9_16 → ∀ m : ZMod 16, 4*a^2 ≠ m^2*2+180 := by decide
-private theorem obs9_9 : ∀ a ∈ vals9_16, a*9 ∈ vals9_16 → ∀ m : ZMod 16, 4*a^2 ≠ m^2*9+40 := by decide
-private theorem obs9_3 : ∀ a ∈ vals9_9, a*3 ∈ vals9_9 → ∀ m : ZMod 9, 4*a^2 ≠ m^2*3+120 := by decide
-private theorem obs9_6 : ∀ a ∈ vals9_9, a*6 ∈ vals9_9 → ∀ m : ZMod 9, 4*a^2 ≠ m^2*6+60 := by decide
-private theorem obs9_15 : ∀ a ∈ vals9_9, a*15 ∈ vals9_9 → ∀ m : ZMod 9, 4*a^2 ≠ m^2*15+24 := by decide
-private theorem obs9_4 : ∀ a ∈ vals9_4, a*4 ∈ vals9_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*4+90 := by decide
-private theorem obs9_8 : ∀ a ∈ vals9_4, a*8 ∈ vals9_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*8+45 := by decide
-private theorem obs9_12 : ∀ a ∈ vals9_4, a*12 ∈ vals9_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*12+30 := by decide
-private theorem obs9_20 : ∀ a ∈ vals9_4, a*20 ∈ vals9_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*20+18 := by decide
-private theorem obs9_24 : ∀ a ∈ vals9_4, a*24 ∈ vals9_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*24+15 := by decide
-private theorem obs9_36 : ∀ a ∈ vals9_4, a*36 ∈ vals9_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*36+10 := by decide
-private theorem obs9_40 : ∀ a ∈ vals9_4, a*40 ∈ vals9_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*40+9 := by decide
-private theorem obs9_60 : ∀ a ∈ vals9_4, a*60 ∈ vals9_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*60+6 := by decide
-private theorem obs9_120 : ∀ a ∈ vals9_4, a*120 ∈ vals9_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*120+3 := by decide
-private theorem obs9_360 : ∀ a ∈ vals9_4, a*360 ∈ vals9_4 → ∀ m : ZMod 4, 4*a^2 ≠ m^2*360+1 := by decide
-private theorem obs9_5 : ∀ a ∈ vals9_5, a*5 ∈ vals9_5 → ∀ m : ZMod 5, 4*a^2 ≠ m^2*5+72 := by decide
-private theorem obs9_10 : ∀ a ∈ vals9_5, a*10 ∈ vals9_5 → ∀ m : ZMod 5, 4*a^2 ≠ m^2*10+36 := by decide
-private theorem obs9_30 : ∀ a ∈ vals9_5, a*30 ∈ vals9_5 → ∀ m : ZMod 5, 4*a^2 ≠ m^2*30+12 := by decide
-private theorem obs9_18 : ∀ a ∈ vals9_3, a*18 ∈ vals9_3 → ∀ m : ZMod 3, 4*a^2 ≠ m^2*18+20 := by decide
-private theorem obs9_45 : ∀ a ∈ vals9_3, a*45 ∈ vals9_3 → ∀ m : ZMod 3, 4*a^2 ≠ m^2*45+8 := by decide
-private theorem obs9_72 : ∀ a ∈ vals9_3, a*72 ∈ vals9_3 → ∀ m : ZMod 3, 4*a^2 ≠ m^2*72+5 := by decide
-private theorem obs9_180 : ∀ a ∈ vals9_3, a*180 ∈ vals9_3 → ∀ m : ZMod 3, 4*a^2 ≠ m^2*180+2 := by decide
 
 set_option maxRecDepth 16000 in
-set_option maxHeartbeats 900000 in
+set_option maxHeartbeats 3200000 in
 private theorem not_nice9 : ¬ nice (9,6,11) := by
   rintro ⟨a,m,c,he⟩
   have hd := disc_same he
@@ -447,106 +275,26 @@ private theorem not_nice9 : ¬ nice (9,6,11) := by
   rw [show (360 : ℕ).divisors = {1,2,3,4,5,6,8,9,10,12,15,18,20,24,30,36,40,45,60,72,90,120,180,360} by decide] at hdiv
   simp only [Finset.mem_insert, Finset.mem_singleton] at hdiv
   rcases hdiv with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · have ec : c = 1 := by omega
-    subst c
-    have ed : d = 360 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_16 obs9_1 hval hval' heq
-  · have ec : c = 2 := by omega
-    subst c
-    have ed : d = 180 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_16 obs9_2 hval hval' heq
-  · have ec : c = 3 := by omega
-    subst c
-    have ed : d = 120 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_9 obs9_3 hval hval' heq
-  · have ec : c = 4 := by omega
-    subst c
-    have ed : d = 90 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_4 obs9_4 hval hval' heq
-  · have ec : c = 5 := by omega
-    subst c
-    have ed : d = 72 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_5 obs9_5 hval hval' heq
-  · have ec : c = 6 := by omega
-    subst c
-    have ed : d = 60 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_9 obs9_6 hval hval' heq
-  · have ec : c = 8 := by omega
-    subst c
-    have ed : d = 45 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_4 obs9_8 hval hval' heq
-  · have ec : c = 9 := by omega
-    subst c
-    have ed : d = 40 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_16 obs9_9 hval hval' heq
-  · have ec : c = 10 := by omega
-    subst c
-    have ed : d = 36 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_5 obs9_10 hval hval' heq
-  · have ec : c = 12 := by omega
-    subst c
-    have ed : d = 30 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_4 obs9_12 hval hval' heq
-  · have ec : c = 15 := by omega
-    subst c
-    have ed : d = 24 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_9 obs9_15 hval hval' heq
-  · have ec : c = 18 := by omega
-    subst c
-    have ed : d = 20 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_3 obs9_18 hval hval' heq
-  · have ec : c = 20 := by omega
-    subst c
-    have ed : d = 18 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_4 obs9_20 hval hval' heq
-  · have ec : c = 24 := by omega
-    subst c
-    have ed : d = 15 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_4 obs9_24 hval hval' heq
-  · have ec : c = 30 := by omega
-    subst c
-    have ed : d = 12 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_5 obs9_30 hval hval' heq
-  · have ec : c = 36 := by omega
-    subst c
-    have ed : d = 10 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_4 obs9_36 hval hval' heq
-  · have ec : c = 40 := by omega
-    subst c
-    have ed : d = 9 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_4 obs9_40 hval hval' heq
-  · have ec : c = 45 := by omega
-    subst c
-    have ed : d = 8 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_3 obs9_45 hval hval' heq
-  · have ec : c = 60 := by omega
-    subst c
-    have ed : d = 6 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_4 obs9_60 hval hval' heq
-  · have ec : c = 72 := by omega
-    subst c
-    have ed : d = 5 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_3 obs9_72 hval hval' heq
+  · exact eliminate repr9_16 hval hval' heq prod hc 1 360 h
+  · exact eliminate repr9_16 hval hval' heq prod hc 2 180 h
+  · exact eliminate repr9_9 hval hval' heq prod hc 3 120 h
+  · exact eliminate repr9_4 hval hval' heq prod hc 4 90 h
+  · exact eliminate repr9_5 hval hval' heq prod hc 5 72 h
+  · exact eliminate repr9_9 hval hval' heq prod hc 6 60 h
+  · exact eliminate repr9_4 hval hval' heq prod hc 8 45 h
+  · exact eliminate repr9_16 hval hval' heq prod hc 9 40 h
+  · exact eliminate repr9_5 hval hval' heq prod hc 10 36 h
+  · exact eliminate repr9_4 hval hval' heq prod hc 12 30 h
+  · exact eliminate repr9_9 hval hval' heq prod hc 15 24 h
+  · exact eliminate repr9_3 hval hval' heq prod hc 18 20 h
+  · exact eliminate repr9_4 hval hval' heq prod hc 20 18 h
+  · exact eliminate repr9_4 hval hval' heq prod hc 24 15 h
+  · exact eliminate repr9_5 hval hval' heq prod hc 30 12 h
+  · exact eliminate repr9_4 hval hval' heq prod hc 36 10 h
+  · exact eliminate repr9_4 hval hval' heq prod hc 40 9 h
+  · exact eliminate repr9_3 hval hval' heq prod hc 45 8 h
+  · exact eliminate repr9_4 hval hval' heq prod hc 60 6 h
+  · exact eliminate repr9_3 hval hval' heq prod hc 72 5 h
   · have ec : c = 90 := by omega
     subst c
     have ed : d = 4 := by linarith only [prod]
@@ -562,21 +310,9 @@ private theorem not_nice9 : ¬ nice (9,6,11) := by
       exact (by decide : (1 : ZMod 3) ∉ vals9_3) v
     apply hm
     exact pell_residue a h
-  · have ec : c = 120 := by omega
-    subst c
-    have ed : d = 3 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_4 obs9_120 hval hval' heq
-  · have ec : c = 180 := by omega
-    subst c
-    have ed : d = 2 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_3 obs9_180 hval hval' heq
-  · have ec : c = 360 := by omega
-    subst c
-    have ed : d = 1 := by linarith only [prod]
-    rw [ed] at heq
-    exact eliminate repr9_4 obs9_360 hval hval' heq
+  · exact eliminate repr9_4 hval hval' heq prod hc 120 3 h
+  · exact eliminate repr9_3 hval hval' heq prod hc 180 2 h
+  · exact eliminate repr9_4 hval hval' heq prod hc 360 1 h
 
 
 private theorem four14 : orderFour (14,8,29) := by

@@ -64,10 +64,11 @@ const SNAPSHOT_CODES_MAX = 20;
 type Fields = { readonly [k: string]: FieldKind };
 type FieldKind = "iso" | "bool" | "int" | "count" | { readonly code: ReadonlySet<string> } | { readonly codes: ReadonlySet<string> }
   | { readonly fields: Fields };
-/** sender_status (docs/ledger-status.md): owed_doubts is shown as its count. */
+/** sender_status (docs/ledger-status.md): owed_doubts is shown as its count; dead_prs: tools/dead_door.py. */
 export const SENDER_FIELDS: Fields = { updated_at: "iso", red: "bool", error: { code: SENDER_ERROR_CODES }, errors: { codes: SENDER_ERROR_CODES },
   rewind_hold: "bool", caught_up_through: "iso", from_sweep: "iso", caught_up_sweep: "iso",
-  last_run: { fields: { at: "iso", exit_code: "int", owed_doubts: "count", error: { code: SENDER_ERROR_CODES } } } };
+  last_run: { fields: { at: "iso", exit_code: "int", owed_doubts: "count", error: { code: SENDER_ERROR_CODES } } },
+  dead_prs: { fields: { at: "iso", opened: "count", open: "count", undecided: "count" } } };
 /** credit_check_last (docs/ledger-status.md): the bad rows themselves are not shown, only bad_count; notes as a count. */
 export const CREDIT_CHECK_FIELDS: Fields = { updated_at: "iso", red: "bool", error: { code: CREDIT_CHECK_ERROR_CODES },
   errors: { codes: CREDIT_CHECK_ERROR_CODES }, since: "iso", rows_checked: "count", bad_count: "count", awards_last_hour: "count", notes: "count" };

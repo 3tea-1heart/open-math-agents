@@ -199,7 +199,7 @@ is "the lint's git command" "$(rm "$Q/landed"; cd "$D/work_3"; source "$here/too
 # 10. "Already on main", but whose landing? (tools/verdict_one.sh, own_landing_rest) A pull request's own grouped push can
 #     land without its confirmation. Git refused or in doubt: REST answers; no answer from either: the row is kept.
 v=$here/tools/verdict_one.sh
-sed -n '/^main_graph() {/,/^}/p; /^own_landing_on() {/,/^}/p; /^own_landing_rest() {/,/^}/p' "$v" > "$D/own.fn"
+sed -n '/^main_graph() {/,/^}/p; /^own_landing_on() {/,/^}/p; /^own_landing_rest() {/,/^}/p; /^refused_at() {/,/^}/p' "$v" > "$D/own.fn"
 awk '/^      if \[ "\$MERGED" = 0 \] && \[ "\$GMRC" = 2 \]; then$/{f=1} f{print} f && /^      fi$/{exit}' "$v" > "$D/own.sh"
 grep -q '^own_landing_rest() {' "$D/own.fn" && grep -q 'own_landing_rest ||' "$D/own.sh" || { echo "FAIL: own-landing block not found"; exit 1; }
 O=$D/own; mkdir -p "$O"; git init -q -b main "$O/origin.git"; g() { git -C "$O/origin.git" -c user.name=t -c user.email=t@t "$@"; }
@@ -212,21 +212,32 @@ land() {  # $1 number, $2 file, $3 subject's prefix: a merge commit with the hea
 }
 read -r m7 h7 <<< "$(land 7 a.lean)"; read -r m8 h8 <<< "$(land 8 b.lean)"; read -r m9 h9 <<< "$(land 9 c.lean "[batch] ")"
 o40=$(printf '%040x' 99)
-own() {  # PR, HEAD_SHA, FPATH, then GIT=ok|refused|graph, PULL=, COMMIT=, BASE=. Prints LANDED (or -), the exit code, calls
+own() {  # PR, HEAD_SHA, FPATH, then GIT=ok|refused|graph, PULL=, COMMIT=, BASE= (merge base, a tab, the main compared; the
+  # tab left out: today's), THERE= (what REST says of the file at any main). Prints LANDED (or -), the exit code, calls
   ( rm -rf "$O/slot"; mkdir -p "$O/slot"; cd "$O/slot"; rm -f "$O/calls"; git clone -q "file://$O/origin.git" base 2>/dev/null
-    export PR=$1 HEAD_SHA=$2 FPATH=$3 REPO=o/r GITHUB_WORKSPACE=$O/slot O; shift 3; export GIT=ok PULL="" COMMIT="" BASE=""
+    export PR=$1 HEAD_SHA=$2 FPATH=$3 REPO=o/r GITHUB_WORKSPACE=$O/slot O; shift 3; export GIT=ok PULL="" COMMIT="" BASE="" THERE="" LAG=""
     MERGED=0 GMRC=2 MERGE_SHA="" LANDED=""; for kv in "$@"; do export "${kv?}"; done; tick() { :; }
+    # (LAG=<commit>: this worker's git still names that main, and the slot was made from it; "notree": nor has it any tree)
+    if [[ -n $LAG ]]; then
+      git -C base fetch -q origin "$LAG"; git -C base checkout -q -B main "$LAG"
+      if [[ -n ${NOTREE:-} ]]; then rm -rf base; git init -q base; git -C base remote add origin "file://$O/origin.git"; fi
+      timeout() { if [[ " $* " == *" ls-remote "* ]]; then printf '%s\trefs/heads/main\n' "$LAG"; else command timeout "$@"; fi; }
+    fi
     [[ -z ${CTL:-} ]] || { mkdir -p base/.github; echo "$CTL" > base/.github/merger-landed-tip; }; [[ -z ${LOW:-} ]] || : > budget_low
     [[ $GIT != refused ]] || git -C base remote set-url origin "$O/none.git"
     gh() { echo "$2" >> "$O/calls"; case $2 in
       "repos/o/r/pulls/$PR") [[ -n $PULL ]] && printf '%b\n' "$PULL" ;;
       "repos/o/r/commits/${PULL#true\\t}") [[ -n $COMMIT ]] && printf '%b\n' "$COMMIT" ;;
-      "repos/o/r/compare/$HEAD_SHA...main?per_page=1&page=2") [[ -n $BASE ]] && echo "$BASE" ;; *) false ;; esac; }
-    export -f gh; source "$D/own.fn"
+      "repos/o/r/compare/main...$HEAD_SHA?per_page=1&page=2") [[ -n $BASE && $BASE == *$'\t'* ]] || BASE+=${BASE:+$'\t'$NOW}; [[ -n $BASE ]] && echo "$BASE" ;;
+      "repos/o/r/compare/$HEAD_SHA...main?per_page=1&page=2") [[ -n $BASE ]] && echo "${BASE%%$'\t'*}" ;;   # (the other way round: no word of the main)
+      "repos/o/r/contents/$FPATH?ref=$LAG") [[ -n $THERE ]] && echo "$THERE" ;; *) false ;; esac; }
+    export -f gh; export NOW LAG; source "$D/own.fn"
     [[ $GIT != graph ]] || main_graph() { return 1; }
+    [[ -z ${MINE:-} ]] || { mkdir -p base/tools; cp "$here/tools/prooflen.py" base/tools/; printf '%s\n' "$MINE" > checked.lean; }
     trap 'rc=$?; echo "${LANDED:--} $MERGED $rc $(cat "$O/calls" 2>/dev/null | wc -l | tr -d " ")" >&3' EXIT
     exec 3>&1; set +eu; source "$D/own.sh" > "$O/out" 2>&1; exit 0 )
 }
+NOW=$m9; before7=$(g rev-parse "$m7^1")   # (main now; main just before pull request 7 landed)
 ok="$o40 $h7\\tproofs/a.lean\\tp7 (#7)"
 is "git: own landing" "$(own 7 "$h7" proofs/a.lean)" "$m7 1 0 0"
 is "git: someone else's" "$(own 5 "$o40" proofs/a.lean)" "- 0 0 0"
@@ -250,4 +261,28 @@ for how in refused graph; do
 done
 is "switched off, git: own landing" "$(own 7 "$h7" proofs/a.lean CTL=off)" "$m7 1 0 0"
 is "git: titled so, but another file: REST decides" "$(own 7 "$h7" proofs/z.lean)" "- 0 1 1"
+# 11. Git (or the main REST compares with) still answers the main of a moment before: neither the landing nor the file is
+#     there. Never "someone else was first" from such a main: its own landing, once named, is credited; else the row waits.
+later="- 0 1"
+is "old main, merged on GitHub: credited" "$(own 7 "$h7" proofs/a.lean LAG="$before7" PULL="true\\t$m7" COMMIT="$ok")" "$m7 1 0 2"
+is "old main, nothing more known: later" "$(own 7 "$h7" proofs/a.lean LAG="$before7")" "$later 1"
+is "old main, REST compares with an old one too: later" "$(own 7 "$h7" proofs/a.lean LAG="$before7" PULL="false\\t-" BASE="$before7"$'\t'"$before7")" "$later 2"
+is "old main, no tree of it here: REST says it lacks the file: later" "$(own 7 "$h7" proofs/a.lean LAG="$before7" NOTREE=1)" "$later 2"
+is "old main, someone else's on the main REST names" "$(own 5 "$o40" proofs/a.lean LAG="$before7" PULL="false\\t-" BASE="$before7"$'\t'"$m8")" "- 0 0 2"
+is "a main with someone else's file, no tree of it here: one read" "$(own 5 "$o40" proofs/a.lean LAG="$m8" NOTREE=1 THERE="file proofs/a.lean")" "- 0 0 1"
+is "a directory of that name: later" "$(own 5 "$o40" proofs/a.lean LAG="$m8" NOTREE=1 THERE="dir proofs/a.lean")" "$later 2"
+# (switched off or the budget low, no tree here: Git reads that main itself, so a refusal does not wait for the switch)
+is "switched off, no tree here: Git" "$(own 5 "$o40" proofs/a.lean LAG="$m8" NOTREE=1 CTL=off)" "- 0 0 0"
+is "budget low, old main, no tree here: later" "$(own 7 "$h7" proofs/a.lean LAG="$before7" NOTREE=1 LOW=1)" "$later 0"
+is "refused, REST compares with the old main: later" "$(own 7 "$h7" proofs/a.lean GIT=refused PULL="false\\t-" BASE="$before7"$'\t'"$before7")" "$later 2"
+# A replacement: the file is on every main, so the rule itself is asked again there (the older main still has the longer proof).
+swap() {  # $1 the proof on the main Git names, then VAR=value for own()
+  ( export MODE=replace SWAP=$1; shift; own 7 "$h7" proofs/a.lean LAG="$before7" "$@" )
+}
+gh_checked_file() { printf '%s\n' "$SWAP" > "$3"; }; export -f gh_checked_file
+long="theorem t : True := by exact id (id (id (id (id (id (id (id (id True.intro))))))))"
+is "replacement, the longer proof still there: later" "$(swap "$long" MINE="theorem t : True := trivial")" "$later 1"
+is "replacement, not shorter there either: refused" "$(swap "theorem t : True := trivial" MINE="theorem t : True := trivial")" "- 0 0 0"
+is "replacement, a credit line missing there too: refused" "$(swap "-- Credit: A
+$long" MINE="theorem t : True := trivial")" "- 0 0 0"
 echo "test_landed_tip: ok"

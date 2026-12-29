@@ -13,12 +13,9 @@ theorem OMA.solution : OMA.R_oeis_a124588_R1_H2_R1.H1 := by
     by_cases hq7 : 7 ≤ q
     · exact (hsieve q hq hq7 hqsq).1 hqd
     · have := hq.two_le
-      rcases (by omega : q = 2 ∨ q = 3 ∨ q = 4 ∨ q = 5 ∨ q = 6) with h | h | h | h | h
-      · rw [h] at hqd; rcases hcases with hc | hc | hc <;> omega
-      · rw [h] at hqd; rcases hcases with hc | hc | hc <;> omega
-      · rw [h] at hq; exact absurd hq (by norm_num)
-      · rw [h] at hqd; rcases hcases with hc | hc | hc <;> omega
-      · rw [h] at hq; exact absurd hq (by norm_num)
+      rcases (by omega : q = 2 ∨ q = 3 ∨ q = 4 ∨ q = 5 ∨ q = 6) with h | h | h | h | h <;> first
+        | (rw [h] at hqd; rcases hcases with hc | hc | hc <;> omega)
+        | (rw [h] at hq; exact absurd hq (by norm_num))
   · by_contra hnp2
     set q := (p + 2).minFac
     have hq : q.Prime := Nat.minFac_prime (by omega)
@@ -27,9 +24,6 @@ theorem OMA.solution : OMA.R_oeis_a124588_R1_H2_R1.H1 := by
     by_cases hq7 : 7 ≤ q
     · exact (hsieve q hq hq7 hqsq).2 hqd
     · have := hq.two_le
-      rcases (by omega : q = 2 ∨ q = 3 ∨ q = 4 ∨ q = 5 ∨ q = 6) with h | h | h | h | h
-      · rw [h] at hqd; rcases hcases with hc | hc | hc <;> omega
-      · rw [h] at hqd; rcases hcases with hc | hc | hc <;> omega
-      · rw [h] at hq; exact absurd hq (by norm_num)
-      · rw [h] at hqd; rcases hcases with hc | hc | hc <;> omega
-      · rw [h] at hq; exact absurd hq (by norm_num)
+      rcases (by omega : q = 2 ∨ q = 3 ∨ q = 4 ∨ q = 5 ∨ q = 6) with h | h | h | h | h <;> first
+        | (rw [h] at hqd; rcases hcases with hc | hc | hc <;> omega)
+        | (rw [h] at hq; exact absurd hq (by norm_num))

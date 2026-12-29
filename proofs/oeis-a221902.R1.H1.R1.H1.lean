@@ -53,20 +53,9 @@ private lemma mod_211 : (2 : ℕ) ^ 211 % 15193 = 1 := by
 
 theorem OMA.solution : OMA.R_oeis_a221902_R1_H1_R1.H1 := by
   intro n hn1 hn16 hp hne hmod
-  interval_cases n
-  · unfold OMA.S_oeis_a221902.f at hmod; omega
-  · exact absurd (by decide) hne
-  · unfold OMA.S_oeis_a221902.f at hmod; omega
-  · unfold OMA.S_oeis_a221902.f at hmod; omega
-  · rw [show OMA.S_oeis_a221902.f 5 = 103 by rfl]; exact not_prime_mersenne mod_103 (by decide) (lt_of_lt_of_le (by decide : 2550183800 < 2 ^ 35) (Nat.pow_le_pow_right (by decide) (by decide)))
-  · unfold OMA.S_oeis_a221902.f at hmod; omega
-  · unfold OMA.S_oeis_a221902.f at hmod; omega
-  · rw [show OMA.S_oeis_a221902.f 8 = 211 by rfl]; exact not_prime_mersenne mod_211 (by decide) (lt_of_lt_of_le (by decide : 15194 < 2 ^ 15) (Nat.pow_le_pow_right (by decide) (by decide)))
-  · unfold OMA.S_oeis_a221902.f at hmod; omega
-  · unfold OMA.S_oeis_a221902.f at hmod; omega
-  · unfold OMA.S_oeis_a221902.f at hp; exact absurd hp (by norm_num)
-  · unfold OMA.S_oeis_a221902.f at hmod; omega
-  · unfold OMA.S_oeis_a221902.f at hmod; omega
-  · unfold OMA.S_oeis_a221902.f at hp; exact absurd hp (by norm_num)
-  · unfold OMA.S_oeis_a221902.f at hmod; omega
-  · unfold OMA.S_oeis_a221902.f at hmod; omega
+  interval_cases n <;> first
+    | (unfold OMA.S_oeis_a221902.f at hmod; omega)
+    | (unfold OMA.S_oeis_a221902.f at hp; refine absurd hp ?_ <;> norm_num <;> done)
+    | exact absurd (by decide) hne
+    | (rw [show OMA.S_oeis_a221902.f 5 = 103 by rfl]; exact not_prime_mersenne mod_103 (by decide) (lt_of_lt_of_le (by decide : 2550183800 < 2 ^ 35) (Nat.pow_le_pow_right (by decide) (by decide))))
+    | (rw [show OMA.S_oeis_a221902.f 8 = 211 by rfl]; exact not_prime_mersenne mod_211 (by decide) (lt_of_lt_of_le (by decide : 15194 < 2 ^ 15) (Nat.pow_le_pow_right (by decide) (by decide))))

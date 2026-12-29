@@ -8,75 +8,68 @@ namespace SpiralProof
 
 open OMA.S_oeis_a172164
 
-/-- The first two alternating Taylor bounds for the angle of a spiral triangle. -/
-theorem atan_bounds {z : ℝ} (hz : 0 ≤ z) :
-    z-z^3/3 ≤ Real.arctan z ∧ Real.arctan z ≤ z-z^3/3+z^5/5 := by
-  have h₁ : Monotone (fun x : ℝ => Real.arctan x - (x-x^3/3)) := by
-    apply monotone_of_hasDerivAt_nonneg (f' := fun x => 1/(1+x^2)-(1-3*x^2/3))
-    · intro x
-      convert (Real.hasDerivAt_arctan x).sub
-        ((hasDerivAt_id x).sub ((hasDerivAt_pow 3 x).div_const 3)) using 1 <;>
-        first | rfl | (funext y; rfl) | (norm_num <;> ring)
-    · intro x
-      change 0 ≤ 1 / (1+x^2) - (1-3*x^2/3)
-      have hp : 0 < 1+x^2 := by positivity
-      rw [sub_nonneg, le_div_iff₀ hp]
-      nlinarith [sq_nonneg (x^2)]
-  have h₂ : Monotone (fun x : ℝ => (x-x^3/3+x^5/5)-Real.arctan x) := by
-    apply monotone_of_hasDerivAt_nonneg (f' := fun x => (1-3*x^2/3+5*x^4/5)-1/(1+x^2))
-    · intro x
-      convert (((hasDerivAt_id x).sub ((hasDerivAt_pow 3 x).div_const 3)).add
-        ((hasDerivAt_pow 5 x).div_const 5)).sub (Real.hasDerivAt_arctan x) using 1 <;>
-        first | rfl | (funext y; rfl) | (norm_num <;> ring)
-    · intro x
-      change 0 ≤ (1-3*x^2/3+5*x^4/5)-1/(1+x^2)
-      rw [sub_nonneg, div_le_iff₀ (by positivity)]
-      nlinarith [sq_nonneg (x^3)]
-  have a := h₁ hz
-  have b := h₂ hz
-  simp only [Real.arctan_zero, zero_pow (by decide : 3 ≠ 0), zero_pow (by decide : 5 ≠ 0),
-    zero_div, sub_zero, add_zero] at a b
-  constructor <;> linarith
+-- Both the angle and the adjusted radial increment lie between the
+-- same two rational functions. Their gap is at most z^5/30.
+noncomputable def L (w : ℝ) := (6+w)/(6+3*w)
+noncomputable def U (w : ℝ) := (15+4*w)/(15+9*w)
 
-private theorem sqrt_linear {u : ℝ} (hu : 0 ≤ u) :
-    1 + u/2 - u^2/8 ≤ Real.sqrt (1+u) ∧ Real.sqrt (1+u) ≤ 1+u/2 := by
-  set s := Real.sqrt (1+u)
-  have hsq : s^2=1+u := Real.sq_sqrt (by positivity)
-  have hs : 1 ≤ s := by
-    dsimp [s]
-    exact Real.one_le_sqrt.mpr (by linarith)
-  have hup : s ≤ 1+u/2 := by nlinarith [sq_nonneg (s-1)]
-  constructor
-  · nlinarith [mul_self_le_mul_self (by linarith : 0 ≤ s-1) (by linarith : s-1 ≤ u/2)]
-  · exact hup
+lemma angle {z : ℝ} (hz : 0 ≤ z) (hz' : z ≤ 1) :
+    z*L (z^2) ≤ Real.arctan z ∧ Real.arctan z ≤ z*U (z^2) := by
+  have dl (x : ℝ) : HasDerivAt (fun y => Real.arctan y-y*L (y^2))
+      (x^4*(6-3*x^2)/((1+x^2)*(6+3*x^2)^2)) x := by
+    have d := hasDerivAt_pow 2 x
+    convert (Real.hasDerivAt_arctan x).sub ((hasDerivAt_id' x).mul
+      ((d.const_add 6).div ((d.const_mul 3).const_add 6) (by positivity))) using 1 <;>
+      first | rfl | (norm_num; field_simp; ring)
+  have du (x : ℝ) : HasDerivAt (fun y => y*U (y^2)-Real.arctan y)
+      (36*x^6/((1+x^2)*(15+9*x^2)^2)) x := by
+    have d := hasDerivAt_pow 2 x
+    convert ((hasDerivAt_id' x).mul (((d.const_mul 4).const_add 15).div
+      ((d.const_mul 9).const_add 15) (by positivity))).sub (Real.hasDerivAt_arctan x) using 1 <;>
+      first | rfl | (norm_num; field_simp; ring)
+  have a : MonotoneOn (fun y => Real.arctan y-y*L (y^2)) (Set.Icc 0 1) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Icc _ _)
+      (fun x _ => (dl x).continuousAt.continuousWithinAt)
+      (fun x _ => (dl x).differentiableAt.differentiableWithinAt)
+    intro x hx
+    obtain ⟨h,k⟩ := interior_subset hx
+    have : 0 ≤ 6-3*x^2 := by nlinarith
+    rw [(dl x).deriv]
+    positivity
+  have b := monotone_of_hasDerivAt_nonneg du (fun x => by positivity)
+  exact ⟨by simpa [sub_nonneg] using a (Set.left_mem_Icc.mpr zero_le_one) ⟨hz,hz'⟩ hz,
+    by simpa [sub_nonneg] using b hz⟩
 
-private theorem norm_sqrt_bounds {w : ℝ} (hw : 0 ≤ w) :
-    let H := Real.sqrt (1+7*w/6)+Real.sqrt (1+w/6)
-    1-w/3 ≤ 2/H ∧ 2/H ≤ 1-w/3+w^2 := by
-  intro H
-  have a := sqrt_linear (u:=7*w/6) (by positivity)
-  have b := sqrt_linear (u:=w/6) (by positivity)
-  have lower : 2+2*w/3-25*w^2/144 ≤ H := by dsimp [H]; linarith only [a.1,b.1]
-  have upper : H ≤ 2+2*w/3 := by dsimp [H]; linarith only [a.2,b.2]
-  have two : 2 ≤ H := by
-    have h₁ := Real.one_le_sqrt.mpr (by linarith : 1 ≤ 1+7*w/6)
-    have h₂ := Real.one_le_sqrt.mpr (by linarith : 1 ≤ 1+w/6)
-    dsimp [H]; linarith
-  have pos : 0 < H := by linarith
-  constructor
-  · rw [le_div_iff₀ pos]
-    nlinarith [mul_le_mul_of_nonneg_left two hw]
-  · rw [div_le_iff₀ pos]
-    nlinarith [mul_le_mul_of_nonneg_left upper hw, mul_le_mul_of_nonneg_left two (sq_nonneg w)]
+lemma radial {p q w : ℝ} (hp : 0 < p) (hq : 0 < q)
+    (ep : p^2=1+7*w/6) (eq : q^2=1+w/6) (hw : 0 ≤ w) (h : w ≤ 1) :
+    L w ≤ 2/(p+q) ∧ 2/(p+q) ≤ U w := by
+  have t : (p+q)^2 = 4+8*w/3-(p-q)^2 := by linarith
+  have s : (p+q)^2*(p-q)^2 = w^2 := by
+    rw [←mul_pow,show (p+q)*(p-q)=w by linarith]
+  have hs : 4 ≤ (p+q)^2 := by
+    have : 1 ≤ p := by nlinarith
+    have : 1 ≤ q := by nlinarith
+    nlinarith
+  have d : 4+8*w/3-w^2/4 ≤ (p+q)^2 := by
+    linarith [mul_le_mul_of_nonneg_right hs (sq_nonneg (p-q))]
+  have e : (p+q)^2 ≤ 4+8*w/3-w^2/9 := by
+    have v : (p+q)^2 ≤ 9 := by linarith [sq_nonneg (p-q)]
+    linarith [mul_le_mul_of_nonneg_right v (sq_nonneg (p-q))]
+  unfold L U
+  constructor <;> rw [div_le_div_iff₀ (by positivity) (by positivity),
+    ←sq_le_sq₀ (by positivity) (by positivity),mul_pow,mul_pow]
+  · linarith only [mul_le_mul_of_nonneg_right e (sq_nonneg (6+w)),sq_nonneg w,
+      pow_nonneg hw 3,sq_nonneg (w^2),mul_le_mul_of_nonneg_right h (sq_nonneg w)]
+  · linarith only [mul_le_mul_of_nonneg_right d (sq_nonneg (15+4*w)),sq_nonneg w,
+      pow_nonneg hw 3,mul_le_mul_of_nonneg_right h (pow_nonneg hw 3)]
 
 /-- The shift makes the cubic term of the square-root increment agree with
 the cubic term of the triangle angle. -/
 noncomputable def residual (n : ℕ) : ℝ := swept n - 2*Real.sqrt ((n:ℝ)+7/6)
 
-/-- Each residual increment has absolute value at most the fifth power of the
-reciprocal radial leg. These bounds telescope against `1 / (n √n)`. -/
+/-- Each residual increment has absolute value bounded by the gap above. -/
 theorem residual_step (n : ℕ) :
-    |residual (n+1)-residual n| ≤ (1/Real.sqrt ((n:ℝ)+1))^5 := by
+    |residual (n+1)-residual n| ≤ (1/Real.sqrt ((n:ℝ)+1))^5/30 := by
   let t := (n:ℝ)+1
   let r := Real.sqrt t
   let z := 1/r
@@ -102,9 +95,15 @@ theorem residual_step (n : ℕ) :
     field_simp
     nlinarith [congrArg (fun x : ℝ => x*z) hrz, congrArg (fun x : ℝ => r*x) p2,
       congrArg (fun x : ℝ => r*x) q2]
-  have rad := norm_sqrt_bounds (w:=z^2) (sq_nonneg z)
-  change 1-z^2/3 ≤ 2/(p+q) ∧ 2/(p+q) ≤ 1-z^2/3+(z^2)^2 at rad
-  have ar := atan_bounds hz
+  have hz' : z ≤ 1 := by
+    rw [show z=1/r by rfl, div_le_iff₀ hr,one_mul]
+    exact Real.one_le_sqrt.mpr (by dsimp [t]; simp)
+  have a := angle hz hz'
+  have b := radial ppos qpos p2 q2 (sq_nonneg z) (by nlinarith)
+  have gap : z*U (z^2)-z*L (z^2) ≤ z^5/30 := by
+    unfold U L
+    field_simp
+    linarith only [pow_nonneg hz 7,pow_nonneg hz 9]
   have inc : residual (n+1)-residual n = Real.arctan z-z*(2/(p+q)) := by
     unfold residual swept
     rw [Finset.sum_range_succ, Nat.cast_add, Nat.cast_one]
@@ -112,20 +111,15 @@ theorem residual_step (n : ℕ) :
     rw [rp,rq]
     linarith
   rw [inc]
-  change |Real.arctan z - z*(2/(p+q))| ≤ z^5
+  change |Real.arctan z - z*(2/(p+q))| ≤ z^5/30
   rw [abs_le]
-  constructor <;> nlinarith [mul_le_mul_of_nonneg_left rad.1 hz,
-    mul_le_mul_of_nonneg_left rad.2 hz, pow_nonneg hz 5, ar.1, ar.2]
+  constructor <;> linarith only [a.1,a.2,mul_le_mul_of_nonneg_left b.1 hz,
+    mul_le_mul_of_nonneg_left b.2 hz,gap]
 
-end SpiralProof
-
-namespace SpiralProof
-open OMA.S_oeis_a172164
-
-noncomputable def errorBound (k : ℕ) : ℝ := 1 / ((k:ℝ)*Real.sqrt k)
+noncomputable def errorBound (k : ℕ) : ℝ := 1 / ((k:ℝ)*Real.sqrt k)/30
 
 private theorem step_le_budget {k : ℕ} (hk : 0 < k) :
-    (1/Real.sqrt ((k:ℝ)+1))^5 ≤ errorBound k - errorBound (k+1) := by
+    (1/Real.sqrt ((k:ℝ)+1))^5/30 ≤ errorBound k - errorBound (k+1) := by
   let a := (k:ℝ)
   let r := Real.sqrt (a+1)
   have ha : 0<a := by dsimp [a]; exact_mod_cast hk
@@ -149,7 +143,7 @@ private theorem step_le_budget {k : ℕ} (hk : 0 < k) :
       _ = _ := by field_simp; ring
   unfold errorBound
   push_cast
-  exact hmain.trans (sub_le_sub_right hsub _)
+  linarith only [hmain,hsub]
 
 theorem residual_budget {k M : ℕ} (hk : 0 < k) (hkm : k ≤ M) :
     |residual M - residual k| ≤ errorBound k := by
@@ -170,27 +164,16 @@ theorem swept_mono : Monotone swept := by
   exact Real.arctan_nonneg.mpr (by positivity)
 
 theorem exists_cross (j : ℕ) : ∃ k : ℕ, 2*Real.pi*j < swept k := by
-  obtain ⟨u, hu⟩ := exists_nat_gt (2*Real.pi*j+4)
+  obtain ⟨u, hu⟩ := exists_nat_gt (2*Real.pi*j - residual 1 + errorBound 1)
   let k := (u+1)^2
-  have hu0 : (0:ℝ) ≤ u := Nat.cast_nonneg _
   have hk : 1 ≤ k := by change 0 < (u+1)^2; positivity
-  have budget := residual_budget (k:=1) (M:=k) (by decide) hk
-  have lb := (abs_le.mp budget).1
-  have hbase : -4 ≤ residual 1 := by
-    have sp := swept_mono (Nat.zero_le 1)
-    have h2 : Real.sqrt (1+7/6 : ℝ) ≤ 2 := by
-      exact (Real.sqrt_le_iff).mpr ⟨by norm_num, by norm_num⟩
-    simp [swept] at sp
-    unfold residual; norm_num only [Nat.cast_one]
-    have sn : 0 ≤ swept 1 := by simpa [swept] using sp
-    linarith
-  have hb : errorBound 1 = 1 := by norm_num [errorBound]
+  have lb := (abs_le.mp (residual_budget Nat.one_pos hk)).1
   have hroot : (u:ℝ)+1 ≤ Real.sqrt ((k:ℝ)+7/6) := by
     apply (Real.le_sqrt (by positivity) (by positivity)).mpr
     dsimp [k]; push_cast; nlinarith
   refine ⟨k, ?_⟩
   change -(errorBound 1) ≤ (swept k - 2*Real.sqrt ((k:ℝ)+7/6)) - residual 1 at lb
-  linarith
+  linarith [Nat.cast_nonneg (α:=ℝ) u]
 
 theorem crossing_spec {j : ℕ} (hj : 0 < j) : 2*Real.pi*j < swept (crossing j) := by
   rw [crossing, if_neg hj.ne']
@@ -210,38 +193,52 @@ theorem crossing_mono : Monotone crossing := by
     apply lt_of_le_of_lt _ (crossing_spec jp)
     gcongr
 
-end SpiralProof
+lemma crossing_ge_two {j : ℕ} (hj : 0 < j) : 2 ≤ crossing j := by
+  refine le_trans ?_ (crossing_mono (show 1 ≤ j from hj))
+  by_contra! h
+  have b := (crossing_spec Nat.one_pos).trans_le (swept_mono (show crossing 1 ≤ 1 by omega))
+  norm_num [swept,Real.arctan_one] at b
+  linarith [Real.pi_pos]
 
-namespace SpiralProof
-open OMA.S_oeis_a172164
-
-private theorem budget_sizes {n : ℕ} (h : 100 ≤ n) :
-    0 ≤ errorBound n ∧ errorBound n ≤ 1/10 ∧
+private theorem budget_sizes {n : ℕ} (h : 1 ≤ n) :
+    0 ≤ errorBound n ∧ errorBound n ≤ 1/30 ∧
     1 ≤ Real.sqrt ((n:ℝ)+7/6) ∧
-    Real.sqrt ((n:ℝ)+7/6)*errorBound n ≤ 1/40 := by
-  have hnr : (100:ℝ) ≤ n := by exact_mod_cast h
+    Real.sqrt ((n:ℝ)+7/6)*errorBound n ≤ 1/20 := by
+  have hnr : (1:ℝ) ≤ n := by exact_mod_cast h
   have hn : 0 < (n:ℝ) := by linarith
   have hs : 1 ≤ Real.sqrt (n:ℝ) := Real.one_le_sqrt.mpr (by linarith)
   have hr : 1 ≤ Real.sqrt ((n:ℝ)+7/6) := Real.one_le_sqrt.mpr (by linarith)
   have hspos : 0 < Real.sqrt (n:ℝ) := by linarith
-  have hroot : Real.sqrt ((n:ℝ)+7/6) ≤ 2*Real.sqrt (n:ℝ) := by
+  have hroot : Real.sqrt ((n:ℝ)+7/6) ≤ 3/2*Real.sqrt (n:ℝ) := by
     apply (Real.sqrt_le_iff).mpr
     exact ⟨by positivity, by nlinarith [Real.sq_sqrt hn.le]⟩
   have hsprod := mul_le_mul_of_nonneg_left hs hn.le
   unfold errorBound
   refine ⟨by positivity, ?_, hr, ?_⟩
-  · rw [div_le_iff₀ (by positivity)]
+  · rw [div_le_iff₀ (by norm_num),div_le_iff₀ (by positivity)]
     nlinarith
-  · rw [← mul_div_assoc, mul_one, div_le_iff₀ (by positivity)]
+  · rw [← mul_div_assoc, div_le_iff₀ (by norm_num),←mul_div_assoc, mul_one, div_le_iff₀ (by positivity)]
     nlinarith [mul_le_mul_of_nonneg_right hnr hspos.le]
 
-private theorem crossing_quadratic {j M : ℕ} (hlarge : 101 ≤ crossing j)
-    (hj : 0 < j) (hM : crossing j ≤ M) :
+private theorem crossing_quadratic {j M : ℕ} (hm : 1 ≤ M) (hM : crossing j ≤ M) :
     let X := Real.pi*(j:ℝ) - residual M/2
-    X^2 - 7/6 - 1/25 ≤ crossing j ∧ (crossing j : ℝ) ≤ X^2 - 7/6 + 1 + 1/25 := by
+    X^2 - 7/6 - 3/50 ≤ crossing j ∧ (crossing j : ℝ) ≤ X^2 - 7/6 + 1 + 3/50 := by
   intro X
+  rcases Nat.eq_zero_or_pos j with rfl|hj
+  · have b := abs_le.mp (residual_budget Nat.one_pos hm)
+    have r : Real.sqrt (1+7/6 : ℝ) ≤ 1.475 := by
+      rw [Real.sqrt_le_iff]; norm_num
+    have l := Real.one_le_sqrt.mpr (by norm_num : (1:ℝ) ≤ 1+7/6)
+    have a : residual 1 = Real.pi/4-2*Real.sqrt (1+7/6) := by
+      norm_num [residual,swept,Real.arctan_one]
+    have e : errorBound 1 = 1/30 := by norm_num [errorBound]
+    have t : 1/2 ≤ X ∧ X ≤ 1.1 := by
+      dsimp [X]; norm_num; constructor <;> linarith [b.1,b.2,Real.pi_gt_d4,Real.pi_lt_d4]
+    rw [show crossing 0=0 by simp [crossing],Nat.cast_zero]
+    constructor <;> nlinarith [t.1,t.2]
+  have hlarge := crossing_ge_two hj
   obtain ⟨k,hk⟩ : ∃ k, crossing j = k+1 := ⟨crossing j-1, by omega⟩
-  have h100 : 100 ≤ k := by omega
+  have hpos : 1 ≤ k := by omega
   have sk := crossing_spec hj
   rw [hk] at sk
   have prev : swept k ≤ 2*Real.pi*j := by
@@ -250,7 +247,7 @@ private theorem crossing_quadratic {j M : ℕ} (hlarge : 101 ≤ crossing j)
     omega
   have a := abs_le.mp (residual_budget (k:=k) (M:=M) (by omega) (by omega))
   have b := abs_le.mp (residual_budget (k:=k+1) (M:=M) (by omega) (by omega))
-  have asz := budget_sizes h100
+  have asz := budget_sizes hpos
   have bsz := budget_sizes (n:=k+1) (by omega)
   let r := Real.sqrt ((k:ℝ)+7/6)
   let s := Real.sqrt (((k+1:ℕ):ℝ)+7/6)
@@ -268,28 +265,30 @@ private theorem crossing_quadratic {j M : ℕ} (hlarge : 101 ≤ crossing j)
   have px : 0 ≤ X := pr.trans lo
   have ls := mul_self_le_mul_self pr lo
   have us := mul_self_le_mul_self px hi
-  have rr : r*errorBound k ≤ 1/40 := asz.2.2.2
+  have rr : r*errorBound k ≤ 1/20 := asz.2.2.2
   have e := sq_nonneg (errorBound k)
   have e' := mul_self_le_mul_self bsz.1 bsz.2.1
-  have sr : s*errorBound (k+1) ≤ 1/40 := bsz.2.2.2
+  have sr : s*errorBound (k+1) ≤ 1/20 := bsz.2.2.2
   rw [hk]
   push_cast at ssq ⊢
   constructor <;> nlinarith
 
-theorem large_case {j : ℕ} (hj : 0 < j) (hj' : 101 ≤ crossing j) :
-    (crossing (j + 2) : ℤ) - 2 * crossing (j + 1) + crossing j ∈
-      ({18, 19, 20, 21} : Finset ℤ) := by
+end SpiralProof
+
+open SpiralProof OMA.S_oeis_a172164
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a172164.main := by
+  intro j
   let M := crossing (j+2)
-  have h₀ := crossing_quadratic (M:=M) hj' hj (crossing_mono (by omega : j ≤ j+2))
-  have h₁ := crossing_quadratic (M:=M) (hj'.trans (crossing_mono (by omega : j ≤ j+1)))
-    (by omega : 0<j+1) (crossing_mono (by omega : j+1≤j+2))
-  have h₂ := crossing_quadratic (M:=M) (hj'.trans (crossing_mono (by omega : j ≤ j+2)))
-    (by omega : 0<j+2) (le_refl M)
+  have hm : 1 ≤ M := le_trans (by decide : 1 ≤ 2) (crossing_ge_two (by omega))
+  have h₀ := crossing_quadratic hm (crossing_mono (by omega : j ≤ j+2))
+  have h₁ := crossing_quadratic hm (crossing_mono (by omega : j+1 ≤ j+2))
+  have h₂ := crossing_quadratic (j:=j+2) hm le_rfl
   dsimp only at h₀ h₁ h₂
   push_cast at h₀ h₁ h₂
   set t := residual M/2
   have pid : 19.7 < 2*Real.pi^2 := by nlinarith [Real.pi_gt_d4, sq_nonneg (Real.pi-3.1415)]
-  have piu : 2*Real.pi^2 < 19.8 := by
+  have piu : 2*Real.pi^2 < 19.75 := by
     have a := mul_self_lt_mul_self Real.pi_pos.le Real.pi_lt_d4
     nlinarith
   have polynomial : (Real.pi*((j:ℝ)+2)-t)^2 - 2*(Real.pi*((j:ℝ)+1)-t)^2
@@ -303,168 +302,3 @@ theorem large_case {j : ℕ} (hj : 0 < j) (hj' : 101 ≤ crossing j) :
   simp only [Finset.mem_insert,Finset.mem_singleton]
   omega
 
-end SpiralProof
-
-namespace SpiralFinite
-
-private def upperPoly {K : Type*} [Field K] (x : K) : K :=
-  x - x^3/3 + x^5/5 - x^7/7 + x^9/9 - x^11/11 + x^13/13
-
-private def lowerPoly {K : Type*} [Field K] (x : K) : K :=
-  upperPoly x - x^15/15
-
-private theorem upperDeriv (x : ℝ) :
-    HasDerivAt upperPoly (1 - x^2 + x^4 - x^6 + x^8 - x^10 + x^12) x := by
-  unfold upperPoly
-  convert (((((((hasDerivAt_id x).sub ((hasDerivAt_pow 3 x).div_const 3)).add ((hasDerivAt_pow 5 x).div_const 5)).sub ((hasDerivAt_pow 7 x).div_const 7)).add ((hasDerivAt_pow 9 x).div_const 9)).sub ((hasDerivAt_pow 11 x).div_const 11)).add ((hasDerivAt_pow 13 x).div_const 13)) using 1 <;> first | rfl | (funext y; rfl) | (norm_num <;> ring)
-
-private theorem upperArctan (x : ℝ) (hx : 0 ≤ x) : Real.arctan x ≤ upperPoly x := by
-  let F : ℝ → ℝ := fun t => upperPoly t - Real.arctan t
-  have der (t : ℝ) : HasDerivAt F (t^14 / (1+t^2)) t := by
-    convert (upperDeriv t).sub (Real.hasDerivAt_arctan t) using 1 <;> first | rfl | (funext y; rfl) | (field_simp [show 1+t^2 ≠ 0 by positivity] <;> ring)
-  have mono : Monotone F := monotone_of_deriv_nonneg (fun t => (der t).differentiableAt)
-    (fun t => by rw [(der t).deriv]; positivity)
-  simpa [F, upperPoly, sub_nonneg] using mono hx
-
-private theorem lowerArctan (x : ℝ) (hx : 0 ≤ x) : lowerPoly x ≤ Real.arctan x := by
-  let F : ℝ → ℝ := fun t => Real.arctan t - lowerPoly t
-  have der (t : ℝ) : HasDerivAt F (t^16 / (1+t^2)) t := by
-    convert (Real.hasDerivAt_arctan t).sub ((upperDeriv t).sub ((hasDerivAt_pow 15 t).div_const 15)) using 1 <;> first | rfl | (funext y; rfl) | (field_simp [show 1+t^2 ≠ 0 by positivity] <;> ring)
-  have mono : Monotone F := monotone_of_deriv_nonneg (fun t => (der t).differentiableAt)
-    (fun t => by rw [(der t).deriv]; positivity)
-  simpa [F, lowerPoly, upperPoly, sub_nonneg] using mono hx
-
-private def xLower (i : ℕ) : ℚ := (Nat.sqrt (10^12 / (i+1)) : ℚ) / 10^6
-private def xUpper (i : ℕ) : ℚ := xLower i + 1/10^6
-
-private def angleLower (i : ℕ) : ℚ := if i=0 then (3141592/1000000)/4 else lowerPoly (xLower i)
-private def angleUpper (i : ℕ) : ℚ := if i=0 then (3141593/1000000)/4 else upperPoly (xUpper i)
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 0 in
-private theorem gridCertification : ∀ i : Fin 186,
-    0 ≤ xLower i ∧ xLower i ≤ xUpper i ∧
-    (xLower i)^2 * ((i.val:ℚ)+1) ≤ 1 ∧ 1 ≤ (xUpper i)^2 * ((i.val:ℚ)+1) := by
-  decide +kernel
-
-private theorem angleBounds (i : ℕ) (hi : i < 186) :
-    (angleLower i : ℝ) ≤ Real.arctan (1 / Real.sqrt ((i:ℝ)+1)) ∧
-    Real.arctan (1 / Real.sqrt ((i:ℝ)+1)) ≤ (angleUpper i : ℝ) := by
-  by_cases h0 : i=0
-  · subst i
-    norm_num [angleLower, angleUpper, Real.arctan_one]
-    constructor <;> linarith [Real.pi_gt_d6, Real.pi_lt_d6]
-  let l : ℝ := xLower i
-  let u : ℝ := xUpper i
-  let y : ℝ := (i:ℝ)+1
-  have cert : 0 ≤ l ∧ l ≤ u ∧ l^2*y ≤ 1 ∧ 1 ≤ u^2*y := by
-    dsimp [l,u,y]
-    exact_mod_cast gridCertification ⟨i,hi⟩
-  have hy : 0 < y := by dsimp [y]; positivity
-  have hs := Real.sqrt_pos.mpr hy
-  have sl : (l * Real.sqrt y)^2 ≤ 1 := by rw [mul_pow, Real.sq_sqrt hy.le]; exact cert.2.2.1
-  have su : 1 ≤ (u * Real.sqrt y)^2 := by rw [mul_pow, Real.sq_sqrt hy.le]; exact cert.2.2.2
-  have ll : l ≤ 1/Real.sqrt y := by
-    apply (le_div_iff₀ hs).2
-    by_contra! hh
-    have hv := mul_self_lt_mul_self (by norm_num : (0:ℝ) ≤ 1) hh
-    nlinarith only [hv, sl]
-  have uu : 1/Real.sqrt y ≤ u := by
-    apply (div_le_iff₀ hs).2
-    by_contra! hh
-    have hv := mul_self_lt_mul_self (mul_nonneg (cert.1.trans cert.2.1) hs.le) hh
-    nlinarith only [hv,su]
-  have lower := (lowerArctan l cert.1).trans (Real.arctan_strictMono.monotone ll)
-  have upper := (Real.arctan_strictMono.monotone uu).trans (upperArctan u (cert.1.trans cert.2.1))
-  unfold angleLower angleUpper
-  simp only [if_neg h0]
-  unfold lowerPoly upperPoly at *
-  push_cast
-  exact ⟨lower, upper⟩
-
-
-open OMA.S_oeis_a172164
-
-private def sumLower (k : ℕ) : ℚ := ∑ i ∈ Finset.range k, angleLower i
-private def sumUpper (k : ℕ) : ℚ := ∑ i ∈ Finset.range k, angleUpper i
-
-private theorem sumBounds (k : ℕ) (hk : k ≤ 186) :
-    (sumLower k : ℝ) ≤ swept k ∧ swept k ≤ (sumUpper k : ℝ) := by
-  unfold sumLower sumUpper swept
-  push_cast
-  constructor
-  · exact Finset.sum_le_sum fun i hi => (angleBounds i ((Finset.mem_range.mp hi).trans_le hk)).1
-  · exact Finset.sum_le_sum fun i hi => (angleBounds i ((Finset.mem_range.mp hi).trans_le hk)).2
-
-private theorem sweptMono : Monotone swept := by
-  apply monotone_nat_of_le_succ
-  intro k
-  rw [swept, swept, Finset.sum_range_succ]
-  exact le_add_of_nonneg_right (Real.arctan_nonneg.mpr (by positivity))
-
-private theorem fromBounds (j k : ℕ) (hj : 0 < j) (hk : 0 < k) (hkMax : k ≤ 186)
-    (before : sumUpper (k-1) < 2*(3141592/1000000)*(j:ℚ))
-    (after : 2*(3141593/1000000)*(j:ℚ) < sumLower k) : crossing j = k := by
-  have b : (sumUpper (k-1):ℝ) < 2*(3141592/1000000)*(j:ℝ) := by
-    have h := (Rat.cast_lt (K := ℝ)).2 before
-    push_cast at h
-    exact h
-  have a : 2*(3141593/1000000)*(j:ℝ) < (sumLower k:ℝ) := by
-    have h := (Rat.cast_lt (K := ℝ)).2 after
-    push_cast at h
-    exact h
-  have jp : 0 < (j:ℝ) := by exact_mod_cast hj
-  have pb : (3141592/1000000:ℝ) < Real.pi := by linarith [Real.pi_gt_d6]
-  have pa : Real.pi < (3141593/1000000:ℝ) := by linarith [Real.pi_lt_d6]
-  have b' : swept (k-1) ≤ 2*Real.pi*j :=
-    (sumBounds _ (by omega)).2.trans (b.le.trans (by gcongr <;> linarith))
-  have a' : 2*Real.pi*j < swept k :=
-    lt_of_le_of_lt (by gcongr <;> linarith) (a.trans_le (sumBounds k hkMax).1)
-  rw [crossing, if_neg hj.ne']
-  apply le_antisymm (Nat.sInf_le a')
-  apply le_csInf ⟨k,a'⟩
-  intro x hx
-  by_contra! hh
-  have hy : swept x ≤ 2*Real.pi*j := (sweptMono (by omega : x ≤ k-1)).trans b'
-  exact (not_lt_of_ge hy) hx
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private theorem allCrossings :
-    (sumUpper (17-1) < 2*(3141592/1000000)*(1:ℚ) ∧
-      2*(3141593/1000000)*(1:ℚ) < sumLower 17) ∧
-    (sumUpper (54-1) < 2*(3141592/1000000)*(2:ℚ) ∧
-      2*(3141593/1000000)*(2:ℚ) < sumLower 54) ∧
-    (sumUpper (110-1) < 2*(3141592/1000000)*(3:ℚ) ∧
-      2*(3141593/1000000)*(3:ℚ) < sumLower 110) ∧
-    (sumUpper (186-1) < 2*(3141592/1000000)*(4:ℚ) ∧
-      2*(3141593/1000000)*(4:ℚ) < sumLower 186) := by
-  decide +kernel
-
-theorem crossing_one : crossing 1 = 17 :=
-  fromBounds 1 17 (by decide) (by decide) (by decide) allCrossings.1.1 allCrossings.1.2
-
-theorem crossing_two : crossing 2 = 54 :=
-  fromBounds 2 54 (by decide) (by decide) (by decide) allCrossings.2.1.1 allCrossings.2.1.2
-
-theorem crossing_three : crossing 3 = 110 :=
-  fromBounds 3 110 (by decide) (by decide) (by decide) allCrossings.2.2.1.1 allCrossings.2.2.1.2
-
-theorem crossing_four : crossing 4 = 186 :=
-  fromBounds 4 186 (by decide) (by decide) (by decide) allCrossings.2.2.2.1 allCrossings.2.2.2.2
-
-end SpiralFinite
-open OMA.S_oeis_a172164
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a172164.main := by
-  intro j
-  by_cases h : 3 ≤ j
-  · apply SpiralProof.large_case (by omega)
-    have bound := SpiralProof.crossing_mono h
-    rw [SpiralFinite.crossing_three] at bound
-    omega
-  · have zero : crossing 0 = 0 := by simp [crossing]
-    have cases : j = 0 ∨ j = 1 ∨ j = 2 := by omega
-    rcases cases with rfl | rfl | rfl <;>
-      norm_num [zero, SpiralFinite.crossing_one, SpiralFinite.crossing_two,
-        SpiralFinite.crossing_three, SpiralFinite.crossing_four]

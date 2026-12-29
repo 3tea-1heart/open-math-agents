@@ -375,6 +375,56 @@ rest_ahead() {
   (( left < 15 )) || rest_main "$left" || rest_ahead_pass=4
 }
 
+# 29 Dec 01:09-01:49Z: 11 groups held the main lock 22 s on average before they built, 15 of them to read main again (it had
+# moved since the read before the turn) and the few heads that came after that read: up to 28 s for one head. While on, and
+# while Git answers (after a refusal it is rest_ahead's), the leader that waits for its turn reads main and the heads that
+# are not here once more, 40 s and 14 s before the early turn, and 14 s before the plain turn when its group was too small
+# for the early one. The read ends 3 s before the turn it is for.
+# Only objects are read ahead, into private refs that nothing reads. The turn confirms every head and main live, as before
+# (git_merge.sh confirm_paced_refs): a head that was replaced since its read is sent back, and what is missing is read then.
+# Switch: .github/merger-git-ahead, one line "use <expiry>" (a 10-digit Unix time). Absent, past or anything else: off.
+git_ahead_on() {
+  local mode="" expiry="" extra=""
+  (( ${THIN:-0} )) && [[ -n ${GITHUB_WORKSPACE:-} && ${OMA_WRITER_SPACING:-} == 1 ]] || return 1
+  { read -r mode expiry extra < "$GITHUB_WORKSPACE/base/.github/merger-git-ahead"; } 2>/dev/null || [[ -n $mode ]] || return 1
+  [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( $(date +%s) < expiry ))
+}
+git_ahead_clock="" git_ahead_pass=0
+git_ahead() {
+  local due pass=1 clock now
+  git_ahead_on && ! rest_first && now=$(date +%s) && due=$(writer_gap_remaining "$now" 2>/dev/null) || return 0
+  if (( due > 0 )); then
+    (( due <= 40 )) || return 0
+    (( due > 14 )) || pass=2
+  else   # (the early turn has passed)
+    due=$(OMA_ORDINARY_GROUP_TURN=0 writer_gap_remaining "$now" 2>/dev/null) && (( due <= 14 )) || return 0
+    pass=3
+  fi
+  (( due >= 8 )) && clock=$(cat "${OMA_WRITER_CLOCK:-/tmp/oma-last-group-push}" 2>/dev/null) || return 0
+  [[ $clock == "$git_ahead_clock" ]] || { git_ahead_clock=$clock; git_ahead_pass=0; }
+  (( pass > git_ahead_pass )) || return 0
+  git_ahead_pass=$pass; due=$(( due + SECONDS ))
+  local R P H rest handoff_request=0 thin_rc=0 THIN_TRIES=1
+  local -a REQS=() group_refs=() alt_prs=() late=()
+  read_group snapshot
+  (( ${#REQS[@]} && ! handoff_request )) || return 0
+  group_refs=(refs/heads/main)
+  for R in "${REQS[@]}"; do
+    [[ $R != *.alt ]] && IFS=$'\t' read -r P H rest < "$Q/req/$R" 2>/dev/null || continue
+    [[ $P =~ ^[1-9][0-9]*$ && $H =~ ^[0-9a-f]{40}$ ]] && ! $G --no-lazy-fetch cat-file -e "$H^{commit}" 2>/dev/null || continue
+    late+=("$R"); group_refs+=("refs/pull/$P/head")
+  done
+  REQS=("${late[@]}")
+  gm_tick gmgitahead; gm_count gmgitaheadh "${#late[@]}"
+  if thin_paced_refs "$(( due - SECONDS - 3 ))" git-ahead 2>/dev/null; then gm_tick gmgitaheadgot
+  else
+    # (a refusal is noted, as at the turn; a read stopped by this time limit is none)
+    gm_tick gmgitaheadfail
+    [[ $thin_rc == 124 || $thin_rc == 137 || $(( due - SECONDS )) -le 4 ]] || rest_ahead_refused
+  fi
+  return 0
+}
+
 # Main, whole: $1 seconds, then git fetch's own arguments.
 thin_main() {
   local seconds=$1; shift
@@ -551,6 +601,6 @@ thin_forget() {
   local ref
   rest_settle
   rm -rf -- "$PWD/gm-rest.git" "$PWD/gm_rest_heads" "$PWD/gm_rest.ask" "$PWD/gm_rest.got"
-  $G for-each-ref --format='delete %(refname)' "refs/oma/req/$PR" refs/oma/paced refs/oma/paced-growth 2>/dev/null |
+  $G for-each-ref --format='delete %(refname)' "refs/oma/req/$PR" refs/oma/paced refs/oma/paced-growth refs/oma/git-ahead 2>/dev/null |
     $G update-ref --stdin 2>/dev/null || :
 }

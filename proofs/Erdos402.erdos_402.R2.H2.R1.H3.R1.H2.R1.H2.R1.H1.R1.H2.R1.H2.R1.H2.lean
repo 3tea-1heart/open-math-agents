@@ -1,471 +1,213 @@
 import OMAReductions.R_Erdos402_erdos_402_R2_H2_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1
-import Mathlib
 
 -- Step Erdos402.erdos_402.R2.H2.R1.H3.R1.H2.R1.H2.R1.H1.R1.H2.R1.H2.R1.H2: hypothesis H2 of reduction Erdos402.erdos_402.R2.H2.R1.H3.R1.H2.R1.H2.R1.H1.R1.H2.R1.H2.R1
 -- Credit: @chrisneeley
+-- Credit: @MonMothma1ABY
+-- H2 := ∃ f : ℝ → ℝ, Continuous f ∧     (∀ s : ℝ, HasSum (fun n : ℕ => ((529:ℝ)^n/(n.factorial:ℝ)^2) * s^n) (f s)) ∧     ∀ y r : ℂ, r^2 = 2116 + y^2 → r ≠ 0 →       (∫ t in (0:ℝ)..1, ((23 / sinh 46 * f (1-t^2) : ℝ):ℂ) *         (Complex.exp (y*t) + Complex.exp (-(y*t)))) =           ((46 / sinh 46 : ℝ):ℂ) * Complex.sinh r / r
 
-namespace OMA.P_Erdos402_H2
+-- Logan transform, cf. Büthe, arXiv:1410.7015, (2.2), with c = 46.
+-- Expand I₀ and cosh together. Integrating each homogeneous part gives
+-- the odd exponential series divided by its argument, for complex y.
+namespace KernelLogan
+open Real Finset MeasureTheory
+open scoped Classical
+noncomputable section
 
-open Real MeasureTheory Finset
+-- Integration by parts without endpoint singularities.
+lemma moment_step (n m : ℕ) :
+    (2 * ((n:ℝ) + m) + 3) * (∫ t in (0:ℝ)..1, (1 - t^2)^(n+1) * t^(2*m)) =
+    (2 * ((n:ℝ) + 1)) * (∫ t in (0:ℝ)..1, (1 - t^2)^n * t^(2*m)) := by
+  let F := fun t : ℝ => t^(2*m+1) * (1-t^2)^(n+1)
+  let A := fun t : ℝ => (2 * ((n:ℝ) + m) + 3) * ((1 - t^2)^(n+1) * t^(2*m))
+  let B := fun t : ℝ => (2 * ((n:ℝ) + 1)) * ((1 - t^2)^n * t^(2*m))
+  have hd (t : ℝ) : HasDerivAt F (A t - B t) t := by
+    have h := ((hasDerivAt_id' t).pow (2*m+1)).mul
+      (((hasDerivAt_const t (1:ℝ)).sub ((hasDerivAt_id' t).pow 2)).pow (n+1))
+    convert h using 1 <;> try rfl
+    dsimp [A,B]
+    simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_one, Nat.cast_ofNat,
+      pow_succ]
+    ring
+  have ha : IntervalIntegrable A volume 0 1 := (show Continuous A by unfold A; fun_prop).intervalIntegrable _ _
+  have hb : IntervalIntegrable B volume 0 1 := (show Continuous B by unfold B; fun_prop).intervalIntegrable _ _
+  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := F) (f' := fun t => A t - B t) (fun t _ => hd t) (ha.sub hb)
+  rw [intervalIntegral.integral_sub ha hb] at h
+  have hf : F 1 - F 0 = 0 := by simp [F]
+  rw [hf] at h
+  unfold A B at h
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul] at h
+  exact sub_eq_zero.mp h
 
-private noncomputable def besselTerm (n : ℕ) (s : ℝ) : ℝ :=
-  ((529 : ℝ) ^ n / (n.factorial : ℝ) ^ 2) * s ^ n
-
-private noncomputable def besselF (s : ℝ) : ℝ :=
-  ∑' n : ℕ, besselTerm n s
-
-private lemma besselTerm_bound (n : ℕ) {R s : ℝ} (_hR : 0 ≤ R) (hs : |s| ≤ R) :
-    ‖besselTerm n s‖ ≤ (529 * R) ^ n / (n.factorial : ℝ) := by
-  have hfac : (1 : ℝ) ≤ (n.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos n
-  have hfac2 : (n.factorial : ℝ) ≤ (n.factorial : ℝ) ^ 2 := by nlinarith
-  have hfac_pos : (0 : ℝ) < (n.factorial : ℝ) := by positivity
-  rw [besselTerm, Real.norm_eq_abs, abs_mul, abs_div, abs_pow, abs_pow, abs_pow,
-    abs_of_nonneg (by positivity : (0 : ℝ) ≤ 529),
-    abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n.factorial : ℝ))]
-  calc
-    (529 : ℝ) ^ n / (n.factorial : ℝ) ^ 2 * |s| ^ n
-      ≤ (529 : ℝ) ^ n / (n.factorial : ℝ) * R ^ n := by
-        gcongr
-    _ = (529 * R) ^ n / (n.factorial : ℝ) := by rw [mul_pow]; ring
-
-private lemma summable_besselTerm (s : ℝ) : Summable (fun n : ℕ => besselTerm n s) := by
-  refine Summable.of_norm_bounded (g := fun n : ℕ => (529 * |s|) ^ n / (n.factorial : ℝ))
-    (Real.summable_pow_div_factorial (529 * |s|)) (fun n => besselTerm_bound n (abs_nonneg s) le_rfl)
-
-private lemma continuous_besselF : Continuous besselF := by
-  rw [continuous_iff_continuousAt]
-  intro s₀
-  let R : ℝ := |s₀| + 1
-  have hR : 0 ≤ R := by positivity
-  have hcontOn : ContinuousOn besselF (Set.Icc (-R) R) := by
-    refine continuousOn_tsum (f := fun n s => besselTerm n s)
-      (u := fun n => (529 * R) ^ n / (n.factorial : ℝ))
-      (fun n => by unfold besselTerm; fun_prop)
-      (Real.summable_pow_div_factorial (529 * R))
-      (fun n s hs => besselTerm_bound n hR (abs_le.mpr hs))
-  exact hcontOn.continuousAt (Icc_mem_nhds (by linarith [neg_abs_le s₀]) (by linarith [le_abs_self s₀]))
-
-private lemma beta_int : ∀ n k : ℕ,
-    ∫ t in (0 : ℝ)..1, (1 - t ^ 2) ^ n * t ^ (2 * k) =
-      ((4 : ℝ) ^ n * (n.factorial : ℝ) * ((n + k).factorial : ℝ) * ((2 * k).factorial : ℝ)) /
-        ((k.factorial : ℝ) * ((2 * (n + k) + 1).factorial : ℝ))
-  | 0, k => by
-    simp only [pow_zero, one_mul, Nat.factorial_zero, zero_add, Nat.cast_one, mul_one,
-      integral_pow, one_pow, zero_pow (Nat.succ_ne_zero _), sub_zero]
-    have hfac : ((2 * k + 1).factorial : ℝ) = ((2 * k + 1 : ℕ) : ℝ) * ((2 * k).factorial : ℝ) := by
-      exact_mod_cast Nat.factorial_succ (2 * k)
-    have hkf : (k.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-    have h2kf : ((2 * k).factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (2 * k))
-    have h2k1 : ((2 * k : ℝ) + 1) ≠ 0 := by positivity
-    rw [hfac]
+lemma moment (n m : ℕ) :
+    (∫ t in (0:ℝ)..1, (1 - t^2)^n * t^(2*m)) =
+    (4:ℝ)^n * n.factorial * (n+m).factorial * (2*m).factorial /
+      (m.factorial * ((2*(n+m)+1).factorial:ℝ)) := by
+  induction n with
+  | zero =>
+    simp only [pow_zero, one_mul, Nat.zero_add, Nat.factorial_zero, Nat.cast_one, integral_pow,
+      one_pow, zero_pow (Nat.succ_ne_zero _), sub_zero, Nat.factorial_succ]
     push_cast
     field_simp
-  | n + 1, k => by
-    have hstep :
-        ∫ t in (0 : ℝ)..1, (1 - t ^ 2) ^ (n + 1) * t ^ (2 * k) =
-          (2 * ((n : ℝ) + 1) / (2 * (k : ℝ) + 1)) *
-            ∫ t in (0 : ℝ)..1, (1 - t ^ 2) ^ n * t ^ (2 * (k + 1)) := by
-      let u : ℝ → ℝ := fun t => (1 - t ^ 2) ^ (n + 1)
-      let u' : ℝ → ℝ := fun t => -2 * ((n : ℝ) + 1) * t * (1 - t ^ 2) ^ n
-      let v : ℝ → ℝ := fun t => t ^ (2 * k + 1) / (2 * (k : ℝ) + 1)
-      let v' : ℝ → ℝ := fun t => t ^ (2 * k)
-      have hu : ∀ x ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt u (u' x) x := by
-        intro x _
-        have h1 : HasDerivAt (fun t : ℝ => 1 - t ^ 2) (0 - 2 * x ^ (2 - 1)) x :=
-          (hasDerivAt_const x (1 : ℝ)).sub (hasDerivAt_pow 2 x)
-        have h2 := h1.pow (n + 1)
-        refine h2.congr_deriv ?_
-        dsimp only [u']
-        push_cast
-        ring
-      have hv : ∀ x ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt v (v' x) x := by
-        intro x _
-        have h1 := (hasDerivAt_pow (2 * k + 1) x).div_const (2 * (k : ℝ) + 1)
-        have hne : (2 * (k : ℝ) + 1) ≠ 0 := by positivity
-        refine h1.congr_deriv ?_
-        dsimp only [v']
-        push_cast
-        field_simp
-      have hibp := intervalIntegral.integral_mul_deriv_eq_deriv_mul hu hv
-        (Continuous.intervalIntegrable (by unfold u'; fun_prop) 0 1)
-        (Continuous.intervalIntegrable (by unfold v'; fun_prop) 0 1)
-      have hbd : u 1 * v 1 - u 0 * v 0 = 0 := by
-        simp [u, v, zero_pow (Nat.succ_ne_zero _)]
-      rw [hbd, zero_sub] at hibp
-      change ∫ t in (0 : ℝ)..1, u t * v' t = _
-      rw [hibp, ← intervalIntegral.integral_neg, ← intervalIntegral.integral_const_mul]
-      congr 1
-      ext t
-      simp only [u', v]
-      have hpow : t ^ (2 * (k + 1)) = t * t ^ (2 * k + 1) := by
-        rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, pow_succ']
-      rw [hpow]
-      ring
-    rw [hstep, beta_int n (k + 1)]
-    have hnk : n + (k + 1) = (n + 1) + k := by omega
-    rw [hnk]
-    have hfn1 : ((n + 1).factorial : ℝ) = ((n : ℝ) + 1) * (n.factorial : ℝ) := by
-      exact_mod_cast Nat.factorial_succ n
-    have hfk1 : ((k + 1).factorial : ℝ) = ((k : ℝ) + 1) * (k.factorial : ℝ) := by
-      exact_mod_cast Nat.factorial_succ k
-    have hf2k2 : ((2 * (k + 1)).factorial : ℝ) =
-        (2 * (k : ℝ) + 2) * (2 * (k : ℝ) + 1) * ((2 * k).factorial : ℝ) := by
-      have h1 : 2 * (k + 1) = (2 * k + 1) + 1 := by omega
-      rw [h1, Nat.factorial_succ, Nat.factorial_succ]
-      push_cast
-      ring
-    rw [hfn1, hfk1, hf2k2, pow_succ]
-    have hk_ne : (k.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-    have h2k1_ne : (2 * (k : ℝ) + 1) ≠ 0 := by positivity
-    have hk1_ne : ((k : ℝ) + 1) ≠ 0 := by positivity
-    have h2nk_ne : (((2 * (n + 1 + k) + 1).factorial : ℝ)) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
+  | succ n ih =>
+    have h := moment_step n m
+    rw [ih] at h
+    apply mul_left_cancel₀ (show (2 * ((n:ℝ) + m) + 3) ≠ 0 by positivity)
+    rw [h, show n.succ + m = n + m + 1 by omega,
+      show 2 * (n + m + 1) + 1 = (2 * (n + m) + 1) + 1 + 1 by omega,
+      pow_succ, Nat.factorial_succ n, Nat.factorial_succ (n+m),
+      Nat.factorial_succ (2*(n+m)+1+1), Nat.factorial_succ (2*(n+m)+1)]
+    push_cast
     field_simp
     ring
 
-private lemma hasSum_exp_add_exp_neg (z : ℂ) :
-    HasSum (fun k : ℕ => (2 : ℂ) * z ^ (2 * k) / ((2 * k).factorial : ℂ))
-      (Complex.exp z + Complex.exp (-z)) := by
-  have h1 : HasSum (fun n : ℕ => z ^ n / (n.factorial : ℂ)) (Complex.exp z) := by
-    rw [Complex.exp_eq_exp_ℂ]
-    exact NormedSpace.expSeries_div_hasSum_exp z
-  have h2 : HasSum (fun n : ℕ => (-z) ^ n / (n.factorial : ℂ)) (Complex.exp (-z)) := by
-    rw [Complex.exp_eq_exp_ℂ]
-    exact NormedSpace.expSeries_div_hasSum_exp (-z)
-  have hadd := h1.add h2
-  have hs_even : Summable (fun k : ℕ =>
-      z ^ (2 * k) / ((2 * k).factorial : ℂ) + (-z) ^ (2 * k) / ((2 * k).factorial : ℂ)) :=
-    hadd.summable.comp_injective (fun a b h => by omega)
-  have hs_odd : Summable (fun k : ℕ =>
-      z ^ (2 * k + 1) / ((2 * k + 1).factorial : ℂ) + (-z) ^ (2 * k + 1) / ((2 * k + 1).factorial : ℂ)) :=
-    hadd.summable.comp_injective (fun a b h => by omega)
-  have hzero : ∀ k : ℕ, z ^ (2 * k + 1) / ((2 * k + 1).factorial : ℂ) +
-      (-z) ^ (2 * k + 1) / ((2 * k + 1).factorial : ℂ) = 0 := by
-    intro k
-    rw [neg_pow, Odd.neg_one_pow ⟨k, rfl⟩]
-    ring
-  have heven : ∀ k : ℕ, z ^ (2 * k) / ((2 * k).factorial : ℂ) +
-      (-z) ^ (2 * k) / ((2 * k).factorial : ℂ) = (2 : ℂ) * z ^ (2 * k) / ((2 * k).factorial : ℂ) := by
-    intro k
-    rw [neg_pow, Even.neg_one_pow ⟨k, by omega⟩]
-    ring
-  have hsplit := tsum_even_add_odd (f := fun n : ℕ => z ^ n / (n.factorial : ℂ) + (-z) ^ n / (n.factorial : ℂ)) hs_even hs_odd
-  simp only [hzero, tsum_zero, add_zero] at hsplit
-  have hval : ∑' k : ℕ, (z ^ (2 * k) / ((2 * k).factorial : ℂ) +
-      (-z) ^ (2 * k) / ((2 * k).factorial : ℂ)) = Complex.exp z + Complex.exp (-z) :=
-    hsplit.trans hadd.tsum_eq
-  have hres : HasSum (fun k : ℕ => z ^ (2 * k) / ((2 * k).factorial : ℂ) +
-      (-z) ^ (2 * k) / ((2 * k).factorial : ℂ)) (Complex.exp z + Complex.exp (-z)) := by
-    rw [← hval]; exact hs_even.hasSum
-  simpa only [heven] using hres
+def coeff (n : ℕ) (s : ℝ) : ℝ := 529^n / (n.factorial:ℝ)^2 * s^n
 
-private lemma hasSum_two_sinh (r : ℂ) :
-    HasSum (fun m : ℕ => (2 : ℂ) * r ^ (2 * m + 1) / ((2 * m + 1).factorial : ℂ))
-      (2 * Complex.sinh r) := by
-  have h1 : HasSum (fun n : ℕ => r ^ n / (n.factorial : ℂ)) (Complex.exp r) := by
-    rw [Complex.exp_eq_exp_ℂ]
-    exact NormedSpace.expSeries_div_hasSum_exp r
-  have h2 : HasSum (fun n : ℕ => (-r) ^ n / (n.factorial : ℂ)) (Complex.exp (-r)) := by
-    rw [Complex.exp_eq_exp_ℂ]
-    exact NormedSpace.expSeries_div_hasSum_exp (-r)
-  have hsub := h1.sub h2
-  have hsinh : Complex.exp r - Complex.exp (-r) = 2 * Complex.sinh r := by
-    rw [Complex.sinh]; ring
-  rw [hsinh] at hsub
-  have hs_even : Summable (fun m : ℕ =>
-      r ^ (2 * m) / ((2 * m).factorial : ℂ) - (-r) ^ (2 * m) / ((2 * m).factorial : ℂ)) :=
-    hsub.summable.comp_injective (fun a b h => by omega)
-  have hs_odd : Summable (fun m : ℕ =>
-      r ^ (2 * m + 1) / ((2 * m + 1).factorial : ℂ) - (-r) ^ (2 * m + 1) / ((2 * m + 1).factorial : ℂ)) :=
-    hsub.summable.comp_injective (fun a b h => by omega)
-  have heven : ∀ m : ℕ, r ^ (2 * m) / ((2 * m).factorial : ℂ) -
-      (-r) ^ (2 * m) / ((2 * m).factorial : ℂ) = 0 := by
-    intro m
-    rw [neg_pow, Even.neg_one_pow ⟨m, by omega⟩]
-    ring
-  have hodd : ∀ m : ℕ, r ^ (2 * m + 1) / ((2 * m + 1).factorial : ℂ) -
-      (-r) ^ (2 * m + 1) / ((2 * m + 1).factorial : ℂ) =
-      (2 : ℂ) * r ^ (2 * m + 1) / ((2 * m + 1).factorial : ℂ) := by
-    intro m
-    rw [neg_pow, Odd.neg_one_pow ⟨m, rfl⟩]
-    ring
-  have hsplit := tsum_even_add_odd (f := fun n : ℕ => r ^ n / (n.factorial : ℂ) - (-r) ^ n / (n.factorial : ℂ)) hs_even hs_odd
-  simp only [heven, tsum_zero, zero_add] at hsplit
-  have hval : ∑' m : ℕ, (r ^ (2 * m + 1) / ((2 * m + 1).factorial : ℂ) -
-      (-r) ^ (2 * m + 1) / ((2 * m + 1).factorial : ℂ)) = 2 * Complex.sinh r :=
-    hsplit.trans hsub.tsum_eq
-  have hres : HasSum (fun m : ℕ => r ^ (2 * m + 1) / ((2 * m + 1).factorial : ℂ) -
-      (-r) ^ (2 * m + 1) / ((2 * m + 1).factorial : ℂ)) (2 * Complex.sinh r) := by
-    rw [← hval]; exact hs_odd.hasSum
-  simpa only [hodd] using hres
+lemma coeff_le {s R : ℝ} (h : |s| ≤ R) (n : ℕ) :
+    ‖coeff n s‖ ≤ (529 * R)^n / n.factorial := by
+  have hf : (1:ℝ) ≤ n.factorial := by exact_mod_cast Nat.factorial_pos n
+  rw [coeff, Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity : 0 ≤ (529:ℝ)^n / (n.factorial:ℝ)^2),
+    abs_pow, mul_pow, div_mul_eq_mul_div]
+  have hR : 0 ≤ R := (abs_nonneg s).trans h
+  exact div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) h n)
+    (by positivity)) (by positivity) (by nlinarith)
 
-private lemma integral_pow_cosh (n : ℕ) (y : ℂ) :
-    ∫ t in (0 : ℝ)..1, (((1 - t ^ 2) ^ n : ℝ) : ℂ) * (Complex.exp (y * t) + Complex.exp (-(y * t))) =
-      ∑' k : ℕ,
-        (2 : ℂ) * y ^ (2 * k) / ((2 * k).factorial : ℂ) *
-          (((4 : ℝ) ^ n * (n.factorial : ℝ) * ((n + k).factorial : ℝ) * ((2 * k).factorial : ℝ)) /
-            ((k.factorial : ℝ) * ((2 * (n + k) + 1).factorial : ℝ)) : ℂ) := by
-  have hsum : ∀ t : ℝ,
-      HasSum (fun k : ℕ => (((1 - t ^ 2) ^ n : ℝ) : ℂ) *
-        ((2 : ℂ) * (y * (t : ℂ)) ^ (2 * k) / ((2 * k).factorial : ℂ)))
-        ((((1 - t ^ 2) ^ n : ℝ) : ℂ) * (Complex.exp (y * t) + Complex.exp (-(y * t)))) :=
-    fun t => (hasSum_exp_add_exp_neg (y * t)).mul_left _
-  have hbound : ∀ k : ℕ, ∀ t ∈ Set.Ioc (0 : ℝ) 1,
-      ‖(((1 - t ^ 2) ^ n : ℝ) : ℂ) *
-        ((2 : ℂ) * (y * (t : ℂ)) ^ (2 * k) / ((2 * k).factorial : ℂ))‖ ≤
-        2 * ‖y‖ ^ (2 * k) / ((2 * k).factorial : ℝ) := by
-    intro k t ht
-    have ht0 : 0 ≤ t := le_of_lt ht.1
-    have ht1 : t ≤ 1 := ht.2
-    have h1t : 0 ≤ 1 - t ^ 2 := by nlinarith
-    have h1t1 : 1 - t ^ 2 ≤ 1 := by nlinarith
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (pow_nonneg h1t n),
-      norm_div, norm_mul, Complex.norm_ofNat, norm_pow, norm_mul,
-      Complex.norm_real, Real.norm_of_nonneg ht0, Complex.norm_natCast]
-    have hp1 : (1 - t ^ 2) ^ n ≤ 1 := pow_le_one₀ h1t h1t1
-    have hp2 : t ^ (2 * k) ≤ 1 := pow_le_one₀ ht0 ht1
-    have hmul : (‖y‖ * t) ^ (2 * k) ≤ ‖y‖ ^ (2 * k) := by
-      rw [mul_pow]
-      exact mul_le_of_le_one_right (pow_nonneg (norm_nonneg y) _) hp2
-    calc
-      (1 - t ^ 2) ^ n * (2 * (‖y‖ * t) ^ (2 * k) / ((2 * k).factorial : ℝ))
-        ≤ 1 * (2 * ‖y‖ ^ (2 * k) / ((2 * k).factorial : ℝ)) := by gcongr
-      _ = 2 * ‖y‖ ^ (2 * k) / ((2 * k).factorial : ℝ) := one_mul _
-  have hsum_norm : Summable (fun k : ℕ => 2 * ‖y‖ ^ (2 * k) / ((2 * k).factorial : ℝ)) := by
-    have h := (Real.summable_pow_div_factorial ‖y‖).mul_left 2
-    have hcomp : Summable (fun k : ℕ => 2 * (‖y‖ ^ (2 * k) / ((2 * k).factorial : ℝ))) :=
-      h.comp_injective (i := fun k : ℕ => 2 * k) (fun a b hab => by dsimp at hab; omega)
-    simpa [mul_div_assoc] using hcomp
-  rw [intervalIntegral.integral_of_le zero_le_one]
-  have heq : (fun t : ℝ => (((1 - t ^ 2) ^ n : ℝ) : ℂ) * (Complex.exp (y * t) + Complex.exp (-(y * t)))) =
-      (fun t : ℝ => ∑' k : ℕ, (((1 - t ^ 2) ^ n : ℝ) : ℂ) *
-        ((2 : ℂ) * (y * (t : ℂ)) ^ (2 * k) / ((2 * k).factorial : ℂ))) := by
-    ext t; exact (hsum t).tsum_eq.symm
-  rw [heq]
-  rw [MeasureTheory.integral_tsum
-    (fun k => (by fun_prop : Continuous fun t : ℝ => (((1 - t ^ 2) ^ n : ℝ) : ℂ) *
-      ((2 : ℂ) * (y * (t : ℂ)) ^ (2 * k) / ((2 * k).factorial : ℂ))).aestronglyMeasurable)
-    (by
-      refine ne_of_lt (lt_of_le_of_lt ?_ (ENNReal.ofReal_lt_top (r := ∑' k : ℕ, 2 * ‖y‖ ^ (2 * k) / ((2 * k).factorial : ℝ))))
-      rw [ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity) hsum_norm]
-      refine ENNReal.tsum_le_tsum fun k => ?_
-      calc
-        ∫⁻ t in Set.Ioc (0 : ℝ) 1, ‖(((1 - t ^ 2) ^ n : ℝ) : ℂ) *
-            ((2 : ℂ) * (y * (t : ℂ)) ^ (2 * k) / ((2 * k).factorial : ℂ))‖ₑ
-          ≤ ∫⁻ t in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal (2 * ‖y‖ ^ (2 * k) / ((2 * k).factorial : ℝ)) := by
-            refine MeasureTheory.setLIntegral_mono_ae measurable_const.aemeasurable ?_
-            refine Filter.Eventually.of_forall fun t ht => ?_
-            rw [← ofReal_norm]
-            exact ENNReal.ofReal_le_ofReal (hbound k t ht)
-        _ = ENNReal.ofReal (2 * ‖y‖ ^ (2 * k) / ((2 * k).factorial : ℝ)) := by
-            simp [Real.volume_Ioc])]
-  congr 1
-  ext k
-  rw [← intervalIntegral.integral_of_le zero_le_one]
-  have hrewrite : (fun t : ℝ => (((1 - t ^ 2) ^ n : ℝ) : ℂ) *
-      ((2 : ℂ) * (y * (t : ℂ)) ^ (2 * k) / ((2 * k).factorial : ℂ))) =
-      (fun t : ℝ => ((2 : ℂ) * y ^ (2 * k) / ((2 * k).factorial : ℂ)) *
-        ((((1 - t ^ 2) ^ n * t ^ (2 * k) : ℝ)) : ℂ)) := by
-    ext t; push_cast; rw [mul_pow]; ring
-  rw [hrewrite, intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal, beta_int n k]
-  push_cast
+lemma coeff_sum (s : ℝ) : Summable fun n => coeff n s :=
+  (Real.summable_pow_div_factorial (529 * |s|)).of_norm_bounded (coeff_le le_rfl)
+
+lemma profile_continuous : Continuous (fun s => ∑' n, coeff n s) := by
+  rw [continuous_iff_continuousAt]
+  intro s
+  let R := |s| + 1
+  have h : ContinuousOn (fun x => ∑' n, coeff n x) {x : ℝ | |x| < R} := by
+    apply continuousOn_tsum (f := coeff) (fun n => (show Continuous (coeff n) by unfold coeff; fun_prop).continuousOn)
+      (Real.summable_pow_div_factorial (529 * R))
+    exact fun n x hx => coeff_le (le_of_lt hx) n
+  exact h.continuousAt ((isOpen_lt continuous_abs continuous_const).mem_nhds
+    (show |s| < R by unfold R; linarith))
+
+def term (y : ℂ) (n m : ℕ) (t : ℝ) : ℂ :=
+  (coeff n (1-t^2) : ℂ) * ((y*t)^(2*m) / (2*m).factorial)
+
+def diag (y : ℂ) (k : ℕ) (t : ℝ) : ℂ :=
+  ∑ n ∈ range (k+1), term y n (k-n) t
+
+lemma diag_sum (y : ℂ) (t : ℝ) :
+    (∑' k, diag y k t) =
+      ((∑' n, coeff n (1-t^2) : ℝ):ℂ) * Complex.cosh (y*t) := by
+  have ha := Complex.hasSum_ofReal.mpr (coeff_sum (1-t^2)).hasSum
+  have hb := Complex.hasSum_cosh (y*t)
+  rw [← ha.tsum_eq, ← hb.tsum_eq,
+    tsum_mul_tsum_eq_tsum_sum_range_of_summable_norm ha.summable.norm hb.summable.norm]
   rfl
 
-private lemma main_integral (y r : ℂ) (hr2 : r ^ 2 = 2116 + y ^ 2) (hr : r ≠ 0) :
-    ∫ t in (0 : ℝ)..1, ((besselF (1 - t ^ 2) : ℝ) : ℂ) *
-      (Complex.exp (y * t) + Complex.exp (-(y * t))) = 2 * Complex.sinh r / r := by
-  have hsum_n : ∀ t : ℝ,
-      HasSum (fun n : ℕ => ((besselTerm n (1 - t ^ 2) : ℝ) : ℂ) *
-        (Complex.exp (y * t) + Complex.exp (-(y * t))))
-        (((besselF (1 - t ^ 2) : ℝ) : ℂ) * (Complex.exp (y * t) + Complex.exp (-(y * t)))) := by
-    intro t
-    have h1 := Complex.ofRealCLM.hasSum ((summable_besselTerm (1 - t ^ 2)).hasSum)
-    exact h1.mul_right _
-  have hbound_n : ∀ n : ℕ, ∀ t ∈ Set.Ioc (0 : ℝ) 1,
-      ‖((besselTerm n (1 - t ^ 2) : ℝ) : ℂ) *
-        (Complex.exp (y * t) + Complex.exp (-(y * t)))‖ ≤
-        ((529 : ℝ) ^ n / (n.factorial : ℝ)) * (2 * Real.exp ‖y‖) := by
-    intro n t ht
-    have ht0 : 0 ≤ t := le_of_lt ht.1
-    have ht1 : t ≤ 1 := ht.2
-    have h1t : |1 - t ^ 2| ≤ 1 := abs_le.mpr ⟨by nlinarith, by nlinarith⟩
-    have hb := besselTerm_bound n zero_le_one h1t
-    rw [mul_one] at hb
-    have hexp : ‖Complex.exp (y * t) + Complex.exp (-(y * t))‖ ≤ 2 * Real.exp ‖y‖ := by
-      calc
-        ‖Complex.exp (y * t) + Complex.exp (-(y * t))‖
-          ≤ ‖Complex.exp (y * t)‖ + ‖Complex.exp (-(y * t))‖ := norm_add_le _ _
-        _ = Real.exp (y * t).re + Real.exp (-(y * t)).re := by rw [Complex.norm_exp, Complex.norm_exp]
-        _ ≤ Real.exp ‖y‖ + Real.exp ‖y‖ := by
-            have hre1 : (y * (t : ℂ)).re ≤ ‖y‖ := by
-              calc (y * (t : ℂ)).re ≤ ‖y * (t : ℂ)‖ := Complex.re_le_norm _
-                _ = ‖y‖ * t := by rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ht0]
-                _ ≤ ‖y‖ * 1 := by gcongr
-                _ = ‖y‖ := mul_one _
-            have hre2 : (-(y * (t : ℂ))).re ≤ ‖y‖ := by
-              calc (-(y * (t : ℂ))).re ≤ ‖-(y * (t : ℂ))‖ := Complex.re_le_norm _
-                _ = ‖y‖ * t := by rw [norm_neg, norm_mul, Complex.norm_real, Real.norm_of_nonneg ht0]
-                _ ≤ ‖y‖ * 1 := by gcongr
-                _ = ‖y‖ := mul_one _
-            gcongr
-        _ = 2 * Real.exp ‖y‖ := by ring
-    rw [norm_mul, Complex.norm_real]
-    exact mul_le_mul hb hexp (norm_nonneg _) (by positivity)
-  rw [intervalIntegral.integral_of_le zero_le_one]
-  have heq : (fun t : ℝ => ((besselF (1 - t ^ 2) : ℝ) : ℂ) *
-      (Complex.exp (y * t) + Complex.exp (-(y * t)))) =
-      (fun t : ℝ => ∑' n : ℕ, ((besselTerm n (1 - t ^ 2) : ℝ) : ℂ) *
-        (Complex.exp (y * t) + Complex.exp (-(y * t)))) := by
-    ext t; exact (hsum_n t).tsum_eq.symm
-  rw [heq]
-  rw [MeasureTheory.integral_tsum
-    (fun n => (by unfold besselTerm; fun_prop : Continuous fun t : ℝ =>
-      ((besselTerm n (1 - t ^ 2) : ℝ) : ℂ) *
-        (Complex.exp (y * t) + Complex.exp (-(y * t)))).aestronglyMeasurable)
-    (by
-      refine ne_of_lt (lt_of_le_of_lt ?_ (ENNReal.ofReal_lt_top (r :=
-        ∑' n : ℕ, ((529 : ℝ) ^ n / (n.factorial : ℝ)) * (2 * Real.exp ‖y‖))))
-      have hsum_bd : Summable (fun n : ℕ => ((529 : ℝ) ^ n / (n.factorial : ℝ)) * (2 * Real.exp ‖y‖)) :=
-        (Real.summable_pow_div_factorial 529).mul_right _
-      rw [ENNReal.ofReal_tsum_of_nonneg (fun n => by positivity) hsum_bd]
-      refine ENNReal.tsum_le_tsum fun n => ?_
-      calc
-        ∫⁻ t in Set.Ioc (0 : ℝ) 1, ‖((besselTerm n (1 - t ^ 2) : ℝ) : ℂ) *
-            (Complex.exp (y * t) + Complex.exp (-(y * t)))‖ₑ
-          ≤ ∫⁻ t in Set.Ioc (0 : ℝ) 1,
-              ENNReal.ofReal (((529 : ℝ) ^ n / (n.factorial : ℝ)) * (2 * Real.exp ‖y‖)) := by
-            refine MeasureTheory.setLIntegral_mono_ae measurable_const.aemeasurable ?_
-            refine Filter.Eventually.of_forall fun t ht => ?_
-            rw [← ofReal_norm]
-            exact ENNReal.ofReal_le_ofReal (hbound_n n t ht)
-        _ = ENNReal.ofReal (((529 : ℝ) ^ n / (n.factorial : ℝ)) * (2 * Real.exp ‖y‖)) := by
-            simp [Real.volume_Ioc])]
-  let g : ℕ × ℕ → ℂ := fun p =>
-    (2 : ℂ) * ((2116 : ℂ) ^ p.1 * (y ^ 2) ^ p.2 * (((p.1 + p.2).choose p.1 : ℕ) : ℂ)) /
-      (((2 * (p.1 + p.2) + 1).factorial : ℕ) : ℂ)
-  have hterm : ∀ n : ℕ,
-      ∫ t in Set.Ioc (0 : ℝ) 1, ((besselTerm n (1 - t ^ 2) : ℝ) : ℂ) *
-        (Complex.exp (y * t) + Complex.exp (-(y * t))) = ∑' k : ℕ, g (n, k) := by
-    intro n
+lemma term_cont (y : ℂ) (n m : ℕ) : Continuous (term y n m) := by
+  unfold term coeff
+  fun_prop
+
+lemma term_bound (y : ℂ) (n m : ℕ) {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) :
+    ‖term y n m t‖ ≤ (529^n / (n.factorial:ℝ)) * (‖y‖^(2*m) / (2*m).factorial) := by
+  have ht' := abs_of_nonneg ht.1
+  have hs : |1-t^2| ≤ 1 := by
+    have h0 := ht.1
+    have h1 := ht.2
+    rw [abs_le]
+    constructor <;> nlinarith
+  have h0 := ht.1
+  rw [term, norm_mul, Complex.norm_real, norm_div, norm_pow, norm_mul,
+    Complex.norm_real, Real.norm_eq_abs t, ht', Complex.norm_natCast]
+  apply mul_le_mul _ _ (by positivity) (by positivity)
+  · simpa only [mul_one] using coeff_le hs n
+  · exact div_le_div_of_nonneg_right
+      (pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_right (norm_nonneg _) ht.2) _)
+      (by positivity)
+
+-- A summable bound independent of t justifies the integrated Cauchy product.
+lemma integrated_sum (y : ℂ) :
+    HasSum (fun k => ∫ t in (0:ℝ)..1, diag y k t)
+      (∫ t in (0:ℝ)..1, ((∑' n, coeff n (1-t^2) : ℝ):ℂ) * Complex.cosh (y*t)) := by
+  have hc (k : ℕ) : Continuous (diag y k) := by
+    unfold diag
+    exact continuous_finsetSum _ fun n _ => term_cont y n (k-n)
+  let u (n : ℕ) := (529:ℝ)^n / n.factorial
+  let v (m : ℕ) := ‖y‖^(2*m) / (2*m).factorial
+  let w (k : ℕ) := ∑ n ∈ range (k+1), u n * v (k-n)
+  have hu : Summable u := Real.summable_pow_div_factorial _
+  have hv : Summable v := (Real.hasSum_cosh ‖y‖).summable
+  have hw : Summable w := summable_sum_mul_range_of_summable_mul
+    (hu.mul_of_nonneg hv (fun n => by unfold u; positivity) (fun m => by unfold v; positivity))
+  have hb (k : ℕ) (t : ℝ) (ht : t ∈ Set.Icc (0:ℝ) 1) : ‖diag y k t‖ ≤ w k :=
+    (norm_sum_le _ _).trans (Finset.sum_le_sum fun n _ => term_bound y n (k-n) ht)
+  have hm : Summable fun k => ∫ t in Set.Ioc (0:ℝ) 1, ‖diag y k t‖ := by
+    refine hw.of_nonneg_of_le (fun k => integral_nonneg (fun _ => norm_nonneg _)) ?_
+    intro k
     rw [← intervalIntegral.integral_of_le zero_le_one]
-    have hrw : (fun t : ℝ => ((besselTerm n (1 - t ^ 2) : ℝ) : ℂ) *
-        (Complex.exp (y * t) + Complex.exp (-(y * t)))) =
-        (fun t : ℝ => (((529 : ℝ) ^ n / (n.factorial : ℝ) ^ 2 : ℝ) : ℂ) *
-          ((((1 - t ^ 2) ^ n : ℝ) : ℂ) * (Complex.exp (y * t) + Complex.exp (-(y * t))))) := by
-      ext t; unfold besselTerm; push_cast; ring
-    rw [hrw, intervalIntegral.integral_const_mul, integral_pow_cosh n y, ← tsum_mul_left]
-    congr 1
-    ext k
-    simp only [g]
-    have hchoose : (((n + k).choose n : ℕ) : ℂ) * (n.factorial : ℂ) * (k.factorial : ℂ) =
-        (((n + k).factorial : ℕ) : ℂ) := by
-      have hc := Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right n k)
-      rw [Nat.add_sub_cancel_left] at hc
-      exact_mod_cast hc
-    have h529 : (529 : ℂ) ^ n * (4 : ℂ) ^ n = (2116 : ℂ) ^ n := by
-      rw [← mul_pow]; norm_num
-    have hy2 : y ^ (2 * k) = (y ^ 2) ^ k := by rw [pow_mul]
-    have hnf : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-    have hkf : (k.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-    have h2kf : ((2 * k).factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (2 * k))
-    have h2nkf : ((2 * (n + k) + 1).factorial : ℂ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (2 * (n + k) + 1))
+    have h := intervalIntegral.integral_mono_on (μ := volume) zero_le_one
+      ((hc k).norm.intervalIntegrable (0:ℝ) 1) (intervalIntegrable_const (c := w k)) (hb k)
+    simpa only [intervalIntegral.integral_const, sub_zero, one_smul] using h
+  simp_rw [← diag_sum y, intervalIntegral.integral_of_le zero_le_one]
+  exact hasSum_integral_of_summable_integral_norm (F := diag y)
+    (fun k => (hc k).integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self) hm
+
+-- The moment cancels the even factorial from cosh and one copy of n!.
+-- On each diagonal the remaining constants are binomial coefficients.
+lemma term_integral (y : ℂ) (n m : ℕ) :
+    (∫ t in (0:ℝ)..1, term y n m t) =
+      (2116:ℂ)^n * (y^2)^m * (n+m).choose n / (2*(n+m)+1).factorial := by
+  let c : ℂ := (529^n / (n.factorial:ℂ)^2) * (y^(2*m) / (2*m).factorial)
+  have h (t : ℝ) : term y n m t = c * (((1 - t^2)^n * t^(2*m) : ℝ):ℂ) := by
+    unfold term coeff c
     push_cast
-    rw [hy2, ← hchoose]
-    field_simp
-    rw [show (2116 : ℂ) ^ n = (529 : ℂ) ^ n * (4 : ℂ) ^ n from h529.symm]
+    rw [mul_pow]
     ring
-  simp_rw [hterm]
-  have hsum_g : Summable g := by
-    have hnorm : ∀ p : ℕ × ℕ, ‖g p‖ ≤
-        (2 * (2116 : ℝ) ^ p.1 / (p.1.factorial : ℝ)) * (‖y‖ ^ (2 * p.2) / (p.2.factorial : ℝ)) := by
-      intro ⟨n, k⟩
-      simp only [g, norm_div, norm_mul, Complex.norm_ofNat, norm_pow, Complex.norm_natCast,
-        show ‖(2116 : ℂ)‖ = 2116 by norm_num]
-      have hfac_ineq : (n.factorial : ℝ) * (k.factorial : ℝ) * (((n + k).choose n : ℕ) : ℝ) ≤
-          ((2 * (n + k) + 1).factorial : ℝ) := by
-        have h1 : (n.factorial : ℝ) * (k.factorial : ℝ) * (((n + k).choose n : ℕ) : ℝ) =
-            ((n + k).factorial : ℝ) := by
-          have hc : (n + k).choose n * n.factorial * k.factorial = (n + k).factorial := by
-            simpa [Nat.add_sub_cancel_left] using
-              Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right n k)
-          exact_mod_cast (by rw [← hc]; ring : n.factorial * k.factorial * (n + k).choose n = (n + k).factorial)
-        rw [h1]
-        exact_mod_cast Nat.factorial_le (by omega)
-      have hnf : (0 : ℝ) < (n.factorial : ℝ) := by positivity
-      have hkf : (0 : ℝ) < (k.factorial : ℝ) := by positivity
-      have h2nkf : (0 : ℝ) < ((2 * (n + k) + 1).factorial : ℝ) := by positivity
-      have hy2 : (‖y‖ ^ 2) ^ k = ‖y‖ ^ (2 * k) := by rw [← pow_mul]
-      rw [hy2, div_le_iff₀ h2nkf]
-      calc
-        2 * (2116 ^ n * ‖y‖ ^ (2 * k) * (((n + k).choose n : ℕ) : ℝ))
-          = (2 * 2116 ^ n / (n.factorial : ℝ)) * (‖y‖ ^ (2 * k) / (k.factorial : ℝ)) *
-              ((n.factorial : ℝ) * (k.factorial : ℝ) * (((n + k).choose n : ℕ) : ℝ)) := by
-            field_simp
-        _ ≤ (2 * 2116 ^ n / (n.factorial : ℝ)) * (‖y‖ ^ (2 * k) / (k.factorial : ℝ)) *
-              ((2 * (n + k) + 1).factorial : ℝ) := by gcongr
-    have hs1 : Summable (fun n : ℕ => 2 * (2116 : ℝ) ^ n / (n.factorial : ℝ)) := by
-      simpa [mul_div_assoc] using (Real.summable_pow_div_factorial 2116).mul_left 2
-    have hs2 : Summable (fun k : ℕ => ‖y‖ ^ (2 * k) / (k.factorial : ℝ)) := by
-      simpa [pow_mul] using Real.summable_pow_div_factorial (‖y‖ ^ 2)
-    exact Summable.of_norm_bounded (hs1.mul_of_nonneg hs2 (fun _ => by positivity) (fun _ => by positivity)) hnorm
-  have hsum_row : ∀ n : ℕ, Summable (fun k : ℕ => g (n, k)) :=
-    fun n => hsum_g.comp_injective (fun _ _ h => (Prod.mk.inj h).2)
-  rw [← hsum_g.tsum_prod' hsum_row]
-  have hdiag : ∑' p : ℕ × ℕ, g p = ∑' m : ℕ, (2 : ℂ) * r ^ (2 * m) / ((2 * m + 1).factorial : ℂ) := by
-    let e := Equiv.sigmaFiberEquiv (fun p : ℕ × ℕ => p.1 + p.2)
-    have hsum_sigma : Summable (fun x : Σ m : ℕ, {p : ℕ × ℕ // p.1 + p.2 = m} => g (e x)) :=
-      hsum_g.comp_injective e.injective
-    have heq_sigma : ∑' p : ℕ × ℕ, g p = ∑' m : ℕ, ∑' x : {p : ℕ × ℕ // p.1 + p.2 = m}, g x.1 := by
-      rw [← e.tsum_eq g]
-      exact hsum_sigma.tsum_sigma' (fun m =>
-        hsum_sigma.comp_injective (sigma_mk_injective (i := m)))
-    rw [heq_sigma]
-    congr 1
-    ext m
-    let em : Fin (m + 1) ≃ {p : ℕ × ℕ // p.1 + p.2 = m} :=
-      { toFun := fun n => ⟨(n.val, m - n.val), Nat.add_sub_of_le (Nat.lt_succ_iff.mp n.isLt)⟩
-        invFun := fun p => ⟨p.1.1, Nat.lt_succ_of_le (by have := p.2; omega)⟩
-        left_inv := fun n => Fin.ext rfl
-        right_inv := fun p => Subtype.ext (Prod.ext rfl (by dsimp; have := p.2; omega)) }
-    rw [← em.tsum_eq (fun x => g x.1), tsum_fintype]
-    change ∑ b : Fin (m + 1), g (b.val, m - b.val) = _
-    rw [Fin.sum_univ_eq_sum_range (fun n => g (n, m - n))]
-    have hrw : ∀ n ∈ Finset.range (m + 1),
-        g (n, m - n) = ((2 : ℂ) / ((2 * m + 1).factorial : ℂ)) *
-          ((2116 : ℂ) ^ n * (y ^ 2) ^ (m - n) * ((m.choose n : ℕ) : ℂ)) := by
-      intro n hn
-      have hnm : n + (m - n) = m := Nat.add_sub_of_le (Nat.lt_succ_iff.mp (Finset.mem_range.mp hn))
-      simp only [g, hnm]
-      ring
-    rw [Finset.sum_congr rfl hrw, ← Finset.mul_sum, ← add_pow (2116 : ℂ) (y ^ 2) m, ← hr2, ← pow_mul]
-    ring
-  rw [hdiag]
-  have hmul : r * (∑' m : ℕ, (2 : ℂ) * r ^ (2 * m) / ((2 * m + 1).factorial : ℂ)) =
-      2 * Complex.sinh r := by
-    rw [← tsum_mul_left]
-    have heq2 : (fun m : ℕ => r * ((2 : ℂ) * r ^ (2 * m) / ((2 * m + 1).factorial : ℂ))) =
-        (fun m : ℕ => (2 : ℂ) * r ^ (2 * m + 1) / ((2 * m + 1).factorial : ℂ)) := by
-      ext m; rw [pow_succ']; ring
-    rw [heq2]
-    exact (hasSum_two_sinh r).tsum_eq
-  exact eq_div_of_mul_eq hr (by rw [mul_comm]; exact hmul)
-
-theorem solution_H2 :
-    OMA.R_Erdos402_erdos_402_R2_H2_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.H2 := by
-  refine ⟨besselF, continuous_besselF, fun s => (summable_besselTerm s).hasSum, ?_⟩
-  intro y r hr2 hr
-  have hrw : (fun t : ℝ => (((23 / Real.sinh 46 * besselF (1 - t ^ 2) : ℝ) : ℂ)) *
-      (Complex.exp (y * t) + Complex.exp (-(y * t)))) =
-      (fun t : ℝ => (((23 / Real.sinh 46 : ℝ) : ℂ)) *
-        (((besselF (1 - t ^ 2) : ℝ) : ℂ) * (Complex.exp (y * t) + Complex.exp (-(y * t))))) := by
-    ext t; push_cast; ring
-  rw [hrw, intervalIntegral.integral_const_mul, main_integral y r hr2 hr]
+  simp_rw [h]
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal, moment]
+  have hc : ((n+m).choose n:ℂ) * n.factorial * m.factorial = (n+m).factorial := by
+    exact_mod_cast (show (n+m).choose n * n.factorial * m.factorial = (n+m).factorial by
+      simpa only [Nat.add_sub_cancel_left] using
+        Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right n m))
+  unfold c
   push_cast
-  ring
+  rw [← hc, pow_mul y 2 m, show (2116:ℂ) = 529 * 4 by norm_num, mul_pow]
+  have hf (k : ℕ) : (k.factorial:ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
+  field_simp [hf]
 
-end OMA.P_Erdos402_H2
+lemma diag_integral (y : ℂ) (k : ℕ) :
+    (∫ t in (0:ℝ)..1, diag y k t) = (2116 + y^2)^k / (2*k+1).factorial := by
+  unfold diag
+  rw [intervalIntegral.integral_finsetSum (f := fun n => term y n (k-n))
+      (fun n _ => (term_cont y n (k-n)).intervalIntegrable _ _), add_pow, Finset.sum_div]
+  refine Finset.sum_congr rfl fun n hn => ?_
+  rw [term_integral, Nat.add_sub_of_le (Nat.le_of_lt_succ (mem_range.mp hn))]
 
-theorem OMA.solution :
-    OMA.R_Erdos402_erdos_402_R2_H2_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.H2 :=
-  OMA.P_Erdos402_H2.solution_H2
+lemma transform (y r : ℂ) (hr : r^2 = 2116 + y^2) (hr0 : r ≠ 0) :
+    (∫ t in (0:ℝ)..1, ((∑' n, coeff n (1-t^2) : ℝ):ℂ) * Complex.cosh (y*t)) =
+      Complex.sinh r / r := by
+  apply (integrated_sum y).unique
+  refine ((Complex.hasSum_sinh r).div_const r).congr_fun ?_
+  intro k
+  rw [diag_integral, ← hr, ← pow_mul, pow_succ, mul_div_right_comm, mul_div_cancel_right₀ _ hr0]
+
+lemma result : ∃ f : ℝ → ℝ, Continuous f ∧
+    (∀ s : ℝ, HasSum (fun n : ℕ => ((529:ℝ)^n/(n.factorial:ℝ)^2) * s^n) (f s)) ∧
+    ∀ y r : ℂ, r^2 = 2116 + y^2 → r ≠ 0 →
+      (∫ t in (0:ℝ)..1, ((23 / sinh 46 * f (1-t^2) : ℝ):ℂ) *
+        (Complex.exp (y*t) + Complex.exp (-(y*t)))) =
+          ((46 / sinh 46 : ℝ):ℂ) * Complex.sinh r / r := by
+  refine ⟨fun s => ∑' n, coeff n s, profile_continuous, fun s => (coeff_sum s).hasSum, ?_⟩
+  intro y r hr hr0
+  have ha (t : ℝ) (v : ℝ) :
+      ((23 / sinh 46 * v : ℝ):ℂ) * (Complex.exp (y*t) + Complex.exp (-(y*t))) =
+        ((46 / sinh 46 : ℝ):ℂ) * ((v:ℂ) * Complex.cosh (y*t)) := by
+    unfold Complex.cosh
+    rw [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_div]
+    norm_num only [Complex.ofReal_ofNat]
+    ring
+  simp_rw [ha]
+  rw [intervalIntegral.integral_const_mul, transform y r hr hr0, mul_div_assoc]
+end
+end KernelLogan
+
+theorem OMA.solution : OMA.R_Erdos402_erdos_402_R2_H2_R1_H3_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.H2 := by
+  exact KernelLogan.result
+

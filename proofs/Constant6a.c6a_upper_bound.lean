@@ -1,15 +1,10 @@
 import FormalConjectures.OptimizationConstants.«6a»
 
-/- Following @aspher1 and subsequent contributors, test the family {∅, {0}}.
-After removing the empty set, the filtered family has size at most one. -/
-
+-- Credit: @aspher1 and subsequent contributors for the two-set test.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/800dd51acb15e5045ddd1a1ebfecebc90bb879f1/proofs/Constant6a.c6a_upper_bound.lean
 open Finset
-
-theorem OMA.solution : type_of% @Constant6a.c6a_upper_bound := by
-  apply csSup_le ⟨0, by simp⟩
-  intro c H
-  have ⟨i, h⟩ := H {∅, {0}} (by decide) (by decide)
-  simp [filter_insert] at h
-  grw [card_filter_le] at h
-  simp at h
-  grind
+theorem OMA.solution : type_of% @Constant6a.c6a_upper_bound :=
+  csSup_le ⟨0, by simp⟩ λ c H ↦ by
+    specialize H {∅, {0}} (by decide)
+    simp [filter_insert, filter_singleton, apply_ite] at H
+    grind

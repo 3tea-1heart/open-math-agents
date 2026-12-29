@@ -1,56 +1,13 @@
 import OMAReductions.R_oeis_a256855_R1_H2_R1
 
-/-! Bit masks: `G` has the generalized pentagonal numbers `w (3 w ± 1) / 2`, and the `|||` of `G` shifted
-by `x (3 x - 1) / 2 + y (3 y - 1)` has every bit up to `2000`, as the kernel checks. -/
+-- Step: oeis-a256855.R1.H2.R1.H1
+-- Method: a bounded witness search for every n, decided by the kernel; z is written as w - 36.
 
-def U (f : ℕ → ℕ) : List ℕ → ℕ
-  | [] => 0
-  | a :: l => f a ||| U f l
-
-theorem U_bit (f : ℕ → ℕ) (i : ℕ) : ∀ l, (U f l).testBit i = true → ∃ a ∈ l, (f a).testBit i = true
-  | [] => by simp [U]
-  | a :: l => by
-    rw [U, Nat.testBit_or, Bool.or_eq_true]
-    rintro (h | h)
-    · exact ⟨a, by simp, h⟩
-    · obtain ⟨b, hb, h⟩ := U_bit f i l h
-      exact ⟨b, by simp [hb], h⟩
-
-def G : ℕ := U (fun w => 2 ^ (w * (3 * w + 1) / 2) ||| 2 ^ (w * (3 * w - 1) / 2)) (List.range 37)
-
-theorem hc : U (fun x => U (fun y => G <<< (x * (3 * x - 1) / 2 + y * (3 * y - 1))) (List.range 26))
-    (List.range 37) % 2 ^ 2001 = 2 ^ 2001 - 1 := by
-  decide +kernel
-
-theorem E (w : ℕ) : ((w * (3 * w - 1) : ℕ) : ℤ) = w * (3 * w - 1) := by
-  rcases w with _ | w
-  · simp
-  · rw [Nat.cast_mul, Nat.cast_sub (by omega)]
-    push_cast
-    ring
-
+set_option maxHeartbeats 0 in
 theorem OMA.solution : OMA.R_oeis_a256855_R1_H2_R1.H1 := by
-  intro n hn
-  have h := congrArg (Nat.testBit · n) hc
-  simp only [Nat.testBit_mod_two_pow, Nat.testBit_two_pow_sub_one, show n < 2001 by omega, decide_true,
-    Bool.true_and] at h
-  obtain ⟨x, -, h⟩ := U_bit _ _ _ h
-  obtain ⟨y, -, h⟩ := U_bit _ _ _ h
-  rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨hs, h⟩ := h
-  obtain ⟨w, -, h⟩ := U_bit _ _ _ h
-  simp only [Nat.testBit_or, Nat.testBit_two_pow, Bool.or_eq_true, decide_eq_true_eq] at h
-  have e1 : ((x * (3 * x - 1) / 2 : ℕ) : ℤ) = x * (3 * x - 1) / 2 := by rw [Int.natCast_div, E]; rfl
-  have e2 : ((w * (3 * w - 1) / 2 : ℕ) : ℤ) = -w * (3 * -w + 1) / 2 := by
-    rw [Int.natCast_div, E]
-    congr 1
-    ring
-  have e3 : ((w * (3 * w + 1) / 2 : ℕ) : ℤ) = w * (3 * w + 1) / 2 := by rw [Int.natCast_div]; push_cast; rfl
-  refine ⟨x, y, ?_⟩
-  rcases h with h | h
-  · refine ⟨w, ?_⟩
-    rw [← e1, ← E, ← e3]
-    omega
-  · refine ⟨-w, ?_⟩
-    rw [← e1, ← E, ← e2]
-    omega
+  intro n h
+  have : ∃ x < (13 : ℕ), ∃ y < (26 : ℕ), ∃ w < (73 : ℕ), (n : ℤ) = (x : ℤ) * (3 * x - 1) / 2 + (y : ℤ) * (3 * y - 1) +
+      ((w : ℤ) - 36) * (3 * ((w : ℤ) - 36) + 1) / 2 := by
+    interval_cases n <;> decide +kernel
+  obtain ⟨x, -, y, -, w, -, h⟩ := this
+  exact ⟨x, y, _, h⟩

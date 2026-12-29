@@ -184,60 +184,18 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a027984.main := by
     rw [a_eq (m + 4), a_eq (m + 3), a_eq (m + 2), a_eq (m + 1), a_eq m]
     exact Bs_rec4 m
   refine ⟨fun n hn => ?_, ?_⟩
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    rw [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-      show m + 4 - 3 = m + 1 by omega, show m + 4 - 4 = m by omega]
+  · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' hn
     exact hrecZ m
-  · have hrec : ∀ m, (a (m + 4) : ℚ) = 4 * (a (m + 3) : ℚ) - 3 * (a (m + 2) : ℚ) -
-        2 * (a (m + 1) : ℚ) + (a m : ℚ) := by
-      intro m
-      exact_mod_cast hrecZ m
-    have a0 : (a 0 : ℚ) = 1 := by
-      have h : a 0 = 1 := by decide
-      exact_mod_cast h
-    have a1 : (a 1 : ℚ) = 6 := by
-      have h : a 1 = 6 := by decide
-      exact_mod_cast h
-    have a2 : (a 2 : ℚ) = 20 := by
-      have h : a 2 = 20 := by decide
-      exact_mod_cast h
-    have a3 : (a 3 : ℚ) = 58 := by
-      have h : a 3 = 58 := by decide
-      exact_mod_cast h
-    have e : PowerSeries.mk (fun n => (a n : ℚ)) *
-        ((1 - 3 * X + X ^ 2) * (1 - X - X ^ 2)) =
-        PowerSeries.mk (fun n => (a n : ℚ))
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 1)
-          + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 2)
-          + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 3)
-          - PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 4 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
-      ring
-    have e2 : ((1 - X) * (1 + X) * (1 + 2 * X) :
-        PowerSeries ℚ) =
-        X ^ 0 + X ^ 1 + X ^ 1
-          - X ^ 2 - X ^ 3 - X ^ 3 := by
-      ring
-    rw [e, e2]
-    ext m
-    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
-      coeff_mk, coeff_X_pow]
-    rcases Nat.lt_or_ge m 4 with hm | hm
-    · interval_cases m
-      · norm_num [a0]
-      · norm_num [a0, a1]
-      · norm_num [a0, a1, a2]
-      · norm_num [a0, a1, a2, a3]
-    · obtain ⟨k, rfl⟩ : ∃ k, m = k + 4 := ⟨m - 4, by omega⟩
-      rw [if_pos (show 1 ≤ k + 4 by omega), if_pos (show 2 ≤ k + 4 by omega),
-        if_pos (show 3 ≤ k + 4 by omega), if_pos (show 4 ≤ k + 4 by omega),
-        if_neg (show ¬ (k + 4 = 0) by omega), if_neg (show ¬ (k + 4 = 1) by omega),
-        if_neg (show ¬ (k + 4 = 2) by omega), if_neg (show ¬ (k + 4 = 3) by omega),
-        show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
-        show k + 4 - 3 = k + 1 by omega, show k + 4 - 4 = k by omega, hrec k]
-      ring
+  · have a0 : (a 0 : ℚ) = 1 := by exact_mod_cast (show a 0 = 1 by decide)
+    have a1 : (a 1 : ℚ) = 6 := by exact_mod_cast (show a 1 = 6 by decide)
+    have a2 : (a 2 : ℚ) = 20 := by exact_mod_cast (show a 2 = 20 by decide)
+    have a3 : (a 3 : ℚ) = 58 := by exact_mod_cast (show a 3 = 58 by decide)
+    rw [show ((1-3*X+X^2)*(1-X-X^2) : PowerSeries ℚ) =
+      1-4*X+3*X^2+2*X^3-X^4 by ring]
+    ext (_|_|_|_|m) <;>
+      simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_X,
+        ← map_ofNat (C : ℚ →+* _), a0, a1, a2, a3]
+    all_goals try norm_num
+    have h := hrecZ m
+    qify at h
+    linear_combination h

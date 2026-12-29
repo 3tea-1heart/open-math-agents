@@ -1,419 +1,364 @@
 import OMAStatements.S_mo_402670_c2
 import Mathlib
 
-namespace OMA.MO402670C2Aux
 open OMA.S_mo_402670_c2
 
-lemma hookBase_add (Q P : Multiset ℕ) (p c : ℕ) (hQ : ∀ q ∈ Q, p ≤ q) :
-    hookBase (Q + P) p c = hookBase P p c := by
-  unfold hookBase
-  rw [Multiset.filter_add, Multiset.card_add]
-  have : Multiset.filter (fun q => c ≤ q ∧ q < p) Q = 0 := by
-    rw [Multiset.filter_eq_nil]
-    intro a ha h; have := hQ a ha; omega
-  rw [this]; simp
+namespace BinaryRows
 
-lemma count_add_large (Q P : Multiset ℕ) (p : ℕ) (hQ : ∀ q ∈ Q, p < q) :
-    (Q + P).count p = P.count p := by
-  rw [Multiset.count_add, Multiset.count_eq_zero.mpr]
-  · simp
-  · intro h; have := hQ p h; omega
+variable {s p m r c : ℕ} {P Q : Multiset ℕ} {a : Mask s}
 
-lemma isCore_of_add (s : ℕ) (Q P : Multiset ℕ) (hQP : ∀ q ∈ Q, ∀ x ∈ P, x < q)
-    (h : IsCore s (Q + P)) : IsCore s P := by
-  intro x hx c hc1 hc2 r hr
-  have hQ : ∀ q ∈ Q, x < q := fun q hq => hQP q hq x hx
-  have := h x (Multiset.mem_add.mpr (Or.inr hx)) c hc1 hc2 r
-    (by rw [count_add_large Q P x hQ]; exact hr)
-  rwa [hookBase_add Q P x c (fun q hq => (hQ q hq).le)] at this
+-- 在已有的较短行上方，检查长度为 p、下方已有 r 个等长行的候选行。
+def Fits (s : ℕ) (P : Multiset ℕ) (p r : ℕ) : Prop :=
+  ∀ c, 1 ≤ c → c ≤ p →
+    hookBase P p c + r ≠ s ∧ hookBase P p c + r ≠ s + 1
 
-lemma hookBase_self (P : Multiset ℕ) (p : ℕ) : hookBase P p p = 1 := by
-  unfold hookBase
-  rw [Multiset.card_eq_zero.mpr]
-  · omega
-  · rw [Multiset.filter_eq_nil]; intro a _ ha; omega
+def Tracks (s : ℕ) (P : Multiset ℕ) (p : ℕ) (a : Mask s) : Prop :=
+  ∀ r, testBit s a r = true ↔ Fits s P p r
 
-def maskOf (s p : ℕ) (P : Multiset ℕ) : Mask s :=
-  fun r => (List.range p).all (fun j =>
-    decide (hookBase P p (j + 1) + r.val ≠ s ∧ hookBase P p (j + 1) + r.val ≠ s + 1))
+lemma hook_gap (h : ∀ q ∈ P, q < p → q < c) :
+    hookBase P p c = p - c + 1 := by
+  have he : P.filter (fun q => c ≤ q ∧ q < p) = 0 :=
+    Multiset.filter_eq_nil.mpr fun q hq h' => (h q hq h'.2).not_ge h'.1
+  simp [hookBase, he]
 
-lemma maskOf_eq_true (s p : ℕ) (P : Multiset ℕ) (r : Fin (s - 1)) :
-    maskOf s p P r = true ↔
-      ∀ c, 1 ≤ c → c ≤ p → hookBase P p c + r.val ≠ s ∧ hookBase P p c + r.val ≠ s + 1 := by
-  unfold maskOf
-  rw [List.all_eq_true]
-  simp only [List.mem_range]
+lemma hook_append (h : ∀ q ∈ Q, p ≤ q) :
+    hookBase (P + Q) p c = hookBase P p c := by
+  have he : Q.filter (fun q => c ≤ q ∧ q < p) = 0 :=
+    Multiset.filter_eq_nil.mpr fun q hq h' => (h q hq).not_gt h'.2
+  simp [hookBase, Multiset.filter_add, he]
+
+-- 末列钩长为 r + 1，因此掩码之外的所有偏移量都有确定的答案。
+lemma tracks_of_short (hp : 1 ≤ p)
+    (h : ∀ r, r < s - 1 → (testBit s a r = true ↔ Fits s P p r)) :
+    Tracks s P p a := by
+  intro r
+  by_cases hr : r < s - 1
+  · exact h r hr
+  rw [testBit, dif_neg hr, decide_eq_true_eq]
   constructor
-  · intro h c hc1 hc2
-    have h1 := h (c - 1) (by omega)
-    rw [decide_eq_true_iff] at h1
-    rwa [show c - 1 + 1 = c by omega] at h1
-  · intro h j hj
-    rw [decide_eq_true_iff]
-    exact h (j + 1) (by omega) (by omega)
-
-lemma mem_choices_maskOf (s p m : ℕ) (P : Multiset ℕ) (hs : 1 ≤ s) (hp : 1 ≤ p) :
-    m ∈ choices s (maskOf s p P) ↔
-      ∀ c, 1 ≤ c → c ≤ p → ∀ r, r < m →
-        hookBase P p c + r ≠ s ∧ hookBase P p c + r ≠ s + 1 := by
-  unfold choices
-  rw [Finset.mem_filter, Finset.mem_range]
-  constructor
-  · rintro ⟨hms, h⟩ c hc1 hc2 r hr
-    have hrm : r ∈ Finset.range m := Finset.mem_range.mpr hr
-    have htb := h r hrm
-    have hrs : r < s - 1 := by omega
-    simp only [testBit, dif_pos hrs] at htb
-    rw [maskOf_eq_true] at htb
-    exact htb c hc1 hc2
-  · intro h
-    have hms : m < s := by
-      by_contra hc
-      have h1 := h p hp le_rfl (s - 1) (by omega)
-      rw [hookBase_self] at h1
-      omega
-    refine ⟨hms, ?_⟩
-    intro r hr
-    rw [Finset.mem_range] at hr
-    have hrs : r < s - 1 := by omega
-    simp only [testBit, dif_pos hrs]
-    rw [maskOf_eq_true]
-    intro c hc1 hc2
-    exact h c hc1 hc2 r hr
-
-lemma core_rep_iff (s p m : ℕ) (P : Multiset ℕ) (hs : 1 ≤ s) (hp : 1 ≤ p)
-    (hP : ∀ x ∈ P, x < p) (hc : IsCore s P) :
-    IsCore s (Multiset.replicate m p + P) ↔ m ∈ choices s (maskOf s p P) := by
-  rw [mem_choices_maskOf s p m P hs hp]
-  have hpP : P.count p = 0 := Multiset.count_eq_zero.mpr (fun h => by have := hP p h; omega)
-  have hhb : ∀ c, hookBase (Multiset.replicate m p + P) p c = hookBase P p c := by
-    intro c; apply hookBase_add
-    intro q hq; rw [Multiset.eq_of_mem_replicate hq]
-  have hcnt : (Multiset.replicate m p + P).count p = m := by
-    rw [Multiset.count_add, Multiset.count_replicate_self, hpP]; rfl
-  constructor
-  · intro h c hc1 hc2 r hr
-    have hm : m ≠ 0 := by omega
-    have := h p (Multiset.mem_add.mpr (Or.inl (Multiset.mem_replicate.mpr ⟨hm, rfl⟩)))
-      c hc1 hc2 r (by rw [hcnt]; exact hr)
-    rwa [hhb] at this
-  · intro h x hx c hc1 hc2 r hr
-    rcases Multiset.mem_add.mp hx with hx | hx
-    · obtain rfl := Multiset.eq_of_mem_replicate hx
-      rw [hcnt] at hr
-      rw [hhb]; exact h c hc1 hc2 r hr
-    · have hxp := hP x hx
-      have hQ : ∀ q ∈ Multiset.replicate m p, x < q := by
-        intro q hq; rw [Multiset.eq_of_mem_replicate hq]; exact hxp
-      rw [count_add_large _ _ _ hQ] at hr
-      rw [hookBase_add _ _ _ _ (fun q hq => (hQ q hq).le)]
-      exact hc x hx c hc1 hc2 r hr
-
-lemma hookBase_double_hi (p m c : ℕ) (P : Multiset ℕ) (hP : ∀ x ∈ P, x < p) (hc : p + 1 ≤ c) :
-    hookBase (Multiset.replicate m p + P) (2 * p) c = 2 * p - c + 1 := by
-  unfold hookBase
-  have hf : Multiset.filter (fun q => c ≤ q ∧ q < 2 * p) (Multiset.replicate m p + P) = 0 := by
-    rw [Multiset.filter_add, add_eq_zero, Multiset.filter_eq_nil, Multiset.filter_eq_nil]
-    refine ⟨?_, ?_⟩
-    · intro q hq hq2; rw [Multiset.eq_of_mem_replicate hq] at hq2; omega
-    · intro q hq hq2; have := hP q hq; omega
-  rw [hf, Multiset.card_zero, add_zero]
-
-lemma hookBase_double_lo (p m c : ℕ) (P : Multiset ℕ) (hP : ∀ x ∈ P, x < p)
-    (hc1 : 1 ≤ c) (hc2 : c ≤ p) :
-    hookBase (Multiset.replicate m p + P) (2 * p) c = p + m + hookBase P p c := by
-  unfold hookBase
-  rw [Multiset.filter_add, Multiset.card_add]
-  have hf1 : Multiset.filter (fun q => c ≤ q ∧ q < 2 * p) (Multiset.replicate m p) =
-      Multiset.replicate m p := by
-    rw [Multiset.filter_eq_self]
-    intro q hq
-    rw [Multiset.eq_of_mem_replicate hq]
+  · intro hsr c _ _
+    unfold hookBase
     omega
-  have hf2 : Multiset.filter (fun q => c ≤ q ∧ q < 2 * p) P =
-      Multiset.filter (fun q => c ≤ q ∧ q < p) P := by
+  · intro hf
+    have ht := hf p hp le_rfl
+    rw [hook_gap (fun _ _ hq => hq)] at ht
+    omega
+
+lemma initial (s : ℕ) : Tracks s 0 1 (fun _ => true) := by
+  apply tracks_of_short le_rfl
+  intro r hr
+  rw [testBit, dif_pos hr]
+  refine iff_of_true rfl ?_
+  intro c hc hc'
+  rw [hook_gap (by simp)]
+  omega
+
+lemma hook_double (hp : 1 ≤ p) (hP : ∀ q ∈ P, q < p) (hc : c ≤ p) :
+    hookBase (P + Multiset.replicate m p) (p * 2) c =
+      hookBase P p c + (p + m) := by
+  have he : P.filter (fun q => c ≤ q ∧ q < p * 2) =
+      P.filter (fun q => c ≤ q ∧ q < p) := by
     apply Multiset.filter_congr
     intro q hq
     have := hP q hq
-    simp [show q < 2 * p by omega, this]
-  rw [hf1, hf2, Multiset.card_replicate]
+    omega
+  have hr : (Multiset.replicate m p).filter (fun q => c ≤ q ∧ q < p * 2) =
+      Multiset.replicate m p := by
+    apply Multiset.filter_eq_self.mpr
+    intro q hq
+    have := (Multiset.mem_replicate.mp hq).2
+    omega
+  unfold hookBase
+  rw [Multiset.filter_add, he, hr, Multiset.card_add, Multiset.card_replicate]
   omega
 
-lemma advance_maskOf (s p m : ℕ) (P : Multiset ℕ) (hs : 1 ≤ s) (hp : 1 ≤ p)
-    (hP : ∀ x ∈ P, x < p) :
-    advance s p m (maskOf s p P) = maskOf s (2 * p) (Multiset.replicate m p + P) := by
-  funext r
-  apply Bool.eq_iff_iff.mpr
-  simp only [advance, Bool.and_eq_true]
-  rw [decide_eq_true_iff, maskOf_eq_true]
-  have hr : r.val < s - 1 := r.isLt
+lemma le_after (hP : ∀ q ∈ P, q < p) :
+    ∀ q ∈ P + Multiset.replicate m p, q ≤ p := by
+  intro q hq
+  rcases Multiset.mem_add.mp hq with hq | hq
+  · exact (hP _ hq).le
+  · exact (Multiset.mem_replicate.mp hq).2.le
+
+-- 前 p 列复用旧的检查，后 p 列的钩长恰好覆盖 r+1 到 r+p。
+lemma tracks_advance (hp : 1 ≤ p) (hP : ∀ q ∈ P, q < p) (ha : Tracks s P p a) :
+    Tracks s (P + Multiset.replicate m p) (p * 2) (advance s p m a) := by
+  apply tracks_of_short (by omega)
+  intro r hr
+  rw [testBit, dif_pos hr]
+  unfold Tracks at ha
+  simp only [advance, Bool.and_eq_true, decide_eq_true_eq, ha]
   constructor
-  · rintro ⟨hpr, htb⟩ c hc1 hc2
-    by_cases hcp : p + 1 ≤ c
-    · rw [hookBase_double_hi p m c P hP hcp]
+  · rintro ⟨hs, hf⟩ c hc hcp
+    by_cases h : c ≤ p
+    · rw [hook_double hp hP h, Nat.add_assoc]
+      exact hf c hc h
+    · rw [hook_gap (fun q hq _ => lt_of_le_of_lt (le_after hP q hq) (by omega))]
       omega
-    · have hc2' : c ≤ p := by omega
-      rw [hookBase_double_lo p m c P hP hc1 hc2']
-      have hhb1 : 1 ≤ hookBase P p c := by unfold hookBase; omega
-      by_cases hk : p + m + r.val < s - 1
-      · simp only [testBit, dif_pos hk] at htb
-        rw [maskOf_eq_true] at htb
-        have := htb c hc1 hc2'
-        dsimp only at this
-        omega
-      · simp only [testBit, dif_neg hk] at htb
-        rw [decide_eq_true_iff] at htb
-        omega
-  · intro H
-    have hpr : p + r.val < s := by
-      by_contra hge
-      set c := 2 * p + 1 + r.val - s
-      have hc1 : 1 ≤ c := by omega
-      have hc2 : c ≤ 2 * p := by omega
-      have hcp : p + 1 ≤ c := by omega
-      have hH := H c hc1 hc2
-      rw [hookBase_double_hi p m c P hP hcp] at hH
+  · intro hf
+    constructor
+    · by_contra! h
+      have ht := hf (p * 2 + 1 + r - s) (by omega) (by omega)
+      rw [hook_gap (fun q hq _ => lt_of_le_of_lt (le_after hP q hq) (by omega))] at ht
       omega
-    refine ⟨hpr, ?_⟩
-    by_cases hk : p + m + r.val < s - 1
-    · simp only [testBit, dif_pos hk]
-      rw [maskOf_eq_true]
-      intro c hc1 hc2
-      have hH := H c hc1 (by omega)
-      rw [hookBase_double_lo p m c P hP hc1 hc2] at hH
-      dsimp only
-      omega
-    · simp only [testBit, dif_neg hk]
-      rw [decide_eq_true_iff]
-      by_contra hle
-      have hks : p + m + r.val = s - 1 ∨ p + m + r.val = s := by omega
-      have hH := H p hp (by omega)
-      rw [hookBase_double_lo p m p P hP hp le_rfl, hookBase_self] at hH
-      omega
+    · intro c hc hcp
+      have ht := hf c hc (by omega)
+      rw [hook_double hp hP hcp, Nat.add_assoc] at ht
+      exact ht
 
-lemma maskOf_one_zero (s : ℕ) : maskOf s 1 0 = fun _ => true := by
-  funext r
-  rw [maskOf_eq_true]
-  intro c hc1 hc2
-  have hrc : c = 1 := by omega
-  subst hrc
-  rw [hookBase_self]
-  have hr : r.val < s - 1 := r.isLt
+lemma choice_iff (hs : 1 ≤ s) (ha : Tracks s P p a) :
+    m ∈ choices s a ↔ ∀ r, r < m → Fits s P p r := by
+  unfold Tracks at ha
+  simp only [choices, Finset.mem_filter, Finset.mem_range, ha]
+  refine ⟨And.right, fun h => ⟨?_, h⟩⟩
+  by_contra! hm
+  have ht := (ha (s - 1)).mpr (h _ (by omega))
+  simp only [testBit, dif_neg (lt_irrefl _), decide_eq_true_eq] at ht
   omega
 
-def S (s k i : ℕ) (P : Multiset ℕ) : Set (Multiset ℕ) :=
-  {Q | (∀ q ∈ Q, ∃ j, i ≤ j ∧ j < i + k ∧ q = 2 ^ j) ∧ IsCore s (Q + P)}
+-- 添加较长的行不会改变已有的钩长。
+lemma keep_short (h : IsBinaryCore s (P + Q))
+    (hsep : ∀ x ∈ P, ∀ y ∈ Q, x ≤ y) : IsBinaryCore s P := by
+  constructor
+  · exact fun x hx => h.1 x (Multiset.mem_add.mpr (.inl hx))
+  · intro x hx c hc hcx r hr
+    have ht := h.2 x (Multiset.mem_add.mpr (.inl hx)) c hc hcx r
+      (by rw [Multiset.count_add]; omega)
+    rw [hook_append (hsep x hx)] at ht
+    exact ht
 
-def T (s : ℕ) : ℕ → ℕ → Multiset ℕ → Finset (Multiset ℕ)
-  | 0, _, _ => {0}
-  | k + 1, i, P => (choices s (maskOf s (2 ^ i) P)).biUnion (fun m =>
-      (T s k (i + 1) (Multiset.replicate m (2 ^ i) + P)).image
-        (fun Q => Multiset.replicate m (2 ^ i) + Q))
+lemma append_iff (hs : 1 ≤ s) (hp : ∃ i : ℕ, p = 2 ^ i)
+    (hP : ∀ q ∈ P, q < p) (hc : IsBinaryCore s P) (ha : Tracks s P p a) :
+    IsBinaryCore s (P + Multiset.replicate m p) ↔ m ∈ choices s a := by
+  have hn : p ∉ P := fun h => (hP _ h).false
+  have hcount : (P + Multiset.replicate m p).count p = m := by
+    rw [Multiset.count_add, Multiset.count_eq_zero_of_notMem hn,
+      Multiset.count_replicate_self, zero_add]
+  have hrep : ∀ q ∈ Multiset.replicate m p, p ≤ q :=
+    fun _ hq => (Multiset.mem_replicate.mp hq).2.ge
+  rw [choice_iff hs ha]
+  constructor
+  · intro h r hr c h1 h2
+    have hmem : p ∈ P + Multiset.replicate m p :=
+      Multiset.count_pos.mp (by rw [hcount]; omega)
+    have ht := h.2 p hmem c h1 h2 r (by rw [hcount]; exact hr)
+    rw [hook_append hrep] at ht
+    exact ht
+  · intro h
+    constructor
+    · intro q hq
+      rcases Multiset.mem_add.mp hq with hq | hq
+      · exact hc.1 _ hq
+      · rw [(Multiset.mem_replicate.mp hq).2]
+        exact hp
+    · intro q hq c h1 h2 r hr
+      rcases Multiset.mem_add.mp hq with hq | hq
+      · have hlt := hP q hq
+        have hnq : q ∉ Multiset.replicate m p := fun he => hlt.not_ge (hrep q he)
+        rw [Multiset.count_add, Multiset.count_eq_zero_of_notMem hnq, add_zero] at hr
+        rw [hook_append (fun x hx => hlt.le.trans (hrep x hx))]
+        exact hc.2 q hq c h1 h2 r hr
+      · have he := (Multiset.mem_replicate.mp hq).2
+        subst q
+        rw [hcount] at hr
+        rw [hook_append hrep]
+        exact h r hr c h1 h2
 
-lemma count_S (s k i : ℕ) (P Q : Multiset ℕ) (hQ : Q ∈ S s k (i + 1) P) :
-    Q.count (2 ^ i) = 0 := by
-  rw [Multiset.count_eq_zero]
-  intro h
-  obtain ⟨j, hj1, -, hj⟩ := hQ.1 _ h
-  have := Nat.pow_right_injective (le_refl 2) hj
+lemma power_gap {q : ℕ} (hp : ∃ i : ℕ, p = 2 ^ i) (hq : ∃ j : ℕ, q = 2 ^ j)
+    (hlt : p < q) : p * 2 ≤ q := by
+  obtain ⟨i, rfl⟩ := hp
+  obtain ⟨j, rfl⟩ := hq
+  rw [← pow_succ]
+  apply Nat.pow_le_pow_right (by decide)
+  by_contra! h
+  exact hlt.not_ge (Nat.pow_le_pow_right (by decide) (by omega))
+
+-- 若 p ≥ 2s，则第 p+1-s 列没有较短行，且最下方的 p 行有钩长 s。
+lemma part_bound (hs : 1 ≤ s) (h : IsBinaryCore s P) (hp : p ∈ P) : p < 2 * s := by
+  by_contra! hbig
+  have ht := h.2 p hp (p + 1 - s) (by omega) (by omega) 0 (Multiset.count_pos.mpr hp)
+  have hg : ∀ q ∈ P, q < p → q < p + 1 - s := by
+    intro q hq hlt
+    have := power_gap (h.1 _ hq) (h.1 _ hp) hlt
+    omega
+  rw [hook_gap hg] at ht
   omega
 
-noncomputable def matProd (s : ℕ) {R : Type} [CommSemiring R] (w : ℕ → R) (i k : ℕ) :
-    Matrix (Mask s) (Mask s) R :=
-  ((List.range' i k).map (fun j => transfer s (2 ^ j) w)).prod
+-- X 只记录待添加的行，权重也只对 X 计算。
+def Valid (s : ℕ) (P : Multiset ℕ) (p : ℕ) (X : Multiset ℕ) : Prop :=
+  (∀ q ∈ X, p ≤ q) ∧ IsBinaryCore s (P + X)
 
-lemma mulVec_transfer (s p : ℕ) {R : Type} [CommSemiring R] (w : ℕ → R)
-    (v : Mask s → R) (a : Mask s) :
-    ((transfer s p w).mulVec v) a = ∑ m ∈ choices s a, w p ^ m * v (advance s p m a) := by
-  simp only [Matrix.mulVec, dotProduct, transfer, Matrix.of_apply]
-  simp_rw [Finset.sum_mul]
+lemma valid_split {X : Multiset ℕ} (hs : 1 ≤ s) (hp : ∃ i : ℕ, p = 2 ^ i)
+    (hP : ∀ q ∈ P, q < p) (hc : IsBinaryCore s P) (ha : Tracks s P p a) :
+    Valid s P p X ↔ ∃ m ∈ choices s a, ∃ Y,
+      Valid s (P + Multiset.replicate m p) (p * 2) Y ∧
+      Multiset.replicate m p + Y = X := by
+  constructor
+  · rintro ⟨hx, hcore⟩
+    let m := X.count p
+    let Y := X.filter (fun q => ¬p = q)
+    have he : Multiset.replicate m p + Y = X := by
+      unfold m Y
+      rw [← Multiset.filter_eq]
+      exact Multiset.filter_add_not (Eq p) X
+    have hy : ∀ q ∈ Y, p * 2 ≤ q := by
+      intro q hq
+      obtain ⟨hq', hne⟩ := Multiset.mem_filter.mp hq
+      exact power_gap hp (hcore.1 q (Multiset.mem_add.mpr (.inr hq')))
+        (lt_of_le_of_ne (hx q hq') hne)
+    have hall : IsBinaryCore s (P + Multiset.replicate m p + Y) := by
+      rw [add_assoc, he]
+      exact hcore
+    refine ⟨m, ?_, Y, ⟨hy, hall⟩, he⟩
+    apply (append_iff hs hp hP hc ha).mp
+    apply keep_short hall
+    intro x hx' y hy'
+    have := le_after hP x hx'
+    have := hy y hy'
+    omega
+  · rintro ⟨m, _, Y, ⟨hy, hall⟩, rfl⟩
+    refine ⟨?_, by rwa [← add_assoc]⟩
+    intro q hq
+    rcases Multiset.mem_add.mp hq with hq | hq
+    · exact (Multiset.mem_replicate.mp hq).2.ge
+    · have := hy q hq
+      omega
+
+variable {R : Type} [CommSemiring R]
+
+-- 用重数区分各分支，即使它们产生同一个后继掩码也不会发生重计。
+def branch (p : ℕ) (F : ℕ → Finset (Multiset ℕ)) (m : ℕ) : Finset (Multiset ℕ) :=
+  (F m).image fun Y => Multiset.replicate m p + Y
+
+lemma branch_count {F : ℕ → Finset (Multiset ℕ)} {X : Multiset ℕ}
+    (hp : 1 ≤ p) (hF : ∀ Y ∈ F m, ∀ q ∈ Y, p * 2 ≤ q)
+    (hX : X ∈ branch p F m) : X.count p = m := by
+  obtain ⟨Y, hY, rfl⟩ := Finset.mem_image.mp hX
+  have hn : p ∉ Y := by
+    intro h
+    have := hF Y hY p h
+    omega
+  rw [Multiset.count_add, Multiset.count_replicate_self,
+    Multiset.count_eq_zero_of_notMem hn, add_zero]
+
+lemma branch_sum {F : ℕ → Finset (Multiset ℕ)} {M : Finset ℕ} (hp : 1 ≤ p)
+    (hF : ∀ m ∈ M, ∀ Y ∈ F m, ∀ q ∈ Y, p * 2 ≤ q) (w : ℕ → R) :
+    (∑ X ∈ M.biUnion (branch p F), (X.map w).prod) =
+      ∑ m ∈ M, w p ^ m * ∑ Y ∈ F m, (Y.map w).prod := by
+  have hd : (M : Set ℕ).PairwiseDisjoint (branch p F) := by
+    intro m hm n hn hne
+    apply Finset.disjoint_left.mpr
+    intro X hx hy
+    exact hne ((branch_count hp (hF m hm) hx).symm.trans (branch_count hp (hF n hn) hy))
+  rw [Finset.sum_biUnion hd]
+  refine Finset.sum_congr rfl ?_
+  intro m _
+  unfold branch
+  rw [Finset.sum_image (by intro X _ Y _ h; exact add_left_cancel h), Finset.mul_sum]
+  simp only [Multiset.map_add, Multiset.prod_add, Multiset.map_replicate, Multiset.prod_replicate]
+
+lemma transfer_apply (w : ℕ → R) (v : Mask s → R) :
+    (transfer s p w).mulVec v a =
+      ∑ m ∈ choices s a, w p ^ m * v (advance s p m a) := by
+  rw [Matrix.mulVec_apply_eq_sum]
+  simp only [transfer, Matrix.of_apply, Finset.sum_mul]
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun m _ => ?_)
-  rw [Finset.sum_eq_single (advance s p m a)]
-  · simp
-  · intro b _ hb
-    rw [if_neg (Ne.symm hb), zero_mul]
-  · intro hmem
-    exact absurd (Finset.mem_univ _) hmem
+  simp [ite_mul]
 
-lemma key (s : ℕ) (hs : 1 ≤ s) : ∀ k i P, IsCore s P → (∀ x ∈ P, x < 2 ^ i) →
-    (∀ Q, Q ∈ T s k i P ↔ Q ∈ S s k i P) ∧
-    ∀ (R : Type) [CommSemiring R] (w : ℕ → R),
-      (∑ Q ∈ T s k i P, (Q.map w).prod) =
-        (matProd s w i k).mulVec (fun _ => 1) (maskOf s (2 ^ i) P) := by
-  intro k
-  induction k with
+noncomputable def run (s i k : ℕ) (w : ℕ → R) : Mask s → R :=
+  ((List.range' i k).map (fun j => transfer s (2 ^ j) w)).prod.mulVec (fun _ => 1)
+
+lemma run_zero (i : ℕ) (w : ℕ → R) : run s i 0 w a = 1 := by
+  simp [run, Matrix.one_mulVec]
+
+lemma run_succ (i k : ℕ) (w : ℕ → R) :
+    run s i (k + 1) w a =
+      ∑ m ∈ choices s a, w (2 ^ i) ^ m * run s (i+1) k w (advance s (2 ^ i) m a) := by
+  unfold run
+  rw [List.range'_succ, List.map_cons, List.prod_cons, ← Matrix.mulVec_mulVec, transfer_apply]
+
+-- 终点处的下一个二次幂至少为 2s。对剩余的转移次数归纳，
+-- 在选择系数半环及权重之前先构造有限集。
+def Enumerates (s i k : ℕ) (P : Multiset ℕ) (a : Mask s) (F : Finset (Multiset ℕ)) : Prop :=
+  (∀ X, X ∈ F ↔ Valid s P (2 ^ i) X) ∧
+  ∀ (R : Type) [CommSemiring R] (w : ℕ → R), (∑ X ∈ F, (X.map w).prod) = run s i k w a
+
+lemma enumerate (hs : 1 ≤ s) (i k : ℕ) (hend : 2 * s ≤ 2 ^ (i + k))
+    (hP : ∀ q ∈ P, q < 2 ^ i) (hc : IsBinaryCore s P) (ha : Tracks s P (2 ^ i) a) :
+    ∃ F, Enumerates s i k P a F := by
+  classical
+  induction k generalizing i P a with
   | zero =>
-    intro i P hc _
-    refine ⟨?_, ?_⟩
-    · intro Q
-      simp only [T, Finset.mem_singleton, S, Set.mem_ofPred_eq]
+    refine ⟨{0}, ?_, ?_⟩
+    · intro X
+      rw [Finset.mem_singleton]
       constructor
       · rintro rfl
-        refine ⟨by simp, by simpa using hc⟩
-      · rintro ⟨h1, -⟩
+        exact ⟨by simp, by simpa using hc⟩
+      · rintro ⟨hx, hall⟩
         apply Multiset.eq_zero_of_forall_notMem
         intro q hq
-        obtain ⟨j, hj1, hj2, -⟩ := h1 q hq
-        omega
+        have hlt := part_bound hs hall (Multiset.mem_add.mpr (.inr hq))
+        exact hlt.not_ge (hend.trans (hx q hq))
     · intro R _ w
-      simp [T, matProd, Matrix.one_mulVec]
+      simp [run_zero]
   | succ k ih =>
-    intro i P hc hP
-    have hp : 1 ≤ 2 ^ i := Nat.one_le_two_pow
-    have hP' : ∀ m, ∀ x ∈ Multiset.replicate m (2 ^ i) + P, x < 2 ^ (i + 1) := by
-      intro m x hx
-      rw [pow_succ]
-      rcases Multiset.mem_add.mp hx with hx | hx
-      · rw [Multiset.eq_of_mem_replicate hx]; omega
-      · have := hP x hx; omega
-    have hcm : ∀ m, m ∈ choices s (maskOf s (2 ^ i) P) →
-        IsCore s (Multiset.replicate m (2 ^ i) + P) :=
-      fun m hm => (core_rep_iff s _ m P hs hp hP hc).mpr hm
-    have IH : ∀ m, m ∈ choices s (maskOf s (2 ^ i) P) →
-        (∀ Q, Q ∈ T s k (i + 1) (Multiset.replicate m (2 ^ i) + P) ↔
-          Q ∈ S s k (i + 1) (Multiset.replicate m (2 ^ i) + P)) ∧
-        ∀ (R : Type) [CommSemiring R] (w : ℕ → R),
-          (∑ Q ∈ T s k (i + 1) (Multiset.replicate m (2 ^ i) + P), (Q.map w).prod) =
-            (matProd s w (i + 1) k).mulVec (fun _ => 1)
-              (maskOf s (2 ^ (i + 1)) (Multiset.replicate m (2 ^ i) + P)) :=
-      fun m hm => ih (i + 1) _ (hcm m hm) (hP' m)
-    have hdisj : (↑(choices s (maskOf s (2 ^ i) P)) : Set ℕ).PairwiseDisjoint
-        (fun m => (T s k (i + 1) (Multiset.replicate m (2 ^ i) + P)).image
-          (fun Q => Multiset.replicate m (2 ^ i) + Q)) := by
-      intro m1 hm1 m2 hm2 hne
-      rw [Function.onFun, Finset.disjoint_left]
-      intro Q hQ1 hQ2
-      rw [Finset.mem_image] at hQ1 hQ2
-      obtain ⟨Q1, hQ1, rfl⟩ := hQ1
-      obtain ⟨Q2, hQ2, he⟩ := hQ2
-      have c1 := count_S s k i _ _ (((IH m1 hm1).1 Q1).mp hQ1)
-      have c2 := count_S s k i _ _ (((IH m2 hm2).1 Q2).mp hQ2)
-      have := congrArg (Multiset.count (2 ^ i)) he
-      rw [Multiset.count_add, Multiset.count_add, Multiset.count_replicate_self,
-        Multiset.count_replicate_self, c1, c2] at this
-      exact hne this.symm
-    constructor
-    · intro Q
-      simp only [T, Finset.mem_biUnion, Finset.mem_image]
-      constructor
-      · rintro ⟨m, hm, Q', hQ', rfl⟩
-        have hQ'S := ((IH m hm).1 Q').mp hQ'
-        refine ⟨?_, ?_⟩
-        · intro q hq
-          rcases Multiset.mem_add.mp hq with hq | hq
-          · exact ⟨i, le_rfl, by omega, Multiset.eq_of_mem_replicate hq⟩
-          · obtain ⟨j, hj1, hj2, hj⟩ := hQ'S.1 q hq
-            exact ⟨j, by omega, by omega, hj⟩
-        · have e : Multiset.replicate m (2 ^ i) + Q' + P =
-              Q' + (Multiset.replicate m (2 ^ i) + P) := by abel
-          rw [e]; exact hQ'S.2
-      · rintro ⟨h1, h2⟩
-        set m := Q.count (2 ^ i)
-        set Q' := Q.filter (fun q => ¬ q = 2 ^ i)
-        have hQ : Multiset.replicate m (2 ^ i) + Q' = Q := by
-          rw [← Multiset.filter_eq' Q (2 ^ i)]
-          exact Multiset.filter_add_not _ Q
-        have hQ'parts : ∀ q ∈ Q', ∃ j, i + 1 ≤ j ∧ j < i + 1 + k ∧ q = 2 ^ j := by
-          intro q hq
-          rw [Multiset.mem_filter] at hq
-          obtain ⟨j, hj1, hj2, hj⟩ := h1 q hq.1
-          refine ⟨j, ?_, by omega, hj⟩
-          by_contra hc'
-          exact hq.2 (by rw [hj, show j = i by omega])
-        have hcore : IsCore s (Q' + (Multiset.replicate m (2 ^ i) + P)) := by
-          rw [← add_assoc, add_comm Q', hQ]; exact h2
-        have hcP : IsCore s (Multiset.replicate m (2 ^ i) + P) := by
-          apply isCore_of_add s Q' _ _ hcore
-          intro q hq x hx
-          obtain ⟨j, hj1, -, rfl⟩ := hQ'parts q hq
-          have := hP' m x hx
-          have : 2 ^ (i + 1) ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) hj1
-          omega
-        have hm : m ∈ choices s (maskOf s (2 ^ i) P) :=
-          (core_rep_iff s _ m P hs hp hP hc).mp hcP
-        refine ⟨m, hm, Q', ((IH m hm).1 Q').mpr ⟨hQ'parts, hcore⟩, hQ⟩
+    have hp : 1 ≤ 2 ^ i := Nat.one_le_pow i 2 (by decide)
+    have hpow : ∃ j : ℕ, 2 ^ i = 2 ^ j := ⟨i, rfl⟩
+    have hnext : ∀ m ∈ choices s a, ∃ F,
+        Enumerates s (i+1) k (P + Multiset.replicate m (2 ^ i)) (advance s (2 ^ i) m a) F := by
+      intro m hm
+      apply ih
+      · rwa [show i + 1 + k = i + (k + 1) by omega]
+      · intro q hq
+        have := le_after hP q hq
+        rw [pow_succ]
+        omega
+      · exact (append_iff hs hpow hP hc ha).mpr hm
+      · rw [pow_succ]
+        exact tracks_advance hp hP ha
+    choose! F hF using hnext
+    have hmem : ∀ m ∈ choices s a, ∀ Y, Y ∈ F m ↔
+        Valid s (P + Multiset.replicate m (2 ^ i)) (2 ^ i * 2) Y := by
+      intro m hm
+      simpa only [pow_succ] using (hF m hm).1
+    refine ⟨(choices s a).biUnion (branch (2 ^ i) F), ?_, ?_⟩
+    · intro X
+      rw [Finset.mem_biUnion, valid_split hs hpow hP hc ha]
+      apply exists_congr
+      intro m
+      apply and_congr_right
+      intro hm
+      simp only [branch, Finset.mem_image, hmem m hm]
     · intro R _ w
-      simp only [T]
-      rw [Finset.sum_biUnion hdisj]
-      have hsum : ∀ m ∈ choices s (maskOf s (2 ^ i) P),
-          (∑ Q ∈ (T s k (i + 1) (Multiset.replicate m (2 ^ i) + P)).image
-            (fun Q => Multiset.replicate m (2 ^ i) + Q), (Q.map w).prod) =
-            w (2 ^ i) ^ m * (matProd s w (i + 1) k).mulVec (fun _ => 1)
-              (advance s (2 ^ i) m (maskOf s (2 ^ i) P)) := by
-        intro m hm
-        rw [Finset.sum_image (fun a _ b _ hab => add_left_cancel hab)]
-        have hprod : ∀ Q : Multiset ℕ,
-            ((Multiset.replicate m (2 ^ i) + Q).map w).prod =
-              w (2 ^ i) ^ m * (Q.map w).prod := by
-          intro Q
-          rw [Multiset.map_add, Multiset.prod_add, Multiset.map_replicate,
-            Multiset.prod_replicate]
-        simp_rw [hprod, ← Finset.mul_sum]
-        rw [(IH m hm).2 R w]
-        have hpow : 2 ^ (i + 1) = 2 * 2 ^ i := by rw [pow_succ']
-        rw [hpow, advance_maskOf s (2 ^ i) m P hs hp hP]
-      rw [Finset.sum_congr rfl hsum]
-      rw [← mulVec_transfer s (2 ^ i) w _ (maskOf s (2 ^ i) P)]
-      rw [Matrix.mulVec_mulVec]
-      rfl
+      rw [branch_sum hp (fun m hm Y hY => ((hmem m hm Y).mp hY).1), run_succ]
+      refine Finset.sum_congr rfl ?_
+      intro m hm
+      rw [(hF m hm).2 R w]
 
-lemma part_lt (s : ℕ) (hs : 1 ≤ s) (Q : Multiset ℕ) (h : IsBinaryCore s Q) (j : ℕ)
-    (hp : 2 ^ j ∈ Q) : 2 ^ j < 2 * s := by
-  by_contra hc
-  have := (h.2 (2 ^ j) hp (2 ^ j - s + 1) (by omega) (by omega) 0
-    (Multiset.count_pos.mpr hp)).1
-  apply this
-  unfold hookBase
-  rw [Multiset.card_eq_zero.mpr]
-  · omega
-  · rw [Multiset.filter_eq_nil]
-    rintro q hq ⟨h1, h2⟩
-    obtain ⟨a, rfl⟩ := h.1 q hq
-    have ha : a < j := (Nat.pow_lt_pow_iff_right (by norm_num)).mp h2
-    have : 2 ^ (a + 1) ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) ha
-    rw [pow_succ] at this
-    omega
+end BinaryRows
 
-lemma binary_iff (s : ℕ) (hs : 1 ≤ s) (Q : Multiset ℕ) :
-    IsBinaryCore s Q ↔ Q ∈ S s (Nat.log 2 (2 * s - 1) + 1) 0 0 := by
-  simp only [S, Set.mem_ofPred_eq, add_zero, zero_add, zero_le, true_and]
-  constructor
-  · intro h
-    refine ⟨?_, h.2⟩
-    intro q hq
-    obtain ⟨j, rfl⟩ := h.1 q hq
-    have := part_lt s hs Q h j hq
-    exact ⟨j, Nat.lt_succ_of_le (Nat.le_log_of_pow_le (by norm_num) (by omega)), rfl⟩
-  · rintro ⟨h1, h2⟩
-    refine ⟨?_, h2⟩
-    intro q hq
-    obtain ⟨j, -, hj⟩ := h1 q hq
-    exact ⟨j, hj⟩
+open BinaryRows
 
-end OMA.MO402670C2Aux
-
-open OMA.S_mo_402670_c2 OMA.MO402670C2Aux in
 theorem OMA.solution : type_of% @OMA.S_mo_402670_c2.main := by
   intro s hs
-  have hc0 : IsCore s 0 := by
-    intro p hp; simp at hp
-  have K := key s hs (Nat.log 2 (2 * s - 1) + 1) 0 0 hc0 (by simp)
-  have hmem : ∀ P, P ∈ T s (Nat.log 2 (2 * s - 1) + 1) 0 0 ↔ IsBinaryCore s P := by
-    intro P
-    rw [K.1 P, ← binary_iff s hs P]
-  have hform : ∀ (R : Type) [CommSemiring R] (w : ℕ → R),
-      (∑ P ∈ T s (Nat.log 2 (2 * s - 1) + 1) 0 0, (P.map w).prod) = formula s w := by
-    intro R _ w
-    have hK := K.2 R w
-    simp only [pow_zero, maskOf_one_zero] at hK
-    exact hK
-  refine ⟨?_, T s (Nat.log 2 (2 * s - 1) + 1) 0 0, hmem, hform⟩
-  have hset : {P : Multiset ℕ | IsBinaryCore s P} =
-      (T s (Nat.log 2 (2 * s - 1) + 1) 0 0 : Set (Multiset ℕ)) := by
-    ext P
-    rw [Finset.mem_coe, hmem P]
-    rfl
-  rw [hset, Set.ncard_coe_finset, Finset.card_eq_sum_ones]
-  have h1 := hform ℕ (fun _ => 1)
-  simpa using h1
+  let k := Nat.log 2 (2 * s - 1) + 1
+  have hend : 2 * s ≤ 2 ^ (0 + k) := by
+    rw [zero_add]
+    have h : 2 * s - 1 < 2 ^ k := Nat.lt_pow_succ_log_self (by decide) _
+    omega
+  have he : IsBinaryCore s 0 := by simp [IsBinaryCore, IsCore]
+  obtain ⟨F, hF, hw⟩ := enumerate hs 0 k hend (by simp) he (initial s)
+  have hmem : ∀ X, X ∈ F ↔ IsBinaryCore s X := by
+    intro X
+    rw [hF, Valid, zero_add, pow_zero]
+    refine and_iff_right_of_imp ?_
+    intro h q hq
+    obtain ⟨j, rfl⟩ := h.1 q hq
+    exact Nat.one_le_pow _ _ (by decide)
+  refine ⟨?_, F, hmem, hw⟩
+  have heq : {X : Multiset ℕ | IsBinaryCore s X} = (F : Set (Multiset ℕ)) :=
+    Set.ext fun X => (hmem X).symm
+  rw [heq, Set.ncard_coe_finset]
+  have h := hw ℕ (fun _ => 1)
+  simp only [Multiset.prod_map_one, Finset.sum_const, smul_eq_mul, Nat.cast_id, mul_one] at h
+  exact h

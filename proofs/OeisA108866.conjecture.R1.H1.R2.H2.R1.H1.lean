@@ -1,9 +1,9 @@
 import OMAReductions.R_OeisA108866_conjecture_R1_H1_R2_H2_R1
+open Nat (beq ble ble_eq)
 
 -- Credit: @mjkang-estrella
 -- https://oeis.org/A108866 and the Formal Conjectures authors
 -- https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66/FormalConjectures/OEIS/108866.lean
--- Ordowski's question, reductions by @marcusbuffett, @pRizz and @walterreade
 -- https://lefttosolve.com/p/OeisA108866.conjecture.R1.H1.R2.H2.R1.H1
 -- https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/OeisA108866.conjecture.R1.H1.R2.lean
 --
@@ -29,14 +29,14 @@ private def piece (n i : ℕ) : ℕ × ℕ :=
   (2*(n/g),(i+1)/g)
 
 private def pack (n : ℕ) : ℕ → ℕ → ℕ × ℕ
-  | 0,i => if Nat.ble n i then (0,1) else piece n i
-  | h+1,i => if Nat.ble n i then (0,1) else
+  | 0,i => if ble n i then (0,1) else piece n i
+  | h+1,i => if ble n i then (0,1) else
     let t := 2^h
     merge t (pack n h i) (pack n h (i+t))
 
 private def check (p : ℕ) : Bool :=
   let ab := pack (p*p) 17 0
-  !Nat.beq (ab.1 % p^5) ((2*ab.2) % p^5)
+  !beq (ab.1 % p^5) ((2*ab.2) % p^5)
 
 private noncomputable def part (n i t : ℕ) : ℚ :=
   ∑ j ∈ range t, if i+j < n then (2:ℚ)^(j+1) * n / (↑(i+j+1 : ℕ) : ℚ) else 0
@@ -76,12 +76,12 @@ private lemma sound (n h i : ℕ) :
   | zero =>
     rw [pack,pow_zero]
     split
-    next he => simp [zero_part (Nat.ble_eq.mp he)]
-    next he => exact single_part n i (lt_of_not_ge (fun v => he (Nat.ble_eq.mpr v)))
+    next he => simp [zero_part (ble_eq.mp he)]
+    next he => exact single_part n i (lt_of_not_ge (fun v => he (ble_eq.mpr v)))
   | succ h ih =>
     rw [pack]
     split
-    next he => simp [zero_part (Nat.ble_eq.mp he)]
+    next he => simp [zero_part (ble_eq.mp he)]
     simp only [merge,Nat.shiftLeft_eq,Nat.cast_add,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
     rw [ih i,ih (i+2^h),pow_succ,mul_two,add_part]
     ring
@@ -100,7 +100,7 @@ private lemma all_part {n t : ℕ} (hn : 0 < n) (h : n ≤ t) :
   rw [tail, add_zero]
   apply sum_congr rfl
   intro j hj
-  rw [Nat.zero_add,if_pos (mem_range.mp hj)]
+  rw [Nat.zero_add,if_pos (mem_range.1 hj)]
   push_cast
   ring
 
@@ -111,10 +111,10 @@ private lemma low {p : ℕ} (hp : p.Prime) (hm : p ≤ 300) (hc : check p)
   let z : ℤ := (ab.1:ℤ) - (↑(2*ab.2 : ℕ) : ℤ)
   have hn : ¬ (↑(p^5 : ℕ) : ℤ) ∣ z := by
     intro hd
-    have h : (2*ab.2) ≡ ab.1 [MOD p^5] := Nat.modEq_iff_dvd.mpr hd
+    have h : (2*ab.2) ≡ ab.1 [MOD p^5] := Nat.modEq_iff_dvd.2 hd
     have ht := Nat.beq_refl (ab.1 % p^5)
     change (2*ab.2) % p^5 = ab.1 % p^5 at h
-    change (!Nat.beq (ab.1 % p^5) ((2*ab.2) % p^5)) = true at hc
+    change (!beq (ab.1 % p^5) ((2*ab.2) % p^5)) = true at hc
     rw [h,ht] at hc
     contradiction
   have hz : z ≠ 0 := fun ht => hn (ht.symm ▸ dvd_zero _)
@@ -137,181 +137,78 @@ private lemma low {p : ℕ} (hp : p.Prime) (hm : p ≤ 300) (hc : check p)
     omega
   rw [padicValRat.of_int] at hval
   change 5 ≤ (↑(padicValNat p z.natAbs) : ℤ) at hval
-  exact hn (Int.natCast_dvd.mpr ((padicValNat_dvd_iff_le (Int.natAbs_ne_zero.mpr hz)).mpr
+  exact hn (Int.natCast_dvd.2 ((padicValNat_dvd_iff_le (Int.natAbs_ne_zero.2 hz)).2
     (by omega)))
+theorem ckd1 (ν0 : _) (h : check ν0 := by decide +kernel) :
+    check ν0 := h
+
 set_option maxHeartbeats 24000000 in
-private lemma checked19 : check 19 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked23 : check 23 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked29 : check 29 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked31 : check 31 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked37 : check 37 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked41 : check 41 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked43 : check 43 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked47 : check 47 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked53 : check 53 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked59 : check 59 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked61 : check 61 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked67 : check 67 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked71 : check 71 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked73 : check 73 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked79 : check 79 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked83 : check 83 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked89 : check 89 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked97 : check 97 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked101 : check 101 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked103 : check 103 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked107 : check 107 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked109 : check 109 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked113 : check 113 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked127 : check 127 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked131 : check 131 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked137 : check 137 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked139 : check 139 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked149 : check 149 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked151 : check 151 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked157 : check 157 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked163 : check 163 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked167 : check 167 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked173 : check 173 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked179 : check 179 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked181 : check 181 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked191 : check 191 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked193 : check 193 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked197 : check 197 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked199 : check 199 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked211 : check 211 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked223 : check 223 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked227 : check 227 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked229 : check 229 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked233 : check 233 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked239 : check 239 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked241 : check 241 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked251 : check 251 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked257 : check 257 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked263 : check 263 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked269 : check 269 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked271 : check 271 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked277 : check 277 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked281 : check 281 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked283 : check 283 := by decide +kernel
-set_option maxHeartbeats 24000000 in
-private lemma checked293 : check 293 := by decide +kernel
+section
+private def checked19 := ckd1 19
+private def checked23 := ckd1 23
+private def checked29 := ckd1 29
+private def checked31 := ckd1 31
+private def checked37 := ckd1 37
+private def checked41 := ckd1 41
+private def checked43 := ckd1 43
+private def checked47 := ckd1 47
+private def checked53 := ckd1 53
+private def checked59 := ckd1 59
+private def checked61 := ckd1 61
+private def checked67 := ckd1 67
+private def checked71 := ckd1 71
+private def checked73 := ckd1 73
+private def checked79 := ckd1 79
+private def checked83 := ckd1 83
+private def checked89 := ckd1 89
+private def checked97 := ckd1 97
+private def checked101 := ckd1 101
+private def checked103 := ckd1 103
+private def checked107 := ckd1 107
+private def checked109 := ckd1 109
+private def checked113 := ckd1 113
+private def checked127 := ckd1 127
+private def checked131 := ckd1 131
+private def checked137 := ckd1 137
+private def checked139 := ckd1 139
+private def checked149 := ckd1 149
+private def checked151 := ckd1 151
+private def checked157 := ckd1 157
+private def checked163 := ckd1 163
+private def checked167 := ckd1 167
+private def checked173 := ckd1 173
+private def checked179 := ckd1 179
+private def checked181 := ckd1 181
+private def checked191 := ckd1 191
+private def checked193 := ckd1 193
+private def checked197 := ckd1 197
+private def checked199 := ckd1 199
+private def checked211 := ckd1 211
+private def checked223 := ckd1 223
+private def checked227 := ckd1 227
+private def checked229 := ckd1 229
+private def checked233 := ckd1 233
+private def checked239 := ckd1 239
+private def checked241 := ckd1 241
+private def checked251 := ckd1 251
+private def checked257 := ckd1 257
+private def checked263 := ckd1 263
+private def checked269 := ckd1 269
+private def checked271 := ckd1 271
+private def checked277 := ckd1 277
+private def checked281 := ckd1 281
+private def checked283 := ckd1 283
+private def checked293 := ckd1 293
+end
 
 private lemma all_checked (p : ℕ) (hp : p.Prime) (hl : 17 < p) (hu : p ≤ 300) :
     check p := by
   have ht : (List.range 301).all (fun i =>
       decide (i.Prime → 17 < i → i ∈ [19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293])) = true := by decide +kernel
-  have hm := of_decide_eq_true (List.all_eq_true.mp ht p (List.mem_range.mpr (by omega))) hp hl
+  have hm := of_decide_eq_true (List.all_eq_true.mp ht p (List.mem_range.2 (by omega))) hp hl
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · exact checked19
-  · exact checked23
-  · exact checked29
-  · exact checked31
-  · exact checked37
-  · exact checked41
-  · exact checked43
-  · exact checked47
-  · exact checked53
-  · exact checked59
-  · exact checked61
-  · exact checked67
-  · exact checked71
-  · exact checked73
-  · exact checked79
-  · exact checked83
-  · exact checked89
-  · exact checked97
-  · exact checked101
-  · exact checked103
-  · exact checked107
-  · exact checked109
-  · exact checked113
-  · exact checked127
-  · exact checked131
-  · exact checked137
-  · exact checked139
-  · exact checked149
-  · exact checked151
-  · exact checked157
-  · exact checked163
-  · exact checked167
-  · exact checked173
-  · exact checked179
-  · exact checked181
-  · exact checked191
-  · exact checked193
-  · exact checked197
-  · exact checked199
-  · exact checked211
-  · exact checked223
-  · exact checked227
-  · exact checked229
-  · exact checked233
-  · exact checked239
-  · exact checked241
-  · exact checked251
-  · exact checked257
-  · exact checked263
-  · exact checked269
-  · exact checked271
-  · exact checked277
-  · exact checked281
-  · exact checked283
-  · exact checked293
+  exacts [checked19, checked23, checked29, checked31, checked37, checked41, checked43, checked47, checked53, checked59, checked61, checked67, checked71, checked73, checked79, checked83, checked89, checked97, checked101, checked103, checked107, checked109, checked113, checked127, checked131, checked137, checked139, checked149, checked151, checked157, checked163, checked167, checked173, checked179, checked181, checked191, checked193, checked197, checked199, checked211, checked223, checked227, checked229, checked233, checked239, checked241, checked251, checked257, checked263, checked269, checked271, checked277, checked281, checked283, checked293]
 
 end SquareHarmonic
 open SquareHarmonic in

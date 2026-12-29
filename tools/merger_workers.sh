@@ -645,10 +645,11 @@ review_slot_budget() {  # $1 base checkout, $2 MB free now, $3 MB of a full copy
       shared=$(( (free + used - 3072 - 3 * linked_cost - linked_mib) / linked_cost ))
       # What the disk holds at its fullest, at the sizes measured now: the base's hourly full copy for the backlog, two
       # older packs that slots still share, the writer's checkout with the small rest (at a sparse copy's price, unless it
-      # is there already), and each slot's own files. 3 GB and the price of one slot copy (can_prepare_review_slot) must
-      # still be free then: below that no slot can renew its copy.
+      # is there already), and each slot at its price above: its own files and what they may grow by. 3 GB and the price
+      # of one slot copy (can_prepare_review_slot) must still be free then: below that no slot can renew its copy.
+      # (28 Dec, main's copy at 14 GB: this leaves the count as it is without the switch.)
       [[ ! -d ${base%/*}/writer-sparse ]] || others=0
-      lowest=$(( (free + used - 3072 - sparse - full - 2 * linked_mib - others) / (sparse - sparse / 5 - linked_mib) ))
+      lowest=$(( (free + used - 3072 - sparse - full - 2 * linked_mib - others) / linked_cost ))
       (( shared <= lowest )) || shared=$lowest
       (( shared <= linked_slots )) || linked_slots=$shared
     fi

@@ -97,8 +97,10 @@ new replay when the box or its checker changes.
   tag is there, no other run of that lane uses the box. So a runner that died leaves the box unused by its lane; the
   other lanes go on.
 - Several lanes share one stop, `.github/site-ax-lane-stop`: a wrong verdict in one ends the box for all of them. Each
-  reads the stop before its next claim, so a claim that another lane has already sent still ends as it would have. A run
-  that cannot write the stop makes the tag `oma-site-ax/in-use`, which keeps every lane off the box as the stop does. If
+  reads the stop before its next claim. With `SITE_AX_MODE=land` it also reads it before every push that lands an accept
+  of the box, so a claim that another lane has already sent does not land on the box's word either. A run that cannot
+  write the stop makes the tag `oma-site-ax/in-use` at once, which keeps every lane off the box as the stop does. If a
+  landing cannot read whether the tag is there, the box's accepts in that push go back to the queue. If
   GitHub refuses that too, the run's error says that the other lanes may still use the box: add the stop by hand.
 - Several lanes also share `SITE_AX_BATCH_MAX`: with 60 and three lanes, each claim has at most 20 files.
 - If a lane that `SITE_AX_LANE` names does not run (past `SITE_LANE_COUNT`, a typing error, or no run of it going or

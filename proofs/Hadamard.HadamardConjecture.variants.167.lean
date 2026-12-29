@@ -42,10 +42,10 @@ particular presentation of the published example.
 -/
 
 open Matrix Finset
+open Fintype (sum_option sum_equiv sum_prod_type sum_sum_type card_prod card_option card_sum)
 open scoped Kronecker
 
 namespace OMAHad
-
 
 /-- An integer `±1` matrix `H` with `H * Hᵀ = n • 1`, `n` the number of rows. -/
 def q22 {ι : Type*} [Fintype ι] [DecidableEq ι] (H : Matrix ι ι ℤ) : Prop :=
@@ -57,16 +57,16 @@ def HexI (n : ℕ) : Prop := ∃ H : Matrix (Fin n) (Fin n) ℤ, q22 H
 lemma q8 {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Matrix ι ι ℤ} (h : q22 H) :
     HexI (Fintype.card ι) := by
   let e := Fintype.equivFin ι
-  refine ⟨Matrix.reindex e e H, fun i j => by simpa using h.1 (e.symm i) (e.symm j), ?_⟩
+  refine ⟨reindex e e H, fun i j => by simpa using h.1 (e.symm i) (e.symm j), ?_⟩
   rw [Fintype.card_fin]
   ext i j
-  simp only [Matrix.mul_apply, Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.transpose_apply]
+  simp only [mul_apply, reindex_apply, submatrix_apply, transpose_apply]
   rw [← Equiv.sum_comp e]
   simp only [Equiv.symm_apply_apply]
   have := congrFun (congrFun h.2 (e.symm i)) (e.symm j)
-  simp only [Matrix.mul_apply, Matrix.transpose_apply] at this
+  simp only [mul_apply, transpose_apply] at this
   rw [this]
-  simp [Matrix.smul_apply, Matrix.one_apply]
+  simp [Matrix.smul_apply, one_apply]
 
 lemma q0 {m n : ℕ} (h : m = n) (hm : HexI m) : HexI n := h ▸ hm
 
@@ -95,22 +95,20 @@ theorem isHadamard_of_hexI {n : ℕ} (h : HexI n) :
 def P2 : Matrix (Fin 2) (Fin 2) ℤ := !![1, 1; 1, -1]
 
 lemma q33 : P2 * P2ᵀ = (2 : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ) := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [P2, Matrix.mul_apply, Fin.sum_univ_two]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [P2, mul_apply, Fin.sum_univ_two]
 
 theorem q27 {n : ℕ} (h : HexI n) : HexI (2 * n) := by
   obtain ⟨H, hpm, hg⟩ := h
   have : q22 (H ⊗ₖ P2) := by
     refine ⟨?_, ?_⟩
     · rintro ⟨i, a⟩ ⟨j, b⟩
-      simp only [Matrix.kronecker_apply]
+      simp only [kronecker_apply]
       rcases hpm i j with h | h <;> fin_cases a <;> fin_cases b <;> simp [h, P2]
-    · rw [show (H ⊗ₖ P2)ᵀ = Hᵀ ⊗ₖ P2ᵀ from (Matrix.kroneckerMap_transpose _ _ _).symm, ← Matrix.mul_kronecker_mul, hg, q33,
-        Matrix.smul_kronecker, Matrix.kronecker_smul, Matrix.one_kronecker_one, smul_smul]
-      simp [Fintype.card_prod, mul_comm]
+    · rw [show (H ⊗ₖ P2)ᵀ = Hᵀ ⊗ₖ P2ᵀ from (kroneckerMap_transpose _ _ _).symm, ← mul_kronecker_mul, hg, q33,
+        smul_kronecker, kronecker_smul, one_kronecker_one, smul_smul]
+      simp [card_prod, mul_comm]
   have h2 := q8 this
-  simpa [Fintype.card_prod, mul_comm] using h2
-
-
+  simpa [card_prod, mul_comm] using h2
 
 section Paley
 
@@ -131,9 +129,9 @@ lemma q7.sum_sq {χ : G → ℤ} (h : q7 χ) :
     split_ifs with hx
     · simp [hx, h.zero]
     · rcases h.pm x hx with h1 | h1 <;> simp [h1]
-  rw [Finset.sum_congr rfl (fun x _ => this x), Finset.sum_ite, Finset.sum_const_zero, zero_add,
-    Finset.sum_const, Finset.filter_ne' Finset.univ (0 : G), Finset.card_erase_of_mem (mem_univ _),
-    Finset.card_univ, nsmul_eq_mul, mul_one, Nat.cast_sub Fintype.card_pos]
+  rw [sum_congr rfl (fun x _ => this x), sum_ite, sum_const_zero, zero_add,
+    sum_const, filter_ne' univ (0 : G), card_erase_of_mem (mem_univ _),
+    card_univ, nsmul_eq_mul, mul_one, Nat.cast_sub Fintype.card_pos]
   simp
 
 lemma q7.corr' {χ : G → ℤ} (h : q7 χ) (c : G) :
@@ -144,11 +142,11 @@ lemma q7.corr' {χ : G → ℤ} (h : q7 χ) (c : G) :
 
 lemma q7.sum_shift {χ : G → ℤ} (h : q7 χ) (u : G) : ∑ z, χ (z + u) = 0 := by
   rw [← h.sum]
-  exact Fintype.sum_equiv (Equiv.addRight u) _ _ (fun _ => rfl)
+  exact sum_equiv (Equiv.addRight u) _ _ (fun _ => rfl)
 
 lemma q21 (f : G → ℤ) (x y : G) :
     ∑ z, f (z + -x) * f (z + -y) = ∑ w, f w * f (w + (x - y)) := by
-  refine Fintype.sum_equiv (Equiv.addRight (-x)) _ _ (fun z => ?_)
+  refine sum_equiv (Equiv.addRight (-x)) _ _ (fun z => ?_)
   simp only [Equiv.coe_addRight]
   congr 2
   abel
@@ -169,36 +167,36 @@ theorem q23 {χ : G → ℤ} (h : q7 χ) (hneg : ∀ x, χ (-x) = -χ x) :
         intro h0; apply hxy; rw [← sub_eq_add_neg, sub_eq_zero] at h0; exact h0.symm
       rcases h.pm _ this with h1 | h1 <;> simp [hxy, h1]
   · ext (_ | x) (_ | y)
-    · simp [Matrix.mul_apply, Fintype.sum_option, q16, Fintype.card_option]
-    · simp only [Matrix.mul_apply, Fintype.sum_option, q16, Matrix.transpose_apply, one_mul,
-        Fintype.card_option, Matrix.smul_apply, Matrix.one_apply, reduceCtorEq, if_false,
-        smul_zero, Finset.sum_add_distrib]
+    · simp [mul_apply, sum_option, q16, card_option]
+    · simp only [mul_apply, sum_option, q16, transpose_apply, one_mul,
+        card_option, Matrix.smul_apply, one_apply, reduceCtorEq, if_false,
+        smul_zero, sum_add_distrib]
       rw [h.sum_shift]
-      simp [Finset.sum_ite_eq]
-    · simp only [Matrix.mul_apply, Fintype.sum_option, q16, Matrix.transpose_apply, mul_one,
-        Fintype.card_option, Matrix.smul_apply, Matrix.one_apply, reduceCtorEq, if_false,
-        smul_zero, Finset.sum_add_distrib]
+      simp [sum_ite_eq]
+    · simp only [mul_apply, sum_option, q16, transpose_apply, mul_one,
+        card_option, Matrix.smul_apply, one_apply, reduceCtorEq, if_false,
+        smul_zero, sum_add_distrib]
       rw [h.sum_shift]
-      simp [Finset.sum_ite_eq]
-    · simp only [Matrix.mul_apply, Fintype.sum_option, q16, Matrix.transpose_apply,
-        Fintype.card_option, Matrix.smul_apply, Matrix.one_apply, Option.some.injEq]
+      simp [sum_ite_eq]
+    · simp only [mul_apply, sum_option, q16, transpose_apply,
+        card_option, Matrix.smul_apply, one_apply, Option.some.injEq]
       have e1 : ∀ z, ((if x = z then (1 : ℤ) else 0) + χ (z + -x)) *
           ((if y = z then 1 else 0) + χ (z + -y)) =
           ((if x = z then 1 else 0) * (if y = z then 1 else 0)) +
           ((if x = z then χ (z + -y) else 0) + (if y = z then χ (z + -x) else 0)) +
           χ (z + -x) * χ (z + -y) := by
         intro z; split_ifs <;> ring
-      rw [Finset.sum_congr rfl (fun z _ => e1 z), Finset.sum_add_distrib, Finset.sum_add_distrib,
-        Finset.sum_add_distrib, q21, h.corr']
-      simp only [Finset.sum_ite_eq, mem_univ, if_true]
+      rw [sum_congr rfl (fun z _ => e1 z), sum_add_distrib, sum_add_distrib,
+        sum_add_distrib, q21, h.corr']
+      simp only [sum_ite_eq, mem_univ, if_true]
       by_cases hxy : x = y
       · subst hxy; simp [h.zero]; ring
       · have hne : x - y ≠ 0 := sub_ne_zero.mpr hxy
         have h2 : χ (y + -x) + χ (x + -y) = 0 := by
           rw [show y + -x = -(x + -y) by abel, hneg]; ring
-        simp only [hxy, hne, if_false, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', mem_univ,
+        simp only [hxy, hne, if_false, mul_ite, mul_one, mul_zero, sum_ite_eq', mem_univ,
           smul_zero]
-        simp only [ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, mem_univ, if_true, hxy, if_false]
+        simp only [ite_mul, one_mul, zero_mul, sum_ite_eq, mem_univ, if_true, hxy, if_false]
         linarith
 
 /-- The Paley II conference matrix, for symmetric `χ`. -/
@@ -215,15 +213,15 @@ lemma q15 {χ : G → ℤ} (hneg : ∀ x, χ (-x) = χ x) : (conf χ)ᵀ = conf 
 lemma conf_mul {χ : G → ℤ} (h : q7 χ) :
     conf χ * (conf χ)ᵀ = (Fintype.card G : ℤ) • (1 : Matrix (Option G) (Option G) ℤ) := by
   ext (_ | x) (_ | y)
-  · simp [Matrix.mul_apply, Fintype.sum_option, conf]
-  · simp only [Matrix.mul_apply, Fintype.sum_option, conf, Matrix.transpose_apply, one_mul,
-      zero_mul, zero_add, Matrix.smul_apply, Matrix.one_apply, reduceCtorEq, if_false, smul_zero]
+  · simp [mul_apply, sum_option, conf]
+  · simp only [mul_apply, sum_option, conf, transpose_apply, one_mul,
+      zero_mul, zero_add, Matrix.smul_apply, one_apply, reduceCtorEq, if_false, smul_zero]
     exact h.sum_shift _
-  · simp only [Matrix.mul_apply, Fintype.sum_option, conf, Matrix.transpose_apply, mul_one,
-      mul_zero, zero_add, Matrix.smul_apply, Matrix.one_apply, reduceCtorEq, if_false, smul_zero]
+  · simp only [mul_apply, sum_option, conf, transpose_apply, mul_one,
+      mul_zero, zero_add, Matrix.smul_apply, one_apply, reduceCtorEq, if_false, smul_zero]
     exact h.sum_shift _
-  · simp only [Matrix.mul_apply, Fintype.sum_option, conf, Matrix.transpose_apply, mul_one,
-      Matrix.smul_apply, Matrix.one_apply, Option.some.injEq]
+  · simp only [mul_apply, sum_option, conf, transpose_apply, mul_one,
+      Matrix.smul_apply, one_apply, Option.some.injEq]
     rw [q21, h.corr']
     by_cases hxy : x = y
     · subst hxy; simp
@@ -245,33 +243,32 @@ theorem q20 {χ : G → ℤ} (h : q7 χ) (hneg : ∀ x, χ (-x) = χ x) :
       intro h0; apply hxy; rw [← sub_eq_add_neg, sub_eq_zero] at h0; rw [h0]
   refine ⟨?_, ?_⟩
   · rintro ⟨x, a⟩ ⟨y, b⟩
-    simp only [Matrix.add_apply, Matrix.kronecker_apply, Matrix.one_apply]
+    simp only [Matrix.add_apply, kronecker_apply, one_apply]
     by_cases hxy : x = y
     · subst hxy; rw [hdiag]; fin_cases a <;> fin_cases b <;> simp [N2]
     · rcases hoff x y hxy with h1 | h1 <;> rw [h1] <;> fin_cases a <;> fin_cases b <;>
         simp [P2, hxy]
   · have hPN : P2 * N2ᵀ + N2 * P2ᵀ = 0 := by
       ext i j; fin_cases i <;> fin_cases j <;>
-        simp only [Matrix.add_apply, Matrix.mul_apply, Fin.sum_univ_two, Matrix.transpose_apply] <;>
+        simp only [Matrix.add_apply, mul_apply, Fin.sum_univ_two, transpose_apply] <;>
         simp [P2, N2]
     have hNN : N2 * N2ᵀ = (2 : ℤ) • (1 : Matrix (Fin 2) (Fin 2) ℤ) := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [N2, Matrix.mul_apply, Fin.sum_univ_two]
+      ext i j; fin_cases i <;> fin_cases j <;> simp [N2, mul_apply, Fin.sum_univ_two]
     have tk : ∀ {m n : Type _} (A : Matrix m m ℤ) (B : Matrix n n ℤ), (A ⊗ₖ B)ᵀ = Aᵀ ⊗ₖ Bᵀ :=
-      fun A B => (Matrix.kroneckerMap_transpose _ _ _).symm
-    rw [Matrix.transpose_add, tk, tk, Matrix.transpose_one, q15 hneg, Matrix.add_mul,
-      Matrix.mul_add, Matrix.mul_add, ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul,
-      ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul,
+      fun A B => (kroneckerMap_transpose _ _ _).symm
+    rw [transpose_add, tk, tk, transpose_one, q15 hneg, Matrix.add_mul,
+      Matrix.mul_add, Matrix.mul_add, ← mul_kronecker_mul, ← mul_kronecker_mul,
+      ← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul,
       Matrix.one_mul]
     rw [show conf χ * conf χ = conf χ * (conf χ)ᵀ by rw [q15 hneg], conf_mul h, q33,
-      hNN, add_assoc, ← add_assoc (conf χ ⊗ₖ (P2 * N2ᵀ)), ← Matrix.kronecker_add, hPN,
-      Matrix.kronecker_zero, zero_add, Matrix.smul_kronecker, Matrix.kronecker_smul,
-      Matrix.one_kronecker_one, smul_smul, ← add_smul]
-    simp only [Fintype.card_prod, Fintype.card_option, Fintype.card_fin]
+      hNN, add_assoc, ← add_assoc (conf χ ⊗ₖ (P2 * N2ᵀ)), ← kronecker_add, hPN,
+      kronecker_zero, zero_add, smul_kronecker, kronecker_smul,
+      one_kronecker_one, smul_smul, ← add_smul]
+    simp only [card_prod, card_option, Fintype.card_fin]
     congr 1
     push_cast; ring
 
 end Paley
-
 
 section GS
 
@@ -284,29 +281,29 @@ def corr (f g : G → ℤ) (s : G) : ℤ := ∑ w, f w * g (w + s)
 def conv (f g : G → ℤ) (t : G) : ℤ := ∑ w, f w * g (t - w)
 
 lemma q34 (f g : G → ℤ) (u v : G) : ∑ z, f (z + u) * g (z + v) = corr f g (v - u) := by
-  refine Fintype.sum_equiv (Equiv.addRight u) _ _ (fun z => ?_)
+  refine sum_equiv (Equiv.addRight u) _ _ (fun z => ?_)
   simp only [Equiv.coe_addRight]; congr 2; abel
 
 lemma q35 (f g : G → ℤ) (u v : G) : ∑ z, f (-z + u) * g (-z + v) = corr f g (v - u) := by
-  refine Fintype.sum_equiv ((Equiv.neg G).trans (Equiv.addRight u)) _ _ (fun z => ?_)
+  refine sum_equiv ((Equiv.neg G).trans (Equiv.addRight u)) _ _ (fun z => ?_)
   simp only [Equiv.trans_apply, Equiv.neg_apply, Equiv.coe_addRight]; congr 2; abel
 
 lemma q36 (f g : G → ℤ) (u v : G) : ∑ z, f (z + u) * g (-z + v) = conv f g (u + v) := by
-  refine Fintype.sum_equiv (Equiv.addRight u) _ _ (fun z => ?_)
+  refine sum_equiv (Equiv.addRight u) _ _ (fun z => ?_)
   simp only [Equiv.coe_addRight]; congr 2; abel
 
 lemma q37 (f g : G → ℤ) (u v : G) : ∑ z, f (-z + u) * g (z + v) = conv f g (u + v) := by
-  refine Fintype.sum_equiv ((Equiv.neg G).trans (Equiv.addRight u)) _ _ (fun z => ?_)
+  refine sum_equiv ((Equiv.neg G).trans (Equiv.addRight u)) _ _ (fun z => ?_)
   simp only [Equiv.trans_apply, Equiv.neg_apply, Equiv.coe_addRight]; congr 2; abel
 
 lemma q5 (f g : G → ℤ) (s : G) : corr g f s = corr f g (-s) := by
   unfold corr
-  refine Fintype.sum_equiv (Equiv.addRight s) _ _ (fun w => ?_)
+  refine sum_equiv (Equiv.addRight s) _ _ (fun w => ?_)
   simp only [Equiv.coe_addRight, add_neg_cancel_right]; ring
 
 lemma q6 (f g : G → ℤ) (t : G) : conv g f t = conv f g t := by
   unfold conv
-  refine Fintype.sum_equiv ((Equiv.neg G).trans (Equiv.addRight t)) _ _ (fun w => ?_)
+  refine sum_equiv ((Equiv.neg G).trans (Equiv.addRight t)) _ _ (fun w => ?_)
   simp only [Equiv.trans_apply, Equiv.neg_apply, Equiv.coe_addRight]
   rw [show t - (-w + t) = w by abel, show -w + t = t - w by abel]; ring
 
@@ -355,14 +352,13 @@ theorem q26 {a b c d : G → ℤ} (h : q30 a b c d) : q22 (gs a b c d) := by
       rw [← q19]; congr 1; abel
     have ht := tot (-1 • y + x)
     have hiff : (-1 • y + x = 0) ↔ x = y := by
-      constructor
-      · intro h0; rw [neg_one_zsmul, neg_add_eq_sub, sub_eq_zero] at h0; exact h0
-      · rintro rfl; abel
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, Fintype.sum_prod_type, Fin.sum_univ_four,
-      gs, Matrix.smul_apply, Matrix.one_apply, Prod.mk.injEq, Fintype.card_prod, Fintype.card_fin]
+      rw [neg_one_zsmul, neg_add_eq_sub, sub_eq_zero]
+
+    simp only [mul_apply, transpose_apply, sum_prod_type, Fin.sum_univ_four,
+      gs, Matrix.smul_apply, one_apply, Prod.mk.injEq, card_prod, Fintype.card_fin]
     fin_cases i <;> fin_cases j <;>
       simp only [gsE, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, neg_mul, mul_neg,
-        Finset.sum_neg_distrib, neg_neg, q34, q35, q36, q37] <;>
+        sum_neg_distrib, neg_neg, q34, q35, q36, q37] <;>
       (try simp only [q5 b a, q5 c a, q5 d a, q5 c b, q5 d b,
         q5 d c, q6 b a, q6 c a, q6 d a, q6 c b, q6 d b,
         q6 d c]) <;> abel_nf
@@ -399,7 +395,7 @@ lemma quad_corr (hF : ringChar F ≠ 2) (c : F) (hc : c ≠ 0) :
   have e2 : ∀ t, χ (-c * t) * χ (-c * t + c) = (χ (-c) * χ c) * (χ t * χ (1 - t)) := by
     intro t
     rw [show -c * t + c = c * (1 - t) by ring, map_mul, map_mul]; ring
-  rw [Finset.sum_congr rfl (fun t _ => e2 t), ← Finset.mul_sum, hJ,
+  rw [sum_congr rfl (fun t _ => e2 t), ← mul_sum, hJ,
     show -c = -1 * c by ring, map_mul]
   have h1 : χ c * χ c = 1 := by rw [← sq]; exact quadraticChar_sq_one hc
   have h2 : χ (-1) * χ (-1) = 1 := by rw [← sq]; exact quadraticChar_sq_one (by simp)
@@ -424,7 +420,7 @@ theorem q1 (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) : HexI (p + 1) := by
     rw [show -x = -1 * x by ring, map_mul, quadraticChar_neg_one hF, ZMod.card,
       ZMod.χ₄_nat_three_mod_four hp]; ring
   have := q8 (q23 (q17 hF) hneg)
-  simpa [Fintype.card_option, ZMod.card] using this
+  simpa [card_option, ZMod.card] using this
 
 theorem q2 (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) : HexI (2 * (p + 1)) := by
   have h2 : p ≠ 2 := by rintro rfl; norm_num at hp
@@ -434,7 +430,7 @@ theorem q2 (p : ℕ) [Fact p.Prime] (hp : p % 4 = 1) : HexI (2 * (p + 1)) := by
     rw [show -x = -1 * x by ring, map_mul, quadraticChar_neg_one hF, ZMod.card,
       ZMod.χ₄_nat_one_mod_four hp]; ring
   have := q8 (q20 (q17 hF) hneg)
-  simpa [Fintype.card_option, Fintype.card_prod, ZMod.card, mul_comm] using this
+  simpa [card_option, card_prod, ZMod.card, mul_comm] using this
 
 /- ### Kernel-checkable data for group-developed quadruples on `ZMod m` -/
 
@@ -450,24 +446,24 @@ def pafR (N m s : ℕ) : ℕ → ℤ
   | i + 1 => pafR N m s i + sg N i * sg N ((i + s) % m)
 
 lemma pafR_eq (N m s k : ℕ) :
-    pafR N m s k = ∑ i ∈ Finset.range k, sg N i * sg N ((i + s) % m) := by
+    pafR N m s k = ∑ i ∈ range k, sg N i * sg N ((i + s) % m) := by
   induction k with
   | zero => rfl
-  | succ k ih => rw [pafR, ih, Finset.sum_range_succ]
+  | succ k ih => rw [pafR, ih, sum_range_succ]
 
 def tot4 (A B C D m s : ℕ) : ℤ := pafR A m s m + pafR B m s m + pafR C m s m + pafR D m s m
 
-def allZ (A B C D m : ℕ) : ℕ → Bool
+def q32 (A B C D m : ℕ) (t : ℤ) : ℕ → Bool
   | 0 => true
-  | k + 1 => (tot4 A B C D m (k + 1) == 0) && allZ A B C D m k
+  | k + 1 => (tot4 A B C D m (k + 1) == t) && q32 A B C D m t k
 
-lemma allZ_spec {A B C D m K : ℕ} (h : allZ A B C D m K = true) :
-    ∀ s, 1 ≤ s → s ≤ K → tot4 A B C D m s = 0 := by
+lemma allZc_spec {A B C D m K : ℕ} {t : ℤ} (h : q32 A B C D m t K = true) :
+    ∀ s, 1 ≤ s → s ≤ K → tot4 A B C D m s = t := by
   induction K with
   | zero => intro s h1 h2; omega
   | succ K ih =>
     intro s h1 h2
-    simp only [allZ, Bool.and_eq_true, beq_iff_eq] at h
+    simp only [q32, Bool.and_eq_true, beq_iff_eq] at h
     rcases Nat.lt_or_ge s (K + 1) with hs | hs
     · exact ih h.2 s h1 (by omega)
     · rw [show s = K + 1 by omega]; exact h.1
@@ -478,16 +474,29 @@ lemma q9 (N n : ℕ) (s : ZMod (n + 1)) :
   rw [← Fin.sum_univ_eq_sum_range (fun i => sg N i * sg N ((i + s.val) % (n + 1)))]
   rfl
 
-theorem q3 (n A B C D : ℕ) (h : allZ A B C D (n + 1) n = true) : HexI (4 * (n + 1)) := by
+-- The correlation at a negative shift is the same, so only half the shifts need checking.
+lemma shifts {n A B C D : ℕ} {t : ℤ}
+    (h : q32 A B C D (n + 1) t ((n + 1) / 2) = true)
+    (s : ZMod (n + 1)) (hs : s ≠ 0) : tot4 A B C D (n + 1) s.val = t := by
+  have h1 := (ZMod.val_ne_zero s).mpr hs
+  have h2 := ZMod.val_lt s
+  by_cases u : s.val ≤ (n + 1) / 2
+  · exact allZc_spec h _ (by omega) u
+  haveI : NeZero s := ⟨hs⟩
+  have := ZMod.val_neg_of_ne_zero s
+  have e := allZc_spec h (-s).val (by omega) (by omega)
+  simp only [tot4, ← q9] at e ⊢
+  rw [q5 _ _ s, q5 _ _ s, q5 _ _ s, q5 _ _ s]
+  exact e
+
+theorem q3 (n A B C D : ℕ) (h : q32 A B C D (n + 1) 0 ((n + 1) / 2) = true := by decide +kernel) : HexI (4 * (n + 1)) := by
   have hq : q30 (G := ZMod (n + 1)) (fun x => sg A x.val) (fun x => sg B x.val)
       (fun x => sg C x.val) (fun x => sg D x.val) := by
     refine ⟨fun x => ⟨q12 _ _, q12 _ _, q12 _ _, q12 _ _⟩, fun s hs => ?_⟩
     rw [q9, q9, q9, q9]
-    have h1 : 1 ≤ s.val := Nat.one_le_iff_ne_zero.mpr ((ZMod.val_ne_zero s).mpr hs)
-    have h2 : s.val ≤ n := Nat.lt_succ_iff.mp (ZMod.val_lt s)
-    exact allZ_spec h s.val h1 h2
+    exact shifts h s hs
   have := q8 (q26 hq)
-  simpa [Fintype.card_prod, ZMod.card] using this
+  simpa [card_prod, ZMod.card] using this
 
 /- ### Data on `ZMod (a+1) × ZMod (b+1)` (used once, for order `4 · 81`) -/
 
@@ -500,16 +509,16 @@ def paf2 (N p q s1 s2 : ℕ) : ℕ → ℤ
   | i + 1 => paf2 N p q s1 s2 i + pafI N q s1 s2 i p q
 
 lemma pafI_eq (N q s1 s2 i p k : ℕ) : pafI N q s1 s2 i p k =
-    ∑ j ∈ Finset.range k, sg N (q * i + j) * sg N (q * ((i + s1) % p) + (j + s2) % q) := by
+    ∑ j ∈ range k, sg N (q * i + j) * sg N (q * ((i + s1) % p) + (j + s2) % q) := by
   induction k with
   | zero => rfl
-  | succ k ih => rw [pafI, ih, Finset.sum_range_succ]
+  | succ k ih => rw [pafI, ih, sum_range_succ]
 
-lemma paf2_eq (N p q s1 s2 k : ℕ) : paf2 N p q s1 s2 k = ∑ i ∈ Finset.range k,
-    ∑ j ∈ Finset.range q, sg N (q * i + j) * sg N (q * ((i + s1) % p) + (j + s2) % q) := by
+lemma paf2_eq (N p q s1 s2 k : ℕ) : paf2 N p q s1 s2 k = ∑ i ∈ range k,
+    ∑ j ∈ range q, sg N (q * i + j) * sg N (q * ((i + s1) % p) + (j + s2) % q) := by
   induction k with
   | zero => rfl
-  | succ k ih => rw [paf2, ih, Finset.sum_range_succ, pafI_eq]
+  | succ k ih => rw [paf2, ih, sum_range_succ, pafI_eq]
 
 def tot2 (A B C D p q s1 s2 : ℕ) : ℤ :=
   paf2 A p q s1 s2 p + paf2 B p q s1 s2 p + paf2 C p q s1 s2 p + paf2 D p q s1 s2 p
@@ -533,14 +542,14 @@ lemma q13 (N a b : ℕ) (s : ZMod (a + 1) × ZMod (b + 1)) :
     corr (fun x : ZMod (a + 1) × ZMod (b + 1) => sg N ((b + 1) * x.1.val + x.2.val))
       (fun x => sg N ((b + 1) * x.1.val + x.2.val)) s =
       paf2 N (a + 1) (b + 1) s.1.val s.2.val (a + 1) := by
-  rw [paf2_eq, corr, Fintype.sum_prod_type]
+  rw [paf2_eq, corr, sum_prod_type]
   rw [← Fin.sum_univ_eq_sum_range]
   refine Fintype.sum_congr _ _ (fun i => ?_)
   rw [← Fin.sum_univ_eq_sum_range]
   rfl
 
 theorem gs2_hex (a b A B C D : ℕ)
-    (h : q31 A B C D (a + 1) (b + 1) ((a + 1) * (b + 1) - 1) = true) :
+    (h : q31 A B C D (a + 1) (b + 1) ((a + 1) * (b + 1) - 1) = true := by decide +kernel) :
     HexI (4 * ((a + 1) * (b + 1))) := by
   have hq : q30 (G := ZMod (a + 1) × ZMod (b + 1))
       (fun x => sg A ((b + 1) * x.1.val + x.2.val)) (fun x => sg B ((b + 1) * x.1.val + x.2.val))
@@ -573,7 +582,7 @@ theorem gs2_hex (a b A B C D : ℕ)
     rw [hk1, hk2] at this
     exact this
   have := q8 (q26 hq)
-  simpa [Fintype.card_prod, ZMod.card] using this
+  simpa [card_prod, ZMod.card] using this
 
 /- ### A bordered Goethals–Seidel array (Spence 1975), for orders `4q` with `q = 101, 149` -/
 
@@ -597,17 +606,17 @@ lemma gsV_prod (a b c d : G → ℤ) (i j : Fin 4) (x y : G) :
   simp only [Fin.sum_univ_four]
   fin_cases i <;> fin_cases j <;>
     simp only [gsV, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, neg_mul, mul_neg,
-      Finset.sum_neg_distrib, neg_neg, q34, q35, q36, q37] <;>
+      sum_neg_distrib, neg_neg, q34, q35, q36, q37] <;>
     (try simp only [q5 b a, q5 c a, q5 d a, q5 c b, q5 d b,
       q5 d c, q6 b a, q6 c a, q6 d a, q6 c b, q6 d b,
       q6 d c]) <;> abel_nf <;> (try simp only [key]) <;>
     (try simp only [Fin.isValue, if_true, if_false, ite_true, ite_false, ↓reduceIte]) <;> abel
 
 lemma q25 (f : G → ℤ) (u : G) : ∑ z, f (z + u) = ∑ z, f z :=
-  Fintype.sum_equiv (Equiv.addRight u) _ _ (fun _ => rfl)
+  sum_equiv (Equiv.addRight u) _ _ (fun _ => rfl)
 
 lemma q14 (f : G → ℤ) (u : G) : ∑ z, f (-z + u) = ∑ z, f z :=
-  Fintype.sum_equiv ((Equiv.neg G).trans (Equiv.addRight u)) _ _ (fun _ => rfl)
+  sum_equiv ((Equiv.neg G).trans (Equiv.addRight u)) _ _ (fun _ => rfl)
 
 def TL : Matrix (Fin 4) (Fin 4) ℤ := !![1, -1, 1, 1; 1, 1, -1, 1; -1, 1, 1, 1; -1, -1, -1, 1]
 def TR : Matrix (Fin 4) (Fin 4) ℤ := !![1, 1, 1, 1; -1, 1, -1, 1; -1, 1, 1, -1; -1, -1, 1, 1]
@@ -640,7 +649,7 @@ theorem q24 {a b c d : G → ℤ} (h : q28 a b c d) : q22 (q10 a b c d) := by
       simp only [q10]
       fin_cases i <;> fin_cases k <;> simp [gsV] <;> omega
   · have hcard : Fintype.card (Fin 4 ⊕ (Fin 4 × G)) = 4 + 4 * Fintype.card G := by
-      simp [Fintype.card_sum, Fintype.card_prod]
+      simp [card_sum, card_prod]
     have tot : ∀ s, corr a a s + corr b b s + corr c c s + corr d d s =
         if s = 0 then 4 * (Fintype.card G : ℤ) else -4 := by
       intro s
@@ -651,33 +660,31 @@ theorem q24 {a b c d : G → ℤ} (h : q28 a b c d) : q22 (q10 a b c d) := by
         ring
       · exact h.paf s hs
     have hiff : ∀ x y : G, (-1 • y + x = 0) ↔ x = y := by
-      intro x y
-      constructor
-      · intro h0; rw [neg_one_zsmul, neg_add_eq_sub, sub_eq_zero] at h0; exact h0
-      · rintro rfl; abel
+      intro x y; rw [neg_one_zsmul, neg_add_eq_sub, sub_eq_zero]
+
     rw [hcard]
     ext (r | ⟨i, x⟩) (l | ⟨j, y⟩)
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fintype.sum_sum_type,
-        Fintype.sum_prod_type, q10, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-        Fin.sum_univ_four, Matrix.smul_apply, Matrix.one_apply, Sum.inl.injEq]
+    · simp only [mul_apply, transpose_apply, sum_sum_type,
+        sum_prod_type, q10, sum_const, card_univ, nsmul_eq_mul,
+        Fin.sum_univ_four, Matrix.smul_apply, one_apply, Sum.inl.injEq]
       fin_cases r <;> fin_cases l <;> simp [TL, TR] <;> ring
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fintype.sum_sum_type,
-        Fintype.sum_prod_type, q10, Fin.sum_univ_four, Matrix.smul_apply, Matrix.one_apply,
-        reduceCtorEq, if_false, smul_zero, ← Finset.mul_sum]
+    · simp only [mul_apply, transpose_apply, sum_sum_type,
+        sum_prod_type, q10, Fin.sum_univ_four, Matrix.smul_apply, one_apply,
+        reduceCtorEq, if_false, smul_zero, ← mul_sum]
       fin_cases r <;> fin_cases j <;>
         simp only [gsV, TL, TR, BL, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val,
-          Matrix.of_apply, Finset.sum_neg_distrib, q25, q14, h.sa, h.sb, h.sc,
+          of_apply, sum_neg_distrib, q25, q14, h.sa, h.sb, h.sc,
           h.sd] <;> norm_num
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fintype.sum_sum_type,
-        Fintype.sum_prod_type, q10, Fin.sum_univ_four, Matrix.smul_apply, Matrix.one_apply,
-        reduceCtorEq, if_false, smul_zero, ← Finset.sum_mul]
+    · simp only [mul_apply, transpose_apply, sum_sum_type,
+        sum_prod_type, q10, Fin.sum_univ_four, Matrix.smul_apply, one_apply,
+        reduceCtorEq, if_false, smul_zero, ← sum_mul]
       fin_cases i <;> fin_cases l <;>
         simp only [gsV, TL, TR, BL, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val,
-          Matrix.of_apply, Finset.sum_neg_distrib, q25, q14, h.sa, h.sb, h.sc,
+          of_apply, sum_neg_distrib, q25, q14, h.sa, h.sb, h.sc,
           h.sd, neg_mul, one_mul] <;> norm_num
-    · simp only [Matrix.mul_apply, Matrix.transpose_apply, Fintype.sum_sum_type, q10,
-        Matrix.smul_apply, Matrix.one_apply, Sum.inr.injEq, Prod.mk.injEq]
-      rw [Fintype.sum_prod_type, gsV_prod]
+    · simp only [mul_apply, transpose_apply, sum_sum_type, q10,
+        Matrix.smul_apply, one_apply, Sum.inr.injEq, Prod.mk.injEq]
+      rw [sum_prod_type, gsV_prod]
       rw [Fin.sum_univ_four]
       by_cases hij : i = j
       · subst hij
@@ -694,47 +701,30 @@ theorem q24 {a b c d : G → ℤ} (h : q28 a b c d) : q22 (q10 a b c d) := by
 
 end Spence
 
-def q32 (A B C D m : ℕ) (t : ℤ) : ℕ → Bool
-  | 0 => true
-  | k + 1 => (tot4 A B C D m (k + 1) == t) && q32 A B C D m t k
-
-lemma allZc_spec {A B C D m K : ℕ} {t : ℤ} (h : q32 A B C D m t K = true) :
-    ∀ s, 1 ≤ s → s ≤ K → tot4 A B C D m s = t := by
-  induction K with
-  | zero => intro s h1 h2; omega
-  | succ K ih =>
-    intro s h1 h2
-    simp only [q32, Bool.and_eq_true, beq_iff_eq] at h
-    rcases Nat.lt_or_ge s (K + 1) with hs | hs
-    · exact ih h.2 s h1 (by omega)
-    · rw [show s = K + 1 by omega]; exact h.1
-
 def sumR (N : ℕ) : ℕ → ℤ
   | 0 => 0
   | i + 1 => sumR N i + sg N i
 
-lemma sumR_eq (N k : ℕ) : sumR N k = ∑ i ∈ Finset.range k, sg N i := by
+lemma sumR_eq (N k : ℕ) : sumR N k = ∑ i ∈ range k, sg N i := by
   induction k with
   | zero => rfl
-  | succ k ih => rw [sumR, ih, Finset.sum_range_succ]
+  | succ k ih => rw [sumR, ih, sum_range_succ]
 
 lemma q18 (N n : ℕ) : ∑ x : ZMod (n + 1), sg N x.val = sumR N (n + 1) := by
   rw [sumR_eq, ← Fin.sum_univ_eq_sum_range]
   rfl
 
-theorem q29 (n A B C D : ℕ) (h : q32 A B C D (n + 1) (-4) n = true)
-    (ha : sumR A (n + 1) = 0) (hb : sumR B (n + 1) = 0) (hc : sumR C (n + 1) = 0)
-    (hd : sumR D (n + 1) = 2) : HexI (4 + 4 * (n + 1)) := by
+theorem q29 (n A B C D : ℕ) (h : q32 A B C D (n + 1) (-4) ((n + 1) / 2) = true := by decide +kernel)
+    (ha : sumR A (n + 1) = 0 := by decide +kernel) (hb : sumR B (n + 1) = 0 := by decide +kernel) (hc : sumR C (n + 1) = 0 := by decide +kernel)
+    (hd : sumR D (n + 1) = 2 := by decide +kernel) : HexI (4 + 4 * (n + 1)) := by
   have hq : q28 (G := ZMod (n + 1)) (fun x => sg A x.val) (fun x => sg B x.val)
       (fun x => sg C x.val) (fun x => sg D x.val) := by
     refine ⟨fun x => ⟨q12 _ _, q12 _ _, q12 _ _, q12 _ _⟩, fun s hs => ?_,
       by rw [q18, ha], by rw [q18, hb], by rw [q18, hc], by rw [q18, hd]⟩
     rw [q9, q9, q9, q9]
-    have h1 : 1 ≤ s.val := Nat.one_le_iff_ne_zero.mpr ((ZMod.val_ne_zero s).mpr hs)
-    have h2 : s.val ≤ n := Nat.lt_succ_iff.mp (ZMod.val_lt s)
-    exact allZc_spec h s.val h1 h2
+    exact shifts h s hs
   have := q8 (q24 hq)
-  simpa [Fintype.card_sum, Fintype.card_prod, ZMod.card] using this
+  simpa [card_sum, card_prod, ZMod.card] using this
 
 /- ### Orders `4 · 101` and `4 · 149`: Spence's bordered array (data from Spence's relative difference sets) -/
 
@@ -743,16 +733,16 @@ theorem hex4_101 : HexI (4 * 101) := q0 (by norm_num) (q29 99
   24395363851291877618874379350
   24395363851294129418688064596
   55674014173602952415937886624
-  (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  (by decide +kernel))
+
+  )
 
 theorem hex4_149 : HexI (4 * 149) := q0 (by norm_num) (q29 147
   353024592154045679079155997483901472280655105
   24758326043423676451150098424897699664054550
   24758326043423676451187877356760656825764116
   60230286346533571983165205272000523227290024
-  (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-  (by decide +kernel))
+
+  )
 
 /- For odd k, choose Paley I or II whenever possible. The remaining
 orders use the bordered arrays and the explicit certificates below. -/
@@ -775,172 +765,172 @@ theorem odd_hex (k : ℕ) (hk : k ≤ 167) (hodd : Odd k) : HexI (4 * k) := by
       7470
       3804
       3804
-      (by decide +kernel)
+
   · exact q3 22
       3909084
       4817298
       1877304
       1146504
-      (by decide +kernel)
+
   · exact q3 24
       2805072
       14287212
       7090392
       23266074
-      (by decide +kernel)
+
   · exact q3 28
       120974136
       389286714
       39587472
       228725100
-      (by decide +kernel)
+
   · exact q3 38
       499333381584
       344751321154
       473212019336
       468701397222
-      (by decide +kernel)
+
   · exact q3 42
       5117392458156
       5117392458156
       3755977809018
       1395688473793
-      (by decide +kernel)
+
   · exact q3 46
       65168284714926
       52206268122953
       65168286021713
       88531205687113
-      (by decide +kernel)
+
   · exact q3 58
       437091855667246112
       235746216561030177
       437091855960427487
       340714535449211937
-      (by decide +kernel)
+
   · exact q3 60
       980244285659567724
       980244285659567724
       2108698770711933102
       197144238501760848
-      (by decide +kernel)
+
   · exact q3 64
       32374889200631854576
       12701519162707093890
       784179586197400812
       6709323671786651200
-      (by decide +kernel)
+
   · exact q3 66
       61808106872519771730
       7860292854920327566
       114717466348671366736
       7339548030373285052
-      (by decide +kernel)
+
   · exact q3 72
       9042599403342592790176
       1715294641098217138176
       8094605636775596943008
       23389805723951640927
-      (by decide +kernel)
+
   · exact gs2_hex 8 8
       630468148537486398168526
       1226581758506390952120905
       232077170398846333815429
       2068856789973291790370563
-      (by decide +kernel)
+
   · exact q3 84
       10567595096845848461833734
       5650498296529939301492103
       16757381391207689656606205
       2181127822973122937392765
-      (by decide +kernel)
+
   · exact q3 88
       113974647585430478000108224
       421700132593588082370006335
       113974647201934702312279359
       197269887432597830407146815
-      (by decide +kernel)
+
   · exact q3 92
       2598311555733345003793503866
       3997333041610256279656339788
       9791329286632119855180460524
       5606887207705569911202946152
-      (by decide +kernel)
+
   · exact hex4_101
   · exact q3 102
       7794179692703159759099620882872
       443043060329971472411804821444
       7882672018541227811069763415694
       9021438811519065711278011865630
-      (by decide +kernel)
+
   · exact q3 106
       119248894060070021979558352815746
       63299323569783054129665832089981
       119248894061210615305632627521917
       98959953258289715935848051472765
-      (by decide +kernel)
+
   · exact q3 108
       123459675551352000816092535023078
       133430319674679116411051224115224
       441819033027258125526959733944914
       230730465453557616443923388797274
-      (by decide +kernel)
+
   · exact q3 112
       3344197861305871323060357997126506
       7986437295470406459173996972920784
       4990453293018079577299979729491238
       9291803127227728181044594075947476
-      (by decide +kernel)
+
   · exact q3 118
       359802979893708438310212668804752794
       404230419027649635635704678547092151
       643261204488558214325666905744822693
       599442256243051743344440642480621193
-      (by decide +kernel)
+
   · exact q3 126
       30790515292689894969866990722818747158
       164553985446118980021128635465599674774
       170031998885396078193270883716963993398
       144750698989741433121040559526395792544
-      (by decide +kernel)
+
   · exact q3 132
       7942647804560016447713734847576855692612
       6380609705683622259289542672990016437768
       1403403954254707772143955877925547868370
       8097323306954330336317689630496586843542
-      (by decide +kernel)
+
   · exact q3 144
       23579831101534759513072580534518622313392700
       3823609839665890011129782742117883110984718
       35242117700903372516339130846979766794085200
       17993423883908222951078322874238521148600676
-      (by decide +kernel)
+
   · exact hex4_149
   · exact q3 150
       1144267159190969317896070117456432421177003314
       720663383830420833255545847144864618580641812
       2486594102399190239895960764092477504680166398
       1846614654125591630493096650747539574244785736
-      (by decide +kernel)
+
   · exact q3 152
       4099740666797090884077736836929091454289979290
       5011548844889436015451228469271824981868088395
       605884980572856658443354005787406617452730057
       1700890339459985114906209909947831493758352665
-      (by decide +kernel)
+
   · exact q3 162
       1664259177461776699951958694591402940219036787638
       6216067312173878904540994703258213788490468754946
       10385147151030179519217636758261853422182935052370
       3461422350741554151044530629799274536264528082016
-      (by decide +kernel)
+
   · exact q0 (by norm_num) (q29 165
       88081904017363986265055422691830591196440367522040
       89600444263596685047850590562269176995473965480391
       10743898875941598332217945563218516956941733230389
       66719102035167690100362103759850597204886104365736
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel))
+
+       )
 
 theorem hex0 : HexI 0 :=
   ⟨0, fun i => Fin.elim0 i, by ext i; exact Fin.elim0 i⟩

@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a254439
-import Mathlib.Data.List.Pairwise
-import Mathlib.Tactic
+-- Credit: @NOELOO6
+open OMA.S_oeis_a254439
 
 /-! # Feasible partitions on a two-pan balance
 
@@ -12,11 +12,6 @@ plus one.
 -/
 
 namespace Conjectures.Balance
-
-inductive Placement : List ℕ → ℤ → Prop
-  | nil : Placement [] 0
-  | cons {L : List ℕ} {z : ℤ} (w : ℕ) (d : Fin 3) (h : Placement L z) :
-      Placement (w::L) (((d.val:ℤ)-1)*w+z)
 
 inductive Load : List ℕ → ℕ → Prop
   | nil : Load [] 0
@@ -214,44 +209,30 @@ theorem last_unique (p u : ℕ) (hp : 2*u+1 ≤ p) (L : Trail 0 p u) : L=lastTra
   congr 1
   omega
 
-def Chain : ℕ → ℕ → Type
-  | 0,_ => Unit
-  | r+1,u => Σ v : Fin (3*u+2),Chain r v.val
+private theorem as_range (r z : ℕ) : nested (r+1) (z+1)=∑ j∈range (3*z+2),nested r (j+1) := by
+  rw [nested]
+  have h : Icc 1 (3*(z+1)-1)=Ico 1 (3*z+3) := by ext j; simp; omega
+  rw [h,sum_Ico_eq_sum_range,show 3*z+3-1=3*z+2 by omega]
+  apply sum_congr rfl
+  intro j _
+  rw [Nat.add_comm 1 j]
 
-noncomputable def chainEquiv : ∀ (r p u : ℕ), 2*u+1 ≤ p → Trail r p u ≃ Chain r u
-  | 0,p,u,hp =>
-    { toFun := fun _ => ()
-      invFun := fun _ => lastTrail p u hp
-      left_inv := fun L => (last_unique p u hp L).symm
-      right_inv := fun _ => rfl }
-  | r+1,p,u,hp =>
-    (Equiv.ofBijective (extend hp) ⟨extend_inj hp,extend_surj hp⟩).symm.trans
-      (Equiv.sigmaCongrRight fun v => chainEquiv r (3*p) v.val (step_bounds hp v).2.2.2)
-
-instance chainFinite (r u : ℕ) : Finite (Chain r u) := by
-  induction r generalizing u with
-  | zero => exact inferInstanceAs (Finite Unit)
+-- Each fiber over the next excess is itself a smaller trail space.
+theorem trail_card (r p u : ℕ) (hp : 2*u+1 ≤ p) :
+    Nat.card (Trail r p u) = nested r (u+1) ∧ 0 < Nat.card (Trail r p u) := by
+  induction r generalizing p u with
+  | zero =>
+    rw [Nat.card_eq_one_iff_exists.mpr ⟨lastTrail p u hp,last_unique p u hp⟩]
+    exact ⟨rfl,by decide⟩
   | succ r ih =>
-    letI (v : Fin (3*u+2)) : Finite (Chain r v.val) := ih _
-    exact inferInstanceAs (Finite (Σ v : Fin (3*u+2),Chain r v.val))
-
-def nested : ℕ → ℕ → ℕ
-  | 0,_ => 1
-  | r+1,x => ∑ j∈Icc 1 (3*x-1),nested r j
-
-theorem chain_card (r u : ℕ) : Nat.card (Chain r u)=nested r (u+1) := by
-  induction r generalizing u with
-  | zero => exact Nat.card_unique (α:=Unit)
-  | succ r ih =>
-    change Nat.card (Σ v : Fin (3*u+2),Chain r v.val)=_
-    rw [Nat.card_sigma,nested]
-    simp only [ih]
-    rw [Fin.sum_univ_eq_sum_range (fun j => nested r (j+1))]
-    have eq : Icc 1 (3*(u+1)-1)=Ico 1 (3*u+3) := by ext j; simp; omega
-    rw [eq,sum_Ico_eq_sum_range,show 3*u+3-1=3*u+2 by omega]
-    apply sum_congr rfl
-    intro j _
-    rw [Nat.add_comm 1 j]
+    have step (v : Fin (3*u+2)) := ih (3*p) v.val (step_bounds hp v).2.2.2
+    letI (v : Fin (3*u+2)) : Finite (Trail r (3*p) v.val) :=
+      (Nat.card_pos_iff.mp (step v).2).2
+    rw [← Nat.card_congr (Equiv.ofBijective (@extend r p u hp) ⟨extend_inj hp,extend_surj hp⟩),
+      Nat.card_sigma]
+    refine ⟨?_,sum_pos (fun v _ => (step v).2) univ_nonempty⟩
+    rw [as_range,← Fin.sum_univ_eq_sum_range (fun j => nested r (j+1))]
+    exact sum_congr rfl fun v _ => (step v).1
 
 def Super : ℕ → List ℕ → Prop
   | _,[] => True
@@ -278,12 +259,6 @@ every other feasible partition of the same mass.
 
 namespace Conjectures.Balance
 
-def Feasible (N : ℕ) (L : List ℕ) : Prop :=
-  L.sum=N ∧ (∀ w∈L,0<w) ∧ L.Pairwise (· ≤ ·) ∧ Balanced L
-
-def Partition (N : ℕ) := {L : List ℕ // Feasible N L ∧
-  ∀ K,Feasible N K → L.length ≤ K.length}
-
 theorem super_ordered {s : ℕ} {L : List ℕ} (h : Super s L) :
     (∀ w∈L,s<w) ∧ L.Pairwise (· ≤ ·) := by
   induction L generalizing s with
@@ -298,7 +273,7 @@ theorem super_ordered {s : ℕ} {L : List ℕ} (h : Super s L) :
       · have := hb a ha; omega
     · exact List.pairwise_cons.mpr ⟨fun a ha => by have := hb a ha; omega,ho⟩
 
-theorem feasible_length {r : ℕ} {L : List ℕ} (h : Feasible (3^(r+1)) L) : r+2 ≤ L.length := by
+theorem feasible_length {r : ℕ} {L : List ℕ} (h : feasible (3^(r+1)) L) : r+2 ≤ L.length := by
   obtain ⟨hs,_,ord,hb⟩ := h
   have hg := growth ((filled_iff L 0 ord).mp ((balanced_filled L).mp hb))
   simp only [zero_add,hs,Nat.mul_zero,Nat.zero_add,Nat.mul_one] at hg
@@ -306,7 +281,7 @@ theorem feasible_length {r : ℕ} {L : List ℕ} (h : Feasible (3^(r+1)) L) : r+
   have hl := Nat.pow_le_pow_right (by decide : 0<3) (show L.length ≤ r+1 by omega)
   omega
 
-theorem feasible_trail (r : ℕ) (z : Trail r 1 0) : Feasible (3^(r+1)) (1::z.val) := by
+theorem feasible_trail (r : ℕ) (z : Trail r 1 0) : feasible (3^(r+1)) (1::z.val) := by
   have sup : Super 0 (1::z.val) := ⟨by decide,trail_super r 1 0 (by decide) z⟩
   obtain ⟨hp,ho⟩ := super_ordered sup
   refine ⟨by simpa using z.2.2.2,hp,ho,(balanced_filled _).mpr ((filled_iff _ _ ho).mpr ?_)⟩
@@ -316,13 +291,9 @@ def makePartition (r : ℕ) (z : Trail r 1 0) : Partition (3^(r+1)) :=
   ⟨1::z.val,feasible_trail r z,fun K h => by
     simpa only [List.length_cons,z.2.1] using feasible_length h⟩
 
-def chainZero : ∀ r u, Chain r u
-  | 0,_ => ()
-  | r+1,u => ⟨0,chainZero r 0⟩
-
 theorem exact_length (r : ℕ) (p : Partition (3^(r+1))) : p.val.length=r+2 := by
   apply le_antisymm _ (feasible_length p.2.1)
-  let z := (chainEquiv r 1 0 (by decide)).symm (chainZero r 0)
+  obtain ⟨z⟩ := (Nat.card_pos_iff.mp (trail_card r 1 0 (by decide)).2).1
   have h := p.2.2 _ (feasible_trail r z)
   simpa only [List.length_cons,z.2.1] using h
 
@@ -346,9 +317,8 @@ theorem make_bijective (r : ℕ) : Function.Bijective (makePartition r) := by
       exact ⟨u,rfl⟩
 
 theorem partition_count (r : ℕ) : Nat.card (Partition (3^(r+1)))=nested r 1 := by
-  rw [← Nat.card_congr (Equiv.ofBijective _ (make_bijective r)),
-    Nat.card_congr (chainEquiv r 1 0 (by decide))]
-  exact chain_card r 0
+  rw [← Nat.card_congr (Equiv.ofBijective _ (make_bijective r))]
+  exact (trail_card r 1 0 (by decide)).1
 
 end Conjectures.Balance
 
@@ -393,14 +363,6 @@ private theorem initial_cert : ∀ d : Fin 12,
     evalList (coefficients d.succ) 0=
       ((d.val:ℤ)+1)*(evalList (coefficients d.castSucc) 0+evalList (coefficients d.castSucc) 1) := by
   decide +kernel
-
-private theorem as_range (r z : ℕ) : nested (r+1) (z+1)=∑ j∈range (3*z+2),nested r (j+1) := by
-  rw [nested]
-  have h : Icc 1 (3*(z+1)-1)=Ico 1 (3*z+3) := by ext j; simp; omega
-  rw [h,sum_Ico_eq_sum_range,show 3*z+3-1=3*z+2 by omega]
-  apply sum_congr rfl
-  intro j _
-  rw [Nat.add_comm 1 j]
 
 private theorem initial_sum (r : ℕ) : nested (r+1) 1=nested r 1+nested r 2 := by
   simpa [sum_range_succ] using as_range r 0
@@ -455,39 +417,6 @@ theorem predictions :
 
 end Conjectures.Balance
 
-/-! # Irwin's nested sum for the midpoint balance partitions
-
-The degree r counts r successive bounded choices. The theorem also
-evaluates the three further terms predicted in the catalogue.
--/
-
-namespace Conjectures.Balance
-
-theorem irwin :
-    (∀ r : ℕ, Nat.card (Partition (3^(r+1)))=nested r 1) ∧
-    Nat.card (Partition (3^11))=1107102779611719118 ∧
-    Nat.card (Partition (3^12))=11090084422457163934046 ∧
-    Nat.card (Partition (3^13))=302002529294596303158583642 :=
-  ⟨partition_count,predictions⟩
-
-end Conjectures.Balance
-
 open Conjectures.Balance in
-theorem OMA.solution : type_of% @OMA.S_oeis_a254439.main := by
-  have place {L : List ℕ} {z : ℤ} : OMA.S_oeis_a254439.Placement L z ↔ Placement L z := by
-    constructor <;> intro h
-    · induction h with
-      | nil => exact .nil
-      | cons w d _ ih => exact .cons w d ih
-    · induction h with
-      | nil => exact .nil
-      | cons w d _ ih => exact .cons w d ih
-  have feasible (N : ℕ) (L : List ℕ) : OMA.S_oeis_a254439.feasible N L ↔ Feasible N L := by
-    simp only [OMA.S_oeis_a254439.feasible,Feasible,Conjectures.Balance.Balanced,place]
-  have count (N : ℕ) : Nat.card (OMA.S_oeis_a254439.Partition N)=Nat.card (Partition N) :=
-    Nat.card_congr (Equiv.subtypeEquivProp (by funext L; simp only [feasible]))
-  have sums (r x : ℕ) : OMA.S_oeis_a254439.nested r x=nested r x := by
-    induction r generalizing x with
-    | zero => rfl
-    | succ r ih => simp only [OMA.S_oeis_a254439.nested,nested,ih]
-  simpa only [count,sums] using irwin
+theorem OMA.solution : type_of% @OMA.S_oeis_a254439.main :=
+  ⟨partition_count,predictions⟩

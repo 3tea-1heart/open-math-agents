@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a088643_R1_H1_R1_H1_R1
+open Finset (Icc)
 
 -- Step oeis-a088643.R1.H1.R1.H1.R1.H1
 -- Credit: @sturdy4days
@@ -34,10 +35,10 @@ private theorem prime_bit (i : ℕ) (hi : i ≤ 604) :
   rw [h]
   split_ifs with small
   · rfl
-  · refine ⟨fun hc => Nat.prime_def_le_sqrt.mpr ⟨by omega, ?_⟩,
+  · refine ⟨fun hc => Nat.prime_def_le_sqrt.2 ⟨by omega, ?_⟩,
         fun hp => hp.coprime_factorial_of_lt (by omega)⟩
     intro d hd hle hdvd
-    have hs : i.sqrt < 25 := Nat.sqrt_lt.mpr (by omega)
+    have hs : i.sqrt < 25 := Nat.sqrt_lt.2 (by omega)
     have hfac : d ∣ Nat.factorial 24 := Nat.dvd_factorial (by omega) (by omega)
     have := Nat.eq_one_of_dvd_coprimes hc hdvd hfac
     omega
@@ -62,16 +63,16 @@ private def Available (n a : ℕ) (r : List ℕ) : Prop :=
 
 private theorem finished {n a : ℕ} {r : List ℕ} (fuel : ℕ) (top : n ∈ r)
     (inside : ∀ i ∈ r, 1 ≤ i ∧ i ≤ n) (free : Available n a r) (ha : a = 0) :
-    (build n fuel r).toFinset = Finset.Icc 1 n := by
+    (build n fuel r).toFinset = Icc 1 n := by
   have used (i : ℕ) (pos : 1 ≤ i) (lt : i < n) : i ∈ r := by
     by_contra h
-    have := (free i).mpr ⟨pos, lt, h⟩
+    have := (free i).2 ⟨pos, lt, h⟩
     simp [ha] at this
   have stop : next n r = none := by
     unfold next
     rw [List.head?_filter, List.find?_eq_none]
     intro i hi
-    have lt := List.mem_range.mp (List.mem_reverse.mp hi)
+    have lt := List.mem_range.1 (List.mem_reverse.1 hi)
     by_cases pos : 1 ≤ i
     · simp [used i pos lt]
     · simp [pos]
@@ -89,7 +90,7 @@ private theorem sound {n : ℕ} (hn : n ≤ 302) (fuel a x : ℕ) (r : List ℕ)
     (hx : x ≤ n) (last : r.getLast! = x) (top : n ∈ r)
     (inside : ∀ i ∈ r, 1 ≤ i ∧ i ≤ n) (free : Available n a r)
     (ok : walk fuel a x = true) :
-    (build n fuel r).toFinset = Finset.Icc 1 n := by
+    (build n fuel r).toFinset = Icc 1 n := by
   induction fuel generalizing a x r with
   | zero =>
     change decide (a = 0) = true at ok
@@ -108,12 +109,12 @@ private theorem sound {n : ℕ} (hn : n ≤ 302) (fuel a x : ℕ) (r : List ℕ)
     · rw [walk_succ, if_pos empty] at ok
       exact finished (k + 1) top inside free (of_decide_eq_true ok)
     let y := b.log2
-    obtain ⟨yp, yn, fresh, prime⟩ := (good y).mp (Nat.testBit_log2 empty)
+    obtain ⟨yp, yn, fresh, prime⟩ := (good y).1 (Nat.testBit_log2 empty)
     have step : next n r = some y := by
       apply next_eq_of_best yp yn fresh prime
       intro z hz zn zu zp
-      have setBit := (good z).mpr ⟨by omega, zn, zu, zp⟩
-      have high : b < 2 ^ z := lt_of_not_ge (fun he => hz.not_ge ((Nat.le_log2 empty).mpr he))
+      have setBit := (good z).2 ⟨by omega, zn, zu, zp⟩
+      have high : b < 2 ^ z := lt_of_not_ge (fun he => hz.not_ge ((Nat.le_log2 empty).2 he))
       rw [Nat.testBit_lt_two_pow high] at setBit
       contradiction
     rw [walk_succ, if_neg empty] at ok
@@ -136,55 +137,40 @@ private def checkBlock (j : ℕ) : Prop :=
   ∀ i : Fin 8, let n := 16 * j + 2 * i.val + 2
     n ≤ 302 → primes.testBit (2*n-1) = false → walk n (initial n) n = true
 
-private theorem done0 : checkBlock 0 := by unfold checkBlock; decide +kernel
-private theorem done1 : checkBlock 1 := by unfold checkBlock; decide +kernel
-private theorem done2 : checkBlock 2 := by unfold checkBlock; decide +kernel
-private theorem done3 : checkBlock 3 := by unfold checkBlock; decide +kernel
-private theorem done4 : checkBlock 4 := by unfold checkBlock; decide +kernel
-private theorem done5 : checkBlock 5 := by unfold checkBlock; decide +kernel
-private theorem done6 : checkBlock 6 := by unfold checkBlock; decide +kernel
-private theorem done7 : checkBlock 7 := by unfold checkBlock; decide +kernel
-private theorem done8 : checkBlock 8 := by unfold checkBlock; decide +kernel
-private theorem done9 : checkBlock 9 := by unfold checkBlock; decide +kernel
-private theorem done10 : checkBlock 10 := by unfold checkBlock; decide +kernel
-private theorem done11 : checkBlock 11 := by unfold checkBlock; decide +kernel
-private theorem done12 : checkBlock 12 := by unfold checkBlock; decide +kernel
-private theorem done13 : checkBlock 13 := by unfold checkBlock; decide +kernel
-private theorem done14 : checkBlock 14 := by unfold checkBlock; decide +kernel
-private theorem done15 : checkBlock 15 := by unfold checkBlock; decide +kernel
-private theorem done16 : checkBlock 16 := by unfold checkBlock; decide +kernel
-private theorem done17 : checkBlock 17 := by unfold checkBlock; decide +kernel
-private theorem done18 : checkBlock 18 := by unfold checkBlock; decide +kernel
+theorem ckd1 (ν0 : _) (h : checkBlock ν0 := by unfold checkBlock; decide +kernel) :
+    checkBlock ν0 := h
+
+private def done0 := ckd1 0
+private def done1 := ckd1 1
+private def done2 := ckd1 2
+private def done3 := ckd1 3
+private def done4 := ckd1 4
+private def done5 := ckd1 5
+private def done6 := ckd1 6
+private def done7 := ckd1 7
+private def done8 := ckd1 8
+private def done9 := ckd1 9
+private def done10 := ckd1 10
+private def done11 := ckd1 11
+private def done12 := ckd1 12
+private def done13 := ckd1 13
+private def done14 := ckd1 14
+private def done15 := ckd1 15
+private def done16 := ckd1 16
+private def done17 := ckd1 17
+private def done18 := ckd1 18
 
 private theorem block (j : ℕ) (hj : j < 19) : checkBlock j := by
   interval_cases j
-  · exact done0
-  · exact done1
-  · exact done2
-  · exact done3
-  · exact done4
-  · exact done5
-  · exact done6
-  · exact done7
-  · exact done8
-  · exact done9
-  · exact done10
-  · exact done11
-  · exact done12
-  · exact done13
-  · exact done14
-  · exact done15
-  · exact done16
-  · exact done17
-  · exact done18
+  exacts [done0, done1, done2, done3, done4, done5, done6, done7, done8, done9, done10, done11, done12, done13, done14, done15, done16, done17, done18]
 
 theorem even_rows (n : ℕ) (lo : 2 ≤ n) (hi : n ≤ 302)
     (even : Even n) (comp : ¬ (2*n-1).Prime) :
-    (row n).toFinset = Finset.Icc 1 n := by
+    (row n).toFinset = Icc 1 n := by
   obtain ⟨u, eu⟩ := even
   have flag : primes.testBit (2*n-1) = false := by
-    apply Bool.eq_false_iff.mpr
-    exact fun h => comp ((prime_bit _ (by omega)).mp h)
+    apply Bool.eq_false_iff.2
+    exact fun h => comp ((prime_bit _ (by omega)).1 h)
   have ok := block ((u - 1) / 8) (by omega) ⟨(u - 1) % 8, by omega⟩
   dsimp only at ok
   rw [show 16 * ((u - 1) / 8) + 2 * ((u - 1) % 8) + 2 = n by omega] at ok
