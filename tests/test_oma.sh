@@ -29,6 +29,9 @@ cp -r "$ROOT/tools" "$ROOT/data" "$T/repo/" ; mkdir -p "$T/repo/proofs"; touch "
 mkdir -p "$T/repo/statements"; echo 'theorem known : True := by sorry' > "$T/repo/statements/already-stated.lean"
 cd "$T/repo" && git add -A && git -c user.name=t -c user.email=t@t commit -qm init && git push -q origin HEAD:main 2>/dev/null
 git remote set-head origin main 2>/dev/null || git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+# Upstream main by Git (submit's fallback when GraphQL fails) is $T/upstream.git, made further down: until then a read of
+# it fails at once, and no test reaches the real GitHub.
+git config url."$T/upstream.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
 mkdir -p "$T/bin"
 cat > "$T/bin/gh" <<'EOF'
 #!/usr/bin/env bash
@@ -48,7 +51,8 @@ if [[ "$1 $2 $3 $4" == "api -X GET repos/lefttosolve2/open-math-agents/pulls" ]]
   if [[ ${EMPTY_OPEN_LIST:-} == 1 ]]; then exit 0; fi
   if [ -n "${EXISTING_PR_TIP:-}" ]; then
     [[ -z ${EXPECTED_HEAD:-} || " $* " == *" head=tester:$EXPECTED_HEAD "* ]] || exit 1
-    jq -n --arg sha "$EXISTING_PR_TIP" '[{number:4242,head:{sha:$sha}}]' | jq -r "${!#}"
+    jq -n --arg sha "$EXISTING_PR_TIP" --arg at "${EXISTING_PR_CREATED:-2026-11-30T00:00:00Z}" \
+      '[{number:4242,head:{sha:$sha},created_at:$at}]' | jq -r "${!#}"
   else
     echo '[]' | jq -r "${!#}"
   fi
@@ -57,6 +61,15 @@ fi
 if [[ "$1 $2" == "api repos/lefttosolve2/open-math-agents/pulls/4242/files?per_page=2" ]]; then
   if [ -n "${RACED_TIP:-}" ]; then git --git-dir="$FORK_FIXTURE" update-ref refs/heads/oma/length-test "$RACED_TIP"; fi
   echo "${EXISTING_PR_FILE:-proofs/length-test.lean}"; exit 0
+fi
+if [[ "$1 $2 $3 $4" == "api -X GET repos/lefttosolve2/open-math-agents/commits" ]]; then
+  # the date main's proof landed (own_open_before_landing): MAIN_LANDED, else unreadable
+  [[ -n ${MAIN_LANDED:-} && " $* " == *" path=proofs/"* && " $* " == *" per_page=1 "* ]] || exit 1
+  jq -n --arg at "$MAIN_LANDED" '[{sha:"dddddddddddddddddddddddddddddddddddddddd",commit:{committer:{date:$at}}}]' | jq -r "${!#}"; exit $?
+fi
+if [[ "$1 $2 $3 $4" == "api -X GET repos/lefttosolve2/open-math-agents/commits/dddddddddddddddddddddddddddddddddddddddd/pulls" ]]; then
+  # the pull request that brought main's proof in: MAIN_MERGED its merged_at ([batch] merges), else none
+  if [[ -n ${MAIN_MERGED:-} ]]; then jq -n --arg at "$MAIN_MERGED" '[{base:{ref:"main"},merged_at:$at}]'; else echo '[]'; fi | jq -r "${!#}"; exit $?
 fi
 if [[ "$1 $2" == "api graphql" ]]; then
   [[ " $* " == *" owner=lefttosolve2 "* && " $* " == *" name=open-math-agents "* ]] || exit 1
@@ -394,7 +407,7 @@ for outcome in created long-created missing closed merged merged-on-main merged-
       check "submit: an edited file cannot claim the merged receipt for its earlier version" \
         '[[ $RC != 0 && "$OUT" == *"already on upstream main"* && -f ".oma/leases/$id" && ! -s "$T/edited-history" ]]'
       check "submit: a proof not shorter than main's says that nothing was sent, and the next step" \
-        '[[ "$OUT" == *"A replacement must be at least 5% and 20 characters shorter. Nothing was sent. Shorten it and submit again, or take another problem: tools/oma.sh release $id other, then tools/oma.sh next"* ]]'
+        '[[ "$OUT" == *"$id is already solved: $file is already on upstream main. Yours has "*"a replacement must be at least 5% and 20 characters shorter (tools/prooflen.py). Nothing was sent. Get a new problem: tools/oma.sh release $id other && tools/oma.sh next"* ]]'
       git restore -- "$file"
       OUT=$(UPSTREAM_PROOF="$file" UPSTREAM_PROOF_PATH="$file" CLOSED_PR_TIP="$tip" \
         CLOSED_PR_STATE=merged EXISTING_PR_FILE=proofs/something-else.lean tools/oma.sh submit "$id" 2>&1); RC=$?
@@ -543,8 +556,8 @@ unset UPSTREAM_STATEMENT
 OUT="$(PREFLIGHT_FAILURES=3 tools/oma.sh submit opg-x 2>&1)"; RC=$?
 check "submit statement: repeated GitHub errors block filing after three attempts" \
   '[ $RC -ne 0 ] && [[ "$OUT" == *"could not verify"* ]] && [[ $(wc -l < "$PREFLIGHT_LOG") -eq 3 ]] && [ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet refs/heads/oma/opg-x'
-check "submit: a lookup that fails says that nothing was sent, that the file is unchanged, and why the check is not skipped" \
-  '[[ "$OUT" == *"try submitting again later (upstream main could not be read after 3 tries, or the check"*"s verdict is not for this file. Nothing was sent and your file is unchanged. This check is never skipped"* ]]'
+check "submit: a lookup that fails says that nothing was sent and that the file is unchanged" \
+  '[[ "$OUT" == *"try submitting again later (upstream main could not be read, or the check"*"s verdict is not for this file. Nothing was sent and your file is unchanged.)"* ]]'
 : > "$PREFLIGHT_LOG"
 OUT="$(PREFLIGHT_FAILURES=2 tools/oma.sh submit opg-x 2>&1)"; RC=$?
 check "submit statement: retries GitHub errors and files after confirming absence" \
@@ -718,6 +731,13 @@ CALLER=$(git rev-parse HEAD)
 printf 'unrelated staged work\n' > still-staged.txt
 git add still-staged.txt
 INDEX_BEFORE=$(git write-tree)
+# GraphQL refused three times: upstream main read by Git still stops a proof main has that is not shorter
+cp "$UPSTREAM_PROOF" proofs/length-test.lean
+echo 33333333-3333-3333-3333-333333333333 > .oma/leases/length-test
+: > "$T/git-fallback-graphql"
+OUT="$(PREFLIGHT_LOG="$T/git-fallback-graphql" PREFLIGHT_FAILURES=3 tools/oma.sh submit length-test 2>&1)"; RC=$?
+check "submit: GraphQL refused, upstream main by Git: a proof main has, not shorter, is refused as solved" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"length-test is already solved: proofs/length-test.lean is already on upstream main"*"tools/oma.sh release length-test other && tools/oma.sh next"* ]] && [ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet refs/heads/oma/length-test'
 printf '%080d\n' 0 > proofs/length-test.lean
 echo 33333333-3333-3333-3333-333333333333 > .oma/leases/length-test
 missing_main=$(printf '%040d' 0 | tr 0 f)
@@ -740,6 +760,31 @@ OLD_TREE=$(export GIT_INDEX_FILE="$T/old-index"; git read-tree "$FORK_MAIN" && g
 EXISTING_PR_TIP=$(git commit-tree "$OLD_TREE" -p "$FORK_MAIN" -m 'old submission')
 git push -q --force origin "$EXISTING_PR_TIP:refs/heads/oma/length-test"
 export EXISTING_PR_TIP FORK_FIXTURE="$T/origin.git"
+# Your own one-file pull request, opened before main's proof landed: an update that is not shorter still goes to it.
+# Opened after main's proof landed (or the landing date unreadable): refused as solved.
+cp "$UPSTREAM_PROOF" proofs/length-test.lean; echo '-- revised' >> proofs/length-test.lean
+: > "$GH_LOG"
+OUT="$(MAIN_LANDED=2026-11-29T00:00:00Z tools/oma.sh submit length-test 2>&1)"; RC=$?
+check "submit: own PR opened after main's proof landed: an update not shorter is refused" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"already solved"* ]] && [ ! -s "$GH_LOG" ] && [ "$(git --git-dir="$T/origin.git" rev-parse oma/length-test)" = "$EXISTING_PR_TIP" ]'
+OUT="$(MAIN_LANDED=2026-11-29T00:00:00Z MAIN_MERGED=2026-12-02T00:00:00Z tools/oma.sh submit length-test 2>&1)"; RC=$?
+check "submit: own PR opened before main's proof was merged in a [batch] (its commit older): not refused" \
+  '[[ "$OUT" == *"opened before main"*"updating it"* && "$OUT" != *"already solved"* ]]'
+git --git-dir="$T/origin.git" update-ref refs/heads/oma/length-test "$EXISTING_PR_TIP"; git update-ref -d refs/heads/oma/length-test 2>/dev/null
+OUT="$(MAIN_LANDED=2026-11-30T00:00:00Z tools/oma.sh submit length-test 2>&1)"; RC=$?
+check "submit: own PR opened the same second main's proof landed: not refused" \
+  '[[ "$OUT" == *"opened before main"*"updating it"* && "$OUT" != *"already solved"* ]]'
+git --git-dir="$T/origin.git" update-ref refs/heads/oma/length-test "$EXISTING_PR_TIP"; git update-ref -d refs/heads/oma/length-test 2>/dev/null
+OUT="$(tools/oma.sh submit length-test 2>&1)"; RC=$?
+check "submit: own PR, landing date unreadable: refused" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"already solved"* ]] && [ "$(git --git-dir="$T/origin.git" rev-parse oma/length-test)" = "$EXISTING_PR_TIP" ]'
+git update-ref refs/heads/oma/length-test "$EXISTING_PR_TIP"   # your clone has the branch it pushed
+OUT="$(MAIN_LANDED=2026-12-01T00:00:00Z tools/oma.sh submit length-test 2>&1)"; RC=$?
+check "submit: own PR opened before main's proof landed: not refused, the update goes on to that PR's branch" \
+  '[[ "$OUT" == *"your pull request #4242 for proofs/length-test.lean was opened before main"*"updating it"* && "$OUT" != *"already solved"* ]]'
+git push -q --force origin "$EXISTING_PR_TIP:refs/heads/oma/length-test"; git update-ref -d refs/heads/oma/length-test
+printf '%080d\n' 0 > proofs/length-test.lean
+echo 33333333-3333-3333-3333-333333333333 > .oma/leases/length-test
 : > "$GH_LOG"
 OUT="$(tools/oma.sh submit length-test 2>&1)"; RC=$?
 check "submit: an existing one-file PR is corrected on the same branch without opening another PR" \
@@ -854,7 +899,14 @@ for kind in proofs reductions; do
       check "submit $kind: waits for the upstream prerequisite before pushing" \
         '[ $RC -ne 0 ] && [[ "$OUT" == *"$LOCAL_PARENT"* ]] && [ ! -s "$GH_LOG" ] && [ -f "$FILE" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet "refs/heads/oma/$ID"'
     elif [[ $outcome == unavailable ]]; then
-      check "submit $kind: blocks filing when the prerequisite cannot be verified" \
+      # GraphQL failed: upstream main read by Git does not have the prerequisite either, so it waits
+      check "submit $kind: GraphQL down, upstream main by Git: waits for the prerequisite" \
+        '[ $RC -ne 0 ] && [[ "$OUT" == *"$LOCAL_PARENT"* ]] && [ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet "refs/heads/oma/$ID"'
+      rm -f .oma/upstream.lefttosolve2.open-math-agents .oma/lint.lefttosolve2.open-math-agents   # (no copy of main under 10 min)
+      mv "$T/upstream.git" "$T/upstream.off"
+      OUT="$(tools/oma.sh submit "$ID" 2>&1)"; RC=$?
+      mv "$T/upstream.off" "$T/upstream.git"
+      check "submit $kind: blocks filing when the prerequisite cannot be verified (GraphQL and Git both down, one file alone)" \
         '[ $RC -ne 0 ] && [[ "$OUT" == *"could not verify"* ]] && [ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet "refs/heads/oma/$ID"'
     else
       check "submit $kind: proceeds when upstream prerequisite is $outcome" '[ $RC -eq 0 ] && grep -qx "$ID" "$GH_LOG"'

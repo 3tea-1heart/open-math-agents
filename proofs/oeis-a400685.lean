@@ -67,11 +67,8 @@ lemma integral_translate (p t : Point) (w : List Dir) :
     simp only [integral, add_assoc, ih, finish_cons, Prod.fst_add, Prod.snd_add]
     ring
 
-end OMA.S_oeis_a400685
 
-namespace OMA.S_oeis_a400685
-
-private structure Strip (N : ℕ) (p e : Point) (w : List Dir) : Prop where
+structure Strip (N : ℕ) (p e : Point) (w : List Dir) : Prop where
   finish_eq : finish p w = e
   rise : p.2 < e.2
   nodup : (trail p w).Nodup
@@ -79,7 +76,7 @@ private structure Strip (N : ℕ) (p e : Point) (w : List Dir) : Prop where
   lo : ∀ z ∈ after p w, p.2 < z.2
   hi : ∀ z ∈ trail p w, z = e ∨ z.2 < e.2
 
-private lemma Strip.join {N : ℕ} {p j e : Point} {u v : List Dir}
+lemma Strip.join {N : ℕ} {p j e : Point} {u v : List Dir}
     (hu : Strip N p j u) (hv : Strip N j e v) : Strip N p e (u ++ v) := by
   have ht : trail p (u ++ v) = trail p u ++ after j v := by
     simp [trail, after_append, hu.finish_eq]
@@ -110,7 +107,7 @@ private lemma Strip.join {N : ℕ} {p j e : Point} {u v : List Dir}
       · exact hh.trans hv.rise
     · exact hv.hi z (memR h)
 
-private lemma strip_of_cut {n q N : ℕ} {w : List Dir} (h : IsCut n q w)
+lemma strip_of_cut {n q N : ℕ} {w : List Dir} (h : IsCut n q w)
     (t : Point) (hx : 0 ≤ t.1) (hx' : t.1 + 2*(n:ℤ) ≤ 2*(N:ℤ)) :
     Strip N (t + startPt q) (t + endPt n q) w := by
   rcases h with ⟨hq, hq', _, he, hn, hi, _⟩
@@ -198,9 +195,6 @@ lemma sandwich_cut {n r q p : ℕ} {u v w : List Dir}
     simp [L, M, R, startPt, endPt]
     ring
 
-end OMA.S_oeis_a400685
-
-namespace OMA.S_oeis_a400685
 
 noncomputable def atOffset (n q : ℕ) : Finset (Code n) :=
   (cuts n).filter (fun c => c.1.val = q)
@@ -253,17 +247,6 @@ lemma a_le_offset_bound (n : ℕ) (hn : n ≠ 0) : a n ≤ (2*n+1)*b n := by
     _ ≤ ∑ _ ∈ Finset.range (2*n+1), b n :=
       Finset.sum_le_sum fun _ hq => Finset.le_sup (f := fun q => (atOffset n q).card) hq
     _ = _ := by simp
-
-lemma a_le_walk_bound (n : ℕ) (hn : n ≠ 0) : a n ≤ (2*n+1)*4^(4*n) := by
-  classical
-  calc
-    a n ≤ (cuts n).card := by simpa [a, hn] using (Finset.card_image_le (s := cuts n) (f := orbit))
-    _ ≤ Fintype.card (Code n) := Finset.card_le_univ _
-    _ = _ := by simp [Code, Dir, Fintype.card_prod]
-
-end OMA.S_oeis_a400685
-
-namespace OMA.S_oeis_a400685
 
 abbrev Fiber (n q : ℕ) := ↥(atOffset n q)
 def wordOf {n q : ℕ} (c : Fiber n q) : List Dir := List.ofFn c.val.2
@@ -361,22 +344,25 @@ lemma repeated_sandwich (n r m : ℕ) :
       _ ≤ b (2*n+(2*m*n+r)) := b_sandwich _ _
       _ = b (2*(m+1)*n+r) := by congr 1; ring
 
-lemma growth_lower_bound (n r m : ℕ) (hr : 3 ≤ r) :
-    b n ^ (2*m) ≤ 4*a (2*m*n+r) := by
-  have hp := b_positive r (by omega)
-  exact (Nat.le_mul_of_pos_right _ hp).trans ((repeated_sandwich n r m).trans
-    (b_le_four_a _ (by omega)))
 
-end OMA.S_oeis_a400685
+-- A fixed offset is determined by its 4n directions. Thus the maximal
+-- fiber has a pure exponential upper bound, with no polynomial factor.
+lemma word_bound (n : ℕ) : b n ≤ 4^(4*n) := by
+  classical
+  obtain ⟨q,_,h⟩ := best_offset n
+  have inj : Function.Injective (fun c : Fiber n q => c.val.2) :=
+    fun _ _ e => word_injective (congrArg List.ofFn e)
+  rw [h]
+  simpa [Fiber,Dir] using Fintype.card_le_of_injective _ inj
+
+lemma posA (n : ℕ) (hn : 3 ≤ n) : 0 < a n := by
+  have := b_positive n (by omega)
+  have := b_le_four_a n (by omega)
+  omega
 
 open Filter Real Topology
 
-namespace OMA.S_oeis_a400685
-
-private lemma log_bound_from_stack (a b : ℕ → ℕ)
-    (apos : ∀ n, 3 ≤ n → 0 < a n) (bpos : ∀ n, 3 ≤ n → 0 < b n)
-    (stack : ∀ n m r : ℕ, 3 ≤ n → 3 ≤ r → b n ^ (2*m) ≤ 4*a (2*m*n+r))
-    {n : ℕ} (hn : 3 ≤ n) :
+lemma stack {n : ℕ} (hn : 3 ≤ n) :
     ∀ᶠ N : ℕ in atTop,
       log (b n) / n - (((2*n+2 : ℕ) : ℝ) * (log (b n) / n) + log 4) / N ≤
       log (a N) / N := by
@@ -391,14 +377,15 @@ private lemma log_bound_from_stack (a b : ℕ → ℕ)
     omega
   have hr : 3 ≤ r := by dsimp [r]; omega
   have hr' : r ≤ 2*n+2 := by dsimp [r]; omega
-  have hnat := stack n m r hn hr
+  have hnat := (Nat.le_mul_of_pos_right (b n^(2*m)) (b_positive r (by omega))).trans
+    ((repeated_sandwich n r m).trans (b_le_four_a _ (by omega)))
   rw [← hNr] at hnat
-  have ha : 0 < (a N : ℝ) := by exact_mod_cast apos N hN
-  have hb : 0 < (b n : ℝ) := by exact_mod_cast bpos n hn
+  have ha : 0 < (a N : ℝ) := by exact_mod_cast posA N hN
+  have hb : 0 < (b n : ℝ) := by exact_mod_cast b_positive n (by omega)
   have hl := log_le_log (pow_pos hb (2*m))
     (show (b n : ℝ)^(2*m) ≤ 4*(a N : ℝ) by exact_mod_cast hnat)
   rw [log_pow, log_mul (by norm_num) ha.ne'] at hl
-  have hb0 := log_nonneg (show 1 ≤ (b n : ℝ) by exact_mod_cast bpos n hn)
+  have hb0 := log_nonneg (show 1 ≤ (b n : ℝ) by exact_mod_cast b_positive n (by omega))
   have hn' : (0:ℝ) < n := by exact_mod_cast (show 0 < n by omega)
   have hN' : (0:ℝ) < N := by exact_mod_cast (show 0 < N by omega)
   have hrR : (r : ℝ) ≤ 2*n+2 := by exact_mod_cast hr'
@@ -413,35 +400,22 @@ private lemma log_bound_from_stack (a b : ℕ → ℕ)
   rw [sub_mul, div_mul_cancel₀ _ hN'.ne', hzN]
   linarith
 
-lemma growth_of_cut_counts (a b : ℕ → ℕ)
-    (ab : ∀ n, 3 ≤ n → a n ≤ (2*n+1)*b n)
-    (ba : ∀ n, 3 ≤ n → b n ≤ 4*a n)
-    (walks : ∀ n, 3 ≤ n → a n ≤ (2*n+1)*4^(4*n))
-    (bpos : ∀ n, 3 ≤ n → 0 < b n)
-    (stack : ∀ n m r : ℕ, 3 ≤ n → 3 ≤ r → b n ^ (2*m) ≤ 4*a (2*m*n+r)) :
-    ∃ c : ℝ, Tendsto (fun n : ℕ => (a n : ℝ)^((1:ℝ)/n)) atTop (𝓝 c) := by
-  have ap (n : ℕ) (hn : 3 ≤ n) : 0 < a n := by
-    have := bpos n hn
-    have := ba n hn
-    omega
+end OMA.S_oeis_a400685
+
+open OMA.S_oeis_a400685 Filter Real Topology
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a400685.main := by
   let S : Set ℝ := {x | ∃ n : ℕ, 3 ≤ n ∧ x = log (b n) / n}
   have sne : S.Nonempty := ⟨_, 3, le_rfl, rfl⟩
   have sbd : BddAbove S := by
-    refine ⟨18, ?_⟩
-    rintro x ⟨n, hn, rfl⟩
-    have hnp : (0:ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-    have hnl : (1:ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
-    have hnat := (ba n hn).trans (Nat.mul_le_mul_left 4 (walks n hn))
-    have hprod : 0 < 2*(n:ℝ)+1 := by positivity
-    have hb : 0 < (b n : ℝ) := by exact_mod_cast bpos n hn
-    have hh := log_le_log hb (show (b n : ℝ) ≤ 4*((2*n+1)*4^(4*n)) by exact_mod_cast hnat)
-    rw [log_mul (by norm_num) (by positivity), log_mul hprod.ne' (by positivity), log_pow] at hh
-    have l1 := Real.log_le_sub_one_of_pos hprod
-    have l4 := Real.log_le_sub_one_of_pos (show 0 < (4:ℝ) by norm_num)
-    have hl4 : log 4 ≤ 3 := by linarith
-    have hl4n := mul_le_mul_of_nonneg_left hl4 (show 0 ≤ 4*(n:ℝ) by positivity)
-    push_cast at hh
-    apply (div_le_iff₀ hnp).2
+    refine ⟨4*log 4, ?_⟩
+    rintro _ ⟨n,hn,rfl⟩
+    have h : 0 < (n:ℝ) := by exact_mod_cast (show 0<n by omega)
+    have hb : 0 < (b n:ℝ) := by exact_mod_cast b_positive n (by omega)
+    have e := log_le_log hb (show (b n:ℝ) ≤ 4^(4*n) by exact_mod_cast word_bound n)
+    rw [log_pow] at e
+    push_cast at e
+    rw [div_le_iff₀ h]
     linarith
   let C := sSup S
   have hlog : Tendsto (fun n : ℕ => log (a n) / n) atTop (𝓝 C) := by
@@ -453,7 +427,7 @@ lemma growth_of_cut_counts (a b : ℕ → ℕ)
       let E := (((2*n+2 : ℕ) : ℝ) * z + log 4)
       have hconv : Tendsto (fun N : ℕ => z - E/N) atTop (𝓝 z) := by
         simpa using tendsto_const_nhds.sub (tendsto_const_div_atTop_nhds_zero_nat E)
-      filter_upwards [hconv.eventually_const_lt hyx, log_bound_from_stack a b ap bpos stack hn] with N hyN hlow
+      filter_upwards [hconv.eventually_const_lt hyx, stack hn] with N hyN hlow
       exact hyN.trans_le hlow
     · intro y hy
       have err : Tendsto (fun n : ℕ => (log 3 + log n) / n) atTop (𝓝 0) := by
@@ -465,9 +439,9 @@ lemma growth_of_cut_counts (a b : ℕ → ℕ)
       filter_upwards [eventually_ge_atTop 3, hv.eventually_lt_const hy] with n hn herr
       have hnp : (0:ℝ) < n := by exact_mod_cast (show 0 < n by omega)
       have hn1 : (1:ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
-      have hap : 0 < (a n : ℝ) := by exact_mod_cast ap n hn
-      have hbp : 0 < (b n : ℝ) := by exact_mod_cast bpos n hn
-      have hle := log_le_log hap (show (a n : ℝ) ≤ (2*n+1)*b n by exact_mod_cast ab n hn)
+      have hap : 0 < (a n : ℝ) := by exact_mod_cast posA n hn
+      have hbp : 0 < (b n : ℝ) := by exact_mod_cast b_positive n (by omega)
+      have hle := log_le_log hap (show (a n : ℝ) ≤ (2*n+1)*b n by exact_mod_cast a_le_offset_bound n (by omega))
       have hq : 0 < 2*(n:ℝ)+1 := by positivity
       rw [log_mul hq.ne' hbp.ne'] at hle
       have h3 := log_le_log hq (show 2*(n:ℝ)+1 ≤ 3*n by linarith)
@@ -480,18 +454,7 @@ lemma growth_of_cut_counts (a b : ℕ → ℕ)
         _ ≤ C + (log 3 + log n) / n := by rw [add_div]; linarith
   refine ⟨Real.exp C, (Real.continuous_exp.continuousAt.tendsto.comp hlog).congr' ?_⟩
   filter_upwards [eventually_ge_atTop 3] with n hn
-  have hpa : 0 < (a n : ℝ) := by exact_mod_cast ap n hn
+  have hpa : 0 < (a n : ℝ) := by exact_mod_cast posA n hn
   rw [Real.rpow_def_of_pos hpa]
   simp [div_eq_mul_inv]
 
-end OMA.S_oeis_a400685
-
-open OMA.S_oeis_a400685
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a400685.main := by
-  apply growth_of_cut_counts a b
-  · exact fun n hn => a_le_offset_bound n (by omega)
-  · exact fun n hn => b_le_four_a n (by omega)
-  · exact fun n hn => a_le_walk_bound n (by omega)
-  · exact fun n hn => b_positive n (by omega)
-  · exact fun n m r _ hr => growth_lower_bound n r m hr

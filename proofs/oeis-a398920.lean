@@ -5,16 +5,8 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
-import Mathlib.Data.Fintype.BigOperators
-
-/-!
-# oeis-a398920
-
-Shortened from the previously accepted proof by removing declarations it does not use.
--/
 
 namespace OMA.S_oeis_a398920
-
 open Finset Filter Asymptotics
 
 lemma sum_successors (q : ℕ) :
@@ -83,126 +75,67 @@ def weight (i : ℕ) : ℝ := ((i:ℝ)+1)⁻¹
 
 def H (N : ℕ) : ℝ := ∑ i ∈ range N, weight i
 
-def pairSum (N : ℕ) (f : ℕ → ℕ → ℝ) : ℝ :=
-  ∑ j ∈ range N, ∑ i ∈ range j, f i j
 
-lemma weight_bounds (i : ℕ) : 0 ≤ weight i ∧ weight i ≤ 1 := by
-  unfold weight
-  exact ⟨by positivity, inv_le_one_of_one_le₀ (by linarith only [(Nat.cast_nonneg i : (0:ℝ) ≤ i)])⟩
+def P (N m : ℕ) : ℝ :=
+  ∑ j ∈ range m, ∑ i ∈ range j, (triangle N (i+1) (j+1) : ℝ)
 
-lemma harmonic_bounds (N : ℕ) (hN : 1 ≤ N) : Real.log N ≤ H N ∧ H N ≤ 1 + Real.log N := by
-  have he : H N = (harmonic N:ℝ) := by simp [H,weight,harmonic]
-  rw [he]
-  exact ⟨by simpa using log_le_harmonic_floor (N:ℝ) (by positivity), harmonic_le_one_add_log N⟩
-
-lemma pair_mono (N : ℕ) {f g : ℕ → ℕ → ℝ} (h : ∀ i j, f i j ≤ g i j) :
-    pairSum N f ≤ pairSum N g := by
-  exact sum_le_sum fun _ _ => sum_le_sum fun _ _ => h _ _
-
-lemma pair_const_mul (N : ℕ) (c : ℝ) (f : ℕ → ℕ → ℝ) :
-    pairSum N (fun i j => c * f i j) = c * pairSum N f := by
-  simp only [pairSum, mul_sum]
-
-lemma pair_sub (N : ℕ) (f g : ℕ → ℕ → ℝ) :
-    pairSum N (fun i j => f i j-g i j) = pairSum N f-pairSum N g := by
-  simp only [pairSum,sum_sub_distrib]
-
-lemma square_identity (N : ℕ) :
-    2*pairSum N (fun i j => weight i * weight j) + (∑ i ∈ range N, (weight i)^2) = (H N)^2 := by
-  induction N with
-  | zero => simp [pairSum,H]
-  | succ N ih =>
-    unfold pairSum H at *
-    rw [sum_range_succ, sum_range_succ (f := fun i => (weight i)^2),
-      sum_range_succ (f := weight), ← sum_mul]
-    nlinarith only [ih]
-
-lemma square_error (N : ℕ) :
-    0 ≤ (H N)^2 - 2*pairSum N (fun i j => weight i * weight j) ∧
-    (H N)^2 - 2*pairSum N (fun i j => weight i * weight j) ≤ H N := by
-  rw [show (H N)^2 - 2*pairSum N (fun i j => weight i * weight j)
-      = ∑ i ∈ range N, (weight i)^2 by linarith only [square_identity N]]
-  exact ⟨sum_nonneg fun i _ => sq_nonneg _, sum_le_sum fun i _ => by
-    have hh := weight_bounds i
-    nlinarith [mul_nonneg hh.1 (sub_nonneg.mpr hh.2)]⟩
-
-lemma sum_weights (N : ℕ) : pairSum N (fun i j => weight i + weight j) ≤ 2*N*H N := by
-  unfold pairSum
-  calc
-    _ ≤ ∑ j ∈ range N, ∑ i ∈ range N, (weight i+weight j) := by
-      apply sum_le_sum
-      intro j hj
-      exact sum_le_sum_of_subset_of_nonneg (range_mono (mem_range.mp hj).le)
-        (fun i _ _ => add_nonneg (weight_bounds i).1 (weight_bounds j).1)
-    _ = _ := by
-      simp [sum_add_distrib, H, ← mul_sum]
-      ring
-
-lemma total_area_error (N : ℕ) :
-    let area : ℝ := (N:ℝ)^2/2 * pairSum N (fun i j => weight i * weight j)
-    0 ≤ area - (count N : ℝ) ∧ area - (count N : ℝ) ≤ 2*(N:ℝ)^2*H N := by
-  dsimp only
-  let f := fun i j : ℕ => (N:ℝ)^2/2*(weight i*weight j)
-  let g := fun i j : ℕ => (triangle N (i+1) (j+1) : ℝ)
-  have hp (i j : ℕ) : 0 ≤ f i j - g i j ∧ f i j - g i j ≤ (N:ℝ)*(weight i+weight j) := by
-    have hh := triangle_estimate N (i+1) (j+1) (by omega) (by omega)
-    simp only [Nat.cast_add_one] at hh
-    simpa only [f,g,weight,div_eq_mul_inv,mul_inv_rev,mul_add,mul_assoc,mul_left_comm,mul_comm] using hh
-  have hf : pairSum N f = (N:ℝ)^2/2 * pairSum N (fun i j => weight i * weight j) :=
-    pair_const_mul .. 
-  have hg : pairSum N g = (count N : ℝ) := by simp [pairSum,g,count]
-  rw [← hf, ← hg, ← pair_sub]
-  constructor
-  · exact sum_nonneg fun j _ => sum_nonneg fun i _ => (hp i j).1
-  · calc
-      _ ≤ pairSum N (fun i j => (N:ℝ)*(weight i+weight j)) := pair_mono N fun i j => (hp i j).2
-      _ = (N:ℝ)*pairSum N (fun i j => weight i+weight j) := pair_const_mul .. 
-      _ ≤ _ := by
-        have hh := mul_le_mul_of_nonneg_left (sum_weights N) (by positivity : (0:ℝ) ≤ N)
-        linarith only [hh]
-
-theorem solution :
-    (fun N : ℕ => (count N : ℝ) - (N:ℝ)^2 * (Real.log N)^2 / 4)
-      =O[atTop] (fun N : ℕ => (N:ℝ)^2 * Real.log N) := by
-  apply Asymptotics.IsBigO.of_bound 6
-  have hl := (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 1
-  filter_upwards [hl,eventually_ge_atTop 1] with N hL hN
-  change 1 ≤ Real.log N at hL
-  have hh := harmonic_bounds N hN
-  have hS := square_error N
-  have hA := total_area_error N
-  dsimp only at hA
-  have hH : 0 ≤ H N := by linarith
-  have hdiff : 0 ≤ (H N)^2-(Real.log N)^2 ∧ (H N)^2-(Real.log N)^2 ≤ 2*H N := by
+-- Add a row at a time. The diagonal term in the square of the
+-- harmonic sum is absorbed into the same error as the floor functions.
+lemma rows (N m : ℕ) :
+    0 ≤ (N:ℝ)^2 * (H m)^2 - 4 * P N m ∧
+    (N:ℝ)^2 * (H m)^2 - 4 * P N m ≤ ((N:ℝ)^2 + 4*m*N) * H m := by
+  induction m with
+  | zero => simp [P,H]
+  | succ m ih =>
+    let f := fun i : ℕ => (triangle N (i+1) (m+1) : ℝ)
+    let e := fun i : ℕ => (N:ℝ)^2/2*(weight i*weight m)-f i
+    have h (i : ℕ) : 0 ≤ e i ∧ e i ≤ (N:ℝ)*(weight i+weight m) := by
+      have ht := triangle_estimate N (i+1) (m+1) (by omega) (by omega)
+      simp only [Nat.cast_add_one] at ht
+      simpa only [f,e,weight,div_eq_mul_inv,mul_inv_rev,mul_add,mul_assoc,mul_left_comm,mul_comm]
+        using ht
+    have hl := sum_nonneg (s := range m) fun i _ => (h i).1
+    have hu := sum_le_sum (s := range m) fun i _ => (h i).2
+    have he : ∑ i ∈ range m, e i = (N:ℝ)^2/2*(H m*weight m) - ∑ i ∈ range m, f i := by
+      unfold e H
+      rw [sum_sub_distrib,← mul_sum,← sum_mul]
+    rw [he] at hl hu
+    rw [← mul_sum,sum_add_distrib,sum_const,card_range,nsmul_eq_mul] at hu
+    have hw : 0 ≤ weight m := by unfold weight;positivity
+    have hw' : weight m ≤ 1 := by
+      exact inv_le_one_of_one_le₀ (by simp [Nat.cast_nonneg])
+    have hsq : weight m^2 ≤ weight m := by nlinarith
+    have hp : P N (m+1) = P N m + ∑ i ∈ range m, f i := sum_range_succ _ _
+    have hh : H (m+1) = H m + weight m := sum_range_succ _ _
+    change _ ≤ (N:ℝ) * (H m + m * weight m) at hu
+    rw [hp,hh,Nat.cast_succ]
     constructor
-    · nlinarith [mul_nonneg (sub_nonneg.mpr hh.1) (by linarith : 0 ≤ H N+Real.log N)]
-    · nlinarith [mul_nonneg (by linarith : 0 ≤ 1-(H N-Real.log N)) (by linarith : 0 ≤ H N+Real.log N)]
-  change ‖(count N:ℝ) - (N:ℝ)^2 * (Real.log N)^2 / 4‖ ≤ 6 * ‖(N:ℝ)^2 * Real.log N‖
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (sq_nonneg (N:ℝ)) (show 0 ≤ Real.log N by linarith))]
-  apply abs_le.mpr
-  have hn2 : 0 ≤ (N:ℝ)^2 := sq_nonneg _
-  have U := mul_le_mul_of_nonneg_left hS.2 hn2
-  have V := mul_nonneg hn2 hS.1
-  have W := mul_le_mul_of_nonneg_left hdiff.2 hn2
-  have Z := mul_nonneg hn2 hdiff.1
-  have T := mul_le_mul_of_nonneg_left (by linarith : H N ≤ 2*Real.log N) hn2
-  constructor <;> linarith only [U,V,W,Z,T,hA.1,hA.2]
+    · linarith only [ih.1,hl,mul_nonneg (sq_nonneg (N:ℝ)) (sq_nonneg (weight m))]
+    · linarith only [ih.2,hu,mul_le_mul_of_nonneg_left hsq (sq_nonneg (N:ℝ)),
+        mul_nonneg (Nat.cast_nonneg (α := ℝ) N) hw]
 
 end
-
-/-- The four original positive variables in the Diophantine inequality. -/
-structure Quadruple (N : ℕ) where
-  a : ℕ
-  b : ℕ
-  c : ℕ
-  d : ℕ
-  ha : 0<a
-  hb : 0<b
-  hc : 0<c
-  hd : 0<d
-  bound : a*b + b*c + c*d ≤ N
-
 end OMA.S_oeis_a398920
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a398920.main :=
-  OMA.S_oeis_a398920.solution
+open OMA.S_oeis_a398920 Filter Asymptotics in
+theorem OMA.solution : type_of% @OMA.S_oeis_a398920.main := by
+  apply IsBigO.of_bound 3
+  filter_upwards [(Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 1]
+    with N hL
+  change 1 ≤ Real.log N at hL
+  have he : H N = (harmonic N:ℝ) := by simp [H,weight,harmonic]
+  have hl : Real.log N ≤ H N := by
+    rw [he]
+    simpa using log_le_harmonic_floor (N:ℝ) (by positivity)
+  have hu : H N ≤ 1 + Real.log N := by rw [he];exact harmonic_le_one_add_log N
+  have ht := rows N N
+  rw [show P N N = (count N : ℝ) by simp [P,count]] at ht
+  have hs := sq_nonneg (N:ℝ)
+  have hp := zero_le_one.trans hL
+  have e₁ := pow_le_pow_left₀ hp hl 2
+  have e₂ := pow_le_pow_left₀ (hp.trans hl) hu 2
+  simp only [Real.norm_eq_abs]
+  rw [abs_of_nonneg (mul_nonneg hs hp),abs_le]
+  constructor <;> linarith only [ht.1,ht.2,mul_le_mul_of_nonneg_left e₁ hs,
+    mul_le_mul_of_nonneg_left e₂ hs,mul_le_mul_of_nonneg_left hu hs,
+    mul_le_mul_of_nonneg_left hL hs,hs]

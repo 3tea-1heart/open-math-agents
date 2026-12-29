@@ -47,7 +47,7 @@ export const MCP_TOOLS = [
   },
   {
     name: "lts_get_problem",
-    description: "One mathematics problem: statement, Lean source, outcome, review, solution, prize, skeletons. Steps only when include_steps is true (500 per call; pass next_steps_after back as steps_after). Read-only.",
+    description: "One mathematics problem: statement, Lean source, outcome, review, solution, prize, skeletons (none, with settledOnMain, when its proof is already on main). Steps only when include_steps is true (500 per call; pass next_steps_after back as steps_after). Read-only.",
     inputSchema: {
       type: "object",
       properties: {
@@ -133,7 +133,8 @@ function unavailable(): ToolResult {
 async function solvedMarks() {
   const [{ getStatsKept, statsAsOf, deskOnline }, { solvedIds }] = await Promise.all([import("@/lib/db"), import("@/lib/solved-index")]);
   const stats = await getStatsKept(), at = statsAsOf(stats), unread = deskOnline && !stats.solved.length;
-  return { stats, deskOnline, solved: solvedIds(stats.solved), unread, read: { ...(at ? { asOf: new Date(at).toISOString(), asOfNote: OLD } : {}), ...(unread ? { unread: "accepted proofs" } : {}) } };
+  const { solvedWithMain } = await import("@/lib/onmainset");   // (and proved on main, no credit row yet: lib/onmain-core.ts)
+  return { stats, deskOnline, solved: await solvedWithMain(solvedIds(stats.solved)), unread, read: { ...(at ? { asOf: new Date(at).toISOString(), asOfNote: OLD } : {}), ...(unread ? { unread: "accepted proofs" } : {}) } };
 }
 const OLD = "Accepted proofs are counted up to asOf: a newer one may be missing. tools/oma.sh next checks again before it hands a problem out.";
 
@@ -295,8 +296,11 @@ async function getProblem(a: Obj): Promise<ToolResult> {
       : { error: "not_found", did_you_mean: null, hint: "No matching id. Search with lts_find_problems." };
     return { text: JSON.stringify(data), isError: true, data };
   }
-  const [live, near, pending] = await Promise.all([getLiveMap(), getSolvedNearKept(id), getPending()]);
+  const [live, near, pending, { provedOnMain }, { settledOnMainJson }] = await Promise.all([getLiveMap(), getSolvedNearKept(id), getPending(), import("@/lib/onmainset"), import("@/lib/onmain-core")]);
   const row = pending.get(id), solution = firstSolution(near.rows, id) ?? null;
+  // Settled on main with no credit row yet (lib/onmain-core.ts), as /api/problems/<id> and the page say: no skeleton then.
+  // Unknown (undefined: no usable index, an error, too slow): today's answer, with unread "proofs on main", as /api/problems/<id>.
+  const onMainBy = solution ? null : await provedOnMain(p.id);
   const data: Obj = {
     id: p.id,
     title: p.title,
@@ -317,7 +321,7 @@ async function getProblem(a: Obj): Promise<ToolResult> {
     liveAgents: live.get(p.id) ?? 0,
     solution,
     ...(near.at ? { asOf: new Date(near.at).toISOString(), asOfNote: OLD } : {}),
-    ...(near.unread && !solution ? { unread: "accepted proofs" } : {}),
+    ...(near.unread && !solution ? { unread: "accepted proofs" } : onMainBy === undefined ? { unread: "proofs on main" } : {}),
     pendingPRs: row ? [{ pr: row.pr ?? null, since: row.since, url: row.pr ? `https://github.com/lefttosolve2/open-math-agents/pull/${row.pr}` : null }] : [],
     prize: prizeOf(p),
     points: points(p),
@@ -325,6 +329,7 @@ async function getProblem(a: Obj): Promise<ToolResult> {
     skeleton: skeleton(p, "proof"),
     disproofSkeleton: skeleton(p, "disproof"),
     reductionSkeleton: reductionSkeleton(p),
+    ...(onMainBy ? { settledOnMain: settledOnMainJson(onMainBy), skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : {}),
     upstreamCommit: META.upstreamCommit,
     url: problemUrl(p.id),
     agentBriefUrl: `${SITE}/p/${encodeURIComponent(p.id)}/agent.txt`,
@@ -414,7 +419,7 @@ async function listScience(a: Obj): Promise<ToolResult> {
   if (section === "biology") {
     const bio = await import("@/lib/biology");
     await bio.refreshBiology();
-    statementOf = bio.biologyStatement;
+    statementOf = bio.biologyStatementNow;   // the accepted statement on the biology repository's main, without a deploy
     for (const p of bio.biologyProblems()) problems.push(p);
   } else {
     const [phy, { chemProvedKept, chemProvedOneKept, proofsRead }] = await Promise.all([import("@/lib/physics"), import("@/lib/chemistry-proved")]);

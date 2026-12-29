@@ -16,6 +16,7 @@ Each clique uses an initial interval, giving every independent-set bound
 at once by injection.
 -/
 -- Credit: @pankajarm
+-- Source: https://lefttosolve.com/r/103070
 open SimpleGraph BigOperators
 
 private def shape (a b c d : ℕ) : Prop :=
@@ -59,50 +60,44 @@ private theorem cdsByArms {V R : Type} [Fintype V]
       exact Set.disjoint_left.mpr fun _ hx hy => hij (Fin.ext (hx.symm.trans hy)))]
     rw [finsum_eq_sum_of_fintype, Nat.Iio_eq_range]
     exact Fin.sum_univ_eq_sum_range (fun i => (C.colorClass i).ncard) k
-  let sizes : Set ℕ := {n | ∃ f : Fin k → Set V,
-    (∀ i, G.IsIndepSet (f i)) ∧ (⋃ i, f i).ncard = n}
-  have hbdd : BddAbove sizes := by
-    refine ⟨Fintype.card V, ?_⟩
-    rintro n ⟨f, _, rfl⟩
-    simpa using Set.ncard_le_ncard (Set.subset_univ (⋃ i, f i))
-  change _ = sSup sizes
-  apply le_antisymm
-  · apply le_csSup hbdd
-    exact ⟨fun i => C.colorClass i.val, fun i => C.isIndepSet_colorClass _, hsum⟩
-  apply csSup_le
-  · exact ⟨0, fun _ => ∅, by simp⟩
+  unfold indepNumK
+  refine Eq.symm (IsGreatest.csSup_eq ⟨⟨fun i => C.colorClass i.val,
+    fun i => C.isIndepSet_colorClass _, hsum⟩, ?_⟩)
   rintro n ⟨f, hf, rfl⟩
-  rw [← hsum]
-  let high (r : R) : Prop := ∃ z : V, A z = r ∧ k ≤ C z
-  -- On a high arm send a point in f i to the point of color i.
-  -- On every other arm all colors are already below k.
-  have move (x : V) : ∃ y : V, A y = A x ∧ (x ∈ ⋃ i, f i →
-      C y < k ∧ (high (A x) → ∃ i : Fin k, x ∈ f i ∧ C y = i.val) ∧
-        (¬high (A x) → y = x)) := by
-    by_cases hx : x ∈ ⋃ i, f i
-    · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hx
-      by_cases hh : high (A x)
-      · obtain ⟨z, hz, hzk⟩ := hh
-        obtain ⟨y, hy, hcol⟩ := hd z i.val (i.isLt.trans_le hzk)
-        exact ⟨y, hy.trans hz, fun _ => ⟨hcol.symm ▸ i.isLt,
-          fun _ => ⟨i, hi, hcol⟩, fun bad => (bad ⟨z, hz, hzk⟩).elim⟩⟩
-      · exact ⟨x, rfl, fun _ => ⟨lt_of_not_ge fun h => hh ⟨x, rfl, h⟩,
-          fun bad => (hh bad).elim, fun _ => rfl⟩⟩
-    · exact ⟨x, rfl, fun bad => (hx bad).elim⟩
-  choose g hg hg' using move
-  apply Set.ncard_le_ncard_of_injOn g
-  · intro x hx
-    exact Set.mem_iUnion.mpr ⟨⟨C (g x), (hg' x hx).1⟩, rfl⟩
-  intro x hx y hy h
-  have ha : A x = A y := (hg x).symm.trans ((congrArg A h).trans (hg y))
-  by_cases hh : high (A x)
-  · obtain ⟨i, hi, hix⟩ := (hg' x hx).2.1 hh
-    obtain ⟨j, hj, hjy⟩ := (hg' y hy).2.1 (ha ▸ hh)
-    have hij : i = j := Fin.ext (hix.symm.trans ((congrArg C h).trans hjy))
+  let X := ⋃ i, f i
+  let Y := ⋃ i : Fin k, C.colorClass i.val
+  let high (r : R) := ∃ z, A z = r ∧ k ≤ C z
+  -- Only assign representatives to points of the competing union.
+  -- On short arms keep each point. On tall arms use its independent-set index.
+  have move (x : X) : ∃ y : Y, A y = A x ∧
+      (if high (A y) then ∃ i : Fin k, x.val ∈ f i ∧ C y = i.val else y.val = x.val) := by
+    by_cases h : high (A x)
+    · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp x.property
+      obtain ⟨z, hz, hk⟩ := h
+      obtain ⟨y, hy, he⟩ := hd z i.val (i.isLt.trans_le hk)
+      refine ⟨⟨y, Set.mem_iUnion.mpr ⟨i, he⟩⟩, hy.trans hz, ?_⟩
+      rw [if_pos (show high (A y) from ⟨z, hy.symm, hk⟩)]
+      exact ⟨i, hi, he⟩
+    · have hx : C x < k := lt_of_not_ge fun hn => h ⟨x, rfl, hn⟩
+      exact ⟨⟨x, Set.mem_iUnion.mpr ⟨⟨C x, hx⟩, rfl⟩⟩, rfl, by rw [if_neg h]⟩
+  choose g ha hg using move
+  rw [← hsum, ← Set.fintypeCard_eq_ncard, ← Set.fintypeCard_eq_ncard]
+  refine Fintype.card_le_of_injective g ?_
+  intro x y he
+  have hx := hg x
+  rw [he] at hx
+  have hy := hg y
+  apply Subtype.ext
+  split_ifs at hx hy
+  · obtain ⟨i, hi, hix⟩ := hx
+    obtain ⟨j, hj, hjy⟩ := hy
+    have hij : i = j := Fin.ext (hix.symm.trans hjy)
     subst j
-    by_contra hne
-    exact hf i hi hj hne (hc x y ha hne)
-  · exact ((hg' x hx).2.2 hh).symm.trans (h.trans ((hg' y hy).2.2 (ha ▸ hh)))
+    by_contra hn
+    have ha' := ha x
+    rw [he] at ha'
+    exact hf i hi hj hn (hc x y (ha'.symm.trans (ha y)) hn)
+  · exact hx.symm.trans hy
 
 private theorem rowNe (a b c d i j l : ℕ) (H : shape a b c d)
     (_V : inside a b c d i j) (W : inside a b c d i l) (hl : j < l) :
@@ -236,24 +231,14 @@ private theorem downRow (a b c d i j k : ℕ) (H : shape a b c d) (_V : inside a
 
 private theorem shortShape (μ : YoungDiagram) (h : μ.rowLen 2 ≤ 2) (i j : ℕ) :
     (i,j) ∈ μ ↔ inside (μ.rowLen 0) (μ.rowLen 1) (μ.colLen 0) (μ.colLen 1) i j := by
-  constructor
-  · intro hc
-    have hr : j < μ.rowLen i := YoungDiagram.mem_iff_lt_rowLen.mp hc
-    have hv : i < μ.colLen j := YoungDiagram.mem_iff_lt_colLen.mp hc
-    by_cases h0 : i = 0
-    · exact Or.inl ⟨h0, h0 ▸ hr⟩
-    by_cases h1 : i = 1
-    · exact Or.inr (Or.inl ⟨h1, h1 ▸ hr⟩)
-    have h2 := μ.rowLen_anti 2 i (by omega)
-    right; right
-    rcases (show j = 0 ∨ j = 1 by omega) with rfl | rfl
-    · exact Or.inl ⟨rfl, hv⟩
-    · exact Or.inr ⟨rfl, hv⟩
-  · rintro (⟨rfl, h0⟩ | ⟨rfl, h1⟩ | ⟨rfl, h0⟩ | ⟨rfl, h1⟩)
-    · exact YoungDiagram.mem_iff_lt_rowLen.mpr h0
-    · exact YoungDiagram.mem_iff_lt_rowLen.mpr h1
-    · exact YoungDiagram.mem_iff_lt_colLen.mpr h0
-    · exact YoungDiagram.mem_iff_lt_colLen.mpr h1
+  have loc (v : (i, j) ∈ μ) : i = 0 ∨ i = 1 ∨ j = 0 ∨ j = 1 := by
+    have hj := YoungDiagram.mem_iff_lt_rowLen.mp v
+    by_cases hi : 2 ≤ i
+    · have := μ.rowLen_anti 2 i hi
+      omega
+    · omega
+  simp only [inside, ← YoungDiagram.mem_iff_lt_rowLen, ← YoungDiagram.mem_iff_lt_colLen]
+  grind
 
 private theorem shortTableau (μ : YoungDiagram) (sq : (1, 1) ∈ μ)
     (hr : μ.rowLen 1 < μ.rowLen 0) (hc : 3 ≤ μ.colLen 0) (ht : μ.rowLen 2 ≤ 2) :

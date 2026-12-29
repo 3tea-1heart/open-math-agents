@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a382237
-import Mathlib
+import Mathlib.NumberTheory.Chebyshev
+import Mathlib.Data.Nat.Log
+import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
 
 open OMA.S_oeis_a382237 Filter
 
@@ -63,71 +67,32 @@ private theorem cnt (k : ℕ) :
     rw [Finset.card_product, pow_succ]
     exact Nat.mul_le_mul ih (by decide)
 
-private theorem low (h : (Set.ofPred admissible).Infinite) (k n : ℕ) (hn : 9^k ≤ n) :
-    10^k ≤ Nat.nth admissible n := by
-  classical
-  by_contra hc
-  have h1 := Nat.count_strict_mono (p := admissible) (Nat.nth_mem_of_infinite h n) (not_le.1 hc)
-  rw [Nat.count_nth_of_infinite h] at h1
-  have h2 : Nat.count admissible (10^k) ≤ 9^k := by
-    rw [Nat.count_eq_card_filter_range]
-    refine le_trans (Finset.card_le_card ?_) (cnt k)
-    intro m hm
-    rw [Finset.mem_filter] at hm ⊢
-    exact ⟨hm.1, fun h1 => hm.2.2 1 (d_mem_sums _ _ h1) one_ne_zero (one_dvd _)⟩
-  omega
-
-private theorem up (n k : ℕ) (hn : n < 9^(k+1)) :
-    Nat.nth Nat.Prime n ≤ 2*(9^(k+1)*(8*(k+1))) := by
-  obtain ⟨N, hN⟩ : ∃ N, N = 9^(k+1) := ⟨_, rfl⟩
-  obtain ⟨m, hm⟩ : ∃ m, m = N*(8*(k+1)) := ⟨_, rfl⟩
-  rw [← hN] at hn ⊢
-  rw [← hm]
-  suffices n < Nat.count Nat.Prime (2*m+1) by
-    have := Nat.nth_lt_of_lt_count this
-    omega
-  by_contra hc
-  have hN1 : 1 ≤ N := by omega
-  have h4 : 4 ≤ m := by
-    have : 1*8 ≤ N*(8*(k+1)) := Nat.mul_le_mul hN1 (by omega)
-    omega
-  have h2m : 2*m ≤ 2^(8*(k+1)) := by
-    have h1 : k+1 ≤ 16^k := Nat.lt_pow_self (by norm_num)
-    have h2 : N ≤ 16^(k+1) := by rw [hN]; exact Nat.pow_le_pow_left (by norm_num) _
-    have h3 : 16*(k+1) ≤ 16^(k+1) := by rw [pow_succ']; omega
-    calc 2*m = N*(16*(k+1)) := by rw [hm]; ring
-      _ ≤ 16^(k+1)*16^(k+1) := Nat.mul_le_mul h2 h3
-      _ = 2^(8*(k+1)) := by rw [← mul_pow, pow_mul]; norm_num
-  have hm0 : 0 < 2*m := by omega
-  have hcb : Nat.centralBinom m ≤ (2*m)^N := by
-    calc Nat.centralBinom m = ∏ p ∈ (Finset.range (2*m+1)).filter Nat.Prime,
-          p ^ m.centralBinom.factorization p := by
-          refine ((Finset.prod_filter_of_ne ?_).trans
-            (Nat.prod_pow_factorization_centralBinom m)).symm
-          intro p _ hp
-          by_contra h
-          exact hp (by simp [Nat.factorization_eq_zero_of_not_prime, h])
-      _ ≤ (2*m)^((Finset.range (2*m+1)).filter Nat.Prime).card :=
-          Finset.prod_le_pow_card _ _ _ (fun p _ => by
-            rw [Nat.centralBinom_eq_two_mul_choose]
-            exact Nat.pow_factorization_choose_le hm0)
-      _ ≤ (2*m)^N := by
-          apply Nat.pow_le_pow_right hm0
-          rw [← Nat.count_eq_card_filter_range]
-          omega
-  have : 4^m < 4^m := calc
-    4^m < m * Nat.centralBinom m := Nat.four_pow_lt_mul_centralBinom m h4
-    _ ≤ (2*m) * (2*m)^N := Nat.mul_le_mul (by omega) hcb
-    _ = (2*m)^(N+1) := (pow_succ' _ _).symm
-    _ ≤ (2*m)^(2*N) := Nat.pow_le_pow_right hm0 (by omega)
-    _ = ((2*m)^2)^N := pow_mul _ _ _
-    _ ≤ ((2^(8*(k+1)))^2)^N := Nat.pow_le_pow_left (Nat.pow_le_pow_left h2m 2) N
-    _ = 4^m := by
-      have e : (4:ℕ) = 2^2 := by norm_num
-      rw [hm, e, ← pow_mul, ← pow_mul, ← pow_mul]
-      congr 1
-      ring
-  exact lt_irrefl _ this
+-- Two digits give at most 81 choices. The first 90^k integers eventually
+-- contain enough primes for every index below 81^(k+1).
+private lemma primes : ∀ᶠ k : ℕ in atTop, 81^(k+1) ≤ Nat.primeCounting (90^k) := by
+  have h₉ := Real.log_pos (by norm_num : (1:ℝ)<90)
+  have h₂ := Real.log_pos (by norm_num : (1:ℝ)<2)
+  have t := tendsto_pow_const_div_const_pow_of_one_lt 1 (by norm_num : (1:ℝ)<90/81)
+  filter_upwards [eventually_ge_atTop 1,
+    t.eventually (gt_mem_nhds (show 0 < Real.log 2/(83*Real.log 90) by positivity))]
+    with k hk h
+  have hx : (2:ℝ) ≤ 90^k := by
+    exact le_trans (by norm_num : (2:ℝ) ≤ 90^1) (pow_le_pow_right₀ (by norm_num) hk)
+  have hl : Real.log (90^k+1) ≤ 2*(k*Real.log 90) := by
+    calc
+      _ ≤ Real.log (((90:ℝ)^k)^2) := Real.log_le_log (by positivity) (by nlinarith)
+      _ = _ := by rw [Real.log_pow,Real.log_pow]; norm_num
+  have hb : (81:ℝ)^(k+1) ≤ Nat.primeCounting (90^k) := by
+    refine le_trans ?_ (Chebyshev.pi_ge _)
+    push_cast
+    rw [le_div_iff₀ (Real.log_pos (by linarith)),Real.log_pow,pow_succ]
+    change (k:ℝ)^1/(90/81)^k < Real.log 2/(83*Real.log 90) at h
+    rw [pow_one,div_pow] at h
+    field_simp at h
+    have H : (1:ℝ) ≤ 81^k := one_le_pow₀ (by norm_num)
+    have hkl : 0 ≤ (k:ℝ)*Real.log 90 := by positivity
+    nlinarith only [h,hl,mul_le_mul_of_nonneg_right H hkl]
+  exact_mod_cast hb
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a382237.main := by
   have hinf : (Set.ofPred admissible).Infinite := by
@@ -138,52 +103,28 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a382237.main := by
     have h' : 10^(a+1) = 10^(b+1) := by omega
     have := Nat.pow_right_injective (by norm_num : 2 ≤ 10) h'
     omega
-  refine ⟨hinf, Filter.tendsto_atTop_atTop.2 fun B =>
-    ⟨9^(2*Nat.ceil (B*23328)), fun n hn => ?_⟩⟩
-  obtain ⟨k, hk⟩ : ∃ k, k = Nat.log 9 n := ⟨_, rfl⟩
-  have hn9 : 9^k ≤ n := by
-    rw [hk]
-    refine Nat.pow_log_le_self 9 ?_
-    have := Nat.one_le_pow (2*Nat.ceil (B*23328)) 9 (by norm_num)
-    omega
-  have hlt : n < 9^(k+1) := by rw [hk]; exact Nat.lt_pow_succ_log_self (by norm_num) n
-  obtain ⟨j, hjk⟩ : ∃ j, j = k/2 := ⟨_, rfl⟩
-  have hj : Nat.ceil (B*23328) ≤ j := by
-    have := Nat.le_log_of_pow_le (by norm_num : 1 < 9) hn
-    omega
-  have hB : B ≤ ((j:ℝ)+1)/23328 := by
-    have h1 : (Nat.ceil (B*23328) : ℝ) ≤ j := by exact_mod_cast hj
-    have h2 := Nat.le_ceil (B*23328)
-    linarith
-  have ha : (10:ℝ)^k ≤ (Nat.nth admissible n : ℝ) := by exact_mod_cast low hinf k n hn9
-  have hp : (Nat.nth Nat.Prime n : ℝ) ≤ 2*(9^(k+1)*(8*((k:ℝ)+1))) := by
-    exact_mod_cast up n k hlt
-  have hp0 : (0:ℝ) < (Nat.nth Nat.Prime n : ℝ) := by
+  classical
+  refine ⟨hinf,tendsto_atTop.2 fun B => ?_⟩
+  obtain ⟨M,hM⟩ := eventually_atTop.1 (primes.and
+    ((tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1:ℝ)<100/90)).eventually
+      (eventually_ge_atTop B)))
+  filter_upwards [eventually_ge_atTop (81^M)] with n hn
+  let k := Nat.log 81 n
+  obtain ⟨hp,hB⟩ := hM k (Nat.le_log_of_pow_le (by norm_num) hn)
+  have hu : Nat.nth Nat.Prime n ≤ 90^k :=
+    Nat.le_of_lt_succ (Nat.nth_lt_of_lt_count
+      ((Nat.lt_pow_succ_log_self (by norm_num : 1<81) n).trans_le hp))
+  have ha : 100^k ≤ Nat.nth admissible n := by
+    rw [← Nat.count_le_iff_le_nth hinf,Nat.count_eq_card_filter_range]
+    have hc := cnt (2*k)
+    rw [pow_mul,pow_mul] at hc
+    refine (Finset.card_le_card ?_).trans (hc.trans (Nat.pow_log_le_self 81
+      (ne_of_gt (lt_of_lt_of_le (by positivity) hn))))
+    intro m hm
+    rw [Finset.mem_filter] at hm ⊢
+    exact ⟨hm.1, fun h => hm.2.2 1 (d_mem_sums _ _ h) one_ne_zero (one_dvd _)⟩
+  have hp0 : (0:ℝ) < Nat.nth Nat.Prime n := by
     exact_mod_cast (Nat.nth_mem_of_infinite Nat.infinite_setOf_prime n).pos
-  have h1 : ((j:ℝ)+1)^2/81 ≤ (10/9)^k := by
-    have hb := one_add_mul_le_pow (show (-2:ℝ) ≤ 1/9 by norm_num) j
-    have h2j : 2*j ≤ k := by omega
-    calc ((j:ℝ)+1)^2/81 = (((j:ℝ)+1)/9)^2 := by ring
-      _ ≤ ((10/9:ℝ)^j)^2 := by
-        apply pow_le_pow_left₀ (by positivity)
-        have e : (1 + 1/9 : ℝ) = 10/9 := by norm_num
-        rw [e] at hb
-        linarith [(Nat.cast_nonneg j : (0:ℝ) ≤ j)]
-      _ = (10/9)^(2*j) := by rw [← pow_mul, mul_comm]
-      _ ≤ (10/9)^k := pow_le_pow_right₀ (by norm_num) h2j
-  have h3 : (k:ℝ)+1 ≤ 2*((j:ℝ)+1) := by
-    have : k+1 ≤ 2*(j+1) := by omega
-    exact_mod_cast this
-  rw [le_div_iff₀ hp0]
-  calc B * (Nat.nth Nat.Prime n : ℝ)
-      ≤ (((j:ℝ)+1)/23328) * (2*(9^(k+1)*(8*((k:ℝ)+1)))) :=
-        mul_le_mul hB hp hp0.le (by positivity)
-    _ = ((j:ℝ)+1) * ((k:ℝ)+1) * 9^k / 162 := by rw [pow_succ]; ring
-    _ ≤ ((j:ℝ)+1) * (2*((j:ℝ)+1)) * 9^k / 162 := by
-        apply div_le_div_of_nonneg_right _ (by norm_num)
-        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h3 (by positivity))
-          (by positivity)
-    _ = ((j:ℝ)+1)^2/81 * 9^k := by ring
-    _ ≤ (10/9)^k * 9^k := mul_le_mul_of_nonneg_right h1 (by positivity)
-    _ = 10^k := by rw [← mul_pow]; norm_num
-    _ ≤ (Nat.nth admissible n : ℝ) := ha
+  refine le_trans hB ?_
+  rw [div_pow]
+  exact div_le_div₀ (by positivity) (by exact_mod_cast ha) hp0 (by exact_mod_cast hu)

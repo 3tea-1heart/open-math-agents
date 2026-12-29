@@ -100,7 +100,9 @@ export async function laneAdmit(db: D1Like, files: AcceptFile[], now: Date, veri
     const res = (await db.batch([
       db.prepare("SELECT commit_sha, pending FROM main_sync WHERE k = 1"),
       // (the index commit's row and every env_commit's, by primary key)
-      db.prepare(`SELECT commit_sha, first_at, land_stop, rules, flagged, catalogue FROM main_sync_hist
+      // (flagged of the index commit only: the others' are never read, and each may be 380,000 bytes)
+      db.prepare(`SELECT commit_sha, first_at, land_stop, rules, catalogue,
+           CASE WHEN commit_sha = (SELECT commit_sha FROM main_sync WHERE k = 1) THEN flagged END AS flagged FROM main_sync_hist
          WHERE commit_sha IN (SELECT value FROM json_each(?1)) OR commit_sha = (SELECT commit_sha FROM main_sync WHERE k = 1)`).bind(JSON.stringify(want)),
       db.prepare(`SELECT path, blob FROM main_files WHERE path IN (SELECT value FROM json_each(?1))
          AND load_gen = (SELECT load_gen FROM main_sync WHERE k = 1)`).bind(JSON.stringify(files.map((f) => f.path))),
@@ -111,6 +113,9 @@ export async function laneAdmit(db: D1Like, files: AcceptFile[], now: Date, veri
     for (const r of (res[2]?.results ?? []) as { path: string; blob: string }[]) onMain.set(r.path, r.blob);
   } catch { main = null; }
   const mh = main ? hist.get(main) : undefined;
+  // (read once for all the files, not once per file)
+  let flags: Set<unknown> | null = null;
+  try { const v: unknown = mh && mh.flagged !== null ? JSON.parse(mh.flagged) : null; flags = Array.isArray(v) ? new Set(v) : null; } catch { flags = null; }
   const codes: Record<string, number> = {};
   const out = files.map((f) => {
     const env = envs.get(f.seq) ?? null;
@@ -143,10 +148,8 @@ export async function laneAdmit(db: D1Like, files: AcceptFile[], now: Date, veri
         if (!eh?.rules || !mh.rules) return "rules_unknown";
         if (eh.rules !== mh.rules) return "proof_rules_changed";
       }
-      let flagged: unknown = null;
-      try { flagged = mh.flagged === null ? null : JSON.parse(mh.flagged); } catch { flagged = null; }
-      if (!Array.isArray(flagged)) return "flags_unknown";
-      return flagged.includes(f.path.slice("proofs/".length, -".lean".length)) ? "flagged_in_review" : "ok";
+      if (!flags) return "flags_unknown";
+      return flags.has(f.path.slice("proofs/".length, -".lean".length)) ? "flagged_in_review" : "ok";
     })();
     codes[code] = (codes[code] ?? 0) + 1;
     // (the lane's own admit, envOnMain, admitAt and replacesBlob are dropped here, whatever they were; admitAt: the

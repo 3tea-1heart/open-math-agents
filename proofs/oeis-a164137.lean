@@ -1,5 +1,12 @@
 import OMAStatements.S_oeis_a164137
-import Mathlib
+import Mathlib.Algebra.Polynomial.Laurent
+import Mathlib.RingTheory.PowerSeries.Derivative
+import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.NormNum
+
+-- Original formalization by @sturdy4days.
 
 /-!
 A weighted three-state automaton enumerates binary words by the excess of occurrences
@@ -26,12 +33,6 @@ private lemma occurrences_cons (b : Bool) (l : List Bool) (v : Bool) :
     List.countP_map, Function.comp_def, List.getElem?_cons_zero, List.getElem?_cons_succ]
   simp [Bool.and_assoc]
 
-private lemma difference_one (w : List Bool) : difference (true::w) = difference w := by
-  simp [difference, occurrences_cons]
-
-private lemma difference_zero_one (w : List Bool) : difference (false::true::w) = difference w := by
-  simp [difference, occurrences_cons]
-
 private lemma difference_three (v : Bool) (w : List Bool) :
     difference (false::false::v::w) = difference (false::v::w) + (if v then -1 else 1) := by
   cases v <;> simp [difference, occurrences_cons] <;> omega
@@ -56,19 +57,16 @@ private lemma fixed_prefix (l l' : List Bool) (n : ℕ) (k : ℤ)
     weighted l n = weighted l' n * LaurentPolynomial.T k := by
   simp only [weighted, h, T_add, Finset.sum_mul]
 
-private lemma base (p : List Bool) (hp : difference p = 0) : weighted p 0 = 1 := by
-  simp [weighted, hp]
-
 /-- Three automaton states according to the number of zeroes already read (capped at two). -/
 theorem updates (n : ℕ) :
     weighted [] (n+1) = weighted [] n + weighted [false] n ∧
     weighted [false] (n+1) = weighted [] n + weighted [false,false] n ∧
     weighted [false,false] (n+1) = weighted [] n * LaurentPolynomial.T (-1) +
       weighted [false,false] n * LaurentPolynomial.T 1 := by
-  have t := fixed_prefix [true] [] n 0 (by simpa using difference_one)
-  have ft := fixed_prefix [false,true] [] n 0 (by simpa using difference_zero_one)
+  have t := fixed_prefix [true] [] n 0 (by simp [difference,occurrences_cons])
+  have ft := fixed_prefix [false,true] [] n 0 (by simp [difference,occurrences_cons])
   have fft := fixed_prefix [false,false,true] [] n (-1) (by
-    intro w; simp [difference_three, difference_zero_one])
+    intro w; rw [show [false,false,true] ++ w = false::false::true::w from rfl,difference_three]; simp [difference,occurrences_cons])
   have fff := fixed_prefix [false,false,false] [false,false] n 1 (by
     intro w; simp [difference_three])
   simp only [T_zero, mul_one] at t ft
@@ -85,11 +83,8 @@ private theorem equations :
     words [] = 1 + (words [] + words [false]) * t ∧
     words [false] = 1 + (words [] + words [false,false]) * t ∧
     words [false,false] = 1 + (words [] * z (-1) + words [false,false] * z 1) * t := by
-  have h0 : weighted [] 0 = 1 := base _ (by decide)
-  have h1 : weighted [false] 0 = 1 := base _ (by decide)
-  have h2 : weighted [false,false] 0 = 1 := base _ (by decide)
-  refine ⟨?_, ?_, ?_⟩ <;> apply PowerSeries.ext <;> intro n <;> cases n with
-  | zero => simp only [t, words, map_add, coeff_mk, coeff_zero_one, coeff_zero_mul_X, add_zero, h0, h1, h2]
+  refine ⟨?_,?_,?_⟩ <;> apply PowerSeries.ext <;> intro n <;> cases n with
+  | zero => simp [t,words,weighted,difference,occurrences]
   | succ n =>
     simp only [t, z, words, map_add, coeff_mk, coeff_one, Nat.succ_ne_zero, if_false,
       zero_add, coeff_succ_mul_X, coeff_mul_C]
@@ -111,7 +106,7 @@ noncomputable section
 
 def eL : L →+ L where
   toFun p := AddMonoidAlgebra.ofCoeff (Finsupp.onFinset p.coeff.support
-    (fun i => (i:ℚ)*p.coeff i) (by intro i hi; apply Finsupp.mem_support_iff.mpr; aesop))
+    (fun i => (i:ℚ)*p.coeff i) (by intro i hi; exact Finsupp.mem_support_iff.mpr (right_ne_zero_of_mul hi)))
   map_zero' := LaurentPolynomial.ext (by intro i; change (i:ℚ)*0=0; ring)
   map_add' p q := LaurentPolynomial.ext (by intro i; change (i:ℚ)*(p.coeff i+q.coeff i)=_; change _=(i:ℚ)*p.coeff i+(i:ℚ)*q.coeff i; ring)
 
@@ -123,24 +118,15 @@ private lemma single (i : ℤ) (v : ℚ) : eL (.single i v) = .single i ((i:ℚ)
   simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
   split <;> simp_all
 
-private lemma ind (p : L) {P : L → Prop} (hz : P 0) (ha : ∀ p q, P p → P q → P (p+q))
-    (hl : ∀ (i:ℤ) (c:ℚ), P (.single i c)) : P p := by
-  cases p with
-  | ofCoeff f =>
-    induction f using Finsupp.induction_linear with
-    | zero => exact hz
-    | add x y hx hy => exact ha _ _ hx hy
-    | single i a => exact hl i a
-
 lemma eL_mul (p q : L) : eL (p*q) = eL p * q + p * eL q := by
-  induction p using ind with
-  | hz => simp
-  | ha p r hp hr => simp only [add_mul, map_add, hp, hr]; ring
-  | hl i a =>
-    induction q using ind with
-    | hz => simp
-    | ha p r hp hr => simp only [mul_add, map_add, hp, hr]; ring
-    | hl j b =>
+  induction p using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add p r hp hr => simp only [add_mul, map_add, hp, hr]; ring
+  | single i a =>
+    induction q using AddMonoidAlgebra.induction_linear with
+    | zero => simp
+    | add p r hp hr => simp only [mul_add, map_add, hp, hr]; ring
+    | single j b =>
       rw [AddMonoidAlgebra.single_mul_single, single, single, single,
         AddMonoidAlgebra.single_mul_single, AddMonoidAlgebra.single_mul_single,
         ← AddMonoidAlgebra.single_add]
@@ -210,9 +196,7 @@ lemma logarithmic_constant_term (D I : S) (inv : D*I=1) (hD : PowerSeries.coeff 
     simpa using (mul_eq_zero.mp h).resolve_right (by positivity)
 
 @[simp] lemma ct_add (f g : S) : ct (f+g) = ct f + ct g := by ext n; simp
-@[simp] lemma ct_neg (f : S) : ct (-f) = -ct f := by ext n; simp
-@[simp] lemma ct_sub (f g : S) : ct (f-g) = ct f - ct g := by simp [sub_eq_add_neg]
-@[simp] lemma ct_zero : ct 0 = 0 := by ext n; simp
+@[simp] lemma ct_sub (f g : S) : ct (f-g) = ct f - ct g := by ext n; simp
 @[simp] lemma ct_one : ct 1 = 1 := by
   apply PowerSeries.ext; intro n
   simp only [coeff_ct, coeff_one]; split <;> simp
@@ -261,22 +245,17 @@ namespace A164137Coeff
 open PowerSeries OMA.S_oeis_a164137
 
 def A {R : Type*} [CommRing R] (x : R) : R :=
-  1 - 2 * x - x^2 - x^3 + x^4 + 11 * x^5 + 5 * x^7 - 6 * x^8 - 20 * x^9 - 8 * x^10
+  1 - 2 * x^1 - x^2 - x^3 + x^4 + 11 * x^5 + 5 * x^7 - 6 * x^8 - 20 * x^9 - 8 * x^10
 
 def B {R : Type*} [CommRing R] (x : R) : R :=
-  -2 * x - 2 * x^2 + 15 * x^3 - 8 * x^4 - x^5 + 16 * x^6 - 11 * x^7 - 22 * x^8 - 20 * x^9 - 8 * x^10
+  -2 * x^1 - 2 * x^2 + 15 * x^3 - 8 * x^4 - x^5 + 16 * x^6 - 11 * x^7 - 22 * x^8 - 20 * x^9 - 8 * x^10
 
 def rhs {R : Type*} [CommRing R] (x : R) : R :=
   -2 * x^2 + 3 * x^3 - 8 * x^5
 
-private noncomputable def shift (c : ℚ) (j : ℕ) (G : PowerSeries ℚ) :=
-  C c * (X^j * G)
-
-private theorem coeff_shift (c : ℚ) (j m : ℕ) (G : PowerSeries ℚ) (h : j ≤ m) :
-    coeff m (shift c j G) = c * coeff (m-j) G := by
-  unfold shift
-  rw [coeff_C_mul]
-  conv_lhs => rw [show m = (m-j)+j by omega, coeff_X_pow_mul]
+private lemma coeff_num (j : ℕ) [j.AtLeastTwo] (G : PowerSeries ℚ) (n : ℕ) :
+    coeff n (ofNat(j) * G) = ofNat(j) * coeff n G := by
+  simpa only [map_ofNat] using coeff_C_mul n G (ofNat(j) : ℚ)
 
 private lemma euler_coeff (G : PowerSeries ℚ) (m : ℕ) :
     coeff m (X * derivative ℚ G) = (m : ℚ) * coeff m G := by
@@ -289,36 +268,13 @@ theorem fromODE (G : PowerSeries ℚ) (hg : ∀ n, coeff n G = (a n : ℚ))
     (h : X * A X * derivative ℚ G + B X * G = rhs X) :
     type_of% @OMA.S_oeis_a164137.main := by
   intro n hn
-  have expand :
-      shift (1) 0 (X * derivative ℚ G)
-      + shift (-2) 1 (X * derivative ℚ G)
-      + shift (-1) 2 (X * derivative ℚ G)
-      + shift (-1) 3 (X * derivative ℚ G)
-      + shift (1) 4 (X * derivative ℚ G)
-      + shift (11) 5 (X * derivative ℚ G)
-      + shift (5) 7 (X * derivative ℚ G)
-      + shift (-6) 8 (X * derivative ℚ G)
-      + shift (-20) 9 (X * derivative ℚ G)
-      + shift (-8) 10 (X * derivative ℚ G)
-      + shift (-2) 1 (G)
-      + shift (-2) 2 (G)
-      + shift (15) 3 (G)
-      + shift (-8) 4 (G)
-      + shift (-1) 5 (G)
-      + shift (16) 6 (G)
-      + shift (-11) 7 (G)
-      + shift (-22) 8 (G)
-      + shift (-20) 9 (G)
-      + shift (-8) 10 (G) =
-      shift (-2) 2 (1)
-      + shift (3) 3 (1)
-      + shift (-8) 5 (1) := by
-    convert h using 1 <;> norm_num [shift, A, B, rhs, map_ofNat] <;> ring
-  have c := congrArg (coeff n) expand
-  simp (disch := omega) only [map_add, coeff_shift, euler_coeff, hg, coeff_one, if_neg] at c
+  rw [mul_comm X (A X),mul_assoc] at h
+  have c := congrArg (coeff n) h
+  simp (disch := omega) only [A,B,rhs,add_mul,sub_mul,neg_mul,one_mul,mul_assoc,
+    map_add,map_sub,map_neg,coeff_num,coeff_X_pow_mul',coeff_X_pow,if_pos,if_neg,
+    euler_coeff,hg] at c
   have bound (j : ℕ) (hj : j ≤ 10) : ((n-j : ℕ) : ℚ) = (n : ℚ) - j :=
     Nat.cast_sub (hj.trans hn)
-  simp only [Nat.sub_zero] at c
   simp (disch := decide) only [bound, Nat.cast_ofNat] at c
   dsimp
   apply Int.cast_injective (α := ℚ)
@@ -370,9 +326,7 @@ private lemma ode :
   have hd : PowerSeries.constantCoeff d = 1 := by simp [d, D, A164137Polynomial.C, t]
   obtain ⟨i,hi⟩ := (PowerSeries.isUnit_iff_constantCoeff.mpr (hd ▸ isUnit_one)).exists_right_inv
   have prod : f*d = n := rational_word_series
-  have nf : f = n*i := calc
-    f = f*(d*i) := by rw [hi,mul_one]
-    _ = n*i := by rw [← mul_assoc, prod]
+  have nf : f = n*i := by rw [← prod,mul_assoc,hi,mul_one]
   have dtD : dt d = Dt t zp zm := by
     simp [d, D, A164137Polynomial.C, Dt, zp, zm, z, t, dt, Derivation.leibniz,
       Derivation.leibniz_pow, smul_eq_mul]; ring
@@ -386,10 +340,8 @@ private lemma ode :
   have dtF : dt f = Nt t zp*i+n*(-i^2*Dt t zp zm) := by
     rw [nf, Derivation.leibniz, smul_eq_mul, smul_eq_mul, ii, dtD, dtN]; ring
   have lx : lift (X:PowerSeries ℚ) = t := by simp [lift,t]
-  have uv : U t = lift (U (X:PowerSeries ℚ)) := by simp [U,lx,map_ofNat]
-  have vv : V t = lift (V (X:PowerSeries ℚ)) := by simp [V,lx,map_ofNat]
-  have eU : e (U t) = 0 := by rw [uv,e_lift]
-  have eV : e (V t) = 0 := by rw [vv,e_lift]
+  have eU : e (U t) = 0 := by rw [show U t = lift (U X) by simp [U,lx,map_ofNat],e_lift]
+  have eV : e (V t) = 0 := by rw [show V t = lift (V X) by simp [V,lx,map_ofNat],e_lift]
   have eqQ : e ((U t*zm+V t)*i) = (-U t*zm)*i+(U t*zm+V t)*(-i^2*Dz t zp zm) := by
     simp only [e_mul, map_add, eU, eV, zm, e_zm, zero_mul, zero_add, add_zero, eii, eD]; ring
   have cert := A164137Polynomial.certificate t zp zm z_mul

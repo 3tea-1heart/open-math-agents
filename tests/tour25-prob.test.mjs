@@ -82,7 +82,9 @@ test("/programs/<source>: a solved open problem is confirmed, still under review
   assert.deepEqual(openSolvedCounts(ps, new Set(["wrong", "old", "k", "w"])), { confirmed: 0, review: 0 });
   assert.deepEqual(openSolvedCounts(ps, new Set()), { confirmed: 0, review: 0 });
   const src = read("app/programs/[source]/page.tsx");
-  assert.match(src, /const openSolved = openSolvedCounts\(ps, solvedSet\);/);
+  // (counted with what is settled on main too, display only, as /programs and /board: lib/onmainset.ts solvedWithMain)
+  assert.match(src, /const listed = await solvedWithMain\(solvedSet\);/);
+  assert.match(src, /const openSolved = openSolvedCounts\(ps, listed\);/);
   assert.match(src, /<div className="n" \{\.\.\.num\(solvedHere\)\} \/><div className="l" \{\.\.\.tx\(\.\.\.solvedHereText\(openSolved\.confirmed, openSolved\.review\)\)\} \/>/);
   assert.doesNotMatch(src, /\(\{open\} open\)|t\.solved\.open/);
   assert.doesNotMatch(src, /className="n">\{(?:ps\.length|t\.left|solvedHere)/);

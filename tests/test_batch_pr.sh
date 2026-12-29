@@ -870,6 +870,53 @@ run || fail "race: $(tail -5 "$fx/err")"
 unset -f sleep; rm -f "$fx/origin.git/hooks/pre-receive"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) != "$main0" && $(cat "$fx/races") == 3 ]] || fail "race: races $(cat "$fx/races" 2>/dev/null)"
 grep -q 'push 1 refused' "$fx/err" && grep -q 'push 2 refused' "$fx/err" || fail "race not logged"
+# 15b. A push whose answer is lost and that GitHub takes later: what landed is credited and reported as merged, never as
+# "landed from another pull request" or as a refused push; for a batch alone and for a group.
+mkdir -p "$fx/late"; real_git=$(command -v git)
+cat > "$fx/late/git" <<EOF
+#!/usr/bin/env bash
+if [[ " \$* " == *" push "* && \${!#} == *:refs/heads/main ]]; then
+  n=\$(( \$(cat "$fx/late.n" 2>/dev/null || echo 0) + 1 )); echo "\$n" > "$fx/late.n"
+  "$real_git" "\${@:1:\$#-1}" "\$(cut -d: -f1 <<< "\${!#}"):refs/late/\$n"; echo "fatal: the remote end hung up unexpectedly" >&2; exit 128
+fi
+exec "$real_git" "\$@"
+EOF
+chmod +x "$fx/late/git"
+# late <pushes sent when it lands> <the one that lands> <sleeps in between> <command>: every push's answer is lost
+late() {
+  local at=$1 which=$2 after=$3; shift 3; rm -f "$fx/late.n" "$fx/late.s"
+  eval "sleep() { [[ \$(cat '$fx/late.n' 2>/dev/null) == $at ]] || { [[ $at -gt 5 ]] || command sleep 1; return 0; }
+    echo x >> '$fx/late.s'; (( \$(wc -l < '$fx/late.s') != $after )) || '$real_git' --git-dir='$fx/origin.git' update-ref refs/heads/main refs/late/$which; }"
+  export -f sleep; local rc=0; PATH="$fx/late:$PATH" "$@" || rc=$?; unset -f sleep; return "$rc"
+}
+landed_late() {  # <what> <comment> <"n merged in"> <commit>
+  [[ $(jq -r .body "$2") == *"$3 merged in $4"* ]] && ! jq -r .body "$2" | grep -qE 'another pull request|refused the push' ||
+    fail "$1: $(jq -r .body "$2" | head -8) // $(tail -4 "$fx/err")"
+  [[ ! -e $fx/closed ]] || fail "$1: closed as having nothing left"
+  grep -q " $4\$" "$fx/credits.log" || fail "$1: not credited"
+}
+main_at() { git --git-dir="$fx/origin.git" rev-parse "$1"; }
+for c in "2 1 1 the first of two pushes" "20 20 2 the last push, after the last try"; do
+  read -r at which after what <<< "$c"
+  setup; late "$at" "$which" "$after" run || fail "late, alone, $what: $(tail -5 "$fx/err")"
+  [[ $(main_at main) == "$(main_at "refs/late/$which")" ]] || fail "late, alone, $what: not on main, or another push after it"
+  landed_late "late, alone, $what" "$fx/comment.json" 3 "$(main_at main)"
+done
+for c in "1 1 1 its only push" "20 20 2 the last push, after the last try"; do
+  read -r at which after what <<< "$c"
+  setup; rm -f "$fx/comment.8.json"; git -C "$fx/seed" checkout -q -b batch15b main
+  echo "eight" > "$fx/seed/statements/eight.lean"
+  git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch15b && git -C "$fx/seed" push -q "file://$fx/origin.git" "HEAD:refs/pull/8/head"
+  jq -n --arg h "$(git -C "$fx/seed" rev-parse HEAD)" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Bob"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
+  printf '7 Alice\n8 Bob\n' > "$fx/search.txt"
+  late "$at" "$which" "$after" env WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=10 BATCH_IDLE_SLEEP=1 \
+    bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "late group, $what: $(tail -5 "$fx/err")"
+  rm -f "$fx/search.txt"; tip=$(main_at main)
+  [[ $tip == "$(main_at "refs/late/$which")" ]] || fail "late group, $what: not on main, or another push after it"
+  landed_late "late group, $what, #7" "$fx/comment.json" 3 "$(main_at "$tip^1")"
+  landed_late "late group, $what, #8" "$fx/comment.8.json" 1 "$tip"
+  git -C "$fx/seed" checkout -q batch
+done
 # 16. The head moves between landing attempts: nothing lands and the pull request stays open.
 setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
 printf '#!/bin/sh\necho "cannot lock ref refs/heads/main: is at 1111 but expected 2222" >&2; exit 1\n' > "$fx/origin.git/hooks/pre-receive"

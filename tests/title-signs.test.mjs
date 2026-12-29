@@ -64,7 +64,7 @@ test("pages write names and states as the lists do", () => {
   // A solution report takes precedence over a reading pause. Neither one invites a proof.
   const page = src("app/p/[id]/page.tsx");
   assert.match(page, /const reported = actionable && \(!stop \|\| stopOfStatement\(stop\)\) && \(\(await soft\(reportedIds\(\), null, 3_000\)\) \?\? \[\]\)\.includes\(id\)/);
-  assert.match(page, /invited = actionable && !stop && !reported;/);
+  assert.match(page, /invited = actionable && \(!stop \|\| stop\.kind === "unread"\) && !reported;/);
   assert.match(page, /\{stop && stopOfStatement\(stop\) && !reported && \(/);
   assert.match(page, /\{reported && <p className="callout"><b \{\.\.\.tx\("Reported solved elsewhere, being checked"\)\} \/> · <span \{\.\.\.tx\("Someone sent a link to a solution published elsewhere\. It is not confirmed yet/);
   // /vote#field: the row is on the page before it is scrolled to

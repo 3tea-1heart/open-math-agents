@@ -82,12 +82,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267468.main := by
       rw [ih]
       ring
   refine ⟨?_, ?_⟩
-  · have hd : (((1 - X) * (1 - 2 * X) * (1 - 3 * X) * (1 - 4 * X) * (1 - 5 * X) ^ 2 * (1 - 6 * X)) : ℚ⟦X⟧) =
-        1 - 26*X^1 + 280*X^2 - 1610*X^3 + 5299*X^4 - 9884*X^5 + 9540*X^6 - 3600*X^7 := by ring
-    rw [hd]
+  · rw [mul_comm X]
+    ring_nf
     ext (_|_|_|_|_|_|_|_|j) <;>
-      simp [pow_succ,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,coeff_succ_X_mul,
-        coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _),hq] <;> ring
+      simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X, Nat.add_comm 1, a1, hq] <;> ring
   · intro n hn
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 1 ≤ n)
     have h6 : (6 : ℚ) ^ (m + 1) = 2 ^ (m + 1) * 3 ^ (m + 1) := by

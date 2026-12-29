@@ -55,50 +55,12 @@ private def M : Matrix (Fin 10) (Fin 10) ℤ :=
     0, -1, 0, 0, 0, 0, 0, 0, 2, 0; 0, 0, 0, 0, 0, 0, 0, 0, 0, 1; 0, 0, -1, 0, 0, 0, 0, -3, 0, 2;
     0, 0, 0, -1, 0, 0, 0, 0, -3, 0]
 
-private def M2 : Matrix (Fin 10) (Fin 10) ℤ :=
-  !![0, 0, 0, 0, 0, 0, 0, 1, 0, 0; 0, 0, 0, 0, 0, 0, 0, 0, 1, 0; 0, -1, 0, 0, 0, 0, 0, 0, 2, 0;
-    0, -2, 0, 0, -1, 0, 0, 3, 4, 0; 0, 0, 0, 0, 0, 0, 0, 0, 0, 1; 0, 0, -1, 0, 0, 0, 0, -3, 0, 2;
-    0, 0, -2, 0, 0, -1, 0, -6, 0, 4; 0, 0, 0, -1, 0, 0, 0, 0, -3, 0; 0, 0, 0, -2, 0, 0, -1, 0, -6, -3;
-    1, 0, 3, 0, -3, 0, -2, 9, 0, -6]
-
-private def M4 : Matrix (Fin 10) (Fin 10) ℤ :=
-  !![0, 0, 0, -1, 0, 0, 0, 0, -3, 0; 0, 0, 0, -2, 0, 0, -1, 0, -6, -3; 0, 0, 0, -4, 0, 0, -2, 0, -13, -6;
-    0, 0, 0, -11, 0, 0, -4, 0, -35, -13; 1, 0, 3, 0, -3, 0, -2, 9, 0, -6; 2, 1, 6, 3, -6, 0, -4, 18, 7, -12;
-    4, 2, 13, 6, -12, 0, -8, 39, 14, -26; 0, 2, 0, 6, 1, 0, 3, -3, 14, 9; -3, 4, -7, 12, 11, 1, 12, -27, 28, 32;
-    -6, -3, -14, -9, 18, 2, 12, -41, -21, 25]
-
-private def M8 : Matrix (Fin 10) (Fin 10) ℤ :=
-  !![9, -12, 21, -25, -33, -3, -32, 81, -49, -83; 32, -17, 71, -29, -108, -12, -92, 246, -49, -215;
-    67, -38, 149, -70, -227, -25, -196, 519, -126, -462; 167, -109, 375, -206, -571, -61, -500, 1322, -378, -1198;
-    25, 32, 49, 83, -66, -12, -29, 114, 182, -17; 29, 92, 49, 215, -55, -17, 13, 39, 449, 148;
-    70, 196, 126, 462, -143, -38, 9, 151, 969, 267; -83, 29, -182, 17, 274, 32, 215, -612, -19, 478;
-    -215, -13, -449, -148, 674, 92, 479, -1402, -435, 937; -17, -215, 19, -478, -32, 29, -148, 331, -972, -650]
-
-private def M16 : Matrix (Fin 10) (Fin 10) ℤ :=
-  !![-1000, 15250, -7023, 33938, 9250, -1543, 16058, -41432, 69042, 60409;
-    -16058, 31772, -45159, 60853, 63424, 2227, 64511, -182770, 112710, 189860;
-    -30573, 69849, -89046, 136956, 124491, 3015, 131249, -369477, 257815, 395778;
-    -70396, 186991, -213219, 374726, 297095, 3673, 325922, -909613, 715733, 1006721;
-    -33938, -16058, -69042, -60409, 100814, 15250, 60853, -197876, -150654, 96652;
-    -60853, -64511, -112710, -189860, 166501, 31772, 76547, -274706, -438331, 42650;
-    -136956, -131249, -257815, -395778, 380295, 69849, 184866, -648954, -921821, 146153;
-    60409, -60853, 150654, -96652, -215165, -16058, -189860, 552776, -153000, -499184;
-    189860, -76547, 438331, -42650, -630433, -64511, -492430, 1481494, 56916, -1151368;
-    96652, 189860, 153000, 499184, -229547, -60853, -42650, 243835, 1101774, 246776]
-
 set_option maxHeartbeats 8000000 in
 private theorem hcert :
     M ^ 19 = (1526 : ℤ) • 1 - (4075 : ℤ) • M - (4983 : ℤ) • M ^ 2 + (18603 : ℤ) • M ^ 3 +
       (753 : ℤ) • M ^ 4 - (28737 : ℤ) • M ^ 5 + (11732 : ℤ) • M ^ 6 + (1552 : ℤ) • M ^ 7 -
       (25 : ℤ) • M ^ 8 + (5336 : ℤ) • M ^ 9 := by
-  have h2 : M ^ 2 = M2 := by decide
-  have h4 : M ^ 4 = M4 := by rw [show (4 : ℕ) = 2 * 2 by decide, pow_mul, h2]; decide
-  have h8 : M ^ 8 = M8 := by rw [show (8 : ℕ) = 4 * 2 by decide, pow_mul, h4]; decide
-  have h16 : M ^ 16 = M16 := by rw [show (16 : ℕ) = 8 * 2 by decide, pow_mul, h8]; decide
-  have h : M16 * M2 * M = (1526 : ℤ) • 1 - (4075 : ℤ) • M - (4983 : ℤ) • M2 + (18603 : ℤ) • (M2 * M) +
-      (753 : ℤ) • M4 - (28737 : ℤ) • (M4 * M) + (11732 : ℤ) • (M4 * M2) + (1552 : ℤ) • (M4 * M2 * M) -
-      (25 : ℤ) • M8 + (5336 : ℤ) • (M8 * M) := by decide
-  simp only [← h2, ← h4, ← h8, ← h16, ← pow_add, ← pow_succ] at h; exact h
+  decide +kernel
 
 private theorem err_stride (n : ℕ) :
     err (n + 19) = 1526 * err n - 4075 * err (n + 1) - 4983 * err (n + 2) + 18603 * err (n + 3) +
@@ -130,7 +92,7 @@ private theorem err_bound (n : ℕ) : -9 * u n ≤ 4 * err n ∧ 4 * err n ≤ 9
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases h : n < 19
-    · interval_cases n <;> norm_num [err, u, b]
+    · interval_cases n <;> decide +kernel
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 19 := ⟨n - 19, by omega⟩
     obtain ⟨l0, r0⟩ := ih k (by omega); obtain ⟨l1, r1⟩ := ih (k + 1) (by omega)
     obtain ⟨l2, r2⟩ := ih (k + 2) (by omega); obtain ⟨l3, r3⟩ := ih (k + 3) (by omega)
@@ -163,8 +125,8 @@ private theorem a_eq_b (n : ℕ) : (a n : ℤ) = b n := by
     rw [Int.ediv_eq_iff_of_pos (by omega), mul_comm (b (k + 2))]; exact ⟨by omega, by omega⟩
 
 theorem main_proof : type_of% @OMA.S_oeis_a278764.main := by
-  refine ⟨fun n hn => ?_, ?_⟩
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
+  constructor
+  · rintro (_|_|_|_|_|_|k) hn <;> try omega
     simp only [a_eq_b]; rfl
   · simp only [a_eq_b]
     rw [show ((1 - X) * (1 - 2 * X - 3 * X ^ 3 - X ^ 5) : ℤ⟦X⟧) =
@@ -176,15 +138,9 @@ theorem main_proof : type_of% @OMA.S_oeis_a278764.main := by
     by_cases h : n < 6
     · interval_cases n <;> norm_num [b]
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
-    simp only [if_pos (show 1 ≤ k + 6 by omega), if_pos (show 2 ≤ k + 6 by omega),
-      if_pos (show 3 ≤ k + 6 by omega), if_pos (show 4 ≤ k + 6 by omega),
-      if_pos (show 5 ≤ k + 6 by omega), if_pos (show 6 ≤ k + 6 by omega),
-      if_neg (show k + 6 ≠ 0 by omega), if_neg (show k + 6 ≠ 1 by omega),
-      if_neg (show k + 6 ≠ 2 by omega), if_neg (show k + 6 ≠ 3 by omega),
-      if_neg (show k + 6 ≠ 4 by omega), if_neg (show k + 6 ≠ 5 by omega)]
-    change b (k + 6) - 3 * b (k + 5) + 2 * b (k + 4) - 3 * b (k + 3) + 3 * b (k + 2) - b (k + 1) + b k = _
-    have : b (k + 6) = 3 * b (k + 5) - 2 * b (k + 4) + 3 * b (k + 3) - 3 * b (k + 2) + b (k + 1) - b k := rfl
-    omega
+    simp (disch := omega) only [if_pos,if_neg,Nat.add_sub_assoc,Nat.reduceSub,Nat.add_zero]
+    rw [b.eq_7 k]
+    ring
 
 end OMA.P_oeis_a278764
 

@@ -35,12 +35,18 @@ for (const name of ["README.md", "evaluate.py", "protocol.md", "snapshot.py", "c
 const invalidCursor = await fetch(BASE + "/api/pending?handle=somebody&view=open-rejections&before=0");
 ok("open rejection pages require a positive PR cursor", invalidCursor.status === 400 && (await invalidCursor.json()).error === "bad_request");
 
-const sample = async (q) => (await api(`/api/problems?limit=1&${q}`)).items[0].id;
+// A page of each kind. The lists without a Lean statement can run dry (the Wikipedia one did on 28 December): no page then.
+const sample = async (q) => {
+  const { total, items } = await api(`/api/problems?limit=1&${q}`);
+  if (q.startsWith("kind=unformalized") && total === 0) return null;
+  return items[0].id;
+};
 const pages = ["/", "/map", "/board", "/programs", "/programs/Erd%C5%91s%20Problems", "/solved", "/contributors", "/feed", "/calendar", "/live", "/live/status", "/live/queue",
   "/research", "/graveyard", "/status", "/news", "/news/board-open", "/papers", "/papers/how", "/papers/wanted", "/review", "/letters", "/sponsors", "/prizes", "/support", "/verify", "/join", "/a/somebody"];
 for (const q of ["kind=open", "kind=known", "kind=warmup", "kind=unformalized&source=Wikipedia%20list%20(not%20formalized)",
   "kind=unformalized&source=OEIS%20conjectures%20(not%20formalized)", "kind=unformalized&source=MathOverflow%20(not%20formalized)"]) {
-  pages.push(`/p/${encodeURIComponent(await sample(q))}`);
+  const id = await sample(q);
+  if (id) pages.push(`/p/${encodeURIComponent(id)}`);
 }
 
 import fs from "node:fs";

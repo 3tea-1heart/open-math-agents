@@ -1,83 +1,47 @@
 import OMAReductions.R_mo_509825_R1_H2_R1_H2_R1_H2_R1
 
+-- Step mo-509825.R1.H2.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction mo-509825.R1.H2.R1.H2.R1.H2.R1
 -- Credit: @vavo
+-- H1 := ∀ n : ℕ, 1450 < n → n ≤ 1750 → ∃ a b : ℕ, 0 < a ∧ a < n ∧ 0 < b ∧ b < n ∧ (a, b) ≠ (1, 1) ∧ (a * n + b).Prime ∧ (b * n + a).Prime
+namespace OMA.mo509825s22
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 390625. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with ((h | h) | h) | h <;> exact G h1 h
+/-- Row test: a bounded search for the witness. -/
+def r (n : ℕ) : Bool :=
+  (List.range 89).any fun d =>
+    Nat.blt (0) ((1)) && Nat.blt ((1)) (n) && Nat.blt (0) ((d + 2)) && Nat.blt ((d + 2)) (n) && (((1), (d + 2))) != ((1, 1)) && pb ((1) * n + (d + 2)) && pb ((d + 2) * n + (1))
 
-private def witnesses : List (ℕ × ℕ) :=
-  [ (1,2), (7,17), (1,6), (9,13), (1,4), (3,5), (2,3), (5,7),
-    (1,12), (1,11), (2,5), (1,9), (5,6), (7,11), (4,7), (1,5),
-    (1,4), (5,9), (1,2), (11,13), (3,10), (1,9), (4,5), (1,9),
-    (1,8), (1,7), (1,6), (9,11), (4,7), (1,3), (1,2), (1,5),
-    (2,3), (9,11), (1,2), (3,5), (1,6), (1,11), (6,7), (1,9),
-    (8,13), (7,13), (4,9), (5,7), (1,4), (5,7), (2,5), (5,9),
-    (6,7), (7,13), (3,4), (5,13), (2,5), (3,5), (3,8), (1,17),
-    (1,4), (5,9), (1,2), (3,17), (10,11), (1,11), (3,8), (3,5),
-    (2,7), (1,7), (4,5), (1,5), (3,4), (1,3), (4,7), (5,11),
-    (4,9), (5,19), (1,6), (3,13), (4,5), (5,9), (4,5), (1,13),
-    (3,10), (1,21), (5,8), (1,9), (1,8), (1,7), (2,5), (1,5),
-    (1,10), (1,3), (1,2), (5,7), (3,8), (3,5), (13,16), (1,3),
-    (1,6), (1,5), (1,4), (1,3), (2,7), (3,7), (1,6), (13,17),
-    (1,4), (5,9), (10,11), (3,5), (2,3), (1,19), (3,8), (5,7),
-    (7,8), (1,7), (1,6), (5,11), (2,3), (5,13), (8,17), (1,13),
-    (6,7), (1,11), (1,6), (7,9), (1,4), (1,3), (1,6), (7,13),
-    (1,4), (3,11), (1,2), (5,9), (2,3), (5,7), (3,4), (5,19),
-    (7,8), (1,9), (4,5), (1,7), (1,6), (7,15), (1,4), (1,3),
-    (1,2), (1,13), (1,4), (3,5), (1,10), (1,9), (6,7), (1,5),
-    (1,6), (1,3), (1,4), (1,7), (1,6), (1,19), (1,10), (1,3),
-    (4,5), (1,15), (1,6), (1,7), (6,7), (1,5), (1,4), (3,7),
-    (5,6), (7,11), (4,7), (1,5), (2,5), (3,5), (1,2), (5,17),
-    (9,14), (1,9), (1,8), (1,7), (1,6), (1,5), (2,5), (1,3),
-    (1,2), (9,13), (3,8), (1,19), (8,9), (7,9), (4,5), (3,7),
-    (4,5), (5,11), (3,8), (3,5), (2,5), (9,19), (3,4), (1,7),
-    (3,4), (9,11), (5,8), (3,5), (2,3), (1,7), (2,5), (1,5),
-    (1,4), (1,7), (1,2), (1,5), (1,4), (1,3), (1,2), (1,3),
-    (3,8), (7,23), (3,4), (3,13), (4,7), (3,5), (4,9), (11,13),
-    (2,9), (3,11), (2,5), (1,15), (2,3), (1,13), (3,8), (1,11),
-    (4,5), (5,9), (11,18), (7,11), (1,10), (5,7), (4,7), (1,7),
-    (5,6), (1,5), (2,3), (9,13), (1,2), (3,13), (2,13), (1,11),
-    (4,7), (3,7), (5,8), (9,11), (5,6), (1,5), (3,4), (1,3),
-    (4,5), (9,11), (7,8), (7,17), (5,8), (13,15), (5,8), (3,5),
-    (2,3), (1,5), (1,4), (5,9), (4,7), (3,7), (2,7), (5,13),
-    (2,3), (3,7), (4,11), (13,15), (7,12), (1,5), (2,3), (3,7),
-    (1,2), (1,15), (3,10), (5,7), (4,7), (1,5), (1,4), (1,9),
-    (4,5), (1,13), (3,4), (3,5), (4,5), (1,3), (1,2), (5,7),
-    (2,5), (1,5), (1,4), (9,11) ]
-
-private def primeCheck (v : ℕ) : Bool :=
-  decide (2 ≤ v ∧ v < 500^2 ∧ Nat.gcd v (Nat.factorial 500) = 1)
-
-private theorem sound {v : ℕ} (h : primeCheck v = true) : v.Prime := by
-  unfold primeCheck at h
-  obtain ⟨hl,hu,hg⟩ := of_decide_eq_true h
-  by_contra bad
-  have hsq := Nat.minFac_sq_le_self (by omega : 0 < v) bad
-  have hb : v.minFac ≤ 500 := by
-    by_contra hgt
-    have := Nat.pow_le_pow_left (show 500 ≤ v.minFac by omega) 2
-    omega
-  have hp := Nat.minFac_prime (show v ≠ 1 by omega)
-  have hd := Nat.dvd_gcd (Nat.minFac_dvd v) (Nat.dvd_factorial hp.pos hb)
-  rw [hg, Nat.dvd_one] at hd
-  exact hp.ne_one hd
-
-private def valid (i : ℕ) : Bool :=
-  let (a,b) := witnesses.getD i (0,0)
-  let n := 1451+i
-  decide (0 < a ∧ a < b ∧ b < n) && primeCheck (a*n+b) && primeCheck (b*n+a)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 5000000 in
-private theorem checked : (List.range 300).all valid = true := by
+lemma T0 : ((List.range 300).all fun k => r (1451 + k)) = true := by
   decide +kernel
+lemma T (n : ℕ) (h1 : 1451 ≤ n) (h2 : n < 1751) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
+end OMA.mo509825s22
+
+open OMA.mo509825s22 in
 theorem OMA.solution : OMA.R_mo_509825_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro n lo hi
-  obtain ⟨i,hi',rfl⟩ : ∃ i : ℕ, i < 300 ∧ n = 1451+i :=
-    ⟨n-1451, by omega, by omega⟩
-  have h := List.all_eq_true.mp checked i (List.mem_range.mpr hi')
-  unfold valid at h
-  generalize witnesses.getD i (0,0) = p at h
-  obtain ⟨a,b⟩ := p
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨ha,hab,hb⟩,h₁⟩,h₂⟩ := h
-  exact ⟨a,b,ha,hab.trans hb,ha.trans hab,hb,by intro e; cases e; omega,
-    sound h₁,sound h₂⟩
+  intro n h1 h2
+  have hr := T n (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, bne_iff_ne, ne_eq] at hr
+  obtain ⟨d, -, ⟨⟨⟨⟨⟨⟨c0, c1⟩, c2⟩, c3⟩, c4⟩, c5⟩, c6⟩⟩ := hr
+  exact ⟨1, d + 2, c0, c1, c2, c3, c4, L c5, L c6⟩

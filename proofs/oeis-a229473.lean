@@ -1,499 +1,195 @@
 import OMAStatements.S_oeis_a229473
 
-namespace OMA.P_oeis_a229473
+open OMA.S_oeis_a229473 PowerSeries Finset
+private abbrev R := Fin 2 → Fin 4
 
-open OMA.S_oeis_a229473
+-- m is the first unused color. Consume one position at a time.
+private def legal (n m : ℕ) (f : ℕ → ℕ) :=
+  ∀ i < n, ∀ v < f i, v < m ∨ ∃ j < i, f j = v
 
-private def stepErr (p0 p1 c0 c1 : Fin 4) : ℕ :=
-  (if c0 = c1 then 1 else 0) + (if p0 = c0 then 1 else 0) + (if p1 = c1 then 1 else 0) + (if p1 = c0 then 1 else 0)
+private instance (n m : ℕ) (f : ℕ → ℕ) : Decidable (legal n m f) := by
+  unfold legal
+  infer_instance
 
-private def dp : ℕ → Bool → ℕ → ℕ
-  | 0, _, _ => 0
-  | 1, true, 1 => 4
-  | 1, false, 0 => 12
-  | 1, _, _ => 0
-  | n + 1, false, 0 => 4 * dp n false 0
-  | n + 1, false, 1 => 7 * dp n false 0 + 4 * dp n false 1 + 6 * dp n true 1
-  | n + 1, true, 1 => 2 * dp n false 0
-  | _ + 1, _, _ => 0
+private lemma digit (n m : ℕ) (f : ℕ → ℕ) :
+    legal (n+1) m f ↔ f 0 ≤ m ∧ legal n (max m (f 0 + 1)) (fun i => f (i+1)) := by
+  constructor
+  · intro h
+    constructor
+    · by_contra! e
+      simpa using h 0 (by omega) m e
+    · intro i hi v hv
+      rcases h (i+1) (by omega) v hv with e | ⟨_|j,b,e⟩
+      · left; omega
+      · left; omega
+      · exact Or.inr ⟨j,by omega,e⟩
+  · rintro ⟨a,h⟩ (_|i) hi v hv
+    · left; omega
+    rcases h i (by omega) v hv with e | ⟨j,b,e⟩
+    · by_cases b : v < m
+      · exact Or.inl b
+      · exact Or.inr ⟨0,by omega,by omega⟩
+    · exact Or.inr ⟨j+1,by omega,e⟩
 
-private lemma dp_true_zero (n : ℕ) : dp n true 0 = 0 := by
+private def readAt {n : ℕ} (A : Fin n → R) (i : ℕ) : ℕ :=
+  if h : i < 2 * n then (A ⟨i / 2,by omega⟩ ⟨i % 2,by omega⟩).val else 0
+
+private lemma major (n : ℕ) (A : Fin n → R) :
+    isRowMajor n A ↔ legal (2*n) 0 (readAt A) := by
+  constructor
+  · intro h i hi v hv
+    rw [readAt,dif_pos hi] at hv
+    obtain ⟨j,b,e⟩ := h ⟨i,hi⟩ v hv
+    exact Or.inr ⟨j.val,b,by simpa [readAt,j.isLt] using e⟩
+  · intro h i v hv
+    rcases h i.val i.isLt v (by simpa [readAt,i.isLt] using hv) with a | ⟨j,b,e⟩
+    · omega
+    · have u := b.trans i.isLt
+      exact ⟨⟨j,u⟩,b,by simpa [readAt,u] using e⟩
+
+private lemma read_step {n : ℕ} (x : R) (A : Fin n → R) (i : ℕ) :
+    readAt (Fin.cons x A) (i+2) = readAt A i := by
+  unfold readAt
+  split_ifs with h g g
+  · have r : (⟨(i+2)/2,by omega⟩ : Fin (n+1)) = (⟨i/2,by omega⟩ : Fin n).succ :=
+      Fin.ext (by simp)
+    rw [r,Fin.cons_succ]
+    congr 2
+    exact Fin.ext (by simp)
+  all_goals first | rfl | omega
+
+private abbrev fit (m : ℕ) (x : R) := (x 0).val ≤ m ∧ (x 1).val ≤ (max m ((x 0).val+1))
+private def addColor (m : ℕ) (x : R) := (max (max m ((x 0).val+1)) ((x 1).val+1))
+
+private lemma legal_step {n : ℕ} (m : ℕ) (x : R) (A : Fin n → R) :
+    legal (2*(n+1)) m (readAt (Fin.cons x A)) ↔ fit m x ∧ legal (2*n) (addColor m x) (readAt A) := by
+  rw [Nat.mul_succ,digit,digit]
+  have e : (fun i => readAt (Fin.cons x A) (i+2)) = readAt A := funext (read_step x A)
+  rw [e]
+  simp only [fit, addColor, and_assoc]
+  have h0 : readAt (Fin.cons x A) 0 = (x 0).val := by
+    rw [readAt,dif_pos (by omega)]
+    exact congrArg (fun f : R => (f 0).val) (Fin.cons_zero (α := fun _ => R) x A)
+  have h1 : readAt (Fin.cons x A) 1 = (x 1).val := by
+    rw [readAt,dif_pos (by omega)]
+    exact congrArg (fun f : R => (f 1).val) (Fin.cons_zero (α := fun _ => R) x A)
+  rw [h0,h1]
+
+private def inside (x : R) : ℕ := if x 0 = x 1 then 1 else 0
+private def gap (p : Option R) (x : R) : ℕ :=
+  match p with
+  | none => 0
+  | some y => (if y 0 = x 0 then 1 else 0) + (if y 1 = x 1 then 1 else 0) + (if y 1 = x 0 then 1 else 0)
+
+private def cost (p : Option R) (x : R) := inside x + gap p x
+private def errors {n : ℕ} (p : Option R) (A : Fin n → R) :=
+  mistakes n A + if h : 0 < n then gap p (A ⟨0,h⟩) else 0
+
+private lemma err {n : ℕ} (A : Fin (n+1) → R) : mistakes (n+1) A =
+    (∑ i, inside (A i)) + ∑ j : Fin n, gap (some (A j.castSucc)) (A j.succ) := rfl
+
+private lemma err_step {n : ℕ} (p : Option R) (x : R) (A : Fin n → R) :
+    errors p (Fin.cons x A) = cost p x + errors (some x) A := by
   cases n with
-  | zero => rfl
-  | succ m => cases m <;> rfl
+  | zero =>
+    have h : mistakes 0 A = 0 := by simp [mistakes]
+    simp [errors, h, err, cost]
+  | succ n =>
+    simp only [errors, err, cost, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
+      Fin.castSucc_zero, ← Fin.succ_castSucc, Nat.succ_pos, dif_pos]
+    change _ + gap p x = _ + (_ + gap (some x) (A 0))
+    omega
 
-private lemma dp_closed (m : ℕ) :
-    dp (m + 3) false 0 = 192 * 4 ^ m ∧
-    dp (m + 3) false 1 = (480 * m + 912) * 4 ^ m ∧
-    dp (m + 3) true 1 = 96 * 4 ^ m := by
-  induction m with
-  | zero => decide
-  | succ m ih =>
-    obtain ⟨h0, h1, h2⟩ := ih
-    refine ⟨?_, ?_, ?_⟩ <;> (simp only [show m + 1 + 3 = (m + 3) + 1 by omega, dp, h0, h1, h2]; ring)
+private def count (n : ℕ) (p : Option R) (m k : ℕ) :=
+  ∑ A : Fin n → R, if legal (2*n) m (readAt A) ∧ errors p A = k then 1 else 0
 
-private lemma mistakes_succ (n : ℕ) (hn : 1 ≤ n) (A : Fin (n + 1) → Fin 2 → Fin 4) :
-    mistakes (n + 1) A = mistakes n (fun r => A r.castSucc) +
-      stepErr (A ⟨n - 1, by omega⟩ 0) (A ⟨n - 1, by omega⟩ 1) (A (Fin.last n) 0) (A (Fin.last n) 1) := by
-  unfold mistakes stepErr
-  have h1 : (∑ r : Fin (n + 1), if A r 0 = A r 1 then 1 else 0) =
-      (∑ r : Fin n, if A r.castSucc 0 = A r.castSucc 1 then 1 else 0) +
-      (if A (Fin.last n) 0 = A (Fin.last n) 1 then 1 else 0) := Fin.sum_univ_castSucc _
-  have h2 : (∑ r : Fin (n + 1 - 1),
-      ((if A ⟨r.1, by omega⟩ 0 = A ⟨r.1 + 1, by omega⟩ 0 then 1 else 0) +
-    (if A ⟨r.1, by omega⟩ 1 = A ⟨r.1 + 1, by omega⟩ 1 then 1 else 0) +
-    (if A ⟨r.1, by omega⟩ 1 = A ⟨r.1 + 1, by omega⟩ 0 then 1 else 0))) =
-      (∑ r : Fin (n - 1),
-        ((if A (⟨r.1, by omega⟩ : Fin n).castSucc 0 = A (⟨r.1 + 1, by omega⟩ : Fin n).castSucc 0 then 1 else 0) +
-    (if A (⟨r.1, by omega⟩ : Fin n).castSucc 1 = A (⟨r.1 + 1, by omega⟩ : Fin n).castSucc 1 then 1 else 0) +
-    (if A (⟨r.1, by omega⟩ : Fin n).castSucc 1 = A (⟨r.1 + 1, by omega⟩ : Fin n).castSucc 0 then 1 else 0))) +
-      ((if A ⟨n - 1, by omega⟩ 0 = A (Fin.last n) 0 then 1 else 0) +
-       (if A ⟨n - 1, by omega⟩ 1 = A (Fin.last n) 1 then 1 else 0) + (if A ⟨n - 1, by omega⟩ 1 = A (Fin.last n) 0 then 1 else 0)) := by
-    have heq_n : n + 1 - 1 = (n - 1) + 1 := by omega
-    rw [show (∑ r : Fin (n + 1 - 1), ((if A ⟨r.1, by omega⟩ 0 = A ⟨r.1 + 1, by omega⟩ 0 then 1 else 0) +
-    (if A ⟨r.1, by omega⟩ 1 = A ⟨r.1 + 1, by omega⟩ 1 then 1 else 0) +
-    (if A ⟨r.1, by omega⟩ 1 = A ⟨r.1 + 1, by omega⟩ 0 then 1 else 0))) =
-        ∑ r : Fin ((n - 1) + 1),
-          ((if A ⟨r.1, by omega⟩ 0 = A ⟨r.1 + 1, by omega⟩ 0 then 1 else 0) +
-    (if A ⟨r.1, by omega⟩ 1 = A ⟨r.1 + 1, by omega⟩ 1 then 1 else 0) +
-    (if A ⟨r.1, by omega⟩ 1 = A ⟨r.1 + 1, by omega⟩ 0 then 1 else 0)) by
-      refine Fintype.sum_equiv (finCongr heq_n) _ _ fun r => rfl]
-    rw [Fin.sum_univ_castSucc]
-    congr 1
-    have e1 : (⟨(Fin.last (n - 1)).1, by omega⟩ : Fin (n + 1)) = ⟨n - 1, by omega⟩ := Fin.ext (by simp [Fin.last])
-    have e2 : (⟨(Fin.last (n - 1)).1 + 1, by omega⟩ : Fin (n + 1)) = Fin.last n := Fin.ext (by simp [Fin.last]; omega)
-    simp only [e1, e2]
-  dsimp only; rw [h1, h2]; omega
+-- Normalize the two natural-number arguments of a repeated lookup.
+private def getN (f : ℕ → ℕ) (i : ℕ) := i.casesOn (motive := fun _ => ℕ) (f 0) (fun j => f j.succ)
+private lemma getN_eq (f : ℕ → ℕ) (i : ℕ) : getN f i = f i := by cases i <;> rfl
 
-private lemma step_card (p0 p1 : Fin 4) (eq : Bool) (de : ℕ) (hde : de ≤ 1) :
-    Fintype.card {c : Fin 2 → Fin 4 // (decide (c 0 = c 1)) = eq ∧ stepErr p0 p1 (c 0) (c 1) = de} =
-    if p0 = p1 then
-      (if eq = false ∧ de = 1 then 3 else if eq = true ∧ de = 1 then 3 else if eq = false ∧ de = 0 then 6 else 0)
-    else
-      (if eq = false ∧ de = 1 then 7 else if eq = false ∧ de = 0 then 4 else if eq = true ∧ de = 1 then 2 else 0) := by
-  have : ∀ (p0 p1 : Fin 4) (eq : Bool) (de : Fin 2),
-      Fintype.card {c : Fin 2 → Fin 4 // (decide (c 0 = c 1)) = eq ∧ stepErr p0 p1 (c 0) (c 1) = de.1} =
-      if p0 = p1 then
-        (if eq = false ∧ de.1 = 1 then 3 else if eq = true ∧ de.1 = 1 then 3 else if eq = false ∧ de.1 = 0 then 6 else 0)
-      else
-        (if eq = false ∧ de.1 = 1 then 7 else if eq = false ∧ de.1 = 0 then 4 else if eq = true ∧ de.1 = 1 then 2 else 0) := by
-    decide
-  exact this p0 p1 eq ⟨de, by omega⟩
+private def move (f : Option R → ℕ → ℕ → ℕ) (p : Option R) (m k : ℕ) (x : R) :=
+  if fit m x ∧ cost p x ≤ k then
+    getN (fun u => getN (f (some x) u) (k - cost p x)) (addColor m x) else 0
 
-private lemma card_total_eq_dp (n : ℕ) (hn : 1 ≤ n) :
-    ∀ (eq : Bool) (err : ℕ), err ≤ 1 →
-      Fintype.card {A : Fin n → Fin 2 → Fin 4 // mistakes n A = err ∧ decide (A ⟨n - 1, by omega⟩ 0 = A ⟨n - 1, by omega⟩ 1) = eq} =
-      dp n eq err := by
+private lemma count_step (n : ℕ) (p : Option R) (m k : ℕ) :
+    count (n+1) p m k = ∑ x, move (count n) p m k x := by
+  unfold count move
+  simp only [getN_eq]
+  rw [← (Fin.consEquiv (fun _ : Fin (n+1) => R)).sum_comp,Fintype.sum_prod_type]
+  refine sum_congr rfl fun x _ => ?_
+  rw [← sum_const_zero (s := (univ : Finset (Fin n → R))), ← sum_ite_irrel]
+  refine sum_congr rfl fun A _ => ?_
+  have he : (Fin.consEquiv (fun _ : Fin (n+1) => R)) (x,A) = Fin.cons x A := rfl
+  simp only [he,legal_step,err_step,sum_const_zero]
+  split_ifs <;> grind
+
+private def dp (n : ℕ) : Option R → ℕ → ℕ → ℕ :=
+  n.rec (motive := fun _ => Option R → ℕ → ℕ → ℕ)
+    (fun _ _ k => if k = 0 then 1 else 0)
+    (fun _ f p m k => ∑ x, move f p m k x)
+
+private lemma dp_step (n : ℕ) (p : Option R) (m k : ℕ) :
+    dp (n+1) p m k = ∑ x, move (dp n) p m k x := rfl
+
+private lemma dp_eq (n : ℕ) : count n = dp n := by
   induction n with
-  | zero => omega
-  | succ m ih =>
-    cases m with
-    | zero =>
-      intro eq err herr
-      let e : {A : Fin 1 → Fin 2 → Fin 4 // mistakes 1 A = err ∧ decide (A ⟨1 - 1, by omega⟩ 0 = A ⟨1 - 1, by omega⟩ 1) = eq} ≃
-          {p : Fin 4 × Fin 4 // (if p.1 = p.2 then 1 else 0) = err ∧ decide (p.1 = p.2) = eq} :=
-        ⟨fun ⟨A, h1, h2⟩ => ⟨(A 0 0, A 0 1), by unfold mistakes at h1; rw [Fin.sum_univ_one, Fin.sum_univ_zero, add_zero] at h1; exact h1, h2⟩,
-         fun ⟨p, h1, h2⟩ => ⟨fun _ c => if c.1 = 0 then p.1 else p.2, by unfold mistakes; rw [Fin.sum_univ_one, Fin.sum_univ_zero, add_zero]; exact h1, h2⟩,
-         fun ⟨A, _, _⟩ => Subtype.ext (by funext r c; fin_cases r; fin_cases c <;> rfl),
-         fun ⟨⟨_, _⟩, _, _⟩ => Subtype.ext rfl⟩
-      rw [Fintype.card_congr e]
-      have : ∀ (eq : Bool) (err : Fin 2),
-          Fintype.card {p : Fin 4 × Fin 4 // (if p.1 = p.2 then 1 else 0) = err.1 ∧ decide (p.1 = p.2) = eq} =
-          dp 1 eq err.1 := by decide
-      exact this eq ⟨err, by omega⟩
-    | succ k =>
-      intro eq err herr
-      let n := k + 1
-      have hn' : 1 ≤ n := by omega
-      -- Decompose A : Fin (n+1) into (A0 : Fin n, c : Fin 2)
-      let φ : (Σ peq : Bool, Σ perr : Fin (err + 1),
-          Σ A0 : {A : Fin n → Fin 2 → Fin 4 // mistakes n A = perr.1 ∧ decide (A ⟨n - 1, by omega⟩ 0 = A ⟨n - 1, by omega⟩ 1) = peq},
-          {c : Fin 2 → Fin 4 // decide (c 0 = c 1) = eq ∧ stepErr (A0.1 ⟨n - 1, by omega⟩ 0) (A0.1 ⟨n - 1, by omega⟩ 1) (c 0) (c 1) = err - perr.1}) →
-          {A : Fin (n + 1) → Fin 2 → Fin 4 // mistakes (n + 1) A = err ∧ decide (A ⟨n + 1 - 1, by omega⟩ 0 = A ⟨n + 1 - 1, by omega⟩ 1) = eq} :=
-        fun ⟨_, perr, ⟨A0, hA0m, _⟩, ⟨c, hceq, hstep⟩⟩ =>
-          ⟨Fin.snoc A0 c, by
-            have hcast : (fun r : Fin n => (Fin.snoc A0 c : Fin (n + 1) → Fin 2 → Fin 4) r.castSucc) = A0 := by
-              funext r; exact Fin.snoc_castSucc _ _ r
-            have hlast : (Fin.snoc A0 c : Fin (n + 1) → Fin 2 → Fin 4) (Fin.last n) = c := Fin.snoc_last _ _
-            have hp : (Fin.snoc A0 c : Fin (n + 1) → Fin 2 → Fin 4) ⟨n - 1, by omega⟩ = A0 ⟨n - 1, by omega⟩ := by
-              have : (⟨n - 1, by omega⟩ : Fin (n + 1)) = (⟨n - 1, by omega⟩ : Fin n).castSucc := rfl
-              rw [this]; exact congrFun hcast ⟨n - 1, by omega⟩
-            have hl2 : (⟨n + 1 - 1, by omega⟩ : Fin (n + 1)) = Fin.last n := Fin.ext (by simp [Fin.last])
-            constructor
-            · rw [mistakes_succ n hn', hcast, hlast, hp, hA0m, hstep]; omega
-            · rw [hl2, hlast]; exact hceq⟩
-      have hbij : Function.Bijective φ := by
-        constructor
-        · rintro ⟨peqa, perra, ⟨A0a, hma, hpa⟩, ⟨ca, _, _⟩⟩ ⟨peqb, perrb, ⟨A0b, hmb, hpb⟩, ⟨cb, _, _⟩⟩ heq
-          have hfun : (Fin.snoc A0a ca : Fin (n + 1) → Fin 2 → Fin 4) = Fin.snoc A0b cb := congrArg Subtype.val heq
-          have hA0 : A0a = A0b := by funext i; simpa using congrFun hfun i.castSucc
-          have hc : ca = cb := by simpa using congrFun hfun (Fin.last n)
-          subst hA0; subst hc
-          have hpeq : peqa = peqb := hpa.symm.trans hpb
-          have hperr : perra = perrb := Fin.ext (hma.symm.trans hmb)
-          subst hpeq; subst hperr; rfl
-        · rintro ⟨A, hAm, hAeq⟩
-          let A0 : Fin n → Fin 2 → Fin 4 := fun r => A r.castSucc
-          let c : Fin 2 → Fin 4 := A (Fin.last n)
-          have hms : mistakes (n + 1) A = mistakes n A0 + stepErr (A0 ⟨n - 1, by omega⟩ 0) (A0 ⟨n - 1, by omega⟩ 1) (c 0) (c 1) :=
-            mistakes_succ n hn' A
-          have hperr_le : mistakes n A0 < err + 1 := by omega
-          let perr : Fin (err + 1) := ⟨mistakes n A0, hperr_le⟩
-          let peq : Bool := decide (A0 ⟨n - 1, by omega⟩ 0 = A0 ⟨n - 1, by omega⟩ 1)
-          have hl2 : (⟨n + 1 - 1, by omega⟩ : Fin (n + 1)) = Fin.last n := Fin.ext (by simp [Fin.last])
-          have hceq : decide (c 0 = c 1) = eq := by rwa [hl2] at hAeq
-          have hstep : stepErr (A0 ⟨n - 1, by omega⟩ 0) (A0 ⟨n - 1, by omega⟩ 1) (c 0) (c 1) = err - perr.1 := by
-            dsimp [perr]; omega
-          refine ⟨⟨peq, perr, ⟨A0, rfl, rfl⟩, ⟨c, hceq, hstep⟩⟩, ?_⟩
-          apply Subtype.ext; funext i; refine Fin.lastCases ?_ ?_ i
-          · dsimp [φ, c]; rw [Fin.snoc_last]
-          · intro j; dsimp [φ, A0]; rw [Fin.snoc_castSucc]
-      rw [Fintype.card_congr (Equiv.ofBijective φ hbij).symm, Fintype.card_sigma]
-      have hinner : ∀ peq : Bool,
-          Fintype.card (Σ perr : Fin (err + 1),
-            Σ A0 : {A : Fin n → Fin 2 → Fin 4 // mistakes n A = perr.1 ∧ decide (A ⟨n - 1, by omega⟩ 0 = A ⟨n - 1, by omega⟩ 1) = peq},
-            {c : Fin 2 → Fin 4 // decide (c 0 = c 1) = eq ∧ stepErr (A0.1 ⟨n - 1, by omega⟩ 0) (A0.1 ⟨n - 1, by omega⟩ 1) (c 0) (c 1) = err - perr.1}) =
-          ∑ perr : Fin (err + 1), dp n peq perr.1 *
-            (if peq = true then
-              (if eq = false ∧ err - perr.1 = 1 then 3 else if eq = true ∧ err - perr.1 = 1 then 3 else if eq = false ∧ err - perr.1 = 0 then 6 else 0)
-            else
-              (if eq = false ∧ err - perr.1 = 1 then 7 else if eq = false ∧ err - perr.1 = 0 then 4 else if eq = true ∧ err - perr.1 = 1 then 2 else 0)) := by
-        intro peq
-        rw [Fintype.card_sigma]
-        apply Finset.sum_congr rfl; intro perr _
-        rw [Fintype.card_sigma]
-        have hconst : ∀ A0 : {A : Fin n → Fin 2 → Fin 4 // mistakes n A = perr.1 ∧ decide (A ⟨n - 1, by omega⟩ 0 = A ⟨n - 1, by omega⟩ 1) = peq},
-            Fintype.card {c : Fin 2 → Fin 4 // decide (c 0 = c 1) = eq ∧ stepErr (A0.1 ⟨n - 1, by omega⟩ 0) (A0.1 ⟨n - 1, by omega⟩ 1) (c 0) (c 1) = err - perr.1} =
-            if peq = true then
-              (if eq = false ∧ err - perr.1 = 1 then 3 else if eq = true ∧ err - perr.1 = 1 then 3 else if eq = false ∧ err - perr.1 = 0 then 6 else 0)
-            else
-              (if eq = false ∧ err - perr.1 = 1 then 7 else if eq = false ∧ err - perr.1 = 0 then 4 else if eq = true ∧ err - perr.1 = 1 then 2 else 0) := by
-          intro A0
-          rw [step_card _ _ eq (err - perr.1) (by omega)]
-          have hpeq := A0.2.2
-          cases peq with
-          | true =>
-            have he : A0.1 ⟨n - 1, by omega⟩ 0 = A0.1 ⟨n - 1, by omega⟩ 1 := of_decide_eq_true hpeq
-            simp [he]
-          | false =>
-            have hne : A0.1 ⟨n - 1, by omega⟩ 0 ≠ A0.1 ⟨n - 1, by omega⟩ 1 := of_decide_eq_false hpeq
-            simp [hne]
-        simp_rw [hconst, Finset.sum_const, Finset.card_univ, smul_eq_mul]
-        rw [ih hn' peq perr.1 (by omega)]
-      simp_rw [hinner]
-      have hsum_bool : ∀ f : Bool → ℕ, (∑ b : Bool, f b) = f false + f true := fun f => by rw [Fintype.sum_bool, add_comm]
-      rw [hsum_bool]
-      rcases eq with _ | _ <;> (rcases (by omega : err = 0 ∨ err = 1) with rfl | rfl <;>
-        (simp [Fin.sum_univ_succ, dp, dp_true_zero, n]; try ring))
+  | zero =>
+    funext p m k
+    simp [count,legal,errors,mistakes,dp,eq_comm]
+  | succ n ih =>
+    funext p m k
+    rw [count_step,ih,dp_step]
 
-private lemma mistakes_mono_prefix (n : ℕ) (hn : 3 ≤ n) (A : Fin n → Fin 2 → Fin 4) :
-    mistakes 3 (fun r => A ⟨r.1, by omega⟩) ≤ mistakes n A := by
-  unfold mistakes
-  have h1 : (∑ r : Fin 3, if A ⟨r.1, by omega⟩ 0 = A ⟨r.1, by omega⟩ 1 then 1 else 0) ≤
-      ∑ r : Fin n, if A r 0 = A r 1 then 1 else 0 := by
-    have hsub : (Finset.univ.image (fun r : Fin 3 => (⟨r.1, by omega⟩ : Fin n))) ⊆ Finset.univ := Finset.subset_univ _
-    calc (∑ r : Fin 3, if A ⟨r.1, by omega⟩ 0 = A ⟨r.1, by omega⟩ 1 then 1 else 0)
-        = ∑ x ∈ Finset.univ.image (fun r : Fin 3 => (⟨r.1, by omega⟩ : Fin n)), if A x 0 = A x 1 then 1 else 0 := by
-          rw [Finset.sum_image]; intro a _ b _ h; exact Fin.ext (by simpa [Fin.ext_iff] using h)
-      _ ≤ ∑ x ∈ Finset.univ, if A x 0 = A x 1 then 1 else 0 :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)
-  have h2 : (∑ r : Fin (3 - 1),
-      ((if A ⟨(⟨r.1, by omega⟩ : Fin 3).1, by omega⟩ 0 = A ⟨(⟨r.1 + 1, by omega⟩ : Fin 3).1, by omega⟩ 0 then 1 else 0) +
-    (if A ⟨(⟨r.1, by omega⟩ : Fin 3).1, by omega⟩ 1 = A ⟨(⟨r.1 + 1, by omega⟩ : Fin 3).1, by omega⟩ 1 then 1 else 0) +
-    (if A ⟨(⟨r.1, by omega⟩ : Fin 3).1, by omega⟩ 1 = A ⟨(⟨r.1 + 1, by omega⟩ : Fin 3).1, by omega⟩ 0 then 1 else 0))) ≤
-      ∑ r : Fin (n - 1),
-        ((if A ⟨r.1, by omega⟩ 0 = A ⟨r.1 + 1, by omega⟩ 0 then 1 else 0) +
-    (if A ⟨r.1, by omega⟩ 1 = A ⟨r.1 + 1, by omega⟩ 1 then 1 else 0) +
-    (if A ⟨r.1, by omega⟩ 1 = A ⟨r.1 + 1, by omega⟩ 0 then 1 else 0)) := by
-    have hsub : (Finset.univ.image (fun r : Fin (3 - 1) => (⟨r.1, by omega⟩ : Fin (n - 1)))) ⊆ Finset.univ := Finset.subset_univ _
-    calc _ = ∑ x ∈ Finset.univ.image (fun r : Fin (3 - 1) => (⟨r.1, by omega⟩ : Fin (n - 1))),
-            ((if A ⟨x.1, by omega⟩ 0 = A ⟨x.1 + 1, by omega⟩ 0 then 1 else 0) +
-    (if A ⟨x.1, by omega⟩ 1 = A ⟨x.1 + 1, by omega⟩ 1 then 1 else 0) +
-    (if A ⟨x.1, by omega⟩ 1 = A ⟨x.1 + 1, by omega⟩ 0 then 1 else 0)) := by
-          rw [Finset.sum_image]; intro a _ b _ h; exact Fin.ext (by simpa [Fin.ext_iff] using h)
-      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)
-  dsimp only at h2 ⊢; omega
+private lemma total (n : ℕ) : a n = dp n none 0 1 := by
+  rw [← dp_eq]
+  cases n with
+  | zero => simp [a,count,errors,mistakes]
+  | succ n =>
+    simp only [a,Nat.succ_ne_zero,if_false,Fintype.card_subtype,count,← major]
+    simp [errors,gap, and_comm]
 
-private lemma no_small_coloring :
-    ∀ f : Fin 3 → Fin 2 → Fin 2,
-      1 < (∑ r : Fin 3, if f r 0 = f r 1 then 1 else 0) +
-        (∑ r : Fin (3 - 1),
-          ((if f ⟨r.1, by omega⟩ 0 = f ⟨r.1 + 1, by omega⟩ 0 then 1 else 0) +
-    (if f ⟨r.1, by omega⟩ 1 = f ⟨r.1 + 1, by omega⟩ 1 then 1 else 0) +
-    (if f ⟨r.1, by omega⟩ 1 = f ⟨r.1 + 1, by omega⟩ 0 then 1 else 0))) := by decide
+private lemma recAll (n : ℕ) (p : Option R) (m k : ℕ) (hm : m < 5) (hk : k < 2) :
+    dp (n+5) p m k + 16 * dp (n+3) p m k = 8 * dp (n+4) p m k := by
+  induction n generalizing p m k with
+  | zero => revert k; revert m; revert p; decide +kernel
+  | succ n ih =>
+    simp only [Nat.add_right_comm n 1,dp_step _ p m k,mul_sum,← sum_add_distrib]
+    refine sum_congr rfl fun x _ => ?_
+    simp only [move,getN_eq]
+    split
+    · exact ih _ _ _ (by unfold addColor; omega) (by omega)
+    · simp
 
-private lemma uses_ge_Km1 (n : ℕ) (hn : 3 ≤ n) (A : Fin n → Fin 2 → Fin 4) (hm : mistakes n A = 1) :
-    3 ≤ (Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)).card := by
-  by_contra hlt
-  have hcard : (Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)).card ≤ 2 := by omega
-  let S := Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)
-  have hle : Fintype.card S ≤ 2 := by rw [Fintype.card_coe]; exact hcard
-  let e : S ≃ Fin (Fintype.card S) := Fintype.equivFin S
-  let f : Fin 3 → Fin 2 → Fin 2 := fun r c =>
-    ⟨(e ⟨A ⟨r.1, by omega⟩ c, Finset.mem_image.mpr ⟨(⟨r.1, by omega⟩, c), Finset.mem_univ _, rfl⟩⟩).1, by
-      have := (e ⟨A ⟨r.1, by omega⟩ c, Finset.mem_image.mpr ⟨(⟨r.1, by omega⟩, c), Finset.mem_univ _, rfl⟩⟩).2; omega⟩
-  have hfeq : ∀ r1 r2 : Fin 3, ∀ c1 c2 : Fin 2,
-      (f r1 c1 = f r2 c2) ↔ (A ⟨r1.1, by omega⟩ c1 = A ⟨r2.1, by omega⟩ c2) := by
-    intro r1 r2 c1 c2
-    constructor
-    · intro h
-      have hv := congrArg Fin.val h
-      have he : e ⟨A ⟨r1.1, by omega⟩ c1, _⟩ = e ⟨A ⟨r2.1, by omega⟩ c2, _⟩ := Fin.ext hv
-      exact congrArg Subtype.val (e.injective he)
-    · intro h; apply Fin.ext; dsimp [f]; congr 2; exact Subtype.ext h
-  have hmf : (∑ r : Fin 3, if f r 0 = f r 1 then 1 else 0) +
-      (∑ r : Fin (3 - 1), ((if f ⟨r.1, by omega⟩ 0 = f ⟨r.1 + 1, by omega⟩ 0 then 1 else 0) +
-    (if f ⟨r.1, by omega⟩ 1 = f ⟨r.1 + 1, by omega⟩ 1 then 1 else 0) +
-    (if f ⟨r.1, by omega⟩ 1 = f ⟨r.1 + 1, by omega⟩ 0 then 1 else 0))) =
-      mistakes 3 (fun r => A ⟨r.1, by omega⟩) := by
-    unfold mistakes
-    simp only [hfeq]
-  have h1 := no_small_coloring f
-  have h2 := mistakes_mono_prefix n hn A
-  omega
+private lemma step (n : ℕ) :
+    a (n+5) + 16 * a (n+3) = 8 * a (n+4) := by
+  simp only [total]
+  exact recAll n _ _ _ (by decide) (by decide)
 
-private lemma mistakes_comp_perm (n : ℕ) (σ : Equiv.Perm (Fin 4)) (A : Fin n → Fin 2 → Fin 4) :
-    mistakes n (fun r c => σ (A r c)) = mistakes n A := by
-  unfold mistakes
-  simp only [Equiv.apply_eq_iff_eq]
+private lemma v0 : a 0 = 0 := (total _).trans (by decide +kernel)
+private lemma v1 : a 1 = 1 := (total _).trans (by decide +kernel)
+private lemma v2 : a 2 = 6 := (total _).trans (by decide +kernel)
+private lemma v3 : a 3 = 42 := (total _).trans (by decide +kernel)
+private lemma v4 : a 4 = 248 := (total _).trans (by decide +kernel)
 
-private lemma rowMajor_unique_perm (n : ℕ) (A B : Fin n → Fin 2 → Fin 4)
-    (hA : isRowMajor n A) (hB : isRowMajor n B)
-    (hcard : 3 ≤ (Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)).card)
-    (σ : Equiv.Perm (Fin 4)) (hσ : (fun r c => σ (A r c)) = B) :
-    σ = Equiv.refl _ := by
-  -- Prove by strong induction on v : ℕ that if v ∈ image A then σ v = v
-  have hfix : ∀ v : Fin 4, v ∈ Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2) → σ v = v := by
-    intro v hv
-    induction hv_val : v.1 using Nat.strong_induction_on generalizing v with
-    | _ k ih =>
-      -- Let i0 be minimal index in Fin (2*n) with A i0 = v
-      have hex : ∃ i : Fin (2 * n), A ⟨i.1 / 2, by omega⟩ ⟨i.1 % 2, by omega⟩ = v := by
-        obtain ⟨⟨r, c⟩, _, hrc⟩ := Finset.mem_image.mp hv
-        refine ⟨⟨2 * r.1 + c.1, by have := r.2; have := c.2; omega⟩, ?_⟩
-        have e1 : (⟨(2 * r.1 + c.1) / 2, by have := r.2; have := c.2; omega⟩ : Fin n) = r := Fin.ext (by dsimp; have := c.2; omega)
-        have e2 : (⟨(2 * r.1 + c.1) % 2, by have := r.2; have := c.2; omega⟩ : Fin 2) = c := Fin.ext (by dsimp; have := c.2; omega)
-        rw [e1, e2]; exact hrc
-      classical
-      let i0 := Nat.find (show ∃ idx : ℕ, ∃ h : idx < 2 * n, A ⟨idx / 2, by omega⟩ ⟨idx % 2, by omega⟩ = v by
-        obtain ⟨i, hi⟩ := hex; exact ⟨i.1, i.2, hi⟩)
-      have hi0_spec := Nat.find_spec (show ∃ idx : ℕ, ∃ h : idx < 2 * n, A ⟨idx / 2, by omega⟩ ⟨idx % 2, by omega⟩ = v by
-        obtain ⟨i, hi⟩ := hex; exact ⟨i.1, i.2, hi⟩)
-      obtain ⟨hi0_lt, hi0_eq⟩ := hi0_spec
-      have hi0_min : ∀ j : Fin (2 * n), j.1 < i0 → A ⟨j.1 / 2, by omega⟩ ⟨j.1 % 2, by omega⟩ ≠ v := by
-        intro j hj heq
-        exact Nat.find_min _ hj ⟨j.2, heq⟩
-      have hBi0 : B ⟨i0 / 2, by omega⟩ ⟨i0 % 2, by omega⟩ = σ v := by
-        rw [← hσ]; dsimp only; rw [hi0_eq]
-      -- Every w < k appears before i0 in A, so σ w = w by ih, hence w != σ v, so (σ v).1 >= k
-      have hge : k ≤ (σ v).1 := by
-        by_contra hlt
-        have hlt' : (σ v).1 < k := by omega
-        obtain ⟨j, hj_lt, hj_eq⟩ := hA ⟨i0, hi0_lt⟩ (σ v).1 (by rw [hi0_eq, hv_val]; exact hlt')
-        have hmem_sv : (σ v) ∈ Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2) := by
-          refine Finset.mem_image.mpr ⟨(⟨j.1 / 2, by omega⟩, ⟨j.1 % 2, by omega⟩), Finset.mem_univ _, Fin.ext hj_eq⟩
-        have hfix_sv : σ (σ v) = σ v := ih (σ v).1 hlt' (σ v) hmem_sv rfl
-        have hveq : σ v = v := σ.injective hfix_sv
-        omega
-      -- Every w < (σ v).1 appears before i0 in B; if k < (σ v).1 then k appears before i0 in B, so σ⁻¹ k appears before i0 in A
-      have hle : (σ v).1 ≤ k := by
-        by_contra hgt
-        have hlt' : k < (σ v).1 := by omega
-        obtain ⟨j, hj_lt, hj_eq⟩ := hB ⟨i0, hi0_lt⟩ k (by rw [hBi0]; exact hlt')
-        have hB_j : B ⟨j.1 / 2, by omega⟩ ⟨j.1 % 2, by omega⟩ = v := Fin.ext (hj_eq.trans hv_val.symm)
-        have hA_j : σ (A ⟨j.1 / 2, by omega⟩ ⟨j.1 % 2, by omega⟩) = v := by
-          have := congrFun (congrFun hσ ⟨j.1 / 2, by omega⟩) ⟨j.1 % 2, by omega⟩; exact this.trans hB_j
-        -- Let u = A j. Since j < i0, u != v.
-        have hu_ne : A ⟨j.1 / 2, by omega⟩ ⟨j.1 % 2, by omega⟩ ≠ v := hi0_min j hj_lt
-        -- If u.1 < k then σ u = u by ih, so u = v, contradiction!
-        -- If u.1 > k then k appears before j in A (by hA), contradicting hi0_min!
-        have hu_gt : k < (A ⟨j.1 / 2, by omega⟩ ⟨j.1 % 2, by omega⟩).1 := by
-          by_contra hule
-          have hult : (A ⟨j.1 / 2, by omega⟩ ⟨j.1 % 2, by omega⟩).1 < k := by
-            have : (A ⟨j.1 / 2, by omega⟩ ⟨j.1 % 2, by omega⟩).1 ≠ k := fun h => hu_ne (Fin.ext (h.trans hv_val.symm))
-            omega
-          have hmem_u : A ⟨j.1 / 2, by omega⟩ ⟨j.1 % 2, by omega⟩ ∈ Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2) :=
-            Finset.mem_image.mpr ⟨(⟨j.1 / 2, by omega⟩, ⟨j.1 % 2, by omega⟩), Finset.mem_univ _, rfl⟩
-          have hfix_u := ih _ hult _ hmem_u rfl
-          exact hu_ne (hfix_u.symm.trans hA_j)
-        obtain ⟨j', hj'_lt, hj'_eq⟩ := hA j k hu_gt
-        exact hi0_min j' (lt_trans hj'_lt hj_lt) (Fin.ext (hj'_eq.trans hv_val.symm))
-      exact Fin.ext (by omega)
-  -- σ fixes at least K - 1 elements of Fin K, hence fixes all elements of Fin K!
-  ext x
-  by_cases hx : x ∈ Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)
-  · exact congrArg Fin.val (hfix x hx)
-  · -- x is the unique element not in S; σ maps S onto S, so σ x ∉ S, hence σ x = x
-    have hnot : σ x ∉ Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2) := by
-      intro hmem
-      have := hfix (σ x) hmem
-      have := σ.injective this
-      exact hx (this ▸ hmem)
-    let S := Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)
-    have hcomp : (Finset.univ \ S).card ≤ 1 := by
-      rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin]; dsimp [S]; omega
-    have hx_mem : x ∈ Finset.univ \ S := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hx⟩
-    have hsx_mem : σ x ∈ Finset.univ \ S := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hnot⟩
-    have heq : σ x = x := Finset.card_le_one.mp hcomp _ hsx_mem _ hx_mem
-    exact congrArg Fin.val heq
-
-private lemma exists_perm_rowMajor (n : ℕ) (A : Fin n → Fin 2 → Fin 4) :
-    ∃ σ : Equiv.Perm (Fin 4), isRowMajor n (fun r c => σ (A r c)) := by
-  classical
-  let exP (c : Fin 4) : Prop := ∃ idx : ℕ, ∃ _ : idx < 2 * n, A ⟨idx / 2, by omega⟩ ⟨idx % 2, by omega⟩ = c
-  let firstIdx (c : Fin 4) : ℕ := if h : exP c then Nat.find h else 2 * n + c.1
-  have hinj : Function.Injective firstIdx := by
-    intro a b hab
-    dsimp [firstIdx] at hab
-    by_cases ha : exP a
-    · by_cases hb : exP b
-      · rw [dif_pos ha, dif_pos hb] at hab
-        have ha_s := Nat.find_spec ha
-        have hb_s := Nat.find_spec hb
-        have h1 : (⟨Nat.find ha / 2, by have := ha_s.1; omega⟩ : Fin n) = ⟨Nat.find hb / 2, by have := hb_s.1; omega⟩ := Fin.ext (by dsimp; omega)
-        have h2 : (⟨Nat.find ha % 2, by have := ha_s.1; omega⟩ : Fin 2) = ⟨Nat.find hb % 2, by have := hb_s.1; omega⟩ := Fin.ext (by dsimp; omega)
-        exact ha_s.2.symm.trans (by rw [h1, h2]; exact hb_s.2)
-      · rw [dif_pos ha, dif_neg hb] at hab; have := (Nat.find_spec ha).1; omega
-    · by_cases hb : exP b
-      · rw [dif_neg ha, dif_pos hb] at hab; have := (Nat.find_spec hb).1; omega
-      · rw [dif_neg ha, dif_neg hb] at hab; exact Fin.ext (by omega)
-  let σ_fn (c : Fin 4) : Fin 4 :=
-    ⟨(Finset.univ.filter (fun d : Fin 4 => firstIdx d < firstIdx c)).card, by
-      have hlt : (Finset.univ.filter (fun d : Fin 4 => firstIdx d < firstIdx c)) ⊂ Finset.univ := by
-        rw [Finset.ssubset_iff_subset_ne]
-        refine ⟨Finset.subset_univ _, fun heq => ?_⟩
-        have : c ∈ Finset.univ.filter (fun d : Fin 4 => firstIdx d < firstIdx c) := heq.symm ▸ Finset.mem_univ c
-        simp at this
-      have := Finset.card_lt_card hlt
-      simpa using this⟩
-  have hσ_mono : ∀ a b : Fin 4, firstIdx a < firstIdx b → (σ_fn a).1 < (σ_fn b).1 := by
-    intro a b hab
-    dsimp [σ_fn]
-    apply Finset.card_lt_card
-    rw [Finset.ssubset_iff_subset_ne]
-    refine ⟨fun d hd => by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hd ⊢; omega, fun heq => ?_⟩
-    have : a ∈ Finset.univ.filter (fun d : Fin 4 => firstIdx d < firstIdx b) := by simp [hab]
-    rw [← heq] at this; simp at this
-  have hσ_inj : Function.Injective σ_fn := by
-    intro a b hab
-    by_contra hne
-    rcases lt_or_gt_of_ne (fun h => hne (hinj h)) with hlt | hgt
-    · exact absurd (congrArg Fin.val hab) (ne_of_lt (hσ_mono a b hlt))
-    · exact absurd (congrArg Fin.val hab) (ne_of_gt (hσ_mono b a hgt))
-  let σ : Equiv.Perm (Fin 4) := Equiv.ofBijective σ_fn ((Finite.injective_iff_bijective).mp hσ_inj)
-  refine ⟨σ, fun i v hv => ?_⟩
-  let c := A ⟨i.1 / 2, by omega⟩ ⟨i.1 % 2, by omega⟩
-  change v < (σ c).1 at hv
-  have hv_lt : v < 4 := lt_trans hv (σ c).2
-  let d := σ.symm ⟨v, hv_lt⟩
-  have hdv : (σ d).1 = v := by simp [d]
-  have hfd_lt : firstIdx d < firstIdx c := by
-    by_contra hge
-    rcases eq_or_lt_of_le (not_lt.mp hge) with heq | hgt
-    · have : d = c := hinj heq.symm
-      rw [this] at hdv; omega
-    · have := hσ_mono c d hgt
-      change (σ c).1 < (σ d).1 at this
-      omega
-  have hc_ex : exP c := ⟨i.1, i.2, rfl⟩
-  have hc_le : firstIdx c ≤ i.1 := by
-    dsimp [firstIdx]; rw [dif_pos hc_ex]; exact Nat.find_min' hc_ex ⟨i.2, rfl⟩
-  have hd_lt_2n : firstIdx d < 2 * n := by omega
-  have hd_ex : exP d := by
-    by_contra hno
-    dsimp [firstIdx] at hd_lt_2n; rw [dif_neg hno] at hd_lt_2n; omega
-  have hd_s := Nat.find_spec hd_ex
-  have hd_eq : firstIdx d = Nat.find hd_ex := by dsimp [firstIdx]; rw [dif_pos hd_ex]
-  refine ⟨⟨firstIdx d, hd_lt_2n⟩, by dsimp; omega, ?_⟩
-  dsimp only
-  have h1 : (⟨firstIdx d / 2, by omega⟩ : Fin n) = ⟨Nat.find hd_ex / 2, by have := hd_s.1; omega⟩ := Fin.ext (by dsimp; omega)
-  have h2 : (⟨firstIdx d % 2, by omega⟩ : Fin 2) = ⟨Nat.find hd_ex % 2, by have := hd_s.1; omega⟩ := Fin.ext (by dsimp; omega)
-  rw [h1, h2, hd_s.2]; exact hdv
-
-private lemma a_eq_total (n : ℕ) (hn : 3 ≤ n) :
-    24 * a n = dp n false 1 + dp n true 1 := by
-  unfold a; rw [if_neg (by omega)]
-  have htot : Fintype.card {A : Fin n → Fin 2 → Fin 4 // mistakes n A = 1} =
-      dp n false 1 + dp n true 1 := by
-    rw [← card_total_eq_dp n (by omega) false 1 (le_refl _),
-        ← card_total_eq_dp n (by omega) true 1 (le_refl _)]
-    let φ : {A : Fin n → Fin 2 → Fin 4 // mistakes n A = 1 ∧ decide (A ⟨n - 1, by omega⟩ 0 = A ⟨n - 1, by omega⟩ 1) = false} ⊕
-            {A : Fin n → Fin 2 → Fin 4 // mistakes n A = 1 ∧ decide (A ⟨n - 1, by omega⟩ 0 = A ⟨n - 1, by omega⟩ 1) = true} →
-            {A : Fin n → Fin 2 → Fin 4 // mistakes n A = 1} :=
-      fun x => match x with | Sum.inl ⟨A, h, _⟩ => ⟨A, h⟩ | Sum.inr ⟨A, h, _⟩ => ⟨A, h⟩
-    have hbij : Function.Bijective φ := by
-      constructor
-      · rintro (⟨Aa, _, hfa⟩ | ⟨Aa, _, hta⟩) (⟨Ab, _, hfb⟩ | ⟨Ab, _, htb⟩) heq
-        · dsimp [φ] at heq; have hA : Aa = Ab := congrArg Subtype.val heq; subst hA; rfl
-        · dsimp [φ] at heq; have hA : Aa = Ab := congrArg Subtype.val heq; subst hA; rw [hfa] at htb; cases htb
-        · dsimp [φ] at heq; have hA : Aa = Ab := congrArg Subtype.val heq; subst hA; rw [hta] at hfb; cases hfb
-        · dsimp [φ] at heq; have hA : Aa = Ab := congrArg Subtype.val heq; subst hA; rfl
-      · rintro ⟨A, hA⟩
-        cases h : decide (A ⟨n - 1, by omega⟩ 0 = A ⟨n - 1, by omega⟩ 1)
-        · exact ⟨Sum.inl ⟨A, hA, h⟩, rfl⟩
-        · exact ⟨Sum.inr ⟨A, hA, h⟩, rfl⟩
-    rw [← Fintype.card_sum, Fintype.card_congr (Equiv.ofBijective φ hbij)]
-  rw [← htot]
-  let ψ : Equiv.Perm (Fin 4) × {A : Fin n → Fin 2 → Fin 4 // mistakes n A = 1 ∧ isRowMajor n A} →
-      {A : Fin n → Fin 2 → Fin 4 // mistakes n A = 1} :=
-    fun ⟨σ, ⟨A, hAm, _⟩⟩ => ⟨fun r c => σ (A r c), by rw [mistakes_comp_perm]; exact hAm⟩
-  have hbij : Function.Bijective ψ := by
-    constructor
-    · rintro ⟨σa, ⟨Aa, hAma, hAra⟩⟩ ⟨σb, ⟨Ab, _, hArb⟩⟩ heq
-      have hfun : (fun r c => σa (Aa r c)) = fun r c => σb (Ab r c) := congrArg Subtype.val heq
-      have hcomp : (fun r c => (σb.symm * σa) (Aa r c)) = Ab := by
-        funext r c; simp only [Equiv.Perm.mul_apply]; exact congrArg σb.symm (congrFun (congrFun hfun r) c) |>.trans (σb.symm_apply_apply _)
-      have hid := rowMajor_unique_perm n Aa Ab hAra hArb (uses_ge_Km1 n hn Aa hAma) (σb.symm * σa) hcomp
-      have hσeq : σa = σb := by
-        ext x
-        have := Equiv.congr_fun hid x
-        simp only [Equiv.Perm.mul_apply, Equiv.refl_apply] at this
-        exact congrArg Fin.val ((σb.symm_apply_eq).mp this)
-      subst hσeq
-      have hAeq : Aa = Ab := by
-        funext r c; exact σa.injective (congrFun (congrFun hfun r) c)
-      subst hAeq; rfl
-    · rintro ⟨A, hAm⟩
-      obtain ⟨τ, hτ⟩ := exists_perm_rowMajor n A
-      let B : Fin n → Fin 2 → Fin 4 := fun r c => τ (A r c)
-      have hBm : mistakes n B = 1 := by rw [mistakes_comp_perm]; exact hAm
-      refine ⟨⟨τ.symm, ⟨B, hBm, hτ⟩⟩, ?_⟩
-      apply Subtype.ext; funext r c; dsimp [ψ, B]; exact τ.symm_apply_apply _
-  rw [← Fintype.card_congr (Equiv.ofBijective ψ hbij), Fintype.card_prod, Fintype.card_perm, Fintype.card_fin]
-  rfl
-
-private lemma a_closed_m (m : ℕ) : a (m + 3) = (20 * m + 42) * 4 ^ m := by
-  have htot := a_eq_total (m + 3) (by omega)
-  obtain ⟨h0, h1, h2⟩ := dp_closed m
-  rw [h1, h2] at htot
-  exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < 24) (by rw [htot]; ring)
-
-private lemma a_zero : a 0 = 0 := by unfold a; simp
-private lemma a_val_1 : a 1 = 1 := by
-  unfold a; rw [if_neg (by omega)]
-  decide
-private lemma a_val_2 : a 2 = 6 := by
-  unfold a; rw [if_neg (by omega)]
-  decide
-private lemma a_val_3 : a 3 = 42 := by
-  have h1 := a_eq_total 3 (by omega)
-  have hdp : dp 3 false 1 + dp 3 true 1 = 1008 := by decide
-  omega
-private lemma a_val_4 : a 4 = 248 := by
-  have h1 := a_eq_total 4 (by omega)
-  have hdp : dp 4 false 1 + dp 4 true 1 = 5952 := by decide
-  omega
-
-end OMA.P_oeis_a229473
-
-open PowerSeries OMA.P_oeis_a229473 in
-set_option maxHeartbeats 1400000 in
+set_option maxHeartbeats 2800000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a229473.main := by
   constructor
-  · ext (_|_|_|_|_|m) <;>
-      simp [a_zero,a_val_1,a_val_2,a_closed_m,pow_succ,mul_add,mul_sub,sub_mul,add_mul,
-        ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)] <;> ring
-  · rintro (_|_|_|m) h <;> try omega
-    rw [a_closed_m,show 2*(m+3)-5 = 1+2*m by omega,pow_add,pow_mul]
-    push_cast
-    ring
+  · rw [show (1 - 4 * X : PowerSeries ℚ)^2 = 1 - 8*X + 16*X^2 by ring]
+    ext (_|_|_|_|_|n) <;>
+      simp [v0, v1, v2, v3, v4, pow_succ, mul_add, mul_sub, ← mul_assoc, coeff_succ_mul_X,
+        coeff_X, coeff_mul_C, ← map_ofNat (C : ℚ →+* _)] <;> try norm_num
+    have h := step n
+    qify at h
+    linear_combination h
+  · intro n h
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      by_cases hs : n < 5
+      · interval_cases n <;> norm_num [v3, v4]
+      obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.mp hs)
+      have t := step n
+      zify at t
+      rw [ih (n+3) (by omega) (by omega), ih (n+4) (by omega) (by omega)] at t
+      simp only [show 2*(n+3)-5 = 2*n+1 by omega, show 2*(n+4)-5 = 2*n+3 by omega, show 2*(n+5)-5 = 2*n+5 by omega,pow_add] at t ⊢
+      push_cast at t ⊢
+      linear_combination t

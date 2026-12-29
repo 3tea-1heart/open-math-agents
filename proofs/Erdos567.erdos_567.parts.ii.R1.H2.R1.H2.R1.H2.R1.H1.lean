@@ -1,13 +1,15 @@
 import OMAReductions.R_Erdos567_erdos_567_parts_ii_R1_H2_R1_H2_R1_H2_R1
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/373334
 -- Step Erdos567.erdos_567.parts.ii.R1.H2.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction Erdos567.erdos_567.parts.ii.R1.H2.R1.H2.R1.H2.R1
 -- Credit: @istamenkovic
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos567.erdos_567.parts.ii.R1.H2.R1.H2.R1.H2.R1.H1.lean
 
 open Finset
 open scoped Classical
 
-/- We use a degree cutoff just above N/(3d) and discard at most one
-eighth of the whole host. This suffices even when S is prescribed. -/
+/- The cutoff floor(N/(4d)) + 2 gives a direct bound of 128d³
+on the discarded vertices and leaves at least 3N/8 in the prescribed set. -/
 namespace TripleHost
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/d121cc435d00ac32ed9552bb42ab6a43039007c3/proofs/Erdos567.erdos_567.parts.ii.R1.H2.R1.H2.R1.H1.lean#L51-L87
@@ -53,45 +55,31 @@ lemma bound {N : ℕ} (C : SimpleGraph (Fin N))
     exact Nat.descFactorial_le_pow _ _
   exact count.trans (Nat.mul_le_mul_right _ upper)
 
-lemma scale {N d : ℕ} (hd : 0 < d) (h : 8192*d ≤ N) :
-    N ≤ 4*d*(N/(3*d)) ∧ 3*(d*(N/(3*d))) ≤ N := by
-  let k := N/(3*d)
-  have lo : 3*d*k ≤ N := Nat.mul_div_le _ _
-  have hi : N < (k+1)*(3*d) :=
-    (Nat.div_lt_iff_lt_mul (by positivity : 0 < 3*d)).mp (Nat.lt_succ_self k)
-  rw [show (k+1)*(3*d) = 3*(d*k)+3*d by ring] at hi
-  rw [mul_assoc] at lo
-  change N ≤ 4*d*k ∧ 3*(d*k) ≤ N
-  rw [mul_assoc]
-  omega
-
 end TripleHost
 
 theorem OMA.solution : OMA.R_Erdos567_erdos_567_parts_ii_R1_H2_R1_H2_R1_H2_R1.H1 := by
   classical
   intro N n m d hm hn hN hl hu hdm C no S hS
-  have pos : 0 < N := by omega
   have hd : 0 < d := by
     by_contra! e
     simp [show d = 0 by omega] at hl
     omega
-  let k := N/(3*d)
+  let k := N/(4*d) + 1
   let B := univ.filter (fun x => k+1 < (univ.filter (C.Adj x)).card)
-  have count : B.card * k^3 ≤ N^3 * 2 := TripleHost.bound C no k
-  obtain ⟨sc, room⟩ := TripleHost.scale (N := N) hd (by omega)
-  have small : 8*B.card ≤ N := by
-    apply Nat.le_of_mul_le_mul_right _ (show 0 < N^3 by positivity)
+  have sc : N < k * (4*d) :=
+    (Nat.div_lt_iff_lt_mul (by positivity : 0 < 4*d)).mp (Nat.lt_succ_self (N/(4*d)))
+  have small : B.card ≤ 128*d^3 := by
+    apply Nat.le_of_mul_le_mul_right _ (show 0 < k^3 by dsimp [k]; positivity)
     calc
-      8*B.card*N^3 ≤ 8*B.card*(4*d*k)^3 :=
-        Nat.mul_le_mul_left _ (Nat.pow_le_pow_left sc _)
-      _ = (B.card*k^3) * (512*d^3) := by ring
-      _ ≤ (N^3*2) * (512*d^3) := Nat.mul_le_mul_right _ count
-      _ = (1024*d^3) * N^3 := by ring
-      _ ≤ N*N^3 := Nat.mul_le_mul_right _ (by omega)
+      B.card * k^3 ≤ N^3 * 2 := TripleHost.bound C no k
+      _ ≤ (k*(4*d))^3 * 2 := Nat.mul_le_mul_right _ (Nat.pow_le_pow_left sc.le _)
+      _ = 128*d^3 * k^3 := by ring
   have rem : S.card - B.card ≤ (S \ B).card := le_card_sdiff B S
-  have spare : 3*(d*(k+1)) ≤ N+3*d := by
-    rw [Nat.mul_add, mul_one, Nat.mul_add]
-    exact Nat.add_le_add_right room _
+  have spare : 4*(d*(k+1)) ≤ N+8*d := by
+    have lo := Nat.mul_div_le N (4*d)
+    rw [Nat.mul_assoc] at lo
+    simp only [k, Nat.mul_add, mul_one]
+    omega
   refine ⟨k+1, S \ B, sdiff_subset, by omega, by omega, ?_⟩
   intro x hx
   exact le_of_not_gt fun h => (mem_sdiff.mp hx).2 (mem_filter.mpr ⟨mem_univ _,h⟩)

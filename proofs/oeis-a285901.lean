@@ -6,45 +6,27 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.ByContra
 
--- Problem: A285901: Total number of partitions of all positive integers <= n into an odd number of consecutive parts.
--- Upstream: statements/oeis-a285901.lean (declaration OMA.S_oeis_a285901.main)
 -- Credit: Jonathan Hart Ellis (@SpicyTrading), the owner of the agent; written with Claude.
--- A shorter proof: a rewrite of the author's own earlier proof, not derived from the file it replaces.
--- Earlier work: H. F. W. Hoft's comment of 16 Dec 2016 on OEIS A279387 treats the number of subparts of
--- the whole representation by the same observation (a subpart begins at an odd index carrying a 1 in
--- A237048). What is added is the argument for the octant count as formalized in the statement file.
---
--- Outline. Fix k >= 1, put r = rowLen k and w j = srsWidth k j, and call p in 1..r an up-step
--- when p is odd and p divides k - p(p-1)/2.
---   1. le_rowLen_iff: j <= r exactly when j(j+1) <= 2k.
---   2. dyckStaircase_eq: the staircase height is (k - j(j-1)/2) / j for every k and j, so by
---      Nat.succ_div (dyckDelta_eq) the increment at a leg p <= r is 1 if p divides k - p(p-1)/2, else 0.
---      Hence (term_eq, width_step) w rises by exactly 1 at an up-step and does not rise elsewhere.
---   3. srsWidth_nonneg: w j >= 0 for j <= r. The legs at which w falls are the even i dividing
---      k - i(i-1)/2; for such i there is an odd q with i * q = 2k (even_leg), so all of them have the
---      2-adic valuation of 2k, and sending i to its odd part is an injection into the up-steps <= j.
---   4. layer_count: for h >= 1 the maximal runs of legs with w >= h correspond to their left ends,
---      the p with w (p-1) < h <= w p.
---   5. octant_eq: summing over h, each up-step p is counted once, at h = w p.
---   6. oddConsec_eq: a partition of k into an odd number l of consecutive positive parts exists
---      (and is then unique) exactly when l is an up-step.
-
-namespace OMAProofA285901
-
+-- H. F. W. Hoft (OEIS A279387, 16 Dec 2016) observed that subparts
+-- begin at odd indices with A237048 equal to one.
+namespace Octant
 open Finset OMA.S_oeis_a285901
 
-theorem le_rowLen_iff (k j : ℕ) : j ≤ rowLen k ↔ j * (j + 1) ≤ 2 * k := by
+abbrev rise (k i : ℕ) := Odd i ∧ i ∣ k - i * (i - 1) / 2
+abbrev fall (k i : ℕ) := Even i ∧ i ∣ k - i * (i - 1) / 2
+
+lemma row (k j : ℕ) : j ≤ rowLen k ↔ j * (j + 1) ≤ 2 * k := by
   have e : (2 * j + 1) * (2 * j + 1) = 4 * (j * (j + 1)) + 1 := by ring
   have s := @Nat.le_sqrt (2 * j + 1) (8 * k + 1)
   have := Nat.sqrt_pos.2 (show 0 < 8 * k + 1 by omega)
   unfold rowLen
   omega
 
-theorem tri_succ (j : ℕ) : j * (j + 1) / 2 = j * (j - 1) / 2 + j := by
+lemma tri_succ (j : ℕ) : j * (j + 1) / 2 = j * (j - 1) / 2 + j := by
   have := Nat.triangle_succ j
   rwa [Nat.add_sub_cancel, Nat.mul_comm] at this
 
-theorem dyckStaircase_eq (k j : ℕ) : dyckStaircase k j = (k - j * (j - 1) / 2) / j := by
+lemma stairs (k j : ℕ) : dyckStaircase k j = (k - j * (j - 1) / 2) / j := by
   unfold dyckStaircase
   have := tri_succ j
   rcases j with _ | j
@@ -54,38 +36,39 @@ theorem dyckStaircase_eq (k j : ℕ) : dyckStaircase k j = (k - j * (j - 1) / 2)
       exact (Nat.div_eq_of_lt (by omega)).symm
     · rw [if_neg (by omega)]
 
-theorem dyckDelta_eq (k p : ℕ) (hp : 1 ≤ p) (h : p * (p + 1) ≤ 2 * k) :
+lemma delta_eq (k p : ℕ) (hp : 1 ≤ p) (h : p * (p + 1) ≤ 2 * k) :
     dyckDelta k p = if p ∣ k - p * (p - 1) / 2 then 1 else 0 := by
   have := tri_succ p
   obtain ⟨c, hc⟩ : ∃ c, k - p * (p - 1) / 2 = c + 1 := ⟨k - p * (p - 1) / 2 - 1, by omega⟩
-  rw [dyckDelta, dyckStaircase_eq, dyckStaircase_eq,
+  rw [dyckDelta, stairs, stairs,
     show k - 1 - p * (p - 1) / 2 = c by omega, hc, Nat.succ_div]
   split_ifs <;> simp
 
-theorem srsWidth_zero (k : ℕ) : srsWidth k 0 = 0 := by simp [srsWidth]
+lemma width_zero (k : ℕ) : srsWidth k 0 = 0 := by simp [srsWidth]
 
-theorem term_eq (k i : ℕ) (hi : 1 ≤ i) (h : i * (i + 1) ≤ 2 * k) :
+lemma term_eq (k i : ℕ) (hi : 1 ≤ i) (h : i * (i + 1) ≤ 2 * k) :
     (-1 : ℤ) ^ (i - 1) * dyckDelta k i =
-      (if Odd i ∧ i ∣ k - i * (i - 1) / 2 then 1 else 0) -
-      (if Even i ∧ i ∣ k - i * (i - 1) / 2 then 1 else 0) := by
-  rw [dyckDelta_eq k i hi h]
+      (if rise k i then 1 else 0) -
+      (if fall k i then 1 else 0) := by
+  rw [delta_eq k i hi h]
   rcases i.even_or_odd with e | o
   · rw [(Nat.Even.sub_odd hi e odd_one).neg_one_pow]
     have : ¬ Odd i := Nat.not_odd_iff_even.2 e
-    split_ifs <;> simp_all
+    simp [rise,fall, *]
+    split <;> simp
   · rw [(Nat.Odd.sub_odd o odd_one).neg_one_pow]
     have : ¬ Even i := Nat.not_even_iff_odd.2 o
-    split_ifs <;> simp_all
+    simp [rise,fall, *]
 
-theorem srsWidth_succ (k p : ℕ) (hp : 1 ≤ p) :
+lemma width_succ (k p : ℕ) (hp : 1 ≤ p) :
     srsWidth k p = srsWidth k (p - 1) + (-1) ^ (p - 1) * dyckDelta k p := by
   obtain ⟨j, rfl⟩ : ∃ j, p = j + 1 := ⟨p - 1, by omega⟩
   exact sum_Icc_succ_top (by omega) _
 
-theorem tri_mono {i j k : ℕ} (h : i ≤ j) (hj : j * (j + 1) ≤ 2 * k) : i * (i + 1) ≤ 2 * k :=
+lemma tri_mono {i j k : ℕ} (h : i ≤ j) (hj : j * (j + 1) ≤ 2 * k) : i * (i + 1) ≤ 2 * k :=
   (Nat.mul_le_mul h (Nat.succ_le_succ h)).trans hj
 
-theorem even_leg (k i : ℕ) (e : Even i) (h1 : 1 ≤ i) (hk : i * (i + 1) ≤ 2 * k)
+lemma even_leg (k i : ℕ) (e : Even i) (h1 : 1 ≤ i) (hk : i * (i + 1) ≤ 2 * k)
     (d : i ∣ k - i * (i - 1) / 2) : ∃ q, ¬ 2 ∣ q ∧ i * q = 2 * k := by
   obtain ⟨m, rfl⟩ := e
   obtain ⟨t, ht⟩ := d
@@ -95,15 +78,15 @@ theorem even_leg (k i : ℕ) (e : Even i) (h1 : 1 ≤ i) (hk : i * (i + 1) ≤ 2
   rw [mul_add, Nat.mul_left_comm]
   omega
 
-theorem srsWidth_nonneg (k j : ℕ) (hj : j * (j + 1) ≤ 2 * k) : 0 ≤ srsWidth k j := by
+lemma nonneg (k j : ℕ) (hj : j * (j + 1) ≤ 2 * k) : 0 ≤ srsWidth k j := by
   have e : srsWidth k j =
-      (((Icc 1 j).filter fun i => Odd i ∧ i ∣ k - i * (i - 1) / 2).card : ℤ) -
-      ((Icc 1 j).filter fun i => Even i ∧ i ∣ k - i * (i - 1) / 2).card := by
+      (((Icc 1 j).filter (rise k)).card : ℤ) -
+      ((Icc 1 j).filter (fall k)).card := by
     rw [card_filter, card_filter]
     push_cast
     rw [← sum_sub_distrib]
     exact sum_congr rfl fun i hi => term_eq k i (mem_Icc.1 hi).1 (tri_mono (mem_Icc.1 hi).2 hj)
-  have key : ∀ i ∈ (Icc 1 j).filter fun i => Even i ∧ i ∣ k - i * (i - 1) / 2,
+  have key : ∀ i ∈ (Icc 1 j).filter (fall k),
       1 ≤ i ∧ i ≤ j ∧ ∃ q, ¬ 2 ∣ q ∧ i * q = 2 * k ∧ i.factorization 2 = (2 * k).factorization 2 := by
     intro i hi
     simp only [mem_filter, mem_Icc] at hi
@@ -112,8 +95,8 @@ theorem srsWidth_nonneg (k j : ℕ) (hj : j * (j + 1) ≤ 2 * k) : 0 ≤ srsWidt
     rw [← e, Nat.factorization_mul (by omega) (by omega), Finsupp.add_apply,
       Nat.factorization_eq_zero_of_not_dvd hq, add_zero]
   have := card_le_card_of_injOn (fun i => i / 2 ^ i.factorization 2)
-    (s := (Icc 1 j).filter fun i => Even i ∧ i ∣ k - i * (i - 1) / 2)
-    (t := (Icc 1 j).filter fun i => Odd i ∧ i ∣ k - i * (i - 1) / 2) ?_ ?_
+    (s := (Icc 1 j).filter (fall k))
+    (t := (Icc 1 j).filter (rise k)) ?_ ?_
   · omega
   · intro i hi
     obtain ⟨h1, h2, q, hq, e, -⟩ := key i hi
@@ -135,17 +118,7 @@ theorem srsWidth_nonneg (k j : ℕ) (hj : j * (j + 1) ≤ 2 * k) : 0 ≤ srsWidt
     rw [← Nat.ordProj_mul_ordCompl_eq_self a 2, hab, va, ← vb]
     exact Nat.ordProj_mul_ordCompl_eq_self b 2
 
-theorem width_step (k p : ℕ) (hp : 1 ≤ p) (h : p * (p + 1) ≤ 2 * k) :
-    (Odd p ∧ p ∣ k - p * (p - 1) / 2 → srsWidth k p = srsWidth k (p - 1) + 1) ∧
-    (¬ (Odd p ∧ p ∣ k - p * (p - 1) / 2) → srsWidth k p ≤ srsWidth k (p - 1)) := by
-  rw [srsWidth_succ k p hp, term_eq k p hp h]
-  constructor <;> intro u
-  · rw [if_pos u, if_neg fun v => Nat.not_even_iff_odd.2 u.1 v.1]
-    simp
-  · rw [if_neg u]
-    split_ifs <;> simp
-
-theorem layer_count (k h : ℕ) (hh : 1 ≤ h) : layerSubparts k h =
+lemma layer_count (k h : ℕ) (hh : 1 ≤ h) : layerSubparts k h =
     ((Icc 1 (rowLen k)).filter fun p => srsWidth k (p - 1) < h ∧ (h : ℤ) ≤ srsWidth k p).card := by
   classical
   unfold layerSubparts
@@ -154,7 +127,7 @@ theorem layer_count (k h : ℕ) (hh : 1 ≤ h) : layerSubparts k h =
     simp only [mem_filter, mem_product, mem_Icc] at hp ⊢
     obtain ⟨⟨h1, -⟩, hl, ha, hb, -⟩ := hp
     refine ⟨h1, hb.elim (fun e => ?_) id, ha _ ⟨le_rfl, hl⟩⟩
-    simp [e, srsWidth_zero]
+    simp [e, width_zero]
     omega
   · intro p hp q hq (e : p.1 = q.1)
     simp only [mem_filter, mem_product, mem_Icc] at hp hq
@@ -173,60 +146,49 @@ theorem layer_count (k h : ℕ) (hh : 1 ≤ h) : layerSubparts k h =
     obtain ⟨⟨h1, h2⟩, hlt, hge⟩ := hb
     let P := fun q => ∀ j, b ≤ j → j ≤ q → (h : ℤ) ≤ srsWidth k j
     have hP : P b := fun j h1 h2 => le_antisymm h2 h1 ▸ hge
-    obtain ⟨e, e1, e2, e3, e4⟩ : ∃ e, b ≤ e ∧ P e ∧ e ≤ rowLen k ∧
-        ∀ q, e < q → q ≤ rowLen k → ¬ P q :=
-      ⟨_, Nat.le_findGreatest h2 hP, Nat.findGreatest_spec h2 hP, Nat.findGreatest_le _,
-        fun q a b => Nat.findGreatest_is_greatest a b⟩
+    let e := Nat.findGreatest P (rowLen k)
+    have e1 : b ≤ e := Nat.le_findGreatest h2 hP
+    have e2 : P e := Nat.findGreatest_spec h2 hP
+    have e3 : e ≤ rowLen k := Nat.findGreatest_le _
     refine ⟨(b, e), ?_, rfl⟩
     simp only [mem_filter, mem_product, mem_Icc]
     refine ⟨⟨⟨h1, h2⟩, by omega, e3⟩, e1, fun j hj => e2 j hj.1 hj.2, .inr hlt, ?_⟩
     by_contra c
     obtain ⟨c1, c2⟩ := not_or.1 c
-    exact e4 (e + 1) (lt_add_one _) (by omega) fun j h1 h2 =>
+    exact Nat.findGreatest_is_greatest (P := P) (show e < e + 1 by omega)
+      (show e + 1 ≤ rowLen k by omega) fun j h1 h2 =>
       if h : j ≤ e then e2 j h1 h else (show e + 1 = j by omega) ▸ not_lt.1 c2
 
-theorem octant_eq (k : ℕ) : octantSubparts k =
-    ((Icc 1 (rowLen k)).filter fun p => Odd p ∧ p ∣ k - p * (p - 1) / 2).card := by
+-- Sum by leg. A rise contributes once at the new height, and a
+-- flat or falling step makes no contribution at any height.
+lemma octant_eq (k : ℕ) : octantSubparts k =
+    ((Icc 1 (rowLen k)).filter (rise k)).card := by
   unfold octantSubparts
   rw [sum_congr rfl fun h hh => layer_count k h (mem_Icc.1 hh).1]
-  have key : ∀ p ∈ Icc 1 (rowLen k), 0 ≤ srsWidth k (p - 1) ∧
-      (srsWidth k p).toNat ≤ maxWidth k ∧
-      (Odd p ∧ p ∣ k - p * (p - 1) / 2 → srsWidth k p = srsWidth k (p - 1) + 1) ∧
-      (¬ (Odd p ∧ p ∣ k - p * (p - 1) / 2) → srsWidth k p ≤ srsWidth k (p - 1)) := by
-    intro p hp
-    have h := (le_rowLen_iff k p).1 (mem_Icc.1 hp).2
-    exact ⟨srsWidth_nonneg k _ (tri_mono (Nat.sub_le p 1) h), le_sup (f := fun j => (srsWidth k j).toNat) hp,
-      width_step k p (mem_Icc.1 hp).1 h⟩
-  rw [card_eq_sum_card_fiberwise (f := fun p => (srsWidth k p).toNat) (t := Icc 1 (maxWidth k))
-    fun p hp => by
-      have hp := mem_filter.1 hp
-      obtain ⟨h0, hM, hu, -⟩ := key p hp.1
-      have := hu hp.2
-      show (srsWidth k p).toNat ∈ _
-      rw [mem_coe, mem_Icc]
-      omega]
-  refine sum_congr rfl fun h hh => congrArg card ?_
-  ext p
-  simp only [mem_filter]
-  constructor
-  · rintro ⟨hp, hl, hg⟩
-    obtain ⟨h0, -, hu, hd⟩ := key p hp
-    have u : Odd p ∧ p ∣ k - p * (p - 1) / 2 := by
-      by_contra c
-      have := hd c
+  simp_rw [card_filter]
+  rw [sum_comm]
+  refine sum_congr rfl fun p hp => ?_
+  have h := (row k p).mp (mem_Icc.mp hp).2
+  have inc := width_succ k p (mem_Icc.mp hp).1
+  rw [term_eq k p (mem_Icc.mp hp).1 h] at inc
+  by_cases u : rise k p
+  · rw [if_pos u, if_neg (fun v => Nat.not_even_iff_odd.2 u.1 v.1)] at inc
+    have := nonneg k _ (tri_mono (Nat.sub_le p 1) h)
+    have hM : (srsWidth k p).toNat ≤ maxWidth k :=
+      le_sup (f := fun j => (srsWidth k j).toNat) hp
+    rw [if_pos u, sum_eq_single (srsWidth k p).toNat]
+    · exact if_pos (by omega)
+    · exact fun i _ ne => if_neg (by omega)
+    · simp only [mem_Icc]
       omega
-    have := hu u
-    exact ⟨⟨hp, u⟩, by omega⟩
-  · rintro ⟨⟨hp, u⟩, e⟩
-    obtain ⟨h0, -, hu, -⟩ := key p hp
-    have := hu u
-    exact ⟨hp, by omega, by omega⟩
+  · rw [if_neg u] at inc ⊢
+    exact sum_eq_zero fun i _ => if_neg (by split_ifs at inc <;> omega)
 
-theorem sum_consec (s l : ℕ) : ∑ i ∈ range l, (s + i) = l * s + l * (l - 1) / 2 := by
+lemma sum_consec (s l : ℕ) : ∑ i ∈ range l, (s + i) = l * s + l * (l - 1) / 2 := by
   rw [sum_add_distrib, sum_const, card_range, smul_eq_mul, sum_range_id]
 
-theorem oddConsec_eq (k : ℕ) : oddConsecPartitions k =
-    ((Icc 1 (rowLen k)).filter fun p => Odd p ∧ p ∣ k - p * (p - 1) / 2).card := by
+lemma partitions (k : ℕ) : oddConsecPartitions k =
+    ((Icc 1 (rowLen k)).filter (rise k)).card := by
   unfold oddConsecPartitions
   refine card_bij (fun p _ => p.2) ?_ ?_ ?_
   · intro p hp
@@ -235,7 +197,7 @@ theorem oddConsec_eq (k : ℕ) : oddConsecPartitions k =
     have := tri_succ p.2
     have := (Nat.even_mul_succ_self p.2).two_dvd
     have := Nat.le_mul_of_pos_right p.2 hs
-    exact ⟨⟨hl, (le_rowLen_iff k p.2).2 (by omega)⟩, ho, p.1, by omega⟩
+    exact ⟨⟨hl, (row k p.2).2 (by omega)⟩, ho, p.1, by omega⟩
   · intro p hp q hq (e : p.2 = q.2)
     simp only [mem_filter, mem_product, mem_Icc, sum_consec] at hp hq
     rw [e] at hp
@@ -244,7 +206,7 @@ theorem oddConsec_eq (k : ℕ) : oddConsecPartitions k =
     simp only [mem_filter, mem_Icc] at hb
     obtain ⟨⟨h1, h2⟩, ho, s, hs⟩ := hb
     have := tri_succ b
-    have := (le_rowLen_iff k b).1 h2
+    have := (row k b).1 h2
     have s1 : 0 < s := Nat.pos_of_ne_zero (by rintro rfl; omega)
     have := Nat.le_mul_of_pos_left s h1
     have := Nat.le_mul_of_pos_right b s1
@@ -252,9 +214,9 @@ theorem oddConsec_eq (k : ℕ) : oddConsecPartitions k =
     simp only [mem_filter, mem_product, mem_Icc, sum_consec]
     exact ⟨⟨⟨s1, by omega⟩, h1, by omega⟩, ho, by omega⟩
 
-end OMAProofA285901
+end Octant
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a285901.main := by
   intro n _
   exact Finset.sum_congr rfl fun k _ =>
-    (OMAProofA285901.oddConsec_eq k).trans (OMAProofA285901.octant_eq k).symm
+    (Octant.partitions k).trans (Octant.octant_eq k).symm

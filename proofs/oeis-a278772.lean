@@ -1,198 +1,119 @@
 import OMAStatements.S_oeis_a278772
 
-open OMA.S_oeis_a278772 PowerSeries
+open OMA.S_oeis_a278772 Finset PowerSeries
+private abbrev Row := Fin 2 × Fin 2
+private abbrev State := Row × Fin 4 × Fin 3
+private def move (s : State) (c : Row) : State :=
+  (c,inc s.2.1 (decide (code c < code s.1)),cmp s.2.2 c.1 c.2)
 
-namespace P278772
+private def test (s : State) := ok s.1.1 s.1.2 s.2.1 s.2.2
 
-abbrev St := Fin 2 × Fin 2 × Fin 4 × Fin 3
+private def ways (s : State) (n : ℕ) :=
+  ∑ y : Fin n → Row, if test s (List.ofFn y) then 1 else 0
 
-def stp (s : St) (c : Fin 2 × Fin 2) : St :=
-  (c.1, c.2, inc s.2.2.1 (decide (code c < code (s.1, s.2.1))), cmp s.2.2.2 c.1 c.2)
-
-def C (m : ℕ) (s : St) : ℕ :=
-  ∑ y : Fin m → Fin 2 × Fin 2, if ok s.1 s.2.1 s.2.2.1 s.2.2.2 (List.ofFn y) = true then 1 else 0
-
-theorem sum_cons {n : ℕ} (f : (Fin (n + 1) → Fin 2 × Fin 2) → ℕ) :
-    ∑ x, f x = ∑ c : Fin 2 × Fin 2, ∑ y : Fin n → Fin 2 × Fin 2, f (Fin.cons c y) := by
-  rw [← (Fin.consEquiv (fun _ => Fin 2 × Fin 2)).sum_comp, Fintype.sum_prod_type]
+private lemma step (s : State) (m : ℕ) :
+    ways s (m+1) = ∑ c, ways (move s c) m := by
+  rw [ways,← (Fin.consEquiv (fun _ => Row)).sum_comp,Fintype.sum_prod_type]
+  refine sum_congr rfl fun c _ => sum_congr rfl fun y _ => ?_
+  simp only [Fin.consEquiv,Equiv.coe_fn_mk,List.ofFn_succ,Fin.cons_zero,Fin.cons_succ]
   rfl
 
-theorem C_succ (m : ℕ) (s : St) : C (m + 1) s = ∑ c, C m (stp s c) := by
-  rw [C, sum_cons]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  rw [C]
-  refine Finset.sum_congr rfl fun y _ => ?_
-  rw [List.ofFn_succ]
-  simp only [Fin.cons_zero, Fin.cons_succ]
-  rfl
+-- Newton coefficients in the order (last row, mistake count, comparison).
+-- Each step checks Pascal's identity against the four possible new rows.
+private def tab : List (List ℕ) := [
+  [0,0,2,14,49,98,117,85,37,9,1],[0,0,0,4,49,171,287,273,157,55,11,1],[0,0,6,22,31,21,7,1],
+  [0,1,6,12,11,5,1],[0,0,6,22,31,21,7,1],[1,3,3,1],
+  [1,2,1],[1,3,3,1],[],
+  [],[],[],
+  [0,0,3,17,44,65,57,29,8,1],[0,0,0,10,61,141,167,113,45,10,1],[0,1,8,17,15,6,1],
+  [0,2,6,7,4,1],[0,1,8,17,15,6,1],[1,2,1],
+  [1,1],[1,2,1],[],
+  [],[],[],
+  [0,1,3,10,34,60,56,29,8,1],[0,0,1,17,61,95,78,36,9,1],[0,2,8,10,5,1],
+  [0,1,5,7,4,1],[0,2,8,10,5,1],[1,1],
+  [1,1],[1,1],[],
+  [],[],[],
+  [0,1,5,15,22,16,6,1],[0,0,3,22,49,51,28,8,1],[0,3,6,4,1],
+  [0,2,3,1],[0,3,6,4,1],[1],
+  [1],[1],[],
+  [],[],[]]
 
-def G : ℕ → St → ℕ
-  | 0, s => if ok s.1 s.2.1 s.2.2.1 s.2.2.2 [] = true then 1 else 0
-  | m + 1, s => ∑ c, G m (stp s c)
+private def cf (s : State) (i : ℕ) :=
+  (tab.getD (12*code s.1 + 3*s.2.1.val + s.2.2.val) []).getD i 0
 
-theorem CG (m : ℕ) : C m = G m := by
-  induction m with
-  | zero =>
-    funext s
-    rw [C, Fintype.sum_unique]
-    rfl
-  | succ m ih =>
-    funext s
-    rw [C_succ, ih]
-    rfl
+private lemma dataOK : ∀ s, cf s 0 = (if test s [] then 1 else 0) ∧ cf s 12 = 0 ∧
+    ∀ i < 12, cf s i + cf s (i+1) = ∑ c, cf (move s c) i := by decide +kernel
 
-theorem a_succ (m : ℕ) : a (m + 1) = ∑ c : Fin 2 × Fin 2, G m (c.1, c.2, 0, cmp 0 c.1 c.2) := by
-  unfold a
-  rw [Finset.card_filter, sum_cons, ← CG]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  rw [C]
-  refine Finset.sum_congr rfl fun y _ => ?_
-  rw [List.ofFn_succ]
-  simp only [Fin.cons_zero, Fin.cons_succ]
-  rfl
-
-theorem a_zero : a 0 = 0 := by decide
-
-theorem G4 (m : ℕ) (s : St) : G (m + 1) s =
-    G m (stp s (0, 0)) + G m (stp s (0, 1)) + G m (stp s (1, 0)) + G m (stp s (1, 1)) := by
-  show (∑ c, G m (stp s c)) = _
-  simp only [Fintype.sum_prod_type, Fin.sum_univ_two]
-  ring
-
-theorem a4 (m : ℕ) : a (m + 1) = G m (0, 0, 0, 0) + G m (0, 1, 0, 2) + (G m (1, 0, 0, 1) + G m (1, 1, 0, 0)) := by
-  rw [a_succ]
-  simp only [Fintype.sum_prod_type, Fin.sum_univ_two]
-  rfl
-
-theorem Hs (m : ℕ) :
-    G (m + 1) (0, 0, 0, 0) = G m (0, 0, 0, 0) + G m (0, 1, 0, 2) + G m (1, 0, 0, 1) + G m (1, 1, 0, 0) ∧
-    G (m + 1) (0, 0, 0, 1) = G m (0, 0, 0, 1) + G m (0, 1, 0, 1) + G m (1, 0, 0, 1) + G m (1, 1, 0, 1) ∧
-    G (m + 1) (0, 0, 0, 2) = G m (0, 0, 0, 2) + G m (0, 1, 0, 2) + G m (1, 0, 0, 2) + G m (1, 1, 0, 2) ∧
-    G (m + 1) (0, 0, 1, 0) = G m (0, 0, 1, 0) + G m (0, 1, 1, 2) + G m (1, 0, 1, 1) + G m (1, 1, 1, 0) ∧
-    G (m + 1) (0, 0, 1, 1) = G m (0, 0, 1, 1) + G m (0, 1, 1, 1) + G m (1, 0, 1, 1) + G m (1, 1, 1, 1) ∧
-    G (m + 1) (0, 0, 1, 2) = G m (0, 0, 1, 2) + G m (0, 1, 1, 2) + G m (1, 0, 1, 2) + G m (1, 1, 1, 2) ∧
-    G (m + 1) (0, 0, 2, 0) = G m (0, 0, 2, 0) + G m (0, 1, 2, 2) + G m (1, 0, 2, 1) + G m (1, 1, 2, 0) ∧
-    G (m + 1) (0, 0, 2, 1) = G m (0, 0, 2, 1) + G m (0, 1, 2, 1) + G m (1, 0, 2, 1) + G m (1, 1, 2, 1) ∧
-    G (m + 1) (0, 0, 2, 2) = G m (0, 0, 2, 2) + G m (0, 1, 2, 2) + G m (1, 0, 2, 2) + G m (1, 1, 2, 2) ∧
-    G (m + 1) (0, 0, 3, 0) = G m (0, 0, 3, 0) + G m (0, 1, 3, 2) + G m (1, 0, 3, 1) + G m (1, 1, 3, 0) ∧
-    G (m + 1) (0, 0, 3, 1) = G m (0, 0, 3, 1) + G m (0, 1, 3, 1) + G m (1, 0, 3, 1) + G m (1, 1, 3, 1) ∧
-    G (m + 1) (0, 0, 3, 2) = G m (0, 0, 3, 2) + G m (0, 1, 3, 2) + G m (1, 0, 3, 2) + G m (1, 1, 3, 2) ∧
-    G (m + 1) (0, 1, 0, 0) = G m (0, 0, 1, 0) + G m (0, 1, 0, 2) + G m (1, 0, 0, 1) + G m (1, 1, 0, 0) ∧
-    G (m + 1) (0, 1, 0, 1) = G m (0, 0, 1, 1) + G m (0, 1, 0, 1) + G m (1, 0, 0, 1) + G m (1, 1, 0, 1) ∧
-    G (m + 1) (0, 1, 0, 2) = G m (0, 0, 1, 2) + G m (0, 1, 0, 2) + G m (1, 0, 0, 2) + G m (1, 1, 0, 2) ∧
-    G (m + 1) (0, 1, 1, 0) = G m (0, 0, 2, 0) + G m (0, 1, 1, 2) + G m (1, 0, 1, 1) + G m (1, 1, 1, 0) ∧
-    G (m + 1) (0, 1, 1, 1) = G m (0, 0, 2, 1) + G m (0, 1, 1, 1) + G m (1, 0, 1, 1) + G m (1, 1, 1, 1) ∧
-    G (m + 1) (0, 1, 1, 2) = G m (0, 0, 2, 2) + G m (0, 1, 1, 2) + G m (1, 0, 1, 2) + G m (1, 1, 1, 2) ∧
-    G (m + 1) (0, 1, 2, 0) = G m (0, 0, 3, 0) + G m (0, 1, 2, 2) + G m (1, 0, 2, 1) + G m (1, 1, 2, 0) ∧
-    G (m + 1) (0, 1, 2, 1) = G m (0, 0, 3, 1) + G m (0, 1, 2, 1) + G m (1, 0, 2, 1) + G m (1, 1, 2, 1) ∧
-    G (m + 1) (0, 1, 2, 2) = G m (0, 0, 3, 2) + G m (0, 1, 2, 2) + G m (1, 0, 2, 2) + G m (1, 1, 2, 2) ∧
-    G (m + 1) (0, 1, 3, 0) = G m (0, 0, 3, 0) + G m (0, 1, 3, 2) + G m (1, 0, 3, 1) + G m (1, 1, 3, 0) ∧
-    G (m + 1) (0, 1, 3, 1) = G m (0, 0, 3, 1) + G m (0, 1, 3, 1) + G m (1, 0, 3, 1) + G m (1, 1, 3, 1) ∧
-    G (m + 1) (0, 1, 3, 2) = G m (0, 0, 3, 2) + G m (0, 1, 3, 2) + G m (1, 0, 3, 2) + G m (1, 1, 3, 2) ∧
-    G (m + 1) (1, 0, 0, 0) = G m (0, 0, 1, 0) + G m (0, 1, 1, 2) + G m (1, 0, 0, 1) + G m (1, 1, 0, 0) ∧
-    G (m + 1) (1, 0, 0, 1) = G m (0, 0, 1, 1) + G m (0, 1, 1, 1) + G m (1, 0, 0, 1) + G m (1, 1, 0, 1) ∧
-    G (m + 1) (1, 0, 0, 2) = G m (0, 0, 1, 2) + G m (0, 1, 1, 2) + G m (1, 0, 0, 2) + G m (1, 1, 0, 2) ∧
-    G (m + 1) (1, 0, 1, 0) = G m (0, 0, 2, 0) + G m (0, 1, 2, 2) + G m (1, 0, 1, 1) + G m (1, 1, 1, 0) ∧
-    G (m + 1) (1, 0, 1, 1) = G m (0, 0, 2, 1) + G m (0, 1, 2, 1) + G m (1, 0, 1, 1) + G m (1, 1, 1, 1) ∧
-    G (m + 1) (1, 0, 1, 2) = G m (0, 0, 2, 2) + G m (0, 1, 2, 2) + G m (1, 0, 1, 2) + G m (1, 1, 1, 2) ∧
-    G (m + 1) (1, 0, 2, 0) = G m (0, 0, 3, 0) + G m (0, 1, 3, 2) + G m (1, 0, 2, 1) + G m (1, 1, 2, 0) ∧
-    G (m + 1) (1, 0, 2, 1) = G m (0, 0, 3, 1) + G m (0, 1, 3, 1) + G m (1, 0, 2, 1) + G m (1, 1, 2, 1) ∧
-    G (m + 1) (1, 0, 2, 2) = G m (0, 0, 3, 2) + G m (0, 1, 3, 2) + G m (1, 0, 2, 2) + G m (1, 1, 2, 2) ∧
-    G (m + 1) (1, 0, 3, 0) = G m (0, 0, 3, 0) + G m (0, 1, 3, 2) + G m (1, 0, 3, 1) + G m (1, 1, 3, 0) ∧
-    G (m + 1) (1, 0, 3, 1) = G m (0, 0, 3, 1) + G m (0, 1, 3, 1) + G m (1, 0, 3, 1) + G m (1, 1, 3, 1) ∧
-    G (m + 1) (1, 0, 3, 2) = G m (0, 0, 3, 2) + G m (0, 1, 3, 2) + G m (1, 0, 3, 2) + G m (1, 1, 3, 2) ∧
-    G (m + 1) (1, 1, 0, 0) = G m (0, 0, 1, 0) + G m (0, 1, 1, 2) + G m (1, 0, 1, 1) + G m (1, 1, 0, 0) ∧
-    G (m + 1) (1, 1, 0, 1) = G m (0, 0, 1, 1) + G m (0, 1, 1, 1) + G m (1, 0, 1, 1) + G m (1, 1, 0, 1) ∧
-    G (m + 1) (1, 1, 0, 2) = G m (0, 0, 1, 2) + G m (0, 1, 1, 2) + G m (1, 0, 1, 2) + G m (1, 1, 0, 2) ∧
-    G (m + 1) (1, 1, 1, 0) = G m (0, 0, 2, 0) + G m (0, 1, 2, 2) + G m (1, 0, 2, 1) + G m (1, 1, 1, 0) ∧
-    G (m + 1) (1, 1, 1, 1) = G m (0, 0, 2, 1) + G m (0, 1, 2, 1) + G m (1, 0, 2, 1) + G m (1, 1, 1, 1) ∧
-    G (m + 1) (1, 1, 1, 2) = G m (0, 0, 2, 2) + G m (0, 1, 2, 2) + G m (1, 0, 2, 2) + G m (1, 1, 1, 2) ∧
-    G (m + 1) (1, 1, 2, 0) = G m (0, 0, 3, 0) + G m (0, 1, 3, 2) + G m (1, 0, 3, 1) + G m (1, 1, 2, 0) ∧
-    G (m + 1) (1, 1, 2, 1) = G m (0, 0, 3, 1) + G m (0, 1, 3, 1) + G m (1, 0, 3, 1) + G m (1, 1, 2, 1) ∧
-    G (m + 1) (1, 1, 2, 2) = G m (0, 0, 3, 2) + G m (0, 1, 3, 2) + G m (1, 0, 3, 2) + G m (1, 1, 2, 2) ∧
-    G (m + 1) (1, 1, 3, 0) = G m (0, 0, 3, 0) + G m (0, 1, 3, 2) + G m (1, 0, 3, 1) + G m (1, 1, 3, 0) ∧
-    G (m + 1) (1, 1, 3, 1) = G m (0, 0, 3, 1) + G m (0, 1, 3, 1) + G m (1, 0, 3, 1) + G m (1, 1, 3, 1) ∧
-    G (m + 1) (1, 1, 3, 2) = G m (0, 0, 3, 2) + G m (0, 1, 3, 2) + G m (1, 0, 3, 2) + G m (1, 1, 3, 2) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (rw [G4]; rfl)
-
-set_option maxHeartbeats 4000000 in
-theorem Hf (m : ℕ) :
-    (G m (0, 0, 0, 0) : ℚ) = (-11 / 168 : ℚ) * (m : ℚ) ^ 1 + (-2167 / 50400 : ℚ) * (m : ℚ) ^ 2 + (197 / 4032 : ℚ) * (m : ℚ) ^ 3 + (12329 / 362880 : ℚ) * (m : ℚ) ^ 4 + (167 / 11520 : ℚ) * (m : ℚ) ^ 5 + (1513 / 172800 : ℚ) * (m : ℚ) ^ 6 + (17 / 8064 : ℚ) * (m : ℚ) ^ 7 + (1 / 3780 : ℚ) * (m : ℚ) ^ 8 + (1 / 80640 : ℚ) * (m : ℚ) ^ 9 + (1 / 3628800 : ℚ) * (m : ℚ) ^ 10 ∧
-    (G m (0, 0, 0, 1) : ℚ) = (-289 / 3960 : ℚ) * (m : ℚ) ^ 1 + (-47 / 50400 : ℚ) * (m : ℚ) ^ 2 + (13607 / 129600 : ℚ) * (m : ℚ) ^ 3 + (89 / 24192 : ℚ) * (m : ℚ) ^ 4 + (-25591 / 725760 : ℚ) * (m : ℚ) ^ 5 + (-97 / 28800 : ℚ) * (m : ℚ) ^ 6 + (553 / 172800 : ℚ) * (m : ℚ) ^ 7 + (5 / 8064 : ℚ) * (m : ℚ) ^ 8 + (1 / 20736 : ℚ) * (m : ℚ) ^ 9 + (1 / 604800 : ℚ) * (m : ℚ) ^ 10 + (1 / 39916800 : ℚ) * (m : ℚ) ^ 11 ∧
-    (G m (0, 0, 0, 2) : ℚ) = (-101 / 420 : ℚ) * (m : ℚ) ^ 1 + (-41 / 180 : ℚ) * (m : ℚ) ^ 2 + (127 / 720 : ℚ) * (m : ℚ) ^ 3 + (2 / 9 : ℚ) * (m : ℚ) ^ 4 + (23 / 360 : ℚ) * (m : ℚ) ^ 5 + (1 / 180 : ℚ) * (m : ℚ) ^ 6 + (1 / 5040 : ℚ) * (m : ℚ) ^ 7 ∧
-    (G m (0, 0, 1, 0) : ℚ) = (1 / 12 : ℚ) * (m : ℚ) ^ 1 + (61 / 180 : ℚ) * (m : ℚ) ^ 2 + (19 / 48 : ℚ) * (m : ℚ) ^ 3 + (23 / 144 : ℚ) * (m : ℚ) ^ 4 + (1 / 48 : ℚ) * (m : ℚ) ^ 5 + (1 / 720 : ℚ) * (m : ℚ) ^ 6 ∧
-    (G m (0, 0, 1, 1) : ℚ) = (-101 / 420 : ℚ) * (m : ℚ) ^ 1 + (-41 / 180 : ℚ) * (m : ℚ) ^ 2 + (127 / 720 : ℚ) * (m : ℚ) ^ 3 + (2 / 9 : ℚ) * (m : ℚ) ^ 4 + (23 / 360 : ℚ) * (m : ℚ) ^ 5 + (1 / 180 : ℚ) * (m : ℚ) ^ 6 + (1 / 5040 : ℚ) * (m : ℚ) ^ 7 ∧
-    (G m (0, 0, 1, 2) : ℚ) = (1 : ℚ) + (11 / 6 : ℚ) * (m : ℚ) ^ 1 + (1 : ℚ) * (m : ℚ) ^ 2 + (1 / 6 : ℚ) * (m : ℚ) ^ 3 ∧
-    (G m (0, 0, 2, 0) : ℚ) = (1 : ℚ) + (3 / 2 : ℚ) * (m : ℚ) ^ 1 + (1 / 2 : ℚ) * (m : ℚ) ^ 2 ∧
-    (G m (0, 0, 2, 1) : ℚ) = (1 : ℚ) + (11 / 6 : ℚ) * (m : ℚ) ^ 1 + (1 : ℚ) * (m : ℚ) ^ 2 + (1 / 6 : ℚ) * (m : ℚ) ^ 3 ∧
-    (G m (0, 0, 2, 2) : ℚ) = 0 ∧
-    (G m (0, 0, 3, 0) : ℚ) = 0 ∧
-    (G m (0, 0, 3, 1) : ℚ) = 0 ∧
-    (G m (0, 0, 3, 2) : ℚ) = 0 ∧
-    (G m (0, 1, 0, 0) : ℚ) = (-5 / 63 : ℚ) * (m : ℚ) ^ 1 + (-53 / 630 : ℚ) * (m : ℚ) ^ 2 + (3953 / 90720 : ℚ) * (m : ℚ) ^ 3 + (107 / 1440 : ℚ) * (m : ℚ) ^ 4 + (589 / 17280 : ℚ) * (m : ℚ) ^ 5 + (7 / 720 : ℚ) * (m : ℚ) ^ 6 + (103 / 60480 : ℚ) * (m : ℚ) ^ 7 + (1 / 10080 : ℚ) * (m : ℚ) ^ 8 + (1 / 362880 : ℚ) * (m : ℚ) ^ 9 ∧
-    (G m (0, 1, 0, 1) : ℚ) = (-53 / 2520 : ℚ) * (m : ℚ) ^ 1 + (991 / 16800 : ℚ) * (m : ℚ) ^ 2 + (7447 / 181440 : ℚ) * (m : ℚ) ^ 3 + (-26227 / 362880 : ℚ) * (m : ℚ) ^ 4 + (-817 / 34560 : ℚ) * (m : ℚ) ^ 5 + (2233 / 172800 : ℚ) * (m : ℚ) ^ 6 + (437 / 120960 : ℚ) * (m : ℚ) ^ 7 + (11 / 30240 : ℚ) * (m : ℚ) ^ 8 + (11 / 725760 : ℚ) * (m : ℚ) ^ 9 + (1 / 3628800 : ℚ) * (m : ℚ) ^ 10 ∧
-    (G m (0, 1, 0, 2) : ℚ) = (-1 / 20 : ℚ) * (m : ℚ) ^ 1 + (23 / 90 : ℚ) * (m : ℚ) ^ 2 + (25 / 48 : ℚ) * (m : ℚ) ^ 3 + (35 / 144 : ℚ) * (m : ℚ) ^ 4 + (7 / 240 : ℚ) * (m : ℚ) ^ 5 + (1 / 720 : ℚ) * (m : ℚ) ^ 6 ∧
-    (G m (0, 1, 1, 0) : ℚ) = (8 / 15 : ℚ) * (m : ℚ) ^ 1 + (11 / 12 : ℚ) * (m : ℚ) ^ 2 + (11 / 24 : ℚ) * (m : ℚ) ^ 3 + (1 / 12 : ℚ) * (m : ℚ) ^ 4 + (1 / 120 : ℚ) * (m : ℚ) ^ 5 ∧
-    (G m (0, 1, 1, 1) : ℚ) = (-1 / 20 : ℚ) * (m : ℚ) ^ 1 + (23 / 90 : ℚ) * (m : ℚ) ^ 2 + (25 / 48 : ℚ) * (m : ℚ) ^ 3 + (35 / 144 : ℚ) * (m : ℚ) ^ 4 + (7 / 240 : ℚ) * (m : ℚ) ^ 5 + (1 / 720 : ℚ) * (m : ℚ) ^ 6 ∧
-    (G m (0, 1, 1, 2) : ℚ) = (1 : ℚ) + (3 / 2 : ℚ) * (m : ℚ) ^ 1 + (1 / 2 : ℚ) * (m : ℚ) ^ 2 ∧
-    (G m (0, 1, 2, 0) : ℚ) = (1 : ℚ) + (1 : ℚ) * (m : ℚ) ^ 1 ∧
-    (G m (0, 1, 2, 1) : ℚ) = (1 : ℚ) + (3 / 2 : ℚ) * (m : ℚ) ^ 1 + (1 / 2 : ℚ) * (m : ℚ) ^ 2 ∧
-    (G m (0, 1, 2, 2) : ℚ) = 0 ∧
-    (G m (0, 1, 3, 0) : ℚ) = 0 ∧
-    (G m (0, 1, 3, 1) : ℚ) = 0 ∧
-    (G m (0, 1, 3, 2) : ℚ) = 0 ∧
-    (G m (1, 0, 0, 0) : ℚ) = (16 / 63 : ℚ) * (m : ℚ) ^ 1 + (1349 / 2520 : ℚ) * (m : ℚ) ^ 2 + (20963 / 90720 : ℚ) * (m : ℚ) ^ 3 + (-7 / 160 : ℚ) * (m : ℚ) ^ 4 + (229 / 17280 : ℚ) * (m : ℚ) ^ 5 + (1 / 120 : ℚ) * (m : ℚ) ^ 6 + (103 / 60480 : ℚ) * (m : ℚ) ^ 7 + (1 / 10080 : ℚ) * (m : ℚ) ^ 8 + (1 / 362880 : ℚ) * (m : ℚ) ^ 9 ∧
-    (G m (1, 0, 0, 1) : ℚ) = (23 / 504 : ℚ) * (m : ℚ) ^ 1 + (739 / 10080 : ℚ) * (m : ℚ) ^ 2 + (-101 / 1134 : ℚ) * (m : ℚ) ^ 3 + (-35 / 384 : ℚ) * (m : ℚ) ^ 4 + (709 / 17280 : ℚ) * (m : ℚ) ^ 5 + (17 / 960 : ℚ) * (m : ℚ) ^ 6 + (29 / 12096 : ℚ) * (m : ℚ) ^ 7 + (1 / 8064 : ℚ) * (m : ℚ) ^ 8 + (1 / 362880 : ℚ) * (m : ℚ) ^ 9 ∧
-    (G m (1, 0, 0, 2) : ℚ) = (17 / 60 : ℚ) * (m : ℚ) ^ 1 + (7 / 8 : ℚ) * (m : ℚ) ^ 2 + (17 / 24 : ℚ) * (m : ℚ) ^ 3 + (1 / 8 : ℚ) * (m : ℚ) ^ 4 + (1 / 120 : ℚ) * (m : ℚ) ^ 5 ∧
-    (G m (1, 0, 1, 0) : ℚ) = (1 / 30 : ℚ) * (m : ℚ) ^ 1 + (5 / 12 : ℚ) * (m : ℚ) ^ 2 + (11 / 24 : ℚ) * (m : ℚ) ^ 3 + (1 / 12 : ℚ) * (m : ℚ) ^ 4 + (1 / 120 : ℚ) * (m : ℚ) ^ 5 ∧
-    (G m (1, 0, 1, 1) : ℚ) = (17 / 60 : ℚ) * (m : ℚ) ^ 1 + (7 / 8 : ℚ) * (m : ℚ) ^ 2 + (17 / 24 : ℚ) * (m : ℚ) ^ 3 + (1 / 8 : ℚ) * (m : ℚ) ^ 4 + (1 / 120 : ℚ) * (m : ℚ) ^ 5 ∧
-    (G m (1, 0, 1, 2) : ℚ) = (1 : ℚ) + (1 : ℚ) * (m : ℚ) ^ 1 ∧
-    (G m (1, 0, 2, 0) : ℚ) = (1 : ℚ) + (1 : ℚ) * (m : ℚ) ^ 1 ∧
-    (G m (1, 0, 2, 1) : ℚ) = (1 : ℚ) + (1 : ℚ) * (m : ℚ) ^ 1 ∧
-    (G m (1, 0, 2, 2) : ℚ) = 0 ∧
-    (G m (1, 0, 3, 0) : ℚ) = 0 ∧
-    (G m (1, 0, 3, 1) : ℚ) = 0 ∧
-    (G m (1, 0, 3, 2) : ℚ) = 0 ∧
-    (G m (1, 1, 0, 0) : ℚ) = (12 / 35 : ℚ) * (m : ℚ) ^ 1 + (7 / 20 : ℚ) * (m : ℚ) ^ 2 + (41 / 360 : ℚ) * (m : ℚ) ^ 3 + (7 / 48 : ℚ) * (m : ℚ) ^ 4 + (31 / 720 : ℚ) * (m : ℚ) ^ 5 + (1 / 240 : ℚ) * (m : ℚ) ^ 6 + (1 / 5040 : ℚ) * (m : ℚ) ^ 7 ∧
-    (G m (1, 1, 0, 1) : ℚ) = (113 / 840 : ℚ) * (m : ℚ) ^ 1 + (-1129 / 10080 : ℚ) * (m : ℚ) ^ 2 + (-33 / 160 : ℚ) * (m : ℚ) ^ 3 + (63 / 640 : ℚ) * (m : ℚ) ^ 4 + (17 / 240 : ℚ) * (m : ℚ) ^ 5 + (13 / 960 : ℚ) * (m : ℚ) ^ 6 + (1 / 1120 : ℚ) * (m : ℚ) ^ 7 + (1 / 40320 : ℚ) * (m : ℚ) ^ 8 ∧
-    (G m (1, 1, 0, 2) : ℚ) = (13 / 12 : ℚ) * (m : ℚ) ^ 1 + (35 / 24 : ℚ) * (m : ℚ) ^ 2 + (5 / 12 : ℚ) * (m : ℚ) ^ 3 + (1 / 24 : ℚ) * (m : ℚ) ^ 4 ∧
-    (G m (1, 1, 1, 0) : ℚ) = (5 / 6 : ℚ) * (m : ℚ) ^ 1 + (1 : ℚ) * (m : ℚ) ^ 2 + (1 / 6 : ℚ) * (m : ℚ) ^ 3 ∧
-    (G m (1, 1, 1, 1) : ℚ) = (13 / 12 : ℚ) * (m : ℚ) ^ 1 + (35 / 24 : ℚ) * (m : ℚ) ^ 2 + (5 / 12 : ℚ) * (m : ℚ) ^ 3 + (1 / 24 : ℚ) * (m : ℚ) ^ 4 ∧
-    (G m (1, 1, 1, 2) : ℚ) = (1 : ℚ) ∧
-    (G m (1, 1, 2, 0) : ℚ) = (1 : ℚ) ∧
-    (G m (1, 1, 2, 1) : ℚ) = (1 : ℚ) ∧
-    (G m (1, 1, 2, 2) : ℚ) = 0 ∧
-    (G m (1, 1, 3, 0) : ℚ) = 0 ∧
-    (G m (1, 1, 3, 1) : ℚ) = 0 ∧
-    (G m (1, 1, 3, 2) : ℚ) = 0 := by
-  induction m with
-  | zero => norm_num [G,ok]; decide
-  | succ m ih =>
-    simp only [Hs m]
-    push_cast
+private lemma closed (s : State) (n : ℕ) :
+    ways s n = ∑ i ∈ range 12, cf s i * n.choose i := by
+  induction n generalizing s with
+  | zero => simp [ways,sum_range_succ,(dataOK s).1]
+  | succ n ih =>
+    rw [step]
     simp only [ih]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> ring
+    rw [sum_comm]
+    trans ∑ i ∈ range 12, (cf s i + cf s (i+1))*n.choose i
+    · refine sum_congr rfl fun i hi => ?_
+      rw [(dataOK s).2.2 i (mem_range.mp hi),sum_mul]
+    simp only [sum_range_succ,sum_range_zero,Nat.choose_succ_succ',Nat.choose_zero_right,
+      Nat.reduceAdd,(dataOK s).2.1]
+    ring
 
-theorem hA (k : ℕ) : (a (k+1) : ℚ) = (86 / 315 : ℚ) * (k : ℚ) ^ 1 + (2003 / 3150 : ℚ) * (k : ℚ) ^ 2 + (107869 / 181440 : ℚ) * (k : ℚ) ^ 3 + (60187 / 181440 : ℚ) * (k : ℚ) ^ 4 + (883 / 6912 : ℚ) * (k : ℚ) ^ 5 + (5533 / 172800 : ℚ) * (k : ℚ) ^ 6 + (569 / 120960 : ℚ) * (k : ℚ) ^ 7 + (47 / 120960 : ℚ) * (k : ℚ) ^ 8 + (11 / 725760 : ℚ) * (k : ℚ) ^ 9 + (1 / 3628800 : ℚ) * (k : ℚ) ^ 10 := by
-  rw [a4]
-  push_cast
-  simp only [Hf k]
-  ring
+private lemma start (n : ℕ) : a n = ways ((0,0),0,0) n := by
+  have h (l : List Row) : valid l = test ((0,0),0,0) l := by
+    cases l <;> rfl
+  rw [a,card_filter,ways]
+  exact sum_congr rfl fun x _ => by rw [h]
 
-end P278772
+private noncomputable def B (j : ℕ) := PowerSeries.mk fun n => (n.choose j : ℚ)
 
-open P278772 in
-set_option maxHeartbeats 3600000 in
+private lemma series (j : ℕ) : B j * (1-X)^(j+1) = X^j := by
+  induction j with
+  | zero =>
+    rw [pow_one,mul_sub,mul_one,pow_zero]
+    ext n
+    cases n <;> simp [B,coeff_one]
+  | succ j ih =>
+    have q : B (j+1) * (1-X) = B j * X := by
+      rw [mul_sub,mul_one]
+      ext n
+      cases n <;> simp [B,Nat.choose_succ_succ]
+    rw [pow_succ',← mul_assoc,q,pow_succ X]
+    linear_combination X * ih
+
+set_option maxHeartbeats 1800000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a278772.main := by
-  have eq := hA
-  generalize a = f at eq ⊢
-  constructor
-  · rw [show ((1-X)^11 : ℚ⟦X⟧) = 1 - 11*X + 55*X^2 - 165*X^3 + 330*X^4 - 462*X^5 + 462*X^6 - 330*X^7 + 165*X^8 - 55*X^9 + 11*X^10 - X^11 by ring]
-    ext (_|_|_|_|_|_|_|_|_|_|_|_|m) <;>
-      simp [pow_succ,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,
-        coeff_X,coeff_mul_C,← map_ofNat (PowerSeries.C : ℚ →+* _),eq] <;> norm_num
-    ring
-  · rintro (_|_|_|_|_|_|_|_|_|_|_|_|m) h <;> try omega
-    qify
-    simp [eq]
-    ring
+  let s : State := ((0,0),0,0)
+  have expand : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n) =
+      ∑ i ∈ range 11, C (cf s i : ℚ) * B i := by
+    ext n
+    have q := closed s n
+    rw [sum_range_succ,show cf s 11 = 0 by decide,zero_mul,add_zero] at q
+    have h : (if n=0 then (0:ℚ) else a n) = (a n:ℚ) := by
+      split
+      · subst n; rw [show a 0 = 0 by decide]; rfl
+      · rfl
+    simp only [map_sum,coeff_C_mul,B,coeff_mk,h]
+    rw [start]
+    change (ways s n : ℚ) = _
+    rw [q]
+    simp
+  suffices h : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n) * (1-X)^11 =
+      X^2*(2-2*X+7*X^2-14*X^3+12*X^4-5*X^5+X^6) by
+    refine ⟨h,?_⟩
+    intro n hn
+    ring_nf at h
+    have e := congrArg (coeff n) h
+    have t (p : ℚ⟦X⟧) : coeff n (p*X) = coeff (n-1) p := by
+      simpa only [pow_one,if_pos (show 1≤n by omega)] using coeff_mul_X_pow' p 1 n
+    simp (disch := omega) [t,← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,if_pos,if_neg] at e
+    apply Int.cast_injective (α := ℚ)
+    push_cast
+    linear_combination e
+  rw [expand,sum_mul]
+  trans ∑ i ∈ range 11, C (cf s i : ℚ) * X^i * (1-X)^(10-i)
+  · refine sum_congr rfl fun i hi => ?_
+    have q := mem_range.mp hi
+    rw [show 11=i+1+(10-i) by omega,pow_add,← mul_assoc,mul_assoc (C _),series]
+  norm_num [sum_range_succ,s,cf,tab,code,List.getD]
+  ring

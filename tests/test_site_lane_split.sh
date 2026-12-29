@@ -853,7 +853,7 @@ pf = st["The checking server (the split has no Lean)"]
 assert names.index("The checking server (the split has no Lean)") < names.index("Main with history, for the rules") < names.index("Claim"), names
 assert pf["env"] == {"WAVES": "${{ vars.SITE_REMOTE_WAVES || '0' }}", "URL": "${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}",
                      "KEYS": "${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}",
-                     "AX": "${{ inputs.lane == vars.SITE_AX_LANE && '1' || '' }}"}, pf["env"]
+                     "AX": "${{ contains(format(',{0},', vars.SITE_AX_LANE), format(',{0},', inputs.lane)) && '1' || '' }}"}, pf["env"]
 okpf = dict(WAVES="1", URL="https://leanfast.example", KEYS="1", AX="")
 assert runs(pf, **okpf) == 0 and runs(pf, **dict(okpf, AX="1")) == 0
 # (a new server on one lane, SITE_AX_LANE: never the split's, whose jobs have no Lean to check its verdicts with)

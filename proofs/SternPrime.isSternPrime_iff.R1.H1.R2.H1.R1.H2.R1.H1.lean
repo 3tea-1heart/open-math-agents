@@ -1,120 +1,58 @@
 import OMAReductions.R_SternPrime_isSternPrime_iff_R1_H1_R2_H1_R1_H2_R1
 import Mathlib
 
-private def isPrimeAux (n d fuel : ℕ) : Bool :=
-  match fuel with
-  | 0 => false
-  | fuel + 1 =>
-    if d * d > n then true
-    else if n % d == 0 then false
-    else isPrimeAux n (d + 1) fuel
+-- Step SternPrime.isSternPrime_iff.R1.H1.R2.H1.R1.H2.R1.H1: hypothesis H1 of reduction SternPrime.isSternPrime_iff.R1.H1.R2.H1.R1.H2.R1
+-- H1 := ∀ q : ℕ, 1643 < q → q ≤ 1943 → q.Prime → q % 3 = 1 → (¬ ∃ b : ℕ, 0 < b ∧ q = 5 + 2 * b ^ 2) → ∃ b : ℕ, 0 < b ∧ (2 * b ^ 2) % 5 ≠ q % 5 ∧ (q - 2 * b ^ 2).Prime
+namespace OMA.SternPrimes19
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 390625. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with ((h | h) | h) | h <;> exact G h1 h
+/-- A sound compositeness test: `n < 2`, or a divisor `d` with `1 < d < n`. -/
+def cmp (n : ℕ) : Bool :=
+  Nat.blt n 2 || (List.range 46).any fun d => Nat.blt 1 d && Nat.blt d n && Nat.beq (n % d) 0
+lemma CP {n : ℕ} (h : cmp n = true) (hn : n.Prime) : False := by
+  simp only [cmp, Bool.or_eq_true, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at h
+  rcases h with h | ⟨d, -, ⟨h1, h2⟩, h3⟩
+  · have := hn.two_le
+    omega
+  · rcases (Nat.dvd_prime hn).1 (Nat.dvd_of_mod_eq_zero h3) with e | e <;> omega
+/-- Row test: a bounded search for the witness. -/
+def r (q : ℕ) : Bool :=
+  cmp q || q % 3 != 1 || (List.range 10).any fun d =>
+    Nat.blt (0) ((d + 1)) && ((2 * (d + 1) ^ 2) % 5) != (q % 5) && pb (q - 2 * (d + 1) ^ 2)
 
-private def isPrimeBool (n : ℕ) : Bool :=
-  2 ≤ n && isPrimeAux n 2 (n + 1)
+lemma T0 : ((List.range 300).all fun k => r (1644 + k)) = true := by
+  decide +kernel
+lemma T (n : ℕ) (h1 : 1644 ≤ n) (h2 : n < 1944) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
-private theorem isPrimeAux_sound (n d fuel : ℕ) (hd : 2 ≤ d) (hfuel : n ≤ d + fuel)
-    (h : isPrimeAux n d fuel = true) :
-    ∀ m, d ≤ m → m * m ≤ n → ¬ m ∣ n := by
-  induction fuel generalizing d with
-  | zero => simp [isPrimeAux] at h
-  | succ f ih =>
-    unfold isPrimeAux at h
-    split_ifs at h with hgt hmod
-    · intro m hm hsq _; nlinarith
-    · intro m hm hsq hdiv
-      by_cases heq : m = d
-      · subst heq
-        have : n % m = 0 := Nat.mod_eq_zero_of_dvd hdiv
-        exact hmod (beq_iff_eq.mpr this)
-      · exact ih (d + 1) (by omega) (by omega) h m (by omega) hsq hdiv
+end OMA.SternPrimes19
 
-private theorem isPrimeBool_sound (n : ℕ) (h : isPrimeBool n = true) : n.Prime := by
-  unfold isPrimeBool at h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨h2, haux⟩ := h
-  have hgo := isPrimeAux_sound n 2 (n + 1) (le_refl 2) (by omega) haux
-  rw [Nat.prime_def_lt]
-  refine ⟨h2, fun m hmlt hdiv => ?_⟩
-  by_contra hne1
-  have hm2 : 2 ≤ m := by
-    rcases Nat.eq_zero_or_pos m with rfl | hpos
-    · simp at hdiv; omega
-    · omega
-  by_cases hsq : m * m ≤ n
-  · exact hgo m hm2 hsq hdiv
-  · obtain ⟨q, hq⟩ := hdiv
-    have hq2 : 2 ≤ q := by nlinarith
-    have hqsq : q * q ≤ n := by nlinarith
-    exact hgo q hq2 hqsq ⟨m, by linarith⟩
-
-private theorem isPrimeAux_complete (n d fuel : ℕ) (hd : 2 ≤ d) (hnd : d ≤ n) (hfuel : n < d + fuel)
-    (hp : n.Prime) : isPrimeAux n d fuel = true := by
-  induction fuel generalizing d with
-  | zero => omega
-  | succ f ih =>
-    unfold isPrimeAux
-    split_ifs with hgt hmod
-    · rfl
-    · exfalso
-      have hdvd : d ∣ n := Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp hmod)
-      have hsq : d * d ≤ n := Nat.le_of_not_lt hgt
-      have hlt : d < n := by nlinarith
-      rcases hp.eq_one_or_self_of_dvd d hdvd with h1 | hself <;> omega
-    · have hlt : d < n := by
-        have hsq : d * d ≤ n := Nat.le_of_not_lt hgt
-        nlinarith
-      exact ih (d + 1) (by omega) (by omega) (by omega)
-
-private theorem isPrimeBool_complete (n : ℕ) (hp : n.Prime) : isPrimeBool n = true := by
-  unfold isPrimeBool
-  simp only [Bool.and_eq_true, decide_eq_true_eq]
-  have := isPrimeAux_complete n 2 (n + 1) (le_refl 2) hp.two_le (by omega) hp
-  exact ⟨hp.two_le, this⟩
-private def ws1 : List ℕ := [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 4, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-private def ws2 : List ℕ := [1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 10, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-
-private def checkRow (n : ℕ) (w : ℕ) : Bool :=
-  !(isPrimeBool n && (n % 3 == 1)) || ((0 < w) && ((2 * w ^ 2) % 5 != n % 5) && isPrimeBool (n - 2 * w ^ 2))
-
-private def checkAll (n : ℕ) : List ℕ → Bool
-  | [] => true
-  | x :: rest => checkRow n x && checkAll (n + 1) rest
-
-private theorem ws1_len : ws1.length = 150 := by decide +kernel
-private theorem ws2_len : ws2.length = 150 := by decide +kernel
-private theorem ws1_ok : checkAll 1644 ws1 = true := by decide +kernel
-private theorem ws2_ok : checkAll 1794 ws2 = true := by decide +kernel
-
-private theorem checkAll_exists (l : List ℕ) (s i : ℕ) (hi : i < l.length)
-    (h : checkAll s l = true) : ∃ w, checkRow (s + i) w = true := by
-  induction l generalizing s i with
-  | nil => simp at hi
-  | cons x rest ih =>
-    unfold checkAll at h
-    simp only [Bool.and_eq_true] at h
-    cases i with
-    | zero => exact ⟨x, by simpa using h.1⟩
-    | succ j =>
-      obtain ⟨w, hw⟩ := ih (s + 1) j (by simpa using hi) h.2
-      have hidx : s + 1 + j = s + (j + 1) := by omega
-      exact ⟨w, by rwa [hidx] at hw⟩
-
+open OMA.SternPrimes19 in
 theorem OMA.solution : OMA.R_SternPrime_isSternPrime_iff_R1_H1_R2_H1_R1_H2_R1.H1 := by
-  intro n hn1 hn2 hp hm _
-  by_cases hmid : n ≤ 1793
-  · let i := n - 1644
-    have hi : i < ws1.length := by rw [ws1_len]; omega
-    obtain ⟨w, hck⟩ := checkAll_exists ws1 1644 i hi ws1_ok
-    have hneq : 1644 + i = n := by omega
-    rw [hneq] at hck
-    have hpb : isPrimeBool n = true := isPrimeBool_complete n hp
-    simp only [checkRow, hpb, hm, beq_self_eq_true, Bool.and_true, Bool.not_true, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne] at hck
-    exact ⟨w, hck.1.1, hck.1.2, isPrimeBool_sound _ hck.2⟩
-  · let i := n - 1794
-    have hi : i < ws2.length := by rw [ws2_len]; omega
-    obtain ⟨w, hck⟩ := checkAll_exists ws2 1794 i hi ws2_ok
-    have hneq : 1794 + i = n := by omega
-    rw [hneq] at hck
-    have hpb : isPrimeBool n = true := isPrimeBool_complete n hp
-    simp only [checkRow, hpb, hm, beq_self_eq_true, Bool.and_true, Bool.not_true, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne] at hck
-    exact ⟨w, hck.1.1, hck.1.2, isPrimeBool_sound _ hck.2⟩
+  intro q h1 h2 h3 h4 h5
+  have hr := T q (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, bne_iff_ne, ne_eq, Bool.or_eq_true] at hr
+  rcases hr with (h | h) | ⟨d, -, ⟨⟨c0, c1⟩, c2⟩⟩
+  · exact (CP h h3).elim
+  · exact absurd h4 h
+  · exact ⟨d + 1, c0, c1, L c2⟩

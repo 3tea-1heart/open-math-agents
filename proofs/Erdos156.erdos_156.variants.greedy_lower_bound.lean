@@ -3,7 +3,8 @@ import FormalConjectures.ErdosProblems.«156»
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/60665484bc192436a91dd85aa4a9d32f23a261c2/proofs/Erdos156.erdos_156.variants.greedy_lower_bound.lean (via LTS Wiki)
 -- Source: https://matematicas.uam.es/~franciscojavier.cilleruelo/Papers/Sidoninfinito.pdf#page=1
 
-/-!
+/-
+Adapted from @Brian-Otten and earlier contributors, including @Genbox.
 Use a single triple cover and obtain constant one. If x is missing from
 A + A - A, no greedy prefix can cross x: when all earlier entries are
 smaller than x, the other obstruction 2x = a+b is impossible.
@@ -12,7 +13,7 @@ smaller than x, the other obstruction 2x = a+b is impossible.
 open Finset Filter
 
 theorem OMA.solution : type_of% @Erdos156.erdos_156.variants.greedy_lower_bound := by
-  refine Asymptotics.isBigO_iff.mpr ⟨1, (eventually_ge_atTop 1).mono fun N hN => ?_⟩
+  refine Asymptotics.IsBigO.of_bound 1 ((eventually_ge_atTop 1).mono fun N hN => ?_)
   let A := greedySidonBelow N
   have cov : Icc 1 N ⊆ (A ×ˢ A ×ˢ A).image (fun z => z.2.1 + z.2.2 - z.1) := by
     intro x hx
@@ -22,23 +23,21 @@ theorem OMA.solution : type_of% @Erdos156.erdos_156.variants.greedy_lower_bound 
     have ho : x ∉ A := fun h => miss (x,x,x) ⟨h,h,h⟩ (by dsimp; omega)
     have inv (k : ℕ) :
         let S := (greedySidon.aux k).1.1
-        (∃ t ∈ S, k+1 ≤ t) ∧ (S.filter (· ≤ N) ⊆ A → ∀ y ∈ S, y < x) := by
+        S.filter (· ≤ N) ⊆ A → (∃ t ∈ S, k < t) ∧ ∀ y ∈ S, y < x := by
       induction k with
       | zero =>
-        simp only [greedySidon.aux, mem_singleton]
-        refine ⟨⟨1,rfl,le_rfl⟩, fun sub y hy => ?_⟩
-        subst y
-        exact lt_of_le_of_ne hx1 (fun e => ho (e ▸ sub (by simp [hN])))
+        simp [greedySidon.aux]
+        exact fun h => lt_of_le_of_ne hx1 fun e => ho (e ▸ h (by simp [hN]))
       | succ k ih =>
-        obtain ⟨⟨t, ht, ht'⟩, ih⟩ := ih
+        dsimp only [greedySidon.aux]
+        intro sub
+        obtain ⟨⟨t, ht, ht'⟩, lt⟩ := ih ((filter_subset_filter _ subset_union_left).trans sub)
         let B := (greedySidon.aux k).1
         have hne : B.1.Nonempty := ⟨t, ht⟩
+        rw [dif_pos hne] at sub ⊢
         let s := greedySidon.go B.1 B.2 (B.1.max' hne + 1)
-        dsimp only [greedySidon.aux]
-        rw [dif_pos hne]
         refine ⟨⟨s, mem_union_right _ (mem_singleton_self _),
-          (Nat.succ_le_succ (ht'.trans (le_max' _ _ ht))).trans s.2.1⟩, fun sub => ?_⟩
-        have lt := ih ((filter_subset_filter _ subset_union_left).trans sub)
+          (Nat.succ_le_succ (ht'.trans_le (le_max' _ _ ht))).trans s.2.1⟩, ?_⟩
         have inA {z} (hz : z ∈ B.1) := sub (mem_filter.2 ⟨mem_union_left _ hz, (lt z hz).le.trans hxN⟩)
         have hs : IsSidon (↑(B.1 ∪ {x}) : Set ℕ) := by
           rw [coe_union, coe_singleton]
@@ -57,14 +56,10 @@ theorem OMA.solution : type_of% @Erdos156.erdos_156.variants.greedy_lower_bound 
         · have e : y = s.1 := mem_singleton.mp hy
           exact lt_of_le_of_ne (e.trans_le sle) fun h => ho (sub (mem_filter.2
             ⟨h ▸ mem_union_right _ hy, hxN⟩))
-    obtain ⟨⟨t, ht, ht'⟩, h⟩ := inv N
-    have := h (Subset.refl _) t ht
-    omega
+    obtain ⟨⟨t, ht, gt⟩, h⟩ := inv N (Subset.refl _)
+    exact (gt.trans (h t ht)).not_ge hxN
   have hc := (card_le_card cov).trans card_image_le
-  simp [Nat.card_Icc] at hc
-  have hpow : (N : ℝ) ≤ (A.card : ℝ)^3 :=
-    mod_cast (show N ≤ A.card^3 by simpa [pow_succ, mul_assoc] using hc)
-  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), one_mul]
-  calc (N : ℝ) ^ (1 / 3 : ℝ)
-      ≤ ((A.card : ℝ) ^ 3) ^ (1 / 3 : ℝ) := Real.rpow_le_rpow (by positivity) hpow (by norm_num)
-    _ = (A.card : ℝ) := by rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]; norm_num
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), one_mul,
+    one_div, Real.rpow_inv_le_iff_of_pos (by positivity) (by positivity) (by norm_num),
+    show (3 : ℝ) = ↑(3 : ℕ) by norm_num, Real.rpow_natCast]
+  exact_mod_cast (show N ≤ A.card ^ 3 by simpa [Nat.card_Icc, pow_succ, mul_assoc] using hc)

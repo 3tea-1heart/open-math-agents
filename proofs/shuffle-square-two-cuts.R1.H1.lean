@@ -1,6 +1,10 @@
 import OMAReductions.R_shuffle_square_two_cuts_R1
 import Mathlib
 
+-- Credit: @tanaeem-moosa
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/372912
+-- Shorter proof: @winsid96
+
 namespace OMA.P_shuffle_square_two_cuts_R1_H1
 
 open OMA.S_shuffle_square_two_cuts
@@ -101,19 +105,19 @@ private def repF (k : ℕ) (d : Fin 2) : List (Fin 2 × Bool) :=
 
 @[simp] private lemma filter_snd_repT (k : ℕ) (d : Fin 2) :
     (repT k d).filter Prod.snd = repT k d := by
-  simp [repT, List.filter_replicate]
+  simp [repT]
 
 @[simp] private lemma filter_snd_repF (k : ℕ) (d : Fin 2) :
     (repF k d).filter Prod.snd = [] := by
-  simp [repF, List.filter_replicate]
+  simp [repF]
 
 @[simp] private lemma filter_nsnd_repT (k : ℕ) (d : Fin 2) :
     (repT k d).filter (fun p => !p.2) = [] := by
-  simp [repT, List.filter_replicate]
+  simp [repT]
 
 @[simp] private lemma filter_nsnd_repF (k : ℕ) (d : Fin 2) :
     (repF k d).filter (fun p => !p.2) = repF k d := by
-  simp [repF, List.filter_replicate]
+  simp [repF]
 
 private lemma rep_add (a b : ℕ) (d : Fin 2) :
     List.replicate a d ++ List.replicate b d = List.replicate (a + b) d :=
@@ -196,7 +200,7 @@ private lemma split_count_eq (d : Fin 2) :
     · have hj : j + 1 ≤ s.count d := by
         simpa [List.count_cons, ha] using h
       obtain ⟨x, y, hs, hx⟩ := split_count_eq d s (j + 1) hj
-      exact ⟨a :: x, y, by simp [hs], by simp [List.count_cons, ha, hx]⟩
+      exact ⟨a :: x, y, by simp [hs], by simp [ha, hx]⟩
 
 private lemma filter_tag_eq (d : Fin 2) (s : List (Fin 2)) :
     ((s.map (fun e => (e, decide (e = d)))).filter Prod.snd).map Prod.fst =
@@ -207,7 +211,7 @@ private lemma filter_tag_eq (d : Fin 2) (s : List (Fin 2)) :
     by_cases ha : a = d
     · subst ha
       simp [List.count_cons_self, List.replicate_succ, ih]
-    · simp [List.count_cons, ha, ih]
+    · simp [ha, ih]
 
 private lemma filter_tag_ne (d : Fin 2) (s : List (Fin 2)) :
     ((s.map (fun e => (e, decide (e = d)))).filter (fun p => !p.2)).map Prod.fst =
@@ -216,7 +220,7 @@ private lemma filter_tag_ne (d : Fin 2) (s : List (Fin 2)) :
   | nil => simp
   | cons a s ih =>
     rcases fin2_eq_or_flip d a with rfl | rfl
-    · simp [List.count_cons, (flip2_ne a).symm, ih]
+    · simp [(flip2_ne a).symm, ih]
     · simp [List.count_cons_self, List.replicate_succ, flip2_ne, ih]
 
 private lemma half_B_zero {w l r : List (Fin 2)} {k : ℕ}
@@ -226,7 +230,7 @@ private lemma half_B_zero {w l r : List (Fin 2)} {k : ℕ}
   obtain ⟨n, hn⟩ := he0
   obtain ⟨m, hm⟩ := he1
   have hw0 : w.count 0 = l.count 0 + k + r.count 0 := by
-    rw [hw]; simp [List.count_append, List.count_replicate, Nat.add_assoc]
+    rw [hw]; simp [List.count_append, Nat.add_assoc]
   have hw1 : w.count 1 = l.count 1 + r.count 1 := by
     rw [hw]; simp [List.count_append, List.count_replicate]
   let s := r ++ l
@@ -425,133 +429,25 @@ private lemma cutSS_alt8 {a0 b0 a1 b1 a2 b2 a3 b3 : ℕ}
   obtain ⟨m, hm⟩ := he 1
   have ha_sum : a0 + a1 + a2 + a3 = 2 * n := by rw [← alt8_count0 a0 b0 a1 b1 a2 b2 a3 b3]; omega
   have hb_sum : b0 + b1 + b2 + b3 = 2 * m := by rw [← alt8_count1 a0 b0 a1 b1 a2 b2 a3 b3]; omega
-  by_cases ha0 : n < a0
-  · exact half_B he (l := [])
-      (r := List.replicate b0 1 ++ List.replicate a1 0 ++ List.replicate b1 1 ++
-            List.replicate a2 0 ++ List.replicate b2 1 ++ List.replicate a3 0 ++ List.replicate b3 1)
-      (d := 0) (k := a0) (by simp [alt8, List.append_assoc]) (by rw [alt8_count0]; omega)
-  by_cases ha1 : n < a1
-  · exact half_B he (l := List.replicate a0 0 ++ List.replicate b0 1)
-      (r := List.replicate b1 1 ++ List.replicate a2 0 ++ List.replicate b2 1 ++
-            List.replicate a3 0 ++ List.replicate b3 1)
-      (d := 0) (k := a1) (by simp [alt8, List.append_assoc]) (by rw [alt8_count0]; omega)
-  by_cases ha2 : n < a2
-  · exact half_B he
-      (l := List.replicate a0 0 ++ List.replicate b0 1 ++ List.replicate a1 0 ++ List.replicate b1 1)
-      (r := List.replicate b2 1 ++ List.replicate a3 0 ++ List.replicate b3 1)
-      (d := 0) (k := a2) (by simp [alt8, List.append_assoc]) (by rw [alt8_count0]; omega)
-  by_cases ha3 : n < a3
-  · exact half_B he
-      (l := List.replicate a0 0 ++ List.replicate b0 1 ++ List.replicate a1 0 ++ List.replicate b1 1 ++
-            List.replicate a2 0 ++ List.replicate b2 1)
-      (r := List.replicate b3 1)
-      (d := 0) (k := a3) (by simp [alt8, List.append_assoc]) (by rw [alt8_count0]; omega)
-  by_cases hb0 : m < b0
-  · exact half_B he (l := List.replicate a0 0)
-      (r := List.replicate a1 0 ++ List.replicate b1 1 ++ List.replicate a2 0 ++
-            List.replicate b2 1 ++ List.replicate a3 0 ++ List.replicate b3 1)
-      (d := 1) (k := b0) (by simp [alt8, List.append_assoc]) (by rw [alt8_count1]; omega)
-  by_cases hb1 : m < b1
-  · exact half_B he (l := List.replicate a0 0 ++ List.replicate b0 1 ++ List.replicate a1 0)
-      (r := List.replicate a2 0 ++ List.replicate b2 1 ++ List.replicate a3 0 ++ List.replicate b3 1)
-      (d := 1) (k := b1) (by simp [alt8, List.append_assoc]) (by rw [alt8_count1]; omega)
-  by_cases hb2 : m < b2
-  · exact half_B he
-      (l := List.replicate a0 0 ++ List.replicate b0 1 ++ List.replicate a1 0 ++ List.replicate b1 1 ++
-            List.replicate a2 0)
-      (r := List.replicate a3 0 ++ List.replicate b3 1)
-      (d := 1) (k := b2) (by simp [alt8, List.append_assoc]) (by rw [alt8_count1]; omega)
-  by_cases hb3 : m < b3
-  · exact half_B he
-      (l := List.replicate a0 0 ++ List.replicate b0 1 ++ List.replicate a1 0 ++ List.replicate b1 1 ++
-            List.replicate a2 0 ++ List.replicate b2 1 ++ List.replicate a3 0)
-      (r := [])
-      (d := 1) (k := b3) (by simp [alt8, List.append_assoc]) (by rw [alt8_count1]; omega)
-  exact cutSS_alt8_le ha_sum hb_sum (by omega) (by omega) (by omega) (by omega)
-    (by omega) (by omega) (by omega) (by omega)
-
-private def evalRuns (ps : List (Fin 2 × ℕ)) : List (Fin 2) :=
-  ps.flatMap fun p => List.replicate p.2 p.1
-
-private def pushRun (p : Fin 2 × ℕ) : List (Fin 2 × ℕ) → List (Fin 2 × ℕ)
-  | [] => if p.2 = 0 then [] else [p]
-  | q :: qs =>
-    if p.2 = 0 then q :: qs
-    else if p.1 = q.1 then (p.1, p.2 + q.2) :: qs
-    else p :: q :: qs
-
-private lemma evalRuns_pushRun (p : Fin 2 × ℕ) (qs : List (Fin 2 × ℕ)) :
-    evalRuns (pushRun p qs) = List.replicate p.2 p.1 ++ evalRuns qs := by
-  cases qs with
-  | nil =>
-    dsimp [pushRun, evalRuns]
-    split_ifs with h <;> simp [h]
-  | cons q qs =>
-    dsimp [pushRun]
-    split_ifs with h1 h2
-    · simp [h1]
-    · simp only [evalRuns, h2, List.flatMap_cons, List.replicate_add, List.append_assoc]
-    · simp only [evalRuns, List.flatMap_cons]
-
-private lemma length_pushRun (p : Fin 2 × ℕ) (qs : List (Fin 2 × ℕ)) :
-    (pushRun p qs).length ≤ qs.length + 1 := by
-  cases qs with
-  | nil => dsimp [pushRun]; split_ifs <;> simp
-  | cons q qs => dsimp [pushRun]; split_ifs <;> simp
-
-private lemma pushRun_alt (p : Fin 2 × ℕ) (qs : List (Fin 2 × ℕ))
-    (hqs : qs.IsChain (fun x y => x.1 ≠ y.1)) :
-    (pushRun p qs).IsChain (fun x y => x.1 ≠ y.1) := by
-  cases qs with
-  | nil => dsimp [pushRun]; split_ifs <;> simp
-  | cons q qs =>
-    dsimp [pushRun]
-    split_ifs with h1 h2
-    · exact hqs
-    · cases qs with
-      | nil => simp
-      | cons r rs =>
-        simp only [List.isChain_cons_cons] at hqs ⊢
-        exact ⟨by rw [h2]; exact hqs.1, hqs.2⟩
-    · exact List.isChain_cons_cons.mpr ⟨h2, hqs⟩
-
-private def collapse (ps : List (Fin 2 × ℕ)) : List (Fin 2 × ℕ) :=
-  ps.foldr pushRun []
-
-private lemma evalRuns_collapse (ps : List (Fin 2 × ℕ)) :
-    evalRuns (collapse ps) = evalRuns ps := by
-  induction ps with
-  | nil => rfl
-  | cons p ps ih =>
-    change evalRuns (pushRun p (collapse ps)) = List.replicate p.2 p.1 ++ evalRuns ps
-    rw [evalRuns_pushRun, ih]
-
-private lemma length_collapse_le (ps : List (Fin 2 × ℕ)) :
-    (collapse ps).length ≤ ps.length := by
-  induction ps with
-  | nil => simp [collapse]
-  | cons p ps ih =>
-    simp only [collapse, List.foldr_cons, List.length_cons]
-    exact (length_pushRun p _).trans (Nat.succ_le_succ ih)
-
-private lemma collapse_isChain (ps : List (Fin 2 × ℕ)) :
-    (collapse ps).IsChain (fun x y => x.1 ≠ y.1) := by
-  induction ps with
-  | nil => simp [collapse]
-  | cons p ps ih => exact pushRun_alt p _ ih
-
-private lemma mono_to_evalRuns (rs : List (List (Fin 2)))
-    (hm : ∀ r ∈ rs, ∃ d : Fin 2, ∀ e ∈ r, e = d) :
-    ∃ ps : List (Fin 2 × ℕ), ps.length = rs.length ∧ evalRuns ps = rs.flatMap id := by
-  induction rs with
-  | nil => exact ⟨[], rfl, rfl⟩
-  | cons r rs ih =>
-    obtain ⟨d, hd⟩ := hm r List.mem_cons_self
-    have hrep : r = List.replicate r.length d := List.eq_replicate_iff.mpr ⟨rfl, hd⟩
-    obtain ⟨ps, hlen, hev⟩ := ih (fun x hx => hm x (List.mem_cons_of_mem _ hx))
-    refine ⟨(d, r.length) :: ps, by simp [hlen], ?_⟩
-    change List.replicate r.length d ++ evalRuns ps = r ++ rs.flatMap id
-    rw [hev, ← hrep]
+  -- If a run reaches half of its letter's total, half_B already supplies
+  -- the cut. Otherwise every block meets the bounds for cutSS_alt8_le.
+  by_contra h
+  have short {d : Fin 2} {k p : ℕ}
+      (total : (alt8 a0 b0 a1 b1 a2 b2 a3 b3).count d = p + p)
+      (sub : List.IsInfix (List.replicate k d) (alt8 a0 b0 a1 b1 a2 b2 a3 b3)) :
+      k ≤ p := by
+    obtain ⟨l, r, eq⟩ := sub
+    by_contra tooLong
+    exact h (half_B he eq.symm (by omega))
+  apply h
+  apply cutSS_alt8_le ha_sum hb_sum
+  all_goals first | apply short hn | apply short hm
+  all_goals
+    unfold alt8
+    repeat' first
+      | exact List.infix_refl _
+      | exact List.infix_append_right
+      | apply List.infix_append_of_infix_left
 
 private lemma cutSS_alt8_or_flip {w : List (Fin 2)} (he : ∀ c, Even (w.count c))
     (h : ∃ a0 b0 a1 b1 a2 b2 a3 b3 : ℕ,
@@ -568,101 +464,64 @@ private lemma cutSS_alt8_or_flip {w : List (Fin 2)} (he : ∀ c, Even (w.count c
     · simpa [flip2] using (count_map_flip w 1).symm ▸ he 1
     · simpa [flip2] using (count_map_flip w 0).symm ▸ he 0
 
-private lemma eq_flip_of_ne {a b : Fin 2} (h : a ≠ b) : b = flip2 a := by
-  fin_cases a <;> fin_cases b <;> simp_all [flip2]
+/-- Alternating blocks starting with d. Zero lengths allow padding at the end. -/
+private def Runs : ℕ → Fin 2 → List (Fin 2) → Prop
+  | 0, _, w => w = []
+  | n + 1, d, w => ∃ k v, w = List.replicate k d ++ v ∧ Runs n (flip2 d) v
 
-private lemma alt_list_to_alt8 (ps : List (Fin 2 × ℕ))
-    (hlen : ps.length ≤ 8)
-    (hch : ps.IsChain (fun x y => x.1 ≠ y.1)) :
-    ∃ a0 b0 a1 b1 a2 b2 a3 b3 : ℕ,
-      evalRuns ps = alt8 a0 b0 a1 b1 a2 b2 a3 b3 ∨
-      (evalRuns ps).map flip2 = alt8 a0 b0 a1 b1 a2 b2 a3 b3 := by
-  have helper : ∀ (c0 : Fin 2) (k0 k1 k2 k3 k4 k5 k6 k7 : ℕ),
-      ∃ a0 b0 a1 b1 a2 b2 a3 b3 : ℕ,
-        (List.replicate k0 c0 ++ List.replicate k1 (flip2 c0) ++
-         List.replicate k2 c0 ++ List.replicate k3 (flip2 c0) ++
-         List.replicate k4 c0 ++ List.replicate k5 (flip2 c0) ++
-         List.replicate k6 c0 ++ List.replicate k7 (flip2 c0)) = alt8 a0 b0 a1 b1 a2 b2 a3 b3 ∨
-        (List.replicate k0 c0 ++ List.replicate k1 (flip2 c0) ++
-         List.replicate k2 c0 ++ List.replicate k3 (flip2 c0) ++
-         List.replicate k4 c0 ++ List.replicate k5 (flip2 c0) ++
-         List.replicate k6 c0 ++ List.replicate k7 (flip2 c0)).map flip2 =
-           alt8 a0 b0 a1 b1 a2 b2 a3 b3 := by
-    intro c0 k0 k1 k2 k3 k4 k5 k6 k7
-    refine ⟨k0, k1, k2, k3, k4, k5, k6, k7, ?_⟩
-    fin_cases c0
-    · left; simp [alt8, flip2]
-    · right; simp [alt8, flip2]
-  match ps with
-  | [] => exact ⟨0, 0, 0, 0, 0, 0, 0, 0, Or.inl (by simp [evalRuns, alt8])⟩
-  | [(c0, k0)] =>
-    simpa [evalRuns, List.append_assoc] using helper c0 k0 0 0 0 0 0 0 0
-  | [(c0, k0), (c1, k1)] =>
-    simp only [List.isChain_cons_cons, List.isChain_singleton, and_true] at hch
-    have h1 : c1 = flip2 c0 := eq_flip_of_ne hch
-    simpa [evalRuns, h1, List.append_assoc] using helper c0 k0 k1 0 0 0 0 0 0
-  | [(c0, k0), (c1, k1), (c2, k2)] =>
-    simp only [List.isChain_cons_cons, List.isChain_singleton, and_true] at hch
-    have h1 : c1 = flip2 c0 := eq_flip_of_ne hch.1
-    have h2 : c2 = c0 := by rw [eq_flip_of_ne hch.2, h1, flip2_invol]
-    simpa [evalRuns, h1, h2, List.append_assoc] using helper c0 k0 k1 k2 0 0 0 0 0
-  | [(c0, k0), (c1, k1), (c2, k2), (c3, k3)] =>
-    simp only [List.isChain_cons_cons, List.isChain_singleton, and_true] at hch
-    have h1 : c1 = flip2 c0 := eq_flip_of_ne hch.1
-    have h2 : c2 = c0 := by rw [eq_flip_of_ne hch.2.1, h1, flip2_invol]
-    have h3 : c3 = flip2 c0 := by rw [eq_flip_of_ne hch.2.2, h2]
-    simpa [evalRuns, h1, h2, h3, List.append_assoc] using helper c0 k0 k1 k2 k3 0 0 0 0
-  | [(c0, k0), (c1, k1), (c2, k2), (c3, k3), (c4, k4)] =>
-    simp only [List.isChain_cons_cons, List.isChain_singleton, and_true] at hch
-    have h1 : c1 = flip2 c0 := eq_flip_of_ne hch.1
-    have h2 : c2 = c0 := by rw [eq_flip_of_ne hch.2.1, h1, flip2_invol]
-    have h3 : c3 = flip2 c0 := by rw [eq_flip_of_ne hch.2.2.1, h2]
-    have h4 : c4 = c0 := by rw [eq_flip_of_ne hch.2.2.2, h3, flip2_invol]
-    simpa [evalRuns, h1, h2, h3, h4, List.append_assoc] using helper c0 k0 k1 k2 k3 k4 0 0 0
-  | [(c0, k0), (c1, k1), (c2, k2), (c3, k3), (c4, k4), (c5, k5)] =>
-    simp only [List.isChain_cons_cons, List.isChain_singleton, and_true] at hch
-    have h1 : c1 = flip2 c0 := eq_flip_of_ne hch.1
-    have h2 : c2 = c0 := by rw [eq_flip_of_ne hch.2.1, h1, flip2_invol]
-    have h3 : c3 = flip2 c0 := by rw [eq_flip_of_ne hch.2.2.1, h2]
-    have h4 : c4 = c0 := by rw [eq_flip_of_ne hch.2.2.2.1, h3, flip2_invol]
-    have h5 : c5 = flip2 c0 := by rw [eq_flip_of_ne hch.2.2.2.2, h4]
-    simpa [evalRuns, h1, h2, h3, h4, h5, List.append_assoc] using helper c0 k0 k1 k2 k3 k4 k5 0 0
-  | [(c0, k0), (c1, k1), (c2, k2), (c3, k3), (c4, k4), (c5, k5), (c6, k6)] =>
-    simp only [List.isChain_cons_cons, List.isChain_singleton, and_true] at hch
-    have h1 : c1 = flip2 c0 := eq_flip_of_ne hch.1
-    have h2 : c2 = c0 := by rw [eq_flip_of_ne hch.2.1, h1, flip2_invol]
-    have h3 : c3 = flip2 c0 := by rw [eq_flip_of_ne hch.2.2.1, h2]
-    have h4 : c4 = c0 := by rw [eq_flip_of_ne hch.2.2.2.1, h3, flip2_invol]
-    have h5 : c5 = flip2 c0 := by rw [eq_flip_of_ne hch.2.2.2.2.1, h4]
-    have h6 : c6 = c0 := by rw [eq_flip_of_ne hch.2.2.2.2.2, h5, flip2_invol]
-    simpa [evalRuns, h1, h2, h3, h4, h5, h6, List.append_assoc] using helper c0 k0 k1 k2 k3 k4 k5 k6 0
-  | [(c0, k0), (c1, k1), (c2, k2), (c3, k3), (c4, k4), (c5, k5), (c6, k6), (c7, k7)] =>
-    simp only [List.isChain_cons_cons, List.isChain_singleton, and_true] at hch
-    have h1 : c1 = flip2 c0 := eq_flip_of_ne hch.1
-    have h2 : c2 = c0 := by rw [eq_flip_of_ne hch.2.1, h1, flip2_invol]
-    have h3 : c3 = flip2 c0 := by rw [eq_flip_of_ne hch.2.2.1, h2]
-    have h4 : c4 = c0 := by rw [eq_flip_of_ne hch.2.2.2.1, h3, flip2_invol]
-    have h5 : c5 = flip2 c0 := by rw [eq_flip_of_ne hch.2.2.2.2.1, h4]
-    have h6 : c6 = c0 := by rw [eq_flip_of_ne hch.2.2.2.2.2.1, h5, flip2_invol]
-    have h7 : c7 = flip2 c0 := by rw [eq_flip_of_ne hch.2.2.2.2.2.2, h6]
-    simpa [evalRuns, h1, h2, h3, h4, h5, h6, h7, List.append_assoc] using helper c0 k0 k1 k2 k3 k4 k5 k6 k7
-  | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ =>
-    simp only [List.length_cons] at hlen; omega
+private lemma runs_nil (n : ℕ) (d : Fin 2) : Runs n d [] := by
+  induction n generalizing d with
+  | zero => rfl
+  | succ n ih => exact ⟨0, [], rfl, ih _⟩
+
+/-- Keep one block in progress. A matching letter extends it, and a
+different letter closes it and starts the next block. -/
+private lemma pad_runs (rs : List (List (Fin 2)))
+    (hm : ∀ r ∈ rs, ∃ d : Fin 2, ∀ e ∈ r, e = d)
+    (n : ℕ) (hlen : rs.length ≤ n) (d : Fin 2) (k : ℕ) :
+    Runs (n + 1) d (List.replicate k d ++ rs.flatMap id) := by
+  induction rs generalizing n d k with
+  | nil => exact ⟨k, [], rfl, runs_nil _ _⟩
+  | cons r rs ih =>
+    obtain ⟨e, he⟩ := hm r List.mem_cons_self
+    have hr : r = List.replicate r.length e := List.eq_replicate_iff.mpr ⟨rfl, he⟩
+    have step := ih (fun t ht => hm t (List.mem_cons_of_mem _ ht))
+    rw [List.length_cons] at hlen
+    rw [List.flatMap_cons, id_eq, hr]
+    rcases fin2_eq_or_flip d e with rfl | rfl
+    · rw [rep_add_cons]
+      exact step n (by omega) _ _
+    · cases n with
+      | zero => omega
+      | succ n => exact ⟨k, _, rfl, step n (by omega) _ _⟩
+
+private lemma cutSS_runs {rs : List (List (Fin 2))} (hlen : rs.length ≤ 8)
+    (hm : ∀ r ∈ rs, ∃ d : Fin 2, ∀ e ∈ r, e = d)
+    (he : ∀ c, Even ((rs.flatMap id).count c)) : CutSS (rs.flatMap id) := by
+  have padded : ∃ d, Runs 8 d (rs.flatMap id) := by
+    cases rs with
+    | nil => exact ⟨0, runs_nil _ _⟩
+    | cons r rs =>
+      obtain ⟨d, hd⟩ := hm r List.mem_cons_self
+      have hr : r = List.replicate r.length d := List.eq_replicate_iff.mpr ⟨rfl, hd⟩
+      rw [List.length_cons] at hlen
+      rw [List.flatMap_cons, id_eq, hr]
+      exact ⟨d, pad_runs rs (fun t ht => hm t (List.mem_cons_of_mem _ ht)) 7 (by omega) _ _⟩
+  apply cutSS_alt8_or_flip he
+  obtain ⟨d, hd⟩ := padded
+  simp only [Runs, flip2_invol] at hd
+  obtain ⟨a, _, hw, b, _, rfl, c, _, rfl, e, _, rfl,
+          f, _, rfl, g, _, rfl, i, _, rfl, j, _, rfl, rfl⟩ := hd
+  refine ⟨a, b, c, e, f, g, i, j, ?_⟩
+  rw [hw]
+  fin_cases d <;> simp [alt8, flip2, List.append_assoc]
 
 end OMA.P_shuffle_square_two_cuts_R1_H1
 
+open OMA.P_shuffle_square_two_cuts_R1_H1 in
 theorem OMA.solution : OMA.R_shuffle_square_two_cuts_R1.H1 := by
   intro w he hs
-  apply OMA.P_shuffle_square_two_cuts_R1_H1.cutSS_to_goal
-  rcases hs with ⟨rs, hlen, hflat, hmono⟩ | ⟨l, r, d, k, hw, _, hle⟩
-  · obtain ⟨ps, hplen, hpev⟩ := OMA.P_shuffle_square_two_cuts_R1_H1.mono_to_evalRuns rs hmono
-    have hq_len : (OMA.P_shuffle_square_two_cuts_R1_H1.collapse ps).length ≤ 8 :=
-      (OMA.P_shuffle_square_two_cuts_R1_H1.length_collapse_le ps).trans (by omega)
-    have hq_ev : OMA.P_shuffle_square_two_cuts_R1_H1.evalRuns
-        (OMA.P_shuffle_square_two_cuts_R1_H1.collapse ps) = w :=
-      (OMA.P_shuffle_square_two_cuts_R1_H1.evalRuns_collapse ps).trans (hpev.trans hflat)
-    apply OMA.P_shuffle_square_two_cuts_R1_H1.cutSS_alt8_or_flip he
-    simpa [hq_ev] using OMA.P_shuffle_square_two_cuts_R1_H1.alt_list_to_alt8
-      (OMA.P_shuffle_square_two_cuts_R1_H1.collapse ps) hq_len
-      (OMA.P_shuffle_square_two_cuts_R1_H1.collapse_isChain ps)
-  · exact OMA.P_shuffle_square_two_cuts_R1_H1.half_B he hw hle
+  apply cutSS_to_goal
+  rcases hs with ⟨rs, hlen, rfl, hm⟩ | ⟨l, r, d, k, hw, _, hle⟩
+  · exact cutSS_runs hlen hm he
+  · exact half_B he hw hle

@@ -1,684 +1,462 @@
 import OMAStatements.S_mo_299707
-import Mathlib.Data.Sym.Card
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
+import Mathlib
 
 /-!
-Proof of `mo-299707`: Planarization by legal edge rewiring.
+# Rewiring distance and straight-line planarization
 
-Two self-contained parts:
-1. Any two simple graphs `G, H` on `Fin n` with `G.card = H.card` are connected by a finite
-   sequence of legal edge rewirings (`Relation.ReflTransGen Rewire G H`). Indeed, whenever
-   `e ∈ G \ H` and `f ∈ H \ G`, either `e` and `f` share a vertex (1 rewire) or they are
-   disjoint (`e = s(u,v)`, `f = s(x,y)`), in which case using the cross edge `g = s(u,x)`
-   executes `(e ↦ g, g ↦ f)` if `g ∉ G`, or `(g ↦ f, e ↦ g)` if `g ∈ G` (2 rewires),
-   always strictly decreasing `(G \ H).card`.
-2. For `n ≥ 3`, we construct an explicit maximal planar triangulation `H0` on `Fin n` with
-   `3 * n - 6` edges and an explicit straight-line `ProperDrawing H0 p0`:
-   `p0 0 = (-1, 0)`, `p0 1 = (1, 0)`, `p0 k = (0, k)` for `k ≥ 2`, with edges `{0, 1}`,
-   `{0, k}`, `{1, k}` (`k ≥ 2`), and `{k, k + 1}` (`2 ≤ k ≤ n - 2`). Taking any subset
-   `H ⊆ H0` of cardinality `G.card ≤ 3 * n - 6` yields the desired graph and drawing.
+For fixed source G and target H with the same edge count, the exact
+distance is the number of surplus edges plus the Hall deficiency for
+matching those edges to missing edges sharing an endpoint.
+Give weight two to the surplus edges of a witnessing set, weight zero to
+non-neighbouring missing edges, and weight one to the remaining edges.
+One rewire decreases total weight by at most one. Conversely, matched
+pairs take one move each, and each unmatched pair takes at most two.
+
+For the planar target use a horizontal base and two fans on opposite sides
+of a vertical path. The bridge-edge trick and drawing are adapted from
+the previous formalization of Gerhard Paseman's answer to O'Rourke's MathOverflow question, due to
+@rodolfoquint.
 -/
 
-namespace OMA.P_mo_299707
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/a17f7792f170d5775e6ffc9ea53dc3a0b49373c1/proofs/mo-299707.lean (via LTS Wiki)
 
-open OMA.S_mo_299707
+namespace Rewiring
+open OMA.S_mo_299707 Finset
+open scoped Classical
+variable {n k : ℕ} {G H : Graph n}
 
-private lemma card_sdiff_eq {α : Type*} [DecidableEq α] {A B : Finset α}
-    (h : A.card = B.card) : (A \ B).card = (B \ A).card := by
-  have h1 := Finset.card_sdiff_add_card_inter A B
-  have h2 := Finset.card_sdiff_add_card_inter B A
-  rw [Finset.inter_comm] at h2
-  omega
+def Share (e f : Edge n) : Prop := ∃ v, v ∈ e.val ∧ v ∈ f.val
 
-private lemma swap_sdiff_card {α : Type*} [DecidableEq α] {G H : Finset α} {e f : α}
-    (heG : e ∈ G) (heH : e ∉ H) (hfH : f ∈ H) (hfG : f ∉ G) :
-    ((insert f (G.erase e)) \ H).card + 1 = (G \ H).card := by
-  have hsub : (insert f (G.erase e)) \ H = (G \ H).erase e := by
-    ext x
-    simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_erase]
-    constructor
-    · rintro ⟨rfl | ⟨hne, hxG⟩, hxH⟩
-      · exact absurd hfH hxH
-      · exact ⟨hne, hxG, hxH⟩
-    · rintro ⟨hne, hxG, hxH⟩
-      exact ⟨Or.inr ⟨hne, hxG⟩, hxH⟩
-  rw [hsub]
-  have heGH : e ∈ G \ H := Finset.mem_sdiff.mpr ⟨heG, heH⟩
-  exact Finset.card_erase_add_one heGH
+def Near (A : Graph n) (f : Edge n) : Prop := ∃ e ∈ A, Share e f
 
-private lemma swap_card {α : Type*} [DecidableEq α] {G : Finset α} {e f : α}
-    (heG : e ∈ G) (hfG : f ∉ G) : (insert f (G.erase e)).card = G.card := by
-  have hf_not : f ∉ G.erase e := fun h => hfG (Finset.mem_of_mem_erase h)
-  rw [Finset.card_insert_of_notMem hf_not, Finset.card_erase_add_one heG]
+/-- A sequence of at most k legal rewirings. -/
+inductive Within {n : ℕ} : Graph n → Graph n → ℕ → Prop
+  | stop (G : Graph n) (k : ℕ) : Within G G k
+  | step {G J H : Graph n} {k : ℕ} : Rewire G J → Within J H k → Within G H (k+1)
 
-private lemma rewire_swap {n : ℕ} {G : Graph n} {e f : Edge n}
-    (heG : e ∈ G) (hfG : f ∉ G) :
-    Relation.ReflTransGen Rewire G (insert f (G.erase e)) := by
-  classical
-  by_cases hsh : ∃ v, v ∈ e.val ∧ v ∈ f.val
-  · exact Relation.ReflTransGen.single ⟨e, heG, f, hfG, hsh, rfl⟩
-  · push Not at hsh
-    rcases e with ⟨ee, hee⟩
-    rcases f with ⟨ff, hff⟩
-    induction ee using Sym2.ind with
-    | _ u v =>
-      induction ff using Sym2.ind with
-      | _ x y =>
-        have hux : u ≠ x := fun h => by
-          subst h
-          exact hsh u (Sym2.mem_mk_left u v) (Sym2.mem_mk_left u y)
-        let g : Edge n := ⟨s(u, x), by simp [hux]⟩
-        have hge : g ≠ ⟨s(u, v), hee⟩ := by
-          intro h
-          have hval : s(u, x) = s(u, v) := congrArg Subtype.val h
-          have hmem : x ∈ s(u, v) := hval ▸ Sym2.mem_mk_right u x
-          exact hsh x hmem (Sym2.mem_mk_left x y)
-        have hgf : g ≠ ⟨s(x, y), hff⟩ := by
-          intro h
-          have hval : s(u, x) = s(x, y) := congrArg Subtype.val h
-          have hmem : u ∈ s(x, y) := hval ▸ Sym2.mem_mk_left u x
-          exact hsh u (Sym2.mem_mk_left u v) hmem
-        have hef : (⟨s(u, v), hee⟩ : Edge n) ≠ ⟨s(x, y), hff⟩ := fun h => hfG (h ▸ heG)
-        by_cases hgG : g ∈ G
-        · let G1 : Graph n := insert ⟨s(x, y), hff⟩ (G.erase g)
-          have hstep1 : Rewire G G1 :=
-            ⟨g, hgG, ⟨s(x, y), hff⟩, hfG, ⟨x, Sym2.mem_mk_right u x, Sym2.mem_mk_left x y⟩, rfl⟩
-          have heG1 : (⟨s(u, v), hee⟩ : Edge n) ∈ G1 := by
-            simp only [G1, Finset.mem_insert, Finset.mem_erase]
-            exact Or.inr ⟨hge.symm, heG⟩
-          have hgG1 : g ∉ G1 := by
-            simp only [G1, Finset.mem_insert, Finset.mem_erase]
-            rintro (h | ⟨h, _⟩)
-            · exact hgf h
-            · exact h rfl
-          have hG2 : insert g (G1.erase ⟨s(u, v), hee⟩) = insert ⟨s(x, y), hff⟩ (G.erase ⟨s(u, v), hee⟩) := by
-            ext z
-            simp only [G1, Finset.mem_insert, Finset.mem_erase]
-            by_cases hzg : z = g
-            · subst hzg
-              simp [hgf, hge, hgG]
-            · by_cases hzf : z = ⟨s(x, y), hff⟩
-              · subst hzf
-                simp [hef.symm]
-              · by_cases hze : z = ⟨s(u, v), hee⟩
-                · subst hze
-                  simp [hge.symm, hef]
-                · simp [hzg, hzf, hze]
-          have hstep2 : Rewire G1 (insert ⟨s(x, y), hff⟩ (G.erase ⟨s(u, v), hee⟩)) :=
-            ⟨⟨s(u, v), hee⟩, heG1, g, hgG1, ⟨u, Sym2.mem_mk_left u v, Sym2.mem_mk_left u x⟩, hG2.symm⟩
-          exact Relation.ReflTransGen.tail (Relation.ReflTransGen.single hstep1) hstep2
-        · let G1 : Graph n := insert g (G.erase ⟨s(u, v), hee⟩)
-          have hstep1 : Rewire G G1 :=
-            ⟨⟨s(u, v), hee⟩, heG, g, hgG, ⟨u, Sym2.mem_mk_left u v, Sym2.mem_mk_left u x⟩, rfl⟩
-          have hgG1 : g ∈ G1 := Finset.mem_insert_self g _
-          have hfG1 : (⟨s(x, y), hff⟩ : Edge n) ∉ G1 := by
-            simp only [G1, Finset.mem_insert, Finset.mem_erase]
-            rintro (h | ⟨_, h⟩)
-            · exact hgf h.symm
-            · exact hfG h
-          have hG2 : insert ⟨s(x, y), hff⟩ (G1.erase g) = insert ⟨s(x, y), hff⟩ (G.erase ⟨s(u, v), hee⟩) := by
-            ext z
-            simp only [G1, Finset.mem_insert, Finset.mem_erase]
-            by_cases hzg : z = g
-            · subst hzg
-              simp [hgf, hgG]
-            · by_cases hzf : z = ⟨s(x, y), hff⟩
-              · subst hzf
-                simp
-              · by_cases hze : z = ⟨s(u, v), hee⟩
-                · subst hze
-                  simp [hef]
-                · simp [hzg, hzf, hze]
-          have hstep2 : Rewire G1 (insert ⟨s(x, y), hff⟩ (G.erase ⟨s(u, v), hee⟩)) :=
-            ⟨g, hgG1, ⟨s(x, y), hff⟩, hfG1, ⟨x, Sym2.mem_mk_right u x, Sym2.mem_mk_left x y⟩, hG2.symm⟩
-          exact Relation.ReflTransGen.tail (Relation.ReflTransGen.single hstep1) hstep2
+theorem Within.reach (h : Within G H k) : Relation.ReflTransGen Rewire G H := by
+  induction h with
+  | stop => exact .refl
+  | step e _ ih => exact .head e ih
 
-private lemma rewire_of_card_eq {n : ℕ} :
-    ∀ k : ℕ, ∀ G H : Graph n, G.card = H.card → (G \ H).card = k →
-      Relation.ReflTransGen Rewire G H := by
-  intro k
-  induction k with
-  | zero =>
-    intro G H hcard h0
-    have hsub : G ⊆ H := Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp h0)
-    have heq : G = H := Finset.eq_of_subset_of_card_le hsub (le_of_eq hcard.symm)
-    rw [heq]
-  | succ k ih =>
-    intro G H hcard hk
-    have hne1 : (G \ H).Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨e, he⟩ := hne1
-    have hne2 : (H \ G).Nonempty := Finset.card_pos.mp (by rw [← card_sdiff_eq hcard]; omega)
-    obtain ⟨f, hf⟩ := hne2
-    rw [Finset.mem_sdiff] at he hf
-    let G' : Graph n := insert f (G.erase e)
-    have h1 : Relation.ReflTransGen Rewire G G' := rewire_swap he.1 hf.2
-    have hcard' : G'.card = H.card := by
-      rw [swap_card he.1 hf.2, hcard]
-    have hk' : (G' \ H).card = k := by
-      have := swap_sdiff_card he.1 he.2 hf.1 hf.2
-      dsimp only [G']
-      omega
-    exact h1.trans (ih G' H hcard' hk')
-
--- Explicit planar triangulation for n >= 3.
-private def p0 {n : ℕ} (i : Fin n) : ℝ × ℝ :=
-  if i.val = 0 then (-1, 0)
-  else if i.val = 1 then (1, 0)
-  else (0, (i.val : ℝ))
-
-private lemma p0_inj {n : ℕ} : Function.Injective (@p0 n) := by
-  intro a b h
-  simp only [p0] at h
-  split_ifs at h with ha0 hb0 hb1 ha1 hb0' hb1'
-  · exact Fin.ext (by omega)
-  · simp [Prod.mk.injEq] at h; norm_num at h
-  · simp [Prod.mk.injEq] at h
-  · simp [Prod.mk.injEq] at h; norm_num at h
-  · exact Fin.ext (by omega)
-  · simp [Prod.mk.injEq] at h
-  · simp [Prod.mk.injEq] at h
-  · simp [Prod.mk.injEq] at h
-  · simp only [Prod.mk.injEq, Nat.cast_inj] at h
-    exact Fin.ext h.2
-
-private def IsTriEdge {n : ℕ} (a b : Fin n) : Prop :=
-  (a.val = 0 ∧ b.val = 1) ∨ (a.val = 1 ∧ b.val = 0) ∨
-  (a.val = 0 ∧ 2 ≤ b.val) ∨ (2 ≤ a.val ∧ b.val = 0) ∨
-  (a.val = 1 ∧ 2 ≤ b.val) ∨ (2 ≤ a.val ∧ b.val = 1) ∨
-  (2 ≤ a.val ∧ b.val = a.val + 1) ∨ (2 ≤ b.val ∧ a.val = b.val + 1)
-
-private def isTriSym2 {n : ℕ} (e : Sym2 (Fin n)) : Prop :=
-  Sym2.lift ⟨fun a b => IsTriEdge a b, fun a b => by
-    apply propext
-    simp only [IsTriEdge]
-    tauto⟩ e
-
-private lemma isTriSym2_mk {n : ℕ} (a b : Fin n) : isTriSym2 s(a, b) ↔ IsTriEdge a b := Iff.rfl
-
-private lemma isTriSym2_not_diag {n : ℕ} {e : Sym2 (Fin n)} (h : isTriSym2 e) : ¬ e.IsDiag := by
-  induction e using Sym2.ind with
-  | _ a b =>
-    rw [isTriSym2_mk] at h
-    rw [Sym2.mk_isDiag_iff]
-    intro heq
-    subst heq
-    rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
-
-private noncomputable def H0 (n : ℕ) : Graph n := by
-  classical
-  exact Finset.univ.filter (fun e : Edge n => isTriSym2 e.val)
-
-private lemma adj_H0_iff {n : ℕ} (a b : Fin n) : Adjacent (H0 n) a b ↔ IsTriEdge a b := by
-  classical
-  constructor
-  · rintro ⟨e, he, hval⟩
-    simp only [H0, Finset.mem_filter, Finset.mem_univ, true_and] at he
-    rwa [hval, isTriSym2_mk] at he
-  · intro h
-    have hnd : ¬ (s(a, b) : Sym2 (Fin n)).IsDiag := isTriSym2_not_diag (isTriSym2_mk a b |>.mpr h)
-    refine ⟨⟨s(a, b), hnd⟩, ?_, rfl⟩
-    simp only [H0, Finset.mem_filter, Finset.mem_univ, true_and, isTriSym2_mk]
-    exact h
-
-private lemma H0_card {n : ℕ} (hn : 3 ≤ n) : (H0 n).card = 3 * n - 6 := by
-  classical
-  let sBase : Finset (Edge n) :=
-    {⟨s(⟨0, by omega⟩, ⟨1, by omega⟩), by simp [Fin.ext_iff]⟩}
-  let sLeft : Finset (Edge n) :=
-    (Finset.Ico 2 n).attach.image fun k =>
-      ⟨s(⟨0, by omega⟩, ⟨k.1, (Finset.mem_Ico.mp k.2).2⟩), by
-        have hk := (Finset.mem_Ico.mp k.2).1
-        simp [Fin.ext_iff]; omega⟩
-  let sRight : Finset (Edge n) :=
-    (Finset.Ico 2 n).attach.image fun k =>
-      ⟨s(⟨1, by omega⟩, ⟨k.1, (Finset.mem_Ico.mp k.2).2⟩), by
-        have hk := (Finset.mem_Ico.mp k.2).1
-        simp [Fin.ext_iff]; omega⟩
-  let sSpine : Finset (Edge n) :=
-    (Finset.Ico 2 (n - 1)).attach.image fun k =>
-      ⟨s(⟨k.1, by have := (Finset.mem_Ico.mp k.2).2; omega⟩,
-         ⟨k.1 + 1, by have := (Finset.mem_Ico.mp k.2).2; omega⟩), by
-        simp [Fin.ext_iff]⟩
-  have hEq : H0 n = sBase ∪ sLeft ∪ sRight ∪ sSpine := by
-    ext e
-    rcases e with ⟨ee, hee⟩
-    induction ee using Sym2.ind with
-    | _ a b =>
-      simp only [H0, sBase, sLeft, sRight, sSpine, Finset.mem_filter, Finset.mem_univ, true_and,
-        isTriSym2_mk, Finset.mem_union, Finset.mem_singleton, Finset.mem_image, Finset.mem_attach,
-        Subtype.exists, Finset.mem_Ico, Subtype.mk.injEq, Sym2.eq_iff, Fin.ext_iff]
-      constructor
-      · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩)
-        · exact Or.inl (Or.inl (Or.inl (Or.inl ⟨h1, h2⟩)))
-        · exact Or.inl (Or.inl (Or.inl (Or.inr ⟨h1, h2⟩)))
-        · exact Or.inl (Or.inl (Or.inr ⟨b.val, ⟨h2, b.isLt⟩, Or.inl ⟨h1.symm, rfl⟩⟩))
-        · exact Or.inl (Or.inl (Or.inr ⟨a.val, ⟨h1, a.isLt⟩, Or.inr ⟨h2.symm, rfl⟩⟩))
-        · exact Or.inl (Or.inr ⟨b.val, ⟨h2, b.isLt⟩, Or.inl ⟨h1.symm, rfl⟩⟩)
-        · exact Or.inl (Or.inr ⟨a.val, ⟨h1, a.isLt⟩, Or.inr ⟨h2.symm, rfl⟩⟩)
-        · exact Or.inr ⟨a.val, ⟨h1, by omega⟩, Or.inl ⟨rfl, h2.symm⟩⟩
-        · exact Or.inr ⟨b.val, ⟨h1, by omega⟩, Or.inr ⟨rfl, h2.symm⟩⟩
-      · rintro (((h | ⟨k, ⟨hk1, hk2⟩, h⟩) | ⟨k, ⟨hk1, hk2⟩, h⟩) | ⟨k, ⟨hk1, hk2⟩, h⟩)
-        · rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-          · exact Or.inl ⟨h1, h2⟩
-          · exact Or.inr (Or.inl ⟨h1, h2⟩)
-        · rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-          · exact Or.inr (Or.inr (Or.inl ⟨h1.symm, by omega⟩))
-          · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h1.symm⟩)))
-        · rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h1.symm, by omega⟩))))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, h1.symm⟩)))))
-        · rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, by omega⟩))))))
-          · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩))))))
-  have hcBase : sBase.card = 1 := Finset.card_singleton _
-  have hcLeft : sLeft.card = n - 2 := by
-    rw [Finset.card_image_of_injective]
-    · rw [Finset.card_attach, Nat.card_Ico]
-    · intro x y h
-      simp only [Subtype.mk.injEq, Sym2.eq_iff, Fin.ext_iff] at h
-      have hx := (Finset.mem_Ico.mp x.2).1
-      have hy := (Finset.mem_Ico.mp y.2).1
-      rcases h with ⟨_, h2⟩ | ⟨h1, _⟩
-      · exact Subtype.ext h2
-      · omega
-  have hcRight : sRight.card = n - 2 := by
-    rw [Finset.card_image_of_injective]
-    · rw [Finset.card_attach, Nat.card_Ico]
-    · intro x y h
-      simp only [Subtype.mk.injEq, Sym2.eq_iff, Fin.ext_iff] at h
-      have hx := (Finset.mem_Ico.mp x.2).1
-      have hy := (Finset.mem_Ico.mp y.2).1
-      rcases h with ⟨_, h2⟩ | ⟨h1, _⟩
-      · exact Subtype.ext h2
-      · omega
-  have hcSpine : sSpine.card = n - 3 := by
-    rw [Finset.card_image_of_injective]
-    · rw [Finset.card_attach, Nat.card_Ico]; omega
-    · intro x y h
-      simp only [Subtype.mk.injEq, Sym2.eq_iff, Fin.ext_iff] at h
-      rcases h with ⟨h1, _⟩ | ⟨h1, h2⟩
-      · exact Subtype.ext h1
-      · omega
-  have hd1 : Disjoint sBase sLeft := by
-    rw [Finset.disjoint_left]
-    intro e he1 he2
-    simp only [sBase, sLeft, Finset.mem_singleton, Finset.mem_image, Finset.mem_attach, true_and,
-      Subtype.exists, Finset.mem_Ico] at he1 he2
-    rcases he2 with ⟨k, ⟨hk1, _⟩, rfl⟩
-    simp only [Subtype.mk.injEq, Sym2.eq_iff, Fin.ext_iff] at he1
+private lemma cost (h : Within G H k) (w : Edge n → ℕ)
+    (ok : ∀ e f, Share e f → w e ≤ w f + 1) :
+    (∑ e ∈ G, w e) ≤ (∑ e ∈ H, w e) + k := by
+  induction h with
+  | stop => omega
+  | @step G J H k a _ ih =>
+    obtain ⟨e,he,f,hf,adj,rfl⟩ := a
+    rw [sum_insert (show f ∉ G.erase e from fun h => hf (mem_of_mem_erase h))] at ih
+    have := sum_erase_add G w he
+    have := ok e f adj
     omega
-  have hd2 : Disjoint (sBase ∪ sLeft) sRight := by
-    rw [Finset.disjoint_left]
-    intro e he1 he2
-    simp only [sBase, sLeft, sRight, Finset.mem_union, Finset.mem_singleton, Finset.mem_image,
-      Finset.mem_attach, true_and, Subtype.exists, Finset.mem_Ico] at he1 he2
-    rcases he2 with ⟨k, ⟨hk1, _⟩, rfl⟩
-    rcases he1 with h | ⟨j, ⟨hj1, _⟩, h⟩
-    · simp only [Subtype.mk.injEq, Sym2.eq_iff, Fin.ext_iff] at h; omega
-    · simp only [Subtype.mk.injEq, Sym2.eq_iff, Fin.ext_iff] at h; omega
-  have hd3 : Disjoint (sBase ∪ sLeft ∪ sRight) sSpine := by
-    rw [Finset.disjoint_left]
-    intro e he1 he2
-    simp only [sBase, sLeft, sRight, sSpine, Finset.mem_union, Finset.mem_singleton,
-      Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists, Finset.mem_Ico] at he1 he2
-    rcases he2 with ⟨k, ⟨hk1, _⟩, rfl⟩
-    rcases he1 with (h | ⟨j, ⟨hj1, _⟩, h⟩) | ⟨j, ⟨hj1, _⟩, h⟩
-    · simp only [Subtype.mk.injEq, Sym2.eq_iff, Fin.ext_iff] at h; omega
-    · simp only [Subtype.mk.injEq, Sym2.eq_iff, Fin.ext_iff] at h; omega
-    · simp only [Subtype.mk.injEq, Sym2.eq_iff, Fin.ext_iff] at h; omega
-  rw [hEq, Finset.card_union_of_disjoint hd3, Finset.card_union_of_disjoint hd2,
-    Finset.card_union_of_disjoint hd1, hcBase, hcLeft, hcRight, hcSpine]
+
+/-- Hall deficiency lower bound on the budget, for each subset of surplus edges. -/
+theorem necessary (h : Within G H k) (A : Graph n) (ha : A ⊆ G \ H) :
+    (G \ H).card + A.card ≤ k + ((H \ G).filter (Near A)).card := by
+  let w (e : Edge n) := if e ∈ A then 2 else if e ∈ H ∧ ¬ Near A e then 0 else 1
+  have hcost := cost h w (by
+    intro e f ef
+    by_cases he : e ∈ A
+    · have near : Near A f := ⟨e,he,ef⟩
+      simp [w,he,near];split <;> omega
+    simp only [w,he,if_false]
+    split_ifs <;> omega)
+  have hs : (∑ e ∈ G \ H, w e) = (G \ H).card + A.card := by
+    have eq : (G \ H).filter (· ∈ A) = A := by ext e; simp; exact fun h => mem_sdiff.mp (ha h)
+    conv_rhs => rhs; rw [← eq,card_filter]
+    have one : (G \ H).card = ∑ _e ∈ G \ H, (1 : ℕ) := by simp
+    rw [one,← sum_add_distrib]
+    refine sum_congr rfl fun e he => ?_
+    by_cases a : e ∈ A <;> simp [w,a,(mem_sdiff.mp he).2]
+  have ht : (∑ e ∈ H \ G, w e) = ((H \ G).filter (Near A)).card := by
+    rw [card_filter]
+    refine sum_congr rfl fun e he => ?_
+    have hh := (mem_sdiff.mp he).1
+    have out : e ∉ A := fun a => (mem_sdiff.mp (ha a)).2 hh
+    by_cases m : Near A e <;> simp [w,out,hh,m]
+  have p := sum_union (f := w) (disjoint_sdiff_inter G H)
+  have q := sum_union (f := w) (disjoint_sdiff_inter H G)
+  rw [sdiff_union_inter] at p q
+  rw [inter_comm H] at q
   omega
 
--- Geometry of segments for the 4 edge types.
-private lemma seg_coords {p q x : ℝ × ℝ} (hx : x ∈ segment ℝ p q) :
-    ∃ t : ℝ, 0 ≤ t ∧ t ≤ 1 ∧
-      x.1 = (1 - t) * p.1 + t * q.1 ∧ x.2 = (1 - t) * p.2 + t * q.2 := by
-  rw [segment_eq_image] at hx
-  rcases hx with ⟨t, ⟨ht0, ht1⟩, rfl⟩
-  exact ⟨t, ht0, ht1, by simp, by simp⟩
+private lemma swap {e f : Edge n} (he : e ∈ G) (hf : f ∉ G)
+    (next : Within (insert f (G.erase e)) H k) : Within G H (k+2) := by
+  obtain ⟨u,hu⟩ : ∃ u, u ∈ e.val := by
+    induction e.val using Sym2.ind with
+    | _ u v => exact ⟨u,Sym2.mem_mk_left u v⟩
+  obtain ⟨v,hv⟩ : ∃ v, v ∈ f.val := by
+    induction f.val using Sym2.ind with
+    | _ u v => exact ⟨u,Sym2.mem_mk_left u v⟩
+  have weaken {X Y : Graph n} {i} (h : Within X Y i) : Within X Y (i+1) := by
+    induction h with
+    | stop => exact .stop _ _
+    | step e _ ih => exact .step e ih
+  by_cases a : Share e f
+  · exact .step ⟨e,he,f,hf,a,rfl⟩ (weaken next)
+  have ne : u ≠ v := fun h => a ⟨u,hu,h.symm ▸ hv⟩
+  let g : Edge n := ⟨s(u,v),by simp [ne]⟩
+  have eg : Share e g := ⟨u,hu,Sym2.mem_mk_left u v⟩
+  have gf : Share g f := ⟨v,Sym2.mem_mk_right u v,hv⟩
+  have es : e ≠ g := fun h => a (h.symm ▸ gf)
+  have fs : f ≠ g := fun h => a (h.symm ▸ eg)
+  by_cases hg : g ∈ G
+  · let J := insert f (G.erase g)
+    have r : Rewire G J := ⟨g,hg,f,hf,gf,rfl⟩
+    have t : Rewire J (insert f (G.erase e)) := by
+      refine ⟨e,by simp [J,es,he],g,by simp [J,fs.symm],eg,?_⟩
+      ext i
+      simp only [J,mem_insert,mem_erase]
+      grind
+    exact .step r (.step t next)
+  · let J := insert g (G.erase e)
+    have r : Rewire G J := ⟨e,he,g,by exact hg,eg,rfl⟩
+    have t : Rewire J (insert f (G.erase e)) := by
+      refine ⟨g,mem_insert_self _ _,f,by simp [J,fs,hf],gf,?_⟩
+      ext i
+      simp only [J,mem_insert,mem_erase]
+      grind
+    exact .step r (.step t next)
 
-private lemma seg_base {n : ℕ} {a b : Fin n} {x : ℝ × ℝ}
-    (hab : (a.val = 0 ∧ b.val = 1) ∨ (a.val = 1 ∧ b.val = 0))
-    (hx : x ∈ segment ℝ (p0 a) (p0 b)) :
-    -1 ≤ x.1 ∧ x.1 ≤ 1 ∧ x.2 = 0 := by
-  rcases seg_coords hx with ⟨t, ht0, ht1, hx1, hx2⟩
-  rcases hab with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;>
-    simp only [p0, ha, hb, ↓reduceIte, show (1 : ℕ) ≠ 0 by decide] at hx1 hx2 <;>
-    refine ⟨by linarith, by linarith, by linarith⟩
+private lemma realize (M : Graph n) (f : Edge n → Edge n)
+    (eq : G.card = H.card) (sub : M ⊆ G \ H) (inj : Set.InjOn f M)
+    (fit : ∀ e ∈ M, f e ∈ H \ G ∧ Share e (f e))
+    (budget : 2 * (G \ H).card ≤ k + M.card) : Within G H k := by
+  generalize hd : (G \ H).card = d at *
+  induction d generalizing k M G with
+  | zero =>
+    have incl := sdiff_eq_empty_iff_subset.mp (card_eq_zero.mp hd)
+    exact (eq_of_subset_of_card_le incl eq.ge).symm ▸ Within.stop G k
+  | succ d ih =>
+    have poss : ∃ e ∈ G \ H, ∃ b ∈ H \ G, (M = ∅ ∨ (e ∈ M ∧ b = f e)) := by
+      rcases M.eq_empty_or_nonempty with emp|⟨e,he⟩
+      · have cc := card_sdiff_add_card_inter H G
+        rw [inter_comm H] at cc
+        have := card_sdiff_add_card_inter G H
+        obtain ⟨e,he⟩ := card_pos.mp (show 0 < (G \ H).card by omega)
+        obtain ⟨b,hb⟩ := card_pos.mp (show 0 < (H \ G).card by omega)
+        exact ⟨e,he,b,hb,Or.inl emp⟩
+      · exact ⟨e,sub he,f e,(fit e he).1,Or.inr ⟨he,rfl⟩⟩
+    obtain ⟨e,he,b,hb,alt⟩ := poss
+    let J := insert b (G.erase e)
+    obtain ⟨eg,eh⟩ := mem_sdiff.mp he
+    obtain ⟨bh,bg⟩ := mem_sdiff.mp hb
+    have ec : J.card = H.card := by
+      unfold J
+      rw [card_insert_of_notMem (show b ∉ G.erase e from fun h => bg (mem_of_mem_erase h)),
+        card_erase_add_one eg,eq]
+    have diff : J \ H = (G \ H).erase e := by
+      ext i
+      simp only [J,mem_sdiff,mem_insert,mem_erase]
+      grind
+    have cd : (J \ H).card = d := by
+      rw [diff]
+      have := card_erase_add_one he
+      omega
+    rcases alt with emp|⟨m,rfl⟩
+    · subst M
+      simp only [card_empty] at budget
+      have next := ih ∅ ec (empty_subset _) (by simp) (by simp) (k := k-2) cd (by simp;omega)
+      have := swap eg bg next
+      rwa [show k - 2 + 2 = k by omega] at this
+    · have sub' : M.erase e ⊆ J \ H := by rw [diff]; exact erase_subset_erase _ sub
+      have fit' (a) (ha : a ∈ M.erase e) : f a ∈ H \ J ∧ Share a (f a) := by
+        obtain ⟨ne,am⟩ := mem_erase.mp ha
+        obtain ⟨h,s⟩ := fit a am
+        have ne' : f a ≠ f e := fun eq => ne (inj am m eq)
+        exact ⟨mem_sdiff.mpr ⟨(mem_sdiff.mp h).1, by simp [J,ne',(mem_sdiff.mp h).2]⟩,s⟩
+      have mc := card_erase_add_one m
+      have ml := card_le_card sub
+      have next := ih (M.erase e) ec sub' (inj.mono (coe_subset.mpr (erase_subset e M)))
+        fit' (k := k-1) cd (by omega)
+      have r : Rewire G J := ⟨e,eg,f e,bg,(fit e m).2,rfl⟩
+      have := Within.step r next
+      rwa [show k - 1 + 1 = k by omega] at this
 
-private lemma seg_left {n : ℕ} {a b : Fin n} {k : ℕ} {x : ℝ × ℝ}
-    (hk : 2 ≤ k) (hab : (a.val = 0 ∧ b.val = k) ∨ (a.val = k ∧ b.val = 0))
-    (hx : x ∈ segment ℝ (p0 a) (p0 b)) :
-    -1 ≤ x.1 ∧ x.1 ≤ 0 ∧ x.2 = (k : ℝ) * (x.1 + 1) := by
-  rcases seg_coords hx with ⟨t, ht0, ht1, hx1, hx2⟩
-  have hk0 : k ≠ 0 := by omega
-  have hk1 : k ≠ 1 := by omega
-  rcases hab with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;>
-    simp only [p0, ha, hb, hk0, hk1, ↓reduceIte] at hx1 hx2 <;>
-    refine ⟨by linarith, by linarith, by rw [hx1, hx2]; ring⟩
+/-- Exact budget criterion. The number of moves beyond one per replacement
+is the maximum deficiency in the incidence matching problem. -/
+theorem distance (eq : G.card = H.card) :
+    Within G H k ↔ ∀ A : Graph n, A ⊆ G \ H →
+      (G \ H).card + A.card ≤ k + ((H \ G).filter (Near A)).card := by
+  refine ⟨necessary,fun cap => ?_⟩
+  let D := G \ H
+  let Y := H \ G
+  let r := k - D.card
+  have enough : D.card ≤ k := by
+    have nil : (H \ G).filter (Near ∅) = ∅ := by ext; simp [Near]
+    simpa [D,nil] using cap ∅ (empty_subset _)
+  let t (e : D) := (Y.filter (Share e.val)).disjSum (univ : Finset (Fin r))
+  have hall (S : Finset D) : S.card ≤ (S.biUnion t).card := by
+    rcases S.eq_empty_or_nonempty with emp|⟨a,ha⟩
+    · simp [emp]
+    let A : Graph n := S.image Subtype.val
+    have hA : A ⊆ D := by
+      intro e he
+      obtain ⟨x,_,rfl⟩ := mem_image.mp he
+      exact x.property
+    have count := cap A hA
+    have size : A.card = S.card := card_image_of_injective _ Subtype.val_injective
+    let T := (Y.filter (Near A)).disjSum (univ : Finset (Fin r))
+    have sub : T ⊆ S.biUnion t := by
+      intro b hb
+      cases b with
+      | inl b =>
+        obtain ⟨by',e,he,adj⟩ := mem_filter.mp (inl_mem_disjSum.mp hb)
+        obtain ⟨x,hx,rfl⟩ := mem_image.mp he
+        exact mem_biUnion.mpr ⟨x,hx,inl_mem_disjSum.mpr (mem_filter.mpr ⟨by',adj⟩)⟩
+      | inr b => exact mem_biUnion.mpr ⟨a,ha,inr_mem_disjSum.mpr (mem_univ _)⟩
+    apply le_trans _ (card_le_card sub)
+    rw [show T = _ from rfl,card_disjSum,card_univ,Fintype.card_fin]
+    change D.card + A.card ≤ k + (Y.filter (Near A)).card at count
+    unfold r
+    omega
+  obtain ⟨g,inj,member⟩ := (all_card_le_biUnion_card_iff_exists_injective t).mp hall
+  let p (e : Edge n) : Edge n ⊕ Fin r := if h : e ∈ D then g ⟨e,h⟩ else .inl e
+  have pinj : Set.InjOn p D := by
+    intro e he f hf h
+    simp only [p,dif_pos (show e ∈ D from he),dif_pos (show f ∈ D from hf)] at h
+    exact congrArg Subtype.val (inj h)
+  let M := D.filter fun e => ∃ b, p e = .inl b
+  let f (e : Edge n) := (p e).elim id (fun _ => e)
+  have fp (e) (he : e ∈ M) : p e = .inl (f e) := by
+    obtain ⟨b,hb⟩ := (mem_filter.mp he).2
+    simp [f,hb]
+  have sub : M ⊆ D := filter_subset _ _
+  have few : (D \ M).card ≤ r := by
+    let R := (univ : Finset (Fin r)).image (@Sum.inr (Edge n) _)
+    have sub' : (D \ M).image p ⊆ R := by
+      intro z hz
+      obtain ⟨e,he,rfl⟩ := mem_image.mp hz
+      obtain ⟨hd,hm⟩ := mem_sdiff.mp he
+      cases h : p e with
+      | inl b => exact (hm (mem_filter.mpr ⟨hd,b,h⟩)).elim
+      | inr i => exact mem_image.mpr ⟨i,mem_univ _,rfl⟩
+    have le := (card_le_card sub').trans (card_image_le (s := (univ : Finset (Fin r))))
+    rw [card_image_of_injOn (pinj.mono (coe_subset.mpr sdiff_subset)),card_univ,Fintype.card_fin] at le
+    exact le
+  refine realize M f eq sub ?_ ?_ ?_
+  · intro a ha b hb h
+    exact pinj (sub ha) (sub hb) (by rw [fp a ha,fp b hb,h])
+  · intro e he
+    have h := member ⟨e,sub he⟩
+    have hm : p e ∈ t ⟨e,sub he⟩ := by simpa only [p,dif_pos (sub he)] using h
+    rw [fp e he] at hm
+    exact mem_filter.mp (inl_mem_disjSum.mp hm)
+  · have sum := card_sdiff_add_card_eq_card sub
+    change 2 * D.card ≤ k + M.card
+    unfold r at few
+    omega
 
-private lemma seg_right {n : ℕ} {a b : Fin n} {k : ℕ} {x : ℝ × ℝ}
-    (hk : 2 ≤ k) (hab : (a.val = 1 ∧ b.val = k) ∨ (a.val = k ∧ b.val = 1))
-    (hx : x ∈ segment ℝ (p0 a) (p0 b)) :
-    0 ≤ x.1 ∧ x.1 ≤ 1 ∧ x.2 = (k : ℝ) * (1 - x.1) := by
-  rcases seg_coords hx with ⟨t, ht0, ht1, hx1, hx2⟩
-  have hk0 : k ≠ 0 := by omega
-  have hk1 : k ≠ 1 := by omega
-  rcases hab with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;>
-    simp only [p0, ha, hb, hk0, hk1, ↓reduceIte, show (1 : ℕ) ≠ 0 by decide] at hx1 hx2 <;>
-    refine ⟨by linarith, by linarith, by rw [hx1, hx2]; ring⟩
+theorem simple_bound (eq : G.card = H.card) : Within G H (2 * (G \ H).card) :=
+  (distance eq).mpr fun A hA => by have := card_le_card hA; omega
 
-private lemma seg_spine {n : ℕ} {a b : Fin n} {k : ℕ} {x : ℝ × ℝ}
-    (hk : 2 ≤ k) (hab : (a.val = k ∧ b.val = k + 1) ∨ (a.val = k + 1 ∧ b.val = k))
-    (hx : x ∈ segment ℝ (p0 a) (p0 b)) :
-    x.1 = 0 ∧ (k : ℝ) ≤ x.2 ∧ x.2 ≤ (k : ℝ) + 1 := by
-  rcases seg_coords hx with ⟨t, ht0, ht1, hx1, hx2⟩
-  have hk0 : k ≠ 0 := by omega
-  have hk1 : k ≠ 1 := by omega
-  have hks0 : k + 1 ≠ 0 := by omega
-  have hks1 : k + 1 ≠ 1 := by omega
-  rcases hab with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;>
-    simp only [p0, ha, hb, hk0, hk1, hks0, hks1, ↓reduceIte, Nat.cast_add, Nat.cast_one] at hx1 hx2 <;>
-    refine ⟨by linarith, by linarith, by linarith⟩
+/- Two base vertices on a horizontal line and all others on the vertical spine. -/
+private def point (i : ℕ) : ℝ × ℝ :=
+  if i = 0 then (0,0) else if i = 1 then (2,0) else (1,(i:ℝ))
 
-private lemma properDrawing_H0 (n : ℕ) : ProperDrawing (H0 n) (@p0 n) := by
-  refine ⟨p0_inj, ?_, ?_⟩
-  · -- No interior vertex lies on any edge.
-    intro a b hab v hv
-    rw [adj_H0_iff] at hab
-    have hcases :
-        ((a.val = 0 ∧ b.val = 1) ∨ (a.val = 1 ∧ b.val = 0)) ∨
-        (∃ k, 2 ≤ k ∧ ((a.val = 0 ∧ b.val = k) ∨ (a.val = k ∧ b.val = 0))) ∨
-        (∃ k, 2 ≤ k ∧ ((a.val = 1 ∧ b.val = k) ∨ (a.val = k ∧ b.val = 1))) ∨
-        (∃ k, 2 ≤ k ∧ ((a.val = k ∧ b.val = k + 1) ∨ (a.val = k + 1 ∧ b.val = k))) := by
-      rcases hab with h | h | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact Or.inl (Or.inl h)
-      · exact Or.inl (Or.inr h)
-      · exact Or.inr (Or.inl ⟨b.val, h2, Or.inl ⟨h1, rfl⟩⟩)
-      · exact Or.inr (Or.inl ⟨a.val, h1, Or.inr ⟨rfl, h2⟩⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨b.val, h2, Or.inl ⟨h1, rfl⟩⟩))
-      · exact Or.inr (Or.inr (Or.inl ⟨a.val, h1, Or.inr ⟨rfl, h2⟩⟩))
-      · exact Or.inr (Or.inr (Or.inr ⟨a.val, h1, Or.inl ⟨rfl, h2⟩⟩))
-      · exact Or.inr (Or.inr (Or.inr ⟨b.val, h1, Or.inr ⟨h2, rfl⟩⟩))
-    by_cases hv0 : v.val = 0
-    · have hpv : p0 v = (-1, 0) := by simp [p0, hv0]
-      rw [hpv] at hv
-      rcases hcases with h | ⟨k, hk, h⟩ | ⟨k, hk, h⟩ | ⟨k, hk, h⟩
-      · rcases h with ⟨ha, hb⟩ | ⟨ha, hb⟩
-        · exact Or.inl (Fin.ext (by omega))
-        · exact Or.inr (Fin.ext (by omega))
-      · rcases h with ⟨ha, hb⟩ | ⟨ha, hb⟩
-        · exact Or.inl (Fin.ext (by omega))
-        · exact Or.inr (Fin.ext (by omega))
-      · have h1 := (seg_right hk h hv).1; norm_num at h1
-      · have h1 := (seg_spine hk h hv).1; norm_num at h1
-    · by_cases hv1 : v.val = 1
-      · have hpv : p0 v = (1, 0) := by simp [p0, hv1]
-        rw [hpv] at hv
-        rcases hcases with h | ⟨k, hk, h⟩ | ⟨k, hk, h⟩ | ⟨k, hk, h⟩
-        · rcases h with ⟨ha, hb⟩ | ⟨ha, hb⟩
-          · exact Or.inr (Fin.ext (by omega))
-          · exact Or.inl (Fin.ext (by omega))
-        · have h1 := (seg_left hk h hv).2.1; norm_num at h1
-        · rcases h with ⟨ha, hb⟩ | ⟨ha, hb⟩
-          · exact Or.inl (Fin.ext (by omega))
-          · exact Or.inr (Fin.ext (by omega))
-        · have h1 := (seg_spine hk h hv).1; norm_num at h1
-      · have hv2 : 2 ≤ v.val := by omega
-        have hpv : p0 v = (0, (v.val : ℝ)) := by simp [p0, hv0, hv1]
-        rw [hpv] at hv
-        rcases hcases with h | ⟨k, hk, h⟩ | ⟨k, hk, h⟩ | ⟨k, hk, h⟩
-        · have h2 := (seg_base h hv).2.2
-          have hvpos : (2 : ℝ) ≤ (v.val : ℝ) := by exact_mod_cast hv2
-          linarith
-        · have h2 := (seg_left hk h hv).2.2
-          simp only [zero_add, mul_one] at h2
-          have hvk : v.val = k := by exact_mod_cast h2
-          rcases h with ⟨ha, hb⟩ | ⟨ha, hb⟩
-          · exact Or.inr (Fin.ext (by omega))
-          · exact Or.inl (Fin.ext (by omega))
-        · have h2 := (seg_right hk h hv).2.2
-          simp only [sub_zero, mul_one] at h2
-          have hvk : v.val = k := by exact_mod_cast h2
-          rcases h with ⟨ha, hb⟩ | ⟨ha, hb⟩
-          · exact Or.inr (Fin.ext (by omega))
-          · exact Or.inl (Fin.ext (by omega))
-        · have h2 := (seg_spine hk h hv).2
-          dsimp only at h2
-          have hlo : k ≤ v.val := by exact_mod_cast h2.1
-          have hhi : v.val ≤ k + 1 := by exact_mod_cast h2.2
-          rcases h with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;>
-            (by_cases hveq : v.val = k
-             · first | exact Or.inl (Fin.ext (by omega)) | exact Or.inr (Fin.ext (by omega))
-             · first | exact Or.inr (Fin.ext (by omega)) | exact Or.inl (Fin.ext (by omega)))
-  · -- Any two distinct edges intersect only at a shared endpoint.
-    intro a b c d hab hcd hne x hx1 hx2
-    rw [adj_H0_iff] at hab hcd
-    have classify {u w : Fin n} (h : IsTriEdge u w) :
-        ((u.val = 0 ∧ w.val = 1) ∨ (u.val = 1 ∧ w.val = 0)) ∨
-        (∃ k, 2 ≤ k ∧ ((u.val = 0 ∧ w.val = k) ∨ (u.val = k ∧ w.val = 0))) ∨
-        (∃ k, 2 ≤ k ∧ ((u.val = 1 ∧ w.val = k) ∨ (u.val = k ∧ w.val = 1))) ∨
-        (∃ k, 2 ≤ k ∧ ((u.val = k ∧ w.val = k + 1) ∨ (u.val = k + 1 ∧ w.val = k))) := by
-      rcases h with h | h | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact Or.inl (Or.inl h)
-      · exact Or.inl (Or.inr h)
-      · exact Or.inr (Or.inl ⟨w.val, h2, Or.inl ⟨h1, rfl⟩⟩)
-      · exact Or.inr (Or.inl ⟨u.val, h1, Or.inr ⟨rfl, h2⟩⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨w.val, h2, Or.inl ⟨h1, rfl⟩⟩))
-      · exact Or.inr (Or.inr (Or.inl ⟨u.val, h1, Or.inr ⟨rfl, h2⟩⟩))
-      · exact Or.inr (Or.inr (Or.inr ⟨u.val, h1, Or.inl ⟨rfl, h2⟩⟩))
-      · exact Or.inr (Or.inr (Or.inr ⟨w.val, h1, Or.inr ⟨h2, rfl⟩⟩))
-    have finish (k : ℕ) (hk : k < n) (h1 : k = a.val ∨ k = b.val)
-        (h2 : k = c.val ∨ k = d.val) (hx : x = p0 ⟨k, hk⟩) :
-        ∃ w, (w = a ∨ w = b) ∧ (w = c ∨ w = d) ∧ x = p0 w :=
-      ⟨⟨k, hk⟩, h1.imp Fin.ext Fin.ext, h2.imp Fin.ext Fin.ext, hx⟩
-    have mkEq {u1 w1 u2 w2 : Fin n} (h : (u1.val = u2.val ∧ w1.val = w2.val) ∨ (u1.val = w2.val ∧ w1.val = u2.val)) :
-        s(u1, w1) = s(u2, w2) := by
-      rw [Sym2.eq_iff]
-      rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact Or.inl ⟨Fin.ext h1, Fin.ext h2⟩
-      · exact Or.inr ⟨Fin.ext h1, Fin.ext h2⟩
-    rcases classify hab with hA | ⟨k1, hk1, hA⟩ | ⟨k1, hk1, hA⟩ | ⟨k1, hk1, hA⟩ <;>
-    rcases classify hcd with hB | ⟨k2, hk2, hB⟩ | ⟨k2, hk2, hB⟩ | ⟨k2, hk2, hB⟩
-    · -- Base vs Base: impossible since distinct
-      exfalso; apply hne; apply mkEq
-      rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases hB with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> omega
-    · -- Base vs Left k2
-      have hb := seg_base hA hx1
-      have hl := seg_left hk2 hB hx2
-      have hk2pos : (0 : ℝ) < (k2 : ℝ) := by positivity
-      have hx1eq : x.1 = -1 := by nlinarith
-      have hx_eq : x = (-1, 0) := Prod.ext hx1eq hb.2.2
-      exact finish 0 (by omega) (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega) (by rw [hx_eq]; simp [p0])
-    · -- Base vs Right k2
-      have hb := seg_base hA hx1
-      have hr := seg_right hk2 hB hx2
-      have hk2pos : (0 : ℝ) < (k2 : ℝ) := by positivity
-      have hx1eq : x.1 = 1 := by nlinarith
-      have hx_eq : x = (1, 0) := Prod.ext hx1eq hb.2.2
-      exact finish 1 (by rcases hA with ⟨_, h⟩ | ⟨h, _⟩ <;> omega)
-        (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega) (by rw [hx_eq]; simp [p0])
-    · -- Base vs Spine k2: impossible
-      have hb := seg_base hA hx1
-      have hs := seg_spine hk2 hB hx2
-      have hk2ge : (2 : ℝ) ≤ (k2 : ℝ) := by exact_mod_cast hk2
-      linarith
-    · -- Left k1 vs Base
-      have hl := seg_left hk1 hA hx1
-      have hb := seg_base hB hx2
-      have hk1pos : (0 : ℝ) < (k1 : ℝ) := by positivity
-      have hx1eq : x.1 = -1 := by nlinarith
-      have hx_eq : x = (-1, 0) := Prod.ext hx1eq hb.2.2
-      refine finish 0 (by omega) (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega) (by rw [hx_eq]; simp [p0])
-    · -- Left k1 vs Left k2
-      have hl1 := seg_left hk1 hA hx1
-      have hl2 := seg_left hk2 hB hx2
-      have hk12 : k1 ≠ k2 := by
-        intro heq; subst heq; apply hne; apply mkEq
-        rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases hB with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> omega
-      have hk12r : (k1 : ℝ) ≠ (k2 : ℝ) := by exact_mod_cast hk12
-      have hx1eq : x.1 = -1 := by
-        have hmul : ((k1 : ℝ) - (k2 : ℝ)) * (x.1 + 1) = 0 := by linarith
-        rcases mul_eq_zero.mp hmul with h | h
-        · exact absurd (sub_eq_zero.mp h) hk12r
-        · linarith
-      have hx_eq : x = (-1, 0) := Prod.ext hx1eq (by rw [hl1.2.2, hx1eq]; ring)
-      refine finish 0 (by omega) (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega) (by rw [hx_eq]; simp [p0])
-    · -- Left k1 vs Right k2
-      have hl := seg_left hk1 hA hx1
-      have hr := seg_right hk2 hB hx2
-      have hx1eq : x.1 = 0 := by linarith
-      have hx2eq1 : x.2 = (k1 : ℝ) := by rw [hl.2.2, hx1eq]; ring
-      have hx2eq2 : x.2 = (k2 : ℝ) := by rw [hr.2.2, hx1eq]; ring
-      have hk12 : k1 = k2 := by exact_mod_cast (hx2eq1.symm.trans hx2eq2)
-      subst hk12
-      have hlt : k1 < n := by rcases hA with ⟨_, h2⟩ | ⟨h1, _⟩ <;> omega
-      have hx_eq : x = (0, (k1 : ℝ)) := Prod.ext hx1eq hx2eq1
-      refine finish k1 hlt (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rw [hx_eq]; simp [p0, show k1 ≠ 0 by omega, show k1 ≠ 1 by omega])
-    · -- Left k1 vs Spine k2
-      have hl := seg_left hk1 hA hx1
-      have hs := seg_spine hk2 hB hx2
-      have hx2eq : x.2 = (k1 : ℝ) := by rw [hl.2.2, hs.1]; ring
-      have hlo : k2 ≤ k1 := by exact_mod_cast (hx2eq ▸ hs.2.1)
-      have hhi : k1 ≤ k2 + 1 := by exact_mod_cast (hx2eq ▸ hs.2.2)
-      have hlt : k1 < n := by rcases hA with ⟨_, h2⟩ | ⟨h1, _⟩ <;> omega
-      have hx_eq : x = (0, (k1 : ℝ)) := Prod.ext hs.1 hx2eq
-      refine finish k1 hlt (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rw [hx_eq]; simp [p0, show k1 ≠ 0 by omega, show k1 ≠ 1 by omega])
-    · -- Right k1 vs Base
-      have hr := seg_right hk1 hA hx1
-      have hb := seg_base hB hx2
-      have hk1pos : (0 : ℝ) < (k1 : ℝ) := by positivity
-      have hx1eq : x.1 = 1 := by nlinarith
-      have hx_eq : x = (1, 0) := Prod.ext hx1eq hb.2.2
-      refine finish 1 (by rcases hB with ⟨_, h⟩ | ⟨h, _⟩ <;> omega)
-        (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega) (by rw [hx_eq]; simp [p0])
-    · -- Right k1 vs Left k2
-      have hr := seg_right hk1 hA hx1
-      have hl := seg_left hk2 hB hx2
-      have hx1eq : x.1 = 0 := by linarith
-      have hx2eq1 : x.2 = (k1 : ℝ) := by rw [hr.2.2, hx1eq]; ring
-      have hx2eq2 : x.2 = (k2 : ℝ) := by rw [hl.2.2, hx1eq]; ring
-      have hk12 : k1 = k2 := by exact_mod_cast (hx2eq1.symm.trans hx2eq2)
-      subst hk12
-      have hlt : k1 < n := by rcases hA with ⟨_, h2⟩ | ⟨h1, _⟩ <;> omega
-      have hx_eq : x = (0, (k1 : ℝ)) := Prod.ext hx1eq hx2eq1
-      refine finish k1 hlt (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rw [hx_eq]; simp [p0, show k1 ≠ 0 by omega, show k1 ≠ 1 by omega])
-    · -- Right k1 vs Right k2
-      have hr1 := seg_right hk1 hA hx1
-      have hr2 := seg_right hk2 hB hx2
-      have hk12 : k1 ≠ k2 := by
-        intro heq; subst heq; apply hne; apply mkEq
-        rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases hB with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> omega
-      have hk12r : (k1 : ℝ) ≠ (k2 : ℝ) := by exact_mod_cast hk12
-      have hx1eq : x.1 = 1 := by
-        have hmul : ((k1 : ℝ) - (k2 : ℝ)) * (1 - x.1) = 0 := by linarith
-        rcases mul_eq_zero.mp hmul with h | h
-        · exact absurd (sub_eq_zero.mp h) hk12r
-        · linarith
-      have hx_eq : x = (1, 0) := Prod.ext hx1eq (by rw [hr1.2.2, hx1eq]; ring)
-      refine finish 1 (by rcases hA with ⟨h, _⟩ | ⟨_, h⟩ <;> omega)
-        (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega) (by rw [hx_eq]; simp [p0])
-    · -- Right k1 vs Spine k2
-      have hr := seg_right hk1 hA hx1
-      have hs := seg_spine hk2 hB hx2
-      have hx2eq : x.2 = (k1 : ℝ) := by rw [hr.2.2, hs.1]; ring
-      have hlo : k2 ≤ k1 := by exact_mod_cast (hx2eq ▸ hs.2.1)
-      have hhi : k1 ≤ k2 + 1 := by exact_mod_cast (hx2eq ▸ hs.2.2)
-      have hlt : k1 < n := by rcases hA with ⟨_, h2⟩ | ⟨h1, _⟩ <;> omega
-      have hx_eq : x = (0, (k1 : ℝ)) := Prod.ext hs.1 hx2eq
-      refine finish k1 hlt (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rw [hx_eq]; simp [p0, show k1 ≠ 0 by omega, show k1 ≠ 1 by omega])
-    · -- Spine k1 vs Base: impossible
-      have hs := seg_spine hk1 hA hx1
-      have hb := seg_base hB hx2
-      have hk1ge : (2 : ℝ) ≤ (k1 : ℝ) := by exact_mod_cast hk1
-      linarith
-    · -- Spine k1 vs Left k2
-      have hs := seg_spine hk1 hA hx1
-      have hl := seg_left hk2 hB hx2
-      have hx2eq : x.2 = (k2 : ℝ) := by rw [hl.2.2, hs.1]; ring
-      have hlo : k1 ≤ k2 := by exact_mod_cast (hx2eq ▸ hs.2.1)
-      have hhi : k2 ≤ k1 + 1 := by exact_mod_cast (hx2eq ▸ hs.2.2)
-      have hlt : k2 < n := by rcases hB with ⟨_, h2⟩ | ⟨h1, _⟩ <;> omega
-      have hx_eq : x = (0, (k2 : ℝ)) := Prod.ext hs.1 hx2eq
-      refine finish k2 hlt (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rw [hx_eq]; simp [p0, show k2 ≠ 0 by omega, show k2 ≠ 1 by omega])
-    · -- Spine k1 vs Right k2
-      have hs := seg_spine hk1 hA hx1
-      have hr := seg_right hk2 hB hx2
-      have hx2eq : x.2 = (k2 : ℝ) := by rw [hr.2.2, hs.1]; ring
-      have hlo : k1 ≤ k2 := by exact_mod_cast (hx2eq ▸ hs.2.1)
-      have hhi : k2 ≤ k1 + 1 := by exact_mod_cast (hx2eq ▸ hs.2.2)
-      have hlt : k2 < n := by rcases hB with ⟨_, h2⟩ | ⟨h1, _⟩ <;> omega
-      have hx_eq : x = (0, (k2 : ℝ)) := Prod.ext hs.1 hx2eq
-      refine finish k2 hlt (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-        (by rw [hx_eq]; simp [p0, show k2 ≠ 0 by omega, show k2 ≠ 1 by omega])
-    · -- Spine k1 vs Spine k2
-      have hs1 := seg_spine hk1 hA hx1
-      have hs2 := seg_spine hk2 hB hx2
-      have hk12 : k1 ≠ k2 := by
-        intro heq; subst heq; apply hne; apply mkEq
-        rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases hB with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> omega
-      have h1le : k1 ≤ k2 + 1 := by exact_mod_cast (hs1.2.1.trans hs2.2.2)
-      have h2le : k2 ≤ k1 + 1 := by exact_mod_cast (hs2.2.1.trans hs1.2.2)
-      by_cases hlt : k1 < k2
-      · have hkeq : k2 = k1 + 1 := by omega
-        have hx2eq : x.2 = (k2 : ℝ) := by
-          have : (k1 : ℝ) + 1 = (k2 : ℝ) := by exact_mod_cast hkeq.symm
-          linarith [hs1.2.2, hs2.2.1]
-        have hk2lt : k2 < n := by rcases hB with ⟨h1, _⟩ | ⟨_, h2⟩ <;> omega
-        have hx_eq : x = (0, (k2 : ℝ)) := Prod.ext hs1.1 hx2eq
-        refine finish k2 hk2lt (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-          (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-          (by rw [hx_eq]; simp [p0, show k2 ≠ 0 by omega, show k2 ≠ 1 by omega])
-      · have hkeq : k1 = k2 + 1 := by omega
-        have hx2eq : x.2 = (k1 : ℝ) := by
-          have : (k2 : ℝ) + 1 = (k1 : ℝ) := by exact_mod_cast hkeq.symm
-          linarith [hs2.2.2, hs1.2.1]
-        have hk1lt : k1 < n := by rcases hA with ⟨h1, _⟩ | ⟨_, h2⟩ <;> omega
-        have hx_eq : x = (0, (k1 : ℝ)) := Prod.ext hs1.1 hx2eq
-        refine finish k1 hk1lt (by rcases hA with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-          (by rcases hB with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega)
-          (by rw [hx_eq]; simp [p0, show k1 ≠ 0 by omega, show k1 ≠ 1 by omega])
+private lemma point_injective : Function.Injective point := by
+  intro i j h
+  unfold point at h
+  split_ifs at h <;> simp_all
 
-private lemma properDrawing_mono {n : ℕ} {H1 H2 : Graph n} {p : Fin n → ℝ × ℝ}
-    (hsub : H1 ⊆ H2) (hp : ProperDrawing H2 p) : ProperDrawing H1 p := by
-  have hadj : ∀ a b, Adjacent H1 a b → Adjacent H2 a b := fun a b ⟨e, he, hv⟩ => ⟨e, hsub he, hv⟩
-  exact ⟨hp.1, fun a b h => hp.2.1 a b (hadj a b h),
-    fun a b c d h1 h2 => hp.2.2 a b c d (hadj a b h1) (hadj c d h2)⟩
+private def Good (i j : ℕ) : Prop := i < j ∧ (i < 2 ∨ j = i+1)
 
-end OMA.P_mo_299707
+/-- Interior points identify their edge. Heights at fixed distance from a fan
+vertex scale linearly with the index of the spine vertex. -/
+private def Interior (i j : ℕ) (z : ℝ × ℝ) : Prop :=
+  0 < z.1 ∧ z.1 < 2 ∧
+    ((z.2 = 0 ∧ i = 0 ∧ j = 1) ∨ (0 < z.2 ∧
+      ((z.1 < 1 ∧ i = 0 ∧ z.2 = z.1 * j) ∨
+       (1 < z.1 ∧ i = 1 ∧ z.2 = (2-z.1) * j) ∨
+       (z.1 = 1 ∧ (i : ℝ) < z.2 ∧ z.2 < (i : ℝ)+1 ∧ j = i+1))))
+
+private lemma unique {i j k l : ℕ} {z : ℝ × ℝ}
+    (a : Interior i j z) (other : Interior k l z) : i = k ∧ j = l := by
+  rcases a with ⟨p,q,⟨e,rfl,rfl⟩|⟨r,a⟩⟩
+  · rcases other.2.2 with ⟨_,rfl,rfl⟩|⟨r,_⟩
+    · exact ⟨rfl,rfl⟩
+    · linarith
+  rcases other.2.2 with ⟨e,_,_⟩|⟨_,b⟩
+  · linarith
+  rcases a with ⟨u,rfl,a⟩|⟨u,rfl,a⟩|⟨u,a,h,rfl⟩ <;>
+    rcases b with ⟨v,rfl,b⟩|⟨v,rfl,b⟩|⟨v,b,t,rfl⟩ <;> try linarith
+  · exact ⟨rfl,Nat.cast_injective (R := ℝ) (mul_left_cancel₀ p.ne' (a.symm.trans b))⟩
+  · exact ⟨rfl,Nat.cast_injective (R := ℝ)
+      (mul_left_cancel₀ (by linarith : 2-z.1 ≠ 0) (a.symm.trans b))⟩
+  · have h₁ : i < k+1 := by exact_mod_cast a.trans t
+    have h₂ : k < i+1 := by exact_mod_cast b.trans h
+    omega
+
+private lemma away {i j v : ℕ} (a : Interior i j (point v)) : False := by
+  by_cases hv : v = 0
+  · simpa [hv,point] using a.1
+  by_cases hv' : v = 1
+  · simpa [hv',point] using a.2.1
+  have hp : point v = (1,(v:ℝ)) := by simp [point,hv,hv']
+  rw [hp] at a
+  rcases a.2.2 with ⟨e,_,_⟩|⟨_,⟨e,_,_⟩|⟨e,_,_⟩|⟨_,p,q,_⟩⟩
+  · exact hv (by change (v:ℝ) = 0 at e; exact_mod_cast e)
+  · exact lt_irrefl _ e
+  · exact lt_irrefl _ e
+  · have h₁ : i < v := by change (i:ℝ) < v at p; exact_mod_cast p
+    have h₂ : v < i+1 := by change (v:ℝ) < (i:ℝ) + 1 at q; exact_mod_cast q
+    omega
+
+private lemma classify {i j : ℕ} (good : Good i j) {z : ℝ × ℝ}
+    (hz : z ∈ segment ℝ (point i) (point j)) :
+    z = point i ∨ z = point j ∨ Interior i j z := by
+  rw [segment_eq_image] at hz
+  obtain ⟨t,⟨ht,hu⟩,rfl⟩ := hz
+  rcases ht.eq_or_lt with h|hp
+  · subst t; simp
+  rcases hu.eq_or_lt with h|hq
+  · subst t; simp
+  right; right
+  rcases good with ⟨h,g⟩
+  by_cases hl : j = 1
+  · have hi : i = 0 := by omega
+    subst i j
+    rw [show point 1 = (2,0) by simp [point],show point 0 = (0,0) by simp [point]]
+    unfold Interior
+    simp only [Prod.fst_add,Prod.snd_add,Prod.smul_fst,Prod.smul_snd,smul_eq_mul,mul_zero,zero_add]
+    exact ⟨by linarith,by linarith,Or.inl ⟨by trivial,by trivial,by trivial⟩⟩
+  have hj : point j = (1,(j:ℝ)) := by simp [point,hl,show j ≠ 0 by omega]
+  have hjp : (0 : ℝ) < j := by exact_mod_cast (show 0 < j by omega)
+  by_cases i0 : i = 0
+  · subst i
+    rw [hj,show point 0 = (0,0) by simp [point]]
+    unfold Interior
+    simp only [Prod.fst_add,Prod.snd_add,Prod.smul_fst,Prod.smul_snd,
+      smul_eq_mul,mul_zero,zero_add,mul_one]
+    exact ⟨hp,by linarith,Or.inr ⟨mul_pos hp hjp,Or.inl ⟨hq,by trivial,by trivial⟩⟩⟩
+  by_cases i1 : i = 1
+  · subst i
+    rw [hj,show point 1 = (2,0) by simp [point]]
+    unfold Interior
+    simp only [Prod.fst_add,Prod.snd_add,Prod.smul_fst,Prod.smul_snd,
+      smul_eq_mul,mul_zero,zero_add,mul_one]
+    refine ⟨by linarith,by linarith,Or.inr ⟨mul_pos hp hjp,Or.inr (Or.inl ⟨by linarith,by trivial,?_⟩)⟩⟩
+    ring
+  have hi : point i = (1,(i:ℝ)) := by simp [point,i0,i1]
+  have eq : j = i+1 := by omega
+  rw [hi,hj,eq]
+  unfold Interior
+  simp only [Prod.fst_add,Prod.snd_add,Prod.smul_fst,Prod.smul_snd,
+    smul_eq_mul,mul_one,Nat.cast_add,Nat.cast_one]
+  have : (0 : ℝ) ≤ i := by positivity
+  exact ⟨by linarith,by linarith,Or.inr ⟨by linarith,Or.inr (Or.inr
+    ⟨by linarith,by linarith,by linarith,by trivial⟩)⟩⟩
+
+private abbrev Slot (n : ℕ) := Fin (n-2) × Fin 3
+
+private def left (a : Slot n) : Fin n :=
+  ⟨if a.2.val < 2 then a.2.val else if a.1.val = 0 then 0 else a.1.val + 1,by
+    have := a.1.isLt
+    split_ifs <;> omega⟩
+
+private def right (a : Slot n) : Fin n :=
+  ⟨if a.2.val = 2 ∧ a.1.val = 0 then 1 else a.1.val + 2,by
+    have := a.1.isLt
+    split_ifs <;> omega⟩
+
+private lemma good (a : Slot n) : Good (left a).val (right a).val := by
+  have := a.2.isLt
+  simp only [Good,left,right]
+  split_ifs <;> omega
+
+private def edge (a : Slot n) : Edge n :=
+  ⟨s(left a,right a),by
+    have ne : left a ≠ right a := fun h => (good a).1.ne (congrArg Fin.val h)
+    simp [ne]⟩
+
+private lemma injective : Function.Injective (edge (n := n)) := by
+  intro a b h
+  have he : s(left a,right a) = s(left b,right b) := congrArg Subtype.val h
+  rcases Sym2.eq_iff.mp he with ⟨x,y⟩|⟨x,y⟩
+  · have ha := a.2.isLt
+    have hb := b.2.isLt
+    replace x := congrArg Fin.val x
+    replace y := congrArg Fin.val y
+    simp only [left,right] at x y
+    apply Prod.ext <;> apply Fin.ext <;> split_ifs at x y <;> omega
+  · have p := (good a).1
+    rw [x,y] at p
+    exact (not_lt_of_ge (good b).1.le p).elim
+
+private def pos (i : Fin n) : ℝ × ℝ := point i.val
+
+private lemma drawing (sub : H ⊆ univ.image edge) : ProperDrawing H pos := by
+  have law {a b : Fin n} (hab : Adjacent H a b) {z} (hz : z ∈ segment ℝ (pos a) (pos b)) :
+      z = pos a ∨ z = pos b ∨
+        ∃ i j : Fin n, s(a,b) = s(i,j) ∧ Interior i.val j.val z := by
+    obtain ⟨e,he,eq⟩ := hab
+    obtain ⟨u,_,rfl⟩ := mem_image.mp (sub he)
+    change s(left u,right u) = s(a,b) at eq
+    rcases Sym2.eq_iff.mp eq with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
+    · rcases classify (good u) hz with h|h|h
+      · exact Or.inl h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr ⟨_,_,eq.symm,h⟩)
+    · rw [segment_symm] at hz
+      rcases classify (good u) hz with h|h|h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inl h
+      · exact Or.inr (Or.inr ⟨_,_,eq.symm,h⟩)
+  have inj : Function.Injective (pos (n := n)) := fun _ _ h => Fin.ext (point_injective h)
+  have onEdge (a b : Fin n) (hab : Adjacent H a b) (v)
+      (h : pos v ∈ segment ℝ (pos a) (pos b)) : v = a ∨ v = b := by
+    rcases law hab h with e|e|⟨_,_,_,e⟩
+    · exact Or.inl (inj e)
+    · exact Or.inr (inj e)
+    · exact (away e).elim
+  refine ⟨inj,onEdge,?_⟩
+  intro a b c d hab hcd ne z p q
+  rcases law hab p with rfl|rfl|⟨i,j,l,e⟩
+  · exact ⟨a,Or.inl rfl,onEdge c d hcd _ q,rfl⟩
+  · exact ⟨b,Or.inr rfl,onEdge c d hcd _ q,rfl⟩
+  rcases law hcd q with rfl|rfl|⟨s,t,r,f⟩
+  · exact (away e).elim
+  · exact (away e).elim
+  obtain ⟨h₁,h₂⟩ := unique e f
+  exact (ne (l.trans (by rw [Fin.ext h₁,Fin.ext h₂,r]))).elim
+
+/-- Exact shortest planarization with a lower-bound witness for every
+straight-line planar target. The witness is a set of surplus edges. -/
+theorem optimal (G : Graph n) (bound : G.card + 6 ≤ 3 * n) :
+    ∃ (k : ℕ) (H : Graph n), H.card = G.card ∧ Within G H k ∧
+      (∃ p, ProperDrawing H p) ∧ k ≤ 2 * G.card ∧
+      ∀ J : Graph n, J.card = G.card → (∃ p, ProperDrawing J p) →
+      ∃ A : Graph n, A ⊆ G \ J ∧
+        k + ((J \ G).filter (Near A)).card ≤ (G \ J).card + A.card := by
+  have enough : G.card ≤ (univ.image (edge (n := n))).card := by
+    rw [card_image_of_injective _ injective,card_univ]
+    simp only [Slot,Fintype.card_prod,Fintype.card_fin]
+    omega
+  obtain ⟨H,sub,eq⟩ := exists_subset_card_eq enough
+  let success (i : ℕ) := ∃ J : Graph n, J.card = G.card ∧ Within G J i ∧ ∃ p, ProperDrawing J p
+  have yes : success (2 * (G \ H).card) :=
+    ⟨H,eq,simple_bound eq.symm,pos,drawing sub⟩
+  have ex : ∃ i, success i := ⟨_,yes⟩
+  let d := Nat.find ex
+  obtain ⟨J,hj,path,planar⟩ := Nat.find_spec ex
+  refine ⟨d,J,hj,path,planar,(Nat.find_min' ex yes).trans
+    (Nat.mul_le_mul_left _ (card_le_card sdiff_subset)),?_⟩
+  intro F hf draw
+  by_cases hd : d = 0
+  · refine ⟨∅,empty_subset _,?_⟩
+    have nil : (F \ G).filter (Near ∅) = ∅ := by ext; simp [Near]
+    simp [nil,hd]
+  have no : ¬ Within G F (d-1) := fun h =>
+    Nat.find_min ex (show d-1 < d by omega) ⟨F,hf,h,draw⟩
+  rw [distance hf.symm] at no
+  push Not at no
+  obtain ⟨A,ha,h⟩ := no
+  exact ⟨A,ha,by omega⟩
+
+end Rewiring
 
 theorem OMA.solution : type_of% @OMA.S_mo_299707.main := by
-  intro n G hbound
-  by_cases hn : 3 ≤ n
-  · have hle : G.card ≤ (OMA.P_mo_299707.H0 n).card := by
-      rw [OMA.P_mo_299707.H0_card hn]; omega
-    obtain ⟨H, hsub, hcard⟩ := Finset.exists_subset_card_eq hle
-    refine ⟨H, hcard, OMA.P_mo_299707.rewire_of_card_eq (G \ H).card G H hcard.symm rfl,
-      OMA.P_mo_299707.p0, OMA.P_mo_299707.properDrawing_mono hsub (OMA.P_mo_299707.properDrawing_H0 n)⟩
-  · have hG0 : G.card = 0 := by omega
-    have hGe : G = ∅ := Finset.card_eq_zero.mp hG0
-    refine ⟨∅, by rw [Finset.card_empty, hG0], by rw [hGe], OMA.P_mo_299707.p0, ?_⟩
-    refine ⟨OMA.P_mo_299707.p0_inj, ?_, ?_⟩
-    · intro a b ⟨e, he, _⟩; exact absurd he (Finset.notMem_empty e)
-    · intro a b c d ⟨e, he, _⟩; exact absurd he (Finset.notMem_empty e)
+  intro n G bound
+  obtain ⟨_,H,eq,path,planar,_⟩ := Rewiring.optimal G bound
+  exact ⟨H,eq,path.reach,planar⟩

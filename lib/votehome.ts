@@ -1,17 +1,16 @@
+import { shares } from "@/lib/votecore";
 import { VOTE_FIELDS } from "@/lib/votefields";
 
 /**
  * Which three fields the home page shows (components/VoteHome.tsx, VoteHomeCards.tsx). Pure and client-safe, but it brings the whole list
  * (about 5 KB compressed): a browser loads it only when the block is near.
  *
- * Every field gets the same chance. The page itself is one page for everybody: its three are those of the hour, and each field has 3
- * hours out of 100. A browser then draws its own: a starting place and a step, both by chance, and goes three fields further at each
- * visit. A step without a common divisor with the length of the list meets every field once before it meets one again.
+ * The three fields with the most votes, the first on the left, in the order of the full list (/vote). The page itself is one page for
+ * everybody, written without a call: its three are those of the hour, each field in its turn, and they stay only without an answer or
+ * without scripts. A browser then puts the three with the most votes in their place.
  */
 export type Card = { id: string; name: string; ask: string };
 export const THREE = 3;
-/** Where the browser keeps its place: "next.step.length". Three numbers, never sent. */
-export const PLACE_KEY = "lts-vote-next";
 
 const card = ({ id, name, ask }: Card): Card => ({ id, name, ask });
 const cards = (at: number, step: number) => Array.from({ length: THREE }, (_, i) => card(VOTE_FIELDS[(at + i * step) % VOTE_FIELDS.length]));
@@ -24,12 +23,10 @@ export function threeOfHour(hour: number): Card[] {
   return cards((hour * THREE * step) % n, step);
 }
 
-/** The next three of a browser, and what it has to keep. kept: from the last time, or null; anything else than a place starts again. */
-export function nextThree(kept: string | null, random: () => number = Math.random): { three: Card[]; keep: string } {
-  const n = VOTE_FIELDS.length, m = /^(\d{1,4})\.(\d{1,4})\.(\d{1,4})$/.exec(kept ?? ""), steps = stepsOf(n);
-  const known = m !== null && Number(m[3]) === n && Number(m[1]) < n && steps.includes(Number(m[2]));
-  const at = known ? Number(m[1]) : Math.floor(random() * n), step = known ? Number(m[2]) : steps[Math.floor(random() * steps.length)];
-  return { three: cards(at, step), keep: `${(at + THREE * step) % n}.${step}.${n}` };
+/** The three fields with the most votes, the first one first; a tie stays in the order of the list, as on /vote. */
+export function mostVoted(votes: Record<string, number>): Card[] {
+  const top = shares(VOTE_FIELDS.map((f) => f.id), votes).slice(0, THREE);
+  return top.map((r) => card(VOTE_FIELDS.find((f) => f.id === r.id)!));
 }
 
 /** The same three again, by their names (after a login), or null when one is no longer in the list. */

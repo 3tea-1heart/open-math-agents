@@ -1,6 +1,9 @@
 import OMAReductions.R_Erdos1013_erdos_1013_parts_ii_R2_H2_R1_H1_R1
 
-/-! A variable-by-variable counting proof of a weak off-diagonal Ramsey bound. -/
+-- Credit: @bennybuoy (#283577)
+-- A variable-by-variable counting proof of a weak off-diagonal Ramsey bound.
+-- Keep colorings of the full edge set. Swapping colors on a forbidden
+-- configuration lets us count its loss without a separate extension lemma.
 
 open Finset SimpleGraph
 open scoped Classical
@@ -16,11 +19,10 @@ private lemma edge_mem {a : Finset (Fin n)} {x y : Fin n} :
   constructor
   · intro h
     obtain ⟨⟨u,v⟩,hu,hv⟩ := mem_image.mp h
-    obtain ⟨ha,hb,hc⟩ := mem_offDiag.mp hu
     change s(u,v) = s(x,y) at hv
-    rcases Sym2.eq_iff.mp hv with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
-    · exact ⟨ha,hb,hc⟩
-    · exact ⟨hb,ha,Ne.symm hc⟩
+    rw [Sym2.eq_iff] at hv
+    rw [mem_offDiag] at hu
+    grind
   · exact fun h => mem_image.mpr ⟨(x,y),mem_offDiag.mpr h,rfl⟩
 
 private lemma size_edges (a : Finset (Fin n)) :
@@ -35,45 +37,38 @@ private def Safe (s : ℕ) (S : Finset (E n)) (f : E n → Fin q) :=
     (a.card = s → ¬ ∀ i ∈ edges a, f i ≠ 0)
 
 private noncomputable def good (s q : ℕ) [NeZero q] (S : Finset (E n)) :=
-  univ.filter fun f : E n → Fin q => (∀ i, i ∉ S → f i = 0) ∧ Safe s S f
-
-private lemma mem_good {S : Finset (E n)} {f : E n → Fin q} :
-    f ∈ good s q S ↔ (∀ i, i ∉ S → f i = 0) ∧ Safe s S f := by
-  simp [good]
-
-private noncomputable def cut (S : Finset (E n)) (f : E n → Fin q) :=
-  fun i => if i ∈ S then f i else 0
-
-private lemma restrict_good {S T : Finset (E n)} {f : E n → Fin q}
-    (h : T ⊆ S) (hf : Safe s S f) : cut T f ∈ good s q T := by
-  refine mem_good.mpr ⟨fun i hi => if_neg hi, fun a ha => ?_⟩
-  have H := hf a (ha.trans h)
-  exact ⟨fun b c => H.1 b fun i hi => (if_pos (ha hi) : cut T f i = f i).symm.trans (c i hi),
-    fun b c => H.2 b fun i hi => by simpa [cut, ha hi] using c i hi⟩
+  univ.filter (Safe (q := q) s S)
 
 private lemma count_bad (S D : Finset (E n)) (B : Finset (Fin q))
     (X : Finset (E n → Fin q))
-    (hx : ∀ f ∈ X, (∀ i, i ∉ S → f i = 0) ∧ Safe s (S \ D) f ∧ ∀ i ∈ D, f i ∈ B) :
-    X.card ≤ (good s q (S \ D)).card * B.card ^ D.card := by
-  let P := Fintype.piFinset fun i : E n => if i ∈ D then B else {0}
-  have hp : P.card = B.card ^ D.card := by
+    (hx : ∀ f ∈ X, Safe s (S \ D) f ∧ ∀ i ∈ D, f i ∈ B) :
+    X.card * q ^ D.card ≤ (good s q (S \ D)).card * B.card ^ D.card := by
+  let P (A : Finset (Fin q)) := Fintype.piFinset fun i : E n => if i ∈ D then A else {0}
+  have hp (A) : (P A).card = A.card ^ D.card := by
     simp [P, apply_ite Finset.card, prod_ite_mem]
-  rw [← hp, ← card_product]
-  apply card_le_card_of_injOn (fun f => (cut (S \ D) f, cut D f))
-  · intro f hf
-    obtain ⟨_,h,k⟩ := hx f hf
-    refine mem_product.mpr ⟨restrict_good (Subset.refl _) h, Fintype.mem_piFinset.mpr ?_⟩
-    intro i
+  -- The second coordinate supplies arbitrary colors on D. After swapping,
+  -- it records the original colors on D, which all belong to B.
+  let swap (p : (E n → Fin q) × (E n → Fin q)) :=
+    (fun i => if i ∈ D then p.2 i else p.1 i, fun i => if i ∈ D then p.1 i else p.2 i)
+  have inv : Function.Involutive swap := by
+    intro p
+    ext i <;> by_cases hi : i ∈ D <;> simp [swap, hi]
+  suffices (X ×ˢ P univ).card ≤ (good s q (S \ D) ×ˢ P B).card by
+    simpa only [card_product, hp, card_univ, Fintype.card_fin] using this
+  refine card_le_card_of_injOn swap ?_ inv.injective.injOn
+  rintro ⟨f,g⟩ h
+  obtain ⟨hf,hg⟩ := mem_product.mp h
+  obtain ⟨hs,hb⟩ := hx f hf
+  refine mem_product.mpr ⟨mem_filter.mpr ⟨mem_univ _,?_⟩, Fintype.mem_piFinset.mpr ?_⟩
+  · intro a ha
+    have H := hs a ha
+    have eq (i) (hi : i ∈ edges a) : (swap (f,g)).1 i = f i := if_neg (mem_sdiff.mp (ha hi)).2
+    exact ⟨fun b c => H.1 b fun i hi => (eq i hi).symm.trans (c i hi),
+      fun b c => H.2 b fun i hi => by rw [← eq i hi]; exact c i hi⟩
+  · intro i
     by_cases hi : i ∈ D
-    · simpa [cut, hi] using k i hi
-    · simp [cut, hi]
-  · intro f hf g hg he
-    funext i
-    by_cases hi : i ∈ D
-    · simpa [cut,hi] using congrFun (congrArg Prod.snd he) i
-    by_cases hj : i ∈ S
-    · simpa [cut,hi,hj] using congrFun (congrArg Prod.fst he) i
-    exact ((hx f hf).1 i hj).trans ((hx g hg).1 i hj).symm
+    · simpa [swap, hi] using hb i hi
+    · simpa [swap, hi] using Fintype.mem_piFinset.mp hg i
 
 private noncomputable def family (S : Finset (E n)) (e : E n) (k : ℕ) :=
   (univ.powersetCard k).filter fun a : Finset (Fin n) => e ∈ edges a ∧ edges a ⊆ S
@@ -84,64 +79,30 @@ private lemma fam_mem {S : Finset (E n)} {e : E n} {k : ℕ} {a : Finset (Fin n)
 
 private lemma tri_bound (S : Finset (E n)) (e : E n) :
     (family S e 3).card ≤ n := by
-  induction e using Sym2.ind with
-  | _ x y =>
-    suffices family S s(x,y) 3 ⊆ univ.image (fun z : Fin n => ({x,y,z} : Finset _)) from
-      (card_le_card this).trans (card_image_le.trans (by simp))
-    intro a ha
-    obtain ⟨h,he,_⟩ := fam_mem.mp ha
-    obtain ⟨hx,hy,hxy⟩ := edge_mem.mp he
-    have hsub : ({x,y} : Finset _) ⊆ a := insert_subset_iff.mpr ⟨hx,singleton_subset_iff.mpr hy⟩
-    have hh : (a \ {x,y}).card = 1 := by rw [card_sdiff_of_subset hsub,h]; simp [hxy]
-    obtain ⟨z,hz⟩ := card_eq_one.mp hh
-    refine mem_image.mpr ⟨z,mem_univ _,?_⟩
-    have H := sdiff_union_of_subset hsub
-    rw [hz] at H
-    exact Eq.trans (by ext; simp; tauto) H
+  obtain ⟨x,y⟩ := e
+  by_cases h : x = y
+  · simp [family, h, edge_mem]
+  let p := ({x,y} : Finset _)
+  have hp : p.card = 2 := by simp [p,h]
+  refine (card_le_card (t := (univ.powersetCard 3).filter (p ⊆ ·)) ?_).trans ?_
+  · intro a ha
+    obtain ⟨m,he,_⟩ := mem_filter.mp ha
+    exact mem_filter.mpr ⟨m,insert_subset (edge_mem.mp he).1 (singleton_subset_iff.mpr (edge_mem.mp he).2.1)⟩
+  rw [card_filter_powersetCard_subset p univ 3 (subset_univ _) (by omega),hp]
+  simp
 
-private noncomputable def candidates (s q : ℕ) [NeZero q] (S : Finset (E n)) (e : E n) :=
-  univ.filter fun f : E n → Fin q => (∀ i, i ∉ S → f i = 0) ∧ Safe s (S.erase e) f
-
-private lemma extensions (S : Finset (E n)) {e : E n} (he : e ∈ S) :
-    (good s q (S.erase e)).card * q ≤ (candidates s q S e).card := by
-  simpa only [card_product,card_univ,Fintype.card_fin] using (show
-    (good s q (S.erase e) ×ˢ (univ : Finset (Fin q))).card ≤ (candidates s q S e).card from by
-    apply card_le_card_of_injOn (fun p => Function.update p.1 e p.2)
-    · rintro ⟨f,v⟩ hp
-      obtain ⟨hf,hs⟩ := mem_good.mp (mem_product.mp hp).1
-      refine mem_filter.mpr ⟨mem_univ _,?_,?_⟩
-      · intro i hi
-        change Function.update f e v i = 0
-        rw [Function.update_of_ne (show i ≠ e by rintro rfl; contradiction)]
-        exact hf i (fun h => hi (mem_erase.mp h).2)
-      · intro a ha
-        have H := hs a ha
-        have eq (i) (hi : i ∈ edges a) : Function.update f e v i = f i :=
-          Function.update_of_ne (mem_erase.mp (ha hi)).1 _ _
-        exact ⟨fun b c => H.1 b fun i hi => (eq i hi).symm.trans (c i hi),
-          fun b c => H.2 b fun i hi => by change f i ≠ 0; rw [← eq i hi]; exact c i hi⟩
-    · rintro ⟨f,v⟩ hf ⟨g,w⟩ hg h
-      change Function.update f e v = Function.update g e w at h
-      apply Prod.ext
-      · funext i
-        by_cases hi : i = e
-        · subst i
-          exact ((mem_good.mp (mem_product.mp hf).1).1 e (by simp)).trans
-            ((mem_good.mp (mem_product.mp hg).1).1 e (by simp)).symm
-        simpa [hi] using congrFun h i
-      · simpa using congrFun h e)
 
 private noncomputable def bad (s : ℕ) (S : Finset (E n)) (e : E n)
     (k : ℕ) (B : Finset (Fin q)) :=
   (family S e k).biUnion fun a =>
-    (candidates s q S e).filter fun f => ∀ i ∈ edges a, f i ∈ B
+    (good s q (S.erase e)).filter fun f => ∀ i ∈ edges a, f i ∈ B
 
 private lemma cover (S : Finset (E n)) (e : E n) :
-    candidates s q S e ⊆ good s q S ∪ bad s S e 3 {0} ∪ bad s S e s (univ.erase 0) := by
+    good s q (S.erase e) ⊆ good s q S ∪ bad s S e 3 {0} ∪ bad s S e s (univ.erase 0) := by
   intro f hf
-  obtain ⟨_,h,hf'⟩ := mem_filter.mp hf
+  have hf' := (mem_filter.mp hf).2
   by_cases H : Safe s S f
-  · exact mem_union_left _ (mem_union_left _ (mem_good.mpr ⟨h,H⟩))
+  · exact mem_union_left _ (mem_union_left _ (mem_filter.mpr ⟨mem_univ _,H⟩))
   unfold Safe at H
   push Not at H
   obtain ⟨a,ha,H⟩ := H
@@ -162,15 +123,16 @@ private noncomputable def N (s q : ℕ) [NeZero q] (S : Finset (E n)) : ℝ :=
   (good s q S).card
 
 private def Growth (s q : ℕ) [NeZero q] (c : ℝ) (S : Finset (E n)) :=
-  ∀ T ⊆ S, N s q T * c ^ (S.card - T.card) ≤ N s q S
+  -- Only the constraints on S are active, so the one-edge factor is c/q.
+  ∀ T ⊆ S, N s q T * (c / q) ^ (S.card - T.card) ≤ N s q S
 
 private lemma loss {c : ℝ} (hc : 0 < c) (S : Finset (E n)) {e : E n} (he : e ∈ S)
     (ih : Growth s q c (S.erase e)) (k r : ℕ) (hr : 2*r = k*k-k) (B : Finset (Fin q)) :
-    ((bad s S e k B).card : ℝ) ≤
+    ((bad s S e k B).card : ℝ) * q ≤
       (family S e k).card * (c * (B.card / c)^r) * N s q (S.erase e) := by
   unfold bad
-  refine le_trans (Nat.cast_le.mpr card_biUnion_le) ?_
-  rw [Nat.cast_sum,mul_assoc,← nsmul_eq_mul,← sum_const]
+  refine le_trans (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr card_biUnion_le) (Nat.cast_nonneg q)) ?_
+  rw [Nat.cast_sum, mul_assoc, ← nsmul_eq_mul, ← sum_const, sum_mul]
   apply sum_le_sum
   intro a ha
   obtain ⟨hk,hh,hs⟩ := fam_mem.mp ha
@@ -178,33 +140,29 @@ private lemma loss {c : ℝ} (hc : 0 < c) (S : Finset (E n)) {e : E n} (he : e �
     have h := size_edges a
     rw [hk] at h
     omega
-  have hsub : S \ edges a ⊆ S.erase e := by
-    intro i hi
-    obtain ⟨h1,h2⟩ := mem_sdiff.mp hi
-    exact mem_erase.mpr ⟨by rintro rfl; contradiction,h1⟩
-  refine le_trans (Nat.cast_le.mpr (count_bad (s := s) S (edges a) B _ ?_)) ?_
-  · intro f hf
-    obtain ⟨hf,hb⟩ := mem_filter.mp hf
-    obtain ⟨_,hu,hv⟩ := mem_filter.mp hf
-    exact ⟨hu,fun b h => hv b (h.trans hsub),hb⟩
-  · have h := ih _ hsub
-    have heq : (S.erase e).card - (S \ edges a).card + 1 = r := by
-      have := card_le_card hsub
-      rw [card_erase_of_mem he, card_sdiff_of_subset hs,hd] at this ⊢
-      have := card_pos.mpr ⟨e,he⟩
-      have hh1 := card_le_card hs
-      rw [hd] at hh1
-      omega
-    rw [Nat.cast_mul,Nat.cast_pow,hd,div_pow]
-    apply (mul_le_mul_iff_left₀ (pow_pos hc r)).mp
-    calc
-      _ = (B.card : ℝ)^r * c * (N s q (S \ edges a) *
-          c ^ ((S.erase e).card - (S \ edges a).card)) := by
-            unfold N
-            rw [← heq,pow_succ c]
-            ring
-      _ ≤ (B.card : ℝ)^r * c * N s q (S.erase e) := by gcongr
-      _ = _ := by field_simp
+  have hsub : S \ edges a ⊆ S.erase e :=
+    subset_erase.mpr ⟨sdiff_subset, fun h => (mem_sdiff.mp h).2 hh⟩
+  have heq : (S.erase e).card - (S \ edges a).card + 1 = r := by
+    rw [card_erase_of_mem he, card_sdiff_of_subset hs, hd]
+    have := card_pos.mpr ⟨e,hh⟩
+    have := card_le_card hs
+    omega
+  have hb := count_bad (s := s) S (edges a) B
+    ((good s q (S.erase e)).filter fun f => ∀ i ∈ edges a, f i ∈ B) (by
+      intro f hf
+      obtain ⟨hf,hb⟩ := mem_filter.mp hf
+      exact ⟨fun b h => (mem_filter.mp hf).2 b (h.trans hsub),hb⟩)
+  have h := (Nat.cast_le (α := ℝ)).mpr hb
+  push_cast at h
+  rw [hd] at h
+  have hq : (0 : ℝ) < q := Nat.cast_pos.mpr (NeZero.pos q)
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (ih _ hsub) (by positivity))
+  apply (mul_le_mul_iff_left₀ (pow_pos hq r)).mp
+  rw [mul_right_comm]
+  refine (mul_le_mul_of_nonneg_right h hq.le).trans_eq ?_
+  unfold N
+  rw [← heq, div_pow, div_pow, pow_succ c, pow_succ (q : ℝ)]
+  field_simp
 
 private lemma growth {c : ℝ} (hc : 0 < c) (r : ℕ) (hr : 2*r = s*s-s)
     (h1 : (n : ℝ) * (c * (1 / c)^3) ≤ 1/4)
@@ -217,14 +175,17 @@ private lemma growth {c : ℝ} (hc : 0 < c) (r : ℕ) (hr : 2*r = s*s-s)
     · simp [Subset.antisymm ht eq]
     obtain ⟨e,he,hn⟩ := not_subset.mp eq
     have H := ih _ (erase_ssubset he)
-    have hT := H T (subset_erase.mpr ⟨ht,hn⟩)
-    have hle := card_le_card (show T ⊆ S.erase e from subset_erase.mpr ⟨ht,hn⟩)
+    have sub := subset_erase.mpr ⟨ht,hn⟩
+    have hT := H T sub
+    have hle := card_le_card sub
     have hd : S.card - T.card = (S.erase e).card - T.card + 1 := by
       rw [card_erase_of_mem he] at *
       have := card_pos.mpr ⟨e,he⟩
       omega
     rw [hd,pow_succ,← mul_assoc]
-    refine (mul_le_mul_of_nonneg_right hT hc.le).trans ?_
+    have hq0 : (0 : ℝ) < q := by exact_mod_cast NeZero.pos q
+    refine (mul_le_mul_of_nonneg_right hT (by positivity)).trans ?_
+    rw [← mul_div_assoc,div_le_iff₀ hq0]
     have hp : 0 ≤ N s q (S.erase e) := Nat.cast_nonneg _
     have a := loss hc S he H 3 3 (by decide) {0}
     rw [card_singleton,Nat.cast_one] at a
@@ -241,9 +202,9 @@ private lemma growth {c : ℝ} (hc : 0 < c) (r : ℕ) (hr : 2*r = s*s-s)
     have hb := b.trans (mul_le_mul_of_nonneg_right
       ((mul_le_mul_of_nonneg_right (show ((family S e s).card : ℝ) ≤ (n : ℝ)^s by
         exact_mod_cast hf) (by have := sub_nonneg.mpr hq1; positivity)).trans h2) hp)
-    have hh := (extensions (s := s) (q := q) S he).trans ((card_le_card (cover S e)).trans
-      ((card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _)))
-    have hreal := Nat.cast_le (α := ℝ) |>.mpr hh
+    have hh := (card_le_card (cover (s := s) (q := q) S e)).trans
+      ((card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _))
+    have hreal := (Nat.cast_le (α := ℝ)).mpr (Nat.mul_le_mul_right q hh)
     push_cast at hreal
     unfold N at *
     rw [hq]
@@ -258,7 +219,7 @@ private lemma graph_exists (c : ℝ) (hc : 0 < c) (hs : 2 ≤ s) (r : ℕ) (hr :
   have H := growth hc r hr h1 h2 hq (univ : Finset (E n)) ∅ (empty_subset _)
   have h0 : (0 : ℝ) < N s q (∅ : Finset (E n)) := by
     apply Nat.cast_pos.mpr
-    refine card_pos.mpr ⟨fun _ => 0,mem_good.mpr ⟨fun _ _ => rfl,?_⟩⟩
+    refine card_pos.mpr ⟨fun _ => 0, mem_filter.mpr ⟨mem_univ _,?_⟩⟩
     intro a ha
     have h := size_edges a
     rw [subset_empty.mp ha,card_empty] at h
@@ -267,8 +228,9 @@ private lemma graph_exists (c : ℝ) (hc : 0 < c) (hs : 2 ≤ s) (r : ℕ) (hr :
       have := Nat.mul_le_mul_right a.card h'
       omega
     exact ⟨by omega,by omega⟩
-  obtain ⟨f,hf⟩ := card_pos.mp (Nat.cast_pos.mp ((mul_pos h0 (pow_pos hc _)).trans_le H))
-  have safe := (mem_good.mp hf).2
+  obtain ⟨f,hf⟩ := card_pos.mp (Nat.cast_pos.mp
+    ((mul_pos h0 (pow_pos (div_pos hc (Nat.cast_pos.mpr (NeZero.pos q))) _)).trans_le H))
+  have safe := (mem_filter.mp hf).2
   let G : SimpleGraph (Fin n) :=
     { Adj := fun x y => x ≠ y ∧ f s(x,y) = 0
       symm := by constructor; intro x y h; exact ⟨h.1.symm,by rw [Sym2.eq_swap]; exact h.2⟩
@@ -305,7 +267,7 @@ private lemma trim (G : SimpleGraph (Fin n)) (hf : G.CliqueFree 3) (j : ℕ)
     exact ⟨h,x.isLt,y.isLt⟩
   let k := Nat.find ex
   have hk : ¬ (P k).Colorable j := Nat.find_spec ex
-  refine ⟨P k,(fun a ha => hf a ⟨fun _ hx _ hy h => (ha.1 hx hy h).1, ha.2⟩),?_⟩
+  refine ⟨P k,CliqueFree.anti (fun _ _ h => h.1) hf,?_⟩
   rw [Nat.cast_add,Nat.cast_one,chromaticNumber_eq_iff_colorable_not_colorable]
   refine ⟨?_,hk⟩
   by_cases h0 : k = 0
@@ -371,11 +333,11 @@ private lemma scale (u j : ℕ) (hu : threshold ≤ u) (hj : j ≤ 4*u^4) :
   let q := 16*u^5
   let s := u^6
   let c : ℝ := q - (1/2 : ℝ)
-  haveI : NeZero q := ⟨by unfold q; positivity⟩
+  have : NeZero q := ⟨by unfold q; positivity⟩
   have hs : 2 ≤ s := hu2.trans (le_self_pow₀ (by omega) (by decide : 6 ≠ 0))
   let r := (edges (univ : Finset (Fin s))).card
   have hr : 2*r = s*s-s := by simpa using size_edges (univ : Finset (Fin s))
-  have hc : c = 16 * (u : ℝ)^5 - 1/2 := by unfold c q; push_cast <;> rfl
+  have hc : c = 16 * (u : ℝ)^5 - 1/2 := by unfold c q; push_cast; rfl
   have hp : (1 : ℝ) ≤ (u : ℝ)^5 := one_le_pow₀ (by exact_mod_cast hu0)
   have hc1 : 1 ≤ c := by linarith
   have hc0 : 0 < c := by linarith
@@ -439,4 +401,3 @@ theorem OMA.solution : OMA.R_Erdos1013_erdos_1013_parts_ii_R2_H2_R1_H1_R1.H1 := 
       _ = _ := by ring
   · obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj0.ne'
     exact scale u k hu (by omega)
-

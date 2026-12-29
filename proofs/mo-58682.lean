@@ -4,506 +4,196 @@ import Mathlib
 
 namespace OMA.S_mo_58682
 
-theorem cha_inf_eq_left {H : CompleteHeytingAlg} {a b : H.carrier} (h : H.le a b) :
-    H.inf a b = a :=
-  H.le_antisymm (H.inf_le_left a b) (H.le_inf (H.le_refl a) h)
+variable {H K : CompleteHeytingAlg} {Sig : Signature}
 
-theorem cha_le_bot {H : CompleteHeytingAlg} {a : H.carrier} (h : H.le a H.bot) : a = H.bot :=
+theorem cha_le_bot {a : H.carrier} (h : H.le a H.bot) : a = H.bot :=
   H.le_antisymm h (H.bot_le a)
 
-theorem cha_inf_bot_left {H : CompleteHeytingAlg} (x : H.carrier) : H.inf H.bot x = H.bot :=
+theorem ne_bot {a b : H.carrier} (h : H.le a b) (ha : a ≠ H.bot) : b ≠ H.bot :=
+  fun e => ha (cha_le_bot (e ▸ h))
+
+@[simp] theorem cha_inf_bot_left (x : H.carrier) : H.inf H.bot x = H.bot :=
   cha_le_bot (H.inf_le_left _ _)
 
-theorem cha_inf_bot_right {H : CompleteHeytingAlg} (x : H.carrier) : H.inf x H.bot = H.bot :=
-  cha_le_bot (H.inf_le_right _ _)
-
-theorem cha_inf_top_left {H : CompleteHeytingAlg} (x : H.carrier) : H.inf H.top x = x :=
+@[simp] theorem cha_inf_top_left (x : H.carrier) : H.inf H.top x = x :=
   H.le_antisymm (H.inf_le_right _ _) (H.le_inf (H.le_top _) (H.le_refl _))
 
-theorem cha_inf_top_right {H : CompleteHeytingAlg} (x : H.carrier) : H.inf x H.top = x :=
-  H.le_antisymm (H.inf_le_left _ _) (H.le_inf (H.le_refl _) (H.le_top _))
-
-theorem cha_sup_bot_left {H : CompleteHeytingAlg} (x : H.carrier) : H.sup H.bot x = x :=
+@[simp] theorem cha_sup_bot_left (x : H.carrier) : H.sup H.bot x = x :=
   H.le_antisymm (H.sup_le (H.bot_le _) (H.le_refl _)) (H.le_sup_right _ _)
 
-theorem cha_sup_bot_right {H : CompleteHeytingAlg} (x : H.carrier) : H.sup x H.bot = x :=
-  H.le_antisymm (H.sup_le (H.le_refl _) (H.bot_le _)) (H.le_sup_left _ _)
-
-theorem cha_sup_top_left {H : CompleteHeytingAlg} (x : H.carrier) : H.sup H.top x = H.top :=
+@[simp] theorem cha_sup_top_left (x : H.carrier) : H.sup H.top x = H.top :=
   H.le_antisymm (H.le_top _) (H.le_sup_left _ _)
 
-theorem cha_sup_top_right {H : CompleteHeytingAlg} (x : H.carrier) : H.sup x H.top = H.top :=
-  H.le_antisymm (H.le_top _) (H.le_sup_right _ _)
-
-theorem cha_himp_bot_left {H : CompleteHeytingAlg} (x : H.carrier) : H.himp H.bot x = H.top :=
-  H.le_antisymm (H.le_top _) ((H.himp_spec _ _ _).1 (by rw [cha_inf_bot_right]; exact H.bot_le _))
-
-theorem cha_himp_top_left {H : CompleteHeytingAlg} (x : H.carrier) : H.himp H.top x = x := by
-  apply H.le_antisymm
-  · have h := (H.himp_spec (H.himp H.top x) H.top x).2 (H.le_refl _)
-    rwa [cha_inf_top_right] at h
-  · exact (H.himp_spec _ _ _).1 (by rw [cha_inf_top_right]; exact H.le_refl _)
-
-theorem cha_le_himp {H : CompleteHeytingAlg} (x y : H.carrier) : H.le y (H.himp x y) :=
+theorem cha_le_himp (x y : H.carrier) : H.le y (H.himp x y) :=
   (H.himp_spec _ _ _).1 (H.inf_le_left _ _)
 
-theorem cha_inf_himp_bot {H : CompleteHeytingAlg} (x : H.carrier) :
-    H.inf (H.himp x H.bot) x = H.bot :=
-  cha_le_bot ((H.himp_spec _ _ _).2 (H.le_refl _))
+@[simp] theorem cha_himp_bot_left (x : H.carrier) : H.himp H.bot x = H.top :=
+  H.le_antisymm (H.le_top _) ((H.himp_spec _ _ _).1 (H.le_trans (H.inf_le_right _ _) (H.bot_le _)))
 
-theorem chahom_mono {H K : CompleteHeytingAlg} (g : CHAHom H K) {a b : H.carrier}
-    (h : H.le a b) : K.le (g.toFun a) (g.toFun b) := by
-  have := congrArg g.toFun (cha_inf_eq_left h)
-  rw [g.map_inf] at this
-  rw [← this]; exact K.inf_le_right _ _
+@[simp] theorem cha_himp_top_left (x : H.carrier) : H.himp H.top x = x :=
+  H.le_antisymm (H.le_trans (H.le_inf (H.le_refl _) (H.le_top _))
+    ((H.himp_spec _ _ _).2 (H.le_refl _))) (cha_le_himp _ _)
 
-def pushModel {H K : CompleteHeytingAlg} (g : CHAHom H K) {Sig : Signature}
-    (M : HModel H Sig) : HModel K Sig where
-  carrier := M.carrier
-  funcInterp := M.funcInterp
-  relInterp r a := g.toFun (M.relInterp r a)
+theorem map_sInf_of_adj {g : H.carrier → K.carrier} {h : K.carrier → H.carrier}
+    (a : ∀ z x, H.le (h z) x ↔ K.le z (g x)) (S) :
+    g (H.sInf S) = K.sInf fun y => ∃ x, S x ∧ g x = y :=
+  K.le_antisymm (K.le_sInf fun _ ⟨_, hx, e⟩ =>
+      e ▸ (a _ _).1 (H.le_trans ((a _ _).2 (K.le_refl _)) (H.sInf_le hx)))
+    ((a _ _).1 (H.le_sInf fun x hx => (a _ _).2 (K.sInf_le ⟨x, hx, rfl⟩)))
 
-theorem evalTerm_push {H K : CompleteHeytingAlg} (g : CHAHom H K) {Sig : Signature}
-    (M : HModel H Sig) {n : Nat} (ρ : Fin n → M.carrier) (t : Term Sig n) :
-    evalTerm (pushModel g M) ρ t = evalTerm M ρ t := by
+theorem map_sSup_of_adj {g : H.carrier → K.carrier} {k : K.carrier → H.carrier}
+    (a : ∀ y z, K.le (g y) z ↔ H.le y (k z)) (S) :
+    g (H.sSup S) = K.sSup fun y => ∃ x, S x ∧ g x = y :=
+  K.le_antisymm ((a _ _).2 (H.sSup_le fun x hx => (a _ _).1 (K.le_sSup ⟨x, hx, rfl⟩)))
+    (K.sSup_le fun _ ⟨_, hx, e⟩ =>
+      e ▸ (a _ _).2 (H.le_trans (H.le_sSup hx) ((a _ _).1 (K.le_refl _))))
+
+theorem chahom_mono (g : CHAHom H K) {a b : H.carrier} (h : H.le a b) :
+    K.le (g.toFun a) (g.toFun b) := by
+  rw [← show H.inf a b = a from H.le_antisymm (H.inf_le_left _ _) (H.le_inf (H.le_refl _) h),
+    g.map_inf]
+  exact K.inf_le_right _ _
+
+abbrev pushModel (g : CHAHom H K) (M : HModel H Sig) : HModel K Sig :=
+  ⟨M.carrier, M.funcInterp, fun r a => g.toFun (M.relInterp r a)⟩
+
+theorem evalTerm_push (g : CHAHom H K) (M : HModel H Sig) {n} (ρ : Fin n → M.carrier)
+    (t : Term Sig n) : evalTerm (pushModel g M) ρ t = evalTerm M ρ t := by
   induction t with
-  | var i => rfl
-  | func f args ih =>
-    simp only [evalTerm]
-    exact congrArg (M.funcInterp f) (funext fun i => ih i)
+  | var => rfl
+  | func f _ ih => exact congrArg (M.funcInterp f) (funext ih)
 
-theorem evalFormula_push {H K : CompleteHeytingAlg} (g : CHAHom H K) {Sig : Signature}
-    (M : HModel H Sig) : ∀ {n : Nat} (φ : Formula Sig n) (ρ : Fin n → M.carrier),
-    evalFormula (pushModel g M) ρ φ = g.toFun (evalFormula M ρ φ) := by
-  intro n φ
-  induction φ with
-  | bot => intro ρ; exact g.map_bot.symm
-  | top => intro ρ; exact g.map_top.symm
-  | rel r args =>
-    intro ρ
-    simp only [evalFormula, evalTerm_push]
-    rfl
-  | and φ ψ ih1 ih2 => intro ρ; simp only [evalFormula, ih1, ih2, g.map_inf]
-  | or φ ψ ih1 ih2 => intro ρ; simp only [evalFormula, ih1, ih2, g.map_sup]
-  | imp φ ψ ih1 ih2 => intro ρ; simp only [evalFormula, ih1, ih2, g.map_himp]
-  | all φ ih =>
-    intro ρ
-    simp only [evalFormula, g.map_sInf]
-    congr 1
-    funext v
-    apply propext
-    constructor
-    · rintro ⟨a, rfl⟩
-      exact ⟨_, ⟨a, rfl⟩, (ih _).symm⟩
-    · rintro ⟨x, ⟨a, rfl⟩, rfl⟩
-      exact ⟨a, ih _⟩
-  | ex φ ih =>
-    intro ρ
-    simp only [evalFormula, g.map_sSup]
-    congr 1
-    funext v
-    apply propext
-    constructor
-    · rintro ⟨a, rfl⟩
-      exact ⟨_, ⟨a, rfl⟩, (ih _).symm⟩
-    · rintro ⟨x, ⟨a, rfl⟩, rfl⟩
-      exact ⟨a, ih _⟩
+theorem evalFormula_push (g : CHAHom H K) (M : HModel H Sig) {n} (φ : Formula Sig n)
+    (ρ : Fin n → M.carrier) : evalFormula (pushModel g M) ρ φ = g.toFun (evalFormula M ρ φ) := by
+  induction φ <;> simp only [evalFormula, evalTerm_push, g.map_bot, g.map_top, g.map_inf,
+    g.map_sup, g.map_himp, g.map_sInf, g.map_sSup, exists_exists_eq_and, *]
 
-theorem satisfies_push {H K : CompleteHeytingAlg} (g : CHAHom H K) {Sig : Signature}
-    (M : HModel H Sig) (φ : Sentence Sig) :
-    satisfies (pushModel g M) φ ↔ g.toFun (evalFormula M Fin.elim0 φ) = K.top := by
-  unfold satisfies
-  exact Iff.of_eq (congrArg (fun z => z = K.top) (evalFormula_push g M φ Fin.elim0))
+theorem satisfies_push (g : CHAHom H K) (M : HModel H Sig) (φ : Sentence Sig) :
+    satisfies (pushModel g M) φ ↔ g.toFun (evalFormula M Fin.elim0 φ) = K.top :=
+  iff_of_eq (congrArg (· = K.top) (evalFormula_push g M φ _))
 
-def pushFunctor {H K : CompleteHeytingAlg} (g : CHAHom H K) (Sig : Signature) :
-    ModelFunctor H K Sig where
-  obj M := pushModel g M
-  map h :=
-    { toFun := h.toFun
-      map_func := h.map_func
-      map_rel := fun r a => chahom_mono g (h.map_rel r a) }
-  map_id _ := rfl
-  map_comp _ _ := rfl
+def pushFunctor (g : CHAHom H K) (Sig : Signature) : ModelFunctor H K Sig :=
+  ⟨pushModel g, fun h => ⟨h.toFun, h.map_func, fun r a => chahom_mono g (h.map_rel r a)⟩,
+    fun _ => rfl, fun _ _ => rfl⟩
 
-def mkLSM {H K : CompleteHeytingAlg} {Sig : Signature} (F : ModelFunctor K H Sig)
-    (lf : Sentence Sig → Sentence Sig)
-    (hs : ∀ (M : HModel K Sig) (φ : Sentence Sig), satisfies M (lf φ) ↔ satisfies (F.obj M) φ) :
-    LogSysMorphism H K Sig where
-  modF := F
-  logF := lf
-  logF_mono := fun {φ ψ} h M hM => (hs M ψ).2 (h _ ((hs M φ).1 hM))
-  sat_compat := hs
+def mkLSM (F : ModelFunctor K H Sig) (lf : Sentence Sig → Sentence Sig)
+    (hs : ∀ M φ, satisfies M (lf φ) ↔ satisfies (F.obj M) φ) : LogSysMorphism H K Sig :=
+  ⟨F, lf, fun h M hM => (hs M _).2 (h _ ((hs M _).1 hM)), hs⟩
 
+open Classical in
 noncomputable def iotaFun (H : CompleteHeytingAlg) (p : Prop) : H.carrier :=
-  @ite _ p (Classical.propDecidable p) H.top H.bot
+  if p then H.top else H.bot
 
-theorem iotaFun_true (H : CompleteHeytingAlg) {p : Prop} (hp : p) : iotaFun H p = H.top := by
-  simp [iotaFun, hp]
+theorem le_iota (x : H.carrier) (p : Prop) : (x ≠ H.bot → p) ↔ H.le x (iotaFun H p) := by
+  unfold iotaFun
+  split_ifs with h
+  · exact iff_of_true (fun _ => h) (H.le_top _)
+  · exact ⟨fun k => (of_not_not (mt k h) : x = H.bot) ▸ H.le_refl _,
+      fun k c => (c (cha_le_bot k)).elim⟩
 
-theorem iotaFun_false (H : CompleteHeytingAlg) {p : Prop} (hp : ¬ p) : iotaFun H p = H.bot := by
-  simp [iotaFun, hp]
+theorem iota_le (p : Prop) (x : H.carrier) : H.le (iotaFun H p) x ↔ (p → x = H.top) := by
+  unfold iotaFun
+  split_ifs with h
+  · exact ⟨fun k _ => H.le_antisymm (H.le_top _) k, fun k => k h ▸ H.le_refl _⟩
+  · exact iff_of_true (H.bot_le _) (absurd · h)
 
-theorem iota_inf (H : CompleteHeytingAlg) (p q : Prop) :
-    iotaFun H (p ∧ q) = H.inf (iotaFun H p) (iotaFun H q) := by
-  by_cases hp : p <;> by_cases hq : q <;>
-    simp [iotaFun, hp, hq, cha_inf_top_left, cha_inf_bot_left, cha_inf_bot_right]
-
-theorem iota_sup (H : CompleteHeytingAlg) (p q : Prop) :
-    iotaFun H (p ∨ q) = H.sup (iotaFun H p) (iotaFun H q) := by
-  by_cases hp : p <;> by_cases hq : q <;>
-    simp [iotaFun, hp, hq, cha_sup_top_left, cha_sup_bot_left, cha_sup_top_right,
-      cha_sup_bot_right]
-
-theorem iota_himp (H : CompleteHeytingAlg) (p q : Prop) :
-    iotaFun H (p → q) = H.himp (iotaFun H p) (iotaFun H q) := by
-  by_cases hp : p
-  · rw [iotaFun_true H hp, cha_himp_top_left]
-    by_cases hq : q
-    · rw [iotaFun_true H (fun _ => hq), iotaFun_true H hq]
-    · rw [iotaFun_false H (fun h => hq (h hp)), iotaFun_false H hq]
-  · rw [iotaFun_false H hp, cha_himp_bot_left, iotaFun_true H (fun h => (hp h).elim)]
-
+open Classical in
 noncomputable def iotaHom (H : CompleteHeytingAlg) : CHAHom twoCHA H where
   toFun := iotaFun H
-  map_bot := iotaFun_false H (fun h => h)
-  map_top := iotaFun_true H trivial
-  map_inf p q := iota_inf H p q
-  map_sup p q := iota_sup H p q
-  map_himp p q := iota_himp H p q
-  map_sInf S := by
-    show iotaFun H (∀ p, S p → p) = H.sInf (fun y => ∃ x, S x ∧ iotaFun H x = y)
-    by_cases h : ∀ p, S p → p
-    · rw [iotaFun_true H h]
-      apply H.le_antisymm (H.le_sInf _) (H.le_top _)
-      rintro y ⟨x, hx, rfl⟩
-      rw [iotaFun_true H (h x hx)]
-      exact H.le_refl _
-    · rw [iotaFun_false H h]
-      push_neg at h
-      obtain ⟨p, hp, hnp⟩ := h
-      symm
-      apply cha_le_bot
-      have := H.sInf_le (S := fun y => ∃ x, S x ∧ iotaFun H x = y) ⟨p, hp, rfl⟩
-      rwa [iotaFun_false H hnp] at this
-  map_sSup S := by
-    show iotaFun H (∃ p, S p ∧ p) = H.sSup (fun y => ∃ x, S x ∧ iotaFun H x = y)
-    by_cases h : ∃ p, S p ∧ p
-    · rw [iotaFun_true H h]
-      obtain ⟨p, hp, hpp⟩ := h
-      symm
-      apply H.le_antisymm (H.le_top _)
-      have := H.le_sSup (S := fun y => ∃ x, S x ∧ iotaFun H x = y) ⟨p, hp, rfl⟩
-      rwa [iotaFun_true H hpp] at this
-    · rw [iotaFun_false H h]
-      symm
-      apply cha_le_bot
-      apply H.sSup_le
-      rintro y ⟨x, hx, rfl⟩
-      rw [iotaFun_false H (fun hx' => h ⟨x, hx, hx'⟩)]
-      exact H.le_refl _
-
-theorem iota_eq_top_iff (H : CompleteHeytingAlg) (hn : H.Nontrivial) (p : Prop) :
-    iotaFun H p = H.top ↔ p = True := by
-  by_cases hp : p
-  · rw [iotaFun_true H hp]; simp [hp]
-  · rw [iotaFun_false H hp]
-    constructor
-    · intro h; exact (hn h).elim
-    · intro h; exact (hp (h ▸ trivial)).elim
+  map_bot := if_neg id
+  map_top := if_pos trivial
+  map_inf := fun p q : Prop => by
+    rcases Classical.propComplete p with rfl | rfl <;> simp [iotaFun, twoCHA]
+  map_sup := fun p q : Prop => by
+    rcases Classical.propComplete p with rfl | rfl <;> simp [iotaFun, twoCHA]
+  map_himp := fun p q : Prop => by
+    rcases Classical.propComplete p with rfl | rfl <;> simp [iotaFun, twoCHA]
+  map_sInf := map_sInf_of_adj (H := twoCHA) le_iota
+  map_sSup := map_sSup_of_adj (H := twoCHA) iota_le
 
 noncomputable def lsmL (H : CompleteHeytingAlg) (hn : H.Nontrivial) (Sig : Signature) :
     LogSysMorphism H twoCHA Sig :=
-  mkLSM (pushFunctor (iotaHom H) Sig) id (fun M φ => by
-    show satisfies M φ ↔ satisfies (pushModel (iotaHom H) M) φ
-    rw [satisfies_push]
-    exact (iota_eq_top_iff H hn _).symm)
+  mkLSM (pushFunctor (iotaHom H) Sig) id fun M φ => by
+    refine Iff.trans ?_ (satisfies_push _ M φ).symm
+    exact ⟨fun h => (congrArg _ h).trans (iotaHom H).map_top, fun h =>
+      eq_true ((le_iota H.top _).2 (by rw [← h]; exact H.le_refl _) hn.symm)⟩
 
-theorem meet_prime2 {H : CompleteHeytingAlg} (hp : H.BotCompletelyMeetPrime) {x y : H.carrier}
-    (h : H.inf x y = H.bot) : x = H.bot ∨ y = H.bot := by
-  have hS : H.sInf (fun z => z = x ∨ z = y) = H.bot := by
-    rw [← h]
-    apply H.le_antisymm
-    · exact H.le_inf (H.sInf_le (Or.inl rfl)) (H.sInf_le (Or.inr rfl))
-    · apply H.le_sInf
-      rintro z (rfl | rfl)
-      · exact H.inf_le_left _ _
-      · exact H.inf_le_right _ _
-  rcases hp _ hS with h1 | h1
-  · exact Or.inl h1.symm
-  · exact Or.inr h1.symm
+theorem meet_prime2 (hp : H.BotCompletelyMeetPrime) {x y : H.carrier} (h : H.inf x y = H.bot) :
+    x = H.bot ∨ y = H.bot := by
+  refine (hp (fun z => z = x ∨ z = y) (cha_le_bot ?_)).imp Eq.symm Eq.symm
+  rw [← h]
+  exact H.le_inf (H.sInf_le (.inl rfl)) (H.sInf_le (.inr rfl))
 
-theorem himp_bot_of_ne {H : CompleteHeytingAlg} (hp : H.BotCompletelyMeetPrime)
-    {x : H.carrier} (hx : x ≠ H.bot) : H.himp x H.bot = H.bot := by
-  rcases meet_prime2 hp (cha_inf_himp_bot x) with h | h
-  · exact h
-  · exact (hx h).elim
+theorem himp_bot_of_ne (hp : H.BotCompletelyMeetPrime) {x : H.carrier} (hx : x ≠ H.bot) :
+    H.himp x H.bot = H.bot :=
+  (meet_prime2 hp (cha_le_bot ((H.himp_spec _ x _).2 (H.le_refl _)))).resolve_right hx
 
 noncomputable def fHom (H : CompleteHeytingAlg) (hn : H.Nontrivial)
     (hp : H.BotCompletelyMeetPrime) : CHAHom H twoCHA where
   toFun x := x ≠ H.bot
-  map_bot := by
-    show (H.bot ≠ H.bot) = False
-    simp
-  map_top := by
-    show (H.top ≠ H.bot) = True
-    simp only [ne_eq, eq_iff_iff, iff_true]
-    exact fun h => hn h.symm
-  map_inf x y := by
-    show (H.inf x y ≠ H.bot) = (x ≠ H.bot ∧ y ≠ H.bot)
-    apply propext
-    constructor
-    · intro h
-      refine ⟨fun hx => h ?_, fun hy => h ?_⟩
-      · rw [hx, cha_inf_bot_left]
-      · rw [hy, cha_inf_bot_right]
-    · rintro ⟨hx, hy⟩ h
-      rcases meet_prime2 hp h with h' | h'
-      · exact hx h'
-      · exact hy h'
-  map_sup x y := by
-    show (H.sup x y ≠ H.bot) = (x ≠ H.bot ∨ y ≠ H.bot)
-    apply propext
-    constructor
-    · intro h
-      by_contra hc
-      push_neg at hc
-      apply h
-      rw [hc.1, hc.2, cha_sup_bot_left]
-    · rintro (hx | hy) h
-      · exact hx (cha_le_bot (h ▸ H.le_sup_left x y))
-      · exact hy (cha_le_bot (h ▸ H.le_sup_right x y))
-  map_himp x y := by
-    show (H.himp x y ≠ H.bot) = (x ≠ H.bot → y ≠ H.bot)
-    apply propext
-    constructor
-    · intro h hx hy
-      apply h
-      rw [hy]
-      exact himp_bot_of_ne hp hx
-    · intro h hxy
-      by_cases hx : x = H.bot
-      · rw [hx, cha_himp_bot_left] at hxy
-        exact hn hxy.symm
-      · exact h hx (cha_le_bot (hxy ▸ cha_le_himp x y))
-  map_sInf S := by
-    show (H.sInf S ≠ H.bot) = (∀ p, (∃ x, S x ∧ (x ≠ H.bot) = p) → p)
-    apply propext
-    constructor
-    · rintro h p ⟨x, hx, rfl⟩ hxb
-      apply h
-      apply cha_le_bot
-      have := H.sInf_le hx
-      rwa [hxb] at this
-    · intro h hS
-      exact h _ ⟨H.bot, hp S hS, rfl⟩ rfl
-  map_sSup S := by
-    show (H.sSup S ≠ H.bot) = (∃ p, (∃ x, S x ∧ (x ≠ H.bot) = p) ∧ p)
-    apply propext
-    constructor
-    · intro h
-      by_contra hc
-      apply h
-      apply cha_le_bot
-      apply H.sSup_le
-      intro x hx
-      by_contra hxb
-      have hxb' : x ≠ H.bot := fun e => hxb (e ▸ H.le_refl _)
-      exact hc ⟨_, ⟨x, hx, rfl⟩, hxb'⟩
-    · rintro ⟨_, ⟨x, hx, rfl⟩, hxb⟩ h
-      exact hxb (cha_le_bot (h ▸ H.le_sSup hx))
+  map_bot := eq_false (not_not_intro rfl)
+  map_top := eq_true hn.symm
+  map_inf _ _ := propext ⟨fun h => ⟨ne_bot (H.inf_le_left _ _) h, ne_bot (H.inf_le_right _ _) h⟩,
+    fun h e => (meet_prime2 hp e).elim h.1 h.2⟩
+  map_sup _ _ := propext ⟨fun h => not_and_or.1 fun e => h (by rw [e.1, e.2, cha_sup_bot_left]),
+    fun h => h.elim (ne_bot (H.le_sup_left _ _)) (ne_bot (H.le_sup_right _ _))⟩
+  map_himp x _ := propext ⟨fun h hx e => h (e ▸ himp_bot_of_ne hp hx), fun h => by
+    by_cases hx : x = H.bot
+    · simpa [hx] using hn.symm
+    · exact ne_bot (cha_le_himp _ _) (h hx)⟩
+  map_sInf S := propext ⟨fun h _ ⟨_, hx, e⟩ => e.mp (ne_bot (H.sInf_le hx) h),
+    fun h e => h _ ⟨H.bot, hp S e, rfl⟩ rfl⟩
+  map_sSup _ := propext ⟨fun h => of_not_not fun c => h (cha_le_bot (H.sSup_le fun x hx =>
+      of_not_not fun e => c ⟨_, ⟨x, hx, rfl⟩, fun k => e (k ▸ H.le_refl _)⟩)),
+    fun ⟨_, ⟨_, hx, e⟩, k⟩ => ne_bot (H.le_sSup hx) (e.mpr k)⟩
 
-theorem dneg_top_iff {H : CompleteHeytingAlg} (hn : H.Nontrivial)
-    (hp : H.BotCompletelyMeetPrime) (x : H.carrier) :
+theorem dneg_top_iff (hn : H.Nontrivial) (hp : H.BotCompletelyMeetPrime) (x : H.carrier) :
     H.himp (H.himp x H.bot) H.bot = H.top ↔ x ≠ H.bot := by
-  by_cases hx : x = H.bot
-  · rw [hx, cha_himp_bot_left, cha_himp_top_left]
-    constructor
-    · intro h; exact (hn h).elim
-    · intro h; exact (h rfl).elim
-  · rw [himp_bot_of_ne hp hx, cha_himp_bot_left]
-    exact ⟨fun _ => hx, fun _ => rfl⟩
+  by_cases hx : x = H.bot <;> simp [hx, himp_bot_of_ne hp, show H.bot ≠ H.top from hn]
 
 noncomputable def lsmR (H : CompleteHeytingAlg) (hn : H.Nontrivial)
     (hp : H.BotCompletelyMeetPrime) (Sig : Signature) : LogSysMorphism twoCHA H Sig :=
-  mkLSM (pushFunctor (fHom H hn hp) Sig) Formula.dneg (fun M φ => by
-    show H.himp (H.himp (evalFormula M Fin.elim0 φ) H.bot) H.bot = H.top ↔
-      satisfies (pushModel (fHom H hn hp) M) φ
-    rw [satisfies_push, dneg_top_iff hn hp]
-    show _ ↔ (evalFormula M Fin.elim0 φ ≠ H.bot) = True
-    simp)
-
-theorem le_iota_f (H : CompleteHeytingAlg) (x : H.carrier) :
-    H.le x (iotaFun H (x ≠ H.bot)) := by
-  by_cases hx : x = H.bot
-  · rw [hx]; exact H.bot_le _
-  · rw [iotaFun_true H hx]; exact H.le_top _
-
-noncomputable def adjLR (H : CompleteHeytingAlg) (hn : H.Nontrivial)
-    (hp : H.BotCompletelyMeetPrime) (Sig : Signature) :
-    LogSysAdjunction (lsmL H hn Sig) (lsmR H hn hp Sig) where
-  etaMod M :=
-    { toFun := fun x => x
-      map_func := fun _ _ => rfl
-      map_rel := fun r a => le_iota_f H (M.relInterp r a) }
-  etaMod_nat _ := rfl
-  epsMod N :=
-    { toFun := fun x => x
-      map_func := fun _ _ => rfl
-      map_rel := fun r a => by
-        show (iotaFun H (N.relInterp r a) ≠ H.bot) → N.relInterp r a
-        intro h
-        by_contra hc
-        exact h (iotaFun_false H hc) }
-  epsMod_nat _ := rfl
-  triangle_left_mod _ := rfl
-  triangle_right_mod _ := rfl
-  etaLog φ M hM := by
-    rw [(lsmR H hn hp Sig).sat_compat]
-    show satisfies (pushModel (fHom H hn hp) M) φ
-    rw [satisfies_push]
-    show (evalFormula M Fin.elim0 φ ≠ H.bot) = True
-    have hM' : evalFormula M Fin.elim0 φ = H.top := hM
-    rw [hM']
-    exact eq_true (fun h => hn h.symm)
-  epsLog ψ M hM := by
-    have hM' : ((evalFormula M Fin.elim0 ψ → False) → False) = True := hM
-    show evalFormula M Fin.elim0 ψ = True
-    exact eq_true (Classical.not_not.mp (of_eq_true hM'))
-
-def gFun : Three → Three
-  | .bot => .bot
-  | _ => .top
-
-open Classical in
-theorem three_sInf_eq (S : threeCHA.carrier → Prop) :
-    threeCHA.sInf S = (if S Three.bot then Three.bot else if S Three.mid then Three.mid else Three.top) := by
-  show (if @Decidable.decide (S Three.bot) (Classical.propDecidable _) then _ else _) = _
-  by_cases hb : S Three.bot <;> by_cases hm : S Three.mid <;> simp [hb, hm] <;> rfl
-
-open Classical in
-theorem three_sSup_eq (S : threeCHA.carrier → Prop) :
-    threeCHA.sSup S = (if S Three.top then Three.top else if S Three.mid then Three.mid else Three.bot) := by
-  show (if @Decidable.decide (S Three.top) (Classical.propDecidable _) then _ else _) = _
-  by_cases hb : S Three.top <;> by_cases hm : S Three.mid <;> simp [hb, hm] <;> rfl
+  mkLSM (pushFunctor (fHom H hn hp) Sig) Formula.dneg fun M φ =>
+    (dneg_top_iff hn hp _).trans ((satisfies_push (fHom H hn hp) M φ).trans ⟨of_eq_true, eq_true⟩).symm
 
 noncomputable def gHom : CHAHom threeCHA threeCHA where
-  toFun := gFun
+  toFun := threeCHA.himp Three.mid
   map_bot := rfl
   map_top := rfl
   map_inf x y := by cases x <;> cases y <;> rfl
   map_sup x y := by cases x <;> cases y <;> rfl
   map_himp x y := by cases x <;> cases y <;> rfl
-  map_sInf S := by
-    rw [three_sInf_eq, three_sInf_eq]
-    have e1 : (∃ x : threeCHA.carrier, S x ∧ gFun x = Three.bot) ↔ S Three.bot := by
-      constructor
-      · rintro ⟨x, hx, h⟩; cases x <;> first | exact hx | cases h
-      · intro h; exact ⟨_, h, rfl⟩
-    have e2 : ¬ (∃ x : threeCHA.carrier, S x ∧ gFun x = Three.mid) := by
-      rintro ⟨x, hx, h⟩; cases x <;> cases h
-    split_ifs <;> first | rfl | (exfalso; rename_i a b c; first | exact b (e1.2 a) | exact a (e1.1 c) | exact b (e1.2 (Or.inr a)) | exact b (e1.2 (Or.inl a)) | exact e2 c | exact e2 b | exact (e1.1 c).elim b a)
-  map_sSup S := by
-    rw [three_sSup_eq, three_sSup_eq]
-    have e1 : (∃ x : threeCHA.carrier, S x ∧ gFun x = Three.top) ↔ S Three.mid ∨ S Three.top := by
-      constructor
-      · rintro ⟨x, hx, h⟩
-        cases x
-        · cases h
-        · exact Or.inl hx
-        · exact Or.inr hx
-      · rintro (h | h)
-        · exact ⟨_, h, rfl⟩
-        · exact ⟨_, h, rfl⟩
-    have e2 : ¬ (∃ x : threeCHA.carrier, S x ∧ gFun x = Three.mid) := by
-      rintro ⟨x, hx, h⟩; cases x <;> cases h
-    split_ifs <;> first | rfl | (exfalso; rename_i a b c; first | exact b (e1.2 a) | exact a (e1.1 c) | exact b (e1.2 (Or.inr a)) | exact b (e1.2 (Or.inl a)) | exact e2 c | exact e2 b | exact (e1.1 c).elim b a)
-
-theorem part4b (Sig : Signature) (r : Sig.Rel) (hr : Sig.relArity r = 0) :
-    ¬ ∃ R : LogSysMorphism twoCHA threeCHA Sig, R.modF = topModelFunctor Sig := by
-  rintro ⟨R, hR⟩
-  let args : Fin (Sig.relArity r) → Term Sig 0 :=
-    fun i => (Nat.not_lt_zero i.val (hr ▸ i.isLt)).elim
-  let φ : Sentence Sig := (Formula.rel r args).neg
-  let M : HModel threeCHA Sig :=
-    { carrier := Unit, funcInterp := fun _ _ => (), relInterp := fun _ _ => Three.mid }
-  have h1 := R.sat_compat M φ
-  have h2 := R.sat_compat (pushModel gHom M) φ
-  rw [hR] at h1 h2
-  have hM : satisfies M (R.logF φ) := by
-    rw [h1]
-    show ((Three.mid = Three.top) → False) = True
-    exact eq_true (fun h => Three.noConfusion h)
-  have hM2 : satisfies (pushModel gHom M) (R.logF φ) := by
-    rw [satisfies_push]
-    have : evalFormula M Fin.elim0 (R.logF φ) = threeCHA.top := hM
-    rw [this]; rfl
-  rw [h2] at hM2
-  have hM3 : ((Three.top = Three.top) → False) = True := hM2
-  exact of_eq_true hM3 rfl
-
-theorem fourPart (f : CHAHom fourCHA twoCHA) :
-    ¬ ∀ (x : fourCHA.carrier) (p : twoCHA.carrier),
-      (f.toFun x → p) ↔ fourCHA.le x (canonEmbed fourCHA p) := by
-  intro hf
-  have key : ∀ x : fourCHA.carrier, x.1 = true ∨ x.2 = true → f.toFun x := by
-    intro x hx
-    by_contra hc
-    have h := (hf x False).1 hc
-    have hce : ∀ c : Bool, (canonEmbed fourCHA False).1 = c ∨ (canonEmbed fourCHA False).2 = c →
-        c = false := by
-      intro c hcc
-      rcases hcc with h' | h'
-      · cases c
-        · rfl
-        · have := @of_decide_eq_true _ (Classical.propDecidable _) h'
-          obtain ⟨y, ⟨_, hy⟩, _⟩ := this
-          exact (cast hy.symm trivial : False).elim
-      · cases c
-        · rfl
-        · have := @of_decide_eq_true _ (Classical.propDecidable _) h'
-          obtain ⟨y, ⟨_, hy⟩, _⟩ := this
-          exact (cast hy.symm trivial : False).elim
-    rcases hx with hx | hx
-    · exact Bool.noConfusion (hce true (Or.inl (h.1 hx)))
-    · exact Bool.noConfusion (hce true (Or.inr (h.2 hx)))
-  have ha := key (true, false) (Or.inl rfl)
-  have hb := key (false, true) (Or.inr rfl)
-  have hm := f.map_inf (true, false) (false, true)
-  have e : fourCHA.inf (true, false) (false, true) = fourCHA.bot := rfl
-  rw [e, f.map_bot] at hm
-  exact cast hm.symm ⟨ha, hb⟩
+  map_sInf := map_sInf_of_adj fun _ _ => threeCHA.himp_spec _ _ _
+  map_sSup := map_sSup_of_adj (k := fun z : Three => if z = .top then z else Three.bot)
+    fun y z => by cases y <;> cases z <;> exact Iff.rfl
 
 end OMA.S_mo_58682
 
 open OMA.S_mo_58682 in
 theorem OMA.solution : type_of% @OMA.S_mo_58682.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro H Sig hn
-    exact ⟨lsmL H hn Sig, rfl⟩
-  · intro H Sig hn hp
-    exact ⟨lsmL H hn Sig, lsmR H hn hp Sig, rfl, rfl, ⟨adjLR H hn hp Sig⟩⟩
-  · refine ⟨?_, ?_, ?_, ?_⟩
-    · intro h; exact Three.noConfusion h
-    · intro h
-      have := h Three.mid
-      exact Three.noConfusion this
-    · intro S hS
-      rw [three_sInf_eq] at hS
-      change S Three.bot
-      by_contra hb
-      by_cases hm : S Three.mid
-      · simp [hb, hm] at hS
-        exact Three.noConfusion hS
-      · simp [hb, hm] at hS
-        exact Three.noConfusion hS
-    · intro Sig r hr atom
-      refine ⟨?_, ?_⟩
-      · intro M _
-        show twoCHA.sup _ (twoCHA.himp _ twoCHA.bot) = twoCHA.top
-        exact eq_true (Classical.em _)
-      · intro h
-        let M : HModel threeCHA Sig :=
-          { carrier := Unit, funcInterp := fun _ _ => (), relInterp := fun _ _ => Three.mid }
-        have := h M rfl
-        exact Three.noConfusion this
-  · exact ⟨fourPart, part4b⟩
+  refine ⟨fun H Sig hn => ⟨lsmL H hn Sig, rfl⟩,
+    fun H Sig hn hp => ⟨lsmL H hn Sig, lsmR H hn hp Sig, rfl, rfl,
+      ⟨⟨fun _ => ⟨id, fun _ _ => rfl, fun _ _ => (le_iota _ _).1 id⟩, fun _ => rfl,
+        fun _ => ⟨id, fun _ _ => rfl, fun _ _ => (le_iota _ _).2 (H.le_refl _)⟩, fun _ => rfl,
+        fun _ => rfl, fun _ => rfl,
+        fun _ _ h => (dneg_top_iff hn hp _).2 fun e => hn (e.symm.trans h),
+        fun _ _ h => eq_true (Classical.not_not.1 (of_eq_true h))⟩⟩⟩,
+    ⟨nofun, fun h => (nomatch h Three.mid), fun S h => ?_, fun Sig r hr =>
+      ⟨fun _ _ => eq_true (Classical.em _),
+        fun h => nomatch h ⟨Unit, fun _ _ => (), fun _ _ => Three.mid⟩ rfl⟩⟩,
+    fun f hf => ?_, fun Sig r hr ⟨R, hR⟩ => ?_⟩
+  · by_cases hm : S Three.mid <;> simpa [threeCHA, hm] using h
+  · have key : ∀ x : fourCHA.carrier, x ≠ fourCHA.bot → f.toFun x := fun x hx =>
+      of_not_not fun c => hx (cha_le_bot (fourCHA.le_trans ((hf x False).1 c)
+        (fourCHA.sSup_le fun _ h => (h.2.mpr trivial).elim)))
+    exact cast ((f.map_inf (true, false) (false, true)).symm.trans f.map_bot)
+      ⟨key _ nofun, key _ nofun⟩
+  · let M : HModel threeCHA Sig := ⟨Unit, fun _ _ => (), fun _ _ => Three.mid⟩
+    let φ : Sentence Sig := (Formula.rel r fun i => Fin.elim0 (hr ▸ i)).neg
+    have h1 := R.sat_compat M φ
+    have h2 := R.sat_compat (pushModel gHom M) φ
+    rw [hR] at h1 h2
+    have e : evalFormula M Fin.elim0 (R.logF φ) = threeCHA.top := h1.2 (eq_true nofun)
+    refine of_eq_true (h2.1 ((satisfies_push _ _ _).2 ?_)) rfl
+    rw [e]
+    rfl

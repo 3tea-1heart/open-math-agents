@@ -4,7 +4,11 @@ import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 import Mathlib.RingTheory.Polynomial.Vieta
 
-/-!
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/221f49f3299965ac9763a55254922755969d6a37/proofs/Transcendental.transcendental_gamma_one_div_two.lean
+-- Original proof: https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/933
+-- This revision uses integral normalization and coefficientwise polynomial lifting.
+
+/-
 # Transcendence of `Γ(1/2) = √π`
 
 We prove that `Real.Gamma (1 / 2)` is transcendental over `ℚ` by reducing to the transcendence of
@@ -59,21 +63,10 @@ private lemma symmetric_eval_monic_roots_mem_int
     have hcoeff : Qc.coeff (n - ((i : ℕ) + 1)) = ((Q.coeff (n - ((i : ℕ) + 1)) : ℤ) : ℂ) := by
       simp [Qc]
     rw [hcoeff] at hvieta
-    have hsign : ((-1 : ℂ) ^ ((i : ℕ) + 1)) * ((-1 : ℂ) ^ ((i : ℕ) + 1)) = 1 := by
-      rw [← mul_pow]
-      simp
-    have hres : Qc.roots.esymm ((i : ℕ) + 1) =
-        (-1 : ℂ) ^ ((i : ℕ) + 1) * ((Q.coeff (n - ((i : ℕ) + 1)) : ℤ) : ℂ) := by
-      calc Qc.roots.esymm ((i : ℕ) + 1)
-          = 1 * Qc.roots.esymm ((i : ℕ) + 1) := (one_mul _).symm
-        _ = ((-1 : ℂ) ^ ((i : ℕ) + 1) * (-1 : ℂ) ^ ((i : ℕ) + 1)) * Qc.roots.esymm ((i : ℕ) + 1) := by
-            rw [hsign]
-        _ = (-1 : ℂ) ^ ((i : ℕ) + 1) * ((-1 : ℂ) ^ ((i : ℕ) + 1) * Qc.roots.esymm ((i : ℕ) + 1)) := by
-            ring
-        _ = (-1 : ℂ) ^ ((i : ℕ) + 1) * ((Q.coeff (n - ((i : ℕ) + 1)) : ℤ) : ℂ) := by
-            rw [← hvieta]
     simp only [c, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
-    exact hres
+    change Qc.roots.esymm ((i : ℕ) + 1) = _
+    rw [hvieta, ← mul_assoc, ← mul_pow]
+    simp
   refine ⟨MvPolynomial.eval c P, ?_⟩
   rw [← hPval]
   have hcomp : (MvPolynomial.aeval r).comp
@@ -95,118 +88,17 @@ private lemma symmetric_eval_monic_roots_mem_int
     | mul_X p i hp => simp [hp]
   exact h2 P
 
-private noncomputable def monicScale (f : ℤ[X]) : ℤ[X] :=
-  if f.natDegree = 0 then 1
-  else
-    X ^ f.natDegree +
-      ∑ i ∈ range f.natDegree,
-        C (f.leadingCoeff ^ (f.natDegree - 1 - i) * f.coeff i) * X ^ i
-
-private lemma monicScale_monic (f : ℤ[X]) : (monicScale f).Monic := by
-  unfold monicScale
-  split_ifs with h0
-  · exact monic_one
-  · refine monic_X_pow_add ?_
-    refine (degree_sum_le _ _).trans_lt ?_
-    rw [Finset.sup_lt_iff (by simp)]
-    intro i hi
-    rw [mem_range] at hi
-    refine (degree_C_mul_X_pow_le _ _).trans_lt ?_
-    exact_mod_cast hi
-
-private lemma monicScale_aroots {f : ℤ[X]} (hf : f ≠ 0) :
-    (monicScale f).aroots ℂ = (f.aroots ℂ).map (fun r => (f.leadingCoeff : ℂ) * r) := by
-  set d := f.natDegree
-  set L := f.leadingCoeff
-  have hL : (L : ℂ) ≠ 0 := by
-    have : L ≠ 0 := leadingCoeff_ne_zero.mpr hf
-    exact_mod_cast this
-  by_cases hd : d = 0
-  · have hd' : f.natDegree = 0 := hd
-    have hroots : f.aroots ℂ = 0 := by
-      have hcard : (f.aroots ℂ).card = 0 := by rw [card_aroots_int, hd']
-      exact Multiset.card_eq_zero.mp hcard
-    simp [monicScale, hd', hroots]
-  · set fc : ℂ[X] := f.map (algebraMap ℤ ℂ)
-    set Qc : ℂ[X] := (monicScale f).map (algebraMap ℤ ℂ)
-    have hcomp : Qc.comp (C (L : ℂ) * X) = C ((L : ℂ) ^ (d - 1)) * fc := by
-      have hd' : f.natDegree ≠ 0 := hd
-      have hQc_def : Qc = X ^ d +
-          ∑ i ∈ range d, C ((L : ℂ) ^ (d - 1 - i) * (f.coeff i : ℂ)) * X ^ i := by
-        unfold Qc monicScale
-        rw [if_neg hd']
-        simp only [Polynomial.map_add, Polynomial.map_pow, map_X, Polynomial.map_sum,
-          Polynomial.map_mul, map_C, map_mul, map_pow]
-        rfl
-      rw [hQc_def]
-      simp only [add_comp, pow_comp, Polynomial.X_comp,
-        Polynomial.sum_comp, mul_comp, Polynomial.C_comp]
-      have hfc : fc = C (L : ℂ) * X ^ d + ∑ i ∈ range d, C (f.coeff i : ℂ) * X ^ i := by
-        have hsum := as_sum_range' fc (d + 1) (by
-          rw [natDegree_map_eq_of_injective (show Function.Injective (algebraMap ℤ ℂ) from Int.cast_injective)]
-          omega)
-        simp only [← Polynomial.C_mul_X_pow_eq_monomial] at hsum
-        rw [Finset.sum_range_succ, add_comm] at hsum
-        have htop : fc.coeff d = (L : ℂ) := by
-          rw [coeff_map]
-          rfl
-        rw [htop] at hsum
-        have hlow : ∑ i ∈ range d, C (fc.coeff i) * X ^ i =
-            ∑ i ∈ range d, C (f.coeff i : ℂ) * X ^ i := by
-          refine sum_congr rfl fun i _ => ?_
-          rw [coeff_map]
-          rfl
-        rw [← hlow]
-        exact hsum
-      rw [hfc, mul_add, mul_sum]
-      congr 1
-      · rw [mul_pow, ← C_pow, ← mul_assoc, ← C_mul, ← pow_succ]
-        have : d - 1 + 1 = d := Nat.sub_add_cancel (Nat.pos_of_ne_zero hd)
-        rw [this]
-      · refine sum_congr rfl fun i hi => ?_
-        rw [mem_range] at hi
-        rw [mul_pow, ← C_pow]
-        have hexp : d - 1 - i + i = d - 1 := Nat.sub_add_cancel (by omega)
-        rw [← mul_assoc, ← mul_assoc, ← C_mul, ← C_mul]
-        congr 2
-        calc (L : ℂ) ^ (d - 1 - i) * (f.coeff i : ℂ) * (L : ℂ) ^ i
-            = ((L : ℂ) ^ (d - 1 - i) * (L : ℂ) ^ i) * (f.coeff i : ℂ) := by ring
-          _ = (L : ℂ) ^ (d - 1 - i + i) * (f.coeff i : ℂ) := by rw [← pow_add]
-          _ = (L : ℂ) ^ (d - 1) * (f.coeff i : ℂ) := by rw [hexp]
-    have hfc_prod : fc = C (L : ℂ) * ((f.aroots ℂ).map (fun r => X - C r)).prod := by
-      have hcard : fc.roots.card = fc.natDegree := (complex_splits fc).natDegree_eq_card_roots.symm
-      have hlead : fc.leadingCoeff = (L : ℂ) := by
-        exact leadingCoeff_map_of_injective
-          (show Function.Injective (algebraMap ℤ ℂ) from Int.cast_injective) f
-      have h := Polynomial.C_leadingCoeff_mul_prod_multiset_X_sub_C hcard
-      rw [hlead] at h
-      exact h.symm
-    have hprod_eq : Qc.comp (C (L : ℂ) * X) =
-        (((f.aroots ℂ).map (fun r => X - C ((L : ℂ) * r))).prod).comp (C (L : ℂ) * X) := by
-      rw [hcomp, hfc_prod, ← mul_assoc, ← C_mul, ← pow_succ]
-      have hd1 : d - 1 + 1 = d := Nat.sub_add_cancel (Nat.pos_of_ne_zero hd)
-      rw [hd1]
-      have hcard : (f.aroots ℂ).card = d := card_aroots_int f
-      rw [multiset_prod_comp]
-      simp only [Multiset.map_map, Function.comp_def, sub_comp, Polynomial.X_comp,
-        Polynomial.C_comp]
-      have hfact : ∀ r : ℂ, C (L : ℂ) * X - C ((L : ℂ) * r) = C (L : ℂ) * (X - C r) := by
-        intro r; rw [map_mul, mul_sub]
-      simp_rw [hfact]
-      rw [Multiset.prod_map_mul, Multiset.map_const', Multiset.prod_replicate, hcard, C_pow]
-    have hQc_eq : Qc = ((f.aroots ℂ).map (fun r => X - C ((L : ℂ) * r))).prod := by
-      have h := congr_arg (fun p => p.comp (C ((L : ℂ)⁻¹) * X)) hprod_eq
-      simp only [comp_assoc, mul_comp, Polynomial.C_comp, Polynomial.X_comp] at h
-      have hinv : C (L : ℂ) * (C ((L : ℂ)⁻¹) * X) = X := by
-        rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ hL, map_one, one_mul]
-      rw [hinv, comp_X, comp_X] at h
-      exact h
-    change Qc.roots = _
-    rw [hQc_eq]
-    have hmap : ((f.aroots ℂ).map (fun r => X - C ((L : ℂ) * r))) =
-        (((f.aroots ℂ).map (fun r => (L : ℂ) * r)).map (fun a => X - C a)) := by
-      rw [Multiset.map_map]; rfl
-    rw [hmap, roots_multiset_prod_X_sub_C]
+-- Normalization differs from root scaling by a nonzero constant factor.
+-- Taking roots as a multiset keeps multiplicities, including for repeated roots.
+private lemma normalized_aroots {f : ℤ[X]} (hf : f ≠ 0) :
+    f.integralNormalization.aroots ℂ =
+      (f.aroots ℂ).map (fun r => (f.leadingCoeff : ℂ) * r) := by
+  have hL : algebraMap ℤ ℂ f.leadingCoeff ≠ 0 :=
+    Int.cast_ne_zero.mpr (leadingCoeff_ne_zero.mpr hf)
+  unfold aroots
+  rw [← roots_C_mul _ hL, mul_comm, ← Polynomial.map_C, ← Polynomial.map_mul,
+      integralNormalization_mul_C_leadingCoeff, map_scaleRoots _ _ _ hL]
+  exact roots_scaleRoots _ (isUnit_iff_ne_zero.mpr hL)
 
 private lemma exists_fin_indexing (s : Multiset ℂ) :
     ∃ r : Fin s.card → ℂ, univ.val.map r = s := by
@@ -229,9 +121,9 @@ private lemma sum_aeval_roots_mul_leadingCoeff_pow_mem_int
   set L := f.leadingCoeff
   set n := (f.aroots ℂ).card
   obtain ⟨r, hr⟩ := exists_fin_indexing (f.aroots ℂ)
-  have hQ_monic : (monicScale f).Monic := monicScale_monic f
-  have hQ_roots : univ.val.map (fun i : Fin n => (L : ℂ) * r i) = (monicScale f).aroots ℂ := by
-    rw [monicScale_aroots hf, ← hr, Multiset.map_map]
+  have hQ_monic : f.integralNormalization.Monic := monic_integralNormalization hf
+  have hQ_roots : univ.val.map (fun i : Fin n => (L : ℂ) * r i) = f.integralNormalization.aroots ℂ := by
+    rw [normalized_aroots hf, ← hr, Multiset.map_map]
     rfl
   have hpow_int : ∀ k : ℕ, ∃ z : ℤ, (∑ i : Fin n, ((L : ℂ) * r i) ^ k) = (z : ℂ) := by
     intro k
@@ -276,10 +168,10 @@ private lemma exists_subset_sum_poly {q : ℤ[X]} (hq : q ≠ 0)
   have ha_ne_c : (a : ℂ) ≠ 0 := mod_cast ha_ne
   set n := (q.aroots ℂ).card
   obtain ⟨α, hα⟩ := exists_fin_indexing (q.aroots ℂ)
-  have hQ_monic : (monicScale q).Monic := monicScale_monic q
+  have hQ_monic : q.integralNormalization.Monic := monic_integralNormalization hq
   let γ : Fin n → ℂ := fun j => (a : ℂ) * α j
-  have hQ_roots : univ.val.map γ = (monicScale q).aroots ℂ := by
-    rw [monicScale_aroots hq, ← hα, Multiset.map_map]
+  have hQ_roots : univ.val.map γ = q.integralNormalization.aroots ℂ := by
+    rw [normalized_aroots hq, ← hα, Multiset.map_map]
     rfl
   -- Define Phi(T) = ∏_{S : Finset (Fin n)} (T - C (∑ j ∈ S, X j)) over MvPolynomial (Fin n) ℤ
   let Φ : (MvPolynomial (Fin n) ℤ)[X] :=
@@ -297,41 +189,24 @@ private lemma exists_subset_sum_poly {q : ℤ[X]} (hq : q ≠ 0)
     have hcoeff := congr_arg (fun p => p.coeff k) hmap
     rw [coeff_map] at hcoeff
     exact hcoeff
-  have hΦ_deg : Φ.natDegree ≤ Fintype.card (Finset (Fin n)) := by
-    have h1 := natDegree_prod_le (s := (univ : Finset (Finset (Fin n))))
-      (f := fun S : Finset (Fin n) => (X - C (∑ j ∈ S, MvPolynomial.X j) : (MvPolynomial (Fin n) ℤ)[X]))
-    calc Φ.natDegree
-        ≤ ∑ S : Finset (Fin n), (X - C (∑ j ∈ S, MvPolynomial.X j) : (MvPolynomial (Fin n) ℤ)[X]).natDegree := h1
-      _ = ∑ _S : Finset (Fin n), 1 := by
-          refine sum_congr rfl fun S _ => natDegree_X_sub_C _
-      _ = Fintype.card (Finset (Fin n)) := by simp
-  have hcoeff_int : ∀ k : ℕ, ∃ c : ℤ, MvPolynomial.aeval γ (Φ.coeff k) = (c : ℂ) :=
-    fun k => symmetric_eval_monic_roots_mem_int hQ_monic γ hQ_roots (Φ.coeff k) (hΦ_symm k)
-  choose c hc using hcoeff_int
+  -- Every coefficient of the product is a symmetric polynomial in the
+  -- normalized roots. Descend to ℤ coefficientwise, without a degree bound.
+  have hlift : Φ.map (MvPolynomial.aeval γ).toRingHom ∈ lifts (algebraMap ℤ ℂ) := by
+    rw [lifts_iff_coeff_lifts]
+    intro k
+    rw [coeff_map]
+    obtain ⟨z, hz⟩ := symmetric_eval_monic_roots_mem_int hQ_monic γ hQ_roots
+      (Φ.coeff k) (hΦ_symm k)
+    exact ⟨z, hz.symm⟩
+  obtain ⟨F₀, hF₀⟩ := (mem_lifts _).mp hlift
   let N := Fintype.card (Finset (Fin n))
-  let F₀ : ℤ[X] := ∑ k ∈ range (N + 1), C (c k) * X ^ k
   have hF₀_map : F₀.map (algebraMap ℤ ℂ) = ∏ S : Finset (Fin n), (X - C (∑ j ∈ S, γ j)) := by
-    have h1 : Φ.map (MvPolynomial.aeval γ).toRingHom =
-        ∏ S : Finset (Fin n), (X - C (∑ j ∈ S, γ j)) := by
-      unfold Φ
-      rw [Polynomial.map_prod]
-      refine prod_congr rfl fun S _ => ?_
-      rw [Polynomial.map_sub, map_X, map_C]
-      simp [map_sum]
-    rw [← h1]
-    ext k
-    simp only [F₀, Polynomial.map_sum, Polynomial.map_mul, map_C, Polynomial.map_pow,
-      map_X, finsetSum_coeff, coeff_C_mul, coeff_X_pow,
-      coeff_map, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-    by_cases hk : k < N + 1
-    · rw [sum_eq_single k]
-      · simp [hc k]
-      · intro b _ hbk; simp [hbk.symm]
-      · intro h; exact absurd (mem_range.mpr hk) h
-    · rw [sum_eq_zero]
-      · have hzero : Φ.coeff k = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
-        simp [hzero]
-      · intro b hb; rw [mem_range] at hb; simp [show k ≠ b by omega]
+    rw [hF₀]
+    unfold Φ
+    rw [Polynomial.map_prod]
+    refine prod_congr rfl fun S _ => ?_
+    rw [Polynomial.map_sub, map_X, map_C]
+    simp [map_sum]
   let F : ℤ[X] := F₀.comp (C a * X)
   have hF_map : F.map (algebraMap ℤ ℂ) =
       C ((a : ℂ) ^ N) * ∏ S : Finset (Fin n), (X - C (∑ j ∈ S, α j)) := by

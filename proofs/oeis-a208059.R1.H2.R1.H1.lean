@@ -15,15 +15,7 @@ private lemma quiet_of_zero {n k₀ : ℕ} (hk : (state n k₀).1 = 0) :
 
 theorem OMA.solution : OMA.R_oeis_a208059_R1_H2_R1.H1 := by
   intro n hn
-  interval_cases n
-  · exact quiet_of_zero (k₀ := 0) (by decide)
-  · exact quiet_of_zero (k₀ := 1) (by decide)
-  · exact quiet_of_zero (k₀ := 1) (by decide)
-  · exact quiet_of_zero (k₀ := 1) (by decide)
-  · exact quiet_of_zero (k₀ := 1) (by decide)
-  · exact quiet_of_zero (k₀ := 1) (by decide)
-  · exact quiet_of_zero (k₀ := 1) (by decide)
-  · exact quiet_of_zero (k₀ := 1) (by decide)
-  · exact quiet_of_zero (k₀ := 1) (by decide)
-  · exact quiet_of_zero (k₀ := 1) (by decide)
-  · exact quiet_of_zero (k₀ := 3) (by decide)
+  interval_cases n <;> first
+    | exact quiet_of_zero (k₀ := 1) (by decide)
+    | exact quiet_of_zero (k₀ := 0) (by decide)
+    | exact quiet_of_zero (k₀ := 3) (by decide)

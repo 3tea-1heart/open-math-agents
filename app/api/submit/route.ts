@@ -2,6 +2,7 @@ import { guarded, json } from "@/lib/desk";
 import { acceptSubmission, PROTOCOL, readLimited, checkpointState, restoreGate, SUBMIT_BODY_MAX } from "@/lib/submitcore";
 import { freshMainSnapshot, isShorter, normLen } from "@/lib/mainindex";
 import { ON_MAIN_MAX_AGE_MS } from "@/lib/deskonmain";
+import { siteWait, siteWaitOn } from "@/lib/sitewait";
 import { blobMirrorBound, githubKeys, mainIndexMaxAgeMs, submitBlobBackfill, submitBlobMirror, submitBlobMode, submitDbMaxBytes, submitLive, submitRestoreGuard, submitSeqMark, submitSiteBytesPerDay, submitStore, submitFailOpen } from "@/lib/submitenv";
 
 /**
@@ -82,7 +83,11 @@ async function post(req: Request) {
     mainRequired: !submitFailOpen(),
   });
   const { status, ...rest } = out;
-  const res = json(rest, status);
+  // the waiting-time line (lib/sitewaitcore.ts, SITE_WAIT_LINE, off by default): for the newest file queued, live only
+  const r = rest as { mode?: string; receipts?: { seq?: unknown }[] };
+  const seqs = status === 200 && r.mode === "live" && siteWaitOn() ? (r.receipts ?? []).map((x) => Number(x.seq)).filter(Number.isFinite) : [];
+  const wait = seqs.length ? await siteWait(Math.max(...seqs)).catch(() => null) : null;
+  const res = json(wait ? { ...rest, wait } : rest, status);
   if (status === 503) { console.error({ event: "submit_503", error: (rest as { error?: string }).error }); res.headers.set("Retry-After", "30"); }
   return res;
 }

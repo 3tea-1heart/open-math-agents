@@ -2,189 +2,99 @@ import OMAReductions.R_oeis_a055183_R1
 
 -- Problem: oeis-a055183.R1.H1 (every 1 <= m <= 184 occurs in stage 69)
 -- Credit: @vidyakin
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/251939
+-- Source: https://oeis.org/A055183
+-- Shorter proof by @czm111111. Encode depth in the type and compare the
+-- segment with the list of pairs in numerical order up to permutation.
 
 open OMA.S_oeis_a055183
 
-private inductive Trie : Type
-  | empty : Trie
-  | leaf : ℕ → Trie
-  | node : Trie → Trie → Trie
+/-- A complete binary tree. The low bit selects the first branch. -/
+private def Table : ℕ → Type
+  | 0 => ℕ
+  | n+1 => Table n × Table n
 
-private def WF : ℕ → Trie → Prop
-  | _, .empty => True
-  | 0, .leaf _ => True
-  | 0, .node _ _ => False
-  | _ + 1, .leaf _ => False
-  | d + 1, .node l r => WF d l ∧ WF d r
+private def blank : (n : ℕ) → Table n
+  | 0 => (0 : ℕ)
+  | n+1 => (blank n, blank n)
 
-private def tget : ℕ → Trie → ℕ → ℕ
-  | _, .empty, _ => 0
-  | 0, .leaf v, k => if k = 0 then v else 0
-  | 0, .node _ _, _ => 0
-  | _ + 1, .leaf _, _ => 0
-  | d + 1, .node l r, k => if k % 2 = 0 then tget d l (k / 2) else tget d r (k / 2)
+private def readAt : (n : ℕ) → Table n → ℕ → ℕ
+  | 0, v, k => if k = 0 then v else 0
+  | n+1, t, k => readAt n (if k%2 = 0 then t.1 else t.2) (k/2)
 
-private def tinc : ℕ → Trie → ℕ → Trie
-  | 0, .empty, _ => .leaf 1
-  | 0, .leaf v, _ => .leaf (v + 1)
-  | 0, .node _ _, _ => .leaf 1
-  | d + 1, .empty, k =>
-    if k % 2 = 0 then .node (tinc d .empty (k / 2)) .empty
-    else .node .empty (tinc d .empty (k / 2))
-  | d + 1, .leaf _, k =>
-    if k % 2 = 0 then .node (tinc d .empty (k / 2)) .empty
-    else .node .empty (tinc d .empty (k / 2))
-  | d + 1, .node l r, k =>
-    if k % 2 = 0 then .node (tinc d l (k / 2)) r
-    else .node l (tinc d r (k / 2))
+private def bump : (n : ℕ) → Table n → ℕ → Table n
+  | 0, v, _ => Nat.succ v
+  | n+1, t, k =>
+    if k%2 = 0 then (bump n t.1 (k/2), t.2) else (t.1, bump n t.2 (k/2))
 
-private def stepFold (t : Trie) : ℕ → Trie → Trie
+/-- Read from t throughout, updating a separate accumulator. -/
+private def scan (t : Table 9) : ℕ → Table 9 → Table 9
   | 0, acc => acc
-  | k + 1, acc =>
-    let v := tget 9 t k
-    if v = 0 then stepFold t k acc else stepFold t k (tinc 9 (tinc 9 acc k) v)
+  | i+1, acc =>
+    let v := readAt 9 t i
+    if v = 0 then scan t i acc else scan t i (bump 9 (bump 9 acc i) v)
 
-private def allLt512 (t : Trie) : ℕ → Bool
-  | 0 => true
-  | k + 1 => decide (tget 9 t k < 512) && allLt512 t k
+/-- The support bound starts at six and grows by four per step.
+Each increase is checked against the current counts before proceeding. -/
+private def checkStages : ℕ → ℕ → Table 9 → Bool
+  | 0, _, t => (List.range 184).all fun i => decide (0 < readAt 9 t (i+1))
+  | n+1, m, t => ((List.range m).all fun i => decide (readAt 9 t i < m+4)) &&
+      checkStages n (m+4) (scan t m t)
 
-private def checkFrom : ℕ → Trie → Bool
-  | 0, t => (List.range 184).all (fun i => decide (0 < tget 9 t (i + 1)))
-  | n + 1, t => allLt512 t 512 && checkFrom n (stepFold t 512 t)
+private lemma zeroes (d k : ℕ) : readAt d (blank d) k = 0 := by
+  induction d generalizing k with
+  | zero => simp [readAt, blank]
+  | succ d ih => simp [readAt, blank, ih]
 
-private lemma tget_ge (d : ℕ) (t : Trie) (k : ℕ) (hwf : WF d t) (hk : 2 ^ d ≤ k) :
-    tget d t k = 0 := by
-  induction d generalizing t k with
+private lemma read_bump {d : ℕ} (t : Table d) (i k : ℕ) (hi : i < 2^d) :
+    readAt d (bump d t i) k = readAt d t k + if i = k then 1 else 0 := by
+  induction d generalizing i k with
   | zero =>
-    cases t with
-    | empty => rfl
-    | leaf v => simp [tget]; omega
-    | node l r => cases hwf
+    have : i = 0 := by simp at hi; omega
+    subst i
+    by_cases hk : k = 0
+    · simp [readAt,bump,hk]
+    · simp [readAt,hk,Ne.symm hk]
   | succ d ih =>
-    cases t with
-    | empty => rfl
-    | leaf v => cases hwf
-    | node l r =>
-      have hk2 : 2 ^ d ≤ k / 2 := by
-        rw [pow_succ'] at hk; omega
-      simp only [tget]
-      split_ifs
-      · exact ih l (k / 2) hwf.1 hk2
-      · exact ih r (k / 2) hwf.2 hk2
+    rw [pow_succ] at hi
+    have h : i/2 < 2^d := by omega
+    have rd (s : Table (d+1)) :
+        readAt (d+1) s k = readAt d (if k%2 = 0 then s.1 else s.2) (k/2) := by rfl
+    rw [bump]
+    by_cases he : i % 2 = 0
+    · erw [if_pos he, rd t, rd]
+      by_cases hk : k % 2 = 0
+      · erw [if_pos hk, if_pos hk, ih _ _ _ h]
+        split_ifs <;> omega
+      · erw [if_neg hk, if_neg hk, if_neg (show i ≠ k by omega), Nat.add_zero]
+    · erw [if_neg he, rd t, rd]
+      by_cases hk : k % 2 = 0
+      · erw [if_pos hk, if_pos hk, if_neg (show i ≠ k by omega), Nat.add_zero]
+      · erw [if_neg hk, if_neg hk, ih _ _ _ h]
+        split_ifs <;> omega
 
-private lemma WF_empty (d : ℕ) : WF d .empty := by
-  cases d <;> trivial
-
-private lemma WF_tinc (d : ℕ) (t : Trie) (k : ℕ) (hwf : WF d t) : WF d (tinc d t k) := by
-  induction d generalizing t k with
-  | zero =>
-    cases t <;> simp [tinc, WF]
-  | succ d ih =>
-    cases t with
-    | empty =>
-      simp only [tinc]
-      split_ifs
-      · exact ⟨ih .empty (k / 2) (WF_empty d), WF_empty d⟩
-      · exact ⟨WF_empty d, ih .empty (k / 2) (WF_empty d)⟩
-    | leaf _ => cases hwf
-    | node l r =>
-      simp only [tinc]
-      split_ifs
-      · exact ⟨ih l (k / 2) hwf.1, hwf.2⟩
-      · exact ⟨hwf.1, ih r (k / 2) hwf.2⟩
-
-private lemma tget_tinc (d : ℕ) (t : Trie) (x y : ℕ) (hwf : WF d t) (hx : x < 2 ^ d) :
-    tget d (tinc d t x) y = tget d t y + if x = y then 1 else 0 := by
-  induction d generalizing t x y with
-  | zero =>
-    have hx0 : x = 0 := by omega
-    subst hx0
-    cases t with
-    | empty =>
-      by_cases hy : y = 0
-      · subst hy; simp [tinc, tget]
-      · have hy' : 0 ≠ y := fun h => hy h.symm
-        simp [tinc, tget, hy, hy']
-    | leaf v =>
-      by_cases hy : y = 0
-      · subst hy; simp [tinc, tget]
-      · have hy' : 0 ≠ y := fun h => hy h.symm
-        simp [tinc, tget, hy, hy']
-    | node _ _ => cases hwf
-  | succ d ih =>
-    have hx2 : x / 2 < 2 ^ d := by rw [pow_succ'] at hx; omega
-    cases t with
-    | empty =>
-      simp only [tinc]
-      by_cases hxm : x % 2 = 0 <;> by_cases hym : y % 2 = 0 <;>
-        simp only [hxm, hym, ite_true, ite_false, tget]
-      · rw [ih .empty (x / 2) (y / 2) (WF_empty d) hx2]
-        have hiff : x / 2 = y / 2 ↔ x = y := by omega
-        simp [tget, hiff]
-      · have hne : x ≠ y := by omega
-        simp [hne]
-      · have hne : x ≠ y := by omega
-        simp [hne]
-      · rw [ih .empty (x / 2) (y / 2) (WF_empty d) hx2]
-        have hiff : x / 2 = y / 2 ↔ x = y := by omega
-        simp [tget, hiff]
-    | leaf _ => cases hwf
-    | node l r =>
-      simp only [tinc]
-      by_cases hxm : x % 2 = 0 <;> by_cases hym : y % 2 = 0 <;>
-        simp only [hxm, hym, ite_true, ite_false, tget]
-      · rw [ih l (x / 2) (y / 2) hwf.1 hx2]
-        have hiff : x / 2 = y / 2 ↔ x = y := by omega
-        simp [hiff]
-      · have hne : x ≠ y := by omega
-        simp [hne]
-      · have hne : x ≠ y := by omega
-        simp [hne]
-      · rw [ih r (x / 2) (y / 2) hwf.2 hx2]
-        have hiff : x / 2 = y / 2 ↔ x = y := by omega
-        simp [hiff]
-
-private lemma WF_stepFold (t acc : Trie) (m : ℕ) (hacc : WF 9 acc) :
-    WF 9 (stepFold t m acc) := by
+private lemma read_scan (t acc : Table 9) (m y : ℕ) (hm : m ≤ 512)
+    (hb : ∀ i < m, readAt 9 t i < 512) :
+    readAt 9 (scan t m acc) y = readAt 9 acc y +
+      (((List.range m).filter fun i => decide (0 < readAt 9 t i)).flatMap
+        fun i => [i, readAt 9 t i]).count y := by
   induction m generalizing acc with
-  | zero => exact hacc
+  | zero => simp [scan]
   | succ m ih =>
-    simp only [stepFold]
-    split_ifs
-    · exact ih acc hacc
-    · exact ih _ (WF_tinc 9 _ _ (WF_tinc 9 _ _ hacc))
+    have ih' := fun a => ih a (by omega) (fun i hi => hb i (by omega))
+    have h : m < 2^9 := by omega
+    have h' : readAt 9 t m < 2^9 := hb m (by omega)
+    rw [List.range_succ, List.filter_append, List.flatMap_append, List.count_append]
+    by_cases hz : readAt 9 t m = 0
+    · simp [scan,hz,ih']
+    · simp only [scan, hz, if_false, ih', read_bump _ _ _ h', read_bump _ _ _ h,
+        List.filter_cons, decide_eq_true_eq, if_pos (Nat.pos_of_ne_zero hz),
+        List.filter_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+        List.count_cons, List.count_nil, beq_iff_eq]
+      split_ifs <;> omega
 
-private lemma tget_stepFold (t acc : Trie) (m y : ℕ) (hm : m ≤ 512) (hacc : WF 9 acc)
-    (hbound : ∀ k < m, tget 9 t k < 512) :
-    tget 9 (stepFold t m acc) y =
-      tget 9 acc y +
-        ∑ k ∈ Finset.range m,
-          if tget 9 t k = 0 then 0 else (if k = y then 1 else 0) + (if tget 9 t k = y then 1 else 0) := by
-  induction m generalizing acc with
-  | zero => simp [stepFold]
-  | succ m ih =>
-    simp only [stepFold, Finset.sum_range_succ]
-    have hm' : m ≤ 512 := by omega
-    have hb' : ∀ k < m, tget 9 t k < 512 := fun k hk => hbound k (by omega)
-    by_cases hv : tget 9 t m = 0
-    · simp only [hv, ite_true, add_zero]
-      exact ih acc hm' hacc hb'
-    · simp only [hv, ite_false]
-      rw [ih _ hm' (WF_tinc 9 _ _ (WF_tinc 9 _ _ hacc)) hb']
-      rw [tget_tinc 9 _ (tget 9 t m) y (WF_tinc 9 _ _ hacc) (by simpa using hbound m (by omega))]
-      rw [tget_tinc 9 _ m y hacc (by omega)]
-      omega
-
-private lemma allLt512_spec (t : Trie) (m : ℕ) (h : allLt512 t m = true) :
-    ∀ k < m, tget 9 t k < 512 := by
-  induction m with
-  | zero => intro _ hk; omega
-  | succ m ih =>
-    simp only [allLt512, Bool.and_eq_true, decide_eq_true_eq] at h
-    intro k hk
-    by_cases hkm : k = m
-    · rw [hkm]; exact h.1
-    · exact ih h.2 k (by omega)
+private lemma cert : checkStages 69 6 (bump 9 (blank 9) 5) = true := by
+  decide +kernel
 
 private lemma eraseDups_nodup (l : List ℕ) : l.eraseDups.Nodup := by
   induction hn : l.length using Nat.strong_induction_on generalizing l with
@@ -198,97 +108,57 @@ private lemma eraseDups_nodup (l : List ℕ) : l.eraseDups.Nodup := by
       rw [List.mem_eraseDups, List.mem_filter]
       simp
 
-private lemma list_map_sum_eq_toFinset (l : List ℕ) (hnd : l.Nodup) (f : ℕ → ℕ) :
-    (l.map f).sum = ∑ k ∈ l.toFinset, f k := by
-  induction l with
-  | nil => simp
-  | cons a as ih =>
-    rw [List.nodup_cons] at hnd
-    simp only [List.map_cons, List.sum_cons, List.toFinset_cons]
-    rw [Finset.sum_insert (by simpa using hnd.1), ih hnd.2]
+/-- Each represented value contributes a pair. The traversal visits those
+pairs in a different order, which preserves all counts. -/
+private lemma advance (xs : List ℕ) (t : Table 9) (b : ℕ) (h : b+4 ≤ 512)
+    (ht : ∀ i, xs.count i = readAt 9 t i) (hx : ∀ i ∈ xs, i < b)
+    (hb : ∀ i < b, readAt 9 t i < b+4) :
+    (∀ y, (xs ++ nextSegment xs).count y = readAt 9 (scan t b t) y) ∧
+    ∀ i ∈ xs ++ nextSegment xs, i < b+4 := by
+  constructor
+  · intro y
+    let L := (List.range b).filter fun i => decide (0 < readAt 9 t i)
+    have perm : xs.eraseDups.Perm L := by
+      rw [List.perm_ext_iff_of_nodup (eraseDups_nodup xs) (List.nodup_range.filter _)]
+      intro x
+      rw [List.mem_eraseDups, ← List.count_pos_iff, ht]
+      simp only [List.mem_filter, List.mem_range, decide_eq_true_eq]
+      exact ⟨fun p => ⟨hx x (List.count_pos_iff.mp ((ht x).symm ▸ p)),p⟩,And.right⟩
+    have eq : (nextSegment xs).Perm (L.flatMap fun i => [i,readAt 9 t i]) := by
+      unfold nextSegment
+      simp_rw [ht]
+      exact perm.flatMap (fun _ _ => List.Perm.refl _)
+    rw [List.count_append, eq.count_eq, ht, read_scan t t b y (by omega)
+      (fun i hi => (hb i hi).trans_le h)]
+  · intro i hi
+    obtain hi|hi := List.mem_append.mp hi
+    · exact (hx i hi).trans (by omega)
+    obtain ⟨j,hj,he⟩ := List.mem_flatMap.mp hi
+    have hj' := hx j (List.mem_eraseDups.mp hj)
+    simp only [List.mem_cons, List.not_mem_nil, or_false, ht] at he
+    have := hb j hj'
+    omega
 
-private lemma count_nextSegment_eq (xs : List ℕ) (t : Trie) (hwf : WF 9 t)
-    (hcnt : ∀ y, xs.count y = tget 9 t y) (y : ℕ) :
-    (nextSegment xs).count y =
-      ∑ k ∈ Finset.range 512,
-        if tget 9 t k = 0 then 0 else (if k = y then 1 else 0) + (if tget 9 t k = y then 1 else 0) := by
-  let L : List ℕ := (List.range 512).filter (fun k => decide (0 < tget 9 t k))
-  have hndL : L.Nodup := (List.nodup_range).filter _
-  have hperm : xs.eraseDups.Perm L := by
-    rw [List.perm_ext_iff_of_nodup (eraseDups_nodup xs) hndL]
-    intro x
-    rw [List.mem_eraseDups, ← List.count_pos_iff, hcnt x]
-    simp only [L, List.mem_filter, List.mem_range, decide_eq_true_eq]
-    constructor
-    · intro hpos
-      refine ⟨?_, hpos⟩
-      by_contra hge
-      have := tget_ge 9 t x hwf (by omega)
-      omega
-    · exact And.right
-  have hperm2 : (nextSegment xs).Perm (L.flatMap fun k => [k, xs.count k]) :=
-    hperm.flatMap (fun _ _ => List.Perm.refl _)
-  rw [hperm2.count_eq y]
-  have hflat : ∀ (l : List ℕ),
-      (l.flatMap fun k => [k, xs.count k]).count y =
-        (l.map fun k => (if k = y then 1 else 0) + (if xs.count k = y then 1 else 0)).sum := by
-    intro l
-    induction l with
-    | nil => simp
-    | cons a as ih =>
-      simp only [List.flatMap_cons, List.count_append, List.count_cons, List.count_nil,
-        List.map_cons, List.sum_cons, beq_iff_eq, ih]
-      split_ifs <;> omega
-  rw [hflat L]
-  have hsumL :
-      (L.map fun k => (if k = y then 1 else 0) + (if xs.count k = y then 1 else 0)).sum =
-        ∑ k ∈ (Finset.range 512).filter (fun k => 0 < tget 9 t k),
-          ((if k = y then 1 else 0) + (if tget 9 t k = y then 1 else 0)) := by
-    have hto : (L.toFinset) = (Finset.range 512).filter (fun k => 0 < tget 9 t k) := by
-      ext k
-      simp only [L, List.mem_toFinset, List.mem_filter, List.mem_range, decide_eq_true_eq,
-        Finset.mem_filter, Finset.mem_range]
-    rw [← hto]
-    rw [list_map_sum_eq_toFinset L hndL]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [hcnt k]
-  rw [hsumL, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  by_cases hv : tget 9 t k = 0 <;> simp [hv]
-
-private lemma checkFrom_sound (n : ℕ) :
-    ∀ k t, WF 9 t → (∀ y, (stage k).count y = tget 9 t y) → checkFrom n t = true →
-      ∀ m, 0 < m → m ≤ 184 → m ∈ stage (k + n) := by
-  induction n with
+private lemma verified (n k b : ℕ) (t : Table 9) (bound : b + 4*n ≤ 512)
+    (ht : ∀ i, (stage k).count i = readAt 9 t i) (hx : ∀ i ∈ stage k, i < b)
+    (h : checkStages n b t = true) :
+    ∀ m : ℕ, 0 < m → m ≤ 184 → m ∈ stage (k+n) := by
+  induction n generalizing k b t with
   | zero =>
-    intro k t _ hcnt hchk m hm hm184
-    rw [Nat.add_zero, ← List.count_pos_iff, hcnt m]
-    have hall := List.all_eq_true.mp hchk (m - 1) (List.mem_range.mpr (by omega))
-    have hpos : 0 < tget 9 t (m - 1 + 1) := of_decide_eq_true hall
-    have heq : m - 1 + 1 = m := by omega
-    rwa [heq] at hpos
+    intro m hm hb
+    rw [Nat.add_zero, ← List.count_pos_iff, ht]
+    have hpos : 0 < readAt 9 t (m-1+1) :=
+      of_decide_eq_true (List.all_eq_true.mp h (m-1) (List.mem_range.mpr (by omega)))
+    rwa [Nat.sub_add_cancel hm] at hpos
   | succ n ih =>
-    intro k t hwf hcnt hchk m hm hm184
-    simp only [checkFrom, Bool.and_eq_true] at hchk
-    have hbound := allLt512_spec t 512 hchk.1
-    have hstep_wf : WF 9 (stepFold t 512 t) := WF_stepFold t t 512 hwf
-    have hstep_cnt : ∀ y, (stage (k + 1)).count y = tget 9 (stepFold t 512 t) y := by
-      intro y
-      rw [stage, List.count_append, hcnt y, count_nextSegment_eq _ t hwf hcnt y,
-        tget_stepFold t t 512 y (le_refl _) hwf hbound]
-    have hres := ih (k + 1) (stepFold t 512 t) hstep_wf hstep_cnt hchk.2 m hm hm184
-    have heq : k + 1 + n = k + (n + 1) := by omega
-    rwa [heq] at hres
-
-private lemma check69_true : checkFrom 69 (tinc 9 .empty 5) = true := by
-  decide +kernel
+    simp only [checkStages, Bool.and_eq_true, List.all_eq_true, List.mem_range,
+      decide_eq_true_eq] at h
+    obtain ⟨hc,hs⟩ := advance _ _ b (by omega) ht hx h.1
+    rw [show k + (n+1) = k+1+n by omega]
+    exact ih (k+1) (b+4) (scan t b t) (by omega) hc hs h.2
 
 theorem OMA.solution : OMA.R_oeis_a055183_R1.H1 := by
-  intro m hm hm184
-  refine ⟨69, ?_⟩
-  have hwf0 : WF 9 (tinc 9 .empty 5) := WF_tinc 9 .empty 5 trivial
-  have hcnt0 : ∀ y, (stage 0).count y = tget 9 (tinc 9 .empty 5) y := by
-    intro y
-    rw [tget_tinc 9 .empty 5 y trivial (by decide)]
-    by_cases h5 : 5 = y <;> simp [stage, tget, h5]
-  simpa using checkFrom_sound 69 0 (tinc 9 .empty 5) hwf0 hcnt0 check69_true m hm hm184
+  have init (i : ℕ) : (stage 0).count i = readAt 9 (bump 9 (blank 9) 5) i := by
+    rw [read_bump _ _ _ (by decide), zeroes]
+    by_cases h : 5 = i <;> simp [stage, h]
+  exact fun m hm hb => ⟨69, verified 69 0 6 _ (by decide) init (by simp [stage]) cert m hm hb⟩

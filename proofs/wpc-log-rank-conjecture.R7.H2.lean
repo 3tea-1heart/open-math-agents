@@ -10,294 +10,94 @@ import OMAReductions.R_wpc_log_rank_conjecture_R7
 -- (resp. columns); if neither can, f = 0. Depth (b+1)(2b+2).
 
 
+section
+
 open OMA.S_wpc_log_rank_conjecture
 
-namespace AUYAux
-
-variable {X Y : Type}
-
-theorem aliceSend {α : Type} [DecidableEq α] (D : ℕ) (P : α → Protocol X Y)
-    (hP : ∀ a, (P a).depth ≤ D) (g : X → α) :
-    ∀ (k : ℕ) (S : Finset α), S.card ≤ 2 ^ k →
-      ∃ Q : Protocol X Y, Q.depth ≤ k + D ∧
-        ∀ x y, g x ∈ S → Q.eval x y = (P (g x)).eval x y := by
-  intro k
-  induction k with
-  | zero =>
-    intro S hS
-    rcases S.eq_empty_or_nonempty with hE | ⟨s, hs⟩
-    · refine ⟨Protocol.leaf true, by simp [Protocol.depth], ?_⟩
-      intro x y hx
-      simp [hE] at hx
-    · refine ⟨P s, by simpa using hP s, ?_⟩
-      intro x y hx
-      have := Finset.card_le_one.mp (by simpa using hS) _ hx _ hs
-      rw [this]
-  | succ k ih =>
-    intro S hS
-    obtain ⟨S1, hS1, hc1⟩ :=
-      Finset.exists_subset_card_eq (show min S.card (2 ^ k) ≤ S.card from min_le_left _ _)
-    have h1 : S1.card ≤ 2 ^ k := by rw [hc1]; exact min_le_right _ _
-    have h2 : (S \ S1).card ≤ 2 ^ k := by
-      have := Finset.card_sdiff_add_card_eq_card hS1
-      rw [pow_succ] at hS
-      omega
-    obtain ⟨Q1, hd1, he1⟩ := ih S1 h1
-    obtain ⟨Q2, hd2, he2⟩ := ih (S \ S1) h2
-    refine ⟨Protocol.alice (fun x => decide (g x ∈ S1)) Q2 Q1, ?_, ?_⟩
-    · simp only [Protocol.depth]; omega
-    · intro x y hx
-      simp only [Protocol.eval]
-      by_cases h : g x ∈ S1
-      · simp [h, he1 x y h]
-      · simp only [h, decide_false]
-        exact he2 x y (Finset.mem_sdiff.mpr ⟨hx, h⟩)
-
-theorem bobSend {α : Type} [DecidableEq α] (D : ℕ) (P : α → Protocol X Y)
-    (hP : ∀ a, (P a).depth ≤ D) (g : Y → α) :
-    ∀ (k : ℕ) (S : Finset α), S.card ≤ 2 ^ k →
-      ∃ Q : Protocol X Y, Q.depth ≤ k + D ∧
-        ∀ x y, g y ∈ S → Q.eval x y = (P (g y)).eval x y := by
-  intro k
-  induction k with
-  | zero =>
-    intro S hS
-    rcases S.eq_empty_or_nonempty with hE | ⟨s, hs⟩
-    · refine ⟨Protocol.leaf true, by simp [Protocol.depth], ?_⟩
-      intro x y hx
-      simp [hE] at hx
-    · refine ⟨P s, by simpa using hP s, ?_⟩
-      intro x y hx
-      have := Finset.card_le_one.mp (by simpa using hS) _ hx _ hs
-      rw [this]
-  | succ k ih =>
-    intro S hS
-    obtain ⟨S1, hS1, hc1⟩ :=
-      Finset.exists_subset_card_eq (show min S.card (2 ^ k) ≤ S.card from min_le_left _ _)
-    have h1 : S1.card ≤ 2 ^ k := by rw [hc1]; exact min_le_right _ _
-    have h2 : (S \ S1).card ≤ 2 ^ k := by
-      have := Finset.card_sdiff_add_card_eq_card hS1
-      rw [pow_succ] at hS
-      omega
-    obtain ⟨Q1, hd1, he1⟩ := ih S1 h1
-    obtain ⟨Q2, hd2, he2⟩ := ih (S \ S1) h2
-    refine ⟨Protocol.bob (fun y => decide (g y ∈ S1)) Q2 Q1, ?_, ?_⟩
-    · simp only [Protocol.depth]; omega
-    · intro x y hx
-      simp only [Protocol.eval]
-      by_cases h : g y ∈ S1
-      · simp [h, he1 x y h]
-      · simp only [h, decide_false]
-        exact he2 x y (Finset.mem_sdiff.mpr ⟨hx, h⟩)
-
-theorem msgCard {R : Type} [DecidableEq R] (W : Finset R) (b : ℕ) (hW : W.card ≤ 2 ^ b) :
-    (insert none (W.image some)).card ≤ 2 ^ (b + 1) := by
-  have := Finset.card_insert_le (none : Option R) (W.image some)
-  have h2 := Finset.card_image_le (s := W) (f := (some : R → Option R))
-  rw [pow_succ]
-  have : 1 ≤ 2 ^ b := Nat.one_le_two_pow
-  omega
-
-theorem halving [DecidableEq X] [DecidableEq Y] (f : X → Y → Bool) (b : ℕ)
-    (W Z : Finset (Finset X × Finset Y))
-    (hW : ∀ S ∈ W, ∀ x ∈ S.1, ∀ y ∈ S.2, f x y = true)
-    (hWc : ∀ x y, f x y = true → ∃ S ∈ W, x ∈ S.1 ∧ y ∈ S.2)
-    (hZ : ∀ R ∈ Z, ∀ x ∈ R.1, ∀ y ∈ R.2, f x y = false)
-    (hcard : W.card ≤ 2 ^ b) :
-    ∀ n : ℕ, ∀ Z' ⊆ Z, Z'.card < 2 ^ n →
-      ∃ P : Protocol X Y, P.depth ≤ n * (2 * b + 2) ∧
-        ∀ x y, (f x y = false → ∃ R ∈ Z', x ∈ R.1 ∧ y ∈ R.2) → P.eval x y = f x y := by
+-- One message of the player who sees `π x y` and owns the nodes `N`: the index of the first
+-- `r ∈ W` with `p`, sent bit by bit (`b + 1` bits); then `C r`, or `F` if there is none.
+theorem auy_send {X Y Z R : Type} (π : X → Y → Z)
+    (N : (Z → Bool) → Protocol X Y → Protocol X Y → Protocol X Y)
+    (hN : ∀ a p q, (N a p q).depth = max p.depth q.depth + 1 ∧
+      ∀ x y, (N a p q).eval x y = if a (π x y) then q.eval x y else p.eval x y)
+    (W : List R) (p : Z → R → Prop) (b D : ℕ) (hW : W.length ≤ 2 ^ b)
+    (F : Protocol X Y) (C : R → Protocol X Y) (hF : F.depth ≤ D) (hC : ∀ r, (C r).depth ≤ D) :
+    ∃ Q : Protocol X Y, Q.depth ≤ b + 1 + D ∧ ∀ x y t,
+      (∀ r, p (π x y) r → (C r).eval x y = t) →
+        ((∀ r ∈ W, ¬p (π x y) r) → F.eval x y = t) → Q.eval x y = t := by
   classical
-  intro n
-  induction n with
-  | zero =>
-    intro Z' _ hc
-    have hz : Z' = ∅ := Finset.card_eq_zero.mp (by simpa using hc)
-    refine ⟨Protocol.leaf true, by simp [Protocol.depth], ?_⟩
-    intro x y hinv
-    simp only [Protocol.eval]
-    by_contra hne
-    have hf : f x y = false := by simpa using Ne.symm hne
-    obtain ⟨R, hR, _⟩ := hinv hf
-    simp [hz] at hR
-  | succ n ih =>
-    intro Z' hZ' hc
-    -- the row- and column-meeting parts of Z'
-    have key : ∀ S ∈ W, ∀ Q ∈ Z', ¬ Disjoint S.1 Q.1 → Disjoint S.2 Q.2 := by
-      intro S hS Q hQ h1
-      rw [Finset.not_disjoint_iff] at h1
-      obtain ⟨x', hx'1, hx'2⟩ := h1
-      rw [Finset.disjoint_left]
-      intro y' hy'1 hy'2
-      have e1 := hW S hS x' hx'1 y' hy'1
-      have e2 := hZ Q (hZ' hQ) x' hx'2 y' hy'2
-      rw [e1] at e2
-      exact absurd e2 (by decide)
-    have split : ∀ S ∈ W,
-        2 * (Z'.filter (fun Q => ¬ Disjoint S.1 Q.1)).card ≤ Z'.card ∨
-        2 * (Z'.filter (fun Q => ¬ Disjoint S.2 Q.2)).card ≤ Z'.card := by
-      intro S hS
-      have hd : Disjoint (Z'.filter (fun Q => ¬ Disjoint S.1 Q.1))
-          (Z'.filter (fun Q => ¬ Disjoint S.2 Q.2)) := by
-        rw [Finset.disjoint_filter]
-        intro Q hQ h1 h2
-        exact h2 (key S hS Q hQ h1)
-      have hu := Finset.card_union_of_disjoint hd
-      have hsub : Z'.filter (fun Q => ¬ Disjoint S.1 Q.1) ∪
-          Z'.filter (fun Q => ¬ Disjoint S.2 Q.2) ⊆ Z' := by
-        intro Q hQ
-        rcases Finset.mem_union.mp hQ with h | h <;> exact (Finset.mem_filter.mp h).1
-      have := Finset.card_le_card hsub
-      omega
-    -- continuations
-    have hA : ∀ R : Finset X × Finset Y, ∃ P : Protocol X Y, P.depth ≤ n * (2 * b + 2) ∧
-        (2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card →
-          ∀ x y, (f x y = false →
-            ∃ Q ∈ Z'.filter (fun Q => ¬ Disjoint R.1 Q.1), x ∈ Q.1 ∧ y ∈ Q.2) →
-            P.eval x y = f x y) := by
-      intro R
-      by_cases hR : 2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card
-      · obtain ⟨P, hP1, hP2⟩ := ih (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1))
-          ((Finset.filter_subset _ _).trans hZ') (by rw [pow_succ] at hc; omega)
-        exact ⟨P, hP1, fun _ => hP2⟩
-      · exact ⟨Protocol.leaf true, by simp [Protocol.depth], fun h => absurd h hR⟩
-    have hB : ∀ R : Finset X × Finset Y, ∃ P : Protocol X Y, P.depth ≤ n * (2 * b + 2) ∧
-        (2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card →
-          ∀ x y, (f x y = false →
-            ∃ Q ∈ Z'.filter (fun Q => ¬ Disjoint R.2 Q.2), x ∈ Q.1 ∧ y ∈ Q.2) →
-            P.eval x y = f x y) := by
-      intro R
-      by_cases hR : 2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card
-      · obtain ⟨P, hP1, hP2⟩ := ih (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2))
-          ((Finset.filter_subset _ _).trans hZ') (by rw [pow_succ] at hc; omega)
-        exact ⟨P, hP1, fun _ => hP2⟩
-      · exact ⟨Protocol.leaf true, by simp [Protocol.depth], fun h => absurd h hR⟩
-    choose PA hPAd hPAe using hA
-    choose PB hPBd hPBe using hB
-    -- choice functions
-    obtain ⟨ga, hga1, hga2⟩ : ∃ ga : X → Option (Finset X × Finset Y),
-        (∀ x R, ga x = some R → R ∈ W ∧ x ∈ R.1 ∧
-          2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card) ∧
-        (∀ x, ga x = none → ∀ R ∈ W, x ∈ R.1 →
-          ¬ 2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card) := by
-      refine ⟨fun x => if h : ∃ R, R ∈ W ∧ x ∈ R.1 ∧
-          2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card
-          then some h.choose else none, ?_, ?_⟩
-      · intro x R hx
-        by_cases h : ∃ R, R ∈ W ∧ x ∈ R.1 ∧
-            2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card
-        · dsimp only at hx
-          rw [dif_pos h] at hx
-          cases hx
-          exact h.choose_spec
-        · dsimp only at hx; rw [dif_neg h] at hx; cases hx
-      · intro x hx R hR hxR hle
-        by_cases h : ∃ R, R ∈ W ∧ x ∈ R.1 ∧
-            2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card
-        · dsimp only at hx; rw [dif_pos h] at hx; cases hx
-        · exact h ⟨R, hR, hxR, hle⟩
-    obtain ⟨gb, hgb1, hgb2⟩ : ∃ gb : Y → Option (Finset X × Finset Y),
-        (∀ y R, gb y = some R → R ∈ W ∧ y ∈ R.2 ∧
-          2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card) ∧
-        (∀ y, gb y = none → ∀ R ∈ W, y ∈ R.2 →
-          ¬ 2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card) := by
-      refine ⟨fun y => if h : ∃ R, R ∈ W ∧ y ∈ R.2 ∧
-          2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card
-          then some h.choose else none, ?_, ?_⟩
-      · intro y R hy
-        by_cases h : ∃ R, R ∈ W ∧ y ∈ R.2 ∧
-            2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card
-        · dsimp only at hy
-          rw [dif_pos h] at hy
-          cases hy
-          exact h.choose_spec
-        · dsimp only at hy; rw [dif_neg h] at hy; cases hy
-      · intro y hy R hR hyR hle
-        by_cases h : ∃ R, R ∈ W ∧ y ∈ R.2 ∧
-            2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card
-        · dsimp only at hy; rw [dif_pos h] at hy; cases hy
-        · exact h ⟨R, hR, hyR, hle⟩
-    have hmsg := msgCard W b hcard
-    -- Bob's stage
-    let PB' : Option (Finset X × Finset Y) → Protocol X Y := fun o =>
-      match o with
-      | none => Protocol.leaf false
-      | some R => PB R
-    have hPB'd : ∀ o, (PB' o).depth ≤ n * (2 * b + 2) := by
-      intro o; cases o with
-      | none => simp [PB', Protocol.depth]
-      | some R => exact hPBd R
-    obtain ⟨QB, hQBd, hQBe⟩ := bobSend (n * (2 * b + 2)) PB' hPB'd gb (b + 1) _ hmsg
-    have hgbS : ∀ y, gb y ∈ insert none (W.image some) := by
-      intro y
-      rcases h : gb y with _ | R
-      · simp
-      · simp only [Finset.mem_insert, reduceCtorEq, Finset.mem_image, Option.some.injEq,
-          exists_eq_right, false_or]
-        exact (hgb1 y R h).1
-    have hgaS : ∀ x, ga x ∈ insert none (W.image some) := by
-      intro x
-      rcases h : ga x with _ | R
-      · simp
-      · simp only [Finset.mem_insert, reduceCtorEq, Finset.mem_image, Option.some.injEq,
-          exists_eq_right, false_or]
-        exact (hga1 x R h).1
-    -- Alice's stage
-    let PA' : Option (Finset X × Finset Y) → Protocol X Y := fun o =>
-      match o with
-      | none => QB
-      | some R => PA R
-    have hPA'd : ∀ o, (PA' o).depth ≤ (b + 1) + n * (2 * b + 2) := by
-      intro o; cases o with
-      | none => exact hQBd
-      | some R => have := hPAd R; simp only [PA']; omega
-    obtain ⟨QA, hQAd, hQAe⟩ := aliceSend ((b + 1) + n * (2 * b + 2)) PA' hPA'd ga (b + 1) _ hmsg
-    refine ⟨QA, by rw [Nat.succ_mul]; omega, ?_⟩
-    intro x y hinv
-    rw [hQAe x y (hgaS x)]
-    rcases hA' : ga x with _ | R
-    · simp only [PA']
-      rw [hQBe x y (hgbS y)]
-      rcases hB' : gb y with _ | R
-      · simp only [PB', Protocol.eval]
-        by_contra hne
-        have hf : f x y = true := by simpa using Ne.symm hne
-        obtain ⟨S, hS, hxS, hyS⟩ := hWc x y hf
-        rcases split S hS with h | h
-        · exact hga2 x hA' S hS hxS h
-        · exact hgb2 y hB' S hS hyS h
-      · simp only [PB']
-        obtain ⟨_, hyR, hle⟩ := hgb1 y R hB'
-        refine hPBe R hle x y ?_
-        intro hf
-        obtain ⟨Q, hQ, hxQ, hyQ⟩ := hinv hf
-        refine ⟨Q, Finset.mem_filter.mpr ⟨hQ, ?_⟩, hxQ, hyQ⟩
-        rw [Finset.not_disjoint_iff]; exact ⟨y, hyR, hyQ⟩
-    · simp only [PA']
-      obtain ⟨_, hxR, hle⟩ := hga1 x R hA'
-      refine hPAe R hle x y ?_
-      intro hf
-      obtain ⟨Q, hQ, hxQ, hyQ⟩ := hinv hf
-      refine ⟨Q, Finset.mem_filter.mpr ⟨hQ, ?_⟩, hxQ, hyQ⟩
-      rw [Finset.not_disjoint_iff]; exact ⟨x, hxR, hxQ⟩
-
-theorem auy (X Y : Type) [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
-    (f : X → Y → Bool) (b : ℕ) (W Z : Finset (Finset X × Finset Y))
-    (hW : ∀ S ∈ W, ∀ x ∈ S.1, ∀ y ∈ S.2, f x y = true)
-    (hWc : ∀ x y, f x y = true → ∃ S ∈ W, x ∈ S.1 ∧ y ∈ S.2)
-    (hZ : ∀ R ∈ Z, ∀ x ∈ R.1, ∀ y ∈ R.2, f x y = false)
-    (hZc : ∀ x y, f x y = false → ∃ R ∈ Z, x ∈ R.1 ∧ y ∈ R.2)
-    (hWb : W.card ≤ 2 ^ b) (hZb : Z.card ≤ 2 ^ b) :
-    commComplexity f ≤ 9 * (b + 2) ^ 2 := by
-  obtain ⟨P, hd, he⟩ := halving f b W Z hW hWc hZ hWb (b + 1) Z subset_rfl
-    (by rw [pow_succ]; have : 1 ≤ 2 ^ b := Nat.one_le_two_pow; omega)
-  have h1 : commComplexity f ≤ P.depth :=
-    Nat.sInf_le ⟨P, rfl, fun x y => he x y (hZc x y)⟩
-  have h2 : (b + 1) * (2 * b + 2) ≤ 9 * (b + 2) ^ 2 := by nlinarith
-  omega
-
-end AUYAux
+  have key : ∀ (g : Z → ℕ) k (h : ℕ → Protocol X Y), (∀ i, (h i).depth ≤ D) →
+      ∃ Q : Protocol X Y, Q.depth ≤ k + D ∧ ∀ x y, Q.eval x y = (h (g (π x y) % 2 ^ k)).eval x y := by
+    intro g k
+    induction k with
+    | zero => exact fun h hh => ⟨h 0, by simp [hh], by simp [Nat.mod_one]⟩
+    | succ k ih =>
+      intro h hh
+      obtain ⟨P, h1, e1⟩ := ih h hh
+      obtain ⟨Q, h2, e2⟩ := ih (fun i => h (i + 2 ^ k)) fun i => hh _
+      refine ⟨N (g · / 2 ^ k % 2 = 1) P Q, by rw [(hN _ _ _).1]; omega, fun x y => ?_⟩
+      rw [(hN _ _ _).2, Nat.mod_pow_succ]
+      obtain h0 | h0 := Nat.mod_two_eq_zero_or_one (g (π x y) / 2 ^ k) <;> simp [h0, e1, e2]
+  obtain ⟨Q, hQ, e⟩ := key (fun z => W.findIdx (p z ·)) (b + 1) (fun i => W[i]?.elim F C)
+    fun i => by cases W[i]? <;> simp [*]
+  refine ⟨Q, hQ, fun x y t h1 h2 => ?_⟩
+  simp only [e, Nat.mod_eq_of_lt ((List.findIdx_le_length.trans hW).trans_lt
+    (Nat.pow_lt_pow_succ one_lt_two)), ← List.find?_eq_getElem?_findIdx]
+  rcases h : W.find? (p (π x y) ·) with _ | r
+  · exact h2 (by simpa using h)
+  · exact h1 r (by simpa using List.find?_some h)
 
 theorem OMA.solution : OMA.R_wpc_log_rank_conjecture_R7.H2 := by
   intro X Y _ _ _ _ f b W Z hW hWc hZ hZc hWb hZb
-  exact AUYAux.auy X Y f b W Z hW hWc hZ hZc hWb hZb
+  have main : ∀ n, ∀ Z' ⊆ Z, ∃ P : Protocol X Y, P.depth ≤ n * (2 * b + 2) ∧
+      (Z'.card < 2 ^ n → ∀ x y, (f x y = false → ∃ R ∈ Z', x ∈ R.1 ∧ y ∈ R.2) →
+        P.eval x y = f x y) := by
+    intro n
+    induction n with
+    | zero =>
+      intro Z' _
+      refine ⟨.leaf true, bot_le, fun hc x y hinv => ?_⟩
+      cases hf : f x y
+      · obtain ⟨R, hR, -⟩ := hinv hf
+        simp_all
+      · rfl
+    | succ n ih =>
+      intro Z' hZ'
+      choose C hCd hCe using ih
+      let A (R : Finset X × Finset Y) := Z'.filter (∃ a ∈ R.1, a ∈ ·.1)
+      let B (R : Finset X × Finset Y) := Z'.filter (∃ a ∈ R.2, a ∈ ·.2)
+      obtain ⟨QB, hQBd, hQBe⟩ := auy_send (fun _ => id) .bob
+        (fun _ _ _ => ⟨rfl, fun _ _ => rfl⟩) W.toList (fun y R => y ∈ R.2 ∧ 2 * (B R).card ≤ Z'.card)
+        b _ (by simpa) (.leaf false)
+        (fun R => C (B R) ((Z'.filter_subset _).trans hZ')) bot_le (fun R => hCd _ _)
+      obtain ⟨QA, hQAd, hQAe⟩ := auy_send (fun x _ => x) .alice
+        (fun _ _ _ => ⟨rfl, fun _ _ => rfl⟩) W.toList (fun x R => x ∈ R.1 ∧ 2 * (A R).card ≤ Z'.card)
+        b _ (by simpa) QB
+        (fun R => C (A R) ((Z'.filter_subset _).trans hZ')) hQBd
+        (fun R => le_add_left (hCd _ _))
+      refine ⟨QA, by linarith, fun hc x y hinv => ?_⟩
+      rw [pow_succ] at hc
+      have go : ∀ T (hT : T ⊆ Z), 2 * T.card ≤ Z'.card →
+          (∀ Q ∈ Z', x ∈ Q.1 → y ∈ Q.2 → Q ∈ T) → (C T hT).eval x y = f x y :=
+        fun T hT h H => hCe T hT (by omega) x y fun hf =>
+          let ⟨Q, hQ, hx, hy⟩ := hinv hf
+          ⟨Q, H Q hQ hx hy, hx, hy⟩
+      refine hQAe _ _ _ (fun R ⟨hx, h⟩ => go _ _ h fun Q hQ hQx _ => Finset.mem_filter.2
+        ⟨hQ, x, hx, hQx⟩) fun hnA => ?_
+      refine hQBe _ _ _ (fun R ⟨hy, h⟩ => go _ _ h fun Q hQ _ hQy => Finset.mem_filter.2
+        ⟨hQ, y, hy, hQy⟩) fun hnB => ?_
+      cases hf : f x y
+      · rfl
+      obtain ⟨S, hS, hxS, hyS⟩ := hWc x y hf
+      have : (A S).card + (B S).card ≤ Z'.card := by
+        rw [← Finset.card_union_of_disjoint]
+        · exact Finset.card_le_card (sup_le (Z'.filter_subset _) (Z'.filter_subset _))
+        · exact Finset.disjoint_filter.2 fun Q hQ ⟨x, hx, hx'⟩ ⟨y, hy, hy'⟩ =>
+            Bool.false_ne_true ((hZ Q (hZ' hQ) x hx' y hy').symm.trans (hW S hS x hx y hy))
+      have hS' := Finset.mem_toList.2 hS
+      exact (hnA S hS' ⟨hxS, not_not.1 fun h => hnB S hS' ⟨hyS, by omega⟩⟩).elim
+  obtain ⟨P, hd, he⟩ := main (b + 1) Z subset_rfl
+  exact le_trans (Nat.sInf_le ⟨P, rfl, fun x y =>
+    he (hZb.trans_lt (Nat.pow_lt_pow_succ one_lt_two)) x y (hZc x y)⟩) (hd.trans (by nlinarith))
+
+end

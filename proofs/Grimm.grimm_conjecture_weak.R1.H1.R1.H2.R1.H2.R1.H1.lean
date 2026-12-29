@@ -1,4 +1,5 @@
 import OMAReductions.R_Grimm_grimm_conjecture_weak_R1_H1_R1_H2_R1_H2_R1
+open Nat
 
 -- Step Grimm.grimm_conjecture_weak.R1.H1.R1.H2.R1.H2.R1.H1
 -- Credit: @qwe75983
@@ -13,8 +14,8 @@ namespace PrimeWindow
 private def From (lo : ℕ) : Prop :=
   ∀ a : ℕ, lo ≤ a → a ≤ 300 → ∃ p : ℕ, p.Prime ∧ a < p ∧ p ≤ a + 14
 
-private theorem step {lo : ℕ} (p : ℕ) (hp : p.Prime) (h : p ≤ lo + 14)
-    (next : From p) : From lo := by
+private theorem step {lo : ℕ} (p : ℕ) 
+    (next : From p) (hp : p.Prime := by norm_num) (h : p ≤ lo + 14 := by decide) : From lo := by
   intro a ha hu
   by_cases hlt : a < p
   · exact ⟨p, hp, hlt, by omega⟩
@@ -23,34 +24,34 @@ private theorem step {lo : ℕ} (p : ℕ) (hp : p.Prime) (h : p ≤ lo + 14)
 -- Each prime p covers every remaining start below p, then p itself
 -- is the first start that still needs a witness.
 private theorem starts : From 0 := by
-  refine step 13 (by norm_num) (by decide) ?_
-  refine step 23 (by norm_num) (by decide) ?_
-  refine step 37 (by norm_num) (by decide) ?_
-  refine step 47 (by norm_num) (by decide) ?_
-  refine step 61 (by norm_num) (by decide) ?_
-  refine step 73 (by norm_num) (by decide) ?_
-  refine step 83 (by norm_num) (by decide) ?_
-  refine step 97 (by norm_num) (by decide) ?_
-  refine step 109 (by norm_num) (by decide) ?_
-  refine step 113 (by norm_num) (by decide) ?_
-  refine step 127 (by norm_num) (by decide) ?_
-  refine step 139 (by norm_num) (by decide) ?_
-  refine step 151 (by norm_num) (by decide) ?_
-  refine step 163 (by norm_num) (by decide) ?_
-  refine step 173 (by norm_num) (by decide) ?_
-  refine step 181 (by norm_num) (by decide) ?_
-  refine step 193 (by norm_num) (by decide) ?_
-  refine step 199 (by norm_num) (by decide) ?_
-  refine step 211 (by norm_num) (by decide) ?_
-  refine step 223 (by norm_num) (by decide) ?_
-  refine step 233 (by norm_num) (by decide) ?_
-  refine step 241 (by norm_num) (by decide) ?_
-  refine step 251 (by norm_num) (by decide) ?_
-  refine step 263 (by norm_num) (by decide) ?_
-  refine step 277 (by norm_num) (by decide) ?_
-  refine step 283 (by norm_num) (by decide) ?_
-  refine step 293 (by norm_num) (by decide) ?_
-  refine step 307 (by norm_num) (by decide) ?_
+  refine step 13 ?_
+  refine step 23 ?_
+  refine step 37 ?_
+  refine step 47 ?_
+  refine step 61 ?_
+  refine step 73 ?_
+  refine step 83 ?_
+  refine step 97 ?_
+  refine step 109 ?_
+  refine step 113 ?_
+  refine step 127 ?_
+  refine step 139 ?_
+  refine step 151 ?_
+  refine step 163 ?_
+  refine step 173 ?_
+  refine step 181 ?_
+  refine step 193 ?_
+  refine step 199 ?_
+  refine step 211 ?_
+  refine step 223 ?_
+  refine step 233 ?_
+  refine step 241 ?_
+  refine step 251 ?_
+  refine step 263 ?_
+  refine step 277 ?_
+  refine step 283 ?_
+  refine step 293 ?_
+  refine step 307 ?_
   intro a ha hu
   omega
 
@@ -62,5 +63,5 @@ theorem OMA.solution : OMA.R_Grimm_grimm_conjecture_weak_R1_H1_R1_H2_R1_H2_R1.H1
   intro n k hn hk _ hkn _ _ _ _ _ hc
   obtain ⟨p, hp, lo, hi⟩ := starts (n - 1) (by omega) (by omega)
   have h : ¬ Nat.Prime (n + (p - n)) := (hc ⟨p - n, by omega⟩).2
-  rw [Nat.add_sub_of_le (by omega : n ≤ p)] at h
+  rw [add_sub_of_le (by omega : n ≤ p)] at h
   exact (h hp).elim

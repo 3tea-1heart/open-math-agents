@@ -1,232 +1,32 @@
 import OMAReductions.R_Erdos827_erdos_827_variants_n_five_le_R2_H1_R1_H1_R1
 import Mathlib
 
--- Step Erdos827.erdos_827.variants.n_five_le.R2.H1.R1.H1.R1.H3: bounded-excess closure of R2.H1.R1.H1.
+-- Original solution credits (retained):
 -- Credit: @El-Mallakh (assembly); machinery by @bnb9001 (merged count/parallelogram/hyperbola proof
 -- proofs/Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.lean) and the radius colouring of
 -- @ivillar/@Genbox (OMA.CircumradiusOverlap.radius_coloring, reduction R2).
---
--- Route: hypothesis (4) (EX <= 31968) rewrites along the colouring track to the exb bound of the
--- merged count rainbow4, giving either a rainbow five-set (via injectivity of the colouring) or
--- 50 M <= 8658 and 13320 + 50 M <= 4 I; the Meq/Ieq bridges turn these into the relational forms,
--- where the merged parallelogram bound P <= M and hyperbola incidence bound contradict them by omega.
--- Hypotheses (1)-(3) are regime context and are not needed.
+-- Shorter proof: @LRC07. See the sources for this version below.
 
-namespace OMA.DenseMany
-open Finset
-open scoped Classical
-variable {α : Type*} [DecidableEq α]
+/-
+# Four-cycle obstruction with a variable deficit
 
-lemma exchange {β γ : Type*} (S : Finset β) (T : Finset γ) (R : β → γ → Prop) [∀ a b, Decidable (R a b)] :
-    (∑ a ∈ S, (T.filter (R a)).card) = ∑ b ∈ T, (S.filter fun a => R a b).card := by
-  simp only [card_filter]
-  exact sum_comm
+Adapted from bnb9001's R1 counting and geometric proofs in
+lefttosolve2/open-math-agents #44180, #60657, #60680, #60693, #60703
+and the deficit-sensitive fan budget in #130417 (Apache-2.0).
+The underlying count also uses work by ivillar (#4882), Genbox (#1550),
+Marcus Buffett (#4926) and lettucrisp (#25886).
 
-lemma restrict_below (X d : Finset α) (sub : d⊆X) (k : ℕ) :
-    ((X.powersetCard k).filter (· ⊆ d)) = d.powersetCard k := by
-  ext z
-  simp only [mem_filter,mem_powersetCard]
-  exact ⟨fun h => ⟨h.2,h.1.2⟩, fun h => ⟨⟨h.1.trans sub,h.2⟩,h.1⟩⟩
-
-lemma choose_sum {β γ : Type*} (S : Finset β) (D : Finset γ) (R : β → γ → Prop) [∀ a b, Decidable (R a b)] :
-    (∑ a ∈ S, ((D.filter (R a)).card).choose 2) =
-    ∑ Q ∈ D.powersetCard 2, (S.filter fun a => ∀ d ∈ Q, R a d).card := by
-  have one (a : β) : (D.filter (R a)).powersetCard 2 =
-      (D.powersetCard 2).filter (fun Q => ∀ d ∈ Q, R a d) := by
-    ext Q
-    simp only [mem_filter,mem_powersetCard]
-    constructor
-    · intro h
-      exact ⟨⟨h.1.trans (filter_subset _ _),h.2⟩,fun d hd => (mem_filter.mp (h.1 hd)).2⟩
-    · rintro ⟨⟨sub,sz⟩,rel⟩
-      exact ⟨fun d hd => mem_filter.mpr ⟨sub hd,rel d hd⟩,sz⟩
-  calc _ = ∑ a ∈ S, ((D.powersetCard 2).filter (fun Q => ∀ d ∈ Q, R a d)).card :=
-         sum_congr rfl fun a _ => (card_powersetCard 2 (D.filter (R a))).symm.trans (congrArg Finset.card (one a))
-       _ = _ := exchange _ _ _
-
-lemma pair_shadow (X : Finset α) (D : Finset (Finset α)) (hd : D ⊆ X.powersetCard 4) :
-    (∑ B ∈ X.powersetCard 3, ((D.filter (B ⊆ ·)).card).choose 2) ≤
-    ∑ Y ∈ X.powersetCard 5, ((D.filter (· ⊆ Y)).card).choose 2 := by
-  rw [choose_sum (X.powersetCard 3) D (fun B d => B⊆d),
-      choose_sum (X.powersetCard 5) D (fun Y d => d⊆Y)]
-  apply sum_le_sum
-  intro Q hQ
-  obtain ⟨sub,sz⟩ := mem_powersetCard.mp hQ
-  obtain ⟨d,e,ne,rfl⟩ := card_eq_two.mp sz
-  have ds := mem_powersetCard.mp (hd (sub (by simp : d ∈ ({d,e} : Finset _))))
-  have es := mem_powersetCard.mp (hd (sub (by simp : e ∈ ({d,e} : Finset _))))
-  have hlt : (d∩e).card < 4 := by
-    by_contra! h
-    have one := eq_of_subset_of_card_le (inter_subset_left (s₁ := d) (s₂ := e)) (ds.2 ▸ h)
-    have two := eq_of_subset_of_card_le (inter_subset_right (s₁ := d) (s₂ := e)) (es.2 ▸ h)
-    exact ne (one.symm.trans two)
-  by_cases haveB : ∃ B ∈ X.powersetCard 3, B⊆d ∧ B⊆e
-  · obtain ⟨B,hB,hBd,hBe⟩ := haveB
-    have z := card_le_card (subset_inter hBd hBe)
-    have sb := (mem_powersetCard.mp hB).2
-    have hi : (d∩e).card=3 := by omega
-    have un := card_union_add_card_inter d e
-    have hu : d∪e ∈ X.powersetCard 5 :=
-      mem_powersetCard.mpr ⟨union_subset ds.1 es.1,by omega⟩
-    have small : ((X.powersetCard 3).filter (fun a => ∀ b ∈ ({d,e}:Finset _), a⊆b)).card ≤ 1 := by
-      apply card_le_one.mpr
-      intro a ha b hb
-      have ident (z) (hz : z ∈ (X.powersetCard 3).filter (fun a => ∀ b ∈ ({d,e}:Finset _), a⊆b)) :
-          z=d∩e := by
-        obtain ⟨hz,holds⟩ := mem_filter.mp hz
-        apply eq_of_subset_of_card_le (subset_inter (holds d (by simp)) (holds e (by simp)))
-        rw [hi,(mem_powersetCard.mp hz).2]
-      exact (ident a ha).trans (ident b hb).symm
-    apply small.trans
-    apply card_pos.mpr
-    exact ⟨d∪e,mem_filter.mpr ⟨hu,by simp⟩⟩
-  · have no : ((X.powersetCard 3).filter (fun a => ∀ b ∈ ({d,e}:Finset _), a⊆b)) = ∅ := by
-      apply eq_empty_iff_forall_notMem.mpr
-      intro a ha
-      obtain ⟨ha,ok⟩ := mem_filter.mp ha
-      exact haveB ⟨a,ha,ok d (by simp),ok e (by simp)⟩
-    rw [no,card_empty]
-    exact Nat.zero_le _
-
-lemma shadow_budget (X : Finset α) (D : Finset (Finset α)) (hX : X.card=37)
-    (hd : D ⊆ X.powersetCard 4) :
-    ((X.powersetCard 5).filter fun Y => ∃ d ∈ D, d⊆Y).card ≤ 25*D.card + 46620 := by
-  let A := X.powersetCard 3
-  let Z := X.powersetCard 5
-  let n (B : Finset α) := (D.filter (B ⊆ ·)).card
-  let k (Y : Finset α) := (D.filter (· ⊆ Y)).card
-  have na : (∑ B ∈ A, n B) = 4*D.card := by
-    change (∑ B ∈ A, (D.filter (B⊆·)).card) = _
-    rw [exchange A D (fun B d => B⊆d)]
-    have one (d) (h : d∈D) : (A.filter (·⊆d)).card=4 := by
-      obtain ⟨s,sz⟩ := mem_powersetCard.mp (hd h)
-      dsimp only [A]
-      rw [restrict_below _ _ s,card_powersetCard,sz]; decide
-    simpa [mul_comm] using sum_congr rfl one
-  have kz : (∑ Y ∈ Z, k Y) = 33*D.card := by
-    change (∑ Y ∈ Z, (D.filter (·⊆Y)).card) = _
-    rw [exchange Z D (fun Y d => d⊆Y)]
-    have one (d) (h : d∈D) : (Z.filter (d⊆·)).card=33 := by
-      obtain ⟨s,sz⟩ := mem_powersetCard.mp (hd h)
-      dsimp only [Z]
-      rw [card_filter_powersetCard_subset _ _ _ s (by omega),sz,hX]; decide
-    simpa [mul_comm] using sum_congr rfl one
-  have choose_low (a : ℕ) : 5*a ≤ a.choose 2 + 15 := by
-    induction a with
-    | zero => decide
-    | succ a ih =>
-      by_cases h : a<5
-      · interval_cases a <;> decide
-      · have iden : (a+1).choose 2 = a + a.choose 2 := by simpa only [Nat.choose_one_right] using Nat.choose_succ_succ a 1
-        omega
-  have countA : A.card=7770 := by dsimp only [A]; rw [card_powersetCard,hX]; decide
-  have lo := sum_le_sum (s := A) (fun B _ => choose_low (n B))
-  simp only [←mul_sum,sum_add_distrib,sum_const,smul_eq_mul,countA,na] at lo
-  have common := pair_shadow X D hd
-  change (∑ B ∈ A, (n B).choose 2) ≤ ∑ Y ∈ Z, (k Y).choose 2 at common
-  have upper (Y) (hY : Y∈Z) : 2*(k Y).choose 2 + 5*(if 0<k Y then 1 else 0) ≤ 5*k Y := by
-    have h : D.filter (·⊆Y) ⊆ Y.powersetCard 4 := fun d h => mem_powersetCard.mpr
-      ⟨(mem_filter.mp h).2,(mem_powersetCard.mp (hd (mem_filter.mp h).1)).2⟩
-    have bound := card_le_card h
-    rw [card_powersetCard,(mem_powersetCard.mp hY).2] at bound
-    change k Y ≤ 5 at bound
-    generalize e : k Y = a at *
-    interval_cases a <;> decide
-  have up := sum_le_sum upper
-  simp only [sum_add_distrib,←mul_sum,kz] at up
-  have c : ((X.powersetCard 5).filter fun Y => ∃ d ∈ D,d⊆Y).card =
-      ∑ Y ∈ Z, if 0<k Y then 1 else 0 := by
-    rw [card_filter]
-    apply sum_congr rfl
-    intro Y _
-    have iff : (∃ d ∈ D,d⊆Y) ↔ 0<k Y := by simp only [k,card_pos,filter_nonempty_iff]
-    simp only [iff]
-  rw [c]
-  omega
-
-end OMA.DenseMany
-
-namespace OMA.DenseMany
-open Finset
-open scoped Classical
-variable {α : Type*} [DecidableEq α]
-
-lemma link_budget (S : Finset (Finset α)) (c : Finset α → ℝ) (F : Finset (Finset α))
-    (p q : Finset α → Finset α) (k : ℕ)
-    (pair : ∀ Y∈F, p Y∈S ∧ q Y∈S ∧ p Y ≠ q Y ∧ c (p Y)=c (q Y) ∧ p Y ∪ q Y=Y)
-    (cap : ∀ r, (S.filter fun T => c T=r).card ≤ k+1) : 2*F.card ≤ S.card*k := by
-  classical
-  let R (Y T : Finset α) := T=p Y ∨ T=q Y
-  have low (Y) (h : Y∈F) : 2 ≤ (S.filter (R Y)).card := by
-    obtain ⟨hp,hq,ne,_,_⟩ := pair Y h
-    have eq : S.filter (R Y)={p Y,q Y} := by ext T; simp [R]; aesop
-    simp [eq,ne]
-  have high (T) (hT : T ∈ S) : (F.filter (fun Y => R Y T)).card ≤ k := by
-    let other (Y : Finset α) := if T=p Y then q Y else p Y
-    have info {Y} (h : Y ∈ F.filter (fun Y => R Y T)) :
-        other Y ∈ S ∧ other Y ≠ T ∧ c (other Y) = c T ∧ T ∪ other Y=Y := by
-      obtain ⟨hY,rel⟩ := mem_filter.mp h
-      obtain ⟨hp,hq,ne,col,un⟩ := pair Y hY
-      rcases rel with e|e
-      · simp only [other,e,ite_true]
-        exact ⟨hq,ne.symm,col.symm,un⟩
-      · simp only [other,e,if_neg ne.symm]
-        exact ⟨hp,ne,col,(union_comm _ _).trans un⟩
-    have cmp : (F.filter (fun Y => R Y T)).card ≤ ((S.filter fun U => c U=c T).erase T).card := by
-      apply card_le_card_of_injOn other
-      · intro Y h
-        obtain ⟨hs,hn,hc,_⟩ := info h
-        exact mem_erase.mpr ⟨hn,mem_filter.mpr ⟨hs,hc⟩⟩
-      · intro Y hY Z hZ eq
-        rw [←(info hY).2.2.2,←(info hZ).2.2.2,eq]
-    have del := card_erase_add_one (mem_filter.mpr ⟨hT,rfl⟩ : T∈S.filter fun U => c U=c T)
-    have lim := cap (c T)
-    omega
-  have e : F.card • (2:ℕ) ≤ S.card • k :=
-    card_nsmul_le_card_nsmul (r := R) (s := F) (t := S) low high
-  simpa only [smul_eq_mul,mul_comm F.card] using e
-
-lemma vertex_fiber (X : Finset α) (c : Finset α → ℝ) (a : α) (r : ℝ) (k : ℕ)
-    (cap : (((X.erase a).powersetCard 2).filter (fun B => c (insert a B)=r)).card ≤ k) :
-    (((X.powersetCard 3).filter ({a} ⊆ ·)).filter (fun T => c T=r)).card ≤ k := by
-  apply le_trans _ cap
-  apply card_le_card_of_injOn (fun T : Finset α => T.erase a)
-  · intro T hT
-    obtain ⟨hT,col⟩ := mem_filter.mp hT
-    obtain ⟨hT,contains⟩ := mem_filter.mp hT
-    obtain ⟨sub,sz⟩ := mem_powersetCard.mp hT
-    have ha := singleton_subset_iff.mp contains
-    apply mem_filter.mpr
-    refine ⟨mem_powersetCard.mpr ⟨erase_subset_erase _ sub,?_⟩,?_⟩
-    · rw [card_erase_of_mem ha,sz]
-    · simpa only [insert_erase ha] using col
-  · intro T hT U hU eq
-    have h (V) (hv : V ∈ ((X.powersetCard 3).filter ({a} ⊆ ·)).filter (fun T => c T=r)) :
-        a∈V := singleton_subset_iff.mp (mem_filter.mp (mem_filter.mp hv).1).2
-    exact (insert_erase (h _ hT)).symm.trans ((congrArg (insert a) eq).trans (insert_erase (h _ hU)))
-
-lemma edge_fiber (X B : Finset α) (c : Finset α → ℝ) (r : ℝ) (sb : B.card=2)
-    (cap : ((X\B).filter fun z => c (insert z B)=r).card ≤ 2) :
-    (((X.powersetCard 3).filter (B ⊆ ·)).filter (fun T => c T=r)).card ≤ 2 := by
-  let S := ((X.powersetCard 3).filter (B ⊆ ·)).filter fun T => c T=r
-  let Z := (X\B).filter fun z => c (insert z B)=r
-  have sub : S ⊆ Z.image (fun z => insert z B) := by
-    intro T h
-    obtain ⟨hT,col⟩ := mem_filter.mp h
-    obtain ⟨hT,contains⟩ := mem_filter.mp hT
-    obtain ⟨tx,st⟩ := mem_powersetCard.mp hT
-    have cs : (T\B).card=1 := by rw [card_sdiff_of_subset contains,st,sb]
-    obtain ⟨z,hz⟩ := card_eq_one.mp cs
-    have inD : z∈T\B := by rw [hz]; simp
-    have eq : insert z B=T := by
-      rw [←singleton_union,←hz,sdiff_union_of_subset contains]
-    exact mem_image.mpr ⟨z,mem_filter.mpr ⟨mem_sdiff.mpr
-      ⟨tx (mem_sdiff.mp inD).1,(mem_sdiff.mp inD).2⟩,eq ▸ col⟩,eq⟩
-  exact (card_le_card sub).trans (card_image_le.trans cap)
-
-end OMA.DenseMany
-
-namespace OMA.DenseMany
+Here we combine the two estimates *before* fixing a cap on excess.
+If there is no rainbow five-set then EX ≥ 32742 + 19 Def'.
+We lower the large-apex threshold from 32 to 26: with the four base
+points this covers 30 points, so any other base with 12 apexes shares
+at least five points on the conic. This trades the old 31/9 split for
+25/11. The two linear incidence bounds now give a common minimum at
+153 bases in the concentrated regime.
+Neither the hull bound nor a deficit upper bound is needed for H3.
+-/
+open OMA.CircumradiusOverlap
+namespace OMA.RadiusLedger
 open Finset
 open scoped Classical
 variable {α : Type*} [DecidableEq α]
@@ -339,7 +139,8 @@ lemma two_faces {Q p q : Finset α} (hQ : Q.card = 4) (hp : p ⊆ Q) (hq : q ⊆
 
 lemma adj_upper (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
     (edges : ∀ B⊆X, B.card=2 → ∀ r, ((X\B).filter (fun z => c (insert z B)=r)).card≤2) :
-    (((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).card ≤ 22644 := by
+    (((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).card + (∑ B ∈ X.powersetCard 2, (34 - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ ((X.powersetCard 3).filter (B ⊆ ·))).filter
+      (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)) ≤ 22644 := by
   have sub : ((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2)) ⊆ (X.powersetCard 2).biUnion (fun B =>
       ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ ((X.powersetCard 3).filter (B ⊆ ·))).filter
         (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1))) := by
@@ -350,55 +151,18 @@ lemma adj_upper (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
       ⟨inter_subset_left.trans (mem_powersetCard.mp h1).1, int⟩, ?_⟩
     exact mem_filter.mpr ⟨mem_product.mpr ⟨mem_filter.mpr ⟨h1, inter_subset_left⟩,
       mem_filter.mpr ⟨h2, inter_subset_right⟩⟩, ne, col⟩
-  refine (card_le_card sub).trans (card_biUnion_le.trans ?_)
-  calc _ ≤ ∑ B ∈ X.powersetCard 2, 34 := sum_le_sum (fun B hB => by
-          obtain ⟨bx, sb⟩ := mem_powersetCard.mp hB
-          exact pair_ordered_le X B c hX bx sb (edges B bx sb))
+  have base := (card_le_card sub).trans card_biUnion_le
+  refine (Nat.add_le_add base (le_refl _)).trans ?_
+  rw [← sum_add_distrib]
+  calc
+    _ = ∑ _B ∈ X.powersetCard 2, 34 := by
+      apply sum_congr rfl
+      intro B hB
+      obtain ⟨bx,sb⟩ := mem_powersetCard.mp hB
+      exact Nat.add_sub_of_le (pair_ordered_le X B c hX bx sb (edges B bx sb))
     _ = 22644 := by
-          rw [sum_const, card_powersetCard, hX, smul_eq_mul, show Nat.choose 37 2 = 666 by decide]
-
-lemma adj_lower (X : Finset α) (c : Finset α → ℝ) :
-    2 * ((X.powersetCard 4).filter (fun Q => ¬ Set.InjOn c (Q.powersetCard 3 : Set (Finset α)))).card
-      + 4 * (((X.powersetCard 4).filter (fun Q₀ => 6 ≤ ((((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).filter (fun x₁ => x₁.1 ∪ x₁.2 = Q₀)).card))).card ≤ (((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).card := by
-  have maps : ∀ x ∈ ((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2)), x.1 ∪ x.2 ∈ X.powersetCard 4 := by
-    intro x hx
-    obtain ⟨hx, -, -, int⟩ := mem_filter.mp hx
-    obtain ⟨h1, h2⟩ := mem_product.mp hx
-    obtain ⟨s1, c1⟩ := mem_powersetCard.mp h1
-    obtain ⟨s2, c2⟩ := mem_powersetCard.mp h2
-    have u := card_union_add_card_inter x.1 x.2
-    exact mem_powersetCard.mpr ⟨union_subset s1 s2, by omega⟩
-  rw [card_eq_sum_card_fiberwise maps, card_filter, card_filter, mul_sum, mul_sum,
-    ← sum_add_distrib]
-  apply sum_le_sum
-  intro Q hQ
-  obtain ⟨qx, q4⟩ := mem_powersetCard.mp hQ
-  by_cases six : 6 ≤ ((((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).filter (fun x => x.1 ∪ x.2 = Q)).card
-  · rw [if_pos six]; split_ifs <;> omega
-  · rw [if_neg six]
-    by_cases bad : ¬ Set.InjOn c (Q.powersetCard 3 : Set (Finset α))
-    · rw [if_pos bad]
-      simp only [Set.InjOn, not_forall] at bad
-      obtain ⟨p, hp, q, hq, col, ne⟩ := bad
-      have hp' := mem_powersetCard.mp (mem_coe.mp hp)
-      have hq' := mem_powersetCard.mp (mem_coe.mp hq)
-      obtain ⟨int, un⟩ := two_faces q4 hp'.1 hq'.1 hp'.2 hq'.2 ne
-      have p3 : p ∈ X.powersetCard 3 := mem_powersetCard.mpr ⟨hp'.1.trans qx, hp'.2⟩
-      have q3 : q ∈ X.powersetCard 3 := mem_powersetCard.mpr ⟨hq'.1.trans qx, hq'.2⟩
-      have sub : ({(p,q),(q,p)} : Finset (Finset α × Finset α)) ⊆
-          (((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).filter (fun x => x.1 ∪ x.2 = Q) := by
-        intro x hx
-        rcases mem_insert.mp hx with rfl | hx
-        · exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_product.mpr ⟨p3, q3⟩, Ne.symm ne, col.symm,
-            int⟩, un⟩
-        · rw [mem_singleton.mp hx]
-          exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_product.mpr ⟨q3, p3⟩, ne, col,
-            by rw [inter_comm]; exact int⟩, by rw [union_comm]; exact un⟩
-      have two : ({(p,q),(q,p)} : Finset (Finset α × Finset α)).card = 2 :=
-        card_pair (fun h => ne (Prod.mk.inj h).1)
-      have := card_le_card sub
-      omega
-    · rw [if_neg bad]; omega
+      rw [sum_const, card_powersetCard, hX, smul_eq_mul, show Nat.choose 37 2 = 666 by decide]
+  all_goals exact le_rfl
 
 lemma tri_bound (X : Finset α) (c : Finset α → ℝ)
     (edges : ∀ B⊆X, B.card=2 → ∀ r, ((X\B).filter (fun z => c (insert z B)=r)).card≤2) :
@@ -485,9 +249,9 @@ lemma tri_bound (X : Finset α) (c : Finset α → ℝ)
           rw [card_product, card_powersetCard, q4]; decide)
     _ = 16 * (((X.powersetCard 4).filter (fun Q₀ => 6 ≤ ((((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).filter (fun x₁ => x₁.1 ∪ x₁.2 = Q₀)).card))).card := by rw [sum_const, smul_eq_mul, mul_comm]
 
-end OMA.DenseMany
+end OMA.RadiusLedger
 
-namespace OMA.DenseMany
+namespace OMA.RadiusLedger
 open Finset
 open scoped Classical
 variable {α : Type*} [DecidableEq α]
@@ -718,9 +482,9 @@ lemma vertex_bound (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
   simp only [← hG] at *
   omega
 
-end OMA.DenseMany
+end OMA.RadiusLedger
 
-namespace OMA.DenseMany
+namespace OMA.RadiusLedger
 open Finset
 open scoped Classical
 variable {α : Type*} [DecidableEq α]
@@ -730,73 +494,9 @@ lemma Gv_card (X : Finset α) (hX : X.card = 37) {a : α} (ha : a ∈ X) : (((X.
     exact filter_congr (fun T _ => singleton_subset_iff.symm)
   rw [e, card_filter_powersetCard_subset _ _ _ (singleton_subset_iff.mpr ha) (by simp), hX,
     card_singleton]; decide
-end OMA.DenseMany
-
-namespace OMA.DenseManyDef
-open Finset OMA.DenseMany
-open scoped Classical
-variable {α : Type*} [DecidableEq α]
-
-lemma adj_upper_def (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
-    (edges : ∀ B⊆X, B.card=2 → ∀ r, ((X\B).filter (fun z => c (insert z B)=r)).card≤2) :
-    (((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2))).card + ∑ B ∈ X.powersetCard 2, (34 - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ ((X.powersetCard 3).filter (B ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card) ≤ 22644 := by
-  have sub : ((X.powersetCard 3 ×ˢ X.powersetCard 3).filter (fun x₀ => x₀.2 ≠ x₀.1 ∧ c x₀.2 = c x₀.1 ∧ (x₀.1 ∩ x₀.2).card = 2)) ⊆ (X.powersetCard 2).biUnion (fun B =>
-      ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ ((X.powersetCard 3).filter (B ⊆ ·))).filter
-        (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1))) := by
-    intro x hx
-    obtain ⟨hx, ne, col, int⟩ := mem_filter.mp hx
-    obtain ⟨h1, h2⟩ := mem_product.mp hx
-    refine mem_biUnion.mpr ⟨x.1 ∩ x.2, mem_powersetCard.mpr
-      ⟨inter_subset_left.trans (mem_powersetCard.mp h1).1, int⟩, ?_⟩
-    exact mem_filter.mpr ⟨mem_product.mpr ⟨mem_filter.mpr ⟨h1, inter_subset_left⟩,
-      mem_filter.mpr ⟨h2, inter_subset_right⟩⟩, ne, col⟩
-  have le := (card_le_card sub).trans card_biUnion_le
-  have each : ∀ B ∈ X.powersetCard 2, ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ ((X.powersetCard 3).filter (B ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card + (34 - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ ((X.powersetCard 3).filter (B ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card) = 34 := by
-    intro B hB
-    obtain ⟨bx, sb⟩ := mem_powersetCard.mp hB
-    have := pair_ordered_le X B c hX bx sb (edges B bx sb)
-    omega
-  have tot : ∑ B ∈ X.powersetCard 2, (((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ ((X.powersetCard 3).filter (B ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card + (34 - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ ((X.powersetCard 3).filter (B ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)) = 22644 := by
-    rw [sum_congr rfl each, sum_const, card_powersetCard, hX, smul_eq_mul,
-      show Nat.choose 37 2 = 666 by decide]
-  rw [sum_add_distrib] at tot
-  omega
-end OMA.DenseManyDef
-
-namespace OMA.R_Erdos827_erdos_827_variants_n_five_le_R1_H3_R3_H2_R1_H2_R1
-open Finset EuclideanGeometry Erdos827
-open scoped Classical
-/-- Parallelograms: every four-set that is a fan four-cycle at some vertex has at least four
-ordered pairs of distinct faces with equal circumradius. -/
-def H2 : Prop := ∀ (X : Finset ℝ²), InGeneralPosition (X : Set ℝ²) →
-  ((X.powersetCard 4).filter (fun Q => ∃ a ∈ X, a ∉ Q ∧ ∃ r : ℝ, ∃ b₁ b₂ b₃ b₄ : ℝ²,
-      Q = {b₁, b₂, b₃, b₄} ∧ OnCircleOfRadius {a, b₁, b₂} r ∧ OnCircleOfRadius {a, b₂, b₃} r ∧
-      OnCircleOfRadius {a, b₃, b₄} r ∧ OnCircleOfRadius {a, b₄, b₁} r)).card ≤
-  ((X.powersetCard 4).filter (fun Q => 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter
-      (fun x => x.2 ≠ x.1 ∧ ∃ r, OnCircleOfRadius x.1 r ∧ OnCircleOfRadius x.2 r)).card)).card
-
-/-- Incidences: with `P` fan four-cycles and `I` pairs `(apex, fan four-cycle)`, either
-`I ≤ 31 P` or `I ≤ 33 min(P,153) + 9 (P - min(P,153))`. -/
-def H3 : Prop := ∀ (X : Finset ℝ²), X.card = 37 → InGeneralPosition (X : Set ℝ²) →
-  ∑ a ∈ X, (((X.erase a).powersetCard 4).filter (fun Q => ∃ r : ℝ, ∃ b₁ b₂ b₃ b₄ : ℝ²,
-      Q = {b₁, b₂, b₃, b₄} ∧ OnCircleOfRadius {a, b₁, b₂} r ∧ OnCircleOfRadius {a, b₂, b₃} r ∧
-      OnCircleOfRadius {a, b₃, b₄} r ∧ OnCircleOfRadius {a, b₄, b₁} r)).card ≤
-    31 * ((X.powersetCard 4).filter (fun Q => ∃ a ∈ X, a ∉ Q ∧ ∃ r : ℝ, ∃ b₁ b₂ b₃ b₄ : ℝ²,
-      Q = {b₁, b₂, b₃, b₄} ∧ OnCircleOfRadius {a, b₁, b₂} r ∧ OnCircleOfRadius {a, b₂, b₃} r ∧
-      OnCircleOfRadius {a, b₃, b₄} r ∧ OnCircleOfRadius {a, b₄, b₁} r)).card ∨
-  ∑ a ∈ X, (((X.erase a).powersetCard 4).filter (fun Q => ∃ r : ℝ, ∃ b₁ b₂ b₃ b₄ : ℝ²,
-      Q = {b₁, b₂, b₃, b₄} ∧ OnCircleOfRadius {a, b₁, b₂} r ∧ OnCircleOfRadius {a, b₂, b₃} r ∧
-      OnCircleOfRadius {a, b₃, b₄} r ∧ OnCircleOfRadius {a, b₄, b₁} r)).card ≤
-    33 * min ((X.powersetCard 4).filter (fun Q => ∃ a ∈ X, a ∉ Q ∧ ∃ r : ℝ, ∃ b₁ b₂ b₃ b₄ : ℝ²,
-      Q = {b₁, b₂, b₃, b₄} ∧ OnCircleOfRadius {a, b₁, b₂} r ∧ OnCircleOfRadius {a, b₂, b₃} r ∧
-      OnCircleOfRadius {a, b₃, b₄} r ∧ OnCircleOfRadius {a, b₄, b₁} r)).card 153 +
-    9 * (((X.powersetCard 4).filter (fun Q => ∃ a ∈ X, a ∉ Q ∧ ∃ r : ℝ, ∃ b₁ b₂ b₃ b₄ : ℝ²,
-      Q = {b₁, b₂, b₃, b₄} ∧ OnCircleOfRadius {a, b₁, b₂} r ∧ OnCircleOfRadius {a, b₂, b₃} r ∧
-      OnCircleOfRadius {a, b₃, b₄} r ∧ OnCircleOfRadius {a, b₄, b₁} r)).card - 153)
-end OMA.R_Erdos827_erdos_827_variants_n_five_le_R1_H3_R3_H2_R1_H2_R1
-
-namespace OMA.FanCount
-open Finset OMA.DenseMany
+end OMA.RadiusLedger
+namespace OMA.FanCountR2
+open Finset OMA.RadiusLedger
 open scoped Classical
 variable {α : Type*} [DecidableEq α]
 
@@ -1134,7 +834,7 @@ lemma vertex_bound4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
     2 * Ea.card + 3 * ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))).card ≤
       ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 1) + 1260 +
       2 * ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun g => 2 ≤ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))).card ∧ ¬ (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card +
-      4 * (((X.erase a).powersetCard 4).filter (fun Q => OMA.FanCount.cycC c a Q)).card := by
+      4 * (((X.erase a).powersetCard 4).filter (fun Q => OMA.FanCountR2.cycC c a Q)).card := by
   set G := ((X.powersetCard 3).filter (a ∈ ·)) with hG
   have G3 : ∀ g ∈ G, g ∈ X.powersetCard 3 ∧ a ∈ g := fun g hg => mem_filter.mp hg
   have Gcard : G.card = 630 := by
@@ -1334,7 +1034,7 @@ lemma vertex_bound4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
   have key : ∀ y ∈ (G ×ˢ G).filter (fun y => 2 ≤ ((G.filter (fun h => ∃ w₁ ∈ G.filter (fun w₀ => (a ∈ h ∧ a ∈ w₀ ∧ h ≠ w₀ ∧ c h = c w₀ ∧ (h ∩ w₀).card = 2)), ∃ w₂ ∈ G.filter (fun w₀ => (a ∈ h ∧ a ∈ w₀ ∧ h ≠ w₀ ∧ c h = c w₀ ∧ (h ∩ w₀).card = 2)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2)).filter
         (fun h => y ∈ (G.filter (fun w₀ => (a ∈ h ∧ a ∈ w₀ ∧ h ≠ w₀ ∧ c h = c w₀ ∧ (h ∩ w₀).card = 2))).offDiag)).card),
       a ∈ y.1 ∧ a ∈ y.2 ∧ y.1 ∩ y.2 = {a} ∧ (y.1 ∪ y.2).erase a ∈ (X.erase a).powersetCard 4 ∧
-      OMA.FanCount.cycC c a ((y.1 ∪ y.2).erase a) ∧
+      OMA.FanCountR2.cycC c a ((y.1 ∪ y.2).erase a) ∧
       y.1.erase a ∈ ((((y.1 ∪ y.2).erase a).powersetCard 2).filter (fun e => 4 ≤
         ((((y.1 ∪ y.2).erase a).powersetCard 2).filter
           (fun e' => c (insert a e') = c (insert a e))).card)) := by
@@ -1349,19 +1049,19 @@ lemma vertex_bound4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
     obtain ⟨hG2, -⟩ := mem_filter.mp hgood'
     obtain ⟨m1, m2, ne⟩ := mem_offDiag.mp hy1
     obtain ⟨m1', m2', -⟩ := mem_offDiag.mp hy2
-    have r := OMA.FanCount.two_middles X c edges (G3 y.1 y1G).1 (G3 y.2 y2G).1 (G3 h hG1).1
+    have r := OMA.FanCountR2.two_middles X c edges (G3 y.1 y1G).1 (G3 y.2 y2G).1 (G3 h hG1).1
       (G3 h' hG2).1 (mem_filter.mp m1).2 (mem_filter.mp m2).2 (mem_filter.mp m1').2
       (mem_filter.mp m2').2 ne (goodpair h hG1 y.1 m1 y.2 m2 ne gd) hne
     exact ⟨(G3 y.1 y1G).2, (G3 y.2 y2G).2, r⟩
   have T4 : ((G ×ˢ G).filter (fun y => 2 ≤ ((G.filter (fun h => ∃ w₁ ∈ G.filter (fun w₀ => (a ∈ h ∧ a ∈ w₀ ∧ h ≠ w₀ ∧ c h = c w₀ ∧ (h ∩ w₀).card = 2)), ∃ w₂ ∈ G.filter (fun w₀ => (a ∈ h ∧ a ∈ w₀ ∧ h ≠ w₀ ∧ c h = c w₀ ∧ (h ∩ w₀).card = 2)), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2)).filter
         (fun h => y ∈ (G.filter (fun w₀ => (a ∈ h ∧ a ∈ w₀ ∧ h ≠ w₀ ∧ c h = c w₀ ∧ (h ∩ w₀).card = 2))).offDiag)).card)).card ≤
-      4 * (((X.erase a).powersetCard 4).filter (fun Q => OMA.FanCount.cycC c a Q)).card := by
+      4 * (((X.erase a).powersetCard 4).filter (fun Q => OMA.FanCountR2.cycC c a Q)).card := by
     apply card_le_mul_card_image_of_maps_to (f := fun y => (y.1 ∪ y.2).erase a)
     · intro y hy
       obtain ⟨-, -, -, hQ, cyc, -⟩ := key y hy
       exact mem_filter.mpr ⟨hQ, cyc⟩
     · intro Q hQ
-      refine le_trans ?_ (OMA.FanCount.big_le_four X c edges ha (mem_filter.mp hQ).1)
+      refine le_trans ?_ (OMA.FanCountR2.big_le_four X c edges ha (mem_filter.mp hQ).1)
       apply card_le_card_of_injOn (fun y => y.1.erase a)
       · intro y hy
         obtain ⟨hy, e⟩ := mem_filter.mp hy
@@ -1380,7 +1080,7 @@ lemma vertex_bound4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card = 37)
         have ey0 : (y.1 ∪ y.2).erase a = Q := ey
         have ey0' : (y'.1 ∪ y'.2).erase a = Q := ey'
         have e2 : y.2 = y'.2 := by
-          rw [OMA.FanCount.recover i12 a2, OMA.FanCount.recover i12' a2', ey0, ey0', e1]
+          rw [OMA.FanCountR2.recover i12 a2, OMA.FanCountR2.recover i12' a2', ey0, ey0', e1]
         exact Prod.ext e1 e2
   -- step 5: per-edge inequality
   have step5' : ∀ g ∈ G, (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2)))).card ≤ 1 + (if (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2) then 1 else 0) +
@@ -1465,16 +1165,14 @@ lemma adj_lower4 (X : Finset α) (c : Finset α → ℝ) :
       have := card_le_card sub
       omega
     · rw [if_neg bad]; omega
-
-/-- The count with four-cycle components: unless a rainbow five-set exists, `50 M ≤ 8658` and
-`13320 + 50 M ≤ 4 I`, where `I` counts pairs (vertex, fan four-cycle). -/
 theorem rainbow4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card=37)
-    (edges : ∀ B⊆X, B.card=2 → ∀ r, ((X\B).filter (fun z => c (insert z B)=r)).card≤2)
-    (exb : ∑ a ∈ X, ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 12) ≤ 31968) :
+    (edges : ∀ B⊆X, B.card=2 → ∀ r, ((X\B).filter (fun z => c (insert z B)=r)).card≤2) :
     (∃ Y⊆X, Y.card=5 ∧ Set.InjOn c (Y.powersetCard 3 : Set (Finset α))) ∨
-    (50 * ((X.powersetCard 4).filter (fun Q => 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)).card ≤ 8658 ∧
-     13320 + 50 * ((X.powersetCard 4).filter (fun Q => 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)).card ≤
-      4 * ∑ a ∈ X, (((X.erase a).powersetCard 4).filter (fun Q => OMA.FanCount.cycC c a Q)).card) := by
+    (23310 + 21 * (∑ B ∈ X.powersetCard 2, (34 - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ ((X.powersetCard 3).filter (B ⊆ ·))).filter
+      (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)) + 50 * ((X.powersetCard 4).filter (fun Q => 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)).card ≤ ∑ a ∈ X, ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 12) ∧
+     45288 + 19 * (∑ B ∈ X.powersetCard 2, (34 - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ ((X.powersetCard 3).filter (B ⊆ ·))).filter
+      (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)) + 50 * ((X.powersetCard 4).filter (fun Q => 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)).card ≤
+      4 * ∑ a ∈ X, (((X.erase a).powersetCard 4).filter (fun Q => OMA.FanCountR2.cycC c a Q)).card + (∑ a ∈ X, ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 12))) := by
   by_cases ex : ∃ Y⊆X, Y.card=5 ∧ Set.InjOn c (Y.powersetCard 3 : Set (Finset α))
   · exact Or.inl ex
   right
@@ -1540,7 +1238,7 @@ theorem rainbow4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card=37)
   have vb4 : ∀ a ∈ X, 2 * (Ea a).card + 3 * ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))).card ≤
       ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)), (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 1) + 1260 +
       2 * ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun g => 2 ≤ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))).card ∧ ¬ (∃ w₁ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), ∃ w₂ ∈ ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun w₀ => (a ∈ g ∧ a ∈ w₀ ∧ g ≠ w₀ ∧ c g = c w₀ ∧ (g ∩ w₀).card = 2))), w₁ ≠ w₂ ∧ (w₁ ∩ w₂).card ≠ 2))).card +
-      4 * (((X.erase a).powersetCard 4).filter (fun Q => OMA.FanCount.cycC c a Q)).card := by
+      4 * (((X.erase a).powersetCard 4).filter (fun Q => OMA.FanCountR2.cycC c a Q)).card := by
     intro a ha
     apply vertex_bound4 X c hX edges ha (Ea a) p q
     · intro Y hY
@@ -1635,7 +1333,7 @@ theorem rainbow4 (X : Finset α) (c : Finset α → ℝ) (hX : X.card=37)
   rw [← hEdef, card_powersetCard, hX, show Nat.choose 37 5 = 435897 by decide] at parts
   have low := adj_lower4 X c
   rw [← hD] at low
-  have up := OMA.DenseManyDef.adj_upper_def X c hX edges
+  have up := OMA.RadiusLedger.adj_upper X c hX edges
   constructor <;> omega
 
 theorem distinct4 {b₁ b₂ b₃ b₄ : α} (h : ({b₁, b₂, b₃, b₄} : Finset α).card = 4) :
@@ -1651,15 +1349,12 @@ theorem distinct4 {b₁ b₂ b₃ b₄ : α} (h : ({b₁, b₂, b₃, b₄} : Fi
       ext x; simp only [mem_insert, mem_singleton]; tauto
     rw [e] at h; have := k3 b₁ b₂ b₃; omega
 
-end OMA.FanCount
-
-namespace ChildH2
--- Step Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.R1.H2: hypothesis H2 of reduction Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.R1
+end OMA.FanCountR2
 -- Credit: @bnb9001
 -- Reused code: chord_sum is copied from the n_five_le.R1.H3.R1 reduction; the radius colouring
 -- comes from n_five_le.R1.H3.R3 (@ivillar #4882, @Genbox #1550).
 
-/-! # A fan four-cycle is a parallelogram
+/- # A fan four-cycle is a parallelogram
 
 If the triangles `a b₁ b₂`, `a b₂ b₃`, `a b₃ b₄`, `a b₄ b₁` have a common circumradius `r`, write
 `oᵢ` for their centres. Two circles of radius `r` through `a` and `bᵢ` are swapped by the point
@@ -1803,9 +1498,16 @@ theorem fan_parallelogram {X : Finset ℝ²} (hNF : NoFourConcyclic (X : Set ℝ
   exact k
 
 end OMA.FanCycleH2
-
-open Finset EuclideanGeometry Erdos827 OMA.FanCycleH2 in
-theorem solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R1_H3_R3_H2_R1_H2_R1.H2 := by
+open Finset EuclideanGeometry Erdos827
+open scoped Classical
+namespace OMA.FanLink
+open OMA.FanCycleH2 in
+theorem fan_subset : ∀ (X : Finset ℝ²), InGeneralPosition (X : Set ℝ²) →
+  ((X.powersetCard 4).filter (fun Q => ∃ a ∈ X, a ∉ Q ∧ ∃ r : ℝ, ∃ b₁ b₂ b₃ b₄ : ℝ²,
+      Q = {b₁, b₂, b₃, b₄} ∧ OnCircleOfRadius {a, b₁, b₂} r ∧ OnCircleOfRadius {a, b₂, b₃} r ∧
+      OnCircleOfRadius {a, b₃, b₄} r ∧ OnCircleOfRadius {a, b₄, b₁} r)).card ≤
+  ((X.powersetCard 4).filter (fun Q => 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter
+      (fun x => x.2 ≠ x.1 ∧ ∃ r, OnCircleOfRadius x.1 r ∧ OnCircleOfRadius x.2 r)).card)).card := by
   classical
   intro X gp
   obtain ⟨c, track, -⟩ := OMA.CircumradiusOverlap.radius_coloring X gp
@@ -1925,15 +1627,12 @@ theorem solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R1_H3_R3_H2_R1_H2
       exact ⟨fun h => n13 h.1, fun h => n12 h.1, fun h => n14 h.1⟩
   have := card_le_card sub
   omega
-end ChildH2
-
-namespace ChildH3
--- Step Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.R1.H3: hypothesis H3 of reduction Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.R1
+end OMA.FanLink
 -- Credit: @bnb9001
 -- Reused code: chord_sum and reflected_dist are copied from the n_five_le.R1.H3.R1 reduction;
 -- distinct4, centres_ne and the centre bookkeeping follow the H2 step of the same reduction.
 
-/-! # Incidences of fan four-cycles: every apex lies on the rectangular hyperbola through `Q`
+/- # Incidences of fan four-cycles: every apex lies on the rectangular hyperbola through `Q`
 
 Let `Q = {b₁, b₂, b₃, b₄}` be a fan four-cycle at `a` and `M = b₁ + b₂ + b₃ + b₄`. With centres
 `oᵢ` of the four circles, `chord_sum` gives `bᵢ = o_{i-1} + o_i - a`, hence `b₁ + b₃ = b₂ + b₄`, and
@@ -1944,12 +1643,12 @@ rectangular hyperbola through the four vertices, centred at `M / 4`), and so do 
 * `conic_unique`: five points with no three collinear lie on at most one conic up to scaling
   (a conic through three points of a line and three non-collinear points off it is zero).
 * `same_centre`: proportional hyperbola conics have the same centre.
-* `key`: if `Q₀` has at least `32` apexes then all but one point of the set lies on its conic, so a
-  fan four-cycle `Q` with at least `10` apexes shares five points with it and has the same centre.
+* `key`: if `Q₀` has at least `26` apexes then at least 30 points lie on its conic, so a
+  fan four-cycle `Q` with at least `12` apexes shares five points with it and has the same centre.
 * `centre_count`: the four-cycles with a given centre are unions of two of the at most `18`
   disjoint pairs with that midpoint, so there are at most `C(18,2) = 153` of them.
 
-Hence `I ≤ 31 P`, or `I ≤ 33 * min(P,153) + 9 * (P - min(P,153))`. -/
+Hence `I ≤ 25 P`, or `I ≤ 33 * min(P,153) + 11 * (P - min(P,153))`. -/
 
 namespace OMA.FanHyperbola
 open Finset EuclideanGeometry Erdos827
@@ -2501,8 +2200,8 @@ lemma label {X : Finset ℝ²} (gp : InGeneralPosition (X : Set ℝ²)) {Q : Fin
 theorem key {X : Finset ℝ²} (hX : X.card = 37) (gp : InGeneralPosition (X : Set ℝ²))
     {Q Q₀ : Finset ℝ²} (hQ : Q ∈ X.powersetCard 4) (hQ₀ : Q₀ ∈ X.powersetCard 4)
     (w : ∃ a ∈ X, a ∉ Q ∧ cycP a Q) (w₀ : ∃ a ∈ X, a ∉ Q₀ ∧ cycP a Q₀)
-    (big₀ : 32 ≤ (X.filter (fun a => a ∉ Q₀ ∧ cycP a Q₀)).card)
-    (big : 10 ≤ (X.filter (fun a => a ∉ Q ∧ cycP a Q)).card) :
+    (big₀ : 26 ≤ (X.filter (fun a => a ∉ Q₀ ∧ cycP a Q₀)).card)
+    (big : 12 ≤ (X.filter (fun a => a ∉ Q ∧ cycP a Q)).card) :
     ∑ z ∈ Q, z = ∑ z ∈ Q₀, z := by
   obtain ⟨b₁, b₂, hb₁, hb₂, nd₀⟩ := label gp hQ₀ w₀
   obtain ⟨c₁, c₂, hc₁, hc₂, nd⟩ := label gp hQ w
@@ -2750,10 +2449,10 @@ lemma swap_sum (X : Finset ℝ²) :
 
 theorem main_ineq (X : Finset ℝ²) (hX : X.card = 37) (gp : InGeneralPosition (X : Set ℝ²)) :
     ∑ a ∈ X, (((X.erase a).powersetCard 4).filter (fun Q => cycP a Q)).card ≤
-      31 * ((X.powersetCard 4).filter (fun Q => ∃ a ∈ X, a ∉ Q ∧ cycP a Q)).card ∨
+      25 * ((X.powersetCard 4).filter (fun Q => ∃ a ∈ X, a ∉ Q ∧ cycP a Q)).card ∨
     ∑ a ∈ X, (((X.erase a).powersetCard 4).filter (fun Q => cycP a Q)).card ≤
       33 * min ((X.powersetCard 4).filter (fun Q => ∃ a ∈ X, a ∉ Q ∧ cycP a Q)).card 153 +
-      9 * (((X.powersetCard 4).filter (fun Q => ∃ a ∈ X, a ∉ Q ∧ cycP a Q)).card - 153) := by
+      11 * (((X.powersetCard 4).filter (fun Q => ∃ a ∈ X, a ∉ Q ∧ cycP a Q)).card - 153) := by
   rw [swap_sum X]
   set P := (X.powersetCard 4).filter (fun Q => ∃ a ∈ X, a ∉ Q ∧ cycP a Q) with hP
   set ap : Finset ℝ² → ℕ := fun Q => (X.filter (fun a => a ∉ Q ∧ cycP a Q)).card with hap
@@ -2769,20 +2468,20 @@ theorem main_ineq (X : Finset ℝ²) (hX : X.card = 37) (gp : InGeneralPosition 
     rw [card_sdiff_of_subset QX, hX, Q4] at this
     simp only [hap]
     omega
-  by_cases hA : ∀ Q ∈ P, ap Q ≤ 31
+  by_cases hA : ∀ Q ∈ P, ap Q ≤ 25
   · left
-    have := sum_le_card_nsmul P ap 31 hA
+    have := sum_le_card_nsmul P ap 25 hA
     simp only [smul_eq_mul] at this
     linarith
   · right
     push Not at hA
     obtain ⟨Q₀, hQ₀, big₀⟩ := hA
     set S := P.filter (fun Q => ∑ z ∈ Q, z = ∑ z ∈ Q₀, z) with hS
-    have bound : ∀ Q ∈ P, ap Q ≤ if ∑ z ∈ Q, z = ∑ z ∈ Q₀, z then 33 else 9 := by
+    have bound : ∀ Q ∈ P, ap Q ≤ if ∑ z ∈ Q, z = ∑ z ∈ Q₀, z then 33 else 11 := by
       intro Q hQ
-      by_cases h10 : 10 ≤ ap Q
+      by_cases h12 : 12 ≤ ap Q
       · have hc := key hX gp (mem_filter.mp hQ).1 (mem_filter.mp hQ₀).1 (mem_filter.mp hQ).2
-          (mem_filter.mp hQ₀).2 (by simp only [hap] at big₀; omega) h10
+          (mem_filter.mp hQ₀).2 (by simp only [hap] at big₀; omega) h12
         rw [if_pos hc]
         exact ap33 Q hQ
       · split_ifs
@@ -2790,7 +2489,7 @@ theorem main_ineq (X : Finset ℝ²) (hX : X.card = 37) (gp : InGeneralPosition 
         · omega
     obtain ⟨s, hs⟩ : ∃ s, s = (P.filter (fun Q => ∑ z ∈ Q, z = ∑ z ∈ Q₀, z)).card := ⟨_, rfl⟩
     obtain ⟨t, ht⟩ : ∃ t, t = (P.filter (fun Q => ¬ ∑ z ∈ Q, z = ∑ z ∈ Q₀, z)).card := ⟨_, rfl⟩
-    have h1 : P.sum ap ≤ 33 * s + 9 * t := by
+    have h1 : P.sum ap ≤ 33 * s + 11 * t := by
       rw [hs, ht]
       refine (sum_le_sum bound).trans_eq ?_
       rw [sum_ite, sum_const, sum_const, smul_eq_mul, smul_eq_mul]
@@ -2807,21 +2506,31 @@ theorem main_ineq (X : Finset ℝ²) (hX : X.card = 37) (gp : InGeneralPosition 
         obtain ⟨hQ4, hw⟩ := mem_filter.mp hQP
         exact mem_filter.mpr ⟨hQ4, hw, hs⟩
       exact (card_le_card sub).trans (centre_count hX gp _)
-    show P.sum ap ≤ 33 * min P.card 153 + 9 * (P.card - 153)
+    show P.sum ap ≤ 33 * min P.card 153 + 11 * (P.card - 153)
     omega
 
 end OMA.FanHyperbola
-
-open Finset EuclideanGeometry Erdos827 OMA.FanHyperbola in
-theorem solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R1_H3_R3_H2_R1_H2_R1.H3 := by
-  intro X hX gp
-  exact main_ineq X hX gp
-end ChildH3
-
-open scoped Classical in
-open Finset EuclideanGeometry Erdos827 OMA.FanCount in
-theorem OMA.solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R2_H1_R1_H1_R1.H3 := by
-  intro X size gp h1 h2 h3 h4
+namespace OMA.FanLink
+open OMA.FanCountR2
+lemma combine (M P I D E : ℕ)
+    (cost : 23310 + 21*D + 50*M ≤ E)
+    (fans : 45288 + 19*D + 50*M ≤ 4*I + E)
+    (sub : P ≤ M)
+    (inc : I ≤ 25*P ∨ I ≤ 33*min P 153 + 11*(P-153)) :
+    32742 + 19*D ≤ E := by
+  rcases inc with h | h
+  · omega
+  · by_cases hp : P ≤ 153 <;> omega
+theorem deficit_threshold : ∀ (X : Finset ℝ²), X.card = 37 → InGeneralPosition (X : Set ℝ²) →
+  let EX := ∑ a ∈ X, ∑ T ∈ (X.powersetCard 3).filter (a ∈ ·),
+    (((X.powersetCard 3).filter (fun U => a ∈ U ∧
+      ∃ r, OnCircleOfRadius T r ∧ OnCircleOfRadius U r)).card - 12)
+  let Def' := ∑ B ∈ X.powersetCard 2, (34 - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ
+    ((X.powersetCard 3).filter (B ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧
+      ∃ r, OnCircleOfRadius x.1 r ∧ OnCircleOfRadius x.2 r)).card)
+  (∃ Y ⊆ X, Y.card = 5 ∧ HasDistinctCircumradii Y) ∨ 32742 + 19 * Def' ≤ EX := by
+  intro X size gp
+  dsimp only
   obtain ⟨c, track, cap⟩ := OMA.CircumradiusOverlap.radius_coloring X gp
   have same : ∀ T ∈ X.powersetCard 3, ∀ U ∈ X.powersetCard 3,
       ((∃ s, OnCircleOfRadius T s ∧ OnCircleOfRadius U s) ↔ c U = c T) := by
@@ -2833,44 +2542,49 @@ theorem OMA.solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R2_H1_R1_H1_R
       exact ((track U ux u3 s).mpr hs').trans ((track T tx t3 s).mpr hs).symm
     · intro e
       exact ⟨c T, (track T tx t3 (c T)).mp rfl, (track U ux u3 (c T)).mp e⟩
-  have exb : ∑ a ∈ X, ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)),
-      (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 12) ≤ 31968 := by
-    have e : (∑ a ∈ X, ∑ T ∈ (X.powersetCard 3).filter (a ∈ ·),
-        (((X.powersetCard 3).filter (fun U => a ∈ U ∧
-          ∃ r, OnCircleOfRadius T r ∧ OnCircleOfRadius U r)).card - 12)) =
-        ∑ a ∈ X, ∑ T ∈ (X.powersetCard 3).filter (a ∈ ·),
-          (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c T)).card - 12) := by
-      apply sum_congr rfl
-      intro a ha
-      apply sum_congr rfl
-      intro T hT
-      have hT3 : T ∈ X.powersetCard 3 := (mem_filter.mp hT).1
-      have key : (X.powersetCard 3).filter (fun U => a ∈ U ∧
-            ∃ r, OnCircleOfRadius T r ∧ OnCircleOfRadius U r) =
-          (X.powersetCard 3).filter (fun U => a ∈ U ∧ c U = c T) := by
-        apply filter_congr
-        intro U hU
-        constructor
-        · rintro ⟨haU, s, hs, hs'⟩
-          exact ⟨haU, (same T hT3 U hU).mp ⟨s, hs, hs'⟩⟩
-        · rintro ⟨haU, e2⟩
-          exact ⟨haU, (same T hT3 U hU).mpr e2⟩
-      have key2 : ((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c T)) =
-          (X.powersetCard 3).filter (fun U => a ∈ U ∧ c U = c T) := by
-        ext U
-        simp only [mem_filter]
-        tauto
-      rw [key, key2]
-    rw [← e]
-    exact h4
-  rcases rainbow4 X c size cap exb with ⟨Y, yx, sy, injective⟩ | ⟨hM, hI⟩
-  · refine ⟨Y, yx, sy, ?_⟩
+  have excess : (∑ a ∈ X, ∑ T ∈ (X.powersetCard 3).filter (a ∈ ·),
+      (((X.powersetCard 3).filter (fun U => a ∈ U ∧
+        ∃ r, OnCircleOfRadius T r ∧ OnCircleOfRadius U r)).card - 12)) =
+      ∑ a ∈ X, ∑ g ∈ ((X.powersetCard 3).filter (a ∈ ·)),
+        (((((X.powersetCard 3).filter (a ∈ ·))).filter (fun q => c q = c g)).card - 12) := by
+    apply sum_congr rfl
+    intro b _
+    apply sum_congr rfl
+    intro T hT
+    obtain ⟨hT3, -⟩ := mem_filter.mp hT
+    congr 2
+    ext U
+    simp only [mem_filter]
+    constructor
+    · rintro ⟨hU, bU, h⟩
+      exact ⟨⟨hU, bU⟩, (same T hT3 U hU).mp h⟩
+    · rintro ⟨⟨hU, bU⟩, h⟩
+      exact ⟨hU, bU, (same T hT3 U hU).mpr h⟩
+  have defeq :
+      (∑ B ∈ X.powersetCard 2, (34 - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ
+        ((X.powersetCard 3).filter (B ⊆ ·))).filter (fun x => x.2 ≠ x.1 ∧
+          ∃ r, OnCircleOfRadius x.1 r ∧ OnCircleOfRadius x.2 r)).card)) =
+      (∑ B ∈ X.powersetCard 2, (34 - ((((X.powersetCard 3).filter (B ⊆ ·)) ×ˢ ((X.powersetCard 3).filter (B ⊆ ·))).filter
+      (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)) := by
+    apply sum_congr rfl
+    intro B _
+    congr 2
+    apply filter_congr
+    intro p hp
+    obtain ⟨l,r⟩ := mem_product.mp hp
+    exact and_congr_right fun _ => same p.1 (mem_filter.mp l).1 p.2 (mem_filter.mp r).1
+
+  rw [excess, defeq]
+  rcases rainbow4 X c size cap with ⟨Y, yx, sy, injective⟩ | ⟨hM, hI⟩
+  · left
+    refine ⟨Y, yx, sy, ?_⟩
     intro T ty U uy st su ne s hr hs
     apply ne
     exact injective (mem_powersetCard.mpr ⟨ty, st⟩) (mem_powersetCard.mpr ⟨uy, su⟩)
       (((track T (Subset.trans ty yx) st s).mpr hr).trans
         ((track U (Subset.trans uy yx) su s).mpr hs).symm)
-  · have Meq : ((X.powersetCard 4).filter (fun Q => 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter
+  · right
+    have Meq : ((X.powersetCard 4).filter (fun Q => 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter
         (fun x => x.2 ≠ x.1 ∧ ∃ r, OnCircleOfRadius x.1 r ∧ OnCircleOfRadius x.2 r)).card)).card =
         ((X.powersetCard 4).filter (fun Q => 4 ≤ ((Q.powersetCard 3 ×ˢ Q.powersetCard 3).filter
         (fun x => x.2 ≠ x.1 ∧ c x.2 = c x.1)).card)).card := by
@@ -2927,9 +2641,16 @@ theorem OMA.solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R2_H1_R1_H1_R
           (tri _ _ _ _ hQe _ _ (by simp) (by simp) d23 r).mpr h2,
           (tri _ _ _ _ hQe _ _ (by simp) (by simp) d34 r).mpr h3,
           (tri _ _ _ _ hQe _ _ (by simp) (by simp) d14.symm r).mpr h4⟩
-    rw [← Meq] at hM
-    rw [← Meq, ← Ieq] at hI
-    have hP := ChildH2.solution X gp
-    exfalso
-    rcases ChildH3.solution X size gp with h | h <;> omega
--- retrigger check-proof resync 20261208T110206Z
+    have sub := fan_subset X gp
+    have inc := OMA.FanHyperbola.main_ineq X size gp
+    unfold OMA.FanHyperbola.cycP at inc
+    rw [Meq] at sub
+    rw [Ieq] at inc
+    exact combine _ _ _ _ _ hM hI sub inc
+end OMA.FanLink
+
+theorem OMA.solution : OMA.R_Erdos827_erdos_827_variants_n_five_le_R2_H1_R1_H1_R1.H3 := by
+  intro X size gp _ _ _ low
+  rcases OMA.FanLink.deficit_threshold X size gp with h | high
+  · exact h
+  · exact False.elim (by omega)

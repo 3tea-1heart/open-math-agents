@@ -80,12 +80,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267466.main := by
       rw [ih]
       ring
   refine ⟨?_, ?_⟩
-  · have hd : (((1 - X) * (1 - 2 * X) * (1 - 3 * X) ^ 2 * (1 - 4 * X)) : ℚ⟦X⟧) =
-        1 - 13*X^1 + 65*X^2 - 155*X^3 + 174*X^4 - 72*X^5 := by ring
-    rw [hd]
+  · rw [mul_comm X]
+    ring_nf
     ext (_|_|_|_|_|_|j) <;>
-      simp [pow_succ,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,coeff_succ_X_mul,
-        coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _),hq] <;> ring
+      simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X, Nat.add_comm 1, a1, hq] <;> ring
   · intro n hn
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 1 ≤ n)
     rw [hq m]

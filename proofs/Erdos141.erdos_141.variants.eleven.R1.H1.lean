@@ -35,11 +35,9 @@ theorem OMA.solution : OMA.R_Erdos141_erdos_141_variants_eleven_R1.H1 := by
     ext x
     simp only [hs, Set.mem_ofPred_eq, Finset.coe_image, Finset.coe_range, Set.mem_image,
       Set.mem_Iio, smul_eq_mul, Nat.cast_lt]
-    constructor
-    · rintro ⟨n, hn, rfl⟩
-      exact ⟨n, by exact_mod_cast hn, rfl⟩
-    · rintro ⟨n, hn, rfl⟩
-      exact ⟨n, by exact_mod_cast hn, rfl⟩
+    constructor <;> (
+      rintro ⟨n, hn, rfl⟩
+      exact ⟨n, by exact_mod_cast hn, rfl⟩)
   have hcard : ENat.card s = (11 : ℕ∞) := by
     rw [hsF]
     change Set.encard _ = _
@@ -49,12 +47,8 @@ theorem OMA.solution : OMA.R_Erdos141_erdos_141_variants_eleven_R1.H1 := by
   refine ⟨s, ⟨p, d, hcard, rfl⟩, ⟨Nat.count Nat.Prime p, hcard, ?_⟩⟩
   ext x
   simp only [hs, Set.mem_ofPred_eq, smul_eq_mul]
-  constructor
-  · rintro ⟨n, hn, rfl⟩
+  constructor <;> (
+    rintro ⟨n, hn, rfl⟩
     have hn' : n < 11 := by exact_mod_cast hn
     refine ⟨n, hn, ?_⟩
-    rw [← hcount n hn', Nat.nth_count (hprime n hn')]
-  · rintro ⟨n, hn, rfl⟩
-    have hn' : n < 11 := by exact_mod_cast hn
-    refine ⟨n, hn, ?_⟩
-    rw [← hcount n hn', Nat.nth_count (hprime n hn')]
+    rw [← hcount n hn', Nat.nth_count (hprime n hn')])

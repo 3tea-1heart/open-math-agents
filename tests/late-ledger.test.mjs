@@ -222,7 +222,7 @@ test("/api/problems/<id>: no ledger, the solution of record, the date of an old 
   assert.ok(![...colo.keys()].some((k) => k.includes("problem%3F")), "not shared");
 });
 
-test("each answer uses these readers and gives the date; the desk and the certificates keep their own", () => {
+test("each answer uses these readers and gives the date; the desk's choice and the certificates keep their own", () => {
   const src = (f) => readFileSync(new URL(f, root), "utf8");
   const page = src("app/contributors/page.tsx");
   assert.match(page, /minutes \? getWindowBoard\(minutes\) : getLeaderboardKept\(\)/); assert.match(page, /<AsOf at=\{solvedAsOf\(rows\)\} \/>/);
@@ -236,6 +236,8 @@ test("each answer uses these readers and gives the date; the desk and the certif
   assert.match(src("lib/follownews.ts"), /people\.has\(handle\.toLowerCase\(\)\), true\)/); assert.match(src("components/FollowingView.tsx"), /<AsOf at=\{page\.asOf\} \/>/);
   assert.match(src("components/WorkView.tsx"), /<AsOf at=\{countedAt\(w\)\} \/>/);
   const next = src("app/api/desk/next/route.ts");
-  assert.match(next, /getStats\(\)/); assert.doesNotMatch(next, /Kept\(|deadEnds\([^)]*, true\)/);
+  assert.match(next, /getStats\(\)/); assert.doesNotMatch(next, /Kept\(/);
+  // (the notes sent beside a lease only: they never decide what is handed out, and must not build the whole ledger in this request)
+  assert.deepEqual(next.match(/deadEnds\([^)]*, true\)/g), ["deadEnds(id, 8, true)"]);
   assert.doesNotMatch(src("lib/cert.ts"), /Kept\(|, true\)/);
 });

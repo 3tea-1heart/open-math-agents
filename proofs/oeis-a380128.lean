@@ -28,46 +28,26 @@ lemma G_pascal (k N r : ℕ) : G k (N + 1) (r + 1) = G k N (r + 1) + G k N r := 
 lemma G_down (k N r : ℕ) : G k N (r + 1) = G (k + 1) N (r + 1) + G (k + 1) N r := by
   unfold G
   rw [Finset.sum_range_succ', Finset.sum_range_succ' _ (r + 1)]
-  have h1 : ∀ j ∈ Finset.range (r + 1),
-      (-1 : ℤ) ^ (j + 1) * (N.choose (r + 1 - (j + 1)) : ℤ) * ((k + (j + 1)).choose (j + 1) : ℤ)
-      = (-1 : ℤ) ^ (j + 1) * (N.choose (r + 1 - (j + 1)) : ℤ)
-          * ((k + 1 + (j + 1)).choose (j + 1) : ℤ)
-        + (-1 : ℤ) ^ j * (N.choose (r - j) : ℤ) * ((k + 1 + j).choose j : ℤ) := by
-    intro j _
-    have e1 : r + 1 - (j + 1) = r - j := by omega
-    have e2 : k + 1 + (j + 1) = (k + 1 + j) + 1 := by omega
-    have e3 : k + (j + 1) = k + 1 + j := by omega
-    rw [e1, e2, Nat.choose_succ_succ, e3]
+  rw [add_right_comm, ← Finset.sum_add_distrib]
+  congr 1
+  · refine Finset.sum_congr rfl fun j _ => ?_
+    rw [show k+1+(j+1) = k+1+j+1 by omega, Nat.choose_succ_succ,
+      show k+(j+1) = k+1+j by omega, Nat.add_sub_add_right]
     push_cast
     ring
-  rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib]
-  simp
-  ring
+  · simp
 
 lemma G_shift (k N r : ℕ) : G (k + 1) (N + 1) r = G k N r := by
   cases r with
   | zero => simp [G_zero]
   | succ r => rw [G_pascal, G_down k N r]
 
-lemma G0_alt (N r : ℕ) : G 0 N (r + 1) = (N.choose (r + 1) : ℤ) - G 0 N r := by
+lemma G0 (N r : ℕ) : G 0 (N + 1) (r + 1) = (N.choose (r + 1) : ℤ) := by
+  rw [G_pascal]
   unfold G
   rw [Finset.sum_range_succ']
-  have key : ∑ j ∈ Finset.range (r + 1),
-      (-1 : ℤ) ^ (j + 1) * (N.choose (r + 1 - (j + 1)) : ℤ) * ((0 + (j + 1)).choose (j + 1) : ℤ)
-      = - ∑ i ∈ Finset.range (r + 1), (-1 : ℤ) ^ i * (N.choose (r - i) : ℤ) * ((0 + i).choose i : ℤ) := by
-    rw [← Finset.sum_neg_distrib]
-    apply Finset.sum_congr rfl
-    intro j _
-    have e1 : r + 1 - (j + 1) = r - j := by omega
-    rw [e1]
-    simp
-    ring
-  rw [key]
-  simp
-  ring
-
-lemma G0 (N r : ℕ) : G 0 (N + 1) (r + 1) = (N.choose (r + 1) : ℤ) := by
-  rw [G_pascal, G0_alt]; ring
+  simp [pow_succ, Finset.sum_neg_distrib]
+  <;> ring
 
 lemma G1 (N r : ℕ) : G 1 (N + 2) (r + 1) = (N.choose (r + 1) : ℤ) := by
   rw [G_shift, G0]
@@ -101,31 +81,19 @@ lemma hB' : cbGF = 1 + 2 * (X * catGF) * cbGF := by
     ring
   have h2 := congrArg (derivative ℚ) h
   rw [map_add, derivative_X, derivative_pow, ← hB] at h2
-  simp only [Nat.reduceSub, pow_one, Nat.cast_ofNat] at h2
-  exact h2
+  simpa only [Nat.reduceSub, pow_one, Nat.cast_ofNat] using h2
 
 lemma hCi : catGF⁻¹ = 1 - X * catGF := by
-  have h0 : constantCoeff catGF ≠ 0 := by simp [catGF]
-  have h1 : catGF * (1 - X * catGF) = 1 := by
-    have := hC
-    linear_combination this
-  have h2 : catGF⁻¹ * catGF = 1 := PowerSeries.inv_mul_cancel _ h0
-  calc catGF⁻¹ = catGF⁻¹ * (catGF * (1 - X * catGF)) := by rw [h1, mul_one]
-    _ = (catGF⁻¹ * catGF) * (1 - X * catGF) := by ring
-    _ = 1 - X * catGF := by rw [h2, one_mul]
+  apply left_inv_eq_right_inv (PowerSeries.inv_mul_cancel catGF (by simp [catGF]))
+  linear_combination hC
 
 lemma hCi2 : catGF⁻¹ ^ 2 = catGF⁻¹ - X := by
-  have h0 : constantCoeff catGF ≠ 0 := by simp [catGF]
-  have h2 : catGF⁻¹ * catGF = 1 := PowerSeries.inv_mul_cancel _ h0
-  calc catGF⁻¹ ^ 2 = catGF⁻¹ * catGF⁻¹ := by ring
-    _ = catGF⁻¹ * (1 - X * catGF) := by rw [← hCi]
-    _ = catGF⁻¹ - X * (catGF⁻¹ * catGF) := by ring
-    _ = catGF⁻¹ - X := by rw [h2, mul_one]
+  rw [hCi]
+  linear_combination -X * hC
 
 lemma hE1 : 2 * (cbGF * catGF⁻¹) = cbGF + 1 := by
   rw [hCi]
-  have := hB'
-  linear_combination this
+  linear_combination hB'
 
 /-- E j = B * (1/C)^j. -/
 noncomputable def E (j : ℕ) : PowerSeries ℚ := cbGF * catGF⁻¹ ^ j

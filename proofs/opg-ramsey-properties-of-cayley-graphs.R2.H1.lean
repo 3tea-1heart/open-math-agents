@@ -1,5 +1,7 @@
 import OMAReductions.R_opg_ramsey_properties_of_cayley_graphs_R2
 
+-- Credit: @Cameron-Lyons
+
 -- Credit: @longvvy
 
 /-!
@@ -9,6 +11,11 @@ witnesses. Maximising the difference count subject to a lower bound on
 expansion gives a dense graph after deleting a few exceptional points.
 -/
 
+open Nat renaming mul_le_mul → mle, mul_le_mul_left → mL, mul_le_mul_right → mR, pow_le_pow_left → pL, pow_le_pow_right → pR, clog → clg, add_le_add_left → aL, add_le_add → ale
+open Fintype renaming card → sizeF
+open Real renaming log → rlg
+open Function
+open LinearMap renaming proj → prj, ker → lker, mem_ker → memK
 namespace CyclicWitness
 
 noncomputable section
@@ -16,16 +23,16 @@ noncomputable section
 open Finset Module
 open scoped Pointwise RealInnerProductSpace
 
-private def holes (T D : Finset ℝ) (x : ℝ) :=
+def holes (T D : Finset ℝ) (x : ℝ) :=
   T.filter fun y => x - y ∉ D
 
-private lemma many_new {X T D E : Finset ℝ} {L : ℕ}
-    (hL : 0 < L) (hX : X.card = 128 * L)
-    (hbad : ∀ x ∈ X, T.card < 16 * (holes T D x).card)
-    (hE : 32 * E.card ≤ T.card) :
+lemma many_new {X T D E : Finset ℝ} {L : ℕ}
+    (hL : 0 < L) (hX : #X = 128 * L)
+    (hbad : ∀ x ∈ X, #T < 16 * (holes T D x).card)
+    (hE : 32 * #E ≤ #T) :
     ∃ y ∈ T, 4 * L < (X.filter fun x => x - y ∉ D ∪ E).card := by
   by_contra! h
-  have hx (x : ℝ) (hx : x ∈ X) : T.card < 32 * (holes T (D ∪ E) x).card := by
+  have hx (x : ℝ) (hx : x ∈ X) : #T < 32 * (holes T (D ∪ E) x).card := by
     have hsub : holes T D x ⊆ holes T (D ∪ E) x ∪ E.image (fun z => x - z) := by
       intro y hy
       obtain ⟨hy, hd⟩ := mem_filter.mp hy
@@ -33,10 +40,10 @@ private lemma many_new {X T D E : Finset ℝ} {L : ℕ}
       · exact mem_union_right _ (mem_image.mpr ⟨_, he, sub_sub_cancel x y⟩)
       · exact mem_union_left _ (mem_filter.mpr ⟨hy, by simp [hd, he]⟩)
     have hc := (card_le_card hsub).trans ((card_union_le _ _).trans
-      (Nat.add_le_add_left (card_image_le) _))
+      (aL (card_image_le) _))
     have := hbad x hx
     omega
-  have htot : (∑ x ∈ X, (holes T (D ∪ E) x).card) ≤ T.card * (4 * L) := by
+  have htot : (∑ x ∈ X, (holes T (D ∪ E) x).card) ≤ #T * (4 * L) := by
     simp only [holes, card_filter] at h ⊢
     rw [sum_comm]
     exact (sum_le_sum h).trans_eq (by simp)
@@ -44,25 +51,25 @@ private lemma many_new {X T D E : Finset ℝ} {L : ℕ}
   rw [← mul_sum, sum_const, smul_eq_mul, hX] at hlt
   nlinarith
 
-private lemma grow {X T D : Finset ℝ} {L : ℕ}
-    (hL : 0 < L) (hX : X.card = 128 * L)
-    (hbig : 32 * (128 * L) ^ 2 ≤ T.card)
-    (hbad : ∀ x ∈ X, T.card < 16 * (holes T D x).card)
+lemma grow {X T D : Finset ℝ} {L : ℕ}
+    (hL : 0 < L) (hX : #X = 128 * L)
+    (hbig : 32 * (128 * L) ^ 2 ≤ #T)
+    (hbad : ∀ x ∈ X, #T < 16 * (holes T D x).card)
     (j : ℕ) (hj : j ≤ 128 * L) :
-    ∃ Y ⊆ T, Y.card ≤ j ∧ 4 * L * j ≤ ((X - Y) \ D).card := by
+    ∃ Y ⊆ T, #Y ≤ j ∧ 4 * L * j ≤ ((X - Y) \ D).card := by
   induction j with
   | zero => exact ⟨∅, empty_subset _, by simp⟩
   | succ j ih =>
     obtain ⟨Y, hY, hc, hd⟩ := ih (by omega)
     let E := (X - Y) \ D
-    have he : 32 * E.card ≤ T.card := by
-      refine le_trans (Nat.mul_le_mul_left 32 ?_) hbig
+    have he : 32 * #E ≤ #T := by
+      refine le_trans (mL 32 ?_) hbig
       exact (card_le_card sdiff_subset).trans (card_sub_le.trans
-        (by rw [sq, hX]; exact Nat.mul_le_mul_left _ (by omega)))
+        (by rw [sq, hX]; exact mL _ (by omega)))
     obtain ⟨y, hy, ht⟩ := many_new hL hX hbad he
     let Z := (X.filter fun x => x - y ∉ D ∪ E).image (fun x => x - y)
-    have hz : 4 * L < Z.card := by
-      rwa [show Z.card = _ from card_image_of_injective _ (sub_left_injective (b := y))]
+    have hz : 4 * L < #Z := by
+      rwa [show #Z = _ from card_image_of_injective _ (sub_left_injective (b := y))]
     have hdis : Disjoint Z E := by
       apply disjoint_left.mpr
       intro z hz he
@@ -81,28 +88,28 @@ private lemma grow {X T D : Finset ℝ} {L : ℕ}
     refine ⟨insert y Y, insert_subset hy hY, (card_insert_le ..).trans (by omega), ?_⟩
     have hle := card_le_card hsub
     rw [card_union_of_disjoint hdis] at hle
-    change 4 * L * j ≤ E.card at hd
+    change 4 * L * j ≤ #E at hd
     rw [Nat.mul_succ]
     omega
 
-private def best (L : ℕ) (T : Finset ℝ) : Finset ℝ :=
+def best (L : ℕ) (T : Finset ℝ) : Finset ℝ :=
   Classical.choose (exists_max_image
-    (T.powerset.filter fun U => L * U.card ≤ (U - U).card)
+    (T.powerset.filter fun U => L * #U ≤ (U - U).card)
     (fun U => (U - U).card) ⟨∅, by simp⟩)
 
-private lemma spec (L : ℕ) (T : Finset ℝ) :
+lemma spec (L : ℕ) (T : Finset ℝ) :
     best L T ⊆ T ∧ L * (best L T).card ≤ (best L T - best L T).card ∧
-    ∀ U ⊆ T, L * U.card ≤ (U - U).card →
+    ∀ U ⊆ T, L * #U ≤ (U - U).card →
       (U - U).card ≤ (best L T - best L T).card := by
   have h := Classical.choose_spec (exists_max_image
-    (T.powerset.filter fun U => L * U.card ≤ (U - U).card)
+    (T.powerset.filter fun U => L * #U ≤ (U - U).card)
     (fun U => (U - U).card) ⟨∅, by simp⟩)
   obtain ⟨hs, he⟩ := mem_filter.mp h.1
   exact ⟨mem_powerset.mp hs, he, fun U hu hb =>
     h.2 U (mem_filter.mpr ⟨mem_powerset.mpr hu, hb⟩)⟩
 
-private lemma saturation {T B : Finset ℝ} {L : ℕ} (hB : B ⊆ T) :
-    ((B - B) \ (best L T - best L T)).card ≤ L * B.card := by
+lemma saturation {T B : Finset ℝ} {L : ℕ} (hB : B ⊆ T) :
+    ((B - B) \ (best L T - best L T)).card ≤ L * #B := by
   let U := best L T
   obtain ⟨hu, he, hm⟩ := spec L T
   let F := (B - B) \ (U - U)
@@ -115,22 +122,22 @@ private lemma saturation {T B : Finset ℝ} {L : ℕ} (hB : B ⊆ T) :
       exact mem_sub.mpr ⟨_, mem_union_right _ hx, _, mem_union_right _ hy, rfl⟩
   have hc := card_le_card hs
   rw [card_union_of_disjoint (disjoint_left.mpr fun _ h hf => (mem_sdiff.mp hf).2 h)] at hc
-  change F.card ≤ _
+  change #F ≤ _
   by_contra! h
   have hle : L * (U ∪ B).card ≤ ((U ∪ B) - (U ∪ B)).card :=
     calc
-      _ ≤ L * (U.card + B.card) := Nat.mul_le_mul_left _ (card_union_le ..)
-      _ ≤ _ := by rw [mul_add]; exact (Nat.add_le_add he h.le).trans hc
+      _ ≤ L * (#U + #B) := mL _ (card_union_le ..)
+      _ ≤ _ := by rw [mul_add]; exact (ale he h.le).trans hc
   have := hm _ (union_subset hu hB) hle
-  exact this.not_gt (lt_of_lt_of_le (Nat.lt_add_of_pos_right (show 0 < F.card by omega)) hc)
+  exact this.not_gt (lt_of_lt_of_le (Nat.lt_add_of_pos_right (show 0 < #F by omega)) hc)
 
-private lemma prune {T : Finset ℝ} {L : ℕ} (hL : 0 < L)
-    (hbig : 32 * (128 * L) ^ 2 ≤ T.card) :
-    ∃ V ⊆ T, T.card ≤ V.card + 128 * L ∧
-      ∀ x ∈ V, 16 * (holes V (best L T - best L T) x).card ≤ T.card := by
+lemma prune {T : Finset ℝ} {L : ℕ} (hL : 0 < L)
+    (hbig : 32 * (128 * L) ^ 2 ≤ #T) :
+    ∃ V ⊆ T, #T ≤ #V + 128 * L ∧
+      ∀ x ∈ V, 16 * (holes V (best L T - best L T) x).card ≤ #T := by
   let D := best L T - best L T
-  let B := T.filter fun x => T.card < 16 * (holes T D x).card
-  have hb : B.card < 128 * L := by
+  let B := T.filter fun x => #T < 16 * (holes T D x).card
+  have hb : #B < 128 * L := by
     by_contra! h
     obtain ⟨X,hx,hc⟩ := exists_subset_card_eq h
     obtain ⟨Y,hy,hcy,hd⟩ := grow hL hc hbig (fun x h => (mem_filter.mp (hx h)).2) _ le_rfl
@@ -141,7 +148,7 @@ private lemma prune {T : Finset ℝ} {L : ℕ} (hL : 0 < L)
       exact mem_sdiff.mpr ⟨mem_sub.mpr ⟨_, mem_union_left _ hx, _, mem_union_right _ hy, rfl⟩, hn⟩
     have ht : X ⊆ T := hx.trans (filter_subset ..)
     have hu := (hd.trans (card_le_card hs)).trans (saturation (L := L) (union_subset ht hy))
-    have hv := hu.trans (Nat.mul_le_mul_left _ (card_union_le ..))
+    have hv := hu.trans (mL _ (card_union_le ..))
     nlinarith
   refine ⟨T \ B, sdiff_subset, ?_, ?_⟩
   · rw [card_sdiff_of_subset (show B ⊆ T from filter_subset ..)]
@@ -149,16 +156,16 @@ private lemma prune {T : Finset ℝ} {L : ℕ} (hL : 0 < L)
   intro x hx
   obtain ⟨ht, hn⟩ := mem_sdiff.mp hx
   have hs : holes (T \ B) D x ⊆ holes T D x := filter_subset_filter _ sdiff_subset
-  exact (Nat.mul_le_mul_left _ (card_le_card hs)).trans
+  exact (mL _ (card_le_card hs)).trans
     (le_of_not_gt fun h => hn (mem_filter.mpr ⟨ht, h⟩))
 
-private lemma triples {L : ℕ} {V : Finset ℝ}
+lemma triples {L : ℕ} {V : Finset ℝ}
     (h : L ^ 2 < (best L V - best L V).card) (x : ℝ) (hx : x ∈ V) :
     ∃ a ∈ best L V, ∃ b ∈ best L V, ∃ c ∈ best L V, a - b + c = x := by
   let U := best L V
-  have hl : L < U.card := by
+  have hl : L < #U := by
     by_contra! he
-    exact h.not_ge (card_sub_le.trans (by rw [sq]; exact Nat.mul_le_mul he he))
+    exact h.not_ge (card_sub_le.trans (by rw [sq]; exact mle he he))
   by_contra! hn
   let F := U.image fun c => x - c
   have hd : Disjoint (U - U) F := by
@@ -173,17 +180,17 @@ private lemma triples {L : ℕ} {V : Finset ℝ}
     obtain ⟨c,hc,rfl⟩ := mem_image.mp hz
     exact mem_sub.mpr ⟨_, mem_insert_self .., _, mem_insert_of_mem hc, rfl⟩
   have hc := card_le_card hs
-  rw [card_union_of_disjoint hd, show F.card = U.card from
+  rw [card_union_of_disjoint hd, show #F = #U from
     card_image_of_injective _ sub_right_injective] at hc
   obtain ⟨hu, he, hm⟩ := spec L V
   have hb : L * (insert x U).card ≤ (insert x U - insert x U).card :=
-    (Nat.mul_le_mul_left L (card_insert_le ..)).trans (by
-      rw [Nat.mul_succ]; exact (Nat.add_le_add he hl.le).trans hc)
+    (mL L (card_insert_le ..)).trans (by
+      rw [Nat.mul_succ]; exact (ale he hl.le).trans hc)
   have := hm _ (insert_subset hx hu) hb
-  exact this.not_gt (lt_of_lt_of_le (Nat.lt_add_of_pos_right (show 0 < U.card by omega)) hc)
+  exact this.not_gt (lt_of_lt_of_le (Nat.lt_add_of_pos_right (show 0 < #U by omega)) hc)
 
-private lemma dense_size {V D : Finset ℝ} (hv : 0 < V.card)
-    (hd : ∀ x ∈ V, 8 * (holes V D x).card ≤ V.card) : V.card ≤ 2 * D.card := by
+lemma dense_size {V D : Finset ℝ} (hv : 0 < #V)
+    (hd : ∀ x ∈ V, 8 * (holes V D x).card ≤ #V) : #V ≤ 2 * #D := by
   obtain ⟨x,hx⟩ := card_pos.mp hv
   have hs : V ⊆ holes V D x ∪ D.image (fun z => x - z) := by
     intro y hy
@@ -191,22 +198,22 @@ private lemma dense_size {V D : Finset ℝ} (hv : 0 < V.card)
     · exact mem_union_right _ (mem_image.mpr ⟨_, he, sub_sub_cancel x y⟩)
     · exact mem_union_left _ (mem_filter.mpr ⟨hy,he⟩)
   have hc := (card_le_card hs).trans ((card_union_le _ _).trans
-    (Nat.add_le_add_left card_image_le _))
+    (aL card_image_le _))
   have := hd x hx
   omega
 
-private lemma extract {L k : ℕ} (hL : 0 < L) (hk : 64 * (128 * L) ^ 2 ≤ k)
-    (j : ℕ) (T : Finset ℝ) (ht : k + 2 * (128 * L) * j ≤ 2 * T.card)
+lemma extract {L k : ℕ} (hL : 0 < L) (hk : 64 * (128 * L) ^ 2 ≤ k)
+    (j : ℕ) (T : Finset ℝ) (ht : k + 2 * (128 * L) * j ≤ 2 * #T)
     (hm : (best L T - best L T).card < 2 ^ j) :
-    ∃ V ⊆ T, ∃ D : Finset ℝ, k ≤ 2 * V.card ∧ V.card ≤ 2 * D.card ∧
-      D.card ≤ 2 * (best L V - best L V).card ∧
-      (∀ x ∈ V, 8 * (holes V D x).card ≤ V.card) ∧
+    ∃ V ⊆ T, ∃ D : Finset ℝ, k ≤ 2 * #V ∧ #V ≤ 2 * #D ∧
+      #D ≤ 2 * (best L V - best L V).card ∧
+      (∀ x ∈ V, 8 * (holes V D x).card ≤ #V) ∧
       (∀ z ∈ D, -z ∈ D) := by
   induction j generalizing T with
   | zero =>
-    have hb : 32 * (128 * L) ^ 2 ≤ T.card := by omega
+    have hb : 32 * (128 * L) ^ 2 ≤ #T := by omega
     obtain ⟨V,_,hc,hd⟩ := prune hL hb
-    have hi : 256 * L ≤ T.card := by nlinarith
+    have hi : 256 * L ≤ #T := by nlinarith
     have h := dense_size (V := V) (D := best L T - best L T)
       (by omega) (fun x hx => by have := hd x hx; omega)
     rw [pow_zero] at hm
@@ -214,8 +221,8 @@ private lemma extract {L k : ℕ} (hL : 0 < L) (hk : 64 * (128 * L) ^ 2 ≤ k)
   | succ j ih =>
     rw [Nat.mul_succ] at ht
     obtain ⟨V,hv,hc,hd⟩ := prune hL (T := T) (by omega)
-    have hi : 256 * L ≤ T.card := by nlinarith
-    have hd' : ∀ x ∈ V, 8 * (holes V (best L T - best L T) x).card ≤ V.card :=
+    have hi : 256 * L ≤ #T := by nlinarith
+    have hd' : ∀ x ∈ V, 8 * (holes V (best L T - best L T) x).card ≤ #V :=
       fun x hx => by have := hd x hx; omega
     by_cases he : (best L T - best L T).card ≤ 2 * (best L V - best L V).card
     · refine ⟨V,hv,_,by omega,dense_size (by omega) hd',he,hd',?_⟩
@@ -231,21 +238,21 @@ section Energy
 variable {X I : Type} [Fintype X] [DecidableEq X] [Fintype I]
   {f : I → EuclideanSpace ℝ X}
 
-private lemma bessel (hf : Orthonormal ℝ f) (S : Finset X) :
-    ∑ i, (∑ x ∈ S, f i x) ^ 2 ≤ (S.card : ℝ) := by
+lemma bessel (hf : Orthonormal ℝ f) (S : Finset X) :
+    ∑ i, (∑ x ∈ S, f i x) ^ 2 ≤ (#S : ℝ) := by
   let v : EuclideanSpace ℝ X := WithLp.toLp 2 (fun x => if x ∈ S then (1 : ℝ) else 0)
   have h := hf.sum_inner_products_le (s := univ) v
   rw [EuclideanSpace.real_norm_sq_eq] at h
   simpa [PiLp.inner_apply, Real.norm_eq_abs, sq_abs, v, apply_ite,
     Real.inner_apply, mul_ite, sum_ite_mem] using h
 
-private lemma pair_bound (a b : ℝ) : (a - b)^2 ≤ 2 * a^2 + 2 * b^2 := by
+lemma pair_bound (a b : ℝ) : (a - b)^2 ≤ 2 * a^2 + 2 * b^2 := by
   nlinarith [sq_nonneg (a+b)]
 
-private def energy (f : I → EuclideanSpace ℝ X) (p : X × X) :=
+def energy (f : I → EuclideanSpace ℝ X) (p : X × X) :=
   ∑ i, (f i p.1 - f i p.2) ^ 2
 
-private lemma fiber_bound (hf : Orthonormal ℝ f) (S : Finset (X × X))
+lemma fiber_bound (hf : Orthonormal ℝ f) (S : Finset (X × X))
     (h₁ : Set.InjOn Prod.fst (S : Set (X × X)))
     (h₂ : Set.InjOn Prod.snd (S : Set (X × X)))
     (he : ∀ p ∈ S, ∀ q ∈ S, ∀ i, f i p.1 - f i p.2 = f i q.1 - f i q.2) :
@@ -256,31 +263,31 @@ private lemma fiber_bound (hf : Orthonormal ℝ f) (S : Finset (X × X))
   have hb := bessel hf (S.image Prod.snd)
   simp_rw [sum_image h₁, card_image_of_injOn h₁] at ha
   simp_rw [sum_image h₂, card_image_of_injOn h₂] at hb
-  have hr : ∑ i, (∑ p ∈ S, (f i p.1 - f i p.2))^2 ≤ 4 * (S.card : ℝ) := by
+  have hr : ∑ i, (∑ p ∈ S, (f i p.1 - f i p.2))^2 ≤ 4 * (#S : ℝ) := by
     simp_rw [sum_sub_distrib]
     refine (sum_le_sum (fun i _ => pair_bound _ _)).trans ?_
     rw [sum_add_distrib, ← mul_sum, ← mul_sum]
     linarith
   have hc (i : I) : ∑ p ∈ S, (f i p.1 - f i p.2) =
-      S.card * (f i q.1 - f i q.2) := by
+      #S * (f i q.1 - f i q.2) := by
     rw [sum_congr rfl (fun p hp => he p hp q hq i), sum_const, nsmul_eq_mul]
   simp_rw [hc, mul_pow, ← mul_sum] at hr
   rw [sum_congr rfl (show ∀ p ∈ S, energy f p = energy f q from
     fun p hp => sum_congr rfl (fun i _ => congrArg (· ^ 2) (he p hp q hq i))),
     sum_const, nsmul_eq_mul]
-  have hp : 0 < (S.card : ℝ) := by exact_mod_cast card_pos.mpr (show S.Nonempty from ⟨_,hq⟩)
+  have hp : 0 < (#S : ℝ) := by exact_mod_cast card_pos.mpr (show S.Nonempty from ⟨_,hq⟩)
   apply le_of_mul_le_mul_left _ hp
   unfold energy
   rw [← mul_assoc, ← sq, mul_comm _ (4 : ℝ)]
   exact hr
 
-private def edges (a : X → ℝ) (D : Finset ℝ) :=
+def edges (a : X → ℝ) (D : Finset ℝ) :=
   (univ : Finset (X × X)).filter fun p => a p.1 - a p.2 ∈ D
 
-private lemma upper (hf : Orthonormal ℝ f) (a : X → ℝ) (ha : Function.Injective a)
+lemma upper (hf : Orthonormal ℝ f) (a : X → ℝ) (ha : Injective a)
     (D : Finset ℝ) (hr : ∀ x y z w, a x - a y = a z - a w →
       ∀ i, f i x - f i y = f i z - f i w) :
-    ∑ p ∈ edges a D, energy f p ≤ 4 * (D.card : ℝ) := by
+    ∑ p ∈ edges a D, energy f p ≤ 4 * (#D : ℝ) := by
   let g := fun p : X × X => a p.1 - a p.2
   have hs : ∀ p ∈ edges a D, g p ∈ D := fun _ h => (mem_filter.mp h).2
   rw [← sum_fiberwise_of_maps_to hs]
@@ -301,24 +308,24 @@ private lemma upper (hf : Orthonormal ℝ f) (a : X → ℝ) (ha : Function.Inje
     exact Prod.ext (ha (sub_left_injective hh)) h
 
 omit [DecidableEq X] in
-private lemma full_energy (u : X → ℝ) :
+lemma full_energy (u : X → ℝ) :
     (∑ p : X × X, (u p.1 - u p.2)^2) =
-      2 * Fintype.card X * (∑ x, u x ^ 2) - 2 * (∑ x, u x)^2 := by
+      2 * sizeF X * (∑ x, u x ^ 2) - 2 * (∑ x, u x)^2 := by
   rw [Fintype.sum_prod_type]
   simp only [sub_sq, sum_add_distrib, sum_sub_distrib, sum_const, card_univ,
     nsmul_eq_mul, ← mul_sum, ← sum_mul]
   ring
 
 omit [DecidableEq X] in
-private lemma loss (a : X → ℝ) (D : Finset ℝ) (hs : ∀ d ∈ D, -d ∈ D)
-    (hd : ∀ x, 8 * (univ.filter fun y => a x - a y ∉ D).card ≤ Fintype.card X)
+lemma loss (a : X → ℝ) (D : Finset ℝ) (hs : ∀ d ∈ D, -d ∈ D)
+    (hd : ∀ x, 8 * (univ.filter fun y => a x - a y ∉ D).card ≤ sizeF X)
     (u : X → ℝ) (hu : ∑ x, u x ^ 2 = 1) :
-    (∑ p : X × X with a p.1 - a p.2 ∉ D, (u p.1 - u p.2)^2) ≤ (Fintype.card X : ℝ) := by
+    (∑ p : X × X with a p.1 - a p.2 ∉ D, (u p.1 - u p.2)^2) ≤ (sizeF X : ℝ) := by
   let S := (univ : Finset (X × X)).filter fun p => a p.1 - a p.2 ∉ D
-  have h : (∑ p ∈ S, u p.1 ^ 2) ≤ (Fintype.card X : ℝ) / 8 := by
+  have h : (∑ p ∈ S, u p.1 ^ 2) ≤ (sizeF X : ℝ) / 8 := by
     unfold S
     rw [sum_filter, Fintype.sum_prod_type]
-    refine (sum_le_sum (g := fun x => (Fintype.card X : ℝ) / 8 * u x ^ 2) ?_).trans_eq
+    refine (sum_le_sum (g := fun x => (sizeF X : ℝ) / 8 * u x ^ 2) ?_).trans_eq
       (by rw [← mul_sum, hu, mul_one])
     intro x _
     simp only [← sum_filter, sum_const, nsmul_eq_mul]
@@ -333,15 +340,15 @@ private lemma loss (a : X → ℝ) (D : Finset ℝ) (hs : ∀ d ∈ D, -d ∈ D)
       (fun p hp => ⟨_, hs' p hp, rfl⟩) (fun _ _ => rfl)
   refine (sum_le_sum (s := S) fun p _ => pair_bound (u p.1) (u p.2)).trans ?_
   rw [sum_add_distrib, ← mul_sum, ← mul_sum, hswap]
-  linarith [Nat.cast_nonneg (α := ℝ) (Fintype.card X)]
+  linarith [Nat.cast_nonneg (α := ℝ) (sizeF X)]
 
-private lemma rank_bound (hf : Orthonormal ℝ f) (a : X → ℝ) (ha : Function.Injective a)
+lemma rank_bound (hf : Orthonormal ℝ f) (a : X → ℝ) (ha : Injective a)
     (D : Finset ℝ) (hs : ∀ d ∈ D, -d ∈ D)
-    (hd : ∀ x, 8 * (univ.filter fun y => a x - a y ∉ D).card ≤ Fintype.card X)
+    (hd : ∀ x, 8 * (univ.filter fun y => a x - a y ∉ D).card ≤ sizeF X)
     (hr : ∀ x y z w, a x - a y = a z - a w →
       ∀ i, f i x - f i y = f i z - f i w) :
-    Fintype.card X * Fintype.card I ≤ 4 * D.card + 2 * Fintype.card X := by
-  have h (i : I) : (Fintype.card X : ℝ) - 2 * (∑ x, f i x)^2 ≤
+    sizeF X * sizeF I ≤ 4 * #D + 2 * sizeF X := by
+  have h (i : I) : (sizeF X : ℝ) - 2 * (∑ x, f i x)^2 ≤
       ∑ p ∈ edges a D, (f i p.1 - f i p.2)^2 := by
     have hu : ∑ x, f i x ^ 2 = 1 := by
       rw [← EuclideanSpace.real_norm_sq_eq, hf.norm_eq_one i, one_pow]
@@ -357,7 +364,7 @@ private lemma rank_bound (hf : Orthonormal ℝ f) (a : X → ℝ) (ha : Function
   rw [sum_comm] at hu
   have ht := (sum_le_sum (s := univ) (fun i _ => h i)).trans hu
   rw [sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul, ← mul_sum] at ht
-  have he : (Fintype.card X : ℝ) * Fintype.card I ≤ 4 * D.card + 2 * (Fintype.card X : ℝ) := by
+  have he : (sizeF X : ℝ) * sizeF I ≤ 4 * #D + 2 * (sizeF X : ℝ) := by
     linarith
   exact_mod_cast he
 
@@ -369,7 +376,7 @@ section Encode
 
 variable {s : ℕ}
 
-private lemma compress {A : Type} (g : A → (Fin s → ℝ) →ₗ[ℝ] ℝ) (P : A → Prop)
+lemma compress {A : Type} (g : A → (Fin s → ℝ) →ₗ[ℝ] ℝ) (P : A → Prop)
     (W : Submodule ℝ (Fin s → ℝ)) (n : ℕ) (hn : finrank ℝ W ≤ n) :
     ∃ c : Fin n → Option A, (∀ i a, c i = some a → P a) ∧
       ∀ v ∈ W, (∀ i a, c i = some a → g a v = 0) → ∀ a, P a → g a v = 0 := by
@@ -384,32 +391,32 @@ private lemma compress {A : Type} (g : A → (Fin s → ℝ) →ₗ[ℝ] ℝ) (P
     · exact ⟨fun _ => none, by simp, fun v hv _ => he v hv⟩
     push Not at he
     obtain ⟨v,hv,a,ha,hne⟩ := he
-    have hl : W ⊓ LinearMap.ker (g a) < W :=
-      lt_of_le_not_ge inf_le_left fun h => hne (LinearMap.mem_ker.mp ((h hv).2))
+    have hl : W ⊓ lker (g a) < W :=
+      lt_of_le_not_ge inf_le_left fun h => hne (memK.mp ((h hv).2))
     have := Submodule.finrank_lt_finrank_of_lt hl
-    obtain ⟨c,hc,hg⟩ := ih _ (by omega : finrank ℝ ↥(W ⊓ LinearMap.ker (g a)) ≤ n)
+    obtain ⟨c,hc,hg⟩ := ih _ (by omega : finrank ℝ ↥(W ⊓ lker (g a)) ≤ n)
     refine ⟨Fin.cons (some a) c, ?_, ?_⟩
     · intro i b h
       cases i using Fin.cases with
       | zero => simp at h; exact h ▸ ha
       | succ i => exact hc i b (by simpa using h)
     · intro u hu h
-      exact hg u ⟨hu, LinearMap.mem_ker.mpr (h 0 a (by simp))⟩
+      exact hg u ⟨hu, memK.mpr (h 0 a (by simp))⟩
         fun i b hb => h i.succ b (by simpa using hb)
 
-private lemma grid {A : Type} [Fintype A] (e : A → ℝ) (he : Function.Injective e)
+lemma grid {A : Type} [Fintype A] (e : A → ℝ) (he : Injective e)
     (S : Finset (Fin s → A)) (W : Submodule ℝ (Fin s → ℝ))
     (hw : ∀ u ∈ S, (e ∘ u) ∈ W) :
-    S.card ≤ (Fintype.card A + 1) ^ finrank ℝ W := by
+    #S ≤ (sizeF A + 1) ^ finrank ℝ W := by
   classical
-  obtain ⟨c,_,hc⟩ := compress (fun i : Fin s => LinearMap.proj i) (fun _ => True)
+  obtain ⟨c,_,hc⟩ := compress (fun i : Fin s => prj i) (fun _ => True)
     W _ le_rfl
   let F := fun (u : ↥S) i => (c i).map u.val
-  have hin : Function.Injective F := by
+  have hin : Injective F := by
     intro u v h
     have hv := hc _ (W.sub_mem (hw u u.property) (hw v v.property))
     have hz : ∀ i a, c i = some a →
-        (LinearMap.proj a : (Fin s → ℝ) →ₗ[ℝ] ℝ) ((e ∘ u.val) - (e ∘ v.val)) = 0 := by
+        (prj a : (Fin s → ℝ) →ₗ[ℝ] ℝ) ((e ∘ u.val) - (e ∘ v.val)) = 0 := by
       intro i a hi
       have hh := congrFun h i
       simp [F, hi] at hh
@@ -420,27 +427,27 @@ private lemma grid {A : Type} [Fintype A] (e : A → ℝ) (he : Function.Injecti
     exact he (sub_eq_zero.mp (hv hz i trivial))
   simpa [Fintype.card_fun] using Fintype.card_le_of_injective F hin
 
-private abbrev Tri (s : ℕ) := Fin s × Fin s × Fin s
-private abbrev Reln (s : ℕ) := Tri s × Tri s × Tri s × Tri s
+abbrev Tri (s : ℕ) := Fin s × Fin s × Fin s
+abbrev Reln (s : ℕ) := Tri s × Tri s × Tri s × Tri s
 
-private def form (p : Tri s) : (Fin s → ℝ) →ₗ[ℝ] ℝ :=
-  let f := fun i : Fin s => (LinearMap.proj i : (Fin s → ℝ) →ₗ[ℝ] ℝ)
+def form (p : Tri s) : (Fin s → ℝ) →ₗ[ℝ] ℝ :=
+  let f := fun i : Fin s => (prj i : (Fin s → ℝ) →ₗ[ℝ] ℝ)
   f p.1 - f p.2.1 + f p.2.2
 
-private def row (p : Reln s) : (Fin s → ℝ) →ₗ[ℝ] ℝ :=
+def row (p : Reln s) : (Fin s → ℝ) →ₗ[ℝ] ℝ :=
   form p.1 - form p.2.1 - (form p.2.2.1 - form p.2.2.2)
 
-private def space (u : Fin s → ℝ) : Submodule ℝ (Fin s → ℝ) :=
-  ⨅ p : Reln s, ⨅ (_ : row p u = 0), LinearMap.ker (row p)
+def space (u : Fin s → ℝ) : Submodule ℝ (Fin s → ℝ) :=
+  ⨅ p : Reln s, ⨅ (_ : row p u = 0), lker (row p)
 
-private lemma in_space {u v : Fin s → ℝ} :
+lemma in_space {u v : Fin s → ℝ} :
     v ∈ space u ↔ ∀ p, row p u = 0 → row p v = 0 := by
   simp [space, Submodule.mem_iInf]
 
-private lemma count_grid {A : Type} [Fintype A] (e : A → ℝ) (he : Function.Injective e)
+lemma count_grid {A : Type} [Fintype A] (e : A → ℝ) (he : Injective e)
     (S : Finset (Fin s → A)) (d : ℕ)
     (hd : ∀ u ∈ S, finrank ℝ (space (e ∘ u)) ≤ d) :
-    S.card ≤ (s^12 + 1)^s * (Fintype.card A + 1)^d := by
+    #S ≤ (s^12 + 1)^s * (sizeF A + 1)^d := by
   classical
   have hcode (u : Fin s → A) :
       ∃ c : Fin s → Option (Reln s), (∀ i a, c i = some a → row a (e ∘ u) = 0) ∧
@@ -449,38 +456,38 @@ private lemma count_grid {A : Type} [Fintype A] (e : A → ℝ) (he : Function.I
     exact ⟨c,hc,fun v hv => in_space.mpr (h v Submodule.mem_top hv)⟩
   choose c hc hh using hcode
   have hf (b) (hb : b ∈ S.image c) :
-      (S.filter fun u => c u = b).card ≤ (Fintype.card A + 1)^d := by
+      (S.filter fun u => c u = b).card ≤ (sizeF A + 1)^d := by
     obtain ⟨u,hu,rfl⟩ := mem_image.mp hb
-    refine le_trans (grid e he _ (space (e ∘ u)) ?_) (Nat.pow_le_pow_right (by omega) (hd u hu))
+    refine le_trans (grid e he _ (space (e ∘ u)) ?_) (pR (by omega) (hd u hu))
     intro v hv
     apply hh u
     rw [← (mem_filter.mp hv).2]
     exact hc v
   refine (S.card_le_mul_card_image _ hf).trans ?_
   rw [mul_comm]
-  apply Nat.mul_le_mul_right
+  apply mR
   refine (card_le_univ _).trans ?_
   simp [Reln, Tri]
   exact le_of_eq (by ring)
 
 end Encode
 
-private lemma equal_form {s : ℕ} {u v : Fin s → ℝ} (hv : v ∈ space u)
+lemma equal_form {s : ℕ} {u v : Fin s → ℝ} (hv : v ∈ space u)
     (p q : Tri s) (he : form p u = form q u) : form p v = form q v := by
   have h := in_space.mp hv (p,q,p,p)
   simpa [row, he, sub_eq_zero] using h
 
-private lemma dimension {s : ℕ} (u : Fin s → ℝ) (V D : Finset ℝ)
+lemma dimension {s : ℕ} (u : Fin s → ℝ) (V D : Finset ℝ)
     (hu : ∀ i, u i ∈ V) (ht : ∀ x ∈ V, ∃ p : Tri s, form p u = x)
     (hs : ∀ d ∈ D, -d ∈ D)
-    (hd : ∀ x ∈ V, 8 * (holes V D x).card ≤ V.card) :
-    V.card * finrank ℝ (space u) ≤ 4 * D.card + 2 * V.card := by
+    (hd : ∀ x ∈ V, 8 * (holes V D x).card ≤ #V) :
+    #V * finrank ℝ (space u) ≤ 4 * #D + 2 * #V := by
   classical
   choose t h using fun x : ↥V => ht x x.property
   let F : space u →ₗ[ℝ] EuclideanSpace ℝ ↥V :=
     (WithLp.linearEquiv 2 ℝ (↥V → ℝ)).symm.toLinearMap.comp
       (LinearMap.pi fun x => (form (t x)).comp (space u).subtype)
-  have hi : Function.Injective F := by
+  have hi : Injective F := by
     intro v w he
     apply Subtype.ext
     funext i
@@ -503,9 +510,9 @@ private lemma dimension {s : ℕ} (u : Fin s → ℝ) (V D : Finset ℝ)
     rw [← hv]
     exact sub_eq_zero.mp hh
   have hdr (x : ↥V) :
-      8 * (univ.filter fun y : ↥V => x.val - y.val ∉ D).card ≤ Fintype.card ↥V := by
+      8 * (univ.filter fun y : ↥V => x.val - y.val ∉ D).card ≤ sizeF ↥V := by
     rw [Fintype.card_coe]
-    refine le_trans (Nat.mul_le_mul_left 8 ?_) (hd x x.property)
+    refine le_trans (mL 8 ?_) (hd x x.property)
     exact card_le_card_of_injOn Subtype.val
       (fun y hy => mem_filter.mpr ⟨y.property,(mem_filter.mp hy).2⟩)
       Subtype.val_injective.injOn
@@ -516,22 +523,22 @@ section Witness
 
 variable {A : Type} [Fintype A] [DecidableEq A]
 
-private def support {s : ℕ} (e : A → ℝ) (u : Fin s → A) :=
+def support {s : ℕ} (e : A → ℝ) (u : Fin s → A) :=
   univ.image (e ∘ u)
 
-private def candidates (e : A → ℝ) (k r s m : ℕ) : Finset (Fin s → A) :=
+def candidates (e : A → ℝ) (k r s m : ℕ) : Finset (Fin s → A) :=
   univ.filter fun u =>
     k ≤ 8 * m ∧ 1024 * r * s ≤ m ∧
     (support e u - support e u).card = m ∧
     k * finrank ℝ (space (e ∘ u)) ≤ 32 * m
 
 omit [DecidableEq A] in
-private lemma witness (e : A → ℝ) {r k : ℕ} (hr : 1 ≤ r) (hk : k = 2 ^ r)
+lemma witness (e : A → ℝ) {r k : ℕ} (hr : 1 ≤ r) (hk : k = 2 ^ r)
     (hb : 64 * (128 * (1024 * r)) ^ 2 ≤ k)
-    (T : Finset ℝ) (hT : T.card = k) (he : ∀ x ∈ T, ∃ a, e a = x) :
+    (T : Finset ℝ) (hT : #T = k) (he : ∀ x ∈ T, ∃ a, e a = x) :
     ∃ s ≤ k, ∃ m ≤ k * k, ∃ u ∈ candidates e k r s m, support e u ⊆ T := by
   let L := 1024 * r
-  have ht : k + 2 * (128 * L) * (r + r + 1) ≤ 2 * T.card := by
+  have ht : k + 2 * (128 * L) * (r + r + 1) ≤ 2 * #T := by
     rw [hT]
     have h : 2 * (128 * L) * (r+r+1) ≤ k := by
       unfold L
@@ -539,7 +546,7 @@ private lemma witness (e : A → ℝ) {r k : ℕ} (hr : 1 ≤ r) (hk : k = 2 ^ r
     omega
   have hm : (best L T - best L T).card < 2 ^ (r+r+1) := by
     have h := card_le_card (spec L T).1
-    refine lt_of_le_of_lt (card_sub_le.trans (Nat.mul_le_mul h h)) ?_
+    refine lt_of_le_of_lt (card_sub_le.trans (mle h h)) ?_
     rw [hT,hk,pow_succ,pow_add]
     have : 0 < 2 ^ r * 2 ^ r := by positivity
     omega
@@ -547,12 +554,12 @@ private lemma witness (e : A → ℝ) {r k : ℕ} (hr : 1 ≤ r) (hk : k = 2 ^ r
   let U := best L V
   obtain ⟨hu,hb',_⟩ := spec L V
   have huT : U ⊆ T := hu.trans hv
-  have huc : U.card ≤ k := (card_le_card huT).trans_eq hT
+  have huc : #U ≤ k := (card_le_card huT).trans_eq hT
   choose g hg using fun x : ↥U => he x (huT x.property)
   let u := g ∘ U.equivFin.symm
   have hmem (i) : e (u i) ∈ U := by
     unfold u
-    rw [Function.comp_apply, hg]
+    rw [comp_apply, hg]
     exact Subtype.property _
   have honto (x) (hx : x ∈ U) : ∃ i, (e ∘ u) i = x :=
     ⟨U.equivFin ⟨x,hx⟩, by simp [u,hg]⟩
@@ -565,7 +572,7 @@ private lemma witness (e : A → ℝ) {r k : ℕ} (hr : 1 ≤ r) (hk : k = 2 ^ r
     have : 64 * (128 * L) ^ 2 ≤ k := hb
     have : 0 < L := by unfold L; omega
     nlinarith
-  have ht' : ∀ x ∈ V, ∃ p : Tri U.card, form p (e ∘ u) = x := by
+  have ht' : ∀ x ∈ V, ∃ p : Tri #U, form p (e ∘ u) = x := by
     intro x hx
     obtain ⟨a,ha,b,hb,c,hc,h⟩ := triples hl x hx
     obtain ⟨i,hi⟩ := honto a ha
@@ -575,31 +582,31 @@ private lemma witness (e : A → ℝ) {r k : ℕ} (hr : 1 ≤ r) (hk : k = 2 ^ r
     change (e ∘ u) i - (e ∘ u) j + (e ∘ u) l = x
     rw [hi,hj,hl,h]
   have hd' := dimension (e ∘ u) V D (fun i => hu (hmem i)) ht' hs hh
-  refine ⟨U.card,huc,(U - U).card,card_sub_le.trans (Nat.mul_le_mul huc huc),
+  refine ⟨#U,huc,(U - U).card,card_sub_le.trans (mle huc huc),
     u,mem_filter.mpr ⟨mem_univ _,hm',hb',by rw [hsup],?_⟩,by rw [hsup]; exact huT⟩
-  refine (Nat.mul_le_mul_right _ hn).trans ?_
+  refine (mR _ hn).trans ?_
   rw [mul_assoc]
-  change D.card ≤ 2 * (U - U).card at hc
+  change #D ≤ 2 * (U - U).card at hc
   omega
 
-private lemma budget {r k q s m : ℕ}
+lemma budget {r k q s m : ℕ}
     (hr : 1 ≤ r) (hq : 4096 * q ≤ k)
     (hm : k ≤ 8 * m) (hl : 1024 * r * s ≤ m)
     (hb : 1024 * r ≤ k) :
     8 * ((r + 1 + (r + r + 1) + 1) + ((r * 12 + 1) * s + q * (32 * m / k)) + 1) ≤ m := by
   have ha := Nat.div_mul_le_self (32 * m) k
-  have hb' := Nat.mul_le_mul_left (32 * m / k) hq
+  have hb' := mL (32 * m / k) hq
   rw [← mul_assoc, mul_comm _ 4096, mul_assoc, mul_comm (32 * m / k) q] at hb'
-  have ht : s ≤ r * s := by simpa using Nat.mul_le_mul_right s hr
+  have ht : s ≤ r * s := by simpa using mR s hr
   rw [mul_assoc] at hl
   rw [add_mul, one_mul, mul_comm r 12, mul_assoc]
   omega
 
-private def fixed (P : Finset A) (b : Bool) : Finset (Finset A) :=
+def fixed (P : Finset A) (b : Bool) : Finset (Finset A) :=
   univ.filter fun W => ∀ x ∈ P, (x ∈ W ↔ b = true)
 
-private lemma fixed_card (P : Finset A) (b : Bool) :
-    (fixed P b).card * 2 ^ P.card ≤ 2 ^ Fintype.card A := by
+lemma fixed_card (P : Finset A) (b : Bool) :
+    (fixed P b).card * 2 ^ #P ≤ 2 ^ sizeF A := by
   have h : (fixed P b).card ≤ (univ \ P).powerset.card := by
     refine card_le_card_of_injOn (fun W => W \ P) ?_ ?_
     · exact fun W _ => mem_powerset.mpr (sdiff_subset_sdiff (subset_univ _) (Subset.refl _))
@@ -609,33 +616,33 @@ private lemma fixed_card (P : Finset A) (b : Bool) :
     · exact ((mem_filter.mp hw).2 x hx).trans ((mem_filter.mp hv).2 x hx).symm
     · have hh : x ∈ W \ P ↔ x ∈ V \ P := by rw [show W \ P = V \ P from he]
       simpa [hx] using hh
-  refine (Nat.mul_le_mul_right _ h).trans_eq ?_
+  refine (mR _ h).trans_eq ?_
   rw [card_powerset, ← pow_add, card_sdiff_add_card_eq_card (subset_univ _), card_univ]
 
-private lemma union_card {B C : Type} [DecidableEq C]
-    (S : Finset B) (F : B → Finset C) (p t n : ℕ) (hc : S.card ≤ 2 ^ t)
+lemma union_card {B C : Type} [DecidableEq C]
+    (S : Finset B) (F : B → Finset C) (p t n : ℕ) (hc : #S ≤ 2 ^ t)
     (h : ∀ b ∈ S, (F b).card * 2 ^ (p + t) ≤ n) :
     (S.biUnion F).card * 2 ^ p ≤ n := by
   apply le_of_mul_le_mul_right _ (show 0 < 2^t by positivity)
   rw [mul_assoc, ← pow_add]
-  refine (Nat.mul_le_mul_right _ card_biUnion_le).trans ?_
+  refine (mR _ card_biUnion_le).trans ?_
   rw [sum_mul]
   refine (sum_le_sum h).trans ?_
   rw [sum_const, smul_eq_mul, mul_comm n]
-  exact Nat.mul_le_mul_right _ hc
+  exact mR _ hc
 
-private def forbidden (e : A → ℝ) (P : Finset ℝ → Finset A) (k r : ℕ) :=
+def forbidden (e : A → ℝ) (P : Finset ℝ → Finset A) (k r : ℕ) :=
   (range (k+1)).biUnion fun s =>
     (range (k*k+1)).biUnion fun m =>
       (candidates e k r s m).biUnion fun u =>
         (univ : Finset Bool).biUnion (fixed (P (support e u)))
 
-private lemma forbid_card (e : A → ℝ) (he : Function.Injective e)
+lemma forbid_card (e : A → ℝ) (he : Injective e)
     (P : Finset ℝ → Finset A)
     (hP : ∀ U : Finset ℝ, (∀ x ∈ U, ∃ a, e a = x) → (U - U).card ≤ 4 * (P U).card + 1)
     {r k q : ℕ} (hr : 1 ≤ r) (hk : k = 2 ^ r) (hb : 1024 * r ≤ k)
-    (hN : Fintype.card A + 1 ≤ 2 ^ q) (hq : 4096 * q ≤ k) :
-    (forbidden e P k r).card * 2 ^ 1 ≤ 2 ^ Fintype.card A := by
+    (hN : sizeF A + 1 ≤ 2 ^ q) (hq : 4096 * q ≤ k) :
+    (forbidden e P k r).card * 2 ^ 1 ≤ 2 ^ sizeF A := by
   have hk' : 0 < k := by rw [hk]; positivity
   apply union_card _ _ 1 (r+1)
   · rw [card_range, pow_succ, ← hk]; omega
@@ -654,8 +661,8 @@ private lemma forbid_card (e : A → ℝ) (he : Function.Injective e)
       exact (mem_filter.mp hu).2.2.2.2
     refine (count_grid e he _ d hd).trans ?_
     rw [pow_add, pow_mul, pow_mul]
-    refine Nat.mul_le_mul (Nat.pow_le_pow_left ?_ _) (Nat.pow_le_pow_left hN _)
-    have h : s ^ 12 ≤ k ^ 12 := Nat.pow_le_pow_left hs' _
+    refine mle (pL ?_ _) (pL hN _)
+    have h : s ^ 12 ≤ k ^ 12 := pL hs' _
     rw [pow_succ 2 (r * 12), pow_mul, ← hk]
     have : 0 < k ^ 12 := by positivity
     omega
@@ -669,24 +676,24 @@ private lemma forbid_card (e : A → ℝ) (he : Function.Injective e)
   apply union_card _ _ _ 1
   · simp
   intro b _
-  refine (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide : 0 < 2) ?_)).trans
+  refine (mL _ (pR (by decide : 0 < 2) ?_)).trans
     (fixed_card _ b)
   unfold d
   omega
 
-private lemma avoid (e : A → ℝ) (he : Function.Injective e)
+lemma avoid (e : A → ℝ) (he : Injective e)
     (P : Finset ℝ → Finset A)
     (hP : ∀ U : Finset ℝ, (∀ x ∈ U, ∃ a, e a = x) → (U - U).card ≤ 4 * (P U).card + 1)
     {r k q : ℕ} (hr : 1 ≤ r) (hk : k = 2 ^ r) (hb : 64 * (128 * (1024 * r)) ^ 2 ≤ k)
-    (hN : Fintype.card A + 1 ≤ 2 ^ q) (hq : 4096 * q ≤ k) :
+    (hN : sizeF A + 1 ≤ 2 ^ q) (hq : 4096 * q ≤ k) :
     ∃ W : Finset A, ∀ t : Finset A, ∀ b : Bool,
-      (∀ U ⊆ t.image e, ∀ z ∈ P U, (z ∈ W ↔ b = true)) → t.card ≤ k := by
+      (∀ U ⊆ t.image e, ∀ z ∈ P U, (z ∈ W ↔ b = true)) → #t ≤ k := by
   have h := forbid_card e he P hP hr hk (by nlinarith) hN hq
   have hn : ¬ univ ⊆ forbidden e P k r := by
     intro hs
     have hle := card_le_card hs
     rw [card_univ,Fintype.card_finset] at hle
-    have : 0 < 2 ^ Fintype.card A := by positivity
+    have : 0 < 2 ^ sizeF A := by positivity
     rw [pow_one] at h
     omega
   obtain ⟨W,_,hw⟩ := not_subset.mp hn
@@ -710,17 +717,17 @@ section Cyclic
 variable {G : Type} [AddCommGroup G] [Fintype G] {N : ℕ} [NeZero N]
   (e : G ≃+ ZMod N)
 
-private def liftVal (x : G) : ℝ := (e x).val
+def liftVal (x : G) : ℝ := (e x).val
 
 omit [Fintype G] in
-private lemma lift_inj : Function.Injective (liftVal e) := by
+lemma lift_inj : Injective (liftVal e) := by
   intro x y h
   exact e.injective (ZMod.val_injective N (Nat.cast_injective (R := ℝ) h))
 
-private def rep (d : G) := if (e d).val ≤ (e (-d)).val then d else -d
+def rep (d : G) := if (e d).val ≤ (e (-d)).val then d else -d
 
 omit [Fintype G] in
-private lemma rep_neg (d : G) : rep e (-d) = rep e d := by
+lemma rep_neg (d : G) : rep e (-d) = rep e d := by
   unfold rep
   rw [neg_neg]
   rcases lt_trichotomy (e d).val (e (-d)).val with h|h|h
@@ -729,25 +736,25 @@ private lemma rep_neg (d : G) : rep e (-d) = rep e d := by
     exact e.injective (ZMod.val_injective N h.symm)
   · rw [if_pos h.le, if_neg (not_le.mpr h)]
 
-private def bits (U : Finset ℝ) : Finset G := by
+def bits (U : Finset ℝ) : Finset G := by
   classical
   exact univ.filter fun z => ∃ x y : G, liftVal e x ∈ U ∧ liftVal e y ∈ U ∧
     x ≠ y ∧ rep e (x - y) = z
 
 omit [NeZero N] in
-private lemma mem_bits {U : Finset ℝ} {z : G} :
+lemma mem_bits {U : Finset ℝ} {z : G} :
     z ∈ bits e U ↔ ∃ x y : G, liftVal e x ∈ U ∧ liftVal e y ∈ U ∧
       x ≠ y ∧ rep e (x - y) = z := by
   classical
   simp [bits]
 
 omit [Fintype G] in
-private lemma lift_sub {x y : G} (h : (e y).val ≤ (e x).val) :
+lemma lift_sub {x y : G} (h : (e y).val ≤ (e x).val) :
     liftVal e (x-y) = liftVal e x - liftVal e y := by
   unfold liftVal
   rw [map_sub, ZMod.val_sub h, Nat.cast_sub h]
 
-private lemma enough_bits (U : Finset ℝ) (h : ∀ a ∈ U, ∃ x, liftVal e x = a) :
+lemma enough_bits (U : Finset ℝ) (h : ∀ a ∈ U, ∃ x, liftVal e x = a) :
     (U - U).card ≤ 4 * (bits e U).card + 1 := by
   classical
   let B := bits e U
@@ -772,39 +779,39 @@ private lemma enough_bits (U : Finset ℝ) (h : ∀ a ∈ U, ∃ x, liftVal e x 
     rcases le_total (e y).val (e x).val with hl|hl
     · exact mem_union_left _ (hp x y ha hb he hl)
     · exact mem_union_right _ (mem_image.mpr ⟨_,hp y x hb ha (Ne.symm he) hl,neg_sub ..⟩)
-  have hf : F.card ≤ B.card + B.card :=
-    (card_union_le ..).trans (Nat.add_le_add card_image_le card_image_le)
-  have hg : (F ∪ F.image Neg.neg).card ≤ F.card + F.card :=
-    (card_union_le ..).trans (Nat.add_le_add_left card_image_le _)
-  change _ ≤ 4 * B.card + 1
+  have hf : #F ≤ #B + #B :=
+    (card_union_le ..).trans (ale card_image_le card_image_le)
+  have hg : (F ∪ F.image Neg.neg).card ≤ #F + #F :=
+    (card_union_le ..).trans (aL card_image_le _)
+  change _ ≤ 4 * #B + 1
   have := (card_le_card hs).trans (card_insert_le ..)
   omega
 
 end Cyclic
 
-private lemma threshold {r : ℕ} (hr : 64 ≤ r) :
+lemma threshold {r : ℕ} (hr : 64 ≤ r) :
     64 * (128 * (1024 * r)) ^ 2 ≤ 2 ^ r := by
   induction r, hr using Nat.le_induction with
   | base => norm_num
   | succ r hr ih =>
     rw [pow_succ 2 r]
-    nlinarith [Nat.mul_le_mul_right r hr]
+    nlinarith [mR r hr]
 
-private lemma ceil_pow {q : ℕ} (hq : 1 < q) :
-    2 ^ Nat.clog 2 q ≤ 2 * q := by
+lemma ceil_pow {q : ℕ} (hq : 1 < q) :
+    2 ^ clg 2 q ≤ 2 * q := by
   have h := Nat.pow_pred_clog_lt_self (by decide : 1 < 2) hq
-  cases he : Nat.clog 2 q with
+  cases he : clg 2 q with
   | zero => simp; omega
   | succ n =>
     rw [he, Nat.pred_succ] at h
     rw [pow_succ]
     omega
 
-private lemma log_size {N : ℕ} (hN : 2 ≤ N) :
-    (Nat.clog 2 (N+1) : ℝ) ≤ 4 * Real.log N := by
+lemma log_size {N : ℕ} (hN : 2 ≤ N) :
+    (clg 2 (N+1) : ℝ) ≤ 4 * rlg N := by
   have h := Nat.pow_pred_clog_lt_self (by decide : 1 < 2)
     (show 1 < N+1 by omega)
-  let q := Nat.clog 2 (N+1)
+  let q := clg 2 (N+1)
   have hle : (2 : ℝ) ^ q.pred ≤ N := by
     exact_mod_cast Nat.le_of_lt_succ h
   have ht := Real.log_le_log (by positivity) hle
@@ -813,38 +820,38 @@ private lemma log_size {N : ℕ} (hN : 2 ≤ N) :
     (show (2 : ℝ) ≤ N by exact_mod_cast hN)
   have hs : (q : ℝ) ≤ q.pred + (1 : ℝ) := by
     exact_mod_cast (show q ≤ q.pred + 1 by unfold q; rw [Nat.pred_eq_sub_one]; omega)
-  have hl : (1 : ℝ) / 2 < Real.log 2 := by linarith [Real.log_two_gt_d9]
+  have hl : (1 : ℝ) / 2 < rlg 2 := by linarith [Real.log_two_gt_d9]
   change (q : ℝ) ≤ _
   nlinarith [Nat.cast_nonneg (α := ℝ) q.pred]
 
-private lemma parameters {N : ℕ} (hN : 2 ≤ N) :
+lemma parameters {N : ℕ} (hN : 2 ≤ N) :
     ∃ r q : ℕ, 1 ≤ r ∧ 64 * (128 * (1024 * r)) ^ 2 ≤ 2 ^ r ∧
       N + 1 ≤ 2 ^ q ∧ 4096 * q ≤ 2 ^ r ∧
-      (2 : ℝ) ^ r ≤ (2 ^ 64 * 8) * Real.log N := by
-  let q := Nat.clog 2 (N+1)
+      (2 : ℝ) ^ r ≤ (2 ^ 64 * 8) * rlg N := by
+  let q := clg 2 (N+1)
   have hn : N+1 ≤ 2 ^ q := Nat.le_pow_clog (by decide) _
   have hq : 1 < q := by
     by_contra! h
-    have := hn.trans (Nat.pow_le_pow_right (by decide : 0 < 2) h)
+    have := hn.trans (pR (by decide : 0 < 2) h)
     norm_num at this
     omega
-  refine ⟨64 + Nat.clog 2 q,q,by omega,threshold (by omega),hn,?_,?_⟩
+  refine ⟨64 + clg 2 q,q,by omega,threshold (by omega),hn,?_,?_⟩
   · rw [pow_add]
-    exact Nat.mul_le_mul (by norm_num) (Nat.le_pow_clog (by decide) q)
+    exact mle (by norm_num) (Nat.le_pow_clog (by decide) q)
   · rw [pow_add, mul_assoc]
-    have he : (2 : ℝ) ^ Nat.clog 2 q ≤ 2 * q := by exact_mod_cast ceil_pow hq
-    have hl : (q : ℝ) ≤ 4 * Real.log N := log_size hN
+    have he : (2 : ℝ) ^ clg 2 q ≤ 2 * q := by exact_mod_cast ceil_pow hq
+    have hl : (q : ℝ) ≤ 4 * rlg N := log_size hN
     exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
 open OMA.S_opg_ramsey_properties_of_cayley_graphs
 
-private lemma transfer {G : Type} [AddCommGroup G] [Fintype G] {N : ℕ} [NeZero N]
+lemma transfer {G : Type} [AddCommGroup G] [Fintype G] {N : ℕ} [NeZero N]
     (e : G ≃+ ZMod N) (W : Finset G) (k : ℕ)
     (hw : ∀ t : Finset G, ∀ b : Bool,
-      (∀ U ⊆ t.image (liftVal e), ∀ z ∈ bits e U, (z ∈ W ↔ b = true)) → t.card ≤ k)
+      (∀ U ⊆ t.image (liftVal e), ∀ z ∈ bits e U, (z ∈ W ↔ b = true)) → #t ≤ k)
     (t : Finset G) (b : Bool)
     (ht : ∀ x ∈ t, ∀ y ∈ t, x ≠ y →
-      ((cayley {d : G | rep e d ∈ W}).Adj x y ↔ b = true)) : t.card ≤ k := by
+      ((cayley {d : G | rep e d ∈ W}).Adj x y ↔ b = true)) : #t ≤ k := by
   apply hw t b
   intro U hu z hz
   obtain ⟨x,y,hx,hy,hne,rfl⟩ := (mem_bits e).mp hz
@@ -861,7 +868,7 @@ end
 
 end CyclicWitness
 
-open CyclicWitness OMA.S_opg_ramsey_properties_of_cayley_graphs
+open Finset CyclicWitness OMA.S_opg_ramsey_properties_of_cayley_graphs
 
 theorem OMA.solution : OMA.R_opg_ramsey_properties_of_cayley_graphs_R2.H1 := by
   classical
@@ -873,8 +880,8 @@ theorem OMA.solution : OMA.R_opg_ramsey_properties_of_cayley_graphs_R2.H1 := by
   obtain ⟨r,q,hr,hb,hq,hk,hlog⟩ := parameters hN
   obtain ⟨W,hw⟩ := avoid (liftVal e) (lift_inj e) (bits e) (enough_bits e)
     hr rfl hb hq hk
-  have bound (t : Finset G) (ht : t.card ≤ 2 ^ r) :
-      (t.card : ℝ) ≤ 2 ^ 64 * 8 * Real.log (Fintype.card G) :=
+  have bound (t : Finset G) (ht : #t ≤ 2 ^ r) :
+      (#t : ℝ) ≤ 2 ^ 64 * 8 * rlg (sizeF G) :=
     le_trans (by exact_mod_cast ht) hlog
   refine ⟨{d : G | rep e d ∈ W}, ?_, ?_, ?_⟩
   · intro d hd

@@ -1,231 +1,154 @@
 import OMAStatements.S_mo_47116
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_47116
+namespace OMA.R47116
+open OMA.S_mo_47116 (CRing CRingHom IsLocalFO NonUnitsAddClosed IsProperIdeal ReflectsUnits
+  OpenLattice RingedPresheaf IsInternalLocal PartialSec secExtends secSameDom unitRing f2Ring
+  f2ProdRing proj1F2 pointLattice pointPresheaf twoPtLattice spec2Sheaf)
 
-open OMA.S_mo_47116
+section
+variable {R : Type} (r : CRing R)
 
-/-! ### Helper Lemmas for `CRing` -/
+theorem add_zero' (x : R) : r.add x r.zero = x := by rw [r.add_comm, r.zero_add]
+theorem add_neg' (x : R) : r.add x (r.neg x) = r.zero := by rw [r.add_comm, r.add_left_neg]
+theorem rdist (x y z : R) : r.mul (r.add x y) z = r.add (r.mul x z) (r.mul y z) := by
+  rw [r.mul_comm, r.left_distrib, r.mul_comm z x, r.mul_comm z y]
+theorem sub_cancel' (a : R) : r.add a (r.add r.one (r.neg a)) = r.one := by
+  rw [← r.add_assoc, r.add_comm a r.one, r.add_assoc, add_neg', add_zero']
+theorem neg_unique (x y : R) (h : r.add x y = r.zero) : x = r.neg y := by
+  rw [← add_zero' r x, ← add_neg' r y, ← r.add_assoc, h, r.zero_add]
+theorem unit_of_mul (x u : R) (h : OMA.S_mo_47116.IsUnit r (r.mul x u)) :
+    OMA.S_mo_47116.IsUnit r x := by
+  obtain ⟨b, hb⟩ := h
+  exact ⟨r.mul u b, by rw [← r.mul_assoc, hb]⟩
+end
 
-private theorem add_zero_cr {R : Type} (rR : CRing R) (x : R) : rR.add x rR.zero = x := by
-  rw [rR.add_comm, rR.zero_add]
+theorem p1a {R : Type} (r : CRing R) (h : IsLocalFO r) :
+    r.zero ≠ r.one ∧ NonUnitsAddClosed r ∧
+      ∀ (I : R → Prop), IsProperIdeal r I → ∀ x : R, I x → ¬ OMA.S_mo_47116.IsUnit r x := by
+  refine ⟨h.1, ?_, ?_⟩
+  · intro x y hx hy ⟨u, hu⟩
+    rw [rdist] at hu
+    rcases h.2 (r.mul x u) with h1 | h1
+    · exact hx (unit_of_mul r x u h1)
+    · apply hy
+      apply unit_of_mul r y u
+      have : r.add r.one (r.neg (r.mul x u)) = r.mul y u := by
+        rw [← hu, r.add_comm (r.mul x u), r.add_assoc, add_neg', add_zero']
+      rw [← this]; exact h1
+  · intro I hI x hx ⟨b, hb⟩
+    apply hI.2.2.2
+    have := hI.2.2.1 b x hx
+    rwa [r.mul_comm, hb] at this
 
-private theorem add_right_neg_cr {R : Type} (rR : CRing R) (x : R) : rR.add x (rR.neg x) = rR.zero := by
-  rw [rR.add_comm, rR.add_left_neg]
+theorem p1b {R : Type} (r : CRing R) (hd : ∀ a : R, OMA.S_mo_47116.IsUnit r a ∨
+    ¬ OMA.S_mo_47116.IsUnit r a) (h0 : r.zero ≠ r.one) (hc : NonUnitsAddClosed r) :
+    IsLocalFO r := by
+  refine ⟨h0, fun a => ?_⟩
+  rcases hd a with h | h
+  · exact Or.inl h
+  · rcases hd (r.add r.one (r.neg a)) with h' | h'
+    · exact Or.inr h'
+    · exact absurd (by rw [sub_cancel']; exact ⟨r.one, r.one_mul _⟩) (hc _ _ h h')
 
-private theorem add_left_cancel_cr {R : Type} (rR : CRing R) {a b c : R}
-    (h : rR.add a b = rR.add a c) : b = c := by
-  have h1 := congrArg (rR.add (rR.neg a)) h
-  rw [← rR.add_assoc, ← rR.add_assoc, rR.add_left_neg, rR.zero_add, rR.zero_add] at h1
-  exact h1
+theorem p2a {A B : Type} (rA : CRing A) (rB : CRing B) (f : CRingHom rA rB)
+    (hf : ReflectsUnits f) (hB : IsLocalFO rB) : IsLocalFO rA := by
+  refine ⟨fun h => hB.1 (by rw [← f.map_zero, ← f.map_one, h]), fun a => ?_⟩
+  have hneg : f.toFun (rA.neg a) = rB.neg (f.toFun a) := by
+    apply neg_unique
+    rw [← f.map_add, rA.add_left_neg, f.map_zero]
+  rcases hB.2 (f.toFun a) with h | h
+  · exact Or.inl (hf a h)
+  · refine Or.inr (hf _ ?_)
+    rw [f.map_add, f.map_one, hneg]; exact h
 
-private theorem map_neg_cr {A B : Type} {rA : CRing A} {rB : CRing B}
-    (f : CRingHom rA rB) (a : A) : f.toFun (rA.neg a) = rB.neg (f.toFun a) := by
-  apply add_left_cancel_cr rB (a := f.toFun a)
-  rw [← f.map_add, add_right_neg_cr, f.map_zero, add_right_neg_cr]
+theorem f2loc : IsLocalFO f2Ring := by
+  refine ⟨by decide, fun a => ?_⟩
+  cases a
+  · exact Or.inr ⟨true, rfl⟩
+  · exact Or.inl ⟨true, rfl⟩
 
-private theorem unit_of_mul_unit {R : Type} (rR : CRing R) {u x : R}
-    (h : IsUnit rR (rR.mul u x)) : IsUnit rR x := by
-  rcases h with ⟨v, hv⟩
-  refine ⟨rR.mul u v, ?_⟩
-  rw [← rR.mul_assoc, rR.mul_comm x u, hv]
+theorem f2prod_not : ¬ IsLocalFO f2ProdRing := by
+  rintro ⟨_, h⟩
+  rcases h (true, false) with ⟨⟨b1, b2⟩, hb⟩ | ⟨⟨b1, b2⟩, hb⟩ <;>
+    cases b1 <;> cases b2 <;> exact absurd hb (by decide)
 
-private theorem one_unit {R : Type} (rR : CRing R) : IsUnit rR rR.one :=
-  ⟨rR.one, rR.one_mul rR.one⟩
+theorem not_refl : ¬ ReflectsUnits proj1F2 := by
+  intro h
+  obtain ⟨⟨b1, b2⟩, hb⟩ := h (true, false) ⟨true, rfl⟩
+  cases b1 <;> cases b2 <;> exact absurd hb (by decide)
 
-/-! ### Part 1: Coherent First-Order Local Ring Characterization -/
-
-theorem local_fo_char :
-    (∀ {R : Type} (rR : CRing R),
-      IsLocalFO rR →
-        rR.zero ≠ rR.one ∧ NonUnitsAddClosed rR ∧
-        ∀ (I : R → Prop), IsProperIdeal rR I → ∀ x : R, I x → ¬ IsUnit rR x) ∧
-    (∀ {R : Type} (rR : CRing R),
-      (∀ a : R, IsUnit rR a ∨ ¬ IsUnit rR a) →
-      rR.zero ≠ rR.one → NonUnitsAddClosed rR → IsLocalFO rR) := by
+theorem p3 {R : Type} (rR : CRing R) :
+    IsInternalLocal (pointPresheaf rR) ↔ IsLocalFO rR := by
   constructor
-  · intro R rR ⟨h01, hloc⟩
-    refine ⟨h01, ?_, ?_⟩
-    · intro x y hx hy ⟨u, hu⟩
-      have hsum : rR.add (rR.mul u x) (rR.mul u y) = rR.one := by
-        rw [← rR.left_distrib, rR.mul_comm, hu]
-      have hsub : rR.add rR.one (rR.neg (rR.mul u x)) = rR.mul u y := by
-        rw [← hsum, rR.add_comm (rR.mul u x) (rR.mul u y), rR.add_assoc,
-            add_right_neg_cr, add_zero_cr]
-      rcases hloc (rR.mul u x) with hux | h1ux
-      · exact hx (unit_of_mul_unit rR hux)
-      · rw [hsub] at h1ux
-        exact hy (unit_of_mul_unit rR h1ux)
-    · intro I ⟨_, _, hmul, h1⟩ x hx ⟨u, hu⟩
-      have hux : I (rR.mul u x) := hmul u x hx
-      rw [rR.mul_comm, hu] at hux
-      exact h1 hux
-  · intro R rR hdec h01 hclosed
-    refine ⟨h01, ?_⟩
-    intro a
-    rcases hdec a with ha | hna
-    · exact Or.inl ha
-    · rcases hdec (rR.add rR.one (rR.neg a)) with h1a | hn1a
-      · exact Or.inr h1a
-      · exfalso
-        have hnot1 : ¬ IsUnit rR (rR.add a (rR.add rR.one (rR.neg a))) :=
-          hclosed a (rR.add rR.one (rR.neg a)) hna hn1a
-        have heq1 : rR.add a (rR.add rR.one (rR.neg a)) = rR.one := by
-          rw [rR.add_comm rR.one (rR.neg a), ← rR.add_assoc, add_right_neg_cr, rR.zero_add]
-        rw [heq1] at hnot1
-        exact hnot1 (one_unit rR)
-
-/-! ### Part 2: Unit-Reflection Descent & Counterexample -/
-
-theorem unit_reflection_part :
-    (∀ {A B : Type} (rA : CRing A) (rB : CRing B) (f : CRingHom rA rB),
-      ReflectsUnits f → IsLocalFO rB → IsLocalFO rA) ∧
-    (IsLocalFO f2Ring ∧ ¬ ReflectsUnits proj1F2 ∧ ¬ IsLocalFO f2ProdRing) := by
-  constructor
-  · intro A B rA rB f hrefl ⟨h01, hloc⟩
-    refine ⟨?_, ?_⟩
-    · intro h01A
-      apply h01
-      rw [← f.map_zero, ← f.map_one, h01A]
-    · intro a
-      rcases hloc (f.toFun a) with hfa | h1fa
-      · exact Or.inl (hrefl a hfa)
-      · right
-        apply hrefl (rA.add rA.one (rA.neg a))
-        rw [f.map_add, f.map_one, map_neg_cr]
-        exact h1fa
-  · refine ⟨?_, ?_, ?_⟩
-    · refine ⟨by decide, ?_⟩
-      intro a
-      cases a
-      · exact Or.inr ⟨true, rfl⟩
-      · exact Or.inl ⟨true, rfl⟩
-    · intro hrefl
-      have hu : IsUnit f2ProdRing (true, false) :=
-        hrefl (true, false) ⟨true, rfl⟩
-      rcases hu with ⟨⟨b1, b2⟩, h⟩
-      have h2 := congrArg Prod.snd h
-      cases b2 <;> exact Bool.noConfusion h2
-    · rintro ⟨_, hloc⟩
-      rcases hloc (true, false) with ⟨⟨b1, b2⟩, h⟩ | ⟨⟨b1, b2⟩, h⟩
-      · have h2 := congrArg Prod.snd h
-        cases b2 <;> exact Bool.noConfusion h2
-      · have h1 := congrArg Prod.fst h
-        cases b1 <;> exact Bool.noConfusion h1
-
-/-! ### Part 3: Internal Local Ring Object over a Point -/
-
-theorem point_internal_local_iff :
-    ∀ {R : Type} (rR : CRing R),
-      IsInternalLocal (pointPresheaf rR) ↔ IsLocalFO rR := by
-  intro R rR
-  constructor
-  · rintro ⟨h01, hcov⟩
-    refine ⟨?_, ?_⟩
-    · intro h
-      have ht := h01 true h
-      exact Bool.noConfusion ht
-    · intro a
-      obtain ⟨V, W, hVU, hWU, hjoin, hV, hW⟩ := hcov true a
-      cases V <;> cases W
-      · exact Bool.noConfusion hjoin
-      · exact Or.inr hW
-      · exact Or.inl hV
-      · exact Or.inl hV
-  · rintro ⟨h01, hloc⟩
-    constructor
-    · intro U hU
-      cases U
+  · rintro ⟨h0, h2⟩
+    refine ⟨fun h => ?_, fun a => ?_⟩
+    · have := h0 true h
+      exact absurd this (by decide)
+    · obtain ⟨V, W, hV, hW, hj, hu1, hu2⟩ := h2 true a
+      cases V
+      · cases W
+        · exact absurd hj (by decide)
+        · exact Or.inr hu2
+      · exact Or.inl hu1
+  · intro hl
+    refine ⟨fun U hU => ?_, fun U a => ?_⟩
+    · cases U
       · rfl
-      · exact absurd hU h01
-    · intro U a
-      cases U
+      · exact absurd hU hl.1
+    · cases U
       · exact ⟨false, false, Or.inl rfl, Or.inl rfl, rfl, ⟨(), rfl⟩, ⟨(), rfl⟩⟩
-      · rcases hloc a with ha | h1a
-        · exact ⟨true, false, Or.inr rfl, Or.inl rfl, rfl, ha, ⟨(), rfl⟩⟩
-        · exact ⟨false, true, Or.inl rfl, Or.inr rfl, rfl, ⟨(), rfl⟩, h1a⟩
+      · rcases hl.2 a with h | h
+        · exact ⟨true, false, Or.inr rfl, Or.inl rfl, rfl, h, ⟨(), rfl⟩⟩
+        · exact ⟨false, true, Or.inl rfl, Or.inr rfl, rfl, ⟨(), rfl⟩, h⟩
 
-/-! ### Part 4: Scheme Positive Witness (`Spec(𝔽₂ × 𝔽₂)`) -/
+theorem le2 {u v : Bool × Bool} (h1 : u.1 = true → v.1 = true) (h2 : u.2 = true → v.2 = true) :
+    twoPtLattice.le u v := ⟨h1, h2⟩
 
-theorem spec2_witness :
-    IsInternalLocal spec2Sheaf ∧ ¬ IsLocalFO (spec2Sheaf.ring twoPtLattice.top) := by
-  refine ⟨⟨?_, ?_⟩, unit_reflection_part.2.2.2⟩
-  · rintro ⟨u1, u2⟩ hU
+theorem p4a : IsInternalLocal spec2Sheaf := by
+  refine ⟨fun U hU => ?_, fun U a => ?_⟩
+  · rcases U with ⟨u1, u2⟩
     cases u1 <;> cases u2
     · rfl
-    · exact Bool.noConfusion hU
-    · exact Bool.noConfusion hU
-    · exact Bool.noConfusion (congrArg Prod.fst hU)
-  · rintro ⟨u1, u2⟩ a
+    · exact Bool.noConfusion (show false = true from hU)
+    · exact Bool.noConfusion (show false = true from hU)
+    · exact Bool.noConfusion (show false = true from
+        congrArg Prod.fst (show ((false, false) : Bool × Bool) = (true, true) from hU))
+  · rcases U with ⟨u1, u2⟩
     cases u1 <;> cases u2
-    · exact ⟨(false, false), (false, false),
-             ⟨fun h => Bool.noConfusion h, fun h => Bool.noConfusion h⟩,
-             ⟨fun h => Bool.noConfusion h, fun h => Bool.noConfusion h⟩,
-             rfl, ⟨(), rfl⟩, ⟨(), rfl⟩⟩
+    · exact ⟨(false, false), (false, false), le2 (by decide) (by decide), le2 (by decide) (by decide), rfl, ⟨(), rfl⟩, ⟨(), rfl⟩⟩
     · cases a
-      · exact ⟨(false, false), (false, true),
-               ⟨fun h => Bool.noConfusion h, fun h => Bool.noConfusion h⟩,
-               ⟨fun h => Bool.noConfusion h, fun _ => rfl⟩,
-               rfl, ⟨(), rfl⟩, ⟨true, rfl⟩⟩
-      · exact ⟨(false, true), (false, false),
-               ⟨fun h => Bool.noConfusion h, fun _ => rfl⟩,
-               ⟨fun h => Bool.noConfusion h, fun h => Bool.noConfusion h⟩,
-               rfl, ⟨true, rfl⟩, ⟨(), rfl⟩⟩
+      · exact ⟨(false, false), (false, true), le2 (by decide) (by decide), le2 (by decide) (by decide), rfl, ⟨(), rfl⟩, ⟨true, rfl⟩⟩
+      · exact ⟨(false, true), (false, false), le2 (by decide) (by decide), le2 (by decide) (by decide), rfl, ⟨true, rfl⟩, ⟨(), rfl⟩⟩
     · cases a
-      · exact ⟨(false, false), (true, false),
-               ⟨fun h => Bool.noConfusion h, fun h => Bool.noConfusion h⟩,
-               ⟨fun _ => rfl, fun h => Bool.noConfusion h⟩,
-               rfl, ⟨(), rfl⟩, ⟨true, rfl⟩⟩
-      · exact ⟨(true, false), (false, false),
-               ⟨fun _ => rfl, fun h => Bool.noConfusion h⟩,
-               ⟨fun h => Bool.noConfusion h, fun h => Bool.noConfusion h⟩,
-               rfl, ⟨true, rfl⟩, ⟨(), rfl⟩⟩
-    · rcases a with ⟨a1, a2⟩
-      cases a1 <;> cases a2
-      · exact ⟨(false, false), (true, true),
-               ⟨fun h => Bool.noConfusion h, fun h => Bool.noConfusion h⟩,
-               ⟨fun _ => rfl, fun _ => rfl⟩,
-               rfl, ⟨(), rfl⟩, ⟨(true, true), rfl⟩⟩
-      · exact ⟨(false, true), (true, false),
-               ⟨fun h => Bool.noConfusion h, fun _ => rfl⟩,
-               ⟨fun _ => rfl, fun h => Bool.noConfusion h⟩,
-               rfl, ⟨true, rfl⟩, ⟨true, rfl⟩⟩
-      · exact ⟨(true, false), (false, true),
-               ⟨fun _ => rfl, fun h => Bool.noConfusion h⟩,
-               ⟨fun h => Bool.noConfusion h, fun _ => rfl⟩,
-               rfl, ⟨true, rfl⟩, ⟨true, rfl⟩⟩
-      · exact ⟨(true, true), (false, false),
-               ⟨fun _ => rfl, fun _ => rfl⟩,
-               ⟨fun h => Bool.noConfusion h, fun h => Bool.noConfusion h⟩,
-               rfl, ⟨(true, true), rfl⟩, ⟨(), rfl⟩⟩
+      · exact ⟨(false, false), (true, false), le2 (by decide) (by decide), le2 (by decide) (by decide), rfl, ⟨(), rfl⟩, ⟨true, rfl⟩⟩
+      · exact ⟨(true, false), (false, false), le2 (by decide) (by decide), le2 (by decide) (by decide), rfl, ⟨true, rfl⟩, ⟨(), rfl⟩⟩
+    · rcases a with ⟨x, y⟩
+      cases x <;> cases y
+      · exact ⟨(false, false), (true, true), le2 (by decide) (by decide), le2 (by decide) (by decide), rfl, ⟨(), rfl⟩, ⟨(true, true), rfl⟩⟩
+      · exact ⟨(false, true), (true, false), le2 (by decide) (by decide), le2 (by decide) (by decide), rfl, ⟨true, rfl⟩, ⟨true, rfl⟩⟩
+      · exact ⟨(true, false), (false, true), le2 (by decide) (by decide), le2 (by decide) (by decide), rfl, ⟨true, rfl⟩, ⟨true, rfl⟩⟩
+      · exact ⟨(true, true), (false, false), le2 (by decide) (by decide), le2 (by decide) (by decide), rfl, ⟨(true, true), rfl⟩, ⟨(), rfl⟩⟩
 
-/-! ### Part 5: Partial-Section Structure & Unintended Non-Scheme Witness -/
+theorem p5 : ∀ {Ω : Type} (L : OpenLattice Ω) (O : RingedPresheaf L),
+        (∀ s : PartialSec O, secExtends s s) ∧
+        (∀ s t u : PartialSec O, secExtends s t → secExtends t u → secExtends s u) ∧
+        (∀ s : PartialSec O, secSameDom s s) ∧
+        (∀ s t : PartialSec O, secSameDom s t → secSameDom t s) ∧
+        (∀ s t u : PartialSec O, secSameDom s t → secSameDom t u → secSameDom s u) := by
+  intro Ω L O
+  refine ⟨fun s => ⟨L.le_refl _, O.res_id _ _⟩, ?_, fun s => rfl, fun s t h => h.symm,
+    fun s t u h1 h2 => h1.trans h2⟩
+  rintro s t u ⟨h1, e1⟩ ⟨h2, e2⟩
+  exact ⟨L.le_trans h2 h1, by rw [← O.res_comp h2 h1, e1, e2]⟩
 
-theorem partial_section_witness :
-    (∀ {Ω : Type} (L : OpenLattice Ω) (O : RingedPresheaf L),
-      (∀ s : PartialSec O, secExtends s s) ∧
-      (∀ s t u : PartialSec O, secExtends s t → secExtends t u → secExtends s u) ∧
-      (∀ s : PartialSec O, secSameDom s s) ∧
-      (∀ s t : PartialSec O, secSameDom s t → secSameDom t s) ∧
-      (∀ s t u : PartialSec O, secSameDom s t → secSameDom t u → secSameDom s u)) ∧
-    ¬ IsInternalLocal (pointPresheaf f2ProdRing) := by
-  constructor
-  · intro Ω L O
-    refine ⟨?_, ?_, fun _ => rfl, fun _ _ h => h.symm, fun _ _ _ h1 h2 => h1.trans h2⟩
-    · intro s
-      exact ⟨L.le_refl s.dom, O.res_id s.dom s.val⟩
-    · intro s t u ⟨hst, hst_eq⟩ ⟨htu, htu_eq⟩
-      refine ⟨L.le_trans htu hst, ?_⟩
-      rw [← O.res_comp htu hst s.val, hst_eq, htu_eq]
-  · intro hloc
-    exact unit_reflection_part.2.2.2 ((point_internal_local_iff f2ProdRing).mp hloc)
-
-end OMA.P_mo_47116
-
-/-! ### Final Theorem Binding (`OMA.solution`) -/
+end OMA.R47116
 
 theorem OMA.solution : type_of% @OMA.S_mo_47116.main :=
-  ⟨OMA.P_mo_47116.local_fo_char,
-   OMA.P_mo_47116.unit_reflection_part,
-   OMA.P_mo_47116.point_internal_local_iff,
-   OMA.P_mo_47116.spec2_witness,
-   OMA.P_mo_47116.partial_section_witness⟩
+  ⟨⟨fun r h => OMA.R47116.p1a r h, fun r hd h0 hc => OMA.R47116.p1b r hd h0 hc⟩,
+   ⟨fun rA rB f hf hB => OMA.R47116.p2a rA rB f hf hB,
+    OMA.R47116.f2loc, OMA.R47116.not_refl, OMA.R47116.f2prod_not⟩,
+   fun rR => OMA.R47116.p3 rR,
+   ⟨OMA.R47116.p4a, OMA.R47116.f2prod_not⟩,
+   ⟨OMA.R47116.p5, fun h => OMA.R47116.f2prod_not ((OMA.R47116.p3 _).1 h)⟩⟩

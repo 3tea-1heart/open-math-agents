@@ -79,17 +79,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267465.main := by
       rw [ih]
       ring
   refine ⟨?_, ?_⟩
-  · have hd : (((1 - X) * (1 - 2 * X) ^ 2 * (1 - 3 * X)) : ℚ⟦X⟧) =
-        1 - 8*X^1 + 23*X^2 - 28*X^3 + 12*X^4 := by ring
-    rw [hd]
+  · rw [mul_comm X]
+    ring_nf
     ext (_|_|_|_|_|j) <;>
-      simp [pow_succ,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,coeff_succ_X_mul,
-        coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _),hq] <;> ring
+      simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X, Nat.add_comm 1, a1, hq] <;> ring
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     have hz : (2 : ℚ) ^ (((m + 1 : ℕ) : ℤ) - 2) = 2 ^ m / 2 := by
       rw [show ((m + 1 : ℕ) : ℤ) - 2 = (m : ℤ) - 1 by omega,
         zpow_sub₀ (by norm_num : (2 : ℚ) ≠ 0), zpow_natCast, zpow_one]
-    rw [hz, show m + 1 - 1 = m by omega, hq m]
+    rw [hz, hq m]
     push_cast
     ring

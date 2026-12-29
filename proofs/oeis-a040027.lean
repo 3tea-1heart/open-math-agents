@@ -18,59 +18,30 @@ theorem sb : ∀ m k : ℕ, (stirlingSecond (m+1) (k+1) : ℤ) =
       rw [sum_range_succ']
       simp [stirlingSecond_succ_zero, stirlingSecond_one_right]
   | m+1, k+1 => by
-      have h1 := sb m (k+1)
-      have h2 := sb m k
-      have h3 : ∑ i ∈ range (m+1), (m.choose (i+1) : ℤ) * (stirlingSecond (i+1) (k+1) : ℤ)
-          = ∑ i ∈ range (m+1), (m.choose i : ℤ) * (stirlingSecond i (k+1) : ℤ) := by
-        have := sum_range_succ' (fun i => (m.choose i : ℤ) * (stirlingSecond i (k+1) : ℤ)) (m+1)
-        rw [sum_range_succ] at this
-        simp [stirlingSecond_zero_succ] at this
-        linarith
-      have hL : (stirlingSecond (m+1+1) (k+1+1) : ℤ)
-          = ((k:ℤ)+2) * stirlingSecond (m+1) (k+1+1) + stirlingSecond (m+1) (k+1) := by
-        rw [stirlingSecond_succ_succ (m+1) (k+1)]; push_cast; ring
-      have hP : ∀ i : ℕ, ((m+1).choose (i+1) : ℤ) * (stirlingSecond (i+1) (k+1) : ℤ)
-          = (m.choose i : ℤ) * ((k:ℤ)+1) * (stirlingSecond i (k+1) : ℤ)
-            + (m.choose i : ℤ) * (stirlingSecond i k : ℤ)
-            + (m.choose (i+1) : ℤ) * (stirlingSecond (i+1) (k+1) : ℤ) := by
-        intro i
-        have hs' : (stirlingSecond (i+1) (k+1) : ℤ)
-            = ((k:ℤ)+1) * stirlingSecond i (k+1) + stirlingSecond i k := by
-          rw [stirlingSecond_succ_succ i k]; push_cast; ring
-        rw [choose_succ_succ' m i]
-        push_cast
-        linear_combination (m.choose i : ℤ) * hs'
-      rw [sum_range_succ', sum_congr rfl (fun i _ => hP i), sum_add_distrib,
-        sum_add_distrib, h3, hL, h1, h2]
-      simp only [stirlingSecond_zero_succ, cast_zero, mul_zero, add_zero]
-      rw [show ∑ i ∈ range (m+1), (m.choose i : ℤ) * ((k:ℤ)+1) * (stirlingSecond i (k+1) : ℤ)
-          = ((k:ℤ)+1) * ∑ i ∈ range (m+1), (m.choose i : ℤ) * (stirlingSecond i (k+1) : ℤ) by
-        rw [mul_sum]; exact sum_congr rfl (fun i _ => by ring)]
+      rw [stirlingSecond_succ_succ (m+1) (k+1),
+        sum_choose_succ_mul (fun i _ => (stirlingSecond i (k+1) : ℤ)),
+        ← sb m (k+1)]
+      push_cast
+      rw [sb m (k+1), sb m k, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
+      refine sum_congr rfl fun i _ => ?_
+      rw [stirlingSecond_succ_succ i k]
+      push_cast
       ring
 
 theorem ast : ∀ i : ℕ, ∑ k ∈ range (i+1), (-1 : ℤ) ^ k * (k.factorial : ℤ) * (stirlingSecond i k : ℤ) = (-1) ^ i
   | 0 => by simp
   | i+1 => by
-      have ih := ast i
-      rw [sum_range_succ']
-      have h3 : ∑ k ∈ range (i+1), (-1 : ℤ) ^ (k+1) * ((k+1).factorial : ℤ) * ((k:ℤ) + 1) * (stirlingSecond i (k+1) : ℤ)
-          = ∑ k ∈ range (i+1), (-1 : ℤ) ^ k * (k.factorial : ℤ) * (k : ℤ) * (stirlingSecond i k : ℤ) := by
-        have := sum_range_succ' (fun k => (-1 : ℤ) ^ k * (k.factorial : ℤ) * (k : ℤ) * (stirlingSecond i k : ℤ)) (i+1)
-        rw [sum_range_succ, stirlingSecond_eq_zero_of_lt (by omega : i < i + 1)] at this
-        push_cast at this
-        simp at this
-        linarith
-      have h4 : ∀ k : ℕ, (-1 : ℤ) ^ (k+1) * ((k+1).factorial : ℤ) * (stirlingSecond (i+1) (k+1) : ℤ)
-          = (-1 : ℤ) ^ (k+1) * ((k+1).factorial : ℤ) * ((k:ℤ) + 1) * (stirlingSecond i (k+1) : ℤ)
-            - ((-1 : ℤ) ^ k * (k.factorial : ℤ) * (k : ℤ) * (stirlingSecond i k : ℤ)
-               + (-1 : ℤ) ^ k * (k.factorial : ℤ) * (stirlingSecond i k : ℤ)) := by
-        intro k
-        rw [stirlingSecond_succ_succ i k, factorial_succ, pow_succ]
+      let u (k : ℕ) := (-1 : ℤ)^k * k.factorial * k * stirlingSecond i k
+      have step (k : ℕ) :
+          (-1 : ℤ)^(k+1) * (k+1).factorial * stirlingSecond (i+1) (k+1) =
+            u (k+1) - u k - (-1 : ℤ)^k * k.factorial * stirlingSecond i k := by
+        unfold u
+        rw [stirlingSecond_succ_succ, factorial_succ, pow_succ]
         push_cast
         ring
-      rw [sum_congr rfl (fun k _ => h4 k), sum_sub_distrib, sum_add_distrib, h3, ih]
-      simp [stirlingSecond_succ_zero]
-      ring
+      rw [sum_range_succ', sum_congr rfl (fun k _ => step k), sum_sub_distrib,
+        sum_range_sub, ast i]
+      simp [u, stirlingSecond_eq_zero_of_lt (by omega : i < i+1), pow_succ]
 
 theorem ss (f : ℕ → ℤ) (a b : ℕ) (h : a ≤ b) (hf : ∀ k, a ≤ k → f k = 0) :
     ∑ k ∈ range b, f k = ∑ k ∈ range a, f k := by

@@ -12,6 +12,7 @@ const STUBS = {
   "@/lib/catalog": "export const META = {}; export const search = async (o) => { globalThis.__inputs.asked.push([o.limit, o.offset]); return { total: 0, items: [] }; }; export const withExcerpts = async (x) => x; export const getFullMany = async () => [];",
   "@/lib/db": "export const getLiveMap = async () => new Map(); export const getStatsForPage = async () => ({ solved: [] });",
   "@/lib/edgecache": "export const cachedJSON = async (k, t, compute) => compute();",
+  "@/lib/easiest": "export const easiestHonest = () => false;",
   "@/lib/solved-index": "export const solvedIds = () => new Set();",
   "@/lib/outcome": "export const shownSolved = () => null; export const outcomeOf = () => null;",
 };

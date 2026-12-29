@@ -16,6 +16,7 @@ import Refused from "@/components/Refused";
 import { redirect } from "next/navigation";
 import { fit, N, own, tr, tx } from "@/lib/i18n";
 import { receiptState } from "@/lib/receiptwords";
+import { siteWaits } from "@/lib/sitewait";
 
 /** The reason of a file its author took back (lib/withdrawcore.ts withdrawnReason): it says all, the state adds nothing. */
 const TAKEN_BACK = [N("withdrawn by its author on {date}, before a decision")];
@@ -86,15 +87,20 @@ async function result(q: string) {
   const id = r?.submission ?? key.receipt!;
   const sub = await store.submission(id);
   if (!sub) return <p {...tx("Submission not found. Check the ID.")} />;
+  // (SITE_WAIT_LINE) the waiting-time line of each file shown that still waits for its turn (lib/sitewaitcore.ts; shared reads)
+  const shown = sub.receipts.filter(x => !r || r.seq === x.seq);
+  const waits = await siteWaits(shown.filter(x => x.state === "queued").map(x => ({ seq: x.seq, receivedAt: x.receivedAt }))).catch(() => new Map<number, never>());
   return <>
     <h2 {...tx("Direct submission")} />
     {!sub.receipts.length && <p {...tx("No files received a receipt. Review intake exclusions below.")} />}
-    <ol>{sub.receipts.filter(x => !r || r.seq === x.seq).map(x => <li key={x.seq}>
+    <ol>{shown.map(x => <li key={x.seq}>
       <span {...tr("<a>Receipt {seq}</a> · {path} by @{who}", { a: `/r/${x.seq}` }, { seq: String(x.seq), path: x.path, who: x.handle })} />
       <p><span {...tx("Received {date}", { date: utc(x.receivedAt) })} /> · {isWithdrawn(x.reason) ? <span {...fit(x.reason!, TAKEN_BACK)} /> : <><span {...receiptState(x.state ?? "received")} />{!(whyOn() && x.state === "rejected") && <> <span {...own()}>{x.reason}</span></>}</>}</p>
       {whyOn() && x.state === "rejected" && !isWithdrawn(x.reason) && <Refused reason={x.reason} />}
       {x.landed && <a href={`${REPO_URL}/commit/${x.landed}`} {...tx("View landing commit")} />}
-      {x.state === "queued" && <p {...tx("Filed {dur} ago. Wait for processing. No verdict time is available.", { dur: pendingFor(x.receivedAt, Date.now()) ?? "" })} />}
+      {x.state === "queued" && (waits.get(x.seq)
+        ? <p {...tx("Filed {dur} ago. {line}", { dur: pendingFor(x.receivedAt, Date.now()) ?? "", line: waits.get(x.seq)!.text })} />
+        : <p {...tx("Filed {dur} ago. Wait for processing. No verdict time is available.", { dur: pendingFor(x.receivedAt, Date.now()) ?? "" })} />)}
     </li>)}</ol>
     <p {...tx("A receipt proves that we received the file, not that you have the credit.")} />
     <details className="comparison-help">

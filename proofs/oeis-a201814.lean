@@ -4,6 +4,8 @@ open Fin (tail)
 open Nat (factorial)
 open Finset (Icc Ico card_eq_zero card_filter filter_congr filter_eq_empty_iff filter_filter mem_Icc mem_filter mem_range mem_univ mul_sum prod_range_succ prod_range_zero range range_eq_Ico sum_congr sum_eq_zero sum_nbij' sum_range_zero univ)
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/62d7e2ef2e840ce5eea183ac155ffbe095a4499a/proofs/oeis-a201814.lean
+
 namespace OMA.S_oeis_a201814
 
 open PowerSeries
@@ -499,59 +501,23 @@ theorem small : a 1 = 141 ∧ a 2 = 1001 ∧ a 3 = 4621 ∧ a 4 = 15681 ∧ a 5 
 /-- Barker's recurrence, for n > 6. -/
 theorem recurrence (n : ℕ) (hn : 6 < n) :
     (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-  simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7 - 3 = q
-    + 4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega, show q + 7
-    - 6 = q + 1 by omega]
+  obtain ⟨q,rfl⟩ : ∃ q, n=q+7 := ⟨n-7,by omega⟩
   apply Int.cast_injective (α := ℚ)
-  push_cast
-  rw [poly (q + 7) (by omega), poly (q + 6) (by omega), poly (q + 5) (by omega),
-    poly (q + 4) (by omega), poly (q + 3) (by omega), poly (q + 2) (by omega),
-    poly (q + 1) (by omega)]
-  push_cast
+  simp (disch := omega) [poly]
   ring
 
-/-- Barker's g.f., as A(x) (1 - x)^6 = N(x) in Z[[x]]. -/
-theorem gf : mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
+set_option maxHeartbeats 1200000 in
+theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
     X * (141 + 155 * X + 730 * X ^ 2 + 150 * X ^ 3 + 145 * X ^ 4 - X ^ 5) := by
-  set A : ℤ⟦X⟧ := mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 6 =
-      A - C 6 * (A * X ^ 1) + C 15 * (A * X ^ 2) - C 20 * (A * X ^ 3) + C 15 * (A * X ^ 4)
-        - C 6 * (A * X ^ 5) + A * X ^ 6 := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (141 + 155 * X + 730 * X ^ 2 + 150 * X ^ 3 + 145 * X ^ 4 - X ^ 5) : ℤ⟦X⟧) =
-      X ^ 1 * C 141 + X ^ 2 * C 155 + X ^ 3 * C 730 + X ^ 4 * C 150 + X ^ 5 * C 145 - X ^ 6 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := small
-  rcases Nat.lt_or_ge n 7 with hn | hn
-  · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-    have h := recurrence (q + 7) (by omega)
-    simp only [show q + 7 - 1 = q + 6 by omega, show q + 7 - 2 = q + 5 by omega, show q + 7
-      - 3 = q + 4 by omega, show q + 7 - 4 = q + 3 by omega, show q + 7 - 5 = q + 2 by omega,
-      show q + 7 - 6 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega,
-      show ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q
-      + 1 = 0 by omega, show 1 ≤ q + 7 by omega, show 2 ≤ q + 7 by omega, show 3 ≤ q
-      + 7 by omega, show 4 ≤ q + 7 by omega, show 5 ≤ q + 7 by omega, show 6 ≤ q + 7 by omega,
-      show ¬ q + 7 = 1 by omega, show ¬ q + 7 = 2 by omega, show ¬ q + 7 = 3 by omega, show ¬ q
-      + 7 = 4 by omega, show ¬ q + 7 = 5 by omega, show ¬ q + 7 = 6 by omega, if_true, if_false]
-    rw [h]
-    ring
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
-      X * (141 + 155 * X + 730 * X ^ 2 + 150 * X ^ 3 + 145 * X ^ 4 - X ^ 5) ∧
-    (∀ n : ℕ, 6 < n →
-      (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6)) :=
-  ⟨gf, recurrence⟩
+  obtain ⟨v1,v2,v3,v4,v5,v6⟩ := small
+  ext (_|_|_|_|_|_|_|m) <;>
+    simp [v1,v2,v3,v4,v5,v6,pow_succ,mul_add,mul_sub,sub_mul,← mul_assoc,
+      coeff_succ_mul_X,coeff_mul_C,coeff_X,-eq_intCast,← map_ofNat (C : ℤ →+* _)]
+  have h := recurrence (m+7) (by omega)
+  simp only [Nat.reduceSubDiff] at h
+  linear_combination h
 
 end OMA.S_oeis_a201814
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a201814.main :=
-  OMA.S_oeis_a201814.conjecture
+  ⟨OMA.S_oeis_a201814.gf, OMA.S_oeis_a201814.recurrence⟩

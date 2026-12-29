@@ -14,12 +14,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a074354.main := by
       c j (n + 2) = 1 * c j (n + 1) + 2 * ∑ i ∈ Finset.range (j + 1), c (j - i) n := by
     change (Polynomial.C 1 * nu 1 2 (n + 1) + Polynomial.C 2 * (∑ i ∈ Finset.range (n + 1), Polynomial.X ^ i) * nu 1 2 n).coeff j = _
     rw [mul_assoc (Polynomial.C 2), Polynomial.coeff_add, Polynomial.coeff_C_mul, Polynomial.coeff_C_mul]
-    refine congrArg (fun b : ℤ => 1 * c j (n + 1) + 2 * b) ?_
+    congr 2
     rw [Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
     exact Finset.sum_congr rfl fun i hi => by
       simp [(Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)).trans hn, c]
-  have dm (f : ℤ⟦X⟧) (n : ℕ) : coeff (n + 2) (d * f) = coeff (n + 2) f - 1 * coeff (n + 1) f - 2 * coeff n f := by
-    simp only [d, sub_mul, one_mul, mul_assoc, map_sub, coeff_C_mul, coeff_succ_X_mul, coeff_X_pow_mul]
   have cx (f : ℤ⟦X⟧) (n : ℕ) : coeff n (X * f) = if 1 ≤ n then coeff (n - 1) f else 0 := by
     simpa using coeff_X_pow_mul' f 1 n
   have ids : d * s 0 = 1 ∧ d * s 1 = C 2 * (X ^ 2 * (s 0 - 1)) ∧
@@ -28,19 +26,19 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a074354.main := by
     refine ⟨?_, ?_, ?_, ?_⟩
     all_goals
       ext n
+      simp only [d, sub_mul, one_mul, mul_assoc, map_add, map_sub, coeff_C_mul, cx, coeff_X_pow_mul',
+        coeff_one, s, coeff_mk, coeff_X, coeff_X_pow]
       by_cases h : n < 5
       · interval_cases n <;>
-          simp only [d, sub_mul, one_mul, mul_assoc, map_add, map_sub, coeff_C_mul, cx, coeff_X_pow_mul',
-            coeff_one, s, coeff_mk, coeff_X, coeff_X_pow] <;>
           norm_num [c, nu, Polynomial.coeff_one, Polynomial.coeff_X, Polynomial.coeff_X_pow,
             Polynomial.coeff_mul, Finset.sum_range_succ, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-      · obtain ⟨k, rfl⟩ : ∃ k, n = (k + 3) + 2 := ⟨n - 5, by omega⟩
-        simp (disch := omega) only [if_neg, dm, coeff_C_mul, coeff_X_pow_mul, map_add, map_sub, s, coeff_mk, coeff_one, coeff_X, coeff_X_pow]
+      · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.mp h)
+        simp (disch := omega) only [if_neg, if_pos, Nat.reduceSubDiff]
         have t0 := step 0 (k+3) (by omega)
         have t1 := step 1 (k+3) (by omega)
         have t2 := step 2 (k+3) (by omega)
         have t3 := step 3 (k+3) (by omega)
-        norm_num [Finset.sum_range_succ] at t0 t1 t2 t3
+        norm_num [Finset.sum_range_succ, add_assoc] at t0 t1 t2 t3
         omega
   have hgf : ((1 + X) ^ 4 * (1 - 2 * X) ^ 4 : ℤ⟦X⟧) * mk a = 2 * X ^ 5 * (1 + 2 * X) * (7 - 10 * X - 13 * X ^ 2 + 12 * X ^ 3 + 12 * X ^ 4) := by
     change ((1 + X) ^ 4 * (1 - 2 * X) ^ 4 : ℤ⟦X⟧) * s 3 = _

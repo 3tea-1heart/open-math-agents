@@ -401,74 +401,18 @@ private theorem sequenceValue_eq (n : ℕ) :
   · simp only [if_pos h, count_even n h]
   · simp only [if_neg h, count_odd n (Nat.not_even_iff_odd.mp h)]
 
-private theorem coeff_weighted_shift (f : PowerSeries ℚ) (r : ℚ) (k n : ℕ) :
-    coeff n (f * (C r * X ^ k)) = if k ≤ n then coeff (n - k) f * r else 0 := by
-  rw [← mul_assoc, coeff_mul_X_pow']
-  by_cases h : k ≤ n <;> simp only [h, if_true, if_false, coeff_mul_C]
-
-private theorem denominator_expansion :
-    ((1 - X) ^ 5 * (1 + X) ^ 3 : PowerSeries ℚ) =
-      C 1 * X ^ 0 + C (-2) * X ^ 1 + C (-2) * X ^ 2 + C 6 * X ^ 3 +
-      C (-6) * X ^ 5 + C 2 * X ^ 6 + C 2 * X ^ 7 + C (-1) * X ^ 8 := by
-  simp only [map_neg, map_ofNat, map_one, pow_zero, pow_one]
-  ring
-
-private theorem numerator_expansion :
-    (X * (42 + 469 * X + 574 * X ^ 2 + 371 * X ^ 3 + 10 * X ^ 4 -
-      121 * X ^ 5 - 2 * X ^ 6 + X ^ 7) : PowerSeries ℚ) =
-      C 42 * X ^ 1 + C 469 * X ^ 2 + C 574 * X ^ 3 + C 371 * X ^ 4 +
-      C 10 * X ^ 5 + C (-121) * X ^ 6 + C (-2) * X ^ 7 + C 1 * X ^ 8 := by
-  simp only [map_neg, map_ofNat, map_one, pow_one]
-  ring
-
 set_option maxHeartbeats 1600000 in
 private theorem generating :
     PowerSeries.mk sequenceValue * ((1 - X) ^ 5 * (1 + X) ^ 3 : PowerSeries ℚ) =
       X * (42 + 469 * X + 574 * X ^ 2 + 371 * X ^ 3 + 10 * X ^ 4 -
         121 * X ^ 5 - 2 * X ^ 6 + X ^ 7) := by
-  apply PowerSeries.ext
-  intro n
-  rw [denominator_expansion, numerator_expansion]
-  simp only [mul_add, map_add, coeff_weighted_shift, coeff_C_mul_X_pow, coeff_mk]
-  by_cases hn : n < 9
-  · interval_cases n <;> norm_num [sequenceValue, Nat.even_iff, evenPoly, oddPoly]
-  · have present (k : ℕ) (hk : k ≤ 8) : k ≤ n := by omega
-    have positive (k : ℕ) (hk : k ≤ 8) : ¬n - k < 1 := by omega
-    have absent (k : ℕ) (hk : k ≤ 8) : n ≠ k := by omega
-    have cast_sub (k : ℕ) (hk : k ≤ 8) : ((n - k : ℕ) : ℚ) = n - (k : ℚ) :=
-      Nat.cast_sub (present k hk)
-    simp only [if_pos (present 0 (by decide)), if_pos (present 1 (by decide)), if_pos (present 2 (by decide)), if_pos (present 3 (by decide)),
-      if_pos (present 5 (by decide)), if_pos (present 6 (by decide)), if_pos (present 7 (by decide)), if_pos (present 8 (by decide)),
-      if_neg (absent 1 (by decide)), if_neg (absent 2 (by decide)), if_neg (absent 3 (by decide)), if_neg (absent 4 (by decide)),
-      if_neg (absent 5 (by decide)), if_neg (absent 6 (by decide)), if_neg (absent 7 (by decide)), if_neg (absent 8 (by decide)),
-      sequenceValue, if_neg (positive 0 (by decide)), if_neg (positive 1 (by decide)), if_neg (positive 2 (by decide)), if_neg (positive 3 (by decide)),
-      if_neg (positive 5 (by decide)), if_neg (positive 6 (by decide)), if_neg (positive 7 (by decide)), if_neg (positive 8 (by decide)),
-      Nat.even_iff]
-    by_cases hp : n % 2 = 0
-    · have h0 : (n - 0) % 2 = 0 := by omega
-      have h1 : ¬(n - 1) % 2 = 0 := by omega
-      have h2 : (n - 2) % 2 = 0 := by omega
-      have h3 : ¬(n - 3) % 2 = 0 := by omega
-      have h5 : ¬(n - 5) % 2 = 0 := by omega
-      have h6 : (n - 6) % 2 = 0 := by omega
-      have h7 : ¬(n - 7) % 2 = 0 := by omega
-      have h8 : (n - 8) % 2 = 0 := by omega
-      simp only [if_pos h0, if_neg h1, if_pos h2, if_neg h3, if_neg h5, if_pos h6, if_neg h7, if_pos h8,
-        cast_sub 0 (by decide), cast_sub 1 (by decide), cast_sub 2 (by decide), cast_sub 3 (by decide),
-        cast_sub 5 (by decide), cast_sub 6 (by decide), cast_sub 7 (by decide), cast_sub 8 (by decide), evenPoly, oddPoly]
-      ring
-    · have h0 : ¬(n - 0) % 2 = 0 := by omega
-      have h1 : (n - 1) % 2 = 0 := by omega
-      have h2 : ¬(n - 2) % 2 = 0 := by omega
-      have h3 : (n - 3) % 2 = 0 := by omega
-      have h5 : (n - 5) % 2 = 0 := by omega
-      have h6 : ¬(n - 6) % 2 = 0 := by omega
-      have h7 : (n - 7) % 2 = 0 := by omega
-      have h8 : ¬(n - 8) % 2 = 0 := by omega
-      simp only [if_neg h0, if_pos h1, if_neg h2, if_pos h3, if_pos h5, if_neg h6, if_pos h7, if_neg h8,
-        cast_sub 0 (by decide), cast_sub 1 (by decide), cast_sub 2 (by decide), cast_sub 3 (by decide),
-        cast_sub 5 (by decide), cast_sub 6 (by decide), cast_sub 7 (by decide), cast_sub 8 (by decide), evenPoly, oddPoly]
-      ring
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|k) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X]
+  all_goals try solve | norm_num [sequenceValue, Nat.even_iff, evenPoly, oddPoly]
+  by_cases hk : k % 2 = 0 <;>
+    simp (disch := omega) only [sequenceValue, Nat.even_iff, evenPoly, oddPoly, if_pos, if_neg] <;>
+    push_cast <;> ring
 
 end OMA.S_oeis_a245874
 

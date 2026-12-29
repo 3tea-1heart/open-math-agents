@@ -50,58 +50,17 @@ private lemma degree_eq_filter {V : Type*} [Fintype V] [DecidableEq V]
   ext w
   simp [SimpleGraph.mem_neighborFinset]
 
-private lemma srg_double_count {V : Type*} [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] {n k ℓ μ : ℕ}
-    (h : G.IsSRGWith n k ℓ μ) (hn : 1 ≤ n) :
-    ℓ + 1 ≤ k ∨ k = 0 := by
-  by_cases hk : k = 0
-  · exact Or.inr hk
-  · left
-    have hne : Nonempty V := Fintype.card_pos_iff.mp (by rw [h.card]; omega)
-    obtain ⟨u⟩ := hne
-    have hdeg : (Finset.univ.filter fun w : V => G.Adj u w).card = k := by
-      rw [← degree_eq_filter, h.regular u]
-    have hpos : 0 < (Finset.univ.filter fun w : V => G.Adj u w).card := by omega
-    obtain ⟨v, hv⟩ := Finset.card_pos.mp hpos
-    rw [Finset.mem_filter] at hv
-    have huv : G.Adj u v := hv.2
-    have hsub : (Finset.univ.filter fun w : V => G.Adj u w ∧ G.Adj v w) ⊂
-        (Finset.univ.filter fun w : V => G.Adj u w) := by
-      rw [Finset.ssubset_iff_subset_ne]
-      refine ⟨fun w hw => ?_, ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw ⊢
-        exact hw.1
-      · intro heq
-        have hv1 : v ∈ Finset.univ.filter fun w : V => G.Adj u w := by simp [huv]
-        rw [← heq] at hv1
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv1
-        exact G.loopless.irrefl v hv1.2
-    have hlt := Finset.card_lt_card hsub
-    rw [← commonNeighbors_card_eq_filter, h.of_adj u v huv, hdeg] at hlt
-    omega
-
 private lemma srg_param_eq {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {n k ℓ μ : ℕ}
     (h : G.IsSRGWith n k ℓ μ) (hk1 : 1 ≤ k) (hkn : k + 1 < n) :
-    k * (k - 1 - ℓ) = (n - 1 - k) * μ ∧ μ ≤ k ∧ ℓ + 1 ≤ k := by
-  have hne : Nonempty V := Fintype.card_pos_iff.mp (by rw [h.card]; omega)
-  obtain ⟨u⟩ := hne
-  have hℓ : ℓ + 1 ≤ k := by
-    rcases srg_double_count h (by omega) with h1 | h0
-    · exact h1
-    · omega
-  have hparam := h.param_eq G (by omega : 0 < n)
-  rw [show k-ℓ-1 = k-1-ℓ by omega,show n-k-1 = n-1-k by omega] at hparam
-  have hm : 0 < Gᶜ.degree u := by rw [h.compl_is_regular u]; omega
-  obtain ⟨v,ha⟩ := (Gᶜ.degree_pos_iff_exists_adj u).mp hm
-  rw [SimpleGraph.compl_adj] at ha
-  have hs : (Finset.univ.filter fun w => G.Adj u w ∧ G.Adj v w) ⊆
-      Finset.univ.filter fun w => G.Adj u w := fun w hw =>
-    Finset.mem_filter.mpr ⟨Finset.mem_univ _,(Finset.mem_filter.mp hw).2.1⟩
-  have hc := Finset.card_le_card hs
-  rw [← commonNeighbors_card_eq_filter,h.of_not_adj ha.1 ha.2,← degree_eq_filter,
-    h.regular u] at hc
-  exact ⟨hparam,hc,hℓ⟩
+    k * (k - 1 - ℓ) = (n - 1 - k) * μ ∧ ℓ + 1 ≤ k := by
+  obtain ⟨u⟩ := show Nonempty V from Fintype.card_pos_iff.mp (by rw [h.card]; omega)
+  obtain ⟨v, hv⟩ := (G.degree_pos_iff_exists_adj u).mp (by rw [h.regular u]; omega)
+  have hl := hv.card_commonNeighbors_lt_degree
+  rw [h.of_adj u v hv, h.regular u] at hl
+  have hp := h.param_eq G (by omega : 0 < n)
+  rw [show k-ℓ-1 = k-1-ℓ by omega, show n-k-1 = n-1-k by omega] at hp
+  exact ⟨hp, hl⟩
 
 /-! ### Imprimitive SRG Cases -/
 
@@ -390,7 +349,7 @@ private lemma projector {V : Type*} [Fintype V] [DecidableEq V]
       (∀ u v : V, E u v = if u = v then a else if G.Adj u v then b else c) ∧
       E*A = τ • E ∧ E.PosSemidef ∧ (A - τ • (1 : Matrix V V ℝ)).PosSemidef := by
     -- SRG parameters as reals
-    obtain ⟨hparam_nat, _, hℓ_le⟩ := srg_param_eq h (by omega) (by omega)
+    obtain ⟨hparam_nat, hℓ_le⟩ := srg_param_eq h (by omega) (by omega)
     have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
     have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (show 0 < k by omega)
     have hμ_pos : (0 : ℝ) < (μ : ℝ) := by exact_mod_cast (show 0 < μ by omega)
@@ -745,7 +704,7 @@ private lemma srg_primitive_exists_nonneighbor_in_N2 {V : Type*} [Fintype V] [De
     (h : G.IsSRGWith n k ℓ μ) (hμ1 : 1 ≤ μ) (hμk : μ < k) (hkn : k + 1 < n)
     (u0 x : V) (hax : G.Adj u0 x) :
     ∃ v : V, v ≠ u0 ∧ ¬ G.Adj u0 v ∧ ¬ G.Adj x v := by
-  obtain ⟨hparam_nat, _, _⟩ := srg_param_eq h (by omega) hkn
+  obtain ⟨hparam_nat, _⟩ := srg_param_eq h (by omega) hkn
   have hlt : k - 1 - ℓ < n - 1 - k := by
     apply Nat.lt_of_mul_lt_mul_left (a := k)
     rw [hparam_nat,Nat.mul_comm k (n-1-k)]
@@ -805,24 +764,6 @@ theorem roberson {V W : Type*} [Fintype V] [Fintype W]
   · exact (hbad v (fun eq => hne (congrArg f eq.symm)) a).resolve_left hne.symm
   exact (hex ⟨u,hgood⟩).elim
 
-private lemma srg_primitive_core_or_clique {V : Type*} [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] {n k ℓ μ : ℕ}
-    (h : G.IsSRGWith n k ℓ μ) (hμ1 : 1 ≤ μ) (hμk : μ < k) (hkn : k + 1 < n) :
-    (∀ f : G →g G, Function.Bijective f) ∨ G.chromaticNumber = (G.cliqueNum : ℕ∞) := by
-  by_cases hcore : ∀ f : G →g G, Function.Bijective f
-  · exact Or.inl hcore
-  · right
-    push Not at hcore
-    obtain ⟨f, hf_not_bij⟩ := hcore
-    rcases roberson h h hμ1 hμk hkn f with ⟨hb,_⟩|hc
-    · exact (hf_not_bij hb).elim
-    let S := Finset.univ.image f
-    have hs : G.IsClique (S : Set V) := by simpa [S] using hc
-    refine chromaticNumber_eq_cliqueNum_of_clique_coloring hs
-      (fun v => ⟨f v,Finset.mem_image.mpr ⟨v,Finset.mem_univ _,rfl⟩⟩) ?_
-    exact fun a eq => (f.map_rel a).ne (congrArg Subtype.val eq)
-
-/-! ### Assemble All Cases -/
 
 private theorem main_proof :
     ∀ (V : Type) [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (n k ℓ μ : ℕ),
@@ -830,72 +771,34 @@ private theorem main_proof :
         (∀ f : G →g G, Function.Bijective f) ∨ G.chromaticNumber = (G.cliqueNum : ℕ∞) := by
   intro V _ G _ n k ℓ μ h
   classical
-  by_cases hn0 : n = 0
-  · left
-    have hempty : IsEmpty V := Fintype.card_eq_zero_iff.mp (by rw [h.card, hn0])
-    intro f
-    exact ⟨fun a => hempty.elim a, fun b => hempty.elim b⟩
-  · by_cases hk0 : k = 0
-    · right
-      have hne : Nonempty V := Fintype.card_pos_iff.mp (by rw [h.card]; omega)
-      obtain ⟨v0⟩ := hne
-      have hnoedge : ∀ u v : V, ¬ G.Adj u v := by
-        intro u v huv
-        have hpos : 0 < G.degree u := by
-          rw [degree_eq_filter]; exact Finset.card_pos.mpr ⟨v, by simp [huv]⟩
-        have := h.regular u
-        omega
-      let S : Finset V := {v0}
-      have hS : G.IsClique (S : Set V) := by
-        intro a ha b hb hab
-        simp only [Finset.mem_coe, S, Finset.mem_singleton] at ha hb
-        exact absurd (ha.trans hb.symm) hab
-      exact chromaticNumber_eq_cliqueNum_of_clique_coloring hS
-        (fun _ => ⟨v0, Finset.mem_singleton_self v0⟩)
-        (fun huv => absurd huv (hnoedge _ _))
-    · have hk_le : k + 1 ≤ n := by
-        have hne : Nonempty V := Fintype.card_pos_iff.mp (by rw [h.card]; omega)
-        obtain ⟨u0⟩ := hne
-        have hsub : (Finset.univ.filter fun w : V => G.Adj u0 w) ⊂ Finset.univ := by
-          refine Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, fun heq => ?_⟩
-          have : u0 ∈ Finset.univ.filter fun w : V => G.Adj u0 w := by rw [heq]; exact Finset.mem_univ _
-          simp at this
-        have hlt := Finset.card_lt_card hsub
-        rw [← degree_eq_filter, h.regular u0, Finset.card_univ, h.card] at hlt
-        omega
-      by_cases hkn : k + 1 = n
-      · left
-        -- Complete graph K_n: every two distinct vertices are adjacent
-        have hall_adj : ∀ u v : V, u ≠ v → G.Adj u v := by
-          intro u v huv
-          by_contra hna
-          have hsub : (Finset.univ.filter fun w : V => G.Adj u w) ⊆
-              (Finset.univ.erase u).erase v := by
-            intro w hw
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
-            simp only [Finset.mem_erase, Finset.mem_univ, and_true]
-            refine ⟨fun h1 => hna (h1 ▸ hw), fun h2 => G.loopless.irrefl u (h2 ▸ hw)⟩
-          have hle := Finset.card_le_card hsub
-          rw [← degree_eq_filter, h.regular u, Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨huv.symm, Finset.mem_univ v⟩),
-            Finset.card_erase_of_mem (Finset.mem_univ u), Finset.card_univ, h.card] at hle
-          omega
-        intro f
-        have hinj : Function.Injective f := by
-          intro u v hfv
-          by_contra hne
-          have h1 := f.map_rel (hall_adj u v hne)
-          rw [hfv] at h1
-          exact G.loopless.irrefl (f v) h1
-        exact Finite.injective_iff_bijective.mp hinj
-      · have hkn_lt : k + 1 < n := by omega
-        obtain ⟨_, hμ_le, _⟩ := srg_param_eq h (by omega) hkn_lt
-        by_cases hμ0 : μ = 0
-        · subst hμ0
-          exact Or.inr (srg_imprimitive_mu_zero h (by omega) hkn_lt)
-        · by_cases hμk : μ = k
-          · subst hμk
-            exact Or.inr (srg_imprimitive_mu_eq_k h)
-          · exact srg_primitive_core_or_clique h (by omega) (by omega) hkn_lt
+  by_cases core : ∀ f : G →g G, Function.Bijective f
+  · exact Or.inl core
+  right
+  push Not at core
+  obtain ⟨f, hf⟩ := core
+  -- A collapsed pair is an edge of the complement. It witnesses both
+  -- the strict degree bound and the common-neighbor bound, even for k = 0.
+  have hinj : ¬ Function.Injective f := fun hi => hf (Finite.injective_iff_bijective.mp hi)
+  unfold Function.Injective at hinj
+  push Not at hinj
+  obtain ⟨u, v, he, hne⟩ := hinj
+  have ha : ¬ G.Adj u v := fun e => (f.map_rel e).ne he
+  have hn := (Gᶜ.degree_pos_iff_exists_adj u).mpr ⟨v, by rw [SimpleGraph.compl_adj]; exact ⟨hne, ha⟩⟩
+  rw [h.compl_is_regular u] at hn
+  have hm := G.card_commonNeighbors_le_degree_left u v
+  rw [h.of_not_adj hne ha, h.regular u] at hm
+  rcases hm.eq_or_lt with rfl | hlt
+  · exact srg_imprimitive_mu_eq_k h
+  by_cases hz : μ = 0
+  · subst μ
+    exact srg_imprimitive_mu_zero h (by omega) (by omega)
+  rcases roberson h h (by omega) hlt (by omega) f with ⟨hb, _⟩ | hc
+  · exact (hf hb).elim
+  let S := Finset.univ.image f
+  have hs : G.IsClique (S : Set V) := by simpa [S] using hc
+  refine chromaticNumber_eq_cliqueNum_of_clique_coloring hs
+    (fun v => ⟨f v,Finset.mem_image.mpr ⟨v,Finset.mem_univ _,rfl⟩⟩) ?_
+  exact fun a eq => (f.map_rel a).ne (congrArg Subtype.val eq)
 
 end OPGCoresSRG
 

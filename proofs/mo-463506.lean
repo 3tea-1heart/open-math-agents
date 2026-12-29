@@ -1,312 +1,72 @@
 import OMAStatements.S_mo_463506
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_463506
-
+namespace OMA.R463506
 open OMA.S_mo_463506
 
-/-! ### Part 2: Universal Survival & Impossibility Laws -/
+theorem notPow (S : MemStruct) (hne : Nonempty S.U) (hD : DeExtensionality S) :
+    ¬ UsualPowerset S := by
+  intro hP
+  obtain ⟨A⟩ := hne
+  obtain ⟨P, hP⟩ := hP A
+  exact hD A ⟨P, fun A' h => hP A' (fun z hz => (h z).1 hz)⟩
 
-private lemma deExt_not_usualPowerset (S : MemStruct) (hInh : Nonempty S.U)
-    (hDe : DeExtensionality S) : ¬ UsualPowerset S := by
-  intro hPow
-  rcases hInh with ⟨A⟩
-  rcases hPow A with ⟨P, hP⟩
-  exact hDe A ⟨P, fun A' hA' => hP A' (fun z hz => (hA' z).mp hz)⟩
+theorem notFER (S : MemStruct) (hne : Nonempty S.U) (hpair : Pairing S)
+    (hD : DeExtensionality S) : ¬ FullExtReplacement S := by
+  intro hF
+  obtain ⟨a⟩ := hne
+  obtain ⟨p, hp⟩ := hpair a a
+  obtain ⟨B, hB⟩ := hF p (fun _ y => Coext S y a)
+    (fun x y1 y2 h1 h2 z => (h1 z).trans (h2 z).symm)
+  exact hD a ⟨B, fun A' h => hB a ((hp a).2 (Or.inl rfl)) A' h⟩
 
-private lemma deExt_not_fullExtReplacement (S : MemStruct) (hInh : Nonempty S.U)
-    (hPair : Pairing S) (hDe : DeExtensionality S) : ¬ FullExtReplacement S := by
-  intro hFER
-  rcases hInh with ⟨a⟩
-  rcases hPair a a with ⟨sing, hSing⟩
-  have hFunc : ∀ x y₁ y₂ : S.U, Coext S y₁ x → Coext S y₂ x → Coext S y₁ y₂ :=
-    fun _ _ _ h1 h2 z => (h1 z).trans (h2 z).symm
-  rcases hFER sing (fun x y => Coext S y x) hFunc with ⟨B, hB⟩
-  exact hDe a ⟨B, fun a' ha' => hB a ((hSing a).mpr (Or.inl rfl)) a' ha'⟩
-
-private lemma collection_union_implies_boundedness (S : MemStruct)
-    (hCol : Collection S) (hUni : UnionAx S) : Boundedness S := by
-  intro A R hBound
-  rcases hCol A (fun x b => ∀ y : S.U, R x y → S.mem y b) hBound with ⟨C, hC⟩
-  rcases hUni C with ⟨B, hB⟩
-  refine ⟨B, fun x hx y hR => ?_⟩
-  rcases hC x hx with ⟨b, hbC, hby⟩
-  exact (hB y).mpr ⟨b, hbC, hby y hR⟩
-
-private lemma collection_implies_extReplacement (S : MemStruct)
-    (hCol : Collection S) : ExtReplacement S :=
-  fun A R _ hTot => hCol A R hTot
-
-/-! ### Part 1: Tagged Model Construction `taggedStruct M` -/
-
-private def taggedStruct (M : ZFBaseModel) : MemStruct where
-  U := M.U × M.U
-  mem x y := M.mem (M.pair x.1 x.2) y.1
-
-private lemma tagged_coext_same_fst (M : ZFBaseModel) (x t₁ t₂ : M.U) :
-    Coext (taggedStruct M) (x, t₁) (x, t₂) :=
-  fun _ => Iff.rfl
-
-private lemma tagged_deExtensionality (M : ZFBaseModel) :
-    DeExtensionality (taggedStruct M) := by
-  intro A hEx
-  rcases hEx with ⟨B, hB⟩
-  have hAll : ∀ t : M.U, M.mem (M.pair A.1 t) B.1 :=
-    fun t => hB (A.1, t) (tagged_coext_same_fst M A.1 t A.2)
-  have hFunc : ∀ z t₁ t₂ : M.U, z = M.pair A.1 t₁ → z = M.pair A.1 t₂ → t₁ = t₂ :=
-    fun _ _ _ h1 h2 => (M.pair_inj (h1.symm.trans h2)).2
-  rcases M.replacement B.1 (fun z t => z = M.pair A.1 t) hFunc with ⟨U, hU⟩
-  have hUniv : ∀ t : M.U, M.mem t U :=
-    fun t => (hU t).mpr ⟨M.pair A.1 t, hAll t, rfl⟩
-  rcases M.separation U (fun t => ¬ M.mem t t) with ⟨r, hr⟩
-  have hrr : M.mem r r ↔ ¬ M.mem r r :=
-    ⟨fun h => ((hr r).mp h).2, fun h => (hr r).mpr ⟨hUniv r, h⟩⟩
-  have hnr : ¬ M.mem r r := fun h => hrr.mp h h
-  exact hnr (hrr.mpr hnr)
-
-private lemma tagged_not_extensionality (M : ZFBaseModel) :
-    ¬ Extensionality (taggedStruct M) := by
-  intro hExt
-  rcases M.hasEmpty with ⟨e, he⟩
-  rcases M.pairing e e with ⟨s, hs⟩
-  have hne : e ≠ s := by
-    intro heq
-    have hmem : M.mem e s := (hs e).mpr (Or.inl rfl)
-    rw [← heq] at hmem
-    exact he e hmem
-  have hPairEq : (e, e) = (e, s) := hExt (e, e) (e, s) (tagged_coext_same_fst M e e s)
-  exact hne (congrArg Prod.snd hPairEq)
-
-private lemma tagged_powersetStar (M : ZFBaseModel) :
-    PowersetStar (taggedStruct M) := by
-  intro A
-  rcases M.powerset A.1 with ⟨p, hp⟩
-  have hFunc : ∀ u w₁ w₂ : M.U, w₁ = M.pair u A.2 → w₂ = M.pair u A.2 → w₁ = w₂ :=
-    fun _ _ _ h1 h2 => h1.trans h2.symm
-  rcases M.replacement p (fun u w => w = M.pair u A.2) hFunc with ⟨P, hP⟩
-  refine ⟨(P, A.2), fun Y hSub => ?_⟩
-  rcases M.separation A.1 (fun z => M.mem z Y.1) with ⟨y', hy'⟩
-  have hy'Sub : Sub M.toMemStruct y' A.1 := fun z hz => ((hy' z).mp hz).1
-  have hy'InP : M.mem (M.pair y' A.2) P := (hP (M.pair y' A.2)).mpr ⟨y', hp y' hy'Sub, rfl⟩
-  refine ⟨(y', A.2), hy'InP, fun z => ?_⟩
-  change M.mem (M.pair z.1 z.2) y' ↔ M.mem (M.pair z.1 z.2) Y.1
+theorem collUnion (S : MemStruct) (hC : Collection S) (hU : UnionAx S) :
+    Boundedness S ∧ ExtReplacement S := by
   constructor
-  · intro hz
-    exact ((hy' (M.pair z.1 z.2)).mp hz).2
-  · intro hz
-    exact (hy' (M.pair z.1 z.2)).mpr ⟨hSub z hz, hz⟩
+  · intro A R hR
+    obtain ⟨B', hB'⟩ := hC A (fun x b => ∀ y, R x y → S.mem y b) hR
+    obtain ⟨u, hu⟩ := hU B'
+    refine ⟨u, fun x hx y hy => ?_⟩
+    obtain ⟨b, hb, hb2⟩ := hB' x hx
+    exact (hu y).2 ⟨b, hb, hb2 y hy⟩
+  · intro A R _ htot
+    exact hC A R htot
 
-private lemma tagged_hasEmpty (M : ZFBaseModel) : HasEmpty (taggedStruct M) := by
-  rcases M.hasEmpty with ⟨e, he⟩
-  exact ⟨(e, e), fun z hz => he (M.pair z.1 z.2) hz⟩
+inductive HF : Type
+  | mk : List HF → ℕ → HF
 
-private lemma tagged_pairing (M : ZFBaseModel) : Pairing (taggedStruct M) := by
-  intro a b
-  rcases M.pairing (M.pair a.1 a.2) (M.pair b.1 b.2) with ⟨p, hp⟩
-  refine ⟨(p, a.2), fun z => ?_⟩
-  change M.mem (M.pair z.1 z.2) p ↔ z = a ∨ z = b
-  constructor
-  · intro hz
-    cases (hp (M.pair z.1 z.2)).mp hz with
-    | inl h1 =>
-      have ⟨h1a, h1b⟩ := M.pair_inj h1
-      exact Or.inl (Prod.ext h1a h1b)
-    | inr h2 =>
-      have ⟨h2a, h2b⟩ := M.pair_inj h2
-      exact Or.inr (Prod.ext h2a h2b)
-  · intro hz
-    cases hz with
-    | inl h1 =>
-      subst h1
-      exact (hp _).mpr (Or.inl rfl)
-    | inr h2 =>
-      subst h2
-      exact (hp _).mpr (Or.inr rfl)
+def HF.ch : HF → List HF
+  | HF.mk l _ => l
 
-private lemma tagged_unionAx (M : ZFBaseModel) : UnionAx (taggedStruct M) := by
-  intro A
-  have hFunc : ∀ z x₁ x₂ : M.U,
-      (∃ s : M.U, z = M.pair x₁ s) → (∃ s : M.U, z = M.pair x₂ s) → x₁ = x₂ := by
-    intro z x₁ x₂ ⟨s₁, h1⟩ ⟨s₂, h2⟩
-    exact (M.pair_inj (h1.symm.trans h2)).1
-  rcases M.replacement A.1 (fun z x => ∃ s : M.U, z = M.pair x s) hFunc with ⟨X, hX⟩
-  rcases M.unionAx X with ⟨u, hu⟩
-  refine ⟨(u, A.2), fun z => ?_⟩
-  change M.mem (M.pair z.1 z.2) u ↔ ∃ y : M.U × M.U, M.mem (M.pair y.1 y.2) A.1 ∧ M.mem (M.pair z.1 z.2) y.1
-  constructor
-  · intro hz
-    rcases (hu (M.pair z.1 z.2)).mp hz with ⟨x, hxX, hzx⟩
-    rcases (hX x).mp hxX with ⟨w, hwA, s, hws⟩
-    rw [hws] at hwA
-    exact ⟨(x, s), hwA, hzx⟩
-  · intro ⟨y, hyA, hzy⟩
-    have hyX : M.mem y.1 X := (hX y.1).mpr ⟨M.pair y.1 y.2, hyA, y.2, rfl⟩
-    exact (hu (M.pair z.1 z.2)).mpr ⟨y.1, hyX, hzy⟩
+def HF.tag : HF → ℕ
+  | HF.mk _ n => n
 
-private lemma tagged_separation (M : ZFBaseModel) : Separation (taggedStruct M) := by
-  intro A P
-  rcases M.separation A.1 (fun z => ∃ x s : M.U, z = M.pair x s ∧ P (x, s)) with ⟨B, hB⟩
-  refine ⟨(B, A.2), fun z => ?_⟩
-  change M.mem (M.pair z.1 z.2) B ↔ M.mem (M.pair z.1 z.2) A.1 ∧ P z
-  constructor
-  · intro hz
-    rcases (hB (M.pair z.1 z.2)).mp hz with ⟨hzA, x, s, hEq, hP⟩
-    have ⟨hx, hs⟩ := M.pair_inj hEq
-    have hzx : (x, s) = z := (Prod.ext hx hs).symm
-    exact ⟨hzA, hzx ▸ hP⟩
-  · intro ⟨hzA, hP⟩
-    exact (hB (M.pair z.1 z.2)).mpr ⟨hzA, z.1, z.2, rfl, hP⟩
+abbrev hfS : MemStruct := ⟨HF, fun x y => x ∈ y.ch⟩
 
-private lemma tagged_replacement (M : ZFBaseModel) : Replacement (taggedStruct M) := by
-  intro A R hFunc
-  let R_M : M.U → M.U → Prop :=
-    fun z w => ∃ x s y u : M.U, z = M.pair x s ∧ w = M.pair y u ∧ R (x, s) (y, u)
-  have hFuncM : ∀ z w₁ w₂ : M.U, R_M z w₁ → R_M z w₂ → w₁ = w₂ := by
-    intro z w₁ w₂ ⟨x₁, s₁, y₁, u₁, hz1, hw1, hR1⟩ ⟨x₂, s₂, y₂, u₂, hz2, hw2, hR2⟩
-    have ⟨hx, hs⟩ := M.pair_inj (hz1.symm.trans hz2)
-    subst hx; subst hs
-    have hyu : (y₁, u₁) = (y₂, u₂) := hFunc (x₁, s₁) (y₁, u₁) (y₂, u₂) hR1 hR2
-    have hy : y₁ = y₂ := congrArg Prod.fst hyu
-    have hu : u₁ = u₂ := congrArg Prod.snd hyu
-    subst hy; subst hu
-    exact hw1.trans hw2.symm
-  rcases M.replacement A.1 R_M hFuncM with ⟨B, hB⟩
-  refine ⟨(B, A.2), fun y => ?_⟩
-  change M.mem (M.pair y.1 y.2) B ↔ ∃ x : M.U × M.U, M.mem (M.pair x.1 x.2) A.1 ∧ R x y
-  constructor
-  · intro hy
-    rcases (hB (M.pair y.1 y.2)).mp hy with ⟨z, hzA, x, s, y', u', hzEq, hyEq, hR⟩
-    rw [hzEq] at hzA
-    have ⟨hy1, hy2⟩ := M.pair_inj hyEq
-    have hyeq : y = (y', u') := Prod.ext hy1 hy2
-    rw [hyeq]
-    exact ⟨(x, s), hzA, hR⟩
-  · intro ⟨x, hxA, hR⟩
-    exact (hB (M.pair y.1 y.2)).mpr ⟨M.pair x.1 x.2, hxA, x.1, x.2, y.1, y.2, rfl, rfl, hR⟩
+theorem hf_deext : DeExtensionality hfS := by
+  rintro A ⟨B, hB⟩
+  let n := (B.ch.map HF.tag).sum + 1
+  have hc : Coext hfS (HF.mk A.ch n) A := by
+    intro z; cases A; exact Iff.rfl
+  have hm : HF.mk A.ch n ∈ B.ch := hB _ hc
+  have : (HF.mk A.ch n).tag ∈ B.ch.map HF.tag := List.mem_map_of_mem hm
+  have h2 := List.le_sum_of_mem this
+  simp [HF.tag, n] at h2
 
-private lemma tagged_collection (M : ZFBaseModel) : Collection (taggedStruct M) := by
-  intro A R hTot
-  rcases M.separation A.1 (fun z => ∃ x s : M.U, z = M.pair x s) with ⟨A', hA'⟩
-  let R_M : M.U → M.U → Prop :=
-    fun z w => ∃ x s y u : M.U, z = M.pair x s ∧ w = M.pair y u ∧ R (x, s) (y, u)
-  have hTotM : ∀ z : M.U, M.mem z A' → ∃ w : M.U, R_M z w := by
-    intro z hz
-    rcases (hA' z).mp hz with ⟨hzA, x, s, hzEq⟩
-    rw [hzEq] at hzA
-    rcases hTot (x, s) hzA with ⟨y, hR⟩
-    exact ⟨M.pair y.1 y.2, x, s, y.1, y.2, hzEq, rfl, hR⟩
-  rcases M.collection A' R_M hTotM with ⟨B, hB⟩
-  refine ⟨(B, A.2), fun x hxA => ?_⟩
-  have hxA' : M.mem (M.pair x.1 x.2) A' := (hA' (M.pair x.1 x.2)).mpr ⟨hxA, x.1, x.2, rfl⟩
-  rcases hB (M.pair x.1 x.2) hxA' with ⟨w, hwB, x', s', y, u, hxEq, hwEq, hR⟩
-  have ⟨hx1, hx2⟩ := M.pair_inj hxEq
-  have hxeq : x = (x', s') := Prod.ext hx1 hx2
-  rw [hxeq]
-  rw [hwEq] at hwB
-  exact ⟨(y, u), hwB, hR⟩
-
-private lemma part1 (M : ZFBaseModel) :
-    ∃ S : MemStruct,
-      DeExtensionality S ∧
-      ¬ Extensionality S ∧
-      PowersetStar S ∧
-      ¬ UsualPowerset S ∧
-      HasEmpty S ∧
-      Pairing S ∧
-      UnionAx S ∧
-      Separation S ∧
-      Replacement S ∧
-      Collection S ∧
-      Boundedness S ∧
-      ExtReplacement S := by
-  let S := taggedStruct M
-  have hDe : DeExtensionality S := tagged_deExtensionality M
-  have hEmp : HasEmpty S := tagged_hasEmpty M
-  have hInh : Nonempty S.U := let ⟨e, _⟩ := hEmp; ⟨e⟩
-  have hCol : Collection S := tagged_collection M
-  have hUni : UnionAx S := tagged_unionAx M
-  exact ⟨S,
-    hDe,
-    tagged_not_extensionality M,
-    tagged_powersetStar M,
-    deExt_not_usualPowerset S hInh hDe,
-    hEmp,
-    tagged_pairing M,
-    hUni,
-    tagged_separation M,
-    tagged_replacement M,
-    hCol,
-    collection_union_implies_boundedness S hCol hUni,
-    collection_implies_extReplacement S hCol⟩
-
-/-! ### Part 3a: Concrete Positive Witness (Hereditarily Finite Tagged Sets `HF`) -/
-
-private inductive HF : Type
-  | mk (elems : List HF) (tag : Nat)
-
-private def HF.elems : HF → List HF
-  | .mk es _ => es
-
-private def HF.tag : HF → Nat
-  | .mk _ t => t
-
-private def maxTagList : List HF → Nat
-  | [] => 0
-  | x :: xs => Nat.max (x.tag + 1) (maxTagList xs)
-
-private lemma lt_maxTagList : ∀ (xs : List HF) (x : HF), x ∈ xs → x.tag < maxTagList xs
-  | [], _, h => nomatch h
-  | y :: ys, x, h => by
-    cases h with
-    | head =>
-      exact Nat.lt_of_lt_of_le (Nat.lt_succ_self y.tag) (Nat.le_max_left _ _)
-    | tail _ hmem =>
-      exact Nat.lt_of_lt_of_le (lt_maxTagList ys x hmem) (Nat.le_max_right _ _)
-
-private def hfStruct : MemStruct where
-  U := HF
-  mem x y := x ∈ y.elems
-
-private lemma hf_deExtensionality : DeExtensionality hfStruct := by
-  intro A ⟨B, hB⟩
-  let m := maxTagList B.elems
-  let A' : HF := HF.mk A.elems m
-  have hCoext : Coext hfStruct A' A := fun _ => Iff.rfl
-  have hMem : A' ∈ B.elems := hB A' hCoext
-  exact Nat.lt_irrefl m (lt_maxTagList B.elems A' hMem)
-
-private lemma hf_not_extensionality : ¬ Extensionality hfStruct := by
-  intro hExt
-  have hEq : HF.mk [] 0 = HF.mk [] 1 := hExt (HF.mk [] 0) (HF.mk [] 1) (fun _ => Iff.rfl)
-  exact Nat.zero_ne_one (congrArg HF.tag hEq)
-
-private lemma hf_hasEmpty : HasEmpty hfStruct :=
-  ⟨HF.mk [] 0, fun _ h => nomatch h⟩
-
-private lemma hf_pairing : Pairing hfStruct := by
+theorem hf_pair : Pairing hfS := by
   intro a b
   refine ⟨HF.mk [a, b] 0, fun z => ?_⟩
-  change z ∈ [a, b] ↔ z = a ∨ z = b
-  constructor
-  · intro h
-    cases h with
-    | head => exact Or.inl rfl
-    | tail _ h2 =>
-      cases h2 with
-      | head => exact Or.inr rfl
-      | tail _ h3 => exact nomatch h3
-  · intro h
-    cases h with
-    | inl h1 => subst h1; exact List.Mem.head _
-    | inr h2 => subst h2; exact List.Mem.tail _ (List.Mem.head _)
+  show z ∈ ([a, b] : List HF) ↔ (z : HF) = a ∨ (z : HF) = b
+  simp
 
-private lemma hf_unionAx : UnionAx hfStruct := by
+theorem hf_union : UnionAx hfS := by
   intro A
-  refine ⟨HF.mk (A.elems.flatMap HF.elems) 0, fun z => ?_⟩
-  change z ∈ A.elems.flatMap HF.elems ↔ ∃ x : HF, x ∈ A.elems ∧ z ∈ x.elems
-  exact List.mem_flatMap
+  refine ⟨HF.mk (A.ch.flatMap HF.ch) 0, fun z => ?_⟩
+  show (z : HF) ∈ (A : HF).ch.flatMap HF.ch ↔ ∃ x : HF, x ∈ (A : HF).ch ∧ (z : HF) ∈ x.ch
+  simp [List.mem_flatMap]
 
-private lemma part3a :
-    ∃ S : MemStruct,
+theorem part3a : ∃ S : MemStruct,
       (∃ x y : S.U, S.mem x y) ∧
       DeExtensionality S ∧
       ¬ Extensionality S ∧
@@ -314,50 +74,192 @@ private lemma part3a :
       ¬ FullExtReplacement S ∧
       HasEmpty S ∧
       Pairing S ∧
-      UnionAx S :=
-  ⟨hfStruct,
-    ⟨HF.mk [] 0, HF.mk [HF.mk [] 0] 0, List.Mem.head _⟩,
-    hf_deExtensionality,
-    hf_not_extensionality,
-    deExt_not_usualPowerset hfStruct ⟨HF.mk [] 0⟩ hf_deExtensionality,
-    deExt_not_fullExtReplacement hfStruct ⟨HF.mk [] 0⟩ hf_pairing hf_deExtensionality,
-    hf_hasEmpty,
-    hf_pairing,
-    hf_unionAx⟩
+      UnionAx S := by
+  refine ⟨hfS, ⟨HF.mk [] 0, HF.mk [HF.mk [] 0] 0, ?_⟩, hf_deext, ?_,
+    notPow hfS ⟨HF.mk [] 0⟩ hf_deext, notFER hfS ⟨HF.mk [] 0⟩ hf_pair hf_deext,
+    ⟨HF.mk [] 0, fun z h => ?_⟩, hf_pair, hf_union⟩
+  · show HF.mk [] 0 ∈ [HF.mk [] 0]
+    simp
+  · intro h
+    have := h (HF.mk [] 0) (HF.mk [] 1) (fun z => Iff.rfl)
+    simp at this
+  · exact (List.not_mem_nil h).elim
 
-/-! ### Part 3b: Concrete Negative Witness (`Bool`) -/
+def boolS : MemStruct := ⟨Bool, fun x y => y = true ∧ x = false⟩
 
-private def boolStruct : MemStruct where
-  U := Bool
-  mem x y := x = false ∧ y = true
-
-private lemma bool_extensionality : Extensionality boolStruct := by
-  intro x y h
-  cases x <;> cases y
-  · rfl
-  · exact absurd ((h false).mpr ⟨rfl, rfl⟩).2 Bool.false_ne_true
-  · exact absurd ((h false).mp ⟨rfl, rfl⟩).2 Bool.false_ne_true
-  · rfl
-
-private lemma bool_not_deExtensionality : ¬ DeExtensionality boolStruct := by
-  intro hDe
-  exact hDe false ⟨true, fun A' hA' => ⟨bool_extensionality A' false hA', rfl⟩⟩
-
-private lemma part3b :
-    ∃ S : MemStruct,
+theorem part3b : ∃ S : MemStruct,
       (∃ x y : S.U, S.mem x y) ∧
       Extensionality S ∧
-      ¬ DeExtensionality S :=
-  ⟨boolStruct, ⟨false, true, rfl, rfl⟩, bool_extensionality, bool_not_deExtensionality⟩
+      ¬ DeExtensionality S := by
+  refine ⟨boolS, ⟨false, true, rfl, rfl⟩, ?_, ?_⟩
+  · intro x y h
+    cases x <;> cases y
+    · rfl
+    · have := (h false).2 ⟨rfl, rfl⟩
+      exact absurd this.1 (by decide)
+    · have := (h false).1 ⟨rfl, rfl⟩
+      exact absurd this.1 (by decide)
+    · rfl
+  · intro h
+    refine h false ⟨true, fun A' hA' => ⟨rfl, ?_⟩⟩
+    cases A'
+    · rfl
+    · have := (hA' false).1 ⟨rfl, rfl⟩
+      exact absurd this.1 (by decide)
 
-end OMA.P_mo_463506
+section P1
+variable (M : ZFBaseModel)
+
+def tagS : MemStruct := ⟨M.U × M.U, fun x y => M.mem (M.pair x.1 x.2) y.1⟩
+
+theorem pinj {x y : M.U × M.U} (h : M.pair x.1 x.2 = M.pair y.1 y.2) : x = y := by
+  obtain ⟨h1, h2⟩ := M.pair_inj h
+  exact Prod.ext h1 h2
+
+theorem noUniv (V : M.U) (hV : ∀ y, M.mem y V) : False := by
+  obtain ⟨R, hR⟩ := M.separation V (fun x => ¬ M.mem x x)
+  have := hR R
+  by_cases h : M.mem R R
+  · exact (this.1 h).2 h
+  · exact h (this.2 ⟨hV R, h⟩)
+
+theorem t_deext : DeExtensionality (tagS M) := by
+  rintro A ⟨B, hB⟩
+  obtain ⟨V, hV⟩ := M.replacement B.1 (fun z y => z = M.pair A.1 y)
+    (fun x y1 y2 h1 h2 => (M.pair_inj (h1.symm.trans h2)).2)
+  refine noUniv M V (fun y => (hV y).2 ⟨_, hB (A.1, y) (fun z => Iff.rfl), rfl⟩)
+
+theorem t_empty : HasEmpty (tagS M) := by
+  obtain ⟨e, he⟩ := M.hasEmpty
+  exact ⟨(e, e), fun z => he _⟩
+
+theorem t_pair : Pairing (tagS M) := by
+  intro a b
+  obtain ⟨p, hp⟩ := M.pairing (M.pair a.1 a.2) (M.pair b.1 b.2)
+  refine ⟨(p, p), fun z => ?_⟩
+  show M.mem (M.pair z.1 z.2) p ↔ _
+  rw [hp]
+  constructor
+  · rintro (h | h)
+    · exact Or.inl (pinj M h)
+    · exact Or.inr (pinj M h)
+  · rintro (rfl | rfl)
+    · exact Or.inl rfl
+    · exact Or.inr rfl
+
+theorem t_union : UnionAx (tagS M) := by
+  intro A
+  obtain ⟨D, hD⟩ := M.replacement A.1 (fun z x => ∃ y, z = M.pair x y)
+    (fun z y1 y2 ⟨a, ha⟩ ⟨b, hb⟩ => (M.pair_inj (ha.symm.trans hb)).1)
+  obtain ⟨u, hu⟩ := M.unionAx D
+  refine ⟨(u, u), fun z => ?_⟩
+  show M.mem (M.pair z.1 z.2) u ↔ ∃ x : M.U × M.U, M.mem (M.pair x.1 x.2) A.1 ∧
+    M.mem (M.pair z.1 z.2) x.1
+  rw [hu]
+  constructor
+  · rintro ⟨x, hx, hzx⟩
+    obtain ⟨w, hw, y, rfl⟩ := (hD x).1 hx
+    exact ⟨(x, y), hw, hzx⟩
+  · rintro ⟨x, hx, hzx⟩
+    exact ⟨x.1, (hD x.1).2 ⟨_, hx, x.2, rfl⟩, hzx⟩
+
+theorem t_sep : Separation (tagS M) := by
+  intro A P
+  obtain ⟨c, hc⟩ := M.separation A.1 (fun w => ∃ x : M.U × M.U, w = M.pair x.1 x.2 ∧ P x)
+  refine ⟨(c, c), fun z => ?_⟩
+  show M.mem (M.pair z.1 z.2) c ↔ M.mem (M.pair z.1 z.2) A.1 ∧ P z
+  rw [hc]
+  constructor
+  · rintro ⟨h1, x, hx, hP⟩
+    rw [← pinj M hx] at hP
+    exact ⟨h1, hP⟩
+  · rintro ⟨h1, hP⟩
+    exact ⟨h1, z, rfl, hP⟩
+
+theorem t_repl : Replacement (tagS M) := by
+  intro A R hR
+  obtain ⟨b, hb⟩ := M.replacement A.1
+    (fun z w => ∃ x y : M.U × M.U, z = M.pair x.1 x.2 ∧ w = M.pair y.1 y.2 ∧ R x y)
+    (by
+      rintro z w1 w2 ⟨x, y, rfl, rfl, h⟩ ⟨x', y', hx, rfl, h'⟩
+      rw [← pinj M hx] at h'
+      rw [hR x y y' h h'])
+  refine ⟨(b, b), fun y => ?_⟩
+  show M.mem (M.pair y.1 y.2) b ↔ ∃ x : M.U × M.U, M.mem (M.pair x.1 x.2) A.1 ∧ R x y
+  rw [hb]
+  constructor
+  · rintro ⟨z, hz, x, y', rfl, hy, h⟩
+    rw [← pinj M hy] at h
+    exact ⟨x, hz, h⟩
+  · rintro ⟨x, hx, h⟩
+    exact ⟨_, hx, x, y, rfl, rfl, h⟩
+
+theorem t_coll : Collection (tagS M) := by
+  classical
+  intro A R htot
+  obtain ⟨B, hB⟩ := M.collection A.1
+    (fun z w => ∀ x : M.U × M.U, z = M.pair x.1 x.2 → ∃ y : M.U × M.U, w = M.pair y.1 y.2 ∧ R x y)
+    (by
+      intro z hz
+      by_cases h : ∃ x : M.U × M.U, z = M.pair x.1 x.2
+      · obtain ⟨x, rfl⟩ := h
+        obtain ⟨y, hy⟩ := htot x hz
+        refine ⟨M.pair y.1 y.2, fun x' hx' => ?_⟩
+        rw [← pinj M hx']
+        exact ⟨y, rfl, hy⟩
+      · exact ⟨z, fun x hx => (h ⟨x, hx⟩).elim⟩)
+  refine ⟨(B, B), fun x hx => ?_⟩
+  obtain ⟨w, hw, h⟩ := hB _ hx
+  obtain ⟨y, rfl, hy⟩ := h x rfl
+  exact ⟨y, hw, hy⟩
+
+theorem t_powstar : PowersetStar (tagS M) := by
+  intro A
+  obtain ⟨e, he⟩ := M.hasEmpty
+  obtain ⟨Pc, hPc⟩ := M.powerset A.1
+  obtain ⟨P, hP⟩ := M.replacement Pc (fun z w => w = M.pair z e)
+    (fun x y1 y2 h1 h2 => h1.trans h2.symm)
+  refine ⟨(P, P), fun y hy => ?_⟩
+  obtain ⟨d, hd⟩ := M.separation y.1 (fun w => ∃ a b, w = M.pair a b)
+  refine ⟨(d, e), ?_, ?_⟩
+  · show M.mem (M.pair d e) P
+    refine (hP _).2 ⟨d, hPc d ?_, rfl⟩
+    intro w hw
+    obtain ⟨hw1, a, b, rfl⟩ := (hd w).1 hw
+    exact hy (a, b) hw1
+  · intro z
+    show M.mem (M.pair z.1 z.2) d ↔ M.mem (M.pair z.1 z.2) y.1
+    rw [hd]
+    exact ⟨fun h => h.1, fun h => ⟨h, _, _, rfl⟩⟩
+
+theorem part1 (M : ZFBaseModel) : ∃ S : MemStruct,
+        DeExtensionality S ∧
+        ¬ Extensionality S ∧
+        PowersetStar S ∧
+        ¬ UsualPowerset S ∧
+        HasEmpty S ∧
+        Pairing S ∧
+        UnionAx S ∧
+        Separation S ∧
+        Replacement S ∧
+        Collection S ∧
+        Boundedness S ∧
+        ExtReplacement S := by
+  obtain ⟨e, he⟩ := M.hasEmpty
+  have hne : Nonempty (tagS M).U := ⟨(e, e)⟩
+  refine ⟨tagS M, t_deext M, ?_, t_powstar M, notPow _ hne (t_deext M), t_empty M,
+    t_pair M, t_union M, t_sep M, t_repl M, t_coll M,
+    (collUnion _ (t_coll M) (t_union M)).1, (collUnion _ (t_coll M) (t_union M)).2⟩
+  intro hE
+  obtain ⟨p, hp⟩ := M.pairing e e
+  have h1 := hE (e, e) (e, p) (fun z => Iff.rfl)
+  have h2 : p = e := (congrArg Prod.snd h1).symm
+  exact he e (h2 ▸ (hp e).2 (Or.inl rfl))
+
+end P1
+
+end OMA.R463506
 
 theorem OMA.solution : type_of% @OMA.S_mo_463506.main :=
-  ⟨OMA.P_mo_463506.part1,
-   OMA.P_mo_463506.deExt_not_usualPowerset,
-   OMA.P_mo_463506.deExt_not_fullExtReplacement,
-   fun S hCol hUni =>
-     ⟨OMA.P_mo_463506.collection_union_implies_boundedness S hCol hUni,
-      OMA.P_mo_463506.collection_implies_extReplacement S hCol⟩,
-   OMA.P_mo_463506.part3a,
-   OMA.P_mo_463506.part3b⟩
+  ⟨OMA.R463506.part1, OMA.R463506.notPow, OMA.R463506.notFER, OMA.R463506.collUnion,
+    OMA.R463506.part3a, OMA.R463506.part3b⟩

@@ -460,6 +460,9 @@ test("snapshots: allowlisted fields only, each of its kind; upstream text never 
   db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('sender_status', ?)").run(JSON.stringify({ error: GHP, red: false,
     last_run: "exit 1 " + PSQL_SECRET, errors: Array.from({ length: 30 }, () => "no_finished_run") }));
   const s2 = (await get()).body.sender;
+  db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('sender_status', ?)").run(JSON.stringify({ red: false,
+    dead_prs: { at: ISO(-60_000), opened: 0, open: -1, undecided: PSQL_SECRET, log: PSQL_ERROR } }));
+  assert.deepEqual((await get()).body.sender, { red: false, dead_prs: { at: ISO(-60_000), opened: 0, open: null, undecided: null } });
   assert.deepEqual(s2, { red: false, error: "other", errors: Array(20).fill("no_finished_run"), last_run: null });
   db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('credit_check_last', ?)").run(JSON.stringify({ error: GHP, errors: [GHP] }));
   const c2 = await (await route.GET(new Request("https://example.test/api/ledger-status"))).text();

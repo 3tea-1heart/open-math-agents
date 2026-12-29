@@ -3,7 +3,6 @@ import OMAStatements.S_oeis_a225922
 /-! Kimberling A225922. The analytic argument and the packed-integer Schur exclusion below certify the disproof using the Lean kernel. Source derivation, historical attributions and independent checks are in research issue 123776. -/
 
 -- HarmonicSpectrum
-section
 namespace HarmonicSpectral
 
 def Eventual (a : ℕ → ℕ) : Prop :=
@@ -15,9 +14,7 @@ theorem source_seven (h : type_of% @OMA.S_oeis_a225922.main) :
   obtain ⟨d,c,hc⟩ := h
   exact ⟨d,c,1,hc⟩
 
-end HarmonicSpectral
 
-namespace HarmonicSpectral
 open Polynomial
 open scoped BigOperators
 
@@ -100,53 +97,6 @@ theorem integral_tail {d N : ℕ} (c : Fin d → ℚ) (a : ℕ → ℤ)
   obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hn
   simpa [s, Nat.add_assoc, hz] using (apply_poly c p s k).symm
 
-end HarmonicSpectral
-
-namespace HarmonicSpectral
-open Filter Topology Polynomial
-open scoped BigOperators
-
-theorem root_of_tail {a : ℕ → ℤ} {L A : ℝ} (hL : L ≠ 0) (hA : A ≠ 0)
-    (lim : Tendsto (fun n : ℕ => (a n : ℝ)/L^n) atTop (𝓝 A))
-    {N : ℕ} {p : ℤ[X]} (hz : ∀ n ≥ N, ∑ i ∈ p.support, p.coeff i * a (n+i) = 0) :
-    aeval L p = 0 := by
-  have hi (i : ℕ) : Tendsto (fun n : ℕ => (a (n+i) : ℝ)/L^n) atTop (𝓝 (A*L^i)) := by
-    have ht : Tendsto (fun n : ℕ => n+i) atTop atTop :=
-      tendsto_atTop_mono (fun n : ℕ => Nat.le_add_right n i) tendsto_id
-    apply ((lim.comp ht).mul_const (L^i)).congr'
-    filter_upwards with n
-    change (a (n+i) : ℝ)/L^(n+i)*L^i = _
-    rw [pow_add]
-    field_simp
-  have hs := tendsto_finsetSum p.support (fun i _ => (hi i).const_mul ((p.coeff i : ℤ) : ℝ))
-  have he : (fun n : ℕ => ∑ i ∈ p.support, (p.coeff i : ℝ) * ((a (n+i) : ℝ)/L^n))
-      =ᶠ[atTop] fun _ => (0 : ℝ) := by
-    filter_upwards [eventually_ge_atTop N] with n hn
-    have hh : ∑ i ∈ p.support, (p.coeff i : ℝ) * a (n+i) = 0 := by exact_mod_cast hz n hn
-    simp only [← mul_div_assoc, ← Finset.sum_div, hh, zero_div]
-  have hh := tendsto_nhds_unique hs (tendsto_const_nhds.congr' he.symm)
-  have h : aeval L p * A = 0 := by
-    rw [aeval_def, eval₂_eq_sum, Polynomial.sum, Finset.sum_mul]
-    convert hh using 1
-    apply Finset.sum_congr rfl
-    intro i _
-    simp only [eq_intCast]
-    ring
-  exact (mul_eq_zero.mp h).resolve_right hA
-
-theorem integral_of_limit {d N : ℕ} (c : Fin d → ℚ) (a : ℕ → ℤ)
-    (ha : ∀ n ≥ N, (a (n+d) : ℚ) = ∑ j : Fin d, c j * a (n+j))
-    {L A : ℝ} (hL : L ≠ 0) (hA : A ≠ 0)
-    (lim : Tendsto (fun n : ℕ => (a n : ℝ)/L^n) atTop (𝓝 A)) :
-    IsIntegral ℤ L := by
-  obtain ⟨p,hp,hz⟩ := integral_tail c a ha
-  exact ⟨p,hp,root_of_tail hL hA lim hz⟩
-
-end HarmonicSpectral
-
-namespace HarmonicSpectral
-open Polynomial
-open scoped BigOperators
 
 def forward : Module.End ℂ (ℕ → ℂ) where
   toFun f n := f (n+1)
@@ -229,11 +179,6 @@ theorem remove_factor {p : ℂ[X]} {z A L : ℂ} {s : ℕ → ℂ} {K : ℝ}
   funext n
   simp [hg n,h0]
 
-end HarmonicSpectral
-
-namespace HarmonicSpectral
-open Polynomial
-open scoped BigOperators
 
 theorem leading_root {s : ℕ → ℂ} {A L : ℂ} {K : ℝ} (hA : A ≠ 0) (hL : 1 < ‖L‖)
     (hs : ∀ n, ‖s n-A*L^n‖ ≤ K) {p : ℂ[X]} (ha : act p s = 0) :
@@ -258,11 +203,6 @@ theorem leading_root {s : ℕ → ℂ} {A L : ℂ} {K : ℝ} (hA : A ≠ 0) (hL 
   have hdiv : ‖L‖^n ≤ (∑ i ∈ p.support, ‖p.coeff i‖*K)/(‖p.eval L‖*‖A‖) := (le_div_iff₀ hpos).mpr (by rw [mul_comm]; exact hh)
   linarith
 
-end HarmonicSpectral
-
-namespace HarmonicSpectral
-open Polynomial
-open scoped BigOperators
 
 theorem act_range (p : ℂ[X]) (s : ℕ → ℂ) (n d : ℕ) (hd : p.natDegree ≤ d) :
     act p s n = ∑ i ∈ Finset.range (d+1), p.coeff i * s (n+i) := by
@@ -310,11 +250,6 @@ theorem rational_annihilator (a : ℕ → ℤ) (p : ℂ[X]) (hp : p.Monic)
       simp [Algebra.smul_def, mul_comm]
     exact_mod_cast ed
 
-end HarmonicSpectral
-
-namespace HarmonicSpectral
-open Polynomial
-open scoped BigOperators
 
 theorem conjugate_bound (a : ℕ → ℤ) {A L : ℂ} {K : ℝ} (hA : A ≠ 0) (hL : 1 < ‖L‖)
     (hs : ∀ n, ‖(a n : ℂ)-A*L^n‖ ≤ K)
@@ -369,11 +304,6 @@ theorem conjugate_of_recurrence {d N : ℕ} (c : Fin d → ℚ) (a : ℕ → ℤ
   simp only [← Nat.add_assoc]
   exact_mod_cast hh
 
-end HarmonicSpectral
-
-namespace HarmonicSpectral
-open Polynomial
-open scoped BigOperators
 
 theorem spectrum {a : ℕ → ℕ} (hr : Eventual a)
     {A L : ℂ} {K : ℝ} {start : ℕ} (hA : A ≠ 0) (hL : 1 < ‖L‖)
@@ -399,13 +329,8 @@ theorem spectrum {a : ℕ → ℕ} (hr : Eventual a)
   refine ⟨p,hp,?_⟩
   simpa [aeval_def,eval_map] using leading_root (mul_ne_zero hA (pow_ne_zero _ h0)) hL ha hkill
 
-end HarmonicSpectral
-end
 
 -- MinimalTail
-section
-namespace HarmonicSpectral
-open Polynomial
 
 def suffix (a : ℕ → ℤ) (N n : ℕ) : ℂ := a (N+n)
 
@@ -478,10 +403,8 @@ theorem zero_not_root (h : TailPolynomial a N q) : (q.map (algebraMap ℚ ℂ)).
 
 end TailPolynomial
 end HarmonicSpectral
-end
 
 -- UnitRoots
-section
 namespace HarmonicSpectral
 open Polynomial
 
@@ -523,13 +446,8 @@ theorem norm_one_of_integral (z : ℂ) (hz : IsIntegral ℤ z) (hne : z ≠ 0)
     exact_mod_cast hi
   exact (hb z IsConjRoot.refl).antisymm (hint.trans (hnorm.le.trans hprod))
 
-end HarmonicSpectral
-end
 
 -- SimpleRoots
-section
-namespace HarmonicSpectral
-open Polynomial
 open scoped BigOperators
 
 theorem remove_double_unit {p : ℂ[X]} {z A L : ℂ} {s : ℕ → ℂ} {K : ℝ}
@@ -573,13 +491,8 @@ theorem remove_double_unit {p : ℂ[X]} {z A L : ℂ} {s : ℕ → ℂ} {K : ℝ
   change v n = 0
   rw [hv,hv0,mul_zero]
 
-end HarmonicSpectral
-end
 
 -- RootConstraints
-section
-namespace HarmonicSpectral
-open Polynomial
 
 namespace TailPolynomial
 variable {a : ℕ → ℤ} {N : ℕ} {q : ℚ[X]}
@@ -661,10 +574,8 @@ theorem only_reciprocal_inside (h : TailPolynomial a N q) {p : ℤ[X]} (hm : p.M
 
 end TailPolynomial
 end HarmonicSpectral
-end
 
 -- NoJordan
-section
 namespace HarmonicSpectral
 open Polynomial
 
@@ -715,13 +626,8 @@ theorem TailPolynomial.nodup {a : ℕ → ℤ} {N : ℕ} {q : ℚ[X]}
     · have hn := h.only_reciprocal_inside hm hann hA hL hs pair ((double_iff M z).mp hd).1 he hz
       exact h.simple_outside hA hL hs hn.ge hd
 
-end HarmonicSpectral
-end
 
 -- IntegerCharacteristic
-section
-namespace HarmonicSpectral
-open Polynomial
 namespace TailPolynomial
 
 theorem integer_model {a : ℕ → ℤ} {N : ℕ} {q : ℚ[X]} (h : TailPolynomial a N q)
@@ -791,13 +697,8 @@ theorem constant_pm_one (p : ℤ[X]) (hp : p.Monic)
   have hh : |p.coeff 0| = 1 := by exact_mod_cast hv
   exact eq_or_eq_neg_of_abs_eq hh
 
-end HarmonicSpectral
-end
 
 -- Expansion
-section
-namespace HarmonicSpectral
-open Polynomial
 
 private theorem expand_set (T : Finset ℂ) (s : ℕ → ℂ)
     (hh : act (∏ z ∈ T, (X-C z)) s = 0) :
@@ -852,13 +753,8 @@ theorem expand_roots (p : ℂ[X]) (hp : p.Monic) (hn : p.roots.Nodup) (s : ℕ �
   have he := (IsAlgClosed.splits p).eq_prod_roots_of_monic hp
   simpa [Finset.prod_eq_multiset_prod, Multiset.toFinset_val, Multiset.dedup_eq_self.mpr hn] using he.symm
 
-end HarmonicSpectral
-end
 
 -- BiExtension
-section
-namespace HarmonicSpectral
-open Polynomial
 
 theorem geometric_recurrence (p : ℤ[X]) (T : Finset ℂ) (f : ℂ → ℂ)
     (h : ∀ z ∈ T, z ≠ 0 ∧ (p.map (Int.castRingHom ℂ)).eval z = 0) (k : ℤ) :
@@ -917,13 +813,8 @@ theorem integer_past (p : ℤ[X]) (hp : p.coeff 0 = 1 ∨ p.coeff 0 = -1)
   obtain ⟨j,hj⟩ := hpast (-k).toNat k (by omega)
   exact ⟨j,hj.symm⟩
 
-end HarmonicSpectral
-end
 
 -- TailForm
-section
-namespace HarmonicSpectral
-open Polynomial
 
 /-- Under the reciprocal conjugacy alternative an integral recurrent tail has a
 two-sided integer extension with simple geometric modes. The index of the
@@ -1000,10 +891,8 @@ theorem two_sided {a : ℕ → ℤ} {m M : ℕ} (c : Fin m → ℚ)
     rw [← hb, hexp, ← Finset.add_sum_erase _ _ hlmem, ← Finset.add_sum_erase _ _ himem,add_assoc]
 
 end HarmonicSpectral
-end
 
 -- HarmonicBounds
-section
 namespace HarmonicBlocks
 
 open Filter Finset Real
@@ -1083,12 +972,8 @@ theorem grows (u v : ℕ) (hu : 0 < u) (h : u ≤ v) (hb : 1 < mass u v) : 2*u <
   have hr := he.trans ((Real.lt_log_iff_exp_lt (div_pos hv (by exact_mod_cast hu))).mp hlog)
   exact_mod_cast (lt_div_iff₀ (show (0:ℝ) < u by exact_mod_cast hu)).mp hr
 
-end HarmonicBlocks
-end
 
 -- ChainGrowth
-section
-namespace HarmonicBlocks
 open Filter Finset
 
 noncomputable def block (u : ℕ → ℕ) (n : ℕ) : ℝ := mass (u n) (u (n+1))
@@ -1158,10 +1043,8 @@ theorem mass_limit : ∃ B : ℝ, Tendsto (block u) atTop (nhds B) ∧
 
 end Chain
 end HarmonicBlocks
-end
 
 -- ShiftedMass
-section
 namespace HarmonicBlocks
 open Finset
 
@@ -1194,13 +1077,8 @@ theorem shift_least (c lo : ℕ) (hpos : 0 < lo+c) (b : ℚ) (hb : 0 ≤ b) :
   change w ≤ _ at hup
   omega
 
-end HarmonicBlocks
-end
 
 -- RegisteredChains
-section
-namespace HarmonicBlocks
-open Finset
 private theorem qnonneg (c lo hi : ℕ) : 0 ≤ qmass c lo hi := by
   unfold qmass
   positivity
@@ -1225,10 +1103,8 @@ theorem registered_seven : Chain (fun n => S_oeis_a225922.a (n+1)+7) := by
     exact next_eq 7 (a (n+1)) (a (n+2)) (by decide)
 
 end HarmonicBlocks
-end
 
 -- ExponentialGrowth
-section
 namespace HarmonicBlocks.Chain
 open Filter Real
 variable {u : ℕ → ℕ} (h : HarmonicBlocks.Chain u)
@@ -1324,10 +1200,8 @@ theorem bounded_exponential : ∃ L C : ℝ, 2 < L ∧ 0 < C ∧
   exact ⟨L,C,hL,hC,hb,herr⟩
 
 end HarmonicBlocks.Chain
-end
 
 -- RegisteredGrowth
-section
 namespace HarmonicBlocks
 open Filter
 
@@ -1368,10 +1242,8 @@ theorem Chain.source_growth {a : ℕ → ℕ} {c : ℕ}
   · field_simp
 
 end HarmonicBlocks
-end
 
 -- SourceExtension
-section
 namespace HarmonicSpectral
 open Filter
 
@@ -1410,12 +1282,8 @@ theorem two_sided_source {a : ℕ → ℕ} {c : ℕ} (hr : Eventual a)
   obtain ⟨N,_,hw⟩ := two_sided (a:=fun n => (a n:ℤ)) g hM' hA hL' err hrc pair
   exact ⟨N,hw⟩
 
-end HarmonicSpectral
-end
 
 -- Reciprocal
-section
-namespace HarmonicSpectral
 open Polynomial
 open scoped ComplexConjugate
 
@@ -1470,13 +1338,8 @@ theorem dichotomy {L : ℂ} (hi : IsIntegral ℚ L) (hL : 1 < ‖L‖)
     exact (bound z hz ha).antisymm ((inv_le_one₀ (norm_pos_iff.mpr hz0)).mp hbound)
   · exact Or.inl fun z hz hn => lt_of_le_of_ne (bound z hz hn) (fun he => h ⟨z,hz,he⟩)
 
-end HarmonicSpectral
-end
 
 -- CanonicalDichotomy
-section
-namespace HarmonicSpectral
-open Filter
 
 def Alternatives (L : ℂ) : Prop :=
   (∀ z : ℂ, IsConjRoot ℚ L z → z ≠ L → ‖z‖ < 1) ∨
@@ -1509,12 +1372,8 @@ theorem of_growth {a : ℕ → ℕ} {c : ℕ} (hr : Eventual a) (hg : HarmonicBl
   obtain ⟨hint,hb⟩ := spectrum hr hc' hL' hh
   exact ⟨L,hL,hi,hq,hint,dichotomy (hint.tower_top : IsIntegral ℚ (L:ℂ)) hL' hb⟩
 
-end HarmonicSpectral
-end
 
 -- UnitReturns
-section
-namespace HarmonicSpectral
 open Filter Topology
 
 /-- The same unbounded times return all coordinates of a finite torus near one. -/
@@ -1576,10 +1435,8 @@ theorem unit_sum_bounds (T : Finset ℂ) (f : ℂ → ℂ) (hu : ∀ z ∈ T, �
     linarith
 
 end HarmonicSpectral
-end
 
 -- CenteredBlocks
-section
 namespace HarmonicBlocks
 open Finset Real
 
@@ -1631,12 +1488,8 @@ theorem centered_block (u v : ℕ) (hu : 0 < u) (huv : u ≤ v) :
     rw [hh,Nat.cast_add_one]
     constructor <;> linarith [hs.1,hs.2,ih.1,ih.2]
 
-end HarmonicBlocks
-end
 
 -- EndpointSigns
-section
-namespace HarmonicBlocks
 open Real Finset
 
 private theorem log_separates {p q s : ℝ} (hp : 0 < p) (hq : 0 < q) (hs : 0 < s)
@@ -1699,12 +1552,8 @@ theorem compare_blocks (u v w : ℕ) (hu : 0 < u) (huv : u ≤ v) (hvw : v ≤ w
     dsimp [s] at hh
     linarith [hb.1,ha.2,show 0 ≤ 1/(v:ℝ)^2 by positivity]
 
-end HarmonicBlocks
-end
 
 -- EndpointReplay
-section
-namespace HarmonicBlocks
 open Finset
 private theorem mass_mono (v : ℕ) {j k : ℕ} (hj : j ≤ k) : mass v j ≤ mass v k := by
   unfold mass
@@ -1799,12 +1648,8 @@ theorem first_least_eq (c k : ℕ) (hk : 0 < k) (hi : 1 < qmass c 1 k)
   have hq : qmass c 1 (sInf S) ≤ qmass c 1 (k-1) := by exact_mod_cast hh
   exact (not_lt_of_ge (hq.trans lo)) hspec
 
-end HarmonicBlocks
-end
 
 -- Backward
-section
-namespace HarmonicBlocks
 
 /-- The second difference with a root of multiplicity two at the growth ratio. -/
 def delta (L : ℝ) (s : ℕ → ℝ) (n : ℕ) : ℝ :=
@@ -1866,13 +1711,8 @@ theorem extend_backwards (L : ℝ) (hL : 27/10 ≤ L)
   intro n
   exact byDistance N n (by omega)
 
-end HarmonicBlocks
-end
 
 -- Curvature
-section
-namespace HarmonicBlocks
-open Finset
 
 noncomputable def center (j : ℕ) : ℝ := j + 1/2
 
@@ -2030,12 +1870,8 @@ theorem delta_window {x y z L lo hi : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hlo : 
   have d := mul_le_mul_of_nonneg_right h2 hy
   constructor <;> linarith
 
-end HarmonicBlocks
-end
 
 -- BackwardTest
-section
-namespace HarmonicBlocks
 
 def stencil (L a b c d : ℝ) : ℝ := (c-2*L*b+L^2*a) - L*(d-2*L*c+L^2*b)
 
@@ -2076,10 +1912,8 @@ def Continuation (a : ℕ → ℕ) (c : ℕ) (L : ℝ) : Prop :=
       stencil L (t i) (t (i+1)) (t (i+2)) (t (i+3)) ≤ 1
 
 end HarmonicBlocks
-end
 
 -- ModeFilter
-section
 namespace HarmonicSpectral
 open Filter Topology Finset
 open HarmonicBlocks
@@ -2131,12 +1965,8 @@ theorem modes_filtered {t : ℤ → ℤ} {L : ℝ} (hL : 1 < L) (shift : ℝ)
   simp only [inv_zpow]
   linear_combination rr
 
-end HarmonicSpectral
-end
 
 -- FromTail
-section
-namespace HarmonicSpectral
 open Filter Topology HarmonicBlocks
 
 private lemma late_int {P : ℤ → Prop} (h : ∀ᶠ n : ℕ in atTop, P ((n:ℤ)+1)) :
@@ -2220,10 +2050,8 @@ theorem continuation_of_expansion {a : ℕ → ℕ} {c : ℕ} {L : ℝ} (hL : 27
     exact stencil_necessary hpos.le (hr k) (hnew k) hj
 
 end HarmonicSpectral
-end
 
 -- IntervalSeven
-section
 namespace HarmonicBlocks
 open OMA
 private noncomputable abbrev u (n : ℕ) := S_oeis_a225922.a (n+1)+7
@@ -2258,10 +2086,8 @@ theorem interval_seven : ∃ L : ℝ,
   · exact le_trans (by norm_num [digitSeven,finalLeft,finalRight]) hb0.1
   · exact le_trans hb0.2 (by norm_num [digitSeven,finalLeft,finalRight])
 end HarmonicBlocks
-end
 
 -- CurveSeven
-section
 namespace HarmonicBlocks.CurveSeven
 open OMA Filter HarmonicBlocks
 noncomputable abbrev shiftedEndpoint (n : ℕ) := S_oeis_a225922.a (n+1)+7
@@ -2306,10 +2132,8 @@ theorem curvature : ∃ L : ℝ,
       simp only [h0,h1,h2,h3,h4,h5,center,Nat.cast_ofNat] <;>
       exact delta_window (by norm_num) (by norm_num) (by norm_num) h1r h2r (by norm_num) (by norm_num)
 end HarmonicBlocks.CurveSeven
-end
 
 -- BackSeven
-section
 namespace HarmonicBlocks.BackSeven
 open OMA Filter HarmonicBlocks
 private noncomputable abbrev u (n : ℕ) := S_oeis_a225922.a (n+1)+7
@@ -2357,10 +2181,8 @@ theorem obstruction (L : ℝ) (hr : Tendsto (fun n : ℕ => (S_oeis_a225922.a (n
     (by norm_num [stencil]; linarith only [hl,hh,hl2,hh2,hl3,hh3])
   omega
 end HarmonicBlocks.BackSeven
-end
 
 -- RegisteredPisot
-section
 namespace HarmonicSpectral
 open Filter HarmonicBlocks
 
@@ -2398,10 +2220,8 @@ theorem selected_pisot (h : type_of% @OMA.S_oeis_a225922.main) : EnclosedPisot O
   only_pisot (source_seven h) registered_seven.source_growth CurveSeven.curvature interval_seven BackSeven.obstruction
 
 end HarmonicSpectral
-end
 
 -- Disk
-section
 namespace HarmonicSchur
 open Polynomial Metric
 open scoped ComplexConjugate
@@ -2455,12 +2275,8 @@ theorem disk_bounds {q : ℝ[X]} (hm : q.Monic)
     exact div_self_le_one _
   · simpa [closure_ball _ one_ne_zero,mem_closedBall,dist_zero_right] using hz
 
-end HarmonicSchur
-end
 
 -- PisotFactor
-section
-namespace HarmonicSchur
 open Polynomial
 
 theorem minpoly_factor {L : ℝ} (hi : IsIntegral ℤ (L:ℂ))
@@ -2521,13 +2337,8 @@ theorem disk_identity {p : ℤ[X]} {q : ℝ[X]} {L : ℝ} (fac : p.map (algebraM
   field_simp
   ring
 
-end HarmonicSchur
-end
 
 -- Taylor
-section
-namespace HarmonicSchur
-open Polynomial
 open scoped Topology
 
 noncomputable def jet (f : ℂ → ℂ) : PowerSeries ℂ :=
@@ -2573,12 +2384,8 @@ theorem jet_eval (p : ℂ[X]) : jet (fun z => p.eval z) = (p : PowerSeries ℂ) 
     rw [jet_mul,jet_id,h'] <;> first | exact analyticAt_id | exact analyticAt_id.aeval_polynomial _ | simp
     exact analyticAt_const.mul (analyticAt_id.pow n)
 
-end HarmonicSchur
-end
 
 -- IntegralJet
-section
-namespace HarmonicSchur
 open Polynomial Filter
 open scoped Topology
 
@@ -2648,13 +2455,8 @@ theorem reflected_jet {p : ℤ[X]} {q : ℝ[X]} {L : ℝ} (hp : p.Monic) (hq : q
       jet_eval,jet_eval,integer_jet hp] at h
   simpa [A,B] using h
 
-end HarmonicSchur
-end
 
 -- Nonreciprocal
-section
-namespace HarmonicSchur
-open Polynomial
 
 /-- In this numerical window a monic integer Pisot polynomial cannot have its
 root set closed under reciprocals: reciprocal pairs would give a quadratic
@@ -2718,13 +2520,8 @@ theorem no_reciprocal {p : ℤ[X]} {L : ℝ} (lo : 27/10 ≤ L) (hi : L < 3)
   have hb : -(p.coeff 1)<4 := by exact_mod_cast hless
   omega
 
-end HarmonicSchur
-end
 
 -- SchurSeed
-section
-namespace HarmonicSchur
-open Polynomial
 
 /-- Integer Taylor coefficients before cancellation and the actual bounded
 analytic jet after cancellation in the Dufresnoy–Pisot–Boyd test. -/
@@ -2815,12 +2612,8 @@ theorem of_pisot {L : ℝ} (lo : 27/10 ≤ L) (hi : L < 3) (hint : IsIntegral �
     have heval : aeval z p.reverse = 0 := by rw [hpol,map_mul,hz,mul_zero]
     simpa [aeval_def,invOf_eq_inv] using heval
 
-end HarmonicSchur
-end
 
 -- RegisteredSeed
-section
-namespace HarmonicSchur
 open HarmonicBlocks HarmonicSpectral
 
 def SourceSeed (a : ℕ → ℕ) (D : ℕ) : Prop :=
@@ -2834,12 +2627,11 @@ private theorem bridge {a D} (h : EnclosedPisot a D)
 theorem selected_seed (h : type_of% @OMA.S_oeis_a225922.main) : SourceSeed OMA.S_oeis_a225922.a digitSeven :=
   bridge (selected_pisot h) (by norm_num [digitSeven]) (by norm_num [digitSeven])
 
-end HarmonicSchur
-end
 
--- SchurStep
-section
+end HarmonicSchur
+
 namespace HarmonicSchur
+-- SchurStep
 open Metric Set Filter PowerSeries
 noncomputable section
 
@@ -2913,10 +2705,8 @@ theorem schur_step {F:ℂ→ℂ} (h:Disc F) {g:ℝ} (val:F 0=g) (hg:|g|<1) :
   exact J
 end
 end HarmonicSchur
-end
 
 -- Dyad
-section
 namespace SchurCheck
 
 structure Box where
@@ -3023,12 +2813,8 @@ theorem inv {s a x} (hs : 0 < s) (ha : Covers s a x) (hp : 0 < a.lo) :
     rw [inv_mul_eq_div,div_mul_eq_mul_div,div_le_iff₀ hx]
     nlinarith only [mul_le_mul_of_nonneg_left ha.1 hs'.le]
 end Covers
-end SchurCheck
-end
 
 -- SchurTree
-section
-namespace SchurCheck
 
 structure State where
   previous : ℤ
@@ -3089,12 +2875,8 @@ def check (digit : ℕ) (depth : ℕ) : Bool :=
   let L : Box := ⟨lo,lo+2^68⟩
   decide (0 < L.lo) && excluded s L (positiveInv s L) depth (initial s)
 
-end SchurCheck
-end
 
 -- RealPath
-section
-namespace SchurCheck
 structure Exact where
   previous : ℤ
   coeff : List ℝ
@@ -3129,10 +2911,8 @@ inductive Path (L : ℝ) : ℕ → Exact → Prop where
         Path L k (e.advance v (e.value L v) (e.parameter L v))) : Path L (k+1) e
 
 end SchurCheck
-end
 
 -- SchurRows
-section
 namespace HarmonicSchur
 open PowerSeries SchurCheck
 noncomputable section
@@ -3180,13 +2960,8 @@ theorem row_next {p q:List ℝ} (e:p.length=q.length) (g:ℝ) :
     simp [row_append,row_scale]
   · simp [e]
 end
-end HarmonicSchur
-end
 
 -- SchurHistory
-section
-namespace HarmonicSchur
-open PowerSeries SchurCheck
 noncomputable section
 def history (F:PS) : ℕ→List ℝ
   | 0=>[]
@@ -3238,13 +3013,8 @@ theorem historyMiddle {e:Exact} {F:PS} {n} (hist:e.coeff=history F n)
     simp [history]
     exact Complex.ext rfl (by simpa using (realF n).symm)
 end
-end HarmonicSchur
-end
 
 -- SchurMatrix
-section
-namespace HarmonicSchur
-open PowerSeries SchurCheck
 noncomputable section
 
 /-- The matrix entries are coefficient lists. The list reversal retains terminal zeros. -/
@@ -3292,12 +3062,8 @@ theorem MatrixAt.next_coeff {n p q R F G} (m:MatrixAt n p q R F G) :
   rw [rem,coeff_X_pow_mul'];simp only [le_refl,if_true,Nat.sub_self,coeff_zero_eq_constantCoeff_apply]
   simp [hE0]
 end
-end HarmonicSchur
-end
 
 -- CoefficientLaw
-section
-namespace HarmonicSchur
 open PowerSeries
 
 theorem coeff_law_complex {L : ℝ} {F : PowerSeries ℂ} {U : PowerSeries ℤ}
@@ -3341,13 +3107,8 @@ theorem coeff_real {L : ℝ} (hL : L ≠ 0) {F : PowerSeries ℂ} {U : PowerSeri
     have h1 := congrArg Complex.im (hh.2 n)
     simpa [ih,hL] using h1
 
-end HarmonicSchur
-end
 
 -- SeedBranch
-section
-namespace HarmonicSchur
-open PowerSeries
 
 private theorem product_one (f g : PowerSeries ℂ) :
     coeff 1 (f*g) = coeff 1 f*coeff 0 g + coeff 0 f*coeff 1 g := by
@@ -3409,14 +3170,10 @@ theorem branch_impossible {L : ℝ} (hL : 1 < L) {F G : PowerSeries ℂ} {U : Po
   apply mul_left_cancel₀ hz
   simpa using seed.symm
 
-end HarmonicSchur
-end
 
 -- FirstException
-section
-namespace HarmonicSchur
-open PowerSeries
 
+set_option maxHeartbeats 1200000 in
 /-- The only early analytically discarded branch of the exact integer tree. -/
 theorem exception {L : ℝ} (hL : 1 < L) {F : ℂ → ℂ} (hF : Disc F)
     {U : PowerSeries ℤ} (hne : U ≠ 1)
@@ -3440,15 +3197,11 @@ theorem exception {L : ℝ} (hL : 1 < L) {F : ℂ → ℂ} (hF : Disc F)
   rw [hv] at ht
   exact branch_impossible hL hne seed hs ht
 
-end HarmonicSchur
-end
 
 -- SchurPath
-section
-namespace HarmonicSchur
-open PowerSeries SchurCheck
 noncomputable section
 
+set_option maxHeartbeats 1200000 in
 private theorem path_pos {L:ℝ} (hl:1<L) {F:ℂ→ℂ} {U:PowerSeries ℤ}
     (realF:∀ n,(coeff n (jet F)).im=0)
     (law:∀ n,L*(coeff (n+1) (jet F)).re = (coeff (n+1) U:ℤ)-L*(coeff n U:ℤ)+(coeff n (jet F)).re)
@@ -3500,6 +3253,7 @@ private theorem path_pos {L:ℝ} (hl:1<L) {F:ℂ→ℂ} {U:PowerSeries ℤ}
         subst j
         exact ex (prev.symm.trans p1)
 
+set_option maxHeartbeats 1200000 in
 theorem seed_path {L:ℝ} (hL:1<L) (h:Seed L) (depth:ℕ) : Path L depth Exact.start :=by
   obtain ⟨F,U,hF,hu,hne,seed⟩:=h
   let P:=jet F
@@ -3537,10 +3291,8 @@ theorem seed_path {L:ℝ} (hL:1<L) (h:Seed L) (depth:ℕ) : Path L depth Exact.s
       · simp [Exact.start]
 end
 end HarmonicSchur
-end
 
 
-section
 namespace PackedSchur
 open SchurCheck
 def bits : ℕ := 224
@@ -3622,13 +3374,7 @@ def check : ℕ → S → Bool
       if g.hi < -s ∨ s<g.lo then true else
       if -s<g.lo ∧ g.hi<s then check k (adv st v y g) else false
 
-def stateWith (path : List ℕ) : S := path.foldl (fun st i =>
-    let m := middle st
-    let v := (bounds st m).1 + i
-    let (y,g) := child st m v
-    adv st v y g) st0
 end PackedSchur
-end
 
 section
 
@@ -3681,7 +3427,6 @@ theorem round_all {w k : ℕ} (hk : k ≤ w) (xs : List ℕ) (bound : ∀ x ∈ 
 end PackedDigits
 end
 
-section
 namespace PackedDigits
 
 def code (b : ℤ) : List ℤ → ℤ
@@ -3745,12 +3490,6 @@ theorem centered_digit {b : ℤ} (hb : 2≤b) (xs : List ℤ) (k : ℕ)
       Int.emod_eq_of_lt lo hi]
     omega
 
-end PackedDigits
-end
-
-section
-
-namespace PackedDigits
 
 def padadd : List ℤ → List ℤ → List ℤ
   | [], r => r
@@ -3832,11 +3571,6 @@ theorem extracted {base : ℤ} (hb : 2≤base) (xs ys : List ℤ) (k : ℕ)
   have := coeff_bound xs ys hm h i
   simpa [coord,List.getElem?_eq_getElem hi,hei] using (show 4*|coord (mult xs ys) i| < base by omega)
 
-end PackedDigits
-end
-
-section
-namespace PackedDigits
 
 theorem coord_mult_zero (xs ys : List ℤ) :
     coord (mult xs ys) 0 = coord xs 0 * coord ys 0 := by
@@ -3898,9 +3632,7 @@ theorem prefix_dot (xs ys extra tail : List ℤ) (hlen : xs.length=ys.length) (h
         simp [dot]
 
 end PackedDigits
-end
 
-section
 namespace PackedSchur
 open PackedDigits
 
@@ -4021,12 +3753,7 @@ theorem linear_enc {p q : ℕ} {xs ys : List ℤ} {g M : ℤ} (hp : Enc p xs) (h
   rw [eq]
   rw [rr,code_raw_div he]
   simp [rounded,he]
-end PackedSchur
-end
 
-section
-namespace PackedSchur
-open PackedDigits
 
 def norm1 (r : List ℝ) : ℝ := (r.map (fun y => |(s:ℝ)*y|)).sum
 def dist1 (q : List ℤ) (r : List ℝ) : ℝ :=
@@ -4116,12 +3843,6 @@ theorem step_norm (x y : List ℝ) (z : ℝ) (h : x.length=y.length) :
           simpa [abs_mul] using abs_add_le ((s:ℝ)*a) (z*(s*b))
         _ ≤ _ := by linarith only [hh]
 
-end PackedSchur
-end
-
-section
-namespace PackedSchur
-open PackedDigits
 
 def Coeffs (M E : ℤ) (q : List ℤ) (r : List ℝ) :=
   List.Forall₂ (fun (z : ℤ) (y : ℝ) => |(s:ℝ)*y| ≤ M ∧ |(z:ℝ)-(s:ℝ)*y| ≤ E) q r
@@ -4177,11 +3898,7 @@ theorem dot_error {M E : ℤ} {q : List ℤ} {x : List ℝ} (lq : q.length=x.len
         simp only [dist1_cons,mag_cons,Int.cast_add,Int.cast_abs]
         linarith only [hA,ih']
 
-end PackedSchur
-end
 
-section
-namespace PackedSchur
 open PackedDigits SchurCheck
 
 structure Data (st : S) (e : Exact) (p q c : List ℤ) : Prop where
@@ -4289,12 +4006,6 @@ theorem mid_integer (q c : List ℤ) (hlen : q.length=c.length) (hl : 2≤q.leng
   rw [show (a::qt).length-2=qt.length-1 by simp,hd]
   exact take_dot qt c
 
-end PackedSchur
-end
-
-section
-namespace PackedSchur
-open PackedDigits SchurCheck
 
 theorem fold_sub_eq (l : List ℝ) (x : ℝ) : l.foldl (·-·) x = x-l.sum := by
   induction l generalizing x with
@@ -4368,11 +4079,7 @@ theorem middle_sound {st e p q c} (h : Data st e p q c) (hs : safe st=true) :
     simpa [he,dot] using hh
   · rw [if_neg hn,placement st e p q c h hs (by omega)]
     exact hh
-end PackedSchur
-end
 
-section
-namespace PackedSchur
 open SchurCheck
 theorem center_eq (b : Box) : center b = (b.lo+b.hi)/2 := by
   have h (x : ℤ) : x >>> (1:ℤ) = x/2 := by cases x <;> rfl
@@ -4423,11 +4130,7 @@ theorem row_bounds {a b : List ℤ} {x y : List ℝ} {g : Box} {z : ℝ} {E M : 
     push_cast at H h3
     apply le_of_mul_le_mul_left _ srpos
     nlinarith only [H,h1,h2,h3]
-end PackedSchur
-end
 
-section
-namespace PackedSchur
 open SchurCheck PackedDigits
 
 theorem ones_add (w n : ℕ) : ones w (n+1)=ones w n+(2^w)^n := by
@@ -4458,12 +4161,7 @@ theorem update_rev (x y : List ℝ) (g : ℝ) (hl : x.length=y.length) :
     (Exact.updateRow x y g).reverse=realStep g (0::x.reverse) (y++[0]) := by
   rw [update_eq,realStep, List.reverse_zipWith (by simp [hl])]
   simp [realStep]
-end PackedSchur
-end
 
-section
-namespace PackedSchur
-open SchurCheck PackedDigits
 
 structure RowData (st : S) (e : Exact) (p q : List ℤ) : Prop where
   np : p.length = st.depth
@@ -4542,12 +4240,7 @@ theorem rows_positive {st e p q c v y g t z} (h : Data st e p q c)
   · rw [dy',dist_reverse _ _ (lb.trans ly.symm),E]; push_cast; simpa [←ab,rn,add_assoc] using rb.1
   · rw [dx',M]; exact ra.2
   · rw [dy',norm_reverse,M]; exact rb.2
-end PackedSchur
-end
 
-section
-namespace PackedSchur
-open PackedDigits SchurCheck
 
 theorem rows_zero {st e p q c v y g t z} (h : Data st e p q c)
     (gC : Covers s g z) (gW : -s < g.lo ∧ g.hi < s) (hn : st.depth=0) :
@@ -4609,12 +4302,7 @@ theorem advance_sound {st e v y g t z} (h' : Tracks st e)
   · exact h.cerr0.trans (le_max_left ..)
   · exact_mod_cast (err0 _ _).trans r.enp
   · exact_mod_cast (norm0 _).trans r.bp
-end PackedSchur
-end
 
-section
-namespace PackedSchur
-open SchurCheck
 private theorem range_of_bounds {s : ℤ} (hs : 0<s) {a b v : ℤ}
     (hl : (a:ℝ) ≤ v*s) (hh : (v:ℝ)*s ≤ b) :
     ceilDiv a s ≤ v ∧ v ≤ b/s := by
@@ -4739,11 +4427,7 @@ theorem no_path {L st e} (hL : 0<L) (hl : Covers s l L) (k : ℕ) (h : Tracks st
           · apply (mul_lt_mul_iff_left₀ h0).mp; linarith
         exact ih (advance_sound ⟨p,q,c,h⟩ good hb hg' ht) hh' (hpath hstrict)
       · contradiction
-end PackedSchur
-end
 
-section
-namespace PackedSchur
 
 def move (st : S) (i : ℕ) : S :=
   let m := middle st
@@ -4799,7 +4483,8 @@ def Children (fuel : ℕ) (rev : List ℕ) : List ℕ → Prop
   | o::os => P fuel (o::rev)=true ∧ Children fuel rev os
 
 theorem merge {fuel : ℕ} {rev os : List ℕ}
-    (h : active (branch rev.reverse) os = true) (hc : Children fuel rev os) :
+    (hc : Children fuel rev os)
+    (h : active (branch rev.reverse) os = true := by decide +kernel) :
     P (fuel+1) rev = true := by
   apply join h
   intro o ho
@@ -4813,10 +4498,22 @@ theorem merge {fuel : ℕ} {rev os : List ℕ}
     · exact he ▸ hc.1
     · exact ih hc.2 ht
 
-end PackedSchur
-end
+lemma pOk {fuel : ℕ} {rev : List ℕ} {n : ℕ}
+    (h : P fuel (n :: rev) = true := by decide +kernel) : P fuel (n :: rev) = true := h
 
-namespace PackedSchur
+theorem parts3 {fuel : ℕ} {r : List ℕ} (p0 : P fuel (0::r) = true) (p1 : P fuel (1::r) = true) (p2 : P fuel (2::r) = true)
+    (h : active (branch r.reverse) [0,1,2] = true := by decide +kernel) : P (fuel+1) r = true :=
+  merge (os:=[0,1,2]) ⟨p0,p1,p2,trivial⟩ h
+
+theorem parts4 {fuel : ℕ} {r : List ℕ} (p0 : P fuel (0::r) = true) (p1 : P fuel (1::r) = true) (p2 : P fuel (2::r) = true) (p3 : P fuel (3::r) = true)
+    (h : active (branch r.reverse) [0,1,2,3] = true := by decide +kernel) : P (fuel+1) r = true :=
+  merge (os:=[0,1,2,3]) ⟨p0,p1,p2,p3,trivial⟩ h
+
+theorem parts5 {fuel : ℕ} {r : List ℕ} (p0 : P fuel (0::r) = true) (p1 : P fuel (1::r) = true) (p2 : P fuel (2::r) = true) (p3 : P fuel (3::r) = true) (p4 : P fuel (4::r) = true)
+    (h : active (branch r.reverse) [0,1,2,3,4] = true := by decide +kernel) : P (fuel+1) r = true :=
+  merge (os:=[0,1,2,3,4]) ⟨p0,p1,p2,p3,p4,trivial⟩ h
+
+
 open SchurCheck HarmonicBlocks HarmonicSchur
 private theorem source_closed (h : check 56 st0=true) (src : SourceSeed OMA.S_oeis_a225922.a digitSeven) : False := by
   obtain ⟨L,_,lo,hi,seed⟩ := src
@@ -4827,29 +4524,27 @@ private theorem source_closed (h : check 56 st0=true) (src : SourceSeed OMA.S_oe
   have lb : (1:ℝ) < (l.lo:ℝ)/s := by norm_num [l,s,Int.ofNat_eq_natCast,bits,Nat.shiftLeft_eq]
   have h1 := lb.trans_le ll
   exact no_path (by linarith) ⟨(div_le_iff₀ srpos).mp ll,(le_div_iff₀ srpos).mp rr⟩ 56 initial_tracks h (seed_path h1 seed 56)
-end PackedSchur
 
-namespace PackedSchur
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem region56315 : P 52 [2, 2, 3, 3]=true :=
- (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩)
+ (parts4 pOk (parts4 pOk (parts4 pOk pOk (parts4 pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) pOk pOk) pOk) (parts5 pOk pOk (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk pOk (parts4 pOk (parts4 pOk pOk pOk pOk) pOk pOk) pOk) (parts4 pOk (parts3 pOk (parts3 pOk (parts4 pOk pOk (parts4 pOk pOk (parts4 pOk pOk pOk pOk) pOk) pOk) pOk) pOk) pOk pOk) pOk) pOk pOk) (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk pOk pOk pOk) pOk pOk) pOk pOk) (parts4 pOk pOk (parts4 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) (parts4 pOk (parts3 pOk pOk pOk) pOk pOk) pOk) pOk) pOk) pOk) (parts3 pOk (parts4 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts4 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk) pOk) pOk pOk) pOk) pOk) pOk) pOk pOk) pOk) pOk) pOk pOk) pOk) (parts4 pOk (parts4 pOk pOk (parts4 pOk pOk (parts4 pOk (parts4 pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) (parts3 pOk (parts4 pOk (parts4 pOk (parts4 pOk pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk) pOk pOk) pOk pOk) pOk) pOk) pOk pOk) pOk) pOk) pOk pOk) pOk)
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem region43532 : P 52 [1, 2, 3, 3]=true :=
- (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩)
+ (parts5 pOk pOk (parts5 pOk (parts3 pOk (parts4 pOk pOk (parts4 pOk pOk pOk pOk) pOk) pOk) (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk) pOk) pOk) (parts4 pOk (parts4 pOk (parts4 pOk pOk (parts4 pOk pOk pOk pOk) pOk) pOk pOk) pOk pOk) pOk) pOk pOk) (parts4 pOk (parts4 pOk (parts4 pOk pOk (parts4 pOk pOk pOk pOk) pOk) (parts3 pOk (parts4 pOk (parts3 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk) (parts4 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk) pOk) pOk pOk) pOk) pOk) pOk) (parts3 pOk (parts3 pOk (parts4 pOk (parts4 pOk pOk (parts4 pOk pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk) pOk) pOk) pOk) pOk pOk) pOk) pOk) pOk) pOk) (parts3 pOk (parts4 pOk (parts4 pOk pOk pOk pOk) pOk pOk) pOk) pOk) pOk pOk) pOk pOk)
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem region22507 : P 51 [2, 2, 2, 2, 3]=true :=
- (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩)
+ (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk (parts3 pOk (parts4 pOk pOk (parts3 pOk (parts4 pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) pOk pOk) pOk) pOk) pOk) (parts4 pOk (parts4 pOk (parts4 pOk pOk pOk pOk) (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk) (parts3 pOk (parts4 pOk pOk (parts4 pOk pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) pOk) pOk) pOk) pOk) pOk) (parts4 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk pOk) pOk) (parts3 pOk (parts3 pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) pOk) pOk) pOk) (parts4 pOk (parts4 pOk pOk (parts4 pOk (parts4 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk pOk) (parts3 pOk (parts3 pOk (parts4 pOk (parts3 pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) pOk) pOk pOk) pOk) pOk) pOk) pOk) (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk pOk (parts4 pOk pOk (parts4 pOk (parts4 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk pOk) pOk pOk) pOk) pOk) (parts4 pOk (parts4 pOk (parts4 pOk pOk pOk pOk) (parts4 pOk pOk pOk pOk) pOk) pOk pOk) pOk) (parts3 pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) pOk) pOk) pOk pOk) (parts4 pOk (parts3 pOk (parts4 pOk (parts3 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk) pOk pOk) pOk) (parts4 pOk (parts4 pOk pOk (parts3 pOk (parts4 pOk (parts3 pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) pOk) pOk pOk) pOk) pOk) pOk pOk) pOk) pOk) pOk) pOk)
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem region13575 : P 51 [1, 2, 2, 2, 3]=true :=
- (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩)
+ (parts5 pOk pOk (parts4 pOk (parts4 pOk (parts3 pOk (parts4 pOk pOk (parts4 pOk (parts3 pOk (parts3 pOk (parts4 pOk pOk (parts4 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk pOk) pOk) pOk) pOk) pOk pOk) pOk) pOk) (parts4 pOk pOk (parts3 pOk (parts4 pOk pOk (parts4 pOk pOk pOk pOk) pOk) pOk) pOk) pOk) (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk pOk pOk pOk) pOk pOk) pOk pOk) pOk pOk) pOk pOk) pOk pOk) pOk pOk) (parts3 pOk pOk pOk) pOk) pOk pOk) pOk) pOk pOk)
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem completed : P 56 []=true :=
- (merge (os:=[3, 4]) (by decide +kernel) ⟨(merge (os:=[1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), region13575, region22507, (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), region43532, region56315, (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3, 4]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (merge (os:=[0, 1, 2, 3]) (by decide +kernel) ⟨(by decide +kernel), (by decide +kernel), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩), (by decide +kernel), trivial⟩)
+ (merge (os:=[3, 4]) ⟨(merge (os:=[1, 2, 3, 4]) ⟨pOk, (parts5 pOk (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk (parts4 pOk pOk (parts4 pOk pOk pOk pOk) pOk) pOk pOk) (parts4 pOk (parts4 pOk pOk (parts4 pOk pOk pOk pOk) pOk) (parts3 pOk (parts3 pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) pOk) pOk) pOk) pOk) (parts3 pOk (parts4 pOk (parts4 pOk pOk pOk pOk) (parts3 pOk pOk pOk) pOk) pOk) pOk) (parts4 pOk pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts4 pOk pOk (parts3 pOk (parts3 pOk (parts4 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) pOk) pOk) pOk) pOk) pOk) pOk) pOk) pOk) pOk pOk) pOk) pOk) pOk) pOk) pOk) pOk) pOk) pOk) pOk) pOk) (parts5 pOk (parts5 pOk pOk (parts4 pOk (parts4 pOk (parts3 pOk (parts3 pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) pOk) pOk) (parts4 pOk pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) pOk) pOk) (parts4 pOk (parts3 pOk (parts4 pOk pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) pOk) pOk) pOk pOk) pOk) pOk pOk) (parts4 pOk region13575 region22507 pOk) pOk pOk) pOk pOk), (parts5 pOk (parts3 pOk (parts3 pOk pOk pOk) pOk) (parts4 pOk region43532 region56315 pOk) (parts4 pOk (parts3 pOk pOk pOk) (parts5 pOk pOk (parts4 pOk (parts4 pOk (parts3 pOk (parts4 pOk pOk pOk pOk) pOk) pOk pOk) (parts4 pOk (parts4 pOk pOk pOk pOk) (parts4 pOk pOk pOk pOk) pOk) pOk) pOk pOk) pOk) pOk), pOk, trivial⟩), pOk, trivial⟩)
 end PackedSchur
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a225922.main) := fun h =>

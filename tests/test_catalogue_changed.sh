@@ -3,6 +3,8 @@
 # Lean-contract physics problem: tools/lint.py extra problems) changed on main while it was checked is not landed as
 # checked, by the site lanes (site_batch.sh plan) or the batch lane (batch_pr.sh). Run: bash tests/test_catalogue_changed.sh
 set -uo pipefail
+# (tools/batch_lib.sh, for functions taken here out of the tools alone; its own test: tests/test_git_read.sh)
+git_read() { "$@"; }; git_read_env() { "$@"; }; export -f git_read git_read_env
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 fail=0
 ok() { echo "ok: $1"; }

@@ -18,6 +18,8 @@
 # --main-sync lock free, at its own time and at the purge's deadline; SITE_PURGE=0 runs none; a claim run never runs it.
 # Run: bash tests/test_site_purge.sh
 set -uo pipefail
+# (tools/batch_lib.sh, for functions taken here out of the tools alone; its own test: tests/test_git_read.sh)
+git_read() { "$@"; }; git_read_env() { "$@"; }; export -f git_read git_read_env
 here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d)
 export MOCK_SITE="$fx/site"; mkdir -p "$MOCK_SITE"

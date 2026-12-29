@@ -6,8 +6,10 @@ import Mathlib.NumberTheory.SumFourSquares
 import Mathlib.LinearAlgebra.Projectivization.Cardinality
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
-/-! Construction of weighing matrices using symmetric odd-order square-weight factors.
-Original Lean proof: @Genbox, PR3152.
+/- Construction of weighing matrices using symmetric odd-order square-weight factors.
+Original Lean proof: @Genbox, PR3152. Adapted from the merged version including @bouchetcyril-commits.
+Average along an affine line instead of counting fibers. A separating direction
+holds one form fixed, while the other takes each field value once.
 -/
 
 open Matrix Filter
@@ -180,10 +182,7 @@ private lemma put_together {I J K L : Type*}
   · simpa only [mul_one,one_mul] using hw (weight_id I) hB (weight_id K) (weight_id L)
   · simpa only [mul_one,one_mul] using hw (weight_id I) (weight_id J) hC (weight_id L)
   · simpa only [mul_one,one_mul] using hw (weight_id I) (weight_id J) (weight_id K) hD
-  · exact sym_tensor (sym_tensor sA transpose_one) (sym_tensor transpose_one transpose_one)
-  · exact sym_tensor (sym_tensor transpose_one sB) (sym_tensor transpose_one transpose_one)
-  · exact sym_tensor (sym_tensor transpose_one transpose_one) (sym_tensor sC transpose_one)
-  · exact sym_tensor (sym_tensor transpose_one transpose_one) (sym_tensor transpose_one sD)
+  all_goals try (apply sym_tensor <;> apply sym_tensor <;> first | assumption | exact transpose_one)
   all_goals simp only [U,←mul_kronecker_mul,mul_one,one_mul]
 
 private def squareOrder (s : ℕ) : Prop :=
@@ -297,8 +296,8 @@ private theorem dotForm_surj {u : Fin 3 → F} (hu : u ≠ 0) :
   refine ⟨(y / u i) • Pi.single i 1, ?_⟩
   rw [map_smul,dotForm_single,smul_eq_mul,div_mul_cancel₀ _ hi]
 
-private theorem two_forms_surj (u v : ℙ F (Fin 3 → F)) (huv : u ≠ v) :
-    Function.Surjective ((dotForm u.rep).prod (dotForm v.rep)) := by
+private theorem separate (u v : ℙ F (Fin 3 → F)) (huv : u ≠ v) :
+    ∃ s, dotForm v.rep s = 0 ∧ dotForm u.rep s = 1 := by
   let f := dotForm u.rep
   let g := dotForm v.rep
   obtain ⟨t,ht⟩ : ∃ t, g t = 1 := dotForm_surj v.rep_nonzero 1
@@ -320,39 +319,7 @@ private theorem two_forms_surj (u v : ℙ F (Fin 3 → F)) (huv : u ≠ v) :
     simp only [dotForm_single] at hh
     change f t * v.rep i = u.rep i
     rw [hh,mul_comm]
-  obtain ⟨s,hgs,hfs⟩ := hs
-  rintro ⟨a,b⟩
-  refine ⟨b • t + (a - b * f t) • s, ?_⟩
-  change (f _, g _) = _
-  simp [map_add,map_smul,smul_eq_mul,hgs,hfs,ht]
-
-variable {V W : Type} [AddCommGroup V] [AddCommGroup W] [Module F V] [Module F W]
-
-/-- Split a surjective linear map by translating each fiber to the kernel. -/
-private noncomputable def splitFiber (L : V →ₗ[F] W) (hL : Function.Surjective L) :
-    V ≃ W × L.ker := by
-  let s (w : W) := Classical.choose (hL w)
-  have hs (w : W) : L (s w) = w := Classical.choose_spec (hL w)
-  refine ⟨fun x => (L x,⟨x - s (L x), by simp [hs]⟩),
-    fun y => s y.1 + y.2.1, ?_, ?_⟩
-  · intro x
-    simp
-  · rintro ⟨w,k⟩
-    have hk : L k.1 = 0 := k.2
-    have he : L (s w + k.1) = w := by simp [hs,hk]
-    apply Prod.ext he
-    apply Subtype.ext
-    change s w + k.1 - s (L (s w + k.1)) = k.1
-    rw [he,add_comm,add_sub_cancel_right]
-
-private theorem sum_fiber_split [Fintype V] [Fintype W] (L : V →ₗ[F] W)
-    (hL : Function.Surjective L) [Fintype L.ker] (f : W → ℤ) :
-    (∑ x : V, f (L x)) = (∑ w : W, f w) * (Fintype.card L.ker : ℤ) := by
-  classical
-  rw [Fintype.sum_equiv (splitFiber L hL) _ (fun y => f y.1) (by intro; rfl)]
-  rw [Fintype.sum_prod_type,Finset.sum_mul]
-  simp [mul_comm]
-
+  exact hs
 
 end
 
@@ -415,30 +382,30 @@ private theorem rowGram {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
   change (∑ z : ℙ (ZMod p) (Fin 3 → ZMod p), f z.rep) = _
   apply mul_right_cancel₀ hc.ne'
   rw [← hproj]
+  have avg (s : Fin 3 → ZMod p) :
+      (p : ℤ) * ∑ x, f x = ∑ x, ∑ t : ZMod p, f (x + t • s) := by
+    rw [sum_comm]
+    have shift (t : ZMod p) : ∑ x, f (x + t • s) = ∑ x, f x :=
+      Equiv.sum_comp (Equiv.addRight (t • s)) f
+    simp [shift, ZMod.card]
+  apply mul_left_cancel₀ (show (p : ℤ) ≠ 0 by exact_mod_cast (Fact.out : p.Prime).ne_zero)
   by_cases huv : u = v
   · subst v
-    rw [if_pos rfl]
-    let L := dotForm u.rep
-    have hs : Function.Surjective L := dotForm_surj u.rep_nonzero
-    let _ : Fintype L.ker := Fintype.ofFinite _
-    have hker : Fintype.card L.ker = p ^ 2 := by
-      have h : p ^ 3 = p * Fintype.card L.ker := by
-        simpa [Fintype.card_pi, ZMod.card] using Fintype.card_congr (splitFiber L hs)
-      apply Nat.eq_of_mul_eq_mul_left (Fact.out (p := Nat.Prime p)).pos
-      rw [← h]
-      ring
-    have hh := sum_fiber_split L hs (fun a => χ a ^ 2)
-    rw [show (∑ a : ZMod p, χ a ^ 2) = _ from quadraticSquares,hker,Nat.cast_pow,mul_comm] at hh
-    simpa only [L,f,pow_two] using hh
-  · rw [if_neg huv, zero_mul]
-    let L := (dotForm u.rep).prod (dotForm v.rep)
-    have hs : Function.Surjective L := two_forms_surj u v huv
-    let _ : Fintype L.ker := Fintype.ofFinite _
-    rw [show (∑ x : Fin 3 → ZMod p, f x) =
-      ∑ x : Fin 3 → ZMod p, χ (L x).1 * χ (L x).2 from rfl]
-    rw [sum_fiber_split L hs (fun z => χ z.1 * χ z.2)]
-    rw [Fintype.sum_prod_type]
-    simp [← Finset.mul_sum,hχ]
+    obtain ⟨s, hs⟩ := dotForm_surj u.rep_nonzero 1
+    rw [avg s, if_pos rfl]
+    have line (x : Fin 3 → ZMod p) : ∑ t : ZMod p, f (x + t • s) =
+        (Fintype.card (ZMod p)ˣ : ℤ) := by
+      rw [← quadraticSquares]
+      simp only [f, map_add, map_smul, smul_eq_mul, hs, mul_one, pow_two]
+      exact Equiv.sum_comp (Equiv.addLeft (dotForm u.rep x)) (fun a => χ a * χ a)
+    simp [line, Fintype.card_pi, ZMod.card]
+    ring
+  · obtain ⟨s, hv, hu⟩ := separate u v huv
+    rw [avg s, if_neg huv, zero_mul, mul_zero]
+    refine sum_eq_zero fun x _ => ?_
+    have h : ∑ t, χ (dotForm u.rep x + t) = 0 :=
+      (Equiv.sum_comp (Equiv.addLeft (dotForm u.rep x)) χ).trans hχ
+    simp [f, hu, hv, ← sum_mul, h]
 
 /-- An odd-order symmetric weighing matrix of weight `p²` for each odd prime `p`. -/
 theorem primeBlock {p : ℕ} (hp : p.Prime) (ho : Odd p) :

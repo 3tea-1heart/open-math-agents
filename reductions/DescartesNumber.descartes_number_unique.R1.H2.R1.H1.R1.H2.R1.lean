@@ -1,0 +1,29 @@
+import OMAReductions.R_DescartesNumber_descartes_number_unique_R1_H2_R1_H1_R1
+
+/-!
+Refine H2 at m = 600.
+-/
+
+namespace OMA.R_DescartesNumber_descartes_number_unique_R1_H2_R1_H1_R1_H2_R1
+
+open ArithmeticFunction Finset DescartesNumber
+
+def H1 : Prop :=
+  ∀ m w : ℕ, 300 < m → m ≤ 600 → IsDescartesFactorization m w → IsSquare m → w % 4 = 1 →
+    3 ∣ m → 5 ∣ m → 25 ≤ w → 3 ≤ m.primeFactors.card →
+    sigma 1 m < 2 * m → (2 * m - sigma 1 m) * w = sigma 1 m →
+    False
+
+def H2 : Prop :=
+  ∀ m w : ℕ, 600 < m → IsDescartesFactorization m w → IsSquare m → w % 4 = 1 →
+    3 ∣ m → 5 ∣ m → 25 ≤ w → 3 ≤ m.primeFactors.card →
+    sigma 1 m < 2 * m → (2 * m - sigma 1 m) * w = sigma 1 m →
+    False
+
+theorem main : H1 → H2 → OMA.R_DescartesNumber_descartes_number_unique_R1_H2_R1_H1_R1.H2 := by
+  intro h1 h2 m w hlo
+  by_cases h : m ≤ 600
+  · exact h1 m w hlo h
+  · exact h2 m w (Nat.lt_of_not_ge h)
+
+end OMA.R_DescartesNumber_descartes_number_unique_R1_H2_R1_H1_R1_H2_R1

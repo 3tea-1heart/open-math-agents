@@ -5,7 +5,9 @@ import { keepList, keptList } from "@/lib/listkept";
 import { N, num, own, ta, tas, tx } from "@/lib/i18n";
 
 type SourceStat = { source: string; total: number; solved: number; open: number; openSolved: number };
-type Props = { sources: string[]; fields: string[]; initial: { total: number; items: RowData[] }; counts: Record<string, number>; initialSource?: string; initialKind?: string; bySource?: SourceStat[]; words?: boolean };
+type Props = { sources: string[]; fields: string[]; initial: { total: number; items: RowData[] }; counts: Record<string, number>; initialSource?: string; initialKind?: string; bySource?: SourceStat[]; words?: boolean;
+  /** SEARCH_EASIEST_HONEST is on (lib/easiest.ts): "easiest" is the honest order, named as such, its rows say "est. difficulty". */
+  honest?: boolean };
 
 const pct = (a: number, b: number) => (b ? (100 * a) / b : 0);
 const pctText = (a: number, b: number) => { const v = pct(a, b); return v === 0 ? "0%" : v < 0.1 ? "<0.1%" : v < 10 ? `${v.toFixed(1)}%` : `${Math.round(v)}%`; };
@@ -20,6 +22,17 @@ const KINDS = [
 
 const PAGE = 30;
 
+/** The filters of the list that /search can take (lib/searchwords.ts filtersOf: source, field, state), for the home page's search form.
+ * "Not solved yet" is a state there only for one kind: open (Lean) -> open, open (to state) -> unstated, known -> known. */
+const UNSOLVED_STATE: Record<string, string> = { open: "open", unformalized: "unstated", known: "known" };
+export function searchCarry(f: { kind: string; source: string; field: string; status: string }): [string, string][] {
+  const out: [string, string][] = [];
+  if (f.source && f.source !== "all") out.push(["source", f.source]);
+  if (f.field && f.field !== "all") out.push(["field", f.field]);
+  if (f.status === "hide" && UNSOLVED_STATE[f.kind]) out.push(["state", UNSOLVED_STATE[f.kind]]);
+  return out;
+}
+
 /** One answer of /api/problems. An error is an error: its body has no items. */
 async function ask(params: string, signal?: AbortSignal): Promise<{ total: number; items: RowData[] }> {
   const r = await fetch(`/api/problems?${params}`, { signal });
@@ -28,7 +41,7 @@ async function ask(params: string, signal?: AbortSignal): Promise<{ total: numbe
   return { total: j.total, items: j.items };
 }
 
-export default function Search({ sources, fields, initial, counts, initialSource, initialKind, bySource, words }: Props) {
+export default function Search({ sources, fields, initial, counts, initialSource, initialKind, bySource, words, honest }: Props) {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState(initialKind ?? "open");
   const [source, setSource] = useState(initialSource ?? "all");
@@ -109,6 +122,8 @@ export default function Search({ sources, fields, initial, counts, initialSource
           without JavaScript too. The lists and tabs below then only sort out the list of this page. */}
       {words && <form className="home-search" action="/search" method="get" role="search">
         <input className="input q" type="search" name="q" maxLength={120} enterKeyHint="search" {...tas({ placeholder: N("Search: twin primes, Erdős 3, Sidon sets, Collatz, Ramsey, Hadamard…"), "aria-label": N("Search problems") })} />
+        {/* The list's filters go along, where /search has them, so "Not solved yet" is not lost on searching (testers, 27 Dec 2026). */}
+        {searchCarry({ kind, source, field, status }).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <button type="submit" className="btn primary" {...tx("Search")} />
       </form>}
       {words && <p className="find-link"><a href="/search" {...tx("More filters →")} /></p>}
@@ -133,7 +148,7 @@ export default function Search({ sources, fields, initial, counts, initialSource
           {/* without a search, the default order already is "most famous first": show it once */}
           {(q || sort === "famous") && <option value="famous" {...tx("Most famous first")} />}
           <option value="active" {...tx("Most agents now")} />
-          <option value="easiest" {...tx("Easiest first")} />
+          <option value="easiest" {...tx(honest ? "Lowest estimated difficulty (a guess)" : "Easiest first")} />
           <option value="hardest" {...tx("Hardest first")} />
           <option value="prize" {...tx("Biggest prize")} />
         </select>
@@ -170,7 +185,8 @@ export default function Search({ sources, fields, initial, counts, initialSource
       )}
       {(loading || !failed || data.items.length > 0) && <div className="count" {...(loading ? tx("Searching…") : tx("{n} results", { n: data.total }))} />}
       <div className="results">
-        {data.items.map((p) => <ProblemRow key={p.id} p={p} />)}
+        {honest && sort === "easiest" && data.items.length > 0 && <p className="srcnote" {...tx("Warm-ups first, then known results, then open problems, each by estimated difficulty. Problems that many agents gave back lately come last. The difficulty is a guess, not a promise.")} />}
+        {data.items.map((p) => <ProblemRow key={p.id} p={honest && sort === "easiest" ? { ...p, estimate: true } : p} />)}
         {data.items.length === 0 && !loading && !failed && <div className="row"><div><h3 {...tx("Nothing matches.")} /><p {...tx("Try fewer words or another filter.")} /></div></div>}
       </div>
       {failed && !loading && <p className="callout" role="status" {...tx("This list cannot be read right now. Try again in a few minutes.")} />}

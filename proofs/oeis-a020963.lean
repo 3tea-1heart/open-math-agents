@@ -16,7 +16,7 @@ lemma bn (m : ℤ) (hm : m ≤ -1) : b m = 0 := by
   rw [b, Int.floor_eq_iff]
   constructor <;> push_cast <;> linarith
 lemma st (n : ℕ) : Summable (fun j : ℕ => ⌊2 * (1 + √2) ^ ((n : ℤ) - ((j : ℤ) + 1))⌋) :=
-  summable_of_finite_support ((Set.finite_Iio n).subset fun j hj =>
+  summable_of_hasFiniteSupport ((Set.finite_Iio n).subset fun j hj =>
     (lt_of_not_ge fun h => hj (bn _ (by omega)) : j < n))
 lemma as (n : ℕ) : a (n + 1) = b n + a n := by
   rw [a, (st _).tsum_eq_zero_add]
@@ -29,15 +29,14 @@ def Q : ℕ → ℤ
 lemma Qc (m : ℕ) : (Q m : ℝ) = 2 * (u ^ m + v ^ m) := by
   have h : u ^ 2 = 2 * u + 1 ∧ v ^ 2 = 2 * v + 1 := by
     unfold u v; constructor <;> nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num)]
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    rcases m with _ | _ | m
-    · norm_num [Q]
-    · norm_num [Q, u, v]
-    · rw [Q]
-      push_cast
-      rw [ih (m + 1) (by omega), ih m (by omega), pow_add u m 2, pow_add v m 2, h.1, h.2]
-      ring
+  induction m using Nat.twoStepInduction with
+  | zero => norm_num [Q]
+  | one => norm_num [Q, u, v]
+  | more m hm hs =>
+    rw [Q]
+    push_cast
+    rw [hs, hm, pow_add u m 2, pow_add v m 2, h.1, h.2]
+    ring
 lemma bp (m : ℕ) : b ((m + 1 : ℕ) : ℤ) = Q (m + 1) - (if (m + 1) % 2 = 0 then 1 else 0) := by
   have : -(1 / 2 : ℝ) < v := by unfold v; linarith [s.2]
   have q : v < 0 := by unfold v; linarith [s.1]
@@ -45,18 +44,15 @@ lemma bp (m : ℕ) : b ((m + 1 : ℕ) : ℤ) = Q (m + 1) - (if (m + 1) % 2 = 0 t
   have := pow_le_of_le_one (abs_nonneg v) (by linarith) (by omega : m + 1 ≠ 0)
   have h : |2 * v ^ (m + 1)| < 1 := by
     rw [abs_mul, abs_pow]; norm_num; linarith
-  have e : 2 * u ^ ((m + 1 : ℕ) : ℤ) = (Q (m + 1) : ℝ) - 2 * v ^ (m + 1) := by
-    rw [zpow_natCast, Qc]; ring
-  rw [b, e, Int.floor_eq_iff]
-  have := abs_lt.mp h
+  rw [b, zpow_natCast, Int.floor_eq_iff]
+  obtain ⟨hl,hu⟩ := abs_lt.mp h
   split_ifs with hp
   · have := (Nat.even_iff.mpr hp).pow_pos (ne_of_lt q)
     push_cast
-    constructor <;> linarith
-  · have : Odd (m + 1) := by rw [Nat.odd_iff]; omega
-    have := this.pow_neg q
+    constructor <;> linarith [Qc (m+1)]
+  · have := (Nat.odd_iff.mpr (by omega) : Odd (m + 1)).pow_neg q
     push_cast
-    constructor <;> linarith
+    constructor <;> linarith [Qc (m+1)]
 lemma rc (m : ℕ) : a (m + 6) = 3 * a (m + 5) - 4 * a (m + 3) + a (m + 2) + a (m + 1) := by
   simp only [as, bp, Q]
   grind
@@ -70,11 +66,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a020963.main := by
   rw [show ((X - 1) ^ 2 * (X + 1) * (X ^ 2 + 2 * X - 1) : ℚ⟦X⟧) =
       -1 + 3 • X ^ 1 - 4 • X ^ 3 + X ^ 4 + X ^ 5 by ring,
     show (X * (X ^ 4 - 2 * X ^ 3 + X ^ 2 - 2) : ℚ⟦X⟧) = -(2 • X ^ 1) + X ^ 3 - 2 • X ^ 4 + X ^ 5 by ring]
-  ext n
+  ext (_|_|_|_|_|_|m) <;>
   simp only [mul_add, mul_sub, mul_neg, mul_one, mul_smul_comm, map_sub, map_neg, map_add,
-    map_nsmul, coeff_mul_X_pow', coeff_X_pow, coeff_mk]
-  rcases Nat.lt_or_ge n 6 with hn | hn
-  · interval_cases n <;> norm_num [av]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-    simp [rc]
-    ring
+    map_nsmul, coeff_mul_X_pow', coeff_X_pow, coeff_mk] <;>
+    simp [av, rc] <;> ring

@@ -4,8 +4,10 @@ import Mathlib
 /-!
 # A counterexample to the class 1 circular-flow bound
 
-This formalizes the p = 3 case from Mattiolo and Steffen, q1 colorings and
-circular flows on z17 graphs, arXiv:2001.02484, Section 3.
+Based on @AkiRA-COM-FP and @hafidh561.
+
+This formalizes the p = 3 case from Mattiolo and Steffen, Edge colorings and
+circular flows on regular graphs, arXiv:2001.02484, Section 3.
 The obstruction to a modulo-seven orientation follows Han, Li, Wu, and Zhang,
 Counterexamples to Jaeger’s Circular Flow Conjecture, JCTB 131 (2018), Section 3.
 -/
@@ -55,10 +57,9 @@ private theorem z19 {E V : Type*} [Fintype E] [Fintype V] [DecidableEq V]
     exact_mod_cast hreal
   obtain ⟨f, hf, hmem⟩ := (all_card_le_biUnion_card_iff_exists_injective T).mp hall
   have htotal : (Fintype.card E : ℝ) = ∑ v, (cap v : ℝ) := by
-    calc
-      _ = ∑ e : E, ∑ v : V, mass e v := by simp [hrow]
-      _ = ∑ v : V, ∑ e : E, mass e v := sum_comm
-      _ = _ := by simp only [hcol]
+    simp_rw [← hcol]
+    rw [sum_comm]
+    simp [hrow]
   have hcard : Fintype.card E = Fintype.card Slot := by
     rw [Fintype.card_sigma]
     simpa only [Fintype.card_fin] using
@@ -297,10 +298,8 @@ private theorem q24 (b : q2 → Bool) :
   have hST : T.card + S.card = 12 := by
     simpa [T] using card_sdiff_add_card_eq_card (subset_univ S)
   have hpart : S.card * T.card ≤ 36 := by
-    have h := sq_nonneg ((S.card : ℤ) - 6)
-    have hS : (S.card : ℤ) + (T.card : ℤ) = 12 := by exact_mod_cast ((add_comm S.card T.card).trans hST)
-    have hle : (S.card : ℤ) * (T.card : ℤ) ≤ 36 := by nlinarith
-    exact_mod_cast hle
+    zify at hST ⊢
+    nlinarith [sq_nonneg ((S.card : ℤ) - 6)]
   have hU : U.card ≤ 36 := hsend.trans (by rw [card_product]; exact hpart)
   have htriPair (x y z : Bool) :
       (if x ≠ y then (1 : ℕ) else 0) + (if y ≠ z then 1 else 0) +
@@ -429,62 +428,25 @@ private theorem q20 (f : q7 → ℤ) (p q : Fin 6 → ℤ) (a : ℤ)
   rw [hB v]
   simp [hp', hq']
 
-private theorem q19 (d : ZMod 7) (hd : d ≠ 0) :
-    ∃ k : Fin 6, ((2 * (k.val : ℤ) - 5 : ℤ) : ZMod 7) = d := by
-  revert d
-  decide
-
 /-- Nonzero block transfers and one signed edge per rim vertex cannot balance
 around a cycle of length thirteen modulo seven. -/
 theorem z18 (d : v1 → ZMod 7) (arc : v1 → ℤ)
     (hd : ∀ i, d i ≠ 0) (ha : ∀ i, arc i = 1 ∨ arc i = -1)
     (h : ∀ i, d i - d (i - 1) + (arc i : ZMod 7) = 0) : False := by
-  choose k hk using fun i => q19 (d i) (hd i)
-  let u (i : v1) : ℤ := 2 * ((k i).val : ℤ) - 5
-  let b (i : v1) : ℤ := u i - u (i - 1) + arc i
-  have hu (i : v1) : -5 ≤ u i ∧ u i ≤ 5 := by
-    have h := (k i).isLt
-    dsimp [u]
-    omega
-  have hb (i : v1) : b i = 7 ∨ b i = -7 := by
-    have hz : (b i : ZMod 7) = 0 := by
-      change ((u i - u (i - 1) + arc i : ℤ) : ZMod 7) = 0
-      push_cast
-      change (((2 * ((k i).val : ℤ) - 5 : ℤ) : ZMod 7) -
-        ((2 * ((k (i - 1)).val : ℤ) - 5 : ℤ) : ZMod 7)) + (arc i : ZMod 7) = 0
-      rw [hk, hk]
-      exact h i
-    obtain ⟨j, hj⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 7).mp hz
-    have h₁ := hu i
-    have h₂ := hu (i - 1)
-    have h₃ := ha i
-    dsimp [b] at hj ⊢
-    dsimp [u] at hj ⊢
-    omega
-  have hp (i : v1) : b i + b (i + 1) = 0 := by
-    have hlu := hu (i + 1)
-    have hru := hu (i - 1)
-    have hi := hb i
-    have hj := hb (i + 1)
-    have he : b i + b (i + 1) = u (i + 1) - u (i - 1) + arc i + arc (i + 1) := by
-      dsimp [b]
-      rw [add_sub_cancel_right]
-      ring
-    have he₁ := ha i
-    have he₂ := ha (i + 1)
-    omega
-  have hsumB := v17 (fun i => if b i = 7 then (1 : ℤ) else -1) (fun i => by split <;> simp)
-  have he (i : v1) : b i = 7 * (if b i = 7 then (1 : ℤ) else -1) := by
-    rcases hb i with h₁ | h₁ <;> simp [h₁]
-  have hz : (∑ i, b i) = 0 := by
-    have hs : (∑ i, (b i + b (i + 1))) = 0 := by simp [hp]
-    have hshift : (∑ i, b (i + 1)) = ∑ i, b i :=
-      Equiv.sum_comp (Equiv.addRight (1 : v1)) b
-    rw [sum_add_distrib, hshift] at hs
-    omega
-  obtain ⟨j, _, hj⟩ := hsumB
-  rw [show (∑ i, b i) = ∑ i, 7 * (if b i = 7 then (1 : ℤ) else -1) from
-    sum_congr rfl fun i _ => he i, ← mul_sum, hj, ZMod.card] at hz
+  -- The nonzero residues induce a path in the seven-cycle.
+  have flip : ∀ x y : ZMod 7, x ≠ 0 → y ≠ 0 →
+      (x - y + 1 = 0 ∨ x - y + (-1) = 0) → x.val % 2 + y.val % 2 = 1 := by decide
+  let p (i : v1) := (d i).val % 2
+  have step (i : v1) : p i + p (i - 1) = 1 := by
+    apply flip _ _ (hd i) (hd _)
+    rcases ha i with hi | hi
+    · left; simpa only [hi, Int.cast_one] using h i
+    · right; simpa only [hi, Int.cast_neg, Int.cast_one] using h i
+  have shift : (∑ i, p (i - 1)) = ∑ i, p i := by
+    simp_rw [sub_eq_add_neg]
+    exact Equiv.sum_comp (Equiv.addRight (-1 : v1)) p
+  have total : (∑ i, (p i + p (i - 1))) = 13 := by simp [step, v1, ZMod.card]
+  rw [sum_add_distrib, shift] at total
   omega
 
 
@@ -875,15 +837,8 @@ private theorem v22 (w : q1 → ℝ)
       simp only [lo, he, if_false, Int.cast_neg, Int.cast_ofNat]
       constructor <;> linarith [h.1, h.2]
   have hd₃ (v : q4) : z4 src tgt (fun e => 3 * w e) v = 0 := by
-    have hz := hd v
-    unfold z4
-    unfold z1 at hz
-    have h (p : q1 → q4) (e : q1) :
-        (if p e = v then (3 : ℝ) * w e else 0) = 3 * (if p e = v then w e else 0) := by
-      split <;> simp
-    simp only [h, ← mul_sum]
-    rw [sum_sub_distrib] at hz
-    linarith
+    simpa only [z1, z4, sum_sub_distrib, mul_sub, mul_sum, mul_ite, mul_zero] using
+      congrArg (fun x : ℝ => 3 * x) (hd v)
   obtain ⟨z, hz, hdiv⟩ := q18 src tgt q13 lo (fun e => 3 * w e) hlo hd₃
   let f (e : q1) : ℤ := if z e = 3 ∨ z e = -4 then 1 else -1
   have hf (e : q1) : f e = 1 ∨ f e = -1 := by
@@ -898,15 +853,10 @@ private theorem v22 (w : q1 → ℝ)
   unfold z4 at hZ
   push_cast at hZ
   simp only [hcast] at hZ
-  have ho (p : q1 → q4) (e : q1) :
-      (if p e = v then (3 : ZMod 7) * (f e : ZMod 7) else 0) =
-        3 * (if p e = v then (f e : ZMod 7) else 0) := by split <;> simp
-  simp only [ho, ← mul_sum, ← mul_sub] at hZ
   rw [z16, z1, sum_sub_distrib]
-  have hInv : (5 : ZMod 7) * 3 = 1 := by decide
-  have hfive := congrArg (fun x : ZMod 7 => 5 * x) hZ
-  change 5 * (3 * _) = 5 * 0 at hfive
-  simpa only [← mul_assoc, hInv, one_mul, mul_zero] using hfive
+  letI : Fact (Nat.Prime 7) := ⟨by decide⟩
+  apply mul_left_cancel₀ (by decide : (3 : ZMod 7) ≠ 0)
+  simpa only [mul_sub, mul_sum, mul_ite, mul_zero] using hZ
 
 private def z8 (r : ℝ) (w : q1 → ℝ) : Prop :=
   (∀ e, 1 ≤ |w e| ∧ |w e| ≤ r - 1) ∧ ∀ v, z1 src tgt w v = 0
@@ -952,14 +902,11 @@ private theorem v20 : ¬ sInf {r : ℝ | ∃ w, z8 r w} ≤ 7 / 3 := by
   let S : Set (ℝ × (q1 → ℝ)) := {p | p.1 ∈ Set.Icc 2 3 ∧ z8 p.1 p.2}
   have hclosed : IsClosed S := by
     have habs (e : q1) : Continuous (fun p : ℝ × (q1 → ℝ) => |p.2 e|) :=
-      ((continuous_apply e).comp continuous_snd).abs
+      by fun_prop
     have hc (v : q4) : Continuous (fun p : ℝ × (q1 → ℝ) => z1 src tgt p.2 v) := by
       have he (u : q1 → q4) (e : q1) :
           Continuous (fun p : ℝ × (q1 → ℝ) => if u e = v then p.2 e else 0) := by
-        by_cases h : u e = v
-        · simpa only [h, if_true, Function.comp_def] using (continuous_apply e).comp
-            (continuous_snd : Continuous (Prod.snd : ℝ × (q1 → ℝ) → q1 → ℝ))
-        · simpa only [h, if_false] using (continuous_const : Continuous (fun _ : ℝ × (q1 → ℝ) => (0 : ℝ)))
+        by_cases h : u e = v <;> simp only [h, ↓reduceIte] <;> fun_prop
       unfold z1
       exact continuous_finsetSum _ (fun e _ => (he src e).sub (he tgt e))
     change IsClosed {p : ℝ × (q1 → ℝ) | p.1 ∈ Set.Icc 2 3 ∧

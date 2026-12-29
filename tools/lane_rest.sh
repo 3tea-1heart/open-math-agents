@@ -46,7 +46,7 @@ lane_git_refused() {  # Git was refused less than LANE_GIT_PAUSE s ago
 lane_git() {  # $1 seconds, then git's arguments: one read; a refusal is noted
   local s=$1 err rc=0; shift
   err=$(mktemp "$LANE_NOTES/err.XXXXXX") || return 1
-  timeout -k 5 "$s" git -C "$WS" "$@" 2> "$err" || rc=$?
+  git_read timeout -k 5 "$s" git -C "$WS" "$@" 2> "$err" || rc=$?
   if (( rc )); then
     grep -v '^[[:space:]]*$' "$err" | head -n 4 >&2
     if grep -qE 'error: 429|HTTP 429|rate-limited' "$err"; then date +%s > "$LANE_NOTES/git-refused"; fi
@@ -92,7 +92,7 @@ lane_take() {
       specs=("+refs/heads/main:refs/batch/main") here=1   # (refs/batch/head set to it once main is read, _lane_took)
     fi
   fi
-  if ! lane_rest_on || ! lane_notes; then git -C "$WS" fetch -q --no-tags "${tips[@]}" origin "${specs[@]}" && _lane_took; return; fi
+  if ! lane_rest_on || ! lane_notes; then git_read git -C "$WS" fetch -q --no-tags "${tips[@]}" origin "${specs[@]}" && _lane_took; return; fi
   if lane_git_refused; then skipped=1
   elif lane_git "${LANE_GIT_SECONDS:-300}" fetch -q --no-tags "${tips[@]}" origin "${specs[@]}"; then _lane_took; return; fi
   if said=$(lane_mains | lane_api "${LANE_API_SECONDS:-120}" take "$pr" "$head") && _lane_made "$said" "$head"; then
@@ -180,7 +180,7 @@ lane_tree() {
   local at rows dirs left
   at=$(git -C "$WS" rev-parse -q --verify "$1^{commit}") || return 1
   mapfile -t dirs < <(git -C "$WS" sparse-checkout list 2>/dev/null)
-  if ! BATCH_MAIN_REF=$1 lane_rest_on || ! lane_notes || (( ${#dirs[@]} == 0 )) || [[ ! -r $ROOT/.github/read_tree.sh ]]; then git -C "$WS" checkout -q "$1"; return; fi
+  if ! BATCH_MAIN_REF=$1 lane_rest_on || ! lane_notes || (( ${#dirs[@]} == 0 )) || [[ ! -r $ROOT/.github/read_tree.sh ]]; then git_read git -C "$WS" checkout -q "$1"; return; fi
   # (the files at the top as well: a sparse checkout writes them too)
   rows=$( { GIT_NO_LAZY_FETCH=1 git -C "$WS" -c core.quotePath=false ls-tree "$at"
             GIT_NO_LAZY_FETCH=1 git -C "$WS" -c core.quotePath=false ls-tree -r "$at" -- "${dirs[@]/%//}"; } |

@@ -237,25 +237,26 @@ def check_size(rel, source, kib):
     lint(rel, exact + b"\xff", False, f"file larger than {kib} KiB", f"{rel}: one byte over {kib} KiB")
 
 
-check_size(PF, GOOD_PROOF, 512)
+check_size(PF, GOOD_PROOF, 1850)
 
 # A pipe can return a valid prefix before the rest of an oversized proof arrives.
 if Path("/dev/stdin").exists():
     proof = Path(tmp, PF)
     proof.symlink_to("/dev/stdin")
-    payload = (GOOD_PROOF + "-- ").encode().ljust(512 * 1024 + 1)
+    payload = (GOOD_PROOF + "-- ").encode().ljust(1850 * 1024 + 1)
     result = subprocess.run([sys.executable, "-I", str(test_tools / "lint.py"), PF, "data/catalog.json"],
                             cwd=tmp, input=payload, capture_output=True, timeout=30)
     proof.unlink()
-    assert result.returncode == 1 and "file larger than 512 KiB" in json.loads(result.stdout)["errors"]
+    assert result.returncode == 1 and ("file larger than 1850 KiB: ask for an allowance in an issue, with the exact size"
+                                       in json.loads(result.stdout)["errors"])
 
 check_size(SF, GOOD_ST, 512)
 check_size(RF, GOOD_RED, 512)
 limits = test_tools / "large_proofs.txt"
-limits.write_text(f"{P['id']} 1024\n{RED}.H2 1024\n")
-check_size(PF, GOOD_PROOF, 1024)
+limits.write_text(f"{P['id']} 2048\n{RED}.H2 2048\n")
+check_size(PF, GOOD_PROOF, 2048)
 # An oversized exception still stops at the existing 4 MiB ceiling.
-limits.write_text(f"{P['id']} 8192\n{RED}.H2 1024\n")
+limits.write_text(f"{P['id']} 8192\n{RED}.H2 2048\n")
 check_size(PF, GOOD_PROOF, 4096)
 
 missing_step = lint(SPF, GOOD_STEP, False, "reduction merged first", "step: before its reduction is merged")
@@ -263,7 +264,7 @@ assert missing_step["missingPrerequisite"] == RF
 open(os.path.join(tmp, RF), "w").write(GOOD_RED)
 ready_step = lint(SPF, GOOD_STEP, True, name="step: valid once the reduction is merged")
 assert ready_step["prerequisite"] == RF
-check_size(SPF, GOOD_STEP, 1024)
+check_size(SPF, GOOD_STEP, 2048)
 limits.unlink()
 
 STEP_DISPROOF = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.disproof : ¬ ({RNS}.H2) := by\n  exact?\n"
@@ -506,6 +507,20 @@ lint(PF, PROOF_HEAD + "lemma e : Subtype.val '' B0 = t \u2227 \u03c1 \u207b\u00b
      "def h := \u2200' \u2200' \u2200' ((r 3).le (r 3))\ndef i := \u03a3' g'' : X, Y\n"
      "def j := \u2211' c':\u2115,wP c'* U\n".replace("sorry", "rfl") + f"{T} := by\n  exact?\n", True,
      name="proof: quotes after symbols as used on main (\u207b\u00b9' s2, '' K', \u03a3' g'', \u2200' \u2200') are fine")
+
+# 26 Dec: an unknown id that differs from a known one only by ".", "-", "_" or case names the id to use (oeis.a160487 for
+# oeis-a160487); a step under such a root is refused, not left waiting for a reduction that never lands
+WRONG = P["id"].replace(".", "-", 1)
+lint(f"reductions/{WRONG}.R1.lean", GOOD_RED, False, f"wrong id, the problem is {P['id']}", "reduction: a root spelled with - for . names the right id")
+o = lint(f"proofs/{WRONG}.R1.H1.lean", GOOD_STEP, False, f"wrong id, the problem is {P['id']}", "step: under a wrongly spelled root: refused with the right id")
+if "missingPrerequisite" in o:
+    print("FAIL step under a wrongly spelled root: no prerequisite to wait for", o); failures += 1
+lint(f"proofs/{P['id'].upper()}.lean", GOOD_PROOF, False, f"wrong id, the problem is {P['id']}", "proof: the id in other case names the right id")
+if "-" in U:
+    lint(f"statements/{U.replace('-', '.')}.lean", "theorem x : True := trivial\n", False, f"wrong id, the problem is {U}", "statement: . for - names the right id")
+o = lint("reductions/no-such-problem-xyz.R1.lean", GOOD_RED, False, "unknown reduction target", "reduction: an unknown id with no near one: as before")
+if any("wrong id" in e for e in o.get("errors", [])):
+    print("FAIL an unknown id with no near one mentions a wrong id", o); failures += 1
 
 shutil.rmtree(tmp)
 print(f"\n{'ALL PASSED' if not failures else f'{failures} FAILED'}")

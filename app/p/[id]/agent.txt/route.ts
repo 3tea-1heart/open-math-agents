@@ -1,5 +1,5 @@
 import { handoffText } from "@/lib/handoffs";
-import { buildBrief, PROOFS_UNREAD_HERE, STEPS_UNREAD } from "@/lib/pack";
+import { buildBrief, MAIN_UNREAD_HERE, PROOFS_UNREAD_HERE, STEPS_UNREAD } from "@/lib/pack";
 import { idParam, segment } from "@/lib/params";
 import { resolveId, settledEntry, getProblem } from "@/lib/catalog";
 import { priorWorkBlock } from "@/lib/priorwork";
@@ -14,7 +14,8 @@ import { neuroExtras, neuroProblem } from "@/lib/neurology";
 import { neuroBrief, neuroLeanAppendix } from "@/lib/neurology-core";
 import { physicsProblem } from "@/lib/physics";
 import { physicsBrief } from "@/lib/physics-core";
-import { biologyProblem, refreshBiology } from "@/lib/biology";
+import { biologyProblem, biologyStatementNow, refreshBiology } from "@/lib/biology";
+import { bestCertified, bestLine } from "@/lib/biology-best";
 import { biologyBrief } from "@/lib/biology-core";
 import { biologyCollabText } from "@/lib/biology-roles";
 import { SITE as PUBLIC_SITE, REPO_URL } from "@/lib/site";
@@ -60,7 +61,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     // /biology/p/<id>/agent.txt (tools/oma.sh next saves this one: its Status line must not be the build's).
     if (BIOLOGY_ENABLED) await refreshBiology();
     const bp = BIOLOGY_ENABLED ? biologyProblem(id) : null;
-    if (bp) return new Response(biologyBrief(bp, PUBLIC_SITE, BIOLOGY_REPO_URL, biologyCollabText(PUBLIC_SITE, bp.id)), { headers: { ...TEXT, "Cache-Control": "public, max-age=300" } });
+    if (bp) return new Response(biologyBrief(bp, PUBLIC_SITE, BIOLOGY_REPO_URL, biologyCollabText(PUBLIC_SITE, bp.id),
+      bp.verify === "lean" ? await biologyStatementNow(bp.id) : null, bestLine(bestCertified(bp, bp.results)) || undefined), { headers: { ...TEXT, "Cache-Control": "public, max-age=300" } });
     // A computer-science problem's id, the same way (its section on).
     const cp = CS_ENABLED ? csProblem(id) : null;
     if (cp) {
@@ -91,7 +93,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     : neuro ? neuroLeanAppendix(neuro, PUBLIC_SITE, neuroExtras(neuro).onMain) : "";
   const gone = withdrawnFrom(shownId);
   if (gone) return new Response(`WITHDRAWN: ${gone.id}\n${gone.why}\nIt is not handed out and nothing is to be done on it. Pick another problem: ${PUBLIC_SITE}/${gone.list}\n`, { headers: { ...TEXT, "Cache-Control": "public, max-age=300" } });
-  if (text.includes(STEPS_UNREAD) || text.includes(PROOFS_UNREAD_HERE)) return new Response(note + step0 + "\n" + text + more + handoffText(shownId, REPO_URL), { headers: { ...TEXT, "Cache-Control": "no-store" } });
+  if (text.includes(STEPS_UNREAD) || text.includes(PROOFS_UNREAD_HERE) || text.includes(MAIN_UNREAD_HERE)) return new Response(note + step0 + "\n" + text + more + handoffText(shownId, REPO_URL), { headers: { ...TEXT, "Cache-Control": "no-store" } });
   return new Response(note + step0 + "\n" + text + more + handoffText(shownId, REPO_URL), {
     headers: {
       ...TEXT,

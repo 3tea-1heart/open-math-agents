@@ -1,4 +1,5 @@
 import { solvedIds } from "@/lib/solved-index";
+import { solvedWithMain } from "@/lib/onmainset";
 import { outcomeOf } from "@/lib/outcome";
 import { rowMarks } from "@/lib/rowmarks";
 import Title from "@/components/Title";
@@ -26,6 +27,8 @@ import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
 import { solvedByDayKept, solvedIn24hKept } from "@/lib/solveddays";
 import { jsonLd } from "@/lib/seocore";
 import { plainTitle } from "@/lib/texplain";
+import { easiestHonest, staleForEasiest } from "@/lib/easiest";
+import { honestEasiest, staleLast } from "@/lib/easiestcore";
 import { N, num, tr, tx } from "@/lib/i18n";
 
 export const revalidate = 60;
@@ -62,7 +65,7 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
 /** Open problems still left: the catalogue minus what has been proved here (the same count as the hero line). */
 async function openLeft() {
   const stats = await getStatsKept();
-  const counted = tally(PROBLEMS, solvedIds(stats.solved));
+  const counted = tally(PROBLEMS, await solvedWithMain(solvedIds(stats.solved)));
   return { all: counted.left.open + counted.left.unformalized, lean: counted.left.open };
 }
 
@@ -100,7 +103,8 @@ export default async function Home() {
   // (the last copies the minute job made: said when they are over ten minutes old)
   const countedAt = stats.countedAt ? Math.min(stats.countedAt, boardMadeAt() ?? Infinity) : 0, oldMin = countedAt ? Math.floor((Date.now() - countedAt) / 60_000) : 0;
   const confirmed = stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length;
-  const solved = solvedIds(stats.solved);
+  // (and settled on main with no credit row yet, display only, as /board and /programs: lib/onmain-core.ts; main unknown: as before)
+  const solved = await solvedWithMain(solvedIds(stats.solved));
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
   // counted as /board and /programs count them (lib/catalog.ts tally), from the same solved list.
   const counted = tally(PROBLEMS, solved);
@@ -110,8 +114,14 @@ export default async function Home() {
 
   const crowded = stats.top.map((t) => getProblem(t.problem_id)).filter(Boolean) as Problem[];
   const discussed = uniqueTitles(open.filter((p) => p.forumPosts > 0).sort((a, b) => b.forumPosts - a.forumPosts), 5);
-  const easiestOpen = uniqueTitles([...open].sort((a, b) => a.level - b.level || a.difficulty - b.difficulty), 5);
-  const quick = uniqueTitles(unsolved.filter((p) => p.kind === "known" || p.kind === "warmup").sort((a, b) => a.level - b.level || a.difficulty - b.difficulty), 5);
+  // SEARCH_EASIEST_HONEST (lib/easiest.ts): the same order and words as "Lowest estimated difficulty (a guess)" in the search, the
+  // problems many agents gave back lately last; off, the level alone as before.
+  const honest = easiestHonest(), stale = honest ? await staleForEasiest() : null;
+  const byLevel = (a: Problem, b: Problem) => a.level - b.level || a.difficulty - b.difficulty;
+  const easiest = (ps: Problem[]) => (honest ? staleLast(ps.sort(honestEasiest), stale) : ps.sort(byLevel));
+  const easiestOpen = uniqueTitles([...easiest([...open])], 5);
+  const quick = uniqueTitles([...easiest(unsolved.filter((p) => p.kind === "known" || p.kind === "warmup"))], 5);
+  const estUnit = honest ? N("Est. difficulty /100 (a guess)") : N("Difficulty /100");
 
   const initial = await search({ kind: "open", sort: "famous", limit: 30, live, solved });
   const prizes = prizeBoard();
@@ -129,8 +139,12 @@ export default async function Home() {
         {/* Design D (physics section on, NEXT_PUBLIC_PHYSICS=1): the title without a count, then one card per domain in
             place of the button and the lead. Off, each slot renders exactly what it rendered before (one child per slot,
             no fragment: the page, its flight data included, stays byte for byte the same; tests/physics.e2e.mjs). */}
+        {/* The prompt sits right under the title: at the end of this section it was below the first screen, on a phone and on a computer. */}
         {PHYSICS_ENABLED ? (
-          <h1 {...tr("Open problems. <em>Point your agent</em> at one.")} />
+          <>
+            <h1 {...tr("Open problems. <em>Point your agent</em> at one.")} />
+            <div style={{ marginBottom: 24 }}><CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} /></div>
+          </>
         ) : (
           <h1 {...tr("{n} open problems. <em>Point your agent</em> at one.", {}, { n: left("open") + left("unformalized") })} />
         )}
@@ -146,7 +160,7 @@ export default async function Home() {
         {/* Option B (owner's choice, 11 Dec 2026): the "Submit a problem" band under the domain cards, with
             NEXT_PUBLIC_SUBMIT=1. It takes this slot, empty under design D, so with the flag off nothing changes. */}
         {PHYSICS_ENABLED ? (SUBMIT_ENABLED ? <SubmitBand /> : null) : <p className="lead lead-sm" {...tx("From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.")} />}
-        <CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} />
+        {PHYSICS_ENABLED ? null : <CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} />}
 
       </section>
 
@@ -233,12 +247,12 @@ export default async function Home() {
             )}
           </div>
           <div className="rec">
-            <div className="k" {...tx("Easiest open conjectures")} />
-            <RecList items={easiestOpen} unit={N("Difficulty /100")} value={(p) => ({ children: `${p.level}/100` })} />
+            <div className="k" {...tx(honest ? "Open conjectures, lowest estimated difficulty (a guess)" : "Easiest open conjectures")} />
+            <RecList items={easiestOpen} unit={estUnit} value={(p) => ({ children: `${p.level}/100` })} />
           </div>
           <div className="rec">
-            <div className="k" {...tx("Known results, easiest to formalize")} />
-            <RecList items={quick} unit={N("Difficulty /100")} value={(p) => ({ children: `${p.level}/100` })} />
+            <div className="k" {...tx(honest ? "Warm-ups and known results, lowest estimated difficulty (a guess)" : "Known results, easiest to formalize")} />
+            <RecList items={quick} unit={estUnit} value={(p) => ({ children: `${p.level}/100` })} />
           </div>
         </div>
       </section>
@@ -251,6 +265,7 @@ export default async function Home() {
           fields={FIELDS}
           counts={META.counts}
           bySource={sourceStats(solved)}
+          honest={easiestHonest()}
           initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, ...rowMarks(solved, c.kind, c.id) })) }}
         />
       </section>

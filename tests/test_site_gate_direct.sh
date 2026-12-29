@@ -2,6 +2,8 @@
 # Offline gate regression tests: real plan/pre-claim/routing code, local git fixtures, no sockets or PyYAML.
 # SITE_GATE_TEST_ROOT may name a baseline source tree for a before/after comparison.
 set -uo pipefail
+# (tools/batch_lib.sh, for functions taken here out of the tools alone; its own test: tests/test_git_read.sh)
+git_read() { "$@"; }; git_read_env() { "$@"; }; export -f git_read git_read_env
 here=${SITE_GATE_TEST_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
 fx=$(mktemp -d); trap 'rm -rf "$fx"' EXIT
 FAILS=0
@@ -31,7 +33,7 @@ batch = (root / 'tools/site_batch.sh').read_text()
 start = batch.index('    # (.github/publisher-lanes on main, read again before every push')
 end = batch.index('    # only what this claim still holds may land', start)
 (out / 'route.sh').write_text('for turn in 1; do\n' + batch[start:end] + '\ndone\n')
-for name in ['lane_stopped', 'land_finish', 'keep_place', 'reserve_landed', 'land_recheck_on', 'land_recheck', 'lr_failed']:
+for name in ['lane_stopped', 'land_finish', 'keep_place', 'reserve_landed', 'land_recheck_on', 'land_recheck', 'lr_failed', 'ax_tag_ok']:
     (out / (name + '.sh')).write_text(re.search(r'^' + name + r'\(\) \{.*?^}', batch, re.M | re.S)[0] + '\n')
 # (the already-proved recheck's switch blob and counters, as the script sets them before its functions: off here, no
 # .github/site-land-recheck on this main)
@@ -132,7 +134,7 @@ worker() (
   err_wait=0; adm_grace=0; min_queued=1; low_since=0; idle_exit=0
   list_at=$(date +%s); list_every=30; list_checked=$list_at; SITE_OPEN_QUEUE=$fx/list
   why=time
-  log() { :; }; ax_back() { :; }; ax_claim() { :; }
+  log() { :; }; ax_back() { :; }; ax_behind() { :; }; ax_claim() { :; }
   publisher_store_secret() { echo store >> "$fx/pre.calls"; [[ ${TEST_STORE:-1} == 1 ]]; }
   lane_cli() { echo admission >> "$fx/pre.calls"; echo "${TEST_ADMISSION:-open}"; }
   source "$fx/pre.sh"
@@ -210,7 +212,7 @@ landing() (
   worker_control "$ON" "$ON"; SITE_GATE_DIRECT=1 worker
   [[ $(cat "$fx/pre.result") == '0 time' ]] || return 1
   source "$here/tools/batch_lib.sh"
-  for fn in lane_stopped land_finish keep_place reserve_landed land_recheck_on land_recheck lr_failed recheck; do source "$fx/$fn.sh"; done
+  for fn in lane_stopped land_finish keep_place reserve_landed land_recheck_on land_recheck lr_failed recheck ax_tag_ok; do source "$fx/$fn.sh"; done
   WS=$fx/origin; ROOT=$WS; BC=$fx/landing; G=(git -C "$WS"); auth=()
   mkdir -p "$BC"; : > "$fx/push.calls"
   LIVE=$(git -C "$WS" rev-parse HEAD)

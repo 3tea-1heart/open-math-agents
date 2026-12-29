@@ -18,20 +18,17 @@ theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R5_H3_R1.
   have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
   have h2pi0 : (2 * (Real.pi : ℂ)) ≠ 0 :=
     mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
-  have hpow1_cont : Continuous (fun z : ℂ => (N : ℂ) ^ (z / 2)) := by
-    have heq : (fun z : ℂ => (N : ℂ) ^ (z / 2)) =
-        fun z : ℂ => Complex.exp (Complex.log (N : ℂ) * (z / 2)) := by
+  have cpow_cont (a : ℂ) (ha : a ≠ 0) : Continuous (fun z : ℂ => a ^ z) := by
+    have heq : (fun z : ℂ => a ^ z) =
+        fun z : ℂ => Complex.exp (Complex.log a * z) := by
       funext z
-      exact Complex.cpow_def_of_ne_zero hN0 (z / 2)
+      exact Complex.cpow_def_of_ne_zero ha z
     rw [heq]
-    exact Complex.continuous_exp.comp (continuous_const.mul (continuous_id.div_const 2))
-  have hpow2_cont : Continuous (fun z : ℂ => (2 * (Real.pi : ℂ)) ^ (-z)) := by
-    have heq : (fun z : ℂ => (2 * (Real.pi : ℂ)) ^ (-z)) =
-        fun z : ℂ => Complex.exp (Complex.log (2 * (Real.pi : ℂ)) * (-z)) := by
-      funext z
-      exact Complex.cpow_def_of_ne_zero h2pi0 (-z)
-    rw [heq]
-    exact Complex.continuous_exp.comp (continuous_const.mul continuous_neg)
+    exact Complex.continuous_exp.comp (continuous_const.mul continuous_id)
+  have hpow1_cont : Continuous (fun z : ℂ => (N : ℂ) ^ (z / 2)) :=
+    (cpow_cont (N : ℂ) hN0).comp (continuous_id.div_const 2)
+  have hpow2_cont : Continuous (fun z : ℂ => (2 * (Real.pi : ℂ)) ^ (-z)) :=
+    (cpow_cont (2 * (Real.pi : ℂ)) h2pi0).comp continuous_neg
   have hγ_cont : ContinuousAt γ 1 :=
     (hpow1_cont.continuousAt.mul hpow2_cont.continuousAt).mul
       Complex.differentiableAt_Gamma_one.continuousAt
@@ -39,12 +36,10 @@ theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R5_H3_R1.
     dsimp only [γ]
     rw [Complex.cpow_def_of_ne_zero hN0, Complex.cpow_def_of_ne_zero h2pi0, Complex.Gamma_one]
     exact mul_ne_zero (mul_ne_zero (Complex.exp_ne_zero _) (Complex.exp_ne_zero _)) one_ne_zero
-  have hsub_cont : ContinuousAt (fun z : ℂ => (2 : ℂ) - z) 1 :=
-    continuousAt_const.sub continuousAt_id
   have hγ_ref_cont : ContinuousAt (fun z : ℂ => γ (2 - z)) 1 := by
     have h1 : (2 : ℂ) - 1 = 1 := by norm_num
     have hc : ContinuousAt γ ((2 : ℂ) - 1) := by rwa [h1]
-    exact hc.comp hsub_cont
+    exact hc.comp (continuousAt_const.sub continuousAt_id)
   have hw_cont : ContinuousAt w 1 :=
     continuousAt_const.mul (hγ_ref_cont.div hγ_cont hγ_ne)
   have hw1 : w 1 = ε := by

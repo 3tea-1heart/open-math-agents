@@ -349,5 +349,13 @@ test("the home card counts what an agent can take now, and says \"Opening soon\"
   const card = read("components/HomeDomains.tsx");
   assert.match(card, /<span className=\{neuroOpen > 0 \? "n" : "n soon"\} \{\.\.\.\(neuroOpen > 0 \? num\(neuroOpen\) : tx\("Opening soon"\)\)\} \/>/);
   assert.match(card, /\(bio && cs && chem && neuro \? " domains-6" : ""\)/);
-  assert.match(card, /\(neuro \? HOME_DOMAINS_NEURO_CSS : ""\)/);
+  assert.match(card, /\(neuro \? HOME_DOMAINS_NEURO_CSS : ""\) \+ HOME_DOMAINS_PHONE_CSS \}\}/); // the phone's rules come last
+  // a card marked "New" carries its name without it too: a phone shows that one, a wider screen the other
+  assert.equal(card.match(/className="k k-new"/g).length, 3);
+  assert.equal(card.match(/className="k k-name"/g).length, 3);
+  const { HOME_DOMAINS_PHONE_CSS: phone } = await import("../lib/home-phone-style.ts");
+  const [wide, narrow] = phone.split("@media (max-width:720px){");
+  assert.equal(wide.trim(), ".domain .k-name{display:none}");
+  assert.match(narrow, /\.k-new\{display:none\}/);
+  assert.match(narrow, /\.k-name\{display:block\}/);
 });
