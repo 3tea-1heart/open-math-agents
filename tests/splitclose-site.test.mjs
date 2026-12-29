@@ -16,8 +16,10 @@ const STUBS = {
   "@/lib/catalog": "export const getProblem = (id) => (id.includes('.R') ? undefined : { id, kind: 'open', difficulty: 30 }); export const settledEntry = () => null, SETTLED = [], PROBLEMS = [];",
   "@/lib/withdrawn": "export const withdrawnFrom = () => { if (globalThis.__rulesFail) throw new Error('rules fail'); return null; };",
   "@/lib/i18n": "export const tr = () => null, N = (s) => s;",
-  "@/lib/site": "export const REPO = 'example/demo', REPO_URL = 'https://github.com/example/demo';",
+  "@/lib/site": "export const SITE = 'https://example.org', REPO = 'example/demo', REPO_URL = 'https://github.com/example/demo';",
   "@/data/split_approved.json": "export default { get entries() { return globalThis.__approved; } };",
+  "@/lib/ownergate": "export const ownerDashOn = () => true, ownerGate = async () => true;", // (its own test: tests/ownerdash.test.mjs)
+  "@/lib/opsstatus": "export const opsView = async () => ({ sample: null, hours: [], days: {} });",
   "@/lib/submitenv": "export const submitStore = () => globalThis.__store;",
 };
 registerHooks({
@@ -39,7 +41,7 @@ globalThis.__env = {
   LIVE_COPY: "1", PROFILE_COPIES: "1",
   SUBMISSIONS: { prepare: (q) => ({ bind: (...a) => ({
     run: async () => { assert.match(q, /ops_state/); if (d1Down) throw new Error("D1 is down"); written.push(a); },
-    first: async () => { assert.match(q, /ops_state/); if (d1Down) throw new Error("D1 is down"); return written.length ? { v: written.at(-1)[1] } : null; },
+    first: async () => { assert.match(q, /ops_state/); if (d1Down) throw new Error("D1 is down"); const row = written.findLast(([k]) => k === a[0]); return row ? { v: row[1] } : null; },
   }) }) },
   ASSETS: { fetch: async () => (shards ? Response.json({ v: 1, from: "2026-12-01", upTo: "2026-12-28", e: {}, red: {} }) : new Response("", { status: 404 })) },
   DESK_KV: {
@@ -298,6 +300,37 @@ test("once the database records the closing itself, its row is the one shown", a
   assert.deepEqual(list().closed, []);
 });
 
+test("the owner's page says beside a closing, approved or not, that the desk no longer hands the problem out; the job's list does not", async () => {
+  const entries = (await import("@/data/settled_elsewhere/not_handed_out/list.json")).default.entries, [id, { kind }] = Object.entries(entries).find(([x]) => !x.includes(".R"));
+  let n = 0;
+  const own = () => import(`../lib/ownerdash.ts?split=own${++n}`), c = (x, steps = []) => ({ id: x, split: `${x}.R1`, steps: steps.map((s) => ({ id: s })) });
+  assert.deepEqual(await (await own()).stopRemarks({ closed: [c(id), c("demo-5", ["demo-5.R1.H1"])], held: [c(`${id}.R2.H1`), c("demo-7", [`${id}.R1.H2`])] }),
+    { [`${id}.R1`]: `stopped:${kind}`, [`${id}.R2.H1.R1`]: `stopped:${kind}`, "demo-7.R1": `stopped:${kind}` });
+  // (the same problem listed twice: said beside the other one too)
+  const [a, b] = (await import("@/data/twins.json")).default.pairs[0], had = entries[a];
+  entries[a] = { kind: "settled", sources: [] };
+  try { assert.equal((await (await own()).stopRemarks({ closed: [], held: [c(b)] }))[`${b}.R1`], "stopped:settled"); }
+  finally { if (had) entries[a] = had; else delete entries[a]; }
+  const plain = (await cron("on"), await later()), made = list(), page = async () => (await (await own()).ownerDash("", now)).text();
+  assert.doesNotMatch(await page(), /stopped:|n'a pas pu être lue/);
+  try {
+    // (the approved closing of the job, then the same one with nobody's approval: every stored copy and the list are what they were)
+    entries["demo-5"] = { kind: "known", sources: [] };
+    again();
+    assert.deepEqual((await cron("on"), await later()), plain);
+    assert.deepEqual([list().closed, list().held], [made.closed, []]);
+    assert.match(await page(), /Approuvés : 1<[^]*stopped:known : le bureau[^]*Retenus : 0</);
+    globalThis.__approved = [];
+    await later();
+    assert.deepEqual([list().closed, list().held.map((h) => [h.id, h.why])], [[], [["demo-5", "to_check"]]]);
+    assert.doesNotMatch(JSON.stringify(list()), /stopped/);
+    assert.match(await page(), /Approuvés : 0<[^]*Retenus : 1<[^]*stopped:known : le bureau/);
+    // (a statement that nobody has read yet is no remark)
+    entries["demo-5"] = { kind: "unread", sources: [] };
+    assert.doesNotMatch(await page(), /stopped:/);
+  } finally { delete entries["demo-5"]; }
+});
+
 test("the owner's page: no section when off, the problems and the reasons in French, names escaped", async () => {
   const { pageHtml } = await import("../lib/ownerpage.ts"), { readSplitList } = await import("../lib/splitlist.ts");
   const dash = { now, sample: null, hours: [], trail: [], parts: {}, unset: [] };
@@ -306,11 +339,12 @@ test("the owner's page: no section when off, the problems and the reasons in Fre
   const step = (id, from) => ({ id, handle: "<b>", from }), at = "2026-12-27T00:00:00Z";
   const back = { by: "dave", pr: "", at, made: at, steps: [] };
   const l = { at: now, tried: now, mode: "list", more: 3, closed: [{ id: "demo-5", split: "demo-5.R1", by: "dave", pr: "", at, steps: [step("demo-5.R1.H1", "db"), step("demo-5.R1.H2", "ledger")] }, { id: "demo-6.R1.H1", split: "demo-6.R1.H1.R2", by: "eve", pr: "", at, steps: [] }],
-    held: [{ ...back, id: "demo-8", split: "demo-8.R2", why: "reported", report: { id: "demo-8.R2.H1", url: "https://example.org/<i>" } }, { ...back, id: "demo-9", split: "demo-9.R1", why: "stopped:known" }, { ...back, id: "demo-7", split: "demo-7.R3", why: "to_check", warnings: [{ what: "adapted", files: ["reductions/demo-7.R3.lean"], n: 4 }, { what: "dates_old" }] }] };
-  const html = pageHtml({ ...dash, splits: readSplitList(JSON.stringify(l)) }, "x");
-  for (const w of ["Approuvés : 1", "Retenus : 3", "à vérifier par une personne", "data/split_approved.json", "reductions/demo-7.R3.lean et 3 autres : dit être adapté", "dates des énoncés pas à jour", "href=\"/p/demo-5\"", "R1, de @dave", "H1 : @&#60;b&#62; (base)", "(registre)", "signalé résolu ailleurs : demo-8.R2.H1, https://example.org/&#60;i&#62;", "data/elsewhere_cleared.json", "mainteneur", "stopped:known", "Étapes approuvées : 1", "3 autres lignes", "encore ouverts"]) assert.ok(html.includes(w), w);
+    held: [{ ...back, id: "demo-8", split: "demo-8.R2", why: "reported", report: { id: "demo-8.R2.H1", url: "https://example.org/<i>" } }, { ...back, id: "demo-9", split: "demo-9.R1", why: "claimed" }, { ...back, id: "demo-7", split: "demo-7.R3", why: "to_check", warnings: [{ what: "adapted", files: ["reductions/demo-7.R3.lean"], n: 4 }, { what: "dates_old" }] }] };
+  const html = pageHtml({ ...dash, splits: readSplitList(JSON.stringify(l)), stops: { "demo-5.R1": "stopped:doubt", "demo-9.R1": "stopped:known" } }, "x");
+  for (const w of ["Approuvés : 1", "Retenus : 3", "à vérifier par une personne", "data/split_approved.json", "reductions/demo-7.R3.lean et 3 autres : dit être adapté", "dates des énoncés pas à jour", "href=\"/p/demo-5\"", "R1, de @dave", "H1 : @&#60;b&#62; (base)", "(registre)", "signalé résolu ailleurs : demo-8.R2.H1, https://example.org/&#60;i&#62;", "data/elsewhere_cleared.json", "mainteneur", "stopped:known : le bureau ne distribue plus ce problème (réponse déjà connue)", "stopped:doubt : ", "Étapes approuvées : 1", "3 autres lignes", "encore ouverts"]) assert.ok(html.includes(w), w);
   assert.ok(pageHtml({ ...dash, splits: { ...l, mode: "on" } }, "x").includes("résolus, avec 0 point, ceux qui sont approuvés"));
-  assert.doesNotMatch(html, /Au dernier passage/);
+  assert.doesNotMatch(html, /Au dernier passage|n'a pas pu être lue/);
+  assert.match(pageHtml({ ...dash, splits: l, stops: null }, "x"), /ne distribue plus n'a pas pu être lue/);
   assert.match(pageHtml({ ...dash, splits: { ...l, held: [], tried: now, unread: "reports_unread" } }, "x"), /Au dernier passage \(à l'instant\), la liste des signalements n&#39;a pas pu être lue : rien de nouveau n'est fermé/);
   assert.equal(readSplitList("{"), null);
   assert.equal(readSplitList(null), null);

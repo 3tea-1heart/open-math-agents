@@ -86,12 +86,24 @@ test("the one of the four that is reported solved elsewhere is held back until t
 
 test("each reason to hold a problem back", () => {
   const flagged = Object.keys(JSON.parse(readFileSync(new URL("content/open_review.json", root), "utf8")).flagged)[0];
-  const stopped = JSON.parse(readFileSync(new URL("data/settled_elsewhere/not_handed_out/list.json", root), "utf8")).entries, [stop, { kind }] = Object.entries(stopped).find(([id]) => !id.includes(".R"));
-  catalogue("demo-1", flagged, stop, { id: "gone-1", retired: true }, { id: "claim-1", claim: { date: "2026-12-01" } }, "demo-7", "demo-7-c2", "withdrawn-1");
+  catalogue("demo-1", flagged, { id: "gone-1", retired: true }, { id: "claim-1", claim: { date: "2026-12-01" } }, "demo-7", "demo-7-c2", "withdrawn-1");
   const why = whyHeld({ "far-1": OTHER }, {});
   const of = (id) => { const r = run({ db: [row(`${id}.R1.H1`)], extra: [row(`${id}.R1.H2`, 2)], steps: split(`${id}.R1`) }, why); return r.closed.length ? "closed" : r.held[0]?.why; };
-  assert.deepEqual([of("demo-1"), of(flagged), of(stop), of("gone-1"), of("nowhere-1"), of("claim-1"), of("demo-7"), of("demo-7-c2"), of("withdrawn-1")],
-    ["closed", "under_review", `stopped:${kind}`, "not_listed", "not_listed", "claimed", "superseded", "closed", "withdrawn"]);
+  assert.deepEqual([of("demo-1"), of(flagged), of("gone-1"), of("nowhere-1"), of("claim-1"), of("demo-7"), of("demo-7-c2"), of("withdrawn-1")],
+    ["closed", "under_review", "not_listed", "not_listed", "claimed", "superseded", "closed", "withdrawn"]);
+});
+
+test("a problem the desk no longer hands out is decided as any other: held until it is approved, closed then, whatever its line says", () => {
+  const list = JSON.parse(readFileSync(new URL("data/settled_elsewhere/not_handed_out/list.json", root), "utf8")).entries, kinds = [...new Set(Object.values(list).map((e) => e.kind))];
+  // (of each kind, one that nothing else speaks against)
+  const some = kinds.map((k) => Object.keys(list).find((id) => { if (list[id].kind !== k || id.includes(".R")) return false; catalogue(id); return !whyHeld({}, {})(id); }));
+  assert.ok(kinds.length > 3 && some.every(Boolean), String(kinds));
+  for (const id of some) {
+    catalogue(id);
+    const t = { db: [row(`${id}.R1.H1`)], extra: [row(`${id}.R1.H2`, 2)], steps: split(`${id}.R1`) }, of = (entries) => { const r = run(t, whyHeld({}, {}), () => null, approvals({ entries })); return [ids(r.closed), r.held.map((h) => h.why)]; };
+    assert.deepEqual(of([]), [[], ["to_check"]]);
+    assert.deepEqual(of([{ problem: id, reduction: `${id}.R1`, date: "2026-12-29", by: "maintainer" }]), [[id], []]);
+  }
 });
 
 test("a held step, or a step of a held problem: nothing above it closes", () => {

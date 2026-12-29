@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { opsView } from "@/lib/opsstatus";
 import type { Sample } from "@/lib/opsstatus-core";
 import type { D1Like } from "@/lib/submitstore";
-import { readSplitList, SPLITS } from "@/lib/splitlist";
+import { readSplitList, SPLITS, type SplitList } from "@/lib/splitlist";
 import { ownerDashOn, ownerGate } from "@/lib/ownergate";
 import { KEYS, addPoint, pointOf, queryOf, readAnswer, specs, type Key, type Part, type Parts, type Point } from "@/lib/ownerfigures";
 import { pageHtml, type Dash } from "@/lib/ownerpage";
@@ -76,6 +76,17 @@ async function figures(db: D1Like | undefined, now: number): Promise<{ parts: Pa
   return { parts, unset };
 }
 
+/** Beside each closing of that list (by its reduction): "stopped:<kind>" when the desk no longer hands out the problem, one above it, its twin or a
+ * step. Not "unread": nobody has read that statement yet, and nothing is said against it. Read here only, when the page is made: it approves and
+ * holds nothing, and what decides a closing, points or credit never reads it (tests/desk-handout-stop.test.mjs). */
+export async function stopRemarks(l: Pick<SplitList, "closed" | "held">): Promise<Record<string, string>> {
+  const [{ handoutStop }, { lineage }] = await Promise.all([import("@/lib/handoutstop"), import("@/lib/settled")]);
+  return Object.fromEntries([...l.closed, ...l.held].flatMap((c) => {
+    const kind = [c.id, ...lineage(c.id), ...c.steps.map((s) => s.id)].map((id) => handoutStop(id)?.kind).find((k) => k && k !== "unread");
+    return kind ? [[c.split, `stopped:${kind}`]] : [];
+  }));
+}
+
 async function read(now: number): Promise<Dash> {
   const db = bindings().SUBMISSIONS;
   // (each source on its own: one that fails is said on the page, the others are shown)
@@ -90,8 +101,9 @@ async function read(now: number): Promise<Dash> {
     // (SPLIT_CLOSE, lib/splitclose.ts: the minute job's last list)
     split ? none(async () => readSplitList((await db?.prepare("SELECT v FROM ops_state WHERE k = ?1").bind(SPLITS).first<{ v: string }>())?.v)) : null,
   ]);
+  const list = splits?.v, stops = list ? (await none(() => stopRemarks(list))).v : undefined;
   // (LANDABLE_COUNT, as lib/opsstatus.ts landableOn reads it: the queue's tile of files that can still land, lib/landable.ts)
-  return { now, landable: on(bindings().LANDABLE_COUNT), sample: view.v?.sample ?? null, hours: view.v?.hours ?? [], trail: trail.v ?? [], parts: cf.v?.parts ?? {}, unset: cf.v?.unset ?? access().unset, supabase: supabase.v, ...(split ? { splits: splits?.v ?? null } : {}), dbDown: !db || !view.ok || !trail.ok || !cf.ok };
+  return { now, landable: on(bindings().LANDABLE_COUNT), sample: view.v?.sample ?? null, hours: view.v?.hours ?? [], trail: trail.v ?? [], parts: cf.v?.parts ?? {}, unset: cf.v?.unset ?? access().unset, supabase: supabase.v, ...(split ? { splits: splits?.v ?? null, stops } : {}), dbDown: !db || !view.ok || !trail.ok || !cf.ok };
 }
 
 /** null: not the owner (or switched off), and nothing more is said. */

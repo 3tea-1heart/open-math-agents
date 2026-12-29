@@ -13,6 +13,7 @@ export type Dash = {
   /** Dollars a month, from the private database. */ supabase?: number | null;
   /** LANDABLE_COUNT is "1": the queue also shows the files that can still land (lib/landable.ts), or "inconnu". */ landable?: boolean;
   /** SPLIT_CLOSE is "list" or "on": the problems complete only over both records together (lib/splitclose.ts); null: no list yet. */ splits?: SplitList | null;
+  /** For that list, by reduction: "stopped:<kind>", the desk no longer hands the problem out; null: could not be read. */ stops?: Record<string, string> | null;
   /** The site's own database did not answer. */ dbDown?: boolean; /** Said on the page itself: made-up figures. */ demo?: boolean;
 };
 
@@ -163,6 +164,9 @@ const WARN: Record<string, string> = {
   adapted: "dit être adapté d'un travail extérieur", not_read: "pas lu en entier", missing: "n'est pas sur main", below_unknown: "une étape a été fermée par la base ou le registre et son découpage n'a pas été trouvé",
   dates_old: "dates des énoncés pas à jour : un changement récent ne se verrait pas", dates_unread: "dates des énoncés non lues", not_looked: "fichiers non regardés",
 };
+const STOPPED: Record<string, string> = {
+  settled: "résolu ailleurs", announced: "une preuve Lean a été rendue publique ailleurs", published: "théorème déjà publié", known: "réponse déjà connue", doubt: "l'énoncé Lean ne dit peut-être pas ce que demande le problème",
+};
 const UNREAD: Record<string, string> = {
   approvals_unread: "le fichier des approbations n'a pas pu être lu",
   reports_unread: "la liste des signalements n'a pas pu être lue", main_unread: "la liste des fichiers de main n'a pas pu être lue", history_unread: "les dates des énoncés n'ont pas pu être lues", too_many_rounds: "trop de découpages à regarder en une fois",
@@ -175,13 +179,15 @@ function splits(d: Dash): string {
   const l = d.splits, day = (at: string) => dayName(at.slice(0, 10)), step = (id: string) => /\.R\d{1,2}\.H[1-4]$/.test(id);
   if (!l) return `<section><h2>Problèmes complets non fermés</h2><p class="s">Pas encore de liste : elle est faite avec la liste des preuves, toutes les deux minutes environ.</p></section>`;
   const main = l.closed.filter((c) => !step(c.id)), below = l.closed.filter((c) => step(c.id));
-  const warn = (h: (typeof l.held)[number]) => (h.warnings ?? []).map((w) => `${w.files?.length ? `${w.files.map(esc).join(", ")}${(w.n ?? 0) > w.files.length ? ` et ${int(w.n! - w.files.length)} autres` : ""} : ` : ""}${esc(WARN[w.what] ?? w.what)}`).join("<br>");
+  const stop = (c: { split: string }) => { const s = d.stops?.[c.split]; return s ? [`${esc(s)} : le bureau ne distribue plus ce problème (${esc(STOPPED[s.slice(8)] ?? "raison sur sa page")})`] : []; };
+  const warn = (h: (typeof l.held)[number]) => stop(h).concat((h.warnings ?? []).map((w) => `${w.files?.length ? `${w.files.map(esc).join(", ")}${(w.n ?? 0) > w.files.length ? ` et ${int(w.n! - w.files.length)} autres` : ""} : ` : ""}${esc(WARN[w.what] ?? w.what)}`)).join("<br>");
   const back = (hs: typeof l.held) => table(["Problème ou étape", "Découpage", "Pourquoi", "Avertissements", "Dernière étape"], hs.map((h) => [problem(h.id), `${esc(h.split.slice(h.id.length + 1))}, de @${esc(h.by)}`, `${esc(HELD[h.why] ?? h.why)}${h.report ? ` : ${h.report.id === h.id ? "" : `${esc(h.report.id)}, `}${esc(h.report.url)}` : ""}`, warn(h), day(h.at)]), true);
   const kept = l.held.filter((h) => !step(h.id)), inside = l.held.filter((h) => step(h.id));
-  const rows = (cs: typeof l.closed) => cs.map((c) => [problem(c.id), `${esc(c.split.slice(c.id.length + 1))}, de @${esc(c.by)}`, c.steps.map((s) => `${esc(s.id.slice(c.split.length + 1))} : @${esc(s.handle)} (${FROM[s.from]})`).join("<br>"), day(c.at)]);
-  const head = ["Problème", "Découpage", "Étapes prouvées", "Dernière étape"];
+  const rows = (cs: typeof l.closed) => cs.map((c) => [problem(c.id), `${esc(c.split.slice(c.id.length + 1))}, de @${esc(c.by)}`, c.steps.map((s) => `${esc(s.id.slice(c.split.length + 1))} : @${esc(s.handle)} (${FROM[s.from]})`).join("<br>"), stop(c).join(""), day(c.at)]);
+  const head = ["Problème", "Découpage", "Étapes prouvées", "Avertissements", "Dernière étape"];
   return `<section><h2>Problèmes complets non fermés</h2><p class="s">Toutes les étapes sont prouvées, mais une partie est dans la base et l'autre seulement dans le registre des merges : aucun des deux ne ferme le problème. ${l.mode === "on" ? "Le site montre résolus, avec 0 point, ceux qui sont approuvés, et eux seuls." : "Le site les montre encore ouverts."} ${l.at ? `Liste faite ${ago(d.now - l.at)}.` : "Aucune liste complète pour le moment."}</p>${l.unread ? `
-<p class="call">Au dernier passage (${ago(d.now - l.tried)}), ${esc(UNREAD[l.unread] ?? l.unread)} : rien de nouveau n'est fermé, les fermetures d'avant restent.</p>` : ""}
+<p class="call">Au dernier passage (${ago(d.now - l.tried)}), ${esc(UNREAD[l.unread] ?? l.unread)} : rien de nouveau n'est fermé, les fermetures d'avant restent.</p>` : ""}${d.stops === null ? `
+<p class="call">La liste des problèmes que le bureau ne distribue plus n'a pas pu être lue : aucun avertissement « stopped » n'est montré.</p>` : ""}
 <h3>Approuvés : ${int(main.length)}</h3>${table(head, rows(main), true)}
 <h3>Retenus : ${int(kept.length)}</h3>${back(kept)}${l.held.some((h) => h.why === "to_check") ? `<p class="s"><b>À vérifier par une personne :</b> lire l'énoncé Lean, le découpage et les preuves, puis ajouter sur main une ligne dans <code>data/split_approved.json</code> avec le problème (<code>problem</code>), ce découpage exact (<code>reduction</code>), la date (<code>date</code>) et qui a vérifié (<code>by</code>). Chaque étape retenue au-dessous demande aussi sa ligne ; une fermeture par un autre découpage en demande une nouvelle. Les avertissements aident à vérifier : ils n'approuvent et ne retiennent rien. Les fichiers sous une étape déjà fermée par la base ou le registre sont suivis, mais pas les dates de leurs énoncés.</p>` : ""}${l.held.some((h) => h.why === "reported") ? `<p class="s"><b>Signalé résolu ailleurs :</b> tout agent peut envoyer un tel signalement, et il retient le problème jusqu'à ce qu'un mainteneur le juge, par un commit sur main puis un déploiement. Faux : une entrée dans <code>data/elsewhere_cleared.json</code> avec la raison, la date et le lien jugé (<code>urls</code>) ; un autre lien envoyé plus tard le retient de nouveau. Juste : une fiche dans <code>data/settled_elsewhere/</code>, et le problème reste retenu.</p>` : ""}
 ${below.length + inside.length ? more(`<h3>Étapes approuvées : ${int(below.length)}</h3>${table(head, rows(below), true)}<h3>Étapes retenues : ${int(inside.length)}</h3>${back(inside)}`) : ""}${l.more ? `<p class="s">${int(l.more)} autres lignes ne sont pas montrées.</p>` : ""}</section>`;
