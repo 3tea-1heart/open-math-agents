@@ -60,51 +60,17 @@ theorem exists_gf : ∃ S A, IsGF S A := by
   refine ⟨S, B * (2 * (1 - X))⁻¹, hS', hS0, ?_⟩
   linear_combination (X ^ 2 * B) * hinv - hB
 
-theorem one_sub_X_ne : (1 - X : PowerSeries ℚ) ≠ 0 := by
-  intro h
-  have e := congrArg constantCoeff h
-  norm_num [map_sub, constantCoeff_X, constantCoeff_one, map_zero] at e
-
-theorem quad (S0 A : PowerSeries ℚ) (h : IsGF S0 A) : (X * (X * (1 - X))) * A ^ 2 + (-1 + X + X ^ 2) * A + (1) = 0 := by
-  obtain ⟨hS, _, hA⟩ := h
-  have h2 : (2 * (2 * X ^ 2 * (1 - X))) * ((X * (X * (1 - X))) * A ^ 2 + (-1 + X + X ^ 2) * A + (1)) = 0 := by
-    linear_combination hS + (2 * X ^ 2 * (1 - X) * A - (1 - X - X ^ 2) - S0) * hA
-  have hne : (2 * (2 * X ^ 2 * (1 - X)) : PowerSeries ℚ) ≠ 0 :=
-    mul_ne_zero two_ne (mul_ne_zero (mul_ne_zero two_ne (pow_ne_zero _ X_ne_zero)) one_sub_X_ne)
-  exact (mul_eq_zero.mp h2).resolve_left hne
-
 theorem ode (S0 A : PowerSeries ℚ) (h : IsGF S0 A) : (X - 3 * X ^ 2 - 3 * X ^ 3 + 11 * X ^ 4 - 5 * X ^ 5 - X ^ 6) * d⁄dX ℚ A + (2 - 6 * X + 13 * X ^ 3 - 9 * X ^ 4 - X ^ 5) * A = 2 - 3 * X + 3 * X ^ 2 - X ^ 3 := by
-  set S : PowerSeries ℚ := 2 * (X * (X * (1 - X))) * A + (-1 + X + X ^ 2) with hSdef
-  have hS : S ^ 2 = (-1 + X + X ^ 2) ^ 2 - 4 * (X * (X * (1 - X))) * (1) := by
-    rw [hSdef]; linear_combination (4 * (X * (X * (1 - X)))) * quad S0 A h
-  have hA : 2 * (X * (X * (1 - X))) * A = -(-1 + X + X ^ 2) + S := by rw [hSdef]; ring
-  have hdD : d⁄dX ℚ ((-1 + X + X ^ 2) ^ 2 - 4 * (X * (X * (1 - X))) * (1)) = -2 - 10 * X + 18 * X ^ 2 + 4 * X ^ 3 := by
-    simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> push_cast <;> ring
-  have hda : d⁄dX ℚ (2 * (X * (X * (1 - X)))) = 4 * X - 6 * X ^ 2 := by
-    simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> push_cast <;> ring
-  have hdb : d⁄dX ℚ (-1 + X + X ^ 2) = 1 + 2 * X := by
-    simp [nC, Derivation.leibniz] <;> simp only [map_ofNat] <;> push_cast <;> ring
-  have h1 : 2 * S * d⁄dX ℚ S = -2 - 10 * X + 18 * X ^ 2 + 4 * X ^ 3 := by
-    have := congrArg (d⁄dX ℚ) hS
-    rw [derivative_pow, hdD] at this
-    rw [← this]; push_cast; ring
-  have E1 : (4 * X - 6 * X ^ 2) * A + 2 * (X * (X * (1 - X))) * d⁄dX ℚ A = -(1 + 2 * X) + d⁄dX ℚ S := by
-    have := congrArg (d⁄dX ℚ) hA
-    rw [Derivation.leibniz, map_add, map_neg, hda, hdb, smul_eq_mul, smul_eq_mul] at this
-    linear_combination this
-  have E2 : 2 * ((-1 + X + X ^ 2) ^ 2 - 4 * (X * (X * (1 - X))) * (1)) * d⁄dX ℚ S = (-2 - 10 * X + 18 * X ^ 2 + 4 * X ^ 3) * S := by
-    linear_combination (-2 * d⁄dX ℚ S) * hS + S * h1
-  -- The leading coefficient in the desired equation is X * (1-X) times the discriminant.
-  have key : (4 * X) *
-      ((X - 3 * X ^ 2 - 3 * X ^ 3 + 11 * X ^ 4 - 5 * X ^ 5 - X ^ 6) * d⁄dX ℚ A +
-        (2 - 6 * X + 13 * X ^ 3 - 9 * X ^ 4 - X ^ 5) * A -
-        (2 - 3 * X + 3 * X ^ 2 - X ^ 3)) = 0 := by
-    linear_combination (2 * ((-1 + X + X ^ 2) ^ 2 - 4 * (X * (X * (1 - X))))) * E1 +
-      E2 - (-2 - 10 * X + 18 * X ^ 2 + 4 * X ^ 3) * hA
-  have four_ne : (4 : PowerSeries ℚ) ≠ 0 := by
-    rw [show (4 : PowerSeries ℚ) = 2 * 2 by norm_num]
-    exact mul_ne_zero two_ne two_ne
-  exact sub_eq_zero.mp ((mul_eq_zero.mp key).resolve_left (mul_ne_zero four_ne X_ne_zero))
+  -- Differentiate both identities. Eliminate S' with S² = D, then S using the second identity.
+  obtain ⟨hs, _, ha⟩ := h
+  have ds := congrArg (d⁄dX ℚ) hs
+  have da := congrArg (d⁄dX ℚ) ha
+  have z (k : ℕ) [k.AtLeastTwo] : d⁄dX ℚ (OfNat.ofNat k) = 0 := Derivation.map_natCast _ k
+  simp [Derivation.leibniz, Derivation.leibniz_pow, z] at ds da
+  apply mul_left_cancel₀ (show (4 * X : PowerSeries ℚ) ≠ 0 by
+    exact mul_ne_zero (by intro h; simpa [nC] using congrArg constantCoeff h) X_ne_zero)
+  linear_combination 2 * (1 - 2 * X - 5 * X ^ 2 + 6 * X ^ 3 + X ^ 4) * da -
+    S0 * ds + (2 * d⁄dX ℚ S0) * hs - (-2 - 10 * X + 18 * X ^ 2 + 4 * X ^ 3) * ha
 
 end Pa160823
 

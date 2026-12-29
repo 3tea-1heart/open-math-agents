@@ -28,17 +28,14 @@ private lemma cat_pos (n : ℕ) : 0 < catalan n := by
 private lemma cat_strict : StrictMono (fun n : ℕ => catalan (n + 1)) := by
   apply strictMono_nat_of_lt_succ
   intro n
-  have h := Nat.mul_lt_mul_of_pos_right
-    (show (n + 1) + 2 < 2 * (2 * (n + 1) + 1) by omega) (cat_pos (n + 1))
-  rw [← recurrence] at h
-  exact Nat.lt_of_mul_lt_mul_left h
+  refine Nat.lt_of_mul_lt_mul_left (a := n + 1 + 2) ?_
+  rw [recurrence]
+  exact Nat.mul_lt_mul_of_pos_right (by omega) (cat_pos _)
 
 private lemma denominator_dvd (n : ℕ) : n + 2 ∣ 6 * catalan n := by
-  have h : (n + 2) * (4 * catalan n) = (n + 2) * catalan (n + 1) + 6 * catalan n := by
-    rw [recurrence]
-    ring
   refine ⟨4 * catalan n - catalan (n + 1), ?_⟩
-  rw [Nat.mul_sub]
+  rw [Nat.mul_sub, recurrence]
+  ring_nf
   omega
 
 private lemma mem_used {x : ℕ} (n : ℕ) : x ∈ used n ↔ ∃ j < n, a j = x := by
@@ -73,11 +70,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a309200.main := by
   intro (hm : 0 < m)
   let f := fun k : ℕ => 6*m*(k+1)-3
   have inc : StrictMono f := by
-    intro x y h
-    unfold f
-    have := Nat.mul_le_mul_left (6*m) (show x+1+1 ≤ y+1 by omega)
-    rw [Nat.mul_succ] at this
-    have := Nat.mul_le_mul_left (6*m) (show 1 ≤ x+1 by omega)
+    apply strictMono_nat_of_lt_succ
+    intro k
+    simp only [f, Nat.succ_eq_add_one, Nat.mul_succ]
     omega
   by_contra no
   apply Set.infinite_range_of_injective (choices_injective.comp inc.injective)
@@ -87,6 +82,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a309200.main := by
   refine ⟨hm,?_,fun h => ?_⟩
   · apply (Nat.mul_dvd_mul_iff_left (by decide : 0 < 6)).mp
     apply dvd_trans _ (denominator_dvd _)
-    exact ⟨k+1,by unfold f; have := Nat.mul_le_mul_left (6*m) (show 1 ≤ k+1 by omega); omega⟩
+    exact ⟨k+1,by simp only [f, Nat.mul_succ]; omega⟩
   · obtain ⟨j,_,hj⟩ := (mem_used _).mp h
     exact no ⟨j,hj⟩
