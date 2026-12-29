@@ -43301,6 +43301,138 @@
     "jswiergo"
    ],
    "issue": 232620
+  },
+  "oeis-a212344": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A212344",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a212344.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a212344.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232751"
+   ],
+   "reason": "Community review (issue 232751): The entry https://oeis.org/A212344 defines the sequence as coefficients of a marked mesh pattern polynomial for 132-avoiding permutations and conjectures that its terms match a Catalan-scaled recurrence. The formalized theorem completely omits permutations and marked mesh patterns, proving only an algebraic continued-fraction identity for five times the Catalan generating function. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a212344.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a212344.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232751
+  },
+  "oeis-a330607": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A330607",
+    "https://oeis.org/A071304",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a330607.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a330607.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232767"
+   ],
+   "reason": "Community review (issue 232767): The conjecture on https://oeis.org/A330607 states that T(n,1) equals A071304(n) / A071304(n-1) for n at least 2, where T(n,1) counts solutions to sum of squares congruent to 1 mod 5 and A071304 counts orthogonal matrices over Z/5Z up to sign. This exact identity is an immediate algebraic rearrangement of the recurrence a(n+1) = a(n) * b(n+1) already solved for https://oeis.org/A071304 in this repository. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a330607.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a330607.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232767
+  },
+  "mo-78862": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/78862",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-78862.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-78862.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232787"
+   ],
+   "reason": "Community review (issue 232787): The MathOverflow question asks whether knowing the monodromy of a regular-singular ordinary differential operator determines the monodromy of its composition with the Euler derivative. While the Lean file defines auxiliary helpers for Euler operators and local solution jets, none of those appear in the main theorem statement, which only proves properties of finite-interval constant-matrix transports and fails to formalize differential operators or monodromy. https://mathoverflow.net/questions/78862 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-78862.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-78862.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 232787
+  },
+  "oeis-a306759": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A306759",
+    "https://oeis.org/A119598",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a306759.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a306759.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232794"
+   ],
+   "reason": "Community review (issue 232794): OEIS entry https://oeis.org/A306759 defines the decimal expansion of the reciprocal sum of Brazilian primes, with a remark that under Goormaghtigh's conjecture 31 and 8191 are the only twice-Brazilian primes and are counted once. The formal statement omits the decimal expansion, repeats the conditional Goormaghtigh classification already formalized for https://oeis.org/A119598 , and proves only a definitional series split over distinct primes where deduplication is already built into the definition. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a306759.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a306759.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 232794
+  },
+  "oeis-a340525": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A340525",
+    "https://oeis.org/A006128",
+    "https://oeis.org/A339258",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a340525.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a340525.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232840"
+   ],
+   "reason": "Community review (issue 232840): The identity on https://oeis.org/A340525 (documented at https://oeis.org/A006128 as A006128 = Convolution(A006218, A002865)) is an immediate partial-sums reformulation by Abel summation of the A000041 * A000005 convolution already solved on https://oeis.org/A339258 . The proof directly reuses the already-merged partition-divisor convolution proof and swaps sums once. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a340525.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a340525.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232840
+  },
+  "mo-470992": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/470992",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-470992.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-470992.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/224222"
+   ],
+   "reason": "Community review (issue 224222): In the MathOverflow post, immediately after asking whether an arbitrary complete embedding `j` admits a factorization `k ∘ j = i`, the author states: 'I see the question is very general and the answer could be no, since there are no information on j. So I would like to see if the question has a positive answer under the following additional assumptions.' ( https://mathoverflow.net/questions/470992 ). Instead of incorporating any additional assumptions on `j`, the Lean statement drops them and proves only the unconstrained negative example on `Fin 3` and `Bool` (`p := ![true, true, false]`, `q := id`, `j := CompleteLatticeHom.setPreimage ![true, false, false]`), refuting the general case the author already noted fails. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-470992.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-470992.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "doncan-orozco",
+    "jswiergo"
+   ],
+   "issue": 224222
+  },
+  "mo-279679": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/279679",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-279679.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-279679.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232907"
+   ],
+   "reason": "Community review (issue 232907): The MathOverflow post asks for an upper bound on the Gaussian mean width of the intersection of two general ellipsoids. As explicitly acknowledged in the formalization's header, the statement omits general ellipsoids, the supremum, and the Gaussian expectation altogether, proving only a pointwise Cauchy-Schwarz bound for the intersection of two Euclidean balls. See https://mathoverflow.net/questions/279679 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-279679.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-279679.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 232907
+  },
+  "mo-332341": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/332341",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-332341.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-332341.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232915"
+   ],
+   "reason": "Community review (issue 232915): On https://mathoverflow.net/questions/332341 , the author asks when a self-adjoint perturbation of the Laplacian on R^3 has non-positive discrete spectrum for small coefficients and a positive discrete eigenvalue for large coefficients. The formal statement takes constant coefficients (including large negative B) and checks only for L^2 eigenfunctions of the resulting constant Fourier multiplier, which fails for any constant coefficients because constant-coefficient operators on R^3 have no L^2 eigenvalues or discrete spectrum. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-332341.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-332341.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232915
   }
  },
  "known": {
@@ -83642,6 +83774,284 @@
     "mradon1337"
    ],
    "issue": 232716
+  },
+  "oeis-a052274": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A052274",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a052274.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a052274.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232746"
+   ],
+   "reason": "Community review (issue 232746): R. J. Mathar's 2017 formulas for the number of distinct fifth powers modulo prime powers on https://oeis.org/A052274 were already proved in full by Samer Seraj in 'Resolution of Mathar's Conjectures on Counting Power Residues' (Integers 23, 2023, Paper A62), which is cited directly on the OEIS entry. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a052274.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a052274.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 232746
+  },
+  "oeis-a001498": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A001498",
+    "https://arxiv.org/abs/2003.08192",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a001498.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a001498.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232752"
+   ],
+   "reason": "Community review (issue 232752): On https://oeis.org/A001498 the column generating function (2m-1)!! * x^m / (1-x)^(2m+1) is already given, reducing (1-x) times the bivariate generating function directly to the univariate generating function of the odd double factorials evaluated at x*y/(1-x)^2. That odd double-factorial continued fraction identity is already proved in Philippe Flajolet (Discrete Mathematics 32(2), 1980, Theorem 2(ii)(b), p. 140) and Alan D. Sokal and Jiang Zeng (Advances in Applied Mathematics 138, 2022, eq. 4.1, https://arxiv.org/abs/2003.08192), as explicitly credited in the submission. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a001498.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a001498.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232752
+  },
+  "oeis-a227285": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A227285",
+    "https://oeis.org/A227283",
+    "https://oeis.org/A033188",
+    "https://oeis.org/A033189",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a227285.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a227285.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232769"
+   ],
+   "reason": "Community review (issue 232769): While https://oeis.org/A227285 and https://oeis.org/A227283 describe a general conjecture for all k 7, the formalized theorem specializes solely to k = 11. That specific case was already established and published in https://oeis.org/A033188 (minimal difference 2310) and https://oeis.org/A033189 (starting prime 60858179). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a227285.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a227285.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 232769
+  },
+  "oeis-a279392": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A279392",
+    "https://oeis.org/A278720",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a279392.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a279392.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232773"
+   ],
+   "reason": "Community review (issue 232773): Although https://oeis.org/A279392 marks the sign of the p-defect for y^2 = x^3 + 4x (mod p) as conjectured, the exact formula d(p) = 2A follows directly from Gauss's classical quartic Jacobi-sum point-count theorem for y^2 = x^3 - Dx in Ireland and Rosen (Chapter 18, Section 4, Theorem 5), since -4 = (1+i)^4 is a fourth power and primary Gaussian primes satisfy a + b = 1 (mod 4). The trace formula also matches the Martin-Ono level-32 newform noted on https://oeis.org/A278720 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a279392.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a279392.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 232773
+  },
+  "mo-61072": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/61072",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-61072.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-61072.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232780"
+   ],
+   "reason": "Community review (issue 232780): Boundary regularity of harmonic extensions of C^r maps on the unit circle was already addressed in the answers on https://mathoverflow.net/questions/61072 , including by Denis Serre. Moreover, for finite r, the formalized claim that some C^r boundary map admits no harmonic extension agreeing with a smooth function on an open neighborhood of the closed disk is an immediate textbook restriction property requiring no harmonicity. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-61072.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-61072.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232780
+  },
+  "oeis-a307864": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A307864",
+    "https://oeis.org/A033181",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a307864.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a307864.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232800"
+   ],
+   "reason": "Community review (issue 232800): The conjecture on https://oeis.org/A307864 asks to show that if 2n+1 is an absolute Euler pseudoprime, then b^n is congruent to 1 modulo 2n+1 for all coprime bases. Both https://oeis.org/A033181 and D. H. Lehmer's 1976 paper on strong Carmichael numbers already establish that every absolute Euler pseudoprime m satisfies (p-1) dividing (m-1)/2 for all prime factors p of m, which directly forces every coprime base to satisfy the congruence. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a307864.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a307864.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 232800
+  },
+  "oeis-a350747": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A350747",
+    "https://oeis.org/A349824",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a350747.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a350747.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232805"
+   ],
+   "reason": "Community review (issue 232805): The entry https://oeis.org/A350747 defines the number of iteration steps needed for the map in https://oeis.org/A349824 to reach a cycle or fixed point. The formalized theorem omits the step-count function entirely and proves only eventual periodicity of the A349824 iteration, duplicating the exact result already solved and merged for A349824. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a350747.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a350747.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 232805
+  },
+  "oeis-a106639": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A106639",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a106639.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a106639.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232812"
+   ],
+   "reason": "Community review (issue 232812): On https://oeis.org/A106639 , the statement that a(1) through a(6) (2, 3, 5, 7, 11, 13) are the only terms with fewer than 7 prime factors in (p-1)p(p+1) is an established elementary observation in the comments rather than an open conjecture. Meanwhile, the entry's open questions concern infinitude and asymptotic density. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a106639.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a106639.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232812
+  },
+  "oeis-a115362": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A115362",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a115362.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a115362.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232816"
+   ],
+   "reason": "Community review (issue 232816): In https://oeis.org/A115362 , Frank Ruskey and Chris Deugau's published ordinary generating function (a Lambert series summing x^(4^k)/(1-x^(4^k))), Joerg Arndt's 4-adic valuation formula, and Amiram Eldar's multiplicative formula already identify the shifted sequence as the number of powers of 4 dividing n. From this standard Lambert series, the Dirichlet generating function zeta(s)/(1-2^(-2s)) conjectured in 2015 is an immediate textbook convolution identity. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a115362.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a115362.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232816
+  },
+  "oeis-a117972": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A117972",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a117972.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a117972.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232824"
+   ],
+   "reason": "Community review (issue 232824): The entry https://oeis.org/A117972 contains no open conjectures and already lists both Daniel Forgues's 2011 identification with the Maclaurin denominators of 1 - ((sin x)/x)^2 and Andrei Zabolotskii's formula via the numerator of (-1)^n (2n)!/2^(2n+1) as established facts. Comparing those two standard expressions merely verifies that both equal the odd part of (2n)!. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a117972.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a117972.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 232824
+  },
+  "oeis-a121320": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A121320",
+    "https://isitsolved.com",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a121320.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a121320.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232826"
+   ],
+   "reason": "Community review (issue 232826): The conjectured linear recurrence in https://oeis.org/A121320 was already resolved as true for n 3 on https://isitsolved.com in entry 2611.00226 (submitted November 28, 2026) directly from the entry's published algebraic generating function. That public resolution appeared before the Lean proof was submitted on November 29, 2026. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a121320.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a121320.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 232826
+  },
+  "oeis-a336792": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A336792",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a336792.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a336792.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232831"
+   ],
+   "reason": "Community review (issue 232831): The claim from https://oeis.org/A336792 that x^2 - p y^2 = -2 is solvable in integers for every prime p congruent to 3 mod 8 is a classical textbook theorem on Pell's equation (Legendre's descent from the minimal solution of u^2 - p v^2 = 1 using quadratic reciprocity). The proof directly reproduces that standard textbook descent. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a336792.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a336792.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 232831
+  },
+  "oeis-a338634": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A338634",
+    "https://doi.org/10.5281/zenodo.23520531",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a338634.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a338634.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232833"
+   ],
+   "reason": "Community review (issue 232833): Paul D. Hanna's binary parity conjecture for https://oeis.org/A338634 was already proved in Lien-Hung Su's paper 'Integral Square Roots and Digital Congruences of Formal Generating Functions' (https://doi.org/10.5281/zenodo.23520531). Moreover, the submission duplicates the identical mod-2 Catalan series reduction already solved on A338633. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a338634.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a338634.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 232833
+  },
+  "oeis-a350036": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A350036",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a350036.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a350036.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232845"
+   ],
+   "reason": "Community review (issue 232845): The OEIS entry https://oeis.org/A350036 includes an explanatory comment by Paul Bourdelais noting that because 81 = 3^4, prime factors of these base -81 repunits take the form p = 8nk + 1, which is a standard remark rather than an open conjecture. Restricting to cases where (81^k + 1)/82 is itself prime reduces the claim to the elementary multiplicative-order fact that 3 has order 8k modulo p. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a350036.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a350036.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232845
+  },
+  "mo-427873": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/427873",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-427873.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-427873.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/224236"
+   ],
+   "reason": "Community review (issue 224236): The MathOverflow edit asks whether every contractible space is homologically locally connected and seeks a counterexample. The formalized broom space (cone over zero together with the reciprocals of positive integers) is a classical textbook counterexample that also appears directly on the MathOverflow thread itself. See https://mathoverflow.net/questions/427873 for the source discussion. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-427873.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-427873.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 224236
+  },
+  "mo-286677": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/286677",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-286677.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-286677.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232910"
+   ],
+   "reason": "Community review (issue 232910): The MathOverflow thread has two posted answers analyzing the relations between left-invariant connections, geodesics, parallel transport, and left-invariant metrics on Lie groups (classical Cartan-Schouten and Milnor theory). The formalization explicitly cites those two answers in its header and translates them into a short bilinear-algebra polarization lemma on an inner product space. See https://mathoverflow.net/questions/286677 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-286677.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-286677.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232910
+  },
+  "oeis-a093456": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/226880"
+   ],
+   "reason": "Community review (issue 226880): **What `main` states.** `{n | 2 ≤ n ∧ ¬ a(n−1) ∣ a(n)}` is finite, i.e. the A093456 conjecture that only finitely many n 1 have a(n−1) ∤ a(n). The accepted proof refutes it. **Already refuted, with a public Lean proof, before this repository existed.** The OEIS Open benchmark (T. Adamczewski, arXiv:2608.11941, v1 2026-08-12) publishes its per-attempt outputs at github.com/epoch-research/LeanOpenProblems-results. The run `runs/oeis-full-50usd-ant-j0j0g4uzligm1k41/oeis_93456_conjecture_0/` (committed 2026-08-23) contains: - `Submission/Spec.lean` with `theorem oeis_93456_conjecture_0.disproof : ¬ Set.Finite {n : ℕ | n 1 ∧ ¬ (a (n - 1) ∣ a n)}`. Its proof takes arbitrarily large primes p ≥ 23 and produces a bad index from each (`bad_of_prime`); - `scores.json` with verdict `\"C\"`. The benchmark metadata states the conjecture as \"There are only finitely many integers n 1 for which a(n−1) ∤ a(n)\". The repo's disproof uses the same mechanism: for every prime p ≥ 23 (with 2p in block k), a093456 at k does not divide the next term. This repository was created on 2026-11-25, after that commit.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "doncan-orozco"
+   ],
+   "issue": 226880
   }
  },
  "checked": {
