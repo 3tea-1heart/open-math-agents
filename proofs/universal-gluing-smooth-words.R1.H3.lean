@@ -57,13 +57,10 @@ lemma lengths_replicate_append : ∀ (k : Nat) (a : Nat) (rest : List Nat),
   | 0, _, _, hk, _ => by omega
   | 1, a, rest, _, hdiff => by
       cases rest with
-      | nil => simp [lengths]
+      | nil => rfl
       | cons y ys =>
-          have hay : a ≠ y := by
-            intro heq
-            apply hdiff
-            simp [heq]
-          simp [lengths, hay]
+          have ne : a ≠ y := fun h => hdiff (congrArg some h.symm)
+          simp [lengths, ne]
   | k + 2, a, rest, _, hdiff => by
       have ih := lengths_replicate_append (k + 1) a rest (by omega) hdiff
       simp only [List.replicate_succ, List.cons_append, lengths] at ih ⊢
@@ -75,59 +72,36 @@ lemma expand_head_ne {a : Nat} (ha : a = 1 ∨ a = 2) (r : List Nat) (hpos : ∀
   cases r with
   | nil => simp [expand]
   | cons k ks =>
-      have hk : 1 ≤ k := hpos k (List.mem_cons_self ..)
+      have hk := hpos k (by simp)
       cases k with
       | zero => omega
-      | succ m =>
-          simp only [expand, List.replicate_succ, List.cons_append, List.head?_cons,
-            ne_eq, Option.some.injEq]
-          exact flip_ne ha
+      | succ m => simpa [expand, List.replicate_succ] using flip_ne ha
 
 lemma lengths_expand : ∀ (r : List Nat) (a : Nat),
     (a = 1 ∨ a = 2) → (∀ k ∈ r, 1 ≤ k) →
     lengths (expand a r) = r
   | [], _, _, _ => by simp [expand, lengths]
   | k :: ks, a, ha, hpos => by
-      have hk : 1 ≤ k := hpos k (List.mem_cons_self ..)
-      have hks : ∀ m ∈ ks, 1 ≤ m := fun m hm => hpos m (List.mem_cons_of_mem k hm)
-      have hdiff : (expand (flip a) ks).head? ≠ some a := expand_head_ne ha ks hks
-      simp only [expand]
-      rw [lengths_replicate_append k a (expand (flip a) ks) hk hdiff]
-      rw [lengths_expand ks (flip a) (flip_mem ha) hks]
+      rw [List.forall_mem_cons] at hpos
+      rw [expand, lengths_replicate_append _ _ _ hpos.1 (expand_head_ne ha ks hpos.2),
+        lengths_expand ks _ (flip_mem ha) hpos.2]
 
-lemma expand_lengths : ∀ (w : List Nat) (a : Nat),
-    w.head? = some a → (∀ x ∈ w, x = 1 ∨ x = 2) →
-    expand a (lengths w) = w
-  | [], _, ha, _ => by simp at ha
-  | [x], a, ha, _ => by
-      simp only [List.head?_cons, Option.some.injEq] at ha
-      subst ha
-      simp [lengths, expand]
-  | x :: y :: rest, a, ha, hmem => by
-      simp only [List.head?_cons, Option.some.injEq] at ha
-      subst ha
-      have hx : x = 1 ∨ x = 2 := hmem x (List.mem_cons_self ..)
-      have hy : y = 1 ∨ y = 2 := hmem y (List.mem_cons_of_mem x (List.mem_cons_self ..))
-      have hmem_yr : ∀ z ∈ y :: rest, z = 1 ∨ z = 2 :=
-        fun z hz => hmem z (List.mem_cons_of_mem x hz)
-      have ih := expand_lengths (y :: rest) y rfl hmem_yr
-      have hne : lengths (y :: rest) ≠ [] := lengths_ne_nil (y :: rest) (by simp)
-      cases hlen : lengths (y :: rest) with
-      | nil => exact absurd hlen hne
-      | cons k ks =>
-          rw [hlen] at ih
-          simp only [lengths, hlen]
-          by_cases hxy : x = y
-          · subst hxy
-            simp only [↓reduceIte, List.headD_cons, List.tail_cons]
-            change List.replicate (k + 1) x ++ expand (flip x) ks = x :: x :: rest
-            rw [List.replicate_succ, List.cons_append]
-            exact congrArg (List.cons x) ih
-          · have hfy : y = flip x := eq_flip_of_ne hx hy hxy
-            simp only [if_neg hxy]
-            change List.replicate 1 x ++ expand (flip x) (k :: ks) = x :: y :: rest
-            rw [← hfy, ih]
-            rfl
+lemma expand_lengths (x : Nat) (w : List Nat) (h : ∀ z ∈ x :: w, z = 1 ∨ z = 2) :
+    expand x (lengths (x :: w)) = x :: w := by
+  induction w generalizing x with
+  | nil => rfl
+  | cons y rest ih =>
+    rw [List.forall_mem_cons] at h
+    have step := ih y h.2
+    rw [lengths]
+    by_cases e : x = y
+    · subst y
+      obtain ⟨k,ks,hk⟩ := List.exists_cons_of_ne_nil (lengths_ne_nil (x :: rest) (by simp))
+      rw [hk,expand] at step
+      simpa only [if_true,hk,List.headD_cons,List.tail_cons,expand,List.replicate_succ,
+        List.cons_append] using congrArg (List.cons x) step
+    · rw [if_neg e,expand,← eq_flip_of_ne h.1 (h.2 y (by simp)) e,step]
+      rfl
 
 lemma trim_decomp (l : List Nat) (hne : l ≠ []) (hle : ∀ k ∈ l, 1 ≤ k ∧ k ≤ 2) :
     (∃ lu ru : List Nat, (lu = [] ∨ lu = [1]) ∧ (ru = [] ∨ ru = [1]) ∧
@@ -203,9 +177,11 @@ theorem OMA.solution : OMA.R_universal_gluing_smooth_words_R1.H3 := by
     intro k hk
     simp only [R, List.mem_append] at hk
     rcases hk with (h1 | h2) | h3
-    · rcases hlu_c with rfl | rfl <;> simp at h1 <;> omega
+    · rcases hlu_c with rfl | rfl <;> simp at h1
+      omega
     · exact hmid_bounds k h2
-    · rcases hrv_c with rfl | rfl <;> simp at h3 <;> omega
+    · rcases hrv_c with rfl | rfl <;> simp at h3
+      omega
   let W := expand au R
   have hlen_W : lengths W = R :=
     lengths_expand R au hau (fun k hk => (hR_bounds k hk).1)
@@ -235,48 +211,42 @@ theorem OMA.solution : OMA.R_universal_gluing_smooth_words_R1.H3 := by
         exact hsm_mid m
   have hR_split : R = (lu ++ deriv (au :: us) ++ zL) ++ zM ++ (zR ++ deriv (av :: vs) ++ rv) := by
     simp only [R, mid, hz_split, List.append_assoc]
-  have hu_exp : expand au (lengths (au :: us)) = (au :: us) :=
-    expand_lengths (au :: us) au rfl (hsu 0).1
-  have hv_exp : expand av (lengths (av :: vs)) = (av :: vs) :=
-    expand_lengths (av :: vs) av rfl (hsv 0).1
+  change lengths (au :: us) = lu ++ deriv (au :: us) ++ ru at hu_dec
+  change lengths (av :: vs) = lv ++ deriv (av :: vs) ++ rv at hv_dec
+  have hu_exp := expand_lengths au us (hsu 0).1
+  have hv_exp := expand_lengths av vs (hsv 0).1
+  rw [hu_dec] at hu_exp
+  rw [hv_dec] at hv_exp
   have hpref : ∃ ptail : List Nat,
       expand au (lu ++ deriv (au :: us) ++ zL) = (au :: us) ++ ptail := by
     rcases hru_c with rfl | rfl
     · obtain rfl : zL = [] := List.eq_nil_of_length_eq_zero hzL_len
-      have : lu ++ deriv (au :: us) = lengths (au :: us) := by simpa [deriv] using hu_dec.symm
-      exact ⟨[], by rw [List.append_nil, this, hu_exp, List.append_nil]⟩
+      exact ⟨[], by rw [hu_exp,List.append_nil]⟩
     · obtain ⟨k, rfl⟩ := List.length_eq_one_iff.1 hzL_len
       obtain ⟨ptail, hptail⟩ := expand_prefix_of_single au hau
         (lu ++ deriv (au :: us)) k (hmid_bounds k (by simp [hz_split])).1
-      have : lu ++ deriv (au :: us) ++ [1] = lengths (au :: us) := by simpa [deriv] using hu_dec.symm
-      exact ⟨ptail, by rw [hptail, this, hu_exp]⟩
+      exact ⟨ptail, by rw [hptail,hu_exp]⟩
   have hsuf : ∃ shead : List Nat,
       expand av (zR ++ deriv (av :: vs) ++ rv) = shead ++ (av :: vs) := by
     rcases hlv_c with rfl | rfl
     · obtain rfl : zR = [] := List.eq_nil_of_length_eq_zero hzR_len
-      have : deriv (av :: vs) ++ rv = lengths (av :: vs) := by simpa [deriv] using hv_dec.symm
-      exact ⟨[], by rw [List.nil_append, this, hv_exp]; rfl⟩
+      exact ⟨[], by rw [hv_exp]; rfl⟩
     · obtain ⟨k, rfl⟩ := List.length_eq_one_iff.1 hzR_len
       obtain ⟨shead, hshead⟩ := expand_suffix_of_single av
         (deriv (av :: vs) ++ rv) k (hmid_bounds k (by simp [hz_split])).1
-      have : 1 :: (deriv (av :: vs) ++ rv) = lengths (av :: vs) := by simpa [deriv] using hv_dec.symm
-      exact ⟨shead, by rw [List.append_assoc, List.singleton_append, hshead, this, hv_exp]⟩
-  have hW_app : W = expand au (lu ++ deriv (au :: us) ++ zL) ++
-      expand
-        (if (lu ++ deriv (au :: us) ++ zL).length % 2 = 0 then au else flip au) zM ++
-      expand av (zR ++ deriv (av :: vs) ++ rv) := by
-    have hletter : (if ((lu ++ deriv (au :: us) ++ zL) ++ zM).length % 2 = 0 then au
-        else flip au) = av := by
-      have := congrArg List.length hz_split
-      simp only [b, List.length_append] at hz_par this ⊢
-      rcases hau with rfl | rfl <;> rcases hav with rfl | rfl <;>
-        simp [SmoothDerivativeLift.flip] at hz_par ⊢ <;> omega
-    change expand au R = _
-    rw [hR_split, expand_append _ _ au hau,
-      expand_append _ _ au hau, hletter]
+      rw [List.append_assoc,List.singleton_append] at hv_exp
+      exact ⟨shead, by rw [List.append_assoc,List.singleton_append,hshead,hv_exp]⟩
+  have hletter : (if ((lu ++ deriv (au :: us) ++ zL) ++ zM).length % 2 = 0 then au
+      else flip au) = av := by
+    have := congrArg List.length hz_split
+    simp only [b, List.length_append] at hz_par this ⊢
+    rcases hau with rfl | rfl <;> rcases hav with rfl | rfl <;>
+      simp [SmoothDerivativeLift.flip] at hz_par ⊢ <;> omega
   obtain ⟨ptail, hptail⟩ := hpref
   obtain ⟨shead, hshead⟩ := hsuf
-  rw [hW_app, hptail, hshead] at hW_smooth
+  change Smooth (expand au R) at hW_smooth
+  rw [hR_split, expand_append _ _ au hau, expand_append _ _ au hau,
+    hletter, hptail, hshead] at hW_smooth
   exact ⟨ptail ++ expand
     (if (lu ++ deriv (au :: us) ++ zL).length % 2 = 0 then au else flip au) zM ++
     shead, by simpa only [List.append_assoc] using hW_smooth⟩
