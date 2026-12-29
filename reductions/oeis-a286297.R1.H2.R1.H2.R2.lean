@@ -1001,7 +1001,7 @@ lemma price_step {v : ℕ} (r : ℕ → ℕ) (hr : ∀ i, i ≤ 2*r i ∧ a (r i
   rw [← he] at e
   let s := Real.sqrt 2
   have hs : s^2=2 := Real.sq_sqrt (by norm_num)
-  have hpos : 0≤s := Real.sqrt_nonneg _
+  have hpos : 0 ≤ s := Real.sqrt_nonneg _
   have convex : (2-s)*(n:ℝ)^2 ≤ s*a^2+((n:ℝ)-a)^2 := by
     have u := mul_nonneg (show 0 ≤ s+1 by positivity) (sq_nonneg ((a:ℝ)-(s-1)*n))
     linear_combination u - (2*(a:ℝ)*n-(s-1)*(n:ℝ)^2)*hs
