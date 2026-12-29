@@ -1,22 +1,28 @@
 import OMAReductions.R_Mathoverflow339137_mathoverflow_339137_R3_H2_R1
 
-theorem OMA.solution :
-    OMA.R_Mathoverflow339137_mathoverflow_339137_R3_H2_R1.H1 := by
-  intro P Q hdeg _ _ _ _ _ _ _ _ _ _ hP_zero _ hcard _
-  exfalso
-  obtain ⟨k, hk_le, _, hk_zero⟩ := hP_zero
+/-!
+# Proof of Mathoverflow339137.mathoverflow_339137.R3.H2.R1.H1
+
+If `P : ℝ[X]` satisfies `P.natDegree ≤ 3` and `4 ≤ P.support.card`, then
+`P.support ⊆ Finset.range (P.natDegree + 1)` forces `P.support = Finset.range (P.natDegree + 1)`.
+Thus every index `j ≤ P.natDegree` has nonzero coefficient, contradicting the hypothesis
+that there exists `k ≤ P.natDegree` with `P.coeff (P.natDegree - k) = 0`.
+-/
+
+-- Credit: @ordinarybob
+
+theorem OMA.solution : OMA.R_Mathoverflow339137_mathoverflow_339137_R3_H2_R1.H1 := by
+  intro P _ hdeg _ _ _ _ _ _ _ _ _ _ hzero _ hcard _
+  obtain ⟨k, _, _, hcz⟩ := hzero
   have hsub : P.support ⊆ Finset.range (P.natDegree + 1) := by
-    intro m hm
-    rw [Finset.mem_range]
-    exact Nat.lt_succ_of_le (Polynomial.le_natDegree_of_mem_supp m hm)
-  have hcard_le : P.support.card ≤ (Finset.range (P.natDegree + 1)).card :=
-    Finset.card_le_card hsub
-  rw [Finset.card_range] at hcard_le
-  have hcard_eq : P.support.card = (Finset.range (P.natDegree + 1)).card := by
-    rw [Finset.card_range]; omega
-  have hsupp_eq : P.support = Finset.range (P.natDegree + 1) :=
-    Finset.eq_of_subset_of_card_le hsub (le_of_eq hcard_eq.symm)
-  have hmem : P.natDegree - k ∈ P.support := by
-    rw [hsupp_eq, Finset.mem_range]
+    intro j hj
+    exact Finset.mem_range.mpr (Nat.lt_succ_of_le (Polynomial.le_natDegree_of_mem_supp j hj))
+  have hcard_le : (Finset.range (P.natDegree + 1)).card ≤ P.support.card := by
+    rw [Finset.card_range]
     omega
-  exact (Polynomial.mem_support_iff.mp hmem) hk_zero
+  have heq : P.support = Finset.range (P.natDegree + 1) :=
+    Finset.eq_of_subset_of_card_le hsub hcard_le
+  have hmem : P.natDegree - k ∈ P.support := by
+    rw [heq, Finset.mem_range]
+    omega
+  exact absurd hcz (Polynomial.mem_support_iff.mp hmem)

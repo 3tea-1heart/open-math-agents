@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a229796
 
 namespace OMA.S_oeis_a229796
 
-open PowerSeries
+open PowerSeries Finset
 
 
 
@@ -31,7 +31,7 @@ lemma S_eq (n : ℕ) (f : ℕ → ℕ) : S n f = ∑ i : Fin n, f i := by
   rw [Fin.sum_univ_eq_sum_range]
   induction n with
   | zero => rfl
-  | succ n ih => rw [S,ih,Finset.sum_range_succ]
+  | succ n ih => rw [S,ih,sum_range_succ]
 
 def keep (p : Bool) (f : Bool → ℕ) := match p with
   | true => f true
@@ -70,11 +70,11 @@ lemma total_eq (n : ℕ) : a n = total (n+1) := by
   have r (P : Prop) [Decidable P] (f : Fin (n+1) → ℕ) :
       (if P then ∑ i, f i else 0) = ∑ i, if P then f i else 0 := by
     by_cases h : P <;> simp [h]
-  rw [a,Finset.card_filter,total]
+  rw [a,card_filter,total]
   simp only [S_eq,middle,lastRow,lastTwo,keep_eq,bounds_eq,decide_eq_true_eq,r]
   iterate 9
     rw [← (Fin.consEquiv fun _ => Fin (n+1)).sum_comp,Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun _ _ => ?_
+    refine sum_congr rfl fun _ _ => ?_
   simp only [Fintype.sum_unique,← ite_and]
   rename_i a _ b _ c _ d _ e _ f _ g _ h _ i _
   refine if_congr ?_ rfl rfl
@@ -90,21 +90,21 @@ variable {k : ℕ} (P : (Fin k → ℕ) → Prop) [DecidablePred P]
 
 /-- The number of surjective patterns g : Fin k → Fin j with the property. -/
 def pc (j : ℕ) : ℕ :=
-  (Finset.univ.filter (fun g : Fin k → Fin j => Function.Surjective g ∧ P (fun i => (g i : ℕ)))).card
+  (univ.filter (fun g : Fin k → Fin j => Function.Surjective g ∧ P (fun i => (g i : ℕ)))).card
 
 variable {P}
 
 /-- The arrays with image S correspond to the surjective patterns onto Fin S.card. -/
-theorem fiber_card (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k → Fin m),
+lemma fiber_card (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k → Fin m),
       P (fun i => e₁ (g i)) ↔ P (fun i => e₂ (g i)))
     {n : ℕ} (S : Finset (Fin (n + 1))) :
-    ((Finset.univ.filter (fun x : Fin k → Fin (n + 1) => P (fun i => (x i : ℕ)))).filter
-      (fun x => Finset.univ.image x = S)).card = pc P S.card := by
+    ((univ.filter (fun x : Fin k → Fin (n + 1) => P (fun i => (x i : ℕ)))).filter
+      (fun x => univ.image x = S)).card = pc P S.card := by
   symm
   unfold pc
-  apply Finset.card_bij (fun g _ => fun i => S.orderEmbOfFin rfl (g i))
+  apply card_bij (fun g _ => fun i => S.orderEmbOfFin rfl (g i))
   · intro g hg
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
+    simp only [mem_filter, mem_univ, true_and] at hg ⊢
     obtain ⟨hs, hp⟩ := hg
     refine ⟨?_, ?_⟩
     · have h := hP S.card ((S.orderEmbOfFin rfl).trans (Fin.valOrderEmb (n + 1)))
@@ -112,13 +112,13 @@ theorem fiber_card (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k �
       simp only [RelEmbedding.trans_apply, Fin.valOrderEmb_apply] at h
       exact h.2 hp
     · ext y
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
+      simp only [mem_image, mem_univ, true_and]
       constructor
       · rintro ⟨i, rfl⟩
-        exact Finset.orderEmbOfFin_mem S rfl (g i)
+        exact orderEmbOfFin_mem S rfl (g i)
       · intro hy
         have hy' : y ∈ Set.range (S.orderEmbOfFin rfl) := by
-          rw [Finset.range_orderEmbOfFin]
+          rw [range_orderEmbOfFin]
           exact hy
         obtain ⟨j, hj⟩ := hy'
         obtain ⟨i, hi⟩ := hs j
@@ -127,22 +127,22 @@ theorem fiber_card (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k �
     funext i
     exact (S.orderEmbOfFin rfl).injective (congrFun h i)
   · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+    simp only [mem_filter, mem_univ, true_and] at hx
     obtain ⟨hp, himg⟩ := hx
     have hmem : ∀ i, x i ∈ S := fun i => by
       rw [← himg]
-      exact Finset.mem_image_of_mem x (Finset.mem_univ i)
+      exact mem_image_of_mem x (mem_univ i)
     have hx_eq : ∀ i, S.orderEmbOfFin rfl ((S.orderIsoOfFin rfl).symm ⟨x i, hmem i⟩) = x i := by
       intro i
-      rw [← Finset.coe_orderIsoOfFin_apply, OrderIso.apply_symm_apply]
+      rw [← coe_orderIsoOfFin_apply, OrderIso.apply_symm_apply]
     refine ⟨fun i => (S.orderIsoOfFin rfl).symm ⟨x i, hmem i⟩, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    · simp only [mem_filter, mem_univ, true_and]
       refine ⟨?_, ?_⟩
       · intro j
-        have hj : S.orderEmbOfFin rfl j ∈ Finset.univ.image x := by
+        have hj : S.orderEmbOfFin rfl j ∈ univ.image x := by
           rw [himg]
-          exact Finset.orderEmbOfFin_mem S rfl j
-        simp only [Finset.mem_image, Finset.mem_univ, true_and] at hj
+          exact orderEmbOfFin_mem S rfl j
+        simp only [mem_image, mem_univ, true_and] at hj
         obtain ⟨i, hi⟩ := hj
         refine ⟨i, ?_⟩
         apply (S.orderEmbOfFin rfl).injective
@@ -157,34 +157,34 @@ theorem fiber_card (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k �
       exact hx_eq i
 
 /-- The count of arrays as a sum over pattern sizes. -/
-theorem count_eq (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k → Fin m),
+lemma count_eq (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k → Fin m),
       P (fun i => e₁ (g i)) ↔ P (fun i => e₂ (g i))) (n : ℕ) :
-    (Finset.univ.filter (fun x : Fin k → Fin (n + 1) => P (fun i => (x i : ℕ)))).card =
-      ∑ j ∈ Finset.range (k + 1), (n + 1).choose j * pc P j := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun x : Fin k → Fin (n + 1) => Finset.univ.image x)
-    (t := Finset.univ) (by intro x _; simp)]
-  refine (Finset.sum_congr rfl (fun S _ => fiber_card hP S)).trans ?_
-  rw [← Finset.powerset_univ, Finset.sum_powerset_apply_card (f := pc P)]
-  simp only [Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+    (univ.filter (fun x : Fin k → Fin (n + 1) => P (fun i => (x i : ℕ)))).card =
+      ∑ j ∈ range (k + 1), (n + 1).choose j * pc P j := by
+  rw [card_eq_sum_card_fiberwise (f := fun x : Fin k → Fin (n + 1) => univ.image x)
+    (t := univ) (by intro x _; simp)]
+  refine (sum_congr rfl (fun S _ => fiber_card hP S)).trans ?_
+  rw [← powerset_univ, sum_powerset_apply_card (f := pc P)]
+  simp only [card_univ, Fintype.card_fin, smul_eq_mul]
   have hz : ∀ j, k < j → pc P j = 0 := by
     intro j hj
     unfold pc
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rw [card_eq_zero, filter_eq_empty_iff]
     rintro g - ⟨hs, -⟩
     have := Fintype.card_le_of_surjective g hs
     simp only [Fintype.card_fin] at this
     omega
-  have e1 : ∑ m ∈ Finset.range (n + 1 + 1), (n + 1).choose m * pc P m =
-      ∑ m ∈ Finset.range (n + k + 2), (n + 1).choose m * pc P m := by
-    apply Finset.sum_subset (Finset.range_subset_range.2 (by omega))
+  have e1 : ∑ m ∈ range (n + 1 + 1), (n + 1).choose m * pc P m =
+      ∑ m ∈ range (n + k + 2), (n + 1).choose m * pc P m := by
+    apply sum_subset (range_subset_range.2 (by omega))
     intro m _ hm
-    simp only [Finset.mem_range, not_lt] at hm
+    simp only [mem_range, not_lt] at hm
     rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul]
-  have e2 : ∑ m ∈ Finset.range (k + 1), (n + 1).choose m * pc P m =
-      ∑ m ∈ Finset.range (n + k + 2), (n + 1).choose m * pc P m := by
-    apply Finset.sum_subset (Finset.range_subset_range.2 (by omega))
+  have e2 : ∑ m ∈ range (k + 1), (n + 1).choose m * pc P m =
+      ∑ m ∈ range (n + k + 2), (n + 1).choose m * pc P m := by
+    apply sum_subset (range_subset_range.2 (by omega))
     intro m _ hm
-    simp only [Finset.mem_range, not_lt] at hm
+    simp only [mem_range, not_lt] at hm
     rw [hz m (by omega), mul_zero]
   rw [e1, e2]
 
@@ -197,9 +197,9 @@ lemma hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin 9 → Fin m),
     EmbeddingLike.apply_eq_iff_eq]
 
 lemma expand (n : ℕ) :
-    a n = ∑ j ∈ Finset.range 10, (n+1).choose j * pc good j := count_eq hP n
+    a n = ∑ j ∈ range 10, (n+1).choose j * pc good j := count_eq hP n
 
-private def bt : Fin 9 → ℕ := ![1,45,1169,14178,102251,520017,2066505,6842284,19692165]
+def bt : Fin 9 → ℕ := ![1,45,1169,14178,102251,520017,2066505,6842284,19692165]
 
 set_option maxHeartbeats 2500000 in
 lemma bv (i : Fin 9) : a i = bt i := by
@@ -208,7 +208,7 @@ lemma bv (i : Fin 9) : a i = bt i := by
 
 set_option maxHeartbeats 1800000 in
 lemma samples (p : ℕ → ℕ) (p0 : p 0 = 0) (u : ℕ → ℕ)
-    (exp : ∀ n : ℕ, u n = ∑ j ∈ Finset.range 10, (n+1).choose j * p j)
+    (exp : ∀ n : ℕ, u n = ∑ j ∈ range 10, (n+1).choose j * p j)
     (h : ∀ i : Fin 9, u i = bt i) :
     u 1 = 45 ∧ u 2 = 1169 ∧ u 3 = 14178 ∧ u 4 = 102251 ∧ u 5 = 520017 ∧ u 6 = 2066505 ∧ u 7 = 6842284 ∧ u 8 = 19692165 ∧ u 9 = 50724037 ∧ u 10 = 119421753 := by
   have h0 : u 0 = 1 := h 0
@@ -220,7 +220,7 @@ lemma samples (p : ℕ → ℕ) (p0 : p 0 = 0) (u : ℕ → ℕ)
   have h6 : u 6 = 2066505 := h 6
   have h7 : u 7 = 6842284 := h 7
   have h8 : u 8 = 19692165 := h 8
-  simp only [exp,Finset.sum_range_succ,Finset.sum_range_zero] at h0 h1 h2 h3 h4 h5 h6 h7 h8 ⊢
+  simp only [exp,sum_range_succ,sum_range_zero] at h0 h1 h2 h3 h4 h5 h6 h7 h8 ⊢
   norm_num [Nat.choose] at h0 h1 h2 h3 h4 h5 h6 h7 h8 ⊢
   omega
 
@@ -228,16 +228,16 @@ lemma values : a 1 = 45 ∧ a 2 = 1169 ∧ a 3 = 14178 ∧ a 4 = 102251 ∧ a 5 
   samples (pc good) (by decide +kernel) a expand bv
 
 set_option maxHeartbeats 3800000 in
-theorem recurrence (n : ℕ) (hn : 10 < n) :
+lemma recurrence (n : ℕ) (hn : 10 < n) :
     (a n : ℤ) = 10 * a (n - 1) - 45 * a (n - 2) + 120 * a (n - 3) - 210 * a (n - 4) + 252 * a (n - 5) - 210 * a (n - 6) + 120 * a (n - 7) - 45 * a (n - 8) + 10 * a (n - 9) - a (n - 10) := by
   obtain ⟨q,rfl⟩ : ∃ q, n=q+11 := ⟨n-11,by omega⟩
-  simp only [Nat.reduceSubDiff,expand,Finset.sum_range_succ,Finset.sum_range_zero]
+  simp only [Nat.reduceSubDiff,expand,sum_range_succ,sum_range_zero]
   simp only [Nat.choose_succ_succ,Nat.choose_zero_right]
   push_cast
   ring
 
 set_option maxHeartbeats 2300000 in
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 10 =
+lemma gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 10 =
       X * (45 + 719 * X + 4513 * X ^ 2 + 7676 * X ^ 3 + 4687 * X ^ 4 + 420 * X ^ 5 + 121 * X ^ 6 - 46 * X ^ 7 + 10 * X ^ 8 - X ^ 9) := by
   obtain ⟨v1,v2,v3,v4,v5,v6,v7,v8,v9,v10⟩ := values
   ext (_|_|_|_|_|_|_|_|_|_|_|m) <;>
