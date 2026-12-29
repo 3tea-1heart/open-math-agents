@@ -43027,6 +43027,86 @@
     "jswiergo"
    ],
    "issue": 232250
+  },
+  "mo-75816": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/75816",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-75816.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-75816.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231287"
+   ],
+   "reason": "Community review (issue 231287): The MathOverflow post https://mathoverflow.net/questions/75816 asks for references on normal forms, torsion, conjugacy, and commutativity in a generalized free product quotient rather than whether the factor G embeds when A equals G and B equals H. Moreover, the formal statement and disproof capitalize on a left/right conjugation convention slip in the post's motivation (combining b^{-1}ab = phi(b)(a) with a left-action homomorphism phi instead of bab^{-1} = phi(b)(a)), making the refutation a misprint loophole. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-75816.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-75816.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231287
+  },
+  "mo-192093": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/192093",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-192093.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-192093.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231633"
+   ],
+   "reason": "Community review (issue 231633): The MathOverflow post https://mathoverflow.net/questions/192093 already expects convergence alone to fail in general and asks under which conditions on converging stochastic matrices the Cesaro mean of their partial products exists. The formalization drops the search for sufficient conditions and proves only a single two-state counterexample converging to the identity matrix. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-192093.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-192093.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231633
+  },
+  "mo-314348": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/314348",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314348.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-314348.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231829"
+   ],
+   "reason": "Community review (issue 231829): The question at https://mathoverflow.net/questions/314348 asks whether the dual space of continuous affine functions A(D) consists of boundary measures and what finer result holds when D is a Choquet simplex, which is already answered via Choquet-Bishop-de Leeuw existence and Choquet-Meyer uniqueness. Instead of formalizing the dual-space representation or Choquet simplices, the formal statement asserts uniqueness of representing boundary measures for all compact convex sets D, making a trivial disproof on the unit square possible. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314348.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-314348.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231829
+  },
+  "mo-432553": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/432553",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-432553.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-432553.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232231"
+   ],
+   "reason": "Community review (issue 232231): The MathOverflow post at https://mathoverflow.net/questions/432553 asks for bounds relating Kolmogorov epsilon-entropy, n-width, and epsilon-capacity, and whether two-sided entropy bounds on a PDE semigroup image constrain convergence of numerical approximations. The formalization omits the first question and, rather than defining entropy or quantifying over numerical schemes, merely checks properties of a single polynomial translation flow on R^3 and a hardcoded zero-unstable two-step recurrence whose divergence has no dependence on entropy. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-432553.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-432553.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232231
+  },
+  "mo-368848": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/368848",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-368848.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-368848.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232282"
+   ],
+   "reason": "Community review (issue 232282): The MathOverflow question at https://mathoverflow.net/questions/368848 asks about consequences for large cardinals and forcing of a ZFC model universal under transitive-subclass embeddings. Instead of formalizing ZFC, transitive subclasses, or large-cardinal extensions, the formal statement proves only the generic Upward Lowenheim-Skolem cardinality obstruction for arbitrary first-order theories in a single fixed universe. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-368848.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-368848.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232282
   }
  },
  "known": {
@@ -82061,6 +82141,466 @@
     "jswiergo"
    ],
    "issue": 232255
+  },
+  "mo-453047": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/453047",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-453047.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-453047.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231197"
+   ],
+   "reason": "Community review (issue 231197): In August 19, 2023 comments on MathOverflow 453047 (https://mathoverflow.net/questions/453047), Jason Starr already refuted the question using Ofer Gabber's construction of quasi-coherent holomorphic sheaves on the complex plane that trivialize away from two points (p_n, q_n) while having no nonzero sections on disks containing both. Letting (p_n, q_n) converge to zero yields an infinite direct sum that fails to be quasi-coherent at the origin, which is the exact counterexample formalized in the accepted disproof. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-453047.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-453047.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231197
+  },
+  "mo-453995": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/453995",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-453995.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-453995.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231201"
+   ],
+   "reason": "Community review (issue 231201): As cited by Maxim Prasolov on MathOverflow 453995 (https://mathoverflow.net/questions/453995) and confirmed by the asker on September 5, 2023, the Corollary on page 54 of Brown and Gluck's 1964 paper 'Stable structures on manifolds' already establishes that every stable homeomorphism factors into at most two homeomorphisms each fixing a nonempty open set. The accepted disproof formalizes this same uniform bound of two factors. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-453995.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-453995.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231201
+  },
+  "mo-148960": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/148960",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-148960.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-148960.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231224"
+   ],
+   "reason": "Community review (issue 231224): In the comment thread on MathOverflow 148960 (https://mathoverflow.net/questions/148960), user naf already resolved the question negatively by taking H = H^1(E)^2 for a CM elliptic curve E with CM field K, noting that End(H) = M_2(K) contains every quadratic extension of K (degree 4 = dim H over Q). The accepted Lean disproof formalizes this exact construction for E = C/Z[i] and a non-CM quadratic extension of Q(i). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-148960.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-148960.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231224
+  },
+  "mo-132705": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/132705",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-132705.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-132705.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231572"
+   ],
+   "reason": "Community review (issue 231572): The post at https://mathoverflow.net/questions/132705 explicitly cites Heinrich Behmann's 1922 theorem proving decidability of satisfiability for monadic second-order logic and asks only for an expository hint to prove that result. Reproving Behmann's classical 1922 decidability theorem in Lean addresses a theorem that was already settled over a century before the question was posted. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-132705.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-132705.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231572
+  },
+  "mo-263382": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/263382",
+    "https://arxiv.org/abs/math/0401042",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263382.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-263382.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231813"
+   ],
+   "reason": "Community review (issue 231813): On https://mathoverflow.net/questions/263382 , a comment by Yves de Cornulier explicitly identifies the question as an affirmative theorem proved by G. Baumslag in 1962 and cites Section 3.2 of Champetier and Guirardel at https://arxiv.org/abs/math/0401042 , which establishes that closed surface groups of genus at least two are fully residually free. The formalized proof implements Baumslag's theorem rather than a new result. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263382.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-263382.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231813
+  },
+  "mo-326694": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/326694",
+    "https://math.ucdavis.edu/~hunter/pdes/pde_notes.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-326694.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-326694.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231834"
+   ],
+   "reason": "Community review (issue 231834): The source question on https://mathoverflow.net/questions/326694 asks for clarification of a worked textbook example from K.-C. Chang's Methods in Nonlinear Analysis (Example 2, p. 10). The formalized result establishes only elementary Hilbert-space Riesz representation and adjoint identities (as covered in Chapter 4 of John K. Hunter's PDE notes at https://math.ucdavis.edu/~hunter/pdes/pde_notes.pdf ) and omits the Sobolev space H^2 intersection H_0^1 operator domain claim. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-326694.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-326694.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231834
+  },
+  "mo-300550": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/300550",
+    "https://arxiv.org/abs/1804.02385",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-300550.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-300550.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231846"
+   ],
+   "reason": "Community review (issue 231846): The question at https://mathoverflow.net/questions/300550 asks for an explanation of how Aubrey de Grey constructed the graphs U and V in Sections 4.1-4.2 of his paper 'The chromatic number of the plane is at least 5' (https://arxiv.org/abs/1804.02385). The formalization directly encodes and verifies de Grey's already-published direction-class and vertex construction from that paper. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-300550.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-300550.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231846
+  },
+  "mo-211099": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/211099",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-211099.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-211099.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231864"
+   ],
+   "reason": "Community review (issue 231864): The formal theorem asserts that every minimal weakly almost periodic group action on a compact Hausdorff space is distal, matching the question at https://mathoverflow.net/questions/211099 . Even without metrizability, this result is an already-proved theorem in topological dynamics established by Veech (1973), Troallic, Auslander, and Ellis and Nerurkar (1989), who proved that every minimal compact weakly almost periodic group flow is equicontinuous and therefore distal. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-211099.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-211099.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231864
+  },
+  "mo-262185": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/262185",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-262185.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-262185.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231874"
+   ],
+   "reason": "Community review (issue 231874): https://mathoverflow.net/questions/262185 asks in Question 2 whether a surjective Lie group homomorphism psi from B onto a connected Lie group C maps the identity component B^0 onto C when pi_0(B) = B/B^0 is countable. Yves de Cornulier's answer on the MathOverflow thread already settles Question 2 affirmatively without assuming B is second countable, deducing countable base from countability of pi_0(B) and applying results from Bourbaki's Lie Groups and Lie Algebras (Ch. III, sec. 1.7) so that psi(B^0) is an open subgroup of connected C. The formal statement proves this exact affirmative answer to Question 2. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-262185.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-262185.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231874
+  },
+  "mo-335721": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/335721",
+    "https://github.com/lefttosolve2/open-math-agents/pull/132798",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-335721.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-335721.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231905"
+   ],
+   "reason": "Community review (issue 231905): MathOverflow question 335721 reproduces Problem T-4 from the 2015 Middle European Mathematical Olympiad, whose published official solution already establishes both the minimum 2N and maximum floor(((N+1)^2+1)/2) region counts. Moreover, the question post itself already proved the lower bound and stated the known answer for the upper bound, while the formalized theorem asserts only those two previously solved extrema. See https://mathoverflow.net/questions/335721 and https://github.com/lefttosolve2/open-math-agents/pull/132798 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-335721.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-335721.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231905
+  },
+  "mo-349233": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/349233",
+    "https://math.stackexchange.com/questions/3485504/system-of-initial-value-problems-with-initial-conditions-at-different-t-0",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-349233.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-349233.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231919"
+   ],
+   "reason": "Community review (issue 231919): The MathOverflow post links directly to the author's earlier Mathematics Stack Exchange question (https://mathoverflow.net/questions/349233 , https://math.stackexchange.com/questions/3485504/system-of-initial-value-problems-with-initial-conditions-at-different-t-0). The posted answer on Stack Exchange explicitly resolves the problem as a boundary value problem and gives the exact harmonic oscillator counterexample y'' = -y with conditions at 0 and pi/2 showing both non-uniqueness and non-existence. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-349233.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-349233.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 231919
+  },
+  "mo-332037": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/332037",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-332037.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-332037.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232108"
+   ],
+   "reason": "Community review (issue 232108): https://mathoverflow.net/questions/332037 asks whether phi_3(tau_gamma) has infinite order for a separating Dehn twist tau_gamma on a closed surface S. A live comment on the MathOverflow thread already settles this affirmatively, explaining that the target of the second Johnson homomorphism is a torsion-free abelian group and that explicit formulas in Shigeyuki Morita's papers show separating Dehn twists map to nonzero elements there. The formal statement establishes this exact known infinite-order property. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-332037.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-332037.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232108
+  },
+  "mo-408354": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/408354",
+    "https://arxiv.org/abs/1707.01799",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-408354.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-408354.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232246"
+   ],
+   "reason": "Community review (issue 232246): The question at https://mathoverflow.net/questions/408354 asks for a reference or construction establishing the existence of a cup-product map in Tate hypercohomology. In the thread, S. Carmeli already answered this by citing Theorem I.3.1 of Nikolaus and Scholze (https://arxiv.org/abs/1707.01799 ), which establishes the unique lax symmetric monoidal structure on the Tate construction compatible with homotopy fixed points. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-408354.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-408354.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232246
+  },
+  "mo-382923": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/382923",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-382923.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-382923.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232259"
+   ],
+   "reason": "Community review (issue 232259): The formalization establishes that the Fokker-Planck dual operator for an SDE is formally self-adjoint on smooth compactly supported functions if and only if the drift equals half the divergence of the diffusion matrix, in which case the operator is negative semidefinite. This equivalence is the standard textbook zero-probability-current condition for reversibility with respect to Lebesgue measure in diffusion and PDE theory (for example, Pavliotis, Stochastic Processes and Applications, Section 4.6), directly settling https://mathoverflow.net/questions/382923 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-382923.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-382923.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232259
+  },
+  "mo-384550": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/384550",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-384550.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-384550.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232271"
+   ],
+   "reason": "Community review (issue 232271): The formalized theorem bounds the two-sample 1-Wasserstein deviation solely by chaining the triangle inequality with the union bound on the two one-sample tail events. In the comments on https://mathoverflow.net/questions/384550 , the triangle-inequality bound was explicitly proposed and the question author replied that they already had that bound and were asking for tighter results. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-384550.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-384550.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 232271
+  },
+  "mo-416647": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/416647",
+    "https://doi.org/10.37236/1618",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-416647.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-416647.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232274"
+   ],
+   "reason": "Community review (issue 232274): The MathOverflow post https://mathoverflow.net/questions/416647 asks whether dense graphs always contain large jumbled bipartite subgraphs with polynomial savings in discrepancy, and the answer on the page cites Peng, Rodl, and Rucinski's paper Holes in Graphs. The formalization directly reproduces the word-graph and box construction from Section 3 of that paper at https://doi.org/10.37236/1618 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-416647.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-416647.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232274
+  },
+  "mo-416863": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/416863",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-416863.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-416863.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232277"
+   ],
+   "reason": "Community review (issue 232277): The MathOverflow question https://mathoverflow.net/questions/416863 asks whether a distribution on the real line whose derivative is a finite-variation Radon measure comes from a locally integrable function. Comments on the thread already settle the question affirmatively by integrating the measure and adjusting by an additive constant, matching the bounded-variation characterization. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-416863.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-416863.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232277
+  },
+  "mo-369959": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/369959",
+    "https://math.stackexchange.com/questions/3800744",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-369959.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-369959.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232291"
+   ],
+   "reason": "Community review (issue 232291): This characterization of biholomorphic higher-dimensional complex tori is a standard textbook result (Olivier Debarre, Complex Tori and Abelian Varieties) and is directly settled in the comments at https://mathoverflow.net/questions/369959 and the linked thread https://math.stackexchange.com/questions/3800744 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-369959.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-369959.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 232291
+  },
+  "mo-375406": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/375406",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-375406.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-375406.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232300"
+   ],
+   "reason": "Community review (issue 232300): The post https://mathoverflow.net/questions/375406 asks for a hint to prove the classical support inclusion supp(E) subset {(t,x) : |x| = t} for the retarded fundamental solution of the wave equation via Paley-Wiener-Schwartz. Comments on the thread already resolve the problem by pointing to Chapter 18 of Duistermaat and Kolk's textbook Distributions and to standard finite speed of propagation, and the formal theorem establishes only this textbook support inclusion. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-375406.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-375406.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232300
+  },
+  "mo-444430": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/444430",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-444430.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-444430.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232305"
+   ],
+   "reason": "Community review (issue 232305): In the live thread at https://mathoverflow.net/questions/444430 , the author's second edit already confirms that compact groups (and therefore SO(n)) satisfy Lafforgue's Strong Property (T), citing lecture notes by Mikael de la Salle. Preservation under continuous quotients by closed normal subgroups is likewise settled in that discussion and standard literature, making all three claims prior art. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-444430.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-444430.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232305
+  },
+  "mo-421355": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/421355",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-421355.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-421355.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232309"
+   ],
+   "reason": "Community review (issue 232309): Web verification confirms https://mathoverflow.net/questions/421355 cites Werner Hildenbrand's Core and Equilibria of a Large Economy (1974, Proposition 7, p. 73), which establishes that the integral of a closed-valued, integrably bounded correspondence over a probability space into Euclidean space is compact. Because A is compact and v is P-integrable, the correspondence x |- {a, v(x) : a in A} satisfies Hildenbrand's theorem unconditionally for every probability measure P. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-421355.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-421355.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232309
+  },
+  "mo-392197": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/392197",
+    "https://mathoverflow.net/a/398127",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392197.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392197.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232312"
+   ],
+   "reason": "Community review (issue 232312): The formal theorem asserts the existence of a first-order integral functional on a closed interval exhibiting a strict Lavrentiev gap between once and twice continuously differentiable functions. On https://mathoverflow.net/questions/392197 (specifically https://mathoverflow.net/a/398127), Nate River already resolved this exact existence question affirmatively using a Cantor-function construction. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392197.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392197.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 232312
+  },
+  "mo-392289": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/392289",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392289.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392289.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232315"
+   ],
+   "reason": "Community review (issue 232315): The formal theorem proves only that the logarithmic singular integral operator T_m is unbounded on the Sobolev space H^s for m = 1 and s 0. The question body at https://mathoverflow.net/questions/392289 explicitly notes in its Edit that Christian Remling's answer already showed T_m cannot be bounded on H^s, leaving only the follow-up Fourier bound open. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392289.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392289.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232315
+  },
+  "mo-392570": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/392570",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392570.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392570.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232322"
+   ],
+   "reason": "Community review (issue 232322): The formal theorem states an equivalence between being a closed embedding into a normal Hausdorff space and satisfying a left lifting property against a finite poset map. On https://mathoverflow.net/questions/392570 , the question itself notes that empty-set embeddings into non-Hausdorff normal spaces satisfy the lifting property, and K. P. Hart's answer already established that the stated normal-Hausdorff equivalence fails in general. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392570.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392570.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232322
+  },
+  "mo-456808": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/456808",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-456808.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-456808.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232340"
+   ],
+   "reason": "Community review (issue 232340): The question at https://mathoverflow.net/questions/456808 asks whether symmetric nondegenerate bilinear forms valued in a line bundle L correspond to O(n)-reductions of the frame bundle. This was already answered negatively in the thread by user abx, who noted that nontrivial L gives a reduction to the conformal orthogonal group CO(n) rather than O(n). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-456808.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-456808.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232340
+  },
+  "mo-457137": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/457137",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-457137.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-457137.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232342"
+   ],
+   "reason": "Community review (issue 232342): The question at https://mathoverflow.net/questions/457137 asks how to prove that non-vanishing Ext^i between smooth admissible representations of GL_2(Q_p) forces equal central characters. Simon Wadsley already answered this directly in the thread via functoriality of the center's scalar action on Ext groups, which is the exact argument formalized. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-457137.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-457137.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232342
+  },
+  "mo-458260": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/458260",
+    "https://arxiv.org/abs/1401.4731",
+    "https://arxiv.org/abs/2303.15396",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-458260.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-458260.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232350"
+   ],
+   "reason": "Community review (issue 232350): The formal theorem only asserts the existence of a smooth circle action on the Cayley plane with three fixed points, a fact already stated as known in the prompt at https://mathoverflow.net/questions/458260 (citing https://arxiv.org/abs/1401.4731) and used in published topology literature such as https://arxiv.org/abs/2303.15396 . Taking a generic circle inside a maximal torus of Spin(9) inside F_4 acts on F_4/Spin(9) with exactly three fixed points by the Weyl group order ratio 1152/384 = 3, as also noted in the MathOverflow thread. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-458260.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-458260.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 232350
+  },
+  "mo-442242": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/442242",
+    "https://github.com/lefttosolve2/open-math-agents/pull/133401",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-442242.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-442242.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232358"
+   ],
+   "reason": "Community review (issue 232358): MathOverflow question 442242 asks for a quick justification or reference showing that smoothness can be checked after base change to an algebraic closure. Both Exit path and Daniel Loughran already answered this in the thread by noting that smoothness is fpqc local on the base and pointing to standard reference tables in Poonen's Rational Points on Varieties, which the formalization directly applies. See https://mathoverflow.net/questions/442242 and https://github.com/lefttosolve2/open-math-agents/pull/133401 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-442242.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-442242.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232358
   }
  },
  "checked": {
