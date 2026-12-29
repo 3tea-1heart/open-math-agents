@@ -42,7 +42,7 @@ jobs:
           curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
-          READ_MAX=660 bash "$RUNNER_TEMP/read_tree.sh" share "$RUNNER_TEMP/source"
+          READ_MAX=1000 bash "$RUNNER_TEMP/read_tree.sh" share "$RUNNER_TEMP/source"
       # (about 40 MB, kept for a day: a failed job can be run again alone)
       - uses: actions/upload-artifact@v4
         with: { name: tree, path: "${{ runner.temp }}/source/tree.tar", compression-level: 0, retention-days: 1, if-no-files-found: error, overwrite: true }
@@ -544,7 +544,7 @@ jobs:
     needs: batch_scope
     if: ${{ (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main') && !cancelled() && !(needs.batch_scope.result == 'success' && needs.batch_scope.outputs.skip_site == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 50   # The last 11-minute read can start near the end of the 15-minute retry window.
+    timeout-minutes: 60   # (14 to 20 of its own; the last 17-minute read can start near the end of the 15-minute retry window)
     steps:
       # All the files here: build_statements.mjs and build_data.mjs read proofs/, statements/, and reductions/.
       - name: The repository's files, with the Lean ones
@@ -554,7 +554,7 @@ jobs:
           curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
-          READ_MAX=660 bash "$RUNNER_TEMP/read_tree.sh" whole
+          READ_MAX=1000 bash "$RUNNER_TEMP/read_tree.sh" whole
       - uses: actions/setup-node@v4
         with:
           node-version: 22
