@@ -12,13 +12,10 @@ theorem OMA.solution : OMA.R_ErdosUlamProblem_erdos_ulam_problem_R1.H2 := by
     exact_mod_cast h₀
   have hright : (p.2 : ℝ) - (q.2 : ℝ) = 2 * (c : ℝ) * (a : ℝ) * (b : ℝ) := by
     exact_mod_cast h₁
-  have hsqrt : Real.sqrt (k : ℝ) ^ 2 = (k : ℝ) := Real.sq_sqrt (by positivity)
-  let r : ℚ := c * (a ^ 2 + (k : ℚ) * b ^ 2)
-  refine ⟨|r|, ?_⟩
+  refine ⟨|c * (a ^ 2 + (k : ℚ) * b ^ 2)|, ?_⟩
   rw [Rat.cast_abs, ← Real.sqrt_sq_eq_abs, PiLp.dist_eq_of_L2, Fin.sum_univ_two]
   congr 1
   rw [hp0, hq0, hp1, hq1, Real.dist_eq, Real.dist_eq, sq_abs, sq_abs,
-    ← sub_mul, hleft, hright, mul_pow _ (Real.sqrt (k : ℝ)), hsqrt]
-  dsimp [r]
+    ← sub_mul, hleft, hright, mul_pow _ (Real.sqrt (k : ℝ)), Real.sq_sqrt (by positivity)]
   push_cast
   ring

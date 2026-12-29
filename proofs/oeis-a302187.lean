@@ -166,10 +166,7 @@ def Qq (m : ℕ) (y z : ℤ) : ℤ := Cum2 m y z - Cum2 m (-2 - y) z - Cum2 m y 
 lemma Qq_succ (m : ℕ) (y z : ℤ) :
     Qq (m + 1) y z = Qq m (y + 1) z + Qq m (y - 1) z + Qq m y (z + 1) + Qq m y (z - 1) := by
   simp only [Qq, Cum2]
-  rw [show -2 - y + 1 = -1 - y by ring, show -2 - y - 1 = -3 - y by ring, show -2 - (y + 1) = -3 - y by ring,
-    show -2 - (y - 1) = -1 - y by ring, show -2 - z + 1 = -1 - z by ring, show -2 - z - 1 = -3 - z by ring,
-    show -2 - (z + 1) = -3 - z by ring, show -2 - (z - 1) = -1 - z by ring]
-  ring
+  ring_nf
 
 lemma Qq_neg_one_y (m : ℕ) (z : ℤ) : Qq m (-1) z = 0 := by
   rw [Qq, show (-2 : ℤ) - -1 = -1 by norm_num]
@@ -503,9 +500,8 @@ lemma R1 (n t : ℕ) : FO n t * (2 * ((n) + 1) * (2 * ((n) - t) + 3)) =
         ((2 * M + 1).choose (M + 1) : ℤ)) * eG
 
 /-- An odd linear denominator cannot vanish at integer indices. -/
-private lemma odd_factor (n k c : ℕ) :
-    2 * ((n : ℚ) - k) + (2 * c + 1) ≠ 0 := by
-  exact_mod_cast (show 2 * ((n : ℤ) - k) + (2 * c + 1) ≠ 0 by omega)
+lemma odd_ne (n k : ℕ) : 2 * (n : ℚ) - 2*k + 3 ≠ 0 := by
+  exact_mod_cast (show 2 * (n : ℤ) - 2*k + 3 ≠ 0 by omega)
 
 /-! ### The order-2 operator M of the even terms, an order-3 telescoper, and its certificate -/
 
@@ -541,36 +537,29 @@ def t3 (m : ℕ) : ℤ := (4 * (m : ℤ) + 11) * (m + 3) * p2 (m + 1)
 
 def G (m k : ℕ) : ℚ := cp m k / ((2 * (m) - 2 * k + 5) * (2 * (m) - 2 * k + 7)) * FE (m + 3) k
 
+lemma er (m k : ℕ) : (FE m k : ℚ) = FE (m + 1) k * (((m : ℚ) - k + 1) ^ 2 * ((m : ℚ) - k + 2)) /
+      (4 * ((m : ℚ) + 1) * (2 * m + 1) * (2 * m - 2 * k + 3)) := by
+  have e := FEn m k
+  qify at e
+  rw [eq_div_iff (mul_ne_zero (by positivity) (odd_ne _ _))]
+  linear_combination -e
+
+lemma orr (N k : ℕ) : (FO N k : ℚ) = FE (N + 1) k * (((N : ℚ) - k + 1) * ((N : ℚ) - k + 2)) /
+      (2 * ((N : ℚ) + 1) * (2 * N - 2 * k + 3)) := by
+  have e := R1 N k
+  qify at e
+  rw [eq_div_iff (mul_ne_zero (by positivity) (odd_ne _ _))]
+  linear_combination e
+
 /-- The certificate identity, term by term, for every k. -/
 lemma cert (m k : ℕ) :
     (t0 m : ℚ) * FE m k + t1 m * FE (m + 1) k + t2 m * FE (m + 2) k + t3 m * FE (m + 3) k =
       G m (k + 1) - G m k := by
-  have e2 := congrArg (Int.cast : ℤ → ℚ) (FEn (m + 2) k)
-  have e1 := congrArg (Int.cast : ℤ → ℚ) (FEn (m + 1) k)
-  have e0 := congrArg (Int.cast : ℤ → ℚ) (FEn m k)
-  have ey := congrArg (Int.cast : ℤ → ℚ) (FEk (m + 3) k)
-  rw [show m + 2 + 1 = m + 3 from rfl] at e2
-  rw [show m + 1 + 1 = m + 2 from rfl] at e1
-  push_cast at e2 e1 e0 ey
-  have m3 := odd_factor m k 1
-  have m5 := odd_factor m k 2
-  have m7 := odd_factor m k 3
-  norm_num at m3 m5 m7
-  have n3 : 2 * (m : ℚ) - 2 * k + 3 ≠ 0 := by rwa [← mul_sub]
-  have n5 : 2 * (m : ℚ) - 2 * k + 5 ≠ 0 := by rwa [← mul_sub]
-  have n7 : 2 * (m : ℚ) - 2 * k + 7 ≠ 0 := by rwa [← mul_sub]
-  have q2 : (FE (m + 2) k : ℚ) = FE (m + 3) k * (((m : ℚ) - k + 3) ^ 2 * ((m : ℚ) - k + 4)) /
-      (4 * ((m : ℚ) + 3) * (2 * m + 5) * (2 * m - 2 * k + 7)) := by
-    rw [eq_div_iff (mul_ne_zero (by positivity) n7)]
-    linear_combination -e2
-  have q1 : (FE (m + 1) k : ℚ) = FE (m + 2) k * (((m : ℚ) - k + 2) ^ 2 * ((m : ℚ) - k + 3)) /
-      (4 * ((m : ℚ) + 2) * (2 * m + 3) * (2 * m - 2 * k + 5)) := by
-    rw [eq_div_iff (mul_ne_zero (by positivity) n5)]
-    linear_combination -e1
-  have q0 : (FE m k : ℚ) = FE (m + 1) k * (((m : ℚ) - k + 1) ^ 2 * ((m : ℚ) - k + 2)) /
-      (4 * ((m : ℚ) + 1) * (2 * m + 1) * (2 * m - 2 * k + 3)) := by
-    rw [eq_div_iff (mul_ne_zero (by positivity) n3)]
-    linear_combination -e0
+  have ey := FEk (m+3) k
+  qify at ey
+  have n3 := odd_ne m k
+  have n5 : 2 * (m : ℚ) - 2*k + 5 ≠ 0 := by convert odd_ne (m+1) k using 1; push_cast; ring
+  have n7 : 2 * (m : ℚ) - 2*k + 7 ≠ 0 := by convert odd_ne (m+2) k using 1; push_cast; ring
   have qy : (FE (m + 3) (k + 1) : ℚ) =
       ((m : ℚ) - k + 3) ^ 2 * ((m : ℚ) - k + 4) * FE (m + 3) k / (2 * ((k : ℚ) + 1) ^ 2 * (2 * m - 2 * k + 7)) := by
     rw [eq_div_iff (mul_ne_zero (by positivity) n7)]
@@ -578,9 +567,15 @@ lemma cert (m k : ℕ) :
   have n5' : (2 * (m : ℚ) - 2 * ((k + 1 : ℕ) : ℚ) + 5) = 2 * m - 2 * k + 3 := by push_cast; ring
   have n7' : (2 * (m : ℚ) - 2 * ((k + 1 : ℕ) : ℚ) + 7) = 2 * m - 2 * k + 5 := by push_cast; ring
   simp only [G]
-  rw [n5', n7', q0, q1, q2, qy]
+  rw [n5', n7', er m k, er (m+1) k, er (m+2) k, qy]
   simp only [cp, t0, t1, t2, t3, p0, p1, p2]
   push_cast
+  rw [show 2 * ((m : ℚ) + 1) - 2*k + 3 = 2 * (m : ℚ) - 2*k + 5 by ring,
+      show 2 * ((m : ℚ) + 2) - 2*k + 3 = 2 * (m : ℚ) - 2*k + 7 by ring]
+  have m3 := n3
+  have m5 := n5
+  have m7 := n7
+  simp only [← mul_sub] at m3 m5 m7
   field_simp
   ring
 
@@ -661,43 +656,23 @@ lemma certx (N k : ℕ) :
   simp only [xk]
   push_cast
   rw [show N + 1 + 1 = N + 2 from rfl]
-  have r1 := congrArg (Int.cast : ℤ → ℚ) (R1 (N + 1) k)
-  have r0 := congrArg (Int.cast : ℤ → ℚ) (R1 N k)
-  have f1 := congrArg (Int.cast : ℤ → ℚ) (FEn (N + 1) k)
-  have f0 := congrArg (Int.cast : ℤ → ℚ) (FEn N k)
-  have fy := congrArg (Int.cast : ℤ → ℚ) (FEk (N + 2) k)
-  rw [show N + 1 + 1 = N + 2 from rfl] at r1 f1
-  push_cast at r1 r0 f1 f0 fy
-  have m3 := odd_factor N k 1
-  have m5 := odd_factor N k 2
-  norm_num at m3 m5
-  have n3 : 2 * (N : ℚ) - 2 * k + 3 ≠ 0 := by rwa [← mul_sub]
-  have n5 : 2 * (N : ℚ) - 2 * k + 5 ≠ 0 := by rwa [← mul_sub]
-  have qO1 : (FO (N + 1) k : ℚ) = FE (N + 2) k * (((N : ℚ) - k + 2) * ((N : ℚ) - k + 3)) /
-      (2 * ((N : ℚ) + 2) * (2 * N - 2 * k + 5)) := by
-    rw [eq_div_iff (mul_ne_zero (by positivity) n5)]
-    linear_combination r1
-  have qF1 : (FE (N + 1) k : ℚ) = FE (N + 2) k * (((N : ℚ) - k + 2) ^ 2 * ((N : ℚ) - k + 3)) /
-      (4 * ((N : ℚ) + 2) * (2 * N + 3) * (2 * N - 2 * k + 5)) := by
-    rw [eq_div_iff (mul_ne_zero (by positivity) n5)]
-    linear_combination -f1
-  have qO0 : (FO N k : ℚ) = FE (N + 1) k * (((N : ℚ) - k + 1) * ((N : ℚ) - k + 2)) /
-      (2 * ((N : ℚ) + 1) * (2 * N - 2 * k + 3)) := by
-    rw [eq_div_iff (mul_ne_zero (by positivity) n3)]
-    linear_combination r0
-  have qF0 : (FE N k : ℚ) = FE (N + 1) k * (((N : ℚ) - k + 1) ^ 2 * ((N : ℚ) - k + 2)) /
-      (4 * ((N : ℚ) + 1) * (2 * N + 1) * (2 * N - 2 * k + 3)) := by
-    rw [eq_div_iff (mul_ne_zero (by positivity) n3)]
-    linear_combination -f0
+  have fy := FEk (N+2) k
+  qify at fy
+  have n3 := odd_ne N k
+  have n5 : 2 * (N : ℚ) - 2*k + 5 ≠ 0 := by convert odd_ne (N+1) k using 1; push_cast; ring
   have qy : (FE (N + 2) (k + 1) : ℚ) =
       ((N : ℚ) - k + 2) ^ 2 * ((N : ℚ) - k + 3) * FE (N + 2) k / (2 * ((k : ℚ) + 1) ^ 2 * (2 * N - 2 * k + 5)) := by
     rw [eq_div_iff (mul_ne_zero (by positivity) n5)]
     linear_combination fy
   have n5' : (2 * (N : ℚ) - 2 * ((k + 1 : ℕ) : ℚ) + 5) = 2 * N - 2 * k + 3 := by push_cast; ring
   simp only [Gx]
-  rw [n5', qO0, qF0, qF1, qO1, qy]
+  rw [n5', orr N k, er N k, er (N+1) k, orr (N+1) k, qy]
   simp only [cpx]
   push_cast
+  rw [show 2 * ((N : ℚ) + 1) - 2*k + 3 = 2 * (N : ℚ) - 2*k + 5 by ring]
+  have m3 := n3
+  have m5 := n5
+  simp only [← mul_sub] at m3 m5
   field_simp
   ring
 

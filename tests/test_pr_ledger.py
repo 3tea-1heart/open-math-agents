@@ -4,6 +4,7 @@ No network, git or database; the SQL side (039 + 040, the catch-up, holds and le
 sender) is tests/test_pr_ledger_store.py. FakeSite implements the site's side of the r9 pr_ledger_put contract
 (docs/pr-ledger-put.md) strictly: it is the reference a receiver is checked against.
 """
+import base64
 from contextlib import redirect_stdout
 import copy
 from datetime import datetime, timedelta, timezone
@@ -16,6 +17,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -116,9 +118,17 @@ class FakeGitHub:
                     mergedAt=z(p['merged_at']) if p['merged'] else None,
                     mergeCommit=dict(oid=p['merge_oid']) if p['merged'] else None,
                     createdAt=z(p['created']), updatedAt=z(p['updated']), isDraft=p['draft'],
-                    files=dict(totalCount=len(files), nodes=files[:100],
-                               pageInfo=dict(hasNextPage=len(files) > 100,
-                                             endCursor='f100' if len(files) > 100 else None)))
+                    changedFiles=p.get('changed', len(files)),
+                    files=None if p.get('no_list') else dict(
+                        totalCount=len(files), nodes=files[:100],
+                        pageInfo=dict(hasNextPage=len(files) > 100, endCursor='f100' if len(files) > 100 else None)))
+
+    @staticmethod
+    def asked(query, node):
+        """Only the fields the query's own selection names, as GitHub answers (a fake that returned the whole node hid
+        that the sweep's listing never asked for changedFiles)."""
+        fields = query[query.index('node {' if 'edges' in query else 'pullRequest('):]
+        return {k: v for k, v in node.items() if re.search(rf'\b{k}\b', fields)}
 
     def __call__(self, repo, query, variables, root, budget):
         budget.request()
@@ -130,6 +140,11 @@ class FakeGitHub:
             if self.main is None:
                 raise RuntimeError('GitHub REST read failed')
             return dict(sha=self.main)
+        if query == getattr(ledger, 'REST_MAIN_DIFF', None):   # prs[n]['on_main'] = its changes against today's main
+            p = next(p for p in self.prs.values() if p['head'] == variables['head'])
+            if 'on_main' not in p:
+                raise RuntimeError('GitHub REST read failed')
+            return dict(files=p['on_main'])
         if query == getattr(ledger, 'REST_COMPARE', None):
             return dict(status='ahead' if self.contains(variables['base'], variables['head']) else 'diverged')
         if query == getattr(ledger, 'REST_HEAD', None):   # r11: the head (r12: and base) the REST pages belong to
@@ -141,6 +156,18 @@ class FakeGitHub:
             files = [dict(filename=f, status='renamed' if c == 'RENAMED' else c.lower(),
                           **(dict(previous_filename=renamed[f]) if c == 'RENAMED' else {})) for f, c in p['files']]
             return files[(variables['page'] - 1) * 100:variables['page'] * 100]
+        if 'c0' in variables:   # merge-commit blob ids of several merge commits (the blob batch)
+            owners = {p.get('merge_oid'): n for n, p in self.prs.items() if p['merged']}
+            out = {k: (dict(oid=v) if v in owners else None) for k, v in variables.items() if k.startswith('c')}
+            commits = {v for k, v in variables.items() if k.startswith('c')}
+            for k, v in variables.items():
+                if k.startswith('e'):
+                    oid, path = v.split(':', 1)
+                    assert oid in commits
+                    n = owners.get(oid)
+                    b = self.blob(n, path) if n is not None and path in dict(self.prs[n]['files']) else None
+                    out['b' + k[1:]] = dict(oid=b) if b else None
+            return out
         if 'c' in variables:   # merge-commit blob ids
             owners = {p.get('merge_oid'): n for n, p in self.prs.items() if p['merged']}
             n = owners.get(variables['c'])
@@ -154,7 +181,7 @@ class FakeGitHub:
             return out
         if 'm0' in variables or 'n0' in variables:   # node reads by number (n0: r8's state reads, for the r8 proofs)
             m = 'm' if 'm0' in variables else 'n'
-            return {f'p{i}': self.node(variables[f'{m}{i}'])
+            return {f'p{i}': self.asked(query, self.node(variables[f'{m}{i}']))
                     if variables[f'{m}{i}'] in self.prs and variables[f'{m}{i}'] not in self.unreadable else None
                     for i in range(len(variables))}
         if 'number' in variables:
@@ -162,6 +189,9 @@ class FakeGitHub:
             if self.on_file_read:
                 self.on_file_read(number, variables['cursor'])
             start = int(variables['cursor'][1:]) if variables['cursor'] else 0
+            if start in p.get('null_pages', ()):   # GitHub answers files: null for some pages of a huge PR
+                return dict(pullRequest=dict(number=number, headRefOid=p['head'], baseRefName=p['base'],
+                                             baseRefOid=p['base_oid'], state=self.state_of(number), files=None))
             part = p['files'][start:start + 100]
             more = start + 100 < len(p['files'])
             return dict(pullRequest=dict(number=number, headRefOid=p['head'], baseRefName=self.file_base or p['base'],
@@ -188,7 +218,7 @@ class FakeGitHub:
 
         def shown(n):
             node = self.node(n)
-            return {k: node[k] for k in ('number', 'updatedAt', 'state', 'baseRefName')} if light else node
+            return self.asked(query, node)
         return dict(pullRequests=dict(edges=[dict(cursor=cur(n), node=shown(n)) for n in page],
                                       pageInfo=dict(hasNextPage=len(order) > len(page),
                                                     endCursor=cur(page[-1]) if page else None)))
@@ -310,10 +340,20 @@ class FakeStore:
             if page['sweep'] is not None:
                 self.state['caught_up_sweep'] = max(self.state['caught_up_sweep'], page['sweep'])
             return self.gens()
+        if 'json_to_recordset' in query:   # CURRENT_SQL (the real one: test_pr_ledger_store)
+            rows = {p['pr']: p for c in self.pages + self.catchups for p in c['prs']}
+            margin = timedelta(seconds=ledger.MARGIN)
+            return json.dumps([x['pr'] for x in self.payload(query) if x['pr'] in rows
+                               and rows[x['pr']].get('reason') is None
+                               and rows[x['pr']].get('gone', {}).get('state', 'OPEN') == x['state']
+                               and ingest.timestamp(rows[x['pr']]['listed_at'])
+                               >= ingest.timestamp(x['updated_at']) + margin])
         if 'json_object_agg' in query:   # KNOWN_SQL
             return '{}'
         if 'LIMIT' in query and 'pr_ingest_gone' in query:   # VANISHED_SQL
             return '[]'
+        if query == ledger.VANISHED_LEFT_SQL:
+            return '0'
         if 'extract(epoch' in query:
             return '10'
         raise AssertionError(query[:80])
@@ -650,7 +690,7 @@ class ListingModeTest(unittest.TestCase):
         self.gh.fail = lambda v: next(fails, None) if 'n' in v else None
         self.assertEqual(self.page()[0], 'page')
         self.assertEqual([c['n'] for c in self.gh.calls], [25, 12, 6])   # halved twice, then read
-        self.assertEqual(self.pager.n, 11)                                 # +5 after a good read
+        self.assertEqual(self.pager.n, 9)                                  # +5, but below the 12 that failed
         self.assertEqual(len(self.slept), 2)                               # finding 7: a pause before each retry
         self.assertTrue(all(15 <= s <= 30 for s in self.slept), self.slept)
         self.assertEqual(len(self.store.pages[0]['prs']), 6)
@@ -672,6 +712,24 @@ class ListingModeTest(unittest.TestCase):
         self.assertEqual(self.store.pages, [])
         self.assertEqual(self.store.state['cursor'], 'c')
 
+    def test_a_failed_read_names_its_pr_in_the_log(self):
+        self.gh.add(1, T0 - timedelta(hours=2), [('proofs/a.lean', 'ADDED')])
+        self.gh.add(2, T0 - timedelta(hours=1), [('proofs/b.lean', 'RENAMED')])
+        self.gh.prs[2]['renamed'] = {'proofs/b.lean': 'proofs/c.lean'}
+        self.gh.fail = lambda v: RuntimeError('GitHub REST read failed') if v.get('number') == 2 else None
+        out = io.StringIO()
+        with self.assertRaises(RuntimeError), redirect_stdout(out):
+            self.page()
+        self.assertIn('PR ledger: #2: not read (RuntimeError: GitHub REST read failed)', out.getvalue())
+        self.assertNotIn('#1:', out.getvalue())
+
+    def test_the_log_carries_only_our_own_error_texts(self):
+        self.assertEqual(ledger.why(RuntimeError('PR rename\nwithout')), 'RuntimeError: PR rename?without')
+        self.assertLessEqual(len(ledger.why(ValueError('x' * 999))), 320)
+        for error in (subprocess.CalledProcessError(1, ['psql', 'postgres://user:secret@host']),
+                      subprocess.TimeoutExpired(['psql', 'postgres://user:secret@host'], 5), OSError('/a/secret')):
+            self.assertEqual(ledger.why(error), type(error).__name__)
+
     def test_overflow_files_are_read_up_to_githubs_cap(self):
         self.gh.add(1, T0 - timedelta(hours=1), [(f'proofs/x{i}.lean', 'ADDED') for i in range(250)])
         self.page()
@@ -680,6 +738,196 @@ class ListingModeTest(unittest.TestCase):
         self.store = FakeStore()
         self.page()
         self.assertEqual(self.store.pages[0]['prs'][0]['reason'], 'too-many-files')   # hidden: the sender refuses
+
+    def test_a_pr_without_a_file_list_at_the_cap_does_not_stop_the_sweep(self):
+        # 22 Dec, #166766: GraphQL answers files: null for a PR that renames the whole repository
+        self.gh.add(1, T0 - timedelta(hours=2), [('proofs/a.lean', 'ADDED')])
+        self.gh.add(2, T0 - timedelta(hours=1), [(f'x{i}', 'MODIFIED') for i in range(3000)], no_list=True)
+        self.gh.add(3, T0 - timedelta(minutes=30), [('proofs/b.lean', 'ADDED')])
+        self.page()
+        rows = {p['pr']: p for p in self.store.pages[0]['prs']}
+        self.assertEqual(sorted(rows), [1, 2, 3])
+        self.assertEqual((rows[2]['reason'], rows[2]['files']), ('too-many-files', []))   # open: still hidden
+        self.assertEqual([rows[n].get('reason') for n in (1, 3)], [None, None])
+        # closed, it is recorded as closed (which holds nothing), not as a read error
+        self.gh.prs[2].update(open=False, updated=T0)
+        row = ledger.by_number('o/r', 2, self.gh.node(2), self.root, ledger.LedgerBudget(), self.gh, T0, no_sleep)
+        self.assertEqual((row['reason'], row['gone']['state']), ('too-many-files', 'CLOSED'))
+
+    def test_a_pr_whose_diff_github_cannot_work_out_does_not_stop_the_sweep(self):
+        # 26 Dec, #184590 deletes the whole repository: 0 changed files, files: null, REST: 422 diff not_available
+        self.gh.add(1, T0 - timedelta(hours=2), [('proofs/a.lean', 'ADDED')])
+        self.gh.add(2, T0 - timedelta(hours=1), [], no_list=True)
+        self.gh.add(3, T0 - timedelta(minutes=30), [('proofs/b.lean', 'ADDED')])
+        answers = [ledger.DiffUnavailable('x')] * ledger.READ_TRIES
+        self.gh.fail = lambda v: answers.pop() if answers and v.get('number') == 2 and 'page' in v else None
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.page()
+        rows = {p['pr']: p for p in self.store.pages[0]['prs']}
+        self.assertEqual([rows[n].get('reason') for n in (1, 2, 3)], [None, 'diff-unavailable', None])
+        self.assertEqual(rows[2]['files'], [])   # hidden: the sender refuses
+        self.assertIn('ALERT PR ledger: #2: GitHub cannot work out its diff', out.getvalue())
+
+    def test_any_other_failed_read_of_a_pr_without_a_file_list_stays_a_read_error(self):
+        self.gh.add(2, T0 - timedelta(hours=1), [], no_list=True)
+        self.gh.fail = lambda v: RuntimeError('GitHub REST read failed') if 'page' in v else None
+        out = io.StringIO()
+        with self.assertRaises(RuntimeError), redirect_stdout(out):
+            self.page()
+        self.assertEqual(self.store.pages, [])
+        self.assertIn('#2: no file list, and the REST read failed', out.getvalue())   # the log names the PR
+
+    def test_a_closed_pr_whose_files_github_does_not_give_does_not_stop_the_catch_up(self):
+        # 26 Dec, #184590 again, closed by then: HTTP 500 where it had been 422 diff not_available
+        self.gh.add(2, T0 - timedelta(hours=1), [], no_list=True)
+
+        def read(errors):
+            left = list(errors)
+            self.gh.fail = lambda v: left.pop() if left and 'page' in v else None
+            with redirect_stdout(io.StringIO()):
+                return ledger.by_number('o/r', 2, self.gh.node(2), self.root, ledger.LedgerBudget(), self.gh, T0,
+                                        no_sleep)
+        failed = [RuntimeError('GitHub REST read failed')] * ledger.READ_TRIES
+        with self.assertRaises(RuntimeError):   # open: still a read error
+            read(failed)
+        self.gh.prs[2].update(open=False, updated=T0)
+        row = read(failed)
+        self.assertEqual((row['reason'], row['files'], row['gone']['state']), ('diff-unavailable', [], 'CLOSED'))
+        for stop in (ledger.Deadline('x'), ledger.ingest.Throttled('x'), ledger.ingest.OverBudget('x')):
+            with self.assertRaises(type(stop)):   # the run stops: nothing is recorded
+                read([stop])
+
+    def test_ancestry_is_read_without_the_diff(self):
+        """GitHub sends a comparison's diff on page 1 only: ancestry reads page 2, which needs none."""
+        paths = []
+
+        def rest(root, budget, path, jq=None):
+            paths.append(path)
+            return {'status': 'ahead'}
+        with patch.object(ledger, 'rest', rest):
+            self.assertTrue(ledger.contains(ledger.github, 'o/r', None, None, 'a' * 40, 'b' * 40))
+        self.assertEqual(paths, [f"repos/o/r/compare/{'a' * 40}...{'b' * 40}?per_page=1&page=2"])
+
+    def test_an_ancestry_read_without_a_diff_is_asked_again(self):
+        def answers(*list_):
+            left = list(list_)
+
+            def read(repo, query, variables, root, budget):
+                asked.append(variables)
+                got = left.pop(0)
+                if isinstance(got, Exception):
+                    raise got
+                return {'status': got}
+            return read
+        no, a, b = ledger.DiffUnavailable('x'), 'a' * 40, 'b' * 40
+        for list_, want in (((no, 'ahead'), True), ((no, no, no, 'behind'), False)):
+            asked = []
+            self.assertIs(ledger.contains(answers(*list_), 'o/r', None, None, a, b), want)
+            self.assertEqual(asked, [dict(base=a, head=b)] * len(list_))
+        asked = []
+        with self.assertRaises(ledger.DiffUnavailable):
+            ledger.contains(answers(*[no] * 9), 'o/r', None, None, a, b)
+        self.assertEqual(len(asked), ledger.COMPARE_TRIES)
+        asked = []
+        with self.assertRaises(RuntimeError):   # any other failure: not asked again
+            ledger.contains(answers(RuntimeError('502'), 'ahead'), 'o/r', None, None, a, b)
+        self.assertEqual(len(asked), 1)
+
+    def test_only_githubs_own_diff_error_counts_as_no_diff(self):
+        real = ('{"message":"Server Error: Sorry, this diff is taking too long to generate.","errors":[{"resource":'
+                '"PullRequest","field":"diff","code":"not_available"}],"status":"422"}')
+        self.assertTrue(ledger.no_diff(real))
+        for other in ('', 'null', '[]', '{"message":"Server Error"}', '{"errors":"diff"}', '{"errors":[null]}',
+                      '{"errors":[{"field":"base","code":"not_available"}]}'):
+            self.assertFalse(ledger.no_diff(other), other)
+
+    def test_a_pr_over_the_cap_whose_file_pages_fail_does_not_stop_the_sweep(self):
+        # 22 Dec, #191592: 17,488 changed files, GraphQL lists 3,000 and answers files: null for the 6th page
+        huge = [(f'x{i}', 'MODIFIED') for i in range(3000)]
+        self.gh.add(1, T0 - timedelta(hours=2), [('proofs/a.lean', 'ADDED')])
+        self.gh.add(2, T0 - timedelta(hours=1), huge, changed=17488, null_pages=(500,))
+        self.gh.add(3, T0 - timedelta(minutes=30), [('proofs/b.lean', 'ADDED')])
+        self.page()
+        rows = {p['pr']: p for p in self.store.pages[0]['prs']}
+        self.assertEqual([rows[n].get('reason') for n in (1, 2, 3)], [None, 'too-many-files', None])
+        self.assertFalse([c for c in self.gh.calls if c.get('number') == 2])   # none of its file pages is read
+        # at the cap, not over it, a page that fails is still a read error
+        self.gh.prs[2]['changed'] = 3000
+        self.store = FakeStore()
+        with self.assertRaises(RuntimeError), redirect_stdout(io.StringIO()):
+            self.page()
+        self.assertEqual(self.store.pages, [])
+
+    def test_a_list_that_reads_to_its_end_at_the_cap_is_not_complete(self):
+        # GraphQL's totalCount is capped too: 3,000 of 3,001 files read without an error were recorded as complete
+        capped = [(f'x{i}', 'MODIFIED') for i in range(2999)] + [('proofs/a.lean', 'ADDED')]
+        self.gh.add(1, T0 - timedelta(hours=1), capped, changed=3001)
+        self.gh.add(2, T0 - timedelta(minutes=30), capped, changed=3000)
+        self.page()
+        rows = {p['pr']: p for p in self.store.pages[0]['prs']}
+        self.assertEqual((rows[1].get('reason'), rows[1]['files']), ('too-many-files', []))
+        self.assertEqual((rows[2].get('reason'), [f['path'] for f in rows[2]['files']]), (None, ['proofs/a.lean']))
+        row = ledger.by_number('o/r', 1, self.gh.asked(ledger.node_query(1), self.gh.node(1)), self.root,
+                               ledger.LedgerBudget(), self.gh, T0, no_sleep)
+        self.assertEqual(row['reason'], 'too-many-files')   # the by-number reads too
+
+    def test_an_open_pr_over_the_cap_is_read_against_todays_main(self):
+        # 28 Dec, #157303: 7,608 files since the main it was opened on, one against today's main
+        def one(name, status='modified', old=None):
+            return dict(filename=name, status=status, previous_filename=old)
+
+        def read(on_main, **extra):
+            self.gh.add(1, T0 - timedelta(hours=1), [('x', 'MODIFIED')], changed=7608, on_main=on_main, **extra)
+            with redirect_stdout(io.StringIO()):
+                return ledger.by_number('o/r', 1, self.gh.node(1), self.root, ledger.LedgerBudget(), self.gh, T0, no_sleep)
+        row = read([one('proofs/a.lean'), one('README.md'), one('proofs/c.lean', 'renamed', 'proofs/b.lean')])
+        self.assertEqual((row.get('reason'), [f['path'] for f in row['files']]),
+                         (None, ['proofs/a.lean', 'proofs/c.lean', 'proofs/b.lean']))
+        self.assertEqual(read([]).get('reason'), None)   # all of it is on main: it holds nothing
+        row = read([one(f'proofs/x{i}.lean') for i in range(299)])
+        self.assertEqual((row.get('reason'), len(row['files'])), (None, 299))
+        # never guessed: a full list may be cut short, and one without a path, or no answer, is no list
+        for on_main in ([one(f'proofs/x{i}.lean') for i in range(300)], [one(None)], None,
+                        [one('proofs/c.lean', 'renamed')]):
+            row = read(on_main)
+            self.assertEqual((row['reason'], row['files']), ('too-many-files', []), on_main and len(on_main))
+        # a closed or merged one is not asked for
+        self.gh.calls.clear()
+        self.assertEqual(read([one('proofs/a.lean')], open=False)['reason'], 'too-many-files')
+        self.assertFalse([c for c in self.gh.calls if set(c) == {'head'}])
+
+    def test_the_sweep_reads_an_open_pr_over_the_cap_too(self):
+        self.gh.add(1, T0 - timedelta(hours=1), [('x', 'MODIFIED')], changed=7608,
+                    on_main=[dict(filename='proofs/a.lean', status='modified', previous_filename=None)])
+        with redirect_stdout(io.StringIO()):
+            self.page()
+        row = self.store.pages[0]['prs'][0]
+        self.assertEqual((row.get('reason'), [f['path'] for f in row['files']]), (None, ['proofs/a.lean']))
+
+    def test_every_query_that_gives_a_file_list_asks_for_the_count(self):
+        for query in (ledger.LIST_QUERY, ledger.node_query(1)):
+            node = self.gh.asked(query, self.gh_node())
+            self.assertIn('changedFiles', node)
+        del node['changedFiles']
+        with self.assertRaises(RuntimeError):   # never taken as under the cap
+            ledger.at_file_cap('o/r', node, self.root, ledger.LedgerBudget(), self.gh)
+
+    def gh_node(self):
+        self.gh.add(9, T0 - timedelta(hours=1), [('proofs/z.lean', 'ADDED')])
+        return self.gh.node(9)
+
+    def test_a_pr_without_a_file_list_below_the_cap_stays_a_read_error(self):
+        self.gh.add(1, T0 - timedelta(hours=1), [(f'x{i}', 'MODIFIED') for i in range(2999)], no_list=True)
+        out = io.StringIO()
+        with self.assertRaises(RuntimeError), redirect_stdout(out):
+            self.page()
+        self.assertIn('PR ledger: #1: files not read (files-unreadable)', out.getvalue())
+        self.gh.prs[1]['files'].append(('x', 'MODIFIED'))
+        self.gh.fail = lambda v: RuntimeError('502') if v.get('page') else None   # at the cap, but REST fails
+        with self.assertRaises(RuntimeError):
+            self.page()
+        self.assertEqual(self.store.pages, [])
 
     def test_unreadable_files_never_go_lenient(self):
         # finding 7: even with 039's failure count at its lenient level, an unreadable PR fails the page (retried);
@@ -776,11 +1024,371 @@ class ListingModeTest(unittest.TestCase):
         self.assertIsNone(self.catch_up(requests=1))
         self.assertEqual(self.store.catchups, [])
 
+    def test_a_bootstrap_catch_up_over_its_bound_keeps_its_progress(self):
+        # 25 Dec: 91,731 PRs updated since the floor, 400 requests a catch-up: every run read the same PRs again and
+        # wrote nothing, so the ledger could never be seeded
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=1)))
+        for n in range(1, 451):
+            self.gh.add(n, T0 - timedelta(hours=2), [(f'proofs/p{n}.lean', 'ADDED')],
+                        updated=T0 - timedelta(minutes=30))
+
+        def node_reads():
+            return [n for c in self.gh.calls for k, n in c.items() if re.fullmatch(r'm\d+', k)]
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertIsNone(self.catch_up(requests=40))   # the listing first, then 10 PRs a request
+        done = node_reads()
+        self.assertTrue(100 < len(done) < 450, len(done))
+        self.assertIn(f'({len(done)} of 450 PRs read)', out.getvalue())
+        self.assertEqual([p['pr'] for c in self.store.catchups for p in c['prs']], done)   # all written,
+        self.assertEqual({(c['through_at'], c['sweep']) for c in self.store.catchups}, {(None, None)})   # no claim
+        before = len(self.store.catchups)
+        self.assertEqual(self.store.state['caught_up_sweep'], 0)
+        self.gh.prs[7]['updated'] = T0 + timedelta(seconds=30)   # read already, and updated since: read again
+        self.gh.calls.clear()
+        now = T0 + timedelta(minutes=10)
+        got = self.catch_up(clock=lambda: now, requests=100)
+        self.assertEqual(sorted(node_reads()), [7] + list(range(len(done) + 1, 451)))
+        self.assertEqual(got, (now - timedelta(seconds=ledger.MARGIN), list(range(1, 451))))
+        claims = [c['through_at'] for c in self.store.catchups[before:]]
+        self.assertEqual(claims, [None] * (len(claims) - 1) + [ledger.iso_ms(got[0])])   # the claim goes last
+        self.assertEqual(self.store.state['caught_up_sweep'], 1)
+
+    def test_a_bootstrap_catch_up_goes_on_from_the_kept_list(self):
+        # 26 Dec: every restart listed the same 22,600 PRs again (14 of the run's 45 min)
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=1)))
+        for n in range(1, 451):
+            self.gh.add(n, T0 - timedelta(hours=2), [(f'proofs/p{n}.lean', 'ADDED')],
+                        updated=T0 - timedelta(minutes=30))
+        listings = lambda: sum('cursor' in c for c in self.gh.calls)
+        reads = lambda: [n for c in self.gh.calls for k, n in c.items() if re.fullmatch(r'm\d+', k)]
+        out, kept = io.StringIO(), self.root / ledger.LIST_FILE
+        with redirect_stdout(out):
+            self.assertIsNone(self.catch_up(requests=40))
+        done = reads()
+        self.assertGreater(listings(), 4)
+        self.assertIn('450 PRs listed, 0 read before, 450 left', out.getvalue())
+        self.assertIn('catch-up: 350 PRs left', out.getvalue())
+        self.assertEqual(len(json.loads(kept.read_text())['prs']), 450)
+        # since then: 7 (read before) and 440 (not yet) updated, 451 opened, 449 merged
+        at = T0 + timedelta(minutes=5)
+        self.gh.prs[7]['updated'] = self.gh.prs[440]['updated'] = at
+        self.gh.add(451, at, [('proofs/p451.lean', 'ADDED')])
+        self.gh.merge(449, at, 'e' * 40)
+        self.gh.calls.clear()
+        now, out = T0 + timedelta(minutes=10), io.StringIO()
+        with redirect_stdout(out):
+            got = self.catch_up(clock=lambda: now, requests=100)
+        self.assertEqual(listings(), 1)
+        self.assertEqual(sorted(reads()), [7] + list(range(len(done) + 1, 452)))
+        self.assertEqual(got, (now - timedelta(seconds=ledger.MARGIN), list(range(1, 452))))
+        self.assertIn(f'451 PRs listed, {len(done) - 1} read before, {452 - len(done)} left', out.getvalue())
+        rows = {p['pr']: p for c in self.store.catchups for p in c['prs']}
+        self.assertEqual((len(rows), rows[449]['gone']['state']), (451, 'MERGED'))
+        self.assertFalse(kept.exists())   # seeded: nothing to hand on
+
+    def test_a_kept_list_that_is_not_this_catch_ups_is_not_used(self):
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=1)))
+        for n in (1, 2):
+            self.gh.add(n, T0 - timedelta(hours=2), [(f'proofs/p{n}.lean', 'ADDED')],
+                        updated=T0 - timedelta(minutes=30))
+        kept = self.root / ledger.LIST_FILE
+        self.gh.fail = lambda v: ledger.Deadline('x') if 'm0' in v else None
+        with self.assertRaises(ledger.Deadline), redirect_stdout(io.StringIO()):
+            self.catch_up()
+        good = json.loads(kept.read_text())
+        now = T0 + timedelta(minutes=1)
+        self.assertEqual(sorted(ledger.load_list(self.root, good['key'], now)[1]), [1, 2])
+        for bad in (dict(good, key=good['key'][:-1] + [z(T0)]), dict(good, start=z(T0 + timedelta(hours=1))),
+                    dict(good, prs=[[1, 'GONE', z(T0)]]), dict(good, prs=[['1', 'OPEN', z(T0)]]),
+                    dict(good, prs=[[1, 'OPEN', 'x']]), dict(good, prs=[[1, 'OPEN']]), dict(good, prs=None), [], None):
+            kept.write_text(json.dumps(bad))
+            self.assertIsNone(ledger.load_list(self.root, good['key'], now), bad)
+        kept.write_text('{"key":')
+        self.assertIsNone(ledger.load_list(self.root, good['key'], now))
+        kept.write_text(json.dumps(dict(good, key=[], prs=[])))   # another state's list, and empty: listed again
+        self.gh.fail = lambda v: None
+        self.assertEqual(self.catch_up()[1], [1, 2])
+
+    def test_only_the_bootstrap_catch_up_has_the_runs_whole_request_budget(self):
+        # 26 Dec: 22,565 PRs to list: 400 requests a catch-up left too few for the reads by number
+        for n in range(1, 451):
+            self.gh.add(n, T0 - timedelta(hours=2), [(f'proofs/p{n}.lean', 'ADDED')],
+                        updated=T0 - timedelta(minutes=30))
+        self.assertEqual(ledger.BOOTSTRAP_REQUESTS, ledger.REQUESTS)
+        with patch.object(ledger, 'CATCHUP_REQUESTS', 20):
+            self.store.state.update(complete_sweep=1, caught_up_sweep=1, through_at=z(T0 - timedelta(hours=1)))
+            self.assertIsNone(self.catch_up())   # a later catch-up: the small bound
+            self.assertEqual(self.store.catchups, [])
+            self.store.state.update(caught_up_sweep=0)
+            self.assertIsNotNone(self.catch_up())   # the bootstrap: past it, to the end
+        self.assertEqual(self.store.state['caught_up_sweep'], 1)
+
+    def test_a_read_of_one_pr_that_fails_is_tried_again_before_the_catch_up_stops(self):
+        # 26 Dec: one HTTP 502 on one PR ended a first catch-up: its listing of 22,600 PRs (13 min) was made again
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=1)))
+        for n in (1, 2, 3):
+            self.gh.add(n, T0 - timedelta(hours=2), [(f'proofs/p{n}.lean', 'ADDED')],
+                        updated=T0 - timedelta(minutes=30))
+        self.gh.prs[2].update(open=False, merged=True, merged_at=T0 - timedelta(minutes=30), merge_oid='e' * 40)
+        listings = lambda: sum('cursor' in c for c in self.gh.calls)
+        reads = lambda: sum('c' in c for c in self.gh.calls)   # the blobs at the merge commit: one read, PR 2 only
+
+        def run(errors):
+            left = list(errors)
+            self.gh.fail = lambda v: left.pop() if left and 'c' in v else None
+            self.gh.calls.clear()
+            with redirect_stdout(io.StringIO()):
+                return self.catch_up()
+        failed = RuntimeError('PR intake GraphQL read failed')
+        with self.assertRaises(RuntimeError):   # it fails every time: still a read error, no claim
+            run([failed] * ledger.READ_TRIES)
+        self.assertEqual((reads(), self.store.catchups), (ledger.READ_TRIES, []))
+        for stop in (ledger.Deadline('x'), ledger.ingest.Throttled('x'), ledger.ingest.OverBudget('x')):
+            with self.assertRaises(type(stop)):   # a stop of the run is not tried again
+                run([stop])
+            self.assertEqual((reads(), self.store.catchups), (1, []))
+        got = run([failed] * (ledger.READ_TRIES - 1))
+        self.assertEqual(got[1], [1, 2, 3])
+        self.assertEqual((reads(), listings()), (ledger.READ_TRIES, 1))   # one listing
+        row = {p['pr']: p for c in self.store.catchups for p in c['prs']}[2]
+        self.assertEqual((row['head'], row['gone']['state']), ('e' * 40, 'MERGED'))
+
+    def test_a_steady_catch_up_over_its_bound_writes_nothing(self):
+        # after the bootstrap a delta names what this catch-up read: all of it or nothing, as before
+        self.store.state.update(complete_sweep=1, caught_up_sweep=1, through_at=z(T0 - timedelta(hours=1)))
+        for n in range(1, 301):
+            self.gh.add(n, T0 - timedelta(hours=2), [(f'proofs/p{n}.lean', 'ADDED')],
+                        updated=T0 - timedelta(minutes=30))
+        self.assertIsNone(self.catch_up(requests=20))
+        self.assertEqual(self.store.catchups, [])
+
     def test_sweep_margin_matches_the_catch_up(self):
         # finding 5: 040's sweep tail is the catch-up's MARGIN (039 used 5 s)
         sql = (ROOT / 'supabase/pending-review/040_pr_ledger_holds.sql').read_text()
         self.assertIn(f"date_trunc('second', s.scan_started) - interval '{ledger.MARGIN} seconds'", sql)
         self.assertNotIn("interval '5 seconds'", sql)
+
+
+class BlobBatchTest(unittest.TestCase):
+    """OMA_PR_LEDGER_BLOB_BATCH: the merge-commit blob ids of a node batch's merged PRs in one request (BLOB_BATCH
+    paths each), the records byte for byte those of the PR-by-PR reads."""
+    setUp, catch_up = ListingModeTest.setUp, ListingModeTest.catch_up
+
+    def world(self):
+        gh = FakeGitHub()
+        at = T0 - timedelta(hours=1)
+        for n in range(1, 26):   # 25 PRs updated after the last bound: merged ones of every shape, open, closed
+            files = [(f'proofs/p{n}.lean', 'ADDED')]
+            if n % 5 == 0:
+                files += [(f'statements/s{n}.lean', 'MODIFIED'), ('README.md', 'MODIFIED'), (f'proofs/d{n}.lean', 'DELETED')]
+            if n == 7:
+                files = [('README.md', 'MODIFIED')]   # no ledger path: nothing to read
+            if n == 11:
+                files = [(f'x{i}', 'ADDED') for i in range(120)] + [('proofs/big.lean', 'ADDED')]   # a second page
+            if n == 13:
+                files = [('proofs/new13.lean', 'RENAMED')]
+            gh.add(n, at - timedelta(minutes=n), files, **(dict(renamed={'proofs/new13.lean': 'proofs/old13.lean'}) if n == 13 else {}))
+            if n not in (3, 17):
+                gh.merge(n, at + timedelta(minutes=n % 9), f'{n:x}'.rjust(40, 'e'))
+            elif n == 17:
+                gh.prs[n].update(open=False, updated=at)
+        return gh
+
+    def run_catch_up(self, on):
+        self.gh = self.world()
+        self.store = FakeStore()
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=3)))
+        with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': '1' if on else ''}), redirect_stdout(io.StringIO()):
+            self.catch_up()
+        self.assertEqual(len({p['pr'] for c in self.store.catchups for p in c['prs']}), 25)
+        return self.store.catchups, self.gh.calls
+
+    def test_same_records_far_fewer_requests(self):
+        off, calls_off = self.run_catch_up(False)
+        on, calls_on = self.run_catch_up(True)
+        self.assertEqual(json.dumps(on, sort_keys=True, default=str), json.dumps(off, sort_keys=True, default=str))
+        blob_off = [c for c in calls_off if 'c' in c or 'c0' in c]
+        blob_on = [c for c in calls_on if 'c' in c or 'c0' in c]
+        merged_with_paths = 22   # 23 merged, less #7 (no ledger path)
+        self.assertEqual(len(blob_off), merged_with_paths)
+        # batched: #11 (second page) and #13 (rename) read alone, as before; the rest BLOB_BATCH paths a request
+        self.assertLessEqual(len(blob_on), 2 + -(-31 // ledger.BLOB_BATCH) + 3)
+        self.assertLess(len(calls_on), len(calls_off) - 10)
+
+    def test_a_failed_batch_reads_pr_by_pr(self):
+        off, _ = self.run_catch_up(False)
+        self.gh = self.world()
+        self.gh.fail = lambda v: RuntimeError('GitHub GraphQL read failed (502)') if 'c0' in v else None
+        self.store = FakeStore()
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=3)))
+        with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': 'on'}), redirect_stdout(io.StringIO()) as out:
+            self.catch_up()
+        self.assertIn('batched blob read failed', out.getvalue())
+        self.assertEqual(json.dumps(self.store.catchups, sort_keys=True, default=str), json.dumps(off, sort_keys=True, default=str))
+
+    def test_a_batch_answer_that_does_not_name_its_commit_is_a_read_error(self):
+        gh = self.world()
+        real = gh.__call__
+
+        def bad(repo, query, variables, root, budget):
+            got = real(repo, query, variables, root, budget)
+            if 'c0' in variables:
+                got['c0'] = dict(oid='0' * 40)
+            return got
+        with self.assertRaisesRegex(RuntimeError, 'merge commit unreadable'):
+            ledger.merged_blobs_many('o/r', [(gh.prs[1]['merge_oid'], ['proofs/p1.lean'])], self.root,
+                                     ledger.LedgerBudget(), bad)
+        # and a path whose answer is malformed
+        def odd(repo, query, variables, root, budget):
+            got = real(repo, query, variables, root, budget)
+            got['b0'] = dict(oid='nope')
+            return got
+        with self.assertRaisesRegex(RuntimeError, 'blob unreadable'):
+            ledger.merged_blobs_many('o/r', [(gh.prs[1]['merge_oid'], ['proofs/p1.lean'])], self.root,
+                                     ledger.LedgerBudget(), odd)
+
+    def test_more_paths_than_one_request_holds(self):
+        gh = FakeGitHub()
+        for n in range(1, 11):   # 10 merged PRs, 3 ledger paths each: groups of 5 PRs (15 paths), two requests
+            gh.add(n, T0 - timedelta(hours=2), [(f'proofs/q{n}_{i}.lean', 'ADDED') for i in range(3)])
+            gh.merge(n, T0 - timedelta(hours=1), f'{n:x}'.rjust(40, 'd'))
+        nodes = ledger.read_nodes('o/r', list(range(1, 11)), self.root, ledger.LedgerBudget(), gh, no_sleep)
+        gh.calls.clear()
+        got = ledger.prefetch_blobs('o/r', list(range(1, 11)), nodes, self.root, ledger.LedgerBudget(), gh)
+        self.assertEqual(len(got), 30)
+        self.assertEqual(len(gh.calls), -(-30 // ledger.BLOB_BATCH))
+        self.assertTrue(all(len([k for k in c if k.startswith('e')]) <= ledger.BLOB_BATCH for c in gh.calls))
+        self.assertEqual(got[(gh.prs[4]['merge_oid'], 'proofs/q4_1.lean')], blob_of(4, 'proofs/q4_1.lean'))
+
+    def one_path_world(self, count=10):
+        gh = FakeGitHub()
+        for n in range(1, count + 1):
+            gh.add(n, T0 - timedelta(hours=2), [(f'proofs/g{n}.lean', 'ADDED')])
+            gh.merge(n, T0 - timedelta(hours=1), f'{n:x}'.rjust(40, 'f'))
+        nodes = ledger.read_nodes('o/r', list(range(1, count + 1)), self.root, ledger.LedgerBudget(), gh, no_sleep)
+        gh.calls.clear()
+        return gh, nodes
+
+    def test_merged_prs_per_request_follow_the_group_size(self):
+        for value, requests in (('', 2), ('5', 2), ('10', 1), ('1', 10), ('3', 4), ('0', 10), ('99', 1), ('x', 2)):
+            gh, nodes = self.one_path_world()
+            with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_GROUP': value}):
+                got = ledger.prefetch_blobs('o/r', list(range(1, 11)), nodes, self.root, ledger.LedgerBudget(), gh)
+            self.assertEqual(len(gh.calls), requests, value)
+            self.assertEqual(len(got), 10, value)
+            self.assertTrue(all(len([k for k in c if k.startswith('c')]) <= max(1, min(10, int(value) if value.isdigit() else 5))
+                                for c in gh.calls), value)
+
+    def test_a_failed_group_falls_back_alone(self):
+        gh, nodes = self.one_path_world()
+        bad = gh.prs[7]['merge_oid']   # second group of 5 (PRs 6..10)
+        gh.fail = lambda v: RuntimeError('GitHub GraphQL read failed (502)') if bad in v.values() else None
+        with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_GROUP': '5'}), redirect_stdout(io.StringIO()) as out:
+            got = ledger.prefetch_blobs('o/r', list(range(1, 11)), nodes, self.root, ledger.LedgerBudget(), gh)
+        self.assertIn('5 PR(s) read one by one', out.getvalue())
+        self.assertEqual(sorted(oid for oid, _ in got), sorted(gh.prs[n]['merge_oid'] for n in range(1, 6)))
+        # and the catch-up's records are those of PR-by-PR reads, the failed group read one by one
+        off, calls_off = self.run_catch_up(False)
+        self.gh = self.world()
+        failing = self.gh.prs[22]['merge_oid']
+        self.gh.fail = lambda v: RuntimeError('GitHub GraphQL read failed (502)') if 'c0' in v and failing in v.values() else None
+        self.store = FakeStore()
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=3)))
+        with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': '1'}), redirect_stdout(io.StringIO()):
+            self.catch_up()
+        self.assertEqual(json.dumps(self.store.catchups, sort_keys=True, default=str), json.dumps(off, sort_keys=True, default=str))
+        singles = [c for c in self.gh.calls if 'c' in c]   # merged_blobs() alone
+        self.assertTrue(0 < len(singles) < len(calls_off))
+
+    def test_a_stop_of_the_run_is_not_swallowed(self):
+        gh = self.world()
+        nodes = ledger.read_nodes('o/r', list(range(1, 11)), self.root, ledger.LedgerBudget(), gh, no_sleep)
+        for stop in (ledger.Deadline('x'), ingest.OverBudget('x'), ingest.Throttled('x')):
+            gh.fail = lambda v, stop=stop: stop if 'c0' in v else None
+            with self.assertRaises(type(stop)):
+                ledger.prefetch_blobs('o/r', list(range(1, 11)), nodes, self.root, ledger.LedgerBudget(), gh)
+
+    def test_off_by_default(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('OMA_PR_LEDGER_BLOB_BATCH', None)
+            self.assertFalse(ledger.blob_batch_on())
+        for v, want in (('1', True), ('on', True), ('ON ', True), ('0', False), ('yes', False)):
+            with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': v}):
+                self.assertEqual(ledger.blob_batch_on(), want, v)
+
+
+class VanishedReadsTest(unittest.TestCase):
+    """read_vanished: the catch-up's blob batch, and a write every GONE_CHUNK PRs."""
+    setUp = ListingModeTest.setUp
+
+    def world(self, count=120):
+        gh = FakeGitHub()
+        for n in range(1, count + 1):   # two merged of three, the third closed
+            gh.add(n, T0 - timedelta(hours=5), [(f'proofs/v{n}.lean', 'ADDED')])
+            if n % 3:
+                gh.merge(n, T0 - timedelta(hours=2), f'{n:x}'.rjust(40, 'e'))
+            else:
+                gh.prs[n].update(open=False)
+        return gh
+
+    left = '37\n'   # the count's answer (an exception: raised)
+
+    def vanished(self, gh, on, count=120):
+        store = FakeStore()
+        store.state.update(complete_sweep=1, through_at=z(T0))
+
+        def db(query, **kwargs):
+            if query == ledger.VANISHED_LEFT_SQL:
+                if isinstance(self.left, Exception):
+                    raise self.left
+                return self.left
+            return json.dumps(list(range(1, count + 1))) if query == ledger.VANISHED_SQL else store(query, **kwargs)
+        self.writes = store.catchups
+        with patch.dict(os.environ, {'OMA_PR_LEDGER_BLOB_BATCH': '1' if on else ''}), \
+                redirect_stdout(io.StringIO()) as out:
+            try:
+                return ledger.read_vanished(self.root, 'o/r', ledger.LedgerBudget(), gh, db, 'a' * 40,
+                                            clock=lambda: T0, sleep=no_sleep)
+            finally:
+                self.out = out.getvalue()
+
+    def recorded(self):
+        return [p for w in self.writes for p in w['prs']]
+
+    def test_the_same_records_with_far_fewer_requests(self):
+        plain, batched = self.world(), self.world()
+        self.assertEqual(self.vanished(plain, False), list(range(1, 121)))
+        rows = self.recorded()
+        self.assertEqual(self.vanished(batched, True), list(range(1, 121)))
+        self.assertEqual(json.dumps(self.recorded(), sort_keys=True), json.dumps(rows, sort_keys=True))
+        self.assertEqual(len(plain.calls), 12 + 80)         # 12 node reads and one read per merged PR
+        self.assertLessEqual(len(batched.calls), 12 + 24)
+        self.assertIn("vanished PRs read: 120 ({'MERGED': 80, 'CLOSED': 40}), 37 left", self.out)
+
+    def test_written_in_chunks_that_claim_nothing(self):
+        self.vanished(self.world(), True)
+        self.assertEqual([len(w['prs']) for w in self.writes], [ledger.GONE_CHUNK, ledger.GONE_CHUNK, 20])
+        self.assertTrue(all(w['through_at'] is None and w['sweep'] is None for w in self.writes))
+
+    def test_a_run_that_stops_keeps_the_chunks_before(self):
+        for stop in (ledger.Deadline('x'), ingest.Throttled('x'), ingest.OverBudget('x')):
+            gh = self.world()
+            gh.fail = lambda v, stop=stop: stop if 75 in v.values() else None
+            with self.assertRaises(type(stop)):
+                self.vanished(gh, True)
+            self.assertEqual([p['pr'] for p in self.recorded()], list(range(1, ledger.GONE_CHUNK + 1)))
+
+    def test_a_failed_count_of_those_left_fails_nothing(self):
+        for self.left in (RuntimeError('durable acknowledgement could not be confirmed'), OSError('x'),
+                          subprocess.TimeoutExpired('psql', 8), ''):
+            self.assertEqual(self.vanished(self.world(3), True, count=3), [1, 2, 3])
+            self.assertEqual(len(self.recorded()), 3)
+            self.assertIn("({'MERGED': 2, 'CLOSED': 1}), ? left", self.out)
+
+    def test_nothing_vanished_writes_nothing(self):
+        self.assertEqual(self.vanished(self.world(3), True, count=0), [])
+        self.assertEqual(self.writes, [])
 
 
 class ThrottleTest(unittest.TestCase):
@@ -2997,7 +3605,12 @@ class WorkflowTest(unittest.TestCase):
         self.assertLess(minutes, 55)
         run_minutes = int(re.search(r'--minutes (\d+)', ledger_job)[1])
         self.assertLessEqual(run_minutes + 5, minutes)
-        self.assertNotIn('sleep', ledger_job)   # the wait for the next run is in its own job (github.token)
+        # the wait for the next run is in its own job (github.token); only the tools read pauses here, before the App
+        # token is minted, and its step has its own limit
+        self.assertNotRegex(ledger_job, r'(?m)^\s*sleep\b')
+        self.assertEqual(ledger_job.count('sleep('), 1)
+        self.assertLess(ledger_job.index('sleep('), ledger_job.index('create-github-app-token'))
+        self.assertIn('Tools at this commit (no git)\n        timeout-minutes: 6\n', ledger_job)
 
     def test_next_run_is_not_always_and_waits_on_limits(self):
         self.assertIn('!cancelled()', self.text)
@@ -3009,9 +3622,77 @@ class WorkflowTest(unittest.TestCase):
 
     def test_every_script_is_strict(self):
         scripts = re.findall(r'run: \|\n((?:          .*\n|\n)+)', self.text)
-        self.assertEqual(len(scripts), 4)
+        self.assertEqual(len(scripts), 6)
         for script in scripts:
             self.assertEqual(script.strip().splitlines()[0], 'set -euo pipefail')
+
+    def test_no_git_and_a_failed_start_still_runs_again(self):
+        # 22 Dec 2026: two checkouts ended on HTTP 429; the switch was never read, so the next run was skipped
+        self.assertNotIn('uses: actions/checkout', self.text)
+        self.assertIn("needs.ledger.outputs.mode == ''", self.text)
+        self.assertEqual(self.text.count('--main "$GITHUB_SHA"'), 2)   # no rev-parse fallback: there is no checkout
+
+    def step(self, name):
+        block = self.text.split(f'      - name: {name}\n', 1)[1]
+        script = re.search(r'run: \|\n((?:          .*\n|\n)+)', block)[1]
+        return ''.join(line[10:] if line.strip() else line for line in script.splitlines(True))
+
+    def fake_gh(self, folder, body):
+        gh = Path(folder) / 'gh'
+        gh.write_text('#!/bin/bash\n' + body)
+        gh.chmod(0o755)
+        (Path(folder) / 'sleep').write_text('#!/bin/bash\n')
+        (Path(folder) / 'sleep').chmod(0o755)
+        return dict(os.environ, PATH=f"{folder}:{os.environ['PATH']}", GITHUB_REPOSITORY='o/r', GITHUB_SHA='a' * 40)
+
+    def tools_step(self, text, oid, raw=''):
+        with TemporaryDirectory() as tmp:
+            blob = dict(oid=oid, text=text)
+            reply = dict(data=dict(repository=dict(
+                tools=dict(entries=[dict(name='x.py', type='blob', object=blob)]), switch=None)))
+            (Path(tmp) / 'reply').write_text(json.dumps(reply))
+            (Path(tmp) / 'raw').write_text(json.dumps(dict(content=raw)))
+            env = self.fake_gh(tmp, f'if [[ "$2" == graphql ]]; then cat "{tmp}/reply"; else cat "{tmp}/raw"; fi\n')
+            run = subprocess.run(['bash', '-c', self.step('Tools at this commit (no git)')], cwd=tmp, env=env,
+                                 capture_output=True, text=True, timeout=60)
+            path = Path(tmp) / 'tools/x.py'
+            return run.returncode, path.read_bytes() if path.exists() else None
+
+    def test_tools_are_written_only_when_they_match_their_blob_id(self):
+        good = b'print(1)\r\n'
+        oid = hashlib.sha1(b'blob %d\0' % len(good) + good).hexdigest()
+        self.assertEqual(self.tools_step(good.decode(), oid), (0, good))
+        raw = base64.b64encode(good).decode()
+        self.assertEqual(self.tools_step('print(1)\n', oid, raw), (0, good))   # changed by GraphQL: the raw blob
+        code, written = self.tools_step('print(2)\n', oid, base64.b64encode(b'print(3)').decode())
+        self.assertNotEqual(code, 0)
+        self.assertIsNone(written)
+
+    def test_the_pr_list_comes_only_from_this_workflow_on_main(self):
+        ours = dict(path='.github/workflows/pr-ingest.yml', head_branch='main', event='workflow_dispatch',
+                    head_repository=dict(full_name='o/r'), repository=dict(full_name='o/r'))
+        for run, taken in ((ours, True), (dict(ours, event='schedule'), True), (dict(ours, event='pull_request'), False),
+                           (dict(ours, path='.github/workflows/x.yml'), False), (dict(ours, head_branch='x'), False),
+                           (dict(ours, head_repository=dict(full_name='a/r')), False)):
+            with TemporaryDirectory() as tmp:
+                (Path(tmp) / 'list').write_text(json.dumps(dict(artifacts=[dict(expired=False, workflow_run=dict(id=5))])))
+                (Path(tmp) / 'run').write_text(json.dumps(run))
+                env = self.fake_gh(tmp, f'''if [[ $1 == run ]]; then mkdir -p "$9"; echo x > "$9/pr-ledger-list.json"; exit; fi
+f=run; [[ $2 != *artifacts* ]] || f=list
+jq -r "$4" "{tmp}/$f"
+''')
+                got = subprocess.run(['bash', '-c', self.step("The last run's PR list")], env=dict(env, ROOT=tmp),
+                                     capture_output=True, text=True, timeout=60)
+                self.assertEqual((got.returncode, (Path(tmp) / 'pr-ledger-list.json').exists()), (0, taken), got.stderr)
+
+    def test_a_failed_dispatch_is_tried_again(self):
+        # 21 Dec 2026 18:12Z: one HTTP 500 ended the chain
+        for fails, tries, ok in ((2, 3, True), (9, 5, False)):
+            with TemporaryDirectory() as tmp:
+                env = self.fake_gh(tmp, f'echo x >> "{tmp}/n"; (( $(wc -l < "{tmp}/n") > {fails} ))\n')
+                run = subprocess.run(['bash', '-c', self.step('Next run')], env=dict(env, RC='0', RESET_AT=''),
+                                     capture_output=True, text=True, timeout=60)
+                self.assertEqual((run.returncode == 0, len((Path(tmp) / 'n').read_text().split())), (ok, tries))
 
     def test_oidc_note_kept(self):
         self.assertIn('pr-ingest.yml@refs/heads/main', self.text)
@@ -3585,6 +4266,41 @@ class R17ReviewTest(SweepSpeedBase):
             why, read = self.race(self.sender(contains=unreadable), self.sender(contains=lambda a, d: True))
         self.assertEqual(why, 'main-unverified')
         self.assertIsNone(read)                 # r17: A stayed quiet, B's seed read known
+
+    def test_a_merge_github_does_not_compare_stays_held_and_fails_no_seed(self):
+        merged = [dict(pr=n, oid=str(n) * 40) for n in (1, 2, 3)]
+        main, bound, asked = self.site.main_sha, [], []
+
+        def state(verified):
+            return patch.object(ledger, 'main_state', return_value=dict(verified=verified, merged=merged, history=True))
+
+        def no_diff_for(*commits):
+            def contains(a, d):
+                asked.append(a)
+                if a in commits:
+                    raise ledger.DiffUnavailable('x')
+                return True
+            return contains
+        with patch.object(ledger, 'bind_store', lambda db, verified, main, checked, retired, owner=None:
+                          bound.append((main, checked, retired))):
+            with state('a' * 40):
+                sender = self.sender(contains=no_diff_for('2' * 40))
+                self.assertIsNone(sender.bind_main(None, main))
+            self.assertEqual(asked, ['a' * 40, '1' * 40, '2' * 40])   # (3: the next cycle)
+            self.assertEqual(bound, [(main, [1, 2], [1])])            # 2: looked at, not retired
+            self.assertEqual(sender.dirty, {1})
+            with state(main):                                         # nothing new but the unanswered one: it rotates
+                merged[:] = merged[1:]
+                self.assertIsNone(sender.bind_main(None, main))
+            self.assertEqual(bound[1:], [(main, [2], [])])
+            # the last verified main, or the run's own at the first seed, unanswered: no seed
+            with state('a' * 40):
+                self.assertEqual(self.sender(contains=no_diff_for('a' * 40)).bind_main(None, main), 'main-unverified')
+            with state(None):
+                sender = self.sender(contains=no_diff_for('f' * 40))
+                sender.anchor = 'f' * 40
+                self.assertEqual(sender.bind_main(None, main), 'main-unverified')
+            self.assertEqual(len(bound), 2)
 
     def test_p1_2_no_usable_main_is_never_quiet(self):
         main = self.site.main_sha
@@ -4510,6 +5226,152 @@ class R18fTest(SweepSpeedBase):
             self.assertIn(text, doc)
 
 
+class MainWaitTest(SweepSpeedBase):
+    """OMA_PR_LEDGER_MAIN_WAIT: after 'main-behind' the run looks at the site again every minute."""
+    RUN, OLD, NEW = 'f' * 40, 'd' * 40, 'c' * 40
+
+    def go(self, wait, contains_at=None, minutes=45, cost=600, seed_at=None, vanished=lambda *a, **k: set()):
+        """A bootstrapped store and a site main (OLD) without the run's own. contains_at: the second the site moves to
+        NEW, which contains it. cost: the seconds one catch-up takes."""
+        time_ = self.time = FakeTime()
+        self.gh.ancestors = {self.NEW: {self.RUN, self.OLD}}
+        self.store.state.update(complete_sweep=1, caught_up_sweep=1, history=True, through_at=z(T0), sweep_of=1,
+                                sweep_listed_at=z(T0))
+        self.store.db_clock = self.site.clock = time_.clock
+        self.looks, self.catchups = [], []
+
+        def post(body):
+            self.site.main_sha = self.NEW if contains_at is not None and time_.t >= contains_at else self.OLD
+            self.looks.append((time_.t, 'probe' if 'probe' in body else 'invalidate' if 'invalidate' in body
+                               else 'chunk'))
+            return self.site(body)
+
+        def catch_up(*args, **kwargs):
+            self.catchups.append(time_.t)
+            time_.t += cost
+            if time_.t >= minutes * 60:   # as Spacing: no GitHub request at or after the run's end
+                raise ledger.Deadline('the run\'s deadline has passed: no new GitHub request')
+            return 0, set()
+        self.sender_ = ledger.Sender(post, clock=time_.clock)
+        env = {} if wait is None else {'OMA_PR_LEDGER_MAIN_WAIT': wait}
+        with patch.dict(os.environ, env), redirect_stdout(io.StringIO()) as out, \
+                patch.object(ledger, 'store_view', side_effect=self.current), \
+                patch.object(ledger, 'main_state', side_effect=lambda db: dict(
+                    verified=self.store.state.get('verified_main'), merged=[], history=True)), \
+                patch.object(ledger, 'catch_up', side_effect=catch_up), \
+                patch.object(ledger, 'read_vanished', side_effect=vanished), \
+                patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: [
+                    row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]):
+            if wait is None:
+                os.environ.pop('OMA_PR_LEDGER_MAIN_WAIT', None)
+            answers = ledger.run(self.root, 'o/r', minutes, self.RUN, read=self.gh, db=self.store,
+                                 sender=self.sender_, clock=time_.clock, monotonic=time_.monotonic,
+                                 sleep=time_.sleep)
+        self.out = out.getvalue()
+        return answers
+
+    def first_seed(self):
+        return next((t for t, what in self.looks if what == 'chunk'), None)
+
+    def test_the_site_catches_up_during_the_wait(self):
+        answers = self.go('15', contains_at=900)          # the first look is at about 600 s
+        self.assertIn('main-behind', answers)
+        self.assertIn('put', answers)
+        self.assertGreater(self.site.done_gen, 0)         # seeded (the run's deadline invalidates again, as today)
+        self.assertEqual(len([t for t in self.catchups if t < self.first_seed()]), 1)   # no second catch-up first
+        self.assertLess(self.first_seed(), 900 + 2 * ledger.MAIN_WAIT_EVERY)
+        self.assertEqual(self.store.state['verified_main'], self.NEW)   # bound by the same test as ever
+
+    def test_the_site_never_catches_up(self):
+        answers = self.go('15')
+        self.assertNotIn('put', answers)
+        self.assertFalse(self.site.seeded)
+        self.assertEqual([1 for _, what in self.looks if what == 'chunk'], [])
+        self.assertIsNone(self.store.state.get('verified_main'))
+        self.assertIsNone(self.sender_.owed)              # every invalidate was acknowledged, as today
+        self.assertEqual(ledger.exit_code(answers), 0)
+        self.assertGreater(len(self.catchups), 1)         # and the run goes on after the wait
+        # the wait is the whole run's: 15 min in all, a probe (and its invalidate) a minute
+        self.assertEqual(self.time.slept.count(ledger.MAIN_WAIT_EVERY), 14)
+        between = [t for t, what in self.looks if what == 'probe']
+        self.assertTrue(all(b - a >= 15 for a, b in zip(between[1:], between[2:])), between)
+        # ... and each exchange was reserved in the hourly cap
+        self.assertEqual(self.store.pace['site'], len(self.looks))
+
+    def test_zero_or_unset_is_no_wait(self):
+        for wait in ('0', None, '', 'x', '-5', '31'):
+            self.setUp()
+            answers = self.go(wait, contains_at=900)
+            self.assertNotIn(ledger.MAIN_WAIT_EVERY, self.time.slept, wait)
+            self.assertNotIn('waited', self.out)
+            if 'put' in answers:                          # only after a second whole catch-up
+                self.assertGreaterEqual(len([t for t in self.catchups if t < self.first_seed()]), 2)
+
+    def test_nothing_is_sent_past_the_end_of_the_run(self):
+        # the run's 12 min end during the wait: the site's main comes too late, so no seed
+        answers = self.go('15', contains_at=12 * 60, minutes=12)
+        self.assertNotIn('put', answers)
+        self.assertFalse(self.site.seeded)
+        # after the end only the deadline's own invalidate, as today
+        self.assertEqual([what for t, what in self.looks if t >= 12 * 60], ['invalidate'], self.looks)
+        # a sleep that overruns the end: no look after it
+        answers, late = ['main-behind'], []
+        clock = iter([0, 0, 1000])
+        left = ledger.wait_for_main(self.sender_, None, False, answers, lambda: next(clock, 1000), late.append,
+                                    100, 900)
+        self.assertEqual((answers, late, left), (['main-behind'], [ledger.MAIN_WAIT_EVERY], 0.0))
+
+    def test_every_passing_answer_is_waited_for(self):
+        self.assertEqual(ledger.MAIN_WAIT_FOR,
+                         {'main-behind', 'no-usable-main', 'main-unverified', 'busy', 'conflict'})
+        # one after the other, as in run 52313808751, out of one budget: no second catch-up before the put
+        sent = iter(['no-usable-main', 'main-unverified', 'busy', 'conflict', 'main-behind', 'put', 'throttled'])
+        with patch.object(ledger.Sender, 'send', side_effect=lambda *a, **k: next(sent)):
+            answers = self.go('15')
+        self.assertEqual(answers[1:7],
+                         ['no-usable-main', 'main-unverified', 'busy', 'conflict', 'main-behind', 'put'])
+        self.assertEqual(self.time.slept.count(ledger.MAIN_WAIT_EVERY), 5)
+        self.assertEqual(len([t for t in self.catchups if t < 900]), 1)
+
+    def test_no_wait_with_vanished_prs_left(self):
+        # a full read of vanished PRs: more are left, nothing can be published, so the run reads on instead of waiting
+        reads = iter([ledger.GONE_PER_CYCLE, ledger.GONE_PER_CYCLE - 1])
+        answers = self.go('15', vanished=lambda *a, **k: list(range(next(reads, 0))))
+        self.assertGreater(len(self.catchups), 1)
+        self.assertLess(self.catchups[1] - self.catchups[0], 600 + 300)      # no 15 min between the first two
+        self.assertGreater(self.time.slept.count(ledger.MAIN_WAIT_EVERY), 0)  # the wait follows the second, a short one
+        self.assertNotIn('put', answers)
+
+    def test_a_real_site_without_a_usable_main(self):
+        # the site confirms its main again only during the wait: the first catch-up is the one that is put
+        usable = FakeSite.usable_main
+        with patch.object(FakeSite, 'usable_main',
+                          lambda site, now=None: self.time.t >= 900 and usable(site, now)):
+            answers = self.go('15', contains_at=0)
+        self.assertIn('no-usable-main', answers)
+        self.assertIn('put', answers)
+        self.assertEqual(len([t for t in self.catchups if t < self.first_seed()]), 1)
+        self.assertEqual(self.store.state['verified_main'], self.NEW)
+
+    def test_no_wait_while_an_invalidate_is_owed(self):
+        for why in sorted(ledger.MAIN_WAIT_FOR):
+            answers, slept = [why], []
+            sender = SimpleNamespace(owed='publish-failed', stopped=None)
+            left = ledger.wait_for_main(sender, None, False, answers, lambda: 0, slept.append, 2700, 900)
+            self.assertEqual((answers, slept, left), ([why], [], 900))
+
+    def test_a_stop_during_the_wait_ends_the_run(self):
+        sent = iter(['main-behind', 'main-behind', 'throttled'])
+        with patch.object(ledger.Sender, 'send', side_effect=lambda *a, **k: next(sent)):
+            answers = self.go('15')
+        self.assertEqual(answers[-1], 'throttled')
+        self.assertEqual(len(self.catchups), 1)
+
+    def test_the_workflow_sets_it(self):
+        text = (ROOT / '.github/workflows/pr-ingest.yml').read_text()
+        self.assertIn("OMA_PR_LEDGER_MAIN_WAIT: ${{ vars.OMA_PR_LEDGER_MAIN_WAIT || '15' }}", text)
+
+
 class SwitchTest(unittest.TestCase):
     def test_only_shadow_runs(self):
         site, real = FakeSite(lambda: T0), ledger.Sender   # (r11: a mode but shadow shuts the sender down first)
@@ -4536,6 +5398,64 @@ class SwitchTest(unittest.TestCase):
             self.assertNotIn('pr_ingest.py', intake)
             return
         self.assertIn('[[ $mode == blobs ]] || return 0', intake)
+
+
+class PagerRemembersTheSizeThatFailed(unittest.TestCase):
+    """26 Dec: GitHub answers 502 when a page's file lists take it over 10 s; the sweep of 25 Dec grew back into that
+    size every few pages (62 failed reads for 113 good ones)."""
+    def run_pages(self, pages, limit):
+        slept, asked = [], []
+
+        def read(repo, query, variables, root, budget):
+            asked.append(variables['n'])
+            if variables['n'] > limit():
+                raise RuntimeError('HTTP 502')
+            return {}
+        pager = ledger.Pager(sleep=slept.append)
+        for _ in range(pages):
+            pager.list(read, 'o/r', None, None, 'q', {})
+        return pager, slept, asked
+
+    def test_few_failures_at_a_steady_limit(self):
+        _, slept, asked = self.run_pages(200, lambda: 16)
+        self.assertLessEqual(len(slept), 25)                                   # before: one per two or three pages
+        self.assertGreaterEqual(sum(n for n in asked if n <= 16) / 200, 11)    # and the pages stay large
+
+    def test_the_size_comes_back_when_github_is_faster_again(self):
+        reads = [0]
+
+        def limit():
+            reads[0] += 1
+            return 16 if reads[0] < 100 else 50
+        pager, _, _ = self.run_pages(90, limit)
+        self.assertLess(pager.cap, ledger.PAGE_START)                          # GitHub is slow: the cap is down
+        reads[0] = 0
+        pager, _, _ = self.run_pages(400, limit)
+        self.assertEqual((pager.n, pager.cap), (ledger.PAGE_MAX, ledger.PAGE_MAX))
+
+    def test_the_light_pager_is_back_at_full_size_after_80_good_reads(self):
+        pager = ledger.Pager(ledger.LIGHT_START, lambda s: None, ledger.LIGHT_MIN, ledger.LIGHT_MAX)
+        fail = [True]
+
+        def read(*_):
+            if fail.pop() if fail else False:
+                raise RuntimeError('HTTP 502')
+            return {}
+        pager.list(read, 'o/r', None, None, 'q', {})                           # one 502, then a good read
+        self.assertEqual(pager.cap, 75)
+        for _ in range(79):
+            pager.list(read, 'o/r', None, None, 'q', {})
+        self.assertEqual((pager.n, pager.cap), (ledger.LIGHT_MAX, ledger.LIGHT_MAX))   # steps of 5: 100 reads
+
+    def test_never_below_the_smallest_page(self):
+        pager = ledger.Pager(sleep=lambda s: None)
+
+        def read(*_):
+            raise RuntimeError('HTTP 502')
+        for _ in range(4):
+            with self.assertRaises(RuntimeError):
+                pager.list(read, 'o/r', None, None, 'q', {})
+        self.assertEqual((pager.n, pager.cap), (ledger.PAGE_MIN, ledger.PAGE_MIN))
 
 
 if __name__ == '__main__':

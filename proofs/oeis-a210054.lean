@@ -435,51 +435,12 @@ lemma a_four : a 4 = 2187 := by
 /-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = x(9 - 66x + 92x^2 - 32x^3) / ((1 - x)(1 - 4x)(1 - 8x + 4x^2)). -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
     ((1 - X) * (1 - 4 * X) * (1 - 8 * X + 4 * X ^ 2)) = X * (9 - 66 * X + 92 * X ^ 2 - 32 * X ^ 3) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * ((1 - X) * (1 - 4 * X) * (1 - 8 * X + 4 * X ^ 2)) = A - A * X ^ 1 * C 13 + A * X ^ 2 * C 48 - A * X ^ 3 * C 52 + A * X ^ 4 * C 16 := by
-    rw [show (C (13 : ℚ) : ℚ⟦X⟧) = 13 from map_ofNat C 13,
-      show (C (16 : ℚ) : ℚ⟦X⟧) = 16 from map_ofNat C 16,
-      show (C (48 : ℚ) : ℚ⟦X⟧) = 48 from map_ofNat C 48,
-      show (C (52 : ℚ) : ℚ⟦X⟧) = 52 from map_ofNat C 52]
-    ring
-  have e2 : (X * (9 - 66 * X + 92 * X ^ 2 - 32 * X ^ 3) : ℚ⟦X⟧) = X ^ 1 * C 9 - X ^ 2 * C 66 + X ^ 3 * C 92 - X ^ 4 * C 32 := by
-    rw [show (C (9 : ℚ) : ℚ⟦X⟧) = 9 from map_ofNat C 9,
-      show (C (32 : ℚ) : ℚ⟦X⟧) = 32 from map_ofNat C 32,
-      show (C (66 : ℚ) : ℚ⟦X⟧) = 66 from map_ofNat C 66,
-      show (C (92 : ℚ) : ℚ⟦X⟧) = 92 from map_ofNat C 92]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, map_neg, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | _ | n
-  · simp
-  · simp [a_one] <;> norm_num
-  · simp [a_one, a_two] <;> norm_num
-  · simp [a_one, a_two, a_three] <;> norm_num
-  · simp [a_one, a_two, a_three, a_four] <;> norm_num
-  · have h := a_rec (n + 1)
-    rw [show n + 1 + 4 = n + 5 from rfl, show n + 1 + 3 = n + 4 from rfl, show n + 1 + 2 = n + 3 from rfl, show n + 1 + 1 = n + 2 from rfl] at h
-    have hq : (a (n + 5) : ℚ) + 48 * (a (n + 3) : ℚ) + 16 * (a (n + 1) : ℚ) = 13 * (a (n + 4) : ℚ) + 52 * (a (n + 2) : ℚ) := by exact_mod_cast h
-    simp only [show ¬ (n + 5 = 0) by omega,
-      if_false,
-      if_true,
-      show 1 ≤ n + 5 by omega,
-      show n + 5 - 1 = n + 4 by omega,
-      show ¬ (n + 4 = 0) by omega,
-      show 2 ≤ n + 5 by omega,
-      show n + 5 - 2 = n + 3 by omega,
-      show ¬ (n + 3 = 0) by omega,
-      show 3 ≤ n + 5 by omega,
-      show n + 5 - 3 = n + 2 by omega,
-      show ¬ (n + 2 = 0) by omega,
-      show 4 ≤ n + 5 by omega,
-      show n + 5 - 4 = n + 1 by omega,
-      show ¬ (n + 1 = 0) by omega,
-      show ¬ (n + 5 = 1) by omega,
-      show ¬ (n + 5 = 2) by omega,
-      show ¬ (n + 5 = 3) by omega,
-      show ¬ (n + 5 = 4) by omega]
-    linear_combination hq
+  ring_nf
+  ext (_|_|_|_|_|m) <;>
+    simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,a_one,a_two,a_three,a_four] <;> try norm_num
+  have h := a_rec (m+1)
+  qify at h
+  linear_combination h
 
 theorem cf (b : ℕ → ℕ) (h0 : b 0 = 2) (h1 : b 1 = 9) (h2 : b 2 = 51) (h3 : b 3 = 323)
     (hr : ∀ n, b (n + 4) + 48 * b (n + 2) + 16 * b n = 13 * b (n + 3) + 52 * b (n + 1)) :
@@ -548,16 +509,6 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
         (1 / 3) * 2 ^ (-1 + (n : ℤ)) * (2 + Real.sqrt 3) ^ (1 + n) :=
   cf a a_zero a_one a_two a_three a_rec
 
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-      ((1 - X) * (1 - 4 * X) * (1 - 8 * X + 4 * X ^ 2)) = X * (9 - 66 * X + 92 * X ^ 2 - 32 * X ^ 3) ∧
-    ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
-      (1 / 3) + 4 ^ n -
-        (1 / 6) * (4 - 2 * Real.sqrt 3) ^ n * (-2 + Real.sqrt 3) +
-        (1 / 3) * 2 ^ (-1 + (n : ℤ)) * (2 + Real.sqrt 3) ^ (1 + n) :=
-  ⟨gf, closed_form⟩
-
 /-- Controls: the entry's terms a(1..10), from the recurrence and the first values. -/
 theorem controls : a 1 = 9 ∧ a 2 = 51 ∧ a 3 = 323 ∧ a 4 = 2187 ∧ a 5 = 15435 ∧ a 6 = 111659 ∧ a 7 = 819243 ∧ a 8 = 6058155 ∧ a 9 = 44991659 ∧ a 10 = 334914219 := by
   have r1 := a_rec 1; have r2 := a_rec 2; have r3 := a_rec 3; have r4 := a_rec 4; have r5 := a_rec 5; have r6 := a_rec 6
@@ -572,5 +523,6 @@ theorem control_direct : a 1 = 9 := by
 
 end OMA.S_oeis_a210054
 
+open OMA.S_oeis_a210054 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a210054.main :=
-  OMA.S_oeis_a210054.conjecture
+  ⟨gf, closed_form⟩

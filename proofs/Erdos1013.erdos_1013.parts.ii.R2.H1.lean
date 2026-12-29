@@ -1,24 +1,37 @@
 import OMAReductions.R_Erdos1013_erdos_1013_parts_ii_R2
 import Mathlib
 
+-- Credit: @Oceanswave, @MBimrose and @tharunekam for the ratio criterion proof.
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/97025
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/109450
+-- Source: https://github.com/lefttosolve2/open-math-agents/commit/65cf40cb267a7108ed56c555843ec41317e8415b
+-- Credit: @ivillar and @PEELY350 for the witness, @bennybuoy for the last-color argument.
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/5927
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/78506
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/277088
 /-!
 # The one-sided ratio criterion for triangle-free chromatic thresholds
 
-The graph lemmas below reuse the proofs of
-`Erdos1013.erdos_1013.variants.lower.R1.H2`,
-`Erdos1013.erdos_1013.variants.lower.R1.H3`, and
-`Erdos1013.erdos_1013.variants.upper.R1.H2` from this repository.
-Together they give positivity and weak monotonicity of `h3` on positive
-indices. These facts supply the lower bound in the limit argument.
+The ratio argument and witness construction come from
+https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos1013.erdos_1013.parts.ii.R2.H1.lean
+https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos1013.erdos_1013.variants.lower.R1.H2.lean
+The original proof also cited Erdos1013.erdos_1013.variants.lower.R1.H3
+and Erdos1013.erdos_1013.variants.upper.R1.H2.
+The last-color argument is adapted from
+https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos1013.erdos_1013.parts.ii.R2.H2.R2.H1.lean
+Instead of reindexing the remaining vertices, isolate the last color class.
+This preserves the vertex type and allows any cheaper coloring to be extended
+to the original graph by restoring that class.
 -/
 
 namespace Erdos1013Ratio
 
 open SimpleGraph
 
-private theorem exists_witness : ∀ k : ℕ, 1 ≤ k →
-  ∃ n : ℕ, ∃ G : SimpleGraph (Fin n), G.CliqueFree 3 ∧ G.chromaticNumber = k := by
-  intro k hk
+private def sizes (k : ℕ) : Set ℕ :=
+  {n | ∃ G : SimpleGraph (Fin n), G.CliqueFree 3 ∧ G.chromaticNumber = k}
+
+private theorem exists_witness (k : ℕ) (hk : 1 ≤ k) : (sizes k).Nonempty := by
   rcases Nat.lt_or_ge k 2 with h | h
   · have hk1 : k = 1 := by omega
     subst hk1
@@ -31,125 +44,45 @@ private theorem exists_witness : ∀ k : ℕ, 1 ≤ k →
     rw [hs.card_eq, hω] at h3
     omega
 
-private theorem attainment_bounds : ∀ k : ℕ, 1 ≤ k →
-  (∃ n : ℕ, ∃ G : SimpleGraph (Fin n), G.CliqueFree 3 ∧ G.chromaticNumber = k) →
-  k ≤ Erdos1013.h3 k ∧
-    k ≤ sSup {χ : ℕ | ∃ G : SimpleGraph (Fin (Erdos1013.h3 k)),
-      G.CliqueFree 3 ∧ G.chromaticNumber = χ} := by
-  intro k _ hex
-  have hne := hex
-  obtain ⟨G, hG3, hGχ⟩ := Nat.sInf_mem hne
-  have hle : k ≤ Erdos1013.h3 k := by
-    have h := G.chromaticNumber_le_card
-    rw [hGχ, Fintype.card_fin] at h
-    exact_mod_cast h
-  refine ⟨hle, ?_⟩
-  have hbdd : BddAbove {χ : ℕ | ∃ G : SimpleGraph (Fin (Erdos1013.h3 k)),
-      G.CliqueFree 3 ∧ G.chromaticNumber = χ} := by
-    refine ⟨Erdos1013.h3 k, ?_⟩
-    rintro χ ⟨H, _, hH⟩
-    have h := H.chromaticNumber_le_card
-    rw [hH, Fintype.card_fin] at h
-    exact_mod_cast h
-  exact le_csSup hbdd ⟨G, hG3, hGχ⟩
-
-/-- The edges of `G` among the vertices of index below `j`. -/
-def trunc {n : ℕ} (G : SimpleGraph (Fin n)) (j : ℕ) : SimpleGraph (Fin n) where
-  Adj u v := G.Adj u v ∧ u.val < j ∧ v.val < j
-  symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.2, h.2.1⟩⟩
-  loopless := ⟨fun u h => G.loopless.irrefl u h.1⟩
-
-lemma trunc_adj {n : ℕ} (G : SimpleGraph (Fin n)) (j : ℕ) (u v : Fin n) :
-    (trunc G j).Adj u v ↔ G.Adj u v ∧ u.val < j ∧ v.val < j := Iff.rfl
-
-lemma trunc_le {n : ℕ} (G : SimpleGraph (Fin n)) (j : ℕ) : trunc G j ≤ G :=
-  fun u v h => ((trunc_adj G j u v).mp h).1
-
-lemma trunc_n {n : ℕ} (G : SimpleGraph (Fin n)) : trunc G n = G := by
-  ext u v
-  rw [trunc_adj]
-  exact ⟨fun h => h.1, fun h => ⟨h, u.isLt, v.isLt⟩⟩
-
-lemma colorable_zero {n : ℕ} (G : SimpleGraph (Fin n)) : (trunc G 0).Colorable 1 :=
-  ⟨Coloring.mk (fun _ => 0) (fun {u v} h => absurd ((trunc_adj G 0 u v).mp h).2.1 (Nat.not_lt_zero _))⟩
-
-lemma colorable_succ {n c : ℕ} (G : SimpleGraph (Fin n)) (j : ℕ)
-    (h : (trunc G j).Colorable c) : (trunc G (j + 1)).Colorable (c + 1) := by
-  obtain ⟨C⟩ := h
-  refine ⟨Coloring.mk (fun u => if u.val = j then Fin.last c else (C u).castSucc) ?_⟩
-  intro u v huv
-  obtain ⟨hG, hu, hv⟩ := (trunc_adj G (j + 1) u v).mp huv
-  by_cases hu' : u.val = j
-  · by_cases hv' : v.val = j
-    · exact absurd (Fin.ext (hu'.trans hv'.symm)) (G.ne_of_adj hG)
-    · rw [if_pos hu', if_neg hv']
-      exact (Fin.castSucc_lt_last _).ne'
-  · by_cases hv' : v.val = j
-    · rw [if_neg hu', if_pos hv']
-      exact (Fin.castSucc_lt_last _).ne
-    · rw [if_neg hu', if_neg hv']
-      intro heq
-      exact C.valid ((trunc_adj G j u v).mpr ⟨hG, by omega, by omega⟩)
-        (Fin.castSucc_injective _ heq)
-
-private theorem h3_le_of_sup : ∀ n k : ℕ, 1 ≤ k →
-  k ≤ sSup {χ : ℕ | ∃ G : SimpleGraph (Fin n), G.CliqueFree 3 ∧ G.chromaticNumber = χ} →
+private theorem isolate_last {n k : ℕ} (hk : 1 ≤ k) (G : SimpleGraph (Fin n))
+    (ht : G.CliqueFree 3) (hg : G.chromaticNumber = ↑(k + 1 : ℕ)) :
     Erdos1013.h3 k ≤ n := by
-  intro n k hk hkS
-  set S := {χ : ℕ | ∃ G : SimpleGraph (Fin n), G.CliqueFree 3 ∧ G.chromaticNumber = χ} with hS
-  have hbdd : BddAbove S := by
-    refine ⟨n, ?_⟩
-    rintro χ ⟨G, _, hG⟩
-    have := G.chromaticNumber_le_card
-    rw [hG, Fintype.card_fin] at this
-    exact_mod_cast this
-  have hne : S.Nonempty := by
-    have h := (⊥ : SimpleGraph (Fin n)).colorable_of_fintype
-    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp (chromaticNumber_ne_top_iff_exists.mpr ⟨_, h⟩)
-    exact ⟨m, ⊥, cliqueFree_bot (by norm_num), hm.symm⟩
-  obtain ⟨G, hG3, hGχ⟩ := Nat.sSup_mem hne hbdd
-  have hfin : ∀ j, (trunc G j).chromaticNumber = ((trunc G j).chromaticNumber.toNat : ℕ∞) := by
-    intro j
-    exact (ENat.natCast_toNat (chromaticNumber_ne_top_iff_exists.mpr
-      ⟨_, (trunc G j).colorable_of_fintype⟩)).symm
-  have hc0 : (trunc G 0).chromaticNumber.toNat ≤ 1 := by
-    have h := (colorable_zero G).chromaticNumber_le
-    rw [hfin 0] at h
-    exact_mod_cast h
-  have hcn : k ≤ (trunc G n).chromaticNumber.toNat := by
-    rw [trunc_n, hGχ, ENat.toNat_natCast]
-    exact hkS
-  have hstep : ∀ j, (trunc G (j + 1)).chromaticNumber.toNat ≤
-      (trunc G j).chromaticNumber.toNat + 1 := by
-    intro j
-    have h := (colorable_succ G j
-      ((trunc G j).colorable_chromaticNumber_of_fintype)).chromaticNumber_le
-    rw [hfin (j + 1)] at h
-    exact_mod_cast h
-  have hex : ∃ j, k ≤ (trunc G j).chromaticNumber.toNat := ⟨n, hcn⟩
-  classical
-  have hj0 := Nat.find_spec hex
-  have hmin : ∀ m, m < Nat.find hex → ¬ k ≤ (trunc G m).chromaticNumber.toNat :=
-    fun m hm => Nat.find_min hex hm
-  set j0 := Nat.find hex with hj0def
-  have hj0eq : (trunc G j0).chromaticNumber.toNat = k := by
-    rcases Nat.eq_zero_or_pos j0 with h | h
-    · rw [h] at hj0 ⊢
-      omega
-    · have hprev := hmin (j0 - 1) (by omega)
-      have := hstep (j0 - 1)
-      rw [Nat.sub_add_cancel h] at this
-      omega
-  have hχ : (trunc G j0).chromaticNumber = (k : ℕ∞) := by
-    rw [hfin j0, hj0eq]
-  exact Erdos1013.h3_le (trunc G j0) (hG3.anti (trunc_le G j0)) hχ
+  obtain ⟨c⟩ := chromaticNumber_le_iff_colorable.mp hg.le
+  let H : SimpleGraph (Fin n) :=
+    { Adj := fun x y => G.Adj x y ∧ (c x).val < k ∧ (c y).val < k
+      symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.2, h.2.1⟩⟩
+      loopless := ⟨fun x h => G.loopless.irrefl x h.1⟩ }
+  have sub : H ≤ G := fun _ _ h => h.1
+  apply Erdos1013.h3_le H (ht.anti sub)
+  apply le_antisymm
+  · apply chromaticNumber_le_iff_colorable.mpr
+    refine ⟨Coloring.mk (fun x => if h : (c x).val < k then ⟨(c x).val, h⟩ else ⟨0, hk⟩) ?_⟩
+    intro x y hxy
+    obtain ⟨adj, hx, hy⟩ := hxy
+    rw [dif_pos hx, dif_pos hy]
+    exact fun he => c.valid adj (Fin.ext (congrArg (@Fin.val k) he))
+  · apply le_chromaticNumber_iff_colorable.mpr
+    rintro r ⟨d⟩
+    have ha : G.Colorable (r + 1) := by
+      refine ⟨Coloring.mk (fun x => if (c x).val < k then (d x).succ else 0) ?_⟩
+      intro x y hxy
+      split <;> split
+      · rename_i hx hy
+        exact fun he => d.valid (show H.Adj x y from ⟨hxy, hx, hy⟩) (Fin.succ_injective _ he)
+      · exact Fin.succ_ne_zero _
+      · exact Ne.symm (Fin.succ_ne_zero _)
+      · exact False.elim (c.valid hxy (Fin.ext (by omega)))
+    exact Nat.le_of_succ_le_succ (le_chromaticNumber_iff_colorable.mp hg.ge _ ha)
 
 private theorem bounds (k : ℕ) (hk : 1 ≤ k) :
     k ≤ Erdos1013.h3 k ∧ Erdos1013.h3 k ≤ Erdos1013.h3 (k + 1) := by
-  have hk' : 1 ≤ k + 1 := by omega
-  have h_at_k := attainment_bounds k hk (exists_witness k hk)
-  have h_at_succ := attainment_bounds (k + 1) hk' (exists_witness (k + 1) hk')
-  exact ⟨h_at_k.1, h3_le_of_sup _ k hk ((Nat.le_succ k).trans h_at_succ.2)⟩
+  constructor
+  · obtain ⟨G, _, hχ⟩ := Nat.sInf_mem (exists_witness k hk)
+    have h := G.chromaticNumber_le_card
+    rw [hχ, Fintype.card_fin] at h
+    exact_mod_cast h
+  · obtain ⟨G, ht, hg⟩ := Nat.sInf_mem (exists_witness (k + 1) (by omega))
+    exact isolate_last hk G ht hg
 
 end Erdos1013Ratio
 

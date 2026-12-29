@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a085588
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Algebra.CharP.Two
@@ -44,14 +44,11 @@ lemma phi_xor {n : ℕ} [NeZero n] (v w : BitVec n) (i : ZMod n) :
 
 lemma val_sub_one' {n : ℕ} [NeZero n] (hn : 1 < n) (i : ZMod n) :
     (i - 1).val = if i.val = 0 then n - 1 else i.val - 1 := by
-  have hi := ZMod.val_lt i
-  have key : i - 1 = ((if i.val = 0 then n - 1 else i.val - 1 : ℕ) : ZMod n) := by
-    split_ifs with h
-    · have : i = 0 := (ZMod.val_eq_zero i).1 h
-      rw [this, Nat.cast_sub (by omega), ZMod.natCast_self]; simp
-    · rw [Nat.cast_sub (by omega), ZMod.natCast_zmod_val]; simp
-  rw [key, ZMod.val_natCast_of_lt]
-  split_ifs <;> omega
+  haveI : Fact (1 < n) := ⟨hn⟩
+  split_ifs with h
+  · rw [(ZMod.val_eq_zero i).mp h,zero_sub,ZMod.neg_val]
+    simp [ZMod.val_one]
+  · rw [ZMod.val_sub (by rw [ZMod.val_one]; omega),ZMod.val_one]
 
 lemma val_add_one' {n : ℕ} [NeZero n] (hn : 1 < n) (i : ZMod n) :
     (i + 1).val = if i.val = n - 1 then 0 else i.val + 1 := by
@@ -87,18 +84,12 @@ lemma phi_step {n : ℕ} [NeZero n] (hn : 1 < n) (w : BitVec n) : phi (step w) =
 
 lemma phi_iter {n : ℕ} [NeZero n] (hn : 1 < n) (t : ℕ) (w : BitVec n) :
     phi (step^[t] w) = (S 1)^[t] (phi w) := by
-  induction t with
-  | zero => rfl
-  | succ t ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', phi_step hn, ih]
-
-lemma two_zero (x : ZMod 2) : x + x = 0 := CharTwo.add_self_eq_zero x
+  exact (show Function.Semiconj phi step (S 1) from phi_step hn).iterate_right t w
 
 lemma S_S {n : ℕ} (a : ZMod n) (f : ZMod n → ZMod 2) : S a (S a f) = S (a + a) f := by
   funext i
   simp only [S]
-  rw [show i - a - a = i - (a + a) by ring, show i - a + a = i by ring,
-    show i + a - a = i by ring, show i + a + a = i + (a + a) by ring]
+  rw [sub_sub,sub_add_cancel,add_sub_cancel_right,add_assoc i a a]
   have key : ∀ p q r s t : ZMod 2,
       (p + q + r) + (q + r + s) + (r + s + t) = p + r + t := by decide
   exact key _ _ _ _ _
@@ -138,28 +129,15 @@ lemma ev_S {n : ℕ} [NeZero n] (hn : 1 < n) {z : K} (hz : z ^ n = 1) (f : ZMod 
     rintro rfl
     rw [zero_pow (by omega : n ≠ 0)] at hz
     exact zero_ne_one hz
+  have h1 := ev_shift hz f 1
+  have h2 := ev_shift hz (fun i => f (i-1)) 1
+  simp only [ZMod.val_one,pow_one,add_sub_cancel_right] at h1 h2
+  have h3 : ev z (fun i => f (i+1)) = z⁻¹ * ev z f := by rw [← h1]; field_simp
   have hsplit : ev z (S 1 f) =
-      ev z (fun i => f (i + -1)) + ev z f + ev z (fun i => f (i + 1)) := by
-    unfold ev S
-    rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    simp only [map_add, ← sub_eq_add_neg]
-    ring
-  have h1 : ev z (fun i => f (i + 1)) * z = ev z f := by
-    have := ev_shift hz f 1
-    rwa [ZMod.val_one, pow_one] at this
-  have h2 : ev z (fun i => f (i + -1)) = z * ev z f := by
-    have a := ev_shift hz f (-1)
-    have b : z ^ (-1 : ZMod n).val * z = 1 := by
-      have := pow_val_add hz (-1 : ZMod n) 1
-      rw [neg_add_cancel, ZMod.val_zero, pow_zero, ZMod.val_one, pow_one] at this
-      exact this.symm
-    calc ev z (fun i => f (i + -1))
-        = ev z (fun i => f (i + -1)) * (z ^ (-1 : ZMod n).val * z) := by rw [b, mul_one]
-      _ = z * ev z f := by rw [← mul_assoc, a, mul_comm]
-  have h3 : ev z (fun i => f (i + 1)) = z⁻¹ * ev z f := by
-    rw [← h1]; field_simp
-  rw [hsplit, h2, h3]; ring
+      ev z (fun i => f (i-1)) + ev z f + ev z (fun i => f (i+1)) := by
+    simp only [ev,S,map_add,add_mul,Finset.sum_add_distrib]
+  rw [hsplit,← h2,h3]
+  ring
 
 lemma ev_iter {n : ℕ} [NeZero n] (hn : 1 < n) {z : K} (hz : z ^ n = 1) (t : ℕ)
     (f : ZMod n → ZMod 2) : ev z ((S 1)^[t] f) = (1 + z + z⁻¹) ^ t * ev z f := by
@@ -259,37 +237,16 @@ lemma odd_part (m : ℕ) (hodd : Odd m) (hm : 5 ≤ m) (ζ : K) (hζ : IsPrimiti
       have hzne := hz0 z hz
       have hzpow : z ^ (2 ^ (k + 1)) = z ^ h := by rw [← hhm, pow_add, hz, mul_one]
       have goal : (z ^ 2 + z + 1) ^ h = z ^ (2 * h) + z ^ h + 1 := by
-        by_cases hq0 : z ^ 2 + z + 1 = 0
-        · have h3 : z ^ 3 = 1 := by linear_combination (z - 1) * hq0
-          have hzh : z ^ h = z ^ (h % 3) := by
-            conv_lhs => rw [← Nat.mod_add_div h 3, pow_add, pow_mul, h3, one_pow, mul_one]
-          have hz1 : z ≠ 1 := by
-            rintro rfl
-            have : (1 : K) = 0 := by linear_combination hq0 - h2
-            exact one_ne_zero this
-          have h3m : 3 ∣ m := by
-            have o3 : orderOf z = 3 := orderOf_eq_prime h3 hz1
-            rw [← o3]; exact orderOf_dvd_of_pow_eq_one hz
-          have h3h : ¬ 3 ∣ h := by
-            intro d
-            have : 3 ∣ 2 ^ (k + 1) := hhm ▸ dvd_add d h3m
-            have := (Nat.prime_three).dvd_of_dvd_pow this
-            omega
-          have hmod : h % 3 = 1 ∨ h % 3 = 2 := by omega
-          rw [hq0, zero_pow (by omega : h ≠ 0), mul_comm, pow_mul, hzh]
-          rcases hmod with e | e <;> rw [e]
-          · linear_combination -hq0
-          · have : (z ^ 2) ^ 2 = z := by linear_combination z * h3
-            rw [this]; linear_combination -hq0
-        · have hT := H z hz hq0
-          have e1 : (1 + z + z⁻¹) ^ h = 1 + z ^ h + (z ^ h)⁻¹ := by
-            have : (1 + z + z⁻¹) ^ (2 ^ (k + 1)) = (1 + z + z⁻¹) ^ h := by
-              rw [← hhm, pow_add, hT, mul_one]
-            rw [← this, frobT, hzpow]
-          rw [← hq z hzne, mul_pow, e1, two_mul, pow_add]
-          have := pow_ne_zero h hzne
-          field_simp
-          ring
+        -- The eigenvalue is either zero or an m-th root. In both
+        -- cases raising it to h+m has the same effect as raising it to h.
+        have ht : (1+z+z⁻¹)^(2^(k+1)) = (1+z+z⁻¹)^h := by
+          rw [← hhm,pow_add]
+          by_cases he : z^2+z+1 = 0
+          · have e := (mul_eq_zero.mp ((hq z hzne).trans he)).resolve_right hzne
+            rw [e,zero_pow (by omega : h ≠ 0),zero_mul]
+          · rw [H z hz he,mul_one]
+        rw [← hq z hzne,mul_pow,← ht,frobT,hzpow,hq _ (pow_ne_zero _ hzne),
+          ← pow_mul,mul_comm h 2]
       simp only [P, eval_add, eval_pow, eval_X, eval_one]
       rw [goal]
       exact CharTwo.add_self_eq_zero _
@@ -351,13 +308,8 @@ lemma odd_part (m : ℕ) (hodd : Odd m) (hm : 5 ≤ m) (ζ : K) (hζ : IsPrimiti
           rw [frobT, hzB, inv_inv]; ring
         rw [← this, ← pow_add, hhm, hT]
       have e2 : (z ^ 2 + z + 1) ^ h * (z ^ (2 * h) + z ^ h + 1) = z ^ (2 * h) := by
-        have hw := pow_ne_zero h hzne
-        have f : z ^ (2 * h) + z ^ h + 1 = (1 + z ^ h + (z ^ h)⁻¹) * z ^ h := by
-          rw [two_mul, pow_add]; field_simp; ring
-        rw [← hq z hzne, mul_pow, f]
-        calc (1 + z + z⁻¹) ^ h * z ^ h * ((1 + z ^ h + (z ^ h)⁻¹) * z ^ h)
-            = ((1 + z + z⁻¹) ^ h * (1 + z ^ h + (z ^ h)⁻¹)) * (z ^ h * z ^ h) := by ring
-          _ = z ^ (2 * h) := by rw [e1, one_mul, two_mul, pow_add]
+        rw [← hq z hzne,mul_pow,mul_comm 2 h,pow_mul,← hq _ (pow_ne_zero _ hzne),
+          mul_mul_mul_comm,e1,one_mul,pow_two]
       simp only [E, A, C', eval_add, eval_mul, eval_pow, eval_X, eval_one]
       rw [e2]
       exact CharTwo.add_self_eq_zero _
@@ -520,11 +472,8 @@ lemma shape (n : ℕ) (hn : 3 ≤ n) (hp : period n = n) :
   have hm1 : m ≠ 1 := by
     intro e
     rw [e, mul_one] at hnm
-    have hs : 2 ≤ s := by
-      by_contra h
-      have : 2 ^ s ≤ 2 ^ 1 := Nat.pow_le_pow_right (by norm_num) (by omega)
-      omega
-    obtain ⟨j, rfl⟩ : ∃ j, s = j + 1 := ⟨s - 1, by omega⟩
+    obtain _|j := s
+    · simp at hnm; omega
     have hj : n = 2 ^ j + 2 ^ j := by rw [hnm, pow_succ, mul_two]
     have hpos : 0 < 2 ^ j := Nat.two_pow_pos j
     apply hmin (2 ^ j) hpos (by omega) 0
@@ -564,12 +513,7 @@ lemma shape (n : ℕ) (hn : 3 ≤ n) (hp : period n = n) :
     refine ⟨fun h => ?_⟩
     rw [CharP.cast_eq_zero_iff K 2] at h
     exact (Nat.not_even_iff_odd.2 hodd) (even_iff_two_dvd.2 h)
-  obtain ⟨ζ, hζ⟩ : ∃ ζ : K, IsPrimitiveRoot ζ m := by
-    have hd : (cyclotomic m K).degree ≠ 0 := by
-      rw [degree_cyclotomic]
-      exact_mod_cast (Nat.totient_pos.2 (by omega : 0 < m)).ne'
-    obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_root _ hd
-    exact ⟨ζ, isRoot_cyclotomic_iff.1 hζ⟩
+  obtain ⟨ζ,hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot K m
   have H : ∀ z : K, z ^ m = 1 → z ^ 2 + z + 1 ≠ 0 → (1 + z + z⁻¹) ^ m = 1 := by
     intro z hz hq0
     have hzn : z ^ n = 1 := by rw [hnm, mul_comm, pow_mul, hz, one_pow]
@@ -578,11 +522,9 @@ lemma shape (n : ℕ) (hn : 3 ≤ n) (hp : period n = n) :
       rw [zero_pow (by omega : m ≠ 0)] at hz
       exact zero_ne_one hz
     have hT : (1 + z + z⁻¹) ≠ 0 := by
-      intro h
+      intro e
       apply hq0
-      have : (1 + z + z⁻¹) * z = z ^ 2 + z + 1 := by
-        rw [add_mul, add_mul, one_mul, inv_mul_cancel₀ hzne]; ring
-      rw [← this, h, zero_mul]
+      linear_combination z * e - inv_mul_cancel₀ hzne
     obtain ⟨_, t, ht⟩ := hmemn
     have hv : ∀ u, ev z (phi (row n u)) = (1 + z + z⁻¹) ^ u := by
       intro u

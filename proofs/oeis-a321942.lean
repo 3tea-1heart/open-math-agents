@@ -1,5 +1,5 @@
 import OMAStatements.S_oeis_a321942
-import Mathlib
+open OMA.S_oeis_a321942
 
 open MeasureTheory Set Filter Topology
 
@@ -9,10 +9,10 @@ open MeasureTheory Set Filter Topology
 def a321942_T (n k : ℕ) : ℚ :=
   ((Nat.factorial k : ℕ) : ℚ) * (n.choose k : ℚ) * ((n + 1).choose k : ℚ)
 
-theorem a321942_T_zero (n k : ℕ) (h : n < k) : a321942_T n k = 0 := by
+lemma a321942_T_zero (n k : ℕ) (h : n < k) : a321942_T n k = 0 := by
   simp [a321942_T, Nat.choose_eq_zero_of_lt h]
 
-theorem a321942_T_closed (k j : ℕ) :
+lemma a321942_T_closed (k j : ℕ) :
     a321942_T (k + j) k = (Nat.factorial (k + j) : ℚ) * (Nat.factorial (k + j + 1) : ℚ) /
       ((Nat.factorial k : ℚ) * (Nat.factorial j : ℚ) * (Nat.factorial (j + 1) : ℚ)) := by
   have e1 : ((k + j).choose k : ℚ) * (Nat.factorial j) * (Nat.factorial k) =
@@ -34,7 +34,7 @@ theorem a321942_T_closed (k j : ℕ) :
     (Nat.factorial (j + 1) : ℚ)) * e1 + (Nat.factorial (k + j) : ℚ) * e2
 
 -- Shift in n.
-theorem a321942_S (n k : ℕ) :
+lemma a321942_S (n k : ℕ) :
     a321942_T n k * (((n : ℚ) + 1) * ((n : ℚ) + 2)) =
       a321942_T (n + 1) k * (((n : ℚ) + 1 - k) * ((n : ℚ) + 2 - k)) := by
   rcases lt_trichotomy k (n + 1) with h | h | h
@@ -53,7 +53,7 @@ theorem a321942_S (n k : ℕ) :
     ring
 
 -- Shift in k.
-theorem a321942_K (n k : ℕ) :
+lemma a321942_K (n k : ℕ) :
     a321942_T n (k + 1) * ((k : ℚ) + 1) =
       a321942_T n k * (((n : ℚ) - k) * ((n : ℚ) + 1 - k)) := by
   rcases lt_trichotomy k n with h | h | h
@@ -74,7 +74,7 @@ def a321942_G (m k : ℕ) : ℚ :=
   a321942_T (m + 2) k * ((k : ℚ) * (((m : ℚ) + 2 - k) ^ 2 - (m : ℚ) - 3)) /
     (((m : ℚ) + 2) * ((m : ℚ) + 3))
 
-theorem a321942_step (m k : ℕ) :
+lemma a321942_step (m k : ℕ) :
     a321942_T (m + 2) k - (2 * (m : ℚ) + 5) * a321942_T (m + 1) k +
         ((m : ℚ) + 2) * ((m : ℚ) + 1) * a321942_T m k =
       a321942_G m (k + 1) - a321942_G m k := by
@@ -105,7 +105,7 @@ theorem a321942_step (m k : ℕ) :
   field_simp
   ring
 
-theorem a321942_ext (n d N : ℕ) (hN : N = n + 1 + d) :
+lemma a321942_ext (n d N : ℕ) (hN : N = n + 1 + d) :
     ∑ k ∈ Finset.range (n + 1), a321942_T n k = ∑ k ∈ Finset.range N, a321942_T n k := by
   subst hN
   induction d with
@@ -114,26 +114,26 @@ theorem a321942_ext (n d N : ℕ) (hN : N = n + 1 + d) :
     rw [ih, show n + 1 + (d + 1) = n + 1 + d + 1 from rfl, Finset.sum_range_succ _ (n + 1 + d),
       a321942_T_zero n (n + 1 + d) (by omega), add_zero]
 
-theorem a321942_L_cast (j : ℕ) :
-    ((OMA.S_oeis_a321942.A000262 (j + 1) : ℕ) : ℚ) = ∑ k ∈ Finset.range (j + 1), a321942_T j k := by
-  simp [OMA.S_oeis_a321942.A000262, a321942_T]
+lemma a321942_L_cast (j : ℕ) :
+    ((A000262 (j + 1) : ℕ) : ℚ) = ∑ k ∈ Finset.range (j + 1), a321942_T j k := by
+  simp [A000262, a321942_T]
 
-theorem a321942_Lrec (m : ℕ) :
-    ((OMA.S_oeis_a321942.A000262 (m + 3) : ℕ) : ℚ) =
-      (2 * (m : ℚ) + 5) * (OMA.S_oeis_a321942.A000262 (m + 2) : ℚ) -
-        ((m : ℚ) + 2) * ((m : ℚ) + 1) * (OMA.S_oeis_a321942.A000262 (m + 1) : ℚ) := by
+lemma a321942_Lrec (m : ℕ) :
+    ((A000262 (m + 3) : ℕ) : ℚ) =
+      (2 * (m : ℚ) + 5) * (A000262 (m + 2) : ℚ) -
+        ((m : ℚ) + 2) * ((m : ℚ) + 1) * (A000262 (m + 1) : ℚ) := by
   have tel : ∑ k ∈ Finset.range (m + 2 + 1), (a321942_T (m + 2) k -
       (2 * (m : ℚ) + 5) * a321942_T (m + 1) k + ((m : ℚ) + 2) * ((m : ℚ) + 1) * a321942_T m k) = 0 := by
     rw [Finset.sum_congr rfl (fun k _ => a321942_step m k), Finset.sum_range_sub]
     have h0 : a321942_T (m + 2) (m + 2 + 1) = 0 := a321942_T_zero _ _ (by omega)
     simp [a321942_G, h0]
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum] at tel
-  have s2 : ((OMA.S_oeis_a321942.A000262 (m + 3) : ℕ) : ℚ) =
+  have s2 : ((A000262 (m + 3) : ℕ) : ℚ) =
       ∑ k ∈ Finset.range (m + 2 + 1), a321942_T (m + 2) k := a321942_L_cast (m + 2)
-  have s1 : ((OMA.S_oeis_a321942.A000262 (m + 2) : ℕ) : ℚ) =
+  have s1 : ((A000262 (m + 2) : ℕ) : ℚ) =
       ∑ k ∈ Finset.range (m + 2 + 1), a321942_T (m + 1) k :=
     (a321942_L_cast (m + 1)).trans (a321942_ext (m + 1) 1 _ (by omega))
-  have s0 : ((OMA.S_oeis_a321942.A000262 (m + 1) : ℕ) : ℚ) =
+  have s0 : ((A000262 (m + 1) : ℕ) : ℚ) =
       ∑ k ∈ Finset.range (m + 2 + 1), a321942_T m k :=
     (a321942_L_cast m).trans (a321942_ext m 2 _ (by omega))
   rw [s2, s1, s0]
@@ -144,7 +144,7 @@ theorem a321942_Lrec (m : ℕ) :
 noncomputable def a321942_I (n : ℕ) : ℝ :=
   ∫ x in Set.Ioi (0 : ℝ), (x / (1 + x)) ^ n * Real.exp (-x)
 
-theorem a321942_int (n : ℕ) :
+lemma a321942_int (n : ℕ) :
     IntegrableOn (fun x : ℝ => (x / (1 + x)) ^ n * Real.exp (-x)) (Ioi 0) := by
   have hc : ContinuousOn (fun x : ℝ => (x / (1 + x)) ^ n * Real.exp (-x)) (Ioi 0) := by
     apply ContinuousOn.mul
@@ -165,16 +165,13 @@ theorem a321942_int (n : ℕ) :
   rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
   exact mul_le_of_le_one_left (Real.exp_pos _).le (pow_le_one₀ h1 h2)
 
-theorem a321942_rec (m : ℕ) :
+lemma a321942_rec (m : ℕ) :
     ((m : ℝ) + 1) * a321942_I (m + 2) - (2 * (m : ℝ) + 3) * a321942_I (m + 1) +
       ((m : ℝ) + 1) * a321942_I m = 0 := by
   unfold a321942_I
-  have i2 : Integrable (fun x : ℝ => ((m : ℝ) + 1) * ((x / (1 + x)) ^ (m + 2) * Real.exp (-x)))
-      (volume.restrict (Ioi 0)) := (a321942_int (m + 2)).const_mul _
-  have i1 : Integrable (fun x : ℝ => (2 * (m : ℝ) + 3) * ((x / (1 + x)) ^ (m + 1) * Real.exp (-x)))
-      (volume.restrict (Ioi 0)) := (a321942_int (m + 1)).const_mul _
-  have i0 : Integrable (fun x : ℝ => ((m : ℝ) + 1) * ((x / (1 + x)) ^ m * Real.exp (-x)))
-      (volume.restrict (Ioi 0)) := (a321942_int m).const_mul _
+  have i2 := (a321942_int (m + 2)).const_mul ((m:ℝ)+1)
+  have i1 := (a321942_int (m + 1)).const_mul (2*(m:ℝ)+3)
+  have i0 := (a321942_int m).const_mul ((m:ℝ)+1)
   have i21 : Integrable (fun x : ℝ => ((m : ℝ) + 1) * ((x / (1 + x)) ^ (m + 2) * Real.exp (-x)) -
       (2 * (m : ℝ) + 3) * ((x / (1 + x)) ^ (m + 1) * Real.exp (-x))) (volume.restrict (Ioi 0)) :=
     i2.sub i1
@@ -188,21 +185,15 @@ theorem a321942_rec (m : ℕ) :
     intro x hx
     have hx0 : (0 : ℝ) ≤ x := hx
     have hne : (1 : ℝ) + x ≠ 0 := by positivity
-    have hid : HasDerivAt (fun y : ℝ => y) 1 x := hasDerivAt_id' x
-    have hden : HasDerivAt (fun y : ℝ => 1 + y) 1 x := hid.const_add 1
-    have h1 : HasDerivAt (fun y : ℝ => y / (1 + y)) ((1 * (1 + x) - x * 1) / (1 + x) ^ 2) x :=
-      hid.div hden hne
-    have hneg : HasDerivAt (fun y : ℝ => -y) (-1) x := hasDerivAt_neg' x
-    have hexp : HasDerivAt (fun y : ℝ => Real.exp (-y)) (Real.exp (-x) * -1) x := hneg.exp
-    have key : HasDerivAt (fun y : ℝ => (y / (1 + y)) ^ (m + 1) * Real.exp (-y))
-        (((m + 1 : ℕ) : ℝ) * (x / (1 + x)) ^ (m + 1 - 1) * ((1 * (1 + x) - x * 1) / (1 + x) ^ 2) *
-          Real.exp (-x) + (x / (1 + x)) ^ (m + 1) * (Real.exp (-x) * -1)) x :=
-      (h1.pow (m + 1)).mul hexp
+    have hid := hasDerivAt_id' x
+    have h1 := hid.div (hid.const_add 1) hne
+    have key := (h1.pow (m+1)).mul (hasDerivAt_neg' x).exp
     have hD : (1 * (1 + x) - x * 1) / (1 + x) ^ 2 = (1 - x / (1 + x)) ^ 2 := by
       field_simp
       ring
     rw [hD, Nat.add_sub_cancel] at key
-    convert key using 1
+    convert key using 1 <;> try rfl
+    simp only [Pi.div_apply, Pi.pow_apply]
     push_cast
     ring
   have hlim : Tendsto (fun y : ℝ => (y / (1 + y)) ^ (m + 1) * Real.exp (-y)) atTop (𝓝 0) := by
@@ -220,13 +211,13 @@ theorem a321942_rec (m : ℕ) :
   rw [hftc]
   simp
 
-theorem a321942_I0 : a321942_I 0 = 1 := by
+lemma a321942_I0 : a321942_I 0 = 1 := by
   unfold a321942_I
   simp only [pow_zero, one_mul]
   exact integral_exp_neg_Ioi_zero
 
-theorem a321942_I1 : a321942_I 1 = 1 - OMA.S_oeis_a321942.G := by
-  unfold a321942_I OMA.S_oeis_a321942.G
+lemma a321942_I1 : a321942_I 1 = 1 - G := by
+  unfold a321942_I G
   have hG : IntegrableOn (fun x : ℝ => Real.exp (-x) / (1 + x)) (Ioi 0) := by
     refine ((a321942_int 0).sub (a321942_int 1)).congr_fun ?_ measurableSet_Ioi
     intro x hx
@@ -248,69 +239,41 @@ theorem a321942_I1 : a321942_I 1 = 1 - OMA.S_oeis_a321942.G := by
 
 -- Part 3. Induction.
 
-theorem a321942_claim (m : ℕ) :
-    a321942_I (m + 1) * (m.factorial : ℝ) = (OMA.S_oeis_a321942.a (m + 1) : ℝ) -
-        (OMA.S_oeis_a321942.A000262 (m + 1) : ℝ) * OMA.S_oeis_a321942.G ∧
-      a321942_I (m + 2) * ((m + 1).factorial : ℝ) = (OMA.S_oeis_a321942.a (m + 2) : ℝ) -
-        (OMA.S_oeis_a321942.A000262 (m + 2) : ℝ) * OMA.S_oeis_a321942.G := by
+lemma a321942_claim (m : ℕ) :
+    a321942_I (m + 1) * (m.factorial : ℝ) = (a (m + 1) : ℝ) -
+        (A000262 (m + 1) : ℝ) * G ∧
+      a321942_I (m + 2) * ((m + 1).factorial : ℝ) = (a (m + 2) : ℝ) -
+        (A000262 (m + 2) : ℝ) * G := by
   induction m with
   | zero =>
     have h0 := a321942_I0
     have h1 := a321942_I1
     have r := a321942_rec 0
-    have L1 : OMA.S_oeis_a321942.A000262 1 = 1 := by decide +kernel
-    have L2 : OMA.S_oeis_a321942.A000262 2 = 3 := by decide +kernel
-    have a1 : OMA.S_oeis_a321942.a 1 = 1 := rfl
-    have a2 : OMA.S_oeis_a321942.a 2 = 2 := rfl
+    have L1 : A000262 1 = 1 := by decide +kernel
+    have L2 : A000262 2 = 3 := by decide +kernel
+    have a1 : a 1 = 1 := rfl
+    have a2 : a 2 = 2 := rfl
     simp only [Nat.zero_add] at r ⊢
     rw [L1, L2, a1, a2]
     push_cast at r ⊢
     simp only [Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, mul_one] at r ⊢
-    constructor
-    · linarith
-    · linarith
+    constructor <;> linarith
   | succ m ih =>
     obtain ⟨hP0, hP1⟩ := ih
     refine ⟨hP1, ?_⟩
     have r := a321942_rec (m + 1)
     simp only [show m + 1 + 1 = m + 2 from rfl, show m + 1 + 2 = m + 3 from rfl] at r ⊢
-    have ha0 : OMA.S_oeis_a321942.a (m + 3) = (2 * ((m : ℤ) + 3) - 1) * OMA.S_oeis_a321942.a (m + 2) -
-        (((m : ℤ) + 3) - 1) * (((m : ℤ) + 3) - 2) * OMA.S_oeis_a321942.a (m + 1) := by
-      first
-        | rfl
-        | simp only [OMA.S_oeis_a321942.a]
-    have ha : ((OMA.S_oeis_a321942.a (m + 3) : ℤ) : ℝ) =
-        (2 * (m : ℝ) + 5) * (OMA.S_oeis_a321942.a (m + 2) : ℝ) -
-          ((m : ℝ) + 2) * ((m : ℝ) + 1) * (OMA.S_oeis_a321942.a (m + 1) : ℝ) := by
-      rw [ha0]
-      push_cast
-      ring
-    have hZ : (OMA.S_oeis_a321942.A000262 (m + 3) : ℤ) =
-        (2 * (m : ℤ) + 5) * (OMA.S_oeis_a321942.A000262 (m + 2) : ℤ) -
-          ((m : ℤ) + 2) * ((m : ℤ) + 1) * (OMA.S_oeis_a321942.A000262 (m + 1) : ℤ) := by
-      have hq := a321942_Lrec m
-      exact_mod_cast hq
-    have hL : (OMA.S_oeis_a321942.A000262 (m + 3) : ℝ) =
-        (2 * (m : ℝ) + 5) * (OMA.S_oeis_a321942.A000262 (m + 2) : ℝ) -
-          ((m : ℝ) + 2) * ((m : ℝ) + 1) * (OMA.S_oeis_a321942.A000262 (m + 1) : ℝ) := by
-      exact_mod_cast hZ
-    have hf1 : ((m + 1).factorial : ℝ) = ((m : ℝ) + 1) * (m.factorial : ℝ) := by
-      rw [Nat.factorial_succ]
-      push_cast
-      ring
-    have hf2 : ((m + 2).factorial : ℝ) = ((m : ℝ) + 2) * ((m : ℝ) + 1) * (m.factorial : ℝ) := by
-      rw [Nat.factorial_succ (m + 1), Nat.factorial_succ m]
-      push_cast
-      ring
-    rw [hf1] at hP1
-    rw [hf2, ha, hL]
-    push_cast at r
+    have hL := congrArg (fun x : ℚ => (x : ℝ)) (a321942_Lrec m)
+    push_cast at hL
+    rw [Nat.factorial_succ m] at hP1
+    rw [Nat.factorial_succ (m+1), Nat.factorial_succ m, a, hL]
+    push_cast at r hP1 ⊢
     linear_combination ((m : ℝ) + 1) * (m.factorial : ℝ) * r + (2 * (m : ℝ) + 5) * hP1 -
       ((m : ℝ) + 2) * ((m : ℝ) + 1) * hP0
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a321942.main := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have h := (a321942_claim m).1
   have hm : (m.factorial : ℝ) ≠ 0 := by positivity
   rw [Nat.add_sub_cancel]

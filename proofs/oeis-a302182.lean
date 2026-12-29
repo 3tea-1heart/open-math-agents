@@ -3,6 +3,7 @@ import OMAStatements.S_oeis_a302182
 -- Credit: @yongukpark
 
 namespace OMA.S_oeis_a302182
+open Finset
 
 
 
@@ -106,11 +107,11 @@ lemma AB_odd (i : ℕ) : AB (2 * i + 1) 0 0 = 0 := by
   ring
 
 lemma sum_even (g : ℕ → ℤ) (hg : ∀ i, g (2 * i + 1) = 0) :
-    ∀ N : ℕ, ∑ k ∈ Finset.range (2 * N), g k = ∑ i ∈ Finset.range N, g (2 * i)
+    ∀ N : ℕ, ∑ k ∈ range (2 * N), g k = ∑ i ∈ range N, g (2 * i)
   | 0 => by simp
   | N + 1 => by
-    rw [show 2 * (N + 1) = 2 * N + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ, sum_even g hg N,
-      hg, add_zero, Finset.sum_range_succ]
+    rw [show 2 * (N + 1) = 2 * N + 1 + 1 by ring, sum_range_succ, sum_range_succ, sum_even g hg N,
+      hg, add_zero, sum_range_succ]
 
 /-! ### Walks from any start: the first-step recursion -/
 
@@ -123,14 +124,14 @@ lemma pt_cons {n : ℕ} (c : Fin 6) (w : Fin n → Fin 6) (t : ℕ) :
 
 /-- The walks of N steps from the point (h, y, z) that keep x ≥ 0 and z ≥ 0 and end with x = 0 and y = 0. -/
 def cnt (N : ℕ) (h y z : ℤ) : ℕ :=
-  (Finset.univ.filter (fun w : Fin N → Fin 6 =>
+  (univ.filter (fun w : Fin N → Fin 6 =>
     (∀ t ≤ N, 0 ≤ h + (pt w t).1 ∧ 0 ≤ z + (pt w t).2.2) ∧ h + (pt w N).1 = 0 ∧ y + (pt w N).2.1 = 0)).card
 
 lemma a_eq_cnt (n : ℕ) : a n = cnt n 0 0 0 := by
   simp only [a, cnt, zero_add]
 
 lemma cnt_neg (N : ℕ) {h z : ℤ} (y : ℤ) (hh : h < 0 ∨ z < 0) : cnt N h y z = 0 := by
-  rw [cnt, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  rw [cnt, card_eq_zero, filter_eq_empty_iff]
   intro w _ hw
   have h0 := hw.1 0 (Nat.zero_le _)
   rw [pt_zero] at h0
@@ -158,10 +159,10 @@ lemma cond_cons {N : ℕ} (c : Fin 6) (w : Fin N → Fin 6) (h y z : ℤ) (hh : 
 
 lemma cnt_succ_sum (N : ℕ) (h y z : ℤ) (hh : 0 ≤ h) (hz : 0 ≤ z) :
     cnt (N + 1) h y z = ∑ c : Fin 6, cnt N (h + (step c).1) (y + (step c).2.1) (z + (step c).2.2) := by
-  rw [cnt, Finset.card_filter, ← (Fin.consEquiv (fun _ => Fin 6)).sum_comp, Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl (fun c _ => ?_)
-  rw [cnt, Finset.card_filter]
-  refine Finset.sum_congr rfl (fun w _ => ?_)
+  rw [cnt, card_filter, ← (Fin.consEquiv (fun _ => Fin 6)).sum_comp, Fintype.sum_prod_type]
+  refine sum_congr rfl (fun c _ => ?_)
+  rw [cnt, card_filter]
+  refine sum_congr rfl (fun w _ => ?_)
   exact if_congr (cond_cons c w h y z hh hz) rfl rfl
 
 lemma cnt_succ (N : ℕ) (h y z : ℤ) (hh : 0 ≤ h) (hz : 0 ≤ z) :
@@ -214,40 +215,40 @@ lemma Mz_zero (m : ℕ) : Mz m 0 = bin1 m 0 + bin1 m (-1) := by
 /-! ### The (x, y)-steps and the z-steps interleaved -/
 
 /-- Tz N f z = Sum_k C(N, k) f(k) Mz(N - k, z). -/
-def Tz (N : ℕ) (f : ℕ → ℤ) (z : ℤ) : ℤ := ∑ k ∈ Finset.range (N + 1), (N.choose k : ℤ) * f k * Mz (N - k) z
+def Tz (N : ℕ) (f : ℕ → ℤ) (z : ℤ) : ℤ := ∑ k ∈ range (N + 1), (N.choose k : ℤ) * f k * Mz (N - k) z
 
 lemma Tz_succ (N : ℕ) (f : ℕ → ℤ) (z : ℤ) :
     Tz (N + 1) f z = Tz N (fun k => f (k + 1)) z + Tz N f (z + 1) + Tz N f (z - 1) := by
-  have h1 : Tz (N + 1) f z = ∑ k ∈ Finset.range (N + 1), (N.choose k : ℤ) * f (k + 1) * Mz (N - k) z +
-      ∑ k ∈ Finset.range (N + 1), (N.choose (k + 1) : ℤ) * f (k + 1) * Mz (N - k) z + f 0 * Mz (N + 1) z := by
-    rw [Tz, Finset.sum_range_succ', ← Finset.sum_add_distrib]
+  have h1 : Tz (N + 1) f z = ∑ k ∈ range (N + 1), (N.choose k : ℤ) * f (k + 1) * Mz (N - k) z +
+      ∑ k ∈ range (N + 1), (N.choose (k + 1) : ℤ) * f (k + 1) * Mz (N - k) z + f 0 * Mz (N + 1) z := by
+    rw [Tz, sum_range_succ', ← sum_add_distrib]
     simp only [Nat.choose_succ_succ', Nat.add_sub_add_right, Nat.choose_zero_right, Nat.sub_zero, Nat.cast_add,
       Nat.cast_one, one_mul, add_mul]
   have h2 : Tz N f (z + 1) + Tz N f (z - 1) =
-      ∑ k ∈ Finset.range N, (N.choose (k + 1) : ℤ) * f (k + 1) * Mz (N - k) z + f 0 * Mz (N + 1) z := by
-    rw [Tz, Tz, ← Finset.sum_add_distrib]
-    have e : ∀ k ∈ Finset.range (N + 1), (N.choose k : ℤ) * f k * Mz (N - k) (z + 1) +
+      ∑ k ∈ range N, (N.choose (k + 1) : ℤ) * f (k + 1) * Mz (N - k) z + f 0 * Mz (N + 1) z := by
+    rw [Tz, Tz, ← sum_add_distrib]
+    have e : ∀ k ∈ range (N + 1), (N.choose k : ℤ) * f k * Mz (N - k) (z + 1) +
         (N.choose k : ℤ) * f k * Mz (N - k) (z - 1) = (N.choose k : ℤ) * f k * Mz (N + 1 - k) z := by
       intro k hk
-      rw [Finset.mem_range] at hk
+      rw [mem_range] at hk
       rw [show N + 1 - k = N - k + 1 by omega, Mz_succ]
       ring
-    rw [Finset.sum_congr rfl e, Finset.sum_range_succ']
+    rw [sum_congr rfl e, sum_range_succ']
     simp only [Nat.choose_zero_right, Nat.sub_zero, Nat.cast_one, one_mul]
     congr 1
-    refine Finset.sum_congr rfl (fun k hk => ?_)
+    refine sum_congr rfl (fun k hk => ?_)
     rw [show N + 1 - (k + 1) = N - k by omega]
-  have h3 : ∑ k ∈ Finset.range (N + 1), (N.choose (k + 1) : ℤ) * f (k + 1) * Mz (N - k) z =
-      ∑ k ∈ Finset.range N, (N.choose (k + 1) : ℤ) * f (k + 1) * Mz (N - k) z := by
-    rw [Finset.sum_range_succ, Nat.choose_succ_self, Nat.cast_zero, zero_mul, zero_mul, add_zero]
+  have h3 : ∑ k ∈ range (N + 1), (N.choose (k + 1) : ℤ) * f (k + 1) * Mz (N - k) z =
+      ∑ k ∈ range N, (N.choose (k + 1) : ℤ) * f (k + 1) * Mz (N - k) z := by
+    rw [sum_range_succ, Nat.choose_succ_self, Nat.cast_zero, zero_mul, zero_mul, add_zero]
   have h4 : Tz N (fun k => f (k + 1)) z =
-      ∑ k ∈ Finset.range (N + 1), (N.choose k : ℤ) * f (k + 1) * Mz (N - k) z := rfl
+      ∑ k ∈ range (N + 1), (N.choose k : ℤ) * f (k + 1) * Mz (N - k) z := rfl
   rw [h1, h3]
   linarith [h2, h4]
 
 lemma cnt_zero (h y z : ℤ) (hh : -1 ≤ h) (hz : -1 ≤ z) : (cnt 0 h y z : ℤ) = AB 0 h y * Mz 0 z := by
   have hc : cnt 0 h y z = if h = 0 ∧ y = 0 ∧ 0 ≤ z then 1 else 0 := by
-    rw [cnt, Finset.card_filter, Fintype.sum_unique]
+    rw [cnt, card_filter, Fintype.sum_unique]
     simp only [nonpos_iff_eq_zero, forall_eq, pt_zero, Prod.fst_zero, Prod.snd_zero, add_zero]
     by_cases h0 : h = 0 <;> by_cases y0 : y = 0 <;> by_cases z0 : 0 ≤ z <;> simp [h0, y0, z0]
   rw [hc]
@@ -273,8 +274,8 @@ theorem cnt_eq (N : ℕ) : ∀ h y z : ℤ, -1 ≤ h → -1 ≤ z → (cnt N h y
     have z0 : 0 ≤ z := by omega
     have hs : Tz N (fun k => AB (k + 1) h y) z = Tz N (fun k => AB k (h + 1) y) z +
         Tz N (fun k => AB k (h - 1) y) z + Tz N (fun k => AB k h (y + 1)) z + Tz N (fun k => AB k h (y - 1)) z := by
-      simp only [Tz, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl (fun k _ => by rw [AB_succ]; ring)
+      simp only [Tz, ← sum_add_distrib]
+      exact sum_congr rfl (fun k _ => by rw [AB_succ]; ring)
     rw [cnt_succ N h y z h0 z0, ih (h + 1) y z (by omega) hz, ih (h - 1) y z (by omega) hz, ih h (y + 1) z hh hz,
       ih h (y - 1) z hh hz, ih h y (z + 1) hh (by omega), ih h y (z - 1) hh (by omega), Tz_succ, hs]
 
@@ -285,7 +286,7 @@ z-steps (a ±1 walk back to 0), interleaved. -/
 def F (n k : ℕ) : ℤ := ((2 * n).choose (2 * k) : ℤ) * w k * ((2 * n - 2 * k).choose (n - k) : ℤ)
 
 /-- The sum over k. -/
-def S (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), F n k
+def S (n : ℕ) : ℤ := ∑ k ∈ range (n + 1), F n k
 
 /-! ### Shift relations -/
 
@@ -345,19 +346,12 @@ lemma Fn (n k : ℕ) : F (n + 1) k * ((n : ℤ) + 1 - k) ^ 2 = 2 * ((n : ℤ) + 
     rw [show 2 * (k + m) + 1 - 2 * k = 2 * m + 1 by omega] at hA1
     rw [show 2 * (k + m) + 1 + 1 - 2 * k = 2 * m + 2 by omega,
       show 2 * (k + m) + 1 + 1 = 2 * (k + m + 1) by ring] at hA2
-    have eA1 : ((2 * (k + m)).choose (2 * k) : ℤ) * (2 * ((k : ℤ) + m) + 1) =
-        ((2 * (k + m) + 1).choose (2 * k) : ℤ) * (2 * m + 1) := by
-      exact_mod_cast hA1
-    have eA2 : ((2 * (k + m) + 1).choose (2 * k) : ℤ) * (2 * ((k : ℤ) + m) + 2) =
-        ((2 * (k + m + 1)).choose (2 * k) : ℤ) * (2 * m + 2) := by
-      have e := congrArg (Nat.cast : ℕ → ℤ) hA2
-      push_cast at e ⊢
-      linear_combination e
+    zify at hA1 hA2
     have eB := cb_succ m
     push_cast
     linear_combination (w k * ((m : ℤ) + 1) * ((2 * (k + m + 1)).choose (2 * k) : ℤ)) * eB -
-      ((2 * (m : ℤ) + 1) * w k * ((2 * m).choose m : ℤ)) * eA2 -
-      (2 * ((k : ℤ) + m + 1) * w k * ((2 * m).choose m : ℤ)) * eA1
+      ((2 * (m : ℤ) + 1) * w k * ((2 * m).choose m : ℤ)) * hA2 -
+      (2 * ((k : ℤ) + m + 1) * w k * ((2 * m).choose m : ℤ)) * hA1
 
 /-- One more step in k. -/
 lemma Fk (n k : ℕ) : F n (k + 1) * ((2 * (k : ℤ) + 2) * ((k : ℤ) + 2) ^ 2) =
@@ -371,43 +365,20 @@ lemma Fk (n k : ℕ) : F n (k + 1) * ((2 * (k : ℤ) + 2) * ((k : ℤ) + 2) ^ 2)
     have hC2 := Nat.choose_succ_right_eq (2 * (k + 1 + m)) (2 * k + 1)
     rw [show 2 * (k + 1 + m) - 2 * k = 2 * m + 2 by omega] at hC1
     rw [show 2 * (k + 1 + m) - (2 * k + 1) = 2 * m + 1 by omega, show 2 * k + 1 + 1 = 2 * (k + 1) by ring] at hC2
-    have eC1 : ((2 * (k + 1 + m)).choose (2 * k + 1) : ℤ) * (2 * k + 1) =
-        ((2 * (k + 1 + m)).choose (2 * k) : ℤ) * (2 * m + 2) := by
-      exact_mod_cast hC1
-    have eC2 : ((2 * (k + 1 + m)).choose (2 * (k + 1)) : ℤ) * (2 * k + 2) =
-        ((2 * (k + 1 + m)).choose (2 * k + 1) : ℤ) * (2 * m + 1) := by
-      have e := congrArg (Nat.cast : ℕ → ℤ) hC2
-      push_cast at e ⊢
-      linear_combination e
+    zify at hC1 hC2
     have ew := w_succ k
     have eB := cb_succ m
     push_cast
-    have key : (((2 * (k + 1 + m)).choose (2 * (k + 1)) : ℤ) * w (k + 1) * ((2 * m).choose m : ℤ) *
-        ((2 * (k : ℤ) + 2) * ((k : ℤ) + 2) ^ 2) - 4 * (2 * (k : ℤ) + 3) * ((k : ℤ) + 1 + m - k) ^ 2 *
-        (((2 * (k + 1 + m)).choose (2 * k) : ℤ) * w k * ((2 * m + 2).choose (m + 1) : ℤ))) *
-        (2 * (k : ℤ) + 1) = 0 := by
-      linear_combination (w (k + 1) * ((2 * m).choose m : ℤ) * ((k : ℤ) + 2) ^ 2 * (2 * (k : ℤ) + 1)) * eC2 +
+    apply mul_right_cancel₀ (show 2*(k:ℤ)+1 ≠ 0 by positivity)
+    linear_combination (w (k + 1) * ((2 * m).choose m : ℤ) * ((k : ℤ) + 2) ^ 2 * (2 * (k : ℤ) + 1)) * hC2 +
         (((2 * m).choose m : ℤ) * (2 * (k : ℤ) + 1) * ((2 * (k + 1 + m)).choose (2 * k + 1) : ℤ) *
           (2 * (m : ℤ) + 1)) * ew -
         (2 * (2 * (k : ℤ) + 3) * (2 * (k : ℤ) + 1) ^ 2 * w k * ((2 * (k + 1 + m)).choose (2 * k + 1) : ℤ)) * eB +
-        (2 * (2 * (k : ℤ) + 3) * ((m : ℤ) + 1) * (2 * (k : ℤ) + 1) * w k * ((2 * m + 2).choose (m + 1) : ℤ)) * eC1
-    have hne : (2 * (k : ℤ) + 1) ≠ 0 := by positivity
-    linear_combination (mul_eq_zero.1 key).resolve_right hne
-  · rcases Nat.eq_or_lt_of_le h with e | e
-    · subst e
-      have h1 : F n (n + 1) = 0 := by
-        rw [F, Nat.choose_eq_zero_of_lt (by omega)]
-        simp
-      rw [h1]
-      ring
-    · have h0 : F n k = 0 := by
-        rw [F, Nat.choose_eq_zero_of_lt (by omega)]
-        simp
-      have h1 : F n (k + 1) = 0 := by
-        rw [F, Nat.choose_eq_zero_of_lt (by omega)]
-        simp
-      rw [h0, h1]
-      ring
+        (2 * (2 * (k : ℤ) + 3) * ((m : ℤ) + 1) * (2 * (k : ℤ) + 1) * w k * ((2 * m + 2).choose (m + 1) : ℤ)) * hC1
+  · rcases Nat.eq_or_lt_of_le h with rfl|h'
+    · simp [F,Nat.choose_eq_zero_of_lt (show 2*n < 2*(n+1) by omega)]
+    · simp [F,Nat.choose_eq_zero_of_lt (show 2*n < 2*k by omega),
+        Nat.choose_eq_zero_of_lt (show 2*n < 2*(k+1) by omega)]
 
 /-! ### Mathar's operator, an order-3 telescoper, and its certificate -/
 
@@ -433,35 +404,19 @@ def cp (m k : ℕ) : ℚ :=
 def G (m k : ℕ) : ℚ := cp m k * F (m + 3) k
 
 /-- The certificate identity, term by term, for every k. -/
+lemma next_ratio (m k : ℕ) : (F m k : ℚ) = F (m + 1) k * ((m : ℚ) + 1 - k) ^ 2 / (2 * ((m : ℚ) + 1) * (2 * m + 1)) := by
+  have e := Fn m k
+  qify at e
+  rw [eq_div_iff (by positivity)]
+  linear_combination -e
+
 lemma cert (m k : ℕ) :
     (t0 m : ℚ) * F m k + t1 m * F (m + 1) k + t2 m * F (m + 2) k + t3 m * F (m + 3) k = G m (k + 1) - G m k := by
-  have e2 := Fn (m + 2) k
-  have e1 := Fn (m + 1) k
-  have e0 := Fn m k
-  have ey := Fk (m + 3) k
-  rw [show m + 2 + 1 = m + 3 from rfl] at e2
-  rw [show m + 1 + 1 = m + 2 from rfl] at e1
-  push_cast at e2 e1 e0 ey
-  have q2 : (F (m + 2) k : ℚ) = F (m + 3) k * ((m : ℚ) + 3 - k) ^ 2 / (2 * ((m : ℚ) + 3) * (2 * m + 5)) := by
-    rw [eq_div_iff (by positivity)]
-    exact_mod_cast (by linear_combination -e2 :
-      F (m + 2) k * (2 * ((m : ℤ) + 3) * (2 * m + 5)) = F (m + 3) k * ((m : ℤ) + 3 - k) ^ 2)
-  have q1 : (F (m + 1) k : ℚ) = F (m + 2) k * ((m : ℚ) + 2 - k) ^ 2 / (2 * ((m : ℚ) + 2) * (2 * m + 3)) := by
-    rw [eq_div_iff (by positivity)]
-    exact_mod_cast (by linear_combination -e1 :
-      F (m + 1) k * (2 * ((m : ℤ) + 2) * (2 * m + 3)) = F (m + 2) k * ((m : ℤ) + 2 - k) ^ 2)
-  have q0 : (F m k : ℚ) = F (m + 1) k * ((m : ℚ) + 1 - k) ^ 2 / (2 * ((m : ℚ) + 1) * (2 * m + 1)) := by
-    rw [eq_div_iff (by positivity)]
-    exact_mod_cast (by linear_combination -e0 :
-      F m k * (2 * ((m : ℤ) + 1) * (2 * m + 1)) = F (m + 1) k * ((m : ℤ) + 1 - k) ^ 2)
-  have qy : (F (m + 3) (k + 1) : ℚ) =
-      4 * (2 * k + 3) * ((m : ℚ) + 3 - k) ^ 2 * F (m + 3) k / ((2 * (k : ℚ) + 2) * ((k : ℚ) + 2) ^ 2) := by
-    rw [eq_div_iff (by positivity)]
-    exact_mod_cast (by linear_combination ey :
-      F (m + 3) (k + 1) * ((2 * (k : ℤ) + 2) * ((k : ℤ) + 2) ^ 2) =
-        4 * (2 * k + 3) * ((m : ℤ) + 3 - k) ^ 2 * F (m + 3) k)
+  have ey := Fk (m+3) k
+  qify at ey
+  rw [← eq_div_iff (by positivity)] at ey
   simp only [G, cp]
-  rw [q0, q1, q2, qy]
+  rw [next_ratio m k, next_ratio (m+1) k, next_ratio (m+2) k, ey]
   simp only [t0, t1, t2, t3, l0, l1, l2]
   push_cast
   field_simp
@@ -469,11 +424,11 @@ lemma cert (m k : ℕ) :
 
 /-- The telescoper annihilates the sum. -/
 theorem rec_T (m : ℕ) : t0 m * S m + t1 m * S (m + 1) + t2 m * S (m + 2) + t3 m * S (m + 3) = 0 := by
-  have ext : ∀ n, n ≤ m + 3 → (S n : ℚ) = ∑ k ∈ Finset.range (m + 4), (F n k : ℚ) := by
+  have ext : ∀ n, n ≤ m + 3 → (S n : ℚ) = ∑ k ∈ range (m + 4), (F n k : ℚ) := by
     intro n hn
     rw [S, Int.cast_sum]
-    refine Finset.sum_subset (Finset.range_subset_range.2 (by omega)) (fun k _ hk => ?_)
-    rw [Finset.mem_range, not_lt] at hk
+    refine sum_subset (range_subset_range.2 (by omega)) (fun k _ hk => ?_)
+    rw [mem_range, not_lt] at hk
     rw [F, Nat.choose_eq_zero_of_lt (by omega)]
     simp
   have g0 : G m 0 = 0 := by simp [G, cp]
@@ -482,9 +437,9 @@ theorem rec_T (m : ℕ) : t0 m * S m + t1 m * S (m + 1) + t2 m * S (m + 2) + t3 
     simp
   have hq : (t0 m : ℚ) * S m + t1 m * S (m + 1) + t2 m * S (m + 2) + t3 m * S (m + 3) = 0 := by
     rw [ext m (by omega), ext (m + 1) (by omega), ext (m + 2) (by omega), ext (m + 3) le_rfl,
-      Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
-      ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.sum_congr rfl (fun k _ => cert m k),
-      Finset.sum_range_sub (G m), g0, g1, sub_zero]
+      mul_sum, mul_sum, mul_sum, mul_sum, ← sum_add_distrib,
+      ← sum_add_distrib, ← sum_add_distrib, sum_congr rfl (fun k _ => cert m k),
+      sum_range_sub (G m), g0, g1, sub_zero]
   exact_mod_cast hq
 
 /-! ### From the telescoper to Mathar's recurrence -/
@@ -517,7 +472,7 @@ are as many as those that return to 0, C(2M, M), so the even terms are the sums 
 def FO (N t : ℕ) : ℤ := ((2 * N + 1).choose (2 * t) : ℤ) * w t * ((2 * (N - t) + 1).choose (N - t + 1) : ℤ)
 
 /-- The sum over t. -/
-def SO (N : ℕ) : ℤ := ∑ t ∈ Finset.range (N + 1), FO N t
+def SO (N : ℕ) : ℤ := ∑ t ∈ range (N + 1), FO N t
 
 lemma bin1_even_zero (M : ℕ) : bin1 (2 * M) 0 = ((2 * M).choose M : ℤ) := by
   have := bin1_choose (2 * M) M
@@ -538,16 +493,16 @@ lemma bin1_odd_neg_one (M : ℕ) : bin1 (2 * M + 1) (-1) = ((2 * M + 1).choose (
 /-- The even terms of the entry. -/
 theorem a_even (N : ℕ) : (a (2 * N) : ℤ) = S N := by
   rw [a_eq_cnt, cnt_eq (2 * N) 0 0 0 (by norm_num) (by norm_num), Tz]
-  have hz : ∀ k ∈ Finset.range (2 * (N + 1)), k ∉ Finset.range (2 * N + 1) →
+  have hz : ∀ k ∈ range (2 * (N + 1)), k ∉ range (2 * N + 1) →
       ((2 * N).choose k : ℤ) * AB k 0 0 * Mz (2 * N - k) 0 = 0 := by
     intro k _ hk
-    rw [Finset.mem_range, not_lt] at hk
+    rw [mem_range, not_lt] at hk
     rw [Nat.choose_eq_zero_of_lt (by omega)]
     simp
-  rw [Finset.sum_subset (Finset.range_subset_range.2 (by omega)) hz,
+  rw [sum_subset (range_subset_range.2 (by omega)) hz,
     sum_even (fun k => ((2 * N).choose k : ℤ) * AB k 0 0 * Mz (2 * N - k) 0) (fun i => by simp [AB_odd]) (N + 1)]
-  refine Finset.sum_congr rfl (fun t ht => ?_)
-  rw [Finset.mem_range] at ht
+  refine sum_congr rfl (fun t ht => ?_)
+  rw [mem_range] at ht
   rw [AB_even, Mz_zero, F, show 2 * N - 2 * t = 2 * (N - t) by omega, bin1_even_zero, bin1_even_neg_one, add_zero]
 
 /-- The odd terms of the entry. -/
@@ -555,8 +510,8 @@ theorem a_odd (N : ℕ) : (a (2 * N + 1) : ℤ) = SO N := by
   rw [a_eq_cnt, cnt_eq (2 * N + 1) 0 0 0 (by norm_num) (by norm_num), Tz, show 2 * N + 1 + 1 = 2 * (N + 1) by ring,
     sum_even (fun k => ((2 * N + 1).choose k : ℤ) * AB k 0 0 * Mz (2 * N + 1 - k) 0) (fun i => by simp [AB_odd])
       (N + 1)]
-  refine Finset.sum_congr rfl (fun t ht => ?_)
-  rw [Finset.mem_range] at ht
+  refine sum_congr rfl (fun t ht => ?_)
+  rw [mem_range] at ht
   rw [AB_even, Mz_zero, FO, show 2 * N + 1 - 2 * t = 2 * (N - t) + 1 by omega, bin1_odd_zero, bin1_odd_neg_one,
     zero_add]
 
@@ -615,60 +570,37 @@ lemma certx (N k : ℕ) :
   simp only [xk]
   push_cast
   rw [show N + 1 + 1 = N + 2 from rfl]
-  have r1 := R1 (N + 1) k
-  have r0 := R1 N k
-  have f1 := Fn (N + 1) k
-  have f0 := Fn N k
-  have fy := Fk (N + 2) k
-  rw [show N + 1 + 1 = N + 2 from rfl] at r1 f1
-  push_cast at r1 r0 f1 f0 fy
-  have qO1 : (FO (N + 1) k : ℚ) = F (N + 2) k * ((N : ℚ) + 2 - k) / (2 * ((N : ℚ) + 2)) := by
+  have odd_ratio (n : ℕ) : (FO n k : ℚ) = F (n+1) k * ((n:ℚ)+1-k) / (2*((n:ℚ)+1)) := by
     rw [eq_div_iff (by positivity)]
-    exact_mod_cast (by linear_combination r1 :
-      FO (N + 1) k * (2 * ((N : ℤ) + 2)) = F (N + 2) k * ((N : ℤ) + 2 - k))
-  have qF1 : (F (N + 1) k : ℚ) = F (N + 2) k * ((N : ℚ) + 2 - k) ^ 2 / (2 * ((N : ℚ) + 2) * (2 * N + 3)) := by
-    rw [eq_div_iff (by positivity)]
-    exact_mod_cast (by linear_combination -f1 :
-      F (N + 1) k * (2 * ((N : ℤ) + 2) * (2 * N + 3)) = F (N + 2) k * ((N : ℤ) + 2 - k) ^ 2)
-  have qO0 : (FO N k : ℚ) = F (N + 1) k * ((N : ℚ) + 1 - k) / (2 * ((N : ℚ) + 1)) := by
-    rw [eq_div_iff (by positivity)]
-    exact_mod_cast (by linear_combination r0 :
-      FO N k * (2 * ((N : ℤ) + 1)) = F (N + 1) k * ((N : ℤ) + 1 - k))
-  have qF0 : (F N k : ℚ) = F (N + 1) k * ((N : ℚ) + 1 - k) ^ 2 / (2 * ((N : ℚ) + 1) * (2 * N + 1)) := by
-    rw [eq_div_iff (by positivity)]
-    exact_mod_cast (by linear_combination -f0 :
-      F N k * (2 * ((N : ℤ) + 1) * (2 * N + 1)) = F (N + 1) k * ((N : ℤ) + 1 - k) ^ 2)
-  have qy : (F (N + 2) (k + 1) : ℚ) =
-      4 * (2 * k + 3) * ((N : ℚ) + 2 - k) ^ 2 * F (N + 2) k / ((2 * (k : ℚ) + 2) * ((k : ℚ) + 2) ^ 2) := by
-    rw [eq_div_iff (by positivity)]
-    exact_mod_cast (by linear_combination fy :
-      F (N + 2) (k + 1) * ((2 * (k : ℤ) + 2) * ((k : ℤ) + 2) ^ 2) =
-        4 * (2 * k + 3) * ((N : ℤ) + 2 - k) ^ 2 * F (N + 2) k)
+    exact_mod_cast R1 n k
+  have fy := Fk (N+2) k
+  qify at fy
+  rw [← eq_div_iff (by positivity)] at fy
   simp only [Gx, cpx]
-  rw [qO0, qF0, qF1, qO1, qy]
+  rw [odd_ratio N, next_ratio N k, next_ratio (N+1) k, odd_ratio (N+1), fy]
   push_cast
   field_simp
   ring
 
-lemma S_ext (n L : ℕ) (hL : n + 1 ≤ L) : (S n : ℚ) = ∑ k ∈ Finset.range L, (F n k : ℚ) := by
+lemma S_ext (n L : ℕ) (hL : n + 1 ≤ L) : (S n : ℚ) = ∑ k ∈ range L, (F n k : ℚ) := by
   rw [S, Int.cast_sum]
-  refine Finset.sum_subset (Finset.range_subset_range.2 hL) (fun k _ hk => ?_)
-  rw [Finset.mem_range, not_lt] at hk
+  refine sum_subset (range_subset_range.2 hL) (fun k _ hk => ?_)
+  rw [mem_range, not_lt] at hk
   rw [F, Nat.choose_eq_zero_of_lt (by omega)]
   simp
 
-lemma SO_ext (n L : ℕ) (hL : n + 1 ≤ L) : (SO n : ℚ) = ∑ k ∈ Finset.range L, (FO n k : ℚ) := by
+lemma SO_ext (n L : ℕ) (hL : n + 1 ≤ L) : (SO n : ℚ) = ∑ k ∈ range L, (FO n k : ℚ) := by
   rw [SO, Int.cast_sum]
-  refine Finset.sum_subset (Finset.range_subset_range.2 hL) (fun k _ hk => ?_)
-  rw [Finset.mem_range, not_lt] at hk
+  refine sum_subset (range_subset_range.2 hL) (fun k _ hk => ?_)
+  rw [mem_range, not_lt] at hk
   rw [FO, Nat.choose_eq_zero_of_lt (by omega)]
   simp
 
-lemma X_eq_sum (N L : ℕ) (hL : N + 2 ≤ L) : (X N : ℚ) = ∑ k ∈ Finset.range L, xk N k := by
+lemma X_eq_sum (N L : ℕ) (hL : N + 2 ≤ L) : (X N : ℚ) = ∑ k ∈ range L, xk N k := by
   rw [X]
   push_cast
-  rw [SO_ext N L (by omega), S_ext (N + 1) L hL, S_ext N L (by omega), Finset.mul_sum, Finset.mul_sum,
-    Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+  rw [SO_ext N L (by omega), S_ext (N + 1) L hL, S_ext N L (by omega), mul_sum, mul_sum,
+    mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
   rfl
 
 theorem rec_X (N : ℕ) : ((N : ℤ) + 2) * ((N : ℤ) + 3) * X (N + 1) - 2 * ((N : ℤ) + 1) * (2 * N + 3) * X N = 0 := by
@@ -677,8 +609,8 @@ theorem rec_X (N : ℕ) : ((N : ℤ) + 2) * ((N : ℤ) + 3) * X (N + 1) - 2 * ((
     rw [Gx, F, Nat.choose_eq_zero_of_lt (by omega)]
     simp
   have hq : ((N : ℚ) + 2) * ((N : ℚ) + 3) * X (N + 1) - 2 * ((N : ℚ) + 1) * (2 * N + 3) * X N = 0 := by
-    rw [X_eq_sum (N + 1) (N + 3) le_rfl, X_eq_sum N (N + 3) (by omega), Finset.mul_sum, Finset.mul_sum,
-      ← Finset.sum_sub_distrib, Finset.sum_congr rfl (fun k _ => certx N k), Finset.sum_range_sub (Gx N), g0, g1,
+    rw [X_eq_sum (N + 1) (N + 3) le_rfl, X_eq_sum N (N + 3) (by omega), mul_sum, mul_sum,
+      ← sum_sub_distrib, sum_congr rfl (fun k _ => certx N k), sum_range_sub (Gx N), g0, g1,
       sub_zero]
   exact_mod_cast hq
 

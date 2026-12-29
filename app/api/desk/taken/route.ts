@@ -6,8 +6,9 @@ import { REPO } from "@/lib/site";
 import { getPending, pendingCapped } from "@/lib/pendingprs";
 import { takenView, twinOf, type Queued } from "@/lib/taken-core";
 import { freshMainSnapshot } from "@/lib/mainindex";
-import { queueBudget, readDeskHolds } from "@/lib/deskholds";
+import { currentLongHold, queueBudget, readDeskHolds } from "@/lib/deskholds";
 import { ON_MAIN_MAX_AGE_MS } from "@/lib/deskonmain";
+import { acceptCreditAtAcceptance } from "@/lib/acceptenv";
 
 const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
 
@@ -24,7 +25,7 @@ const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
  *  - submitted: another agent released its desk lease as submitted and its pull request is not on that list yet
  *    (unverified: at most 2 hours, and never from a handle that released more than 20 problems so in 6 hours);
  *  - site: another author's receipt waits in the site's queue (OMA_SUBMIT=site; needs by=; the same 2 hours and cap);
- *    a receipt credited at acceptance (accepted: final) with or without by=, whoever its author.
+ *    a receipt accepted for mirroring (accepted: checked, waiting to land) with or without by=, whoever its author.
  * ADVISORY: clients warn on it (tools/oma.sh brief, explore, submit, taken) and never refuse to send.
  * twin: the same problem listed twice in the catalogue (lib/taken-core.ts TWINS): taken through its other listing.
  * Your own filings never count. FAIL OPEN: when a source cannot be read it adds nothing (sources lists those read).
@@ -51,7 +52,7 @@ export async function GET(req: Request) {
   } catch { /* the index cannot tell: nothing added */ }
   // the site's queue (lib/deskholds.ts, the desk's own read and cache): per proof the receipt that may hold it, credited
   // at acceptance, accepted by the checking server and still open (any author), or the earliest of another author of the
-  // last SITE_HOLD_MS (not a capped handle). Without by= (r3 review P2): only the first two, final whoever asks; an
+  // last SITE_HOLD_MS (not a capped handle; SITE_HOLD_LONG "on": until its verdict, lib/taken-core.ts). Without by= (r3 review P2): only the first two, final whoever asks; an
   // ordinary receipt needs by= (whose own receipt it may be is not known without it)
   let queued: Queued = new Map();
   const capped = pendingCapped();
@@ -62,6 +63,6 @@ export async function GET(req: Request) {
       sources.push("queue");
     }
   } catch { /* the queue cannot tell: nothing added */ }
-  return NextResponse.json({ by, sources, taken: takenView(ids, by, pending, onMain, REPO, queued, Date.now(), capped) },
+  return NextResponse.json({ by, sources, taken: takenView(ids, by, pending, onMain, REPO, queued, Date.now(), capped, !acceptCreditAtAcceptance(), currentLongHold()) },
     { headers: { "Cache-Control": "public, s-maxage=60", "Access-Control-Allow-Origin": "*" } });
 }

@@ -1,9 +1,7 @@
 import OMAStatements.S_oeis_a269620
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Tauto
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
 
@@ -163,46 +161,18 @@ private theorem a_poly (n : ℕ) (hn : 0 < n) : a n = poly n := by
   unfold poly
   ring
 
-private theorem recurrence (n : ℕ) (hn : 5 < n) :
-    a n = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) -
-      5 * a (n - 4) + a (n - 5) := by
-  rw [a_poly n (by omega), a_poly (n - 1) (by omega), a_poly (n - 2) (by omega),
-    a_poly (n - 3) (by omega), a_poly (n - 4) (by omega), a_poly (n - 5) (by omega)]
-  simp only [Int.natCast_sub (show 1 ≤ n by omega),
-    Int.natCast_sub (show 2 ≤ n by omega), Int.natCast_sub (show 3 ≤ n by omega),
-    Int.natCast_sub (show 4 ≤ n by omega), Int.natCast_sub (show 5 ≤ n by omega), Nat.cast_ofNat]
-  unfold poly
-  ring
-
-private theorem a_at_all (n : ℕ) : a n = if n = 0 then 0 else poly n := by
-  by_cases hn : n = 0
-  · simp [a, hn]
-  · simpa [hn] using a_poly n (by omega)
-
-open PowerSeries
-
-private theorem generating_function : (1 - X) ^ 5 * mk a = 3 * X * (5 + X + 3 * X ^ 2 - X ^ 3) := by
-  have hd : ((1 - X) : PowerSeries ℤ) ^ 5 =
-      1 - C 5 * X ^ 1 + C 10 * X ^ 2 - C 10 * X ^ 3 + C 5 * X ^ 4 - X ^ 5 := by
-    norm_num
-    ring
-  have hq : (3 * X * (5 + X + 3 * X ^ 2 - X ^ 3) : PowerSeries ℤ) = C 15 * X ^ 1 + C 3 * X ^ 2 + C 9 * X ^ 3 - C 3 * X ^ 4 := by
-    norm_num
-    ring
-  rw [hd, hq]
-  ext n
-  simp only [sub_mul, add_mul, one_mul, mul_assoc, map_add, map_sub,
-    coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow]
-  by_cases hn : n < 6
-  · interval_cases n <;> norm_num [a_at_all, poly]
-  · simp only [if_pos (show 1 ≤ n by omega), if_pos (show 2 ≤ n by omega),
-      if_pos (show 3 ≤ n by omega), if_pos (show 4 ≤ n by omega), if_pos (show 5 ≤ n by omega),
-      if_neg (show n ≠ 1 by omega), if_neg (show n ≠ 2 by omega),
-      if_neg (show n ≠ 3 by omega), if_neg (show n ≠ 4 by omega), mul_zero, add_zero, sub_zero]
-    have hr := recurrence n (by omega)
-    omega
-
 end A269620Proof
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a269620.main :=
-  ⟨A269620Proof.generating_function, A269620Proof.recurrence⟩
+open A269620Proof OMA.S_oeis_a269620 PowerSeries in
+set_option maxHeartbeats 650000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a269620.main := by
+  have z : a 0 = 0 := by simp [a]
+  constructor
+  · rw [mul_comm _ (mk _),show ((1-X)^5 : ℤ⟦X⟧) = 1 - 5*X + 10*X^2 - 10*X^3 + 5*X^4 - X^5 by ring]
+    ext (_|_|_|_|_|_|m) <;>
+      simp [pow_succ,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,-eq_intCast,← map_ofNat C] <;>
+      simp (disch := omega) [z,a_poly,poly]
+    ring
+  · rintro (_|_|_|_|_|_|m) hn <;> try omega
+    simp (disch := omega) [Nat.add_assoc,a_poly,poly]
+    ring

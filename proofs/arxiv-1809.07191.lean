@@ -3,140 +3,118 @@ import Mathlib
 
 open OMA.S_arxiv_1809_07191
 
-private lemma end_apply_eq_mul (G : AddSubgroup ℚ) (h1 : (1 : ℚ) ∈ G)
-    (φ : AddMonoid.End G) (x : G) :
-    (φ x : ℚ) = (φ ⟨1, h1⟩ : ℚ) * (x : ℚ) := by
-  have hden_pos : (0 : ℚ) < (x : ℚ).den := Nat.cast_pos.mpr (x : ℚ).pos
-  have hmul : ((x : ℚ).den : ℕ) • x = (x : ℚ).num • (⟨1, h1⟩ : G) := by
-    apply Subtype.ext
-    simp only [AddSubgroup.coe_nsmul, AddSubgroup.coe_zsmul, nsmul_eq_mul, zsmul_eq_mul, mul_one]
-    exact Rat.den_mul_eq_num (x : ℚ)
-  have hφ := congrArg (fun y : G => (φ y : ℚ)) hmul
-  simp only [map_nsmul, map_zsmul, AddSubgroup.coe_nsmul, AddSubgroup.coe_zsmul,
-    nsmul_eq_mul, zsmul_eq_mul] at hφ
-  have hrat : (x : ℚ) = ((x : ℚ).num : ℚ) / ((x : ℚ).den : ℚ) := (Rat.num_div_den (x : ℚ)).symm
-  have hden_ne : ((x : ℚ).den : ℚ) ≠ 0 := hden_pos.ne'
-  rw [hrat]
-  field_simp
-  linarith
-
-private lemma mem_closure_of_mul_mem (G : AddSubgroup ℚ) (r : ℚ)
-    (hr : ∀ x ∈ G, r * x ∈ G) :
-    r ∈ Subring.closure (invertedPrimes G) := by
-  have hpow : ∀ n : ℕ, ∀ x ∈ G, r ^ n * x ∈ G := by
-    intro n
-    induction n with
-    | zero => intro x hx; simpa using hx
-    | succ n ih =>
-      intro x hx
-      rw [pow_succ', mul_assoc]
-      exact hr _ (ih x hx)
-  have hprime_inv : ∀ p : ℕ, p.Prime → p ∣ r.den → (p : ℚ)⁻¹ ∈ invertedPrimes G := by
-    intro p hp hdvd
-    refine ⟨p, hp, rfl, fun x hx n => ?_⟩
-    rcases hdvd with ⟨q, hq⟩
-    have hcop : Nat.Coprime r.num.natAbs p := by
-      have h1 : Nat.Coprime r.num.natAbs r.den := r.reduced
-      rw [hq] at h1
-      exact h1.coprime_mul_right_right
-    have hcopZ : IsCoprime (r.num ^ n) ((p : ℤ) ^ n) := by
-      have h1 : IsCoprime r.num (p : ℤ) :=
-        Int.isCoprime_iff_nat_coprime.mpr (by simpa using hcop)
-      exact (h1.pow_left).pow_right
-    rcases hcopZ with ⟨u, v, huv⟩
-    have h1 : r ^ n * x ∈ G := hpow n x hx
-    have h2 : (q ^ n : ℕ) • (r ^ n * x) ∈ G := G.nsmul_mem h1 (q ^ n)
-    have h3 : (r.num ^ n : ℚ) * (x / (p : ℚ) ^ n) ∈ G := by
-      have heq : (q ^ n : ℕ) • (r ^ n * x) = (r.num ^ n : ℚ) * (x / (p : ℚ) ^ n) := by
-        have hreq : r = (r.num : ℚ) / ((p : ℚ) * (q : ℚ)) := by
-          rw [← Nat.cast_mul, ← hq, Rat.num_div_den]
-        have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
-        have hq0 : (q : ℚ) ≠ 0 := by
-          intro hq0'
-          have : q = 0 := Nat.cast_eq_zero.mp hq0'
-          rw [this, mul_zero] at hq
-          exact r.pos.ne' hq
-        rw [nsmul_eq_mul, Nat.cast_pow]
-        conv_lhs => rw [hreq]
-        rw [div_pow, mul_pow]
-        field_simp
-      rwa [← heq]
-    have h4 : u • ((r.num ^ n : ℚ) * (x / (p : ℚ) ^ n)) + v • x ∈ G :=
-      G.add_mem (G.zsmul_mem h3 u) (G.zsmul_mem hx v)
-    have hcomb : u • ((r.num ^ n : ℚ) * (x / (p : ℚ) ^ n)) + v • x = x / (p : ℚ) ^ n := by
-      simp only [zsmul_eq_mul]
-      have huvQ : (u : ℚ) * (r.num : ℚ) ^ n + (v : ℚ) * (p : ℚ) ^ n = 1 := by
-        exact_mod_cast huv
-      have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
-      field_simp at huvQ ⊢
-      linear_combination x * huvQ
-    rwa [← hcomb]
-  have hden_inv : ∀ d : ℕ, d ≠ 0 → (∀ p : ℕ, p.Prime → p ∣ d → (p : ℚ)⁻¹ ∈ invertedPrimes G) →
-      (d : ℚ)⁻¹ ∈ Subring.closure (invertedPrimes G) := by
-    intro d
-    induction d using Nat.strong_induction_on with
-    | h d ih =>
-      intro hd0 hdp
-      by_cases hd1 : d = 1
-      · subst hd1; simp
-      · obtain ⟨p, hp, hpd⟩ := Nat.exists_prime_and_dvd hd1
-        rcases hpd with ⟨q, rfl⟩
-        have hq0 : q ≠ 0 := fun h0 => hd0 (by simp [h0])
-        have hqlt : q < p * q := lt_mul_of_one_lt_left (Nat.pos_of_ne_zero hq0) hp.one_lt
-        have hp_mem : (p : ℚ)⁻¹ ∈ Subring.closure (invertedPrimes G) :=
-          Subring.subset_closure (hdp p hp (dvd_mul_right p q))
-        have hq_mem : (q : ℚ)⁻¹ ∈ Subring.closure (invertedPrimes G) :=
-          ih q hqlt hq0 (fun r hr hrq => hdp r hr (dvd_mul_of_dvd_right hrq p))
-        rw [Nat.cast_mul, mul_inv]
-        exact Subring.mul_mem _ hp_mem hq_mem
-  have hden_mem : (r.den : ℚ)⁻¹ ∈ Subring.closure (invertedPrimes G) :=
-    hden_inv r.den r.pos.ne' hprime_inv
-  have hnum_mem : (r.num : ℚ) ∈ Subring.closure (invertedPrimes G) :=
-    intCast_mem _ r.num
-  have hreq : r = (r.num : ℚ) * (r.den : ℚ)⁻¹ := by
-    rw [← div_eq_mul_inv, Rat.num_div_den]
-  rw [hreq]
-  exact Subring.mul_mem _ hnum_mem hden_mem
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_1809_07191.main := by
   intro G h1
-  let R := Subring.closure (invertedPrimes G)
-  have hR_mul : ∀ r ∈ R, ∀ x ∈ G, r * x ∈ G := by
-    intro r hr
-    refine Subring.closure_induction (s := invertedPrimes G)
-      (p := fun r _ => ∀ x ∈ G, r * x ∈ G) ?_ ?_ ?_ ?_ ?_ ?_ hr
-    · rintro r ⟨p, _, rfl, hp⟩ x hx
-      simpa [div_eq_mul_inv, mul_comm] using hp x hx 1
-    · intro x _; simp
-    · intro x hx; simpa using hx
-    · intro a b _ _ ha hb x hx
-      rw [add_mul]
-      exact G.add_mem (ha x hx) (hb x hx)
-    · intro a _ ha x hx
-      rw [neg_mul]
-      exact G.neg_mem (ha x hx)
-    · intro a b _ _ ha hb x hx
-      rw [mul_assoc]
-      exact ha _ (hb x hx)
-  refine ⟨{
-    toFun := fun r =>
-      { toFun := fun x => ⟨(r : ℚ) * (x : ℚ), hR_mul r.1 r.2 x.1 x.2⟩
-        map_zero' := Subtype.ext (by simp)
-        map_add' := fun x y => Subtype.ext (by simp [mul_add]) }
-    invFun := fun φ => ⟨(φ ⟨1, h1⟩ : ℚ), mem_closure_of_mul_mem G _ fun x hx => by
-      have h := end_apply_eq_mul G h1 φ ⟨x, hx⟩
-      rw [← h]
-      exact (φ ⟨x, hx⟩).2⟩
-    left_inv := fun r => Subtype.ext (by change (r : ℚ) * 1 = (r : ℚ); simp)
-    right_inv := fun φ => by
-      ext x
-      exact (end_apply_eq_mul G h1 φ x).symm
-    map_mul' := fun r s => by
-      ext x
-      change ((r : ℚ) * (s : ℚ)) * (x : ℚ) = (r : ℚ) * ((s : ℚ) * (x : ℚ))
+  let M : Subring ℚ :=
+    { carrier := {q | ∀ x ∈ G, q * x ∈ G}
+      mul_mem' := fun {a b} ha hb x hx => by
+        rw [mul_assoc]; exact ha _ (hb x hx)
+      one_mem' := fun x hx => by rwa [one_mul]
+      add_mem' := fun {a b} ha hb x hx => by
+        rw [add_mul]; exact G.add_mem (ha x hx) (hb x hx)
+      zero_mem' := fun x _ => by rw [zero_mul]; exact G.zero_mem
+      neg_mem' := fun {a} ha x hx => by
+        rw [neg_mul]; exact G.neg_mem (ha x hx) }
+  have hle : Subring.closure (invertedPrimes G) ≤ M := by
+    rw [Subring.closure_le]
+    rintro r ⟨p, _, rfl, h⟩
+    intro x hx
+    have := h x hx 1
+    rw [pow_one, div_eq_inv_mul] at this
+    exact this
+  have hinv : ∀ b : ℕ, b ≠ 0 → (b : ℚ)⁻¹ ∈ M →
+      (b : ℚ)⁻¹ ∈ Subring.closure (invertedPrimes G) := by
+    intro b
+    induction b using induction_on_primes with
+    | zero => intro h; exact absurd rfl h
+    | one =>
+      intro _ _
+      rw [Nat.cast_one, inv_one]
+      exact one_mem _
+    | prime_mul p a hp ih =>
+      intro h0 hM
+      have ha : a ≠ 0 := right_ne_zero_of_mul h0
+      have haq : (a : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr ha
+      have hpq : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
+      have e1 : (p : ℚ)⁻¹ = (a : ℚ) * ((p * a : ℕ) : ℚ)⁻¹ := by
+        push_cast; field_simp
+      have e2 : (a : ℚ)⁻¹ = (p : ℚ) * ((p * a : ℕ) : ℚ)⁻¹ := by
+        push_cast; field_simp
+      have hpM : (p : ℚ)⁻¹ ∈ M := by
+        rw [e1]; exact mul_mem (natCast_mem M a) hM
+      have haM : (a : ℚ)⁻¹ ∈ M := by
+        rw [e2]; exact mul_mem (natCast_mem M p) hM
+      have hpC : (p : ℚ)⁻¹ ∈ Subring.closure (invertedPrimes G) := by
+        apply Subring.subset_closure
+        refine ⟨p, hp, rfl, fun x hx n => ?_⟩
+        have := pow_mem hpM n x hx
+        rw [inv_pow, ← div_eq_inv_mul] at this
+        exact this
+      rw [Nat.cast_mul, mul_inv]
+      exact mul_mem hpC (ih ha haM)
+  have hge : M ≤ Subring.closure (invertedPrimes G) := by
+    intro q hq
+    have hd : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_nz
+    have hqd : q * (q.den : ℚ) = (q.num : ℚ) := Rat.mul_den_eq_num q
+    have hco : IsCoprime q.num (q.den : ℤ) :=
+      Int.isCoprime_iff_gcd_eq_one.mpr q.reduced
+    obtain ⟨u, v, huv⟩ := hco
+    have huv' : (u : ℚ) * (q.num : ℚ) + (v : ℚ) * (q.den : ℚ) = 1 := by
+      exact_mod_cast huv
+    have e : (q.den : ℚ)⁻¹ = (u : ℚ) * q + (v : ℚ) := by
+      apply inv_eq_of_mul_eq_one_left
+      rw [add_mul, mul_assoc, hqd]
+      exact huv'
+    have hdM : (q.den : ℚ)⁻¹ ∈ M := by
+      rw [e]
+      exact add_mem (mul_mem (intCast_mem M u) hq) (intCast_mem M v)
+    have hdC := hinv q.den q.den_nz hdM
+    have eq : q = (q.num : ℚ) * (q.den : ℚ)⁻¹ := by
+      rw [← hqd, mul_assoc, mul_inv_cancel₀ hd, mul_one]
+    rw [eq]
+    exact mul_mem (intCast_mem _ _) hdC
+  have heq : Subring.closure (invertedPrimes G) = M := le_antisymm hle hge
+  rw [heq]
+  let φ : M →+* AddMonoid.End G :=
+    { toFun := fun q =>
+        ({ toFun := fun x => ⟨q.1 * x.1, q.2 x.1 x.2⟩
+           map_zero' := Subtype.ext (mul_zero _)
+           map_add' := fun x y => Subtype.ext (mul_add _ _ _) } : G →+ G)
+      map_one' := AddMonoidHom.ext fun x => Subtype.ext (one_mul _)
+      map_mul' := fun a b => AddMonoidHom.ext fun x => Subtype.ext (mul_assoc _ _ _)
+      map_zero' := AddMonoidHom.ext fun x => Subtype.ext (zero_mul _)
+      map_add' := fun a b => AddMonoidHom.ext fun x => Subtype.ext (add_mul _ _ _) }
+  refine ⟨RingEquiv.ofBijective φ ⟨?_, ?_⟩⟩
+  · intro a b hab
+    have := congrArg (fun f : AddMonoid.End G => ((f : G →+ G) ⟨1, h1⟩ : ℚ)) hab
+    change a.1 * 1 = b.1 * 1 at this
+    rw [mul_one, mul_one] at this
+    exact Subtype.ext this
+  · intro f
+    let g : G →+ G := f
+    let one : G := ⟨1, h1⟩
+    have key : ∀ x : G, (g x : ℚ) = (g one : ℚ) * (x : ℚ) := by
+      intro x
+      have hx : (x : ℚ) * ((x : ℚ).den : ℚ) = ((x : ℚ).num : ℚ) :=
+        Rat.mul_den_eq_num _
+      have h : (x : ℚ).den • x = (x : ℚ).num • one := by
+        apply Subtype.ext
+        rw [AddSubgroup.coe_nsmul, AddSubgroup.coe_zsmul, nsmul_eq_mul, zsmul_eq_mul]
+        change ((x : ℚ).den : ℚ) * (x : ℚ) = ((x : ℚ).num : ℚ) * 1
+        rw [mul_one, mul_comm]
+        exact hx
+      have h' := congrArg (fun y => (g y : ℚ)) h
+      simp only [map_nsmul, map_zsmul, AddSubgroup.coe_nsmul, AddSubgroup.coe_zsmul,
+        nsmul_eq_mul, zsmul_eq_mul] at h'
+      have hd : ((x : ℚ).den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (x : ℚ).den_nz
+      apply mul_left_cancel₀ hd
+      rw [h', ← hx]
       ring
-    map_add' := fun r s => by
-      ext x
-      change ((r : ℚ) + (s : ℚ)) * (x : ℚ) = (r : ℚ) * (x : ℚ) + (s : ℚ) * (x : ℚ)
-      ring
-  }⟩
+    have hm : (g one : ℚ) ∈ M := by
+      intro x hx
+      have := key ⟨x, hx⟩
+      change (g ⟨x, hx⟩ : ℚ) = (g one : ℚ) * x at this
+      rw [← this]
+      exact (g ⟨x, hx⟩).2
+    refine ⟨⟨(g one : ℚ), hm⟩, ?_⟩
+    exact AddMonoidHom.ext fun x => Subtype.ext (key x).symm

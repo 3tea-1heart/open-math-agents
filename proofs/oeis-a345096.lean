@@ -4,98 +4,107 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.NumberTheory.Divisors
 import Mathlib.Tactic
 
-namespace OMA.P_oeis_a345096
+open Finset Filter Topology
+open OMA.S_oeis_a345096
 
-open Finset Filter Topology OMA.S_oeis_a345096
-
-private lemma ib (k : ℕ) (hk : 2 ≤ k) (i : ℕ) (hi : 1 ≤ i) : i * k ≤ k ^ i := by
-  induction i, hi using Nat.le_induction with
-  | base => simp
-  | succ i hi ih =>
-    rw [pow_succ, Nat.add_mul, one_mul]
-    have : 2 * (i * k) ≤ (i * k) * k := by nlinarith [Nat.mul_le_mul_left (i * k) hk]
-    have : k ≤ i * k := by simpa using Nat.mul_le_mul_right k hi
-    exact le_trans (by omega : i * k + k ≤ (i * k) * k) (Nat.mul_le_mul_right k ih)
-
-private lemma sol : type_of% @main := by
-  let pw n k := (Icc 1 k).filter fun i => k ^ i ∣ n
-  let tr n := ∑ k ∈ Icc 1 n, k
-  have se n k i (hk : 0 < k) : summand n k i = 1 + if k ^ i ∣ n then k - 1 else 0 := by
-    have hm' : (((k ^ i : ℕ) : ℚ)) ≠ 0 := by exact_mod_cast pow_ne_zero i hk.ne'
-    unfold summand; dsimp
-    by_cases hd : k ^ i ∣ n
-    · obtain ⟨t, ht⟩ := hd
-      rw [if_pos ⟨t, ht⟩, show (n : ℚ) / (k ^ i : ℕ) = t from (div_eq_iff hm').2 (by rw [mul_comm]; exact_mod_cast ht)]
-      simp; omega
-    · have hq : (n : ℚ) / (k ^ i : ℕ) ∉ Set.range (Int.cast : ℤ → ℚ) := fun ⟨z, hz⟩ =>
-        hd (Int.natCast_dvd_natCast.1 ⟨z, by rw [mul_comm]; exact_mod_cast (div_eq_iff hm').1 hz.symm⟩)
-      rw [if_neg hd, (Int.ceil_eq_floor_add_one_iff_notMem _).2 hq]; simp
-  have bds n (hn : 0 < n) : tr n ≤ value n ∧ value n ≤ tr n + 2 * (Nat.sqrt n + 1) * n := by
-    have hs : value n = tr n + ∑ k ∈ Icc 1 n, (pw n k).card * (k - 1) := by
-      unfold value tr; rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun k hk => by simp_rw [se n k _ (Finset.mem_Icc.1 hk).1]; rw [Finset.sum_add_distrib, ← Finset.sum_filter]; simp [pw]
-    have eb {k} (hk : 0 < k) : (pw n k).card * (k - 1) ≤ if k ∈ n.divisors then n else 0 := by
-      by_cases hd : k ∈ n.divisors
-      · rw [if_pos hd]; by_cases h1 : k = 1; · simp [h1]
-        have hc := Finset.card_le_card (show pw n k ⊆ Icc 1 (n / k) from fun i hi => by
-          obtain ⟨hi', hdiv⟩ := Finset.mem_filter.1 hi; have h1' := (Finset.mem_Icc.1 hi').1
-          exact Finset.mem_Icc.2 ⟨h1', (Nat.le_div_iff_mul_le hk).2 ((ib k (by omega) i h1').trans (Nat.le_of_dvd hn hdiv))⟩)
-        simp only [Nat.card_Icc, Nat.add_sub_cancel] at hc
-        exact (Nat.mul_le_mul hc (Nat.sub_le k 1)).trans (Nat.div_mul_le_self n k)
-      · rw [if_neg hd, show pw n k = ∅ from Finset.eq_empty_iff_forall_notMem.2 fun i hi => by
-          obtain ⟨hi', hdiv⟩ := Finset.mem_filter.1 hi; have := (Finset.mem_Icc.1 hi').1
-          exact hd (Nat.mem_divisors.2 ⟨(dvd_pow_self k (by omega)).trans hdiv, hn.ne'⟩)]; simp
-    have db : n.divisors.card ≤ 2 * (Nat.sqrt n + 1) := by
-      let sm := Finset.range (Nat.sqrt n + 1)
-      have cov : n.divisors ⊆ sm ∪ sm.image (n / ·) := fun d hd => by
-        have hp := Nat.div_mul_cancel (Nat.mem_divisors.1 hd).1
-        by_cases hsm : d ≤ Nat.sqrt n
-        · exact Finset.mem_union_left _ (Finset.mem_range.2 (by omega))
-        · have hq : 0 < n / d := by_contra fun h => hn.ne' (by simpa [Nat.eq_zero_of_not_pos h] using hp.symm)
-          have hs' : n / d ≤ Nat.sqrt n := by
-            by_contra! hl
-            have hle : (Nat.sqrt n + 1) * (Nat.sqrt n + 1) ≤ (n / d) * d := Nat.mul_le_mul (by omega) (by omega)
-            rw [hp] at hle; exact (Nat.not_le_of_lt (Nat.lt_succ_sqrt n)) hle
-          exact Finset.mem_union_right _ (Finset.mem_image.2 ⟨n / d, Finset.mem_range.2 (by omega),
-            (congrArg (· / (n / d)) hp.symm).trans (Nat.mul_div_cancel_left d hq)⟩)
-      have := (Finset.card_le_card cov).trans (Finset.card_union_le _ _); have := Finset.card_image_le (s := sm) (f := (n / ·)); have : sm.card = Nat.sqrt n + 1 := Finset.card_range _; omega
-    rw [hs]; refine ⟨by omega, Nat.add_le_add_left ?_ _⟩
-    calc _ ≤ ∑ k ∈ Icc 1 n, (if k ∈ n.divisors then n else 0) := Finset.sum_le_sum fun k hk => eb (Finset.mem_Icc.1 hk).1
-      _ = ((Icc 1 n).filter (· ∈ n.divisors)).card * n := by rw [← Finset.sum_filter]; simp
-      _ ≤ n.divisors.card * n := Nat.mul_le_mul_right n (Finset.card_le_card fun _ hi => (Finset.mem_filter.1 hi).2)
-      _ ≤ _ := Nat.mul_le_mul_right n db
-  have tt n : 2 * tr n = n * (n + 1) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a345096.main := by
+  have htri (n : ℕ) : 2 * ∑ k ∈ Icc 1 n, k = n * (n + 1) := by
     induction n with
-    | zero => simp [tr]
-    | succ n ih =>
-      have ht : tr (n + 1) = tr n + (n + 1) := by unfold tr; rw [Finset.sum_Icc_succ_top (by omega)]
-      rw [ht]; nlinarith
-  have tl : Tendsto (fun n : ℕ => (tr n : ℝ) / n ^ 2) atTop (𝓝 (1 / 2)) := by
-    have h := ((tendsto_const_nhds (x := (1 : ℝ))).add (tendsto_const_div_atTop_nhds_zero_nat (1 : ℝ))).div_const 2
-    rw [add_zero] at h
-    refine h.congr' ?_; filter_upwards [eventually_gt_atTop 0] with n hn
-    have : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-    have : 2 * (tr n : ℝ) = n * (n + 1) := by exact_mod_cast tt n
-    change (1 + 1 / (n : ℝ)) / 2 = tr n / (n : ℝ) ^ 2; field_simp; linarith
-  have sr : Tendsto (fun n : ℕ => (Real.sqrt n + 1) / n) atTop (𝓝 0) := by
-    have h := (tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ)))).add
-      (tendsto_const_div_atTop_nhds_zero_nat (1 : ℝ))
-    rw [zero_add] at h
-    refine h.congr' ?_; filter_upwards [eventually_gt_atTop 0] with n hn
-    have hp : 0 < (n : ℝ) := by exact_mod_cast hn
-    change (Real.sqrt n)⁻¹ + 1 / (n : ℝ) = (Real.sqrt n + 1) / n
-    field_simp [(Real.sqrt_pos.2 hp).ne']; nlinarith [Real.sq_sqrt hp.le]
-  have hu := tl.add (sr.const_mul 2); rw [mul_zero, add_zero] at hu
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tl hu ?_ ?_
+    | zero => simp
+    | succ m ih => rw [sum_Icc_succ_top (by omega)]; linarith
+  have hlim : Tendsto (fun n : ℕ => (1 : ℝ) / 2 + 5 * (Real.sqrt n)⁻¹) atTop (𝓝 (1 / 2)) := by
+    simpa using tendsto_const_nhds.add
+      ((tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)).const_mul 5)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim ?_ ?_
   · filter_upwards [eventually_gt_atTop 0] with n hn
-    exact div_le_div_of_nonneg_right (by exact_mod_cast (bds n hn).1) (sq_nonneg _)
+    have h1 : ∑ k ∈ Icc 1 n, k ≤ value n :=
+      sum_le_sum fun k hk => by
+        simpa using sum_le_sum (s := Icc 1 k) (f := fun _ => 1) (g := summand n k) fun i _ =>
+          Nat.one_le_pow _ _ (mem_Icc.mp hk).1
+    have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+    have hv : (n : ℝ) * (n + 1) ≤ 2 * value n := by
+      exact_mod_cast (show n * (n + 1) ≤ 2 * value n by have := htri n; omega)
+    rw [le_div_iff₀ (sq_pos_of_pos hn')]; nlinarith
   · filter_upwards [eventually_gt_atTop 0] with n hn
-    have hp : 0 < (n : ℝ) := by exact_mod_cast hn
-    have hs := Real.le_sqrt_of_sq_le (by exact_mod_cast Nat.sqrt_le' n : ((Nat.sqrt n : ℝ) ^ 2 ≤ n))
-    have : (value n : ℝ) ≤ tr n + 2 * ((Nat.sqrt n : ℝ) + 1) * n := by exact_mod_cast (bds n hn).2
-    change (value n : ℝ) / n ^ 2 ≤ tr n / n ^ 2 + 2 * ((Real.sqrt n + 1) / n)
-    field_simp; nlinarith [mul_le_mul_of_nonneg_right hs hp.le]
-
-end OMA.P_oeis_a345096
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a345096.main := OMA.P_oeis_a345096.sol
+    have hval : value n ≤ (∑ k ∈ Icc 1 n, k) + 2 * (Nat.sqrt n + 1) * n := by
+      have hsub : ∀ k ∈ Icc 1 n, ∑ i ∈ Icc 1 k, summand n k i ≤
+          k + if k ∈ n.divisors then n else 0 := by
+        intro k hk
+        have hk0 : 0 < k := (mem_Icc.mp hk).1
+        have hstep : ∀ i ∈ Icc 1 k, summand n k i ≤ 1 + if 2 ≤ k ∧ k ^ i ∣ n then k else 0 := by
+          intro i _
+          dsimp [summand]
+          by_cases h : 2 ≤ k ∧ k ^ i ∣ n
+          · rw [if_pos h]
+            have hle : (1 - ⌈(n : ℚ) / (k ^ i : ℕ)⌉ + ⌊(n : ℚ) / (k ^ i : ℕ)⌋).toNat ≤ 1 := by
+              have : ⌊(n : ℚ) / (k ^ i : ℕ)⌋ ≤ ⌈(n : ℚ) / (k ^ i : ℕ)⌉ :=
+                Int.cast_le.mp ((Int.floor_le _).trans (Int.le_ceil _))
+              omega
+            exact (Nat.pow_le_pow_right hk0 hle).trans (by simp)
+          · rw [if_neg h, add_zero]
+            by_cases hk2 : 2 ≤ k
+            · have hnd : ¬k ^ i ∣ n := fun hd => h ⟨hk2, hd⟩
+              have hq : (n : ℚ) / (k ^ i : ℕ) ∉ Set.range (Int.cast : ℤ → ℚ) := by
+                rintro ⟨z, hz⟩
+                have he := (div_eq_iff (by positivity : ((k ^ i : ℕ) : ℚ) ≠ 0)).1 hz.symm
+                exact hnd (Int.natCast_dvd_natCast.mp ⟨z, by rw [mul_comm]; exact_mod_cast he⟩)
+              rw [(Int.ceil_eq_floor_add_one_iff_notMem _).2 hq]; simp
+            · have : k = 1 := by omega
+              subst this; simp
+        refine (sum_le_sum hstep).trans ?_
+        rw [sum_add_distrib, sum_const, Nat.card_Icc, Nat.add_sub_cancel, smul_eq_mul, mul_one,
+          ← sum_filter, sum_const, smul_eq_mul]
+        apply Nat.add_le_add_left
+        by_cases hd : k ∈ n.divisors
+        · rw [if_pos hd]
+          have hcard : ((Icc 1 k).filter fun i => 2 ≤ k ∧ k ^ i ∣ n).card ≤ n / k := by
+            have hsub' : (Icc 1 k).filter (fun i => 2 ≤ k ∧ k ^ i ∣ n) ⊆ Icc 1 (n / k) := by
+              intro i hi
+              obtain ⟨hi, hk2, hdiv⟩ := mem_filter.mp hi
+              have hi1 := (mem_Icc.mp hi).1
+              have hpow : ∀ j, 1 ≤ j → j * k ≤ k ^ j := fun j hj => by
+                induction j, hj using Nat.le_induction with
+                | base => simp
+                | succ j hj ih =>
+                  rw [pow_succ]
+                  nlinarith [Nat.mul_le_mul_right k ih, Nat.mul_le_mul_right (j * k) hk2, Nat.mul_le_mul_right k hj]
+              exact mem_Icc.mpr ⟨hi1, (Nat.le_div_iff_mul_le hk0).2 ((hpow i hi1).trans (Nat.le_of_dvd hn hdiv))⟩
+            simpa using card_le_card hsub'
+          exact (Nat.mul_le_mul_right k hcard).trans (Nat.div_mul_le_self n k)
+        · rw [if_neg hd]
+          suffices (Icc 1 k).filter (fun i => 2 ≤ k ∧ k ^ i ∣ n) = ∅ by simp [this]
+          rw [filter_eq_empty_iff]
+          intro i hi ⟨_, hdiv⟩
+          have hi1 := (mem_Icc.mp hi).1
+          exact hd (Nat.mem_divisors.mpr ⟨(dvd_pow_self k (by omega)).trans hdiv, hn.ne'⟩)
+      have hdiv_card : n.divisors.card ≤ 2 * (Nat.sqrt n + 1) := by
+        let s := range (Nat.sqrt n + 1)
+        have hcov : n.divisors ⊆ s ∪ s.image (n / ·) := by
+          intro d hd
+          have hp := Nat.div_mul_cancel (Nat.mem_divisors.mp hd).1
+          by_cases hs : d ≤ Nat.sqrt n
+          · exact mem_union_left _ (mem_range.mpr (by omega))
+          refine mem_union_right _ (mem_image.mpr ⟨n / d, mem_range.mpr ?_, ?_⟩)
+          · by_contra! h
+            have hmul := Nat.mul_le_mul h (show Nat.sqrt n + 1 ≤ d by omega)
+            rw [hp] at hmul; exact Nat.not_le_of_lt (Nat.lt_succ_sqrt n) hmul
+          · have hq : 0 < n / d := Nat.pos_of_ne_zero fun h => hn.ne' (by simp [h] at hp; omega)
+            exact (congrArg (· / (n / d)) hp.symm).trans (Nat.mul_div_cancel_left _ hq)
+        have := (card_le_card hcov).trans (card_union_le _ _)
+        have := card_image_le (s := s) (f := (n / ·))
+        simp [s] at *; omega
+      calc value n ≤ ∑ k ∈ Icc 1 n, (k + if k ∈ n.divisors then n else 0) := sum_le_sum hsub
+        _ = (∑ k ∈ Icc 1 n, k) + ((Icc 1 n).filter (· ∈ n.divisors)).card * n := by
+          rw [sum_add_distrib, ← sum_filter]; simp
+        _ ≤ _ := Nat.add_le_add_left (Nat.mul_le_mul_right n
+          ((card_le_card fun _ h => (mem_filter.mp h).2).trans hdiv_card)) _
+    have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+    have hs : (Nat.sqrt n : ℝ) ≤ Real.sqrt n := Real.le_sqrt_of_sq_le (by exact_mod_cast Nat.sqrt_le' n)
+    have h1s : (1 : ℝ) ≤ Real.sqrt n := Real.one_le_sqrt.mpr (by exact_mod_cast hn)
+    have hv : (2 : ℝ) * value n ≤ n * (n + 1) + 4 * (Nat.sqrt n + 1) * n := by
+      exact_mod_cast (show 2 * value n ≤ n * (n + 1) + 4 * (Nat.sqrt n + 1) * n by have := htri n; linarith)
+    have hsq : Real.sqrt n * Real.sqrt n = n := Real.mul_self_sqrt hn'.le
+    have hsp : (0 : ℝ) < Real.sqrt n := Real.sqrt_pos.2 hn'
+    rw [div_le_iff₀ (sq_pos_of_pos hn')]
+    field_simp [hsp.ne']
+    nlinarith [mul_le_mul_of_nonneg_right hs hn'.le]

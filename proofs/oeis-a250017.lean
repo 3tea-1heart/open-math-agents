@@ -277,55 +277,18 @@ private lemma total_rec (n : ℕ) :
   push_cast
   ring
 
+set_option maxHeartbeats 1200000 in
 private lemma total_gf :
     (1 - X) ^ 9 * mk total =
       (4 * X * (5 + 183 * X + 1506 * X ^ 2 + 3974 * X ^ 3 + 3441 * X ^ 4 +
         903 * X ^ 5 + 68 * X ^ 6) : PowerSeries ℚ) := by
-  have hL : (1 - X : PowerSeries ℚ) ^ 9 * mk total =
-      mk total - C 9 * (X ^ 1 * mk total) + C 36 * (X ^ 2 * mk total) -
-      C 84 * (X ^ 3 * mk total) + C 126 * (X ^ 4 * mk total) -
-      C 126 * (X ^ 5 * mk total) + C 84 * (X ^ 6 * mk total) -
-      C 36 * (X ^ 7 * mk total) + C 9 * (X ^ 8 * mk total) -
-      X ^ 9 * mk total := by
-    simp only [map_ofNat]
-    ring
-  have hR : (4 * X * (5 + 183 * X + 1506 * X ^ 2 + 3974 * X ^ 3 + 3441 * X ^ 4 +
-      903 * X ^ 5 + 68 * X ^ 6) : PowerSeries ℚ) =
-      C 20 * X ^ 1 + C 732 * X ^ 2 + C 6024 * X ^ 3 + C 15896 * X ^ 4 +
-      C 13764 * X ^ 5 + C 3612 * X ^ 6 + C 272 * X ^ 7 := by
-    simp only [map_ofNat]
-    ring
-  rw [hL, hR]
-  ext m
-  simp only [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul',
-    PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
-  by_cases hm : m < 9
-  · interval_cases m <;> simp [total_poly] <;> norm_num
-  · obtain ⟨n, rfl⟩ : ∃ n, m = n + 9 := ⟨m - 9, by omega⟩
-    have h1 : 1 ≤ n + 9 := by omega
-    have h2 : 2 ≤ n + 9 := by omega
-    have h3 : 3 ≤ n + 9 := by omega
-    have h4 : 4 ≤ n + 9 := by omega
-    have h5 : 5 ≤ n + 9 := by omega
-    have h6 : 6 ≤ n + 9 := by omega
-    have h7 : 7 ≤ n + 9 := by omega
-    have h8 : 8 ≤ n + 9 := by omega
-    have h9 : 9 ≤ n + 9 := by omega
-    simp only [h1, h2, h3, h4, h5, h6, h7, h8, h9, ↓reduceIte]
-    have hn1 : n + 9 ≠ 1 := by omega
-    have hn2 : n + 9 ≠ 2 := by omega
-    have hn3 : n + 9 ≠ 3 := by omega
-    have hn4 : n + 9 ≠ 4 := by omega
-    have hn5 : n + 9 ≠ 5 := by omega
-    have hn6 : n + 9 ≠ 6 := by omega
-    have hn7 : n + 9 ≠ 7 := by omega
-    simp only [hn1, hn2, hn3, hn4, hn5, hn6, hn7, ↓reduceIte, mul_zero, add_zero]
-    rw [show n + 9 - 1 = n + 8 by omega, show n + 9 - 2 = n + 7 by omega,
-      show n + 9 - 3 = n + 6 by omega, show n + 9 - 4 = n + 5 by omega,
-      show n + 9 - 5 = n + 4 by omega, show n + 9 - 6 = n + 3 by omega,
-      show n + 9 - 7 = n + 2 by omega, show n + 9 - 8 = n + 1 by omega,
-      show n + 9 - 9 = n by omega]
-    linarith [total_rec n]
+  have t := total_poly
+  generalize total = f at t ⊢
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|n) <;>
+    simp [coeff_X_pow_mul',coeff_mul_C,coeff_X,← map_ofNat C] <;>
+    norm_num [t]
+  ring
 
 end OMA.A250017Proof
 

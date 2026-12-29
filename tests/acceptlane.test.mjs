@@ -53,7 +53,9 @@ const STUBS = {
   // (the Worker's settings: globalThis.__acc (accept) and globalThis.__lane (the lane's keys and policy), null: off;
   // acceptHoldsEnv, as lib/acceptenv.ts: the binding and the two switches whatever OMA_ACCEPT_SHADOW says, from __acc)
   "@/lib/acceptenv": `export const acceptShadowEnv = () => globalThis.__acc ?? null; export const acceptCreditLive = () => !!globalThis.__acc?.credit;
-    export const acceptHoldsEnv = () => globalThis.__acc ? { db: globalThis.__acc.db, credit: !!globalThis.__acc.credit, kill: !!globalThis.__acc.kill } : null;
+    export const acceptCreditFinal = () => !!globalThis.__acc?.credit && !!globalThis.__acc?.creditFinal;
+    export const acceptCreditAtAcceptance = () => !!globalThis.__acc?.credit && !globalThis.__acc?.creditFinal;
+    export const acceptHoldsEnv = () => globalThis.__acc ? { db: globalThis.__acc.db, credit: !!globalThis.__acc.credit, creditFinal: !!globalThis.__acc.creditFinal, kill: !!globalThis.__acc.kill } : null;
     export const acceptLaneEnv = () => globalThis.__lane ?? null;`,
 };
 registerHooks({
@@ -175,7 +177,7 @@ test("policy and gate: the five actions only, lane claim ids only; the claim cap
     }
   }
   for (const a of ["release", "credit", "owed", "verdict", "main_sync", "main_invalidate", "purge_candidates", "purge_confirm", "blockers",
-    "mirror_pending", "mirrored", "pr_ledger_put", "recheck", "accept_summary", "", undefined, 5]) {
+    "mirror_pending", "mirrored", "mirror_requeue", "mirror_body_unreadable", "pr_ledger_put", "recheck", "accept_summary", "", undefined, 5]) {
     const r = G({ action: a, claim: CLAIM });
     assert.deepEqual([r.ok, r.status, r.error], [false, 403, "lane_action_refused"], String(a));
   }
@@ -261,7 +263,7 @@ test("route: a valid lane key is refused every action outside its scope, logged 
   const [res, logs] = await quietly(async () => {
     const out = [];
     for (const b of [{ action: "release", seq: 60 }, { action: "credit", results: [{ seq: 60, credit: "ok" }] }, { action: "owed", limit: 10 },
-      { action: "main_sync", commit: ENV }, { action: "mirrored", seqs: [60], mirror_sha: ENV }, { action: "mirror_pending", limit: 10 },
+      { action: "main_sync", commit: ENV }, { action: "mirrored", seqs: [60], mirror_sha: ENV }, { action: "mirror_requeue", seqs: [60], reason: "already_proved:test" }, { action: "mirror_body_unreadable", seqs: [60] }, { action: "mirror_pending", limit: 10 },
       { action: "pr_ledger_put", through_at: ISO(0), rows: [] }, { action: "recheck", results: [{ seq: 60, match: false }] },
       { action: "accept_summary" }, { action: "purge_confirm", confirmed: [] }]) out.push([b.action, ...(await post(b))]);
     out.push(["report landed", ...(await post({ action: "report", claim: CLAIM, results: [{ seq: 60, outcome: "landed", sha: ENV }] }))]);
@@ -335,13 +337,14 @@ test("route: in scope by mode -> main_state (acceptMode), renew, claim (noLocal,
   assert.ok(logs.every((l) => !l.includes(TOKEN)));
 });
 
-test("trust: a lane-key accept credits ONLY a pinned production key's signature over the exact record, bound to the queued row", async () => {
+test("trust: a lane-key accept waits for mirroring ONLY with a pinned production key's signature over the exact record, bound to the queued row", async () => {
   const { db, dbx } = await setup();
   const k = await makeKey(), rogue = await makeKey();
   const S = JSON.parse(readFileSync(new URL("./hz1_test_receipts.json", import.meta.url), "utf8"));
   // the pinned keys: the production-shaped key, and the test key allowed too (verified, yet never credited)
   const keys = await parseReceiptKeys({ [k.id]: k.pub, [S.key_id]: S.pub_b64 }, { allowTest: true });
-  globalThis.__acc = accFor(dbx, keys, { credit: true });
+  globalThis.__store = new D1SubmitStore(dbx, { creditFinal: true });
+  globalThis.__acc = accFor(dbx, keys, { credit: true, creditFinal: true });
   globalThis.__lane = laneOn();
   const post = await poster();
   // (admit "ok" sent by the lane is ignored since r7: the site admits each file itself (lib/acceptadmit.ts), and every
@@ -373,7 +376,7 @@ test("trust: a lane-key accept credits ONLY a pinned production key's signature 
   const by = Object.fromEntries(body.results.map((r) => [r.seq, [r.credited, r.sigOk,
     r.refuse.filter((x) => !["pr_ledger_unknown", "not_admitted", "admit:receipt_refused", ...(r.sigOk ? [] : ["env_commit_unknown"])].includes(x))]]));
   assert.deepEqual(by, {
-    60: [true, true, []],
+    60: [false, true, []],
     61: [false, false, ["bad_sig"]],
     62: [false, false, ["bad_sig"]],
     63: [false, false, ["receipt_mismatch"]],
@@ -381,6 +384,8 @@ test("trust: a lane-key accept credits ONLY a pinned production key's signature 
     65: [false, false, ["bad_sig"]],
     66: [false, true, ["sha_mismatch", "blob_mismatch"]],
   });
+  assert.equal(body.results.find((r) => r.seq === 60).accepted, true, "the checked row waits for the mirror");
+  assert.ok(body.results.every((r) => r.credited === false), "acceptance does not finalize credit");
   const states = Object.fromEntries(db.prepare("SELECT seq, state FROM sub_queue ORDER BY seq").all().map((r) => [r.seq, r.state]));
   assert.deepEqual(states, { 60: "accepted", 61: "claimed", 62: "claimed", 63: "claimed", 64: "claimed", 65: "claimed", 66: "claimed" });
   // unsigned, and the lane's own "accepted" with no receipt at all: nothing
@@ -391,7 +396,7 @@ test("trust: a lane-key accept credits ONLY a pinned production key's signature 
   // site's own admission decides (lib/acceptadmit.ts, tests/acceptadmit.test.mjs), and admits it
   const good62 = await k.sign(record(62, "proofs/c.lean"));
   const [, bA] = await post({ action: "accept", claim: CLAIM, files: [file(62, "proofs/c.lean", good62, { admit: undefined })] });
-  assert.deepEqual(bA.results.map((r) => [r.seq, r.credited, r.sigOk, r.refuse.filter((x) => x !== "pr_ledger_unknown")]), [[62, true, true, []]]);
+  assert.deepEqual(bA.results.map((r) => [r.seq, r.credited, r.sigOk, r.refuse.filter((x) => x !== "pr_ledger_unknown")]), [[62, false, true, []]]);
   // the test key: its signature verifies (allowed here) yet it is never credited (ACCEPT_CREDITABLE: no hz1-test* key)
   const T = JSON.parse(S.receipts[0].record);
   db.prepare("INSERT INTO sub_receipts VALUES (?, ?, 'alice', ?, ?, ?, 'sub1', 'd', 'p', 'h')").run(T.seq, ISO(-86_400_000), T.path, T.git_blob, T.sha256);
@@ -405,7 +410,8 @@ test("rejections (live): the site verifies the hz1 signature itself; unsigned, f
   const { db, dbx } = await setup();
   const k = await makeKey(), rogue = await makeKey();
   const keys = await parseReceiptKeys({ [k.id]: k.pub });
-  globalThis.__acc = accFor(dbx, keys, { credit: true });
+  globalThis.__store = new D1SubmitStore(dbx, { creditFinal: true });
+  globalThis.__acc = accFor(dbx, keys, { credit: true, creditFinal: true });
   globalThis.__lane = laneOn();
   const post = await poster();
   const rej = (seq, path, o = {}) => k.sign(record(seq, path, { verdict: "rejected", failed_check: "compile", checker_sha256: null, ...o }));
@@ -557,6 +563,24 @@ test("strictN filters the starvation guard's rows too: an oversized starved subm
   const got = await store.claim(2, 1e9, "c20261218120007hzl0a1b2c43", 3600, NOW, ISO(0), { noLocal: true, laneSkip: "live", strictN: true });
   assert.deepEqual(got.map((f) => f.seq).sort((a, b) => a - b), [1005, 1006], "the fitting starved submission first");
   assert.ok(db.prepare("SELECT v FROM sub_meta WHERE k = 'starved_at'").get().v > ISO(-60_000), "the guard's turn spent on it");
+});
+
+test("a lane claim never takes a submission with a receipt lapsed twice; a [site] claim still does", async () => {
+  // subB's second file lapsed twice, subC's once; subD's is starved and overdue as well (the starvation guard's rows).
+  const { db, store } = await storeWith([["subA", 1], ["subB", 2], ["subC", 1], ["subD", 1]]);
+  const lapse = (seq, n) => db.prepare("INSERT INTO sub_lapses (seq, n, last_at) VALUES (?, ?, ?)").run(seq, n, ISO(-3600_000));
+  lapse(1002, 2); lapse(1003, 1); lapse(1004, 2);
+  db.prepare("INSERT INTO sub_keeps (seq, n, since, last_at, kept, first_at) VALUES (1004, 1, ?, ?, 1, ?)")
+    .run(ISO(-50 * 3600_000), ISO(-30 * 3600_000), ISO(-50 * 3600_000));
+  for (const [i, laneSkip] of ["live", "shadow"].entries()) {
+    const got = await store.claim(50, 1e9, `c2026121812000${i}hzl0a1b2c5${i}`, 3600, NOW, ISO(0), { noLocal: true, laneSkip, strictN: true });
+    assert.deepEqual(got.map((f) => f.seq).sort((a, b) => a - b), [1000, 1003], laneSkip);
+    db.exec("UPDATE sub_queue SET state = 'queued', claim = NULL, claim_until = NULL WHERE seq IN (1000, 1003)");
+  }
+  // left queued, with their lapses, for the [site] lanes
+  assert.deepEqual(db.prepare("SELECT seq FROM sub_queue WHERE state = 'queued' AND seq IN (1001, 1002, 1004) ORDER BY seq").all().map((r) => r.seq), [1001, 1002, 1004]);
+  const site = await store.claim(50, 1e9, "c20261218120009123456", 3600, NOW, ISO(0), { noLocal: true });
+  assert.deepEqual(site.map((f) => f.seq), [1004], "claimed alone, as LAPSES_ALONE says");
 });
 
 // a store with submissions queued, each [name, handle, [path...]], receipts in that order (seq from 3000); main_files: the

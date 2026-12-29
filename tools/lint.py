@@ -5,6 +5,7 @@ Usage (from the repository root): python3 -I tools/lint.py <file> data/catalog.j
 Prints JSON {ok, type, problem, ..., errors}. Exit code 0 only if ok.
        python3 -I tools/lint.py --merged <Lean project> <module>   (the merged reductions and statements <module> needs)
        python3 -I tools/lint.py --code <file>                      (any other text about to be compiled)
+       python3 -I tools/lint.py --already-proved <repo> <main> <rows.json>  (mirror gate on the exact parent)
 These two apply only the rules shared by every file (what could run code while it compiles) and need no catalogue:
 tools/check.sh runs --merged before compiling merged files on a contributor's machine (tools/oma.sh), and
 tools/oma.sh bundle runs --code on the lemmas it downloads.
@@ -27,6 +28,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -41,6 +43,89 @@ def _lint_timeout(*_):
 if hasattr(signal, "SIGALRM"):
     signal.signal(signal.SIGALRM, _lint_timeout)
     signal.alarm(120)
+
+# Twins and lineages, for the already-proved rules below (on_base); here so that --base-paths needs no catalogue.
+_STEP = re.compile(r"^(.+)\.R(\d{1,2})\.H([1-4])$")
+_TWINS_FILE = Path(__file__).resolve().parent.parent / "data" / "twins.json"
+_TWINS_ERROR = None
+try:
+    TWIN = {}
+    for _a, _b in json.load(open(_TWINS_FILE, encoding="utf-8"))["pairs"]:
+        TWIN[_a], TWIN[_b] = _b, _a
+except (OSError, ValueError, KeyError, TypeError) as exc:
+    TWIN = {}
+    _TWINS_ERROR = exc
+
+
+def lineage(tid):
+    """tid and every target it descends from (X.R1.H2.R3.H1 -> itself, X.R1.H2, X), each with its twin."""
+    chain = [tid]
+    while m := _STEP.fullmatch(chain[-1]):
+        chain.append(m.group(1))
+    return chain + [TWIN[t] for t in chain if t in TWIN]
+
+
+def base_paths(rel):
+    """The base paths the already-proved rules ask about for a submission `rel`, the file itself first."""
+    m = re.fullmatch(r"(proofs|reductions)/([A-Za-z0-9_.'\-]+)\.lean", rel)
+    if not m:
+        return []
+    pid = m.group(2)
+    if m.group(1) == "reductions":
+        r = re.fullmatch(r"(.+)\.R\d{1,2}", pid)
+        ids = lineage(r.group(1)) if r else []
+    elif step := _STEP.fullmatch(pid):
+        ids = lineage(step.group(1))
+    else:
+        ids = [TWIN[pid]] if pid in TWIN else []
+    return [rel] + [f"proofs/{t}.lean" for t in ids]
+
+
+def already_proved_issues(rel, ftype, pid, *, present=None):
+    """Errors for a NEW proof of a twin whose twin is proved on the base, and for a NEW reduction or step proof whose
+    target, an ancestor of it, or their twin, is proved on the base."""
+    if ftype == "proof":
+        twin = TWIN.get(pid)
+        if not twin:
+            return []
+        ask = {f"proofs/{twin}.lean": twin}
+        why = lambda t: (f"already proved: twin {t} of {pid} is on main (proofs/{t}.lean: the same problem, listed "
+                         f"twice, data/twins.json); take another problem")
+    elif ftype in ("step", "reduction"):
+        target = _STEP.fullmatch(pid).group(1) if ftype == "step" else pid.rsplit(".R", 1)[0]
+        ask = {f"proofs/{t}.lean": t for t in lineage(target)}
+        what = "a step proof under" if ftype == "step" else "a reduction of"
+        why = lambda t: (f"already proved: proofs/{t}.lean is on main, so {what} {target} adds nothing "
+                         f"({t} is {'its target' if t == target else 'an ancestor or a twin of it'}); take another problem")
+    else:
+        return []
+    if present is None:
+        present = on_base([rel, *ask])
+    if present is None or rel in present:
+        return []   # no base named, or the file is on it already (a re-check, a shorter replacement): as before
+    ask.pop(rel, None)
+    hit = [t for q, t in ask.items() if q in present]
+    if not hit:
+        return []
+    order = list(ask.values())
+    return [why(min(hit, key=order.index))]
+
+
+# --base-paths <file>: those paths, one per line (a caller that runs lint where git cannot read the base, the batch
+# check's sandbox, lists which of them the base has into OMA_LINT_BASE_FILES).
+if len(sys.argv) == 3 and sys.argv[1] == "--base-paths":
+    print("\n".join(base_paths(sys.argv[2])))
+    sys.exit(0)
+
+# The mirror stages this lint and its data from the exact proposed landing parent.
+# Presence is supplied explicitly, so a Git/data error cannot silently skip the rule.
+if len(sys.argv) > 1 and sys.argv[1] == "--already-proved":
+    if _TWINS_ERROR is not None:
+        raise ValueError(f"unreadable twins table: {_TWINS_ERROR}")
+    import runpy
+    gate = runpy.run_path(str(Path(__file__).with_name("landing_recheck.py")))
+    gate["check_main"](*sys.argv[2:], base_paths=base_paths, issues=already_proved_issues, step_re=_STEP)
+    sys.exit(0)
 
 MODE = sys.argv[1] if len(sys.argv) > 2 and sys.argv[1] in ("--merged", "--code") else ""
 path, catalog_path = (sys.argv[2], None) if MODE else (sys.argv[1], sys.argv[2])
@@ -261,12 +346,92 @@ def is_extra(problem):
     return problem in secondary_index() or (problem.startswith("mo-") and problem in mathoverflow_index())
 
 
+# Statement editions; mirror lib/corrections.ts. Keep ordinary catalogue/extra lookup unchanged.
+def correction_id(pid):
+    m = re.fullmatch(r"(.+)-c([2-9]|[1-9][0-9])", pid)
+    # (an id of the catalogue or of a problem waiting for a statement that happens to end in -c<k> is that problem)
+    if not m or pid in PROBLEMS or is_extra(pid):
+        return None
+    base, k = m[1], int(m[2])   # (one suffix: a base may itself end in -c<k>)
+    # (the base is a problem of the catalogue or one waiting for a statement: never an edition, never a statement
+    # file no listing knows)
+    if not (base in PROBLEMS or is_extra(base)):
+        return None
+    return base, k, base if k == 2 else f"{base}-c{k - 1}"
+
+
+def corrected_problem(pid):
+    return correction_id(pid) is not None
+
+
+def correction_issues(pid, source):
+    # (lines as lib/corrections.ts splits them: at \n only, an optional \r before it)
+    c, lines = correction_id(pid), re.split(r"\r?\n", source)
+    if not c:
+        return (["-- corrects: is only allowed on a correction ID (-c2 through -c99)"]
+                if any(re.match(r"^[ \t]*--[ \t]*corrects[ \t]*:", line) for line in lines) else [])
+    base, k, parent = c
+    issues = []
+    if base in TWIN:
+        # (a twin listing settles both ids; an edition is not in it, so a maintainer corrects these by hand)
+        issues.append(f"{base} has a twin in data/twins.json ({TWIN[base]}): its statement is corrected by a maintainer, not here")
+    if not lines or lines[0] != f"-- corrects: {parent}":
+        issues.append(f"first line must be exactly -- corrects: {parent}")
+    if not Path(f"statements/{parent}.lean").is_file():
+        issues.append(f"parent statements/{parent}.lean must exist on main")
+    # The submitted file is already in the staging directory; it is not an existing edition.
+    existing = [f.stem for f in Path("statements").glob("*.lean") if f.is_file() and f.stem != pid]
+    highest = max((correction_id(other)[1] for other in existing
+                   if correction_id(other) and correction_id(other)[0] == base), default=1)
+    if k != highest + 1:
+        issues.append(f"correction number must be {highest + 1} (highest existing edition plus one)")
+    for i, line in enumerate(lines):
+        if i == 0 and line == f"-- corrects: {parent}":
+            continue
+        if re.match(r"^[ \t]*--[ \t]*[^:\r\n]+:", line):
+            issues.append(f"line {i + 1}: only the first -- corrects: header is allowed; no other header keys")
+    return issues
+
+
 # Community proposals accepted by the vote (content/proposals/<id>.json on main) wait for a statement too.
 _proposals = _data_dir.parent / "content" / "proposals"
 if _proposals.is_dir():
     for _f in _proposals.glob("*.json"):
         if re.fullmatch(r"[a-z0-9][a-z0-9-]{4,70}", _f.stem):
             EXTRA.add(_f.stem)
+
+# Physics problems with the Lean contract (content/physics/problems/<id>.json, "verify": "lean") take the same path
+# as any problem waiting for a statement: statements/<id>.lean, reviewed by people, then proofs/<id>.lean, checked
+# like every proof (guard, axiom audit) and merged by the usual lanes. Physics ids are kebab-case; a catalogue
+# problem with the same id would win in describe_target (tests/test_lint.py checks that none collides on main).
+_physics = _data_dir.parent / "content" / "physics" / "problems"
+if _physics.is_dir():
+    for _f in _physics.glob("*.json"):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{4,70}", _f.stem):
+            continue
+        try:
+            _ph = json.load(open(_f, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(_ph, dict) and _ph.get("verify") == "lean" and _ph.get("id", _f.stem) == _f.stem:
+            EXTRA.add(_f.stem)
+
+# Computer-science problems answered by a Lean proof take the same path. data/cs_lean.json is their permanent record
+# (scripts/cs_lean.mjs): an id stays in it when the problem leaves the list, so work begun before is still judged. The ids
+# count once "open" is true; a "twins" id is a problem the catalogue already has under another id.
+def cs_lean_ids(path):
+    try:
+        with open(path, encoding="utf-8") as stream:
+            record = json.load(stream)
+    except (OSError, ValueError):
+        return set()
+    if not isinstance(record, dict) or record.get("open") is not True or not isinstance(record.get("problems"), dict):
+        return set()
+    twins = record.get("twins")
+    return {i for i in record["problems"] if re.fullmatch(r"[a-z0-9][a-z0-9-]{4,70}", i)} - set(twins if isinstance(twins, dict) else ())
+
+
+EXTRA.update(cs_lean_ids(_data_dir / "cs_lean.json"))
 
 STEP_RE = re.compile(r"^(.+)\.R(\d{1,2})\.H([1-4])$")
 
@@ -660,7 +825,24 @@ def strip_comments(s):
         if what and what not in said:
             said.add(what)
             errors.append(f"{what} (line {s.count(chr(10), 0, pos) + 1})")
-    return "".join(s[a:b] for a, b in spans)
+    # A comment separates the words around it, as for Lean.
+    return "".join((" " if i and spans[i - 1][1] < a < b and not s[spans[i - 1][1] - 1].isspace() and not s[a].isspace() else "") + s[a:b]
+                   for i, (a, b) in enumerate(spans))
+
+
+_SUB = "\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c"
+_WORDS = re.compile(r"('(?:\\[^\n][0-9a-fA-F]{0,4}|[^\\'\n])')|([^\W\d" + _SUB + r"][\w'!?]*)|([" + _SUB + r"]+)"
+                    r"|(0[xX][0-9a-fA-F_]*|0[bB][01_]*|0[oO][0-7_]*|[0-9][0-9_]*(?:[eE][+-]?[0-9][0-9_]*)?)")
+# Mathlib tokens made of a symbol and letters (\u2192o, \u2243g, \u2218L, [MOD): what follows them is a new word for Lean.
+_GLUED = re.compile(r"([→≃↪≺≼∘][+*⋆₀]{0,3}[A-Za-z]{1,3}?|\[[SZP]?MOD)(?=sorry|admit|unsafe|by_elab|native_decide|run_|dbg|reduceBool|reduceNat|ofReduce|trustCompiler|Lean\.|Elab\.)")
+
+
+def split_tokens(code):
+    """code with a space where Lean ends a token inside what \\w reads as one word: after a number (2x), a character
+    literal, a subscript that ends a symbol (\u2192\u2080x), a symbol with letters (\u2192ox), and around a letter or digit that Lean
+    takes in no identifier (a superscript)."""
+    out = "".join(" " if c > "\x7f" and c.isalnum() and not _lean_id_rest(c) else c for c in code)
+    return _WORDS.sub(lambda m: m[0] if m[2] else m[0] + " ", _GLUED.sub(r"\1 ", out))
 
 
 def hypotheses(code):
@@ -686,13 +868,14 @@ def describe_target(tid):
     if tid in PROBLEMS:
         p = PROBLEMS[tid]
         return {"kind": p["kind"], "import": p["module"], "statement": f"type_of% @{p['decl']}", "decl": p["decl"]}
-    if is_extra(tid):
+    if is_extra(tid) or corrected_problem(tid):
         # provable only once its statement is merged
         statement_file = f"statements/{tid}.lean"
         if not os.path.exists(statement_file):
             return None
         decl = f"OMA.{ssan(tid)}.main"
-        return {"kind": "open", "import": f"OMAStatements.{ssan(tid)}", "statement": f"type_of% @{decl}", "decl": decl,
+        kind = (describe_target(correction_id(tid)[2]) or {}).get("kind", "open") if corrected_problem(tid) else "open"
+        return {"kind": kind, "import": f"OMAStatements.{ssan(tid)}", "statement": f"type_of% @{decl}", "decl": decl,
                 "prerequisite": statement_file}
     m = STEP_RE.match(tid)
     if m:
@@ -705,9 +888,51 @@ def describe_target(tid):
         if k not in hs:
             return None
         root = describe_target(m.group(1))
-        return {"kind": root["kind"] if root else "step", "import": module_of(rid), "statement": f"{ns_of(rid)}.H{k}", "decl": None,
+        if root is None:
+            # (its root is no longer a problem a step may serve: a catalogue entry removed, or a physics problem whose
+            # contract is no longer Lean: fail closed)
+            return None
+        return {"kind": root["kind"], "import": module_of(rid), "statement": f"{ns_of(rid)}.H{k}", "decl": None,
                 "reduction": rid, "prerequisite": rfile}
     return None
+
+
+# ---- already proved on the base (21 Dec 2026) -----------------------------------------------------
+# Two ways a duplicate used to land: a proof of a twin (one problem listed under two ids, data/twins.json, the list
+# lib/taken-core.ts uses) when the other id is proved, and a reduction or a step proof of a target that is already
+# proved (proofs/<T>.lean), or whose ancestor is. Only NEW files are refused: a file already on the base (a re-check,
+# or the shorter-proof replacement of a proof on main) is judged as before.
+# What is on the base: OMA_LINT_BASE, the commit lint is checked against (the merger's lint_main, the pull request's
+# base in check-proof, origin/main in tools/oma.sh), read with git ls-tree in the current repository (trees only:
+# proofs/ is not checked out in the merger's sparse slots, nor in check-proof). Unset, not a commit, or unreadable:
+# these rules are skipped and lint judges exactly as before (no caller that does not name its base is affected).
+# Where git cannot run (the batch check's sandbox), the caller lists instead which of the paths lint --base-paths names
+# the base has, in the file OMA_LINT_BASE_FILES (tools/batch_check.sh stage_lint_base); unreadable: skipped.
+def on_base(paths):
+    """The subset of `paths` (repository paths) present on the base: listed in OMA_LINT_BASE_FILES, or read with
+    git from the commit OMA_LINT_BASE; None when no base is named or it cannot be read."""
+    paths = sorted(set(paths))
+    listed = os.environ.get("OMA_LINT_BASE_FILES", "")
+    if listed:
+        # The paths of `paths` the base has, listed by the caller (NUL or newline separated); unreadable: skipped.
+        try:
+            names = open(listed, "rb").read().decode("utf-8", "replace").replace("\0", "\n").split("\n")
+        except OSError:
+            print("lint: OMA_LINT_BASE_FILES unreadable: the already-proved rules were skipped", file=sys.stderr)
+            return None
+        return {n for n in names if n} & set(paths)
+    rev = os.environ.get("OMA_LINT_BASE", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", rev):
+        return None
+    try:
+        r = subprocess.run(["git", "--literal-pathspecs", "ls-tree", "-z", "--name-only", rev, "--", *paths],
+                           stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        r = None
+    if r is None or r.returncode != 0:
+        print(f"lint: base {rev} unreadable here: the already-proved rules were skipped", file=sys.stderr)
+        return None
+    return {n for n in r.stdout.decode("utf-8", "replace").split("\0") if n} & set(paths)
 
 
 # ---- rules shared by every file ----------------------------------------------------------------
@@ -737,8 +962,9 @@ def shared_rules(code, ftype):
     ]
     if ftype == "statement":
         BANNED = [b for b in BANNED if b != r"\bsorry\b"]
+    split = split_tokens(code)
     for pat in BANNED:
-        m = re.search(pat, code)
+        m = re.search(pat, code) or re.search(pat, split)
         if m:
             errors.append(f"forbidden: {m.group(0)!r}")
 
@@ -746,7 +972,7 @@ def shared_rules(code, ftype):
         if m.group(1).strip() not in ("simp", "local simp"):
             errors.append(f"attribute @[{m.group(1)}] not allowed (only @[simp], @[local simp])")
 
-    for m in re.finditer(r"\bset_option\b(\s+([\w.]+)\s+(\S+)(\s+in\b)?)?", code):
+    for m in re.finditer(r"\bset_option\b(\s+([\w.]+)\s+(\S+)(\s+in\b)?)?", split):
         name, val, has_in = m.group(2) or "", m.group(3) or "", m.group(4)
         if name not in ("maxHeartbeats", "maxRecDepth", "synthInstance.maxHeartbeats", "synthInstance.maxSize") or not val.isdigit() or not has_in:
             errors.append(f"set_option {name} {val} not allowed (only numeric maxHeartbeats/maxRecDepth/synthInstance.* with `in`)")
@@ -806,6 +1032,31 @@ if MODE:
     lint_merged_or_code()
 
 
+# ---- the same id spelled another way (26 Dec 2026) -----------------------------------------------
+# An unknown id that differs from a known one only by ".", "-", "_" or case (oeis.a160487 for oeis-a160487: 13 roots
+# and their dependents waited in the site's queue on 23 Dec for a statement that never comes) is the same problem under
+# a wrong id. It was already refused as unknown; the error now names the id to use, so the sender (and the queue) know
+# it will never be accepted under that spelling. Read only on that error path (the long tail is ~60,000 ids).
+_SEP_KEY = lambda i: re.sub(r"[._-]", "", i).lower()
+
+
+@lru_cache(maxsize=1)
+def _known_by_key():
+    known = {}
+    for i in (*PROBLEMS, *EXTRA, *long_tail_ids()):
+        known.setdefault(_SEP_KEY(i), set()).add(i)
+    return known
+
+
+def same_id_hint(pid):
+    """' (did you mean X? ...)' when pid is unknown and a known id differs from it only by '.', '-', '_' or case."""
+    near = sorted(_known_by_key().get(_SEP_KEY(pid), set()) - {pid})
+    if not near:
+        return ""
+    return (f": wrong id, the problem is {near[0]} (the ids differ only by '.', '-', '_' or case); "
+            f"send it again under {near[0]}, it is never accepted under {pid}")
+
+
 # ---- which kind of file ------------------------------------------------------------------------
 ms = re.fullmatch(r"statements/([A-Za-z0-9_.'\-]+)\.lean", rel)
 mp = re.fullmatch(r"proofs/([A-Za-z0-9_.'\-]+)\.lean", rel)
@@ -814,16 +1065,20 @@ if ms:
     pid = ms.group(1)
     ftype = "statement"
     target = {"kind": "statement", "import": "Mathlib", "statement": "", "decl": None}
-    if not is_extra(pid):
-        errors.append(f"{pid} is not a problem waiting for a statement")
+    if not correction_id(pid) and not is_extra(pid):
+        errors.append(f"{pid} is not a problem waiting for a statement{same_id_hint(pid)}")
 elif mp:
     pid = mp.group(1)
     target = describe_target(pid)
-    ftype = "proof" if (pid in PROBLEMS or is_extra(pid)) else "step"
+    ftype = "proof" if (pid in PROBLEMS or is_extra(pid) or corrected_problem(pid)) else "step"
     if target is None:
-        if is_extra(pid):
+        if is_extra(pid) or corrected_problem(pid):
             out["missingPrerequisite"] = f"statements/{pid}.lean"
             errors.append(f"{pid} has no Lean statement yet: send statements/{pid}.lean first (it must be reviewed and merged)")
+        elif (step := STEP_RE.fullmatch(pid)) and (root := re.match(r"(.+?)\.R\d{1,2}\.H[1-4]", pid)[1]) and \
+                root not in PROBLEMS and not is_extra(root) and not corrected_problem(root) and same_id_hint(root):
+            # (a step under a root spelled wrongly: its reduction can never land, so no prerequisite to wait for)
+            errors.append(f"unknown problem or step id {pid}: its problem {root} is not on the site{same_id_hint(root)}")
         elif step := STEP_RE.fullmatch(pid):
             parent_file = f"reductions/{step[1]}.R{step[2]}.lean"
             if os.path.exists(parent_file):
@@ -832,7 +1087,7 @@ elif mp:
                 out["missingPrerequisite"] = parent_file
                 errors.append(f"a step needs its reduction merged first: wait for {parent_file} on main before filing {rel}")
         else:
-            errors.append(f"unknown problem or step id {pid}")
+            errors.append(f"unknown problem or step id {pid}{same_id_hint(pid)}")
 elif mr:
     pid = f"{mr.group(1)}.R{mr.group(2)}"
     ftype = "reduction"
@@ -840,12 +1095,14 @@ elif mr:
     if not 1 <= int(mr.group(2)) <= 99:
         errors.append("reduction number must be 1..99")
     if target is None:
-        errors.append(f"unknown reduction target {mr.group(1)}")
+        errors.append(f"unknown reduction target {mr.group(1)}{same_id_hint(mr.group(1))}")
 else:
     print(json.dumps({"ok": False, "file": rel, "errors": ["file must be proofs/<id>.lean, reductions/<id>.R<n>.lean or statements/<id>.lean (letters, digits, _ . ' - only)"]}))
     sys.exit(1)
 
 out.update(type=ftype, problem=pid)
+if not errors:
+    errors.extend(already_proved_issues(rel, ftype, pid))
 if errors:
     out.update(ok=False, errors=errors)
     print(json.dumps(out, ensure_ascii=False))
@@ -854,11 +1111,14 @@ if errors:
 # (unknown id, statement missing, reduction whose target is unknown), so it is set below.
 assert target is not None
 
-# Proofs are capped at 512 KiB. A problem or step listed in tools/large_proofs.txt ("<id> <max KiB>", for a proof whose
-# smallest known form is larger, e.g. a long formal reduction) allows that much for its proof file only; the sandbox,
-# the time limit, the axiom audit and the statement guard are the same as for every other proof.
+# Proofs (and step proofs) are capped at 1,850 KiB (27 Dec, was 512: about the site's own 1.9 MB a file,
+# lib/submitcore.ts); statements and reductions at 512 KiB. A problem or step listed in tools/large_proofs.txt
+# ("<id> <max KiB>", for a proof whose smallest known form is larger, e.g. a long formal reduction) allows that much for
+# its proof file only, up to 4,096 KiB; the sandbox, the time limit, the axiom audit and the statement guard are the same
+# as for every other proof.
 cap_kib = 512
 if ftype in ("proof", "step"):
+    cap_kib = 1850
     try:
         for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "large_proofs.txt"), encoding="utf-8"):
             f = line.split("#", 1)[0].split()
@@ -873,7 +1133,8 @@ try:
     with io.BufferedReader(open(path, "rb", buffering=0), buffer_size=1) as candidate:
         raw = candidate.read(limit + 1)
     if len(raw) > limit:
-        errors.append(f"file larger than {cap_kib} KiB")
+        errors.append(f"file larger than {cap_kib} KiB" + (": ask for an allowance in an issue, with the exact size"
+                                                            if ftype in ("proof", "step") else ""))
 except (FileNotFoundError, NotADirectoryError, IsADirectoryError, PermissionError) as e:
     # Leave runner failures such as EIO to the batch checker's no-verdict retry path.
     errors.append(f"{rel}: unreadable ({e.strerror})")
@@ -887,6 +1148,9 @@ except UnicodeDecodeError:
     src = ""
     errors.append("file is not UTF-8")
 code = strip_comments(src)
+
+if ftype == "statement":
+    errors.extend(correction_issues(pid, src))
 
 # ---- rules shared by every file (shared_rules, above) ---------------------------------------------
 shared_rules(code, ftype)
@@ -913,7 +1177,9 @@ for l in lines:
 
 if target.get("decl"):
     d = re.escape(target["decl"])
-    if re.search(r"(?<![\w.])" + d + r"(?![\w.])", re.sub(r"type_of%\s*@" + d, "", code)):
+    # A prime continues main, but after an escaped name (e.g. «167»'' s) it starts a new token.
+    end = r"(?![\w.])" if d.endswith("»") else r"(?![\w.'])"
+    if any(re.search(r"(?<![\w.])" + d + end, re.sub(r"type_of%\s*@" + d, "", c)) for c in (code, split_tokens(code))):
         errors.append(f"the file must not use the upstream declaration {target['decl']} itself")
 
 # ---- per kind ----------------------------------------------------------------------------------
@@ -991,9 +1257,9 @@ elif ftype == "statement":
         # 12 Dec: oeis-a201268 (main: ∀ n, 1 ≤ n → True) was merged and proved by `trivial`
         errors.append("the statement of main concludes True: state the actual problem")
     errors.extend(vacuity_issues(code))
-    if len(re.findall(r"\bsorry\b", code)) != 1:
+    if len(re.findall(r"\bsorry\b", split_tokens(code))) != 1:
         errors.append("exactly one sorry is allowed: the body of main (definitions must be complete)")
-    if re.search(r"\b(theorem|lemma)\s+(?!main\b)\S+", code):
+    if re.search(r"\b(theorem|lemma)\s+(?!main\b)\S+", split_tokens(code)):
         errors.append("only `theorem main` may be declared as a theorem (put no proofs in a statement file)")
     theorem = f"{ns}.main"
     out["module"] = f"OMAStatements.{ssan(pid)}"

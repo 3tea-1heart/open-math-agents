@@ -2,343 +2,133 @@ import OMAReductions.R_oeis_a003185_R2_H2_R1
 import Mathlib
 
 /- Adapted from the merged proofs/oeis-a003185.R2.H2.lean, Apache-2.0.
-The squared norm handles arbitrary integral exponents at every cusp. -/
+The 24th power of the eta product is a product of discriminants, so arbitrary
+integral exponents can be handled at every cusp. -/
 
-namespace Level96
-open Complex UpperHalfPlane ModularForm Function Filter
-open scoped Topology
-
-noncomputable section
-
-
-def etaProduct (v : List (ℕ × ℤ)) (z : ℍ) : ℂ :=
-  (v.map fun (e : ℕ × ℤ) => ModularForm.eta (e.1 * (z:ℂ)) ^ e.2).prod
-
-def euler (q : ℂ) := ∏' n : ℕ, (1 - q^(n+1))
-end
-end Level96
-namespace Level96
-open Complex UpperHalfPlane Filter Function ModularForm Matrix Matrix.SpecialLinearGroup CongruenceSubgroup SlashInvariantForm
+section
+open Complex UpperHalfPlane ModularForm Filter Function CongruenceSubgroup
 open scoped Topology MatrixGroups ModularForm
 
-/-- Triangular factorization of diag(m,1) times an integral unimodular matrix. -/
-theorem triangular_scale (m : ℕ) (hm : 0 < m) (a b c t : ℤ) (det : a*t-b*c=1) :
-    let g := Int.gcd m c
-    ∃ h : ℕ, 0 < h ∧ m=g*h ∧ ∃ A B C E s : ℤ,
-      A*E-B*C=1 ∧ A*g=m*a ∧ C*g=c ∧ A*s+B*h=m*b ∧ C*s+E*h=t := by
-  dsimp only
-  let g := Int.gcd m c
-  have gp : 0 < g := by
-    by_contra! hz
-    have dz := Int.gcd_dvd_left (m:ℤ) c
-    change (g:ℤ) ∣ m at dz
-    rw [show g=0 by omega] at dz
-    simp_all
-  have gm : g ∣ m := by exact_mod_cast Int.gcd_dvd_left (m:ℤ) c
-  obtain ⟨h,eh⟩ := gm
-  have ehz : (m:ℤ)=g*(h:ℤ) := by exact_mod_cast eh
-  have hp : 0 < h := Nat.pos_of_ne_zero (by rintro rfl; simp_all)
-  obtain ⟨C,ec⟩ := Int.gcd_dvd_right (m:ℤ) c
-  change c = (g:ℤ)*C at ec
-  let u := Int.gcdA m c
-  let v := Int.gcdB m c
-  have bez : (g:ℤ) = m*u+c*v := Int.gcd_eq_gcd_ab _ _
-  let A : ℤ := h*a
-  let E : ℤ := u*t
-  let B : ℤ := u*m*b-v
-  have ea : A*(g:ℤ)=m*a := by dsimp [A]; rw [ehz]; ring
-  have eC : C*(g:ℤ)=c := by rw [ec,mul_comm]
-  have det' : A*E-B*C=1 := by
-    apply mul_right_cancel₀ (show (g:ℤ)≠0 by positivity)
-    calc (A*E-B*C)*(g:ℤ) = (m*a)*E-B*c := by rw [←ea,←eC]; ring
-         _ = (1:ℤ)*g := by dsimp [B,E]; linear_combination (m:ℤ)*u*det - bez
-  have hbot : A*t-C*(m*b)=(h:ℤ) := by
-    apply mul_right_cancel₀ (show (g:ℤ)≠0 by positivity)
-    calc (A*t-C*(m*b))*(g:ℤ) = (m*a)*t-c*(m*b) := by rw [←ea,←eC]; ring
-         _ = (h:ℤ)*g := by linear_combination (m:ℤ)*det + ehz
-  refine ⟨h,hp,eh,A,B,C,E,E*(m*b)-B*t,det',ea,eC,?_,?_⟩
-  · linear_combination (m*b)*det' - B*hbot
-  · linear_combination t*det' - E*hbot
-
-end Level96
-
-namespace Level96
-open Complex UpperHalfPlane Filter Function ModularForm Matrix Matrix.SpecialLinearGroup CongruenceSubgroup SlashInvariantForm
-open scoped Topology MatrixGroups ModularForm
-noncomputable section
-
-def autom (γ : SL(2,ℤ)) (z : ℍ) : ℂ := (γ 1 0:ℂ)*z+(γ 1 1:ℂ)
-lemma autom_ne (γ : SL(2,ℤ)) (z : ℍ) : autom γ z ≠ 0 := by
-  simpa [autom,denom] using denom_ne_zero (γ : GL (Fin 2) ℝ) z
-
-lemma eta_norm_action (γ : SL(2,ℤ)) (w : ℍ) :
-    ‖ModularForm.eta ((γ • w : ℍ):ℂ)‖^2 = ‖autom γ w‖ * ‖ModularForm.eta w‖^2 := by
-  have inv : (ModularForm.discriminant ∣[(12:ℤ)] γ) = ModularForm.discriminant := by
-    rw [SL_slash]
-    exact slash_action_eqn CuspForm.discriminant _ ⟨γ,rfl⟩
-  have tr := (slash_action_eq'_iff 12 _ γ w).mp (congrFun inv w)
-  apply (pow_left_inj₀ (by positivity) (by positivity) (by decide : 12 ≠ 0)).mp
-  have H := congrArg norm tr
-  simpa only [discriminant,norm_pow,norm_mul, zpow_ofNat, mul_pow,←pow_mul, autom] using H
-
-def upperTri (g h : ℕ) (s : ℤ) (hg : 0 < g) (hh : 0 < h) (z : ℍ) : ℍ :=
-  ⟨((g:ℂ)*z+s)/h,by
-    have := z.im_pos
-    simp [Complex.div_natCast_im]; positivity⟩
-
-lemma upperTri_im (g h : ℕ) (s : ℤ) (hg : 0<g) (hh : 0<h) (z : ℍ) :
-    (upperTri g h s hg hh z).im = g*z.im/h := by simp [upperTri,Complex.div_natCast_im]
-
-lemma scale_action (m : ℕ) (hm : 0 < m) (γ : SL(2,ℤ)) :
-    let g := Int.gcd m (γ 1 0)
-    ∃ (h : ℕ) (s : ℤ) (hg : 0 < g) (hh : 0 < h), m = g*h ∧
-      ∀ z : ℍ, ‖ModularForm.eta ((m:ℂ)*((γ • z : ℍ):ℂ))‖^2 =
-        ‖autom γ z‖ / h * ‖ModularForm.eta (upperTri g h s hg hh z)‖^2 := by
-  let g := Int.gcd m (γ 1 0)
-  have det := γ.property
+/-- At the cusp γ∞, Δ(mz) has order gcd(m,c)²/m: a triangular factorization of
+diag(m,1) γ moves it to Δ at infinity. -/
+lemma cusp_factor (γ : SL(2,ℤ)) (m : ℕ) (hm : 0 < m ∧ m ∣ 96) : ∃ R : ℍ → ℂ, ∃ l : ℂ, l ≠ 0 ∧
+    Tendsto R atImInfty (𝓝 l) ∧ ∀ z : ℍ, η (m * (γ • z : ℍ)) ^ 24 =
+      R z * denom γ z ^ 12 * Periodic.qParam 96 z ^ ((96/m) * Int.gcd m (γ 1 0) ^ 2) := by
+  have hg : 0 < Int.gcd m (γ 1 0) := Int.gcd_pos_of_ne_zero_left _ (by omega)
+  obtain ⟨h, C, cop, em, ec⟩ := Int.exists_gcd_one hg
+  generalize Int.gcd m (γ 1 0) = g at *
+  have hh : 0 < h := pos_of_mul_pos_left (em ▸ Int.natCast_pos.2 hm.1) g.cast_nonneg
+  have det := γ.det_coe
   rw [Matrix.det_fin_two] at det
-  obtain ⟨h,hh,hmul,A,B,C,E,s,det',u,v,w,y⟩ :=
-    triangular_scale m hm _ _ _ _ det
-  change A*(g:ℤ)=_ at u
-  change C*(g:ℤ)=_ at v
-  have hg : 0<g := by by_contra! hn; change m=g*h at hmul; simp_all
-  let M : SL(2,ℤ) := ⟨!![A,B;C,E],by simpa [Matrix.det_fin_two] using det'⟩
-  refine ⟨h,s,hg,hh,hmul,fun z => ?_⟩
-  let x := upperTri g h s hg hh z
-  have hx : (x:ℂ) = ((g:ℂ)*z+s)/h := rfl
-  have h0 : (h:ℂ)≠0 := by exact_mod_cast hh.ne'
-  have uc : (A:ℂ)*g=m*(γ 0 0:ℂ) := by exact_mod_cast u
-  have vc : (C:ℂ)*g=(γ 1 0:ℂ) := by exact_mod_cast v
-  have wc : (A:ℂ)*s+B*(h:ℂ)=m*(γ 0 1:ℂ) := by exact_mod_cast w
-  have yc : (C:ℂ)*s+E*(h:ℂ)=(γ 1 1:ℂ) := by exact_mod_cast y
-  have den : autom M x = autom γ z / h := by
-    change (C:ℂ)*x+E = _; rw [hx,autom]
+  obtain ⟨M, hA, hC⟩ := ((Int.isCoprime_iff_gcd_eq_one.2 cop).mul_left (y := γ 0 0)
+    ⟨γ 1 1, -(γ 0 1 * g), by linear_combination det + γ 0 1 * ec⟩).exists_SL2_col 0
+  have dM := M.det_coe
+  rw [Matrix.det_fin_two, hA, hC] at dM
+  obtain ⟨s, es⟩ : ∃ s, s = M 1 1 * m * γ 0 1 - M 0 1 * γ 1 1 := ⟨_, rfl⟩
+  have u : (M 0 0 : ℂ) * g = m * γ 0 0 := by
+    exact_mod_cast (show M 0 0 * g = m * γ 0 0 by rw [hA, em]; ring)
+  have v : (M 1 0 : ℂ) * g = γ 1 0 := by exact_mod_cast hC ▸ ec.symm
+  have x : (M 0 0 : ℂ) * s + M 0 1 * h = m * γ 0 1 := by
+    exact_mod_cast (show M 0 0 * s + M 0 1 * h = m * γ 0 1 by
+      rw [es, hA]
+      linear_combination (m*γ 0 1) * dM + M 0 1 * γ 0 1 * C * em - M 0 1 * h * γ 0 1 * ec
+        - M 0 1 * h * det)
+  have y : (M 1 0 : ℂ) * s + M 1 1 * h = γ 1 1 := by
+    exact_mod_cast (show M 1 0 * s + M 1 1 * h = γ 1 1 by
+      rw [es, hC]
+      linear_combination γ 1 1 * dM - M 1 1 * h * det + M 1 1 * γ 0 1 * C * em
+        - M 1 1 * h * γ 0 1 * ec)
+  have h0 : (h:ℂ) ≠ 0 := by exact_mod_cast hh.ne'
+  have : (0:ℝ) < h := Int.cast_pos.2 hh
+  let w : ℍ → ℍ := fun z => ⟨(g*z+s)/h, by
+    rw [div_intCast_im]
+    have := z.im_pos
+    simp; positivity⟩
+  have hw : Tendsto w atImInfty atImInfty := tendsto_comap_iff.2 <|
+    (tendsto_comap.const_mul_atTop (show (0:ℝ) < g/h by positivity)).congr fun z => by
+      change _ = ((g*(z:ℂ)+s)/h).im
+      simp [div_intCast_im]; ring
+  refine ⟨_, _, ?_, (tendsto_atImInfty_tprod_one_sub_eta_q_pow.comp hw).const_mul
+    (Periodic.qParam h s / h^12), fun z => ?_⟩
+  · simp [Periodic.qParam_ne_zero, h0]
+  have D := denom_ne_zero γ z
+  rw [ModularGroup.denom_apply] at D ⊢
+  have dw : (M 1 0 : ℂ) * w z + M 1 1 = (γ 1 0 * z + γ 1 1) / h := by
+    change (M 1 0 : ℂ) * ((g*z+s)/h) + M 1 1 = _
     field_simp
-    linear_combination (z:ℂ)*vc + yc
-  have num : (A:ℂ)*x+B = m*((γ 0 0:ℂ)*z+(γ 0 1:ℂ))/h := by
-    rw [hx]; field_simp
-    linear_combination (z:ℂ)*uc + wc
-  have mob (P : SL(2,ℤ)) (t : ℍ) :
-      ((P • t : ℍ):ℂ) = ((P 0 0:ℂ)*t+(P 0 1:ℂ))/autom P t := by
-    rw [coe_specialLinearGroup_apply]; simp [autom]
-  have arg : ((M • x : ℍ):ℂ) = (m:ℂ)*((γ • z : ℍ):ℂ) := by
-    rw [mob,mob]
-    change ((A:ℂ)*x+B)/autom M x=_
-    rw [num,den]; field_simp [autom_ne γ z]
-  rw [←arg,eta_norm_action,den,norm_div]
-  simp only [Complex.norm_natCast]; rfl
-
-end
-end Level96
-
-namespace Level96
-open Complex UpperHalfPlane Filter Function ModularForm Matrix Matrix.SpecialLinearGroup CongruenceSubgroup SlashInvariantForm
-open scoped Topology MatrixGroups ModularForm
-noncomputable section
-
-def radial (z : ℍ) := Real.exp (-Real.pi*z.im/(6*96))
-def widthTerm (γ : SL(2,ℤ)) (m : ℕ) := (96/m)*(Int.gcd m (γ 1 0))^2
-def residual (γ : SL(2,ℤ)) (m : ℕ) (z : ℍ) :=
-  ‖ModularForm.eta ((m:ℂ)*((γ • z : ℍ):ℂ))‖^2 /
-    (‖autom γ z‖ * radial z ^ widthTerm γ m)
-
-lemma radial_pos (z : ℍ) : 0 < radial z := Real.exp_pos _
-/-- The normalized factor at a cusp has limit gcd(m,c)/m. -/
-theorem residual_limit (γ : SL(2,ℤ)) {m : ℕ} (hm : 0 < m) (hdiv : m ∣ 96) :
-    Tendsto (residual γ m) atImInfty (𝓝 ((Int.gcd m (γ 1 0):ℝ)/m)) := by
-  let g := Int.gcd m (γ 1 0)
-  obtain ⟨h,s,hg,hh,mm,ev⟩ := scale_action m hm γ
-  change m=g*h at mm
-  let w := upperTri g h s hg hh
-  have toInf : Tendsto w atImInfty atImInfty := by
-    rw [atImInfty,tendsto_comap_iff]
-    change Tendsto (fun z => (w z).im) atImInfty atTop
-    have base : Tendsto UpperHalfPlane.im atImInfty atTop := tendsto_comap
-    simpa only [w,upperTri_im,div_eq_mul_inv] using
-      ((base.const_mul_atTop (by exact_mod_cast hg : (0:ℝ)<g)).atTop_mul_const
-       (inv_pos.mpr (by exact_mod_cast hh : (0:ℝ)<h)))
-  have eu : ContinuousAt euler (0:ℂ) :=
-    (differentiableOn_tprod_one_sub_pow.analyticAt (Metric.ball_mem_nhds _ one_pos)).continuousAt
-  have ht := (eu.tendsto.comp ((qParam_tendsto_atImInfty one_pos).comp toInf)).norm.pow 2
-  have eu0 : euler 0 = 1 := by simp [euler]
-  have ht' : Tendsto (fun z => ‖euler (Periodic.qParam 1 (w z))‖^2) atImInfty (𝓝 1) := by
-    simpa [Function.comp_def,eu0] using ht
-  have gn : (g:ℝ)≠0 := by exact_mod_cast (show 0 < g from hg).ne'
-  have limval : (g:ℝ)/m = 1/h := by rw [mm]; push_cast; field_simp [gn]
-  change Tendsto _ _ (𝓝 ((g:ℝ)/m))
-  rw [limval]
-  apply (ht'.div_const (h:ℝ)).congr'
-  filter_upwards with z
-  have ord : ((96/m:ℕ):ℝ) * m = 96 := by exact_mod_cast Nat.div_mul_cancel hdiv
-  have mreal : (m:ℝ) = g*(h:ℝ) := by exact_mod_cast mm
-  have mult : ((widthTerm γ m:ℕ):ℝ) * h = 96*g := by
-    change (((96/m)*g^2 : ℕ):ℝ)*h=_
-    push_cast
-    calc ((96/m:ℕ):ℝ) * (g:ℝ)^2 * h = (((96/m:ℕ):ℝ)*m)*g := by rw [mreal]; ring
-         _ = 96*g := by rw [ord]
-  have expo : ‖Periodic.qParam 24 (w z)‖^2 = radial z ^ widthTerm γ m := by
-    have him : ((w z):ℂ).im = g*z.im/h := upperTri_im _ _ _ _ _ _
-    rw [Periodic.norm_qParam,radial,←Real.exp_nat_mul,←Real.exp_nat_mul,him,
-      (eq_div_iff (by exact_mod_cast hh.ne' : (h:ℝ)≠0)).mpr mult]
+    linear_combination (z:ℂ) * v + y
+  have act : ((M • w z : ℍ):ℂ) = m * (γ • z : ℍ) := by
+    have nw : (M 0 0 : ℂ) * w z + M 0 1 = m * (γ 0 0 * z + γ 0 1) / h := by
+      change (M 0 0 : ℂ) * ((g*z+s)/h) + M 0 1 = _
+      field_simp
+      linear_combination (z:ℂ) * u + x
+    simp only [coe_specialLinearGroup_apply, algebraMap_int_eq, eq_intCast, ofReal_intCast, nw, dw]
+    field_simp
+  have T : η (M • w z : ℍ) ^ 24 = ((M 1 0 : ℂ) * w z + M 1 1) ^ (12:ℤ) * discriminant (w z) :=
+    (slash_action_eq'_iff 12 _ M (w z)).1
+      (congrFun (SlashInvariantForm.slash_action_eqn CuspForm.discriminant _ ⟨M, rfl⟩) _)
+  have q : Periodic.qParam 1 (w z) =
+      Periodic.qParam 96 z ^ ((96/m) * g ^ 2) * Periodic.qParam h s := by
+    obtain ⟨k, ek⟩ := hm.2
+    rw [show 96/m = k by rw [ek, Nat.mul_div_cancel_left k hm.1],
+      show (w z : ℂ) = (g*z+s)/h from rfl]
+    have : (k : ℂ) * (h * g) = 96 := by
+      exact_mod_cast (show (k : ℤ) * (h * g) = 96 by rw [← em, mul_comm]; exact_mod_cast ek.symm)
+    simp only [Periodic.qParam, ← Complex.exp_nat_mul, ← Complex.exp_add]
     congr 1
     push_cast
-    ring
-  have eta : ‖ModularForm.eta (w z)‖^2 = radial z ^ widthTerm γ m *
-      ‖euler (Periodic.qParam 1 (w z))‖^2 := by
-    rw [←expo,ModularForm.eta,norm_mul,mul_pow]; rfl
-  unfold residual
-  rw [ev,show upperTri ((m:ℤ).gcd (γ 1 0)) h s hg hh z = w z from rfl,eta]
-  field_simp [(norm_pos_iff.mpr (autom_ne γ z)).ne', (radial_pos z).ne']
-
-end
-end Level96
-namespace Level96
-open Complex UpperHalfPlane ModularForm Function Filter Matrix CongruenceSubgroup SlashInvariantForm
-open scoped MatrixGroups ModularForm Topology
-noncomputable section
-
-def sumExp {A : Type*} [AddCommGroup A] (v : List (ℕ × ℤ)) (f : ℕ → A) : A :=
-  (v.map (fun e => e.2 • f e.1)).sum
-def productExp {K : Type*} [CommGroupWithZero K] (v : List (ℕ × ℤ)) (f : ℕ → K) : K :=
-  (v.map (fun e => (f e.1)^e.2)).prod
-
-lemma productExp_mul {K : Type*} [CommGroupWithZero K] (v : List (ℕ × ℤ)) (f g : ℕ → K) :
-    productExp v (fun m => f m*g m) = productExp v f * productExp v g := by
-  induction v with
-  | nil => simp [productExp]
-  | cons e v ih =>
-    simp only [productExp,List.map_cons,List.prod_cons,mul_zpow] at ih ⊢
-    rw [ih]; ac_rfl
-
-lemma productExp_power {K : Type*} [Field K] (v : List (ℕ × ℤ)) (x : K) (hx : x≠0) (f : ℕ → ℤ) :
-    productExp v (fun m => x^f m) = x^(sumExp v f) := by
-  induction v with
-  | nil => simp [productExp,sumExp]
-  | cons e v ih =>
-    simp only [productExp,sumExp,List.map_cons,List.prod_cons,List.sum_cons] at ih ⊢
-    rw [ih,zpow_add₀ hx,←_root_.zpow_mul,zsmul_eq_mul,mul_comm (f e.1) e.2]
-    simp
-
-lemma productExp_const {K : Type*} [Field K] (v : List (ℕ × ℤ)) (x : K) (hx : x≠0) :
-    productExp v (fun _ => x) = x^(sumExp v (fun _ => (1:ℤ))) := by
-  simpa only [zpow_one] using productExp_power v x hx (fun _ => (1:ℤ))
-
-
-end
-end Level96
-namespace Level96
-open Complex UpperHalfPlane ModularForm Function Filter Matrix CongruenceSubgroup SlashInvariantForm
-open scoped MatrixGroups ModularForm Topology
-noncomputable section
-
-lemma productExp_norm (v : List (ℕ × ℤ)) (f : ℕ → ℂ) :
-    ‖productExp v f‖ = productExp v (fun m => ‖f m‖) := by
-  induction v with
-  | nil => simp [productExp]
-  | cons e v ih => simpa only [productExp,List.map_cons,List.prod_cons,norm_mul,norm_zpow] using congrArg (‖f e.1‖ ^ e.2 * ·) ih
-
-lemma radial_zero : Tendsto radial atImInfty (𝓝 0) := by
-  have im : Tendsto (fun z : ℍ => z.im) atImInfty atTop := tendsto_comap
-  have h := Real.tendsto_exp_neg_atTop_nhds_zero.comp
-    (im.const_mul_atTop (show (0:ℝ) < Real.pi/(6*96) by positivity))
-  apply h.congr
-  intro z
-  change Real.exp (-(Real.pi / (6*96) * z.im)) = Real.exp (-Real.pi*z.im/(6*96))
-  congr 1
+    field_simp
+    linear_combination -(z:ℂ) * g * this
+  rw [← act, T, dw, discriminant_eq_q_prod, q, Function.comp_apply, zpow_ofNat]
   ring
 
-lemma residual_product (γ : SL(2,ℤ)) (v : List (ℕ × ℤ))
-    (hd : ∀ e ∈ v, 0 < e.1 ∧ e.1 ∣ 96) :
-    Tendsto (fun z => productExp v (fun m => residual γ m z)) atImInfty
-      (𝓝 (productExp v (fun m => (Int.gcd m (γ 1 0):ℝ)/m))) := by
-  induction v with
-  | nil => exact tendsto_const_nhds
-  | cons e v ih =>
-    obtain ⟨hm,div⟩ := hd e List.mem_cons_self
-    have nz : (Int.gcd e.1 (γ 1 0):ℝ)/e.1 ≠ 0 := by
-      have hh := Nat.gcd_pos_of_pos_left (γ 1 0).natAbs hm
-      change (Nat.gcd e.1 (γ 1 0).natAbs:ℝ)/e.1 ≠ 0
-      positivity
-    exact ((residual_limit γ hm div).zpow₀ e.2 (Or.inl nz)).mul
-      (ih (fun t ht => hd t (List.mem_cons_of_mem _ ht)))
-
-
-lemma general_cusp (v : List (ℕ × ℤ)) (γ : SL(2,ℤ))
-    (hd : ∀ e ∈ v, 0 < e.1 ∧ e.1 ∣ 96)
-    (weight : sumExp v (fun _ => (1:ℤ)) = 12)
-    (pos : ∀ j : Fin 97, j.val ∣ 96 →
-      0 < sumExp v (fun m => (((96/m)*j.val.gcd m ^ 2 : ℕ):ℤ))) :
-    IsZeroAtImInfty (etaProduct v ∣[(6:ℤ)] γ) := by
-  let W := sumExp v (fun m => (widthTerm γ m : ℤ))
-  have hw : 0 < W := by
-    let c := (γ 1 0).natAbs
-    let j := Nat.gcd 96 c
-    have jd : j ∣ 96 := Nat.gcd_dvd_left _ _
-    have jle := Nat.le_of_dvd (by decide : 0 < 96) jd
-    have h := pos ⟨j,by omega⟩ jd
-    convert h using 1
-    unfold W sumExp
-    congr 1
-    apply List.map_congr_left
-    intro e he
-    have eq : Nat.gcd j e.1 = Nat.gcd e.1 c := by
-      dsimp [j]; rw [Nat.gcd_comm (Nat.gcd 96 c),←Nat.gcd_assoc,Nat.gcd_eq_left (hd e he).2]
-    change e.2 • (((96/e.1)*(Nat.gcd e.1 c)^2:ℕ):ℤ) =
-      e.2 • (((96/e.1)*(Nat.gcd j e.1)^2:ℕ):ℤ)
-    rw [eq]
-  have vanish : Tendsto (fun z => radial z ^ W) atImInfty (𝓝 0) := by
-    have h := radial_zero.pow W.toNat
-    rw [zero_pow (show W.toNat ≠ 0 by omega)] at h
-    simpa only [← zpow_natCast, Int.toNat_of_nonneg hw.le] using h
-  have normfac (z : ℍ) :
-      ‖(etaProduct v ∣[(6:ℤ)] γ) z‖ ^ 2 =
-      productExp v (fun m => residual γ m z) * radial z ^ W := by
-    let J := ‖autom γ z‖
-    let X := radial z
-    have hj : J ≠ 0 := (norm_pos_iff.mpr (autom_ne _ _)).ne'
-    have hx : X ≠ 0 := (radial_pos z).ne'
-    have den : denom γ z = autom γ z := by simp [autom,denom]
-    rw [SL_slash_apply,den,norm_mul,norm_zpow,mul_pow]
-    change ‖productExp v (fun m => ModularForm.eta ((m:ℂ)*((γ • z:ℍ):ℂ)))‖^2 * (J^(-(6:ℤ)))^2 = _
-    rw [productExp_norm]
-    have square (L : List (ℕ × ℤ)) (f : ℕ → ℝ) :
-        productExp L f ^ 2 = productExp L (fun m => (f m)^2) := by
-      induction L with
-      | nil => simp [productExp]
-      | cons e l ih =>
-        simp only [productExp,List.map_cons,List.prod_cons,mul_pow] at ih ⊢
-        rw [ih,← zpow_natCast (f e.1 ^ e.2),← _root_.zpow_mul,
-          ← zpow_natCast (f e.1),← _root_.zpow_mul,mul_comm e.2]
-    rw [square]
-    have each (m : ℕ) : ‖ModularForm.eta ((m:ℂ)*((γ • z:ℍ):ℂ))‖^2 =
-        (residual γ m z * J) * X^(widthTerm γ m:ℤ) := by
-      simp only [zpow_natCast,residual,J,X]
-      field_simp [(radial_pos z).ne',autom_ne]
-    simp_rw [each]
-    rw [productExp_mul,productExp_mul,productExp_const _ _ hj,productExp_power _ _ hx,weight]
-    change (productExp v _ * J^(12:ℤ) * X^W) * (J^(-(6:ℤ)))^2 = _
-    simp only [_root_.zpow_neg,zpow_ofNat]
-    field_simp
-    ring
-  have sq : Tendsto (fun z => ‖(etaProduct v ∣[(6:ℤ)] γ) z‖^2) atImInfty (𝓝 0) := by
-    simp_rw [normfac]
-    simpa only [mul_zero] using (residual_product γ v hd).mul vanish
-  apply tendsto_zero_iff_norm_tendsto_zero.mpr
-  simpa only [Function.comp_def, Real.sqrt_sq (norm_nonneg _),Real.sqrt_zero] using
-    (Real.continuous_sqrt.tendsto 0).comp sq
-
-end
-end Level96
-
-open Level96 UpperHalfPlane CongruenceSubgroup
 theorem OMA.solution : OMA.R_oeis_a003185_R2_H2_R1.H2 := by
   intro v
   dsimp only
   intro hd weight pos c hc _
   rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
-  apply (OnePoint.isZeroAt_iff_forall_SL2Z hc).2
-  intro γ _
-  apply general_cusp v γ (fun e he => ⟨Nat.pos_of_dvd_of_pos (hd e he) (by decide),hd e he⟩)
-  · simpa [sumExp,zsmul_eq_mul] using weight
-  · intro j hj
-    simpa [sumExp,zsmul_eq_mul,mul_comm] using pos j hj
+  refine (OnePoint.isZeroAt_iff_forall_SL2Z hc).2 fun γ _ => ?_
+  have hv : ∀ e ∈ v, 0 < e.1 ∧ e.1 ∣ 96 := fun e he =>
+    ⟨Nat.pos_of_dvd_of_pos (hd e he) (by decide), hd e he⟩
+  choose! R l hl0 hl hR using cusp_factor γ
+  have hW : 0 < (v.map fun e => (((96/e.1) * Int.gcd e.1 (γ 1 0) ^ 2 : ℕ):ℤ) * e.2).sum := by
+    convert pos ⟨_, Nat.lt_succ_of_le (Nat.le_of_dvd (by decide)
+      (Nat.gcd_dvd_left 96 (γ 1 0).natAbs))⟩ (Nat.gcd_dvd_left _ _) using 2
+    refine List.map_congr_left fun e he => ?_
+    rw [Nat.gcd_comm (Nat.gcd 96 _), ← Nat.gcd_assoc, Nat.gcd_eq_left (hd e he)]
+    rfl
+  have split (z : ℍ) (L : List (ℕ × ℤ)) (hL : ∀ e ∈ L, 0 < e.1 ∧ e.1 ∣ 96) :
+      (L.map fun e => η (e.1 * (γ • z : ℍ)) ^ e.2).prod ^ 24 =
+      (L.map fun e => R e.1 z ^ e.2).prod * (denom γ z ^ 12) ^ (L.map Prod.snd).sum *
+        Periodic.qParam 96 z ^ (L.map fun e => (((96/e.1) * Int.gcd e.1 (γ 1 0) ^ 2 : ℕ):ℤ) * e.2).sum := by
+    induction L with
+    | nil => simp
+    | cons e L ih =>
+      have one : (η (e.1 * (γ • z : ℍ)) ^ e.2) ^ 24 =
+          R e.1 z ^ e.2 * (denom γ z ^ 12) ^ e.2 *
+          Periodic.qParam 96 z ^ ((((96/e.1) * Int.gcd e.1 (γ 1 0) ^ 2 : ℕ):ℤ) * e.2) := by
+        rw [← zpow_natCast, ← zpow_mul, mul_comm e.2, zpow_mul, zpow_natCast,
+          hR _ (hL e List.mem_cons_self), mul_zpow, mul_zpow, zpow_mul _ (Nat.cast _), zpow_natCast]
+      simp only [List.map_cons, List.prod_cons, List.sum_cons, mul_pow, one,
+        ih fun e he => hL e (List.mem_cons_of_mem _ he),
+        zpow_add₀ (pow_ne_zero 12 (denom_ne_zero _ z)), zpow_add₀ (Periodic.qParam_ne_zero _)]
+      ring
+  have key (z : ℍ) : ((fun z : ℍ => (v.map fun e => η (e.1 * (z:ℂ)) ^ e.2).prod) ∣[(6:ℤ)] γ) z ^ 24
+      = (v.map fun e => R e.1 z ^ e.2).prod *
+        Periodic.qParam 96 z ^ (v.map fun e => (((96/e.1) * Int.gcd e.1 (γ 1 0) ^ 2 : ℕ):ℤ) * e.2).sum := by
+    rw [SL_slash_apply, mul_pow, split z v hv,
+      show (v.map Prod.snd).sum = 12 by simpa using weight]
+    have := denom_ne_zero γ z
+    simp only [zpow_neg, zpow_ofNat]
+    field_simp
+  have lim := (tendsto_list_prod v fun e he =>
+    (hl _ (hv e he)).zpow₀ e.2 (Or.inl (hl0 _ (hv e he)))).mul
+    ((qParam_tendsto_atImInfty (h := 96) (by norm_num)).zpow₀ _ (Or.inr hW.le))
+  rw [zero_zpow _ hW.ne', mul_zero] at lim
+  refine Metric.tendsto_nhds.2 fun ε hε =>
+    (Metric.tendsto_nhds.1 lim _ (pow_pos hε 24)).mono fun z hz => ?_
+  rw [← key, dist_zero_right, norm_pow] at hz
+  rw [dist_zero_right]
+  exact lt_of_pow_lt_pow_left₀ 24 hε.le hz
+
+end

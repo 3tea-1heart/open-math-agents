@@ -149,34 +149,21 @@ private theorem vertical_eq {S : Submodule K (K × V)} (h : apex ∈ S) :
   subst x
   simpa [smul_eq_mul] using S.smul_mem a h
 
-private def verticalMap (U : Submodule K V) : K × U →ₗ[K] K × V :=
-  (LinearMap.fst K K U).prod (U.subtype.comp (LinearMap.snd K K U))
+private def vertical (U : Submodule K V) : Submodule K (K × V) := U.comap sndL
 
-private def vertical (U : Submodule K V) : Submodule K (K × V) :=
-  (verticalMap U).range
-
-private theorem vertical_comap (U : Submodule K V) :
-    vertical U = U.comap sndL := by
-  ext ⟨a, x⟩
-  constructor
-  · rintro ⟨⟨b, y⟩, h⟩
-    change x ∈ U
-    have he : (y : V) = x := congrArg Prod.snd h
-    exact he ▸ y.2
-  · intro h
-    exact ⟨(a, ⟨x, h⟩), rfl⟩
-
-private theorem vertical_proj (U : Submodule K V) : (vertical U).map sndL = U := by
-  rw [vertical_comap, map_comap_eq_of_surjective]
-  exact fun x => ⟨(0, x), rfl⟩
+private theorem vertical_proj (U : Submodule K V) : (vertical U).map sndL = U :=
+  map_comap_eq_of_surjective (fun x => ⟨(0, x), rfl⟩) U
 
 private theorem vertical_dim [FiniteDimensional K V] (U : Submodule K V) :
     finrank K (vertical U) = finrank K U + 1 := by
-  rw [vertical, LinearMap.finrank_range_of_inj, Module.finrank_prod, Module.finrank_self,
-    add_comm]
-  rintro ⟨a, x⟩ ⟨b, y⟩ h
-  exact Prod.ext (show a = b from congrArg Prod.fst h)
-    (Subtype.ext (show (x : V) = (y : V) from congrArg Prod.snd h))
+  let e : vertical U ≃ₗ[K] K × U :=
+    { toFun := fun x => (x.val.1, ⟨x.val.2, x.property⟩)
+      invFun := fun x => ⟨(x.1, x.2.val), x.2.property⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  rw [e.finrank_eq, Module.finrank_prod, Module.finrank_self, add_comm]
 
 private def graph (U : Submodule K V) (f : U →ₗ[K] K) : Submodule K (K × V) :=
   (f.prod U.subtype).range
@@ -242,10 +229,9 @@ private theorem vertical_gen {U : Submodule K V}
   let T := span K (lifted v '' (lifted v ⁻¹' (vertical U : Set (K × V))))
   have ht : apex ∈ T := subset_span ⟨.inl (), by
     change apex ∈ vertical U
-    rw [vertical_comap]
     exact U.zero_mem, rfl⟩
   change T = vertical U
-  rw [vertical_eq ht, vertical_comap]
+  rw [vertical_eq ht, vertical]
   congr 1
   dsimp only [T]
   rw [map_lift_span, vertical_proj, hU]
@@ -290,18 +276,14 @@ private def liftEquiv (i : ℕ) :
         exact congrArg Sum.inl (Subtype.ext hp)
       | inr y =>
         change vertical U.1 = graph y.1.1 y.2 at hs
-        have ha : apex ∈ vertical U.1 := by
-          rw [vertical_comap]
-          exact U.1.zero_mem
+        have ha : apex ∈ vertical U.1 := U.1.zero_mem
         exact (graph_no_apex y.1.1 y.2 (hs ▸ ha)).elim
     | inr x =>
       obtain ⟨U, g⟩ := x
       cases y with
       | inl W =>
         change graph U.1 g = vertical W.1 at hs
-        have ha : apex ∈ vertical W.1 := by
-          rw [vertical_comap]
-          exact W.1.zero_mem
+        have ha : apex ∈ vertical W.1 := W.1.zero_mem
         exact (graph_no_apex U.1 g (hs.symm ▸ ha)).elim
       | inr y =>
         obtain ⟨W, hW⟩ := y
@@ -316,7 +298,7 @@ private def liftEquiv (i : ℕ) :
       rw [← map_lift_span, S.2.1]
     by_cases h : apex ∈ S.1
     · have hs : vertical (S.1.map sndL) = S.1 :=
-        (vertical_comap _).trans (vertical_eq h).symm
+        (vertical_eq h).symm
       have hr := vertical_dim (S.1.map sndL)
       rw [hs, S.2.2] at hr
       exact ⟨.inl ⟨S.1.map sndL, hg, by omega⟩, Subtype.ext hs⟩
@@ -356,23 +338,14 @@ variable [FiniteDimensional K V]
 
 private theorem dim_map_add (f : V →ₗ[K] W) (T : Submodule K V) :
     finrank K (T.map f) + finrank K (T ⊓ f.ker : Submodule K V) = finrank K T := by
-  have h := (f.domRestrict T).finrank_range_add_finrank_ker
+  -- Transport the kernel into the ambient space before applying rank-nullity.
+  rw [← Submodule.map_comap_subtype, ← LinearMap.ker_domRestrict,
+    Submodule.finrank_map_subtype_eq]
   have hr : (f.domRestrict T).range = T.map f := by
-    ext y
-    constructor
-    · rintro ⟨⟨x, hx⟩, rfl⟩
-      exact ⟨x, hx, rfl⟩
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨⟨x, hx⟩, rfl⟩
-  have hk : (f.domRestrict T).ker.map T.subtype = T ⊓ f.ker := by
-    ext x
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      exact ⟨y.2, hy⟩
-    · rintro ⟨hT, hf⟩
-      exact ⟨⟨x, hT⟩, hf, rfl⟩
-  rw [hr, (equivSubtypeMap T (f.domRestrict T).ker).finrank_eq, hk] at h
-  exact h
+    rw [show f.domRestrict T = f.comp T.subtype from rfl, LinearMap.range_comp,
+      Submodule.range_subtype]
+  rw [← hr]
+  exact (f.domRestrict T).finrank_range_add_finrank_ker
 
 variable [Fintype E] [DecidableEq E]
 variable [AddCommGroup A] [Module K A]
@@ -382,10 +355,7 @@ private def restrict (S : Set E) : (E → K) →ₗ[K] (S → K) :=
 
 omit [Fintype E] [DecidableEq E] in
 private theorem restrict_surj (S : Set E) : Function.Surjective (restrict (K := K) S) := by
-  classical
-  intro f
-  exact ⟨fun x => if h : x ∈ S then f ⟨x, h⟩ else 0, funext fun x => by
-    simp [restrict, x.2]⟩
+  exact Subtype.val_injective.surjective_comp_right
 
 omit [Fintype E] in
 private def unitVec (e : E) : E → K := Pi.single e 1
@@ -625,9 +595,7 @@ private theorem row_restrict_dim (b : Bool) (A : Blocks) (h : allowed b A) :
     let P : (Fin 3 → K) →ₗ[K] (Active A → K) := LinearMap.funLeft K K Subtype.val
     let Q : (Active A → K) →ₗ[K] (missing false A → K) := LinearMap.funLeft K K g
     have hp : Function.Surjective P := restrict_surj (fun i => (A i).Nonempty)
-    have hq : Function.Injective Q := fun a c hac => funext fun x => by
-      obtain ⟨y, rfl⟩ := hg x
-      exact congrFun hac y
+    have hq : Function.Injective Q := hg.injective_comp_right
     have he : (restrict (K := K) (missing false A)).comp (rowMap K) = Q.comp P := by
       ext a ⟨e, he⟩
       cases e with
@@ -793,51 +761,29 @@ private instance : Fact (Nat.Prime 1009) := ⟨by norm_num⟩
 private def witness : Matroid (Unit ⊕ (Scalar × Ground)) :=
   linearMatroid (K := Scalar) (lifted (K := Scalar) (baseVec Scalar))
 
-private def power (i : ℕ) : ℕ := 1009 ^ i
-
-private theorem power_succ (i : ℕ) : power (i + 1) = power i * 1009 :=
-  pow_succ 1009 i
-
-private theorem power_lower (i : ℕ) (h : 2 ≤ i) : 1018081 ≤ power i :=
-  Nat.pow_le_pow_right (n := 1009) (by decide) h
-
 private theorem witness_count (i : ℕ) (hi : 894 ≤ i) (hj : i ≤ 896) :
     whitneySecond witness (i + 1) =
-      power (i + 1) * W (897 - i) + W (898 - i) := by
+      1009 ^ (i + 1) * W (897 - i) + W (898 - i) := by
   have h1 := base_count Scalar (897 - i) (by omega)
   have h2 := base_count Scalar (898 - i) (by omega)
   rw [show 898 - (897 - i) = i + 1 by omega] at h1
   rw [show 898 - (898 - i) = i by omega] at h2
-  simpa only [witness, power, ZMod.card, h1, h2] using lift_count (K := Scalar) (baseVec Scalar) i
+  simpa only [witness, ZMod.card, h1, h2] using lift_count (K := Scalar) (baseVec Scalar) i
 
 theorem witness_bad : ¬ IsUnimodal (whitneySecond witness) witness.eRank.toNat := by
   obtain ⟨h1, h2, h3, h4⟩ := values
   have c895 := witness_count 894 (by decide) (by decide)
   have c896 := witness_count 895 (by decide) (by decide)
   have c897 := witness_count 896 (by decide) (by decide)
-  simp only [show 894 + 1 = 895 by decide, show 897 - 894 = 3 by decide,
-    show 898 - 894 = 4 by decide] at c895
-  simp only [show 895 + 1 = 896 by decide, show 897 - 895 = 2 by decide,
-    show 898 - 895 = 3 by decide] at c896
-  simp only [show 896 + 1 = 897 by decide, show 897 - 896 = 1 by decide,
-    show 898 - 896 = 2 by decide] at c897
-  rw [h3, h4] at c895
-  rw [h2, h3] at c896
-  rw [h1, h2] at c897
+  -- Only closed natural-number comparisons remain after inserting the four counts.
+  simp only [Nat.reduceAdd, Nat.reduceSub, h1, h2, h3, h4] at c895 c896 c897
   have hl : whitneySecond witness 896 < whitneySecond witness 895 := by
-    rw [c896, c895, show power 896 = power 895 * 1009 from power_succ 895]
-    have h (x : ℕ) :
-        x * 1009 * 18157432800 + 94429891158525 <
-          x * 94429891158525 + 27572410695360180 := by omega
-    exact h _
+    rw [c896, c895]
+    decide +kernel
   have hr : whitneySecond witness 896 < whitneySecond witness 897 := by
-    rw [c896, c897, show power 897 = power 896 * 1009 from power_succ 896]
-    have h (x : ℕ) (hx : 1018081 ≤ x) :
-        x * 18157432800 + 94429891158525 < x * 1009 * 27134550 + 18157432800 := by omega
-    exact h _ (power_lower 896 (by decide))
-  have hp : 0 < whitneySecond witness 897 := by
-    rw [c897]
-    exact (by omega : ∀ x : ℕ, 0 < x + 18157432800) _
+    rw [c896, c897]
+    decide +kernel
+  have hp : 0 < whitneySecond witness 897 := (Nat.zero_le _).trans_lt hr
   have htop : witness.eRank ≠ ⊤ :=
     (Matroid.eRank_ne_top_iff _).mpr inferInstance
   have hb : 897 ≤ witness.eRank.toNat := by

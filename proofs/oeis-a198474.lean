@@ -91,54 +91,24 @@ lemma ak {C K : ℕ} (c : ℕ) (f : Fin 1 → Fin C → Fin K) : ai c f ↔ cg c
 lemma aj {n C K : ℕ} (c : ℕ) (r : Fin C → Fin K) (h : Fin (n + 1) → Fin C → Fin K) :
     ai c (Fin.cons r h : Fin (n + 2) → Fin C → Fin K) ↔
       cg c r ∧ ai (bu c r) h := by
-  constructor
-  · intro H
-    refine ⟨fun j u hu => ?_, fun i j u hu => ?_⟩
-    · rcases H 0 j u (by simpa using hu) with h1 | ⟨i', j', hb, he⟩
-      · exact Or.inl h1
-      · right
-        rcases hb with hb | ⟨rfl, hj⟩
-        · exact absurd hb (Fin.not_lt_zero _)
-        · exact ⟨j', hj, by simpa using he⟩
-    · rcases H i.succ j u (by simpa using hu) with h1 | ⟨i', j', hb, he⟩
-      · left
-        rw [bt]
-        exact Or.inl h1
-      · induction i' using Fin.cases with
-        | zero =>
-          left
-          rw [bt]
-          right
-          refine ⟨j', ?_⟩
-          simp only [Fin.cons_zero] at he
-          rw [he]
-        | succ i'' =>
-          right
-          refine ⟨i'', j', ?_, by simpa using he⟩
-          rcases hb with hb | ⟨hb, hj⟩
-          · exact Or.inl (Fin.succ_lt_succ_iff.mp hb)
-          · exact Or.inr ⟨Fin.succ_injective _ hb, hj⟩
-  · rintro ⟨H0, H⟩ i j u hu
-    induction i using Fin.cases with
-    | zero =>
-      rcases H0 j u (by simpa using hu) with h1 | ⟨j', hj, he⟩
-      · exact Or.inl h1
-      · exact Or.inr ⟨0, j', Or.inr ⟨rfl, hj⟩, by simpa using he⟩
-    | succ i =>
-      rcases H i j u (by simpa using hu) with h1 | ⟨i', j', hb, he⟩
-      · rw [bt] at h1
-        rcases h1 with h1 | ⟨j', hj'⟩
-        · exact Or.inl h1
-        · rcases Nat.lt_or_eq_of_le hj' with hlt | heq
-          · rcases H0 j' u hlt with h2 | ⟨j'', _, he⟩
-            · exact Or.inl h2
-            · exact Or.inr ⟨0, j'', Or.inl (Fin.succ_pos _), by simpa using he⟩
-          · exact Or.inr ⟨0, j', Or.inl (Fin.succ_pos _), by simpa using (Fin.ext heq).symm⟩
-      · right
-        refine ⟨i'.succ, j', ?_, by simpa using he⟩
-        rcases hb with hb | ⟨rfl, hj⟩
-        · exact Or.inl (Fin.succ_lt_succ_iff.mpr hb)
-        · exact Or.inr ⟨rfl, hj⟩
+  rw [ai, Fin.forall_fin_succ]
+  simp [Fin.exists_fin_succ (n := n+1), cg, ai]
+  intro H
+  have prior (u : Fin K) : u.val < bu c r ↔ u.val < c ∨ ∃ j, r j = u := by
+    rw [bt]
+    refine ⟨?_, ?_⟩
+    · rintro (h|⟨j,h⟩)
+      · exact Or.inl h
+      rcases Nat.lt_or_eq_of_le h with lt|eq
+      · rcases H j u lt with h|⟨i,_,hi⟩
+        · exact Or.inl h
+        · exact Or.inr ⟨i,hi⟩
+      · exact Or.inr ⟨j,(Fin.ext eq).symm⟩
+    · rintro (h|⟨j,rfl⟩)
+      · exact Or.inl h
+      · exact Or.inr ⟨j,le_rfl⟩
+  simp only [prior,or_assoc]
+
 
 
 /-! ## Rows with the row above and the row below -/
@@ -300,7 +270,7 @@ lemma cr {R : ℕ} (x : Fin R → Fin 2 → Fin 3) (i : Fin R) (j : Fin 2) :
         (if i.val + 1 = i'.val ∧ x i' j = x i j then 1 else 0) := by
     intro i'
     by_cases h1 : i'.val + 1 = i.val <;> by_cases h2 : i.val + 1 = i'.val <;>
-      by_cases h3 : x i' j = x i j <;> simp [h1, h2, h3] <;> omega
+      by_cases h3 : x i' j = x i j <;> simp [h1, h2, h3]; omega
   rw [Finset.sum_congr rfl (fun i' _ => split i'), Finset.sum_add_distrib]
   congr 1
   · rcases i with ⟨_ | k, hi⟩
@@ -380,93 +350,11 @@ lemma az : W 0 = ao := by
   funext q r c
   exact ay q r c
 
-/-- W(1, none, r, c) for c <= 3, nested by the entries of r and then c. -/
-def aa : List (List (List ℕ)) :=
-  [[[1, 1, 2, 2], [1, 1, 1, 1], [0, 0, 1, 1]], [[0, 1, 1, 1], [0, 2, 2, 2], [0, 1, 1, 1]], [[0, 0, 1, 1], [0, 0, 1, 1], [0, 0, 2, 2]]]
-
-/-- W(1, some p, r, c) for c <= 3, nested by the entries of p, of r, and then c. -/
-def ae : List (List (List (List (List ℕ)))) :=
-  [[[[[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 2, 2, 2], [0, 1, 1, 1]], [[0, 0, 0, 0], [0, 0, 1, 1], [0, 0, 2, 2]]], [[[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 0, 0]], [[0, 1, 1, 1], [0, 0, 0, 0], [0, 1, 1, 1]], [[0, 0, 1, 1], [0, 0, 0, 0], [0, 0, 2, 2]]], [[[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 1, 1]], [[0, 1, 1, 1], [0, 2, 2, 2], [0, 0, 0, 0]], [[0, 0, 1, 1], [0, 0, 1, 1], [0, 0, 0, 0]]]], [[[[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 1, 1]], [[0, 1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 1, 1], [0, 0, 2, 2]]], [[[1, 1, 2, 2], [0, 0, 0, 0], [0, 0, 1, 1]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 1, 1], [0, 0, 0, 0], [0, 0, 2, 2]]], [[[1, 1, 2, 2], [1, 1, 1, 1], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 1, 1, 1]], [[0, 0, 1, 1], [0, 0, 1, 1], [0, 0, 0, 0]]]], [[[[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 1, 1]], [[0, 0, 0, 0], [0, 2, 2, 2], [0, 1, 1, 1]], [[0, 0, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]]], [[[1, 1, 2, 2], [0, 0, 0, 0], [0, 0, 1, 1]], [[0, 1, 1, 1], [0, 0, 0, 0], [0, 1, 1, 1]], [[0, 0, 0, 0], [0, 0, 1, 1], [0, 0, 0, 0]]], [[[1, 1, 2, 2], [1, 1, 1, 1], [0, 0, 0, 0]], [[0, 1, 1, 1], [0, 2, 2, 2], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]]]]
-
-/-- W(1) as a table. -/
-def ck (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) : ℕ :=
-  match q with
-  | none => ((aa.getD (r 0).val []).getD (r 1).val []).getD c 0
-  | some p => ((((ae.getD (p 0).val []).getD (p 1).val []).getD (r 0).val []).getD (r 1).val []).getD c 0
-
-/-- W(2, none, r, c) for c <= 3, nested by the entries of r and then c. -/
-def ab : List (List (List ℕ)) :=
-  [[[3, 3, 6, 6], [1, 1, 1, 1], [0, 0, 1, 1]], [[0, 1, 1, 1], [0, 6, 6, 6], [0, 1, 1, 1]], [[0, 0, 1, 1], [0, 0, 1, 1], [0, 0, 6, 6]]]
-
-/-- W(2, some p, r, c) for c <= 3, nested by the entries of p, of r, and then c. -/
-def af : List (List (List (List (List ℕ)))) :=
-  [[[[[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 6, 6, 6], [0, 1, 1, 1]], [[0, 0, 0, 0], [0, 0, 1, 1], [0, 0, 6, 6]]], [[[0, 0, 0, 0], [5, 5, 5, 5], [0, 0, 0, 0]], [[0, 1, 1, 1], [0, 0, 0, 0], [0, 1, 1, 1]], [[0, 0, 1, 1], [0, 0, 0, 0], [0, 0, 6, 6]]], [[[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 5, 5]], [[0, 1, 1, 1], [0, 6, 6, 6], [0, 0, 0, 0]], [[0, 0, 1, 1], [0, 0, 1, 1], [0, 0, 0, 0]]]], [[[[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 1, 1]], [[0, 5, 5, 5], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 1, 1], [0, 0, 6, 6]]], [[[3, 3, 6, 6], [0, 0, 0, 0], [0, 0, 1, 1]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 1, 1], [0, 0, 0, 0], [0, 0, 6, 6]]], [[[3, 3, 6, 6], [1, 1, 1, 1], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 5, 5, 5]], [[0, 0, 1, 1], [0, 0, 1, 1], [0, 0, 0, 0]]]], [[[[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 1, 1]], [[0, 0, 0, 0], [0, 6, 6, 6], [0, 1, 1, 1]], [[0, 0, 5, 5], [0, 0, 0, 0], [0, 0, 0, 0]]], [[[3, 3, 6, 6], [0, 0, 0, 0], [0, 0, 1, 1]], [[0, 1, 1, 1], [0, 0, 0, 0], [0, 1, 1, 1]], [[0, 0, 0, 0], [0, 0, 5, 5], [0, 0, 0, 0]]], [[[3, 3, 6, 6], [1, 1, 1, 1], [0, 0, 0, 0]], [[0, 1, 1, 1], [0, 6, 6, 6], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]]]]
-
-/-- W(2) as a table. -/
-def cl (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) : ℕ :=
-  match q with
-  | none => ((ab.getD (r 0).val []).getD (r 1).val []).getD c 0
-  | some p => ((((af.getD (p 0).val []).getD (p 1).val []).getD (r 0).val []).getD (r 1).val []).getD c 0
-
-/-- W(3, none, r, c) for c <= 3, nested by the entries of r and then c. -/
-def ac : List (List (List ℕ)) :=
-  [[[7, 7, 14, 14], [5, 5, 5, 5], [0, 0, 5, 5]], [[0, 5, 5, 5], [0, 14, 14, 14], [0, 5, 5, 5]], [[0, 0, 5, 5], [0, 0, 5, 5], [0, 0, 14, 14]]]
-
-/-- W(3, some p, r, c) for c <= 3, nested by the entries of p, of r, and then c. -/
-def ag : List (List (List (List (List ℕ)))) :=
-  [[[[[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 14, 14, 14], [0, 5, 5, 5]], [[0, 0, 0, 0], [0, 0, 5, 5], [0, 0, 14, 14]]], [[[0, 0, 0, 0], [9, 9, 9, 9], [0, 0, 0, 0]], [[0, 5, 5, 5], [0, 0, 0, 0], [0, 5, 5, 5]], [[0, 0, 5, 5], [0, 0, 0, 0], [0, 0, 14, 14]]], [[[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 9, 9]], [[0, 5, 5, 5], [0, 14, 14, 14], [0, 0, 0, 0]], [[0, 0, 5, 5], [0, 0, 5, 5], [0, 0, 0, 0]]]], [[[[0, 0, 0, 0], [5, 5, 5, 5], [0, 0, 5, 5]], [[0, 9, 9, 9], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 5, 5], [0, 0, 14, 14]]], [[[7, 7, 14, 14], [0, 0, 0, 0], [0, 0, 5, 5]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 5, 5], [0, 0, 0, 0], [0, 0, 14, 14]]], [[[7, 7, 14, 14], [5, 5, 5, 5], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 9, 9, 9]], [[0, 0, 5, 5], [0, 0, 5, 5], [0, 0, 0, 0]]]], [[[[0, 0, 0, 0], [5, 5, 5, 5], [0, 0, 5, 5]], [[0, 0, 0, 0], [0, 14, 14, 14], [0, 5, 5, 5]], [[0, 0, 9, 9], [0, 0, 0, 0], [0, 0, 0, 0]]], [[[7, 7, 14, 14], [0, 0, 0, 0], [0, 0, 5, 5]], [[0, 5, 5, 5], [0, 0, 0, 0], [0, 5, 5, 5]], [[0, 0, 0, 0], [0, 0, 9, 9], [0, 0, 0, 0]]], [[[7, 7, 14, 14], [5, 5, 5, 5], [0, 0, 0, 0]], [[0, 5, 5, 5], [0, 14, 14, 14], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]]]]
-
-/-- W(3) as a table. -/
-def cm (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) : ℕ :=
-  match q with
-  | none => ((ac.getD (r 0).val []).getD (r 1).val []).getD c 0
-  | some p => ((((ag.getD (p 0).val []).getD (p 1).val []).getD (r 0).val []).getD (r 1).val []).getD c 0
-
-/-- W(4, none, r, c) for c <= 3, nested by the entries of r and then c. -/
-def ad : List (List (List ℕ)) :=
-  [[[19, 19, 38, 38], [9, 9, 9, 9], [0, 0, 9, 9]], [[0, 9, 9, 9], [0, 38, 38, 38], [0, 9, 9, 9]], [[0, 0, 9, 9], [0, 0, 9, 9], [0, 0, 38, 38]]]
-
-/-- W(4, some p, r, c) for c <= 3, nested by the entries of p, of r, and then c. -/
-def ah : List (List (List (List (List ℕ)))) :=
-  [[[[[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 38, 38, 38], [0, 9, 9, 9]], [[0, 0, 0, 0], [0, 0, 9, 9], [0, 0, 38, 38]]], [[[0, 0, 0, 0], [29, 29, 29, 29], [0, 0, 0, 0]], [[0, 9, 9, 9], [0, 0, 0, 0], [0, 9, 9, 9]], [[0, 0, 9, 9], [0, 0, 0, 0], [0, 0, 38, 38]]], [[[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 29, 29]], [[0, 9, 9, 9], [0, 38, 38, 38], [0, 0, 0, 0]], [[0, 0, 9, 9], [0, 0, 9, 9], [0, 0, 0, 0]]]], [[[[0, 0, 0, 0], [9, 9, 9, 9], [0, 0, 9, 9]], [[0, 29, 29, 29], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 9, 9], [0, 0, 38, 38]]], [[[19, 19, 38, 38], [0, 0, 0, 0], [0, 0, 9, 9]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], [[0, 0, 9, 9], [0, 0, 0, 0], [0, 0, 38, 38]]], [[[19, 19, 38, 38], [9, 9, 9, 9], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 29, 29, 29]], [[0, 0, 9, 9], [0, 0, 9, 9], [0, 0, 0, 0]]]], [[[[0, 0, 0, 0], [9, 9, 9, 9], [0, 0, 9, 9]], [[0, 0, 0, 0], [0, 38, 38, 38], [0, 9, 9, 9]], [[0, 0, 29, 29], [0, 0, 0, 0], [0, 0, 0, 0]]], [[[19, 19, 38, 38], [0, 0, 0, 0], [0, 0, 9, 9]], [[0, 9, 9, 9], [0, 0, 0, 0], [0, 9, 9, 9]], [[0, 0, 0, 0], [0, 0, 29, 29], [0, 0, 0, 0]]], [[[19, 19, 38, 38], [9, 9, 9, 9], [0, 0, 0, 0]], [[0, 9, 9, 9], [0, 38, 38, 38], [0, 0, 0, 0]], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]]]]
-
-/-- W(4) as a table. -/
-def cn (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) : ℕ :=
-  match q with
-  | none => ((ad.getD (r 0).val []).getD (r 1).val []).getD c 0
-  | some p => ((((ah.getD (p 0).val []).getD (p 1).val []).getD (r 0).val []).getD (r 1).val []).getD c 0
-
-lemma be : ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
-    T ao none ![y1, y2] c.val = ck none ![y1, y2] c.val := by
-  decide +kernel
-
-lemma bj : ∀ p1 p2 : Fin 3, ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
-    T ao (some ![p1, p2]) ![y1, y2] c.val = ck (some ![p1, p2]) ![y1, y2] c.val := by
-  decide +kernel
-
-lemma bf : ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
-    T ck none ![y1, y2] c.val = cl none ![y1, y2] c.val := by
-  decide +kernel
-
-lemma bk : ∀ p1 p2 : Fin 3, ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
-    T ck (some ![p1, p2]) ![y1, y2] c.val = cl (some ![p1, p2]) ![y1, y2] c.val := by
-  decide +kernel
-
-lemma bg : ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
-    T cl none ![y1, y2] c.val = cm none ![y1, y2] c.val := by
-  decide +kernel
-
-lemma bl : ∀ p1 p2 : Fin 3, ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
-    T cl (some ![p1, p2]) ![y1, y2] c.val = cm (some ![p1, p2]) ![y1, y2] c.val := by
-  decide +kernel
-
-lemma bh : ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
-    T cm none ![y1, y2] c.val = cn none ![y1, y2] c.val := by
-  decide +kernel
-
-lemma bm : ∀ p1 p2 : Fin 3, ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
-    T cm (some ![p1, p2]) ![y1, y2] c.val = cn (some ![p1, p2]) ![y1, y2] c.val := by
-  decide +kernel
+/-- Iterate the row transition up to depth four. -/
+abbrev ck := T ao
+abbrev cl := T ck
+abbrev cm := T cl
+abbrev cn := T cm
 
 lemma bi : ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
     T cn none ![y1, y2] c.val + 16 * ck none ![y1, y2] c.val =
@@ -478,44 +366,24 @@ lemma bn : ∀ p1 p2 : Fin 3, ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
       9 * cm (some ![p1, p2]) ![y1, y2] c.val := by
   decide +kernel
 
-lemma ap (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) (hc : c ≤ 3) :
+lemma ap (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) (_hc : c ≤ 3) :
     W 1 q r c = ck q r c := by
   rw [ax, az]
-  rcases q with _ | p
-  · rw [ch r]
-    exact be (r 0) (r 1) ⟨c, by omega⟩
-  · rw [ch p, ch r]
-    exact bj (p 0) (p 1) (r 0) (r 1) ⟨c, by omega⟩
 
 lemma aq (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) (hc : c ≤ 3) :
     W 2 q r c = cl q r c := by
   rw [show W 2 q r c = W (1 + 1) q r c from rfl, ax,
     al _ ck q r c (fun s => ap _ s _ (bv c hc r))]
-  rcases q with _ | p
-  · rw [ch r]
-    exact bf (r 0) (r 1) ⟨c, by omega⟩
-  · rw [ch p, ch r]
-    exact bk (p 0) (p 1) (r 0) (r 1) ⟨c, by omega⟩
 
 lemma ar (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) (hc : c ≤ 3) :
     W 3 q r c = cm q r c := by
   rw [show W 3 q r c = W (2 + 1) q r c from rfl, ax,
     al _ cl q r c (fun s => aq _ s _ (bv c hc r))]
-  rcases q with _ | p
-  · rw [ch r]
-    exact bg (r 0) (r 1) ⟨c, by omega⟩
-  · rw [ch p, ch r]
-    exact bl (p 0) (p 1) (r 0) (r 1) ⟨c, by omega⟩
 
 lemma au (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) (hc : c ≤ 3) :
     W 4 q r c = cn q r c := by
   rw [show W 4 q r c = W (3 + 1) q r c from rfl, ax,
     al _ cm q r c (fun s => ar _ s _ (bv c hc r))]
-  rcases q with _ | p
-  · rw [ch r]
-    exact bh (r 0) (r 1) ⟨c, by omega⟩
-  · rw [ch p, ch r]
-    exact bm (p 0) (p 1) (r 0) (r 1) ⟨c, by omega⟩
 
 lemma av (n : ℕ) : ∀ (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ), c ≤ 3 →
     W (n + 5) q r c + 16 * W (n + 1) q r c = 9 * W (n + 3) q r c := by
@@ -571,41 +439,6 @@ lemma bd : a 2 = 12 := by
   simp only [h]
   decide +kernel
 
-/-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = 2x(1 - 3x) / (1 - 9x + 16x^2). -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-    (1 - 9 * X + 16 * X ^ 2) = 2 * X * (1 - 3 * X) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - 9 * X + 16 * X ^ 2) = A - A * X ^ 1 * C 9 + A * X ^ 2 * C 16 := by
-    rw [show (C (9 : ℚ) : ℚ⟦X⟧) = 9 from map_ofNat C 9,
-      show (C (16 : ℚ) : ℚ⟦X⟧) = 16 from map_ofNat C 16]
-    ring
-  have e2 : (2 * X * (1 - 3 * X) : ℚ⟦X⟧) = X ^ 1 * C 2 - X ^ 2 * C 6 := by
-    rw [show (C (2 : ℚ) : ℚ⟦X⟧) = 2 from map_ofNat C 2,
-      show (C (6 : ℚ) : ℚ⟦X⟧) = 6 from map_ofNat C 6]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | n
-  · simp
-  · simp [bb] <;> norm_num
-  · simp [bb, bd] <;> norm_num
-  · have h := bc n
-    
-    have hq : (a (n + 3) : ℚ) + 16 * (a (n + 1) : ℚ) = 9 * (a (n + 2) : ℚ) := by exact_mod_cast h
-    simp only [show ¬ (n + 3 = 0) by omega,
-      if_false,
-      if_true,
-      show 1 ≤ n + 3 by omega,
-      show n + 3 - 1 = n + 2 by omega,
-      show ¬ (n + 2 = 0) by omega,
-      show 2 ≤ n + 3 by omega,
-      show n + 3 - 2 = n + 1 by omega,
-      show ¬ (n + 1 = 0) by omega,
-      show ¬ (n + 3 = 1) by omega,
-      show ¬ (n + 3 = 2) by omega]
-    linear_combination hq
-
 theorem cf (b : ℕ → ℕ) (h1 : b 1 = 2) (h2 : b 2 = 12)
     (hr : ∀ n, b (n + 3) + 16 * b (n + 1) = 9 * b (n + 2)) :
     ∀ n : ℕ, 1 ≤ n → (b n : ℝ) =
@@ -651,22 +484,14 @@ theorem cf (b : ℕ → ℕ) (h1 : b 1 = 2) (h2 : b 2 = 12)
   rw [hz, ← hk]
   field_simp
 
-/-- Barker's closed form. -/
-theorem bo : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
-      (2 ^ (-4 - (n : ℤ)) * ((9 - Real.sqrt 17) ^ n * (-5 + 3 * Real.sqrt 17) +
-        (9 + Real.sqrt 17) ^ n * (5 + 3 * Real.sqrt 17))) / Real.sqrt 17 :=
-  cf a bb bd bc
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-      (1 - 9 * X + 16 * X ^ 2) = 2 * X * (1 - 3 * X) ∧
-    ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
-      (2 ^ (-4 - (n : ℤ)) * ((9 - Real.sqrt 17) ^ n * (-5 + 3 * Real.sqrt 17) +
-        (9 + Real.sqrt 17) ^ n * (5 + 3 * Real.sqrt 17))) / Real.sqrt 17 :=
-  ⟨gf, bo⟩
-
 end OMA.S_oeis_a198474
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a198474.main :=
-  OMA.S_oeis_a198474.conjecture
+open PowerSeries OMA.S_oeis_a198474 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a198474.main := by
+  refine ⟨?_, cf a bb bd bc⟩
+  ring_nf
+  ext (_|_|_|m) <;>
+    simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,bb,bd] <;> try norm_num
+  have h := bc m
+  qify at h
+  linear_combination h

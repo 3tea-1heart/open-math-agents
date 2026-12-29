@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { D1SubmitStore } from "../lib/submitstore.ts";
+import { D1SubmitStore, INIT_NAMES } from "../lib/submitstore.ts";
 import { ACCEPT_SCHEMA } from "../lib/acceptshadow.ts";
 
 function d1(db) {
@@ -22,9 +22,9 @@ const NOW = Date.parse("2026-12-21T12:00:00Z");
 const ago = (h) => new Date(NOW - h * 3600_000).toISOString();
 const SINCE = ago(24);
 
-async function setup(withAcceptTable = true) {
+async function setup(withAcceptTable = true, opts = {}) {
   const db = new DatabaseSync(":memory:");
-  const store = new D1SubmitStore(d1(db));
+  const store = new D1SubmitStore(d1(db), opts);
   await store.init();
   if (withAcceptTable) {
     for (const q of ACCEPT_SCHEMA) db.exec(q);   // (the real table and its partial indexes)
@@ -69,6 +69,58 @@ test("receiptSeqAtOrAfter: the first receipt of the window by binary search, wit
   assert.equal(await empty.store.receiptSeqAtOrAfter(ago(24)), 1);
 });
 
+test("receiptSeqAtOrAfter: one query whatever the number of receipts (22 Dec: 19 round trips spent the desk's budget far from the database, a 503 each time)", async () => {
+  const { db, store, add } = await setup();
+  let seq = 0, h = 400;
+  for (let i = 0; i < 700; i++) { seq += 1 + (i * 7919) % 3; h -= ((i * 31) % 5) / 10; add(seq, `proofs/y${i}.lean`, "h", h); }   // (gaps, equal times)
+  let queries = 0;
+  const base = d1(db);
+  const counted = new D1SubmitStore({ ...base, prepare: (sql) => { queries++; return base.prepare(sql); } });
+  await counted.init();
+  for (let t = -20; t <= 420; t += 3.7) {
+    const want = db.prepare("SELECT MIN(seq) AS s FROM sub_receipts WHERE received_at >= ?").get(ago(t)).s ?? seq + 1;
+    queries = 0;
+    assert.equal(await counted.receiptSeqAtOrAfter(ago(t)), want, `${t} h`);
+    assert.equal(queries, 1);
+  }
+  assert.equal(await store.receiptSeqAtOrAfter(ago(1000)), 1);
+});
+
+test("init: one round trip once everything is there (22 Dec: 8 on every isolate start); anything missing is made as before", async () => {
+  assert.ok(INIT_NAMES.length > 40 && !INIT_NAMES.includes("?"), "every statement of the schema is named");
+  const { db } = await setup(false);
+  const start = async () => {
+    const base = d1(db);
+    let trips = 0;
+    const count = (s) => ({ bind: (...a) => count(s.bind(...a)), first: async () => { trips++; return s.first(); }, all: async () => { trips++; return s.all(); }, run: async () => { trips++; return s.run(); }, raw: s });
+    const store = new D1SubmitStore({ prepare: (q) => count(base.prepare(q)), batch: async (l) => { trips++; return base.batch(l.map((x) => x.raw)); } });
+    await store.init();
+    return trips;
+  };
+  assert.ok(await start() > 1, "sub_taken and sub_claim_files are empty: the fills are looked at, as before");
+  db.exec("INSERT INTO sub_taken (sha256, path, seq, handle) VALUES ('s', 'proofs/a.lean', 1, 'x'); INSERT INTO sub_claim_files (claim, seq) VALUES ('c', 1)");
+  assert.equal(await start(), 1);
+  const has = (n) => db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = ?").get(n).n;
+  for (const n of ["sub_keeps_lone", "sub_receipts_path"]) {
+    db.exec(`DROP INDEX ${n}`);
+    assert.ok(await start() > 1, n);
+    assert.equal(has(n), 1, `${n} is made again`);
+    assert.equal(await start(), 1);
+  }
+  db.exec("DROP INDEX sub_keeps_lone; ALTER TABLE sub_keeps DROP COLUMN lone_at");
+  assert.ok(await start() > 1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('sub_keeps') WHERE name = 'lone_at'").get().n, 1);
+  assert.equal(await start(), 1);
+  // main_sync_hist.catalogue (migration 0023, a no-op: init adds it) is part of the check too
+  db.exec("ALTER TABLE main_sync_hist DROP COLUMN catalogue");
+  assert.ok(await start() > 1, "main_sync_hist without catalogue: init adds it");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('main_sync_hist') WHERE name = 'catalogue'").get().n, 1);
+  assert.equal(await start(), 1);
+  db.exec("DROP TABLE main_sync");
+  assert.ok(await start() > 1);
+  assert.equal(has("main_sync"), 1);
+});
+
 test("deskFinalHolds checked: an open production-key acceptance of an outstanding receipt, any age or author; not test keys, bad signatures, refused verdicts, decided rows", async () => {
   const { store, add, accept } = await setup();
   add(1, "proofs/a.lean", "me", 100); accept(1);
@@ -102,6 +154,26 @@ test("deskFinalHolds: credited at acceptance (withAccepted, mirror pending) wins
   const s2 = await setup(false);
   s2.db.exec("DROP TABLE IF EXISTS sub_accept");
   assert.equal((await s2.store.deskFinalHolds(true)).holds.size, 0);
+});
+
+test("deskFinalHolds, every switch off: a mirror-requeued check holds its path as on main", async () => {
+  const { store, add, accept } = await setup();
+  add(1, "proofs/a.lean", "old", 100); accept(1, { refuse: "mirror:basis_changed" });
+  assert.equal((await store.deskFinalHolds(false)).holds.get("proofs/a.lean")?.checked, true);
+});
+
+test("deskFinalHolds (final credit on): mirror-requeued checks hold no path until a fresh check replaces the evaluation", async () => {
+  const { db, store, add, accept } = await setup(true, { creditFinal: true });
+  add(1, "proofs/a.lean", "old", 100); accept(1, { refuse: "mirror:basis_changed" });
+  add(2, "proofs/b.lean", "claimed", 100, "claimed"); accept(2, { refuse: "mirror:already_proved:twin" });
+  add(3, "proofs/a.lean", "fresh", 10); accept(3);
+  for (const withAccepted of [false, true]) {
+    const { holds } = await store.deskFinalHolds(withAccepted);
+    assert.deepEqual([...holds].map(([path, row]) => [path, row.seq, row.checked]), [["proofs/a.lean", 3, true]]);
+  }
+  // The next verified evaluation replaces the stale mirror refusal, restoring a checked hold.
+  db.exec("UPDATE sub_accept SET refuse_reason = NULL WHERE seq = 2");
+  assert.equal((await store.deskFinalHolds(true)).holds.get("proofs/b.lean").checked, true);
 });
 
 test("deskWindowHolds: 200 paths in chunks of 90, all answered", async () => {

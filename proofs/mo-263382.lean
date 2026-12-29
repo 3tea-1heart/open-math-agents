@@ -1,1822 +1,1039 @@
 import OMAStatements.S_mo_263382
 
-open OMA.S_mo_263382
+namespace MO263382
 
-namespace OMA.P_mo_263382
+abbrev F2 := FreeGroup Bool
+def ga : F2 := FreeGroup.of true
+def gb : F2 := FreeGroup.of false
+def kap : F2 := ga * gb * ga⁻¹ * gb⁻¹
 
-/-! ### Section 1: Wreath product with `ZMod m` -/
+def act : Bool × Bool → ℤ × ℤ → ℤ × ℤ
+  | (true, true), (p, q) => (2*p+q, p+q)
+  | (true, false), (p, q) => (p - q, -p + 2*q)
+  | (false, true), (p, q) => (2*p - q, -p + q)
+  | (false, false), (p, q) => (p+q, p + 2*q)
 
-structure Wreath (G : Type*) (m : ℕ) where
-  fn : ZMod m → G
-  shift : ZMod m
+def Reg : Bool × Bool → ℤ × ℤ → Prop
+  | (true, true), (p, q) => (p > q ∧ q > 0) ∨ (p < q ∧ q < 0)
+  | (true, false), (p, q) => (q > 0 ∧ -q < p ∧ p < 0) ∨ (q < 0 ∧ 0 < p ∧ p < -q)
+  | (false, true), (p, q) => (q > 0 ∧ p < -q) ∨ (q < 0 ∧ p > -q)
+  | (false, false), (p, q) => (q > 0 ∧ 0 < p ∧ p < q) ∨ (q < 0 ∧ q < p ∧ p < 0)
 
-namespace Wreath
+def vec (L : List (Bool × Bool)) : ℤ × ℤ := L.foldr act (1, 0)
 
-variable {G : Type*} {m : ℕ}
+def letter (x : Bool × Bool) : F2 := cond x.2 (FreeGroup.of x.1) (FreeGroup.of x.1)⁻¹
 
-lemma ext {x y : Wreath G m} (h1 : x.fn = y.fn) (h2 : x.shift = y.shift) : x = y := by
-  cases x; cases y; simp_all
+lemma mk_cons (x : Bool × Bool) (L : List (Bool × Bool)) :
+    (FreeGroup.mk (x :: L) : F2) = letter x * FreeGroup.mk L := by
+  rcases x with ⟨t, _ | _⟩
+  · show _ = (FreeGroup.mk [(t, true)])⁻¹ * FreeGroup.mk L
+    rw [FreeGroup.inv_mk, FreeGroup.mul_mk]; rfl
+  · show _ = (FreeGroup.mk [(t, true)]) * FreeGroup.mk L
+    rw [FreeGroup.mul_mk]; rfl
 
-instance [Group G] : Group (Wreath G m) where
-  mul x y := ⟨fun i => x.fn i * y.fn (i + x.shift), x.shift + y.shift⟩
-  one := ⟨fun _ => 1, 0⟩
-  inv x := ⟨fun i => (x.fn (i - x.shift))⁻¹, -x.shift⟩
-  mul_assoc x y z := by
-    apply ext
-    · funext i
-      show (x.fn i * y.fn (i + x.shift)) * z.fn (i + (x.shift + y.shift)) =
-        x.fn i * (y.fn (i + x.shift) * z.fn (i + x.shift + y.shift))
-      rw [mul_assoc, add_assoc]
-    · exact add_assoc _ _ _
-  one_mul x := by
-    apply ext
-    · funext i
-      show (1 : G) * x.fn (i + 0) = x.fn i
-      rw [one_mul, add_zero]
-    · exact zero_add _
-  mul_one x := by
-    apply ext
-    · funext i
-      show x.fn i * (1 : G) = x.fn i
-      rw [mul_one]
-    · exact add_zero _
-  inv_mul_cancel x := by
-    apply ext
-    · funext i
-      show (x.fn (i - x.shift))⁻¹ * x.fn (i + -x.shift) = 1
-      rw [← sub_eq_add_neg, inv_mul_cancel]
-    · exact neg_add_cancel _
+def Inv (L : List (Bool × Bool)) : Prop :=
+  (∃ h : ℤ, (FreeGroup.mk L : F2) = kap ^ h ∧ (vec L).2 = 0 ∧ (vec L).1 ≠ 0) ∨
+  (∃ h : ℤ, (FreeGroup.mk L : F2) = gb⁻¹ * kap ^ h ∧ (vec L).1 = (vec L).2 ∧ (vec L).2 ≠ 0) ∨
+  (∃ h : ℤ, (FreeGroup.mk L : F2) = ga⁻¹ * kap ^ h ∧ (vec L).1 = -(vec L).2 ∧ (vec L).2 ≠ 0) ∨
+  (∃ h : ℤ, (FreeGroup.mk L : F2) = ga⁻¹ * gb⁻¹ * kap ^ h ∧ (vec L).1 = 0 ∧ (vec L).2 ≠ 0) ∨
+  (∃ x L', L = x :: L' ∧ Reg x (vec L))
 
-@[simp] lemma mul_fn [Group G] (x y : Wreath G m) (i : ZMod m) :
-    (x * y).fn i = x.fn i * y.fn (i + x.shift) := rfl
+lemma kap_id1 : gb⁻¹ * ga⁻¹ = ga⁻¹ * gb⁻¹ * kap⁻¹ := by
+  simp only [kap]; group
 
-@[simp] lemma mul_shift [Group G] (x y : Wreath G m) :
-    (x * y).shift = x.shift + y.shift := rfl
+lemma kap_id2 : gb * (ga⁻¹ * gb⁻¹) = ga⁻¹ * kap := by
+  simp only [kap]; group
 
-@[simp] lemma one_fn [Group G] (i : ZMod m) : (1 : Wreath G m).fn i = 1 := rfl
+lemma inv_step (x : Bool × Bool) (L : List (Bool × Bool))
+    (hred : FreeGroup.IsReduced (x :: L)) (hL : Inv L) : Inv (x :: L) := by
+  have hv : vec (x :: L) = act x (vec L) := rfl
+  have hm := mk_cons x L
+  rcases hvec : vec L with ⟨p, q⟩
+  rw [hvec] at hv
+  unfold Inv
+  rw [hv, hm]
+  unfold Inv at hL
+  rw [hvec] at hL
+  simp only at hL
+  rcases hL with ⟨h, e, h1, h2⟩ | ⟨h, e, h1, h2⟩ | ⟨h, e, h1, h2⟩ | ⟨h, e, h1, h2⟩ | ⟨y, L', e, hr⟩
+  · -- cusp infinity
+    rcases x with ⟨_ | _, _ | _⟩
+    · -- b inverse : to cusp 1
+      right; left; exact ⟨h, by rw [e]; rfl, by simp [act]; omega, by simp [act]; omega⟩
+    · -- b : interior
+      right; right; right; right; exact ⟨_, _, rfl, by simp [act, Reg]; omega⟩
+    · -- a inverse : to cusp -1
+      right; right; left; exact ⟨h, by rw [e]; rfl, by simp [act]; omega, by simp [act]; omega⟩
+    · right; right; right; right; exact ⟨_, _, rfl, by simp [act, Reg]; omega⟩
+  · -- cusp 1 : p = q
+    rcases x with ⟨_ | _, _ | _⟩
+    · right; right; right; right; exact ⟨_, _, rfl, by simp [act, Reg]; omega⟩
+    · -- b : to infinity
+      left; exact ⟨h, by rw [e]; simp [letter, gb], by simp [act]; omega, by simp [act]; omega⟩
+    · -- a inverse : to cusp 0
+      right; right; right; left
+      exact ⟨h, by rw [e]; simp [letter, ga, mul_assoc], by simp [act]; omega, by simp [act]; omega⟩
+    · right; right; right; right; exact ⟨_, _, rfl, by simp [act, Reg]; omega⟩
+  · -- cusp -1 : p = -q
+    rcases x with ⟨_ | _, _ | _⟩
+    · -- b inverse : to cusp 0
+      right; right; right; left
+      refine ⟨h - 1, ?_, by simp [act]; omega, by simp [act]; omega⟩
+      rw [e, zpow_sub_one]
+      show gb⁻¹ * (ga⁻¹ * kap ^ h) = _
+      rw [← mul_assoc, kap_id1]; group
+    · right; right; right; right; exact ⟨_, _, rfl, by simp [act, Reg]; omega⟩
+    · right; right; right; right; exact ⟨_, _, rfl, by simp [act, Reg]; omega⟩
+    · -- a : to infinity
+      left; exact ⟨h, by rw [e]; simp [letter, ga], by simp [act]; omega, by simp [act]; omega⟩
+  · -- cusp 0 : p = 0
+    rcases x with ⟨_ | _, _ | _⟩
+    · right; right; right; right; exact ⟨_, _, rfl, by simp [act, Reg]; omega⟩
+    · -- b : to cusp -1
+      right; right; left
+      refine ⟨h + 1, ?_, by simp [act]; omega, by simp [act]; omega⟩
+      rw [e, zpow_add_one]
+      show gb * (ga⁻¹ * gb⁻¹ * kap ^ h) = _
+      rw [← mul_assoc, kap_id2]; group
+    · right; right; right; right; exact ⟨_, _, rfl, by simp [act, Reg]; omega⟩
+    · -- a : to cusp 1
+      right; left
+      exact ⟨h, by rw [e]; simp [letter, ga, mul_assoc], by simp [act]; omega, by simp [act]; omega⟩
+  · -- interior
+    subst e
+    rw [FreeGroup.isReduced_cons_cons] at hred
+    have hc := hred.1
+    right; right; right; right
+    refine ⟨_, _, rfl, ?_⟩
+    rcases x with ⟨_ | _, _ | _⟩ <;> rcases y with ⟨_ | _, _ | _⟩ <;>
+      simp [act, Reg] at hc hr ⊢ <;> omega
 
-@[simp] lemma one_shift [Group G] : (1 : Wreath G m).shift = 0 := rfl
+lemma inv_all : ∀ L : List (Bool × Bool), FreeGroup.IsReduced L → Inv L
+  | [], _ => Or.inl ⟨0, by simp [FreeGroup.one_eq_mk], by simp [vec], by simp [vec]⟩
+  | x :: L, h => inv_step x L h (inv_all L (List.IsChain.tail h))
 
-@[simp] lemma inv_fn [Group G] (x : Wreath G m) (i : ZMod m) :
-    (x⁻¹).fn i = (x.fn (i - x.shift))⁻¹ := rfl
+abbrev SLZ := Matrix.SpecialLinearGroup (Fin 2) ℤ
 
-@[simp] lemma inv_shift [Group G] (x : Wreath G m) : (x⁻¹).shift = -x.shift := rfl
+def mA : SLZ := ⟨!![2, 1; 1, 1], by simp [Matrix.det_fin_two_of]⟩
+def mB : SLZ := ⟨!![2, -1; -1, 1], by simp [Matrix.det_fin_two_of]⟩
+def iota : F2 →* SLZ := FreeGroup.lift (fun t => cond t mA mB)
 
-def shiftHom [Group G] : Wreath G m →* Multiplicative (ZMod m) where
-  toFun x := Multiplicative.ofAdd x.shift
-  map_one' := rfl
-  map_mul' _ _ := rfl
+lemma sl_mul_00 {R : Type} [CommRing R] (M N : Matrix.SpecialLinearGroup (Fin 2) R) :
+    (M * N).1 0 0 = M.1 0 0 * N.1 0 0 + M.1 0 1 * N.1 1 0 := by
+  simp [Matrix.mul_apply, Fin.sum_univ_two]
+lemma sl_mul_10 {R : Type} [CommRing R] (M N : Matrix.SpecialLinearGroup (Fin 2) R) :
+    (M * N).1 1 0 = M.1 1 0 * N.1 0 0 + M.1 1 1 * N.1 1 0 := by
+  simp [Matrix.mul_apply, Fin.sum_univ_two]
+lemma sl_mul_01 {R : Type} [CommRing R] (M N : Matrix.SpecialLinearGroup (Fin 2) R) :
+    (M * N).1 0 1 = M.1 0 0 * N.1 0 1 + M.1 0 1 * N.1 1 1 := by
+  simp [Matrix.mul_apply, Fin.sum_univ_two]
+lemma sl_mul_11 {R : Type} [CommRing R] (M N : Matrix.SpecialLinearGroup (Fin 2) R) :
+    (M * N).1 1 1 = M.1 1 0 * N.1 0 1 + M.1 1 1 * N.1 1 1 := by
+  simp [Matrix.mul_apply, Fin.sum_univ_two]
 
-end Wreath
+lemma sl_ext2 {R : Type} [CommRing R] (M N : Matrix.SpecialLinearGroup (Fin 2) R)
+    (h00 : M.1 0 0 = N.1 0 0) (h01 : M.1 0 1 = N.1 0 1) (h10 : M.1 1 0 = N.1 1 0)
+    (h11 : M.1 1 1 = N.1 1 1) : M = N := by
+  apply Matrix.SpecialLinearGroup.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;> assumption
 
-/-! ### Section 2: Free group cancellation and Baumslag's theorem for `S2` -/
+lemma iota_ga : iota ga = mA := by
+  unfold iota ga; rw [FreeGroup.lift_apply_of]; rfl
+lemma iota_gb : iota gb = mB := by
+  unfold iota gb; rw [FreeGroup.lift_apply_of]; rfl
 
-abbrev F2 := FreeGroup (Fin 2)
-abbrev S2 := SurfaceGroup 2
+lemma mA_val : mA.1 = !![2, 1; 1, 1] := rfl
+lemma mB_val : mB.1 = !![2, -1; -1, 1] := rfl
+lemma mAinv_val : (mA⁻¹).1 = !![1, -1; -1, 2] := by
+  rw [Matrix.SpecialLinearGroup.coe_inv, mA_val, Matrix.adjugate_fin_two_of]
+lemma mBinv_val : (mB⁻¹).1 = !![1, 1; 1, 2] := by
+  rw [Matrix.SpecialLinearGroup.coe_inv, mB_val, Matrix.adjugate_fin_two_of]; simp
 
-def fa : F2 := FreeGroup.of 0
-def fb : F2 := FreeGroup.of 1
-def fw : F2 := fa * fb * fa⁻¹ * fb⁻¹
+lemma iota_letter (x : Bool × Bool) (p q : ℤ) :
+    ((iota (letter x)).1 0 0 * p + (iota (letter x)).1 0 1 * q,
+      (iota (letter x)).1 1 0 * p + (iota (letter x)).1 1 1 * q) = act x (p, q) := by
+  rcases x with ⟨_ | _, _ | _⟩
+  · show ((iota gb⁻¹).1 0 0 * p + (iota gb⁻¹).1 0 1 * q,
+      (iota gb⁻¹).1 1 0 * p + (iota gb⁻¹).1 1 1 * q) = _
+    rw [map_inv, iota_gb, mBinv_val]
+    simp [act]
+  · show ((iota gb).1 0 0 * p + (iota gb).1 0 1 * q,
+      (iota gb).1 1 0 * p + (iota gb).1 1 1 * q) = _
+    rw [iota_gb, mB_val]
+    simp [act]; ring
+  · show ((iota ga⁻¹).1 0 0 * p + (iota ga⁻¹).1 0 1 * q,
+      (iota ga⁻¹).1 1 0 * p + (iota ga⁻¹).1 1 1 * q) = _
+    rw [map_inv, iota_ga, mAinv_val]
+    simp [act]; ring
+  · show ((iota ga).1 0 0 * p + (iota ga).1 0 1 * q,
+      (iota ga).1 1 0 * p + (iota ga).1 1 1 * q) = _
+    rw [iota_ga, mA_val]
+    simp [act]
 
-def LwPos : List (Fin 2 × Bool) := [(0, true), (1, true), (0, false), (1, false)]
-def LwNeg : List (Fin 2 × Bool) := [(1, true), (0, true), (1, false), (0, false)]
-
-def Lw (ε : Bool) : List (Fin 2 × Bool) := if ε then LwPos else LwNeg
-
-def Wword (ε : Bool) (n : ℕ) : List (Fin 2 × Bool) := (List.replicate n (Lw ε)).flatten
-
-lemma Lw_length (ε : Bool) : (Lw ε).length = 4 := by
-  cases ε <;> rfl
-
-lemma Wword_length (ε : Bool) (n : ℕ) : (Wword ε n).length = 4 * n := by
-  simp [Wword, Lw_length, Nat.mul_comm]
-
-lemma invRev_Lw (ε : Bool) : FreeGroup.invRev (Lw ε) = Lw (!ε) := by
-  cases ε <;> rfl
-
-lemma invRev_Wword (ε : Bool) (n : ℕ) : FreeGroup.invRev (Wword ε n) = Wword (!ε) n := by
-  induction n with
-  | zero => simp [Wword, FreeGroup.invRev]
-  | succ n ih =>
-    rw [Wword, List.replicate_succ, List.flatten_cons, FreeGroup.invRev_append, invRev_Lw]
-    change FreeGroup.invRev (Wword ε n) ++ Lw (!ε) = Wword (!ε) (n + 1)
-    rw [ih]
-    unfold Wword
-    rw [List.replicate_succ', List.flatten_concat]
-
-lemma isCyclicallyReduced_Lw (ε : Bool) : FreeGroup.IsCyclicallyReduced (Lw ε) := by
-  cases ε <;> simp [Lw, LwPos, LwNeg, FreeGroup.IsCyclicallyReduced, FreeGroup.IsReduced]
-
-lemma isCyclicallyReduced_Wword (ε : Bool) (n : ℕ) :
-    FreeGroup.IsCyclicallyReduced (Wword ε n) :=
-  (isCyclicallyReduced_Lw ε).flatten_replicate n
-
-lemma isReduced_Wword (ε : Bool) (n : ℕ) : FreeGroup.IsReduced (Wword ε n) :=
-  (isCyclicallyReduced_Wword ε n).isReduced
-
-lemma mk_Lw (ε : Bool) : FreeGroup.mk (Lw ε) = if ε then fw else fw⁻¹ := by
-  cases ε
-  · simp only [Lw, Bool.false_eq_true, ↓reduceIte, LwNeg, fw, fa, fb]
-    apply FreeGroup.toWord_injective
-    decide
-  · simp only [Lw, ↓reduceIte, LwPos, fw, fa, fb]
-    apply FreeGroup.toWord_injective
-    decide
-
-lemma mk_Wword (ε : Bool) (n : ℕ) :
-    FreeGroup.mk (Wword ε n) = (if ε then fw else fw⁻¹) ^ n := by
-  induction n with
-  | zero => simp [Wword]; rfl
-  | succ n ih =>
-    rw [Wword, List.replicate_succ, List.flatten_cons, ← FreeGroup.mul_mk, mk_Lw]
-    change (if ε then fw else fw⁻¹) * FreeGroup.mk (Wword ε n) = _
-    rw [ih, pow_succ']
-
-lemma toWord_mk_Wword (ε : Bool) (n : ℕ) :
-    (FreeGroup.mk (Wword ε n)).toWord = Wword ε n := by
-  rw [FreeGroup.toWord_mk, (isReduced_Wword ε n).reduce_eq]
-
-lemma mk_Wword_mem_zpowers (ε : Bool) (n : ℕ) :
-    FreeGroup.mk (Wword ε n) ∈ Subgroup.zpowers fw := by
-  rw [mk_Wword]
-  cases ε
-  · simp only [Bool.false_eq_true, ↓reduceIte]
-    exact ⟨-(n : ℤ), by simp⟩
-  · simp only [↓reduceIte]
-    exact ⟨(n : ℤ), by simp⟩
-
-lemma head?_Wword (ε : Bool) {n : ℕ} (hn : n ≠ 0) :
-    (Wword ε n).head? = (Lw ε).head? := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  cases ε <;> simp [Wword, List.replicate_succ, Lw, LwPos, LwNeg]
-
-lemma getLast?_Wword (ε : Bool) {n : ℕ} (hn : n ≠ 0) :
-    (Wword ε n).getLast? = (Lw ε).getLast? := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  cases ε <;> simp [Wword, List.replicate_succ', Lw, LwPos, LwNeg]
-
-lemma reduce_append_of_isReduced {α : Type*} [DecidableEq α]
-    {A B : List (α × Bool)} (hA : FreeGroup.IsReduced A) (hB : FreeGroup.IsReduced B) :
-    ∃ A' B' C : List (α × Bool),
-      A = A' ++ C ∧ B = FreeGroup.invRev C ++ B' ∧
-      FreeGroup.reduce (A ++ B) = A' ++ B' ∧ FreeGroup.IsReduced (A' ++ B') := by
-  induction A using List.reverseRecOn generalizing B with
-  | nil =>
-    exact ⟨[], B, [], rfl, rfl, by simpa using hB.reduce_eq, hB⟩
-  | append_singleton A₁ a ih =>
-    have hA₁ : FreeGroup.IsReduced A₁ := (List.isChain_append.mp hA).1
-    cases B with
-    | nil =>
-      exact ⟨A₁ ++ [a], [], [], by simp, by simp [FreeGroup.invRev],
-        by simpa using hA.reduce_eq, by simpa using hA⟩
-    | cons b B₁ =>
-      have hB₁ : FreeGroup.IsReduced B₁ := hB.tail
-      by_cases hcancel : a.1 = b.1 ∧ a.2 = !b.2
-      · have hstep : FreeGroup.Red.Step ((A₁ ++ [a]) ++ (b :: B₁)) (A₁ ++ B₁) := by
-          have : (A₁ ++ [a]) ++ (b :: B₁) = A₁ ++ (b.1, !b.2) :: (b.1, b.2) :: B₁ := by
-            cases a; cases b; simp_all
-          rw [this]
-          exact FreeGroup.Red.Step.not_rev
-        have hred : FreeGroup.reduce ((A₁ ++ [a]) ++ (b :: B₁)) = FreeGroup.reduce (A₁ ++ B₁) :=
-          FreeGroup.reduce.Step.eq hstep
-        obtain ⟨A', B', C, h1, h2, h3, h4⟩ := ih hA₁ hB₁
-        refine ⟨A', B', C ++ [a], ?_, ?_, hred.trans h3, h4⟩
-        · rw [h1, List.append_assoc]
-        · rw [FreeGroup.invRev_append, List.append_assoc, ← h2]
-          have : FreeGroup.invRev [a] = [b] := by
-            cases a; cases b; simp_all [FreeGroup.invRev]
-          rw [this]; rfl
-      · have hAB : FreeGroup.IsReduced ((A₁ ++ [a]) ++ (b :: B₁)) := by
-          rw [FreeGroup.IsReduced, List.isChain_append]
-          refine ⟨hA, hB, fun x hx y hy => ?_⟩
-          have hx' : x = a := (by simpa using hx : a = x).symm
-          have hy' : y = b := (by simpa using hy : b = y).symm
-          subst hx' hy'
-          intro h1
-          by_contra h2
-          exact hcancel ⟨h1, by cases x.2 <;> cases y.2 <;> simp_all⟩
-        exact ⟨A₁ ++ [a], b :: B₁, [], by simp, by simp [FreeGroup.invRev],
-          hAB.reduce_eq, hAB⟩
-
-lemma Wword_getElem (ε : Bool) (n : ℕ) (i : ℕ) (hi : i < (Wword ε n).length) :
-    (Wword ε n)[i] = (Lw ε)[i % 4]'(by rw [Lw_length]; exact Nat.mod_lt _ (by omega)) := by
-  induction n generalizing i with
-  | zero => simp [Wword] at hi
-  | succ n ih =>
-    have hunf : Wword ε (n + 1) = Lw ε ++ Wword ε n := by
-      simp [Wword, List.replicate_succ]
-    simp only [hunf]
-    by_cases h4 : i < 4
-    · rw [List.getElem_append_left (by rw [Lw_length]; exact h4)]
-      simp [Nat.mod_eq_of_lt h4]
-    · rw [List.getElem_append_right (by rw [Lw_length]; omega)]
-      simp only [Lw_length]
-      have hsub : i - 4 < (Wword ε n).length := by
-        rw [Wword_length] at hi ⊢; omega
-      rw [ih (i - 4) hsub]
-      congr 1
-      omega
-
-lemma Wword_drop_mul4 (ε : Bool) (n d : ℕ) (hd : d ≤ n) :
-    (Wword ε n).drop (4 * d) = Wword ε (n - d) := by
-  induction d generalizing n with
-  | zero => simp
-  | succ d ih =>
-    cases n with
-    | zero => omega
-    | succ n =>
-      have hunf : Wword ε (n + 1) = Lw ε ++ Wword ε n := by
-        simp [Wword, List.replicate_succ]
-      rw [hunf]
-      have h4 : 4 * (d + 1) = (Lw ε).length + 4 * d := by rw [Lw_length]; omega
-      rw [h4, List.drop_append, List.drop_eq_nil_of_le (by omega), List.nil_append,
-        Nat.add_sub_cancel_left, Nat.succ_sub_succ_eq_sub]
-      exact ih n (by omega)
-
-lemma Lw_no_inv_pair (ε : Bool) (r1 r2 : ℕ) (hr1 : r1 < 4) (hr2 : r2 < 4)
-    (hx : (Lw ε)[(r2 + 1) % 4]'(by rw [Lw_length]; exact Nat.mod_lt _ (by omega)) =
-      (((Lw ε)[r1]'(by rw [Lw_length]; exact hr1)).1, !((Lw ε)[r1]'(by rw [Lw_length]; exact hr1)).2))
-    (hy : (Lw ε)[r2]'(by rw [Lw_length]; exact hr2) =
-      (((Lw ε)[(r1 + 1) % 4]'(by rw [Lw_length]; exact Nat.mod_lt _ (by omega))).1,
-        !((Lw ε)[(r1 + 1) % 4]'(by rw [Lw_length]; exact Nat.mod_lt _ (by omega))).2)) : False := by
-  cases ε <;> (interval_cases r1 <;> interval_cases r2 <;> simp [Lw, LwPos, LwNeg] at hx hy)
-
-lemma Wword_no_inv_pair (ε : Bool) (n₁ n₂ : ℕ) (x y : Fin 2 × Bool)
-    (h1 : [x, y] <:+: Wword ε n₁) (h2 : FreeGroup.invRev [x, y] <:+: Wword ε n₂) : False := by
-  obtain ⟨p1, s1, hp1⟩ := h1
-  obtain ⟨p2, s2, hp2⟩ := h2
-  have hW1 : Wword ε n₁ = p1 ++ x :: y :: s1 := by rw [← hp1]; simp
-  have hx1 : (Wword ε n₁)[p1.length]'(by rw [hW1]; simp) = x := by
-    simp [hW1]
-  have hy1 : (Wword ε n₁)[p1.length + 1]'(by rw [hW1]; simp) = y := by
-    simp [hW1, List.getElem_append_right]
-  have hinv : FreeGroup.invRev [x, y] = [(y.1, !y.2), (x.1, !x.2)] := by
-    simp [FreeGroup.invRev]
-  rw [hinv] at hp2
-  have hW2 : Wword ε n₂ = p2 ++ (y.1, !y.2) :: (x.1, !x.2) :: s2 := by rw [← hp2]; simp
-  have hy2 : (Wword ε n₂)[p2.length]'(by rw [hW2]; simp) = (y.1, !y.2) := by
-    simp [hW2]
-  have hx2 : (Wword ε n₂)[p2.length + 1]'(by rw [hW2]; simp) = (x.1, !x.2) := by
-    simp [hW2, List.getElem_append_right]
-  rw [Wword_getElem] at hx1 hy1 hy2 hx2
-  have h1' : (p1.length + 1) % 4 = (p1.length % 4 + 1) % 4 := by omega
-  have h2' : (p2.length + 1) % 4 = (p2.length % 4 + 1) % 4 := by omega
-  simp only [h1', h2'] at hy1 hx2
-  rw [← hx1] at hx2
-  rw [← hy1] at hy2
-  exact Lw_no_inv_pair ε (p1.length % 4) (p2.length % 4)
-    (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega)) hx2 hy2
-
-lemma Lw_cancel_iff (ε : Bool) (i j : ℕ) (hi : i < 4) (hj : j < 4) :
-    ((Lw ε)[i]'(by rw [Lw_length]; exact hi)).1 =
-      ((Lw (!ε))[j]'(by rw [Lw_length]; exact hj)).1 ∧
-    ((Lw ε)[i]'(by rw [Lw_length]; exact hi)).2 =
-      !((Lw (!ε))[j]'(by rw [Lw_length]; exact hj)).2 ↔
-    i + j = 3 := by
-  cases ε <;> (interval_cases i <;> interval_cases j <;> simp [Lw, LwPos, LwNeg])
-
-lemma one_sided_left (x : F2) (ε : Bool) (n : ℕ) (hn : x.toWord.length < 4 * n) :
-    (x * FreeGroup.mk (Wword ε n)).toWord ≠ [] ∧
-    (x * FreeGroup.mk (Wword ε n)).toWord.getLast? = (Lw ε).getLast? := by
-  have hn0 : n ≠ 0 := by omega
-  rw [FreeGroup.toWord_mul, toWord_mk_Wword]
-  obtain ⟨A', B', C, hA, hB, hred, _⟩ :=
-    reduce_append_of_isReduced FreeGroup.isReduced_toWord (isReduced_Wword ε n)
-  rw [hred]
-  have hClen : C.length ≤ x.toWord.length := by
-    have := congr_arg List.length hA; simp at this; omega
-  have hBne : B' ≠ [] := by
-    intro h
-    have := congr_arg List.length hB
-    rw [Wword_length, h, List.append_nil, FreeGroup.invRev_length] at this
-    omega
-  constructor
-  · intro h; simp_all
-  · rw [List.getLast?_append_of_ne_nil _ hBne]
-    have hB' : (Wword ε n).getLast? = B'.getLast? := by
-      rw [hB, List.getLast?_append_of_ne_nil _ hBne]
-    rw [← hB', getLast?_Wword ε hn0]
-
-lemma one_sided_right (x : F2) (ε : Bool) (n : ℕ) (hn : x.toWord.length < 4 * n) :
-    (FreeGroup.mk (Wword ε n) * x).toWord ≠ [] ∧
-    (FreeGroup.mk (Wword ε n) * x).toWord.head? = (Lw ε).head? := by
-  have hn0 : n ≠ 0 := by omega
-  rw [FreeGroup.toWord_mul, toWord_mk_Wword]
-  obtain ⟨A', B', C, hA, hB, hred, _⟩ :=
-    reduce_append_of_isReduced (isReduced_Wword ε n) FreeGroup.isReduced_toWord
-  rw [hred]
-  have hClen : C.length ≤ x.toWord.length := by
-    have := congr_arg List.length hB
-    rw [List.length_append, FreeGroup.invRev_length] at this; omega
-  have hAne : A' ≠ [] := by
-    intro h
-    have := congr_arg List.length hA
-    rw [Wword_length, h, List.nil_append] at this
-    omega
-  constructor
-  · intro h; simp_all
-  · rw [List.head?_append_of_ne_nil _ hAne]
-    have hA' : (Wword ε n).head? = A'.head? := by
-      rw [hA, List.head?_append_of_ne_nil _ hAne]
-    rw [← hA', head?_Wword ε hn0]
-
-lemma two_sided_block (u : F2) (hu : u ∉ Subgroup.zpowers fw)
-    (ε δ : Bool) (n₁ n₂ : ℕ)
-    (hn₁ : u.toWord.length + 2 < 4 * n₁) (hn₂ : u.toWord.length + 2 < 4 * n₂) :
-    (FreeGroup.mk (Wword ε n₁) * u * FreeGroup.mk (Wword δ n₂)).toWord ≠ [] ∧
-    (FreeGroup.mk (Wword ε n₁) * u * FreeGroup.mk (Wword δ n₂)).toWord.head? = (Lw ε).head? ∧
-    (FreeGroup.mk (Wword ε n₁) * u * FreeGroup.mk (Wword δ n₂)).toWord.getLast? = (Lw δ).getLast? := by
-  have hn1_0 : n₁ ≠ 0 := by omega
-  have hn2_0 : n₂ ≠ 0 := by omega
-  have hstep1 : (FreeGroup.mk (Wword ε n₁) * u).toWord =
-      FreeGroup.reduce (Wword ε n₁ ++ u.toWord) := by
-    rw [FreeGroup.toWord_mul, toWord_mk_Wword]
-  obtain ⟨P₁, U₁, C₁, hW₁, hu_eq, hred1, hred1_is⟩ :=
-    reduce_append_of_isReduced (isReduced_Wword ε n₁) FreeGroup.isReduced_toWord
-  have hstep2 : (FreeGroup.mk (Wword ε n₁) * u * FreeGroup.mk (Wword δ n₂)).toWord =
-      FreeGroup.reduce ((P₁ ++ U₁) ++ Wword δ n₂) := by
-    rw [FreeGroup.toWord_mul, hstep1, hred1, toWord_mk_Wword]
-  obtain ⟨Q, S₂, C₂, hPU, hW₂, hred2, _⟩ :=
-    reduce_append_of_isReduced hred1_is (isReduced_Wword δ n₂)
-  rw [hstep2, hred2]
-  have hL1_le : C₁.length ≤ u.toWord.length := by
-    have := congr_arg List.length hu_eq
-    rw [List.length_append, FreeGroup.invRev_length] at this; omega
-  have hU1_le : U₁.length ≤ u.toWord.length := by
-    have := congr_arg List.length hu_eq
-    rw [List.length_append, FreeGroup.invRev_length] at this; omega
-  have hP1_len : P₁.length = 4 * n₁ - C₁.length := by
-    have := congr_arg List.length hW₁; rw [Wword_length, List.length_append] at this; omega
-  by_cases hcase : C₂.length ≤ U₁.length
-  · -- Case 1: P₁ is a prefix of Q and S₂ is nonempty
-    have hP1_ne : P₁ ≠ [] := by intro h; rw [h] at hP1_len; simp at hP1_len; omega
-    have hS2_ne : S₂ ≠ [] := by
-      intro h
-      have := congr_arg List.length hW₂
-      rw [Wword_length, h, List.append_nil, FreeGroup.invRev_length] at this; omega
-    have hQ_pref : ∃ R, Q = P₁ ++ R := by
-      have hlen : P₁.length ≤ Q.length := by
-        have := congr_arg List.length hPU; simp at this; omega
-      refine ⟨Q.drop P₁.length, ?_⟩
-      have htake : Q.take P₁.length = P₁ := by
-        have := congr_arg (List.take P₁.length) hPU
-        rw [List.take_left, List.take_append_of_le_length hlen] at this
-        exact this.symm
-      have htd := List.take_append_drop P₁.length Q
-      rw [htake] at htd
-      exact htd.symm
-    obtain ⟨R, rfl⟩ := hQ_pref
-    refine ⟨by intro h; simp_all, ?_, ?_⟩
-    · rw [List.append_assoc, List.head?_append_of_ne_nil _ hP1_ne]
-      have : (Wword ε n₁).head? = P₁.head? := by rw [hW₁, List.head?_append_of_ne_nil _ hP1_ne]
-      rw [← this, head?_Wword ε hn1_0]
-    · rw [List.getLast?_append_of_ne_nil _ hS2_ne]
-      have : (Wword δ n₂).getLast? = S₂.getLast? := by rw [hW₂, List.getLast?_append_of_ne_nil _ hS2_ne]
-      rw [← this, getLast?_Wword δ hn2_0]
-  · -- Case 2: C₂.length > U₁.length
-    push_neg at hcase
-    -- Split C₂ = D ++ U₁ with D ≠ [] and P₁ = Q ++ D
-    have hQ_le : Q.length < P₁.length := by
-      have := congr_arg List.length hPU; simp at this; omega
-    set D := P₁.drop Q.length
-    have hP1_eq : P₁ = Q ++ D := by
-      have htake : P₁.take Q.length = Q := by
-        have := congr_arg (List.take Q.length) hPU
-        rw [List.take_left, List.take_append_of_le_length (le_of_lt hQ_le)] at this
-        exact this
-      rw [← htake, List.take_append_drop]
-    have hC2_eq : C₂ = D ++ U₁ := by
-      have h1 : Q ++ (D ++ U₁) = Q ++ C₂ := by
-        rw [← List.append_assoc, ← hP1_eq, hPU]
-      exact (List.append_right_inj Q).mp h1 |>.symm
-    have hD_ne : D ≠ [] := by
-      intro h; rw [h, List.nil_append] at hC2_eq; rw [hC2_eq] at hcase; omega
-    have hW2_eq : Wword δ n₂ = FreeGroup.invRev U₁ ++ FreeGroup.invRev D ++ S₂ := by
-      rw [hW₂, hC2_eq, FreeGroup.invRev_append, List.append_assoc]
-    by_cases hεδ : ε = δ
-    · -- Subcase 2a: ε = δ, so D.length ≤ 1
-      subst hεδ
-      have hD_len : D.length ≤ 1 := by
-        by_contra hgt
-        push_neg at hgt
-        -- Extract last two elements of D
-        have hD_split : ∃ D₀ x y, D = D₀ ++ [x, y] := by
-          have : D.length ≥ 2 := hgt
-          refine ⟨D.take (D.length - 2), D[D.length - 2]'(by omega), D[D.length - 1]'(by omega), ?_⟩
-          have h1 := List.take_append_drop (D.length - 2) D
-          have hdrop : D.drop (D.length - 2) = [D[D.length - 2]'(by omega), D[D.length - 1]'(by omega)] := by
-            apply List.ext_getElem
-            · simp; omega
-            · intro i hi1 hi2
-              rcases i with _ | _ | i
-              · simp
-              · simp; congr 1; omega
-              · simp at hi2
-          rw [← hdrop, h1]
-        obtain ⟨D₀, x, y, hD_xy⟩ := hD_split
-        have hin1 : [x, y] <:+: Wword ε n₁ := by
-          refine ⟨Q ++ D₀, C₁, ?_⟩
-          rw [hW₁, hP1_eq, hD_xy]; simp [List.append_assoc]
-        have hin2 : FreeGroup.invRev [x, y] <:+: Wword ε n₂ := by
-          refine ⟨FreeGroup.invRev U₁, FreeGroup.invRev D₀ ++ S₂, ?_⟩
-          rw [hW2_eq, hD_xy, FreeGroup.invRev_append]; simp [List.append_assoc]
-        exact Wword_no_inv_pair ε n₁ n₂ x y hin1 hin2
-      have hQ_ne : Q ≠ [] := by
-        intro h
-        have := congr_arg List.length hP1_eq
-        rw [h, List.nil_append] at this; omega
-      have hS2_ne : S₂ ≠ [] := by
-        intro h
-        have := congr_arg List.length hW2_eq
-        rw [Wword_length, h, List.append_nil, List.length_append,
-          FreeGroup.invRev_length, FreeGroup.invRev_length] at this
-        omega
-      refine ⟨by intro h; simp_all, ?_, ?_⟩
-      · rw [List.head?_append_of_ne_nil _ hQ_ne]
-        have : (Wword ε n₁).head? = Q.head? := by
-          rw [hW₁, hP1_eq, List.append_assoc, List.head?_append_of_ne_nil _ hQ_ne]
-        rw [← this, head?_Wword ε hn1_0]
-      · rw [List.getLast?_append_of_ne_nil _ hS2_ne]
-        have : (Wword ε n₂).getLast? = S₂.getLast? := by
-          rw [hW₂, List.getLast?_append_of_ne_nil _ hS2_ne]
-        rw [← this, getLast?_Wword ε hn2_0]
-    · -- Subcase 2b: ε ≠ δ, so δ = !ε; we derive a contradiction!
-      exfalso
-      have hδ : δ = !ε := by cases ε <;> cases δ <;> simp_all
-      subst hδ
-      -- Last letter of D = last letter of P₁ = (Wword ε n₁)[P₁.length - 1]
-      -- First letter of invRev D = (Wword (!ε) n₂)[U₁.length]
-      have hP1_pos : 0 < P₁.length := by omega
-      have hidx1 : P₁.length - 1 < (Wword ε n₁).length := by rw [Wword_length]; omega
-      have hidx2 : U₁.length < (Wword (!ε) n₂).length := by rw [Wword_length]; omega
-      set y := D.getLast hD_ne
-      have hy1 : (Wword ε n₁)[P₁.length - 1]'hidx1 = y := by
-        have hDlast : D[D.length - 1]'(Nat.sub_lt (List.length_pos_of_ne_nil hD_ne) (by omega)) = y := by
-          simp [y, List.getLast_eq_getElem]
-        have hlen : P₁.length - 1 = Q.length + (D.length - 1) := by
-          have := congr_arg List.length hP1_eq
-          have hDp : 0 < D.length := List.length_pos_of_ne_nil hD_ne
-          rw [List.length_append] at this; omega
-        have hW1' : Wword ε n₁ = Q ++ (D ++ C₁) := by rw [hW₁, hP1_eq, List.append_assoc]
-        simp only [hW1', hlen]
-        rw [List.getElem_append_right (by omega)]
-        simp only [Nat.add_sub_cancel_left]
-        rw [List.getElem_append_left (Nat.sub_lt (List.length_pos_of_ne_nil hD_ne) (by omega))]
-        exact hDlast
-      have hy2 : (Wword (!ε) n₂)[U₁.length]'hidx2 = (y.1, !y.2) := by
-        have hDsplit : D = D.dropLast ++ [y] := (List.dropLast_append_getLast hD_ne).symm
-        have hinvD : FreeGroup.invRev D = (y.1, !y.2) :: FreeGroup.invRev D.dropLast := by
-          conv_lhs => rw [hDsplit]
-          rw [FreeGroup.invRev_append]
-          rfl
-        have hW2' : Wword (!ε) n₂ = FreeGroup.invRev U₁ ++ ((y.1, !y.2) :: FreeGroup.invRev D.dropLast ++ S₂) := by
-          rw [hW2_eq, hinvD, List.append_assoc]
-        have hlenU : (FreeGroup.invRev U₁).length = U₁.length := FreeGroup.invRev_length
-        simp only [hW2']
-        rw [List.getElem_append_right (by omega)]
-        simp [hlenU]
-      rw [Wword_getElem] at hy1 hy2
-      have hcancel :
-          ((Lw ε)[(P₁.length - 1) % 4]'(by rw [Lw_length]; exact Nat.mod_lt _ (by omega))).1 =
-            ((Lw (!ε))[U₁.length % 4]'(by rw [Lw_length]; exact Nat.mod_lt _ (by omega))).1 ∧
-          ((Lw ε)[(P₁.length - 1) % 4]'(by rw [Lw_length]; exact Nat.mod_lt _ (by omega))).2 =
-            !((Lw (!ε))[U₁.length % 4]'(by rw [Lw_length]; exact Nat.mod_lt _ (by omega))).2 := by
-        rw [hy1, hy2]; simp
-      have hsum3 := (Lw_cancel_iff ε ((P₁.length - 1) % 4) (U₁.length % 4)
-        (Nat.mod_lt _ (by omega)) (Nat.mod_lt _ (by omega))).mp hcancel
-      have hmod_eq : C₁.length % 4 = U₁.length % 4 := by omega
-      -- Now split on whether C₁ = [] or U₁ = [] or both nonempty
-      by_cases hC1_empty : C₁ = []
-      · -- C₁ = [], so 4 ∣ U₁.length, and U₁ is a suffix of Wword ε n₂
-        have hU1_mod : U₁.length % 4 = 0 := by rw [hC1_empty] at hmod_eq; simpa using hmod_eq.symm
-        have hU1_eq_W : U₁ = Wword ε (U₁.length / 4) := by
-          -- invRev U₁ is a prefix of Wword (!ε) n₂, so U₁ is a suffix of Wword ε n₂
-          have hinv_eq : Wword ε n₂ = FreeGroup.invRev S₂ ++ D ++ U₁ := by
-            have := congr_arg FreeGroup.invRev hW2_eq
-            rw [invRev_Wword, Bool.not_not, FreeGroup.invRev_append, FreeGroup.invRev_append,
-              FreeGroup.invRev_invRev, FreeGroup.invRev_invRev, ← List.append_assoc] at this
-            exact this
-          have hdrop := congr_arg (List.drop (4 * (n₂ - U₁.length / 4))) hinv_eq
-          have hlen_pref : (FreeGroup.invRev S₂ ++ D).length = 4 * (n₂ - U₁.length / 4) := by
-            have := congr_arg List.length hinv_eq
-            rw [Wword_length, List.length_append] at this
-            omega
-          rw [Wword_drop_mul4 ε n₂ (n₂ - U₁.length / 4) (by omega),
-            Nat.sub_sub_self (by omega), ← hlen_pref, List.drop_left] at hdrop
-          exact hdrop.symm
-        have hu_mem : u ∈ Subgroup.zpowers fw := by
-          rw [← FreeGroup.mk_toWord (x := u), hu_eq, hC1_empty]
-          have hnil : FreeGroup.invRev ([] : List (Fin 2 × Bool)) = [] := rfl
-          rw [hnil, List.nil_append, hU1_eq_W]
-          exact mk_Wword_mem_zpowers ε (U₁.length / 4)
-        exact hu hu_mem
-      · by_cases hU1_empty : U₁ = []
-        · -- U₁ = [], so 4 ∣ C₁.length, and C₁ is a suffix of Wword ε n₁
-          have hC1_mod : C₁.length % 4 = 0 := by rw [hU1_empty] at hmod_eq; simpa using hmod_eq
-          have hC1_eq_W : C₁ = Wword ε (C₁.length / 4) := by
-            have hdrop := congr_arg (List.drop (4 * (n₁ - C₁.length / 4))) hW₁
-            have hlen_pref : P₁.length = 4 * (n₁ - C₁.length / 4) := by omega
-            rw [Wword_drop_mul4 ε n₁ (n₁ - C₁.length / 4) (by omega),
-              Nat.sub_sub_self (by omega), ← hlen_pref, List.drop_left] at hdrop
-            exact hdrop.symm
-          have hu_mem : u ∈ Subgroup.zpowers fw := by
-            rw [← FreeGroup.mk_toWord (x := u), hu_eq, hU1_empty, List.append_nil,
-              hC1_eq_W, invRev_Wword]
-            exact mk_Wword_mem_zpowers (!ε) (C₁.length / 4)
-          exact hu hu_mem
-        · -- Both C₁ ≠ [] and U₁ ≠ []: contradicts IsReduced u.toWord!
-          have hC1_pos : 0 < C₁.length := List.length_pos_of_ne_nil hC1_empty
-          have hU1_pos : 0 < U₁.length := List.length_pos_of_ne_nil hU1_empty
-          -- First letter of C₁ is (Wword ε n₁)[P₁.length]
-          have hC1_head : C₁[0]'hC1_pos =
-              (Lw ε)[P₁.length % 4]'(by rw [Lw_length]; exact Nat.mod_lt _ (by omega)) := by
-            have h1 : (Wword ε n₁)[P₁.length]'(by rw [Wword_length]; omega) = C₁[0]'hC1_pos := by
-              simp only [hW₁, List.getElem_append_right (le_refl _), Nat.sub_self]
-            rw [← h1, Wword_getElem]
-          -- First letter of U₁ is (Wword ε n₂)[4 * n₂ - U₁.length]
-          have hinv_eq : Wword ε n₂ = (FreeGroup.invRev S₂ ++ D) ++ U₁ := by
-            have := congr_arg FreeGroup.invRev hW2_eq
-            rw [invRev_Wword, Bool.not_not, FreeGroup.invRev_append, FreeGroup.invRev_append,
-              FreeGroup.invRev_invRev, FreeGroup.invRev_invRev, ← List.append_assoc] at this
-            exact this
-          have hpref_len : (FreeGroup.invRev S₂ ++ D).length = 4 * n₂ - U₁.length := by
-            have := congr_arg List.length hinv_eq
-            rw [Wword_length, List.length_append] at this; omega
-          have hU1_head : U₁[0]'hU1_pos =
-              (Lw ε)[(4 * n₂ - U₁.length) % 4]'(by rw [Lw_length]; exact Nat.mod_lt _ (by omega)) := by
-            have h1 : (Wword ε n₂)[4 * n₂ - U₁.length]'(by rw [Wword_length]; omega) = U₁[0]'hU1_pos := by
-              simp only [hinv_eq, ← hpref_len, List.getElem_append_right (le_refl _), Nat.sub_self]
-            rw [← h1, Wword_getElem]
-          have hsame_mod : P₁.length % 4 = (4 * n₂ - U₁.length) % 4 := by omega
-          have hhead_eq : C₁[0]'hC1_pos = U₁[0]'hU1_pos := by
-            rw [hC1_head, hU1_head]; congr 1
-          -- Last letter of invRev C₁ is the inverse of C₁[0], which cancels U₁[0]!
-          obtain ⟨c₀, cs, hc_eq⟩ : ∃ c₀ cs, C₁ = c₀ :: cs := List.exists_cons_of_ne_nil hC1_empty
-          obtain ⟨u₀, us, hu_cons⟩ : ∃ u₀ us, U₁ = u₀ :: us := List.exists_cons_of_ne_nil hU1_empty
-          have hc0u0 : c₀ = u₀ := by simpa [hc_eq, hu_cons] using hhead_eq
-          subst hc0u0
-          have hred_u : FreeGroup.IsReduced (FreeGroup.invRev (c₀ :: cs) ++ c₀ :: us) := by
-            rw [← hc_eq, ← hu_cons, ← hu_eq]
-            exact FreeGroup.isReduced_toWord
-          have hinv_cons : FreeGroup.invRev (c₀ :: cs) = FreeGroup.invRev cs ++ [(c₀.1, !c₀.2)] := by
-            show FreeGroup.invRev ([c₀] ++ cs) = _
-            rw [FreeGroup.invRev_append]
-            rfl
-          rw [hinv_cons, List.append_assoc, List.singleton_append] at hred_u
-          have hpair : FreeGroup.IsReduced ((c₀.1, !c₀.2) :: c₀ :: us) :=
-            (List.isChain_append.mp hred_u).2.1
-          have hbad := (List.isChain_cons_cons.mp hpair).1
-          simp at hbad
-
-/-- Concatenation of nonempty reduced words whose adjacent boundaries do not cancel is reduced. -/
-lemma isReduced_flatten_of_chain {α : Type*}
-    (L : List (List (α × Bool)))
-    (hred : ∀ w ∈ L, FreeGroup.IsReduced w)
-    (hne : ∀ w ∈ L, w ≠ [])
-    (hchain : L.IsChain fun w₁ w₂ =>
-      ∀ a ∈ w₁.getLast?, ∀ b ∈ w₂.head?, a.1 = b.1 → a.2 = b.2) :
-    FreeGroup.IsReduced L.flatten := by
+lemma iota_vec (L : List (Bool × Bool)) :
+    ((iota (FreeGroup.mk L)).1 0 0, (iota (FreeGroup.mk L)).1 1 0) = vec L := by
   induction L with
-  | nil => exact FreeGroup.IsReduced.nil
-  | cons w rest ih =>
-    cases rest with
-    | nil =>
-      simpa using hred w (by simp)
-    | cons w₂ rest' =>
-      have hw : FreeGroup.IsReduced w := hred w (by simp)
-      have hrest : FreeGroup.IsReduced (w₂ :: rest').flatten :=
-        ih (fun x hx => hred x (by simp [hx])) (fun x hx => hne x (by simp [hx]))
-          (List.isChain_cons_cons.mp hchain).2
-      have hbd := (List.isChain_cons_cons.mp hchain).1
-      rw [List.flatten_cons, FreeGroup.IsReduced, List.isChain_append]
-      refine ⟨hw, hrest, fun a ha b hb => ?_⟩
-      have hb' : b ∈ w₂.head? := by
-        rw [List.flatten_cons, List.head?_append_of_ne_nil _ (hne w₂ (by simp))] at hb
-        exact hb
-      exact hbd a ha b hb'
+  | nil => simp [vec, ← FreeGroup.one_eq_mk]
+  | cons x L ih =>
+    rw [mk_cons, map_mul, sl_mul_00, sl_mul_10]
+    have : vec (x :: L) = act x (vec L) := rfl
+    rw [this, ← ih, iota_letter]
 
-def evalBlocks (k : ℕ) (x₀ : F2) (ps : List (Bool × F2)) : F2 :=
-  x₀ * (ps.map fun p => FreeGroup.mk (Wword p.1 k) * p.2).prod
+lemma iota_kap : (iota kap).1 = !![-1, -6; 0, -1] := by
+  unfold kap
+  rw [map_mul, map_mul, map_mul, map_inv, map_inv, iota_ga, iota_gb]
+  simp only [Matrix.SpecialLinearGroup.coe_mul, mA_val, mB_val, mAinv_val, mBinv_val]
+  simp
 
-def mkBlocks (k₁ k₂ : ℕ) : Bool → F2 → List (Bool × F2) → List (List (Fin 2 × Bool))
-  | ε, x, [] => [(FreeGroup.mk (Wword ε k₂) * x).toWord]
-  | ε, x, (ε', x') :: tl =>
-      (FreeGroup.mk (Wword ε k₂) * x * FreeGroup.mk (Wword ε' k₁)).toWord :: mkBlocks k₁ k₂ ε' x' tl
-
-def listMax : List ℕ → ℕ
-  | [] => 0
-  | a :: l => max a (listMax l)
-
-lemma le_listMax {l : List ℕ} {a : ℕ} (ha : a ∈ l) : a ≤ listMax l := by
-  induction l with
-  | nil => simp at ha
-  | cons b l ih =>
-    simp only [List.mem_cons] at ha
-    rcases ha with rfl | ha
-    · exact le_max_left _ _
-    · exact le_trans (ih ha) (le_max_right _ _)
-
-lemma evalBlocks_ne_one (x₀ : F2) (ps : List (Bool × F2)) (hps : ps ≠ [])
-    (hmid : ∀ i (hi : i + 1 < ps.length), (ps[i]'(by omega)).2 ∉ Subgroup.zpowers fw) :
-    ∃ K : ℕ, ∀ k ≥ K, evalBlocks k x₀ ps ≠ 1 := by
-  -- Bound the lengths of x₀ and all elements in ps
-  let M : ℕ := max x₀.toWord.length (listMax (ps.map (fun p => p.2.toWord.length)))
-  refine ⟨2 * (M + 3), fun k hk => ?_⟩
-  set k₁ := k / 2
-  set k₂ := k - k / 2
-  have hk12 : k₁ + k₂ = k := Nat.div_add_mod' k 2 |>.symm ▸ by omega
-  have h4k1 : M + 2 < 4 * k₁ := by omega
-  have h4k2 : M + 2 < 4 * k₂ := by omega
-  have hx0_lt : x₀.toWord.length < 4 * k₁ := by
-    have : x₀.toWord.length ≤ M := le_max_left _ _
-    omega
-  have hps_le : ∀ p ∈ ps, p.2.toWord.length ≤ M := by
-    intro p hp
-    exact le_trans (le_listMax (List.mem_map_of_mem (f := fun p : Bool × F2 => p.2.toWord.length) hp))
-      (le_max_right _ _)
-  -- Helper: Wword ε k splits as Wword ε k₁ * Wword ε k₂
-  have hW_split : ∀ ε : Bool, FreeGroup.mk (Wword ε k) =
-      FreeGroup.mk (Wword ε k₁) * FreeGroup.mk (Wword ε k₂) := by
-    intro ε
-    rw [mk_Wword, mk_Wword, mk_Wword, ← pow_add, hk12]
-  obtain ⟨⟨ε₁, x₁⟩, rest, rfl⟩ := List.exists_cons_of_ne_nil hps
-  let B₀ := (x₀ * FreeGroup.mk (Wword ε₁ k₁)).toWord
-  let Bs := B₀ :: mkBlocks k₁ k₂ ε₁ x₁ rest
-  have hprod_aux : ∀ (ε : Bool) (x : F2) (tl : List (Bool × F2)),
-      FreeGroup.mk (mkBlocks k₁ k₂ ε x tl).flatten =
-        FreeGroup.mk (Wword ε k₂) * x * (tl.map fun p => FreeGroup.mk (Wword p.1 k) * p.2).prod := by
-    intro ε x tl
-    induction tl generalizing ε x with
-    | nil =>
-      simp [mkBlocks, FreeGroup.mk_toWord]
-    | cons p tl ih =>
-      rcases p with ⟨ε', x'⟩
-      simp only [mkBlocks, List.flatten_cons, ← FreeGroup.mul_mk, FreeGroup.mk_toWord,
-        List.map_cons, List.prod_cons, ih]
-      rw [hW_split ε']
-      group
-  have hmk_eq : FreeGroup.mk Bs.flatten = evalBlocks k x₀ ((ε₁, x₁) :: rest) := by
-    simp only [Bs, B₀, List.flatten_cons, ← FreeGroup.mul_mk, FreeGroup.mk_toWord,
-      hprod_aux, evalBlocks, List.map_cons, List.prod_cons, hW_split ε₁]
-    group
-  have hblocks_ok : ∀ (ε : Bool) (x : F2) (tl : List (Bool × F2)),
-      x.toWord.length ≤ M →
-      (∀ p ∈ tl, p.2.toWord.length ≤ M) →
-      (tl ≠ [] → x ∉ Subgroup.zpowers fw) →
-      (∀ i (hi : i + 1 < tl.length), (tl[i]'(by omega)).2 ∉ Subgroup.zpowers fw) →
-      (∀ w ∈ mkBlocks k₁ k₂ ε x tl, FreeGroup.IsReduced w) ∧
-      (∀ w ∈ mkBlocks k₁ k₂ ε x tl, w ≠ []) ∧
-      (mkBlocks k₁ k₂ ε x tl).IsChain (fun w₁ w₂ =>
-        ∀ a ∈ w₁.getLast?, ∀ b ∈ w₂.head?, a.1 = b.1 → a.2 = b.2) ∧
-      (∀ w ∈ (mkBlocks k₁ k₂ ε x tl).head?, w.head? = (Lw ε).head?) := by
-    intro ε x tl hxM htlM hx_nmem htl_nmem
-    induction tl generalizing ε x with
-    | nil =>
-      have h1 := one_sided_right x ε k₂ (by omega)
-      refine ⟨?_, ?_, ?_, ?_⟩
-      · simp [mkBlocks, FreeGroup.isReduced_toWord]
-      · simp [mkBlocks, h1.1]
-      · simp [mkBlocks]
-      · simp [mkBlocks, h1.2]
-    | cons p tl ih =>
-      rcases p with ⟨ε', x'⟩
-      have hx_not : x ∉ Subgroup.zpowers fw := hx_nmem (by simp)
-      have hx'_M : x'.toWord.length ≤ M := htlM (ε', x') (by simp)
-      have htl_M' : ∀ q ∈ tl, q.2.toWord.length ≤ M := fun q hq => htlM q (by simp [hq])
-      have hx'_not : tl ≠ [] → x' ∉ Subgroup.zpowers fw := by
-        intro hne
-        have hlen : 0 + 1 < ((ε', x') :: tl).length := by
-          simp; exact List.length_pos_of_ne_nil hne
-        exact htl_nmem 0 hlen
-      have htl_not' : ∀ i (hi : i + 1 < tl.length), (tl[i]'(by omega)).2 ∉ Subgroup.zpowers fw := by
-        intro i hi
-        have hlen : (i + 1) + 1 < ((ε', x') :: tl).length := by simp; omega
-        exact htl_nmem (i + 1) hlen
-      obtain ⟨hih_red, hih_ne, hih_ch, hih_hd⟩ := ih ε' x' hx'_M htl_M' hx'_not htl_not'
-      have h2 := two_sided_block x hx_not ε ε' k₂ k₁ (by omega) (by omega)
-      refine ⟨?_, ?_, ?_, ?_⟩
-      · intro w hw
-        simp only [mkBlocks, List.mem_cons] at hw
-        rcases hw with rfl | hw
-        · exact FreeGroup.isReduced_toWord
-        · exact hih_red w hw
-      · intro w hw
-        simp only [mkBlocks, List.mem_cons] at hw
-        rcases hw with rfl | hw
-        · exact h2.1
-        · exact hih_ne w hw
-      · simp only [mkBlocks]
-        cases hmb : mkBlocks k₁ k₂ ε' x' tl with
-        | nil => simp
-        | cons w₂ ws =>
-          rw [List.isChain_cons_cons]
-          refine ⟨?_, hmb ▸ hih_ch⟩
-          intro a ha b hb
-          rw [h2.2.2] at ha
-          have hw2_hd : w₂.head? = (Lw ε').head? := hih_hd w₂ (by simp [hmb])
-          rw [hw2_hd] at hb
-          exact (isCyclicallyReduced_Lw ε').2 a ha b hb
-      · simp [mkBlocks, h2.2.1]
-  have hB0 := one_sided_left x₀ ε₁ k₁ hx0_lt
-  obtain ⟨hmb_red, hmb_ne, hmb_ch, hmb_hd⟩ := hblocks_ok ε₁ x₁ rest
-    (hps_le (ε₁, x₁) (by simp))
-    (fun p hp => hps_le p (by simp [hp]))
-    (fun hne => hmid 0 (by simp; exact List.length_pos_of_ne_nil hne))
-    (fun i hi => hmid (i + 1) (by simp; omega))
-  have hBs_red : FreeGroup.IsReduced Bs.flatten := by
-    apply isReduced_flatten_of_chain
-    · intro w hw
-      simp only [Bs, List.mem_cons] at hw
-      rcases hw with rfl | hw
-      · exact FreeGroup.isReduced_toWord
-      · exact hmb_red w hw
-    · intro w hw
-      simp only [Bs, List.mem_cons] at hw
-      rcases hw with rfl | hw
-      · exact hB0.1
-      · exact hmb_ne w hw
-    · simp only [Bs]
-      cases hmb : mkBlocks k₁ k₂ ε₁ x₁ rest with
-      | nil => simp
-      | cons w₂ ws =>
-        rw [List.isChain_cons_cons]
-        refine ⟨?_, hmb ▸ hmb_ch⟩
-        intro a ha b hb
-        rw [hB0.2] at ha
-        have hw2_hd : w₂.head? = (Lw ε₁).head? := hmb_hd w₂ (by simp [hmb])
-        rw [hw2_hd] at hb
-        exact (isCyclicallyReduced_Lw ε₁).2 a ha b hb
-  have hBs_ne : Bs.flatten ≠ [] := by
-    simp only [Bs, List.flatten_cons]
-    intro h
-    exact hB0.1 (List.append_eq_nil_iff.mp h).1
-  intro heq
-  rw [← hmk_eq] at heq
-  have := congr_arg FreeGroup.toWord heq
-  rw [FreeGroup.toWord_mk, hBs_red.reduce_eq, FreeGroup.toWord_one] at this
-  exact hBs_ne this
-
-/-! ### Section 3: Baumslag homomorphisms `φ_k : S2 →* F2` -/
-
-def sa : S2 := PresentedGroup.of (Sum.inl (0 : Fin 2))
-def sb : S2 := PresentedGroup.of (Sum.inr (0 : Fin 2))
-def sc : S2 := PresentedGroup.of (Sum.inl (1 : Fin 2))
-def sd : S2 := PresentedGroup.of (Sum.inr (1 : Fin 2))
-
-lemma S2_rel : sa * sb * sa⁻¹ * sb⁻¹ * (sc * sd * sc⁻¹ * sd⁻¹) = 1 := by
-  have hmem : (List.ofFn fun i : Fin 2 =>
-      FreeGroup.of (Sum.inl i) * FreeGroup.of (Sum.inr i) *
-        (FreeGroup.of (Sum.inl i))⁻¹ * (FreeGroup.of (Sum.inr i))⁻¹).prod ∈ surfaceRelator 2 := rfl
-  have hq : PresentedGroup.mk (surfaceRelator 2)
-      (List.ofFn fun i : Fin 2 =>
-        FreeGroup.of (Sum.inl i) * FreeGroup.of (Sum.inr i) *
-          (FreeGroup.of (Sum.inl i))⁻¹ * (FreeGroup.of (Sum.inr i))⁻¹).prod = 1 :=
-    PresentedGroup.one_of_mem hmem
-  simpa [sa, sb, sc, sd, List.ofFn_succ, PresentedGroup.of, mul_assoc] using hq
-
-def phi2 (k : ℕ) : S2 →* F2 :=
-  PresentedGroup.toGroup (rels := surfaceRelator 2)
-    (f := fun s => match s with
-      | Sum.inl 0 => fa
-      | Sum.inr 0 => fb
-      | Sum.inl 1 => fw ^ k * fb * (fw ^ k)⁻¹
-      | Sum.inr 1 => fw ^ k * fa * (fw ^ k)⁻¹)
-    (by
-      intro r hr
-      simp only [surfaceRelator, Set.mem_singleton_iff] at hr
-      subst hr
-      simp only [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one,
-        map_mul, map_inv, FreeGroup.lift_apply_of, Fin.succ_zero_eq_one]
-      have hcomm : (fw ^ k * fb * (fw ^ k)⁻¹) * (fw ^ k * fa * (fw ^ k)⁻¹) *
-          (fw ^ k * fb * (fw ^ k)⁻¹)⁻¹ * (fw ^ k * fa * (fw ^ k)⁻¹)⁻¹ =
-          fw ^ k * fw⁻¹ * (fw ^ k)⁻¹ := by
-        simp only [fw]; group
-      rw [hcomm]
-      have h1 : fa * fb * fa⁻¹ * fb⁻¹ = fw := rfl
-      rw [h1]
-      group)
-
-@[simp] lemma phi2_sa (k : ℕ) : phi2 k sa = fa := by simp [phi2, sa]
-@[simp] lemma phi2_sb (k : ℕ) : phi2 k sb = fb := by simp [phi2, sb]
-@[simp] lemma phi2_sc (k : ℕ) : phi2 k sc = fw ^ k * fb * (fw ^ k)⁻¹ := by simp [phi2, sc]
-@[simp] lemma phi2_sd (k : ℕ) : phi2 k sd = fw ^ k * fa * (fw ^ k)⁻¹ := by simp [phi2, sd]
-
-def iota1 : F2 →* S2 :=
-  FreeGroup.lift fun i : Fin 2 => match i with | 0 => sa | 1 => sb
-
-def iota2 : F2 →* S2 :=
-  FreeGroup.lift fun i : Fin 2 => match i with | 0 => sd | 1 => sc
-
-lemma iota1_fw : iota1 fw = sa * sb * sa⁻¹ * sb⁻¹ := by
-  simp [iota1, fw, fa, fb]
-
-lemma iota2_fw : iota2 fw = sd * sc * sd⁻¹ * sc⁻¹ := by
-  simp [iota2, fw, fa, fb]
-
-lemma iota1_eq_iota2_fw : iota1 fw = iota2 fw := by
-  rw [iota1_fw, iota2_fw]
-  have h := S2_rel
-  calc sa * sb * sa⁻¹ * sb⁻¹
-      = (sa * sb * sa⁻¹ * sb⁻¹ * (sc * sd * sc⁻¹ * sd⁻¹)) * (sd * sc * sd⁻¹ * sc⁻¹) := by group
-    _ = 1 * (sd * sc * sd⁻¹ * sc⁻¹) := by rw [h]
-    _ = sd * sc * sd⁻¹ * sc⁻¹ := one_mul _
-
-lemma iota1_eq_iota2_of_mem_zpowers {u : F2} (hu : u ∈ Subgroup.zpowers fw) :
-    iota1 u = iota2 u := by
-  obtain ⟨m, rfl⟩ := hu
-  simp [map_zpow, iota1_eq_iota2_fw]
-
-lemma phi2_iota1 (k : ℕ) (u : F2) : phi2 k (iota1 u) = u := by
-  have h : (phi2 k).comp iota1 = MonoidHom.id F2 := by
-    apply FreeGroup.ext_hom
-    intro i; fin_cases i <;> simp [iota1, fa, fb]
-  exact DFunLike.congr_fun h u
-
-lemma phi2_iota2 (k : ℕ) (u : F2) : phi2 k (iota2 u) = fw ^ k * u * (fw ^ k)⁻¹ := by
-  let conj : F2 →* F2 :=
-    { toFun := fun u => fw ^ k * u * (fw ^ k)⁻¹
-      map_one' := by group
-      map_mul' := fun x y => by group }
-  have h : (phi2 k).comp iota2 = conj := by
-    apply FreeGroup.ext_hom
-    intro i; fin_cases i <;> simp [iota2, conj, fa, fb]
-  exact DFunLike.congr_fun h u
-
-def evalAlt (L : List (Bool × F2)) : S2 :=
-  (L.map fun p => if p.1 then iota2 p.2 else iota1 p.2).prod
-
-lemma exists_evalAlt (s : S2) : ∃ L : List (Bool × F2), evalAlt L = s := by
-  obtain ⟨w, rfl⟩ := PresentedGroup.mk_surjective (surfaceRelator 2) s
-  have hgen : ∀ g : Fin 2 ⊕ Fin 2, ∃ L : List (Bool × F2), evalAlt L = PresentedGroup.of g := by
-    intro g
-    rcases g with i | i <;> fin_cases i
-    · exact ⟨[(false, fa)], by simp [evalAlt, iota1, fa, sa, PresentedGroup.of]⟩
-    · exact ⟨[(true, fb)], by simp [evalAlt, iota2, fb, sc, PresentedGroup.of]⟩
-    · exact ⟨[(false, fb)], by simp [evalAlt, iota1, fb, sb, PresentedGroup.of]⟩
-    · exact ⟨[(true, fa)], by simp [evalAlt, iota2, fa, sd, PresentedGroup.of]⟩
-  have hinv : ∀ M : List (Bool × F2),
-      evalAlt (M.reverse.map fun p => (p.1, p.2⁻¹)) = (evalAlt M)⁻¹ := by
-    intro M
-    induction M with
-    | nil => simp [evalAlt]
-    | cons p M ih =>
-      simp only [evalAlt, List.reverse_cons, List.map_append, List.map_cons, List.map_nil,
-        List.prod_append, List.prod_cons, List.prod_nil, mul_one] at ih ⊢
-      rw [ih]
-      cases p.1 <;> simp [mul_inv_rev]
-  refine FreeGroup.induction_on w ?_ ?_ ?_ ?_
-  · exact ⟨[], by simp [evalAlt]⟩
-  · intro g; exact hgen g
-  · intro g _
-    obtain ⟨L, hL⟩ := hgen g
-    exact ⟨L.reverse.map fun p => (p.1, p.2⁻¹), by rw [hinv, hL, map_inv]; rfl⟩
-  · rintro g₁ g₂ ⟨L₁, hL₁⟩ ⟨L₂, hL₂⟩
-    exact ⟨L₁ ++ L₂, by rw [map_mul, ← hL₁, ← hL₂]; simp [evalAlt]⟩
-
-lemma reduce_alt (L : List (Bool × F2)) :
-    (∃ u : F2, evalAlt L = iota1 u) ∨
-    (∃ v : F2, evalAlt L = iota2 v) ∨
-    (∃ L' : List (Bool × F2), evalAlt L' = evalAlt L ∧ 2 ≤ L'.length ∧
-      L'.IsChain (fun p q => p.1 ≠ q.1) ∧ ∀ p ∈ L', p.2 ∉ Subgroup.zpowers fw) := by
-  induction hn : L.length using Nat.strong_induction_on generalizing L with
-  | _ n ih =>
-    match L with
-    | [] => exact Or.inl ⟨1, by simp [evalAlt]⟩
-    | [(false, u)] => exact Or.inl ⟨u, by simp [evalAlt]⟩
-    | [(true, v)] => exact Or.inr (Or.inl ⟨v, by simp [evalAlt]⟩)
-    | p :: q :: rest =>
-      by_cases hmem : ∃ r ∈ p :: q :: rest, r.2 ∈ Subgroup.zpowers fw
-      · -- Split at an element in zpowers fw and merge it with a neighbor
-        obtain ⟨r, hr_mem, hr_zp⟩ := hmem
-        obtain ⟨pre, suf, hsplit⟩ := List.append_of_mem hr_mem
-        cases pre with
-        | nil =>
-          -- r is the first element; suf must be nonempty since length ≥ 2
-          cases suf with
-          | nil => simp at hsplit
-          | cons s suf' =>
-            let L₁ := (s.1, r.2 * s.2) :: suf'
-            have heval : evalAlt L₁ = evalAlt (p :: q :: rest) := by
-              rw [hsplit]
-              simp only [L₁, evalAlt, List.nil_append, List.map_cons, List.prod_cons]
-              cases r.1 <;> cases s.1 <;>
-                simp [map_mul, iota1_eq_iota2_of_mem_zpowers hr_zp, mul_assoc]
-            have hlen : L₁.length < n := by
-              have := congr_arg List.length hsplit
-              simp [L₁, hn] at this ⊢; omega
-            rcases ih L₁.length hlen L₁ rfl with h1 | h2 | ⟨L', h1, h2, h3, h4⟩
-            · exact Or.inl (heval ▸ h1)
-            · exact Or.inr (Or.inl (heval ▸ h2))
-            · exact Or.inr (Or.inr ⟨L', h1.trans heval, h2, h3, h4⟩)
-        | cons a pre' =>
-          -- r has a predecessor (last element of a :: pre')
-          let b := (a :: pre').getLast (by simp)
-          let init := (a :: pre').dropLast
-          have hpre : a :: pre' = init ++ [b] := (List.dropLast_append_getLast (by simp)).symm
-          let L₁ := init ++ (b.1, b.2 * r.2) :: suf
-          have heval : evalAlt L₁ = evalAlt (p :: q :: rest) := by
-            rw [hsplit, hpre]
-            simp only [L₁, evalAlt, List.map_append, List.map_cons, List.map_nil,
-              List.prod_append, List.prod_cons, List.prod_nil, mul_one, mul_assoc]
-            congr 1
-            cases b.1 <;> cases r.1 <;>
-              simp [map_mul, iota1_eq_iota2_of_mem_zpowers hr_zp, mul_assoc]
-          have hlen : L₁.length < n := by
-            have h1 := congr_arg List.length hsplit
-            have h2 := congr_arg List.length hpre
-            simp [L₁, hn] at h1 h2 ⊢; omega
-          rcases ih L₁.length hlen L₁ rfl with h1 | h2 | ⟨L', h1, h2, h3, h4⟩
-          · exact Or.inl (heval ▸ h1)
-          · exact Or.inr (Or.inl (heval ▸ h2))
-          · exact Or.inr (Or.inr ⟨L', h1.trans heval, h2, h3, h4⟩)
-      · push_neg at hmem
-        by_cases hch : (p :: q :: rest).IsChain (fun x y => x.1 ≠ y.1)
-        · exact Or.inr (Or.inr ⟨p :: q :: rest, rfl, by simp, hch, hmem⟩)
-        · -- Not alternating: find two adjacent elements with same Bool and merge them
-          have hpair : ∃ pre x y suf, p :: q :: rest = pre ++ x :: y :: suf ∧ x.1 = y.1 := by
-            rw [List.isChain_iff_forall_rel_of_append_cons_cons] at hch
-            push_neg at hch
-            obtain ⟨x, y, pre, suf, heq, hxy⟩ := hch
-            exact ⟨pre, x, y, suf, heq, hxy⟩
-          obtain ⟨pre, x, y, suf, hsplit, hxy⟩ := hpair
-          let L₁ := pre ++ (x.1, x.2 * y.2) :: suf
-          have heval : evalAlt L₁ = evalAlt (p :: q :: rest) := by
-            rw [hsplit]
-            simp only [L₁, evalAlt, List.map_append, List.map_cons, List.prod_append,
-              List.prod_cons]
-            congr 1
-            rw [← hxy]
-            cases x.1 <;> simp [map_mul, mul_assoc]
-          have hlen : L₁.length < n := by
-            have := congr_arg List.length hsplit
-            simp [L₁, hn] at this ⊢; omega
-          rcases ih L₁.length hlen L₁ rfl with h1 | h2 | ⟨L', h1, h2, h3, h4⟩
-          · exact Or.inl (heval ▸ h1)
-          · exact Or.inr (Or.inl (heval ▸ h2))
-          · exact Or.inr (Or.inr ⟨L', h1.trans heval, h2, h3, h4⟩)
-
-def altToBlocks : List (Bool × F2) → F2 × List (Bool × F2)
-  | [] => (1, [])
-  | [(false, u)] => (u, [])
-  | [(true, u)] => (1, [(true, u), (false, 1)])
-  | (false, u) :: (true, v) :: rest =>
-      let (x₀, ps) := altToBlocks rest
-      (u, (true, v) :: (false, x₀) :: ps)
-  | (true, u) :: rest =>
-      let (x₀, ps) := altToBlocks rest
-      (1, (true, u) :: (false, x₀) :: ps)
-  | (false, u) :: (false, v) :: rest =>
-      let (x₀, ps) := altToBlocks ((false, v) :: rest)
-      (u * x₀, ps)
-
-lemma phi2_evalAlt_eq_evalBlocks (k : ℕ) (L : List (Bool × F2))
-    (hch : L.IsChain (fun p q => p.1 ≠ q.1)) :
-    phi2 k (evalAlt L) = evalBlocks k (altToBlocks L).1 (altToBlocks L).2 := by
-  induction hn : L.length using Nat.strong_induction_on generalizing L with
-  | _ n ih =>
-    match L with
-    | [] => simp [evalAlt, altToBlocks, evalBlocks]
-    | [(false, u)] => simp [evalAlt, altToBlocks, evalBlocks, phi2_iota1]
-    | [(true, u)] =>
-      simp [evalAlt, altToBlocks, evalBlocks, phi2_iota2, mk_Wword, mul_assoc]
-    | (false, u) :: (false, v) :: rest =>
-      exfalso; exact (List.isChain_cons_cons.mp hch).1 rfl
-    | (false, u) :: (true, v) :: rest =>
-      have hch' : rest.IsChain (fun p q => p.1 ≠ q.1) := hch.tail.tail
-      have hih := ih rest.length (by simp [← hn]) rest hch' rfl
-      simp only [evalAlt, List.map_cons, List.prod_cons, map_mul, Bool.false_eq_true, ↓reduceIte,
-        phi2_iota1, phi2_iota2] at hih ⊢
-      rw [hih]
-      simp only [altToBlocks, evalBlocks, List.map_cons, List.prod_cons, mk_Wword,
-        ↓reduceIte, Bool.false_eq_true, inv_pow, mul_assoc]
-    | (true, u) :: (false, v) :: rest =>
-      have hch' : ((false, v) :: rest).IsChain (fun p q => p.1 ≠ q.1) := hch.tail
-      have hih := ih ((false, v) :: rest).length (by simp [← hn]) ((false, v) :: rest) hch' rfl
-      simp only [evalAlt, List.map_cons, List.prod_cons, map_mul, Bool.false_eq_true, ↓reduceIte,
-        phi2_iota2] at hih ⊢
-      rw [hih]
-      simp only [altToBlocks, evalBlocks, List.map_cons, List.prod_cons, mk_Wword,
-        ↓reduceIte, Bool.false_eq_true, inv_pow, one_mul, mul_assoc]
-    | (true, u) :: (true, v) :: rest =>
-      exfalso; exact (List.isChain_cons_cons.mp hch).1 rfl
-
-lemma altToBlocks_props (L : List (Bool × F2))
-    (hch : L.IsChain (fun p q => p.1 ≠ q.1))
-    (hmem : ∀ p ∈ L, p.2 ∉ Subgroup.zpowers fw) :
-    (2 ≤ L.length → (altToBlocks L).2 ≠ []) ∧
-    (L ≠ [] → L.head?.map Prod.fst = some false → (altToBlocks L).1 ∉ Subgroup.zpowers fw) ∧
-    (∀ i (hi : i + 1 < (altToBlocks L).2.length),
-      ((altToBlocks L).2[i]'(by omega)).2 ∉ Subgroup.zpowers fw) := by
-  induction hn : L.length using Nat.strong_induction_on generalizing L with
-  | _ n ih =>
-    match L with
-    | [] => simp [← hn, altToBlocks]
-    | [(false, u)] =>
-      refine ⟨by simp [← hn], fun _ _ => hmem (false, u) (by simp), by simp [altToBlocks]⟩
-    | [(true, u)] =>
-      refine ⟨by simp [← hn], by simp, ?_⟩
-      intro i hi
-      simp only [altToBlocks, List.length_cons, List.length_nil] at hi ⊢
-      have hi0 : i = 0 := by omega
-      subst hi0
-      exact hmem (true, u) (by simp)
-    | (false, u) :: (false, v) :: rest =>
-      exfalso; exact (List.isChain_cons_cons.mp hch).1 rfl
-    | (true, u) :: (true, v) :: rest =>
-      exfalso; exact (List.isChain_cons_cons.mp hch).1 rfl
-    | (false, u) :: (true, v) :: rest =>
-      have hch' : rest.IsChain (fun p q => p.1 ≠ q.1) := hch.tail.tail
-      have hmem' : ∀ p ∈ rest, p.2 ∉ Subgroup.zpowers fw := fun p hp => hmem p (by simp [hp])
-      obtain ⟨_, hih_hd, hih_mid⟩ := ih rest.length (by simp [← hn]) rest hch' hmem' rfl
-      refine ⟨by simp [altToBlocks], fun _ _ => hmem (false, u) (by simp), ?_⟩
-      intro i hi
-      simp only [altToBlocks] at hi ⊢
-      rcases i with _ | _ | i
-      · exact hmem (true, v) (by simp)
-      · -- index 1 is (false, x₀) where x₀ = (altToBlocks rest).1
-        -- Since i + 1 < length, ps = (altToBlocks rest).2 is nonempty, so rest ≠ []!
-        have hrest_ne : rest ≠ [] := by
-          intro h; subst h; simp [altToBlocks] at hi
-        have hrest_hd : rest.head?.map Prod.fst = some false := by
-          obtain ⟨⟨b, w⟩, rest', rfl⟩ := List.exists_cons_of_ne_nil hrest_ne
-          have hne := (List.isChain_cons_cons.mp (List.isChain_cons_cons.mp hch).2).1
-          cases b
-          · rfl
-          · exfalso; exact hne rfl
-        exact hih_hd hrest_ne hrest_hd
-      · exact hih_mid i (by simp at hi; omega)
-    | (true, u) :: (false, v) :: rest =>
-      have hch' : ((false, v) :: rest).IsChain (fun p q => p.1 ≠ q.1) :=
-        (List.isChain_cons_cons.mp hch).2
-      have hmem' : ∀ p ∈ (false, v) :: rest, p.2 ∉ Subgroup.zpowers fw :=
-        fun p hp => hmem p (by simp [hp])
-      obtain ⟨_, hih_hd, hih_mid⟩ :=
-        ih ((false, v) :: rest).length (by simp [← hn]) ((false, v) :: rest) hch' hmem' rfl
-      refine ⟨by simp [altToBlocks], by simp, ?_⟩
-      intro i hi
-      simp only [altToBlocks] at hi ⊢
-      rcases i with _ | _ | i
-      · exact hmem (true, u) (by simp)
-      · exact hih_hd (by simp) rfl
-      · exact hih_mid i (by simp at hi; omega)
-
-lemma baumslag_S2_single (s : S2) (hs : s ≠ 1) : ∃ K : ℕ, ∀ k ≥ K, phi2 k s ≠ 1 := by
-  obtain ⟨L, rfl⟩ := exists_evalAlt s
-  rcases reduce_alt L with ⟨u, heq⟩ | ⟨v, heq⟩ | ⟨L', heq, hlen, hch, hmem⟩
-  · refine ⟨0, fun k _ => ?_⟩
-    rw [heq, phi2_iota1]
-    intro hu; subst hu; exact hs (by simp [heq])
-  · refine ⟨0, fun k _ => ?_⟩
-    rw [heq, phi2_iota2]
-    intro hv
-    have hv1 : v = 1 := by
-      have := congr_arg (fun x => (fw ^ k)⁻¹ * x * fw ^ k) hv
-      simpa [mul_assoc] using this
-    subst hv1; exact hs (by simp [heq])
-  · rw [← heq]
-    obtain ⟨hne, _, hmid⟩ := altToBlocks_props L' hch hmem
-    obtain ⟨K, hK⟩ := evalBlocks_ne_one (altToBlocks L').1 (altToBlocks L').2 (hne hlen) hmid
-    refine ⟨K, fun k hk => ?_⟩
-    rw [phi2_evalAlt_eq_evalBlocks k L' hch]
-    exact hK k hk
-
-lemma baumslag_S2 (Y : Finset S2) : ∃ k : ℕ, ∀ y ∈ Y, y ≠ 1 → phi2 k y ≠ 1 := by
-  classical
-  have h : ∀ y : S2, ∃ K : ℕ, y ≠ 1 → ∀ k ≥ K, phi2 k y ≠ 1 := by
-    intro y
-    by_cases hy : y = 1
-    · exact ⟨0, fun h => absurd hy h⟩
-    · obtain ⟨K, hK⟩ := baumslag_S2_single y hy
-      exact ⟨K, fun _ => hK⟩
-  choose K hK using h
-  refine ⟨Y.sup K, fun y hy hne => hK y hne _ (Finset.le_sup hy)⟩
-
-/-! ### Section 4: Explicit isomorphism `ker ρ ≃* FreeGroup (Fin g)` -/
-
-section KerIso
-
-variable (m : ℕ) [NeZero m]
-
-def rho : F2 →* Multiplicative (ZMod m) :=
-  FreeGroup.lift fun i : Fin 2 =>
-    match i with
-    | 0 => Multiplicative.ofAdd (1 : ZMod m)
-    | 1 => 1
-
-@[simp] lemma rho_fa : rho m fa = Multiplicative.ofAdd (1 : ZMod m) := by simp [rho, fa]
-@[simp] lemma rho_fb : rho m fb = 1 := by simp [rho, fb]
-@[simp] lemma rho_fw : rho m fw = 1 := by simp [fw]
-
-def alphaF : FreeGroup (Fin (m + 1)) →* F2 :=
-  FreeGroup.lift fun j : Fin (m + 1) =>
-    if j.val = 0 then fa ^ m
-    else fa ^ (j.val - 1) * fb * (fa ^ (j.val - 1))⁻¹
-
-lemma rho_alphaF (z : FreeGroup (Fin (m + 1))) : rho m (alphaF m z) = 1 := by
-  have h : (rho m).comp (alphaF m) = 1 := by
-    apply FreeGroup.ext_hom
-    intro j
-    simp only [MonoidHom.comp_apply, alphaF, FreeGroup.lift_apply_of, MonoidHom.one_apply]
-    split_ifs
-    · rw [map_pow, rho_fa]
-      change Multiplicative.ofAdd ((m : ℕ) • (1 : ZMod m)) = 1
-      simp
-    · simp
-  exact DFunLike.congr_fun h z
-
-def phiF : F2 →* Wreath (FreeGroup (Fin (m + 1))) m :=
-  FreeGroup.lift fun i : Fin 2 =>
-    match i with
-    | 0 => ⟨fun j => if j.val = m - 1 then FreeGroup.of ⟨0, Nat.zero_lt_succ m⟩ else 1, 1⟩
-    | 1 => ⟨fun j => FreeGroup.of ⟨j.val + 1, Nat.succ_lt_succ (ZMod.val_lt j)⟩, 0⟩
-
-lemma phiF_shift (y : F2) :
-    Multiplicative.ofAdd (phiF m y).shift = rho m y := by
-  have h : (Wreath.shiftHom).comp (phiF m) = rho m := by
-    apply FreeGroup.ext_hom
-    intro i; fin_cases i <;> rfl
-  exact DFunLike.congr_fun h y
-
-lemma val_add_one_zmod (j : ZMod m) :
-    (j + 1).val = if j.val = m - 1 then 0 else j.val + 1 := by
-  have hm : 0 < m := NeZero.pos m
-  have hj : j.val < m := ZMod.val_lt j
-  have h1 : (j + 1).val = (j.val + (1 : ZMod m).val) % m := ZMod.val_add j 1
-  by_cases hm1 : m = 1
-  · subst hm1
-    have hj0 : j.val = 0 := Nat.lt_one_iff.mp hj
-    have hj1 : (j + 1).val = 0 := Nat.lt_one_iff.mp (ZMod.val_lt _)
-    simp [hj0, hj1]
-  · haveI : Fact (1 < m) := ⟨by omega⟩
-    have h1v : (1 : ZMod m).val = 1 := ZMod.val_one m
-    rw [h1v] at h1
-    split_ifs with hlast
-    · rw [h1, hlast, Nat.sub_add_cancel hm, Nat.mod_self]
-    · rw [h1, Nat.mod_eq_of_lt (by omega)]
-
-lemma alphaF_phiF_invariant (y : F2) :
-    ∀ j : ZMod m,
-      alphaF m ((phiF m y).fn j) =
-        fa ^ j.val * y * (fa ^ (j + (phiF m y).shift).val)⁻¹ := by
-  have hgen : ∀ i : Fin 2, ∀ j : ZMod m,
-      alphaF m ((phiF m (FreeGroup.of i)).fn j) =
-        fa ^ j.val * FreeGroup.of i * (fa ^ (j + (phiF m (FreeGroup.of i)).shift).val)⁻¹ := by
-    intro i j
-    fin_cases i
-    · dsimp only
-      change alphaF m ((phiF m fa).fn j) = fa ^ j.val * fa * (fa ^ (j + (phiF m fa).shift).val)⁻¹
-      simp only [phiF, fa, FreeGroup.lift_apply_of]
-      rw [val_add_one_zmod]
-      split_ifs with hlast
-      · simp only [alphaF, FreeGroup.lift_apply_of, ↓reduceIte, pow_zero, inv_one, mul_one]
-        rw [← pow_succ, hlast, Nat.sub_add_cancel (NeZero.pos m)]
-        rfl
-      · simp only [map_one, pow_succ]
-        group
-    · dsimp only
-      change alphaF m ((phiF m fb).fn j) = fa ^ j.val * fb * (fa ^ (j + (phiF m fb).shift).val)⁻¹
-      simp [phiF, fb, alphaF]
-  refine FreeGroup.induction_on y ?_ hgen ?_ ?_
-  · intro j; simp [map_one]
-  · intro i _ j
-    rw [map_inv, Wreath.inv_fn, map_inv, hgen i (j - (phiF m (FreeGroup.of i)).shift),
-      Wreath.inv_shift]
-    have hsub : j - (phiF m (FreeGroup.of i)).shift + (phiF m (FreeGroup.of i)).shift = j :=
-      sub_add_cancel _ _
-    rw [hsub, ← sub_eq_add_neg]
-    group
-  · intro g₁ g₂ ih₁ ih₂ j
-    rw [map_mul, Wreath.mul_fn, map_mul, ih₁ j, ih₂ (j + (phiF m g₁).shift),
-      Wreath.mul_shift, ← add_assoc]
-    group
-
-def betaF : (rho m).ker →* FreeGroup (Fin (m + 1)) where
-  toFun y := (phiF m y.1).fn 0
-  map_one' := by simp
-  map_mul' x y := by
-    have hx : (phiF m x.1).shift = 0 := by
-      have := phiF_shift m x.1
-      rw [x.2] at this
-      exact Multiplicative.ofAdd.injective this
-    simp [hx]
-
-lemma alphaF_betaF (y : (rho m).ker) : alphaF m (betaF m y) = y.1 := by
-  have hy : (phiF m y.1).shift = 0 := by
-    have := phiF_shift m y.1
-    rw [y.2] at this
-    exact Multiplicative.ofAdd.injective this
-  have h := alphaF_phiF_invariant m y.1 0
-  simp [betaF, hy] at h
-  exact h
-
-lemma betaF_injective : Function.Injective (betaF m) := by
-  intro x y h
-  ext
-  rw [← alphaF_betaF m x, ← alphaF_betaF m y, h]
-
-lemma phiF_fa_pow (r : ℕ) (hr : r < m) :
-    (phiF m (fa ^ r)).fn 0 = 1 ∧ (phiF m (fa ^ r)).shift = (r : ZMod m) := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    obtain ⟨h1, h2⟩ := ih (by omega)
-    rw [pow_succ, map_mul, Wreath.mul_fn, Wreath.mul_shift, h1, h2, one_mul, zero_add]
-    have hrval : (r : ZMod m).val = r := ZMod.val_natCast_of_lt (by omega)
-    constructor
-    · simp only [phiF, fa, FreeGroup.lift_apply_of, hrval]
-      rw [if_neg (by omega)]
-    · simp [phiF, fa]
-
-lemma betaF_alphaF (z : FreeGroup (Fin (m + 1))) :
-    betaF m ⟨alphaF m z, rho_alphaF m z⟩ = z := by
-  let α' : FreeGroup (Fin (m + 1)) →* (rho m).ker :=
-    (alphaF m).codRestrict (rho m).ker (rho_alphaF m)
-  have h : (betaF m).comp α' = MonoidHom.id _ := by
-    apply FreeGroup.ext_hom
-    intro j
-    change (phiF m (alphaF m (FreeGroup.of j))).fn 0 = FreeGroup.of j
-    by_cases hj0 : j.val = 0
-    · have hj_eq : j = ⟨0, Nat.zero_lt_succ m⟩ := Fin.ext hj0
-      subst hj_eq
-      simp only [alphaF, FreeGroup.lift_apply_of, ↓reduceIte]
-      have hpow : fa ^ m = fa ^ (m - 1) * fa := by
-        rw [← pow_succ, Nat.sub_add_cancel (NeZero.pos m)]
-      rw [hpow, map_mul, Wreath.mul_fn]
-      obtain ⟨h1, h2⟩ := phiF_fa_pow m (m - 1) (Nat.sub_lt (NeZero.pos m) (by omega))
-      rw [h1, h2, one_mul, zero_add]
-      have hval : ((m - 1 : ℕ) : ZMod m).val = m - 1 :=
-        ZMod.val_natCast_of_lt (Nat.sub_lt (NeZero.pos m) (by omega))
-      simp [phiF, fa, hval]
-    · simp only [alphaF, FreeGroup.lift_apply_of, hj0, ↓reduceIte]
-      set r := j.val - 1
-      have hr : r < m := by omega
-      obtain ⟨h1, h2⟩ := phiF_fa_pow m r hr
-      have hval : (r : ZMod m).val = r := ZMod.val_natCast_of_lt hr
-      rw [map_mul, map_mul, map_inv, Wreath.mul_fn, Wreath.mul_fn, Wreath.mul_shift,
-        Wreath.inv_fn, h1, h2, one_mul, zero_add]
-      have hfb_shift : (phiF m fb).shift = 0 := by simp [phiF, fb]
-      rw [hfb_shift, add_zero, zero_add, sub_self, h1, inv_one, mul_one]
-      simp only [phiF, fb, FreeGroup.lift_apply_of, hval]
-      congr 1; apply Fin.ext; simp [r]; omega
-  exact DFunLike.congr_fun h z
-
-end KerIso
-
-/-! ### Section 5: Embedding `SurfaceGroup (m + 1) →* S2` -/
-
-lemma presentedGroup_ext_hom {α G : Type*} [Group G] {rels : Set (FreeGroup α)}
-    {f g : PresentedGroup rels →* G}
-    (h : ∀ x, f (PresentedGroup.of x) = g (PresentedGroup.of x)) : f = g := by
-  have hcomp : f.comp (PresentedGroup.mk rels) = g.comp (PresentedGroup.mk rels) :=
-    FreeGroup.ext_hom _ _ h
-  apply MonoidHom.ext
-  intro y
-  obtain ⟨w, rfl⟩ := PresentedGroup.mk_surjective rels y
-  exact DFunLike.congr_fun hcomp w
-
-lemma list_ofFn_prod_last {G : Type*} [Monoid G] (f : ℕ → G) (m : ℕ) (hm : 0 < m) :
-    (List.ofFn fun k : Fin m => f k.val).prod =
-      (List.ofFn fun k : Fin (m - 1) => f k.val).prod * f (m - 1) := by
-  cases m with
-  | zero => omega
-  | succ m' =>
-    rw [List.ofFn_succ', List.prod_concat]
-    simp
-
-section SurfaceEmbed
-
-variable (m : ℕ) [NeZero m]
-
-def sC (i : ZMod m) : S2 := sa ^ i.val * sc * (sa ^ i.val)⁻¹
-def sD (i : ZMod m) : S2 := sa ^ i.val * sd * (sa ^ (i + 1).val)⁻¹
-def sB (i : ZMod m) : S2 := sa ^ i.val * sb * (sa ^ i.val)⁻¹
-def sA : S2 := sa ^ m
-
-lemma S2_rel_conj (i : ZMod m) :
-    (if i.val = m - 1 then sA m * sB m 0 * (sA m)⁻¹ else sB m (i + 1)) *
-      (sB m i)⁻¹ * (sC m i * sD m i * (sC m (i + 1))⁻¹ * (sD m i)⁻¹) = 1 := by
-  have hconj : sa ^ i.val * (sa * sb * sa⁻¹ * sb⁻¹ * (sc * sd * sc⁻¹ * sd⁻¹)) * (sa ^ i.val)⁻¹ = 1 := by
-    rw [S2_rel]; group
-  have h1 : sa ^ i.val * (sa * sb * sa⁻¹) * (sa ^ i.val)⁻¹ =
-      if i.val = m - 1 then sA m * sB m 0 * (sA m)⁻¹ else sB m (i + 1) := by
-    split_ifs with hlast
-    · simp only [sA, sB, ZMod.val_zero, pow_zero, one_mul, inv_one, mul_one]
-      have hm : i.val + 1 = m := by have := NeZero.pos m; omega
-      have hpow : sa ^ m = sa ^ i.val * sa := by rw [← pow_succ, hm]
-      rw [hpow]; group
-    · simp only [sB, val_add_one_zmod, hlast, ↓reduceIte, pow_succ]
-      group
-  have h2 : sa ^ i.val * sb⁻¹ * (sa ^ i.val)⁻¹ = (sB m i)⁻¹ := by
-    simp [sB]; group
-  have h3 : sa ^ i.val * (sc * sd * sc⁻¹ * sd⁻¹) * (sa ^ i.val)⁻¹ =
-      sC m i * sD m i * (sC m (i + 1))⁻¹ * (sD m i)⁻¹ := by
-    simp only [sC, sD]; group
-  calc (if i.val = m - 1 then sA m * sB m 0 * (sA m)⁻¹ else sB m (i + 1)) *
-        (sB m i)⁻¹ * (sC m i * sD m i * (sC m (i + 1))⁻¹ * (sD m i)⁻¹)
-      = (sa ^ i.val * (sa * sb * sa⁻¹) * (sa ^ i.val)⁻¹) *
-        (sa ^ i.val * sb⁻¹ * (sa ^ i.val)⁻¹) *
-        (sa ^ i.val * (sc * sd * sc⁻¹ * sd⁻¹) * (sa ^ i.val)⁻¹) := by rw [h1, h2, h3]
-    _ = sa ^ i.val * (sa * sb * sa⁻¹ * sb⁻¹ * (sc * sd * sc⁻¹ * sd⁻¹)) * (sa ^ i.val)⁻¹ := by group
-    _ = 1 := hconj
-
-lemma s_block_eq_of_lt (r : ℕ) (hr : r + 1 < m) :
-    sC m (r : ZMod m) * sD m (r : ZMod m) * (sC m ((r + 1 : ℕ) : ZMod m))⁻¹ *
-      (sD m (r : ZMod m))⁻¹ = sB m (r : ZMod m) * (sB m ((r + 1 : ℕ) : ZMod m))⁻¹ := by
-  have h := S2_rel_conj m (r : ZMod m)
-  have hval : ((r : ℕ) : ZMod m).val = r := ZMod.val_natCast_of_lt (by omega)
-  rw [if_neg (by omega), show ((r : ZMod m) + 1) = ((r + 1 : ℕ) : ZMod m) by simp] at h
-  calc sC m (r : ZMod m) * sD m (r : ZMod m) * (sC m ((r + 1 : ℕ) : ZMod m))⁻¹ *
-        (sD m (r : ZMod m))⁻¹
-      = (sB m (r : ZMod m) * (sB m ((r + 1 : ℕ) : ZMod m))⁻¹) *
-        (sB m ((r + 1 : ℕ) : ZMod m) * (sB m (r : ZMod m))⁻¹ *
-          (sC m (r : ZMod m) * sD m (r : ZMod m) * (sC m ((r + 1 : ℕ) : ZMod m))⁻¹ *
-            (sD m (r : ZMod m))⁻¹)) := by group
-    _ = sB m (r : ZMod m) * (sB m ((r + 1 : ℕ) : ZMod m))⁻¹ * 1 := by rw [h]
-    _ = sB m (r : ZMod m) * (sB m ((r + 1 : ℕ) : ZMod m))⁻¹ := mul_one _
-
-lemma s_block_last :
-    sC m ((m - 1 : ℕ) : ZMod m) * sD m ((m - 1 : ℕ) : ZMod m) * (sC m 0)⁻¹ *
-      (sD m ((m - 1 : ℕ) : ZMod m))⁻¹ =
-    sB m ((m - 1 : ℕ) : ZMod m) * sA m * (sB m 0)⁻¹ * (sA m)⁻¹ := by
-  have h := S2_rel_conj m ((m - 1 : ℕ) : ZMod m)
-  have hval : ((m - 1 : ℕ) : ZMod m).val = m - 1 :=
-    ZMod.val_natCast_of_lt (Nat.sub_lt (NeZero.pos m) (by omega))
-  have hadd : ((m - 1 : ℕ) : ZMod m) + 1 = 0 := by
-    rw [show ((m - 1 : ℕ) : ZMod m) + 1 = ((m - 1 + 1 : ℕ) : ZMod m) by simp,
-      Nat.sub_add_cancel (NeZero.pos m), ZMod.natCast_self]
-  rw [if_pos hval, hadd] at h
-  calc sC m ((m - 1 : ℕ) : ZMod m) * sD m ((m - 1 : ℕ) : ZMod m) * (sC m 0)⁻¹ *
-        (sD m ((m - 1 : ℕ) : ZMod m))⁻¹
-      = (sB m ((m - 1 : ℕ) : ZMod m) * sA m * (sB m 0)⁻¹ * (sA m)⁻¹) *
-        (sA m * sB m 0 * (sA m)⁻¹ * (sB m ((m - 1 : ℕ) : ZMod m))⁻¹ *
-          (sC m ((m - 1 : ℕ) : ZMod m) * sD m ((m - 1 : ℕ) : ZMod m) * (sC m 0)⁻¹ *
-            (sD m ((m - 1 : ℕ) : ZMod m))⁻¹)) := by group
-    _ = sB m ((m - 1 : ℕ) : ZMod m) * sA m * (sB m 0)⁻¹ * (sA m)⁻¹ * 1 := by rw [h]
-    _ = sB m ((m - 1 : ℕ) : ZMod m) * sA m * (sB m 0)⁻¹ * (sA m)⁻¹ := mul_one _
-
-lemma prod_comm_telescope {G : Type*} [Group G] (c d : ℕ → G) (n : ℕ) :
-    c 0 * (List.ofFn fun k : Fin n =>
-      d k.val * (c (k.val + 1))⁻¹ * (d k.val)⁻¹ * c (k.val + 1)).prod * (c n)⁻¹ =
-    (List.ofFn fun k : Fin n =>
-      c k.val * d k.val * (c (k.val + 1))⁻¹ * (d k.val)⁻¹).prod := by
+lemma iota_kap_pow (n : ℕ) : ((iota kap) ^ n).1 = !![(-1 : ℤ) ^ n, (-1 : ℤ) ^ n * 6 * (n : ℤ); 0, (-1 : ℤ) ^ n] := by
   induction n with
-  | zero => simp
+  | zero => simp [Matrix.one_fin_two]
   | succ n ih =>
-    rw [List.ofFn_succ', List.prod_concat, List.ofFn_succ', List.prod_concat]
-    simp only [Fin.coe_castSucc, Fin.val_last]
-    calc c 0 * ((List.ofFn fun k : Fin n =>
-            d k.val * (c (k.val + 1))⁻¹ * (d k.val)⁻¹ * c (k.val + 1)).prod *
-            (d n * (c (n + 1))⁻¹ * (d n)⁻¹ * c (n + 1))) * (c (n + 1))⁻¹
-        = (c 0 * (List.ofFn fun k : Fin n =>
-            d k.val * (c (k.val + 1))⁻¹ * (d k.val)⁻¹ * c (k.val + 1)).prod * (c n)⁻¹) *
-            (c n * d n * (c (n + 1))⁻¹ * (d n)⁻¹) := by group
-      _ = (List.ofFn fun k : Fin n =>
-            c k.val * d k.val * (c (k.val + 1))⁻¹ * (d k.val)⁻¹).prod *
-            (c n * d n * (c (n + 1))⁻¹ * (d n)⁻¹) := by rw [ih]
-
-def embedS : SurfaceGroup (m + 1) →* S2 :=
-  PresentedGroup.toGroup (rels := surfaceRelator (m + 1))
-    (f := fun s => match s with
-      | Sum.inl j =>
-          if j.val = 0 then (sC m 0)⁻¹ * sA m * sC m 0
-          else sD m ((j.val - 1 : ℕ) : ZMod m)
-      | Sum.inr j =>
-          if j.val = 0 then (sC m 0)⁻¹ * sB m 0 * sC m 0
-          else (sC m ((j.val : ℕ) : ZMod m))⁻¹)
-    (by
-      intro r hr
-      simp only [surfaceRelator, Set.mem_singleton_iff] at hr
-      subst hr
-      rw [List.ofFn_succ, List.prod_cons, map_mul]
-      simp only [Fin.val_zero, ↓reduceIte, map_mul, map_inv, FreeGroup.lift_apply_of]
-      have h0 : ((sC m 0)⁻¹ * sA m * sC m 0) * ((sC m 0)⁻¹ * sB m 0 * sC m 0) *
-          ((sC m 0)⁻¹ * sA m * sC m 0)⁻¹ * ((sC m 0)⁻¹ * sB m 0 * sC m 0)⁻¹ =
-          (sC m 0)⁻¹ * (sA m * sB m 0 * (sA m)⁻¹ * (sB m 0)⁻¹) * sC m 0 := by group
-      rw [h0]
-      -- Simplify the tail product over Fin m
-      have htail : FreeGroup.lift (fun s => match s with
-            | Sum.inl j =>
-                if j.val = 0 then (sC m 0)⁻¹ * sA m * sC m 0
-                else sD m ((j.val - 1 : ℕ) : ZMod m)
-            | Sum.inr j =>
-                if j.val = 0 then (sC m 0)⁻¹ * sB m 0 * sC m 0
-                else (sC m ((j.val : ℕ) : ZMod m))⁻¹)
-          (List.ofFn fun k : Fin m =>
-            FreeGroup.of (Sum.inl k.succ) * FreeGroup.of (Sum.inr k.succ) *
-              (FreeGroup.of (Sum.inl k.succ))⁻¹ * (FreeGroup.of (Sum.inr k.succ))⁻¹).prod =
-          (List.ofFn fun k : Fin m =>
-            sD m (k.val : ZMod m) * (sC m ((k.val + 1 : ℕ) : ZMod m))⁻¹ *
-              (sD m (k.val : ZMod m))⁻¹ * sC m ((k.val + 1 : ℕ) : ZMod m)).prod := by
-        rw [map_list_prod, List.map_ofFn]
-        congr 1
-        ext k
-        simp [Fin.val_succ]
-      rw [htail]
-      -- Apply prod_comm_telescope with c k = sC m (k : ZMod m), d k = sD m (k : ZMod m)
-      have htele := prod_comm_telescope (fun k => sC m (k : ZMod m)) (fun k => sD m (k : ZMod m)) m
-      have hcm : sC m (m : ZMod m) = sC m 0 := by simp
-      rw [hcm] at htele
-      -- Compute the RHS of htele
-      have hrhs : (List.ofFn fun k : Fin m =>
-          sC m (k.val : ZMod m) * sD m (k.val : ZMod m) *
-            (sC m ((k.val + 1 : ℕ) : ZMod m))⁻¹ * (sD m (k.val : ZMod m))⁻¹).prod =
-          sB m 0 * sA m * (sB m 0)⁻¹ * (sA m)⁻¹ := by
-        -- Prove prefix product for r ≤ m - 1 equals sB m 0 * (sB m r)⁻¹
-        have hpref : ∀ r : ℕ, r < m →
-            (List.ofFn fun k : Fin r =>
-              sC m (k.val : ZMod m) * sD m (k.val : ZMod m) *
-                (sC m ((k.val + 1 : ℕ) : ZMod m))⁻¹ * (sD m (k.val : ZMod m))⁻¹).prod =
-            sB m 0 * (sB m (r : ZMod m))⁻¹ := by
-          intro r hr
-          induction r with
-          | zero => simp
-          | succ r ih =>
-            rw [List.ofFn_succ', List.prod_concat]
-            simp only [Fin.coe_castSucc, Fin.val_last]
-            rw [ih (by omega), s_block_eq_of_lt m r hr]
-            group
-        have hsplit := list_ofFn_prod_last (fun k =>
-            sC m (k : ZMod m) * sD m (k : ZMod m) *
-              (sC m ((k + 1 : ℕ) : ZMod m))⁻¹ * (sD m (k : ZMod m))⁻¹) m (NeZero.pos m)
-        rw [hsplit, hpref (m - 1) (Nat.sub_lt (NeZero.pos m) (by omega))]
-        rw [show (((m - 1) + 1 : ℕ) : ZMod m) = 0 by
-          rw [Nat.sub_add_cancel (NeZero.pos m), ZMod.natCast_self]]
-        rw [s_block_last m]
-        group
-      have htail2 : (List.ofFn fun k : Fin m =>
-          sD m (k.val : ZMod m) * (sC m ((k.val + 1 : ℕ) : ZMod m))⁻¹ *
-            (sD m (k.val : ZMod m))⁻¹ * sC m ((k.val + 1 : ℕ) : ZMod m)).prod =
-          (sC m 0)⁻¹ * (sB m 0 * sA m * (sB m 0)⁻¹ * (sA m)⁻¹) * sC m 0 := by
-        rw [← hrhs, ← htele]; simp only [Nat.cast_zero]; group
-      rw [htail2]
-      group)
-
--- Generators of SurfaceGroup (m + 1)
-def gy (j : Fin (m + 1)) : SurfaceGroup (m + 1) := PresentedGroup.of (Sum.inl j)
-def gz (j : Fin (m + 1)) : SurfaceGroup (m + 1) := PresentedGroup.of (Sum.inr j)
-
-lemma Sg_rel :
-    (List.ofFn fun j : Fin (m + 1) =>
-      gy m j * gz m j * (gy m j)⁻¹ * (gz m j)⁻¹).prod = 1 := by
-  have hmem : (List.ofFn fun i : Fin (m + 1) =>
-      FreeGroup.of (Sum.inl i) * FreeGroup.of (Sum.inr i) *
-        (FreeGroup.of (Sum.inl i))⁻¹ * (FreeGroup.of (Sum.inr i))⁻¹).prod ∈
-      surfaceRelator (m + 1) := rfl
-  have hq : PresentedGroup.mk (surfaceRelator (m + 1))
-      (List.ofFn fun i : Fin (m + 1) =>
-        FreeGroup.of (Sum.inl i) * FreeGroup.of (Sum.inr i) *
-          (FreeGroup.of (Sum.inl i))⁻¹ * (FreeGroup.of (Sum.inr i))⁻¹).prod = 1 :=
-    PresentedGroup.one_of_mem hmem
-  rw [map_list_prod, List.map_ofFn] at hq
-  simpa [gy, gz, PresentedGroup.of] using hq
-
--- Wreath product representation S2 →* Wreath (SurfaceGroup (m + 1)) m
-def gC (i : ZMod m) : SurfaceGroup (m + 1) :=
-  if i.val = 0 then (gz m ⟨m, Nat.lt_succ_self m⟩)⁻¹
-  else (gz m ⟨i.val, Nat.lt_succ_of_lt (ZMod.val_lt i)⟩)⁻¹
-
-def gD (i : ZMod m) : SurfaceGroup (m + 1) :=
-  gy m ⟨i.val + 1, Nat.succ_lt_succ (ZMod.val_lt i)⟩
-
-def gA : SurfaceGroup (m + 1) := gC m 0 * gy m ⟨0, Nat.zero_lt_succ m⟩ * (gC m 0)⁻¹
-def gB0 : SurfaceGroup (m + 1) := gC m 0 * gz m ⟨0, Nat.zero_lt_succ m⟩ * (gC m 0)⁻¹
-
-def gBnat : ℕ → SurfaceGroup (m + 1)
-  | 0 => gB0 m
-  | r + 1 => (gC m (r : ZMod m) * gD m (r : ZMod m) *
-      (gC m ((r + 1 : ℕ) : ZMod m))⁻¹ * (gD m (r : ZMod m))⁻¹)⁻¹ * gBnat r
-
-def gB (i : ZMod m) : SurfaceGroup (m + 1) := gBnat m i.val
-
-lemma gBnat_inv (r : ℕ) :
-    (gBnat m r)⁻¹ = (gB0 m)⁻¹ * (List.ofFn fun k : Fin r =>
-      gC m (k.val : ZMod m) * gD m (k.val : ZMod m) *
-        (gC m ((k.val + 1 : ℕ) : ZMod m))⁻¹ * (gD m (k.val : ZMod m))⁻¹).prod := by
-  induction r with
-  | zero => simp [gBnat]
-  | succ r ih =>
-    rw [gBnat, mul_inv_rev, inv_inv, ih, List.ofFn_succ', List.prod_concat, mul_assoc]
+    rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, ih, iota_kap]
+    simp
+    ring_nf
     simp
 
-lemma gC_nat_succ (k : Fin m) :
-    gC m ((k.val + 1 : ℕ) : ZMod m) = (gz m k.succ)⁻¹ := by
-  by_cases hlast : k.val + 1 = m
-  · have h0 : ((k.val + 1 : ℕ) : ZMod m) = 0 := by rw [hlast, ZMod.natCast_self]
-    rw [h0]
-    simp only [gC, ZMod.val_zero, ↓reduceIte]
-    congr 2; apply Fin.ext; simp [hlast]
-  · have hlt : k.val + 1 < m := by omega
-    have hval : ((k.val + 1 : ℕ) : ZMod m).val = k.val + 1 := ZMod.val_natCast_of_lt hlt
-    simp only [gC, hval, Nat.succ_ne_zero, ↓reduceIte]
-    rfl
+lemma iota_kap_zpow (h : ℤ) : ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
+    (iota (kap ^ h)).1 = !![ε, ε * 6 * h; 0, ε] := by
+  rcases Int.eq_nat_or_neg h with ⟨n, rfl | rfl⟩
+  · refine ⟨(-1) ^ n, ?_, ?_⟩
+    · rcases Nat.even_or_odd n with h | h <;> simp [h.neg_one_pow]
+    · rw [zpow_natCast, map_pow, iota_kap_pow]
+  · refine ⟨(-1) ^ n, ?_, ?_⟩
+    · rcases Nat.even_or_odd n with h | h <;> simp [h.neg_one_pow]
+    · rw [zpow_neg, zpow_natCast, map_inv, map_pow, Matrix.SpecialLinearGroup.coe_inv,
+        iota_kap_pow, Matrix.adjugate_fin_two_of]
+      simp
 
-lemma gD_nat (k : Fin m) : gD m (k.val : ZMod m) = gy m k.succ := by
-  have hval : (k.val : ZMod m).val = k.val := ZMod.val_natCast_of_lt k.isLt
-  simp only [gD, hval]; rfl
+lemma alpha (w : F2) (hw : (iota w).1 1 0 = 0) : ∃ h : ℤ, w = kap ^ h := by
+  have hI := inv_all w.toWord FreeGroup.isReduced_toWord
+  have hv := iota_vec w.toWord
+  rw [FreeGroup.mk_toWord] at hv
+  rcases hvec : vec w.toWord with ⟨p, q⟩
+  rw [hvec] at hv
+  have hq : q = 0 := by
+    have := congrArg Prod.snd hv
+    simp at this; rw [← this]; exact hw
+  unfold Inv at hI
+  rw [hvec, FreeGroup.mk_toWord] at hI
+  simp only at hI
+  rcases hI with ⟨h, e, -, -⟩ | ⟨h, e, h1, h2⟩ | ⟨h, e, h1, h2⟩ | ⟨h, e, h1, h2⟩ | ⟨y, L', e, hr⟩
+  · exact ⟨h, e⟩
+  · omega
+  · omega
+  · omega
+  · exfalso
+    subst hq
+    rcases y with ⟨_ | _, _ | _⟩ <;> simp [Reg] at hr
 
-def phiS : S2 →* Wreath (SurfaceGroup (m + 1)) m :=
-  PresentedGroup.toGroup (rels := surfaceRelator 2)
-    (f := fun s => match s with
-      | Sum.inl 0 => ⟨fun i => if i.val = m - 1 then gA m else 1, 1⟩
-      | Sum.inr 0 => ⟨fun i => gB m i, 0⟩
-      | Sum.inl 1 => ⟨fun i => gC m i, 0⟩
-      | Sum.inr 1 => ⟨fun i => gD m i, 1⟩)
-    (by
-      intro r hr
-      simp only [surfaceRelator, Set.mem_singleton_iff] at hr
-      subst hr
-      simp only [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one,
-        map_mul, map_inv, FreeGroup.lift_apply_of, Fin.succ_zero_eq_one]
-      apply Wreath.ext
-      · funext i
-        simp only [Wreath.mul_fn, Wreath.mul_shift, Wreath.inv_fn, Wreath.inv_shift,
-          Wreath.one_fn, add_zero, zero_add, add_neg_cancel_right, sub_zero, add_sub_cancel_right,
-          sub_self, add_neg_cancel]
-        by_cases hlast : i.val = m - 1
-        · have hi1 : i + 1 = 0 := by
-            have := val_add_one_zmod m i
-            rw [if_pos hlast] at this
-            exact (ZMod.val_eq_zero _).mp this
-          rw [if_pos hlast, hi1]
-          simp only [gB, ZMod.val_zero, gBnat, hlast]
-          rw [gBnat_inv m (m - 1)]
-          -- Combine with last term
-          have hi_eq : i = ((m - 1 : ℕ) : ZMod m) := by
-            have := ZMod.natCast_zmod_val i
-            rw [hlast] at this; exact this.symm
-          have hlast_term : gC m i * gD m i * (gC m 0)⁻¹ * (gD m i)⁻¹ =
-              gC m ((m - 1 : ℕ) : ZMod m) * gD m ((m - 1 : ℕ) : ZMod m) *
-                (gC m (((m - 1) + 1 : ℕ) : ZMod m))⁻¹ * (gD m ((m - 1 : ℕ) : ZMod m))⁻¹ := by
-            rw [hi_eq, Nat.sub_add_cancel (NeZero.pos m), ZMod.natCast_self]
-          rw [mul_assoc, mul_assoc, mul_assoc, mul_assoc]
-          have hprod_m : (List.ofFn fun k : Fin (m - 1) =>
-                gC m (k.val : ZMod m) * gD m (k.val : ZMod m) *
-                  (gC m ((k.val + 1 : ℕ) : ZMod m))⁻¹ * (gD m (k.val : ZMod m))⁻¹).prod *
-              (gC m i * gD m i * (gC m 0)⁻¹ * (gD m i)⁻¹) =
-              (List.ofFn fun k : Fin m =>
-                gC m (k.val : ZMod m) * gD m (k.val : ZMod m) *
-                  (gC m ((k.val + 1 : ℕ) : ZMod m))⁻¹ * (gD m (k.val : ZMod m))⁻¹).prod := by
-            rw [hlast_term]
-            exact (list_ofFn_prod_last (fun k =>
-              gC m (k : ZMod m) * gD m (k : ZMod m) *
-                (gC m ((k + 1 : ℕ) : ZMod m))⁻¹ * (gD m (k : ZMod m))⁻¹) m (NeZero.pos m)).symm
-          have htele := prod_comm_telescope
-            (fun k => gC m (k : ZMod m)) (fun k => gD m (k : ZMod m)) m
-          rw [ZMod.natCast_self, Nat.cast_zero] at htele
-          have htail : (List.ofFn fun k : Fin m =>
-              gD m (k.val : ZMod m) * (gC m ((k.val + 1 : ℕ) : ZMod m))⁻¹ *
-                (gD m (k.val : ZMod m))⁻¹ * gC m ((k.val + 1 : ℕ) : ZMod m)).prod =
-              (List.ofFn fun k : Fin m =>
-                gy m k.succ * gz m k.succ * (gy m k.succ)⁻¹ * (gz m k.succ)⁻¹).prod := by
-            congr 1; congr 1; ext k
-            rw [gD_nat, gC_nat_succ, inv_inv]
-          have hrel := Sg_rel m
-          rw [List.ofFn_succ, List.prod_cons] at hrel
-          have hAB : gA m * gB0 m * (gA m)⁻¹ * (gB0 m)⁻¹ =
-              gC m 0 * (gy m 0 * gz m 0 * (gy m 0)⁻¹ * (gz m 0)⁻¹) * (gC m 0)⁻¹ := by
-            simp only [gA, gB0, Fin.mk_zero]; group
-          calc _ = (gA m * gB0 m * (gA m)⁻¹ * (gB0 m)⁻¹) *
-                ((List.ofFn fun k : Fin (m - 1) =>
-                  gC m (k.val : ZMod m) * gD m (k.val : ZMod m) *
-                    (gC m ((k.val + 1 : ℕ) : ZMod m))⁻¹ * (gD m (k.val : ZMod m))⁻¹).prod *
-                (gC m i * gD m i * (gC m 0)⁻¹ * (gD m i)⁻¹)) := by group
-            _ = (gC m 0 * (gy m 0 * gz m 0 * (gy m 0)⁻¹ * (gz m 0)⁻¹) * (gC m 0)⁻¹) *
-                (gC m 0 * (List.ofFn fun k : Fin m =>
-                  gy m k.succ * gz m k.succ * (gy m k.succ)⁻¹ * (gz m k.succ)⁻¹).prod * (gC m 0)⁻¹) := by
-                rw [hAB, hprod_m, ← htele, htail]
-            _ = gC m 0 * ((gy m 0 * gz m 0 * (gy m 0)⁻¹ * (gz m 0)⁻¹) *
-                (List.ofFn fun k : Fin m =>
-                  gy m k.succ * gz m k.succ * (gy m k.succ)⁻¹ * (gz m k.succ)⁻¹).prod) *
-                (gC m 0)⁻¹ := by group
-            _ = gC m 0 * 1 * (gC m 0)⁻¹ := by rw [hrel]
-            _ = 1 := by group
-        · rw [if_neg hlast]
-          have hi1 : (i + 1).val = i.val + 1 := by rw [val_add_one_zmod, if_neg hlast]
-          simp only [gB, hi1, gBnat, ZMod.natCast_zmod_val, one_mul, inv_one, mul_one]
-          have hcast : ((i.val + 1 : ℕ) : ZMod m) = i + 1 := by simp
-          rw [hcast]
-          group
-      · simp)
 
-@[simp] lemma phiS_sa : phiS m sa = ⟨fun i => if i.val = m - 1 then gA m else 1, 1⟩ := by
-  simp [phiS, sa]
-@[simp] lemma phiS_sb : phiS m sb = ⟨fun i => gB m i, 0⟩ := by simp [phiS, sb]
-@[simp] lemma phiS_sc : phiS m sc = ⟨fun i => gC m i, 0⟩ := by simp [phiS, sc]
-@[simp] lemma phiS_sd : phiS m sd = ⟨fun i => gD m i, 1⟩ := by simp [phiS, sd]
+open OMA.S_mo_263382 in
+lemma lift_rel (g : ℕ) {G : Type} [Group G] (f : Fin g ⊕ Fin g → G) (r : FreeGroup (Fin g ⊕ Fin g))
+    (hr : r ∈ surfaceRelator g) :
+    FreeGroup.lift f r = (List.ofFn fun i : Fin g =>
+      f (Sum.inl i) * f (Sum.inr i) * (f (Sum.inl i))⁻¹ * (f (Sum.inr i))⁻¹).prod := by
+  simp only [surfaceRelator, Set.mem_singleton_iff] at hr
+  subst hr
+  rw [map_list_prod, List.map_ofFn]
+  congr 1
+  apply congrArg
+  funext i
+  simp
 
-lemma phiS_sa_pow (r : ℕ) (hr : r < m) :
-    (phiS m (sa ^ r)).fn 0 = 1 ∧ (phiS m (sa ^ r)).shift = (r : ZMod m) := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    obtain ⟨h1, h2⟩ := ih (by omega)
-    rw [pow_succ, map_mul, Wreath.mul_fn, Wreath.mul_shift, h1, h2, one_mul, phiS_sa]
-    have hval : (r : ZMod m).val = r := ZMod.val_natCast_of_lt (by omega)
-    exact ⟨by simp [hval, show r ≠ m - 1 by omega], by simp⟩
+open OMA.S_mo_263382 in
+def homOf (g : ℕ) {G : Type} [Group G] (f : Fin g ⊕ Fin g → G)
+    (h : (List.ofFn fun i : Fin g =>
+      f (Sum.inl i) * f (Sum.inr i) * (f (Sum.inl i))⁻¹ * (f (Sum.inr i))⁻¹).prod = 1) :
+    SurfaceGroup g →* G :=
+  PresentedGroup.toGroup (f := f) (fun r hr => by rw [lift_rel g f r hr, h])
 
-lemma phiS_sA : (phiS m (sA m)).fn 0 = gA m ∧ (phiS m (sA m)).shift = 0 := by
-  have hpow : sa ^ m = sa ^ (m - 1) * sa := by rw [← pow_succ, Nat.sub_add_cancel (NeZero.pos m)]
-  unfold sA
-  rw [hpow, map_mul, Wreath.mul_fn, Wreath.mul_shift]
-  obtain ⟨h1, h2⟩ := phiS_sa_pow m (m - 1) (Nat.sub_lt (NeZero.pos m) (by omega))
-  rw [h1, h2, one_mul, zero_add, phiS_sa]
-  have hval : ((m - 1 : ℕ) : ZMod m).val = m - 1 :=
-    ZMod.val_natCast_of_lt (Nat.sub_lt (NeZero.pos m) (by omega))
-  refine ⟨by simp [hval], ?_⟩
-  rw [show ((m - 1 : ℕ) : ZMod m) + 1 = ((m - 1 + 1 : ℕ) : ZMod m) by simp,
-    Nat.sub_add_cancel (NeZero.pos m), ZMod.natCast_self]
+open OMA.S_mo_263382 in
+lemma homOf_of (g : ℕ) {G : Type} [Group G] (f : Fin g ⊕ Fin g → G) (h) (x : Fin g ⊕ Fin g) :
+    homOf g f h (PresentedGroup.of x) = f x :=
+  PresentedGroup.toGroup.of _
 
-lemma phiS_sC (i : ZMod m) : (phiS m (sC m i)).fn 0 = gC m i ∧ (phiS m (sC m i)).shift = 0 := by
-  unfold sC
-  obtain ⟨h1, h2⟩ := phiS_sa_pow m i.val (ZMod.val_lt i)
-  rw [ZMod.natCast_zmod_val] at h2
-  rw [map_mul, map_mul, map_inv, Wreath.mul_fn, Wreath.mul_fn, Wreath.mul_shift,
-    Wreath.mul_shift, Wreath.mul_shift, Wreath.inv_fn, Wreath.inv_shift,
-    h1, h2, phiS_sc]
-  simp only [zero_add, add_zero, sub_self, h1, inv_one, one_mul, mul_one, add_neg_cancel, and_self]
+open OMA.S_mo_263382 in
+lemma surf_rel (g : ℕ) : (List.ofFn fun i : Fin g =>
+    (PresentedGroup.of (Sum.inl i) : SurfaceGroup g) * PresentedGroup.of (Sum.inr i) *
+      (PresentedGroup.of (Sum.inl i))⁻¹ * (PresentedGroup.of (Sum.inr i))⁻¹).prod = 1 := by
+  have h := lift_rel g (fun x => (PresentedGroup.of x : SurfaceGroup g)) _ rfl
+  have hl : (FreeGroup.lift fun x => (PresentedGroup.of x : SurfaceGroup g)) =
+      PresentedGroup.mk (surfaceRelator g) := by
+    ext x; simp [PresentedGroup.of]
+  rw [← h, hl]
+  exact PresentedGroup.one_of_mem (rels := surfaceRelator g) rfl
 
-lemma phiS_sB (i : ZMod m) : (phiS m (sB m i)).fn 0 = gB m i ∧ (phiS m (sB m i)).shift = 0 := by
-  unfold sB
-  obtain ⟨h1, h2⟩ := phiS_sa_pow m i.val (ZMod.val_lt i)
-  rw [ZMod.natCast_zmod_val] at h2
-  rw [map_mul, map_mul, map_inv, Wreath.mul_fn, Wreath.mul_fn, Wreath.mul_shift,
-    Wreath.mul_shift, Wreath.mul_shift, Wreath.inv_fn, Wreath.inv_shift,
-    h1, h2, phiS_sb]
-  simp only [zero_add, add_zero, sub_self, h1, inv_one, one_mul, mul_one, add_neg_cancel, and_self]
+abbrev S2 := OMA.S_mo_263382.SurfaceGroup 2
+def a1 : S2 := PresentedGroup.of (Sum.inl 0)
+def b1 : S2 := PresentedGroup.of (Sum.inr 0)
+def a2 : S2 := PresentedGroup.of (Sum.inl 1)
+def b2 : S2 := PresentedGroup.of (Sum.inr 1)
 
-lemma phiS_sD (i : ZMod m) : (phiS m (sD m i)).fn 0 = gD m i ∧ (phiS m (sD m i)).shift = 0 := by
-  unfold sD
-  obtain ⟨h1, h2⟩ := phiS_sa_pow m i.val (ZMod.val_lt i)
-  obtain ⟨h3, h4⟩ := phiS_sa_pow m (i + 1).val (ZMod.val_lt (i + 1))
-  rw [ZMod.natCast_zmod_val] at h2 h4
-  rw [map_mul, map_mul, map_inv, Wreath.mul_fn, Wreath.mul_fn, Wreath.mul_shift,
-    Wreath.mul_shift, Wreath.mul_shift, Wreath.inv_fn, Wreath.inv_shift,
-    h1, h2, h4, phiS_sd]
-  simp only [zero_add, sub_self, h3, inv_one, one_mul, mul_one, add_neg_cancel, and_self]
+lemma rel2 : a1 * b1 * a1⁻¹ * b1⁻¹ * (a2 * b2 * a2⁻¹ * b2⁻¹) = 1 := by
+  have h := surf_rel 2
+  simpa [List.ofFn_succ, a1, b1, a2, b2] using h
 
-lemma phiS_embedS_shift (x : SurfaceGroup (m + 1)) : (phiS m (embedS m x)).shift = 0 := by
-  have h : (Wreath.shiftHom.comp (phiS m)).comp (embedS m) = 1 := by
-    apply presentedGroup_ext_hom
-    intro s
-    simp only [MonoidHom.comp_apply, MonoidHom.one_apply, Wreath.shiftHom, MonoidHom.coe_mk,
-      OneHom.coe_mk, embedS, PresentedGroup.toGroup.of]
-    rcases s with j | j
-    · dsimp only
-      split_ifs
-      · simp [(phiS_sC m 0).2, (phiS_sA m).2]
-      · simp [(phiS_sD m _).2]
-    · dsimp only
-      split_ifs
-      · simp [(phiS_sC m 0).2, (phiS_sB m 0).2]
-      · simp [(phiS_sC m _).2]
-  have hx := DFunLike.congr_fun h x
-  exact Multiplicative.ofAdd.injective hx
+def al1 : F2 →* S2 := FreeGroup.lift (fun t => cond t a1 b1)
+def al2 : F2 →* S2 := FreeGroup.lift (fun t => cond t b2 a2)
+def al (i : Bool) : F2 →* S2 := cond i al2 al1
 
-lemma phiS_embedS_fn0 (x : SurfaceGroup (m + 1)) : (phiS m (embedS m x)).fn 0 = x := by
-  let ret : SurfaceGroup (m + 1) →* SurfaceGroup (m + 1) :=
-    { toFun := fun x => (phiS m (embedS m x)).fn 0
-      map_one' := by simp
-      map_mul' := fun x y => by simp [phiS_embedS_shift m x] }
-  have h : ret = MonoidHom.id _ := by
-    apply presentedGroup_ext_hom
-    intro s
-    simp only [ret, MonoidHom.coe_mk, OneHom.coe_mk, MonoidHom.id_apply, embedS,
-      PresentedGroup.toGroup.of]
-    rcases s with j | j
-    · by_cases hj0 : j.val = 0
-      · have hj_eq : j = ⟨0, Nat.zero_lt_succ m⟩ := Fin.ext hj0
-        subst hj_eq
-        simp only [↓reduceIte, map_mul, map_inv, Wreath.mul_fn, Wreath.mul_shift,
-          Wreath.inv_fn, Wreath.inv_shift, (phiS_sC m 0).1, (phiS_sC m 0).2,
-          (phiS_sA m).1, (phiS_sA m).2, sub_zero, add_zero, zero_add, neg_zero]
-        simp only [gA, gy]; group
-      · simp only [hj0, ↓reduceIte, (phiS_sD m _).1, gD, gy]
-        have hval : ((j.val - 1 : ℕ) : ZMod m).val = j.val - 1 :=
-          ZMod.val_natCast_of_lt (by omega)
-        congr 2; apply Fin.ext; simp [hval]; omega
-    · by_cases hj0 : j.val = 0
-      · have hj_eq : j = ⟨0, Nat.zero_lt_succ m⟩ := Fin.ext hj0
-        subst hj_eq
-        simp only [↓reduceIte, map_mul, map_inv, Wreath.mul_fn, Wreath.mul_shift,
-          Wreath.inv_fn, Wreath.inv_shift, (phiS_sC m 0).1, (phiS_sC m 0).2,
-          (phiS_sB m 0).1, (phiS_sB m 0).2, sub_zero, add_zero, zero_add, neg_zero]
-        simp only [gB, ZMod.val_zero, gBnat, gB0, gz]; group
-      · simp only [hj0, ↓reduceIte, map_inv, Wreath.inv_fn, (phiS_sC m _).1, (phiS_sC m _).2,
-          sub_zero]
-        by_cases hjm : j.val = m
-        · have h0 : (j.val : ZMod m) = 0 := by rw [hjm, ZMod.natCast_self]
-          rw [h0]; simp only [gC, ZMod.val_zero, ↓reduceIte, inv_inv, gz]
-          congr 2; apply Fin.ext; simp [hjm]
-        · have hval : (j.val : ZMod m).val = j.val := ZMod.val_natCast_of_lt (by omega)
-          simp only [gC, hval, hj0, ↓reduceIte, inv_inv, gz]
-  exact DFunLike.congr_fun h x
+lemma al1_ga : al1 ga = a1 := by unfold al1 ga; rw [FreeGroup.lift_apply_of]; rfl
+lemma al1_gb : al1 gb = b1 := by unfold al1 gb; rw [FreeGroup.lift_apply_of]; rfl
+lemma al2_ga : al2 ga = b2 := by unfold al2 ga; rw [FreeGroup.lift_apply_of]; rfl
+lemma al2_gb : al2 gb = a2 := by unfold al2 gb; rw [FreeGroup.lift_apply_of]; rfl
 
-lemma embedS_injective : Function.Injective (embedS m) := by
-  intro x y h
-  rw [← phiS_embedS_fn0 m x, ← phiS_embedS_fn0 m y, h]
+lemma al_kap1 : al2 kap = al1 kap := by
+  unfold kap
+  simp only [map_mul, map_inv, al1_ga, al1_gb, al2_ga, al2_gb]
+  have h := rel2
+  have h2 : a1 * b1 * a1⁻¹ * b1⁻¹ = (a2 * b2 * a2⁻¹ * b2⁻¹)⁻¹ := eq_inv_of_mul_eq_one_left h
+  rw [h2]; group
 
-lemma embedS_gC (i : ZMod m) : embedS m (gC m i) = sC m i := by
-  unfold gC
-  split_ifs with h0
-  · have hi0 : i = 0 := (ZMod.val_eq_zero i).mp h0
-    subst hi0
-    simp [gz, embedS, NeZero.ne m]
-  · simp only [gz, map_inv, embedS, PresentedGroup.toGroup.of, h0, ↓reduceIte, inv_inv,
-      ZMod.natCast_zmod_val]
+lemma al_kap (i : Bool) (h : ℤ) : al i (kap ^ h) = al1 (kap ^ h) := by
+  cases i
+  · rfl
+  · show al2 (kap ^ h) = al1 (kap ^ h)
+    rw [map_zpow, map_zpow, al_kap1]
 
-lemma embedS_gD (i : ZMod m) : embedS m (gD m i) = sD m i := by
-  simp [gD, gy, embedS, ZMod.natCast_zmod_val]
+def NF (L : List (Bool × F2)) : Prop :=
+  L.IsChain (fun x y => x.1 ≠ y.1) ∧ ∀ x ∈ L, (iota x.2).1 1 0 ≠ 0
 
-lemma embedS_gA : embedS m (gA m) = sA m := by
-  rw [gA, map_mul, map_mul, map_inv, embedS_gC]
-  simp only [gy, embedS, PresentedGroup.toGroup.of, Fin.val_zero, ↓reduceIte]
+def val (L : List (Bool × F2)) : S2 := (L.map (fun x => al x.1 x.2)).prod
+
+lemma val_cons (x : Bool × F2) (L : List (Bool × F2)) : val (x :: L) = al x.1 x.2 * val L := by
+  simp [val]
+
+def InN (x : S2) : Prop := ∃ (h : ℤ) (L : List (Bool × F2)), NF L ∧ x = al1 (kap ^ h) * val L
+
+lemma NF_tail (x : Bool × F2) (L : List (Bool × F2)) (h : NF (x :: L)) : NF L :=
+  ⟨List.IsChain.tail h.1, fun y hy => h.2 y (List.mem_cons_of_mem _ hy)⟩
+
+lemma N_mul (i : Bool) (f : F2) (x : S2) (hx : InN x) : InN (al i f * x) := by
+  obtain ⟨h, L, hNF, rfl⟩ := hx
+  have e : al i f * (al1 (kap ^ h) * val L) = al i (f * kap ^ h) * val L := by
+    rw [← mul_assoc, ← al_kap i h, ← map_mul]
+  rw [e]
+  generalize f * kap ^ h = f'
+  cases L with
+  | nil =>
+    by_cases hz : (iota f').1 1 0 = 0
+    · obtain ⟨h', e'⟩ := alpha f' hz
+      exact ⟨h', [], hNF, by rw [e', al_kap]⟩
+    · refine ⟨0, [(i, f')], ⟨List.isChain_singleton _, ?_⟩, ?_⟩
+      · intro x hx
+        simp at hx; subst hx; exact hz
+      · simp [val]
+  | cons y L' =>
+    rcases y with ⟨i', s⟩
+    by_cases hi : i' = i
+    · subst hi
+      have e2 : al i' f' * val ((i', s) :: L') = al i' (f' * s) * val L' := by
+        rw [val_cons, ← mul_assoc, ← map_mul]
+      rw [e2]
+      by_cases hz : (iota (f' * s)).1 1 0 = 0
+      · obtain ⟨h', e'⟩ := alpha _ hz
+        exact ⟨h', L', NF_tail _ _ hNF, by rw [e', al_kap]⟩
+      · refine ⟨0, (i', f' * s) :: L', ⟨?_, ?_⟩, ?_⟩
+        · have hc := hNF.1
+          cases L' with
+          | nil => exact List.isChain_singleton _
+          | cons z L'' =>
+            rw [List.isChain_cons_cons] at hc ⊢
+            exact hc
+        · intro x hx
+          rcases List.mem_cons.mp hx with rfl | hx
+          · exact hz
+          · exact hNF.2 x (List.mem_cons_of_mem _ hx)
+        · simp [val_cons]
+    · by_cases hz : (iota f').1 1 0 = 0
+      · obtain ⟨h', e'⟩ := alpha _ hz
+        exact ⟨h', (i', s) :: L', hNF, by rw [e', al_kap]⟩
+      · refine ⟨0, (i, f') :: (i', s) :: L', ⟨?_, ?_⟩, ?_⟩
+        · rw [List.isChain_cons_cons]
+          exact ⟨fun h => hi h.symm, hNF.1⟩
+        · intro x hx
+          rcases List.mem_cons.mp hx with rfl | hx
+          · exact hz
+          · exact hNF.2 x hx
+        · simp [val_cons]
+
+lemma S2_gen (x : Fin 2 ⊕ Fin 2) : ∃ (i : Bool) (f : F2), (PresentedGroup.of x : S2) = al i f := by
+  rcases x with j | j <;> fin_cases j
+  · exact ⟨false, ga, al1_ga.symm⟩
+  · exact ⟨true, gb, al2_gb.symm⟩
+  · exact ⟨false, gb, al1_gb.symm⟩
+  · exact ⟨true, ga, al2_ga.symm⟩
+
+lemma N_all (x : S2) : InN x := by
+  induction x using PresentedGroup.induction_on with
+  | H w =>
+    have key : ∀ y : S2, InN y → InN (PresentedGroup.mk _ w * y) := by
+      induction w using FreeGroup.induction_on with
+      | C1 => intro y hy; simpa using hy
+      | of x =>
+        intro y hy
+        obtain ⟨i, f, e⟩ := S2_gen x
+        have : PresentedGroup.mk (OMA.S_mo_263382.surfaceRelator 2) (FreeGroup.of x) = al i f := e
+        rw [this]; exact N_mul i f y hy
+      | inv_of x _ =>
+        intro y hy
+        obtain ⟨i, f, e⟩ := S2_gen x
+        have : PresentedGroup.mk (OMA.S_mo_263382.surfaceRelator 2) (FreeGroup.of x) = al i f := e
+        rw [map_inv, this, ← map_inv]; exact N_mul i f⁻¹ y hy
+      | mul x y hx hy =>
+        intro z hz
+        rw [map_mul, mul_assoc]; exact hx _ (hy _ hz)
+    have := key 1 ⟨0, [], ⟨List.isChain_nil, by simp⟩, by simp [val]⟩
+    simpa using this
+
+abbrev SLR (R : Type) [CommRing R] := Matrix.SpecialLinearGroup (Fin 2) R
+
+def cmapR (R : Type) [CommRing R] : SLZ →* SLR R :=
+  Matrix.SpecialLinearGroup.map (Int.castRingHom R)
+def iotaR (R : Type) [CommRing R] : F2 →* SLR R := (cmapR R).comp iota
+lemma iotaR_entry (R : Type) [CommRing R] (s : F2) (i j : Fin 2) :
+    (iotaR R s).1 i j = (((iota s).1 i j : ℤ) : R) := rfl
+
+def ER {R : Type} [CommRing R] (t : R) : SLR R :=
+  ⟨!![1, 12 * t; 0, 1], by simp [Matrix.det_fin_two_of]⟩
+lemma ER_val {R : Type} [CommRing R] (t : R) : (ER t).1 = !![1, 12 * t; 0, 1] := rfl
+lemma ERinv_val {R : Type} [CommRing R] (t : R) : ((ER t)⁻¹).1 = !![1, -(12 * t); 0, 1] := by
+  rw [Matrix.SpecialLinearGroup.coe_inv, ER_val, Matrix.adjugate_fin_two_of]; simp
+
+lemma conj_rel {G : Type} [Group G] (A B E : G)
+    (h : (A * B * A⁻¹ * B⁻¹) * E = E * (A * B * A⁻¹ * B⁻¹)) :
+    A * B * A⁻¹ * B⁻¹ * (E * B * E⁻¹ * (E * A * E⁻¹) * (E * B * E⁻¹)⁻¹ * (E * A * E⁻¹)⁻¹) = 1 := by
+  have h1 : E * B * E⁻¹ * (E * A * E⁻¹) * (E * B * E⁻¹)⁻¹ * (E * A * E⁻¹)⁻¹ =
+      E * (A * B * A⁻¹ * B⁻¹)⁻¹ * E⁻¹ := by group
+  have h2 : (A * B * A⁻¹ * B⁻¹)⁻¹ * E = E * (A * B * A⁻¹ * B⁻¹)⁻¹ := by
+    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, h, mul_assoc, mul_inv_cancel, mul_one]
+  rw [h1, ← h2]; group
+
+def fPhi {R : Type} [CommRing R] (t : R) : Fin 2 ⊕ Fin 2 → SLR R
+  | Sum.inl i => if i = 0 then iotaR R ga else ER t * iotaR R gb * (ER t)⁻¹
+  | Sum.inr i => if i = 0 then iotaR R gb else ER t * iotaR R ga * (ER t)⁻¹
+
+lemma iotaR_kap_comm {R : Type} [CommRing R] (t : R) :
+    iotaR R kap * ER t = ER t * iotaR R kap := by
+  apply sl_ext2 <;>
+    (simp [sl_mul_00, sl_mul_01, sl_mul_10, sl_mul_11, iotaR_entry, iota_kap, ER_val]; try ring)
+
+lemma fPhi_rel {R : Type} [CommRing R] (t : R) : (List.ofFn fun i : Fin 2 =>
+    fPhi t (Sum.inl i) * fPhi t (Sum.inr i) * (fPhi t (Sum.inl i))⁻¹ *
+      (fPhi t (Sum.inr i))⁻¹).prod = 1 := by
+  have hc : (iotaR R ga * iotaR R gb * (iotaR R ga)⁻¹ * (iotaR R gb)⁻¹) * ER t =
+      ER t * (iotaR R ga * iotaR R gb * (iotaR R ga)⁻¹ * (iotaR R gb)⁻¹) := by
+    have := iotaR_kap_comm t
+    simpa only [kap, map_mul, map_inv] using this
+  have := conj_rel (iotaR R ga) (iotaR R gb) (ER t) hc
+  simpa [List.ofFn_succ, fPhi] using this
+
+def Phi {R : Type} [CommRing R] (t : R) : S2 →* SLR R := homOf 2 (fPhi t) (fPhi_rel t)
+
+def Ei {R : Type} [CommRing R] (t : R) (i : Bool) : SLR R := cond i (ER t) 1
+
+lemma Phi_al1 {R : Type} [CommRing R] (t : R) (f : F2) : Phi t (al1 f) = iotaR R f := by
+  have : (Phi t).comp al1 = iotaR R := by
+    refine FreeGroup.ext_hom _ _ (fun b => ?_)
+    cases b
+    · show Phi t (al1 gb) = iotaR R gb
+      rw [al1_gb]; exact homOf_of 2 (fPhi t) _ (Sum.inr 0)
+    · show Phi t (al1 ga) = iotaR R ga
+      rw [al1_ga]; exact homOf_of 2 (fPhi t) _ (Sum.inl 0)
+  exact congrArg (fun g => g f) this
+
+lemma Phi_al2 {R : Type} [CommRing R] (t : R) (f : F2) :
+    Phi t (al2 f) = ER t * iotaR R f * (ER t)⁻¹ := by
+  have : (Phi t).comp al2 = (MulAut.conj (ER t)).toMonoidHom.comp (iotaR R) := by
+    refine FreeGroup.ext_hom _ _ (fun b => ?_)
+    cases b
+    · show Phi t (al2 gb) = ER t * iotaR R gb * (ER t)⁻¹
+      rw [al2_gb]; exact homOf_of 2 (fPhi t) _ (Sum.inl 1)
+    · show Phi t (al2 ga) = ER t * iotaR R ga * (ER t)⁻¹
+      rw [al2_ga]; exact homOf_of 2 (fPhi t) _ (Sum.inr 1)
+  exact congrArg (fun g => g f) this
+
+lemma Phi_al {R : Type} [CommRing R] (t : R) (i : Bool) (f : F2) :
+    Phi t (al i f) = Ei t i * iotaR R f * (Ei t i)⁻¹ := by
+  cases i
+  · show Phi t (al1 f) = 1 * iotaR R f * 1⁻¹
+    rw [Phi_al1]; simp
+  · exact Phi_al2 t f
+
+lemma iotaX_entry (s : F2) (i j : Fin 2) :
+    (iotaR (Polynomial ℤ) s).1 i j = Polynomial.C ((iota s).1 i j) := by
+  rw [iotaR_entry]; exact (eq_intCast Polynomial.C _).symm
+
+open Polynomial in
+lemma deg_step (u v : ℤ[X]) (k : ℕ) (hv : v.degree = (k : ℕ)) (hu : u.degree ≤ (k : ℕ))
+    (c r p q s : ℤ) (hc : c ≠ 0) (hr : r ≠ 0) :
+    (C r * (u + C c * X * v) + C s * v).degree = ((k + 1 : ℕ) : WithBot ℕ) ∧
+    (C p * (u + C c * X * v) + C q * v).degree ≤ ((k + 1 : ℕ) : WithBot ℕ) := by
+  have h1 : (C c * X * v).degree = ((k + 1 : ℕ) : WithBot ℕ) := by
+    rw [degree_mul, degree_C_mul_X hc, hv]; push_cast; ring
+  have hkk : ((k : ℕ) : WithBot ℕ) < ((k + 1 : ℕ) : WithBot ℕ) := by
+    exact_mod_cast Nat.lt_succ_self k
+  have hlt : u.degree < (C c * X * v).degree := by
+    rw [h1]; exact lt_of_le_of_lt hu hkk
+  have h2 : (u + C c * X * v).degree = ((k + 1 : ℕ) : WithBot ℕ) := by
+    rw [degree_add_eq_right_of_degree_lt hlt, h1]
+  have h4 : ∀ t : ℤ, (C t * v).degree ≤ (k : ℕ) := by
+    intro t
+    calc (C t * v).degree ≤ (C t).degree + v.degree := degree_mul_le _ _
+      _ ≤ 0 + (k : ℕ) := add_le_add degree_C_le hv.le
+      _ = (k : ℕ) := zero_add _
+  have h5 : ∀ t : ℤ, (C t * (u + C c * X * v)).degree ≤ ((k + 1 : ℕ) : WithBot ℕ) := by
+    intro t
+    calc (C t * (u + C c * X * v)).degree
+        ≤ (C t).degree + (u + C c * X * v).degree := degree_mul_le _ _
+      _ ≤ 0 + ((k + 1 : ℕ) : WithBot ℕ) := add_le_add degree_C_le h2.le
+      _ = ((k + 1 : ℕ) : WithBot ℕ) := zero_add _
+  constructor
+  · have h3 : (C r * (u + C c * X * v)).degree = ((k + 1 : ℕ) : WithBot ℕ) := by
+      rw [degree_C_mul hr, h2]
+    rw [degree_add_eq_left_of_degree_lt, h3]
+    rw [h3]; exact lt_of_le_of_lt (h4 s) hkk
+  · exact (degree_add_le _ _).trans (max_le (h5 p) ((h4 q).trans hkk.le))
+
+lemma Ei_entries {R : Type} [CommRing R] (t : R) (i : Bool) :
+    (Ei t i).1 0 0 = 1 ∧ (Ei t i).1 1 0 = 0 ∧ (Ei t i).1 1 1 = 1 := by
+  cases i <;> simp [Ei, ER_val]
+
+lemma Ei_inv_entries {R : Type} [CommRing R] (t : R) (i : Bool) :
+    ((Ei t i)⁻¹).1 0 0 = 1 ∧ ((Ei t i)⁻¹).1 1 0 = 0 := by
+  cases i
+  · simp [Ei]
+  · show ((ER t)⁻¹).1 0 0 = 1 ∧ ((ER t)⁻¹).1 1 0 = 0
+    rw [ERinv_val]; simp
+
+open Polynomial in
+lemma Ei_trans (i i' : Bool) (h : i ≠ i') : ∃ c : ℤ, c ≠ 0 ∧
+    ((Ei (X : ℤ[X]) i)⁻¹ * Ei X i').1 0 0 = 1 ∧ ((Ei (X : ℤ[X]) i)⁻¹ * Ei X i').1 0 1 = C c * X ∧
+    ((Ei (X : ℤ[X]) i)⁻¹ * Ei X i').1 1 0 = 0 ∧ ((Ei (X : ℤ[X]) i)⁻¹ * Ei X i').1 1 1 = 1 := by
+  cases i <;> cases i'
+  · exact absurd rfl h
+  · refine ⟨12, by norm_num, ?_⟩
+    show ((1 : SLR ℤ[X])⁻¹ * ER X).1 0 0 = 1 ∧ ((1 : SLR ℤ[X])⁻¹ * ER X).1 0 1 = C 12 * X ∧
+      ((1 : SLR ℤ[X])⁻¹ * ER X).1 1 0 = 0 ∧ ((1 : SLR ℤ[X])⁻¹ * ER X).1 1 1 = 1
+    rw [inv_one, one_mul, ER_val]; simp
+  · refine ⟨-12, by norm_num, ?_⟩
+    show ((ER (X : ℤ[X]))⁻¹ * (1 : SLR ℤ[X])).1 0 0 = 1 ∧
+      ((ER (X : ℤ[X]))⁻¹ * (1 : SLR ℤ[X])).1 0 1 = C (-12) * X ∧
+      ((ER (X : ℤ[X]))⁻¹ * (1 : SLR ℤ[X])).1 1 0 = 0 ∧
+      ((ER (X : ℤ[X]))⁻¹ * (1 : SLR ℤ[X])).1 1 1 = 1
+    rw [mul_one, ERinv_val]; simp
+  · exact absurd rfl h
+
+lemma val_cons2 (i : Bool) (s : F2) (L : List (Bool × F2)) :
+    val ((i, s) :: L) = al i s * val L := val_cons _ _
+
+open Polynomial in
+lemma deg_main : ∀ (L' : List (Bool × F2)) (i : Bool) (s : F2), NF ((i, s) :: L') →
+    (((Ei (X : ℤ[X]) i)⁻¹ * Phi X (val ((i, s) :: L'))).1 1 0).degree = ((L'.length : ℕ) : WithBot ℕ) ∧
+    (((Ei (X : ℤ[X]) i)⁻¹ * Phi X (val ((i, s) :: L'))).1 0 0).degree ≤ ((L'.length : ℕ) : WithBot ℕ) := by
+  intro L'
+  induction L' with
+  | nil =>
+    intro i s h
+    have hr : (iota s).1 1 0 ≠ 0 := h.2 (i, s) (by simp)
+    have e : (Ei (X : ℤ[X]) i)⁻¹ * Phi X (val [(i, s)]) = iotaR ℤ[X] s * (Ei X i)⁻¹ := by
+      rw [val_cons2, show val [] = 1 from rfl, mul_one, Phi_al]; group
+    rw [e, sl_mul_10, sl_mul_00]
+    obtain ⟨h1, h2⟩ := Ei_inv_entries (X : ℤ[X]) i
+    rw [h1, h2]
+    simp only [mul_one, mul_zero, add_zero, iotaX_entry, List.length_nil]
+    exact ⟨degree_C hr, degree_C_le⟩
+  | cons y L'' ih =>
+    intro i s h
+    rcases y with ⟨i', s'⟩
+    have hr : (iota s).1 1 0 ≠ 0 := h.2 (i, s) (by simp)
+    have hii : i ≠ i' := (List.isChain_cons_cons.mp h.1).1
+    obtain ⟨ih1, ih2⟩ := ih i' s' (NF_tail _ _ h)
+    obtain ⟨c, hc, t00, t01, t10, t11⟩ := Ei_trans i i' hii
+    have e : (Ei (X : ℤ[X]) i)⁻¹ * Phi X (val ((i, s) :: (i', s') :: L'')) =
+        iotaR ℤ[X] s * (((Ei X i)⁻¹ * Ei X i') * ((Ei X i')⁻¹ * Phi X (val ((i', s') :: L'')))) := by
+      rw [val_cons2, map_mul, Phi_al]; group
+    rw [e]
+    generalize (Ei (X : ℤ[X]) i')⁻¹ * Phi X (val ((i', s') :: L'')) = Q' at ih1 ih2 ⊢
+    generalize (Ei (X : ℤ[X]) i)⁻¹ * Ei X i' = T at t00 t01 t10 t11 ⊢
+    simp only [sl_mul_10, sl_mul_00, t00, t01, t10, t11, one_mul, zero_mul, zero_add, iotaX_entry]
+    exact deg_step _ _ _ ih1 ih2 c _ _ _ _ hc hr
+
+open Polynomial in
+lemma S2_main (x : S2) (hx : x ≠ 1) :
+    (Phi (X : ℤ[X]) x).1 1 0 ≠ 0 ∨ (Phi (X : ℤ[X]) x).1 0 1 ≠ 0 := by
+  obtain ⟨h, L, hNF, rfl⟩ := N_all x
+  obtain ⟨ε, hε, hk⟩ := iota_kap_zpow h
+  have hε0 : ε ≠ 0 := by rcases hε with rfl | rfl <;> norm_num
+  have hP : Phi (X : ℤ[X]) (al1 (kap ^ h)) = iotaR ℤ[X] (kap ^ h) := Phi_al1 _ _
+  cases L with
+  | nil =>
+    right
+    have hh : h ≠ 0 := by
+      rintro rfl; apply hx; simp [val]
+    rw [show val [] = 1 from rfl, mul_one, hP, iotaX_entry, hk]
+    simp
+    exact ⟨hε0, hh⟩
+  | cons y L' =>
+    left
+    rcases y with ⟨i, s⟩
+    obtain ⟨d1, -⟩ := deg_main L' i s hNF
+    have e : Phi (X : ℤ[X]) (al1 (kap ^ h) * val ((i, s) :: L')) =
+        iotaR ℤ[X] (kap ^ h) * (Ei X i * ((Ei X i)⁻¹ * Phi X (val ((i, s) :: L')))) := by
+      rw [map_mul, hP]; group
+    rw [e]
+    generalize (Ei (X : ℤ[X]) i)⁻¹ * Phi X (val ((i, s) :: L')) = Q at d1 ⊢
+    obtain ⟨e00, e10, e11⟩ := Ei_entries (X : ℤ[X]) i
+    rw [sl_mul_10, sl_mul_10, e10, e11, iotaX_entry, iotaX_entry, hk]
+    simp
+    refine ⟨hε0, ?_⟩
+    intro hz; rw [hz] at d1; simp at d1
+
+def k2 : F2 := kap * kap
+
+def fphi (n : ℕ) : Fin 2 ⊕ Fin 2 → F2
+  | Sum.inl i => if i = 0 then ga else k2 ^ n * gb * (k2 ^ n)⁻¹
+  | Sum.inr i => if i = 0 then gb else k2 ^ n * ga * (k2 ^ n)⁻¹
+
+lemma fphi_rel (n : ℕ) : (List.ofFn fun i : Fin 2 =>
+    fphi n (Sum.inl i) * fphi n (Sum.inr i) * (fphi n (Sum.inl i))⁻¹ *
+      (fphi n (Sum.inr i))⁻¹).prod = 1 := by
+  have hc : (ga * gb * ga⁻¹ * gb⁻¹) * k2 ^ n = k2 ^ n * (ga * gb * ga⁻¹ * gb⁻¹) := by
+    have h1 : Commute kap (k2 ^ n) :=
+      ((Commute.refl kap).mul_right (Commute.refl kap)).pow_right n
+    exact h1.eq
+  have := conj_rel ga gb (k2 ^ n) hc
+  simpa [List.ofFn_succ, fphi] using this
+
+def phi (n : ℕ) : S2 →* F2 := homOf 2 (fphi n) (fphi_rel n)
+
+lemma phi_of (n : ℕ) (x : Fin 2 ⊕ Fin 2) : phi n (PresentedGroup.of x) = fphi n x :=
+  homOf_of 2 _ _ x
+
+lemma Phi_of {R : Type} [CommRing R] (t : R) (x : Fin 2 ⊕ Fin 2) :
+    Phi t (PresentedGroup.of x) = fPhi t x :=
+  homOf_of 2 _ _ x
+
+lemma Phi_nat {R R' : Type} [CommRing R] [CommRing R'] (f : R →+* R') (t : R) :
+    (Matrix.SpecialLinearGroup.map f).comp (Phi t) = Phi (f t) := by
+  have h1 : ∀ w : F2, Matrix.SpecialLinearGroup.map f (iotaR R w) = iotaR R' w := by
+    intro w
+    apply Matrix.SpecialLinearGroup.ext
+    intro i j
+    show f ((((iota w).1 i j : ℤ) : R)) = (((iota w).1 i j : ℤ) : R')
+    exact map_intCast f _
+  have h2 : Matrix.SpecialLinearGroup.map f (ER t) = ER (f t) := by
+    apply sl_ext2 <;> simp [ER_val, map_ofNat]
+  apply PresentedGroup.ext
+  intro x
+  show Matrix.SpecialLinearGroup.map f (Phi t (PresentedGroup.of x)) =
+    Phi (f t) (PresentedGroup.of x)
+  rw [Phi_of, Phi_of]
+  rcases x with j | j <;> fin_cases j <;> simp [fPhi, h1, h2]
+
+lemma iota_k2_pow (n : ℕ) : ((iota k2) ^ n).1 = !![1, 12 * (n : ℤ); 0, 1] := by
+  have hk : (iota k2).1 = !![1, 12; 0, 1] := by
+    unfold k2
+    rw [map_mul, Matrix.SpecialLinearGroup.coe_mul, iota_kap]
+    simp
+  induction n with
+  | zero => simp [Matrix.one_fin_two]
+  | succ n ih =>
+    rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, ih, hk]
+    simp
+    ring
+
+lemma Phi_int (n : ℕ) : Phi (R := ℤ) (n : ℤ) = iota.comp (phi n) := by
+  have h1 : ∀ w : F2, iotaR ℤ w = iota w := by
+    intro w
+    apply Matrix.SpecialLinearGroup.ext
+    intro i j
+    exact Int.cast_id
+  have h2 : ER (n : ℤ) = (iota k2) ^ n := by
+    apply Matrix.SpecialLinearGroup.ext
+    intro i j
+    rw [iota_k2_pow, ER_val]
+  apply PresentedGroup.ext
+  intro x
+  show Phi (n : ℤ) (PresentedGroup.of x) = iota (phi n (PresentedGroup.of x))
+  rw [Phi_of, phi_of]
+  rcases x with j | j <;> fin_cases j <;> simp [fPhi, fphi, h1, h2]
+
+open Polynomial in
+lemma ev_entry (n : ℕ) (x : S2) (i j : Fin 2) :
+    (iota (phi n x)).1 i j = eval (n : ℤ) ((Phi (X : ℤ[X]) x).1 i j) := by
+  have h : (Matrix.SpecialLinearGroup.map (evalRingHom (n : ℤ))) (Phi (X : ℤ[X]) x) =
+      Phi (R := ℤ) (n : ℤ) x := by
+    have := Phi_nat (evalRingHom (n : ℤ)) (X : ℤ[X])
+    simp only [coe_evalRingHom, eval_X] at this
+    exact congrArg (fun g => g x) this
+  rw [Phi_int] at h
+  have h3 := congrArg (fun M : SLZ => M.1 i j) h
+  exact h3.symm
+
+open Polynomial in
+lemma S2_frf (X' : Finset S2) : ∃ n : ℕ, ∀ x ∈ X', x ≠ 1 → phi n x ≠ 1 := by
+  classical
+  let px : S2 → ℤ[X] := fun x =>
+    if (Phi (X : ℤ[X]) x).1 1 0 ≠ 0 then (Phi (X : ℤ[X]) x).1 1 0 else (Phi (X : ℤ[X]) x).1 0 1
+  have hpx : ∀ x, x ≠ 1 → px x ≠ 0 := by
+    intro x hx
+    by_cases h' : (Phi (X : ℤ[X]) x).1 1 0 ≠ 0
+    · simp only [px, if_pos h']; exact h'
+    · simp only [px, if_neg h']
+      rcases S2_main x hx with h | h
+      · exact absurd h h'
+      · exact h
+  let P : ℤ[X] := ∏ x ∈ X'.filter (· ≠ 1), px x
+  have hP : P ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun x hx => hpx x (Finset.mem_filter.mp hx).2)
+  have hex : ∃ n : ℕ, P.eval (n : ℤ) ≠ 0 := by
+    by_contra hcon
+    simp only [not_exists, not_not] at hcon
+    apply hP
+    apply Polynomial.eq_zero_of_infinite_isRoot
+    apply Set.Infinite.mono (s := Set.range (fun n : ℕ => (n : ℤ)))
+    · rintro _ ⟨n, rfl⟩; exact hcon n
+    · exact Set.infinite_range_of_injective Nat.cast_injective
+  obtain ⟨n, hn⟩ := hex
+  refine ⟨n, fun x hxX hx1 hφ => ?_⟩
+  have hfac : (px x).eval (n : ℤ) ≠ 0 := by
+    intro h0
+    apply hn
+    rw [Polynomial.eval_prod]
+    exact Finset.prod_eq_zero (Finset.mem_filter.mpr ⟨hxX, hx1⟩) h0
+  have hev := ev_entry n x
+  rw [hφ, map_one] at hev
+  apply hfac
+  by_cases h' : (Phi (X : ℤ[X]) x).1 1 0 ≠ 0
+  · simp only [px, if_pos h']; rw [← hev]; simp
+  · simp only [px, if_neg h']; rw [← hev]; simp
+
+lemma phi_surj (n : ℕ) (H : Subgroup S2) (ha : a1 ∈ H) (hb : b1 ∈ H) (w : F2) :
+    ∃ x ∈ H, phi n x = w := by
+  induction w using FreeGroup.induction_on with
+  | C1 => exact ⟨1, H.one_mem, map_one _⟩
+  | of t =>
+    cases t
+    · exact ⟨b1, hb, phi_of n (Sum.inr 0)⟩
+    · exact ⟨a1, ha, phi_of n (Sum.inl 0)⟩
+  | inv_of t ih =>
+    obtain ⟨x, hx, e⟩ := ih
+    exact ⟨x⁻¹, H.inv_mem hx, by rw [map_inv, e]⟩
+  | mul x y hx hy =>
+    obtain ⟨x', hx', ex⟩ := hx
+    obtain ⟨y', hy', ey⟩ := hy
+    exact ⟨x' * y', H.mul_mem hx' hy', by rw [map_mul, ex, ey]⟩
+
+open OMA.S_mo_263382 in
+def Yg (g : ℕ) (k : ℕ) : SurfaceGroup g :=
+  if h : k < g then PresentedGroup.of (Sum.inl ⟨k, h⟩) else 1
+
+open OMA.S_mo_263382 in
+def Zg (g : ℕ) (k : ℕ) : SurfaceGroup g :=
+  if h : k < g then PresentedGroup.of (Sum.inr ⟨k, h⟩) else 1
+
+open OMA.S_mo_263382 in
+def Cm (g : ℕ) (k : ℕ) : SurfaceGroup g := Yg g k * Zg g k * (Yg g k)⁻¹ * (Zg g k)⁻¹
+
+def prodTo {G : Type} [Monoid G] (f : ℕ → G) : ℕ → G
+  | 0 => 1
+  | (k + 1) => prodTo f k * f k
+
+lemma ofFn_prod {G : Type} [Monoid G] (f : ℕ → G) (n : ℕ) :
+    (List.ofFn (fun i : Fin n => f i)).prod = prodTo f n := by
+  induction n with
+  | zero => simp [prodTo]
+  | succ n ih =>
+    rw [List.ofFn_succ', List.concat_eq_append, List.prod_append, prodTo]
+    simp [ih]
+
+lemma prodTo_succ' {G : Type} [Monoid G] (f : ℕ → G) (n : ℕ) :
+    prodTo f (n + 1) = f 0 * prodTo (fun l => f (l + 1)) n := by
+  induction n with
+  | zero => simp [prodTo]
+  | succ n ih =>
+    show prodTo f (n + 1) * f (n + 1) = f 0 * (prodTo (fun l => f (l + 1)) n * f (n + 1))
+    rw [ih, mul_assoc]
+
+open OMA.S_mo_263382 in
+lemma Yg_of (g : ℕ) (i : Fin g) : Yg g i = PresentedGroup.of (Sum.inl i) := by
+  simp [Yg, i.2]
+
+open OMA.S_mo_263382 in
+lemma Zg_of (g : ℕ) (i : Fin g) : Zg g i = PresentedGroup.of (Sum.inr i) := by
+  simp [Zg, i.2]
+
+lemma surf_rel' (g : ℕ) : prodTo (Cm g) g = 1 := by
+  rw [← ofFn_prod]
+  have e : (fun i : Fin g => Cm g i) = fun i : Fin g =>
+      (PresentedGroup.of (Sum.inl i) : OMA.S_mo_263382.SurfaceGroup g) * PresentedGroup.of (Sum.inr i) *
+        (PresentedGroup.of (Sum.inl i))⁻¹ * (PresentedGroup.of (Sum.inr i))⁻¹ := by
+    funext i
+    simp only [Cm, Yg_of, Zg_of]
+  rw [e]
+  exact surf_rel g
+
+def jY (m k : ℕ) : S2 := if k = 0 then a2 ^ (m + 1) else a2 ^ (k - 1) * a1 * (a2 ^ (k - 1))⁻¹
+def jZ (_m k : ℕ) : S2 := if k = 0 then b2 else a2 ^ (k - 1) * b1 * (a2 ^ (k - 1))⁻¹
+
+def fj (m : ℕ) : Fin (m + 2) ⊕ Fin (m + 2) → S2
+  | Sum.inl i => jY m i
+  | Sum.inr i => jZ m i
+
+lemma tele {G : Type} [Group G] (u v : G) (k : ℕ) :
+    prodTo (fun l => u ^ l * (v * u * v⁻¹ * u⁻¹) * (u ^ l)⁻¹) k = v * u ^ k * v⁻¹ * (u ^ k)⁻¹ := by
+  induction k with
+  | zero => simp [prodTo]
+  | succ k ih => rw [prodTo, ih, pow_succ]; group
+
+lemma fj_rel (m : ℕ) : (List.ofFn fun i : Fin (m + 2) =>
+    fj m (Sum.inl i) * fj m (Sum.inr i) * (fj m (Sum.inl i))⁻¹ * (fj m (Sum.inr i))⁻¹).prod = 1 := by
+  refine Eq.trans (ofFn_prod (fun k : ℕ => jY m k * jZ m k * (jY m k)⁻¹ * (jZ m k)⁻¹) (m + 2)) ?_
+  rw [prodTo_succ']
+  have hr : a1 * b1 * a1⁻¹ * b1⁻¹ = b2 * a2 * b2⁻¹ * a2⁻¹ := by
+    have h := rel2
+    rw [eq_inv_of_mul_eq_one_left h]; group
+  have h1 : (fun l => jY m (l + 1) * jZ m (l + 1) * (jY m (l + 1))⁻¹ * (jZ m (l + 1))⁻¹) =
+      fun l => a2 ^ l * (b2 * a2 * b2⁻¹ * a2⁻¹) * (a2 ^ l)⁻¹ := by
+    funext l
+    simp only [jY, jZ, Nat.succ_ne_zero, if_false, Nat.add_sub_cancel]
+    rw [← hr]; group
+  rw [h1, tele]
+  simp only [jY, jZ, if_true]
   group
 
-lemma embedS_gB0 : embedS m (gB0 m) = sB m 0 := by
-  rw [gB0, map_mul, map_mul, map_inv, embedS_gC]
-  simp only [gz, embedS, PresentedGroup.toGroup.of, Fin.val_zero, ↓reduceIte]
-  group
+open OMA.S_mo_263382 in
+def jhom (m : ℕ) : SurfaceGroup (m + 2) →* S2 := homOf (m + 2) (fj m) (fj_rel m)
 
-lemma embedS_gBnat (r : ℕ) (hr : r < m) : embedS m (gBnat m r) = sB m (r : ZMod m) := by
-  induction r with
-  | zero => simp [gBnat, embedS_gB0]
-  | succ r ih =>
-    rw [gBnat, map_mul, map_inv, map_mul, map_mul, map_mul, map_inv, map_inv,
-      embedS_gC, embedS_gD, embedS_gC, ih (by omega), s_block_eq_of_lt m r hr]
-    group
+def fiberMul {m : ℕ} {G : Type} [Group G] (u : Fin (m + 1) → G) : Equiv.Perm (Fin (m + 1) × G) where
+  toFun p := (p.1, u p.1 * p.2)
+  invFun p := (p.1, (u p.1)⁻¹ * p.2)
+  left_inv := by intro p; simp
+  right_inv := by intro p; simp
 
-lemma rho_phi2_embedS (k : ℕ) (x : SurfaceGroup (m + 1)) :
-    rho m (phi2 k (embedS m x)) = 1 := by
-  have h : ((rho m).comp (phi2 k)).comp (embedS m) = 1 := by
-    apply presentedGroup_ext_hom
-    intro s
-    simp only [MonoidHom.comp_apply, MonoidHom.one_apply, embedS, PresentedGroup.toGroup.of]
-    rcases s with j | j
-    · dsimp only
-      split_ifs
-      · simp [sC, sA]
-        change Multiplicative.ofAdd ((m : ℕ) • (1 : ZMod m)) = 1
-        simp
-      · simp only [sD, map_mul, map_inv, map_pow, phi2_sa, phi2_sd, rho_fa, rho_fw,
-          one_pow, one_mul, inv_one, mul_one]
-        change Multiplicative.ofAdd ((_ : ZMod m).val • (1 : ZMod m) + 1 +
-          -(((_ : ZMod m) + 1).val • (1 : ZMod m))) = 1
-        simp
-    · dsimp only
-      split_ifs
-      · simp [sC, sB]
-      · simp [sC]
-  exact DFunLike.congr_fun h x
+def rot {m : ℕ} {G : Type} [Group G] (y : G) : Equiv.Perm (Fin (m + 1) × G) where
+  toFun p := (p.1 - 1, if p.1 = 0 then y * p.2 else p.2)
+  invFun p := (p.1 + 1, if p.1 + 1 = 0 then y⁻¹ * p.2 else p.2)
+  left_inv := by
+    rintro ⟨i, s⟩
+    show ((i - 1) + 1, if i - 1 + 1 = 0 then y⁻¹ * (if i = 0 then y * s else s)
+      else (if i = 0 then y * s else s)) = (i, s)
+    rw [sub_add_cancel]
+    split_ifs <;> simp
+  right_inv := by
+    rintro ⟨i, s⟩
+    show ((i + 1) - 1, if i + 1 = 0 then y * (if i + 1 = 0 then y⁻¹ * s else s)
+      else (if i + 1 = 0 then y⁻¹ * s else s)) = (i, s)
+    rw [add_sub_cancel_right]
+    split_ifs <;> simp
 
-lemma phi2_embedS_surj_ker (k : ℕ) :
-    Function.Surjective (((phi2 k).comp (embedS m)).codRestrict (rho m).ker (rho_phi2_embedS m k)) := by
-  intro y
-  suffices hmem : y.1 ∈ ((phi2 k).comp (embedS m)).range by
-    obtain ⟨x, hx⟩ := hmem
-    exact ⟨x, Subtype.ext hx⟩
-  rw [← alphaF_betaF m y]
-  have hsub : (alphaF m).range ≤ ((phi2 k).comp (embedS m)).range := by
-    apply FreeGroup.range_lift_le
-    rintro _ ⟨j, rfl⟩
-    by_cases hj0 : j.val = 0
-    · simp only [hj0, ↓reduceIte]
-      exact ⟨gA m, by simp [embedS_gA, sA]⟩
-    · simp only [hj0, ↓reduceIte]
-      set r := j.val - 1
-      have hr : r < m := by omega
-      have hval : (r : ZMod m).val = r := ZMod.val_natCast_of_lt hr
-      refine ⟨gBnat m r, ?_⟩
-      simp [embedS_gBnat m r hr, sB, hval]
-  exact hsub ⟨betaF m y, rfl⟩
+lemma fiberMul_apply {m : ℕ} {G : Type} [Group G] (u : Fin (m + 1) → G) (i : Fin (m + 1)) (s : G) :
+    fiberMul u (i, s) = (i, u i * s) := rfl
+lemma fiberMul_inv_apply {m : ℕ} {G : Type} [Group G] (u : Fin (m + 1) → G) (i : Fin (m + 1))
+    (s : G) : (fiberMul u)⁻¹ (i, s) = (i, (u i)⁻¹ * s) := rfl
+lemma rot_apply {m : ℕ} {G : Type} [Group G] (y : G) (i : Fin (m + 1)) (s : G) :
+    rot y (i, s) = (i - 1, if i = 0 then y * s else s) := rfl
+lemma rot_inv_apply {m : ℕ} {G : Type} [Group G] (y : G) (i : Fin (m + 1)) (s : G) :
+    (rot y)⁻¹ (i, s) = (i + 1, if i + 1 = 0 then y⁻¹ * s else s) := rfl
 
-end SurfaceEmbed
+open OMA.S_mo_263382 in
+def Bf (g : ℕ) : ℕ → SurfaceGroup g
+  | 0 => Zg g 0
+  | (k + 1) => (Cm g (k + 1))⁻¹ * Bf g k
 
-end OMA.P_mo_263382
+lemma Bf_inv (g : ℕ) (k : ℕ) :
+    (Bf g k)⁻¹ = (Zg g 0)⁻¹ * prodTo (fun l => Cm g (l + 1)) k := by
+  induction k with
+  | zero => simp [Bf, prodTo]
+  | succ k ih => rw [Bf, mul_inv_rev, ih, prodTo, inv_inv, mul_assoc]
+
+open OMA.S_mo_263382 in
+def fpsi (m : ℕ) : Fin 2 ⊕ Fin 2 → Equiv.Perm (Fin (m + 1) × SurfaceGroup (m + 2))
+  | Sum.inl i => if i = 0 then fiberMul (fun i => Yg (m + 2) (i.val + 1)) else rot (Yg (m + 2) 0)
+  | Sum.inr i => if i = 0 then fiberMul (fun i => Zg (m + 2) (i.val + 1))
+      else fiberMul (fun i => Bf (m + 2) i.val)
+
+lemma psi_core (m : ℕ) :
+    (fiberMul (fun i : Fin (m + 1) => Yg (m + 2) (i.val + 1))) *
+      (fiberMul (fun i : Fin (m + 1) => Zg (m + 2) (i.val + 1))) *
+      (fiberMul (fun i : Fin (m + 1) => Yg (m + 2) (i.val + 1)))⁻¹ *
+      (fiberMul (fun i : Fin (m + 1) => Zg (m + 2) (i.val + 1)))⁻¹ *
+      (rot (Yg (m + 2) 0) * fiberMul (fun i : Fin (m + 1) => Bf (m + 2) i.val) *
+        (rot (Yg (m + 2) 0))⁻¹ * (fiberMul (fun i : Fin (m + 1) => Bf (m + 2) i.val))⁻¹) = 1 := by
+  have key : Cm (m + 2) (m + 1) *
+      (Cm (m + 2) 0 * prodTo (fun l => Cm (m + 2) (l + 1)) m) = 1 := by
+    have h := surf_rel' (m + 2)
+    rw [prodTo_succ'] at h
+    have h' : (Cm (m + 2) 0 * prodTo (fun l => Cm (m + 2) (l + 1)) m) * Cm (m + 2) (m + 1) = 1 := by
+      rw [mul_assoc]; exact h
+    calc Cm (m + 2) (m + 1) * (Cm (m + 2) 0 * prodTo (fun l => Cm (m + 2) (l + 1)) m)
+        = Cm (m + 2) (m + 1) * ((Cm (m + 2) 0 * prodTo (fun l => Cm (m + 2) (l + 1)) m) *
+            Cm (m + 2) (m + 1)) * (Cm (m + 2) (m + 1))⁻¹ := by group
+      _ = 1 := by rw [h']; group
+  refine Equiv.ext (fun p => ?_)
+  rcases p with ⟨i, s⟩
+  simp only [Equiv.Perm.coe_mul, Function.comp_apply, Equiv.Perm.coe_one, id, fiberMul_apply,
+    fiberMul_inv_apply, rot_apply, rot_inv_apply]
+  rw [add_sub_cancel_right]
+  by_cases hl : i = Fin.last m
+  · subst hl
+    simp only [Fin.last_add_one, if_true, Fin.val_last, Fin.val_zero]
+    refine Prod.ext rfl ?_
+    show Yg (m + 2) (m + 1) * (Zg (m + 2) (m + 1) * ((Yg (m + 2) (m + 1))⁻¹ *
+      ((Zg (m + 2) (m + 1))⁻¹ * (Yg (m + 2) 0 * (Bf (m + 2) 0 * ((Yg (m + 2) 0)⁻¹ *
+        ((Bf (m + 2) m)⁻¹ * s))))))) = s
+    rw [Bf_inv, show Bf (m + 2) 0 = Zg (m + 2) 0 from rfl]
+    calc Yg (m + 2) (m + 1) * (Zg (m + 2) (m + 1) * ((Yg (m + 2) (m + 1))⁻¹ *
+      ((Zg (m + 2) (m + 1))⁻¹ * (Yg (m + 2) 0 * (Zg (m + 2) 0 * ((Yg (m + 2) 0)⁻¹ *
+        ((Zg (m + 2) 0)⁻¹ * prodTo (fun l => Cm (m + 2) (l + 1)) m * s)))))))
+        = (Cm (m + 2) (m + 1) *
+            (Cm (m + 2) 0 * prodTo (fun l => Cm (m + 2) (l + 1)) m)) * s := by
+          simp only [Cm]; group
+      _ = s := by rw [key, one_mul]
+  · have hv : (i + 1).val = i.val + 1 := by rw [Fin.val_add_one, if_neg hl]
+    have hne : i + 1 ≠ 0 := by
+      intro h0
+      have := congrArg Fin.val h0
+      rw [hv] at this
+      simp at this
+    simp only [if_neg hne, hv]
+    refine Prod.ext rfl ?_
+    show Yg (m + 2) (i.val + 1) * (Zg (m + 2) (i.val + 1) * ((Yg (m + 2) (i.val + 1))⁻¹ *
+      ((Zg (m + 2) (i.val + 1))⁻¹ * (Bf (m + 2) (i.val + 1) * ((Bf (m + 2) i.val)⁻¹ * s))))) = s
+    rw [show Bf (m + 2) (i.val + 1) = (Cm (m + 2) (i.val + 1))⁻¹ * Bf (m + 2) i.val from rfl]
+    simp only [Cm]; group
+
+lemma fpsi_rel (m : ℕ) : (List.ofFn fun i : Fin 2 =>
+    fpsi m (Sum.inl i) * fpsi m (Sum.inr i) * (fpsi m (Sum.inl i))⁻¹ *
+      (fpsi m (Sum.inr i))⁻¹).prod = 1 := by
+  have := psi_core m
+  simpa [List.ofFn_succ, fpsi] using this
+
+open OMA.S_mo_263382 in
+def psi (m : ℕ) : S2 →* Equiv.Perm (Fin (m + 1) × SurfaceGroup (m + 2)) :=
+  homOf 2 (fpsi m) (fpsi_rel m)
+
+lemma psi_a1 (m : ℕ) : psi m a1 = fiberMul (fun i : Fin (m + 1) => Yg (m + 2) (i.val + 1)) :=
+  homOf_of 2 (fpsi m) _ (Sum.inl 0)
+lemma psi_b1 (m : ℕ) : psi m b1 = fiberMul (fun i : Fin (m + 1) => Zg (m + 2) (i.val + 1)) :=
+  homOf_of 2 (fpsi m) _ (Sum.inr 0)
+lemma psi_a2 (m : ℕ) : psi m a2 = rot (Yg (m + 2) 0) :=
+  homOf_of 2 (fpsi m) _ (Sum.inl 1)
+lemma psi_b2 (m : ℕ) : psi m b2 = fiberMul (fun i : Fin (m + 1) => Bf (m + 2) i.val) :=
+  homOf_of 2 (fpsi m) _ (Sum.inr 1)
+
+lemma rot_pow {m : ℕ} {G : Type} [Group G] (y : G) : ∀ (l : ℕ) (hl : l < m + 1) (s : G),
+    (rot y ^ l) ((⟨l, hl⟩ : Fin (m + 1)), s) = (0, s) := by
+  intro l
+  induction l with
+  | zero => intro hl s; rfl
+  | succ l ih =>
+    intro hl s
+    rw [pow_succ, Equiv.Perm.mul_apply, rot_apply]
+    have hne : (⟨l + 1, hl⟩ : Fin (m + 1)) ≠ 0 := by
+      intro h
+      have := congrArg Fin.val h
+      simp at this
+    have hsub : (⟨l + 1, hl⟩ : Fin (m + 1)) - 1 = ⟨l, by omega⟩ := by
+      apply Fin.ext
+      rw [Fin.coe_sub_one, if_neg hne]
+      simp
+    rw [if_neg hne, hsub]
+    exact ih _ s
+
+lemma rot_pow_top {m : ℕ} {G : Type} [Group G] (y : G) (s : G) :
+    (rot y ^ (m + 1)) ((0 : Fin (m + 1)), s) = (0, y * s) := by
+  rw [pow_succ, Equiv.Perm.mul_apply, rot_apply, if_pos rfl]
+  have hsub : (0 : Fin (m + 1)) - 1 = ⟨m, by omega⟩ := by
+    apply Fin.ext
+    rw [Fin.coe_sub_one, if_pos rfl]
+  rw [hsub]
+  exact rot_pow y m _ _
+
+open OMA.S_mo_263382 in
+lemma psi_j (m : ℕ) (x : SurfaceGroup (m + 2)) :
+    ∀ s : SurfaceGroup (m + 2), psi m (jhom m x) ((0 : Fin (m + 1)), s) = (0, x * s) := by
+  let H : Subgroup (SurfaceGroup (m + 2)) :=
+    { carrier := {x | ∀ s, psi m (jhom m x) ((0 : Fin (m + 1)), s) = (0, x * s)}
+      one_mem' := by intro s; simp
+      mul_mem' := by
+        intro a b ha hb s
+        rw [map_mul, map_mul, Equiv.Perm.mul_apply, hb, ha, mul_assoc]
+      inv_mem' := by
+        intro a ha s
+        rw [map_inv, map_inv, Equiv.Perm.inv_eq_iff_eq, ha]
+        simp }
+  have hgen : ∀ j, (PresentedGroup.of j : SurfaceGroup (m + 2)) ∈ H := by
+    intro j s
+    show psi m (jhom m (PresentedGroup.of j)) ((0 : Fin (m + 1)), s) = (0, PresentedGroup.of j * s)
+    rw [jhom, homOf_of]
+    rcases j with i | i
+    · rw [← Yg_of]
+      obtain ⟨k, hk⟩ := i
+      cases k with
+      | zero =>
+        show psi m (a2 ^ (m + 1)) (0, s) = (0, Yg (m + 2) 0 * s)
+        rw [map_pow, psi_a2]
+        exact rot_pow_top _ _
+      | succ l =>
+        show psi m (a2 ^ l * a1 * (a2 ^ l)⁻¹) (0, s) = (0, Yg (m + 2) (l + 1) * s)
+        rw [map_mul, map_mul, map_inv, map_pow, psi_a2, psi_a1, Equiv.Perm.mul_apply,
+          Equiv.Perm.mul_apply]
+        have h1 : (rot (Yg (m + 2) 0) ^ l)⁻¹ ((0 : Fin (m + 1)), s) =
+            ((⟨l, by omega⟩ : Fin (m + 1)), s) := by
+          rw [Equiv.Perm.inv_eq_iff_eq]
+          exact (rot_pow _ l _ s).symm
+        rw [h1, fiberMul_apply]
+        exact rot_pow _ l _ _
+    · rw [← Zg_of]
+      obtain ⟨k, hk⟩ := i
+      cases k with
+      | zero =>
+        show psi m b2 (0, s) = (0, Zg (m + 2) 0 * s)
+        rw [psi_b2]
+        rfl
+      | succ l =>
+        show psi m (a2 ^ l * b1 * (a2 ^ l)⁻¹) (0, s) = (0, Zg (m + 2) (l + 1) * s)
+        rw [map_mul, map_mul, map_inv, map_pow, psi_a2, psi_b1, Equiv.Perm.mul_apply,
+          Equiv.Perm.mul_apply]
+        have h1 : (rot (Yg (m + 2) 0) ^ l)⁻¹ ((0 : Fin (m + 1)), s) =
+            ((⟨l, by omega⟩ : Fin (m + 1)), s) := by
+          rw [Equiv.Perm.inv_eq_iff_eq]
+          exact (rot_pow _ l _ s).symm
+        rw [h1, fiberMul_apply]
+        exact rot_pow _ l _ _
+  exact PresentedGroup.generated_by _ H hgen x
+
+open OMA.S_mo_263382 in
+lemma jhom_inj (m : ℕ) (x : SurfaceGroup (m + 2)) (h : jhom m x = 1) : x = 1 := by
+  have := psi_j m x 1
+  rw [h, map_one] at this
+  simpa using this.symm
+
+open OMA.S_mo_263382 in
+theorem final : ∀ (g : ℕ), 1 < g → ∀ X : Finset (SurfaceGroup g),
+      ∃ (n : ℕ) (_ : 1 < n) (φ : SurfaceGroup g →* FreeGroup (Fin n)),
+        Function.Surjective φ ∧ ∀ x ∈ X, x ≠ 1 → φ x ≠ 1 := by
+  intro g hg X
+  obtain ⟨m, rfl⟩ : ∃ m, g = m + 2 := ⟨g - 2, by omega⟩
+  classical
+  obtain ⟨n, hn⟩ := S2_frf (X.image (jhom m))
+  let e : F2 ≃* FreeGroup (Fin 2) := FreeGroup.freeGroupCongr finTwoEquiv.symm
+  refine ⟨2, by norm_num, e.toMonoidHom.comp ((phi n).comp (jhom m)), ?_, ?_⟩
+  · intro w
+    have ha : a1 ∈ (jhom m).range :=
+      ⟨PresentedGroup.of (Sum.inl ⟨1, by omega⟩), by rw [jhom, homOf_of]; simp [fj, jY]⟩
+    have hb : b1 ∈ (jhom m).range :=
+      ⟨PresentedGroup.of (Sum.inr ⟨1, by omega⟩), by rw [jhom, homOf_of]; simp [fj, jZ]⟩
+    obtain ⟨x, ⟨y, rfl⟩, hx⟩ := phi_surj n (jhom m).range ha hb (e.symm w)
+    exact ⟨y, by simp [hx]⟩
+  · intro x hx hx1 h
+    have h2 : phi n (jhom m x) = 1 := by simpa using h
+    exact hn (jhom m x) (Finset.mem_image_of_mem _ hx) (fun h3 => hx1 (jhom_inj m x h3)) h2
+
+end MO263382
 
 theorem OMA.solution : type_of% @OMA.S_mo_263382.main := by
-  classical
-  intro g hg X
-  obtain ⟨m, rfl⟩ : ∃ m : ℕ, g = m + 1 := ⟨g - 1, by omega⟩
-  have : NeZero m := ⟨by omega⟩
-  let Y : Finset OMA.P_mo_263382.S2 := X.image (OMA.P_mo_263382.embedS m)
-  obtain ⟨k, hk⟩ := OMA.P_mo_263382.baumslag_S2 Y
-  let f : SurfaceGroup (m + 1) →* (OMA.P_mo_263382.rho m).ker :=
-    ((OMA.P_mo_263382.phi2 k).comp (OMA.P_mo_263382.embedS m)).codRestrict
-      (OMA.P_mo_263382.rho m).ker (OMA.P_mo_263382.rho_phi2_embedS m k)
-  let φ : SurfaceGroup (m + 1) →* FreeGroup (Fin (m + 1)) :=
-    (OMA.P_mo_263382.betaF m).comp f
-  refine ⟨m + 1, hg, φ, ?_, ?_⟩
-  · have hβ_surj : Function.Surjective (OMA.P_mo_263382.betaF m) := fun z =>
-      ⟨⟨OMA.P_mo_263382.alphaF m z, OMA.P_mo_263382.rho_alphaF m z⟩,
-        OMA.P_mo_263382.betaF_alphaF m z⟩
-    exact hβ_surj.comp (OMA.P_mo_263382.phi2_embedS_surj_ker m k)
-  · intro x hx hx1
-    have h1 : OMA.P_mo_263382.embedS m x ≠ 1 := by
-      intro heq
-      exact hx1 (OMA.P_mo_263382.embedS_injective m (heq.trans (map_one _).symm))
-    have h2 : OMA.P_mo_263382.phi2 k (OMA.P_mo_263382.embedS m x) ≠ 1 :=
-      hk (OMA.P_mo_263382.embedS m x) (Finset.mem_image_of_mem _ hx) h1
-    intro h3
-    have h4 : f x = 1 :=
-      OMA.P_mo_263382.betaF_injective m (h3.trans (map_one _).symm)
-    exact h2 (congr_arg Subtype.val h4)
+  exact MO263382.final

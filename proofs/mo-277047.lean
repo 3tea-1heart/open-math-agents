@@ -1,82 +1,69 @@
 import OMAStatements.S_mo_277047
+import Mathlib
 
-open OMA.S_mo_277047
-
-namespace OMA.P_mo_277047
-
-lemma card_eq (p n : ℕ) : r p n + 1 = (vectors p n).card := by
-  unfold r
-  apply Finset.card_erase_add_one
-  simp [vectors, wt]
-
-lemma upper (p n : ℕ) (hp : 0 < p) :
-    (vectors p n).card ≤ ∏ i : Fin (Nat.log p n), (n / p ^ (i.val + 1) + 1) := by
-  have h := Fintype.card_piFinset
-    (fun i : Fin (Nat.log p n) => Finset.range (n / p ^ (i.val + 1) + 1))
-  simp only [Finset.card_range] at h
-  rw [← h]
-  apply Finset.card_le_card_of_injOn (fun a i => (a i).val)
-  · intro a ha
-    simp only [Finset.mem_coe] at ha ⊢
-    rw [Fintype.mem_piFinset]
-    intro i
-    rw [Finset.mem_range, Nat.lt_succ_iff, Nat.le_div_iff_mul_le (pow_pos hp _)]
-    simp only [vectors, Finset.mem_filter, Finset.mem_univ, true_and, wt] at ha
-    exact le_trans (Finset.single_le_sum
-      (f := fun j : Fin (Nat.log p n) => ((a j).val * p ^ (j.val + 1)))
-      (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)) ha
-  · intro a _ b _ hab
-    funext i
-    exact Fin.ext (congrFun hab i)
-
-lemma lower (p n m : ℕ) (hp : 0 < p) (hm : m ≤ Nat.log p n) :
-    (∏ i : Fin m, (n / m / p ^ (i.val + 1) + 1)) ≤ (vectors p n).card := by
-  have h := Fintype.card_piFinset (fun i : Fin m => Finset.range (n / m / p ^ (i.val + 1) + 1))
-  simp only [Finset.card_range] at h
-  rw [← h]
-  apply Finset.card_le_card_of_injOn (fun (b : Fin m → ℕ) (j : Fin (Nat.log p n)) =>
-      if hj : j.val < m then (⟨min (b ⟨j.val, hj⟩) n, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩ : Fin (n + 1)) else (0 : Fin (n + 1)))
-  · intro b hb
-    simp only [Finset.mem_coe, Fintype.mem_piFinset, Finset.mem_range, Nat.lt_succ_iff] at hb ⊢
-    have hbn : ∀ i : Fin m, b i ≤ n := fun i =>
-      le_trans (hb i) (le_trans (Nat.div_le_self _ _) (Nat.div_le_self _ _))
-    have hval : ∀ j : Fin (Nat.log p n),
-        ((if hj : j.val < m then (⟨min (b ⟨j.val, hj⟩) n, Nat.lt_succ_of_le (Nat.min_le_right _ _)⟩ : Fin (n + 1))
-          else (0 : Fin (n + 1))).val) * p ^ (j.val + 1) ≤ if j.val < m then n / m else 0 := by
-      intro j
-      by_cases hj : j.val < m
-      · rw [dif_pos hj, if_pos hj]
-        show min _ _ * _ ≤ _
-        rw [Nat.min_eq_left (hbn _)]
-        exact (Nat.le_div_iff_mul_le (pow_pos hp _)).1 (hb _)
-      · simp [hj]
-    simp only [vectors, Finset.mem_filter, Finset.mem_univ, true_and, wt]
-    refine le_trans (Finset.sum_le_sum (fun j _ => hval j)) ?_
-    have hs := Fin.sum_univ_eq_sum_range (fun j => if j < m then n / m else 0) (Nat.log p n)
-    rw [hs]
-    obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hm
-    rw [hk, Finset.sum_range_add]
-    have h1 : ∑ x ∈ Finset.range m, (if x < m then n / m else 0) = m * (n / m) := by
-      rw [Finset.sum_congr rfl (fun x hx => if_pos (Finset.mem_range.1 hx)),
-        Finset.sum_const, Finset.card_range, smul_eq_mul]
-    have h2 : ∑ x ∈ Finset.range k, (if m + x < m then n / m else 0) = 0 := by
-      apply Finset.sum_eq_zero
-      intro x _
-      simp
-    rw [h1, h2, add_zero]
-    exact Nat.mul_div_le n m
-  · intro b hb b' hb' hbb
-    simp only [Finset.mem_coe, Fintype.mem_piFinset, Finset.mem_range, Nat.lt_succ_iff] at hb hb'
-    funext i
-    have := congrArg Fin.val (congrFun hbb ⟨i.val, lt_of_lt_of_le i.2 hm⟩)
-    simp only [i.2, dif_pos, Fin.eta] at this
-    rwa [Nat.min_eq_left (le_trans (hb i) (le_trans (Nat.div_le_self _ _) (Nat.div_le_self _ _))),
-      Nat.min_eq_left (le_trans (hb' i) (le_trans (Nat.div_le_self _ _) (Nat.div_le_self _ _)))] at this
-
-end OMA.P_mo_277047
+theorem Ysum (L m c : ℕ) (hm : m ≤ L) :
+    ∑ i : Fin L, (if i.val < m then c else 0) = m * c := by
+  rw [Fin.sum_univ_eq_sum_range (fun i => if i < m then c else 0) L, Finset.sum_ite,
+    Finset.sum_const_zero, add_zero, Finset.sum_const, smul_eq_mul]
+  have : (Finset.range L).filter (fun i => i < m) = Finset.range m := by
+    ext x; simp only [Finset.mem_filter, Finset.mem_range]; omega
+  rw [this, Finset.card_range]
 
 theorem OMA.solution : type_of% @OMA.S_mo_277047.main := by
   intro p n hp m hm
-  have hp0 : 0 < p := hp.pos
-  rw [OMA.P_mo_277047.card_eq]
-  exact ⟨OMA.P_mo_277047.lower p n m hp0 hm, OMA.P_mo_277047.upper p n hp0⟩
+  have hppos : ∀ k, 0 < p ^ k := fun k => pow_pos hp.pos k
+  have hr : OMA.S_mo_277047.r p n + 1 = (OMA.S_mo_277047.vectors p n).card := by
+    unfold OMA.S_mo_277047.r
+    apply Finset.card_erase_add_one
+    simp [OMA.S_mo_277047.vectors, OMA.S_mo_277047.wt]
+  rw [hr]
+  constructor
+  · have hcard : (∏ i : Fin m, (n / m / p ^ (i.val + 1) + 1)) =
+        (Finset.univ : Finset (∀ i : Fin m, Fin (n / m / p ^ (i.val + 1) + 1))).card := by
+      simp [Fintype.card_pi]
+    rw [hcard]
+    apply Finset.card_le_card_of_injOn (fun b => fun j : Fin (Nat.log p n) =>
+      if h : j.val < m then (⟨(b ⟨j.val, h⟩).val, by
+        have : (b ⟨j.val, h⟩).val < n / m / p ^ (j.val + 1) + 1 := (b ⟨j.val, h⟩).isLt
+        have := Nat.div_le_self (n / m) (p ^ (j.val + 1))
+        have := Nat.div_le_self n m
+        omega⟩ : Fin (n + 1)) else 0)
+    · intro b _
+      simp only [OMA.S_mo_277047.vectors, Finset.coe_filter, Finset.mem_univ, true_and,
+        Set.mem_setOf_eq, Finset.mem_filter]
+      unfold OMA.S_mo_277047.wt
+      calc _ ≤ ∑ i : Fin (Nat.log p n), (if i.val < m then n / m else 0) := by
+            apply Finset.sum_le_sum
+            intro i _
+            by_cases h : i.val < m
+            · simp only [dif_pos h, if_pos h]
+              exact (Nat.le_div_iff_mul_le (hppos _)).1 (Nat.lt_succ_iff.1 (b _).isLt)
+            · simp [dif_neg h, if_neg h]
+        _ = m * (n / m) := Ysum _ _ _ hm
+        _ ≤ n := Nat.mul_div_le n m
+    · intro b1 _ b2 _ h
+      funext i
+      have := congrFun h ⟨i.val, by omega⟩
+      simp only [dif_pos i.isLt, Fin.mk.injEq] at this
+      exact Fin.ext this
+  · have hcard : (∏ i : Fin (Nat.log p n), (n / p ^ (i.val + 1) + 1)) =
+        (Finset.univ : Finset (∀ i : Fin (Nat.log p n), Fin (n / p ^ (i.val + 1) + 1))).card := by
+      simp [Fintype.card_pi]
+    rw [hcard]
+    have bd : ∀ a ∈ OMA.S_mo_277047.vectors p n, ∀ i, (a i).val ≤ n / p ^ (i.val + 1) := by
+      intro a ha i
+      simp only [OMA.S_mo_277047.vectors, Finset.mem_filter] at ha
+      rw [Nat.le_div_iff_mul_le (hppos _)]
+      refine le_trans ?_ ha.2
+      unfold OMA.S_mo_277047.wt
+      exact Finset.single_le_sum (f := fun j => (a j).val * p ^ (j.val + 1))
+        (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
+    apply Finset.card_le_card_of_injOn (fun a => fun i =>
+      (⟨min (a i).val (n / p ^ (i.val + 1)), by omega⟩ : Fin (n / p ^ (i.val + 1) + 1)))
+    · intro a _; simp
+    · intro a1 h1 a2 h2 h
+      funext i
+      have := congrFun h i
+      simp only [Fin.mk.injEq] at this
+      rw [min_eq_left (bd a1 h1 i), min_eq_left (bd a2 h2 i)] at this
+      exact Fin.ext this

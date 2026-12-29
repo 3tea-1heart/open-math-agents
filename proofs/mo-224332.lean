@@ -27,47 +27,24 @@ theorem sum_eig {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
 theorem sum_eig_sq {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (hreg : G.IsRegularOfDegree k) :
     ∑ i, (herm G).eigenvalues i ^ 2 = n * k := by
-  set hA := herm G
-  set U := hA.eigenvectorUnitary
-  set D : Matrix (Fin n) (Fin n) ℝ := Matrix.diagonal (RCLike.ofReal ∘ hA.eigenvalues)
-  have hspec : G.adjMatrix ℝ = (U : Matrix (Fin n) (Fin n) ℝ) * D * star (U : Matrix _ _ ℝ) := by
-    have := hA.spectral_theorem
-    rw [Unitary.conjStarAlgAut_apply] at this
-    exact this
-  have hsq : G.adjMatrix ℝ * G.adjMatrix ℝ =
-      (U : Matrix (Fin n) (Fin n) ℝ) * (D * D) * star (U : Matrix _ _ ℝ) := by
-    rw [hspec]
-    have hu : star (U : Matrix (Fin n) (Fin n) ℝ) * (U : Matrix _ _ ℝ) = 1 :=
-      Unitary.coe_star_mul_self U
-    calc (U : Matrix (Fin n) (Fin n) ℝ) * D * star (U : Matrix _ _ ℝ) *
-          ((U : Matrix (Fin n) (Fin n) ℝ) * D * star (U : Matrix _ _ ℝ))
-        = (U : Matrix (Fin n) (Fin n) ℝ) * D * (star (U : Matrix _ _ ℝ) *
-          (U : Matrix _ _ ℝ)) * D * star (U : Matrix _ _ ℝ) := by
-          simp only [Matrix.mul_assoc]
-      _ = _ := by rw [hu, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-  have htr := congrArg Matrix.trace hsq
-  rw [Matrix.trace_mul_cycle, ← Matrix.mul_assoc, Unitary.coe_star_mul_self, Matrix.one_mul,
-    Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal] at htr
   have hl : (G.adjMatrix ℝ * G.adjMatrix ℝ).trace = n * k := by
     unfold Matrix.trace
     simp only [Matrix.diag, SimpleGraph.adjMatrix_mul_self_apply_self, hreg.degree_eq]
     simp
-  rw [hl] at htr
-  rw [htr]
-  apply Finset.sum_congr rfl
-  intro i _
-  simp [sq]
+  rw [(herm G).spectral_theorem, ← map_mul, Unitary.conjStarAlgAut_apply,
+    Matrix.trace_mul_cycle, ← Matrix.mul_assoc, Unitary.coe_star_mul_self, Matrix.one_mul,
+    Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal] at hl
+  simpa [sq] using hl
 
 theorem root_le {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (hreg : G.IsRegularOfDegree k) (t : ℝ) (ht : (G.adjMatrix ℝ).charpoly.IsRoot t) :
     t ≤ k := by
   rw [IsRoot, Matrix.eval_charpoly] at ht
   obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr ht
-  obtain ⟨j, -, hj⟩ := Finset.exists_max_image Finset.univ (fun l => |v l|)
-    ⟨(Classical.choose (Function.ne_iff.mp hv0)), Finset.mem_univ _⟩
-  have hvj : 0 < |v j| := by
-    obtain ⟨l, hl⟩ := Function.ne_iff.mp hv0
-    exact lt_of_lt_of_le (abs_pos.mpr hl) (hj l (Finset.mem_univ l))
+  obtain ⟨l, hl⟩ := Function.ne_iff.mp hv0
+  obtain ⟨j, -, hj⟩ := Finset.exists_max_image Finset.univ (fun i => |v i|)
+    ⟨l, Finset.mem_univ _⟩
+  have hvj : 0 < |v j| := (abs_pos.mpr hl).trans_le (hj l (Finset.mem_univ l))
   have heq : t * v j = (G.adjMatrix ℝ *ᵥ v) j := by
     have := congrFun hv j
     simp only [Matrix.sub_mulVec, Pi.sub_apply, Pi.zero_apply, Matrix.scalar_apply] at this

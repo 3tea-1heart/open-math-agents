@@ -341,7 +341,7 @@ lemma stats2 : ∑ D ∈ SA, stat2 (wX D) (wY D) =
 
 lemma sa_card : SA.card = 2344 := by
   have h := congrArg (fun p => p.1) stats0
-  simp only [Prod.fst_sum, Prod.snd_sum, stat0] at h
+  simp only [Prod.fst_sum, stat0] at h
   rw [Finset.card_eq_sum_ones]
   exact h
 
@@ -395,7 +395,7 @@ lemma small1 : a 1 = 0 := by
 
 lemma small2 : a 2 = 0 := by
   have h := congrArg (fun p => p.1) stats1
-  simp only [Prod.fst_sum, Prod.snd_sum, stat1] at h
+  simp only [Prod.fst_sum, stat1] at h
   rw [a_formula']
   exact h
 
@@ -425,7 +425,7 @@ lemma small6 : a 6 = 616 := by
 
 lemma small7 : a 7 = 2936 := by
   have h := congrArg (fun p => p.1) stats2
-  simp only [Prod.fst_sum, Prod.snd_sum, stat2] at h
+  simp only [Prod.fst_sum, stat2] at h
   rw [a_formula']
   exact h
 
@@ -462,79 +462,30 @@ theorem a_zero : a 0 = 0 := by
   intro D _
   simp
 
-theorem vals : (a 0 : ℤ) = 0 ∧ (a 1 : ℤ) = 0 ∧ (a 2 : ℤ) = 0 ∧ (a 3 : ℤ) = 0 ∧ (a 4 : ℤ) = 0 ∧ (a 5 : ℤ) = 48 ∧ (a 6 : ℤ) = 616 ∧ (a 7 : ℤ) = 2936 ∧ (a 8 : ℤ) = 8530 ∧ (a 9 : ℤ) = 17611 ∧ (a 10 : ℤ) = 32086 ∧ (a 11 : ℤ) = 51955 ∧ (a 12 : ℤ) = 76258 ∧ (a 13 : ℤ) = 105978 ∧ (a 14 : ℤ) = 140386 ∧ (a 15 : ℤ) = 179482 := by
-  obtain ⟨s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11⟩ := small
-  exact ⟨by rw [a_zero]; norm_num,
-    by rw [s1]; norm_num,
-    by rw [s2]; norm_num,
-    by rw [s3]; norm_num,
-    by rw [s4]; norm_num,
-    by rw [s5]; norm_num,
-    by rw [s6]; norm_num,
-    by rw [s7]; norm_num,
-    by rw [s8]; norm_num,
-    by rw [s9]; norm_num,
-    by rw [s10]; norm_num,
-    by rw [s11]; norm_num,
-    by rw [quadratic 12 (by norm_num)]; norm_num,
-    by rw [quadratic 13 (by norm_num)]; norm_num,
-    by rw [quadratic 14 (by norm_num)]; norm_num,
-    by rw [quadratic 15 (by norm_num)]; norm_num⟩
-
-/-- Hardin's empirical quadratic, for n > 11. -/
-theorem quadratic' (n : ℕ) (hn : 11 < n) : (a n : ℤ) = 2344 * n ^ 2 - 28880 * n + 85282 := by
-  exact quadratic n (by omega)
-
-/-- Barker's recurrence, for n > 14. -/
 theorem recurrence (n : ℕ) (hn : 14 < n) :
     (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) := by
-  rcases Nat.lt_or_ge n 15 with h | h
-  · omega
   rw [quadratic n (by omega), quadratic (n - 1) (by omega), quadratic (n - 2) (by omega),
     quadratic (n - 3) (by omega)]
   push_cast [Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_sub (show 2 ≤ n by omega),
     Nat.cast_sub (show 3 ≤ n by omega)]
   ring
 
-open PowerSeries in
-/-- Barker's g.f., with a(0) = 0 for the empty board. -/
-theorem gf : mk (fun n => (a n : ℤ)) * (1 - X) ^ 3 = X ^ 5 * (48 + 472 * X + 1232 * X ^ 2 + 1522 * X ^ 3 + 213 * X ^ 4 + 1907 * X ^ 5 - 960 * X ^ 7 + 983 * X ^ 8 - 729 * X ^ 9) := by
-  obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15⟩ := vals
-  set A : PowerSeries ℤ := mk (fun n => (a n : ℤ)) with hA
-  have h3 : (C (3 : ℤ) : PowerSeries ℤ) = 3 := map_ofNat C 3
-  have hD : A * (1 - X) ^ 3 = A - C 3 * (A * X ^ 1) + C 3 * (A * X ^ 2) - A * X ^ 3 := by
-    rw [h3]; ring
-  have hN : (X ^ 5 * (48 + 472 * X + 1232 * X ^ 2 + 1522 * X ^ 3 + 213 * X ^ 4 + 1907 * X ^ 5 - 960 * X ^ 7 + 983 * X ^ 8 - 729 * X ^ 9) : PowerSeries ℤ) =
-      C 48 * X ^ 5 + C 472 * X ^ 6 + C 1232 * X ^ 7 + C 1522 * X ^ 8 + C 213 * X ^ 9 + C 1907 * X ^ 10 - C 960 * X ^ 12 + C 983 * X ^ 13 - C 729 * X ^ 14 := by
-    simp only [map_ofNat]; ring
-  rw [hD, hN]
-  ext n
-  simp only [map_sub, map_add, map_neg, coeff_C_mul, coeff_mul_X_pow', hA, coeff_mk, coeff_X_pow]
-  rcases Nat.lt_or_ge n 16 with h | h
-  · interval_cases n <;>
-      simp only [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, coeff_C, pow_zero, Nat.zero_le, Nat.sub_zero, Nat.sub_self, if_true, if_false] <;> norm_num
-  · have hq : (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) := by
-      rw [quadratic n (by omega), quadratic (n - 1) (by omega), quadratic (n - 2) (by omega),
-        quadratic (n - 3) (by omega)]
-      push_cast [Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_sub (show 2 ≤ n by omega),
-        Nat.cast_sub (show 3 ≤ n by omega)]
-      ring
-    simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, show n ≠ 5 by omega, show 5 ≤ n by omega, show n - 5 ≠ 0 by omega, show n ≠ 6 by omega, show 6 ≤ n by omega, show n - 6 ≠ 0 by omega, show n ≠ 7 by omega, show 7 ≤ n by omega, show n - 7 ≠ 0 by omega, show n ≠ 8 by omega, show 8 ≤ n by omega, show n - 8 ≠ 0 by omega, show n ≠ 9 by omega, show 9 ≤ n by omega, show n - 9 ≠ 0 by omega, show n ≠ 10 by omega, show 10 ≤ n by omega, show n - 10 ≠ 0 by omega, show n ≠ 12 by omega, show 12 ≤ n by omega, show n - 12 ≠ 0 by omega, show n ≠ 13 by omega, show 13 ≤ n by omega, show n - 13 ≠ 0 by omega, show n ≠ 14 by omega, show 14 ≤ n by omega, show n - 14 ≠ 0 by omega, coeff_C, if_true, if_false]
-    linear_combination hq
-
-/-- Controls: the entry's terms a(1..13). -/
-theorem controls : a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 0 ∧ a 4 = 0 ∧ a 5 = 48 ∧ a 6 = 616 ∧ a 7 = 2936 ∧ a 8 = 8530 ∧ a 9 = 17611 ∧ a 10 = 32086 ∧ a 11 = 51955 ∧ a 12 = 76258 ∧ a 13 = 105978 := by
-  obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15⟩ := vals
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
-
-/-- Hardin's quadratic and Barker's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 11 < n → (a n : ℤ) = 2344 * n ^ 2 - 28880 * n + 85282) ∧
-    PowerSeries.mk (fun n => (a n : ℤ)) * (1 - PowerSeries.X) ^ 3 = PowerSeries.X ^ 5 * (48 + 472 * PowerSeries.X + 1232 * PowerSeries.X ^ 2 + 1522 * PowerSeries.X ^ 3 + 213 * PowerSeries.X ^ 4 + 1907 * PowerSeries.X ^ 5 - 960 * PowerSeries.X ^ 7 + 983 * PowerSeries.X ^ 8 - 729 * PowerSeries.X ^ 9) ∧
-    (∀ n : ℕ, 14 < n → (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3)) :=
-  ⟨quadratic', gf, recurrence⟩
-
 end OMA.S_oeis_a187611
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a187611.main :=
-  OMA.S_oeis_a187611.conjecture
+set_option maxHeartbeats 650000 in
+open PowerSeries OMA.S_oeis_a187611 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a187611.main := by
+  refine ⟨fun n hn => quadratic n (by omega), ?_, recurrence⟩
+  have q12 := quadratic 12 (by decide)
+  have q13 := quadratic 13 (by decide)
+  have q14 := quadratic 14 (by decide)
+  have high : a 12 = 76258 ∧ a 13 = 105978 ∧ a 14 = 140386 := by omega
+  ring_nf
+  ext n
+  have x (φ : PowerSeries ℤ) : coeff n (φ * X) = if 1 ≤ n then coeff (n-1) φ else 0 := by
+    simpa using coeff_mul_X_pow' φ 1 n
+  simp only [map_add,map_sub,← map_ofNat C,coeff_mul_C,coeff_mul_X_pow',x,coeff_X_pow,coeff_mk]
+  rcases Nat.lt_or_ge n 15 with h|h
+  · interval_cases n <;> norm_num [small,a_zero,high]
+  · simp (disch := omega) only [if_neg,if_pos]
+    linear_combination recurrence n (by omega)

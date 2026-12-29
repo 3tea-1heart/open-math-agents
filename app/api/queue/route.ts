@@ -2,9 +2,10 @@ import { guarded, json } from "@/lib/desk";
 import { verifyWorkflowToken, PR_INGEST_FILE } from "@/lib/ghoidc";
 import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
-import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, deadBatchSet, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
+import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, claimFileWait, deadBatchSet, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
 import { PR_LEDGER_MAX_ROWS, acceptRedAlertDrill, acceptCreditArmed, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, acceptUnmirroredExist, ensureAcceptSchema, parseAcceptFiles, parsePathReserve, parsePrLedgerPut, pathReserve, prLedgerPut } from "@/lib/acceptshadow";
+import { mirrorLandingTime, type MirrorAcceptance } from "@/lib/submitstore";
 import { acceptHolds } from "@/lib/acceptholds";
 import { laneGate, laneKeyName, laneMode, laneRejections, laneSkipMarks, takeLaneRate, type LaneMode } from "@/lib/acceptlane";
 import { laneAdmit } from "@/lib/acceptadmit";
@@ -21,6 +22,15 @@ import { purgeCandidatesAction, purgeConfirmAction, purgeGate } from "@/lib/main
 const ORDER_MARGIN_MS = 30 * 60_000;
 const LEASE_SECONDS = 3600;     // a claim's files return to the queue if the job neither lands nor rejects them by then
 const MAX_FILES = 200, MAX_BYTES = 8_000_000;
+/**
+ * Large files' share of a claim's bytes (lib/submitstore.ts claim, opts.large). A claim ends at maxBytes (8 MB), long before its 200 files:
+ * 24 Dec, 07:30-11:17Z, all 33 claims stopped at 8 MB with 47-156 files; the files of 256 KB and more were 12% of the
+ * files claimed and 57% of their bytes. A submission whose files are LARGE.file bytes or more on average counts as
+ * large; all of them together take at most LARGE.bytes of a claim while anything else can be claimed (one always
+ * goes in every claim, whatever its size, and the share is lifted once a round takes nothing else, or from the fourth
+ * round on, so the room is not left empty). The claim's order, its other shares, its files and its bytes in all are as before.
+ */
+const LARGE = { file: 256 * 1024, bytes: 3_000_000 };
 
 /** The accept settings (lib/acceptenv.ts), loaded only where one is needed; not loadable: every switch off (as today). */
 async function acceptEnv() {
@@ -44,7 +54,7 @@ async function get(req: Request) {
     if (!paths.length || paths.length > 200 || !paths.every((p) => PATH_SHAPE_RE.test(p)) || (by !== "" && !HANDLE_RE.test(by))) return json({ error: "bad_request" }, 400);
     const live = store ? await submitLive() : false;
     if (!store || !live) return json(await earliestView(store, live, paths, by));   // (no read at all)
-    // (OMA_ACCEPT_CREDIT: a receipt credited at acceptance and not on main yet answers for its path, marked accepted:
+    // (OMA_ACCEPT_CREDIT: a receipt checked and waiting for the mirror and not on main yet answers for its path, marked accepted:
     // lib/acceptholds.ts; /api/desk/taken reads the same view and key)
     const acc = await acceptHolds();
     // Public and unauthenticated: the same set of paths and author is answered from a cache for EARLIEST_TTL seconds
@@ -93,18 +103,26 @@ async function get(req: Request) {
  *          only while OMA_ACCEPT_SHADOW is "1" (else 404 accept_shadow_disabled): records in sub_accept what crediting
  *          these checking-server accepts now WOULD decide (would_credit, refuse reasons); changes nothing else, never a
  *          state, a credit or the claims' order: {ok, shadow: true, results: [{seq, wouldCredit, wouldCreditSansLedger, refuse (all reasons),
- *          sigOk, credited}]}.
+ *          sigOk, credited, accepted?}]}.
  *          With OMA_ACCEPT_CREDIT "1" (LIVE, off by default): a file whose row says would_credit with a production receipt,
- *          still held by this claim, becomes 'accepted' (final, credit owed, mirror pending) in the same batch;
- *          credited: true for each such file (shadow: false); the first ~75 s after the switch is first seen on (the D1
+ *          still held by this claim, becomes 'accepted' with credit owed in the same batch. OMA_ACCEPT_CREDIT_FINAL "1"
+ *          defers that credit until mirrored (accepted: true, credited: false); otherwise credited: true (shadow: false).
+ *          The first ~75 s after the switch is first seen on (the D1
  *          row sub_meta 'accept_credit_on') still a shadow (shadow: true). With a lane key (the accept lane): admit,
  *          envOnMain, admitAt and replacesBlob are the site's own (lib/acceptadmit.ts laneAdmit), the lane's ignored;
  *          refuse carries "admit:<code>"
- *   mirror_pending {limit, after?}: the bulk mirror's work list (tools/accept_mirror.sh; read only): {ok, more, files:
- *          [{seq, path, sha256, gitBlob, content, acceptedAt, envCommit, receipt: {record, sig, key_id}}]}, ascending seq
- *   mirrored {seqs, mirror_sha, already?, lagSeconds?}: those receipts' bytes are on main in mirror_sha (mirror_state
- *          'done'); idempotent, never a credit: {ok, updated}. Both: 409 accept_killed (the kill switch) or
- *          accept_credit_off (OMA_ACCEPT_CREDIT off)
+ *   mirror_pending {limit, after?}: the bulk mirror's work list (tools/accept_mirror.sh): {ok, more, creditFinal, files:
+ *          [{seq, path, sha256, gitBlob, content, acceptedAt, envCommit, credited, acceptance, receipt: {record, sig, key_id}}],
+ *          parked, blocked?: {seq, acceptance, reason}}, ascending seq; skips mirror_state 'parked' and automatically
+ *          unparks up to MIRROR_UNPARK_CHECK parked rows whose bodies read cleanly again
+ *   mirror_body_unreadable {seqs: [seq], acceptances: [acceptance], park_after?, reason?}: increment
+ *          sub_accept.mirror_body_tries for a matching pending acceptance only on a definitive miss (missing or
+ *          hash_mismatch; outages never count); parks (mirror_state 'parked', mirror_park_reason 'body_unreadable') once
+ *          tries reaches park_after (clamped 1..20, default 3). Never touches sub_queue or credit: {ok, tries, parked}.
+ *   mirror_requeue {seqs, acceptances, reason}: atomically return matching pending acceptances to the queue.
+ *   mirrored {seqs, acceptances, mirror_sha, mergedAt?, already?, lagSeconds?}: those receipts' bytes are on main in mirror_sha (mirror_state
+ *          'done'); latches finality and, with FINAL on, makes credit due idempotently: {ok, updated}. All four: 409 accept_killed (the kill switch) or
+ *          accept_credit_off (no submissions binding). CREDIT off still permits drain, including provisional rows.
  *   pr_ledger_put {gen, part, parts, seed, base_gen, final, through_at, from_at, rows: [{path, filing_at, pr, merged, blob}], epoch,
  *          contract: 12} (or the probe {probe: true}, or {invalidate: true, reason, contract: 12}): the PR ledger bridge
  *          (lib/acceptshadow.ts prLedgerPut; Julian's contract 12, pr-ingest r14 docs/pr-ledger-put.md: a seed replaces
@@ -124,8 +142,8 @@ async function get(req: Request) {
  *   path_reserve {holder, items: [{path, seq?}] (or paths), ttl?}: a publisher's final reservation of the paths it is about
  *          to push (lib/acceptshadow.ts pathReserve; tools/path_reserve.sh), the one action that also takes the merger's
  *          backlog.yml@main token: {ok, required, reserved, until?, results: {<path>: {ok, by?}}}. A path held by a
- *          receipt credited at acceptance (mirror not done) answers ok: false, by "receipt <seq>": not pushed. With every
- *          accept switch off and no credited row unmirrored nothing can hold a path: all ok, nothing written (reserved:
+ *          receipt checked and waiting for the mirror (mirror not done) answers ok: false, by "receipt <seq>": not pushed. With every
+ *          accept switch off and no row waiting for the mirror nothing can hold a path: all ok, nothing written (reserved:
  *          false); required: whether a credit at acceptance may exist (the holds, lib/acceptholds.ts)
  */
 async function post(req: Request) {
@@ -213,9 +231,15 @@ async function post(req: Request) {
       const needsLocalOnly = b.needsLocalOnly === true;
       if (noLocal && needsLocalOnly) return json({ error: "bad_request", hint: "noLocal and needsLocalOnly" }, 400);
       // newPaths (true or 1; the accept lane's ACCEPT_LANE_NEW_PATHS): only whole submissions none of whose files has its
-      // path on main in the site's index (lib/submitstore.ts claim), so files that cannot be credited at acceptance are
+      // path on main in the site's index (lib/submitstore.ts claim), so files that cannot be accepted for mirroring are
       // never claimed only to be given back; echoed, so the caller knows the site applied it. Absent: as before
       const newPaths = b.newPaths === true || b.newPaths === 1;
+      // fileWait (true or 1; the job's SITE_CLAIM_FILE_WAIT): a proof behind an earlier outstanding receipt of its path waits
+      // on its own, its submission's other files are claimed (lib/submitstore.ts claim). Absent: as before
+      const fileWait = claimFileWait(b.fileWait);
+      // prereqWait (true or 1; tools/site_batch.sh SITE_PREREQ_WAIT_HOLD): files deferred for a reduction not on main are
+      // held while the index still does not show it (lib/submitstore.ts holdPrereqWait); absent: as before
+      const prereqWait = b.prereqWait === true || b.prereqWait === 1;
       // openPrs: every open pull request, [batch] ones included, not rejected, from the merger's list (fresh: getPrList;
       // its `open`, published by /api/pending; none on a list from before it: nothing held), so files deferred behind
       // one still open are not claimed only to be deferred again (lib/submitstore.ts ORDER_HOLD_SECONDS). Less the
@@ -228,7 +252,7 @@ async function post(req: Request) {
       // (unserved: files of submissions whose bodies the files' bucket could not serve, given back to the queue: lib/submitstore.ts serveClaim)
       const acceptedHolds = await acceptHolds();
       const files = await store.claim(n, MAX_BYTES, b.claim, LEASE_SECONDS, now, new Date(cutoff).toISOString(),
-        { main, noLocal, needsLocalOnly, openPrs, ...(newPaths ? { newPaths: true } : {}), ...(acceptedHolds ? { acceptedHolds } : {}), ...(lane ? { laneSkip: lane === "live" ? "live" as const : "shadow" as const, strictN: true } : {}), onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
+        { main, noLocal, needsLocalOnly, openPrs, ...(lane ? {} : { large: LARGE }), ...(newPaths ? { newPaths: true } : {}), ...(prereqWait ? { prereqWait: true } : {}), ...(fileWait ? { fileWait: true } : {}), ...(acceptedHolds ? { acceptedHolds } : {}), ...(lane ? { laneSkip: lane === "live" ? "live" as const : "shadow" as const, strictN: true } : {}), onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
         // Keep payloads, tokens, file names and raw D1 errors out of this diagnostic.
         const message = String(e);
         const reason = /time.?out|timed out/i.test(message) ? "timeout" : /overload|busy/i.test(message) ? "busy"
@@ -264,9 +288,14 @@ async function post(req: Request) {
       return json({ ok: true, released, ...(released.length ? {} : { note: "that receipt is not quarantined" }) });
     }
     case "owed": {
-      // (OMA_ACCEPT_CREDIT on and not killed: the receipts credited at acceptance too, landedSha their env_commit)
-      const sh = (await acceptEnv())?.acceptShadowEnv();
-      const withAccepted = !!sh && sh.credit && !sh.kill && (await acceptKillRecord(sh.db)) === null;
+      await store.init();   // (the probe below reads sub_queue: on a fresh database it exists only after init)
+      // Existing acceptance credits remain payable during drain, landedSha their env_commit.
+      const sh = (await acceptEnv())?.acceptHoldsEnv();
+      // (only when credit is on or an unpaid accepted row exists: with every switch off and none, owed is upstream's,
+      // with no accept schema made; the probe is exactly the rows owed(..., true) adds)
+      const unpaidAccepted = async () => (await sh!.db.prepare(
+        "SELECT 1 AS x FROM sub_queue WHERE state = 'accepted' AND credit IN ('owed', 'withheld', 'held') LIMIT 1").first()) !== null;
+      const withAccepted = !!sh && !sh.kill && (sh.credit || (await unpaidAccepted())) && (await acceptKillRecord(sh.db)) === null;
       if (withAccepted) await ensureAcceptSchema(sh!.db);
       const limit = Math.min(200, Math.max(1, Math.floor(Number(b.limit) || 100)));
       return json({ ok: true, files: await (withAccepted ? store.owed(now, limit, true) : store.owed(now, limit)) });
@@ -323,37 +352,88 @@ async function post(req: Request) {
         files = ad.files;
         console.log({ event: "queue_lane_admit", mode: lane, main: ad.main, admit: ad.codes });
       }
-      // OMA_ACCEPT_CREDIT on: also credited at acceptance, in the same batch, each file only on its own row's evaluation
+      // OMA_ACCEPT_CREDIT on: accepted for the mirror, in the same batch, each file only on its own row's evaluation
       // (lib/submitstore.ts acceptCreditStmts), once the switch has been armed longer than the holds' cache of "none"
       // (lib/acceptshadow.ts acceptCreditArmed: until then a shadow); off: shadow only
       const armed = sh.credit && (await acceptCreditArmed(sh.db, now));
       const live = armed ? (seq: number, claim: string, at: Date) => store.acceptCreditStmts(seq, claim, at) : undefined;
-      return json({ ok: true, shadow: !armed, results: await acceptShadow(sh.db, b.claim, files, now, { verify: sh.verify, maxAgeMs: sh.maxAgeMs, live }) });
+      return json({ ok: true, shadow: !armed, results: await acceptShadow(sh.db, b.claim, files, now, { verify: sh.verify, maxAgeMs: sh.maxAgeMs, live, creditFinal: sh.creditFinal }) });
     }
     case "mirrored":
+    case "mirror_requeue":
+    case "mirror_body_unreadable":
     case "mirror_pending": {
-      // the bulk mirror (tools/accept_mirror.sh, docs/accept-mirror.md): only while the credit at acceptance is on and the
-      // kill switch is off (409 accept_killed / accept_credit_off: the tool then stops and pushes nothing)
-      const a = await acceptEnv(), sh = a?.acceptShadowEnv();
+      // Turning off new acceptance credit must still allow existing acceptances to drain or requeue.
+      // The kill switch remains a hard stop (409 accept_killed: the tool stops and pushes nothing).
+      const a = await acceptEnv(), sh = a?.acceptHoldsEnv();
       if (!sh) return json({ error: "accept_credit_off" }, 409);
       await store.init();
       if (sh.kill || (await acceptKillRecord(sh.db)) !== null) return json({ error: "accept_killed" }, 409);
-      if (!sh.credit) return json({ error: "accept_credit_off" }, 409);
       await ensureAcceptSchema(sh.db);
       if (b.action === "mirror_pending") {
-        // {limit, after?}: read only, ascending seq > after, within MAX_BYTES of bodies; more: rows remain
+        // {limit, after?}: ascending seq > after, within MAX_BYTES of bodies; more: rows remain; auto-unparks readable parked rows
         const after = b.after === undefined || b.after === null ? 0 : Number(b.after);
         if (!Number.isSafeInteger(after) || after < 0) return json({ error: "bad_request", hint: "after: a receipt number" }, 400);
         const limit = Math.min(2000, Math.max(1, Math.floor(Number(b.limit) || 200)));
-        const r = await store.mirrorPending(limit, after, MAX_BYTES);
-        return json({ ok: true, more: r.more, files: r.files });
+        const r = await store.mirrorPending(limit, after, MAX_BYTES, now);
+        const creditFinal = typeof a?.acceptCreditAtAcceptance === "function" ? !a.acceptCreditAtAcceptance() : Boolean(sh.creditFinal);
+        // (final credit on: each file credited at acceptance says so, since the mirror reads an absent field as provisional)
+        const files = creditFinal ? r.files.map((x) => x.credited === undefined ? { ...x, credited: true } : x) : r.files;
+        // (creditFinal only when on: main's response otherwise; the mirror reads an absent field as off)
+        return json({ ok: true, more: r.more, ...(creditFinal ? { creditFinal } : {}), files, parked: r.parked, ...(r.blocked ? { blocked: r.blocked } : {}) });
       }
-      // {seqs, mirror_sha, already?, lagSeconds?}: those receipts' bytes are on main in mirror_sha (mirror_state 'done');
-      // idempotent, never a credit, a state or points: {ok, updated}
+      // {seqs, mirror_sha, mergedAt?, already?, lagSeconds?}: bytes are on main in mirror_sha at its committer time;
+      // older clients omit mergedAt: the actual time is unknown, bounded above by this report's time.
+      // idempotent finality; credit is now due through the normal ledger sweep: {ok, updated}
       const seqs = Array.isArray(b.seqs) && b.seqs.length >= 1 && b.seqs.length <= 2000 && b.seqs.every((x: unknown) => Number.isSafeInteger(x) && (x as number) > 0)
         ? (b.seqs as number[]) : null;
+      // Never infer the identity from the current row: an old report must not mutate a newer acceptance.
+      const parseAcceptances = (raw: unknown, ids: number[] | null) =>
+        Array.isArray(raw) && ids && raw.length === ids.length &&
+        raw.every((x: MirrorAcceptance, i: number) => x && typeof x === "object" && x.seq === ids[i] &&
+          (x.claim === null || (typeof x.claim === "string" && x.claim.length <= 128)) &&
+          (x.hzKeyId === null || (typeof x.hzKeyId === "string" && x.hzKeyId.length <= 128)) &&
+          (x.hzSeq === null || Number.isSafeInteger(x.hzSeq)) &&
+          typeof x.acceptedAt === "string" && x.acceptedAt.length > 0 && x.acceptedAt.length <= 40)
+          ? raw as MirrorAcceptance[] : null;
+      if (b.action === "mirror_body_unreadable") {
+        const acceptances = seqs && seqs.length === 1 ? parseAcceptances(b.acceptances, seqs) : null;
+        if (!acceptances) return json({ error: "bad_request", hint: "seqs: [seq]; acceptances: echo blocked acceptance" }, 400);
+        if (b.reason !== undefined && b.reason !== null && b.reason !== "missing" && b.reason !== "hash_mismatch" && b.reason !== "unavailable") {
+          return json({ error: "bad_request", hint: "reason: missing | hash_mismatch | unavailable" }, 400);
+        }
+        if (b.reason === "unavailable") {
+          console.log({ event: "accept_mirror_body_unreadable", seq: seqs![0], tries: 0, parked: false, skipped: "unavailable" });
+          return json({ ok: true, tries: 0, parked: false });
+        }
+        const raw = b.park_after === undefined || b.park_after === null ? 3
+          : typeof b.park_after === "boolean" || Array.isArray(b.park_after) || b.park_after === "" ? Number.NaN : Number(b.park_after);
+        const parkAfter = Number.isFinite(raw) ? Math.min(20, Math.max(1, Math.floor(raw))) : 3;
+        const r = await store.mirrorBodyUnreadable(acceptances[0], parkAfter, now);
+        console.log({ event: "accept_mirror_body_unreadable", seq: seqs![0], tries: r.tries, parked: r.parked, parkAfter, ...(r.reason ? { reason: r.reason } : {}) });
+        return json({ ok: true, tries: r.tries, parked: r.parked });
+      }
+      // (mirrored without acceptances: main's report by receipt numbers, still taken for rows credited at acceptance, so a
+      // mirror run from before this change keeps working; mirror_requeue always needs them, as on main)
+      const legacyMirrored = b.action === "mirrored" && b.acceptances === undefined;
+      const acceptances = legacyMirrored ? [] : parseAcceptances(b.acceptances, seqs);
+      if (!acceptances) return json({ error: "bad_request", hint: "acceptances: echo each mirror_pending acceptance in seqs order" }, 400);
+      if (b.action === "mirror_requeue") {
+        if (!seqs || typeof b.reason !== "string" || !b.reason.trim() || b.reason.length > 240) return json({ error: "bad_request", hint: "seqs: 1-2000 receipt numbers; reason: 1-240 characters" }, 400);
+        const updated = await store.mirrorRequeue(acceptances, b.reason.trim(), now);
+        console.log({ event: "accept_mirror_requeued", files: seqs.length, updated, reason: b.reason.trim() });
+        return json({ ok: true, updated });
+      }
       if (!seqs || typeof b.mirror_sha !== "string" || !/^[0-9a-f]{40}$/.test(b.mirror_sha)) return json({ error: "bad_request", hint: "seqs: 1-2000 receipt numbers; mirror_sha: 40 hex" }, 400);
-      const updated = await store.mirrored(seqs, b.mirror_sha, now);
+      let updated: number;
+      if (legacyMirrored) updated = await store.mirrored(seqs, b.mirror_sha, now);
+      else {
+        const mergedAt = mirrorLandingTime(b.mergedAt, now);
+        if (!mergedAt || !acceptances.every(x => Number.isFinite(Date.parse(x.acceptedAt)) && Date.parse(x.acceptedAt) <= Date.parse(mergedAt))) {
+          return json({ error: "bad_request", hint: "mergedAt: mirror commit's ISO timestamp, not in the future or before acceptedAt" }, 400);
+        }
+        updated = await store.mirrored(acceptances, b.mirror_sha, now, b.mergedAt === undefined ? undefined : mergedAt);
+      }
       const lag = b.lagSeconds && typeof b.lagSeconds === "object" ? b.lagSeconds as Record<string, unknown> : null;
       console.log({ event: "accept_mirrored", files: seqs.length, updated, sha: b.mirror_sha, already: b.already === true,
         lag: lag ? { min: Number(lag.min), median: Number(lag.median), max: Number(lag.max), n: Number(lag.n) } : null });
@@ -412,11 +492,11 @@ async function post(req: Request) {
       const a = await acceptEnv();
       const h = a?.acceptHoldsEnv() ?? null;
       const allOk = () => Object.fromEntries(body.items.map((it) => [it.path, { ok: true }]));
-      // (no submissions binding: no receipt can be credited at acceptance; nothing to reserve against)
+      // (no submissions binding: no receipt can be accepted for mirroring; nothing to reserve against)
       if (!h) return json({ ok: true, required: false, reserved: false, results: allOk() });
       await store.init();
       const required = h.credit || h.kill || (await acceptUnmirroredExist(h.db));
-      // (every accept switch off and no credited row unmirrored: nothing written, as before; the shadow records leases, so
+      // (every accept switch off and no row waiting for the mirror: nothing written, as before; the shadow records leases, so
       // its rows show the receipts a live credit would have refused 'path_reserved')
       if (!required && !a?.acceptShadowEnv()) return json({ ok: true, required: false, reserved: false, results: allOk() });
       const r = await pathReserve(h.db, body, now);
@@ -444,7 +524,7 @@ async function post(req: Request) {
       return json({ ok: true, ...(await acceptRedAlertDrill(sh.db, b.seq as number, now)) });
     }
     default:
-      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept | mirrored | mirror_pending | pr_ledger_put | recheck | accept_summary | accept_red_alert_drill | path_reserve" }, 400);
+      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept | mirrored | mirror_requeue | mirror_body_unreadable | mirror_pending | pr_ledger_put | recheck | accept_summary | accept_red_alert_drill | path_reserve" }, 400);
   }
 }
 export const GET = guarded(get);

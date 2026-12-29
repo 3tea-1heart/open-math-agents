@@ -10,7 +10,7 @@ Decisions, each receipt counted once by its state (sub_queue):
   landed     state 'landed', on its landed_at day
   accepted   state 'accepted' (credited at the checking server's accept, not landed yet), on its landed_at day (the accept
              sets landed_at; a later credit update moves updated_at, never landed_at)
-  rejected   state 'rejected', on its updated_at day, by cause (CAUSE_CASE on the reason, with a leading
+  rejected   state 'rejected' (not one its author withdrew), on its updated_at day, by cause (CAUSE_CASE on the reason, with a leading
              "checking server: " (tools/accept_lane.py) taken off first):
     duplicate      already on main / already proved / not shorter (purge already_on_main, not_shorter), an earlier
                    receipt, submission, open batch or pull request has the file, identical to another receipt
@@ -71,7 +71,7 @@ CAUSE_CASE = """CASE
     OR rr LIKE 'an earlier receipt%' OR rr LIKE 'an earlier submission%' OR rr LIKE 'an earlier open%'
     OR rr LIKE 'an open batch from another author%' OR rr LIKE 'identical_to_%' THEN 'duplicate'
   WHEN rr LIKE 'filed early%' OR rr LIKE 'its prerequisite%' OR rr LIKE 'a prerequisite of it%' OR rr LIKE 'its % waits%'
-    OR rr LIKE 'its % was credited at the checking server%' OR rr LIKE 'a step needs its reduction merged first%'
+    OR rr LIKE 'its % was credited at the checking server%' OR rr LIKE 'its % is checked, waiting to land through the mirror%' OR rr LIKE 'a step needs its reduction merged first%'
     OR rr LIKE '% (waited a week)'
     OR (rr LIKE 'lint%' AND (rr LIKE '% is not a problem waiting for a statement%' OR rr LIKE '% has no Lean statement yet%'
       OR rr LIKE '%reductions/% does not declare H%' OR rr LIKE '%a step needs its reduction merged first%'
@@ -89,7 +89,9 @@ CAUSE_CASE = """CASE
 # applied by the owner), named with INDEXED BY: without statistics SQLite prefers sub_queue_state (state=?), which reads every rejection ever.
 # The conditions are written exactly as the indexes state them. Until they are applied, the read fails (exit 2).
 REJECTED_SINCE = (f"SELECT q.seq AS seq, q.updated_at AS at, {RR} AS rr FROM sub_queue q INDEXED BY sub_queue_rejected_at"
-                  " WHERE q.state = 'rejected' AND q.updated_at >= ?1")
+                  " WHERE q.state = 'rejected' AND q.updated_at >= ?1"
+                  # (a file its author withdrew ends as 'rejected' too, with this reason: lib/withdrawcore.ts; nobody refused it)
+                  " AND COALESCE(q.reason, '') NOT LIKE 'withdrawn by its author%'")
 DAILY_SQL = f"""SELECT day, cause, CASE WHEN cause = 'other' THEN substr(COALESCE(rr, ''), 1, 40) ELSE '' END AS prefix, count(*) AS n
 FROM (SELECT substr(at, 1, 10) AS day, ({CAUSE_CASE}) AS cause, rr FROM ({REJECTED_SINCE})
   UNION ALL SELECT substr(q.landed_at, 1, 10), q.state, NULL FROM sub_queue q INDEXED BY sub_queue_landed_at

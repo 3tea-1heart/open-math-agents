@@ -59,6 +59,13 @@ The proof proceeds in four elementary steps:
 namespace OMA.P_mo_459677
 
 open OMA.S_mo_459677
+open Finset Function Equiv
+open List (finRange mem_cons_of_mem mem_cons_self mem_finRange nodup_cons nodup_finRange)
+open Module (finrank finrank_pi finrank_pi_fintype finrank_pos)
+open Module renaming End → EndM
+open Function renaming update_of_ne → upd_ne
+open Function renaming update → upd
+open Function renaming update_self → upd_self
 open scoped BigOperators Nat
 
 /-! ### Section 1: Generators, normal-ordered monomials, and Bernstein filtration -/
@@ -89,22 +96,22 @@ lemma yGen_mul_xGen (i j : Fin n) :
     simpa [xGen, yGen, map_mul, map_add, map_one] using hr
   · simpa [xGen, yGen, hij, map_mul, map_add, map_zero] using hr
 
-lemma permAction_xGen (σ : Equiv.Perm (Fin n)) (i : Fin n) :
+lemma permAction_xGen (σ : Perm (Fin n)) (i : Fin n) :
     permAction n R σ (xGen n R i) = xGen n R (σ i) := by
   simp [permAction, xGen]
 
-lemma permAction_yGen (σ : Equiv.Perm (Fin n)) (i : Fin n) :
+lemma permAction_yGen (σ : Perm (Fin n)) (i : Fin n) :
     permAction n R σ (yGen n R i) = yGen n R (σ i) := by
   simp [permAction, yGen]
 
-lemma permAction_comp (σ τ : Equiv.Perm (Fin n)) (a : WeylAlgebra n R) :
+lemma permAction_comp (σ τ : Perm (Fin n)) (a : WeylAlgebra n R) :
     permAction n R (σ * τ) a = permAction n R σ (permAction n R τ a) := by
   have h : permAction n R (σ * τ) = (permAction n R σ).comp (permAction n R τ) := by
     apply RingQuot.ringQuot_ext'
     refine FreeAlgebra.hom_ext (funext fun s => ?_)
     cases s with
-    | inl i => simp [permAction, Equiv.Perm.mul_apply]
-    | inr i => simp [permAction, Equiv.Perm.mul_apply]
+    | inl i => simp [permAction]
+    | inr i => simp [permAction]
   exact AlgHom.congr_fun h a
 
 lemma permAction_one (a : WeylAlgebra n R) :
@@ -120,11 +127,11 @@ lemma permAction_one (a : WeylAlgebra n R) :
 
 /-- Ordered product `x_0^{α 0} * ... * x_{n-1}^{α (n-1)}`. -/
 noncomputable def xProd (α : Fin n → ℕ) : WeylAlgebra n R :=
-  ((List.finRange n).map (fun i => xGen n R i ^ α i)).prod
+  ((finRange n).map (fun i => xGen n R i ^ α i)).prod
 
 /-- Ordered product `y_0^{β 0} * ... * y_{n-1}^{β (n-1)}`. -/
 noncomputable def yProd (β : Fin n → ℕ) : WeylAlgebra n R :=
-  ((List.finRange n).map (fun i => yGen n R i ^ β i)).prod
+  ((finRange n).map (fun i => yGen n R i ^ β i)).prod
 
 /-- Normal-ordered monomial `x^α y^β`. -/
 noncomputable def weylMon (α β : Fin n → ℕ) : WeylAlgebra n R :=
@@ -139,7 +146,7 @@ lemma yProd_zero : yProd n R 0 = 1 := by
 lemma weylMon_zero : weylMon n R 0 0 = 1 := by
   simp [weylMon, xProd_zero, yProd_zero]
 
-private lemma list_prod_perm_of_comm {A : Type*} [Monoid A] {f : Fin n → A}
+lemma list_prod_perm_of_comm {A : Type*} [Monoid A] {f : Fin n → A}
     (hcomm : ∀ i j, Commute (f i) (f j)) {l₁ l₂ : List (Fin n)} (hp : l₁.Perm l₂) :
     (l₁.map f).prod = (l₂.map f).prod := by
   induction hp with
@@ -150,23 +157,23 @@ private lemma list_prod_perm_of_comm {A : Type*} [Monoid A] {f : Fin n → A}
     rw [(hcomm y x).eq]
   | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
 
-private lemma list_mul_right_comm {A : Type*} [Ring A] (f : Fin n → A)
+lemma list_mul_right_comm {A : Type*} [Ring A] (f : Fin n → A)
     (hcomm : ∀ i j, Commute (f i) (f j)) (i : Fin n) (α : Fin n → ℕ) :
     ∀ l : List (Fin n), l.Nodup → i ∈ l →
       (l.map (fun j => f j ^ α j)).prod * f i =
-        (l.map (fun j => f j ^ Function.update α i (α i + 1) j)).prod
+        (l.map (fun j => f j ^ upd α i (α i + 1) j)).prod
   | [], _, hi => by simp at hi
   | j :: l, hnd, hi => by
-    rw [List.nodup_cons] at hnd
+    rw [nodup_cons] at hnd
     simp only [List.map_cons, List.prod_cons]
     by_cases hij : i = j
     · subst hij
-      have htail : l.map (fun k => f k ^ Function.update α i (α i + 1) k) =
+      have htail : l.map (fun k => f k ^ upd α i (α i + 1) k) =
           l.map (fun k => f k ^ α k) := by
         apply List.map_congr_left
         intro k hk
         have hki : k ≠ i := fun h => hnd.1 (h ▸ hk)
-        simp [Function.update_of_ne hki]
+        simp [upd_ne hki]
       have hcl : (l.map (fun k => f k ^ α k)).prod * f i =
           f i * (l.map (fun k => f k ^ α k)).prod := by
         clear hnd hi htail
@@ -175,20 +182,20 @@ private lemma list_mul_right_comm {A : Type*} [Ring A] (f : Fin n → A)
         | cons k tl ih =>
           simp only [List.map_cons, List.prod_cons]
           rw [mul_assoc, ih, ← mul_assoc, (hcomm k i).pow_left (α k), mul_assoc]
-      rw [htail, Function.update_self, mul_assoc, hcl, ← mul_assoc, ← pow_succ]
+      rw [htail, upd_self, mul_assoc, hcl, ← mul_assoc, ← pow_succ]
     · have hi' : i ∈ l := (List.mem_cons.mp hi).resolve_left hij
       have hji : j ≠ i := Ne.symm hij
-      rw [Function.update_of_ne hji, mul_assoc, list_mul_right_comm f hcomm i α l hnd.2 hi']
+      rw [upd_ne hji, mul_assoc, list_mul_right_comm f hcomm i α l hnd.2 hi']
 
 lemma xProd_mul_xGen (α : Fin n → ℕ) (i : Fin n) :
-    xProd n R α * xGen n R i = xProd n R (Function.update α i (α i + 1)) :=
-  list_mul_right_comm n (xGen n R) (xGen_comm n R) i α (List.finRange n)
-    (List.nodup_finRange n) (List.mem_finRange i)
+    xProd n R α * xGen n R i = xProd n R (upd α i (α i + 1)) :=
+  list_mul_right_comm n (xGen n R) (xGen_comm n R) i α (finRange n)
+    (nodup_finRange n) (mem_finRange i)
 
 lemma yProd_mul_yGen (β : Fin n → ℕ) (i : Fin n) :
-    yProd n R β * yGen n R i = yProd n R (Function.update β i (β i + 1)) :=
-  list_mul_right_comm n (yGen n R) (yGen_comm n R) i β (List.finRange n)
-    (List.nodup_finRange n) (List.mem_finRange i)
+    yProd n R β * yGen n R i = yProd n R (upd β i (β i + 1)) :=
+  list_mul_right_comm n (yGen n R) (yGen_comm n R) i β (finRange n)
+    (nodup_finRange n) (mem_finRange i)
 
 lemma yGen_pow_mul_xGen_ne {i j : Fin n} (hij : i ≠ j) (m : ℕ) :
     yGen n R i ^ m * xGen n R j = xGen n R j * yGen n R i ^ m := by
@@ -207,120 +214,120 @@ lemma yGen_pow_mul_xGen_self (j : Fin n) :
       add_mul, smul_mul_assoc]
     cases m with
     | zero =>
-      simp [pow_succ]
+      simp
     | succ m' =>
       simp only [Nat.add_sub_cancel, ← pow_succ, Nat.cast_add, Nat.cast_one, add_smul, one_smul]
       abel
 
-private lemma yProd_list_comm_xGen (β : Fin n → ℕ) (j : Fin n) :
+lemma yProd_list_comm_xGen (β : Fin n → ℕ) (j : Fin n) :
     ∀ l : List (Fin n), j ∉ l →
       (l.map (fun k => yGen n R k ^ β k)).prod * xGen n R j =
         xGen n R j * (l.map (fun k => yGen n R k ^ β k)).prod
   | [], _ => by simp
   | k :: tl, hj => by
-    have hkj : k ≠ j := fun h => hj (h ▸ List.mem_cons_self)
-    have htl : j ∉ tl := fun h => hj (List.mem_cons_of_mem k h)
+    have hkj : k ≠ j := fun h => hj (h ▸ mem_cons_self)
+    have htl : j ∉ tl := fun h => hj (mem_cons_of_mem k h)
     simp only [List.map_cons, List.prod_cons, mul_assoc]
     rw [yProd_list_comm_xGen β j tl htl, ← mul_assoc, yGen_pow_mul_xGen_ne n R hkj (β k), mul_assoc]
 
-private lemma yProd_list_mul_xGen (β : Fin n → ℕ) (j : Fin n) :
+lemma yProd_list_mul_xGen (β : Fin n → ℕ) (j : Fin n) :
     ∀ l : List (Fin n), l.Nodup → j ∈ l →
       (l.map (fun i => yGen n R i ^ β i)).prod * xGen n R j =
         xGen n R j * (l.map (fun i => yGen n R i ^ β i)).prod +
-          (β j : R) • (l.map (fun i => yGen n R i ^ Function.update β j (β j - 1) i)).prod
+          (β j : R) • (l.map (fun i => yGen n R i ^ upd β j (β j - 1) i)).prod
   | [], _, hj => by simp at hj
   | i :: l, hnd, hj => by
-    rw [List.nodup_cons] at hnd
+    rw [nodup_cons] at hnd
     simp only [List.map_cons, List.prod_cons]
     by_cases hij : i = j
     · subst hij
-      have htail : l.map (fun k => yGen n R k ^ Function.update β i (β i - 1) k) =
+      have htail : l.map (fun k => yGen n R k ^ upd β i (β i - 1) k) =
           l.map (fun k => yGen n R k ^ β k) := by
         apply List.map_congr_left
         intro k hk
         have hki : k ≠ i := fun h => hnd.1 (h ▸ hk)
-        simp [Function.update_of_ne hki]
-      rw [htail, Function.update_self, mul_assoc, yProd_list_comm_xGen n R β i l hnd.1,
+        simp [upd_ne hki]
+      rw [htail, upd_self, mul_assoc, yProd_list_comm_xGen n R β i l hnd.1,
         ← mul_assoc, yGen_pow_mul_xGen_self n R i (β i), add_mul, smul_mul_assoc, mul_assoc]
     · have hj' : j ∈ l := (List.mem_cons.mp hj).resolve_left (Ne.symm hij)
-      rw [Function.update_of_ne hij, mul_assoc, yProd_list_mul_xGen β j l hnd.2 hj',
+      rw [upd_ne hij, mul_assoc, yProd_list_mul_xGen β j l hnd.2 hj',
         mul_add, ← mul_assoc, yGen_pow_mul_xGen_ne n R hij (β i), mul_assoc, mul_smul_comm]
 
 lemma yProd_mul_xGen (β : Fin n → ℕ) (j : Fin n) :
     yProd n R β * xGen n R j =
-      xGen n R j * yProd n R β + (β j : R) • yProd n R (Function.update β j (β j - 1)) :=
-  yProd_list_mul_xGen n R β j (List.finRange n) (List.nodup_finRange n) (List.mem_finRange j)
+      xGen n R j * yProd n R β + (β j : R) • yProd n R (upd β j (β j - 1)) :=
+  yProd_list_mul_xGen n R β j (finRange n) (nodup_finRange n) (mem_finRange j)
 
 lemma weylMon_mul_yGen (α β : Fin n → ℕ) (j : Fin n) :
-    weylMon n R α β * yGen n R j = weylMon n R α (Function.update β j (β j + 1)) := by
+    weylMon n R α β * yGen n R j = weylMon n R α (upd β j (β j + 1)) := by
   simp only [weylMon, mul_assoc, yProd_mul_yGen]
 
 lemma weylMon_mul_xGen (α β : Fin n → ℕ) (j : Fin n) :
     weylMon n R α β * xGen n R j =
-      weylMon n R (Function.update α j (α j + 1)) β +
-        (β j : R) • weylMon n R α (Function.update β j (β j - 1)) := by
+      weylMon n R (upd α j (α j + 1)) β +
+        (β j : R) • weylMon n R α (upd β j (β j - 1)) := by
   unfold weylMon
   rw [mul_assoc, yProd_mul_xGen, mul_add, ← mul_assoc, xProd_mul_xGen, mul_smul_comm]
 
-lemma permAction_xProd (σ : Equiv.Perm (Fin n)) (α : Fin n → ℕ) :
+lemma permAction_xProd (σ : Perm (Fin n)) (α : Fin n → ℕ) :
     permAction n R σ (xProd n R α) = xProd n R (α ∘ σ.symm) := by
   unfold xProd
   rw [map_list_prod, List.map_map]
-  have h1 : (List.finRange n).map (⇑(permAction n R σ) ∘ fun i => xGen n R i ^ α i) =
-      ((List.finRange n).map σ).map (fun j => xGen n R j ^ (α ∘ σ.symm) j) := by
+  have h1 : (finRange n).map (⇑(permAction n R σ) ∘ fun i => xGen n R i ^ α i) =
+      ((finRange n).map σ).map (fun j => xGen n R j ^ (α ∘ σ.symm) j) := by
     rw [List.map_map]
     apply List.map_congr_left
     intro i _
     simp [map_pow, permAction_xGen]
   rw [h1]
-  have hperm : ((List.finRange n).map σ).Perm (List.finRange n) := by
-    rw [List.perm_ext_iff_of_nodup ((List.nodup_finRange n).map σ.injective) (List.nodup_finRange n)]
+  have hperm : ((finRange n).map σ).Perm (finRange n) := by
+    rw [List.perm_ext_iff_of_nodup ((nodup_finRange n).map σ.injective) (nodup_finRange n)]
     intro j
-    simp only [List.mem_map, List.mem_finRange, true_and, iff_true]
+    simp only [List.mem_map, mem_finRange, true_and, iff_true]
     exact ⟨σ.symm j, σ.apply_symm_apply j⟩
   exact list_prod_perm_of_comm n
     (fun i j => (Commute.pow_left (xGen_comm n R i j) _).pow_right _) hperm
 
-lemma permAction_yProd (σ : Equiv.Perm (Fin n)) (β : Fin n → ℕ) :
+lemma permAction_yProd (σ : Perm (Fin n)) (β : Fin n → ℕ) :
     permAction n R σ (yProd n R β) = yProd n R (β ∘ σ.symm) := by
   unfold yProd
   rw [map_list_prod, List.map_map]
-  have h1 : (List.finRange n).map (⇑(permAction n R σ) ∘ fun i => yGen n R i ^ β i) =
-      ((List.finRange n).map σ).map (fun j => yGen n R j ^ (β ∘ σ.symm) j) := by
+  have h1 : (finRange n).map (⇑(permAction n R σ) ∘ fun i => yGen n R i ^ β i) =
+      ((finRange n).map σ).map (fun j => yGen n R j ^ (β ∘ σ.symm) j) := by
     rw [List.map_map]
     apply List.map_congr_left
     intro i _
     simp [map_pow, permAction_yGen]
   rw [h1]
-  have hperm : ((List.finRange n).map σ).Perm (List.finRange n) := by
-    rw [List.perm_ext_iff_of_nodup ((List.nodup_finRange n).map σ.injective) (List.nodup_finRange n)]
+  have hperm : ((finRange n).map σ).Perm (finRange n) := by
+    rw [List.perm_ext_iff_of_nodup ((nodup_finRange n).map σ.injective) (nodup_finRange n)]
     intro j
-    simp only [List.mem_map, List.mem_finRange, true_and, iff_true]
+    simp only [List.mem_map, mem_finRange, true_and, iff_true]
     exact ⟨σ.symm j, σ.apply_symm_apply j⟩
   exact list_prod_perm_of_comm n
     (fun i j => (Commute.pow_left (yGen_comm n R i j) _).pow_right _) hperm
 
-lemma permAction_weylMon (σ : Equiv.Perm (Fin n)) (α β : Fin n → ℕ) :
+lemma permAction_weylMon (σ : Perm (Fin n)) (α β : Fin n → ℕ) :
     permAction n R σ (weylMon n R α β) = weylMon n R (α ∘ σ.symm) (β ∘ σ.symm) := by
   simp only [weylMon, map_mul, permAction_xProd, permAction_yProd]
 
 /-- The finite set of multi-index pairs `(α, β)` of total degree `≤ d`. -/
 def weylIndexSet (d : ℕ) : Finset ((Fin n → ℕ) × (Fin n → ℕ)) :=
-  (Fintype.piFinset (fun _ : Fin n => Finset.range (d + 1)) ×ˢ
-    Fintype.piFinset (fun _ : Fin n => Finset.range (d + 1))).filter
+  (Fintype.piFinset (fun _ : Fin n => range (d + 1)) ×ˢ
+    Fintype.piFinset (fun _ : Fin n => range (d + 1))).filter
     (fun p => ∑ i : Fin n, (p.1 i + p.2 i) ≤ d)
 
 lemma mem_weylIndexSet {d : ℕ} {p : (Fin n → ℕ) × (Fin n → ℕ)} :
     p ∈ weylIndexSet n d ↔ ∑ i : Fin n, (p.1 i + p.2 i) ≤ d := by
-  simp only [weylIndexSet, Finset.mem_filter, Finset.mem_product, Fintype.mem_piFinset,
-    Finset.mem_range, and_iff_right_iff_imp]
+  simp only [weylIndexSet, mem_filter, mem_product, Fintype.mem_piFinset,
+    mem_range, and_iff_right_iff_imp]
   intro h
   constructor <;> intro i
   · have hi : p.1 i + p.2 i ≤ ∑ j : Fin n, (p.1 j + p.2 j) :=
-      Finset.single_le_sum (f := fun j => p.1 j + p.2 j) (fun j _ => Nat.zero_le _) (Finset.mem_univ i)
+      single_le_sum (f := fun j => p.1 j + p.2 j) (fun j _ => Nat.zero_le _) (mem_univ i)
     omega
   · have hi : p.1 i + p.2 i ≤ ∑ j : Fin n, (p.1 j + p.2 j) :=
-      Finset.single_le_sum (f := fun j => p.1 j + p.2 j) (fun j _ => Nat.zero_le _) (Finset.mem_univ i)
+      single_le_sum (f := fun j => p.1 j + p.2 j) (fun j _ => Nat.zero_le _) (mem_univ i)
     omega
 
 /-- The Bernstein filtration `F_d` of `WeylAlgebra n R`. -/
@@ -346,27 +353,27 @@ lemma weylFilt_mul_xGen {d : ℕ} {a : WeylAlgebra n R} (ha : a ∈ weylFilt n R
     rw [weylMon_mul_xGen]
     apply Submodule.add_mem
     · apply weylMon_mem_weylFilt
-      have hsum : ∑ i : Fin n, (Function.update α j (α j + 1) i + β i) =
+      have hsum : ∑ i : Fin n, (upd α j (α j + 1) i + β i) =
           (∑ i : Fin n, (α i + β i)) + 1 := by
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j),
-          ← Finset.add_sum_erase _ _ (Finset.mem_univ j)]
-        have herase : ∑ i ∈ Finset.univ.erase j, (Function.update α j (α j + 1) i + β i) =
-            ∑ i ∈ Finset.univ.erase j, (α i + β i) := by
-          apply Finset.sum_congr rfl
+        rw [← add_sum_erase _ _ (mem_univ j),
+          ← add_sum_erase _ _ (mem_univ j)]
+        have herase : ∑ i ∈ univ.erase j, (upd α j (α j + 1) i + β i) =
+            ∑ i ∈ univ.erase j, (α i + β i) := by
+          apply sum_congr rfl
           intro i hi
-          rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
-        rw [herase, Function.update_self]
+          rw [upd_ne (ne_of_mem_erase hi)]
+        rw [herase, upd_self]
         omega
       rw [hsum]; omega
     · apply Submodule.smul_mem
       apply weylMon_mem_weylFilt
-      have hsum : ∑ i : Fin n, (α i + Function.update β j (β j - 1) i) ≤
+      have hsum : ∑ i : Fin n, (α i + upd β j (β j - 1) i) ≤
           ∑ i : Fin n, (α i + β i) := by
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro i _
         by_cases hij : i = j
         · subst hij; simp
-        · simp [Function.update_of_ne hij]
+        · simp [upd_ne hij]
       exact le_trans hsum (Nat.le_succ_of_le hdeg)
   · simp
   · intro x y _ _ hx hy
@@ -384,16 +391,16 @@ lemma weylFilt_mul_yGen {d : ℕ} {a : WeylAlgebra n R} (ha : a ∈ weylFilt n R
     have hdeg : ∑ i : Fin n, (α i + β i) ≤ d := (mem_weylIndexSet n).mp hp
     rw [weylMon_mul_yGen]
     apply weylMon_mem_weylFilt
-    have hsum : ∑ i : Fin n, (α i + Function.update β j (β j + 1) i) =
+    have hsum : ∑ i : Fin n, (α i + upd β j (β j + 1) i) =
         (∑ i : Fin n, (α i + β i)) + 1 := by
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j),
-        ← Finset.add_sum_erase _ _ (Finset.mem_univ j)]
-      have herase : ∑ i ∈ Finset.univ.erase j, (α i + Function.update β j (β j + 1) i) =
-          ∑ i ∈ Finset.univ.erase j, (α i + β i) := by
-        apply Finset.sum_congr rfl
+      rw [← add_sum_erase _ _ (mem_univ j),
+        ← add_sum_erase _ _ (mem_univ j)]
+      have herase : ∑ i ∈ univ.erase j, (α i + upd β j (β j + 1) i) =
+          ∑ i ∈ univ.erase j, (α i + β i) := by
+        apply sum_congr rfl
         intro i hi
-        rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
-      rw [herase, Function.update_self]
+        rw [upd_ne (ne_of_mem_erase hi)]
+      rw [herase, upd_self]
       omega
     rw [hsum]; omega
   · simp
@@ -404,21 +411,21 @@ lemma weylFilt_mul_yGen {d : ℕ} {a : WeylAlgebra n R} (ha : a ∈ weylFilt n R
     rw [smul_mul_assoc]
     exact Submodule.smul_mem _ r hx
 
-private lemma weylFilt_mul_xGen_pow {d : ℕ} {a : WeylAlgebra n R} (ha : a ∈ weylFilt n R d)
+lemma weylFilt_mul_xGen_pow {d : ℕ} {a : WeylAlgebra n R} (ha : a ∈ weylFilt n R d)
     (j : Fin n) : ∀ m : ℕ, a * xGen n R j ^ m ∈ weylFilt n R (d + m)
   | 0 => by simpa using ha
   | m + 1 => by
     rw [pow_succ, ← mul_assoc, ← Nat.add_assoc]
     exact weylFilt_mul_xGen n R (weylFilt_mul_xGen_pow ha j m) j
 
-private lemma weylFilt_mul_yGen_pow {d : ℕ} {a : WeylAlgebra n R} (ha : a ∈ weylFilt n R d)
+lemma weylFilt_mul_yGen_pow {d : ℕ} {a : WeylAlgebra n R} (ha : a ∈ weylFilt n R d)
     (j : Fin n) : ∀ m : ℕ, a * yGen n R j ^ m ∈ weylFilt n R (d + m)
   | 0 => by simpa using ha
   | m + 1 => by
     rw [pow_succ, ← mul_assoc, ← Nat.add_assoc]
     exact weylFilt_mul_yGen n R (weylFilt_mul_yGen_pow ha j m) j
 
-private lemma weylFilt_mul_xList (α : Fin n → ℕ) :
+lemma weylFilt_mul_xList (α : Fin n → ℕ) :
     ∀ (l : List (Fin n)) (d : ℕ) (a : WeylAlgebra n R), a ∈ weylFilt n R d →
       a * (l.map (fun i => xGen n R i ^ α i)).prod ∈ weylFilt n R (d + (l.map α).sum)
   | [], d, a, ha => by simpa using ha
@@ -428,7 +435,7 @@ private lemma weylFilt_mul_xList (α : Fin n → ℕ) :
     have h2 := weylFilt_mul_xList α l (d + α i) (a * xGen n R i ^ α i) h1
     simpa [Nat.add_assoc] using h2
 
-private lemma weylFilt_mul_yList (β : Fin n → ℕ) :
+lemma weylFilt_mul_yList (β : Fin n → ℕ) :
     ∀ (l : List (Fin n)) (d : ℕ) (a : WeylAlgebra n R), a ∈ weylFilt n R d →
       a * (l.map (fun i => yGen n R i ^ β i)).prod ∈ weylFilt n R (d + (l.map β).sum)
   | [], d, a, ha => by simpa using ha
@@ -447,15 +454,15 @@ lemma weylFilt_mul {d c : ℕ} {a b : WeylAlgebra n R}
     have hdeg : ∑ i : Fin n, (α i + β i) ≤ c := (mem_weylIndexSet n).mp hp
     change a * (xProd n R α * yProd n R β) ∈ weylFilt n R (d + c)
     rw [← mul_assoc]
-    have h1 := weylFilt_mul_xList n R α (List.finRange n) d a ha
-    have h2 := weylFilt_mul_yList n R β (List.finRange n) (d + ((List.finRange n).map α).sum) _ h1
-    have hsum1 : ((List.finRange n).map α).sum = ∑ i : Fin n, α i := by
+    have h1 := weylFilt_mul_xList n R α (finRange n) d a ha
+    have h2 := weylFilt_mul_yList n R β (finRange n) (d + ((finRange n).map α).sum) _ h1
+    have hsum1 : ((finRange n).map α).sum = ∑ i : Fin n, α i := by
       rw [← Fin.sum_univ_def]
-    have hsum2 : ((List.finRange n).map β).sum = ∑ i : Fin n, β i := by
+    have hsum2 : ((finRange n).map β).sum = ∑ i : Fin n, β i := by
       rw [← Fin.sum_univ_def]
     rw [hsum1, hsum2] at h2
     refine weylFilt_mono n R ?_ h2
-    rw [Finset.sum_add_distrib] at hdeg
+    rw [sum_add_distrib] at hdeg
     omega
   · simp
   · intro x y _ _ hx hy
@@ -520,20 +527,20 @@ variable (n : ℕ) (k : Type*) [Field k]
 abbrev PolySpace (n : ℕ) (k : Type*) [Semiring k] := (Fin n → ℕ) →₀ k
 
 /-- Multiplication by `x_i` on `PolySpace n k`. -/
-noncomputable def Xop (i : Fin n) : Module.End k (PolySpace n k) :=
-  Finsupp.lsum k (fun γ => Finsupp.lsingle (Function.update γ i (γ i + 1)))
+noncomputable def Xop (i : Fin n) : EndM k (PolySpace n k) :=
+  Finsupp.lsum k (fun γ => Finsupp.lsingle (upd γ i (γ i + 1)))
 
 /-- Partial differentiation `∂/∂x_i` on `PolySpace n k`. -/
-noncomputable def Dop (i : Fin n) : Module.End k (PolySpace n k) :=
-  Finsupp.lsum k (fun γ => (γ i : k) • Finsupp.lsingle (Function.update γ i (γ i - 1)))
+noncomputable def Dop (i : Fin n) : EndM k (PolySpace n k) :=
+  Finsupp.lsum k (fun γ => (γ i : k) • Finsupp.lsingle (upd γ i (γ i - 1)))
 
 lemma Xop_single (i : Fin n) (γ : Fin n → ℕ) (c : k) :
-    Xop n k i (Finsupp.single γ c) = Finsupp.single (Function.update γ i (γ i + 1)) c := by
+    Xop n k i (Finsupp.single γ c) = Finsupp.single (upd γ i (γ i + 1)) c := by
   simp [Xop]
 
 lemma Dop_single (i : Fin n) (γ : Fin n → ℕ) (c : k) :
     Dop n k i (Finsupp.single γ c) =
-      (γ i : k) • Finsupp.single (Function.update γ i (γ i - 1)) c := by
+      (γ i : k) • Finsupp.single (upd γ i (γ i - 1)) c := by
   simp [Dop]
 
 lemma Xop_comm (i j : Fin n) : Xop n k i * Xop n k j = Xop n k j * Xop n k i := by
@@ -546,10 +553,10 @@ lemma Xop_comm (i j : Fin n) : Xop n k i * Xop n k j = Xop n k j * Xop n k i := 
   · congr 1
     ext t
     by_cases hti : t = i
-    · subst hti; simp [Function.update_of_ne hij]
+    · subst hti; simp [upd_ne hij]
     · by_cases htj : t = j
-      · subst htj; simp [Function.update_of_ne (Ne.symm hij)]
-      · simp [Function.update_of_ne hti, Function.update_of_ne htj]
+      · subst htj; simp [upd_ne (Ne.symm hij)]
+      · simp [upd_ne hti, upd_ne htj]
 
 lemma Dop_comm (i j : Fin n) : Dop n k i * Dop n k j = Dop n k j * Dop n k i := by
   apply Finsupp.lhom_ext'
@@ -559,15 +566,15 @@ lemma Dop_comm (i j : Fin n) : Dop n k i * Dop n k j = Dop n k j * Dop n k i := 
     map_smul]
   by_cases hij : i = j
   · subst hij; rfl
-  · rw [Function.update_of_ne hij, Function.update_of_ne (Ne.symm hij), smul_comm]
-    have hupd : Function.update (Function.update γ j (γ j - 1)) i (γ i - 1) =
-        Function.update (Function.update γ i (γ i - 1)) j (γ j - 1) := by
+  · rw [upd_ne hij, upd_ne (Ne.symm hij), smul_comm]
+    have hupd : upd (upd γ j (γ j - 1)) i (γ i - 1) =
+        upd (upd γ i (γ i - 1)) j (γ j - 1) := by
       ext t
       by_cases hti : t = i
-      · subst hti; simp [Function.update_of_ne hij]
+      · subst hti; simp [upd_ne hij]
       · by_cases htj : t = j
-        · subst htj; simp [Function.update_of_ne (Ne.symm hij)]
-        · simp [Function.update_of_ne hti, Function.update_of_ne htj]
+        · subst htj; simp [upd_ne (Ne.symm hij)]
+        · simp [upd_ne hti, upd_ne htj]
     rw [hupd]
 
 lemma Dop_mul_Xop (i j : Fin n) :
@@ -579,32 +586,32 @@ lemma Dop_mul_Xop (i j : Fin n) :
   · subst hij
     simp only [↓reduceIte, LinearMap.comp_apply, Finsupp.lsingle_apply, Module.End.mul_apply,
       LinearMap.add_apply, Module.End.one_apply, Xop_single, Dop_single, map_smul,
-      Function.update_self, Function.update_idem, Nat.add_sub_cancel]
+      upd_self, update_idem, Nat.add_sub_cancel]
     cases hγ : γ i with
     | zero =>
-      have hupd : Function.update γ i 0 = γ := by
+      have hupd : upd γ i 0 = γ := by
         ext t; by_cases ht : t = i
         · subst ht; simp [hγ]
-        · exact Function.update_of_ne ht _ _
+        · exact upd_ne ht _ _
       rw [hupd]; simp
     | succ m =>
-      have hupd1 : Function.update γ i (m + 1) = γ := by
+      have hupd1 : upd γ i (m + 1) = γ := by
         ext t; by_cases ht : t = i
         · subst ht; simp [hγ]
-        · exact Function.update_of_ne ht _ _
+        · exact upd_ne ht _ _
       rw [Nat.add_sub_cancel, hupd1, Nat.cast_add, Nat.cast_one, add_smul, one_smul, add_comm]
   · simp only [hij, ↓reduceIte, add_zero, LinearMap.comp_apply, Finsupp.lsingle_apply,
-      Module.End.mul_apply, Xop_single, Dop_single, map_smul, Function.update_of_ne hij]
+      Module.End.mul_apply, Xop_single, Dop_single, map_smul, upd_ne hij]
     congr 2
     ext t
     by_cases hti : t = i
-    · subst hti; simp [Function.update_of_ne hij]
+    · subst hti; simp [upd_ne hij]
     · by_cases htj : t = j
-      · subst htj; simp [Function.update_of_ne (Ne.symm hij)]
-      · simp [Function.update_of_ne hti, Function.update_of_ne htj]
+      · subst htj; simp [upd_ne (Ne.symm hij)]
+      · simp [upd_ne hti, upd_ne htj]
 
 /-- The faithful differential operator representation `A_n(k) →ₐ[k] End_k(PolySpace n k)`. -/
-noncomputable def diffRep : WeylAlgebra n k →ₐ[k] Module.End k (PolySpace n k) :=
+noncomputable def diffRep : WeylAlgebra n k →ₐ[k] EndM k (PolySpace n k) :=
   RingQuot.liftAlgHom k
     ⟨FreeAlgebra.lift k (fun s => match s with | Sum.inl i => Xop n k i | Sum.inr i => Dop n k i),
       by
@@ -625,56 +632,56 @@ lemma diffRep_xGen (i : Fin n) : diffRep n k (xGen n k i) = Xop n k i := by
 lemma diffRep_yGen (i : Fin n) : diffRep n k (yGen n k i) = Dop n k i := by
   simp [diffRep, yGen]
 
-private lemma Xop_pow_single (i : Fin n) (γ : Fin n → ℕ) :
+lemma Xop_pow_single (i : Fin n) (γ : Fin n → ℕ) :
     ∀ m : ℕ, (Xop n k i ^ m) (Finsupp.single γ (1 : k)) =
-      Finsupp.single (Function.update γ i (γ i + m)) (1 : k)
+      Finsupp.single (upd γ i (γ i + m)) (1 : k)
   | 0 => by simp
   | m + 1 => by
     rw [pow_succ', Module.End.mul_apply, Xop_pow_single i γ m, Xop_single,
-      Function.update_self, Function.update_idem, Nat.add_assoc]
+      upd_self, update_idem, Nat.add_assoc]
 
-private lemma Dop_pow_single (i : Fin n) (γ : Fin n → ℕ) :
+lemma Dop_pow_single (i : Fin n) (γ : Fin n → ℕ) :
     ∀ m : ℕ, (Dop n k i ^ m) (Finsupp.single γ (1 : k)) =
-      ((γ i).descFactorial m : k) • Finsupp.single (Function.update γ i (γ i - m)) (1 : k)
+      ((γ i).descFactorial m : k) • Finsupp.single (upd γ i (γ i - m)) (1 : k)
   | 0 => by simp
   | m + 1 => by
     rw [pow_succ', Module.End.mul_apply, Dop_pow_single i γ m, map_smul, Dop_single,
-      Function.update_self, Function.update_idem, Nat.sub_sub, smul_smul,
+      upd_self, update_idem, Nat.sub_sub, smul_smul,
       Nat.descFactorial_succ, Nat.cast_mul, mul_comm]
 
-private lemma diffRep_xList_single (α : Fin n → ℕ) :
+lemma diffRep_xList_single (α : Fin n → ℕ) :
     ∀ (l : List (Fin n)) (γ : Fin n → ℕ), l.Nodup →
       diffRep n k ((l.map (fun i => xGen n k i ^ α i)).prod) (Finsupp.single γ (1 : k)) =
         Finsupp.single (fun i => if i ∈ l then γ i + α i else γ i) (1 : k)
   | [], γ, _ => by simp
   | i :: l, γ, hnd => by
-    rw [List.nodup_cons] at hnd
+    rw [nodup_cons] at hnd
     simp only [List.map_cons, List.prod_cons, map_mul, map_pow, diffRep_xGen, Module.End.mul_apply]
     rw [diffRep_xList_single α l γ hnd.2, Xop_pow_single]
     congr 1
     ext t
     by_cases hti : t = i
     · subst hti; simp [hnd.1]
-    · simp [Function.update_of_ne hti, hti]
+    · simp [hti]
 
-private lemma diffRep_yList_single (β : Fin n → ℕ) :
+lemma diffRep_yList_single (β : Fin n → ℕ) :
     ∀ (l : List (Fin n)) (γ : Fin n → ℕ), l.Nodup →
       diffRep n k ((l.map (fun i => yGen n k i ^ β i)).prod) (Finsupp.single γ (1 : k)) =
         ((l.map (fun i => (γ i).descFactorial (β i))).prod : k) •
           Finsupp.single (fun i => if i ∈ l then γ i - β i else γ i) (1 : k)
   | [], γ, _ => by simp
   | i :: l, γ, hnd => by
-    rw [List.nodup_cons] at hnd
+    rw [nodup_cons] at hnd
     simp only [List.map_cons, List.prod_cons, map_mul, map_pow, diffRep_yGen, Module.End.mul_apply]
     rw [diffRep_yList_single β l γ hnd.2, map_smul, Dop_pow_single, smul_smul, Nat.cast_mul,
       mul_comm]
     simp only [hnd.1, ↓reduceIte]
-    have hfn : Function.update (fun j => if j ∈ l then γ j - β j else γ j) i (γ i - β i) =
+    have hfn : upd (fun j => if j ∈ l then γ j - β j else γ j) i (γ i - β i) =
         (fun j => if j ∈ i :: l then γ j - β j else γ j) := by
       ext t
       by_cases hti : t = i
       · subst hti; simp
-      · simp [Function.update_of_ne hti, hti]
+      · simp [hti]
     rw [hfn]
 
 lemma diffRep_weylMon_single (α β γ : Fin n → ℕ) :
@@ -682,18 +689,18 @@ lemma diffRep_weylMon_single (α β γ : Fin n → ℕ) :
       (∏ i : Fin n, ((γ i).descFactorial (β i) : k)) •
         Finsupp.single (fun i => γ i - β i + α i) (1 : k) := by
   simp only [weylMon, xProd, yProd, map_mul, Module.End.mul_apply]
-  rw [diffRep_yList_single n k β (List.finRange n) γ (List.nodup_finRange n), map_smul,
-    diffRep_xList_single n k α (List.finRange n) _ (List.nodup_finRange n)]
-  have hprod : (((List.finRange n).map (fun i => (γ i).descFactorial (β i))).prod : k) =
+  rw [diffRep_yList_single n k β (finRange n) γ (nodup_finRange n), map_smul,
+    diffRep_xList_single n k α (finRange n) _ (nodup_finRange n)]
+  have hprod : (((finRange n).map (fun i => (γ i).descFactorial (β i))).prod : k) =
       ∏ i : Fin n, ((γ i).descFactorial (β i) : k) := by
     rw [Nat.cast_list_prod, List.map_map, ← Fin.prod_univ_def]
     rfl
   rw [hprod]
-  have hfn : (fun i : Fin n => if i ∈ List.finRange n then
-      (if i ∈ List.finRange n then γ i - β i else γ i) + α i
-      else if i ∈ List.finRange n then γ i - β i else γ i) =
+  have hfn : (fun i : Fin n => if i ∈ finRange n then
+      (if i ∈ finRange n then γ i - β i else γ i) + α i
+      else if i ∈ finRange n then γ i - β i else γ i) =
       (fun i : Fin n => γ i - β i + α i) := by
-    ext i; simp [List.mem_finRange]
+    ext i; simp [mem_finRange]
   rw [hfn]
 
 /-- Linear independence of the normal-ordered monomials `x^α y^β` over a field of char 0. -/
@@ -702,19 +709,19 @@ lemma weylMon_linearIndependent [CharZero k] :
   rw [linearIndependent_iff']
   intro s c hc
   by_contra hne
-  push_neg at hne
+  push Not at hne
   classical
   have hs' : (s.filter (fun p => c p ≠ 0)).Nonempty := by
     obtain ⟨p, hp, hcp⟩ := hne
-    exact ⟨p, Finset.mem_filter.mpr ⟨hp, hcp⟩⟩
-  obtain ⟨p₀, hp₀, hmin⟩ := Finset.exists_min_image (s.filter (fun p => c p ≠ 0))
+    exact ⟨p, mem_filter.mpr ⟨hp, hcp⟩⟩
+  obtain ⟨p₀, hp₀, hmin⟩ := exists_min_image (s.filter (fun p => c p ≠ 0))
     (fun p : (Fin n → ℕ) × (Fin n → ℕ) => ∑ i : Fin n, p.2 i) hs'
-  have hp₀_s : p₀ ∈ s := (Finset.mem_filter.mp hp₀).1
-  have hcp₀ : c p₀ ≠ 0 := (Finset.mem_filter.mp hp₀).2
+  have hp₀_s : p₀ ∈ s := (mem_filter.mp hp₀).1
+  have hcp₀ : c p₀ ≠ 0 := (mem_filter.mp hp₀).2
   have heval : (diffRep n k (∑ p ∈ s, c p • weylMon n k p.1 p.2))
       (Finsupp.single p₀.2 (1 : k)) p₀.1 = 0 := by
     rw [hc, map_zero, LinearMap.zero_apply, Finsupp.zero_apply]
-  rw [map_sum, LinearMap.sum_apply, Finsupp.finset_sum_apply] at heval
+  rw [map_sum, LinearMap.sum_apply, Finsupp.finsetSum_apply] at heval
   have hterm : ∀ p ∈ s,
       (diffRep n k (c p • weylMon n k p.1 p.2)) (Finsupp.single p₀.2 (1 : k)) p₀.1 =
         if p = p₀ then c p₀ * ∏ i : Fin n, ((p₀.2 i)! : k) else 0 := by
@@ -723,7 +730,7 @@ lemma weylMon_linearIndependent [CharZero k] :
     by_cases hcp : c p = 0
     · have hpne : p ≠ p₀ := fun h => hcp₀ (h ▸ hcp)
       simp [hcp, hpne]
-    · have hp' : p ∈ s.filter (fun p => c p ≠ 0) := Finset.mem_filter.mpr ⟨hp, hcp⟩
+    · have hp' : p ∈ s.filter (fun p => c p ≠ 0) := mem_filter.mpr ⟨hp, hcp⟩
       have hle : ∑ i : Fin n, p₀.2 i ≤ ∑ i : Fin n, p.2 i := hmin p hp'
       by_cases h2 : p.2 = p₀.2
       · rw [h2]
@@ -740,26 +747,26 @@ lemma weylMon_linearIndependent [CharZero k] :
           simp [h1, hpne]
       · have hex : ∃ i : Fin n, p₀.2 i < p.2 i := by
           by_contra hall
-          push_neg at hall
-          have heq : ∀ i ∈ Finset.univ, p.2 i = p₀.2 i := by
+          push Not at hall
+          have heq : ∀ i ∈ univ, p.2 i = p₀.2 i := by
             have hsum_eq : ∑ i : Fin n, p.2 i = ∑ i : Fin n, p₀.2 i :=
-              le_antisymm (Finset.sum_le_sum (fun i _ => hall i)) hle
+              le_antisymm (sum_le_sum (fun i _ => hall i)) hle
             intro i hi
             by_contra hne_i
             have hlt_i : p.2 i < p₀.2 i := lt_of_le_of_ne (hall i) hne_i
             have hlt_sum : ∑ j : Fin n, p.2 j < ∑ j : Fin n, p₀.2 j :=
-              Finset.sum_lt_sum (fun j _ => hall j) ⟨i, hi, hlt_i⟩
+              sum_lt_sum (fun j _ => hall j) ⟨i, hi, hlt_i⟩
             omega
-          exact h2 (funext fun i => heq i (Finset.mem_univ i))
+          exact h2 (funext fun i => heq i (mem_univ i))
         obtain ⟨i₀, hi₀⟩ := hex
         have hzero : ∏ i : Fin n, ((p₀.2 i).descFactorial (p.2 i) : k) = 0 := by
-          apply Finset.prod_eq_zero (Finset.mem_univ i₀)
+          apply prod_eq_zero (mem_univ i₀)
           rw [Nat.descFactorial_eq_zero_iff_lt.mpr hi₀, Nat.cast_zero]
         have hpne : p ≠ p₀ := fun h => h2 (congrArg Prod.snd h)
         simp [hzero, hpne]
-  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' s p₀, if_pos hp₀_s] at heval
+  rw [sum_congr rfl hterm, sum_ite_eq' s p₀, if_pos hp₀_s] at heval
   have hfac : ∏ i : Fin n, ((p₀.2 i)! : k) ≠ 0 := by
-    apply Finset.prod_ne_zero_iff.mpr
+    apply prod_ne_zero_iff.mpr
     intro i _
     exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
   exact mul_ne_zero hcp₀ hfac heval
@@ -783,23 +790,23 @@ section RankBound
 
 /-- Finite simplex `{f : Fin m → ℕ | ∑ i, f i ≤ d}`. -/
 def simplexFinset (m d : ℕ) : Finset (Fin m → ℕ) :=
-  (Fintype.piFinset (fun _ : Fin m => Finset.range (d + 1))).filter
+  (Fintype.piFinset (fun _ : Fin m => range (d + 1))).filter
     (fun f => ∑ i : Fin m, f i ≤ d)
 
 lemma mem_simplexFinset {m d : ℕ} {f : Fin m → ℕ} :
     f ∈ simplexFinset m d ↔ ∑ i : Fin m, f i ≤ d := by
-  simp only [simplexFinset, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range,
+  simp only [simplexFinset, mem_filter, Fintype.mem_piFinset, mem_range,
     and_iff_right_iff_imp]
   intro h i
   have hi : f i ≤ ∑ j : Fin m, f j :=
-    Finset.single_le_sum (fun j _ => Nat.zero_le _) (Finset.mem_univ i)
+    single_le_sum (fun j _ => Nat.zero_le _) (mem_univ i)
   omega
 
-private lemma sum_range_add_choose (m : ℕ) :
-    ∀ d : ℕ, ∑ j ∈ Finset.range (d + 1), (j + m).choose m = (d + (m + 1)).choose (m + 1)
+lemma sum_range_add_choose (m : ℕ) :
+    ∀ d : ℕ, ∑ j ∈ range (d + 1), (j + m).choose m = (d + (m + 1)).choose (m + 1)
   | 0 => by simp
   | d + 1 => by
-    rw [Finset.sum_range_succ, sum_range_add_choose m d]
+    rw [sum_range_succ, sum_range_add_choose m d]
     have h1 : d + 1 + (m + 1) = (d + m + 1) + 1 := by omega
     have h2 : d + (m + 1) = d + m + 1 := by omega
     have h3 : d + 1 + m = d + m + 1 := by omega
@@ -809,48 +816,48 @@ lemma card_simplexFinset : ∀ m d : ℕ, (simplexFinset m d).card = (d + m).cho
   | 0, d => by
     have h : simplexFinset 0 d = {Fin.elim0} := by
       ext f
-      simp only [mem_simplexFinset, Finset.univ_eq_empty, Finset.sum_empty, Nat.zero_le,
-        Finset.mem_singleton, true_iff]
+      simp only [mem_simplexFinset, univ_eq_empty, sum_empty, Nat.zero_le,
+        mem_singleton, true_iff]
       ext i; exact i.elim0
     simp [h]
   | m + 1, d => by
     have hpart : (simplexFinset (m + 1) d).card =
-        ∑ k ∈ Finset.range (d + 1),
+        ∑ k ∈ range (d + 1),
           ((simplexFinset (m + 1) d).filter (fun f => f 0 = k)).card := by
-      rw [← Finset.card_biUnion]
+      rw [← card_biUnion]
       · congr 1
         ext f
-        simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter, mem_simplexFinset]
+        simp only [mem_biUnion, mem_range, mem_filter, mem_simplexFinset]
         constructor
         · intro hf
           refine ⟨f 0, ?_, hf, rfl⟩
           have h0 : f 0 ≤ ∑ i : Fin (m + 1), f i :=
-            Finset.single_le_sum (fun i _ => Nat.zero_le _) (Finset.mem_univ 0)
+            single_le_sum (fun i _ => Nat.zero_le _) (mem_univ 0)
           omega
         · rintro ⟨_, _, hf, _⟩; exact hf
       · intro a _ b _ hab
         change Disjoint _ _
-        rw [Finset.disjoint_left]
+        rw [disjoint_left]
         intro f hfa hfb
-        have ha : f 0 = a := (Finset.mem_filter.mp hfa).2
-        have hb : f 0 = b := (Finset.mem_filter.mp hfb).2
+        have ha : f 0 = a := (mem_filter.mp hfa).2
+        have hb : f 0 = b := (mem_filter.mp hfb).2
         exact hab (ha.symm.trans hb)
     rw [hpart]
-    have hfib : ∀ k ∈ Finset.range (d + 1),
+    have hfib : ∀ k ∈ range (d + 1),
         ((simplexFinset (m + 1) d).filter (fun f => f 0 = k)).card =
           (simplexFinset m (d - k)).card := by
       intro k hk
-      have hkd : k ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      refine Finset.card_bij (fun f _ => Fin.tail f) ?_ ?_ ?_
+      have hkd : k ≤ d := Nat.lt_succ_iff.mp (mem_range.mp hk)
+      refine card_bij (fun f _ => Fin.tail f) ?_ ?_ ?_
       · intro f hf
-        rw [Finset.mem_filter, mem_simplexFinset] at hf
+        rw [mem_filter, mem_simplexFinset] at hf
         rw [mem_simplexFinset]
         have hsum : ∑ i : Fin (m + 1), f i = f 0 + ∑ i : Fin m, Fin.tail f i :=
           Fin.sum_univ_succ f
         omega
       · intro f₁ hf₁ f₂ hf₂ htail
-        have h0₁ : f₁ 0 = k := (Finset.mem_filter.mp hf₁).2
-        have h0₂ : f₂ 0 = k := (Finset.mem_filter.mp hf₂).2
+        have h0₁ : f₁ 0 = k := (mem_filter.mp hf₁).2
+        have h0₂ : f₂ 0 = k := (mem_filter.mp hf₂).2
         ext i
         refine Fin.cases ?_ ?_ i
         · exact h0₁.trans h0₂.symm
@@ -858,38 +865,38 @@ lemma card_simplexFinset : ∀ m d : ℕ, (simplexFinset m d).card = (d + m).cho
       · intro g hg
         rw [mem_simplexFinset] at hg
         refine ⟨Fin.cons k g, ?_, ?_⟩
-        · rw [Finset.mem_filter, mem_simplexFinset, Fin.sum_univ_succ, Fin.cons_zero]
+        · rw [mem_filter, mem_simplexFinset, Fin.sum_univ_succ, Fin.cons_zero]
           refine ⟨?_, rfl⟩
           have hle := Nat.add_le_of_le_sub hkd hg
           have htail : ∑ i : Fin m, Fin.cons (α := fun _ => ℕ) k g i.succ = ∑ i : Fin m, g i := by
-            apply Finset.sum_congr rfl; intro i _; simp
+            apply sum_congr rfl; intro i _; simp
           rw [htail]
           omega
         · ext i; simp
-    rw [Finset.sum_congr rfl hfib]
-    have hih : ∑ k ∈ Finset.range (d + 1), (simplexFinset m (d - k)).card =
-        ∑ k ∈ Finset.range (d + 1), (d - k + m).choose m := by
-      apply Finset.sum_congr rfl
+    rw [sum_congr rfl hfib]
+    have hih : ∑ k ∈ range (d + 1), (simplexFinset m (d - k)).card =
+        ∑ k ∈ range (d + 1), (d - k + m).choose m := by
+      apply sum_congr rfl
       intro k _
       exact card_simplexFinset m (d - k)
     rw [hih]
-    have href := Finset.sum_range_reflect (fun j => (j + m).choose m) (d + 1)
-    have hcongr : ∑ k ∈ Finset.range (d + 1), (d - k + m).choose m =
-        ∑ k ∈ Finset.range (d + 1), (d + 1 - 1 - k + m).choose m := by
-      apply Finset.sum_congr rfl; intro k _; simp
+    have href := sum_range_reflect (fun j => (j + m).choose m) (d + 1)
+    have hcongr : ∑ k ∈ range (d + 1), (d - k + m).choose m =
+        ∑ k ∈ range (d + 1), (d + 1 - 1 - k + m).choose m := by
+      apply sum_congr rfl; intro k _; simp
     rw [hcongr, href]
     exact sum_range_add_choose m d
 
 lemma card_weylIndexSet (n d : ℕ) : (weylIndexSet n d).card = (d + 2 * n).choose (2 * n) := by
   have hbij : (weylIndexSet n d).card = (simplexFinset (n + n) d).card := by
-    refine Finset.card_bij (fun p _ => Fin.append p.1 p.2) ?_ ?_ ?_
+    refine card_bij (fun p _ => Fin.append p.1 p.2) ?_ ?_ ?_
     · intro p hp
       rw [mem_weylIndexSet] at hp
       rw [mem_simplexFinset, Fin.sum_univ_add]
       have h1 : ∀ i : Fin n, Fin.append p.1 p.2 (Fin.castAdd n i) = p.1 i := Fin.append_left p.1 p.2
       have h2 : ∀ i : Fin n, Fin.append p.1 p.2 (Fin.natAdd n i) = p.2 i := Fin.append_right p.1 p.2
       simp only [h1, h2]
-      rw [Finset.sum_add_distrib] at hp
+      rw [sum_add_distrib] at hp
       exact hp
     · intro p₁ _ p₂ _ heq
       ext i
@@ -900,7 +907,7 @@ lemma card_weylIndexSet (n d : ℕ) : (weylIndexSet n d).card = (d + 2 * n).choo
     · intro g hg
       rw [mem_simplexFinset] at hg
       refine ⟨(fun i => g (Fin.castAdd n i), fun i => g (Fin.natAdd n i)), ?_, ?_⟩
-      · rw [mem_weylIndexSet, Finset.sum_add_distrib]
+      · rw [mem_weylIndexSet, sum_add_distrib]
         simpa [Fin.sum_univ_add] using hg
       · ext i
         refine Fin.addCases ?_ ?_ i
@@ -914,7 +921,7 @@ noncomputable def weylInvFilt (n : ℕ) (k : Type*) [Field k] (d : ℕ) :
   weylFilt n k d ⊓ (weylInvariants n k).toSubmodule
 
 lemma finrank_weylFilt (n : ℕ) (k : Type*) [Field k] [CharZero k] (d : ℕ) :
-    Module.finrank k (weylFilt n k d) = (weylIndexSet n d).card := by
+    finrank k (weylFilt n k d) = (weylIndexSet n d).card := by
   have hind : LinearIndependent k (fun p : weylIndexSet n d => weylMon n k p.1.1 p.1.2) :=
     (weylMon_linearIndependent n k).comp Subtype.val Subtype.val_injective
   have hspan : weylFilt n k d =
@@ -926,10 +933,10 @@ lemma finrank_weylFilt (n : ℕ) (k : Type*) [Field k] [CharZero k] (d : ℕ) :
   rw [hspan, finrank_span_eq_card hind, Fintype.card_coe]
 
 lemma card_le_factorial_mul_finrank_invFilt (n : ℕ) (k : Type*) [Field k] [CharZero k] (d : ℕ) :
-    (weylIndexSet n d).card ≤ n ! * Module.finrank k (weylInvFilt n k d) := by
+    (weylIndexSet n d).card ≤ n ! * finrank k (weylInvFilt n k d) := by
   let S := weylIndexSet n d
   let r : S → S → Prop := fun p q =>
-    ∃ σ : Equiv.Perm (Fin n), q.1.1 = p.1.1 ∘ σ.symm ∧ q.1.2 = p.1.2 ∘ σ.symm
+    ∃ σ : Perm (Fin n), q.1.1 = p.1.1 ∘ σ.symm ∧ q.1.2 = p.1.2 ∘ σ.symm
   have hr : Equivalence r := by
     refine ⟨fun p => ⟨1, rfl, rfl⟩, ?_, ?_⟩
     · rintro p q ⟨σ, h1, h2⟩
@@ -940,15 +947,15 @@ lemma card_le_factorial_mul_finrank_invFilt (n : ℕ) (k : Type*) [Field k] [Cha
   let setoid : Setoid S := ⟨r, hr⟩
   let Orb := Quotient setoid
   classical
-  haveI : Fintype Orb := Quotient.fintype setoid
+  have : Fintype Orb := Quotient.fintype setoid
   have hcard_S : Fintype.card S ≤ n ! * Fintype.card Orb := by
-    let f : Equiv.Perm (Fin n) × Orb → S := fun x =>
+    let f : Perm (Fin n) × Orb → S := fun x =>
       ⟨(x.2.out.1.1 ∘ x.1.symm, x.2.out.1.2 ∘ x.1.symm), by
         have hmem := (mem_weylIndexSet n).mp x.2.out.2
         rw [mem_weylIndexSet]
-        have hsum := Equiv.sum_comp x.1.symm (fun i => x.2.out.1.1 i + x.2.out.1.2 i)
-        simpa [Function.comp_apply, hsum] using hmem⟩
-    have hsurj : Function.Surjective f := by
+        have hsum := sum_comp x.1.symm (fun i => x.2.out.1.1 i + x.2.out.1.2 i)
+        simpa [comp_apply, hsum] using hmem⟩
+    have hsurj : Surjective f := by
       intro p
       have hrel : setoid.r (Quotient.mk setoid p).out p :=
         Quotient.exact (Quotient.out_eq (Quotient.mk setoid p))
@@ -959,23 +966,23 @@ lemma card_le_factorial_mul_finrank_invFilt (n : ℕ) (k : Type*) [Field k] [Cha
     have hle := Fintype.card_le_of_surjective f hsurj
     simpa [Fintype.card_prod, Fintype.card_perm] using hle
   let orbVec : Orb → weylInvFilt n k d := fun o =>
-    ⟨∑ σ : Equiv.Perm (Fin n), permAction n k σ (weylMon n k o.out.1.1 o.out.1.2), by
+    ⟨∑ σ : Perm (Fin n), permAction n k σ (weylMon n k o.out.1.1 o.out.1.2), by
       refine ⟨?_, ?_⟩
       · apply Submodule.sum_mem
         intro σ _
         rw [permAction_weylMon]
         apply weylMon_mem_weylFilt
         have hmem := (mem_weylIndexSet n).mp o.out.2
-        have hsum := Equiv.sum_comp σ.symm (fun i => o.out.1.1 i + o.out.1.2 i)
-        simpa [Function.comp_apply, hsum] using hmem
+        have hsum := sum_comp σ.symm (fun i => o.out.1.1 i + o.out.1.2 i)
+        simpa [comp_apply, hsum] using hmem
       · intro τ
         rw [map_sum]
-        have hcomp : ∀ σ : Equiv.Perm (Fin n),
+        have hcomp : ∀ σ : Perm (Fin n),
             permAction n k τ (permAction n k σ (weylMon n k o.out.1.1 o.out.1.2)) =
               permAction n k (τ * σ) (weylMon n k o.out.1.1 o.out.1.2) :=
           fun σ => (permAction_comp n k τ σ _).symm
-        rw [Finset.sum_congr rfl (fun σ _ => hcomp σ)]
-        exact Equiv.sum_comp (Equiv.mulLeft τ)
+        rw [sum_congr rfl (fun σ _ => hcomp σ)]
+        exact sum_comp (Equiv.mulLeft τ)
           (fun σ => permAction n k σ (weylMon n k o.out.1.1 o.out.1.2))⟩
   have hind_val : LinearIndependent k (fun o : Orb => (orbVec o).1) := by
     rw [linearIndependent_iff]
@@ -988,67 +995,67 @@ lemma card_le_factorial_mul_finrank_invFilt (n : ℕ) (k : Type*) [Field k] [Cha
     change g' o₀ = 0
     have hval : (weylBasis n k).repr (∑ o : Orb, g' o • (orbVec o).1) o₀.out.1 = 0 := by
       rw [hval0, map_zero, Finsupp.zero_apply]
-    rw [map_sum, Finsupp.finset_sum_apply] at hval
+    rw [map_sum, Finsupp.finsetSum_apply] at hval
     have hterm : ∀ o : Orb,
         (weylBasis n k).repr (g' o • (orbVec o).1) o₀.out.1 =
           if o = o₀ then
-            g' o₀ * (Finset.univ.filter (fun σ : Equiv.Perm (Fin n) =>
+            g' o₀ * (univ.filter (fun σ : Perm (Fin n) =>
               o₀.out.1.1 ∘ σ.symm = o₀.out.1.1 ∧ o₀.out.1.2 ∘ σ.symm = o₀.out.1.2)).card
           else 0 := by
       intro o
       rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
       change g' o * (weylBasis n k).repr
-        (∑ σ : Equiv.Perm (Fin n), permAction n k σ (weylMon n k o.out.1.1 o.out.1.2)) o₀.out.1 = _
-      rw [map_sum, Finsupp.finset_sum_apply]
-      have hσ : ∀ σ : Equiv.Perm (Fin n),
+        (∑ σ : Perm (Fin n), permAction n k σ (weylMon n k o.out.1.1 o.out.1.2)) o₀.out.1 = _
+      rw [map_sum, Finsupp.finsetSum_apply]
+      have hσ : ∀ σ : Perm (Fin n),
           (weylBasis n k).repr (permAction n k σ (weylMon n k o.out.1.1 o.out.1.2)) o₀.out.1 =
             if o.out.1.1 ∘ σ.symm = o₀.out.1.1 ∧ o.out.1.2 ∘ σ.symm = o₀.out.1.2 then 1 else 0 := by
         intro σ
         rw [permAction_weylMon, ← weylBasis_apply n k (o.out.1.1 ∘ σ.symm, o.out.1.2 ∘ σ.symm), Module.Basis.repr_self, Finsupp.single_apply]
         congr 1
         exact propext Prod.ext_iff
-      rw [Finset.sum_congr rfl (fun σ _ => hσ σ), Finset.sum_boole]
+      rw [sum_congr rfl (fun σ _ => hσ σ), sum_boole]
       by_cases ho : o = o₀
       · subst ho; simp
       · rw [if_neg ho]
-        have hempty : Finset.univ.filter (fun σ : Equiv.Perm (Fin n) =>
+        have hempty : univ.filter (fun σ : Perm (Fin n) =>
             o.out.1.1 ∘ σ.symm = o₀.out.1.1 ∧ o.out.1.2 ∘ σ.symm = o₀.out.1.2) = ∅ := by
-          rw [Finset.filter_eq_empty_iff]
+          rw [filter_eq_empty_iff]
           intro σ _ hEq
           apply ho
           have hrel : setoid.r o.out o₀.out := ⟨σ, hEq.1.symm, hEq.2.symm⟩
           have hq : Quotient.mk setoid o.out = Quotient.mk setoid o₀.out := Quotient.sound hrel
           simpa [Quotient.out_eq] using hq
         simp [hempty]
-    rw [Finset.sum_congr rfl (fun o _ => hterm o), Finset.sum_ite_eq' Finset.univ o₀,
-      if_pos (Finset.mem_univ o₀)] at hval
-    have hpos : 0 < (Finset.univ.filter (fun σ : Equiv.Perm (Fin n) =>
+    rw [sum_congr rfl (fun o _ => hterm o), sum_ite_eq' univ o₀,
+      if_pos (mem_univ o₀)] at hval
+    have hpos : 0 < (univ.filter (fun σ : Perm (Fin n) =>
         o₀.out.1.1 ∘ σ.symm = o₀.out.1.1 ∧ o₀.out.1.2 ∘ σ.symm = o₀.out.1.2)).card := by
-      rw [Finset.card_pos]
-      exact ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_univ 1, rfl, rfl⟩⟩
-    have hne : ((Finset.univ.filter (fun σ : Equiv.Perm (Fin n) =>
+      rw [card_pos]
+      exact ⟨1, mem_filter.mpr ⟨mem_univ 1, rfl, rfl⟩⟩
+    have hne : ((univ.filter (fun σ : Perm (Fin n) =>
         o₀.out.1.1 ∘ σ.symm = o₀.out.1.1 ∧ o₀.out.1.2 ∘ σ.symm = o₀.out.1.2)).card : k) ≠ 0 :=
       Nat.cast_ne_zero.mpr (Nat.ne_of_gt hpos)
     exact (mul_eq_zero.mp hval).resolve_right hne
   have hind : LinearIndependent k orbVec :=
     LinearIndependent.of_comp (weylInvFilt n k d).subtype hind_val
-  haveI : Module.Finite k (weylFilt n k d) := by
+  have : Module.Finite k (weylFilt n k d) := by
     have hspan : weylFilt n k d =
         Submodule.span k (Set.range (fun p : weylIndexSet n d => weylMon n k p.1.1 p.1.2)) := by
       unfold weylFilt; congr 1; ext x; simp
     rw [hspan]
     exact Module.Finite.span_of_finite k (Set.finite_range _)
-  haveI : IsNoetherian k (weylFilt n k d) := isNoetherian_of_isNoetherianRing_of_finite k (weylFilt n k d)
-  haveI : Module.Finite k (weylInvFilt n k d) :=
+  have : IsNoetherian k (weylFilt n k d) := isNoetherian_of_isNoetherianRing_of_finite k (weylFilt n k d)
+  have : Module.Finite k (weylInvFilt n k d) :=
     Module.Finite.of_injective (Submodule.inclusion (inf_le_left : weylInvFilt n k d ≤ weylFilt n k d))
       (Submodule.inclusion_injective _)
-  have horb_le : Fintype.card Orb ≤ Module.finrank k (weylInvFilt n k d) :=
+  have horb_le : Fintype.card Orb ≤ finrank k (weylInvFilt n k d) :=
     hind.fintype_card_le_finrank
   have hS_eq : Fintype.card S = (weylIndexSet n d).card := Fintype.card_coe _
   rw [← hS_eq]
   exact le_trans hcard_S (Nat.mul_le_mul_left (n !) horb_le)
 
-private lemma nat_pow_growth_contradiction {N m c : ℕ} (hm : 0 < m)
+lemma nat_pow_growth_contradiction {N m c : ℕ} (hm : 0 < m)
     (h : ∀ d : ℕ, (N + 1) * (d + m).choose m ≤ N * (d + c + m).choose m) : False := by
   have hpow : ∀ d : ℕ, (N + 1) * (d + 1) ^ m ≤ N * (d + c + m) ^ m := by
     intro d
@@ -1074,15 +1081,15 @@ private lemma nat_pow_growth_contradiction {N m c : ℕ} (hm : 0 < m)
   have hM_pos : 1 ≤ M := by omega
   have hMA : A ≤ M := by omega
   have hbin : (M + A) ^ m ≤ M ^ m + 2 ^ m * A * M ^ (m - 1) := by
-    rw [add_comm M A, add_pow, Finset.sum_range_succ']
+    rw [add_comm M A, add_pow, sum_range_succ']
     simp only [Nat.sub_zero, pow_zero, one_mul, mul_one, Nat.choose_zero_right, Nat.cast_one]
     rw [add_comm]
     apply Nat.add_le_add_left
-    have hterm : ∀ k ∈ Finset.range m,
+    have hterm : ∀ k ∈ range m,
         A ^ (k + 1) * M ^ (m - (k + 1)) * m.choose (k + 1) ≤
           m.choose (k + 1) * (A * M ^ (m - 1)) := by
       intro k hk
-      have hkm : k < m := Finset.mem_range.mp hk
+      have hkm : k < m := mem_range.mp hk
       have hAk : A ^ (k + 1) = A * A ^ k := by rw [pow_succ']
       rw [hAk]
       have hpow_le : (A * A ^ k) * M ^ (m - (k + 1)) ≤ A * M ^ (m - 1) := by
@@ -1096,15 +1103,15 @@ private lemma nat_pow_growth_contradiction {N m c : ℕ} (hm : 0 < m)
           = m.choose (k + 1) * ((A * A ^ k) * M ^ (m - (k + 1))) := by ring
         _ ≤ m.choose (k + 1) * (A * M ^ (m - 1)) :=
             Nat.mul_le_mul_left _ hpow_le
-    calc ∑ k ∈ Finset.range m, A ^ (k + 1) * M ^ (m - (k + 1)) * m.choose (k + 1)
-        ≤ ∑ k ∈ Finset.range m, m.choose (k + 1) * (A * M ^ (m - 1)) :=
-          Finset.sum_le_sum hterm
-      _ = (∑ k ∈ Finset.range m, m.choose (k + 1)) * (A * M ^ (m - 1)) := by
-          rw [Finset.sum_mul]
+    calc ∑ k ∈ range m, A ^ (k + 1) * M ^ (m - (k + 1)) * m.choose (k + 1)
+        ≤ ∑ k ∈ range m, m.choose (k + 1) * (A * M ^ (m - 1)) :=
+          sum_le_sum hterm
+      _ = (∑ k ∈ range m, m.choose (k + 1)) * (A * M ^ (m - 1)) := by
+          rw [sum_mul]
       _ ≤ 2 ^ m * (A * M ^ (m - 1)) := by
           apply Nat.mul_le_mul_right
           have hsum := Nat.sum_range_choose m
-          rw [Finset.sum_range_succ'] at hsum
+          rw [sum_range_succ'] at hsum
           omega
       _ = 2 ^ m * A * M ^ (m - 1) := by ring
   have hd_spec := hpow (M - 1)
@@ -1133,7 +1140,7 @@ lemma rank_le_factorial {n r : ℕ} (hn : 1 ≤ n) {k : Type*} [Field k] [CharZe
     r ≤ n ! := by
   let b : Fin r → WeylAlgebra n k := fun j => e.symm (Pi.single j 1)
   classical
-  let degs : Finset ℕ := Finset.univ.biUnion (fun j : Fin r =>
+  let degs : Finset ℕ := univ.biUnion (fun j : Fin r =>
     ((weylBasis n k).repr (b j)).support.image (fun p => ∑ i : Fin n, (p.1 i + p.2 i)))
   let c : ℕ := degs.sup id
   have hb_mem : ∀ j : Fin r, b j ∈ weylFilt n k c := by
@@ -1145,8 +1152,8 @@ lemma rank_le_factorial {n r : ℕ} (hn : 1 ≤ n) {k : Type*} [Field k] [CharZe
     apply Submodule.smul_mem
     apply weylMon_mem_weylFilt
     have hmem : (∑ i : Fin n, (p.1 i + p.2 i)) ∈ degs :=
-      Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, Finset.mem_image.mpr ⟨p, hp, rfl⟩⟩
-    exact Finset.le_sup (f := id) hmem
+      mem_biUnion.mpr ⟨j, mem_univ j, mem_image.mpr ⟨p, hp, rfl⟩⟩
+    exact le_sup (f := id) hmem
   have hineq : ∀ d : ℕ, r * (d + 2 * n).choose (2 * n) ≤ n ! * (d + c + 2 * n).choose (2 * n) := by
     intro d
     let φ : (Fin r → weylInvFilt n k d) →ₗ[k] weylFilt n k (d + c) :=
@@ -1156,11 +1163,11 @@ lemma rank_le_factorial {n r : ℕ} (hn : 1 ≤ n) {k : Type*} [Field k] [CharZe
           exact weylFilt_mul n k (f j).2.1 (hb_mem j)⟩
         map_add' := fun f g => by
           apply Subtype.ext
-          simp [add_mul, Finset.sum_add_distrib]
+          simp [add_mul, sum_add_distrib]
         map_smul' := fun s f => by
           apply Subtype.ext
-          simp [smul_mul_assoc, Finset.smul_sum] }
-    have hφ_inj : Function.Injective φ := by
+          simp [smul_sum] }
+    have hφ_inj : Injective φ := by
       rw [injective_iff_map_eq_zero]
       intro f hf
       have hsum0 : ∑ j : Fin r, (f j).1 * b j = 0 := congrArg Subtype.val hf
@@ -1174,45 +1181,45 @@ lemma rank_le_factorial {n r : ℕ} (hn : 1 ≤ n) {k : Type*} [Field k] [CharZe
           intro j
           rw [map_smul]
           rfl
-        rw [Finset.sum_congr rfl (fun j _ => hterm j)]
+        rw [sum_congr rfl (fun j _ => hterm j)]
         exact hsum0
       have hg0 : g = 0 := e.symm.injective (heg.trans (map_zero e.symm).symm)
       funext j
       have hgj : (g j).1 = 0 := congrArg (fun x : weylInvariants n k => x.1) (congrFun hg0 j)
       exact Subtype.ext hgj
-    haveI : Module.Finite k (weylFilt n k (d + c)) := by
+    have : Module.Finite k (weylFilt n k (d + c)) := by
       have hspan : weylFilt n k (d + c) =
           Submodule.span k (Set.range (fun p : weylIndexSet n (d + c) => weylMon n k p.1.1 p.1.2)) := by
         unfold weylFilt; congr 1; ext x; simp
       rw [hspan]
       exact Module.Finite.span_of_finite k (Set.finite_range _)
     have hfin := LinearMap.finrank_le_finrank_of_injective hφ_inj
-    have hpi : Module.finrank k (Fin r → weylInvFilt n k d) =
-        r * Module.finrank k (weylInvFilt n k d) := by
-      haveI : Module.Finite k (weylFilt n k d) := by
+    have hpi : finrank k (Fin r → weylInvFilt n k d) =
+        r * finrank k (weylInvFilt n k d) := by
+      have : Module.Finite k (weylFilt n k d) := by
         have hspan : weylFilt n k d =
             Submodule.span k (Set.range (fun p : weylIndexSet n d => weylMon n k p.1.1 p.1.2)) := by
           unfold weylFilt; congr 1; ext x; simp
         rw [hspan]
         exact Module.Finite.span_of_finite k (Set.finite_range _)
-      haveI : IsNoetherian k (weylFilt n k d) := isNoetherian_of_isNoetherianRing_of_finite k (weylFilt n k d)
-      haveI : Module.Finite k (weylInvFilt n k d) :=
+      have : IsNoetherian k (weylFilt n k d) := isNoetherian_of_isNoetherianRing_of_finite k (weylFilt n k d)
+      have : Module.Finite k (weylInvFilt n k d) :=
         Module.Finite.of_injective
           (Submodule.inclusion (inf_le_left : weylInvFilt n k d ≤ weylFilt n k d))
           (Submodule.inclusion_injective _)
       let bM := Module.Basis.ofVectorSpace k (weylInvFilt n k d)
-      haveI : Module.Free k (weylInvFilt n k d) := Module.Free.of_basis bM
-      rw [Module.finrank_pi_fintype (R := k)]
+      have : Module.Free k (weylInvFilt n k d) := Module.Free.of_basis bM
+      rw [finrank_pi_fintype (R := k)]
       simp
     rw [hpi, finrank_weylFilt, card_weylIndexSet] at hfin
     have hinv := card_le_factorial_mul_finrank_invFilt n k d
     rw [card_weylIndexSet] at hinv
     calc r * (d + 2 * n).choose (2 * n)
-        ≤ r * (n ! * Module.finrank k (weylInvFilt n k d)) := Nat.mul_le_mul_left r hinv
-      _ = n ! * (r * Module.finrank k (weylInvFilt n k d)) := by ring
+        ≤ r * (n ! * finrank k (weylInvFilt n k d)) := Nat.mul_le_mul_left r hinv
+      _ = n ! * (r * finrank k (weylInvFilt n k d)) := by ring
       _ ≤ n ! * (d + c + 2 * n).choose (2 * n) := Nat.mul_le_mul_left (n !) hfin
   by_contra hr
-  push_neg at hr
+  push Not at hr
   exact nat_pow_growth_contradiction (N := n !) (m := 2 * n) (c := c) (by omega)
     (fun d => le_trans (Nat.mul_le_mul_right _ hr) (hineq d))
 
@@ -1257,16 +1264,16 @@ lemma exists_char_gt_field {k : Type} [Field k] [CharZero k] {n : ℕ} (hn : 2 �
     ∃ (F : Type) (_ : Field F) (p : ℕ) (_ : CharP F p),
       Nat.Prime p ∧ n < p ∧ Nonempty (Algebra.adjoin ℤ (S : Set k) →+* F) := by
   let R := Algebra.adjoin ℤ (S : Set k)
-  haveI : Algebra.FiniteType ℤ R := Algebra.FiniteType.adjoin_of_finite S.finite_toSet
-  haveI : Nontrivial R := ⟨⟨0, 1, fun h => zero_ne_one (congrArg Subtype.val h)⟩⟩
+  have : Algebra.FiniteType ℤ R := Algebra.FiniteType.adjoin_of_finite S.finite_toSet
+  have : Nontrivial R := ⟨⟨0, 1, fun h => zero_ne_one (congrArg Subtype.val h)⟩⟩
   obtain ⟨m, hm⟩ := Ideal.exists_maximal R
-  haveI : m.IsMaximal := hm
+  have : m.IsMaximal := hm
   let F := R ⧸ m
-  letI : Field F := Ideal.Quotient.field m
+  let : Field F := Ideal.Quotient.field m
   let φ : R →+* F := Ideal.Quotient.mk m
-  haveI : IsJacobsonRing ℤ := isJacobsonRing_int
+  have : IsJacobsonRing ℤ := isJacobsonRing_int
   have hft_F : Algebra.FiniteType ℤ F := by
-    have hsurj : Function.Surjective (Ideal.Quotient.mkₐ ℤ m) := Ideal.Quotient.mk_surjective
+    have hsurj : Surjective (Ideal.Quotient.mkₐ ℤ m) := Ideal.Quotient.mk_surjective
     exact Algebra.FiniteType.of_surjective (Ideal.Quotient.mkₐ ℤ m) hsurj
   have hfin : Module.Finite ℤ F := finite_of_finite_type_of_isJacobsonRing ℤ F
   have hint : Algebra.IsIntegral ℤ F := Algebra.IsIntegral.of_finite ℤ F
@@ -1287,18 +1294,18 @@ lemma exists_char_gt_field {k : Type} [Field k] [CharZero k] {n : ℕ} (hn : 2 �
   let p := ringChar F
   have hp_pos : p ≠ 0 := by
     intro hp0
-    haveI : CharP F 0 := hp0 ▸ ringChar.charP F
-    haveI : CharZero F := CharP.charP_to_charZero F
+    have : CharP F 0 := hp0 ▸ ringChar.charP F
+    have : CharZero F := CharP.charP_to_charZero F
     have hhalf_int : IsIntegral ℤ ((2 : F)⁻¹) := Algebra.IsIntegral.isIntegral ((2 : F)⁻¹)
     obtain ⟨q, hq_monic, hq_eval⟩ := hhalf_int
     have hmul : (2 : F) ^ q.natDegree * Polynomial.eval₂ (algebraMap ℤ F) ((2 : F)⁻¹) q = 0 := by
       rw [hq_eval, mul_zero]
-    rw [Polynomial.eval₂_eq_sum_range, Finset.mul_sum] at hmul
-    have hlead : ∀ i ∈ Finset.range (q.natDegree + 1),
+    rw [Polynomial.eval₂_eq_sum_range, mul_sum] at hmul
+    have hlead : ∀ i ∈ range (q.natDegree + 1),
         (2 : F) ^ q.natDegree * (algebraMap ℤ F (q.coeff i) * ((2 : F)⁻¹) ^ i) =
           algebraMap ℤ F (q.coeff i * 2 ^ (q.natDegree - i)) := by
       intro i hi
-      have hile : i ≤ q.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+      have hile : i ≤ q.natDegree := Nat.lt_succ_iff.mp (mem_range.mp hi)
       have h2pow : (2 : F) ^ q.natDegree * ((2 : F)⁻¹) ^ i = (2 : F) ^ (q.natDegree - i) := by
         conv_lhs => rw [← Nat.sub_add_cancel hile]
         rw [pow_add, mul_assoc, ← mul_pow, mul_inv_cancel₀ h2_ne_F, one_pow, mul_one]
@@ -1306,31 +1313,31 @@ lemma exists_char_gt_field {k : Type} [Field k] [CharZero k] {n : ℕ} (hn : 2 �
       calc (2 : F) ^ q.natDegree * (algebraMap ℤ F (q.coeff i) * ((2 : F)⁻¹) ^ i)
           = algebraMap ℤ F (q.coeff i) * ((2 : F) ^ q.natDegree * ((2 : F)⁻¹) ^ i) := by ring
         _ = algebraMap ℤ F (q.coeff i) * (2 : F) ^ (q.natDegree - i) := by rw [h2pow]
-    rw [Finset.sum_congr rfl hlead, ← map_sum] at hmul
-    have hint_eq : ∑ i ∈ Finset.range (q.natDegree + 1), q.coeff i * (2 : ℤ) ^ (q.natDegree - i) = 0 :=
+    rw [sum_congr rfl hlead, ← map_sum] at hmul
+    have hint_eq : ∑ i ∈ range (q.natDegree + 1), q.coeff i * (2 : ℤ) ^ (q.natDegree - i) = 0 :=
       (Int.cast_eq_zero (α := F)).mp (by simpa using hmul)
-    rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, mul_one, hq_monic.coeff_natDegree] at hint_eq
-    have hdvd2 : (2 : ℤ) ∣ ∑ i ∈ Finset.range q.natDegree, q.coeff i * (2 : ℤ) ^ (q.natDegree - i) := by
-      apply Finset.dvd_sum
+    rw [sum_range_succ, Nat.sub_self, pow_zero, mul_one, hq_monic.coeff_natDegree] at hint_eq
+    have hdvd2 : (2 : ℤ) ∣ ∑ i ∈ range q.natDegree, q.coeff i * (2 : ℤ) ^ (q.natDegree - i) := by
+      apply dvd_sum
       intro i hi
-      have hilt : i < q.natDegree := Finset.mem_range.mp hi
+      have hilt : i < q.natDegree := mem_range.mp hi
       have hpos : 1 ≤ q.natDegree - i := by omega
       exact dvd_mul_of_dvd_right (dvd_pow_self (2 : ℤ) (by omega)) _
     have h1dvd : (2 : ℤ) ∣ 1 := by
-      have h1 : (1 : ℤ) = -(∑ i ∈ Finset.range q.natDegree, q.coeff i * (2 : ℤ) ^ (q.natDegree - i)) := by
+      have h1 : (1 : ℤ) = -(∑ i ∈ range q.natDegree, q.coeff i * (2 : ℤ) ^ (q.natDegree - i)) := by
         linarith
       rw [h1]
       exact dvd_neg.mpr hdvd2
     omega
-  haveI : NeZero p := ⟨hp_pos⟩
-  haveI hcharP : CharP F p := ringChar.charP F
+  have : NeZero p := ⟨hp_pos⟩
+  have hcharP : CharP F p := ringChar.charP F
   have hp_prime : Nat.Prime p := (CharP.char_is_prime_of_pos F p).out
   have hndvd : ¬ p ∣ n ! := by
     intro hdvd
     exact hn_ne_F ((CharP.cast_eq_zero_iff F p (n !)).mpr hdvd)
   have hnp : n < p := by
     by_contra hle
-    push_neg at hle
+    push Not at hle
     exact hndvd (Nat.dvd_factorial hp_prime.pos hle)
   exact ⟨F, inferInstance, p, hcharP, hp_prime, hnp, ⟨φ⟩⟩
 
@@ -1345,7 +1352,7 @@ private noncomputable def weylAlgebraOfHom {n : ℕ} {R₁ R₂ : Type*} [CommRi
 
 noncomputable def weylMap {n : ℕ} {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂] (f : R₁ →+* R₂) :
     WeylAlgebra n R₁ →+* WeylAlgebra n R₂ :=
-  letI : Algebra R₁ (WeylAlgebra n R₂) := weylAlgebraOfHom f
+  let : Algebra R₁ (WeylAlgebra n R₂) := weylAlgebraOfHom f
   (RingQuot.liftAlgHom R₁
     ⟨FreeAlgebra.lift R₁ (fun s => match s with
         | Sum.inl i => xGen n R₂ i
@@ -1362,18 +1369,18 @@ noncomputable def weylMap {n : ℕ} {R₁ R₂ : Type*} [CommRing R₁] [CommRin
 
 lemma weylMap_xGen {n : ℕ} {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂] (f : R₁ →+* R₂)
     (i : Fin n) : weylMap f (xGen n R₁ i) = xGen n R₂ i := by
-  letI : Algebra R₁ (WeylAlgebra n R₂) := weylAlgebraOfHom f
+  let : Algebra R₁ (WeylAlgebra n R₂) := weylAlgebraOfHom f
   simp [weylMap, xGen]
 
 lemma weylMap_yGen {n : ℕ} {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂] (f : R₁ →+* R₂)
     (i : Fin n) : weylMap f (yGen n R₁ i) = yGen n R₂ i := by
-  letI : Algebra R₁ (WeylAlgebra n R₂) := weylAlgebraOfHom f
+  let : Algebra R₁ (WeylAlgebra n R₂) := weylAlgebraOfHom f
   simp [weylMap, yGen]
 
 lemma weylMap_algebraMap {n : ℕ} {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂] (f : R₁ →+* R₂)
     (r : R₁) : weylMap f (algebraMap R₁ (WeylAlgebra n R₁) r) =
       algebraMap R₂ (WeylAlgebra n R₂) (f r) := by
-  letI : Algebra R₁ (WeylAlgebra n R₂) := weylAlgebraOfHom f
+  let : Algebra R₁ (WeylAlgebra n R₂) := weylAlgebraOfHom f
   exact AlgHom.commutes _ r
 
 lemma weylMap_smul {n : ℕ} {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂] (f : R₁ →+* R₂)
@@ -1388,7 +1395,7 @@ lemma weylMap_weylMon {n : ℕ} {R₁ R₂ : Type*} [CommRing R₁] [CommRing R�
   congr 1 <;> (congr 1; apply List.map_congr_left; intro i _; simp [map_pow, weylMap_xGen, weylMap_yGen])
 
 lemma weylMap_permAction {n : ℕ} {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂] (f : R₁ →+* R₂)
-    (σ : Equiv.Perm (Fin n)) (a : WeylAlgebra n R₁) :
+    (σ : Perm (Fin n)) (a : WeylAlgebra n R₁) :
     weylMap f (permAction n R₁ σ a) = permAction n R₂ σ (weylMap f a) := by
   have h1 : ∀ x : WeylAlgebra n R₁,
       weylMap f (permAction n R₁ σ x) = permAction n R₂ σ (weylMap f x) := by
@@ -1408,8 +1415,8 @@ lemma weylMap_permAction {n : ℕ} {R₁ R₂ : Type*} [CommRing R₁] [CommRing
   exact h1 a
 
 lemma weylMap_injective_of_injective {n : ℕ} {R : Type*} [CommRing R] {k : Type*} [Field k]
-    [CharZero k] (f : R →+* k) (hf : Function.Injective f) :
-    Function.Injective (weylMap (n := n) f) := by
+    [CharZero k] (f : R →+* k) (hf : Injective f) :
+    Injective (weylMap (n := n) f) := by
   rw [injective_iff_map_eq_zero]
   intro a ha
   have hmem : a ∈ Submodule.span R
@@ -1422,10 +1429,10 @@ lemma weylMap_injective_of_injective {n : ℕ} {R : Type*} [CommRing R] {k : Typ
       weylMap f (c p • weylMon n R p.1 p.2) = f (c p) • weylMon n k p.1 p.2 := by
     intro p _
     rw [weylMap_smul, weylMap_weylMon]
-  rw [Finset.sum_congr rfl hterm] at ha
+  rw [sum_congr rfl hterm] at ha
   have hlin := (linearIndependent_iff'.mp (weylMon_linearIndependent n k)) c.support (fun p => f (c p)) ha
   rw [Finsupp.sum]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro p hp
   have hcp : c p = 0 := hf (by simpa using hlin p hp)
   simp [hcp]
@@ -1442,16 +1449,16 @@ variable (n : ℕ) (F : Type*) [Field F] (p : ℕ) [CharP F p]
 abbrev Vp (n : ℕ) (F : Type*) (p : ℕ) := (Fin n → Fin p) → F
 
 /-- Multiplication by `x_i` on `Vp n F p`. -/
-def Xmod (i : Fin n) : Module.End F (Vp n F p) where
-  toFun f α := if h : (α i).1 = 0 then 0 else f (Function.update α i ⟨(α i).1 - 1, by omega⟩)
+def Xmod (i : Fin n) : EndM F (Vp n F p) where
+  toFun f α := if h : (α i).1 = 0 then 0 else f (upd α i ⟨(α i).1 - 1, by omega⟩)
   map_add' f g := by ext α; dsimp; split_ifs <;> simp
   map_smul' c f := by ext α; dsimp; split_ifs <;> simp
 
 /-- Partial differentiation `∂/∂x_i` on `Vp n F p`. -/
-def Dmod (i : Fin n) : Module.End F (Vp n F p) where
+def Dmod (i : Fin n) : EndM F (Vp n F p) where
   toFun f α :=
     if h : (α i).1 + 1 < p then
-      ((α i).1 + 1 : F) * f (Function.update α i ⟨(α i).1 + 1, h⟩)
+      ((α i).1 + 1 : F) * f (upd α i ⟨(α i).1 + 1, h⟩)
     else 0
   map_add' f g := by ext α; dsimp; split_ifs <;> simp [mul_add]
   map_smul' c f := by ext α; dsimp; split_ifs <;> [ring; simp]
@@ -1463,16 +1470,16 @@ lemma Xmod_comm (i j : Fin n) : Xmod n F p i * Xmod n F p j = Xmod n F p j * Xmo
   · subst hij; rfl
   · by_cases hi : (α i).1 = 0 <;> by_cases hj : (α j).1 = 0
     · simp [hi, hj]
-    · simp [hi, hj, Function.update_of_ne hij]
-    · simp [hi, hj, Function.update_of_ne (Ne.symm hij)]
-    · simp only [hi, hj, ↓reduceDIte, Function.update_of_ne hij, Function.update_of_ne (Ne.symm hij)]
+    · simp [hi, hj, upd_ne hij]
+    · simp [hi, hj, upd_ne (Ne.symm hij)]
+    · simp only [hi, hj, ↓reduceDIte, upd_ne hij, upd_ne (Ne.symm hij)]
       congr 1
       ext t
       by_cases hti : t = i
-      · subst hti; simp [Function.update_of_ne hij]
+      · subst hti; simp [upd_ne hij]
       · by_cases htj : t = j
-        · subst htj; simp [Function.update_of_ne (Ne.symm hij)]
-        · simp [Function.update_of_ne hti, Function.update_of_ne htj]
+        · subst htj; simp [upd_ne (Ne.symm hij)]
+        · simp [upd_ne hti, upd_ne htj]
 
 lemma Dmod_comm (i j : Fin n) : Dmod n F p i * Dmod n F p j = Dmod n F p j * Dmod n F p i := by
   apply LinearMap.ext; intro f; ext α
@@ -1480,19 +1487,19 @@ lemma Dmod_comm (i j : Fin n) : Dmod n F p i * Dmod n F p j = Dmod n F p j * Dmo
   by_cases hij : i = j
   · subst hij; rfl
   · by_cases hi : (α i).1 + 1 < p <;> by_cases hj : (α j).1 + 1 < p
-    · simp only [hi, hj, ↓reduceDIte, Function.update_of_ne hij, Function.update_of_ne (Ne.symm hij)]
-      have hupd : Function.update (Function.update α i ⟨(α i).1 + 1, hi⟩) j ⟨(α j).1 + 1, hj⟩ =
-          Function.update (Function.update α j ⟨(α j).1 + 1, hj⟩) i ⟨(α i).1 + 1, hi⟩ := by
+    · simp only [hi, hj, ↓reduceDIte, upd_ne hij, upd_ne (Ne.symm hij)]
+      have hupd : upd (upd α i ⟨(α i).1 + 1, hi⟩) j ⟨(α j).1 + 1, hj⟩ =
+          upd (upd α j ⟨(α j).1 + 1, hj⟩) i ⟨(α i).1 + 1, hi⟩ := by
         ext t
         by_cases hti : t = i
-        · subst hti; simp [Function.update_of_ne hij]
+        · subst hti; simp [upd_ne hij]
         · by_cases htj : t = j
-          · subst htj; simp [Function.update_of_ne (Ne.symm hij)]
-          · simp [Function.update_of_ne hti, Function.update_of_ne htj]
+          · subst htj; simp [upd_ne (Ne.symm hij)]
+          · simp [upd_ne hti, upd_ne htj]
       rw [hupd]; ring
-    · simp [hi, hj, Function.update_of_ne hij, Function.update_of_ne (Ne.symm hij)]
-    · simp [hi, hj, Function.update_of_ne hij, Function.update_of_ne (Ne.symm hij)]
-    · simp [hi, hj, Function.update_of_ne hij, Function.update_of_ne (Ne.symm hij)]
+    · simp [hi, hj, upd_ne (Ne.symm hij)]
+    · simp [hi, hj, upd_ne hij]
+    · simp [hi, hj]
 
 lemma Dmod_mul_Xmod (i j : Fin n) :
     Dmod n F p i * Xmod n F p j = Xmod n F p j * Dmod n F p i + if i = j then 1 else 0 := by
@@ -1503,12 +1510,12 @@ lemma Dmod_mul_Xmod (i j : Fin n) :
       Module.End.one_apply, Xmod, Dmod, LinearMap.coe_mk, AddHom.coe_mk]
     by_cases h0 : (α i).1 = 0
     · by_cases hp1 : (α i).1 + 1 < p
-      · have hupd : Function.update (Function.update α i ⟨(α i).1 + 1, hp1⟩) i
+      · have hupd : upd (upd α i ⟨(α i).1 + 1, hp1⟩) i
             ⟨(α i).1 + 1 - 1, by omega⟩ = α := by
           ext t; by_cases ht : t = i
           · subst ht; simp
-          · simp [Function.update_of_ne ht]
-        simp only [hp1, ↓reduceDIte, Function.update_self, Nat.add_eq_zero_iff,
+          · simp [upd_ne ht]
+        simp only [hp1, ↓reduceDIte, upd_self, Nat.add_eq_zero_iff,
           one_ne_zero, and_false, hupd]
         rw [dif_pos h0, h0, Nat.cast_zero, zero_add, one_mul, zero_add]
       · have hp1' : p = 1 := by omega
@@ -1518,30 +1525,30 @@ lemma Dmod_mul_Xmod (i j : Fin n) :
         have hsub : f α = 0 := by rw [← one_mul (f α), h10, zero_mul]
         rw [dif_neg hp1, dif_pos h0, hsub, add_zero]
     · by_cases hp1 : (α i).1 + 1 < p
-      · have hupd1 : Function.update (Function.update α i ⟨(α i).1 + 1, hp1⟩) i
+      · have hupd1 : upd (upd α i ⟨(α i).1 + 1, hp1⟩) i
             ⟨(α i).1 + 1 - 1, by omega⟩ = α := by
           ext t; by_cases ht : t = i
           · subst ht; simp
-          · simp [Function.update_of_ne ht]
-        have hupd2 : Function.update (Function.update α i ⟨(α i).1 - 1, by omega⟩) i
+          · simp [upd_ne ht]
+        have hupd2 : upd (upd α i ⟨(α i).1 - 1, by omega⟩) i
             ⟨(α i).1 - 1 + 1, by omega⟩ = α := by
           ext t; by_cases ht : t = i
           · subst ht; simp; omega
-          · simp [Function.update_of_ne ht]
+          · simp [upd_ne ht]
         have hlt : (α i).1 - 1 + 1 < p := by omega
-        simp only [h0, hp1, hlt, ↓reduceDIte, Function.update_self, Nat.add_eq_zero_iff,
+        simp only [h0, hp1, hlt, ↓reduceDIte, upd_self, Nat.add_eq_zero_iff,
           one_ne_zero, and_false, hupd1, hupd2]
         have hcast : (((α i).1 - 1 : ℕ) : F) + 1 = ((α i).1 : F) := by
           rw [← Nat.cast_add_one, Nat.sub_add_cancel (Nat.pos_of_ne_zero h0)]
         rw [hcast]
         ring
       · have hlt : (α i).1 - 1 + 1 < p := by omega
-        have hupd2 : Function.update (Function.update α i ⟨(α i).1 - 1, by omega⟩) i
+        have hupd2 : upd (upd α i ⟨(α i).1 - 1, by omega⟩) i
             ⟨(α i).1 - 1 + 1, hlt⟩ = α := by
           ext t; by_cases ht : t = i
           · subst ht; simp; omega
-          · simp [Function.update_of_ne ht]
-        simp only [h0, hp1, hlt, ↓reduceDIte, Function.update_self, hupd2]
+          · simp [upd_ne ht]
+        simp only [h0, hp1, hlt, ↓reduceDIte, upd_self, hupd2]
         have hpeq : (α i).1 - 1 + 1 + 1 = p := by omega
         have hcast : ((((α i).1 - 1 : ℕ) : F) + 1) + 1 = 0 := by
           have : (((α i).1 - 1 + 1 + 1 : ℕ) : F) = (p : F) := by rw [hpeq]
@@ -1549,23 +1556,23 @@ lemma Dmod_mul_Xmod (i j : Fin n) :
           simpa [Nat.cast_add] using this
         linear_combination -(f α) * hcast
   · simp only [hij, ↓reduceIte, add_zero, Module.End.mul_apply, Xmod, Dmod,
-      LinearMap.coe_mk, AddHom.coe_mk, Function.update_of_ne hij,
-      Function.update_of_ne (Ne.symm hij)]
+      LinearMap.coe_mk, AddHom.coe_mk, upd_ne hij,
+      upd_ne (Ne.symm hij)]
     by_cases hi : (α i).1 + 1 < p <;> by_cases hj : (α j).1 = 0
     · simp [hi, hj]
     · simp only [hi, hj, ↓reduceDIte]
       congr 2
       ext t
       by_cases hti : t = i
-      · subst hti; simp [Function.update_of_ne hij]
+      · subst hti; simp [upd_ne hij]
       · by_cases htj : t = j
-        · subst htj; simp [Function.update_of_ne (Ne.symm hij)]
-        · simp [Function.update_of_ne hti, Function.update_of_ne htj]
+        · subst htj; simp [upd_ne (Ne.symm hij)]
+        · simp [upd_ne hti, upd_ne htj]
     · simp [hi, hj]
     · simp [hi, hj]
 
 /-- The `F`-algebra homomorphism `A_n(F) →ₐ[F] End_F(Vp n F p)`. -/
-noncomputable def truncRep : WeylAlgebra n F →ₐ[F] Module.End F (Vp n F p) :=
+noncomputable def truncRep : WeylAlgebra n F →ₐ[F] EndM F (Vp n F p) :=
   RingQuot.liftAlgHom F
     ⟨FreeAlgebra.lift F (fun s => match s with
         | Sum.inl i => Xmod n F p i
@@ -1589,11 +1596,11 @@ lemma truncRep_yGen (i : Fin n) : truncRep n F p (yGen n F i) = Dmod n F p i := 
 lemma Xmod_pow_single (i : Fin n) (γ : Fin n → Fin p) :
     ∀ m : ℕ, (Xmod n F p i ^ m) (Pi.single γ (1 : F)) =
       if h : (γ i).1 + m < p then
-        Pi.single (Function.update γ i ⟨(γ i).1 + m, h⟩) (1 : F)
+        Pi.single (upd γ i ⟨(γ i).1 + m, h⟩) (1 : F)
       else 0
   | 0 => by
     have hlt : (γ i).1 + 0 < p := by simpa using (γ i).2
-    simp [hlt]
+    simp
   | m + 1 => by
     rw [pow_succ', Module.End.mul_apply, Xmod_pow_single i γ m]
     by_cases hm : (γ i).1 + m < p
@@ -1604,11 +1611,11 @@ lemma Xmod_pow_single (i : Fin n) (γ : Fin n → Fin p) :
       · rw [dif_pos hm1]
         by_cases h0 : (α i).1 = 0
         · rw [dif_pos h0]
-          have hne : α ≠ Function.update γ i ⟨(γ i).1 + (m + 1), hm1⟩ := by
+          have hne : α ≠ upd γ i ⟨(γ i).1 + (m + 1), hm1⟩ := by
             intro heq
             have hi := congrArg (fun x : Fin n → Fin p => (x i).1) heq
             simp [h0] at hi
-          simp [Pi.single_apply, hne]
+          simp [hne]
         · rw [dif_neg h0]
           simp only [Pi.single_apply]
           congr 1
@@ -1619,28 +1626,28 @@ lemma Xmod_pow_single (i : Fin n) (γ : Fin n → Fin p) :
             by_cases ht : t = i
             · subst ht
               have hi := congrArg (fun x : Fin n → Fin p => (x t).1) h
-              simp only [Function.update_self] at hi ⊢
+              simp only [upd_self] at hi ⊢
               omega
             · have htt := congrFun h t
               have htt' := congrArg Fin.val htt
-              simpa [Function.update_of_ne ht] using htt'
+              simpa [upd_ne ht] using htt'
           · intro h
             ext t
             by_cases ht : t = i
             · subst ht
               have hi := congrArg (fun x : Fin n → Fin p => (x t).1) h
-              simp only [Function.update_self] at hi ⊢
+              simp only [upd_self] at hi ⊢
               omega
             · have htt := congrFun h t
               have htt' := congrArg Fin.val htt
-              simpa [Function.update_of_ne ht] using htt'
+              simpa [upd_ne ht] using htt'
       · rw [dif_neg hm1, Pi.zero_apply]
         by_cases h0 : (α i).1 = 0
         · simp [h0]
         · rw [dif_neg h0, Pi.single_apply, if_neg]
           intro h
           have hi := congrArg (fun x : Fin n → Fin p => (x i).1) h
-          simp only [Function.update_self] at hi
+          simp only [upd_self] at hi
           omega
     · have hm1 : ¬ (γ i).1 + (m + 1) < p := by omega
       simp [hm, hm1]
@@ -1649,7 +1656,7 @@ lemma Dmod_pow_single (i : Fin n) (γ : Fin n → Fin p) :
     ∀ m : ℕ, (Dmod n F p i ^ m) (Pi.single γ (1 : F)) =
       if m ≤ (γ i).1 then
         ((γ i).1.descFactorial m : F) •
-          Pi.single (Function.update γ i ⟨(γ i).1 - m, by omega⟩) (1 : F)
+          Pi.single (upd γ i ⟨(γ i).1 - m, by omega⟩) (1 : F)
       else 0
   | 0 => by simp
   | m + 1 => by
@@ -1663,29 +1670,29 @@ lemma Dmod_pow_single (i : Fin n) (γ : Fin n → Fin p) :
         by_cases hlt : (α i).1 + 1 < p
         · rw [dif_pos hlt]
           simp only [Pi.single_apply]
-          have hiff : Function.update α i ⟨(α i).1 + 1, hlt⟩ =
-              Function.update γ i ⟨(γ i).1 - m, by omega⟩ ↔
-              α = Function.update γ i ⟨(γ i).1 - (m + 1), by omega⟩ := by
+          have hiff : upd α i ⟨(α i).1 + 1, hlt⟩ =
+              upd γ i ⟨(γ i).1 - m, by omega⟩ ↔
+              α = upd γ i ⟨(γ i).1 - (m + 1), by omega⟩ := by
             constructor
             · intro h
               ext t
               by_cases ht : t = i
               · subst ht
                 have hi := congrArg (fun x : Fin n → Fin p => (x t).1) h
-                simp only [Function.update_self] at hi ⊢
+                simp only [upd_self] at hi ⊢
                 omega
               · have htt := congrArg Fin.val (congrFun h t)
-                simpa [Function.update_of_ne ht] using htt
+                simpa [upd_ne ht] using htt
             · intro h
               ext t
               by_cases ht : t = i
               · subst ht
                 have hi := congrArg (fun x : Fin n → Fin p => (x t).1) h
-                simp only [Function.update_self] at hi ⊢
+                simp only [upd_self] at hi ⊢
                 omega
               · have htt := congrArg Fin.val (congrFun h t)
-                simpa [Function.update_of_ne ht] using htt
-          by_cases hα : α = Function.update γ i ⟨(γ i).1 - (m + 1), by omega⟩
+                simpa [upd_ne ht] using htt
+          by_cases hα : α = upd γ i ⟨(γ i).1 - (m + 1), by omega⟩
           · rw [if_pos (hiff.mpr hα), if_pos hα]
             have hαi : (α i).1 = (γ i).1 - (m + 1) := by
               have := congrArg (fun x : Fin n → Fin p => (x i).1) hα
@@ -1697,12 +1704,12 @@ lemma Dmod_pow_single (i : Fin n) (γ : Fin n → Fin p) :
             rw [hcast]; ring
           · rw [if_neg (mt hiff.mp hα), if_neg hα]; ring
         · rw [dif_neg hlt, mul_zero]
-          have hne : α ≠ Function.update γ i ⟨(γ i).1 - (m + 1), by omega⟩ := by
+          have hne : α ≠ upd γ i ⟨(γ i).1 - (m + 1), by omega⟩ := by
             intro h
             have hi := congrArg (fun x : Fin n → Fin p => (x i).1) h
-            simp only [Function.update_self] at hi
+            simp only [upd_self] at hi
             omega
-          simp [Pi.single_apply, hne]
+          simp [hne]
       · rw [if_neg hm1]
         have hmeq : (γ i).1 = m := by omega
         ext α
@@ -1712,7 +1719,7 @@ lemma Dmod_pow_single (i : Fin n) (γ : Fin n → Fin p) :
           · ring
           · intro h
             have hi := congrArg (fun x : Fin n → Fin p => (x i).1) h
-            simp only [Function.update_self] at hi
+            simp only [upd_self] at hi
             omega
         · simp [hlt]
     · have hm1 : ¬ m + 1 ≤ (γ i).1 := by omega
@@ -1720,7 +1727,7 @@ lemma Dmod_pow_single (i : Fin n) (γ : Fin n → Fin p) :
 
 /-- The truncated polynomial representation `truncRep : A_n(F) →ₐ[F] End_F(Vp n F p)` is surjective
 when `p` is prime. -/
-private lemma prime_not_dvd_factorial {p : ℕ} (hp : Nat.Prime p) :
+lemma prime_not_dvd_factorial {p : ℕ} (hp : Nat.Prime p) :
     ∀ {m : ℕ}, m < p → ¬ p ∣ m !
   | 0, _, hdvd => by
     have := Nat.le_of_dvd (by decide) hdvd
@@ -1733,7 +1740,7 @@ private lemma prime_not_dvd_factorial {p : ℕ} (hp : Nat.Prime p) :
     · exact prime_not_dvd_factorial hp (by omega) h2
 
 lemma truncRep_surjective (hp : Nat.Prime p) :
-    Function.Surjective (truncRep n F p) := by
+    Surjective (truncRep n F p) := by
   have hp_pos : 0 < p := hp.pos
   let top : Fin n → Fin p := fun _ => ⟨p - 1, by omega⟩
   have hfac_ne : ∀ m < p, ((m ! : ℕ) : F) ≠ 0 := by
@@ -1746,12 +1753,12 @@ lemma truncRep_surjective (hp : Nat.Prime p) :
     intro α β
     let Ptop_i : Fin n → WeylAlgebra n F := fun i =>
       (((p - 1)! : F)⁻¹) • (xGen n F i ^ (p - 1) * yGen n F i ^ (p - 1))
-    let Ptop : WeylAlgebra n F := ((List.finRange n).map Ptop_i).prod
+    let Ptop : WeylAlgebra n F := ((finRange n).map Ptop_i).prod
     let D_α : WeylAlgebra n F :=
-      ((List.finRange n).map (fun i =>
+      ((finRange n).map (fun i =>
         (((p - 1)! : F)⁻¹ * ((α i).1 ! : F)) • (yGen n F i ^ (p - 1 - (α i).1)))).prod
     let X_β : WeylAlgebra n F :=
-      ((List.finRange n).map (fun i => xGen n F i ^ (p - 1 - (β i).1))).prod
+      ((finRange n).map (fun i => xGen n F i ^ (p - 1 - (β i).1))).prod
     refine ⟨D_α * Ptop * X_β, fun γ => ?_⟩
     simp only [map_mul, Module.End.mul_apply]
     have hX_list : ∀ (l : List (Fin n)) (δ : Fin n → Fin p), l.Nodup →
@@ -1767,7 +1774,7 @@ lemma truncRep_surjective (hp : Nat.Prime p) :
       | nil => intro δ _; simp
       | cons i tl ih =>
         intro δ hnd
-        rw [List.nodup_cons] at hnd
+        rw [nodup_cons] at hnd
         simp only [List.map_cons, List.prod_cons, map_mul, map_pow, truncRep_xGen, Module.End.mul_apply]
         rw [ih δ hnd.2]
         by_cases htl : ∀ j ∈ tl, (δ j).1 ≤ (β j).1
@@ -1787,10 +1794,10 @@ lemma truncRep_surjective (hp : Nat.Prime p) :
             · simp [hti]
           · have hlt : ¬ (δ i).1 + (p - 1 - (β i).1) < p := by omega
             have hall : ¬ ∀ j ∈ i :: tl, (δ j).1 ≤ (β j).1 :=
-              fun h => hi (h i List.mem_cons_self)
+              fun h => hi (h i mem_cons_self)
             rw [dif_neg hlt, dif_neg hall]
         · have hall : ¬ ∀ j ∈ i :: tl, (δ j).1 ≤ (β j).1 :=
-            fun h => htl (fun j hj => h j (List.mem_cons_of_mem i hj))
+            fun h => htl (fun j hj => h j (mem_cons_of_mem i hj))
           rw [dif_neg htl, map_zero, dif_neg hall]
     have hP_list : ∀ (l : List (Fin n)) (δ : Fin n → Fin p), l.Nodup →
         truncRep n F p ((l.map Ptop_i).prod) (Pi.single δ (1 : F)) =
@@ -1800,7 +1807,7 @@ lemma truncRep_surjective (hp : Nat.Prime p) :
       | nil => intro δ _; simp
       | cons i tl ih =>
         intro δ hnd
-        rw [List.nodup_cons] at hnd
+        rw [nodup_cons] at hnd
         simp only [List.map_cons, List.prod_cons, map_mul, Module.End.mul_apply]
         rw [ih δ hnd.2]
         by_cases htl : ∀ j ∈ tl, (δ j).1 = p - 1
@@ -1815,20 +1822,20 @@ lemma truncRep_surjective (hp : Nat.Prime p) :
               · exact hi
               · exact htl j hj'
             rw [if_pos hle, if_pos hall, map_smul, Xmod_pow_single]
-            simp only [Function.update_self, hi, Nat.sub_self, Nat.zero_add,
-              show p - 1 < p by omega, ↓reduceDIte, Function.update_idem,
+            simp only [upd_self, hi, Nat.sub_self, Nat.zero_add,
+              show p - 1 < p by omega, ↓reduceDIte, update_idem,
               Nat.descFactorial_self, smul_smul, inv_mul_cancel₀ (hfac_ne (p - 1) (by omega)),
               one_smul]
             congr 1; ext t
             by_cases hti : t = i
             · subst hti; simp [hi]
-            · simp [Function.update_of_ne hti]
+            · simp [upd_ne hti]
           · have hle : ¬ p - 1 ≤ (δ i).1 := by have := (δ i).2; omega
             have hall : ¬ ∀ j ∈ i :: tl, (δ j).1 = p - 1 :=
-              fun h => hi (h i List.mem_cons_self)
+              fun h => hi (h i mem_cons_self)
             rw [if_neg hle, map_zero, smul_zero, if_neg hall]
         · have hall : ¬ ∀ j ∈ i :: tl, (δ j).1 = p - 1 :=
-            fun h => htl (fun j hj => h j (List.mem_cons_of_mem i hj))
+            fun h => htl (fun j hj => h j (mem_cons_of_mem i hj))
           rw [if_neg htl, map_zero, if_neg hall]
     have hD_list : ∀ (l : List (Fin n)) (δ : Fin n → Fin p), l.Nodup →
         (∀ i ∈ l, (δ i).1 = p - 1) →
@@ -1841,11 +1848,11 @@ lemma truncRep_surjective (hp : Nat.Prime p) :
       | nil => intro δ _ _; simp
       | cons i tl ih =>
         intro δ hnd hδ
-        rw [List.nodup_cons] at hnd
+        rw [nodup_cons] at hnd
         simp only [List.map_cons, List.prod_cons, map_mul, map_smul, map_pow, truncRep_yGen,
           Module.End.mul_apply, LinearMap.smul_apply]
-        rw [ih δ hnd.2 (fun j hj => hδ j (List.mem_cons_of_mem i hj)), Dmod_pow_single]
-        have hδi : (δ i).1 = p - 1 := hδ i List.mem_cons_self
+        rw [ih δ hnd.2 (fun j hj => hδ j (mem_cons_of_mem i hj)), Dmod_pow_single]
+        have hδi : (δ i).1 = p - 1 := hδ i mem_cons_self
         have hle : p - 1 - (α i).1 ≤ (if i ∈ tl then α i else δ i).1 := by
           simp [hnd.1, hδi]
         rw [if_pos hle, smul_smul]
@@ -1873,28 +1880,28 @@ lemma truncRep_surjective (hp : Nat.Prime p) :
         congr 1; ext t
         by_cases hti : t = i
         · subst hti; simp [hnd.1, hδi]; have := (α t).2; omega
-        · simp [Function.update_of_ne hti, hti]
-    have hX := hX_list (List.finRange n) γ (List.nodup_finRange n)
+        · simp [hti]
+    have hX := hX_list (finRange n) γ (nodup_finRange n)
     rw [hX]
-    by_cases hle : ∀ i ∈ List.finRange n, (γ i).1 ≤ (β i).1
-    · rw [dif_pos hle, hP_list (List.finRange n) _ (List.nodup_finRange n)]
+    by_cases hle : ∀ i ∈ finRange n, (γ i).1 ≤ (β i).1
+    · rw [dif_pos hle, hP_list (finRange n) _ (nodup_finRange n)]
       by_cases hγβ : γ = β
       · subst hγβ
-        have hall : ∀ i ∈ List.finRange n,
-            ((if h : i ∈ List.finRange n then
+        have hall : ∀ i ∈ finRange n,
+            ((if h : i ∈ finRange n then
               ⟨(γ i).1 + (p - 1 - (γ i).1), by have := hle i h; omega⟩ else γ i) : Fin p).1 = p - 1 := by
           intro i hi; simp [hi]; have := (γ i).2; omega
-        rw [if_pos hall, if_pos rfl, hD_list (List.finRange n) _ (List.nodup_finRange n) hall]
-        congr 1; ext i; simp [List.mem_finRange]
-      · have hnot : ¬ ∀ i ∈ List.finRange n,
-            ((if h : i ∈ List.finRange n then
+        rw [if_pos hall, if_pos rfl, hD_list (finRange n) _ (nodup_finRange n) hall]
+        congr 1; ext i; simp [mem_finRange]
+      · have hnot : ¬ ∀ i ∈ finRange n,
+            ((if h : i ∈ finRange n then
               ⟨(γ i).1 + (p - 1 - (β i).1), by have := hle i h; omega⟩ else γ i) : Fin p).1 = p - 1 := by
           intro hall
           apply hγβ
           ext i
-          have h1 := hall i (List.mem_finRange i)
-          simp only [List.mem_finRange, ↓reduceDIte] at h1
-          have h2 := hle i (List.mem_finRange i)
+          have h1 := hall i (mem_finRange i)
+          simp only [mem_finRange, ↓reduceDIte] at h1
+          have h2 := hle i (mem_finRange i)
           have h3 := (β i).2
           omega
         rw [if_neg hnot, map_zero, if_neg hγβ]
@@ -1912,9 +1919,9 @@ lemma truncRep_surjective (hp : Nat.Prime p) :
   conv_rhs => rw [hf]
   simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, Finset.sum_apply,
     Pi.smul_apply, smul_eq_mul]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro γ _
-  rw [Finset.mul_sum]
+  rw [mul_sum]
   have hinner : ∀ α' : Fin n → Fin p,
       f γ * ∑ β : Fin n → Fin p, L (Pi.single β 1) α' * truncRep n F p (unit α' β) (Pi.single γ 1) α =
         if α' = α then f γ * L (Pi.single γ 1) α else 0 := by
@@ -1925,24 +1932,24 @@ lemma truncRep_surjective (hp : Nat.Prime p) :
       intro β
       rw [hunit α' β γ]
       by_cases hβγ : β = γ
-      · subst hβγ; simp [Pi.single_apply, eq_comm]
+      · subst hβγ; simp [Pi.single_apply]
       · have hγβ : γ ≠ β := Ne.symm hβγ
         simp [hβγ, hγβ]
-    rw [Finset.sum_congr rfl (fun β _ => hβ β), Finset.sum_ite_eq' Finset.univ γ,
-      if_pos (Finset.mem_univ γ)]
+    rw [sum_congr rfl (fun β _ => hβ β), sum_ite_eq' univ γ,
+      if_pos (mem_univ γ)]
     by_cases hα : α' = α
     · subst hα; simp
     · simp [hα, Ne.symm hα]
-  rw [Finset.sum_congr rfl (fun α' _ => hinner α'), Finset.sum_ite_eq' Finset.univ α,
-    if_pos (Finset.mem_univ α)]
+  rw [sum_congr rfl (fun α' _ => hinner α'), sum_ite_eq' univ α,
+    if_pos (mem_univ α)]
 
 /-- The canonical `S_n`-action on `Vp n F p` given by `(permVp σ f) α = f (α ∘ σ)`. -/
-def permVp (σ : Equiv.Perm (Fin n)) : Module.End F (Vp n F p) where
+def permVp (σ : Perm (Fin n)) : EndM F (Vp n F p) where
   toFun f α := f (α ∘ σ)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-lemma permVp_mul (σ τ : Equiv.Perm (Fin n)) (f : Vp n F p) :
+lemma permVp_mul (σ τ : Perm (Fin n)) (f : Vp n F p) :
     permVp n F p (σ * τ) f = permVp n F p σ (permVp n F p τ f) := by
   ext α
   rfl
@@ -1950,10 +1957,10 @@ lemma permVp_mul (σ τ : Equiv.Perm (Fin n)) (f : Vp n F p) :
 lemma permVp_one (f : Vp n F p) : permVp n F p 1 f = f := by
   ext α; rfl
 
-lemma truncRep_permAction (σ : Equiv.Perm (Fin n)) (a : WeylAlgebra n F) :
+lemma truncRep_permAction (σ : Perm (Fin n)) (a : WeylAlgebra n F) :
     truncRep n F p (permAction n F σ a) =
       permVp n F p σ * truncRep n F p a * permVp n F p σ⁻¹ := by
-  have hconj_mul : ∀ A B : Module.End F (Vp n F p),
+  have hconj_mul : ∀ A B : EndM F (Vp n F p),
       (permVp n F p σ * A * permVp n F p σ⁻¹) *
         (permVp n F p σ * B * permVp n F p σ⁻¹) =
       permVp n F p σ * (A * B) * permVp n F p σ⁻¹ := by
@@ -1984,34 +1991,34 @@ lemma truncRep_permAction (σ : Equiv.Perm (Fin n)) (a : WeylAlgebra n F) :
       rw [permAction_xGen, truncRep_xGen, truncRep_xGen]
       apply LinearMap.ext; intro f; ext α
       simp only [Module.End.mul_apply, Xmod, permVp, LinearMap.coe_mk, AddHom.coe_mk,
-        Function.comp_apply]
+        comp_apply]
       split_ifs with h0
       · rfl
       · congr 1; ext t
         by_cases ht : t = σ i
         · subst ht; simp
         · have hne : σ.symm t ≠ i := fun h => ht (by rw [← h, σ.apply_symm_apply])
-          simp [Function.update_of_ne ht, Function.update_of_ne hne]
+          simp [upd_ne ht, upd_ne hne]
     | inr i =>
       change truncRep n F p (permAction n F σ (yGen n F i)) =
         permVp n F p σ * truncRep n F p (yGen n F i) * permVp n F p σ⁻¹
       rw [permAction_yGen, truncRep_yGen, truncRep_yGen]
       apply LinearMap.ext; intro f; ext α
       simp only [Module.End.mul_apply, Dmod, permVp, LinearMap.coe_mk, AddHom.coe_mk,
-        Function.comp_apply]
+        comp_apply]
       split_ifs with hlt
       · congr 2; ext t
         by_cases ht : t = σ i
         · subst ht; simp
         · have hne : σ.symm t ≠ i := fun h => ht (by rw [← h, σ.apply_symm_apply])
-          simp [Function.update_of_ne ht, Function.update_of_ne hne]
+          simp [upd_ne ht, upd_ne hne]
       · rfl
   · intro w₁ w₂ ih₁ ih₂
     rw [map_mul, map_mul, map_mul, ih₁, ih₂, hconj_mul, map_mul]
   · intro w₁ w₂ ih₁ ih₂
     rw [map_add, map_add, map_add, ih₁, ih₂, map_add, mul_add, add_mul]
 
-lemma truncRep_invariant_comm (a : weylInvariants n F) (σ : Equiv.Perm (Fin n)) :
+lemma truncRep_invariant_comm (a : weylInvariants n F) (σ : Perm (Fin n)) :
     truncRep n F p a.1 * permVp n F p σ = permVp n F p σ * truncRep n F p a.1 := by
   have ha := congrArg (truncRep n F p) (a.2 σ)
   rw [truncRep_permAction] at ha
@@ -2037,7 +2044,7 @@ variable (n : ℕ) (F : Type*) [Field F] (p : ℕ) [CharP F p]
 
 /-- The alternating subspace `Vp^{sgn}` of `Vp n F p`. -/
 def VpSgn : Submodule F (Vp n F p) where
-  carrier := {f | ∀ σ : Equiv.Perm (Fin n), permVp n F p σ f = (Equiv.Perm.sign σ : F) • f}
+  carrier := {f | ∀ σ : Perm (Fin n), permVp n F p σ f = (Perm.sign σ : F) • f}
   add_mem' hf hg σ := by simp [map_add, hf σ, hg σ, smul_add]
   zero_mem' σ := by simp only [map_zero, smul_zero]
   smul_mem' c f hf σ := by rw [map_smul, hf σ, smul_comm]
@@ -2046,48 +2053,48 @@ def VpSgn : Submodule F (Vp n F p) where
 noncomputable def altProj (hp : Nat.Prime p) (hnp : n < p) :
     Vp n F p →ₗ[F] VpSgn n F p where
   toFun f :=
-    ⟨((n ! : F)⁻¹) • ∑ σ : Equiv.Perm (Fin n), (Equiv.Perm.sign σ : F) • permVp n F p σ f, by
+    ⟨((n ! : F)⁻¹) • ∑ σ : Perm (Fin n), (Perm.sign σ : F) • permVp n F p σ f, by
       intro τ
       rw [map_smul, map_sum]
-      have hterm : ∀ σ : Equiv.Perm (Fin n),
-          permVp n F p τ ((Equiv.Perm.sign σ : F) • permVp n F p σ f) =
-            (Equiv.Perm.sign τ : F) • ((Equiv.Perm.sign (τ * σ) : F) • permVp n F p (τ * σ) f) := by
+      have hterm : ∀ σ : Perm (Fin n),
+          permVp n F p τ ((Perm.sign σ : F) • permVp n F p σ f) =
+            (Perm.sign τ : F) • ((Perm.sign (τ * σ) : F) • permVp n F p (τ * σ) f) := by
         intro σ
         rw [map_smul, ← permVp_mul, map_mul, Units.val_mul, Int.cast_mul, smul_smul]
-        have hsq : (Equiv.Perm.sign τ : F) * (Equiv.Perm.sign τ : F) = 1 := by
-          rcases Int.units_eq_one_or (Equiv.Perm.sign τ) with h | h <;> simp [h]
-        rw [show (Equiv.Perm.sign τ : F) * ((Equiv.Perm.sign τ : F) * (Equiv.Perm.sign σ : F)) =
-            ((Equiv.Perm.sign τ : F) * (Equiv.Perm.sign τ : F)) * (Equiv.Perm.sign σ : F) by ring,
+        have hsq : (Perm.sign τ : F) * (Perm.sign τ : F) = 1 := by
+          rcases Int.units_eq_one_or (Perm.sign τ) with h | h <;> simp [h]
+        rw [show (Perm.sign τ : F) * ((Perm.sign τ : F) * (Perm.sign σ : F)) =
+            ((Perm.sign τ : F) * (Perm.sign τ : F)) * (Perm.sign σ : F) by ring,
           hsq, one_mul]
-      rw [Finset.sum_congr rfl (fun σ _ => hterm σ), ← Finset.smul_sum, smul_comm]
+      rw [sum_congr rfl (fun σ _ => hterm σ), ← smul_sum, smul_comm]
       congr 2
-      exact Equiv.sum_comp (Equiv.mulLeft τ)
-        (fun σ => (Equiv.Perm.sign σ : F) • permVp n F p σ f)⟩
+      exact sum_comp (Equiv.mulLeft τ)
+        (fun σ => (Perm.sign σ : F) • permVp n F p σ f)⟩
   map_add' f g := by
     apply Subtype.ext
-    simp only [Submodule.coe_add, map_add, smul_add, Finset.sum_add_distrib]
+    simp only [Submodule.coe_add, map_add, smul_add, sum_add_distrib]
   map_smul' c f := by
     apply Subtype.ext
-    change ((n ! : F)⁻¹) • ∑ σ : Equiv.Perm (Fin n), (Equiv.Perm.sign σ : F) • permVp n F p σ (c • f) =
-      c • (((n ! : F)⁻¹) • ∑ σ : Equiv.Perm (Fin n), (Equiv.Perm.sign σ : F) • permVp n F p σ f)
-    have hterm : ∀ σ : Equiv.Perm (Fin n),
-        (Equiv.Perm.sign σ : F) • permVp n F p σ (c • f) =
-          c • ((Equiv.Perm.sign σ : F) • permVp n F p σ f) := fun σ => by
+    change ((n ! : F)⁻¹) • ∑ σ : Perm (Fin n), (Perm.sign σ : F) • permVp n F p σ (c • f) =
+      c • (((n ! : F)⁻¹) • ∑ σ : Perm (Fin n), (Perm.sign σ : F) • permVp n F p σ f)
+    have hterm : ∀ σ : Perm (Fin n),
+        (Perm.sign σ : F) • permVp n F p σ (c • f) =
+          c • ((Perm.sign σ : F) • permVp n F p σ f) := fun σ => by
       rw [map_smul, smul_comm]
-    rw [Finset.sum_congr rfl (fun σ _ => hterm σ), ← Finset.smul_sum, smul_comm]
+    rw [sum_congr rfl (fun σ _ => hterm σ), ← smul_sum, smul_comm]
 
 lemma altProj_of_mem (hp : Nat.Prime p) (hnp : n < p) (f : VpSgn n F p) :
     altProj n F p hp hnp f.1 = f := by
   apply Subtype.ext
-  change ((n ! : F)⁻¹) • ∑ σ : Equiv.Perm (Fin n), (Equiv.Perm.sign σ : F) • permVp n F p σ f.1 = f.1
-  have hterm : ∀ σ : Equiv.Perm (Fin n),
-      (Equiv.Perm.sign σ : F) • permVp n F p σ f.1 = f.1 := by
+  change ((n ! : F)⁻¹) • ∑ σ : Perm (Fin n), (Perm.sign σ : F) • permVp n F p σ f.1 = f.1
+  have hterm : ∀ σ : Perm (Fin n),
+      (Perm.sign σ : F) • permVp n F p σ f.1 = f.1 := by
     intro σ
     rw [f.2 σ, smul_smul]
-    have hsq : (Equiv.Perm.sign σ : F) * (Equiv.Perm.sign σ : F) = 1 := by
-      rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
+    have hsq : (Perm.sign σ : F) * (Perm.sign σ : F) = 1 := by
+      rcases Int.units_eq_one_or (Perm.sign σ) with h | h <;> simp [h]
     rw [hsq, one_smul]
-  rw [Finset.sum_congr rfl (fun σ _ => hterm σ), Finset.sum_const, Finset.card_univ,
+  rw [sum_congr rfl (fun σ _ => hterm σ), sum_const, card_univ,
     Fintype.card_perm, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul F, smul_smul]
   have hne : (n ! : F) ≠ 0 := by
     rw [ne_eq, CharP.cast_eq_zero_iff F p]
@@ -2095,18 +2102,18 @@ lemma altProj_of_mem (hp : Nat.Prime p) (hnp : n < p) (f : VpSgn n F p) :
   rw [inv_mul_cancel₀ hne, one_smul]
 
 lemma finrank_VpSgn_pos (hp : Nat.Prime p) (hnp : n < p) :
-    0 < Module.finrank F (VpSgn n F p) := by
+    0 < finrank F (VpSgn n F p) := by
   let α₀ : Fin n → Fin p := fun i => ⟨i.1, lt_trans i.2 hnp⟩
   let v₀ : VpSgn n F p := altProj n F p hp hnp (Pi.single α₀ 1)
   have hv₀ : v₀ ≠ 0 := by
     intro h0
     have heval : v₀.1 α₀ = 0 := by rw [h0]; rfl
-    change (((n ! : F)⁻¹) • ∑ σ : Equiv.Perm (Fin n),
-        (Equiv.Perm.sign σ : F) • permVp n F p σ (Pi.single α₀ (1 : F))) α₀ = 0 at heval
+    change (((n ! : F)⁻¹) • ∑ σ : Perm (Fin n),
+        (Perm.sign σ : F) • permVp n F p σ (Pi.single α₀ (1 : F))) α₀ = 0 at heval
     simp only [Pi.smul_apply, Finset.sum_apply, smul_eq_mul, permVp, LinearMap.coe_mk,
       AddHom.coe_mk, Pi.single_apply] at heval
-    have hterm : ∀ σ : Equiv.Perm (Fin n),
-        (Equiv.Perm.sign σ : F) * (if α₀ ∘ σ = α₀ then (1 : F) else 0) =
+    have hterm : ∀ σ : Perm (Fin n),
+        (Perm.sign σ : F) * (if α₀ ∘ σ = α₀ then (1 : F) else 0) =
           if σ = 1 then 1 else 0 := by
       intro σ
       have hiff : α₀ ∘ σ = α₀ ↔ σ = 1 := by
@@ -2119,17 +2126,17 @@ lemma finrank_VpSgn_pos (hp : Nat.Prime p) (hnp : n < p) :
       by_cases hσ : σ = 1
       · subst hσ; simp
       · rw [if_neg (mt hiff.mp hσ), if_neg hσ, mul_zero]
-    rw [Finset.sum_congr rfl (fun σ _ => hterm σ), Finset.sum_ite_eq' Finset.univ 1,
-      if_pos (Finset.mem_univ 1), mul_one] at heval
+    rw [sum_congr rfl (fun σ _ => hterm σ), sum_ite_eq' univ 1,
+      if_pos (mem_univ 1), mul_one] at heval
     have hne : (n ! : F) ≠ 0 := by
       rw [ne_eq, CharP.cast_eq_zero_iff F p]
       exact prime_not_dvd_factorial hp (by omega)
     exact inv_ne_zero hne heval
-  haveI : Nontrivial (VpSgn n F p) := ⟨⟨v₀, 0, hv₀⟩⟩
-  exact Module.finrank_pos
+  have : Nontrivial (VpSgn n F p) := ⟨⟨v₀, 0, hv₀⟩⟩
+  exact finrank_pos
 
 lemma finrank_VpSgn_le_choose (hn : 2 ≤ n) (hp : Nat.Prime p) (hnp : n < p) :
-    Module.finrank F (VpSgn n F p) ≤ p.choose n := by
+    finrank F (VpSgn n F p) ≤ p.choose n := by
   let StrictSub := {α : Fin n → Fin p // StrictMono α}
   let res : VpSgn n F p →ₗ[F] (StrictSub → F) :=
     { toFun := fun f α => f.1 α.1
@@ -2140,29 +2147,29 @@ lemma finrank_VpSgn_le_choose (hn : 2 ≤ n) (hp : Nat.Prime p) (hnp : n < p) :
     intro hdvd
     have := Nat.le_of_dvd (by omega) hdvd
     omega
-  have hinj : Function.Injective res := by
+  have hinj : Injective res := by
     rw [injective_iff_map_eq_zero]
     intro f hf
     apply Subtype.ext
     ext β
-    by_cases hβ : Function.Injective β
-    · let s : Finset (Fin p) := Finset.univ.image β
+    by_cases hβ : Injective β
+    · let s : Finset (Fin p) := univ.image β
       have hs : s.card = n := by
-        rw [Finset.card_image_of_injective _ hβ, Finset.card_fin]
+        rw [card_image_of_injective _ hβ, card_fin]
       let α : Fin n ↪o Fin p := s.orderEmbOfFin hs
       have hsurj : ∀ i : Fin n, ∃ j : Fin n, α j = β i := by
         intro i
-        have hmem : β i ∈ s := Finset.mem_image_of_mem β (Finset.mem_univ i)
-        have hrange := Finset.range_orderEmbOfFin s hs
+        have hmem : β i ∈ s := mem_image_of_mem β (mem_univ i)
+        have hrange := range_orderEmbOfFin s hs
         have hmem' : β i ∈ Set.range α := by
           rw [hrange]; exact hmem
         exact hmem'
       choose σ_fun hσ_fun using hsurj
-      have hσ_inj : Function.Injective σ_fun := by
+      have hσ_inj : Injective σ_fun := by
         intro i j hij
         have : β i = β j := by rw [← hσ_fun i, ← hσ_fun j, hij]
         exact hβ this
-      let σ : Equiv.Perm (Fin n) := Equiv.ofBijective σ_fun (Finite.injective_iff_bijective.mp hσ_inj)
+      let σ : Perm (Fin n) := Equiv.ofBijective σ_fun (Finite.injective_iff_bijective.mp hσ_inj)
       have hcomp : β = α ∘ σ := by
         ext i; exact congrArg Fin.val (hσ_fun i).symm
       have hα0 : f.1 α = 0 := congrFun hf ⟨α, α.strictMono⟩
@@ -2171,10 +2178,10 @@ lemma finrank_VpSgn_le_choose (hn : 2 ≤ n) (hp : Nat.Prime p) (hnp : n < p) :
         mul_zero] at hact
       rw [hcomp]
       exact hact
-    · rw [Function.Injective] at hβ
-      push_neg at hβ
+    · rw [Injective] at hβ
+      push Not at hβ
       obtain ⟨i, j, hij_eq, hij_ne⟩ := hβ
-      let τ : Equiv.Perm (Fin n) := Equiv.swap i j
+      let τ : Perm (Fin n) := Equiv.swap i j
       have hcomp : β ∘ τ = β := by
         ext t
         by_cases hti : t = i
@@ -2183,47 +2190,45 @@ lemma finrank_VpSgn_le_choose (hn : 2 ≤ n) (hp : Nat.Prime p) (hnp : n < p) :
           · subst htj; simp [τ, hij_eq]
           · simp [τ, Equiv.swap_apply_of_ne_of_ne hti htj]
       have hact := congrFun (f.2 τ) β
-      simp only [permVp, LinearMap.coe_mk, AddHom.coe_mk, hcomp, Equiv.Perm.sign_swap hij_ne,
-        Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, Pi.smul_apply, neg_smul,
-        one_smul] at hact
+      simp only [permVp, LinearMap.coe_mk, AddHom.coe_mk, hcomp, Pi.smul_apply] at hact
       have h2f : (2 : F) * f.1 β = 0 := by
         have hact' : f.1 β = -f.1 β := by
-          simpa [τ, Equiv.Perm.sign_swap hij_ne] using hact
+          simpa [τ, Perm.sign_swap hij_ne] using hact
         linear_combination hact'
       exact (mul_eq_zero.mp h2f).resolve_left h2ne
   have hle := LinearMap.finrank_le_finrank_of_injective hinj
-  rw [Module.finrank_pi] at hle
+  rw [finrank_pi] at hle
   have hcard : Fintype.card StrictSub = p.choose n := by
     let e : StrictSub ≃ {s : Finset (Fin p) // s.card = n} :=
-      { toFun := fun α => ⟨Finset.univ.image α.1, by
-          rw [Finset.card_image_of_injective _ α.2.injective, Finset.card_fin]⟩
+      { toFun := fun α => ⟨univ.image α.1, by
+          rw [card_image_of_injective _ α.2.injective, card_fin]⟩
         invFun := fun s => ⟨s.1.orderEmbOfFin s.2, (s.1.orderEmbOfFin s.2).strictMono⟩
         left_inv := fun α => by
           apply Subtype.ext
-          have hrange : Set.range (α.1) = (Finset.univ.image α.1 : Set (Fin p)) := by
+          have hrange : Set.range (α.1) = (univ.image α.1 : Set (Fin p)) := by
             ext x; simp
-          exact (Finset.orderEmbOfFin_unique
-            (by rw [Finset.card_image_of_injective _ α.2.injective, Finset.card_fin])
-            (fun x => Finset.mem_image_of_mem α.1 (Finset.mem_univ x))
+          exact (orderEmbOfFin_unique
+            (by rw [card_image_of_injective _ α.2.injective, card_fin])
+            (fun x => mem_image_of_mem α.1 (mem_univ x))
             α.2).symm
         right_inv := fun s => by
           apply Subtype.ext
           ext x
-          simp only [Finset.mem_image, Finset.mem_univ, true_and]
-          have hr := Finset.range_orderEmbOfFin s.1 s.2
+          simp only [mem_image, mem_univ, true_and]
+          have hr := range_orderEmbOfFin s.1 s.2
           exact Set.ext_iff.mp hr x }
     rw [Fintype.card_congr e]
     have hpow : Fintype.card {s : Finset (Fin p) // s.card = n} =
-        ((Finset.univ : Finset (Fin p)).powersetCard n).card := by
+        ((univ : Finset (Fin p)).powersetCard n).card := by
       rw [← Fintype.card_coe]
-      refine Fintype.card_congr ⟨fun s => ⟨s.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, s.2⟩⟩,
-        fun s => ⟨s.1, (Finset.mem_powersetCard.mp s.2).2⟩, fun _ => rfl, fun _ => rfl⟩
-    rw [hpow, Finset.card_powersetCard, Finset.card_fin]
+      refine Fintype.card_congr ⟨fun s => ⟨s.1, mem_powersetCard.mpr ⟨subset_univ _, s.2⟩⟩,
+        fun s => ⟨s.1, (mem_powersetCard.mp s.2).2⟩, fun _ => rfl, fun _ => rfl⟩
+    rw [hpow, card_powersetCard, card_fin]
   rwa [hcard] at hle
 
 end AlternatingSubspace
 
-private lemma descFactorial_lt_pow_of_two_le {n p : ℕ} (hn : 2 ≤ n) (hp : n < p) :
+lemma descFactorial_lt_pow_of_two_le {n p : ℕ} (hn : 2 ≤ n) (hp : n < p) :
     p.descFactorial n < p ^ n := by
   induction n with
   | zero => omega
@@ -2257,7 +2262,7 @@ theorem main_proof :
     rw [LinearEquiv.symm_apply_apply, map_sum] at h
     have h' : ∀ j : Fin r, e.symm (c j • Pi.single j (1 : weylInvariants n k)) = (c j).1 * b j := by
       intro j; rw [map_smul]; rfl
-    rwa [Finset.sum_congr rfl (fun j _ => h' j)] at h
+    rwa [sum_congr rfl (fun j _ => h' j)] at h
   have hx_rel : ∀ (i : Fin n) (a : Fin r), b a * xGen n k i = ∑ j : Fin r, (u i a j).1 * b j := by
     intro i a
     have h := congrArg e.symm (show e (b a * xGen n k i) =
@@ -2266,7 +2271,7 @@ theorem main_proof :
     rw [LinearEquiv.symm_apply_apply, map_sum] at h
     have h' : ∀ j : Fin r, e.symm (u i a j • Pi.single j (1 : weylInvariants n k)) = (u i a j).1 * b j := by
       intro j; rw [map_smul]; rfl
-    rwa [Finset.sum_congr rfl (fun j _ => h' j)] at h
+    rwa [sum_congr rfl (fun j _ => h' j)] at h
   have hy_rel : ∀ (i : Fin n) (a : Fin r), b a * yGen n k i = ∑ j : Fin r, (v i a j).1 * b j := by
     intro i a
     have h := congrArg e.symm (show e (b a * yGen n k i) =
@@ -2275,17 +2280,17 @@ theorem main_proof :
     rw [LinearEquiv.symm_apply_apply, map_sum] at h
     have h' : ∀ j : Fin r, e.symm (v i a j • Pi.single j (1 : weylInvariants n k)) = (v i a j).1 * b j := by
       intro j; rw [map_smul]; rfl
-    rwa [Finset.sum_congr rfl (fun j _ => h' j)] at h
+    rwa [sum_congr rfl (fun j _ => h' j)] at h
   classical
   let coeffsOf (x : WeylAlgebra n k) : Finset k :=
     ((weylBasis n k).repr x).support.image (fun p => (weylBasis n k).repr x p)
   let S : Finset k :=
     insert ((n ! : k)⁻¹)
-      ((Finset.univ.biUnion (fun j => coeffsOf (b j))) ∪
-       (Finset.univ.biUnion (fun j => coeffsOf (c j).1)) ∪
-       (Finset.univ.biUnion (fun i => Finset.univ.biUnion (fun a => Finset.univ.biUnion (fun j =>
+      ((univ.biUnion (fun j => coeffsOf (b j))) ∪
+       (univ.biUnion (fun j => coeffsOf (c j).1)) ∪
+       (univ.biUnion (fun i => univ.biUnion (fun a => univ.biUnion (fun j =>
          coeffsOf (u i a j).1 ∪ coeffsOf (v i a j).1)))))
-  have hinv_S : ((n ! : k)⁻¹) ∈ S := Finset.mem_insert_self _ _
+  have hinv_S : ((n ! : k)⁻¹) ∈ S := mem_insert_self _ _
   obtain ⟨F, hF_field, p, hcharP, hp_prime, hnp, ⟨φ⟩⟩ := exists_char_gt_field hn S hinv_S
   let R := Algebra.adjoin ℤ (S : Set k)
   let liftToR (x : WeylAlgebra n k) (hx : ∀ q, (weylBasis n k).repr x q ∈ R) : WeylAlgebra n R :=
@@ -2300,32 +2305,32 @@ theorem main_proof :
       intro q _
       rw [weylMap_smul, weylMap_weylMon, weylBasis_apply]
       rfl
-    rw [Finset.sum_congr rfl hterm]
+    rw [sum_congr rfl hterm]
     simpa [Finsupp.linearCombination_apply, Finsupp.sum] using (weylBasis n k).linearCombination_repr x
   have hmem_R : ∀ (x : WeylAlgebra n k), coeffsOf x ⊆ S → ∀ q, (weylBasis n k).repr x q ∈ R := by
     intro x hsub q
     by_cases hq : q ∈ ((weylBasis n k).repr x).support
-    · exact Algebra.subset_adjoin (hsub (Finset.mem_image_of_mem _ hq))
+    · exact Algebra.subset_adjoin (hsub (mem_image_of_mem _ hq))
     · rw [Finsupp.notMem_support_iff.mp hq]; exact zero_mem R
   have hb_R : ∀ j q, (weylBasis n k).repr (b j) q ∈ R := fun j =>
-    hmem_R (b j) (fun _ hx => Finset.mem_insert_of_mem (Finset.mem_union_left _
-      (Finset.mem_union_left _ (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, hx⟩))))
+    hmem_R (b j) (fun _ hx => mem_insert_of_mem (mem_union_left _
+      (mem_union_left _ (mem_biUnion.mpr ⟨j, mem_univ j, hx⟩))))
   have hc_R : ∀ j q, (weylBasis n k).repr (c j).1 q ∈ R := fun j =>
-    hmem_R (c j).1 (fun _ hx => Finset.mem_insert_of_mem (Finset.mem_union_left _
-      (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, hx⟩))))
+    hmem_R (c j).1 (fun _ hx => mem_insert_of_mem (mem_union_left _
+      (mem_union_right _ (mem_biUnion.mpr ⟨j, mem_univ j, hx⟩))))
   have hu_R : ∀ i a j q, (weylBasis n k).repr (u i a j).1 q ∈ R := fun i a j =>
-    hmem_R (u i a j).1 (fun _ hx => Finset.mem_insert_of_mem (Finset.mem_union_right _
-      (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, Finset.mem_biUnion.mpr ⟨a, Finset.mem_univ a,
-        Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, Finset.mem_union_left _ hx⟩⟩⟩)))
+    hmem_R (u i a j).1 (fun _ hx => mem_insert_of_mem (mem_union_right _
+      (mem_biUnion.mpr ⟨i, mem_univ i, mem_biUnion.mpr ⟨a, mem_univ a,
+        mem_biUnion.mpr ⟨j, mem_univ j, mem_union_left _ hx⟩⟩⟩)))
   have hv_R : ∀ i a j q, (weylBasis n k).repr (v i a j).1 q ∈ R := fun i a j =>
-    hmem_R (v i a j).1 (fun _ hx => Finset.mem_insert_of_mem (Finset.mem_union_right _
-      (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, Finset.mem_biUnion.mpr ⟨a, Finset.mem_univ a,
-        Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, Finset.mem_union_right _ hx⟩⟩⟩)))
+    hmem_R (v i a j).1 (fun _ hx => mem_insert_of_mem (mem_union_right _
+      (mem_biUnion.mpr ⟨i, mem_univ i, mem_biUnion.mpr ⟨a, mem_univ a,
+        mem_biUnion.mpr ⟨j, mem_univ j, mem_union_right _ hx⟩⟩⟩)))
   let bR : Fin r → WeylAlgebra n R := fun j => liftToR (b j) (hb_R j)
   let cR : Fin r → WeylAlgebra n R := fun j => liftToR (c j).1 (hc_R j)
   let uR : Fin n → Fin r → Fin r → WeylAlgebra n R := fun i a j => liftToR (u i a j).1 (hu_R i a j)
   let vR : Fin n → Fin r → Fin r → WeylAlgebra n R := fun i a j => liftToR (v i a j).1 (hv_R i a j)
-  have hinj_R : Function.Injective (weylMap (n := n) R.val.toRingHom) :=
+  have hinj_R : Injective (weylMap (n := n) R.val.toRingHom) :=
     weylMap_injective_of_injective R.val.toRingHom Subtype.val_injective
   have hinv_lift : ∀ (x : weylInvariants n k) (hx : ∀ q, (weylBasis n k).repr x.1 q ∈ R),
       liftToR x.1 hx ∈ weylInvariants n R := by
@@ -2430,18 +2435,18 @@ theorem main_proof :
     rfl
   -- Surjection `(Fin r → End_F(VpSgn)) →ₗ[F] (Vp →ₗ[F] VpSgn)`
   let π := altProj n F p hp_prime hnp
-  let Ψ : (Fin r → Module.End F (VpSgn n F p)) →ₗ[F] (Vp n F p →ₗ[F] VpSgn n F p) :=
+  let Ψ : (Fin r → EndM F (VpSgn n F p)) →ₗ[F] (Vp n F p →ₗ[F] VpSgn n F p) :=
     { toFun := fun T => ∑ j : Fin r, (T j).comp (π.comp (truncRep n F p (bF j)))
       map_add' := fun T₁ T₂ => by
-        simp [LinearMap.add_comp, Finset.sum_add_distrib]
+        simp [LinearMap.add_comp, sum_add_distrib]
       map_smul' := fun s T => by
-        simp [LinearMap.smul_comp, Finset.smul_sum] }
-  have hΨ_surj : Function.Surjective Ψ := by
+        simp [LinearMap.smul_comp, smul_sum] }
+  have hΨ_surj : Surjective Ψ := by
     intro L
-    let L' : Module.End F (Vp n F p) := (VpSgn n F p).subtype.comp L
+    let L' : EndM F (Vp n F p) := (VpSgn n F p).subtype.comp L
     obtain ⟨w, hw⟩ := truncRep_surjective n F p hp_prime L'
     obtain ⟨g, rfl⟩ := hspan_F w
-    let T : Fin r → Module.End F (VpSgn n F p) := fun j =>
+    let T : Fin r → EndM F (VpSgn n F p) := fun j =>
       { toFun := fun v => ⟨truncRep n F p (g j).1 v.1, by
           intro σ
           have hcomm := congrArg (fun M => M v.1) (truncRep_invariant_comm n F p (g j) σ)
@@ -2454,7 +2459,7 @@ theorem main_proof :
     have hL : L v = π (L' v) := (altProj_of_mem n F p hp_prime hnp (L v)).symm
     rw [hL, ← hw, map_sum, LinearMap.sum_apply, map_sum]
     simp only [Ψ, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.sum_apply, LinearMap.comp_apply]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro j _
     rw [map_mul, Module.End.mul_apply]
     apply Subtype.ext
@@ -2462,21 +2467,21 @@ theorem main_proof :
       (π (truncRep n F p (g j).1 (truncRep n F p (bF j) v))).1
     simp only [π, altProj, LinearMap.coe_mk, AddHom.coe_mk, map_smul, map_sum]
     congr 1
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro σ _
     congr 1
     exact congrArg (fun M => M (truncRep n F p (bF j) v))
       (truncRep_invariant_comm n F p (g j) σ)
   -- Dimension count contradiction
-  let m := Module.finrank F (VpSgn n F p)
+  let m := finrank F (VpSgn n F p)
   have hm_pos : 0 < m := finrank_VpSgn_pos n F p hp_prime hnp
   have hm_le : m ≤ p.choose n := finrank_VpSgn_le_choose n F p hn hp_prime hnp
   have hfin := LinearMap.finrank_le_finrank_of_surjective hΨ_surj
-  have hVp_dim : Module.finrank F (Vp n F p) = p ^ n := by
-    rw [Module.finrank_pi, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
-  have hEnd_dim : ∑ _j : Fin r, Module.finrank F (Module.End F (VpSgn n F p)) = r * (m * m) := by
+  have hVp_dim : finrank F (Vp n F p) = p ^ n := by
+    rw [finrank_pi, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
+  have hEnd_dim : ∑ _j : Fin r, finrank F (EndM F (VpSgn n F p)) = r * (m * m) := by
     simp [Module.finrank_linearMap, m]
-  rw [Module.finrank_linearMap, hVp_dim, Module.finrank_pi_fintype, hEnd_dim] at hfin
+  rw [Module.finrank_linearMap, hVp_dim, finrank_pi_fintype, hEnd_dim] at hfin
   have hpn_le : p ^ n ≤ r * m :=
     Nat.le_of_mul_le_mul_right (by simpa [Nat.mul_assoc] using hfin) hm_pos
   have hcontra : p ^ n ≤ p.descFactorial n := by

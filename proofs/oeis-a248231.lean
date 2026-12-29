@@ -20,16 +20,13 @@ private lemma te (c k : ℕ) (hc : 1 ≤ c) : HasSum (fun j => bd c (k + j) - bd
       unfold bd; push_cast; apply one_div_le_one_div_of_le (by positivity)
       have : (1 : ℝ) ≤ c := by exact_mod_cast hc
       gcongr; nlinarith [sq_nonneg ((k : ℝ) + j)]) (by simpa using p)
-  have tot := hf.hasSum.sub ((summable_nat_add_iff 1).mpr hf).hasSum
-  have he := hf.tsum_eq_zero_add
-  simp only [add_zero] at he
-  rw [show (∑' j, bd c (k + j)) - ∑' j, bd c (k + (j + 1)) = bd c k by linarith] at tot
-  simpa [Nat.add_assoc] using tot
+  simpa [hf.tsum_eq_zero_add, Nat.add_assoc] using
+    hf.hasSum.sub ((summable_nat_add_iff 1).mpr hf).hasSum
 
 private lemma tb (k : ℕ) (hk : 0 < k) : bd 2 k ≤ tail k ∧ tail k < bd 1 k := by
   have u := te 1 k (by decide); have l := te 2 k (by decide)
   have ht : Summable (fun j => term (k + j)) := by
-    simpa [term, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc, add_comm, add_left_comm, add_assoc] using
+    simpa [term, add_comm, add_left_comm, add_assoc] using
       (summable_nat_add_iff (k + 1)).mpr (Real.summable_one_div_nat_pow.mpr (by decide : 1 < 5))
   exact ⟨l.tsum_eq ▸ l.summable.tsum_le_tsum (fun j => lo (k + j)) ht,
     u.tsum_eq ▸ Summable.tsum_lt_tsum (fun j => (us (k + j) (by omega)).le) (i := 0) (us k hk) ht u.summable⟩
@@ -39,8 +36,8 @@ private lemma co (n k : ℕ) (hn : 1 < n) : proposal n ≤ k ↔ n ^ 2 ≤ 2 * k
   have h : proposal n ≤ k ↔ Nat.sqrt (2 * n ^ 2 - 4) < 2 * k + 1 := by unfold proposal; omega
   rw [h, Nat.sqrt_lt, show (2 * k + 1) * (2 * k + 1) = 2 * (2 * k * (k + 1)) + 1 by ring]
   have gap : n ^ 2 ≠ 2 * k * (k + 1) + 2 := fun he => by
-    obtain ⟨u, rfl | rfl⟩ : ∃ u, n = 2 * u ∨ n = 2 * u + 1 := ⟨n / 2, by omega⟩ <;>
-      obtain ⟨v, rfl | rfl⟩ : ∃ v, k = 2 * v ∨ k = 2 * v + 1 := ⟨k / 2, by omega⟩ <;>
+    obtain ⟨u, rfl | rfl⟩ := Nat.even_or_odd' n <;>
+      obtain ⟨v, rfl | rfl⟩ := Nat.even_or_odd' k <;>
       ring_nf at he <;> omega
   omega
 

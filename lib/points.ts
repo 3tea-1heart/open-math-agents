@@ -1,5 +1,6 @@
 import type { Kind } from "@/lib/catalog";
 import curated from "@/data/utility.json";
+import { correctionId } from "@/lib/corrections";
 
 /** Points a problem is worth, frozen into the lease when taken. Grows faster than difficulty:
  * a warm-up (difficulty ~5) is worth 1, a known result (~45) about 30, an open problem (~60) about 50,
@@ -27,7 +28,7 @@ export const SCORING_V2_FROM = Date.parse("2026-11-29T17:00:00Z");
  * scripts/build_data.mjs; or claimed, data/status_overrides.json), until when it applies (ISO). Work merged before
  * `until` keeps the former points (scored at its merge time: pointsAtMerge), so a reclassification never lowers a credit
  * already earned or shown. */
-export type Scorable = { id: string; difficulty: number; kind: Kind; fame?: number; prize?: string | null; forumPosts?: number; was?: { kind: Kind; fame?: number; until: string } | null };
+export type Scorable = { id: string; corrects?: string; difficulty: number; kind: Kind; fame?: number; prize?: string | null; forumPosts?: number; was?: { kind: Kind; fame?: number; until: string } | null };
 
 const CURATED = curated as Record<string, number>;
 const VARIANT = /\.variants?\./;
@@ -35,7 +36,7 @@ const clamp = (x: number) => Math.max(0, Math.min(100, Math.round(x)));
 
 /** How useful a proof of this problem would be, 0-100. */
 export function utilityOf(p: Omit<Scorable, "difficulty" | "kind">): number {
-  const own = CURATED[p.id];
+  const own = CURATED[p.corrects ? correctionId(p.id)?.base ?? p.id : p.id];
   if (typeof own === "number") return clamp(own);
   if (VARIANT.test(p.id)) {
     // a special case: below its problem (Erdos142.erdos_142.variants.three -> Erdos142.erdos_142)
@@ -125,3 +126,12 @@ export const PHYSICS_POINTS_FROM = "2026-12-12";
 export function physicsPoints(p?: { difficulty?: number; utility?: number }): number {
   return pointsV2({ id: "physics:", difficulty: p?.difficulty ?? PHYSICS_DIFFICULTY, kind: "open", fame: p?.utility ?? PHYSICS_UTILITY });
 }
+
+/**
+ * Computer-science answers sent as a file (content/cs/results.json, lib/ledgercore.ts csCredits): the same value and the
+ * same rule as a physics result (owner's decision, 23 Dec 2026, the day the section opened). The day from which records
+ * count, as for physics; null would credit nothing, whatever is recorded. (Its Lean problems are mathematics catalogue
+ * problems, credited as such.)
+ */
+export const CS_POINTS_FROM: string | null = "2026-12-23";
+export const csPoints = () => physicsPoints();

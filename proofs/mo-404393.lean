@@ -1,690 +1,567 @@
 import OMAStatements.S_mo_404393
 import Mathlib
 
-namespace OMA.W2660
 open OMA.S_mo_404393
 
-def U (lines : List Line) : Set (ℝ × ℝ) := { p | ∀ L ∈ lines, L.a * p.1 + L.b * p.2 ≠ L.c }
+namespace Scissors
 
-def img (pg : PolyPiece × FoliationIso) : Set (ℝ × ℝ) :=
-  { q | ∃ p, p ∈ pg.1.set ∧ pg.2.apply p = q }
+abbrev Pt := ℝ × ℝ
+abbrev Region := Set Pt
+abbrev G := FoliationIso
 
-def Sep (lines : List Line) (A B : Set (ℝ × ℝ)) : Prop := ∀ p ∈ U lines, p ∈ A → p ∉ B
+variable {t : Bool} {X Y Z : Region} {I J : Type}
 
-theorem Sep.symm {l : List Line} {A B : Set (ℝ × ℝ)} (h : Sep l A B) : Sep l B A :=
-  fun p hp hB hA => h p hp hA hB
+def free (l : List Line) (p : Pt) :=
+  ∀ L ∈ l, L.a * p.1 + L.b * p.2 ≠ L.c
 
-def ED (ot : Bool) (X Y : Set (ℝ × ℝ)) : Prop :=
-  ∃ (pieces : List (PolyPiece × FoliationIso)) (lines : List Line),
-    (ot = true → ∀ pg ∈ pieces, pg.2.sign = 1) ∧
-    (∀ p ∈ U lines, p ∈ X ↔ ∃ pg ∈ pieces, p ∈ pg.1.set) ∧
-    pieces.Pairwise (fun a b => Sep lines a.1.set b.1.set) ∧
-    (∀ q ∈ U lines, q ∈ Y ↔ ∃ pg ∈ pieces, q ∈ img pg) ∧
-    pieces.Pairwise (fun a b => Sep lines (img a) (img b))
+def Good (P : Pt → Prop) := ∃ l, ∀ p, free l p → P p
 
-theorem eq_iff (ot : Bool) (X Y : Set (ℝ × ℝ)) : Equidecomp ot X Y ↔ ED ot X Y := by
-  constructor
-  · rintro ⟨pc, ln, h1, h2, h3, h4, h5⟩
-    refine ⟨pc, ln, h1, h2, ?_, h4, ?_⟩
-    · exact List.pairwise_iff_getElem.mpr (fun i j hi hj hij => h3 i j hi hj (ne_of_lt hij))
-    · exact List.pairwise_iff_getElem.mpr (fun i j hi hj hij => h5 i j hi hj (ne_of_lt hij))
-  · rintro ⟨pc, ln, h1, h2, h3, h4, h5⟩
-    refine ⟨pc, ln, h1, h2, ?_, h4, ?_⟩
-    · intro i j hi hj hij
-      rcases lt_or_gt_of_ne hij with h | h
-      · exact List.pairwise_iff_getElem.mp h3 i j hi hj h
-      · exact (List.pairwise_iff_getElem.mp h3 j i hj hi h).symm
-    · intro i j hi hj hij
-      rcases lt_or_gt_of_ne hij with h | h
-      · exact List.pairwise_iff_getElem.mp h5 i j hi hj h
-      · exact (List.pairwise_iff_getElem.mp h5 j i hj hi h).symm
+variable {P Q : Pt → Prop}
 
-def inv (g : FoliationIso) : FoliationIso :=
-  ⟨g.sign, g.hsign, -(g.sign : ℝ) * g.tx, -(g.sign : ℝ) * g.ty⟩
+lemma everywhere (h : ∀ p, P p) : Good P := ⟨[], fun p _ => h p⟩
 
-theorem sq (g : FoliationIso) : (g.sign : ℝ) * (g.sign : ℝ) = 1 := by
-  rcases g.hsign with h | h <;> simp [h]
+lemma Good.imp (h : Good P) (f : ∀ p, P p → Q p) : Good Q := by
+  obtain ⟨l, h⟩ := h
+  exact ⟨l, fun p hp => f p (h p hp)⟩
 
-theorem inv_apply (g : FoliationIso) (p : ℝ × ℝ) : (inv g).apply (g.apply p) = p := by
-  have := sq g
-  apply Prod.ext
-  · simp only [inv, FoliationIso.apply]; linear_combination (p.1) * this
-  · simp only [inv, FoliationIso.apply]; linear_combination (p.2) * this
+lemma Good.both (h : Good P) (k : Good Q) : Good fun p => P p ∧ Q p := by
+  obtain ⟨l, h⟩ := h
+  obtain ⟨m, k⟩ := k
+  exact ⟨l ++ m, fun p hp =>
+    ⟨h p fun L a => hp L (List.mem_append_left _ a),
+     k p fun L a => hp L (List.mem_append_right _ a)⟩⟩
 
-theorem apply_inv (g : FoliationIso) (p : ℝ × ℝ) : g.apply ((inv g).apply p) = p := by
-  have := sq g
-  apply Prod.ext
-  · simp only [inv, FoliationIso.apply]; linear_combination (p.1 - g.tx) * this
-  · simp only [inv, FoliationIso.apply]; linear_combination (p.2 - g.ty) * this
+lemma many [Finite I] {F : I → Pt → Prop} (h : ∀ i, Good (F i)) :
+    Good fun p => ∀ i, F i p := by
+  classical
+  let := Fintype.ofFinite I
+  suffices ∀ s : Finset I, Good fun p => ∀ i ∈ s, F i p by
+    simpa using this Finset.univ
+  intro s
+  induction s using Finset.induction_on with
+  | empty => exact everywhere (by simp)
+  | @insert i s _ ih =>
+    exact ((h i).both ih).imp fun p hp j hj => by
+      rcases Finset.mem_insert.mp hj with rfl | hj
+      · exact hp.1
+      · exact hp.2 _ hj
 
-def comp (h g : FoliationIso) : FoliationIso :=
-  ⟨h.sign * g.sign, by rcases h.hsign with a | a <;> rcases g.hsign with b | b <;> simp [a, b],
-    (h.sign : ℝ) * g.tx + h.tx, (h.sign : ℝ) * g.ty + h.ty⟩
+def move (x y : ℝ) : G := ⟨1, .inl rfl, x, y⟩
 
-theorem comp_apply (h g : FoliationIso) (p : ℝ × ℝ) :
-    (comp h g).apply p = h.apply (g.apply p) := by
-  apply Prod.ext <;> simp only [comp, FoliationIso.apply] <;> push_cast <;> ring
+def back (g : G) : G :=
+  ⟨g.sign, g.hsign, -g.sign * g.tx, -g.sign * g.ty⟩
 
-def pullH (g : FoliationIso) (hp : HalfPlane) : HalfPlane :=
-  ⟨hp.a * g.sign, hp.b * g.sign, hp.c - hp.a * g.tx - hp.b * g.ty⟩
+def seqG (g f : G) : G :=
+  ⟨f.sign * g.sign, by rcases f.hsign with h|h <;> rcases g.hsign with k|k <;> simp [h,k],
+    f.sign * g.tx + f.tx, f.sign * g.ty + f.ty⟩
 
-def pull (g : FoliationIso) (P : PolyPiece) : PolyPiece := P.map (pullH g)
+lemma seq_apply (g f : G) (p : Pt) :
+    (seqG g f).apply p = f.apply (g.apply p) := by
+  ext <;> simp [seqG, FoliationIso.apply] <;> ring
 
-theorem mem_pull {g : FoliationIso} {P : PolyPiece} {p : ℝ × ℝ} :
-    p ∈ (pull g P).set ↔ g.apply p ∈ P.set := by
-  simp only [PolyPiece.set, pull, Set.mem_ofPred_eq, List.forall_mem_map, pullH,
-    FoliationIso.apply]
-  constructor <;> intro H h hh <;> have := H h hh <;> linarith
+lemma undo (g : G) (p : Pt) : (back g).apply (g.apply p) = p := by
+  rcases g.hsign with h|h <;> ext <;> simp [back, FoliationIso.apply, h]
 
-theorem mem_append_set {P Q : PolyPiece} {p : ℝ × ℝ} :
-    p ∈ PolyPiece.set (P ++ Q) ↔ p ∈ P.set ∧ p ∈ Q.set := by
-  simp [PolyPiece.set, List.mem_append, or_imp, forall_and]
+lemma redo (g : G) (p : Pt) : g.apply ((back g).apply p) = p := by
+  rcases g.hsign with h|h <;> ext <;> simp [back, FoliationIso.apply, h]
 
-theorem mem_img_iff {pg : PolyPiece × FoliationIso} {q : ℝ × ℝ} :
-    q ∈ img pg ↔ (inv pg.2).apply q ∈ pg.1.set := by
-  constructor
-  · rintro ⟨p, hp, rfl⟩; rw [inv_apply]; exact hp
-  · intro h; exact ⟨_, h, apply_inv _ _⟩
+lemma Good.pull (h : Good P) (g : G) : Good fun p => P (g.apply p) := by
+  obtain ⟨l, h⟩ := h
+  let f : Line → Line := fun L =>
+    ⟨L.a * g.sign, L.b * g.sign, L.c - L.a * g.tx - L.b * g.ty, by
+      rcases g.hsign with a|a <;> simpa [a] using L.nondeg⟩
+  refine ⟨l.map f, fun p hp => h _ fun L hl e => hp (f L) (List.mem_map_of_mem hl) ?_⟩
+  unfold FoliationIso.apply at e
+  dsimp [f] at *
+  linarith
 
-def pullL (g : FoliationIso) (L : Line) : Line :=
-  ⟨L.a * g.sign, L.b * g.sign, L.c - L.a * g.tx - L.b * g.ty, by
-    have hs : (g.sign : ℝ) ≠ 0 := by rcases g.hsign with h | h <;> simp [h]
-    rcases L.nondeg with h | h
-    · left; exact mul_ne_zero h hs
-    · right; exact mul_ne_zero h hs⟩
+def Poly (A : Region) := ∃ l : PolyPiece, ∀ p : Pt, p ∈ A ↔ p ∈ l.set
 
-theorem off_pull (g : FoliationIso) (L : Line) (p : ℝ × ℝ) :
-    (pullL g L).a * p.1 + (pullL g L).b * p.2 ≠ (pullL g L).c ↔
-      L.a * (g.apply p).1 + L.b * (g.apply p).2 ≠ L.c := by
-  simp only [pullL, FoliationIso.apply]
-  constructor <;> intro H h <;> apply H <;> linarith
+lemma Poly.inter (h : Poly X) (k : Poly Y) : Poly (X ∩ Y) := by
+  obtain ⟨l,h⟩ := h
+  obtain ⟨m,k⟩ := k
+  refine ⟨l ++ m, fun p => ?_⟩
+  simp [h,k,PolyPiece.set, or_imp, forall_and]
 
-theorem U_append {l1 l2 : List Line} {p : ℝ × ℝ} :
-    p ∈ U (l1 ++ l2) ↔ p ∈ U l1 ∧ p ∈ U l2 := by
-  simp [U, List.mem_append, or_imp, forall_and]
+lemma Poly.pull (h : Poly X) (g : G) : Poly (g.apply ⁻¹' X) := by
+  obtain ⟨l,h⟩ := h
+  let f : HalfPlane → HalfPlane := fun L =>
+    ⟨L.a * g.sign, L.b * g.sign, L.c - L.a * g.tx - L.b * g.ty⟩
+  refine ⟨l.map f, fun p => ?_⟩
+  rw [Set.mem_preimage, h]
+  simp only [PolyPiece.set, Set.mem_ofPred_eq, List.forall_mem_map]
+  apply forall_congr'
+  intro L
+  apply forall_congr'
+  intro _
+  dsimp [f, FoliationIso.apply]
+  constructor <;> intro a <;> linarith
 
-theorem U_pull {l : List Line} {g : FoliationIso} {p : ℝ × ℝ}
-    (hp : p ∈ U (l.map (pullL g))) : g.apply p ∈ U l :=
-  fun L hL => (off_pull g L p).mp (hp _ (List.mem_map_of_mem hL))
+def Cover (A : Region) (F : I → Region) (p : Pt) :=
+  (p ∈ A ↔ ∃ i, p ∈ F i) ∧ ∀ i j, p ∈ F i → p ∈ F j → i = j
 
-theorem U_flat {α : Type} {pc : List α} {F : α → List Line} {p : ℝ × ℝ} {a : α}
-    (hp : p ∈ U (pc.flatMap F)) (ha : a ∈ pc) : p ∈ U (F a) :=
-  fun L hL => hp L (List.mem_flatMap.mpr ⟨a, ha, hL⟩)
+def R (t : Bool) (X Y : Region) :=
+  ∃ (I : Type) (_ : Finite I) (A B : I → Region) (g : I → G),
+    (∀ i, Poly (A i)) ∧ (∀ i, t = true → (g i).sign = 1) ∧
+    (∀ i p, p ∈ A i ↔ (g i).apply p ∈ B i) ∧
+    Good (Cover X A) ∧ Good (Cover Y B)
 
-def flp (pg : PolyPiece × FoliationIso) : PolyPiece × FoliationIso :=
-  (pull (inv pg.2) pg.1, inv pg.2)
-
-theorem flp_src (pg : PolyPiece × FoliationIso) : (flp pg).1.set = img pg := by
-  ext q; rw [mem_img_iff]; exact mem_pull
-
-theorem flp_img (pg : PolyPiece × FoliationIso) : img (flp pg) = pg.1.set := by
-  ext p; constructor
-  · rintro ⟨q, hq, rfl⟩; exact mem_pull.mp hq
-  · intro hp
-    exact ⟨pg.2.apply p, mem_pull.mpr (by rw [inv_apply]; exact hp), inv_apply _ _⟩
-
-theorem ED.symm {ot : Bool} {X Y : Set (ℝ × ℝ)} (h : ED ot X Y) : ED ot Y X := by
-  obtain ⟨pc, ln, h1, h2, h3, h4, h5⟩ := h
-  refine ⟨pc.map flp, ln, ?_, ?_, ?_, ?_, ?_⟩
-  · intro hot pg hpg
-    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hpg
-    exact h1 hot a ha
-  · intro q hq; rw [h4 q hq]
-    constructor
-    · rintro ⟨a, ha, hq'⟩
-      exact ⟨flp a, List.mem_map_of_mem ha, by rw [flp_src]; exact hq'⟩
-    · rintro ⟨x, hx, hq'⟩
-      obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hx
-      exact ⟨a, ha, by rw [← flp_src]; exact hq'⟩
-  · rw [List.pairwise_map]
-    exact h5.imp (fun {a b} hab => by simp only [flp_src]; exact hab)
-  · intro p hp; rw [h2 p hp]
-    constructor
-    · rintro ⟨a, ha, hq'⟩
-      exact ⟨flp a, List.mem_map_of_mem ha, by rw [flp_img]; exact hq'⟩
-    · rintro ⟨x, hx, hq'⟩
-      obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hx
-      exact ⟨a, ha, by rw [← flp_img]; exact hq'⟩
-  · rw [List.pairwise_map]
-    exact h3.imp (fun {a b} hab => by simp only [flp_img]; exact hab)
-
-def mk (pg qh : PolyPiece × FoliationIso) : PolyPiece × FoliationIso :=
-  (pg.1 ++ pull pg.2 qh.1, comp qh.2 pg.2)
-
-theorem mem_mk_src {pg qh : PolyPiece × FoliationIso} {p : ℝ × ℝ} :
-    p ∈ (mk pg qh).1.set ↔ p ∈ pg.1.set ∧ pg.2.apply p ∈ qh.1.set :=
-  mem_append_set.trans (and_congr Iff.rfl mem_pull)
-
-theorem mem_mk_img {pg qh : PolyPiece × FoliationIso} {r : ℝ × ℝ} :
-    r ∈ img (mk pg qh) ↔
-      ∃ p, p ∈ pg.1.set ∧ pg.2.apply p ∈ qh.1.set ∧ qh.2.apply (pg.2.apply p) = r := by
-  constructor
-  · rintro ⟨p, hp, rfl⟩
-    exact ⟨p, (mem_mk_src.mp hp).1, (mem_mk_src.mp hp).2, (comp_apply _ _ _).symm⟩
-  · rintro ⟨p, h1, h2, rfl⟩
-    exact ⟨p, mem_mk_src.mpr ⟨h1, h2⟩, comp_apply _ _ _⟩
-
-def tlines (pc1 pc2 : List (PolyPiece × FoliationIso)) (L1 L2 : List Line) : List Line :=
-  (L1 ++ L2) ++ (pc1.flatMap (fun pg => (L1 ++ L2).map (pullL pg.2)) ++
-    pc2.flatMap (fun qh => (L1 ++ L2).map (pullL (inv qh.2))))
-
-theorem tl_a (pc1 pc2 : List (PolyPiece × FoliationIso)) (L1 L2 : List Line) :
-    ∀ p ∈ U (tlines pc1 pc2 L1 L2), p ∈ U L1 ∧ p ∈ U L2 := fun p hp =>
-  U_append.mp (U_append.mp hp).1
-
-theorem tl_b (pc1 pc2 : List (PolyPiece × FoliationIso)) (L1 L2 : List Line) :
-    ∀ p ∈ U (tlines pc1 pc2 L1 L2), ∀ pg ∈ pc1,
-      pg.2.apply p ∈ U L1 ∧ pg.2.apply p ∈ U L2 :=
-  fun p hp pg hpg => U_append.mp (U_pull (U_flat (F := fun pg => (L1 ++ L2).map (pullL pg.2))
-      (U_append.mp (U_append.mp hp).2).1 hpg))
-
-theorem tl_c (pc1 pc2 : List (PolyPiece × FoliationIso)) (L1 L2 : List Line) :
-    ∀ p ∈ U (tlines pc1 pc2 L1 L2), ∀ qh ∈ pc2,
-      (inv qh.2).apply p ∈ U L1 ∧ (inv qh.2).apply p ∈ U L2 :=
-by
-  intro p hp qh hqh
-  have h0 : p ∈ U (pc1.flatMap (fun pg => (L1 ++ L2).map (pullL pg.2)) ++
-    pc2.flatMap (fun qh => (L1 ++ L2).map (pullL (inv qh.2)))) :=
-    ((U_append (l1 := L1 ++ L2)).mp hp).2
-  have h1 : p ∈ U (pc2.flatMap (fun qh => (L1 ++ L2).map (pullL (inv qh.2)))) :=
-    (U_append.mp h0).2
-  have h2 : p ∈ U ((L1 ++ L2).map (pullL (inv qh.2))) :=
-    U_flat (pc := pc2) (a := qh) (F := fun qh => (L1 ++ L2).map (pullL (inv qh.2))) h1 hqh
-  have h3 : (inv qh.2).apply p ∈ U (L1 ++ L2) := U_pull (g := inv qh.2) (l := L1 ++ L2) h2
-  exact (U_append (l1 := L1) (l2 := L2)).mp h3
-
-theorem ED.trans {ot : Bool} {X Y Z : Set (ℝ × ℝ)} (hXY : ED ot X Y) (hYZ : ED ot Y Z) :
-    ED ot X Z := by
-  obtain ⟨pc1, L1, hot1, hX, hd1, hY, he1⟩ := hXY
-  obtain ⟨pc2, L2, hot2, hY2, hd2, hZ, he2⟩ := hYZ
-  have fa := tl_a pc1 pc2 L1 L2
-  have fb := tl_b pc1 pc2 L1 L2
-  have fc := tl_c pc1 pc2 L1 L2
-  have hmem : ∀ x, x ∈ pc1.flatMap (fun pg => pc2.map (mk pg)) ↔
-      ∃ pg ∈ pc1, ∃ qh ∈ pc2, mk pg qh = x := by
-    intro x; simp [List.mem_flatMap, List.mem_map]
-  refine ⟨pc1.flatMap (fun pg => pc2.map (mk pg)), tlines pc1 pc2 L1 L2, ?_, ?_, ?_, ?_, ?_⟩
-  · intro hot x hx
-    obtain ⟨pg, hpg, qh, hqh, rfl⟩ := (hmem x).mp hx
-    have a1 := hot1 hot pg hpg
-    have a2 := hot2 hot qh hqh
-    simp [mk, comp, a1, a2]
-  · intro p hp
-    constructor
-    · intro hpX
-      obtain ⟨pg, hpg, hpp⟩ := (hX p (fa p hp).1).mp hpX
-      have hgY : pg.2.apply p ∈ Y := (hY _ (fb p hp pg hpg).1).mpr ⟨pg, hpg, p, hpp, rfl⟩
-      obtain ⟨qh, hqh, hqq⟩ := (hY2 _ (fb p hp pg hpg).2).mp hgY
-      exact ⟨mk pg qh, (hmem _).mpr ⟨pg, hpg, qh, hqh, rfl⟩, mem_mk_src.mpr ⟨hpp, hqq⟩⟩
-    · rintro ⟨x, hx, hpx⟩
-      obtain ⟨pg, hpg, qh, hqh, rfl⟩ := (hmem x).mp hx
-      exact (hX p (fa p hp).1).mpr ⟨pg, hpg, (mem_mk_src.mp hpx).1⟩
-  · rw [List.pairwise_flatMap]
-    constructor
-    · intro pg hpg
-      rw [List.pairwise_map]
-      refine hd2.imp ?_
-      intro a b hab p hp hpa hpb
-      exact hab _ (fb p hp pg hpg).2 (mem_mk_src.mp hpa).2 (mem_mk_src.mp hpb).2
-    · refine hd1.imp ?_
-      intro a b hab x hx y hy p hp hpa hpb
-      obtain ⟨qa, _, rfl⟩ := List.mem_map.mp hx
-      obtain ⟨qb, _, rfl⟩ := List.mem_map.mp hy
-      exact hab p (fa p hp).1 (mem_mk_src.mp hpa).1 (mem_mk_src.mp hpb).1
-  · intro r hr
-    constructor
-    · intro hrZ
-      obtain ⟨qh, hqh, q, hqq, rfl⟩ := (hZ r (fa r hr).2).mp hrZ
-      have hU := fc _ hr qh hqh
-      rw [inv_apply] at hU
-      have hqY : q ∈ Y := (hY2 q hU.2).mpr ⟨qh, hqh, hqq⟩
-      obtain ⟨pg, hpg, p, hpp, rfl⟩ := (hY q hU.1).mp hqY
-      exact ⟨mk pg qh, (hmem _).mpr ⟨pg, hpg, qh, hqh, rfl⟩, mem_mk_img.mpr ⟨p, hpp, hqq, rfl⟩⟩
-    · rintro ⟨x, hx, hrx⟩
-      obtain ⟨pg, hpg, qh, hqh, rfl⟩ := (hmem x).mp hx
-      obtain ⟨p, hpp, hqq, rfl⟩ := mem_mk_img.mp hrx
-      exact (hZ _ (fa _ hr).2).mpr ⟨qh, hqh, _, hqq, rfl⟩
-  · rw [List.pairwise_flatMap]
-    constructor
-    · intro pg hpg
-      rw [List.pairwise_map]
-      refine he2.imp ?_
-      intro a b hab r hr hra hrb
-      obtain ⟨p, _, hqq, rfl⟩ := mem_mk_img.mp hra
-      obtain ⟨p', _, hqq', he⟩ := mem_mk_img.mp hrb
-      exact hab _ (fa _ hr).2 ⟨_, hqq, rfl⟩ ⟨_, hqq', he⟩
-    · refine he1.imp_of_mem ?_
-      intro a b ha hb hab x hx y hy r hr hra hrb
-      obtain ⟨qa, hqa, rfl⟩ := List.mem_map.mp hx
-      obtain ⟨qb, hqb, rfl⟩ := List.mem_map.mp hy
-      obtain ⟨p, hpp, hqq, rfl⟩ := mem_mk_img.mp hra
-      obtain ⟨p', hpp', hqq', he⟩ := mem_mk_img.mp hrb
-      have hUa := fc _ hr qa hqa
-      rw [inv_apply] at hUa
-      by_cases hq : qa = qb
-      · subst hq
-        have h3 : b.2.apply p' = a.2.apply p := by
-          have h4 := congrArg (inv qa.2).apply he
-          rwa [inv_apply, inv_apply] at h4
-        exact hab _ hUa.1 ⟨p, hpp, rfl⟩ ⟨p', hpp', h3⟩
-      · have : Std.Symm (fun a b : PolyPiece × FoliationIso => Sep L2 (img a) (img b)) :=
-          ⟨fun _ _ h => h.symm⟩
-        exact he2.forall hqa hqb hq _ (fa _ hr).2 ⟨_, hqq, rfl⟩ ⟨_, hqq', he⟩
-
-
-def tr (tx ty : ℝ) : FoliationIso := ⟨1, Or.inl rfl, tx, ty⟩
-def ht (tx ty : ℝ) : FoliationIso := ⟨-1, Or.inr rfl, tx, ty⟩
-
-theorem img_tr {P : PolyPiece} {tx ty : ℝ} {q : ℝ × ℝ} :
-    q ∈ img (P, tr tx ty) ↔ (q.1 - tx, q.2 - ty) ∈ P.set := by
-  rw [mem_img_iff]
-  have h : (inv (tr tx ty)).apply q = (q.1 - tx, q.2 - ty) := by
-    apply Prod.ext <;> simp [inv, tr, FoliationIso.apply] <;> ring
-  show (inv (tr tx ty)).apply q ∈ P.set ↔ _
-  rw [h]
-
-theorem img_ht {P : PolyPiece} {tx ty : ℝ} {q : ℝ × ℝ} :
-    q ∈ img (P, ht tx ty) ↔ (tx - q.1, ty - q.2) ∈ P.set := by
-  rw [mem_img_iff]
-  have h : (inv (ht tx ty)).apply q = (tx - q.1, ty - q.2) := by
-    apply Prod.ext <;> simp [inv, ht, FoliationIso.apply] <;> ring
-  show (inv (ht tx ty)).apply q ∈ P.set ↔ _
-  rw [h]
-
-theorem set_cons {h : HalfPlane} {P : PolyPiece} {p : ℝ × ℝ} :
-    p ∈ PolyPiece.set (h :: P) ↔ h.a * p.1 + h.b * p.2 < h.c ∧ p ∈ PolyPiece.set P := by
-  simp [PolyPiece.set]
-
-theorem set_nil {p : ℝ × ℝ} : p ∈ PolyPiece.set [] ↔ True := by
-  simp [PolyPiece.set]
-
-theorem U_cons {L : Line} {l : List Line} {p : ℝ × ℝ} :
-    p ∈ U (L :: l) ↔ L.a * p.1 + L.b * p.2 ≠ L.c ∧ p ∈ U l := by
-  simp [U]
-
-theorem U_nil {p : ℝ × ℝ} : p ∈ U [] ↔ True := by
-  simp [U]
-
-theorem rect_step (a b c d : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 0 < d)
-    (hab : a * b = c * d) (hac : a ≤ c) (hca : c ≤ 2 * a) :
-    ED true (openRect 0 0 a b) (openRect 0 0 c d) := by
-  have hdb : d ≤ b := by
-    by_contra h; rw [not_le] at h; nlinarith
-  refine ⟨[([⟨-1, 0, 0⟩, ⟨1, 0, a⟩, ⟨0, -1, 0⟩, ⟨0, 1, d⟩, ⟨b, c, b * c⟩], tr 0 0),
-           ([⟨1, 0, a⟩, ⟨0, 1, b⟩, ⟨-b, -c, -(b * c)⟩], tr (c - a) (d - b)),
-           ([⟨-1, 0, 0⟩, ⟨0, -1, -d⟩, ⟨b, c, b * c⟩], tr a (-d))],
-          [⟨0, 1, d, Or.inr one_ne_zero⟩, ⟨b, c, b * c, Or.inl hb.ne'⟩,
-           ⟨1, 0, a, Or.inl one_ne_zero⟩], ?_, ?_, ?_, ?_, ?_⟩
-  · intro _ pg hpg; simp at hpg; rcases hpg with rfl | rfl | rfl <;> rfl
-  · rintro ⟨x, y⟩ hp
-    simp [U_cons, U_nil] at hp
-    simp [set_cons, set_nil, openRect]
-    constructor
-    · rintro ⟨h1, h2, h3, h4⟩
-      rcases lt_or_gt_of_ne hp.2.1 with h | h
-      · rcases lt_or_gt_of_ne hp.1 with h' | h'
-        · left; exact ⟨h1, h2, h3, h', h⟩
-        · right; right; exact ⟨h1, h', h⟩
-      · right; left; exact ⟨h2, h4, by linarith⟩
-    · rintro (⟨h1, h2, h3, h4, h5⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)
-      · exact ⟨h1, h2, h3, by linarith⟩
-      · have e1 : 0 < c * (b - y) := mul_pos hc (by linarith)
-        have e2 : 0 < b * (a - x) := mul_pos hb (by linarith)
-        have e3 : 0 < b * x := by nlinarith
-        have e4 : 0 < c * y := by nlinarith
-        exact ⟨by nlinarith, h1, by nlinarith, h2⟩
-      · have e1 : 0 < c * (y - d) := mul_pos hc (by linarith)
-        have e2 : 0 < b * x := mul_pos hb h1
-        have e3 : b * x < b * a := by nlinarith
-        have e4 : c * y < c * b := by nlinarith
-        exact ⟨h1, by nlinarith, by linarith, by nlinarith⟩
-  · simp [Sep, U_cons, U_nil, set_cons, set_nil]
-    refine ⟨⟨?_, ?_⟩, ?_⟩ <;> intros <;> linarith
-  · rintro ⟨x, y⟩ hp
-    simp [U_cons, U_nil] at hp
-    simp [img_tr, set_cons, set_nil, openRect]
-    constructor
-    · rintro ⟨h1, h2, h3, h4⟩
-      rcases lt_or_gt_of_ne hp.2.1 with h | h
-      · rcases lt_or_gt_of_ne hp.2.2 with h' | h'
-        · left; exact ⟨h1, h', h3, h4, h⟩
-        · right; right; exact ⟨h', h3, by linarith⟩
-      · right; left; exact ⟨by linarith, by linarith, by linarith⟩
-    · rintro (⟨h1, h2, h3, h4, h5⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)
-      · exact ⟨h1, by linarith, h3, h4⟩
-      · have e1 : 0 < c * (d - y) := mul_pos hc (by linarith)
-        have e2 : 0 < b * (c - x) := mul_pos hb (by linarith)
-        have e3 : 0 ≤ b * (c - a) := mul_nonneg hb.le (by linarith)
-        exact ⟨by nlinarith, by linarith, by nlinarith, by linarith⟩
-      · have e1 : 0 < c * y := mul_pos hc h2
-        have e2 : 0 < b * (x - a) := mul_pos hb (by linarith)
-        have e3 : 0 ≤ b * (2 * a - c) := mul_nonneg hb.le (by linarith)
-        exact ⟨by linarith, by nlinarith, h2, by nlinarith⟩
-  · simp [Sep, U_cons, U_nil, img_tr, set_cons, set_nil]
-    refine ⟨⟨?_, ?_⟩, ?_⟩ <;> intros <;> linarith
-
-
-theorem rect_pow : ∀ (n : ℕ) (a b c d : ℝ), 0 < a → 0 < b → 0 < c → 0 < d → a * b = c * d →
-    a ≤ c → c ≤ 2 ^ n * a → ED true (openRect 0 0 a b) (openRect 0 0 c d) := by
-  intro n
-  induction n with
-  | zero =>
-    intro a b c d ha hb hc hd hab hac hca
-    exact rect_step a b c d ha hb hc hd hab hac (by simp at hca; linarith)
-  | succ n ih =>
-    intro a b c d ha hb hc hd hab hac hca
-    by_cases h : c ≤ 2 * a
-    · exact rect_step a b c d ha hb hc hd hab hac h
-    · rw [not_le] at h
-      have h1 : ED true (openRect 0 0 a b) (openRect 0 0 (c / 2) (2 * d)) :=
-        ih a b (c / 2) (2 * d) ha hb (by linarith) (by linarith) (by rw [hab]; ring)
-          (by linarith) (by rw [pow_succ] at hca; linarith)
-      have h2 := rect_step (c / 2) (2 * d) c d (by linarith) (by linarith) hc hd (by ring)
-        (by linarith) (by linarith)
-      exact h1.trans h2
-
-theorem rect_gen (a b c d : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 0 < d)
-    (hab : a * b = c * d) : ED true (openRect 0 0 a b) (openRect 0 0 c d) := by
-  rcases le_total a c with h | h
-  · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (c / a) one_lt_two
-    exact rect_pow n a b c d ha hb hc hd hab h (by rw [div_lt_iff₀ ha] at hn; exact hn.le)
-  · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (a / c) one_lt_two
-    exact (rect_pow n c d a b hc hd ha hb hab.symm h
-      (by rw [div_lt_iff₀ hc] at hn; exact hn.le)).symm
-
-theorem rect_tr (x y x' y' a b : ℝ) : ED true (openRect x y a b) (openRect x' y' a b) := by
-  refine ⟨[([⟨-1, 0, -x⟩, ⟨1, 0, x + a⟩, ⟨0, -1, -y⟩, ⟨0, 1, y + b⟩], tr (x' - x) (y' - y))],
-    [], ?_, ?_, ?_, ?_, ?_⟩
-  · intro _ pg hpg; simp at hpg; rw [hpg]; rfl
-  · rintro ⟨u, v⟩ _; simp [set_cons, set_nil, openRect]
-  · simp
-  · rintro ⟨u, v⟩ _
-    simp [img_tr, set_cons, set_nil, openRect]
-    constructor <;> rintro ⟨h1, h2, h3, h4⟩ <;> refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
-  · simp
-
-theorem Sep.mono {l l' : List Line} {A B : Set (ℝ × ℝ)} (h : Sep l A B)
-    (hU : ∀ p ∈ U l', p ∈ U l) : Sep l' A B := fun p hp => h p (hU p hp)
-
-theorem ED.union {ot : Bool} {X1 Y1 X2 Y2 : Set (ℝ × ℝ)} (h1 : ED ot X1 Y1) (h2 : ED ot X2 Y2)
-    (hX : ∀ p ∈ X1, p ∉ X2) (hY : ∀ p ∈ Y1, p ∉ Y2) : ED ot (X1 ∪ X2) (Y1 ∪ Y2) := by
-  obtain ⟨pc1, L1, hot1, hX1, hd1, hY1, he1⟩ := h1
-  obtain ⟨pc2, L2, hot2, hX2, hd2, hY2, he2⟩ := h2
-  have u1 : ∀ p ∈ U (L1 ++ L2), p ∈ U L1 := fun p hp => (U_append.mp hp).1
-  have u2 : ∀ p ∈ U (L1 ++ L2), p ∈ U L2 := fun p hp => (U_append.mp hp).2
-  refine ⟨pc1 ++ pc2, L1 ++ L2, ?_, ?_, ?_, ?_, ?_⟩
-  · intro hot pg hpg
-    rcases List.mem_append.mp hpg with h | h
-    · exact hot1 hot pg h
-    · exact hot2 hot pg h
-  · intro p hp
-    rw [Set.mem_union, hX1 p (u1 p hp), hX2 p (u2 p hp)]
-    constructor
-    · rintro (⟨pg, h, h'⟩ | ⟨pg, h, h'⟩)
-      · exact ⟨pg, List.mem_append_left _ h, h'⟩
-      · exact ⟨pg, List.mem_append_right _ h, h'⟩
-    · rintro ⟨pg, h, h'⟩
-      rcases List.mem_append.mp h with h | h
-      · exact Or.inl ⟨pg, h, h'⟩
-      · exact Or.inr ⟨pg, h, h'⟩
-  · rw [List.pairwise_append]
-    refine ⟨hd1.imp (fun h => h.mono u1), hd2.imp (fun h => h.mono u2), ?_⟩
-    intro a ha b hb p hp hpa hpb
-    exact hX p ((hX1 p (u1 p hp)).mpr ⟨a, ha, hpa⟩) ((hX2 p (u2 p hp)).mpr ⟨b, hb, hpb⟩)
-  · intro p hp
-    rw [Set.mem_union, hY1 p (u1 p hp), hY2 p (u2 p hp)]
-    constructor
-    · rintro (⟨pg, h, h'⟩ | ⟨pg, h, h'⟩)
-      · exact ⟨pg, List.mem_append_left _ h, h'⟩
-      · exact ⟨pg, List.mem_append_right _ h, h'⟩
-    · rintro ⟨pg, h, h'⟩
-      rcases List.mem_append.mp h with h | h
-      · exact Or.inl ⟨pg, h, h'⟩
-      · exact Or.inr ⟨pg, h, h'⟩
-  · rw [List.pairwise_append]
-    refine ⟨he1.imp (fun h => h.mono u1), he2.imp (fun h => h.mono u2), ?_⟩
-    intro a ha b hb p hp hpa hpb
-    exact hY p ((hY1 p (u1 p hp)).mpr ⟨a, ha, hpa⟩) ((hY2 p (u2 p hp)).mpr ⟨b, hb, hpb⟩)
-
-theorem ED.congr_right {ot : Bool} {X Y Y' : Set (ℝ × ℝ)} (h : ED ot X Y) (L : List Line)
-    (hL : ∀ q ∈ U L, q ∈ Y ↔ q ∈ Y') : ED ot X Y' := by
-  obtain ⟨pc, L1, hot, hX, hd, hY, he⟩ := h
-  have u1 : ∀ p ∈ U (L1 ++ L), p ∈ U L1 := fun p hp => (U_append.mp hp).1
-  refine ⟨pc, L1 ++ L, hot, fun p hp => hX p (u1 p hp), hd.imp (fun h => h.mono u1), ?_,
-    he.imp (fun h => h.mono u1)⟩
-  intro q hq
-  rw [← hL q (U_append.mp hq).2]
-  exact hY q (u1 q hq)
-
-theorem ED.mono {X Y : Set (ℝ × ℝ)} (h : ED true X Y) : ED false X Y := by
-  obtain ⟨pc, ln, _, h⟩ := h
-  exact ⟨pc, ln, fun h => absurd h (by simp), h⟩
-
-theorem part5 : ∀ (n : ℕ) (x y a b : Fin n → ℝ), (∀ i, 0 < a i) → (∀ i, 0 < b i) →
-    (∀ i j, i ≠ j → Disjoint (openRect (x i) (y i) (a i) (b i))
-      (openRect (x j) (y j) (a j) (b j))) →
-    ED true (⋃ i : Fin n, openRect (x i) (y i) (a i) (b i))
-      (openRect 0 0 (∑ i : Fin n, a i * b i) 1) := by
-  intro n
-  induction n with
-  | zero =>
-    intro x y a b _ _ _
-    refine ⟨[], [], ?_, ?_, ?_, ?_, ?_⟩
-    · simp
-    · intro p _; simp
-    · simp
-    · intro p _
-      simp [openRect]
-      intro h1 h2; linarith
-    · simp
-  | succ n ih =>
-    intro x y a b ha hb hdis
-    obtain ⟨S, hSd⟩ : ∃ S : ℝ, S = ∑ i : Fin n, a i.castSucc * b i.castSucc := ⟨_, rfl⟩
-    have hS : 0 ≤ S := by
-      rw [hSd]; exact Finset.sum_nonneg (fun i _ => (mul_pos (ha _) (hb _)).le)
-    have hA : 0 < a (Fin.last n) * b (Fin.last n) := mul_pos (ha _) (hb _)
-    have e1 : ED true (⋃ i : Fin n, openRect (x i.castSucc) (y i.castSucc) (a i.castSucc)
-        (b i.castSucc)) (openRect 0 0 S 1) := by
-      rw [hSd]
-      exact ih (fun i => x i.castSucc) (fun i => y i.castSucc) (fun i => a i.castSucc)
-        (fun i => b i.castSucc) (fun i => ha _) (fun i => hb _)
-        (fun i j hij => hdis _ _ (fun h => hij (Fin.castSucc_injective n h)))
-    have e2 : ED true (openRect (x (Fin.last n)) (y (Fin.last n)) (a (Fin.last n))
-        (b (Fin.last n))) (openRect S 0 (a (Fin.last n) * b (Fin.last n)) 1) :=
-      ((rect_tr _ _ 0 0 _ _).trans (rect_gen _ _ _ _ (ha _) (hb _) hA one_pos (by ring))).trans
-        (rect_tr 0 0 S 0 _ _)
-    have e3 := e1.union e2 (by
-        intro p hp
-        obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hp
-        exact Set.disjoint_left.mp (hdis j.castSucc (Fin.last n) (Fin.castSucc_lt_last j).ne) hj)
-      (by
-        intro p hp hp'
-        have h1 := hp.2.1
-        have h2 := hp'.1
-        simp at h1
-        linarith)
-    have hU : (⋃ i : Fin (n + 1), openRect (x i) (y i) (a i) (b i)) =
-        (⋃ i : Fin n, openRect (x i.castSucc) (y i.castSucc) (a i.castSucc) (b i.castSucc)) ∪
-          openRect (x (Fin.last n)) (y (Fin.last n)) (a (Fin.last n)) (b (Fin.last n)) := by
+lemma R.symm (r : R t X Y) : R t Y X := by
+  obtain ⟨I,fi,A,B,g,pa,s,e,x,y⟩ := r
+  refine ⟨I,fi,B,A,fun i => back (g i),fun i => ?_,s,fun i p => ?_,y,x⟩
+  · have eq : B i = (back (g i)).apply ⁻¹' A i := by
       ext p
-      simp only [Set.mem_iUnion, Set.mem_union]
-      constructor
-      · rintro ⟨i, hi⟩
-        induction i using Fin.lastCases with
-        | last => exact Or.inr hi
-        | cast j => exact Or.inl ⟨j, hi⟩
-      · rintro (⟨j, hj⟩ | h)
-        · exact ⟨_, hj⟩
-        · exact ⟨_, h⟩
-    rw [hU, Fin.sum_univ_castSucc, ← hSd]
-    refine e3.congr_right [⟨1, 0, S, Or.inl one_ne_zero⟩] ?_
-    rintro ⟨u, v⟩ hq
-    simp [U_cons, U_nil] at hq
-    simp [openRect]
-    constructor
-    · rintro (⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩)
-      · exact ⟨h1, by linarith, h3, h4⟩
-      · exact ⟨by linarith, h2, h3, h4⟩
-    · rintro ⟨h1, h2, h3, h4⟩
-      rcases lt_or_gt_of_ne hq with h | h
-      · left; exact ⟨h1, h, h3, h4⟩
-      · right; exact ⟨h, h2, h3, h4⟩
+      rw [Set.mem_preimage, e, redo]
+    rw [eq]
+    exact (pa i).pull _
+  · rw [e,redo]
 
-def Par (b H s : ℝ) : Set (ℝ × ℝ) :=
-  { p | 0 < p.2 ∧ p.2 < H ∧ s * p.2 < H * p.1 ∧ H * p.1 < H * b + s * p.2 }
-
-theorem par_step (b H s s' : ℝ) (hb : 0 < b) (hH : 0 < H) (h1 : s ≤ s') (h2 : s' ≤ s + b) :
-    ED true (Par b H s) (Par b H s') := by
-  refine ⟨[([⟨0, -1, 0⟩, ⟨0, 1, H⟩, ⟨-H, s', 0⟩, ⟨H, -s, H * b⟩], tr 0 0),
-           ([⟨0, -1, 0⟩, ⟨0, 1, H⟩, ⟨-H, s, 0⟩, ⟨H, -s', 0⟩], tr b 0)],
-          [⟨H, -s', 0, Or.inl hH.ne'⟩, ⟨H, -s, H * b, Or.inl hH.ne'⟩], ?_, ?_, ?_, ?_, ?_⟩
-  · intro _ pg hpg; simp at hpg; rcases hpg with rfl | rfl <;> rfl
-  · rintro ⟨x, y⟩ hp
-    simp [U_cons, U_nil] at hp
-    simp [set_cons, set_nil, Par]
-    have e1 : 0 < y → 0 ≤ (s' - s) * y := fun hy => mul_nonneg (by linarith) hy.le
-    have e2 : 0 < y → 0 ≤ (s + b - s') * y := fun hy => mul_nonneg (by linarith) hy.le
-    have e3 : y < H → 0 < b * (H - y) := fun hy => mul_pos hb (by linarith)
-    constructor
-    · rintro ⟨k1, k2, k3, k4⟩
-      rcases lt_or_gt_of_ne hp.1 with h | h
-      · right; exact ⟨k1, k2, k3, by linarith⟩
-      · left; exact ⟨k1, k2, by linarith, k4⟩
-    · rintro (⟨k1, k2, k3, k4⟩ | ⟨k1, k2, k3, k4⟩)
-      · have := e1 k1
-        exact ⟨k1, k2, by linarith, k4⟩
-      · have := e2 k1
-        have := e3 k2
-        exact ⟨k1, k2, k3, by nlinarith⟩
-  · simp [Sep, U_cons, U_nil, set_cons, set_nil]
-    intros; linarith
-  · rintro ⟨x, y⟩ hp
-    simp [U_cons, U_nil] at hp
-    simp [img_tr, set_cons, set_nil, Par]
-    have e1 : 0 < y → 0 ≤ (s' - s) * y := fun hy => mul_nonneg (by linarith) hy.le
-    have e2 : 0 < y → 0 ≤ (s + b - s') * y := fun hy => mul_nonneg (by linarith) hy.le
-    have e3 : y < H → 0 < b * (H - y) := fun hy => mul_pos hb (by linarith)
-    constructor
-    · rintro ⟨k1, k2, k3, k4⟩
-      rcases lt_or_gt_of_ne hp.2 with h | h
-      · left; exact ⟨k1, k2, k3, by linarith⟩
-      · right; exact ⟨k1, k2, by linarith, by linarith⟩
-    · rintro (⟨k1, k2, k3, k4⟩ | ⟨k1, k2, k3, k4⟩)
-      · have := e1 k1
-        exact ⟨k1, k2, k3, by linarith⟩
-      · have := e2 k1
-        have := e3 k2
-        exact ⟨k1, k2, by nlinarith, by linarith⟩
-  · simp [Sep, U_cons, U_nil, img_tr, set_cons, set_nil]
-    intros; linarith
-
-theorem tri_par (b h x₀ : ℝ) (hb : 0 < b) (hh : 0 < h) :
-    ED false (openTri b h x₀) (Par b (h / 2) (x₀ / 2)) := by
-  refine ⟨[([⟨0, -1, 0⟩, ⟨0, 1, h / 2⟩, ⟨-h, x₀, 0⟩, ⟨h, b - x₀, b * h⟩], tr 0 0),
-           ([⟨0, -1, -(h / 2)⟩, ⟨-h, x₀, 0⟩, ⟨h, b - x₀, b * h⟩], ht (b + x₀) h)],
-          [⟨0, 1, h / 2, Or.inr one_ne_zero⟩, ⟨h, b - x₀, b * h, Or.inl hh.ne'⟩],
-          ?_, ?_, ?_, ?_, ?_⟩
-  · intro h; exact absurd h (by simp)
-  · rintro ⟨x, y⟩ hp
-    simp [U_cons, U_nil] at hp
-    simp [set_cons, set_nil, openTri]
-    constructor
-    · rintro ⟨k1, k2, k3, k4⟩
-      rcases lt_or_gt_of_ne hp.1 with h' | h'
-      · left; exact ⟨k1, h', k3, k4⟩
-      · right; exact ⟨h', k3, k4⟩
-    · rintro (⟨k1, k2, k3, k4⟩ | ⟨k1, k2, k3⟩)
-      · exact ⟨k1, by linarith, k3, k4⟩
-      · have e1 : b * y < b * h := by linarith
-        exact ⟨by linarith, by nlinarith, k2, k3⟩
-  · simp [Sep, U_cons, U_nil, set_cons, set_nil]
-    intros; linarith
-  · rintro ⟨x, y⟩ hp
-    simp [U_cons, U_nil] at hp
-    simp [img_tr, img_ht, set_cons, set_nil, Par]
-    constructor
-    · rintro ⟨k1, k2, k3, k4⟩
-      rcases lt_or_gt_of_ne hp.2 with h' | h'
-      · left; exact ⟨k1, k2, by linarith, h'⟩
-      · right; exact ⟨by linarith, by linarith, by linarith⟩
-    · rintro (⟨k1, k2, k3, k4⟩ | ⟨k1, k2, k3⟩)
-      · have e1 : 0 < b * y := mul_pos hb k1
-        exact ⟨k1, k2, by linarith, by linarith⟩
-      · have e1 : 0 < b * y := by linarith
-        have e2 : 0 < y := by nlinarith
-        have e3 : 0 < b * (h - y) := mul_pos hb (by linarith)
-        exact ⟨e2, by linarith, by linarith, by linarith⟩
-  · simp [Sep, U_cons, U_nil, img_tr, img_ht, set_cons, set_nil]
-    intros; linarith
-
-theorem par_n (b H : ℝ) (hb : 0 < b) (hH : 0 < H) : ∀ (n : ℕ) (s s' : ℝ), s ≤ s' →
-    s' ≤ s + n * b → ED true (Par b H s) (Par b H s') := by
-  intro n
-  induction n with
-  | zero =>
-    intro s s' h1 h2
-    exact par_step b H s s' hb hH h1 (by simp at h2; linarith)
-  | succ n ih =>
-    intro s s' h1 h2
-    by_cases h : s' ≤ s + b
-    · exact par_step b H s s' hb hH h1 h
-    · rw [not_le] at h
-      push_cast at h2
-      exact (ih s (s' - b) (by linarith) (by linarith)).trans
-        (par_step b H (s' - b) s' hb hH (by linarith) (by linarith))
-
-theorem par_gen (b H s s' : ℝ) (hb : 0 < b) (hH : 0 < H) :
-    ED true (Par b H s) (Par b H s') := by
-  rcases le_total s s' with h | h
-  · obtain ⟨n, hn⟩ := exists_nat_gt ((s' - s) / b)
-    rw [div_lt_iff₀ hb] at hn
-    exact par_n b H hb hH n s s' h (by linarith)
-  · obtain ⟨n, hn⟩ := exists_nat_gt ((s - s') / b)
-    rw [div_lt_iff₀ hb] at hn
-    exact (par_n b H hb hH n s' s h (by linarith)).symm
-
-theorem par_zero (b H : ℝ) (hH : 0 < H) : Par b H 0 = openRect 0 0 b H := by
-  ext ⟨x, y⟩
-  show (0 < y ∧ y < H ∧ 0 * y < H * x ∧ H * x < H * b + 0 * y) ↔
-    (0 < x ∧ x < 0 + b ∧ 0 < y ∧ y < 0 + H)
+lemma combine {A : I → Region} {B : I → J → Region} {p : Pt}
+    (h : Cover X A p) (k : ∀ i, (p ∈ A i → ∃ j, p ∈ B i j) ∧
+      (∀ j, p ∈ B i j → p ∈ A i) ∧ (∀ j l, p ∈ B i j → p ∈ B i l → j = l)) :
+    Cover X (fun u : I × J => B u.1 u.2) p := by
   constructor
-  · rintro ⟨k1, k2, k3, k4⟩
-    exact ⟨by nlinarith, by nlinarith, k1, by linarith⟩
-  · rintro ⟨k1, k2, k3, k4⟩
-    have e1 : 0 < H * x := mul_pos hH k1
-    have e2 : 0 < H * (b - x) := mul_pos hH (by linarith)
-    exact ⟨k3, by linarith, by linarith, by linarith⟩
+  · rw [h.1]
+    constructor
+    · rintro ⟨i,hi⟩
+      obtain ⟨j,hj⟩ := (k i).1 hi
+      exact ⟨(i,j),hj⟩
+    · rintro ⟨⟨i,j⟩,hj⟩
+      exact ⟨i,(k i).2.1 j hj⟩
+  · rintro ⟨i,j⟩ ⟨l,m⟩ a b
+    have := h.2 i l ((k i).2.1 j a) ((k l).2.1 m b)
+    subst l
+    exact Prod.ext rfl ((k i).2.2 _ _ a b)
 
-theorem tri_rect (b h x₀ : ℝ) (hb : 0 < b) (hh : 0 < h) :
-    ED false (openTri b h x₀) (openRect 0 0 b (h / 2)) := by
-  have h1 := tri_par b h x₀ hb hh
-  have h2 := (par_gen b (h / 2) (x₀ / 2) 0 hb (by linarith)).mono
-  rw [par_zero b (h / 2) (by linarith)] at h2
-  exact h1.trans h2
+lemma R.trans (r : R t X Y) (v : R t Y Z) : R t X Z := by
+  obtain ⟨I,fi,A,B,g,pa,s,e,x,y⟩ := r
+  obtain ⟨J,fj,C,D,f,pc,u,d,w,z⟩ := v
+  refine ⟨I × J,inferInstance,fun i => A i.1 ∩ (g i.1).apply ⁻¹' C i.2,
+    fun i => D i.2 ∩ (back (f i.2)).apply ⁻¹' B i.1,fun i => seqG (g i.1) (f i.2),
+    fun i => (pa _).inter ((pc _).pull _), fun i ht => ?_,fun i p => ?_,?_,?_⟩
+  · simp [seqG,s _ ht,u _ ht]
+  · simp only [Set.mem_inter_iff,Set.mem_preimage,seq_apply,undo,e,d,and_comm]
+  · apply (x.both (many fun i => (y.both w).pull (g i))).imp
+    intro p hp
+    apply combine (B := fun i j => A i ∩ (g i).apply ⁻¹' C j) hp.1
+    intro i
+    refine ⟨fun a => ?_,fun j a => a.1,fun j l a b => (hp.2 i).2.2 j l a.2 b.2⟩
+    obtain ⟨j,hj⟩ := (hp.2 i).2.1.mp ((hp.2 i).1.1.mpr ⟨i,(e i p).mp a⟩)
+    exact ⟨j,a,hj⟩
+  · apply (z.both (many fun j => (w.both y).pull (back (f j)))).imp
+    intro p hp
+    constructor
+    · rw [hp.1.1]
+      constructor
+      · rintro ⟨j,hj⟩
+        obtain ⟨i,hi⟩ := (hp.2 j).2.1.mp ((hp.2 j).1.1.mpr ⟨j,(d j _).mpr (by rw [redo]; exact hj)⟩)
+        exact ⟨(i,j),hj,hi⟩
+      · rintro ⟨⟨i,j⟩,hj,hi⟩
+        exact ⟨j,hj⟩
+    · rintro ⟨i,j⟩ ⟨l,m⟩ a b
+      have := hp.1.2 j m a.1 b.1
+      subst m
+      exact Prod.ext ((hp.2 j).2.2 i l a.2 b.2) rfl
 
-end OMA.W2660
+abbrev Piece := PolyPiece × G
 
-open OMA.S_mo_404393 OMA.W2660 in
+def src (u : Piece) := u.1.set
+def dst (u : Piece) : Region := {q | ∃ p, p ∈ src u ∧ u.2.apply p = q}
+
+lemma rawCover {l : List Piece} (F : Piece → Region) (p : Pt)
+    (h : p ∈ X ↔ ∃ u ∈ l, p ∈ F u)
+    (k : ∀ i j (hi : i < l.length) (hj : j < l.length), i ≠ j →
+      p ∈ F l[i] → p ∉ F l[j]) :
+    Cover X (fun i : Fin l.length => F (l.get i)) p := by
+  constructor
+  · rw [h]
+    constructor
+    · rintro ⟨u,hu,a⟩
+      obtain ⟨i,rfl⟩ := List.mem_iff_get.mp hu
+      exact ⟨i,a⟩
+    · rintro ⟨i,hi⟩
+      exact ⟨_,List.get_mem _ _,hi⟩
+  · intro i j a b
+    apply Fin.ext
+    by_contra hn
+    exact k _ _ i.isLt j.isLt hn a b
+
+lemma fromRaw (h : Equidecomp t X Y) : R t X Y := by
+  obtain ⟨l,m,s,a,b,c,d⟩ := h
+  refine ⟨Fin l.length,inferInstance,fun i => src (l.get i),fun i => dst (l.get i),
+    fun i => (l.get i).2,fun i => ⟨_,fun _ => Iff.rfl⟩,
+    fun i ht => s ht _ (List.get_mem _ _),?_,⟨m,fun p hp =>
+      rawCover src p (a p hp) fun i j hi hj hn => b i j hi hj hn p hp⟩,
+    ⟨m,fun p hp => rawCover dst p (c p hp) fun i j hi hj hn => d i j hi hj hn p hp⟩⟩
+  intro i p
+  constructor
+  · exact fun hp => ⟨_,hp,rfl⟩
+  · rintro ⟨q,hq,e⟩
+    have := congrArg (back (l.get i).2).apply e
+    rw [undo,undo] at this
+    exact this ▸ hq
+
+lemma outCover {n : ℕ} (f : Fin n → Piece) (F : Piece → Region) (p : Pt)
+    (h : Cover X (fun i => F (f i)) p) :
+    (p ∈ X ↔ ∃ u ∈ List.ofFn f, p ∈ F u) ∧
+    (∀ i j (hi : i < (List.ofFn f).length) (hj : j < (List.ofFn f).length),
+      i ≠ j → p ∈ F (List.ofFn f)[i] → p ∉ F (List.ofFn f)[j]) := by
+  constructor
+  · simpa [List.mem_ofFn] using h.1
+  · intro i j hi hj hn
+    rw [List.getElem_ofFn,List.getElem_ofFn]
+    exact fun a b => hn (congrArg Fin.val (h.2 _ _ a b))
+
+lemma R.raw (r : R t X Y) : Equidecomp t X Y := by
+  obtain ⟨I,fi,A,B,g,pa,s,e,x,y⟩ := r
+  obtain ⟨n,⟨v⟩⟩ := Finite.exists_equiv_fin I
+  choose l hl using pa
+  let f : Fin n → Piece := fun i => (l (v.symm i),g (v.symm i))
+  have cv {W : Region} {H : I → Region} (F : Piece → Region)
+      (hf : ∀ i p, p ∈ H (v.symm i) ↔ p ∈ F (f i)) (p : Pt) (hp : Cover W H p) :
+      Cover W (fun i => F (f i)) p := by
+    simp only [Cover,← hf,hp.1]
+    exact ⟨by constructor; rintro ⟨i,a⟩; exact ⟨v i,by simpa using a⟩; exact fun ⟨_,a⟩ => ⟨_,a⟩,fun i j a b => v.symm.injective (hp.2 _ _ a b)⟩
+  have hd : ∀ i p, p ∈ B (v.symm i) ↔ p ∈ dst (f i) := by
+    intro i p
+    constructor
+    · intro a
+      exact ⟨(back (g (v.symm i))).apply p,(hl _ _).mp ((e _ _).mpr (by rwa [redo])),redo _ _⟩
+    · rintro ⟨q,hq,rfl⟩
+      exact (e _ _).mp ((hl _ _).mpr hq)
+  obtain ⟨m,h⟩ := x.both y
+  have a := fun p hp => outCover f src p (cv src (fun i => hl _) p (h p hp).1)
+  have b := fun p hp => outCover f dst p (cv dst hd p (h p hp).2)
+  refine ⟨List.ofFn f,m,?_,fun p hp => (a p hp).1,
+    fun i j hi hj hn p hp => (a p hp).2 i j hi hj hn,fun p hp => (b p hp).1,
+    fun i j hi hj hn p hp => (b p hp).2 i j hi hj hn⟩
+  intro ht u hu
+  obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hu
+  exact s _ ht
+
+lemma R.relax (r : R true X Y) : R false X Y := by
+  obtain ⟨I,fi,A,B,g,pa,_,e,x,y⟩ := r
+  exact ⟨I,fi,A,B,g,pa,by simp,e,x,y⟩
+
+lemma single (g : G) (s : t = true → g.sign = 1) (h : Poly X)
+    (e : ∀ p, p ∈ X ↔ g.apply p ∈ Y) : R t X Y :=
+  ⟨Unit,inferInstance,fun _ => X,fun _ => Y,fun _ => g,fun _ => h,fun _ => s,
+    fun _ => e,everywhere (by simp [Cover]),everywhere (by simp [Cover])⟩
+
+def Split (X A B : Region) := Good fun p =>
+  (p ∈ X ↔ p ∈ A ∨ p ∈ B) ∧ (p ∈ A → p ∉ B)
+
+lemma merge {A B : Region} {F : I → Region} {H : J → Region}
+    (h : Split X A B) (a : Good (Cover A F)) (b : Good (Cover B H)) :
+    Good (Cover X (Sum.elim F H)) := by
+  apply (h.both (a.both b)).imp
+  rintro p ⟨⟨e,d⟩,⟨u,i⟩,v,j⟩
+  rw [u,v] at e d
+  constructor
+  · simpa [Sum.exists] using e
+  · rintro (l|l) (m|m) r s
+    · exact congrArg Sum.inl (i _ _ r s)
+    · exact (d ⟨l,r⟩ ⟨m,s⟩).elim
+    · exact (d ⟨m,s⟩ ⟨l,r⟩).elim
+    · exact congrArg Sum.inr (j _ _ r s)
+
+lemma join {A B C D : Region} (h : Split X A B) (k : Split Y C D)
+    (r : R t A C) (v : R t B D) : R t X Y := by
+  obtain ⟨I,fi,F,H,g,pa,s,e,x,y⟩ := r
+  obtain ⟨J,fj,K,L,f,pc,u,d,w,z⟩ := v
+  exact ⟨I ⊕ J,inferInstance,Sum.elim F K,Sum.elim H L,Sum.elim g f,
+    by rintro (i|i); exact pa i; exact pc i,
+    by rintro (i|i); exact s i; exact u i,
+    by rintro (i|i); exact e i; exact d i,
+    merge h x w,merge k y z⟩
+
+abbrev Form := Pt → ℝ
+def Lin (A : Form) := ∃ a b : ℝ, ∀ p : Pt, A p = a*p.1 + b*p.2
+
+def band (x : ℝ) := 0 < x ∧ x < 1
+
+def box (A B : Form) : Region := {p | band (A p) ∧ band (B p)}
+
+lemma flipBox (A B : Form) : box A B = box B A := by
+  ext
+  exact and_comm
+
+lemma Lin.slice {A : Form} (h : Lin A) (c : ℝ) :
+    Poly {p | band (A p + c)} := by
+  obtain ⟨a,b,e⟩ := h
+  refine ⟨[⟨-a,-b,c⟩,⟨a,b,1-c⟩],fun p => ?_⟩
+  simp [band,e,PolyPiece.set]
+  constructor <;> rintro ⟨u,v⟩ <;> constructor <;> linarith
+
+lemma boxPoly {A B : Form} (a : Lin A) (b : Lin B) : Poly (box A B) := by
+  simpa [box,Set.inter_def] using (a.slice 0).inter (b.slice 0)
+
+def Inc (A : Form) (x y d : ℝ) :=
+  ∀ (p : Pt) (r : ℝ), A (p.1+r*x,p.2+r*y) = A p + r*d
+
+lemma avoid {A : Form} {x y : ℝ} (a : Lin A) (u : Inc A x y 1) (c : ℝ) :
+    Good fun p => A p ≠ c := by
+  obtain ⟨l,m,e⟩ := a
+  have hn : l ≠ 0 ∨ m ≠ 0 := by
+    by_contra! h
+    simpa [e,h.1,h.2] using u (0,0) 1
+  exact ⟨[⟨l,m,c,hn⟩],fun p hp => by dsimp; rw [e]; exact hp ⟨l,m,c,hn⟩ (by simp)⟩
+
+abbrev Idx (n : ℤ) := Set.Icc (-n) n
+
+def cuts (X : Region) (A : Form) {n : ℤ} (i : Idx n) : Region :=
+  X ∩ {p | band (A p + (i.val : ℝ))}
+
+lemma cutCover {n : ℤ} {A : Form} {x y : ℝ} (a : Lin A) (u : Inc A x y 1)
+    (b : ∀ p ∈ X, -(n : ℝ) < A p ∧ A p < n) :
+    Good (Cover X (cuts (n := n) X A)) := by
+  apply (many (I := Idx n) fun i => avoid a u (-(i.val : ℝ))).imp
+  intro p hp
+  constructor
+  · constructor
+    · intro h
+      obtain ⟨lo,hi⟩ := b p h
+      have l := Int.floor_le (A p)
+      have r := Int.lt_floor_add_one (A p)
+      have t : -n ≤ ⌊A p⌋ := Int.le_floor.mpr (by push_cast; linarith)
+      have v : ⌊A p⌋ ≤ n := by exact_mod_cast (show (⌊A p⌋ : ℝ) ≤ n by linarith)
+      let i : Idx n := ⟨-⌊A p⌋,by constructor <;> omega⟩
+      refine ⟨i,h,?_⟩
+      have z := hp i
+      dsimp [i,band] at *
+      push_cast at *
+      constructor <;> linarith [show (⌊A p⌋ : ℝ) < A p from lt_of_le_of_ne l (by intro eq; apply z; linarith)]
+    · exact fun ⟨_,h⟩ => h.1
+  · rintro i j ⟨_,a₁,a₂⟩ ⟨_,b₁,b₂⟩
+    apply Subtype.ext
+    have l : i.val < j.val + 1 := by
+      exact_mod_cast (show (i.val : ℝ) < (j.val : ℝ) + 1 by linarith)
+    have r : j.val < i.val + 1 := by
+      exact_mod_cast (show (j.val : ℝ) < (i.val : ℝ) + 1 by linarith)
+    omega
+
+def opp {n : ℤ} (i : Idx n) : Idx n :=
+  ⟨-i.val,by obtain ⟨a,b⟩ := i.property; constructor <;> omega⟩
+
+lemma bound {A B C : Form} {k : ℝ} {n : ℤ}
+    (e : ∀ p, C p = A p + k * B p) (h : |k| + 1 < (n : ℝ)) :
+    ∀ p ∈ box B A, -(n : ℝ) < C p ∧ C p < n := by
+  rintro p ⟨⟨b,c⟩,a,d⟩
+  have t : |k * B p| ≤ |k| := by
+    rw [abs_mul,abs_of_pos b]
+    exact mul_le_of_le_one_right (abs_nonneg _) c.le
+  rw [e]
+  constructor <;> linarith [(abs_le.mp t).1,(abs_le.mp t).2]
+
+lemma shear {A B C : Form} (a : Lin A) (b : Lin B)
+    (x y k : ℝ) (u : Inc A x y 1) (v : Inc B x y 0)
+    (e : ∀ p, C p = A p + k * B p) : R true (box B A) (box B C) := by
+  have c : Lin C := by
+    obtain ⟨l,m,f⟩ := a
+    obtain ⟨r,s,g⟩ := b
+    exact ⟨l+k*r,m+k*s,fun p => by rw [e,f,g]; ring⟩
+  have w : Inc C x y 1 := fun p r => by rw [e,u,v,e]; ring
+  obtain ⟨n,h⟩ := exists_int_gt (|k| + 1)
+  refine ⟨Idx n,inferInstance,cuts (box B A) C,fun i => cuts (box B C) A (opp i),
+    fun i => move (i.val*x) (i.val*y),fun i => (boxPoly b a).inter (c.slice _),
+    fun _ _ => rfl,?_,cutCover c w (bound e h),?_⟩
+  · intro i p
+    simp only [cuts,Set.mem_inter_iff,Set.mem_ofPred_eq,box,opp,FoliationIso.apply,move,
+      Int.cast_one,one_mul,Int.cast_neg,u p,v p,w p,mul_zero,add_zero,mul_one,add_neg_cancel_right]
+    tauto
+  · have m := cutCover a u (bound (B := B) (A := C) (C := A) (k := -k)
+      (fun p => by rw [e]; ring) (n := n) (by rwa [abs_neg]))
+    apply m.imp
+    intro p hp
+    have inv : ∀ i : Idx n, opp (opp i) = i := fun i => Subtype.ext (neg_neg _)
+    constructor
+    · rw [hp.1]
+      exact ⟨fun ⟨i,hi⟩ => ⟨opp i,by simpa only [inv] using hi⟩,fun ⟨_,hi⟩ => ⟨_,hi⟩⟩
+    · exact fun i j l r => Function.LeftInverse.injective inv (hp.2 _ _ l r)
+
+noncomputable def hor (a : ℝ) : Form := fun p => p.1/a
+noncomputable def ver (b : ℝ) : Form := fun p => p.2/b
+
+lemma lh (a : ℝ) : Lin (hor a) :=
+  ⟨1/a,0,fun p => by simp [hor,div_eq_mul_inv,mul_comm]⟩
+lemma lv (a : ℝ) : Lin (ver a) :=
+  ⟨0,1/a,fun p => by simp [ver,div_eq_mul_inv,mul_comm]⟩
+
+lemma rectBox {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    openRect 0 0 a b = box (hor a) (ver b) := by
+  ext p
+  simp [openRect,box,hor,ver,band, lt_div_iff₀ ha, lt_div_iff₀ hb,
+    div_lt_iff₀ ha,div_lt_iff₀ hb,and_assoc]
+
+lemma rect {a b c d : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 0 < d)
+    (eq : a*b = c*d) : R true (openRect 0 0 a b) (openRect 0 0 c d) := by
+  let D : Form := fun p => ver b p - hor c p
+  have l : Lin D := ⟨-(1/c),1/b,fun p => by dsimp [D,hor,ver]; ring⟩
+  have ac : a/c = d/b := (div_eq_div_iff hc.ne' hb.ne').mpr (by linarith)
+  have f : ∀ p, D p = ver b p + (-a/c) * hor a p := by
+    intro p
+    dsimp [D,ver,hor]
+    field_simp
+    ring
+  have r := shear (lv b) (lh a) 0 b _ (by
+    intro p r; dsimp [ver]; field_simp) (by simp [Inc,hor]) f
+  have g : ∀ p, ver d p = hor a p + (b/d) * D p := by
+    intro p
+    rw [f,neg_div,ac]
+    dsimp [ver]
+    field_simp
+    ring
+  have s := shear (lh a) l a d _ (by
+    intro p r; dsimp [hor]; field_simp) (by
+    intro p r
+    rw [f,f,neg_div,ac]
+    dsimp [hor,ver]
+    field_simp
+    ring) g
+  let N : Form := fun p => -hor c p
+  have j : ∀ p, N p = D p + (-d/b) * ver d p := by
+    intro p
+    dsimp [N,D,ver]
+    field_simp
+    ring
+  have w := shear l (lv d) (-c) 0 _ (by
+    intro p r; dsimp [D,hor,ver]; field_simp; ring) (by simp [Inc,ver]) j
+  rw [rectBox ha hb,rectBox hc hd]
+  refine r.trans ?_
+  rw [flipBox]
+  refine s.trans ?_
+  rw [flipBox]
+  refine w.trans (single (move c 0) (fun _ => rfl)
+    (boxPoly (lv d) ⟨-(1/c),0,fun p => by dsimp [N,hor]; ring⟩) ?_)
+  intro p
+  simp only [box,Set.mem_ofPred_eq,N,ver,hor,move,FoliationIso.apply,Int.cast_one,
+    one_mul,add_zero,add_div,div_self hc.ne',band]
+  constructor <;> rintro ⟨⟨a₁,a₂⟩,b₁,b₂⟩ <;> exact ⟨⟨by linarith, by linarith⟩,by linarith,by linarith⟩
+
+lemma shift {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (x y : ℝ) :
+    R true (openRect 0 0 a b) (openRect x y a b) := by
+  refine single (move x y) (fun _ => rfl) (by
+    rw [rectBox ha hb]; exact boxPoly (lh a) (lv b)) ?_
+  intro p
+  simp [openRect,move,FoliationIso.apply]
+  grind
+
+lemma adjacent {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    Split (openRect 0 0 (a+b) 1) (openRect 0 0 a 1) (openRect a 0 b 1) := by
+  apply (avoid (lh 1) (x := 1) (y := 0) (by simp [Inc,hor]) a).imp
+  intro p hp
+  simp [hor] at hp
+  simp [openRect]
+  grind
+
+lemma assemble {n : ℕ} (x y a b : Fin n → ℝ)
+    (ha : ∀ i, 0 < a i) (hb : ∀ i, 0 < b i)
+    (hd : ∀ i j, i ≠ j → Disjoint (openRect (x i) (y i) (a i) (b i))
+      (openRect (x j) (y j) (a j) (b j))) (s : Finset (Fin n)) :
+    R true (⋃ i ∈ s, openRect (x i) (y i) (a i) (b i))
+      (openRect 0 0 (∑ i ∈ s, a i * b i) 1) := by
+  induction s using Finset.induction_on with
+  | empty =>
+    have eq : openRect 0 0 0 1 = ∅ := by
+      ext p
+      simp [openRect]
+      grind
+    simp only [Finset.sum_empty,eq,Finset.notMem_empty,Set.iUnion_of_empty,Set.iUnion_empty]
+    exact ⟨Empty,inferInstance,Empty.elim,Empty.elim,Empty.elim,
+      by simp,by simp,by simp,everywhere (by simp [Cover]),everywhere (by simp [Cover])⟩
+  | @insert i s hi ih =>
+    rw [Finset.sum_insert hi,add_comm]
+    have pos := mul_pos (ha i) (hb i)
+    refine join ?_ (adjacent (Finset.sum_nonneg fun j _ =>
+      (mul_pos (ha j) (hb j)).le) pos.le) ih (((shift (ha i) (hb i) (x i) (y i)).symm.trans
+        (rect (ha i) (hb i) pos zero_lt_one (mul_one _).symm)).trans
+          (shift pos zero_lt_one _ _))
+    apply everywhere
+    intro p
+    constructor
+    · simp [or_comm]
+    · intro h hp
+      obtain ⟨j,hj,hp'⟩ := Set.mem_iUnion₂.mp h
+      exact Set.disjoint_left.mp (hd i j (by rintro rfl; contradiction)) hp hp'
+
+lemma tri {b h : ℝ} (x : ℝ) (hb : 0 < b) (hh : 0 < h) :
+    R false (openTri b h x) (openRect 0 0 b (h/2)) := by
+  let T : Form := fun p => (h*p.1-x*p.2)/(b*h)
+  let S := ver (h/2)
+  let L : Form := fun p => T p + S p / 2
+  have hh' : 0 < h/2 := by positivity
+  have sh := shear (lh b) (lv (h/2)) b 0 (-x/(2*b))
+    (by intro p r; dsimp [hor]; field_simp) (by simp [Inc,ver])
+    (C := T) (by intro p; dsimp [T,hor,ver]; field_simp; ring)
+  have pl : Poly (box S T) := boxPoly (lv _) ⟨h/(b*h),-x/(b*h),
+    fun p => by dsimp [T]; ring⟩
+  have ll : Lin L := ⟨h/(b*h),-x/(b*h)+1/h,fun p => by dsimp [L,T,S,ver]; ring⟩
+  let A := box S T ∩ {p | L p < 1}
+  let B := box S T ∩ {p | 1 < L p}
+  have pa : Poly A := by
+    apply pl.inter
+    obtain ⟨a,c,e⟩ := ll
+    exact ⟨[⟨a,c,1⟩],by simp [PolyPiece.set,e]⟩
+  have pb : Poly B := by
+    apply pl.inter
+    obtain ⟨a,c,e⟩ := ll
+    refine ⟨[⟨-a,-c,-1⟩],fun p => ?_⟩
+    simp [PolyPiece.set,e]
+    constructor <;> intro u <;> linarith
+  let g : G := ⟨-1,.inr rfl,x+b,h⟩
+  have ss : ∀ p, S (g.apply p) = 2 - S p := by
+    intro p
+    simp [S,ver,g,FoliationIso.apply]
+    field_simp
+    ring
+  have tt : ∀ p, T (g.apply p) = 1 - T p := by
+    intro p
+    simp [T,g,FoliationIso.apply]
+    field_simp
+    ring
+  have eq : ∀ p, p ∈ openTri b h x ↔
+      0 < S p ∧ S p < 2 ∧ 0 < T p ∧ T p + S p / 2 < 1 := by
+    intro p
+    have e : T p + S p / 2 = (h*p.1 + (b-x)*p.2)/(b*h) := by
+      dsimp [T,S,ver]
+      field_simp
+      ring
+    rw [e]
+    simp only [openTri,Set.mem_ofPred_eq,S,ver,T,lt_div_iff₀ hh',div_lt_iff₀ hh',
+      lt_div_iff₀ (mul_pos hb hh),div_lt_iff₀ (mul_pos hb hh)]
+    constructor <;> rintro ⟨a,c,d,f⟩ <;> exact ⟨by linarith,by linarith,by linarith,by linarith⟩
+  rw [rectBox hb hh',flipBox]
+  refine R.trans ?_ sh.symm.relax
+  refine join (A := A) (B := g.apply ⁻¹' B) (C := A) (D := B) ?_ ?_
+    (single (move 0 0) (by simp) pa (by simp [move,FoliationIso.apply]))
+    (single g (by simp) (pb.pull g) (fun _ => Iff.rfl))
+  · apply (avoid (lv (h/2)) (x := 0) (y := h/2)
+      (by intro p r; dsimp [ver]; field_simp) 1).imp
+    intro p hp
+    change S p ≠ 1 at hp
+    rw [eq]
+    simp only [A,B,Set.mem_inter_iff,Set.mem_preimage,box,Set.mem_ofPred_eq,L,band,tt,ss]
+    grind
+  · apply (avoid ll (x := b) (y := 0) (by
+      intro p r; dsimp [L,S,T,ver]; field_simp; ring) 1).imp
+    intro p hp
+    simp only [A,B,Set.mem_inter_iff,Set.mem_ofPred_eq]
+    grind
+
+end Scissors
+
+open Scissors
+
 theorem OMA.solution : type_of% @OMA.S_mo_404393.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro ot X Y h
-    exact (eq_iff _ _ _).mpr ((eq_iff _ _ _).mp h).symm
-  · intro ot X Y Z h1 h2
-    exact (eq_iff _ _ _).mpr (((eq_iff _ _ _).mp h1).trans ((eq_iff _ _ _).mp h2))
-  · intro X Y h
-    exact (eq_iff _ _ _).mpr ((eq_iff _ _ _).mp h).mono
-  · intro a b c d ha hb hc hd hab
-    exact (eq_iff _ _ _).mpr (rect_gen a b c d ha hb hc hd hab)
-  · intro n x y a b ha hb hdis
-    exact (eq_iff _ _ _).mpr (part5 n x y a b ha hb hdis)
-  · intro b h x₀ hb hh
-    exact (eq_iff _ _ _).mpr (tri_rect b h x₀ hb hh)
-  · intro b₁ h₁ x₁ b₂ h₂ x₂ hb₁ hh₁ hb₂ hh₂ he
-    have e1 := tri_rect b₁ h₁ x₁ hb₁ hh₁
-    have e2 := tri_rect b₂ h₂ x₂ hb₂ hh₂
-    have e3 := (rect_gen b₁ (h₁ / 2) b₂ (h₂ / 2) hb₁ (by linarith) hb₂ (by linarith)
-      (by linarith)).mono
-    exact (eq_iff _ _ _).mpr ((e1.trans e3).trans e2.symm)
-  · have hs : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-    exact (eq_iff _ _ _).mpr (rect_gen 1 1 (Real.sqrt 2) (1 / Real.sqrt 2) one_pos one_pos hs
-      (by positivity) (by field_simp))
+  refine ⟨fun _ _ _ r => (fromRaw r).symm.raw,
+    fun _ _ _ _ r s => ((fromRaw r).trans (fromRaw s)).raw,
+    fun _ _ r => (fromRaw r).relax.raw,
+    fun _ _ _ _ a b c d e => (rect a b c d e).raw,?_,
+    fun _ _ x a b => (tri x a b).raw,?_,?_⟩
+  · intro n x y a b ha hb hd
+    simpa using (assemble x y a b ha hb hd Finset.univ).raw
+  · intro b h x c d y hb hh hc hd eq
+    exact ((tri x hb hh).trans ((rect hb (half_pos hh) hc (half_pos hd)
+      (by linarith)).relax.trans (tri y hc hd).symm)).raw
+  · have h : 0 < Real.sqrt 2 := by positivity
+    exact (rect zero_lt_one zero_lt_one h (by positivity) (by field_simp)).raw

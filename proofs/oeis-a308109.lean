@@ -193,44 +193,18 @@ theorem gf : mk a * ((1 - X) ^ 4 * (1 + X) ^ 3 * (1 + X ^ 2) ^ 2 * (1 + X + X ^ 
     _ = X ^ 9 * (3 + 3 * X + 4 * X ^ 2 + 2 * X ^ 3 + X ^ 4) * ((1 - X) ^ 2 * (1 + X)) := by
       rw [hP]; ring
 
-/-- Barker's recurrence, the coefficient of x^n of the g.f. identity for n > 15. -/
-theorem recurrence (n : ℕ) (hn : 15 < n) :
-    a n = -a (n - 1) + 2 * a (n - 3) + 4 * a (n - 4) + 2 * a (n - 5) - a (n - 6) - 5 * a (n - 7) -
-      5 * a (n - 8) - a (n - 9) + 2 * a (n - 10) + 4 * a (n - 11) + 2 * a (n - 12) - a (n - 14) -
-      a (n - 15) := by
-  set A : PowerSeries ℤ := mk a with hAdef
-  have c2 : (C (2 : ℤ) : PowerSeries ℤ) = 2 := map_ofNat C 2
-  have c3 : (C (3 : ℤ) : PowerSeries ℤ) = 3 := map_ofNat C 3
-  have c4 : (C (4 : ℤ) : PowerSeries ℤ) = 4 := map_ofNat C 4
-  have c5 : (C (5 : ℤ) : PowerSeries ℤ) = 5 := map_ofNat C 5
-  have hD : A * ((1 - X) ^ 4 * (1 + X) ^ 3 * (1 + X ^ 2) ^ 2 * (1 + X + X ^ 2) ^ 2) =
-      A + A * X ^ 1 - C 2 * (A * X ^ 3) - C 4 * (A * X ^ 4) - C 2 * (A * X ^ 5) + A * X ^ 6 +
-        C 5 * (A * X ^ 7) + C 5 * (A * X ^ 8) + A * X ^ 9 - C 2 * (A * X ^ 10) -
-        C 4 * (A * X ^ 11) - C 2 * (A * X ^ 12) + A * X ^ 14 + A * X ^ 15 := by
-    rw [c2, c4, c5]; ring
-  have hN : (X ^ 9 * (3 + 3 * X + 4 * X ^ 2 + 2 * X ^ 3 + X ^ 4) : PowerSeries ℤ) =
-      X ^ 9 * C 3 + X ^ 10 * C 3 + X ^ 11 * C 4 + X ^ 12 * C 2 + X ^ 13 := by
-    rw [c2, c3, c4]; ring
-  have h := congrArg (coeff n) ((hD.symm.trans gf).trans hN)
-  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', hAdef, coeff_mk,
-    coeff_X_pow] at h
-  simp only [show 1 ≤ n by omega, show 3 ≤ n by omega, show 4 ≤ n by omega, show 5 ≤ n by omega,
-    show 6 ≤ n by omega, show 7 ≤ n by omega, show 8 ≤ n by omega, show 9 ≤ n by omega,
-    show 10 ≤ n by omega, show 11 ≤ n by omega, show 12 ≤ n by omega, show 14 ≤ n by omega,
-    show 15 ≤ n by omega, if_true, show n ≠ 9 by omega, show n ≠ 10 by omega,
-    show n ≠ 11 by omega, show n ≠ 12 by omega, show n ≠ 13 by omega, if_false] at h
-  linear_combination h
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    mk a * ((1 - X) ^ 4 * (1 + X) ^ 3 * (1 + X ^ 2) ^ 2 * (1 + X + X ^ 2) ^ 2) =
-      X ^ 9 * (3 + 3 * X + 4 * X ^ 2 + 2 * X ^ 3 + X ^ 4) ∧
-    (∀ n : ℕ, 15 < n → a n = -a (n - 1) + 2 * a (n - 3) + 4 * a (n - 4) + 2 * a (n - 5) -
-      a (n - 6) - 5 * a (n - 7) - 5 * a (n - 8) - a (n - 9) + 2 * a (n - 10) + 4 * a (n - 11) +
-      2 * a (n - 12) - a (n - 14) - a (n - 15)) :=
-  ⟨gf, recurrence⟩
-
 end OMA.S_oeis_a308109
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a308109.main :=
-  OMA.S_oeis_a308109.conjecture
+set_option maxHeartbeats 1200000 in
+open PowerSeries OMA.S_oeis_a308109 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a308109.main := by
+  refine ⟨gf, ?_⟩
+  rintro (_|n) hn
+  · omega
+  have h := gf
+  ring_nf at h
+  apply_fun coeff (n + 1) at h
+  simp (disch := omega) only [map_add,map_sub,← map_ofNat C,coeff_mul_C,coeff_mul_X_pow',
+    coeff_X_pow,coeff_succ_mul_X,coeff_mk,if_neg,if_pos] at h
+  rw [Nat.add_sub_cancel]
+  linear_combination h

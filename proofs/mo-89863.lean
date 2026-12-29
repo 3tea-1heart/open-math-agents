@@ -11,34 +11,6 @@ private lemma nodup_idxOf_getElem {α : Type*} [DecidableEq α] {L : List α} (h
   have hinj := List.nodup_iff_injective_getElem.1 hL
   exact Fin.val_eq_of_eq (@hinj ⟨L.idxOf L[i], hlt⟩ ⟨i, hi⟩ hget)
 
-private lemma subpath_support_subset {V : Type*} [DecidableEq V] {T : SimpleGraph V}
-    (hT : T.IsAcyclic) {u v x y : V} {p : T.Walk u v} (hp : p.IsPath)
-    (hx : x ∈ p.support) (hy : y ∈ p.support) (q : T.Path x y) :
-    q.val.support ⊆ p.support := by
-  have hy' : y ∈ (p.takeUntil x hx).support ∨ y ∈ (p.dropUntil x hx).support := by
-    rw [← Walk.mem_support_append_iff, Walk.take_spec]
-    exact hy
-  rcases hy' with hyL | hyR
-  · let r₀ := (p.takeUntil x hx).dropUntil y hyL
-    have hr₀ : r₀.IsSubwalk p :=
-      (Walk.isSubwalk_dropUntil _ _).trans (Walk.isSubwalk_takeUntil _ _)
-    have hr₀p : r₀.IsPath :=
-      Walk.IsPath.mk' ((hp.support_nodup).sublist (Walk.isSubwalk_iff_support_isInfix.mp hr₀).sublist)
-    have hqeq : q = ⟨r₀.reverse, hr₀p.reverse⟩ :=
-      (hT.subsingleton_path x y).elim q ⟨r₀.reverse, hr₀p.reverse⟩
-    rw [hqeq]
-    intro z hz
-    rw [Walk.support_reverse, List.mem_reverse] at hz
-    exact hr₀.support_subset hz
-  · let r₀ := (p.dropUntil x hx).takeUntil y hyR
-    have hr₀ : r₀.IsSubwalk p :=
-      (Walk.isSubwalk_takeUntil _ _).trans (Walk.isSubwalk_dropUntil _ _)
-    have hr₀p : r₀.IsPath :=
-      Walk.IsPath.mk' ((hp.support_nodup).sublist (Walk.isSubwalk_iff_support_isInfix.mp hr₀).sublist)
-    have hqeq : q = ⟨r₀, hr₀p⟩ := (hT.subsingleton_path x y).elim q ⟨r₀, hr₀p⟩
-    rw [hqeq]
-    exact hr₀.support_subset
-
 private lemma exists_path_of_mem_support {V : Type*} [DecidableEq V] {T : SimpleGraph V}
     {u v x y : V} {p : T.Walk u v} (hp : p.IsPath)
     (hx : x ∈ p.support) (hy : y ∈ p.support) :
@@ -51,7 +23,7 @@ private lemma exists_path_of_mem_support {V : Type*} [DecidableEq V] {T : Simple
     have hr₀ : r₀.IsSubwalk p :=
       (Walk.isSubwalk_dropUntil _ _).trans (Walk.isSubwalk_takeUntil _ _)
     have hr₀p : r₀.IsPath :=
-      Walk.IsPath.mk' ((hp.support_nodup).sublist (Walk.isSubwalk_iff_support_isInfix.mp hr₀).sublist)
+      Walk.isPath_of_isSubwalk hr₀ hp
     refine ⟨⟨r₀.reverse, hr₀p.reverse⟩, fun z hz => ?_⟩
     rw [Walk.support_reverse, List.mem_reverse] at hz
     exact hr₀.support_subset hz
@@ -59,7 +31,7 @@ private lemma exists_path_of_mem_support {V : Type*} [DecidableEq V] {T : Simple
     have hr₀ : r₀.IsSubwalk p :=
       (Walk.isSubwalk_takeUntil _ _).trans (Walk.isSubwalk_dropUntil _ _)
     have hr₀p : r₀.IsPath :=
-      Walk.IsPath.mk' ((hp.support_nodup).sublist (Walk.isSubwalk_iff_support_isInfix.mp hr₀).sublist)
+      Walk.isPath_of_isSubwalk hr₀ hp
     exact ⟨⟨r₀, hr₀p⟩, hr₀.support_subset⟩
 
 private lemma common_vertex_of_three_aux {V : Type*} [DecidableEq V] {T : SimpleGraph V}
@@ -132,117 +104,34 @@ private lemma common_vertex_of_three {V : Type*} [DecidableEq V] {T : SimpleGrap
     common_vertex_of_three_aux hT q₁₂.val q₁₂.isPath q₁₃.val q₁₃.isPath q₂₃.val q₂₃.isPath
   exact ⟨x, hq12 hx1, hq13 hx2, hq23 hx3⟩
 
-private lemma support_interval_mem {V : Type*} [DecidableEq V] {T : SimpleGraph V}
-    (hT : T.IsAcyclic) {u v u' v' : V}
-    {p : T.Walk u v} (hp : p.IsPath) {q : T.Walk u' v'} (hq : q.IsPath)
-    {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) (hk : k < p.support.length)
-    (hiq : p.support[i] ∈ q.support) (hkq : p.support[k] ∈ q.support) :
-    p.support[j] ∈ q.support := by
-  have hi : i < p.support.length := Nat.lt_of_le_of_lt (hij.trans hjk) hk
-  have hmem_k : p.support[k] ∈ p.support := List.getElem_mem hk
-  let p₁ := p.takeUntil p.support[k] hmem_k
-  have hp₁ : p₁.IsPath := hp.takeUntil hmem_k
-  have hp₁_supp : p₁.support = p.support.take (k + 1) := by
-    dsimp only [p₁]
-    rw [Walk.takeUntil_eq_take, Walk.support_copy, Walk.support_take]
-    congr 1
-    rw [nodup_idxOf_getElem hp.support_nodup k hk]
-  have hp_len : p.support.length = p.length + 1 := Walk.length_support p
-  have hmem_i : p.support[i] ∈ p₁.support := by
-    rw [hp₁_supp, List.mem_iff_getElem]
-    refine ⟨i, ?_, ?_⟩
-    · rw [List.length_take]
-      omega
-    · simp [List.getElem_take]
-  let p₂ := p₁.dropUntil p.support[i] hmem_i
-  have hp₂ : p₂.IsPath := hp₁.dropUntil hmem_i
-  have hj_p₂ : p.support[j] ∈ p₂.support := by
-    have hlt_i : i < p₁.support.length := by
-      rw [hp₁_supp, List.length_take]
-      omega
-    have hidx_i : p₁.support.idxOf p.support[i] = i := by
-      have hget : p₁.support[i] = p.support[i] := by simp [hp₁_supp]
-      rw [← hget]
-      exact nodup_idxOf_getElem hp₁.support_nodup i hlt_i
-    dsimp only [p₂]
-    rw [Walk.dropUntil_eq_drop, Walk.support_copy, Walk.drop_support_eq_support_drop_min, hidx_i]
-    rw [List.mem_iff_getElem]
-    have hp1_len : p₁.length = k := by
-      dsimp only [p₁]
-      rw [Walk.length_takeUntil, nodup_idxOf_getElem hp.support_nodup k hk]
-    have hmin : min i p₁.length = i := by omega
-    rw [hmin]
-    have hlen : j - i < (p₁.support.drop i).length := by
-      rw [List.length_drop, hp₁_supp, List.length_take]
-      omega
-    refine ⟨j - i, hlen, ?_⟩
-    rw [List.getElem_drop]
-    simp [hp₁_supp, List.getElem_take, show i + (j - i) = j by omega]
-  exact subpath_support_subset hT hq hiq hkq ⟨p₂, hp₂⟩ hj_p₂
-
 private lemma common_vertex_of_four {V : Type*} [DecidableEq V] {T : SimpleGraph V}
     (hT : T.IsAcyclic) {u : Fin 4 → V} {v : Fin 4 → V}
     (p : ∀ i : Fin 4, T.Path (u i) (v i))
     (hinter : ∀ i j : Fin 4, i ≠ j → ∃ x, x ∈ (p i).val.support ∧ x ∈ (p j).val.support) :
     ∃ x, ∀ i : Fin 4, x ∈ (p i).val.support := by
-  let n : ℕ := (p (0 : Fin 4)).val.support.length
-  let I : Fin 4 → Finset (Fin n) := fun i =>
-    Finset.univ.filter (fun k : Fin n => (p (0 : Fin 4)).val.support[k.1] ∈ (p i).val.support)
-  have hne : ∀ i : Fin 4, (I i).Nonempty := by
-    intro i
-    by_cases hi : i = 0
-    · subst hi
-      refine ⟨⟨0, by simp [n]⟩, ?_⟩
-      simp [I]
-    · obtain ⟨x, hx0, hxi⟩ := hinter 0 i (Ne.symm hi)
-      obtain ⟨k, hk, hkx⟩ := List.mem_iff_getElem.1 hx0
-      exact ⟨⟨k, hk⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _, hkx ▸ hxi⟩⟩
-  let l : Fin 4 → Fin n := fun i => (I i).min' (hne i)
-  let r : Fin 4 → Fin n := fun i => (I i).max' (hne i)
-  have hpair : ∀ i j : Fin 4, l i ≤ r j := by
-    intro i j
-    by_cases hi : i = 0
-    · subst hi
-      have hmem0 : (r j) ∈ I 0 := Finset.mem_filter.2 ⟨Finset.mem_univ _, List.getElem_mem (r j).isLt⟩
-      exact Finset.min'_le _ _ hmem0
-    by_cases hj : j = 0
-    · subst hj
-      have hmem0 : (l i) ∈ I 0 := Finset.mem_filter.2 ⟨Finset.mem_univ _, List.getElem_mem (l i).isLt⟩
-      exact Finset.le_max' _ _ hmem0
-    by_cases hij : i = j
-    · subst hij
-      exact Finset.min'_le _ _ (Finset.max'_mem (I i) (hne i))
-    · obtain ⟨a, ha0, hai⟩ := hinter 0 i (Ne.symm hi)
-      obtain ⟨b, hb0, hbj⟩ := hinter 0 j (Ne.symm hj)
-      obtain ⟨c, hci, hcj⟩ := hinter i j hij
-      obtain ⟨x, hx0, hxi, hxj⟩ := common_vertex_of_three hT
-        (p (0 : Fin 4)).isPath (p i).isPath (p j).isPath ha0 hai hb0 hbj hci hcj
-      obtain ⟨k, hk, hkx⟩ := List.mem_iff_getElem.1 hx0
-      have hki : (⟨k, hk⟩ : Fin n) ∈ I i := Finset.mem_filter.2 ⟨Finset.mem_univ _, hkx ▸ hxi⟩
-      have hkj : (⟨k, hk⟩ : Fin n) ∈ I j := Finset.mem_filter.2 ⟨Finset.mem_univ _, hkx ▸ hxj⟩
-      exact (Finset.min'_le _ _ hki).trans (Finset.le_max' _ _ hkj)
-  let kstar : Fin n := max (max (l 1) (l 2)) (l 3)
-  refine ⟨(p (0 : Fin 4)).val.support[kstar.1], fun i => ?_⟩
+  -- Take three triple intersections on path 0. Their tree median lies
+  -- in the three connecting paths, one in each of paths 1, 2 and 3.
+  have triple (i j : Fin 4) (hi : 0 ≠ i) (hj : 0 ≠ j) (hij : i ≠ j) :
+      ∃ x, x ∈ (p 0).val.support ∧ x ∈ (p i).val.support ∧ x ∈ (p j).val.support := by
+    obtain ⟨_,a,b⟩ := hinter 0 i hi
+    obtain ⟨_,c,d⟩ := hinter 0 j hj
+    obtain ⟨_,e,f⟩ := hinter i j hij
+    exact common_vertex_of_three hT (p 0).isPath (p i).isPath (p j).isPath a b c d e f
+  obtain ⟨x,x0,x1,x2⟩ := triple 1 2 (by decide) (by decide) (by decide)
+  obtain ⟨y,y0,y1,y3⟩ := triple 1 3 (by decide) (by decide) (by decide)
+  obtain ⟨z,_,z2,z3⟩ := triple 2 3 (by decide) (by decide) (by decide)
+  obtain ⟨a,ha⟩ := exists_path_of_mem_support (p 1).isPath x1 y1
+  obtain ⟨b,hb⟩ := exists_path_of_mem_support (p 2).isPath x2 z2
+  obtain ⟨c,hc⟩ := exists_path_of_mem_support (p 3).isPath y3 z3
+  obtain ⟨a',ha'⟩ := exists_path_of_mem_support (p 0).isPath x0 y0
+  rw [(hT.subsingleton_path x y).elim a' a] at ha'
+  obtain ⟨w,r,s,t⟩ := common_vertex_of_three_aux hT a.val a.isPath b.val b.isPath c.val c.isPath
+  refine ⟨w, fun i => ?_⟩
   fin_cases i
-  · exact List.getElem_mem kstar.isLt
-  · exact support_interval_mem hT (p (0 : Fin 4)).isPath (p 1).isPath
-      ((le_max_left _ _).trans (le_max_left _ _))
-      (max_le (max_le (hpair 1 1) (hpair 2 1)) (hpair 3 1))
-      (r 1).isLt
-      (Finset.mem_filter.1 (Finset.min'_mem (I 1) (hne 1))).2
-      (Finset.mem_filter.1 (Finset.max'_mem (I 1) (hne 1))).2
-  · exact support_interval_mem hT (p (0 : Fin 4)).isPath (p 2).isPath
-      ((le_max_right _ _).trans (le_max_left _ _))
-      (max_le (max_le (hpair 1 2) (hpair 2 2)) (hpair 3 2))
-      (r 2).isLt
-      (Finset.mem_filter.1 (Finset.min'_mem (I 2) (hne 2))).2
-      (Finset.mem_filter.1 (Finset.max'_mem (I 2) (hne 2))).2
-  · exact support_interval_mem hT (p (0 : Fin 4)).isPath (p 3).isPath
-      (le_max_right _ _)
-      (max_le (max_le (hpair 1 3) (hpair 2 3)) (hpair 3 3))
-      (r 3).isLt
-      (Finset.mem_filter.1 (Finset.min'_mem (I 3) (hne 3))).2
-      (Finset.mem_filter.1 (Finset.max'_mem (I 3) (hne 3))).2
+  · exact ha' r
+  · exact ha r
+  · exact hb s
+  · exact hc t
 
 private lemma no_common_dart_opposite_from_start {V : Type*} [DecidableEq V] {T : SimpleGraph V}
     (hT : T.IsAcyclic) {v x₁ x₂ : V}

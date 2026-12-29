@@ -1,114 +1,86 @@
 import FormalConjectures.ErdosProblems.«1028»
 
-/-! Shorter proof of Erdős [Er63d] lower bound `n / 4 ≤ H n` for `n ≥ 128`. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/34f69d9876fcc6a82b0a5b63904e9734ea2af910/proofs/Erdos1028.erdos_1028.variants.lower_bound.lean (via LTS Wiki)
+-- Source: https://erdosproblems.ai/wiki/library/discrepancy/erdos_1963_ramsey_es_van_der_waerden_tetelevel (Theorem II)
+
+/-
+For every vertex after the first five, choose three of the first five
+sending edges of the same colour to it. Among the ten possible triples,
+some triple is chosen at least three times when n ≥ 26. The sum of its
+three signs is always odd and has magnitude three on these three vertices.
+
+As in the previous proof, split the remaining vertices by sign and
+compare induced sums with and without the triple. Taking the difference
+cancels the unknown signed sum on the triple itself.
+-/
 
 open Filter Finset
 
-private def g (f : ℕ → ℕ → ℤ) (x y : ℕ) : ℤ := if x < y then f x y else f y x
-private def s (f : ℕ → ℕ → ℤ) (X : Finset ℕ) : ℤ := ∑ x ∈ X, ∑ y ∈ X.filter (x < ·), f x y
-
-private lemma s_insert (f : ℕ → ℕ → ℤ) {X : Finset ℕ} {b : ℕ} (hb : b ∉ X) :
-    s f (insert b X) = s f X + ∑ x ∈ X, g f b x := by
-  simp only [s, sum_insert hb, filter_insert, lt_irrefl, ↓reduceIte]
-  have h1 : ∀ x ∈ X, ∑ y ∈ (if x < b then insert b (X.filter (x < ·)) else X.filter (x < ·)), f x y =
-      ∑ y ∈ X.filter (x < ·), f x y + if x < b then f x b else 0 := fun x _ => by
-    split_ifs <;> simp [sum_insert (by simp [hb] : b ∉ X.filter (x < ·)), add_comm]
-  rw [sum_congr rfl h1, sum_add_distrib]
-  have h3 : ∑ x ∈ X, g f b x = ∑ y ∈ X.filter (b < ·), f b y + ∑ x ∈ X, if x < b then f x b else 0 := by
-    rw [sum_filter, ← sum_add_distrib]
-    refine sum_congr rfl fun x hx => ?_
-    have : x ≠ b := fun h => hb (h ▸ hx)
-    unfold g; split_ifs <;> first | (exfalso; omega) | simp
-  linarith
-
-private lemma s_union (f : ℕ → ℕ → ℤ) (R T : Finset ℕ) (h : Disjoint R T) :
-    s f (R ∪ T) = s f R + s f T + ∑ t ∈ T, ∑ r ∈ R, g f t r := by
-  induction T using Finset.induction_on with
-  | empty => simp [s]
-  | insert t T ht ih =>
-    have hR : t ∉ R := fun hr => disjoint_left.1 h hr (mem_insert_self t T)
-    have hd := disjoint_of_subset_right (subset_insert t T) h
-    rw [union_insert, s_insert f (by simp [hR, ht]), ih hd, s_insert f ht, sum_insert ht, sum_union hd]
-    ring
-
-private lemma mono {f : ℕ → ℕ → ℤ} (hf : ∀ x y, f x y = 1 ∨ f x y = -1) :
-    ∀ k c (A : Finset ℕ), 2 ^ k * (c + 1) ≤ A.card →
-      ∃ F B : Finset ℕ, F ⊆ A ∧ F.card = k ∧ B ⊆ A ∧ Disjoint F B ∧ c ≤ B.card ∧
-        ∀ x ∈ F, ∃ σ : ℤ, (σ = 1 ∨ σ = -1) ∧ ∀ b ∈ B, g f x b = σ
-  | 0, c, A, hA => ⟨∅, A, empty_subset _, rfl, subset_refl _, disjoint_empty_left _, by simp at hA; omega, by simp⟩
-  | k + 1, c, A, hA => by
-    obtain ⟨F, B, hFA, hFc, hBA, hFB, hBc, hm⟩ := mono hf k (2 * c + 1) A
-      (by have heq : 2 ^ (k + 1) * (c + 1) = 2 ^ k * (2 * c + 1 + 1) := by ring
-          omega)
-    obtain ⟨x, hx⟩ := card_pos.1 (show 0 < B.card by omega)
-    have hcard : (B.erase x).card + 1 = B.card := card_erase_add_one hx
-    have hsplit := card_filter_add_card_filter_not (s := B.erase x) (fun b => g f x b = 1)
-    have step : ∀ B' ⊆ B.erase x, c ≤ B'.card → ∀ σ : ℤ, (σ = 1 ∨ σ = -1) → (∀ b ∈ B', g f x b = σ) →
-        ∃ F B : Finset ℕ, F ⊆ A ∧ F.card = k + 1 ∧ B ⊆ A ∧ Disjoint F B ∧ c ≤ B.card ∧
-          ∀ x ∈ F, ∃ σ : ℤ, (σ = 1 ∨ σ = -1) ∧ ∀ b ∈ B, g f x b = σ := fun B' hB' hc σ hσ hxσ =>
-      have hB'B := hB'.trans (erase_subset x B)
-      ⟨insert x F, B', insert_subset (hBA hx) hFA,
-        by rw [card_insert_of_notMem (fun h => disjoint_left.1 hFB h hx), hFc],
-        hB'B.trans hBA, disjoint_insert_left.2 ⟨fun h => notMem_erase x B (hB' h),
-          disjoint_of_subset_right hB'B hFB⟩, hc, fun y hy => by
-        rcases mem_insert.1 hy with rfl | hy
-        · exact ⟨σ, hσ, hxσ⟩
-        · obtain ⟨τ, hτ, hyτ⟩ := hm y hy; exact ⟨τ, hτ, fun b hb => hyτ b (hB'B hb)⟩⟩
-    by_cases h1 : c ≤ ((B.erase x).filter (g f x · = 1)).card
-    · exact step _ (filter_subset _ _) h1 1 (Or.inl rfl) fun b hb => (mem_filter.1 hb).2
-    · exact step ((B.erase x).filter (fun b => ¬ g f x b = 1)) (filter_subset _ _) (by omega) (-1) (Or.inr rfl) fun b hb => by
-        have hg : g f x b = 1 ∨ g f x b = -1 := by unfold g; split_ifs <;> exact hf _ _
-        exact hg.resolve_left (mem_filter.1 hb).2
+private def s (f : ℕ → ℕ → ℤ) (X : Finset ℕ) : ℤ :=
+  ∑ x ∈ X, ∑ y ∈ X.filter (x < ·), f x y
 
 theorem OMA.solution : type_of% @Erdos1028.erdos_1028.variants.lower_bound := by
-  refine eventually_atTop.2 ⟨128, fun n hn => ?_⟩
+  refine eventually_atTop.2 ⟨26, fun n hn => ?_⟩
   have hne : {m : ℕ | ∃ f : ℕ → ℕ → ℤ, (∀ x y, f x y = 1 ∨ f x y = -1) ∧
       ∀ X ⊆ Icc 1 n, Erdos1028.imbalance f X ≤ (m : ℤ)}.Nonempty :=
     ⟨(Icc 1 n).powerset.sup fun X => (Erdos1028.imbalance (fun _ _ => 1) X).toNat,
       fun _ _ => 1, fun _ _ => Or.inl rfl, fun X hX => (Int.self_le_toNat _).trans
         (Nat.cast_le.2 (le_sup (f := fun X => (Erdos1028.imbalance (fun _ _ => 1) X).toNat) (mem_powerset.2 hX)))⟩
   obtain ⟨f, hf, hm⟩ := Nat.sInf_mem hne
-  have gpm (x y : ℕ) : g f x y = 1 ∨ g f x y = -1 := by unfold g; split_ifs <;> exact hf _ _
-  obtain ⟨F, B, hFA, hFc, hBA, hFB, hBc, hmono⟩ := mono hf 5 3 (Icc 1 n) (by rw [Nat.card_Icc]; omega)
-  obtain ⟨R, hRB, hRc⟩ := exists_subset_card_eq hBc
-  have hRI := hRB.trans hBA
-  set U := Icc 1 n \ R
-  set e : ℕ → ℤ := fun x => ∑ r ∈ R, g f x r
-  have hFU : F ⊆ U := fun x hx => mem_sdiff.2 ⟨hFA hx, fun hr => disjoint_left.1 hFB hx (hRB hr)⟩
-  obtain ⟨a, b, c, hab, hac, hbc, hRabc⟩ := card_eq_three.1 hRc
-  have hsR : |s f R| ≤ 3 := by
-    rw [hRabc, s_insert f (by simp [hab, hac]), s_insert f (by simp [hbc]),
-      show s f {c} = 0 by simp [s, filter_singleton], sum_singleton, sum_insert (by simp [hbc]), sum_singleton]
-    rcases gpm b c with h1 | h1 <;> rcases gpm a b with h2 | h2 <;> rcases gpm a c with h3 | h3 <;>
-      simp [h1, h2, h3]
-  have he1 (x : ℕ) : 1 ≤ |e x| := by
-    simp only [e, hRabc]
-    rw [sum_insert (by simp [hab, hac]), sum_insert (by simp [hbc]), sum_singleton]
-    rcases gpm x a with h1 | h1 <;> rcases gpm x b with h2 | h2 <;> rcases gpm x c with h3 | h3 <;>
-      (rw [h1, h2, h3]; norm_num)
-  have hF3 : ∑ x ∈ F, |e x| = 15 := by
-    have h3 : ∀ x ∈ F, |e x| = 3 := fun x hx => by
-      obtain ⟨σ, hσ, hxσ⟩ := hmono x hx
-      have heσ : e x = 3 * σ := by
-        simp only [e, sum_congr rfl fun r hr => hxσ r (hRB hr), sum_const, hRc]; ring
-      rw [heσ]; rcases hσ with rfl | rfl <;> norm_num
-    rw [sum_congr rfl h3, sum_const, hFc]; norm_num
-  have hsumU : (n : ℤ) + 7 ≤ ∑ x ∈ U, |e x| := by
-    have h1 : (U \ F).card + 5 + 3 = n := by
-      have hc1 := card_sdiff_add_card_eq_card hFU
-      have hc2 := card_sdiff_add_card_eq_card hRI
-      rw [Nat.card_Icc, hRc] at hc2; rw [hFc] at hc1; change (U \ F).card + 5 = U.card at hc1
-      change U.card + 3 = n + 1 - 1 at hc2; omega
-    have h2 : ((U \ F).card : ℤ) ≤ ∑ x ∈ U \ F, |e x| := by
-      simpa using sum_le_sum fun x (_ : x ∈ U \ F) => he1 x
-    rw [← sum_sdiff hFU, hF3]; omega
-  have bnd : ∀ T ⊆ U, |∑ x ∈ T, e x| ≤ 2 * (Erdos1028.H n : ℤ) + 3 := fun T hT => by
-    have hTI := hT.trans sdiff_subset
-    have hu := s_union f R T (disjoint_right.2 fun x hx hr => (mem_sdiff.1 (hT hx)).2 hr)
-    have h1 : |s f (R ∪ T)| ≤ Erdos1028.H n := hm _ (union_subset hRI hTI)
-    have h2 : |s f T| ≤ Erdos1028.H n := hm _ hTI
-    rw [show ∑ x ∈ T, e x = s f (R ∪ T) - s f R - s f T by linarith]
-    have := abs_sub (s f (R ∪ T) - s f R) (s f T); have := abs_sub (s f (R ∪ T)) (s f R); linarith
+  let W := Icc 1 (5 : ℕ)
+  let U := Icc 6 n
+  have col (x : ℕ) : ∃ R ∈ W.powersetCard 3, |∑ y ∈ R, f y x| = 3 := by
+    obtain ⟨z, hz, h⟩ := exists_lt_card_fiber_of_mul_lt_card_of_maps_to
+      (s := W) (t := {(1:ℤ), -1}) (f := fun y => f y x) (n := 2)
+      (fun y _ => by simpa using hf y x) (by decide)
+    obtain ⟨R, hR, hc⟩ := exists_subset_card_eq h
+    refine ⟨R, mem_powersetCard.2 ⟨hR.trans (filter_subset ..), hc⟩, ?_⟩
+    rw [sum_congr rfl fun y hy => (mem_filter.1 (hR hy)).2, sum_const, hc]
+    simp at hz
+    rcases hz with rfl | rfl <;> norm_num
+  choose C hC hc using col
+  obtain ⟨R, hR, hF⟩ := exists_lt_card_fiber_of_mul_lt_card_of_maps_to
+    (s := U) (n := 2) (fun x _ => hC x) (by
+      rw [card_powersetCard, show W.card = 5 by decide, show Nat.choose 5 3 = 10 by decide]
+      simp [U]; omega)
+  obtain ⟨hRW, hr⟩ := mem_powersetCard.1 hR
+  let e (x : ℕ) := ∑ r ∈ R, f r x
+  have low : (n : ℤ) ≤ ∑ x ∈ U, |e x| := by
+    have H (x : ℕ) (_ : x ∈ U) : (1:ℤ) + (if C x = R then 2 else 0) ≤ |e x| := by
+      split
+      · next h => simpa [e, h] using (hc x).ge
+      · obtain ⟨a, b, c, hab, hac, hbc, he⟩ := card_eq_three.1 hr
+        simp only [e, he, sum_insert (by simp [hab, hac] : a ∉ ({b,c} : Finset ℕ)),
+          sum_insert (by simp [hbc] : b ∉ ({c} : Finset ℕ)), sum_singleton]
+        rw [abs_eq_max_neg]
+        have := hf a x
+        have := hf b x
+        have := hf c x
+        omega
+    have hh := sum_le_sum H
+    rw [sum_add_distrib, ← sum_filter, sum_const, sum_const] at hh
+    simp [U] at hF hh ⊢
+    omega
+  have bnd (T : Finset ℕ) (hT : T ⊆ U) :
+      |s f R + ∑ x ∈ T, e x| ≤ 2 * (Erdos1028.H n : ℤ) := by
+    have hlt : ∀ a ∈ R, ∀ b ∈ T, a < b := fun a ha b hb =>
+      lt_of_le_of_lt (mem_Icc.1 (hRW ha)).2 (mem_Icc.1 (hT hb)).1
+    have hd : Disjoint R T := disjoint_left.2 fun x h g => (hlt x h x g).false
+    have hu : s f (R ∪ T) = s f R + (∑ x ∈ T, e x) + s f T := by
+      unfold e s
+      rw [sum_union hd, sum_comm (s := T) (t := R), ← sum_add_distrib]
+      congr 1
+      · apply sum_congr rfl
+        intro a ha
+        rw [filter_union, filter_true_of_mem (hlt a ha), sum_union (hd.mono_left (filter_subset ..))]
+      · apply sum_congr rfl
+        intro b hb
+        rw [filter_union, filter_false_of_mem (fun a ha => (hlt a ha b hb).not_gt), empty_union]
+    have ht : T ⊆ Icc 1 n := hT.trans (Icc_subset_Icc (by decide) le_rfl)
+    rw [← add_sub_cancel_right (s f R + ∑ x ∈ T, e x) (s f T), ← hu]
+    refine (abs_sub ..).trans ?_
+    rw [two_mul]
+    exact add_le_add (hm _ (union_subset (hRW.trans (Icc_subset_Icc le_rfl (by omega))) ht)) (hm _ ht)
   have hsplit : ∑ x ∈ U, |e x| = ∑ x ∈ U.filter (0 < e ·), e x - ∑ x ∈ U.filter (¬ 0 < e ·), e x := by
     rw [← sum_filter_add_sum_filter_not U (0 < e ·), sub_eq_add_neg, ← sum_neg_distrib]
     congr 1

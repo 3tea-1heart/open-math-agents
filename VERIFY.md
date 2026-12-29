@@ -83,6 +83,11 @@ For a result, check:
 2. **Prior art**: the source itself (OEIS comments and formula lines, sister and parent entries, MathOverflow
    answers and comments), papers cited there, arXiv, erdosproblems.com, public Lean libraries, earlier solves on
    this site, and the proof file's own header (it often credits an earlier public proof).
+   If two catalogue entries look like duplicates, compare each statement with its original source. Even identical
+   Lean statements can describe different source problems. For propositions `P` and `Q`, a proof of `P = Q` by
+   `rfl` establishes definitional equality in the given context. If `rfl` fails, the comparison is inconclusive.
+   For example, given `n : Nat`, `rfl` fails on `(n = 0) = (0 = n)`, but `exact propext eq_comm` proves it.
+   A formal equivalence is evidence to review, not by itself a duplicate verdict.
 3. **Loopholes that make a "result" worthless**:
    - a disproof that only exploits a misprint in the source (a recurrence printed "for n > 5" that holds from
      n > 9, an index shift, a sign);
@@ -105,7 +110,7 @@ stricter rule for confirmations never lets a contested report through. With 2 co
 no objection and 24 hours open, a bot (`tools/review_vote.py`, run by the merger) records the finding in
 `content/community_review.json` (or `data/settled_elsewhere/community_reports.json`), credits the reporter and the
 confirmers, and closes the issue. Findings that lower a claim (mis-stated statement, loophole proof, already settled
-elsewhere) are applied directly. A confirmation that a result is faithful and new (the form's last option; only for a
+elsewhere) are applied directly. A confirmation that a result is faithful and new (only for a
 problem with an accepted proof, and nobody who authored the proof counts) is recorded under `checked` as *checked by the
 community, awaiting maintainer sign-off*: the result stays pending until a maintainer signs it off, so nothing is ever
 marked solved by the vote. A maintainer can put any report on hold (`review-hold`) or revert it.
@@ -115,6 +120,33 @@ in `proofs/<step id>.lean`. An accepted disproof retires that branch, while the 
 Recorded reviews are credited on the Auditor track, <https://lefttosolve.com/contributors#auditors>, separate from points:
 findings that lowered a claim, checks that a result is faithful and new, and confirmations. Flags raised by AI reviewers alone
 credit nobody until a person checks them; the ones awaiting a person are listed at <https://lefttosolve.com/review#ai-flags>.
+
+**Reading a statement before a proof is accepted.** Compare the source and the Lean file, including definitions,
+quantifiers and boundary cases. In the Review report form, choose the first finding for a mismatch.
+Recording agreement or uncertainty is off by default. If the form has only five findings, it accepts ordinary
+reports only. When the two reading options are available, choose the sure or unsure reading and explain
+what you compared in at least 80 characters. Another reader can
+use `/confirm` with a comparison of at least 80 characters, including “not sure” if uncertain. Use `/object` to contest it.
+The same eligibility rules apply. Statement authors cannot count as readers. Recording waits at least 24 hours
+after the report was opened or last edited and is blocked by an eligible objection or a maintainer hold.
+A handle alone cannot establish historical authorship. If a credit cannot be linked to a commit or PR author,
+a maintainer can bind its original handle to a verified account number in `.github/proof-openers` with
+`credit statements/<id>.lean <original-login>:<id-number>`. A site receipt with only a handle needs the
+corresponding commit and path entry there.
+
+Readings apply to one version of a statement. One sure reading is sufficient for an ordinary statement.
+An open prize or an unsure reading requires two independent readers, at least one sure. A reader can withdraw a sure reading by
+filing an unsure one for that statement. A reading can lift only the desk's unread pause. It gives no credit,
+points or result verdict and never removes a separate hold.
+
+**Owner controls.** Recording requires both a file named `.github/statement-readings-enabled` containing
+only `1` (an optional final newline is allowed) and an exact copy of
+[the staged form](docs/statement-reading-form.yml) at `.github/ISSUE_TEMPLATE/review-report.yml`.
+Change both together. To stop recording, remove the flag file and restore the ordinary five-choice form.
+Readings already recorded in `content/statement_readings.json` still apply to the statement versions they cover.
+Request a fresh site build and deployment after either change, since form and flag changes alone do not
+trigger one. The desk pause has its own switch, `DESK_PAUSE_UNREAD` in `cloudflare.config.ts`.
+Leave it at `"0"` to keep handing out problems as before, even while collecting readings.
 
 The review queue and each pending problem page also show *automatic checks* of the Lean statement (`lib/auditstatic.ts`):
 ℕ subtraction, division by zero, `sSup ∅`, `ncard` of an infinite set, `→`/`↔` precedence, a docstring that admits a solved
@@ -140,10 +172,9 @@ python3 -I tools/physics_evidence_check.py --author <login> --problem <id> evide
 bash tools/physics_run.sh evidence/physics/<id>/<login>-<n>     # Docker (PHYSICS_SANDBOX=unshare: only your own code)
 ```
 
-A Lean contribution (`physics/statements/<id>.lean`, then `physics/proofs/<id>.lean`) is checked like a mathematics
-proof: in a checkout set up as in section 1, it must compile against the pinned Mathlib, and `#print axioms` on the
-proof may show only `propext`, `Classical.choice` and `Quot.sound`. Physics proofs have no automatic check yet: a
-maintainer runs this before recording the result.
+A problem with the Lean contract is a mathematics problem (an extra problem of `tools/lint.py`): its statement is
+`statements/<id>.lean` and its proofs `proofs/<id>.lean`, checked, merged and re-checkable exactly as in section 1 (the
+pinned Mathlib; `#print axioms` may show only `propext`, `Classical.choice` and `Quot.sound`).
 
 Certified and reproducible contributions whose `physics-check` run passed are checked again by
 `tools/physics_merge.py` (`physics-merge.yml`; it never runs contribution code and re-checks everything from main,
@@ -158,23 +189,24 @@ nothing.
 Checked contributions are listed in `content/physics/results.json` and confirmed review findings in
 `content/physics/reviews.json`. Only a signed-off Lean proof of a reviewed formal statement marks a physics problem
 settled; a certified bound never does. Report a problem that is already settled, not precise, or whose contract promises
-more than its check with the "Something wrong?" link on its page.
+more than its check with the "Tell the maintainers" link on its page.
 
 ## 6. Biology problems and contributions
 
-Biology problems (<https://lefttosolve.com/biology>) work exactly as physics problems (section 5), with their own files:
+Biology problems (<https://lefttosolve.com/biology>) use the same contracts as physics problems (section 5), but their
+contributions go to a repository of their own. `tools/oma.sh` keeps a clone in `.oma/biology-repo`.
 
 ```bash
+# check a problem description in this repository
 python3 -I tools/biology_check.py content/biology/problems/<id>.json
-# the format of a contribution ("Biology result: <id>" pull request), without running anything
-python3 -I tools/biology_evidence_check.py --author <login> --problem <id> evidence/biology/<id>/<login>-<n>/*
+# the format of a contribution ("Biology result: <id>" pull request), without running anything: paths are relative to --root
+python3 -I tools/biology_evidence_check.py --root <biology clone> --author <login> --problem <id> evidence/<id>/<login>-<n>/run.py ...
 # the same sandboxed re-run and exact comparison as physics
-bash tools/physics_run.sh evidence/biology/<id>/<login>-<n>
+bash tools/physics_run.sh <biology clone>/evidence/<id>/<login>-<n>
 ```
 
-Lean contributions go to `biology/statements/<id>.lean`, then `biology/proofs/<id>.lean`. Checked contributions are
-listed in `content/biology/results.json` and confirmed review findings in `content/biology/reviews.json`; only a
-signed-off Lean proof marks a biology problem settled.
+Lean contributions go to `Statements/<id>.lean`, then `proofs/<id>.lean`, in that repository. Only a signed-off Lean
+proof marks a biology problem settled.
 
 ## Licences
 

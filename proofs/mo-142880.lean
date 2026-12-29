@@ -1,5 +1,11 @@
 import OMAStatements.S_mo_142880
-import Mathlib
+import Mathlib.Probability.Independence.Integration
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.GCongr
 
 /-!
 The two maximizing locations have upper and lower signed tails of order
@@ -9,19 +15,26 @@ The tail comparison gives an additive shift with multiplier one.
 -/
 
 namespace N0
+open MeasureTheory ProbabilityTheory Set Real ENNReal
+open scoped ENNReal NNReal
+open ENNReal (ofReal toReal)
+open OMA.S_mo_142880 (height)
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+  {B C : ℝ≥0 → Ω → ℝ}
+section
+open Finset
 
-open Real Finset
 
 lemma Q187 (n : ℕ) :
-    (Real.sqrt ((n : ℝ) + 1))⁻¹ ≤ 2 * (Real.sqrt ((n : ℝ) + 1) - Real.sqrt (n : ℝ)) := by
-  have h₁ : 0 < Real.sqrt ((n : ℝ) + 1) := Real.sqrt_pos.2 (by positivity)
+    (sqrt ((n : ℝ) + 1))⁻¹ ≤ 2 * (sqrt ((n : ℝ) + 1) - sqrt (n : ℝ)) := by
+  have h₁ : 0 < sqrt ((n : ℝ) + 1) := sqrt_pos.2 (by positivity)
   rw [← one_div, div_le_iff₀ h₁]
-  have h₂ := Real.sq_sqrt (show (0 : ℝ) ≤ n by positivity)
-  have h₃ := Real.sq_sqrt (show (0 : ℝ) ≤ (n : ℝ) + 1 by positivity)
-  nlinarith [sq_nonneg (Real.sqrt ((n : ℝ) + 1) - Real.sqrt (n : ℝ))]
+  have h₂ := sq_sqrt (show (0 : ℝ) ≤ n by positivity)
+  have h₃ := sq_sqrt (show (0 : ℝ) ≤ (n : ℝ) + 1 by positivity)
+  nlinarith [sq_nonneg (sqrt ((n : ℝ) + 1) - sqrt (n : ℝ))]
 
 lemma Q178 (n : ℕ) :
-    (∑ k ∈ range n, (Real.sqrt ((k : ℝ) + 1))⁻¹) ≤ 2 * Real.sqrt (n : ℝ) := by
+    (∑ k ∈ range n, (sqrt ((k : ℝ) + 1))⁻¹) ≤ 2 * sqrt (n : ℝ) := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -31,7 +44,7 @@ lemma Q178 (n : ℕ) :
 lemma Q145 {a : ℕ → ℝ}
     (hpos : ∀ n, 0 ≤ a n) (hmono : Antitone a)
     (hconv : ∀ n, (∑ k ∈ range (n + 1), a k * a (n - k)) = 1) (n : ℕ) :
-    a n ≤ (Real.sqrt ((n : ℝ) + 1))⁻¹ := by
+    a n ≤ (sqrt ((n : ℝ) + 1))⁻¹ := by
   have hsum : ((n : ℝ) + 1) * a n ^ 2 ≤ 1 := calc
     _ = ∑ _k ∈ range (n + 1), a n ^ 2 := by simp
     _ ≤ ∑ k ∈ range (n + 1), a k * a (n - k) := by
@@ -40,17 +53,17 @@ lemma Q145 {a : ℕ → ℝ}
       exact mul_le_mul (hmono (by simpa using mem_range.mp hk))
         (hmono (Nat.sub_le ..)) (hpos n) (hpos k)
     _ = _ := hconv n
-  have hroot : 0 < Real.sqrt ((n : ℝ) + 1) := Real.sqrt_pos.2 (by positivity)
-  have hsquare : (a n * Real.sqrt ((n : ℝ) + 1)) ^ 2 ≤ 1 := by
-    rw [mul_pow, Real.sq_sqrt (by positivity), mul_comm]
+  have hroot : 0 < sqrt ((n : ℝ) + 1) := sqrt_pos.2 (by positivity)
+  have hsquare : (a n * sqrt ((n : ℝ) + 1)) ^ 2 ≤ 1 := by
+    rw [mul_pow, sq_sqrt (by positivity), mul_comm]
     exact hsum
   rw [← one_div, le_div_iff₀ hroot]
-  nlinarith [sq_nonneg (a n * Real.sqrt ((n : ℝ) + 1) - 1)]
+  nlinarith [sq_nonneg (a n * sqrt ((n : ℝ) + 1) - 1)]
 
 lemma Q185 {a : ℕ → ℝ}
     (hpos : ∀ n, 0 ≤ a n) (hmono : Antitone a)
     (hconv : ∀ n, (∑ k ∈ range (n + 1), a k * a (n - k)) = 1) (n : ℕ) :
-    (6 * Real.sqrt ((n : ℝ) + 1))⁻¹ ≤ a n := by
+    (6 * sqrt ((n : ℝ) + 1))⁻¹ ≤ a n := by
   have hbound (k : ℕ) : a k * a (2 * n - k) ≤ a n * (a k + a (2 * n - k)) := by
     rcases le_or_gt n k with h | h
     · exact (mul_le_mul_of_nonneg_right (hmono h) (hpos _)).trans
@@ -67,31 +80,23 @@ lemma Q185 {a : ℕ → ℝ}
       simp at hreflect
       rw [← mul_sum, sum_add_distrib, hreflect]
       ring
-  have hsum' : (∑ k ∈ range (2 * n + 1), a k) ≤ 2 * Real.sqrt ((2 * n + 1 : ℕ) : ℝ) :=
+  have hsum' : (∑ k ∈ range (2 * n + 1), a k) ≤ 2 * sqrt ((2 * n + 1 : ℕ) : ℝ) :=
     (sum_le_sum fun k _ => Q145 hpos hmono hconv k).trans (Q178 _)
-  have hroot : Real.sqrt ((2 * n + 1 : ℕ) : ℝ) ≤ (3 / 2) * Real.sqrt ((n : ℝ) + 1) := by
-    rw [Real.sqrt_le_iff]
+  have hroot : sqrt ((2 * n + 1 : ℕ) : ℝ) ≤ (3 / 2) * sqrt ((n : ℝ) + 1) := by
+    rw [sqrt_le_iff]
     · constructor
       · positivity
-      · rw [mul_pow, Real.sq_sqrt (by positivity)]
+      · rw [mul_pow, sq_sqrt (by positivity)]
         push_cast
         linarith
-  have hh : 1 ≤ 2 * a n * (2 * ((3 / 2) * Real.sqrt ((n : ℝ) + 1))) :=
+  have hh : 1 ≤ 2 * a n * (2 * ((3 / 2) * sqrt ((n : ℝ) + 1))) :=
     hsum.trans (mul_le_mul_of_nonneg_left
       (hsum'.trans (mul_le_mul_of_nonneg_left hroot (by norm_num))) (by nlinarith [hpos n]))
-  rw [← one_div, div_le_iff₀ (by positivity : 0 < 6 * Real.sqrt ((n : ℝ) + 1))]
+  rw [← one_div, div_le_iff₀ (by positivity : 0 < 6 * sqrt ((n : ℝ) + 1))]
   nlinarith only [hh]
 
-end N0
 
-
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set
-open scoped NNReal ENNReal
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
+end
 
 /-- Reverse the increments up to a fixed time and retain the subsequent increments. -/
 noncomputable def Q12 (B : ℝ≥0 → Ω → ℝ) (k t : ℝ≥0) (ω : Ω) : ℝ :=
@@ -146,20 +151,12 @@ lemma Q68 {C : ℝ≥0 → Ω → ℝ}
     P (survives B n barrier) = BrownianReal.projectiveFamily I A := (hB.hasLaw I).measure_eq hA
     _ = P (survives C n barrier) := ((hC.hasLaw I).measure_eq hA).symm
 
-end N0
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set
-open scoped NNReal ENNReal
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
 
 noncomputable def Q1 (B : ℝ≥0 → Ω → ℝ) (P : Measure Ω) (n : ℕ) (y : ℝ) : ℝ :=
   P.real (survives B n y)
 
 lemma Q15 (n : ℕ) (y : ℝ) :
-    0 ≤ Q1 B P n y := ENNReal.toReal_nonneg
+    0 ≤ Q1 B P n y := toReal_nonneg
 
 lemma Q58 (y : ℝ) : Antitone (fun n => Q1 B P n y) := by
   intro m n h
@@ -194,10 +191,10 @@ lemma Q146 (hB : IsPreBrownianReal B P) {s t : ℝ≥0} (hst : s ≠ t) :
 def Q11 (B : ℝ≥0 → Ω → ℝ) (k t : ℝ≥0) (ω : Ω) : ℝ :=
   B (k + t) ω - B k ω
 
-def Q3 (B : ℝ≥0 → Ω → ℝ) (k : ℝ≥0) (ω : Ω) (t : Set.Iic k) : ℝ :=
+def Q3 (B : ℝ≥0 → Ω → ℝ) (k : ℝ≥0) (ω : Ω) (t : Iic k) : ℝ :=
   B t.val ω
 
-def Q167 (k : ℕ) : Set (Set.Iic (k : ℝ≥0) → ℝ) :=
+def Q167 (k : ℕ) : Set (Iic (k : ℝ≥0) → ℝ) :=
   {f | ∀ j : Fin (k + 1),
     f ⟨(k : ℝ≥0) - (j.val : ℝ≥0), mem_Iic.mpr tsub_le_self⟩ ≤ f ⟨k, mem_Iic.mpr le_rfl⟩}
 
@@ -205,7 +202,7 @@ def Q136 (m : ℕ) : Set (ℝ≥0 → ℝ) :=
   {f | ∀ j : Fin (m + 1), f (j.val : ℝ≥0) ≤ 0}
 
 lemma Q190 (k : ℕ) : MeasurableSet (Q167 k) := by
-  rw [show Q167 k = ⋂ j : Fin (k + 1), {f : Set.Iic (k : ℝ≥0) → ℝ |
+  rw [show Q167 k = ⋂ j : Fin (k + 1), {f : Iic (k : ℝ≥0) → ℝ |
       f ⟨(k : ℝ≥0) - (j.val : ℝ≥0), mem_Iic.mpr tsub_le_self⟩ ≤ f ⟨k, mem_Iic.mpr le_rfl⟩} by
       ext f; simp [Q167]]
   exact MeasurableSet.iInter fun j => measurableSet_le (measurable_pi_apply _) (measurable_pi_apply _)
@@ -301,16 +298,10 @@ lemma Q47 (hB : IsPreBrownianReal B P) (n : ℕ) :
   have hsum : ∑ k : Fin (n + 1), P (Q69 B k) = 1 := by
     simpa only [tsum_fintype, hunion, measure_univ] using
       (measure_iUnion₀ hdisj (Q128 hB)).symm
-  have hsumR := congrArg ENNReal.toReal hsum
-  rw [ENNReal.toReal_sum (fun k _ => measure_ne_top P _), ENNReal.toReal_one] at hsumR
+  have hsumR := congrArg toReal hsum
+  rw [toReal_sum (fun k _ => measure_ne_top P _), toReal_one] at hsumR
   rw [← Fin.sum_univ_eq_sum_range]
-  simpa only [Q168 hB, ENNReal.toReal_mul, Q1, measureReal_def] using hsumR
-
-end N0
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set
-open scoped NNReal ENNReal
+  simpa only [Q168 hB, toReal_mul, Q1, measureReal_def] using hsumR
 
 lemma Q142 {U : Type*} [MeasurableSpace U]
     (μ : Measure U) [IsProbabilityMeasure μ] (ν : Measure ℝ) [IsProbabilityMeasure ν]
@@ -339,8 +330,6 @@ lemma Q142 {U : Type*} [MeasurableSpace U]
       _ ≤ 1 * ν (Ici y) := by gcongr; exact prob_le_one
       _ = _ := one_mul _
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
 
 noncomputable def Q20 {m : ℕ} (j : Fin (m + 1)) : ℝ := (j.val : ℝ) / m
 
@@ -423,19 +412,11 @@ lemma Q98 (hB : IsPreBrownianReal B P) {m : ℕ} (hm : 0 < m) (y : ℝ) :
     Measure.map_apply_of_aemeasurable hX measurableSet_Ici
   simpa only [hA, hI, hTail] using Q142 (P.map V) (P.map X) A hMeas hMono y
 
-end N0
-namespace N0
 
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
-
-def Q97 {n : ℕ} (i : Fin (n + 1)) : Set.Iic (n : ℝ≥0) :=
+def Q97 {n : ℕ} (i : Fin (n + 1)) : Iic (n : ℝ≥0) :=
   ⟨(i.val : ℝ≥0), mem_Iic.mpr (by exact_mod_cast (show i.val ≤ n by omega))⟩
 
-def Q139 (m : ℕ) (y : ℝ) : Set (Set.Iic (m : ℝ≥0) → ℝ) :=
+def Q139 (m : ℕ) (y : ℝ) : Set (Iic (m : ℝ≥0) → ℝ) :=
   {f | (∀ j : Fin (m + 1), 0 ≤ f (Q97 j)) ∧ y ≤ f ⟨m, mem_Iic.mpr le_rfl⟩}
 
 def Q76 (n : ℕ) (y : ℝ) : Set (ℝ≥0 → ℝ) :=
@@ -443,8 +424,8 @@ def Q76 (n : ℕ) (y : ℝ) : Set (ℝ≥0 → ℝ) :=
 
 lemma Q191 (m : ℕ) (y : ℝ) : MeasurableSet (Q139 m y) := by
   rw [show Q139 m y =
-    (⋂ j : Fin (m + 1), {f : Set.Iic (m : ℝ≥0) → ℝ | 0 ≤ f (Q97 j)}) ∩
-      {f : Set.Iic (m : ℝ≥0) → ℝ | y ≤ f ⟨m, mem_Iic.mpr le_rfl⟩} by ext f; simp [Q139]]
+    (⋂ j : Fin (m + 1), {f : Iic (m : ℝ≥0) → ℝ | 0 ≤ f (Q97 j)}) ∩
+      {f : Iic (m : ℝ≥0) → ℝ | y ≤ f ⟨m, mem_Iic.mpr le_rfl⟩} by ext f; simp [Q139]]
   exact (MeasurableSet.iInter fun j => measurableSet_le measurable_const (measurable_pi_apply _)).inter
     (measurableSet_le measurable_const (measurable_pi_apply _))
 
@@ -496,9 +477,9 @@ lemma Q27 : 0 < Q4 := by
   have hne : (gaussianReal 0 1) (Ici 1) ≠ 0 := by
     intro h
     have hvol := (gaussianReal_absolutelyContinuous' 0 (one_ne_zero : (1 : ℝ≥0) ≠ 0)) h
-    rw [Real.volume_Ici] at hvol
-    exact ENNReal.top_ne_zero hvol
-  exact ENNReal.toReal_pos hne (measure_ne_top _ _)
+    rw [volume_Ici] at hvol
+    exact top_ne_zero hvol
+  exact toReal_pos hne (measure_ne_top _ _)
 
 lemma Q99 (hB : IsPreBrownianReal B P) {r : ℕ} (hr : 0 < r)
     {y : ℝ} (hy : y ≤ r) :
@@ -506,34 +487,34 @@ lemma Q99 (hB : IsPreBrownianReal B P) {r : ℕ} (hr : 0 < r)
   let m : ℝ≥0 := ((r ^ 2 : ℕ) : ℝ≥0)
   have hm : m ≠ 0 := by push_cast [m]; positivity
   have hrR : (0 : ℝ) < r := by exact_mod_cast hr
-  have hsqrt : Real.sqrt (m : ℝ) = (r : ℝ) := by
+  have hsqrt : sqrt (m : ℝ) = (r : ℝ) := by
     push_cast [m]
-    exact Real.sqrt_sq hrR.le
+    exact sqrt_sq hrR.le
   have hScale := ((hB.smul hm).hasLaw_eval 1).measureReal_eq
     (p := fun x : ℝ => (1 : ℝ) ≤ x) measurableSet_Ici
   calc
     Q4 =
-        P.real {ω | (1 : ℝ) ≤ (Real.sqrt (m : ℝ))⁻¹ * B (m * 1) ω} := hScale.symm
+        P.real {ω | (1 : ℝ) ≤ (sqrt (m : ℝ))⁻¹ * B (m * 1) ω} := hScale.symm
     _ ≤ _ := by
       apply measureReal_mono _ (measure_ne_top P _)
       intro ω hω
-      change (1 : ℝ) ≤ (Real.sqrt (m : ℝ))⁻¹ * B (m * 1) ω at hω
+      change (1 : ℝ) ≤ (sqrt (m : ℝ))⁻¹ * B (m * 1) ω at hω
       rw [mul_one, hsqrt, inv_mul_eq_div, le_div_iff₀ hrR, one_mul] at hω
       exact hy.trans hω
 
 lemma Q94 (hB : IsPreBrownianReal B P) (n : ℕ) :
-    Q1 B P n 0 ≤ (Real.sqrt ((n : ℝ) + 1))⁻¹ :=
+    Q1 B P n 0 ≤ (sqrt ((n : ℝ) + 1))⁻¹ :=
   Q145 (fun m => Q15 m 0) (Q58 0)
     (Q47 hB) n
 
 lemma Q95 (hB : IsPreBrownianReal B P) (n : ℕ) :
-    (6 * Real.sqrt ((n : ℝ) + 1))⁻¹ ≤ Q1 B P n 0 :=
+    (6 * sqrt ((n : ℝ) + 1))⁻¹ ≤ Q1 B P n 0 :=
   Q185 (fun m => Q15 m 0) (Q58 0)
     (Q47 hB) n
 
 lemma Q37 (hB : IsPreBrownianReal B P) (n : ℕ)
     {y : ℝ} (hy : 0 ≤ y) :
-    Q1 B P n y ≤ (18 / Q4) * (1 + y) / Real.sqrt ((n : ℝ) + 1) := by
+    Q1 B P n y ≤ (18 / Q4) * (1 + y) / sqrt ((n : ℝ) + 1) := by
   let r := ⌈y⌉₊ + 1
   let m := r ^ 2
   have hr : 0 < r := by omega
@@ -546,28 +527,28 @@ lemma Q37 (hB : IsPreBrownianReal B P) (n : ℕ)
     have h := Nat.ceil_lt_add_one hy
     push_cast [r]
     linarith
-  let u := Real.sqrt ((n : ℝ) + 1)
-  let v := Real.sqrt ((m : ℝ) + 1)
-  have hu : 0 < u := Real.sqrt_pos.2 (by positivity)
-  have hv : 0 < v := Real.sqrt_pos.2 (by positivity)
+  let u := sqrt ((n : ℝ) + 1)
+  let v := sqrt ((m : ℝ) + 1)
+  have hu : 0 < u := sqrt_pos.2 (by positivity)
+  have hv : 0 < v := sqrt_pos.2 (by positivity)
   have hvs : v ≤ 3 * (1 + y) := by
     have hvr : v ≤ (r : ℝ) + 1 := by
-      change Real.sqrt ((m : ℝ) + 1) ≤ (r : ℝ) + 1
-      rw [Real.sqrt_le_iff]
+      change sqrt ((m : ℝ) + 1) ≤ (r : ℝ) + 1
+      rw [sqrt_le_iff]
       constructor
       · positivity
       · push_cast [m]
         nlinarith [Nat.cast_nonneg (α := ℝ) r]
     linarith
-  have hsqrt : u ≤ Real.sqrt (((m + n : ℕ) : ℝ) + 1) := by
-    refine Real.sqrt_le_sqrt ?_
+  have hsqrt : u ≤ sqrt (((m + n : ℕ) : ℝ) + 1) := by
+    refine sqrt_le_sqrt ?_
     push_cast
     linarith [Nat.cast_nonneg (α := ℝ) m]
   have hs : Q1 B P m 0 *
       (P.real {ω | y ≤ B (m : ℝ≥0) ω}) * Q1 B P n y ≤
       Q1 B P (m + n) 0 := by
-    simpa only [Q1, measureReal_def, ENNReal.toReal_mul] using
-      ENNReal.toReal_mono (measure_ne_top P _) (Q148 hB hm n y)
+    simpa only [Q1, measureReal_def, toReal_mul] using
+      toReal_mono (measure_ne_top P _) (Q148 hB hm n y)
   have hlow := mul_le_mul (Q95 hB m)
     (Q99 hB hr hyr) Q27.le
     (Q15 (P := P) (B := B) m 0)
@@ -595,27 +576,20 @@ lemma Q37 (hB : IsPreBrownianReal B P) (n : ℕ)
     _ ≤ 6 * v := by linarith only [hmul]
     _ ≤ _ := by linarith only [hvs]
 
-end N0
-
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
 lemma Q180 {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
-    gaussianPDFReal 0 v x ≤ (Real.sqrt (v : ℝ))⁻¹ := by
+    gaussianPDFReal 0 v x ≤ (sqrt (v : ℝ))⁻¹ := by
   have hvR : (0 : ℝ) < v := by exact_mod_cast (pos_iff_ne_zero.mpr hv)
-  have hπ : (1 : ℝ) ≤ 2 * Real.pi := by linarith [Real.pi_gt_three]
-  have harg : (v : ℝ) ≤ 2 * Real.pi * v := by
+  have hπ : (1 : ℝ) ≤ 2 * π := by linarith [pi_gt_three]
+  have harg : (v : ℝ) ≤ 2 * π * v := by
     simpa only [one_mul] using mul_le_mul_of_nonneg_right hπ hvR.le
-  have hroot := Real.sqrt_le_sqrt harg
-  have hrootPos := Real.sqrt_pos.2 hvR
-  have hExp : Real.exp (-((x - 0) ^ 2) / (2 * (v : ℝ))) ≤ 1 := by
-    rw [Real.exp_le_one_iff]
+  have hroot := sqrt_le_sqrt harg
+  have hrootPos := sqrt_pos.2 hvR
+  have hExp : exp (-((x - 0) ^ 2) / (2 * (v : ℝ))) ≤ 1 := by
+    rw [exp_le_one_iff]
     exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) (by positivity)
   unfold gaussianPDFReal
   calc
-    _ ≤ (Real.sqrt (2 * Real.pi * v))⁻¹ * 1 :=
+    _ ≤ (sqrt (2 * π * v))⁻¹ * 1 :=
       mul_le_mul_of_nonneg_left hExp (by positivity)
     _ ≤ _ := by
       rw [mul_one]
@@ -623,7 +597,7 @@ lemma Q180 {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
 
 /-- No interval of length one contains more Gaussian mass than its maximal density bound. -/
 lemma Q77 {v : ℝ≥0} (hv : v ≠ 0) (c : ℝ) :
-    (gaussianReal 0 v).real (Icc c (c + 1)) ≤ (Real.sqrt (v : ℝ))⁻¹ := by
+    (gaussianReal 0 v).real (Icc c (c + 1)) ≤ (sqrt (v : ℝ))⁻¹ := by
   let I := Icc c (c + 1)
   letI : IsFiniteMeasure (volume.restrict I) := ⟨by
     simpa [I] using (isCompact_Icc.measure_lt_top (μ := (volume : Measure ℝ)))⟩
@@ -632,27 +606,21 @@ lemma Q77 {v : ℝ≥0} (hv : v ≠ 0) (c : ℝ) :
   have hNonneg : 0 ≤ ∫ x in I, gaussianPDFReal 0 v x :=
     integral_nonneg fun x => gaussianPDFReal_nonneg 0 v x
   change ((gaussianReal 0 v) I).toReal ≤ _
-  rw [gaussianReal_apply_eq_integral _ hv I, ENNReal.toReal_ofReal hNonneg]
+  rw [gaussianReal_apply_eq_integral _ hv I, toReal_ofReal hNonneg]
   calc
-    _ ≤ ∫ x in I, (Real.sqrt (v : ℝ))⁻¹ :=
+    _ ≤ ∫ x in I, (sqrt (v : ℝ))⁻¹ :=
       integral_mono hInt (integrable_const _) (Q180 hv)
     _ = _ := by
       rw [setIntegral_const]
-      change (volume (Icc c (c + 1))).toReal • (Real.sqrt (v : ℝ))⁻¹ = _
-      rw [Real.volume_Icc, show c + 1 - c = 1 by ring]
+      change (volume (Icc c (c + 1))).toReal • (sqrt (v : ℝ))⁻¹ = _
+      rw [volume_Icc, show c + 1 - c = 1 by ring]
       simp
 
 lemma Q55 {v : ℝ≥0} (hv : v ≠ 0) (c : ℝ) :
-    gaussianReal 0 v (Icc c (c + 1)) ≤ ENNReal.ofReal (Real.sqrt (v : ℝ))⁻¹ := by
-  apply (ENNReal.toReal_le_toReal (measure_ne_top _ _) ENNReal.ofReal_ne_top).1
-  rw [ENNReal.toReal_ofReal (by positivity)]
+    gaussianReal 0 v (Icc c (c + 1)) ≤ ofReal (sqrt (v : ℝ))⁻¹ := by
+  apply (toReal_le_toReal (measure_ne_top _ _) ofReal_ne_top).1
+  rw [toReal_ofReal (by positivity)]
   exact Q77 hv c
-
-end N0
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal NNReal
 
 variable {U V : Type*} [MeasurableSpace U] [MeasurableSpace V]
 
@@ -682,8 +650,8 @@ lemma Q181 (μ : Measure U) [IsProbabilityMeasure μ] (ν : Measure V)
     (v : ℝ≥0) (hv : v ≠ 0) {A : Set U} {C : Set V} (hA : MeasurableSet A) (hC : MeasurableSet C)
     {f : U → ℝ} {g : V → ℝ} (hf : Measurable f) (hg : Measurable g) (y : ℝ) :
     (ν.prod (μ.prod (gaussianReal 0 v))) (Q41 A C f g y) ≤
-      ENNReal.ofReal (Real.sqrt (v : ℝ))⁻¹ * μ A * ν C := by
-  let δ := ENNReal.ofReal (Real.sqrt (v : ℝ))⁻¹
+      ofReal (sqrt (v : ℝ))⁻¹ * μ A * ν C := by
+  let δ := ofReal (sqrt (v : ℝ))⁻¹
   apply Q86 _ _ hC (Q124 hA hC hf hg y) (δ * μ A)
   intro z
   by_cases hz : z ∈ C
@@ -710,14 +678,6 @@ lemma Q181 (μ : Measure U) [IsProbabilityMeasure μ] (ν : Measure V)
     · simp [hu]
   · simp [Q41, hz]
 
-end N0
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
 
 def Q8 (B : ℝ≥0 → Ω → ℝ) (n : ℕ) (barrier y : ℝ) : Set Ω :=
   survives B n barrier ∩ {ω | B (n : ℝ≥0) ω ∈ Icc (y - barrier) (y - barrier + 1)}
@@ -731,7 +691,7 @@ lemma Q78 {i n : ℕ} (hi : i ≤ n) :
 lemma Q100 (hB : IsPreBrownianReal B P) (r m : ℕ) (hm : 0 < m)
     (barrier y : ℝ) :
     P.real (Q8 B (r + m + r) barrier y) ≤
-      (Real.sqrt (m : ℝ))⁻¹ * Q1 B P r barrier * Q1 B P r (y + 1) := by
+      (sqrt (m : ℝ))⁻¹ * Q1 B P r barrier * Q1 B P r (y + 1) := by
   let t₀ : ℝ≥0 := r
   let t₁ : ℝ≥0 := t₀ + (m : ℝ≥0)
   let t₂ : ℝ≥0 := t₁ + t₀
@@ -746,17 +706,17 @@ lemma Q100 (hB : IsPreBrownianReal B P) (r m : ℕ) (hm : 0 < m)
   have hU : AEMeasurable U P := aemeasurable_pi_lambda _ (fun _ => hB.aemeasurable _)
   have hX : AEMeasurable X P := (hB.aemeasurable t₁).sub (hB.aemeasurable t₀)
   have hV : AEMeasurable V P := aemeasurable_pi_lambda _ (fun _ => hVproc.aemeasurable _)
-  let Ufirst (f : Set.Iic t₀ → ℝ) (j : Fin (r + 1)) := f (Q97 j)
+  let Ufirst (f : Iic t₀ → ℝ) (j : Fin (r + 1)) := f (Q97 j)
   have hUfirst : Measurable Ufirst := measurable_pi_lambda _ (fun _ => measurable_pi_apply _)
   have hUX : IndepFun U X P :=
     (hB.indepFun_shift t₀).symm.comp hUfirst (measurable_pi_apply (m : ℝ≥0))
-  let i₀ : Set.Iic t₁ := ⟨t₀, mem_Iic.mpr ht₁⟩
-  let i₁ : Set.Iic t₁ := ⟨t₁, mem_Iic.mpr le_rfl⟩
-  let before (j : Fin (r + 1)) : Set.Iic t₁ :=
+  let i₀ : Iic t₁ := ⟨t₀, mem_Iic.mpr ht₁⟩
+  let i₁ : Iic t₁ := ⟨t₁, mem_Iic.mpr le_rfl⟩
+  let before (j : Fin (r + 1)) : Iic t₁ :=
     ⟨(j.val : ℝ≥0), mem_Iic.mpr (le_trans (by
       change (j.val : ℝ≥0) ≤ (r : ℝ≥0)
       exact_mod_cast (show j.val ≤ r by omega)) ht₁)⟩
-  let beforePair (f : Set.Iic t₁ → ℝ) := ((fun j => f (before j)), f i₁ - f i₀)
+  let beforePair (f : Iic t₁ → ℝ) := ((fun j => f (before j)), f i₁ - f i₀)
   have hbefore : Measurable beforePair :=
     (measurable_pi_lambda _ (fun _ => measurable_pi_apply _)).prodMk
       ((measurable_pi_apply i₁).sub (measurable_pi_apply i₀))
@@ -769,7 +729,7 @@ lemma Q100 (hB : IsPreBrownianReal B P) (r m : ℕ) (hm : 0 < m)
   have hvar : nndist (t₁ : ℝ) (t₀ : ℝ) = (m : ℝ≥0) := by
     apply NNReal.eq
     change dist (t₁ : ℝ) (t₀ : ℝ) = (m : ℝ)
-    rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr (by exact_mod_cast ht₁))]
+    rw [dist_eq, abs_of_nonneg (sub_nonneg.mpr (by exact_mod_cast ht₁))]
     simp [t₁]
   have hXlaw : HasLaw X (gaussianReal 0 (m : ℝ≥0)) P := by
     rw [← hvar]
@@ -833,7 +793,7 @@ lemma Q100 (hB : IsPreBrownianReal B P) (r m : ℕ) (hm : 0 < m)
       change X ω ≤ y - barrier - f (U ω) - g (V ω) + 1
       linarith [hI.2]
   have hBound : P (Q8 B (r + m + r) barrier y) ≤
-      ENNReal.ofReal (Real.sqrt (m : ℝ))⁻¹ * P (survives B r barrier) * P (survives B r (y + 1)) := by
+      ofReal (sqrt (m : ℝ))⁻¹ * P (survives B r barrier) * P (survives B r (y + 1)) := by
     have hMeas := Q124 hA hC hf hg (y - barrier)
     letI : IsProbabilityMeasure (P.map U) := Measure.isProbabilityMeasure_map hU
     calc
@@ -844,13 +804,13 @@ lemma Q100 (hB : IsPreBrownianReal B P) (r m : ℕ) (hm : 0 < m)
         have h := Q181 (P.map U) (P.map V) (m : ℝ≥0) (by exact_mod_cast hm.ne')
           hA hC hf hg (y - barrier)
         simpa only [hAprob, hCprob, NNReal.coe_natCast] using h
-  have htop : ENNReal.ofReal (Real.sqrt (m : ℝ))⁻¹ *
+  have htop : ofReal (sqrt (m : ℝ))⁻¹ *
       P (survives B r barrier) * P (survives B r (y + 1)) ≠ ∞ := by
-    exact ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top P _))
+    exact mul_ne_top (mul_ne_top ofReal_ne_top (measure_ne_top P _))
       (measure_ne_top P _)
-  simpa only [measureReal_def, Q1, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (by positivity : 0 ≤ (Real.sqrt (m : ℝ))⁻¹)] using
-      ENNReal.toReal_mono htop hBound
+  simpa only [measureReal_def, Q1, toReal_mul,
+    toReal_ofReal (by positivity : 0 ≤ (sqrt (m : ℝ))⁻¹)] using
+      toReal_mono htop hBound
 
 lemma Q114 {v u : ℝ} (hv : 0 < v) (hu : 0 < u) (h : u ≤ 2 * v) :
     v⁻¹ ≤ 2 / u := by
@@ -861,32 +821,32 @@ lemma Q83 (hB : IsPreBrownianReal B P) {n : ℕ} (hn : 1 ≤ n)
     {barrier y : ℝ} (hb : 0 ≤ barrier) (hy : 0 ≤ y) :
     P.real (Q8 B n barrier y) ≤
       (5184 / Q4 ^ 2) * (1 + barrier) * (1 + y) /
-      (Real.sqrt ((n : ℝ) + 1)) ^ 3 := by
+      (sqrt ((n : ℝ) + 1)) ^ 3 := by
   let r := n / 3
   let m := n - r - r
   have hm : 0 < m := by unfold m r; omega
   have hdecomp : r + m + r = n := by unfold m r; omega
   have hrr : n + 1 ≤ 4 * (r + 1) := by unfold r; omega
   have hmm : n + 1 ≤ 4 * m := by unfold m r; omega
-  let u := Real.sqrt ((n : ℝ) + 1)
-  let v := Real.sqrt ((r : ℝ) + 1)
-  let w := Real.sqrt (m : ℝ)
+  let u := sqrt ((n : ℝ) + 1)
+  let v := sqrt ((r : ℝ) + 1)
+  let w := sqrt (m : ℝ)
   let c := Q4
   have hc : 0 < c := Q27
   have hu : 0 < u := by unfold u; positivity
   have hv : 0 < v := by unfold v; positivity
-  have hw : 0 < w := by unfold w; exact Real.sqrt_pos.2 (by exact_mod_cast hm)
+  have hw : 0 < w := by unfold w; exact sqrt_pos.2 (by exact_mod_cast hm)
   have huv : u ≤ 2 * v := by
     dsimp [u, v]
-    rw [Real.sqrt_le_iff]
+    rw [sqrt_le_iff]
     refine ⟨by positivity, ?_⟩
-    rw [mul_pow, Real.sq_sqrt (by positivity), show (2 : ℝ) ^ 2 = 4 by norm_num]
+    rw [mul_pow, sq_sqrt (by positivity), show (2 : ℝ) ^ 2 = 4 by norm_num]
     exact_mod_cast hrr
   have huw : u ≤ 2 * w := by
     dsimp [u, w]
-    rw [Real.sqrt_le_iff]
+    rw [sqrt_le_iff]
     refine ⟨by positivity, ?_⟩
-    rw [mul_pow, Real.sq_sqrt (by positivity), show (2 : ℝ) ^ 2 = 4 by norm_num]
+    rw [mul_pow, sq_sqrt (by positivity), show (2 : ℝ) ^ 2 = 4 by norm_num]
     exact_mod_cast hmm
   have hinvV := Q114 hv hu huv
   have hinvW := Q114 hw hu huw
@@ -925,15 +885,8 @@ lemma Q83 (hB : IsPreBrownianReal B P) {n : ℕ} (hn : 1 ≤ n)
       field_simp
       <;> ring
 
-end N0
-
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
 noncomputable def Q9 (δ : ℝ) (v : ℝ≥0) (x : ℝ) : ℝ≥0∞ :=
-  ENNReal.ofReal (Real.exp (δ * x - δ ^ 2 * (v : ℝ) / 2))
+  ofReal (exp (δ * x - δ ^ 2 * (v : ℝ) / 2))
 
 lemma Q32 (δ : ℝ) (v : ℝ≥0) : Measurable (Q9 δ v) := by
   unfold Q9
@@ -943,14 +896,14 @@ lemma Q163 (δ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
     gaussianPDF (δ * (v : ℝ)) v x = gaussianPDF 0 v x * Q9 δ v x := by
   have hvR : (v : ℝ) ≠ 0 := by exact_mod_cast hv
   simp only [gaussianPDF, Q9]
-  rw [← ENNReal.ofReal_mul (gaussianPDFReal_nonneg 0 v x)]
+  rw [← ofReal_mul (gaussianPDFReal_nonneg 0 v x)]
   congr 1
   unfold gaussianPDFReal
   have h : -(x - δ * (v : ℝ)) ^ 2 / (2 * (v : ℝ)) =
       -(x - 0) ^ 2 / (2 * (v : ℝ)) + (δ * x - δ ^ 2 * (v : ℝ) / 2) := by
     field_simp
     <;> ring
-  rw [h, Real.exp_add]
+  rw [h, exp_add]
   ring
 
 /-- Shifting a Gaussian of variance v by δv multiplies its likelihood by exp(δx−δ²v/2). -/
@@ -971,8 +924,8 @@ lemma Q56 {d a : ℝ} (hd : 0 ≤ d)
   filter_upwards [ae_restrict_mem hs] with x hx
   have hax : a ≤ x := ha hx
   unfold Q9
-  apply ENNReal.ofReal_le_ofReal
-  apply Real.exp_le_exp.mpr
+  apply ofReal_le_ofReal
+  apply exp_le_exp.mpr
   linarith [mul_le_mul_of_nonneg_left hax hd]
 
 lemma Q57 {d b : ℝ} (hd : 0 ≤ d)
@@ -984,15 +937,9 @@ lemma Q57 {d b : ℝ} (hd : 0 ≤ d)
   filter_upwards [ae_restrict_mem hs] with x hx
   have hxb : x ≤ b := hb hx
   unfold Q9
-  apply ENNReal.ofReal_le_ofReal
-  apply Real.exp_le_exp.mpr
+  apply ofReal_le_ofReal
+  apply exp_le_exp.mpr
   linarith [mul_le_mul_of_nonneg_left hxb hd]
-
-end N0
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
 
 lemma Q65 {U : Type*} [MeasurableSpace U]
     (μ : Measure U) {A : Set (U × ℝ)} (hA : MeasurableSet A)
@@ -1008,8 +955,6 @@ lemma Q65 {U : Type*} [MeasurableSpace U]
   exact ⟨lintegral_mono fun u => Q57 hd hv (hfiber u) (hfiberB u),
     lintegral_mono fun u => Q56 hd hv (hfiber u) (hfiberA u)⟩
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
 
 def Q0 (B : ℝ≥0 → Ω → ℝ) (d : ℝ) (t : ℝ≥0) (ω : Ω) : ℝ :=
   B t ω - d * (t : ℝ)
@@ -1074,30 +1019,24 @@ lemma Q101 (hB : IsPreBrownianReal B P) {n : ℕ} (hn : 0 < n)
     (v := (n : ℝ≥0)) (by exact_mod_cast hn.ne')
   simpa only [hcoe, hMain, hDrift] using hb
 
-end N0
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
 noncomputable def Q5 (d : ℝ) (k : ℕ) : ℝ :=
-  (1 + (k : ℝ)) * Real.exp (-d * (k : ℝ))
+  (1 + (k : ℝ)) * exp (-d * (k : ℝ))
 
 lemma Q25 (d : ℝ) (k : ℕ) : 0 ≤ Q5 d k := by
   unfold Q5
   positivity
 
 lemma Q19 {d : ℝ} (hd : 0 < d) : Summable (Q5 d) := by
-  let r := Real.exp (-d)
+  let r := exp (-d)
   have hr : ‖r‖ < 1 := by
-    rw [Real.norm_eq_abs, abs_of_nonneg (Real.exp_nonneg _), Real.exp_lt_one_iff]
+    rw [norm_eq_abs, abs_of_nonneg (exp_nonneg _), exp_lt_one_iff]
     linarith
   have hs := (summable_geometric_of_norm_lt_one hr).add
     (summable_pow_mul_geometric_of_norm_lt_one 1 hr)
   apply hs.congr
   intro k
-  have h : Real.exp (-d * (k : ℝ)) = r ^ k := by
-    rw [mul_comm, Real.exp_nat_mul]
+  have h : exp (-d * (k : ℝ)) = r ^ k := by
+    rw [mul_comm, exp_nat_mul]
   simp only [Q5, h, pow_one, add_mul, one_mul]
 
 noncomputable def Q6 (d : ℝ) : ℝ :=
@@ -1111,16 +1050,14 @@ lemma Q23 {d : ℝ} (hd : 0 < d) : 0 < Q6 d := by
   unfold Q6
   positivity
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
 
 lemma Q87 (hB : IsPreBrownianReal B P) {n : ℕ} (hn : 1 ≤ n) {d : ℝ}
     (hd : 0 < d) {barrier : ℝ} (hb : 0 ≤ barrier) :
     Q1 (Q0 B d) P n barrier ≤
-      Q6 d * (1 + barrier) * Real.exp (d * barrier - d ^ 2 * (n : ℝ) / 2) /
-        (Real.sqrt ((n : ℝ) + 1)) ^ 3 := by
+      Q6 d * (1 + barrier) * exp (d * barrier - d ^ 2 * (n : ℝ) / 2) /
+        (sqrt ((n : ℝ) + 1)) ^ 3 := by
   let U := (5184 / Q4 ^ 2) * (1 + barrier) *
-    Real.exp (d * barrier - d ^ 2 * (n : ℝ) / 2) / (Real.sqrt ((n : ℝ) + 1)) ^ 3
+    exp (d * barrier - d ^ 2 * (n : ℝ) / 2) / (sqrt ((n : ℝ) + 1)) ^ 3
   let E (k : ℕ) := Q8 (Q0 B d) n barrier k
   have hU : 0 ≤ U := by unfold U; positivity
   have hCover : survives (Q0 B d) n barrier ⊆ ⋃ k : ℕ, E k := by
@@ -1133,42 +1070,42 @@ lemma Q87 (hB : IsPreBrownianReal B P) {n : ℕ} (hn : 1 ≤ n) {d : ℝ}
     have hlo : (k : ℝ) ≤ z := Nat.floor_le hz
     have hhi : z < (k : ℝ) + 1 := Nat.lt_floor_add_one z
     exact ⟨by dsimp [z] at hlo; linarith, by dsimp [z] at hhi; linarith⟩
-  have hEach (k : ℕ) : P (E k) ≤ ENNReal.ofReal (U * Q5 d k) := by
+  have hEach (k : ℕ) : P (E k) ≤ ofReal (U * Q5 d k) := by
     have hcenter := Q83 hB hn hb (Nat.cast_nonneg (α := ℝ) k)
     let L := (5184 / Q4 ^ 2) * (1 + barrier) * (1 + (k : ℝ)) /
-      (Real.sqrt ((n : ℝ) + 1)) ^ 3
+      (sqrt ((n : ℝ) + 1)) ^ 3
     have hL : 0 ≤ L := by unfold L; positivity
-    have hM : P (Q8 B n barrier k) ≤ ENNReal.ofReal L := by
-      apply (ENNReal.toReal_le_toReal (measure_ne_top P _) ENNReal.ofReal_ne_top).1
-      rw [ENNReal.toReal_ofReal hL]
+    have hM : P (Q8 B n barrier k) ≤ ofReal L := by
+      apply (toReal_le_toReal (measure_ne_top P _) ofReal_ne_top).1
+      rw [toReal_ofReal hL]
       exact hcenter
     calc
       P (E k) ≤ Q9 (-d) n ((k : ℝ) - barrier) * P (Q8 B n barrier k) :=
         (Q101 hB (by omega) hd.le barrier k).2
-      _ ≤ Q9 (-d) n ((k : ℝ) - barrier) * ENNReal.ofReal L := by gcongr
-      _ = ENNReal.ofReal (U * Q5 d k) := by
+      _ ≤ Q9 (-d) n ((k : ℝ) - barrier) * ofReal L := by gcongr
+      _ = ofReal (U * Q5 d k) := by
         unfold Q9 U L Q5
-        rw [← ENNReal.ofReal_mul (Real.exp_nonneg _)]
+        rw [← ofReal_mul (exp_nonneg _)]
         congr 1
         rw [show -d * ((k : ℝ) - barrier) - (-d) ^ 2 * ((n : ℝ≥0) : ℝ) / 2 =
           (d * barrier - d ^ 2 * (n : ℝ) / 2) + -d * (k : ℝ) by
             simp only [NNReal.coe_natCast]; ring,
-          Real.exp_add]
+          exp_add]
         ring
   have hs : Summable (fun k => U * Q5 d k) := (Q19 hd).mul_left U
   have hSum :
-      P (survives (Q0 B d) n barrier) ≤ ENNReal.ofReal (U * (∑' k, Q5 d k)) := by
+      P (survives (Q0 B d) n barrier) ≤ ofReal (U * (∑' k, Q5 d k)) := by
     calc
       _ ≤ P (⋃ k : ℕ, E k) := measure_mono hCover
       _ ≤ ∑' k, P (E k) := measure_iUnion_le _
-      _ ≤ ∑' k, ENNReal.ofReal (U * Q5 d k) := ENNReal.tsum_le_tsum hEach
+      _ ≤ ∑' k, ofReal (U * Q5 d k) := ENNReal.tsum_le_tsum hEach
       _ = _ := by
-        rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => mul_nonneg hU (Q25 d k)) hs,
+        rw [← ofReal_tsum_of_nonneg (fun k => mul_nonneg hU (Q25 d k)) hs,
           (Q19 hd).tsum_mul_left]
   have hf : 0 ≤ U * (∑' k, Q5 d k) :=
     mul_nonneg hU (tsum_nonneg (Q25 d))
-  have hReal := ENNReal.toReal_mono ENNReal.ofReal_ne_top hSum
-  rw [ENNReal.toReal_ofReal hf] at hReal
+  have hReal := toReal_mono ofReal_ne_top hSum
+  rw [toReal_ofReal hf] at hReal
   refine hReal.trans_eq ?_
   unfold U Q6
   ring
@@ -1207,20 +1144,12 @@ lemma Q84 (B : ℝ≥0 → Ω → ℝ) (d : ℝ) (n : ℕ) :
 
 lemma Q157 (hB : IsPreBrownianReal B P) {n : ℕ} (hn : 1 ≤ n)
     {d : ℝ} (hd : 0 < d) :
-    P.real (Q45 B d n) ≤ Q6 d * Real.exp (-(d ^ 2 * (n : ℝ) / 2)) /
-      (Real.sqrt ((n : ℝ) + 1)) ^ 3 := by
+    P.real (Q45 B d n) ≤ Q6 d * exp (-(d ^ 2 * (n : ℝ) / 2)) /
+      (sqrt ((n : ℝ) + 1)) ^ 3 := by
   have h := Q87 (Q22 hB (n : ℝ≥0)) hn hd (barrier := 0) le_rfl
   rw [Q84]
   simpa [Q1] using h
 
-end N0
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
 
 lemma Q51 {X : Ω → ℝ} {v : ℝ≥0}
     (hX : HasLaw X (gaussianReal 0 v) P) (δ : ℝ) :
@@ -1237,7 +1166,7 @@ noncomputable def Q10 (B : ℝ≥0 → Ω → ℝ) (d : ℝ) (t : ℝ≥0) (ω :
   Q9 (2 * d) t (B t ω)
 
 lemma Q125 (B : ℝ≥0 → Ω → ℝ) (d : ℝ) (t : ℝ≥0) (ω : Ω) :
-    Q10 B d t ω = ENNReal.ofReal (Real.exp (2 * d * Q0 B d t ω)) := by
+    Q10 B d t ω = ofReal (exp (2 * d * Q0 B d t ω)) := by
   unfold Q10 Q9 Q0
   congr 2
   ring
@@ -1250,21 +1179,21 @@ lemma Q129 (B : ℝ≥0 → Ω → ℝ) (d : ℝ) (s r : ℝ≥0) (ω : Ω) :
     Q10 B d (s + r) ω =
       Q10 B d s ω * Q10 (Q11 B s) d r ω := by
   simp only [Q125]
-  rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
+  rw [← ofReal_mul (exp_nonneg _), ← exp_add]
   congr 2
   simp only [Q0, Q11, NNReal.coe_add]
   ring
 
 lemma Q85 (hB : IsPreBrownianReal B P)
-    (d : ℝ) (s r : ℝ≥0) {A : Set (Set.Iic s → ℝ)} (hA : MeasurableSet A)
+    (d : ℝ) (s r : ℝ≥0) {A : Set (Iic s → ℝ)} (hA : MeasurableSet A)
     (hnull : NullMeasurableSet (Q3 B s ⁻¹' A) P) :
     (∫⁻ ω in (Q3 B s ⁻¹' A), Q10 B d (s + r) ω ∂P) =
       ∫⁻ ω in (Q3 B s ⁻¹' A), Q10 B d s ω ∂P := by
   let E := Q3 B s ⁻¹' A
   let f := E.indicator (Q10 B d s)
   let g := Q10 (Q11 B s) d r
-  let indexS : Set.Iic s := ⟨s, mem_Iic.mpr le_rfl⟩
-  let F (x : Set.Iic s → ℝ) := A.indicator (fun z => Q9 (2 * d) s (z indexS)) x
+  let indexS : Iic s := ⟨s, mem_Iic.mpr le_rfl⟩
+  let F (x : Iic s → ℝ) := A.indicator (fun z => Q9 (2 * d) s (z indexS)) x
   let G (x : ℝ≥0 → ℝ) := Q9 (2 * d) r (x r)
   have hF : Measurable F := ((Q32 _ _).comp (measurable_pi_apply _)).indicator hA
   have hG : Measurable G := (Q32 _ _).comp (measurable_pi_apply _)
@@ -1274,10 +1203,10 @@ lemma Q85 (hB : IsPreBrownianReal B P)
       A.indicator (fun z => Q9 (2 * d) s (z indexS)) (Q3 B s ω)
     by_cases h : ω ∈ E
     · have h' : Q3 B s ω ∈ A := h
-      rw [Set.indicator_of_mem h, Set.indicator_of_mem h']
+      rw [indicator_of_mem h, indicator_of_mem h']
       rfl
     · have h' : Q3 B s ω ∉ A := h
-      rw [Set.indicator_of_notMem h, Set.indicator_of_notMem h']
+      rw [indicator_of_notMem h, indicator_of_notMem h']
   have hIndep : IndepFun f g P := by
     rw [hf]
     exact (hB.indepFun_shift s).symm.comp hF hG
@@ -1292,13 +1221,13 @@ lemma Q85 (hB : IsPreBrownianReal B P)
       intro ω
       change E.indicator (Q10 B d (s + r)) ω = f ω * g ω
       by_cases h : ω ∈ E
-      · simp only [f, Set.indicator_of_mem h, g, Q129]
-      · simp only [f, Set.indicator_of_notMem h, zero_mul]
+      · simp only [f, indicator_of_mem h, g, Q129]
+      · simp only [f, indicator_of_notMem h, zero_mul]
     _ = (∫⁻ ω, f ω ∂P) * ∫⁻ ω, g ω ∂P :=
       lintegral_mul_eq_lintegral_mul_lintegral_of_indepFun'' hfm hgm hIndep
     _ = _ := by rw [hg, mul_one, (lintegral_indicator₀ hnull (Q10 B d s))]
 
-def Q70 (I : Finset ℝ≥0) (d y : ℝ) (s : ℝ≥0) : Set (Set.Iic s → ℝ) :=
+def Q70 (I : Finset ℝ≥0) (d y : ℝ) (s : ℝ≥0) : Set (Iic s → ℝ) :=
   {x | y < x ⟨s, mem_Iic.mpr le_rfl⟩ - d * (s : ℝ) ∧
     ∀ j : (I.filter (· < s)), x ⟨j.val, mem_Iic.mpr (Finset.mem_filter.mp j.property).2.le⟩ -
       d * (j.val : ℝ) ≤ y}
@@ -1320,8 +1249,8 @@ lemma Q46 {I : Finset ℝ≥0} {d y : ℝ} {s : ℝ≥0} {ω : Ω} :
 lemma Q126 (I : Finset ℝ≥0) (d y : ℝ) (s : ℝ≥0) :
     MeasurableSet (Q70 I d y s) := by
   rw [show Q70 I d y s =
-    {x : Set.Iic s → ℝ | y < x ⟨s, mem_Iic.mpr le_rfl⟩ - d * (s : ℝ)} ∩
-      ⋂ j : (I.filter (· < s)), {x : Set.Iic s → ℝ |
+    {x : Iic s → ℝ | y < x ⟨s, mem_Iic.mpr le_rfl⟩ - d * (s : ℝ)} ∩
+      ⋂ j : (I.filter (· < s)), {x : Iic s → ℝ |
         x ⟨j.val, mem_Iic.mpr (Finset.mem_filter.mp j.property).2.le⟩ - d * (j.val : ℝ) ≤ y} by
       ext x
       simp [Q70]]
@@ -1371,11 +1300,11 @@ lemma Q174 (I : Finset ℝ≥0) (d y : ℝ) :
 
 lemma Q169 (hB : IsPreBrownianReal B P) {d : ℝ} (hd : 0 < d)
     (I : Finset ℝ≥0) (y : ℝ) :
-    P {ω | ∃ t ∈ I, y < Q0 B d t ω} ≤ ENNReal.ofReal (Real.exp (-(2 * d * y))) := by
+    P {ω | ∃ t ∈ I, y < Q0 B d t ω} ≤ ofReal (exp (-(2 * d * y))) := by
   classical
-  let c := ENNReal.ofReal (Real.exp (2 * d * y))
-  have hc : c ≠ 0 := by unfold c; simp [Real.exp_pos]
-  have hctop : c ≠ ∞ := ENNReal.ofReal_ne_top
+  let c := ofReal (exp (2 * d * y))
+  have hc : c ≠ 0 := by unfold c; simp [exp_pos]
+  have hctop : c ≠ ∞ := ofReal_ne_top
   let T := I.sup id
   let E (s : I) := Q60 B I d y s.val
   have hEs (s : I) : NullMeasurableSet (E s) P := Q149 hB I d y s.val
@@ -1386,7 +1315,7 @@ lemma Q169 (hB : IsPreBrownianReal B P) {d : ℝ} (hd : 0 < d)
     filter_upwards [ae_restrict_mem₀ (hEs s)] with ω hω
     have hr := (Q46.mp hω).1
     rw [Q125]
-    exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.mpr
+    exact ofReal_le_ofReal (exp_le_exp.mpr
       (mul_le_mul_of_nonneg_left hr.le (by positivity)))
   have hShift (s : I) : (∫⁻ ω in E s, Q10 B d s.val ω ∂P) =
       ∫⁻ ω in E s, Q10 B d T ω ∂P := by
@@ -1408,9 +1337,9 @@ lemma Q169 (hB : IsPreBrownianReal B P) {d : ℝ} (hd : 0 < d)
     _ = 1 := Q51 (hB.hasLaw_eval T) (2 * d)
   rw [Q174 I d y] at hSum
   apply (ENNReal.mul_le_mul_iff_right hc hctop).mp
-  have hOne : c * ENNReal.ofReal (Real.exp (-(2 * d * y))) = 1 := by
+  have hOne : c * ofReal (exp (-(2 * d * y))) = 1 := by
     unfold c
-    rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add, add_neg_cancel, Real.exp_zero, ENNReal.ofReal_one]
+    rw [← ofReal_mul (exp_nonneg _), ← exp_add, add_neg_cancel, exp_zero, ofReal_one]
   rwa [hOne]
 
 def Q33 (B : ℝ≥0 → Ω → ℝ) (d y : ℝ) : Set Ω :=
@@ -1445,7 +1374,7 @@ lemma Q61 (hB : IsBrownianReal B P) {S : Set ℝ≥0} (hS : Dense S) (d y : ℝ)
 
 /-- The drifted Brownian path exceeds a level with probability at most exp(-2 d y). -/
 lemma Q92 (hB : IsBrownianReal B P) {d : ℝ} (hd : 0 < d) (y : ℝ) :
-    P (Q33 B d y) ≤ ENNReal.ofReal (Real.exp (-(2 * d * y))) := by
+    P (Q33 B d y) ≤ ofReal (exp (-(2 * d * y))) := by
   classical
   obtain ⟨S, hSc, hSd⟩ := TopologicalSpace.exists_countable_dense ℝ≥0
   obtain ⟨f, hf⟩ := hSc.exists_eq_range hSd.nonempty
@@ -1471,15 +1400,6 @@ lemma Q92 (hB : IsBrownianReal B P) {d : ℝ} (hd : 0 < d) (y : ℝ) :
   rw [measure_congr (Q61 hB hSd d y), heq, hmono.measure_iUnion]
   exact iSup_le fun n => Q169 hB.toIsPreBrownianReal hd (I n) y
 
-end N0
-
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
 
 def Q2 (B : ℝ≥0 → Ω → ℝ) (h : ℝ) (t : ℝ≥0) (ω : Ω) : ℝ :=
   h + B t ω
@@ -1490,7 +1410,7 @@ lemma Q16 (hB : IsPreBrownianReal B P) (h : ℝ) (t : ℝ≥0) :
 
 /-- At a deterministic time, the independent Gaussian increment can be reflected in every past event. -/
 lemma Q130 (hB : IsPreBrownianReal B P) {s T : ℝ≥0} (hs : s ≤ T)
-    (h : ℝ) {A : Set (Set.Iic s → ℝ)} (hA : MeasurableSet A)
+    (h : ℝ) {A : Set (Iic s → ℝ)} (hA : MeasurableSet A)
     (hnull : NullMeasurableSet (Q3 B s ⁻¹' A) P) {W : Set ℝ} (hW : MeasurableSet W) :
     P ((Q3 B s ⁻¹' A) ∩ {ω | Q2 B h T ω ∈ W}) =
       P ((Q3 B s ⁻¹' A) ∩
@@ -1498,8 +1418,8 @@ lemma Q130 (hB : IsPreBrownianReal B P) {s T : ℝ≥0} (hs : s ≤ T)
   let E := Q3 B s ⁻¹' A
   let J := fun ω => B T ω - B s ω
   let X (ω : Ω) := (Q2 B h s ω, E.indicator (fun _ => (1 : ℝ)) ω)
-  let i : Set.Iic s := ⟨s, mem_Iic.mpr le_rfl⟩
-  let F (v : Set.Iic s → ℝ) := (h + v i, A.indicator (fun _ => (1 : ℝ)) v)
+  let i : Iic s := ⟨s, mem_Iic.mpr le_rfl⟩
+  let F (v : Iic s → ℝ) := (h + v i, A.indicator (fun _ => (1 : ℝ)) v)
   have hF : Measurable F := (measurable_const.add (measurable_pi_apply i)).prodMk
     (measurable_const.indicator hA)
   have hXF : X = F ∘ Q3 B s := by
@@ -1575,10 +1495,10 @@ lemma Q88 (hB : IsPreBrownianReal B P) (I : Finset ℝ≥0)
     (nullMeasurableSet_le aemeasurable_const (Q16 hB h s))
 
 lemma Q150 (B : ℝ≥0 → Ω → ℝ) (I : Finset ℝ≥0) (h a ε : ℝ) (s : ℝ≥0) :
-    ∃ A : Set (Set.Iic s → ℝ), MeasurableSet A ∧ Q42 B I h a ε s = Q3 B s ⁻¹' A := by
-  let i : Set.Iic s := ⟨s, mem_Iic.mpr le_rfl⟩
-  let F := fun (v : Set.Iic s → ℝ) t => -v t
-  let D : Set (Set.Iic s → ℝ) := {v | a - ε ≤ h + v i}
+    ∃ A : Set (Iic s → ℝ), MeasurableSet A ∧ Q42 B I h a ε s = Q3 B s ⁻¹' A := by
+  let i : Iic s := ⟨s, mem_Iic.mpr le_rfl⟩
+  let F := fun (v : Iic s → ℝ) t => -v t
+  let D : Set (Iic s → ℝ) := {v | a - ε ≤ h + v i}
   have hF : Measurable F := measurable_pi_lambda _ (fun t => (measurable_pi_apply t).neg)
   have hD : MeasurableSet D := measurableSet_le measurable_const (measurable_const.add (measurable_pi_apply i))
   refine ⟨(F ⁻¹' Q70 I 0 (h - a) s) ∩ D,
@@ -1632,14 +1552,7 @@ lemma Q138 (hB : IsPreBrownianReal B P) (I : Finset ℝ≥0)
       change 2 * Q2 B h s.val ω - Q2 B h T ω ∈ Icc l u at hval
       exact ⟨by linarith [hval.2], by linarith [hval.1]⟩
 
-end N0
-
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
-lemma Q151 {T : ℝ≥0} (times : ℕ → Set.Icc (0 : ℝ≥0) T)
+lemma Q151 {T : ℝ≥0} (times : ℕ → Icc (0 : ℝ≥0) T)
     (hdense : DenseRange times) {f : ℝ≥0 → ℝ} (hf : Continuous f) {a ε : ℝ}
     (h0 : a ≤ f 0) (hε : 0 < ε) (hcross : ∃ t ≤ T, f t < a) :
     ∃ k, f (times k).val < a ∧ ∀ r ≤ (times k).val, a - ε ≤ f r := by
@@ -1681,8 +1594,6 @@ lemma Q151 {T : ℝ≥0} (times : ℕ → Set.Icc (0 : ℝ≥0) T)
     by_contra! hfr
     exact hJ ⟨r, ⟨⟨zero_le, hr.trans (times k).property.2⟩, hfr.le⟩⟩
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
 
 def Q74 (B : ℝ≥0 → Ω → ℝ) (h a l u : ℝ) (T : ℝ≥0) : Set Ω :=
   {ω | (∃ t ≤ T, Q2 B h t ω < a) ∧ Q2 B h T ω ∈ Icc l u}
@@ -1711,8 +1622,8 @@ lemma Q108 (hB : IsBrownianReal B P) {h a : ℝ} (hha : a ≤ h)
     P (Q74 B h a l u T) ≤
       P {ω | Q2 B h T ω ∈ Icc (2 * (a - ε) - u) (2 * a - l)} := by
   classical
-  letI : Nonempty (Set.Icc (0 : ℝ≥0) T) := ⟨⟨0, by simp⟩⟩
-  let times := TopologicalSpace.denseSeq (Set.Icc (0 : ℝ≥0) T)
+  letI : Nonempty (Icc (0 : ℝ≥0) T) := ⟨⟨0, by simp⟩⟩
+  let times := TopologicalSpace.denseSeq (Icc (0 : ℝ≥0) T)
   have hdense : DenseRange times := TopologicalSpace.denseRange_denseSeq _
   let I (n : ℕ) := (Finset.range (n + 1)).image (fun k => (times k).val)
   let E (n : ℕ) := Q35 B (I n) h a ε l u T
@@ -1786,24 +1697,17 @@ lemma Q111 (hB : IsBrownianReal B P) {h a : ℝ} (hha : a ≤ h)
   rw [← hs, hEm.measure_iInter hMeas ⟨0, measure_ne_top P _⟩]
   exact le_iInf fun n => Q108 hB hha (hε n) l u T
 
-end N0
-
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
 lemma Q53 {v : ℝ≥0} (hv : v ≠ 0) (s : Set ℝ) :
     (gaussianReal 0 v).real s = ∫ x in s, gaussianPDFReal 0 v x := by
   unfold Measure.real
-  rw [gaussianReal_apply_eq_integral _ hv s, ENNReal.toReal_ofReal]
+  rw [gaussianReal_apply_eq_integral _ hv s, toReal_ofReal]
   exact integral_nonneg fun x => gaussianPDFReal_nonneg _ _ x
 
 lemma Q62 {v : ℝ≥0} {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) :
     gaussianPDFReal 0 v y ≤ gaussianPDFReal 0 v x := by
   unfold gaussianPDFReal
   apply mul_le_mul_of_nonneg_left _ (by positivity)
-  apply Real.exp_le_exp.mpr
+  apply exp_le_exp.mpr
   simp only [sub_zero]
   exact div_le_div_of_nonneg_right (neg_le_neg (pow_le_pow_left₀ hx hxy 2)) (by positivity)
 
@@ -1834,10 +1738,10 @@ lemma Q158 {v : ℝ≥0} (hv : v ≠ 0) {s : Set ℝ}
     _ = _ := by simp [setIntegral_const, Measure.real]
 
 lemma Q188 {z : ℝ} (hz : 0 ≤ z) (hz' : z ≤ 1) :
-    z / 2 ≤ 1 - Real.exp (-z) := by
-  have hexp : Real.exp (-z) ≤ (1 + z)⁻¹ := by
-    rw [Real.exp_neg]
-    exact inv_anti₀ (by positivity) (by simpa only [add_comm] using Real.add_one_le_exp z)
+    z / 2 ≤ 1 - exp (-z) := by
+  have hexp : exp (-z) ≤ (1 + z)⁻¹ := by
+    rw [exp_neg]
+    exact inv_anti₀ (by positivity) (by simpa only [add_comm] using add_one_le_exp z)
   calc
     _ ≤ z / (1 + z) := div_le_div_of_nonneg_left hz (by positivity) (by linarith)
     _ = 1 - (1 + z)⁻¹ := by
@@ -1847,12 +1751,12 @@ lemma Q188 {z : ℝ} (hz : 0 ≤ z) (hz' : z ≤ 1) :
     _ ≤ _ := by linarith
 
 noncomputable def Q13 : ℝ :=
-  Real.exp (-(1 / 8)) * (3 / 32) / Real.sqrt (2 * Real.pi)
+  exp (-(1 / 8)) * (3 / 32) / sqrt (2 * π)
 
 lemma Q66 : 0 < Q13 := by unfold Q13; positivity
 
 lemma Q140 {v : ℝ≥0} (hv : 1 ≤ v) :
-    Q13 / (Real.sqrt (v : ℝ)) ^ 3 ≤
+    Q13 / (sqrt (v : ℝ)) ^ 3 ≤
       (1 / 2) * (gaussianPDFReal 0 v (1 / 2) - gaussianPDFReal 0 v 1) := by
   have hv' : (1 : ℝ) ≤ v := by exact_mod_cast hv
   have hp : (0 : ℝ) < v := by linarith
@@ -1861,32 +1765,32 @@ lemma Q140 {v : ℝ≥0} (hv : 1 ≤ v) :
   have hz' : z ≤ 1 := by
     unfold z
     exact (div_le_iff₀ (by positivity)).2 (by linarith)
-  let c := (Real.sqrt (2 * (Real.pi * (v : ℝ))))⁻¹
+  let c := (sqrt (2 * (π * (v : ℝ))))⁻¹
   have hc : 0 ≤ c := by unfold c; positivity
-  have he : Real.exp (-(1 / 8)) ≤ Real.exp (-1 / (8 * (v : ℝ))) := by
-    apply Real.exp_le_exp.mpr
+  have he : exp (-(1 / 8)) ≤ exp (-1 / (8 * (v : ℝ))) := by
+    apply exp_le_exp.mpr
     have h := div_le_div_of_nonneg_left (by norm_num : (0 : ℝ) ≤ 1)
       (by norm_num : (0 : ℝ) < 8) (by linarith : (8 : ℝ) ≤ 8 * (v : ℝ))
     simpa only [neg_div] using neg_le_neg h
   have hcalc : (1 / 2) * (gaussianPDFReal 0 v (1 / 2) - gaussianPDFReal 0 v 1) =
-      (1 / 2) * c * Real.exp (-1 / (8 * (v : ℝ))) * (1 - Real.exp (-z)) := by
+      (1 / 2) * c * exp (-1 / (8 * (v : ℝ))) * (1 - exp (-z)) := by
     unfold gaussianPDFReal c
     rw [show -((1 / 2 : ℝ) - 0) ^ 2 / (2 * (v : ℝ)) = -1 / (8 * (v : ℝ)) by ring,
       show -((1 : ℝ) - 0) ^ 2 / (2 * (v : ℝ)) = -1 / (8 * (v : ℝ)) + -z by
         unfold z
         field_simp
         <;> ring,
-      Real.exp_add]
+      exp_add]
     ring
   rw [hcalc]
   calc
-    _ = (1 / 2) * c * Real.exp (-(1 / 8)) * (z / 2) := by
+    _ = (1 / 2) * c * exp (-(1 / 8)) * (z / 2) := by
       unfold Q13 c z
-      rw [show 2 * (Real.pi * (v : ℝ)) = (2 * Real.pi) * (v : ℝ) by ring,
-        Real.sqrt_mul (by positivity : 0 ≤ 2 * Real.pi)]
-      have hs : (Real.sqrt (v : ℝ)) ^ 2 = (v : ℝ) := Real.sq_sqrt hp.le
+      rw [show 2 * (π * (v : ℝ)) = (2 * π) * (v : ℝ) by ring,
+        sqrt_mul (by positivity : 0 ≤ 2 * π)]
+      have hs : (sqrt (v : ℝ)) ^ 2 = (v : ℝ) := sq_sqrt hp.le
       rw [← hs] at hp ⊢
-      rw [Real.sqrt_sq (Real.sqrt_nonneg _)]
+      rw [sqrt_sq (sqrt_nonneg _)]
       field_simp
       <;> ring
     _ ≤ _ := by
@@ -1894,7 +1798,7 @@ lemma Q140 {v : ℝ≥0} (hv : 1 ≤ v) :
         (by positivity) (by positivity)
 
 lemma Q73 {v : ℝ≥0} (hv : 1 ≤ v) :
-    Q13 / (Real.sqrt (v : ℝ)) ^ 3 ≤
+    Q13 / (sqrt (v : ℝ)) ^ 3 ≤
       (gaussianReal 0 v).real (Icc 0 1) - (gaussianReal 0 v).real (Icc 1 2) := by
   have hv0 : v ≠ 0 := by
     intro hz
@@ -1902,19 +1806,19 @@ lemma Q73 {v : ℝ≥0} (hv : 1 ≤ v) :
     norm_num at hv
   let μ := gaussianReal 0 v
   have h₁ := Q109 hv0 (s := Icc 0 (1 / 2 : ℝ)) measurableSet_Icc
-    (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top) (gaussianPDFReal 0 v (1 / 2))
+    (by rw [volume_Icc]; exact ofReal_ne_top) (gaussianPDFReal 0 v (1 / 2))
     (fun x hx => Q62 hx.1 hx.2)
   have h₂ := Q109 hv0 (s := Ioc (1 / 2 : ℝ) 1) measurableSet_Ioc
-    (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top) (gaussianPDFReal 0 v 1)
+    (by rw [volume_Ioc]; exact ofReal_ne_top) (gaussianPDFReal 0 v 1)
     (fun x hx => Q62 (by linarith [hx.1]) hx.2)
   have h₃ := Q158 hv0 (s := Icc (1 : ℝ) 2) measurableSet_Icc
-    (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top) (gaussianPDFReal 0 v 1)
+    (by rw [volume_Icc]; exact ofReal_ne_top) (gaussianPDFReal 0 v 1)
     (fun x hx => Q62 (by norm_num) hx.1)
-  rw [Real.volume_Icc, show (1 / 2 : ℝ) - 0 = 1 / 2 by ring,
-    ENNReal.toReal_ofReal (by norm_num : (0 : ℝ) ≤ 1 / 2)] at h₁
-  rw [Real.volume_Ioc, show (1 : ℝ) - 1 / 2 = 1 / 2 by ring,
-    ENNReal.toReal_ofReal (by norm_num : (0 : ℝ) ≤ 1 / 2)] at h₂
-  rw [Real.volume_Icc, show (2 : ℝ) - 1 = 1 by ring, ENNReal.ofReal_one, ENNReal.toReal_one, one_mul] at h₃
+  rw [volume_Icc, show (1 / 2 : ℝ) - 0 = 1 / 2 by ring,
+    toReal_ofReal (by norm_num : (0 : ℝ) ≤ 1 / 2)] at h₁
+  rw [volume_Ioc, show (1 : ℝ) - 1 / 2 = 1 / 2 by ring,
+    toReal_ofReal (by norm_num : (0 : ℝ) ≤ 1 / 2)] at h₂
+  rw [volume_Icc, show (2 : ℝ) - 1 = 1 by ring, ofReal_one, toReal_one, one_mul] at h₃
   have hsplit : μ.real (Icc 0 1) = μ.real (Icc 0 (1 / 2)) + μ.real (Ioc (1 / 2) 1) := by
     have hset : Icc (0 : ℝ) 1 = Icc 0 (1 / 2) ∪ Ioc (1 / 2) 1 := by
       ext x
@@ -1929,20 +1833,11 @@ lemma Q73 {v : ℝ≥0} (hv : 1 ≤ v) :
     · exact disjoint_left.mpr (fun x hx hx' => (not_lt_of_ge hx.2) hx'.1)
     · exact measurableSet_Ioc
   have hgap := Q140 hv
-  change Q13 / (Real.sqrt (v : ℝ)) ^ 3 ≤ μ.real (Icc 0 1) - μ.real (Icc 1 2)
+  change Q13 / (sqrt (v : ℝ)) ^ 3 ≤ μ.real (Icc 0 1) - μ.real (Icc 1 2)
   rw [hsplit]
   dsimp [μ] at *
   linarith
 
-end N0
-
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
 
 def Q18 (B : ℝ≥0 → Ω → ℝ) (s T : ℝ≥0) (a l u : ℝ) : Set Ω :=
   {ω | (∀ t ∈ Icc s T, a ≤ B t ω) ∧ B T ω ∈ Icc l u}
@@ -1978,7 +1873,7 @@ lemma Q30 {s T : ℝ≥0}
     exact htimes.induction_on (p := fun q : Icc s T => a ≤ B q.val ω) ⟨t, ht⟩ hclosed h.1
 
 lemma Q116 (hB : IsBrownianReal B P) {T : ℝ≥0} (hT : 1 ≤ T) :
-    Q13 / (Real.sqrt (T : ℝ)) ^ 3 ≤
+    Q13 / (sqrt (T : ℝ)) ^ 3 ≤
       P.real (Q18 B 0 T (-1 / 2) 0 1) := by
   let G := Q18 B 0 T (-1 / 2) 0 1
   let E := Q74 B 1 (1 / 2) 1 2 T
@@ -2009,7 +1904,7 @@ lemma Q116 (hB : IsBrownianReal B P) {T : ℝ≥0} (hT : 1 ≤ T) :
     hNeg.measureReal_eq measurableSet_Icc
   have hsum := (measureReal_mono (μ := P) hG).trans (measureReal_union_le E G)
   have hcross : P.real E ≤ P.real R :=
-    (ENNReal.toReal_le_toReal (measure_ne_top P E) (measure_ne_top P R)).2 href
+    (toReal_le_toReal (measure_ne_top P E) (measure_ne_top P R)).2 href
   have hdiff := Q73 hT
   rw [← hA, ← hR] at hdiff
   change _ ≤ P.real G
@@ -2018,10 +1913,10 @@ lemma Q116 (hB : IsBrownianReal B P) {T : ℝ≥0} (hT : 1 ≤ T) :
 noncomputable def Q89 : ℝ := (gaussianReal 0 1).real (Icc 1 2)
 
 lemma Q79 : 0 < Q89 := by
-  apply ENNReal.toReal_pos _ (measure_ne_top _ _)
+  apply toReal_pos _ (measure_ne_top _ _)
   intro h
   have hv := (gaussianReal_absolutelyContinuous' 0 (one_ne_zero : (1 : ℝ≥0) ≠ 0)) h
-  rw [Real.volume_Icc, show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.ofReal_one] at hv
+  rw [volume_Icc, show (2 : ℝ) - 1 = 1 by norm_num, ofReal_one] at hv
   exact one_ne_zero hv
 
 noncomputable def Q31 : ℝ := Q89 * Q13
@@ -2030,7 +1925,7 @@ lemma Q117 : 0 < Q31 :=
   mul_pos Q79 Q66
 
 lemma Q143 (hB : IsBrownianReal B P) {T : ℝ≥0} (hT : 2 ≤ T) :
-    Q31 / (Real.sqrt (T : ℝ)) ^ 3 ≤
+    Q31 / (sqrt (T : ℝ)) ^ 3 ≤
       P.real (Q18 B 1 T (1 / 2) 1 3) := by
   let A : Set Ω := {ω | B 1 ω ∈ Icc 1 2}
   let R := T - 1
@@ -2058,7 +1953,7 @@ lemma Q143 (hB : IsBrownianReal B P) {T : ℝ≥0} (hT : 2 ≤ T) :
       filter_upwards [hGae] with ω hω
       exact congrArg (fun p : Prop => (ω ∈ A) ∧ p) hω
     unfold Measure.real
-    rw [measure_congr hae, hmul, ENNReal.toReal_mul, measure_congr hGae]
+    rw [measure_congr hae, hmul, toReal_mul, measure_congr hGae]
   have hSub : A ∩ G ⊆ Q18 B 1 T (1 / 2) 1 3 := by
     rintro ω ⟨hωA, hωG⟩
     change B 1 ω ∈ Icc (1 : ℝ) 2 at hωA
@@ -2076,11 +1971,11 @@ lemma Q143 (hB : IsBrownianReal B P) {T : ℝ≥0} (hT : 2 ≤ T) :
       rw [hts] at h
       exact ⟨by linarith [hωA.1, h.1], by linarith [hωA.2, h.2]⟩
   have hbound := Q116 hC hR
-  have hs : 0 < Real.sqrt (R : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast (zero_lt_one.trans_le hR))
-  have hs' : Real.sqrt (R : ℝ) ≤ Real.sqrt (T : ℝ) :=
-    Real.sqrt_le_sqrt (by exact_mod_cast (show R ≤ T from tsub_le_self))
+  have hs : 0 < sqrt (R : ℝ) := sqrt_pos.2 (by exact_mod_cast (zero_lt_one.trans_le hR))
+  have hs' : sqrt (R : ℝ) ≤ sqrt (T : ℝ) :=
+    sqrt_le_sqrt (by exact_mod_cast (show R ≤ T from tsub_le_self))
   calc
-    _ ≤ Q89 * (Q13 / (Real.sqrt (R : ℝ)) ^ 3) := by
+    _ ≤ Q89 * (Q13 / (sqrt (R : ℝ)) ^ 3) := by
       unfold Q31
       rw [mul_div_assoc]
       exact mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_left Q66.le
@@ -2090,15 +1985,6 @@ lemma Q143 (hB : IsBrownianReal B P) {T : ℝ≥0} (hT : 2 ≤ T) :
       exact mul_le_mul_of_nonneg_left hbound Q79.le
     _ ≤ _ := measureReal_mono hSub
 
-end N0
-
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
 
 noncomputable def Q28 (t T : ℝ≥0) : ℝ := (t : ℝ) / (T : ℝ)
 
@@ -2214,29 +2100,29 @@ lemma Q96 (hB : IsBrownianReal B P) {T : ℝ≥0} (hT : 1 ≤ T)
   exact hbound
 
 noncomputable def Q48 (d : ℝ) : ℝ :=
-  Q31 * Real.exp (-(3 * d))
+  Q31 * exp (-(3 * d))
 
 lemma Q81 (d : ℝ) : 0 < Q48 d :=
-  mul_pos Q117 (Real.exp_pos _)
+  mul_pos Q117 (exp_pos _)
 
 lemma Q103 (hB : IsBrownianReal B P) {T : ℝ≥0} (hT : 2 ≤ T)
     {d : ℝ} (hd : 0 ≤ d) :
-    Q48 d * Real.exp (-(d ^ 2 * (T : ℝ) / 2)) / (Real.sqrt (T : ℝ)) ^ 3 ≤
+    Q48 d * exp (-(d ^ 2 * (T : ℝ) / 2)) / (sqrt (T : ℝ)) ^ 3 ≤
       P.real (Q18 (Q0 B d) 1 T (1 / 2) 1 3) := by
   have h1 : 1 ≤ T := (by norm_num : (1 : ℝ≥0) ≤ 2).trans hT
   have hL := Q96 hB h1 hd
-  have hLR := ENNReal.toReal_mono (measure_ne_top P _) hL
-  rw [ENNReal.toReal_mul, Q9, ENNReal.toReal_ofReal (Real.exp_nonneg _)] at hLR
-  have he : Real.exp (-d * 3 - (-d) ^ 2 * (T : ℝ) / 2) =
-      Real.exp (-(3 * d)) * Real.exp (-(d ^ 2 * (T : ℝ) / 2)) := by
-    rw [← Real.exp_add]
+  have hLR := toReal_mono (measure_ne_top P _) hL
+  rw [toReal_mul, Q9, toReal_ofReal (exp_nonneg _)] at hLR
+  have he : exp (-d * 3 - (-d) ^ 2 * (T : ℝ) / 2) =
+      exp (-(3 * d)) * exp (-(d ^ 2 * (T : ℝ) / 2)) := by
+    rw [← exp_add]
     congr 1
     ring
   rw [he] at hLR
   have hc := Q143 hB hT
   unfold Measure.real at hc ⊢
   have hm := mul_le_mul_of_nonneg_left hc
-    (mul_nonneg (Real.exp_nonneg (-(3 * d))) (Real.exp_nonneg (-(d ^ 2 * (T : ℝ) / 2))))
+    (mul_nonneg (exp_nonneg (-(3 * d))) (exp_nonneg (-(d ^ 2 * (T : ℝ) / 2))))
   refine le_trans ?_ (hm.trans hLR)
   unfold Q48
   ring_nf
@@ -2251,15 +2137,6 @@ lemma Q91 (hB : IsBrownianReal B P) (T : ℝ≥0) :
     exact (h.comp (continuous_const.max continuous_id)).sub
       (h.comp (continuous_sub_left T))
 
-end N0
-
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B C : ℝ≥0 → Ω → ℝ}
 
 /-- A time whose height beats the other arm and this arm through the preceding unit. -/
 def Q43 (B C : ℝ≥0 → Ω → ℝ) (d : ℝ) (T : ℝ≥0) : Set Ω :=
@@ -2300,37 +2177,37 @@ lemma Q112 (hB : IsBrownianReal B P)
     exact congrArg₂ And hω hω'
   change P.real (Q43 B C d T) = P.real E * P.real Hᶜ
   unfold Measure.real
-  rw [measure_congr hBoth, hI.measure_inter_preimage_eq_mul G Rᶜ hG hR.compl, ENNReal.toReal_mul]
+  rw [measure_congr hBoth, hI.measure_inter_preimage_eq_mul G Rᶜ hG hR.compl, toReal_mul]
   exact congrArg₂ (fun a b : ℝ≥0∞ => a.toReal * b.toReal)
     (measure_congr hEae).symm (measure_congr hHae).symm
 
 noncomputable def Q38 (d : ℝ) : ℝ :=
-  Q48 d * (1 - Real.exp (-d))
+  Q48 d * (1 - exp (-d))
 
 lemma Q110 {d : ℝ} (hd : 0 < d) : 0 < Q38 d := by
   apply mul_pos (Q81 d)
-  exact sub_pos.mpr (Real.exp_lt_one_iff.mpr (neg_neg_of_pos hd))
+  exact sub_pos.mpr (exp_lt_one_iff.mpr (neg_neg_of_pos hd))
 
 lemma Q164 (hB : IsBrownianReal B P)
     (hC : IsBrownianReal C P) (hBC : IndepFun (fun ω t => B t ω) (fun ω t => C t ω) P)
     {T : ℝ≥0} (hT : 2 ≤ T) {d : ℝ} (hd : 0 < d) :
-    Q38 d * Real.exp (-(d ^ 2 * (T : ℝ) / 2)) / (Real.sqrt (T : ℝ)) ^ 3 ≤
+    Q38 d * exp (-(d ^ 2 * (T : ℝ) / 2)) / (sqrt (T : ℝ)) ^ 3 ≤
       P.real (Q43 B C d T) := by
   let H := Q33 C d (1 / 2)
   have h1 : 1 ≤ T := (by norm_num : (1 : ℝ≥0) ≤ 2).trans hT
   rw [Q112 hB hC hBC h1]
   have hL := Q103 (Q91 hB T) hT hd.le
   have hU := Q92 hC hd (1 / 2)
-  have hU' : P H ≤ ENNReal.ofReal (Real.exp (-d)) := by
+  have hU' : P H ≤ ofReal (exp (-d)) := by
     convert hU using 3 <;> ring
-  have hUR := ENNReal.toReal_mono ENNReal.ofReal_ne_top hU'
-  rw [ENNReal.toReal_ofReal (Real.exp_nonneg _)] at hUR
-  change P.real H ≤ Real.exp (-d) at hUR
+  have hUR := toReal_mono ofReal_ne_top hU'
+  rw [toReal_ofReal (exp_nonneg _)] at hUR
+  change P.real H ≤ exp (-d) at hUR
   have hCpl := measureReal_union_le (μ := P) H Hᶜ
   rw [union_compl_self, probReal_univ] at hCpl
-  have hNR : 1 - Real.exp (-d) ≤ P.real Hᶜ := by linarith
-  have hNP : 0 ≤ 1 - Real.exp (-d) :=
-    sub_nonneg.mpr (Real.exp_le_one_iff.mpr (neg_nonpos.mpr hd.le))
+  have hNR : 1 - exp (-d) ≤ P.real Hᶜ := by linarith
+  have hNP : 0 ≤ 1 - exp (-d) :=
+    sub_nonneg.mpr (exp_le_one_iff.mpr (neg_nonpos.mpr hd.le))
   have hPos := Q81 d
   have hprod := mul_le_mul hL hNR hNP (measureReal_nonneg (μ := P))
   refine le_trans ?_ hprod
@@ -2359,17 +2236,8 @@ lemma Q144 {T : ℝ≥0} {d : ℝ} {ω : Ω}
   change _ < B T ω - d * ↑T
   linarith
 
-end N0
 
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
-
-def Q104 (n : ℕ) (d y : ℝ) : Set (Set.Iic (n : ℝ≥0) → ℝ) :=
+def Q104 (n : ℕ) (d y : ℝ) : Set (Iic (n : ℝ≥0) → ℝ) :=
   {f | ∀ j : Fin (n + 1),
     f ⟨(n : ℝ≥0) - (j.val : ℝ≥0), mem_Iic.mpr tsub_le_self⟩ -
       d * (((n : ℝ≥0) - (j.val : ℝ≥0) : ℝ≥0) : ℝ)
@@ -2385,7 +2253,7 @@ lemma Q171 {n : ℕ} {d y : ℝ} {ω : Ω} :
     Q0, NNReal.coe_natCast]
 
 lemma Q175 (n : ℕ) (d y : ℝ) : MeasurableSet (Q104 n d y) := by
-  rw [show Q104 n d y = ⋂ j : Fin (n + 1), {f : Set.Iic (n : ℝ≥0) → ℝ |
+  rw [show Q104 n d y = ⋂ j : Fin (n + 1), {f : Iic (n : ℝ≥0) → ℝ |
     f ⟨(n : ℝ≥0) - (j.val : ℝ≥0), mem_Iic.mpr tsub_le_self⟩ -
       d * (((n : ℝ≥0) - (j.val : ℝ≥0) : ℝ≥0) : ℝ)
       ≤ f ⟨n, mem_Iic.mpr le_rfl⟩ - d * (n : ℝ) + y} by ext f; simp [Q104]]
@@ -2464,116 +2332,109 @@ lemma Q153 (hB : IsBrownianReal B P) (n : ℕ) (d y z : ℝ) :
   rw [measure_congr hAE]
 
 noncomputable def Q21 (d : ℝ) : ℝ :=
-  2 * Q6 d * Real.exp (3 * d) * (∑' k, Q5 d k)
+  2 * Q6 d * exp (3 * d) * (∑' k, Q5 d k)
 
 lemma Q133 (hB : IsBrownianReal B P) {n : ℕ} (hn : 1 ≤ n) {d : ℝ} (hd : 0 < d) :
-    P.real (Q36 B d n) ≤ Q21 d * Real.exp (-(d ^ 2 * (n : ℝ) / 2)) /
-      (Real.sqrt ((n : ℝ) + 1)) ^ 3 := by
-  let U := 2 * Q6 d * Real.exp (3 * d) *
-    Real.exp (-(d ^ 2 * (n : ℝ) / 2)) / (Real.sqrt ((n : ℝ) + 1)) ^ 3
+    P.real (Q36 B d n) ≤ Q21 d * exp (-(d ^ 2 * (n : ℝ) / 2)) /
+      (sqrt ((n : ℝ) + 1)) ^ 3 := by
+  let U := 2 * Q6 d * exp (3 * d) *
+    exp (-(d ^ 2 * (n : ℝ) / 2)) / (sqrt ((n : ℝ) + 1)) ^ 3
   let E (k : ℕ) := Q52 B n d ((k : ℝ) + 1) ∩ Q33 (Q11 B (n : ℝ≥0)) d ((k : ℝ) - 1)
   have hC := Q23 hd
   have hU : 0 ≤ U := by unfold U; positivity
-  have hEach (k : ℕ) : P (E k) ≤ ENNReal.ofReal (U * Q5 d k) := by
+  have hEach (k : ℕ) : P (E k) ≤ ofReal (U * Q5 d k) := by
     let y := (k : ℝ) + 1
     let z := (k : ℝ) - 1
-    let L := Q6 d * (1 + y) * Real.exp (d * y - d ^ 2 * (n : ℝ) / 2) /
-      (Real.sqrt ((n : ℝ) + 1)) ^ 3
+    let L := Q6 d * (1 + y) * exp (d * y - d ^ 2 * (n : ℝ) / 2) /
+      (sqrt ((n : ℝ) + 1)) ^ 3
     have hL : 0 ≤ L := by unfold L y; positivity
-    have hG : P (Q52 B n d y) ≤ ENNReal.ofReal L := by
-      apply (ENNReal.toReal_le_toReal (measure_ne_top P _) ENNReal.ofReal_ne_top).1
-      rw [ENNReal.toReal_ofReal hL, Q159]
+    have hG : P (Q52 B n d y) ≤ ofReal L := by
+      apply (toReal_le_toReal (measure_ne_top P _) ofReal_ne_top).1
+      rw [toReal_ofReal hL, Q159]
       exact Q87 (Q22 hB.toIsPreBrownianReal _) hn hd
         (by unfold y; positivity)
     have hF := Q92 (show IsBrownianReal (Q11 B (n : ℝ≥0)) P from hB.shift _) hd z
     change P (Q52 B n d y ∩ Q33 (Q11 B (n : ℝ≥0)) d z) ≤ _
     rw [Q153 hB]
     calc
-      _ ≤ ENNReal.ofReal L * ENNReal.ofReal (Real.exp (-(2 * d * z))) := by gcongr
+      _ ≤ ofReal L * ofReal (exp (-(2 * d * z))) := by gcongr
       _ ≤ _ := by
-        rw [← ENNReal.ofReal_mul hL]
-        apply ENNReal.ofReal_le_ofReal
-        have hExp : Real.exp (d * y - d ^ 2 * (n : ℝ) / 2) * Real.exp (-(2 * d * z)) =
-            Real.exp (3 * d) * Real.exp (-(d ^ 2 * (n : ℝ) / 2)) * Real.exp (-d * (k : ℝ)) := by
-          rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
+        rw [← ofReal_mul hL]
+        apply ofReal_le_ofReal
+        have hExp : exp (d * y - d ^ 2 * (n : ℝ) / 2) * exp (-(2 * d * z)) =
+            exp (3 * d) * exp (-(d ^ 2 * (n : ℝ) / 2)) * exp (-d * (k : ℝ)) := by
+          rw [← exp_add, ← exp_add, ← exp_add]
           congr 1
           unfold y z
           ring
         have hlin : (1 + y) ≤ 2 * (1 + (k : ℝ)) := by unfold y; linarith [Nat.cast_nonneg (α := ℝ) k]
         have hprod := mul_le_mul_of_nonneg_right hlin
-          (show 0 ≤ Q6 d * Real.exp (3 * d) *
-            Real.exp (-(d ^ 2 * (n : ℝ) / 2)) * Real.exp (-d * (k : ℝ)) /
-              (Real.sqrt ((n : ℝ) + 1)) ^ 3 by positivity)
+          (show 0 ≤ Q6 d * exp (3 * d) *
+            exp (-(d ^ 2 * (n : ℝ) / 2)) * exp (-d * (k : ℝ)) /
+              (sqrt ((n : ℝ) + 1)) ^ 3 by positivity)
         unfold L U Q5
-        rw [show Q6 d * (1 + y) * Real.exp (d * y - d ^ 2 * (n : ℝ) / 2) /
-              (Real.sqrt ((n : ℝ) + 1)) ^ 3 * Real.exp (-(2 * d * z)) =
+        rw [show Q6 d * (1 + y) * exp (d * y - d ^ 2 * (n : ℝ) / 2) /
+              (sqrt ((n : ℝ) + 1)) ^ 3 * exp (-(2 * d * z)) =
             (1 + y) * (Q6 d *
-              (Real.exp (d * y - d ^ 2 * (n : ℝ) / 2) * Real.exp (-(2 * d * z))) /
-              (Real.sqrt ((n : ℝ) + 1)) ^ 3) by ring, hExp]
+              (exp (d * y - d ^ 2 * (n : ℝ) / 2) * exp (-(2 * d * z))) /
+              (sqrt ((n : ℝ) + 1)) ^ 3) by ring, hExp]
         convert hprod using 1 <;> first | rfl | ring
   have hSummable : Summable (fun k => U * Q5 d k) := (Q19 hd).mul_left U
-  have hM : P (Q36 B d n) ≤ ENNReal.ofReal (U * ∑' k, Q5 d k) := by
+  have hM : P (Q36 B d n) ≤ ofReal (U * ∑' k, Q5 d k) := by
     calc
       _ ≤ P (⋃ k : ℕ, E k) := measure_mono (Q132 B d n)
       _ ≤ ∑' k, P (E k) := measure_iUnion_le _
-      _ ≤ ∑' k, ENNReal.ofReal (U * Q5 d k) := ENNReal.tsum_le_tsum hEach
+      _ ≤ ∑' k, ofReal (U * Q5 d k) := ENNReal.tsum_le_tsum hEach
       _ = _ := by
-        rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => mul_nonneg hU (Q25 d k)) hSummable,
+        rw [← ofReal_tsum_of_nonneg (fun k => mul_nonneg hU (Q25 d k)) hSummable,
           (Q19 hd).tsum_mul_left]
   have hNonneg : 0 ≤ U * ∑' k, Q5 d k := mul_nonneg hU (tsum_nonneg (Q25 d))
-  have hReal := ENNReal.toReal_mono ENNReal.ofReal_ne_top hM
-  rw [ENNReal.toReal_ofReal hNonneg] at hReal
+  have hReal := toReal_mono ofReal_ne_top hM
+  rw [toReal_ofReal hNonneg] at hReal
   refine hReal.trans_eq ?_
   unfold U Q21
   ring
 
-end N0
+noncomputable def decay (d x : ℝ) : ℝ := exp (-(d ^ 2 * x / 2))
 
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
-noncomputable def decay (d x : ℝ) : ℝ := Real.exp (-(d ^ 2 * x / 2))
-
-lemma Q39 (d x : ℝ) : 0 < decay d x := Real.exp_pos _
+lemma Q39 (d x : ℝ) : 0 < decay d x := exp_pos _
 
 lemma Q176 (d x y : ℝ) : decay d (x + y) = decay d x * decay d y := by
   unfold decay
-  rw [← Real.exp_add]
+  rw [← exp_add]
   congr 1
   ring
 
 lemma Q118 (d : ℝ) : Antitone (decay d) := by
   intro x y hxy
-  apply Real.exp_le_exp.mpr
+  apply exp_le_exp.mpr
   linarith [mul_le_mul_of_nonneg_left hxy (sq_nonneg d)]
 
 lemma Q172 {d x : ℝ} (hd : 0 < d) (hx : 0 < x) : decay d x < 1 := by
-  apply Real.exp_lt_one_iff.mpr
+  apply exp_lt_one_iff.mpr
   exact neg_neg_of_pos (div_pos (mul_pos (pow_pos hd _) hx) (by norm_num))
 
 lemma Q189 (d x : ℝ) (n : ℕ) : decay d ((n : ℝ) * x) = decay d x ^ n := by
   unfold decay
-  rw [← Real.exp_nat_mul]
+  rw [← exp_nat_mul]
   congr 1
   ring
 
-noncomputable def Q7 (d x : ℝ) : ℝ := decay d x / (Real.sqrt (x + 1)) ^ 3
+noncomputable def Q7 (d x : ℝ) : ℝ := decay d x / (sqrt (x + 1)) ^ 3
 
 lemma Q134 (d : ℝ) {x : ℝ} (hx : 0 ≤ x) : 0 < Q7 d x :=
-  div_pos (Q39 d x) (pow_pos (Real.sqrt_pos.mpr (by linarith)) _)
+  div_pos (Q39 d x) (pow_pos (sqrt_pos.mpr (by linarith)) _)
 
 lemma Q119 (d : ℝ) {x b : ℝ} (hx : 0 ≤ x) (hb : 0 ≤ b) :
     Q7 d (x + b) ≤ decay d b * Q7 d x := by
-  have h := Real.sqrt_le_sqrt (show x + 1 ≤ (x + b) + 1 by linarith)
+  have h := sqrt_le_sqrt (show x + 1 ≤ (x + b) + 1 by linarith)
   unfold Q7
   rw [add_comm x b, Q176, mul_div_assoc]
   apply mul_le_mul_of_nonneg_left _ (Q39 d b).le
   apply div_le_div_of_nonneg_left (Q39 d x).le
-  · exact pow_pos (Real.sqrt_pos.mpr (by linarith)) _
+  · exact pow_pos (sqrt_pos.mpr (by linarith)) _
   · rw [add_comm b x]
-    exact pow_le_pow_left₀ (Real.sqrt_nonneg _) h _
+    exact pow_le_pow_left₀ (sqrt_nonneg _) h _
 
 lemma Q93 (d : ℝ) {x : ℝ} (hx : 1 ≤ x) :
     Q7 d (⌊x⌋₊ : ℝ) ≤ (8 * decay d (-1)) * Q7 d x := by
@@ -2587,31 +2448,31 @@ lemma Q93 (d : ℝ) {x : ℝ} (hx : 1 ≤ x) :
   have hExp : decay d n ≤ decay d (-1) * decay d x := by
     rw [← Q176]
     exact Q118 d (by linarith)
-  have hD : Real.sqrt (x + 1) ≤ 2 * Real.sqrt (n + 1) := by
-    rw [Real.sqrt_le_iff]
+  have hD : sqrt (x + 1) ≤ 2 * sqrt (n + 1) := by
+    rw [sqrt_le_iff]
     constructor
     · positivity
-    · rw [mul_pow, Real.sq_sqrt (by linarith : 0 ≤ n + 1)]
+    · rw [mul_pow, sq_sqrt (by linarith : 0 ≤ n + 1)]
       nlinarith
-  have hD' : (Real.sqrt (x + 1)) ^ 3 ≤ 8 * (Real.sqrt (n + 1)) ^ 3 := by
-    have h := pow_le_pow_left₀ (Real.sqrt_nonneg _) hD 3
+  have hD' : (sqrt (x + 1)) ^ 3 ≤ 8 * (sqrt (n + 1)) ^ 3 := by
+    have h := pow_le_pow_left₀ (sqrt_nonneg _) hD 3
     calc
-      _ ≤ (2 * Real.sqrt (n + 1)) ^ 3 := h
+      _ ≤ (2 * sqrt (n + 1)) ^ 3 := h
       _ = _ := by ring
-  have hp : 0 < (Real.sqrt (n + 1)) ^ 3 := by positivity
-  have hq : 0 < (Real.sqrt (x + 1)) ^ 3 := by
-    exact pow_pos (Real.sqrt_pos.mpr (by linarith)) _
-  change decay d n / (Real.sqrt (n + 1)) ^ 3 ≤ (8 * decay d (-1)) *
-    (decay d x / (Real.sqrt (x + 1)) ^ 3)
+  have hp : 0 < (sqrt (n + 1)) ^ 3 := by positivity
+  have hq : 0 < (sqrt (x + 1)) ^ 3 := by
+    exact pow_pos (sqrt_pos.mpr (by linarith)) _
+  change decay d n / (sqrt (n + 1)) ^ 3 ≤ (8 * decay d (-1)) *
+    (decay d x / (sqrt (x + 1)) ^ 3)
   rw [← mul_div_assoc, div_le_div_iff₀ hp hq]
   calc
-    _ ≤ (decay d (-1) * decay d x) * (8 * (Real.sqrt (n + 1)) ^ 3) :=
+    _ ≤ (decay d (-1) * decay d x) * (8 * (sqrt (n + 1)) ^ 3) :=
       mul_le_mul hExp hD' hq.le (mul_nonneg (Q39 _ _).le (Q39 _ _).le)
     _ = _ := by ring
 
 lemma Q154 (d : ℝ) {x : ℝ} (hx : 1 ≤ x) :
     (decay d 2 / 8) * Q7 d x ≤
-      decay d ((⌊x⌋₊ : ℝ) + 2) / (Real.sqrt ((⌊x⌋₊ : ℝ) + 2)) ^ 3 := by
+      decay d ((⌊x⌋₊ : ℝ) + 2) / (sqrt ((⌊x⌋₊ : ℝ) + 2)) ^ 3 := by
   let n : ℝ := (⌊x⌋₊ : ℕ) + 2
   have hn : n ≤ x + 2 := by
     dsimp [n]
@@ -2620,19 +2481,19 @@ lemma Q154 (d : ℝ) {x : ℝ} (hx : 1 ≤ x) :
   have hExp : decay d 2 * decay d x ≤ decay d n := by
     rw [← Q176, add_comm]
     exact Q118 d hn
-  have hD : Real.sqrt n ≤ 2 * Real.sqrt (x + 1) := by
-    rw [Real.sqrt_le_iff]
+  have hD : sqrt n ≤ 2 * sqrt (x + 1) := by
+    rw [sqrt_le_iff]
     constructor
     · positivity
-    · rw [mul_pow, Real.sq_sqrt (by linarith : 0 ≤ x + 1)]
+    · rw [mul_pow, sq_sqrt (by linarith : 0 ≤ x + 1)]
       nlinarith
-  have hD' : (Real.sqrt n) ^ 3 ≤ 8 * (Real.sqrt (x + 1)) ^ 3 := by
+  have hD' : (sqrt n) ^ 3 ≤ 8 * (sqrt (x + 1)) ^ 3 := by
     calc
-      _ ≤ (2 * Real.sqrt (x + 1)) ^ 3 := pow_le_pow_left₀ (Real.sqrt_nonneg _) hD _
+      _ ≤ (2 * sqrt (x + 1)) ^ 3 := pow_le_pow_left₀ (sqrt_nonneg _) hD _
       _ = _ := by ring
-  have hp : 0 < (Real.sqrt (x + 1)) ^ 3 := pow_pos (Real.sqrt_pos.mpr (by linarith)) _
-  have hq : 0 < (Real.sqrt n) ^ 3 := by positivity
-  change (decay d 2 / 8) * (decay d x / (Real.sqrt (x + 1)) ^ 3) ≤ decay d n / (Real.sqrt n) ^ 3
+  have hp : 0 < (sqrt (x + 1)) ^ 3 := pow_pos (sqrt_pos.mpr (by linarith)) _
+  have hq : 0 < (sqrt n) ^ 3 := by positivity
+  change (decay d 2 / 8) * (decay d x / (sqrt (x + 1)) ^ 3) ≤ decay d n / (sqrt n) ^ 3
   rw [div_mul_div_comm, div_le_div_iff₀ (mul_pos (by norm_num) hp) hq]
   exact mul_le_mul hExp hD' hq.le (Q39 _ _).le
 
@@ -2645,10 +2506,8 @@ lemma Q67 {d : ℝ} (hd : 0 < d) : 0 < Q21 d := by
   have h := (Q19 hd).tsum_pos (Q25 d) 0
     (by unfold Q5; positivity)
   unfold Q21
-  exact mul_pos (mul_pos (mul_pos (by norm_num) (Q23 hd)) (Real.exp_pos _)) h
+  exact mul_pos (mul_pos (mul_pos (by norm_num) (Q23 hd)) (exp_pos _)) h
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
 
 lemma Q165 (hB : IsPreBrownianReal B P) {m : ℕ} (hm : 1 ≤ m) {d : ℝ}
     (hd : 0 < d) :
@@ -2659,9 +2518,9 @@ lemma Q165 (hB : IsPreBrownianReal B P) {m : ℕ} (hm : 1 ≤ m) {d : ℝ}
   have hq₁ : q < 1 := Q172 hd zero_lt_one
   have hu : 0 ≤ u := mul_nonneg (Q23 hd).le (Q134 d (by positivity)).le
   have hs := summable_geometric_of_lt_one hq₀ hq₁
-  have hEach (k : ℕ) : P (Q45 B d (m + k)) ≤ ENNReal.ofReal (u * q ^ k) := by
-    apply (ENNReal.toReal_le_toReal (measure_ne_top P _) ENNReal.ofReal_ne_top).1
-    rw [ENNReal.toReal_ofReal (mul_nonneg hu (pow_nonneg hq₀ _))]
+  have hEach (k : ℕ) : P (Q45 B d (m + k)) ≤ ofReal (u * q ^ k) := by
+    apply (toReal_le_toReal (measure_ne_top P _) ofReal_ne_top).1
+    rw [toReal_ofReal (mul_nonneg hu (pow_nonneg hq₀ _))]
     have h : P.real (Q45 B d (m + k)) ≤
         Q6 d * Q7 d ((m + k : ℕ) : ℝ) := by
       simpa only [Q7, decay, mul_div_assoc] using Q157 hB (n := m + k) (by omega) hd
@@ -2676,21 +2535,13 @@ lemma Q165 (hB : IsPreBrownianReal B P) {m : ℕ} (hm : 1 ≤ m) {d : ℝ}
     ring
   have hM := (measure_iUnion_le (μ := P) (fun k : ℕ => Q45 B d (m + k))).trans
     (ENNReal.tsum_le_tsum hEach)
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => mul_nonneg hu (pow_nonneg hq₀ k)) (hs.mul_left u),
+  rw [← ofReal_tsum_of_nonneg (fun k => mul_nonneg hu (pow_nonneg hq₀ k)) (hs.mul_left u),
     hs.tsum_mul_left, tsum_geometric_of_lt_one hq₀ hq₁] at hM
-  have hR := ENNReal.toReal_mono ENNReal.ofReal_ne_top hM
-  rw [ENNReal.toReal_ofReal (mul_nonneg hu (inv_nonneg.mpr (sub_nonneg.mpr hq₁.le)))] at hR
+  have hR := toReal_mono ofReal_ne_top hM
+  rw [toReal_ofReal (mul_nonneg hu (inv_nonneg.mpr (sub_nonneg.mpr hq₁.le)))] at hR
   refine hR.trans_eq ?_
   unfold u q Q49
   ring
-
-end N0
-
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open OMA.S_mo_142880 (height)
-open scoped NNReal ENNReal
 
 noncomputable def Q113 (d : ℝ) : ℝ := Q49 d * (8 * decay d (-1))
 noncomputable def Q75 (d : ℝ) : ℝ := Q21 d * (8 * decay d (-1))
@@ -2705,8 +2556,6 @@ lemma Q160 {d : ℝ} (hd : 0 < d) : 0 < Q75 d :=
 lemma Q182 {d : ℝ} (hd : 0 < d) : 0 < Q105 d :=
   mul_pos (Q110 hd) (div_pos (Q39 _ _) (by norm_num))
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-
 abbrev Q14 (B : ℝ → Ω → ℝ) (t : ℝ≥0) := B (t : ℝ)
 abbrev Q24 (B : ℝ → Ω → ℝ) (t : ℝ≥0) := B (-(t : ℝ))
 
@@ -2719,7 +2568,7 @@ lemma Q183 (B : ℝ → Ω → ℝ) (d : ℝ) (t : ℝ≥0) (ω : Ω) :
   simp [height, Q0, abs_of_nonneg t.coe_nonneg]
 
 lemma Q44 {A E : Set Ω} (h : A ≤ᵐ[P] E) : P.real A ≤ P.real E :=
-  ENNReal.toReal_mono (measure_ne_top P E) (measure_mono_ae h)
+  toReal_mono (measure_ne_top P E) (measure_mono_ae h)
 
 lemma Q71 {B : ℝ → Ω → ℝ} {d : ℝ} {ω : Ω} {n : ℕ} {x z : ℝ}
     (hω : ω ∈ Q43 (Q14 B) (Q24 B) d (n : ℝ≥0))
@@ -2755,7 +2604,7 @@ lemma Q121 {B : ℝ → Ω → ℝ}
   refine le_trans ?_ h
   have hs := mul_le_mul_of_nonneg_left (Q154 d hx) (Q110 hd).le
   change (Q38 d * (decay d 2 / 8)) * Q7 d x ≤
-    Q38 d * decay d (n : ℝ) / (Real.sqrt (n : ℝ)) ^ 3
+    Q38 d * decay d (n : ℝ) / (sqrt (n : ℝ)) ^ 3
   rw [show (n : ℝ) = (⌊x⌋₊ : ℝ) + 2 by simp [n]]
   simpa only [mul_assoc, mul_div_assoc] using hs
 
@@ -2844,14 +2693,6 @@ lemma Q107 {B : ℝ → Ω → ℝ}
   have h := mul_le_mul_of_nonneg_left (Q93 d hx) (Q67 hd).le
   simpa only [Q75, mul_assoc] using h
 
-end N0
-
-namespace N0
-
-open MeasureTheory ProbabilityTheory Set Real
-open OMA.S_mo_142880 (height)
-open scoped NNReal ENNReal
-
 lemma Q135 (d : ℝ) {w r y : ℝ} (hw : 0 ≤ w) (hr : 0 ≤ r)
     (hy : w + r ≤ y) : Q7 d y ≤ decay d r * Q7 d w := by
   have h := Q119 d hw (show 0 ≤ y - w by linarith)
@@ -2866,10 +2707,10 @@ lemma Q184 {d U L : ℝ} (hd : 0 < d) (hU : 0 < U) (hL : 0 < L) :
     unfold r
     have hd0 : d ≠ 0 := hd.ne'
     field_simp
-  have hle : U / L ≤ Real.exp (U / L) := by
-    linarith [Real.add_one_le_exp (U / L)]
+  have hle : U / L ≤ exp (U / L) := by
+    linarith [add_one_le_exp (U / L)]
   have hmul := (div_le_iff₀ hL).mp hle
-  rw [decay, hfactor, Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
+  rw [decay, hfactor, exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _)]
   linarith
 
 lemma Q141 {d U L r w y : ℝ} (hU : 0 ≤ U) (hr : 0 ≤ r)
@@ -2879,8 +2720,6 @@ lemma Q141 {d U L r w y : ℝ} (hU : 0 ≤ U) (hr : 0 ≤ r)
     mul_le_mul_of_nonneg_left (Q135 d hw hr hy) hU
   _ = (U * decay d r) * Q7 d w := (mul_assoc ..).symm
   _ ≤ _ := mul_le_mul_of_nonneg_right hdecay (Q134 d hw).le
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
 
 /-- Upper and lower tail estimates at the same rate give a uniform additive shift. -/
 lemma Q166 {d U V L r : ℝ} (hU : 0 ≤ U) (hV : 0 ≤ V) (hr : 0 ≤ r)
@@ -2898,7 +2737,7 @@ lemma Q166 {d U V L r : ℝ} (hU : 0 ≤ U) (hV : 0 ≤ V) (hr : 0 ≤ r)
     change (x < T ω + b) ↔ x - b < T ω
     exact sub_lt_iff_lt_add.symm
   rw [hShift]
-  apply (ENNReal.toReal_le_toReal (measure_ne_top P _) (measure_ne_top P _)).mp
+  apply (toReal_le_toReal (measure_ne_top P _) (measure_ne_top P _)).mp
   change P.real {ω | x < D ω} ≤ P.real {ω | x - b < T ω}
   by_cases hx : x ≤ r + 1
   · let w := max 1 (-x)

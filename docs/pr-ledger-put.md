@@ -517,6 +517,11 @@ it free. A merge after the coverage start is in the rows as `merged`, held until
 than the lookback that a rewind dropped from main is outside the ledger (section 8). A site that cannot compare blob
 ids must treat every `merged` row as a filing (safe; merged paths then stay held until retired).
 
+Who observes main for the site: shard 0 of the batch loop every 5 minutes (`BATCH_MAIN_OBSERVE_SECONDS`,
+`tools/batch_pr.sh`), every site claim before it claims, and, since 28 Dec 2026, the site lanes in turns when the last
+look is 10 minutes old or more (`SITE_LANE_OBSERVE_SECONDS`, 300; 0: off; `tools/site_lane.sh`). Between two loops shard 0
+is away for longer than the 30 minutes: on 28 Dec the main was last observed at 14:47:38Z and not usable from 15:17Z.
+
 ## 8. Operator actions
 
 **Release a closed PR.** r13 policy: a closed PR holds nothing, so a release changes nothing any more for the
@@ -540,6 +545,97 @@ PR); seen closed, it holds nothing (r13).
 **Stop, or reset the store.** Switch `.github/pr-ingest` to `off` and wait for a pr-ingest run that ends green
 in that mode (r11): the site then reads UNKNOWN (acknowledged). Only then re-apply 040 or work on the store; switch
 back to `shadow` afterwards (the next run seeds after a full sweep and catch-up).
+
+**A first catch-up that cannot finish.** The catch-up after a reset's first sweep keeps what it read when it reaches its
+400 requests (`(N of M PRs read)` in the log) and the next run goes on from there. Its listing is not kept: it starts
+over each run, at most 100 PRs a request, so with more than about 40,000 PRs updated since the sweep (a mass comment or
+label run counts) it never gets to the reads, and the log shows the bound without `(N of M PRs read)`. More runs do not
+help then: reset the store as above, for a new sweep and a small first catch-up.
+
+**A later catch-up that cannot finish.** After the first one, a catch-up over its 400 requests writes nothing. With about
+3,500 PRs or more updated since the last claim, every run ends at the bound, the claim never moves and the site reads
+unknown until the store is reset.
+
+**The reset, command by command.** Run it as the owner of the `merger_handoff` tables (the login that applied 039 and
+040), on a direct or session connection, not a transaction pooler. A login with grants
+only (`docs/durable-publisher.md`, the ledger's `OMA_WRITER_PG_URL`) cannot: 040 fails with it and changes nothing.
+
+1. Set `.github/pr-ingest` to `off` on main, start a run (`gh workflow run pr-ingest.yml --ref main`) and wait until a
+   run that printed `.github/pr-ingest is off` is green. No pr-ingest run may be in flight.
+2. Get 040 from main, back the schema up, and restore the backup into an empty scratch database
+   (`$SCRATCH_URL`, never the store; the same Postgres major version or a later one):
+
+   ```sh
+   gh api "repos/lefttosolve2/open-math-agents/contents/supabase/pending-review/040_pr_ledger_holds.sql?ref=main" \
+     -H 'Accept: application/vnd.github.raw' > 040_pr_ledger_holds.sql
+   test -s 040_pr_ledger_holds.sql && echo fetched
+   pg_dump "$OWNER_URL" -Fc -n merger_handoff -f merger_handoff.dump
+   pg_restore --no-owner --no-acl --exit-on-error -d "$SCRATCH_URL" merger_handoff.dump && echo restored
+   ```
+
+   Then compare the row counts: run this with `psql -X -At -f counts.sql` on both. The `pr_ingest_*` counts must agree;
+   the publisher's tables may have moved since the dump.
+
+   ```sql
+   SELECT format('SELECT %L, count(*) FROM merger_handoff.%I', relname, relname) FROM pg_class
+    WHERE relnamespace = 'merger_handoff'::regnamespace AND relkind = 'r' ORDER BY relname \gexec
+   ```
+
+   Drop the scratch database afterwards. The schema also holds the publisher's live tables: never restore the whole
+   dump over the store, only `pr_ingest_*` tables. **Keep `merger_handoff.dump`: it is the only way back to the state
+   before the reset.** The 040 rollback is not: it goes to 039, with the filing times of 040's first run (its backup
+   keeps the first value of each path).
+3. Save this as `check.sql` and run `psql "$OWNER_URL" -X -f check.sql`. Go on only with `owner_ok` = `t`, `revision` = 10,
+   `rewind_hold` = `f`, `rewind_prs` = 0, and the ledger's login listed with `ledger_ok` = `t` (the rights `tools/pr_ledger.py`
+   itself asks for). `rewind_prs` counts the hand-made PRs above 999,999,999 of a rewind import: the reset drops their
+   `pr_ingest_gone` rows, and each would then be read from GitHub as a vanished PR, which fails. Delete them first, as
+   the rewind steps below say:
+
+   ```sql
+   -- read only: run before and after the reset
+   SELECT current_user AS login,
+          (SELECT bool_and(pg_has_role(current_user, c.relowner, 'USAGE')) FROM pg_class c
+           WHERE c.relnamespace = 'merger_handoff'::regnamespace AND c.relname LIKE 'pr\_ingest\_%' AND c.relkind = 'r')
+          AND (SELECT bool_and(pg_has_role(current_user, p.proowner, 'USAGE')) FROM pg_proc p
+           WHERE p.pronamespace = 'merger_handoff'::regnamespace AND p.proname LIKE 'pr\_ingest\_%') AS owner_ok,
+          l.revision, l.rewind_hold, l.from_sweep, l.caught_up_sweep, l.caught_up_through, l.coverage_from,
+          s.sweep, s.complete_sweep, s.scan_started, s.through_at
+   FROM merger_handoff.pr_ingest_ledger l, merger_handoff.pr_ingest_state s;
+   SELECT (SELECT count(*) FROM merger_handoff.pr_ingest_pr) AS prs,
+          (SELECT count(*) FROM merger_handoff.pr_ingest_pr WHERE pr > 999999999) AS rewind_prs,
+          (SELECT count(*) FROM merger_handoff.pr_ingest_path) AS paths,
+          (SELECT count(*) FROM merger_handoff.pr_ingest_file) AS files,
+          (SELECT count(*) FROM merger_handoff.pr_ingest_gone) AS gone,
+          (SELECT count(*) FROM merger_handoff.pr_ingest_gone WHERE released_at IS NOT NULL) AS released,
+          (SELECT count(*) FROM merger_handoff.pr_ingest_path_040_backup) AS filings_backup;
+   SELECT r.rolname, bool_and(has_table_privilege(r.oid, 'merger_handoff.' || t.name, p.name))
+          AND has_function_privilege(r.oid, 'merger_handoff.pr_ingest_page(jsonb)', 'EXECUTE')
+          AND has_function_privilege(r.oid, 'merger_handoff.pr_ingest_begin(bigint)', 'EXECUTE') AS ledger_ok
+   FROM pg_roles r, (VALUES ('pr_ingest_ledger'), ('pr_ingest_state'), ('pr_ingest_gone'), ('pr_ingest_pr'),
+                            ('pr_ingest_path'), ('pr_ingest_file')) t(name),
+        (VALUES ('SELECT'), ('UPDATE'), ('INSERT')) p(name)
+   WHERE r.rolcanlogin AND NOT r.rolsuper AND has_schema_privilege(r.oid, 'merger_handoff', 'USAGE')
+     AND NOT (p.name = 'INSERT' AND t.name IN ('pr_ingest_ledger', 'pr_ingest_state'))
+   GROUP BY r.oid, r.rolname ORDER BY 1;
+   ```
+4. The reset:
+
+   ```sh
+   # nothing runs without the file (an empty one would roll back and still exit 0)
+   # one transaction: 040's own BEGIN only warns inside it, its COMMIT ends it; an error leaves the store as it was
+   test -s 040_pr_ledger_holds.sql && {
+     echo "SET statement_timeout = 0; SET lock_timeout = '60s'; BEGIN;"
+     echo "LOCK TABLE merger_handoff.pr_ingest_state IN ACCESS EXCLUSIVE MODE;"
+     echo "UPDATE merger_handoff.pr_ingest_ledger SET revision = 3 WHERE singleton AND NOT rewind_hold;"
+     cat 040_pr_ledger_holds.sql
+   } | psql "$OWNER_URL" -X -v ON_ERROR_STOP=1
+   ```
+
+   It ends with `COMMIT`. The warning `there is already a transaction in progress` is expected.
+5. Run `check.sql` again: `revision` = 10, `from_sweep` = `sweep` + 1, `caught_up_sweep` = 0, `through_at` empty, `gone` = 0,
+   and `prs`, `paths`, `files` and the logins as before.
+6. Set `.github/pr-ingest` back to `shadow` and start a run. `/api/ledger-status` reads known after a full sweep and its
+   catch-up.
 
 **Incident: a D1 restore (r18b).** Restoring the receiver's D1 database (time travel or an import) is an operator
 incident, never routine: **before** the restore switch `.github/pr-ingest` to `off` (or keep it on `shadow` only if
@@ -649,6 +745,45 @@ the rewind reads free after a noon reset). r15 detects a rewind (exit 6, above);
 
 Until step 4 completes the site reads UNKNOWN, which is the safe answer.
 
+### Blob batch (switch `OMA_PR_LEDGER_BLOB_BATCH`, off by default)
+
+A merged PR is recorded at its merge commit's blob ids. Before, the catch-up read them PR by PR: about one GraphQL
+request per merged PR on top of the node read of every 10 PRs, so with the GitHub spacing a first catch-up read
+about 100 PRs every 8 to 9 minutes (27 Dec run log). With the switch on (`1` or `on` in the job's environment), the
+blob ids of the merged PRs of one node batch are read together: `OMA_PR_LEDGER_BLOB_GROUP` PRs a request (default
+5, 1 to 10; measured 27 Dec: 5 PRs took 1 to 2 s, 10 PRs 2 to 7 s with one failure) and at most `BLOB_BATCH` paths;
+every merge commit a request names must answer as itself, as before. So about 3 requests per 10 merged PRs (one node
+read, two blob reads) instead of about 11. A PR whose list needs a further page or has a rename is read as before,
+and so are the PRs of a group whose request fails (the other groups keep their answers). The records are the same
+either way (tested byte for byte).
+
+The vanished PRs (`GONE_PER_CYCLE`, 1,000 a cycle; 200 until 28 Dec) are read the same way since 28 Dec, and written every `GONE_CHUNK`
+(50): on 28 Dec each cycle read its full 200, one merged PR at a time, in up to 17 minutes, and a run that reached its
+end lost the ones it had read. The store stays unpublishable (`hidden`) until the last one is read, as before.
+
+### Waiting for the site's main (switch `OMA_PR_LEDGER_MAIN_WAIT`, minutes; the workflow sets 15)
+
+The first seed needs a site main that contains the run's own main (`main-behind` until then, section 9). A run looked
+at the site only after a whole catch-up: run 52290903997 (28 Dec 2026) looked once, 19 min after its start, found
+`main-behind`, began the next catch-up and reached its 45 min before it could look again. So the site had to refresh
+its main in about the first 19 min of a run.
+
+With the switch on, a run that finds `main-behind` posts its invalidate as before and then sends again every 60 s, for
+at most that many minutes in the whole run (0 to 30), until the answer is another one. Each time is an ordinary send:
+a fresh probe, the same main test, a fresh store snapshot, and a new invalidate while the main is still behind (about 2
+site exchanges a minute, reserved in the hourly cap). Nothing is sent at or after the run's end. No PR is read from
+GitHub meanwhile, so the seed's `through_at` can be that much older; it is still the claim the catch-up proved, and a
+receipt after it still reads unknown. `0` (or unset): no wait. The variable `OMA_PR_LEDGER_MAIN_WAIT` of the
+repository replaces the workflow's 15 from the next run on, without a merge. A cycle that read its full
+`GONE_PER_CYCLE` vanished PRs is not followed by the wait: more are left, so the store cannot be published whatever
+the site answers, and the next cycle reads on at once.
+
+The same wait, out of the same minutes, follows the other answers that pass by themselves: `no-usable-main` (the site
+has not confirmed its main in the last 30 min), `main-unverified` (GitHub did not answer the comparison), `busy` and
+`conflict` (the site did not take the exchange). Run 52313808751 (28 Dec 2026) threw away three catch-ups, one each for
+`main-behind`, `no-usable-main` and `main-unverified`, and ended with a fourth cut by its 45 min. A run does not wait
+while an invalidate is owed: the next cycle posts that first, as before.
+
 ## 9. What the sender guarantees (r16; r18)
 
 - **One sender**: the `pr-ingest` concurrency group and a file lock. r13 (review P1-2), for a second sender anyway: a
@@ -734,8 +869,13 @@ Until step 4 completes the site reads UNKNOWN, which is the safe answer.
   a rate limit or the budget is the run's `throttled` / `budget` doubt, which stops the run even when its
   invalidate fails, r11/r12); M then becomes the verified main (r11: the first one only after the store's bootstrap
   catch-up committed; r12: and only if M contains the run's own main, else `main-behind`), and each unretired merged
-  PR whose merge commit M contains (30 compares a cycle, rotating; each pair once a run) is retired. A merged PR
-  over GitHub's 3,000-file cap keeps the ledger unknown until it is retired.
+  PR whose merge commit M contains (30 compares a cycle, rotating; each pair once a run) is retired. When GitHub has
+  no diff for a comparison (28 Dec 2026) it is asked up to 4 times; a merged PR still unanswered stays held and is asked
+  again in a later cycle, as are those after it, and the seed goes on. The run's own main and the last verified main
+  need their answer: without it `main-unverified`. A merged PR
+  over GitHub's 3,000-file cap keeps the ledger unknown until it is retired. An open one over the cap is read as its
+  changes against today's main (28 Dec 2026; one comparison, fewer than 300 files); only when that list may be
+  incomplete or cannot be read does it keep the ledger unknown.
 - **Seeds**: the first put of a run, after any invalidate, after a complete sweep (which itself waits for a catch-up
   begun after it), after any store write that raised, after a 409, 429/5xx/no answer, a partial answer, or whenever
   the site's state shows a generation in flight or a `through` ahead of the store's claim. A seed carries the held

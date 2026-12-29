@@ -1,11 +1,18 @@
 import OMAStatements.S_mo_361899
 import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Push
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.Fintype.Sigma
+import Mathlib.Data.Finset.Union
 
--- Problem: mo-361899 (statement written in this run, statements/mo-361899.lean)
 -- Credit: @julianibarz
 
 
+open Finset OMA.S_mo_361899
 namespace OMA.HexagonalPaths
 
 def BallGood {V : Type} (a b : V → V) (good : V → Prop) : ℕ → V → Prop
@@ -28,6 +35,11 @@ structure CleanSuccessors {V : Type} (a b : V → V) where
   injective : ∀ x y, good x → good y → good (next x) → next x = next y → x = y
   increasing : ∀ x, good x → good (next x) → rank x < rank (next x)
 
+-- The rank strictly increases across every clean successor edge.
+theorem CleanSuccessors.rise {V : Type} {a b : V → V} (S : CleanSuccessors a b)
+    {x y : V} (gx : S.good x) (gy : S.good y) (h : S.next x = y) : S.rank x < S.rank y :=
+  h ▸ S.increasing x gx (h.symm ▸ gy)
+
 theorem cross_step {V : Type} {a b : V → V}
     (ha : ∀ x, a (a (a x)) = x) (hb : ∀ x, b (b x) = x)
     (hd : ∀ x, a (a x) ≠ b x) (S : CleanSuccessors a b) {m : ℕ} {x : V}
@@ -46,17 +58,11 @@ theorem cross_step {V : Type} {a b : V → V}
   have gw := ballGood_self hwball
   have gy := ballGood_self hyball
   have gby := ballGood_self hyball.2.2
-  have hxy : S.rank x < S.rank z := by
-    have htarget : S.good (S.next x) := hx.symm ▸ gz
-    simpa only [hx] using S.increasing x gx htarget
+  have hxy : S.rank x < S.rank z := S.rise gx gz hx
   have hz : S.next z = w := by
     rcases S.outgoing z gz with he | he
     · exact he
-    · have hzback : S.next z = x := he.trans (hb x)
-      have htarget : S.good (S.next z) := hzback.symm ▸ gx
-      have hr := S.increasing z gz htarget
-      rw [hzback] at hr
-      omega
+    · exact (lt_asymm hxy (S.rise gz gx (he.trans (hb x)))).elim
   have hy : S.next y = b y := by
     rcases S.outgoing y gy with he | he
     · have hnext : S.next y = z := he.trans (ha z)
@@ -65,40 +71,11 @@ theorem cross_step {V : Type} {a b : V → V}
       exact (hd z (heq.trans (hb x).symm)).elim
     · exact he
   have hw : S.next w = y := by
-    rcases S.outgoing w gw with he | he
-    · exact he
-    · have hprev : a (a y) = w := ha (a z)
-      have hprevgood : S.good (a (a y)) := hprev.symm ▸ gw
-      rcases S.incoming y gy hprevgood gby with hp | hp
-      · rw [hprev] at hp
-        have hno : y ≠ b w := by
-          intro heq
-          have hb₁ : b y = w := by rw [heq, hb]
-          have hs : S.next y = w := hy.trans hb₁
-          have htarget : S.good (S.next y) := hs.symm ▸ gw
-          have hwy : S.next w = y := hp
-          have htarget' : S.good (S.next w) := hwy.symm ▸ gy
-          have hr₁ := S.increasing y gy htarget
-          have hr₂ := S.increasing w gw htarget'
-          rw [hs] at hr₁
-          rw [hwy] at hr₂
-          omega
-        exact (hno (hp.symm.trans he)).elim
-      · have htarget : S.good (S.next y) := hy.symm ▸ gby
-        have htarget' : S.good (S.next (b y)) := hp.symm ▸ gy
-        have hr₁ := S.increasing y gy htarget
-        have hr₂ := S.increasing (b y) gby htarget'
-        rw [hy] at hr₁
-        rw [hp] at hr₂
-        omega
-  have hr₁ : S.rank z < S.rank w := by
-    have htarget : S.good (S.next z) := hz.symm ▸ gw
-    simpa only [hz] using S.increasing z gz htarget
-  have hr₂ : S.rank w < S.rank y := by
-    have htarget : S.good (S.next w) := hw.symm ▸ gy
-    simpa only [hw] using S.increasing w gw htarget
-  exact ⟨hyball, hy, by omega⟩
-
+    have prev : a (a y) = w := ha (a z)
+    rcases S.incoming y gy (prev.symm ▸ gw) gby with e | e
+    · rwa [prev] at e
+    · exact (lt_asymm (S.rise gy gby hy) (S.rise gby gy e)).elim
+  exact ⟨hyball,hy,(hxy.trans (S.rise gz gw hz)).trans (S.rise gw gy hw)⟩
 
 theorem ballGood_down {V : Type} {a b : V → V} {good : V → Prop} :
     ∀ (k : ℕ) (x : V), BallGood a b good (k + 1) x → BallGood a b good k x
@@ -122,38 +99,25 @@ theorem no_clean_ball {V : Type} {a b : V → V}
     · rcases S.outgoing (a x) ga₁ with e₁ | e₁
       · rcases S.outgoing (a (a x)) ga₂ with e₂ | e₂
         · have e₂' : S.next (a (a x)) = x := e₂.trans (ha x)
-          have hr₀ := S.increasing x gx (e₀.symm ▸ ga₁)
-          have hr₁ := S.increasing (a x) ga₁ (e₁.symm ▸ ga₂)
-          have hr₂ := S.increasing (a (a x)) ga₂ (e₂'.symm ▸ gx)
-          rw [e₀] at hr₀
-          rw [e₁] at hr₁
-          rw [e₂'] at hr₂
-          omega
+          exact (lt_asymm ((S.rise gx ga₁ e₀).trans (S.rise ga₁ ga₂ e₁))
+            (S.rise ga₂ gx e₂')).elim
         · exact ⟨_, ha₂, e₂⟩
       · exact ⟨_, ballGood_down 19 _ ha₁, e₁⟩
     · exact ⟨x, ballGood_down 19 _ (ballGood_down 20 _ h), e₀⟩
   obtain ⟨y, h₀, e₀⟩ := hs
-  let c := fun v => a (a (b v))
-  obtain ⟨h1, e1, r1⟩ := cross_step ha hb hd S (x := y) (m := 15) h₀ e₀
-  obtain ⟨h2, e2, r2⟩ := cross_step ha hb hd S (x := c (y)) (m := 12) h1 e1
-  obtain ⟨h3, e3, r3⟩ := cross_step ha hb hd S (x := c (c (y))) (m := 9) h2 e2
-  obtain ⟨h4, e4, r4⟩ := cross_step ha hb hd S (x := c (c (c (y)))) (m := 6) h3 e3
-  obtain ⟨h5, e5, r5⟩ := cross_step ha hb hd S (x := c (c (c (c (y))))) (m := 3) h4 e4
-  obtain ⟨h6, e6, r6⟩ := cross_step ha hb hd S (x := c (c (c (c (c (y)))))) (m := 0) h5 e5
+  -- Six applications traverse a face and would strictly increase
+  -- the rank from y to itself.
+  obtain ⟨h1,e1,r1⟩ := cross_step ha hb hd S (m := 15) h₀ e₀
+  obtain ⟨h2,e2,r2⟩ := cross_step ha hb hd S (m := 12) h1 e1
+  obtain ⟨h3,e3,r3⟩ := cross_step ha hb hd S (m := 9) h2 e2
+  obtain ⟨h4,e4,r4⟩ := cross_step ha hb hd S (m := 6) h3 e3
+  obtain ⟨h5,e5,r5⟩ := cross_step ha hb hd S (m := 3) h4 e4
+  obtain ⟨_,_,r6⟩ := cross_step ha hb hd S (m := 0) h5 e5
+  have strict : S.rank y < S.rank ((fun v => a (a (b v)))^[6] y) :=
+    r1.trans (r2.trans (r3.trans (r4.trans (r5.trans r6))))
+  rw [hcycle] at strict
+  exact lt_irrefl _ strict
 
-  change S.rank (y) < S.rank (c (y)) at r1
-  change S.rank (c (y)) < S.rank (c (c (y))) at r2
-  change S.rank (c (c (y))) < S.rank (c (c (c (y)))) at r3
-  change S.rank (c (c (c (y)))) < S.rank (c (c (c (c (y))))) at r4
-  change S.rank (c (c (c (c (y))))) < S.rank (c (c (c (c (c (y)))))) at r5
-  have hlast : c (c (c (c (c (c y))))) = y := hcycle y
-  change S.rank (c (c (c (c (c y))))) < S.rank (c (c (c (c (c (c y)))))) at r6
-  rw [hlast] at r6
-  omega
-
-end OMA.HexagonalPaths
-
-namespace OMA.HexagonalPaths
 
 def badBall {V : Type} [DecidableEq V] (a b : Equiv.Perm V) (bad : Finset V) :
     ℕ → Finset V
@@ -168,7 +132,7 @@ theorem notMem_badBall {V : Type} [DecidableEq V] (a b : Equiv.Perm V) (bad : Fi
   | zero => intro x; rfl
   | succ k ih =>
     intro x
-    simp [badBall, BallGood, ih, not_or, Finset.mem_map_equiv]
+    simp [badBall, BallGood, ih, not_or, mem_map_equiv]
 
 theorem card_badBall {V : Type} [DecidableEq V] (a b : Equiv.Perm V) (bad : Finset V) :
     ∀ k, (badBall a b bad k).card ≤ 3 ^ k * bad.card := by
@@ -177,12 +141,12 @@ theorem card_badBall {V : Type} [DecidableEq V] (a b : Equiv.Perm V) (bad : Fins
   | zero => simp [badBall]
   | succ k ih =>
     rw [badBall, pow_succ]
-    have h₁ := Finset.card_union_le bad
+    have h₁ := card_union_le bad
       ((badBall a b bad k).map a.symm.toEmbedding ∪
         (badBall a b bad k).map b.symm.toEmbedding)
-    have h₂ := Finset.card_union_le (badBall a b bad k |>.map a.symm.toEmbedding)
+    have h₂ := card_union_le (badBall a b bad k |>.map a.symm.toEmbedding)
       (badBall a b bad k |>.map b.symm.toEmbedding)
-    simp only [Finset.card_map] at h₂
+    simp only [card_map] at h₂
     have hk : 1 ≤ (3 : ℕ) ^ k := Nat.one_le_pow k 3 (by decide)
     have h₃ := Nat.mul_le_mul_right bad.card hk
     rw [show 3 ^ k * 3 * bad.card = 3 ^ k * bad.card * 3 by ac_rfl]
@@ -194,20 +158,16 @@ theorem obstruction_bound {V : Type} [DecidableEq V] [Fintype V] (a b : Equiv.Pe
     (S : CleanSuccessors (a : V → V) (b : V → V)) (bad : Finset V)
     (hbad : ∀ x, S.good x ↔ x ∉ bad) : Fintype.card V ≤ 3 ^ 21 * bad.card := by
   have hg : S.good = fun x => x ∉ bad := funext (fun x => propext (hbad x))
-  have hu : badBall a b bad 21 = Finset.univ := by
-    apply Finset.eq_univ_of_forall
+  have hu : badBall a b bad 21 = univ := by
+    apply eq_univ_of_forall
     intro x
     by_contra hx
     have hc := (notMem_badBall a b bad 21 x).mp hx
     rw [← hg] at hc
     exact no_clean_ball ha hb hd hcycle S x hc
   have hc := card_badBall a b bad 21
-  rwa [hu, Finset.card_univ] at hc
+  rwa [hu, card_univ] at hc
 
-end OMA.HexagonalPaths
-
-
-namespace OMA.HexagonalPaths
 
 abbrev Dart (m : ℕ) := ZMod m × ZMod m × Fin 3 × Bool
 
@@ -347,16 +307,15 @@ theorem closed_contains_every_dart {m : ℕ} [NeZero m] {T : Set (Dart m)}
 end OMA.HexagonalPaths
 
 
-open OMA.S_mo_361899
 open scoped BigOperators
 
 private theorem sum_insert_length_le {α : Type} [DecidableEq α]
     (S : Finset (List α)) (p : List α) :
     (∑ q ∈ insert p S, q.length) ≤ p.length + ∑ q ∈ S, q.length := by
   by_cases hp : p ∈ S
-  · rw [Finset.insert_eq_of_mem hp]
+  · rw [insert_eq_of_mem hp]
     omega
-  · rw [Finset.sum_insert hp]
+  · rw [sum_insert hp]
 
 private theorem duplicate_of_excess {n : ℕ} (S : Finset (List (Fin n)))
     (hn : n < ∑ p ∈ S, p.length)
@@ -367,17 +326,17 @@ private theorem duplicate_of_excess {n : ℕ} (S : Finset (List (Fin n)))
   have hd : (S : Set (List (Fin n))).PairwiseDisjoint List.toFinset := by
     intro p hp' q hq' hpq
     change Disjoint p.toFinset q.toFinset
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro v hv hv'
     exact h p hp' q hq' hpq v (List.mem_toFinset.mp hv) (List.mem_toFinset.mp hv')
-  have hu : S.biUnion List.toFinset = Finset.univ := by
+  have hu : S.biUnion List.toFinset = univ := by
     ext v
     simpa using hc v
-  have he := Finset.card_biUnion hd
+  have he := card_biUnion hd
   rw [hu] at he
-  simp only [Finset.card_univ, Fintype.card_fin] at he
+  simp only [card_univ, Fintype.card_fin] at he
   have he' : (∑ p ∈ S, p.toFinset.card) = ∑ p ∈ S, p.length := by
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro p hp'
     exact List.toFinset_card_of_nodup (hp p hp')
   omega
@@ -396,20 +355,20 @@ theorem split_duplicates {n : ℕ} {E : Arcs n}
     · let T := S.erase []
       have hT : (∑ p ∈ T, p.length) = k := by
         by_cases hm : [] ∈ S
-        · simpa [T, hk] using Finset.sum_erase_add S List.length hm
-        · simpa [T, Finset.erase_eq_of_notMem hm] using hk
+        · simpa [T, hk] using sum_erase_add S List.length hm
+        · simpa [T, erase_eq_of_notMem hm] using hk
       refine ⟨T, ?_, ?_, hT.le.trans hk', ?_⟩
       · intro p hp'
-        have hm := Finset.mem_erase.mp hp'
+        have hm := mem_erase.mp hp'
         exact ⟨hm.1, hp p hm.2⟩
       · intro v
         obtain ⟨p, hp', hv⟩ := hc v
         have hn : p ≠ [] := by
           rintro rfl
           simp at hv
-        exact ⟨p, Finset.mem_erase.mpr ⟨hn, hp'⟩, hv⟩
+        exact ⟨p, mem_erase.mpr ⟨hn, hp'⟩, hv⟩
       · rw [hT]
-        exact Nat.add_le_add_right (Finset.card_erase_le) _
+        exact Nat.add_le_add_right (card_erase_le) _
     · have hn : n < ∑ p ∈ S, p.length := by omega
       obtain ⟨p, hp', q, hq, hpq, v, hvp, hvq⟩ :=
         duplicate_of_excess S hn (fun p hp' => (hp p hp').1) hc
@@ -419,14 +378,14 @@ theorem split_duplicates {n : ℕ} {E : Arcs n}
       have hlr : l.length + r.length + 1 = p.length := by simp [hpr]; omega
       have hErase : (∑ a ∈ U, a.length) + p.length = k := by
         rw [← hk]
-        exact Finset.sum_erase_add S List.length hp'
-      have hEraseCard : U.card + 1 = S.card := Finset.card_erase_add_one hp'
+        exact sum_erase_add S List.length hp'
+      have hEraseCard : U.card + 1 = S.card := card_erase_add_one hp'
       have hSum : (∑ a ∈ S', a.length) ≤ l.length + (r.length + ∑ a ∈ U, a.length) :=
         (sum_insert_length_le (insert r U) l).trans
           (Nat.add_le_add_left (sum_insert_length_le U r) _)
       have hCard : S'.card ≤ U.card + 2 := by
-        have h₁ := Finset.card_insert_le l (insert r U)
-        have h₂ := Finset.card_insert_le r U
+        have h₁ := card_insert_le l (insert r U)
+        have h₂ := card_insert_le r U
         change (insert l (insert r U)).card ≤ U.card + 2
         omega
       have hPath : ∀ a ∈ S', a.Nodup ∧ a.IsChain E := by
@@ -435,11 +394,11 @@ theorem split_duplicates {n : ℕ} {E : Arcs n}
         rw [hpr] at hpNodup hpChain
         have hNd := List.nodup_append'.mp hpNodup
         intro a ha
-        simp only [S', Finset.mem_insert] at ha
+        simp only [S', mem_insert] at ha
         rcases ha with rfl | rfl | ha
         · exact ⟨hNd.1, hpChain.left_of_append⟩
         · exact ⟨(List.nodup_cons.mp hNd.2.1).2, hpChain.right_of_append.tail⟩
-        · exact hp a (Finset.mem_erase.mp ha).2
+        · exact hp a (mem_erase.mp ha).2
       have hCov : ∀ w : Fin n, ∃ a ∈ S', w ∈ a := by
         intro w
         obtain ⟨a, ha, hw⟩ := hc w
@@ -458,7 +417,6 @@ theorem split_duplicates {n : ℕ} {E : Arcs n}
 
 namespace OMA.HexagonalPaths
 
-open OMA.S_mo_361899
 
 def advance {P : Type} {len : P → ℕ} (o : Σ p : P, Fin (len p)) :
     Σ p : P, Fin (len p) :=
@@ -507,7 +465,7 @@ theorem partition_clean {n : ℕ} (a b : Equiv.Perm (Fin n))
     exact ⟨⟨⟨p, hps⟩, ⟨i, hi⟩⟩, hi'⟩
   have hcard : Fintype.card Occ = ∑ p ∈ S, p.length := by
     change Fintype.card (Σ p : P, Fin (len p)) = _
-    simp [Fintype.card_sigma, P, len, Finset.sum_attach]
+    simp [Fintype.card_sigma, P, len, sum_attach]
   let e : Occ ≃ Fin n := Equiv.ofBijective value (by
     apply (Fintype.bijective_iff_surjective_and_card _).mpr
     refine ⟨hsurj, ?_⟩
@@ -536,7 +494,7 @@ theorem partition_clean {n : ℕ} (a b : Equiv.Perm (Fin n))
   let first (p : P) : Fin n := e ⟨p, ⟨0, List.length_pos_of_ne_nil (hp p.val p.property).1⟩⟩
   let last (p : P) : Fin n :=
     e ⟨p, ⟨len p - 1, by have := List.length_pos_of_ne_nil (hp p.val p.property).1; dsimp [len]; omega⟩⟩
-  let bad : Finset (Fin n) := (Finset.univ.image first) ∪ (Finset.univ.image last)
+  let bad : Finset (Fin n) := (univ.image first) ∪ (univ.image last)
   refine ⟨⟨good, next, fun x => (e.symm x).2.val, ?_, ?_, ?_, fun x hx _ => above x hx⟩, bad, ?_, ?_⟩
   · intro x hx
     simpa [next] using adj (e.symm x) hx.2
@@ -566,7 +524,7 @@ theorem partition_clean {n : ℕ} (a b : Equiv.Perm (Fin n))
     simp [next, Function.comp_def, retreat_advance _ hx.2, retreat_advance _ hy.2] at h
     exact h
   · intro x
-    simp only [bad, Finset.mem_union, Finset.mem_image, Finset.mem_univ, true_and]
+    simp only [bad, mem_union, mem_image, mem_univ, true_and]
     obtain ⟨p, i, hpi⟩ : ∃ p i, e.symm x = ⟨p, i⟩ := ⟨_, _, rfl⟩
     have hi := i.isLt
     constructor
@@ -592,7 +550,7 @@ theorem partition_clean {n : ℕ} (a b : Equiv.Perm (Fin n))
     · intro hbad
       change 0 < (e.symm x).2.val ∧ (e.symm x).2.val + 1 < len (e.symm x).1
       rw [hpi]
-      push_neg at hbad
+      push Not at hbad
       constructor
       · change 0 < i.val
         by_contra! hzero
@@ -613,17 +571,13 @@ theorem partition_clean {n : ℕ} (a b : Equiv.Perm (Fin n))
         change len p - 1 = i.val
         omega
   · calc
-      bad.card ≤ (Finset.univ.image first).card + (Finset.univ.image last).card :=
-        Finset.card_union_le _ _
+      bad.card ≤ (univ.image first).card + (univ.image last).card :=
+        card_union_le _ _
       _ ≤ Fintype.card P + Fintype.card P := by
-        simpa using Nat.add_le_add (Finset.card_image_le (s := Finset.univ) (f := first))
-          (Finset.card_image_le (s := Finset.univ) (f := last))
+        simpa using Nat.add_le_add (card_image_le (s := univ) (f := first))
+          (card_image_le (s := univ) (f := last))
       _ = 2 * S.card := by simp [P, two_mul]
 
-end OMA.HexagonalPaths
-
-
-namespace OMA.HexagonalPaths
 
 def turnPerm (m : ℕ) : Equiv.Perm (Dart m) where
   toFun := turn
@@ -700,7 +654,6 @@ theorem dart_transitive {m : ℕ} (u v : Dart m) :
     apply p.injective
     simp [hpb]
 
-open OMA.S_mo_361899
 
 theorem hexagonal_cover_impossible {m : ℕ} [NeZero m] {n : ℕ} (e : Dart m ≃ Fin n)
     (hn : 0 < n) (hlog : 4 * (3 : ℝ) ^ 21 ≤ (Real.log n) ^ 4)
@@ -745,7 +698,7 @@ theorem hexagonal_cover_impossible {m : ℕ} [NeZero m] {n : ℕ} (e : Dart m �
         change e (e.symm x) ∈ T
         rwa [Equiv.apply_symm_apply]
     apply hne
-    apply Finset.eq_univ_of_forall
+    apply eq_univ_of_forall
     intro x
     have hs : e.symm x ∈ U := hu.symm ▸ Set.mem_univ _
     change e (e.symm x) ∈ T at hs
@@ -770,13 +723,13 @@ theorem hexagonal_cover_impossible {m : ℕ} [NeZero m] {n : ℕ} (e : Dart m �
   obtain ⟨C, bad, hbad, hcard⟩ := partition_clean a b ha hb T htp htc htlen
   have hn₁ := obstruction_bound a b ha hb hd hf C bad hbad
   have hlower : n ≤ ∑ p ∈ T, p.length := by
-    have hU : T.biUnion List.toFinset = Finset.univ := by
+    have hU : T.biUnion List.toFinset = univ := by
       ext v
       simpa using htc v
-    have hN := Finset.card_biUnion_le (s := T) (t := List.toFinset)
-    rw [hU, Finset.card_univ, Fintype.card_fin] at hN
+    have hN := card_biUnion_le (s := T) (t := List.toFinset)
+    rw [hU, card_univ, Fintype.card_fin] at hN
     apply hN.trans
-    apply Finset.sum_le_sum
+    apply sum_le_sum
     intro p hm
     exact (List.toFinset_card_of_nodup (htp p hm).2.1).le
   have hL : (∑ p ∈ T, p.length) = n := le_antisymm htlen hlower
