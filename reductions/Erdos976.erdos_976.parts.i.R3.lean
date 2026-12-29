@@ -1,6 +1,6 @@
 import FormalConjectures.ErdosProblems.«976»
 
-/-!
+/-
 # Erdős 976(i) via a second moment of medium prime counts
 
 Credit: @TheBeems. Inspired by @Ethant35's linear support and local estimate
@@ -28,10 +28,10 @@ def H1 : Prop :=
   ∀ f : ℤ[X], Irreducible f → 2 ≤ f.natDegree →
     ∃ a : ℝ, 0 < a ∧ ∀ᶠ n : ℕ in atTop,
     let mass : ℕ → ℝ := fun i =>
-      (((Icc 1 (Erdos976.F f n)).filter fun p =>
+      (((Icc 1 (Erdos976.F f n)).filter fun (p : ℕ) =>
         p.Prime ∧ (n : ℝ) * Real.exp (i : ℝ) < (p : ℝ) ∧
         (p : ℝ) ≤ (n : ℝ) * Real.exp ((i : ℝ) + 1) ∧
-        ∃ m ∈ Icc 1 n, (p : ℤ) ∣ f.eval (m : ℤ)).card : ℝ)
+        ∃ m : ℕ, m ∈ Icc 1 n ∧ (p : ℤ) ∣ f.eval (m : ℤ)).card : ℝ)
     ∃ k : ℕ,
       a * n ≤ ∑ i ∈ range k, mass i ∧
       (n : ℝ) * Real.exp (k : ℝ) ≤ Real.exp 1 * Erdos976.F f n
@@ -41,10 +41,10 @@ def H2 : Prop :=
   ∀ f : ℤ[X], Irreducible f → 2 ≤ f.natDegree →
     ∃ b C : ℝ, 0 < b ∧ 0 < C ∧ ∀ᶠ n : ℕ in atTop,
     let mass : ℕ → ℝ := fun i =>
-      (((Icc 1 (Erdos976.F f n)).filter fun p =>
+      (((Icc 1 (Erdos976.F f n)).filter fun (p : ℕ) =>
         p.Prime ∧ (n : ℝ) * Real.exp (i : ℝ) < (p : ℝ) ∧
         (p : ℝ) ≤ (n : ℝ) * Real.exp ((i : ℝ) + 1) ∧
-        ∃ m ∈ Icc 1 n, (p : ℤ) ∣ f.eval (m : ℤ)).card : ℝ)
+        ∃ m : ℕ, m ∈ Icc 1 n ∧ (p : ℤ) ∣ f.eval (m : ℤ)).card : ℝ)
     ∀ k : ℕ,
       (k : ℝ) ≤ b * Real.log n →
       Real.log n * (∑ i ∈ range k, (mass i) ^ 2) ≤ C * (n : ℝ) ^ 2
@@ -60,10 +60,10 @@ theorem main : H1 → H2 → type_of% @Erdos976.erdos_976.parts.i := by
   refine ⟨Real.exp 1, ?_⟩
   filter_upwards [hs, he, eventually_ge_atTop 1] with n hn hpair hn1
   let mass : ℕ → ℝ := fun i =>
-    (((Icc 1 (Erdos976.F f n)).filter fun p =>
+    (((Icc 1 (Erdos976.F f n)).filter fun (p : ℕ) =>
       p.Prime ∧ (n : ℝ) * Real.exp (i : ℝ) < (p : ℝ) ∧
       (p : ℝ) ≤ (n : ℝ) * Real.exp ((i : ℝ) + 1) ∧
-      ∃ m ∈ Icc 1 n, (p : ℤ) ∣ f.eval (m : ℤ)).card : ℝ)
+      ∃ m : ℕ, m ∈ Icc 1 n ∧ (p : ℤ) ∣ f.eval (m : ℤ)).card : ℝ)
   obtain ⟨k, hk, htop⟩ := hn
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn1
   have hn0 : (0 : ℝ) < n := lt_of_lt_of_le zero_lt_one hn'
