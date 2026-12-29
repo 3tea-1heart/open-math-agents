@@ -13898,7 +13898,9 @@ theorem average [CompleteSpace D] [Infinite M] (hM : IsLevel D M)
   have hτ (x) : embed F M (τ x) = ofTate (β ((ContractiveHom.algebraMap D M) x)) := DFunLike.congr_fun eq x
   choose μ hμ using fun x => lift_series F hM _ (fun g => (inv x g).2)
   have test {v : BoundedSeries D} {x} (h : constantCoeff (embed F M v) = (ContractiveHom.algebraMap D M) x) :
-      constantCoeff v = x := ((ContractiveHom.algebraMap D M)).isometry.injective (by simpa [embed] using h)
+      constantCoeff v = x := ((ContractiveHom.algebraMap D M)).isometry.injective (by
+    rw [embed, ContractiveHom.comp_apply, constantCoeff_map, constantCoeff_reparam] at h
+    exact h)
   have base := constantCoeff_average N sol pBasis bound add
   refine ⟨{
     shift := τ
