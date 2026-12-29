@@ -3,11 +3,10 @@ import OMAStatements.S_oeis_a238016
 open OMA.S_oeis_a238016
 open scoped BigOperators Nat
 open Finset Filter Real
-local notation "pm" => partitionsAtMost
 
 namespace Q
 
-lemma pm_one (m : ℕ) : pm 1 m = 1 := by
+lemma pm_one (m : ℕ) : partitionsAtMost 1 m = 1 := by
   unfold partitionsAtMost
   rw [Fintype.card_eq_one_iff]
   let p0 : Nat.Partition m :=
@@ -35,8 +34,8 @@ lemma pm_one (m : ℕ) : pm 1 m = 1 := by
   rw [hrep, hcard]
 
 lemma pm_succ (n m : ℕ) :
-    pm (n + 1) m =
-      ∑ j ∈ range (m / (n + 1) + 1), pm n (m - (n + 1) * j) := by
+    partitionsAtMost (n + 1) m =
+      ∑ j ∈ range (m / (n + 1) + 1), partitionsAtMost n (m - (n + 1) * j) := by
   unfold partitionsAtMost
   let e : { p : Nat.Partition m // ∀ x ∈ p.parts, x ≤ n + 1 } ≃
       Σ j : Fin (m / (n + 1) + 1),
@@ -236,8 +235,8 @@ lemma κ_le_sq (n : ℕ) : κ n ≤ (n : ℝ) ^ 2 := by
 lemma pm_bounds {n : ℕ} (hn : 1 ≤ n) :
     ∀ m : ℕ,
       (m : ℝ) ^ (n - 1) / (((n)! : ℝ) * ((n - 1)! : ℝ)) ≤
-        (pm n m : ℝ) ∧
-      (pm n m : ℝ) ≤
+        (partitionsAtMost n m : ℝ) ∧
+      (partitionsAtMost n m : ℝ) ≤
         ((m : ℝ) + κ n) ^ (n - 1) / (((n)! : ℝ) * ((n - 1)! : ℝ)) := by
   induction n with
   | zero => omega
@@ -271,10 +270,10 @@ lemma pm_bounds {n : ℕ} (hn : 1 ≤ n) :
         omega
       have hr0_lt : r0 < d := Nat.mod_lt m (by omega)
       -- Reindex sum: ∑ j ∈ range (q+1), P(n, m - d*j) = ∑ k ∈ range (q+1), P(n, r0 + d*k)
-      have hsum_P : (pm d m : ℝ) =
-          ∑ i ∈ range (q + 1), (pm n (r0 + d * i) : ℝ) := by
+      have hsum_P : (partitionsAtMost d m : ℝ) =
+          ∑ i ∈ range (q + 1), (partitionsAtMost n (r0 + d * i) : ℝ) := by
         rw [pm_succ n m, Nat.cast_sum]
-        rw [← sum_range_reflect (fun i => (pm n (r0 + d * i) : ℝ)) (q + 1)]
+        rw [← sum_range_reflect (fun i => (partitionsAtMost n (r0 + d * i) : ℝ)) (q + 1)]
         refine sum_congr rfl fun j hj => ?_
         have hjq : j ≤ q := Nat.lt_succ_iff.mp (mem_range.mp hj)
         have harg : m - d * j = r0 + d * (q - j) := by
@@ -322,7 +321,7 @@ lemma pm_bounds {n : ℕ} (hn : 1 ≤ n) :
         rw [hdm1, div_le_iff₀ hfac_succ_pos, hsum_P, hfac_succ]
         have hterm : ∑ i ∈ range (q + 1), ((r0 + d * i : ℕ) : ℝ) ^ (n - 1) ≤
             (((n)! : ℝ) * ((n - 1)! : ℝ)) *
-              ∑ i ∈ range (q + 1), (pm n (r0 + d * i) : ℝ) := by
+              ∑ i ∈ range (q + 1), (partitionsAtMost n (r0 + d * i) : ℝ) := by
           rw [mul_sum]
           refine sum_le_sum fun i _ => ?_
           have h := (ih' (r0 + d * i)).1
@@ -377,7 +376,7 @@ lemma pm_bounds {n : ℕ} (hn : 1 ≤ n) :
         have hdm1 : d - 1 = n := rfl
         rw [hdm1, le_div_iff₀ hfac_succ_pos, hsum_P, hfac_succ]
         have hterm : (((n)! : ℝ) * ((n - 1)! : ℝ)) *
-              ∑ i ∈ range (q + 1), (pm n (r0 + d * i) : ℝ) ≤
+              ∑ i ∈ range (q + 1), (partitionsAtMost n (r0 + d * i) : ℝ) ≤
             ∑ i ∈ range (q + 1), (((r0 + d * i : ℕ) : ℝ) + κ n) ^ (n - 1) := by
           rw [mul_sum]
           refine sum_le_sum fun i _ => ?_
@@ -390,7 +389,7 @@ lemma pm_bounds {n : ℕ} (hn : 1 ≤ n) :
 theorem main_p :
     ∀ (f : ℕ → ℕ), (∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ n ≥ N, c * (n : ℝ) ^ 4 ≤ (f n : ℝ)) →
       Tendsto
-        (fun n => (pm n (f n) : ℝ) /
+        (fun n => (partitionsAtMost n (f n) : ℝ) /
           (((f n : ℝ) ^ (n - 1)) / (((n)! : ℝ) * ((n - 1)! : ℝ))))
         atTop (nhds 1) := by
   rintro f ⟨c, hc, N, hN⟩
@@ -429,7 +428,7 @@ theorem main_p :
         ((f n : ℝ) ^ (n - 1)) / (((n)! : ℝ) * ((n - 1)! : ℝ)) := by
       positivity
     have hbd := (pm_bounds (show 1 ≤ n by omega) (f n)).2
-    have hratio : (pm n (f n) : ℝ) /
+    have hratio : (partitionsAtMost n (f n) : ℝ) /
         (((f n : ℝ) ^ (n - 1)) / (((n)! : ℝ) * ((n - 1)! : ℝ))) ≤
         (1 + κ n / (f n : ℝ)) ^ (n - 1) := by
       rw [div_le_iff₀ hdenom_pos]
