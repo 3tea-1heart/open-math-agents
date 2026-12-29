@@ -237,6 +237,23 @@ ax_back() {
   (( ax )) && [[ -e $BC.ax-stop ]] || return 0
   ax=0; ax_off; ax_free
 }
+# ax_behind: (SITE_AX_BEHIND_FALLBACK, tools/site_batch_remote.sh r_behind_seen, unset by default: nothing here) a claim
+# gave its files back because the new checking server answered only "main checkout is behind": no claim before the time it
+# wrote ($BC.ax-stop.behind, a line a claim), or the next one would take the queue's next files to the same server at
+# once. After three claims in a row so, the usual server for the rest of the run. The hold is kept until the run ends
+# (ax_free), so that a wrong verdict met by a claim still running is still written on main. 1: waited, look again
+ax_behind() {
+  local t now
+  (( ax )) && [[ -s $BC.ax-stop.behind ]] || return 0
+  t=$(tail -n 1 "$BC.ax-stop.behind"); now=$(date +%s); [[ $t =~ ^[0-9]{1,12}$ ]] || t=0
+  (( t <= end )) || t=$end
+  if (( now < t )); then
+    log "the new checking server's main checkout stayed behind for a whole claim: no claim for $(( t - now ))s (SITE_AX_BEHIND_FALLBACK)"
+    sleep $(( t - now )); return 1
+  fi
+  (( $(wc -l < "$BC.ax-stop.behind") >= 3 )) || return 0
+  ax=0; ax_off; ax_not "its main checkout stayed behind in three claims in a row (SITE_AX_BEHIND_FALLBACK): no claim more goes there in this run"
+}
 # ax_free: at a stop and at the lane's end: the stop, if any, is on main, then the hold is taken away
 ax_free() {
   local m
@@ -258,6 +275,7 @@ unset SITE_OPEN_QUEUE SITE_OPEN_QUEUE_AT
 # now, 1 not now (looked at again, after its pause), 2 the lane stops ($why says why)
 pre_claim() {
   ax_back   # (the new checking server's stop, above: nothing without one)
+  ax_behind || return 1
   # (the site gate: its switch, then the publisher's, on main as fetched now; SITE_LANE_GATE above)
   if (( gate )); then
     if ! git_read timeout -k 5 120 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2>/dev/null; then

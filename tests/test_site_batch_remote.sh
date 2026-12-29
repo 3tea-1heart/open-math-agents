@@ -44,7 +44,8 @@ CASE_SECONDS="107:12 107b:4 107c:4 1:3 2:15 3:4 4:5 5:22 6:40 6g:240 7:3 8:2 7b:
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 78b:25 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15 108:65 108d:70 108e:65 109:45"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:30 98b:60 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15 108:65 108d:70 108e:65 109:45 110:45 110b:35
+110c:100 110d:75"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -2396,14 +2397,33 @@ echo "983 statements/w983.lean alice syncbusyonce-w983" | claim
 SITE_REMOTE_SYNC_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "98 off: $(tail -5 "$fx/err")"
 [[ $(reported 983) == "defer the checking server did not run its check (server: main checkout is behind oma_commit"*"(sync busy)): tried again" && $(posts) == 1 ]] ||
   fail "98 off: $(reported 983), $(posts) POSTs"
-# a file past its week of tries: rejected, saying so; with SITE_AX_LAND=1 checked here instead, and it lands
+# a file past its week of tries goes back too, however old, and is not rejected (it was, until r_unchecked): the server
+# never checked it, its main was late, which is not the author's doing (98b: the resends used up, the wait over); with
+# SITE_AX_LAND=1 checked here instead, and it lands
 for v in 0 1; do
   setup
   echo "98$(( 4 + v )) statements/w98$(( 4 + v )).lean alice syncbusyonce-w98$(( 4 + v ))" | claim; old "98$(( 4 + v ))"
   SITE_AX_LAND=$v SITE_AX_SAMPLE=100 SITE_REMOTE_SYNC_TRIES=0 SITE_REMOTE_ACCEPT=land run || fail "98 week $v: $(tail -5 "$fx/err")"
-  (( v )) || [[ $(reported 984) == "rejected the checking server did not run its check (server: main checkout is behind"*"(waited a week)" ]] || fail "98 week: $(reported 984)"
+  (( v )) || [[ $(reported 984) == "defer the checking server did not run its check (server: main checkout is behind"*"(sync busy)): tried again" && -z $(flags 984) ]] || fail "98 week: $(reported 984) [$(flags 984)]"
 done
 [[ $(reported 985) == landed* ]] && grep -q "receipt 985): its main is late and the file has waited a week: checked here" "$fx/err" || fail "98 week, SITE_AX_LAND=1: $(reported 985)"
+
+fi
+# 98b. A receipt past its week whose check that server never ran, its main checkout behind the whole time: it goes back
+# when SITE_REMOTE_SYNC_TRIES is used up (0, 1), or when the wait ends while it is held (no room for the resend), and is
+# never rejected for its week. Any other fault of the server's keeps the week rule (cases 14, 27).
+if want 98b; then
+sync98="defer the checking server did not run its check (server: main checkout is behind oma_commit"
+for t in 0 1; do
+  setup; printf '%s\n' "984 proofs/s2.lean alice syncbusy-s2" "985 proofs/s3.lean bob syncbusy-s3" | claim; old 984
+  SITE_REMOTE_SYNC_TRIES=$t SITE_REMOTE_SYNC_SECONDS=5 SITE_REMOTE_ACCEPT=land SITE_REMOTE_FAULT=defer run
+  [[ $(reported 984) == "$sync98"*"(sync busy)): tried again" && $(reported 985) == "$sync98"*"(sync busy)): tried again" && -z $(flags 984) &&
+     $(jq -s 'map(select(any(.files[]; .id == "s984"))) | length' "$MOCK_LF/posts.log") == $(( t + 1 )) ]] ||
+    fail "98b, $t resends: $(reported 984) [$(flags 984)] / $(reported 985), $(posts) POSTs"
+done
+setup; echo "986 proofs/s2.lean alice syncbusy-s2" | claim; old 986; echo "echo 0 > '$MOCK_LF/room'" > "$MOCK_LF/onpost"
+SITE_REMOTE_SYNC_SECONDS=5 SITE_REMOTE_WAIT_MAX=40 SITE_REMOTE_ROOM_SECONDS=1 SITE_REMOTE_ACCEPT=land SITE_REMOTE_FAULT=defer run
+[[ $(reported 986) == "$sync98"*"(sync busy)): tried again" && $(posts) == 1 ]] || fail "98b, held: $(reported 986), $(posts) POSTs"
 
 fi
 # 99. (19 Dec: "the checking server did not say which main it checked against", dozens a claim: hz1's git sync v2
@@ -3406,6 +3426,82 @@ eval "$(sed -n "/^ax_stop_at() {/,/^}/p" "$here/tools/site_batch.sh")"
 G=(git -C "$fx/ws"); AX_LANE_STOP_FILE=.github/site-ax-lane-stop
 ax_stop_at 0123456789012345678901234567890123456789 || fail "109c: an unreadable main is no stop"
 ! ax_stop_at "$main0" || fail "109c: a main without the stop is one"
+fi
+
+# 110. (28 Dec 07:08-07:33Z, run 52229335403: 34 rounds of one claim answered "main checkout is behind", none checked)
+# SITE_AX_BEHIND_FALLBACK=<seconds>, the new checking server's lane in land mode (SITE_AX_LAND=1): once it has answered
+# nothing else for that long, with nothing in flight and one last try of the files held, the claim gives them back,
+# keeping their place, however old; what it accepted lands, what is sampled is checked here
+# (the tag that stops every lane is read before a push that lands that server's accepts: the script that reads it)
+bhrun() { mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; AX_STOP_PAUSE=0 SITE_AX_LAND=1 SITE_AX_SAMPLE=${SAMPLE:-100} SITE_REMOTE_ACCEPT=land SITE_REMOTE_FAULT=defer SITE_REMOTE_SYNC_SECONDS=${SYNC:-5} SITE_REMOTE_WAIT_MAX=${WMAX:-300} BATCH_WAVE_SECONDS=1 run; }
+bhsaid() { grep -c 'the new checking server has answered only "main checkout is behind" since' "$fx/err"; }
+bhback="defer the new checking server's main checkout stayed behind this claim's main (SITE_AX_BEHIND_FALLBACK, "
+if want 110; then
+setup; mkdir -p "$fx/repo/.github"; rm -f "$fx/axstop"; t0=$SECONDS
+printf '%s\n' "1301 statements/b1.lean alice fine-b1" "1302 statements/b2.lean bob syncbusy-b2" "1303/s1302 proofs/b2.lean bob p-b2" "1304 proofs/s2.lean carol syncbusy-s2" | claim; old 1304
+SAMPLE=1 SITE_AX_BEHIND_FALLBACK=12 bhrun || fail "110: exit $RC: $(tail -5 "$fx/err")"
+[[ $(reported 1301) == landed* ]] || fail "110: the accepted file: $(reported 1301)"
+[[ $(reported 1302) == "$bhback"* && $(reported 1304) == "$bhback"* ]] || fail "110: $(reported 1302) / $(reported 1304)"
+[[ $(reported 1303) == defer* && -z $(flags 1302)$(flags 1303)$(flags 1304) ]] || fail "110: $(reported 1303) [$(flags 1302) $(flags 1303) $(flags 1304)]"
+[[ $(bhsaid) == 1 && $(local_checks) == 1 && ! -e $fx/axstop ]] && ! grep -q DIFFERS "$fx/err" || fail "110: said $(bhsaid) times, checked here $(local_checks): $(grep "checking server" "$fx/err" | tail -5)"
+grep -q "statements/b1.lean (receipt 1301): there accepted, here accepted: same" "$fx/err" || fail "110: the sampled accept not compared"
+(( SECONDS - t0 < 60 )) || fail "110: $(( SECONDS - t0 )) s"
+# (nothing accepted: the claim ends at once all the same)
+setup; echo "1305 proofs/s2.lean alice syncbusy-s2" | claim
+SITE_AX_BEHIND_FALLBACK=6 bhrun || fail "110, alone: exit $RC"
+[[ $(reported 1305) == "$bhback"* && $(bhsaid) == 1 && $(site_commits) == 0 ]] || fail "110, alone: $(reported 1305)"
+# (the pause is 200 s: the last try comes when the time is over, not when the pause is; its accept keeps the claim going)
+setup; t0=$SECONDS; echo "1306 proofs/s2.lean alice syncbusyonce-s2" | claim
+SYNC=200 SITE_AX_BEHIND_FALLBACK=6 bhrun || fail "110, last try: exit $RC"
+[[ $(reported 1306) == landed* && $(bhsaid) == 0 && $(posts) == 2 ]] && (( SECONDS - t0 < 60 )) || fail "110, last try: $(reported 1306), $(posts) POSTs, $(( SECONDS - t0 )) s"
+
+fi
+# 110b. A file still being checked there is waited for (25 s, the time is 4 s), and lands
+if want 110b; then
+setup; echo 25 > "$MOCK_LF/delay"
+printf '%s\n' "1311 statements/b3.lean alice straggler-b3" "1312 proofs/s2.lean bob syncbusy-s2" | claim
+SITE_AX_BEHIND_FALLBACK=4 bhrun || fail "110b: exit $RC: $(tail -5 "$fx/err")"
+[[ $(reported 1311) == landed* && $(reported 1312) == defer* && -z $(flags 1312) ]] || fail "110b: $(reported 1311) / $(reported 1312)"
+! sed '/receipt 1311): checking server: accepted/,$d' "$fx/err" | grep -q "has answered only" || fail "110b: given back before the verdict of the file in flight"
+
+fi
+# 110c. Off: not set, not a whole number, not that lane (no SITE_AX_LAND), or check mode: as before, the files sent again
+# until SITE_REMOTE_SYNC_TRIES is used up
+if want 110c; then
+for v in "" 0 6x -6 1234567; do
+  setup; echo "1321 proofs/s2.lean alice syncbusy-s2" | claim
+  SITE_AX_BEHIND_FALLBACK=$v SITE_REMOTE_SYNC_TRIES=1 bhrun
+  [[ $(bhsaid) == 0 && $(posts) == 2 && $(reported 1321) == "defer the checking server did not run its check (server: main checkout is behind oma_commit"* ]] || fail "110c '$v': $(posts) POSTs, $(reported 1321)"
+done
+setup; echo "1322 proofs/s2.lean alice syncbusy-s2" | claim
+SITE_AX_BEHIND_FALLBACK=1 SITE_REMOTE_ACCEPT=land SITE_REMOTE_SYNC_SECONDS=5 SITE_REMOTE_SYNC_TRIES=2 run
+[[ $(bhsaid) == 0 && $(posts) == 3 && $(reported 1322) == "defer the checking server did not run its check"* ]] || fail "110c, another lane: $(posts) POSTs, $(reported 1322)"
+setup; echo "1323 proofs/s2.lean alice syncbusy-s2" | claim
+SITE_AX_BEHIND_FALLBACK=1 SITE_AX_LAND=1 SITE_REMOTE_CHECK_ONLY=1 SITE_REMOTE_SYNC_SECONDS=5 SITE_REMOTE_SYNC_TRIES=2 run || fail "110c, check mode: exit $RC"
+[[ $(bhsaid) == 0 && $(posts) == 3 && $(local_checks) == 1 && $(reported 1323) == landed* ]] || fail "110c, check mode: $(posts) POSTs, $(reported 1323)"
+
+fi
+# 110d. What the claim tells the lane (tools/site_lane.sh ax_behind, tests/test_site_lane.sh 3f2): one more line of
+# $SITE_AX_STOP_FILE.behind for each claim that gives its files back so, one that landed a file too, the time until which
+# nothing is claimed; a claim that ended otherwise, with another answer, takes the file away; off: no file
+if want 110d; then
+export SITE_AX_STOP_FILE="$fx/ax-lane"; rm -f "$fx"/ax-lane*
+bhlines() { local n=0; [[ ! -e $SITE_AX_STOP_FILE.behind ]] || n=$(wc -l < "$SITE_AX_STOP_FILE.behind"); echo "$n"; }
+setup; echo "1331 proofs/s2.lean alice syncbusy-s2" | claim
+SITE_AX_BEHIND_FALLBACK=6 bhrun || fail "110d: exit $RC"
+w=$(( $(tail -n 1 "$SITE_AX_STOP_FILE.behind" 2>/dev/null || echo 0) - $(date +%s) ))
+[[ $(bhlines) == 1 ]] && (( w > 0 && w <= 6 )) || fail "110d: $(bhlines) lines, the last ${w}s from now"
+setup; printf '%s\n' "1332 statements/b1.lean alice fine-b1" "1333 proofs/s2.lean bob syncbusy-s2" | claim
+SAMPLE=1 SITE_AX_BEHIND_FALLBACK=6 bhrun || fail "110d, one landed: exit $RC"
+[[ $(reported 1332) == landed* && $(reported 1333) == "$bhback"* && $(bhlines) == 2 ]] || fail "110d, one landed: $(reported 1332), $(reported 1333), $(bhlines) lines"
+setup; echo "1334 proofs/s2.lean alice syncbusyonce-s2" | claim
+SITE_AX_BEHIND_FALLBACK=60 bhrun || fail "110d, another answer: exit $RC"
+[[ $(reported 1334) == landed* && $(bhlines) == 0 ]] || fail "110d, another answer: $(reported 1334), $(bhlines) lines"
+setup; echo "1335 proofs/s2.lean alice syncbusy-s2" | claim
+SITE_REMOTE_SYNC_TRIES=1 bhrun
+[[ $(bhlines) == 0 && $(bhsaid) == 0 ]] || fail "110d, off: $(bhlines) lines"
+unset SITE_AX_STOP_FILE
+
 fi
 case_done
 [[ -z $MINE ]] || (( ${CASES_RUN:-0} == $(wc -w <<< "$MINE") )) || fail "ran ${CASES_RUN:-0} cases of the $(( $(wc -w <<< "$MINE") )) selected"
