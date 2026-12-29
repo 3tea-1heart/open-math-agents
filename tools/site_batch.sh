@@ -3873,6 +3873,57 @@ commit_refs_again() {  # $1 git's output: 0 the group is to be pushed again as i
   log "GitHub could not write main's ref (commit_refs): the same ${#LANDED[@]} files again in ${w}s ($cr_n of $CR_AGAIN)"
   sleep "$w"
 }
+# .github/lanes-api-land on main, one line: "on <expiry, epoch seconds> <site-<n> ...>", or "all" for the lanes. After a Git
+# push of main that timed out or met a server error (never one GitHub declined), the lane's next landings within
+# API_LAND_FOR go to main through GitHub's REST Git calls (.github/lane_api_land.py): the SAME commit, on the same main,
+# never forced. Only the sending changes: each goes through the whole loop first (the claim renewed, main read, the plan,
+# the merger's turn, the recheck, the stops, the reservation), as any push. Absent, expired, another lane, anything else
+# or not readable here: off, as before (never a fetch; an edit since the job started reads as off until the next job).
+# (29 Dec, 03-06Z and 08-11Z: 286 pushes cut at 150 s and 32 claims stopped as outages, 1,952 accepted files back to the
+# queue, while the merger's groups landed through these calls, tools/api_land.py)
+# API_LAND_HOUR: this lane's calls an hour that create something, about 3 a landing. The merger shares GitHub's limit of
+# some 500 an hour. A limit, or an answer that is not ours, stops the route on this runner until the switch's line changes;
+# three landings not made by it, and it is not tried again in this claim.
+API_LAND_FOR=1800; API_LAND_HOUR=10; API_LINE=""; API_UNTIL=0; API_BAD=0; API_F=${BATCH_PUSH_STAMP:-$BC.last-push}.api
+api_land_on() {  # $1 main: 0 when this lane may land through the API now (API_LINE, API_UNTIL)
+  local line oid f="$ROOT/.github/lanes-api-land"
+  API_LINE=""; API_UNTIL=0
+  [[ -z $SPLIT && -n ${GH_TOKEN:-} && ${SHARD:-} =~ ^site-[0-9]$ ]] && (( API_BAD < 3 )) && type -P gh > /dev/null || return 1
+  line=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$1" -- .github/lanes-api-land 2>/dev/null) || return 1
+  oid=$(awk '$1 == "100644" && $2 == "blob" { print $3; exit }' <<< "$line")
+  [[ $oid =~ ^[0-9a-f]{40}$ ]] || return 1
+  if GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$oid" 2>/dev/null; then
+    line=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "$oid" 2>/dev/null) || return 1
+  elif [[ -f $f && $("${G[@]}" hash-object --no-filters -- "$f" 2>/dev/null) == "$oid" ]]; then
+    line=$(cat -- "$f") || return 1
+  else return 1; fi
+  [[ $line =~ ^on\ ([1-9][0-9]{9})((\ site-[0-9])+|\ all)$ ]] || return 1
+  (( BASH_REMATCH[1] > $(date +%s) )) || return 1
+  [[ ${BASH_REMATCH[2]} == " all" || "${BASH_REMATCH[2]} " == *" $SHARD "* ]] || return 1
+  [[ $(cat "$API_F-stop" 2>/dev/null) != "$line" ]] || return 1
+  API_LINE=$line; API_UNTIL=${BASH_REMATCH[1]}
+}
+api_land_due() {  # $1 main: 0 when this landing goes through the API: a push failed so within API_LAND_FOR
+  local t; t=$(cat "$API_F-since" 2>/dev/null) || return 1
+  [[ $t =~ ^[0-9]{10}$ ]] && (( t <= $(date +%s) && $(date +%s) < t + API_LAND_FOR )) && api_land_on "$1"
+}
+api_land_cause() {  # $1 git's output, $2 its exit status: 0 for a timeout or a server or network error named as such
+  (( $2 == 124 || $2 == 137 )) || grep -qiE 'returned error: (429|5[0-9][0-9])|HTTP[/ 0-9.]* (429|5[0-9][0-9])|RPC failed|hung up|early EOF|timed out|unexpected disconnect|connection (reset|closed|timed)' <<< "$1"
+}
+api_land_send() {  # $1 seconds: C on main through the API; API_SAID, and out and rc as a push would leave them
+  local dir; dir=$("${G[@]}" rev-parse --absolute-git-dir) || dir=""
+  API_SAID=$(REPO=$REPO GH_TOKEN_BASE=$GH_TOKEN GH_BIN=$(type -P gh) OMA_CONTENT_CALLS="$API_F-calls" OMA_CONTENT_HOUR=$API_LAND_HOUR \
+    OMA_API_OBJECT_FLOOR=50 OMA_API_OBJECT_WAIT="" timeout -k 5 $(( $1 + 5 )) \
+    python3 -I "$ROOT/.github/lane_api_land.py" "$dir" "$LIVE" "$C" "$1" "$API_UNTIL" 2> "$BC/api-land.err") || :
+  [[ $API_SAID =~ ^(landed|moved|lost|unsent|hour|refused|limit|stop)$ ]] || API_SAID=lost   # (cut: main may have been updated)
+  log "$(tail -n 1 "$BC/api-land.err" 2>/dev/null | tr -cd 'a-z0-9 :=,-' | cut -c1-120)"
+  case $API_SAID in
+    landed) rc=0; out="" ;;
+    moved) rc=1; out="stale info (main moved before the API's update)" ;;
+    *) rc=1; out="not landed through the API: $API_SAID" ;;
+  esac
+  case $API_SAID in limit | stop) printf '%s\n' "$API_LINE" > "$API_F-stop" ;; esac
+}
 unset LU_FETCH_MAX   # (set only for the one call of lu_fetch that the race retry cuts; never from the environment)
 RACE_NOW=0; RACE_USED=0; RACE_THIS=0
 # land_until (remote: a wave while time is kept for the checks here): no push starts, and no push gap is waited for,
@@ -3913,16 +3964,24 @@ yield_capped() {  # 0 while this landing may still wait for the merger's turn: S
   (( $(date +%s) - yield_t0 < 10#$y ))
 }
 yield_stamp() { (( ${yield_t0:-0} > 0 )) || yield_t0=$(date +%s); }   # (the landing's first wait for the merger's turn)
-lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_until (none set: as before, no limit of its own)
-  local w
+# (29 Dec: landings stood still for 25 to 47 minutes, most likely in one read of main that hung. It had no limit of its own,
+# where the claim's read has one; git's stall limit does not end it, as GitHub's keepalives count as bytes. A read cut here
+# is a failed read of main to the callers: asked for again after a pause, nothing refused, no file given up)
+lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_until; none set: after SITE_MAIN_FETCH_SECONDS (300), as the claim's read
+  local w rc own=0
   main_tips
   merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
   if (( land_until > 0 )); then w=$(lu_cap 120); (( w >= 1 )) || return 1
     (( ${LU_FETCH_MAX:-0} <= 0 || LU_FETCH_MAX >= w )) || w=$LU_FETCH_MAX
     git_told "$BC.main.err" timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
-  else local cut=(); (( ${LU_FETCH_MAX:-0} <= 0 )) || cut=(timeout -k 2 "$LU_FETCH_MAX")   # (SITE_RACE_RETRY_READ_SECONDS: the race retry's read only)
-    git_told "$BC.main.err" "${cut[@]}" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
+  else w=${SITE_MAIN_FETCH_SECONDS:-300}; [[ $w =~ ^[1-9][0-9]{0,3}$ ]] || w=300
+    # (LU_FETCH_MAX, when that is less: SITE_RACE_RETRY_READ_SECONDS, the race retry's read; 60, the look before a report)
+    if (( ${LU_FETCH_MAX:-0} > 0 && LU_FETCH_MAX < w )); then w=$LU_FETCH_MAX; else own=1; fi
+    git_told "$BC.main.err" timeout -k 5 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
     { LAND_REFUSED=0; LAND_WAITED=0; (( ! ${MAIN_REUSE_S:-0} )) || main_seen "$merger_t0"; }   # (main read: the next refusal is a first one, land_pause)
+  rc=$?
+  if (( own && (rc == 124 || rc == 137) )); then log "main not read within ${w}s (SITE_MAIN_FETCH_SECONDS): that read is cut"; fi
+  return "$rc"
 }
 # One opt-in, from main's tree only: exactly the regular 100644 blob "on\n" or "on".
 # No working-tree switch, whitespace trimming, executable file or lazy fetch.
@@ -4816,7 +4875,10 @@ if (( has_accepted )); then
     # A plain fast-forward could restore discarded commits if main rewound after retip.
     # Require the remote tip to equal the landing commit's sole parent.
     [[ $(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse "$C^") == "$LIVE" ]] || die "unexpected landing parent"
-    out=$(timeout -k 5 "$w" "${G[@]}" "${auth[@]}" push -q origin --force-with-lease="refs/heads/main:$LIVE" "$C:refs/heads/main" 2>&1); rc=$?
+    via=git
+    # (under 25 s the calls would be made and main not asked: it needs 10 s at the end. Git, as before)
+    if (( w >= 25 )) && api_land_due "$LIVE"; then via=api; log "landing ${#LANDED[@]} files through GitHub's API (.github/lanes-api-land)"; api_land_send "$w"
+    else out=$(timeout -k 5 "$w" "${G[@]}" "${auth[@]}" push -q origin --force-with-lease="refs/heads/main:$LIVE" "$C:refs/heads/main" 2>&1); rc=$?; fi
     if (( rc == 0 )) || { w=$(lu_cap 15); (( w >= 1 )) && [[ $(git_read timeout "$w" "${G[@]}" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; }; then
       MERGED=$C; any_landed=1; github_up=1; OWN_PUSH[$C]=1
       for i in "${LANDED[@]}"; do LANDED_AT[$i]=$C; printf '%s\n' "${PATHS[$i]}" >> "$BC/own-landed"; done
@@ -4831,6 +4893,14 @@ if (( has_accepted )); then
     if lu_over; then   # (cut at the time kept: not a refusal, nothing counted; it may still land: found on main later)
       TRIED_C+=("$C"); TRIED_I+=("${LANDED[*]}"); lu_stop "the push of ${#LANDED[@]} files cut (found on main later if it landed)"; return 0
     fi
+    # (not landed through the API: nothing is said of the files. Its answer may be lost: looked for on main at the next read.
+    # The same landing again, through the whole loop; the third time in this claim, the pushes are Git's again)
+    if [[ $via == api && $API_SAID != moved ]]; then
+      TRIED_C+=("$C"); TRIED_I+=("${LANDED[*]}"); API_BAD=$(( API_BAD + 1 ))
+      [[ $API_SAID != hour ]] || API_BAD=3
+      log "push $pushes not made through the API (${#LANDED[@]} files, $API_SAID)"; last_refusal=$out
+      lu_sleep 5; continue
+    fi
     kind=$(refusal_kind "$out" "$rc" "${LANDED[@]}")
     # (a server or network error, or an answer not recognised, may hide a push that landed: looked for on main at the next
     # fetch. A race, a decline or a closed main is the server's refusal: that push did not land)
@@ -4840,6 +4910,10 @@ if (( has_accepted )); then
     [[ -n $msg ]] || msg="exit $rc"
     log "push $pushes refused (${#LANDED[@]} files, $kind): $msg"
     (( ${RACE_THIS:-0} )) && log "race retry: refused again ($kind): back to the usual waits"
+    # (.github/lanes-api-land: the same landing next through the API, before any other push of Git's, any split or the probe)
+    if [[ $via == git && $kind == transient ]] && api_land_cause "$out" "$rc" && api_land_on "$LIVE"; then
+      date +%s > "$API_F-since"; last_refusal=$msg; log "the same landing next through GitHub's API"; lu_sleep 1; continue
+    fi
     if [[ $kind == race ]] && (( ${RACE_RETRY_ON:-0} && ! ${RACE_USED:-0} && ! ${RACE_THIS:-0} )); then
       RACE_NOW=1; RACE_USED=1; log "race retry: main moved: trying once more at once, on main as it is now"; continue
     fi

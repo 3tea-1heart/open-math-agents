@@ -1423,6 +1423,12 @@ jobs:
           BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
           BATCH_SKIP_DEAD: ${{ vars.BATCH_SKIP_DEAD || '0' }}   # (1: the batches the pass's map found dead are passed over, tools/batch_pr.sh)
           BATCH_READ_LOCAL: ${{ vars.BATCH_READ_LOCAL || '0' }}   # (1: a batch's read negotiates from main alone and skips a head already here, tools/lane_rest.sh lane_take)
+          # (1: a shard's small batches that can land something now go first, after the blockers, one per author per pass; at
+          # most BATCH_READY_FILES files each, begun in the first BATCH_READY_SHARE percent of a pass: tools/batch_pr.sh)
+          BATCH_READY_FIRST: ${{ vars.BATCH_READY_FIRST || '0' }}
+          BATCH_READY_FILES: ${{ vars.BATCH_READY_FILES || '2' }}
+          BATCH_READY_SHARE: ${{ vars.BATCH_READY_SHARE || '70' }}
+          LANE_CHECKOUT_DIRECT: ${{ vars.LANE_CHECKOUT_DIRECT || '1' }}   # (0: as before 29 Dec, tools/lane_rest.sh lane_checkout)
           BATCH_BLOCKERS_SHARE: ${{ vars.BATCH_BLOCKERS_SHARE || '50' }}   # (percent of a pass blockers may start in)
           # the site's main observed by shard 0's loop every BATCH_MAIN_OBSERVE_SECONDS (tools/batch_pr.sh; variable,
           # seconds, 0: never; unset or empty: the script's default, 300)

@@ -42,7 +42,7 @@ jobs:
           curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
-          bash "$RUNNER_TEMP/read_tree.sh" share "$RUNNER_TEMP/source"
+          READ_MAX=660 bash "$RUNNER_TEMP/read_tree.sh" share "$RUNNER_TEMP/source"
       # (about 40 MB, kept for a day: a failed job can be run again alone)
       - uses: actions/upload-artifact@v4
         with: { name: tree, path: "${{ runner.temp }}/source/tree.tar", compression-level: 0, retention-days: 1, if-no-files-found: error, overwrite: true }
@@ -130,7 +130,7 @@ jobs:
     # A skipped, failed or inconclusive batch_scope must still run these tests.
     if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       # Without the Lean files, as in merger_core.
       - *get-tree
@@ -142,6 +142,7 @@ jobs:
         run: bash tests/test_git_merge_commit_refs.sh && bash tests/test_git_merge_result_wait.sh
       - name: Ordinary group prefetch, live ref checks and push spacing
         run: |
+          bash tests/test_git_merge_build_ahead.sh
           bash tests/test_git_merge_prefetch.sh
           bash tests/test_git_merge_push_clock.sh
           bash tests/test_git_merge_race_retry.sh
@@ -271,7 +272,7 @@ jobs:
           node-version: 22
       - name: Shared batch proof discovery
         id: discovery
-        run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_open_map_throttle.sh && bash tests/test_open_map_rest.sh && bash tests/test_open_map_hold.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
+        run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_open_map_throttle.sh && bash tests/test_open_map_rest.sh && bash tests/test_open_map_hold.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh && bash tests/test_lane_checkout.sh && python3 -I tests/test_batch_ready.py
       - name: The open batches' map on a main read over REST, and its kept file lists (.github/batch-map-rest-main; off unless it holds exactly "on")
         id: map_main
         run: bash tests/test_batch_map_rest_main.sh && bash tests/test_batch_map_rest_main_stale.sh && bash tests/test_batch_map_kept_stale.sh && bash tests/test_batch_map_whole.sh   # (the first one runs test_batch_map_rest_main_backoff.py and test_batch_map_kept.sh too)
@@ -524,7 +525,7 @@ jobs:
       - *get-tree
       - *open-tree   # (bash, git, jq and python only: no Node here)
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
-        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_git_wait.sh && bash tests/test_git_read.sh && bash tests/test_main_clone.sh && bash tests/test_batch_rest_tools.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh && bash tests/test_lanes_push_gap.sh && bash tests/test_lanes_merger_window.sh && bash tests/test_review_blob.sh && bash tests/test_site_on_main_unread.sh
+        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_git_wait.sh && bash tests/test_git_read.sh && bash tests/test_main_clone.sh && bash tests/test_batch_rest_tools.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh && bash tests/test_lanes_push_gap.sh && bash tests/test_lanes_merger_window.sh && bash tests/test_lanes_api_land.sh && bash tests/test_review_blob.sh && bash tests/test_site_on_main_unread.sh
       - name: The accept mirror (tools/accept_mirror.sh against a mock site and a local origin; batch-pr.yml's job accept_mirror)
         run: bash tests/test_accept_mirror.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
@@ -537,7 +538,7 @@ jobs:
     needs: batch_scope
     if: ${{ (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main') && !cancelled() && !(needs.batch_scope.result == 'success' && needs.batch_scope.outputs.skip_site == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 50   # (14 to 20 of its own, and the read: about 5, or up to 25 when GitHub refuses it)
+    timeout-minutes: 50   # The last 11-minute read can start near the end of the 15-minute retry window.
     steps:
       # All the files here: build_statements.mjs and build_data.mjs read proofs/, statements/, and reductions/.
       - name: The repository's files, with the Lean ones
@@ -547,7 +548,7 @@ jobs:
           curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
-          bash "$RUNNER_TEMP/read_tree.sh" whole
+          READ_MAX=660 bash "$RUNNER_TEMP/read_tree.sh" whole
       - uses: actions/setup-node@v4
         with:
           node-version: 22

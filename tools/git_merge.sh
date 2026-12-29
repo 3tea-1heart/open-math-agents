@@ -1882,6 +1882,8 @@ prepare_paced_prefix() {
 }
 
 use_paced_prefix() {
+  # (.github/merger-build-ahead, tools/thin_heads.sh: its chain, or none)
+  if (( ${ahead_chain:-0} )); then build_ahead_on && use_built_ahead; return; fi
   local n=${#early_names[@]} i tip=$early_tip
   (( n > 0 && n <= ${#REQS[@]} )) && [[ $MAIN == "$early_main" ]] && group_builder_enabled 4 || return 1
   for (( i=0; i<n; i++ )); do [[ ${REQS[i]} == "${early_names[i]}" ]] || return 1; done
@@ -1993,16 +1995,17 @@ prefetch_paced_batch() {
 # averaged 46), stranding PRs ready 15-90 s later for a whole cycle. MERGER_EARLY_MIN_GROUP=1: the old rule.
 # .github/merger-early-share, the one line "use <expiry>" (a 10-digit Unix time): the lower of that number and 85 %
 # (rounded up) of the review places in force, never under 16. 29 Dec 01:09-01:49Z: the number was 28 with 27 places, so
-# no group took the early turn, and each cycle was one push (12 to 28 s) longer. The places are the ones that
+# no group took the early turn, and each cycle was one push (12 to 28 s) longer. "use <expiry> <share>": that many per
+# cent of the places (50 to 99) instead of 85. The places are the ones that
 # .github/merger-workers asks for, or the merger's slots_cap when that is lower. Absent, past, anything else in it, or
 # places that cannot be read: MERGER_EARLY_MIN_GROUP alone, as before.
 early_min_group() {  # sets early_min
   early_min=${MERGER_EARLY_MIN_GROUP:-36}
-  local root=${GITHUB_WORKSPACE:-} mode="" count="" expiry="" extra="" cap="" now
+  local root=${GITHUB_WORKSPACE:-} mode="" count="" expiry="" extra="" cap="" share="" now
   [[ -n $root && $early_min =~ ^[1-9][0-9]{0,3}$ ]] || return 0
-  { read -r mode expiry extra < "$root/base/.github/merger-early-share"; } 2>/dev/null || [[ -n $mode ]] || return 0
+  { read -r mode expiry share extra < "$root/base/.github/merger-early-share"; } 2>/dev/null || [[ -n $mode ]] || return 0
   now=$(date +%s)
-  [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( now < expiry )) || return 0
+  [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ && ${share:=85} =~ ^[5-9][0-9]$ ]] && (( now < expiry )) || return 0
   mode="" expiry="" extra=""
   { read -r mode count expiry extra < "$root/base/.github/merger-workers"; } 2>/dev/null || [[ -n $mode ]] || return 0
   [[ $mode == use && -z $extra && $count =~ ^[1-9][0-9]$ && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( now < expiry )) || return 0
@@ -2011,7 +2014,7 @@ early_min_group() {  # sets early_min
     [[ $cap =~ ^[1-9][0-9]{0,3}$ ]] || return 0
     (( cap >= count )) || count=$cap
   fi
-  count=$(( (count * 85 + 99) / 100 ))
+  count=$(( (count * share + 99) / 100 ))
   (( count >= 16 )) || count=16
   (( count >= early_min )) || early_min=$count
 }
@@ -2041,6 +2044,7 @@ prefetch_shared_turn() {
   declare -F writer_gap_remaining >/dev/null || return 0
   while [[ ! -f $Q/res/$RID && ! -e $GITHUB_WORKSPACE/writer-block-main ]] && ! shared_turn_ready; do
     now=$(date +%s) && remaining=$(writer_gap_remaining "$now") || return 0
+    if declare -F build_ahead_on >/dev/null && build_ahead_on; then build_ahead 2>/dev/null || :; sleep 2; continue; fi
     # the early turn has passed with a small group: prefetch against the plain turn
     if (( remaining <= 0 )); then remaining=$(OMA_ORDINARY_GROUP_TURN=0 writer_gap_remaining "$now") || return 0; fi
     if (( ! considered && now >= next_probe && remaining >= 5 && remaining <= FETCH_TIMEOUT + 2 )); then
@@ -2343,6 +2347,9 @@ lead() {
             fi
           fi
         fi
+        # (.github/merger-build-ahead: what was built before the turn is for this one landing. Whatever follows a request
+        # held back here or a refusal is read and built anew, as before)
+        (( ! ${ahead_chain:-0} )) || early_drop
         local -a push_known=() stray=()
         if [[ -n ${verified_main:-} ]] && known_commits; then
           if (( ${THIN:-0} )) && { ! stray_heads || (( ${#stray[@]} )); }; then

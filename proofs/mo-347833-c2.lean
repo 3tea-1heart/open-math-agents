@@ -1,245 +1,211 @@
 import OMAStatements.S_mo_347833_c2
 
-namespace OMA.P_mo_347833_c2
-open OMA.S_mo_347833_c2
+namespace OMA.S_mo_347833_c2
 
-/-- The ramp of slope `1 / s` around `0`, cut off at `0` and `1`. -/
-noncomputable def ramp (s x : ℝ) : ℝ := max 0 (min 1 (x / s + 1 / 2))
+open Set
 
-theorem ramp_cont (s : ℝ) : Continuous (ramp s) := by
-  unfold ramp
-  fun_prop
+/-! ### The two-point space `{0, 1} ⊆ ℝ` -/
 
-theorem ramp_nonneg (s x : ℝ) : 0 ≤ ramp s x := le_max_left _ _
+/-- The two-point metric space. -/
+abbrev S : Set ℝ := {0, 1}
 
-theorem ramp_le_one (s x : ℝ) : ramp s x ≤ 1 := max_le zero_le_one (min_le_left _ _)
+theorem S_cases (z : S) : (z : ℝ) = 0 ∨ (z : ℝ) = 1 := by
+  rcases z with ⟨z, hz⟩
+  simpa using hz
 
-theorem ramp_lip (s : NNReal) : LipschitzWith s⁻¹ (ramp s) := by
-  have h : LipschitzWith s⁻¹ (fun x : ℝ => x / s + 1 / 2) := by
-    refine LipschitzWith.of_dist_le_mul fun x y => le_of_eq ?_
-    rw [dist_add_right, Real.dist_eq, Real.dist_eq, ← sub_div, abs_div, NNReal.abs_eq,
-      NNReal.coe_inv, div_eq_inv_mul]
-  exact (h.const_min 1).const_max 0
+instance : CompactSpace S := isCompact_iff_compactSpace.mp (Set.toFinite _).isCompact
 
-theorem ramp_eq_zero {s x : ℝ} (hs : 0 < s) (h : x ≤ -(s / 2)) : ramp s x = 0 := by
-  refine max_eq_left ((min_le_right _ _).trans ?_)
-  have : x / s ≤ -(1 / 2) := by
-    rw [div_le_iff₀ hs]
-    linarith
-  linarith
+instance : DiscreteTopology S := Finite.instDiscreteTopology
 
-theorem ramp_eq_one {s x : ℝ} (hs : 0 < s) (h : s / 2 ≤ x) : ramp s x = 1 := by
-  have : 1 / 2 ≤ x / s := by
-    rw [le_div_iff₀ hs]
-    linarith
-  unfold ramp
-  rw [min_eq_left (by linarith), max_eq_right zero_le_one]
+/-- The point `0`. -/
+def p0 : S := ⟨0, by simp⟩
 
-/-- The interval `[-1, 1]`. -/
-abbrev J : Type := Set.Icc (-1 : ℝ) 1
+/-- The point `1`. -/
+def p1 : S := ⟨1, by simp⟩
 
-/-- The two ramps on `[-1, 1]`. -/
-noncomputable def two (s : ℝ) : PartitionOfUnity Bool J where
-  toFun i := ⟨fun x => if i then ramp s x else 1 - ramp s x, by
-    have := (ramp_cont s).comp (continuous_subtype_val (p := fun x => x ∈ Set.Icc (-1 : ℝ) 1))
-    cases i
-    · exact continuous_const.sub this
-    · exact this⟩
+theorem p0_ne_p1 : p0 ≠ p1 := by
+  intro h
+  have := congrArg Subtype.val h
+  simp [p0, p1] at this
+
+theorem dist_p0_p1 : dist p0 p1 = 1 := by
+  rw [Subtype.dist_eq, Real.dist_eq]
+  simp [p0, p1]
+
+theorem dist_of_ne {z w : S} (h : z ≠ w) : dist z w = 1 := by
+  rw [Subtype.dist_eq, Real.dist_eq]
+  have hne : (z : ℝ) ≠ w := fun e => h (Subtype.ext e)
+  rcases S_cases z with hz | hz <;> rcases S_cases w with hw | hw
+  · exact absurd (hz.trans hw.symm) hne
+  · rw [hz, hw]; norm_num
+  · rw [hz, hw]; norm_num
+  · exact absurd (hz.trans hw.symm) hne
+
+/-- The indicator partition of unity on `S`, indexed by `S`. -/
+noncomputable def ind : PartitionOfUnity S S where
+  toFun y := ⟨fun z => if z = y then 1 else 0, continuous_of_discreteTopology⟩
   locallyFinite' := locallyFinite_of_finite _
-  nonneg' i x := by
-    change (0 : ℝ) ≤ if i then ramp s x else 1 - ramp s x
-    have := ramp_nonneg s x
-    have := ramp_le_one s x
-    split_ifs <;> linarith
-  sum_eq_one' x _ := by
-    rw [finsum_eq_sum_of_fintype]
-    simp
-  sum_le_one' x := by
-    rw [finsum_eq_sum_of_fintype]
-    simp
+  nonneg' := fun y z => by
+    show (0 : ℝ) ≤ if z = y then 1 else 0
+    split_ifs <;> norm_num
+  sum_eq_one' := fun z _ => by
+    show ∑ᶠ y, (if z = y then (1 : ℝ) else 0) = 1
+    rw [finsum_eq_single _ z (fun y hy => if_neg (Ne.symm hy)), if_pos rfl]
+  sum_le_one' := fun z => by
+    show ∑ᶠ y, (if z = y then (1 : ℝ) else 0) ≤ 1
+    rw [finsum_eq_single _ z (fun y hy => if_neg (Ne.symm hy)), if_pos rfl]
 
-/-- The cover of `[-1, 1]` by `[-1, 1/2)` and `(-1/2, 1]`. -/
-def cov (i : Bool) : Set J := if i then {x | -(1 / 2) < (x : ℝ)} else {x | (x : ℝ) < 1 / 2}
+theorem ind_apply (y z : S) : ind y z = if z = y then 1 else 0 := rfl
 
-/-- The partition of unity whose `i`-th member is one. -/
-noncomputable def single {X ι : Type} [TopologicalSpace X] [Finite ι] [DecidableEq ι] (i : ι) :
+theorem ind_lip (y : S) : LipschitzWith 1 (ind y) := by
+  refine LipschitzWith.of_dist_le_mul fun z w => ?_
+  by_cases hzw : z = w
+  · subst hzw; simp
+  · rw [dist_of_ne hzw, ind_apply, ind_apply, Real.dist_eq]
+    split_ifs <;> norm_num
+
+theorem ind_maxLip : IsMaxLip ind 1 := by
+  refine ⟨ind_lip, fun K hK => ?_⟩
+  have h := (hK p0).dist_le_mul p0 p1
+  rw [dist_p0_p1, ind_apply, ind_apply, if_pos rfl, if_neg (Ne.symm p0_ne_p1), Real.dist_eq] at h
+  have : (1 : ℝ) ≤ K := by simpa using h
+  exact_mod_cast this
+
+theorem ind_sub : ind.IsSubordinate (fun y : S => ({y} : Set S)) := by
+  intro y
+  refine closure_minimal (fun z hz => ?_) isClosed_singleton
+  by_contra hne
+  exact hz (by rw [ind_apply, if_neg (show z ≠ y from hne)])
+
+/-- A partition subordinate to the singletons has a function of Lipschitz constant at least `1`. -/
+theorem no_small (K : NNReal) (hK : CanAlter (fun y : S => ({y} : Set S)) K) : 1 ≤ K := by
+  obtain ⟨g, hg, hlip⟩ := hK
+  have hz : ∀ y z : S, z ≠ y → g y z = 0 := fun y z hzy =>
+    image_eq_zero_of_notMem_tsupport (fun h => hzy (hg y h))
+  have h1 : g p0 p0 = 1 := by
+    have := g.sum_eq_one (mem_univ p0)
+    rwa [finsum_eq_single _ p0 (fun y hy => hz y p0 (Ne.symm hy))] at this
+  have h0 : g p0 p1 = 0 := hz p0 p1 (Ne.symm p0_ne_p1)
+  have h := (hlip p0).dist_le_mul p0 p1
+  rw [dist_p0_p1, h1, h0, Real.dist_eq] at h
+  have : (1 : ℝ) ≤ K := by simpa using h
+  exact_mod_cast this
+
+/-! ### Part 1 -/
+
+theorem part1 (c : NNReal) (hc : 0 < c) :
+    ((∀ (X ι : Type) [MetricSpace X] [CompactSpace X] (U : ι → Set X),
+        (∀ i, IsOpen (U i)) → (⋃ i, U i) = Set.univ →
+        ∀ (f : PartitionOfUnity ι X) (L : NNReal), f.IsSubordinate U → IsMaxLip f L → 0 < L →
+          CanAlter U (L / c)) ↔ c ≤ 1) := by
+  constructor
+  · intro h
+    by_contra hc1
+    push_neg at hc1
+    have hU : ∀ y : S, IsOpen ({y} : Set S) := fun y => isOpen_discrete _
+    have hcov : (⋃ y : S, ({y} : Set S)) = Set.univ := by
+      ext z; exact ⟨fun _ => mem_univ z, fun _ => mem_iUnion.mpr ⟨z, mem_singleton z⟩⟩
+    have := no_small _ (h S S (fun y => {y}) hU hcov ind 1 ind_sub ind_maxLip one_pos)
+    rw [one_div] at this
+    have h2 : c⁻¹ < 1 := inv_lt_one_of_one_lt₀ hc1
+    exact absurd this (not_le.mpr h2)
+  · intro hc1 X ι _ _ U _ _ f L hf hL _
+    exact ⟨f, hf, fun i => (hL.1 i).weaken (le_div_self (by positivity) hc hc1)⟩
+
+/-! ### Part 2 -/
+
+/-- The partition with the constant function `1` at `i` and `0` elsewhere. -/
+noncomputable def single {X ι : Type} [MetricSpace X] [Finite ι] [DecidableEq ι] (i : ι) :
     PartitionOfUnity ι X where
   toFun j := ContinuousMap.const X (if j = i then 1 else 0)
   locallyFinite' := locallyFinite_of_finite _
-  nonneg' j x := by
-    change (0 : ℝ) ≤ if j = i then 1 else 0
+  nonneg' := fun j x => by
+    show (0 : ℝ) ≤ if j = i then 1 else 0
     split_ifs <;> norm_num
-  sum_eq_one' x _ := by
-    have := Fintype.ofFinite ι
-    rw [finsum_eq_sum_of_fintype]
-    simp
-  sum_le_one' x := by
-    have := Fintype.ofFinite ι
-    rw [finsum_eq_sum_of_fintype]
-    simp
+  sum_eq_one' := fun x _ => by
+    show ∑ᶠ j, (if j = i then (1 : ℝ) else 0) = 1
+    rw [finsum_eq_single _ i (fun j hj => if_neg hj), if_pos rfl]
+  sum_le_one' := fun x => by
+    show ∑ᶠ j, (if j = i then (1 : ℝ) else 0) ≤ 1
+    rw [finsum_eq_single _ i (fun j hj => if_neg hj), if_pos rfl]
 
-theorem zero_of_sub {X ι : Type} [MetricSpace X] {U : ι → Set X} {g : PartitionOfUnity ι X}
-    (hg : g.IsSubordinate U) {i : ι} {y : X} (hy : y ∉ U i) : g i y = 0 :=
-  image_eq_zero_of_notMem_tsupport fun h => hy (hg i h)
+theorem part2_back {X ι : Type} [MetricSpace X] [Finite ι] (U : ι → Set X) (i : ι)
+    (hi : U i = Set.univ) (K : NNReal) : CanAlter U K := by
+  classical
+  refine ⟨single i, fun j => ?_, fun j => ?_⟩
+  · by_cases hj : j = i
+    · subst hj; rw [hi]; exact subset_univ _
+    · have h0 : ⇑((single i : PartitionOfUnity ι X) j) = 0 := by
+        funext x
+        show (if j = i then (1 : ℝ) else 0) = 0
+        rw [if_neg hj]
+      rw [tsupport, h0, Function.support_zero, closure_empty]
+      exact empty_subset _
+  · exact (LipschitzWith.const (if j = i then (1 : ℝ) else 0)).weaken (by positivity)
 
-theorem part1 (c : NNReal) (hc : 0 < c)
-    (H : ∀ (X ι : Type) [MetricSpace X] [CompactSpace X] (U : ι → Set X),
+theorem part2_fwd {X ι : Type} [MetricSpace X] [CompactSpace X] [Finite ι] (U : ι → Set X)
+    (f : PartitionOfUnity ι X) (L : NNReal) (hL : IsMaxLip f L) (hL0 : 0 < L)
+    (hall : ∀ c : NNReal, 0 < c → CanAlter U (L / c)) : ∃ i, U i = Set.univ := by
+  classical
+  -- `X` is nonempty
+  obtain ⟨x0⟩ : Nonempty X := by
+    by_contra hX
+    rw [not_nonempty_iff] at hX
+    have := hL.2 0 (fun i => LipschitzWith.of_dist_le_mul fun x => isEmptyElim x)
+    exact absurd hL0 (not_lt.mpr this)
+  by_contra hno
+  push_neg at hno
+  have hy : ∀ i, ∃ y, y ∉ U i := fun i => by
+    by_contra h
+    push_neg at h
+    exact hno i (eq_univ_of_forall h)
+  choose y hy using hy
+  obtain ⟨C, hC⟩ := Metric.isBounded_iff.mp (isCompact_univ (X := X)).isBounded
+  have hC0 : 0 ≤ C := (dist_self x0).symm.le.trans (hC (mem_univ x0) (mem_univ x0))
+  haveI := Fintype.ofFinite ι
+  set m : ℝ := (Fintype.card ι : ℝ) with hm
+  have hm0 : 0 ≤ m := Nat.cast_nonneg _
+  set t : ℝ := 2 * (m * C + 1) with ht
+  have ht0 : 0 < t := by positivity
+  obtain ⟨g, hg, hlip⟩ := hall (L * t.toNNReal) (mul_pos hL0 (Real.toNNReal_pos.mpr ht0))
+  have hK : ((L / (L * t.toNNReal) : NNReal) : ℝ) = 1 / t := by
+    rw [NNReal.coe_div, NNReal.coe_mul, Real.coe_toNNReal _ ht0.le]
+    have : (L : ℝ) ≠ 0 := by exact_mod_cast hL0.ne'
+    field_simp
+  have hbound : ∀ i, g i x0 ≤ 1 / t * C := by
+    intro i
+    have hzero : g i (y i) = 0 := image_eq_zero_of_notMem_tsupport (fun h => hy i (hg i h))
+    have h1 := (hlip i).dist_le_mul x0 (y i)
+    rw [hK, hzero, Real.dist_eq, sub_zero, abs_of_nonneg (g.nonneg i x0)] at h1
+    exact h1.trans (mul_le_mul_of_nonneg_left (hC (mem_univ _) (mem_univ _)) (by positivity))
+  have hsum : (1 : ℝ) ≤ m * (1 / t * C) := by
+    have h1 := g.sum_eq_one (mem_univ x0)
+    rw [finsum_eq_sum_of_fintype] at h1
+    have h2 : ∑ i, g i x0 ≤ ∑ _i : ι, 1 / t * C := Finset.sum_le_sum fun i _ => hbound i
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h2
+    rw [hm]
+    linarith
+  have : m * (1 / t * C) < 1 := by
+    rw [ht]
+    rw [show m * (1 / (2 * (m * C + 1)) * C) = (m * C) / (2 * (m * C + 1)) by ring]
+    rw [div_lt_one (by positivity)]
+    nlinarith [mul_nonneg hm0 hC0]
+  linarith
+
+theorem main_proof :
+    (∀ c : NNReal, 0 < c →
+      ((∀ (X ι : Type) [MetricSpace X] [CompactSpace X] (U : ι → Set X),
           (∀ i, IsOpen (U i)) → (⋃ i, U i) = Set.univ →
           ∀ (f : PartitionOfUnity ι X) (L : NNReal), f.IsSubordinate U → IsMaxLip f L → 0 < L →
-            CanAlter U (L / c)) : c ≤ 1 := by
-  by_contra hc1
-  rw [not_le] at hc1
-  have hc1r : (1 : ℝ) < c := hc1
-  have key : ∀ (g : PartitionOfUnity Bool J) (K : NNReal),
-      g.IsSubordinate cov → (∀ i, LipschitzWith K (g i)) → 1 ≤ K := by
-    intro g K hg hK
-    let a : J := ⟨-(1 / 2), by norm_num, by norm_num⟩
-    let b : J := ⟨1 / 2, by norm_num, by norm_num⟩
-    have h0 : g true a = 0 := zero_of_sub hg (by simp [cov, a])
-    have h0' : g false b = 0 := zero_of_sub hg (by simp [cov, b])
-    have h1 := g.sum_eq_one (Set.mem_univ b)
-    rw [finsum_eq_sum_of_fintype, Fintype.sum_bool, h0', add_zero] at h1
-    have h := (hK true).dist_le_mul b a
-    rw [h1, h0, Subtype.dist_eq, Real.dist_eq, Real.dist_eq] at h
-    have h2 : |((b : ℝ)) - (a : ℝ)| = 1 := by norm_num [a, b]
-    rw [h2] at h
-    have h3 : (1 : ℝ) ≤ K := by simpa using h
-    exact_mod_cast h3
-  -- the width of the ramp lies strictly between `1 / c` and `1`
-  obtain ⟨s, hs1, hs2⟩ : ∃ s : NNReal, c⁻¹ < s ∧ s < 1 := exists_between (inv_lt_one_of_one_lt₀ hc1)
-  have hs0 : 0 < s := (inv_pos.2 hc).trans hs1
-  have hs0r : (0 : ℝ) < s := hs0
-  have hs2r : (s : ℝ) < 1 := hs2
-  have hsub : (two s).IsSubordinate cov := by
-    intro i
-    cases i
-    · have hcl : IsClosed {x : J | (x : ℝ) ≤ s / 2} :=
-        isClosed_le continuous_subtype_val continuous_const
-      refine (closure_minimal (fun x hx => ?_) hcl).trans fun x hx => ?_
-      · by_contra h
-        apply hx
-        change (1 : ℝ) - ramp s x = 0
-        rw [ramp_eq_one hs0r (not_le.1 h).le, sub_self]
-      · change (x : ℝ) ≤ s / 2 at hx
-        change (x : ℝ) < 1 / 2
-        linarith
-    · have hcl : IsClosed {x : J | -((s : ℝ) / 2) ≤ x} :=
-        isClosed_le continuous_const continuous_subtype_val
-      refine (closure_minimal (fun x hx => ?_) hcl).trans fun x hx => ?_
-      · by_contra h
-        exact hx (ramp_eq_zero hs0r (not_le.1 h).le)
-      · change -((s : ℝ) / 2) ≤ x at hx
-        change -(1 / 2) < (x : ℝ)
-        linarith
-  have hlip : LipschitzWith s⁻¹ (fun x : J => ramp s x) := by
-    have h := (ramp_lip s).comp (LipschitzWith.subtype_val (Set.Icc (-1 : ℝ) 1))
-    rwa [mul_one] at h
-  have hmax : IsMaxLip (two s) s⁻¹ := by
-    refine ⟨fun i => ?_, fun K hK => ?_⟩
-    · cases i
-      · refine LipschitzWith.of_dist_le_mul fun x y => ?_
-        change dist (1 - ramp s x) (1 - ramp s y) ≤ _
-        rw [dist_sub_left]
-        exact hlip.dist_le_mul x y
-      · exact hlip
-    · let a : J := ⟨-((s : ℝ) / 2), by linarith, by linarith⟩
-      let b : J := ⟨(s : ℝ) / 2, by linarith, by linarith⟩
-      have h := (hK true).dist_le_mul b a
-      have ha : two s true a = 0 := ramp_eq_zero hs0r le_rfl
-      have hb : two s true b = 1 := ramp_eq_one hs0r le_rfl
-      have hab : |(b : ℝ) - (a : ℝ)| = s := by
-        change |(s : ℝ) / 2 - -((s : ℝ) / 2)| = s
-        rw [sub_neg_eq_add, add_halves, NNReal.abs_eq]
-      rw [ha, hb, Subtype.dist_eq, Real.dist_eq, Real.dist_eq, hab, sub_zero, abs_one] at h
-      have h' : (1 : NNReal) ≤ K * s := by exact_mod_cast h
-      rwa [inv_le_iff_one_le_mul₀ hs0]
-  obtain ⟨g, hg, hK⟩ := H J Bool cov
-    (fun i => by
-      cases i
-      · exact isOpen_lt continuous_subtype_val continuous_const
-      · exact isOpen_lt continuous_const continuous_subtype_val)
-    (by
-      ext x
-      simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-      rcases lt_or_ge (x : ℝ) (1 / 2) with h | h
-      · exact ⟨false, h⟩
-      · refine ⟨true, ?_⟩
-        change -(1 / 2) < (x : ℝ)
-        linarith)
-    (two s) s⁻¹ hsub hmax (inv_pos.2 hs0)
-  have h := key g _ hg hK
-  rw [le_div_iff₀ hc, one_mul] at h
-  exact absurd ((inv_lt_comm₀ hc hs0).1 hs1) (not_lt.2 h)
+            CanAlter U (L / c)) ↔ c ≤ 1)) ∧
+    (∀ (X ι : Type) [MetricSpace X] [CompactSpace X] [Finite ι] (U : ι → Set X),
+        (∀ i, IsOpen (U i)) → (⋃ i, U i) = Set.univ →
+        ∀ (f : PartitionOfUnity ι X) (L : NNReal), f.IsSubordinate U → IsMaxLip f L → 0 < L →
+          ((∀ c : NNReal, 0 < c → CanAlter U (L / c)) ↔ ∃ i, U i = Set.univ)) := by
+  refine ⟨part1, fun X ι _ _ _ U _ _ f L _ hL hL0 => ⟨part2_fwd U f L hL hL0, ?_⟩⟩
+  rintro ⟨i, hi⟩ c _
+  exact part2_back U i hi _
 
-theorem part2 {X ι : Type} [MetricSpace X] [CompactSpace X] [Finite ι] (U : ι → Set X)
-    (f : PartitionOfUnity ι X) (L : NNReal) (hf : IsMaxLip f L) (hL : 0 < L)
-    (H : ∀ c : NNReal, 0 < c → CanAlter U (L / c)) : ∃ i, U i = Set.univ := by
-  have := Fintype.ofFinite ι
-  by_contra hne
-  push Not at hne
-  have hX : Nonempty X := by
-    by_contra h
-    rw [not_nonempty_iff] at h
-    exact absurd (hf.2 0 fun i x => h.elim x) (not_le.2 hL)
-  obtain ⟨x⟩ := hX
-  have hι : Nonempty ι := by
-    by_contra h
-    rw [not_nonempty_iff] at h
-    have := f.sum_eq_one (Set.mem_univ x)
-    rw [finsum_of_isEmpty] at this
-    exact zero_ne_one this
-  have hN : 0 < Fintype.card ι := Fintype.card_pos
-  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
-  let D : NNReal := ⟨Metric.diam (Set.univ : Set X), Metric.diam_nonneg⟩
-  have hLr : (0 : ℝ) < L := hL
-  have hDr : (0 : ℝ) ≤ D := D.2
-  obtain ⟨g, hg, hK⟩ := H (L * Fintype.card ι * (D + 1)) (by positivity)
-  have hs := g.sum_eq_one (Set.mem_univ x)
-  rw [finsum_eq_sum_of_fintype] at hs
-  obtain ⟨i, -, hi⟩ : ∃ i ∈ Finset.univ, 1 / (Fintype.card ι : ℝ) ≤ g i x := by
-    apply Finset.exists_le_of_sum_le Finset.univ_nonempty
-    rw [hs]
-    simp [hNr.ne']
-  obtain ⟨y, hy⟩ := (Set.ne_univ_iff_exists_notMem _).1 (hne i)
-  have h0 : g i y = 0 := zero_of_sub hg hy
-  have h1 := (hK i).dist_le_mul x y
-  have h2 : dist x y ≤ D :=
-    Metric.dist_le_diam_of_mem isCompact_univ.isBounded (Set.mem_univ x) (Set.mem_univ y)
-  rw [h0, Real.dist_eq, sub_zero] at h1
-  have h3 := hi.trans ((le_abs_self _).trans (h1.trans (mul_le_mul_of_nonneg_left h2
-    (NNReal.coe_nonneg _))))
-  push_cast at h3
-  have h4 : (L : ℝ) / (L * Fintype.card ι * (D + 1)) * D
-      = 1 / (Fintype.card ι : ℝ) * (D / (D + 1)) := by
-    field_simp
-  rw [h4] at h3
-  have h5 : (D : ℝ) / (D + 1) < 1 := by
-    rw [div_lt_one (by positivity)]
-    linarith
-  have h6 : 0 < 1 / (Fintype.card ι : ℝ) := by positivity
-  nlinarith
+end OMA.S_mo_347833_c2
 
-end OMA.P_mo_347833_c2
-
-open OMA.S_mo_347833_c2 OMA.P_mo_347833_c2 in
-theorem OMA.solution : type_of% @OMA.S_mo_347833_c2.main := by
-  refine ⟨fun c hc => ⟨part1 c hc, fun h1 => ?_⟩, ?_⟩
-  · intro X ι _ _ U _ _ f L hf hL _
-    refine ⟨f, hf, fun i => (hL.1 i).weaken ?_⟩
-    rw [le_div_iff₀ hc]
-    exact mul_le_of_le_one_right' h1
-  · intro X ι _ _ _ U _ _ f L _ hL h0
-    refine ⟨part2 U f L hL h0, ?_⟩
-    rintro ⟨i, hi⟩ c _
-    classical
-    refine ⟨single i, fun j => ?_, fun j => ?_⟩
-    · by_cases h : j = i
-      · subst h
-        rw [hi]
-        exact Set.subset_univ _
-      · have : (single i : PartitionOfUnity ι X) j = 0 := by
-          ext x
-          exact if_neg h
-        rw [this]
-        simp [tsupport]
-    · exact (LipschitzWith.const (α := X) (if j = i then (1 : ℝ) else 0)).weaken bot_le
+theorem OMA.solution : type_of% @OMA.S_mo_347833_c2.main := OMA.S_mo_347833_c2.main_proof
