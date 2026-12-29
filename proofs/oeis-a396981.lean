@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a396981
 
+-- Source: https://oeis.org/A396981
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/30959
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/387730
+
 namespace OMA.A396981Proof
 
 open OMA.S_oeis_a396981 Finset
@@ -122,68 +126,41 @@ private theorem conj2 (n k : ℕ) (hn : 1 ≤ n) : A n k = ∑ j ∈ Icc 1 k, A 
   | succ k ih =>
     rw [sum_Icc_succ_top (by omega), ← ih, Q_step m (k + 1) (by omega), Nat.add_sub_cancel]
 
-private theorem sum_shift (g : ℕ → ℕ) (a b : ℕ) :
-    ∑ j ∈ Icc (a + 1) (b + 1), g (j - 1) = ∑ j ∈ Icc a b, g j := by
-  rw [← map_add_right_Icc, sum_map]; simp
-
-private def S (n k : ℕ) : ℕ := ∑ j ∈ Icc k n, A (n - j) (k + T j)
-
-private theorem L0 (n : ℕ) : S (n + 1) 0 = (n + 1) * S n 0 := by
-  unfold S
-  rw [show Icc 0 (n + 1) = insert 0 (Icc 1 (n + 1)) by ext j; simp; omega,
-    sum_insert (by simp), Nat.sub_zero, zero_add, T_zero, A.eq_2, zero_add,
-    sum_Icc_succ_top (by omega), show n + 1 - (n + 1) = 0 by omega, A.eq_1]
-  have key : ∀ j ∈ Icc 1 n, A (n + 1 - j) (0 + T j) =
-      A (n - (j - 1)) (0 + T (j - 1)) + n * A (n - j) (0 + T j) := fun j hj => by
-    rw [mem_Icc] at hj
-    have := T_pred hj.1
-    have h1 := A_rec (n - j) (T j)
-    rw [f_tri, show n - j + 1 = n + 1 - j by omega, show T j - j = T (j - 1) by omega,
-      show n - j + j = n by omega] at h1
-    simpa only [zero_add, show n - (j - 1) = n + 1 - j by omega] using h1
-  have hsh := sum_shift (fun i => A (n - i) (0 + T i)) 0 n
-  rw [sum_Icc_succ_top (by omega), show n - (n + 1 - 1) = 0 by omega, A.eq_1] at hsh
-  rw [sum_congr rfl key, sum_add_distrib, ← mul_sum, add_right_comm]
-  simp only [Nat.zero_add] at hsh
-  have h0 : n * ∑ j ∈ Icc 1 n, A (n - j) (0 + T j) = n * ∑ j ∈ Icc 0 n, A (n - j) (0 + T j) := by
-    rw [show Icc 0 n = insert 0 (Icc 1 n) by ext j; simp; omega, sum_insert (by simp), Nat.sub_zero,
-      zero_add, T_zero]
-    cases n <;> simp [A.eq_2]
-  rw [h0]
-  simp only [zero_add] at *
-  rw [← hsh]; ring
-
-private theorem L1 (n k : ℕ) : S (n + 1) (k + 1) = S n k + (n + 1) * S n (k + 1) := by
-  by_cases hkn : k ≤ n
-  · unfold S
-    rw [sum_Icc_succ_top (by omega), show n + 1 - (n + 1) = 0 by omega, A.eq_1]
-    have key : ∀ j ∈ Icc (k + 1) n, A (n + 1 - j) (k + 1 + T j) =
-        A (n - (j - 1)) (k + T (j - 1)) + (n + 1) * A (n - j) (k + 1 + T j) := fun j hj => by
-      rw [mem_Icc] at hj
-      have := T_pred (show 1 ≤ j by omega)
-      have hf : f (k + 1 + T j) = j + 1 := by
-        rw [show k + 1 + T j = T j + (k + 1) by omega]
-        exact f_block j (k + 1) (by omega) (by omega)
-      have h1 := A_rec (n - j) (k + 1 + T j)
-      rw [hf, show n - j + 1 = n + 1 - j by omega, show k + 1 + T j - (j + 1) = k + T (j - 1) by omega,
-        show n - j + (j + 1) = n + 1 by omega] at h1
-      rwa [show n - (j - 1) = n + 1 - j by omega]
-    rw [sum_congr rfl key, sum_add_distrib, ← mul_sum, add_right_comm,
-      ← sum_shift (fun i => A (n - i) (k + T i)) k n, sum_Icc_succ_top (by omega),
-      show n - (n + 1 - 1) = 0 by omega, A.eq_1]
-  · simp [S, Icc_eq_empty (show ¬ k + 1 ≤ n + 1 by omega), Icc_eq_empty (show ¬ k ≤ n by omega),
-      Icc_eq_empty (show ¬ k + 1 ≤ n by omega)]
-
-private theorem conj3 (n k : ℕ) : S n k = Nat.stirlingFirst (n + 1) (k + 1) := by
-  induction n generalizing k with
-  | zero =>
-    cases k with
-    | zero => simpa [S, A.eq_1] using (Nat.stirlingFirst_self 1).symm
-    | succ k => simp [S, Nat.stirlingFirst_eq_zero_of_lt (show 1 < k + 2 by omega)]
+/-- At triangular columns the defining recurrence is the Stirling recurrence. -/
+theorem triangular (n s : ℕ) :
+    A n (T s) = Nat.stirlingFirst (n+s) s := by
+  induction n generalizing s with
+  | zero => simp [A.eq_1, Nat.stirlingFirst_self]
   | succ n ih =>
-    cases k with
-    | zero => rw [L0, ih 0, Nat.stirlingFirst_succ_succ (n + 1) 0]; simp
-    | succ k => rw [L1, ih k, ih (k + 1), Nat.stirlingFirst_succ_succ (n + 1) (k + 1)]; ring
+    induction s with
+    | zero => simp [T_zero,A.eq_2]
+    | succ s hs =>
+      rw [A_rec, f_tri, show T (s+1) - (s+1) = T s by rw [T_succ]; omega, hs, ih,
+        show n+1+(s+1)=n+(s+1)+1 by omega,Nat.stirlingFirst_succ_succ]
+      rw [show n+1+s=n+(s+1) by omega]
+      ring
+
+/-- The whole triangularly shifted diagonal telescopes, starting at
+any s at least k. Taking s=k proves Conjecture 3, and s=k+m proves 4. -/
+theorem diagonal (n k s : ℕ) (h : k ≤ s) :
+    ∑ j ∈ Icc s (s+n), A (s+n-j) (k+T j) = A n (T s+k+1) := by
+  induction n generalizing s with
+  | zero => simp [A.eq_1]
+  | succ n ih =>
+    have hf : f (T s+k+1) = s+1 := by rw [add_assoc];exact f_block s (k+1) (by omega) (by omega)
+    have tail := ih (s+1) (by omega)
+    rw [show s+1+n=s+(n+1) by omega] at tail
+    rw [show Icc s (s+(n+1)) = insert s (Icc (s+1) (s+(n+1))) by ext i; simp;omega,
+      sum_insert (by simp),tail, Nat.add_sub_cancel_left, Q_step n (T s+k+1) (by omega),
+      Nat.add_sub_cancel,hf, T_succ, Nat.add_comm k (T s),
+      show T s + s + 1 + k + 1 = T s + k + 1 + (s+1) by omega]
+
+private theorem conj3 (n k : ℕ) :
+    ∑ j ∈ Icc k n, A (n-j) (k+T j) = Nat.stirlingFirst (n+1) (k+1) := by
+  by_cases h : k ≤ n
+  · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le h
+    rw [diagonal m k k le_rfl,← T_succ,triangular,show m+(k+1)=k+m+1 by omega]
+  · simp [Icc_eq_empty h,Nat.stirlingFirst_eq_zero_of_lt (show n+1 < k+1 by omega)]
 
 end OMA.A396981Proof
 
