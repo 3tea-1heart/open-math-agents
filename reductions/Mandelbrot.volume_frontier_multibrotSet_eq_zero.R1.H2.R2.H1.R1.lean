@@ -28,7 +28,9 @@ theorem main : H1 → H2 →
   rintro ⟨closedM, orbit⟩ small
   unfold OMA.R_Mandelbrot_volume_frontier_multibrotSet_eq_zero_R1_H2_R2.H1
   by_contra hn
-  obtain ⟨ε, he, hlt⟩ := exists_between (lt_of_le_of_ne (zero_le _) hn.symm)
+  have hp : 0 < volume (frontier (multibrotSet 2) ∩ {x : ℂ | 0 ≤ x.im}) :=
+    bot_lt_iff_ne_bot.mpr hn
+  obtain ⟨ε, he, hlt⟩ := exists_between hp
   obtain ⟨N, r, hr, bound⟩ := small ε he
   let E : ℕ → Set ℂ := fun m => {c : ℂ | 0 ≤ c.im ∧
     (∀ j : ℕ, j ≤ N → ‖(fun z : ℂ => z ^ 2 + c)^[j] 0‖ ≤ 2) ∧
