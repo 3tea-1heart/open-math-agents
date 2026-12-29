@@ -2094,6 +2094,7 @@ verify_pooled_additions() {
 # pacing clock. Only emit known numeric fields. send-pack may be a nested
 # process (HTTPS), and waiting for status can include the upload itself.
 writer_transport_group() (
+  (( ${api_rc:-1} )) || return 0   # (lead: api_land_group has just put this group on main, nothing is pushed)
   local trace rc=0
   if (( ! ordinary_turn || complete_objects || ${#REQS[@]} < 4 )) ||
       [[ -n ${GIT_TRACE2_PERF+x} || -n ${GIT_TRACE2_PERF_BRIEF+x} ||
@@ -2378,8 +2379,7 @@ lead() {
         (( api_rc != 3 )) || { finish_group DEFER; return 0; }   # (each is read again: what landed is credited then)
         if (( api_rc )) && declare -F rest_merge_first >/dev/null && rest_merge_first && rest_merge_group; then return 0; fi
         (( api_rc != 5 )) || { api_land_keep; return 0; }
-        if (( ! api_rc )); then :
-        elif OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" "${push_known[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
+        if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" "${push_known[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
           transfer_note+=" ordinary-early=${prior_wait}s"
           push_clean=1
         else
