@@ -19,6 +19,9 @@ machine follows it.
 
 Open (both checked numerically for 2e9 sweeps, not proved): `H1`, the left-moving `B` never meets a pending
 `4` inside the word; `H2`, it never leaves the word into the counter block.
+`proc` has a recursion depth budget, `2 |W| + 16` per call; a larger budget only gives a result where a smaller
+one gave none, so it only weakens `H1`. In 2e9 sweeps no call went deeper than one position past the length of the
+word at the start of the call (the budget allows `|W| + 15`).
 -/
 
 namespace OMA.R_bb25_3la1la_R1
@@ -72,10 +75,10 @@ private def proc : ℕ → List Bool → Bool → Bool → Option ((List Bool ×
 
 /-- sweep `k` on the word `w e` -/
 private def sw (k : ℕ) (w : List Bool) (e : Bool) : Option ((List Bool × Bool) ⊕ ℕ) :=
-  if k % 2 = 0 then proc (w.length + 8) w e true
+  if k % 2 = 0 then proc (2 * w.length + 16) w e true
   else
-    match proc (w.length + 8) w e false with
-    | some (.inl (w1, e1)) => proc (w1.length + 8) w1 e1 false
+    match proc (2 * w.length + 16) w e false with
+    | some (.inl (w1, e1)) => proc (2 * w1.length + 16) w1 e1 false
     | r => r
 
 /-- the word after `k` sweeps, from the record at step 42 -/
@@ -332,7 +335,7 @@ private theorem sweep_ok (k : ℕ) (w : List Bool) (e : Bool) (w' : List Bool) (
   · -- odd sweep: two A's
     have hk : (2 * j + 1) % 2 = 1 := by omega
     simp only [sw, hk] at h
-    cases h1 : proc (w.length + 8) w e false with
+    cases h1 : proc (2 * w.length + 16) w e false with
     | none => rw [h1] at h; cases h
     | some r1 =>
       cases r1 with
