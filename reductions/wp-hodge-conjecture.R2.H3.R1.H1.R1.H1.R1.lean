@@ -156,7 +156,10 @@ private theorem certify (vertical : H2) (linear : H3)
   have wy (t : T) : w t ∘ b = y t := by
     funext a
     change (if h : a.val < k+1 then y t ⟨a.val,h⟩ else 0) = y t a
-    rw [dite_eq_left a.isLt]
+    split
+    · rfl
+    · rename_i h
+      exact (h a.isLt).elim
   have kill (i : Fin (n+1)) : ∃ Q : Finset (MvPolynomial (Fin (n+1) ⊕ ℕ) ℂ),
       ∀ (t : T) (v : Fin (n+1) ⊕ ℕ → ℂ), (∀ a, v (b a) = 0) →
         (∀ p ∈ Q, MvPolynomial.eval (w t) p = 0 →
