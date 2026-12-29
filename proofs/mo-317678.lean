@@ -1,902 +1,764 @@
 import OMAStatements.S_mo_317678
-import Mathlib
+
+namespace OMAWork317678
 
 open Matrix Matrix.SpecialLinearGroup
-open scoped MatrixGroups commutatorElement
+open scoped commutatorElement
 
+variable {ι F : Type*} [Field F] [DecidableEq ι] [Fintype ι]
 
-namespace OMA.Aux317678
-open OMA.S_mo_317678 Polynomial
-
-
-section QS
-variable {F : Type*} [Field F] {ι : Type*} [DecidableEq ι] [Fintype ι]
-
-lemma comm_tv {i j k : ι} (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k) (a : F) :
-    ⁅(transvection hij a : SpecialLinearGroup ι F), transvection hjk (1 : F)⁆ =
-      transvection hik a := by
+lemma tv_comm {i j k : ι} (hij : i ≠ j) (hik : i ≠ k) (hkj : k ≠ j) (c : F) :
+    ⁅transvection hik c, transvection hkj (1 : F)⁆ = transvection hij c := by
   rw [commutatorElement_def, transvection_inv, transvection_inv]
-  exact Subtype.ext <| by
-    simp [transvection_coe, mul_add, add_mul, single_mul_single_same,
-      single_mul_single_of_ne _ _ _ _ hij.symm,
-      single_mul_single_of_ne _ _ _ _ hjk.symm, single_mul_single_of_ne _ _ _ _ hik.symm,
-      single_mul_single_of_ne _ _ _ _ hjk, single_mul_single_of_ne _ _ _ _ hij,
-      single_mul_single_of_ne _ _ _ _ hik, add_assoc]
-    simp only [← single_neg]
-    abel
-
-lemma w_coe {i j : ι} (hij : i ≠ j) (a : F) (ha : a ≠ 0) :
-    ((transvection hij a * transvection hij.symm (-a⁻¹) * transvection hij a :
-      SpecialLinearGroup ι F) : Matrix ι ι F) =
-      1 - single i i 1 - single j j 1 + single i j a + single j i (-a⁻¹) := by
-  simp [transvection_coe, mul_add, add_mul, single_mul_single_same,
-    single_mul_single_of_ne _ _ _ _ hij.symm, single_mul_single_of_ne _ _ _ _ hij, ha]
-  simp only [← single_neg]
-  abel
-
-lemma w_mul_w {i j : ι} (hij : i ≠ j) (a : F) (ha : a ≠ 0) :
-    (1 - single i i 1 - single j j 1 + single i j a + single j i (-a⁻¹) : Matrix ι ι F) *
-      (1 - single i i 1 - single j j 1 + single i j (-1) + single j i (-(-1 : F)⁻¹)) =
-      diagonal (fun k ↦ if k = i then a else if k = j then a⁻¹ else 1) := by
-  simp [mul_add, add_mul, mul_sub, sub_mul, single_mul_single_same,
-    single_mul_single_of_ne _ _ _ _ hij.symm, single_mul_single_of_ne _ _ _ _ hij, ha]
-  ext k l
-  simp only [Matrix.sub_apply, Matrix.add_apply, single_apply, one_apply, diagonal_apply]
-  by_cases h1 : k = l
-  · subst h1
-    by_cases h2 : k = i
-    · subst h2; simp [hij, Ne.symm hij]
-    · by_cases h3 : k = j
-      · subst h3; simp [h2, Ne.symm h2]
-      · simp [h2, h3, Ne.symm h2, Ne.symm h3]
-  · simp only [h1, if_false]
-    by_cases h2 : i = k <;> by_cases h3 : j = k <;> simp_all
+  apply Subtype.ext
+  simp only [coe_mul, transvection_coe]
+  simp [mul_add, add_mul, single_mul_single_same, single_mul_single_of_ne _ _ _ _ hij.symm,
+    single_mul_single_of_ne _ _ _ _ hik.symm, single_mul_single_of_ne _ _ _ _ hkj.symm,
+    add_assoc]
+  ext p q
+  simp only [Matrix.add_apply, single_apply]
+  split_ifs <;> grind
 
 lemma diag2n_eq {i j : ι} (hij : i ≠ j) (a : F) (ha : a ≠ 0) :
-    diag2n hij a ha = (transvection hij a * transvection hij.symm (-a⁻¹) * transvection hij a) *
-      (transvection hij (-1) * transvection hij.symm (-(-1 : F)⁻¹) * transvection hij (-1)) := by
-  have H : ((transvection hij a * transvection hij.symm (-a⁻¹) * transvection hij a :
-      SpecialLinearGroup ι F) : Matrix ι ι F) *
-      ((transvection hij (-1) * transvection hij.symm (-(-1 : F)⁻¹) * transvection hij (-1) :
-      SpecialLinearGroup ι F) : Matrix ι ι F) =
-      ((diag2n hij a ha : SpecialLinearGroup ι F) : Matrix ι ι F) := by
-    rw [w_coe hij a ha, w_coe hij (-1) (by simp), w_mul_w hij a ha, diag2n_coe]
-  exact Subtype.ext H.symm
+    diag2n hij a ha = transvection hij a * transvection hij.symm (-a⁻¹) * transvection hij a *
+      transvection hij (-1) * transvection hij.symm 1 * transvection hij (-1) := by
+  apply Subtype.ext
+  simp only [coe_mul, transvection_coe, diag2n_coe]
+  simp [mul_add, add_mul, single_mul_single_same, single_mul_single_of_ne _ _ _ _ hij.symm,
+    single_mul_single_of_ne _ _ _ _ hij, ha]
+  ext p q
+  simp only [diagonal_apply, Matrix.add_apply, one_apply, single_apply]
+  split_ifs <;> grind
 
-lemma mem_of_tv [Nontrivial ι] (H : Subgroup (SpecialLinearGroup ι F))
-    (hT : ∀ (i j : ι) (hij : i ≠ j) (a : F), transvection hij a ∈ H)
-    (M : SpecialLinearGroup ι F) : M ∈ H := by
-  refine diagonal_transvection_induction' (· ∈ H) M (fun i j hij c hc => ?_) hT
-    (fun A B hA hB => mul_mem hA hB)
+
+lemma tv_induction [Nontrivial ι] (P : SpecialLinearGroup ι F → Prop)
+    (htv : ∀ (i j : ι) (hij : i ≠ j) (c : F), P (transvection hij c))
+    (hmul : ∀ A B, P A → P B → P (A * B)) (M : SpecialLinearGroup ι F) : P M := by
+  refine diagonal_transvection_induction' P M (fun i j hij c hc => ?_) htv hmul
   rw [diag2n_eq hij c hc]
-  exact mul_mem (mul_mem (mul_mem (hT _ _ _ _) (hT _ _ _ _)) (hT _ _ _ _))
-    (mul_mem (mul_mem (hT _ _ _ _) (hT _ _ _ _)) (hT _ _ _ _))
+  exact hmul _ _ (hmul _ _ (hmul _ _ (hmul _ _ (hmul _ _ (htv _ _ _ _) (htv _ _ _ _))
+    (htv _ _ _ _)) (htv _ _ _ _)) (htv _ _ _ _)) (htv _ _ _ _)
 
-lemma exists_third (h3 : 3 ≤ Fintype.card ι) (i k : ι) : ∃ j : ι, j ≠ i ∧ j ≠ k := by
-  by_contra hcon
-  push Not at hcon
-  have hsub : (Finset.univ : Finset ι) ⊆ {i, k} := by
-    intro j _
-    by_cases hj : j = i
-    · simp [hj]
-    · simp [hcon j hj]
-  have := Finset.card_le_card hsub
-  have h2 : ({i, k} : Finset ι).card ≤ 2 := Finset.card_le_two
-  simp only [Finset.card_univ] at this
-  omega
-
-lemma tv_mem_comm (h3 : 3 ≤ Fintype.card ι) (i k : ι) (hik : i ≠ k) (a : F) :
-    transvection hik a ∈ commutator (SpecialLinearGroup ι F) := by
-  obtain ⟨j, hji, hjk⟩ := exists_third h3 i k
-  rw [← comm_tv (Ne.symm hji) hjk hik a]
+lemma SL_commutator_eq_top (h3 : 3 ≤ Fintype.card ι) :
+    commutator (SpecialLinearGroup ι F) = ⊤ := by
+  have : Nontrivial ι := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  refine le_antisymm le_top (fun A _ => tv_induction _ (fun i j hij c => ?_)
+    (fun _ _ => mul_mem) A)
+  obtain ⟨k, hki, hkj⟩ : ∃ k, k ≠ i ∧ k ≠ j := by
+    by_contra hcon
+    push Not at hcon
+    have : (Finset.univ : Finset ι) ⊆ {i, j} := fun x _ => by
+      by_cases hx : x = i
+      · simp [hx]
+      · simp [hcon x hx]
+    have := Finset.card_le_card this
+    have := Finset.card_le_two (a := i) (b := j)
+    simp only [Finset.card_univ] at *
+    omega
+  rw [← tv_comm hij hki.symm hkj c]
   exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
-
-lemma nontriv_of_three (h3 : 3 ≤ Fintype.card ι) : Nontrivial ι :=
-  Fintype.one_lt_card_iff_nontrivial.1 (by omega)
-
-lemma SL_perfect (h3 : 3 ≤ Fintype.card ι) : commutator (SpecialLinearGroup ι F) = ⊤ := by
-  haveI := nontriv_of_three h3
-  exact eq_top_iff.2 fun M _ => mem_of_tv _ (fun i k hik a => tv_mem_comm h3 i k hik a) M
-
-lemma PSL_perfect (h3 : 3 ≤ Fintype.card ι) :
-    commutator (Matrix.ProjectiveSpecialLinearGroup ι F) = ⊤ := by
-  have : Group.IsPerfect (SpecialLinearGroup ι F) := ⟨SL_perfect h3⟩
-  have : Group.IsPerfect (Matrix.ProjectiveSpecialLinearGroup ι F) := inferInstance
-  exact this.commutator_eq_top
 
 open scoped LinearAlgebra.Projectivization
 
-lemma iSup_lineStab (h3 : 3 ≤ Fintype.card ι) :
-    (⨆ p : ℙ F (ι → F), lineStab p.submodule) =
-      (⊤ : Subgroup (SpecialLinearGroup ι F)) := by
-  haveI := nontriv_of_three h3
-  refine eq_top_iff.2 fun M _ => mem_of_tv _ (fun i j hij a => ?_) M
-  have hmem := SL2Gen.transvection_mem_lineStab (F := F) hij a
-  rw [← Projectivization.submodule_mk (K := F) _ (Pi.single_ne_zero_iff.2 one_ne_zero)] at hmem
-  exact Subgroup.mem_iSup_of_mem _ hmem
-
-noncomputable abbrev PSLIwasawa (h3 : 3 ≤ Fintype.card ι) : MulAction.IwasawaStructure
-    (Matrix.ProjectiveSpecialLinearGroup ι F) (ℙ F (ι → F)) where
-  T := PSL.iwasawaT
+noncomputable def SLIwasawa [Nontrivial ι] :
+    MulAction.IwasawaStructure (SpecialLinearGroup ι F) (ℙ F (ι → F)) where
+  T p := lineStab p.submodule
   is_comm p := by
-    have hSL : IsMulCommutative (lineStab (F := F) (ι := ι) p.submodule) := by
-      rw [← Projectivization.mk_rep p, Projectivization.submodule_mk]
-      exact lineStab_isMulCommutative_of_span p.rep p.rep_nonzero
-    exact Subgroup.map_isMulCommutative _ _
+    rw [← Projectivization.mk_rep p, Projectivization.submodule_mk]
+    exact lineStab_isMulCommutative_of_span p.rep p.rep_nonzero
   is_conj g p := by
-    obtain ⟨g_SL, rfl⟩ := QuotientGroup.mk_surjective g
-    rw [Matrix.ProjectiveSpecialLinearGroup.smul_proj_mk]
-    change Subgroup.map _ _ = _
-    rw [PSL.smul_submodule, Matrix.SpecialLinearGroup.lineStab_smul,
-      PSL.iwasawaT_map_conj]
+    rw [PSL.smul_submodule, lineStab_smul]
   is_generator := by
-    have step1 : iSup (PSL.iwasawaT (F := F) (ι := ι)) =
-        Subgroup.map (QuotientGroup.mk' (Subgroup.center (SpecialLinearGroup ι F)))
-          (⨆ p : ℙ F (ι → F), lineStab (F := F) (ι := ι) p.submodule) := by
-      rw [Subgroup.map_iSup]
-    rw [step1, iSup_lineStab h3]
-    exact Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective _)
+    refine le_antisymm le_top (fun A _ => tv_induction _ (fun i j hij c => ?_)
+      (fun _ _ => mul_mem) A)
+    have hv : (Pi.single i (1 : F) : ι → F) ≠ 0 := Pi.single_ne_zero_iff.2 one_ne_zero
+    refine Subgroup.mem_iSup_of_mem (Projectivization.mk F _ hv) ?_
+    simp only [Projectivization.submodule_mk]
+    exact SL2Gen.transvection_mem_lineStab hij c
 
-theorem PSL_simple (h3 : 3 ≤ Fintype.card ι) :
-    IsSimpleGroup (Matrix.ProjectiveSpecialLinearGroup ι F) := by
-  haveI := nontriv_of_three h3
-  exact MulAction.IwasawaStructure.isSimpleGroup (PSL_perfect h3) (PSLIwasawa h3) inferInstance
+theorem SL_normal_eq_top (h3 : 3 ≤ Fintype.card ι) (N : Subgroup (SpecialLinearGroup ι F))
+    [N.Normal] (x : SpecialLinearGroup ι F) (hxN : x ∈ N)
+    (hx : x ∉ Subgroup.center (SpecialLinearGroup ι F)) : N = ⊤ := by
+  have : Nontrivial ι := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  rw [eq_top_iff, ← SL_commutator_eq_top h3]
+  apply (SLIwasawa (F := F) (ι := ι)).commutator_le N
+  intro hfix
+  apply hx
+  rw [← Projectivization.SL_mulAction_ker]
+  rw [MonoidHom.mem_ker]
+  ext p
+  have := (Set.eq_univ_iff_forall.mp hfix) p ⟨x, hxN⟩
+  simpa using this
 
-lemma comm_central_left {G : Type*} [Group G] (a y z : G) (hz : z ∈ Subgroup.center G) :
-    ⁅a * z, y⁆ = ⁅a, y⁆ := by
-  have h : z * y * z⁻¹ = y := by
-    rw [← (Subgroup.mem_center_iff.1 hz y)]; group
-  calc ⁅a * z, y⁆ = a * (z * y * z⁻¹) * a⁻¹ * y⁻¹ := by rw [commutatorElement_def]; group
-    _ = ⁅a, y⁆ := by rw [h, commutatorElement_def]
+open scoped Kronecker
 
-lemma comm_central_right {G : Type*} [Group G] (x b w : G) (hw : w ∈ Subgroup.center G) :
-    ⁅x, b * w⁆ = ⁅x, b⁆ := by
-  have h : w * x⁻¹ * w⁻¹ = x⁻¹ := by
-    rw [← (Subgroup.mem_center_iff.1 hw x⁻¹)]; group
-  calc ⁅x, b * w⁆ = x * b * (w * x⁻¹ * w⁻¹) * b⁻¹ := by rw [commutatorElement_def]; group
-    _ = ⁅x, b⁆ := by rw [h, commutatorElement_def]
+def Idx : ℕ → Type
+  | 0 => Unit
+  | k + 1 => Idx k × Fin 3
 
-/-- Every normal subgroup of `SL(ι, F)` (with at least three indices) is central or everything. -/
-theorem normal_central_or_top (h3 : 3 ≤ Fintype.card ι) (N : Subgroup (SpecialLinearGroup ι F))
-    [hN : N.Normal] : N ≤ Subgroup.center _ ∨ N = ⊤ := by
-  haveI := PSL_simple (F := F) h3
-  set π := QuotientGroup.mk' (Subgroup.center (SpecialLinearGroup ι F))
-  have hn : (N.map π).Normal := Subgroup.Normal.map hN π (QuotientGroup.mk'_surjective _)
-  rcases hn.eq_bot_or_eq_top with h | h
-  · left
-    intro x hx
-    have : π x ∈ N.map π := Subgroup.mem_map_of_mem _ hx
-    rw [h, Subgroup.mem_bot] at this
-    exact (QuotientGroup.eq_one_iff x).1 this
-  · right
-    have key : ∀ x : SpecialLinearGroup ι F, ∃ n ∈ N, ∃ z ∈ Subgroup.center _, x = n * z := by
-      intro x
-      have hx : π x ∈ N.map π := by rw [h]; exact Subgroup.mem_top _
-      obtain ⟨n, hn, hnx⟩ := hx
-      refine ⟨n, hn, n⁻¹ * x, ?_, by group⟩
-      have : π n = π x := hnx
-      rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq] at this
-      exact this
-    rw [eq_top_iff, ← SL_perfect (F := F) h3]
-    rw [commutator, Subgroup.commutator_le]
-    intro x _ y _
-    obtain ⟨n, hn, z, hz, rfl⟩ := key x
-    obtain ⟨n', hn', z', hz', rfl⟩ := key y
-    rw [comm_central_left _ _ _ hz, comm_central_right _ _ _ hz', commutatorElement_def]
-    exact N.mul_mem (N.mul_mem (N.mul_mem hn hn') (N.inv_mem hn)) (N.inv_mem hn')
-end QS
+instance instFintypeIdx : (k : ℕ) → Fintype (Idx k)
+  | 0 => inferInstanceAs (Fintype Unit)
+  | k + 1 => letI := instFintypeIdx k; inferInstanceAs (Fintype (Idx k × Fin 3))
 
+instance instDecEqIdx : (k : ℕ) → DecidableEq (Idx k)
+  | 0 => inferInstanceAs (DecidableEq Unit)
+  | k + 1 => letI := instDecEqIdx k; inferInstanceAs (DecidableEq (Idx k × Fin 3))
 
-section Rep
+lemma card_Idx (k : ℕ) : Fintype.card (Idx k) = 3 ^ k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    show Fintype.card (Idx k × Fin 3) = _
+    rw [Fintype.card_prod, ih, Fintype.card_fin, pow_succ]
+
+abbrev Pt := ℕ → Fin 3
+
+def sh : Pt ≃ Fin 3 × Pt where
+  toFun x := (x 0, fun n => x (n + 1))
+  invFun p := fun n => match n with
+    | 0 => p.1
+    | m + 1 => p.2 m
+  left_inv x := by
+    funext n
+    cases n <;> rfl
+  right_inv p := rfl
+
+def ee : (k : ℕ) → Pt ≃ Idx k × Pt
+  | 0 => (Equiv.punitProd Pt).symm
+  | k + 1 => ((ee k).trans (Equiv.prodCongr (Equiv.refl _) sh)).trans
+      (Equiv.prodAssoc (Idx k) (Fin 3) Pt).symm
+
+section amb
 variable {F : Type*} [Field F]
 
-lemma pk_pos (k : ℕ) : 0 < 3 ^ k := by positivity
+def op (k : ℕ) (M : Matrix (Idx k) (Idx k) F) (f : Pt → F) : Pt → F :=
+  fun x => ∑ y, M (ee k x).1 y * f ((ee k).symm (y, (ee k x).2))
 
-def fmod (k n : ℕ) : Fin (3 ^ k) := ⟨n % 3 ^ k, Nat.mod_lt _ (pk_pos k)⟩
+lemma op_mul (k : ℕ) (M N : Matrix (Idx k) (Idx k) F) (f : Pt → F) :
+    op k (M * N) f = op k M (op k N f) := by
+  funext x
+  simp only [op, Matrix.mul_apply, Equiv.apply_symm_apply, Finset.sum_mul, Finset.mul_sum,
+    mul_assoc]
+  exact Finset.sum_comm
 
-/-- `T k A` applies the matrix `A` to every block of `3 ^ k` consecutive entries. -/
-def T (k : ℕ) (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) (v : ℕ → F) : ℕ → F :=
-  fun n => ∑ j : Fin (3 ^ k), A (fmod k n) j * v (j + 3 ^ k * (n / 3 ^ k))
+lemma op_one (k : ℕ) (f : Pt → F) : op k 1 f = f := by
+  funext x
+  simp [op, Matrix.one_apply]
 
-lemma fmod_add (k : ℕ) (j : Fin (3 ^ k)) (q : ℕ) : fmod k (j + 3 ^ k * q) = j := by
-  ext; simp [fmod, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt j.2]
+lemma op_add (k : ℕ) (M : Matrix (Idx k) (Idx k) F) (f g : Pt → F) :
+    op k M (f + g) = op k M f + op k M g := by
+  funext x
+  simp [op, mul_add, Finset.sum_add_distrib]
 
-lemma div_add' (k : ℕ) (j : Fin (3 ^ k)) (q : ℕ) : ((j : ℕ) + 3 ^ k * q) / 3 ^ k = q := by
-  rw [Nat.add_mul_div_left _ _ (pk_pos k), Nat.div_eq_of_lt j.2, zero_add]
+lemma op_smul (k : ℕ) (M : Matrix (Idx k) (Idx k) F) (c : F) (f : Pt → F) :
+    op k M (c • f) = c • op k M f := by
+  funext x
+  simp [op, Finset.mul_sum, mul_left_comm]
 
-lemma T_mul (k : ℕ) (A B : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) (v : ℕ → F) :
-    T k (A * B) v = T k A (T k B v) := by
-  funext n
-  simp only [T, fmod_add, div_add', Matrix.mul_apply, Finset.mul_sum, Finset.sum_mul, mul_assoc]
-  rw [Finset.sum_comm]
+lemma op_scalar (k : ℕ) (c : F) (f : Pt → F) : op k (scalar (Idx k) c) f = c • f := by
+  funext x
+  simp [op, diagonal_apply]
 
-lemma T_one (k : ℕ) (v : ℕ → F) : T k 1 v = v := by
-  funext n
-  simp only [T, Matrix.one_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
-    Finset.mem_univ, if_true]
-  congr 1
-  simp only [fmod]
-  exact Nat.mod_add_div n (3 ^ k)
+lemma ee_succ_apply (k : ℕ) (x : Pt) :
+    ee (k + 1) x = (((ee k x).1, (sh (ee k x).2).1), (sh (ee k x).2).2) := rfl
 
-lemma T_smul (k : ℕ) (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) (c : F) (v : ℕ → F) :
-    T k A (fun n => c * v n) = fun n => c * T k A v n := by
-  funext n; simp only [T, Finset.mul_sum]; congr 1; funext j; ring
+lemma ee_succ_symm (k : ℕ) (y : Idx k) (c : Fin 3) (t : Pt) :
+    (ee (k + 1)).symm ((y, c), t) = (ee k).symm (y, sh.symm (c, t)) := rfl
 
-lemma T_single (k : ℕ) (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) (i j : Fin (3 ^ k)) :
-    T k A (Pi.single (j : ℕ) 1) i = A i j := by
-  have h1 : fmod k i = i := by ext; simp [fmod, Nat.mod_eq_of_lt i.2]
-  have h2 : (i : ℕ) / 3 ^ k = 0 := Nat.div_eq_of_lt i.2
-  simp only [T, h1, h2, mul_zero, add_zero, Pi.single_apply, mul_ite, mul_one, mul_zero,
-    Fin.val_inj, Finset.sum_ite_eq', Finset.mem_univ, if_true]
+lemma op_kron (k : ℕ) (M : Matrix (Idx k) (Idx k) F) (f : Pt → F) :
+    op (k + 1) (M ⊗ₖ (1 : Matrix (Fin 3) (Fin 3) F)) f = op k M f := by
+  funext x
+  simp only [op]
+  show ∑ y : Idx k × Fin 3, _ = _
+  rw [Fintype.sum_prod_type]
+  simp only [ee_succ_apply, ee_succ_symm, kronecker_apply, one_apply, mul_ite, mul_one, mul_zero,
+    ite_mul, zero_mul]
+  refine Finset.sum_congr rfl (fun y _ => ?_)
+  rw [Finset.sum_eq_single (sh (ee k x).2).1]
+  · simp
+  · intro b _ hb
+    simp [Ne.symm hb]
+  · simp
 
-/-- The block representation of `SL(3^k, F)` by permutations of `ℕ → F`. -/
-def ρ (k : ℕ) : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F →* Equiv.Perm (ℕ → F) where
+lemma op_inj (k : ℕ) (M N : Matrix (Idx k) (Idx k) F) (h : op k M = op k N) : M = N := by
+  classical
+  ext y z
+  have := congr_fun (congr_fun h (fun x => if x = (ee k).symm (z, fun _ => 0) then 1 else 0))
+    ((ee k).symm (y, fun _ => 0))
+  simpa [op, (ee k).symm.injective.eq_iff] using this
+
+lemma op_map (k : ℕ) (σ : F →+* F) (M : Matrix (Idx k) (Idx k) F) (f : Pt → F) :
+    (fun x => σ (op k M f x)) = op k (M.map σ) (fun x => σ (f x)) := by
+  funext x
+  simp [op, map_sum, map_mul]
+
+
+lemma op_inv_mul (k : ℕ) (A : SpecialLinearGroup (Idx k) F) (f : Pt → F) :
+    op k ((A⁻¹ : SpecialLinearGroup (Idx k) F) : Matrix (Idx k) (Idx k) F) (op k A f) = f := by
+  rw [← op_mul]
+  convert op_one k f
+  exact congrArg Subtype.val (inv_mul_cancel A)
+
+lemma op_mul_inv (k : ℕ) (A : SpecialLinearGroup (Idx k) F) (f : Pt → F) :
+    op k A (op k ((A⁻¹ : SpecialLinearGroup (Idx k) F) : Matrix (Idx k) (Idx k) F) f) = f := by
+  rw [← op_mul]
+  convert op_one k f
+  exact congrArg Subtype.val (mul_inv_cancel A)
+
+def phi (k : ℕ) : SpecialLinearGroup (Idx k) F →* Equiv.Perm (Pt → F) where
   toFun A :=
-    { toFun := T k (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F)
-      invFun := T k ((A⁻¹ : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F) : Matrix _ _ F)
-      left_inv := fun v => by
-        have h : ((A⁻¹ : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F) :
-            Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) * (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) = 1 :=
-          congrArg Subtype.val (inv_mul_cancel A)
-        rw [← T_mul, h, T_one]
-      right_inv := fun v => by
-        have h : (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) *
-            ((A⁻¹ : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F) :
-            Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) = 1 :=
-          congrArg Subtype.val (mul_inv_cancel A)
-        rw [← T_mul, h, T_one] }
-  map_one' := by ext v n; simp [T_one]
-  map_mul' A B := by ext v n; simp [T_mul]
+    { toFun := op k A
+      invFun := op k ((A⁻¹ : SpecialLinearGroup (Idx k) F) : Matrix (Idx k) (Idx k) F)
+      left_inv := op_inv_mul k A
+      right_inv := op_mul_inv k A }
+  map_one' := Equiv.ext (fun f => op_one k f)
+  map_mul' _ _ := Equiv.ext (fun f => op_mul k _ _ f)
 
-lemma ρ_apply (k : ℕ) (A : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F) (v : ℕ → F) :
-    ρ k A v = T k (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) v := rfl
+lemma phi_apply (k : ℕ) (A : SpecialLinearGroup (Idx k) F) (f : Pt → F) :
+    phi k A f = op k A f := rfl
 
-lemma ρ_injective (k : ℕ) : Function.Injective (ρ (F := F) k) := by
+lemma phi_injective (k : ℕ) : Function.Injective (phi (F := F) k) := by
   intro A B h
-  ext i j
-  have := congrArg (fun g : Equiv.Perm (ℕ → F) => g (Pi.single (j : ℕ) 1) i) h
-  simpa [ρ_apply, T_single] using this
+  apply Subtype.ext
+  apply op_inj
+  funext f
+  exact congr_arg (fun g : Equiv.Perm (Pt → F) => g f) h
 
-def eqv (k : ℕ) : Fin (3 ^ k) × Fin 3 ≃ Fin (3 ^ (k + 1)) where
-  toFun p := ⟨p.1 + 3 ^ k * p.2, by
-    have h1 := p.1.2; have h2 := p.2.2; rw [pow_succ]; nlinarith⟩
-  invFun r := (⟨r % 3 ^ k, Nat.mod_lt _ (pk_pos k)⟩, ⟨r / 3 ^ k, by
-    rw [Nat.div_lt_iff_lt_mul (pk_pos k)]
-    have h1 : (r : ℕ) < 3 ^ k * 3 := lt_of_lt_of_eq r.2 (pow_succ 3 k)
-    linarith⟩)
-  left_inv p := by
-    ext
-    · simp [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt p.1.2]
-    · simp [Nat.add_mul_div_left _ _ (pk_pos k), Nat.div_eq_of_lt p.1.2]
-  right_inv r := by ext; simp [Nat.mod_add_div]
+def kronL (k : ℕ) (A : SpecialLinearGroup (Idx k) F) : SpecialLinearGroup (Idx (k + 1)) F :=
+  ⟨(A : Matrix (Idx k) (Idx k) F) ⊗ₖ (1 : Matrix (Fin 3) (Fin 3) F), by
+    show det ((A : Matrix (Idx k) (Idx k) F) ⊗ₖ (1 : Matrix (Fin 3) (Fin 3) F)) = 1
+    rw [det_kronecker]
+    simp⟩
 
-lemma eqv_val (k : ℕ) (p : Fin (3 ^ k) × Fin 3) : ((eqv k p : Fin _) : ℕ) = p.1 + 3 ^ k * p.2 := rfl
+lemma phi_kronL (k : ℕ) (A : SpecialLinearGroup (Idx k) F) : phi (k + 1) (kronL k A) = phi k A :=
+  Equiv.ext (fun f => op_kron k (A : Matrix (Idx k) (Idx k) F) f)
 
-lemma eqv_symm_fst (k : ℕ) (r : Fin (3 ^ (k + 1))) : ((eqv k).symm r).1 = fmod k r := rfl
-
-lemma eqv_symm_snd_val (k : ℕ) (r : Fin (3 ^ (k + 1))) : (((eqv k).symm r).2 : ℕ) = r / 3 ^ k := rfl
-
-/-- Three copies of `A` on the diagonal, as a matrix of size `3^(k+1)`. -/
-def blk (k : ℕ) (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) :
-    Matrix (Fin (3 ^ (k + 1))) (Fin (3 ^ (k + 1))) F :=
-  Matrix.reindex (eqv k) (eqv k) (Matrix.blockDiagonal (fun _ : Fin 3 => A))
-
-lemma blk_det (k : ℕ) (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) : (blk k A).det = A.det ^ 3 := by
-  simp [blk, Matrix.det_blockDiagonal, Finset.prod_const]
-
-def liftSL (k : ℕ) (A : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F) :
-    Matrix.SpecialLinearGroup (Fin (3 ^ (k + 1))) F :=
-  ⟨blk k A, by rw [blk_det, A.2, one_pow]⟩
-
-lemma div_split (k n : ℕ) :
-    3 ^ k * (n / 3 ^ k) = 3 ^ k * (n % 3 ^ (k + 1) / 3 ^ k) + 3 ^ (k + 1) * (n / 3 ^ (k + 1)) := by
-  have hn := Nat.div_add_mod n (3 ^ (k + 1))
-  set q := n / 3 ^ (k + 1)
-  set r := n % 3 ^ (k + 1)
-  have e : n = 3 ^ k * (3 * q) + r := by rw [← hn, pow_succ]; ring
-  have e2 : n / 3 ^ k = 3 * q + r / 3 ^ k := by rw [e, Nat.mul_add_div (pk_pos k)]
-  rw [e2, pow_succ]; ring
-
-lemma ρ_lift (k : ℕ) (A : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F) :
-    ρ (k + 1) (liftSL k A) = ρ k A := by
-  ext v n
-  rw [ρ_apply, ρ_apply]
-  show T (k + 1) (blk k (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F)) v n =
-    T k (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) v n
-  simp only [T, blk]
-  rw [← Equiv.sum_comp (eqv k), Fintype.sum_prod_type]
-  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_apply_apply,
-    Matrix.blockDiagonal_apply]
-  have hf : fmod k (fmod (k + 1) n) = fmod k n := by
-    ext; simp [fmod, Nat.mod_mod_of_dvd n (pow_dvd_pow 3 (Nat.le_succ k))]
-  refine Finset.sum_congr rfl (fun j _ => ?_)
-  rw [Finset.sum_eq_single (((eqv k).symm (fmod (k + 1) n)).2)]
-  · simp only [if_true, eqv_symm_fst, hf]
-    congr 2
-    rw [eqv_val, eqv_symm_snd_val]
-    show (j : ℕ) + 3 ^ k * (n % 3 ^ (k + 1) / 3 ^ k) + 3 ^ (k + 1) * (n / 3 ^ (k + 1)) =
-      (j : ℕ) + 3 ^ k * (n / 3 ^ k)
-    rw [div_split k n]; ring
-  · intro t _ ht
-    rw [if_neg (Ne.symm ht), zero_mul]
-  · intro h; exact absurd (Finset.mem_univ _) h
-
-lemma range_le_succ (k : ℕ) : (ρ (F := F) k).range ≤ (ρ (F := F) (k + 1)).range := by
+lemma range_phi_mono : Monotone (fun k => (phi (F := F) k).range) := by
+  refine monotone_nat_of_le_succ (fun k => ?_)
   rintro _ ⟨A, rfl⟩
-  exact ⟨liftSL k A, ρ_lift k A⟩
+  exact ⟨kronL k A, phi_kronL k A⟩
 
-lemma range_mono : Monotone (fun k => (ρ (F := F) k).range) :=
-  monotone_nat_of_le_succ range_le_succ
+def GG (F : Type*) [Field F] : Subgroup (Equiv.Perm (Pt → F)) := ⨆ k, (phi (F := F) k).range
 
-/-- The union of the nested images. -/
-def Gs : Subgroup (Equiv.Perm (ℕ → F)) := ⨆ k, (ρ (F := F) k).range
+lemma mem_GG_iff (g : Equiv.Perm (Pt → F)) : g ∈ GG F ↔ ∃ k A, phi k A = g := by
+  rw [GG, Subgroup.mem_iSup_of_directed range_phi_mono.directed_le]
+  simp [MonoidHom.mem_range]
 
-lemma mem_Gs {g : Equiv.Perm (ℕ → F)} : g ∈ (Gs (F := F)) ↔ ∃ k, g ∈ (ρ (F := F) k).range :=
-  Subgroup.mem_iSup_of_directed range_mono.directed_le
+lemma phi_mem (k : ℕ) (A : SpecialLinearGroup (Idx k) F) : phi k A ∈ GG F :=
+  (mem_GG_iff _).2 ⟨k, A, rfl⟩
 
-lemma mem_Gs_ge {g : Equiv.Perm (ℕ → F)} (hg : g ∈ (Gs (F := F))) (k₀ : ℕ) :
-    ∃ k, k₀ ≤ k ∧ ∃ A, ρ (F := F) k A = g := by
-  obtain ⟨k, hk⟩ := mem_Gs.1 hg
-  obtain ⟨A, hA⟩ := range_mono (le_max_left k k₀) hk
-  exact ⟨max k k₀, le_max_right _ _, A, hA⟩
+lemma exists_level (g : Equiv.Perm (Pt → F)) (hg : g ∈ GG F) (j₀ : ℕ) :
+    ∃ j, j₀ ≤ j ∧ ∃ A, phi j A = g := by
+  obtain ⟨k, A, rfl⟩ := (mem_GG_iff g).1 hg
+  have : phi k A ∈ (phi (F := F) (max k j₀)).range :=
+    range_phi_mono (le_max_left k j₀) ⟨A, rfl⟩
+  obtain ⟨B, hB⟩ := this
+  exact ⟨max k j₀, le_max_right _ _, B, hB⟩
 
-lemma ρ_mem (k : ℕ) (A : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F) : ρ k A ∈ (Gs (F := F)) :=
-  mem_Gs.2 ⟨k, A, rfl⟩
+def psi (k : ℕ) : SpecialLinearGroup (Idx k) F →* GG F :=
+  (phi k).codRestrict (GG F) (phi_mem k)
 
-/-- `ρ k` with values in the subgroup. -/
-def ρG (k : ℕ) : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F →* Gs (F := F) :=
-  (ρ k).codRestrict _ (ρ_mem k)
-
-lemma ρG_coe (k : ℕ) (A : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F) : ((ρG k A : Gs (F := F)) :
-    Equiv.Perm (ℕ → F)) = ρ k A := rfl
-
-lemma ρG_injective (k : ℕ) : Function.Injective (ρG (F := F) k) := by
-  intro A B h
-  exact ρ_injective k (congrArg Subtype.val h)
-
-end Rep
-
-section Center
-variable {F : Type*} [Field F]
-
-/-- Multiplication by a nonzero scalar, as a permutation of `ℕ → F`. -/
-def sc (ζ : F) (hζ : ζ ≠ 0) : Equiv.Perm (ℕ → F) where
-  toFun v n := ζ * v n
-  invFun v n := ζ⁻¹ * v n
-  left_inv v := by funext n; simp [hζ]
-  right_inv v := by funext n; simp [hζ]
-
-lemma sc_apply (ζ : F) (hζ : ζ ≠ 0) (v : ℕ → F) (n : ℕ) : sc ζ hζ v n = ζ * v n := rfl
-
-lemma sc_inj {ζ η : F} {hζ : ζ ≠ 0} {hη : η ≠ 0} (h : sc ζ hζ = sc η hη) : ζ = η := by
-  have := congrArg (fun g : Equiv.Perm (ℕ → F) => g (fun _ => 1) 0) h
-  simpa [sc_apply] using this
-
-lemma T_smulA (k : ℕ) (c : F) (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) (v : ℕ → F) :
-    T k (c • A) v = fun n => c * T k A v n := by
-  funext n; simp only [T, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
-
-lemma ne_zero_of_pow {ζ : F} {k : ℕ} (h : ζ ^ (3 ^ k) = 1) : ζ ≠ 0 := by
-  rintro rfl
-  rw [zero_pow (pow_ne_zero k (by norm_num))] at h
-  exact zero_ne_one h
-
-def scalarSL (k : ℕ) (ζ : F) (h : ζ ^ (3 ^ k) = 1) : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F :=
-  ⟨Matrix.scalar (Fin (3 ^ k)) ζ, by simp [Matrix.scalar_apply, Matrix.det_diagonal, h]⟩
-
-lemma ρ_scalar (k : ℕ) (ζ : F) (h : ζ ^ (3 ^ k) = 1) :
-    ρ k (scalarSL k ζ h) = sc ζ (ne_zero_of_pow h) := by
-  ext v n
-  rw [ρ_apply, sc_apply]
-  show T k (Matrix.scalar (Fin (3 ^ k)) ζ) v n = ζ * v n
-  rw [Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal, T_smulA, T_one]
-
-lemma sc_comm (ζ : F) (hζ : ζ ≠ 0) (k : ℕ) (A : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F) :
-    sc ζ hζ * ρ k A = ρ k A * sc ζ hζ := by
-  ext v n
-  simp only [Equiv.Perm.mul_apply, sc_apply, ρ_apply]
-  have := congrFun (T_smul k (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) ζ v) n
-  have e : (sc ζ hζ v) = fun n => ζ * v n := rfl
-  rw [e, this]
-
-lemma sc_mem (k : ℕ) (ζ : F) (h : ζ ^ (3 ^ k) = 1) : sc ζ (ne_zero_of_pow h) ∈ (Gs (F := F)) := by
-  rw [← ρ_scalar k ζ h]; exact ρ_mem _ _
-
-lemma sc_central (ζ : F) (hζ : ζ ≠ 0) (hmem : sc ζ hζ ∈ (Gs (F := F))) :
-    (⟨sc ζ hζ, hmem⟩ : Gs (F := F)) ∈ Subgroup.center (Gs (F := F)) := by
-  rw [Subgroup.mem_center_iff]
-  intro g
-  obtain ⟨k, A, hA⟩ := mem_Gs.1 g.2
-  apply Subtype.ext
-  show (g : Equiv.Perm (ℕ → F)) * sc ζ hζ = sc ζ hζ * g
-  rw [← hA, sc_comm]
-
-lemma center_char (z : Gs (F := F)) (hz : z ∈ Subgroup.center (Gs (F := F))) :
-    ∃ k : ℕ, ∃ ζ : F, ∃ h : ζ ^ (3 ^ k) = 1, (z : Equiv.Perm (ℕ → F)) = sc ζ (ne_zero_of_pow h) := by
-  obtain ⟨k, -, A, hA⟩ := mem_Gs_ge z.2 0
-  have hzA : z = ρG k A := Subtype.ext hA.symm
-  have hA' : A ∈ Subgroup.center (Matrix.SpecialLinearGroup (Fin (3 ^ k)) F) := by
-    rw [Subgroup.mem_center_iff]
-    intro B
-    apply ρG_injective k
-    rw [map_mul, map_mul, ← hzA]
-    exact (Subgroup.mem_center_iff.1 hz (ρG k B))
-  obtain ⟨r, hr, hrA⟩ := Matrix.SpecialLinearGroup.mem_center_iff.1 hA'
-  rw [Fintype.card_fin] at hr
-  refine ⟨k, r, hr, ?_⟩
-  have : A = scalarSL k r hr := Subtype.ext hrA.symm
-  rw [← hA, this, ρ_scalar]
-
-end Center
-
-
-
-section Pruefer
-variable {F : Type*} [Field F] [IsAlgClosed F]
-
-lemma exists_prim_cube (h3 : (3 : F) ≠ 0) : ∃ ε : F, ε ^ 3 = 1 ∧ ε ≠ 1 := by
-  have hdeg : (X ^ 2 + X + 1 : F[X]).degree ≠ 0 := by
-    rw [show (X ^ 2 + X + 1 : F[X]).degree = 2 by compute_degree!]; norm_num
-  obtain ⟨ε, hε⟩ := IsAlgClosed.exists_root _ hdeg
-  have h2 : ε ^ 2 + ε + 1 = 0 := by simpa using hε
-  refine ⟨ε, ?_, ?_⟩
-  · have : ε ^ 3 = (ε - 1) * (ε ^ 2 + ε + 1) + 1 := by ring
-    rw [this, h2, mul_zero, zero_add]
-  · rintro rfl
-    apply h3
-    have : (1 : F) ^ 2 + 1 + 1 = 3 := by norm_num
-    rw [← this]; exact h2
-
-noncomputable def cr (x : F) : F :=
-  Classical.choose (IsAlgClosed.exists_pow_nat_eq x (by norm_num : 0 < 3))
-
-lemma cr_pow (x : F) : cr x ^ 3 = x :=
-  Classical.choose_spec (IsAlgClosed.exists_pow_nat_eq x (by norm_num : 0 < 3))
-
-/-- A compatible tower of roots: `tw ε (k+1) ^ 3 = tw ε k`, `tw ε 1 = ε`. -/
-noncomputable def tw (ε : F) : ℕ → F
-  | 0 => 1
-  | k + 1 => cr^[k] ε
-
-lemma tw_one (ε : F) : tw ε 1 = ε := rfl
-
-lemma tw_succ_pow (ε : F) (hε : ε ^ 3 = 1) (k : ℕ) : tw ε (k + 1) ^ 3 = tw ε k := by
-  cases k with
-  | zero => exact hε
-  | succ k =>
-    show (cr^[k + 1] ε) ^ 3 = cr^[k] ε
-    rw [Function.iterate_succ_apply', cr_pow]
-
-lemma tw_pow_pow (ε : F) (hε : ε ^ 3 = 1) (k j : ℕ) : tw ε (k + j) ^ (3 ^ j) = tw ε k := by
-  induction j with
-  | zero => simp
-  | succ j ih => rw [← add_assoc, pow_succ', pow_mul, tw_succ_pow ε hε, ih]
-
-lemma tw_pow_self (ε : F) (hε : ε ^ 3 = 1) (k : ℕ) : tw ε k ^ (3 ^ k) = 1 := by
-  have := tw_pow_pow ε hε 0 k
-  rw [zero_add] at this
-  rw [this]; rfl
-
-lemma tw_ne_zero (ε : F) (hε : ε ^ 3 = 1) (k : ℕ) : tw ε k ≠ 0 := by
-  intro h
-  have := tw_pow_self ε hε k
-  rw [h, zero_pow (pow_ne_zero k (by norm_num))] at this
-  exact zero_ne_one this
-
-lemma orderOf_tw (ε : F) (hε : ε ^ 3 = 1) (hε1 : ε ≠ 1) (k : ℕ) : orderOf (tw ε k) = 3 ^ k := by
-  cases k with
-  | zero => simp [tw]
-  | succ n =>
-    haveI : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-    apply orderOf_eq_prime_pow
-    · rw [show n + 1 = 1 + n by ring, tw_pow_pow ε hε 1 n, tw_one]; exact hε1
-    · exact tw_pow_self ε hε (n + 1)
-
-noncomputable def E (ε : F) (L : ℕ) (m : ℤ) : F := tw ε L ^ m
-
-lemma E_ne_zero (ε : F) (hε : ε ^ 3 = 1) (L : ℕ) (m : ℤ) : E ε L m ≠ 0 :=
-  zpow_ne_zero _ (tw_ne_zero ε hε L)
-
-lemma E_level (ε : F) (hε : ε ^ 3 = 1) (L j : ℕ) (m : ℤ) :
-    E ε (L + j) (3 ^ j * m) = E ε L m := by
-  unfold E
-  rw [_root_.zpow_mul, show ((3 : ℤ) ^ j) = ((3 ^ j : ℕ) : ℤ) by push_cast; ring, zpow_natCast,
-    tw_pow_pow ε hε]
-
-lemma E_period (ε : F) (hε : ε ^ 3 = 1) (L : ℕ) (m t : ℤ) :
-    E ε L (m + 3 ^ L * t) = E ε L m := by
-  unfold E
-  rw [zpow_add₀ (tw_ne_zero ε hε L), _root_.zpow_mul,
-    show ((3 : ℤ) ^ L) = ((3 ^ L : ℕ) : ℤ) by push_cast; ring, zpow_natCast, tw_pow_self ε hε,
-    _root_.one_zpow, mul_one]
-
-lemma E_add (ε : F) (hε : ε ^ 3 = 1) (L : ℕ) (m m' : ℤ) :
-    E ε L (m + m') = E ε L m * E ε L m' := by
-  unfold E; rw [zpow_add₀ (tw_ne_zero ε hε L)]
-
-lemma E_eq (ε : F) (hε : ε ^ 3 = 1) {L L' : ℕ} {m m' t : ℤ}
-    (h : m * 3 ^ L' = m' * 3 ^ L + t * 3 ^ (L + L')) : E ε L m = E ε L' m' := by
-  have e1 : E ε L m = E ε (L + L') (3 ^ L' * m) := (E_level ε hε L L' m).symm
-  have e2 : E ε L' m' = E ε (L + L') (3 ^ L * m') := by
-    rw [add_comm L L']; exact (E_level ε hε L' L m').symm
-  rw [e1, e2, show (3 : ℤ) ^ L' * m = 3 ^ L * m' + 3 ^ (L + L') * t by linear_combination h,
-    E_period ε hε]
-
-abbrev qc (q : ℚ) : AddCircle (1 : ℚ) := (q : AddCircle (1 : ℚ))
-
-lemma qc_eq_iff (a b : ℚ) : qc a = qc b ↔ ∃ t : ℤ, a = b + t := by
-  constructor
-  · intro h
-    have h' : qc (a - b) = 0 := by rw [qc, AddCircle.coe_sub]; exact sub_eq_zero.2 h
-    obtain ⟨t, ht⟩ := (AddCircle.coe_eq_zero_iff (1 : ℚ)).1 h'
-    exact ⟨t, by simp at ht; linarith⟩
-  · rintro ⟨t, rfl⟩
-    rw [qc, qc, AddCircle.coe_add]
-    have : ((t : ℚ) : AddCircle (1 : ℚ)) = 0 := (AddCircle.coe_eq_zero_iff (1 : ℚ)).2 ⟨t, by simp⟩
-    rw [this, add_zero]
-
-lemma pr_rep (x : AddCircle (1 : ℚ)) (hx : x ∈ pruefer 3) :
-    ∃ L : ℕ, ∃ m : ℤ, x = qc ((m : ℚ) / 3 ^ L) := by
-  obtain ⟨n, hn⟩ := hx
-  obtain ⟨q, rfl⟩ := QuotientAddGroup.mk_surjective x
-  have hn' : qc ((3 ^ n : ℕ) • q) = 0 := by rw [qc, AddCircle.coe_nsmul]; exact hn
-  obtain ⟨t, ht⟩ := (AddCircle.coe_eq_zero_iff (1 : ℚ)).1 hn'
-  refine ⟨n, t, ?_⟩
-  have h3 : (3 : ℚ) ^ n ≠ 0 := pow_ne_zero _ (by norm_num)
-  have : q = (t : ℚ) / 3 ^ n := by
-    rw [eq_div_iff h3]; simp [nsmul_eq_mul] at ht; linarith
-  rw [this]
-
-lemma rep_eq (ε : F) (hε : ε ^ 3 = 1) {L L' : ℕ} {m m' : ℤ}
-    (h : qc ((m : ℚ) / 3 ^ L) = qc ((m' : ℚ) / 3 ^ L')) : E ε L m = E ε L' m' := by
-  obtain ⟨t, ht⟩ := (qc_eq_iff _ _).1 h
-  apply E_eq ε hε (t := t)
-  have h3 : (3 : ℚ) ^ L ≠ 0 := pow_ne_zero _ (by norm_num)
-  have h3' : (3 : ℚ) ^ L' ≠ 0 := pow_ne_zero _ (by norm_num)
-  have : (m : ℚ) * 3 ^ L' = m' * 3 ^ L + t * 3 ^ (L + L') := by
-    field_simp at ht; rw [pow_add]; linear_combination ht
-  exact_mod_cast this
-
-/-- The identification of `pruefer 3` with the `3`-power roots of unity. -/
-noncomputable def θ (ε : F) (x : pruefer 3) : F :=
-  E ε (Classical.choose (pr_rep x.1 x.2)) (Classical.choose (Classical.choose_spec (pr_rep x.1 x.2)))
-
-lemma θ_spec (ε : F) (hε : ε ^ 3 = 1) (x : pruefer 3) {L : ℕ} {m : ℤ}
-    (hx : (x : AddCircle (1 : ℚ)) = qc ((m : ℚ) / 3 ^ L)) : θ ε x = E ε L m := by
-  have hc := Classical.choose_spec (Classical.choose_spec (pr_rep x.1 x.2))
-  exact rep_eq ε hε (hc.symm.trans hx)
-
-lemma θ_add (ε : F) (hε : ε ^ 3 = 1) (x y : pruefer 3) : θ ε (x + y) = θ ε x * θ ε y := by
-  obtain ⟨L, m, hx⟩ := pr_rep x.1 x.2
-  obtain ⟨L', m', hy⟩ := pr_rep y.1 y.2
-  have hxy : ((x + y : pruefer 3) : AddCircle (1 : ℚ)) =
-      qc (((m * 3 ^ L' + m' * 3 ^ L : ℤ) : ℚ) / 3 ^ (L + L')) := by
-    rw [AddSubgroup.coe_add, hx, hy, qc, qc, qc, ← AddCircle.coe_add]
-    congr 1
-    have h3 : (3 : ℚ) ^ L ≠ 0 := pow_ne_zero _ (by norm_num)
-    have h3' : (3 : ℚ) ^ L' ≠ 0 := pow_ne_zero _ (by norm_num)
-    push_cast; rw [pow_add]; field_simp
-  rw [θ_spec ε hε _ hxy, θ_spec ε hε _ hx, θ_spec ε hε _ hy, E_add ε hε,
-    show (3 : ℤ) ^ L = 3 ^ L * 1 by ring]
-  rw [mul_comm m, mul_comm m', ← E_level ε hε L L' m, ← E_level ε hε L' L m', add_comm L' L, mul_one]
-
-lemma θ_ne_zero (ε : F) (hε : ε ^ 3 = 1) (x : pruefer 3) : θ ε x ≠ 0 := E_ne_zero ε hε _ _
-
-lemma θ_pow (ε : F) (hε : ε ^ 3 = 1) (x : pruefer 3) : ∃ k : ℕ, θ ε x ^ (3 ^ k) = 1 := by
-  obtain ⟨L, m, hx⟩ := pr_rep x.1 x.2
-  refine ⟨L, ?_⟩
-  rw [θ_spec ε hε x hx, E, ← zpow_natCast, ← _root_.zpow_mul, mul_comm, _root_.zpow_mul, zpow_natCast,
-    tw_pow_self ε hε, _root_.one_zpow]
-
-lemma θ_eq_one (ε : F) (hε : ε ^ 3 = 1) (hε1 : ε ≠ 1) (x : pruefer 3) (h : θ ε x = 1) : x = 0 := by
-  obtain ⟨L, m, hx⟩ := pr_rep x.1 x.2
-  rw [θ_spec ε hε x hx, E] at h
-  haveI : NeZero (3 ^ L) := ⟨pow_ne_zero _ (by norm_num)⟩
-  have hp : IsPrimitiveRoot (tw ε L) (3 ^ L) := by
-    rw [← orderOf_tw ε hε hε1 L]; exact IsPrimitiveRoot.orderOf _
-  have hd := (hp.zpow_eq_one_iff_dvd m).1 h
-  push_cast at hd
-  obtain ⟨t, rfl⟩ := hd
-  apply Subtype.ext
-  rw [hx, AddSubgroup.coe_zero, qc]
-  apply (AddCircle.coe_eq_zero_iff (1 : ℚ)).2
-  refine ⟨t, ?_⟩
-  have h3 : (3 : ℚ) ^ L ≠ 0 := pow_ne_zero _ (by norm_num)
-  rw [zsmul_eq_mul, mul_one]; push_cast; field_simp
-
-lemma θ_surj (ε : F) (hε : ε ^ 3 = 1) (hε1 : ε ≠ 1) (k : ℕ) (ζ : F) (hζ : ζ ^ (3 ^ k) = 1) :
-    ∃ x : pruefer 3, θ ε x = ζ := by
-  have : NeZero (3 ^ k) := ⟨pow_ne_zero _ (by norm_num)⟩
-  have hp : IsPrimitiveRoot (tw ε k) (3 ^ k) := by
-    rw [← orderOf_tw ε hε hε1 k]; exact IsPrimitiveRoot.orderOf _
-  obtain ⟨i, -, hi⟩ := hp.eq_pow_of_pow_eq_one hζ
-  have hmem : qc (((i : ℤ) : ℚ) / 3 ^ k) ∈ pruefer 3 := by
-    refine ⟨k, ?_⟩
-    rw [qc, ← AddCircle.coe_nsmul]
-    apply (AddCircle.coe_eq_zero_iff (1 : ℚ)).2
-    refine ⟨i, ?_⟩
-    have h3 : (3 : ℚ) ^ k ≠ 0 := pow_ne_zero _ (by norm_num)
-    simp [nsmul_eq_mul]; field_simp
-  refine ⟨⟨_, hmem⟩, ?_⟩
-  rw [θ_spec ε hε ⟨_, hmem⟩ rfl, E, zpow_natCast, hi]
-
-end Pruefer
-
-section Frob
-variable {F : Type*} [Field F]
-
-/-- Apply a field automorphism entrywise. -/
-def Φ (σ : F ≃+* F) : Equiv.Perm (ℕ → F) where
-  toFun v n := σ (v n)
-  invFun v n := σ.symm (v n)
-  left_inv v := by funext n; simp
-  right_inv v := by funext n; simp
-
-lemma Φ_inv (σ : F ≃+* F) : (Φ σ)⁻¹ = Φ σ.symm := by
-  ext v n; rfl
-
-lemma Φ_conj (σ : F ≃+* F) (k : ℕ) (A : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F) :
-    Φ σ * ρ k A * (Φ σ)⁻¹ = ρ k (Matrix.SpecialLinearGroup.map (σ : F →+* F) A) := by
-  ext v n
-  rw [Φ_inv]
-  simp only [Equiv.Perm.mul_apply, ρ_apply]
-  show σ (T k (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F) (fun n => σ.symm (v n)) n) =
-    T k ((σ : F →+* F).mapMatrix (A : Matrix (Fin (3 ^ k)) (Fin (3 ^ k)) F)) v n
-  simp only [T, map_sum, map_mul, RingEquiv.apply_symm_apply, RingHom.mapMatrix_apply,
-    Matrix.map_apply]
+lemma psi_coe (k : ℕ) (A : SpecialLinearGroup (Idx k) F) : (psi k A : Equiv.Perm (Pt → F)) = phi k A :=
   rfl
 
-lemma Φ_conj_mem (σ : F ≃+* F) {g : Equiv.Perm (ℕ → F)} (hg : g ∈ (Gs (F := F))) :
-    Φ σ * g * (Φ σ)⁻¹ ∈ (Gs (F := F)) := by
-  obtain ⟨k, A, rfl⟩ := mem_Gs.1 hg
-  rw [Φ_conj]; exact ρ_mem _ _
+lemma psi_injective (k : ℕ) : Function.Injective (psi (F := F) k) := by
+  intro A B h
+  exact phi_injective k (congr_arg Subtype.val h)
 
-lemma Φ_conj_mem' (σ : F ≃+* F) {g : Equiv.Perm (ℕ → F)} (hg : g ∈ (Gs (F := F))) :
-    (Φ σ)⁻¹ * g * Φ σ ∈ (Gs (F := F)) := by
-  have := Φ_conj_mem σ.symm hg
-  rwa [Φ_inv σ.symm, RingEquiv.symm_symm, ← Φ_inv] at this
+lemma exists_psi (g : GG F) (j₀ : ℕ) : ∃ j, j₀ ≤ j ∧ ∃ A, psi j A = g := by
+  obtain ⟨j, hj, A, hA⟩ := exists_level g.1 g.2 j₀
+  exact ⟨j, hj, A, Subtype.ext hA⟩
 
-/-- Conjugation by the entrywise field automorphism, as an automorphism of the union. -/
-def α (σ : F ≃+* F) : MulAut (Gs (F := F)) where
-  toFun g := ⟨Φ σ * g * (Φ σ)⁻¹, Φ_conj_mem σ g.2⟩
-  invFun g := ⟨(Φ σ)⁻¹ * g * Φ σ, Φ_conj_mem' σ g.2⟩
-  left_inv g := Subtype.ext (by simp only; group)
-  right_inv g := Subtype.ext (by simp only; group)
-  map_mul' g h := Subtype.ext (by simp only [Subgroup.coe_mul]; group)
 
-lemma α_coe (σ : F ≃+* F) (g : Gs (F := F)) :
-    ((α σ g : Gs (F := F)) : Equiv.Perm (ℕ → F)) = Φ σ * g * (Φ σ)⁻¹ := rfl
+/-- central characterization -/
+lemma psi_mem_center_iff (k : ℕ) (A : SpecialLinearGroup (Idx k) F) :
+    psi k A ∈ Subgroup.center (GG F) ↔ A ∈ Subgroup.center (SpecialLinearGroup (Idx k) F) := by
+  constructor
+  · intro h
+    rw [Subgroup.mem_center_iff] at h ⊢
+    intro B
+    apply psi_injective k
+    rw [map_mul, map_mul]
+    exact h (psi k B)
+  · intro h
+    obtain ⟨r, -, hr⟩ := (Matrix.SpecialLinearGroup.mem_center_iff).1 h
+    rw [Subgroup.mem_center_iff]
+    intro g
+    obtain ⟨j, -, B, rfl⟩ := exists_psi g 0
+    apply Subtype.ext
+    refine Equiv.ext (fun f => ?_)
+    simp only [Subgroup.coe_mul, psi_coe, Equiv.Perm.mul_apply, phi_apply, ← hr, op_scalar, op_smul]
 
-lemma sc_congr {ζ η : F} (h : ζ = η) (hζ : ζ ≠ 0) (hη : η ≠ 0) : sc ζ hζ = sc η hη := by
-  subst h; rfl
 
-lemma Φ_sc (σ : F ≃+* F) (ζ : F) (hζ : ζ ≠ 0) (h' : σ ζ ≠ 0) :
-    Φ σ * sc ζ hζ * (Φ σ)⁻¹ = sc (σ ζ) h' := by
-  ext v n
-  rw [Φ_inv]
-  show σ (ζ * σ.symm (v n)) = σ ζ * v n
-  rw [map_mul, RingEquiv.apply_symm_apply]
+lemma psi_mono {k j : ℕ} (hkj : k ≤ j) (A : SpecialLinearGroup (Idx k) F) :
+    ∃ B, psi j B = psi k A := by
+  obtain ⟨B, hB⟩ := range_phi_mono (F := F) hkj ⟨A, rfl⟩
+  exact ⟨B, Subtype.ext hB⟩
 
-lemma α_pow_sc (σ : F ≃+* F) (m : ℕ) (ζ : F) (hζ : ζ ≠ 0) (hm : sc ζ hζ ∈ (Gs (F := F))) :
-    ∃ h : (σ^[m]) ζ ≠ 0,
-      (((α σ ^ m) ⟨sc ζ hζ, hm⟩ : Gs (F := F)) : Equiv.Perm (ℕ → F)) = sc ((σ^[m]) ζ) h := by
-  induction m with
-  | zero => exact ⟨hζ, rfl⟩
-  | succ m ih =>
-    obtain ⟨h, hEq⟩ := ih
-    have h' : σ ((σ^[m]) ζ) ≠ 0 := by simpa using h
-    refine ⟨by rw [Function.iterate_succ_apply']; exact h', ?_⟩
-    rw [pow_succ', MulAut.mul_apply, α_coe, hEq, Φ_sc σ _ h h']
-    exact sc_congr (Function.iterate_succ_apply' _ _ _).symm _ _
-
-end Frob
-
-section Main
-variable {F : Type*} [Field F]
-open OMA.S_mo_317678
-
-lemma ρG_central (k : ℕ) (A : Matrix.SpecialLinearGroup (Fin (3 ^ k)) F)
-    (hA : A ∈ Subgroup.center (Matrix.SpecialLinearGroup (Fin (3 ^ k)) F)) :
-    ρG k A ∈ Subgroup.center (Gs (F := F)) := by
-  obtain ⟨r, hr, hrA⟩ := Matrix.SpecialLinearGroup.mem_center_iff.1 hA
-  rw [Fintype.card_fin] at hr
-  have hAeq : A = scalarSL k r hr := Subtype.ext hrA.symm
-  have hz : ρG k A = ⟨sc r (ne_zero_of_pow hr), sc_mem k r hr⟩ := by
-    apply Subtype.ext; rw [ρG_coe, hAeq, ρ_scalar]
-  rw [hz]; exact sc_central _ _ _
-
-lemma three_le (k : ℕ) (hk : 1 ≤ k) : 3 ≤ Fintype.card (Fin (3 ^ k)) := by
-  rw [Fintype.card_fin]
+lemma three_le_card {j : ℕ} (hj : 1 ≤ j) : 3 ≤ Fintype.card (Idx j) := by
+  rw [card_Idx]
   calc 3 = 3 ^ 1 := by norm_num
-    _ ≤ 3 ^ k := Nat.pow_le_pow_right (by norm_num) hk
+    _ ≤ 3 ^ j := Nat.pow_le_pow_right (by norm_num) hj
 
-lemma normal_Gs (N : Subgroup (Gs (F := F))) [hN : N.Normal] :
-    N ≤ Subgroup.center (Gs (F := F)) ∨ N = ⊤ := by
-  by_cases h : N ≤ Subgroup.center (Gs (F := F))
-  · exact Or.inl h
-  · right
-    obtain ⟨g, hgN, hgZ⟩ := Set.not_subset.1 h
-    obtain ⟨k₀, hk₀, A₀, hA₀⟩ := mem_Gs_ge g.2 1
-    have key : ∀ k, k₀ ≤ k → N.comap (ρG k) = ⊤ := by
-      intro k hk
-      have : (N.comap (ρG k)).Normal := hN.comap _
-      rcases normal_central_or_top (three_le k (le_trans hk₀ hk)) (N.comap (ρG k)) with hc | ht
-      · exfalso
-        obtain ⟨A, hA⟩ := range_mono hk ⟨A₀, hA₀⟩
-        have hgA : g = ρG k A := Subtype.ext hA.symm
-        have hAN : A ∈ N.comap (ρG k) := by rw [Subgroup.mem_comap, ← hgA]; exact hgN
-        exact hgZ (hgA ▸ ρG_central k A (hc hAN))
-      · exact ht
-    rw [eq_top_iff]
-    intro x _
-    obtain ⟨k, hk, B, hB⟩ := mem_Gs_ge x.2 k₀
-    have hxB : x = ρG k B := Subtype.ext hB.symm
-    have hBN : B ∈ N.comap (ρG k) := by rw [key k hk]; exact Subgroup.mem_top _
-    rw [hxB]; exact hBN
+theorem GG_perfect : commutator (GG F) = ⊤ := by
+  refine eq_top_iff.2 (fun g _ => ?_)
+  obtain ⟨j, hj, A, rfl⟩ := exists_psi g 1
+  have hA : psi j A ∈ (commutator (SpecialLinearGroup (Idx j) F)).map (psi j) :=
+    ⟨A, by rw [SL_commutator_eq_top (three_le_card hj)]; trivial, rfl⟩
+  rw [commutator_def, Subgroup.map_commutator] at hA
+  rw [commutator_def]
+  exact Subgroup.commutator_mono le_top le_top hA
 
-lemma h01 : (0 : Fin (3 ^ 1)) ≠ 1 := by decide
+theorem GG_key (M : Subgroup (GG F)) [M.Normal] (g : GG F) (hgM : g ∈ M)
+    (hg : g ∉ Subgroup.center (GG F)) : M = ⊤ := by
+  refine eq_top_iff.2 (fun h _ => ?_)
+  obtain ⟨k, -, A, rfl⟩ := exists_psi g 0
+  obtain ⟨j, hj, B, rfl⟩ := exists_psi h (max k 1)
+  obtain ⟨A', hA'⟩ := psi_mono (le_trans (le_max_left k 1) hj) A
+  have hMj : M.comap (psi j) = ⊤ := by
+    refine SL_normal_eq_top (three_le_card (le_trans (le_max_right k 1) hj)) _ A' ?_ ?_
+    · simp [hA', hgM]
+    · intro hc
+      apply hg
+      rw [← hA']
+      exact (psi_mem_center_iff j A').2 hc
+  have : B ∈ M.comap (psi j) := by rw [hMj]; trivial
+  exact this
 
-lemma tv_not_central (a : F) (ha : a ≠ 0) :
-    ρG 1 (Matrix.SpecialLinearGroup.transvection h01 a) ∉ Subgroup.center (Gs (F := F)) := by
-  intro hc
-  obtain ⟨k, ζ, h, hEq⟩ := center_char _ hc
-  have e := congrArg (fun g : Equiv.Perm (ℕ → F) => g (Pi.single ((1 : Fin (3 ^ 1)) : ℕ) 1)
-    ((0 : Fin (3 ^ 1)) : ℕ)) hEq
-  simp only [ρG_coe, ρ_apply, T_single, sc_apply] at e
-  rw [Matrix.SpecialLinearGroup.transvection_coe] at e
-  simp [Matrix.single_apply] at e
-  exact ha e
+theorem GG_simple_quot [Nontrivial (GG F ⧸ Subgroup.center (GG F))] :
+    IsSimpleGroup (GG F ⧸ Subgroup.center (GG F)) := by
+  refine ⟨fun N hN => ?_⟩
+  by_cases hbot : N = ⊥
+  · exact Or.inl hbot
+  right
+  obtain ⟨⟨x, hxN⟩, hx1⟩ := (Subgroup.ne_bot_iff_exists_ne_one).1 hbot
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  have hM : (N.comap (QuotientGroup.mk' (Subgroup.center (GG F)))) = ⊤ := by
+    refine GG_key _ g (by simpa using hxN) ?_
+    intro hc
+    apply hx1
+    ext
+    simpa [QuotientGroup.eq_one_iff] using hc
+  refine eq_top_iff.2 (fun y _ => ?_)
+  obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective y
+  have : h ∈ N.comap (QuotientGroup.mk' (Subgroup.center (GG F))) := by rw [hM]; trivial
+  simpa using this
 
-lemma perfect_Gs : commutator (Gs (F := F)) = ⊤ := by
-  rw [eq_top_iff]
-  intro x _
-  obtain ⟨k, hk, A, hA⟩ := mem_Gs_ge x.2 1
-  have hA' : A ∈ commutator (Matrix.SpecialLinearGroup (Fin (3 ^ k)) F) := by
-    rw [SL_perfect (three_le k hk)]; exact Subgroup.mem_top _
-  have hmap : ρG k A ∈ (commutator (Matrix.SpecialLinearGroup (Fin (3 ^ k)) F)).map (ρG k) :=
-    Subgroup.mem_map_of_mem _ hA'
-  rw [commutator, Subgroup.map_commutator] at hmap
-  have hx : x = ρG k A := Subtype.ext hA.symm
-  rw [hx]
-  exact Subgroup.commutator_mono le_top le_top hmap
+def i0 : Idx 1 := ((), 0)
+def i1 : Idx 1 := ((), 1)
+lemma i01 : i0 ≠ i1 := by decide
 
-lemma simple_quot : IsSimpleGroup (Gs (F := F) ⧸ Subgroup.center (Gs (F := F))) where
-  exists_pair_ne := by
-    refine ⟨QuotientGroup.mk (ρG 1 (Matrix.SpecialLinearGroup.transvection h01 (1 : F))), 1, ?_⟩
-    intro h
-    exact tv_not_central (1 : F) one_ne_zero ((QuotientGroup.eq_one_iff _).1 h)
-  eq_bot_or_eq_top_of_normal H hH := by
-    have : (H.comap (QuotientGroup.mk' (Subgroup.center (Gs (F := F))))).Normal := hH.comap _
-    rcases normal_Gs (H.comap (QuotientGroup.mk' (Subgroup.center (Gs (F := F))))) with h | h
-    · left
-      rw [eq_bot_iff]
-      intro x hx
-      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-      rw [Subgroup.mem_bot]
-      exact (QuotientGroup.eq_one_iff g).2 (h hx)
-    · right
-      rw [eq_top_iff]
-      intro x _
-      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-      have : g ∈ H.comap (QuotientGroup.mk' (Subgroup.center (Gs (F := F)))) := by
-        rw [h]; exact Subgroup.mem_top _
-      exact this
+theorem GG_quot_infinite [Infinite F] : Infinite (GG F ⧸ Subgroup.center (GG F)) := by
+  refine Infinite.of_injective (fun c : F => (QuotientGroup.mk (psi 1 (transvection i01 c)) :
+    GG F ⧸ Subgroup.center (GG F))) (fun a b hab => ?_)
+  simp only [QuotientGroup.eq] at hab
+  rw [← map_inv, ← map_mul, transvection_inv, ← transvection_add, psi_mem_center_iff,
+    transvection_mem_center_iff] at hab
+  linear_combination -hab
 
-lemma infinite_quot [Infinite F] : Infinite (Gs (F := F) ⧸ Subgroup.center (Gs (F := F))) := by
-  refine Infinite.of_injective
-    (fun a : F => (QuotientGroup.mk (ρG 1 (Matrix.SpecialLinearGroup.transvection h01 a)) :
-      Gs (F := F) ⧸ Subgroup.center (Gs (F := F)))) ?_
-  intro a b hab
-  simp only at hab
-  rw [QuotientGroup.eq, ← map_inv, ← map_mul, Matrix.SpecialLinearGroup.transvection_inv,
-    ← Matrix.SpecialLinearGroup.transvection_add] at hab
-  by_contra hne
-  exact tv_not_central (-a + b) (by intro h; apply hne; linear_combination -h) hab
+end amb
 
-end Main
 
-section Final
+
+abbrev KK := AlgebraicClosure (ZMod 2)
+
+lemma exists_omega : ∃ w : KK, w ^ 2 + w + 1 = 0 := by
+  have hdeg : (Polynomial.X ^ 2 + Polynomial.X + 1 : Polynomial KK).degree ≠ 0 := by
+    rw [show (Polynomial.X ^ 2 + Polynomial.X + 1 : Polynomial KK).degree = 2 by compute_degree!]
+    decide
+  obtain ⟨w, hw⟩ := IsAlgClosed.exists_root _ hdeg
+  exact ⟨w, by simpa using hw⟩
+
+noncomputable def omg : KK := Classical.choose exists_omega
+
+lemma omega_spec : omg ^ 2 + omg + 1 = 0 := Classical.choose_spec exists_omega
+
+lemma two_eq_zero_KK : (2 : KK) = 0 := CharP.cast_eq_zero KK 2
+
+lemma omega_cube : omg ^ 3 = 1 := by
+  have h := omega_spec
+  linear_combination (omg - 1) * h
+
+lemma omega_ne_one : omg ≠ 1 := by
+  intro h
+  have := omega_spec
+  rw [h] at this
+  have h2 := two_eq_zero_KK
+  have : (1 : KK) = 0 := by linear_combination this - h2
+  exact one_ne_zero this
+
+noncomputable def eta : ℕ → KK
+  | 0 => omg
+  | n + 1 => Classical.choose (IsAlgClosed.exists_pow_nat_eq (eta n) (by norm_num : 0 < 3))
+
+lemma eta_succ_cube (n : ℕ) : eta (n + 1) ^ 3 = eta n :=
+  Classical.choose_spec (IsAlgClosed.exists_pow_nat_eq (eta n) (by norm_num : 0 < 3))
+
+lemma eta_pow (n : ℕ) : eta n ^ (3 ^ n) = omg := by
+  induction n with
+  | zero => simp [eta]
+  | succ n ih => rw [pow_succ', pow_mul, eta_succ_cube, ih]
+
+lemma eta_ne_zero (n : ℕ) : eta n ≠ 0 := by
+  intro h
+  have := eta_pow n
+  rw [h, zero_pow (by positivity)] at this
+  have h3 := omega_cube
+  rw [← this] at h3
+  simp at h3
+
+noncomputable def uu (n : ℕ) : KKˣ := Units.mk0 (eta n) (eta_ne_zero n)
+
+lemma uu_succ_cube (n : ℕ) : uu (n + 1) ^ 3 = uu n := by
+  ext; simp [uu, eta_succ_cube]
+
+lemma uu_pow_three_pow (n d : ℕ) : uu (n + d) ^ (3 ^ d) = uu n := by
+  induction d with
+  | zero => simp
+  | succ d ih => rw [pow_succ', pow_mul, ← Nat.add_assoc, uu_succ_cube, ih]
+
+lemma orderOf_uu (n : ℕ) : orderOf (uu n) = 3 ^ (n + 1) := by
+  apply orderOf_eq_prime_pow
+  · intro h
+    apply omega_ne_one
+    have := congr_arg Units.val h
+    simpa [uu, eta_pow] using this
+  · have h3 := omega_cube
+    ext
+    simp [uu, pow_succ, pow_mul, eta_pow]
+    linear_combination h3
+
+noncomputable def gg (n : ℕ) (a : ℤ) : KKˣ := uu n ^ a
+
+lemma gg_lift (n d : ℕ) (a : ℤ) : gg (n + d) (3 ^ d * a) = gg n a := by
+  simp only [gg, _root_.zpow_mul]
+  rw [show ((3 : ℤ) ^ d) = ((3 ^ d : ℕ) : ℤ) by simp, zpow_natCast, uu_pow_three_pow]
+
+lemma gg_eq_one_iff (n : ℕ) (a : ℤ) : gg n a = 1 ↔ ((3 : ℤ) ^ (n + 1)) ∣ a := by
+  rw [gg, ← orderOf_dvd_iff_zpow_eq_one, orderOf_uu]
+  simp
+
+lemma gg_add (n : ℕ) (a b : ℤ) : gg n (a + b) = gg n a * gg n b := by
+  simp [gg, _root_.zpow_add]
+
+def rep (n : ℕ) (a : ℤ) : AddCircle (1 : ℚ) := (((a : ℚ) / 3 ^ (n + 1) : ℚ) : AddCircle (1 : ℚ))
+
+lemma rep_lift (n d : ℕ) (a : ℤ) : rep (n + d) (3 ^ d * a) = rep n a := by
+  simp only [rep]
+  congr 1
+  push_cast
+  rw [show n + d + 1 = (n + 1) + d by omega, pow_add]
+  field_simp
+
+lemma rep_eq_zero_iff (n : ℕ) (a : ℤ) : rep n a = 0 ↔ ((3 : ℤ) ^ (n + 1)) ∣ a := by
+  rw [rep, AddCircle.coe_eq_zero_iff]
+  constructor
+  · rintro ⟨z, hz⟩
+    refine ⟨z, ?_⟩
+    have : (a : ℚ) = 3 ^ (n + 1) * z := by
+      rw [zsmul_eq_mul, mul_one] at hz
+      rw [hz]
+      field_simp
+    exact_mod_cast this
+  · rintro ⟨z, rfl⟩
+    refine ⟨z, ?_⟩
+    push_cast
+    field_simp
+    simp
+
+lemma rep_add (n : ℕ) (a b : ℤ) : rep n (a + b) = rep n a + rep n b := by
+  simp only [rep, ← AddCircle.coe_add]
+  congr 1
+  push_cast
+  ring
+
+lemma rep_mem (n : ℕ) (a : ℤ) : rep n a ∈ (OMA.S_mo_317678.pruefer 3) := by
+  refine ⟨n + 1, ?_⟩
+  rw [rep, ← AddCircle.coe_nsmul, AddCircle.coe_eq_zero_iff]
+  refine ⟨a, ?_⟩
+  rw [nsmul_eq_mul]
+  push_cast
+  field_simp
+  simp
+
+lemma exists_rep (x : AddCircle (1 : ℚ)) (hx : x ∈ (OMA.S_mo_317678.pruefer 3)) : ∃ n a, rep n a = x := by
+  obtain ⟨m, hm⟩ := hx
+  obtain ⟨q, rfl⟩ := QuotientAddGroup.mk_surjective x
+  have hm' : ((3 ^ m • q : ℚ) : AddCircle (1 : ℚ)) = 0 := by
+    rw [AddCircle.coe_nsmul]; exact hm
+  obtain ⟨z, hz⟩ := (AddCircle.coe_eq_zero_iff _).1 hm'
+  refine ⟨m, 3 * z, ?_⟩
+  rw [rep]
+  congr 1
+  rw [zsmul_eq_mul, mul_one, nsmul_eq_mul] at hz
+  push_cast at hz ⊢
+  rw [pow_succ]
+  field_simp
+  rw [hz]
+
+lemma gg_well (n m : ℕ) (a b : ℤ) (h : rep n a = rep m b) : gg n a = gg m b := by
+  wlog hnm : n ≤ m generalizing n m a b
+  · exact (this m n b a h.symm (by omega)).symm
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hnm
+  rw [← rep_lift n d a] at h
+  rw [← gg_lift n d a]
+  have h2 : rep (n + d) (b - 3 ^ d * a) = 0 := by
+    rw [sub_eq_add_neg, rep_add, ← h, ← rep_add]
+    simp [rep]
+  rw [rep_eq_zero_iff, ← gg_eq_one_iff, sub_eq_add_neg, gg_add] at h2
+  have h3 : gg (n + d) (-(3 ^ d * a)) = (gg (n + d) (3 ^ d * a))⁻¹ := by simp [gg, _root_.zpow_neg]
+  rw [h3, mul_inv_eq_one] at h2
+  exact h2.symm
+
+noncomputable def chiF (x : (OMA.S_mo_317678.pruefer 3)) : KKˣ :=
+  gg (Classical.choose (exists_rep x.1 x.2))
+    (Classical.choose (Classical.choose_spec (exists_rep x.1 x.2)))
+
+lemma chiF_rep (x : (OMA.S_mo_317678.pruefer 3)) (n : ℕ) (a : ℤ) (h : rep n a = x.1) : chiF x = gg n a :=
+  gg_well _ _ _ _ ((Classical.choose_spec (Classical.choose_spec (exists_rep x.1 x.2))).trans h.symm)
+
+noncomputable def chi : Multiplicative (OMA.S_mo_317678.pruefer 3) →* KKˣ where
+  toFun x := chiF x.toAdd
+  map_one' := by
+    rw [chiF_rep _ 0 0 (by simp [rep])]
+    simp [gg]
+  map_mul' x y := by
+    obtain ⟨n, a, ha⟩ := exists_rep x.toAdd.1 x.toAdd.2
+    obtain ⟨m, b, hb⟩ := exists_rep y.toAdd.1 y.toAdd.2
+    rw [chiF_rep x.toAdd n a ha, chiF_rep y.toAdd m b hb]
+    rw [← rep_lift n m a] at ha
+    rw [← rep_lift m n b, Nat.add_comm m n] at hb
+    rw [chiF_rep (x * y).toAdd (n + m) (3 ^ m * a + 3 ^ n * b)]
+    · rw [gg_add, gg_lift, ← gg_lift m n b, Nat.add_comm m n]
+    · rw [rep_add, ha, hb]
+      rfl
+
+lemma chi_rep (n : ℕ) (a : ℤ) : chi (Multiplicative.ofAdd ⟨rep n a, rep_mem n a⟩) = gg n a :=
+  chiF_rep _ n a rfl
+
+lemma chi_injective : Function.Injective chi := by
+  rw [injective_iff_map_eq_one]
+  intro x hx
+  obtain ⟨n, a, ha⟩ := exists_rep x.toAdd.1 x.toAdd.2
+  have : chi x = gg n a := chiF_rep x.toAdd n a ha
+  rw [this, gg_eq_one_iff, ← rep_eq_zero_iff, ha] at hx
+  apply Multiplicative.toAdd.injective
+  exact Subtype.ext hx
+
+lemma chi_pow (x : Multiplicative (OMA.S_mo_317678.pruefer 3)) : ∃ j, (chi x) ^ (3 ^ j) = 1 := by
+  obtain ⟨n, a, ha⟩ := exists_rep x.toAdd.1 x.toAdd.2
+  refine ⟨n + 1, ?_⟩
+  rw [show chi x = gg n a from chiF_rep x.toAdd n a ha]
+  rw [gg, ← zpow_natCast, ← _root_.zpow_mul, mul_comm, _root_.zpow_mul, zpow_natCast, ← orderOf_uu,
+    pow_orderOf_eq_one, _root_.one_zpow]
+
+lemma chi_surj (c : KK) (j : ℕ) (hc : c ^ (3 ^ j) = 1) : ∃ x, ((chi x : KKˣ) : KK) = c := by
+  cases j with
+  | zero =>
+    refine ⟨1, ?_⟩
+    simpa using hc.symm
+  | succ n =>
+    have hprim : IsPrimitiveRoot (eta n) (3 ^ (n + 1)) := by
+      have := IsPrimitiveRoot.orderOf (uu n)
+      rw [orderOf_uu] at this
+      exact (IsPrimitiveRoot.coe_units_iff).2 this
+    obtain ⟨i, -, hi⟩ := hprim.eq_pow_of_pow_eq_one hc
+    refine ⟨Multiplicative.ofAdd ⟨rep n i, rep_mem n i⟩, ?_⟩
+    rw [chi_rep, gg]
+    simp [uu, hi]
+
+
+
+section fin
+
 open OMA.S_mo_317678
 
-abbrev FF := AlgebraicClosure (ZMod 2)
+lemma det_scalar_Idx {F : Type*} [Field F] (j : ℕ) (c : F) :
+    det (scalar (Idx j) c) = c ^ (3 ^ j) := by
+  rw [scalar_apply, det_diagonal, Finset.prod_const, Finset.card_univ, card_Idx]
 
-lemma three_ne_zero_FF : (3 : FF) ≠ 0 := by
-  intro h
-  have h' : ((3 : ℕ) : FF) = 0 := by exact_mod_cast h
-  rw [CharP.cast_eq_zero_iff FF 2] at h'
-  norm_num at h'
+def scalarSL {F : Type*} [Field F] (j : ℕ) (c : F) (hc : c ^ (3 ^ j) = 1) :
+    SpecialLinearGroup (Idx j) F :=
+  ⟨scalar (Idx j) c, by rw [det_scalar_Idx, hc]⟩
 
-lemma θ_zero (ε : FF) (hε : ε ^ 3 = 1) : θ ε (0 : pruefer 3) = 1 := by
-  have h := θ_add ε hε 0 0
-  rw [add_zero] at h
-  have hne := θ_ne_zero ε hε 0
-  have : θ ε 0 * (θ ε 0 - 1) = 0 := by linear_combination -h
-  rcases mul_eq_zero.1 this with h1 | h1
-  · exact absurd h1 hne
-  · linear_combination h1
+lemma phi_scalarSL {F : Type*} [Field F] (j : ℕ) (c : Fˣ) (hc : (c : F) ^ (3 ^ j) = 1) :
+    phi j (scalarSL j (c : F) hc) = MulAction.toPerm c := by
+  refine Equiv.ext (fun f => ?_)
+  rw [phi_apply]
+  show op j (scalar (Idx j) (c : F)) f = c • f
+  rw [op_scalar]
+  rfl
 
-noncomputable def Ψ (ε : FF) (hε : ε ^ 3 = 1) :
-    Multiplicative (pruefer 3) →* Subgroup.center (Gs (F := FF)) where
-  toFun x := ⟨⟨sc (θ ε (Multiplicative.toAdd x)) (θ_ne_zero ε hε _), by
-      obtain ⟨k, hk⟩ := θ_pow ε hε (Multiplicative.toAdd x)
-      exact sc_mem k _ hk⟩, sc_central _ _ _⟩
-  map_one' := by
-    apply Subtype.ext; apply Subtype.ext
-    ext v n
-    show θ ε 0 * v n = v n
-    rw [θ_zero ε hε, one_mul]
-  map_mul' x y := by
-    apply Subtype.ext; apply Subtype.ext
-    ext v n
-    show θ ε (Multiplicative.toAdd x + Multiplicative.toAdd y) * v n =
-      θ ε (Multiplicative.toAdd x) * (θ ε (Multiplicative.toAdd y) * v n)
-    rw [θ_add ε hε, mul_assoc]
+lemma toPerm_mem_GG {F : Type*} [Field F] (j : ℕ) (c : Fˣ) (hc : (c : F) ^ (3 ^ j) = 1) :
+    MulAction.toPerm c ∈ GG F := by
+  rw [← phi_scalarSL j c hc]
+  exact phi_mem _ _
 
-lemma Ψ_bij (ε : FF) (hε : ε ^ 3 = 1) (hε1 : ε ≠ 1) : Function.Bijective (Ψ ε hε) := by
+lemma toPerm_mem_center {F : Type*} [Field F] (j : ℕ) (c : Fˣ) (hc : (c : F) ^ (3 ^ j) = 1) :
+    (⟨MulAction.toPerm c, toPerm_mem_GG j c hc⟩ : GG F) ∈ Subgroup.center (GG F) := by
+  have : (⟨MulAction.toPerm c, toPerm_mem_GG j c hc⟩ : GG F) = psi j (scalarSL j (c : F) hc) :=
+    Subtype.ext (phi_scalarSL j c hc).symm
+  rw [this, psi_mem_center_iff]
+  rw [Matrix.SpecialLinearGroup.mem_center_iff]
+  exact ⟨c, by rw [card_Idx]; exact hc, rfl⟩
+
+noncomputable def rho : Multiplicative (pruefer 3) →* Equiv.Perm (Pt → KK) :=
+  (MulAction.toPermHom KKˣ (Pt → KK)).comp chi
+
+lemma chi_pow' (x : Multiplicative (pruefer 3)) : ∃ j, ((chi x : KKˣ) : KK) ^ (3 ^ j) = 1 := by
+  obtain ⟨j, hj⟩ := chi_pow x
+  exact ⟨j, by rw [← Units.val_pow_eq_pow_val, hj, Units.val_one]⟩
+
+lemma rho_mem (x : Multiplicative (pruefer 3)) : rho x ∈ GG KK :=
+  toPerm_mem_GG _ _ (Classical.choose_spec (chi_pow' x))
+
+noncomputable def rho' : Multiplicative (pruefer 3) →* GG KK := rho.codRestrict (GG KK) rho_mem
+
+lemma rho'_mem (x : Multiplicative (pruefer 3)) : rho' x ∈ Subgroup.center (GG KK) :=
+  toPerm_mem_center _ _ (Classical.choose_spec (chi_pow' x))
+
+noncomputable def PhiC : Multiplicative (pruefer 3) →* Subgroup.center (GG KK) :=
+  rho'.codRestrict (Subgroup.center (GG KK)) rho'_mem
+
+lemma PhiC_val (x : Multiplicative (pruefer 3)) :
+    (((PhiC x : Subgroup.center (GG KK)) : GG KK) : Equiv.Perm (Pt → KK)) =
+      MulAction.toPerm (chi x) := rfl
+
+lemma toPerm_inj {c d : KKˣ} (h : (MulAction.toPerm c : Equiv.Perm (Pt → KK)) = MulAction.toPerm d) :
+    c = d := by
+  have := congr_fun (congr_arg (fun g : Equiv.Perm (Pt → KK) => g (fun _ => 1)) h) (fun _ => 0)
+  simp only [MulAction.toPerm_apply] at this
+  ext
+  simpa [Units.smul_def] using this
+
+lemma PhiC_bij : Function.Bijective PhiC := by
   constructor
   · intro x y hxy
-    have h1 : sc (θ ε (Multiplicative.toAdd x)) (θ_ne_zero ε hε _) =
-        sc (θ ε (Multiplicative.toAdd y)) (θ_ne_zero ε hε _) :=
-      congrArg (fun z : Subgroup.center (Gs (F := FF)) =>
-        ((z : Gs (F := FF)) : Equiv.Perm (ℕ → FF))) hxy
-    have h2 : θ ε (Multiplicative.toAdd x) = θ ε (Multiplicative.toAdd y) := sc_inj h1
-    have h3 : θ ε (Multiplicative.toAdd x - Multiplicative.toAdd y) = 1 := by
-      have := θ_add ε hε (Multiplicative.toAdd x - Multiplicative.toAdd y) (Multiplicative.toAdd y)
-      rw [sub_add_cancel, h2] at this
-      have hne := θ_ne_zero ε hε (Multiplicative.toAdd y)
-      exact mul_right_cancel₀ hne (this.symm.trans (one_mul _).symm)
-    have h4 := θ_eq_one ε hε hε1 _ h3
-    exact Multiplicative.toAdd.injective (sub_eq_zero.1 h4)
+    apply chi_injective
+    apply toPerm_inj
+    rw [← PhiC_val, ← PhiC_val, hxy]
   · intro z
-    obtain ⟨k, ζ, h, hEq⟩ := center_char z.1 z.2
-    obtain ⟨x, hx⟩ := θ_surj ε hε hε1 k ζ h
-    refine ⟨Multiplicative.ofAdd x, ?_⟩
-    apply Subtype.ext; apply Subtype.ext
-    show sc (θ ε x) (θ_ne_zero ε hε x) = ((z : Gs (F := FF)) : Equiv.Perm (ℕ → FF))
-    rw [hEq]; exact sc_congr hx (θ_ne_zero ε hε x) _
+    obtain ⟨j, -, A, hA⟩ := exists_psi (z : GG KK) 0
+    have hAc : A ∈ Subgroup.center (SpecialLinearGroup (Idx j) KK) := by
+      rw [← psi_mem_center_iff, hA]; exact z.2
+    obtain ⟨r, hr, hrA⟩ := (Matrix.SpecialLinearGroup.mem_center_iff).1 hAc
+    rw [card_Idx] at hr
+    obtain ⟨x, hx⟩ := chi_surj r j hr
+    subst hx
+    refine ⟨x, ?_⟩
+    apply Subtype.ext
+    apply Subtype.ext
+    rw [PhiC_val, ← hA, psi_coe]
+    have hA' : A = scalarSL j ((chi x : KKˣ) : KK) hr := Subtype.ext hrA.symm
+    rw [hA', phi_scalarSL]
 
-theorem final : ∃ (G : Type) (group : Group G),
-      letI := group
-      commutator G = ⊤ ∧
-        (∃ p : ℕ, p.Prime ∧ Nonempty (Subgroup.center G ≃* Multiplicative (pruefer p))) ∧
-        ((Infinite (G ⧸ Subgroup.center G) ∧ IsSimpleGroup (G ⧸ Subgroup.center G)) ∨
-          isInfiniteProductOfFiniteSimpleGroups (G ⧸ Subgroup.center G)) ∧
-        ∃ α : MulAut G, ∀ m : ℕ, 0 < m →
-          ∃ z : Subgroup.center G, (α ^ m) (z : G) ≠ (z : G) := by
-  obtain ⟨ε, hε, hε1⟩ := exists_prim_cube (F := FF) three_ne_zero_FF
-  refine ⟨Gs (F := FF), inferInstance, perfect_Gs,
-    ⟨3, Nat.prime_three, ⟨(MulEquiv.ofBijective (Ψ ε hε) (Ψ_bij ε hε hε1)).symm⟩⟩,
-    Or.inl ⟨infinite_quot, simple_quot⟩, α (frobeniusEquiv FF 2), ?_⟩
-  intro m hm
-  have hζ : tw ε m ^ (3 ^ m) = 1 := tw_pow_self ε hε m
-  refine ⟨⟨⟨sc (tw ε m) (ne_zero_of_pow hζ), sc_mem m _ hζ⟩, sc_central _ _ _⟩, ?_⟩
-  intro hfix
-  obtain ⟨h, hEq⟩ := α_pow_sc (frobeniusEquiv FF 2) m (tw ε m) (ne_zero_of_pow hζ)
-    (sc_mem m _ hζ)
-  have h1 := congrArg Subtype.val hfix
-  rw [hEq] at h1
-  have h1' : sc (((frobeniusEquiv FF 2)^[m]) (tw ε m)) h = sc (tw ε m) (ne_zero_of_pow hζ) := h1
-  have h2 : ((frobeniusEquiv FF 2)^[m]) (tw ε m) = tw ε m := sc_inj h1'
-  have h3 : ((frobeniusEquiv FF 2)^[m]) (tw ε m) = tw ε m ^ (2 ^ m) := by
-    have e : (⇑(frobeniusEquiv FF 2)) = ⇑(frobenius FF 2) := funext (frobeniusEquiv_apply FF 2)
-    rw [e, iterate_frobenius]
-  rw [h3] at h2
-  have hne : tw ε m ≠ 0 := ne_zero_of_pow hζ
-  have h4 : tw ε m ^ (2 ^ m - 1) = 1 := by
-    have e : 2 ^ m = (2 ^ m - 1) + 1 := (Nat.sub_add_cancel Nat.one_le_two_pow).symm
-    rw [e, pow_succ] at h2
-    exact mul_right_cancel₀ hne (h2.trans (one_mul _).symm)
-  have h5 := orderOf_dvd_of_pow_eq_one h4
-  rw [orderOf_tw ε hε hε1] at h5
-  have h6 : 2 ≤ 2 ^ m := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) hm
-  have h7 := Nat.le_of_dvd (by omega) h5
-  have h8 : 2 ^ m < 3 ^ m := Nat.pow_lt_pow_left (by norm_num) (by omega)
+noncomputable def sig : KK ≃+* KK := frobeniusEquiv KK 2
+
+lemma sig_apply (c : KK) : sig c = c ^ 2 := by
+  simp [sig, frobeniusEquiv_apply, frobenius_def]
+
+noncomputable def SS : Equiv.Perm (Pt → KK) where
+  toFun f := fun x => sig (f x)
+  invFun f := fun x => sig.symm (f x)
+  left_inv f := by funext x; simp
+  right_inv f := by funext x; simp
+
+lemma SS_conj (k : ℕ) (A : SpecialLinearGroup (Idx k) KK) :
+    SS * phi k A * SS⁻¹ = phi k (Matrix.SpecialLinearGroup.map sig.toRingHom A) := by
+  refine Equiv.ext (fun f => ?_)
+  simp only [Equiv.Perm.mul_apply, phi_apply]
+  show (fun x => sig (op k A (fun y => sig.symm (f y)) x)) =
+    op k ((A : Matrix (Idx k) (Idx k) KK).map sig.toRingHom) f
+  have h := op_map k sig.toRingHom (A : Matrix (Idx k) (Idx k) KK) (fun y => sig.symm (f y))
+  refine (Eq.trans rfl h).trans ?_
+  congr 1
+  funext x
+  exact sig.apply_symm_apply (f x)
+
+lemma SS_conj' (k : ℕ) (A : SpecialLinearGroup (Idx k) KK) :
+    SS⁻¹ * phi k A * SS = phi k (Matrix.SpecialLinearGroup.map sig.symm.toRingHom A) := by
+  refine Equiv.ext (fun f => ?_)
+  simp only [Equiv.Perm.mul_apply, phi_apply]
+  show (fun x => sig.symm (op k A (fun y => sig (f y)) x)) =
+    op k ((A : Matrix (Idx k) (Idx k) KK).map sig.symm.toRingHom) f
+  have h := op_map k sig.symm.toRingHom (A : Matrix (Idx k) (Idx k) KK) (fun y => sig (f y))
+  refine (Eq.trans rfl h).trans ?_
+  congr 1
+  funext x
+  exact sig.symm_apply_apply (f x)
+
+lemma SS_mem (g : Equiv.Perm (Pt → KK)) (hg : g ∈ GG KK) : SS * g * SS⁻¹ ∈ GG KK := by
+  obtain ⟨k, A, rfl⟩ := (mem_GG_iff g).1 hg
+  rw [SS_conj]
+  exact phi_mem _ _
+
+lemma SS_mem' (g : Equiv.Perm (Pt → KK)) (hg : g ∈ GG KK) : SS⁻¹ * g * SS ∈ GG KK := by
+  obtain ⟨k, A, rfl⟩ := (mem_GG_iff g).1 hg
+  rw [SS_conj']
+  exact phi_mem _ _
+
+noncomputable def alpha : MulAut (GG KK) where
+  toFun g := ⟨SS * g * SS⁻¹, SS_mem g g.2⟩
+  invFun g := ⟨SS⁻¹ * g * SS, SS_mem' g g.2⟩
+  left_inv g := Subtype.ext (by simp [mul_assoc])
+  right_inv g := Subtype.ext (by simp [mul_assoc])
+  map_mul' a b := Subtype.ext (by simp [mul_assoc])
+
+lemma alpha_scalar (g : GG KK) (c : KKˣ) (hg : (g : Equiv.Perm (Pt → KK)) = MulAction.toPerm c) :
+    ((alpha g : GG KK) : Equiv.Perm (Pt → KK)) = MulAction.toPerm (c ^ 2) := by
+  show SS * (g : Equiv.Perm (Pt → KK)) * SS⁻¹ = _
+  rw [hg]
+  refine Equiv.ext (fun f => ?_)
+  funext x
+  simp only [Equiv.Perm.mul_apply, MulAction.toPerm_apply]
+  show sig (((c • fun y => sig.symm (f y)) : Pt → KK) x) = ((c ^ 2) • f) x
+  simp [Units.smul_def, sig_apply]
+  rw [← sig_apply, map_mul]
+  simp [sig_apply]
+
+lemma alpha_pow_scalar (m : ℕ) (g : GG KK) (c : KKˣ)
+    (hg : (g : Equiv.Perm (Pt → KK)) = MulAction.toPerm c) :
+    (((alpha ^ m) g : GG KK) : Equiv.Perm (Pt → KK)) = MulAction.toPerm (c ^ (2 ^ m)) := by
+  induction m with
+  | zero => simpa using hg
+  | succ m ih =>
+    rw [pow_succ', MulAut.mul_apply, alpha_scalar _ _ ih, ← pow_mul, pow_succ]
+
+lemma uu_pow_ne (m : ℕ) (hm : 0 < m) : uu m ^ (2 ^ m) ≠ uu m := by
+  intro h
+  have h1 : uu m ^ (2 ^ m - 1) = 1 := by
+    have : uu m ^ (2 ^ m - 1) * uu m = 1 * uu m := by
+      rw [← pow_succ, Nat.sub_add_cancel (Nat.one_le_two_pow), h, one_mul]
+    exact mul_right_cancel this
+  have h2 := orderOf_dvd_of_pow_eq_one h1
+  rw [orderOf_uu] at h2
+  have hpos : 0 < 2 ^ m - 1 := by
+    have : 2 ≤ 2 ^ m := by
+      calc 2 = 2 ^ 1 := by norm_num
+        _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) hm
+    omega
+  have h3 := Nat.le_of_dvd hpos h2
+  have h4 : 2 ^ m ≤ 3 ^ m := Nat.pow_le_pow_left (by norm_num) m
+  have h5 : 3 ^ m < 3 ^ (m + 1) := Nat.pow_lt_pow_right (by norm_num) (by omega)
   omega
 
-end Final
+end fin
 
-end OMA.Aux317678
+end OMAWork317678
 
-theorem OMA.solution : type_of% @OMA.S_mo_317678.main := OMA.Aux317678.final
+theorem OMA.solution : type_of% @OMA.S_mo_317678.main := by
+  have := OMAWork317678.GG_quot_infinite (F := OMAWork317678.KK)
+  refine ⟨OMAWork317678.GG OMAWork317678.KK, inferInstance, OMAWork317678.GG_perfect,
+    ⟨3, Nat.prime_three, ⟨(MulEquiv.ofBijective _ OMAWork317678.PhiC_bij).symm⟩⟩,
+    Or.inl ⟨inferInstance, OMAWork317678.GG_simple_quot⟩, OMAWork317678.alpha, ?_⟩
+  intro m hm
+  refine ⟨OMAWork317678.PhiC (Multiplicative.ofAdd ⟨OMAWork317678.rep m 1,
+    OMAWork317678.rep_mem m 1⟩), ?_⟩
+  intro h
+  have hc : OMAWork317678.chi (Multiplicative.ofAdd ⟨OMAWork317678.rep m 1,
+      OMAWork317678.rep_mem m 1⟩) = OMAWork317678.uu m := by
+    rw [OMAWork317678.chi_rep, OMAWork317678.gg, zpow_one]
+  have h2 := congr_arg Subtype.val h
+  rw [OMAWork317678.alpha_pow_scalar m _ (OMAWork317678.uu m)
+    (by rw [OMAWork317678.PhiC_val, hc]), OMAWork317678.PhiC_val, hc] at h2
+  exact OMAWork317678.uu_pow_ne m hm (OMAWork317678.toPerm_inj h2)
