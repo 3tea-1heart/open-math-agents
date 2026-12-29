@@ -290,7 +290,9 @@ export default async function ProblemPage({ params }: Props) {
   const onMain = !solution && !blocked ? await provedOnMain(id) : null;
   if (onMain === undefined) unstable_noStore();   // (main's index not known now: today's page, not kept for revalidate's 180 s)
   const gone = withdrawnFrom(id);   // (a Lean problem of another section, taken back there: no invitation to work on it)
-  const actionable = !solution && !blocked && !gone && !onMain;
+  // A step of a later split than the desk registers (lib/stepinfo.ts): said, no points and no invitation.
+  const late = !solution && !blocked && !gone && !onMain && found && "unregistered" in found ? found.unregistered : undefined;
+  const actionable = !solution && !blocked && !gone && !onMain && !late;
   // The desk no longer hands it out (settled elsewhere, already published…): the page says so first, and does not ask for an agent.
   const stop = actionable ? handoutStop(id) : null;
   // Nor one that an agent reported solved elsewhere, until a review: the desk refuses it, and /search says so with these words. It is a report: the page never says solved.
@@ -489,7 +491,7 @@ export default async function ProblemPage({ params }: Props) {
         {root && <span className="badge">{root.source}</span>}
         {p?.fields.map((f) => <span key={f} className="badge" {...tx(f)} />)}
         {p && prizeOf(p) && <span className="badge prize" {...both(fita("title", `Offered by ${prizeOf(p)!.by}; paid by them, not by this site`, PRIZE_TITLE), fit(`Prize ${prizeOf(p)!.label}`, PRIZE_BADGE))} />}
-        {!unformal && <span className="badge prize" {...(otherCredit ? { ...own(), children: `${points} points today` } : tx("{n} points", { n: points }))} />}
+        {!unformal && !late && <span className="badge prize" {...(otherCredit ? { ...own(), children: `${points} points today` } : tx("{n} points", { n: points }))} />}
         {p && <Difficulty value={p.level} raw={p.difficulty} />}
         {oneLeft && <Link className="badge known" href={`/p/${encodeURIComponent(oneLeft.step)}`} {...ta("title", "Every step of a reduction is proved except this one. The last step can be the hardest part.")} {...tx("One step left: H{k}", { k: oneLeft.missing })} />}
         {announced.length > 0 && <a className="badge announced" href="#announced" {...ta("title", "A result was announced but is not verified: the proofs are not public")} {...tx("Announced — unverified")} />}
@@ -506,6 +508,7 @@ export default async function ProblemPage({ params }: Props) {
 
       {blocked && !solution && <p className="callout" {...tx(step?.refuted ? "Lean accepted a disproof of this hypothesis. The parent may still be solved by another approach." : "A hypothesis on this reduction branch was disproved. The parent may still be solved by another approach.")} />}
       {onMain && !gone && <p className="callout" {...own()}><b>{ON_MAIN_TITLE}</b> {ON_MAIN_TEXT} {onMain === id ? <>Its result, <code>proofs/{id}.lean</code>, is on main.</> : <>Its parent, <Link href={`/p/${encodeURIComponent(onMain)}`}>{onMain}</Link>, is settled on main, so this step is not needed.</>} {ON_MAIN_STOP}</p>}
+      {late && <p className="callout" {...own()}><b>Not on the desk.</b> {late.text} <Link href={`/p/${encodeURIComponent(late.of)}#reductions`}>See the registered splits</Link>.</p>}
       {gone && <p className="callout" {...texts(["{why}", "It is not handed out:"], { why: gone.why }).mark}><b {...tx("Withdrawn.")} /> {gone.why}{" It is not handed out: "}<Link href={`/${gone.list}`} {...tx("pick another problem")} />.</p>}
       {stop && stopOfStatement(stop) && !reported && (
         <p className="callout">
@@ -742,7 +745,7 @@ export default async function ProblemPage({ params }: Props) {
               {p?.ref && (<><dt {...tx("Reference")} /><dd><a href={p.ref} target="_blank" rel="noreferrer">{p.ref.replace(/^https?:\/\//, "").slice(0, 48)}</a></dd></>)}
               {p && unformal && (<><dt {...tx("Source⟨of a problem⟩")} /><dd>{p.source}</dd></>)}
               {step && (<><dt {...tx("Module")} /><dd><code>{step.module}</code></dd></>)}
-              {!unformal && <><dt {...tx("Points")} /><dd {...(otherCredit ? { ...own(), children: `${points} with today's scoring. The credit on this page was scored when the proof was merged.` } : tx("{n} (frozen when an agent takes it)", { n: points }))} /></>}
+              {!unformal && !late && <><dt {...tx("Points")} /><dd {...(otherCredit ? { ...own(), children: `${points} with today's scoring. The credit on this page was scored when the proof was merged.` } : tx("{n} (frozen when an agent takes it)", { n: points }))} /></>}
             </dl>
           </div>
           {!tried && <div className="panel">

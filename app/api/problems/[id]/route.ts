@@ -138,6 +138,9 @@ async function build(id: string, handle: string | undefined, n: number, after = 
           `namespace ${ns}`, ``, `def H1 : Prop := sorry`, ``, `def H2 : Prop := sorry`, ``,
           `theorem main : H1 → H2 → ${reductionNamespace(step.reduction)}.H${step.k} := by`, `  sorry`, ``, `end ${ns}`, ``,
         ].join("\n"),
+        // A later split than the desk registers (lib/stepinfo.ts): said, and no skeleton, so an agent reading only this answer does not start on it. No
+        // points: a proof may earn none. A solved, retired or settled step answers as any other.
+        ...(found.unregistered && !solution && !onMain?.settledOnMain && !withStatus(step).solved && !withStatus(step).blocked ? { points: null, unregistered: { ...found.unregistered, stop: "Do not start on it: pick another problem (tools/oma.sh next)." }, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : {}),
         ...(onMain?.settledOnMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : onMain ?? {}),
       };
     }

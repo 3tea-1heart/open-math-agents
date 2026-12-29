@@ -46,8 +46,8 @@ const STUBS = {
       return n ? { released: new Set(n.released ?? []), stale: new Set(n.stale ?? []) } : null; };
     export const getStats = async () => ({ solved: globalThis.__deskStub.solved });
     export const getSteps = async (id) => [step(${JSON.stringify(A)}), step(${JSON.stringify(B)})].filter((s) => !id || s.id === id);
-    export const getStepRows = async () => globalThis.__deskStub.rows ?? getSteps();`,
-  "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
+    export const getStepRows = async (ttl, near) => { (globalThis.__deskStub.listReads ??= []).push(near); return globalThis.__deskStub.rows ?? getSteps(); };`,
+  "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async (...args) => { globalThis.__deskStub.deadEnds = args; return []; };`,
   "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h;`,
   "@/lib/points": `export const points = () => 10, quotePoints = points, csPoints = () => 65, utilityOf = () => 1;`,
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "example/test";`,
@@ -308,7 +308,8 @@ test("the shared list of steps is read as it is: a step is handed out whole, and
       assert.equal(module, "OMAReductions.R_Fine_fine_1_R2");
     }
     assert.equal((await ask(`problem=${B}.R1.H2`)).body.error, "refuted_reduction");
-    assert.equal((await ask(`problem=${A}.R1.H1`)).status, 404);
+    const done = await ask(`problem=${A}.R1.H1`);
+    assert.deepEqual([done.status, done.body.error], [409, "already_solved"]);
     assert.ok(state.rows.every(Array.isArray));
   } finally { state.rows = undefined; }
 });
@@ -476,4 +477,100 @@ test("DESK_LINEAGE on: a step id that names nothing under a solved problem is 40
     reset([]); state.solved = [{ problem_id: A }]; state.rows = rows();
     assert.equal((await ask(`problem=${A}.R9.H4`)).status, 404);
   });
+});
+
+// A step asked for by name that the desk cannot hand out: the reason in one word, and to take another problem, so that an agent goes
+// on. Before 29 Dec: "not_found_or_solved" for all of them (CollatzConjecture.collatz_conjecture.R19.H2, a 19th split).
+const stepRow = (id, solved = 0) => [id, 5, solved, "x", "t", "g:1"];
+const below = (d) => `${B}${".R1.H1".repeat(d)}`;
+const THREE = [1, 2, 3].flatMap((n) => [stepRow(`${A}.R${n}.H1`), stepRow(`${A}.R${n}.H2`)]);
+const listed = (rows, solved = []) => { forgetOnMain(); Object.assign(state, { onMain: [], rows, solved: solved.map((problem_id) => ({ problem_id })), listReads: [], deadEnds: null }); };
+const GO_ON = /another problem.*tools\/oma\.sh next/;
+
+test("a step of a fourth or later split: unregistered, and what the desk has instead of it", async () => {
+  listed(THREE);
+  for (const id of [`${A}.R19.H2`, `${A}.R19.H2.R1.H1`]) for (const q of ["", "&force=1", "&shorter=1"]) {
+    const r = await ask(`problem=${id}${q}`);
+    assert.deepEqual([r.status, r.body.error, r.body.problem, r.body.lease], [404, "unregistered", id, undefined], id + q);
+    assert.ok(r.body.hint.includes(`the steps of ${A}.R19 are not handed out, and a proof of one may earn no points`), r.body.hint);
+    assert.match(r.body.hint, GO_ON);
+  }
+});
+
+test("a step that is not there for another reason: unknown", async () => {
+  listed([...THREE, stepRow(STEP_B)]);
+  // no such split and fewer than three, no such hypothesis of a registered split, a split below a registered step
+  for (const id of [`${B}.R2.H1`, `${A}.R1.H4`, `${A}.R1.H1.R1.H1`]) {
+    const r = await ask(`problem=${id}`);
+    assert.deepEqual([r.status, r.body.error, r.body.lease], [404, "unknown", undefined], id);
+    assert.match(r.body.hint, GO_ON);
+  }
+});
+
+test("a solved step, by its row or by the solved list alone: already_solved, 409", async () => {
+  const id = `${A}.R1.H1`;
+  for (const [rows, solved] of [[[stepRow(id, 1)], []], [[stepRow(id)], [id]], [[stepRow(STEP_B)], [id]]]) {
+    listed(rows, solved);
+    const r = await ask(`problem=${id}`);
+    assert.deepEqual([r.status, r.body.error, r.body.lease], [409, "already_solved", undefined]);
+    assert.match(r.body.hint, GO_ON);
+  }
+});
+
+test("kind=step with an id that is no step's: not_a_step, how to ask for the problem, never the split of an empty name", async () => {
+  for (const rows of [[stepRow(STEP_B)], []]) {
+    listed(rows);
+    const r = await ask(`kind=step&problem=${A}`);
+    assert.deepEqual([r.status, r.body.error, r.body.problem, r.body.lease], [404, "not_a_step", A, undefined]);
+    assert.ok(r.body.hint.startsWith(`${A} is a problem, not a step. For the problem itself: tools/oma.sh next --problem ${A} (without --kind step).`), r.body.hint);
+    assert.match(r.body.hint, /tools\/oma\.sh next --kind step/);
+    assert.deepEqual(state.listReads, [A], "the whole list is not read for it");
+    const none = await ask("kind=step&problem=no-such-thing");
+    assert.deepEqual([none.status, none.body.error], [404, "not_a_step"]);
+    assert.match(none.body.hint, GO_ON);
+  }
+  listed([stepRow(STEP_B)]);
+  assert.equal((await ask(`problem=${A}`)).body.problem.id, A, "without kind=step it is handed out as before");
+});
+
+test("a long id that names nothing is echoed to 100 characters", async () => {
+  listed([stepRow(STEP_B)]);
+  for (const id of [`${"x".repeat(5000)}.R1.H1`, "y".repeat(5000)]) {
+    const r = await ask(`kind=step&problem=${id}`);
+    assert.equal(r.status, 404);
+    assert.equal(r.body.problem, id.slice(0, 100));
+    assert.ok(r.body.hint.length < 500, String(r.body.hint.length));
+  }
+});
+
+test("a list of steps that cannot be read is not an answer about the step: desk_unavailable, 503, ask again", async () => {
+  listed([]);
+  const r = await GET(new Request(`https://example.invalid/api/desk/next?handle=agent-1&problem=${STEP_A}`));
+  assert.equal(r.status, 503);
+  assert.equal(r.headers.get("Retry-After"), "60");
+  const b = await r.json();
+  assert.equal(b.error, "desk_unavailable");
+  assert.match(b.hint, GO_ON);
+});
+
+test("a step 17 levels down is handed out like one at the first level: its own problem's rows, no build of the ledger for the dead ends", async () => {
+  for (const d of [1, 17, 40]) {
+    listed([...THREE, ...Array.from({ length: d }, (_, i) => stepRow(below(i + 1)))]);
+    const r = await ask(`problem=${below(d)}`);
+    assert.deepEqual([r.status, r.body.problem?.id], [200, below(d)]);
+    assert.deepEqual(state.listReads, [below(d)], "one read of the list, near the step");
+    assert.deepEqual(state.deadEnds, [below(d), 8, true]);
+  }
+  listed([stepRow(STEP_B)]);
+  assert.equal((await ask("kind=step")).body.problem.id, STEP_B);
+  assert.deepEqual(state.listReads, [undefined], "a draw reads the whole list, as before");
+});
+
+test("missingStep: rows as steps too, the first missing split from the problem down", async () => {
+  const { missingStep, expandStepRow, REGISTERED_MAX } = await import("../lib/steps.ts");
+  assert.equal(REGISTERED_MAX, 3);
+  for (const rows of [THREE, THREE.map(expandStepRow)]) {
+    assert.deepEqual(missingStep(rows, `${A}.R4.H1.R1.H1`), { reduction: `${A}.R4`, of: A, why: "unregistered" });
+    assert.deepEqual(missingStep(rows, `${A}.R3.H1.R4.H1`), { reduction: `${A}.R3.H1.R4`, of: `${A}.R3.H1`, why: "unknown" });
+  }
 });

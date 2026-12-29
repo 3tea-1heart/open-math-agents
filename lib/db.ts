@@ -877,8 +877,13 @@ export async function getStepTree(parent: string, fresh = false): Promise<StepTr
  * (Error 1102, exceededMemory). The compact list is about 7 MB. parent, reduction, k and module follow from the id (equal
  * to the stored values on every row, 11 Dec); the full list never carried statements. The read is expanded in place
  * (each row replaced by its step), once per array: keeping the compact rows beside the steps cost the memory twice.
+ *
+ * near: an id. Its reader looks at that problem's steps only: when a copy within `ttl` is at hand as text, just those rows are
+ * parsed (stepsNear), possibly none; else the whole list, as without it.
  */
-export async function getStepRows(ttl = 600): Promise<(StepRow | Step)[]> {
+export async function getStepRows(ttl = 600, near?: string): Promise<(StepRow | Step)[]> {
+  const some = near ? await stepsNear(near, ttl) : null;
+  if (some && !some.empty) return some.rows;
   const rows = await safe<(StepRow | Step)[]>("steps_compact", {}, [], ttl);
   return Array.isArray(rows) ? rows : [];
 }

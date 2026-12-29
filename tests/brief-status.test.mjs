@@ -12,7 +12,7 @@ const STUBS = {
     export const PROBLEMS = [P], META = {}, KIND_LABEL = { open: "Open" }, getProblem = () => P, getFull = async (id) => (id === P.id ? P : null), getFullMany = async () => [], prizeOf = () => null, answerPlaceholder = () => null,
       skeleton = () => "", statementSkeleton = () => "", proofPath = () => "proofs/Demo.one.lean";`,
   "@/lib/d1": "export const upstreamFileFromDb = async () => null;",
-  "@/lib/stepinfo": "export const findStep = async (id) => ({step: {id, k: 1, parent: 'Demo.one', points: 2, reduction: 'Demo.one.R1', statement: 'True'}, subtree: []});",
+  "@/lib/stepinfo": "export const findStep = async (id) => ({step: {id, k: 1, parent: 'Demo.one', points: 2, reduction: 'Demo.one.R1', statement: 'True'}, subtree: [], ...(globalThis.__brief.unregistered ? {unregistered: globalThis.__brief.unregistered} : {})});",
   "@/lib/team": "export const deadEnds = async () => [], getBoard = async () => null;",
   "@/lib/db": "export const getEvents = async () => [], getLiveMap = async () => new Map(), getSolvedNearKept = async () => ({ rows: globalThis.__brief.solved, at: globalThis.__brief.at, unread: globalThis.__brief.unread }), getStepTree = async () => ({ steps: [] }), isActive = async () => true;",
   "@/lib/outcome": "export const outcomeOf = () => globalThis.__brief.outcome;",
@@ -112,4 +112,13 @@ test("an old copy of the accepted proofs is dated, one that could not be read is
   Object.assign(S, { solved: [ROW], outcome: "solved" });
   const solved = await buildBrief("Demo.one");
   assert.match(solved, /ALREADY SOLVED/); assert.doesNotMatch(solved, now);
+});
+test("a step of a later split than the desk registers: said, and no invitation to start", async () => {
+  assert.match(await buildBrief("Demo.one.R1.H1"), /START NOW/);
+  S.unregistered = { reduction: "Demo.one.R19", of: "Demo.one", text: "The steps of Demo.one.R19 are not handed out." };
+  try {
+    const brief = await buildBrief("Demo.one.R19.H1");
+    assert.match(brief, /== STATUS: NOT ON THE DESK =[\s\S]*The steps of Demo\.one\.R19 are not handed out\.\nDo not start on it: pick another problem/);
+    assert.doesNotMatch(brief, /START NOW|Worth|THE TARGET/);
+  } finally { delete S.unregistered; }
 });
