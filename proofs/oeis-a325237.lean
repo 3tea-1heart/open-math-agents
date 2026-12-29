@@ -1,15 +1,6 @@
-/-
-SPDX-License-Identifier: Apache-2.0
-Formal statement by @SudharsanAnimations (upstream commit 8325adc21a6bf957ff87ac72e5f75bd2317b7d00).
-Proof from @bufoproover (PR #198341, commit 21d149fdf350e51c0fbdea25abb9bc3c73dba3bc).
-Source: https://github.com/bufoproover/open-math-agents/blob/21d149fdf350e51c0fbdea25abb9bc3c73dba3bc/proofs/oeis-a325237.lean
-Changes: added source attribution and normalized line endings.
--/
-
 import OMAStatements.S_oeis_a325237
 
 open Finset Nat Real
-local notation "lg" => Real.log
 
 abbrev R (k : ℕ) : ℚ := (k.totient : ℚ) / k
 
@@ -175,16 +166,16 @@ lemma L8 {n : ℕ} (hn : 2^20 ≤ 2*n) :
     exact le_sqrt.mpr (by norm_num; omega)
   have K22 : r*r ≤ P := by simpa [r, pow_two] using sqrt_le' P
   have K54 : P < (r+1)*(r+1) := by simpa [r, pow_two] using lt_succ_sqrt' P
-  have K55 : (1/2 : ℝ) ≤ lg 2 := by linarith [Real.log_two_gt_d9]
+  have K55 : (1/2 : ℝ) ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
   have K11 : (1024 : ℝ) ≤ r := by exact_mod_cast hr
   have K56 : (0 : ℝ) < P := by exact_mod_cast (show 0 < P by omega)
-  have K57 : lg (P : ℝ) ≤ (r : ℝ) / 32 * lg 2 := by
-    have h1 : lg (P : ℝ) ≤ lg (((r : ℝ)+1)^2) :=
+  have K57 : Real.log (P : ℝ) ≤ (r : ℝ) / 32 * Real.log 2 := by
+    have h1 : Real.log (P : ℝ) ≤ Real.log (((r : ℝ)+1)^2) :=
       Real.log_le_log K56 (by exact_mod_cast (show P ≤ (r+1)^2 by simpa [pow_two] using K54.le))
     have h2 := Real.log_le_sub_one_of_pos (show 0 < ((r : ℝ)+1)/1024 by positivity)
     rw [Real.log_div (by positivity) (by norm_num), show (1024 : ℝ) = 2^10 by norm_num, Real.log_pow] at h2
     rw [Real.log_pow] at h1
-    have hh := mul_nonneg (show 0 ≤ (r : ℝ) - 1024 by linarith) (show 0 ≤ lg 2 - 1/2 by linarith)
+    have hh := mul_nonneg (show 0 ≤ (r : ℝ) - 1024 by linarith) (show 0 ≤ Real.log 2 - 1/2 by linarith)
     norm_num at h1 h2
     nlinarith only [h1, h2, hh, K11, K55]
   by_contra! hs
@@ -204,7 +195,7 @@ lemma L8 {n : ℕ} (hn : 2^20 ≤ 2*n) :
       _ ≤ P * (P^(9*r) * 4^(P/3)) := mul_le_mul' (by dsimp [P]; omega) K12
       _ = _ := by rw [pow_succ]; ac_rfl
   have K61 : (0 : ℝ) < (4 : ℝ)^n := by positivity
-  have hl : lg ((4 : ℝ)^n) < lg ((P : ℝ)^(9*r+1) * (4 : ℝ)^(P/3)) :=
+  have hl : Real.log ((4 : ℝ)^n) < Real.log ((P : ℝ)^(9*r+1) * (4 : ℝ)^(P/3)) :=
     Real.log_lt_log K61 (by exact_mod_cast K60)
   rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow, Real.log_pow,
     show (4 : ℝ) = 2^2 by norm_num, Real.log_pow] at hl
@@ -217,14 +208,14 @@ lemma L8 {n : ℕ} (hn : 2^20 ≤ 2*n) :
     push_cast
     nlinarith
   have K23 := mul_le_mul_of_nonneg_left K57 (show 0 ≤ ((9*r+1 : ℕ) : ℝ) by positivity)
-  have K24 := mul_le_mul_of_nonneg_right he (show 0 ≤ lg 2 by linarith)
-  have K32 := mul_le_mul_of_nonneg_right K20 (show 0 ≤ (2 : ℝ)*lg 2 by linarith)
+  have K24 := mul_le_mul_of_nonneg_right he (show 0 ≤ Real.log 2 by linarith)
+  have K32 := mul_le_mul_of_nonneg_right K20 (show 0 ≤ (2 : ℝ)*Real.log 2 by linarith)
   rw [← mul_assoc] at K23
   rw [K62] at K24 K32
   norm_num at hl K23 K24
   linarith only [hl,K23,K24,K32]
 
-noncomputable abbrev w (q : ℕ) : ℝ := lg ((q : ℝ) / ((q : ℝ) - 1))
+noncomputable abbrev w (q : ℕ) : ℝ := Real.log ((q : ℝ) / ((q : ℝ) - 1))
 
 lemma L9 {q : ℕ} (hq : 2 ≤ q) : 0 < w q := by
   have h : (2 : ℝ) ≤ q := by exact_mod_cast hq
@@ -262,7 +253,7 @@ lemma L12 {p a b : ℕ} (hp : 7 ≤ p) (ha : p < 2*a) (K13 : a < b) (hb : b ≤ 
   have K34 : 0 < (p:ℝ)-1 := by linarith
   have hA : 0 < (a:ℝ)*((b:ℝ)-1) := mul_pos (by linarith) K4
   have hB : 0 < (b:ℝ)*((a:ℝ)-1) := mul_pos (by linarith) K3
-  have he : w a - w b = lg ((a:ℝ)*((b:ℝ)-1) / ((b:ℝ)*((a:ℝ)-1))) := by
+  have he : w a - w b = Real.log ((a:ℝ)*((b:ℝ)-1) / ((b:ℝ)*((a:ℝ)-1))) := by
     unfold w
     rw [← Real.log_div (div_pos (by linarith : 0 < (a:ℝ)) K3).ne'
       (div_pos (by linarith : 0 < (b:ℝ)) K4).ne']
@@ -437,7 +428,7 @@ lemma L19 {p : ℕ} {ε a : ℝ} (q : ℕ) (s : Finset ℕ) (b : ℝ)
         (by linarith only [K84,K6])
       exact ⟨t,c,ht,K85,by linarith only [hc,K37]⟩
 
-lemma L20 : lg 2 < w 7 + w 5 + w 3 := by
+lemma L20 : Real.log 2 < w 7 + w 5 + w 3 := by
   simp only [w,cast_ofNat, show (7:ℝ)-1=6 by norm_num,
     show (5:ℝ)-1=4 by norm_num, show (3:ℝ)-1=2 by norm_num]
   rw [← Real.log_mul (by norm_num : (7/6 : ℝ) ≠ 0) (by norm_num : (5/4 : ℝ) ≠ 0),
@@ -446,7 +437,7 @@ lemma L20 : lg 2 < w 7 + w 5 + w 3 := by
 
 lemma L21 {p : ℕ} (hp : p.Prime) (K9 : 1048576 < p) :
     ∃ t : Finset ℕ, (∀ r ∈ t, r.Prime ∧ r < p) ∧
-      lg 2-w p < ∑ q ∈ t, w q ∧ (∑ q ∈ t, w q) < lg 2 := by
+      Real.log 2-w p < ∑ q ∈ t, w q ∧ (∑ q ∈ t, w q) < Real.log 2 := by
   have ho : p % 2 = 1 := odd_iff.mp (hp.odd_of_ne_two (by omega))
   let n := p/2
   let P := 2*n
@@ -483,10 +474,10 @@ lemma L21 {p : ℕ} (hp : p.Prime) (K9 : 1048576 < p) :
     have he : 5/(p:ℝ) = (5*(p:ℝ))/(p:ℝ)^2 := by field_simp
     rw [he]
     exact div_le_div_of_nonneg_right (by linarith only [hh]) (by positivity)
-  have K90 : a < lg 2 := by
+  have K90 : a < Real.log 2 := by
     apply ha.trans_lt
     have K22 : 12*(r:ℝ) < (p:ℝ) := by nlinarith only [K11,K87,sq_nonneg ((r:ℝ)-1024)]
-    apply lt_trans _ (show (1/2:ℝ) < lg 2 by linarith [Real.log_two_gt_d9])
+    apply lt_trans _ (show (1/2:ℝ) < Real.log 2 by linarith [Real.log_two_gt_d9])
     push_cast
     rw [← mul_div_assoc, div_lt_iff₀ (by linarith : 0 < (p:ℝ))]
     linarith only [K22]
@@ -498,10 +489,10 @@ lemma L21 {p : ℕ} (hp : p.Prime) (K9 : 1048576 < p) :
     apply sum_nonneg
     exact fun x hx => (L9 (hs x (ht hx)).1.two_le).le
   have K92 : 0 ≤ b := K91.trans hm.2.1
-  obtain ⟨z,⟨t,ht,he⟩,hl,hh⟩ := K27.2.2 (lg 2) K90 (by linarith only [hc,K92,L20])
+  obtain ⟨z,⟨t,ht,he⟩,hl,hh⟩ := K27.2.2 (Real.log 2) K90 (by linarith only [hc,K92,L20])
   exact ⟨t,fun x hx => hu x (ht hx),he ▸ hl,he ▸ hh⟩
 
-lemma L22 {q : ℕ} (hq : q.Prime) : w q = -lg ((R q : ℚ) : ℝ) := by
+lemma L22 {q : ℕ} (hq : q.Prime) : w q = -Real.log ((R q : ℚ) : ℝ) := by
   rw [L2 hq]
   push_cast
   unfold w
@@ -509,13 +500,13 @@ lemma L22 {q : ℕ} (hq : q.Prime) : w q = -lg ((R q : ℚ) : ℝ) := by
 
 lemma L23 {p : ℕ} (hp : p.Prime) {s : Finset ℕ} (hs : ∀ x ∈ s, x.Prime ∧ x < p)
     {m : ℕ} (hm : 0 < m) (K8 : R m = ∏ q ∈ s, ((q : ℚ) - 1) / q)
-    (hl : lg 2-w p < ∑ q ∈ s, w q) (hu : (∑ q ∈ s, w q) < lg 2) :
+    (hl : Real.log 2-w p < ∑ q ∈ s, w q) (hu : (∑ q ∈ s, w q) < Real.log 2) :
     1/2 < R m ∧ R p * R m < 1/2 := by
   have K25 : (0:ℚ) < R m := by positivity
   have K28 : (0:ℝ) < (R m : ℝ) := by exact_mod_cast K25
   have K106 := hp.pos
   have K15 : (0:ℝ) < (R p : ℝ) := by exact_mod_cast (show (0:ℚ) < R p by positivity)
-  have K41 : (∑ q ∈ s, w q) = -lg (R m : ℝ) := by
+  have K41 : (∑ q ∈ s, w q) = -Real.log (R m : ℝ) := by
     rw [K8]
     push_cast
     rw [Real.log_prod (by
@@ -529,14 +520,14 @@ lemma L23 {p : ℕ} (hp : p.Prime) {s : Finset ℕ} (hs : ∀ x ∈ s, x.Prime �
       L22 (hs q hq).1
   rw [K41, L22 hp] at hl
   rw [K41] at hu
-  have K42 : lg (1/2:ℝ) = -lg 2 := by rw [one_div, Real.log_inv]
+  have K42 : Real.log (1/2:ℝ) = -Real.log 2 := by rw [one_div, Real.log_inv]
   have K43 : ((1/2:ℚ):ℝ) = (1/2:ℝ) := by norm_num
   constructor
-  · have hh : lg (1/2:ℝ) < lg (R m : ℝ) := by linarith only [K42,hu]
+  · have hh : Real.log (1/2:ℝ) < Real.log (R m : ℝ) := by linarith only [K42,hu]
     apply (Rat.cast_lt (K := ℝ)).mp
     rw [K43]
     exact (Real.log_lt_log_iff (by norm_num) K28).mp hh
-  · have hh : lg ((R p : ℝ)*(R m : ℝ)) < lg (1/2:ℝ) := by
+  · have hh : Real.log ((R p : ℝ)*(R m : ℝ)) < Real.log (1/2:ℝ) := by
       rw [Real.log_mul K15.ne' K28.ne', K42]
       linarith only [hl]
     apply (Rat.cast_lt (K := ℝ)).mp
