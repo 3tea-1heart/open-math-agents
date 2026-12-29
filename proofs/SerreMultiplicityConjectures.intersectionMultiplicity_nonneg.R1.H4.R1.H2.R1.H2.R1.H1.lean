@@ -1,4 +1,5 @@
 import OMAReductions.R_SerreMultiplicityConjectures_intersectionMultiplicity_nonneg_R1_H4_R1_H2_R1_H2_R1
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-
 Proof of `SerreMultiplicityConjectures.intersectionMultiplicity_nonneg.R1.H4.R1.H2.R1.H2.R1.H1`.
@@ -24,16 +25,17 @@ private lemma isField_of_finite_domain (R : Type) [CommRing R] [IsDomain R] [Fin
 
 private lemma isMaximal_of_finite_prime {S : Type} [CommRing S] [Finite S]
     (P : Ideal S) [P.IsPrime] : P.IsMaximal := by
-  haveI : Finite (S ⧸ P) := Finite.of_surjective _ Ideal.Quotient.mk_surjective
-  haveI : IsDomain (S ⧸ P) := Ideal.Quotient.isDomain P
-  exact Ideal.Quotient.maximal_ideal_iff_isField_quotient.mpr (isField_of_finite_domain (S ⧸ P))
+  have : Finite (S ⧸ P) := Finite.of_surjective _ Ideal.Quotient.mk_surjective
+  have : IsDomain (S ⧸ P) := Ideal.Quotient.isDomain P
+  exact Ideal.Quotient.maximal_ideal_iff_isField_quotient P |>.mpr
+    (isField_of_finite_domain (S ⧸ P))
 
 end OMA.SerreFiniteNonnegH1
 
 theorem OMA.solution :
     OMA.R_SerreMultiplicityConjectures_intersectionMultiplicity_nonneg_R1_H4_R1_H2_R1_H2_R1.H1 := by
   intro S _ _ _ P Q _ _ hfin _ _ hnotle _ _ _ _ _
-  haveI : Finite S := hfin
+  have : Finite S := hfin
   have hPm : P.IsMaximal := OMA.SerreFiniteNonnegH1.isMaximal_of_finite_prime P
   have hQm : Q.IsMaximal := OMA.SerreFiniteNonnegH1.isMaximal_of_finite_prime Q
   have hPeq : P = IsLocalRing.maximalIdeal S := IsLocalRing.eq_maximalIdeal hPm
