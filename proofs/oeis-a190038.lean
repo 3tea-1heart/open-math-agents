@@ -9,8 +9,7 @@ length m + 3 that are nondecreasing and satisfy the condition at every entry aft
 ending with p, q, r; appending an entry d (Fin.snoc) gives pref(m + 1, q, r, d) = sum over p of [r
 <= d and d is one of p, q, r or the sum of two of them] pref(m, p, q, r) (`pg_snoc`, `pref_succ`).
 The continuation counts Gv satisfy the transposed recursion, so a(m + 1) = sum over the starts s of
-pref(0, s) Gv(m, s) (`a_dual`). Tables of Gv for m <= 11, checked level by level on the
-nondecreasing states (`g1_eq`, ...), give the small values and the vanishing of the third difference
+pref(0, s) Gv(m, s) (`a_dual`). Direct evaluation of Gv for m <= 11 on the nondecreasing states gives the small values and the vanishing of the third difference
 of Gv at m = 8 (`vec_id`), which propagates to every later m by linearity (`R_zero`). Hence the
 third difference of a vanishes from n = 6 on (`rec_a`), and the g.f. and the recurrence follow by
 comparing coefficients.
@@ -19,6 +18,7 @@ comparing coefficients.
 namespace OMA.S_oeis_a190038
 
 open PowerSeries Finset
+
 
 /-- The entry d may follow the entries p, q, r. -/
 def okc (p q r d : ℕ) : Prop := d = p ∨ d = q ∨ d = r ∨ d = p + q ∨ d = p + r ∨ d = q + r
@@ -130,7 +130,8 @@ lemma pref_succ (m : ℕ) (q r d : Fin 7) :
       simp only [mem_filter, mem_univ, true_and] at hy ⊢
       obtain ⟨hp, h1, h2, hd, hc⟩ := hy
       refine ⟨(pg_snoc y d).mpr ⟨hp, ?_, ?_⟩, ?_, ?_, ?_⟩
-      · grind
+      · rw [show (Fin.last (m + 2) : Fin (m + 3)) = ⟨m + 2, by omega⟩ from rfl, h2]
+        exact hd
       · rw [h1, h2]
         exact hc
       · rw [snoc_lt y d (m + 1) (by omega) (by omega)]
@@ -153,8 +154,12 @@ lemma pref_succ (m : ℕ) (q r d : Fin 7) :
     ext y
     simp only [mem_filter, mem_univ, true_and]
     constructor
-    · grind
-    · grind
+    · rintro ⟨⟨hp, h1, h2, _, _⟩, h0⟩
+      exact ⟨hp, h0, h1, h2⟩
+    · rintro ⟨hp, h0, h1, h2⟩
+      refine ⟨⟨hp, h1, h2, hc.1, ?_⟩, h0⟩
+      rw [h0]
+      exact hc.2
   · rw [card_eq_zero, filter_eq_empty_iff]
     rintro y - ⟨⟨_, _, _, hd, hok⟩, h0⟩
     rw [h0] at hok
@@ -198,8 +203,10 @@ lemma a_eq (m : ℕ) : a (m + 1) = ∑ p : Fin 7, ∑ q : Fin 7, pref m p q ⟨6
     unfold good pg
     rw [Fin.ext_iff]
     constructor
-    · grind
-    · grind
+    · rintro ⟨h1, h2, h3⟩
+      exact ⟨⟨h1, h3⟩, h2⟩
+    · rintro ⟨⟨h1, h3⟩, h2⟩
+      exact ⟨h1, h2, h3⟩
   rw [filter_congr (fun x _ => hg x)]
   rw [card_eq_sum_card_fiberwise (f := fun x : Fin (m + 3) → Fin 7 => x ⟨m, by omega⟩) (t := univ) (by simp)]
   refine sum_congr rfl (fun p _ => ?_)
@@ -261,6 +268,7 @@ lemma a_dual (m : ℕ) :
   rfl
 
 /-! `Gv` is a computable function; the small values are computed directly. -/
+
 
 /-- The weights of the starts: the arrangements of length 3. -/
 def w (p q r : Fin 7) : ℤ :=
@@ -332,9 +340,7 @@ lemma vec_id : ∀ p q r : Fin 7, p ≤ q → q ≤ r → (Gv 11 p q r : ℤ) - 
 lemma R_zero (m : ℕ) (hm : 8 ≤ m) : ∀ p q r : Fin 7, p ≤ q → q ≤ r → R m p q r = 0 := by
   induction m, hm using Nat.le_induction with
   | base =>
-    intro p q r hpq hqr
-    unfold R
-    exact vec_id p q r hpq hqr
+    exact vec_id
   | succ m hm ih =>
     intro p q r hpq hqr
     rw [R_succ]
@@ -360,86 +366,44 @@ lemma rec_a (n : ℕ) (hn : 6 ≤ n) : (a (n + 3) : ℤ) - 3 * (a (n + 2) : ℤ)
     simp only [mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
     refine sum_eq_zero (fun p _ => sum_eq_zero (fun q _ => sum_eq_zero (fun r _ => ?_)))
     by_cases hc : p ≤ q ∧ q ≤ r
-    · grind
+    · linear_combination (w p q r) * hR p q r hc.1 hc.2
     · have hw : w p q r = 0 := by
         unfold w
         rw [if_neg (fun h => hc ⟨h.1, h.2.1⟩)]
       rw [hw]
       ring
 
-/-- Barker's g.f. -/
-theorem gf :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 3 =
-      X * (10 - 12 * X + 6 * X ^ 2 + X ^ 3 + 3 * X ^ 4 + 2 * X ^ 5 - X ^ 6 - X ^ 7) := by
-  have v1 : (a 1 : ℚ) = 10 := by exact_mod_cast a1
-  have v2 : (a 2 : ℚ) = 18 := by exact_mod_cast a2
-  have v3 : (a 3 : ℚ) = 30 := by exact_mod_cast a3
-  have v4 : (a 4 : ℚ) = 47 := by exact_mod_cast a4
-  have v5 : (a 5 : ℚ) = 72 := by exact_mod_cast a5
-  have v6 : (a 6 : ℚ) = 107 := by exact_mod_cast a6
-  have v7 : (a 7 : ℚ) = 151 := by exact_mod_cast a7
-  have v8 : (a 8 : ℚ) = 203 := by exact_mod_cast a8
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - X) ^ 3 = A - C (3 : ℚ) * (A * X ^ 1) + C (3 : ℚ) * (A * X ^ 2) - A * X ^ 3 := by
-    simp only [map_ofNat]
-    ring
-  have e2 : (X * (10 - 12 * X + 6 * X ^ 2 + X ^ 3 + 3 * X ^ 4 + 2 * X ^ 5 - X ^ 6 - X ^ 7) : ℚ⟦X⟧) = X ^ 1 * C (10 : ℚ) - X ^ 2 * C (12 : ℚ) + X ^ 3 * C (6 : ℚ) + X ^ 4 + X ^ 5 * C (3 : ℚ) + X ^ 6 * C (2 : ℚ) - X ^ 7 - X ^ 8 := by
-    simp only [map_ofNat]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk,
-    coeff_C_mul]
-  rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | m
-  · simp
-  · grind
-  · grind
-  · grind
-  · grind
-  · grind
-  · grind
-  · grind
-  · grind
-  · simp only [show ¬ (m + 9 = 0) by omega,
-      show 1 ≤ m + 9 by omega,
-      show m + 9 - 1 = m + 8 by omega,
-      show ¬ (m + 8 = 0) by omega,
-      show 2 ≤ m + 9 by omega,
-      show m + 9 - 2 = m + 7 by omega,
-      show ¬ (m + 7 = 0) by omega,
-      show 3 ≤ m + 9 by omega,
-      show m + 9 - 3 = m + 6 by omega,
-      show ¬ (m + 6 = 0) by omega,
-      show ¬ (m + 9 = 1) by omega,
-      show ¬ (m + 9 = 2) by omega,
-      show ¬ (m + 9 = 3) by omega,
-      show ¬ (m + 9 = 4) by omega,
-      show ¬ (m + 9 = 5) by omega,
-      show ¬ (m + 9 = 6) by omega,
-      show ¬ (m + 9 = 7) by omega,
-      show ¬ (m + 9 = 8) by omega, if_true, if_false]
-    have h := rec_a (m + 6) (by omega)
-    rw [show m + 6 + 1 = m + 7 by ring, show m + 6 + 2 = m + 8 by ring, show m + 6 + 3 = m + 9 by ring] at h
-    have hq : (a (m + 9) : ℚ) - 3 * (a (m + 8) : ℚ) + 3 * (a (m + 7) : ℚ) - (a (m + 6) : ℚ) = 0 := by exact_mod_cast h
-    linear_combination hq
-
-/-- Barker's recurrence. -/
-theorem recur : ∀ n : ℕ, 8 < n → (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) := by
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-  rw [show m + 9 - 1 = m + 8 by omega, show m + 9 - 2 = m + 7 by omega, show m + 9 - 3 = m + 6 by omega]
-  have h := rec_a (m + 6) (by omega)
-  rw [show m + 6 + 1 = m + 7 by ring, show m + 6 + 2 = m + 8 by ring, show m + 6 + 3 = m + 9 by ring] at h
-  linear_combination h
-
-/-- Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 3 =
-      X * (10 - 12 * X + 6 * X ^ 2 + X ^ 3 + 3 * X ^ 4 + 2 * X ^ 5 - X ^ 6 - X ^ 7) ∧
-    ∀ n : ℕ, 8 < n → (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) :=
-  ⟨gf, recur⟩
-
 end OMA.S_oeis_a190038
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a190038.main :=
-  OMA.S_oeis_a190038.conjecture
+open PowerSeries OMA.S_oeis_a190038 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a190038.main := by
+  constructor
+  · have v1 : (a 1 : ℚ) = 10 := by exact_mod_cast a1
+    have v2 : (a 2 : ℚ) = 18 := by exact_mod_cast a2
+    have v3 : (a 3 : ℚ) = 30 := by exact_mod_cast a3
+    have v4 : (a 4 : ℚ) = 47 := by exact_mod_cast a4
+    have v5 : (a 5 : ℚ) = 72 := by exact_mod_cast a5
+    have v6 : (a 6 : ℚ) = 107 := by exact_mod_cast a6
+    have v7 : (a 7 : ℚ) = 151 := by exact_mod_cast a7
+    have v8 : (a 8 : ℚ) = 203 := by exact_mod_cast a8
+    set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
+    have e1 : A * (1 - X) ^ 3 = A - C (3 : ℚ) * (A * X ^ 1) + C (3 : ℚ) * (A * X ^ 2) - A * X ^ 3 := by
+      simp only [map_ofNat]
+      ring
+    have e2 : (X * (10 - 12 * X + 6 * X ^ 2 + X ^ 3 + 3 * X ^ 4 + 2 * X ^ 5 - X ^ 6 - X ^ 7) : ℚ⟦X⟧) = X ^ 1 * C (10 : ℚ) - X ^ 2 * C (12 : ℚ) + X ^ 3 * C (6 : ℚ) + X ^ 4 + X ^ 5 * C (3 : ℚ) + X ^ 6 * C (2 : ℚ) - X ^ 7 - X ^ 8 := by
+      simp only [map_ofNat]
+      ring
+    rw [e1, e2]
+    ext n
+    simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk,
+      coeff_C_mul]
+    rcases n with _|_|_|_|_|_|_|_|_|m <;>
+      simp only [Nat.reduceAdd,Nat.reduceSub,Nat.reduceLeDiff,Nat.reduceEqDiff,if_true,if_false,v1,v2,v3,v4,v5,v6,v7,v8] <;> try norm_num
+    have h := rec_a (m+6) (by omega)
+    qify at h
+    simp [Nat.add_assoc] at h ⊢
+    linear_combination h
+  · rintro (_|_|_|_|_|_|_|_|_|m) hn <;> try omega
+    have h := rec_a (m+6) (by omega)
+    simp [Nat.add_assoc] at h ⊢
+    linear_combination h
