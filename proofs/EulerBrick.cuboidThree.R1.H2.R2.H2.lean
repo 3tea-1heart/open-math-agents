@@ -65,7 +65,10 @@ private lemma factor_close {K : Type*} [NormedField K] [IsUltrametricDist K]
   have h12 := hmul hm1 hm2 (sq_close hm1 h1) (sq_close hm2 h2)
   exact hmul (by rw [norm_mul]; positivity) hm3 h12 (sq_close hm3 h3)
 
-theorem solution : OMA.R_EulerBrick_cuboidThree_R1_H2_R2.H2 := by
+end OMA.P_EulerBrick_cuboidThree_R1_H2_R2_H2
+
+open OMA.P_EulerBrick_cuboidThree_R1_H2_R2_H2 in
+theorem OMA.solution : OMA.R_EulerBrick_cuboidThree_R1_H2_R2.H2 := by
   intro p _ x A B C hzero
   by_contra hne
   push Not at hne
@@ -127,4 +130,3 @@ theorem solution : OMA.R_EulerBrick_cuboidThree_R1_H2_R2.H2 := by
   rw [norm_pow] at hsum
   exact lt_irrefl _ hsum
 
-end OMA.P_EulerBrick_cuboidThree_R1_H2_R2_H2
