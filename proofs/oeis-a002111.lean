@@ -434,7 +434,7 @@ lemma pos_glaisherG {n : ℕ} (hn : 1 ≤ n) :
   exact mul_pos hposQ (by positivity)
 
 
-theorem OMA.solution : type_of% @main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a002111.main := by
   intro n hn
   set m := 2 * n + 1
   set q := bernoulliPoly m (1 / 3)
