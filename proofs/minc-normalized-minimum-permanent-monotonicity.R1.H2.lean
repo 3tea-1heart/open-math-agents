@@ -1,106 +1,103 @@
 import OMAReductions.R_minc_normalized_minimum_permanent_monotonicity_R1
-import Mathlib
+
+-- Proof of step minc-normalized-minimum-permanent-monotonicity.R1.H2
+-- Credit: @zebramaster
 
 /-!
-# Regular matrix reconstruction from a column-support profile
+Realizing a valid column-support profile as a regular (0,1)-matrix
 
-Step `minc-normalized-minimum-permanent-monotonicity.R1.H2`. Credit: @ordinarybob.
+Given `h : Finset (Fin v) → ℕ` with `∑ T, h T = v`, every used support `T` of cardinality `k`,
+and every row index `i : Fin v` covered with total multiplicity `k`, form the dependent sum
+`Σ T : Finset (Fin v), Fin (h T)`. Its cardinality equals `∑ T, h T = v`, giving a bijection
+`e : Fin v ≃ Σ T : Finset (Fin v), Fin (h T)`. Defining column `j` to have support `(e j).1`
+produces a `(0,1)`-matrix `A` whose column supports match `h` with exact multiplicity, whose
+column sums equal `k` since each `(e j).2 : Fin (h (e j).1)` witnesses `h (e j).1 ≠ 0`, and
+whose row sums equal `∑ T, (if i ∈ T then h T else 0) = k` by reindexing along `e`.
 -/
 
-namespace OMA.P_minc_normalized_minimum_permanent_monotonicity_R1_H2
-
 open Finset OMA.S_minc_normalized_minimum_permanent_monotonicity
 
-private lemma flatMap_replicate_length {α : Type*} (M : List α) (h : α → ℕ) :
-    (M.flatMap (fun T => List.replicate (h T) T)).length = (M.map h).sum := by
-  induction M with
-  | nil => simp
-  | cons a t ih => simp [List.flatMap_cons, ih]
+namespace OMA.Proof_minc_normalized_minimum_permanent_monotonicity_R1_H2
 
-private lemma flatMap_replicate_count {α : Type*} [DecidableEq α]
-    (M : List α) (hM : M.Nodup) (h : α → ℕ) (x : α) :
-    (M.flatMap (fun T => List.replicate (h T) T)).count x = if x ∈ M then h x else 0 := by
-  induction M with
-  | nil => simp
-  | cons a t ih =>
-    rw [List.nodup_cons] at hM
-    rw [List.flatMap_cons, List.count_append, List.count_replicate, ih hM.2]
-    by_cases hax : a = x
-    · subst hax
-      simp [hM.1]
-    · have hne : (a == x) = false := beq_false_of_ne hax
-      simp [hne, Ne.symm hax]
-
-private lemma card_filter_getElem_eq_count {α : Type*} [DecidableEq α]
-    (L : List α) (x : α) :
-    (Finset.univ.filter (fun j : Fin L.length => L[j.val] = x)).card = L.count x := by
-  induction L with
-  | nil => simp
-  | cons a t ih =>
-    change (Finset.univ.filter (fun j : Fin (t.length + 1) => (a :: t)[j.val] = x)).card =
-      List.count x (a :: t)
-    rw [Finset.card_filter, Fin.sum_univ_succ]
-    simp only [Fin.val_zero, List.getElem_cons_zero, Fin.val_succ, List.getElem_cons_succ,
-      List.count_cons, beq_iff_eq]
-    rw [← Finset.card_filter, ih]
-    by_cases h : a = x <;> simp [h, add_comm]
-
-end OMA.P_minc_normalized_minimum_permanent_monotonicity_R1_H2
-
-open OMA.P_minc_normalized_minimum_permanent_monotonicity_R1_H2
-open Finset OMA.S_minc_normalized_minimum_permanent_monotonicity
-
-theorem OMA.solution : OMA.R_minc_normalized_minimum_permanent_monotonicity_R1.H2 := by
-  intro v k h ⟨htot, hcard, hdeg⟩
-  let M : List (Finset (Fin v)) := (Finset.univ : Finset (Finset (Fin v))).toList
-  let L : List (Finset (Fin v)) := M.flatMap (fun T => List.replicate (h T) T)
-  have hL_len : L.length = v := by
-    rw [flatMap_replicate_length]
-    have hsum : (M.map h).sum = ∑ T : Finset (Fin v), h T := by
-      rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.coe_toList]
-      rfl
-    exact hsum.trans htot
-  have hL_count : ∀ T : Finset (Fin v), L.count T = h T := by
-    intro T
-    rw [flatMap_replicate_count M Finset.univ.nodup_toList h T]
-    simp [M]
-  let e : Fin v ≃ Fin L.length := finCongr hL_len.symm
-  let col : Fin v → Finset (Fin v) := fun j => L[(e j).val]
-  have hcol_card_eq : ∀ T : Finset (Fin v),
-      (Finset.univ.filter (fun j : Fin v => col j = T)).card = h T := by
-    intro T
-    rw [← hL_count T, ← card_filter_getElem_eq_count L T, Finset.card_filter, Finset.card_filter]
-    exact Equiv.sum_comp e (fun j : Fin L.length => if L[j.val] = T then 1 else 0)
+private lemma exists_regular_of_profile :
+    OMA.R_minc_normalized_minimum_permanent_monotonicity_R1.H2 := by
+  intro v k h ⟨hsum, hcard, hdeg⟩
+  have hcard_sigma : Fintype.card (Σ T : Finset (Fin v), Fin (h T)) = v := by
+    rw [Fintype.card_sigma]
+    simpa [Fintype.card_fin] using hsum
+  let e : Fin v ≃ Σ T : Finset (Fin v), Fin (h T) :=
+    (Fintype.equivFinOfCardEq hcard_sigma).symm
+  let col : Fin v → Finset (Fin v) := fun j => (e j).1
   let A : Matrix (Fin v) (Fin v) ℕ := Matrix.of fun i j => if i ∈ col j then 1 else 0
-  have hsupp : ∀ j : Fin v, Finset.univ.filter (fun i : Fin v => A i j = 1) = col j := by
+  have hsupp : ∀ j : Fin v, (univ.filter fun i : Fin v => A i j = 1) = col j := by
     intro j
     ext i
-    simp [A]
-  refine ⟨A, ⟨?_, ?_, ?_⟩, ?_⟩
-  · intro i j
-    simp only [A, Matrix.of_apply]
+    rw [Finset.mem_filter]
+    simp only [Finset.mem_univ, true_and, A, Matrix.of_apply]
+    split_ifs with hi
+    · exact ⟨fun _ => hi, fun _ => rfl⟩
+    · exact ⟨fun h0 => absurd h0 (by decide), fun hi' => absurd hi' hi⟩
+  have hA_le : ∀ i j : Fin v, A i j ≤ 1 := by
+    intro i j
+    dsimp [A]
     split_ifs <;> omega
-  · intro i
-    have hfib := Finset.sum_fiberwise' (Finset.univ : Finset (Fin v)) col
-      (fun T => if i ∈ T then (1 : ℕ) else 0)
-    simp only [Finset.sum_const, smul_eq_mul, mul_ite, mul_one, mul_zero, hcol_card_eq] at hfib
-    calc ∑ j : Fin v, A i j
-        = ∑ j : Fin v, (if i ∈ col j then 1 else 0) := rfl
-      _ = ∑ T : Finset (Fin v), (if i ∈ T then h T else 0) := hfib.symm
+  have hA_col : ∀ j : Fin v, (∑ i : Fin v, A i j) = k := by
+    intro j
+    have hpos : h (col j) ≠ 0 := by
+      have hp : 0 < h (col j) := Nat.pos_of_ne_zero (Fin.pos (e j).2).ne'
+      exact hp.ne'
+    calc (∑ i : Fin v, A i j)
+        = (univ.filter fun i : Fin v => i ∈ col j).card := by
+          simp only [A, Matrix.of_apply, sum_boole, Nat.cast_id]
+      _ = (col j).card := by
+          congr 1
+          ext i
+          simp
+      _ = k := hcard (col j) hpos
+  have hA_row : ∀ i : Fin v, (∑ j : Fin v, A i j) = k := by
+    intro i
+    calc (∑ j : Fin v, A i j)
+        = ∑ j : Fin v, (if i ∈ (e j).1 then (1 : ℕ) else 0) := rfl
+      _ = ∑ x : (Σ T : Finset (Fin v), Fin (h T)), (if i ∈ x.1 then (1 : ℕ) else 0) :=
+          Fintype.sum_equiv e _ _ (fun _ => rfl)
+      _ = ∑ T : Finset (Fin v), ∑ _m : Fin (h T), (if i ∈ T then (1 : ℕ) else 0) :=
+          Fintype.sum_sigma _
+      _ = ∑ T : Finset (Fin v), (if i ∈ T then h T else 0) := by
+          refine Finset.sum_congr rfl fun T _ => ?_
+          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+          split_ifs <;> simp
       _ = k := hdeg i
-  · intro j
-    have hpos : 0 < h (col j) := by
-      rw [← hcol_card_eq (col j)]
-      exact Finset.card_pos.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, rfl⟩⟩
-    calc ∑ i : Fin v, A i j
-        = ∑ i : Fin v, (if i ∈ col j then 1 else 0) := rfl
-      _ = (col j).card := by simp
-      _ = k := hcard (col j) hpos.ne'
-  · funext T
-    dsimp only
-    have hcongr : (Finset.univ.filter fun j : Fin v =>
-        (Finset.univ.filter fun i : Fin v => A i j = 1) = T) =
-        Finset.univ.filter (fun j : Fin v => col j = T) := by
+  have hprof : (fun T : Finset (Fin v) =>
+      (univ.filter fun j : Fin v => (univ.filter fun i : Fin v => A i j = 1) = T).card) = h := by
+    funext T
+    have hrew : (univ.filter fun j : Fin v => (univ.filter fun i : Fin v => A i j = 1) = T) =
+        (univ.filter fun j : Fin v => col j = T) := by
       ext j
       simp [hsupp j]
-    rw [hcongr, hcol_card_eq T]
+    rw [hrew, ← Fintype.card_fin (h T), ← Finset.card_univ]
+    refine Finset.card_bij'
+      (fun j hj => (e j).2.cast (congrArg h (Finset.mem_filter.mp hj).2))
+      (fun x _ => e.symm ⟨T, x⟩) ?_ ?_ ?_ ?_
+    · intro j _
+      exact Finset.mem_univ _
+    · intro x _
+      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+      simp [col]
+    · intro j hj
+      have hT : (e j).1 = T := (Finset.mem_filter.mp hj).2
+      have hsig : (⟨T, (e j).2.cast (congrArg h hT)⟩ : Σ S : Finset (Fin v), Fin (h S)) = e j := by
+        cases hT
+        rfl
+      rw [hsig, e.symm_apply_apply]
+    · intro x _
+      apply Fin.ext
+      rw [Fin.val_cast]
+      exact congrArg (fun p : Σ S : Finset (Fin v), Fin (h S) => p.2.val)
+        (e.apply_symm_apply ⟨T, x⟩)
+  exact ⟨A, ⟨hA_le, hA_row, hA_col⟩, hprof⟩
+
+end OMA.Proof_minc_normalized_minimum_permanent_monotonicity_R1_H2
+
+theorem OMA.solution :
+    OMA.R_minc_normalized_minimum_permanent_monotonicity_R1.H2 :=
+  OMA.Proof_minc_normalized_minimum_permanent_monotonicity_R1_H2.exists_regular_of_profile
