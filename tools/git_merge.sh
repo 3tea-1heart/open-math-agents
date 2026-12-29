@@ -2094,6 +2094,7 @@ verify_pooled_additions() {
 # pacing clock. Only emit known numeric fields. send-pack may be a nested
 # process (HTTPS), and waiting for status can include the upload itself.
 writer_transport_group() (
+  (( ${api_rc:-1} )) || return 0   # (lead: api_land_group has just put this group on main, nothing is pushed)
   local trace rc=0
   if (( ! ordinary_turn || complete_objects || ${#REQS[@]} < 4 )) ||
       [[ -n ${GIT_TRACE2_PERF+x} || -n ${GIT_TRACE2_PERF_BRIEF+x} ||
@@ -2154,7 +2155,7 @@ writer_transport_group() (
 lead() {
   local pooled_count=0 TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
   local stage="$PWD/gm-filtered.git" transfer_note="" complete_objects=0 individual kept reason push_refused
-  local handoff_request gap last wait_s refs_retries=0 push_started=0 push_clean=0
+  local handoff_request gap last wait_s refs_retries=0 push_started=0 push_clean=0 api_rc=1 api_tries=0 api_again=0
   local refreshed=0 recheck=0 race_retries=0 observed last_observed_main main_passed=0 shared_rc reused=0 ordinary_turn=0 early_turn=0 prior_wait
   local paced=${shared_paced:-0} verified_main mode minimum prefix_tried=0 thin_none=0 throttle_retries=0 held=0
   local -a group_refs alt_prs
@@ -2366,8 +2367,18 @@ lead() {
           retry_shared_group known-commits; return 0
         fi
         [[ -z ${OMA_REST_HEADS:-} ]] || printf '%s\n' "$TIP" > "$MYREPO/oma-rest-tip"   # (tools/thin_heads.sh rest_settle)
-        # GitHub refused the last pushes: this group's pull requests are merged one by one (tools/rest_merge.sh).
-        if declare -F rest_merge_first >/dev/null && rest_merge_first && rest_merge_group; then return 0; fi
+        # GitHub refused the last pushes: this group lands in one update of main through REST, or else its pull requests
+        # are merged one by one (tools/rest_merge.sh).
+        api_rc=1; ! declare -F api_land_group >/dev/null || { api_rc=0; api_land_group || api_rc=$?; }
+        if (( api_rc == 2 && race_retries < ${MERGER_RACE_RETRIES:-3} && TRY < 10 )); then
+          race_retries=$((race_retries + 1)); refreshed=1; paced=1; recheck=1
+          log_race_retry "$race_retries"
+          continue
+        fi
+        if (( api_rc == 4 )); then refreshed=1; paced=1; recheck=1; continue; fi
+        (( api_rc != 3 )) || { finish_group DEFER; return 0; }   # (each is read again: what landed is credited then)
+        if (( api_rc )) && declare -F rest_merge_first >/dev/null && rest_merge_first && rest_merge_group; then return 0; fi
+        (( api_rc != 5 )) || { api_land_keep; return 0; }
         if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" "${push_known[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
           transfer_note+=" ordinary-early=${prior_wait}s"
           push_clean=1
@@ -2397,6 +2408,9 @@ lead() {
               # in the lead's log, so the dispatcher's back-off counts one push once
               if [[ $OUT =~ (HTTP|error:)\ ?429|gitmon ]]; then
                 echo "group push throttled by GitHub (HTTP 429)" >&2
+                if (( ! api_tries && TRY < 10 )) && declare -F api_land_after >/dev/null && api_land_after; then
+                  api_tries=1; refreshed=1; paced=1; recheck=1; continue
+                fi
                 if declare -F rest_merge_after >/dev/null && rest_merge_after && rest_merge_group; then return 0; fi
                 # 22 Dec: a refusal before GitHub took anything. The window is given back and the group rebuilt on the
                 # live main after a pause, as after a lost race, instead of sending every review of it back to the queue.
@@ -2415,6 +2429,9 @@ lead() {
                 :   # (on main: the same commits sent once more, or the first push after all)
               elif [[ $last_observed_main == "$MAIN" ]]; then
                 log_push_failure "$shared_rc" unmoved
+                if (( ! api_tries && TRY < 10 )) && declare -F api_land_after >/dev/null && api_land_after; then
+                  api_tries=1; refreshed=1; paced=1; recheck=1; continue
+                fi
                 if declare -F rest_merge_after >/dev/null && rest_merge_after && rest_merge_group; then return 0; fi
                 failed_push_clock || :
                 retry_shared_group transport-base-confirmed

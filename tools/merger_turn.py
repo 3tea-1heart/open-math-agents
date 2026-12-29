@@ -177,6 +177,16 @@ def audit_held(root, key, number, marks):
         return name is not None and (root / "done" / name).exists()
 
 
+def git_held(root, key, number, now):
+    """It gave its slot back for a Git push (git_only) less than 45 minutes ago: out of the slots meanwhile, it keeps its file."""
+    try:
+        head = (root / "review-rows" / key).read_text(encoding="utf-8").split("\t", 2)[1]
+        return any(now - note.stat().st_mtime < 2700 for folder in ("rest-merge-git-only", "rest-merge-refused")
+                   if (note := root / folder / f"{number}.{head}").exists())
+    except (OSError, ValueError, IndexError):
+        return False
+
+
 def holding_turns(folder, now, file=None):
     """The saved file turns that still hold their file (file: only this one's)."""
     root, marks = folder.parent, []
@@ -187,7 +197,8 @@ def holding_turns(folder, now, file=None):
         limit = keep_turn_max(root, key) if general is None else general
         if limit is not None:
             saved = turn_time(folder / key) // 10**9 or now
-            if now - first_time(root, "turn", key, saved) >= limit and not audit_held(root, key, number, marks):
+            if (now - first_time(root, "turn", key, saved) >= limit and not audit_held(root, key, number, marks)
+                    and not git_held(root, key, number, now)):
                 continue
         yield key, number, path
 
@@ -557,7 +568,31 @@ def rest_count(directory, name, mark_ns):
     return max(count, 1)
 
 
+def git_only(root, row, now):
+    """While Git pushes are refused and pull requests are merged through REST (tools/rest_merge.sh): this pull request, at
+    this head, can land by a push only, and gave its slot back less than half an hour ago. 15 minutes after the last refused
+    push the next group is pushed again, and every such row is free."""
+    fields = row.split(b"\t")
+    title = re.search(rb"#([1-9][0-9]{0,8})$", fields[6]) if len(fields) > 6 else None
+    if not title or not re.fullmatch(rb"[0-9a-f]{40}", fields[1]):
+        return False
+    try:
+        if now - (root / "git-push-refused-at").stat().st_mtime >= 900:
+            return False
+    except OSError:
+        return False
+    for folder in ("rest-merge-git-only", "rest-merge-refused"):
+        try:
+            if now - (root / folder / f"{title[1].decode()}.{fields[1].decode()}").stat().st_mtime < 1800:
+                return True
+        except OSError:
+            pass
+    return False
+
+
 def backoff_ready(root, directory, name, row, now):
+    if git_only(root, row, now):
+        return False
     # 16 Dec: a review whose REST file list decided nothing waits, batch rows included (verdict_one.sh restnoverdict)
     try:
         mark = (directory / ".restwait" / name).stat()
