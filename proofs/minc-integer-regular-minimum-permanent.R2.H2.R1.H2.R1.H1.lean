@@ -1,7 +1,9 @@
 import OMAReductions.R_minc_integer_regular_minimum_permanent_R2_H2_R1_H2_R1
 
 -- Step minc-integer-regular-minimum-permanent.R2.H2.R1.H2.R1.H1: hypothesis H1 of reduction minc-integer-regular-minimum-permanent.R2.H2.R1.H2.R1
+-- Credit: @ordinarybob
 -- Credit: @Cube-Oakley
+-- The first merged proof is due to @ordinarybob. This shorter proof is independent.
 -- H1 := ∀ (n : ℕ) (X : Matrix (Fin n) (Fin n) ℕ) (i x y j : Fin n),     2 ≤ X i x → X i y = 0 → X j x < X j y →     let Y : Matrix (Fin n) (Fin n) ℕ := fun r c =>       if r = i then (if c = x then X r c - 1 else if c = y then X r c + 1 else X r c)       else if r = j then (if c = x then X r c + 1 else if c = y then X r c - 1 else X r c)       else X r c     X.permanent < Y.permanent →     ∃ (u z : Fin n) (p : Equiv.Perm (Fin n)), u ≠ i ∧ u ≠ j ∧ z ≠ x ∧ z ≠ y ∧       p x = i ∧ p y = u ∧ p z = j ∧ (∀ c, c ≠ x → c ≠ y → c ≠ z → 0 < X (p c) c) ∧       ((X u x < X u y ∧ X j z < X i z) ∨ (X u y < X u x ∧ X i z < X j z))
 
 open Finset

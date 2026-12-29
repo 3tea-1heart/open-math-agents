@@ -15,41 +15,16 @@ private theorem binary_split (i : ℕ) :
 
 private theorem odd_witness (n m i : ℕ) (hi : 0 < i)
     (h : product n i = m * i) : m ∈ row n := by
-  by_cases hodd : i % 2 = 1
-  · exact ⟨i, hodd, h⟩
-  · have he : i = 2 * (i / 2) := by omega
-    have hp : product n i = 2 * product n (i / 2) := by
-      calc
-        product n i = product n (Nat.bit false (i / 2)) := by
-          rw [Nat.bit_false_apply]
-          exact congrArg (product n) he
-        _ = _ := by rw [product_bit]; simp
-    apply odd_witness n m (i / 2) (by omega)
-    rw [hp, show m * i = 2 * (m * (i / 2)) by
-      conv_lhs => rw [he]
-      rw [← Nat.mul_assoc, Nat.mul_comm m 2, Nat.mul_assoc]] at h
-    omega
-termination_by i
-decreasing_by omega
-
-private theorem xor_le_sum (a b : ℕ) : a ^^^ b ≤ a + b := by
-  by_cases ha : a = 0
-  · simp [ha]
-  · have h := xor_le_sum (a / 2) (b / 2)
-    rw [← Nat.xor_div_two] at h
-    have hx := Nat.xor_mod_two_eq_one (a := a) (b := b)
-    omega
-termination_by a
-decreasing_by omega
-
-private theorem product_le (n i : ℕ) : product n i ≤ n * i := by
   induction i using Nat.binaryRec with
-  | zero => exact Nat.zero_le _
-  | bit e j ih =>
-    rw [product_bit, Nat.bit_val, Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm n 2,
-      Nat.mul_assoc]
-    apply (xor_le_sum ..).trans
-    cases e <;> simp <;> omega
+  | zero => omega
+  | bit e i ih =>
+    cases e
+    · rw [product_bit,Nat.bit_false_apply] at h
+      rw [Nat.bit_false_apply] at hi
+      simp only [Bool.false_eq_true,if_false,Nat.zero_xor,
+        ← Nat.mul_assoc m 2 i,Nat.mul_comm m 2,Nat.mul_assoc] at h
+      exact ih (by omega) (by omega)
+    exact ⟨Nat.bit true i,by rw [Nat.bit_true_apply]; omega,h⟩
 
 /-- Search the next bits from least to most significant, tracking the arithmetic
 carry `a` and the carryless remainder `b`. When `positive` is true, at least one
@@ -116,20 +91,13 @@ private theorem absent : 215 ∉ bounded 239 := by
   rw [hc] at hh
   contradiction
 
-private theorem row_finite : (row 239).Finite := by
-  refine (Set.finite_lt_nat 240).subset ?_
-  rintro m ⟨i, hi, he⟩
-  have hp := product_le 239 i
-  rw [he] at hp
-  have hm := Nat.le_of_mul_le_mul_right hp (by omega : 0 < i)
-  change m < 240
-  omega
-
 end OMA.S_oeis_a391736
 
 open OMA.S_oeis_a391736 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a391736.main) := by
   intro h
+  have he := h 239 (by decide)
+  have row_finite : (row 239).Finite := Set.finite_of_ncard_pos (by omega)
   have h239 : 239 ∈ row 239 := ⟨1, by decide, by decide⟩
   have h215 : 215 ∈ row 239 := ⟨302775165, by decide, by decide⟩
   have hsub : insert 239 (bounded 239) ⊆ row 239 := by
@@ -147,5 +115,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a391736.main) := by
   have hnot : 239 ∉ bounded 239 := fun hm => Nat.lt_irrefl _ hm.2.1
   rw [Set.ncard_insert_of_notMem hnot
     (row_finite.subset (fun _ hm => hsub (Set.mem_insert_of_mem _ hm)))] at hlt
-  have he := h 239 (by decide)
   omega

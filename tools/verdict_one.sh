@@ -537,14 +537,18 @@ own_landing_on() {
 }
 # Did this pull request itself land $FPATH? For when Git cannot say; two REST reads. The merge commit GitHub names for it
 # must carry its number and change exactly that file. 0: yes (LANDED set); 1: no, another pull request did; 3: a batch
-# job landed it; 2: unknown (no answer, or its head is on main and GitHub has not marked it merged yet).
+# job landed it; 2: unknown (no answer, or its head is on main and GitHub has not marked it merged yet, or the main that
+# lacks its head is one from before the landing: refused_at).
 own_landing_rest() {
   local got="" merged="" sha="" parents="" files="" subject=""
   got=$(timeout -k 1 20 bash -c 'gh "$@"' _ api "repos/$REPO/pulls/$PR" --jq '[.merged, (.merge_commit_sha // "-")] | @tsv' 2>/dev/null) || return 2
   IFS=$'\t' read -r merged sha <<< "$got"
   if [[ $merged == false ]]; then
-    got=$(timeout -k 1 30 bash -c 'gh "$@"' _ api "repos/$REPO/compare/$HEAD_SHA...main?per_page=1&page=2" --jq .merge_base_commit.sha 2>/dev/null) &&
-      [[ $got =~ ^[0-9a-f]{40}$ && $got != "$HEAD_SHA" ]] && return 1
+    # (from main to the head: base_commit is then the very main GitHub compared with)
+    got=$(timeout -k 1 30 bash -c 'gh "$@"' _ api "repos/$REPO/compare/main...$HEAD_SHA?per_page=1&page=2" \
+      --jq '[.merge_base_commit.sha, .base_commit.sha] | @tsv' 2>/dev/null) || return 2
+    IFS=$'\t' read -r merged sha <<< "$got"
+    [[ $merged =~ ^[0-9a-f]{40}$ && $merged != "$HEAD_SHA" ]] && refused_at "$sha" && return 1
     return 2
   fi
   [[ $merged == true && $sha =~ ^[0-9a-f]{40}$ ]] || return 2
@@ -557,6 +561,33 @@ own_landing_rest() {
   [[ ${subject,,} != '[batch]'* ]] || return 3
   [[ $files == "$FPATH" ]] || return 2
   LANDED=$sha
+}
+# Does the rule that refused this file (already on main, not shorter) hold on that main too? 0: yes; 1: no, or not known.
+# GitHub can answer with the main of a moment ago: a pull request that landed just then is not in its history yet, and
+# neither is the file (or, for a replacement, main still has the longer proof). Such a main says nothing about whose
+# landing it was: its author was told someone else was first, and got no credit.
+refused_at() {  # $1 a commit of main
+  local got="" enc="" rc=0
+  [[ ${1:-} =~ ^[0-9a-f]{40}$ ]] || return 1
+  if [[ ${MODE:-} == replace ]]; then
+    gh_checked_file "$FPATH" "$1" refused.lean || return 1
+    got=$(python3 -I base/tools/prooflen.py refused.lean checked.lean 2>/dev/null) || return 1
+    [[ $got == "not_shorter "* ]] && return 0
+    [[ $got == "shorter "* ]] || return 1
+    python3 -I base/tools/prooflen.py --check-headers refused.lean checked.lean > /dev/null 2>&1 || rc=$?
+    (( rc == 1 )); return   # (shorter there, but a "-- Credit:" or "-- Source:" line is missing: refused there too)
+  fi
+  # (seen there before the group turn; else this slot: that commit's own tree, when it is here; then one read of that file)
+  if (( ${EARLY_ON_MAIN:-0} )) && [[ $1 == "${lint_main:-}" ]]; then return 0; fi
+  if got=$(GIT_NO_LAZY_FETCH=1 "${LINT_GIT[@]:-git}" -C base ls-tree --name-only "$1" -- "$FPATH" 2>/dev/null); then [[ $got == "$FPATH" ]]; return; fi
+  if own_landing_on && [[ ! -e ${GITHUB_WORKSPACE:-.}/budget_low ]]; then
+    enc=$(jq -rn --arg p "$FPATH" '$p | split("/") | map(@uri) | join("/")') &&
+      got=$(timeout -k 1 20 bash -c 'gh "$@"' _ api "repos/$REPO/contents/$enc?ref=$1" --jq '.type + " " + .path' 2>/dev/null) &&
+      [[ $got == "file $FPATH" ]]; return
+  fi
+  # (REST not to be asked: Git, or a refusal would wait as long as the switch is off or the budget low)
+  timeout 60 git -C base fetch -q --no-tags --depth 1 origin "$1" 2>/dev/null &&
+    got=$(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$1" -- "$FPATH" 2>/dev/null) && [[ $got == "$FPATH" ]]
 }
 main_graph() {  # $1: a commit of main. Afterwards the shared commits-only graph of main ($HEAD_GRAPH) holds it.
   local config
@@ -2674,8 +2705,13 @@ case "$VERDICT" in
       # one candidate commit is fetched for its trees (--depth 2). A --depth 1000 fetch of main into base (a full
       # checkout) also pulls the trees and blobs of every merged head 1000 levels down: it never finished in 120 s
       # (1 Dec: >300 s and >700 MB even without blobs), so no pull request was ever recognised, and each try loaded GitHub.
+      # The same when the push failed without a word of the rule and the merge API then refused: the file can be on main by
+      # that very push. This is the one read that says "on main" here; failed, the merge is tried again (remerge.flag).
+      if [ "$MERGED" = 0 ] && [ "$GMRC" != 2 ] && [ "$MODE" = new ] && gh api "repos/$REPO/contents/$FPATH?ref=main" >/dev/null 2>&1; then
+        GMRC=2; echo "already on main ($FPATH), read after the merge API failed" > git_merge.log
+      fi
       if [ "$MERGED" = 0 ] && [ "$GMRC" = 2 ]; then
-        LANDED="" LOOKED=0   # (LOOKED=1: main's history was read and holds no landing of this pull request)
+        LANDED="" LOOKED=0   # (LOOKED=1: main's history was read, holds no landing of this pull request, and refuses the file too)
         if LMAIN=$(timeout 30 git -C base ls-remote --heads origin refs/heads/main 2>/dev/null | cut -f1) &&
            [[ $LMAIN =~ ^[0-9a-f]{40}$ ]] && main_graph "$LMAIN" &&
            LLOG=$(git --no-lazy-fetch -C "$HEAD_GRAPH" log --first-parent -1000 --format='%H%x09%P%x09%s' "$LMAIN" 2>/dev/null) && [[ -n $LLOG ]]; then
@@ -2694,6 +2730,9 @@ case "$VERDICT" in
             else LOOKED=0; fi   # (a landing titled with this number, not confirmed)
             break
           done <<< "$LLOG"
+          if [[ -z $LANDED && $LOOKED == 1 ]] && ! refused_at "$LMAIN"; then
+            LOOKED=0; echo "main ${LMAIN:0:12}, as Git gave it, does not show why $FPATH was refused (older than its landing, or not read)"
+          fi
         fi
         # Git refused (429) or in doubt: GitHub's REST answers instead. No answer: the row is kept and tried later. A
         # pull request whose own landing went unconfirmed is never told that someone else was first.
@@ -2735,7 +2774,7 @@ case "$VERDICT" in
         printf 'a shorter proof was merged first\n' > reason.txt
         comment_rejection "Not merged: a proof of \`$PID\` at least as short was merged on main meanwhile (the shortest-proof rule is checked again when merging)." \
           "This pull request can never merge: please close it. Every open pull request costs GitHub work on every merge, for everyone."
-      elif [ "$GMRC" = 2 ] || { [ "$MODE" = new ] && gh api "repos/$REPO/contents/$FPATH?ref=main" >/dev/null 2>&1; }; then
+      elif [ "$GMRC" = 2 ]; then
         if added_later; then save_writer_turn; exit 1; fi
         printf 'already on main: another proof of this problem was merged first\n' > reason.txt
         comment_rejection "Not merged: \`$FPATH\` is already on main (someone else's proof was merged first)." \

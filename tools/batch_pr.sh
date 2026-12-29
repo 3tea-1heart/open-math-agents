@@ -612,6 +612,9 @@ case "${1:-}" in
         echo "$(date -u +%H:%M:%S) members held by the site's reservation:$held: planned again without them" >&2
         plan_base=""; members=(); continue
       fi
+      # (noted before the push: GitHub may take it and not say so, and it is looked for at every later read of main)
+      group_tried "$tip" || { echo "$(date -u +%H:%M:%S) the group's push could not be noted: not pushed" >&2; sleep 5; continue; }
+      tried_on=$live
       if out=$(timeout -k 5 "$merger_push_s" git -C "$WS" "${auth[@]}" push -q origin "$tip:refs/heads/main" 2>&1) ||
          [[ $(git_read timeout 15 git -C "$WS" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$tip" ]]; then
         merged=1; break
@@ -644,8 +647,8 @@ case "${1:-}" in
       (( ${#members[@]} )) && merged=1
     fi
     # (a last look for a push whose answer was lost, after the last attempt)
-    if (( ! merged && ! lost && ${#tried[@]} )) && git_read git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"; then
-      late=0; group_took_late "$(git -C "$WS" rev-parse refs/batch/main)" || late=$?
+    if (( ! merged && ! lost && ${#tried[@]} )); then
+      late=0; late_look "$tried_on" "$out" group_took_late || late=$?
       if (( late == 0 )); then merged=1; nothing=0; elif (( late == 2 )); then members=(); nothing=0; fi
     fi
     # (BATCH_LAND_KEEP: main never read in this landing, so nothing was planned, pushed, landed or lost: the members keep
@@ -1164,6 +1167,17 @@ plan_landing() {
     done
   done
 }
+# batch_tried: notes the push of C before it is made, with the plan it lands (GitHub may take a push and not say so, and the
+# next try plans again); 1: not written, not pushed. batch_took_late <main>: 0 when a noted push is on <main>, the newest
+# first, LATE its number: the caller sources $BC/tried.<LATE> (that plan) at the top level, where its arrays are the script's.
+declare -a TRIED=(); LATE=""; TRIED_ON=""
+batch_tried() { declare -p VERDICT REASON LANDED NEWPRE > "$BC/tried.${#TRIED[@]}" || return 1; TRIED+=("$C"); TRIED_ON=$LIVE; }
+batch_took_late() {
+  for (( LATE = ${#TRIED[@]} - 1; LATE >= 0; LATE-- )); do
+    ! "${G[@]}" merge-base --is-ancestor "${TRIED[$LATE]}" "$1" 2>/dev/null || return 0
+  done
+  return 1
+}
 batch_commit() {  # $1 parent: the commit of the landed files on it, the pull request's head as second parent
   local tree msg
   tree=$(LAND_TREE=1 with_files "$1" "${LANDED[@]}") || return 1
@@ -1328,7 +1342,7 @@ if (( accepted_any && ! DRY_RUN && ! CREDIT_ONLY && ! SAVED )); then
     LIVE=$("${G[@]}" rev-parse refs/batch/main)
     # (.github/publisher-lanes on main: the publisher lands it, lane_land below; read at every attempt, so a landing that
     # waited through the switch never pushes after it; a push of its own tried before and found on main now is landed)
-    if [[ -n ${C:-} ]] && "${G[@]}" merge-base --is-ancestor "$C" "$LIVE" 2>/dev/null; then MERGED=$C; break; fi
+    if batch_took_late "$LIVE"; then break; fi   # (its record is read below)
     plo=0; publisher_lanes_on "$LIVE" || plo=$?
     if (( plo == 0 )); then LANES_USE=1; break; fi
     # (round 10: a switch this job cannot read after it started under use: never pushed on it; left open)
@@ -1363,6 +1377,7 @@ if (( accepted_any && ! DRY_RUN && ! CREDIT_ONLY && ! SAVED )); then
     rr=0; reserve_before_push "$WS" "$LIVE" "batch:$PR" "$BC/land.paths" || rr=$?
     if (( rr == 1 )); then RESERVE_HELD=1; log "#$PR: a path is reserved by the site for a receipt checked and waiting to land: not pushed, left open"; break; fi
     if (( rr == 2 )); then sleep $(( 5 + 5 * (try % 4) )); continue; fi
+    batch_tried || { log "#$PR: the push could not be noted: not pushed"; sleep 5; continue; }
     if out=$(timeout -k 5 "$merger_push_s" "${G[@]}" "${auth[@]}" push -q origin "$C:refs/heads/main" 2>&1); then MERGED=$C; break; fi
     if [[ $(git_read timeout 15 "${G[@]}" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; then MERGED=$C; break; fi
     log "push $try refused: $(printf '%s' "$out" | grep -E 'rejected|error|remote:' | head -2 | tr '\n' ' ' | cut -c1-200)"
@@ -1380,6 +1395,15 @@ if (( accepted_any && ! DRY_RUN && ! CREDIT_ONLY && ! SAVED )); then
   fi
   break
   done
+  # A push whose answer was lost, on main after all: what it landed is what is credited and reported, whatever was planned
+  # or seen since (its files as landed "from another pull request", the head moved).
+  # (looked for first on the main read last: found there, no further answer of GitHub's is needed)
+  if [[ -z $MERGED ]] && (( ${#TRIED[@]} )) &&
+     { batch_took_late "$("${G[@]}" rev-parse -q --verify refs/batch/main 2>/dev/null)" || late_look "$TRIED_ON" "${out:-}" batch_took_late; }; then
+    source "$BC/tried.$LATE" || die "#$PR: its push ${TRIED[$LATE]:0:12} is on main, but its record is lost: the credit sweep pays it"
+    MERGED=${TRIED[$LATE]}; HEAD_MOVED=0; NOTHING_LEFT=0; RESERVE_HELD=0
+    log "#$PR: a push tried before (${MERGED:0:12}) is on main: its answer was lost"
+  fi
   # Not merged for a reason outside the files (GitHub unreadable, push refused): left open for a retry.
   [[ -n $MERGED || $HEAD_MOVED == 1 || $NOTHING_LEFT == 1 ]] || PUSH_FAILED=1
   [[ -z $MERGED || -z ${BATCH_PUSH_STAMP:-} ]] || date +%s > "$BATCH_PUSH_STAMP"

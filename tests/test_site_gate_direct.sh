@@ -134,7 +134,7 @@ worker() (
   err_wait=0; adm_grace=0; min_queued=1; low_since=0; idle_exit=0
   list_at=$(date +%s); list_every=30; list_checked=$list_at; SITE_OPEN_QUEUE=$fx/list
   why=time
-  log() { :; }; ax_back() { :; }; ax_claim() { :; }
+  log() { :; }; ax_back() { :; }; ax_behind() { :; }; ax_claim() { :; }
   publisher_store_secret() { echo store >> "$fx/pre.calls"; [[ ${TEST_STORE:-1} == 1 ]]; }
   lane_cli() { echo admission >> "$fx/pre.calls"; echo "${TEST_ADMISSION:-open}"; }
   source "$fx/pre.sh"

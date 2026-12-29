@@ -24,41 +24,25 @@ lemma sum_piFinset_cons {α M : Type*} [DecidableEq α] [AddCommMonoid M] (s : F
     ∑ x ∈ (Fintype.piFinset fun _ : Fin (L + 1) => s).filter P, F x =
       ∑ v ∈ s, ∑ y ∈ (Fintype.piFinset fun _ : Fin L => s).filter (fun y => P (Fin.cons v y)),
         F (Fin.cons v y) := by
-  rw [← Finset.sum_fiberwise_of_maps_to (g := fun x : Fin (L + 1) → α => x 0) (t := s)
-    (fun x hx => by
-      simp only [Finset.mem_filter, Fintype.mem_piFinset] at hx
-      exact hx.1 0)]
-  refine Finset.sum_congr rfl (fun v hv => ?_)
+  simp_rw [Finset.sum_filter]
+  rw [← Finset.sum_product']
   symm
-  apply Finset.sum_nbij' (fun y => (Fin.cons v y : Fin (L + 1) → α)) (fun x => Fin.tail x)
-  · intro y hy
-    simp only [Finset.mem_filter, Fintype.mem_piFinset] at hy ⊢
-    refine ⟨⟨fun i => ?_, hy.2⟩, by simp⟩
-    refine Fin.cases ?_ (fun j => ?_) i
-    · simpa using hv
-    · simpa using hy.1 j
-  · intro x hx
-    simp only [Finset.mem_filter, Fintype.mem_piFinset] at hx ⊢
-    obtain ⟨⟨hmem, hp⟩, h0⟩ := hx
-    refine ⟨fun i => hmem i.succ, ?_⟩
-    rw [← h0, Fin.cons_self_tail]
-    exact hp
-  · intro y _
-    simp
-  · intro x hx
-    simp only [Finset.mem_filter] at hx
-    show Fin.cons v (Fin.tail x) = x
-    rw [← hx.2, Fin.cons_self_tail]
-  · intro y _
-    rfl
+  apply Finset.sum_nbij' (fun p : α × (Fin L → α) => (Fin.cons p.1 p.2 : Fin (L+1) → α))
+    (fun x => (x 0,Fin.tail x))
+  · rintro ⟨a,f⟩ h
+    simpa [Fin.forall_fin_succ] using h
+  · intro x h
+    simp only [Fintype.mem_piFinset] at h
+    exact Finset.mem_product.mpr ⟨h 0,Fintype.mem_piFinset.mpr (fun i => h i.succ)⟩
+  · rintro ⟨a,f⟩ h; simp
+  · intro x _; simp
+  · intro p _; rfl
 
 lemma chain_cons' {α : Type*} (R : α → α → Prop) {L : ℕ} (v : α) (y : Fin (L + 1) → α) :
     (∀ i : Fin (L + 1), R ((Fin.cons v y : Fin (L + 2) → α) i.castSucc)
       ((Fin.cons v y : Fin (L + 2) → α) i.succ)) ↔
       R v (y 0) ∧ ∀ i : Fin L, R (y i.castSucc) (y i.succ) := by
-  rw [Fin.forall_fin_succ]
-  simp only [Fin.castSucc_zero, Fin.cons_zero, Fin.succ_zero_eq_one, Fin.cons_one,
-    Fin.castSucc_succ, Fin.cons_succ]
+  simp [Fin.forall_fin_succ]
 
 lemma prod_cons {α M : Type*} [CommMonoid M] (f : α → M) {L : ℕ} (v : α) (y : Fin L → α) :
     ∏ i, f ((Fin.cons v y : Fin (L + 1) → α) i) = f v * ∏ i, f (y i) := by
@@ -72,11 +56,6 @@ lemma wsum_from {α M : Type*} [DecidableEq α] [CommSemiring M] (s : Finset α)
         ((Fin.cons v y : Fin (L + 1) → α) i.succ)), ∏ i, f (y i) = wch s R f L v
   | 0, v => by
     rw [wch]
-    have hu : (Fintype.piFinset fun _ : Fin 0 => s) = {Fin.elim0} := by
-      ext g
-      simp only [Fintype.mem_piFinset, Finset.mem_singleton]
-      exact ⟨fun _ => funext fun i => i.elim0, fun _ i => i.elim0⟩
-    rw [hu, Finset.filter_singleton]
     simp
   | L + 1, v => by
     conv_rhs => rw [wch, Finset.sum_filter]
@@ -85,17 +64,8 @@ lemma wsum_from {α M : Type*} [DecidableEq α] [CommSemiring M] (s : Finset α)
     rw [Finset.filter_congr (fun z _ => chain_cons' R v (Fin.cons w z))]
     simp only [Fin.cons_zero]
     rw [Finset.sum_congr rfl (fun z _ => prod_cons f w z)]
-    by_cases hw : R v w
-    · rw [if_pos hw, ← wsum_from s R f L w, Finset.mul_sum]
-      refine Finset.sum_congr ?_ (fun z _ => rfl)
-      ext z
-      simp only [Finset.mem_filter, hw, true_and]
-    · rw [if_neg hw]
-      exact Finset.sum_eq_zero (fun z hz => by
-        simp only [Finset.mem_filter] at hz
-        exact absurd hz.2.1 hw)
+    by_cases hw : R v w <;> simp [hw,← wsum_from s R f L w,Finset.mul_sum]
 
-/-- Weighted arrays with R between consecutive entries, through wch. -/
 theorem wsum_chain {α M : Type*} [DecidableEq α] [CommSemiring M] (s : Finset α)
     (R : α → α → Prop) [DecidableRel R] (f : α → M) (L : ℕ) :
     ∑ x ∈ (Fintype.piFinset fun _ : Fin (L + 1) => s).filter
@@ -107,7 +77,8 @@ theorem wsum_chain {α M : Type*} [DecidableEq α] [CommSemiring M] (s : Finset 
 
 /-! ### Classes: zero, positive, negative -/
 
-/-- The class of an integer: 0 for zero, 1 for positive, 2 for negative. -/
+/-! ### Counts as coefficients -/
+
 def cls (v : ℤ) : Fin 3 := if v = 0 then 0 else if 0 < v then 1 else 2
 
 lemma cls_eq_zero (v : ℤ) : cls v = 0 ↔ v = 0 := by
@@ -450,249 +421,7 @@ section Levels
 
 variable {M : Type*} [CommSemiring M] (G : Fin 3 → M)
 
-lemma om1_0 : Om Rc G 1 0 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 0)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 0 0 by decide), if_pos (show Rc 0 1 by decide),
-    if_pos (show Rc 0 2 by decide)]
-  simp only [om_zero]
-  ring
-
-lemma om1_1 : Om Rc G 1 1 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 1 0 by decide),
-    if_neg (show ¬ Rc 1 1 by decide), if_pos (show Rc 1 2 by decide)]
-  simp only [om_zero]
-  ring
-
-lemma om1_2 : Om Rc G 1 2 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 2 0 by decide), if_pos (show Rc 2 1 by decide),
-    if_neg (show ¬ Rc 2 2 by decide)]
-  simp only [om_zero]
-  ring
-
-lemma om2_0 : Om Rc G 2 0 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 2)
-    + ((2 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 1)
-    + ((2 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 1)
-    + ((2 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 0 0 by decide), if_pos (show Rc 0 1 by decide),
-    if_pos (show Rc 0 2 by decide)]
-  simp only [om1_0, om1_1, om1_2]
-  ring
-
-lemma om2_1 : Om Rc G 2 1 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 2)
-    + ((2 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 1 0 by decide),
-    if_neg (show ¬ Rc 1 1 by decide), if_pos (show Rc 1 2 by decide)]
-  simp only [om1_0, om1_2]
-  ring
-
-lemma om2_2 : Om Rc G 2 2 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 2)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 1)
-    + ((2 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 2 0 by decide), if_pos (show Rc 2 1 by decide),
-    if_neg (show ¬ Rc 2 2 by decide)]
-  simp only [om1_0, om1_1]
-  ring
-
-lemma om3_0 : Om Rc G 3 0 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 3)
-    + ((3 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 2)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 1)
-    + ((3 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 2)
-    + ((6 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 0)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 0 0 by decide), if_pos (show Rc 0 1 by decide),
-    if_pos (show Rc 0 2 by decide)]
-  simp only [om2_0, om2_1, om2_2]
-  ring
-
-lemma om3_1 : Om Rc G 3 1 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 3)
-    + ((3 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 2)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 1)
-    + ((2 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 2)
-    + ((4 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 1 0 by decide),
-    if_neg (show ¬ Rc 1 1 by decide), if_pos (show Rc 1 2 by decide)]
-  simp only [om2_0, om2_2]
-  ring
-
-lemma om3_2 : Om Rc G 3 2 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 3)
-    + ((2 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 2)
-    + ((3 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 2)
-    + ((4 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 2 0 by decide), if_pos (show Rc 2 1 by decide),
-    if_neg (show ¬ Rc 2 2 by decide)]
-  simp only [om2_0, om2_1]
-  ring
-
-lemma om4_0 : Om Rc G 4 0 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 4)
-    + ((4 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 3)
-    + ((3 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 2)
-    + ((4 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 3)
-    + ((12 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 2)
-    + ((6 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 1)
-    + ((3 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 2)
-    + ((6 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 1)
-    + ((2 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 2 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 0 0 by decide), if_pos (show Rc 0 1 by decide),
-    if_pos (show Rc 0 2 by decide)]
-  simp only [om3_0, om3_1, om3_2]
-  ring
-
-lemma om4_1 : Om Rc G 4 1 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 4)
-    + ((4 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 3)
-    + ((3 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 2)
-    + ((3 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 3)
-    + ((9 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 2)
-    + ((5 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 2)
-    + ((2 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 2 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 1 0 by decide),
-    if_neg (show ¬ Rc 1 1 by decide), if_pos (show Rc 1 2 by decide)]
-  simp only [om3_0, om3_2]
-  ring
-
-lemma om4_2 : Om Rc G 4 2 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 4)
-    + ((3 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 3)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 2)
-    + ((4 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 3)
-    + ((9 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 2)
-    + ((2 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 1)
-    + ((3 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 2)
-    + ((5 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 2 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 2 0 by decide), if_pos (show Rc 2 1 by decide),
-    if_neg (show ¬ Rc 2 2 by decide)]
-  simp only [om3_0, om3_1]
-  ring
-
-lemma om5_0 : Om Rc G 5 0 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 5)
-    + ((5 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 4)
-    + ((6 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 3)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 3 * G 0 ^ 2)
-    + ((5 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 4)
-    + ((20 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 3)
-    + ((18 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 2)
-    + ((2 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 3 * G 0 ^ 1)
-    + ((6 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 3)
-    + ((18 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 2)
-    + ((12 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 2 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 3 * G 0 ^ 0)
-    + ((1 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 0 * G 0 ^ 2)
-    + ((2 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 2 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 0 0 by decide), if_pos (show Rc 0 1 by decide),
-    if_pos (show Rc 0 2 by decide)]
-  simp only [om4_0, om4_1, om4_2]
-  ring
-
-lemma om5_1 : Om Rc G 5 1 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 5)
-    + ((5 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 4)
-    + ((6 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 3)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 3 * G 0 ^ 2)
-    + ((4 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 4)
-    + ((16 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 3)
-    + ((15 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 2)
-    + ((2 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 3 * G 0 ^ 1)
-    + ((3 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 3)
-    + ((9 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 2)
-    + ((7 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 2 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 3 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 1 0 by decide),
-    if_neg (show ¬ Rc 1 1 by decide), if_pos (show Rc 1 2 by decide)]
-  simp only [om4_0, om4_2]
-  ring
-
-lemma om5_2 : Om Rc G 5 2 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 5)
-    + ((4 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 4)
-    + ((3 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 3)
-    + ((5 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 4)
-    + ((16 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 3)
-    + ((9 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 2)
-    + ((6 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 3)
-    + ((15 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 2)
-    + ((7 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 2 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 0 * G 0 ^ 2)
-    + ((2 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 1 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 2 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 2 0 by decide), if_pos (show Rc 2 1 by decide),
-    if_neg (show ¬ Rc 2 2 by decide)]
-  simp only [om4_0, om4_1]
-  ring
-
-lemma om6_0 : Om Rc G 6 0 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 6)
-    + ((6 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 5)
-    + ((10 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 4)
-    + ((4 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 3 * G 0 ^ 3)
-    + ((6 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 5)
-    + ((30 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 4)
-    + ((40 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 3)
-    + ((12 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 3 * G 0 ^ 2)
-    + ((10 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 4)
-    + ((40 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 3)
-    + ((42 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 2 * G 0 ^ 2)
-    + ((10 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 3 * G 0 ^ 1)
-    + ((4 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 0 * G 0 ^ 3)
-    + ((12 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 1 * G 0 ^ 2)
-    + ((10 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 2 * G 0 ^ 1)
-    + ((2 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 3 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 0 0 by decide), if_pos (show Rc 0 1 by decide),
-    if_pos (show Rc 0 2 by decide)]
-  simp only [om5_0, om5_1, om5_2]
-  ring
-
-lemma om6_1 : Om Rc G 6 1 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 6)
-    + ((6 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 5)
-    + ((10 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 4)
-    + ((4 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 3 * G 0 ^ 3)
-    + ((5 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 5)
-    + ((25 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 4)
-    + ((34 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 3)
-    + ((11 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 3 * G 0 ^ 2)
-    + ((6 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 4)
-    + ((24 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 3)
-    + ((27 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 2 * G 0 ^ 2)
-    + ((8 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 3 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 0 * G 0 ^ 3)
-    + ((3 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 1 * G 0 ^ 2)
-    + ((3 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 2 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 3 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 1 0 by decide),
-    if_neg (show ¬ Rc 1 1 by decide), if_pos (show Rc 1 2 by decide)]
-  simp only [om5_0, om5_2]
-  ring
-
-lemma om6_2 : Om Rc G 6 2 = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 6)
-    + ((5 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 5)
-    + ((6 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 4)
-    + ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 3 * G 0 ^ 3)
-    + ((6 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 0 * G 0 ^ 5)
-    + ((25 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 1 * G 0 ^ 4)
-    + ((24 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 2 * G 0 ^ 3)
-    + ((3 : ℕ) : M) * (G 1 ^ 1 * G 2 ^ 3 * G 0 ^ 2)
-    + ((10 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 0 * G 0 ^ 4)
-    + ((34 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 1 * G 0 ^ 3)
-    + ((27 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 2 * G 0 ^ 2)
-    + ((3 : ℕ) : M) * (G 1 ^ 2 * G 2 ^ 3 * G 0 ^ 1)
-    + ((4 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 0 * G 0 ^ 3)
-    + ((11 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 1 * G 0 ^ 2)
-    + ((8 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 2 * G 0 ^ 1)
-    + ((1 : ℕ) : M) * (G 1 ^ 3 * G 2 ^ 3 * G 0 ^ 0) := by
-  rw [Om, Fin.sum_univ_three, if_pos (show Rc 2 0 by decide), if_pos (show Rc 2 1 by decide),
-    if_neg (show ¬ Rc 2 2 by decide)]
-  simp only [om5_0, om5_1]
-  ring
-
+set_option maxHeartbeats 1400000 in
 lemma pattern : ∑ c : Fin 3, G c * Om Rc G 6 c = ((1 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 0 * G 0 ^ 7)
     + ((7 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 1 * G 0 ^ 6)
     + ((15 : ℕ) : M) * (G 1 ^ 0 * G 2 ^ 2 * G 0 ^ 5)
@@ -717,263 +446,53 @@ lemma pattern : ∑ c : Fin 3, G c * Om Rc G 6 c = ((1 : ℕ) : M) * (G 1 ^ 0 * 
     + ((3 : ℕ) : M) * (G 1 ^ 4 * G 2 ^ 1 * G 0 ^ 2)
     + ((3 : ℕ) : M) * (G 1 ^ 4 * G 2 ^ 2 * G 0 ^ 1)
     + ((1 : ℕ) : M) * (G 1 ^ 4 * G 2 ^ 3 * G 0 ^ 0) := by
-  simp only [Fin.sum_univ_three, om6_0, om6_1, om6_2]
+  simp (disch := decide) only [Om,Fin.sum_univ_three,if_pos,if_neg]
   ring
 
 end Levels
 
-lemma M_1_1 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 1 1 n : ℚ) = (n : ℚ) := by
-  rw [Mc_closed 1 1 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_1_2 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 1 2 n : ℚ) = 1 / 2 * (n : ℚ) ^ 2 - 1 / 2 * (n : ℚ) := by
-  rw [Mc_closed 1 2 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_1_3 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 1 3 n : ℚ) = 1 / 6 * (n : ℚ) ^ 3 - 1 / 2 * (n : ℚ) ^ 2 + 1 / 3 * (n : ℚ) := by
-  rw [Mc_closed 1 3 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_1_4 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 1 4 n : ℚ) = 1 / 24 * (n : ℚ) ^ 4 - 1 / 4 * (n : ℚ) ^ 3 + 11 / 24 * (n : ℚ) ^ 2
-      - 1 / 4 * (n : ℚ) := by
-  rw [Mc_closed 1 4 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_2_1 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 2 1 n : ℚ) = 1 / 2 * (n : ℚ) ^ 2 - 1 / 2 * (n : ℚ) := by
-  rw [Mc_closed 2 1 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_2_2 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 2 2 n : ℚ) = 2 / 3 * (n : ℚ) ^ 3 + 1 / 3 * (n : ℚ) := by
-  rw [Mc_closed 2 2 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_2_3 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 2 3 n : ℚ) = 11 / 24 * (n : ℚ) ^ 4 - 1 / 4 * (n : ℚ) ^ 3 + 1 / 24 * (n : ℚ) ^ 2
-      - 1 / 4 * (n : ℚ) := by
-  rw [Mc_closed 2 3 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_2_4 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 2 4 n : ℚ) = 13 / 60 * (n : ℚ) ^ 5 - 5 / 12 * (n : ℚ) ^ 4 + 1 / 12 * (n : ℚ) ^ 3
-      - 1 / 12 * (n : ℚ) ^ 2 + 1 / 5 * (n : ℚ) := by
-  rw [Mc_closed 2 4 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_3_1 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 3 1 n : ℚ) = 1 / 6 * (n : ℚ) ^ 3 - 1 / 2 * (n : ℚ) ^ 2 + 1 / 3 * (n : ℚ) := by
-  rw [Mc_closed 3 1 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_3_2 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 3 2 n : ℚ) = 11 / 24 * (n : ℚ) ^ 4 - 1 / 4 * (n : ℚ) ^ 3 + 1 / 24 * (n : ℚ) ^ 2
-      - 1 / 4 * (n : ℚ) := by
-  rw [Mc_closed 3 2 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_3_3 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 3 3 n : ℚ) = 11 / 20 * (n : ℚ) ^ 5 + 1 / 4 * (n : ℚ) ^ 3 + 1 / 5 * (n : ℚ) := by
-  rw [Mc_closed 3 3 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_3_4 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 3 4 n : ℚ) = 151 / 360 * (n : ℚ) ^ 6 - 1 / 6 * (n : ℚ) ^ 5 + 5 / 72 * (n : ℚ) ^ 4
-      - 1 / 6 * (n : ℚ) ^ 3 + 1 / 90 * (n : ℚ) ^ 2 - 1 / 6 * (n : ℚ) := by
-  rw [Mc_closed 3 4 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_4_1 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 4 1 n : ℚ) = 1 / 24 * (n : ℚ) ^ 4 - 1 / 4 * (n : ℚ) ^ 3 + 11 / 24 * (n : ℚ) ^ 2
-      - 1 / 4 * (n : ℚ) := by
-  rw [Mc_closed 4 1 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_4_2 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 4 2 n : ℚ) = 13 / 60 * (n : ℚ) ^ 5 - 5 / 12 * (n : ℚ) ^ 4 + 1 / 12 * (n : ℚ) ^ 3
-      - 1 / 12 * (n : ℚ) ^ 2 + 1 / 5 * (n : ℚ) := by
-  rw [Mc_closed 4 2 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_4_3 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 4 3 n : ℚ) = 151 / 360 * (n : ℚ) ^ 6 - 1 / 6 * (n : ℚ) ^ 5 + 5 / 72 * (n : ℚ) ^ 4
-      - 1 / 6 * (n : ℚ) ^ 3 + 1 / 90 * (n : ℚ) ^ 2 - 1 / 6 * (n : ℚ) := by
-  rw [Mc_closed 4 3 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-/-- Hardin's polynomial, for n ≥ 1. -/
 theorem poly (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = 151 / 180 * (n : ℚ) ^ 6 + 163 / 15 * (n : ℚ) ^ 5
     + 377 / 9 * (n : ℚ) ^ 4 + 395 / 6 * (n : ℚ) ^ 3 + 7429 / 180 * (n : ℚ) ^ 2 + 93 / 10 * (n : ℚ)
     + 1 := by
   have h := a_coeff n
   rw [pattern (Gn n)] at h
   simp only [map_add, coeff_natCast_mul] at h
-  rw [coeff_mono 0 0 7 (6 + 1) n (by norm_num), coeff_mono 0 1 6 (6 + 1) n (by norm_num),
-    coeff_mono 0 2 5 (6 + 1) n (by norm_num), coeff_mono 0 3 4 (6 + 1) n (by norm_num),
-    coeff_mono 0 4 3 (6 + 1) n (by norm_num), coeff_mono 1 0 6 (6 + 1) n (by norm_num),
-    coeff_mono 1 1 5 (6 + 1) n (by norm_num), coeff_mono 1 2 4 (6 + 1) n (by norm_num),
-    coeff_mono 1 3 3 (6 + 1) n (by norm_num), coeff_mono 1 4 2 (6 + 1) n (by norm_num),
-    coeff_mono 2 0 5 (6 + 1) n (by norm_num), coeff_mono 2 1 4 (6 + 1) n (by norm_num),
-    coeff_mono 2 2 3 (6 + 1) n (by norm_num), coeff_mono 2 3 2 (6 + 1) n (by norm_num),
-    coeff_mono 2 4 1 (6 + 1) n (by norm_num), coeff_mono 3 0 4 (6 + 1) n (by norm_num),
-    coeff_mono 3 1 3 (6 + 1) n (by norm_num), coeff_mono 3 2 2 (6 + 1) n (by norm_num),
-    coeff_mono 3 3 1 (6 + 1) n (by norm_num), coeff_mono 3 4 0 (6 + 1) n (by norm_num),
-    coeff_mono 4 0 3 (6 + 1) n (by norm_num), coeff_mono 4 1 2 (6 + 1) n (by norm_num),
-    coeff_mono 4 2 1 (6 + 1) n (by norm_num), coeff_mono 4 3 0 (6 + 1) n (by norm_num)] at h
-  rw [Mc_zero_zero n, Mc_zero_left 1 n (by norm_num) hn,
-    Mc_zero_left 2 n (by norm_num) hn, Mc_zero_left 3 n (by norm_num) hn,
-    Mc_zero_left 4 n (by norm_num) hn, Mc_zero_right 1 n (by norm_num),
-    Mc_zero_right 2 n (by norm_num), Mc_zero_right 3 n (by norm_num),
-    Mc_zero_right 4 n (by norm_num)] at h
+  simp (disch := omega) only [coeff_mono, Mc_zero_zero, Mc_zero_left, Mc_zero_right] at h
   have hq : (a n : ℚ) = ((a n : ℤ) : ℚ) := by norm_cast
   rw [hq, h]
   push_cast
-  rw [M_1_1 n hn, M_1_2 n hn, M_1_3 n hn, M_1_4 n hn, M_2_1 n hn, M_2_2 n hn, M_2_3 n hn,
-    M_2_4 n hn, M_3_1 n hn, M_3_2 n hn, M_3_3 n hn, M_3_4 n hn, M_4_1 n hn, M_4_2 n hn, M_4_3 n hn]
+  simp (disch := omega) only [Mc_closed, Finset.sum_range_succ, Finset.sum_range_zero,
+    zero_add, choose_div, Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
+  push_cast
   ring
 
-lemma val (n v : ℕ) (hn : 1 ≤ n) (h : 151 / 180 * (n : ℚ) ^ 6 + 163 / 15 * (n : ℚ) ^ 5
-    + 377 / 9 * (n : ℚ) ^ 4 + 395 / 6 * (n : ℚ) ^ 3 + 7429 / 180 * (n : ℚ) ^ 2 + 93 / 10 * (n : ℚ)
-    + 1 = v) : a n = v := by
-  have e := poly n hn
-  rw [h] at e
-  exact_mod_cast e
-
-/-- The values a(1..7). -/
-theorem small : a 1 = 171 ∧ a 2 = 1783 ∧ a 3 = 8823 ∧ a 4 = 30199 ∧ a 5 = 82555 ∧ a 6 = 193689 ∧
-    a 7 = 406575 :=
-  ⟨val 1 171 (by norm_num) (by norm_num), val 2 1783 (by norm_num) (by norm_num),
-    val 3 8823 (by norm_num) (by norm_num), val 4 30199 (by norm_num) (by norm_num),
-    val 5 82555 (by norm_num) (by norm_num), val 6 193689 (by norm_num) (by norm_num),
-    val 7 406575 (by norm_num) (by norm_num)⟩
-
-/-- Barker's recurrence, for n > 7. -/
 theorem recurrence (n : ℕ) (hn : 7 < n) :
     (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 8 := ⟨n - 8, by omega⟩
-  simp only [show q + 8 - 1 = q + 7 by omega, show q + 8 - 2 = q + 6 by omega, show q + 8 - 3 = q
-    + 5 by omega, show q + 8 - 4 = q + 4 by omega, show q + 8 - 5 = q + 3 by omega, show q + 8
-    - 6 = q + 2 by omega, show q + 8 - 7 = q + 1 by omega]
-  apply Int.cast_injective (α := ℚ)
-  push_cast
-  rw [poly (q + 8) (by omega), poly (q + 7) (by omega), poly (q + 6) (by omega),
-    poly (q + 5) (by omega), poly (q + 4) (by omega), poly (q + 3) (by omega),
-    poly (q + 2) (by omega), poly (q + 1) (by omega)]
-  push_cast
+  qify
+  simp (disch := omega) only [poly,Nat.cast_sub,Nat.cast_ofNat]
   ring
 
-/-- Barker's g.f., as A(x) (1 - x)^7 = N(x) in Z[[x]]. -/
+set_option maxHeartbeats 1200000 in
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 7 =
     X * (171 + 586 * X - 67 * X ^ 2 - 104 * X ^ 3 + 25 * X ^ 4 - 8 * X ^ 5 + X ^ 6) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 7 =
-      A - C 7 * (A * X ^ 1) + C 21 * (A * X ^ 2) - C 35 * (A * X ^ 3) + C 35 * (A * X ^ 4)
-        - C 21 * (A * X ^ 5) + C 7 * (A * X ^ 6) - A * X ^ 7 := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (171 + 586 * X - 67 * X ^ 2 - 104 * X ^ 3 + 25 * X ^ 4 - 8 * X ^ 5 + X ^ 6) : ℤ⟦X⟧) =
-      X ^ 1 * C 171 + X ^ 2 * C 586 - X ^ 3 * C 67 - X ^ 4 * C 104 + X ^ 5 * C 25 - X ^ 6 * C 8
-        + X ^ 7 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
+  have hp := poly
+  have hr := recurrence
+  generalize a = f at hp hr ⊢
+  ring_nf
   ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := small
-  rcases Nat.lt_or_ge n 8 with hn | hn
-  · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 8 := ⟨n - 8, by omega⟩
-    have h := recurrence (q + 8) (by omega)
-    simp only [show q + 8 - 1 = q + 7 by omega, show q + 8 - 2 = q + 6 by omega, show q + 8
-      - 3 = q + 5 by omega, show q + 8 - 4 = q + 4 by omega, show q + 8 - 5 = q + 3 by omega,
-      show q + 8 - 6 = q + 2 by omega, show q + 8 - 7 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 8 = 0 by omega, show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega,
-      show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q
-      + 2 = 0 by omega, show ¬ q + 1 = 0 by omega, show 1 ≤ q + 8 by omega, show 2 ≤ q
-      + 8 by omega, show 3 ≤ q + 8 by omega, show 4 ≤ q + 8 by omega, show 5 ≤ q + 8 by omega,
-      show 6 ≤ q + 8 by omega, show 7 ≤ q + 8 by omega, show ¬ q + 8 = 1 by omega, show ¬ q
-      + 8 = 2 by omega, show ¬ q + 8 = 3 by omega, show ¬ q + 8 = 4 by omega, show ¬ q
-      + 8 = 5 by omega, show ¬ q + 8 = 6 by omega, show ¬ q + 8 = 7 by omega, if_true, if_false]
-    rw [h]
-    ring
-
-/-- Controls: the entry's terms a(1..26). -/
-theorem controls : a 1 = 171 ∧ a 2 = 1783 ∧ a 3 = 8823 ∧ a 4 = 30199 ∧ a 5 = 82555 ∧
-    a 6 = 193689 ∧ a 7 = 406575 ∧ a 8 = 783989 ∧ a 9 = 1413739 ∧ a 10 = 2414499 ∧ a 11 = 3942247 ∧
-    a 12 = 6197307 ∧ a 13 = 9431995 ∧ a 14 = 13958869 ∧ a 15 = 20159583 ∧ a 16 = 28494345 ∧
-    a 17 = 39511979 ∧ a 18 = 53860591 ∧ a 19 = 72298839 ∧ a 20 = 95707807 ∧ a 21 = 125103483 ∧
-    a 22 = 161649841 ∧ a 23 = 206672527 ∧ a 24 = 261673149 ∧ a 25 = 328344171 ∧ a 26 = 408584411 :=
-  ⟨val 1 171 (by norm_num) (by norm_num), val 2 1783 (by norm_num) (by norm_num),
-    val 3 8823 (by norm_num) (by norm_num), val 4 30199 (by norm_num) (by norm_num),
-    val 5 82555 (by norm_num) (by norm_num), val 6 193689 (by norm_num) (by norm_num),
-    val 7 406575 (by norm_num) (by norm_num), val 8 783989 (by norm_num) (by norm_num),
-    val 9 1413739 (by norm_num) (by norm_num), val 10 2414499 (by norm_num) (by norm_num),
-    val 11 3942247 (by norm_num) (by norm_num), val 12 6197307 (by norm_num) (by norm_num),
-    val 13 9431995 (by norm_num) (by norm_num), val 14 13958869 (by norm_num) (by norm_num),
-    val 15 20159583 (by norm_num) (by norm_num), val 16 28494345 (by norm_num) (by norm_num),
-    val 17 39511979 (by norm_num) (by norm_num), val 18 53860591 (by norm_num) (by norm_num),
-    val 19 72298839 (by norm_num) (by norm_num), val 20 95707807 (by norm_num) (by norm_num),
-    val 21 125103483 (by norm_num) (by norm_num), val 22 161649841 (by norm_num) (by norm_num),
-    val 23 206672527 (by norm_num) (by norm_num), val 24 261673149 (by norm_num) (by norm_num),
-    val 25 328344171 (by norm_num) (by norm_num), val 26 408584411 (by norm_num) (by norm_num)⟩
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 7 =
-      X * (171 + 586 * X - 67 * X ^ 2 - 104 * X ^ 3 + 25 * X ^ 4 - 8 * X ^ 5 + X ^ 6) ∧
-    (∀ n : ℕ, 7 < n →
-      (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7)) :=
-  ⟨gf, recurrence⟩
+  simp only [map_add,map_sub,← map_ofNat C,coeff_mul_C,coeff_mul_X_pow',
+      coeff_X_pow,coeff_X,coeff_mk]
+  rcases Nat.lt_or_ge n 8 with hn|hn
+  · interval_cases n <;> simp <;> qify <;>
+      simp (disch := decide) only [hp] <;> norm_num
+  · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simp (disch := omega) only [if_pos,if_neg,coeff_succ_mul_X,coeff_mk]
+    have h := hr (m+8) (by omega)
+    rw [show m+8-1=m+7 by omega] at h
+    linear_combination h
 
 end OMA.S_oeis_a199902
 
+open OMA.S_oeis_a199902 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a199902.main :=
-  OMA.S_oeis_a199902.conjecture
+  ⟨gf, recurrence⟩

@@ -210,6 +210,13 @@ export async function buildBrief(id: string): Promise<string | null> {
     return L.join("\n");
   }
 
+  if (found && "unregistered" in found && found.unregistered) {
+    hr("STATUS: NOT ON THE DESK");
+    L.push(found.unregistered.text);
+    L.push("Do not start on it: pick another problem (tools/oma.sh next).");
+    return L.join("\n");
+  }
+
   const stop = handoutStop(id);
   const reported = (stopOfStatement(stop) || (!step && !stop)) && await reportedElsewhere(id);
   // (an unread statement can be chosen: the brief says so and goes on as usual, unless a solution was reported)

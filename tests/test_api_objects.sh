@@ -458,6 +458,56 @@ git -C "$ws/base_2" --no-lazy-fetch rev-list "$three" > /dev/null || die "stoppe
 restart; echo 1 > "$fixture/refuse.whole"; echo wrongtree > "$fixture/say"; lead 1 "2 3" || die "main from Git after REST: the group did not land"
 landed "$three" 1 2 3; clean; grep -q ' main=rest' "$fixture/gm.err" && die "main did not come from Git" || :
 
+# .github/merger-git-ahead: Git answers, but main moves and one more request comes after the read before the turn (too few
+# for its second read). While on, both are read before the turn, and nothing but the live refs is left to the lock.
+rm -f "$fixture"/refuse.*
+git_ahead_file() { echo "use $(( $(date +%s) + 3600 ))" > "$ws/base/.github/merger-git-ahead"; }
+passes() { for _ in $(seq 400); do [[ -e $fixture/ticks ]] && (( $(grep -c "^$1 " "$fixture/ticks") >= $2 )) && return 0; sleep 0.1; done; return 1; }
+for on in 1 0; do
+  restart; rm -f "$fixture/ticks"; (( ! on )) || git_ahead_file
+  ( if (( on )); then passes gmgitaheadgot 1; else passes gmrefsgot 1; fi
+    origin update-ref refs/heads/main "$moved"; request 7 - ) & mover=$!
+  due=30 lead 1 "2 3" || die "git-ahead $on: the group did not land"; wait "$mover" || die "git-ahead $on: main did not move"
+  landed "$moved" 1 2 3 7; clean
+  if (( on )); then want="2 0|0 0|0 0"; else want="0 0|0 1|0 1"; fi
+  [[ "$(at gmgitaheadgot)|$(at gmghgot)|$(at gmthingot)" == "$want" ]] || die "git-ahead $on: read when: $(tr '\n' ' ' < "$fixture/ticks")"
+  [[ ! -s $fixture/rest.log && ! -e $ws/git-refused-at ]] || die "git-ahead $on: REST was asked while Git answers"
+done
+# Two heads read ahead and then replaced on GitHub, one of the first read (2) and one of a later one (7), do not land:
+# their requests go back, the others land.
+restart; rm -f "$fixture/ticks"; git_ahead_file
+( passes gmgitaheadgot 1; request 7 -; passes gmgitaheadgot 2; for old in 2 7; do origin update-ref "refs/pull/$old/head" "$(seed rev-parse pr9)"; done ) & mover=$!
+due=30 lead 1 "2 3" || die "git-ahead, replaced: the group did not land"; wait "$mover" || die "git-ahead, replaced: no second read"
+landed "$three" 1 3; clean
+for old in 2 7; do
+  git -C "$ws/base_2" --no-lazy-fetch cat-file -e "$(seed rev-parse "pr$old")^{commit}" || die "git-ahead, replaced: #$old was not read ahead"
+  [[ $(cat "$Q"/res/*."$old.$waiter") == DEFER* ]] || die "git-ahead, replaced: #$old was not sent back"
+  ! origin merge-base --is-ancestor "$(seed rev-parse "pr$old")" main || die "git-ahead: the old head of #$old landed"
+done
+# Git refuses it: noted once, not asked again before the turn, and the turn asks REST first. (Off by itself after that.)
+restart; rm -f "$fixture/ticks"; git_ahead_file; ( passes gmrefsgot 1; refuse ) & mover=$!
+due=44 lead 1 "2 3" 6 || die "git-ahead, refused: the group did not land"; wait "$mover"
+landed "$three" 1 2 3 6; clean; rm -f "$fixture"/refuse.*
+[[ $(at gmgitaheadfail) == "1 0" && $(at gmgitahead) == "1 0" && -e $ws/git-refused-at ]] || die "git-ahead, refused: $(tr '\n' ' ' < "$fixture/ticks")"
+git_ahead_is() { ( cd "$ws/work_2"; export GITHUB_WORKSPACE="$ws" OMA_WRITER_SPACING="${2:-1}"; source "$here/tools/thin_heads.sh"; THIN=${1:-1}; git_ahead_on && echo on || echo off ); }
+for what in "use $soon=on" "use $(( soon - 7200 ))=off" "use $soon x=off" "on=off" "use=off" "=off" "Use $soon=off" "off=off"; do
+  printf '%s\n' "${what%=*}" > "$ws/base/.github/merger-git-ahead"
+  [[ $(git_ahead_is) == "${what##*=}" ]] || die "git-ahead: '${what%=*}' is read as $(git_ahead_is)"
+done
+git_ahead_file; [[ $(git_ahead_is 0)$(git_ahead_is 1 0) == offoff ]] || die "git-ahead: on without thin heads, or without writer spacing"
+rm "$ws/base/.github/merger-git-ahead"; [[ $(git_ahead_is) == off ]] || die "git-ahead: on without its file"
+# When it reads, and that it ends before the turn it reads for: what is asked is what is not here, main first.
+( cd "$ws/work_2"; export GITHUB_WORKSPACE="$ws" OMA_WRITER_CLOCK="$fixture/clock"; G=git; source "$here/tools/thin_heads.sh"
+  git_ahead_on() { :; }; rest_first() { return "${refused:-1}"; }; gm_tick() { :; }; gm_count() { :; }; git() { [[ $3 != -e || $4 != b* ]]; }
+  mkdir -p "$fixture/q/req"; Q=$fixture/q; a=$(printf 'a%.0s' {1..40}); b=${a//a/b}
+  printf '7\t%s\n' "$a" > "$Q/req/here"; printf '8\t%s\n' "$b" > "$Q/req/late"; read_group() { REQS=(here late); }
+  date() { echo "$moment"; }; thin_paced_refs() { said+=" $moment:$1:$2:${group_refs[*]}:${REQS[*]}"; }
+  tries() { said=""; for moment in $(seq -60 2 24); do SECONDS=0; git_ahead; done; echo "$said"; }
+  writer_gap_remaining() { if [[ ${OMA_ORDINARY_GROUP_TURN:-} == 0 ]]; then echo $(( 26 - $1 )); else echo $(( -$1 )); fi; }
+  what=":git-ahead:refs/heads/main refs/pull/8/head:late"
+  echo 1 > "$fixture/clock"; got=$(tries); [[ $got == " -40:37$what -14:11$what 12:11$what" ]] || { echo "reads: $got" >&2; exit 1; }
+  echo 2 > "$fixture/clock"; got=$(refused=0 tries); [[ -z $got ]] || { echo "while Git refuses: $got" >&2; exit 1; } ) || die "git-ahead: when it reads"
+
 # Commits as GitHub's API describes them: signed ones, and one that is not what was asked for.
 python3 -I - "$here/tools" <<'PY'
 import sys; sys.path.insert(0, sys.argv[1])

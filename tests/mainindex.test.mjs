@@ -637,6 +637,18 @@ test("r8 P2: main_sync facts' review flags within a byte budget (MAIN_FLAGGED_MA
   assert.equal(JSON.stringify(over).length, MAIN_FLAGGED_MAX_BYTES + 1);
   assert.ok(over.at(-1).length <= 128);
   assert.equal(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: over } }).facts.flagged, null);
+  // the list of 28 Dec 2026 (7,812 ids, 112 KB) and one three times as long are kept whole; past the count: unknown
+  const real = ids(7812, 12), max = ids(MAIN_FLAGGED_MAX, 12);
+  assert.ok(MAIN_FLAGGED_MAX >= 3 * real.length);
+  for (const l of [real, max]) assert.deepEqual(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: l } }).facts.flagged, l);
+  assert.equal(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: ids(MAIN_FLAGGED_MAX + 1, 6) } }).facts.flagged, null);
+  // a call with flags at the budget stays under what the site reads (QUEUE_BODY_MAX)
+  const { QUEUE_BODY_MAX } = await import("../lib/submitcore.ts");
+  assert.ok(JSON.stringify({ ...base, action: "main_sync", oidc: "x".repeat(4000), facts: { landStop: false, rules, flagged: fit } }).length < QUEUE_BODY_MAX);
+  // tools/main_sync.py has the same two numbers
+  const { readFileSync } = await import("node:fs");
+  const py = readFileSync(new URL("../tools/main_sync.py", import.meta.url), "utf8");
+  assert.deepEqual([/^FLAGGED_MAX = (\d+)/m.exec(py)?.[1], /^FLAGGED_MAX_BYTES = (\d+)/m.exec(py)?.[1]].map(Number), [MAIN_FLAGGED_MAX, MAIN_FLAGGED_MAX_BYTES]);
   // recorded unknown (NULL), never a partial list
   const [s, db] = store();
   assert.equal(await s.mainSync(chunk({ commit: C1, syncId: sid(), facts: parseMainSync({ ...base, facts: { landStop: false, rules, flagged: big } }).facts }), T0), "ok");

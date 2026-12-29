@@ -1625,6 +1625,86 @@ failed_push_clock() {
   echo "group push: the next turn counts from this push's start, $(( stamp - start )) s earlier" >&2
 }
 
+# GitHub refuses about one group push in three with "fatal error in commit_refs", main unmoved, and takes the same write
+# moments later (28 Dec, 21:56-23:17Z); the group then waited a whole gap and was built again. .github/merger-repush, "on",
+# "on <expiry>" or "on <expiry> <seconds>" (5 to 30, 10 if not given): the very same commits are sent once more, after that
+# pause and one more read of main at the old commit. Never forced and never rebuilt: git and GitHub only take them on the
+# main they were built on, so of the two pushes at most one moves main, and to the same tip; whichever does, this chain is
+# on main once. Absent, off, expired or anything else: as before.
+group_again_wait() {  # prints the pause while the switch is on
+  local control="${GITHUB_WORKSPACE:-}/base/.github/merger-repush" mode="" expiry="" pause="" extra=""
+  [[ -n ${GITHUB_WORKSPACE:-} && -r $control ]] || return 1
+  { read -r mode expiry pause extra < "$control" || [[ -n $mode ]]; } || return 1
+  [[ $mode == on && -z $extra ]] || return 1
+  [[ -z $expiry ]] || { [[ $expiry =~ ^[1-9][0-9]{9}$ ]] && (( $(date +%s) < expiry )); } || return 1
+  [[ ${pause:=10} =~ ^[1-9][0-9]?$ ]] && (( pause >= 5 && pause <= 30 )) || return 1
+  echo "$pause"
+}
+log_group_again() {
+  local log="${GITHUB_WORKSPACE:-}/merger_out.txt" line="group push again: $1, requests=${#REQS[@]}, slot=$leader_slot"
+  echo "$line" >&2
+  [[ -n ${GITHUB_WORKSPACE:-} && -f $log ]] || return 0
+  printf '%s %s\n' "$(date -u +%H:%M:%S)" "$line" >> "$log" || :
+}
+# lead()'s, under the main lock, right after shared_push_landed read main at the old commit. 0: the chain is on main,
+# with transfer_note and push_clean as after a first push. 1: it is not known to be; lead() goes on with shared_rc, OUT,
+# last_observed_main and main_passed as they are now (the second push's, if one was sent).
+push_group_again() {
+  local pause born now seen before stamp clock=${OMA_WRITER_CLOCK:-/tmp/oma-last-group-push}
+  [[ $OUT == *"$REFS_FAIL"* && $last_observed_main == "$MAIN" ]] && pause=$(group_again_wait) || return 1
+  # (this worker is stopped at 1200 s: the pause, a push to its time limit and the reads after it must fit, as in
+  # rest_merge_group; without the verdict's own start, the request's, about 90 s after it, as request_can_wait)
+  born=${OMA_VERDICT_T0:-}
+  if [[ ! $born =~ ^[1-9][0-9]{9}$ ]]; then
+    born=${RID#.}; born=${born:0:10}
+    [[ $born =~ ^[1-9][0-9]{9}$ ]] || return 1
+    born=$(( born - 90 ))
+  fi
+  now=$(date +%s) || return 1
+  if (( now - born + pause + PUSH_TIMEOUT + 10 > 1100 )); then
+    log_group_again "not sent, this worker has too little time left"; return 1
+  fi
+  sleep "$pause"
+  group_again_wait > /dev/null || { log_group_again "not sent, switched off meanwhile"; return 1; }
+  seen=$(shared_group_main) || { log_group_again "not sent, main could not be read after ${pause} s"; return 1; }
+  if [[ $seen != "$MAIN" ]]; then
+    last_observed_main=$seen
+    if [[ $seen == "$TIP" ]] || landed_in_main; then
+      transfer_note=" shared-refs-confirmed"
+      log_group_again "not needed, the first push landed late"; return 0
+    fi
+    # (as main was confirmed: the group is kept and its next leader reads the live main)
+    last_observed_main=$MAIN
+    log_group_again "not sent, main moved meanwhile"; return 1
+  fi
+  # The clock goes back only for the moment writer_transport stamps it again; if the turn is no longer ours, the first
+  # push's own stamp returns.
+  { read -r before < "$clock.before" && read -r stamp < "$clock"; } 2>/dev/null && writer_clock_restore ||
+    { log_group_again "not sent, the push clock is not this push's"; return 1; }
+  if ! OMA_ORDINARY_GROUP_TURN=1 writer_pacing_ready; then
+    rm -f "$clock.ordinary"; printf '%s\n' "$before" > "$clock.before"; printf '%s\n' "$stamp" > "$clock"
+    log_group_again "not sent, the turn is another writer's"; return 1
+  fi
+  log_push_failure "$shared_rc" unmoved
+  if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" "${push_known[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
+    transfer_note+=" ordinary-early=${prior_wait}s pushed-again"
+    push_clean=1
+    log_group_again "accepted after ${pause} s"; return 0
+  else
+    shared_rc=$?
+  fi
+  (( ! ${THIN:-0} )) || thin_refused "$OUT" || :
+  # (for the dispatcher's back-off, as after a first push)
+  [[ ! $OUT =~ (HTTP|error:)\ ?429|gitmon ]] || echo "group push throttled by GitHub (HTTP 429)" >&2
+  # Whatever the refusal says, either push can be the one that landed, with another writer's on top of it by now.
+  if shared_push_landed; then
+    transfer_note=" shared-refs-confirmed"
+    log_group_again "refused after ${pause} s, but these commits are on main"; return 0
+  fi
+  log_group_again "refused again after ${pause} s"
+  return 1
+}
+
 # Keep the original file turn when a fresh publication attempt fits inside
 # this worker's deadline. One expired or previously retried row must not
 # discard its peers. Rebuild every retained result on fresh main and heads.
@@ -1872,7 +1952,8 @@ prefetch_paced_batch() {
     if [[ ${OMA_WRITER_SPACING:-} == 1 && -e $GITHUB_WORKSPACE/writer-block-main ]]; then break; fi
     queued=("$Q"/req/[0-9]*)
     for ref in "$Q"/req/.[0-9]*.pool-*; do [[ ! -f $ref ]] || queued+=("$ref"); done
-    if [[ ${OMA_WRITER_SPACING:-} == 1 ]] && (( ${#queued[@]} >= ${MERGER_EARLY_MIN_GROUP:-36} )) &&
+    early_min_group
+    if [[ ${OMA_WRITER_SPACING:-} == 1 ]] && (( ${#queued[@]} >= early_min )) &&
         shared_turn_ready; then
       break   # a full wave: the early turn is open now (lead() rebuilds from these prefetched refs)
     fi
@@ -1897,6 +1978,7 @@ prefetch_paced_batch() {
         break
       fi
     fi
+    ! declare -F git_ahead >/dev/null || git_ahead || :   # (.github/merger-git-ahead: a late head, or main moved)
     sleep 2
   done
   return 0
@@ -1909,6 +1991,30 @@ prefetch_paced_batch() {
 # full wave of at least MERGER_EARLY_MIN_GROUP (36) ordinary requests. 12 Dec 05:11-06:15Z: 4 of 11 pushes took
 # the early turn with 3-24 requests while the slots that the previous push freed were still refilling (full waves
 # averaged 46), stranding PRs ready 15-90 s later for a whole cycle. MERGER_EARLY_MIN_GROUP=1: the old rule.
+# .github/merger-early-share, the one line "use <expiry>" (a 10-digit Unix time): the lower of that number and 85 %
+# (rounded up) of the review places in force, never under 16. 29 Dec 01:09-01:49Z: the number was 28 with 27 places, so
+# no group took the early turn, and each cycle was one push (12 to 28 s) longer. The places are the ones that
+# .github/merger-workers asks for, or the merger's slots_cap when that is lower. Absent, past, anything else in it, or
+# places that cannot be read: MERGER_EARLY_MIN_GROUP alone, as before.
+early_min_group() {  # sets early_min
+  early_min=${MERGER_EARLY_MIN_GROUP:-36}
+  local root=${GITHUB_WORKSPACE:-} mode="" count="" expiry="" extra="" cap="" now
+  [[ -n $root && $early_min =~ ^[1-9][0-9]{0,3}$ ]] || return 0
+  { read -r mode expiry extra < "$root/base/.github/merger-early-share"; } 2>/dev/null || [[ -n $mode ]] || return 0
+  now=$(date +%s)
+  [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( now < expiry )) || return 0
+  mode="" expiry="" extra=""
+  { read -r mode count expiry extra < "$root/base/.github/merger-workers"; } 2>/dev/null || [[ -n $mode ]] || return 0
+  [[ $mode == use && -z $extra && $count =~ ^[1-9][0-9]$ && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( now < expiry )) || return 0
+  if [[ -e $root/slots_cap ]]; then
+    { read -r cap < "$root/slots_cap"; } 2>/dev/null || [[ -n $cap ]] || return 0
+    [[ $cap =~ ^[1-9][0-9]{0,3}$ ]] || return 0
+    (( cap >= count )) || count=$cap
+  fi
+  count=$(( (count * 85 + 99) / 100 ))
+  (( count >= 16 )) || count=16
+  (( count >= early_min )) || early_min=$count
+}
 shared_turn_ready() {
   [[ ${OMA_ORDINARY_GROUP_TURN:-} == 1 ]] || { writer_pacing_ready; return; }
   OMA_ORDINARY_GROUP_TURN=0 writer_pacing_ready && return 0
@@ -1916,7 +2022,8 @@ shared_turn_ready() {
   local -a REQS group_refs alt_prs
   local handoff_request mode minimum
   read_group snapshot
-  (( ! handoff_request && ${#REQS[@]} >= ${MERGER_EARLY_MIN_GROUP:-36} ))
+  early_min_group
+  (( ! handoff_request && ${#REQS[@]} >= early_min ))
 }
 
 prefetch_shared_turn() {
@@ -1948,6 +2055,7 @@ prefetch_shared_turn() {
       fi
     fi
     if (( considered )) && declare -F rest_ahead >/dev/null; then rest_ahead 2>/dev/null || :; fi
+    if (( considered )) && declare -F git_ahead >/dev/null; then git_ahead 2>/dev/null || :; fi
     sleep 2
   done
 }
@@ -2083,7 +2191,8 @@ lead() {
       # Early turn for a full wave only (shared_turn_ready); a rebuild after a refused push keeps the turn it had
       # (writer_clock_restore gave its window back).
       early_turn=$ordinary_turn
-      (( race_retries || throttle_retries || ${#REQS[@]} >= ${MERGER_EARLY_MIN_GROUP:-36} )) || early_turn=0
+      early_min_group
+      (( race_retries || throttle_retries || ${#REQS[@]} >= early_min )) || early_turn=0
       OMA_ORDINARY_GROUP_TURN=$early_turn writer_pacing_ready || return 0
       # Every admitted ordinary group has its heads confirmed live before the push, whichever worker leads it
       # and whether or not its prefetch survived a deferred turn (a cached head could be a superseded one).
@@ -2302,6 +2411,8 @@ lead() {
             124:*|137:*|*"$REFS_FAIL"*|*"RPC failed"*|*"hung up"*|*"disconnect"*|*"timed out"*|*"HTTP 50"[0-9]*)
               if shared_push_landed; then
                 transfer_note=" shared-refs-confirmed"
+              elif declare -F push_group_again >/dev/null && push_group_again; then
+                :   # (on main: the same commits sent once more, or the first push after all)
               elif [[ $last_observed_main == "$MAIN" ]]; then
                 log_push_failure "$shared_rc" unmoved
                 if declare -F rest_merge_after >/dev/null && rest_merge_after && rest_merge_group; then return 0; fi

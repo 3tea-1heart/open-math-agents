@@ -5,6 +5,9 @@ import OMAStatements.S_mo_315313
 namespace MO315313Proof
 open OMA.S_mo_315313
 
+abbrev Collision (p : ℕ) :=
+  ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t
+
 -- Translate centered offsets back to positive natural coordinates.
 def shift (p : ℕ) (a : ℤ) : ℕ := ((p : ℤ) + a).toNat
 
@@ -268,7 +271,7 @@ lemma rawCollision (p : ℕ) (hp : p.Prime) (a b c d e g : ℤ)
     (hs : valid p a b c) (ht : valid p d e g)
     (hd : a≠d) (he : a≠e) (hg : a≠g)
     (hm : a*b*c * numerator p d e g = d*e*g * numerator p a b c) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   obtain ⟨s,hsa,hsf,hsm⟩ := realize p hp a b c hs
   obtain ⟨t,hta,htf,htm⟩ := realize p hp d e g ht
   refine ⟨s,t,hsa,hta,?_,?_⟩
@@ -324,7 +327,7 @@ lemma scaledCollision (p : ℕ) (hp : p.Prime) (n A B C D E G : ℤ) (hn : 0<n)
     (ha : n∣A) (hb : n∣B) (hc : n∣C) (hd : n∣D) (he : n∣E) (hg : n∣G)
     (hAD : A≠D) (hAE : A≠E) (hAG : A≠G)
     (hm : A*B*C * numerator (n*p) D E G = D*E*G * numerator (n*p) A B C) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   obtain ⟨a,rfl⟩ := ha
   obtain ⟨b,rfl⟩ := hb
   obtain ⟨c,rfl⟩ := hc
@@ -576,6 +579,7 @@ lemma norm_six_parity (x y : ℤ) (h : (x^2-6*y^2)%4=3) : x%2=1 ∧ y%2=1 := by
   interval_cases r <;> interval_cases t <;> norm_num [quad] at hm <;> omega
 
 -- Collision templates for D = 2, selected by the residues modulo three.
+set_option maxHeartbeats 1300000 in
 lemma twoOpp (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
     (hu : 0<y) (hv : 0<x-2*y)
     (hpX : (p : ℤ) = 1*(x^2-2*y^2))
@@ -586,7 +590,7 @@ lemma twoOpp (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
       3 ∣ quad 1 (-4) 6 r s ∧
       3 ∣ quad 0 6 (-12) r s ∧
       3 ∣ quad (-1) (-2) 6 r s) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hnorm : x^2-2*y^2=1*(p : ℤ) := by linarith only [hpX]
   have hne := safe_quad_ne p hp 2 x y 1 (by norm_num) hnorm hpM
   have huu := pow_pos hu 2
@@ -599,67 +603,20 @@ lemma twoOpp (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
   let e := quad 0 6 (-12) x y
   let g := quad (-1) (-2) 6 x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  have bounds :
-      (-(3*(p : ℤ)) < a ∧ a < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < b ∧ b < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < c ∧ c < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < d ∧ d < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < e ∧ e < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < g ∧ g < 3*(p : ℤ)) := by
-    dsimp [a,b,c,d,e,g,quad]
-    rw [hpX]
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩⟩ <;>
-      nlinarith only [huu,hvv,huv]
-  rcases bounds with ⟨aBounds,bBounds,cBounds,dBounds,eBounds,gBounds⟩
-  have aInt : (3 : ℤ)∣a := quad_dvd 0 0 6 x y 3 r s hx hy haD
-  have bInt : (3 : ℤ)∣b := quad_dvd 3 (-12) 12 x y 3 r s hx hy hbD
-  have cInt : (3 : ℤ)∣c := quad_dvd (-3) 12 (-18) x y 3 r s hx hy hcD
-  have dInt : (3 : ℤ)∣d := quad_dvd 1 (-4) 6 x y 3 r s hx hy hdD
-  have eInt : (3 : ℤ)∣e := quad_dvd 0 6 (-12) x y 3 r s hx hy heD
-  have gInt : (3 : ℤ)∣g := quad_dvd (-1) (-2) 6 x y 3 r s hx hy hgD
-  have aNe0 : a ≠ 0 := hne 0 0 6 (Or.inl (by norm_num [resultantModulus]))
-  have bNe0 : b ≠ 0 := hne 3 (-12) 12 (Or.inl (by norm_num [resultantModulus]))
-  have cNe0 : c ≠ 0 := hne (-3) 12 (-18) (Or.inl (by norm_num [resultantModulus]))
-  have dNe0 : d ≠ 0 := hne 1 (-4) 6 (Or.inl (by norm_num [resultantModulus]))
-  have eNe0 : e ≠ 0 := hne 0 6 (-12) (Or.inl (by norm_num [resultantModulus]))
-  have gNe0 : g ≠ 0 := hne (-1) (-2) 6 (Or.inl (by norm_num [resultantModulus]))
-  have aNeB : a ≠ b :=
-    quad_diff_ne x y 0 0 6 3 (-12) 12 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeC : a ≠ c :=
-    quad_diff_ne x y 0 0 6 (-3) 12 (-18) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have bNeC : b ≠ c :=
-    quad_diff_ne x y 3 (-12) 12 (-3) 12 (-18) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeE : d ≠ e :=
-    quad_diff_ne x y 1 (-4) 6 0 6 (-12) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeG : d ≠ g :=
-    quad_diff_ne x y 1 (-4) 6 (-1) (-2) 6 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have eNeG : e ≠ g :=
-    quad_diff_ne x y 0 6 (-12) (-1) (-2) 6 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeD : a ≠ d :=
-    quad_diff_ne x y 0 0 6 1 (-4) 6 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeE : a ≠ e :=
-    quad_diff_ne x y 0 0 6 0 6 (-12) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeG : a ≠ g :=
-    quad_diff_ne x y 0 0 6 (-1) (-2) 6 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have hs : a+b+c=0 := by dsimp [a,b,c,quad]; ring
-  have ht : d+e+g=0 := by dsimp [d,e,g,quad]; ring
   refine scaledCollision p hp 3 a b c d e g (by norm_num)
-    ⟨aBounds,bBounds,cBounds,aNe0,bNe0,cNe0,aNeB,aNeC,bNeC,hs⟩
-    ⟨dBounds,eBounds,gBounds,dNe0,eNe0,gNe0,dNeE,dNeG,eNeG,ht⟩
-    aInt bInt cInt dInt eInt gInt aNeD aNeE aNeG ?_
-  rw [hpX]
-  dsimp [a,b,c,d,e,g,quad,numerator]
-  ring
+    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    (quad_dvd _ _ _ x y 3 r s hx hy haD) (quad_dvd _ _ _ x y 3 r s hx hy hbD) (quad_dvd _ _ _ x y 3 r s hx hy hcD)
+    (quad_dvd _ _ _ x y 3 r s hx hy hdD) (quad_dvd _ _ _ x y 3 r s hx hy heD) (quad_dvd _ _ _ x y 3 r s hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals
+    first
+    | apply hne; unfold safeCoeffs; decide
+    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | try rw [hpX]
+      dsimp [a,b,c,d,e,g,quad,numerator]
+      ring
 
+set_option maxHeartbeats 1300000 in
 lemma twoPlus (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
     (hu : 0<y) (hv : 0<x-2*y)
     (hpX : (p : ℤ) = 1*(x^2-2*y^2))
@@ -670,7 +627,7 @@ lemma twoPlus (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ
       3 ∣ quad 0 (-1) 4 r s ∧
       3 ∣ quad 3 (-4) (-4) r s ∧
       3 ∣ quad (-3) 5 0 r s) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hnorm : x^2-2*y^2=1*(p : ℤ) := by linarith only [hpX]
   have hne := safe_quad_ne p hp 2 x y 1 (by norm_num) hnorm hpM
   have huu := pow_pos hu 2
@@ -683,67 +640,20 @@ lemma twoPlus (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ
   let e := quad 3 (-4) (-4) x y
   let g := quad (-3) 5 0 x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  have bounds :
-      (-(3*(p : ℤ)) < a ∧ a < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < b ∧ b < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < c ∧ c < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < d ∧ d < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < e ∧ e < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < g ∧ g < 3*(p : ℤ)) := by
-    dsimp [a,b,c,d,e,g,quad]
-    rw [hpX]
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩⟩ <;>
-      nlinarith only [huu,hvv,huv]
-  rcases bounds with ⟨aBounds,bBounds,cBounds,dBounds,eBounds,gBounds⟩
-  have aInt : (3 : ℤ)∣a := quad_dvd 3 (-12) 12 x y 3 r s hx hy haD
-  have bInt : (3 : ℤ)∣b := quad_dvd (-3) 15 (-12) x y 3 r s hx hy hbD
-  have cInt : (3 : ℤ)∣c := quad_dvd 0 (-3) 0 x y 3 r s hx hy hcD
-  have dInt : (3 : ℤ)∣d := quad_dvd 0 (-1) 4 x y 3 r s hx hy hdD
-  have eInt : (3 : ℤ)∣e := quad_dvd 3 (-4) (-4) x y 3 r s hx hy heD
-  have gInt : (3 : ℤ)∣g := quad_dvd (-3) 5 0 x y 3 r s hx hy hgD
-  have aNe0 : a ≠ 0 := hne 3 (-12) 12 (Or.inl (by norm_num [resultantModulus]))
-  have bNe0 : b ≠ 0 := hne (-3) 15 (-12) (Or.inl (by norm_num [resultantModulus]))
-  have cNe0 : c ≠ 0 := hne 0 (-3) 0 (Or.inl (by norm_num [resultantModulus]))
-  have dNe0 : d ≠ 0 := hne 0 (-1) 4 (Or.inl (by norm_num [resultantModulus]))
-  have eNe0 : e ≠ 0 := hne 3 (-4) (-4) (Or.inl (by norm_num [resultantModulus]))
-  have gNe0 : g ≠ 0 := hne (-3) 5 0 (Or.inl (by norm_num [resultantModulus]))
-  have aNeB : a ≠ b :=
-    quad_diff_ne x y 3 (-12) 12 (-3) 15 (-12) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeC : a ≠ c :=
-    quad_diff_ne x y 3 (-12) 12 0 (-3) 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have bNeC : b ≠ c :=
-    quad_diff_ne x y (-3) 15 (-12) 0 (-3) 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeE : d ≠ e :=
-    quad_diff_ne x y 0 (-1) 4 3 (-4) (-4) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeG : d ≠ g :=
-    quad_diff_ne x y 0 (-1) 4 (-3) 5 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have eNeG : e ≠ g :=
-    quad_diff_ne x y 3 (-4) (-4) (-3) 5 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeD : a ≠ d :=
-    quad_diff_ne x y 3 (-12) 12 0 (-1) 4 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeE : a ≠ e :=
-    quad_diff_ne x y 3 (-12) 12 3 (-4) (-4) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeG : a ≠ g :=
-    quad_diff_ne x y 3 (-12) 12 (-3) 5 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have hs : a+b+c=0 := by dsimp [a,b,c,quad]; ring
-  have ht : d+e+g=0 := by dsimp [d,e,g,quad]; ring
   refine scaledCollision p hp 3 a b c d e g (by norm_num)
-    ⟨aBounds,bBounds,cBounds,aNe0,bNe0,cNe0,aNeB,aNeC,bNeC,hs⟩
-    ⟨dBounds,eBounds,gBounds,dNe0,eNe0,gNe0,dNeE,dNeG,eNeG,ht⟩
-    aInt bInt cInt dInt eInt gInt aNeD aNeE aNeG ?_
-  rw [hpX]
-  dsimp [a,b,c,d,e,g,quad,numerator]
-  ring
+    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    (quad_dvd _ _ _ x y 3 r s hx hy haD) (quad_dvd _ _ _ x y 3 r s hx hy hbD) (quad_dvd _ _ _ x y 3 r s hx hy hcD)
+    (quad_dvd _ _ _ x y 3 r s hx hy hdD) (quad_dvd _ _ _ x y 3 r s hx hy heD) (quad_dvd _ _ _ x y 3 r s hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals
+    first
+    | apply hne; unfold safeCoeffs; decide
+    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | try rw [hpX]
+      dsimp [a,b,c,d,e,g,quad,numerator]
+      ring
 
+set_option maxHeartbeats 1300000 in
 lemma twoMinus (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
     (hu : 0<y) (hv : 0<x-2*y)
     (hpX : (p : ℤ) = 1*(x^2-2*y^2))
@@ -754,7 +664,7 @@ lemma twoMinus (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : �
       3 ∣ quad 1 (-5) 6 r s ∧
       3 ∣ quad 0 8 (-10) r s ∧
       3 ∣ quad (-1) (-3) 4 r s) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hnorm : x^2-2*y^2=1*(p : ℤ) := by linarith only [hpX]
   have hne := safe_quad_ne p hp 2 x y 1 (by norm_num) hnorm hpM
   have huu := pow_pos hu 2
@@ -767,72 +677,25 @@ lemma twoMinus (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : �
   let e := quad 0 8 (-10) x y
   let g := quad (-1) (-3) 4 x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  have bounds :
-      (-(3*(p : ℤ)) < a ∧ a < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < b ∧ b < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < c ∧ c < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < d ∧ d < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < e ∧ e < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < g ∧ g < 3*(p : ℤ)) := by
-    dsimp [a,b,c,d,e,g,quad]
-    rw [hpX]
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩⟩ <;>
-      nlinarith only [huu,hvv,huv]
-  rcases bounds with ⟨aBounds,bBounds,cBounds,dBounds,eBounds,gBounds⟩
-  have aInt : (3 : ℤ)∣a := quad_dvd 0 0 6 x y 3 r s hx hy haD
-  have bInt : (3 : ℤ)∣b := quad_dvd 3 (-9) 0 x y 3 r s hx hy hbD
-  have cInt : (3 : ℤ)∣c := quad_dvd (-3) 9 (-6) x y 3 r s hx hy hcD
-  have dInt : (3 : ℤ)∣d := quad_dvd 1 (-5) 6 x y 3 r s hx hy hdD
-  have eInt : (3 : ℤ)∣e := quad_dvd 0 8 (-10) x y 3 r s hx hy heD
-  have gInt : (3 : ℤ)∣g := quad_dvd (-1) (-3) 4 x y 3 r s hx hy hgD
-  have aNe0 : a ≠ 0 := hne 0 0 6 (Or.inl (by norm_num [resultantModulus]))
-  have bNe0 : b ≠ 0 := hne 3 (-9) 0 (Or.inl (by norm_num [resultantModulus]))
-  have cNe0 : c ≠ 0 := hne (-3) 9 (-6) (Or.inl (by norm_num [resultantModulus]))
-  have dNe0 : d ≠ 0 := hne 1 (-5) 6 (Or.inl (by norm_num [resultantModulus]))
-  have eNe0 : e ≠ 0 := hne 0 8 (-10) (Or.inl (by norm_num [resultantModulus]))
-  have gNe0 : g ≠ 0 := hne (-1) (-3) 4 (Or.inl (by norm_num [resultantModulus]))
-  have aNeB : a ≠ b :=
-    quad_diff_ne x y 0 0 6 3 (-9) 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeC : a ≠ c :=
-    quad_diff_ne x y 0 0 6 (-3) 9 (-6) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have bNeC : b ≠ c :=
-    quad_diff_ne x y 3 (-9) 0 (-3) 9 (-6) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeE : d ≠ e :=
-    quad_diff_ne x y 1 (-5) 6 0 8 (-10) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeG : d ≠ g :=
-    quad_diff_ne x y 1 (-5) 6 (-1) (-3) 4 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have eNeG : e ≠ g :=
-    quad_diff_ne x y 0 8 (-10) (-1) (-3) 4 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeD : a ≠ d :=
-    quad_diff_ne x y 0 0 6 1 (-5) 6 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeE : a ≠ e :=
-    quad_diff_ne x y 0 0 6 0 8 (-10) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeG : a ≠ g :=
-    quad_diff_ne x y 0 0 6 (-1) (-3) 4 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have hs : a+b+c=0 := by dsimp [a,b,c,quad]; ring
-  have ht : d+e+g=0 := by dsimp [d,e,g,quad]; ring
   refine scaledCollision p hp 3 a b c d e g (by norm_num)
-    ⟨aBounds,bBounds,cBounds,aNe0,bNe0,cNe0,aNeB,aNeC,bNeC,hs⟩
-    ⟨dBounds,eBounds,gBounds,dNe0,eNe0,gNe0,dNeE,dNeG,eNeG,ht⟩
-    aInt bInt cInt dInt eInt gInt aNeD aNeE aNeG ?_
-  rw [hpX]
-  dsimp [a,b,c,d,e,g,quad,numerator]
-  ring
+    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    (quad_dvd _ _ _ x y 3 r s hx hy haD) (quad_dvd _ _ _ x y 3 r s hx hy hbD) (quad_dvd _ _ _ x y 3 r s hx hy hcD)
+    (quad_dvd _ _ _ x y 3 r s hx hy hdD) (quad_dvd _ _ _ x y 3 r s hx hy heD) (quad_dvd _ _ _ x y 3 r s hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals
+    first
+    | apply hne; unfold safeCoeffs; decide
+    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | try rw [hpX]
+      dsimp [a,b,c,d,e,g,quad,numerator]
+      ring
 
 -- Collision templates for D = 3, selected by the sign of the norm.
+set_option maxHeartbeats 1300000 in
 lemma threePos (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
     (hu : 0<y) (hv : 0<x-3*y)
     (hpX : (p : ℤ) = 1*(x^2-3*y^2)) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hnorm : x^2-3*y^2=1*(p : ℤ) := by linarith only [hpX]
   have hne := safe_quad_ne p hp 3 x y 1 (by norm_num) hnorm hpM
   have huu := pow_pos hu 2
@@ -844,71 +707,23 @@ lemma threePos (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : �
   let d := quad 0 1 (-3) x y
   let e := quad 1 (-2) 3 x y
   let g := quad (-1) 1 0 x y
-  have bounds :
-      (-(1*(p : ℤ)) < a ∧ a < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < b ∧ b < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < c ∧ c < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < d ∧ d < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < e ∧ e < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < g ∧ g < 1*(p : ℤ)) := by
-    dsimp [a,b,c,d,e,g,quad]
-    rw [hpX]
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩⟩ <;>
-      nlinarith only [huu,hvv,huv]
-  rcases bounds with ⟨aBounds,bBounds,cBounds,dBounds,eBounds,gBounds⟩
-  have aInt : (1 : ℤ)∣a := one_dvd _
-  have bInt : (1 : ℤ)∣b := one_dvd _
-  have cInt : (1 : ℤ)∣c := one_dvd _
-  have dInt : (1 : ℤ)∣d := one_dvd _
-  have eInt : (1 : ℤ)∣e := one_dvd _
-  have gInt : (1 : ℤ)∣g := one_dvd _
-  have aNe0 : a ≠ 0 := hne 0 2 0 (Or.inl (by norm_num [resultantModulus]))
-  have bNe0 : b ≠ 0 := hne 1 (-4) 3 (Or.inl (by norm_num [resultantModulus]))
-  have cNe0 : c ≠ 0 := hne (-1) 2 (-3) (Or.inl (by norm_num [resultantModulus]))
-  have dNe0 : d ≠ 0 := hne 0 1 (-3) (Or.inl (by norm_num [resultantModulus]))
-  have eNe0 : e ≠ 0 := hne 1 (-2) 3 (Or.inl (by norm_num [resultantModulus]))
-  have gNe0 : g ≠ 0 := hne (-1) 1 0 (Or.inl (by norm_num [resultantModulus]))
-  have aNeB : a ≠ b :=
-    quad_diff_ne x y 0 2 0 1 (-4) 3 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeC : a ≠ c :=
-    quad_diff_ne x y 0 2 0 (-1) 2 (-3) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have bNeC : b ≠ c :=
-    quad_diff_ne x y 1 (-4) 3 (-1) 2 (-3) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeE : d ≠ e :=
-    quad_diff_ne x y 0 1 (-3) 1 (-2) 3 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeG : d ≠ g :=
-    quad_diff_ne x y 0 1 (-3) (-1) 1 0 (by
-      apply hne; exact Or.inr (by norm_num))
-  have eNeG : e ≠ g :=
-    quad_diff_ne x y 1 (-2) 3 (-1) 1 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeD : a ≠ d :=
-    quad_diff_ne x y 0 2 0 0 1 (-3) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeE : a ≠ e :=
-    quad_diff_ne x y 0 2 0 1 (-2) 3 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeG : a ≠ g :=
-    quad_diff_ne x y 0 2 0 (-1) 1 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have hs : a+b+c=0 := by dsimp [a,b,c,quad]; ring
-  have ht : d+e+g=0 := by dsimp [d,e,g,quad]; ring
   refine scaledCollision p hp 1 a b c d e g (by norm_num)
-    ⟨aBounds,bBounds,cBounds,aNe0,bNe0,cNe0,aNeB,aNeC,bNeC,hs⟩
-    ⟨dBounds,eBounds,gBounds,dNe0,eNe0,gNe0,dNeE,dNeG,eNeG,ht⟩
-    aInt bInt cInt dInt eInt gInt aNeD aNeE aNeG ?_
-  rw [hpX]
-  dsimp [a,b,c,d,e,g,quad,numerator]
-  ring
+    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) ?_ ?_ ?_ ?_
+  all_goals
+    first
+    | apply hne; unfold safeCoeffs; decide
+    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | try rw [hpX]
+      dsimp [a,b,c,d,e,g,quad,numerator]
+      ring
 
+set_option maxHeartbeats 1300000 in
 lemma threeNeg (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
     (hu : 0<x) (hv : 0<y-x)
     (hpX : (p : ℤ) = (-1)*(x^2-3*y^2)) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hnorm : x^2-3*y^2=(-1)*(p : ℤ) := by linarith only [hpX]
   have hne := safe_quad_ne p hp 3 x y (-1) (by norm_num) hnorm hpM
   have huu := pow_pos hu 2
@@ -920,72 +735,24 @@ lemma threeNeg (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : �
   let d := quad (-1) 1 0 x y
   let e := quad 1 (-2) 3 x y
   let g := quad 0 1 (-3) x y
-  have bounds :
-      (-(1*(p : ℤ)) < a ∧ a < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < b ∧ b < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < c ∧ c < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < d ∧ d < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < e ∧ e < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < g ∧ g < 1*(p : ℤ)) := by
-    dsimp [a,b,c,d,e,g,quad]
-    rw [hpX]
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩⟩ <;>
-      nlinarith only [huu,hvv,huv]
-  rcases bounds with ⟨aBounds,bBounds,cBounds,dBounds,eBounds,gBounds⟩
-  have aInt : (1 : ℤ)∣a := one_dvd _
-  have bInt : (1 : ℤ)∣b := one_dvd _
-  have cInt : (1 : ℤ)∣c := one_dvd _
-  have dInt : (1 : ℤ)∣d := one_dvd _
-  have eInt : (1 : ℤ)∣e := one_dvd _
-  have gInt : (1 : ℤ)∣g := one_dvd _
-  have aNe0 : a ≠ 0 := hne 0 2 0 (Or.inl (by norm_num [resultantModulus]))
-  have bNe0 : b ≠ 0 := hne 1 (-4) 3 (Or.inl (by norm_num [resultantModulus]))
-  have cNe0 : c ≠ 0 := hne (-1) 2 (-3) (Or.inl (by norm_num [resultantModulus]))
-  have dNe0 : d ≠ 0 := hne (-1) 1 0 (Or.inl (by norm_num [resultantModulus]))
-  have eNe0 : e ≠ 0 := hne 1 (-2) 3 (Or.inl (by norm_num [resultantModulus]))
-  have gNe0 : g ≠ 0 := hne 0 1 (-3) (Or.inl (by norm_num [resultantModulus]))
-  have aNeB : a ≠ b :=
-    quad_diff_ne x y 0 2 0 1 (-4) 3 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeC : a ≠ c :=
-    quad_diff_ne x y 0 2 0 (-1) 2 (-3) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have bNeC : b ≠ c :=
-    quad_diff_ne x y 1 (-4) 3 (-1) 2 (-3) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeE : d ≠ e :=
-    quad_diff_ne x y (-1) 1 0 1 (-2) 3 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeG : d ≠ g :=
-    quad_diff_ne x y (-1) 1 0 0 1 (-3) (by
-      apply hne; exact Or.inr (by norm_num))
-  have eNeG : e ≠ g :=
-    quad_diff_ne x y 1 (-2) 3 0 1 (-3) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeD : a ≠ d :=
-    quad_diff_ne x y 0 2 0 (-1) 1 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeE : a ≠ e :=
-    quad_diff_ne x y 0 2 0 1 (-2) 3 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeG : a ≠ g :=
-    quad_diff_ne x y 0 2 0 0 1 (-3) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have hs : a+b+c=0 := by dsimp [a,b,c,quad]; ring
-  have ht : d+e+g=0 := by dsimp [d,e,g,quad]; ring
   refine scaledCollision p hp 1 a b c d e g (by norm_num)
-    ⟨aBounds,bBounds,cBounds,aNe0,bNe0,cNe0,aNeB,aNeC,bNeC,hs⟩
-    ⟨dBounds,eBounds,gBounds,dNe0,eNe0,gNe0,dNeE,dNeG,eNeG,ht⟩
-    aInt bInt cInt dInt eInt gInt aNeD aNeE aNeG ?_
-  rw [hpX]
-  dsimp [a,b,c,d,e,g,quad,numerator]
-  ring
+    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) ?_ ?_ ?_ ?_
+  all_goals
+    first
+    | apply hne; unfold safeCoeffs; decide
+    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | try rw [hpX]
+      dsimp [a,b,c,d,e,g,quad,numerator]
+      ring
 
 -- Collision templates for D = 6. The negative norm splits at 2*x = 3*y.
+set_option maxHeartbeats 1300000 in
 lemma sixNegLow (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
     (hu : 0<x) (hv : 0<3*y-2*x)
     (hpX : (p : ℤ) = (-1)*(x^2-6*y^2)) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hnorm : x^2-6*y^2=(-1)*(p : ℤ) := by linarith only [hpX]
   have hne := safe_quad_ne p hp 6 x y (-1) (by norm_num) hnorm hpM
   have huu := pow_pos hu 2
@@ -997,67 +764,19 @@ lemma sixNegLow (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : �
   let d := quad (-3) 11 (-6) x y
   let e := quad 1 (-4) 0 x y
   let g := quad 2 (-7) 6 x y
-  have bounds :
-      (-(1*(p : ℤ)) < a ∧ a < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < b ∧ b < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < c ∧ c < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < d ∧ d < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < e ∧ e < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < g ∧ g < 1*(p : ℤ)) := by
-    dsimp [a,b,c,d,e,g,quad]
-    rw [hpX]
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩⟩ <;>
-      nlinarith only [huu,hvv,huv]
-  rcases bounds with ⟨aBounds,bBounds,cBounds,dBounds,eBounds,gBounds⟩
-  have aInt : (1 : ℤ)∣a := one_dvd _
-  have bInt : (1 : ℤ)∣b := one_dvd _
-  have cInt : (1 : ℤ)∣c := one_dvd _
-  have dInt : (1 : ℤ)∣d := one_dvd _
-  have eInt : (1 : ℤ)∣e := one_dvd _
-  have gInt : (1 : ℤ)∣g := one_dvd _
-  have aNe0 : a ≠ 0 := hne (-3) 8 (-4) (Or.inl (by norm_num [resultantModulus]))
-  have bNe0 : b ≠ 0 := hne 1 (-4) 5 (Or.inl (by norm_num [resultantModulus]))
-  have cNe0 : c ≠ 0 := hne 2 (-4) (-1) (Or.inl (by norm_num [resultantModulus]))
-  have dNe0 : d ≠ 0 := hne (-3) 11 (-6) (Or.inl (by norm_num [resultantModulus]))
-  have eNe0 : e ≠ 0 := hne 1 (-4) 0 (Or.inl (by norm_num [resultantModulus]))
-  have gNe0 : g ≠ 0 := hne 2 (-7) 6 (Or.inl (by norm_num [resultantModulus]))
-  have aNeB : a ≠ b :=
-    quad_diff_ne x y (-3) 8 (-4) 1 (-4) 5 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeC : a ≠ c :=
-    quad_diff_ne x y (-3) 8 (-4) 2 (-4) (-1) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have bNeC : b ≠ c :=
-    quad_diff_ne x y 1 (-4) 5 2 (-4) (-1) (by
-      apply hne; exact Or.inr (by norm_num))
-  have dNeE : d ≠ e :=
-    quad_diff_ne x y (-3) 11 (-6) 1 (-4) 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeG : d ≠ g :=
-    quad_diff_ne x y (-3) 11 (-6) 2 (-7) 6 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have eNeG : e ≠ g :=
-    quad_diff_ne x y 1 (-4) 0 2 (-7) 6 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeD : a ≠ d :=
-    quad_diff_ne x y (-3) 8 (-4) (-3) 11 (-6) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeE : a ≠ e :=
-    quad_diff_ne x y (-3) 8 (-4) 1 (-4) 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeG : a ≠ g :=
-    quad_diff_ne x y (-3) 8 (-4) 2 (-7) 6 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have hs : a+b+c=0 := by dsimp [a,b,c,quad]; ring
-  have ht : d+e+g=0 := by dsimp [d,e,g,quad]; ring
   refine scaledCollision p hp 1 a b c d e g (by norm_num)
-    ⟨aBounds,bBounds,cBounds,aNe0,bNe0,cNe0,aNeB,aNeC,bNeC,hs⟩
-    ⟨dBounds,eBounds,gBounds,dNe0,eNe0,gNe0,dNeE,dNeG,eNeG,ht⟩
-    aInt bInt cInt dInt eInt gInt aNeD aNeE aNeG ?_
-  rw [hpX]
-  dsimp [a,b,c,d,e,g,quad,numerator]
-  ring
+    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) ?_ ?_ ?_ ?_
+  all_goals
+    first
+    | apply hne; unfold safeCoeffs; decide
+    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | try rw [hpX]
+      dsimp [a,b,c,d,e,g,quad,numerator]
+      ring
 
+set_option maxHeartbeats 1300000 in
 lemma sixNegHigh (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
     (hu : 0<2*x-3*y) (hv : 0<2*y-x)
     (hpX : (p : ℤ) = (-1)*(x^2-6*y^2))
@@ -1068,7 +787,7 @@ lemma sixNegHigh (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : 
       2 ∣ quad (-5) 17 (-12) r s ∧
       2 ∣ quad 2 (-10) 12 r s ∧
       2 ∣ quad 3 (-7) 0 r s) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hnorm : x^2-6*y^2=(-1)*(p : ℤ) := by linarith only [hpX]
   have hne := safe_quad_ne p hp 6 x y (-1) (by norm_num) hnorm hpM
   have huu := pow_pos hu 2
@@ -1081,72 +800,25 @@ lemma sixNegHigh (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : 
   let e := quad 2 (-10) 12 x y
   let g := quad 3 (-7) 0 x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  have bounds :
-      (-(2*(p : ℤ)) < a ∧ a < 2*(p : ℤ)) ∧
-      (-(2*(p : ℤ)) < b ∧ b < 2*(p : ℤ)) ∧
-      (-(2*(p : ℤ)) < c ∧ c < 2*(p : ℤ)) ∧
-      (-(2*(p : ℤ)) < d ∧ d < 2*(p : ℤ)) ∧
-      (-(2*(p : ℤ)) < e ∧ e < 2*(p : ℤ)) ∧
-      (-(2*(p : ℤ)) < g ∧ g < 2*(p : ℤ)) := by
-    dsimp [a,b,c,d,e,g,quad]
-    rw [hpX]
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩⟩ <;>
-      nlinarith only [huu,hvv,huv]
-  rcases bounds with ⟨aBounds,bBounds,cBounds,dBounds,eBounds,gBounds⟩
-  have aInt : (2 : ℤ)∣a := quad_dvd (-12) 55 (-63) x y 2 r s hx hy haD
-  have bInt : (2 : ℤ)∣b := quad_dvd 2 (-5) 3 x y 2 r s hx hy hbD
-  have cInt : (2 : ℤ)∣c := quad_dvd 10 (-50) 60 x y 2 r s hx hy hcD
-  have dInt : (2 : ℤ)∣d := quad_dvd (-5) 17 (-12) x y 2 r s hx hy hdD
-  have eInt : (2 : ℤ)∣e := quad_dvd 2 (-10) 12 x y 2 r s hx hy heD
-  have gInt : (2 : ℤ)∣g := quad_dvd 3 (-7) 0 x y 2 r s hx hy hgD
-  have aNe0 : a ≠ 0 := hne (-12) 55 (-63) (Or.inl (by norm_num [resultantModulus]))
-  have bNe0 : b ≠ 0 := hne 2 (-5) 3 (Or.inl (by norm_num [resultantModulus]))
-  have cNe0 : c ≠ 0 := hne 10 (-50) 60 (Or.inl (by norm_num [resultantModulus]))
-  have dNe0 : d ≠ 0 := hne (-5) 17 (-12) (Or.inl (by norm_num [resultantModulus]))
-  have eNe0 : e ≠ 0 := hne 2 (-10) 12 (Or.inl (by norm_num [resultantModulus]))
-  have gNe0 : g ≠ 0 := hne 3 (-7) 0 (Or.inl (by norm_num [resultantModulus]))
-  have aNeB : a ≠ b :=
-    quad_diff_ne x y (-12) 55 (-63) 2 (-5) 3 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeC : a ≠ c :=
-    quad_diff_ne x y (-12) 55 (-63) 10 (-50) 60 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have bNeC : b ≠ c :=
-    quad_diff_ne x y 2 (-5) 3 10 (-50) 60 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeE : d ≠ e :=
-    quad_diff_ne x y (-5) 17 (-12) 2 (-10) 12 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeG : d ≠ g :=
-    quad_diff_ne x y (-5) 17 (-12) 3 (-7) 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have eNeG : e ≠ g :=
-    quad_diff_ne x y 2 (-10) 12 3 (-7) 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeD : a ≠ d :=
-    quad_diff_ne x y (-12) 55 (-63) (-5) 17 (-12) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeE : a ≠ e :=
-    quad_diff_ne x y (-12) 55 (-63) 2 (-10) 12 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeG : a ≠ g :=
-    quad_diff_ne x y (-12) 55 (-63) 3 (-7) 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have hs : a+b+c=0 := by dsimp [a,b,c,quad]; ring
-  have ht : d+e+g=0 := by dsimp [d,e,g,quad]; ring
   refine scaledCollision p hp 2 a b c d e g (by norm_num)
-    ⟨aBounds,bBounds,cBounds,aNe0,bNe0,cNe0,aNeB,aNeC,bNeC,hs⟩
-    ⟨dBounds,eBounds,gBounds,dNe0,eNe0,gNe0,dNeE,dNeG,eNeG,ht⟩
-    aInt bInt cInt dInt eInt gInt aNeD aNeE aNeG ?_
-  rw [hpX]
-  dsimp [a,b,c,d,e,g,quad,numerator]
-  ring
+    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    (quad_dvd _ _ _ x y 2 r s hx hy haD) (quad_dvd _ _ _ x y 2 r s hx hy hbD) (quad_dvd _ _ _ x y 2 r s hx hy hcD)
+    (quad_dvd _ _ _ x y 2 r s hx hy hdD) (quad_dvd _ _ _ x y 2 r s hx hy heD) (quad_dvd _ _ _ x y 2 r s hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals
+    first
+    | apply hne; unfold safeCoeffs; decide
+    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | try rw [hpX]
+      dsimp [a,b,c,d,e,g,quad,numerator]
+      ring
 
 -- The positive norm splits at x = 6*y, with three residue patterns above that point.
+set_option maxHeartbeats 1300000 in
 lemma sixPosMid (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
     (hu : 0<x-3*y) (hv : 0<6*y-x)
     (hpX : (p : ℤ) = 1*(x^2-6*y^2)) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hnorm : x^2-6*y^2=1*(p : ℤ) := by linarith only [hpX]
   have hne := safe_quad_ne p hp 6 x y 1 (by norm_num) hnorm hpM
   have huu := pow_pos hu 2
@@ -1158,67 +830,19 @@ lemma sixPosMid (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : �
   let d := quad (-3) 20 (-32) x y
   let e := quad 1 (-10) 19 x y
   let g := quad 2 (-10) 13 x y
-  have bounds :
-      (-(1*(p : ℤ)) < a ∧ a < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < b ∧ b < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < c ∧ c < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < d ∧ d < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < e ∧ e < 1*(p : ℤ)) ∧
-      (-(1*(p : ℤ)) < g ∧ g < 1*(p : ℤ)) := by
-    dsimp [a,b,c,d,e,g,quad]
-    rw [hpX]
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩⟩ <;>
-      nlinarith only [huu,hvv,huv]
-  rcases bounds with ⟨aBounds,bBounds,cBounds,dBounds,eBounds,gBounds⟩
-  have aInt : (1 : ℤ)∣a := one_dvd _
-  have bInt : (1 : ℤ)∣b := one_dvd _
-  have cInt : (1 : ℤ)∣c := one_dvd _
-  have dInt : (1 : ℤ)∣d := one_dvd _
-  have eInt : (1 : ℤ)∣e := one_dvd _
-  have gInt : (1 : ℤ)∣g := one_dvd _
-  have aNe0 : a ≠ 0 := hne (-4) 25 (-36) (Or.inl (by norm_num [resultantModulus]))
-  have bNe0 : b ≠ 0 := hne 1 (-8) 12 (Or.inl (by norm_num [resultantModulus]))
-  have cNe0 : c ≠ 0 := hne 3 (-17) 24 (Or.inl (by norm_num [resultantModulus]))
-  have dNe0 : d ≠ 0 := hne (-3) 20 (-32) (Or.inl (by norm_num [resultantModulus]))
-  have eNe0 : e ≠ 0 := hne 1 (-10) 19 (Or.inl (by norm_num [resultantModulus]))
-  have gNe0 : g ≠ 0 := hne 2 (-10) 13 (Or.inl (by norm_num [resultantModulus]))
-  have aNeB : a ≠ b :=
-    quad_diff_ne x y (-4) 25 (-36) 1 (-8) 12 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeC : a ≠ c :=
-    quad_diff_ne x y (-4) 25 (-36) 3 (-17) 24 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have bNeC : b ≠ c :=
-    quad_diff_ne x y 1 (-8) 12 3 (-17) 24 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeE : d ≠ e :=
-    quad_diff_ne x y (-3) 20 (-32) 1 (-10) 19 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeG : d ≠ g :=
-    quad_diff_ne x y (-3) 20 (-32) 2 (-10) 13 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have eNeG : e ≠ g :=
-    quad_diff_ne x y 1 (-10) 19 2 (-10) 13 (by
-      apply hne; exact Or.inr (by norm_num))
-  have aNeD : a ≠ d :=
-    quad_diff_ne x y (-4) 25 (-36) (-3) 20 (-32) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeE : a ≠ e :=
-    quad_diff_ne x y (-4) 25 (-36) 1 (-10) 19 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeG : a ≠ g :=
-    quad_diff_ne x y (-4) 25 (-36) 2 (-10) 13 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have hs : a+b+c=0 := by dsimp [a,b,c,quad]; ring
-  have ht : d+e+g=0 := by dsimp [d,e,g,quad]; ring
   refine scaledCollision p hp 1 a b c d e g (by norm_num)
-    ⟨aBounds,bBounds,cBounds,aNe0,bNe0,cNe0,aNeB,aNeC,bNeC,hs⟩
-    ⟨dBounds,eBounds,gBounds,dNe0,eNe0,gNe0,dNeE,dNeG,eNeG,ht⟩
-    aInt bInt cInt dInt eInt gInt aNeD aNeE aNeG ?_
-  rw [hpX]
-  dsimp [a,b,c,d,e,g,quad,numerator]
-  ring
+    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) ?_ ?_ ?_ ?_
+  all_goals
+    first
+    | apply hne; unfold safeCoeffs; decide
+    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | try rw [hpX]
+      dsimp [a,b,c,d,e,g,quad,numerator]
+      ring
 
+set_option maxHeartbeats 1300000 in
 lemma sixPosSame (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
     (hu : 0<x-6*y) (hv : 0<y)
     (hpX : (p : ℤ) = 1*(x^2-6*y^2))
@@ -1229,7 +853,7 @@ lemma sixPosSame (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : 
       3 ∣ quad (-2) 2 6 r s ∧
       3 ∣ quad 1 (-4) 6 r s ∧
       3 ∣ quad 1 2 (-12) r s) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hnorm : x^2-6*y^2=1*(p : ℤ) := by linarith only [hpX]
   have hne := safe_quad_ne p hp 6 x y 1 (by norm_num) hnorm hpM
   have huu := pow_pos hu 2
@@ -1242,67 +866,20 @@ lemma sixPosSame (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : 
   let e := quad 1 (-4) 6 x y
   let g := quad 1 2 (-12) x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  have bounds :
-      (-(3*(p : ℤ)) < a ∧ a < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < b ∧ b < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < c ∧ c < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < d ∧ d < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < e ∧ e < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < g ∧ g < 3*(p : ℤ)) := by
-    dsimp [a,b,c,d,e,g,quad]
-    rw [hpX]
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩⟩ <;>
-      nlinarith only [huu,hvv,huv]
-  rcases bounds with ⟨aBounds,bBounds,cBounds,dBounds,eBounds,gBounds⟩
-  have aInt : (3 : ℤ)∣a := quad_dvd (-3) 12 (-18) x y 3 r s hx hy haD
-  have bInt : (3 : ℤ)∣b := quad_dvd 0 3 0 x y 3 r s hx hy hbD
-  have cInt : (3 : ℤ)∣c := quad_dvd 3 (-15) 18 x y 3 r s hx hy hcD
-  have dInt : (3 : ℤ)∣d := quad_dvd (-2) 2 6 x y 3 r s hx hy hdD
-  have eInt : (3 : ℤ)∣e := quad_dvd 1 (-4) 6 x y 3 r s hx hy heD
-  have gInt : (3 : ℤ)∣g := quad_dvd 1 2 (-12) x y 3 r s hx hy hgD
-  have aNe0 : a ≠ 0 := hne (-3) 12 (-18) (Or.inl (by norm_num [resultantModulus]))
-  have bNe0 : b ≠ 0 := hne 0 3 0 (Or.inl (by norm_num [resultantModulus]))
-  have cNe0 : c ≠ 0 := hne 3 (-15) 18 (Or.inl (by norm_num [resultantModulus]))
-  have dNe0 : d ≠ 0 := hne (-2) 2 6 (Or.inl (by norm_num [resultantModulus]))
-  have eNe0 : e ≠ 0 := hne 1 (-4) 6 (Or.inl (by norm_num [resultantModulus]))
-  have gNe0 : g ≠ 0 := hne 1 2 (-12) (Or.inl (by norm_num [resultantModulus]))
-  have aNeB : a ≠ b :=
-    quad_diff_ne x y (-3) 12 (-18) 0 3 0 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeC : a ≠ c :=
-    quad_diff_ne x y (-3) 12 (-18) 3 (-15) 18 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have bNeC : b ≠ c :=
-    quad_diff_ne x y 0 3 0 3 (-15) 18 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeE : d ≠ e :=
-    quad_diff_ne x y (-2) 2 6 1 (-4) 6 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeG : d ≠ g :=
-    quad_diff_ne x y (-2) 2 6 1 2 (-12) (by
-      apply hne; exact Or.inr (by norm_num))
-  have eNeG : e ≠ g :=
-    quad_diff_ne x y 1 (-4) 6 1 2 (-12) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeD : a ≠ d :=
-    quad_diff_ne x y (-3) 12 (-18) (-2) 2 6 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeE : a ≠ e :=
-    quad_diff_ne x y (-3) 12 (-18) 1 (-4) 6 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeG : a ≠ g :=
-    quad_diff_ne x y (-3) 12 (-18) 1 2 (-12) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have hs : a+b+c=0 := by dsimp [a,b,c,quad]; ring
-  have ht : d+e+g=0 := by dsimp [d,e,g,quad]; ring
   refine scaledCollision p hp 3 a b c d e g (by norm_num)
-    ⟨aBounds,bBounds,cBounds,aNe0,bNe0,cNe0,aNeB,aNeC,bNeC,hs⟩
-    ⟨dBounds,eBounds,gBounds,dNe0,eNe0,gNe0,dNeE,dNeG,eNeG,ht⟩
-    aInt bInt cInt dInt eInt gInt aNeD aNeE aNeG ?_
-  rw [hpX]
-  dsimp [a,b,c,d,e,g,quad,numerator]
-  ring
+    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    (quad_dvd _ _ _ x y 3 r s hx hy haD) (quad_dvd _ _ _ x y 3 r s hx hy hbD) (quad_dvd _ _ _ x y 3 r s hx hy hcD)
+    (quad_dvd _ _ _ x y 3 r s hx hy hdD) (quad_dvd _ _ _ x y 3 r s hx hy heD) (quad_dvd _ _ _ x y 3 r s hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals
+    first
+    | apply hne; unfold safeCoeffs; decide
+    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | try rw [hpX]
+      dsimp [a,b,c,d,e,g,quad,numerator]
+      ring
 
+set_option maxHeartbeats 1300000 in
 lemma sixPosZero (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
     (hu : 0<x-6*y) (hv : 0<y)
     (hpX : (p : ℤ) = 1*(x^2-6*y^2))
@@ -1313,7 +890,7 @@ lemma sixPosZero (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : 
       3 ∣ quad (-3) 20 (-32) r s ∧
       3 ∣ quad 0 5 (-10) r s ∧
       3 ∣ quad 3 (-25) 42 r s) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hnorm : x^2-6*y^2=1*(p : ℤ) := by linarith only [hpX]
   have hne := safe_quad_ne p hp 6 x y 1 (by norm_num) hnorm hpM
   have huu := pow_pos hu 2
@@ -1326,67 +903,20 @@ lemma sixPosZero (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : 
   let e := quad 0 5 (-10) x y
   let g := quad 3 (-25) 42 x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  have bounds :
-      (-(3*(p : ℤ)) < a ∧ a < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < b ∧ b < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < c ∧ c < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < d ∧ d < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < e ∧ e < 3*(p : ℤ)) ∧
-      (-(3*(p : ℤ)) < g ∧ g < 3*(p : ℤ)) := by
-    dsimp [a,b,c,d,e,g,quad]
-    rw [hpX]
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩⟩ <;>
-      nlinarith only [huu,hvv,huv]
-  rcases bounds with ⟨aBounds,bBounds,cBounds,dBounds,eBounds,gBounds⟩
-  have aInt : (3 : ℤ)∣a := quad_dvd (-3) 12 0 x y 3 r s hx hy haD
-  have bInt : (3 : ℤ)∣b := quad_dvd 0 3 (-18) x y 3 r s hx hy hbD
-  have cInt : (3 : ℤ)∣c := quad_dvd 3 (-15) 18 x y 3 r s hx hy hcD
-  have dInt : (3 : ℤ)∣d := quad_dvd (-3) 20 (-32) x y 3 r s hx hy hdD
-  have eInt : (3 : ℤ)∣e := quad_dvd 0 5 (-10) x y 3 r s hx hy heD
-  have gInt : (3 : ℤ)∣g := quad_dvd 3 (-25) 42 x y 3 r s hx hy hgD
-  have aNe0 : a ≠ 0 := hne (-3) 12 0 (Or.inl (by norm_num [resultantModulus]))
-  have bNe0 : b ≠ 0 := hne 0 3 (-18) (Or.inl (by norm_num [resultantModulus]))
-  have cNe0 : c ≠ 0 := hne 3 (-15) 18 (Or.inl (by norm_num [resultantModulus]))
-  have dNe0 : d ≠ 0 := hne (-3) 20 (-32) (Or.inl (by norm_num [resultantModulus]))
-  have eNe0 : e ≠ 0 := hne 0 5 (-10) (Or.inl (by norm_num [resultantModulus]))
-  have gNe0 : g ≠ 0 := hne 3 (-25) 42 (Or.inl (by norm_num [resultantModulus]))
-  have aNeB : a ≠ b :=
-    quad_diff_ne x y (-3) 12 0 0 3 (-18) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeC : a ≠ c :=
-    quad_diff_ne x y (-3) 12 0 3 (-15) 18 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have bNeC : b ≠ c :=
-    quad_diff_ne x y 0 3 (-18) 3 (-15) 18 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeE : d ≠ e :=
-    quad_diff_ne x y (-3) 20 (-32) 0 5 (-10) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeG : d ≠ g :=
-    quad_diff_ne x y (-3) 20 (-32) 3 (-25) 42 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have eNeG : e ≠ g :=
-    quad_diff_ne x y 0 5 (-10) 3 (-25) 42 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeD : a ≠ d :=
-    quad_diff_ne x y (-3) 12 0 (-3) 20 (-32) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeE : a ≠ e :=
-    quad_diff_ne x y (-3) 12 0 0 5 (-10) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeG : a ≠ g :=
-    quad_diff_ne x y (-3) 12 0 3 (-25) 42 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have hs : a+b+c=0 := by dsimp [a,b,c,quad]; ring
-  have ht : d+e+g=0 := by dsimp [d,e,g,quad]; ring
   refine scaledCollision p hp 3 a b c d e g (by norm_num)
-    ⟨aBounds,bBounds,cBounds,aNe0,bNe0,cNe0,aNeB,aNeC,bNeC,hs⟩
-    ⟨dBounds,eBounds,gBounds,dNe0,eNe0,gNe0,dNeE,dNeG,eNeG,ht⟩
-    aInt bInt cInt dInt eInt gInt aNeD aNeE aNeG ?_
-  rw [hpX]
-  dsimp [a,b,c,d,e,g,quad,numerator]
-  ring
+    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    (quad_dvd _ _ _ x y 3 r s hx hy haD) (quad_dvd _ _ _ x y 3 r s hx hy hbD) (quad_dvd _ _ _ x y 3 r s hx hy hcD)
+    (quad_dvd _ _ _ x y 3 r s hx hy hdD) (quad_dvd _ _ _ x y 3 r s hx hy heD) (quad_dvd _ _ _ x y 3 r s hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals
+    first
+    | apply hne; unfold safeCoeffs; decide
+    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | try rw [hpX]
+      dsimp [a,b,c,d,e,g,quad,numerator]
+      ring
 
+set_option maxHeartbeats 1300000 in
 lemma sixPosOpp (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
     (hu : 0<x-6*y) (hv : 0<y)
     (hpX : (p : ℤ) = 1*(x^2-6*y^2))
@@ -1397,7 +927,7 @@ lemma sixPosOpp (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : �
       6 ∣ quad (-4) (-10) 24 r s ∧
       6 ∣ quad 2 (-4) 12 r s ∧
       6 ∣ quad 2 14 (-36) r s) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hnorm : x^2-6*y^2=1*(p : ℤ) := by linarith only [hpX]
   have hne := safe_quad_ne p hp 6 x y 1 (by norm_num) hnorm hpM
   have huu := pow_pos hu 2
@@ -1410,68 +940,21 @@ lemma sixPosOpp (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : �
   let e := quad 2 (-4) 12 x y
   let g := quad 2 14 (-36) x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  have bounds :
-      (-(6*(p : ℤ)) < a ∧ a < 6*(p : ℤ)) ∧
-      (-(6*(p : ℤ)) < b ∧ b < 6*(p : ℤ)) ∧
-      (-(6*(p : ℤ)) < c ∧ c < 6*(p : ℤ)) ∧
-      (-(6*(p : ℤ)) < d ∧ d < 6*(p : ℤ)) ∧
-      (-(6*(p : ℤ)) < e ∧ e < 6*(p : ℤ)) ∧
-      (-(6*(p : ℤ)) < g ∧ g < 6*(p : ℤ)) := by
-    dsimp [a,b,c,d,e,g,quad]
-    rw [hpX]
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩,⟨?_,?_⟩⟩ <;>
-      nlinarith only [huu,hvv,huv]
-  rcases bounds with ⟨aBounds,bBounds,cBounds,dBounds,eBounds,gBounds⟩
-  have aInt : (6 : ℤ)∣a := quad_dvd (-6) 12 (-36) x y 6 r s hx hy haD
-  have bInt : (6 : ℤ)∣b := quad_dvd 0 3 27 x y 6 r s hx hy hbD
-  have cInt : (6 : ℤ)∣c := quad_dvd 6 (-15) 9 x y 6 r s hx hy hcD
-  have dInt : (6 : ℤ)∣d := quad_dvd (-4) (-10) 24 x y 6 r s hx hy hdD
-  have eInt : (6 : ℤ)∣e := quad_dvd 2 (-4) 12 x y 6 r s hx hy heD
-  have gInt : (6 : ℤ)∣g := quad_dvd 2 14 (-36) x y 6 r s hx hy hgD
-  have aNe0 : a ≠ 0 := hne (-6) 12 (-36) (Or.inl (by norm_num [resultantModulus]))
-  have bNe0 : b ≠ 0 := hne 0 3 27 (Or.inl (by norm_num [resultantModulus]))
-  have cNe0 : c ≠ 0 := hne 6 (-15) 9 (Or.inl (by norm_num [resultantModulus]))
-  have dNe0 : d ≠ 0 := hne (-4) (-10) 24 (Or.inl (by norm_num [resultantModulus]))
-  have eNe0 : e ≠ 0 := hne 2 (-4) 12 (Or.inl (by norm_num [resultantModulus]))
-  have gNe0 : g ≠ 0 := hne 2 14 (-36) (Or.inl (by norm_num [resultantModulus]))
-  have aNeB : a ≠ b :=
-    quad_diff_ne x y (-6) 12 (-36) 0 3 27 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeC : a ≠ c :=
-    quad_diff_ne x y (-6) 12 (-36) 6 (-15) 9 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have bNeC : b ≠ c :=
-    quad_diff_ne x y 0 3 27 6 (-15) 9 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeE : d ≠ e :=
-    quad_diff_ne x y (-4) (-10) 24 2 (-4) 12 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have dNeG : d ≠ g :=
-    quad_diff_ne x y (-4) (-10) 24 2 14 (-36) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have eNeG : e ≠ g :=
-    quad_diff_ne x y 2 (-4) 12 2 14 (-36) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeD : a ≠ d :=
-    quad_diff_ne x y (-6) 12 (-36) (-4) (-10) 24 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeE : a ≠ e :=
-    quad_diff_ne x y (-6) 12 (-36) 2 (-4) 12 (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have aNeG : a ≠ g :=
-    quad_diff_ne x y (-6) 12 (-36) 2 14 (-36) (by
-      apply hne; exact Or.inl (by norm_num [resultantModulus]))
-  have hs : a+b+c=0 := by dsimp [a,b,c,quad]; ring
-  have ht : d+e+g=0 := by dsimp [d,e,g,quad]; ring
   refine scaledCollision p hp 6 a b c d e g (by norm_num)
-    ⟨aBounds,bBounds,cBounds,aNe0,bNe0,cNe0,aNeB,aNeC,bNeC,hs⟩
-    ⟨dBounds,eBounds,gBounds,dNe0,eNe0,gNe0,dNeE,dNeG,eNeG,ht⟩
-    aInt bInt cInt dInt eInt gInt aNeD aNeE aNeG ?_
-  rw [hpX]
-  dsimp [a,b,c,d,e,g,quad,numerator]
-  ring
+    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+    (quad_dvd _ _ _ x y 6 r s hx hy haD) (quad_dvd _ _ _ x y 6 r s hx hy hbD) (quad_dvd _ _ _ x y 6 r s hx hy hcD)
+    (quad_dvd _ _ _ x y 6 r s hx hy hdD) (quad_dvd _ _ _ x y 6 r s hx hy heD) (quad_dvd _ _ _ x y 6 r s hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals
+    first
+    | apply hne; unfold safeCoeffs; decide
+    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | try rw [hpX]
+      dsimp [a,b,c,d,e,g,quad,numerator]
+      ring
 
 -- Choose a template using the norm sign, interval and relevant residues.
+set_option maxHeartbeats 1300000 in
 lemma odd_residue (p : ℕ) (hp : p.Prime) (h : 11<p) : p%2=1 :=
   (hp.mod_two_eq_one_iff_ne_two).mpr (by omega)
 
@@ -1502,7 +985,7 @@ lemma signed_norm_seed (D p : ℕ) (hp : p.Prime) (h : 11<p) (hD : D=3∨D=6)
 
 lemma collisionTwo (p : ℕ) (hp : p.Prime) (h : 11<p) (hpM : ¬p∣resultantModulus)
     (hsq : IsSquare (2 : ZMod p)) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hpos : (0 : ℤ)<p := by exact_mod_cast hp.pos
   have ho := odd_residue p hp h
   have hs : ∃ x y : ℤ, x^2-(2 : ℤ)*y^2=(1 : ℤ)*(p : ℤ) := by
@@ -1539,7 +1022,7 @@ lemma collisionTwo (p : ℕ) (hp : p.Prime) (h : 11<p) (hpM : ¬p∣resultantMod
 
 lemma collisionThree (p : ℕ) (hp : p.Prime) (h : 11<p) (hpM : ¬p∣resultantModulus)
     (hsq : IsSquare (3 : ZMod p)) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hp0 : (0 : ℤ)<p := by exact_mod_cast hp.pos
   have ho := odd_residue p hp h
   have hsq' : IsSquare ((3 : ℕ) : ZMod p) := by exact_mod_cast hsq
@@ -1576,7 +1059,7 @@ lemma collisionThree (p : ℕ) (hp : p.Prime) (h : 11<p) (hpM : ¬p∣resultantM
 lemma selectSixPos (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
     (hy : 0<y) (hlt : 3*y<x) (hn : x^2-6*y^2=(p : ℤ))
     (hx2 : x%2=1) (hy2 : y%2=1) (hx3 : x%3≠0) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hpr : (p : ℤ)=1*(x^2-6*y^2) := by linarith only [hn]
   by_cases hm : x<6*y
   · exact sixPosMid p hp hpM x y (by omega) (by omega) hpr
@@ -1593,7 +1076,7 @@ lemma selectSixPos (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y 
 
 lemma collisionSix (p : ℕ) (hp : p.Prime) (h : 11<p) (hpM : ¬p∣resultantModulus)
     (hc : p%24=5∨p%24=19) (hsq : IsSquare (6 : ZMod p)) :
-    ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t := by
+    Collision p := by
   have hp0 : (0 : ℤ)<p := by exact_mod_cast hp.pos
   have hsq' : IsSquare ((6 : ℕ) : ZMod p) := by exact_mod_cast hsq
   have hs := signed_norm_seed 6 p hp h (Or.inr rfl) hsq'
@@ -1700,32 +1183,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_315313.main := by
   intro p hp hl
   by_cases h17 : p=17
   · subst p
-    refine ⟨(8,18,25),(10,20,21),?_,?_,?_,?_⟩
-    · norm_num [Admissible,Nat.Coprime]
-    · norm_num [Admissible,Nat.Coprime]
-    · norm_num
-    · norm_num [f]
+    refine ⟨(8,18,25),(10,20,21),?_,?_,?_,?_⟩ <;> norm_num [Admissible, Nat.Coprime, f]
   by_cases h19 : p=19
   · subst p
-    refine ⟨(5,22,30),(6,25,26),?_,?_,?_,?_⟩
-    · norm_num [Admissible,Nat.Coprime]
-    · norm_num [Admissible,Nat.Coprime]
-    · norm_num
-    · norm_num [f]
+    refine ⟨(5,22,30),(6,25,26),?_,?_,?_,?_⟩ <;> norm_num [Admissible, Nat.Coprime, f]
   by_cases h23 : p=23
   · subst p
-    refine ⟨(2,25,42),(4,30,35),?_,?_,?_,?_⟩
-    · norm_num [Admissible,Nat.Coprime]
-    · norm_num [Admissible,Nat.Coprime]
-    · norm_num
-    · norm_num [f]
+    refine ⟨(2,25,42),(4,30,35),?_,?_,?_,?_⟩ <;> norm_num [Admissible, Nat.Coprime, f]
   by_cases h71 : p=71
   · subst p
-    refine ⟨(6,88,119),(7,96,110),?_,?_,?_,?_⟩
-    · norm_num [Admissible,Nat.Coprime]
-    · norm_num [Admissible,Nat.Coprime]
-    · norm_num
-    · norm_num [f]
+    refine ⟨(6,88,119),(7,96,110),?_,?_,?_,?_⟩ <;> norm_num [Admissible, Nat.Coprime, f]
   have hM := prime_avoids_resultant p hp hl h17 h19 h23 h71
   rcases choose_square p hp hl with ht|ht|⟨hc,ht⟩
   · exact collisionTwo p hp hl hM ht

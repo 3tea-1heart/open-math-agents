@@ -611,85 +611,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a233099.main := by
     obtain ⟨t1, t2⟩ := hT (k + 1)
     linear_combination 7 * h2 + t1 + t2
   refine ⟨?_, ?_, ?_⟩
-  · obtain ⟨f, hf⟩ : ∃ f : ℕ → ℚ, ∀ n, f n = if n = 0 then (0 : ℚ) else (a n : ℚ) :=
-      ⟨_, fun _ => rfl⟩
-    have hfun : (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = f :=
-      funext fun n => (hf n).symm
-    have f0 : f 0 = 0 := by rw [hf, if_pos (rfl : (0 : ℕ) = 0)]
-    have f1 : f 1 = 3 := by
-      rw [hf, if_neg (show ¬ ((1 : ℕ) = 0) by norm_num), hb]
-      exact_mod_cast v1
-    have f2 : f 2 = 11 := by
-      rw [hf, if_neg (show ¬ ((2 : ℕ) = 0) by norm_num), hb]
-      have h0 := hq 0
-      rw [show (0 : ℕ) + 2 = 2 from rfl] at h0
-      linear_combination (1 / 14 : ℚ) * h0
-    have f3 : f 3 = 65 := by
-      rw [hf, if_neg (show ¬ ((3 : ℕ) = 0) by norm_num), hb]
-      have h0 := hq 1
-      rw [show (1 : ℕ) + 2 = 3 from rfl] at h0
-      linear_combination (1 / 14 : ℚ) * h0
-    have f4 : f 4 = 386 := by
-      rw [hf, if_neg (show ¬ ((4 : ℕ) = 0) by norm_num), hb]
-      have h0 := hq 2
-      rw [show (2 : ℕ) + 2 = 4 from rfl] at h0
-      linear_combination (1 / 14 : ℚ) * h0
-    have frec : ∀ k, f (k + 5) = 6 * f (k + 4) + f (k + 3) - 6 * f (k + 2) := by
-      intro k
-      rw [hf, hf, hf, hf, if_neg (show ¬ (k + 5 = 0) by omega),
-        if_neg (show ¬ (k + 4 = 0) by omega), if_neg (show ¬ (k + 3 = 0) by omega),
-        if_neg (show ¬ (k + 2 = 0) by omega)]
-      simp only [hb]
-      have q5 := hq (k + 3)
-      have q4 := hq (k + 2)
-      have q3 := hq (k + 1)
-      have q2 := hq k
-      rw [show k + 3 + 2 = k + 5 by omega] at q5
-      rw [show k + 2 + 2 = k + 4 by omega] at q4
-      rw [show k + 1 + 2 = k + 3 by omega] at q3
-      linear_combination (1 / 14 : ℚ) * q5 - (6 / 14 : ℚ) * q4 - (1 / 14 : ℚ) * q3 +
-        (6 / 14 : ℚ) * q2
-    rw [show PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = PowerSeries.mk f
-      from congrArg PowerSeries.mk hfun]
-    have e : PowerSeries.mk f *
-        ((1 - PowerSeries.X) * (1 + PowerSeries.X) * (1 - 6 * PowerSeries.X)) =
-        PowerSeries.mk f
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6 * (PowerSeries.mk f * PowerSeries.X ^ 1)
-          - PowerSeries.mk f * PowerSeries.X ^ 2
-          + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6 * (PowerSeries.mk f * PowerSeries.X ^ 3) := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6]
-      ring
-    have e2 : (PowerSeries.X * (3 - 7 * PowerSeries.X - 4 * PowerSeries.X ^ 2 +
-        3 * PowerSeries.X ^ 3) : PowerSeries ℚ) =
-        PowerSeries.X ^ 1 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3
-          - PowerSeries.X ^ 2 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 7
-          - PowerSeries.X ^ 3 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4
-          + PowerSeries.X ^ 4 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 7,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4]
-      ring
-    rw [e, e2]
-    ext n
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_C]
-    rcases Nat.lt_or_ge n 5 with hn | hn
-    · interval_cases n
-      · norm_num [f0]
-      · norm_num [f0, f1]
-      · norm_num [f0, f1, f2]
-      · norm_num [f0, f1, f2, f3]
-      · norm_num [f1, f2, f3, f4]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
-      rw [if_pos (show 1 ≤ k + 5 by omega), if_pos (show 2 ≤ k + 5 by omega),
-        if_pos (show 3 ≤ k + 5 by omega),
-        if_pos (show 1 ≤ k + 5 by omega), if_pos (show 2 ≤ k + 5 by omega),
-        if_pos (show 3 ≤ k + 5 by omega), if_pos (show 4 ≤ k + 5 by omega),
-        if_neg (show ¬ (k + 5 - 1 = 0) by omega), if_neg (show ¬ (k + 5 - 2 = 0) by omega),
-        if_neg (show ¬ (k + 5 - 3 = 0) by omega), if_neg (show ¬ (k + 5 - 4 = 0) by omega),
-        show k + 5 - 1 = k + 4 by omega, show k + 5 - 2 = k + 3 by omega,
-        show k + 5 - 3 = k + 2 by omega, frec k]
-      ring
+  · have v2 : (b 2 : ℚ) = 11 := by linear_combination hq 0 / 14
+    have v3 : (b 3 : ℚ) = 65 := by linear_combination hq 1 / 14
+    have v4 : (b 4 : ℚ) = 386 := by linear_combination hq 2 / 14
+    ring_nf
+    ext (_|_|_|_|_|k) <;>
+      simp [← map_ofNat PowerSeries.C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
+        PowerSeries.coeff_X, hb, v1, v2, v3, v4] <;> norm_num
+    linear_combination (hq (k + 3) - 6 * hq (k + 2) - hq (k + 1) + 6 * hq k) / 14
   · intro n hn hpar
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
     have h := hq k
