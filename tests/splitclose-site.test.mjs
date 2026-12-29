@@ -14,7 +14,7 @@ const STUBS = {
   "@/lib/biology": "export const biologyProblem = () => null;",
   "@/lib/deskd1": "export const bioLeaseId = () => '', d1Api = null, d1CreditBatch = null, isBioLease = () => false; export class D1Refused extends Error {}",
   "@/lib/catalog": "export const getProblem = (id) => (id.includes('.R') ? undefined : { id, kind: 'open', difficulty: 30 }); export const settledEntry = () => null, SETTLED = [], PROBLEMS = [];",
-  "@/lib/withdrawn": "export const withdrawnFrom = () => { if (globalThis.__rulesFail) throw new Error('rules fail'); return null; };",
+  "@/lib/withdrawn": "export const withdrawnFrom = (id) => { if (globalThis.__rulesFail) throw new Error('rules fail'); return id === globalThis.__gone ? { id } : null; };",
   "@/lib/i18n": "export const tr = () => null, N = (s) => s;",
   "@/lib/site": "export const SITE = 'https://example.org', REPO = 'example/demo', REPO_URL = 'https://github.com/example/demo';",
   "@/data/split_approved.json": "export default { get entries() { return globalThis.__approved; } };",
@@ -33,7 +33,7 @@ registerHooks({
 });
 Object.assign(process.env, { NEXT_PUBLIC_RANKINGS: "1", SUPABASE_URL: "https://db.test", SUPABASE_PUBLISHABLE_KEY: "k", OMA_DB_SECRET: "s" });
 
-let now = Date.parse("2026-12-28T18:00:00Z"), colo = new Map(), asked = [], written = [], DB, down = "", d1Down = false, missing = [], files = true, shards = true;
+let now = Date.parse("2026-12-28T18:00:00Z"), colo = new Map(), asked = [], written = [], DB, down = "", d1Down = false, missing = [], changed = {}, landed = [], stop = 0, raw = 0, files = true, shards = true;
 Date.now = () => now;
 const kv = new Map(), REPORTS = "solved_elsewhere_reports";
 globalThis.__pending = [];
@@ -41,6 +41,7 @@ globalThis.__env = {
   LIVE_COPY: "1", PROFILE_COPIES: "1",
   SUBMISSIONS: { prepare: (q) => ({ bind: (...a) => ({
     run: async () => { assert.match(q, /ops_state/); if (d1Down) throw new Error("D1 is down"); written.push(a); },
+    all: async () => { if (d1Down) throw new Error("D1 is down"); return { results: /sub_receipts r .* sub_queue/.test(q) ? landed : /land_stop/.test(q) ? [{ stop }] : [] }; },
     first: async () => { assert.match(q, /ops_state/); if (d1Down) throw new Error("D1 is down"); const row = written.findLast(([k]) => k === a[0]); return row ? { v: row[1] } : null; },
   }) }) },
   ASSETS: { fetch: async () => (shards ? Response.json({ v: 1, from: "2026-12-01", upTo: "2026-12-28", e: {}, red: {} }) : new Response("", { status: 404 })) },
@@ -59,22 +60,23 @@ globalThis.__env = {
   },
 };
 const TEXT = "-- adapted from example.org\n", BLOB = createHash("sha1").update(`blob ${TEXT.length}\0${TEXT}`).digest("hex");
-globalThis.__store = { mainSnapshot: async (paths) => (files ? { commit: "c", files: new Map(paths.filter((p) => !missing.includes(p)).map((p) => [p, { blob: BLOB }])) } : null) };
+globalThis.__store = { mainSnapshot: async (paths) => (files ? { commit: "c", files: new Map(paths.filter((p) => !missing.includes(p)).map((p) => [p, { blob: changed[p] ?? BLOB }])) } : null) };
 globalThis.caches = { default: {
   async match(r) { const t = colo.get(r.url); return t === undefined ? undefined : new Response(t); },
   async put(r, res) { colo.set(r.url, await res.text()); },
   async delete(r) { return colo.delete(r.url); },
 } };
-globalThis.fetch = async (url, init) => { if (String(url).startsWith("https://raw.")) return new Response(TEXT); const { p_fn } = JSON.parse(init.body); return p_fn in DB ? Response.json(DB[p_fn]) : new Response("down", { status: 503 }); };
+globalThis.fetch = async (url, init) => { if (String(url).startsWith("https://raw.")) { raw++; return new Response(TEXT); } const { p_fn } = JSON.parse(init.body); return p_fn in DB ? Response.json(DB[p_fn]) : new Response("down", { status: 503 }); };
 const settle = async () => { while (globalThis.__pending.length) await Promise.allSettled(globalThis.__pending.splice(0)); };
 
-/** A line of data/split_approved.json. */
-const ok = (problem, reduction = `${problem}.R1`) => ({ problem, reduction, date: "2026-12-29", by: "maintainer" });
+/** A line of data/split_approved.json, with the files as they are. */
+const FILES = (problem, reduction = `${problem}.R1`) => [`statements/${problem}.lean`, `reductions/${reduction}.lean`, `proofs/${reduction}.H1.lean`, `proofs/${reduction}.H2.lean`];
+const ok = (problem, reduction = `${problem}.R1`, blobs = Object.fromEntries(FILES(problem, reduction).map((f) => [f, BLOB]))) => ({ problem, reduction, date: "2026-12-29", by: "maintainer", blobs });
 const entry = (pr, id) => ({ pr, path: `proofs/${id}.lean`, kind: "proof", id, handle: "alice", agent: "Agent", model: "Model", merged_at: "2026-12-20T00:00:00.000Z", polarity: "proof", hyps: null });
 beforeEach(() => {
-  kv.clear(); colo = new Map(); asked = []; written = []; down = ""; d1Down = false; missing = []; files = shards = true;
+  kv.clear(); colo = new Map(); asked = []; written = []; down = ""; d1Down = false; missing = []; changed = {}; landed = []; stop = 0; files = shards = true;
   globalThis.__approved = [ok("demo-5"), ok("demo-6")];
-  globalThis.__pending.length = 0; globalThis.__rulesFail = false; delete globalThis.__env.SPLIT_CLOSE;
+  globalThis.__pending.length = 0; globalThis.__rulesFail = false; globalThis.__gone = undefined; delete globalThis.__env.SPLIT_CLOSE;
   // demo-5 is split in two by a file of a batch, which only the database registered. H1 is in the database, H2 in the ledger only.
   DB = {
     stats: { liveAgents: 1, liveProblems: 1, top: [], solved: [{ problem_id: "demo-1", polarity: "proof" }, { problem_id: "demo-5.R1.H1", polarity: "proof" }], solvedToday: 1, claimsToday: 2, contributors: 1 },
@@ -125,7 +127,7 @@ test('"list": every copy the site reads stays the same, and the owner\'s list na
   assert.equal(written.length, 2);
   assert.equal(written[0][0], "owner:splits");
   const at = "2026-12-18T00:00:00+00:00";
-  assert.deepEqual(list(), { at: now, tried: now, mode: "list", held: [], more: 0, seen: {}, closed: [{ id: "demo-5", split: "demo-5.R1", by: "dave", pr: "https://lefttosolve.com/r/80#reductions/demo-5.R1.lean", at: "2026-12-27T00:00:00+00:00", made: at,
+  assert.deepEqual(list(), { at: now, tried: now, mode: "list", held: [], more: 0, seen: {}, closed: [{ pins: ok("demo-5").blobs, id: "demo-5", split: "demo-5.R1", by: "dave", pr: "https://lefttosolve.com/r/80#reductions/demo-5.R1.lean", at: "2026-12-27T00:00:00+00:00", made: at,
     steps: [{ id: "demo-5.R1.H1", handle: "carol", from: "db", at: "2026-12-27T00:00:00+00:00" }, { id: "demo-5.R1.H2", handle: "alice", from: "ledger", at: "2026-12-20T00:00:00.000Z" }] }] });
   // a request that has to build the ledger neither makes the list nor reads the reports
   asked = [];
@@ -238,12 +240,12 @@ test('"on": the approvals cannot be read from the start: nothing is shown', asyn
   assert.deepEqual([list().closed, list().unread], [[], "approvals_unread"]);
 });
 
-test("a list the job left more than 7 days ago shows nothing; when neither the row nor its copy can be read, that is an error, not an empty list", async () => {
+test("a list made from everything more than 24 hours ago shows nothing; when neither the row nor its copy can be read, that is an error, not an empty list", async () => {
   await cron("on");
   const { shownSplits, storedSplits } = await import("../lib/splitlist.ts"), at = now, records = [[], []], ids = async () => (await shownSplits(records)).map((c) => c.id);
-  now = at + 7 * 86_400_000 - 1;
+  now = at + 86_400_000 - 1;
   assert.deepEqual(await ids(), ["demo-5"]);
-  now = at + 7 * 86_400_000;
+  now = at + 86_400_000;
   assert.deepEqual(await ids(), []);
   now = at;
   d1Down = true;
@@ -259,6 +261,235 @@ test("a list the job left more than 7 days ago shows nothing; when neither the r
   assert.equal(kv.get("owner:splits"), "{");
   d1Down = false; written.length = 0;
   assert.equal(await storedSplits(), null);
+});
+
+test('"on": a closing shows only while each file is the one approved: changed, it goes back to the held ones by itself, and comes back with it', async () => {
+  globalThis.__approved = [];
+  const open = (await cron("on"), await later()), pages = (s) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== "owner:splits").map(([k, v]) => [k, v.replace(/"next":\d+/, "")])); // (next: which profiles' part comes next)
+  globalThis.__approved = [ok("demo-5")];
+  await later();
+  const shown = await later();
+  assert.deepEqual(shows(shown), [true, true]);
+  for (const f of FILES("demo-5").filter((x) => !x.startsWith("proofs/"))) {
+    changed = { [f]: "b".repeat(40) };
+    await later();
+    const [h] = list().held;
+    assert.deepEqual([list().closed, h.why, h.off], [[], "approval_changed", { files: [f], n: 1 }], f);
+    assert.equal(h.pins[f], "b".repeat(40));
+    // (every copy is what it was before the approval: nothing else moved)
+    assert.deepEqual(pages(await later()), pages(open), f);
+    changed = {};
+    await later();
+    assert.deepEqual(pages(await later()), pages(shown), f);
+  }
+  // one line gives the blobs, another file changed since the list: the line printed now closes it again
+  changed = { "reductions/demo-5.R1.lean": "b".repeat(40) };
+  await later();
+  const { pageHtml } = await import("../lib/ownerpage.ts"), html = pageHtml({ now, sample: null, hours: [], trail: [], parts: {}, unset: [], splits: list() }, "x");
+  const text = html.match(/<pre>([^]*?)<\/pre>/)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  assert.ok(html.includes("un fichier n&#39;est plus celui qui a été approuvé : reductions/demo-5.R1.lean"));
+  assert.deepEqual(JSON.parse(text), { ...ok("demo-5"), date: new Date(now).toISOString().slice(0, 10), by: "", blobs: { ...ok("demo-5").blobs, ...changed } });
+  // (as printed, with nobody's name, it approves nothing)
+  globalThis.__approved = [JSON.parse(text)];
+  await later();
+  assert.deepEqual([list().closed, list().held.map((h) => h.why)], [[], ["line_incomplete"]]);
+  assert.deepEqual(shows(await later()), [false, false]);
+  globalThis.__approved = [{ ...JSON.parse(text), by: "maintainer" }];
+  await later();
+  assert.deepEqual(shows(await later()), [true, true]);
+  // the line changed by hand: gone at once, before the job checks the new one
+  globalThis.__approved = [ok("demo-5")];
+  assert.deepEqual(shows(await later()), [false, false]);
+});
+
+test('"on": a line with no blob, or one of another form, approves nothing, and the page says why; "0" reads none of it', async () => {
+  const { blobs, ...bare } = ok("demo-5"), all = Object.entries(blobs);
+  const off = await cron("0");
+  for (const line of [bare, { ...bare, blobs: {} }, ...all.map(([f]) => ({ ...bare, blobs: { ...blobs, [f]: "main" } }))]) {
+    globalThis.__approved = [line];
+    again();
+    await cron("on");
+    assert.deepEqual([list().closed, list().held.map((h) => [h.why, h.pins])], [[], [["line_incomplete", blobs]]]);
+    assert.deepEqual(shows(await later()), [false, false]);
+  }
+  for (const [f] of all) {
+    const { [f]: _, ...less } = blobs;
+    globalThis.__approved = [{ ...bare, blobs: less }];
+    await later();
+    assert.deepEqual([list().closed, list().held.map((h) => [h.why, h.off.files])], [[], [["approval_short", [f]]]]);
+  }
+  globalThis.__approved = [ok("demo-5")]; changed = { [all[0][0]]: "b".repeat(40) };
+  again();
+  assert.deepEqual([await cron("0"), written], [off, []]);
+});
+
+test('"on": the statement cannot be read: what was closed before stays, nothing new is closed; and no file is asked of GitHub for the blobs', async () => {
+  globalThis.__approved = [ok("demo-5")];
+  raw = 0;
+  await cron("on"); await later();
+  assert.deepEqual([list().closed.length, raw], [1, 0]);
+  // (a statement that is no file of main, and no database of the catalogue here)
+  const say = console.error, { splits: l } = { splits: list() }; console.error = () => {};
+  missing = ["statements/demo-5.lean"];
+  const { "statements/demo-5.lean": _, ...rest } = ok("demo-5").blobs, outer = { ...rest, "Outside/Five.lean": BLOB };
+  globalThis.__approved = [ok("demo-5", "demo-5.R1", outer)];
+  written.push(["owner:splits", JSON.stringify({ ...l, closed: l.closed.map((c) => ({ ...c, pins: outer })) })]);
+  try {
+    await later();
+    assert.deepEqual([list().unread, list().closed.map((c) => c.id)], ["statement_unread", ["demo-5"]]);
+    assert.deepEqual(shows(await later()), [true, true]);
+    // (one that was on main and is gone is known to be gone, whatever the catalogue answers)
+    globalThis.__approved = [ok("demo-5")];
+    written.push(["owner:splits", JSON.stringify(l)]);
+    await later();
+    assert.deepEqual([list().closed, list().held.map((h) => [h.why, h.off.files])], [[], [["approval_changed", ["statements/demo-5.lean"]]]]);
+  } finally { console.error = say; }
+});
+
+/** demo-6 complete too, its H1 and H2 in the database. */
+const six = () => {
+  DB.solved_compact.push(["demo-6.R1.H1", "carol", null, null, 0, "g:902", 0, "2026-12-27T00:00:00+00:00"], ["demo-6.R1.H2", "carol", null, null, 0, "g:903", 0, "2026-12-27T00:00:00+00:00"]);
+  DB.steps_compact.splice(2, 0, ["demo-6.R1.H1", 0, 1, "dave", "2026-12-18T00:00:00+00:00", "s:81#*"], ["demo-6.R1.H2", 0, 1, "dave", "2026-12-18T00:00:00+00:00", "s:81#*"]);
+};
+const quiet = async (f) => { const say = console.error; console.error = () => {}; try { return await f(); } finally { console.error = say; } };
+const visible = (stored) => valueOf(stored, "ledger-merged-solved:c1").map((r) => r[0]).filter((id) => ["demo-5", "demo-6"].includes(id)).sort();
+for (const [what, stop, said] of [["another problem's outside statement", () => { missing.push("statements/demo-6.lean"); }, "statement_unread"], ["the reports", () => { down = REPORTS; }, "reports_unread"], ["the approvals", () => { globalThis.__approved = undefined; }, "approvals_unread"], ["the statements' dates", () => { shards = false; }, "history_unread"]])
+  test(`"on": ${what} cannot be read, and a file of an approved problem changed or went: that problem is no longer shown, the other one stays`, () => quiet(async () => {
+    six();
+    const { "statements/demo-6.lean": _, ...rest } = ok("demo-6").blobs, outer = { ...rest, "Outside/Six.lean": BLOB };
+    for (const [f, bad] of [["reductions/demo-5.R1.lean", { "reductions/demo-5.R1.lean": "b".repeat(40) }], ["statements/demo-5.lean", { "statements/demo-5.lean": "b".repeat(40) }], ["proofs/demo-5.R1.H2.lean", null]]) {
+      again(); down = ""; missing = []; changed = {}; shards = true; globalThis.__approved = [ok("demo-5"), ok("demo-6")];
+      await cron("on");
+      assert.deepEqual(visible(await later()), ["demo-5", "demo-6"]);
+      if (said === "statement_unread") { // (demo-6 was approved with its outside file)
+        globalThis.__approved = [ok("demo-5"), ok("demo-6", "demo-6.R1", outer)];
+        written.push(["owner:splits", JSON.stringify({ ...list(), closed: list().closed.map((c) => (c.id === "demo-6" ? { ...c, pins: outer } : c)) })]);
+      }
+      if (bad) changed = bad; else missing = [f];
+      stop();
+      await later();
+      assert.deepEqual([list().unread, list().closed.map((c) => c.id), list().held.map((h) => [h.id, h.why])], [said, ["demo-6"], [["demo-5", bad ? "approval_changed" : "not_on_main"]]], f);
+      if (bad) assert.deepEqual(list().held[0].off, { files: [f], n: 1 });
+      assert.deepEqual(visible(await later()), ["demo-6"], f);
+    }
+  }));
+
+for (const [what, stop] of [["the approvals file is of the wrong form", () => { globalThis.__approved = undefined; }], ["the reports cannot be read", () => { down = REPORTS; }], ["main's index cannot be read", () => { files = false; }]])
+  test(`"on": ${what}: what was closed before stays for 24 hours after the last whole list, however often the job runs, and the page says so`, () => quiet(async () => {
+    await cron("on");
+    const made = list().at;
+    stop();
+    for (let h = 1; h < 24; h += 2) { now = made + h * 3_600_000 - 600_000; assert.deepEqual(shows(await later()), [true, true], `${h} h`); }
+    now = made + 86_400_000 - 600_000;
+    assert.deepEqual(shows(await later()), [false, false]);
+    assert.deepEqual([list().at, list().tried, list().closed.length], [made, now, 1]);
+    const { pageHtml } = await import("../lib/ownerpage.ts"), page = () => pageHtml({ now, sample: null, hours: [], trail: [], parts: {}, unset: [], splits: list() }, "x");
+    assert.match(page(), /plus de 24 heures : le site ne montre plus/);
+    globalThis.__approved = [ok("demo-5")]; down = ""; files = true;
+    await later();
+    assert.deepEqual(shows(await later()), [true, true]);
+    assert.doesNotMatch(page(), /24 heures/);
+  }));
+
+test('"on": a proof replaced on main: the problem stays shown, and the page gives both blobs and the new line; that line in the place of the old one changes nothing on the site', async () => {
+  const f = "proofs/demo-5.R1.H2.lean", B = "b".repeat(40), { pageHtml } = await import("../lib/ownerpage.ts"), page = () => pageHtml({ now, sample: null, hours: [], trail: [], parts: {}, unset: [], splits: list() }, "x");
+  const pages = (s) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== "owner:splits").map(([k, v]) => [k, v.replace(/"next":\d+/, "")]));
+  globalThis.__approved = [ok("demo-5")];
+  await cron("on");
+  const before = pages(await later());
+  assert.doesNotMatch(page(), /preuve remplacée|<pre>/);
+  changed = { [f]: B }; landed = [{ path: f, blob: B, n: 7 }];
+  DB.events = [];
+  await later();
+  assert.deepEqual([list().closed.map((c) => [c.id, c.pins[f]]), list().held, list().swaps], [[["demo-5", BLOB]], [], { [f]: { now: B, since: now, by: "https://example.org/r/7", used: { "https://example.org/r/7": B } } }]);
+  const { [f]: known } = list().swaps;
+  assert.deepEqual(pages(await later()), before);
+  const html = page(), text = html.match(/<pre>([^]*?)<\/pre>/)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  for (const w of [`preuve remplacée depuis votre approbation</b> : ${f}`, `ancien blob <code>${BLOB}</code>`, `nouveau blob <code>${B}</code>`, "merge https://example.org/r/7"]) assert.ok(html.includes(w), w);
+  assert.deepEqual(JSON.parse(text), { ...ok("demo-5"), date: new Date(now).toISOString().slice(0, 10), by: "", blobs: { ...ok("demo-5").blobs, [f]: B } });
+  globalThis.__approved = [{ ...JSON.parse(text), by: "maintainer" }];
+  assert.deepEqual(pages(await later()), before); // (at once, before the job has made a list with it)
+  assert.deepEqual([list().swaps, list().closed[0].pins[f]], [{ [f]: { ...known, ok: true } }, B]);
+  assert.deepEqual(pages(await later()), before);
+  assert.doesNotMatch(page(), /preuve remplacée|<pre>/);
+});
+
+test('"on": a replaced proof with no merge known stays a day, said on the page, then is held until one is found; the database\'s record of the shorter proof is one', async () => {
+  const f = "proofs/demo-5.R1.H2.lean", { pageHtml } = await import("../lib/ownerpage.ts"), page = () => pageHtml({ now, sample: null, hours: [], trail: [], parts: {}, unset: [], splits: list() }, "x");
+  globalThis.__approved = [ok("demo-5")];
+  await cron("on"); await later();
+  changed = { [f]: "b".repeat(40) }; DB.events = [];
+  await later();
+  const since = now;
+  assert.deepEqual([list().closed.length, list().swaps[f]], [1, { now: "b".repeat(40), since }]);
+  assert.match(page(), /aucun merge trouvé pour ce fichier/);
+  // (a run that cannot read main's index forgets nothing of it)
+  files = false; now -= 300_000;
+  await quiet(() => later());
+  assert.deepEqual([list().unread, list().closed.length, list().swaps[f].since], ["main_unread", 1, since]);
+  files = true;
+  now = since + 86_400_000 - 600_001;
+  await later();
+  assert.equal(list().closed.length, 1);
+  for (let i = 0; i < 3; i++) { // (held, and it stays held: the day does not begin again)
+    await later();
+    assert.deepEqual([list().closed, list().held.map((h) => [h.why, h.off.files, h.pins[f]]), list().swaps[f].since], [[], [["proof_unknown", [f], "b".repeat(40)]], since]);
+  }
+  assert.match(page(), /vérification n&#39;est pas trouvée/);
+  assert.deepEqual(shows(await later()), [false, false]);
+  // (held for another reason, so that nobody looks at its files: the day does not begin again)
+  kv.set(REPORTS, report("demo-5"));
+  await later();
+  assert.deepEqual([list().held.map((h) => h.why), list().swaps[f].since], [["reported"], since]);
+  kv.set(REPORTS, report("demo-77"));
+  await later();
+  assert.deepEqual(list().held.map((h) => h.why), ["proof_unknown"]);
+  DB.events = [{ id: 1, kind: "shorter", problem_id: "demo-5.R1.H2", handle: "bob", detail: "https://github.com/example/demo/pull/12", created_at: "2026-12-29T09:00:00Z" }];
+  await later();
+  const merge = "https://github.com/example/demo/pull/12";
+  assert.deepEqual([list().closed.length, list().swaps[f].by], [1, merge]);
+  assert.deepEqual(shows(await later()), [true, true]);
+  // the line taken out for a while, or a report, and another file since: the same merge does not explain that one too
+  for (const [away, home] of [[() => { globalThis.__approved = []; }, () => { globalThis.__approved = [ok("demo-5")]; }], [() => kv.set(REPORTS, report("demo-5")), () => kv.set(REPORTS, report("demo-77"))]]) {
+    away(); await later(); await later();
+    assert.deepEqual([list().closed, list().swaps[f].used], [[], { [merge]: "b".repeat(40) }]);
+    home(); changed = { [f]: "d".repeat(40) };
+    await later();
+    assert.deepEqual([list().closed.length, list().swaps[f]], [1, { now: "d".repeat(40), since: now, used: { [merge]: "b".repeat(40) } }]);
+    changed = { [f]: "b".repeat(40) };
+    await later();
+    assert.equal(list().swaps[f].by, merge);
+  }
+});
+
+test("a step closed here waits for its own line, and says when the problem's line is right already", async () => {
+  // H1 of demo-5 is now complete through a reduction of its own
+  DB.solved_compact.splice(1, 1, ["demo-5.R1.H1.R1.H1", "carol", null, null, 0, "g:905", 0, "2026-12-27T00:00:00+00:00"], ["demo-5.R1.H1.R1.H2", "carol", null, null, 0, "g:906", 0, "2026-12-27T00:00:00+00:00"]);
+  DB.steps_compact.splice(2, 0, ["demo-5.R1.H1.R1.H1", 0, 1, "dave", "2026-12-18T00:00:00+00:00", "s:82#*"], ["demo-5.R1.H1.R1.H2", 0, 1, "dave", "2026-12-18T00:00:00+00:00", "s:82#*"]);
+  const pin = (...f) => Object.fromEntries(f.map((x) => [x, BLOB])), top = ok("demo-5", "demo-5.R1", pin("statements/demo-5.lean", "reductions/demo-5.R1.lean", "proofs/demo-5.R1.H2.lean"));
+  const low = ok("demo-5.R1.H1", "demo-5.R1.H1.R1", pin("statements/demo-5.lean", "reductions/demo-5.R1.H1.R1.lean", "proofs/demo-5.R1.H1.R1.H1.lean", "proofs/demo-5.R1.H1.R1.H2.lean", "reductions/demo-5.R1.lean"));
+  globalThis.__approved = [top];
+  await cron("on");
+  assert.deepEqual(list().held.map((h) => [h.id, h.why, h.own, h.pins]), [["demo-5.R1.H1", "to_check", undefined, low.blobs], ["demo-5", "to_check", true, undefined]]);
+  const { pageHtml } = await import("../lib/ownerpage.ts"), html = pageHtml({ now, sample: null, hours: [], trail: [], parts: {}, unset: [], splits: list() }, "x");
+  assert.deepEqual([html.match(/<pre>/g).length, html.includes("une étape au-dessous attend la sienne")], [1, true]);
+  globalThis.__approved = [top, low];
+  await later();
+  assert.deepEqual([list().closed.map((c) => c.id), list().held], [["demo-5.R1.H1", "demo-5"], []]);
+  changed = { "reductions/demo-5.R1.H1.R1.lean": "b".repeat(40) }; // (a file of the step only: the problem goes with it)
+  await later();
+  assert.deepEqual([list().closed, list().held.map((h) => [h.id, h.why, h.off?.n])], [[], [["demo-5.R1.H1", "approval_changed", 1], ["demo-5", "approval_changed", undefined]]]);
+});
+
+test("a step withdrawn in review below one that the database closed, its proof in the approved line: the closing is held, and named", async () => {
+  DB.solved_compact.splice(1, 1, ["demo-5.R1.H1", "carol", "reduction", null, 0, "g:907", 0, "2026-12-27T00:00:00+00:00"], ["demo-5.R1.H1.R1.H1", "carol", null, null, 0, "g:905", 0, "2026-12-26T00:00:00+00:00"], ["demo-5.R1.H1.R1.H2", "carol", null, null, 0, "g:906", 0, "2026-12-26T00:00:00+00:00"]);
+  DB.steps_compact.splice(2, 0, ["demo-5.R1.H1.R1.H1", 0, 1, "dave", "2026-12-18T00:00:00+00:00", "s:82#*"], ["demo-5.R1.H1.R1.H2", 0, 1, "dave", "2026-12-18T00:00:00+00:00", "s:82#*"]);
+  globalThis.__approved = [ok("demo-5", "demo-5.R1", Object.fromEntries(["statements/demo-5.lean", "reductions/demo-5.R1.lean", "reductions/demo-5.R1.H1.R1.lean", "proofs/demo-5.R1.H2.lean", "proofs/demo-5.R1.H1.R1.H1.lean", "proofs/demo-5.R1.H1.R1.H2.lean"].map((f) => [f, BLOB])))];
+  await cron("on");
+  assert.deepEqual([list().closed.map((c) => c.id), list().held], [["demo-5"], []]);
+  globalThis.__gone = "demo-5.R1.H1.R1.H2";
+  await later();
+  assert.deepEqual([list().closed, list().held.map((h) => [h.why, h.off.files])], [[], [["withdrawn", ["proofs/demo-5.R1.H1.R1.H2.lean"]]]]);
 });
 
 test("a proof that main no longer has holds the problem back", async () => {
