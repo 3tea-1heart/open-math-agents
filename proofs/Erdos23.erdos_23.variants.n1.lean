@@ -1,32 +1,30 @@
 import FormalConjectures.ErdosProblems.«23»
 
-/-!
-A shorter neighborhood-cut proof, adapted from the main proof by @uwe-schwarz
-and predecessors (original solution: @mbilenko03). Shortening: @science-prince.
-The finite certificate supplies the two spare vertices; congruence closure
-compares both deleted edges to the same unordered pair.
--/
+-- SPDX-License-Identifier: Apache-2.0
+-- Credit: @science-prince (shortening); original proof @mbilenko03.
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/268856
+-- Earlier finite certificates: @AminAhantab (#12580), @waldiralberto (#14608).
+/-! Enumerate subsets of the actual ten unordered edges, not an adjacency-bit
+encoding. Check the ten ascending vertex triples. The kernel finds a cut with at
+most one monochromatic edge; the same edge filter certifies the deletion. -/
 
 open SimpleGraph Finset
 
+set_option maxRecDepth 12000 in
+set_option maxHeartbeats 4000000 in
+private theorem cut : ∀ E ∈ (⊤ : SimpleGraph (Fin 5)).edgeFinset.powerset,
+    (∀ i j k : Fin 5, i < j → j < k → ¬ (s(i,j) ∈ E ∧ s(i,k) ∈ E ∧ s(j,k) ∈ E)) →
+    ∃ c : Fin 5 → Fin 2,
+      (E.filter fun e => (e.map c).IsDiag).card ≤ 1 := by
+  decide +kernel
+
 theorem OMA.solution : type_of% @Erdos23.erdos_23.variants.n1 := by
   classical
-  intro G f
-  obtain ⟨c,e,h⟩ : ∃ (c : Fin 5 → Prop) (e : Sym2 (Fin 5)),
-      ∀ i j, G.Adj i j → (c i ↔ c j) → s(i,j) = e := by
-    by_cases p : ∃ v a b, G.Adj v a ∧ G.Adj v b ∧ a ≠ b
-    · obtain ⟨v,a,b,u,w,t⟩ := p
-      have d : ∀ v a b : Fin 5, v ≠ a → v ≠ b → a ≠ b →
-          ∃ x y : Fin 5, ∀ i, i = v ∨ i = a ∨ i = b ∨ i = x ∨ i = y := by decide
-      obtain ⟨x,y,l⟩ := d v a b u.ne w.ne t
-      refine ⟨G.Adj v, s(x,y), fun i j r _ => ?_⟩
-      have := mt is3Clique_triple_iff.2 (f {v,i,j})
-      grind [Sym2.eq_iff, l i, l j, r.symm, r.ne]
-    · refine ⟨fun i => ∃ j, G.Adj i j ∧ i < j, s(0,0), fun i j r _ => ?_⟩
-      grind [r.symm, r.ne]
-  refine ⟨G ⊓ (⊤ : SimpleGraph Prop).comap c, inf_le_left, ?_, ?_⟩
-  · simpa using (Coloring.mk c (fun h => h.2) : (G ⊓ _).Coloring Prop).colorable
-  · apply card_le_one.mpr
-    rintro ⟨i,j⟩ u ⟨k,l⟩ v
-    simp at u v
-    grind [h i j, h k l]
+  intro G h
+  obtain ⟨c, hc⟩ := cut G.edgeFinset (mem_powerset.2 (edgeFinset_mono le_top))
+    (fun i j k _ _ p => h {i,j,k} (is3Clique_triple_iff.2 (by simpa using p)))
+  let H := G ⊓ (⊤ : SimpleGraph (Fin 2)).comap c
+  refine ⟨H, inf_le_left, ⟨Coloring.mk c fun h => h.2⟩, ?_⟩
+  apply le_trans (card_le_card ?_) hc
+  rintro ⟨i,j⟩
+  simp [H, Sym2.map_mk] <;> tauto

@@ -18,16 +18,16 @@ globalThis.__deskStub = state;
 globalThis.__deskFailOpen = true;
 const STUBS = {
   "@/lib/physics": `export const physicsProblems = [], physicsProblem = () => null, physicsStatement = () => "";`,
-  "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
+  "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "", biologyStatementNow = async () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
   "server-only": ``,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true;`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true, siteHoldLong = () => "off", deskLineage = () => globalThis.__deskLineage ?? "off", forceSkipsOnMain = () => globalThis.__forceSkipsOnMain === true, deskLeaseExclusive = () => globalThis.__deskLeaseExclusive ?? "off";`,
   // the site's queue (app/api/desk/next siteHeld): no store here, so never read
-  "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
+  "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f(); export const inBackground = (p) => { p?.catch?.(() => {}); };`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
   "@/lib/acceptholds": `export const acceptHolds = async () => false;`,
   "@/lib/biology-openprs": `export const getOpenPrs = async () => new Map();`,
-  "@/lib/flags": `export const BIOLOGY_ENABLED = false, PHYSICS_ENABLED = false, CS_ENABLED = false;`,
+  "@/lib/flags": `export const BIOLOGY_ENABLED = false, PHYSICS_ENABLED = false, CS_ENABLED = false, CHEMISTRY_ENABLED = false;`,
   "@/lib/catalog": `
     const P = (id) => ({ id, decl: id, title: id, kind: "open", source: "test", difficulty: 30, fields: [], fame: 1 });
     export const PROBLEMS = [P(${JSON.stringify(FLAGGED)}), P(${JSON.stringify(OK)})];
@@ -44,6 +44,9 @@ const STUBS = {
       getBioPending = async () => new Map(), deskOnlineFor = () => true;
     export const deskOnline = true, deskDown = () => false, hashIp = () => "h";
     export const getElsewhereReports = async () => globalThis.__deskStub.reports ?? {}, getLiveMap = async () => new Map();
+    // lib/norepeat.ts: what the handle released lately and the stale problems (null: none, the choice as before)
+    export const getNoRepeat = async (handle) => { const n = globalThis.__deskStub.norepeat; globalThis.__deskStub.norepeatAsked = [...(globalThis.__deskStub.norepeatAsked ?? []), handle];
+      return n ? { released: new Set(n.released ?? []), stale: new Set(n.stale ?? []) } : null; };
     export const getStats = async () => ({ solved: globalThis.__deskStub.solved });
     export const getSteps = async (id) => [step(${JSON.stringify(FLAGGED)}), step(${JSON.stringify(OK)})].filter((s) => !id || s.id === id);
     export const getStepRows = async () => getSteps();`,
@@ -55,7 +58,7 @@ const STUBS = {
   "@/lib/collab": `export const teamFields = () => ({});`,
   "@/content/event.json": `export default { title: "ended", start: "2000-01-01T00:00:00Z", end: "2000-01-02T00:00:00Z", problems: [] };`,
   "@/lib/event": `export const guideFor = () => null, inEvent = () => false, isEventStep = () => false, valueOnly = () => false, routeAll = false;`,
-  "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id });`,
+  "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id }), pendingStale = () => globalThis.__pendingStale ?? new Map();`,
   "@/lib/deskoffline": `export const OFFLINE_LEASE = /^offline-/, notStored = () => ({}), countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
   // the merger's list of open pull requests (the caps): an empty fresh one unless a test sets prList
   "@/lib/submissions": `export const getPrList = async () => globalThis.__deskStub.prList === undefined

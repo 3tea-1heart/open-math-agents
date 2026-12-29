@@ -1,230 +1,121 @@
 import OMAStatements.S_mo_292827
+import Mathlib
 
-/-!
-# Proof of mo-292827: Motivic Cohomology Vanishing for 𝔸¹-Contractible Smooth Schemes
+-- Problem: mo-292827
+-- Upstream: https://mathoverflow.net/questions/292827
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-Constructive proof (zero `Classical.choice`) of all four parts of
-`OMA.S_mo_292827.main`.
--/
 
-namespace OMA.S_mo_292827
 
--- ============================================================================
--- 1. Abelian Group & Chain Homotopy Invariance Helpers
--- ============================================================================
+namespace OMA.Aux_mo_292827
+open OMA.S_mo_292827
 
-private theorem ab_add_right_neg (A : AbGroup) (a : A.carrier) :
-    A.add a (A.neg a) = A.zero := by
-  rw [A.add_comm, A.add_left_neg]
+lemma zeroMap {A B : AbGroup} (f : AbHom A B) : f.toFun A.zero = B.zero := by
+  have h := f.map_add A.zero A.zero
+  rw [A.zero_add] at h
+  have e := congrArg (B.add (B.neg (f.toFun A.zero))) h
+  rw [← B.add_assoc, B.add_left_neg, B.zero_add] at e
+  exact e.symm
 
-private theorem ab_add_left_cancel (A : AbGroup) (a b c : A.carrier)
-    (h : A.add a b = A.add a c) : b = c := by
-  calc
-    b = A.add A.zero b := (A.zero_add b).symm
-    _ = A.add (A.add (A.neg a) a) b := by rw [A.add_left_neg]
-    _ = A.add (A.neg a) (A.add a b) := A.add_assoc _ _ _
-    _ = A.add (A.neg a) (A.add a c) := by rw [h]
-    _ = A.add (A.add (A.neg a) a) c := (A.add_assoc _ _ _).symm
-    _ = A.add A.zero c := by rw [A.add_left_neg]
-    _ = c := A.zero_add c
+lemma negMap {A B : AbGroup} (f : AbHom A B) (x : A.carrier) :
+    f.toFun (A.neg x) = B.neg (f.toFun x) := by
+  have h := f.map_add (A.neg x) x
+  rw [A.add_left_neg, zeroMap] at h
+  have e := congrArg (fun z => B.add z (B.neg (f.toFun x))) h
+  rw [B.zero_add, B.add_assoc, B.add_comm (f.toFun x), B.add_left_neg, B.add_zero] at e
+  exact e.symm
 
-private theorem abHom_map_zero {A B : AbGroup} (φ : AbHom A B) :
-    φ.toFun A.zero = B.zero := by
-  apply ab_add_left_cancel B (φ.toFun A.zero)
-  rw [← φ.map_add, A.zero_add, B.add_zero]
-
-private theorem ab_sub_eq_add (A : AbGroup) (a b c : A.carrier)
-    (h : A.add a (A.neg b) = c) : b = A.add a (A.neg c) := by
-  apply ab_add_left_cancel A (A.neg b)
-  calc
-    A.add (A.neg b) b = A.zero := A.add_left_neg b
-    _ = A.add c (A.neg c) := (ab_add_right_neg A c).symm
-    _ = A.add (A.add a (A.neg b)) (A.neg c) := by rw [h]
-    _ = A.add (A.add (A.neg b) a) (A.neg c) := by rw [A.add_comm a (A.neg b)]
-    _ = A.add (A.neg b) (A.add a (A.neg c)) := A.add_assoc _ _ _
-
-private theorem abHom_map_neg {A B : AbGroup} (φ : AbHom A B) (a : A.carrier) :
-    φ.toFun (A.neg a) = B.neg (φ.toFun a) := by
-  apply ab_add_left_cancel B (φ.toFun a)
-  rw [← φ.map_add, ab_add_right_neg, abHom_map_zero, ab_add_right_neg]
-
-private theorem homologyZero_of_equiv_left {C D : ChainComplex}
-    (e : ChainHomotopyEquiv C D) (q : Int) (hD : HomologyZero D q) :
-    HomologyZero C q := by
-  have hqr : q = (q - 1) + 1 := by omega
-  generalize hr : q - 1 = r at hqr
-  subst hqr
+lemma transfer {C D : ChainComplex} (f : ChainMap C D) (g : ChainMap D C)
+    (H : ChainHomotopy (chainMapComp g f) (chainMapId C)) (q : Int)
+    (hd : HomologyZero D q) : HomologyZero C q := by
+  obtain ⟨r, rfl⟩ : ∃ r : Int, q = r + 1 := ⟨q - 1, by omega⟩
   intro x hx
-  have hdx : (C.d r).toFun x = (C.obj r).zero := hx r rfl
-  let fx := (e.toMap.f (r + 1)).toFun x
-  have hfx_cycle : ∀ (r' : Int) (hr' : r + 1 = r' + 1),
-      (D.d r').toFun (hr' ▸ fx) = (D.obj r').zero := by
-    intro r' hr'
-    have hrr' : r = r' := by omega
-    subst hrr'
-    change (D.d r).toFun ((e.toMap.f (r + 1)).toFun x) = (D.obj r).zero
-    rw [e.toMap.comm r x, hdx, abHom_map_zero]
-  rcases hD fx hfx_cycle with ⟨y, hy⟩
-  have hhom := e.left_homotopy.homotopy r x
-  dsimp only [chainMapComp, chainMapId] at hhom
-  rw [hdx, abHom_map_zero, (C.obj (r + 1)).add_zero] at hhom
-  have hx_eq : x = (C.obj (r + 1)).add
-      ((e.invMap.f (r + 1)).toFun fx)
-      ((C.obj (r + 1)).neg ((C.d (r + 1)).toFun ((e.left_homotopy.h (r + 1)).toFun x))) :=
-    ab_sub_eq_add (C.obj (r + 1)) _ x _ hhom
-  have hgf : (e.invMap.f (r + 1)).toFun fx =
-      (C.d (r + 1)).toFun ((e.invMap.f (r + 1 + 1)).toFun y) := by
-    rw [← hy, e.invMap.comm (r + 1) y]
-  refine ⟨(C.obj (r + 1 + 1)).add
-      ((e.invMap.f (r + 1 + 1)).toFun y)
-      ((C.obj (r + 1 + 1)).neg ((e.left_homotopy.h (r + 1)).toFun x)), ?_⟩
-  rw [(C.d (r + 1)).map_add, abHom_map_neg, ← hgf, ← hx_eq]
+  obtain ⟨y, hy⟩ := hd ((f.f (r + 1)).toFun x) (by
+    intro s hs
+    have : s = r := by omega
+    subst s
+    change (D.d r).toFun ((f.f (r + 1)).toFun x) = _
+    have hc : (C.d r).toFun x = (C.obj r).zero := hx r rfl
+    rw [f.comm, hc, zeroMap])
+  have e := H.homotopy r x
+  dsimp only [chainMapComp, chainMapId] at e
+  have h : (C.d r).toFun x = (C.obj r).zero := hx r rfl
+  rw [h, zeroMap, (C.obj _).add_zero] at e
+  let A := C.obj (r + 1)
+  let a := (g.f (r + 1)).toFun ((f.f (r + 1)).toFun x)
+  let b := (C.d (r + 1)).toFun ((H.h (r + 1)).toFun x)
+  have he : A.add b x = a := by
+    rw [← show A.add a (A.neg x) = b from e, A.add_assoc, A.add_left_neg, A.add_zero]
+  let B := C.obj (r + 1 + 1)
+  refine ⟨B.add (B.neg ((H.h (r + 1)).toFun x)) ((g.f (r + 1 + 1)).toFun y), ?_⟩
+  rw [(C.d _).map_add, negMap, g.comm, hy]
+  change A.add (A.neg b) a = x
+  rw [← he, ← A.add_assoc, A.add_left_neg, A.zero_add]
 
-private theorem part1_homotopy_inv :
-    ∀ (C D : ChainComplex) (_ : ChainHomotopyEquiv C D) (q : Int),
-      HomologyZero C q ↔ HomologyZero D q := by
-  intro C D e q
-  constructor
-  · intro hC
-    exact homologyZero_of_equiv_left
-      ⟨e.invMap, e.toMap, e.right_homotopy, e.left_homotopy⟩ q hC
-  · exact homologyZero_of_equiv_left e q
+lemma equiv {C D : ChainComplex} (E : ChainHomotopyEquiv C D) (q : Int) :
+    HomologyZero C q ↔ HomologyZero D q :=
+  ⟨transfer E.invMap E.toMap E.right_homotopy q,
+   transfer E.toMap E.invMap E.left_homotopy q⟩
 
--- ============================================================================
--- 2. Unconditional Vanishing Region (n < 0 or i > n)
--- ============================================================================
-
-private theorem part2_codim_vanishing :
-    ∀ (n : Int) (C_U C_pt : ChainComplex),
-      ChainHomotopyEquiv C_U C_pt →
-      (∀ q : Int, (n < 0 ∨ q < n) → ∀ x : (C_pt.obj q).carrier, x = (C_pt.obj q).zero) →
-      ∀ i : Int, (n < 0 ∨ i > n) → HomologyZero C_U (2 * n - i) := by
-  intro n C_U C_pt e htriv i hcond
-  rw [part1_homotopy_inv C_U C_pt e (2 * n - i)]
+lemma trivialAt (C : ChainComplex) (q : Int)
+    (h : ∀ x : (C.obj q).carrier, x = (C.obj q).zero) : HomologyZero C q := by
   intro x _
-  have hcond' : n < 0 ∨ 2 * n - i < n := by omega
-  have hx0 : x = (C_pt.obj (2 * n - i)).zero := htriv (2 * n - i) hcond' x
-  refine ⟨(C_pt.obj (2 * n - i + 1)).zero, ?_⟩
-  rw [abHom_map_zero, hx0]
+  exact ⟨_, (zeroMap (C.d q)).trans (h x).symm⟩
 
--- ============================================================================
--- 3. Weight n = 0 Exact Computation
--- ============================================================================
-
-private theorem altSignSum_eval (k : Nat) :
-    altSignSum k = if k % 2 = 0 then 1 else 0 := by
-  induction k with
+lemma alt (t : Nat) : altSignSum t = if t % 2 = 0 then 1 else 0 := by
+  induction t with
   | zero => rfl
-  | succ m ih =>
-      dsimp only [altSignSum]
-      rw [ih]
-      split <;> split <;> omega
+  | succ u ih =>
+    rw [altSignSum, ih]
+    split <;> split <;> omega
 
-private theorem part3_weight0 :
-    ∀ (C_U : ChainComplex),
-      ChainHomotopyEquiv C_U blochWeight0 →
-      (∀ i : Int, i ≠ 0 → HomologyZero C_U (2 * 0 - i)) ∧
-      ¬ HomologyZero C_U (2 * 0 - 0) := by
-  intro C_U e
-  constructor
-  · intro i hi
-    rw [part1_homotopy_inv C_U blochWeight0 e (2 * 0 - i)]
-    by_cases hpos : 2 * 0 - i ≥ 0
-    · intro x hx
-      have hq1 : 2 * 0 - i + 1 ≥ 0 := by omega
-      have hqm1 : 2 * 0 - i - 1 ≥ 0 := by omega
-      by_cases heven : (2 * 0 - i).toNat % 2 = 0
-      · have hcycle := hx (2 * 0 - i - 1) (by omega)
-        have hval_eq : blochCoeff (2 * 0 - i - 1) *
-            (((by omega : 2 * 0 - i = (2 * 0 - i - 1) + 1) ▸ x) :
-              (blochWeight0.obj (2 * 0 - i - 1 + 1)).carrier).val = 0 :=
-          congrArg Subtype.val hcycle
-        have hcast : ∀ (a b : Int) (hab : a = b) (z : (blochWeight0.obj a).carrier),
-            (hab ▸ z : (blochWeight0.obj b).carrier).val = z.val := by
-          intro a b hab z; subst hab; rfl
-        rw [hcast _ _ _ x] at hval_eq
-        have hcoeff1 : blochCoeff (2 * 0 - i - 1) = 1 := by
-          dsimp only [blochCoeff]
-          rw [if_pos hqm1, altSignSum_eval]
-          have hnat : (2 * 0 - i - 1 + 1).toNat = (2 * 0 - i).toNat := by omega
-          rw [hnat, if_pos heven]
-        rw [hcoeff1, Int.one_mul] at hval_eq
-        refine ⟨⟨0, Or.inl hq1⟩, ?_⟩
-        apply Subtype.ext
-        change blochCoeff (2 * 0 - i) * 0 = x.val
-        rw [Int.mul_zero, hval_eq]
-      · refine ⟨⟨x.val, Or.inl hq1⟩, ?_⟩
-        apply Subtype.ext
-        change blochCoeff (2 * 0 - i) * x.val = x.val
-        have hcoeff1 : blochCoeff (2 * 0 - i) = 1 := by
-          dsimp only [blochCoeff]
-          rw [if_pos hpos, altSignSum_eval]
-          have hodd : (2 * 0 - i + 1).toNat % 2 = 0 := by omega
-          rw [if_pos hodd]
-        rw [hcoeff1, Int.one_mul]
-    · intro x _
-      rcases x.property with hge | hx0
-      · exfalso; exact hpos hge
-      · refine ⟨⟨0, Or.inr rfl⟩, ?_⟩
-        apply Subtype.ext
-        change blochCoeff (2 * 0 - i) * 0 = x.val
-        rw [Int.mul_zero, hx0]
-  · intro hzero
-    rw [part1_homotopy_inv C_U blochWeight0 e (2 * 0 - 0)] at hzero
-    have h0 : (2 * 0 - 0 : Int) = 0 := rfl
-    rw [h0] at hzero
-    let one0 : (blochWeight0.obj 0).carrier := ⟨(1 : Int), Or.inl (by omega)⟩
-    have h1cycle : ∀ (r : Int) (hr : (0 : Int) = r + 1),
-        (blochWeight0.d r).toFun (hr ▸ one0) = (blochWeight0.obj r).zero := by
-      intro r hr
-      have hrneg : ¬ (r ≥ 0) := by omega
-      apply Subtype.ext
-      change blochCoeff r * (hr ▸ one0).val = 0
-      dsimp only [blochCoeff]
-      rw [if_neg hrneg, Int.zero_mul]
-    rcases hzero one0 h1cycle with ⟨y, hy⟩
-    have hyval : blochCoeff 0 * y.val = 1 := congrArg Subtype.val hy
-    have hc0 : blochCoeff 0 = 0 := rfl
-    rw [hc0, Int.zero_mul] at hyval
-    omega
+lemma weightZero (q : Int) (hq : q ≠ 0) : HomologyZero blochWeight0 q := by
+  by_cases hn : q < 0
+  · apply trivialAt
+    intro x
+    exact Subtype.ext (x.property.resolve_left (by omega))
+  obtain ⟨r, rfl⟩ : ∃ r : Int, q = r + 1 := ⟨q - 1, by omega⟩
+  intro x hx
+  by_cases hp : (r + 1).toNat % 2 = 0
+  · have hc : blochCoeff r * x.val = 0 :=
+      congrArg Subtype.val (hx r rfl)
+    rw [blochCoeff, if_pos (by omega), alt, if_pos hp, Int.one_mul] at hc
+    exact ⟨_, (zeroMap (blochWeight0.d (r + 1))).trans (Subtype.ext hc.symm)⟩
+  · refine ⟨⟨x.val, Or.inl (by omega)⟩, Subtype.ext ?_⟩
+    change blochCoeff (r + 1) * x.val = x.val
+    rw [blochCoeff, if_pos (by omega), alt, if_pos (by omega), Int.one_mul]
 
--- ============================================================================
--- 4. Weight n = 1 Exact Computation
--- ============================================================================
+lemma sharpZero : ¬ HomologyZero blochWeight0 0 := by
+  intro h
+  obtain ⟨y, hy⟩ := h ⟨1, Or.inl (by decide)⟩ (by
+    intro r hr
+    have : r = -1 := by omega
+    subst r
+    rfl)
+  have he : blochCoeff 0 * y.val = 1 := congrArg Subtype.val hy
+  rw [show blochCoeff 0 = 0 from rfl, Int.zero_mul] at he
+  contradiction
 
-private theorem part4_weight1 :
-    ∀ (G : AbGroup) (C_U : ChainComplex),
-      ChainHomotopyEquiv C_U (weight1Complex G) →
-      (∀ i : Int, i ≠ 1 → HomologyZero C_U (2 * 1 - i)) ∧
-      ((∃ g : G.carrier, g ≠ G.zero) → ¬ HomologyZero C_U (2 * 1 - 1)) := by
-  intro G C_U e
-  constructor
-  · intro i hi
-    rw [part1_homotopy_inv C_U (weight1Complex G) e (2 * 1 - i)]
-    have hne : 2 * 1 - i ≠ 1 := by omega
-    intro x _
-    rcases x.property with heq | hx0
-    · exfalso; exact hne heq
-    · refine ⟨⟨G.zero, Or.inr rfl⟩, ?_⟩
-      apply Subtype.ext
-      exact hx0.symm
-  · rintro ⟨g, hg⟩ hzero
-    rw [part1_homotopy_inv C_U (weight1Complex G) e (2 * 1 - 1)] at hzero
-    have h1 : (2 * 1 - 1 : Int) = 1 := rfl
-    rw [h1] at hzero
-    let g1 : ((weight1Complex G).obj 1).carrier := ⟨g, Or.inl rfl⟩
-    have hgcycle : ∀ (r : Int) (hr : (1 : Int) = r + 1),
-        ((weight1Complex G).d r).toFun (hr ▸ g1) = ((weight1Complex G).obj r).zero := by
-      intro r _
-      rfl
-    rcases hzero g1 hgcycle with ⟨y, hy⟩
-    have hyval := congrArg Subtype.val hy
-    exact hg hyval.symm
+end OMA.Aux_mo_292827
 
-end OMA.S_mo_292827
+open OMA.Aux_mo_292827
 
 theorem OMA.solution : type_of% @OMA.S_mo_292827.main := by
-  refine ⟨OMA.S_mo_292827.part1_homotopy_inv,
-          OMA.S_mo_292827.part2_codim_vanishing,
-          OMA.S_mo_292827.part3_weight0,
-          OMA.S_mo_292827.part4_weight1⟩
+  refine ⟨fun _ _ E q => OMA.Aux_mo_292827.equiv E q, ?_, ?_, ?_⟩
+  · intro n C D E h i hi
+    exact (OMA.Aux_mo_292827.equiv E _).mpr (trivialAt D _ (h _ (by omega)))
+  · intro C E
+    exact ⟨fun i hi => (OMA.Aux_mo_292827.equiv E _).mpr (weightZero _ (by omega)),
+      fun h => sharpZero ((OMA.Aux_mo_292827.equiv E _).mp h)⟩
+  · intro G C E
+    constructor
+    · intro i hi
+      apply (OMA.Aux_mo_292827.equiv E _).mpr
+      apply trivialAt
+      intro x
+      exact Subtype.ext (x.property.resolve_left (by omega))
+    · rintro ⟨g, hg⟩ h
+      obtain ⟨y, hy⟩ := (OMA.Aux_mo_292827.equiv E _).mp h ⟨g, Or.inl rfl⟩ (by
+        intro r hr
+        rfl)
+      exact hg (congrArg Subtype.val hy.symm)

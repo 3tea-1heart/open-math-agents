@@ -13,7 +13,7 @@ import { env as cfEnv } from "cloudflare:workers";
 import { getEvents, priorSubmissions, type SubmitRow } from "@/lib/db";
 
 import { readSnapshot, type PendingKv } from "@/lib/pending-snapshot";
-import { buildTaken, overCap, takenRows, SUBMIT_HOURS, type Taken } from "@/lib/taken-core";
+import { buildTaken, overCap, staleOpen, staleRows, takenRows, SUBMIT_HOURS, type StaleRow, type Taken, type TakenRow } from "@/lib/taken-core";
 
 export type Pending = Taken;
 export const PENDING_KEY = "pending:v1";
@@ -29,7 +29,7 @@ export function pendingKv(): PendingKv | null {
   }
 }
 
-let mem: { at: number; publishedAt: number; map: Map<string, Pending>; capped: Set<string> } | null = null;
+let mem: { at: number; publishedAt: number; map: Map<string, Pending>; capped: Set<string>; stale: Map<string, StaleRow[]> } | null = null;
 
 /** The desk's submit events of the last SUBMIT_HOURS, newest first (a failed page keeps what was read). */
 async function recentSubmits(now: number): Promise<SubmitRow[]> {
@@ -58,6 +58,7 @@ export async function getPending(): Promise<Map<string, Pending>> {
   let publishedAt = 0;
   let batchesAt: number | null = null;
   let rows: ReturnType<typeof takenRows> | null = null;
+  let stale: ReturnType<typeof staleOpen> | null = null;
   try {
     const kv = pendingKv();
     type DeskRow = { id: string; pr: number; since: string; by?: string; f?: string; ok?: boolean };
@@ -67,18 +68,20 @@ export async function getPending(): Promise<Map<string, Pending>> {
       const b = typeof list.batchesAt === "string" ? Date.parse(list.batchesAt) : NaN;
       batchesAt = Number.isFinite(b) ? b : null;
       rows = takenRows(list.items ?? []);
+      stale = staleOpen(staleRows(list.items ?? []));
     }
   } catch {
     // the merger's list unreadable: keep the last one read, for up to 2 hours
     if (mem && now - mem.publishedAt < 7200_000) {
       publishedAt = mem.publishedAt;
       rows = [];
+      stale = mem.stale;
       for (const t of mem.map.values()) for (const r of t.rows) if (r.src !== "submit") rows.push(r);
     }
   }
   const events = await recentSubmits(now);
   const map = buildTaken(rows, publishedAt, batchesAt, events, now);
-  mem = { at: now, publishedAt, map, capped: overCap(events, now) };
+  mem = { at: now, publishedAt, map, capped: overCap(events, now), stale: stale ?? new Map() };
   return map;
 }
 
@@ -86,6 +89,12 @@ export async function getPending(): Promise<Map<string, Pending>> {
  * not reported as taken either (GET /api/desk/taken). */
 export function pendingCapped(): ReadonlySet<string> {
   return mem?.capped ?? new Set();
+}
+
+/** Gap 1 (lib/deskexclusive.ts) as of the last getPending(): problem id -> its old open pull requests whose check never
+ * passed (none when the merger's list could not be read). */
+export function pendingStale(): ReadonlyMap<string, readonly StaleRow[]> {
+  return mem?.stale ?? new Map();
 }
 
 /** The answer the desk gives when an agent asks for a problem that already has a proof waiting. */

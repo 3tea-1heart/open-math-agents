@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import {
   checkProposal, normTitle, buildCatalogue, statusOf, filterProblems, physicsBrief, physicsSkeletons, deliverables, leanNamespace, CATALOGUE_KINDS, VERIFY, VERIFY_KINDS, PHYSICS_FIELDS, ALLOWED_OUTCOMES,
-  LIMITS, MAX_BYTES, KEYS_REQUIRED, KEYS_OPTIONAL,
+  LIMITS, MAX_BYTES, KEYS_REQUIRED, KEYS_OPTIONAL, CALC_RECHECKED, rechecked, resultLabel,
 } from "../lib/physics-core.ts";
 
 const fx = JSON.parse(readFileSync(new URL("./physics_fixtures.json", import.meta.url), "utf8"));
@@ -127,6 +127,26 @@ test("agent brief: the same client flow as mathematics, no community vote", () =
   assert.deepEqual(deliverables(p, "alice").map((f) => f.path), ["run.py", "claim.json", "README.md"].map((n) => `evidence/physics/${base.id}/alice-1/${n}`));
 });
 
+test("a Lean problem whose proof was accepted: the brief says so in the words of its page, offers no work, and does not call it settled", () => {
+  const p = { ...example({ verify: "lean" }), results: [], reviews: [], status: "open" };
+  const said = { title: "Proof accepted · statement being verified", text: "EXAMPLE ONLY: what it means." };
+  const t = physicsBrief(p, "https://site.example", "https://github.com/o/r", said);
+  assert.ok(t.includes(`Status: ${said.title}. ${said.text} Proof page: https://site.example/p/${base.id}. Pick another problem.`));
+  assert.doesNotMatch(t, /oma\.sh|HOW TO WORK|Status: (Open|Settled)/);
+  assert.match(t, /\nRULES\n/);
+  assert.match(physicsBrief(p, "https://site.example", "https://github.com/o/r"), /HOW TO WORK/);
+});
+
+test("the pages, the brief and the answers of the physics section read which problems have an accepted proof", () => {
+  const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  for (const f of ["app/physics/page.tsx", "app/physics/p/[id]/page.tsx", "app/physics/p/[id]/agent.txt/route.ts", "app/api/physics/route.ts", "lib/mcp-tools.ts"]) assert.match(read(f), /physicsProved\(/, f);
+  // from the last copy (lib/chemistry-proved.ts ...Kept): a physics page never builds the whole ledger for this, and gives the date
+  for (const f of ["app/physics/page.tsx", "app/physics/p/[id]/page.tsx", "app/physics/p/[id]/agent.txt/route.ts", "app/api/physics/route.ts"]) assert.doesNotMatch(read(f), /\b(csProved|chemProved|chemProvedOne)\(/, f);
+  for (const f of ["app/physics/page.tsx", "app/physics/p/[id]/page.tsx"]) assert.match(read(f), /<AsOf at=/, f);
+  // judged by lib/outcome.ts; unknown to the catalogue, the cautious answer
+  assert.match(read("lib/physics.ts"), /outcomeOf\(getProblem\(p\.id\)\?\.kind \?\? "open", p\.id\)/);
+});
+
 test("desk skeletons: one per file of the contract, the Lean statement first, then its proof", () => {
   const cert = physicsSkeletons({ id: base.id, title: "EXAMPLE ONLY", verify: "certified" }, "https://site.example", "alice", null);
   assert.deepEqual(cert.map((f) => f.name), ["run.py", "claim.json", "README.md"]);
@@ -146,4 +166,26 @@ test("desk skeletons: one per file of the contract, the Lean statement first, th
   assert.ok(pr[0].content.startsWith(`import OMAStatements.${ns.slice(4)}\n`));
   assert.ok(pr[0].content.includes(`\ntheorem OMA.solution : type_of% @${ns}.main := by\n  sorry\n`));
   assert.ok(!pr[0].content.includes("theorem main"));
+});
+
+test("a certified result without signed_off reads \"Calculation rechecked\"; signed-off results keep their text", () => {
+  assert.equal(CALC_RECHECKED, "Calculation rechecked");
+  assert.equal(resultLabel({ outcome: "certified" }), "Calculation rechecked");
+  assert.equal(resultLabel({ outcome: "certified", signed_off: false }), "Calculation rechecked");
+  assert.equal(resultLabel({ outcome: "certified", signed_off: true }), "certified · signed off");
+  assert.equal(resultLabel({ outcome: "proved", signed_off: true }), "proved · signed off");
+  assert.equal(resultLabel({ outcome: "proved" }), "proved");
+  assert.equal(resultLabel({ outcome: "reproduced" }), "reproduced");
+  assert.equal(rechecked({ outcome: "reproduced" }), false);
+  // the page and the follow feed use it; every language has both forms, and none says "confirmed"
+  const page = readFileSync(new URL("../app/physics/p/[id]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /rechecked\(r\)\s*\? <span className="badge" \{\.\.\.tx\("Calculation rechecked"\)\} \/>/);
+  assert.match(readFileSync(new URL("../lib/followdomain.ts", import.meta.url), "utf8"), /rechecked\(r\) \? \{ \.\.\.r, outcome: "calculation rechecked" \}/);
+  for (const l of ["es", "fr", "hi", "it", "pt", "zh"]) {
+    const d = JSON.parse(readFileSync(new URL(`../content/i18n/${l}.json`, import.meta.url), "utf8"));
+    for (const k of ["Calculation rechecked", "calculation rechecked"]) {
+      assert.ok(d[k], `${l}: ${k}`);
+      assert.doesNotMatch(d[k], /confirm|confirmad|confermat|पुष्टि|确认/i, `${l}: ${k}`);
+    }
+  }
 });

@@ -1,147 +1,115 @@
 import OMAStatements.S_mo_396510
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.ZPow
-import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Tactic
 
-open scoped ContDiff
+open OMA.S_mo_396510
+open scoped ContDiff BigOperators Topology
+open Filter
 
-private lemma contDiffAt_linear_mul (c d : ℝ) (z : ℝ) :
-    ContDiffAt ℝ ⊤ (fun w : ℝ => c * w + d) z :=
-  ((contDiffAt_const.mul contDiffAt_id).add contDiffAt_const)
+namespace OMA.P_mo_396510
 
-private lemma hasDerivAt_linear (c d z : ℝ) :
-    HasDerivAt (fun w : ℝ => c * w + d) c z := by
-  have h1 : HasDerivAt (fun w : ℝ => c * w) (c * 1) z := (hasDerivAt_id z).const_mul c
-  simpa using h1.add_const d
+theorem affineDeriv (c d x : ℝ) : HasDerivAt (fun y => c * y + d) c x :=
+  (hasDerivAt_const_mul c).add_const d
 
-private lemma hasDerivAt_mobius {a b c d z : ℝ} (hdet : a * d - b * c = 1) (hz : c * z + d ≠ 0) :
-    HasDerivAt (fun w : ℝ => (a * w + b) / (c * w + d)) ((c * z + d) ^ (-2 : ℤ)) z := by
-  have hnum := hasDerivAt_linear a b z
-  have hden := hasDerivAt_linear c d z
-  have hdiv := hnum.div hden hz
-  have hval : (a * (c * z + d) - (a * z + b) * c) / (c * z + d) ^ 2 = (c * z + d) ^ (-2 : ℤ) := by
-    rw [zpow_neg, zpow_ofNat]
-    have : a * (c * z + d) - (a * z + b) * c = 1 := by linarith
-    rw [this, one_div]
-  exact hval ▸ hdiv
+theorem affineProduct (c d : ℝ) (n : ℕ) (g : ℝ → ℝ) (x : ℝ)
+    (hg : ContDiffAt ℝ (n + 1 : ℕ) g x) :
+    iteratedDeriv (n + 1) (fun y => (c * y + d) * g y) x =
+      (c * x + d) * iteratedDeriv (n + 1) g x + (n + 1 : ℝ) * c * iteratedDeriv n g x := by
+  have ha : ContDiffAt ℝ (n + 1 : ℕ) (fun y => c * y + d) x := by fun_prop
+  have hd : deriv (fun y => c * y + d) = fun _ : ℝ => c :=
+    funext fun y => (affineDeriv c d y).deriv
+  rw [iteratedDeriv_fun_mul ha hg, Finset.sum_range_succ', Finset.sum_range_succ']
+  have hzero : ∀ i : ℕ, iteratedDeriv (1 + (i + 1)) (fun y => c * y + d) x = 0 := by
+    intro i
+    rw [show 1 + (i + 1) = i + 1 + 1 by omega, iteratedDeriv_succ', hd, iteratedDeriv_const]
+    simp
+  simp only [hzero, mul_zero, zero_mul, Finset.sum_const_zero, zero_add, add_zero]
+  simp [iteratedDeriv_one, hd, Nat.choose_one_right] <;> ring_nf
+  have hz (i : ℕ) : iteratedDeriv (2 + i) (fun y => c * y + d) x = 0 := by
+    rw [show 2 + i = 1 + (i + 1) by omega, hzero]
+  simp [hz]
 
-private lemma contDiffAt_zpow_mul_mobius {a b c d : ℝ} {f : ℝ → ℝ} (hf : ContDiff ℝ ⊤ f)
-    (k : ℤ) {z : ℝ} (hz : c * z + d ≠ 0) :
-    ContDiffAt ℝ ⊤ (fun w : ℝ => (c * w + d) ^ k * f ((a * w + b) / (c * w + d))) z := by
-  have hlin1 : ContDiffAt ℝ ⊤ (fun w : ℝ => a * w + b) z := contDiffAt_linear_mul a b z
-  have hlin2 : ContDiffAt ℝ ⊤ (fun w : ℝ => c * w + d) z := contDiffAt_linear_mul c d z
-  have hmob : ContDiffAt ℝ ⊤ (fun w : ℝ => (a * w + b) / (c * w + d)) z := hlin1.div hlin2 hz
-  have hfcomp : ContDiffAt ℝ ⊤ (fun w : ℝ => f ((a * w + b) / (c * w + d))) z :=
-    (hf.contDiffAt).comp z hmob
-  have hzpow : ContDiffAt ℝ ⊤ (fun w : ℝ => (c * w + d) ^ k) z := by
-    cases k with
-    | ofNat m => simpa using hlin2.pow m
-    | negSucc m =>
-      have : (fun w : ℝ => (c * w + d) ^ (Int.negSucc m)) =
-          fun w => ((c * w + d) ^ (m + 1))⁻¹ := by
-        ext w; rw [zpow_negSucc]
-      rw [this]
-      exact (hlin2.pow (m + 1)).inv (pow_ne_zero _ hz)
-  exact hzpow.mul hfcomp
+theorem smoothZpow {g : ℝ → ℝ} {x : ℝ} {r : ℕ∞ω}
+    (hg : ContDiffAt ℝ r g x) (hx : g x ≠ 0) (k : ℤ) :
+    ContDiffAt ℝ r (fun y => g y ^ k) x := by
+  cases k with
+  | ofNat m => simpa only [Int.ofNat_eq_natCast, zpow_natCast] using hg.pow m
+  | negSucc m =>
+    rw [show (fun y => g y ^ (Int.negSucc m)) = (fun y => g y ^ (m + 1))⁻¹ from
+      funext fun y => zpow_negSucc (g y) m]
+    exact (hg.pow (m + 1)).inv (pow_ne_zero _ hx)
 
-private lemma iteratedDeriv_linear_mul_of_open {U : Set ℝ} (hU : IsOpen U) (c d : ℝ)
-    {g : ℝ → ℝ} (hg : ContDiffOn ℝ ⊤ g U) :
-    ∀ (m : ℕ) {z : ℝ}, z ∈ U →
-      iteratedDeriv (m + 1) (fun w => (c * w + d) * g w) z =
-        (c * z + d) * iteratedDeriv (m + 1) g z + (m + 1 : ℝ) * c * iteratedDeriv m g z := by
-  intro m
-  induction m with
-  | zero =>
-    intro z hz
-    simp only [iteratedDeriv_succ, iteratedDeriv_zero, Nat.cast_zero, zero_add, one_mul]
-    have hgdiff : DifferentiableAt ℝ g z :=
-      ((hg.contDiffAt (hU.mem_nhds hz)).differentiableAt (by simp))
-    have hmul : HasDerivAt (fun w => (c * w + d) * g w)
-        (c * g z + (c * z + d) * deriv g z) z :=
-      (hasDerivAt_linear c d z).mul hgdiff.hasDerivAt
-    rw [hmul.deriv]; ring
-  | succ m ih =>
-    intro z hz
-    rw [iteratedDeriv_succ]
-    have hev : iteratedDeriv (m + 1) (fun w => (c * w + d) * g w) =ᶠ[nhds z]
-        fun w => (c * w + d) * iteratedDeriv (m + 1) g w +
-          ((m : ℝ) + 1) * c * iteratedDeriv m g w := by
-      filter_upwards [hU.mem_nhds hz] with w hw
-      exact ih hw
-    rw [hev.deriv_eq]
-    have hdiff : ∀ k : ℕ, DifferentiableAt ℝ (iteratedDeriv k g) z := fun k => by
-      have hd : DifferentiableAt ℝ (iteratedDerivWithin k g U) z :=
-        (hg.differentiableOn_iteratedDerivWithin (by simp) hU.uniqueDiffOn).differentiableAt
-          (hU.mem_nhds hz)
-      exact hd.congr_of_eventuallyEq
-        (Filter.eventually_of_mem (hU.mem_nhds hz) fun w hw => (iteratedDerivWithin_of_isOpen hU hw).symm)
-    have hg1 : DifferentiableAt ℝ (iteratedDeriv (m + 1) g) z := hdiff (m + 1)
-    have hg0 : DifferentiableAt ℝ (iteratedDeriv m g) z := hdiff m
-    have h1 : HasDerivAt (fun w => (c * w + d) * iteratedDeriv (m + 1) g w)
-        (c * iteratedDeriv (m + 1) g z + (c * z + d) * deriv (iteratedDeriv (m + 1) g) z) z :=
-      (hasDerivAt_linear c d z).fun_mul hg1.hasDerivAt
-    have h2 : HasDerivAt (fun w => ((m : ℝ) + 1) * c * iteratedDeriv m g w)
-        (((m : ℝ) + 1) * c * deriv (iteratedDeriv m g) z) z :=
-      hg0.hasDerivAt.const_mul (((m : ℝ) + 1) * c)
-    rw [(h1.fun_add h2).deriv, ← iteratedDeriv_succ, ← iteratedDeriv_succ]
-    push_cast; ring
+theorem mulZpow {x : ℝ} (hx : x ≠ 0) (k : ℤ) : x * x ^ (k - 1) = x ^ k := by
+  calc
+    x * x ^ (k - 1) = x ^ (1 : ℤ) * x ^ (k - 1) := by rw [zpow_one]
+    _ = x ^ (1 + (k - 1)) := (zpow_add₀ hx _ _).symm
+    _ = x ^ k := by congr 1 <;> omega
+
+end OMA.P_mo_396510
+
+open OMA.P_mo_396510
 
 theorem OMA.solution : type_of% @OMA.S_mo_396510.main := by
-  intro a b c d hdet f hf n
-  let U : Set ℝ := {w | c * w + d ≠ 0}
-  have hU : IsOpen U :=
-    isOpen_ne.preimage ((continuous_const.mul continuous_id).add continuous_const)
+  intro a b c d hab f hf n
+  let L (x : ℝ) := c * x + d
+  let G (x : ℝ) := (a * x + b) / L x
+  let T (m : ℕ) (x : ℝ) := L x ^ ((m : ℤ) - 1) * f (G x)
+  let U (m : ℕ) (x : ℝ) := L x ^ (-(m : ℤ) - 1) * iteratedDeriv m f (G x)
+  change ∀ x, L x ≠ 0 → iteratedDeriv n (T n) x = U n x
+  have hL : ContDiff ℝ ⊤ L := by dsimp [L]; fun_prop
   induction n with
-  | zero =>
-    intro z _
-    simp
+  | zero => intro x hx; simp [T, U]
   | succ n ih =>
-    intro z hz
-    have hzU : z ∈ U := hz
-    let h : ℝ → ℝ := fun w => (c * w + d) ^ ((n : ℤ) - 1) * f ((a * w + b) / (c * w + d))
-    have hev1 : (fun w => (c * w + d) ^ (((n + 1 : ℕ) : ℤ) - 1) * f ((a * w + b) / (c * w + d))) =ᶠ[nhds z]
-        fun w => (c * w + d) * h w := by
-      filter_upwards [hU.mem_nhds hzU] with w hw
-      simp only [h]
-      have hexp : (c * w + d) ^ (((n + 1 : ℕ) : ℤ) - 1) = (c * w + d) * (c * w + d) ^ ((n : ℤ) - 1) := by
-        have : (((n + 1 : ℕ) : ℤ) - 1) = 1 + ((n : ℤ) - 1) := by omega
-        rw [this, zpow_add₀ hw, zpow_one]
-      rw [hexp, mul_assoc]
-    rw [hev1.iteratedDeriv_eq]
-    have hh_smooth : ContDiffOn ℝ ⊤ h U := fun w hw =>
-      (contDiffAt_zpow_mul_mobius hf ((n : ℤ) - 1) hw).contDiffWithinAt
-    rw [iteratedDeriv_linear_mul_of_open hU c d hh_smooth n hzU]
-    have hev2 : iteratedDeriv n h =ᶠ[nhds z]
-        fun w => (c * w + d) ^ (-(n : ℤ) - 1) * iteratedDeriv n f ((a * w + b) / (c * w + d)) := by
-      filter_upwards [hU.mem_nhds hzU] with w hw
-      exact ih w hw
-    have hdh : iteratedDeriv (n + 1) h z =
-        deriv (fun w => (c * w + d) ^ (-(n : ℤ) - 1) * iteratedDeriv n f ((a * w + b) / (c * w + d))) z := by
-      rw [iteratedDeriv_succ, hev2.deriv_eq]
-    have hfn_diff : DifferentiableAt ℝ (iteratedDeriv n f) ((a * z + b) / (c * z + d)) := by
-      have hdon := (hf.contDiffOn (s := Set.univ)).differentiableOn_iteratedDerivWithin
-        (m := n) (by simp) uniqueDiffOn_univ
-      rw [iteratedDerivWithin_univ] at hdon
-      exact hdon.differentiableAt Filter.univ_mem
-    have hcomp : HasDerivAt (fun w => iteratedDeriv n f ((a * w + b) / (c * w + d)))
-        (deriv (iteratedDeriv n f) ((a * z + b) / (c * z + d)) * (c * z + d) ^ (-2 : ℤ)) z := by
-      simpa [Function.comp_def] using
-        HasDerivAt.comp z hfn_diff.hasDerivAt (hasDerivAt_mobius hdet hz)
-    have hzpow : HasDerivAt (fun w => (c * w + d) ^ (-(n : ℤ) - 1))
-        (((-(n : ℤ) - 1 : ℤ) : ℝ) * (c * z + d) ^ (-(n : ℤ) - 1 - 1) * c) z := by
-      have h1 := hasDerivAt_zpow (-(n : ℤ) - 1) (c * z + d) (Or.inl hz)
-      exact HasDerivAt.comp z h1 (hasDerivAt_linear c d z)
-    have hprod := hzpow.fun_mul hcomp
-    rw [hdh, hprod.deriv, ih z hz, ← iteratedDeriv_succ]
-    have hp1 : (c * z + d) * (c * z + d) ^ (-(n : ℤ) - 1 - 1) = (c * z + d) ^ (-(n : ℤ) - 1) := by
-      have : (-(n : ℤ) - 1) = 1 + (-(n : ℤ) - 1 - 1) := by omega
-      conv_rhs => rw [this, zpow_add₀ hz, zpow_one]
-    have hp2 : (c * z + d) * ((c * z + d) ^ (-(n : ℤ) - 1) * (c * z + d) ^ (-2 : ℤ)) =
-        (c * z + d) ^ (-((n + 1 : ℕ) : ℤ) - 1) := by
-      have : (-((n + 1 : ℕ) : ℤ) - 1) = 1 + ((-(n : ℤ) - 1) + (-2 : ℤ)) := by omega
-      rw [this, zpow_add₀ hz, zpow_add₀ hz, zpow_one]
-    push_cast at hp2 ⊢
-    linear_combination
-      (-(n : ℝ) - 1) * c * iteratedDeriv n f ((a * z + b) / (c * z + d)) * hp1 +
-      iteratedDeriv (n + 1) f ((a * z + b) / (c * z + d)) * hp2
+    intro x hx
+    have hnz := hL.continuous.continuousAt.eventually_ne hx
+    have hdL : HasDerivAt L c x := affineDeriv c d x
+    have hdG : HasDerivAt G (L x ^ (-2 : ℤ)) x := by
+      have hnum : a * L x - (a * x + b) * c = 1 := by
+        dsimp [L]
+        linear_combination hab
+      have h := (affineDeriv a b x).fun_div hdL hx
+      rw [hnum, one_div] at h
+      rw [show L x ^ (-2 : ℤ) = (L x ^ (2 : ℕ))⁻¹ from zpow_negSucc (L x) 1]
+      exact h
+    have hG : ContDiffAt ℝ ⊤ G x := by
+      have hN : ContDiffAt ℝ ⊤ (fun y => a * y + b) x := by fun_prop
+      exact hN.div hL.contDiffAt hx
+    have hT : ContDiffAt ℝ (n + 1 : ℕ) (T n) x :=
+      ((smoothZpow hL.contDiffAt hx _).mul (hf.contDiffAt.comp x hG)).of_le le_top
+    have hstep : T (n + 1) =ᶠ[𝓝 x] (fun y => (c * y + d) * T n y) := by
+      filter_upwards [hnz] with y hy
+      change L y ^ ((↑(n + 1) : ℤ) - 1) * f (G y) =
+        L y * (L y ^ ((n : ℤ) - 1) * f (G y))
+      rw [← mul_assoc, mulZpow hy]
+      simp
+    have hlocal : iteratedDeriv n (T n) =ᶠ[𝓝 x] U n := by
+      filter_upwards [hnz] with y hy
+      exact ih y hy
+    let k : ℤ := -(n : ℤ) - 1
+    have hdP := (hasDerivAt_zpow k (L x) (Or.inl hx)).comp x hdL
+    have hdF : HasDerivAt (iteratedDeriv n f) (iteratedDeriv (n + 1) f (G x)) (G x) := by
+      rw [iteratedDeriv_succ]
+      exact (hf.differentiable_iteratedDeriv n (by simp) (G x)).hasDerivAt
+    have hdU : HasDerivAt (U n)
+        ((k : ℝ) * L x ^ (k - 1) * c * iteratedDeriv n f (G x) +
+          L x ^ k * (iteratedDeriv (n + 1) f (G x) * L x ^ (-2 : ℤ))) x := by
+      exact hdP.fun_mul (hdF.comp x hdG)
+    have hdT := (hdU.congr_of_eventuallyEq hlocal).deriv
+    rw [hstep.iteratedDeriv_eq (n + 1), affineProduct c d n (T n) x hT, ih x hx]
+    rw [iteratedDeriv_succ, hdT]
+    change L x * ((k : ℝ) * L x ^ (k - 1) * c * iteratedDeriv n f (G x) +
+        L x ^ k * (iteratedDeriv (n + 1) f (G x) * L x ^ (-2 : ℤ))) +
+      (n + 1 : ℝ) * c * (L x ^ k * iteratedDeriv n f (G x)) =
+      L x ^ (-(↑(n + 1) : ℤ) - 1) * iteratedDeriv (n + 1) f (G x)
+    have hp : L x * (L x ^ k * L x ^ (-2 : ℤ)) = L x ^ (-(↑(n + 1) : ℤ) - 1) := by
+      rw [← zpow_add₀ hx, show k + (-2 : ℤ) = (k - 1) - 1 by omega, mulZpow hx]
+      congr 1
+      simp [k] <;> omega
+    rw [show (L x * ((k : ℝ) * L x ^ (k - 1) * c * iteratedDeriv n f (G x) +
+          L x ^ k * (iteratedDeriv (n + 1) f (G x) * L x ^ (-2 : ℤ)))) =
+        (L x * L x ^ (k - 1)) * ((k : ℝ) * c * iteratedDeriv n f (G x)) +
+          (L x * (L x ^ k * L x ^ (-2 : ℤ))) * iteratedDeriv (n + 1) f (G x) by ring]
+    rw [mulZpow hx, hp]
+    simp only [k, Int.cast_sub, Int.cast_neg, Int.cast_natCast, Int.cast_one]
+    ring

@@ -50,7 +50,7 @@ test("normLen is tools/prooflen.py's length: random sources", () => {
 });
 
 test("normLen's whitespace is Python's, over every code point", () => {
-  const prog = "import re, sys, json; print(json.dumps([c for c in range(sys.maxunicode + 1) if re.match(r'\\s', chr(c))]))";
+  const prog = "import re, sys, json; space = re.compile(r'\\s').match; print(json.dumps([c for c in range(sys.maxunicode + 1) if space(chr(c))]))";
   const py = new Set(JSON.parse(execFileSync("python3", ["-I", "-c", prog]).toString()));
   const js = new Set();
   for (let c = 0; c <= 0x10ffff; c++) {
@@ -451,9 +451,21 @@ test("main_sync facts (the last chunk only) and main_sync_hist: each publish rec
   // the migration creates the table the Worker creates (and runs on a D1 with no main_sync)
   const { readFileSync } = await import("node:fs");
   const m = new sqlite.DatabaseSync(":memory:");
-  m.exec(readFileSync(new URL("../migrations/submissions/0010_main_sync_hist.sql", import.meta.url), "utf8"));
+  const sql = (f) => readFileSync(new URL(`../migrations/submissions/${f}`, import.meta.url), "utf8");
   const cols = (x) => x.prepare("PRAGMA table_info(main_sync_hist)").all().map((c) => [c.name, c.type, c.notnull, c.pk]);
-  assert.deepEqual(cols(m), cols(db));
+  // 0022 is a no-op (the Worker's init adds catalogue): 0010, then 0022 and init in either order, 0022 any number of times
+  m.exec(sql("0010_main_sync_hist.sql"));
+  m.exec(sql("0023_main_sync_hist_catalogue.sql"));
+  await new D1SubmitStore(d1(m)).init();
+  m.exec(sql("0023_main_sync_hist_catalogue.sql"));
+  assert.deepEqual(cols(m), cols(db), "0010, 0022, init, 0022");
+  const m2 = new sqlite.DatabaseSync(":memory:");
+  m2.exec(sql("0010_main_sync_hist.sql"));
+  m2.prepare("INSERT INTO main_sync_hist (commit_sha, first_at, last_at) VALUES (?, ?, ?)").run(C1, iso(T0), iso(T0));
+  await new D1SubmitStore(d1(m2)).init();
+  m2.exec(sql("0023_main_sync_hist_catalogue.sql"));
+  assert.deepEqual(cols(m2), cols(db), "0010, init, 0022");
+  assert.equal(m2.prepare("SELECT catalogue FROM main_sync_hist").get().catalogue, null, "a row from before: unknown");
 });
 
 test("freshMainIndex fails open", async () => {
@@ -625,6 +637,18 @@ test("r8 P2: main_sync facts' review flags within a byte budget (MAIN_FLAGGED_MA
   assert.equal(JSON.stringify(over).length, MAIN_FLAGGED_MAX_BYTES + 1);
   assert.ok(over.at(-1).length <= 128);
   assert.equal(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: over } }).facts.flagged, null);
+  // the list of 28 Dec 2026 (7,812 ids, 112 KB) and one three times as long are kept whole; past the count: unknown
+  const real = ids(7812, 12), max = ids(MAIN_FLAGGED_MAX, 12);
+  assert.ok(MAIN_FLAGGED_MAX >= 3 * real.length);
+  for (const l of [real, max]) assert.deepEqual(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: l } }).facts.flagged, l);
+  assert.equal(parseMainSync({ ...base, facts: { landStop: false, rules, flagged: ids(MAIN_FLAGGED_MAX + 1, 6) } }).facts.flagged, null);
+  // a call with flags at the budget stays under what the site reads (QUEUE_BODY_MAX)
+  const { QUEUE_BODY_MAX } = await import("../lib/submitcore.ts");
+  assert.ok(JSON.stringify({ ...base, action: "main_sync", oidc: "x".repeat(4000), facts: { landStop: false, rules, flagged: fit } }).length < QUEUE_BODY_MAX);
+  // tools/main_sync.py has the same two numbers
+  const { readFileSync } = await import("node:fs");
+  const py = readFileSync(new URL("../tools/main_sync.py", import.meta.url), "utf8");
+  assert.deepEqual([/^FLAGGED_MAX = (\d+)/m.exec(py)?.[1], /^FLAGGED_MAX_BYTES = (\d+)/m.exec(py)?.[1]].map(Number), [MAIN_FLAGGED_MAX, MAIN_FLAGGED_MAX_BYTES]);
   // recorded unknown (NULL), never a partial list
   const [s, db] = store();
   assert.equal(await s.mainSync(chunk({ commit: C1, syncId: sid(), facts: parseMainSync({ ...base, facts: { landStop: false, rules, flagged: big } }).facts }), T0), "ok");

@@ -257,3 +257,43 @@ test("the texts count in this isolate's bound for large values, two bytes a char
   await db.getStatsSolvedNear("x");
   assert.equal(reads.kv, 4, "the least recently used one went");
 });
+
+test("the desk reading one step parses its problem's rows only, at any depth, and no copy older than the time it gives", async () => {
+  store();
+  const deep = (d) => `mo-1${".R1.H2".repeat(d)}`, DEPTHS = [1, 17, 30];
+  const other = Array.from({ length: 5000 }, (_, i) => [`Other.p_${i}.R1.H1.R2.H3`, 1, 0, "x", "2026-12-20T08:12:36.606925+00:00", `g:${i}#*`]);
+  const list = text([...other, ...DEPTHS.map((d) => [deep(d), 1, 0, "x", "t", null])]);
+  const { parse } = JSON, chars = [];
+  for (const d of DEPTHS) {
+    kv.set(STEPS, list); colo.clear();
+    const db = await isolate();
+    let n = 0;
+    JSON.parse = (t, ...rest) => { n += String(t).length; return parse(t, ...rest); };
+    try {
+      const rows = await db.getStepRows(60, deep(d));
+      assert.deepEqual(rows.map((r) => r[0]), DEPTHS.map(deep));
+    } finally { JSON.parse = parse; }
+    chars.push(n);
+  }
+  assert.deepEqual(chars, [chars[0], chars[0], chars[0]], "the same work at every depth");
+  assert.ok(chars[0] < 2000 && list.length > 300_000, `${chars[0]} characters parsed of ${list.length}`);
+  // an id with no step near it: no row, and the list is not taken for empty; without an id, every row as before
+  const db = await isolate();
+  assert.deepEqual(await db.getStepRows(60, "Nowhere.p_1.R1.H1"), []);
+  assert.equal((await db.getStepRows(60)).length, 5000 + DEPTHS.length);
+  // past the 60 s and past the 180 s the whole read allows: the database is asked
+  now += 181_000; colo.clear();
+  DB.steps_compact = [["mo-1.R7.H1", 1, 0, null, "t", null]];
+  assert.deepEqual((await (await isolate()).getStepRows(60, deep(17))).map((r) => r[0]), ["mo-1.R7.H1"]);
+});
+
+test("LIVE_COPY: the dead ends of a lease do not build the ledger when the active ids are past their time", async () => {
+  store();
+  now += 301_000;
+  const before = globalThis.__ledger;
+  globalThis.__env.LIVE_COPY = "1";
+  try {
+    assert.equal(await (await isolate()).isActive("mo-1.R1.H1", true), true);
+    assert.equal(globalThis.__ledger, before);
+  } finally { delete globalThis.__env.LIVE_COPY; }
+});

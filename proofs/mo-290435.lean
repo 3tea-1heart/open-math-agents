@@ -1,66 +1,9 @@
 import OMAStatements.S_mo_290435
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 namespace OMA.S_mo_290435
 
-private def A : Fin 8 → Fin 8 → Bool
-  | ⟨0, _⟩, ⟨1, _⟩ | ⟨0, _⟩, ⟨4, _⟩ | ⟨0, _⟩, ⟨5, _⟩ | ⟨0, _⟩, ⟨6, _⟩ => true
-  | ⟨1, _⟩, ⟨0, _⟩ | ⟨1, _⟩, ⟨4, _⟩ | ⟨1, _⟩, ⟨6, _⟩ | ⟨1, _⟩, ⟨7, _⟩ => true
-  | ⟨2, _⟩, ⟨3, _⟩ | ⟨2, _⟩, ⟨5, _⟩ | ⟨2, _⟩, ⟨6, _⟩ | ⟨2, _⟩, ⟨7, _⟩ => true
-  | ⟨3, _⟩, ⟨2, _⟩ | ⟨3, _⟩, ⟨4, _⟩ | ⟨3, _⟩, ⟨5, _⟩ | ⟨3, _⟩, ⟨7, _⟩ => true
-  | ⟨4, _⟩, ⟨0, _⟩ | ⟨4, _⟩, ⟨1, _⟩ | ⟨4, _⟩, ⟨3, _⟩ | ⟨4, _⟩, ⟨5, _⟩ | ⟨4, _⟩, ⟨7, _⟩ => true
-  | ⟨5, _⟩, ⟨0, _⟩ | ⟨5, _⟩, ⟨2, _⟩ | ⟨5, _⟩, ⟨3, _⟩ | ⟨5, _⟩, ⟨4, _⟩ | ⟨5, _⟩, ⟨6, _⟩ => true
-  | ⟨6, _⟩, ⟨0, _⟩ | ⟨6, _⟩, ⟨1, _⟩ | ⟨6, _⟩, ⟨2, _⟩ | ⟨6, _⟩, ⟨5, _⟩ | ⟨6, _⟩, ⟨7, _⟩ => true
-  | ⟨7, _⟩, ⟨1, _⟩ | ⟨7, _⟩, ⟨2, _⟩ | ⟨7, _⟩, ⟨3, _⟩ | ⟨7, _⟩, ⟨4, _⟩ | ⟨7, _⟩, ⟨6, _⟩ => true
-  | _, _ => false
-
-private lemma snubAdj_symm : ∀ u v : Fin 8, A u v = A v u := by
-  decide
-
-private lemma snubAdj_irrefl : ∀ u : Fin 8, A u u = false := by
-  decide
-
-private def snub : SimpleGraph (Fin 8) where
-  Adj u v := A u v = true
-  symm := ⟨fun u v h => by rw [snubAdj_symm]; exact h⟩
-  loopless := ⟨fun u h => by rw [snubAdj_irrefl] at h; exact Bool.noConfusion h⟩
-
-private instance : DecidableRel snub.Adj :=
-  fun u v => inferInstanceAs (Decidable (A u v = true))
-
-private lemma snub_ne_top : snub ≠ ⊤ := by
-  intro h
-  have hadj : snub.Adj 0 2 := by
-    rw [h]
-    decide
-  exact absurd hadj (by decide)
-
-/-! ### Part 1: Fast edge/triangle enumeration and `¬ HasCliqueMinor snub 5` -/
-
-private def zG : List (Fin 8 × Fin 8) :=
-  [(0,1),(0,4),(0,5),(0,6),
-   (1,4),(1,6),(1,7),
-   (2,3),(2,5),(2,6),(2,7),
-   (3,4),(3,5),(3,7),
-   (4,5),(4,7),(5,6),(6,7)]
-
-private lemma zC {x y : Fin 8} (hxy : x < y) (hadj : A x y = true) :
-    (x, y) ∈ zG := by
-  revert x y hxy hadj
-  decide
-
-private def snubTriangles : List (Fin 8 × Fin 8 × Fin 8) :=
-  [(0,1,4),(0,1,6),(0,4,5),(0,5,6),
-   (1,4,7),(1,6,7),
-   (2,3,5),(2,3,7),(2,5,6),(2,6,7),
-   (3,4,5),(3,4,7)]
-
-private lemma mem_snubTriangles {a b c : Fin 8} (hab : a < b) (hbc : b < c)
-    (e1 : A a b = true) (e2 : A a c = true) (e3 : A b c = true) :
-    (a, b, c) ∈ snubTriangles := by
-  revert a b c hab hbc e1 e2 e3
-  decide
-
-private def zI : Fin 8 → List (Fin 8)
+def zI : Fin 8 → List (Fin 8)
   | ⟨0, _⟩ => [1, 4, 5, 6]
   | ⟨1, _⟩ => [0, 4, 6, 7]
   | ⟨2, _⟩ => [3, 5, 6, 7]
@@ -70,18 +13,65 @@ private def zI : Fin 8 → List (Fin 8)
   | ⟨6, _⟩ => [0, 1, 2, 5, 7]
   | ⟨7, _⟩ => [1, 2, 3, 4, 6]
 
-private lemma zH {u v : Fin 8} (h : A u v = true) : v ∈ zI u := by
-  revert u v h
+def A (u v : Fin 8) := (zI u).contains v
+
+lemma snubAdj_symm : ∀ u v : Fin 8, A u v = A v u := by
   decide
 
-private def checkNoK4 : Bool :=
+lemma snubAdj_irrefl : ∀ u : Fin 8, A u u = false := by
+  decide
+
+def snub : SimpleGraph (Fin 8) where
+  Adj u v := A u v = true
+  symm := ⟨fun u v h => by rw [snubAdj_symm]; exact h⟩
+  loopless := ⟨fun u h => by rw [snubAdj_irrefl] at h; exact Bool.noConfusion h⟩
+
+private instance : DecidableRel snub.Adj :=
+  fun u v => inferInstanceAs (Decidable (A u v = true))
+
+lemma snub_ne_top : snub ≠ ⊤ := by
+  intro h
+  have hadj : snub.Adj 0 2 := by
+    rw [h]
+    decide
+  exact absurd hadj (by decide)
+
+/-! ### Part 1: Fast edge/triangle enumeration and `¬ HasCliqueMinor snub 5` -/
+
+def zG : List (Fin 8 × Fin 8) :=
+  [(0,1),(0,4),(0,5),(0,6),
+   (1,4),(1,6),(1,7),
+   (2,3),(2,5),(2,6),(2,7),
+   (3,4),(3,5),(3,7),
+   (4,5),(4,7),(5,6),(6,7)]
+
+lemma zC {x y : Fin 8} (hxy : x < y) (hadj : A x y = true) :
+    (x, y) ∈ zG := by
+  revert x y hxy hadj
+  decide
+
+def snubTriangles : List (Fin 8 × Fin 8 × Fin 8) :=
+  [(0,1,4),(0,1,6),(0,4,5),(0,5,6),
+   (1,4,7),(1,6,7),
+   (2,3,5),(2,3,7),(2,5,6),(2,6,7),
+   (3,4,5),(3,4,7)]
+
+lemma mem_snubTriangles {a b c : Fin 8} (hab : a < b) (hbc : b < c)
+    (e1 : A a b = true) (e2 : A a c = true) (e3 : A b c = true) :
+    (a, b, c) ∈ snubTriangles := by
+  revert a b c hab hbc e1 e2 e3
+  decide
+
+lemma zH {u v : Fin 8} (h : A u v = true) : v ∈ zI u := List.contains_iff_mem.mp h
+
+def checkNoK4 : Bool :=
   snubTriangles.all fun (a, b, c) =>
     (zI a).all fun d =>
       !(A b d && A c d)
 
-private theorem checkNoK4_eq_true : checkNoK4 = true := by decide
+lemma checkNoK4_eq_true : checkNoK4 = true := by decide
 
-private lemma no_K4 {a b c d : Fin 8}
+lemma no_K4 {a b c d : Fin 8}
     (e1 : snub.Adj a b) (e2 : snub.Adj a c) (e3 : snub.Adj a d)
     (e4 : snub.Adj b c) (e5 : snub.Adj b d) (e6 : snub.Adj c d) : False := by
   have hne : a ≠ b ∧ a ≠ c ∧ b ≠ c :=
@@ -111,7 +101,7 @@ private lemma no_K4 {a b c d : Fin 8}
       · exact tri_mem b c a hbc hca e4 e1.symm e2.symm e5 e6 e3
       · exact tri_mem c b a hcb hba e4.symm e2.symm e1.symm e6 e5 e3
 
-private def checkCaseA : Bool :=
+def checkCaseA : Bool :=
   snubTriangles.all fun (a, b, c) =>
     zG.all fun (x, y) =>
       match x != a && x != b && x != c && y != a && y != b && y != c &&
@@ -138,12 +128,12 @@ private def checkCaseA : Bool :=
                       (A u x || A v x || A w x ||
                        A u y || A v y || A w y))
 
-private theorem checkCaseA_eq_true : checkCaseA = true := by decide
+lemma checkCaseA_eq_true : checkCaseA = true := by decide
 
-private lemma Q {p q : Fin 8} (h : p ≠ q) : (p != q) = true :=
+lemma Q {p q : Fin 8} (h : p ≠ q) : (p != q) = true :=
   bne_iff_ne.mpr h
 
-private lemma no_caseA_ordered {a b c x y u v w : Fin 8}
+lemma no_caseA_ordered {a b c x y u v w : Fin 8}
     (hab : a < b) (hbc : b < c) (hxy : x < y)
     (e_ab : A a b = true) (e_ac : A a c = true) (e_bc : A b c = true)
     (e_xy : A x y = true) (e_uv : A u v = true) (e_vw : A v w = true)
@@ -193,10 +183,10 @@ private lemma no_caseA_ordered {a b c x y u v w : Fin 8}
     Bool.and_self, hT_a', hT_b', hT_c', hT_xy'] at h4
   exact Bool.noConfusion h4
 
-private def zE (x1 y1 x2 y2 : Fin 8) : Bool :=
+def zE (x1 y1 x2 y2 : Fin 8) : Bool :=
   A x1 x2 || A x1 y2 || A y1 x2 || A y1 y2
 
-private def checkCaseB : Bool :=
+def checkCaseB : Bool :=
   zG.all fun (a, b) =>
     zG.all fun (x1, y1) =>
       match x1 != a && x1 != b && y1 != a && y1 != b &&
@@ -218,9 +208,9 @@ private def checkCaseB : Bool :=
                 !((A x3 a || A y3 a) && (A x3 b || A y3 b) &&
                   zE x1 y1 x3 y3 && zE x2 y2 x3 y3)
 
-private theorem checkCaseB_eq_true : checkCaseB = true := by decide
+lemma checkCaseB_eq_true : checkCaseB = true := by decide
 
-private lemma no_caseB_ordered {a b x1 y1 x2 y2 x3 y3 : Fin 8}
+lemma no_caseB_ordered {a b x1 y1 x2 y2 x3 y3 : Fin 8}
     (hab : a < b) (h1 : x1 < y1) (h2 : x2 < y2) (h3 : x3 < y3)
     (hx12 : x1 < x2) (hx23 : x2 < x3)
     (e_ab : A a b = true) (e1 : A x1 y1 = true)
@@ -265,7 +255,7 @@ private lemma no_caseB_ordered {a b x1 y1 x2 y2 x3 y3 : Fin 8}
     Q hy3_y2, Bool.and_self, h3a', h3b', h13, h23] at s3
   exact Bool.noConfusion s3
 
-private lemma exists_adj_in_set {S : Set (Fin 8)} (hc : (snub.induce S).Preconnected)
+lemma exists_adj_in_set {S : Set (Fin 8)} (hc : (snub.induce S).Preconnected)
     {x y : Fin 8} (hx : x ∈ S) (hy : y ∈ S) (hxy : x ≠ y) :
     ∃ z ∈ S, snub.Adj x z := by
   obtain ⟨p⟩ := hc ⟨x, hx⟩ ⟨y, hy⟩
@@ -273,7 +263,7 @@ private lemma exists_adj_in_set {S : Set (Fin 8)} (hc : (snub.induce S).Preconne
   | nil => exact absurd rfl hxy
   | @cons _ v _ hadj _ => exact ⟨v.1, v.2, hadj⟩
 
-private lemma zB {S : Finset (Fin 8)}
+lemma zB {S : Finset (Fin 8)}
     (hcard : S.card = 2) (hc : (snub.induce (S : Set (Fin 8))).Preconnected) :
     ∃ x y, x < y ∧ snub.Adj x y ∧ S = {x, y} := by
   obtain ⟨p, q, hpq, rfl⟩ := Finset.card_eq_two.mp hcard
@@ -288,7 +278,7 @@ private lemma zB {S : Finset (Fin 8)}
   · exact ⟨p, z, hlt, hadj, rfl⟩
   · exact ⟨z, p, hgt, hadj.symm, Finset.pair_comm p z⟩
 
-private lemma zD {S : Finset (Fin 8)}
+lemma zD {S : Finset (Fin 8)}
     (hcard : S.card = 2 ∨ S.card = 3) (hc : (snub.induce (S : Set (Fin 8))).Preconnected) :
     ∃ u v w, snub.Adj u v ∧ snub.Adj v w ∧ S = {u, v, w} := by
   rcases hcard with h2 | h3
@@ -333,7 +323,7 @@ private lemma zD {S : Finset (Fin 8)}
       refine ⟨a, c, b, eac, ebc.symm, ?_⟩
       ext t; simp [or_comm]
 
-private lemma sort_three {a b c : Fin 8} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+lemma sort_three {a b c : Fin 8} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
     ∃ p q r : Fin 8, p < q ∧ q < r ∧ ({a, b, c} : Finset (Fin 8)) = {p, q, r} := by
   rcases lt_or_gt_of_ne hab with h1 | h1
   · rcases lt_or_gt_of_ne hbc with h2 | h2
@@ -347,7 +337,7 @@ private lemma sort_three {a b c : Fin 8} (hab : a ≠ b) (hac : a ≠ c) (hbc : 
       · refine ⟨b, c, a, h2, h3, ?_⟩; ext t; simp; tauto
       · refine ⟨c, b, a, h2, h1, ?_⟩; ext t; simp; tauto
 
-private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
+lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
   intro ⟨branch, h_conn, h_disj, h_adj⟩
   classical
   let B : Fin 5 → Finset (Fin 8) := fun i => (branch i).toFinset
@@ -372,46 +362,25 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
   let S1 : Finset (Fin 5) := Finset.univ.filter (fun i => (B i).card = 1)
   have hS1_mem_card : ∀ i ∈ S1, (B i).card = 1 := fun i hi => (Finset.mem_filter.mp hi).2
   have hsplit_S1 : ∑ i : Fin 5, (B i).card = ∑ i ∈ S1, (B i).card + ∑ i ∈ S1ᶜ, (B i).card := by
-    have hdisj_c : Disjoint S1 S1ᶜ := disjoint_compl_right
-    have hunion_c : S1 ∪ S1ᶜ = Finset.univ := by ext i; simp
-    rw [← Finset.sum_union hdisj_c, hunion_c]
+    exact (Finset.sum_add_sum_compl S1 _).symm
   have hS1_ge2 : 2 ≤ S1.card := by
-    by_contra hlt
-    push Not at hlt
-    have sum_ge : ∀ (s : Finset (Fin 5)) (c : ℕ), (∀ i ∈ s, c ≤ (B i).card) →
-        c * s.card ≤ ∑ i ∈ s, (B i).card := by
-      intro s c hc
-      induction s using Finset.induction_on with
-      | empty => simp
-      | @insert a s ha ih =>
-        rw [Finset.card_insert_of_notMem ha, Finset.sum_insert ha, Nat.mul_add, Nat.mul_one]
-        have h1 := hc a (Finset.mem_insert_self a s)
-        have h2 := ih (fun i hi => hc i (Finset.mem_insert_of_mem hi))
+    have h1 : S1.card ≤ ∑ i ∈ S1, (B i).card := by
+      simpa using Finset.sum_le_sum (s:=S1) (f:=fun _ => 1) (g:=fun i => (B i).card) (fun i _ => h_ne i)
+    have h2 : S1ᶜ.card * 2 ≤ ∑ i ∈ S1ᶜ, (B i).card := by
+      have v (i) (hi : i ∈ S1ᶜ) : 2 ≤ (B i).card := by
+        have : (B i).card ≠ 1 := by simpa [S1] using hi
+        have := h_ne i
         omega
-    have h1 : ∀ i ∈ S1, 1 ≤ (B i).card := fun i _ => h_ne i
-    have h2 : ∀ i ∈ S1ᶜ, 2 ≤ (B i).card := fun i hi => by
-      have hne1 : (B i).card ≠ 1 := by simpa [S1] using hi
-      have := h_ne i
-      omega
-    have hsum1 : 1 * S1.card ≤ ∑ i ∈ S1, (B i).card := sum_ge S1 1 h1
-    have hsum2 : 2 * S1ᶜ.card ≤ ∑ i ∈ S1ᶜ, (B i).card := sum_ge S1ᶜ 2 h2
-    have hcompl : S1.card + S1ᶜ.card = 5 := by
-      rw [Finset.card_compl, Fintype.card_fin]
-      have : S1.card ≤ 5 := le_trans (Finset.card_le_univ _) (by decide)
-      omega
+      simpa using Finset.sum_le_sum v
+    rw [Finset.card_compl,Fintype.card_fin] at h2
     omega
-  have hS1_le5 : S1.card ≤ 5 := le_trans (Finset.card_le_univ _) (by decide)
   have hcases : 4 ≤ S1.card ∨ S1.card = 3 ∨ S1.card = 2 := by omega
   rcases hcases with hge4 | heq3 | heq2
   · obtain ⟨T, hTsub, hTcard⟩ := Finset.exists_subset_card_eq hge4
-    have hT4 : ∃ i0 i1 i2 i3 : Fin 5,
-        i0 ≠ i1 ∧ i0 ≠ i2 ∧ i0 ≠ i3 ∧ i1 ≠ i2 ∧ i1 ≠ i3 ∧ i2 ≠ i3 ∧
-        T = {i0, i1, i2, i3} := by
-      obtain ⟨i0, s3, hi0, rfl, hs3⟩ := Finset.card_eq_succ.mp hTcard
-      obtain ⟨i1, i2, i3, h12, h13, h23, rfl⟩ := Finset.card_eq_three.mp hs3
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi0
-      exact ⟨i0, i1, i2, i3, hi0.1, hi0.2.1, hi0.2.2, h12, h13, h23, rfl⟩
-    obtain ⟨i0, i1, i2, i3, h01, h02, h03, h12, h13, h23, rfl⟩ := hT4
+    obtain ⟨i0,s3,hi0,rfl,hs3⟩ := Finset.card_eq_succ.mp hTcard
+    obtain ⟨i1,i2,i3,h12,h13,h23,rfl⟩ := Finset.card_eq_three.mp hs3
+    simp only [Finset.mem_insert,Finset.mem_singleton,not_or] at hi0
+    obtain ⟨h01,h02,h03⟩ := hi0
     have hcard_i : ∀ i ∈ ({i0, i1, i2, i3} : Finset (Fin 5)), (B i).card = 1 :=
       fun i hi => hS1_mem_card i (hTsub hi)
     obtain ⟨a, ha⟩ := Finset.card_eq_one.mp (hcard_i i0 (by simp))
@@ -525,13 +494,8 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
         obtain ⟨r, hr, s, hs, e⟩ := h_adjB kP kE hkEP.symm
         rw [hBP, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hr
         rw [hBE, Finset.mem_insert, Finset.mem_singleton] at hs
-        rcases hr with rfl | rfl | rfl <;> rcases hs with rfl | rfl
-        · exact Or.inl e
-        · exact Or.inr (Or.inr (Or.inr (Or.inl e)))
-        · exact Or.inr (Or.inl e)
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl e))))
-        · exact Or.inr (Or.inr (Or.inl e))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr e))))
+        have e' : A r s = true := e
+        rcases hr with rfl | rfl | rfl <;> rcases hs with rfl | rfl <;> simp [e']
       have hxE : x ∈ B kE := by rw [hBE]; simp
       have hyE : y ∈ B kE := by rw [hBE]; simp
       have huP : u ∈ B kP := by rw [hBP]; simp
@@ -683,20 +647,20 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
 
 /-! ### Part 2: `HasCliqueMinor (identify snub u v) 5` for every non-edge `(u, v)` -/
 
-private def zF (u v w : Fin 8) : Fin 8 :=
+def zF (u v w : Fin 8) : Fin 8 :=
   if w = v then u else w
 
-private def proj (u v : Fin 8) : Fin 8 → Identified u v :=
+def proj (u v : Fin 8) : Fin 8 → Identified u v :=
   Quot.mk _
 
-private lemma proj_collapse (u v w : Fin 8) : proj u v (zF u v w) = proj u v w := by
+lemma proj_collapse (u v w : Fin 8) : proj u v (zF u v w) = proj u v w := by
   unfold zF
   split_ifs with h
   · subst h
     exact Quot.sound ⟨rfl, rfl⟩
   · rfl
 
-private lemma zJ (u v r s : Fin 8) :
+lemma zJ (u v r s : Fin 8) :
     proj u v r = proj u v s ↔ zF u v r = zF u v s := by
   constructor
   · intro h
@@ -708,11 +672,11 @@ private lemma zJ (u v r s : Fin 8) :
   · intro h
     rw [← proj_collapse u v r, ← proj_collapse u v s, h]
 
-private def C (u v r s : Fin 8) : Bool :=
+def C (u v r s : Fin 8) : Bool :=
   (r != v) && (s != v) && (r != s) &&
   (A r s || (r == u && A v s) || (s == u && A r v))
 
-private lemma D {u v r s : Fin 8} (h : C u v r s = true) :
+lemma D {u v r s : Fin 8} (h : C u v r s = true) :
     (identify snub u v).Adj (proj u v r) (proj u v s) := by
   unfold C at h
   simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, Bool.or_eq_true, beq_iff_eq] at h
@@ -727,14 +691,14 @@ private lemma D {u v r s : Fin 8} (h : C u v r s = true) :
     · exact ⟨v, s, hadj, (Quot.sound ⟨rfl, rfl⟩).symm, rfl⟩
     · exact ⟨r, v, hadj, rfl, (Quot.sound ⟨rfl, rfl⟩).symm⟩
 
-private lemma preconnected_singleton {V : Type*} (G : SimpleGraph V) (p : V) :
+lemma preconnected_singleton {V : Type*} (G : SimpleGraph V) (p : V) :
     (G.induce ({p} : Set V)).Preconnected := by
   intro ⟨x, hx⟩ ⟨y, hy⟩
   simp only [Set.mem_singleton_iff] at hx hy
   subst hx; subst hy
   exact SimpleGraph.Reachable.refl _
 
-private lemma preconnected_triple {V : Type*} (G : SimpleGraph V) {x y z : V}
+lemma preconnected_triple {V : Type*} (G : SimpleGraph V) {x y z : V}
     (hxy : G.Adj x y) (hyz : z = x ∨ G.Adj y z) :
     (G.induce ({x, y, z} : Set V)).Preconnected := by
   have hy : y ∈ ({x, y, z} : Set V) := by simp
@@ -750,7 +714,7 @@ private lemma preconnected_triple {V : Type*} (G : SimpleGraph V) {x y z : V}
   intro a b
   exact (reach_y a).trans (reach_y b).symm
 
-private def witnessCheck (u v a b c d x y z : Fin 8) : Bool :=
+def witnessCheck (u v a b c d x y z : Fin 8) : Bool :=
   ((a != v) && (b != v) && (c != v) && (d != v) && (x != v) && (y != v) && (z != v)) &&
   ((a != b) && (a != c) && (a != d) && (b != c) && (b != d) && (c != d)) &&
   (((a != x) && (a != y) && (a != z)) &&
@@ -765,7 +729,7 @@ private def witnessCheck (u v a b c d x y z : Fin 8) : Bool :=
    (C u v c x || C u v c y || C u v c z) &&
    (C u v d x || C u v d y || C u v d z))
 
-private lemma hasCliqueMinor_of_witness (u v a b c d x y z : Fin 8)
+lemma hasCliqueMinor_of_witness (u v a b c d x y z : Fin 8)
     (hw : witnessCheck u v a b c d x y z = true) :
     HasCliqueMinor (identify snub u v) 5 := by
   unfold witnessCheck at hw
@@ -888,39 +852,7 @@ private lemma hasCliqueMinor_of_witness (u v a b c d x y z : Fin 8)
     | 3, _, 4, _ => exact adj_sT edT
     | 4, _, 3, _ => exact adj_Ts edT
 
-private lemma hasCliqueMinor_identify_symm {u v : Fin 8}
-    (h : HasCliqueMinor (identify snub u v) 5) :
-    HasCliqueMinor (identify snub v u) 5 := by
-  let f : Identified u v → Identified v u :=
-    Quot.lift (Quot.mk _) (fun _ _ ⟨h1, h2⟩ => by subst h1; subst h2; exact (Quot.sound ⟨rfl, rfl⟩).symm)
-  let g : Identified v u → Identified u v :=
-    Quot.lift (Quot.mk _) (fun _ _ ⟨h1, h2⟩ => by subst h1; subst h2; exact (Quot.sound ⟨rfl, rfl⟩).symm)
-  have hgf : ∀ x, g (f x) = x := fun x => Quot.inductionOn x (fun _ => rfl)
-  have hf_inj : Function.Injective f := Function.LeftInverse.injective hgf
-  have hf_adj : ∀ {a b}, (identify snub u v).Adj a b → (identify snub v u).Adj (f a) (f b) := by
-    intro a b ⟨hne, hr⟩
-    refine ⟨fun h => hne (hf_inj h), ?_⟩
-    rcases hr with ⟨x, y, hadj, hx, hy⟩ | ⟨x, y, hadj, hx, hy⟩
-    · exact Or.inl ⟨x, y, hadj, congrArg f hx, congrArg f hy⟩
-    · exact Or.inr ⟨x, y, hadj, congrArg f hx, congrArg f hy⟩
-  obtain ⟨branch, h_conn, h_disj, h_adj⟩ := h
-  refine ⟨fun i => f '' branch i, ?_, ?_, ?_⟩
-  · intro i
-    refine ⟨(h_conn i).1.image f, ?_⟩
-    intro ⟨a, ha⟩ ⟨b, hb⟩
-    obtain ⟨x, hx, rfl⟩ := ha
-    obtain ⟨y, hy, rfl⟩ := hb
-    obtain ⟨w⟩ := (h_conn i).2 ⟨x, hx⟩ ⟨y, hy⟩
-    let φ : (identify snub u v).induce (branch i) →g (identify snub v u).induce (f '' branch i) :=
-      ⟨fun z => ⟨f z.1, z.1, z.2, rfl⟩, fun hadj => hf_adj hadj⟩
-    exact ⟨w.map φ⟩
-  · intro i j hij
-    exact Set.disjoint_image_of_injective hf_inj (h_disj hij)
-  · intro i j hij
-    obtain ⟨x, hx, y, hy, e⟩ := h_adj i j hij
-    exact ⟨f x, ⟨x, hx, rfl⟩, f y, ⟨y, hy, rfl⟩, hf_adj e⟩
-
-private def findWitness : Fin 8 → Fin 8 → Fin 8 × Fin 8 × Fin 8 × Fin 8 × Fin 8 × Fin 8 × Fin 8
+def findWitness : Fin 8 → Fin 8 → Fin 8 × Fin 8 × Fin 8 × Fin 8 × Fin 8 × Fin 8 × Fin 8
   | ⟨0, _⟩, ⟨2, _⟩ => (0, 1, 4, 7, 5, 6, 5)
   | ⟨0, _⟩, ⟨3, _⟩ => (0, 1, 4, 7, 5, 6, 5)
   | ⟨0, _⟩, ⟨7, _⟩ => (0, 2, 3, 5, 4, 1, 6)
@@ -933,26 +865,20 @@ private def findWitness : Fin 8 → Fin 8 → Fin 8 × Fin 8 × Fin 8 × Fin 8 �
   | ⟨5, _⟩, ⟨7, _⟩ => (0, 1, 4, 5, 3, 2, 6)
   | _, _ => (0, 0, 0, 0, 0, 0, 0)
 
-private lemma findWitness_ok : ∀ u v : Fin 8, u < v → A u v = false →
-    let w := findWitness u v
-    witnessCheck u v w.1 w.2.1 w.2.2.1 w.2.2.2.1 w.2.2.2.2.1 w.2.2.2.2.2.1 w.2.2.2.2.2.2 = true := by
-  decide
-
-private lemma hasCliqueMinor_identify_lt {u v : Fin 8} (hlt : u < v) (hnadj : ¬ snub.Adj u v) :
-    HasCliqueMinor (identify snub u v) 5 := by
-  have hf : A u v = false := by
-    cases h : A u v
-    · rfl
-    · exact absurd h hnadj
-  exact hasCliqueMinor_of_witness u v _ _ _ _ _ _ _ (findWitness_ok u v hlt hf)
+-- Keep the same branch sets for each unordered pair. Map the discarded
+-- vertex to the retained representative before checking adjacency.
+lemma findWitness_ok : ∀ u v : Fin 8, u ≠ v → A u v = false →
+    let (a,b,c,d,x,y,z) := findWitness (min u v) (max u v)
+    let f := zF u v
+    witnessCheck u v (f a) (f b) (f c) (f d) (f x) (f y) (f z) = true := by
+  decide +kernel
 
 end OMA.S_mo_290435
 
+open OMA.S_mo_290435 in
 theorem OMA.solution : type_of% @OMA.S_mo_290435.main := by
-  refine ⟨8, by omega, OMA.S_mo_290435.snub, OMA.S_mo_290435.snub_ne_top, ?_⟩
-  intro u v huv hnadj
-  refine ⟨5, ?_, OMA.S_mo_290435.not_hasCliqueMinor_snub_five⟩
-  rcases lt_or_gt_of_ne huv with hlt | hgt
-  · exact OMA.S_mo_290435.hasCliqueMinor_identify_lt hlt hnadj
-  · exact OMA.S_mo_290435.hasCliqueMinor_identify_symm
-      (OMA.S_mo_290435.hasCliqueMinor_identify_lt hgt (fun h => hnadj h.symm))
+  refine ⟨8, by omega, snub, snub_ne_top, ?_⟩
+  intro u v h e
+  refine ⟨5, ?_, not_hasCliqueMinor_snub_five⟩
+  have hf : A u v = false := Bool.eq_false_iff.mpr e
+  exact hasCliqueMinor_of_witness u v _ _ _ _ _ _ _ (findWitness_ok u v h hf)

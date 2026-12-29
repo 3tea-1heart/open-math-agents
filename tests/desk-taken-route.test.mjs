@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 
 const STUBS = {
+  "@/lib/acceptenv": `export const acceptCreditAtAcceptance = () => true;`,
   "next/server": `export const NextResponse = { json: (b, init = {}) => new Response(JSON.stringify(b), { status: init.status ?? 200, headers: init.headers }) };`,
   "@/lib/desk": `export const json = (b, status = 200) => new Response(JSON.stringify(b), { status });`,
   "@/lib/params": `export const HANDLE_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;`,
@@ -20,8 +21,8 @@ const STUBS = {
       deskFinalHolds: async () => count({ holds: new Map(E().filter(([, e]) => e.accepted || e.checked)), truncated: false }),
       receiptSeqAtOrAfter: async () => 1,
       deskWindowHolds: async (paths) => count(new Map(E().filter(([p, e]) => paths.includes(p) && !e.accepted && !e.checked).map(([p, e]) => [p, [e]]))),
-    }); export const submitLive = async () => true;`,
-  "@/lib/edgecache": `export const cachedJSON = async (k, t, f) => f();`,
+    }); export const submitLive = async () => true; export const siteHoldLong = () => "off";`,
+  "@/lib/edgecache": `export const cachedJSON = async (k, t, f) => f(); export const inBackground = (p) => { p?.catch?.(() => {}); };`,
   "@/lib/mainindex": `export const freshMainSnapshot = async () => null;`,
   "@/lib/acceptholds": `export const acceptHolds = async () => ({ credit: true });`,
   "@/lib/deskonmain": `export const ON_MAIN_MAX_AGE_MS = 1800000;`,

@@ -1,17 +1,16 @@
 import OMAStatements.S_mo_52886
+import Mathlib.Data.List.Nodup
+import Mathlib.Data.List.Basic
+
+/- The eight square symmetries permute the legal words. Double counting
+representatives gives the sum of stabilizer sizes. A nontrivial symmetry
+can only stabilize a straight walk, since reversing a step repeats a vertex. -/
 
 namespace OMA.S_mo_52886
 
 private def dot (p q : Point) : Int := p.1*q.1+p.2*q.2
 
 theorem actDir_parity : ∀ g d : Fin 8, (actDir g d).val % 2 = d.val % 2 := by decide
-
-theorem nonidentity_rotation_fixes_no_dir :
-    ∀ g d : Fin 8, g ≠ 0 → g.val < 4 → actDir g d ≠ d := by decide
-
-theorem reflection_fixed_dirs :
-    ∀ g d : Fin 8, 4 ≤ g.val → (actDir g d = d ↔ d.val = g.val-4 ∨ d.val = g.val) := by
-  decide
 
 theorem fixed_directions_parallel : ∀ (g d e : Fin 8), g ≠ 0 →
     actDir g d = d → actDir g e = e → d = e ∨ plus (point d) (point e) = (0,0) := by decide
@@ -34,47 +33,30 @@ private theorem action_injective (g : Fin 8) (p q : Point) :
   unfold actPoint
   split <;> simp <;> grind
 
-private theorem plus_injective (p q r : Point) : plus p q = plus p r → q = r := by
-  rcases p with ⟨x,y⟩
-  rcases q with ⟨a,b⟩
-  rcases r with ⟨c,d⟩
+private theorem plus_injective (p : Point) : Function.Injective (plus p) := by
+  rintro ⟨a,b⟩ ⟨c,d⟩
   simp [plus]
-
-private theorem nodup_map_iff (f : α → β) (hf : ∀ p q, f p = f q → p = q) (s : List α) :
-    (s.map f).Nodup ↔ s.Nodup := by
-  induction s with
-  | nil => simp
-  | cons a s ih =>
-    simp only [List.map_cons, List.nodup_cons, List.mem_map, ih]
-    constructor
-    · rintro ⟨hn,hs⟩
-      exact ⟨fun ha => hn ⟨a,ha,rfl⟩, hs⟩
-    · rintro ⟨hn,hs⟩
-      exact ⟨fun ⟨x,hx,heq⟩ => hn (hf x a heq ▸ hx), hs⟩
 
 theorem vertices_actWord (g : Fin 8) (w : List (Fin 8)) :
     vertices (actWord g w) = (vertices w).map (actPoint g) := by
   induction w with
   | nil => simp [actWord,vertices,action_origin]
   | cons d w ih =>
-    change (0,0) :: (vertices (actWord g w)).map (plus (point (actDir g d))) =
-      ((0,0) :: (vertices w).map (plus (point d))).map (actPoint g)
-    rw [ih, List.map_cons, action_origin, List.map_map, List.map_map, point_action]
-    congr 1
-    apply List.map_congr_left
-    intro p hp
-    exact (action_add g (point d) p).symm
+    simp only [actWord, List.map_cons, vertices, action_origin, List.map_map,
+      point_action, Function.comp_def, action_add] at ih ⊢
+    rw [ih,List.map_map]
+    simp [Function.comp_def,action_add]
 
 theorem selfAvoid_actWord (g : Fin 8) (w : List (Fin 8)) :
     selfAvoid (actWord g w) ↔ selfAvoid w := by
   unfold selfAvoid
   rw [vertices_actWord]
-  exact nodup_map_iff _ (action_injective g) _
+  exact List.nodup_map_iff (fun {_ _} => action_injective g _ _)
 
 theorem selfAvoid_tail (d : Fin 8) (w : List (Fin 8)) :
     selfAvoid (d :: w) → selfAvoid w := by
   intro h
-  exact (nodup_map_iff _ (plus_injective (point d)) _).mp (List.nodup_cons.mp h).2
+  exact List.Nodup.of_map _ (List.nodup_cons.mp h).2
 
 private theorem origin_mem (w : List (Fin 8)) : ((0,0) : Point) ∈ vertices w := by
   cases w <;> simp [vertices]
@@ -104,56 +86,33 @@ private theorem fixed_cons {g : Fin 8} (hg : g ≠ 0) (rest : List (Fin 8)) (d :
     change d :: d :: w = d :: List.replicate (w.length+1) d
     exact congrArg (List.cons d) tail
 
-theorem fixed_word_iff (g : Fin 8) (w : List (Fin 8)) (hg : g ≠ 0) (hw : w ≠ [])
-    (h : selfAvoid w) :
-    actWord g w = w ↔ ∃ d, actDir g d = d ∧ w = List.replicate w.length d := by
-  cases w with
-  | nil => contradiction
-  | cons d w =>
-    constructor
-    · intro hf
-      exact ⟨d,(List.cons.inj hf).1,fixed_cons hg w d h hf⟩
-    · rintro ⟨e,he,hw'⟩
-      rw [hw']
-      simp [actWord,he]
-
 private theorem unit_dot_pos : ∀ d : Fin 8, 0 < dot (point d) (point d) := by decide
 
 private theorem dot_plus (p q r : Point) : dot p (plus q r) = dot p q + dot p r := by
   simp [dot,plus,Int.mul_add]
   omega
 
-private theorem repeat_forward (d : Fin 8) (n : Nat) :
-    ∀ p ∈ vertices (List.replicate n d), 0 ≤ dot (point d) p := by
+private theorem straight_walk (n : Nat) (d : Fin 8) :
+    selfAvoid (List.replicate n d) ∧
+      ∀ p ∈ vertices (List.replicate n d), 0 ≤ dot (point d) p := by
   induction n with
-  | zero => simp [vertices,dot]
+  | zero => simp [selfAvoid,vertices,dot]
   | succ n ih =>
-    intro p hp
-    rw [List.replicate_succ] at hp
-    rcases List.mem_cons.mp hp with h | h
-    · subst p; simp [dot]
-    · obtain ⟨q,hq,rfl⟩ := List.mem_map.mp h
+    have pos (p) (hp : p ∈ vertices (List.replicate n d)) :
+        0 < dot (point d) (plus (point d) p) := by
       rw [dot_plus]
-      have := ih q hq
-      have := unit_dot_pos d
-      omega
-
-theorem selfAvoid_replicate (n : Nat) (d : Fin 8) : selfAvoid (List.replicate n d) := by
-  induction n with
-  | zero => simp [selfAvoid,vertices]
-  | succ n ih =>
+      exact Int.add_pos_of_pos_of_nonneg (unit_dot_pos d) (ih.2 _ hp)
     rw [List.replicate_succ]
-    apply List.nodup_cons.mpr
-    constructor
-    · intro hz
-      obtain ⟨p,hp,heq⟩ := List.mem_map.mp hz
-      have hd := dot_plus (point d) (point d) p
-      rw [heq] at hd
-      have h0 : dot (point d) (0,0) = 0 := by simp [dot]
-      have := unit_dot_pos d
-      have := repeat_forward d n p hp
-      omega
-    · exact (nodup_map_iff _ (plus_injective (point d)) _).mpr ih
+    refine ⟨List.nodup_cons.mpr ⟨?_,ih.1.map (plus_injective _)⟩,?_⟩
+    · intro h
+      obtain ⟨p,hp,e⟩ := List.mem_map.mp h
+      have := pos _ hp
+      simp [e,dot] at this
+    · intro p hp
+      rcases List.mem_cons.mp hp with rfl|h
+      · simp [dot]
+      obtain ⟨q,hq,rfl⟩ := List.mem_map.mp h
+      have := pos q hq; omega
 
 private def product (g h : Fin 8) : Fin 8 :=
   ⟨((g.val % 4 + (if g.val < 4 then h.val%4 else 4-h.val%4)) % 4 +
@@ -172,9 +131,7 @@ private theorem left_permute : ∀ g, (directions.map (product g)).Perm directio
 
 private theorem word_product (g h : Fin 8) (w : Word) :
     actWord (product g h) w = actWord g (actWord h w) := by
-  induction w with
-  | nil => rfl
-  | cons d w ih => simpa only [actWord, List.map_cons, dir_product] using congrArg (actDir g (actDir h d) :: ·) ih
+  simp [actWord, Function.comp_def,dir_product]
 
 private theorem word_zero (w : Word) : actWord 0 w = w := by
   rw [actWord, show actDir 0 = id from funext dir_zero, List.map_id]
@@ -221,19 +178,6 @@ theorem mem_walks (w : Word) (a b : Nat) :
       | cons d x => simp [allWords, List.mem_flatMap, all_directions, ih]
   simp [walks, enum, selfAvoid]
 
-private theorem nodup_map_inj (xs : List α) (f : α → β) (hi : ∀ x y, f x = f y → x=y)
-    (hn : xs.Nodup) : (xs.map f).Nodup := by
-  induction xs with
-  | nil => simp
-  | cons x xs ih =>
-    rcases List.nodup_cons.mp hn with ⟨hx,ht⟩
-    apply List.nodup_cons.mpr
-    constructor
-    · rintro hl
-      obtain ⟨y,hy,he⟩ := List.mem_map.mp hl
-      exact hx (hi y x he ▸ hy)
-    · exact ih ht
-
 theorem walks_nodup (a b : Nat) : (walks a b).Nodup := by
   have enum (n : Nat) : (allWords n).Nodup := by
     induction n with
@@ -242,7 +186,7 @@ theorem walks_nodup (a b : Nat) : (walks a b).Nodup := by
       apply List.pairwise_flatMap.mpr
       constructor
       · intro d hd
-        exact nodup_map_inj _ _ (fun _ _ h => (List.cons.inj h).2) ih
+        exact ih.map (fun {_ _} h => (List.cons.inj h).2)
       · apply List.Pairwise.imp _ dirs_nodup
         intro x y h v hv w hw
         obtain ⟨v',_,rfl⟩ := List.mem_map.mp hv
@@ -260,7 +204,7 @@ private theorem walk_action (g : Fin 8) (w : Word) (a b : Nat) :
 
 private theorem perm_walks (g : Fin 8) (a b : Nat) :
     ((walks a b).map (actWord g)).Perm (walks a b) := by
-  apply (List.perm_ext_iff_of_nodup (nodup_map_inj _ _ (inject_word g) (walks_nodup ..)) (walks_nodup ..)).2
+  apply (List.perm_ext_iff_of_nodup ((walks_nodup a b).map (fun {_ _} => inject_word g _ _)) (walks_nodup ..)).2
   intro w
   rw [List.mem_map]
   constructor
@@ -280,28 +224,11 @@ private theorem representative_multiplicity (ws : List Word) (w : Word) (hw : w 
   simp only [Function.comp_apply, isRepresentative, rep_action, hh, beq_iff_eq, Option.some.injEq, word_product]
   exact ⟨fun e => (inject_word h _ _ e).symm, fun e => congrArg (actWord h) e.symm⟩
 
-/-- Each anchored legal walk shares its square-symmetry orbit with exactly one
-    word counted by the representative predicate. -/
-theorem unique_representative (a b : Nat) (w : Word) (hw : w ∈ walks a b) :
-    ∃ v, v ∈ walks a b ∧ sameShape w v ∧ isRepresentative (walks a b) v ∧
-      ∀ u, sameShape w u → isRepresentative (walks a b) u → u = v := by
-  obtain ⟨g,hg⟩ := rep_exists (walks a b) w hw
-  refine ⟨actWord g w,(walk_action ..).2 hw,(same_iff ..).2 ⟨g,rfl⟩,?_,?_⟩
-  · simp only [isRepresentative, rep_action, hg, beq_self_eq_true]
-  · intro u hu hr
-    obtain ⟨h,rfl⟩ := (same_iff ..).1 hu
-    simp only [isRepresentative, rep_action, hg, beq_iff_eq, Option.some.injEq] at hr
-    exact hr.symm
-
 private theorem swap_counts (xs : List α) (ys : List β) (p : α → β → Bool) :
     (xs.map (fun x => ys.countP (p x))).sum =
     (ys.map (fun y => xs.countP (fun x => p x y))).sum := by
   induction xs with
-  | nil =>
-    simp only [List.map_nil, List.sum_nil, List.countP_nil]
-    induction ys with
-    | nil => rfl
-    | cons _ ys ih => simpa only [List.map_cons, List.sum_cons, Nat.zero_add] using ih
+  | nil => simp
   | cons x xs ih =>
     simp only [List.map_cons, List.sum_cons, ih]
     clear ih
@@ -333,12 +260,6 @@ private theorem straight_iff (w : Word) : straight w ↔ ∃ d, w = List.replica
   simp only [straight, List.any_eq_true, all_directions, true_and, beq_iff_eq]
   exact exists_congr fun _ => eq_comm
 
-private theorem rep_dir_inj (n : Nat) (hn : n ≠ 0) (x y : Fin 8) :
-    List.replicate n x = List.replicate n y → x=y := by
-  cases n with
-  | zero => contradiction
-  | succ n => exact fun h => (List.cons.inj h).1
-
 private theorem rep_stab (n : Nat) (hn : n ≠ 0) (d : Fin 8) :
     directions.countP (fun g => actWord g (List.replicate n d) == List.replicate n d) = 2 := by
   have table : ∀ d : Fin 8, directions.countP (fun g => actDir g d == d) = 2 := by decide
@@ -346,7 +267,7 @@ private theorem rep_stab (n : Nat) (hn : n ≠ 0) (d : Fin 8) :
   apply List.countP_congr
   intro g _
   simp only [actWord, List.map_replicate, beq_iff_eq]
-  exact ⟨rep_dir_inj n hn _ _, congrArg (List.replicate n)⟩
+  exact List.replicate_right_inj hn
 
 private theorem stab_size (w : Word) (hn : w ≠ []) (ha : selfAvoid w) :
     directions.countP (fun g => actWord g w == w) = 1 + (if straight w then 1 else 0) := by
@@ -363,10 +284,10 @@ private theorem stab_size (w : Word) (hn : w ≠ []) (ha : selfAvoid w) :
     simp only [beq_iff_eq]
     constructor
     · intro he
-      by_cases hg : g=0
-      · exact hg
-      · obtain ⟨d,_,hh⟩ := (fixed_word_iff g w hg hn ha).1 he
-        exact False.elim (ht ((straight_iff w).2 ⟨d,hh⟩))
+      by_contra hg
+      cases w with
+      | nil => contradiction
+      | cons d w => exact ht ((straight_iff _).2 ⟨d,fixed_cons hg w d ha he⟩)
     · rintro rfl
       exact word_zero w
 
@@ -396,7 +317,7 @@ private theorem count_straight (a b : Nat) (hn : a+b ≠ 0) :
   let ds := directions.filter (fun d => diagonalCount (List.replicate n d) == b)
   have hp : ((walks a b).filter straight).Perm (ds.map (List.replicate n)) := by
     apply (List.perm_ext_iff_of_nodup ((walks_nodup a b).filter _)
-      (nodup_map_inj _ _ (rep_dir_inj n hn) (dirs_nodup.filter _))).2
+      ((dirs_nodup.filter _).map (List.replicate_right_injective hn))).2
     intro w
     simp only [List.mem_filter, mem_walks, straight_iff, List.mem_map]
     constructor
@@ -407,7 +328,7 @@ private theorem count_straight (a b : Nat) (hn : a+b ≠ 0) :
       simpa only [← hd, beq_iff_eq] using hc
     · rintro ⟨d,hm,rfl⟩
       obtain ⟨_,hc⟩ := hm
-      exact ⟨⟨List.length_replicate, selfAvoid_replicate .., beq_iff_eq.mp hc⟩,d,by simp⟩
+      exact ⟨⟨List.length_replicate, (straight_walk _ _).1, beq_iff_eq.mp hc⟩,d,by simp⟩
   rw [List.countP_eq_length_filter, hp.length_eq, List.length_map]
   unfold ds n
   have table : ∀ (x y : Bool),
@@ -422,23 +343,15 @@ private theorem count_straight (a b : Nat) (hn : a+b ≠ 0) :
   simp only [beq_iff_eq]
   split <;> split <;> split <;> omega
 
-/-- Exact number of square-symmetry classes of anchored vertex-self-avoiding walks,
-    with prescribed counts of axial and diagonal edges. -/
-theorem orbit_formula (a b : Nat) :
-    8 * shapeCount a b = rootedCount a b + correction a b := by
-  by_cases hn : a+b = 0
-  · obtain ⟨rfl,rfl⟩ : a=0 ∧ b=0 := by omega
-    decide
-  · rw [sum_stab a b hn, count_straight a b hn]
-    simp only [correction, if_neg hn]
-
-theorem shapeCount_eq (a b : Nat) :
-    shapeCount a b = (rootedCount a b + correction a b) / 8 := by
-  have h := orbit_formula a b
-  omega
-
 end OMA.S_mo_52886
 
 theorem OMA.solution : type_of% @OMA.S_mo_52886.main := by
-  exact OMA.S_mo_52886.shapeCount_eq
+  intro a b
+  by_cases hn : a+b=0
+  · obtain ⟨rfl,rfl⟩ : a=0 ∧ b=0 := by omega
+    decide
+  have h := OMA.S_mo_52886.sum_stab a b hn
+  rw [OMA.S_mo_52886.count_straight a b hn] at h
+  simp only [OMA.S_mo_52886.correction, if_neg hn]
+  omega
 

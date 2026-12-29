@@ -1,74 +1,62 @@
 import OMAStatements.S_mo_441273
-import Mathlib
 
-theorem YcsD : HasCompactSupport (deriv Real.smoothTransition) := by
-  apply HasCompactSupport.intro (isCompact_Icc (a := (0:ℝ)) (b := 1))
-  intro x hx
-  simp only [Set.mem_Icc, not_and_or, not_le] at hx
-  rcases hx with hx | hx
-  · have : Real.smoothTransition =ᶠ[nhds x] fun _ => (0:ℝ) := by
-      filter_upwards [Iio_mem_nhds hx] with y hy
+open scoped ContDiff
+open Filter Topology
+
+lemma st_iter_bound (n : ℕ) : ∃ B : ℝ, 0 < B ∧ ∀ x, ‖iteratedDeriv n Real.smoothTransition x‖ ≤ B := by
+  have hc : Continuous (iteratedDeriv n Real.smoothTransition) :=
+    Real.smoothTransition.contDiff.continuous_iteratedDeriv n (by exact_mod_cast le_top)
+  obtain ⟨B0, hB0⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 2)).exists_bound_of_continuousOn hc.continuousOn
+  refine ⟨|B0| + 1, by positivity, fun x => ?_⟩
+  by_cases h1 : x < 0
+  · have : Real.smoothTransition =ᶠ[𝓝 x] fun _ => (0 : ℝ) := by
+      filter_upwards [Iio_mem_nhds h1] with y hy
       exact Real.smoothTransition.zero_of_nonpos (le_of_lt hy)
-    rw [this.deriv_eq]; simp
-  · have : Real.smoothTransition =ᶠ[nhds x] fun _ => (1:ℝ) := by
-      filter_upwards [Ioi_mem_nhds hx] with y hy
+    rw [this.iteratedDeriv_eq, iteratedDeriv_const]
+    split_ifs <;> simp <;> positivity
+  by_cases h2 : 1 < x
+  · have : Real.smoothTransition =ᶠ[𝓝 x] fun _ => (1 : ℝ) := by
+      filter_upwards [Ioi_mem_nhds h2] with y hy
       exact Real.smoothTransition.one_of_one_le (le_of_lt hy)
-    rw [this.deriv_eq]; simp
-
-theorem YcsI (g : ℝ → ℝ) (hg : HasCompactSupport g) : ∀ k : ℕ, HasCompactSupport (iteratedDeriv k g)
-  | 0 => by simpa using hg
-  | k + 1 => by rw [iteratedDeriv_succ]; exact (YcsI g hg k).deriv
-
-theorem YB (n : ℕ) : ∃ M : ℝ, ∀ x, |iteratedDeriv n Real.smoothTransition x| ≤ M := by
-  rcases n with _ | k
-  · refine ⟨1, fun x => ?_⟩
-    rw [iteratedDeriv_zero, abs_le]
-    exact ⟨by linarith [Real.smoothTransition.nonneg x], Real.smoothTransition.le_one x⟩
-  · have hc : Continuous (iteratedDeriv (k + 1) Real.smoothTransition) :=
-      (Real.smoothTransition.contDiff (n := ⊤)).continuous_iteratedDeriv (k + 1) (by exact_mod_cast le_top)
-    rw [iteratedDeriv_succ'] at hc ⊢
-    obtain ⟨C, hC⟩ := hc.bounded_above_of_compact_support (YcsI _ YcsD k)
-    exact ⟨C, fun x => by simpa using hC x⟩
-
-noncomputable def Yw : ℝ → ℝ → ℝ := fun v t => Real.smoothTransition (1 - (t - v))
-
-open scoped ContDiff in
-theorem Ycut : OMA.S_mo_441273.Cutoff 1 Yw := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro v
-    exact (Real.smoothTransition.contDiff (n := ⊤)).comp (by fun_prop)
-  · intro t
-    exact (Real.smoothTransition.contDiff (n := ⊤)).comp (by fun_prop)
-  · intro v t h1 h2
-    exact Real.smoothTransition.one_of_one_le (by linarith)
-  · intro v t h
-    exact Real.smoothTransition.zero_of_nonpos (by linarith)
-  · intro n
-    obtain ⟨M, hM⟩ := YB n
-    refine ⟨|M| + 1, by positivity, fun v t => ?_⟩
-    have e : Yw v = fun t => Real.smoothTransition ((1 + v) - t) := by
-      funext t; unfold Yw; congr 1; ring
-    rw [e, iteratedDeriv_comp_const_sub, one_pow, div_one, norm_smul, norm_pow, norm_neg,
-      norm_one, one_pow, one_mul, Real.norm_eq_abs]
-    linarith [hM ((1 + v) - t), le_abs_self M]
+    rw [this.iteratedDeriv_eq, iteratedDeriv_const]
+    split_ifs <;> simp <;> positivity
+  have := hB0 x ⟨by linarith, by linarith⟩
+  linarith [le_abs_self B0]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_441273.main) := by
-  intro H
-  obtain ⟨C, hC, hb⟩ := H 1 one_pos Yw Ycut
-  set t : ℝ := C + 3 with ht
-  have hcont : Continuous (fun x => Yw x t) := by
-    unfold Yw; exact Real.smoothTransition.continuous.comp (by fun_prop)
-  have hdiff : Differentiable ℝ (fun x => Yw x t) := by
-    unfold Yw
-    exact ((Real.smoothTransition.contDiff (n := 1)).differentiable (by simp)).comp (by fun_prop)
-  obtain ⟨c, hc, hdc⟩ := exists_deriv_eq_slope (fun x => Yw x t) (by linarith : t - 1 < t)
-    hcont.continuousOn hdiff.differentiableOn
-  have h0 : Yw (t - 1) t = 0 := Real.smoothTransition.zero_of_nonpos (by linarith)
-  have h1 : Yw t t = 1 := Real.smoothTransition.one_of_one_le (by linarith)
-  simp only [h0, h1] at hdc
-  have hc1 : 1 < c := by linarith [hc.1]
-  have := hb c t hc1
-  rw [hdc] at this
-  norm_num at this
-  rw [le_div_iff₀ (by linarith)] at this
-  linarith [hc.1]
+  intro hmain
+  obtain ⟨C, hCpos, hC⟩ := hmain 1 one_pos (fun v t => Real.smoothTransition (v + 1 - t)) (by
+    refine ⟨fun v => ?_, fun t => ?_, fun v t _ h => ?_, fun v t h => ?_, fun n => ?_⟩
+    · exact Real.smoothTransition.contDiff.comp (by fun_prop)
+    · exact Real.smoothTransition.contDiff.comp (by fun_prop)
+    · exact Real.smoothTransition.one_of_one_le (by linarith)
+    · exact Real.smoothTransition.zero_of_nonpos (by linarith)
+    · obtain ⟨B, hBpos, hB⟩ := st_iter_bound n
+      refine ⟨B, hBpos, fun v t => ?_⟩
+      have := iteratedDeriv_comp_const_sub n Real.smoothTransition (v + 1)
+      simp only [one_pow, div_one]
+      rw [this, norm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+      exact hB _)
+  have hzero : ∀ s, deriv Real.smoothTransition s = 0 := by
+    intro s
+    have key : ∀ v : ℝ, 1 < v → ‖deriv Real.smoothTransition s‖ ≤ C / v := by
+      intro v hv
+      have := hC v (v + 1 - s) hv
+      have e : (fun x => Real.smoothTransition (x + 1 - (v + 1 - s))) =
+          fun x => Real.smoothTransition (x + (s - v)) := by
+        funext x; congr 1; ring
+      rw [e, deriv_comp_add_const] at this
+      rwa [show v + (s - v) = s by ring] at this
+    by_contra hne
+    have hpos : 0 < ‖deriv Real.smoothTransition s‖ := norm_pos_iff.mpr hne
+    set d := ‖deriv Real.smoothTransition s‖
+    have hv : 1 < 2 * C / d + 1 := by have : 0 < 2 * C / d := by positivity
+                                      linarith
+    have := key _ hv
+    rw [le_div_iff₀ (by linarith)] at this
+    have : d * (2 * C / d) = 2 * C := by field_simp
+    nlinarith
+  have hconst := is_const_of_deriv_eq_zero
+    (Real.smoothTransition.contDiff (n := 1).differentiable (by norm_num)) hzero 0 1
+  rw [Real.smoothTransition.zero, Real.smoothTransition.one] at hconst
+  norm_num at hconst

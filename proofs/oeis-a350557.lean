@@ -7,9 +7,6 @@ private lemma df_succ (n : ℕ) : df (n + 1) = (2 * (n : ℚ) + 1) * df n := by
   unfold df
   rw [show 2 * (n + 1) = 2 * n + 1 + 1 by ring, factorial_succ, factorial_succ, factorial_succ]
   push_cast
-  have : ((2 * n).factorial : ℚ) ≠ 0 := by positivity
-  have : (n.factorial : ℚ) ≠ 0 := by positivity
-  have : ((n : ℚ) + 1) ≠ 0 := by positivity
   field_simp
   ring
 
@@ -18,8 +15,6 @@ private def cc (k i : ℕ) : ℚ := ((i - 1).choose (k - 1) : ℚ) * 2 ^ i * (i.
 private lemma cc_df (k n : ℕ) : cc k (n + 1) * df (n + 1) = (n.choose (k - 1) : ℚ) := by
   unfold cc df
   rw [show n + 1 - 1 = n by omega]
-  have : ((2 * (n + 1)).factorial : ℚ) ≠ 0 := by positivity
-  have : ((n + 1).factorial : ℚ) ≠ 0 := by positivity
   field_simp
 
 private lemma T_pos (n k : ℕ) (hk : k ≠ 0) : T n k = (∑ i ∈ Icc k n, cc k i) * df n := by
@@ -70,25 +65,14 @@ private lemma Ldec (N j : ℕ) (hj : j ≤ N + 1) :
     L (N + 1) j = (if j = 0 then 0 else (N.choose (j - 1) : ℚ)) + (2 * (j : ℚ) + 1) * (N.choose j : ℚ) := by
   unfold L
   rw [if_pos hj]
-  rcases Nat.eq_zero_or_pos j with h0 | hpos
-  · subst h0; simp
-  · rw [if_neg (by omega), if_neg (by omega), show N + 1 - 1 = N by omega]
-    obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-    rw [show i + 1 - 1 = i by omega]
-    have hc := choose_succ_right_eq N i
-    have hc' : ((N.choose (i + 1) : ℕ) : ℚ) * ((i : ℚ) + 1) = (N.choose i : ℚ) * ((N : ℚ) - i) := by
-      rcases lt_or_ge N i with hh | hh
-      · rw [choose_eq_zero_of_lt hh, choose_eq_zero_of_lt (by omega)]; simp
-      · have := congrArg (fun x : ℕ => (x : ℚ)) hc
-        push_cast [cast_sub hh] at this
-        linarith
-    have : ((i : ℚ) + 1) ≠ 0 := by positivity
-    have hq : ((N.choose (i + 1) : ℕ) : ℚ) = (N.choose i : ℚ) * ((N : ℚ) - i) / ((i : ℚ) + 1) := by
-      rw [eq_div_iff this]; exact hc'
-    rw [hq]
-    push_cast
+  cases j with
+  | zero => simp
+  | succ i =>
+    have h := congrArg (Nat.cast : ℕ → ℚ) (choose_succ_right_eq N i)
+    push_cast [cast_sub (show i ≤ N by omega)] at h
+    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, Nat.cast_succ]
     field_simp
-    ring
+    linear_combination -(2 * (i + 1 : ℚ) + 1) * h
 
 private lemma BI (N m : ℕ) :
     ∑ j ∈ range (N + 1), (N.choose j : ℚ) *

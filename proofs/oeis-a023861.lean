@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a023861
-import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic
 
 open Finset PowerSeries OMA.S_oeis_a023861
@@ -23,27 +22,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a023861.main := by
     rw [show (2 * n + 1 + 2 + 1) / 2 = (n + 1) + 1 by omega, show (2 * n + 1 + 1 + 1) / 2 = n + 1 by omega,
       show (2 * n + 1 + 1) / 2 = n + 1 by omega, ps, pr (2 * n + 1) (n + 1) (by omega),
       show 2 * n + 1 + 2 - (n + 1) = n + 2 by omega]; push_cast; ring
-  have wr (k offset c : ℕ) : (k + 4 + c : ℕ) * lucas (offset + k + 4) =
-      2 * (k + 3 + c : ℕ) * lucas (offset + k + 3) + (k + 2 + c : ℕ) * lucas (offset + k + 2) -
-      2 * (k + 1 + c : ℕ) * lucas (offset + k + 1) - (k + c : ℕ) * lucas (offset + k) := by
-    have h2 : lucas (offset + k + 2) = lucas (offset + k + 1) + lucas (offset + k) := rfl
-    have h3 : lucas (offset + k + 3) = lucas (offset + k + 2) + lucas (offset + k + 1) := rfl
-    have h4 : lucas (offset + k + 4) = lucas (offset + k + 3) + lucas (offset + k + 2) := rfl
-    simp only [h4, h3, h2, Nat.cast_add, Nat.cast_ofNat]; ring
   have dr (n : ℕ) : d (n + 8) = 2 * d (n + 6) + d (n + 4) - 2 * d (n + 2) - d n := by
-    let k := n / 2
-    obtain he | ho : n = 2 * k ∨ n = 2 * k + 1 := by omega
-    · rw [show n + 8 = 2 * (k + 4) by omega, show n + 6 = 2 * (k + 3) by omega,
-        show n + 4 = 2 * (k + 2) by omega, show n + 2 = 2 * (k + 1) by omega, he]
-      simpa only [de, zero_add, Nat.cast_add, Nat.cast_ofNat, mul_assoc] using wr k 0 1
-    · rw [show n + 8 = 2 * (k + 4) + 1 by omega, show n + 6 = 2 * (k + 3) + 1 by omega,
-        show n + 4 = 2 * (k + 2) + 1 by omega, show n + 2 = 2 * (k + 1) + 1 by omega, ho]
-      simp only [dod]; simpa only [Nat.add_assoc, Nat.add_left_comm, Nat.add_comm, mul_assoc] using wr k 2 2
-  have fc (n : ℕ) : coeff n (((1 - X - X ^ 2 : ℤ⟦X⟧) * mk a)) =
+    obtain ⟨k,rfl|rfl⟩ : ∃ k, n = 2*k ∨ n = 2*k+1 := ⟨n/2,by omega⟩
+    · rw [show 2*k+8=2*(k+4) by omega,show 2*k+6=2*(k+3) by omega,show 2*k+4=2*(k+2) by omega,show 2*k+2=2*(k+1) by omega]
+      simp only [de,Nat.cast_add,Nat.cast_one,lucas.eq_3 (k+2),lucas.eq_3 (k+1),lucas.eq_3 k]
+      ring
+    · simp only [show ∀ j, 2*k+1+j=2*k+j+1 from fun j => by omega]
+      rw [show 2*k+8=2*(k+4) by omega,show 2*k+6=2*(k+3) by omega,show 2*k+4=2*(k+2) by omega,show 2*k+2=2*(k+1) by omega]
+      simp only [dod,Nat.cast_add,Nat.cast_one,Nat.cast_ofNat,lucas.eq_3 (k+4),lucas.eq_3 (k+3),lucas.eq_3 (k+2)]
+      ring
+  have fc (n : ℕ) : coeff n (((1 - X - X ^ 2 : ℤ⟦X⟧) * PowerSeries.mk a)) =
       a n - (if 1 ≤ n then a (n - 1) else 0) - (if 2 ≤ n then a (n - 2) else 0) := by
     rw [show (1 - X - X ^ 2 : ℤ⟦X⟧) = 1 - X ^ 1 - X ^ 2 by simp]
     simp only [sub_mul, one_mul, map_sub, coeff_X_pow_mul', coeff_mk]
-  have fs (n : ℕ) : coeff (n + 2) (((1 - X - X ^ 2 : ℤ⟦X⟧) * mk a)) = d n := by
+  have fs (n : ℕ) : coeff (n + 2) (((1 - X - X ^ 2 : ℤ⟦X⟧) * PowerSeries.mk a)) = d n := by
     rw [fc, if_pos (by omega), if_pos (by omega), show n + 2 - 1 = n + 1 by omega, show n + 2 - 2 = n by omega]
   rw [mul_comm (1 - X - X ^ 2 : ℤ⟦X⟧), mul_assoc]; ext n
   have sc (P : ℤ⟦X⟧) : coeff n (((1 - X ^ 2 - X ^ 4 : ℤ⟦X⟧) ^ 2) * P) =
@@ -56,8 +48,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a023861.main := by
   · interval_cases n <;> simp only [map_add, map_sub, coeff_X, coeff_X_pow, coeff_C_mul] <;>
       norm_num [fc, a, weightedSum, lucas, Finset.sum_range_succ]
   · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k + 10 := ⟨n - 10, by omega⟩
-    rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega),
-      show k + 10 = (k + 8) + 2 by omega, fs, show k + 8 + 2 - 2 = (k + 6) + 2 by omega, fs,
-      show k + 8 + 2 - 4 = (k + 4) + 2 by omega, fs, show k + 8 + 2 - 6 = (k + 2) + 2 by omega, fs,
-      show k + 8 + 2 - 8 = k + 2 by omega, fs, dr]
-    simp only [map_add, map_sub, coeff_X, coeff_C_mul, coeff_X_pow]; split_ifs <;> omega
+    simp (disch := omega) only [if_pos,if_neg,Nat.add_sub_assoc,Nat.reduceSub,map_add,map_sub,coeff_X,coeff_C_mul,coeff_X_pow]
+    rw [fs (k+8),fs (k+6),fs (k+4),fs (k+2),fs k,dr]
+    ring

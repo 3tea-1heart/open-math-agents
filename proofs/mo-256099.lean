@@ -1,8 +1,9 @@
 import OMAStatements.S_mo_256099
 import Mathlib.Data.List.OfFn
-import Mathlib.Tactic
+import Mathlib.Tactic.LinearCombination
 
-open OMA.S_mo_256099
+open OMA.S_mo_256099 Matrix Finset
+open List hiding product
 
 namespace OMA.P_mo_256099
 
@@ -74,9 +75,9 @@ lemma bar_snoc {V : Type} (m : V → V → V) (e : V) (he : ∀ x, m x e = x)
     cases xs with
     | nil => simp [bar, he]
     | cons b xs =>
-      simp only [List.cons_append, bar, List.length_cons]
+      simp only [cons_append, bar, length_cons]
       have hh := ih (fun ys => f (a::ys)) (by simp)
-      simp only [List.cons_append, List.length_cons] at hh
+      simp only [cons_append, length_cons] at hh
       rw [hh, pow_succ]
       ring
 
@@ -89,9 +90,9 @@ lemma diff_snoc {V : Type} (m : V → V → V) (e : V) (hl : ∀ x, m e x = x)
   | cons a xs => simp [cyclic, hl]
 
 lemma ofFn_default {V : Type} [Zero V] {n : ℕ} (xs : List V) (h : xs.length = n) :
-    List.ofFn (fun i : Fin n => xs[i.val]?.getD 0) = xs := by
+    ofFn (fun i : Fin n => xs[i.val]?.getD 0) = xs := by
   subst n
-  conv_rhs => rw [← List.ofFn_getElem (xs := xs)]
+  conv_rhs => rw [← ofFn_getElem (xs := xs)]
   congr 1
   funext i
   simp
@@ -100,7 +101,7 @@ lemma no_unit {k : ℕ} (hk : 2 ≤ k) (m : Vec (k+1) → Vec (k+1) → Vec (k+1
     (e : Vec (k+1)) (hm : Bilinear m) (ha : IsAssociative m)
     (hl : ∀ x, m e x = x) (hr : ∀ x, m x e = x)
     (f : Cochain (k+1) k)
-    (h : ∀ x : Fin (k+1) → Vec (k+1), differential m (liftCochain f) (List.ofFn x) = Matrix.det x) :
+    (h : ∀ x : Fin (k+1) → Vec (k+1), differential m (liftCochain f) (ofFn x) = det x) :
     False := by
   classical
   let F := liftCochain f
@@ -109,16 +110,16 @@ lemma no_unit {k : ℕ} (hk : 2 ≤ k) (m : Vec (k+1) → Vec (k+1) → Vec (k+1
     let z := ys ++ [e,e]
     have hlen : z.length = k+1 := by simp [z]; omega
     let x : Fin (k+1) → Vec (k+1) := fun i => z[i.val]?.getD 0
-    have hx : List.ofFn x = z := ofFn_default z hlen
-    have hdet : Matrix.det x = 0 := by
-      apply Matrix.det_zero_of_row_eq (i := ⟨ys.length, by omega⟩) (j := ⟨ys.length+1, by omega⟩)
+    have hx : ofFn x = z := ofFn_default z hlen
+    have hdet : det x = 0 := by
+      apply det_zero_of_row_eq (i := ⟨ys.length, by omega⟩) (j := ⟨ys.length+1, by omega⟩)
       · intro hj
         have := congrArg Fin.val hj
         simp at this
       · dsimp [x, z]
-        rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega)]
+        rw [getElem?_append_right (by omega), getElem?_append_right (by omega)]
         simp
-    rw [← show List.ofFn x = ys ++ [e,e] from hx, h x, hdet]
+    rw [← show ofFn x = ys ++ [e,e] from hx, h x, hdet]
   have hf (ys : List (Vec (k+1))) (hy : ys.length + 1 = k) :
       bar m (fun zs => F (zs ++ [e,e])) ys =
         (-1 : ℂ)^(k-1) * F (ys ++ [e]) := by
@@ -126,7 +127,7 @@ lemma no_unit {k : ℕ} (hk : 2 ≤ k) (m : Vec (k+1) → Vec (k+1) → Vec (k+1
     have hzero := hz ys hy
     rw [show ys ++ [e,e] = (ys ++ [e]) ++ [e] by simp, diff_snoc m e hl hr _ _ (by simp),
       bar_snoc m e hr _ ys hn] at hzero
-    simp only [List.append_assoc, List.cons_append, List.nil_append] at hzero
+    simp only [append_assoc, cons_append, nil_append] at hzero
     rw [show ys.length = k-1 by omega] at hzero
     exact sub_eq_zero.mp hzero
   have hvan (xs : List (Vec (k+1))) (hx : xs.length = k) :
@@ -151,20 +152,20 @@ lemma no_unit {k : ℕ} (hk : 2 ≤ k) (m : Vec (k+1) → Vec (k+1) → Vec (k+1
   have hA : A.det = e j := by
     have hre : (∑ i : Fin (k+1), e i • (1 : Matrix (Fin (k+1)) (Fin (k+1)) ℂ) i) = e := by
       ext i
-      simp [Matrix.one_apply, Pi.smul_apply, Finset.sum_ite_eq', smul_eq_mul]
-    have hd := Matrix.det_updateRow_sum (1 : Matrix (Fin (k+1)) (Fin (k+1)) ℂ) j e
+      simp [one_apply, Pi.smul_apply, sum_ite_eq', smul_eq_mul]
+    have hd := det_updateRow_sum (1 : Matrix (Fin (k+1)) (Fin (k+1)) ℂ) j e
     rw [hre] at hd
     simpa [A, smul_eq_mul] using hd
   let σ := Equiv.swap (Fin.last k) j
   let B := A.submatrix σ id
   have hB : B.det ≠ 0 := by
-    rw [show B.det = _ from Matrix.det_permute σ A, hA]
+    rw [show B.det = _ from det_permute σ A, hA]
     exact mul_ne_zero (by simp) hj
   have hlast : B (Fin.last k) = e := by
     ext l
-    simp [B, A, σ, Matrix.submatrix]
-  have hlist : List.ofFn (fun i => B i) = List.ofFn (fun i : Fin k => B i.castSucc) ++ [e] := by
-    rw [List.ofFn_succ', hlast, List.concat_eq_append]
+    simp [B, A, σ, submatrix]
+  have hlist : ofFn (fun i => B i) = ofFn (fun i : Fin k => B i.castSucc) ++ [e] := by
+    rw [ofFn_succ', hlast, concat_eq_append]
   have h1 := h (fun i => B i)
   rw [hlist, hvan _ (by simp)] at h1
   exact hB h1.symm
@@ -185,38 +186,38 @@ lemma lap_bar {k : ℕ} (f : List (Vec (k+1)) → ℂ)
     | nil => simp [lap, bar]
     | cons b xs =>
       have hs := H [] a b xs
-      simp only [List.nil_append] at hs
+      simp only [nil_append] at hs
       have hH : ∀ p u v ys, f (a :: (p ++ product u v :: ys)) = u 0 * f (a :: (p ++ v :: ys)) := by
         intro p u v ys
         exact H (a::p) u v ys
       rw [lap, bar, hs, ih (fun ys => f (a::ys)) hH (by simp)]
-      simp only [List.length_cons, Nat.add_sub_cancel, List.getLast_cons (by simp : b::xs ≠ []),
-        List.dropLast_cons_of_ne_nil (by simp : b::xs ≠ []), pow_succ]
+      simp only [length_cons, Nat.add_sub_cancel, getLast_cons (by simp : b::xs ≠ []),
+        dropLast_cons_of_ne_nil (by simp : b::xs ≠ []), pow_succ]
       ring
 
 lemma lap_sum {k n : ℕ} (f : List (Vec (k+1)) → ℂ) (x : Fin (n+1) → Vec (k+1)) :
-    lap f (List.ofFn x) = ∑ i : Fin (n+1), (-1 : ℂ)^i.val * x i 0 *
-      f (List.ofFn (fun j => x (i.succAbove j))) := by
+    lap f (ofFn x) = ∑ i : Fin (n+1), (-1 : ℂ)^i.val * x i 0 *
+      f (ofFn (fun j => x (i.succAbove j))) := by
   induction n generalizing f with
-  | zero => simp [List.ofFn_succ, lap]
+  | zero => simp [ofFn_succ, lap]
   | succ n ih =>
     conv_rhs => rw [Fin.sum_univ_succ]
-    rw [List.ofFn_succ, lap, ih]
+    rw [ofFn_succ, lap, ih]
     simp only [Fin.val_zero, pow_zero, one_mul, Fin.succAbove_zero, Fin.val_succ]
-    rw [sub_eq_add_neg, ← Finset.sum_neg_distrib]
+    rw [sub_eq_add_neg, ← sum_neg_distrib]
     congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine sum_congr rfl fun i _ => ?_
     rw [pow_succ]
-    have hlist : List.ofFn (fun j => x (i.succ.succAbove j)) =
-        x 0 :: List.ofFn (fun j => x (i.succAbove j).succ) := by
-      rw [List.ofFn_succ]
+    have hlist : ofFn (fun j => x (i.succ.succAbove j)) =
+        x 0 :: ofFn (fun j => x (i.succAbove j).succ) := by
+      rw [ofFn_succ]
       simp
     rw [hlist]
     ring
 
 lemma prim_eq {k : ℕ} (xs : List (Vec (k+1))) :
     liftCochain (primitive k) xs =
-      Matrix.det (fun (i : Fin k) (j : Fin k) => (xs[i.val]?.getD 0) j.succ) := rfl
+      det (fun (i : Fin k) (j : Fin k) => (xs[i.val]?.getD 0) j.succ) := rfl
 
 lemma product_scale {k : ℕ} (p : List (Vec (k+1))) (a b : Vec (k+1))
     (ys : List (Vec (k+1))) (h : (p ++ b :: ys).length = k) :
@@ -232,19 +233,19 @@ lemma product_scale {k : ℕ} (p : List (Vec (k+1))) (a b : Vec (k+1))
     ext u v
     by_cases hu : u = i
     · subst u
-      simp [M, i, Matrix.updateRow, List.getElem?_append_right, product]
+      simp [M, i, updateRow, product]
     · have hne : u.val ≠ p.length := fun hh => hu (Fin.ext hh)
-      rw [Matrix.updateRow_ne hu]
+      rw [updateRow_ne hu]
       dsimp [M]
       by_cases hh : u.val < p.length
-      · rw [List.getElem?_append_left hh, List.getElem?_append_left hh]
-      · rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega)]
+      · rw [getElem?_append_left hh, getElem?_append_left hh]
+      · rw [getElem?_append_right (by omega), getElem?_append_right (by omega)]
         obtain ⟨q, hq⟩ : ∃ q, u.val - p.length = q+1 := ⟨u.val-p.length-1, by omega⟩
         simp [hq]
-  rw [hr, Matrix.det_updateRow_smul, Matrix.updateRow_eq_self]
+  rw [hr, det_updateRow_smul, updateRow_eq_self]
 
 lemma prod_diff (k : ℕ) (hk : 1 ≤ k) (x : Fin (k+1) → Vec (k+1)) :
-    differential product (liftCochain (primitive k)) (List.ofFn x) = Matrix.det x := by
+    differential product (liftCochain (primitive k)) (ofFn x) = det x := by
   classical
   let F : List (Vec (k+1)) → ℂ := fun ys =>
     if ys.length = k then liftCochain (primitive k) ys else 0
@@ -255,39 +256,39 @@ lemma prod_diff (k : ℕ) (hk : 1 ≤ k) (x : Fin (k+1) → Vec (k+1)) :
       simp only [F, h, h', if_true, product_scale p a b ys h]
     · have h' : (p ++ product a b :: ys).length ≠ k := by simpa using h
       simp only [F, h, h', if_false, mul_zero]
-  have hb : bar product (liftCochain (primitive k)) (List.ofFn x) =
-      bar product F (List.ofFn x) := by
+  have hb : bar product (liftCochain (primitive k)) (ofFn x) =
+      bar product F (ofFn x) := by
     apply bar_congr_len
     intro ys hy
     have : ys.length = k := by simpa using hy
     simp [F, this]
-  have hcy : cyclic product (liftCochain (primitive k)) (List.ofFn x) =
-      (-1 : ℂ)^k * x (Fin.last k) 0 * F ((List.ofFn x).dropLast) := by
+  have hcy : cyclic product (liftCochain (primitive k)) (ofFn x) =
+      (-1 : ℂ)^k * x (Fin.last k) 0 * F ((ofFn x).dropLast) := by
     obtain ⟨n, rfl⟩ : ∃ n, k = n+1 := ⟨k-1, by omega⟩
-    rw [List.ofFn_succ]
-    rw [List.ofFn_succ' (fun i : Fin (n+1) => x i.succ)]
-    simp only [List.concat_eq_append, cyclic, List.getLast?_append, List.getLast?_singleton,
-      Option.some_or, List.length_append, List.length_ofFn, List.length_singleton]
-    rw [List.dropLast_cons_of_ne_nil (by simp)]
-    simp only [List.dropLast_append_of_ne_nil (by simp : [x (Fin.last n).succ] ≠ []),
-      List.dropLast_singleton, List.append_nil]
+    rw [ofFn_succ]
+    rw [ofFn_succ' (fun i : Fin (n+1) => x i.succ)]
+    simp only [concat_eq_append, cyclic, getLast?_append, getLast?_singleton,
+      Option.some_or, length_append, length_ofFn, length_singleton]
+    rw [dropLast_cons_of_ne_nil (by simp)]
+    simp only [dropLast_append_of_ne_nil (by simp : [x (Fin.last n).succ] ≠ []),
+      dropLast_singleton, append_nil]
     have hs := product_scale [] (x (Fin.last n).succ) (x 0)
-      (List.ofFn (fun i : Fin n => x i.castSucc.succ)) (by simp)
-    simp only [List.nil_append] at hs
+      (ofFn (fun i : Fin n => x i.castSucc.succ)) (by simp)
+    simp only [nil_append] at hs
     rw [hs]
     simp [F, mul_assoc]
-  have hLap := lap_bar F HF (List.ofFn x) (by simp)
-  simp only [List.length_ofFn, Nat.add_sub_cancel, List.getLast_ofFn_succ] at hLap
+  have hLap := lap_bar F HF (ofFn x) (by simp)
+  simp only [length_ofFn, Nat.add_sub_cancel, getLast_ofFn_succ] at hLap
   rw [differential, hb, hcy, ← hLap, lap_sum]
-  change _ = Matrix.det (Matrix.of x)
-  rw [Matrix.det_succ_column_zero]
-  apply Finset.sum_congr rfl
+  change _ = det (of x)
+  rw [det_succ_column_zero]
+  apply sum_congr rfl
   intro i hi
-  simp only [F, List.length_ofFn, if_true, prim_eq, List.getElem?_ofFn]
+  simp only [F, length_ofFn, if_true, prim_eq, List.getElem?_ofFn]
   congr 1
-  apply congrArg Matrix.det
+  apply congrArg det
   ext j l
-  simp [Matrix.submatrix]
+  simp [submatrix]
 
 end OMA.P_mo_256099
 
@@ -299,27 +300,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_256099.main := by
   · intro k hk m e hm ha hl hr ⟨f,h⟩
     exact no_unit hk m e hm ha hl hr f h
   · intro k hk
-    refine ⟨⟨?_,?_,?_,?_⟩, ?_, prod_diff k hk⟩
-    · intro a b c
-      ext i
-      refine Fin.cases ?_ (fun j => ?_) i <;> simp [product, add_mul]
-    · intro a b c
-      ext i
-      refine Fin.cases ?_ (fun j => ?_) i <;> simp [product, mul_add]
-    · intro s a b
-      ext i
-      refine Fin.cases ?_ (fun j => ?_) i <;> simp [product, mul_assoc]
-    · intro s a b
-      ext i
-      refine Fin.cases ?_ (fun j => ?_) i <;> simp [product, mul_left_comm, mul_assoc]
+    refine ⟨?_, ?_, prod_diff k hk⟩
+    · refine ⟨?_,?_,?_,?_⟩ <;> intro a b c <;> ext i <;>
+        refine Fin.cases ?_ (fun j => ?_) i <;> simp [product] <;> ring
     · intro ha
       let j : Fin k := ⟨0, by omega⟩
       have h := congrFun (ha (1 : Vec (k+1)) 1 1) j.succ
       simp [product] at h
   · intro m ⟨f,h⟩
     have hh := h (fun _ _ => 1)
-    rw [show List.ofFn (fun _ : Fin 1 => fun _ : Fin 1 => (1 : ℂ)) = [fun _ => 1] from rfl] at hh
+    rw [show ofFn (fun _ : Fin 1 => fun _ : Fin 1 => (1 : ℂ)) = [fun _ => 1] from rfl] at hh
     simp [differential, bar, cyclic] at hh
-    change 0 = Matrix.det (Matrix.of (fun _ : Fin 1 => fun _ : Fin 1 => (1 : ℂ))) at hh
-    rw [Matrix.det_fin_one] at hh
+    change 0 = det (of (fun _ : Fin 1 => fun _ : Fin 1 => (1 : ℂ))) at hh
+    rw [det_fin_one] at hh
     exact zero_ne_one hh

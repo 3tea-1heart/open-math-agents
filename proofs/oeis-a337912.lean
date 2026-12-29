@@ -1,6 +1,9 @@
 import OMAStatements.S_oeis_a337912
 import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum
 
 namespace OMA.P_oeis_a337912
 
@@ -14,24 +17,24 @@ private abbrev PS := PowerSeries R
 private def u : PS :=
   mk fun m => if m = 2 ∨ (3 ≤ m ∧ m % 2 = 1) then 1 else 0
 
-private lemma coeff_u (m : ℕ) :
+lemma coeff_u (m : ℕ) :
     coeff m u = if m = 2 ∨ (3 ≤ m ∧ m % 2 = 1) then 1 else 0 := by
   simp [u]
 
 private noncomputable def A0 : PS :=
   1 + 2 * X + 8 * u
 
-private lemma A0_const : constantCoeff A0 = 1 := by
+lemma A0_const : constantCoeff A0 = 1 := by
   have hu0 : constantCoeff u = 0 := by
     rw [← coeff_zero_eq_constantCoeff_apply, coeff_u]; decide
   rw [A0, map_add, map_add, map_one, map_mul, constantCoeff_X, mul_zero, add_zero,
       map_mul, hu0, mul_zero, add_zero]
 
-private lemma zmod16_ps_16 : (16 : PS) = 0 := by
+lemma zmod16_ps_16 : (16 : PS) = 0 := by
   have h : (16 : R) = 0 := by decide
   rw [← map_ofNat (C (R := R)), h, map_zero]
 
-private lemma one_add_2X_pow (m : ℕ) :
+lemma one_add_2X_pow (m : ℕ) :
     ((1 : PS) + 2 * X) ^ m =
       1 + (2 * (m : PS)) * X +
       (4 * ((choose m 2 : ℕ) : PS)) * X ^ 2 +
@@ -64,7 +67,7 @@ private lemma one_add_2X_pow (m : ℕ) :
             8 * (((choose m 3 : ℕ) : PS) + ((choose m 2 : ℕ) : PS)) * X ^ 3 := by
             rw [h16, zero_mul, add_zero]
 
-private lemma A0_pow (m : ℕ) :
+lemma A0_pow (m : ℕ) :
     A0 ^ m = (1 + 2 * X) ^ m + 8 * (m : PS) * u := by
   have h16 := zmod16_ps_16
   induction m with
@@ -86,7 +89,7 @@ private lemma A0_pow (m : ℕ) :
             rw [← pow_succ, hX, h16, zero_mul]
       _ = (1 + 2 * X) ^ (m + 1) + 8 * (↑m + 1) * u := by ring
 
-private lemma coeff_one_add_2X_pow (m d : ℕ) :
+lemma coeff_one_add_2X_pow (m d : ℕ) :
     coeff d (((1 : PS) + 2 * X) ^ m) =
       if d = 0 then 1
       else if d = 1 then 2 * (m : R)
@@ -111,66 +114,35 @@ private lemma coeff_one_add_2X_pow (m d : ℕ) :
       coeff_C_mul, coeff_X, hC, hC]
   rcases d with _ | _ | _ | _ | d' <;> simp
 
-private lemma choose3_mod2_periodic (z : ℕ) :
-    choose (z + 4) 3 % 2 = choose z 3 % 2 := by
-  have h6 : ∀ m : ℕ, 6 * choose m 3 = m * (m - 1) * (m - 2) := by
-    intro m
-    have := descFactorial_eq_factorial_mul_choose m 3
-    simp only [descFactorial_succ, descFactorial_zero, factorial, sub_zero, mul_one] at this
-    norm_num at this
-    linarith
-  rcases z with _ | _ | z'
-  · decide
-  · decide
-  · have ha := h6 (z' + 6)
-    have hb := h6 (z' + 2)
-    have hdiff : 6 * choose (z' + 6) 3 = 6 * choose (z' + 2) 3 + 12 * (z' ^ 2 + 6 * z' + 10) := by
-      have h1 : (z' + 6) * (z' + 6 - 1) * (z' + 6 - 2) =
-          (z' + 2) * (z' + 2 - 1) * (z' + 2 - 2) + 12 * (z' ^ 2 + 6 * z' + 10) := by
-        rw [show z' + 6 - 1 = z' + 5 by omega, show z' + 6 - 2 = z' + 4 by omega,
-            show z' + 2 - 1 = z' + 1 by omega, show z' + 2 - 2 = z' by omega]
-        ring
-      omega
-    have h2 : choose (z' + 6) 3 = choose (z' + 2) 3 + 2 * (z' ^ 2 + 6 * z' + 10) := by omega
-    rw [show z' + 1 + 1 + 4 = z' + 6 by omega, show z' + 1 + 1 = z' + 2 by omega, h2]
-    omega
-
-private lemma choose3_mod2_eq (z : ℕ) :
-    choose z 3 % 2 = choose (z % 4) 3 % 2 := by
+lemma period (f : ℕ → ℕ) (p : ℕ) (hp : 0 < p) (e : ∀ n, f (n+p) = f n) (z : ℕ) :
+    f z = f (z % p) := by
   induction z using Nat.strong_induction_on with
   | h z ih =>
-    by_cases hz : z < 4
+    by_cases hz : z < p
     · rw [mod_eq_of_lt hz]
-    · have h1 := choose3_mod2_periodic (z - 4)
-      rw [show z - 4 + 4 = z by omega] at h1
-      rw [h1, ih (z - 4) (by omega), show (z - 4) % 4 = z % 4 by omega]
+    · have h := e (z - p)
+      rw [Nat.sub_add_cancel (by omega)] at h
+      rw [h,ih (z-p) (by omega), ← Nat.add_mod_right (z-p) p,Nat.sub_add_cancel (by omega)]
 
-private lemma choose2_mod4_periodic (z : ℕ) :
-    choose (z + 8) 2 % 4 = choose z 2 % 4 := by
-  have h1 : choose (z + 8) 2 = choose z 2 + 8 * z + 28 := by
-    have h2 : ∀ m : ℕ, 2 * choose m 2 = m * (m - 1) := by
-      intro m; rw [choose_two_right]; exact Nat.mul_div_cancel' (even_mul_pred_self m).two_dvd
-    have ha := h2 (z + 8)
-    have hb := h2 z
-    cases z with
-    | zero => decide
-    | succ z' =>
-      have hprod : (z' + 1 + 8) * (z' + 1 + 8 - 1) = (z' + 1) * (z' + 1 - 1) + 2 * (8 * (z' + 1) + 28) := by
-        rw [show z' + 1 + 8 - 1 = z' + 8 by omega, show z' + 1 - 1 = z' by omega]; ring
-      omega
+lemma choose3_mod2_eq (z : ℕ) :
+    choose z 3 % 2 = choose (z % 4) 3 % 2 := by
+  apply period (fun n => choose n 3 % 2) 4 (by decide) _ z
+  intro n
+  change choose (n.succ.succ.succ.succ) 3 % 2 = _
+  simp only [choose_succ_succ, choose_zero_right]
+  norm_num only [succ_eq_add_one]
   omega
 
-private lemma choose2_mod4_eq (z : ℕ) :
+lemma choose2_mod4_eq (z : ℕ) :
     choose z 2 % 4 = choose (z % 8) 2 % 4 := by
-  induction z using Nat.strong_induction_on with
-  | h z ih =>
-    by_cases hz : z < 8
-    · rw [mod_eq_of_lt hz]
-    · have h1 := choose2_mod4_periodic (z - 8)
-      rw [show z - 8 + 8 = z by omega] at h1
-      rw [h1, ih (z - 8) (by omega), show (z - 8) % 8 = z % 8 by omega]
+  apply period (fun n => choose n 2 % 4) 8 (by decide) _ z
+  intro n
+  change choose (n.succ.succ.succ.succ.succ.succ.succ.succ) 2 % 4 = _
+  simp only [choose_succ_succ, choose_zero_right]
+  norm_num only [succ_eq_add_one]
+  omega
 
-private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
+lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
     (∑ n ∈ range (k + 1),
       coeff k
         (X ^ n * (1 + 2 * X) ^ (n * (n - 1) / 2) +
@@ -239,58 +211,27 @@ private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
       intro a
       have h1 : (a + 16) * (a + 16 + 1) = a * (a + 1) + 2 * (8 * (2 * a + 17)) := by ring
       rw [h1, Nat.add_mul_div_left _ _ (by decide : 0 < 2), Nat.add_mul_mod_self_left]
+    have scale (a b : ℕ) (h : (a : R) * b = 0) (m : ℕ) :
+        (a : R) * m = a * ((m % b : ℕ) : R) := by
+      have eq := congrArg (Nat.cast (R := R)) (div_add_mod m b).symm
+      push_cast at eq
+      rw [eq,mul_add,← mul_assoc,h,zero_mul,zero_add]
     have h2m : ∀ m : ℕ, (2 : R) * (m : R) = 2 * ((m % 8 : ℕ) : R) := by
-      intro m
-      have hq : (m : R) = 8 * ((m / 8 : ℕ) : R) + ((m % 8 : ℕ) : R) := by
-        have := congrArg (Nat.cast (R := R)) (div_add_mod m 8).symm
-        simpa [Nat.cast_add, Nat.cast_mul] using this
-      rw [hq, mul_add, ← mul_assoc]
-      have h16z : (2 : R) * 8 = 0 := by decide
-      rw [h16z, zero_mul, zero_add]
+      simpa using scale 2 8 (by decide)
     have h4m : ∀ m : ℕ, (4 : R) * (choose m 2 : R) =
-        4 * ((choose (m % 8) 2 % 4 : ℕ) : R) := by
-      intro m
-      have hq : (choose m 2 : R) =
-          4 * ((choose m 2 / 4 : ℕ) : R) + ((choose m 2 % 4 : ℕ) : R) := by
-        have := congrArg (Nat.cast (R := R)) (div_add_mod (choose m 2) 4).symm
-        simpa [Nat.cast_add, Nat.cast_mul] using this
-      rw [hq, mul_add, ← mul_assoc]
-      have h16z : (4 : R) * 4 = 0 := by decide
-      rw [h16z, zero_mul, zero_add, choose2_mod4_eq]
+        4 * ((choose (m % 8) 2 % 4 : ℕ) : R) := fun m => by
+      simpa [← choose2_mod4_eq m] using scale 4 4 (by decide) (choose m 2)
     have h8m : ∀ m : ℕ, (8 : R) * (choose m 3 : R) =
-        8 * ((choose (m % 4) 3 % 2 : ℕ) : R) := by
-      intro m
-      have hq : (choose m 3 : R) =
-          2 * ((choose m 3 / 2 : ℕ) : R) + ((choose m 3 % 2 : ℕ) : R) := by
-        have := congrArg (Nat.cast (R := R)) (div_add_mod (choose m 3) 2).symm
-        simpa [Nat.cast_add, Nat.cast_mul] using this
-      rw [hq, mul_add, ← mul_assoc]
-      have h16z : (8 : R) * 2 = 0 := by decide
-      rw [h16z, zero_mul, zero_add, choose3_mod2_eq]
+        8 * ((choose (m % 4) 3 % 2 : ℕ) : R) := fun m => by
+      simpa [← choose3_mod2_eq m] using scale 8 2 (by decide) (choose m 3)
     have hneg_pow : ∀ m : ℕ, (-1 : R) ^ m = if m % 2 = 0 then 1 else -1 := by
       intro m
       have hsq1 : (-1 : R) ^ 2 = 1 := by decide
       rcases even_or_odd m with ⟨j, rfl⟩ | ⟨j, rfl⟩
       · rw [if_pos (by omega), show j + j = 2 * j by omega, pow_mul, hsq1, one_pow]
       · rw [if_neg (by omega), pow_succ, pow_mul, hsq1, one_pow, one_mul]
-    have htri_mod : ∀ a : ℕ, (a * (a - 1) / 2) % 8 = ((a % 16) * ((a % 16) - 1) / 2) % 8 := by
-      intro a
-      induction a using Nat.strong_induction_on with
-      | h a iha =>
-        by_cases ha : a < 16
-        · rw [mod_eq_of_lt ha]
-        · have h1 := htri_shift (a - 16)
-          rw [show a - 16 + 16 = a by omega] at h1
-          rw [h1, iha (a - 16) (by omega), show (a - 16) % 16 = a % 16 by omega]
-    have hTri_mod : ∀ a : ℕ, (a * (a + 1) / 2) % 8 = ((a % 16) * ((a % 16) + 1) / 2) % 8 := by
-      intro a
-      induction a using Nat.strong_induction_on with
-      | h a iha =>
-        by_cases ha : a < 16
-        · rw [mod_eq_of_lt ha]
-        · have h1 := hTri_shift (a - 16)
-          rw [show a - 16 + 16 = a by omega] at h1
-          rw [h1, iha (a - 16) (by omega), show (a - 16) % 16 = a % 16 by omega]
+    have htri_mod := period (fun a => a * (a-1) / 2 % 8) 16 (by decide) htri_shift
+    have hTri_mod := period (fun a => a * (a+1) / 2 % 8) 16 (by decide) hTri_shift
     have htri_mod4 : ∀ a : ℕ, (a * (a - 1) / 2) % 4 = ((a % 16) * ((a % 16) - 1) / 2) % 4 := by
       intro a; have := htri_mod a; omega
     have hTri_mod4 : ∀ a : ℕ, (a * (a + 1) / 2) % 4 = ((a % 16) * ((a % 16) + 1) / 2) % 4 := by
@@ -303,20 +244,18 @@ private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
         hneg_pow K, hneg_pow (K - 1), hneg_pow (K - 2), hneg_pow (K - 3)]
     have hK3 : ¬ K < 3 := by omega
     simp only [hK3, false_or]
-    have hK1 : (K - 1) % 16 = (K % 16 + 15) % 16 := by omega
-    have hK2 : (K - 2) % 16 = (K % 16 + 14) % 16 := by omega
-    have hK3m : (K - 3) % 16 = (K % 16 + 13) % 16 := by omega
-    have hK1p : (K - 1) % 2 = (K % 16 + 15) % 2 := by omega
-    have hK2p : (K - 2) % 2 = (K % 16 + 14) % 2 := by omega
-    have hK3p : (K - 3) % 2 = (K % 16 + 13) % 2 := by omega
-    have hKp : K % 2 = (K % 16) % 2 := by omega
-    have hK4 : K % 4 = (K % 16) % 4 := by omega
-    rw [hK1, hK2, hK3m, hK1p, hK2p, hK3p, hKp, hK4]
+    rw [show (K - 1) % 16 = (K % 16 + 15) % 16 by omega,
+        show (K - 2) % 16 = (K % 16 + 14) % 16 by omega,
+        show (K - 3) % 16 = (K % 16 + 13) % 16 by omega,
+        show (K - 1) % 2 = (K % 16 + 15) % 2 by omega,
+        show (K - 2) % 2 = (K % 16 + 14) % 2 by omega,
+        show (K - 3) % 2 = (K % 16 + 13) % 2 by omega,
+        show K % 2 = (K % 16) % 2 by omega,show K % 4 = (K % 16) % 4 by omega]
     have hlt : K % 16 < 16 := mod_lt K (by decide)
     generalize K % 16 = r at hlt
     interval_cases r <;> decide
 
-private lemma u_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
+lemma u_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
     (∑ n ∈ range (k + 1),
       coeff k
         (X ^ n * (8 * ((n * (n - 1) / 2 : ℕ) : PS) * u) +
@@ -517,80 +456,59 @@ lemma solution : type_of% @OMA.S_oeis_a337912.main := by
         rw [show k + 1 = (m' + 1) + 2 by omega] at h1
         conv_lhs at h1 => rw [sum_range_succ', sum_range_succ']
         conv_rhs at h1 => rw [sum_range_succ', sum_range_succ']
-        have htail :
-            (∑ n ∈ range (m' + 1),
-              coeff k
-                (X ^ (n + 2) * a16 ^ ((n + 2) * (n + 2 - 1) / 2) +
-                  (-X) ^ (n + 2) * a16 ^ ((n + 2) * (n + 2 + 1) / 2))) =
-            ∑ n ∈ range (m' + 1),
-              coeff k
-                (X ^ (n + 2) * A0 ^ ((n + 2) * (n + 2 - 1) / 2) +
-                  (-X) ^ (n + 2) * A0 ^ ((n + 2) * (n + 2 + 1) / 2)) := by
-          refine sum_congr rfl fun n hn => ?_
-          rw [mem_range] at hn
-          have hneg : ∀ (f : PS),
-              (-X : PS) ^ (n + 2) * f =
-              C ((-1 : R) ^ (n + 2)) * (X ^ (n + 2) * f) := by
-            intro f
-            rw [neg_eq_neg_one_mul, mul_pow, ← map_one C, ← map_neg, ← map_pow, mul_assoc]
-          rw [map_add, map_add, hneg, hneg, coeff_X_pow_mul', coeff_X_pow_mul',
-              coeff_C_mul, coeff_C_mul,
-              coeff_X_pow_mul', coeff_X_pow_mul',
-              if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega)]
-          have hagree : ∀ j ≤ m', coeff j a16 = coeff j A0 :=
-            fun j hj => ih j (by omega)
-          rw [hpow_congr hagree _ (k - (n + 2)) (by omega),
-              hpow_congr hagree _ (k - (n + 2)) (by omega)]
-        rw [htail] at h1
-        have h0a : coeff k (X ^ 0 * a16 ^ (0 * (0 - 1) / 2) +
-            (-X) ^ 0 * a16 ^ (0 * (0 + 1) / 2)) = 0 := by
-          simp [coeff_one, show k ≠ 0 by omega]
-        have h0b : coeff k (X ^ 0 * A0 ^ (0 * (0 - 1) / 2) +
-            (-X) ^ 0 * A0 ^ (0 * (0 + 1) / 2)) = 0 := by
-          simp [coeff_one, show k ≠ 0 by omega]
-        rw [h0a, h0b, add_zero, add_zero] at h1
-        have h1a : coeff k (X ^ 1 * a16 ^ (1 * (1 - 1) / 2) +
-            (-X) ^ 1 * a16 ^ (1 * (1 + 1) / 2)) = -coeff (m' + 1) a16 := by
+        have start (a : PS) : coeff k (X ^ 1 * a ^ (1 * (1 - 1) / 2) +
+            (-X) ^ 1 * a ^ (1 * (1 + 1) / 2)) = -coeff (m' + 1) a := by
           norm_num [map_add, neg_mul, map_neg]
           simp only [coeff_X, show k ≠ 1 by omega, ↓reduceIte, zero_add]
-          rw [← pow_one (X : PS), coeff_X_pow_mul',
-              if_pos (by omega), show k - 1 = m' + 1 by omega]
-        have h1b : coeff k (X ^ 1 * A0 ^ (1 * (1 - 1) / 2) +
-            (-X) ^ 1 * A0 ^ (1 * (1 + 1) / 2)) = -coeff (m' + 1) A0 := by
-          norm_num [map_add, neg_mul, map_neg]
-          simp only [coeff_X, show k ≠ 1 by omega, ↓reduceIte, zero_add]
-          rw [← pow_one (X : PS), coeff_X_pow_mul',
-              if_pos (by omega), show k - 1 = m' + 1 by omega]
-        rw [h1a, h1b] at h1
-        exact neg_inj.mp (add_left_cancel h1)
+          rw [← pow_one (X : PS), coeff_X_pow_mul', if_pos (by omega), show k - 1 = m' + 1 by omega]
+        rw [start,start] at h1
+        have initial (a : PS) : coeff k (X ^ 0 * a ^ (0 * (0 - 1) / 2) +
+            (-X) ^ 0 * a ^ (0 * (0 + 1) / 2)) = 0 := by
+          simp [coeff_one, show k ≠ 0 by omega]
+        rw [initial, initial, add_zero, add_zero] at h1
+        apply neg_inj.mp
+        refine add_left_cancel (a := ∑ n ∈ range (m' + 1), coeff k
+          (X ^ (n + 2) * a16 ^ ((n + 2) * (n + 2 - 1) / 2) +
+           (-X) ^ (n + 2) * a16 ^ ((n + 2) * (n + 2 + 1) / 2))) ?_
+        refine h1.trans (congrArg (· + _) ?_)
+        symm
+        refine sum_congr rfl fun n hn => ?_
+        rw [mem_range] at hn
+        have hneg : ∀ (f : PS),
+            (-X : PS) ^ (n + 2) * f =
+            C ((-1 : R) ^ (n + 2)) * (X ^ (n + 2) * f) := by
+          intro f
+          rw [neg_eq_neg_one_mul, mul_pow, ← map_one C, ← map_neg, ← map_pow, mul_assoc]
+        rw [map_add, map_add, hneg, hneg, coeff_X_pow_mul', coeff_X_pow_mul',
+            coeff_C_mul, coeff_C_mul,
+            coeff_X_pow_mul', coeff_X_pow_mul',
+            if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos (by omega)]
+        have hagree : ∀ j ≤ m', coeff j a16 = coeff j A0 :=
+          fun j hj => ih j (by omega)
+        rw [hpow_congr hagree _ (k - (n + 2)) (by omega),
+            hpow_congr hagree _ (k - (n + 2)) (by omega)]
+  have value (k : ℕ) (h : 2 < k) : ((coeff k A : ℤ) : R) =
+      if k % 2 = 1 then 8 else 0 := by
+    have hc : ((coeff k A : ℤ) : R) = coeff k A0 := by
+      rw [← ha16_eq_A0]; dsimp only [a16, f]; rw [coeff_map]; rfl
+    rw [hc, A0, map_add, map_add, coeff_one, if_neg (by omega), zero_add,
+        show (2 : PS) = C 2 by rw [map_ofNat], coeff_C_mul,
+        coeff_X, if_neg (by omega), mul_zero, zero_add,
+        show (8 : PS) = C 8 by rw [map_ofNat], coeff_C_mul,coeff_u]
+    split_ifs <;> first | omega | simp
   constructor
   · intro n hn
-    have h0 : ((coeff (2 * n) A : ℤ) : R) = 0 := by
-      have h1 : ((coeff (2 * n) A : ℤ) : R) = coeff (2 * n) A0 := by
-        rw [← ha16_eq_A0]; dsimp only [a16, f]; rw [coeff_map]; rfl
-      rw [h1, A0, map_add, map_add, coeff_one, if_neg (by omega), zero_add,
-          show (2 : PS) = C 2 by rw [map_ofNat], coeff_C_mul,
-          coeff_X, if_neg (by omega), mul_zero, zero_add,
-          show (8 : PS) = C 8 by rw [map_ofNat], coeff_C_mul,
-          coeff_u, if_neg (by omega), mul_zero]
-    have hdvd : ((16 : ℕ) : ℤ) ∣ coeff (2 * n) A :=
-      (ZMod.intCast_zmod_eq_zero_iff_dvd _ 16).mp h0
-    rcases hdvd with ⟨q, hq⟩
-    norm_num at hq; omega
+    have hh := value (2*n) (by omega)
+    rw [if_neg (by omega)] at hh
+    have e := congrArg (fun x : R => (x.val : ℤ)) hh
+    rw [ZMod.val_intCast] at e
+    exact e.trans (by decide)
   · intro n hn
-    have h8 : ((coeff (2 * n + 1) A : ℤ) : R) = 8 := by
-      have h1 : ((coeff (2 * n + 1) A : ℤ) : R) = coeff (2 * n + 1) A0 := by
-        rw [← ha16_eq_A0]; dsimp only [a16, f]; rw [coeff_map]; rfl
-      rw [h1, A0, map_add, map_add, coeff_one, if_neg (by omega), zero_add,
-          show (2 : PS) = C 2 by rw [map_ofNat], coeff_C_mul,
-          coeff_X, if_neg (by omega), mul_zero, zero_add,
-          show (8 : PS) = C 8 by rw [map_ofNat], coeff_C_mul,
-          coeff_u, if_pos (Or.inr ⟨by omega, by omega⟩), mul_one]
-    have hdvd : ((16 : ℕ) : ℤ) ∣ coeff (2 * n + 1) A - 8 := by
-      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-      push_cast; rw [h8]; decide
-    rcases hdvd with ⟨q, hq⟩
-    norm_num at hq; omega
+    have hh := value (2*n+1) (by omega)
+    rw [if_pos (by omega)] at hh
+    have e := congrArg (fun x : R => (x.val : ℤ)) hh
+    rw [ZMod.val_intCast] at e
+    exact e.trans (by decide)
 
 end OMA.P_oeis_a337912
 

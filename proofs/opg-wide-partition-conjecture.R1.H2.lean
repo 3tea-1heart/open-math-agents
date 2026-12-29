@@ -1,6 +1,9 @@
 import OMAReductions.R_opg_wide_partition_conjecture_R1
 import Mathlib
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/248001 by @mattdorman
+-- The entries are cyclic shifts within rows. In each column the row lengths
+-- decrease weakly, so the one possible wrap in each row preserves distinctness.
 open OMA.S_opg_wide_partition_conjecture
 
 private lemma mod_eq_self_or_sub {a M : ℕ} (ha : a < 2 * M) :
@@ -19,8 +22,7 @@ private lemma col_ne_of_lt {m : Multiset ℕ} (hwide : ∀ p ∈ m, Multiset.car
   set k := Multiset.card m with hk_def
   have hs_len : s.length = k := Multiset.length_sort (· ≥ ·)
   have hi' : i' < s.length := by
-    by_contra h
-    have hge : s.length ≤ i' := Nat.le_of_not_lt h
+    by_contra! hge
     have hzero : rowLen m i' = 0 := by
       simp [rowLen, ← hs_def, List.getD_eq_getElem?_getD, List.getElem?_eq_none hge]
     omega
@@ -44,25 +46,11 @@ theorem OMA.solution : OMA.R_opg_wide_partition_conjecture_R1.H2 := by
   · intro i
     refine ⟨?_, ?_⟩
     · intro j hj
-      dsimp only
-      rw [Finset.mem_Icc]
-      have hmod : (i + j) % rowLen lam.parts i < rowLen lam.parts i :=
-        Nat.mod_lt _ (by omega)
-      omega
-    · intro j₁ hj₁ j₂ hj₂ heq
-      dsimp only at heq
-      change j₁ < rowLen lam.parts i at hj₁
-      change j₂ < rowLen lam.parts i at hj₂
-      set L := rowLen lam.parts i
-      set r := i % L
-      have hr : r < L := Nat.mod_lt i (by omega)
-      have h1 : (i + j₁) % L = (r + j₁) % L := by
-        rw [Nat.add_mod, Nat.mod_eq_of_lt hj₁]
-      have h2 : (i + j₂) % L = (r + j₂) % L := by
-        rw [Nat.add_mod, Nat.mod_eq_of_lt hj₂]
-      rcases mod_eq_self_or_sub (a := r + j₁) (M := L) (by omega) with ⟨_, hm1⟩ | ⟨_, hm1⟩ <;>
-      rcases mod_eq_self_or_sub (a := r + j₂) (M := L) (by omega) with ⟨_, hm2⟩ | ⟨_, hm2⟩ <;>
-      omega
+      have h := Nat.mod_lt (i + j) (show 0 < rowLen lam.parts i by omega)
+      exact Finset.mem_Icc.mpr ⟨Nat.succ_pos _, h⟩
+    · intro x hx y hy he
+      have h : i + x ≡ i + y [MOD rowLen lam.parts i] := Nat.succ.inj he
+      exact (Nat.ModEq.add_left_cancel' i h).eq_of_lt_of_lt hx hy
   · intro i i' j hne hj hj'
     rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
     · exact col_ne_of_lt hwide hlt hj'

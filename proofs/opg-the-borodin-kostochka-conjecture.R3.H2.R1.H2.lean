@@ -1,3 +1,5 @@
+-- Credit: @bigdegenenergy
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/337517
 import OMAReductions.R_opg_the_borodin_kostochka_conjecture_R3_H2_R1
 
 namespace BKCriticalWitness
@@ -20,22 +22,21 @@ private lemma exists_critical_witness {X : Finset V} (hX : ¬ ∃ c : V → Fin 
   let bad := {S : Finset V | S ⊆ X ∧ ¬ ∃ c : V → Fin 4, PC G S c}
   obtain ⟨S,⟨hS,hNo⟩,hMin⟩ := Set.exists_min_image bad Finset.card (Set.toFinite _) ⟨X,Subset.rfl,hX⟩
   let graphs := {J : SimpleGraph V | J ≤ G ∧ ¬ ∃ c : V → Fin 4, PC J S c}
-  have hFin : graphs.Finite := Set.toFinite _
   obtain ⟨J,⟨hJG,hJNo⟩,hEdgeMin⟩ := Set.exists_min_image graphs (fun K => (K.edgeSet).ncard)
-    hFin ⟨G,le_rfl,hNo⟩
+    (Set.toFinite _) ⟨G,le_rfl,hNo⟩
   refine ⟨J,Classical.decRel _,S,⟨fun c h => hJNo ⟨c,h⟩,?_,?_⟩,hJG,hS⟩
   · intro A hAS hNe
     by_contra hn
-    have hNG : ¬ ∃ c : V → Fin 4, PC G A c := fun ⟨c,hc⟩ => hn ⟨c,fun v hv w hw he => hc v hv w hw (hJG he)⟩
     exact (not_le_of_gt (card_lt_card (ssubset_of_subset_of_ne hAS hNe)))
-      (hMin A ⟨hAS.trans hS,hNG⟩)
+      (hMin A ⟨hAS.trans hS,fun ⟨c,hc⟩ => hn ⟨c,fun v hv w hw he => hc v hv w hw (hJG he)⟩⟩)
   · intro K hK hNe
     by_contra hn
     obtain ⟨a,ha,b,hb,hAdj,hNot⟩ := hNe
     have hSub : K.edgeSet ⊂ J.edgeSet := ssubset_of_subset_of_ne
       (SimpleGraph.edgeSet_mono hK) (fun he => hNot (by
-        have hE : s(a,b) ∈ J.edgeSet := hAdj
-        exact (show s(a,b) ∈ K.edgeSet from he.symm ▸ hE)))
+        change s(a,b) ∈ K.edgeSet
+        rw [he]
+        exact hAdj))
     exact (not_le_of_gt (Set.ncard_lt_ncard hSub)) (hEdgeMin K ⟨hK.trans hJG,hn⟩)
 
 end BKCriticalWitness

@@ -47,10 +47,15 @@
  *                                   within the window
  *   proof_rules_changed             (proofs/) tools/lint.py or tools/large_proofs.txt differ between env_commit and the
  *                                   index commit (their blobs, as main_sync_hist recorded them)
+ *   catalogue_changed               (every path) the folders of the lint's extra problems (content/proposals,
+ *                                   content/physics/problems: their tree ids, main_sync_hist catalogue) differ between
+ *                                   env_commit and the index commit: a contract changed or removed since the check
+ *   catalogue_unknown     DEFERRED  (every path) either commit's catalogue tree ids were not recorded (rows from before
+ *                                   migration 0023)
  *   rules_unknown         DEFERRED  (proofs/) either commit's rule blobs were not recorded
  *   flagged_in_review               (proofs/, a new proof) its statement id is flagged in review on the index commit
  *   flags_unknown         DEFERRED  (proofs/, a new proof) the index commit's review flags were not recorded
- * Deferred and refused alike: the file is not credited at acceptance; the accept never marks or rejects anything, and the
+ * Deferred and refused alike: the file is not accepted for mirroring; the accept never marks or rejects anything, and the
  * lane gives a file not credited back to the queue (report "defer", no mark: tools/accept_lane.py), so it is claimed
  * again (by the lane or the GitHub lanes) and decided then. A code other than ok is recorded with the row's refuse
  * reasons as "not_admitted" and "admit:<code>" (lib/acceptshadow.ts), and counted per code by acceptSummary.
@@ -65,11 +70,11 @@ import type { ReceiptCheck, ReceiptExpect } from "@/lib/hzreceipt";
 /** env_commit's oldest first publish taken (the lane's checks take minutes; a later claim checks again at a new commit). */
 export const ACCEPT_ENV_WINDOW_MS = 6 * 3600_000;
 /** The codes that mean "cannot be decided now" (DEFERRED above), as opposed to a check that fails. */
-export const ADMIT_DEFERRED = ["receipt_refused", "index_unknown", "land_stop_unknown", "env_unknown", "rules_unknown", "headers_unverifiable", "flags_unknown"] as const;
-export type AdmitCode = "ok" | "no_env_commit" | "already_on_main" | "land_stop" | "proof_rules_changed" | "flagged_in_review" | (typeof ADMIT_DEFERRED)[number];
+export const ADMIT_DEFERRED = ["receipt_refused", "index_unknown", "land_stop_unknown", "env_unknown", "catalogue_unknown", "rules_unknown", "headers_unverifiable", "flags_unknown"] as const;
+export type AdmitCode = "ok" | "no_env_commit" | "already_on_main" | "land_stop" | "catalogue_changed" | "proof_rules_changed" | "flagged_in_review" | (typeof ADMIT_DEFERRED)[number];
 
 const HEX40 = /^[0-9a-f]{40}$/;
-type HistRow = { commit_sha: string; first_at: string; land_stop: number | null; rules: string | null; flagged: string | null };
+type HistRow = { commit_sha: string; first_at: string; land_stop: number | null; rules: string | null; flagged: string | null; catalogue: string | null };
 type Verify = (receipt: unknown, expect: ReceiptExpect, now: Date) => Promise<ReceiptCheck>;
 export type LaneAdmission = { files: AcceptFile[]; codes: Record<string, number>; main: string | null };
 
@@ -95,7 +100,9 @@ export async function laneAdmit(db: D1Like, files: AcceptFile[], now: Date, veri
     const res = (await db.batch([
       db.prepare("SELECT commit_sha, pending FROM main_sync WHERE k = 1"),
       // (the index commit's row and every env_commit's, by primary key)
-      db.prepare(`SELECT commit_sha, first_at, land_stop, rules, flagged FROM main_sync_hist
+      // (flagged of the index commit only: the others' are never read, and each may be 380,000 bytes)
+      db.prepare(`SELECT commit_sha, first_at, land_stop, rules, catalogue,
+           CASE WHEN commit_sha = (SELECT commit_sha FROM main_sync WHERE k = 1) THEN flagged END AS flagged FROM main_sync_hist
          WHERE commit_sha IN (SELECT value FROM json_each(?1)) OR commit_sha = (SELECT commit_sha FROM main_sync WHERE k = 1)`).bind(JSON.stringify(want)),
       db.prepare(`SELECT path, blob FROM main_files WHERE path IN (SELECT value FROM json_each(?1))
          AND load_gen = (SELECT load_gen FROM main_sync WHERE k = 1)`).bind(JSON.stringify(files.map((f) => f.path))),
@@ -106,6 +113,9 @@ export async function laneAdmit(db: D1Like, files: AcceptFile[], now: Date, veri
     for (const r of (res[2]?.results ?? []) as { path: string; blob: string }[]) onMain.set(r.path, r.blob);
   } catch { main = null; }
   const mh = main ? hist.get(main) : undefined;
+  // (read once for all the files, not once per file)
+  let flags: Set<unknown> | null = null;
+  try { const v: unknown = mh && mh.flagged !== null ? JSON.parse(mh.flagged) : null; flags = Array.isArray(v) ? new Set(v) : null; } catch { flags = null; }
   const codes: Record<string, number> = {};
   const out = files.map((f) => {
     const env = envs.get(f.seq) ?? null;
@@ -126,15 +136,20 @@ export async function laneAdmit(db: D1Like, files: AcceptFile[], now: Date, veri
       if (!mh || mh.land_stop === null || mh.land_stop === undefined) return "land_stop_unknown";
       if (Number(mh.land_stop) !== 0) return "land_stop";
       if (!envOk) return "env_unknown";
+      // every path: the lint's extra problems (an accepted proposal, a Lean physics problem) as at env_commit, still
+      // the index commit's (their folders' tree ids): a contract changed or removed since the check, or not recorded,
+      // and the file goes back to the queue (the GitHub lanes' plan() checks its own problem's files: catalogue_changed)
+      if (env !== main) {
+        if (!eh?.catalogue || !mh.catalogue) return "catalogue_unknown";
+        if (eh.catalogue !== mh.catalogue) return "catalogue_changed";
+      }
       if (!f.path.startsWith("proofs/")) return "ok";
       if (env !== main) {
         if (!eh?.rules || !mh.rules) return "rules_unknown";
         if (eh.rules !== mh.rules) return "proof_rules_changed";
       }
-      let flagged: unknown = null;
-      try { flagged = mh.flagged === null ? null : JSON.parse(mh.flagged); } catch { flagged = null; }
-      if (!Array.isArray(flagged)) return "flags_unknown";
-      return flagged.includes(f.path.slice("proofs/".length, -".lean".length)) ? "flagged_in_review" : "ok";
+      if (!flags) return "flags_unknown";
+      return flags.has(f.path.slice("proofs/".length, -".lean".length)) ? "flagged_in_review" : "ok";
     })();
     codes[code] = (codes[code] ?? 0) + 1;
     // (the lane's own admit, envOnMain, admitAt and replacesBlob are dropped here, whatever they were; admitAt: the

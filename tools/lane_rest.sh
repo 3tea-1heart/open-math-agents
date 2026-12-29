@@ -46,7 +46,7 @@ lane_git_refused() {  # Git was refused less than LANE_GIT_PAUSE s ago
 lane_git() {  # $1 seconds, then git's arguments: one read; a refusal is noted
   local s=$1 err rc=0; shift
   err=$(mktemp "$LANE_NOTES/err.XXXXXX") || return 1
-  timeout -k 5 "$s" git -C "$WS" "$@" 2> "$err" || rc=$?
+  git_read timeout -k 5 "$s" git -C "$WS" "$@" 2> "$err" || rc=$?
   if (( rc )); then
     grep -v '^[[:space:]]*$' "$err" | head -n 4 >&2
     if grep -qE 'error: 429|HTTP 429|rate-limited' "$err"; then date +%s > "$LANE_NOTES/git-refused"; fi
@@ -67,18 +67,40 @@ lane_api() {  # $1 seconds in all, then the arguments of tools/api_commits.py af
 # its parent the last main that Git gave, and refs/batch/main stays that one. Everything else that reads main here (the open
 # batches' map, a landing, the credit, the site's claims) so finds what Git gave, whole (tools/api_commits.py says why).
 lane_take() {
-  local pr=$1 head=$2 said skipped=0 specs=("+refs/heads/main:refs/batch/main" "+refs/pull/$1/head:refs/batch/head")
+  local pr=$1 head=$2 said skipped=0 specs=("+refs/heads/main:refs/batch/main" "+refs/pull/$1/head:refs/batch/head") tips=() here=0
   LANE_START="" LANE_MAIN=""
-  _lane_took() { LANE_START=$(git -C "$WS" rev-parse -q --verify "refs/batch/main^{commit}") && LANE_MAIN=$LANE_START; }
-  if ! lane_rest_on || ! lane_notes; then git -C "$WS" fetch -q --no-tags origin "${specs[@]}" && _lane_took; return; fi
+  _lane_took() {
+    LANE_START=$(git -C "$WS" rev-parse -q --verify "refs/batch/main^{commit}") && LANE_MAIN=$LANE_START || return 1
+    (( ! here )) || git -C "$WS" update-ref refs/batch/head "$head" || { LANE_START="" LANE_MAIN=""; return 1; }
+    (( ! here )) || echo "$(date -u +%H:%M:%S) #$pr: its head was here: main alone read" >&2
+  }
+  # BATCH_READ_LOCAL=1 (repository variable; off by default): the Git read (1) negotiates from main and HEAD alone
+  # (tools/batch_lib.sh main_tips), not from every ref here: the open-batch map keeps one per open batch
+  # (refs/batch/open/<n>, ~14,000), each offered to GitHub as a "have", in several requests, as the landings' fetch of main
+  # did before 22 Dec; and (2) asks for main alone when the map's ref of the pull request is that head and its commit and folders
+  # are already here: refs/batch/head is set to it. 24 Dec loop runs: 497 batch reads, p50 25 s, 220 of them refused and then read
+  # over REST. Off: the read as before.
+  if [[ ${BATCH_READ_LOCAL:-0} == 1 ]] && declare -F main_tips > /dev/null; then
+    main_tips; tips=("${MAIN_TIPS[@]}")
+    # (here: its tree, and its history down to main as here, with no object asked for: a head left by a read cut short
+    # is read again)
+    # (and the open-batch map's own read of the pull request's ref gave that same head: refs/batch/open/<n>; a commit
+    # merely present here, from an older revision or another ref, is not taken for the pull request's)
+    if [[ $(GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-parse -q --verify "refs/batch/open/$pr^{commit}" 2>/dev/null) == "$head" ]] &&
+       GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$head^{tree}" 2>/dev/null &&
+       GIT_NO_LAZY_FETCH=1 git -C "$WS" rev-list --quiet "$head" --not refs/batch/main -- 2>/dev/null; then
+      specs=("+refs/heads/main:refs/batch/main") here=1   # (refs/batch/head set to it once main is read, _lane_took)
+    fi
+  fi
+  if ! lane_rest_on || ! lane_notes; then git_read git -C "$WS" fetch -q --no-tags "${tips[@]}" origin "${specs[@]}" && _lane_took; return; fi
   if lane_git_refused; then skipped=1
-  elif lane_git "${LANE_GIT_SECONDS:-300}" fetch -q --no-tags origin "${specs[@]}"; then _lane_took; return; fi
+  elif lane_git "${LANE_GIT_SECONDS:-300}" fetch -q --no-tags "${tips[@]}" origin "${specs[@]}"; then _lane_took; return; fi
   if said=$(lane_mains | lane_api "${LANE_API_SECONDS:-120}" take "$pr" "$head") && _lane_made "$said" "$head"; then
     if lane_rest_on; then echo "$(date -u +%H:%M:%S) #$pr: main ${LANE_MAIN:0:12} and the head read over REST" >&2; return 0; fi
     LANE_START="" LANE_MAIN=""; echo "$(date -u +%H:%M:%S) #$pr: main has .github/lanes-rest-off: Git alone" >&2
   fi
   (( skipped )) || return 1
-  lane_git "${LANE_GIT_SECONDS:-300}" fetch -q --no-tags origin "${specs[@]}" && _lane_took
+  lane_git "${LANE_GIT_SECONDS:-300}" fetch -q --no-tags "${tips[@]}" origin "${specs[@]}" && _lane_took
 }
 _lane_made() {  # "<main> <its top folder> <the main here> <head>", <head>: the commit to check on
   local o='([0-9a-f]{40})' main top from made
@@ -158,7 +180,7 @@ lane_tree() {
   local at rows dirs left
   at=$(git -C "$WS" rev-parse -q --verify "$1^{commit}") || return 1
   mapfile -t dirs < <(git -C "$WS" sparse-checkout list 2>/dev/null)
-  if ! BATCH_MAIN_REF=$1 lane_rest_on || ! lane_notes || (( ${#dirs[@]} == 0 )) || [[ ! -r $ROOT/.github/read_tree.sh ]]; then git -C "$WS" checkout -q "$1"; return; fi
+  if ! BATCH_MAIN_REF=$1 lane_rest_on || ! lane_notes || (( ${#dirs[@]} == 0 )) || [[ ! -r $ROOT/.github/read_tree.sh ]]; then git_read git -C "$WS" checkout -q "$1"; return; fi
   # (the files at the top as well: a sparse checkout writes them too)
   rows=$( { GIT_NO_LAZY_FETCH=1 git -C "$WS" -c core.quotePath=false ls-tree "$at"
             GIT_NO_LAZY_FETCH=1 git -C "$WS" -c core.quotePath=false ls-tree -r "$at" -- "${dirs[@]/%//}"; } |

@@ -5,9 +5,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { registerHooks } from "node:module";
 import { test } from "node:test";
 import {
-  acceptedMessage, cleanEmail, confirmLink, confirmMessage, CREDITED_SQL, idOfPath, loginMessage, mailboxOf, mailConfig, mailer, newToken, noticeMessage, outcomeOf, resetLink, resetMessage, roomMessage, sha256Hex, TOKEN,
+  acceptedMessage, cleanEmail, confirmLink, confirmMessage, CREDITED_ACCEPT_SQL, CREDITED_SQL, CREDITED_MIRROR_SQL, idOfPath, loginMessage, mailboxOf, mailConfig, mailer, mergeCredited, newToken, noticeMessage, outcomeOf, resetLink, resetMessage, roomMessage, sha256Hex, TOKEN,
 } from "../lib/mailcore.ts";
 
 const ON = { MAIL_ENABLED: "1", MAIL_ACCEPTED: "1", MAIL_FROM: "notifications@mail.example.org", NEXT_PUBLIC_SITE_URL: "https://lefttosolve.com" };
@@ -36,7 +37,8 @@ test("off unless switched on with a sender address: nothing sent, nothing asked 
   assert.equal(mailConfig({ ...ON, MAIL_ACCEPTED: "0" }).accepted, false);
   assert.deepEqual([mailConfig({}).links, mailConfig({ MAIL_ENABLED: "links" }).links, mailConfig(ON).links], [false, true, true]);
   assert.equal(mailConfig(ON).dailyMax, 500);
-  assert.match(source("cloudflare.config.ts"), /MAIL_ENABLED: bindings\.text\("0"\),\n\s*MAIL_ACCEPTED: bindings\.text\("0"\)/);
+  const [, only, from] = /EMAIL: bindings\.sendEmail\(\{ allowedSenderAddresses: \["([^"]+)"\] \}\),[\s\S]*MAIL_FROM: bindings\.text\("([^"]+)"\)/.exec(source("cloudflare.config.ts"));
+  assert.equal(only, from, "the binding sends from the site's own address, and from no other");
 });
 
 test("one plain address only; spellings of one mailbox count together", () => {
@@ -176,9 +178,10 @@ test("the job: a read cut short continues from its last credit; a refusing servi
 
 const all = () => {
   const token = newToken(), base = "https://lefttosolve.com";
-  const accepted = (total, list) => acceptedMessage({ base, handle: "octocat", total, items: list, token });
+  const accepted = (total, list, o = {}) => acceptedMessage({ base, handle: "octocat", total, items: list, token, ...o });
   return { token, one: accepted(1, [{ id: "Erdos3.erdos_3", onMain: true }]), many: accepted(212, items(20).map((i) => ({ id: idOfPath(i.path), onMain: true }))),
     later: accepted(1, [{ id: "Erdos3.erdos_3", onMain: false }]), mixed: accepted(2, [{ id: "A", onMain: false }, { id: "B", onMain: true }]),
+    laterFinal: accepted(1, [{ id: "Erdos3.erdos_3", onMain: false }], { creditFinal: true }), mixedFinal: accepted(2, [{ id: "A", onMain: false }, { id: "B", onMain: true }], { creditFinal: true }),
     confirm: confirmMessage(confirmLink(base, token)), reset: resetMessage(resetLink(base, token)),
     change: noticeMessage(base, "change"), remove: noticeMessage(base, "remove"), added: loginMessage(base, "GitHub", "added"), removed: loginMessage(base, "GitHub", "removed"), room: roomMessage(400, 500) };
 };
@@ -210,13 +213,16 @@ test("80% of the day's messages used: a line in the log, and one message to the 
 });
 
 test("the accepted email: what is known, no number of points, one-click unsubscribe", () => {
-  const { token, one, many, later, mixed, confirm, reset } = all();
+  const { token, one, many, later, mixed, laterFinal, mixedFinal, confirm, reset } = all();
   assert.equal(one.subject, "Your proof is accepted: Erdos3.erdos_3");
   assert.match(one.text, /passed the Lean check, is in the public repository, and is credited to @octocat\./);
   assert.match(later.text, /is credited to @octocat\. It will be copied to the public repository later\./);
   assert.match(mixed.text, /are credited to @octocat\. Some will be copied/);
-  for (const m of [one, many, later, mixed]) {
-    assert.match(m.text, /which can be zero/);
+  assert.match(laterFinal.text, /checked, waiting to land/);
+  assert.match(mixedFinal.text, /Some are checked, waiting to land/);
+  for (const m of [laterFinal, mixedFinal]) assert.doesNotMatch(m.text + m.html, /credited|copied|final/i);
+  for (const m of [one, many, later, mixed, laterFinal, mixedFinal]) {
+    if (m === one || m === many || m === later || m === mixed) assert.match(m.text, /They can be zero/);
     assert.ok(!/\d+ points?/.test(m.text));
     assert.deepEqual(m.headers, { "List-Unsubscribe": `<https://lefttosolve.com/api/mail/unsubscribe?t=${token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
     assert.ok(m.text.includes(`/account/email?stop=${token}`) && m.html.includes(`/account/email?stop=${token}`));
@@ -224,11 +230,49 @@ test("the accepted email: what is known, no number of points, one-click unsubscr
   for (const m of [confirm, reset]) assert.deepEqual(m.headers, {});
 });
 
-test("text from the queue is escaped, and only proofs are named", () => {
+test("the accepted email names a reduction as one, and links to the page of its problem", () => {
+  const say = (items, total = items.length) => acceptedMessage({ base: "https://lefttosolve.com", handle: "octocat", total, items, token: newToken() });
+  const r = { id: "Erdos3.erdos_3.R2", onMain: true, reduction: true }, p = { id: "Erdos3.erdos_3", onMain: true };
+  assert.equal(say([r]).subject, "Your reduction is accepted: Erdos3.erdos_3.R2");
+  assert.ok(say([r]).text.includes("https://lefttosolve.com/p/Erdos3.erdos_3\n") && say([r]).html.includes('href="https://lefttosolve.com/p/Erdos3.erdos_3"'));
+  assert.deepEqual([say([r, r]), say([r, p]), say([p, p]), say([r, r], 30)].map((m) => m.subject), ["2 of your reductions are accepted", "2 of your results are accepted", "2 of your proofs are accepted", "30 of your results are accepted"]);
+});
+
+test("files of the site and pull requests are read together: oldest first, and nothing past what one of them has not given yet", () => {
+  const at = (n) => new Date(Date.parse("2026-12-24T00:00:00Z") + n * 1000).toISOString(), row = (seq, n) => ({ seq, path: `proofs/P${seq}.lean`, on_main: true, at: at(n) });
+  const seqs = (p) => p.items.map((i) => i.seq);
+  const both = mergeCredited({ items: [row(1, 1), row(2, 5)], more: false }, { items: [row(3, 3)], more: false });
+  assert.deepEqual([seqs(both), both.more], [[1, 3, 2], false]);
+  const cut = mergeCredited({ items: [row(1, 1), row(2, 5)], more: true }, { items: [row(3, 3), row(4, 9)], more: false });
+  assert.deepEqual([seqs(cut), cut.more, cut.items.at(-1).at], [[1, 3, 2], true, at(5)], "P4 waits: the next reading starts at 5");
+  assert.deepEqual(mergeCredited({ items: [], more: false }, { items: [], more: false }), { items: [], more: false });
+});
+
+test("the box of the account page: ticked is on, not ticked is off, and it is remembered with a new address", () => {
+  const own = source("app/api/account/mail/route.ts"), box = source("components/AccountMail.tsx");
+  assert.match(box, /type="checkbox" name="accepted" value="1" defaultChecked=\{on\}/);
+  assert.match(box, /name="do" value="prefs"/);
+  assert.match(own, /ticked = form\.get\("accepted"\) === "1"[\s\S]*what === "prefs"[^\n]*setAccepted\(me\.account\.account, ticked\)/);
+  assert.match(own, /await saveEmail\(who[\s\S]*what === "save" && !\("error" in r\) && form\.has\("asked"\)\) await wantAccepted/);
+});
+
+test("while accounts have no password, none is spoken of", () => {
+  const box = source("components/AccountMail.tsx"), page = source("app/account/email/page.tsx"), login = source("app/login/page.tsx");
+  assert.match(box, /note === "login_again" && !authSettings\(\)\.passwords \? LOGIN_AGAIN/);
+  assert.ok(!/password/.test(box.match(/const LOGIN_AGAIN = N\("([^"]+)"/)[1]));
+  assert.match(box, /authSettings\(\)\.passwords\s+\? "Optional\. It lets you reset your password[^"]*"\s+: "Optional\. If you ask, we email you/);
+  assert.ok(!/password/.test(page.match(/const DONE[\s\S]*?\n\};/)[0]));
+  assert.match(page, /authSettings\(\)\.passwords && WITH_PASSWORDS\[done\]/);
+  assert.match(login, /err === "not_signed_in" \? me \|\| unread \? LOST : ENDED/, "a form sent after the login ended is told so, not to link accounts");
+  assert.match(source("components/AccountSettings.tsx"), /isProvider\(q\.linked\) && ids\.some\(\(i\) => i\.provider === q\.linked\)/, "only a login that is there is said to be linked");
+});
+
+test("text from the queue is escaped, and only proofs and reductions are named", () => {
   const m = acceptedMessage({ base: "https://lefttosolve.com", handle: "a\"><b>", total: 1, items: [{ id: "<i>'\"&", onMain: true }], token: newToken() });
   assert.ok(!/<i>|<b>/.test(m.html));
   assert.equal(idOfPath("proofs/Erdos3.erdos_3.lean"), "Erdos3.erdos_3");
-  for (const p of ["reductions/A.lean", "proofs/<b>.lean", "proofs/a/b.lean"]) assert.equal(idOfPath(p), null);
+  assert.equal(idOfPath("reductions/Erdos3.erdos_3.R2.lean"), "Erdos3.erdos_3.R2");
+  for (const p of ["reductions/A.lean", "statements/A.lean", "proofs/<b>.lean", "proofs/a/b.lean"]) assert.equal(idOfPath(p), null);
 });
 
 test("the queue's query: this handle's credited proofs only, by the submission index, never a scan", () => {
@@ -246,7 +290,7 @@ test("the queue's query: this handle's credited proofs only, by the submission i
     db.prepare("INSERT INTO sub_queue VALUES (?, ?, ?, ?, ?, NULL, ?)").run(seq, `s${seq}`, state, landed, credit, updated);
   };
   add("OctoCat", "proofs/A.lean", "landed", "ok", day(21), day(21));     // 1: told
-  add("octocat", "proofs/B.lean", "accepted", "ok", day(21), day(22));   // 2: told
+  add("octocat", "proofs/B.lean", "accepted", "ok", day(21), day(22));   // 2: told only with a mirror latch
   add("octocat", "proofs/C.lean", "landed", "owed", day(21), day(21));   // credit not recorded
   add("octocat", "proofs/D.lean", "landed", "refused", day(21), day(21));
   add("octocat", "proofs/E.lean", "landed", "withheld", day(21), day(21));
@@ -256,12 +300,38 @@ test("the queue's query: this handle's credited proofs only, by the submission i
   add("octocat", "reductions/I.lean", "landed", "ok", day(21), day(21));
   add("someone", "proofs/J.lean", "landed", "ok", day(21), day(21));
   const args = ["octocat", "2026-10-21T00:00:00.000Z", day(20), day(20), 0];
-  assert.deepEqual(db.prepare(CREDITED_SQL).all(...args).map((r) => r.seq), [1, 2]);
-  assert.deepEqual(db.prepare(CREDITED_SQL).all("octocat", args[1], day(20), day(21), 1).map((r) => r.seq), [2], "the next page starts after the last row");
+  assert.deepEqual(db.prepare(CREDITED_SQL).all(...args).map((r) => [r.seq, r.on_main]), [[1, 1]], "off schema reads ordinary landings only");
+  db.exec("CREATE TABLE sub_accept (seq INTEGER PRIMARY KEY, mirror_state TEXT, mirror_sha TEXT, credited_at TEXT)");
+  db.prepare("INSERT INTO sub_accept (seq, mirror_state, mirror_sha) VALUES (2, 'pending', NULL)").run();
+  assert.deepEqual(db.prepare(CREDITED_MIRROR_SQL).all(...args).map((r) => r.seq), [1], "legacy credit/timestamp cannot notify a pending acceptance");
+  // (credited at acceptance by an earlier CREDIT-only period, credited_at set: told by the ledger's rule, not yet on main)
+  db.prepare("UPDATE sub_accept SET credited_at = ?").run(day(21));
+  assert.deepEqual(db.prepare(CREDITED_MIRROR_SQL).all(...args).map((r) => [r.seq, r.on_main]), [[1, 1], [2, 0]]);
+  db.exec("UPDATE sub_accept SET credited_at = NULL");
+  db.exec("UPDATE sub_accept SET mirror_state = 'done'");
+  assert.deepEqual(db.prepare(CREDITED_MIRROR_SQL).all(...args).map((r) => r.seq), [1], "incomplete latch is not final");
+  db.prepare("UPDATE sub_accept SET mirror_sha = ?").run("a".repeat(40));
+  assert.deepEqual(db.prepare(CREDITED_MIRROR_SQL).all(...args).map((r) => [r.seq, r.on_main]), [[1, 1], [2, 1]]);
+  assert.deepEqual(db.prepare(CREDITED_MIRROR_SQL).all("octocat", args[1], day(20), day(21), 1).map((r) => r.seq), [2], "the next page starts after the last row");
+  const mirrored = db.prepare(CREDITED_MIRROR_SQL).all(...args).find((r) => r.seq === 2);
+  const message = acceptedMessage({ base: ON.NEXT_PUBLIC_SITE_URL, handle: "octocat", total: 1,
+    items: [{ id: idOfPath(mirrored.path), onMain: mirrored.on_main === 1 }], token: newToken() });
+  assert.match(message.text, /in the public repository, and is credited/);
+  assert.doesNotMatch(message.text, /copied|waiting to land/);
   const plan = db.prepare(`EXPLAIN QUERY PLAN ${CREDITED_SQL}`).all(...args).map((r) => r.detail).join("\n");
   assert.match(plan, /SEARCH s USING INDEX s_h/);
   assert.match(plan, /SEARCH q USING INDEX sub_queue_submission/);
   assert.ok(!/SCAN/.test(plan), plan);
+  const mirrorPlan = db.prepare(`EXPLAIN QUERY PLAN ${CREDITED_MIRROR_SQL}`).all(...args).map((r) => r.detail).join("\n");
+  assert.match(mirrorPlan, /SEARCH a USING INTEGER PRIMARY KEY/);
+  assert.ok(!/SCAN/.test(mirrorPlan), mirrorPlan);
+  // Base acceptance-credit mode (FINAL=0): accepted rows with credit='ok' notify immediately with on_main=0; provisional rows (credit=NULL) do not.
+  add("octocat", "proofs/K.lean", "accepted", null, null, day(22));
+  assert.deepEqual(db.prepare(CREDITED_ACCEPT_SQL).all(...args).map((r) => [r.seq, r.on_main]), [[1, 1], [2, 0]]);
+  const acceptPlan = db.prepare(`EXPLAIN QUERY PLAN ${CREDITED_ACCEPT_SQL}`).all(...args).map((r) => r.detail).join("\n");
+  assert.match(acceptPlan, /SEARCH s USING INDEX s_h/);
+  assert.match(acceptPlan, /SEARCH q USING INDEX sub_queue_submission/);
+  assert.ok(!/SCAN/.test(acceptPlan), acceptPlan);
 });
 
 test("links act on a POST only, the reader's pages are never cached, and no route takes an account id", () => {
@@ -280,4 +350,83 @@ test("links act on a POST only, the reader's pages are never cached, and no rout
   assert.match(back, /tellLogin/);
   assert.match(source("app/api/auth/unlink/route.ts"), /unlinkIdentity[\s\S]*tellLogin/);
   assert.match(source("worker/entry.ts"), /const SKIP = [^\n]*api[^\n]*account/);
+});
+
+test("the mail reader tolerates the absent accept schema and marks final mirrored receipts on main (final credit on; off: main's read)", async () => {
+  const d = new DatabaseSync(":memory:"), taken = [], queries = [];
+  d.exec(`CREATE TABLE sub_submissions(id TEXT PRIMARY KEY, handle TEXT, received_at TEXT);
+    CREATE TABLE sub_queue(seq INTEGER PRIMARY KEY, submission TEXT, state TEXT, credit TEXT, landed_at TEXT, updated_at TEXT);
+    CREATE INDEX sub_queue_submission ON sub_queue(submission);
+    CREATE TABLE sub_receipts(seq INTEGER PRIMARY KEY, path TEXT);
+    INSERT INTO sub_submissions VALUES ('s', 'octocat', '2026-12-20T00:00:00.000Z');`);
+  for (const seq of [1, 2, 3]) {
+    d.prepare("INSERT INTO sub_queue VALUES (?, 's', ?, 'ok', '2026-12-21T00:00:00.000Z', '2026-12-21T00:00:00.000Z')").run(seq, seq === 1 ? "landed" : "accepted");
+    d.prepare("INSERT INTO sub_receipts VALUES (?, ?)").run(seq, `proofs/P${seq}.lean`);
+  }
+  const sent = [];
+  const state = globalThis.__mailQueue = {
+    fail: false,
+    sendMail: false,
+    env: { ...ON, EMAIL: { send: async (m) => { if (!state.sendMail) assert.fail("no mail should be sent"); sent.push(m); return { messageId: "m" }; } } },
+    rpc: async (fn, args) => {
+      if (fn === "mail_due") return [{ account: "a", handle: "octocat", since: "2026-12-20T00:00:00Z", cursor: "2026-12-20T00:00:00Z" }];
+      if (fn === "mail_prs") return [];
+      if (fn === "mail_take") {
+        taken.push(args);
+        return state.sendMail ? { mail: "m1", email: "a@example.org", total: args.items.length, items: args.items } : { waiting: args.items.length };
+      }
+      if (fn === "mail_done") return { ok: true };
+      assert.equal(fn, "mail_room"); return {};
+    },
+  };
+  state.env.SUBMISSIONS = { prepare: (sql) => ({ bind: (...args) => ({ all: async () => {
+    queries.push(sql);
+    if (state.fail) throw new Error("no such table: unrelated");
+    return { results: d.prepare(sql).all(...args) };
+  } }) }) };
+  const stubs = {
+    "server-only": "export {};",
+    "cloudflare:workers": "export const env = globalThis.__mailQueue.env;",
+    "@/lib/db": "export const deskOnline = true; export const deskRpc = (...a) => globalThis.__mailQueue.rpc(...a); export const deskAside = deskRpc;",
+  };
+  registerHooks({
+    resolve(name, context, next) {
+      if (name in stubs) return { url: `mail-test:${name}`, shortCircuit: true };
+      if (name.startsWith("@/lib/")) return next(new URL(`../${name.slice(2)}.ts`, import.meta.url).href, context);
+      return next(name, context);
+    },
+    load(url, context, next) {
+      return url.startsWith("mail-test:") ? { source: stubs[url.slice(10)], format: "module", shortCircuit: true } : next(url, context);
+    },
+  });
+  const { runAcceptedMail } = await import("../lib/accountmail.ts");
+  state.env.OMA_ACCEPT_CREDIT = "1"; state.env.OMA_ACCEPT_CREDIT_FINAL = "1";
+  assert.equal((await runAcceptedMail()).failed, 0);
+  assert.deepEqual(taken.pop().items.map((r) => [r.seq, r.on_main]), [[1, true]]);
+  assert.equal(queries.length, 2, "missing optional table uses ordinary-landed fallback");
+  assert.equal(d.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'sub_accept'").get().n, 0);
+  d.exec("CREATE TABLE sub_accept(seq INTEGER PRIMARY KEY, mirror_state TEXT, mirror_sha TEXT); INSERT INTO sub_accept VALUES (2, 'pending', NULL)");
+  d.prepare("INSERT INTO sub_accept VALUES (3, 'done', ?)").run("a".repeat(40));
+  assert.equal((await runAcceptedMail()).failed, 0);
+  assert.deepEqual(taken.pop().items.map((r) => [r.seq, r.on_main]), [[1, true], [3, true]]);
+  // With OMA_ACCEPT_CREDIT=1, OMA_ACCEPT_CREDIT_FINAL=0: unmirrored credited seq 2 is emailed immediately (on_main=false, base copy); provisional seq 4 (credit=NULL) is excluded.
+  d.prepare("INSERT INTO sub_queue VALUES (4, 's', 'accepted', NULL, NULL, '2026-12-21T00:00:00.000Z')").run();
+  d.prepare("INSERT INTO sub_receipts VALUES (4, 'proofs/P4.lean')").run();
+  d.prepare("INSERT INTO sub_accept VALUES (4, 'pending', NULL)").run();
+  state.env.OMA_ACCEPT_CREDIT = "1";
+  state.env.OMA_ACCEPT_CREDIT_FINAL = "0";
+  state.sendMail = true;
+  assert.equal((await runAcceptedMail()).sent, 1);
+  assert.deepEqual(taken.pop().items.map((r) => [r.seq, r.on_main]), [[1, true], [2, false], [3, false]]);
+  assert.match(sent.pop().text, /are credited to @octocat\. Some will be copied to the public repository later\./, "main's wording");
+  // every switch off: main's read too (an accepted row with its acceptance credit), the provisional seq 4 still left out
+  delete state.env.OMA_ACCEPT_CREDIT; delete state.env.OMA_ACCEPT_CREDIT_FINAL;
+  assert.equal((await runAcceptedMail()).sent, 1);
+  assert.deepEqual(taken.pop().items.map((r) => [r.seq, r.on_main]), [[1, true], [2, false], [3, false]]);
+  sent.pop(); state.sendMail = false;
+  state.fail = true;
+  const before = queries.length;
+  assert.equal((await runAcceptedMail()).failed, 1);
+  assert.equal(queries.length, before + 1, "other database errors never use the fallback");
+  assert.equal(taken.length, 0);
 });

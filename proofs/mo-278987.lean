@@ -1,46 +1,46 @@
 import OMAStatements.S_mo_278987
 import Mathlib.Probability.Distributions.Fernique
 
-open MeasureTheory ProbabilityTheory Set Filter
+open MeasureTheory ProbabilityTheory Set Filter ENNReal
+open ENNReal (ofReal)
+open OMA.S_mo_278987 renaming intervalVolume → μ₀
+open OMA.S_mo_278987 renaming GaussianLp → Gₚ
 open scoped ENNReal ComplexConjugate Topology InnerProductSpace
 
 namespace OMA.S_mo_278987
 
-private instance : IsProbabilityMeasure intervalVolume :=
-  ⟨by simp [intervalVolume, Real.volume_Icc]⟩
+private instance : IsProbabilityMeasure μ₀ :=
+  ⟨by simp [μ₀, Real.volume_Icc]⟩
 
-private theorem gaussianChar {σ : ℝ} {ν : Measure ℂ} (hν : IsCircularGaussian σ ν)
+lemma gaussianChar {σ : ℝ} {ν : Measure ℂ} (hν : IsCircularGaussian σ ν)
     (a t : ℂ) : charFun (ν.map (a * ·)) t =
       Complex.exp (-((σ * ‖a‖ * ‖t‖ : ℝ) : ℂ) ^ 2 / 2) := by
   have hInner (z : ℂ) : ⟪a * z, t⟫_ℝ = ⟪z, conj a * t⟫_ℝ := by
     simp only [real_inner_eq_re_inner ℂ, RCLike.inner_apply, map_mul]
     congr 1
     ac_rfl
-  have hMeas : AEMeasurable (a * ·) ν := (measurable_const_mul a).aemeasurable
-  have hCont : Continuous (fun z : ℂ ↦ Complex.exp ((↑⟪z, t⟫_ℝ : ℂ) * Complex.I)) :=
-    Complex.continuous_exp.comp
-      ((Complex.continuous_ofReal.comp (continuous_id.inner continuous_const)).mul continuous_const)
   have heq : charFun (ν.map (a * ·)) t = charFun ν (conj a * t) := by
-    rw [charFun_apply, charFun_apply, integral_map hMeas hCont.aestronglyMeasurable]
+    rw [charFun_apply, charFun_apply, integral_map (measurable_const_mul a).aemeasurable
+      (by fun_prop)]
     simp_rw [hInner]
   rw [heq, hν]
   simp [mul_assoc]
 
-private theorem sumLaw
-    (σ : ℝ) (g : ℕ → ℝ → ℂ) (hg : ∀ n, AEMeasurable (g n) intervalVolume)
-    (hi : iIndepFun g intervalVolume) (hl : ∀ n, IsCircularGaussian σ (intervalVolume.map (g n)))
+lemma sumLaw
+    (σ : ℝ) (g : ℕ → ℝ → ℂ) (hg : ∀ n, AEMeasurable (g n) μ₀)
+    (hi : iIndepFun g μ₀) (hl : ∀ n, IsCircularGaussian σ (μ₀.map (g n)))
     (a : ℕ → ℂ) (s : Finset ℕ) :
-    intervalVolume.map (fun x ↦ ∑ i ∈ s, a i * g i x) =
-      intervalVolume.map (fun x ↦ (√(∑ i ∈ s, ‖a i‖ ^ 2)) • g 0 x) := by
-  have ham : ∀ i, AEMeasurable (fun x ↦ a i * g i x) intervalVolume :=
+    μ₀.map (fun x ↦ ∑ i ∈ s, a i * g i x) =
+      μ₀.map (fun x ↦ (√(∑ i ∈ s, ‖a i‖ ^ 2)) • g 0 x) := by
+  have ham : ∀ i, AEMeasurable (fun x ↦ a i * g i x) μ₀ :=
     fun i ↦ (hg i).const_mul _
-  have hai : iIndepFun (fun i x ↦ a i * g i x) intervalVolume :=
+  have hai : iIndepFun (fun i x ↦ a i * g i x) μ₀ :=
     hi.comp (fun i z ↦ a i * z) (fun i ↦ measurable_const_mul (a i))
   apply Measure.ext_of_charFun
   ext t
   rw [(hai.restrict s).charFun_map_fun_finsetSum_eq_prod (fun i _ ↦ ham i)]
   have h (i : ℕ) (b : ℂ) (t : ℂ) :
-      charFun (intervalVolume.map (fun x ↦ b * g i x)) t =
+      charFun (μ₀.map (fun x ↦ b * g i x)) t =
         Complex.exp (-((σ * ‖b‖ * ‖t‖ : ℝ) : ℂ) ^ 2 / 2) := by
     rw [show (fun x ↦ b * g i x) = (b * ·) ∘ g i from rfl,
       ← AEMeasurable.map_map_of_aemeasurable (measurable_const_mul b).aemeasurable (hg i)]
@@ -58,7 +58,7 @@ private theorem sumLaw
   rw [mul_pow, mul_pow, hn]
   simp only [mul_pow, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_neg_distrib, ← Finset.sum_div]
 
-private theorem gaussianRotation {σ : ℝ} {ν : Measure ℂ} [IsFiniteMeasure ν]
+lemma gaussianRotation {σ : ℝ} {ν : Measure ℂ} [IsFiniteMeasure ν]
     (hν : IsCircularGaussian σ ν) (θ : ℝ) :
     (ν.prod ν).map (ContinuousLinearMap.rotation θ) = ν.prod ν := by
   have h (L : StrongDual ℝ ℂ) :
@@ -113,17 +113,17 @@ private theorem gaussianRotation {σ : ℝ} {ν : Measure ℂ} [IsFiniteMeasure 
   congr 1
   exact_mod_cast hscaled
 
-private theorem gaussianMemLp {p : ℝ} {σ : ℝ} {g : ℝ → ℂ}
-    (hg : AEMeasurable g intervalVolume) (hl : IsCircularGaussian σ (intervalVolume.map g)) :
-    MemLp g (ENNReal.ofReal p) intervalVolume := by
+lemma gaussianMemLp {p : ℝ} {σ : ℝ} {g : ℝ → ℂ}
+    (hg : AEMeasurable g μ₀) (hl : IsCircularGaussian σ (μ₀.map g)) :
+    MemLp g (ofReal p) μ₀ := by
   by_cases hp : 0 < p
   swap
-  · rw [ENNReal.ofReal_eq_zero.mpr (le_of_not_gt hp), memLp_zero_iff_aestronglyMeasurable]
+  · rw [ofReal_eq_zero.mpr (le_of_not_gt hp), memLp_zero_iff_aestronglyMeasurable]
     exact hg.aestronglyMeasurable
   let _ := Measure.isProbabilityMeasure_map hg
   obtain ⟨C, hC, hInt⟩ := exists_integrable_exp_sq_of_map_rotation_eq_self
     (gaussianRotation hl (-(Real.pi / 4)))
-  have he : Integrable (fun x ↦ Real.exp (C * ‖g x‖ ^ 2)) intervalVolume :=
+  have he : Integrable (fun x ↦ Real.exp (C * ‖g x‖ ^ 2)) μ₀ :=
     hInt.comp_aemeasurable hg
   obtain ⟨n, hn⟩ := exists_nat_gt p
   let K : ℝ := (n.factorial : ℝ) / C ^ n
@@ -150,29 +150,29 @@ private theorem gaussianMemLp {p : ℝ} {σ : ℝ} {g : ℝ → ℂ}
         rw [div_mul_eq_mul_div, le_div_iff₀ hC']
         simpa only [mul_comm] using hexp
       exact (hle.trans hle').trans (le_add_of_nonneg_left zero_le_one)
-  have hrpow : Integrable (fun x ↦ ‖g x‖ ^ p) intervalVolume :=
+  have hrpow : Integrable (fun x ↦ ‖g x‖ ^ p) μ₀ :=
     ((integrable_const 1).add (he.const_mul K)).mono
       (hg.aestronglyMeasurable.norm.aemeasurable.pow_const p).aestronglyMeasurable
       (Eventually.of_forall fun x ↦ by
         rw [Real.norm_of_nonneg (by positivity), Pi.add_apply, Real.norm_of_nonneg (by positivity)]
         exact hpow x)
-  have hp' : ENNReal.ofReal p ≠ 0 := by simpa using hp
-  apply (memLp_norm_rpow_iff (q := ENNReal.ofReal p) hg.aestronglyMeasurable hp'
-    ENNReal.ofReal_ne_top).1
-  rw [div_eq_mul_inv, ENNReal.mul_inv_cancel hp' ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal hp.le, memLp_one_iff_integrable]
+  have hp' : ofReal p ≠ 0 := by simpa using hp
+  apply (memLp_norm_rpow_iff (q := ofReal p) hg.aestronglyMeasurable hp'
+    ofReal_ne_top).1
+  rw [div_eq_mul_inv, ENNReal.mul_inv_cancel hp' ofReal_ne_top,
+    toReal_ofReal hp.le, memLp_one_iff_integrable]
   exact hrpow
 
-private theorem gaussianMomentPos {p σ : ℝ} (hp : 0 < p) (hσ : 0 < σ) {g : ℝ → ℂ}
-    (hg : AEMeasurable g intervalVolume) (hl : IsCircularGaussian σ (intervalVolume.map g)) :
+lemma gaussianMomentPos {p σ : ℝ} (hp : 0 < p) (hσ : 0 < σ) {g : ℝ → ℂ}
+    (hg : AEMeasurable g μ₀) (hl : IsCircularGaussian σ (μ₀.map g)) :
     0 < moment g p := by
   refine lt_of_le_of_ne lpNorm_nonneg (Ne.symm ?_)
   intro hz
-  have h : g =ᵐ[intervalVolume] 0 :=
+  have h : g =ᵐ[μ₀] 0 :=
     (lpNorm_eq_zero (gaussianMemLp hg hl) (by simpa using hp)).1 hz
-  have hd : intervalVolume.map g = Measure.dirac 0 := by
+  have hd : μ₀.map g = Measure.dirac 0 := by
     rw [Measure.map_congr h]
-    change intervalVolume.map (fun _ ↦ (0 : ℂ)) = _
+    change μ₀.map (fun _ ↦ (0 : ℂ)) = _
     simp
   have hc := hl 1
   rw [hd] at hc
@@ -188,27 +188,27 @@ private theorem gaussianMomentPos {p σ : ℝ} (hp : 0 < p) (hσ : 0 < σ) {g : 
   have hneg : -σ ^ 2 / 2 < 0 := by nlinarith [sq_pos_of_pos hσ]
   exact (ne_of_lt (Real.exp_lt_one_iff.mpr hneg)) hc'.symm
 
-private theorem finiteNorm {p σ : ℝ}
-    {g : ℕ → ℝ → ℂ} (hg : ∀ n, AEMeasurable (g n) intervalVolume)
-    (hi : iIndepFun g intervalVolume) (hl : ∀ n, IsCircularGaussian σ (intervalVolume.map (g n)))
+lemma finiteNorm {p σ : ℝ}
+    {g : ℕ → ℝ → ℂ} (hg : ∀ n, AEMeasurable (g n) μ₀)
+    (hi : iIndepFun g μ₀) (hl : ∀ n, IsCircularGaussian σ (μ₀.map (g n)))
     (a : ℕ → ℂ) (s : Finset ℕ) :
     ‖∑ i ∈ s, a i • (gaussianMemLp (p := p) (hg i) (hl i)).toLp (g i)‖ =
       moment (g 0) p * √(∑ i ∈ s, ‖a i‖ ^ 2) := by
-  have ha : AEMeasurable (fun x ↦ ∑ i ∈ s, a i * g i x) intervalVolume :=
+  have ha : AEMeasurable (fun x ↦ ∑ i ∈ s, a i * g i x) μ₀ :=
     by
       rw [show (fun x ↦ ∑ i ∈ s, a i * g i x) = ∑ i ∈ s, (fun x ↦ a i * g i x) by
         ext x
         rw [Finset.sum_apply]]
       exact Finset.aemeasurable_sum s fun i _ ↦ (hg i).const_mul (a i)
-  have hs : AEMeasurable (fun x ↦ (√(∑ i ∈ s, ‖a i‖ ^ 2)) • g 0 x) intervalVolume :=
+  have hs : AEMeasurable (fun x ↦ (√(∑ i ∈ s, ‖a i‖ ^ 2)) • g 0 x) μ₀ :=
     (hg 0).const_smul (√(∑ i ∈ s, ‖a i‖ ^ 2))
   have hae : ((∑ i ∈ s, a i • (gaussianMemLp (p := p) (hg i) (hl i)).toLp (g i) :
-      GaussianLp p) : ℝ → ℂ) =ᵐ[intervalVolume] fun x ↦ ∑ i ∈ s, a i * g i x := by
+      Gₚ p) : ℝ → ℂ) =ᵐ[μ₀] fun x ↦ ∑ i ∈ s, a i * g i x := by
     clear ha hs
     induction s using Finset.induction_on with
     | empty =>
       simp only [Finset.sum_empty]
-      exact Lp.coeFn_zero ℂ (ENNReal.ofReal p) intervalVolume
+      exact Lp.coeFn_zero ℂ (ofReal p) μ₀
     | insert i s his ih =>
       rw [Finset.sum_insert his]
       filter_upwards [Lp.coeFn_add (a i • (gaussianMemLp (p := p) (hg i) (hl i)).toLp (g i))
@@ -217,19 +217,19 @@ private theorem finiteNorm {p σ : ℝ}
         MemLp.coeFn_toLp (gaussianMemLp (p := p) (hg i) (hl i)), ih] with x h₁ h₂ h₃ h₄
       rw [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄, Finset.sum_insert his]
       rfl
-  have hMap {f : ℝ → ℂ} (hf : AEMeasurable f intervalVolume) :
-      eLpNorm (id : ℂ → ℂ) (ENNReal.ofReal p) (intervalVolume.map f) =
-        eLpNorm f (ENNReal.ofReal p) intervalVolume :=
+  have hMap {f : ℝ → ℂ} (hf : AEMeasurable f μ₀) :
+      eLpNorm (id : ℂ → ℂ) (ofReal p) (μ₀.map f) =
+        eLpNorm f (ofReal p) μ₀ :=
     eLpNorm_map_measure aestronglyMeasurable_id hf
   rw [Lp.norm_def, eLpNorm_congr_ae hae, ← hMap ha, sumLaw σ g hg hi hl, hMap hs]
-  change (eLpNorm ((√(∑ i ∈ s, ‖a i‖ ^ 2)) • g 0) (ENNReal.ofReal p) intervalVolume).toReal = _
-  have hsm : AEStronglyMeasurable ((√(∑ i ∈ s, ‖a i‖ ^ 2)) • g 0) intervalVolume :=
+  change (eLpNorm ((√(∑ i ∈ s, ‖a i‖ ^ 2)) • g 0) (ofReal p) μ₀).toReal = _
+  have hsm : AEStronglyMeasurable ((√(∑ i ∈ s, ‖a i‖ ^ 2)) • g 0) μ₀ :=
     hs.aestronglyMeasurable
   rw [toReal_eLpNorm hsm, lpNorm_const_smul]
   change ‖√(∑ i ∈ s, ‖a i‖ ^ 2)‖ * moment (g 0) p = _
   rw [Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_comm]
 
-private theorem existsSynthesis
+lemma existsSynthesis
     {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     (v : ℕ → E) (c : ℝ) (hc : 0 < c)
     (hn : ∀ (a : ℕ → ℂ) (s : Finset ℕ),
@@ -241,7 +241,7 @@ private theorem existsSynthesis
       ‖∑ i ∈ s, lp.single 2 i (a i)‖ = √(∑ i ∈ s, ‖a i‖ ^ 2) := by
     have he := lp.norm_sum_single hp (fun i ↦ (a i : ℂ)) s
     have he' : ‖∑ i ∈ s, lp.single 2 i (a i)‖ ^ 2 = ∑ i ∈ s, ‖a i‖ ^ 2 := by
-      simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using he
+      simpa only [toReal_ofNat, Real.rpow_two] using he
     rw [← he', Real.sqrt_sq (norm_nonneg _)]
   have hS (a : Coefficients) : Summable (fun n ↦ a n • v n) := by
     rw [summable_iff_vanishing_norm]
@@ -274,35 +274,35 @@ private theorem existsSynthesis
   · intro i hi
     rw [lp.single_apply_ne _ _ _ hi, zero_smul]
 
-private theorem normLpIntegral {p : ℝ} (hp : 0 < p) (f : GaussianLp p) :
-    ‖f‖ = (∫ x, ‖f x‖ ^ p ∂intervalVolume) ^ (1 / p) := by
+lemma normLpIntegral {p : ℝ} (hp : 0 < p) (f : Gₚ p) :
+    ‖f‖ = (∫ x, ‖f x‖ ^ p ∂μ₀) ^ (1 / p) := by
   rw [Lp.norm_def, toReal_eLpNorm (Lp.aestronglyMeasurable f),
     lpNorm_eq_integral_norm_rpow_toReal (by simpa using hp)
-      ENNReal.ofReal_ne_top (Lp.aestronglyMeasurable f), ENNReal.toReal_ofReal hp.le, one_div]
+      ofReal_ne_top (Lp.aestronglyMeasurable f), toReal_ofReal hp.le, one_div]
 
-private theorem memLpConj {r : ℝ≥0∞} {f : ℝ → ℂ} (hf : MemLp f r intervalVolume) :
-    MemLp (fun x ↦ conj (f x)) r intervalVolume :=
+lemma memLpConj {r : ℝ≥0∞} {f : ℝ → ℂ} (hf : MemLp f r μ₀) :
+    MemLp (fun x ↦ conj (f x)) r μ₀ :=
   hf.of_le (Complex.continuous_conj.comp_aestronglyMeasurable hf.1)
     (Eventually.of_forall fun _ ↦ by simp)
 
-private theorem pairingBound {p q : ℝ} (hpq : p.HolderConjugate q)
-    (f : GaussianLp p) (g : GaussianLp q) :
-    ‖∫ x, conj (g x) * f x ∂intervalVolume‖ ≤ ‖f‖ * ‖g‖ := by
+lemma pairingBound {p q : ℝ} (hpq : p.HolderConjugate q)
+    (f : Gₚ p) (g : Gₚ q) :
+    ‖∫ x, conj (g x) * f x ∂μ₀‖ ≤ ‖f‖ * ‖g‖ := by
   refine (norm_integral_le_integral_norm _).trans ?_
   simp only [norm_mul, Complex.norm_conj, mul_comm ‖(g _)‖]
   rw [normLpIntegral hpq.pos f, normLpIntegral hpq.symm.pos g]
   exact integral_mul_norm_le_Lp_mul_Lq hpq (Lp.memLp f) (Lp.memLp g)
 
-private noncomputable def pairing {p q : ℝ} [Fact (1 ≤ ENNReal.ofReal p)]
-    [Fact (1 ≤ ENNReal.ofReal q)] (hpq : p.HolderConjugate q) :
-    GaussianLp p →L[ℂ] GaussianLp q →L⋆[ℂ] ℂ := by
+noncomputable def pairing {p q : ℝ} [Fact (1 ≤ ofReal p)]
+    [Fact (1 ≤ ofReal q)] (hpq : p.HolderConjugate q) :
+    Gₚ p →L[ℂ] Gₚ q →L⋆[ℂ] ℂ := by
   letI := hpq.symm.ennrealOfReal
-  have hint (f : GaussianLp p) (g : GaussianLp q) :
-      Integrable (fun x ↦ conj (g x) * f x) intervalVolume :=
+  have hint (f : Gₚ p) (g : Gₚ q) :
+      Integrable (fun x ↦ conj (g x) * f x) μ₀ :=
     (memLpConj (Lp.memLp g)).integrable_mul (Lp.memLp f)
-  let L : GaussianLp p →ₗ[ℂ] GaussianLp q →ₛₗ[starRingEnd ℂ] ℂ := by
+  let L : Gₚ p →ₗ[ℂ] Gₚ q →ₛₗ[starRingEnd ℂ] ℂ := by
     refine LinearMap.mk₂'ₛₗ (RingHom.id ℂ) (starRingEnd ℂ)
-      (fun f g ↦ ∫ x, conj (g x) * f x ∂intervalVolume) ?_ ?_ ?_ ?_
+      (fun f g ↦ ∫ x, conj (g x) * f x ∂μ₀) ?_ ?_ ?_ ?_
     · intro f₁ f₂ g
       rw [← integral_add (hint f₁ g) (hint f₂ g)]
       apply integral_congr_ae
@@ -325,19 +325,19 @@ private noncomputable def pairing {p q : ℝ} [Fact (1 ≤ ENNReal.ofReal p)]
       filter_upwards [Lp.coeFn_smul z g] with x hx
       simp [hx, mul_assoc]
   exact L.mkContinuous₂ 1 fun f g ↦ by
-    change ‖∫ x, conj (g x) * f x ∂intervalVolume‖ ≤ 1 * ‖f‖ * ‖g‖
+    change ‖∫ x, conj (g x) * f x ∂μ₀‖ ≤ 1 * ‖f‖ * ‖g‖
     simpa only [one_mul] using pairingBound hpq f g
 
-private theorem existsAnalysis
-    {p q : ℝ} [Fact (1 ≤ ENNReal.ofReal p)] [Fact (1 ≤ ENNReal.ofReal q)]
-    (hpq : p.HolderConjugate q) (J : Coefficients →L[ℂ] GaussianLp q)
-    {g : ℕ → ℝ → ℂ} (hJ : ∀ n, (J (lp.single 2 n 1) : ℝ → ℂ) =ᵐ[intervalVolume] g n)
+lemma existsAnalysis
+    {p q : ℝ} [Fact (1 ≤ ofReal p)] [Fact (1 ≤ ofReal q)]
+    (hpq : p.HolderConjugate q) (J : Coefficients →L[ℂ] Gₚ q)
+    {g : ℕ → ℝ → ℂ} (hJ : ∀ n, (J (lp.single 2 n 1) : ℝ → ℂ) =ᵐ[μ₀] g n)
     {c : ℝ} (hc : 0 ≤ c) (hn : ∀ a, ‖J a‖ = c * ‖a‖) :
-    ∃ T : GaussianLp p →L[ℂ] Coefficients, ‖T‖ ≤ c ∧
-      ∀ f n, T f n = ∫ x, conj (g n x) * f x ∂intervalVolume := by
+    ∃ T : Gₚ p →L[ℂ] Coefficients, ‖T‖ ≤ c ∧
+      ∀ f n, T f n = ∫ x, conj (g n x) * f x ∂μ₀ := by
   let e (n : ℕ) : Coefficients := lp.single 2 n 1
-  let z (f : GaussianLp p) (n : ℕ) := pairing hpq f (J (e n))
-  have hsum (f : GaussianLp p) (s : Finset ℕ) :
+  let z (f : Gₚ p) (n : ℕ) := pairing hpq f (J (e n))
+  have hsum (f : Gₚ p) (s : Finset ℕ) :
       ∑ i ∈ s, ‖z f i‖ ^ 2 ≤ (c * ‖f‖) ^ 2 := by
     let a : Coefficients := ∑ i ∈ s, lp.single 2 i (z f i)
     let D : ℝ := √(∑ i ∈ s, ‖z f i‖ ^ 2)
@@ -346,7 +346,7 @@ private theorem existsAnalysis
     have ha₂ : ‖a‖ ^ 2 = D ^ 2 := by
       rw [hD2]
       have h := lp.norm_sum_single (E := fun _ : ℕ ↦ ℂ) (p := 2) (by norm_num) (z f) s
-      simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using h
+      simpa only [toReal_ofNat, Real.rpow_two] using h
     have ha : ‖a‖ = D := (sq_eq_sq₀ (norm_nonneg _) hD).mp ha₂
     have hpair : pairing hpq f (J a) = ((D ^ 2 : ℝ) : ℂ) := by
       rw [hD2, Complex.ofReal_sum]
@@ -373,13 +373,13 @@ private theorem existsAnalysis
           _ = _ := by ring
     rw [← hD2]
     exact pow_le_pow_left₀ hD hDc _
-  have hs' (f : GaussianLp p) (s : Finset ℕ) :
+  have hs' (f : Gₚ p) (s : Finset ℕ) :
       ∑ i ∈ s, ‖z f i‖ ^ (2 : ℝ≥0∞).toReal ≤ (c * ‖f‖) ^ (2 : ℝ≥0∞).toReal := by
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using hsum f s
-  let U (f : GaussianLp p) : Coefficients := ⟨z f, memℓp_gen' (hs' f)⟩
-  have hU (f : GaussianLp p) : ‖U f‖ ≤ c * ‖f‖ :=
+    simpa only [toReal_ofNat, Real.rpow_two] using hsum f s
+  let U (f : Gₚ p) : Coefficients := ⟨z f, memℓp_gen' (hs' f)⟩
+  have hU (f : Gₚ p) : ‖U f‖ ≤ c * ‖f‖ :=
     lp.norm_le_of_forall_sum_le (by norm_num) (by positivity) (hs' f)
-  let L : GaussianLp p →ₗ[ℂ] Coefficients :=
+  let L : Gₚ p →ₗ[ℂ] Coefficients :=
     { toFun := U
       map_add' := fun f₁ f₂ ↦ by
         ext n
@@ -392,16 +392,16 @@ private theorem existsAnalysis
         simp }
   refine ⟨L.mkContinuous c hU, LinearMap.mkContinuous_norm_le _ hc _, ?_⟩
   intro f n
-  change (∫ x, conj (J (e n) x) * f x ∂intervalVolume) = _
+  change (∫ x, conj (J (e n) x) * f x ∂μ₀) = _
   apply integral_congr_ae
   filter_upwards [hJ n] with x hx
   rw [show J (e n) x = g n x from hx]
 
-private theorem normingInput {p q : ℝ} (hpq : p.HolderConjugate q)
-    {g : ℝ → ℂ} (hg : MemLp g (ENNReal.ofReal q) intervalVolume) :
-    ∃ f : GaussianLp p,
+lemma normingInput {p q : ℝ} (hpq : p.HolderConjugate q)
+    {g : ℝ → ℂ} (hg : MemLp g (ofReal q) μ₀) :
+    ∃ f : Gₚ p,
       ‖f‖ = (moment g q) ^ (q - 1) ∧
-      (∫ x, conj (g x) * f x ∂intervalVolume) = ((moment g q) ^ q : ℝ) := by
+      (∫ x, conj (g x) * f x ∂μ₀) = ((moment g q) ^ q : ℝ) := by
   let w : ℝ → ℂ := fun x ↦ (‖g x‖ ^ (q - 2) : ℝ) • g x
   have hnorm (x : ℝ) : ‖w x‖ = ‖g x‖ ^ (q - 1) := by
     by_cases hx : g x = 0
@@ -411,22 +411,22 @@ private theorem normingInput {p q : ℝ} (hpq : p.HolderConjugate q)
       calc
         _ = ‖g x‖ ^ (q - 2) * ‖g x‖ ^ (1 : ℝ) := by rw [Real.rpow_one]
         _ = _ := by rw [← Real.rpow_add (norm_pos_iff.mpr hx)]; congr 1; ring
-  have hdiv : ENNReal.ofReal q / ENNReal.ofReal (q - 1) = ENNReal.ofReal p := by
-    rw [← ENNReal.ofReal_div_of_pos hpq.symm.sub_one_pos, ← hpq.symm.conjugate_eq]
-  have hrpow : MemLp (fun x ↦ ‖g x‖ ^ (q - 1)) (ENNReal.ofReal p) intervalVolume := by
-    simpa only [hdiv, ENNReal.toReal_ofReal hpq.symm.sub_one_pos.le] using
-      hg.norm_rpow_div (ENNReal.ofReal (q - 1))
-  have hw : MemLp w (ENNReal.ofReal p) intervalVolume :=
+  have hdiv : ofReal q / ofReal (q - 1) = ofReal p := by
+    rw [← ofReal_div_of_pos hpq.symm.sub_one_pos, ← hpq.symm.conjugate_eq]
+  have hrpow : MemLp (fun x ↦ ‖g x‖ ^ (q - 1)) (ofReal p) μ₀ := by
+    simpa only [hdiv, toReal_ofReal hpq.symm.sub_one_pos.le] using
+      hg.norm_rpow_div (ofReal (q - 1))
+  have hw : MemLp w (ofReal p) μ₀ :=
     hrpow.of_le ((hg.1.norm.aemeasurable.pow_const (q - 2)).aestronglyMeasurable.smul hg.1)
       (Eventually.of_forall fun x ↦ by rw [hnorm, Real.norm_of_nonneg (by positivity)])
   let f := hw.toLp w
-  have hf : f =ᵐ[intervalVolume] w := hw.coeFn_toLp
-  let m := ∫ x, ‖g x‖ ^ q ∂intervalVolume
+  have hf : f =ᵐ[μ₀] w := hw.coeFn_toLp
+  let m := ∫ x, ‖g x‖ ^ q ∂μ₀
   have hm : 0 ≤ m := integral_nonneg fun _ ↦ by positivity
   have hmoment : moment g q = m ^ (1 / q) := by
     unfold moment
     rw [lpNorm_eq_integral_norm_rpow_toReal (by simpa using hpq.symm.pos)
-      ENNReal.ofReal_ne_top hg.1, ENNReal.toReal_ofReal hpq.symm.nonneg, one_div]
+      ofReal_ne_top hg.1, toReal_ofReal hpq.symm.nonneg, one_div]
   have hprod (x : ℝ) : conj (g x) * w x = ((‖g x‖ ^ q : ℝ) : ℂ) := by
     by_cases hx : g x = 0
     · simp [w, hx, Real.zero_rpow hpq.symm.ne_zero]
@@ -445,15 +445,15 @@ private theorem normingInput {p q : ℝ} (hpq : p.HolderConjugate q)
     apply integral_congr_ae
     filter_upwards [hf] with x hx
     rw [hx, hnorm, ← Real.rpow_mul (norm_nonneg _), hpq.symm.sub_one_mul_conj]
-  · have he : (∫ x, conj (g x) * f x ∂intervalVolume) =
-        ∫ x, ((‖g x‖ ^ q : ℝ) : ℂ) ∂intervalVolume := by
+  · have he : (∫ x, conj (g x) * f x ∂μ₀) =
+        ∫ x, ((‖g x‖ ^ q : ℝ) : ℂ) ∂μ₀ := by
       apply integral_congr_ae
       filter_upwards [hf] with x hx
       rw [hx, hprod]
     rw [he, integral_complex_ofReal, hmoment, ← Real.rpow_mul hm,
       one_div_mul_cancel hpq.symm.ne_zero, Real.rpow_one]
 
-private theorem eqOnSingles {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
+lemma eqOnSingles {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (A B : Coefficients →L[ℂ] E)
     (h : ∀ n, A (lp.single 2 n 1) = B (lp.single 2 n 1)) :
     A = B := by
@@ -466,66 +466,58 @@ private theorem eqOnSingles {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E
     simp only [he, map_smul, h n]
   exact (hAB ▸ A.hasSum hs).unique (B.hasSum hs)
 
-private theorem gaussianCenter {σ : ℝ} {g : ℝ → ℂ}
-    (hg : AEMeasurable g intervalVolume) (hl : IsCircularGaussian σ (intervalVolume.map g)) :
-    ∫ x, g x ∂intervalVolume = 0 := by
-  have hneg : intervalVolume.map (fun x ↦ -g x) = intervalVolume.map g := by
+lemma gaussianCenter {σ : ℝ} {g : ℝ → ℂ}
+    (hg : AEMeasurable g μ₀) (hl : IsCircularGaussian σ (μ₀.map g)) :
+    ∫ x, g x ∂μ₀ = 0 := by
+  have hneg : μ₀.map (fun x ↦ -g x) = μ₀.map g := by
     apply Measure.ext_of_charFun
     ext t
     rw [show (fun x ↦ -g x) = ((-1 : ℂ) * ·) ∘ g by ext x; simp,
       ← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hg, gaussianChar hl, hl]
     simp
-  have he : (∫ x, -g x ∂intervalVolume) = ∫ x, g x ∂intervalVolume := by
+  have he : (∫ x, -g x ∂μ₀) = ∫ x, g x ∂μ₀ := by
     calc
-      _ = ∫ z, (id : ℂ → ℂ) z ∂(intervalVolume.map (fun x ↦ -g x)) :=
+      _ = ∫ z, (id : ℂ → ℂ) z ∂(μ₀.map (fun x ↦ -g x)) :=
         (integral_map (hg.neg) aestronglyMeasurable_id).symm
       _ = _ := by rw [hneg, integral_map hg aestronglyMeasurable_id]; rfl
   rw [integral_neg] at he
   linear_combination -(1 / 2 : ℂ) * he
 
-private theorem gaussianCovariance
-    {σ : ℝ} {g : ℕ → ℝ → ℂ} (hg : ∀ n, AEMeasurable (g n) intervalVolume)
-    (hi : iIndepFun g intervalVolume)
-    (hl : ∀ n, IsCircularGaussian σ (intervalVolume.map (g n))) (n m : ℕ) :
-    (∫ x, conj (g n x) * g m x ∂intervalVolume) =
+lemma gaussianCovariance
+    {σ : ℝ} {g : ℕ → ℝ → ℂ} (hg : ∀ n, AEMeasurable (g n) μ₀)
+    (hi : iIndepFun g μ₀)
+    (hl : ∀ n, IsCircularGaussian σ (μ₀.map (g n))) (n m : ℕ) :
+    (∫ x, conj (g n x) * g m x ∂μ₀) =
       (↑(moment (g 0) 2 ^ 2) : ℂ) * lp.single (E := fun _ : ℕ ↦ ℂ) 2 m 1 n := by
   by_cases h : n = m
   · subst m
     rw [lp.single_apply_self, mul_one]
-    have hLaw : intervalVolume.map (g n) = intervalVolume.map (g 0) := by
-      apply Measure.ext_of_charFun
-      ext t
-      rw [hl n, hl 0]
-    have hEq : (∫ x, ‖g n x‖ ^ 2 ∂intervalVolume) =
-        ∫ x, ‖g 0 x‖ ^ 2 ∂intervalVolume := by
+    have hLaw : μ₀.map (g n) = μ₀.map (g 0) :=
+      Measure.ext_of_charFun (funext fun t ↦ (hl n t).trans (hl 0 t).symm)
+    have hEq : (∫ x, ‖g n x‖ ^ 2 ∂μ₀) =
+        ∫ x, ‖g 0 x‖ ^ 2 ∂μ₀ := by
       rw [← integral_map (hg n) (f := fun z : ℂ ↦ ‖z‖ ^ 2) (by fun_prop),
         hLaw, integral_map (hg 0) (by fun_prop)]
-    let M := ∫ x, ‖g 0 x‖ ^ 2 ∂intervalVolume
-    have hmoment : moment (g 0) 2 = √M := by
-      unfold moment
-      rw [lpNorm_eq_integral_norm_rpow_toReal (by norm_num) ENNReal.ofReal_ne_top
-        (hg 0).aestronglyMeasurable, ENNReal.toReal_ofReal (by norm_num)]
-      simp only [Real.rpow_two]
-      change M ^ (2 : ℝ)⁻¹ = √M
-      rw [Real.sqrt_eq_rpow]
-      norm_num [one_div]
-    have hreal : M = moment (g 0) 2 ^ 2 := by
-      rw [hmoment, Real.sq_sqrt (integral_nonneg fun _ ↦ sq_nonneg _)]
+    have hreal : (∫ x, ‖g 0 x‖ ^ 2 ∂μ₀) = moment (g 0) 2 ^ 2 := by
+      rw [moment, lpNorm_eq_integral_norm_rpow_toReal (by norm_num) ofReal_ne_top
+        (hg 0).aestronglyMeasurable, toReal_ofReal (by norm_num)]
+      simp_rw [Real.rpow_two]
+      rw [← one_div, ← Real.sqrt_eq_rpow, Real.sq_sqrt (integral_nonneg fun _ ↦ sq_nonneg _)]
     simp_rw [← Complex.normSq_eq_conj_mul_self, Complex.normSq_eq_norm_sq]
     rw [integral_complex_ofReal, hEq]
     exact congrArg Complex.ofReal hreal
   · rw [lp.single_apply_ne _ _ _ h, mul_zero]
     have hi' := (hi.indepFun h).map_prod_eq_prod_map_map (hg n) (hg m)
     calc
-      _ = ∫ z : ℂ × ℂ, conj z.1 * z.2 ∂(intervalVolume.map (fun x ↦ (g n x, g m x))) :=
+      _ = ∫ z : ℂ × ℂ, conj z.1 * z.2 ∂(μ₀.map (fun x ↦ (g n x, g m x))) :=
         (integral_map ((hg n).prodMk (hg m)) (by fun_prop)).symm
       _ = _ := by
         rw [hi']
         have hprod := integral_prod_mul
-          (μ := intervalVolume.map (g n)) (ν := intervalVolume.map (g m))
+          (μ := μ₀.map (g n)) (ν := μ₀.map (g m))
           (fun z : ℂ ↦ conj z) (fun z : ℂ ↦ z)
         rw [hprod]
-        have hzero : (∫ z, (id : ℂ → ℂ) z ∂(intervalVolume.map (g m))) = 0 := by
+        have hzero : (∫ z, (id : ℂ → ℂ) z ∂(μ₀.map (g m))) = 0 := by
           rw [integral_map (hg m) aestronglyMeasurable_id]
           exact gaussianCenter (hg m) (hl m)
         exact mul_eq_zero.mpr (Or.inr hzero)
@@ -536,8 +528,8 @@ open OMA.S_mo_278987
 
 theorem OMA.solution : type_of% @OMA.S_mo_278987.main := by
   intro p q hpq
-  let _ : Fact (1 ≤ ENNReal.ofReal p) := ⟨by simpa using ENNReal.ofReal_le_ofReal hpq.lt.le⟩
-  let _ : Fact (1 ≤ ENNReal.ofReal q) := ⟨by simpa using ENNReal.ofReal_le_ofReal hpq.symm.lt.le⟩
+  let _ : Fact (1 ≤ ofReal p) := ⟨by simpa using ofReal_le_ofReal hpq.lt.le⟩
+  let _ : Fact (1 ≤ ofReal q) := ⟨by simpa using ofReal_le_ofReal hpq.symm.lt.le⟩
   intro σ hσ g hg hi hl
   let c := moment (g 0) p
   let b := moment (g 0) q
@@ -545,12 +537,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_278987.main := by
   have hc : 0 < c := gaussianMomentPos hpq.pos hσ (hg 0) (hl 0)
   have hb : 0 < b := gaussianMomentPos hpq.symm.pos hσ (hg 0) (hl 0)
   have hd : 0 < d := gaussianMomentPos (by norm_num) hσ (hg 0) (hl 0)
-  let v (r : ℝ) (n : ℕ) : GaussianLp r := (gaussianMemLp (hg n) (hl n)).toLp (g n)
-  have hv (r : ℝ) (n : ℕ) : (v r n : ℝ → ℂ) =ᵐ[intervalVolume] g n :=
+  let v (r : ℝ) (n : ℕ) : Gₚ r := (gaussianMemLp (hg n) (hl n)).toLp (g n)
+  have hv (r : ℝ) (n : ℕ) : (v r n : ℝ → ℂ) =ᵐ[μ₀] g n :=
     MemLp.coeFn_toLp _
   obtain ⟨Jp, hJp, hNp⟩ := existsSynthesis (v p) c hc (finiteNorm hg hi hl)
   obtain ⟨Jq, hJq, hNq⟩ := existsSynthesis (v q) b hb (finiteNorm hg hi hl)
-  let j : Coefficients →ₗᵢ[ℂ] GaussianLp p :=
+  let j : Coefficients →ₗᵢ[ℂ] Gₚ p :=
     { (c⁻¹ • Jp).toLinearMap with
       norm_map' := by
         intro a
@@ -558,14 +550,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_278987.main := by
         rw [norm_smul, hNp, Real.norm_of_nonneg (inv_nonneg.mpr hc.le),
           ← mul_assoc, inv_mul_cancel₀ hc.ne', one_mul] }
   have hj (a : Coefficients) : j a = c⁻¹ • Jp a := rfl
-  have hj' (n : ℕ) : (j (lp.single 2 n 1) : ℝ → ℂ) =ᵐ[intervalVolume]
+  have hj' (n : ℕ) : (j (lp.single 2 n 1) : ℝ → ℂ) =ᵐ[μ₀]
       fun x ↦ c⁻¹ • g n x := by
     rw [hj, hJp n]
     filter_upwards [Lp.coeFn_smul c⁻¹ (v p n), hv p n] with x h₁ h₂
     rw [h₁, Pi.smul_apply, h₂]
   obtain ⟨T, hTBound, hT⟩ := existsAnalysis hpq Jq (g := g)
-    (fun n ↦ (show (Jq (lp.single 2 n 1) : ℝ → ℂ) =ᵐ[intervalVolume] g n by
-      rw [hJq n]; exact hv q n)) hb.le hNq
+    (fun n ↦ by rw [hJq n]; exact hv q n) hb.le hNq
   have hTJ : T ∘L Jp = (↑(d ^ 2) : ℂ) • ContinuousLinearMap.id ℂ Coefficients := by
     apply eqOnSingles
     intro m
@@ -588,7 +579,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_278987.main := by
         _ = _ := by rw [Real.rpow_add hb, Real.rpow_one]
     rw [he] at hlow
     exact (mul_le_mul_iff_left₀ (Real.rpow_pos_of_pos hb (q - 1))).1 hlow
-  let P : GaussianLp p →L[ℂ] Coefficients := (c / d ^ 2 : ℝ) • T
+  let P : Gₚ p →L[ℂ] Coefficients := (c / d ^ 2 : ℝ) • T
   have hP (a : Coefficients) : P (j a) = a := by
     have h := congrArg (fun S : Coefficients →L[ℂ] Coefficients ↦ S a) hTJ
     change T (Jp a) = (↑(d ^ 2) : ℂ) • a at h
@@ -602,8 +593,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_278987.main := by
     change ‖(c / d ^ 2 : ℝ) • T‖ = _
     rw [norm_smul, hNormT, Real.norm_of_nonneg (by positivity)]
     ring
-  have hPc (f : GaussianLp p) (n : ℕ) : P f n =
-      ((c / d ^ 2 : ℝ) : ℂ) * ∫ x, conj (g n x) * f x ∂intervalVolume := by
+  have hPc (f : Gₚ p) (n : ℕ) : P f n =
+      ((c / d ^ 2 : ℝ) : ℂ) * ∫ x, conj (g n x) * f x ∂μ₀ := by
     change ((c / d ^ 2 : ℝ) : ℂ) * T f n = _
     rw [hT]
   let e : Coefficients := lp.single 2 0 1
@@ -615,15 +606,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_278987.main := by
     have h := R.le_opNorm (j e)
     simpa [hR, he, j.norm_map] using h
   · intro C
-    let onep : GaussianLp p := (memLp_const (1 : ℂ)).toLp (fun _ ↦ 1)
-    let oneq : GaussianLp q := (memLp_const (1 : ℂ)).toLp (fun _ ↦ 1)
-    have hmean (n : ℕ) : ∫ x, g n x ∂intervalVolume = 0 := gaussianCenter (hg n) (hl n)
-    let E' : GaussianLp p →L[ℂ] ℂ := (pairing hpq).flip oneq
-    have hE (f : GaussianLp p) : E' f = ∫ x, f x ∂intervalVolume := by
-      change (∫ x, conj (oneq x) * f x ∂intervalVolume) = _
+    let onep : Gₚ p := (memLp_const (1 : ℂ)).toLp (fun _ ↦ 1)
+    let oneq : Gₚ q := (memLp_const (1 : ℂ)).toLp (fun _ ↦ 1)
+    have hmean (n : ℕ) : ∫ x, g n x ∂μ₀ = 0 := gaussianCenter (hg n) (hl n)
+    let E' : Gₚ p →L[ℂ] ℂ := (pairing hpq).flip oneq
+    have hE (f : Gₚ p) : E' f = ∫ x, f x ∂μ₀ := by
+      change (∫ x, conj (oneq x) * f x ∂μ₀) = _
       apply integral_congr_ae
-      filter_upwards [MemLp.coeFn_toLp (memLp_const (1 : ℂ) (p := ENNReal.ofReal q)
-        (μ := intervalVolume))] with x hx
+      filter_upwards [MemLp.coeFn_toLp (memLp_const (1 : ℂ) (p := ofReal q)
+        (μ := μ₀))] with x hx
       change oneq x = 1 at hx
       rw [hx, map_one, one_mul]
     have hEJ : E' ∘L Jp = 0 := by
@@ -635,19 +626,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_278987.main := by
       have hz := congrArg (fun L : Coefficients →L[ℂ] ℂ ↦ L a) hEJ
       change E' (Jp a) = 0 at hz
       rw [hj, LinearMapClass.map_smul_of_tower E', hz, smul_zero]
-    have hoe : (onep : ℝ → ℂ) =ᵐ[intervalVolume] fun _ ↦ 1 := MemLp.coeFn_toLp _
+    have hoe : (onep : ℝ → ℂ) =ᵐ[μ₀] fun _ ↦ 1 := MemLp.coeFn_toLp _
     have h1 : E' onep = 1 := by rw [hE, integral_congr_ae hoe]; simp
     have hone : ‖onep‖ = 1 := by
       rw [normLpIntegral hpq.pos]
       have h := integral_congr_ae (hoe.fun_comp (fun z : ℂ ↦ ‖z‖ ^ p))
-      change (∫ x, ‖onep x‖ ^ p ∂intervalVolume) = _ at h
+      change (∫ x, ‖onep x‖ ^ p ∂μ₀) = _ at h
       rw [h]
       simp
     have hP1 : P onep = 0 := by
       ext n
       rw [hPc]
       change _ = 0
-      have hz : (∫ x, conj (g n x) * onep x ∂intervalVolume) = 0 := by
+      have hz : (∫ x, conj (g n x) * onep x ∂μ₀) = 0 := by
         rw [integral_congr_ae (g := fun x ↦ conj (g n x)) (by
           filter_upwards [hoe] with x hx
           rw [hx, mul_one])]

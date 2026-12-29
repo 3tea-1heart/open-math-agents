@@ -1,9 +1,13 @@
 import FormalConjectures.ErdosProblems.«1032»
 
+/-! Dirac's join of two odd cycles. The crossing-edge case uses a disjoint
+sum of two doubled palettes with a single extra color for both endpoints. -/
+
 section
 open Filter SimpleGraph Finset
 open scoped Classical SimpleGraph
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/63b2f6bdf8487ca046dd2d9c7dd6fb72ce177ca4/proofs/Erdos1032.erdos_1032.variants.dirac_six.lean#L7-L13 (via LTS Wiki)
 private def J (m : ℕ) : SimpleGraph (Fin m ⊕ Fin m) where
   Adj
     | .inl u, .inl v => (cycleGraph m).Adj u v
@@ -12,8 +16,10 @@ private def J (m : ℕ) : SimpleGraph (Fin m ⊕ Fin m) where
   symm := ⟨fun {u v} h => by cases u <;> cases v <;> first | exact h.symm | exact h⟩
   loopless := ⟨fun u h => by cases u <;> exact (cycleGraph m).irrefl h⟩
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/63b2f6bdf8487ca046dd2d9c7dd6fb72ce177ca4/proofs/Erdos1032.erdos_1032.variants.dirac_six.lean#L15-L15 (via LTS Wiki)
 private def P {k : ℕ} (r u : Fin (k + 3)) : Fin 2 := ⟨(u - r).val % 2, Nat.mod_lt _ (by decide)⟩
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/63b2f6bdf8487ca046dd2d9c7dd6fb72ce177ca4/proofs/Erdos1032.erdos_1032.variants.dirac_six.lean#L17-L28 (via LTS Wiki)
 private lemma Pc {k : ℕ} {r u v : Fin (k + 3)} (h : (cycleGraph (k + 3)).Adj u v) (he : P r u = P r v) :
     (u + 1 = v ∧ v = r) ∨ (v + 1 = u ∧ u = r) := by
   have st {a b : Fin (k + 3)} (hs : a + 1 = b) (hp : P r a = P r b) : b = r := by
@@ -27,8 +33,10 @@ private lemma Pc {k : ℕ} {r u v : Fin (k + 3)} (h : (cycleGraph (k + 3)).Adj u
   have hs : u + 1 = v ∨ v + 1 = u := by simpa [sub_eq_iff_eq_add, add_comm, eq_comm, or_comm] using (cycleGraph_adj (n := k + 1)).1 h
   exact hs.imp (fun s => ⟨s, st s he⟩) (fun s => ⟨s, st s he.symm⟩)
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/63b2f6bdf8487ca046dd2d9c7dd6fb72ce177ca4/proofs/Erdos1032.erdos_1032.variants.dirac_six.lean#L30-L30 (via LTS Wiki)
 private lemma Js {m : ℕ} {x y : Fin m ⊕ Fin m} (h : (J m).Adj x y) : (J m).Adj x.swap y.swap := by cases x <;> cases y <;> exact h
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/63b2f6bdf8487ca046dd2d9c7dd6fb72ce177ca4/proofs/Erdos1032.erdos_1032.variants.dirac_six.lean#L32-L50 (via LTS Wiki)
 private lemma Jc (m : ℕ) (hm : 2 ≤ m) (hodd : Odd m) : (J m).chromaticNumber = 6 := by
   apply le_antisymm
   · let tri := cycleGraph.tricoloring m hm
@@ -49,6 +57,7 @@ private lemma Jc (m : ℕ) (hm : 2 ≤ m) (hodd : Odd m) : (J m).chromaticNumber
     have : 3 ≤ #R := n3 (fun u => C (.inr u)) (fun _ _ h => C.valid h)
     omega
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/63b2f6bdf8487ca046dd2d9c7dd6fb72ce177ca4/proofs/Erdos1032.erdos_1032.variants.dirac_six.lean#L52-L100 (via LTS Wiki)
 private lemma Je {k : ℕ} {a b : Fin (k + 3) ⊕ Fin (k + 3)} (hab : (J (k + 3)).Adj a b) :
     ∃ f : Fin (k + 3) ⊕ Fin (k + 3) → Fin 5, ∀ x y, s(x, y) ≠ s(a, b) → (J (k + 3)).Adj x y → f x ≠ f y := by
   have hl {u v : Fin (k + 3)} (huv : (cycleGraph (k + 3)).Adj u v) :
@@ -66,39 +75,47 @@ private lemma Je {k : ℕ} {a b : Fin (k + 3) ⊕ Fin (k + 3)} (hab : (J (k + 3)
     · exact hst h
     · obtain ⟨f, hf⟩ := hst h; exact ⟨f, fun x y hp => hf x y (by rwa [Sym2.eq_swap (a := Sum.inl v)])⟩
   have hc (u v : Fin (k + 3)) : ∃ f : Fin (k + 3) ⊕ Fin (k + 3) → Fin 5, ∀ x y, s(x, y) ≠ s(.inl u, .inr v) → (J (k + 3)).Adj x y → f x ≠ f y := by
-    let f : Fin (k + 3) ⊕ Fin (k + 3) → Fin 5
-      | .inl w => if w = u then ⟨4, by decide⟩ else ⟨(P u w).val, by omega⟩
-      | .inr w => if w = v then ⟨4, by decide⟩ else ⟨(P v w).val + 2, by omega⟩
-    have hsm (r x y : Fin (k + 3)) (h : (cycleGraph (k + 3)).Adj x y) (hx : x ≠ r) (hy : y ≠ r) (e : (P r x).val = (P r y).val) : False :=
-      (Pc h (Fin.ext e)).elim (fun c => hy c.2) (fun c => hx c.2)
-    refine ⟨f, fun x y hp h e => ?_⟩; have ev := congrArg Fin.val e
-    rcases x with x | x <;> rcases y with y | y
-    · by_cases hx : x = u <;> by_cases hy : y = u <;> simp [f, hx, hy] at ev
-      · exact (cycleGraph (k + 3)).irrefl ((hx.trans hy.symm) ▸ h)
-      · have := (P u y).isLt; omega
-      · have := (P u x).isLt; omega
-      · exact hsm u x y h hx hy ev
-    · by_cases hx : x = u <;> by_cases hy : y = v <;> simp [f, hx, hy] at ev
-      · exact hp (by rw [hx, hy])
-      · have := (P v y).isLt; omega
-      · have := (P u x).isLt; omega
-      · have := (P u x).isLt; have := (P v y).isLt; omega
-    · by_cases hx : x = v <;> by_cases hy : y = u <;> simp [f, hx, hy] at ev
-      · exact hp (by rw [hx, hy, Sym2.eq_swap])
-      · have := (P u y).isLt; omega
-      · have := (P v x).isLt; omega
-      · have := (P v x).isLt; have := (P u y).isLt; omega
-    · by_cases hx : x = v <;> by_cases hy : y = v <;> simp [f, hx, hy] at ev
-      · exact (cycleGraph (k + 3)).irrefl ((hx.trans hy.symm) ▸ h)
-      · have := (P v y).isLt; omega
-      · have := (P v x).isLt; omega
-      · exact hsm v x y h hx hy ev
+    -- Reserve None for the endpoints and use separate two-color palettes elsewhere.
+    let pack : Option (Fin 2 ⊕ Fin 2) ≃ Fin 5 := Fintype.equivFinOfCardEq (by simp)
+    let f (x : Fin (k+3) ⊕ Fin (k+3)) : Option (Fin 2 ⊕ Fin 2) :=
+      if x = .inl u ∨ x = .inr v then none else some (Sum.map (P u) (P v) x)
+    refine ⟨fun x => pack (f x), fun x y hp h e => ?_⟩
+    have he := pack.injective e
+    unfold f at he
+    split at he <;> split at he
+    · rename_i hx hy
+      rcases hx with rfl|rfl <;> rcases hy with rfl|rfl
+      · exact h.ne rfl
+      · exact hp rfl
+      · exact hp (Sym2.eq_swap ..)
+      · exact h.ne rfl
+    · contradiction
+    · contradiction
+    · rename_i hx hy
+      cases x <;> cases y <;> simp at he hx hy
+      all_goals exact (Pc h he).elim (fun z => hy z.2) (fun z => hx z.2)
   rcases a with u | u <;> rcases b with v | v
   · exact hl hab
   · exact hc u v
   · obtain ⟨f, hf⟩ := hc v u; exact ⟨f, fun x y hp => hf x y (by rwa [Sym2.eq_swap (a := Sum.inl v)])⟩
   · obtain ⟨f, hf⟩ := hl (u := u) (v := v) hab; exact ⟨fun x => f x.swap, fun x y hp h => hf _ _ (fun he => hp (by simpa using congrArg (Sym2.map Sum.swap) he)) (Js h)⟩
 
+/-- Each vertex sees all vertices in the other cycle and two in its own. -/
+private lemma Jd (k : ℕ) : (J (k+3)).IsRegularOfDegree (k+3+2) := by
+  intro x
+  rw [←card_neighborFinset_eq_degree,neighborFinset_eq_filter,card_filter,
+    Fintype.sum_sum_type]
+  have two (u : Fin (k+3)) :
+      (∑ v, if (cycleGraph (k+3)).Adj u v then 1 else 0) = 2 := by
+    rw [←card_filter,←neighborFinset_eq_filter,card_neighborFinset_eq_degree,
+      cycleGraph_degree_three_le]
+  cases x <;> rename_i v <;> simp [J,-sum_boole,add_comm] <;> rw [add_comm]
+  all_goals
+    apply congrArg (fun t => t+(k+3))
+    rw [←two v]
+    exact sum_congr rfl fun i _ => by congr
+
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/63b2f6bdf8487ca046dd2d9c7dd6fb72ce177ca4/proofs/Erdos1032.erdos_1032.variants.dirac_six.lean#L102-L136 (via LTS Wiki)
 theorem OMA.solution : type_of% @Erdos1032.erdos_1032.variants.dirac_six := frequently_atTop.2 fun N => by
   let k := 2 * N; let m := k + 3; let e : Fin (m + m) ≃ Fin m ⊕ Fin m := finSumFinEquiv.symm
   let G := (J m).comap e; let iso : G ≃g J m := Iso.comap e _
@@ -120,19 +137,8 @@ theorem OMA.solution : type_of% @Erdos1032.erdos_1032.variants.dirac_six := freq
       obtain ⟨hA, hne⟩ := deleteEdges_adj.1 h
       exact hf _ _ (fun he => hne (Set.mem_singleton_iff.2 (Sym2.map.injective iso.injective he))) (iso.toHom.map_adj hA)⟩
     exact hcol.chromaticNumber_le.trans_lt (by decide)
-  · have hlo : k + 4 ≤ G.minDegree := by
-      rw [iso.minDegree_eq]; apply le_minDegree_of_forall_le_degree; intro x
-      let nbr : Fin m ⊕ Unit → Fin m ⊕ Fin m
-        | .inl v => match x with | .inl _ => .inr v | .inr _ => .inl v
-        | .inr _ => match x with | .inl u => .inl (u + 1) | .inr u => .inr (u + 1)
-      have hA z : (J m).Adj x (nbr z) := by cases x <;> cases z <;> first | trivial | exact (cycleGraph_adj (n := k + 1)).2 (Or.inr (by simp))
-      have hI : Function.Injective nbr := fun u v h => by cases x <;> cases u <;> cases v <;> simp_all [nbr]
-      rw [← card_neighborSet_eq_degree]
-      simpa only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unit, m] using Fintype.card_le_of_embedding
-        (⟨fun z => ⟨nbr z, hA z⟩, fun _ _ h => hI (congrArg Subtype.val h)⟩ : (Fin m ⊕ Unit) ↪ (J m).neighborSet x)
-    have hR : (k : ℝ) + 4 ≤ (G.minDegree : ℝ) := by exact_mod_cast hlo
-    calc ((m + m : ℕ) : ℝ) / 2 = (k : ℝ) + 3 := by simp only [m, k, Nat.cast_add, Nat.cast_ofNat]; ring
-      _ < (k : ℝ) + 4 := by linarith
-      _ ≤ _ := hR
+  · have reg : G.minDegree = m+2 := iso.minDegree_eq.trans (Jd k).minDegree_eq
+    calc ((m+m : ℕ):ℝ)/2 < (m:ℝ)+2 := by push_cast; linarith
+      _ = (G.minDegree:ℝ) := by exact_mod_cast reg.symm
 
 end

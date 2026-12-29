@@ -1,0 +1,25 @@
+import OMAReductions.R_oeis_a002620_R1_H1_R1
+
+/-!
+Split H4 at m = 1000300.
+-/
+
+namespace OMA.R_oeis_a002620_R1_H1_R1_H4_R1
+
+open OMA.R_oeis_a002620_R1
+
+def H1 : Prop :=
+  ∀ m : ℕ, 1000000 < m → m ≤ 1000300 → Odd m →
+    ∃ p : ℕ, p.Prime ∧ m * m < p ∧ p < m * m + m
+
+def H2 : Prop :=
+  ∀ m : ℕ, 1000300 < m → Odd m →
+    ∃ p : ℕ, p.Prime ∧ m * m < p ∧ p < m * m + m
+
+theorem main : H1 → H2 → OMA.R_oeis_a002620_R1_H1_R1.H4 := by
+  intro h1 h2 m hn
+  by_cases h : m ≤ 1000300
+  · exact h1 m hn h
+  · exact h2 m (Nat.lt_of_not_ge h)
+
+end OMA.R_oeis_a002620_R1_H1_R1_H4_R1

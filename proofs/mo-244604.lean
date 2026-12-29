@@ -189,23 +189,10 @@ set_option maxHeartbeats 2400000 in
 set_option maxRecDepth 8192 in
 theorem circles (x : ℝ) (hx : relation x = 0) : Circles (realization x) := by
   unfold relation at hx
-  constructor
-  · simp only [realization, coeffD, coeffS, ev, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_div, Rat.cast_neg, Rat.cast_natCast, Rat.cast_one, Rat.cast_zero]
-    linear_combination ((984224783727613176959 / 3101405485197756224765952) + (-5036239700076920226859 / 18608432911186537348595712) * x ^ 2 + (178614957928151079933887 / 446602389868476896366297088) * x ^ 4 + (-375917658506585453562679 / 1339807169605430689098891264) * x ^ 6 + (31175827109569240204655 / 167475896200678836137361408) * x ^ 8 + (-1153027761170029154215 / 13956324683389903011446784) * x ^ 10 + (3383042835646909225 / 129225228549906509365248) * x ^ 12 + (6543539966003016025 / 2326054113898317168574464) * x ^ 14) * hx
-  · simp only [realization, coeffD, coeffT, ev, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_div, Rat.cast_neg, Rat.cast_natCast, Rat.cast_one, Rat.cast_zero]
-    linear_combination ((-3222877630489972771585 / 3101405485197756224765952) + (19353897754362332629710093591275197 / 5323379636774413658127596867756752896) * x ^ 2 + (-71878971349399424074869231020644331 / 31940277820646481948765581206540517376) * x ^ 4 + (2168356774920853308147072797489117861 / 766566667695515566770373948956972417024) * x ^ 6 + (-135570606622055838436134140640382855 / 85174074188390618530041549884108046336) * x ^ 8 + (84953708111228498992829087443395191 / 95820833461939445846296743619621552128) * x ^ 10 + (-2181904148971608476911550348504431 / 7985069455161620487191395301635129344) * x ^ 12 + (91579032145272298013629291593905 / 665422454596801707265949608469594112) * x ^ 14 + (18188672767174371018428642518225 / 1330844909193603414531899216939188224) * x ^ 16) * hx
-  · simp only [realization, coeffS, coeffU, coeffV, ev, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_div, Rat.cast_neg, Rat.cast_natCast, Rat.cast_one, Rat.cast_zero]
-    linear_combination ((3670241276050043097356077009163759 / 63880555641292963897531162413081034752) + (-21173093741541693002573260457119979 / 3066266670782062267081495795827889668096) * x ^ 2 + (-307917980370572943718571892223734347 / 18397600024692373602488974774967338008576) * x ^ 4 + (3226238146157497626214996629867020045 / 441542400592616966459735394599216112205824) * x ^ 6 + (-1025500498122179353982129974043782583 / 441542400592616966459735394599216112205824) * x ^ 8 + (65667378981178785639579087119387237 / 18397600024692373602488974774967338008576) * x ^ 10 + (-754343455708102030196162772617839 / 511044445130343711180249299304648278016) * x ^ 12 + (67109376505165274002599781518041 / 383283333847757783385186974478486208512) * x ^ 14 + (2241818970871365248279891528401 / 85174074188390618530041549884108046336) * x ^ 16) * hx
-  · simp only [realization, coeffS, coeffR, coeffJ, ev, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_div, Rat.cast_neg, Rat.cast_natCast, Rat.cast_one, Rat.cast_zero]
-    linear_combination ((-60181342312976835009604338443910241 / 63880555641292963897531162413081034752) + (11379813895182156257969496506202848293 / 3066266670782062267081495795827889668096) * x ^ 2 + (-48574629478237265356960364261099680379 / 18397600024692373602488974774967338008576) * x ^ 4 + (1413291003127028902315247772786161770781 / 441542400592616966459735394599216112205824) * x ^ 6 + (-783330665109517882537743052801569298151 / 441542400592616966459735394599216112205824) * x ^ 8 + (17918992710499608583164900062961422837 / 18397600024692373602488974774967338008576) * x ^ 10 + (-166725744842921429093086099667748127 / 511044445130343711180249299304648278016) * x ^ 12 + (56556144452916437363154140037676457 / 383283333847757783385186974478486208512) * x ^ 14 + (10483357487231937642768678584041 / 703917968499096020909434296562876416) * x ^ 16) * hx
-  · simp only [realization, coeffT, coeffW, coeffK, ev, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_div, Rat.cast_neg, Rat.cast_natCast, Rat.cast_one, Rat.cast_zero]
-    linear_combination ((3670241276050043097356077009163759 / 63880555641292963897531162413081034752) + (-21173093741541693002573260457119979 / 3066266670782062267081495795827889668096) * x ^ 2 + (-307917980370572943718571892223734347 / 18397600024692373602488974774967338008576) * x ^ 4 + (3226238146157497626214996629867020045 / 441542400592616966459735394599216112205824) * x ^ 6 + (-1025500498122179353982129974043782583 / 441542400592616966459735394599216112205824) * x ^ 8 + (65667378981178785639579087119387237 / 18397600024692373602488974774967338008576) * x ^ 10 + (-754343455708102030196162772617839 / 511044445130343711180249299304648278016) * x ^ 12 + (67109376505165274002599781518041 / 383283333847757783385186974478486208512) * x ^ 14 + (2241818970871365248279891528401 / 85174074188390618530041549884108046336) * x ^ 16) * hx
-  · simp only [realization, coeffU, coeffV, coeffR, coeffJ, ev, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_div, Rat.cast_neg, Rat.cast_natCast, Rat.cast_one, Rat.cast_zero]
-    linear_combination ((-3222877630489972771585 / 3101405485197756224765952) + (19353897754362332629710093591275197 / 5323379636774413658127596867756752896) * x ^ 2 + (-71878971349399424074869231020644331 / 31940277820646481948765581206540517376) * x ^ 4 + (2168356774920853308147072797489117861 / 766566667695515566770373948956972417024) * x ^ 6 + (-135570606622055838436134140640382855 / 85174074188390618530041549884108046336) * x ^ 8 + (84953708111228498992829087443395191 / 95820833461939445846296743619621552128) * x ^ 10 + (-2181904148971608476911550348504431 / 7985069455161620487191395301635129344) * x ^ 12 + (91579032145272298013629291593905 / 665422454596801707265949608469594112) * x ^ 14 + (18188672767174371018428642518225 / 1330844909193603414531899216939188224) * x ^ 16) * hx
-  · simp only [realization, coeffU, coeffV, coeffW, coeffK, ev, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_div, Rat.cast_neg, Rat.cast_natCast, Rat.cast_one, Rat.cast_zero]
-    linear_combination ((-24055694332150028038725156677069329 / 15970138910323240974382790603270258688) + (365657596919654156778022690165745219 / 95820833461939445846296743619621552128) * x ^ 2 + (-5908590337735389676167386827627380001 / 2299700003086546700311121846870917251072) * x ^ 4 + (10624321565834449440374150843973745183 / 3449550004629820050466682770306375876608) * x ^ 6 + (-12214636675819477894834994861086378367 / 6899100009259640100933365540612751753216) * x ^ 8 + (277834596293783076514252531440264041 / 287462500385818337538890230858864656384) * x ^ 10 + (-216381472536853002193577359227401 / 725915405014692771562854118330466304) * x ^ 12 + (1616332955370326771433507137875699 / 11977604182742430730787092952452694016) * x ^ 14 + (18188672767174371018428642518225 / 1330844909193603414531899216939188224) * x ^ 16) * hx
-  · simp only [realization, coeffR, coeffJ, coeffW, coeffK, ev, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_div, Rat.cast_neg, Rat.cast_natCast, Rat.cast_one, Rat.cast_zero]
-    linear_combination ((984224783727613176959 / 3101405485197756224765952) + (-5036239700076920226859 / 18608432911186537348595712) * x ^ 2 + (178614957928151079933887 / 446602389868476896366297088) * x ^ 4 + (-375917658506585453562679 / 1339807169605430689098891264) * x ^ 6 + (31175827109569240204655 / 167475896200678836137361408) * x ^ 8 + (-1153027761170029154215 / 13956324683389903011446784) * x ^ 10 + (3383042835646909225 / 129225228549906509365248) * x ^ 12 + (6543539966003016025 / 2326054113898317168574464) * x ^ 14) * hx
+  constructor <;>
+    simp only [realization, coeffD, coeffS, coeffT, coeffU, coeffV, coeffR, coeffJ, coeffW,
+      coeffK, ev, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_div, Rat.cast_neg,
+      Rat.cast_natCast, Rat.cast_one, Rat.cast_zero] <;> ring_nf <;> grind only
 
 theorem degreeSeed {x : ℝ} (hx : relation x = 0) :
     IsIntegral ℚ x ∧ (minpoly ℚ x).natDegree ≤ 18 := by
@@ -260,245 +247,10 @@ set_option maxRecDepth 8192 in
 theorem edgeLengths (f : Frame) (hc : Circles f) : ∀ i j : Fin 14,
     edge i j → (f.xx i-f.xx j)^2+(f.yy i-f.yy j)^2=4 := by
   intro i j hij
-  fin_cases i <;> fin_cases j
-  · exact False.elim ((by decide : ¬ edge 0 0) hij)
-  · change (1 - -(f.u))^2+(f.s - f.v)^2=4
-    linear_combination hc.c2
-  · exact False.elim ((by decide : ¬ edge 0 2) hij)
-  · exact False.elim ((by decide : ¬ edge 0 3) hij)
-  · exact False.elim ((by decide : ¬ edge 0 4) hij)
-  · change (1 - -(f.d))^2+(f.s - 0)^2=4
-    linear_combination hc.c0
-  · exact False.elim ((by decide : ¬ edge 0 6) hij)
-  · exact False.elim ((by decide : ¬ edge 0 7) hij)
-  · exact False.elim ((by decide : ¬ edge 0 8) hij)
-  · exact False.elim ((by decide : ¬ edge 0 9) hij)
-  · exact False.elim ((by decide : ¬ edge 0 10) hij)
-  · exact False.elim ((by decide : ¬ edge 0 11) hij)
-  · exact False.elim ((by decide : ¬ edge 0 12) hij)
-  · change (1 - -(1))^2+(f.s - f.s)^2=4
-    ring
-  · change (-(f.u) - 1)^2+(f.v - f.s)^2=4
-    linear_combination hc.c2
-  · exact False.elim ((by decide : ¬ edge 1 1) hij)
-  · change (-(f.u) - f.w)^2+(f.v - f.k)^2=4
-    linear_combination hc.c6
-  · exact False.elim ((by decide : ¬ edge 1 3) hij)
-  · exact False.elim ((by decide : ¬ edge 1 4) hij)
-  · exact False.elim ((by decide : ¬ edge 1 5) hij)
-  · exact False.elim ((by decide : ¬ edge 1 6) hij)
-  · exact False.elim ((by decide : ¬ edge 1 7) hij)
-  · exact False.elim ((by decide : ¬ edge 1 8) hij)
-  · exact False.elim ((by decide : ¬ edge 1 9) hij)
-  · change (-(f.u) - f.r)^2+(f.v - f.j)^2=4
-    linear_combination hc.c5
-  · exact False.elim ((by decide : ¬ edge 1 11) hij)
-  · exact False.elim ((by decide : ¬ edge 1 12) hij)
-  · exact False.elim ((by decide : ¬ edge 1 13) hij)
-  · exact False.elim ((by decide : ¬ edge 2 0) hij)
-  · change (f.w - -(f.u))^2+(f.k - f.v)^2=4
-    linear_combination hc.c6
-  · exact False.elim ((by decide : ¬ edge 2 2) hij)
-  · change (f.w - -(f.r))^2+(f.k - f.j)^2=4
-    linear_combination hc.c7
-  · exact False.elim ((by decide : ¬ edge 2 4) hij)
-  · exact False.elim ((by decide : ¬ edge 2 5) hij)
-  · exact False.elim ((by decide : ¬ edge 2 6) hij)
-  · change (f.w - -((-1)))^2+(f.k - f.t)^2=4
-    linear_combination hc.c4
-  · exact False.elim ((by decide : ¬ edge 2 8) hij)
-  · exact False.elim ((by decide : ¬ edge 2 9) hij)
-  · exact False.elim ((by decide : ¬ edge 2 10) hij)
-  · exact False.elim ((by decide : ¬ edge 2 11) hij)
-  · exact False.elim ((by decide : ¬ edge 2 12) hij)
-  · exact False.elim ((by decide : ¬ edge 2 13) hij)
-  · exact False.elim ((by decide : ¬ edge 3 0) hij)
-  · exact False.elim ((by decide : ¬ edge 3 1) hij)
-  · change (-(f.r) - f.w)^2+(f.j - f.k)^2=4
-    linear_combination hc.c7
-  · exact False.elim ((by decide : ¬ edge 3 3) hij)
-  · change (-(f.r) - 1)^2+(f.j - -f.s)^2=4
-    linear_combination hc.c3
-  · exact False.elim ((by decide : ¬ edge 3 5) hij)
-  · exact False.elim ((by decide : ¬ edge 3 6) hij)
-  · exact False.elim ((by decide : ¬ edge 3 7) hij)
-  · exact False.elim ((by decide : ¬ edge 3 8) hij)
-  · exact False.elim ((by decide : ¬ edge 3 9) hij)
-  · exact False.elim ((by decide : ¬ edge 3 10) hij)
-  · exact False.elim ((by decide : ¬ edge 3 11) hij)
-  · change (-(f.r) - f.u)^2+(f.j - f.v)^2=4
-    linear_combination hc.c5
-  · exact False.elim ((by decide : ¬ edge 3 13) hij)
-  · exact False.elim ((by decide : ¬ edge 4 0) hij)
-  · exact False.elim ((by decide : ¬ edge 4 1) hij)
-  · exact False.elim ((by decide : ¬ edge 4 2) hij)
-  · change (1 - -(f.r))^2+(-f.s - f.j)^2=4
-    linear_combination hc.c3
-  · exact False.elim ((by decide : ¬ edge 4 4) hij)
-  · change (1 - -(f.d))^2+(-f.s - 0)^2=4
-    linear_combination hc.c0
-  · exact False.elim ((by decide : ¬ edge 4 6) hij)
-  · exact False.elim ((by decide : ¬ edge 4 7) hij)
-  · exact False.elim ((by decide : ¬ edge 4 8) hij)
-  · change (1 - -(1))^2+(-f.s - -f.s)^2=4
-    ring
-  · exact False.elim ((by decide : ¬ edge 4 10) hij)
-  · exact False.elim ((by decide : ¬ edge 4 11) hij)
-  · exact False.elim ((by decide : ¬ edge 4 12) hij)
-  · exact False.elim ((by decide : ¬ edge 4 13) hij)
-  · change (-(f.d) - 1)^2+(0 - f.s)^2=4
-    linear_combination hc.c0
-  · exact False.elim ((by decide : ¬ edge 5 1) hij)
-  · exact False.elim ((by decide : ¬ edge 5 2) hij)
-  · exact False.elim ((by decide : ¬ edge 5 3) hij)
-  · change (-(f.d) - 1)^2+(0 - -f.s)^2=4
-    linear_combination hc.c0
-  · exact False.elim ((by decide : ¬ edge 5 5) hij)
-  · change (-(f.d) - (-1))^2+(0 - f.t)^2=4
-    linear_combination hc.c1
-  · exact False.elim ((by decide : ¬ edge 5 7) hij)
-  · exact False.elim ((by decide : ¬ edge 5 8) hij)
-  · exact False.elim ((by decide : ¬ edge 5 9) hij)
-  · exact False.elim ((by decide : ¬ edge 5 10) hij)
-  · exact False.elim ((by decide : ¬ edge 5 11) hij)
-  · exact False.elim ((by decide : ¬ edge 5 12) hij)
-  · exact False.elim ((by decide : ¬ edge 5 13) hij)
-  · exact False.elim ((by decide : ¬ edge 6 0) hij)
-  · exact False.elim ((by decide : ¬ edge 6 1) hij)
-  · exact False.elim ((by decide : ¬ edge 6 2) hij)
-  · exact False.elim ((by decide : ¬ edge 6 3) hij)
-  · exact False.elim ((by decide : ¬ edge 6 4) hij)
-  · change ((-1) - -(f.d))^2+(f.t - 0)^2=4
-    linear_combination hc.c1
-  · exact False.elim ((by decide : ¬ edge 6 6) hij)
-  · change ((-1) - -((-1)))^2+(f.t - f.t)^2=4
-    ring
-  · exact False.elim ((by decide : ¬ edge 6 8) hij)
-  · exact False.elim ((by decide : ¬ edge 6 9) hij)
-  · exact False.elim ((by decide : ¬ edge 6 10) hij)
-  · change ((-1) - -(f.w))^2+(f.t - f.k)^2=4
-    linear_combination hc.c4
-  · exact False.elim ((by decide : ¬ edge 6 12) hij)
-  · exact False.elim ((by decide : ¬ edge 6 13) hij)
-  · exact False.elim ((by decide : ¬ edge 7 0) hij)
-  · exact False.elim ((by decide : ¬ edge 7 1) hij)
-  · change (-((-1)) - f.w)^2+(f.t - f.k)^2=4
-    linear_combination hc.c4
-  · exact False.elim ((by decide : ¬ edge 7 3) hij)
-  · exact False.elim ((by decide : ¬ edge 7 4) hij)
-  · exact False.elim ((by decide : ¬ edge 7 5) hij)
-  · change (-((-1)) - (-1))^2+(f.t - f.t)^2=4
-    ring
-  · exact False.elim ((by decide : ¬ edge 7 7) hij)
-  · change (-((-1)) - f.d)^2+(f.t - 0)^2=4
-    linear_combination hc.c1
-  · exact False.elim ((by decide : ¬ edge 7 9) hij)
-  · exact False.elim ((by decide : ¬ edge 7 10) hij)
-  · exact False.elim ((by decide : ¬ edge 7 11) hij)
-  · exact False.elim ((by decide : ¬ edge 7 12) hij)
-  · exact False.elim ((by decide : ¬ edge 7 13) hij)
-  · exact False.elim ((by decide : ¬ edge 8 0) hij)
-  · exact False.elim ((by decide : ¬ edge 8 1) hij)
-  · exact False.elim ((by decide : ¬ edge 8 2) hij)
-  · exact False.elim ((by decide : ¬ edge 8 3) hij)
-  · exact False.elim ((by decide : ¬ edge 8 4) hij)
-  · exact False.elim ((by decide : ¬ edge 8 5) hij)
-  · exact False.elim ((by decide : ¬ edge 8 6) hij)
-  · change (f.d - -((-1)))^2+(0 - f.t)^2=4
-    linear_combination hc.c1
-  · exact False.elim ((by decide : ¬ edge 8 8) hij)
-  · change (f.d - -(1))^2+(0 - -f.s)^2=4
-    linear_combination hc.c0
-  · exact False.elim ((by decide : ¬ edge 8 10) hij)
-  · exact False.elim ((by decide : ¬ edge 8 11) hij)
-  · exact False.elim ((by decide : ¬ edge 8 12) hij)
-  · change (f.d - -(1))^2+(0 - f.s)^2=4
-    linear_combination hc.c0
-  · exact False.elim ((by decide : ¬ edge 9 0) hij)
-  · exact False.elim ((by decide : ¬ edge 9 1) hij)
-  · exact False.elim ((by decide : ¬ edge 9 2) hij)
-  · exact False.elim ((by decide : ¬ edge 9 3) hij)
-  · change (-(1) - 1)^2+(-f.s - -f.s)^2=4
-    ring
-  · exact False.elim ((by decide : ¬ edge 9 5) hij)
-  · exact False.elim ((by decide : ¬ edge 9 6) hij)
-  · exact False.elim ((by decide : ¬ edge 9 7) hij)
-  · change (-(1) - f.d)^2+(-f.s - 0)^2=4
-    linear_combination hc.c0
-  · exact False.elim ((by decide : ¬ edge 9 9) hij)
-  · change (-(1) - f.r)^2+(-f.s - f.j)^2=4
-    linear_combination hc.c3
-  · exact False.elim ((by decide : ¬ edge 9 11) hij)
-  · exact False.elim ((by decide : ¬ edge 9 12) hij)
-  · exact False.elim ((by decide : ¬ edge 9 13) hij)
-  · exact False.elim ((by decide : ¬ edge 10 0) hij)
-  · change (f.r - -(f.u))^2+(f.j - f.v)^2=4
-    linear_combination hc.c5
-  · exact False.elim ((by decide : ¬ edge 10 2) hij)
-  · exact False.elim ((by decide : ¬ edge 10 3) hij)
-  · exact False.elim ((by decide : ¬ edge 10 4) hij)
-  · exact False.elim ((by decide : ¬ edge 10 5) hij)
-  · exact False.elim ((by decide : ¬ edge 10 6) hij)
-  · exact False.elim ((by decide : ¬ edge 10 7) hij)
-  · exact False.elim ((by decide : ¬ edge 10 8) hij)
-  · change (f.r - -(1))^2+(f.j - -f.s)^2=4
-    linear_combination hc.c3
-  · exact False.elim ((by decide : ¬ edge 10 10) hij)
-  · change (f.r - -(f.w))^2+(f.j - f.k)^2=4
-    linear_combination hc.c7
-  · exact False.elim ((by decide : ¬ edge 10 12) hij)
-  · exact False.elim ((by decide : ¬ edge 10 13) hij)
-  · exact False.elim ((by decide : ¬ edge 11 0) hij)
-  · exact False.elim ((by decide : ¬ edge 11 1) hij)
-  · exact False.elim ((by decide : ¬ edge 11 2) hij)
-  · exact False.elim ((by decide : ¬ edge 11 3) hij)
-  · exact False.elim ((by decide : ¬ edge 11 4) hij)
-  · exact False.elim ((by decide : ¬ edge 11 5) hij)
-  · change (-(f.w) - (-1))^2+(f.k - f.t)^2=4
-    linear_combination hc.c4
-  · exact False.elim ((by decide : ¬ edge 11 7) hij)
-  · exact False.elim ((by decide : ¬ edge 11 8) hij)
-  · exact False.elim ((by decide : ¬ edge 11 9) hij)
-  · change (-(f.w) - f.r)^2+(f.k - f.j)^2=4
-    linear_combination hc.c7
-  · exact False.elim ((by decide : ¬ edge 11 11) hij)
-  · change (-(f.w) - f.u)^2+(f.k - f.v)^2=4
-    linear_combination hc.c6
-  · exact False.elim ((by decide : ¬ edge 11 13) hij)
-  · exact False.elim ((by decide : ¬ edge 12 0) hij)
-  · exact False.elim ((by decide : ¬ edge 12 1) hij)
-  · exact False.elim ((by decide : ¬ edge 12 2) hij)
-  · change (f.u - -(f.r))^2+(f.v - f.j)^2=4
-    linear_combination hc.c5
-  · exact False.elim ((by decide : ¬ edge 12 4) hij)
-  · exact False.elim ((by decide : ¬ edge 12 5) hij)
-  · exact False.elim ((by decide : ¬ edge 12 6) hij)
-  · exact False.elim ((by decide : ¬ edge 12 7) hij)
-  · exact False.elim ((by decide : ¬ edge 12 8) hij)
-  · exact False.elim ((by decide : ¬ edge 12 9) hij)
-  · exact False.elim ((by decide : ¬ edge 12 10) hij)
-  · change (f.u - -(f.w))^2+(f.v - f.k)^2=4
-    linear_combination hc.c6
-  · exact False.elim ((by decide : ¬ edge 12 12) hij)
-  · change (f.u - -(1))^2+(f.v - f.s)^2=4
-    linear_combination hc.c2
-  · change (-(1) - 1)^2+(f.s - f.s)^2=4
-    ring
-  · exact False.elim ((by decide : ¬ edge 13 1) hij)
-  · exact False.elim ((by decide : ¬ edge 13 2) hij)
-  · exact False.elim ((by decide : ¬ edge 13 3) hij)
-  · exact False.elim ((by decide : ¬ edge 13 4) hij)
-  · exact False.elim ((by decide : ¬ edge 13 5) hij)
-  · exact False.elim ((by decide : ¬ edge 13 6) hij)
-  · exact False.elim ((by decide : ¬ edge 13 7) hij)
-  · change (-(1) - f.d)^2+(f.s - 0)^2=4
-    linear_combination hc.c0
-  · exact False.elim ((by decide : ¬ edge 13 9) hij)
-  · exact False.elim ((by decide : ¬ edge 13 10) hij)
-  · exact False.elim ((by decide : ¬ edge 13 11) hij)
-  · change (-(1) - f.u)^2+(f.s - f.v)^2=4
-    linear_combination hc.c2
-  · exact False.elim ((by decide : ¬ edge 13 13) hij)
+  cases hc
+  fin_cases i <;> fin_cases j <;> first
+    | exact absurd hij (by decide +kernel)
+    | simp [Frame.xx, Frame.yy]; linarith
 
 def distanceBox (i j : Fin 14) : Ball :=
   let x := Ball.minus (bx i) (bx j)
@@ -656,35 +408,11 @@ theorem realizedBoxes {x : ℝ} (hx : seed.fits x) : BoxesFit (realization x) :=
 
 theorem coordsIn (x : ℝ) (i : Fin 14) (j : Fin 2) : framePt (realization x) i j ∈ ℚ⟮x⟯ := by
   have two : (2:ℝ) ∈ ℚ⟮x⟯ := natCast_mem _ 2
-  fin_cases i <;> fin_cases j
-  · exact div_mem (one_mem _) two
-  · exact div_mem (evIn x coeffS) two
-  · exact div_mem (neg_mem (evIn x coeffU)) two
-  · exact div_mem (evIn x coeffV) two
-  · exact div_mem (evIn x coeffW) two
-  · exact div_mem (evIn x coeffK) two
-  · exact div_mem (neg_mem (evIn x coeffR)) two
-  · exact div_mem (evIn x coeffJ) two
-  · exact div_mem (one_mem _) two
-  · exact div_mem (neg_mem (evIn x coeffS)) two
-  · exact div_mem (neg_mem (evIn x coeffD)) two
-  · exact div_mem (zero_mem _) two
-  · exact div_mem (neg_mem (one_mem _)) two
-  · exact div_mem (evIn x coeffT) two
-  · exact div_mem (neg_mem (neg_mem (one_mem _))) two
-  · exact div_mem (evIn x coeffT) two
-  · exact div_mem (evIn x coeffD) two
-  · exact div_mem (zero_mem _) two
-  · exact div_mem (neg_mem (one_mem _)) two
-  · exact div_mem (neg_mem (evIn x coeffS)) two
-  · exact div_mem (evIn x coeffR) two
-  · exact div_mem (evIn x coeffJ) two
-  · exact div_mem (neg_mem (evIn x coeffW)) two
-  · exact div_mem (evIn x coeffK) two
-  · exact div_mem (evIn x coeffU) two
-  · exact div_mem (evIn x coeffV) two
-  · exact div_mem (neg_mem (one_mem _)) two
-  · exact div_mem (evIn x coeffS) two
+  fin_cases i <;> fin_cases j <;> refine div_mem ?_ two <;> repeat first
+    | exact evIn x _
+    | exact one_mem _
+    | exact zero_mem _
+    | apply neg_mem
 
 end Heawood18
 

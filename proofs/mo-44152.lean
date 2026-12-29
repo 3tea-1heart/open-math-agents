@@ -1,34 +1,29 @@
 import OMAStatements.S_mo_44152
-import Mathlib.Tactic.Ring
+import Mathlib
 
-namespace OMA.S_mo_44152.Solution
+-- Problem: mo-44152
+-- Upstream: https://mathoverflow.net/questions/44152
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-private lemma term_eq {K : Type} [Field K] [CharZero K] {q q' : K} (hq : q ≠ 0)
-    (i : ℕ) (hi : 1 ≤ i) :
-    (derivCoeff q i / (i.factorial : K)) * (q' - q) ^ i =
-      -((1 - q' * q⁻¹) ^ i / (i : K)) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hi
-  simp only [derivCoeff, Nat.factorial_succ, Nat.cast_mul]
-  have hfac : (m.factorial : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
-  have h1 : 1 - q' * q⁻¹ = -(q' - q) * q⁻¹ := by
-    rw [neg_sub, sub_mul, mul_inv_cancel₀ hq]
-  rw [mul_right_comm _ (m.factorial : K), mul_div_mul_right _ _ hfac,
-    h1, mul_pow, neg_pow (q' - q), inv_pow, pow_succ (-1 : K) m]
-  simp only [div_eq_mul_inv]
-  ring
 
-end OMA.S_mo_44152.Solution
+
+open OMA.S_mo_44152
 
 theorem OMA.solution : type_of% @OMA.S_mo_44152.main := by
-  intro K _ _ q q' hq
-  refine ⟨?_, ?_, ?_⟩
-  · simp [OMA.S_mo_44152.derivCoeff]
-  · intro n hn
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-    simp only [OMA.S_mo_44152.derivCoeff, Nat.factorial_succ, Nat.cast_mul, ← inv_pow]
-    rw [pow_succ (-1 : K) m, pow_succ q⁻¹ (m + 1)]
+  intro K _ _ q r hq
+  refine ⟨by simp [derivCoeff], ?_, ?_⟩
+  · rintro (_ | n) hn
+    · omega
+    simp only [derivCoeff, Nat.factorial_succ, Nat.cast_mul, pow_succ, mul_inv_rev]
     ring
   · intro N
     rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun i hi => ?_
-    exact OMA.S_mo_44152.Solution.term_eq hq i (Finset.mem_Icc.mp hi).1
+    apply Finset.sum_congr rfl
+    rintro (_ | n) hi
+    · simp at hi
+    have hf : (n.factorial : K) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+    have hn : ((n + 1 : ℕ) : K) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
+    rw [show 1 - r * q⁻¹ = (-1) * (r - q) * q⁻¹ by field_simp; ring,
+      mul_pow, mul_pow, inv_pow, derivCoeff, Nat.factorial_succ, Nat.cast_mul,
+      pow_succ (-1 : K)]
+    field_simp

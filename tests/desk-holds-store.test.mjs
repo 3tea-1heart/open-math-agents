@@ -22,9 +22,9 @@ const NOW = Date.parse("2026-12-21T12:00:00Z");
 const ago = (h) => new Date(NOW - h * 3600_000).toISOString();
 const SINCE = ago(24);
 
-async function setup(withAcceptTable = true) {
+async function setup(withAcceptTable = true, opts = {}) {
   const db = new DatabaseSync(":memory:");
-  const store = new D1SubmitStore(d1(db));
+  const store = new D1SubmitStore(d1(db), opts);
   await store.init();
   if (withAcceptTable) {
     for (const q of ACCEPT_SCHEMA) db.exec(q);   // (the real table and its partial indexes)
@@ -111,6 +111,11 @@ test("init: one round trip once everything is there (22 Dec: 8 on every isolate 
   assert.ok(await start() > 1);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('sub_keeps') WHERE name = 'lone_at'").get().n, 1);
   assert.equal(await start(), 1);
+  // main_sync_hist.catalogue (migration 0023, a no-op: init adds it) is part of the check too
+  db.exec("ALTER TABLE main_sync_hist DROP COLUMN catalogue");
+  assert.ok(await start() > 1, "main_sync_hist without catalogue: init adds it");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('main_sync_hist') WHERE name = 'catalogue'").get().n, 1);
+  assert.equal(await start(), 1);
   db.exec("DROP TABLE main_sync");
   assert.ok(await start() > 1);
   assert.equal(has("main_sync"), 1);
@@ -149,6 +154,26 @@ test("deskFinalHolds: credited at acceptance (withAccepted, mirror pending) wins
   const s2 = await setup(false);
   s2.db.exec("DROP TABLE IF EXISTS sub_accept");
   assert.equal((await s2.store.deskFinalHolds(true)).holds.size, 0);
+});
+
+test("deskFinalHolds, every switch off: a mirror-requeued check holds its path as on main", async () => {
+  const { store, add, accept } = await setup();
+  add(1, "proofs/a.lean", "old", 100); accept(1, { refuse: "mirror:basis_changed" });
+  assert.equal((await store.deskFinalHolds(false)).holds.get("proofs/a.lean")?.checked, true);
+});
+
+test("deskFinalHolds (final credit on): mirror-requeued checks hold no path until a fresh check replaces the evaluation", async () => {
+  const { db, store, add, accept } = await setup(true, { creditFinal: true });
+  add(1, "proofs/a.lean", "old", 100); accept(1, { refuse: "mirror:basis_changed" });
+  add(2, "proofs/b.lean", "claimed", 100, "claimed"); accept(2, { refuse: "mirror:already_proved:twin" });
+  add(3, "proofs/a.lean", "fresh", 10); accept(3);
+  for (const withAccepted of [false, true]) {
+    const { holds } = await store.deskFinalHolds(withAccepted);
+    assert.deepEqual([...holds].map(([path, row]) => [path, row.seq, row.checked]), [["proofs/a.lean", 3, true]]);
+  }
+  // The next verified evaluation replaces the stale mirror refusal, restoring a checked hold.
+  db.exec("UPDATE sub_accept SET refuse_reason = NULL WHERE seq = 2");
+  assert.equal((await store.deskFinalHolds(true)).holds.get("proofs/b.lean").checked, true);
 });
 
 test("deskWindowHolds: 200 paths in chunks of 90, all answered", async () => {

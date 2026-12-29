@@ -72,22 +72,10 @@ lemma outside (t : ℕ) (ht : 3 ≤ t) (p : ℤ × ℤ)
   rw [key, decode, if_neg hp, ix, if_neg (by omega)]
   rfl
 
-lemma vals : ∀ n ≤ 21, a n = ([1, 10, 10, 1100, 111, 111100, 111, 11111100, 111, 1111111100, 111, 111111111100, 111, 11111111111100, 111, 1111111111111100, 111, 111111111111111100, 111, 11111111111111111100, 111, 1111111111111111111100] : List ℕ).getD n 0 := by
-  intro n hn
-  simp only [a, key]
-  revert n
+lemma vals : a 0 = 1 ∧ a 1 = 10 ∧ a 2 = 10 ∧ a 3 = 1100 ∧ a 4 = 111 ∧ a 5 = 111100 ∧ a 6 = 111 ∧ a 7 = 11111100 ∧ a 8 = 111 := by
+  simp only [a,key]
   decide +kernel
 
-lemma v0 : a 0 = 1 := vals 0 (by norm_num)
-lemma v1 : a 1 = 10 := vals 1 (by norm_num)
-lemma v2 : a 2 = 10 := vals 2 (by norm_num)
-lemma v3 : a 3 = 1100 := vals 3 (by norm_num)
-lemma v4 : a 4 = 111 := vals 4 (by norm_num)
-lemma v5 : a 5 = 111100 := vals 5 (by norm_num)
-lemma v6 : a 6 = 111 := vals 6 (by norm_num)
-lemma v7 : a 7 = 11111100 := vals 7 (by norm_num)
-lemma v8 : a 8 = 111 := vals 8 (by norm_num)
-lemma v9 : a 9 = 1111111100 := vals 9 (by norm_num)
 lemma low_form (n : ℕ) :
     a n = ∑ d ∈ Finset.range (n + 1), if state n (-(d : ℤ), 0) then 10 ^ d else 0 := by
   unfold a
@@ -120,8 +108,7 @@ lemma cf0 (m : ℕ) : ((10 : ℚ) - 1) * (a (6 + 2 * m) : ℚ) = 0 * (10 : ℚ) 
     rfl
   induction m with
   | zero =>
-    rw [show 6 + 2 * 0 = 6 by ring, v6]
-    norm_num
+    norm_num [vals]
   | succ m ih =>
     rw [show 6 + 2 * (m + 1) = (6 + 2 * m) + 2 by ring, rel _ (by omega), hb m, if_neg (by decide)]
     push_cast
@@ -140,12 +127,11 @@ lemma cf1 (m : ℕ) : ((10 : ℚ) - 1) * (a (5 + 2 * m) : ℚ) = 1 * (10 : ℚ) 
     rfl
   induction m with
   | zero =>
-    rw [show 5 + 2 * 0 = 5 by ring, v5]
-    norm_num
+    norm_num [vals]
   | succ m ih =>
     rw [show 5 + 2 * (m + 1) = (5 + 2 * m) + 2 by ring, rel _ (by omega), hb m, if_pos rfl]
     push_cast
-    try simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.reduceSub, Nat.reduceAdd]
+    try simp only [Finset.sum_range_succ, Finset.sum_range_zero]
     linear_combination ih
 
 lemma cfn1 (n : ℕ) (h1 : 5 ≤ n) (h2 : n % 2 = 1) : ((10 : ℚ) - 1) * (a n : ℚ) = 1 * (10 : ℚ) ^ (n + 1) + (-100 : ℚ) := by
@@ -154,78 +140,56 @@ lemma cfn1 (n : ℕ) (h1 : 5 ≤ n) (h2 : n % 2 = 1) : ((10 : ℚ) - 1) * (a n :
 
 /-- a(n) = 111 for n>2 and even -/
 theorem closed0 (n : ℕ) (hn : 3 ≤ n) (hp : n % 2 = 0) : (a n : ℚ) = (111 : ℚ) := by
-  rcases Nat.lt_or_ge n 5 with hlt | hge
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5] at *
-  · linear_combination (1 / ((10 : ℚ) - 1)) * cfn0 n (by omega) (by omega)
+  rcases Nat.lt_or_ge n 5 with lt|ge
+  · interval_cases n <;> norm_num [vals] at *
+  · have h := cfn0 n ge hp
+    simp only [pow_succ] at h ⊢
+    linarith only [h]
 
 /-- a(n) = 10*(10^n - 10)/9 for n>2 and odd -/
 theorem closed1 (n : ℕ) (hn : 3 ≤ n) (hp : n % 2 = 1) : (a n : ℚ) = (((10 : ℚ) * (((10 : ℚ) ^ n) - (10 : ℚ))) / (9 : ℚ)) := by
-  rcases Nat.lt_or_ge n 5 with hlt | hge
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5] at *
-  · linear_combination (1 / ((10 : ℚ) - 1)) * cfn1 n (by omega) (by omega)
+  rcases Nat.lt_or_ge n 5 with lt|ge
+  · interval_cases n <;> norm_num [vals] at *
+  · have h := cfn1 n ge hp
+    simp only [pow_succ] at h ⊢
+    linarith only [h]
 
 /-- a(n) = 101*a(n-2) - 100*a(n-4) for n>6 -/
 theorem recurrence2 (n : ℕ) (hn : 7 ≤ n) : (a n : ℤ) = (((101 : ℤ) * (a (n - 2) : ℤ)) - ((100 : ℤ) * (a (n - 4) : ℤ))) := by
-  rcases Nat.lt_or_ge n 9 with hlt | hge
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9] at *
-  · qify
-    obtain ⟨q, rfl⟩ : ∃ q, n = q + 4 := ⟨n - 4, by omega⟩
-    simp only [Nat.add_sub_cancel, Nat.reduceSubDiff]
-    rcases Nat.mod_two_eq_zero_or_one q with h | h
-    · linear_combination (1 / ((10 : ℚ) - 1)) * cfn0 (q + 4) (by omega) (by omega) + (-((101 : ℚ)) / ((10 : ℚ) - 1)) * cfn0 (q + 2) (by omega) (by omega) + (-((-100 : ℚ)) / ((10 : ℚ) - 1)) * cfn0 q (by omega) (by omega)
-    · linear_combination (1 / ((10 : ℚ) - 1)) * cfn1 (q + 4) (by omega) (by omega) + (-((101 : ℚ)) / ((10 : ℚ) - 1)) * cfn1 (q + 2) (by omega) (by omega) + (-((-100 : ℚ)) / ((10 : ℚ) - 1)) * cfn1 q (by omega) (by omega)
-
-lemma gfrec3 (n : ℕ) (hn : 7 ≤ n) : (a n : ℚ) = ((101 : ℚ)) * (a (n - 2) : ℚ) + ((-100 : ℚ)) * (a (n - 4) : ℚ) := by
-  rcases Nat.lt_or_ge n 9 with hlt | hge
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9] at *
-  · rcases Nat.mod_two_eq_zero_or_one n with hpar | hpar
-    · obtain ⟨q, rfl⟩ : ∃ q, n = 10 + 2 * q := ⟨(n - 10) / 2, by omega⟩
-      have c0 := cfn0 (10 + 2 * q) (by omega) (by omega)
-      rw [show 10 + 2 * q - 2 = 8 + 2 * q by omega]
-      have c2 := cfn0 (8 + 2 * q) (by omega) (by omega)
-      rw [show 10 + 2 * q - 4 = 6 + 2 * q by omega]
-      have c4 := cfn0 (6 + 2 * q) (by omega) (by omega)
-      simp only [pow_add, pow_mul, neg_one_sq, one_pow, mul_one, one_mul] at c0 c2 c4 ⊢
-      push_cast at c0 c2 c4 ⊢
-      linear_combination (1 / ((10 : ℚ) - 1)) * c0 + (-((101 : ℚ)) / ((10 : ℚ) - 1)) * c2 + (-((-100 : ℚ)) / ((10 : ℚ) - 1)) * c4
-    · obtain ⟨q, rfl⟩ : ∃ q, n = 9 + 2 * q := ⟨(n - 9) / 2, by omega⟩
-      have c0 := cfn1 (9 + 2 * q) (by omega) (by omega)
-      rw [show 9 + 2 * q - 2 = 7 + 2 * q by omega]
-      have c2 := cfn1 (7 + 2 * q) (by omega) (by omega)
-      rw [show 9 + 2 * q - 4 = 5 + 2 * q by omega]
-      have c4 := cfn1 (5 + 2 * q) (by omega) (by omega)
-      simp only [pow_add, pow_mul, neg_one_sq, one_pow, mul_one, one_mul] at c0 c2 c4 ⊢
-      push_cast at c0 c2 c4 ⊢
-      linear_combination (1 / ((10 : ℚ) - 1)) * c0 + (-((101 : ℚ)) / ((10 : ℚ) - 1)) * c2 + (-((-100 : ℚ)) / ((10 : ℚ) - 1)) * c4
+  rcases Nat.lt_or_ge n 9 with h | h
+  · interval_cases n <;> norm_num [vals]
+  · obtain ⟨m,rfl⟩ : ∃ m, n = m + 4 := ⟨n-4,by omega⟩
+    qify
+    simp only [Nat.add_sub_cancel,Nat.reduceSubDiff]
+    rcases Nat.mod_two_eq_zero_or_one m with hpar | hpar
+    · have h0 := cfn0 m (by omega) (by omega)
+      have h2 := cfn0 (m+2) (by omega) (by omega)
+      have h4 := cfn0 (m+4) (by omega) (by omega)
+      simp only [pow_add] at h0 h2 h4
+      linarith only [h0,h2,h4]
+    · have h0 := cfn1 m (by omega) (by omega)
+      have h2 := cfn1 (m+2) (by omega) (by omega)
+      have h4 := cfn1 (m+4) (by omega) (by omega)
+      simp only [pow_add] at h0 h2 h4
+      linarith only [h0,h2,h4]
 
 open PowerSeries in
 /-- G.f.: (1 + 10*x - 91*x^2 + 90*x^3 - 799*x^4 + 1000*x^5 - 10100*x^6) / ((1 - x)*(1 + x)*(1 - 10*x)*(1 + 10*x)) -/
 theorem gf3 : PowerSeries.mk (fun n => (a n : ℚ)) = ((1 + 10*X - 91*X ^ 2 + 90*X ^ 3 - 799*X ^ 4 + 1000*X ^ 5 - 10100*X ^ 6)) * (((1 - X)*(1 + X)*(1 - 10*X)*(1 + 10*X)))⁻¹ := by
-  rw [eq_mul_inv_iff_mul_eq (by simp), show (((1 - X)*(1 + X)*(1 - 10*X)*(1 + 10*X)) : ℚ⟦X⟧) = 1 - 101 * X ^ 2 + 100 * X ^ 4 by ring]
-  ext n
-  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
-    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_C, coeff_one, coeff_mk]
-  rcases Nat.lt_or_ge n 7 with hn | hn
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-    have hr := gfrec3 _ hn
-    simp at hr ⊢
-    linear_combination hr
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((((1 - X)*(1 + X)*(1 - 10*X)*(1 + 10*X))) : ℚ⟦X⟧) = 1-101*X^2+100*X^4 by ring]
+  ext (_|_|_|_|_|_|_|m) <;>
+    simp [vals,mul_add,mul_sub,← mul_assoc,coeff_mul_X_pow',coeff_one,← map_ofNat C] <;> norm_num
+  have hr := recurrence2 (m+7) (by omega)
+  qify at hr
+  simp [Nat.add_assoc] at hr ⊢
+  linarith only [hr]
 
-open PowerSeries in
-/-! ## The statement's definitions and the bridge -/
 
-open PowerSeries
+end OMA.S_oeis_a279959
 
-/-- The site's problem, as stated in `main`. -/
-theorem conj : type_of% @main := by
-  rw [show A = PowerSeries.mk (fun n => (a n : ℚ)) from rfl]
+open OMA.S_oeis_a279959 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a279959.main := by
   exact ⟨fun n hn hp => (closed0 n (by omega) (Nat.even_iff.mp hp)).trans (by ring),
     fun n hn hp => (closed1 n (by omega) (Nat.odd_iff.mp hp)).trans (by ring),
     fun n hn => (recurrence2 n (by omega)).trans (by ring),
     gf3⟩
-
-end OMA.S_oeis_a279959
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a279959.main :=
-  OMA.S_oeis_a279959.conj

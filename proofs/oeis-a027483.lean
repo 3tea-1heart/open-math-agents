@@ -16,8 +16,6 @@ namespace A027
 
 open OMA.S_oeis_a027483
 
-noncomputable abbrev c : ℚ →+* PowerSeries ℚ := C
-
 theorem az (i k : ℕ) (h : i < k) : A i k = 0 := by
   show (Nat.stirlingFirst i k : ℚ) / (i.factorial : ℚ) = 0
   rw [Nat.stirlingFirst_eq_zero_of_lt h, Nat.cast_zero, zero_div]
@@ -27,21 +25,6 @@ theorem s3 (m : ℕ) (g : ℕ → ℚ) (hg : ∀ l, l ≤ m → g l = 0) :
   rw [Finset.sum_Icc_succ_top (by omega), Finset.sum_Icc_succ_top (by omega),
     Finset.sum_Icc_succ_top (by omega),
     Finset.sum_eq_zero (fun l hl => hg l (Finset.mem_Icc.mp hl).2)]
-  ring
-
-theorem ds (m : ℕ) (f : ℕ → ℕ → ℚ) (hz : ∀ k l, l ≤ m ∨ k < l → f k l = 0) :
-    ∑ k ∈ Finset.Icc 1 (m + 3), ∑ l ∈ Finset.Icc 1 (m + 3), f k l =
-      f (m + 1) (m + 1) + f (m + 2) (m + 1) + f (m + 2) (m + 2) + f (m + 3) (m + 1) +
-        f (m + 3) (m + 2) + f (m + 3) (m + 3) := by
-  have hrow : ∀ k, ∑ l ∈ Finset.Icc 1 (m + 3), f k l = f k (m + 1) + f k (m + 2) + f k (m + 3) :=
-    fun k => s3 m (f k) (fun l hl => hz k l (.inl hl))
-  have hcol : ∀ k, k ≤ m → ∑ l ∈ Finset.Icc 1 (m + 3), f k l = 0 := by
-    intro k hk
-    rw [hrow k, hz k (m + 1) (.inr (by omega)), hz k (m + 2) (.inr (by omega)),
-      hz k (m + 3) (.inr (by omega)), add_zero, add_zero]
-  rw [s3 m (fun k => ∑ l ∈ Finset.Icc 1 (m + 3), f k l) hcol, hrow (m + 1), hrow (m + 2),
-    hrow (m + 3), hz (m + 1) (m + 2) (.inr (by omega)), hz (m + 1) (m + 3) (.inr (by omega)),
-    hz (m + 2) (m + 3) (.inr (by omega))]
   ring
 
 theorem s1 (n : ℕ) : (Nat.stirlingFirst (n + 1) n : ℚ) = ((n : ℚ) + 1) * (n : ℚ) / 2 := by
@@ -69,14 +52,16 @@ def P (m : ℕ) : ℚ :=
       (((m : ℚ) + 3) + ((m : ℚ) + 3) ^ 2 + ((m : ℚ) + 3) ^ 2 * ((m : ℚ) + 2))
 
 theorem ac (m : ℕ) : a (m + 3) = P m := by
-  have hz : ∀ k l, l ≤ m ∨ k < l → A (m + 3) k * A k l * A l (m + 1) = 0 := by
-    intro k l h
-    rcases h with h | h
-    · simp [az l (m + 1) (by omega)]
+  unfold a T
+  simp only [Nat.reduceSubDiff]
+  rw [s3 m _ (by
+    intro k hk
+    refine Finset.sum_eq_zero fun l _ => ?_
+    by_cases h : k < l
     · simp [az k l h]
-  show ((m + 3).factorial : ℚ) ^ 3 * ∑ k ∈ Finset.Icc 1 (m + 3), ∑ l ∈ Finset.Icc 1 (m + 3),
-    A (m + 3) k * A k l * A l (m + 3 - 2) = P m
-  rw [show m + 3 - 2 = m + 1 by omega, ds m (fun k l => A (m + 3) k * A k l * A l (m + 1)) hz]
+    · simp [az l (m+1) (by omega)])]
+  simp (disch := (intro l hl; simp [az l (m+1) (by omega)])) only [s3 m]
+  simp (disch := omega) only [az, mul_zero, zero_mul, add_zero]
   unfold A P
   rw [s1 (m + 1), s1 (m + 2), s2 (m + 1)]
   simp only [Nat.stirlingFirst_self, Nat.factorial_succ]
@@ -94,38 +79,13 @@ theorem pr (k : ℕ) : P (k + 9) - 9 * P (k + 8) + 36 * P (k + 7) - 84 * P (k + 
 theorem gf2 : mk P * (1 - X) ^ 9 =
     (176 : PowerSeries ℚ) + 1367 * X + 2312 * X ^ 2 +
       1072 * X ^ 3 + 112 * X ^ 4 + X ^ 5 := by
-  have e : mk P * (1 - X) ^ 9 =
-      mk P
-        - c 9 * (mk P * X ^ 1)
-        + c 36 * (mk P * X ^ 2)
-        - c 84 * (mk P * X ^ 3)
-        + c 126 * (mk P * X ^ 4)
-        - c 126 * (mk P * X ^ 5)
-        + c 84 * (mk P * X ^ 6)
-        - c 36 * (mk P * X ^ 7)
-        + c 9 * (mk P * X ^ 8)
-        - mk P * X ^ 9 := by
-    simp only [map_ofNat]
-    ring
-  have e2 : (176 : PowerSeries ℚ) + 1367 * X + 2312 * X ^ 2 +
-      1072 * X ^ 3 + 112 * X ^ 4 + X ^ 5 =
-      c 176
-        + c 1367 * X ^ 1
-        + c 2312 * X ^ 2
-        + c 1072 * X ^ 3
-        + c 112 * X ^ 4
-        + X ^ 5 := by
-    simp only [map_ofNat]
-    ring
-  rw [e, e2]
-  ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
-    coeff_mk, coeff_C, coeff_X_pow]
-  rcases Nat.lt_or_ge n 9 with hn | hn
-  · interval_cases n <;> norm_num [P]
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 9 ≤ n)
-    simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub]
-    linear_combination pr k
+  rw [show ((1-X)^9 : PowerSeries ℚ) = 1-9*X+36*X^2-84*X^3+126*X^4-126*X^5+
+    84*X^6-36*X^7+9*X^8-X^9 by ring]
+  ext (_|_|_|_|_|_|_|_|_|m) <;>
+    simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_X, coeff_C,
+      ← map_ofNat (C : ℚ →+* _)]
+  all_goals try (norm_num [P]; done)
+  linear_combination pr m
 
 end A027
 

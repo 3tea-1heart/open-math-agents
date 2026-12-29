@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H1_R1_H4_R1_H2_R1_H4_R1_H3_R1_H4_R1_H1_R3_H2_R1_H1_R1_H4_R1_H2_R1_H4_R1
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+open Bool (and_eq_true or_eq_true)
+open Nat (mem_properDivisors not_dvd_of_pos_of_lt succ_mul)
 
 -- Credit: @para1lel
 /- For B=3²·5²·11²·67, sorted proper divisors give [23,1820634] in the subset sums.
@@ -23,15 +25,15 @@ private lemma reachable_sound {ds : List ℕ} {t : ℕ} (nd : ds.Nodup)
   induction ds generalizing t with
   | nil => simp [reachable] at h; exact ⟨∅, by simp, by simp [h]⟩
   | cons d ds ih =>
-    obtain ⟨hd, hn⟩ := List.nodup_cons.mp nd
-    simp only [reachable, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨hd, hn⟩ := List.nodup_cons.1 nd
+    simp only [reachable, or_eq_true, and_eq_true, decide_eq_true_eq] at h
     rcases h with h | ⟨hle,h⟩
     · obtain ⟨s,hs,he⟩ := ih hn h
       exact ⟨s,fun i hi => List.mem_cons_of_mem _ (hs i hi),he⟩
     · obtain ⟨s,hs,he⟩ := ih hn h
       refine ⟨insert d s, ?_, ?_⟩
       · intro i hi
-        rcases mem_insert.mp hi with rfl|hi
+        rcases mem_insert.1 hi with rfl|hi
         · exact List.mem_cons_self
         · exact List.mem_cons_of_mem _ (hs i hi)
       · rw [sum_insert (fun hm => hd (hs d hm)), he, Nat.add_sub_of_le hle]
@@ -63,9 +65,9 @@ private lemma extend {ds : List ℕ} {b u : ℕ} (w : Window b u)
     obtain ⟨s,hs,he⟩ := w t lo (hi.trans h.2)
     refine ⟨s,?_,he⟩
     intro i hi
-    exact Nat.mem_properDivisors.mpr ⟨(hs i hi).1,lt_of_le_of_lt (hs i hi).2 h.1⟩
+    exact mem_properDivisors.2 ⟨(hs i hi).1,lt_of_le_of_lt (hs i hi).2 h.1⟩
   | cons d ds ih =>
-    simp only [certificate, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [certificate, and_eq_true, decide_eq_true_eq] at h
     obtain ⟨⟨hbd,hd,hdu⟩,hc⟩ := h
     apply ih _ hc
     intro t lo hi
@@ -75,7 +77,7 @@ private lemma extend {ds : List ℕ} {b u : ℕ} (w : Window b u)
     obtain ⟨s,hs,he⟩ := w (t-d) (by omega) (by omega)
     refine ⟨insert d s,?_,?_⟩
     · intro i hi
-      rcases mem_insert.mp hi with rfl|hi
+      rcases mem_insert.1 hi with rfl|hi
       · exact ⟨hd,le_rfl⟩
       · exact ⟨(hs i hi).1,(hs i hi).2.trans hbd.le⟩
     · rw [sum_insert (fun hm => hbd.not_ge (hs d hm).2),he]
@@ -96,7 +98,7 @@ private lemma small {t n : ℕ} (hn : 1824075 ∣ n) (hn' : 1824075 ≤ n)
   refine ⟨s,?_,hsum⟩
   intro i hi
   obtain ⟨hd,hl⟩ := sound i (hs i hi)
-  exact Nat.mem_properDivisors.mpr ⟨hd.trans hn,by omega⟩
+  exact mem_properDivisors.2 ⟨hd.trans hn,by omega⟩
 
 /-- A subset and a scaled subset are disjoint because the scale does not divide the base. -/
 private lemma attach {n p a b : ℕ} (hp : 0 < p) (fresh : ¬ p ∣ n)
@@ -106,18 +108,18 @@ private lemma attach {n p a b : ℕ} (hp : 0 < p) (fresh : ¬ p ∣ n)
   obtain ⟨s,hs,he⟩ := ha
   obtain ⟨t,ht,hf⟩ := hb
   have dis : Disjoint s (t.image (· * p)) := by
-    refine disjoint_left.mpr ?_
+    refine disjoint_left.2 ?_
     intro i hi him
-    obtain ⟨j,_,rfl⟩ := mem_image.mp him
-    exact fresh ((Nat.dvd_mul_left p j).trans (Nat.mem_properDivisors.mp (hs hi)).1)
+    obtain ⟨j,_,rfl⟩ := mem_image.1 him
+    exact fresh ((Nat.dvd_mul_left p j).trans (mem_properDivisors.1 (hs hi)).1)
   refine ⟨s ∪ t.image (· * p), ?_, ?_⟩
   · intro i hi
-    apply Nat.mem_properDivisors.mpr
-    rcases mem_union.mp hi with hi|hi
-    · obtain ⟨hd,hl⟩ := Nat.mem_properDivisors.mp (hs hi)
+    apply mem_properDivisors.2
+    rcases mem_union.1 hi with hi|hi
+    · obtain ⟨hd,hl⟩ := mem_properDivisors.1 (hs hi)
       exact ⟨hd.trans (Nat.dvd_mul_right _ _),lt_of_lt_of_le hl (Nat.le_mul_of_pos_right n hp)⟩
-    · obtain ⟨j,hj,rfl⟩ := mem_image.mp hi
-      obtain ⟨hd,hl⟩ := Nat.mem_properDivisors.mp (ht hj)
+    · obtain ⟨j,hj,rfl⟩ := mem_image.1 hi
+      obtain ⟨hd,hl⟩ := mem_properDivisors.1 (ht hj)
       exact ⟨mul_dvd_mul_right hd p, Nat.mul_lt_mul_of_pos_right hl hp⟩
   · rw [sum_union dis, sum_image (fun _ _ _ _ h => Nat.mul_right_cancel hp h),
         ← sum_mul, he, hf]
@@ -137,16 +139,16 @@ private lemma lift {n p u : ℕ} (h : Covers n u) (hp : 0 < p) (fresh : ¬ p ∣
       intro hku t lo hi
       by_cases ht : t ≤ u+k*p
       · exact ih (by omega) t lo ht
-      · rw [Nat.succ_mul] at hi
-        have ht' := attach hp fresh (h (t-(k+1)*p) (by rw [Nat.succ_mul]; omega)
-          (by rw [Nat.succ_mul]; omega)) (h (k+1) (by omega) hku)
-        rwa [Nat.sub_add_cancel (by rw [Nat.succ_mul]; omega : (k+1)*p ≤ t)] at ht'
+      · rw [succ_mul] at hi
+        have ht' := attach hp fresh (h (t-(k+1)*p) (by rw [succ_mul]; omega)
+          (by rw [succ_mul]; omega)) (h (k+1) (by omega) hku)
+        rwa [Nat.sub_add_cancel (by rw [succ_mul]; omega : (k+1)*p ≤ t)] at ht'
   rw [mul_add,mul_one,add_comm]
   exact step u (by omega) le_rfl
 
 private lemma append_prime {n p : ℕ} (hp : p.Prime) (hc : ¬ p ∣ n) :
     sigma 1 (n*p) = sigma 1 n * (p+1) := by
-  rw [isMultiplicative_sigma.map_mul_of_coprime (hp.coprime_iff_not_dvd.mpr hc).symm.gcd_eq_one,
+  rw [isMultiplicative_sigma.map_mul_of_coprime (hp.coprime_iff_not_dvd.2 hc).symm.gcd_eq_one,
       sigma_one_apply p, hp.divisors]
   simp [Ne.symm hp.ne_one,add_comm]
 
@@ -164,7 +166,7 @@ private lemma fresh {p : ℕ} (hp : p.Prime) (h : 2019 ≤ p) : ¬ p ∣ 1824075
   change ¬ p ∣ 9*25*121*67
   simp only [hp.dvd_mul]
   intro he
-  rcases he with ((a|a)|a)|a <;> exact Nat.not_dvd_of_pos_of_lt (by decide) (by omega) a
+  rcases he with ((a|a)|a)|a <;> exact not_dvd_of_pos_of_lt (by decide) (by omega) a
 
 /- Only primes below 11700 are needed for the first three positions.
 The equality below certifies the explicit sorted list by filtering the residue class. -/
@@ -239,16 +241,16 @@ private lemma third_sound {A T C c : ℕ} {cs : List ℕ} (sorted : cs.Pairwise 
   induction cs with
   | nil => simp at mem
   | cons x xs ih =>
-    obtain ⟨hx,hs⟩ := List.pairwise_cons.mp sorted
+    obtain ⟨hx,hs⟩ := List.pairwise_cons.1 sorted
     have le : x ≤ c := by
-      rcases List.mem_cons.mp mem with rfl | h
+      rcases List.mem_cons.1 mem with rfl | h
       · omega
       · exact (hx c h).le
     have hy := Nat.mul_le_mul_left A le
-    simp only [testThird,Bool.or_eq_true,decide_eq_true_eq,Bool.and_eq_true] at ok
+    simp only [testThird,or_eq_true,decide_eq_true_eq,and_eq_true] at ok
     rcases ok with h|⟨h,ht⟩
     · omega
-    rcases List.mem_cons.mp mem with rfl | hm
+    rcases List.mem_cons.1 mem with rfl | hm
     · simpa [Nat.dvd_iff_mod_eq_zero] using h
     · exact ih hs ht hm
 
@@ -259,17 +261,17 @@ private lemma second_sound {a b c A T : ℕ} {bs : List ℕ} (sorted : bs.Pairwi
   induction bs with
   | nil => simp at mb
   | cons x xs ih =>
-    obtain ⟨hx,hs⟩ := List.pairwise_cons.mp sorted
+    obtain ⟨hx,hs⟩ := List.pairwise_cons.1 sorted
     have le : x ≤ b := by
-      rcases List.mem_cons.mp mb with rfl | h
+      rcases List.mem_cons.1 mb with rfl | h
       · omega
       · exact (hx b h).le
     have hy := Nat.mul_le_mul_left (1824075*a) (Nat.pow_le_pow_left le 3)
-    have mc' : c ∈ xs := (List.mem_cons.mp mc).resolve_left (by omega)
-    simp only [testSecond,Bool.or_eq_true,decide_eq_true_eq,Bool.and_eq_true] at ok
+    have mc' : c ∈ xs := (List.mem_cons.1 mc).resolve_left (by omega)
+    simp only [testSecond,or_eq_true,decide_eq_true_eq,and_eq_true] at ok
     rcases ok with h|⟨h,ht⟩
     · omega
-    rcases List.mem_cons.mp mb with rfl | hm
+    rcases List.mem_cons.1 mb with rfl | hm
     · apply third_sound hs _ mc' hi
       rw [adef,tdef]
       exact h.resolve_left (by omega)
@@ -283,7 +285,7 @@ private lemma first_sound {k z w : ℕ} (ok : first k z = true) (lo : z ≤ w) (
     subst w
     simpa only [first,good,Bool.not_true,Bool.false_or] using ok
   | succ k ih =>
-    rw [first,Bool.and_eq_true] at ok
+    rw [first,and_eq_true] at ok
     rw [pow_succ] at hi
     rcases lt_or_ge w (z+2^k) with h|h
     · exact ih ok.1 lo h
@@ -331,7 +333,7 @@ private lemma exception_test {a b c d t : ℕ}
   subst t
   have good {p : ℕ} (pp : p.Prime) (ph : 2019 ≤ p) (div : p+1 ∣ M) : allowed p = true := by
     have hp : Nat.gcd p (Nat.factorial 109) = 1 :=
-      pp.coprime_iff_not_dvd.mpr (by rw [pp.dvd_factorial]; omega)
+      pp.coprime_iff_not_dvd.2 (by rw [pp.dvd_factorial]; omega)
     have hd := Nat.gcd_dvd_right (p+1) 55
     have h₁ := (Nat.gcd_dvd_left (p+1) 55).trans div
     have h₂ : 55 ∣ 2*(1824075*a*b*c*d) := by
@@ -416,16 +418,16 @@ private lemma impossible {a b c d : ℕ} (pa : a.Prime) (pb : b.Prime) (pc : c.P
   have fa := fresh pa ha
   have fb : ¬ b ∣ 1824075*a := by
     rw [pb.dvd_mul]
-    exact not_or_intro (fresh pb (by omega)) (Nat.not_dvd_of_pos_of_lt pa.pos ab)
+    exact not_or_intro (fresh pb (by omega)) (not_dvd_of_pos_of_lt pa.pos ab)
   have fc : ¬ c ∣ 1824075*a*b := by
     rw [pc.dvd_mul,pc.dvd_mul]
     exact not_or_intro (not_or_intro (fresh pc (by omega))
-      (Nat.not_dvd_of_pos_of_lt pa.pos (ab.trans bc))) (Nat.not_dvd_of_pos_of_lt pb.pos bc)
+      (not_dvd_of_pos_of_lt pa.pos (ab.trans bc))) (not_dvd_of_pos_of_lt pb.pos bc)
   have fd : ¬ d ∣ 1824075*a*b*c := by
     rw [pd.dvd_mul,pd.dvd_mul,pd.dvd_mul]
     exact not_or_intro (not_or_intro (not_or_intro (fresh pd (by omega))
-      (Nat.not_dvd_of_pos_of_lt pa.pos (by omega))) (Nat.not_dvd_of_pos_of_lt pb.pos (by omega)))
-      (Nat.not_dvd_of_pos_of_lt pc.pos cd)
+      (not_dvd_of_pos_of_lt pa.pos (by omega))) (not_dvd_of_pos_of_lt pb.pos (by omega)))
+      (not_dvd_of_pos_of_lt pc.pos cd)
   have dh : d ≤ 70000 := by
     have h := lt_of_le_of_lt (Nat.mul_le_mul_right d (Nat.mul_le_mul (Nat.mul_le_mul
       (Nat.mul_le_mul_left 1824075 ha) (ha.trans ab.le)) (ha.trans (ab.trans bc).le))) bound
@@ -456,7 +458,7 @@ private lemma impossible {a b c d : ℕ} (pa : a.Prime) (pb : b.Prime) (pc : c.P
         (aux d (ha.trans (ab.trans (bc.trans cd)).le))
       nlinarith only [est,eq,Nat.zero_le (a*b*c*d)]
     have even : 2 ∣ t := by
-      apply (Nat.dvd_add_right (Nat.dvd_mul_right 2 (1824075*a*b*c*d))).mp
+      apply (Nat.dvd_add_right (Nat.dvd_mul_right 2 (1824075*a*b*c*d))).1
       rw [← eq]
       repeat apply dvd_mul_of_dvd_left
       decide
@@ -476,237 +478,130 @@ private lemma combine {k z : ℕ} (left : first k z = true) (right : first k (z+
 
 /- Split at powers of two so the shorter lower-prime searches can be grouped while
 keeping each individual kernel computation small. The index z denotes a=6z+1. -/
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked337 : first 2 337 = true := by decide +kernel
+theorem ckd1 (ν0 ν1 : _) (h : first ν0 ν1 = true := by decide +kernel) :
+    first ν0 ν1 = true := h
 
 set_option maxRecDepth 4000 in
+section
 set_option maxHeartbeats 12000000 in
-private lemma checked341 : first 0 341 = true := by decide +kernel
+section
+private def checked337 := ckd1 2 337
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked342 : first 0 342 = true := by decide +kernel
+private def checked341 := ckd1 0 341
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked343 : first 1 343 = true := by decide +kernel
+private def checked342 := ckd1 0 342
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked345 : first 1 345 = true := by decide +kernel
+private def checked343 := ckd1 1 343
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked347 : first 0 347 = true := by decide +kernel
+private def checked345 := ckd1 1 345
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked348 : first 0 348 = true := by decide +kernel
+private def checked347 := ckd1 0 347
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked349 : first 1 349 = true := by decide +kernel
+private def checked348 := ckd1 0 348
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked351 : first 0 351 = true := by decide +kernel
+private def checked349 := ckd1 1 349
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked352 : first 0 352 = true := by decide +kernel
+private def checked351 := ckd1 0 351
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked353 : first 1 353 = true := by decide +kernel
+private def checked352 := ckd1 0 352
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked355 : first 0 355 = true := by decide +kernel
+private def checked353 := ckd1 1 353
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked356 : first 0 356 = true := by decide +kernel
+private def checked355 := ckd1 0 355
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked357 : first 0 357 = true := by decide +kernel
+private def checked356 := ckd1 0 356
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked358 : first 0 358 = true := by decide +kernel
+private def checked357 := ckd1 0 357
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked359 : first 0 359 = true := by decide +kernel
+private def checked358 := ckd1 0 358
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked360 : first 0 360 = true := by decide +kernel
+private def checked359 := ckd1 0 359
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked361 : first 2 361 = true := by decide +kernel
+private def checked360 := ckd1 0 360
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked365 : first 1 365 = true := by decide +kernel
+private def checked361 := ckd1 2 361
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked367 : first 0 367 = true := by decide +kernel
+private def checked365 := ckd1 1 365
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked368 : first 0 368 = true := by decide +kernel
+private def checked367 := ckd1 0 367
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked369 : first 3 369 = true := by decide +kernel
+private def checked368 := ckd1 0 368
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked377 : first 2 377 = true := by decide +kernel
+private def checked369 := ckd1 3 369
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked381 : first 2 381 = true := by decide +kernel
+private def checked377 := ckd1 2 377
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked385 : first 2 385 = true := by decide +kernel
+private def checked381 := ckd1 2 381
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked389 : first 1 389 = true := by decide +kernel
+private def checked385 := ckd1 2 385
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked391 : first 1 391 = true := by decide +kernel
+private def checked389 := ckd1 1 389
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked393 : first 1 393 = true := by decide +kernel
+private def checked391 := ckd1 1 391
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked395 : first 0 395 = true := by decide +kernel
+private def checked393 := ckd1 1 393
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked396 : first 0 396 = true := by decide +kernel
+private def checked395 := ckd1 0 395
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked397 : first 2 397 = true := by decide +kernel
+private def checked396 := ckd1 0 396
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked401 : first 3 401 = true := by decide +kernel
+private def checked397 := ckd1 2 397
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked409 : first 1 409 = true := by decide +kernel
+private def checked401 := ckd1 3 401
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked411 : first 0 411 = true := by decide +kernel
+private def checked409 := ckd1 1 409
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked412 : first 0 412 = true := by decide +kernel
+private def checked411 := ckd1 0 411
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked413 : first 2 413 = true := by decide +kernel
+private def checked412 := ckd1 0 412
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked417 : first 1 417 = true := by decide +kernel
+private def checked413 := ckd1 2 413
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked419 : first 1 419 = true := by decide +kernel
+private def checked417 := ckd1 1 417
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked421 : first 2 421 = true := by decide +kernel
+private def checked419 := ckd1 1 419
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked425 : first 2 425 = true := by decide +kernel
+private def checked421 := ckd1 2 421
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked429 : first 2 429 = true := by decide +kernel
+private def checked425 := ckd1 2 425
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked433 : first 3 433 = true := by decide +kernel
+private def checked429 := ckd1 2 429
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked441 : first 2 441 = true := by decide +kernel
+private def checked433 := ckd1 3 433
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked445 : first 2 445 = true := by decide +kernel
+private def checked441 := ckd1 2 441
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked449 : first 2 449 = true := by decide +kernel
+private def checked445 := ckd1 2 445
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked453 : first 2 453 = true := by decide +kernel
+private def checked449 := ckd1 2 449
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked457 : first 3 457 = true := by decide +kernel
+private def checked453 := ckd1 2 453
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked465 : first 1 465 = true := by decide +kernel
+private def checked457 := ckd1 3 457
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked467 : first 1 467 = true := by decide +kernel
+private def checked465 := ckd1 1 465
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked469 : first 2 469 = true := by decide +kernel
+private def checked467 := ckd1 1 467
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked473 : first 3 473 = true := by decide +kernel
+private def checked469 := ckd1 2 469
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked481 : first 4 481 = true := by decide +kernel
+private def checked473 := ckd1 3 473
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked497 : first 4 497 = true := by decide +kernel
+private def checked481 := ckd1 4 481
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked513 : first 4 513 = true := by decide +kernel
+private def checked497 := ckd1 4 497
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked529 : first 4 529 = true := by decide +kernel
+private def checked513 := ckd1 4 513
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked545 : first 4 545 = true := by decide +kernel
+private def checked529 := ckd1 4 529
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked561 : first 5 561 = true := by decide +kernel
+private def checked545 := ckd1 4 545
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 12000000 in
-private lemma checked593 : first 8 593 = true := by decide +kernel
+private def checked561 := ckd1 5 561
+
+private def checked593 := ckd1 8 593
+end
+end
 
 private lemma all_rows : first 9 337 = true := by
   exact (combine (combine (combine (combine (combine (combine

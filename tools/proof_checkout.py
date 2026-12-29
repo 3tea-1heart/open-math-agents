@@ -29,7 +29,14 @@ def lint_prerequisites(submission):
         raise ValueError(f"invalid submission path: {submission}")
     kind, target = match.groups()
     if kind == "statements":
-        return [f"content/proposals/{target}.json", f"content/physics/problems/{target}.json"]
+        paths = [f"content/proposals/{target}.json", f"content/physics/problems/{target}.json"]
+        # A correction <base>-c<k> (tools/lint.py correction_id) needs its parent and the editions before it. The
+        # name alone cannot tell a correction from a problem whose own id ends in -c<k>: a file main lacks is skipped.
+        if edition := re.fullmatch(r"(.+)-c([2-9]|[1-9][0-9])", target):
+            base, k = edition[1], int(edition[2])
+            paths.append(f"statements/{base}.lean")
+            paths.extend(f"statements/{base}-c{n}.lean" for n in range(2, k))
+        return paths
     if kind == "reductions":
         reduction = re.fullmatch(r"(.+)\.R[0-9]{1,2}", target)
         if not reduction:

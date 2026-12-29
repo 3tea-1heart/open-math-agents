@@ -1,279 +1,175 @@
 import OMAStatements.S_mo_219106
-import Mathlib
 
 -- Credit: @longvvy
 open Matrix OMA.S_mo_219106
-open scoped Kronecker
 
 namespace OMA.WalshBoost
 
-private abbrev I2 := Fin 2
-private abbrev I4 := I2 × I2
-private abbrev I16 := I4 × I4
-private abbrev I256 := I16 × I16
+def H : Matrix (Fin 8 → Bool) (Fin 8 → Bool) ℝ :=
+  of fun i j => ∏ t, if i t && j t then -1 else 1
 
-private noncomputable def walsh2 : Matrix I2 I2 ℝ := !![1, 1; 1, -1]
+noncomputable def e : (Fin 8 → Bool) ≃ Fin 256 := Fintype.equivFinOfCardEq (by simp)
 
-private lemma walsh2_symm : walsh2ᵀ = walsh2 := by
+noncomputable def W : Matrix (Fin 256) (Fin 256) ℝ := (1 / 16 : ℝ) • H.submatrix e.symm e.symm
+
+lemma H_sq : H * H = (256 : ℝ) • 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;> rfl
+  have h : (H * H) i j = ∏ t : Fin 8, ∑ b : Bool,
+      (if i t && b then (-1 : ℝ) else 1) * (if b && j t then -1 else 1) := by
+    simp only [H, mul_apply, of_apply, ← Finset.prod_mul_distrib]
+    exact (Fintype.prod_sum fun t b =>
+      (if i t && b then (-1 : ℝ) else 1) * (if b && j t then -1 else 1)).symm
+  have ht (t : Fin 8) :
+      (∑ b : Bool, (if i t && b then (-1 : ℝ) else 1) * (if b && j t then -1 else 1)) =
+        if i t = j t then 2 else 0 := by
+    cases i t <;> cases j t <;> norm_num
+  rw [h, Finset.prod_congr rfl fun t _ => ht t, Matrix.smul_apply, one_apply, smul_eq_mul]
+  by_cases hij : i = j
+  · subst hij; simp; norm_num
+  · simp only [hij, ↓reduceIte, mul_zero]
+    have ⟨t, hne⟩ : ∃ t, i t ≠ j t := by
+      by_contra h; exact hij (funext fun t => by_contra fun hn => h ⟨t, hn⟩)
+    exact Finset.prod_eq_zero (Finset.mem_univ t) (by simp [hne])
 
-private lemma walsh2_sq : walsh2 * walsh2 = (2 : ℝ) • (1 : Matrix I2 I2 ℝ) := by
+lemma W_symm : Wᵀ = W := by
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    norm_num [walsh2, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply]
+  simp [W, H, and_comm]
 
-private lemma walsh2_abs (i j : I2) : |walsh2 i j| = 1 := by
-  fin_cases i <;> fin_cases j <;> norm_num [walsh2]
+lemma W_sq : W * W = 1 := by
+  simp only [W, smul_mul_assoc, mul_smul_comm, smul_smul,
+    submatrix_mul_equiv _ _ _ e.symm, H_sq]
+  ext i j
+  simp [one_apply]
+  split_ifs <;> norm_num
 
-private lemma tensor_symm {ι : Type} (A : Matrix ι ι ℝ) (h : Aᵀ = A) :
-    (A ⊗ₖ A)ᵀ = A ⊗ₖ A := by
-  change (kroneckerMap (· * ·) A A)ᵀ = _
-  rw [← kroneckerMap_transpose, h]
-
-private lemma tensor_sq {ι : Type} [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι ℝ) (a : ℝ) (h : A * A = a • (1 : Matrix ι ι ℝ)) :
-    (A ⊗ₖ A) * (A ⊗ₖ A) = (a * a) • (1 : Matrix (ι × ι) (ι × ι) ℝ) := by
-  rw [← mul_kronecker_mul, h, smul_kronecker, kronecker_smul, one_kronecker_one, smul_smul]
-
-private lemma tensor_abs {ι : Type} (A : Matrix ι ι ℝ) (h : ∀ i j, |A i j| = 1)
-    (i j : ι × ι) : |(A ⊗ₖ A) i j| = 1 := by
-  change |A i.1 j.1 * A i.2 j.2| = 1
-  rw [abs_mul, h, h, one_mul]
-
-private noncomputable def walsh4 : Matrix I4 I4 ℝ := walsh2 ⊗ₖ walsh2
-private noncomputable def walsh16 : Matrix I16 I16 ℝ := walsh4 ⊗ₖ walsh4
-private noncomputable def walsh256 : Matrix I256 I256 ℝ := walsh16 ⊗ₖ walsh16
-
-private lemma walsh256_symm : walsh256ᵀ = walsh256 :=
-  tensor_symm _ (tensor_symm _ (tensor_symm _ walsh2_symm))
-
-private lemma walsh256_sq : walsh256 * walsh256 = (256 : ℝ) • (1 : Matrix I256 I256 ℝ) := by
-  have h4 : walsh4 * walsh4 = (4 : ℝ) • (1 : Matrix I4 I4 ℝ) := by
-    simpa only [walsh4, show (2 : ℝ) * 2 = 4 by norm_num] using tensor_sq walsh2 2 walsh2_sq
-  have h16 : walsh16 * walsh16 = (16 : ℝ) • (1 : Matrix I16 I16 ℝ) := by
-    simpa only [walsh16, show (4 : ℝ) * 4 = 16 by norm_num] using tensor_sq walsh4 4 h4
-  simpa only [walsh256, show (16 : ℝ) * 16 = 256 by norm_num] using tensor_sq walsh16 16 h16
-
-private lemma walsh256_abs (i j : I256) : |walsh256 i j| = 1 :=
-  tensor_abs _ (tensor_abs _ (tensor_abs _ walsh2_abs)) i j
-
-private noncomputable def index : I256 ≃ Fin 256 :=
-  Fintype.equivFinOfCardEq (by norm_num [Fintype.card_prod])
-
-private noncomputable def walsh : Matrix (Fin 256) (Fin 256) ℝ :=
-  reindexAlgEquiv ℝ ℝ index ((1 / 16 : ℝ) • walsh256)
-
-private lemma walsh_sq : walsh * walsh = 1 := by
-  unfold walsh
-  rw [← map_mul, smul_mul_assoc, mul_smul_comm, walsh256_sq, smul_smul, smul_smul]
+lemma W_abs (i j : Fin 256) : |W i j| = 1 / 16 := by
+  simp only [W, Matrix.smul_apply, submatrix_apply, H, of_apply, smul_eq_mul, abs_mul,
+    Finset.abs_prod]
+  rw [Finset.prod_eq_one fun t _ => by cases e.symm i t <;> cases e.symm j t <;> norm_num]
   norm_num
 
-private lemma walsh_symm : walshᵀ = walsh := by
-  ext i j
-  change (1 / 16 : ℝ) * walsh256 (index.symm j) (index.symm i) =
-    (1 / 16 : ℝ) * walsh256 (index.symm i) (index.symm j)
-  exact congrArg ((1 / 16 : ℝ) * ·)
-    (congrFun (congrFun walsh256_symm (index.symm i)) (index.symm j))
+lemma sq_eq_dot (x : Fin 256 → ℝ) : ∑ i, x i ^ 2 = x ⬝ᵥ x := by
+  simp [dotProduct, pow_two]
 
-private lemma walsh_abs (i j : Fin 256) : |walsh i j| = 1 / 16 := by
-  change |(1 / 16 : ℝ) * walsh256 (index.symm i) (index.symm j)| = 1 / 16
-  rw [abs_mul, walsh256_abs, mul_one, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 16)]
+lemma W_iso (x : Fin 256 → ℝ) : (W *ᵥ x) ⬝ᵥ (W *ᵥ x) = x ⬝ᵥ x := by
+  rw [← dotProduct_transpose_mulVec, W_symm, mulVec_mulVec, W_sq, one_mulVec]
 
-private lemma abs_int_le_square (z : ℤ) : |(z : ℝ)| ≤ (z : ℝ) ^ 2 := by
-  by_cases zero : z = 0
-  · simp [zero]
-  have h : (1 : ℤ) ≤ |z| := by
-    rcases lt_or_gt_of_ne zero with hn | hp
-    · rw [abs_of_nonpos hn.le]
-      omega
-    · rw [abs_of_nonneg hp.le]
-      omega
-  have h' : (1 : ℝ) ≤ |(z : ℝ)| := by exact_mod_cast h
-  calc
-    |(z : ℝ)| ≤ |(z : ℝ)| ^ 2 := by
-      nlinarith [mul_nonneg (abs_nonneg (z : ℝ)) (sub_nonneg.mpr h')]
-    _ = (z : ℝ) ^ 2 := sq_abs _
+lemma cross_comm (u v : Fin 256 → ℝ) : v ⬝ᵥ (W *ᵥ u) = u ⬝ᵥ (W *ᵥ v) := by
+  simpa only [W_symm] using dotProduct_transpose_mulVec W v u
 
-private def squareSum {ι : Type} [Fintype ι] (x : ι → ℝ) : ℝ :=
-  ∑ i, x i ^ 2
-
-private lemma squareSum_dot {ι : Type} [Fintype ι] (x : ι → ℝ) :
-    squareSum x = x ⬝ᵥ x := by
-  simp [squareSum, dotProduct, pow_two]
-
-private lemma squareSum_nonneg {ι : Type} [Fintype ι] (x : ι → ℝ) :
-    0 ≤ squareSum x :=
-  Finset.sum_nonneg fun _ _ => sq_nonneg _
-
-private lemma walsh_isometry (x : Fin 256 → ℝ) : squareSum (walsh *ᵥ x) = squareSum x := by
-  rw [squareSum_dot, squareSum_dot]
-  rw [← Matrix.dotProduct_transpose_mulVec walsh x (walsh *ᵥ x), walsh_symm,
-    Matrix.mulVec_mulVec, walsh_sq, Matrix.one_mulVec]
-
-private lemma scaled_add_square {ι : Type} [Fintype ι] (c : ℝ) (x y : ι → ℝ) :
-    squareSum (c • x + y) =
-      c ^ 2 * squareSum x + 2 * c * (x ⬝ᵥ y) + squareSum y := by
-  simp only [squareSum_dot, add_dotProduct, dotProduct_add, smul_dotProduct, dotProduct_smul,
-    smul_eq_mul]
+lemma lin_sq (a b : ℝ) (x y : Fin 256 → ℝ) :
+    (a • x + b • y) ⬝ᵥ (a • x + b • y) =
+      a ^ 2 * (x ⬝ᵥ x) + 2 * a * b * (x ⬝ᵥ y) + b ^ 2 * (y ⬝ᵥ y) := by
+  simp only [add_dotProduct, dotProduct_add, smul_dotProduct, dotProduct_smul, smul_eq_mul]
   rw [dotProduct_comm y x]
   ring
 
-private lemma small_cross (x y : Fin 256 → ℤ) :
+lemma abs_int_le_sq (z : ℤ) : |(z : ℝ)| ≤ (z : ℝ) ^ 2 := by
+  by_cases h : z = 0
+  · simp [h]
+  · have h1 : (1 : ℝ) ≤ |(z : ℝ)| := by exact_mod_cast Int.one_le_abs h
+    nlinarith [sq_abs (z : ℝ)]
+
+lemma small_cross (x y : Fin 256 → ℤ) :
     let u : Fin 256 → ℝ := fun i => x i
     let v : Fin 256 → ℝ := fun i => y i
-    |u ⬝ᵥ (walsh *ᵥ v)| ≤ (1 / 16 : ℝ) * squareSum u * squareSum v := by
+    |u ⬝ᵥ (W *ᵥ v)| ≤ (1 / 16 : ℝ) * (u ⬝ᵥ u) * (v ⬝ᵥ v) := by
   intro u v
-  have coord (i : Fin 256) : |(walsh *ᵥ v) i| ≤ (1 / 16 : ℝ) * squareSum v := by
-    change |∑ j, walsh i j * v j| ≤ _
-    calc
-      _ ≤ ∑ j, |walsh i j * v j| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ j, (1 / 16 : ℝ) * (v j) ^ 2 := by
-        apply Finset.sum_le_sum
-        intro j _
-        rw [abs_mul, walsh_abs]
-        exact mul_le_mul_of_nonneg_left (abs_int_le_square (y j)) (by norm_num)
-      _ = _ := by rw [squareSum, Finset.mul_sum]
-  calc
-    _ ≤ ∑ i, |u i * (walsh *ᵥ v) i| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ i, (u i)^2 * ((1 / 16 : ℝ) * squareSum v) := by
-      apply Finset.sum_le_sum
-      intro i _
-      rw [abs_mul]
-      exact mul_le_mul (abs_int_le_square (x i)) (coord i) (abs_nonneg _)
-        (sq_nonneg _)
-    _ = _ := by unfold squareSum; rw [← Finset.sum_mul]; ring
+  have hc (i : Fin 256) : |(W *ᵥ v) i| ≤ (1 / 16 : ℝ) * (v ⬝ᵥ v) := by
+    rw [← sq_eq_dot, Finset.mul_sum]
+    calc |∑ j, W i j * v j|
+        ≤ ∑ j, |W i j * v j| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ j, (1 / 16 : ℝ) * v j ^ 2 := Finset.sum_le_sum fun j _ => by
+          rw [abs_mul, W_abs]
+          exact mul_le_mul_of_nonneg_left (abs_int_le_sq (y j)) (by norm_num)
+  calc |u ⬝ᵥ (W *ᵥ v)|
+      ≤ ∑ i, |u i * (W *ᵥ v) i| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i, u i ^ 2 * ((1 / 16 : ℝ) * (v ⬝ᵥ v)) :=
+        Finset.sum_le_sum fun i _ => by
+          rw [abs_mul]
+          exact mul_le_mul (abs_int_le_sq (x i)) (hc i) (abs_nonneg _) (sq_nonneg _)
+    _ = _ := by rw [← Finset.sum_mul, sq_eq_dot]; ring
 
-private noncomputable def boost (s : ℝ) : Matrix (Fin 256 ⊕ Fin 256) (Fin 256 ⊕ Fin 256) ℝ :=
-  fromBlocks (s • 1) walsh walsh (s • 1)
+noncomputable def boost : Matrix (Fin 256 ⊕ Fin 256) (Fin 256 ⊕ Fin 256) ℝ :=
+  fromBlocks ((5 / 4 : ℝ) • 1) ((3 / 4 : ℝ) • W) ((3 / 4 : ℝ) • W) ((5 / 4 : ℝ) • 1)
 
-private lemma boost_det (s : ℝ) (hs : s ^ 2 = 2) : (boost s).det = 1 := by
-  have hne : s ≠ 0 := by intro he; simp [he] at hs
-  have hsub : s - s⁻¹ = s⁻¹ := by
-    apply (mul_right_cancel₀ hne)
-    rw [sub_mul, inv_mul_cancel₀ hne, ← pow_two, hs]
-    norm_num
+lemma boost_det : boost.det = 1 := by
   let P : Matrix (Fin 256 ⊕ Fin 256) (Fin 256 ⊕ Fin 256) ℝ :=
-    fromBlocks 1 0 ((-s⁻¹) • walsh) 1
-  have hp : P.det = 1 := by simp [P]
-  have hneg : s * -s⁻¹ = -1 := by rw [mul_neg, mul_inv_cancel₀ hne]
-  have hdiag : -s⁻¹ + s = s⁻¹ := by linarith
-  have hmul : P * boost s = fromBlocks (s • 1) walsh 0 (s⁻¹ • 1) := by
+    fromBlocks 1 0 ((-3 / 5 : ℝ) • W) 1
+  have hmul : P * boost =
+      fromBlocks ((5 / 4 : ℝ) • 1) ((3 / 4 : ℝ) • W) 0 ((4 / 5 : ℝ) • 1) := by
     simp only [P, boost, fromBlocks_multiply, Matrix.one_mul, Matrix.zero_mul, add_zero,
-      smul_mul_assoc, mul_smul_comm, Matrix.mul_one, walsh_sq, smul_smul, smul_zero,
-      ← add_smul, hneg, hdiag, neg_one_smul, neg_add_cancel]
-  have hdet := congrArg Matrix.det hmul
-  rw [det_mul, hp, one_mul, det_fromBlocks_zero₂₁, det_smul, det_smul, det_one,
-    mul_one, mul_one, ← mul_pow, mul_inv_cancel₀ hne, one_pow] at hdet
-  exact hdet
+      smul_mul_assoc, mul_smul_comm, Matrix.mul_one, W_sq, smul_smul, smul_zero, ← add_smul]
+    norm_num
+  have h := congrArg Matrix.det hmul
+  simp only [det_mul, det_fromBlocks_zero₂₁, det_one, det_smul, mul_one,
+    P, ← mul_pow] at h
+  norm_num at h
+  exact h
 
-private lemma boost_vector (s : ℝ) (z : Fin 256 ⊕ Fin 256 → ℝ) :
-    boost s *ᵥ z =
-      Sum.elim (s • (z ∘ Sum.inl) + walsh *ᵥ (z ∘ Sum.inr))
-        (s • (z ∘ Sum.inr) + walsh *ᵥ (z ∘ Sum.inl)) := by
-  rw [boost, fromBlocks_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec, one_mulVec, one_mulVec,
-    add_comm (walsh *ᵥ (z ∘ Sum.inl))]
+lemma boost_vec (z : Fin 256 ⊕ Fin 256 → ℝ) :
+    boost *ᵥ z =
+      Sum.elim ((5 / 4 : ℝ) • (z ∘ Sum.inl) + (3 / 4 : ℝ) • (W *ᵥ (z ∘ Sum.inr)))
+        ((5 / 4 : ℝ) • (z ∘ Sum.inr) + (3 / 4 : ℝ) • (W *ᵥ (z ∘ Sum.inl))) := by
+  rw [boost, fromBlocks_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec,
+    Matrix.smul_mulVec, Matrix.smul_mulVec, one_mulVec, one_mulVec,
+    add_comm ((3 / 4 : ℝ) • (W *ᵥ (z ∘ Sum.inl)))]
 
-private lemma cross_comm (u v : Fin 256 → ℝ) :
-    v ⬝ᵥ (walsh *ᵥ u) = u ⬝ᵥ (walsh *ᵥ v) := by
-  simpa only [walsh_symm] using Matrix.dotProduct_transpose_mulVec walsh v u
-
-private lemma boost_split (s : ℝ) (hs : s ^ 2 = 2) (z : Fin 256 ⊕ Fin 256 → ℝ) :
-    splitForm (boost s *ᵥ z) = splitForm z := by
-  rw [boost_vector]
-  change squareSum (s • (z ∘ Sum.inl) + walsh *ᵥ (z ∘ Sum.inr)) -
-    squareSum (s • (z ∘ Sum.inr) + walsh *ᵥ (z ∘ Sum.inl)) =
-      squareSum (z ∘ Sum.inl) - squareSum (z ∘ Sum.inr)
-  rw [scaled_add_square, scaled_add_square, walsh_isometry, walsh_isometry, cross_comm
-    (z ∘ Sum.inl) (z ∘ Sum.inr), hs]
+lemma boost_split (z : Fin 256 ⊕ Fin 256 → ℝ) : splitForm (boost *ᵥ z) = splitForm z := by
+  simp only [splitForm, boost_vec, Sum.elim_inl, Sum.elim_inr, sq_eq_dot, lin_sq, W_iso,
+    Function.comp_def]
+  rw [cross_comm (fun i => z (Sum.inl i)) (fun i => z (Sum.inr i))]
   ring
 
-private lemma large_integer_null (s : ℝ) (hs : s ^ 2 = 2) (hspos : 0 < s)
-    (hslt : s < 17 / 12) (z : Fin 256 ⊕ Fin 256 → ℤ) (hz : z ≠ 0)
+lemma large_integer_null (z : Fin 256 ⊕ Fin 256 → ℤ) (hz : z ≠ 0)
     (hnull : splitForm (fun i => (z i : ℝ)) = 0) :
-    4 < ∑ i, (Matrix.mulVec (boost s) (fun j => (z j : ℝ)) i) ^ 2 := by
+    4 < ∑ i, ((boost *ᵥ fun j => (z j : ℝ)) i) ^ 2 := by
   let x : Fin 256 → ℤ := z ∘ Sum.inl
   let y : Fin 256 → ℤ := z ∘ Sum.inr
   let u : Fin 256 → ℝ := fun i => x i
   let v : Fin 256 → ℝ := fun i => y i
   let m : ℤ := ∑ i, x i ^ 2
-  have hmu : squareSum u = (m : ℝ) := by push_cast [u, squareSum, m]; rfl
-  have hmv : squareSum v = (m : ℝ) := by
-    change squareSum u - squareSum v = 0 at hnull
-    linarith
+  have hmu : u ⬝ᵥ u = m := by rw [← sq_eq_dot]; push_cast [u, m]; rfl
+  have hmv : v ⬝ᵥ v = m := by
+    simp only [splitForm, sq_eq_dot] at hnull
+    change u ⬝ᵥ u - v ⬝ᵥ v = 0 at hnull
+    linarith [hnull, hmu]
   have hmpos : 0 < m := by
-    have hm0 : (0 : ℝ) ≤ (m : ℝ) := hmu ▸ squareSum_nonneg u
     by_contra! h
-    have hm : (m : ℝ) = 0 := le_antisymm (by exact_mod_cast h) hm0
-    have hu : u = 0 := by
-      rw [squareSum_dot, hm, dotProduct_self_eq_zero] at hmu
-      exact hmu
-    have hv : v = 0 := by
-      rw [squareSum_dot, hm, dotProduct_self_eq_zero] at hmv
-      exact hmv
-    apply hz
-    funext i
-    cases i with
-    | inl i =>
-      have hi := congrFun hu i
-      change (z (Sum.inl i) : ℝ) = 0 at hi
-      exact_mod_cast hi
-    | inr i =>
-      have hi := congrFun hv i
-      change (z (Sum.inr i) : ℝ) = 0 at hi
-      exact_mod_cast hi
-  let cross : ℝ := u ⬝ᵥ (walsh *ᵥ v)
-  have htotal :
-      (∑ i, (Matrix.mulVec (boost s) (fun j => (z j : ℝ)) i) ^ 2) =
-        6 * (m : ℝ) + 4 * s * cross := by
-    rw [boost_vector, Fintype.sum_sum_type]
-    change squareSum (s • u + walsh *ᵥ v) + squareSum (s • v + walsh *ᵥ u) = _
-    rw [scaled_add_square, scaled_add_square, walsh_isometry, walsh_isometry, cross_comm u v,
-      hmu, hmv, hs]
-    simp only [cross]
+    have hm0 : (m : ℝ) = 0 := le_antisymm (by exact_mod_cast h) (hmu ▸ dotProduct_self_star_nonneg u)
+    have hu := dotProduct_self_eq_zero.mp (hmu.trans hm0)
+    have hv := dotProduct_self_eq_zero.mp (hmv.trans hm0)
+    exact hz (funext fun i => by
+      cases i with
+      | inl i => exact Int.cast_eq_zero.mp (congrFun hu i)
+      | inr i => exact Int.cast_eq_zero.mp (congrFun hv i))
+  let c : ℝ := u ⬝ᵥ (W *ᵥ v)
+  have htot : (∑ i, ((boost *ᵥ fun j => (z j : ℝ)) i) ^ 2) = 17 / 4 * (m : ℝ) + 15 / 4 * c := by
+    rw [boost_vec, Fintype.sum_sum_type]
+    simp only [Sum.elim_inl, Sum.elim_inr, sq_eq_dot, lin_sq, W_iso]
+    change (5 / 4 : ℝ) ^ 2 * (u ⬝ᵥ u) + 2 * (5 / 4) * (3 / 4) * (u ⬝ᵥ (W *ᵥ v)) +
+        (3 / 4) ^ 2 * (v ⬝ᵥ v) +
+      ((5 / 4) ^ 2 * (v ⬝ᵥ v) + 2 * (5 / 4) * (3 / 4) * (v ⬝ᵥ (W *ᵥ u)) +
+        (3 / 4) ^ 2 * (u ⬝ᵥ u)) = _
+    rw [cross_comm u v, hmu, hmv]
     ring
-  have hmreal : (0 : ℝ) < m := by exact_mod_cast hmpos
-  rw [htotal]
-  by_cases big : 12 ≤ m
-  · have hcoarse : -(m : ℝ) ≤ cross := by
-      have h := squareSum_nonneg ((1 : ℝ) • u + walsh *ᵥ v)
-      rw [scaled_add_square, walsh_isometry, hmu, hmv] at h
-      change 0 ≤ (1 : ℝ)^2 * (m : ℝ) + 2 * 1 * cross + (m : ℝ) at h
-      linarith
-    have hm12 : (12 : ℝ) ≤ m := by exact_mod_cast big
-    have hslope : (1 / 3 : ℝ) < 6 - 4 * s := by linarith
-    calc
-      (4 : ℝ) ≤ (1 / 3 : ℝ) * (m : ℝ) := by linarith
-      _ < (6 - 4 * s) * (m : ℝ) := mul_lt_mul_of_pos_right hslope hmreal
-      _ ≤ _ := by nlinarith [mul_le_mul_of_nonneg_left hcoarse (show 0 ≤ s by positivity)]
-  · have hm11 : (m : ℝ) ≤ 11 := by exact_mod_cast show m ≤ 11 by omega
-    have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast show 1 ≤ m by omega
-    have hfine : -(1 / 16 : ℝ) * (m : ℝ) * (m : ℝ) ≤ cross := by
-      have h := small_cross x y
-      dsimp only at h
-      change |cross| ≤ (1 / 16 : ℝ) * squareSum u * squareSum v at h
-      rw [hmu, hmv] at h
-      linarith [(abs_le.mp h).1]
-    have hscaled := mul_le_mul_of_nonneg_left hfine (show 0 ≤ 4 * s by positivity)
-    by_cases one : m = 1
-    · norm_num [one] at hscaled ⊢
-      linarith
-    · have hm2 : (2 : ℝ) ≤ m := by exact_mod_cast show 2 ≤ m by omega
-      have hs_upper : s * (m : ℝ) ≤ (17 / 12 : ℝ) * 11 :=
-        mul_le_mul hslt.le hm11 hmreal.le (by norm_num)
-      have hfactor : (2 : ℝ) < 6 - s * (m : ℝ) / 4 := by linarith
-      calc
-        (4 : ℝ) ≤ 2 * (m : ℝ) := by linarith
-        _ < (6 - s * (m : ℝ) / 4) * (m : ℝ) := mul_lt_mul_of_pos_right hfactor hmreal
-        _ ≤ _ := by linarith only [hscaled]
+  rw [htot]
+  by_cases big : 9 ≤ m
+  · have hcs : 0 ≤ ((1 : ℝ) • u + (1 : ℝ) • (W *ᵥ v)) ⬝ᵥ ((1 : ℝ) • u + (1 : ℝ) • (W *ᵥ v)) :=
+      Finset.sum_nonneg fun _ _ => mul_self_nonneg _
+    rw [lin_sq, W_iso, hmu, hmv] at hcs
+    have hm9 : (9 : ℝ) ≤ m := by exact_mod_cast big
+    linarith
+  · have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hmpos
+    have hm8 : (m : ℝ) ≤ 8 := by exact_mod_cast (by omega : m ≤ 8)
+    have hf := small_cross x y
+    dsimp only at hf
+    rw [hmu, hmv] at hf
+    have hlow : -(1 / 16 : ℝ) * m * m ≤ c := by linarith [(abs_le.mp hf).1]
+    nlinarith [mul_nonneg (sub_nonneg.mpr hm1) (show (0 : ℝ) ≤ 256 - 15 * m by linarith)]
 
 end OMA.WalshBoost
 
-open OMA.WalshBoost in
-theorem OMA.solution : type_of% @OMA.S_mo_219106.main := by
-  let s := Real.sqrt 2
-  have hs : s ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hspos : 0 < s := Real.sqrt_pos.2 (by norm_num)
-  have hslt : s < 17 / 12 := by nlinarith
-  exact ⟨256, boost s, by decide, boost_det s hs, boost_split s hs,
-    large_integer_null s hs hspos hslt⟩
+theorem OMA.solution : type_of% @OMA.S_mo_219106.main :=
+  ⟨256, OMA.WalshBoost.boost, by decide, OMA.WalshBoost.boost_det,
+    OMA.WalshBoost.boost_split, OMA.WalshBoost.large_integer_null⟩

@@ -2,6 +2,8 @@ import "server-only";
 import { csStatusOf, raisedRecord, type CsExtras, type CsProblem, type CsRecord, type CsResult, type CsStatus } from "@/lib/cs-core";
 import { getProblem } from "@/lib/catalog";
 import { CS_ENABLED } from "@/lib/flags";
+import { outcomeOf } from "@/lib/outcome";
+import { readingPause } from "@/lib/science-reading";
 import { texPlain } from "@/lib/texplain";
 
 // Bundled at build time (a Worker has no file system). The /cs pages and the desk import this module: the home page reads the
@@ -43,11 +45,25 @@ export const csRecord = (id: string): CsRecord | null => {
   return r ? raisedRecord(r, csResults(id)) : null;
 };
 export const csResults = (id: string): CsResult[] => RESULTS.filter((r) => r.problem === id);
-export const csStatus = (p: CsProblem): CsStatus => csStatusOf(p, csResults(p.id), RECORD.get(p.id));
+/** The ids that have an accepted Lean proof (lib/chemistry-proved.ts csProved and chemProvedOne read them); none where that is not known. */
+type Proved = ReadonlySet<string>;
+const NONE: Proved = new Set();
+/** Where the Lean proofs of a problem are kept: its own page of the mathematics catalogue, or that of its twin. */
+export const csProofId = (p: CsProblem): string => (!getProblem(p.id) && Object.hasOwn(TWINS, p.id) ? TWINS[p.id].same : undefined) ?? p.id;
+const provedAs = (p: CsProblem, proved: Proved, id = csProofId(p), known?: ReturnType<typeof getProblem> | null): CsExtras["proved"] => {
+  if (p.check !== "lean" || !proved.has(id)) return undefined;
+  const o = outcomeOf((known === undefined ? getProblem(id) : known)?.kind ?? "open", id); // (out of the catalogue and without a review: the cautious answer)
+  return o === "misstated" || o === "pending" ? o : "settled";
+};
+export const csStatus = (p: CsProblem, proved: Proved = NONE): CsStatus => csStatusOf(p, csResults(p.id), RECORD.get(p.id), provedAs(p, proved));
 /** A Lean problem is a mathematics catalogue problem, as physics' Lean contract (scripts/build_data.mjs): the desk hands
  * it out as one, first its statement ("unformalized"), then its proof. */
-export const csExtras = (p: CsProblem): CsExtras => {
+export const csExtras = (p: CsProblem, proved: Proved = NONE): CsExtras => {
   const m = p.check === "lean" ? getProblem(p.id) : undefined;
-  const twin = p.check === "lean" && !m && Object.hasOwn(TWINS, p.id) ? TWINS[p.id].same : undefined;
-  return { record: csRecord(p.id), results: csResults(p.id), ...(twin && getProblem(twin) ? { twin } : {}), listed: !!m, onMain: !!m && m.kind !== "unformalized" };
+  const candidate = p.check === "lean" && !m && Object.hasOwn(TWINS, p.id) ? TWINS[p.id].same : undefined;
+  const target = candidate ? getProblem(candidate) : m;
+  const twin = target ? candidate : undefined;
+  const done = provedAs(p, proved, candidate ?? p.id, target ?? null);
+  const reading = !done && !p.withdrawn && (m || twin) ? readingPause(twin ?? p.id) : undefined;
+  return { ...(done ? { proved: done } : {}), reading, record: csRecord(p.id), results: csResults(p.id), ...(twin ? { twin } : {}), listed: !!m, onMain: !!m && m.kind !== "unformalized" };
 };

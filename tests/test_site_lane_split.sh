@@ -671,12 +671,12 @@ def ev(expr, inputs, vars, needs=None, repo="lefttosolve2/open-math-agents"):
     py = re.sub(r"!(?!=)", " not ", e[3:-2].strip().replace("&&", " and ").replace("||", " or "))
     names = set(re.findall(r"[A-Za-z_][A-Za-z_.]*", re.sub(r"'[^']*'", "", py)))
     OTHER = {"inputs.pr": "P", "inputs.dry_run": "D", "inputs.credit_only": "C", "inputs.site_release": "R"}
-    assert names <= {"and", "or", "not", "inputs.lane", "vars.RENTED_RUNNER_LABEL", "vars.SITE_LANE_SPLIT", "github.repository", "fromJSON", "format", "toJSON"} | set(OTHER), names
-    py = py.replace("github.repository", "G").replace("inputs.lane", "I").replace("vars.RENTED_RUNNER_LABEL", "V").replace("vars.SITE_LANE_SPLIT", "S")
+    assert names <= {"and", "or", "not", "inputs.lane", "vars.RENTED_RUNNER_LABEL", "vars.SITE_LANE_SPLIT", "vars.SITE_ACCEPT_MIRROR", "github.repository", "fromJSON", "format", "toJSON"} | set(OTHER), names
+    py = py.replace("github.repository", "G").replace("inputs.lane", "I").replace("vars.RENTED_RUNNER_LABEL", "V").replace("vars.SITE_LANE_SPLIT", "S").replace("vars.SITE_ACCEPT_MIRROR", "M")
     for k, v in OTHER.items():
         py = py.replace(k, v)
     fmt = lambda f, *a: re.sub(r"\{(\d+)\}", lambda m: str(a[int(m.group(1))]), f)
-    return eval(py, {"G": repo, "I": inputs.get("lane", ""), "V": vars.get("RENTED_RUNNER_LABEL", ""), "S": vars.get("SITE_LANE_SPLIT", ""),
+    return eval(py, {"G": repo, "I": inputs.get("lane", ""), "V": vars.get("RENTED_RUNNER_LABEL", ""), "S": vars.get("SITE_LANE_SPLIT", ""), "M": vars.get("SITE_ACCEPT_MIRROR", ""),
                      "fromJSON": json.loads, "toJSON": json.dumps, "format": fmt,
                      **{v: inputs.get(k.split(".")[1], "") for k, v in OTHER.items()}})
 on = {"SITE_LANE_SPLIT": "1", "RENTED_RUNNER_LABEL": "lts-rented"}
@@ -685,9 +685,9 @@ for inp, var, split in (({"lane": "site-0"}, on, True), ({}, on, False), ({"lane
                         ({"lane": "site-0"}, {"SITE_LANE_SPLIT": "1"}, False), ({"lane": "site-0"}, {"SITE_LANE_SPLIT": "true", "RENTED_RUNNER_LABEL": "x"}, False),
                         ({"lane": "site-0"}, {}, False)):
     assert bool(ev(J["batch"]["if"], inp, var)) is (not split) and bool(ev(J["site_claim"]["if"], inp, var)) is split, (inp, var)
-    for j in ("batch", "site_claim", "gate"):   # (a fork: none of them, tests/test_workflow_repository_guard.py)
+    for j in ("batch", "site_claim", "gate", "accept_mirror"):   # (a fork: none of them, tests/test_workflow_repository_guard.py)
         assert not ev(J[j]["if"], inp, var, repo="someone/open-math-agents"), (j, inp, var)
-assert set(J) == {"batch", "setup_retry", "site_claim", "site_renew", "site_land", "site_final", "gate"}, set(J)
+assert set(J) == {"batch", "setup_retry", "lane_failed", "site_claim", "site_renew", "site_land", "site_final", "gate", "accept_mirror"}, set(J)   # (accept_mirror: tests/test_accept_mirror.sh)
 # (22 Dec) the loop's one restart after a failed setup: never a lane's run, hosted, no secret, may only start a workflow
 sr = J["setup_retry"]
 assert sr["needs"] == "batch" and "!inputs.lane" in sr["if"] and "inputs.after_failure != '1'" in sr["if"], sr["if"]
@@ -843,6 +843,9 @@ for k, v in (("SHA", "a" * 63), ("RUN", "77; true"), ("CORR", "78-1-c20261207111
     assert runs(gi, **dict(okin, **{k: v})) == 1, (k, v)
 # CI runs this script
 assert "bash tests/test_site_lane_split.sh" in open(sys.argv[2]).read()
+batch_tests = yaml.safe_load(open(sys.argv[2]))["jobs"]["batch"]["steps"]
+for test in ("test_site_batch.sh", "test_site_land_coalesce.sh"):
+    assert any("bash tests/" + test in s.get("run", "") for s in batch_tests), test
 # the claim job's check of the checking server (tools/site_batch.sh exits 9 without it for SITE_SPLIT=claim): before
 # main's clone, the same test as site_batch.sh's REMOTE; never after the claim
 names = [s.get("name") for s in cl["steps"]]
@@ -850,7 +853,7 @@ pf = st["The checking server (the split has no Lean)"]
 assert names.index("The checking server (the split has no Lean)") < names.index("Main with history, for the rules") < names.index("Claim"), names
 assert pf["env"] == {"WAVES": "${{ vars.SITE_REMOTE_WAVES || '0' }}", "URL": "${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}",
                      "KEYS": "${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}",
-                     "AX": "${{ inputs.lane == vars.SITE_AX_LANE && '1' || '' }}"}, pf["env"]
+                     "AX": "${{ contains(format(',{0},', vars.SITE_AX_LANE), format(',{0},', inputs.lane)) && '1' || '' }}"}, pf["env"]
 okpf = dict(WAVES="1", URL="https://leanfast.example", KEYS="1", AX="")
 assert runs(pf, **okpf) == 0 and runs(pf, **dict(okpf, AX="1")) == 0
 # (a new server on one lane, SITE_AX_LANE: never the split's, whose jobs have no Lean to check its verdicts with)
@@ -1424,16 +1427,15 @@ run_claim
 ! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "17b claim: claimed under the stop"
 grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} the checking server[^:]*: nothing claimed" "$fx/err.claim" || fail "17b claim: $(tail -2 "$fx/err.claim")"
 
-# 17c. (review P1-5) split_progress: a file of a batch this job looked up that the site credited at the checking
-# server's accept (VERDICT credited: final there, mirrored to main later) is progress, as one landed or rejected; one
-# still waiting is not (before: credited was not counted, so the lane's split runs stalled)
+# 17c. split_progress: a checked file handed to the mirror (VERDICT mirror_pending) is progress,
+# as one landed or rejected; a file still deferred to the checking lane is not.
 (
   eval "$(sed -n '/^split_progress() {/,/^}/p' "$here/tools/site_split.sh")"
   split_out() { printf '%s\n' "$*"; }
-  N=2; declare -A RBAT=([0]=b1 [1]=b1) SPLIT_HERE=() LANDED_AT=(); VERDICT=(defer credited)
-  [[ $(split_progress) == progress=1 ]] || { echo "credited not progress"; exit 1; }
+  N=2; declare -A RBAT=([0]=b1 [1]=b1) SPLIT_HERE=() LANDED_AT=(); VERDICT=(defer mirror_pending)
+  [[ $(split_progress) == progress=1 ]] || { echo "mirror handoff not progress"; exit 1; }
   VERDICT=(defer defer); [[ -z $(split_progress) ]] || { echo "a deferral taken as progress"; exit 1; }
-) || fail "17c: split_progress and a credited file"
+) || fail "17c: split_progress and a mirror handoff"
 
 # 18. Mutation checks: each guard below, broken in a copy of the tools (TOOLS), makes its case fail.
 # mutant <name> <case> <file> <from> <to> [<from> <to>]...: every <from> in <file> exactly once, else the check itself fails
@@ -1471,7 +1473,7 @@ mutant "a try timeout no shorter than the lane's" case_shorttry site_split.sh \
 mutant "a batch view must name its try timeout" case_shorttry site_split.sh \
   'elif ($b.try_timeout_s | type) != "number" or $b.try_timeout_s != ($b.try_timeout_s | floor) then' 'elif false then'
 mutant "a kept receipt to a hosted runner" case_refused site_split.sh 'if [[ ${REFUSED[$i]:-0} =~ ^[1-9][0-9]*$ ]]; then' 'if false; then'
-mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected || ${VERDICT[$i]:-} == credited ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
+mutant "progress only for a check's own outcome" case_week site_split.sh '|| ${VERDICT[$i]:-} == rejected || ${VERDICT[$i]:-} == mirror_pending || ${VERDICT[$i]:-} == credited ]]; then split_out' '|| -n ${VERDICT[$i]:-} ]]; then split_out'
 mutant "release: unreadable history gives nothing back" case_release site_split.sh '      return 1
     fi
     landed=""' '      ver=""

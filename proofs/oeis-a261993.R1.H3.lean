@@ -1,58 +1,48 @@
 import OMAReductions.R_oeis_a261993_R1
-import Mathlib
 
-namespace A261993H3Proof
-
-def S (n : ℕ) : Finset (ℕ × ℕ) :=
-  (Finset.Icc 1 n ×ˢ Finset.Icc 1 n).filter (fun p =>
-    p = (1, 1) ∨
-      (2 ≤ p.1 ∧ p.1 ≤ p.2 ∧
-        p ≠ (5, 5) ∧ p ≠ (18, 18) ∧ p ≠ (6, 18)))
-
-theorem step (n : ℕ) (hn : 18 ≤ n) :
-    S (n + 1) = S n ∪ (Finset.Icc 2 (n + 1) ×ˢ {n + 1}) := by
-  ext ⟨a, b⟩
-  simp only [S, Finset.mem_union, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc,
-    Finset.mem_singleton, Prod.mk.injEq, ne_eq]
-  constructor <;> intro h <;> omega
-
-theorem disj (n : ℕ) : Disjoint (S n) (Finset.Icc 2 (n + 1) ×ˢ {n + 1}) := by
-  rw [Finset.disjoint_left]
-  rintro ⟨a, b⟩ h1 h2
-  simp only [S, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc,
-    Finset.mem_singleton] at h1 h2
-  omega
-
-theorem base : 2 * (S 19).card + 4 = 19 * (19 - 1) := by
-  first
-    | decide +kernel
-    | decide
-    | rfl
-
-theorem formula (n : ℕ) (hn : 19 ≤ n) : 2 * (S n).card + 4 = n * (n - 1) := by
-  induction n, hn using Nat.le_induction with
-  | base => exact base
-  | succ n hn ih =>
-    rw [step n (by omega)]
-    first
-      | rw [Finset.card_union_eq_card_add_card.mpr (disj n)]
-      | rw [Finset.card_union_of_disjoint (disj n)]
-      | rw [Finset.card_disjoint_union (disj n)]
-    rw [Finset.card_product, Nat.card_Icc, Finset.card_singleton]
-    have h2 : (n + 1) * (n + 1 - 1) = n * (n - 1) + 2 * n := by
-      obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-      simp only [Nat.add_sub_cancel]
-      ring
-    rw [h2]
-    generalize n * (n - 1) = t at ih ⊢
-    omega
-
-end A261993H3Proof
+open Finset
 
 theorem OMA.solution : OMA.R_oeis_a261993_R1.H3 := by
-  unfold OMA.R_oeis_a261993_R1.H3
   intro n hn
-  have h := A261993H3Proof.formula n (by omega)
-  show (A261993H3Proof.S n).card = n * (n - 1) / 2 - 2
-  generalize n * (n - 1) = t at h ⊢
+  let s := Icc 2 n
+  let u := (s ×ˢ s).filter fun p => p.1 ≤ p.2
+  let l := (s ×ˢ s).filter fun p => p.2 ≤ p.1
+  have swap : u.card = l.card := by
+    refine card_bij' (fun p _ => p.swap) (fun p _ => p.swap) ?_ ?_ ?_ ?_
+    · intro p hp
+      simpa [u, l, and_comm] using hp
+    · intro p hp
+      simpa [u, l, and_comm] using hp
+    · intro p _; exact Prod.swap_swap p
+    · intro p _; exact Prod.swap_swap p
+  have whole : u ∪ l = s ×ˢ s := by
+    ext ⟨i,j⟩
+    simp only [u, l, mem_union, mem_filter]
+    grind
+  have common : u ∩ l = s.diag := by
+    ext ⟨i,j⟩
+    simp only [u, l, mem_inter, mem_filter, mem_product, mem_diag]
+    grind
+  have total := card_union_add_card_inter u l
+  rw [whole, common, card_product, diag_card, ← swap] at total
+  have sc : s.card = n - 1 := by simp [s, Nat.card_Icc]
+  rw [sc] at total
+  have tri : n * (n - 1) = u.card + u.card := by
+    rw [← total, ← Nat.succ_mul, show (n - 1).succ = n by omega]
+  let d : Finset (ℕ × ℕ) := {(5,5), (18,18), (6,18)}
+  have sub : d ⊆ u := by
+    simp [d, u, s]
+    grind
+  have dc : d.card = 3 := by decide
+  have fresh : (1,1) ∉ u \ d := by simp [u, s]
+  have reps : ((Icc 1 n ×ˢ Icc 1 n).filter (fun p =>
+      p = (1,1) ∨ (2 ≤ p.1 ∧ p.1 ≤ p.2 ∧
+        p ≠ (5,5) ∧ p ≠ (18,18) ∧ p ≠ (6,18)))) =
+      insert (1,1) (u \ d) := by
+    ext ⟨i,j⟩
+    simp only [u, s, d, mem_filter, mem_product, mem_Icc, mem_insert,
+      mem_singleton, mem_sdiff, Prod.mk.injEq]
+    grind
+  rw [reps, card_insert_of_notMem fresh, card_sdiff_of_subset sub, dc, tri]
+  have := card_le_card sub
   omega

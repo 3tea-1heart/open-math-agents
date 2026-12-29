@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildTaken, overCap, takenByOther, takenRows, takenView, HANDLE_CAP, LIST_MARGIN_MS, SITE_HOLD_MS, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../lib/taken-core.ts";
+import { buildTaken, overCap, staleOpen, staleRows, takenByOther, takenRows, takenView, HANDLE_CAP, LIST_MARGIN_MS, SITE_HOLD_MS, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../lib/taken-core.ts";
 
 const NOW = Date.parse("2026-12-12T12:00:00Z");
 const iso = (msAgo) => new Date(NOW - msAgo).toISOString();
@@ -182,7 +182,7 @@ test("site queue: another author's receipt counts (for the twin too), your own n
   assert.equal(v["oeis-a212210"].twin, "oeis-a212211");
 });
 
-test("site queue, r2 review P2: a receipt credited at acceptance (accepted) is answered whatever its age, author or cap, passed", () => {
+test("site queue: an accepted receipt is checked and waiting to land whatever its age, author or cap", () => {
   const m = buildTaken(takenRows([]), NOW, NOW, [], NOW);
   const old = new Date(NOW - SITE_HOLD_MS - 3600_000).toISOString();
   const q = new Map([
@@ -192,11 +192,13 @@ test("site queue, r2 review P2: a receipt credited at acceptance (accepted) is a
     ["proofs/oeis-a212211.lean", { seq: 7, handle: "bob", receivedAt: old, accepted: true }], // through the twin
     ["proofs/plain.lean", { seq: 11, handle: "bob", receivedAt: old }],                        // not accepted: 24 hours only
   ]);
-  const v = takenView(["old", "mine", "g", "oeis-a212210", "plain"], "alice", m, new Set(), "o/r", q, NOW, new Set(["griefer"]));
+  const v = takenView(["old", "mine", "g", "oeis-a212210", "plain"], "alice", m, new Set(), "o/r", q, NOW, new Set(["griefer"]), true);
   assert.deepEqual(Object.keys(v).sort(), ["g", "mine", "oeis-a212210", "old"]);
   for (const k of ["old", "mine", "g", "oeis-a212210"]) {
     assert.equal(v[k].why, "site"); assert.equal(v[k].passed, true); assert.equal(v[k].accepted, true);
-    assert.match(v[k].hint, /accepted and credited/);
+    assert.match(v[k].hint, /checked, waiting to land/);
+    assert.doesNotMatch(v[k].hint, /credited|final/);
+    assert.notEqual(v[k].credited, true);
   }
   assert.equal(v["oeis-a212210"].twin, "oeis-a212211");
 });
@@ -216,3 +218,54 @@ test("site queue, 21 Dec (B(2)): a receipt the checking server accepted and stil
     assert.match(v[k].hint, /passed the checking server/);
   }
 });
+
+test("SITE_HOLD_LONG (26 Dec): siteHolds past 24 h only with a long hold, within 7 days, and within its handle's cut", async () => {
+  const { siteHolds, longHoldCuts, SITE_HOLD_LONG_MS } = await import("../lib/taken-core.ts");
+  const H = 3600_000, e = (h, seq = 5, handle = "bob") => ({ seq, handle, receivedAt: iso(h * H) });
+  const none = { cut: new Map() };
+  assert.equal(siteHolds(e(23), "alice", NOW, new Set()), true);
+  assert.equal(siteHolds(e(25), "alice", NOW, new Set()), false);                      // (no long hold: as before)
+  assert.equal(siteHolds(e(25), "alice", NOW, new Set(), none), true);
+  assert.equal(siteHolds(e(6 * 24), "alice", NOW, new Set(), none), true);
+  assert.equal(siteHolds(e(SITE_HOLD_LONG_MS / H + 1), "alice", NOW, new Set(), none), false);
+  assert.equal(siteHolds(e(48, 5, "Alice"), "alice", NOW, new Set(), none), false);    // (the asker's own)
+  assert.equal(siteHolds(e(48), "alice", NOW, new Set(["bob"]), none), false);         // (a capped handle)
+  const rows = Array.from({ length: 21 }, (_, i) => ({ handle: i % 2 ? "Bob" : "bob", seq: 100 + i }));
+  const cut = longHoldCuts([...rows, { handle: "carol", seq: 1 }]);
+  assert.deepEqual([...cut], [["bob", 119]]);                                          // (20th oldest of 21; carol under the cap)
+  assert.equal(siteHolds(e(48, 119), "alice", NOW, new Set(), { cut }), true);
+  assert.equal(siteHolds(e(48, 120), "alice", NOW, new Set(), { cut }), false);
+  assert.equal(siteHolds(e(2, 120), "alice", NOW, new Set(), { cut }), true);         // (the last 24 h: the cut does not apply)
+  assert.equal(siteHolds({ handle: "bob", receivedAt: iso(48 * H) }, "alice", NOW, new Set(), { cut }), false);   // (no number: past the cut)
+});
+
+test("SITE_HOLD_LONG: takenView passes the long hold to siteHolds", () => {
+  const q = new Map([["proofs/erdos-9.lean", { seq: 5, handle: "bob", receivedAt: iso(48 * 3600_000) }]]);
+  assert.equal(takenView(["erdos-9"], "alice", new Map(), new Set(), "o/r", q, NOW, new Set())["erdos-9"], undefined);
+  assert.equal(takenView(["erdos-9"], "alice", new Map(), new Set(), "o/r", q, NOW, new Set(), false, { cut: new Map() })["erdos-9"]?.why, "site");
+});
+
+test("stale rows (28 Dec, gap 1): kept as spr in storage, so takenRows (the same as before 28 Dec) never reads them as a hold", () => {
+  const raw = [
+    { id: "p-1", spr: 5, since: iso(40 * 3600_000), by: "alice" },
+    { id: "p-1", spr: 3, since: iso(50 * 3600_000), by: "bob" },
+    { id: "p-2", spr: 6, since: iso(40 * 3600_000) },               // no author: dropped (it could never be matched to a lease)
+    { id: "p-3", spr: 7, since: iso(40 * 3600_000), by: "alice", f: "proofs/p-3.lean" },   // never a batch file
+    { id: "p-5", spr: 9, pr: 9, since: iso(40 * 3600_000), by: "alice" },                  // spr with pr: not stale
+    { id: "p-4", pr: 8, since: iso(MIN), by: "carol" },
+  ];
+  assert.deepEqual(staleRows(raw).map((r) => [r.id, r.spr]), [["p-1", 5], ["p-1", 3]]);
+  // what /api/pending stores: the holding rows, then the stale rows as they came; read back by takenRows, only p-4 (and
+  // p-5's pr) hold anything, and buildTaken never sees a stale row
+  const stored = JSON.parse(JSON.stringify([...takenRows(raw), ...staleRows(raw)]));
+  assert.deepEqual(takenRows(stored).map((r) => [r.id, r.pr]), [["p-5", 9], ["p-4", 8]]);
+  assert.deepEqual([...buildTaken(takenRows(stored), NOW, NOW, [], NOW).keys()].sort(), ["p-4", "p-5"]);
+  assert.deepEqual(staleOpen(staleRows(stored)).get("p-1").map((r) => r.spr), [3, 5]);
+  // a row of the unmerged first draft (src "stale" with pr) is never a hold either
+  assert.deepEqual(takenRows([{ id: "p-9", pr: 77, src: "stale", by: "writer", since: iso(40 * 3600_000) }]), []);
+  // nine stale rows of one problem, newest first: sorted before the cut of 8, so the lowest (92) stays and 100 goes
+  const nine = Array.from({ length: 9 }, (_, i) => ({ id: "q", spr: 100 - i, since: iso(40 * 3600_000), by: `u${i}` }));
+  assert.deepEqual(staleOpen(staleRows(nine)).get("q").map((r) => r.spr), [92, 93, 94, 95, 96, 97, 98, 99]);
+});
+
+

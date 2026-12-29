@@ -137,39 +137,26 @@ def SA83 (n : ℕ) : Finset (Fin n → Fin 2 → Fin 4) :=
   Finset.univ.filter (fun x => noClash n x ∧ topLeftZero n x ∧ oneBeforeTwo n x)
 
 theorem twice83 (n : ℕ) : 2 * a n = (ST83 n).card + (SZ83 n).card := by
-  have hA : a n = (SA83 n).card := rfl
-  have hinj : Function.Injective (swA83 n) := by
-    intro x y hxy
-    rw [← swA83_swA83 n x, hxy, swA83_swA83 n y]
   have hI : ((SA83 n).image (swA83 n)).card = (SA83 n).card :=
-    Finset.card_image_of_injective _ hinj
-  have memA : ∀ y, y ∈ SA83 n ↔ noClash n y ∧ topLeftZero n y ∧ oneBeforeTwo n y := by
-    intro y
-    unfold SA83
-    rw [Finset.mem_filter]
-    exact ⟨fun h => h.2, fun h => ⟨Finset.mem_univ _, h⟩⟩
+    Finset.card_image_of_injective _ fun x y hxy => by
+      rw [← swA83_swA83 n x, hxy, swA83_swA83 n y]
+  have memA : ∀ y, y ∈ SA83 n ↔ noClash n y ∧ topLeftZero n y ∧ oneBeforeTwo n y := by simp [SA83]
   have memI : ∀ y, y ∈ (SA83 n).image (swA83 n) ↔ swA83 n y ∈ SA83 n := by
     intro y
     rw [Finset.mem_image]
     constructor
-    · rintro ⟨x, hx, rfl⟩
-      rw [swA83_swA83]
-      exact hx
-    · intro h
-      exact ⟨swA83 n y, h, swA83_swA83 n y⟩
+    · rintro ⟨x, hx, rfl⟩; rwa [swA83_swA83]
+    · exact fun h => ⟨_, h, swA83_swA83 n y⟩
   have hU : SA83 n ∪ (SA83 n).image (swA83 n) = ST83 n := by
     ext y
     rw [Finset.mem_union, memI, memA, memA, noClash_swA83, topLeftZero_swA83]
     unfold ST83
     rw [Finset.mem_filter]
     constructor
-    · rintro (⟨h1, h2, -⟩ | ⟨h1, h2, -⟩)
-      · exact ⟨Finset.mem_univ _, h1, h2⟩
-      · exact ⟨Finset.mem_univ _, h1, h2⟩
+    · rintro (⟨h1, h2, -⟩ | ⟨h1, h2, -⟩) <;> exact ⟨Finset.mem_univ _, h1, h2⟩
     · rintro ⟨-, h1, h2⟩
       rcases obt83_or n y with h | h
-      · exact Or.inl ⟨h1, h2, h⟩
-      · exact Or.inr ⟨h1, h2, h⟩
+      exacts [Or.inl ⟨h1, h2, h⟩, Or.inr ⟨h1, h2, h⟩]
   have hN : SA83 n ∩ (SA83 n).image (swA83 n) = SZ83 n := by
     ext y
     rw [Finset.mem_inter, memI, memA, memA, noClash_swA83, topLeftZero_swA83]
@@ -183,9 +170,8 @@ theorem twice83 (n : ℕ) : 2 * a n = (ST83 n).card + (SZ83 n).card := by
       have hs : swA83 n y = y := by
         funext j i
         exact sw83_facts.2.2.2.2.2 (y j i) (h3 j i).1 (h3 j i).2
-      refine ⟨⟨h1, h2, hb⟩, h1, h2, ?_⟩
-      rw [hs]
-      exact hb
+      exact ⟨⟨h1, h2, hb⟩, h1, h2, hs.symm ▸ hb⟩
+  have hA : a n = (SA83 n).card := rfl
   have hc := Finset.card_union_add_card_inter (SA83 n) ((SA83 n).image (swA83 n))
   rw [hU, hN, hI] at hc
   omega
@@ -337,40 +323,16 @@ def toP83 (n : ℕ) (x : Fin n → Fin 2 → Fin 4) : Fin n → Fin 4 × Fin 4 :
 
 theorem card_toP83 (n : ℕ) (S : Finset (Fin n → Fin 4 × Fin 4)) :
     (Finset.univ.filter (fun x : Fin n → Fin 2 → Fin 4 => toP83 n x ∈ S)).card = S.card := by
-  apply Finset.card_nbij' (toP83 n)
-    (fun y : Fin n → Fin 4 × Fin 4 => fun j i => if i = 0 then (y j).1 else (y j).2)
-  · intro x hx
-    exact Finset.mem_coe.2 (Finset.mem_filter.1 (Finset.mem_coe.1 hx)).2
-  · intro y hy
-    have e : toP83 n (fun j i => if i = 0 then (y j).1 else (y j).2) = y := by
-      funext j
-      show ((if (0 : Fin 2) = 0 then (y j).1 else (y j).2),
-        (if (1 : Fin 2) = 0 then (y j).1 else (y j).2)) = y j
-      have e0 : (if (0 : Fin 2) = 0 then (y j).1 else (y j).2) = (y j).1 := if_pos rfl
-      have e1 : (if (1 : Fin 2) = 0 then (y j).1 else (y j).2) = (y j).2 :=
-        if_neg (show ¬ ((1 : Fin 2) = 0) by decide)
-      exact (congrArg₂ Prod.mk e0 e1).trans Prod.mk.eta
-    refine Finset.mem_coe.2 (Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩)
-    show toP83 n (fun j i => if i = 0 then (y j).1 else (y j).2) ∈ S
-    rw [e]
-    exact Finset.mem_coe.1 hy
-  · intro x _
-    funext j i
-    show (if i = 0 then x j 0 else x j 1) = x j i
-    have hj : ∀ i : Fin 2, (if i = 0 then x j 0 else x j 1) = x j i :=
-      Fin.forall_fin_two.2 ⟨if_pos rfl, if_neg (show ¬ ((1 : Fin 2) = 0) by decide)⟩
-    exact hj i
-  · intro y _
-    funext j
-    show ((if (0 : Fin 2) = 0 then (y j).1 else (y j).2),
-      (if (1 : Fin 2) = 0 then (y j).1 else (y j).2)) = y j
-    have e0 : (if (0 : Fin 2) = 0 then (y j).1 else (y j).2) = (y j).1 := if_pos rfl
-    have e1 : (if (1 : Fin 2) = 0 then (y j).1 else (y j).2) = (y j).2 :=
-      if_neg (show ¬ ((1 : Fin 2) = 0) by decide)
-    exact (congrArg₂ Prod.mk e0 e1).trans Prod.mk.eta
+  have e : ∀ y, toP83 n (fun j i => if i = 0 then (y j).1 else (y j).2) = y := fun y => by
+    funext j; simp [toP83]
+  refine Finset.card_nbij' (toP83 n)
+    (fun y j i => if i = 0 then (y j).1 else (y j).2) ?_ ?_ ?_ ?_
+  · intro x hx; exact (Finset.mem_filter.1 hx).2
+  · intro y hy; simpa [e] using hy
+  · intro _ _; funext j i; fin_cases i <;> rfl
+  · intro y _; rw [e y]
 
-/-- The clash relation between consecutive columns d, c (as pairs). -/
-def R83 (d c : Fin 4 × Fin 4) : Bool :=
+/-- The clash relation between consecutive columns d, c (as pairs). -/def R83 (d c : Fin 4 × Fin 4) : Bool :=
   decide (d.1.val + c.1.val ≠ 3 ∧ d.2.val + c.2.val ≠ 3 ∧ c.1.val + d.2.val ≠ 3)
 
 /-- The first column has top element zero. -/
@@ -608,66 +570,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a233083.main := by
     intro k
     exact_mod_cast hk k
   refine ⟨?_, ?_⟩
-  · obtain ⟨f, hf⟩ : ∃ f : ℕ → ℚ, ∀ n, f n = if n = 0 then (0 : ℚ) else (a n : ℚ) :=
-      ⟨_, fun _ => rfl⟩
-    have hfun : (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = f :=
-      funext fun n => (hf n).symm
-    have f0 : f 0 = 0 := by rw [hf, if_pos (rfl : (0 : ℕ) = 0)]
-    have f1 : f 1 = 3 := by
-      rw [hf, if_neg (show ¬ ((1 : ℕ) = 0) by norm_num)]
-      exact_mod_cast v1
-    have f2 : f 2 = 14 := by
-      rw [hf, if_neg (show ¬ ((2 : ℕ) = 0) by norm_num)]
-      exact_mod_cast v2
-    have f3 : f 3 = 95 := by
-      rw [hf, if_neg (show ¬ ((3 : ℕ) = 0) by norm_num)]
-      exact_mod_cast v3
-    have frec : ∀ k, f (k + 4) = 8 * f (k + 3) - 7 * f (k + 2) := by
-      intro k
-      rw [hf, hf, hf, if_neg (show ¬ (k + 4 = 0) by omega), if_neg (show ¬ (k + 3 = 0) by omega),
-        if_neg (show ¬ (k + 2 = 0) by omega)]
-      have q4 := hq (k + 2)
-      have q3 := hq (k + 1)
-      have q2 := hq k
-      rw [show k + 2 + 2 = k + 4 by omega] at q4
-      rw [show k + 1 + 2 = k + 3 by omega] at q3
-      linear_combination (1 / 2 : ℚ) * q4 - 4 * q3 + (7 / 2 : ℚ) * q2
-    rw [show PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = PowerSeries.mk f
-      from congrArg PowerSeries.mk hfun]
-    have e : PowerSeries.mk f * ((1 - PowerSeries.X) * (1 - 7 * PowerSeries.X)) =
-        PowerSeries.mk f
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8 * (PowerSeries.mk f * PowerSeries.X ^ 1)
-          + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 7 * (PowerSeries.mk f * PowerSeries.X ^ 2) := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 7]
-      ring
-    have e2 : (PowerSeries.X * (3 - 10 * PowerSeries.X + 4 * PowerSeries.X ^ 2) :
-        PowerSeries ℚ) =
-        PowerSeries.X ^ 1 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3
-          - PowerSeries.X ^ 2 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 10
-          + PowerSeries.X ^ 3 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 10,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4]
-      ring
-    rw [e, e2]
-    ext n
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_C]
-    rcases Nat.lt_or_ge n 4 with hn | hn
-    · interval_cases n
-      · norm_num [f0]
-      · norm_num [f0, f1]
-      · norm_num [f0, f1, f2]
-      · norm_num [f1, f2, f3]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-      rw [if_pos (show 1 ≤ k + 4 by omega), if_pos (show 2 ≤ k + 4 by omega),
-        if_pos (show 1 ≤ k + 4 by omega), if_pos (show 2 ≤ k + 4 by omega),
-        if_pos (show 3 ≤ k + 4 by omega),
-        if_neg (show ¬ (k + 4 - 1 = 0) by omega), if_neg (show ¬ (k + 4 - 2 = 0) by omega),
-        if_neg (show ¬ (k + 4 - 3 = 0) by omega),
-        show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega, frec k]
-      ring
+  · ring_nf
+    ext (_|_|_|_|k) <;>
+      simp [← map_ofNat PowerSeries.C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
+        PowerSeries.coeff_X, v1, v2, v3] <;> norm_num
+    linear_combination (hq (k + 2) - 8 * hq (k + 1) + 7 * hq k) / 2
   · intro n hn
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
     have h := hq k

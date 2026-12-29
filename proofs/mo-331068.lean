@@ -12,63 +12,39 @@ namespace OMA.Aux_mo_331068
 variable {L : Lang} {M : Struct L} {A S : M.Dom → Prop} {n : ℕ}
 
 lemma ec {α β : Type} (f : α → β) (x : α) (a : Fin n → α) :
-    (fun i => f (envCons x a i)) = envCons (f x) (fun i => f (a i)) := by
-  funext i
-  cases i using Fin.cases <;> rfl
+    (fun i => f (envCons x a i)) = envCons (f x) (fun i => f (a i)) :=
+  funext (Fin.cases rfl fun _ => rfl)
+
+lemma emb {N : Struct L} (f : N.Dom → M.Dom) (hi : Function.Injective f)
+    (hc : ∀ c, f (N.constInterp c) = M.constInterp c)
+    (hr : ∀ {k} (r : L.Rel k) v, M.relInterp r (fun i => f (v i)) ↔ N.relInterp r v)
+    (he : ∀ {n} (p : Formula L (n+1)) (a : Fin n → N.Dom),
+      (∃ x, Sat M p (envCons x (fun i => f (a i)))) → ∃ y, Sat M p (envCons (f y) (fun i => f (a i))))
+    (p : Formula L n) (a) : Sat M p (fun i => f (a i)) ↔ Sat N p a := by
+  have et {m} (a : Fin m → N.Dom) (t : Term L m) :
+      evalTerm M (fun i => f (a i)) t = f (evalTerm N a t) := by
+    cases t; exacts [rfl,(hc _).symm]
+  induction p with
+  | ex p ih =>
+    refine ⟨fun h => ?_,fun ⟨y,h⟩ => ⟨f y,ec f y a ▸ (ih _).2 h⟩⟩
+    obtain ⟨y,hy⟩ := he p a h
+    exact ⟨y,(ih _).1 (ec f y a ▸ hy)⟩
+  | _ => simp only [*,Sat,hi.eq_iff]
 
 lemma tv : ElemSub M S ↔ TVTest M S := by
-  constructor
-  · rintro ⟨hc,h⟩
-    refine ⟨hc, ?_⟩
-    intro k p a ha he
-    let b : Fin k → Subtype S := fun i => ⟨a i, ha i⟩
-    obtain ⟨x,hx⟩ := (h (.ex p) b).mpr he
-    exact ⟨x.val,x.property,by
-      have hh := (h p (envCons x b)).mp hx
-      exact (congrArg (Sat M p) (ec (fun z : Subtype S => z.val) x b)).mp hh
-      ⟩
-  · rintro ⟨hc,h⟩
-    refine ⟨hc, ?_⟩
-    intro k p
-    have et {m} (a : Fin m → Subtype S) (t : Term L m) :
-        (evalTerm (subStruct M S hc) a t).val = evalTerm M (fun i => (a i).val) t := by
-      cases t <;> rfl
-    induction p with
-    | eq t u => intro a
-                exact (@Subtype.ext_iff M.Dom S (evalTerm (subStruct M S hc) a t) (evalTerm (subStruct M S hc) a u)).trans (iff_of_eq (congrArg₂ Eq (et a t) (et a u)))
-    | rel r ts => intro a
-                  exact iff_of_eq (congrArg (M.relInterp r) (funext fun i => et a (ts i)))
-    | not _ ih => intro a; exact not_congr (ih a)
-    | and _ _ i j => intro a; exact and_congr (i a) (j a)
-    | ex p ih =>
-      intro a
-      have henv (x : Subtype S) := ec (fun z : Subtype S => z.val) x a
-      constructor
-      · rintro ⟨x,hx⟩; exact ⟨x.val,(congrArg (Sat M p) (henv x)).mp ((ih _).mp hx)⟩
-      · intro he
-        obtain ⟨x,hx,hp⟩ := h p _ (fun i => (a i).property) he
-        exact ⟨⟨x,hx⟩,(ih _).mpr ((congrArg (Sat M p) (henv ⟨x,hx⟩)).mpr hp)⟩
+  refine ⟨fun ⟨hc,h⟩ => ⟨hc,fun p a ha he => ?_⟩,fun ⟨hc,h⟩ => ⟨hc,fun p a => ?_⟩⟩
+  · let b : _ → Subtype S := fun i => ⟨a i,ha i⟩
+    obtain ⟨x,hx⟩ := (h (.ex p) b).2 he
+    exact ⟨x.1,x.2,ec Subtype.val x b ▸ (h p _).1 hx⟩
+  · refine (emb (N := subStruct M S hc) Subtype.val Subtype.val_injective (fun _ => rfl)
+      (fun _ _ => .rfl) (fun p a he => ?_) p a).symm
+    obtain ⟨x,hx,hp⟩ := h p _ (fun i => (a i).2) he
+    exact ⟨⟨x,hx⟩,hp⟩
 
 lemma auto (s : Aut M) (p : Formula L n) (a : Fin n → M.Dom) :
-    Sat M p (fun i => s.toFun (a i)) ↔ Sat M p a := by
-  have et {m} (b : Fin m → M.Dom) (t : Term L m) :
-      evalTerm M (fun i => s.toFun (b i)) t = s.toFun (evalTerm M b t) := by
-    cases t with
-    | var => rfl
-    | const c => exact (s.map_const c).symm
-  induction p with
-  | eq => simp only [Sat,et,(Function.LeftInverse.injective s.left_inv).eq_iff]
-  | rel => simp only [Sat,et,s.map_rel]
-  | not _ ih => exact not_congr (ih a)
-  | and _ _ i j => exact and_congr (i a) (j a)
-  | ex p ih =>
-    simp only [Sat]
-    constructor
-    · rintro ⟨x,hx⟩
-      refine ⟨s.invFun x,(ih _).mp ?_⟩
-      rwa [ec,s.right_inv]
-    · rintro ⟨x,hx⟩
-      exact ⟨s.toFun x,by simpa only [ec] using (ih _).mpr hx⟩
+    Sat M p (fun i => s.toFun (a i)) ↔ Sat M p a :=
+  emb s.toFun (Function.LeftInverse.injective s.left_inv) s.map_const s.map_rel
+    (fun _ _ ⟨x,hx⟩ => ⟨s.invFun x,by rwa [s.right_inv]⟩) p a
 
 lemma fixed (s : Aut M) (hs : ∀ a, A a → s.toFun a = a)
     (b) (hb : InDcl M A b) : s.toFun b = b := by
@@ -88,51 +64,37 @@ def D (M : Struct L) (A : M.Dom → Prop) (v : Fin n → X → M.Dom) (P : X →
 
 variable {v : Fin n → X → M.Dom} {P Q : X → Prop}
 
-lemma negD (h : D M A v P) : D M A v (fun x => ¬ P x) := by
-  obtain ⟨B,hf,ha,h⟩ := h
-  refine ⟨B,hf,ha,?_⟩
-  intro m w hw hb
-  obtain ⟨p,hp⟩ := h w hw hb
-  exact ⟨.not p,fun x => not_congr (hp x)⟩
+lemma negD (h : D M A v P) : D M A v (fun x => ¬ P x) :=
+  let ⟨B,hf,ha,h⟩ := h
+  ⟨B,hf,ha,fun w hw hb => let ⟨p,hp⟩ := h w hw hb; ⟨.not p,fun x => not_congr (hp x)⟩⟩
 
-lemma andD (h : D M A v P) (g : D M A v Q) : D M A v (fun x => P x ∧ Q x) := by
-  obtain ⟨B,hf,ha,h⟩ := h
-  obtain ⟨C,cf,ca,g⟩ := g
-  refine ⟨B ∪ C,hf.union cf,fun b hb => hb.elim (ha b) (ca b),?_⟩
-  intro m w hw hb
-  obtain ⟨p,hp⟩ := h w hw (fun b bh => hb b (.inl bh))
-  obtain ⟨q,hq⟩ := g w hw (fun b bh => hb b (.inr bh))
-  exact ⟨.and p q,fun x => and_congr (hp x) (hq x)⟩
+lemma andD (h : D M A v P) (g : D M A v Q) : D M A v (fun x => P x ∧ Q x) :=
+  let ⟨B,hf,ha,h⟩ := h
+  let ⟨C,cf,ca,g⟩ := g
+  ⟨B ∪ C,hf.union cf,fun b hb => hb.elim (ha b) (ca b),fun w hw hb =>
+    let ⟨p,hp⟩ := h w hw fun b bh => hb b (.inl bh)
+    let ⟨q,hq⟩ := g w hw fun b bh => hb b (.inr bh)
+    ⟨.and p q,fun x => and_congr (hp x) (hq x)⟩⟩
 
-def up (v : Fin n → X → M.Dom) : Fin (n+1) → M.Dom × X → M.Dom :=
-  envCons Prod.fst (fun i x => v i x.2)
+def up {T : Type} (v : Fin n → X → T) (i : Fin (n+1)) (z : T × X) : T :=
+  envCons z.1 (fun j => v j z.2) i
 
-lemma exD {R : M.Dom × X → Prop} (h : D M A (up (M := M) v) R) :
-    D M A v (fun x => ∃ y, R (y,x)) := by
-  obtain ⟨B,hf,ha,h⟩ := h
-  refine ⟨B,hf,ha,?_⟩
-  intro m w hw hb
-  have liftR {f} (hr : Rep M w f) : Rep M (up (M := M) w) (fun x => f x.2) := by
-    obtain ⟨t,ht⟩ := hr
-    cases t with
-    | var i => exact ⟨.var i.succ,fun x => ht x.2⟩
-    | const c => exact ⟨.const c,fun x => ht x.2⟩
-  obtain ⟨p,hp⟩ := h (up (M := M) w) (by
-    intro i
-    cases i using Fin.cases with
-    | zero => exact ⟨.var 0,fun _ => rfl⟩
-    | succ i => exact liftR (hw i)) (fun b bh => liftR (hb b bh))
-  refine ⟨.ex p,fun x => exists_congr fun y => ?_⟩
-  have e : (fun i => up (M := M) w i (y,x)) = envCons y (fun i => w i x) := by
-    funext i; cases i using Fin.cases <;> rfl
-  rw [← e]
-  exact hp _
+lemma exD {R : M.Dom × X → Prop} (h : D M A (up v) R) :
+    D M A v (fun x => ∃ y, R (y,x)) :=
+  let ⟨B,hf,ha,h⟩ := h
+  ⟨B,hf,ha,fun w hw hb => by
+    have liftR {f} : Rep M w f → Rep M (up w) (fun x => f x.2)
+      | ⟨.var i,ht⟩ => ⟨.var i.succ,fun x => ht x.2⟩
+      | ⟨.const c,ht⟩ => ⟨.const c,fun x => ht x.2⟩
+    obtain ⟨p,hp⟩ := h (up w) (Fin.cases ⟨.var 0,fun _ => rfl⟩ fun i => liftR (hw i))
+      fun b bh => liftR (hb b bh)
+    exact ⟨.ex p,fun x => exists_congr fun y => hp (y,x)⟩⟩
 
 def Good (M : Struct L) (A : M.Dom → Prop) (v : Fin n → X → M.Dom) (f : X → M.Dom) :=
   (∃ i, v i = f) ∨ (∃ b, A b ∧ (fun _ => b) = f) ∨
     ∃ c, (fun _ => M.constInterp c) = f
 
-lemma liftG {f} (h : Good M A v f) : Good M A (up (M := M) v) (fun x => f x.2) := by
+lemma liftG {f} (h : Good M A v f) : Good M A (up v) (fun x => f x.2) := by
   rcases h with ⟨i,rfl⟩ | ⟨b,hb,rfl⟩ | ⟨c,rfl⟩
   · exact .inl ⟨i.succ,rfl⟩
   · exact .inr (.inl ⟨b,hb,rfl⟩)
@@ -141,270 +103,148 @@ lemma liftG {f} (h : Good M A v f) : Good M A (up (M := M) v) (fun x => f x.2) :
 lemma atomic {k} (f : Fin k → X → M.Dom) (hf : ∀ i, Good M A v (f i))
     (h : ∀ {m} (w : Fin m → X → M.Dom), (∀ i, Rep M w (f i)) →
       ∃ p : Formula L m, ∀ x, Sat M p (fun i => w i x) ↔ P x) : D M A v P := by
-  classical
-  let B (i : Fin k) := if h : ∃ b, A b ∧ (fun _ => b) = f i then
-    ({h.choose} : Set M.Dom) else ∅
-  have bf (i) : (B i).Finite := by
-    unfold B; split <;> simp
-  refine ⟨⋃ i, B i, Set.finite_iUnion bf, ?_, ?_⟩
-  · intro b hb
-    obtain ⟨i,hi⟩ := Set.mem_iUnion.mp hb
-    unfold B at hi
-    split at hi
-    · rename_i h
-      rw [Set.mem_singleton_iff.mp hi]
-      exact h.choose_spec.1
-    · exact False.elim hi
-  intro m w hw hb
-  apply h
-  intro i
+  obtain e | ⟨⟨x⟩⟩ := isEmpty_or_nonempty X
+  · exact ⟨∅,Set.finite_empty,nofun,fun _ _ _ => ⟨.ex (.eq (.var 0) (.var 0)),isEmptyElim⟩⟩
+  refine ⟨{b | A b ∧ ∃ i, (fun _ => b) = f i},(Set.finite_range (f · x)).subset
+    fun _ ⟨_,i,e⟩ => ⟨i,(congrFun e x).symm⟩,fun _ h => h.1,fun w hw hb => h w fun i => ?_⟩
   rcases hf i with ⟨j,hj⟩ | ⟨b,ab,eb⟩ | ⟨c,hc⟩
-  · rw [← hj]; exact hw j
-  · have hh : ∃ b, A b ∧ (fun _ => b) = f i := ⟨b,ab,eb⟩
-    rw [← hh.choose_spec.2]
-    exact hb _ (Set.mem_iUnion.mpr ⟨i,by simp [B,hh]⟩)
-  · rw [← hc]; exact ⟨.const c,fun _ => rfl⟩
+  · exact hj ▸ hw j
+  · exact eb ▸ hb b ⟨ab,i,eb⟩
+  · exact hc ▸ ⟨.const c,fun _ => rfl⟩
 
-lemma eqD {f g} (hf : Good M A v f) (hg : Good M A v g) :
-    D M A v (fun x => f x = g x) := by
-  apply atomic ![f,g] (by intro i; fin_cases i; exact hf; exact hg)
-  intro m w hw
-  obtain ⟨t,ht⟩ := hw 0
-  obtain ⟨u,hu⟩ := hw 1
-  exact ⟨.eq t u,fun x => by rw [Sat,ht,hu]; rfl⟩
+lemma eqD {f g} (hf : Good M A v f) (hg : Good M A v g) : D M A v (fun x => f x = g x) :=
+  atomic ![f,g] (Fin.forall_fin_two.2 ⟨hf,hg⟩) fun _ hw =>
+    let ⟨t,ht⟩ := hw 0
+    let ⟨u,hu⟩ := hw 1
+    ⟨.eq t u,fun x => by rw [Sat,ht,hu]; rfl⟩
 
-lemma form {K : Lang} (N : Struct K) (e : N.Dom ≃ M.Dom)
-    (hc : ∀ c, Good M A v (fun _ => e (N.constInterp c)))
-    (r : ∀ {k}, K.Rel k → L.Rel k)
-    (hr : ∀ {k} (s : K.Rel k) a, M.relInterp (r s) (fun i => e (a i)) ↔ N.relInterp s a)
-    {k} (p : Formula K k) (a : Fin k → X → N.Dom)
-    (ha : ∀ i, Good M A v (fun x => e (a i x))) :
-    D M A v (fun x => Sat N p (fun i => a i x)) := by
-  have term {Y : Type} {m l} (u : Fin m → Y → M.Dom) (b : Fin l → Y → N.Dom)
-      (bc : ∀ c, Good M A u (fun _ => e (N.constInterp c)))
-      (bh : ∀ i, Good M A u (fun x => e (b i x))) (t : Term K l) :
-      Good M A u (fun x => e (evalTerm N (fun i => b i x) t)) := by
-    cases t with
-    | var i => exact bh i
-    | const c => exact bc c
+lemma form {K : Lang} (κ : K.Const → M.Dom) (r : ∀ {k}, K.Rel k → L.Rel k)
+    (hc : ∀ c, Good M A v (fun _ => κ c))
+    {k} (p : Formula K k) (a : Fin k → X → M.Dom) (ha : ∀ i, Good M A v (a i)) :
+    D M A v (fun x => Sat ⟨M.Dom,fun s => M.relInterp (r s),κ⟩ p (fun i => a i x)) := by
+  let N : Struct K := ⟨M.Dom,fun s => M.relInterp (r s),κ⟩
+  have term {Y : Type} {m l} (u : Fin m → Y → M.Dom) (b : Fin l → Y → M.Dom)
+      (bc : ∀ c, Good M A u (fun _ => κ c)) (bh : ∀ i, Good M A u (b i)) (t : Term K l) :
+      Good M A u (fun x => evalTerm N (fun i => b i x) t) := by
+    cases t; exacts [bh _,bc _]
   induction p generalizing X n with
-  | eq t u =>
-    simp only [Sat]
-    simpa only [e.injective.eq_iff] using eqD (term v a hc ha t) (term v a hc ha u)
+  | eq t u => exact eqD (term v a hc ha t) (term v a hc ha u)
   | rel s ts =>
-    apply atomic _ (fun i => term v a hc ha (ts i))
-    intro m w hw
-    unfold Rep at hw
-    choose t ht using hw
-    refine ⟨.rel (r s) t,fun x => ?_⟩
-    simp only [Sat,ht,hr]
+    exact atomic _ (fun i => term v a hc ha (ts i)) fun w hw => ⟨.rel (r s) fun i => (hw i).choose,
+      fun x => iff_of_eq (congrArg (M.relInterp (r s)) (funext fun i => (hw i).choose_spec x))⟩
   | not _ ih => exact negD (ih hc a ha)
   | and _ _ i j => exact andD (i hc a ha) (j hc a ha)
   | ex p ih =>
-    let b := envCons (fun z : M.Dom × X => e.symm z.1) (fun i z => a i z.2)
-    have h := exD (v := v) (ih (fun c => liftG (hc c)) b (by
-      intro i
-      cases i using Fin.cases with
-      | zero => exact .inl ⟨0,funext fun z => (e.apply_symm_apply z.1).symm⟩
-      | succ i => exact liftG (ha i)))
-    convert h using 1
-    funext x
-    apply propext
-    rw [Sat]
-    rw [← e.exists_congr_right]
-    apply exists_congr
-    intro y
-    have he : (fun i => b i (e y,x)) = envCons y (fun i => a i x) := by
-      funext i
-      cases i using Fin.cases with
-      | zero => exact e.symm_apply_apply y
-      | succ => rfl
-    rw [he]
+    exact (exD (ih (fun c => liftG (hc c)) (up a)
+      (Fin.cases (.inl ⟨0,rfl⟩) fun i => liftG (ha i))) :)
 
-lemma satD {k} (p : Formula L k) (a : Fin k → X → M.Dom)
-    (ha : ∀ i, Good M A v (a i)) : D M A v (fun x => Sat M p (fun i => a i x)) :=
-  form M (Equiv.refl _) (fun c => .inr (.inr ⟨c,rfl⟩)) (fun s => s)
-    (fun _ _ => Iff.rfl) p a ha
+lemma satC {k} (p : Formula L (k+1)) (y) (a : Fin k → X → M.Dom) (hy : Good M A v y)
+    (ha : ∀ i, Good M A v (a i)) : D M A v (fun z => Sat M p (envCons (y z) (a · z))) :=
+  form M.constInterp (fun s => s) (fun c => .inr (.inr ⟨c,rfl⟩)) p
+    (fun i z => envCons (y z) (a · z) i) (Fin.cases hy ha)
 
-def U (M : Struct L) (A : M.Dom → Prop) (P : M.Dom → Prop) :=
+abbrev U (M : Struct L) (A : M.Dom → Prop) (P : M.Dom → Prop) :=
   D M A (fun _ : Fin 1 => id) P
 
 lemma realize {R} (h : U M A R) :
     ∃ (k : ℕ) (p : Formula L (k+1)) (a : Fin k → M.Dom), (∀ i, A (a i)) ∧
       ∀ x, Sat M p (envCons x a) ↔ R x := by
   obtain ⟨B,hf,ha,h⟩ := h
-  let := hf.fintype
-  let e := (Fintype.equivFin B).symm
-  let a := fun i => (e i).val
-  obtain ⟨p,hp⟩ := h (fun i x => envCons x a i) (fun _ => ⟨.var 0,fun _ => rfl⟩) (by
-    intro b hb
-    obtain ⟨i,hi⟩ := e.surjective ⟨b,hb⟩
-    exact ⟨.var i.succ,fun _ => congrArg Subtype.val hi⟩)
-  exact ⟨_,p,a,fun i => ha _ (e i).property,hp⟩
+  obtain ⟨k,e,rfl⟩ := hf.fin_embedding
+  obtain ⟨p,hp⟩ := h (fun i x => envCons x e i) (fun _ => ⟨.var 0,fun _ => rfl⟩)
+    fun _ ⟨i,hi⟩ => ⟨.var i.succ,fun _ => hi⟩
+  exact ⟨_,p,e,fun i => ha _ ⟨i,rfl⟩,hp⟩
 
-lemma unary (p : Formula L (n+1)) (a : Fin n → M.Dom) (ha : ∀ i, A (a i)) :
-    U M A (fun x => Sat M p (envCons x a)) := by
-  apply satD p (fun i x => envCons x a i)
-  intro i
-  cases i using Fin.cases with
-  | zero => exact .inl ⟨0,rfl⟩
-  | succ i => exact .inr (.inl ⟨_,ha i,rfl⟩)
+def Cl (M : Struct L) (A : M.Dom → Prop) (d : Prop) (x : M.Dom) :=
+  ∃ (k : ℕ) (p : Formula L (k+1)) (a : Fin k → M.Dom), (∀ i, A (a i)) ∧ Sat M p (envCons x a) ∧
+    {y | Sat M p (envCons y a)}.Finite ∧ (d → ∀ y, Sat M p (envCons y a) → y = x)
 
-lemma substU {R f} (h : U M A R) (hf : Good M A v f) : D M A v (fun x => R (f x)) := by
-  obtain ⟨k,p,a,ha,hp⟩ := realize h
-  simp_rw [← hp]
-  apply satD p (fun i x => envCons (f x) a i)
-  intro i
-  cases i using Fin.cases with
-  | zero => exact hf
-  | succ i => exact .inr (.inl ⟨_,ha i,rfl⟩)
+lemma acl {x} : Cl M A False x ↔ InAcl M A x :=
+  ⟨fun ⟨k,p,a,ha,hx,hf,_⟩ => ⟨k,p,a,hf.toFinset.toList,ha,hx,fun y hy => by simpa⟩,
+    fun ⟨k,p,a,B,ha,hx,hb⟩ => ⟨k,p,a,ha,hx,B.finite_toSet.subset hb,False.elim⟩⟩
 
-def Cl (M : Struct L) (A : M.Dom → Prop) (d : Bool) (x : M.Dom) :=
-  ∃ R, U M A R ∧ R x ∧ (Set.ofPred R).Finite ∧ (d = true → ∀ y, R y → y = x)
+lemma dcl {x} : Cl M A True x ↔ InDcl M A x :=
+  ⟨fun ⟨k,p,a,ha,hx,_,hu⟩ => ⟨k,p,a,ha,hx,hu trivial⟩,
+    fun ⟨k,p,a,ha,hx,hu⟩ => ⟨k,p,a,ha,hx,(Set.finite_singleton x).subset hu,fun _ => hu⟩⟩
 
-lemma acl {x} : Cl M A false x ↔ InAcl M A x := by
-  constructor
-  · rintro ⟨R,h,hx,hf,_⟩
-    obtain ⟨k,p,a,ha,hp⟩ := realize h
-    exact ⟨k,p,a,hf.toFinset.toList,ha,(hp _).mpr hx,fun y hy => by
-      rw [Finset.mem_toList,Set.Finite.mem_toFinset]; exact (hp _).mp hy⟩
-  · rintro ⟨k,p,a,B,ha,hx,hb⟩
-    exact ⟨_,unary p a ha,hx,B.finite_toSet.subset (fun y hy => hb y hy),by simp⟩
+lemma cst (c) : InDcl M A (M.constInterp c) :=
+  ⟨0,.eq (.var 0) (.const c),nofun,nofun,rfl,fun _ h => h⟩
 
-lemma dcl {x} : Cl M A true x ↔ InDcl M A x := by
-  constructor
-  · rintro ⟨R,h,hx,_,hu⟩
-    obtain ⟨k,p,a,ha,hp⟩ := realize h
-    exact ⟨k,p,a,ha,(hp _).mpr hx,fun y hy => hu rfl y ((hp _).mp hy)⟩
-  · rintro ⟨k,p,a,ha,hx,hu⟩
-    exact ⟨_,unary p a ha,hx,(Set.finite_singleton x).subset (fun y hy => hu y hy),
-      fun _ => hu⟩
+lemma base (x) (h : A x) : InDcl M A x :=
+  ⟨1,.eq (.var 0) (.var 1),fun _ => x,fun _ => h,rfl,fun _ h => h⟩
 
-lemma single {x} (h : Good M A (fun _ : Fin 1 => @id M.Dom) (fun _ => x)) :
-    InDcl M A x :=
-  dcl.mp ⟨_,eqD (.inl ⟨0,rfl⟩) h,rfl,Set.finite_singleton x,fun _ _ hy => hy⟩
+lemma incl (x) (h : InDcl M A x) : InAcl M A x :=
+  let ⟨k,p,a,ha,hx,hu⟩ := h
+  ⟨k,p,a,[x],ha,hx,fun y hy => List.mem_singleton.2 (hu y hy)⟩
 
-lemma base (x) (h : A x) : InDcl M A x := single (.inr (.inl ⟨x,h,rfl⟩))
+lemma mono {d x} (h : ∀ a, A a → S a) (hx : Cl M A d x) : Cl M S d x :=
+  let ⟨k,p,a,ha,h'⟩ := hx
+  ⟨k,p,a,fun i => h _ (ha i),h'⟩
 
-lemma incl (x) (h : InDcl M A x) : InAcl M A x := by
-  obtain ⟨R,u,hx,hf,_⟩ := dcl.mpr h
-  exact acl.mp ⟨R,u,hx,hf,by simp⟩
-
-lemma mono {d x} (h : ∀ a, A a → S a) (hx : Cl M A d x) : Cl M S d x := by
-  obtain ⟨R,⟨B,hf,ha,hp⟩,hr,ht,hu⟩ := hx
-  exact ⟨R,⟨B,hf,fun b hb => h b (ha b hb),hp⟩,hr,ht,hu⟩
-
-def Small {α : Type} : ℕ → (α → Prop) → Prop
-  | 0, R => ¬ ∃ y, R y
-  | k+1, R => ¬ ∃ y, R y ∧ ¬ Small k (fun z => R z ∧ z ≠ y)
-
-lemma smallFin {α : Type} (k) {R : α → Prop} (h : Small k R) :
-    (Set.ofPred R).Finite := by
-  classical
-  induction k generalizing R with
-  | zero =>
-    exact Set.finite_empty.subset fun x hx => False.elim (h ⟨x,hx⟩)
-  | succ k ih =>
-    by_cases hr : ∃ y, R y
-    · obtain ⟨y,hy⟩ := hr
-      have hh : Small k (fun z => R z ∧ z ≠ y) := by
-        by_contra hn
-        exact h ⟨y,hy,hn⟩
-      apply ((ih hh).insert y).subset
-      intro z hz
-      by_cases e : z = y
-      · exact .inl e
-      · exact .inr ⟨hz,e⟩
-    · exact Set.finite_empty.subset fun x hx => False.elim (hr ⟨x,hx⟩)
-
-lemma finSmall {α : Type} (s : Finset α) {R : α → Prop} (h : ∀ x, R x → x ∈ s) :
-    Small s.card R := by
-  classical
-  generalize he : s.card = k
-  induction k generalizing R s with
-  | zero =>
-    rintro ⟨y,hy⟩
-    exact (Finset.card_pos.mpr ⟨y,h y hy⟩).ne' he
-  | succ k ih =>
-    rintro ⟨y,hy,hn⟩
-    exact hn (ih (s.erase y) (fun z hz => Finset.mem_erase.mpr ⟨hz.2,h z hz.1⟩)
-      (by rw [Finset.card_erase_of_mem (h y hy),he]; rfl))
+lemma cnt {α : Type} {R : α → Prop} {k : ℕ} : {y | R y}.encard ≤ ↑(k+1) ↔
+    ¬ ∃ y, R y ∧ ¬ {z | R z ∧ z ≠ y}.encard ≤ k := by
+  simp only [not_exists,not_and,not_not,Nat.cast_add_one]
+  have h (y) (hy : R y) : {z | R z ∧ z ≠ y}.encard + 1 = {y | R y}.encard :=
+    Set.encard_sdiff_singleton_add_one (s := {y | R y}) hy
+  refine ⟨fun H y hy => (ENat.add_le_add_iff_right ENat.one_ne_top).1 (h y hy ▸ H),fun H => ?_⟩
+  obtain e | ⟨y,hy⟩ := {y | R y}.eq_empty_or_nonempty
+  · simp [e]
+  · exact h y hy ▸ add_le_add (H y hy) le_rfl
 
 lemma smallD (k : ℕ) (R : X → M.Dom → Prop)
     (h : ∀ {Y : Type} {m} (w : Fin m → Y → M.Dom) (g : Y → X),
       (∀ i, Good M A w (fun z => v i (g z))) →
       ∀ f, Good M A w f → D M A w (fun z => R (g z) (f z))) :
-    D M A v (fun z => Small k (R z)) := by
-  induction k generalizing X n <;> 
-    have hr := h (up (M := M) v) Prod.snd
-      (fun i => .inl ⟨i.succ,rfl⟩) Prod.fst (.inl ⟨0,rfl⟩)
-  case zero => exact negD (exD hr)
+    D M A v (fun z => {y | R z y}.encard ≤ k) := by
+  induction k generalizing X n <;>
+    have hr := h (up v) Prod.snd (fun i => .inl ⟨i.succ,rfl⟩) Prod.fst (.inl ⟨0,rfl⟩)
+  case zero => simpa [Set.eq_empty_iff_forall_notMem] using negD (exD hr)
   case succ k ih =>
-    have hh : D M A (up (M := M) v)
-        (fun z => Small k (fun y => R z.2 y ∧ y ≠ z.1)) := by
-      apply ih (v := up (M := M) v) (fun z y => R z.2 y ∧ y ≠ z.1)
-      intro Y m w g hg f hf
-      exact andD (h w (fun z => (g z).2) (fun i => hg i.succ) f hf)
-        (negD (eqD hf (hg 0)))
-    exact negD (exD (andD hr (negD hh)))
+    simp only [cnt]
+    exact negD (exD (andD hr (negD (ih (v := up v) (fun z y => R z.2 y ∧ y ≠ z.1)
+      fun w g hg f hf => andD (h w (fun z => (g z).2) (fun i => hg i.succ) f hf)
+        (negD (eqD hf (hg 0)))))))
 
 lemma remove {d b x} (hb : Cl M A d b) (hx : Cl M (fun z => z = b ∨ A z) d x) :
     Cl M A d x := by
   classical
-  obtain ⟨B,hB,bb,bf,bu⟩ := hb
-  obtain ⟨R,hR,rx,rf,ru⟩ := hx
-  obtain ⟨k,p,a,ha,hp⟩ := realize hR
+  obtain ⟨m,q,c,hc,qb,qf,qu⟩ := hb
+  obtain ⟨k,p,a,ha,px,pf,pu⟩ := hx
   let F (t y : M.Dom) := Sat M p (envCons y (fun i => if a i = b then t else a i))
-  have fe : F b = R := by
-    funext y
-    have e : (fun i => if a i = b then b else a i) = a := by
-      funext i; split <;> first | rfl | exact Eq.symm (by assumption)
-    unfold F
-    rw [e]; exact propext (hp y)
+  have e i : (if a i = b then b else a i) = a i := ite_eq_right_iff.2 Eq.symm
+  have fe : F b = fun y => Sat M p (envCons y a) := by simp only [F,e]
   have fd {Y : Type} {m} {w : Fin m → Y → M.Dom} {t y}
-      (ht : Good M A w t) (hy : Good M A w y) : D M A w (fun z => F (t z) (y z)) := by
-    apply satD p (fun i z => envCons (y z) (fun j => if a j = b then t z else a j) i)
-    intro i
-    cases i using Fin.cases with
-    | zero => exact hy
-    | succ i =>
-      change Good M A w (fun z => if a i = b then t z else a i)
+      (ht : Good M A w t) (hy : Good M A w y) : D M A w (fun z => F (t z) (y z)) :=
+    satC p y (fun i z => if a i = b then t z else a i) hy fun i => by
       split_ifs with h
-      · exact ht
-      · exact .inr (.inl ⟨_,(ha i).resolve_left h,rfl⟩)
-  let l := rf.toFinset.card
-  let C (t : M.Dom) := B t ∧ Small l (F t)
-  have cb : C b := by
-    refine ⟨bb,?_⟩
-    rw [fe]
-    exact finSmall _ (fun y hy => rf.mem_toFinset.mpr hy)
-  have cf : (Set.ofPred C).Finite := bf.subset fun _ ht => ht.1
-  let w := up (M := M) (fun _ : Fin 1 => @id M.Dom)
+      exacts [ht,.inr (.inl ⟨_,(ha i).resolve_left h,rfl⟩)]
+  let C (t : M.Dom) := Sat M q (envCons t c) ∧ {y | F t y}.encard ≤ ({y | F b y}.ncard : ℕ)
+  have cb : C b := ⟨qb,by rw [fe]; exact pf.cast_ncard_eq.ge⟩
+  let w := up (fun _ : Fin 1 => @id M.Dom)
   have ht : Good M A w Prod.fst := .inl ⟨0,rfl⟩
   have cd : D M A w (fun z => C z.1) :=
-    andD (substU hB ht) (smallD (v := w) l (fun z => F z.1)
-      (fun _ _ hg _ hy => fd (hg 0) hy))
-  refine ⟨fun y => ∃ t, C t ∧ F t y, exD (andD cd (fd ht (.inl ⟨Fin.succ 0,rfl⟩))),
-    ⟨b,cb,by rwa [fe]⟩, ?_, ?_⟩
-  · apply (cf.biUnion (fun t h => smallFin l (R := F t) h.2)).subset
-    rintro y ⟨t,hc,hy⟩
-    exact Set.mem_biUnion hc hy
-  · rintro hd y ⟨t,hc,hy⟩
-    rw [bu hd t hc.1,fe] at hy
-    exact ru hd y hy
+    andD (satC q _ (fun i _ => c i) ht fun i => .inr (.inl ⟨_,hc i,rfl⟩))
+      (smallD (v := w) _ (fun z => F z.1) fun _ _ hg _ hy => fd (hg 0) hy)
+  obtain ⟨_,r,g,hg,hr⟩ := realize (exD (andD cd (fd (y := Prod.snd) ht (.inl ⟨1,rfl⟩))))
+  refine ⟨_,r,g,hg,(hr _).2 ⟨b,cb,by rwa [fe]⟩,?_,fun hd y hy => ?_⟩
+  · have cf : {t | C t}.Finite := qf.subset fun _ h => h.1
+    simp only [hr]
+    exact (cf.biUnion fun t h => Set.finite_of_encard_le_coe h.2).subset
+      fun y ⟨t,hc,hy⟩ => Set.mem_biUnion hc hy
+  · obtain ⟨t,hc,hy⟩ := (hr _).1 hy
+    rw [qu hd t hc.1,fe] at hy
+    exact pu hd y hy
 
 lemma transCl {d x} (hx : Cl M (Cl M A d) d x) : Cl M A d x := by
-  classical
-  obtain ⟨R,⟨B,hf,ha,hp⟩,hr,ht,hu⟩ := hx
-  have aux (T : Set M.Dom) (fin : T.Finite) (sub : ∀ t ∈ T, Cl M A d t)
-      (h : Cl M (fun z => z ∈ T ∨ A z) d x) : Cl M A d x := by
+  obtain ⟨k,p,a,ha,h⟩ := hx
+  have aux (T : Set M.Dom) (fin : T.Finite) : (∀ t ∈ T, Cl M A d t) →
+      Cl M (fun z => z ∈ T ∨ A z) d x → Cl M A d x := by
     induction T, fin using Set.Finite.induction_on with
-    | empty => exact mono (fun _ hz => hz.resolve_left (by simp)) h
+    | empty => exact fun _ => mono fun _ h => h.resolve_left id
     | @insert b s _ _ ih =>
-      apply ih (fun t ht => sub t (.inr ht))
-      apply remove (b := b) (mono (fun _ hz => Or.inr hz) (sub b (.inl rfl)))
-      exact mono (by intro z hz; simp only [Set.mem_insert_iff] at hz; tauto) h
-  exact aux B hf ha ⟨R,⟨B,hf,fun _ hb => Or.inl hb,hp⟩,hr,ht,hu⟩
+      exact fun sub h => ih (fun t ht => sub t (.inr ht))
+        (remove (mono (fun _ => .inr) (sub b (.inl rfl))) (mono (fun _ => or_assoc.1) h))
+  exact aux _ (Set.finite_range a) (Set.forall_mem_range.2 ha) ⟨k,p,a,fun i => .inl ⟨i,rfl⟩,h⟩
 
 lemma acmono (h : ∀ z, A z → S z) (x) (hx : InAcl M A x) : InAcl M S x :=
   acl.mp (mono h (acl.mpr hx))
@@ -418,124 +258,86 @@ lemma dcdc (x) : InDcl M (InDcl M A) x ↔ InDcl M A x :=
   ⟨fun h => dcl.mp (transCl (mono (fun _ hz => dcl.mpr hz) (dcl.mpr h))),base x⟩
 
 lemma closed (h : ElemSub M S) (x) : InAcl M S x ↔ S x := by
-  refine ⟨fun hx => ?_,acbase _⟩
-  obtain ⟨R,hr,rx,rf,_⟩ := acl.mpr hx
-  by_contra hn
-  have aux (T : Set M.Dom) (fin : T.Finite) (sub : ∀ t ∈ T, S t) :
-      U M S (fun y => R y ∧ y ∉ T) := by
+  refine ⟨fun ⟨k,p,a,B,ha,hx,hb⟩ => of_not_not fun hn => ?_,acbase _⟩
+  have hR : U M S (fun y => Sat M p (envCons y a)) :=
+    satC p _ (fun i _ => a i) (.inl ⟨0,rfl⟩) fun i => .inr (.inl ⟨_,ha i,rfl⟩)
+  have aux (T : Set M.Dom) (fin : T.Finite) : (∀ t ∈ T, S t) →
+      U M S (fun y => Sat M p (envCons y a) ∧ y ∉ T) := by
     induction T, fin using Set.Finite.induction_on with
-    | empty => simpa using hr
+    | empty => simpa
     | @insert b s _ _ ih =>
-      have hh := andD (ih (fun t ht => sub t (.inr ht)))
+      intro sub
+      have := andD (ih fun t ht => sub t (.inr ht))
         (negD (eqD (.inl ⟨0,rfl⟩) (.inr (.inl ⟨b,sub b (.inl rfl),rfl⟩))))
-      unfold U
-      convert hh using 1
-      funext y
-      apply propext
-      simp only [Set.mem_insert_iff,id_eq]
-      tauto
-  obtain ⟨k,p,a,ha,hp⟩ := realize (aux {t | R t ∧ S t} (rf.subset (fun _ ht => ht.1))
-    (fun _ ht => ht.2))
-  obtain ⟨y,sy,hy⟩ := (tv.mp h).2 p a ha ⟨x,(hp _).mpr ⟨rx,fun ht => hn ht.2⟩⟩
-  exact ((hp _).mp hy).2 ⟨((hp _).mp hy).1,sy⟩
+      simpa [and_assoc,and_comm,and_left_comm] using this
+  obtain ⟨_,q,c,hc,hq⟩ := realize (aux {t | Sat M p (envCons t a) ∧ S t}
+    (B.finite_toSet.subset fun _ ht => hb _ ht.1) fun _ ht => ht.2)
+  obtain ⟨y,sy,hy⟩ := (tv.1 h).2 q c hc ⟨x,(hq _).2 ⟨hx,fun ht => hn ht.2⟩⟩
+  exact ((hq _).1 hy).2 ⟨((hq _).1 hy).1,sy⟩
 
 lemma strong (h : IsStronglyMinimal M) (hi : IsInfinite (InAcl M (fun _ => False))) :
-    HasAlgSkolem M := by
-  intro T
-  apply tv.mpr
-  refine ⟨fun c => incl _ (single (.inr (.inr ⟨c,rfl⟩))),?_⟩
-  intro k p a ha he
-  rcases h.2 p a with ⟨B,hb⟩ | ⟨B,hb⟩
-  · obtain ⟨x,hx⟩ := he
-    exact ⟨x,(acac _).mp ⟨k,p,a,B,ha,hx,hb⟩,hx⟩
-  · obtain ⟨x,hx,hn⟩ := hi B
-    exact ⟨x,acmono (fun _ hf => hf.elim) _ hx,by by_contra he'; exact hn (hb x he')⟩
+    HasAlgSkolem M := fun T => by
+  refine tv.2 ⟨fun c => incl _ (cst c),fun p a ha ⟨x,hx⟩ => ?_⟩
+  obtain ⟨B,hb⟩ | ⟨B,hb⟩ := h.2 p a
+  · exact ⟨x,(acac _).1 ⟨_,p,a,B,ha,hx,hb⟩,hx⟩
+  · obtain ⟨y,hy,hn⟩ := hi B
+    exact ⟨y,acmono (fun _ => False.elim) _ hy,not_imp_comm.1 (hb y) hn⟩
 
 lemma infRange {α : Type} (f : ℕ → α) (hf : Function.Injective f) {P : α → Prop}
-    (h : ∀ i, P (f i)) : IsInfinite P := by
-  classical
-  intro B
-  obtain ⟨x,hx,hb⟩ := (Set.infinite_range_of_injective hf).exists_notMem_finite B.finite_toSet
-  obtain ⟨i,rfl⟩ := hx
+    (h : ∀ i, P (f i)) : IsInfinite P := fun B => by
+  obtain ⟨_,⟨i,rfl⟩,hb⟩ := (Set.infinite_range_of_injective hf).exists_notMem_finite B.finite_toSet
   exact ⟨_,h i,hb⟩
 
 lemma expand (M : Struct L) (c : ℕ → M.Dom) (h : IsStronglyMinimal M)
     (hc : Function.Injective c) :
     IsStronglyMinimal (expandStruct M c) ∧ HasAlgSkolem (expandStruct M c) := by
   have hs : IsStronglyMinimal (expandStruct M c) := by
-    refine ⟨h.1,?_⟩
-    intro k p a
-    have hu : U M (fun _ => True) (fun x => Sat (expandStruct M c) p (envCons x a)) := by
-      apply form (expandStruct M c) (Equiv.refl M.Dom)
-        (fun s => .inr (.inl ⟨_,trivial,rfl⟩)) (fun s => s) (fun _ _ => Iff.rfl)
-        p (fun i x => envCons x a i)
-      intro i
-      cases i using Fin.cases with
-      | zero => exact .inl ⟨0,rfl⟩
-      | succ i => exact .inr (.inl ⟨a i,trivial,rfl⟩)
+    refine ⟨h.1,fun p a => ?_⟩
+    have hu : U M (fun _ => True) (fun x => Sat (expandStruct M c) p (envCons x a)) :=
+      form (M := M) (expandStruct M c).constInterp (fun s => s) (fun _ => .inr (.inl ⟨_,trivial,rfl⟩)) p
+        (fun i x => envCons x a i) (Fin.cases (.inl ⟨0,rfl⟩) fun _ => .inr (.inl ⟨_,trivial,rfl⟩))
     obtain ⟨m,q,b,_,hq⟩ := realize hu
     have hh := h.2 q b
     simp only [hq] at hh
     exact hh
-  exact ⟨hs,strong hs (infRange c hc (fun i =>
-    incl _ (single (.inr (.inr ⟨Sum.inr i,rfl⟩)))) )⟩
+  exact ⟨hs,strong hs (infRange c hc fun i => incl _ (cst (M := expandStruct M c) (Sum.inr i)))⟩
 
 def emptyLang : Lang := ⟨fun _ => Empty,Empty⟩
-def eqModel (α : Type) : Struct emptyLang :=
-  ⟨α,fun r => Empty.elim r,fun c => Empty.elim c⟩
+def eqModel (α : Type) : Struct emptyLang := ⟨α,nofun,nofun⟩
 
 def perm {α : Type} (e : Equiv.Perm α) : Aut (eqModel α) :=
-  ⟨e,e.symm,e.left_inv,e.right_inv,fun c => Empty.elim c,fun r => Empty.elim r⟩
+  ⟨e,e.symm,e.left_inv,e.right_inv,nofun,nofun⟩
 
 lemma moveNat (p : Formula emptyLang (n+1)) (a : Fin n → ℕ) (x y : ℕ)
     (hx : ∀ i, a i ≠ x) (hy : ∀ i, a i ≠ y)
     (h : Sat (eqModel ℕ) p (envCons x a)) : Sat (eqModel ℕ) p (envCons y a) := by
-  have hh := (auto (perm (Equiv.swap x y)) p _).mpr h
-  have e : (fun i => Equiv.swap x y (envCons x a i)) = envCons y a := by
-    funext i
-    cases i using Fin.cases with
-    | zero => exact Equiv.swap_apply_left _ _
-    | succ i => exact Equiv.swap_apply_of_ne_of_ne (hx i) (hy i)
-  exact (congrArg (Sat (eqModel ℕ) p) e).mp hh
+  have hh : Sat (eqModel ℕ) p (fun i => Equiv.swap x y (envCons x a i)) :=
+    (auto (perm (Equiv.swap x y)) p _).2 h
+  rwa [ec (Equiv.swap x y),Equiv.swap_apply_left,
+    funext fun i => Equiv.swap_apply_of_ne_of_ne (hx i) (hy i)] at hh
 
 lemma natStrong : IsStronglyMinimal (eqModel ℕ) := by
-  refine ⟨infRange (α := ℕ) id Function.injective_id (fun _ => trivial),?_⟩
-  intro k p a
-  let B := List.ofFn a
-  have aux (x) (hx : x ∉ B) : ∀ i, a i ≠ x :=
-    fun i hi => hx (List.mem_ofFn.mpr ⟨i,hi⟩)
-  by_cases he : ∃ x, x ∉ B ∧ Sat (eqModel ℕ) p (envCons x a)
+  refine ⟨infRange (α := ℕ) id Function.injective_id fun _ => trivial,fun p a => ?_⟩
+  have aux (x) (hx : x ∉ List.ofFn a) (i) : a i ≠ x := fun e => hx (List.mem_ofFn.2 ⟨i,e⟩)
+  by_cases he : ∃ x, x ∉ List.ofFn a ∧ Sat (eqModel ℕ) p (envCons x a)
   · obtain ⟨x,hx,h⟩ := he
-    right
-    exact ⟨B,fun y hy => by
-      by_contra hn
-      exact hy (moveNat p a x y (aux x hx) (aux y hn) h)⟩
-  · left
-    exact ⟨B,fun x hx => by by_contra hn; exact he ⟨x,hn,hx⟩⟩
+    exact .inr ⟨_,fun y hy => of_not_not fun hn => hy (moveNat p a x y (aux x hx) (aux y hn) h)⟩
+  · exact .inl ⟨_,fun x hx => of_not_not fun hn => he ⟨x,hn,hx⟩⟩
 
-lemma inhabitedSub (h : ElemSub M S) (x : M.Dom) : ∃ y, S y := by
-  obtain ⟨y,hy,_⟩ := (tv.mp h).2 (n := 0) (.eq (.var 0) (.var 0))
-    Fin.elim0 (fun i => Fin.elim0 i) ⟨x,rfl⟩
-  exact ⟨y,hy⟩
+lemma inhabitedSub (h : ElemSub M S) (x : M.Dom) : ∃ y, S y :=
+  let ⟨y,hy,_⟩ := (tv.1 h).2 (n := 0) (.eq (.var 0) (.var 0)) nofun nofun ⟨x,rfl⟩
+  ⟨y,hy⟩
 
-lemma natFail : ¬ HasAlgSkolem (eqModel ℕ) := by
-  intro h
+lemma natFail : ¬ HasAlgSkolem (eqModel ℕ) := fun h => by
   obtain ⟨x,k,p,a,B,ha,hx,hb⟩ := inhabitedSub (h (fun _ => False)) (0 : ℕ)
   obtain ⟨y,_,hy⟩ := natStrong.1 B
   exact hy (hb y (moveNat p a x y (fun i => (ha i).elim) (fun i => (ha i).elim) hx))
 
-lemma boolAlg : HasAlgSkolem (eqModel Bool) := by
-  intro T
-  have allB (x) : InAcl (eqModel Bool) T x := by
-    refine ⟨0,.eq (.var 0) (.var 0),Fin.elim0,[true,false],fun i => Fin.elim0 i,rfl,?_⟩
-    intro y _
-    change Bool at y
-    change y ∈ ([true,false] : List Bool)
-    cases y <;> simp
-  apply tv.mpr
-  refine ⟨fun _ => allB _,?_⟩
-  rintro k p a _ ⟨x,hx⟩
-  exact ⟨x,allB x,hx⟩
+lemma boolAlg : HasAlgSkolem (eqModel Bool) := fun T => by
+  have allB (x) : InAcl (eqModel Bool) T x :=
+    ⟨0,.eq (.var 0) (.var 0),nofun,(Finset.univ : Finset Bool).toList,nofun,rfl,
+      fun y _ => Finset.mem_toList.2 (Finset.mem_univ (α := Bool) y)⟩
+  exact tv.2 ⟨fun _ => allB _,fun p _ _ ⟨x,hx⟩ => ⟨x,allB x,hx⟩⟩
 
 lemma boolFail : ¬ HasSkolem (eqModel Bool) := by
   intro h
@@ -551,12 +353,12 @@ open OMA.Aux_mo_331068
 
 theorem OMA.solution : type_of% @OMA.S_mo_331068.main := by
   refine ⟨fun _ _ _ => tv,fun _ _ _ => ⟨base,incl,dcdc,acac⟩,fun _ _ _ => closed,
-    fun _ _ _ => fixed,?_,?_,fun _ _ => strong,fun _ M c h hc => expand M c h hc,?_,
+    fun _ _ _ => fixed,?_,?_,fun _ _ => strong,fun _ => expand,?_,
     ⟨emptyLang,eqModel Bool,boolAlg,boolFail⟩⟩
   · intro L M h
-    have e (A : M.Dom → Prop) (x) : InDcl M A x ↔ InAcl M A x :=
+    have e (A : M.Dom → Prop) : InDcl M A = InAcl M A := funext fun x => propext
       ⟨incl _,fun hx => (closed (h A) x).mp (acmono base _ hx)⟩
-    exact ⟨fun A => (show InDcl M A = InAcl M A from funext fun x => propext (e A x)) ▸ h A,e⟩
+    exact ⟨fun A => e A ▸ h A,fun A x => by rw [e]⟩
   · intro L M
     exact ⟨fun h A => ⟨h A,fun _ hn ha x hx => (closed hn x).mp (acmono ha x hx)⟩,
       fun h A => (h A).1⟩

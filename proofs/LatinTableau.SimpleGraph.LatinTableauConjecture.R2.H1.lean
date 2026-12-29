@@ -3,12 +3,17 @@ import Mathlib
 
 -- Step LatinTableau.SimpleGraph.LatinTableauConjecture.R2.H1: hypothesis H1 of reduction LatinTableau.SimpleGraph.LatinTableauConjecture.R2
 -- Credit: @chenyangsu
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/329558
 -- Reuses verified rectangular, 2-step (L-shape), and 3-step CDS-colorability lemmas from LTS Wiki.
 
 /- ### Part 1: Rectangular Young diagrams (0 or 1 distinct positive row lengths) -/
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/01f54bc9e20f36a05787734b9d0feaf9acd08ef1/proofs/LatinTableau.SimpleGraph.LatinTableauConjecture.R1.H1.lean (via LTS Wiki)
 
 namespace OMA.Proof_LatinTableau_R2_H1.Rect
+
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/390672
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/33290
+-- Credit: @Genbox
 
 open SimpleGraph BigOperators
 
@@ -17,92 +22,55 @@ private theorem rectangleColoring {V : Type} [Fintype V] {s t : ℕ}
     (hAdj : ∀ x y, G.Adj x y ↔ x ≠ y ∧ ((e x).1 = (e y).1 ∨ (e x).2 = (e y).2)) :
     G.CDSColorable := by
   classical
-  by_cases ht : t = 0
-  · subst t
-    have : IsEmpty V := ⟨fun v => Fin.elim0 (e v).2⟩
-    refine ⟨Coloring.ofIsEmpty, fun k => ?_⟩
-    have hzero (A : Set V) : A.ncard = 0 := by
-      have : IsEmpty A := ⟨fun a => isEmptyElim a.val⟩
-      simp [Set.eq_empty_of_isEmpty A]
-    have hsets : ∃ f : Fin k → Set V, ∀ i, G.IsIndepSet (f i) := ⟨fun _ => ∅, by simp⟩
-    simp [indepNumK, hzero, hsets, eq_comm]
-  have : NeZero t := ⟨ht⟩
-  let z := ZMod.finEquiv t
-  let row (a : Fin s) : ZMod t := z (Fin.castLE hst a)
-  have hrow : Function.Injective row := fun _ _ h => Fin.ext (congrArg (fun i : Fin t => i.val) (z.injective h))
-  let colorFin (x : V) : Fin t := z.symm (row (e x).1 + z (e x).2)
-  let C : G.Coloring ℕ := Coloring.mk (fun x => (colorFin x).val) (by
+  -- Cyclic addition in Fin t is cancellative even in the empty case.
+  let row (x : V) := Fin.castLE hst (e x).1
+  let c (x : V) := row x + (e x).2
+  let C : G.Coloring ℕ := Coloring.mk (fun x => (c x).val) (by
     intro x y hxy hcol
     obtain ⟨hne, h⟩ := (hAdj x y).mp hxy
-    have heq := z.symm.injective (Fin.ext hcol : colorFin x = colorFin y)
+    have he : row x + (e x).2 = row y + (e y).2 := Fin.ext hcol
     apply hne
     apply e.injective
     rcases h with h₁ | h₂
-    · rw [h₁] at heq
-      exact Prod.ext h₁ (z.injective (add_left_cancel heq))
-    · rw [h₂] at heq
-      exact Prod.ext (hrow (add_right_cancel heq)) h₂)
-  have hcard (i : Fin t) : (C.colorClass i.val).ncard = s := by
-    let col : {x : V // x ∈ C.colorClass i.val} ≃ Fin s :=
-      { toFun := fun x => (e x.1).1
-        invFun := fun a => ⟨e.symm (a, z.symm (z i - row a)), by
-          change (colorFin (e.symm (a, z.symm (z i - row a)))).val = i.val
-          simp [colorFin, add_sub_cancel]⟩
-        left_inv := by
-          intro x
-          apply Subtype.ext
-          apply e.injective
-          simp only [Equiv.apply_symm_apply]
-          refine Prod.ext rfl ?_
-          have hi : colorFin x.val = i := Fin.ext x.property
-          have hi' : row (e x.val).1 + z (e x.val).2 = z i := by
-            simpa [colorFin] using congrArg z hi
-          rw [← hi', add_comm, add_sub_cancel_right, RingEquiv.symm_apply_apply]
-        right_inv := by intro a; simp }
-    rw [Set.ncard_eq_toFinset_card', Set.toFinset_card, Fintype.card_congr col, Fintype.card_fin]
-  have hsmall (k : ℕ) (hk : k ≤ t) : (∑ i < k, (C.colorClass i).ncard) = k * s := by
-    calc
-      (∑ i < k, (C.colorClass i).ncard) = ∑ _i ∈ Finset.range k, s := Finset.sum_congr (Nat.Iio_eq_range k) fun i hi =>
-        hcard ⟨i, (Finset.mem_range.mp hi).trans_le hk⟩
-      _ = _ := by simp
-  have hindep (A : Set V) (hA : G.IsIndepSet A) : A.ncard ≤ s := by
-    simpa using Set.ncard_le_ncard_of_injOn (fun x => (e x).1)
-      (t := (Set.univ : Set (Fin s))) (fun _ _ => Set.mem_univ _) (by
-        intro x hx y hy h
-        by_contra hne
-        exact hA hx hy hne ((hAdj x y).mpr ⟨hne, Or.inl h⟩))
+    · rw [show row x = row y from congrArg (Fin.castLE hst) h₁] at he
+      exact Prod.ext h₁ (add_left_cancel he)
+    · rw [h₂] at he
+      exact Prod.ext ((Fin.castLEEmb hst).injective (add_right_cancel he)) h₂)
   refine ⟨C, fun k => ?_⟩
-  simp only [Nat.Iio_eq_range]
-  let sizes : Set ℕ := {n | ∃ f : Fin k → Set V, (∀ i, G.IsIndepSet (f i)) ∧ (⋃ i, f i).ncard = n}
-  have htotal (A : Set V) : A.ncard ≤ s * t := by
-    have hc : A.ncard ≤ (Set.univ : Set V).ncard := Set.ncard_le_ncard (Set.subset_univ A)
-    simpa [Fintype.card_congr e] using hc
-  have hbound : BddAbove sizes := ⟨s * t, by
-    rintro n ⟨f, _, rfl⟩
-    exact htotal _⟩
-  change _ = sSup sizes
-  apply le_antisymm
-  · apply le_csSup hbound
-    refine ⟨fun i => C.colorClass i.val, fun i => C.isIndepSet_colorClass _, ?_⟩
+  have hsum : (⋃ i : Fin k, C.colorClass i.val).ncard =
+      ∑ i < k, (C.colorClass i).ncard := by
     rw [Set.ncard_iUnion_of_finite (fun _ => Set.toFinite _) (by
       intro i j hij
-      refine Set.disjoint_left.mpr fun x hx hy => hij (Fin.ext (hx.symm.trans hy)))]
-    rw [finsum_eq_sum_of_fintype]
+      exact Set.disjoint_left.mpr fun _ hx hy => hij (Fin.ext (hx.symm.trans hy)))]
+    rw [finsum_eq_sum_of_fintype, Nat.Iio_eq_range]
     exact Fin.sum_univ_eq_sum_range (fun i => (C.colorClass i).ncard) k
-  · apply csSup_le
-    · exact ⟨0, fun _ => ∅, by simp⟩
-    rintro n ⟨f, hf, rfl⟩
-    by_cases hk : k ≤ t
-    · rw [← Nat.Iio_eq_range, hsmall k hk]
-      exact (Set.ncard_iUnion_le_of_fintype f).trans (by
-        calc
-          _ ≤ ∑ _i : Fin k, s := Finset.sum_le_sum fun i _ => hindep _ (hf i)
-          _ = _ := by simp)
-    · calc
-        _ ≤ s * t := htotal _
-        _ = (∑ i ∈ Finset.range t, (C.colorClass i).ncard) := by
-          rw [← Nat.Iio_eq_range, hsmall t le_rfl, mul_comm]
-        _ ≤ _ := Finset.sum_le_sum_of_subset (Finset.range_mono (by omega))
+  unfold indepNumK
+  refine Eq.symm (IsGreatest.csSup_eq ⟨⟨fun i => C.colorClass i.val,
+    fun i => C.isIndepSet_colorClass _, hsum⟩, ?_⟩)
+  rintro n ⟨f, hf, rfl⟩
+  by_cases hk : k ≤ t
+  · -- Inject the i-th independent set into color i without changing any row.
+    rw [Nat.Iio_eq_range, ← Fin.sum_univ_eq_sum_range (fun i => (C.colorClass i).ncard) k]
+    refine (Set.ncard_iUnion_le_of_fintype f).trans (Finset.sum_le_sum ?_)
+    intro i _
+    let j := Fin.castLE hk i
+    have : NeZero t := ⟨j.pos.ne'⟩
+    let shift (x : V) := e.symm ((e x).1, j - row x)
+    apply Set.ncard_le_ncard_of_injOn shift
+    · intro x _
+      change (c (shift x)).val = j.val
+      simp only [c, shift, row, Equiv.apply_symm_apply]
+      rw [add_comm, sub_add_cancel]
+    · intro x hx y hy he
+      have hrow : (e x).1 = (e y).1 := by
+        simpa only [shift, Equiv.apply_symm_apply] using congrArg (fun v => (e v).1) he
+      by_contra hne
+      exact hf i hx hy hne ((hAdj x y).mpr ⟨hne, Or.inl hrow⟩)
+  · -- All colors already occur below k.
+    rw [← hsum]
+    refine Set.ncard_le_ncard ?_ (Set.toFinite _)
+    intro x _
+    exact Set.mem_iUnion.mpr ⟨⟨(c x).val, (c x).isLt.trans (lt_of_not_ge hk)⟩, rfl⟩
 
 theorem cdsColorable_of_rect :
     ∀ (μ : YoungDiagram) (a b : ℕ),
@@ -142,7 +110,7 @@ open SimpleGraph BigOperators
 
 /- ### 1. General Young-diagram and CDS-colorability lemmas -/
 
-private theorem adj_iff (μ : YoungDiagram) (x y : μ.Cell) :
+theorem adj_iff (μ : YoungDiagram) (x y : μ.Cell) :
     μ.toSimpleGraph.Adj x y ↔ x ≠ y ∧ (x.val.1 = y.val.1 ∨ x.val.2 = y.val.2) := by
   change (x ≠ y ∧ ((x.val.1 = y.val.1 ∨ x.val.2 = y.val.2) ∨
     (y.val.1 = x.val.1 ∨ y.val.2 = x.val.2))) ↔ _
@@ -156,26 +124,17 @@ theorem cdsColorable_of_coloring_bound (μ : YoungDiagram)
     μ.toSimpleGraph.CDSColorable := by
   classical
   refine ⟨C, fun k => ?_⟩
-  let sizes : Set ℕ :=
-    {n | ∃ f : Fin k → Set μ.Cell, (∀ i, μ.toSimpleGraph.IsIndepSet (f i)) ∧ (⋃ i, f i).ncard = n}
-  have hbound : BddAbove sizes := ⟨Fintype.card μ.Cell, by
-    rintro n ⟨f, _, rfl⟩
-    calc
-      (⋃ i, f i).ncard ≤ (Set.univ : Set μ.Cell).ncard := Set.ncard_le_ncard (Set.subset_univ _)
-      _ = Fintype.card μ.Cell := by simp⟩
-  change _ = sSup sizes
-  apply le_antisymm
-  · apply le_csSup hbound
-    refine ⟨fun i => C.colorClass i.val, fun i => C.isIndepSet_colorClass _, ?_⟩
-    rw [Set.ncard_iUnion_of_finite (fun _ => Set.toFinite _) (by
+
+  unfold indepNumK
+  refine Eq.symm (IsGreatest.csSup_eq ⟨⟨fun i => C.colorClass i.val,
+    fun i => C.isIndepSet_colorClass _, ?_⟩, ?_⟩)
+  · rw [Set.ncard_iUnion_of_finite (fun _ => Set.toFinite _) (by
       intro i j hij
-      refine Set.disjoint_left.mpr fun x hx hy => hij (Fin.ext (hx.symm.trans hy)))]
+      exact Set.disjoint_left.mpr fun _ hx hy => hij (Fin.ext (hx.symm.trans hy)))]
     rw [finsum_eq_sum_of_fintype, Nat.Iio_eq_range]
     exact Fin.sum_univ_eq_sum_range (fun i => (C.colorClass i).ncard) k
-  · apply csSup_le
-    · exact ⟨0, fun _ => ∅, by simp⟩
-    · rintro n ⟨f, hf, rfl⟩
-      exact hupper k f hf
+  · rintro n ⟨f, hf, rfl⟩
+    exact hupper k f hf
 
 theorem cdsColorable_of_transpose (μ : YoungDiagram)
     (h : μ.transpose.toSimpleGraph.CDSColorable) :
@@ -386,46 +345,18 @@ theorem exists_regular_matrix_decomp {m d : ℕ} (M : Fin m → Fin m → ℕ)
 
 private theorem mod_add_inj_nat {P j₁ j₂ k : ℕ} (h1 : j₁ < k) (h2 : j₂ < k)
     (h : (P + j₁) % k = (P + j₂) % k) : j₁ = j₂ := by
-  have hk : 0 < k := by omega
-  have hP : P % k < k := Nat.mod_lt P hk
-  have heq : (P % k + j₁) % k = (P % k + j₂) % k := by
-    simpa [Nat.add_mod, Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] using h
-  have hsimp (a : ℕ) (ha : a < k) :
-      (P % k + a) % k = if P % k + a < k then P % k + a else P % k + a - k := by
-    split_ifs with hlt
-    · exact Nat.mod_eq_of_lt hlt
-    · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-  rw [hsimp j₁ h1, hsimp j₂ h2] at heq
-  split_ifs at heq <;> omega
+  have hmod : Nat.ModEq k j₁ j₂ := Nat.ModEq.add_left_cancel' P h
+  exact hmod.eq_of_lt_of_lt h1 h2
 
 private theorem card_filter_range_add (a b : ℕ) (Q : ℕ → Prop) [DecidablePred Q] :
     ((Finset.range (a + b)).filter Q).card =
       ((Finset.range a).filter Q).card +
         ((Finset.range b).filter (fun j => Q (a + j))).card := by
-  have hunion :
-      (Finset.range (a + b)).filter Q =
-        (Finset.range a).filter Q ∪
-          ((Finset.range b).filter (fun j => Q (a + j))).image (a + ·) := by
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_union, Finset.mem_image]
-    constructor
-    · rintro ⟨hx, hQx⟩
-      by_cases hlt : x < a
-      · exact Or.inl ⟨hlt, hQx⟩
-      · exact Or.inr ⟨x - a, ⟨by omega, by rwa [Nat.add_sub_cancel' (by omega)]⟩, by omega⟩
-    · rintro (⟨hlt, hQx⟩ | ⟨j, ⟨hj, hQj⟩, rfl⟩)
-      · exact ⟨by omega, hQx⟩
-      · exact ⟨by omega, hQj⟩
-  have hdisj :
-      Disjoint ((Finset.range a).filter Q)
-        (((Finset.range b).filter (fun j => Q (a + j))).image (a + ·)) := by
-    refine Finset.disjoint_left.mpr fun x hx hy => ?_
-    simp only [Finset.mem_filter, Finset.mem_range] at hx
-    simp only [Finset.mem_image] at hy
-    rcases hy with ⟨j, _, rfl⟩
-    omega
-  rw [hunion, Finset.card_union_of_disjoint hdisj,
-    Finset.card_image_of_injective _ (fun _ _ h => Nat.add_left_cancel h)]
+  have count (n : ℕ) (P : ℕ → Prop) [DecidablePred P] :
+      ((Finset.range n).filter P).card = ∑ i ∈ Finset.range n, if P i then 1 else 0 := by
+    simpa only [Nat.cast_id] using (Finset.sum_boole (R := ℕ) P (Finset.range n)).symm
+  rw [count, count, count]
+  exact Finset.sum_range_add (fun i => if Q i then 1 else 0) a b
 
 private theorem card_filter_mod_mul {k s r : ℕ} (hr : r < k) :
     ((Finset.range (k * s)).filter (fun x => x % k = r)).card = s := by
@@ -447,7 +378,7 @@ private theorem card_filter_mod_mul {k s r : ℕ} (hr : r < k) :
       rw [heq, Finset.card_singleton]
     rw [hblock]
 
-private theorem exists_cyclic_weight (k n s : ℕ) (hk : 0 < k) (f : ℕ → ℕ)
+theorem exists_cyclic_weight (k n s : ℕ) (hk : 0 < k) (f : ℕ → ℕ)
     (hsum : ∑ t ∈ Finset.range n, f t = k * s) :
     ∃ W : ℕ → ℕ → ℕ,
       (∀ t r, f t ≤ k → W t r ≤ 1) ∧
@@ -483,35 +414,46 @@ private theorem exists_cyclic_weight (k n s : ℕ) (hk : 0 < k) (f : ℕ → ℕ
     rw [hsum]
     exact card_filter_mod_mul hr
 
+theorem exists_top_up_between {m : ℕ} (L U : Fin m → ℕ) (target : ℕ)
+    (hLU : ∀ t, L t ≤ U t) (hlo : ∑ t : Fin m, L t ≤ target) (hhi : target ≤ ∑ t : Fin m, U t) :
+    ∃ b : Fin m → ℕ, (∀ t, L t ≤ b t ∧ b t ≤ U t) ∧ ∑ t : Fin m, b t = target := by
+  classical
+  have haux : ∀ Δ : ℕ, ∑ t : Fin m, L t + Δ ≤ ∑ t : Fin m, U t →
+      ∃ b : Fin m → ℕ, (∀ t, L t ≤ b t ∧ b t ≤ U t) ∧ ∑ t : Fin m, b t = ∑ t : Fin m, L t + Δ := by
+    intro Δ
+    induction Δ with
+    | zero =>
+      intro _
+      exact ⟨L, fun t => ⟨le_rfl, hLU t⟩, by simp⟩
+    | succ Δ ih =>
+      intro hΔ
+      obtain ⟨b₀, hb₀, hsum₀⟩ := ih (by omega)
+      have hlt : ∑ t : Fin m, b₀ t < ∑ t : Fin m, U t := by omega
+      obtain ⟨t₀, _, ht₀⟩ := Finset.exists_lt_of_sum_lt hlt
+      let b : Fin m → ℕ := fun t => if t = t₀ then b₀ t + 1 else b₀ t
+      refine ⟨b, fun t => ?_, ?_⟩
+      · simp only [b]
+        split_ifs with h
+        · subst h; exact ⟨by have := (hb₀ t).1; omega, by omega⟩
+        · exact hb₀ t
+      · have hstep : ∑ t : Fin m, b t = ∑ t : Fin m, b₀ t + 1 := by
+          have hsplit : ∑ t : Fin m, b t = ∑ t : Fin m, (b₀ t + if t = t₀ then 1 else 0) := by
+            refine Finset.sum_congr rfl fun t _ => ?_
+            simp only [b]
+            split_ifs <;> omega
+          rw [hsplit, Finset.sum_add_distrib]
+          simp
+        omega
+  obtain ⟨b, hb, hsum⟩ := haux (target - ∑ t : Fin m, L t) (by omega)
+  exact ⟨b, hb, by omega⟩
+
 private theorem exists_top_up {m : ℕ} (L : Fin m → ℕ) (cap Δ : ℕ)
     (hL : ∀ t, L t ≤ cap) (hΔ : ∑ t : Fin m, L t + Δ ≤ m * cap) :
     ∃ b : Fin m → ℕ, (∀ t, L t ≤ b t ∧ b t ≤ cap) ∧ ∑ t : Fin m, b t = ∑ t : Fin m, L t + Δ := by
-  classical
-  induction Δ with
-  | zero =>
-    exact ⟨L, fun t => ⟨le_rfl, hL t⟩, by simp⟩
-  | succ Δ ih =>
-    obtain ⟨b₀, hb₀, hsum₀⟩ := ih (by omega)
-    have hlt : ∑ t : Fin m, b₀ t < ∑ _t : Fin m, cap := by
-      rw [hsum₀, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-      omega
-    obtain ⟨t₀, _, ht₀⟩ := Finset.exists_lt_of_sum_lt hlt
-    let b : Fin m → ℕ := fun t => if t = t₀ then b₀ t + 1 else b₀ t
-    refine ⟨b, fun t => ?_, ?_⟩
-    · simp only [b]
-      split_ifs with h
-      · subst h; exact ⟨by have := (hb₀ t).1; omega, by omega⟩
-      · exact hb₀ t
-    · have hstep : ∑ t : Fin m, b t = ∑ t : Fin m, b₀ t + 1 := by
-        have hsplit : ∑ t : Fin m, b t = ∑ t : Fin m, (b₀ t + if t = t₀ then 1 else 0) := by
-          refine Finset.sum_congr rfl fun t _ => ?_
-          simp only [b]
-          split_ifs <;> omega
-        rw [hsplit, Finset.sum_add_distrib]
-        simp
-      omega
+  refine exists_top_up_between L (fun _ => cap) ((∑ t : Fin m, L t) + Δ) hL (Nat.le_add_right _ _) ?_
+  simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] using hΔ
 
-private theorem filter_range_eq_range_card {m : ℕ} (P : ℕ → Prop) [DecidablePred P]
+theorem filter_range_eq_range_card {m : ℕ} (P : ℕ → Prop) [DecidablePred P]
     (hdown : ∀ u t, u < t → t < m → P t → P u) :
     (Finset.range m).filter P = Finset.range ((Finset.range m).filter P).card := by
   set S := (Finset.range m).filter P
@@ -1497,18 +1439,7 @@ theorem cdsColorable_of_lshape (μ : YoungDiagram)
     intro p
     rw [YoungDiagram.mem_transpose, hμ p.swap]
     dsimp only [Prod.swap]
-    constructor
-    · rintro (⟨h1, h2⟩ | ⟨h1, h2, h3⟩)
-      · by_cases hp1 : p.1 < c₂
-        · exact Or.inl ⟨hp1, by omega⟩
-        · exact Or.inr ⟨by omega, by omega, h1⟩
-      · exact Or.inl ⟨h3, h2⟩
-    · rintro (⟨h1, h2⟩ | ⟨h1, h2, h3⟩)
-      · by_cases hp2 : p.2 < r₁
-        · exact Or.inl ⟨hp2, by omega⟩
-        · exact Or.inr ⟨by omega, h2, h1⟩
-      · exact Or.inl ⟨h3, by omega⟩
-
+    constructor <;> intro h <;> omega
 
 end OMA.Proof_LatinTableau_R2_H1.LShape
 
@@ -1519,15 +1450,10 @@ namespace OMA.Proof_LatinTableau_R2_H1.ThreeStep
 
 open SimpleGraph BigOperators
 open OMA.Proof_LatinTableau_R2_H1.LShape (cdsColorable_of_coloring_bound cdsColorable_of_transpose
-  ncard_iUnion_le_cut exists_regular_matrix_decomp)
+  ncard_iUnion_le_cut exists_regular_matrix_decomp adj_iff exists_cyclic_weight
+  exists_top_up_between filter_range_eq_range_card)
 
 /- ### 1. General combinatorial and arithmetic helpers -/
-
-private theorem adj_iff (μ : YoungDiagram) (x y : μ.Cell) :
-    μ.toSimpleGraph.Adj x y ↔ x ≠ y ∧ (x.val.1 = y.val.1 ∨ x.val.2 = y.val.2) := by
-  change (x ≠ y ∧ ((x.val.1 = y.val.1 ∨ x.val.2 = y.val.2) ∨
-    (y.val.1 = x.val.1 ∨ y.val.2 = x.val.2))) ↔ _
-  grind
 
 private theorem le_mul_min {a k b c : ℕ} (h1 : a ≤ k * b) (h2 : a ≤ k * c) :
     a ≤ k * min b c := by
@@ -1540,138 +1466,6 @@ private theorem le_min_add {a b c d : ℕ} (h1 : a ≤ b + d) (h2 : a ≤ c + d)
 private theorem le_mul_min_add {a k b c d : ℕ} (h1 : a ≤ k * b + d) (h2 : a ≤ k * c + d) :
     a ≤ k * min b c + d := by
   rcases min_choice b c with h | h <;> rw [h] <;> assumption
-
-private theorem mod_add_inj_nat {P j₁ j₂ k : ℕ} (h1 : j₁ < k) (h2 : j₂ < k)
-    (h : (P + j₁) % k = (P + j₂) % k) : j₁ = j₂ := by
-  have hk : 0 < k := by omega
-  have hP : P % k < k := Nat.mod_lt P hk
-  have heq : (P % k + j₁) % k = (P % k + j₂) % k := by
-    simpa [Nat.add_mod, Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] using h
-  have hsimp (a : ℕ) (ha : a < k) :
-      (P % k + a) % k = if P % k + a < k then P % k + a else P % k + a - k := by
-    split_ifs with hlt
-    · exact Nat.mod_eq_of_lt hlt
-    · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-  rw [hsimp j₁ h1, hsimp j₂ h2] at heq
-  split_ifs at heq <;> omega
-
-private theorem card_filter_range_add (a b : ℕ) (Q : ℕ → Prop) [DecidablePred Q] :
-    ((Finset.range (a + b)).filter Q).card =
-      ((Finset.range a).filter Q).card +
-        ((Finset.range b).filter (fun j => Q (a + j))).card := by
-  have hunion :
-      (Finset.range (a + b)).filter Q =
-        (Finset.range a).filter Q ∪
-          ((Finset.range b).filter (fun j => Q (a + j))).image (a + ·) := by
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_union, Finset.mem_image]
-    constructor
-    · rintro ⟨hx, hQx⟩
-      by_cases hlt : x < a
-      · exact Or.inl ⟨hlt, hQx⟩
-      · exact Or.inr ⟨x - a, ⟨by omega, by rwa [Nat.add_sub_cancel' (by omega)]⟩, by omega⟩
-    · rintro (⟨hlt, hQx⟩ | ⟨j, ⟨hj, hQj⟩, rfl⟩)
-      · exact ⟨by omega, hQx⟩
-      · exact ⟨by omega, hQj⟩
-  have hdisj :
-      Disjoint ((Finset.range a).filter Q)
-        (((Finset.range b).filter (fun j => Q (a + j))).image (a + ·)) := by
-    refine Finset.disjoint_left.mpr fun x hx hy => ?_
-    simp only [Finset.mem_filter, Finset.mem_range] at hx
-    simp only [Finset.mem_image] at hy
-    rcases hy with ⟨j, _, rfl⟩
-    omega
-  rw [hunion, Finset.card_union_of_disjoint hdisj,
-    Finset.card_image_of_injective _ (fun _ _ h => Nat.add_left_cancel h)]
-
-private theorem card_filter_mod_mul {k s r : ℕ} (hr : r < k) :
-    ((Finset.range (k * s)).filter (fun x => x % k = r)).card = s := by
-  induction s with
-  | zero => simp
-  | succ s ih =>
-    have hmul : k * (s + 1) = k * s + k := by ring
-    rw [hmul, card_filter_range_add, ih]
-    have hblock : ((Finset.range k).filter (fun j => (k * s + j) % k = r)).card = 1 := by
-      have heq : (Finset.range k).filter (fun j => (k * s + j) % k = r) = {r} := by
-        ext j
-        simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
-        constructor
-        · rintro ⟨hj, hmod⟩
-          rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hj] at hmod
-          exact hmod
-        · rintro rfl
-          exact ⟨hr, by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hr]⟩
-      rw [heq, Finset.card_singleton]
-    rw [hblock]
-
-private theorem exists_cyclic_weight (k n s : ℕ) (hk : 0 < k) (f : ℕ → ℕ)
-    (hsum : ∑ t ∈ Finset.range n, f t = k * s) :
-    ∃ W : ℕ → ℕ → ℕ,
-      (∀ t r, f t ≤ k → W t r ≤ 1) ∧
-      (∀ t, ∑ r ∈ Finset.range k, W t r = f t) ∧
-      (∀ r, r < k → ∑ t ∈ Finset.range n, W t r = s) := by
-  let psum : ℕ → ℕ := fun i => ∑ u ∈ Finset.range i, f u
-  let W : ℕ → ℕ → ℕ := fun t r =>
-    ((Finset.range (f t)).filter (fun j => (psum t + j) % k = r)).card
-  refine ⟨W, ?_, ?_, ?_⟩
-  · intro t r hf
-    refine Finset.card_le_one.mpr ?_
-    intro j₁ hj₁ j₂ hj₂
-    simp only [Finset.mem_filter, Finset.mem_range] at hj₁ hj₂
-    exact mod_add_inj_nat (by omega) (by omega) (hj₁.2.trans hj₂.2.symm)
-  · intro t
-    rw [← Finset.card_range (f t)]
-    rw [Finset.card_eq_sum_card_fiberwise
-      (f := fun j => (psum t + j) % k)
-      (t := Finset.range k)
-      (fun j _ => Finset.mem_range.mpr (Nat.mod_lt _ hk))]
-  · intro r hr
-    have hrange : ∀ m : ℕ, ∑ t ∈ Finset.range m, W t r =
-        ((Finset.range (psum m)).filter (fun x => x % k = r)).card := by
-      intro m
-      induction m with
-      | zero => simp [psum]
-      | succ m ih =>
-        rw [Finset.sum_range_succ, ih]
-        have hps : psum (m + 1) = psum m + f m := Finset.sum_range_succ f m
-        rw [hps, card_filter_range_add]
-    rw [hrange n]
-    change ((Finset.range (∑ t ∈ Finset.range n, f t)).filter (fun x => x % k = r)).card = s
-    rw [hsum]
-    exact card_filter_mod_mul hr
-
-private theorem exists_top_up_between {m : ℕ} (L U : Fin m → ℕ) (target : ℕ)
-    (hLU : ∀ t, L t ≤ U t) (hlo : ∑ t : Fin m, L t ≤ target) (hhi : target ≤ ∑ t : Fin m, U t) :
-    ∃ b : Fin m → ℕ, (∀ t, L t ≤ b t ∧ b t ≤ U t) ∧ ∑ t : Fin m, b t = target := by
-  classical
-  have haux : ∀ Δ : ℕ, ∑ t : Fin m, L t + Δ ≤ ∑ t : Fin m, U t →
-      ∃ b : Fin m → ℕ, (∀ t, L t ≤ b t ∧ b t ≤ U t) ∧ ∑ t : Fin m, b t = ∑ t : Fin m, L t + Δ := by
-    intro Δ
-    induction Δ with
-    | zero =>
-      intro _
-      exact ⟨L, fun t => ⟨le_rfl, hLU t⟩, by simp⟩
-    | succ Δ ih =>
-      intro hΔ
-      obtain ⟨b₀, hb₀, hsum₀⟩ := ih (by omega)
-      have hlt : ∑ t : Fin m, b₀ t < ∑ t : Fin m, U t := by omega
-      obtain ⟨t₀, _, ht₀⟩ := Finset.exists_lt_of_sum_lt hlt
-      let b : Fin m → ℕ := fun t => if t = t₀ then b₀ t + 1 else b₀ t
-      refine ⟨b, fun t => ?_, ?_⟩
-      · simp only [b]
-        split_ifs with h
-        · subst h; exact ⟨by have := (hb₀ t).1; omega, by omega⟩
-        · exact hb₀ t
-      · have hstep : ∑ t : Fin m, b t = ∑ t : Fin m, b₀ t + 1 := by
-          have hsplit : ∑ t : Fin m, b t = ∑ t : Fin m, (b₀ t + if t = t₀ then 1 else 0) := by
-            refine Finset.sum_congr rfl fun t _ => ?_
-            simp only [b]
-            split_ifs <;> omega
-          rw [hsplit, Finset.sum_add_distrib]
-          simp
-        omega
-  obtain ⟨b, hb, hsum⟩ := haux (target - ∑ t : Fin m, L t) (by omega)
-  exact ⟨b, hb, by omega⟩
 
 private theorem exists_three_phase_top_up {m : ℕ} (L M₁ M₂ U : Fin m → ℕ) (target : ℕ)
     (hLM1 : ∀ t, L t ≤ M₁ t) (hM12 : ∀ t, M₁ t ≤ M₂ t) (hM2U : ∀ t, M₂ t ≤ U t)
@@ -1693,28 +1487,6 @@ private theorem exists_three_phase_top_up {m : ℕ} (L M₁ M₂ U : Fin m → �
     · obtain ⟨v, hv, hsum⟩ := exists_top_up_between M₂ U target hM2U (by omega) hhi
       exact ⟨v, fun t => ⟨le_trans (hLM1 t) (le_trans (hM12 t) (hv t).1), (hv t).2⟩,
         hsum, Or.inr (Or.inr fun t => (hv t).1)⟩
-
-private theorem filter_range_eq_range_card {m : ℕ} (P : ℕ → Prop) [DecidablePred P]
-    (hdown : ∀ u t, u < t → t < m → P t → P u) :
-    (Finset.range m).filter P = Finset.range ((Finset.range m).filter P).card := by
-  set S := (Finset.range m).filter P
-  have hsub : S ⊆ Finset.range S.card := by
-    intro x hx
-    rw [Finset.mem_range]
-    by_contra hge
-    have hxm : x < m := Finset.mem_range.mp (Finset.mem_filter.mp hx).1
-    have hPx : P x := (Finset.mem_filter.mp hx).2
-    have hsub2 : Finset.range (x + 1) ⊆ S := by
-      intro u hu
-      have hux : u ≤ x := Nat.lt_succ_iff.mp (Finset.mem_range.mp hu)
-      refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ?_⟩
-      by_cases heq : u = x
-      · rwa [heq]
-      · exact hdown u x (by omega) hxm hPx
-    have hcard := Finset.card_le_card hsub2
-    rw [Finset.card_range] at hcard
-    omega
-  exact Finset.eq_of_subset_of_card_le hsub (by simp)
 
 private theorem sum_sub_le_of_cap {m K A B : ℕ} (f : Fin m → ℕ)
     (hf_le : ∀ t, f t ≤ A + B) (hsum : ∑ t : Fin m, f t = K * (A + B)) :
@@ -4284,7 +4056,7 @@ private theorem cdsColorable_of_3step_le (μ : YoungDiagram)
 
 /- ### 5. Transpose normalization and main theorem -/
 
-private theorem cdsColorable_of_3step (μ : YoungDiagram)
+theorem cdsColorable_of_3step (μ : YoungDiagram)
     (r₁ r₂ r₃ c₁ c₂ c₃ : ℕ)
     (hr₁ : 1 ≤ r₁) (hr₂ : 1 ≤ r₂) (hr₃ : 1 ≤ r₃)
     (hc₃ : 1 ≤ c₃) (hc32 : c₃ < c₂) (hc21 : c₂ < c₁)
@@ -4308,113 +4080,7 @@ private theorem cdsColorable_of_3step (μ : YoungDiagram)
     have hc2_eq : c₃ + (c₂ - c₃) = c₂ := by omega
     have hc1_eq : c₃ + (c₂ - c₃) + (c₁ - c₂) = c₁ := by omega
     rw [hc1_eq, hc2_eq]
-    constructor
-    · rintro (⟨h1, h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)
-      · by_cases hp1 : p.1 < c₃
-        · exact Or.inl ⟨hp1, by omega⟩
-        · by_cases hp2 : p.1 < c₂
-          · exact Or.inr (Or.inl ⟨by omega, hp2, by omega⟩)
-          · exact Or.inr (Or.inr ⟨by omega, h2, h1⟩)
-      · by_cases hp1 : p.1 < c₃
-        · exact Or.inl ⟨hp1, by omega⟩
-        · exact Or.inr (Or.inl ⟨by omega, h3, h2⟩)
-      · exact Or.inl ⟨h3, h2⟩
-    · rintro (⟨h1, h2⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩)
-      · by_cases hp2 : p.2 < r₁
-        · exact Or.inl ⟨hp2, by omega⟩
-        · by_cases hp2' : p.2 < r₁ + r₂
-          · exact Or.inr (Or.inl ⟨by omega, hp2', by omega⟩)
-          · exact Or.inr (Or.inr ⟨by omega, h2, h1⟩)
-      · by_cases hp2 : p.2 < r₁
-        · exact Or.inl ⟨hp2, by omega⟩
-        · exact Or.inr (Or.inl ⟨by omega, h3, h2⟩)
-      · exact Or.inl ⟨h3, h2⟩
-
-
-theorem cdsColorable_of_three_rowLens :
-    ∀ (μ : YoungDiagram),
-      (∃ i₁ i₂ i₃ : ℕ, 0 < μ.rowLen i₃ ∧ μ.rowLen i₃ < μ.rowLen i₂ ∧ μ.rowLen i₂ < μ.rowLen i₁) →
-      (¬ ∃ i₁ i₂ i₃ i₄ : ℕ, 0 < μ.rowLen i₄ ∧ μ.rowLen i₄ < μ.rowLen i₃ ∧
-        μ.rowLen i₃ < μ.rowLen i₂ ∧ μ.rowLen i₂ < μ.rowLen i₁) →
-      μ.toSimpleGraph.CDSColorable := by
-  classical
-  rintro μ ⟨j₁, j₂, j₃, hj3_pos, hj32, hj21⟩ hno4
-  let R : ℕ := μ.colLen 0
-  let c₁ : ℕ := μ.rowLen 0
-  have hj2_lt_R : j₂ < R := by
-    have hmem : (j₂, 0) ∈ μ := YoungDiagram.mem_iff_lt_rowLen.mpr (by omega)
-    exact YoungDiagram.mem_iff_lt_colLen.mp hmem
-  have hj3_lt_R : j₃ < R := by
-    have hmem : (j₃, 0) ∈ μ := YoungDiagram.mem_iff_lt_rowLen.mpr hj3_pos
-    exact YoungDiagram.mem_iff_lt_colLen.mp hmem
-  have hj1_le_c1 : μ.rowLen j₁ ≤ c₁ := μ.rowLen_anti 0 j₁ (Nat.zero_le _)
-  have hex1 : ∃ i : ℕ, i < R ∧ μ.rowLen i < c₁ := ⟨j₂, hj2_lt_R, by omega⟩
-  let r₁ : ℕ := Nat.find hex1
-  have hr1_spec : r₁ < R ∧ μ.rowLen r₁ < c₁ := Nat.find_spec hex1
-  have hr1_pos : 1 ≤ r₁ := by
-    by_contra h0
-    have hr1_eq : r₁ = 0 := by omega
-    have := hr1_spec.2
-    rw [hr1_eq] at this
-    exact lt_irrefl c₁ this
-  let c₂ : ℕ := μ.rowLen r₁
-  have hc2_lt : c₂ < c₁ := hr1_spec.2
-  have hc2_ge_j2 : μ.rowLen j₂ ≤ c₂ := by
-    by_cases hle : r₁ ≤ j₂
-    · exact μ.rowLen_anti r₁ j₂ hle
-    · exfalso
-      have hmin := Nat.find_min hex1 (by omega : j₂ < r₁)
-      exact hmin ⟨hj2_lt_R, by omega⟩
-  have hex2 : ∃ i : ℕ, i < R ∧ μ.rowLen i < c₂ := ⟨j₃, hj3_lt_R, by omega⟩
-  let r₁₂ : ℕ := Nat.find hex2
-  have hr12_spec : r₁₂ < R ∧ μ.rowLen r₁₂ < c₂ := Nat.find_spec hex2
-  have hr1_lt_r12 : r₁ < r₁₂ := by
-    by_contra hle
-    have hanti : μ.rowLen r₁ ≤ μ.rowLen r₁₂ := μ.rowLen_anti r₁₂ r₁ (by omega)
-    have := hr12_spec.2
-    dsimp only [c₂] at this
-    omega
-  let c₃ : ℕ := μ.rowLen r₁₂
-  have hc3_lt : c₃ < c₂ := hr12_spec.2
-  have hc3_pos : 1 ≤ c₃ := by
-    have hmem : (r₁₂, 0) ∈ μ := YoungDiagram.mem_iff_lt_colLen.mpr hr12_spec.1
-    exact YoungDiagram.mem_iff_lt_rowLen.mp hmem
-  have hno_below_c3 : ∀ i : ℕ, i < R → c₃ ≤ μ.rowLen i := by
-    intro i hi
-    by_contra hlt
-    apply hno4
-    have hipos : 0 < μ.rowLen i :=
-      YoungDiagram.mem_iff_lt_rowLen.mp (YoungDiagram.mem_iff_lt_colLen.mpr hi)
-    exact ⟨0, r₁, r₁₂, i, hipos, by omega, hc3_lt, hc2_lt⟩
-  refine cdsColorable_of_3step
-    μ r₁ (r₁₂ - r₁) (R - r₁₂) c₁ c₂ c₃ hr1_pos (by omega) (by omega) hc3_pos hc3_lt hc2_lt ?_
-  intro p
-  have h12 : r₁ + (r₁₂ - r₁) = r₁₂ := by omega
-  have h123 : r₁₂ + (R - r₁₂) = R := by omega
-  rw [h12, h123]
-  constructor
-  · intro hp
-    have hpR : p.1 < R :=
-      YoungDiagram.mem_iff_lt_colLen.mp (μ.up_left_mem le_rfl (Nat.zero_le p.2) hp)
-    have hplen : p.2 < μ.rowLen p.1 := YoungDiagram.mem_iff_lt_rowLen.mp hp
-    by_cases h1 : p.1 < r₁
-    · exact Or.inl ⟨h1, lt_of_lt_of_le hplen (μ.rowLen_anti 0 p.1 (Nat.zero_le _))⟩
-    · by_cases h2 : p.1 < r₁₂
-      · exact Or.inr (Or.inl ⟨by omega, h2, lt_of_lt_of_le hplen (μ.rowLen_anti r₁ p.1 (by omega))⟩)
-      · exact Or.inr (Or.inr ⟨by omega, hpR, lt_of_lt_of_le hplen (μ.rowLen_anti r₁₂ p.1 (by omega))⟩)
-  · rintro (⟨h1, hj⟩ | ⟨h1, h2, hj⟩ | ⟨h2, hpR, hj⟩)
-    · have hnot := Nat.find_min hex1 h1
-      have hpR : p.1 < R := by omega
-      have hge : c₁ ≤ μ.rowLen p.1 := by
-        by_contra hlt; exact hnot ⟨hpR, by omega⟩
-      exact YoungDiagram.mem_iff_lt_rowLen.mpr (by omega)
-    · have hnot := Nat.find_min hex2 h2
-      have hpR : p.1 < R := by omega
-      have hge : c₂ ≤ μ.rowLen p.1 := by
-        by_contra hlt; exact hnot ⟨hpR, by omega⟩
-      exact YoungDiagram.mem_iff_lt_rowLen.mpr (by omega)
-    · have hge := hno_below_c3 p.1 hpR
-      exact YoungDiagram.mem_iff_lt_rowLen.mpr (by omega)
+    constructor <;> intro h <;> omega
 
 end OMA.Proof_LatinTableau_R2_H1.ThreeStep
 
@@ -4452,69 +4118,67 @@ theorem OMA.solution : OMA.R_LatinTableau_SimpleGraph_LatinTableauConjecture_R2.
       exact Finset.card_le_card hsub
     omega
   classical
-  by_cases hrect : ∃ a b : ℕ, ∀ c : ℕ × ℕ, c ∈ μ ↔ c.1 < a ∧ c.2 < b
-  · rcases hrect with ⟨a, b, hab⟩
-    exact OMA.Proof_LatinTableau_R2_H1.Rect.cdsColorable_of_rect μ a b hab
-  · let R : ℕ := μ.colLen 0
-    let c₁ : ℕ := μ.rowLen 0
-    have hex : ∃ i : ℕ, i < R ∧ μ.rowLen i < c₁ := by
-      by_contra hall
-      push Not at hall
-      apply hrect
-      refine ⟨R, c₁, fun p => ?_⟩
-      constructor
-      · intro hp
-        have hp1 : p.1 < R := YoungDiagram.mem_iff_lt_colLen.mp (μ.up_left_mem le_rfl (Nat.zero_le p.2) hp)
-        have hp2 : p.2 < c₁ := by
-          have hlen : p.2 < μ.rowLen p.1 := YoungDiagram.mem_iff_lt_rowLen.mp hp
-          have hle : μ.rowLen p.1 ≤ c₁ := μ.rowLen_anti 0 p.1 (Nat.zero_le _)
-          omega
-        exact ⟨hp1, hp2⟩
-      · rintro ⟨hp1, hp2⟩
-        have hge : c₁ ≤ μ.rowLen p.1 := hall p.1 hp1
-        exact YoungDiagram.mem_iff_lt_rowLen.mpr (by omega)
-    let r₁ : ℕ := Nat.find hex
-    have hr1_spec : r₁ < R ∧ μ.rowLen r₁ < c₁ := Nat.find_spec hex
-    have hr1_pos : 1 ≤ r₁ := by
-      by_contra h0
-      have hr1_eq : r₁ = 0 := by omega
-      have := hr1_spec.2
-      rw [hr1_eq] at this
-      exact lt_irrefl c₁ this
-    let c₂ : ℕ := μ.rowLen r₁
-    have hc2_pos : 1 ≤ c₂ := by
-      have hr1_mem : (r₁, 0) ∈ μ := YoungDiagram.mem_iff_lt_colLen.mpr hr1_spec.1
-      exact YoungDiagram.mem_iff_lt_rowLen.mp hr1_mem
-    have hc2_lt : c₂ < c₁ := hr1_spec.2
-    by_cases hex3 : ∃ i₃ : ℕ, i₃ < R ∧ μ.rowLen i₃ < c₂
-    · obtain ⟨i₃, hi3_lt, hi3_len⟩ := hex3
-      have hi3_pos : 0 < μ.rowLen i₃ := by
-        have hmem : (i₃, 0) ∈ μ := YoungDiagram.mem_iff_lt_colLen.mpr hi3_lt
-        exact YoungDiagram.mem_iff_lt_rowLen.mp hmem
-      have h3len : ∃ j₁ j₂ j₃ : ℕ, 0 < μ.rowLen j₃ ∧ μ.rowLen j₃ < μ.rowLen j₂ ∧ μ.rowLen j₂ < μ.rowLen j₁ :=
-        ⟨0, r₁, i₃, hi3_pos, hi3_len, hc2_lt⟩
-      exact OMA.Proof_LatinTableau_R2_H1.ThreeStep.cdsColorable_of_three_rowLens μ h3len hno4
-    · push Not at hex3
-      refine OMA.Proof_LatinTableau_R2_H1.LShape.cdsColorable_of_lshape μ r₁ (R - r₁) c₁ c₂ hr1_pos (by omega) hc2_pos hc2_lt fun p => ?_
-      have hr_add : r₁ + (R - r₁) = R := by omega
-      rw [hr_add]
-      constructor
-      · intro hp
-        have hpR : p.1 < R := YoungDiagram.mem_iff_lt_colLen.mp (μ.up_left_mem le_rfl (Nat.zero_le p.2) hp)
-        have hplen : p.2 < μ.rowLen p.1 := YoungDiagram.mem_iff_lt_rowLen.mp hp
-        by_cases hlt : p.1 < r₁
-        · left
-          have hle : μ.rowLen p.1 ≤ c₁ := μ.rowLen_anti 0 p.1 (Nat.zero_le _)
-          exact ⟨hlt, by omega⟩
-        · right
-          have hle : μ.rowLen p.1 ≤ c₂ := μ.rowLen_anti r₁ p.1 (by omega)
-          exact ⟨by omega, hpR, by omega⟩
-      · rintro (⟨hlt, hj⟩ | ⟨hge, hpR, hj⟩)
-        · have hnot : ¬ (p.1 < R ∧ μ.rowLen p.1 < c₁) := Nat.find_min hex hlt
-          have hpR : p.1 < R := by omega
-          have hge_c1 : c₁ ≤ μ.rowLen p.1 := by
-            by_contra hlt_c1
-            exact hnot ⟨hpR, by omega⟩
-          exact YoungDiagram.mem_iff_lt_rowLen.mpr (by omega)
-        · have hge_c2 : c₂ ≤ μ.rowLen p.1 := hex3 p.1 hpR
-          exact YoungDiagram.mem_iff_lt_rowLen.mpr (by omega)
+  -- Reading the column below the rightmost cell of row j gives the
+  -- first row of strictly smaller width. This works even for the last band.
+  let R := μ.colLen 0
+  have dual (i j : ℕ) : i < μ.colLen j ↔ j < μ.rowLen i :=
+    YoungDiagram.mem_iff_lt_colLen.symm.trans YoungDiagram.mem_iff_lt_rowLen
+  have pos (i : ℕ) : i < R ↔ 0 < μ.rowLen i := dual i 0
+  have cut (j : ℕ) (hj : j < R) :
+      ∃ p, j < p ∧ μ.rowLen p < μ.rowLen j ∧
+        ∀ i, i < p ↔ μ.rowLen j ≤ μ.rowLen i := by
+    let p := μ.colLen (μ.rowLen j - 1)
+    have hj' := (pos j).mp hj
+    have hp (i : ℕ) : i < p ↔ μ.rowLen j ≤ μ.rowLen i := by
+      dsimp only [p]
+      rw [dual]
+      omega
+    exact ⟨p, (hp j).mpr le_rfl,
+      lt_of_not_ge (fun h => lt_irrefl p ((hp p).mpr h)), hp⟩
+  have upper (i j : ℕ) : i < j ∨ μ.rowLen i ≤ μ.rowLen j :=
+    (lt_or_ge i j).imp_right (μ.rowLen_anti j i)
+  by_cases h0 : 0 < R
+  · obtain ⟨p, hp, hp', topBand⟩ := cut 0 h0
+    by_cases hpR : p < R
+    · obtain ⟨q, hpq, hq', midBand⟩ := cut p hpR
+      by_cases hqR : q < R
+      · have lastBand (i : ℕ) : R ≤ i ∨ μ.rowLen q ≤ μ.rowLen i := by
+          by_cases hi : i < R
+          · exact Or.inr (le_of_not_gt fun h =>
+              hno4 ⟨0, p, q, i, (pos i).mp hi, h, hq', hp'⟩)
+          · exact Or.inl (le_of_not_gt hi)
+        refine OMA.Proof_LatinTableau_R2_H1.ThreeStep.cdsColorable_of_3step
+          μ p (q - p) (R - q) (μ.rowLen 0) (μ.rowLen p) (μ.rowLen q)
+          hp (by omega) (by omega) ((pos q).mp hqR) hq' hp' ?_
+        rintro ⟨i, j⟩
+        simp only [YoungDiagram.mem_iff_lt_rowLen]
+        have h := pos i
+        have h₁ := topBand i
+        have h₂ := midBand i
+        have h₃ := lastBand i
+        have u₁ := upper i 0
+        have u₂ := upper i p
+        have u₃ := upper i q
+        constructor <;> intro hmem <;> omega
+      · refine OMA.Proof_LatinTableau_R2_H1.LShape.cdsColorable_of_lshape
+          μ p (R - p) (μ.rowLen 0) (μ.rowLen p) hp (by omega) ((pos p).mp hpR) hp' ?_
+        rintro ⟨i, j⟩
+        simp only [YoungDiagram.mem_iff_lt_rowLen]
+        have h := pos i
+        have h₁ := topBand i
+        have h₂ := midBand i
+        have u₁ := upper i 0
+        have u₂ := upper i p
+        constructor <;> intro hmem <;> omega
+    · refine OMA.Proof_LatinTableau_R2_H1.Rect.cdsColorable_of_rect μ R (μ.rowLen 0) ?_
+      rintro ⟨i, j⟩
+      simp only [YoungDiagram.mem_iff_lt_rowLen]
+      have h := pos i
+      have h₁ := topBand i
+      have u₁ := upper i 0
+      constructor <;> intro hmem <;> omega
+  · refine OMA.Proof_LatinTableau_R2_H1.Rect.cdsColorable_of_rect μ 0 0 ?_
+    rintro ⟨i, j⟩
+    rw [YoungDiagram.mem_iff_lt_rowLen]
+    have h := pos i
+    constructor <;> intro hmem <;> omega

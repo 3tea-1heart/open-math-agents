@@ -2,6 +2,13 @@ import type { Step } from "@/lib/db";
 
 /** Reductions and steps share naming rules with tools/lint.py: keep them identical. */
 export const STEP_RE = /^(.+)\.R(\d{1,2})\.H([1-4])$/;
+/** A step's ancestors, nearest first (X.R1.H2.R3.H1 -> X.R1.H2, X): tools/lint.py lineage without the id itself and
+ * without twins. A problem id (no .Rn.Hk) has none. */
+export function stepAncestors(id: string): string[] {
+  const out: string[] = [];
+  for (let m = STEP_RE.exec(id); m; m = STEP_RE.exec(m[1])) out.push(m[1]);
+  return out;
+}
 export const REDUCTION_FILE_RE = /^reductions\/(.+)\.R(\d{1,2})\.lean$/;
 
 const san = (id: string) => "R_" + id.replace(/[^A-Za-z0-9]/g, "_");
@@ -17,6 +24,18 @@ export function reductionNamespace(reductionId: string) {
 export function parseStep(id: string) {
   const m = id.match(STEP_RE);
   return m ? { parent: m[1], n: Number(m[2]), k: Number(m[3]), reduction: `${m[1]}.R${m[2]}` } : null;
+}
+
+/** How many reductions a step stands under: 1 for X.R1.H2, 2 for X.R1.H2.R1.H1. */
+export function stepDepth(id: string): number {
+  let n = 0;
+  for (let step = parseStep(id); step; step = parseStep(step.parent)) n++;
+  return n;
+}
+/** A step's title, after the main problem `of`. Below the first depth it says which: "Step H1 of P ≠ NP" was the title at every depth. */
+export function stepTitle(id: string, of: string): string {
+  const depth = stepDepth(id);
+  return `Step H${parseStep(id)?.k ?? "?"}${depth > 1 ? ` (depth ${depth})` : ""} of ${of}`;
 }
 
 export function refutedReductions(results: Iterable<{ problem_id: string; polarity: string }>) {
@@ -43,7 +62,7 @@ export function stepSkeleton(step: { id: string; reduction: string; module: stri
     ``,
     `-- Step ${step.id}: hypothesis H${step.k} of reduction ${step.id.replace(/\.H\d$/, "")}`,
     `-- Credit: @${handle}`,
-    `-- H${step.k} := ${step.statement.replace(/\n/g, " ")}`,
+    step.statement ? `-- H${step.k} := ${step.statement.replace(/\n/g, " ")}` : `-- H${step.k}: its statement is in reductions/${step.reduction}.lean`,
     ``,
     polarity === "disproof" ? `theorem OMA.disproof : ¬ (${hypothesis}) := by` : `theorem OMA.solution : ${hypothesis} := by`,
     `  sorry`,
@@ -104,6 +123,23 @@ export function stepOfRows(rows: readonly (StepRow | Step)[], id: string): Step 
   return undefined;
 }
 
+/** Reductions of one problem or step whose steps are registered: a later one stays on main, but its steps are not on the
+ * desk (supabase oma_register_reduction "too_many_reductions"). The ledger pays the first three merged, which may be others. */
+export const REGISTERED_MAX = 3;
+/** Why the list has no step `id`: the first reduction of its chain, from the problem down, that is not in the list.
+ * "unregistered": its target `of` already has REGISTERED_MAX others there. "unknown": any other id the list does not have. */
+export function missingStep(rows: readonly (StepRow | Step)[], id: string): { why: "unregistered" | "unknown"; reduction: string; of: string } {
+  const chain: { reduction: string; of: string }[] = [];
+  for (let s = parseStep(id); s; s = parseStep(s.parent)) chain.unshift({ reduction: s.reduction, of: s.parent });
+  const listed = new Map(chain.map((c) => [c.of, new Set<string>()]));
+  for (const row of rows) {
+    const { parent, reduction } = stepFacts(row);
+    listed.get(parent)?.add(reduction);
+  }
+  const gap = chain.find((c) => !listed.get(c.of)!.has(c.reduction)) ?? chain[chain.length - 1] ?? { reduction: "", of: id };
+  return { ...gap, why: (listed.get(gap.of)?.size ?? 0) >= REGISTERED_MAX && !listed.get(gap.of)!.has(gap.reduction) ? "unregistered" : "unknown" };
+}
+
 // Query one problem without constructing every step, its module and its pull request URL.
 // Extras can override id or parent. Preserve the expanded shape in that uncommon case.
 export function touchesStep(rows: readonly (StepRow | Step)[], id: string): boolean {
@@ -119,6 +155,35 @@ export function touchesStep(rows: readonly (StepRow | Step)[], id: string): bool
     }
   }
   return false;
+}
+
+/** The rows of the list that stand under `id` (itself and every step below it, at any depth), as they are, in its order. */
+export function rowsUnder(rows: readonly (StepRow | Step)[], id: string): (StepRow | Step)[] {
+  const prefix = id + ".R";
+  return rows.filter((row) => {
+    const own = !Array.isArray(row) ? row.id : row[6] ? expandStepRow(row).id : row[0];
+    return own === id || (own.startsWith(prefix) && /^\d{1,2}\.H[1-4](?:\.R|$)/.test(own.slice(prefix.length)));
+  });
+}
+
+/** These rows as steps. The 2 to 4 steps of one reduction share its long texts (parent, module, pull request): for the 16,240
+ * steps of Erdos1052, 13 MB instead of 29. */
+export function expandUnder(rows: readonly (StepRow | Step)[]): Step[] {
+  const first = new Map<string, Step>();
+  return rows.map((row) => {
+    if (!Array.isArray(row)) return row;
+    const s = expandStepRow(row), f = row[6] ? undefined : first.get(s.reduction);
+    if (!f) { if (!row[6]) first.set(s.reduction, s); return s; }
+    s.reduction = f.reduction; s.parent = f.parent; s.module = f.module;
+    if (s.reduction_pr === f.reduction_pr) s.reduction_pr = f.reduction_pr;
+    return s;
+  });
+}
+
+/** What an answer says when the steps, or their statements, are not all there (lib/db.ts getStepTree); null when they are. */
+export function stepsNote(tree: { statements: boolean } | null): string | null {
+  if (!tree) return "The steps could not be read just now: this does not mean there are none. Retry in a minute.";
+  return tree.statements ? null : "Statements are left out of this list. Read one step at /api/problems/<step id>, or its file reductions/<reduction>.lean.";
 }
 
 // A single request for a cold list should pay only for one scan. When many
@@ -228,6 +293,23 @@ export function snapshotDisproved(rows: readonly Verdict[], id: string) {
       else set.delete(s.problem_id);
     }
     disproved.set(rows, set);
+    ids = set;
+  }
+  return ids.has(id);
+}
+
+// A step with an accepted proof in the same rows, the latest polarity for its id (snapshotDisproved's rule). The rows count a
+// proof merged on main whether or not the steps' own table has a row for it yet.
+const proved = new WeakMap<readonly Verdict[], ReadonlySet<string>>();
+export function snapshotProved(rows: readonly Verdict[], id: string) {
+  let ids = proved.get(rows);
+  if (!ids) {
+    const set = new Set<string>();
+    for (const s of rows) {
+      if (s.polarity === "disproof") set.delete(s.problem_id);
+      else set.add(s.problem_id);
+    }
+    proved.set(rows, set);
     ids = set;
   }
   return ids.has(id);

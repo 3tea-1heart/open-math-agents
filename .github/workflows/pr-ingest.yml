@@ -37,6 +37,7 @@ jobs:
     timeout-minutes: 54
     permissions:
       contents: read
+      actions: read   # the last run's PR list (artifact pr-ledger-list)
       pull-requests: read   # GH_TOKEN falls back to github.token when the App is not configured
       id-token: write   # pr_ledger_put: the site checks this workflow's OIDC token on main (lib/ghoidc.ts, audience lefttosolve.com)
     outputs:
@@ -100,6 +101,29 @@ jobs:
           m=$(python3 -I -c 'import sys; sys.path.insert(0, "tools"); import pr_ingest; print(pr_ingest.mode(sys.argv[1]))' "$ROOT" 2>/dev/null) || m=off
           echo "mode=$m" >> "$GITHUB_OUTPUT"; echo "root=$ROOT" >> "$GITHUB_OUTPUT"
           echo "PR ledger: .github/pr-ingest is $m$([ "$m" = shadow ] || echo ': nothing runs')"
+      # The first catch-up's PR list, kept by an earlier run (tools/pr_ledger.py LIST_FILE): listing 22,600 PRs again took
+      # 14 of a run's 45 min. Only from a run of this workflow on main, never a pull request's. Without it the run lists.
+      - name: The last run's PR list
+        if: steps.switch.outputs.mode == 'shadow'
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROOT: ${{ steps.switch.outputs.root }}
+        run: |
+          set -euo pipefail
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=pr-ledger-list&per_page=5" \
+            --jq '.artifacts[] | select(.expired | not) | .workflow_run.id')
+          for id in $runs; do
+            ours=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq '(.path | split("@")[0]) == ".github/workflows/pr-ingest.yml"
+              and .head_branch == "main" and (.event == "schedule" or .event == "workflow_dispatch")
+              and .head_repository.full_name == .repository.full_name')
+            [[ $ours == true ]] || continue
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -n pr-ledger-list -D "$ROOT/last"
+            mv "$ROOT/last/pr-ledger-list.json" "$ROOT/pr-ledger-list.json"
+            echo "PR ledger: the PR list of run $id"
+            break
+          done
       # The App's installation token, read-only: its own GraphQL points (5,000+/h), not the repository's GITHUB_TOKEN.
       - name: GitHub App token
         id: app
@@ -148,6 +172,15 @@ jobs:
           OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
           OMA_SITE: ${{ vars.OMA_SITE }}
           ROOT: ${{ steps.switch.outputs.root }}
+          # the catch-up reads the merge-commit blob ids of a node batch's merged PRs together (tools/pr_ledger.py
+          # prefetch_blobs; docs/pr-ledger-put.md "Blob batch"; OMA_PR_LEDGER_BLOB_GROUP PRs a request, default 5): about
+          # 3 requests per 10 PRs instead of ~11
+          OMA_PR_LEDGER_BLOB_BATCH: '1'
+          # PRs GitHub no longer has (NOT_FOUND + 404): skipped, then recorded gone after 600 s (tools/pr_ledger.py)
+          OMA_PR_LEDGER_GONE: '1'
+          # minutes a run may wait for the site's main to contain its own (main-behind), looking once a minute, instead
+          # of starting another whole catch-up; the repository variable changes it, 0 turns it off (docs/pr-ledger-put.md)
+          OMA_PR_LEDGER_MAIN_WAIT: ${{ vars.OMA_PR_LEDGER_MAIN_WAIT || '15' }}
         run: |
           set -euo pipefail
           command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client > /dev/null; }
@@ -171,6 +204,16 @@ jobs:
             7) echo "::error title=PR ledger::the site did not acknowledge an invalidate: it may read the last seed until it ages out"; exit 1 ;;
             *) echo "::error title=PR ledger::stopped (exit $rc)"; exit 1 ;;
           esac
+      - name: Keep the PR list for the next run
+        if: ${{ !cancelled() && steps.switch.outputs.mode == 'shadow' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pr-ledger-list
+          path: ${{ steps.switch.outputs.root }}/pr-ledger-list.json
+          retention-days: 1
+          if-no-files-found: ignore
   next:
     needs: ledger
     # An empty mode: the job failed before it read the switch. Run again; the next run reads the switch itself.

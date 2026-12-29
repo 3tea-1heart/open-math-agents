@@ -2017,5 +2017,472 @@ class FewerReads(Base):
                 rv.main()
             self.assertEqual(len([c for c in gh.calls if c[0] == "GET" and "issues/1/comments" in c[1]]), reads)
 
+
+class StatementReadings(Base):
+    """A reading: someone other than the authors read the Lean statement of a problem without a proof here against its
+    source. Recorded under "read", which only lifts the desk's pause (scripts/unread.mjs)."""
+
+    SURE = "The formal statement says what its source says: I read both and I am sure (reading, for a problem without a proof here)"
+    UNSURE = "The formal statement seems to say what its source says: I read both but I am not sure (a second person should read it)"
+    WRONG = "The formal statement does not say what the problem says (mis-stated, vacuous, degenerate case, typo)"
+    LONG = "https://example.org/7 asks for every n > 2; the Lean statement quantifies over n > 2 with the same bound and the same constant."
+    CR = "content/community_review.json"
+    RD = "content/statement_readings.json"
+    AUTHORS = {"authors": ["Carol", "someone", "wendy"], "author_ids": sorted(map(uid, ["Carol", "someone", "wendy"]))}
+
+    def setUp(self):
+        super().setUp()
+        gate = mock.patch.object(rv, "RECORD_READINGS", True)
+        gate.start()
+        self.addCleanup(gate.stop)
+        self.sha = "s1"
+        self.credit, self.votes, self.files = "-- Credit: @Wendy\n", {}, {}
+        self.blob, self.vote_time, self.unresolved = "b1", NOW, set()
+        self.on_main = {"statements/p-7.lean", "statements/p-8.lean"}
+        self.opener, self.author = "Carol", "someone"
+        self.unqualified, self.edited, self.changed = set(), None, NOW - dt.timedelta(days=9)
+        for p in (mock.patch.object(rv.proposal_check, "known_catalogue", return_value=({"p-7", "p-8"}, None)),
+                  mock.patch.object(rv, "exists_on_main", self.on_main.__contains__),
+                  mock.patch.object(rv, "OPENERS_PATH", str(Path(self.tmp.name) / "proof-openers")),
+                  mock.patch.object(rv.pv, "qualifies", lambda login, strict=False:
+                                    (login.lower() not in self.unqualified, "account too new"))):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def reading(self, n=7, who="rep", finding=SURE, pid="p-7", days=3, evidence=LONG, votes=()):
+        r = report(n, created=NOW - dt.timedelta(days=days), comments=len(votes), finding=finding)
+        r["body"] = f"### Problem or step id\n\n{pid}\n\n### Finding\n\n{finding}\n\n### Evidence\n\n{evidence}\n"
+        r["user"] = user(who)
+        self.votes[n] = [v if isinstance(v, tuple) else (v, "/confirm " + self.LONG) for v in votes]
+        return r
+
+    def go(self, *reports, hours=0, fresh=True, mover=None):
+        """One pass over these reports; the "read" section on main after it."""
+        gh = GitHub(json.loads(json.dumps(reports)), {}, files=self.files, race=int(bool(mover)), mover=mover)
+        self.said, self.asked = [], []
+
+        def api(path, method="GET", fields=None, paginate=False):
+            self.asked.append((method, path))
+            m = re.search(r"/issues/(\d+)/comments\?", path)
+            if m and method == "GET":
+                return [{"id": k, "user": user(u), "body": b, "created_at": iso(self.vote_time)} for k, (u, b) in enumerate(self.votes[int(m[1])])]
+            if method == "POST" and path.endswith("/comments"):
+                self.said.append(fields["body"])
+            if "/commits?" in path:
+                if isinstance(self.author, Exception):
+                    raise self.author
+                self.assertIn("path=statements/", path)
+                return [{"sha": self.sha, "author": user(self.author) if self.author else None, "commit": {"message": "statement", "committer": {"date": iso(self.changed)}}, "parents": [{}]}]
+            if re.search(r"/commits/s[12]/pulls", path):
+                if not self.opener:
+                    return []
+                return [ProofOpeners.pr(self.opener)] + ([] if self.unresolved else [ProofOpeners.pr("wendy")])
+            if re.search(r"/contents/statements/p-\d.lean\?ref=s[12]", path):
+                return {"sha": self.blob, "content": base64.b64encode((self.credit + "theorem x : True := sorry\n").encode()).decode()}
+            if path == "graphql":
+                if self.edited == "error":
+                    return {"data": {"repository": {"issue": {"lastEditedAt": None}}}, "errors": [{"message": "unavailable"}]}
+                return {"data": {"repository": {"issue": {"lastEditedAt": self.edited}}}}
+            if path.startswith("users/"):
+                if path[6:] in self.unresolved:
+                    raise RuntimeError("HTTP 404")
+                return user(path[6:])
+            return gh(path, method, fields, paginate)
+        if fresh:
+            Path(self.state).unlink(missing_ok=True)
+        with mock.patch.object(rv, "api", api), contextlib.redirect_stdout(io.StringIO()) as log, \
+                mock.patch.object(rv, "get_file", self.get_file(rv.get_file)), \
+                mock.patch.object(rv.pv, "NOW", NOW + dt.timedelta(hours=hours)):
+            rv.main()
+        self.log, self.files, self.commits = log.getvalue(), gh.files, gh.commits
+        return (self.files.get(self.RD) or {}).get("read", {})
+
+    def get_file(self, real):   # main's checkout is what the last pass left, not the repository the tests run in
+        return lambda path, local=False: (json.loads(json.dumps(self.files.get(path, {}))), None) if local else real(path)
+
+    @staticmethod
+    def who(entry):
+        return [(x["who"], x["sure"]) for x in entry["by"]]
+
+    def test_recording_requires_both_owner_changes(self):
+        root = Path(self.tmp.name)
+        source = Path(__file__).resolve().parents[1]
+        self.assertFalse(rv.recording_enabled(source))
+        for path in (".github/ISSUE_TEMPLATE/review-report.yml", "docs/statement-reading-form.yml"):
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_bytes((source / path).read_bytes())
+        live, staged = root / ".github/ISSUE_TEMPLATE/review-report.yml", root / "docs/statement-reading-form.yml"
+        flag = root / ".github/statement-readings-enabled"
+        flag.write_text("1")
+        self.assertFalse(rv.recording_enabled(root))
+        live.write_bytes(staged.read_bytes())
+        for value in ("1", "1\n", "true", "", "1 ", "1\n1", "0"):
+            flag.write_text(value)
+            self.assertEqual(rv.recording_enabled(root), value in ("1", "1\n"))
+        flag.unlink()
+        self.assertFalse(rv.recording_enabled(root))
+        flag.write_text("1")
+        live.write_text(staged.read_text().replace(self.SURE, "edited"))
+        staged.write_bytes(live.read_bytes())
+        self.assertFalse(rv.recording_enabled(root))
+        live.unlink()
+        self.assertFalse(rv.recording_enabled(root))
+
+    def test_disabled_readings_are_inert_before_speculation_or_labels(self):
+        first = self.reading(votes=["amy"])
+        first["labels"] = []
+        with mock.patch.object(rv, "RECORD_READINGS", False), mock.patch.object(rv, "save_state") as save:
+            self.assertFalse(self.go(first, self.reading(8, finding=self.UNSURE)))
+            save.assert_not_called()
+            self.assertEqual(len(self.asked), 2)  # only the ordinary issue listings
+            self.assertEqual((self.files, self.said, self.commits), ({}, [], []))
+            with mock.patch.object(rv, "write") as write:
+                rv.process(first, {"p-7"}, {})
+                write.assert_not_called()
+            self.go(first, self.reading(9, "bob", self.WRONG, votes=["dave", "erin"]))
+            self.assertEqual(self.commits[0][1], [self.CR])
+            self.assertNotIn(self.RD, self.files)
+            self.assertFalse(any("/issues/7" in p or "statements/" in p or p == "graphql" for _, p in self.asked))
+
+    def test_refusals_do_not_fetch_records(self):
+        with mock.patch.object(rv, "records") as records, mock.patch.object(rv, "exists_on_main", return_value=False) as exists:
+            self.go(self.reading(evidence="short"))
+            exists.assert_not_called()
+            self.go(self.reading())
+            exists.assert_called_once_with("statements/p-7.lean")
+            exists.return_value = True
+            self.go(self.reading())
+            records.assert_not_called()
+
+    def test_only_immutable_statement_and_same_revision_edit_time_are_reused(self):
+        report = self.reading(days=0.1)
+        self.go(report)
+        self.go(report, fresh=False, hours=7)
+        self.assertTrue(any("commits?" in p for _, p in self.asked))
+        self.assertFalse(any("?ref=s1" in p or p == "graphql" for _, p in self.asked))
+        report["updated_at"] = self.edited = iso(NOW + dt.timedelta(hours=8))
+        self.sha, self.blob = "s2", "b2"
+        self.assertFalse(self.go(report, fresh=False, hours=25))
+        self.assertTrue(any("?ref=s2" in p for _, p in self.asked))
+        self.assertIn(("POST", "graphql"), self.asked)
+        self.assertEqual(self.go(report, fresh=False, hours=33)["p-7"]["by"][0]["blob"], "b2")
+
+    def test_failed_edit_and_missing_version_are_retried(self):
+        r = self.reading()
+        self.blob = None
+        self.assertFalse(self.go(r))
+        self.blob, self.edited = "b1", "error"
+        self.assertFalse(self.go(r, fresh=False, hours=3))
+        self.assertTrue(any("?ref=s1" in p for _, p in self.asked))
+        self.edited = None
+        self.assertTrue(self.go(r, fresh=False, hours=4))
+        self.assertIn(("POST", "graphql"), self.asked)
+
+    def test_failed_pass_preserves_edited_opening_and_priority(self):
+        self.edited = iso(NOW - dt.timedelta(hours=22))
+        r = self.reading()
+        with mock.patch.object(rv, "comment", side_effect=RuntimeError("failed tally")):
+            self.assertFalse(self.go(r))
+        state = json.loads(Path(self.state).read_text())["7"]
+        self.assertEqual(rv.pv.ts(state["opened"]), rv.pv.ts(self.edited))
+        self.assertFalse(rv.decidable(r, state))
+        self.assertFalse(self.go(r, fresh=False, hours=1))
+        self.assertIn("0 possibly decidable", self.log)
+        self.assertIn("p-7", self.go(r, fresh=False, hours=3))
+        self.assertIn("1 possibly decidable", self.log)
+
+    def test_any_unsure_reader_requires_a_second_account_but_withdrawal_does_not(self):
+        got = self.go(self.reading(votes=[("alice", "/confirm not sure " + self.LONG)]))
+        self.assertEqual(got["p-7"]["needs_second"], "b1")
+        self.files = {}
+        self.go(self.reading())
+        self.assertEqual(self.go(self.reading(8, who="alice", finding=self.UNSURE))["p-7"]["needs_second"], "b1")
+        self.files = {}
+        self.go(self.reading())
+        self.assertNotIn("needs_second", self.go(self.reading(8, finding=self.UNSURE))["p-7"])
+
+    def test_historical_name_cannot_be_reassigned_to_bypass_author_exclusion(self):
+        self.unresolved.add("wendy")  # no PR or commit links the credit
+        self.assertFalse(self.go(self.reading(who="renamed")))
+        self.assertNotIn(("GET", "users/wendy"), self.asked)
+        Path(rv.OPENERS_PATH).write_text(f"credit statements/p-7.lean @wendy:{uid('renamed')}\n")
+        self.assertFalse(self.go(self.reading(who="renamed")))
+        self.assertIn("wrote the statement", self.said[0])
+        self.assertTrue(self.go(self.reading(who="alice")))
+
+    def test_site_handle_without_account_number_and_partial_credit_wait(self):
+        self.author, self.opener = "github-actions[bot]", None
+        self.assertFalse(self.go(self.reading()))
+        self.assertIn("verified account number", self.log)
+        self.author, self.opener = "someone", "Carol"
+        self.credit = "-- Credit: @Wendy and @Unknown\n"
+        Path(rv.OPENERS_PATH).write_text(f"credit statements/p-7.lean @wendy:{uid('wendy')}\n")
+        self.assertFalse(self.go(self.reading()))
+        self.assertIn("credit @unknown", self.log)
+
+    def test_absent_reader_id_and_concurrent_author_evidence_cannot_count(self):
+        report = self.reading()
+        del report["user"]["id"]
+        self.assertFalse(self.go(report))
+        self.assertFalse(self.commits)
+        def new_author(files):
+            files[self.RD] = {"read": {"p-7": {"authors": ["old"], "author_ids": [uid("rep")], "by": []}}}
+        self.assertFalse(self.go(self.reading(), mover=new_author)["p-7"]["by"])
+        self.assertEqual((self.commits, self.said), ([], []))
+
+    def test_previously_bound_author_id_stays_excluded_after_rename_and_retry(self):
+        got = self.go(self.reading())
+        got["p-7"]["author_ids"].append(uid("renamed"))
+        self.assertEqual(self.who(self.go(self.reading(8, who="renamed"))["p-7"]), [("rep", True)])
+        self.assertIn("wrote the statement", self.said[0])
+
+    def test_concurrent_flag_wins_and_ordinary_data_is_unchanged(self):
+        self.files[self.CR] = {"checked": {"p-8": {"by": "other"}}}
+        def flagged(files):
+            files[self.CR]["flagged"] = {"p-7": {"by": "other"}}
+        self.assertFalse(self.go(self.reading(), mover=flagged))
+        self.assertEqual((self.commits, self.said), ([], []))
+        self.assertIn("p-8", self.files[self.CR]["checked"])
+
+    def test_one_reading_is_recorded_without_any_confirmation(self):
+        got = self.go(self.reading())
+        self.assertEqual(got, {"p-7": {**self.AUTHORS, "by": [
+            {"who": "rep", "id": uid("rep"), "sure": True, "date": NOW.date().isoformat(), "issue": 7, "blob": "b1",
+             "at": int((NOW - dt.timedelta(days=3)).timestamp())}]}})
+        self.assertEqual([k for k, v in self.files[self.RD].items() if v and k not in ("read", "about")], [], "nothing but the reading")
+        self.assertEqual(self.commits[0][1], [self.RD])
+        self.assertIn("**Recorded:**", self.said[-1])
+
+    def test_not_sure_is_recorded_as_such_and_a_second_reader_joins(self):
+        got = self.go(self.reading(finding=self.UNSURE))
+        self.assertEqual(self.who(got["p-7"]), [("rep", False)])
+        got = self.go(self.reading(8, "alice", self.UNSURE))
+        self.assertEqual(self.who(got["p-7"]), [("rep", False), ("alice", False)])
+
+    def test_first_unsure_still_needs_another_account_until_the_statement_changes(self):
+        self.go(self.reading(finding=self.UNSURE))
+        self.assertEqual(self.go(self.reading(8))["p-7"]["needs_second"], "b1")
+        self.blob = "b2"
+        self.assertNotIn("needs_second", self.go(self.reading(9))["p-7"])
+
+    def test_a_confirmation_is_a_second_reading(self):
+        got = self.go(self.reading(finding=self.UNSURE, votes=["alice"]))
+        self.assertEqual(self.who(got["p-7"]), [("rep", False), ("alice", True)])
+
+    def test_no_author_of_the_statement_counts(self):
+        for name in ("someone", "CAROL", "wendy"):   # commit author, opener of the pull request, Credit line
+            self.assertEqual(self.go(self.reading(who=name)), {}, name)
+            self.assertIn(f"@{name} (wrote the statement)", self.said[0])
+            self.assertEqual(self.go(self.reading(who="rep", finding=self.UNSURE, votes=[name]))["p-7"]["by"][0]["who"], "rep")
+            self.assertEqual(self.who(self.files.pop(self.RD)["read"]["p-7"]), [("rep", False)], "nor by /confirm")
+
+    def test_an_author_under_a_new_login_does_not_count(self):
+        r = self.reading(who="renamed")
+        r["user"]["id"] = uid("Carol")
+        self.assertEqual(self.go(r), {})
+
+    def test_unknown_authors_wait(self):
+        self.opener = None
+        self.assertEqual((self.go(self.reading()), self.said), ({}, []))
+        self.assertIn("GitHub links it to no pull request", self.log)
+        self.opener, self.author = "Carol", RuntimeError("HTTP 500")
+        self.assertEqual((self.go(self.reading()), self.said), ({}, []))
+        self.assertIn("the commits of the statement cannot be read", self.log)
+
+    def test_pinned_statement_credit_overrides_checkout_and_unresolved_authors_wait(self):
+        local = Path(self.tmp.name, "statements", "p-7.lean")
+        local.parent.mkdir()
+        local.write_text("-- Credit: @someoneElse")
+        with mock.patch.object(rv, "ROOT", self.tmp.name):
+            self.assertEqual(self.go(self.reading(who="Wendy")), {})
+        self.assertTrue(any("statements/p-7.lean?ref=s1" in path for _, path in self.asked))
+        self.assertIn("wrote the statement", self.said[0])
+        self.unresolved.add("wendy")
+        self.assertEqual(self.go(self.reading()), {})
+        self.assertIn("credit @wendy", self.log)
+        self.author = None
+        self.assertEqual(self.go(self.reading()), {})
+        self.assertIn("no GitHub account", self.log)
+
+    def test_an_account_that_does_not_qualify_is_not_counted(self):
+        self.unqualified = {"rep"}
+        self.assertEqual(self.go(self.reading()), {})
+        self.assertIn("@rep (account too new)", self.said[0])
+        self.assertEqual(self.who(self.go(self.reading(votes=["alice"]))["p-7"]), [("alice", True)])
+
+    def test_waits_24_hours_an_objection_or_a_hold(self):
+        self.assertEqual(self.go(self.reading(days=0.5)), {})
+        self.assertEqual(self.go(self.reading(votes=[("bob", "/object n = 2 is missing")])), {})
+        self.assertIn("objection by @bob", self.said[0])
+        self.assertEqual(self.go(self.reading(votes=[("rep", "/object I was wrong"), "alice"])), {}, "the reporter's own")
+        r = self.reading()
+        r["labels"].append({"name": rv.HOLD})
+        self.assertEqual(self.go(r), {})
+
+    def test_edited_report_restarts_the_window_and_discards_earlier_confirmations(self):
+        self.edited = iso(NOW - dt.timedelta(hours=23))
+        self.vote_time = NOW - dt.timedelta(hours=25)
+        r = self.reading(finding=self.UNSURE, votes=["alice"])
+        self.assertEqual(self.go(r), {})
+        got = self.go(r, hours=2, fresh=False)
+        self.assertEqual(self.who(got["p-7"]), [("rep", False)])
+        self.assertIn("1 possibly decidable now", self.log)
+
+    def test_no_comments_are_needed_for_priority_and_an_unknown_edit_time_waits(self):
+        r = self.reading()
+        self.assertTrue(rv.decidable(r, None))
+        self.edited = "error"
+        self.assertEqual(self.go(r), {})
+        self.assertIn("could not verify", self.log)
+        self.assertNotIn("u", self.saved()["7"])
+
+    def test_a_waiting_reading_is_read_again_when_the_24_hours_are_over(self):
+        r = self.reading(days=0.75)
+        self.assertEqual(self.go(r), {})
+        self.assertEqual(self.go(r, hours=2, fresh=False), {})
+        self.assertIn("p-7", self.go(r, hours=7, fresh=False))
+
+    def test_refused_without_a_statement_with_a_proof_or_without_evidence(self):
+        self.assertEqual(self.go(self.reading(evidence="looks fine")), {})
+        self.assertIn("Say in the Evidence field", self.said[0])
+        self.assertEqual(self.go(self.reading(evidence="> " + self.LONG)), {})
+        self.assertEqual(self.go(self.reading(finding="I read both and disagree")), {})
+        self.on_main.add("proofs/p-7.lean")
+        self.assertEqual(self.go(self.reading()), {})
+        self.assertIn("already has an accepted proof", self.said[0])
+        self.on_main.clear()
+        self.assertEqual(self.go(self.reading()), {})
+        self.assertIn("has no Lean statement", self.said[0])
+
+    def test_the_same_person_twice_is_one_reading(self):
+        self.go(self.reading(finding=self.UNSURE))
+        got = self.go(self.reading(8, finding=self.UNSURE))
+        self.assertEqual([(x["who"], x["issue"]) for x in got["p-7"]["by"]], [("rep", 8)])
+        self.assertEqual(self.who(self.go(self.reading(9))["p-7"]), [("rep", True)])
+
+    def test_a_reader_takes_a_sure_reading_back(self):
+        self.go(self.reading(votes=["alice"]))
+        got = self.go(self.reading(8, finding=self.UNSURE))
+        self.assertEqual((self.who(got["p-7"]), got["p-7"]["back"]), ([("alice", True)], [7, 8]))
+        again = self.go(self.reading(8, finding=self.UNSURE))
+        self.assertEqual(again, got, "the same report read again changes nothing")
+        self.assertEqual(self.commits, [])
+
+    def test_a_reading_taken_back_does_not_return_with_its_old_report(self):
+        self.go(self.reading())
+        self.go(self.reading(8, finding=self.UNSURE))
+        self.assertEqual(self.go(self.reading())["p-7"], {**self.AUTHORS, "by": [], "back": [7, 8],
+                                                        "withdrawn": [{"id": uid("rep"), "date": NOW.date().isoformat(), "issue": 8,
+                                                                       "blob": "b1", "at": int((NOW - dt.timedelta(days=3)).timestamp())}]})
+
+    def test_a_bare_confirm_is_not_a_reading_and_one_can_be_not_sure(self):
+        for body in ("/confirm", "/confirm looks right", "/confirm\n> " + self.LONG, self.LONG + "\n/confirm",
+                     "```\n/confirm " + self.LONG + "\n```"):
+            self.files = {}
+            self.assertEqual(self.who(self.go(self.reading(finding=self.UNSURE, votes=[("alice", body)]))["p-7"]), [("rep", False)], body)
+        for hedge in ("not sure", "unsure", "uncertain", "not certain"):
+            self.files = {}
+            got = self.go(self.reading(finding=self.UNSURE, votes=[("alice", f"/confirm I am {hedge}. " + self.LONG)]))
+            self.assertEqual(self.who(got["p-7"]), [("rep", False), ("alice", False)])
+
+    def test_a_reading_of_an_older_statement_does_not_count(self):
+        self.changed = NOW - dt.timedelta(days=1)   # the report is 3 days old, the comment is of now
+        self.assertEqual(self.go(self.reading()), {})
+        self.assertIn("the statement changed after this report was written", self.said[0])
+        self.assertEqual(self.who(self.go(self.reading(votes=["alice"]))["p-7"]), [("alice", True)])
+
+    def test_a_report_changed_by_hand_waits_24_hours_again(self):
+        self.edited = iso(NOW - dt.timedelta(hours=1))
+        self.assertEqual(self.go(self.reading()), {})
+        self.assertIn("p-7", self.go(self.reading(), hours=24))
+
+    def test_a_confirmed_mistake_deletes_the_readings(self):
+        self.go(self.reading(votes=["alice"]))
+        self.assertFalse(self.go(self.reading(8, "bob", self.WRONG, votes=["dave", "erin"]))["p-7"]["by"])
+        self.assertIn("p-7", self.files[self.CR]["flagged"])
+        self.assertEqual(self.commits[0][1], [self.CR, self.RD])
+        self.assertNotIn("read", self.files[self.CR])
+        self.assertFalse(self.go(self.reading(9, "zoe"))["p-7"]["by"], "and no reading is recorded over it")
+        self.assertIn("already has a community finding against it", self.said[0])
+
+    def test_a_person_has_a_limit_a_day(self):
+        with mock.patch.object(rv, "READS_PER_DAY", 1):
+            two = [self.reading(7), self.reading(8, pid="p-8")]
+            self.assertEqual(list(self.go(*two)), ["p-7"], "also within one pass")
+            self.assertIn("the most for one day", self.said[-1] + self.said[0])
+            self.assertEqual(list(self.go(two[1])), ["p-7"], "and from one pass to the next")
+            self.assertEqual(sorted(self.go(two[1], hours=24)), ["p-7", "p-8"], "the next day it counts")
+
+    def test_pending_withdrawal_counts_the_statement_only_once(self):
+        with mock.patch.object(rv, "READS_PER_DAY", 2):
+            self.go(self.reading())
+            got = self.go(self.reading(8, finding=self.UNSURE), self.reading(9, pid="p-8"))
+            self.assertIn("p-8", got)
+            self.assertFalse(got["p-7"]["by"])
+
+    def test_withdrawing_yesterdays_reading_does_not_spend_a_slot_today(self):
+        with mock.patch.object(rv, "READS_PER_DAY", 1):
+            self.go(self.reading())
+            got = self.go(self.reading(8, finding=self.UNSURE), self.reading(9, pid="p-8"), hours=24)
+            self.assertIn("p-8", got)
+            self.assertFalse(got["p-7"]["by"])
+
+    def test_invalidating_a_reading_does_not_restore_daily_capacity(self):
+        with mock.patch.object(rv, "READS_PER_DAY", 1):
+            self.go(self.reading())
+            self.go(self.reading(8, "bob", self.WRONG, votes=["dave", "erin"]))
+            self.assertNotIn("p-8", self.go(self.reading(9, pid="p-8")))
+            self.assertIn("p-8", self.go(self.reading(9, pid="p-8"), hours=24))
+
+    def test_delayed_report_cannot_undo_a_later_withdrawal(self):
+        self.go(self.reading(7, days=5))
+        self.go(self.reading(9, finding=self.UNSURE, days=3))
+        # A previous report held until the next day, even with a higher issue number.
+        got = self.go(self.reading(10, days=4), hours=24)
+        self.assertFalse(got["p-7"]["by"])
+        self.assertEqual(self.who(self.go(self.reading(11, days=2), hours=24)["p-7"]), [("rep", True)])
+
+    def test_markdown_examples_do_not_override_objections_or_express_certainty(self):
+        for indent in ("    ", "\t"):
+            vote = "/object missing case\n\n" + indent + "/confirm " + self.LONG
+            self.assertEqual(self.go(self.reading(votes=[("alice", vote)])), {})
+        for hedge in ("**not** sure", "not *certain*", "not entirely sure", "not 100% sure"):
+            self.files = {}
+            got = self.go(self.reading(finding=self.UNSURE, votes=[("alice", "/confirm I am " + hedge + ". " + self.LONG)]))
+            self.assertEqual(self.who(got["p-7"]), [("rep", False), ("alice", False)])
+
+    def test_quota_is_rechecked_if_main_moves(self):
+        def another_pass(files):
+            files[self.RD] = {"read": {"p-8": {"by": [{"id": uid("rep"), "date": NOW.date().isoformat()}]}}}
+        with mock.patch.object(rv, "READS_PER_DAY", 1):
+            self.assertEqual(list(self.go(self.reading(), mover=another_pass)), ["p-8"])
+            self.assertEqual((self.commits, self.said), ([], []))
+
+    def test_withdrawing_does_not_reopen_quota_or_copy_an_old_report_back(self):
+        with mock.patch.object(rv, "READS_PER_DAY", 1):
+            self.go(self.reading())
+            self.go(self.reading(8, finding=self.UNSURE))
+            self.go(self.reading())
+            self.assertIn("already processed", self.said[0])
+            self.assertNotIn("p-8", self.go(self.reading(9, pid="p-8")))
+            self.assertIn("the most for one day", self.said[0])
+
+    def test_the_other_findings_are_not_read_as_readings(self):
+        for f in (self.WRONG, "The result is genuinely new: I checked it (confirmation)"):
+            self.assertNotIn(f.lower(), rv.READINGS)
+        for f in (self.SURE, self.UNSURE):
+            self.assertFalse([k for k in (rv.KIND_MISSTATED, rv.KIND_SETTLED, rv.KIND_STEP, rv.KIND_LOOPHOLE, rv.KIND_CONFIRM) if k in f.lower()])
+        root = Path(__file__).resolve().parents[1]
+        live = (root / ".github/ISSUE_TEMPLATE/review-report.yml").read_text(encoding="utf-8")
+        form = (root / "docs/statement-reading-form.yml").read_text(encoding="utf-8")
+        self.assertNotIn(self.SURE, live)
+        self.assertNotIn(self.UNSURE, live)
+        self.assertIn(self.WRONG, form)
+        # YAML otherwise turns a dropdown item containing colon-space into a mapping on GitHub.
+        for f in (self.SURE, self.UNSURE, "The result is genuinely new: I checked it (confirmation)"):
+            self.assertIn(f'- "{f}"', form)
+        self.assertEqual(rv.READINGS, {self.SURE.lower(): True, self.UNSURE.lower(): False})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,317 +1,187 @@
 import OMAStatements.S_mo_331175
 
+section
+
 open MeasureTheory ProbabilityTheory Set Filter
 open OMA.S_mo_331175
-open scoped ENNReal
 
 namespace OMA.S_mo_331175
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
   {X : ℕ → Ω → ℝ} {a : ℝ}
 
-private noncomputable def expTail (a x : ℝ) : ℝ≥0∞ :=
-  ENNReal.ofReal (Real.exp (-(a * x)))
-
-private lemma expTail_add (a x y : ℝ) :
-    expTail a (x + y) = expTail a x * expTail a y := by
-  unfold expTail
-  rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
-  congr 2
-  ring
-
-private lemma exp_Iic (ha : 0 < a) (x : ℝ) :
-    expMeasure a (Iic x) =
-      ENNReal.ofReal (if 0 ≤ x then 1 - Real.exp (-(a * x)) else 0) := by
-  let := isProbabilityMeasure_expMeasure ha
-  rw [← ofReal_cdf, cdf_expMeasure_eq ha]
-
 private lemma exp_positive (ha : 0 < a) : ∀ᵐ x ∂expMeasure a, 0 < x := by
-  rw [ae_iff]
-  have heq : {x : ℝ | ¬ 0 < x} = Iic 0 := by ext x; simp
-  rw [heq, exp_Iic ha]
-  simp
-
-private lemma exp_Ici (ha : 0 < a) {x : ℝ} (hx : 0 ≤ x) :
-    expMeasure a (Ici x) = expTail a x := by
   let := isProbabilityMeasure_expMeasure ha
-  have hzero : expMeasure a {x} = 0 := by
-    exact (withDensity_absolutelyContinuous _ _) Real.volume_singleton
-  have heq : expMeasure a (Iio x) = expMeasure a (Iic x) := by
-    rw [← Iio_union_right, measure_union (by simp) (measurableSet_singleton x), hzero, add_zero]
-  rw [← compl_Iio, measure_compl measurableSet_Iio (measure_lt_top _ _).ne,
-    measure_univ, heq, exp_Iic ha, if_pos hx, ENNReal.ofReal_sub _ (Real.exp_nonneg _),
-    ENNReal.ofReal_one]
-  exact ENNReal.sub_sub_cancel ENNReal.one_ne_top
-    (ENNReal.ofReal_le_one.mpr (Real.exp_le_one_iff.mpr
-      (neg_nonpos.mpr (mul_nonneg ha.le hx))))
+  simp only [ae_iff, not_lt]
+  exact (ofReal_cdf (expMeasure a) 0).symm.trans (by simp [cdf_expMeasure_eq ha])
 
-omit [IsProbabilityMeasure μ] in
+private lemma exp_nonpos (ha : 0 < a) {x : ℝ} (hx : x ≤ 0) : expMeasure a (Ici x) = 1 := by
+  let := isProbabilityMeasure_expMeasure ha
+  exact (mem_ae_iff_prob_eq_one measurableSet_Ici).1 <|
+    (exp_positive ha).mono fun _ h => hx.trans h.le
+
+-- The memoryless property of the exponential law.
+private lemma exp_Ici_add (ha : 0 < a) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    expMeasure a (Ici (x + y)) = expMeasure a (Ici x) * expMeasure a (Ici y) := by
+  let := isProbabilityMeasure_expMeasure ha
+  have : NullSingletonClass (expMeasure a) := nullSingletonClass_withDensity _
+  have h {z : ℝ} (hz : 0 ≤ z) : expMeasure a (Ici z) = .ofReal (Real.exp (-(a * z))) := by
+    rw [← ofReal_measureReal, ← compl_Iio, probReal_compl_eq_one_sub measurableSet_Iio,
+      measureReal_congr Iio_ae_eq_Iic, ← cdf_eq_real, cdf_expMeasure_eq ha, if_pos hz,
+      sub_sub_cancel]
+  rw [h hx, h hy, h (add_nonneg hx hy), ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add,
+    mul_add, neg_add]
+
 private lemma ae_positive (ha : 0 < a) (hm : ∀ n, Measurable (X n))
     (hlaw : ∀ n, μ.map (X n) = expMeasure a) :
-    ∀ᵐ ω ∂μ, ∀ n, 0 < X n ω := by
-  rw [ae_all_iff]
-  intro n
-  refine (ae_map_iff (hm n).aemeasurable measurableSet_Ioi).mp ?_
-  rw [hlaw n]
-  exact exp_positive ha
+    ∀ᵐ ω ∂μ, ∀ n, 0 < X n ω :=
+  ae_all_iff.2 fun n => ae_of_ae_map (hm n).aemeasurable (hlaw n ▸ exp_positive ha)
 
-omit [MeasurableSpace Ω] in
-private lemma arrival_succ (n : ℕ) (ω : Ω) :
-    arrivalTime X (n + 1) ω = arrivalTime X n ω + X n ω :=
-  Finset.sum_range_succ _ _
+private lemma arrival_mono {ω : Ω} (hω : ∀ n, 0 < X n ω) {i j : ℕ} (h : i ≤ j) :
+    arrivalTime X i ω ≤ arrivalTime X j ω :=
+  Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_subset_range.2 h) fun k _ _ => (hω k).le
 
-private lemma arrival_strictMono {ω : Ω} (hω : ∀ n, 0 < X n ω) :
-    StrictMono (fun n => arrivalTime X n ω) := by
-  apply strictMono_nat_of_lt_succ
-  intro n
-  rw [arrival_succ]
-  exact lt_add_of_pos_right _ (hω n)
-
-omit [MeasurableSpace Ω] in
 private lemma crossing_exists
     (hu : ∀ ω : Ω, ∀ r : ℝ, ∃ n, r < arrivalTime X n ω) (s : ℝ) (ω : Ω) :
     ∃ n, s ≤ arrivalTime X (n + 1) ω := by
-  obtain ⟨n, hn⟩ := hu ω (max s 0)
-  cases n with
-  | zero => simp [arrivalTime] at hn
-  | succ n => exact ⟨n, (le_max_left s 0).trans hn.le⟩
+  obtain ⟨_ | n, hn⟩ := hu ω (max s 0)
+  · simp [arrivalTime] at hn
+  · exact ⟨n, (le_max_left s 0).trans hn.le⟩
 
-omit [MeasurableSpace Ω] in
-private lemma index_eq_find {s : ℝ} {ω : Ω}
-    (h : ∃ n, s ≤ arrivalTime X (n + 1) ω) :
-    arrivalIndex X s ω = Nat.find h := by
-  unfold arrivalIndex
-  exact dif_pos h
+private lemma index_eq_find {s : ℝ} {ω : Ω} (h : ∃ n, s ≤ arrivalTime X (n + 1) ω) :
+    arrivalIndex X s ω = Nat.find h :=
+  dif_pos h
 
-private lemma index_crosses {s : ℝ} {ω : Ω}
-    (h : ∃ n, s ≤ arrivalTime X (n + 1) ω) :
-    s ≤ arrivalTime X (arrivalIndex X s ω + 1) ω := by
-  rw [index_eq_find h]
-  exact Nat.find_spec h
+private lemma index_crosses {s : ℝ} {ω : Ω} (h : ∃ n, s ≤ arrivalTime X (n + 1) ω) :
+    s ≤ arrivalTime X (arrivalIndex X s ω + 1) ω :=
+  index_eq_find h ▸ Nat.find_spec h
 
-private lemma index_le {s : ℝ} {ω : Ω} {n : ℕ}
-    (hn : s ≤ arrivalTime X (n + 1) ω) :
-    arrivalIndex X s ω ≤ n := by
-  rw [index_eq_find ⟨n, hn⟩]
-  exact Nat.find_min' _ hn
-
-private lemma before_index {s : ℝ} {ω : Ω} {n : ℕ}
-    (hn : n + 1 ≤ arrivalIndex X s ω) :
-    arrivalTime X (n + 1) ω < s := by
-  by_contra! hle
-  have := index_le hle
-  omega
+private lemma index_le {s : ℝ} {ω : Ω} {n : ℕ} (hn : s ≤ arrivalTime X (n + 1) ω) :
+    arrivalIndex X s ω ≤ n :=
+  (index_eq_find ⟨n, hn⟩).trans_le (Nat.find_min' _ hn)
 
 private lemma arrival_measurable (hm : ∀ n, Measurable (X n)) (n : ℕ) :
     Measurable (arrivalTime X n) :=
-  Finset.measurable_sum _ (fun k _ => hm k)
+  Finset.measurable_sum _ fun k _ => hm k
 
 private lemma index_measurable (hm : ∀ n, Measurable (X n)) (s : ℝ)
     (hu : ∀ ω : Ω, ∀ r : ℝ, ∃ n, r < arrivalTime X n ω) :
     Measurable (arrivalIndex X s) := by
-  classical
-  have heq : arrivalIndex X s = fun ω => Nat.find (crossing_exists hu s ω) :=
-    funext fun ω => index_eq_find (crossing_exists hu s ω)
-  rw [heq]
+  rw [show arrivalIndex X s = _ from funext fun ω => index_eq_find (crossing_exists hu s ω)]
   exact measurable_find _ fun n => measurableSet_le measurable_const (arrival_measurable hm _)
 
 private lemma selected_arrival_measurable (hm : ∀ n, Measurable (X n)) {i : Ω → ℕ}
-    (hi : Measurable i) : Measurable (fun ω => arrivalTime X (i ω) ω) := by
-  have h : Measurable (fun p : ℕ × Ω => arrivalTime X p.1 p.2) :=
-    measurable_from_prod_countable_right (arrival_measurable hm)
-  exact h.comp (hi.prodMk measurable_id)
-
-private lemma age_measurable (hm : ∀ n, Measurable (X n)) (s : ℝ)
-    (hu : ∀ ω : Ω, ∀ r : ℝ, ∃ n, r < arrivalTime X n ω) : Measurable (age X s) :=
-  measurable_const.sub (selected_arrival_measurable hm (index_measurable hm s hu))
+    (hi : Measurable i) : Measurable (fun ω => arrivalTime X (i ω) ω) :=
+  (measurable_from_prod_countable_right (f := fun p : ℕ × Ω => arrivalTime X p.1 p.2)
+    (arrival_measurable hm)).comp (hi.prodMk measurable_id)
 
 private lemma residual_measurable (hm : ∀ n, Measurable (X n)) (s : ℝ)
     (hu : ∀ ω : Ω, ∀ r : ℝ, ∃ n, r < arrivalTime X n ω) :
-    Measurable (residual X s) := by
-  have hi : Measurable (fun ω => arrivalIndex X s ω + 1) :=
-    (measurable_of_countable (fun n : ℕ => n + 1)).comp (index_measurable hm s hu)
-  exact (selected_arrival_measurable hm hi).sub measurable_const
+    Measurable (residual X s) :=
+  (selected_arrival_measurable hm ((index_measurable hm s hu).add_const 1)).sub_const s
 
 private lemma selected_arrival_le {s : ℝ} (hs : 0 ≤ s) {ω : Ω} :
     arrivalTime X (arrivalIndex X s ω) ω ≤ s := by
   cases hi : arrivalIndex X s ω with
   | zero => simpa [arrivalTime] using hs
-  | succ n => exact (before_index (by rw [hi])).le
+  | succ n => exact le_of_not_ge fun h => n.not_succ_le_self (hi.ge.trans (index_le h))
 
-private lemma index_eq_iff {s : ℝ} {ω : Ω}
-    (h : ∃ n, s ≤ arrivalTime X (n + 1) ω) (hω : ∀ n, 0 < X n ω) (n : ℕ) :
-    arrivalIndex X s ω = n ↔
-      (n = 0 ∨ arrivalTime X n ω < s) ∧ s ≤ arrivalTime X (n + 1) ω := by
+private lemma event_iff {s z : ℝ} {ω : Ω} (h : ∃ n, s ≤ arrivalTime X (n + 1) ω)
+    (hω : ∀ n, 0 < X n ω) (hs : 0 ≤ s) (hz : 0 ≤ z) (n : ℕ) :
+    arrivalIndex X s ω = n ∧ z ≤ residual X s ω ↔
+      (arrivalTime X n ω ≤ s ∧ (n = 0 ∨ arrivalTime X n ω < s)) ∧
+        s + z ≤ arrivalTime X n ω + X n ω := by
+  have e : arrivalTime X n ω + X n ω = arrivalTime X (n + 1) ω := (Finset.sum_range_succ _ _).symm
+  rw [e]
   constructor
-  · rintro rfl
-    refine ⟨?_, index_crosses h⟩
+  · rintro ⟨rfl, hr⟩
+    unfold residual at hr
+    refine ⟨⟨selected_arrival_le hs, ?_⟩, by linarith⟩
     cases hi : arrivalIndex X s ω with
-    | zero => exact Or.inl rfl
-    | succ k => exact Or.inr (before_index (by rw [hi]))
-  · rintro ⟨hbefore, hafter⟩
-    apply le_antisymm (index_le hafter)
-    rcases hbefore with rfl | hbefore
-    · exact Nat.zero_le _
-    · by_contra! hlt
-      have hle := (arrival_strictMono hω).monotone (Nat.succ_le_of_lt hlt)
-      exact (not_lt_of_ge ((index_crosses h).trans hle)) hbefore
+    | zero => exact .inl rfl
+    | succ k => exact .inr (lt_of_not_ge fun h => k.not_succ_le_self (hi.ge.trans (index_le h)))
+  · rintro ⟨⟨-, hb⟩, hr⟩
+    have hi : arrivalIndex X s ω = n := by
+      refine (index_le (by linarith)).antisymm (not_lt.1 fun hlt => ?_)
+      have := arrival_mono hω (Nat.succ_le_of_lt hlt)
+      obtain rfl | hb := hb
+      · omega
+      · linarith [index_crosses h]
+    rw [residual, hi]
+    exact ⟨rfl, by linarith⟩
 
-private lemma exp_product_tail (ha : 0 < a) (ν : Measure ℝ) (s : ℝ) (D : Set ℝ)
-    (hD : MeasurableSet D) (hle : D ⊆ Iic s) {y : ℝ} (hy : 0 ≤ y) :
-    (ν.prod (expMeasure a)) {p | p.1 ∈ D ∧ s + y ≤ p.1 + p.2} =
-      (ν.prod (expMeasure a)) {p | p.1 ∈ D ∧ s + 0 ≤ p.1 + p.2} * expTail a y := by
-  let := isProbabilityMeasure_expMeasure ha
-  have integral (z : ℝ) :
-      (ν.prod (expMeasure a)) {p | p.1 ∈ D ∧ s + z ≤ p.1 + p.2} =
-        ∫⁻ x in D, expMeasure a (Ici (s + z - x)) ∂ν := by
-    have hset : MeasurableSet {p : ℝ × ℝ | p.1 ∈ D ∧ s + z ≤ p.1 + p.2} :=
-      (hD.preimage measurable_fst).inter
-        (measurableSet_le measurable_const (measurable_fst.add measurable_snd))
-    rw [Measure.prod_apply hset, ← lintegral_indicator hD]
-    refine lintegral_congr fun x => ?_
-    by_cases hx : x ∈ D
-    · rw [indicator_of_mem hx]
-      congr 1
-      ext u
-      change (x ∈ D ∧ s + z ≤ x + u) ↔ s + z - x ≤ u
-      rw [and_iff_right hx]
-      constructor <;> intro h <;> linarith
-    · rw [indicator_of_notMem hx]
-      have hempty : Prod.mk x ⁻¹' {p : ℝ × ℝ | p.1 ∈ D ∧ s + z ≤ p.1 + p.2} = ∅ := by
-        ext u
-        simp [hx]
-      rw [hempty, measure_empty]
-  rw [integral, integral, ← lintegral_mul_const' (expTail a y) _ ENNReal.ofReal_ne_top]
-  refine lintegral_congr_ae ?_
-  filter_upwards [ae_restrict_mem (μ := ν) hD] with x hx
-  have hxs : x ≤ s := hle hx
-  rw [exp_Ici ha (by linarith : 0 ≤ s + y - x),
-    exp_Ici ha (by linarith : 0 ≤ s + 0 - x),
-    show s + y - x = (s + 0 - x) + y by ring, expTail_add]
+private lemma residual_tail_nonpos {t y : ℝ} (hy : y ≤ 0)
+    (hu : ∀ ω : Ω, ∀ r : ℝ, ∃ n, r < arrivalTime X n ω) :
+    residual X t ⁻¹' Ici y = univ :=
+  eq_univ_of_forall fun ω => hy.trans (sub_nonneg.2 (index_crosses (crossing_exists hu t ω)))
 
 private lemma residual_tail (ha : 0 < a) (hm : ∀ n, Measurable (X n))
     (hind : iIndepFun X μ) (hlaw : ∀ n, μ.map (X n) = expMeasure a)
     (hu : ∀ ω : Ω, ∀ r : ℝ, ∃ n, r < arrivalTime X n ω)
     {s y : ℝ} (hs : 0 ≤ s) (hy : 0 ≤ y) :
-    μ (residual X s ⁻¹' Ici y) = expTail a y := by
-  let E (z : ℝ) (n : ℕ) := {ω | arrivalIndex X s ω = n ∧ z ≤ residual X s ω}
+    μ (residual X s ⁻¹' Ici y) = expMeasure a (Ici y) := by
+  let := isProbabilityMeasure_expMeasure ha
+  let E (z : ℝ) (n : ℕ) := arrivalIndex X s ⁻¹' {n} ∩ residual X s ⁻¹' Ici z
   have hsum (z : ℝ) : μ (residual X s ⁻¹' Ici z) = ∑' n, μ (E z n) := by
-    have heq : residual X s ⁻¹' Ici z = ⋃ n, E z n := by
-      ext ω
+    rw [← measure_iUnion]
+    · congr 1
+      ext
       simp [E]
-    rw [heq, measure_iUnion]
-    · intro i j hij
-      exact Set.disjoint_left.mpr fun ω hi hj => hij (hi.1.symm.trans hj.1)
-    · intro n
-      exact (measurableSet_eq_fun (index_measurable hm s hu) measurable_const).inter
-        (measurableSet_le measurable_const (residual_measurable hm s hu))
-  have hpiece (n : ℕ) : μ (E y n) = μ (E 0 n) * expTail a y := by
-    let D := if n = 0 then Iic s else Iio s
-    have hD : MeasurableSet D := by
-      unfold D
-      split_ifs
-      · exact measurableSet_Iic
-      · exact measurableSet_Iio
-    have hle : D ⊆ Iic s := by
-      unfold D
-      split_ifs
-      · exact Subset.rfl
-      · exact Iio_subset_Iic_self
-    have hD_iff (ω : Ω) : arrivalTime X n ω ∈ D ↔ n = 0 ∨ arrivalTime X n ω < s := by
-      by_cases hn : n = 0
-      · simp [D, hn, arrivalTime, hs]
-      · simp [D, hn]
-    have hmeasure (z : ℝ) (hz : 0 ≤ z) :
-        μ (E z n) = ((μ.map (arrivalTime X n)).prod (expMeasure a))
-          {p | p.1 ∈ D ∧ s + z ≤ p.1 + p.2} := by
-      let V : Set (ℝ × ℝ) := {p | p.1 ∈ D ∧ s + z ≤ p.1 + p.2}
-      have hV : MeasurableSet V :=
-        (hD.preimage measurable_fst).inter
-          (measurableSet_le measurable_const (measurable_fst.add measurable_snd))
+    · exact (pairwise_disjoint_fiber _).mono fun _ _ h => h.mono inter_subset_left inter_subset_left
+    · exact fun n => (index_measurable hm s hu (measurableSet_singleton n)).inter
+        (residual_measurable hm s hu measurableSet_Ici)
+  have hpiece (n : ℕ) : μ (E y n) = μ (E 0 n) * expMeasure a (Ici y) := by
+    let D : Set ℝ := Iic s ∩ ({_t | n = 0} ∪ Iio s)
+    have hD : MeasurableSet D :=
+      measurableSet_Iic.inter ((MeasurableSet.const _).union measurableSet_Iio)
+    have key (z : ℝ) (hz : 0 ≤ z) : μ (E z n) =
+        (∫⁻ x in D, expMeasure a (Ici (s - x)) ∂μ.map (arrivalTime X n)) *
+          expMeasure a (Ici z) := by
+      let V := {p : ℝ × ℝ | p.1 ∈ D ∧ s + z ≤ p.1 + p.2}
+      have hV : MeasurableSet V := (hD.preimage measurable_fst).inter
+        (measurableSet_le measurable_const (measurable_fst.add measurable_snd))
       have hpair : IndepFun (arrivalTime X n) (X n) μ := by
-        have h := hind.indepFun_finsetSum_of_notMem hm (Finset.notMem_range_self (n := n))
-        have heq : (∑ k ∈ Finset.range n, X k) = arrivalTime X n :=
-          funext fun ω => Finset.sum_apply ω _ _
-        rwa [heq] at h
+        have h := hind.indepFun_sum_range_succ hm n
+        rwa [Finset.sum_fn] at h
       have hprod := (indepFun_iff_map_prod_eq_prod_map_map
-        (arrival_measurable hm n).aemeasurable (hm n).aemeasurable).mp hpair
+        (arrival_measurable hm n).aemeasurable (hm n).aemeasurable).1 hpair
       rw [hlaw n] at hprod
-      change μ (E z n) = ((μ.map (arrivalTime X n)).prod (expMeasure a)) V
-      rw [← hprod, Measure.map_apply ((arrival_measurable hm n).prodMk (hm n)) hV]
-      apply measure_congr
-      rw [eventuallyEq_set]
-      filter_upwards [ae_positive ha hm hlaw] with ω hω
-      change (arrivalIndex X s ω = n ∧ z ≤ residual X s ω) ↔
-        (arrivalTime X n ω ∈ D ∧ s + z ≤ arrivalTime X n ω + X n ω)
-      rw [hD_iff, ← arrival_succ]
-      constructor
-      · rintro ⟨hi, hr⟩
-        refine ⟨((index_eq_iff (crossing_exists hu s ω) hω n).mp hi).1, ?_⟩
-        simp only [residual, hi] at hr
-        linarith
-      · rintro ⟨hb, hr⟩
-        have hi := (index_eq_iff (crossing_exists hu s ω) hω n).mpr
-          ⟨hb, by linarith⟩
-        refine ⟨hi, ?_⟩
-        simp only [residual, hi]
-        linarith
-    rw [hmeasure y hy, hmeasure 0 le_rfl]
-    exact exp_product_tail ha _ s D hD hle hy
-  rw [hsum y]
-  simp_rw [hpiece]
-  rw [ENNReal.tsum_mul_right, ← hsum 0]
-  have hnonneg : residual X s ⁻¹' Ici 0 = univ := by
-    ext ω
-    simpa [residual] using index_crosses (crossing_exists hu s ω)
-  rw [hnonneg, measure_univ, one_mul]
+      have h : E z n =ᵐ[μ] (fun ω => (arrivalTime X n ω, X n ω)) ⁻¹' V :=
+        eventuallyEq_set.2 <| (ae_positive ha hm hlaw).mono fun ω hω =>
+          event_iff (crossing_exists hu s ω) hω hs hz n
+      rw [measure_congr h, ← Measure.map_apply ((arrival_measurable hm n).prodMk (hm n)) hV, hprod,
+        Measure.prod_apply hV, ← lintegral_indicator hD,
+        ← lintegral_mul_const' _ _ (measure_ne_top _ _)]
+      refine lintegral_congr fun x => ?_
+      by_cases hx : x ∈ D
+      · rw [indicator_of_mem hx, ← exp_Ici_add ha (sub_nonneg.2 hx.1) hz]
+        congr 1
+        ext
+        simp [V, hx, sub_add_eq_add_sub, add_comm x]
+      · simp [V, preimage, hx]
+    rw [key y hy, key 0 le_rfl, exp_nonpos ha le_rfl, mul_one]
+  rw [hsum y, tsum_congr hpiece, ENNReal.tsum_mul_right, ← hsum 0,
+    residual_tail_nonpos le_rfl hu, measure_univ, one_mul]
 
 private lemma residual_law (ha : 0 < a) (hm : ∀ n, Measurable (X n))
     (hind : iIndepFun X μ) (hlaw : ∀ n, μ.map (X n) = expMeasure a)
     (hu : ∀ ω : Ω, ∀ r : ℝ, ∃ n, r < arrivalTime X n ω)
     {s : ℝ} (hs : 0 ≤ s) : μ.map (residual X s) = expMeasure a := by
-  let := isProbabilityMeasure_expMeasure ha
-  apply Measure.ext_of_Ici
-  intro y
+  refine Measure.ext_of_Ici _ _ fun y => ?_
   rw [Measure.map_apply (residual_measurable hm s hu) measurableSet_Ici]
-  by_cases hy : 0 ≤ y
-  · rw [residual_tail ha hm hind hlaw hu hs hy, exp_Ici ha hy]
-  · have hleft : residual X s ⁻¹' Ici y = univ := by
-      ext ω
-      have h := index_crosses (crossing_exists hu s ω)
-      simp only [mem_preimage, mem_Ici, mem_univ, iff_true, residual]
-      linarith
-    have hright : ∀ᵐ x ∂expMeasure a, x ∈ Ici y := by
-      filter_upwards [exp_positive ha] with x hx
-      exact (lt_of_not_ge hy).le.trans hx.le
-    rw [hleft, measure_univ, (ae_mem_iff_measure_eq measurableSet_Ici.nullMeasurableSet).mp hright,
-      measure_univ]
-
+  obtain hy | hy := le_total 0 y
+  · exact residual_tail ha hm hind hlaw hu hs hy
+  · rw [residual_tail_nonpos hy hu, exp_nonpos ha hy, measure_univ]
 
 private lemma age_tail_nonpos {t x : ℝ} (ht : 0 ≤ t) (hx : x ≤ 0) :
-    age X t ⁻¹' Ici x = univ := by
-  ext ω
-  have h := selected_arrival_le (X := X) (ω := ω) ht
-  simp only [mem_preimage, mem_Ici, mem_univ, iff_true, age]
-  linarith
+    age X t ⁻¹' Ici x = univ :=
+  eq_univ_of_forall fun _ => hx.trans (sub_nonneg.2 (selected_arrival_le ht))
 
 private lemma age_tail_above (ha : 0 < a) (hm : ∀ n, Measurable (X n))
     (hlaw : ∀ n, μ.map (X n) = expMeasure a) {t x : ℝ} (hx : t < x) :
-    (age X t ⁻¹' Ici x) =ᵐ[μ] (∅ : Set Ω) := by
-  rw [eventuallyEq_set]
-  filter_upwards [ae_positive ha hm hlaw] with ω hω
-  have hmono := (arrival_strictMono hω).monotone (Nat.zero_le (arrivalIndex X t ω))
-  have h : 0 ≤ arrivalTime X (arrivalIndex X t ω) ω := by
-    simpa [arrivalTime] using hmono
-  simp only [mem_preimage, mem_Ici, notMem_empty, iff_false, age]
-  linarith
-
-private lemma residual_tail_nonpos {t y : ℝ} (hy : y ≤ 0)
-    (hu : ∀ ω : Ω, ∀ r : ℝ, ∃ n, r < arrivalTime X n ω) :
-    residual X t ⁻¹' Ici y = univ := by
-  ext ω
-  have h := index_crosses (crossing_exists hu t ω)
-  simp only [mem_preimage, mem_Ici, mem_univ, iff_true, residual]
-  linarith
+    μ (age X t ⁻¹' Ici x) = 0 :=
+  measure_eq_zero_iff_ae_notMem.2 <| (ae_positive ha hm hlaw).mono fun _ hω (h : x ≤ t - _) =>
+    hx.not_ge <| h.trans <| sub_le_self _ <| Finset.sum_nonneg fun k _ => (hω k).le
 
 -- On a path with no arrival at the earlier time, the two tail events
 -- say that the first arrival after that time is at or after `t + y`.
@@ -319,117 +189,70 @@ private lemma joint_tail (ha : 0 < a) (hm : ∀ n, Measurable (X n))
     (hind : iIndepFun X μ) (hlaw : ∀ n, μ.map (X n) = expMeasure a)
     (hu : ∀ ω : Ω, ∀ r : ℝ, ∃ n, r < arrivalTime X n ω)
     {t x y : ℝ} (hx : 0 ≤ x) (hxt : x ≤ t) (hy : 0 ≤ y) :
-    μ (age X t ⁻¹' Ici x ∩ residual X t ⁻¹' Ici y) = expTail a (x + y) := by
-  let s := t - x
-  have hs : 0 ≤ s := sub_nonneg.mpr hxt
-  have hpos : ∀ᵐ ω ∂μ, 0 < residual X s ω := by
-    refine (ae_map_iff (residual_measurable hm s hu).aemeasurable measurableSet_Ioi).mp ?_
-    rw [residual_law ha hm hind hlaw hu hs]
-    exact exp_positive ha
+    μ (age X t ⁻¹' Ici x ∩ residual X t ⁻¹' Ici y) = expMeasure a (Ici (x + y)) := by
+  obtain ⟨s, hs, rfl⟩ : ∃ s, 0 ≤ s ∧ t = s + x :=
+    ⟨t - x, sub_nonneg.2 hxt, (sub_add_cancel t x).symm⟩
+  have hpos : ∀ᵐ ω ∂μ, 0 < residual X s ω :=
+    ae_of_ae_map (residual_measurable hm s hu).aemeasurable
+      (residual_law ha hm hind hlaw hu hs ▸ exp_positive ha)
   rw [← residual_tail ha hm hind hlaw hu hs (add_nonneg hx hy)]
-  apply measure_congr
-  rw [eventuallyEq_set]
+  refine measure_congr <| eventuallyEq_set.2 ?_
   filter_upwards [ae_positive ha hm hlaw, hpos] with ω hω hres
-  let i := arrivalIndex X s ω
-  let j := arrivalIndex X t ω
-  have hmono := (arrival_strictMono hω).monotone
-  have hj : t ≤ arrivalTime X (j + 1) ω := index_crosses (crossing_exists hu t ω)
-  have hij : i ≤ j := index_le ((show s ≤ t by dsimp [s]; linarith).trans hj)
-  change 0 < arrivalTime X (i + 1) ω - s at hres
-  change (x ≤ t - arrivalTime X j ω ∧ y ≤ arrivalTime X (j + 1) ω - t) ↔
-    x + y ≤ arrivalTime X (i + 1) ω - s
+  have hij : arrivalIndex X s ω ≤ arrivalIndex X (s + x) ω :=
+    index_le (le_trans (by linarith) (index_crosses (crossing_exists hu (s + x) ω)))
+  simp [age, residual] at hres ⊢
   constructor
   · rintro ⟨hage, hnext⟩
-    have hji : j ≤ i := by
-      by_contra! hlt
-      have hle := hmono (Nat.succ_le_of_lt hlt)
-      dsimp [s] at hres
-      linarith
-    rw [le_antisymm hij hji]
-    dsimp [s]
+    have e : arrivalIndex X (s + x) ω = arrivalIndex X s ω := by
+      refine hij.antisymm' (not_lt.1 fun hlt => ?_)
+      linarith [arrival_mono hω (Nat.succ_le_of_lt hlt)]
+    rw [e] at hnext
     linarith
   · intro hnext
-    have hji : j ≤ i := by
-      apply index_le
-      dsimp [s] at hnext
-      linarith
-    have hsame := le_antisymm hji hij
-    have hprev : arrivalTime X i ω ≤ s :=
-      selected_arrival_le hs
-    rw [hsame]
-    dsimp [s] at hprev hnext
+    have e : arrivalIndex X (s + x) ω = arrivalIndex X s ω :=
+      hij.antisymm' (index_le (by linarith))
+    have := selected_arrival_le (X := X) (ω := ω) hs
+    rw [e]
     exact ⟨by linarith, by linarith⟩
-
-private lemma extend_tail_factor {f : Ω → ℝ} (hf : Measurable f) (D : Set Ω)
-    (htail : ∀ x, μ (f ⁻¹' Ici x ∩ D) = μ (f ⁻¹' Ici x) * μ D)
-    {S : Set ℝ} (hS : MeasurableSet S) :
-    μ (f ⁻¹' S ∩ D) = μ (f ⁻¹' S) * μ D := by
-  have heq : (μ.restrict D).map f = μ D • μ.map f := by
-    apply Measure.ext_of_Ici
-    intro x
-    rw [Measure.map_apply hf measurableSet_Ici,
-      Measure.restrict_apply (hf measurableSet_Ici), Measure.smul_apply,
-      Measure.map_apply hf measurableSet_Ici]
-    exact (htail x).trans (mul_comm _ _)
-  have h := congrArg (fun ν : Measure ℝ => ν S) heq
-  change (μ.restrict D).map f S = (μ D • μ.map f) S at h
-  rw [Measure.map_apply hf hS, Measure.restrict_apply (hf hS), Measure.smul_apply,
-    Measure.map_apply hf hS] at h
-  exact h.trans (mul_comm _ _)
 
 end OMA.S_mo_331175
 
 theorem OMA.solution : type_of% @OMA.S_mo_331175.main := by
   intro Ω _ μ _ a X t ha ht hm hind hlaw hu
-  let := isProbabilityMeasure_expMeasure ha
-  have hAm := age_measurable hm t hu
-  have hBm := residual_measurable hm t hu
-  have hA (x : ℝ) (hx : 0 ≤ x) (hxt : x ≤ t) :
-      μ (age X t ⁻¹' Ici x) = expTail a x := by
-    have h := joint_tail ha hm hind hlaw hu hx hxt (y := 0) le_rfl
-    rwa [residual_tail_nonpos le_rfl hu, inter_univ, add_zero] at h
+  have hAm : Measurable (age X t) := (selected_arrival_measurable hm (index_measurable hm t hu)).const_sub t
+  have hA (x : ℝ) (hxt : x ≤ t) : μ (age X t ⁻¹' Ici x) = expMeasure a (Ici x) := by
+    obtain hx | hx := le_total 0 x
+    · have h := joint_tail ha hm hind hlaw hu hx hxt le_rfl
+      rwa [residual_tail_nonpos le_rfl hu, inter_univ, add_zero] at h
+    · rw [age_tail_nonpos ht hx, exp_nonpos ha hx, measure_univ]
   have hrect (x y : ℝ) :
       μ (age X t ⁻¹' Ici x ∩ residual X t ⁻¹' Ici y) =
         μ (age X t ⁻¹' Ici x) * μ (residual X t ⁻¹' Ici y) := by
-    by_cases hy : y ≤ 0
+    obtain hy | hy := le_total y 0
     · rw [residual_tail_nonpos hy hu, inter_univ, measure_univ, mul_one]
-    by_cases hx : x ≤ 0
+    obtain hx | hx := le_total x 0
     · rw [age_tail_nonpos ht hx, univ_inter, measure_univ, one_mul]
     by_cases hxt : x ≤ t
-    · rw [joint_tail ha hm hind hlaw hu (le_of_not_ge hx) hxt (le_of_not_ge hy),
-        hA x (le_of_not_ge hx) hxt,
-        residual_tail ha hm hind hlaw hu ht (le_of_not_ge hy), expTail_add]
-    · have hnull := age_tail_above ha hm hlaw (lt_of_not_ge hxt)
-      rw [measure_congr hnull, measure_empty, zero_mul]
-      apply measure_mono_null inter_subset_left
-      rw [measure_congr hnull, measure_empty]
+    · rw [joint_tail ha hm hind hlaw hu hx hxt hy, hA x hxt,
+        residual_tail ha hm hind hlaw hu ht hy, exp_Ici_add ha hx hy]
+    · have h0 := age_tail_above ha hm hlaw (lt_of_not_ge hxt)
+      rw [measure_mono_null inter_subset_left h0, h0, zero_mul]
   refine ⟨?_, residual_law ha hm hind hlaw hu ht, ?_⟩
-  · rw [indepFun_iff_measure_inter_preimage_eq_mul]
-    intro S T hS hT
-    have htail (y : ℝ) :=
-      extend_tail_factor hAm (residual X t ⁻¹' Ici y) (fun x => hrect x y) hS
-    rw [inter_comm, mul_comm]
-    apply extend_tail_factor hBm _ _ hT
-    intro y
-    rw [inter_comm, mul_comm]
-    exact htail y
-  · have hmin : Measurable (fun ω => min (X 0 ω) t) := (hm 0).min measurable_const
-    apply Measure.ext_of_Ici
-    intro x
-    rw [Measure.map_apply hAm measurableSet_Ici, Measure.map_apply hmin measurableSet_Ici]
+  · have h (f : Ω → ℝ) : MeasurableSpace.comap f inferInstance =
+        .generateFrom (preimage f '' range Ici) := by
+      rw [← MeasurableSpace.comap_generateFrom, ← borel_eq_generateFrom_Ici,
+        ← BorelSpace.measurable_eq]
+    refine IndepSets.indep hAm.comap_le (residual_measurable hm t hu).comap_le (isPiSystem_Ici.comap _)
+      (isPiSystem_Ici.comap _) (h _) (h _) ((IndepSets_iff _ _ _).2 ?_)
+    rintro _ _ ⟨_, ⟨x, rfl⟩, rfl⟩ ⟨_, ⟨y, rfl⟩, rfl⟩
+    exact hrect x y
+  · refine Measure.ext_of_Ici _ _ fun x => ?_
+    rw [Measure.map_apply hAm measurableSet_Ici,
+      Measure.map_apply ((hm 0).min measurable_const) measurableSet_Ici]
     by_cases hxt : x ≤ t
-    · have heq : (fun ω => min (X 0 ω) t) ⁻¹' Ici x = X 0 ⁻¹' Ici x := by
-        ext ω
-        simp [hxt]
-      rw [heq, ← Measure.map_apply (hm 0) measurableSet_Ici, hlaw 0]
-      by_cases hx : 0 ≤ x
-      · rw [hA x hx hxt, exp_Ici ha hx]
-      · have hright : ∀ᵐ z ∂expMeasure a, z ∈ Ici x := by
-          filter_upwards [exp_positive ha] with z hz
-          exact (lt_of_not_ge hx).le.trans hz.le
-        rw [age_tail_nonpos ht (le_of_not_ge hx), measure_univ,
-          (ae_mem_iff_measure_eq measurableSet_Ici.nullMeasurableSet).mp hright, measure_univ]
-    · have heq : (fun ω => min (X 0 ω) t) ⁻¹' Ici x = ∅ := by
-        ext ω
-        simp [hxt]
-      rw [heq, measure_congr (age_tail_above ha hm hlaw (lt_of_not_ge hxt))]
+    · rw [show (fun ω => min (X 0 ω) t) ⁻¹' Ici x = X 0 ⁻¹' Ici x by ext; simp [hxt],
+        ← Measure.map_apply (hm 0) measurableSet_Ici, hlaw 0, hA x hxt]
+    · rw [show (fun ω => min (X 0 ω) t) ⁻¹' Ici x = ∅ by ext; simp [hxt],
+        age_tail_above ha hm hlaw (lt_of_not_ge hxt), measure_empty]
+
+end

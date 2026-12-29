@@ -9,11 +9,11 @@ import { registerHooks } from "node:module";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
-const T = globalThis.__work = { calls: [], session: null, down: new Set(), db: null, bio: null, board: null, desk: null, kv: null, colo: null, take: () => 0 };
+const T = globalThis.__work = { calls: [], session: null, down: new Set(), db: null, bio: null, board: null, desk: null, kv: null, colo: null, env: {}, take: () => 0 };
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const STUBS = {
   "server-only": "export {};",
-  "cloudflare:workers": "export const env = { get SUBMISSIONS() { return globalThis.__work.db; }, get BIO_DESK_DB() { return globalThis.__work.bio; }, get DESK_KV() { return globalThis.__work.kv; } };",
+  "cloudflare:workers": "export const env = { get SUBMISSIONS() { return globalThis.__work.db; }, get BIO_DESK_DB() { return globalThis.__work.bio; }, get DESK_KV() { return globalThis.__work.kv; }, get OMA_ACCEPT_CREDIT() { return globalThis.__work.env?.OMA_ACCEPT_CREDIT; }, get OMA_ACCEPT_CREDIT_FINAL() { return globalThis.__work.env?.OMA_ACCEPT_CREDIT_FINAL; } };",
   // (joinFlight is the real one)
   "@/lib/edgecache": "export { joinFlight } from '" + new URL("../lib/edgecache.ts", import.meta.url).href + "'; export const cachedJSON = (k, ttl, f) => { globalThis.__work.calls.push(['cache', k]); return f(); }; export const inBackground = () => {}; export const edgeCache = () => globalThis.__work.colo; export const jsonCacheRequest = (k) => new Request('https://lefttosolve.com/__json_cache/' + encodeURIComponent(k));",
   "@/lib/db": `const T = globalThis.__work;
@@ -23,13 +23,13 @@ const STUBS = {
     export const getLeaderboard2 = async () => [];
     export const deskAside = async (fn, a) => { T.calls.push([fn, a]); down("desk"); return T.desk; };
     export const getProfileRead = async (h) => { T.calls.push(["profile", h]); down("profile"); return { ok: true, value: T.profile(h) }; };
-    export const getLeaderboardRead = async () => { down("board"); return { ok: true, value: T.board ?? [] }; };
-    export const getSolved = async () => { down("ranks"); return T.solved; };`,
+    export const solvedAsOf = (rows) => T.old?.get(rows) ?? null, getLeaderboardKeptRead = async () => { down("board"); return { ok: true, value: T.board ?? [] }; };
+    export const getSolvedWholeKept = async () => { down("ranks"); return T.solved; };`,
   "@/lib/submissions": `const T = globalThis.__work;
     export const getPrList = async () => T.down.has("list") ? null : T.list;
     export const submissionsOf = async (h) => { T.calls.push(["subs", h]); return { items: T.items, ledgerAvailable: true }; };`,
   "@/lib/pendingprs": "export const PENDING_KEY = 'pending:v1', pendingKv = () => ({});",
-  "@/lib/pending-snapshot": "export const readSnapshot = async (kv, key, f) => { globalThis.__work.calls.push(['desk list', key, f]); return { at: '', items: globalThis.__work.deskItems ?? [] }; };",
+  "@/lib/pending-snapshot": "export const PRS_KEY = 'pending:prs:v1', OTHERS_KEY = 'pending:others:v1'; export const readSnapshot = async (kv, key, f) => { globalThis.__work.calls.push(['desk list', key, f]); return { at: '', items: globalThis.__work.deskItems ?? [] }; };",
   "@/lib/tokenenv": "export const publicTokens = () => ({});",
   "@/lib/outcome": "export const statementUnderReview = (id) => id === 'flagged';",
 };
@@ -100,7 +100,8 @@ test("places over time: everyone's points at the end of each day", () => {
   assert.deepEqual(h.days, ["2026-12-20", "2026-12-21", "2026-12-22"]);
   assert.deepEqual(h.ranks, { ann: [1, 2, 1], bob: [0, 1, 2] });
   assert.deepEqual(h.people, [1, 2, 2]);
-  assert.deepEqual(C.rankHistory([], 0), { days: [], people: [], ranks: {}, names: {} });
+  assert.deepEqual(h.points, { ann: 10, bob: 9 });
+  assert.deepEqual(C.rankHistory([], 0), { days: [], people: [], ranks: {}, names: {}, points: {} });
   assert.deepEqual(h.names, { ann: ["ann", "Ann"] });
 });
 test("a place past the end of the board, which stops at 500 people, is not called none", () => {
@@ -231,6 +232,16 @@ test("a profile answered without the desk's database is not taken for all there 
     [{ claims: 0, firstSeen: null }, some, false], [{ claims: 0, firstSeen: null }, null, false], [{ claims: 0, firstSeen: "x" }, none, false], [{ claims: 0, firstSeen: null }, none, true]]) assert.equal(C.wholeProfile(p, desk), want);
 });
 
+test("no desk session, not on the board: the points are whole when the ledger was read whole and gives what the list of all proofs gives", () => {
+  const ranks = C.rankHistory([{ handle: "Ann", points: 30, created_at: "2026-12-20T12:00:00Z" }, { handle: "ann", points: 12, created_at: "2026-12-21T12:00:00Z" }], Date.parse("2026-12-22T01:00:00Z"));
+  for (const [ledger, p, r, want] of [
+    [true, { points: 42 }, ranks, true], [true, { points: 50 }, ranks, true], // (credited since the list was made)
+    [true, { points: 49, compensation: [{ points: 7 }] }, ranks, true], [true, { points: 42, compensation: [{ points: 7 }] }, ranks, false],
+    [true, { points: 30 }, ranks, false], // one is missing: "—", never the lower sum
+    [false, { points: 42 }, ranks, false], [true, null, ranks, false], [true, { points: 42 }, null, false], [true, { points: 42 }, { ...ranks, points: undefined }, false],
+    [true, { points: 42 }, C.rankHistory([], 0), false]]) assert.equal(C.wholeByLedger(ledger, p, "ANN", r), want, JSON.stringify([ledger, p]));
+});
+
 // --- every proof and its state -----------------------------------------------------------------------------------------
 test("one line per proof: credited, merged without points, open, site files; a proof is not listed twice", () => {
   const s = (id, pr, state, o = {}) => ({ ...S({ id, pr, url: `https://github.com/x/y/pull/${pr}`, state, at: "2026-12-21T00:00:00Z" }), ...o });
@@ -253,6 +264,25 @@ test("one line per proof: credited, merged without points, open, site files; a p
   assert.equal(C.creditNote({ path: "proofs/x.lean", credit: "ok" }, false), "Its points could not be read just now");
   assert.equal(of("d").wait, null); // (made without what the lines are made from: exportOf and the page give it)
   assert.equal(new Set(rows.map((r) => r.key)).size, rows.length);
+});
+test("an open physics, biology or CS result is listed as waiting, once, with its pull request", () => {
+  const base = { solutions: [{ problem_id: "p", polarity: "proof", pr_url: "https://github.com/x/y/pull/5", points: 1, created_at: "2026-12-22T00:00:00Z" }],
+    merged: [], waiting: [], site: null, line: null, listed: "", now: 0, known: true };
+  const open = [
+    { pr: 333103, title: "Physics proof: monostable-homogeneous-simplex-dimension-nine", since: "2026-12-21T19:21:06Z", url: "https://github.com/x/y/pull/333103" },
+    { pr: 333047, title: "Physics result: monostable-homogeneous-simplex-dimension-nine", since: "2026-12-21T18:38:40Z", url: "https://github.com/x/y/pull/333047" },
+    { pr: 5, title: "CS result: p", since: "2026-12-20T00:00:00Z", url: "https://github.com/x/y/pull/5" },
+    { pr: 7, title: "Problem proposal: a new conjecture", since: "2026-12-23T00:00:00Z", url: "https://github.com/x/y/pull/7" },
+    { pr: 8, title: "[batch] 2 files: a, b", since: "2026-12-23T00:00:00Z", url: "https://github.com/x/y/pull/8" },
+  ];
+  const rows = C.proofRows({ ...base, open });
+  assert.deepEqual(rows.map((r) => [r.id, r.show, r.when, r.state, r.pr, r.url]), [
+    ["p", "merged", "Merged", "Merged", 5, "https://github.com/x/y/pull/5"],
+    ["monostable-homogeneous-simplex-dimension-nine", "waiting", "Opened", "Physics proof, open, awaiting review", 333103, "https://github.com/x/y/pull/333103"],
+    ["monostable-homogeneous-simplex-dimension-nine", "waiting", "Opened", "Physics result, open, awaiting review", 333047, "https://github.com/x/y/pull/333047"],
+  ]);
+  assert.equal(new Set(rows.map((r) => r.key)).size, rows.length);
+  assert.equal(C.proofRows(base).length, 1);
 });
 test("pages of the list: anything odd in the address is the first page of all", () => {
   const rows = Array.from({ length: 120 }, (_, i) => ({ key: String(i), show: i % 2 ? "merged" : "waiting" }));
@@ -365,12 +395,12 @@ test("review, point 2: nobody is told to close, and an earlier filer is told to 
 });
 test("review, points 7 and 8: what is not listed is said, on the page and in the file; one is singular", () => {
   const view = read("components/WorkView.tsx");
-  assert.match(C.UNLISTED, /Only pull requests whose title is a problem id are listed.*\[batch\].*not shown here/);
-  assert.match(view, /<p className="sub">\{UNLISTED\}<\/p>/);
+  assert.match(C.UNLISTED, /Only pull requests titled with a problem id are listed\. \[batch\] ones are not\./);
+  assert.match(view, /<p className="sub" \{\.\.\.fit\(UNLISTED, ABOUT\)\} \/>/);
   assert.doesNotMatch(view, /No open pull request of yours/);
   assert.match(read("lib/workcore.ts"), /openPullRequestsNote: UNLISTED/);
-  assert.match(view, /s1\(list\.queue\.perHour, "verdict"\)/);
-  assert.match(view, /"pull request is", "pull requests are"/);
+  assert.match(view, /list\.queue\.perHour === 1 \? "your place divided by the \{n\} verdict of/);
+  assert.match(view, /aside\.length === 1 \? "\{n\} pull request is set aside/);
 });
 test("set aside for memory: said so, with the day of its next try", () => {
   for (const [pr, why] of [[5, /its file \(2,209 lines\) is too long for the memory of our machines/], [6, /its check ran out of memory/]]) {
@@ -465,7 +495,7 @@ T.items = [S({ state: "verdict", place: 60, queueSize: 90 })];
 const tries = () => { const n = new Map(); return (limits) => { const l = limits[0], c = n.get(l.k) ?? 0; if (c >= l.max) return 60; n.set(l.k, c + 1); return 0; }; };
 const linked = { account: "a", identities: [{ provider: "github", handle: "ann", name: null, verified_at: now }] };
 const get = (q = "", c = jar) => GET(new Request(`https://lefttosolve.com/account/export${q}`, { headers: c ? { cookie: c } : {} }));
-const reset = (session = linked) => { T.calls = []; T.down = new Set(); T.session = session; T.board = null; T.kv = null; T.colo = null; T.take = tries(); W.namePause.until = 0; W.rawPause.until = 0; T.desk = DESK(); T.bio = { prepare: bio(Date.now()).bind }; site(); };
+const reset = (session = linked) => { T.env = {}; T.calls = []; T.down = new Set(); T.session = session; T.board = null; T.kv = null; T.colo = null; T.take = tries(); W.namePause.until = 0; W.rawPause.until = 0; T.desk = DESK(); T.bio = { prepare: bio(Date.now()).bind }; site(); };
 
 test("the export: the linked handle only, never stored, no parameter names a person", async () => {
   reset();
@@ -481,7 +511,7 @@ test("the export: the linked handle only, never stored, no parameter names a per
   assert.equal(x.siteFiles.counts.waiting, 2);
   assert.doesNotMatch(JSON.stringify([x, T.calls]), /bob/);
   // Nothing about one person goes into the shared cache from here.
-  assert.deepEqual(T.calls.filter((c) => c[0] === "cache").map((c) => c[1]).sort(), ["work-ranks:v1", "work-recheck:v1", "work-round-files:v1", "work-site-hours:v1", "work-site-line:v1"]);
+  assert.deepEqual(T.calls.filter((c) => c[0] === "cache").map((c) => c[1]).sort(), ["work-ranks:v2", "work-recheck:v1", "work-round-files:v1", "work-site-hours:v1", "work-site-line:v1"]);
   const csv = await (await get("?format=csv")).text();
   assert.match(csv, /pull request,X,/);
   assert.match(csv, /proof,P,/);
@@ -494,6 +524,22 @@ test("the export: the linked handle only, never stored, no parameter names a per
   assert.equal(x.biologyDeskSessions.rows.length, 3); // (as spelled by GitHub or the board; "Ann" is on neither)
   // The desk is asked as a read, under the spellings of the linked name only.
   assert.deepEqual(T.calls.find((c) => c[0] === "work_desk"), ["work_desk", { names: ["ann"] }]);
+});
+test("the export has what the account follows, once following is on (tests/follow.test.mjs)", async () => {
+  reset();
+  assert.ok(!("following" in await (await get()).json()));
+  process.env.ACCOUNT_FOLLOW = "1";
+  const desk = T.desk;
+  try {
+    T.desk = { ...desk, since: null, items: [{ kind: "person", target: "bigname", shown: "BigName", at: now }] };
+    let x = await (await get()).json();
+    assert.deepEqual([x.following, x.missing], [[{ kind: "person", id: "BigName", since: now }], []]);
+    assert.ok(/^[0-9a-f]{64}$/.test(T.calls.find((c) => c[0] === "follow_list")[1].session));
+    T.desk = desk; // (an answer without a list: not read)
+    x = await (await get()).json();
+    assert.deepEqual([x.following, x.missing], [null, ["following"]]);
+    assert.doesNotMatch(await (await get("?format=csv")).text(), /BigName|following/);
+  } finally { delete process.env.ACCOUNT_FOLLOW; T.desk = desk; }
 });
 test("a name the desk spells otherwise is found: GitHub's names differ only by case", async () => {
   reset({ account: "a", identities: [{ provider: "github", handle: "Ann", name: null, verified_at: now }] });
@@ -556,7 +602,7 @@ test("the header's hint: yes or nothing, readable by the page, as long as a logi
   assert.deepEqual(["lts_in=1", "a=b; lts_in=1; c=d", "", "lts_in=", "xlts_in=1", "lts_in=12"].map(shown), [true, true, false, false, false, false]);
   assert.match(read("app/api/auth/logout/route.ts"), /\[clearCookie\(SESSION_COOKIE\), hintCookie\(false\)\]/);
   // The hint decides what the header shows and nothing else: no server file reads it.
-  for (const f of ["lib/auth.ts", "lib/work.ts", "app/account/page.tsx", "app/account/work/page.tsx", "app/account/export/route.ts", "worker/entry.ts"]) assert.doesNotMatch(read(f), /lts_in|HINT_COOKIE/);
+  for (const f of ["lib/auth.ts", "lib/work.ts", "app/account/page.tsx", "app/account/settings/page.tsx", "app/account/work/page.tsx", "app/account/export/route.ts", "worker/entry.ts"]) assert.doesNotMatch(read(f), /lts_in|HINT_COOKIE/);
   assert.match(read("components/Nav.tsx"), /href="\/login" className="cta nav-out">Log in<.*\n.*href=\{mine\} className="cta nav-in">My page</);
 });
 const user = (id, login) => () => new Response(JSON.stringify({ id, login }));
@@ -638,6 +684,25 @@ test("300 visits at once ask GitHub once in one isolate, five times at most over
     const keys = T.calls.filter((x) => x[0] === "auth_pw_take").map((x) => x[1].limits[0]);
     assert.equal(new Set(keys.map((l) => l.k)).size, 2);
     for (const l of keys) { assert.match(l.k, /^[a-z]{1,10}:[0-9a-f]{64}$/); assert.deepEqual([l.max, l.secs], [5, 3600]); }
+  });
+});
+test("since: a yes from before that moment does not count, wherever it is kept; one from after it does", async () => {
+  reset(older()); T.kv = kv(); T.colo = colo();
+  const t = Date.now(), ids = (at) => [{ provider: "github", handle: "ann", name: null, verified_at: new Date(at).toISOString(), github_id: "4211" }];
+  await github(user(4211, "ann"), async (asked) => {
+    assert.equal(await W.confirmName(ids(t - 60_000), "ann", CFG, t, t - 120_000), "yes");
+    assert.equal(asked.length, 0, "a login after the file came is enough");
+    assert.equal(await W.confirmName(ids(t - 60_000), "ann", CFG, t, t - 1000), "yes");
+    assert.equal(asked.length, 1, "a login from before it is not");
+    assert.equal(await W.confirmName(ids(t - 60_000), "ann", CFG, t + 5000, t - 500), "yes");
+    assert.equal(asked.length, 1, "that answer is kept, and is from after the file");
+  });
+  // renamed since: the kept yes is not believed for what came after it, though it still serves the page
+  await github(user(4211, "ann-new"), async (asked) => {
+    assert.equal(await W.confirmName(ids(t - 60_000), "ann", CFG, t + 9000), "yes");
+    assert.equal(asked.length, 0);
+    assert.equal(await W.confirmName(ids(t - 60_000), "ann", CFG, t + 9000, t + 8000), "changed");
+    assert.equal(asked.length, 1);
   });
 });
 test("a refused question keeps nothing, so it never hides an answer; no count, no question", async () => {
@@ -771,11 +836,128 @@ test("both addresses are outside the page cache, and the page checks the setting
   for (const p of ["/account/work", "/account/export"]) assert.match(p, new RegExp(skip[1]));
   const page = read("app/account/work/page.tsx");
   assert.match(page, /force-dynamic/);
-  assert.match(page, /!workEnabled\(\) \|\| !authEnabled\(\)\) notFound\(\)/);
+  assert.match(page, /if \(!authEnabled\(\)\) notFound\(\)/);
+  assert.match(page, /work = workEnabled\(\)/);
+  assert.match(page, /\{!work \? null : handle\s+\? <Otherwise/); // (off: the settings only)
   assert.ok(page.indexOf('named !== "yes"') > 0 && page.indexOf('named !== "yes"') < page.indexOf("await readWork("));
-  assert.match(page, /if \(!me\) redirect\("\/login"\)/);
-  assert.match(page, /readWork\(handle, me\.account\.account\)/);
+  assert.match(page, /if \(!me\) redirect\(unread \? "\/login\?error=unread" : "\/login"\)/);
+  assert.match(page, /<Soon handle=\{handle\} account=\{me\.account\} /);
   // The address only turns the pages of the list: it is read once, and not by what decides whose data is read.
   assert.equal(page.match(/await searchParams/g).length, 1);
-  assert.match(page, /<WorkView w=\{await readWork\(handle, me\.account\.account\)\} q=\{await searchParams\} \/>/);
+  assert.match(page, /<WorkView w=\{await readWork\(handle, account\.account\)\} q=\{await query\} \/>/);
 });
+
+// --- final credit at the mirror (OMA_ACCEPT_CREDIT_FINAL=1): the same flows with the switch on ----------------------
+test("accepted site files wait without credit until the durable mirror latch (final credit on); with it off they read as on main", async () => {
+  reset();
+  T.env = { OMA_ACCEPT_CREDIT: "1", OMA_ACCEPT_CREDIT_FINAL: "1" };
+  const d = site();
+  const at = "2026-12-21T00:00:00.000Z";
+  for (const seq of [600, 601, 602]) {
+    d.prepare("INSERT INTO sub_submissions VALUES (?, 'ann', '2026-12-20T00:00:00Z')").run(`mirror${seq}`);
+    d.prepare("INSERT INTO sub_queue VALUES (?, ?, 'accepted', 'held', 'old reason', ?, ?)").run(seq, `mirror${seq}`, at, at);
+    d.prepare("INSERT INTO sub_receipts(seq, path) VALUES (?, ?)").run(seq, `proofs/mirror${seq}.lean`);
+  }
+  // Off-mode schema: no table, no migration, and even a legacy pending row with timestamps/credit stays waiting.
+  const absent = await W.readWork("ann", "mirror-absent");
+  assert.equal(absent.mine.ok, true);
+  assert.equal(absent.mine.value.counts.waiting, 5);
+  assert.equal(absent.mine.value.counts.held, 1);
+  assert.deepEqual(absent.mine.value.waiting.filter((f) => f.seq >= 600).map((f) => [f.seq, f.mirrorPending, f.reason]),
+    [[600, true, null], [601, true, null], [602, true, null]]);
+  assert.equal(d.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'sub_accept'").get().n, 0);
+
+  d.exec("CREATE TABLE sub_accept(seq INTEGER PRIMARY KEY, mirror_state TEXT, mirror_sha TEXT)");
+  d.prepare("INSERT INTO sub_accept VALUES (?, ?, ?)").run(600, "pending", null);
+  d.prepare("INSERT INTO sub_accept VALUES (?, ?, ?)").run(601, "done", "a".repeat(40));
+  d.prepare("INSERT INTO sub_accept VALUES (?, ?, ?)").run(602, "done", null); // incomplete latch is not final
+  // (an accept table from before credited_at: the mirror latch alone, as readWork falls back to it below)
+  const m = W.siteMine(d.prepare(W.MINE_LATCH_SQL).all("ann"));
+  assert.deepEqual([m.counts.waiting, m.counts.landed, m.counts.held], [4, 4, 2]);
+  assert.deepEqual(m.waiting.filter((f) => f.seq >= 600).map((f) => f.seq), [600, 602]);
+  assert.equal(m.landed.find((f) => f.seq === 601).credit, "held");
+  const rows = C.proofRows({ solutions: [], merged: [], waiting: [], site: m,
+    line: { buckets: [[0, 100]], total: 100 }, listed: at, now: Date.now(), known: true });
+  const pending = rows.find((r) => r.key === "s600");
+  assert.deepEqual([pending.show, pending.state, pending.note, pending.points, pending.place, pending.of],
+    ["waiting", "Checked, waiting to land", null, null, null, null]);
+  assert.doesNotMatch(JSON.stringify(pending), /[Cc]redit|[Mm]erged|[Ff]inal/);
+  const c = C.waitCtx(absent), f = m.waiting.find((f) => f.seq === 600);
+  assert.deepEqual(K.saysFile({ ...f, busy: true, reason: "old reason" }, c),
+    { why: ["Checked, waiting to land."], time: "Waiting for the mirror", range: null });
+  const withContext = C.proofRows({ solutions: [], merged: [], waiting: [], site: m,
+    line: c.line, ctx: c, listed: at, now: absent.at, known: true }).find((r) => r.key === "s600");
+  assert.deepEqual([withContext.note, withContext.wait, withContext.place, withContext.of],
+    [null, "Waiting for the mirror", null, null]);
+  assert.equal(rows.find((r) => r.key === "s601").show, "merged");
+  const final = await W.readWork("ann", "mirror-present");
+  assert.equal(final.mine.value.counts.landed, 4);
+  // (upgraded: credited_at NULL, nothing credited at acceptance: the ledger's rule reads the same)
+  d.exec("ALTER TABLE sub_accept ADD COLUMN credited_at TEXT");
+  assert.deepEqual(W.siteMine(d.prepare(W.MINE_MIRROR_SQL).all("ann")).counts, m.counts);
+  const exported = C.exportOf(final), exportedPending = exported.siteFiles.waiting.find((f) => f.seq === 600);
+  assert.deepEqual([exportedPending.why, exportedPending.wait], ["Checked, waiting to land.", "Waiting for the mirror"]);
+  assert.match(C.exportCsv(exported), /"Checked, waiting to land"/);
+  assert.deepEqual(d.prepare(W.HOURS_WAIT_SQL).all("2026-12-21").map((r) => [r.k, r.n]), [["r", 2]]);
+  assert.deepEqual(d.prepare(W.HOURS_MIRROR_SQL).all("2026-12-21").map((r) => [r.k, r.n]), [["l", 1], ["r", 2]]);
+  d.exec("CREATE INDEX sub_queue_landed_at ON sub_queue(landed_at) WHERE state IN ('landed', 'accepted')");
+  for (const sql of [W.HOURS_SQL, W.HOURS_WAIT_SQL, W.HOURS_MIRROR_SQL]) {
+    const hoursPlan = d.prepare(`EXPLAIN QUERY PLAN ${sql}`).all("2026-12-21").map(r => r.detail).join("\n");
+    assert.match(hoursPlan, /SEARCH (q|sub_queue) USING INDEX sub_queue_landed_at \(landed_at>\?\)/);
+  }
+  const plan = d.prepare(`EXPLAIN QUERY PLAN ${W.MINE_MIRROR_SQL}`).all("ann").map((r) => r.detail).join("\n");
+  assert.match(plan, /SEARCH a USING INTEGER PRIMARY KEY/);
+  assert.doesNotMatch(plan, /SCAN (s|q|r|a)\b/);
+  // Requeue clears acceptance: even stale credit and a stale done latch cannot make a queued row credited.
+  d.prepare("UPDATE sub_queue SET state = 'queued', reason = 'mirror requeued' WHERE seq = 601").run();
+  const requeued = W.siteMine(d.prepare(W.MINE_MIRROR_SQL).all("ann"));
+  assert.deepEqual([requeued.counts.waiting, requeued.counts.landed, requeued.counts.held], [5, 3, 1]);
+  const queued = requeued.waiting.find((f) => f.seq === 601);
+  assert.equal(queued.mirrorPending, undefined);
+  assert.equal(queued.credit, undefined);
+  assert.equal(queued.reason, "mirror requeued");
+  assert.match(read("components/WorkView.tsx"), /f\.mirrorPending \? <span className="queue-note" \{\.\.\.tx\("Checked, waiting to land"\)\}/);
+  // every switch off: main's reads (these rows carry landed_at, as main's acceptances do): landed, none waiting for the mirror
+  T.env = {};
+  const off = await W.readWork("ann", "mirror-off");
+  assert.deepEqual(off.mine.value.landed.filter((f) => f.seq >= 600).map((f) => f.seq).sort(), [600, 602]);
+  assert.equal(off.mine.value.waiting.filter((f) => f.mirrorPending).length, 0);
+});
+
+test("FINAL-off (OMA_ACCEPT_CREDIT=1, OMA_ACCEPT_CREDIT_FINAL=0) shows unmirrored at-acceptance credits as landed while keeping provisional rows waiting", async () => {
+  reset();
+  const d = site();
+  const at = new Date(Date.now() - 3600_000).toISOString();
+  // Seq 700: unmirrored at-acceptance credit (credit='ok', landed_at set) -> landed
+  d.prepare("INSERT INTO sub_submissions VALUES ('acc700', 'ann', '2026-12-20T00:00:00Z')").run();
+  d.prepare("INSERT INTO sub_queue VALUES (700, 'acc700', 'accepted', 'ok', NULL, ?, ?)").run(at, at);
+  d.prepare("INSERT INTO sub_receipts(seq, path) VALUES (700, 'proofs/acc700.lean')").run();
+  // Seq 701: unmirrored at-acceptance credit (credit='held', landed_at set) -> landed + counts.held
+  d.prepare("INSERT INTO sub_submissions VALUES ('acc701', 'ann', '2026-12-20T00:00:00Z')").run();
+  d.prepare("INSERT INTO sub_queue VALUES (701, 'acc701', 'accepted', 'held', NULL, ?, ?)").run(at, at);
+  d.prepare("INSERT INTO sub_receipts(seq, path) VALUES (701, 'proofs/acc701.lean')").run();
+  // Seq 702: surviving provisional row (credit=NULL, landed_at=NULL) -> stays waiting with mirrorPending: true
+  d.prepare("INSERT INTO sub_submissions VALUES ('acc702', 'ann', '2026-12-20T00:00:00Z')").run();
+  d.prepare("INSERT INTO sub_queue VALUES (702, 'acc702', 'accepted', NULL, NULL, NULL, ?)").run(at);
+  d.prepare("INSERT INTO sub_receipts(seq, path) VALUES (702, 'proofs/acc702.lean')").run();
+  d.exec("CREATE TABLE sub_accept(seq INTEGER PRIMARY KEY, mirror_state TEXT, mirror_sha TEXT)");
+  for (const seq of [700, 701, 702]) d.prepare("INSERT INTO sub_accept VALUES (?, 'pending', NULL)").run(seq);
+  T.env = { OMA_ACCEPT_CREDIT: "1", OMA_ACCEPT_CREDIT_FINAL: "0" };
+  try {
+    const w = await W.readWork("ann", "accept-off");
+    assert.equal(w.mine.ok, true);
+    assert.deepEqual([w.mine.value.counts.landed, w.mine.value.counts.waiting, w.mine.value.counts.held], [5, 3, 2]);
+    assert.deepEqual(w.mine.value.landed.filter((f) => f.seq >= 700).map((f) => [f.seq, f.credit]), [[701, "held"], [700, "ok"]]);
+    assert.deepEqual(w.mine.value.waiting.filter((f) => f.seq >= 700).map((f) => [f.seq, f.mirrorPending]), [[702, true]]);
+    assert.equal(w.hours.ok, true);
+    assert.equal(w.hours.value.reduce((n, h) => n + h.landed, 0), 2);
+    d.exec("CREATE INDEX sub_queue_landed_at ON sub_queue(landed_at) WHERE state IN ('landed', 'accepted')");
+    const hoursPlan = d.prepare(`EXPLAIN QUERY PLAN ${W.HOURS_ACCEPT_SQL}`).all("2026-12-21").map((r) => r.detail).join("\n");
+    assert.match(hoursPlan, /SEARCH (q|sub_queue) USING INDEX sub_queue_landed_at \(landed_at>\?\)/);
+    const minePlan = d.prepare(`EXPLAIN QUERY PLAN ${W.MINE_ACCEPT_SQL}`).all("ann").map((r) => r.detail).join("\n");
+    assert.doesNotMatch(minePlan, /SCAN (s|q|r)\b/);
+  } finally {
+    T.env = {};
+  }
+});
+

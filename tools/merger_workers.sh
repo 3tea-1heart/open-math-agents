@@ -191,7 +191,9 @@ review_disk_fits() {
 # Below the emergency floor, give back the private copies of idle slots, highest slot first, at
 # most two per minute. A slot that runs a review or a copy keeps its checkout; a released slot is
 # copied again by ready_review_slot once can_prepare_review_slot finds room for it.
-REVIEW_DISK_FLOOR=${REVIEW_DISK_FLOOR:-1536}
+# The floor is the 3 GiB work reserve: below it new reviews pause (review_disk_allows_work) and
+# reclaim_review_slot does nothing, so a lower floor left a band where nothing ran and nothing was freed.
+REVIEW_DISK_FLOOR=${REVIEW_DISK_FLOOR:-3072}
 reclaim_review_disk() {
   local free slot freed=0
   (( NOW - ${REVIEW_DISK_RECLAIM_AT:-0} >= 60 )) || return 0
@@ -503,14 +505,17 @@ start_slot_copy() {  # $1 an idle slot: true once its copy is started
 # not listed, including a new file, still refreshes every slot. (The batch and site lanes' own scripts too: no review
 # reads them; 12 Dec 13:05Z, a batch_lib.sh push dropped busy slots to 21/46 for ~10 min. The last three run in the
 # proof check and the PR ledger's own jobs; 22 Dec 15:48Z, a proof_checkout.py push: 9 min to refill 36 slots, 100 s
-# the time before.) .github/merger-full-tools-refresh (any content) turns
+# the time before.) 28 Dec: a merger_turn.py push re-copied all slots (it stays off this list: slots run it); merger_hz1
+# files run only from base/ (merger_loop.sh sources base's merger_hz1.sh, which runs base's merger_hz1.py; no slot script
+# names them). .github/merger-full-tools-refresh (any content) turns
 # this off: the whole tools/ tree decides again.
 REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv batch_census.sh batch_check.sh
   batch_check_yml.py batch_pr.sh batch_routes.py batch_handover.py physics_check.py physics_claim.py physics_evidence_check.py
   physics_merge.py physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
   review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt
-  batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh lane_rest.sh api_commits.py
-  proof_checkout.py pr_ledger.py pr_ingest.py"
+  batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh lane_rest.sh api_commits.py accept_mirror.sh
+  proof_checkout.py pr_ledger.py pr_ingest.py merger_standby.sh merger_standby_prefetch.sh merger_hz1.py merger_hz1.sh
+  mirror_snapshot.sh mirror_artifact.py mirror_workflow.py mirror_publish_dir.sh mirror_manifest.py ws_mirror_fetch.sh"
 review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files
   local repo=$1 list
   [[ ! -e "$repo/.github/merger-full-tools-refresh" ]] || return 1
@@ -521,13 +526,25 @@ review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the ex
     git hash-object --stdin
 }
 
+# The standby copies not yet copied again by the merger (tools/merger_standby.sh), kept in standby-made so that a restart in
+# place still counts them at their real size (merger_loop.sh, MAXS); none left: the file goes.
+standby_marks_save() {
+  if (( ${#STANDBY_MADE[@]} == 0 )); then rm -f -- "$ROOT/standby-made"; return 0; fi
+  printf '%s\n' "${!STANDBY_MADE[@]}" > "$ROOT/standby-made.tmp" && mv -f -- "$ROOT/standby-made.tmp" "$ROOT/standby-made"
+}
+
 # Idle slots whose copy is being refreshed or must be refreshed before their next review (an existing checkout of
 # another tools revision), written by the dispatcher each pass for budget().
 resyncing_slots() {
   local slot n=0 pid
   for (( slot = 1; slot <= ${HIGH_SLOT:-0}; slot++ )); do
+    # (a copy made on standby is the merger's own once the merger has copied it (stamped), busy or idle: its mark goes,
+    # so a restart in place counts it as any other slot (review, 26 Dec); not yet copied again, it is a slot not yet
+    # started, as on a new runner)
+    if [[ -n ${STANDBY_MADE[$slot]:-} && -n ${SYNCED[$slot]:-} ]]; then unset 'STANDBY_MADE[$slot]'; standby_marks_save; fi
     pid=${SPID[$slot]:-}
     if [[ -n $pid ]] && kill -0 "$pid" 2>/dev/null; then continue; fi
+    [[ -z ${STANDBY_MADE[$slot]:-} || -n ${SYNC_PIDS[$slot]:-} ]] || continue
     if [[ -n ${SYNC_PIDS[$slot]:-} ]] || { [[ -f "$ROOT/base_$slot/.git/HEAD" ]] && [[ ${SYNCED[$slot]:-} != "$TOOLS_REV" ]]; }; then
       n=$(( n + 1 ))
     fi
@@ -553,6 +570,17 @@ review_linkable_pack_mib() (
   find "$probe/.git/objects/pack" -maxdepth 1 -type f -name 'pack-*.pack' -links +1 -exec stat -c '%b' {} + |
     awk '{blocks += $1} END { print int(blocks / 2048) }'
 )
+
+# .github/merger-shared-reserve, one line "use <expiry>" (a 10-digit Unix time), read when a merger run counts its slots:
+# review_slot_budget prices the room for three refreshing copies as it prices the slots, their packs shared. 28 Dec:
+# 15 GB were kept for them, 5 GB each, where a slot's own files take 1.5 GB. That room also covered the backlog's hourly
+# copy of main (14 GB), so the count also stops where that copy would leave too little. Never fewer slots than without it.
+# Absent, past or anything else: as before.
+review_shared_reserve_on() {  # $1 base checkout
+  local mode="" expiry="" extra=""
+  { read -r mode expiry extra < "$1/.github/merger-shared-reserve"; } 2>/dev/null || [[ -n $mode ]] || return 1
+  [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( ${EPOCHSECONDS:-$(date -u +%s)} < expiry ))
+}
 
 # How many review slots the disk holds when slots up to the merger-sparse-slots limit get sparse copies (no proofs/;
 # 30 Nov: a fresh runner with 51 GB free was held to 35 slots by the full-copy estimate, though a sparse slot takes
@@ -612,6 +640,19 @@ review_slot_budget() {  # $1 base checkout, $2 MB free now, $3 MB of a full copy
     # (used: what the existing slots hold, shared packs counted once at most. A restart in place without it counted
     # fewer slots than the run's start: 22 Dec, 46 then 39.)
     linked_slots=$(( (free + used - 3072 - room - linked_mib) / linked_cost ))
+    if review_shared_reserve_on "$base"; then
+      local shared lowest others=$sparse
+      shared=$(( (free + used - 3072 - 3 * linked_cost - linked_mib) / linked_cost ))
+      # What the disk holds at its fullest, at the sizes measured now: the base's hourly full copy for the backlog, two
+      # older packs that slots still share, the writer's checkout with the small rest (at a sparse copy's price, unless it
+      # is there already), and each slot at its price above: its own files and what they may grow by. 3 GB and the price
+      # of one slot copy (can_prepare_review_slot) must still be free then: below that no slot can renew its copy.
+      # (28 Dec, main's copy at 14 GB: this leaves the count as it is without the switch.)
+      [[ ! -d ${base%/*}/writer-sparse ]] || others=0
+      lowest=$(( (free + used - 3072 - sparse - full - 2 * linked_mib - others) / linked_cost ))
+      (( shared <= lowest )) || shared=$lowest
+      (( shared <= linked_slots )) || linked_slots=$shared
+    fi
     (( linked_slots <= linked_limit )) || linked_slots=$linked_limit
     (( linked_slots <= limit )) || linked_slots=$limit
     (( linked_slots <= ${MAX_TRIAL_SLOTS:-48} )) || linked_slots=${MAX_TRIAL_SLOTS:-48}

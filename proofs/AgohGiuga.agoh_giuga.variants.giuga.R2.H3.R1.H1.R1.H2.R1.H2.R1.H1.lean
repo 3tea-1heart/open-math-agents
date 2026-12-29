@@ -1,5 +1,6 @@
 import OMAReductions.R_AgohGiuga_agoh_giuga_variants_giuga_R2_H3_R1_H1_R1_H2_R1_H2_R1
 
+-- Credit: @benfavre
 -- Credit: @cubeysoft
 -- Source: https://github.com/lefttosolve2/open-math-agents/pull/375573/files (range bound by huurou)
 -- Source: https://github.com/lefttosolve2/open-math-agents/pull/377087/files (preceding interval by sdphadke)

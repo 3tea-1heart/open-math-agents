@@ -56,7 +56,7 @@
 #                                   checked here; check: checked here
 #   fault, timed_out in phase lean  the second-try rule (tools/site_batch.sh "Second tries") when Lean had (nearly) the
 #   with timeout_s >= MIN_LEAN_S    whole try: the first goes back with "slow" (no try used). The second try is never
-#                                   sent: a file owed a check alone (slow >= 1, or its last attempt) is checked here,
+#                                   sent (unless SITE_ALONE_TO_SERVER=1, r_presend: then a second timeout there comes back here): a file owed a check alone (slow >= 1, or its last attempt) is checked here,
 #                                   alone, as on main (remote_checks, before anything is sent; a second one rejected
 #                                   there); the rejection of a second timeout here stays only as a guard. Both only under the rejection's env rules (an
 #                                   env_commit of main with the file's base, the prerequisites meant); else r_infra. Lean's limit cut short (the build, a lock wait
@@ -137,7 +137,7 @@ r_num() {  # $1 value, $2 default, $3 min, $4 max
   local v=$1; [[ $v =~ ^[0-9]{1,7}$ ]] || v=$2; v=$(( 10#$v )); (( v < $3 )) && v=$3; (( v > $4 )) && v=$4; echo "$v"
 }
 r_ra() { r_num "${1:-}" 60 5 600; }   # a Retry-After, clamped to 5..600 s
-declare -gA RSTATE=() RBASE=() RBAT=() LOCAL=() LOCALWHY=() BYID=() RAFTER=() RDONE=() RCANCEL=() RFILE=() RENVF=() RCUT=() RAMB=() RFIN=() RSYNC=() RSYNCAT=() RSYNCB=() RSYNCWHY=() RENVO=() RSRVHAS=() RGHC=(); declare -ga RB=() R_TODO=()
+declare -gA RSTATE=() RBASE=() RBAT=() LOCAL=() LOCALWHY=() BYID=() RAFTER=() RDONE=() RCANCEL=() RFILE=() RENVF=() RCUT=() RAMB=() RFIN=() RSYNC=() RSYNCAT=() RSYNCB=() RSYNCWHY=() RENVO=() RSRVHAS=() RGHC=() ENVB=() ENVFL=() ENVFD=(); declare -ga RB=() R_TODO=()
 r_early=0; r_backoff=0; r_unsent=0; r_amb=0; r_silent=0; r_limit=120; r_room=""; r_hold=0; r_full=0; r_newround=1; r_part=1; r_wave_unl=0; r_until=0
 # (the send margin, r_send_margin: r_qall the capacity's queued_all, "" when not read; r_mhold 1 once a part was
 # held back for it, so nothing more is sent in this claim's wait)
@@ -148,18 +148,35 @@ r_try=1800; r_tail=0
 # (sync busy: no resend outside remote_checks, e.g. the land job's r_verdict; r_params sets them. r_syncnext: the
 # earliest time a file held for it may be sent again, 0 none)
 r_synctries=0; r_syncwait=90; r_syncnext=0; r_envfetch=180
+# (SITE_AX_BEHIND_FALLBACK, below at r_behind_seen: the seconds, 0 off; the first and the last "behind" answer since any
+# other one; when the files held were all sent for a last answer)
+r_behind=0; r_bh_at=0; r_bh_last=0; r_bh_try=0; r_bh_other=0   # (r_bh_other=1: the claim had some other answer)
 # (RSRV: the newest env_commit a verdict was read against, a commit of main the server's checkout held: r_srv_has)
 RSRV=""; R_GHS=""; R_NTIPS=()
-# r_budget <seconds>: <seconds> cut at the time left (the run's deadline less SITE_REMOTE_TAIL, r_tail: the tail is
+# Dynamically scoped by r_poll: all coalescing work, without changing the sync-retry horizon.
+R_WORK_UNTIL=0
+r_work_over() { (( R_WORK_UNTIL > 0 )) && (( $(date +%s) >= R_WORK_UNTIL )); }
+# r_budget <seconds> [call cutoff]: <seconds> cut at the time left (the run's deadline less SITE_REMOTE_TAIL, r_tail: the tail is
 # never spent on a request; while remote_checks waits for verdicts, also its SITE_REMOTE_WAIT_MAX, r_until); 0 or less:
 # the budget is spent. A request never reaches into the tail: now + budget <= deadline - r_tail. The loops test the
 # same bound (time_left "$((r_tail + 1))", true exactly when the budget is at least 1 s), so they never go round once
-# more with no budget
+# more with no budget. During coalescing, R_WORK_UNTIL also caps result processing and its fetches.
 r_budget() {
-  local b=$1 now; now=$(date +%s)
+  local b=$1 now cut=${2:-0}; now=$(date +%s)
   (( deadline > 0 && deadline - r_tail - now < b )) && b=$(( deadline - r_tail - now ))
   (( r_until > 0 && r_until - now < b )) && b=$(( r_until - now ))
+  (( cut > 0 && cut - now < b )) && b=$(( cut - now ))
+  (( R_WORK_UNTIL > 0 && R_WORK_UNTIL - now < b )) && b=$(( R_WORK_UNTIL - now ))
   echo "$b"
+}
+# Keep the usual timeout outside coalescing. Within it, recalculate at launch and kill at
+# the cutoff itself: a TERM grace period must not run beyond the reserved lease margin.
+r_timeout() {
+  local grace=$1 b=$2; shift 2
+  if (( R_WORK_UNTIL > 0 )); then
+    b=$(r_budget "$b"); (( b >= 1 )) || return 126
+    timeout -s KILL "$b" "$@"
+  else timeout -k "$grace" "$b" "$@"; fi
 }
 # r_lf <seconds> <step> <arg>...: tools/leanfast.py, cut at <seconds> and at the time left (r_budget). Once the budget
 # is spent no call is made at all (no fresh seconds after it: only the cancels, r_cancel_all, have a budget of their
@@ -167,9 +184,9 @@ r_budget() {
 # is then 125 when the budget cut it, 126 when it was not made: not the server's silence (r_poll does not count it)
 r_lf() {
   local want=$1 b rc; shift
-  b=$(r_budget "$want")
+  b=$(r_budget "$want" "${R_CALL_UNTIL:-0}")   # one request only; verdict handling retains r_until
   (( b >= 1 )) || return 126
-  timeout -k 2 "$b" "${LF[@]}" "$@"; rc=$?
+  r_timeout 2 "$b" "${LF[@]}" "$@"; rc=$?
   (( b < want && ( rc == 124 || rc == 137 ) )) && return 125
   return "$rc"
 }
@@ -245,6 +262,9 @@ r_depwait() {
 r_checked_early() {
   local k pre j u=0
   (( r_early )) && return 0
+  # (SITE_AX_LAND=1, the new checking server's lane in land mode: never early, so a later round's sampled verdicts are
+  # still checked here and compared)
+  [[ ${SITE_AX_LAND:-0} != 1 ]] || return 0
   [[ ${SITE_LANE_CHECKED_EARLY:-1} != 0 && $r_acc == land && -z ${SPLIT:-} && -n ${SITE_CHECKED_FILE:-} ]] || return 0
   (( NOLOCAL )) || { [[ $r_fault != local ]] && (( r_npre == 0 )); } || return 0
   for (( k = 0; k < N; k++ )); do
@@ -260,6 +280,90 @@ r_checked_early() {
   r_early=1; ovl_mark "$SITE_CHECKED_FILE"
   log "the lane's overlap: nothing on the checking server, $u files wait only for a prerequisite of this claim to land, $(r_unlanded) accepted to land: its checks are over for the lane (its next claim may start)"
 }
+# r_tail_end: SITE_CLAIM_TAIL_MAX=N (27 Dec; unset or 0: off, as before): end the claim early. Once a wave of this claim
+# has landed, nothing is on the server, and at most N files are left undecided, every one of them only waiting for a
+# prerequisite of this claim to land (a ladder's tail: a round of 2 files each 20-40 min, 26 Dec 20:48-22:44Z: 1 h 35
+# for the last 22 of 174 files, while the lane's next claim, overlap or not, could not land before this one ended),
+# the wait ends: what is accepted lands in the claim's last landing as usual, and those files go back to the queue,
+# keeping their place, tried again after SITE_CLAIM_TAIL_RETRY seconds (600), by when their prerequisite is usually on
+# main, so a later claim sends them in its first wave. Land mode only, never under SITE_SPLIT nor with a file to be
+# checked here. No file goes back for ever: one held by two claims or more before this one (the site's claims list,
+# this one aside, as first_try reads it) is checked to the end, so a file goes back early at most twice; how many reach
+# that limit is logged once a claim. A file whose check has passed never goes back: only files
+# with no verdict and nothing sent are given back, the accepted ones land. 0: end it (R_TAILN, the files given back);
+# 1: go on
+# SITE_CLAIM_TAIL_LANES: the lanes it applies to, numbers or names separated by commas or spaces ("2", "site-2,site-4",
+# "1 2"); unset or empty (blanks and commas only): every run that reaches the checks, the loop's shards too. Not empty:
+# only the run whose SITE_CLAIM_TAIL_LANE (the workflow's inputs.lane) is "site-N" with N listed; any other: off.
+# 0: on for this run
+r_tail_lane() {
+  local want=${SITE_CLAIM_TAIL_LANES:-} me=${SITE_CLAIM_TAIL_LANE:-} l
+  local -a ls=(); read -ra ls <<< "${want//,/ }"
+  (( ${#ls[@]} )) || return 0
+  [[ $me =~ ^site-([0-9]{1,2})$ ]] || return 1; me=${BASH_REMATCH[1]}
+  for l in "${ls[@]}"; do l=${l#site-}; [[ $l =~ ^[0-9]{1,2}$ ]] && (( 10#$l == 10#$me )) && return 0; done
+  return 1
+}
+R_TAILN=0 R_TAILLIM_LOGGED=0 R_TAILIDX=() R_TAILNOW=()
+# r_tail_follow (the claim's final report, results): a file given back by r_tail_end whose prerequisite did not land
+# after all (deferred, refused or rejected at the landing) is not tried before it: its retry is the prerequisite's own
+# (its deferral's), else 2 h, and its reason says so (review r1 P2: else it came back first and failed for want of it)
+r_tail_follow() {
+  local i pre j t tr
+  # (the retry counts from the end of the claim's landing, not from the end of its checks: a long last landing never
+  # leaves a file given back due before its prerequisite's push, review v5 r1 P1)
+  tr=${SITE_CLAIM_TAIL_RETRY:-600}; [[ $tr =~ ^[0-9]{1,5}$ ]] || tr=600; (( 10#$tr >= 60 )) || tr=60
+  for i in "${R_TAILIDX[@]}"; do
+    [[ ${VERDICT[$i]} == defer && -z ${LANDED_AT[$i]:-} ]] || continue
+    t=$(( $(date +%s) + 10#$tr )); (( t > ${RETRY[$i]:-0} )) && RETRY[$i]=$t
+  done
+  for i in "${R_TAILIDX[@]}"; do
+    [[ ${VERDICT[$i]} == defer && -z ${LANDED_AT[$i]:-} ]] || continue
+    pre=$(prerequisite_of "${PATHS[$i]}") || continue
+    j=$(index_of "$pre") || continue
+    [[ -z ${LANDED_AT[$j]:-} ]] || continue
+    t=$(( $(date +%s) + 7200 )); [[ ${VERDICT[$j]} == defer && ${RETRY[$j]:-} =~ ^[0-9]+$ ]] && t=${RETRY[$j]}
+    (( t > ${RETRY[$i]:-0} )) && RETRY[$i]=$t
+    REASON[$i]="the claim ended early (SITE_CLAIM_TAIL_MAX), and its prerequisite $pre did not land: tried again after it"
+  done
+}
+# SITE_CLAIM_TAIL_EARLY=1 (27 Dec; unset or anything else: off, as above): also before a round is sent, a file whose
+# prerequisite this claim has landed (or found on main) counts as the tail too, so the claim ends after its first
+# landing instead of sending a round of 2 to 4 files and waiting for its wave (26 Dec 21-00Z, five lanes: rounds 2 to 4
+# landed 69 files in ~435 min, round 1 169 in ~165); such a file goes back retried after SITE_CLAIM_TAIL_RETRY, as the
+# others (a claim on an older main fetch would check it without its prerequisite), its prerequisite on main by then, so a
+# later claim sends it in its first wave. $1 "early": the call before the send (R_TAILNOW: those indexes)
+r_tail_end() {
+  local max=${SITE_CLAIM_TAIL_MAX:-0} k pre j u=0 landed=0 lim=0 nc c early=0
+  [[ ${1:-} == early && ${SITE_CLAIM_TAIL_EARLY:-0} == 1 ]] && early=1
+  [[ -z ${1:-} || $early == 1 ]] || return 1
+  R_TAILNOW=()
+  [[ $max =~ ^[0-9]{1,4}$ ]] && (( 10#$max > 0 )) || return 1
+  r_tail_lane || return 1
+  [[ $r_acc == land && -z ${SPLIT:-} ]] || return 1
+  # (a push of this claim's own: not a receipt found "landed earlier" by another claim, which sets LANDED_AT too)
+  (( ${any_landed:-0} )) && landed=1
+  (( landed )) || return 1
+  for (( k = 0; k < N; k++ )); do
+    [[ -z ${LOCAL[$k]:-} ]] || return 1
+    [[ -z ${VERDICT[$k]} && -z ${WAIT[$k]:-} ]] || continue
+    [[ -z ${RSTATE[$k]:-} ]] || return 1
+    pre=$(prerequisite_of "${PATHS[$k]}") || return 1
+    j=$(index_of "$pre") || return 1
+    [[ $j != "$k" ]] || return 1
+    if [[ -n ${LANDED_AT[$j]:-} ]]; then (( early )) || return 1; R_TAILNOW+=("$k")   # (its prerequisite on main: sendable now)
+    else [[ ${VERDICT[$j]} == accepted || -z ${VERDICT[$j]} ]] || return 1; fi
+    nc=0; for c in ${CLAIMS[$k]:-}; do [[ $c == "$CLAIM" ]] || nc=$(( nc + 1 )); done
+    (( nc <= 1 )) || lim=$(( lim + 1 ))
+    u=$(( u + 1 ))
+  done
+  (( u >= 1 && u <= 10#$max )) || return 1
+  if (( lim )); then
+    (( R_TAILLIM_LOGGED )) || log "the claim's tail: $lim of $u files left were held by two claims or more before this one: the limit of two early returns, the claim checks them to the end"
+    R_TAILLIM_LOGGED=1; return 1
+  fi
+  R_TAILN=$u
+}
 r_inflight() { local k n=0; for (( k = 0; k < N; k++ )); do [[ ${RSTATE[$k]:-} == sent && -z ${VERDICT[$k]} ]] && n=$(( n + 1 )); done; echo "$n"; }
 r_unlanded() { local k n=0; for (( k = 0; k < N; k++ )); do [[ ${VERDICT[$k]} == accepted && -z ${LANDED_AT[$k]:-} ]] && n=$(( n + 1 )); done; echo "$n"; }
 r_back() {  # $1 reason, then indexes: back to the queue, keeping their place, no try used
@@ -271,6 +375,7 @@ r_back() {  # $1 reason, then indexes: back to the queue, keeping their place, n
 # started, a fault before the compile step (r_noreach), a result against the wrong main):
 # SITE_REMOTE_FAULT=local, checked here; else back to the queue, no try used, for a week at most (block: then
 # rejected, saying so); logged. A claim the server failed before anything was sent exits 7 (r_backoff: back off).
+# SITE_AX_LAND=1 and the server's main only late (sync busy): past the week it is checked here, never rejected for it.
 # R_INFRA_RETRY: seconds until it is tried again (900). The site lane split's land job (SPLIT=land, tools/site_split.sh):
 # every such outcome may be the rented runner's doing (a cancel, an oma_commit of its choosing, a lease it let lapse),
 # never the week rule: back keeping its place, or for a hosted runner after a few (split_box_back)
@@ -283,8 +388,23 @@ r_infra() {
   for k; do
     [[ -z ${VERDICT[$k]} ]] || continue
     if [[ ${SPLIT:-} == land ]]; then split_box_back "$k" "$why"
-    elif [[ $r_fault == local ]]; then r_local "$k" "$why"; else block "$k" "$why" "${R_INFRA_RETRY:-900}"; fi
+    elif [[ $r_fault == local ]]; then r_local "$k" "$why"
+    # (28 Dec, SITE_AX_LAND: the new server's main only late is no reason to refuse a file: past its week, checked here)
+    elif [[ ${SITE_AX_LAND:-0} == 1 && $why == *"server: main checkout is behind oma_commit"* ]] && (( $(date +%s) - $(first_try "$k") > 7 * 86400 )); then
+      log "checking server: ${PATHS[$k]} (receipt ${SEQ[$k]}): its main is late and the file has waited a week: checked here"; r_local "$k" "$why"
+    else block "$k" "$why" "${R_INFRA_RETRY:-900}"; fi
   done
+}
+# r_unchecked <index> <the server's reason>: r_infra for a file whose check the server did not run. When that is only
+# because its main checkout is behind (r_sync_retry's resends used up, or none left in the wait), the file goes back for as
+# long as that lasts: block's week never rejects it for a sync that server has not done (review of 28 Dec).
+r_unchecked() {
+  local i=$1 why="the checking server did not run its check (${2:-no verdict}): tried again"
+  [[ -z ${VERDICT[$i]} ]] || return 0
+  r_infra "$why" "$i"
+  if [[ $2 == "server: main checkout is behind oma_commit"* && ${VERDICT[$i]} == rejected ]]; then
+    keep_place "$i" "$why" "${R_INFRA_RETRY:-900}"
+  fi
 }
 # r_runner <reason> <index>: the server ran Lean on the file (or its lint or compile) and it ended with no verdict (a
 # fault after it reached Lean that is not the lint's or parity's, a failed job that started, a result without a
@@ -610,7 +730,10 @@ r_submit() {
 
 # r_env_ok <env_commit> <base>: 0 the server checked against a commit of main that contains the commit the file was
 # sent on; 1 it does not contain it; 3 it is not on main (an open pull request's commit, say); 2 env_commit malformed,
-# or neither fetchable nor vouched for by GitHub. Every object probe with GIT_NO_LAZY_FETCH=1 (never a lazy fetch).
+# or neither fetchable nor vouched for by GitHub; 4 when coalescing cut the lookup short; 5 (SITE_ENV_ASK_AGAIN=1 only)
+# whether main holds it is not known: GitHub's compare gave no answer and main could not be fetched again (never "not on
+# main", which only an answer or a main just fetched can say).
+# Every object probe with GIT_NO_LAZY_FETCH=1 (never a lazy fetch).
 # An env_commit not here (19 Dec: hz1's git sync v2 checks on main's newest commit when main only added proofs since
 # the commit asked for, lts-check's to_head rule, so env_commit is newer than this claim's main as the rule; the lane's
 # main fetch, all of main's new commits with their trees, took 80-490 s and was cut at 180 s, never tried again: every
@@ -624,20 +747,23 @@ r_env_ok() {
   local e=$1 b=$2
   [[ $e =~ ^[0-9a-f]{40}$ ]] || return 2
   GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null || r_fetch_oid "$e"
+  r_work_over && return 4
   if GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null; then
     GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$b" "$e" 2>/dev/null || return 1
-    r_on_main "$e" && return 0
-    r_gh_on_main "$e" && return 0
-    r_fetch_main "$e"; r_on_main "$e" || return 3
+    r_on_main "$e" || r_gh_on_main "$e" || { r_fetch_main "$e"; r_on_main "$e"; } || { r_env_unread "main...$e" "$e" && return 5; return 3; }
+    r_env_cmp "$e" "$b"
     return 0
   fi
   # (not fetchable: GitHub's word for both, else main fetched again, as before)
-  if r_gh_ahead "$b" "$e" && r_gh_on_main "$e"; then log "checking server: env_commit ${e:0:12} could not be fetched; GitHub's compare places it on main, after ${b:0:12}"; return 0; fi
+  if r_gh_ahead "$b" "$e" && r_gh_on_main "$e"; then log "checking server: env_commit ${e:0:12} could not be fetched; GitHub's compare places it on main, after ${b:0:12}"; r_env_cmp "$e" "$b"; return 0; fi
   r_fetch_main "$e"
-  GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null || return 2
+  GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null || { if r_env_unread "$b...$e" "$e" || r_env_unread "main...$e" "$e"; then return 5; fi; return 2; }
   GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$b" "$e" 2>/dev/null || return 1
-  r_on_main "$e" || return 3
+  r_on_main "$e" || { r_env_unread "main...$e" "$e" && return 5; return 3; }
 }
+# r_env_unread <compare pair> <commit>: 0 when SITE_ENV_ASK_AGAIN=1 and neither GitHub's compare of the pair (asked, no
+# answer) nor a fetch of main made for the commit (RENVM) says anything
+r_env_unread() { (( R_ENV_AGAIN )) && [[ -n ${RGHU[$1]:-} && -z ${RENVM[$2]:-} ]]; }
 # r_on_main <commit>: 0 when main as fetched here (refs/batch/main) holds it
 r_on_main() { GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$1" ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null; }
 # r_fetch_oid <commit>: the commit fetched by its id, with every commit before it not here, under the clone's own filter
@@ -656,12 +782,16 @@ r_on_main() { GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$1" ${BATC
 r_fetch_oid() {
   local fb end t left
   [[ -z ${RENVO[$1]:-} ]] || return 0
-  RENVO[$1]=1; fb=$(r_budget "$r_envfetch"); (( fb >= 1 )) || return 1
+  RENVO[$1]=1; fb=$(r_budget "$r_envfetch")
+  r_work_over && { unset 'RENVO[$1]'; return 1; }
+  (( fb >= 1 )) || return 1
   r_ntips; end=$(( $(date +%s) + fb ))
+  (( R_WORK_UNTIL > 0 && end > R_WORK_UNTIL )) && end=$R_WORK_UNTIL
   for (( t = 1; ; t++ )); do
     left=$(( end - $(date +%s) ))
-    (( left >= 1 )) && timeout -k 2 "$left" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
+    (( left >= 1 )) && git_read r_timeout 2 "$left" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
       --no-write-fetch-head --refmap= --recurse-submodules=no "${R_NTIPS[@]}" origin "$1" < /dev/null > /dev/null 2>&1 && break
+    r_work_over && { unset 'RENVO[$1]'; return 1; }
     if (( t >= 3 || end - $(date +%s) < 5 * t + 5 )); then
       log "checking server: env_commit ${1:0:12} could not be fetched by its id ($t tries)"; return 1
     fi
@@ -669,6 +799,7 @@ r_fetch_oid() {
     sleep $(( 5 * t ))
   done
   tree_ready "$1" || log "checking server: env_commit ${1:0:12} fetched, its tree not (the rules that read it defer)"
+  r_work_over && { unset 'RENVO[$1]'; return 1; }
   return 0
 }
 # r_fetch_main <commit>: main fetched again into refs/batch/main (once a commit, RENVF; cut at
@@ -677,7 +808,8 @@ r_fetch_main() {
   local fb
   [[ -z ${RENVF[$1]:-} ]] || return 0
   RENVF[$1]=1; fb=$(r_budget "$r_envfetch"); r_ntips
-  (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags --refmap= "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
+  (( fb >= 1 )) && git_read r_timeout 2 "$fb" "${G[@]}" fetch -q --no-tags --refmap= "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null && RENVM[$1]=1
+  r_work_over && unset 'RENVF[$1]'
   return 0
 }
 # r_ntips: R_NTIPS, --negotiation-tip for main as fetched here (BATCH_MAIN_REF), the claim's main (START) and HEAD, those
@@ -693,15 +825,48 @@ r_ntips() {
 # "" when it could not be read (gh, its token, the repository REPO; cut at 30 s and the time left). Asked once a pair
 # for the whole claim, an answer or none (RGHC: a claim's files share an env_commit, so one call, never one a file; a
 # GitHub refusing is not asked again). Never in a subshell (the cache)
+# SITE_ENV_ASK_AGAIN=1 (unset or anything else: off, as above): only an answer is kept for the claim. No answer: asked
+# again after 5 then 15 s (3 asks), and once more so for a later file, at least 60 s on, 3 rounds a pair at most; the
+# waits and asks after the first one take 180 s a claim at most (R_GHW), within the time left (r_budget). Still none:
+# RGHU says so, and r_env_ok then answers 5 (not known), never 3 (not on main).
+# (28 Dec: one refused compare (HTTP 429) was kept as "not on main" for a whole claim: site-4 gave back 51 files,
+# Lean already run, on env_commit 3e27db38fce4, site-0 19 files on 6726f79df78d; both are on main)
+R_ENV_AGAIN=0; [[ ${SITE_ENV_ASK_AGAIN:-0} == 1 ]] && R_ENV_AGAIN=1
+declare -gA RGHU=() RGHN=() RGHT=() RENVM=(); R_GHW=0
+r_gh_again() {  # $1 the pair <base>...<head>: R_GHS asked with the tries above
+  local k=$1 t fb w t0
+  R_GHS=""
+  if [[ -z ${REPO:-} ]]; then RGHU[$k]=1; return 0; fi
+  (( ${RGHN[$k]:-0} < 3 && $(date +%s) - ${RGHT[$k]:-0} >= 60 )) || return 0   # (asked a moment ago, or enough: RGHU stands)
+  RGHN[$k]=$(( ${RGHN[$k]:-0} + 1 ))
+  for t in 1 2 3; do
+    t0=$(date +%s)
+    if (( t > 1 )); then
+      w=$(( t == 2 ? 5 : 15 )); fb=$(r_budget $(( w + 1 )))
+      (( fb > w && R_GHW + w < 180 )) || break
+      log "GitHub's compare $k gave no answer: asked again in ${w}s"; sleep "$w"
+    fi
+    fb=$(r_budget 30); (( t > 1 && 180 - R_GHW - ($(date +%s) - t0) < fb )) && fb=$(( 180 - R_GHW - ($(date +%s) - t0) ))
+    (( fb >= 1 )) && R_GHS=$(r_timeout 2 "$fb" gh api "repos/$REPO/compare/$k" --jq .status 2>/dev/null) || R_GHS=""
+    [[ $R_GHS =~ ^(ahead|behind|identical|diverged)$ ]] || R_GHS=""
+    (( t == 1 )) || R_GHW=$(( R_GHW + $(date +%s) - t0 ))
+    r_work_over && { R_GHS=""; RGHN[$k]=$(( RGHN[$k] - 1 )); return 0; }
+    if [[ -n $R_GHS ]]; then RGHC[$k]=$R_GHS; unset 'RGHU[$k]'; return 0; fi
+  done
+  RGHU[$k]=1; RGHT[$k]=$(date +%s)
+  log "GitHub's compare $k could not be read (${RGHN[$k]} of 3 rounds)"
+}
 r_gh_cmp() {
   local fb k="$1...$2"
   if [[ -n ${RGHC[$k]+x} ]]; then R_GHS=${RGHC[$k]}; return 0; fi
+  if (( R_ENV_AGAIN )); then r_gh_again "$k"; return 0; fi
   R_GHS=""
   if [[ -n ${REPO:-} ]]; then
     fb=$(r_budget 30)
-    (( fb >= 1 )) && R_GHS=$(timeout -k 2 "$fb" gh api "repos/$REPO/compare/$k" --jq .status 2>/dev/null) || R_GHS=""
+    (( fb >= 1 )) && R_GHS=$(r_timeout 2 "$fb" gh api "repos/$REPO/compare/$k" --jq .status 2>/dev/null) || R_GHS=""
     [[ $R_GHS =~ ^(ahead|behind|identical|diverged)$ ]] || R_GHS=""
   fi
+  r_work_over && return 0
   RGHC[$k]=$R_GHS
 }
 # r_gh_on_main <commit>: 0 when GitHub's compare says main holds it (it is behind main, or main itself)
@@ -741,9 +906,53 @@ r_base_for() {
 # r_blob <commit> <path>: the blob id of <path> in <commit>'s tree ("-" when absent); from the tree alone (ls-tree: never
 # a blob fetch in the blob-less clone, as on_tree); 2 when the tree cannot be read
 r_blob() {
-  local o; tree_ready "$1" || return 2   # (the rented work job's tree-less clone: fetched once per commit)
+  local o b
+  if ! tree_ready "$1"; then   # (the rented work job's tree-less clone: fetched once per commit)
+    # (SITE_ENV_COMPARE=1: an env_commit whose tree is not here, read through GitHub's file list from a base, r_env_cmp)
+    [[ ${ENVFD[$1]:-} == ok ]] && b=${ENVB[$1]:-} && [[ -n $b && $b != "$1" ]] || return 2
+    if [[ -n ${ENVFL["$1|$2"]+x} ]]; then echo "${ENVFL["$1|$2"]}"; return 0; fi
+    tree_ready "$b" || return 2
+    set -- "$b" "$2"
+  fi
   o=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$1" -- "$2" 2>/dev/null) || return 2
   if [[ -z $o ]]; then echo -; else o=${o#* blob }; echo "${o%%$'\t'*}"; fi
+}
+# SITE_ENV_COMPARE=1 (27 Dec; unset or anything else: off, as before): an env_commit the checking server checked against
+# whose tree is not here (Git refused its fetch by id, a 429, and GitHub's compare vouched for it, r_env_ok; or its tree
+# fetch failed) is read through GitHub's list of the files changed from a base the file was sent on (r_env_ok's <base>,
+# whose tree is here) to it: a path the list names has the blob the list gives ("-": removed, or the old name of a
+# rename; a copy's source keeps its blob, Neon r1 P1); any other path has its blob at the base. So r_ctx_same and r_ctx_rej read the prerequisites as they were at
+# env_commit instead of deferring every file of the claim "could not be read". One call per env_commit (r_env_cmp, in
+# the claim's shell: r_blob runs in command substitutions), the list used only when it is whole: GitHub lists at most
+# 300 files in a comparison, so 300 or more, none at all though it is ahead (every landing changes a file: a list left
+# out, which would read as "nothing changed"), a status other than ahead or identical, a line that is not
+# "<path>\t<blob>", or no answer: not used, every reader defers as before. (27 Dec, site-4 22:45Z and 20:36Z: accepted
+# files went back because env_commit could not be fetched by its id, though GitHub's compare placed it on main)
+r_env_cmp() {  # $1 env_commit, $2 the base it holds (r_env_ok has checked it does): ENVB, ENVFL, ENVFD (ok: usable)
+  local e=$1 b=$2 fb out n st p v rows=0
+  [[ ${SITE_ENV_COMPARE:-0} == 1 && -n ${REPO:-} && $b =~ ^[0-9a-f]{40}$ && $b != "$e" ]] || return 0
+  [[ -z ${ENVFD[$e]:-} ]] || return 0
+  tree_ready "$e" && return 0   # (its tree is here: read as before)
+  tree_ready "$b" || return 0
+  ENVFD[$e]=no; ENVB[$e]=$b
+  fb=$(r_budget 30); (( fb >= 1 )) || return 0
+  out=$(r_timeout 2 "$fb" gh api "repos/$REPO/compare/$b...$e" --jq \
+    '"\(.files | length) \(.status)", (.files[] | "\(.filename)\t\(if .status == "removed" then "-" else .sha end)", (select(.status == "renamed" and .previous_filename != null) | "\(.previous_filename)\t-"))' 2>/dev/null) || out=""
+  r_work_over && { unset 'ENVFD[$e]' 'ENVB[$e]'; return 0; }
+  read -r n st <<< "${out%%$'\n'*}"
+  if ! [[ $n =~ ^[0-9]{1,3}$ ]] || (( 10#$n >= 300 )) || [[ $st != ahead && $st != identical ]] || { [[ $st == ahead ]] && (( 10#$n == 0 )); }; then
+    log "checking server: env_commit ${e:0:12}: GitHub's file list from ${b:0:12} not usable (${n:-no answer} ${st:-}): its prerequisites unreadable, as before"; return 0
+  fi
+  local -A got=()
+  while IFS= read -r p; do
+    [[ $p =~ ^([^$'\t']+)$'\t'(-|[0-9a-f]{40})$ ]] || { log "checking server: env_commit ${e:0:12}: GitHub's file list unreadable: not used"; return 0; }
+    # (a path named twice, a rename's old name that is also changed: the changed one wins)
+    if [[ -z ${got[${BASH_REMATCH[1]}]+x} || ${BASH_REMATCH[2]} != - ]]; then got[${BASH_REMATCH[1]}]=${BASH_REMATCH[2]}; fi
+    rows=$(( rows + 1 ))
+  done < <(tail -n +2 <<< "$out" | grep .)
+  for p in "${!got[@]}"; do ENVFL["$e|$p"]=${got[$p]}; done
+  ENVFD[$e]=ok
+  log "checking server: env_commit ${e:0:12} read through GitHub's list of the $n files changed from ${b:0:12} (its tree is not here)"
 }
 # r_ctx_same <index> <main>: 0 when every prerequisite of the file (its chain up to its statement, as
 # tools/proof_checkout.py materializes them) has on <main> the blob it had at the env_commit the server checked it
@@ -870,7 +1079,7 @@ r_noreach() {
 # SITE_REMOTE_SYNC_TRIES times a file, only while remote_checks waits (r_until: never in the land job, SPLIT=land) and a
 # try can still end before the wait's end and the run's deadline. Nothing else changes: its verdict is read by the same
 # rules (r_env_ok: an env_commit of main that holds that commit; r_ctx_rej, r_ctx_same: its prerequisites as meant), and
-# plan() checks them on main again at landing. 1: not resent (r_infra, as before)
+# plan() checks them on main again at landing. 1: not resent (r_unchecked: back, however old)
 # (19 Dec: 4 resends 90 s apart, 6 minutes, were less than one sync of the server's took while GitHub's fetches of main
 # took up to 8 minutes: the files still went back. The pause now grows with each try, SITE_REMOTE_SYNC_SECONDS times the
 # try, at most 300 s (or SITE_REMOTE_SYNC_SECONDS when that is more), 8 tries by default (34 minutes in all at 90 s),
@@ -890,7 +1099,29 @@ r_sync_retry() {
   log "checking server: ${PATHS[$i]} (receipt ${SEQ[$i]}): not checked yet ($2): sent again in ${pause}s on ${RBASE[$i]:0:12} (${RSYNC[$i]} of $r_synctries)"
   return 0
 }
-# r_verdict <index>: the server's result ($BC/v.<index>.json) as this claim's verdict (or LOCAL: checked here)
+# r_behind_seen <verdict> <reason>: SITE_AX_BEHIND_FALLBACK=<seconds> (empty, the default, or no whole number of 1 to
+# 99999: off, nothing below happens), read only in the new checking server's lane in land mode (SITE_AX_LAND=1, r_params).
+# 28 Dec 07:08-07:33Z, run 52229335403: that server's main checkout stood still, and one claim sent it its files in 34
+# rounds, each answered "main checkout is behind oma_commit ... (sync busy)", none checked. Once it has answered nothing
+# else for that long and nothing is in flight, the files held are all sent once more, now; if that brings no other answer
+# either, the claim ends its wait: its undecided files go back to the queue (keep_place: no attempt, no runnerFault, no
+# week rule), what was accepted lands, and what is to be checked here is. They are not sent to the usual server from this
+# claim: it has neither its address nor its key (tools/site_lane.sh keeps them), and its batches, leases, sample and stop
+# are all one server's. Any other answer (a verdict, a timeout, another fault) starts the count again: the sync moved. A
+# file in flight is waited for (05:54 that day: the first accept came 325 s after the first "behind", for a file sent 46 s
+# before, and that claim landed 25 files). 600 is the value to start with: in the seven such stretches of 27-28 Dec's
+# logs the first other answer came after 325, 345, 456, 657, 1248 and 1489 s, and once not within 1492 s
+# Each claim that gives its files back so writes, as one more line of $SITE_AX_STOP_FILE.behind, the time until which the
+# lane claims nothing (as long again as the seconds set); one that had another answer and gave nothing back so takes the
+# file away: tools/site_lane.sh ax_behind
+r_behind_seen() {
+  (( r_behind )) || return 0
+  if [[ $1 != accepted && $1 != rejected && $2 == "server: main checkout is behind oma_commit"* ]]; then
+    r_bh_last=$(date +%s); (( r_bh_at )) || r_bh_at=$r_bh_last
+  else r_bh_at=0; r_bh_try=0; r_bh_other=1; fi
+}
+# r_verdict <index>: the server's result ($BC/v.<index>.json) as this claim's verdict (or LOCAL: checked here).
+# Return 4 if coalescing interrupted processing: r_result leaves it pending for the next poll.
 r_verdict() {
   local i=$1 f="$BC/v.$1.json" v reason to ph ec err rc tos lean
   v=$(jq -r '.verdict // "none"' "$f" 2>/dev/null) || v=none
@@ -900,12 +1131,22 @@ r_verdict() {
   ph=$(jq -r '.timeout_phase // "job" | tostring' "$f" 2>/dev/null)
   ec=$(jq -r '.env_commit // ""' "$f" 2>/dev/null)
   log "${PATHS[$i]} (receipt ${SEQ[$i]}): checking server: $v $reason (attempt $(jq -r '.attempt // "?"' "$f" 2>/dev/null), env ${ec:0:12})"; r_times "$i"
+  r_behind_seen "$v" "$reason"
   # (SITE_REMOTE_CHECK_ONLY=1, a new checking server: whatever it says is checked here, a rejection and a timeout as
   # much as an accept, and only compared with the verdict here. Its main checkout not synced yet: sent again, as below)
   if (( ${CHECK_ONLY:-0} )); then
     if [[ $v != accepted && $v != rejected ]] && r_noreach "$i" && r_sync_retry "$i" "$reason"; then return; fi
     RSAID[$i]=$v; RSAIDWHY[$i]=${reason:0:160}
     r_local "$i" "the new checking server's verdict ($v) is checked on the runner (SITE_REMOTE_CHECK_ONLY=1)"; return
+  fi
+  # (SITE_AX_LAND=1, the new checking server in land mode, tools/site_lane.sh SITE_AX_MODE: one verdict in SITE_AX_SAMPLE,
+  # accept or rejection, picked at random, is checked here instead and compared, as in check mode (check_only_said, whose
+  # first difference stops that server); every other verdict goes on as the usual server's would)
+  # (its accepts not landed when it is stopped do not land: land_accepted in tools/site_batch.sh)
+  local axn=${SITE_AX_SAMPLE:-10}; [[ $axn =~ ^[1-9][0-9]?$ || $axn == 100 ]] || axn=10
+  if [[ ${SITE_AX_LAND:-0} == 1 && ( $v == accepted || $v == rejected ) ]] && (( RANDOM % axn == 0 )); then
+    RSAID[$i]=$v; RSAIDWHY[$i]=${reason:0:160}
+    r_local "$i" "the new checking server's verdict ($v) is checked on the runner too (SITE_AX_MODE=land, one in $axn)"; return
   fi
   tos=$(jq -r '.timeout_s // 0 | numbers | floor' "$f" 2>/dev/null); [[ $tos =~ ^[0-9]{1,7}$ ]] || tos=0
   # (a Lean timeout that counts as the author's: Lean had (nearly) the whole try; the second-try rule below)
@@ -932,17 +1173,20 @@ r_verdict() {
   fi
   if [[ $v == accepted || $v == rejected ]] || (( lean )); then
     r_env_ok "$ec" "${RBASE[$i]}"; rc=$?
+    r_work_over && return 4   # retry this result after coalescing, never turn the cutoff into a deferral
     case $rc in
       0) if [[ -z $RSRV ]] || GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$RSRV" "$ec" 2>/dev/null; then RSRV=$ec; fi ;;
       2) r_infra "the checking server did not say which main it checked against (${ec:-none}): tried again" "$i"; return ;;
       1) r_infra "the checking server checked it against an older main than this claim needs (${ec}): checked again" "$i"; return ;;
       3) r_infra "the checking server checked it against a commit that is not on main (${ec}): checked again" "$i"; return ;;
+      5) r_infra "whether the commit the checking server checked it against is on main could not be read (${ec}): tried again" "$i"; return ;;
     esac
   fi
   # (a rejection holds only for what it was meant to be checked against; so does the accept of a proof replacing one on
   # main, weighed by the shortest-proof rule against main's file at env_commit: r_replace_meta)
   if [[ $v == rejected || ( $v == accepted && ${STATUS[$i]} == M ) ]] || (( lean )); then
     r_ctx_rej "$i" "$ec"; rc=$?
+    r_work_over && return 4
     if (( rc == 1 )); then r_infra "a prerequisite the checking server checked it against is not the one this claim meant: checked again" "$i"; return
     elif (( rc == 4 )); then r_infra "its own path on the main the checking server checked it against is not the one this claim meant: checked again" "$i"; return
     elif (( rc != 0 )); then r_infra "whether the checking server checked it against the right prerequisites could not be read: tried again" "$i"; return; fi
@@ -976,16 +1220,22 @@ r_verdict() {
         cp -f "$f" "$BC/v.$i.hz.json" 2>/dev/null || { rm -f "$BC/v.$i.hz.json"; }
         RSAMPLE[$i]=1; r_local "$i" "a sampled re-check of the checking server's accept (one in $RECHECK_ONE_IN)"; return
       fi
-      VERDICT[$i]=accepted; REASON[$i]=""; ENVC[$i]=$ec; CHECKED["$i"]=1; HZACC[$i]=1   # (HZACC: tools/site_batch.sh accept_shadow)
       if [[ ${SLOW[$i]} =~ ^[1-9][0-9]*$ || ${RUNF[$i]} =~ ^[1-9][0-9]*$ ]]; then
-        if r_ctx_rej "$i" "$ec"; then PASSED[$i]=1
+        r_ctx_rej "$i" "$ec"; rc=$?
+        r_work_over && return 4
+        if (( rc == 0 )); then PASSED[$i]=1
         else log "${PATHS[$i]} (receipt ${SEQ[$i]}): the checking server's accept was against prerequisites this claim did not mean: not a pass (its counts stay)"; fi
-      fi ;;
+      fi
+      VERDICT[$i]=accepted; REASON[$i]=""; ENVC[$i]=$ec; CHECKED["$i"]=1; HZACC[$i]=1 ;;   # (HZACC: tools/site_batch.sh accept_shadow)
     *)
       if (( lean )); then
         # (the second-try rule, as a timeout here: only when Lean itself had (nearly) the whole try)
         if (( SLOW[i] == 0 )); then
           keep_place "$i" "second try: a check ran over its time limit; it is checked once more in a later batch" "$second_retry"; SLOWREP[$i]=1
+        elif [[ -n ${RALONE[$i]:-} ]]; then   # (SITE_ALONE_TO_SERVER: owed a check alone, sent; its second timeout is
+          # never a rejection there: checked here, alone, as without the switch)
+          log "${PATHS[$i]} (receipt ${SEQ[$i]}): ran over its time limit on the checking server again (SITE_ALONE_TO_SERVER): checked here, alone"
+          r_local "$i" "owed a check alone (slow ${SLOW[$i]}, attempt ${ATTEMPTS[$i]}): ran over its time limit on the checking server again"
         else
           VERDICT[$i]=rejected
           REASON[$i]=$(printf '%s' "timeout: checked again, in a later batch than an earlier check that ran over its time limit, it ran over its time limit again; make it faster and send it again ($reason)" | cut -c1-300)
@@ -1001,7 +1251,7 @@ r_verdict() {
         r_local "$i" "the checking server could not read its axiom audit"
       elif r_noreach "$i"; then   # (Lean never ran on it: the server's doing, no runner failure)
         r_sync_retry "$i" "$reason" && return   # (its main checkout not synced yet: sent again in this claim)
-        r_infra "the checking server did not run its check (${reason:-no verdict}): tried again" "$i"
+        r_unchecked "$i" "$reason"
       elif [[ $to == true && $ph == lean ]]; then   # (Lean's limit cut short by the build, the lint or a lock wait)
         r_runner "the checking server left its Lean check only ${tos}s of the try ($reason): tried again" "$i"
       elif [[ $to == true ]]; then   # (not Lean's time: a build, the lint, the shortest-proof rule, the gateway's own limit)
@@ -1012,13 +1262,16 @@ r_verdict() {
 }
 # r_result <index> <base64 of its result JSON>: recorded and decided (an unreadable or empty result: no verdict)
 r_result() {
-  local i=$1
+  local i=$1 rc
+  r_work_over && return 4
   RSTATE[$i]=got
   [[ -z ${VERDICT[$i]} ]] || return 0   # (decided meanwhile: it went back with its prerequisite)
   if [[ -z $2 ]] || ! base64 -d <<< "$2" > "$BC/v.$i.json" 2>/dev/null || ! jq -e 'type == "object"' "$BC/v.$i.json" > /dev/null 2>&1; then
     echo '{"verdict":"none","reason":"unreadable result"}' > "$BC/v.$i.json"
   fi
-  r_verdict "$i"
+  r_verdict "$i"; rc=$?
+  if (( rc == 4 )); then RSTATE[$i]=sent; fi
+  return "$rc"
 }
 # r_lost_batch <batch> <reason>: its files still in flight: the server's doing (r_infra: bounded by the week rule;
 # SITE_REMOTE_FAULT=local: checked here)
@@ -1052,6 +1305,7 @@ R_JOBRES='def r_jobres: (.state // "" | tostring) as $s
 r_reconcile() {
   local b=$1 out k id st res
   out=$(r_lf 35 status "$b" 2>/dev/null) || out=""
+  r_work_over && return 4
   if [[ $(jq -r '.status // 0' <<< "$out" 2>/dev/null) == 200 ]]; then
     r_ok
     while IFS=$'\x1f' read -r id st res; do
@@ -1060,9 +1314,10 @@ r_reconcile() {
       [[ -n $k && ${RBAT[$k]:-} == "$b" && ${RSTATE[$k]:-} == sent ]] || continue
       [[ ( $st == "done" || $st == "failed" || $st == "cancelled" ) && -n $res ]] || continue
       log "${PATHS[$k]}: its result read from the batch (no event for it; job $st)"
-      r_result "$k" "$res"
+      r_result "$k" "$res"; [[ $? != 4 ]] || return 4
     done < <(jq -r "$R_JOBRES"' .body.jobs[]? | [(.id // "" | tostring), (.state // "" | tostring), r_jobres] | join("\u001f")' <<< "$out" 2>/dev/null)
   fi
+  r_work_over && return 4
   r_lost_batch "$b" "the checking server ended its batch without a result for it: tried again"
 }
 # r_poll: one long-poll of each open batch, its results recorded. Before each: the wait's limits (SITE_REMOTE_WAIT_MAX,
@@ -1072,24 +1327,40 @@ r_reconcile() {
 # them), so a result that comes in the wait's last seconds is still read; then, or under 2 s left, a pause to the end. The call itself is cut at the time left (r_lf, r_budget: never into
 # the deadline's tail). One the budget cut short (r_lf 125) is not the server's silence; after a server error, a pause
 # of 5 s, or of what is left of the wait (never a spin)
+# Optional $2 cuts polls, pauses and result processing (coalescing), never the sync-retry horizon.
+# A cut result stays sent and its cursor stays put, so the ordinary poll processes it after the wait.
 r_poll() {
-  local b out st w open=() id ev k nxt t0 rest now rc polled=0 drain=${1:-}
+  local b out st w open=() id ev k nxt t0 rest now rc polled=0 drain=${1:-} cut=${2:-0}
+  local R_WORK_UNTIL=$cut
   for b in "${RB[@]}"; do [[ -n ${RDONE[$b]:-} ]] || open+=("$b"); done
-  (( ${#open[@]} )) || { [[ -n $drain ]] || sleep 2; return 0; }
+  if (( ! ${#open[@]} )); then
+    if [[ -z $drain ]]; then
+      if (( cut > 0 )); then rest=$(r_budget 2 "$cut"); (( rest <= 0 )) || sleep "$rest"
+      else sleep 2; fi
+    fi
+    return 0
+  fi
   for b in "${open[@]}"; do
     now=$(date +%s)
     [[ -z $drain ]] && (( r_until > 0 && now >= r_until )) && return 0
+    (( cut > 0 && now >= cut )) && return 0
     (( r_silent > r_lost )) && return 0
     time_left "$(( r_tail + 1 ))" || return 0
     w=20; (( ${#open[@]} > 1 )) && w=5; [[ -n $drain ]] && w=1
-    if [[ -n $drain ]]; then local u=$r_until; r_until=0; rest=$(r_budget 86400); r_until=$u; else rest=$(r_budget 86400); fi   # (the time left: r_until, the run's deadline less the tail)
+    if [[ -n $drain ]]; then local u=$r_until; r_until=0; rest=$(r_budget 86400); r_until=$u; else rest=$(r_budget 86400 "$cut"); fi   # (the time left: r_until, the run's deadline less the tail)
+    # A coalescing cutoff ends this wait only: do not consume the batch's final poll (RFIN).
+    if (( cut > 0 && rest <= 2 && (r_until == 0 || cut < r_until) && (deadline == 0 || cut < deadline - r_tail) )); then
+      (( rest <= 0 )) || sleep "$rest"; return 0
+    fi
     (( rest >= 2 )) || { sleep $(( rest < 1 ? 1 : rest )); return 0; }   # (no poll fits: the rest of the wait, not a spin)
     (( rest - 2 < w )) && w=$(( rest - 2 ))
     if (( w <= 0 )); then [[ -n ${RFIN[$b]:-} ]] && continue; RFIN[$b]=1; fi   # (its last poll made: no more)
     polled=1; t0=$(date +%s)
     if [[ -n $drain ]]; then local u=$r_until; r_until=0; out=$(r_lf $(( w + 25 )) events "$b" "${RAFTER[$b]}" "$w" 2>/dev/null); rc=$?; r_until=$u
+    elif (( cut > 0 )); then out=$(R_CALL_UNTIL=$cut r_lf $(( w + 25 )) events "$b" "${RAFTER[$b]}" "$w" 2>/dev/null); rc=$?
     else out=$(r_lf $(( w + 25 )) events "$b" "${RAFTER[$b]}" "$w" 2>/dev/null); rc=$?; fi
     (( rc == 125 || rc == 126 )) && return 0   # (the budget cut it: no answer, but not the server's silence)
+    r_work_over && return 0
     st=$(jq -r '.status // 0' <<< "$out" 2>/dev/null) || st=0; [[ $st =~ ^[0-9]+$ ]] || st=0
     if [[ $st == 404 ]]; then   # (the server no longer knows the batch: its files go back)
       r_ok; log "the checking server lost batch $b (HTTP 404)"
@@ -1099,7 +1370,7 @@ r_poll() {
       log "the checking server's events (batch $b): HTTP $st"
       r_silent=$(( r_silent + $(date +%s) - t0 ))
       # (a pause before the next: 5 s, or what is left of the wait's budget; none left: the main loop ends the wait)
-      rest=$(r_budget 5); (( rest >= 1 )) && { sleep "$rest"; r_silent=$(( r_silent + rest )); }
+      rest=$(r_budget 5 "$cut"); (( rest >= 1 )) && { sleep "$rest"; r_silent=$(( r_silent + rest )); }
       continue
     fi
     r_ok
@@ -1107,22 +1378,28 @@ r_poll() {
       [[ $id =~ ^s[0-9]{1,12}$ ]] || continue
       k=${BYID[$id]:-}
       [[ -n $k && ${RSTATE[$k]:-} == sent && ${RBAT[$k]:-} == "$b" ]] || continue   # (a file sent again: its new batch's)
-      r_result "$k" "$ev"
+      r_result "$k" "$ev"; [[ $? != 4 ]] || return 0
     done < <(jq -r '.body.events[]? | select(.type == "job.done" or .type == "job.failed")
                     | [(.data.id // "" | tostring),
                        (if (.data.result | type) == "object" then (.data.result + (if (.data.state | type) == "string" then {_job_state: .data.state} else {} end) | tojson | @base64)
                         elif .data.state == "cancelled" then ({verdict: null, reason: "cancelled", _job_state: "cancelled"} | tojson | @base64) else "" end)]
                     | join("\u001f")' <<< "$out" 2>/dev/null)
-    nxt=$(jq -r '.body.next_after // empty | numbers' <<< "$out" 2>/dev/null); [[ $nxt =~ ^[0-9]+$ ]] && RAFTER[$b]=$nxt
+    r_work_over && return 0
+    nxt=$(jq -r '.body.next_after // empty | numbers' <<< "$out" 2>/dev/null)
+    if (( cut == 0 )); then [[ $nxt =~ ^[0-9]+$ ]] && RAFTER[$b]=$nxt; fi
     if [[ $(jq -r '.body.batch_done == true' <<< "$out" 2>/dev/null) == true ]]; then
-      r_done "$b"
+      (( cut > 0 )) || r_done "$b"
       for (( k = 0; k < N; k++ )); do
-        [[ ${RBAT[$k]:-} == "$b" && ${RSTATE[$k]:-} == sent ]] && { r_reconcile "$b"; break; }
+        if [[ ${RBAT[$k]:-} == "$b" && ${RSTATE[$k]:-} == sent ]]; then
+          r_reconcile "$b"; [[ $? != 4 ]] || return 0; break
+        fi
       done
+      (( cut == 0 )) || r_done "$b"
     fi
+    if (( cut > 0 )); then [[ $nxt =~ ^[0-9]+$ ]] && RAFTER[$b]=$nxt; fi
   done
   # (every open batch had its last poll: a pause to the end of the wait, not a spin; never in a drain)
-  [[ -n $drain ]] || (( polled )) || { rest=$(r_budget 86400); (( rest >= 1 )) && sleep "$rest"; }
+  [[ -n $drain ]] || (( polled )) || { rest=$(r_budget 86400 "$cut"); (( rest >= 1 )) && sleep "$rest"; }
   return 0
 }
 # r_drain: one short read of every open batch's events right after a wave, past the wait's end (r_until) too, within
@@ -1215,6 +1492,8 @@ r_params() {
   r_roomwait=$(r_num "${SITE_REMOTE_ROOM_SECONDS:-}" 30 1 600); r_minpart=$(r_num "${SITE_REMOTE_MIN_PART:-}" 8 1 500)
   r_synctries=$(r_num "${SITE_REMOTE_SYNC_TRIES:-}" 8 0 20); r_syncwait=$(r_num "${SITE_REMOTE_SYNC_SECONDS:-}" 90 5 900)
   r_envfetch=$(r_num "${SITE_REMOTE_ENV_FETCH_SECONDS:-}" 180 30 600)
+  # (the new checking server's lane in land mode only: r_behind_seen)
+  r_behind=0; [[ ${SITE_AX_LAND:-0} != 1 || ${CHECK_ONLY:-0} != 0 || ! ${SITE_AX_BEHIND_FALLBACK:-} =~ ^[1-9][0-9]{0,4}$ ]] || r_behind=$SITE_AX_BEHIND_FALLBACK
   # (the send margin: unset or "auto", from the server's queue; a number, that many seconds, 0 none)
   r_smargin=auto; [[ ${SITE_REMOTE_SEND_MARGIN:-auto} == auto ]] || r_smargin=$(r_num "${SITE_REMOTE_SEND_MARGIN:-}" 1500 0 3600)
   r_sfile=$(r_num "${SITE_REMOTE_SEND_FILE_SECONDS:-}" 13 1 600); r_mhold=0
@@ -1229,7 +1508,7 @@ r_params() {
 # r_presend: what is never sent (remote_checks, below; and the land job, tools/site_split.sh, which so knows what the
 # work job sent): 1 when nothing of the claim is (the site gives no counts); r_npre, the files checked here for it
 r_presend() {
-  local ri capped=0 alone=0
+  local ri capped=0 alone=0 ralone=0
   r_npre=0
   if (( ! second_try_ok )); then
     if (( NOLOCAL )); then   # (no Lean here: the whole claim back for a hosted runner, nothing sent; exit 7, so the
@@ -1247,6 +1526,12 @@ r_presend() {
   #   a file owed a check alone (alone_due: a second try, slow >= 1, or its last attempt): main's scheduling in
   #   run_phases, one such check a claim, alone, the others back for a later claim; a second timeout on the server
   #   would be rejected without the check alone main gives it.
+  # SITE_ALONE_TO_SERVER=1 (28 Dec; unset or anything else: off, as before), land mode only: a file owed a check alone
+  #   that is not on its last attempt (ATTEMPTS < SITE_MAX_ATTEMPTS) is sent to the checking server instead (28 Dec:
+  #   receipt 160967 ran out of memory on the runner twice, over 13 GB, while the claim's accepts waited for that check).
+  #   A second Lean timeout there is never a rejection: the file comes back to be checked here, alone, as before
+  #   (r_verdict, RALONE); any other verdict is the server's as for every file. A last attempt stays here (what the
+  #   server reports when it runs out of memory is not settled yet).
   # SITE_NO_LOCAL_LEAN=1: given back for a hosted runner instead, at the end (r_local). Else their checks here must be
   # able to start (run_phases: SITE_CHECK_MAX before the run's deadline), or they would go back unchecked claim after
   # claim: the wait for the server ends by the deadline less SITE_CHECK_MAX and 60 s (r_until; resv), every request cut
@@ -1256,16 +1541,23 @@ r_presend() {
     if (( RUNF[ri] >= runner_max )); then
       r_local "$ri" "${RUNF[$ri]} runner failures already (SITE_RUNNER_FAULTS $runner_max)"; capped=$(( capped + 1 ))
       log "${PATHS[$ri]} (receipt ${SEQ[$ri]}): ${RUNF[$ri]} runner failures already: checked here, not sent to the checking server"
+    elif alone_due "$ri" && (( ALONE_SRV )) && [[ -z ${SPLIT:-} && ${SITE_REMOTE_ACCEPT:-check} == land ]] && (( ATTEMPTS[ri] < max_attempts )); then
+      # (not under SITE_SPLIT: the work and land jobs must agree on what was sent, and the land job's r_presend may run
+      # in check mode, .github/land-audit-stop; review r1 P1)
+      RALONE[$ri]=1; ralone=$(( ralone + 1 ))   # (SITE_ALONE_TO_SERVER=1: sent; a second timeout there comes back here, r_verdict)
+      log "${PATHS[$ri]} (receipt ${SEQ[$ri]}): owed a check alone (slow ${SLOW[$ri]}, attempt ${ATTEMPTS[$ri]}): sent to the checking server (SITE_ALONE_TO_SERVER; a last attempt stays here)"
     elif alone_due "$ri"; then
       r_local "$ri" "owed a check alone (slow ${SLOW[$ri]}, attempt ${ATTEMPTS[$ri]})"; alone=$(( alone + 1 ))
       log "${PATHS[$ri]} (receipt ${SEQ[$ri]}): owed a check alone (slow ${SLOW[$ri]}, attempt ${ATTEMPTS[$ri]}): checked here, not sent to the checking server"
     fi
   done
-  r_npre=$(( capped + alone ))
+  # (a file sent under SITE_ALONE_TO_SERVER counts too: it may come back to be checked here, so the time for that is
+  # kept (r_until) and the claim never says its checks are over early (r_checked_early); review r1 P2)
+  r_npre=$(( capped + alone + ralone ))
 }
 
 remote_checks() {
-  local ri todo start now n unl why="" rs infra=() unsent=() cut=() resv=0 due held sb grp rsb rss syncb=() ovw
+  local ri todo start now n unl why="" rs infra=() unsent=() cut=() resv=0 due held sb grp rsb rss syncb=() ovw tr bhx
   r_presend || return 0
   r_params
   r_round=0; start=$(date +%s); r_silent=0; r_last_wave=$start; r_until=$(( start + r_wait ))
@@ -1286,15 +1578,34 @@ remote_checks() {
     if (( r_silent > r_lost )); then why=lost; log "the checking server has not answered for ${r_silent}s of polling: $n files left"; break; fi
     if (( now >= r_until && resv )); then why=reserve; log "the time left is kept for the files checked here (SITE_CHECK_MAX): $n files still on the checking server left"; break; fi
     if (( now >= r_until )); then why="wait"; log "no verdict for $n files, or no room, within ${r_wait}s: left"; break; fi
+    # (SITE_AX_BEHIND_FALLBACK, r_behind_seen: only "behind" for that long and nothing in flight: the files held are sent
+    # now (bhx), and the wait ends if that was answered with "behind" too)
+    bhx=0
+    if (( r_bh_at && n == 0 && now - r_bh_at >= r_behind )); then
+      if (( r_bh_try && r_bh_last >= r_bh_try )); then
+        why=behind
+        [[ -z ${SITE_AX_STOP_FILE:-} ]] || echo "$(( now + r_behind ))" >> "$SITE_AX_STOP_FILE.behind" || log "the lane could not be told to wait ($SITE_AX_STOP_FILE.behind)"
+        log "the new checking server has answered only \"main checkout is behind\" since $(date -u -d "@$r_bh_at" +%H:%M:%S) ($(( now - r_bh_at ))s, SITE_AX_BEHIND_FALLBACK $r_behind): the files it has not checked go back to the queue, no attempt counted, their place kept, with no verdict of that server"; break
+      fi
+      r_bh_try=$now; bhx=1
+    fi
     r_settle; todo=(); due=(); held=(); r_syncnext=0
     # (a file sent again for a sync (r_sync_retry): held until its time, or until a verdict shows the server's main
     # holds its commit (r_srv_has), then sent on the commit it was sent on first)
     for ri in "${R_TODO[@]}"; do
       if [[ -z ${RSYNCAT[$ri]:-} ]]; then todo+=("$ri")
-      elif (( ${RSYNCAT[$ri]} <= now )) || r_srv_has "${RSYNCB[$ri]}"; then due+=("$ri")
+      elif (( bhx || ${RSYNCAT[$ri]} <= now )) || r_srv_has "${RSYNCB[$ri]}"; then due+=("$ri")
       else held+=("$ri"); (( r_syncnext == 0 || ${RSYNCAT[$ri]} < r_syncnext )) && r_syncnext=${RSYNCAT[$ri]}; fi
     done
+    # (SITE_AX_BEHIND_FALLBACK: a pause ends when its time comes, r_nap)
+    if (( r_bh_at && r_bh_at + r_behind > now && r_syncnext > r_bh_at + r_behind )); then r_syncnext=$(( r_bh_at + r_behind )); fi
     rs=0
+    # (SITE_CLAIM_TAIL_EARLY: before a round is sent, nothing on the server: the tail, those sendable now included, r_tail_end)
+    if (( n == 0 && ${#held[@]} == 0 && ${#due[@]} == 0 )) && r_tail_end early; then why=tail
+      if (( ${#R_TAILNOW[@]} )); then log "the claim's tail: $R_TAILN files left (${#R_TAILNOW[@]} of them sendable now, their prerequisite landed), $(r_unlanded) accepted to land: the claim ends after its landing instead of another round (SITE_CLAIM_TAIL_EARLY), those files go back"
+      else log "the claim's tail: $R_TAILN files wait only for a prerequisite of this claim to land, $(r_unlanded) accepted to land: the claim ends early (SITE_CLAIM_TAIL_MAX ${SITE_CLAIM_TAIL_MAX}), those files go back"; fi
+      break
+    fi
     if (( ${#todo[@]} + ${#due[@]} )); then
       if ! time_left $(( r_try + r_tail )); then r_backoff=1; r_back "the run's deadline is too near to send it to the checking server: tried again" "${todo[@]}" "${due[@]}"
       else
@@ -1321,6 +1632,8 @@ remote_checks() {
     fi
     (( ${#held[@]} )) && rs=3   # (files held for a sync: the wait goes on until they are due)
     n=$(r_inflight); unl=$(r_unlanded); now=$(date +%s)
+    # (SITE_CLAIM_TAIL_MAX: the claim's tail goes back instead of waiting its ladder rounds out, r_tail_end)
+    if (( n == 0 && rs != 3 )) && r_tail_end; then why=tail; log "the claim's tail: $R_TAILN files wait only for a prerequisite of this claim to land, $unl accepted to land: the claim ends early (SITE_CLAIM_TAIL_MAX ${SITE_CLAIM_TAIL_MAX}), those files go back"; break; fi
     # (resv: no wave within 30 s of the wait's end, and none lands past it (land_until): the time kept for the checks
     # here is never spent on pushes; what was accepted lands after those checks)
     # (SITE_SPLIT=work, the rented runner: no wave, nothing lands there; its accepted files go to the land job, result.json)
@@ -1352,6 +1665,7 @@ remote_checks() {
     if (( n > 0 )); then r_poll; else r_nap; fi
   done
   r_until=0
+  if (( r_behind && r_bh_other )) && [[ $why != behind && -n ${SITE_AX_STOP_FILE:-} ]]; then rm -f "$SITE_AX_STOP_FILE.behind"; fi
   # The files left undecided, routed before r_settle, so that their dependents follow them (checked here with a
   # prerequisite checked here; back with a prerequisite that went back; rejected with a rejected one):
   #   sent, no verdict    check: checked here (not at the deadline, not once the landing stopped); land: the server
@@ -1364,7 +1678,21 @@ remote_checks() {
   #                       keeping its place
   for (( ri = 0; ri < N; ri++ )); do
     [[ -z ${VERDICT[$ri]} && -z ${WAIT[$ri]:-} && -z ${LOCAL[$ri]:-} ]] || continue
-    if [[ ${RSTATE[$ri]:-} == sent ]]; then
+    if [[ $why == tail && -z ${RSTATE[$ri]:-} ]]; then   # (r_tail_end: nothing in flight, each one waits for a link of this claim)
+      tr=${SITE_CLAIM_TAIL_RETRY:-600}; [[ $tr =~ ^[0-9]{1,5}$ ]] || tr=600; (( 10#$tr >= 60 )) || tr=60
+      if [[ " ${R_TAILNOW[*]} " == *" $ri "* ]]; then   # (SITE_CLAIM_TAIL_EARLY: its prerequisite landed: a later claim)
+        # (after SITE_CLAIM_TAIL_RETRY too, never at once: a claim started on a main fetched before that landing would
+        # check it without its statement or reduction, review v5 r1 P1)
+        keep_place "$ri" "the claim ended after its landing (SITE_CLAIM_TAIL_EARLY): its prerequisite is on main: tried again" "$(( 10#$tr ))"
+      else
+      keep_place "$ri" "the claim ended early (SITE_CLAIM_TAIL_MAX): it waits for a prerequisite this claim lands: tried again" "$(( 10#$tr ))"
+      fi
+      R_TAILIDX+=("$ri")
+    elif [[ $why == behind ]]; then   # (SITE_AX_BEHIND_FALLBACK; one that waits for a prerequisite follows it, r_settle)
+      if [[ ${RSTATE[$ri]:-} == sent ]] || r_ready "$ri"; then
+        keep_place "$ri" "the new checking server's main checkout stayed behind this claim's main (SITE_AX_BEHIND_FALLBACK, ${r_behind}s): not checked there, tried again"
+      fi
+    elif [[ ${RSTATE[$ri]:-} == sent ]]; then
       if [[ $r_acc == check && $why != deadline && $why != stop ]]; then r_local "$ri" "no verdict from the checking server within ${r_wait}s"
       elif [[ $why == lost || $why == wait ]]; then infra+=("$ri")
       else keep_place "$ri" "no verdict from the checking server in this run: tried again"; fi
@@ -1388,7 +1716,7 @@ remote_checks() {
     fi
   done
   (( ${#infra[@]} )) && r_infra "$([[ $why == lost ]] && echo "the checking server stopped answering" || echo "no verdict from the checking server within ${r_wait}s"): tried again" "${infra[@]}"
-  for ri in "${syncb[@]}"; do r_infra "the checking server did not run its check (${RSYNCWHY[$ri]}): tried again" "$ri"; done
+  for ri in "${syncb[@]}"; do r_unchecked "$ri" "${RSYNCWHY[$ri]}"; done
   (( ${#cut[@]} )) && r_infra "the checking server did not answer the POST that sent it within the ${r_wait}s wait: tried again" "${cut[@]}"
   (( ${#unsent[@]} )) && r_infra "$([[ $why == lost ]] && echo "the checking server stopped answering before it was sent" || echo "the checking server had no room for it within ${r_wait}s"): tried again" "${unsent[@]}"
   r_settle   # (the dependents follow: a file whose prerequisite is checked here, went back or was rejected)

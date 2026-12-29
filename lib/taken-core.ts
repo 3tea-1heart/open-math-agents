@@ -21,7 +21,8 @@
  * proof on main; an open, not rejected pull request of another author, younger than 36 hours or whose check passed; a
  * batch's file, under tools/pending_items.py's limits). A lease released as "submitted" and a receipt in the site's queue
  * hold it at most SUBMIT_HOLD_MS (2 hours), and a handle whose submit events name more than HANDLE_CAP problems in
- * SUBMIT_HOURS is ignored altogether (overCap). Clients only WARN on any of this (tools/oma.sh never refuses to send).
+ * SUBMIT_HOURS is ignored altogether (overCap). Clients only WARN on any of this (tools/oma.sh never refuses to send on
+ * this answer: told that a twin's proof is on main, it reads upstream main itself and stops on what it finds there).
  *
  * Pure: no Workers imports, so node --test runs it.
  */
@@ -30,6 +31,9 @@ import TWINS_FILE from "../data/twins.json" with { type: "json" };
 /** One taken row. src: pr (a single pull request), batch (a file of an open batch), submit (a desk lease released as
  * submitted, not yet on the merger's lists). ok: the check passed on the pull request's current revision. */
 export type TakenRow = { id: string; pr?: number; since: string; by?: string; f?: string; ok?: true; src: "pr" | "batch" | "submit" };
+/** Gap 1 (lib/deskexclusive.ts): an open single pull request past the merger's cut whose check never passed. Kept as
+ * spr, never pr, in what /api/pending stores too, so a reader from before it (takenRows) drops it: it holds nothing. */
+export type StaleRow = { id: string; spr: number; since: string; by: string };
 /** The desk's map value (lib/pendingprs.ts Pending): the first row's pull request and time, and every row. */
 export type Taken = { pr?: number; since: string; by?: string; ok?: true; rows: TakenRow[] };
 
@@ -58,6 +62,8 @@ export function takenRows(raw: unknown[]): TakenRow[] {
   for (const r of raw) {
     const x = r as { id?: unknown; pr?: unknown; since?: unknown; by?: unknown; f?: unknown; ok?: unknown } | null;
     if (!x || typeof x.id !== "string" || !ID_RE.test(x.id) || !Number.isInteger(x.pr) || (x.pr as number) <= 0) continue;
+    // a row stored as src "stale" with pr (an unmerged draft of 28 Dec, never deployed) is never a hold
+    if ((r as { src?: unknown }).src === "stale") continue;
     const f = typeof x.f === "string" ? PATH_RE.exec(x.f) : null;
     if (typeof x.f === "string" && (!f || f[2] !== x.id)) continue;   // a batch row's file must be its problem's
     out.push({
@@ -139,6 +145,31 @@ export function buildTaken(
   return out;
 }
 
+/** The stale rows of the merger's publication (tools/pending_items.py, only with OMA_PENDING_STALE=1), validated: rows
+ * with spr and no pr, an author, no file. Stored as they came (spr), so takenRows, old or new, never reads them. */
+export function staleRows(raw: unknown[]): StaleRow[] {
+  const out: StaleRow[] = [];
+  for (const r of raw) {
+    const x = r as { id?: unknown; pr?: unknown; spr?: unknown; since?: unknown; by?: unknown; f?: unknown } | null;
+    if (!x || x.pr !== undefined || x.f !== undefined || typeof x.id !== "string" || !ID_RE.test(x.id)) continue;
+    if (!Number.isInteger(x.spr) || (x.spr as number) <= 0 || typeof x.by !== "string" || !HANDLE_RE.test(x.by)) continue;
+    out.push({ id: x.id, spr: x.spr as number, since: typeof x.since === "string" ? x.since.slice(0, 25) : "", by: x.by });
+  }
+  return out;
+}
+
+/** Gap 1: problem id -> its stale rows, lowest pull request first (sorted before the ROWS_PER_ID cut). They hold nothing
+ * in the desk's map (buildTaken never sees them). */
+export function staleOpen(rows: readonly StaleRow[] | null): Map<string, StaleRow[]> {
+  const out = new Map<string, StaleRow[]>();
+  for (const r of rows ?? []) {
+    const l = out.get(r.id);
+    if (l) l.push(r); else out.set(r.id, [r]);
+  }
+  for (const [id, l] of out) out.set(id, l.sort((a, b) => a.spr - b.spr).slice(0, ROWS_PER_ID));
+  return out;
+}
+
 /** The first row of another author (case-insensitive), or null: nobody is kept from a problem by their own filing. */
 export function takenByOther(t: Taken | undefined, me: string): TakenRow | null {
   if (!t) return null;
@@ -164,37 +195,65 @@ export type TakenAnswer =
   | { taken: true; why: "pr" | "batch" | "submitted"; pr?: number; by?: string; since: string; passed: boolean; hint: string; twin?: string }
   | { taken: true; why: "site"; seq: number; by: string; since: string; passed: boolean; accepted?: true; checked?: true; hint: string; twin?: string };
 /** The site's queue (OMA_SUBMIT=site receipts not yet landed or rejected): proof path -> the receipt that may hold it
- * (lib/deskholds.ts readDeskHolds); accepted: credited at the checking server's acceptance and not mirrored to main yet
- * (final: it holds its path as a landing does, whoever its author, however old); checked: the checking server accepted
+ * (lib/deskholds.ts readDeskHolds); accepted: checked, waiting for the mirror to land it
+ * (it holds its place whoever its author, however old); checked: the checking server accepted
  * it (a verified production-key receipt) and its outcome is still open (it holds its path until landed or rejected). */
-export type Queued = ReadonlyMap<string, { seq: number; handle: string; receivedAt: string; accepted?: true; checked?: true }>;
+export type Queued = ReadonlyMap<string, { seq: number; handle: string; receivedAt: string; accepted?: true; checked?: true; creditPending?: true; credited?: true }>;
 
 /** How long another author's ordinary site receipt (not yet checked) holds its problem: 24 h (Guillaume, 21 Dec, B(2):
  * 784 of the 2,712 already_on_main/not_shorter rejects of 20 Dec followed another handle's receipt of the same path by
  * 2-24 h). Never past its verdict (a rejected receipt is not outstanding), never a capped handle's. Desk submit events
  * keep SUBMIT_HOLD_MS. */
 export const SITE_HOLD_MS = 24 * 3600_000;
+/** SITE_HOLD_LONG (Worker variable, 26 Dec: unchecked site files wait 2 to 5 days for a claim, so after SITE_HOLD_MS the
+ * problem went back on the desk, a pull request landed first and the older file was refused: 14,086 such refusals in 14
+ * days). "on": another author's unchecked receipt keeps holding past SITE_HOLD_MS until its verdict (a refused one is no
+ * longer queued or claimed, so its problem is back at once), at most SITE_HOLD_LONG_MS after it was received, and for a
+ * handle with more than HANDLE_CAP such receipts past SITE_HOLD_MS only its HANDLE_CAP oldest (LongHold.cut), so nobody
+ * parks many problems. "count": nothing changes; the desk logs what "on" would hold. Anything else: as before. */
+export const SITE_HOLD_LONG_MS = 7 * 24 * 3600_000;
+/** The long hold in force: cut maps a handle (lower case) over HANDLE_CAP to the last receipt number that may hold past
+ * SITE_HOLD_MS; a handle not in it holds every one of its receipts of the long window. */
+export type LongHold = { readonly cut: ReadonlyMap<string, number> };
+/** handle (lower case) -> the receipt number of its HANDLE_CAP-th oldest receipt, for the handles with more; rows are a
+ * handle's outstanding receipts of the long window received before SITE_HOLD_MS (lib/submitstore.ts deskLongHoldRows). */
+export function longHoldCuts(rows: readonly { handle: string; seq: number }[], cap = HANDLE_CAP): Map<string, number> {
+  const by = new Map<string, number[]>();
+  for (const r of rows) {
+    const k = handleKey(r.handle), l = by.get(k);
+    if (l) l.push(Number(r.seq)); else by.set(k, [Number(r.seq)]);
+  }
+  const out = new Map<string, number>();
+  for (const [k, l] of by) if (l.length > cap) out.set(k, l.sort((a, b) => a - b)[cap - 1]);
+  return out;
+}
 
 /**
  * Whether a site receipt (the earliest outstanding one of its path, lib/submitcore.ts earliestView) keeps its problem
- * from `me`: one credited at the checking server's acceptance, or accepted by it and still open (checked), always, any
+ * from `me`: one waiting for the mirror, or accepted by it and still open (checked), always, any
  * author's; otherwise only another author's, never a handle in `capped`, for SITE_HOLD_MS after it was received (v3, 12
  * Dec: nobody blocks a problem for long with a receipt that costs nothing; 24 h since 21 Dec, B(2)). One rule for GET /api/desk/taken (takenView) and the desk's handouts
  * (app/api/desk/next).
  */
-export function siteHolds(e: { handle: string; receivedAt: string; accepted?: true; checked?: true }, me: string, now: number, capped: ReadonlySet<string>) {
+export function siteHolds(e: { seq?: number; handle: string; receivedAt: string; accepted?: true; checked?: true }, me: string, now: number,
+  capped: ReadonlySet<string>, long?: LongHold) {
   if (e.accepted || e.checked) return true;
   if (e.handle.toLowerCase() === me.toLowerCase() || capped.has(handleKey(e.handle))) return false;
-  return Date.parse(e.receivedAt) >= now - SITE_HOLD_MS;
+  const t = Date.parse(e.receivedAt);
+  if (t >= now - SITE_HOLD_MS) return true;
+  // (SITE_HOLD_LONG on: past SITE_HOLD_MS, within SITE_HOLD_LONG_MS, and among its handle's HANDLE_CAP oldest)
+  if (!long || !(t >= now - SITE_HOLD_LONG_MS)) return false;
+  const c = long.cut.get(handleKey(e.handle));
+  return c === undefined || (typeof e.seq === "number" && e.seq <= c);
 }
 
 /** GET /api/desk/taken: for each id, why it is taken (a proof on main, or another author's filing; of the problem or of
  * its twin listing, twinOf), or nothing. onMain must hold the twins' answers too (the route asks for both). A site
  * receipt counts SITE_HOLD_MS after it was received, never for a handle in `capped` (overCap of the desk's events),
- * never the asker's own; a receipt credited at acceptance (accepted) counts whatever its age, handle or author, passed
- * (r2 review P2: it is final, as on main: those three filters dropped it, and labelled it passed: false). */
+ * never the asker's own; a receipt waiting for the mirror (accepted) counts whatever its age, handle or author, passed
+ * (r2 review P2: those three filters dropped it and labelled it passed: false). */
 export function takenView(ids: string[], me: string, taken: ReadonlyMap<string, Taken>, onMain: ReadonlySet<string>, repo: string,
-  queued: Queued = new Map(), now = Date.now(), capped: ReadonlySet<string> = new Set()) {
+  queued: Queued = new Map(), now = Date.now(), capped: ReadonlySet<string> = new Set(), creditFinal = false, long?: LongHold) {
   const out: Record<string, TakenAnswer> = {};
   for (const id of ids) {
     const twin = twinOf(id);
@@ -217,10 +276,14 @@ export function takenView(ids: string[], me: string, taken: ReadonlyMap<string, 
       for (const q of twin ? [id, twin] : [id]) {
         const e = queued.get(`proofs/${q}.lean`);
         if (!e) continue;
-        if (e.accepted) {   // (credited at acceptance: final, as a landing; on main once mirrored)
+        if (e.accepted) {   // checked and holding its place until the mirror lands or requeues it
           out[id] = {
             taken: true, why: "site", seq: e.seq, by: e.handle, since: e.receivedAt, passed: true, accepted: true, ...(q !== id ? { twin: q } : {}),
-            hint: `${q !== id ? `proofs/${q}.lean${also}` : "This"} was accepted and credited (receipt ${e.seq}, ${e.receivedAt}); it reaches main shortly: a copy earns 0 points, take another problem.`,
+            // (by the row's own record where the holds give it, whatever the switch: credited at acceptance, or still
+            // waiting for its credit; else by the switch)
+            hint: !e.credited && (creditFinal || e.creditPending)
+              ? `${q !== id ? `proofs/${q}.lean${also}` : "This"} is checked, waiting to land (receipt ${e.seq}, ${e.receivedAt}); its place is held until the mirror lands or requeues it: take another problem.`
+              : `${q !== id ? `proofs/${q}.lean${also}` : "This"} was accepted and credited (receipt ${e.seq}, ${e.receivedAt}); it reaches main shortly: a copy earns 0 points, take another problem.`,
           };
           break;
         }
@@ -231,7 +294,7 @@ export function takenView(ids: string[], me: string, taken: ReadonlyMap<string, 
           };
           break;
         }
-        if (!siteHolds(e, m, now, capped)) continue;
+        if (!siteHolds(e, m, now, capped, long)) continue;
         out[id] = {
           taken: true, why: "site", seq: e.seq, by: e.handle, since: e.receivedAt, passed: false, ...(q !== id ? { twin: q } : {}),
           hint: `@${e.handle} already sent ${q !== id ? q + also : "this"} to the site's queue (receipt ${e.seq}, ${e.receivedAt}): it lands first if it passes. ` +

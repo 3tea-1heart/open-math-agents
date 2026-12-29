@@ -1,9 +1,14 @@
 import OMAStatements.S_mo_289309
-import Mathlib
+import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import Mathlib.LinearAlgebra.Pi
+import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 
 -- Credit: @pankajarm
 
-open OMA.S_mo_289309
+open OMA.S_mo_289309 MulOpposite
 
 namespace OMA.P289309
 
@@ -38,22 +43,25 @@ def ddEquiv : DoubleDual A (SimpleLeftModule A) ≃ₗ[A]
     (rightAnnihilator A (nonunitsIdeal A : Set A) →ₗ[Aᵐᵒᵖ] A) :=
   LinearEquiv.congrLeft A A dualEquiv
 
+omit [IsLocalRing A] in
 lemma cyc_mem {y w : A} (hw : w ∈ cyclicRightIdeal A y) : ∃ a : A, y * a = w := by
   rcases Submodule.mem_span_singleton.mp hw with ⟨r, rfl⟩
   exact ⟨r.unop, rfl⟩
 
+omit [IsLocalRing A] in
 lemma y_mem (y : A) : y ∈ cyclicRightIdeal A y := Submodule.mem_span_singleton_self y
 
 def cycEval (y : A) : (cyclicRightIdeal A y →ₗ[Aᵐᵒᵖ] A) →ₗ[A] doubleAnnihilatorIdeal A y where
   toFun f := ⟨f ⟨y, y_mem y⟩, fun b hb => by
-      have h1 : (MulOpposite.op b • (⟨y, y_mem y⟩ : cyclicRightIdeal A y)) = 0 := by
+      have h1 : (op b • (⟨y, y_mem y⟩ : cyclicRightIdeal A y)) = 0 := by
         apply Subtype.ext; exact hb
-      have h2 := f.map_smul (MulOpposite.op b) ⟨y, y_mem y⟩
+      have h2 := f.map_smul (op b) ⟨y, y_mem y⟩
       rw [h1, map_zero] at h2
       exact h2.symm⟩
   map_add' f g := rfl
   map_smul' c f := rfl
 
+omit [IsLocalRing A] in
 lemma key {y c : A} (hc : c ∈ doubleAnnihilatorIdeal A y) {a a' : A} (h : y * a = y * a') :
     c * a = c * a' := by
   have : y * (a - a') = 0 := by rw [mul_sub, h, sub_self]
@@ -86,7 +94,7 @@ noncomputable def cycEquiv (y : A) :
     have hf' : f ⟨y, y_mem y⟩ = 0 := congrArg Subtype.val hf
     ext ⟨w, hw⟩
     obtain ⟨a, rfl⟩ := cyc_mem hw
-    have : (⟨y * a, hw⟩ : cyclicRightIdeal A y) = MulOpposite.op a • ⟨y, y_mem y⟩ := rfl
+    have : (⟨y * a, hw⟩ : cyclicRightIdeal A y) = op a • ⟨y, y_mem y⟩ := rfl
     rw [this, f.map_smul, hf']
     simp, by
     intro c
@@ -102,11 +110,11 @@ noncomputable def cycEquiv (y : A) :
 noncomputable def quotEquiv : (A ⧸ nonunitsRightIdeal A →ₗ[Aᵐᵒᵖ] A) ≃ₗ[A]
     leftAnnihilator A (nonunitsIdeal A : Set A) where
   toFun f := ⟨f (Submodule.Quotient.mk 1), fun a ha => by
-      have h0 : (MulOpposite.op a • Submodule.Quotient.mk (1:A) : A ⧸ nonunitsRightIdeal A) = 0 := by
+      have h0 : (op a • Submodule.Quotient.mk (1:A) : A ⧸ nonunitsRightIdeal A) = 0 := by
         rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
         change 1 * a ∈ _
         rw [one_mul]; exact ha
-      have := f.map_smul (MulOpposite.op a) (Submodule.Quotient.mk 1)
+      have := f.map_smul (op a) (Submodule.Quotient.mk 1)
       rw [h0, map_zero] at this; exact this.symm⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -118,14 +126,15 @@ noncomputable def quotEquiv : (A ⧸ nonunitsRightIdeal A →ₗ[Aᵐᵒᵖ] A) 
     simp only [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.liftQ_apply,
       LinearMap.mulLeft_apply]
     have : (Submodule.Quotient.mk a : A ⧸ nonunitsRightIdeal A) =
-        MulOpposite.op a • Submodule.Quotient.mk 1 := by
+        op a • Submodule.Quotient.mk 1 := by
       rw [← Submodule.Quotient.mk_smul]; congr 1; change a = 1 * a; rw [one_mul]
     rw [this, f.map_smul]; rfl
   right_inv c := Subtype.ext (by simp)
 
+omit [IsLocalRing A] in
 lemma indec_of_equiv {M N : Type*} [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
     (e : M ≃ₗ[A] N) (h : IsIndecomposableModule A M) : IsIndecomposableModule A N := by
-  haveI := h.1
+  have := h.1
   refine ⟨e.injective.nontrivial, ?_⟩
   intro N1 N2 hc
   let o := Submodule.orderIsoMapComap e
@@ -175,6 +184,7 @@ lemma indec_of_cyclic {M : Type*} [AddCommGroup M] [Module A M] (g : M) (hg : g 
   rw [← hu', smul_smul, Units.inv_mul, one_smul] at this
   exact this
 
+omit [IsLocalRing A] in
 lemma not_indec_pi {L : Type*} [AddCommGroup L] [Module A L] [Nontrivial L] (t : ℕ)
     (ht : 2 ≤ t) : ¬ IsIndecomposableModule A (Fin t → L) := by
   rintro ⟨_, h⟩
@@ -198,7 +208,7 @@ lemma not_indec_pi {L : Type*} [AddCommGroup L] [Module A L] [Nontrivial L] (t :
       simp [M1]
   rcases h M1 M2 hc with h1 | h1
   · have hm : (Pi.single i1 l : Fin t → L) ∈ M1 := by
-      simp [M1, Pi.single_apply, h01.symm]
+      simp [M1, h01.symm]
     rw [h1, Submodule.mem_bot] at hm
     exact hl (by simpa using congrFun hm i1)
   · have hm : (Pi.single i0 l : Fin t → L) ∈ M2 := ⟨l, rfl⟩
@@ -206,44 +216,6 @@ lemma not_indec_pi {L : Type*} [AddCommGroup L] [Module A L] [Nontrivial L] (t :
     exact hl (by simpa using congrFun hm i0)
 
 end General
-
-theorem part2 : ∀ (A : Type) [Ring A] [IsLocalRing A],
-      Nonempty (LeftDual A (SimpleLeftModule A) ≃ₗ[Aᵐᵒᵖ]
-        rightAnnihilator A (nonunitsIdeal A : Set A)) ∧
-      Nonempty (DoubleDual A (SimpleLeftModule A) ≃ₗ[A]
-        (rightAnnihilator A (nonunitsIdeal A : Set A) →ₗ[Aᵐᵒᵖ] A)) :=
-  fun _ _ _ => ⟨⟨dualEquiv⟩, ⟨ddEquiv⟩⟩
-
-theorem part3 : ∀ (A : Type) [Ring A] [IsLocalRing A] (n : ℕ) (y : Fin n → A),
-      Nonempty (rightAnnihilator A (nonunitsIdeal A : Set A) ≃ₗ[Aᵐᵒᵖ]
-        ((i : Fin n) → cyclicRightIdeal A (y i))) →
-      Nonempty (DoubleDual A (SimpleLeftModule A) ≃ₗ[A]
-        ((i : Fin n) → doubleAnnihilatorIdeal A (y i))) := by
-  intro A _ _ n y ⟨e⟩
-  exact ⟨ddEquiv.trans ((LinearEquiv.congrLeft A A e).trans
-    ((LinearMap.lsum Aᵐᵒᵖ (fun i => cyclicRightIdeal A (y i)) A).symm.trans
-      (LinearEquiv.piCongrRight fun i => cycEquiv (y i))))⟩
-
-theorem part4 : ∀ (A : Type) [Ring A] [IsLocalRing A] (t : ℕ),
-      Nonempty (rightAnnihilator A (nonunitsIdeal A : Set A) ≃ₗ[Aᵐᵒᵖ]
-        (Fin t → (A ⧸ nonunitsRightIdeal A))) →
-      Nonempty (DoubleDual A (SimpleLeftModule A) ≃ₗ[A]
-        (Fin t → leftAnnihilator A (nonunitsIdeal A : Set A))) ∧
-      (2 ≤ t → Nontrivial (leftAnnihilator A (nonunitsIdeal A : Set A)) →
-        ¬ IsIndecomposableModule A (DoubleDual A (SimpleLeftModule A))) := by
-  intro A _ _ t ⟨e⟩
-  let E : DoubleDual A (SimpleLeftModule A) ≃ₗ[A]
-      (Fin t → leftAnnihilator A (nonunitsIdeal A : Set A)) :=
-    ddEquiv.trans ((LinearEquiv.congrLeft A A e).trans
-      ((LinearMap.lsum Aᵐᵒᵖ (fun _ : Fin t => A ⧸ nonunitsRightIdeal A) A).symm.trans
-        (LinearEquiv.piCongrRight fun _ => quotEquiv)))
-  refine ⟨⟨E⟩, fun ht hn hi => ?_⟩
-  exact not_indec_pi t ht (indec_of_equiv E hi)
-
-
-end OMA.P289309
-
-namespace OMA.P289309
 
 lemma not_inj {R : Type} [Ring R] (u1 u2 : R) (h : ∀ a, a * u2 = 0 → a * u1 = 0)
     (hn : ∀ c, u2 * c ≠ u1) : ¬ Module.Injective R R := by
@@ -280,14 +252,13 @@ def Asub : Subalgebra ℚ (Matrix (Fin 6) (Fin 6) ℚ) where
   mul_mem' := by
     rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩; exact ⟨mulc a b, Lm_mul a b⟩
   one_mem' := ⟨![1, 0, 0, 0, 0, 0], by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [Lm, Matrix.one_apply]⟩
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Lm]⟩
   add_mem' := by
     rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
     exact ⟨a + b, by ext i j; fin_cases i <;> fin_cases j <;> simp [Lm]⟩
   zero_mem' := ⟨0, by ext i j; fin_cases i <;> fin_cases j <;> simp [Lm]⟩
   algebraMap_mem' r := ⟨![r, 0, 0, 0, 0, 0], by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [Lm, Algebra.algebraMap_eq_smul_one,
-      Matrix.one_apply]⟩
+    ext i j; fin_cases i <;> fin_cases j <;> simp [Lm, Algebra.algebraMap_eq_smul_one]⟩
 
 abbrev AA := ↥Asub
 
@@ -307,7 +278,7 @@ lemma co_mul (m n : AA) : co (m * n) = mulc (co m) (co n) := by
   rw [val_eq m, val_eq n, Lm_mul, Lm_col]
 
 lemma co_one : co 1 = ![1, 0, 0, 0, 0, 0] := by
-  funext i; fin_cases i <;> simp [co, Matrix.one_apply]
+  funext i; fin_cases i <;> simp [co]
 
 lemma co_zero : co 0 = 0 := by
   funext i; simp [co]
@@ -374,7 +345,7 @@ lemma F2 : rightAnnihilator AA (nonunitsIdeal AA : Set AA) =
     have e4 := congrFun c2 4
     simp [mulc] at e1 e3 e5 e4
     rw [cyclicRightIdeal, Submodule.mem_span_singleton]
-    refine ⟨MulOpposite.op (mk ![co v 3, co v 5, 0, 0, 0, 0]), co_ext ?_⟩
+    refine ⟨op (mk ![co v 3, co v 5, 0, 0, 0, 0]), co_ext ?_⟩
     change co (mk _ * mk _) = co v
     rw [co_mul, co_mk, co_mk]
     funext i; fin_cases i <;> simp [mulc] <;> linarith
@@ -392,7 +363,7 @@ lemma hz : mk ![0, 0, 1, 0, 0, 0] ∈ doubleAnnihilatorIdeal AA (mk ![0, 0, 0, 1
   have e5 := congrFun c 5
   simp [mulc] at e3 e5
   apply co_ext; rw [co_mul, co_mk, co_zero]
-  funext i; fin_cases i <;> simp [mulc, e3] <;> linarith
+  funext i; fin_cases i <;> simp [mulc, e3]; linarith
 
 lemma hgen (m : AA) (hm : m ∈ doubleAnnihilatorIdeal AA (mk ![0, 0, 0, 1, 0, 0])) :
     ∃ a : AA, m = a * mk ![0, 0, 1, 0, 0, 0] := by
@@ -408,7 +379,7 @@ lemma hgen (m : AA) (hm : m ∈ doubleAnnihilatorIdeal AA (mk ![0, 0, 0, 1, 0, 0
   simp [mulc] at e3 e3'
   refine ⟨mk ![co m 2, co m 3, co m 4, co m 5, 0, 0], co_ext ?_⟩
   rw [co_mul, co_mk, co_mk]
-  funext i; fin_cases i <;> simp [mulc, e3, e3'] <;> linarith
+  funext i; fin_cases i <;> simp [mulc, e3, e3']
 
 lemma simpleS (A : Type) [Ring A] [IsLocalRing A] : IsSimpleModule A (SimpleLeftModule A) := by
   show IsSimpleModule A (A ⧸ nonunitsIdeal A)
@@ -426,7 +397,7 @@ instance finAA : Module.Finite ℚ AA :=
   Module.Finite.of_injective (Asub.val.toLinearMap) Subtype.val_injective
 
 instance finAAop : Module.Finite ℚ AAᵐᵒᵖ :=
-  Module.Finite.equiv (MulOpposite.opLinearEquiv ℚ)
+  Module.Finite.equiv (opLinearEquiv ℚ)
 
 lemma artAA : IsArtinianRing AA := IsArtinianRing.of_finite ℚ AA
 lemma artAAop : IsArtinianRing AAᵐᵒᵖ := IsArtinianRing.of_finite ℚ AAᵐᵒᵖ
@@ -445,20 +416,20 @@ lemma ninjAA : ¬ Module.Injective AA AA := by
     simp [mulc] at this
 
 lemma ninjAAop : ¬ Module.Injective AAᵐᵒᵖ AAᵐᵒᵖ := by
-  apply not_inj (MulOpposite.op (mk ![0, 0, 0, 0, 1, 0])) (MulOpposite.op (mk ![0, 0, 0, 0, 0, 1]))
+  apply not_inj (op (mk ![0, 0, 0, 0, 1, 0])) (op (mk ![0, 0, 0, 0, 0, 1]))
   · intro a ha
     have ha' : mk ![0, 0, 0, 0, 0, 1] * a.unop = 0 := by
-      have := congrArg MulOpposite.unop ha; simpa using this
+      have := congrArg unop ha; simpa using this
     have c := congrArg co ha'
     rw [co_mul, co_mk, co_zero] at c
     have e5 := congrFun c 5
     simp [mulc] at e5
-    apply MulOpposite.unop_injective
-    simp only [MulOpposite.unop_mul, MulOpposite.unop_op, MulOpposite.unop_zero]
+    apply unop_injective
+    simp only [unop_mul, unop_op, unop_zero]
     apply co_ext; rw [co_mul, co_mk, co_zero]; funext i; fin_cases i <;> simp [mulc, e5]
   · intro c hc
     have hc' : c.unop * mk ![0, 0, 0, 0, 0, 1] = mk ![0, 0, 0, 0, 1, 0] := by
-      have := congrArg MulOpposite.unop hc; simpa using this
+      have := congrArg unop hc; simpa using this
     have := congrFun (congrArg co hc') 4
     rw [co_mul, co_mk, co_mk] at this
     simp [mulc] at this
@@ -490,18 +461,22 @@ lemma indecAA : IsIndecomposableModule AA (DoubleDual AA (SimpleLeftModule AA)) 
     obtain ⟨a, rfl⟩ := hgen m hm
     exact ⟨a, rfl⟩
 
-theorem part1 : ∃ A : LocalQAlgebra,
-      Module.Finite ℚ A.carrier ∧
-      IsArtinianRing A.carrier ∧
-      IsArtinianRing A.carrierᵐᵒᵖ ∧
-      ¬ Module.Injective A.carrier A.carrier ∧
-      ¬ Module.Injective A.carrierᵐᵒᵖ A.carrierᵐᵒᵖ ∧
-      IsSimpleModule A.carrier (SimpleLeftModule A.carrier) ∧
-      IsIndecomposableModule A.carrier (DoubleDual A.carrier (SimpleLeftModule A.carrier)) :=
-  ⟨⟨AA, inferInstance, inferInstance, inferInstance⟩, finAA, artAA, artAAop, ninjAA, ninjAAop,
-    simpleS AA, indecAA⟩
-
 end OMA.P289309
 
-theorem OMA.solution : type_of% @OMA.S_mo_289309.main :=
-  ⟨OMA.P289309.part1, OMA.P289309.part2, OMA.P289309.part3, OMA.P289309.part4⟩
+open OMA.P289309 in
+theorem OMA.solution : type_of% @OMA.S_mo_289309.main := by
+  refine ⟨⟨⟨AA, inferInstance, inferInstance, inferInstance⟩, finAA, artAA, artAAop, ninjAA, ninjAAop,
+    simpleS AA, indecAA⟩,
+    fun _ _ _ => ⟨⟨dualEquiv⟩, ⟨ddEquiv⟩⟩, ?_, ?_⟩
+  · intro A _ _ n y ⟨e⟩
+    exact ⟨ddEquiv.trans ((LinearEquiv.congrLeft A A e).trans
+      ((LinearMap.lsum Aᵐᵒᵖ (fun i => cyclicRightIdeal A (y i)) A).symm.trans
+        (LinearEquiv.piCongrRight fun i => cycEquiv (y i))))⟩
+  · intro A _ _ t ⟨e⟩
+    let E : DoubleDual A (SimpleLeftModule A) ≃ₗ[A]
+        (Fin t → leftAnnihilator A (nonunitsIdeal A : Set A)) :=
+      ddEquiv.trans ((LinearEquiv.congrLeft A A e).trans
+        ((LinearMap.lsum Aᵐᵒᵖ (fun _ : Fin t => A ⧸ nonunitsRightIdeal A) A).symm.trans
+          (LinearEquiv.piCongrRight fun _ => quotEquiv)))
+    refine ⟨⟨E⟩, fun ht hn hi => ?_⟩
+    exact not_indec_pi t ht (indec_of_equiv E hi)

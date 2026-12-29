@@ -5,6 +5,7 @@ import { backfillBatch, backfillSteps, blobBackfillRun, D1SubmitStore, type Back
 import { blobMirrorMode, blobStoreMode, HF_INTAKE, HfBucket, R2Mirror, reconcileBlobs, shaOfBlobKey, type BlobMirrorMode, type BlobStoreMode, type R2Like, type ReconcileReport } from "@/lib/hfbucket";
 import { MAIN_GEN_GUARD, MAIN_INDEX_MAX_AGE_MS } from "@/lib/mainindex";
 import { prerequisiteOf } from "@/lib/prereq";
+import { acceptCreditAtAcceptance } from "@/lib/acceptenv";
 
 /**
  * Bindings for submissions through the site. The D1 database is optional: without the SUBMISSIONS binding the
@@ -18,6 +19,9 @@ export function submitStore(): D1SubmitStore | null {
   const hours = (v?: string) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : undefined; };
   // (prereqHold: the claim's filed-early rule, which reads the main index; lib/submitstore.ts PREREQ_HOLD_MAX_HOURS)
   store = db ? new D1SubmitStore(db, {
+    // (final credit only while OMA_ACCEPT_CREDIT and OMA_ACCEPT_CREDIT_FINAL are both on; else main's store. Rows left
+    // provisional by an earlier FINAL deployment keep their gates by their own record: credited_at NULL)
+    creditFinal: !acceptCreditAtAcceptance(),
     keepLoneHours: hours(e.SUBMIT_KEEP_LONE_HOURS), keepMaxHours: hours(e.SUBMIT_KEEP_MAX_HOURS),   // 72, 96
     mainIndexMaxAgeMs: mainIndexMaxAgeMs(),   // (the claim's filed-early rule uses the door's freshness window)
     prereqHold: { prerequisiteOf, mainGenGuard: MAIN_GEN_GUARD },
@@ -214,6 +218,34 @@ export function mainIndexMaxAgeMs(): number {
  */
 export function deskFailOpen(): boolean {
   return String((env as unknown as { DESK_FAIL_OPEN?: unknown }).DESK_FAIL_OPEN ?? "").trim() === "1";
+}
+/**
+ * The desk refuses a problem asked for by name whose proof is on main unless the request says shorter=1 (27 Dec 2026).
+ * The Worker variable DESK_FORCE_SKIPS_ON_MAIN = "1" brings back the old behaviour: force=1 alone skips that check too.
+ */
+export function forceSkipsOnMain(): boolean {
+  return String((env as unknown as { DESK_FORCE_SKIPS_ON_MAIN?: unknown }).DESK_FORCE_SKIPS_ON_MAIN ?? "").trim() === "1";
+}
+/**
+ * DESK_LINEAGE (26 Dec): "on": the desk never hands out a step whose ancestor (its reduction's problem, or a step above
+ * it), or that ancestor's twin, is solved (the solved list) or proved on main (the index of main, read with the step):
+ * there is nothing left to prove there, and tools/lint.py's already-proved rule refuses such a proof at landing.
+ * "count": as before, and the open steps "on" would skip are counted in the log (at most once a minute per isolate).
+ * Anything else, or unset: as before.
+ */
+export function deskLineage(): "on" | "count" | "off" {
+  const v = String((env as unknown as { DESK_LINEAGE?: unknown }).DESK_LINEAGE ?? "").trim();
+  return v === "on" || v === "count" ? v : "off";
+}
+/** DESK_LEASE_EXCLUSIVE (lib/deskexclusive.ts): "on", "count" (log only), or "off" (anything else or unset). */
+export function deskLeaseExclusive(): "on" | "count" | "off" {
+  const v = String((env as unknown as { DESK_LEASE_EXCLUSIVE?: unknown }).DESK_LEASE_EXCLUSIVE ?? "").trim();
+  return v === "on" || v === "count" ? v : "off";
+}
+/** SITE_HOLD_LONG (lib/taken-core.ts SITE_HOLD_LONG_MS): "on", "count" (log only), or "off" (anything else or unset). */
+export function siteHoldLong(): "on" | "count" | "off" {
+  const v = String((env as unknown as { SITE_HOLD_LONG?: unknown }).SITE_HOLD_LONG ?? "").trim();
+  return v === "on" || v === "count" ? v : "off";
 }
 /** The door's own switch (cloudflare.config.ts): SUBMIT_FAIL_OPEN = "1" receipts what it could not check, as before 21 Dec. */
 export function submitFailOpen(): boolean {

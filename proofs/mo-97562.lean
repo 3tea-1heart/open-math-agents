@@ -1,13 +1,9 @@
 import OMAStatements.S_mo_97562
 
-open CategoryTheory CategoryTheory.Limits
-
-theorem OMA.solution : type_of% @OMA.S_mo_97562.main := by
-  intro C J _ _ c F hc
-  have h : c.π.app c.pt = 𝟙 c.pt := by
-    apply hc.hom_ext
-    intro j
-    simpa using (c.w (c.π.app (F.obj j)))
-  refine ⟨IsInitial.ofUniqueHom (fun x => c.π.app x) ?_⟩
-  intro x f
-  simpa [h] using (c.w f)
+-- Credit: @marcusbuffett for the original proof using the identity component.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/bdab09bafa3eed4e9f014e106cc9e699aa1d2c38/proofs/mo-97562.lean
+open CategoryTheory
+theorem OMA.solution : type_of% @OMA.S_mo_97562.main :=
+  λ C J _ _ c F h ↦ ⟨.ofUniqueHom c.π.app λ X f ↦ by
+    have e : c.π.app c.pt = 𝟙 _ := h.hom_ext λ j ↦ by simpa using c.w (c.π.app (F.obj j))
+    simpa [e] using c.w f⟩

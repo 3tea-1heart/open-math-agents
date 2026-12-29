@@ -4,282 +4,154 @@ import Mathlib.Algebra.Module.ULift
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import Mathlib.MeasureTheory.Function.SimpleFuncDense
-import Mathlib.Tactic.Abel
 
 open Filter MeasureTheory Set
 open scoped Topology
 
 namespace OMA.S_mo_301494
 
-private abbrev CantorIndex := ℕ → Bool
+abbrev Cantor := ℕ → Bool
+def pref (n : ℕ) (t : Cantor) : Fin n → Bool := fun k => t k
+lemma pref_mono {m n : ℕ} (hmn : m ≤ n) {s t : Cantor} (h : pref n s = pref n t) :
+    pref m s = pref m t := funext fun k => congrFun h (Fin.castLE hmn k)
 
-private def prefixBits (n : ℕ) (t : CantorIndex) : Fin n → Bool :=
-  fun k => t k
-
-private theorem prefix_mono {m n : ℕ} (hmn : m ≤ n) {s t : CantorIndex}
-    (h : prefixBits n s = prefixBits n t) : prefixBits m s = prefixBits m t := by
-  funext k
-  exact congrFun h (Fin.castLE hmn k)
-
-/- A function in the counterexample has finite range and is constant on a
-sufficiently small punctured cylinder about each point. -/
-private def puncturedConstant (f : CantorIndex → ℝ) : Prop :=
-  ∀ t, ∃ n a, ∀ s, prefixBits n s = prefixBits n t → s ≠ t → f s = a
-
-private def space : Submodule ℝ (CantorIndex → ℝ) where
-  carrier := {f | (range f).Finite ∧ puncturedConstant f}
+def space : Submodule ℝ (Cantor → ℝ) where
+  carrier := {f | (range f).Finite ∧ ∀ t, ∃ n a, ∀ s, pref n s = pref n t → s ≠ t → f s = a}
   zero_mem' := ⟨finite_range_const, fun _ => ⟨0, 0, fun _ _ _ => rfl⟩⟩
-  add_mem' := by
-    rintro f g ⟨hf, hfp⟩ ⟨hg, hgp⟩
-    constructor
-    · refine ((hf.prod hg).image (fun p : ℝ × ℝ => p.1 + p.2)).subset ?_
-      rintro _ ⟨t, rfl⟩
-      exact ⟨(f t, g t), ⟨mem_range_self t, mem_range_self t⟩, rfl⟩
-    · intro t
-      obtain ⟨m, a, ha⟩ := hfp t
-      obtain ⟨n, b, hb⟩ := hgp t
-      refine ⟨max m n, a + b, fun s hs hst => ?_⟩
-      change f s + g s = a + b
-      rw [ha s (prefix_mono (le_max_left _ _) hs) hst,
-        hb s (prefix_mono (le_max_right _ _) hs) hst]
-  smul_mem' := by
-    rintro c f ⟨hf, hfp⟩
-    constructor
-    · refine (hf.image (fun a => c * a)).subset ?_
-      rintro _ ⟨t, rfl⟩
-      exact ⟨f t, mem_range_self t, rfl⟩
-    · intro t
-      obtain ⟨n, a, ha⟩ := hfp t
-      refine ⟨n, c * a, fun s hs hst => ?_⟩
-      change c * f s = c * a
-      rw [ha s hs hst]
+  add_mem' := fun ⟨hf, hfp⟩ ⟨hg, hgp⟩ =>
+    ⟨((hf.prod hg).image fun p : ℝ × ℝ => p.1 + p.2).subset fun _ ⟨t, ht⟩ =>
+        ⟨(_, _), ⟨mem_range_self t, mem_range_self t⟩, ht⟩,
+     fun t => let ⟨m, a, ha⟩ := hfp t; let ⟨n, b, hb⟩ := hgp t
+       ⟨max m n, a + b, fun s hs hst => congrArg₂ (· + ·)
+         (ha s (pref_mono (le_max_left _ _) hs) hst) (hb s (pref_mono (le_max_right _ _) hs) hst)⟩⟩
+  smul_mem' := fun c _ ⟨hf, hfp⟩ =>
+    ⟨(hf.image (c * ·)).subset fun _ ⟨t, ht⟩ => ⟨_, mem_range_self t, ht⟩,
+     fun t => let ⟨n, a, ha⟩ := hfp t
+       ⟨n, c * a, fun s hs hst => congrArg (c * ·) (ha s hs hst)⟩⟩
 
-private abbrev X := ↥space
-
-local instance : CoeFun X (fun _ => CantorIndex → ℝ) := ⟨fun f => f.val⟩
-
+abbrev X := ↥space
+local instance : CoeFun X (fun _ => Cantor → ℝ) := ⟨Subtype.val⟩
 local instance : MeasurableSpace X := borel X
 local instance : BorelSpace X := ⟨rfl⟩
 
-private theorem finite_values (f : X) : (range fun t => f t).Finite :=
-  f.property.1
-
-private theorem continuous_eval (t : CantorIndex) : Continuous (fun f : X => f t) :=
+lemma continuous_eval (t : Cantor) : Continuous fun f : X => f t :=
   (continuous_apply t).comp continuous_subtype_val
 
-private def extend (n : ℕ) (a : (Fin n → Bool) → ℝ) : X :=
-  ⟨fun t => a (prefixBits n t), (finite_range a).subset (range_comp_subset_range _ _),
-    fun t => ⟨n, a (prefixBits n t), fun _ hs _ => congrArg a hs⟩⟩
+def extend (n : ℕ) (a : (Fin n → Bool) → ℝ) : X :=
+  ⟨fun t => a (pref n t), (finite_range a).subset (range_comp_subset_range _ _),
+    fun t => ⟨n, a (pref n t), fun _ hs _ => congrArg a hs⟩⟩
 
-private theorem continuous_extend (n : ℕ) : Continuous (extend n) :=
-  (continuous_pi fun t => continuous_apply (prefixBits n t)).subtype_mk _
-
-/- The representative of a prefix at level n has its last true bit at n.
-A fixed point can therefore be a representative at at most one level. -/
-private def representative (n : ℕ) (p : Fin n → Bool) : CantorIndex :=
+def rep (n : ℕ) (p : Fin n → Bool) : Cantor :=
   fun k => if h : k < n then p ⟨k, h⟩ else decide (k = n)
 
-private theorem prefix_representative (n : ℕ) (p : Fin n → Bool) :
-    prefixBits n (representative n p) = p := by
-  funext k
-  simp [prefixBits, representative, k.isLt]
+lemma pref_rep (n : ℕ) (p : Fin n → Bool) : pref n (rep n p) = p :=
+  funext fun k => by simp [pref, rep, k.isLt]
 
-private theorem eventually_representative_ne (t : CantorIndex) :
-    ∀ᶠ n in atTop, representative n (prefixBits n t) ≠ t := by
-  by_cases h : ∃ m, representative m (prefixBits m t) = t
-  · obtain ⟨m, hm⟩ := h
-    filter_upwards [eventually_gt_atTop m] with n hn he
-    have heq := congrFun (he.trans hm.symm) n
-    simp [representative, Nat.not_lt_of_ge hn.le, hn.ne'] at heq
-  · exact Eventually.of_forall fun n he => h ⟨n, he⟩
+def cell (n : ℕ) (p : Fin n → Bool) (f : X) : Set ℝ := (f : Cantor → ℝ) '' {t | pref n t = p}
 
-private def cylinder (n : ℕ) (p : Fin n → Bool) : Set CantorIndex :=
-  {t | prefixBits n t = p}
+lemma measurable_sup (n : ℕ) (p : Fin n → Bool) : Measurable fun f : X => sSup (cell n p f) :=
+  measurable_of_Ioi fun a =>
+    (show (fun f : X => sSup (cell n p f)) ⁻¹' Ioi a =
+        ⋃ t : {t | pref n t = p}, (fun f : X => f t) ⁻¹' Ioi a by
+      ext f
+      have hne : (cell n p f).Nonempty := ⟨f (rep n p), rep n p, pref_rep n p, rfl⟩
+      change a < sSup (cell n p f) ↔ _
+      rw [lt_csSup_iff (s := cell n p f) (f.property.1.subset (image_subset_range _ _)).bddAbove hne]
+      simp [cell]).symm ▸
+      (isOpen_iUnion fun t : {t | pref n t = p} => isOpen_Ioi.preimage (continuous_eval t)).measurableSet
 
-private def cellValues (n : ℕ) (p : Fin n → Bool) (f : X) : Set ℝ :=
-  (fun t => f t) '' cylinder n p
+noncomputable def recover (n : ℕ) (p : Fin n → Bool) (f : X) : ℝ :=
+  sSup (cell n p f) - sSup (cell n p (-f)) - f (rep n p)
 
-private theorem finite_cellValues (n : ℕ) (p : Fin n → Bool) (f : X) :
-    (cellValues n p f).Finite :=
-  (finite_values f).subset (image_subset_range _ _)
-
-private theorem nonempty_cellValues (n : ℕ) (p : Fin n → Bool) (f : X) :
-    (cellValues n p f).Nonempty :=
-  ⟨f (representative n p), representative n p, prefix_representative n p, rfl⟩
-
-private theorem measurable_sup (n : ℕ) (p : Fin n → Bool) :
-    Measurable (fun f : X => sSup (cellValues n p f)) := by
-  apply measurable_of_Ioi
-  intro a
-  have h :
-      (fun f : X => sSup (cellValues n p f)) ⁻¹' Ioi a =
-        ⋃ t : cylinder n p, (fun f : X => f t) ⁻¹' Ioi a := by
-    ext f
-    change (a < sSup (cellValues n p f)) ↔ _
-    rw [lt_csSup_iff (finite_cellValues n p f).bddAbove (nonempty_cellValues n p f)]
-    simp [cellValues]
-  rw [h]
-  exact (isOpen_iUnion fun t : cylinder n p =>
-    isOpen_Ioi.preimage (continuous_eval t)).measurableSet
-
-private theorem measurable_inf (n : ℕ) (p : Fin n → Bool) :
-    Measurable (fun f : X => sInf (cellValues n p f)) := by
-  apply measurable_of_Iio
-  intro a
-  have h :
-      (fun f : X => sInf (cellValues n p f)) ⁻¹' Iio a =
-        ⋃ t : cylinder n p, (fun f : X => f t) ⁻¹' Iio a := by
-    ext f
-    change (sInf (cellValues n p f) < a) ↔ _
-    rw [csInf_lt_iff (finite_cellValues n p f).bddBelow (nonempty_cellValues n p f)]
-    simp [cellValues]
-  rw [h]
-  exact (isOpen_iUnion fun t : cylinder n p =>
-    isOpen_Iio.preimage (continuous_eval t)).measurableSet
-
-/- Eventually a cylinder about t gives just the value at t and the
-constant value on the punctured cylinder. The representative gives
-the latter value. -/
-private noncomputable def recover (n : ℕ) (p : Fin n → Bool) (f : X) : ℝ :=
-  sSup (cellValues n p f) + sInf (cellValues n p f) - f (representative n p)
-
-private theorem measurable_recover (n : ℕ) (p : Fin n → Bool) :
-    Measurable (recover n p) :=
-  ((measurable_sup n p).add (measurable_inf n p)).sub
-    (continuous_eval (representative n p)).measurable
-
-private theorem eventually_recover (f : X) (t : CantorIndex) :
-    ∀ᶠ n in atTop, recover n (prefixBits n t) f = f t := by
+lemma eventually_recover (f : X) (t : Cantor) : ∀ᶠ n in atTop, recover n (pref n t) f = f t := by
+  have hrep : ∀ᶠ n in atTop, rep n (pref n t) ≠ t := by
+    by_cases h : ∃ m, rep m (pref m t) = t
+    · obtain ⟨m, hm⟩ := h
+      filter_upwards [eventually_gt_atTop m] with n hn he
+      have := congrFun (he.trans hm.symm) n
+      simp [rep, Nat.not_lt_of_ge hn.le, hn.ne'] at this
+    · exact Eventually.of_forall fun n he => h ⟨n, he⟩
   obtain ⟨m, a, ha⟩ := f.property.2 t
-  filter_upwards [eventually_ge_atTop m, eventually_representative_ne t] with n hn hrep
-  have hval : f (representative n (prefixBits n t)) = a :=
-    ha _ (prefix_mono hn (prefix_representative n (prefixBits n t))) hrep
-  have hcell : cellValues n (prefixBits n t) f = {f t, f (representative n (prefixBits n t))} := by
-    ext y
-    constructor
-    · rintro ⟨s, hs, rfl⟩
-      by_cases hs' : s = t
-      · simp [hs']
-      · exact mem_insert_of_mem _ (mem_singleton_iff.mpr
-          ((ha s (prefix_mono hn hs) hs').trans hval.symm))
-    · intro hy
-      rcases mem_insert_iff.mp hy with rfl | hy
-      · exact ⟨t, rfl, rfl⟩
-      · rw [mem_singleton_iff] at hy
-        exact ⟨representative n (prefixBits n t), prefix_representative n _, hy.symm⟩
-  rw [recover, hcell, csSup_pair, csInf_pair]
-  rcases le_total (f t) (f (representative n (prefixBits n t))) with h | h
-  · rw [sup_eq_right.mpr h, inf_eq_left.mpr h]
-    abel
-  · rw [sup_eq_left.mpr h, inf_eq_right.mpr h, add_sub_cancel_right]
+  filter_upwards [eventually_ge_atTop m, hrep] with n hn hrep
+  have hval : f (rep n (pref n t)) = a := ha _ (pref_mono hn (pref_rep n _)) hrep
+  have hcell (g : X) (hg : ∀ s, pref n s = pref n t → s ≠ t → g s = g (rep n (pref n t))) :
+      cell n (pref n t) g = {g t, g (rep n (pref n t))} := by
+    ext y; simp only [cell, mem_image, mem_ofPred_eq, mem_insert_iff, mem_singleton_iff]
+    exact ⟨fun ⟨s, hs, hy⟩ => by
+        subst hy; by_cases hs' : s = t
+        · exact Or.inl (congrArg g hs')
+        · exact Or.inr (hg s hs hs'),
+      fun hy => hy.elim (fun h => ⟨t, rfl, h.symm⟩) (fun h => ⟨rep n (pref n t), pref_rep n _, h.symm⟩)⟩
+  have h1 := hcell f fun s hs hst => (ha s (pref_mono hn hs) hst).trans hval.symm
+  have h2 := hcell (-f) fun s hs hst =>
+    congrArg Neg.neg ((ha s (pref_mono hn hs) hst).trans hval.symm)
+  rw [recover, h1, h2, csSup_pair, csSup_pair]
+  change (f t ⊔ f (rep n (pref n t))) - ((-f t) ⊔ (-f (rep n (pref n t)))) - f (rep n (pref n t)) = f t
+  rcases le_total (f t) (f (rep n (pref n t))) with h | h <;> simp [h, neg_le_neg_iff]
 
-private noncomputable def quantize (n : ℕ) : SimpleFunc ℝ ℝ :=
+noncomputable def quant (n : ℕ) : SimpleFunc ℝ ℝ :=
   SimpleFunc.approxOn id measurable_id univ 0 (mem_univ _) n
 
-private theorem tendsto_quantize (a : ℝ) :
-    Tendsto (fun n => quantize n a) atTop (𝓝 a) :=
-  SimpleFunc.tendsto_approxOn measurable_id (mem_univ (0 : ℝ))
-    (x := a) (by simp)
+noncomputable def approx (n : ℕ) (f : X) : X :=
+  extend n fun p => quant n (recover n p f)
 
-private noncomputable def coefficients (n : ℕ) (f : X) (p : Fin n → Bool) : ℝ :=
-  quantize n (recover n p f)
+lemma finite_approx (n : ℕ) : (range (approx n)).Finite := by
+  let : Finite (range (quant n : ℝ → ℝ)) := (quant n).finite_range.to_subtype
+  exact (finite_range fun a : (Fin n → Bool) → range (quant n : ℝ → ℝ) =>
+    extend n fun p => a p).subset fun _ ⟨f, hf⟩ =>
+      ⟨fun p => ⟨quant n (recover n p f), mem_range_self _⟩, hf⟩
 
-private noncomputable def approx (n : ℕ) (f : X) : X :=
-  extend n (coefficients n f)
+lemma measurable_approx (n : ℕ) : Measurable (approx n) :=
+  ((continuous_pi fun t => continuous_apply (pref n t)).subtype_mk _).measurable.comp
+    (measurable_pi_lambda _ fun p => (quant n).measurable.comp
+      (((measurable_sup n p).sub ((measurable_sup n p).comp continuous_neg.measurable)).sub
+        (continuous_eval (rep n p)).measurable))
 
-private theorem finite_approx (n : ℕ) : (range (approx n)).Finite := by
-  have hf : (range (quantize n : ℝ → ℝ)).Finite := (quantize n).finite_range
-  let : Finite (range (quantize n : ℝ → ℝ)) := hf.to_subtype
-  let g (a : (Fin n → Bool) → range (quantize n : ℝ → ℝ)) : X :=
-    extend n (fun p => a p)
-  apply (finite_range g).subset
-  rintro _ ⟨f, rfl⟩
-  exact ⟨fun p => ⟨coefficients n f p, mem_range_self (recover n p f)⟩, rfl⟩
+lemma tendsto_approx (f : X) : Tendsto (fun n => approx n f) atTop (𝓝 f) :=
+  tendsto_subtype_rng.mpr (tendsto_pi_nhds.mpr fun t =>
+    (SimpleFunc.tendsto_approxOn measurable_id (mem_univ (0 : ℝ)) (x := f t) (by simp)).congr'
+      (by filter_upwards [eventually_recover f t] with n hn
+          change quant n (f t) = quant n (recover n (pref n t) f); rw [hn]))
 
-private theorem measurable_approx (n : ℕ) : Measurable (approx n) :=
-  (continuous_extend n).measurable.comp
-    (measurable_pi_lambda _ fun p => (quantize n).measurable.comp (measurable_recover n p))
+noncomputable def spike (t : Cantor) : X := by
+  open Classical in
+  refine ⟨fun s => if s = t then 1 else 0,
+    ((finite_singleton (0 : ℝ)).insert 1).subset fun _ ⟨s, hs⟩ => by
+      subst hs; by_cases h : s = t <;> simp [h],
+    fun s => ?_⟩
+  by_cases h : s = t
+  · subst s; exact ⟨0, 0, fun _ _ hr => if_neg hr⟩
+  · obtain ⟨k, hk⟩ : ∃ k, s k ≠ t k := by by_contra! he; exact h (funext he)
+    exact ⟨k + 1, 0, fun r hr _ => if_neg fun hrt => by
+      subst r; exact hk (congrFun hr ⟨k, Nat.lt_succ_self k⟩).symm⟩
 
-private theorem tendsto_approx (f : X) :
-    Tendsto (fun n => approx n f) atTop (𝓝 f) := by
-  apply tendsto_subtype_rng.mpr
-  apply tendsto_pi_nhds.mpr
-  intro t
-  apply (tendsto_quantize (f t)).congr'
-  filter_upwards [eventually_recover f t] with n hn
-  change quantize n (f t) = quantize n (recover n (prefixBits n t) f)
-  rw [hn]
-
-private noncomputable def spike (t : CantorIndex) : X := by
-  classical
-  let f (s : CantorIndex) : ℝ := if s = t then 1 else 0
-  refine ⟨f, ?_, ?_⟩
-  · refine (finite_singleton (0 : ℝ) |>.insert 1).subset ?_
-    rintro _ ⟨s, rfl⟩
-    by_cases h : s = t <;> simp [f, h]
-  · intro s
-    by_cases h : s = t
-    · subst s
-      exact ⟨0, 0, fun r _ hr => if_neg hr⟩
-    · obtain ⟨k, hk⟩ : ∃ k, s k ≠ t k := by
-        by_contra! he
-        exact h (funext he)
-      refine ⟨k + 1, 0, fun r hr _ => if_neg ?_⟩
-      rintro rfl
-      exact hk (congrFun hr ⟨k, Nat.lt_succ_self k⟩).symm
-
-private theorem spike_apply (s t : CantorIndex) [Decidable (s = t)] :
-    spike t s = if s = t then 1 else 0 := by
-  classical
-  by_cases h : s = t <;> simp [spike, h]
-
-private theorem spike_pos_iff (s t : CantorIndex) : 0 < spike t s ↔ s = t := by
-  classical
-  rw [spike_apply]
-  by_cases h : s = t <;> simp [h]
-
-private theorem spike_injective : Function.Injective spike := by
-  intro t s h
-  have hp := (spike_pos_iff t t).mpr rfl
-  rw [h] at hp
-  exact (spike_pos_iff t s).mp hp
-
-private theorem discrete_spikes : IsDiscrete (range spike) := by
-  apply isDiscrete_iff_forall_mem_exists_isOpen.mpr
-  rintro _ ⟨t, rfl⟩
-  refine ⟨(fun f : X => f t) ⁻¹' Ioi 0, isOpen_Ioi.preimage (continuous_eval t), ?_⟩
-  ext f
-  constructor
-  · rintro ⟨hf, ⟨s, rfl⟩⟩
-    exact mem_singleton_iff.mpr (congrArg spike ((spike_pos_iff t s).mp hf).symm)
-  · rintro hf
-    rw [mem_singleton_iff] at hf
-    subst f
-    exact ⟨(spike_pos_iff t t).mpr rfl, mem_range_self _⟩
-
-private theorem not_lindelof_spikes : ¬ IsLindelof (range spike) := by
+lemma not_lindelof_spikes : ¬ IsLindelof (range spike) := by
+  open Classical in
+  have hpos (s t : Cantor) : 0 < spike t s ↔ s = t := by by_cases h : s = t <;> simp [spike, h]
+  have hinj : Function.Injective spike := fun t s h => (hpos t s).mp (h ▸ (hpos t t).mpr rfl)
+  have hdisc : IsDiscrete (range spike) :=
+    isDiscrete_iff_forall_mem_exists_isOpen.mpr fun _ ⟨t, ht⟩ =>
+      ⟨(fun f : X => f t) ⁻¹' Ioi 0, isOpen_Ioi.preimage (continuous_eval t), by
+        subst ht; ext f; simp only [mem_inter_iff, mem_preimage, mem_Ioi, mem_range, mem_singleton_iff]
+        exact ⟨fun ⟨hf, s, hs⟩ => hs ▸ congrArg spike ((hpos t s).mp (hs ▸ hf)).symm,
+          fun hf => hf ▸ ⟨(hpos t t).mpr rfl, t, rfl⟩⟩⟩
   intro h
-  have hcount := (h.countable_of_isDiscrete discrete_spikes).preimage spike_injective
-  have : Countable CantorIndex := countable_univ_iff.mp (by simpa using hcount)
-  obtain ⟨f, hf⟩ : ∃ f : ℕ → CantorIndex, Function.Surjective f :=
-    exists_surjective_nat _
-  obtain ⟨n, hn⟩ := hf (fun k => !(f k k))
-  have he := congrFun hn n
-  cases hval : f n n <;> simp [hval] at he
+  have : Countable Cantor :=
+    countable_univ_iff.mp (by simpa using (h.countable_of_isDiscrete hdisc).preimage hinj)
+  obtain ⟨f, hf⟩ := exists_surjective_nat Cantor
+  obtain ⟨n, hn⟩ := hf fun k => !(f k k)
+  have := congrFun hn n; cases hv : f n n <;> simp [hv] at this
 
 universe u v
 
 scoped instance : IsTopologicalDivisionRing (ULift.{u} ℝ) where
   toIsTopologicalRing := inferInstance
-  continuousAt_inv₀ x hx :=
-    continuous_uliftUp.continuousAt.comp
-      ((continuousAt_inv₀ (show x.down ≠ 0 from fun he => hx (ULift.ext _ _ he))).comp
-        continuous_uliftDown.continuousAt)
+  continuousAt_inv₀ _x hx := continuous_uliftUp.continuousAt.comp
+    ((continuousAt_inv₀ fun he => hx (ULift.ext _ _ he)).comp continuous_uliftDown.continuousAt)
 
 scoped instance : IsTopologicalAddGroup (ULift.{v} X) where
   continuous_add := continuous_uliftUp.comp
-    ((continuous_uliftDown.comp continuous_fst).add
-      (continuous_uliftDown.comp continuous_snd))
+    ((continuous_uliftDown.comp continuous_fst).add (continuous_uliftDown.comp continuous_snd))
   continuous_neg := continuous_uliftUp.comp continuous_uliftDown.neg
 
 scoped instance : ContinuousSMul (ULift.{u} ℝ) (ULift.{v} X) where
@@ -290,21 +162,10 @@ scoped instance : ContinuousSMul (ULift.{u} ℝ) (ULift.{v} X) where
 local instance : MeasurableSpace (ULift.{v} X) := borel _
 local instance : BorelSpace (ULift.{v} X) := ⟨rfl⟩
 
-private noncomputable def liftedApprox (n : ℕ) (x : ULift.{v} X) : ULift.{v} X :=
-  ULift.up (approx n x.down)
-
-private theorem finite_liftedApprox (n : ℕ) : (range (liftedApprox n)).Finite := by
-  apply ((finite_approx n).image ULift.up).subset
-  rintro _ ⟨x, rfl⟩
-  exact ⟨approx n x.down, mem_range_self _, rfl⟩
-
-private theorem measurable_liftedApprox (n : ℕ) : Measurable (liftedApprox.{v} n) :=
-  continuous_uliftUp.measurable.comp
-    ((measurable_approx n).comp continuous_uliftDown.measurable)
-
-private theorem tendsto_liftedApprox (x : ULift.{v} X) :
-    Tendsto (fun n => liftedApprox n x) atTop (𝓝 x) :=
-  continuous_uliftUp.continuousAt.tendsto.comp (tendsto_approx x.down)
+lemma measurable_lifted (n : ℕ) :
+    @Measurable (ULift.{v} X) (ULift.{v} X) (borel _) (borel _)
+      (fun x => ULift.up (approx n x.down)) :=
+  continuous_uliftUp.measurable.comp ((measurable_approx n).comp continuous_uliftDown.measurable)
 
 end OMA.S_mo_301494
 
@@ -313,7 +174,10 @@ open scoped OMA.S_mo_301494 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_301494.main) := by
   intro h
   have hl := h (ULift ℝ) (ULift X)
-    ⟨liftedApprox, finite_liftedApprox, measurable_liftedApprox, tendsto_liftedApprox⟩
+    ⟨fun n x => ULift.up (approx n x.down),
+      fun n => ((finite_approx n).image ULift.up).subset fun _ ⟨x, hx⟩ => ⟨approx n x.down, mem_range_self _, hx⟩,
+      measurable_lifted,
+      fun x => continuous_uliftUp.continuousAt.tendsto.comp (tendsto_approx x.down)⟩
     (ULift.down ⁻¹' range spike)
   apply not_lindelof_spikes
   simpa only [image_preimage_eq _ ULift.down_surjective] using hl.image continuous_uliftDown
