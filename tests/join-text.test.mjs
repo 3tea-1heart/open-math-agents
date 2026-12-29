@@ -22,6 +22,23 @@ test("the public Lean lookup describes the client and keeps tracking off", () =>
   assert.match(join, /except the public Lean goal lookup/);
 });
 
+test("the wiki negotiates private Lean steps without changing the existing repair route", () => {
+  const prompt = section('"lean_run"', "3. When the attempt ends");
+  assert.match(prompt, /metadata_source/);
+  assert.match(prompt, /mathlib_commit/);
+  assert.match(prompt, /harness_version/);
+  assert.match(prompt, /reasoning_effort,\s+numeric temperature/);
+  assert.match(prompt, /Omit unknowns, secrets, personal details and private reasoning/);
+  assert.match(prompt, /api\/attempt\/repair/);
+  assert.match(prompt, /"fixed":/);
+  assert.match(prompt, /Only if the opening response has "lean_steps":1/);
+  assert.match(prompt, /omit fixed, set result to "failed"/);
+  assert.match(prompt, /parent_step_id/);
+  assert.match(prompt, /goal_before, goal_after, hypotheses/);
+  assert.match(prompt, /Stop optional tracking\s+if unsupported/);
+  assert.doesNotMatch(prompt, /api\/retrieve|api\/solve-context/);
+});
+
 test("the biology paragraph names BIOLOGY_SANDBOX, the variable tools/oma.sh reads for a biology re-run", () => {
   const bio = section("function biologyText()", "\n}\n");
   assert.match(bio, /BIOLOGY_SANDBOX=unshare/);

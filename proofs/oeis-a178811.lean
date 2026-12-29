@@ -26,13 +26,35 @@ private lemma a178811_bits (p : ℕ) (a : ZMod p) (bs : List Bool) (e : ℕ) :
         a ^ (bs.foldl (fun k b => if b then k + k + 1 else k + k) (e + e + 1))
       simpa only [pow_add, pow_one] using ih (e + e + 1)
 
-private lemma a178811_pow (p : ℕ) (a : ZMod p) (bs : List Bool) (e : ℕ) (r : ZMod p)
-    (he : bs.foldl (fun k b => if b then k + k + 1 else k + k) 0 = e := by decide +kernel)
-    (hr : bs.foldl (fun z b => if b then z * z * a else z * z) 1 = r := by decide +kernel) :
-    a ^ e = r := by
-  have h := a178811_bits p a bs 0
-  rw [pow_zero, he, hr] at h
+-- Generate the big-endian bit list once from the exponent. Each application
+-- checks both that it represents this exponent and the resulting residue.
+private def expBits (e : ℕ) : List Bool :=
+  (List.range (e.log2 + 1)).reverse.map e.testBit
+
+private def expValue (e : ℕ) : ℕ :=
+  (expBits e).foldl (fun k b => if b then k+k+1 else k+k) 0
+
+private def expResult {p : ℕ} (a : ZMod p) (e : ℕ) : ZMod p :=
+  (expBits e).foldl (fun z b => if b then z*z*a else z*z) 1
+
+private lemma a178811_eval {p : ℕ} (a : ZMod p) {e : ℕ} (he : expValue e = e) :
+    a ^ e = expResult a e := by
+  have h := a178811_bits p a (expBits e) 0
+  rw [pow_zero] at h
+  change expResult a e = a ^ expValue e at h
+  rw [he] at h
   exact h.symm
+
+private lemma a178811_eq {p : ℕ} {a : ZMod p}
+    (h : expValue (p-1) = p-1 ∧ expResult a (p-1) = 1) : a ^ (p-1) = 1 :=
+  (a178811_eval a h.1).trans h.2
+
+private lemma a178811_ne {p q u v : ℕ} {a : ZMod p} (hq : q.Prime) (hu : u.Prime)
+    (hd : q ∣ u^v)
+    (h : expValue ((p-1)/u) = (p-1)/u ∧ expResult a ((p-1)/u) ≠ 1) :
+    a ^ ((p-1)/q) ≠ 1 := by
+  rw [Nat.prime_eq_prime_of_dvd_pow hq hu hd, a178811_eval a h.1]
+  exact h.2
 
 private lemma a178811_p2 : Nat.Prime 2 := by norm_num
 
@@ -50,20 +72,14 @@ private lemma a178811_p17 : Nat.Prime 17 := by norm_num
 
 private lemma a178811_p1361 : Nat.Prime 1361 := by
   apply lucas_primality 1361 (3 : ZMod 1361)
-  · exact a178811_pow 1361 3 [true, false, true, false, true, false, true, false, false, false, false] (1361 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (1361 : ℕ) - 1 = 2 ^ 4 * (5 ^ 1 * (17 ^ 1)) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 1361 3 [true, false, true, false, true, false, true, false, false, false] ((1361 - 1) / 2) 1360]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p5 hd
-      rw [a178811_pow 1361 3 [true, false, false, false, true, false, false, false, false] ((1361 - 1) / 5) 211]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p17 hd
-      rw [a178811_pow 1361 3 [true, false, true, false, false, false, false] ((1361 - 1) / 17) 260]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p5 hd; decide +kernel
+    · apply a178811_ne hq a178811_p17 hd; decide +kernel
 
 private lemma a178811_p617 : Nat.Prime 617 := by norm_num
 
@@ -71,37 +87,25 @@ private lemma a178811_p661 : Nat.Prime 661 := by norm_num
 
 private lemma a178811_p7933 : Nat.Prime 7933 := by
   apply lucas_primality 7933 (2 : ZMod 7933)
-  · exact a178811_pow 7933 2 [true, true, true, true, false, true, true, true, true, true, true, false, false] (7933 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (7933 : ℕ) - 1 = 2 ^ 2 * (3 ^ 1 * (661 ^ 1)) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 7933 2 [true, true, true, true, false, true, true, true, true, true, true, false] ((7933 - 1) / 2) 7932]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3 hd
-      rw [a178811_pow 7933 2 [true, false, true, false, false, true, false, true, false, true, false, false] ((7933 - 1) / 3) 5927]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p661 hd
-      rw [a178811_pow 7933 2 [true, true, false, false] ((7933 - 1) / 661) 4096]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3 hd; decide +kernel
+    · apply a178811_ne hq a178811_p661 hd; decide +kernel
 
 private lemma a178811_p39157289 : Nat.Prime 39157289 := by
   apply lucas_primality 39157289 (3 : ZMod 39157289)
-  · exact a178811_pow 39157289 3 [true, false, false, true, false, true, false, true, false, true, false, true, true, true, true, true, true, false, false, false, true, false, true, false, false, false] (39157289 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (39157289 : ℕ) - 1 = 2 ^ 3 * (617 ^ 1 * (7933 ^ 1)) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 39157289 3 [true, false, false, true, false, true, false, true, false, true, false, true, true, true, true, true, true, false, false, false, true, false, true, false, false] ((39157289 - 1) / 2) 39157288]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p617 hd
-      rw [a178811_pow 39157289 3 [true, true, true, true, false, true, true, true, true, true, true, false, true, false, false, false] ((39157289 - 1) / 617) 32849200]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p7933 hd
-      rw [a178811_pow 39157289 3 [true, false, false, true, true, false, true, false, false, true, false, false, false] ((39157289 - 1) / 7933) 24440956]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p617 hd; decide +kernel
+    · apply a178811_ne hq a178811_p7933 hd; decide +kernel
 
 private lemma a178811_p59 : Nat.Prime 59 := by norm_num
 
@@ -109,49 +113,29 @@ private lemma a178811_p727 : Nat.Prime 727 := by norm_num
 
 private lemma a178811_p33027611 : Nat.Prime 33027611 := by
   apply lucas_primality 33027611 (2 : ZMod 33027611)
-  · exact a178811_pow 33027611 2 [true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, false, false, false, false, true, true, false, true, false] (33027611 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (33027611 : ℕ) - 1 = 2 ^ 1 * (5 ^ 1 * (7 ^ 1 * (11 ^ 1 * (59 ^ 1 * (727 ^ 1))))) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd | hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 33027611 2 [true, true, true, true, true, false, true, true, true, true, true, true, true, false, true, true, false, false, false, false, true, true, false, true] ((33027611 - 1) / 2) 33027610]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p5 hd
-      rw [a178811_pow 33027611 2 [true, true, false, false, true, false, false, true, true, false, false, true, false, true, false, true, true, false, true, false, false, true, false] ((33027611 - 1) / 5) 18234717]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p7 hd
-      rw [a178811_pow 33027611 2 [true, false, false, false, true, true, true, true, true, true, true, true, true, true, false, true, false, false, true, false, true, true, false] ((33027611 - 1) / 7) 11040270]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p11 hd
-      rw [a178811_pow 33027611 2 [true, false, true, true, false, true, true, true, false, true, false, false, false, false, true, false, false, false, true, true, true, false] ((33027611 - 1) / 11) 6520641]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p59 hd
-      rw [a178811_pow 33027611 2 [true, false, false, false, true, false, false, false, true, false, true, false, true, false, true, false, true, true, true, false] ((33027611 - 1) / 59) 23149290]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p727 hd
-      rw [a178811_pow 33027611 2 [true, false, true, true, false, false, false, true, false, true, true, true, false, true, true, false] ((33027611 - 1) / 727) 13325602]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p5 hd; decide +kernel
+    · apply a178811_ne hq a178811_p7 hd; decide +kernel
+    · apply a178811_ne hq a178811_p11 hd; decide +kernel
+    · apply a178811_ne hq a178811_p59 hd; decide +kernel
+    · apply a178811_ne hq a178811_p727 hd; decide +kernel
 
 private lemma a178811_p13475265289 : Nat.Prime 13475265289 := by
   apply lucas_primality 13475265289 (7 : ZMod 13475265289)
-  · exact a178811_pow 13475265289 7 [true, true, false, false, true, false, false, false, true, true, false, false, true, true, false, false, false, false, false, false, true, true, true, false, true, true, false, false, false, false, true, false, false, false] (13475265289 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (13475265289 : ℕ) - 1 = 2 ^ 3 * (3 ^ 1 * (17 ^ 1 * (33027611 ^ 1))) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 13475265289 7 [true, true, false, false, true, false, false, false, true, true, false, false, true, true, false, false, false, false, false, false, true, true, true, false, true, true, false, false, false, false, true, false, false] ((13475265289 - 1) / 2) 13475265288]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3 hd
-      rw [a178811_pow 13475265289 7 [true, false, false, false, false, true, false, true, true, true, false, true, true, true, false, true, false, true, false, true, true, true, true, true, false, false, true, false, true, true, false, false, false] ((13475265289 - 1) / 3) 3653733429]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p17 hd
-      rw [a178811_pow 13475265289 7 [true, false, true, true, true, true, false, false, true, true, true, true, true, true, false, false, false, true, false, false, true, false, true, false, false, false, true, false, false, false] ((13475265289 - 1) / 17) 93570325]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p33027611 hd
-      rw [a178811_pow 13475265289 7 [true, true, false, false, true, true, false, false, false] ((13475265289 - 1) / 33027611) 12382842573]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3 hd; decide +kernel
+    · apply a178811_ne hq a178811_p17 hd; decide +kernel
+    · apply a178811_ne hq a178811_p33027611 hd; decide +kernel
 
 private lemma a178811_p599 : Nat.Prime 599 := by norm_num
 
@@ -159,73 +143,43 @@ private lemma a178811_p467 : Nat.Prime 467 := by norm_num
 
 private lemma a178811_p39229 : Nat.Prime 39229 := by
   apply lucas_primality 39229 (2 : ZMod 39229)
-  · exact a178811_pow 39229 2 [true, false, false, true, true, false, false, true, false, false, true, true, true, true, false, false] (39229 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (39229 : ℕ) - 1 = 2 ^ 2 * (3 ^ 1 * (7 ^ 1 * (467 ^ 1))) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 39229 2 [true, false, false, true, true, false, false, true, false, false, true, true, true, true, false] ((39229 - 1) / 2) 39228]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3 hd
-      rw [a178811_pow 39229 2 [true, true, false, false, true, true, false, false, false, true, false, true, false, false] ((39229 - 1) / 3) 32603]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p7 hd
-      rw [a178811_pow 39229 2 [true, false, true, false, true, true, true, true, false, false, true, false, false] ((39229 - 1) / 7) 12656]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p467 hd
-      rw [a178811_pow 39229 2 [true, false, true, false, true, false, false] ((39229 - 1) / 467) 21646]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3 hd; decide +kernel
+    · apply a178811_ne hq a178811_p7 hd; decide +kernel
+    · apply a178811_ne hq a178811_p467 hd; decide +kernel
 
 private lemma a178811_p640688029 : Nat.Prime 640688029 := by
   apply lucas_primality 640688029 (2 : ZMod 640688029)
-  · exact a178811_pow 640688029 2 [true, false, false, true, true, false, false, false, true, true, false, false, false, false, false, false, false, true, true, true, true, true, true, false, false, true, true, true, false, false] (640688029 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (640688029 : ℕ) - 1 = 2 ^ 2 * (3 ^ 1 * (1361 ^ 1 * (39229 ^ 1))) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 640688029 2 [true, false, false, true, true, false, false, false, true, true, false, false, false, false, false, false, false, true, true, true, true, true, true, false, false, true, true, true, false] ((640688029 - 1) / 2) 640688028]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3 hd
-      rw [a178811_pow 640688029 2 [true, true, false, false, true, false, true, true, true, false, true, false, true, false, true, true, false, true, false, true, false, false, true, true, false, true, false, false] ((640688029 - 1) / 3) 272125252]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p1361 hd
-      rw [a178811_pow 640688029 2 [true, true, true, false, false, true, false, true, true, true, false, true, true, false, true, true, true, false, false] ((640688029 - 1) / 1361) 487404920]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p39229 hd
-      rw [a178811_pow 640688029 2 [true, true, true, true, true, true, true, true, false, false, true, true, false, false] ((640688029 - 1) / 39229) 467459955]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3 hd; decide +kernel
+    · apply a178811_ne hq a178811_p1361 hd; decide +kernel
+    · apply a178811_ne hq a178811_p39229 hd; decide +kernel
 
 set_option maxHeartbeats 4000000 in
 private lemma a178811_p43842128059343041 : Nat.Prime 43842128059343041 := by
   apply lucas_primality 43842128059343041 (19 : ZMod 43842128059343041)
-  · exact a178811_pow 43842128059343041 19 [true, false, false, true, true, false, true, true, true, true, false, false, false, false, true, false, false, false, true, false, true, true, true, false, true, true, true, false, false, true, false, true, false, false, true, false, true, true, false, false, true, false, true, false, false, false, false, false, true, true, false, false, false, false, false, false] (43842128059343041 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (43842128059343041 : ℕ) - 1 = 2 ^ 6 * (3 ^ 1 * (5 ^ 1 * (7 ^ 1 * (17 ^ 1 * (599 ^ 1 * (640688029 ^ 1)))))) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd | hd | hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 43842128059343041 19 [true, false, false, true, true, false, true, true, true, true, false, false, false, false, true, false, false, false, true, false, true, true, true, false, true, true, true, false, false, true, false, true, false, false, true, false, true, true, false, false, true, false, true, false, false, false, false, false, true, true, false, false, false, false, false] ((43842128059343041 - 1) / 2) 43842128059343040]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3 hd
-      rw [a178811_pow 43842128059343041 19 [true, true, false, false, true, true, true, true, true, false, true, false, true, true, false, true, true, false, false, true, false, false, true, true, true, true, false, true, true, true, false, false, false, false, true, true, true, false, true, true, true, false, false, false, false, false, false, true, false, false, false, false, false, false] ((43842128059343041 - 1) / 3) 18897294411848752]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p5 hd
-      rw [a178811_pow 43842128059343041 19 [true, true, true, true, true, false, false, true, false, false, true, true, false, true, true, false, true, false, true, true, false, false, false, true, false, true, true, false, true, true, true, false, true, false, true, false, true, true, false, true, true, true, false, false, true, true, true, false, false, false, false, false, false] ((43842128059343041 - 1) / 5) 16991452488127300]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p7 hd
-      rw [a178811_pow 43842128059343041 19 [true, false, true, true, false, false, true, false, false, false, false, false, false, false, true, false, false, true, true, true, true, true, true, false, true, false, true, true, true, true, false, false, true, true, false, false, false, true, false, true, false, true, false, false, true, false, true, false, false, false, false, false, false] ((43842128059343041 - 1) / 7) 17228089665167407]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p17 hd
-      rw [a178811_pow 43842128059343041 19 [true, false, false, true, false, false, true, false, true, false, false, true, true, false, false, false, true, false, true, false, false, true, false, false, true, false, false, true, true, false, true, true, false, true, true, true, false, true, false, true, false, true, false, false, true, true, false, false, false, false, false, false] ((43842128059343041 - 1) / 17) 14887974037155625]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p599 hd
-      rw [a178811_pow 43842128059343041 19 [true, false, false, false, false, true, false, true, false, false, true, false, false, false, true, false, true, true, false, false, false, true, true, false, false, false, true, true, false, true, true, false, true, true, false, true, true, false, true, false, true, false, false, false, false, false, false] ((43842128059343041 - 1) / 599) 34357418811657648]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p640688029 hd
-      rw [a178811_pow 43842128059343041 19 [true, false, false, false, false, false, true, false, true, false, false, false, false, true, false, false, true, true, true, true, true, false, false, false, false, false, false] ((43842128059343041 - 1) / 640688029) 35907393553138401]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3 hd; decide +kernel
+    · apply a178811_ne hq a178811_p5 hd; decide +kernel
+    · apply a178811_ne hq a178811_p7 hd; decide +kernel
+    · apply a178811_ne hq a178811_p17 hd; decide +kernel
+    · apply a178811_ne hq a178811_p599 hd; decide +kernel
+    · apply a178811_ne hq a178811_p640688029 hd; decide +kernel
 
 private lemma a178811_p13 : Nat.Prime 13 := by norm_num
 
@@ -235,26 +189,16 @@ private lemma a178811_p79 : Nat.Prime 79 := by norm_num
 
 private lemma a178811_p33181 : Nat.Prime 33181 := by
   apply lucas_primality 33181 (6 : ZMod 33181)
-  · exact a178811_pow 33181 6 [true, false, false, false, false, false, false, true, true, false, false, true, true, true, false, false] (33181 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (33181 : ℕ) - 1 = 2 ^ 2 * (3 ^ 1 * (5 ^ 1 * (7 ^ 1 * (79 ^ 1)))) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 33181 6 [true, false, false, false, false, false, false, true, true, false, false, true, true, true, false] ((33181 - 1) / 2) 33180]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3 hd
-      rw [a178811_pow 33181 6 [true, false, true, false, true, true, false, false, true, true, false, true, false, false] ((33181 - 1) / 3) 16987]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p5 hd
-      rw [a178811_pow 33181 6 [true, true, false, false, true, true, true, true, false, true, true, false, false] ((33181 - 1) / 5) 26638]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p7 hd
-      rw [a178811_pow 33181 6 [true, false, false, true, false, true, false, false, false, false, true, false, false] ((33181 - 1) / 7) 29554]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p79 hd
-      rw [a178811_pow 33181 6 [true, true, false, true, false, false, true, false, false] ((33181 - 1) / 79) 29744]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3 hd; decide +kernel
+    · apply a178811_ne hq a178811_p5 hd; decide +kernel
+    · apply a178811_ne hq a178811_p7 hd; decide +kernel
+    · apply a178811_ne hq a178811_p79 hd; decide +kernel
 
 private lemma a178811_p251 : Nat.Prime 251 := by norm_num
 
@@ -262,116 +206,74 @@ private lemma a178811_p137 : Nat.Prime 137 := by norm_num
 
 private lemma a178811_p1097 : Nat.Prime 1097 := by
   apply lucas_primality 1097 (3 : ZMod 1097)
-  · exact a178811_pow 1097 3 [true, false, false, false, true, false, false, true, false, false, false] (1097 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (1097 : ℕ) - 1 = 2 ^ 3 * (137 ^ 1) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 1097 3 [true, false, false, false, true, false, false, true, false, false] ((1097 - 1) / 2) 1096]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p137 hd
-      rw [a178811_pow 1097 3 [true, false, false, false] ((1097 - 1) / 137) 1076]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p137 hd; decide +kernel
 
 private lemma a178811_p242305361 : Nat.Prime 242305361 := by
   apply lucas_primality 242305361 (6 : ZMod 242305361)
-  · exact a178811_pow 242305361 6 [true, true, true, false, false, true, true, true, false, false, false, true, false, true, false, false, true, false, false, true, false, true, false, true, false, false, false, false] (242305361 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (242305361 : ℕ) - 1 = 2 ^ 4 * (5 ^ 1 * (11 ^ 1 * (251 ^ 1 * (1097 ^ 1)))) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 242305361 6 [true, true, true, false, false, true, true, true, false, false, false, true, false, true, false, false, true, false, false, true, false, true, false, true, false, false, false] ((242305361 - 1) / 2) 242305360]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p5 hd
-      rw [a178811_pow 242305361 6 [true, false, true, true, true, false, false, false, true, true, false, true, true, true, false, true, false, true, false, false, false, true, false, false, false, false] ((242305361 - 1) / 5) 187217411]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p11 hd
-      rw [a178811_pow 242305361 6 [true, false, true, false, true, false, false, false, false, false, false, false, true, true, true, false, true, true, true, true, true, false, false, false, false] ((242305361 - 1) / 11) 100883735]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p251 hd
-      rw [a178811_pow 242305361 6 [true, true, true, false, true, false, true, true, true, false, true, false, true, true, true, true, false, false, false, false] ((242305361 - 1) / 251) 57195421]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p1097 hd
-      rw [a178811_pow 242305361 6 [true, true, false, true, false, true, true, true, true, false, true, true, false, true, false, false, false, false] ((242305361 - 1) / 1097) 22020278]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p5 hd; decide +kernel
+    · apply a178811_ne hq a178811_p11 hd; decide +kernel
+    · apply a178811_ne hq a178811_p251 hd; decide +kernel
+    · apply a178811_ne hq a178811_p1097 hd; decide +kernel
 
 private lemma a178811_p1453832167 : Nat.Prime 1453832167 := by
   apply lucas_primality 1453832167 (5 : ZMod 1453832167)
-  · exact a178811_pow 1453832167 5 [true, false, true, false, true, true, false, true, false, true, false, false, true, true, true, true, false, true, true, false, true, true, true, true, true, true, false, false, true, true, false] (1453832167 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (1453832167 : ℕ) - 1 = 2 ^ 1 * (3 ^ 1 * (242305361 ^ 1)) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 1453832167 5 [true, false, true, false, true, true, false, true, false, true, false, false, true, true, true, true, false, true, true, false, true, true, true, true, true, true, false, false, true, true] ((1453832167 - 1) / 2) 1453832166]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3 hd
-      rw [a178811_pow 1453832167 5 [true, true, true, false, false, true, true, true, false, false, false, true, false, true, false, false, true, false, false, true, false, true, false, true, false, false, false, true, false] ((1453832167 - 1) / 3) 732325755]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p242305361 hd
-      rw [a178811_pow 1453832167 5 [true, true, false] ((1453832167 - 1) / 242305361) 15625]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3 hd; decide +kernel
+    · apply a178811_ne hq a178811_p242305361 hd; decide +kernel
 
 private lemma a178811_p130844895031 : Nat.Prime 130844895031 := by
   apply lucas_primality 130844895031 (7 : ZMod 130844895031)
-  · exact a178811_pow 130844895031 7 [true, true, true, true, false, false, true, true, true, false, true, true, false, true, true, true, true, false, true, true, false, true, false, true, false, false, true, true, true, false, false, true, true, false, true, true, false] (130844895031 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (130844895031 : ℕ) - 1 = 2 ^ 1 * (3 ^ 2 * (5 ^ 1 * (1453832167 ^ 1))) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 130844895031 7 [true, true, true, true, false, false, true, true, true, false, true, true, false, true, true, true, true, false, true, true, false, true, false, true, false, false, true, true, true, false, false, true, true, false, true, true] ((130844895031 - 1) / 2) 130844895030]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3 hd
-      rw [a178811_pow 130844895031 7 [true, false, true, false, false, false, true, false, false, true, true, true, true, false, true, false, false, true, true, true, true, false, false, false, true, true, false, true, false, false, false, true, false, false, true, false] ((130844895031 - 1) / 3) 20703656004]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p5 hd
-      rw [a178811_pow 130844895031 7 [true, true, false, false, false, false, true, false, true, true, true, true, true, false, false, true, false, true, false, true, true, true, false, true, true, true, false, false, false, true, true, true, true, true, false] ((130844895031 - 1) / 5) 71407629618]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p1453832167 hd
-      rw [a178811_pow 130844895031 7 [true, false, true, true, false, true, false] ((130844895031 - 1) / 1453832167) 122225045556]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3 hd; decide +kernel
+    · apply a178811_ne hq a178811_p5 hd; decide +kernel
+    · apply a178811_ne hq a178811_p1453832167 hd; decide +kernel
 
 private lemma a178811_p1151 : Nat.Prime 1151 := by
   apply lucas_primality 1151 (17 : ZMod 1151)
-  · exact a178811_pow 1151 17 [true, false, false, false, true, true, true, true, true, true, false] (1151 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (1151 : ℕ) - 1 = 2 ^ 1 * (5 ^ 2 * (23 ^ 1)) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 1151 17 [true, false, false, false, true, true, true, true, true, true] ((1151 - 1) / 2) 1150]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p5 hd
-      rw [a178811_pow 1151 17 [true, true, true, false, false, true, true, false] ((1151 - 1) / 5) 224]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p23 hd
-      rw [a178811_pow 1151 17 [true, true, false, false, true, false] ((1151 - 1) / 23) 937]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p5 hd; decide +kernel
+    · apply a178811_ne hq a178811_p23 hd; decide +kernel
 
 private lemma a178811_p127 : Nat.Prime 127 := by norm_num
 
 private lemma a178811_p19051 : Nat.Prime 19051 := by
   apply lucas_primality 19051 (2 : ZMod 19051)
-  · exact a178811_pow 19051 2 [true, false, false, true, false, true, false, false, true, true, false, true, false, true, false] (19051 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (19051 : ℕ) - 1 = 2 ^ 1 * (3 ^ 1 * (5 ^ 2 * (127 ^ 1))) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 19051 2 [true, false, false, true, false, true, false, false, true, true, false, true, false, true] ((19051 - 1) / 2) 19050]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3 hd
-      rw [a178811_pow 19051 2 [true, true, false, false, false, true, true, false, false, true, true, true, false] ((19051 - 1) / 3) 2995]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p5 hd
-      rw [a178811_pow 19051 2 [true, true, true, false, true, true, true, false, false, false, true, false] ((19051 - 1) / 5) 5635]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p127 hd
-      rw [a178811_pow 19051 2 [true, false, false, true, false, true, true, false] ((19051 - 1) / 127) 16352]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3 hd; decide +kernel
+    · apply a178811_ne hq a178811_p5 hd; decide +kernel
+    · apply a178811_ne hq a178811_p127 hd; decide +kernel
 
 private lemma a178811_p797 : Nat.Prime 797 := by norm_num
 
@@ -379,91 +281,55 @@ private lemma a178811_p199 : Nat.Prime 199 := by norm_num
 
 private lemma a178811_p3583 : Nat.Prime 3583 := by
   apply lucas_primality 3583 (3 : ZMod 3583)
-  · exact a178811_pow 3583 3 [true, true, false, true, true, true, true, true, true, true, true, false] (3583 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (3583 : ℕ) - 1 = 2 ^ 1 * (3 ^ 2 * (199 ^ 1)) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 3583 3 [true, true, false, true, true, true, true, true, true, true, true] ((3583 - 1) / 2) 3582]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3 hd
-      rw [a178811_pow 3583 3 [true, false, false, true, false, true, false, true, false, true, false] ((3583 - 1) / 3) 1038]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p199 hd
-      rw [a178811_pow 3583 3 [true, false, false, true, false] ((3583 - 1) / 199) 1448]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3 hd; decide +kernel
+    · apply a178811_ne hq a178811_p199 hd; decide +kernel
 
 private lemma a178811_p6767892871 : Nat.Prime 6767892871 := by
   apply lucas_primality 6767892871 (3 : ZMod 6767892871)
-  · exact a178811_pow 6767892871 3 [true, true, false, false, true, false, false, true, true, false, true, true, false, false, true, false, true, true, true, false, true, true, false, false, true, true, false, false, false, false, true, true, false] (6767892871 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (6767892871 : ℕ) - 1 = 2 ^ 1 * (3 ^ 1 * (5 ^ 1 * (79 ^ 1 * (797 ^ 1 * (3583 ^ 1))))) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd | hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 6767892871 3 [true, true, false, false, true, false, false, true, true, false, true, true, false, false, true, false, true, true, true, false, true, true, false, false, true, true, false, false, false, false, true, true] ((6767892871 - 1) / 2) 6767892870]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3 hd
-      rw [a178811_pow 6767892871 3 [true, false, false, false, false, true, true, false, false, true, true, true, false, true, true, true, false, true, false, false, true, false, false, false, true, false, false, false, false, false, true, false] ((6767892871 - 1) / 3) 928443271]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p5 hd
-      rw [a178811_pow 6767892871 3 [true, false, true, false, false, false, false, true, false, true, false, true, true, false, true, true, true, true, true, true, false, false, false, false, true, false, false, true, true, true, false] ((6767892871 - 1) / 5) 5428334493]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p79 hd
-      rw [a178811_pow 6767892871 3 [true, false, true, false, false, false, true, true, false, true, true, false, false, true, true, false, true, true, false, true, false, false, true, true, false, true, false] ((6767892871 - 1) / 79) 2836442808]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p797 hd
-      rw [a178811_pow 6767892871 3 [true, false, false, false, false, false, false, true, true, false, false, true, false, false, true, false, true, false, true, true, true, true, true, false] ((6767892871 - 1) / 797) 5244178957]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3583 hd
-      rw [a178811_pow 6767892871 3 [true, true, true, false, false, true, true, false, true, false, false, true, false, false, true, true, true, true, false, true, false] ((6767892871 - 1) / 3583) 6365769083]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3 hd; decide +kernel
+    · apply a178811_ne hq a178811_p5 hd; decide +kernel
+    · apply a178811_ne hq a178811_p79 hd; decide +kernel
+    · apply a178811_ne hq a178811_p797 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3583 hd; decide +kernel
 
 set_option maxHeartbeats 4000000 in
 private lemma a178811_p1187234650202556569 : Nat.Prime 1187234650202556569 := by
   apply lucas_primality 1187234650202556569 (3 : ZMod 1187234650202556569)
-  · exact a178811_pow 1187234650202556569 3 [true, false, false, false, false, false, true, true, true, true, false, false, true, true, true, true, false, false, true, true, true, true, false, false, true, true, true, true, true, true, true, false, false, false, true, true, false, false, true, false, true, true, false, true, true, true, true, false, false, true, false, false, false, true, false, false, true, true, false, false, false] (1187234650202556569 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (1187234650202556569 : ℕ) - 1 = 2 ^ 3 * (1151 ^ 1 * (19051 ^ 1 * (6767892871 ^ 1))) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 1187234650202556569 3 [true, false, false, false, false, false, true, true, true, true, false, false, true, true, true, true, false, false, true, true, true, true, false, false, true, true, true, true, true, true, true, false, false, false, true, true, false, false, true, false, true, true, false, true, true, true, true, false, false, true, false, false, false, true, false, false, true, true, false, false] ((1187234650202556569 - 1) / 2) 1187234650202556568]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p1151 hd
-      rw [a178811_pow 1187234650202556569 3 [true, true, true, false, true, false, true, false, true, false, false, false, true, false, false, false, false, false, false, true, true, false, false, false, true, true, true, false, false, true, false, true, true, true, true, false, false, false, true, false, true, true, false, true, true, false, true, false, false, false] ((1187234650202556569 - 1) / 1151) 1029710727861890492]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p19051 hd
-      rw [a178811_pow 1187234650202556569 3 [true, true, true, false, false, false, true, false, true, false, true, true, false, true, true, false, true, true, false, true, true, true, false, true, true, false, true, false, false, false, false, false, true, false, true, true, true, true, true, true, false, false, true, false, false, false] ((1187234650202556569 - 1) / 19051) 509996848907818918]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p6767892871 hd
-      rw [a178811_pow 1187234650202556569 3 [true, false, true, false, false, true, true, true, false, true, false, false, true, false, true, true, true, false, false, false, true, false, true, false, true, false, false, false] ((1187234650202556569 - 1) / 6767892871) 282844401958357570]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p1151 hd; decide +kernel
+    · apply a178811_ne hq a178811_p19051 hd; decide +kernel
+    · apply a178811_ne hq a178811_p6767892871 hd; decide +kernel
 
 set_option maxHeartbeats 4000000 in
 private lemma a178811_p61853469184829429986091801293807909 : Nat.Prime 61853469184829429986091801293807909 := by
   apply lucas_primality 61853469184829429986091801293807909 (2 : ZMod 61853469184829429986091801293807909)
-  · exact a178811_pow 61853469184829429986091801293807909 2 [true, false, true, true, true, true, true, false, true, false, false, true, true, false, false, true, true, true, false, false, true, false, false, false, true, false, true, false, false, false, false, false, false, false, false, false, true, true, false, true, false, true, true, false, false, true, false, false, false, true, true, true, true, false, false, false, true, true, false, false, true, false, true, false, false, true, true, false, true, true, false, true, true, false, true, true, false, true, true, false, false, false, false, false, false, false, true, true, true, false, true, false, true, false, true, true, true, true, true, false, true, true, true, false, false, false, false, true, false, false, true, false, false, true, false, false] (61853469184829429986091801293807909 - 1) 1
+  · apply a178811_eq; decide +kernel
   · intro q hq hd
     rw [show (61853469184829429986091801293807909 : ℕ) - 1 = 2 ^ 2 * (3 ^ 1 * (33181 ^ 1 * (130844895031 ^ 1 * (1187234650202556569 ^ 1)))) by norm_num] at hd
     simp only [hq.dvd_mul] at hd
     rcases hd with hd | hd | hd | hd | hd
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p2 hd
-      rw [a178811_pow 61853469184829429986091801293807909 2 [true, false, true, true, true, true, true, false, true, false, false, true, true, false, false, true, true, true, false, false, true, false, false, false, true, false, true, false, false, false, false, false, false, false, false, false, true, true, false, true, false, true, true, false, false, true, false, false, false, true, true, true, true, false, false, false, true, true, false, false, true, false, true, false, false, true, true, false, true, true, false, true, true, false, true, true, false, true, true, false, false, false, false, false, false, false, true, true, true, false, true, false, true, false, true, true, true, true, true, false, true, true, true, false, false, false, false, true, false, false, true, false, false, true, false] ((61853469184829429986091801293807909 - 1) / 2) 61853469184829429986091801293807908]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p3 hd
-      rw [a178811_pow 61853469184829429986091801293807909 2 [true, true, true, true, true, true, true, false, false, false, true, false, false, false, true, false, false, true, true, false, false, false, false, false, true, true, false, true, false, true, false, true, false, true, true, false, false, true, true, true, false, false, true, true, false, false, false, false, true, false, true, false, false, false, false, true, false, false, false, false, true, true, false, true, true, true, true, false, false, true, true, true, true, false, false, true, true, true, false, true, false, true, false, true, true, false, true, false, false, false, true, true, true, false, true, false, true, false, false, true, false, false, true, false, true, true, false, false, false, false, true, true, false, false] ((61853469184829429986091801293807909 - 1) / 3) 47089650232570202087604313892129049]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p33181 hd
-      rw [a178811_pow 61853469184829429986091801293807909 2 [true, false, true, true, true, true, false, false, false, false, true, true, true, false, true, false, false, true, true, true, false, true, false, false, false, false, false, false, false, true, false, true, true, false, true, true, false, false, true, true, false, false, false, false, false, false, false, false, true, true, true, false, false, true, true, true, true, true, false, true, true, true, true, false, false, true, false, false, true, false, true, false, false, true, true, true, true, false, false, true, true, false, true, true, false, true, true, false, true, true, true, true, false, false, true, true, true, false, true, false, false] ((61853469184829429986091801293807909 - 1) / 33181) 35314313618197606792370004133201350]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p130844895031 hd
-      rw [a178811_pow 61853469184829429986091801293807909 2 [true, true, false, false, true, false, false, false, false, false, true, true, false, true, false, false, true, true, false, false, true, false, true, true, false, true, true, true, true, true, false, true, false, true, true, true, true, true, true, false, true, false, false, true, false, true, false, true, true, false, false, true, true, false, false, false, true, true, true, false, true, false, true, false, true, true, true, false, false, false, true, true, true, true, true, true, true, false, false] ((61853469184829429986091801293807909 - 1) / 130844895031) 4930495974550319781129693882264020]
-      decide +kernel
-    · obtain rfl := Nat.prime_eq_prime_of_dvd_pow hq a178811_p1187234650202556569 hd
-      rw [a178811_pow 61853469184829429986091801293807909 2 [true, false, true, true, true, false, false, true, false, false, false, true, false, true, true, true, true, false, false, false, true, true, true, false, true, true, true, true, true, false, true, false, false, true, false, true, false, true, true, true, false, false, true, false, true, true, false, false, true, true, false, false, false, true, false, false] ((61853469184829429986091801293807909 - 1) / 1187234650202556569) 56968412180926926711707474741078054]
-      decide +kernel
+    · apply a178811_ne hq a178811_p2 hd; decide +kernel
+    · apply a178811_ne hq a178811_p3 hd; decide +kernel
+    · apply a178811_ne hq a178811_p33181 hd; decide +kernel
+    · apply a178811_ne hq a178811_p130844895031 hd; decide +kernel
+    · apply a178811_ne hq a178811_p1187234650202556569 hd; decide +kernel
 
 private lemma a178811_fac (p q r s t : ℕ) (hp : p.Prime) (hq : q.Prime)
     (hr : r.Prime) (hs : s.Prime) (ht : t.Prime) :
