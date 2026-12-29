@@ -1,44 +1,35 @@
 import OMAReductions.R_OeisA212844_conjecture_R1_H1_R1
-import Mathlib
 
-/-! Modular certificates for the five odd remainders in `H1`. -/
+-- Credit: @xor2k for the five witnesses and the original proof.
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/179525
 
 open OeisA212844
 
--- Binary modular exponentiation as in `OMA.R_OeisA212844_conjecture_R1.finite_witnesses`.
-private def binaryModPow (n : ℕ) : ℕ → ℕ → ℕ
-  | 0, _ => 1 % n
-  | l + 1, e =>
-    let t := binaryModPow n l (e / 2)
-    t * t * 2 ^ (e % 2) % n
+-- Each step halves the exponent. Evaluating the remaining power directly
+-- makes the identity valid at any depth. At depth 48 all five exponents
+-- have reached zero, so the kernel only needs small modular products.
+private def residue (n : Nat) : Nat → Nat → Nat
+  | 0, e => 2 ^ e % n
+  | k + 1, e => (residue n k (e / 2) ^ 2 * 2 ^ (e % 2)) % n
 
-private theorem binaryModPow_correct (n l e : ℕ) (he : e < 2 ^ l) :
-    binaryModPow n l e ≡ 2 ^ e [MOD n] := by
-  induction l generalizing e with
-  | zero =>
-    obtain rfl : e = 0 := by simpa using he
-    simpa [binaryModPow] using Nat.mod_modEq 1 n
-  | succ l ih =>
-    have hhalf : e / 2 < 2 ^ l := by rw [pow_succ] at he; omega
-    have hmod := ih (e / 2) hhalf
-    rw [binaryModPow]
-    apply (Nat.mod_modEq ..).trans
-    conv_rhs => rw [show e = (e / 2 + e / 2) + e % 2 by omega, pow_add, pow_add]
-    exact (hmod.mul hmod).mul_right _
+private theorem residue_eq (n k e : Nat) : residue n k e = 2 ^ e % n := by
+  induction k generalizing e with
+  | zero => rfl
+  | succ k ih =>
+    rw [residue, ih, ← Nat.mod_mul_mod, ← Nat.pow_mod, Nat.mod_mul_mod,
+      ← Nat.pow_mul, ← Nat.pow_add, show e / 2 * 2 + e % 2 = e by omega]
 
-private theorem witness (n h l : ℕ) (hn : h < n := by decide) (hl : n + 2 < 2 ^ l := by decide)
-    (hcalc : binaryModPow n l (n + 2) = h := by decide +kernel) : ∃ m : ℕ, 1 ≤ m ∧ a m = h := by
-  refine ⟨n, by omega, Nat.mod_eq_of_modEq ?_ hn⟩
-  have hmod := binaryModPow_correct n l (n + 2) hl
-  rw [hcalc] at hmod
-  exact hmod.symm
+private theorem hit (n h : Nat) (hn : 1 ≤ n := by decide)
+    (hc : residue n 48 (n + 2) = h := by decide +kernel) :
+    ∃ m : Nat, 1 ≤ m ∧ a m = h :=
+  ⟨n, hn, (residue_eq n 48 (n + 2)).symm.trans hc⟩
 
 theorem OMA.solution : OMA.R_OeisA212844_conjecture_R1_H1_R1.H1 := by
   intro h hm _ _
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   rcases hm with rfl | rfl | rfl | rfl | rfl
-  · exact witness 248470753627423 69 48
-  · exact witness 384480474673 91 39
-  · exact witness 16647865799 157 34
-  · exact witness 72737443202759 175 47
-  · exact witness 9995439539 195 34
+  · exact hit 248470753627423 69
+  · exact hit 384480474673 91
+  · exact hit 16647865799 157
+  · exact hit 72737443202759 175
+  · exact hit 9995439539 195
