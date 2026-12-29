@@ -201,31 +201,14 @@ private theorem coeff_E (s : PowerSeries ℚ) (n : ℕ) : coeff n (E s) = n * co
   | succ n =>
     rw [E,shift_one,coeff_derivative,Nat.cast_succ,mul_comm]
 
-private theorem coeff_num (s : PowerSeries ℚ) (m n : ℕ) [m.AtLeastTwo] :
-    coeff n (ofNat(m)*s) = ofNat(m) * coeff n s := by
-  change coeff n ((m : PowerSeries ℚ)*s) = (m : ℚ)*coeff n s
-  simp only [← nsmul_eq_mul,map_nsmul]
-
 private theorem extract (G : PowerSeries ℚ) (ha : ∀ n, (a n : ℚ) = coeff n G)
     (hd : operator G = 0) : type_of% @OMA.S_oeis_a026110.main := by
   intro n hn
-  obtain ⟨k,rfl⟩ : ∃ k, n = k+8 := ⟨n-8,by omega⟩
-  have hx (s : PowerSeries ℚ) : coeff (k+8) (X*s) = coeff (k+7) s := shift_one _ _
-  have h2 (s : PowerSeries ℚ) : coeff (k+8) (X^2*s) = coeff (k+6) s := coeff_X_pow_mul s 2 (k+6)
-  have h3 (s : PowerSeries ℚ) : coeff (k+8) (X^3*s) = coeff (k+5) s := coeff_X_pow_mul s 3 (k+5)
-  have h4 (s : PowerSeries ℚ) : coeff (k+8) (X^4*s) = coeff (k+4) s := coeff_X_pow_mul s 4 (k+4)
-  have hc := congrArg (coeff (k+8)) hd
-  simp only [operator, map_add, map_sub, map_neg, map_zero, hx,h2,h3,h4,neg_mul,
-    coeff_num,
-    coeff_E,← ha,Nat.cast_add,Nat.cast_ofNat] at hc
-  have h1n : k+8-1=k+7 := by omega
-  have h2n : k+8-2=k+6 := by omega
-  have h3n : k+8-3=k+5 := by omega
-  have h4n : k+8-4=k+4 := by omega
-  rw [h1n,h2n,h3n,h4n]
-  apply (Int.cast_inj (α:=ℚ)).mp
-  push_cast
-  linear_combination hc
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  apply_fun coeff (k+8) at hd
+  apply (Int.cast_inj (α := ℚ)).mp
+  simp [operator, ← map_ofNat C, coeff_X_pow_mul', coeff_E, ← ha] at hd ⊢
+  linear_combination hd
 
 theorem from_operator (M : PowerSeries ℚ) (hm : M = 1+X*M+X^2*M^2)
     (hd : operator (X^4*(1-X)*M^5)=0) : type_of% @OMA.S_oeis_a026110.main :=
@@ -235,16 +218,8 @@ end WalkMotzkin
 namespace WalkMotzkin
 open PowerSeries
 private abbrev PS := PowerSeries ℚ
-private theorem e_add (a b : PS) : E (a+b) = E a+E b := by simp [E,mul_add]
-private theorem e_sub (a b : PS) : E (a-b) = E a-E b := by simp [E,mul_sub]
 private theorem e_mul (a b : PS) : E (a*b) = E a*b+a*E b := by
   simp only [E,Derivation.leibniz,smul_eq_mul]; ring
-private theorem e_pow (a : PS) (n : ℕ) : E (a^n) = n*a^(n-1)*E a := by
-  simp only [E,PowerSeries.derivative_pow]; ring
-private theorem e_X : E (X : PS) = X := by simp [E]
-private theorem e_one : E (1 : PS) = 0 := by simp [E]
-private theorem e_num (n : ℕ) : E (n : PS)=0 := by simp [E,Derivation.map_natCast]
-
 theorem motzkin_operator (M : PS) (hm : M=1+X*M+X^2*M^2) :
     operator (X^4*(1-X)*M^5)=0 := by
   let w : PS := X*M
@@ -257,27 +232,26 @@ theorem motzkin_operator (M : PS) (hm : M=1+X*M+X^2*M^2) :
   let d : PS := 1-X*(1+2*w)
   let L : PS := 4*w^3+6*w^5
   let J : PS := 12*w^2+30*w^4
-  have hd : d ≠ 0 := by intro h; have hh := congrArg PowerSeries.constantCoeff h; simp [d] at hh
+  have hd : d ≠ 0 := fun h => by simpa [d] using congrArg constantCoeff h
   have h₁ : d*v=w := by
     have h := congrArg E hw
-    simp only [e_mul,e_add,e_X,e_pow,e_one,Nat.cast_ofNat] at h
-    norm_num at h
-    dsimp only [d,v]
-    linear_combination h-hw
+    simp [E, Derivation.leibniz] at h
+    dsimp only [d, v, E]
+    linear_combination X*h-hw
   have h₂ : d*b=(2-d)*v+2*X*v^2 := by
     have h := congrArg E h₁
-    change E ((1-X*(1+2*w))*v) = E w at h
-    simp only [e_mul,e_add,e_sub,e_one,e_X,show E (2 : PS)=0 from e_num 2] at h
-    dsimp only [d,b]
-    change (0-(X*(1+2*w)+X*(0+(0*w+2*v))))*v+(1-X*(1+2*w))*E v=v at h
-    linear_combination h
+    simp [E, d, Derivation.leibniz, ← map_ofNat C] at h
+    simp only [map_ofNat] at h
+    dsimp only [d, b, v, E] at h ⊢
+    linear_combination X*h
   have h₃ : E (w^4+w^6)=L*v := by
-    simp only [e_add,e_pow]; dsimp only [L,v]; norm_num; ring
+    simp [L, E, v, ← map_ofNat C]
+    simp only [map_ofNat]
+    ring
   have hL : E L=J*v := by
-    dsimp only [L,J,v]
-    simp only [e_add,e_mul,e_pow, show E (4 : PS)=0 from e_num 4,
-      show E (6 : PS)=0 from e_num 6]
-    norm_num; ring
+    simp [L, J, E, v, Derivation.leibniz, ← map_ofNat C]
+    simp only [map_ofNat]
+    ring
   have h₄ : E (E (w^4+w^6)) = J*v^2+L*b := by
     rw [h₃,e_mul,hL]; dsimp only [b]; ring
   apply (mul_eq_zero.mp (show d^3 * operator (w^4+w^6) = 0 from ?_)).resolve_left (pow_ne_zero _ hd)
