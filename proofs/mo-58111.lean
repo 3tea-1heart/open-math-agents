@@ -13,20 +13,20 @@ import Mathlib.Tactic.Ring
 open scoped BigOperators Topology
 open Filter MeasureTheory Set Real
 
+noncomputable section
 namespace OMA.S_mo_58111
 
-private theorem length_nonneg {d : ℕ} (x : Fin d → ℝ) : 0 ≤ squaredLength x := by
-  exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+abbrev Config := Configuration
+variable {d n : ℕ}
 
-private theorem length_sub_comm {d : ℕ} (x y : Fin d → ℝ) :
+lemma length_nonneg (x : Fin d → ℝ) : 0 ≤ squaredLength x :=
+  Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+
+lemma length_sub_comm (x y : Fin d → ℝ) :
     squaredLength (x - y) = squaredLength (y - x) := by
-  unfold squaredLength
-  apply Finset.sum_congr rfl
-  intro j _
-  simp only [Pi.sub_apply]
-  ring
+  exact Finset.sum_congr rfl fun i _ ↦ sub_sq_comm (x i) (y i)
 
-private theorem length_add_le {d : ℕ} (x y : Fin d → ℝ) :
+lemma length_add_le (x y : Fin d → ℝ) :
     squaredLength (x + y) ≤ 2 * (squaredLength x + squaredLength y) := by
   unfold squaredLength
   rw [← Finset.sum_add_distrib, Finset.mul_sum]
@@ -35,20 +35,15 @@ private theorem length_add_le {d : ℕ} (x y : Fin d → ℝ) :
   simp only [Pi.add_apply]
   nlinarith [sq_nonneg (x a - y a)]
 
-private theorem length_sub_le {d : ℕ} (x y : Fin d → ℝ) :
+lemma length_sub_le (x y : Fin d → ℝ) :
     squaredLength (x - y) ≤ 2 * (squaredLength x + squaredLength y) := by
-  unfold squaredLength
-  rw [← Finset.sum_add_distrib, Finset.mul_sum]
-  apply Finset.sum_le_sum
-  intro a _
-  simp only [Pi.sub_apply]
-  nlinarith [sq_nonneg (x a + y a)]
+  simpa [sub_eq_add_neg, squaredLength] using length_add_le x (-y)
 
-private theorem continuous_length (d : ℕ) : Continuous (@squaredLength d) := by
+lemma continuous_length (d : ℕ) : Continuous (@squaredLength d) := by
   unfold squaredLength
   fun_prop
 
-private theorem continuous_weight (d n : ℕ) :
+lemma continuous_weight (d n : ℕ) :
     Continuous (weight (d := d) (n := n)) := by
   unfold weight
   apply Continuous.mul
@@ -61,31 +56,31 @@ private theorem continuous_weight (d n : ℕ) :
     intro j _
     split_ifs
     · exact continuous_const
-    · exact Real.continuous_sqrt.comp
+    · exact continuous_sqrt.comp
         ((continuous_length d).comp ((continuous_apply i).sub (continuous_apply j)))
 
-private theorem weight_nonneg {d n : ℕ} (z : Configuration d n) : 0 ≤ weight z := by
+lemma weight_nonneg (z : Config d n) : 0 ≤ weight z := by
   unfold weight
-  apply mul_nonneg (Real.exp_pos _).le
+  apply mul_nonneg (exp_pos _).le
   exact Finset.prod_nonneg fun i _ ↦ Finset.prod_nonneg fun j _ ↦ by
     split_ifs <;> positivity
 
-private theorem integrable_weight (d n : ℕ) : Integrable (weight (d := d) (n := n)) := by
+lemma integrable_weight (d n : ℕ) : Integrable (weight (d := d) (n := n)) := by
   let m : ℕ := (n + 1) ^ 2
   let C : ℝ := 1 + 8 * m
   have hm : (0 : ℝ) < m := by dsimp [m]; positivity
   have hC : 0 ≤ C := by dsimp [C]; positivity
-  have gauss : Integrable (fun z : Configuration d n ↦
-      Real.exp (-(∑ i, squaredLength (z i)) / 2)) := by
-    have h₁ : Integrable (fun x : Fin d → ℝ ↦ ∏ a, Real.exp (-(1 / 2 : ℝ) * (x a)^2)) := by
+  have gauss : Integrable (fun z : Config d n ↦
+      exp (-(∑ i, squaredLength (z i)) / 2)) := by
+    have h₁ : Integrable (fun x : Fin d → ℝ ↦ ∏ a, exp (-(1 / 2 : ℝ) * (x a)^2)) := by
       exact Integrable.fintype_prod (fun _ ↦ integrable_exp_neg_mul_sq (by norm_num))
-    have hprod : Integrable (fun z : Configuration d n ↦ ∏ i, ∏ a,
-        Real.exp (-(1 / 2 : ℝ) * (z i a)^2)) :=
+    have hprod : Integrable (fun z : Config d n ↦ ∏ i, ∏ a,
+        exp (-(1 / 2 : ℝ) * (z i a)^2)) :=
       Integrable.fintype_prod (fun _ : Fin (n+1) ↦ h₁)
-    have heq : (fun z : Configuration d n ↦ Real.exp (-(∑ i, squaredLength (z i)) / 2)) =
-        (fun z ↦ ∏ i, ∏ a, Real.exp (-(1 / 2 : ℝ) * (z i a)^2)) := by
+    have heq : (fun z : Config d n ↦ exp (-(∑ i, squaredLength (z i)) / 2)) =
+        (fun z ↦ ∏ i, ∏ a, exp (-(1 / 2 : ℝ) * (z i a)^2)) := by
       funext z
-      simp only [← Real.exp_sum, ← Finset.mul_sum]
+      simp only [← exp_sum, ← Finset.mul_sum]
       unfold squaredLength
       congr 1
       ring
@@ -97,7 +92,7 @@ private theorem integrable_weight (d n : ℕ) : Integrable (weight (d := d) (n :
   let S : ℝ := ∑ i, squaredLength (z i)
   have hS : 0 ≤ S := Finset.sum_nonneg fun _ _ ↦ length_nonneg _
   have ht : 0 ≤ S / (2 * (m : ℝ)) := by positivity
-  have hconstant : 1 + 4 * S ≤ C * Real.exp (S / (2 * (m : ℝ))) := by
+  have hconstant : 1 + 4 * S ≤ C * exp (S / (2 * (m : ℝ))) := by
     apply le_trans _ (mul_le_mul_of_nonneg_left (Real.add_one_le_exp _) hC)
     have he : 8 * (m : ℝ) * (S / (2 * (m : ℝ))) = 4 * S := by
       field_simp
@@ -105,8 +100,8 @@ private theorem integrable_weight (d n : ℕ) : Integrable (weight (d := d) (n :
     dsimp [C]
     nlinarith
   have hfactor (i j : Fin (n+1)) :
-      (if i = j then 1 else Real.sqrt (squaredLength (z i-z j))) ≤
-        C * Real.exp (S / (2 * (m : ℝ))) := by
+      (if i = j then 1 else sqrt (squaredLength (z i-z j))) ≤
+        C * exp (S / (2 * (m : ℝ))) := by
     refine le_trans ?_ hconstant
     split_ifs
     · linarith
@@ -117,46 +112,46 @@ private theorem integrable_weight (d n : ℕ) : Integrable (weight (d := d) (n :
       have hdist : squaredLength (z i-z j) ≤ 4*S := by
         linarith [length_sub_le (z i) (z j)]
       have hsq := Real.sq_sqrt (length_nonneg (z i-z j))
-      nlinarith [sq_nonneg (Real.sqrt (squaredLength (z i-z j)) - 1)]
-  change Real.exp (-S) * _ ≤ C ^ m * Real.exp (-S / 2)
+      nlinarith [sq_nonneg (sqrt (squaredLength (z i-z j)) - 1)]
+  change exp (-S) * _ ≤ C ^ m * exp (-S / 2)
   have hp :
       (∏ i : Fin (n+1), ∏ j : Fin (n+1),
-        if i = j then 1 else Real.sqrt (squaredLength (z i - z j))) ≤
-        ∏ _i : Fin (n+1), ∏ _j : Fin (n+1), C * Real.exp (S / (2 * (m : ℝ))) := by
+        if i = j then 1 else sqrt (squaredLength (z i - z j))) ≤
+        ∏ _i : Fin (n+1), ∏ _j : Fin (n+1), C * exp (S / (2 * (m : ℝ))) := by
     refine Finset.prod_le_prod ?_ (fun i _ ↦ Finset.prod_le_prod ?_ (fun j _ ↦ hfactor i j))
     · exact fun i _ ↦ Finset.prod_nonneg fun j _ ↦ by split_ifs <;> positivity
     · intro j _
       split_ifs <;> positivity
   calc
-    _ ≤ Real.exp (-S) * (C * Real.exp (S / (2 * (m : ℝ)))) ^ m := by
-      apply mul_le_mul_of_nonneg_left _ (Real.exp_pos _).le
+    _ ≤ exp (-S) * (C * exp (S / (2 * (m : ℝ)))) ^ m := by
+      apply mul_le_mul_of_nonneg_left _ (exp_pos _).le
       simpa [m, pow_mul, pow_two] using hp
-    _ = C ^ m * Real.exp (-S / 2) := by
-      rw [mul_pow, ← Real.exp_nat_mul, mul_left_comm, ← Real.exp_add]
+    _ = C ^ m * exp (-S / 2) := by
+      rw [mul_pow, ← exp_nat_mul, mul_left_comm, ← exp_add]
       congr 2
       field_simp
       ring
 
-private theorem partition_pos {d n : ℕ} (hd : 3 ≤ d) : 0 < partition d n := by
+lemma partition_pos (hd : 3 ≤ d) : 0 < partition d n := by
   let a : Fin d := ⟨0, by omega⟩
-  let z : Configuration d n := fun i _ ↦ i.val
+  let z : Config d n := fun i _ ↦ i.val
   apply integral_pos_of_integrable_nonneg_nonzero (continuous_weight d n) (integrable_weight d n)
     (fun _ ↦ weight_nonneg _) (x := z)
   apply ne_of_gt
   unfold weight
-  refine mul_pos (Real.exp_pos _) (Finset.prod_pos fun i _ ↦ Finset.prod_pos fun j _ ↦ ?_)
+  refine mul_pos (exp_pos _) (Finset.prod_pos fun i _ ↦ Finset.prod_pos fun j _ ↦ ?_)
   split_ifs with h
   · norm_num
-  · apply Real.sqrt_pos.2
+  · apply sqrt_pos.2
     have hij : ((i.val : ℕ) : ℝ) ≠ (j.val : ℕ) := by
       exact_mod_cast (Fin.val_ne_of_ne h)
     refine lt_of_lt_of_le (sq_pos_of_ne_zero (sub_ne_zero.mpr hij)) ?_
     exact Finset.single_le_sum (fun b _ ↦ sq_nonneg ((z i - z j) b)) (Finset.mem_univ a)
 
-private noncomputable def shift {d : ℕ} (a b : Fin d) (w : ℂ) : Fin d → ℝ :=
+def shift (a b : Fin d) (w : ℂ) : Fin d → ℝ :=
   fun i ↦ if i = a then w.re else if i = b then w.im else 0
 
-private theorem continuous_shift {d : ℕ} (a b : Fin d) : Continuous (shift a b) := by
+lemma continuous_shift (a b : Fin d) : Continuous (shift a b) := by
   apply continuous_pi
   intro i
   unfold shift
@@ -165,7 +160,7 @@ private theorem continuous_shift {d : ℕ} (a b : Fin d) : Continuous (shift a b
   · exact Complex.continuous_im
   · exact continuous_const
 
-private theorem length_shift_add {d : ℕ} {a b : Fin d} (hab : a ≠ b)
+lemma length_shift_add {a b : Fin d} (hab : a ≠ b)
     (v : Fin d → ℝ) (w : ℂ) :
     squaredLength (v + shift a b w) =
       Complex.normSq (w + ⟨v a, v b⟩) +
@@ -186,16 +181,16 @@ private theorem length_shift_add {d : ℕ} {a b : Fin d} (hab : a ≠ b)
   simp [f, shift, Ne.symm hab, Complex.normSq_apply]
   ring
 
-private theorem length_shift {d : ℕ} {a b : Fin d} (hab : a ≠ b) (w : ℂ) :
+lemma length_shift {a b : Fin d} (hab : a ≠ b) (w : ℂ) :
     squaredLength (shift a b w) = ‖w‖ ^ 2 := by
   have hzero : (⟨(0 : ℝ), (0 : ℝ)⟩ : ℂ) = 0 := rfl
   simpa [Complex.normSq_eq_norm_sq, hzero] using length_shift_add hab 0 w
 
-private theorem circle_integrable_of_continuous {E : Type*} [NormedAddCommGroup E]
+lemma circle_integrable_of_continuous {E : Type*} [NormedAddCommGroup E]
     {f : ℂ → E} (hf : Continuous f) (c : ℂ) (r : ℝ) : CircleIntegrable f c r :=
   hf.continuousOn.circleIntegrable'
 
-private theorem normSq_le_circleAverage {g : ℂ → ℂ} (hg : Differentiable ℂ g)
+lemma normSq_le_circleAverage {g : ℂ → ℂ} (hg : Differentiable ℂ g)
     (r : ℝ) : Complex.normSq (g 0) ≤ circleAverage (fun w ↦ Complex.normSq (g w)) 0 r := by
   let f : ℂ → ℂ := fun w ↦ g w * star (g 0)
   have hf : Differentiable ℂ f := hg.mul (differentiable_const _)
@@ -224,7 +219,7 @@ private theorem normSq_le_circleAverage {g : ℂ → ℂ} (hg : Differentiable �
   rw [circleAverage_fun_smul, hreal] at h
   simpa [smul_eq_mul, two_mul] using h
 
-private theorem product_le_circleAverage {ι : Type*} [DecidableEq ι] (s : Finset ι)
+lemma product_le_circleAverage {ι : Type*} [DecidableEq ι] (s : Finset ι)
     (u : ι → ℂ) (c : ι → ℝ) (hc : ∀ i, 0 ≤ c i) (r : ℝ) :
     (∏ j ∈ s, (Complex.normSq (u j) + c j)) ≤
       circleAverage (fun w ↦ ∏ j ∈ s, (Complex.normSq (w + u j) + c j)) 0 r := by
@@ -255,16 +250,16 @@ private theorem product_le_circleAverage {ι : Type*} [DecidableEq ι] (s : Fins
   exact mul_le_mul_of_nonneg_left (normSq_le_circleAverage (hg t) r)
     (Finset.prod_nonneg fun j _ ↦ hc j)
 
-private noncomputable def move {d n : ℕ} (v : Fin d → ℝ) : Configuration d n :=
+def move (v : Fin d → ℝ) : Config d n :=
   fun i ↦ if i = 0 then v else 0
 
-private theorem move_zero {d n : ℕ} (z : Configuration d n) (v : Fin d → ℝ) :
+lemma move_zero (z : Config d n) (v : Fin d → ℝ) :
     (z + move (n := n) v) 0 = z 0 + v := by simp [move]
 
-private theorem move_succ {d n : ℕ} (z : Configuration d n) (v : Fin d → ℝ) (j : Fin n) :
+lemma move_succ (z : Config d n) (v : Fin d → ℝ) (j : Fin n) :
     (z + move (n := n) v) j.succ = z j.succ := by simp [move]
 
-private theorem continuous_move {d n : ℕ} : Continuous (move (d := d) (n := n)) := by
+lemma continuous_move : Continuous (move (d := d) (n := n)) := by
   apply continuous_pi
   intro i
   unfold move
@@ -272,24 +267,24 @@ private theorem continuous_move {d n : ℕ} : Continuous (move (d := d) (n := n)
   · exact continuous_id
   · exact continuous_const
 
-private noncomputable def tailWeight {d n : ℕ} (z : Configuration d n) : ℝ :=
-  Real.exp (-(∑ i : Fin n, squaredLength (z i.succ))) *
+def tailWeight (z : Config d n) : ℝ :=
+  exp (-(∑ i : Fin n, squaredLength (z i.succ))) *
     ∏ i : Fin n, ∏ j : Fin n,
-      if i = j then 1 else Real.sqrt (squaredLength (z i.succ - z j.succ))
+      if i = j then 1 else sqrt (squaredLength (z i.succ - z j.succ))
 
-private theorem tailWeight_nonneg {d n : ℕ} (z : Configuration d n) : 0 ≤ tailWeight z := by
+lemma tailWeight_nonneg (z : Config d n) : 0 ≤ tailWeight z := by
   unfold tailWeight
-  refine mul_nonneg (Real.exp_pos _).le (Finset.prod_nonneg fun i _ ↦ Finset.prod_nonneg fun j _ ↦ ?_)
+  refine mul_nonneg (exp_pos _).le (Finset.prod_nonneg fun i _ ↦ Finset.prod_nonneg fun j _ ↦ ?_)
   split_ifs <;> positivity
 
-private theorem weight_split {d n : ℕ} (z : Configuration d n) :
-    weight z = Real.exp (-squaredLength (z 0)) * tailWeight z *
+lemma weight_split (z : Config d n) :
+    weight z = exp (-squaredLength (z 0)) * tailWeight z *
       ∏ j : Fin n, squaredLength (z 0 - z j.succ) := by
   let f : Fin (n+1) → Fin (n+1) → ℝ :=
-    fun i j ↦ if i = j then 1 else Real.sqrt (squaredLength (z i - z j))
-  let a : Fin n → ℝ := fun j ↦ Real.sqrt (squaredLength (z 0 - z j.succ))
+    fun i j ↦ if i = j then 1 else sqrt (squaredLength (z i - z j))
+  let a : Fin n → ℝ := fun j ↦ sqrt (squaredLength (z 0 - z j.succ))
   let b : Fin n → Fin n → ℝ := fun i j ↦
-    if i = j then 1 else Real.sqrt (squaredLength (z i.succ - z j.succ))
+    if i = j then 1 else sqrt (squaredLength (z i.succ - z j.succ))
   have hzero : (∏ j, f 0 j) = ∏ j, a j := by
     rw [Fin.prod_univ_succ]
     simp only [f, a, if_true, one_mul]
@@ -299,7 +294,7 @@ private theorem weight_split {d n : ℕ} (z : Configuration d n) :
     simp [f, b, a, length_sub_comm (z i.succ) (z 0)]
   unfold weight tailWeight
   change _ * (∏ i, ∏ j, f i j) = _ * (_ * (∏ i, ∏ j, b i j)) * _
-  rw [Fin.sum_univ_succ, neg_add, Real.exp_add, Fin.prod_univ_succ, hzero]
+  rw [Fin.sum_univ_succ, neg_add, exp_add, Fin.prod_univ_succ, hzero]
   simp_rw [hrow, Finset.prod_mul_distrib]
   have hsq : (∏ j, a j) * (∏ j, a j) =
       ∏ j : Fin n, squaredLength (z 0 - z j.succ) := by
@@ -308,64 +303,64 @@ private theorem weight_split {d n : ℕ} (z : Configuration d n) :
   rw [← hsq]
   ring
 
-private theorem tailWeight_move {d n : ℕ} (z : Configuration d n) (v : Fin d → ℝ) :
+lemma tailWeight_move (z : Config d n) (v : Fin d → ℝ) :
     tailWeight (z + move (n := n) v) = tailWeight z := by
   simp only [tailWeight, move_succ]
 
-private theorem weight_permute {d n : ℕ} (z : Configuration d n) (e : Equiv.Perm (Fin (n+1))) :
+lemma weight_permute (z : Config d n) (e : Equiv.Perm (Fin (n+1))) :
     weight (fun i ↦ z (e i)) = weight z := by
   unfold weight
   rw [Equiv.sum_comp e (fun i ↦ squaredLength (z i))]
   congr 1
   calc
-    _ = ∏ i, ∏ j, if e i = e j then 1 else Real.sqrt (squaredLength (z (e i) - z (e j))) := by
+    _ = ∏ i, ∏ j, if e i = e j then 1 else sqrt (squaredLength (z (e i) - z (e j))) := by
       simp only [e.injective.eq_iff]
-    _ = ∏ i, ∏ j, if e i = j then 1 else Real.sqrt (squaredLength (z (e i) - z j)) := by
+    _ = ∏ i, ∏ j, if e i = j then 1 else sqrt (squaredLength (z (e i) - z j)) := by
       apply Finset.prod_congr rfl
       intro i _
       exact Equiv.prod_comp e
-        (fun j ↦ if e i = j then (1 : ℝ) else Real.sqrt (squaredLength (z (e i) - z j)))
+        (fun j ↦ if e i = j then (1 : ℝ) else sqrt (squaredLength (z (e i) - z j)))
     _ = _ := Equiv.prod_comp e
-      (fun i ↦ ∏ j, if i = j then (1 : ℝ) else Real.sqrt (squaredLength (z i - z j)))
+      (fun i ↦ ∏ j, if i = j then (1 : ℝ) else sqrt (squaredLength (z i - z j)))
 
-private noncomputable def occupancy {d n : ℕ} (R : ℝ) (z : Configuration d n) : ℕ :=
+def occupancy (R : ℝ) (z : Config d n) : ℕ :=
   ∑ i, if squaredLength (z i) ≤ R ^ 2 then 1 else 0
 
-private noncomputable def near {d n : ℕ} (R : ℝ) (z : Configuration d n) : Finset (Fin n) :=
+def near (R : ℝ) (z : Config d n) : Finset (Fin n) :=
   Finset.univ.filter fun j ↦ squaredLength (z j.succ) ≤ R ^ 2
 
-private theorem occupancy_eq {d n : ℕ} {R : ℝ} {z : Configuration d n}
+lemma occupancy_eq {R : ℝ} {z : Config d n}
     (hz : squaredLength (z 0) ≤ R ^ 2) : occupancy R z = 1 + (near R z).card := by
   classical
   unfold occupancy near
   rw [Fin.sum_univ_succ, if_pos hz, Finset.card_filter]
 
-private noncomputable def radius (R : ℝ) : ℝ := 6 * R + 1
+def radius (R : ℝ) : ℝ := 6 * R + 1
 
-private noncomputable def energy (R : ℝ) : ℝ := 2 * (R ^ 2 + radius R ^ 2)
+def energy (R : ℝ) : ℝ := 2 * (R ^ 2 + radius R ^ 2)
 
-private noncomputable def averageWeight {d n : ℕ} (a b : Fin d) (R : ℝ)
-    (z : Configuration d n) : ℝ :=
+def averageWeight (a b : Fin d) (R : ℝ)
+    (z : Config d n) : ℝ :=
   circleAverage (fun w ↦ weight (z + move (n := n) (shift a b w))) 0 (radius R)
 
-private theorem continuous_weight_move {d n : ℕ} (a b : Fin d) (z : Configuration d n) :
+lemma continuous_weight_move (a b : Fin d) (z : Config d n) :
     Continuous (fun w ↦ weight (z + move (n := n) (shift a b w))) :=
   (continuous_weight d n).comp (continuous_const.add (continuous_move.comp (continuous_shift a b)))
 
-private theorem averageWeight_nonneg {d n : ℕ} (a b : Fin d) (R : ℝ) (z : Configuration d n) :
+lemma averageWeight_nonneg (a b : Fin d) (R : ℝ) (z : Config d n) :
     0 ≤ averageWeight a b R z :=
   circleAverage_nonneg_of_nonneg fun w _ ↦ weight_nonneg (z + move (n := n) (shift a b w))
 
-private theorem weight_le_average {d n : ℕ} {a b : Fin d} (hab : a ≠ b)
-    {R : ℝ} (hR : 0 ≤ R) {z : Configuration d n} {k : ℕ}
+lemma weight_le_average {a b : Fin d} (hab : a ≠ b)
+    {R : ℝ} (hR : 0 ≤ R) {z : Config d n} {k : ℕ}
     (hz : squaredLength (z 0) ≤ R ^ 2) (hk : k < occupancy R z) :
-    weight z ≤ Real.exp (energy R) / (2 : ℝ)^k * averageWeight a b R z := by
+    weight z ≤ exp (energy R) / (2 : ℝ)^k * averageWeight a b R z := by
   classical
   let s := near R z
   let t := Finset.univ \ s
   let D := fun j : Fin n ↦ squaredLength (z 0 - z j.succ)
   let D' := fun (w : ℂ) (j : Fin n) ↦ squaredLength ((z 0 - z j.succ) + shift a b w)
-  let A := Real.exp (-energy R) * tailWeight z * ((2 : ℝ)^s.card * ∏ j ∈ s, D j)
+  let A := exp (-energy R) * tailWeight z * ((2 : ℝ)^s.card * ∏ j ∈ s, D j)
   have ht (w : ℂ) : (∏ j : Fin n, D' w j) = (∏ j ∈ s, D' w j) * ∏ j ∈ t, D' w j :=
     (Finset.prod_sdiff (f := D' w) (Finset.subset_univ s)).symm.trans
       (mul_comm _ _)
@@ -393,7 +388,7 @@ private theorem weight_le_average {d n : ℕ} {a b : Fin d} (hab : a ≠ b)
     rw [hprod, hfun]
     exact product_le_circleAverage t u c (fun _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) _
   have hA : 0 ≤ A := by
-    exact mul_nonneg (mul_nonneg (Real.exp_pos _).le (tailWeight_nonneg _))
+    exact mul_nonneg (mul_nonneg (exp_pos _).le (tailWeight_nonneg _))
       (mul_nonneg (by positivity) (Finset.prod_nonneg fun _ _ ↦ length_nonneg _))
   have hmono :
       circleAverage (fun w ↦ A * ∏ j ∈ t, D' w j) 0 (radius R) ≤ averageWeight a b R z := by
@@ -419,9 +414,9 @@ private theorem weight_le_average {d n : ℕ} {a b : Fin d} (hab : a ≠ b)
     have hprod : (2 : ℝ)^s.card * (∏ j ∈ s, D j) ≤ ∏ j ∈ s, D' w j := by
       rw [← Finset.prod_const, ← Finset.prod_mul_distrib]
       exact Finset.prod_le_prod (fun _ _ ↦ mul_nonneg (by norm_num) (length_nonneg _)) hnear
-    have hexp : Real.exp (-energy R) ≤
-        Real.exp (-squaredLength (z 0 + shift a b w)) := by
-      apply Real.exp_le_exp.mpr
+    have hexp : exp (-energy R) ≤
+        exp (-squaredLength (z 0 + shift a b w)) := by
+      apply exp_le_exp.mpr
       unfold energy
       linarith [length_add_le (z 0) (shift a b w), hv]
     rw [weight_split, tailWeight_move, move_zero]
@@ -434,18 +429,18 @@ private theorem weight_le_average {d n : ℕ} {a b : Fin d} (hab : a ≠ b)
       mul_nonneg (by positivity) (Finset.prod_nonneg fun _ _ ↦ length_nonneg _)
     have hfarNonneg : 0 ≤ ∏ j ∈ t, D' w j :=
       Finset.prod_nonneg fun _ _ ↦ length_nonneg _
-    have hright : 0 ≤ Real.exp (-squaredLength (z 0 + shift a b w)) * tailWeight z :=
-      mul_nonneg (Real.exp_pos _).le (tailWeight_nonneg _)
+    have hright : 0 ≤ exp (-squaredLength (z 0 + shift a b w)) * tailWeight z :=
+      mul_nonneg (exp_pos _).le (tailWeight_nonneg _)
     have h := mul_le_mul_of_nonneg_right
       (mul_le_mul (mul_le_mul_of_nonneg_right hexp (tailWeight_nonneg z))
         hprod hnearNonneg hright) hfarNonneg
     exact h.trans_eq (mul_assoc _ _ _)
-  have hscaled : Real.exp (-energy R) * (2 : ℝ)^k * weight z ≤
+  have hscaled : exp (-energy R) * (2 : ℝ)^k * weight z ≤
       averageWeight a b R z := by
     calc
       _ ≤ A * ∏ j ∈ t, D j := by
-        have hx : Real.exp (-squaredLength (z 0)) ≤ 1 :=
-          Real.exp_le_one_iff.mpr (neg_nonpos.mpr (length_nonneg _))
+        have hx : exp (-squaredLength (z 0)) ≤ 1 :=
+          exp_le_one_iff.mpr (neg_nonpos.mpr (length_nonneg _))
         have hcard : k ≤ s.card := by
           change k ≤ (near R z).card
           rw [occupancy_eq hz] at hk
@@ -453,19 +448,19 @@ private theorem weight_le_average {d n : ℕ} {a b : Fin d} (hab : a ≠ b)
         have hp : (2 : ℝ)^k ≤ 2^s.card := pow_le_pow_right₀ (by norm_num) hcard
         rw [weight_split, hsplit]
         unfold A
-        have H : (2 : ℝ)^k * Real.exp (-squaredLength (z 0)) ≤ 2^s.card := by
+        have H : (2 : ℝ)^k * exp (-squaredLength (z 0)) ≤ 2^s.card := by
           calc
             _ ≤ 2^k * 1 := mul_le_mul_of_nonneg_left hx (by positivity)
             _ ≤ _ := by simpa using hp
         have hs : 0 ≤ ∏ j ∈ s, D j := Finset.prod_nonneg fun _ _ ↦ length_nonneg _
         have ht' : 0 ≤ ∏ j ∈ t, D j := Finset.prod_nonneg fun _ _ ↦ length_nonneg _
-        have hconstant : 0 ≤ Real.exp (-energy R) * tailWeight z :=
-          mul_nonneg (Real.exp_pos _).le (tailWeight_nonneg _)
+        have hconstant : 0 ≤ exp (-energy R) * tailWeight z :=
+          mul_nonneg (exp_pos _).le (tailWeight_nonneg _)
         calc
-          _ = (Real.exp (-energy R) * tailWeight z) *
-              (((2 : ℝ)^k * Real.exp (-squaredLength (z 0))) *
+          _ = (exp (-energy R) * tailWeight z) *
+              (((2 : ℝ)^k * exp (-squaredLength (z 0))) *
                 (∏ j ∈ s, D j) * ∏ j ∈ t, D j) := by ring
-          _ ≤ (Real.exp (-energy R) * tailWeight z) *
+          _ ≤ (exp (-energy R) * tailWeight z) *
               ((2 : ℝ)^s.card * (∏ j ∈ s, D j) * ∏ j ∈ t, D j) :=
             mul_le_mul_of_nonneg_left
               (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right H hs) ht') hconstant
@@ -476,18 +471,18 @@ private theorem weight_le_average {d n : ℕ} {a b : Fin d} (hab : a ≠ b)
         (circleAverage_fun_smul (a := A)).symm
       _ ≤ _ := hmono
   calc
-    weight z = (Real.exp (energy R) / (2 : ℝ)^k) *
-        (Real.exp (-energy R) * (2 : ℝ)^k * weight z) := by
-      rw [Real.exp_neg]
+    weight z = (exp (energy R) / (2 : ℝ)^k) *
+        (exp (-energy R) * (2 : ℝ)^k * weight z) := by
+      rw [exp_neg]
       field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_left hscaled (by positivity)
 
-private theorem averageWeight_integral {d n : ℕ} (a b : Fin d) (R : ℝ) :
+lemma averageWeight_integral (a b : Fin d) (R : ℝ) :
     Integrable (averageWeight (n := n) a b R) ∧
-      (∫ z : Configuration d n, averageWeight a b R z) = partition d n := by
+      (∫ z : Config d n, averageWeight a b R z) = partition d n := by
   let μ : Measure ℝ := volume.restrict (Ioc 0 (2 * π))
-  let v : ℝ → Configuration d n := fun θ ↦ move (shift a b (circleMap 0 (radius R) θ))
-  let F : ℝ → Configuration d n → ℝ := fun θ z ↦ weight (z + v θ)
+  let v : ℝ → Config d n := fun θ ↦ move (shift a b (circleMap 0 (radius R) θ))
+  let F : ℝ → Config d n → ℝ := fun θ z ↦ weight (z + v θ)
   have hv : Continuous v := continuous_move.comp ((continuous_shift a b).comp (continuous_circleMap 0 (radius R)))
   have hF : Continuous (Function.uncurry F) :=
     (continuous_weight d n).comp (continuous_snd.add (hv.comp continuous_fst))
@@ -501,16 +496,16 @@ private theorem averageWeight_integral {d n : ℕ} (a b : Fin d) (R : ℝ) :
   have hprod : Integrable (Function.uncurry F) (μ.prod volume) := by
     apply (integrable_prod_iff hF.aestronglyMeasurable).2
     refine ⟨Eventually.of_forall hrow, ?_⟩
-    have hnorm (θ : ℝ) (z : Configuration d n) : ‖F θ z‖ = F θ z :=
+    have hnorm (θ : ℝ) (z : Config d n) : ‖F θ z‖ = F θ z :=
       Real.norm_of_nonneg (weight_nonneg _)
     change Integrable (fun θ ↦ ∫ z, ‖F θ z‖) μ
     simp_rw [hnorm, hmass]
     exact integrable_const _
-  have havg (z : Configuration d n) : averageWeight a b R z =
+  have havg (z : Config d n) : averageWeight a b R z =
       (2 * π)⁻¹ * ∫ θ, F θ z ∂μ := by
     simp [averageWeight, circleAverage, intervalIntegral.integral_of_le Real.two_pi_pos.le,
       smul_eq_mul, μ, F, v]
-  rw [show averageWeight a b R = fun z : Configuration d n ↦
+  rw [show averageWeight a b R = fun z : Config d n ↦
     (2 * π)⁻¹ * ∫ θ, F θ z ∂μ from funext havg]
   refine ⟨hprod.integral_prod_right.const_mul ((2 * π)⁻¹), ?_⟩
   rw [integral_const_mul, ← integral_integral_swap hprod]
@@ -520,28 +515,28 @@ private theorem averageWeight_integral {d n : ℕ} (a b : Fin d) (R : ℝ) :
   rw [integral_const, hμ, smul_eq_mul]
   field_simp
 
-private def inside {d n : ℕ} (R : ℝ) (i : Fin (n+1)) : Set (Configuration d n) :=
+def inside (R : ℝ) (i : Fin (n+1)) : Set (Config d n) :=
   {z | squaredLength (z i) ≤ R ^ 2}
 
-private theorem measurable_inside {d n : ℕ} (R : ℝ) (i : Fin (n+1)) :
+lemma measurable_inside (R : ℝ) (i : Fin (n+1)) :
     MeasurableSet (inside (d := d) R i) :=
   measurableSet_le ((continuous_length d).comp (continuous_apply i)).measurable measurable_const
 
-private theorem measurable_occupancy {d n : ℕ} (R : ℝ) :
+lemma measurable_occupancy (R : ℝ) :
     Measurable (occupancy (d := d) (n := n) R) := by
   classical
   unfold occupancy
   exact Finset.measurable_sum _ (fun i _ ↦
     Measurable.ite (measurable_inside R i) measurable_const measurable_const)
 
-private theorem occupancy_permute {d n : ℕ} (R : ℝ) (z : Configuration d n)
+lemma occupancy_permute (R : ℝ) (z : Config d n)
     (e : Equiv.Perm (Fin (n+1))) : occupancy R (fun i ↦ z (e i)) = occupancy R z := by
   unfold occupancy
   exact Equiv.sum_comp e (fun i ↦ if squaredLength (z i) ≤ R ^ 2 then (1 : ℕ) else 0)
 
-private theorem inside_integral_eq {d n : ℕ} (R : ℝ) (i : Fin (n+1))
-    (T : Set (Configuration d n))
-    (hT : ∀ (e : Equiv.Perm (Fin (n+1))) (z : Configuration d n),
+lemma inside_integral_eq (R : ℝ) (i : Fin (n+1))
+    (T : Set (Config d n))
+    (hT : ∀ (e : Equiv.Perm (Fin (n+1))) (z : Config d n),
       (fun j ↦ z (e j)) ∈ T ↔ z ∈ T) :
     (∫ z, (inside R i ∩ T).indicator weight z) =
       ∫ z, (inside R 0 ∩ T).indicator weight z := by
@@ -558,14 +553,14 @@ private theorem inside_integral_eq {d n : ℕ} (R : ℝ) (i : Fin (n+1))
   rw [he]
   simp only [Set.indicator, Set.mem_inter_iff, inside, Set.mem_ofPred_eq, hσ, hT, weight_permute]
 
-private theorem cdf_bound {d n : ℕ} {a b : Fin d} (hab : a ≠ b)
+lemma cdf_bound {a b : Fin d} (hab : a ≠ b)
     {R : ℝ} (hR : 0 ≤ R) (k : ℕ) (hZ : 0 < partition d n) :
-    radialCDF d n R ≤ (k : ℝ) / (n + 1) + Real.exp (energy R) / (2 : ℝ)^k := by
+    radialCDF d n R ≤ (k : ℝ) / (n + 1) + exp (energy R) / (2 : ℝ)^k := by
   classical
-  let T : Set (Configuration d n) := {z | k < occupancy R z}
+  let T : Set (Config d n) := {z | k < occupancy R z}
   let I (i : Fin (n+1)) := (inside (d := d) R i).indicator (weight (n := n))
   let H (i : Fin (n+1)) := (inside (d := d) R i ∩ T).indicator weight
-  let C : ℝ := Real.exp (energy R) / (2 : ℝ)^k
+  let C : ℝ := exp (energy R) / (2 : ℝ)^k
   have hT : MeasurableSet T := measurableSet_lt measurable_const (measurable_occupancy R)
   have hI (i : Fin (n+1)) : Integrable (I i) :=
     (integrable_weight d n).indicator (measurable_inside R i)
@@ -577,7 +572,7 @@ private theorem cdf_bound {d n : ℕ} {a b : Fin d} (hab : a ≠ b)
     inside_integral_eq R i T (fun σ z ↦ by
       change (k < occupancy R (fun j ↦ z (σ j))) ↔ k < occupancy R z
       rw [occupancy_permute])
-  have hcount (z : Configuration d n) :
+  have hcount (z : Config d n) :
       (∑ i, I i z) ≤ (k : ℝ) * weight z + ∑ i, H i z := by
     by_cases hz : z ∈ T
     · have heq (i : Fin (n+1)) : I i z = H i z := by simp [I, H, Set.indicator, hz]
@@ -628,11 +623,11 @@ private theorem cdf_bound {d n : ℕ} {a b : Fin d} (hab : a ≠ b)
       change _ = (n + 1 : ℝ) * (((k : ℝ) / (n + 1) + C) * partition d n)
       field_simp
 
-private theorem cdf_nonneg (d n : ℕ) (R : ℝ) (hZ : 0 < partition d n) :
+lemma cdf_nonneg (d n : ℕ) (R : ℝ) (hZ : 0 < partition d n) :
     0 ≤ radialCDF d n R :=
   div_nonneg (integral_nonneg fun z ↦ weight_nonneg z) hZ.le
 
-private theorem radial_limit {d : ℕ} (hd : 3 ≤ d) (R : ℝ) (hR : 0 ≤ R) :
+lemma radial_limit (hd : 3 ≤ d) (R : ℝ) (hR : 0 ≤ R) :
     Tendsto (fun n : ℕ ↦ radialCDF d n R) atTop (𝓝 0) := by
   let a : Fin d := ⟨0, by omega⟩
   let b : Fin d := ⟨1, by omega⟩
@@ -643,9 +638,9 @@ private theorem radial_limit {d : ℕ} (hd : 3 ≤ d) (R : ℝ) (hR : 0 ≤ R) :
     omega
   rw [Metric.tendsto_nhds]
   intro ε hε
-  obtain ⟨k, hk⟩ := exists_nat_gt (2 * Real.exp (energy R) / ε)
+  obtain ⟨k, hk⟩ := exists_nat_gt (2 * exp (energy R) / ε)
   have hkpow : (k : ℝ) ≤ (2 : ℝ)^k := by exact_mod_cast k.lt_two_pow_self.le
-  have hkε : Real.exp (energy R) / (2 : ℝ)^k < ε / 2 := by
+  have hkε : exp (energy R) / (2 : ℝ)^k < ε / 2 := by
     have h := (div_lt_iff₀ hε).1 (hk.trans_le hkpow)
     apply (div_lt_iff₀ (by positivity : (0 : ℝ) < 2 ^ k)).2
     nlinarith only [h]
@@ -666,3 +661,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_58111.main := by
   intro d hd
   exact ⟨fun n ↦ ⟨OMA.S_mo_58111.integrable_weight d n, OMA.S_mo_58111.partition_pos hd⟩,
     OMA.S_mo_58111.radial_limit hd⟩
+
+end

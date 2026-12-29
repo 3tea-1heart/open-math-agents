@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a342645
 import Mathlib
+open OMA.S_oeis_a342645
 
 namespace A342645Aux
 
@@ -15,59 +16,40 @@ theorem coeff_mul_X_mul_pow_eq_zero (A B : ℚ[X]) {m j : ℕ} (h : m < j) :
 theorem coeff_binomial (A B : ℚ[X]) (m N : ℕ) :
     (A * (1 + X * B) ^ N).coeff m =
       ∑ j ∈ Finset.range (m + 1), (N.choose j : ℚ) * (A * (X * B) ^ j).coeff m := by
-  have e : A * (1 + X * B) ^ N =
-      ∑ j ∈ Finset.range (N + 1), A * (X * B) ^ j * (N.choose j : ℚ[X]) := by
-    rw [add_comm, add_pow, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [one_pow, mul_one, mul_assoc]
-  have step : ∀ j : ℕ, (A * (X * B) ^ j * (N.choose j : ℚ[X])).coeff m =
-      (N.choose j : ℚ) * (A * (X * B) ^ j).coeff m := by
-    intro j
-    rw [coeff_mul_natCast, mul_comm]
-  have h1 : ∑ j ∈ Finset.range (N + 1), (N.choose j : ℚ) * (A * (X * B) ^ j).coeff m =
-      ∑ j ∈ Finset.range (N + m + 1), (N.choose j : ℚ) * (A * (X * B) ^ j).coeff m := by
-    refine Finset.sum_subset (Finset.range_subset_range.2 (by omega)) ?_
-    intro j _ hj
-    have hlt : N < j := by
-      rw [Finset.mem_range] at hj
-      omega
-    rw [Nat.choose_eq_zero_of_lt hlt, Nat.cast_zero, zero_mul]
-  have h2 : ∑ j ∈ Finset.range (m + 1), (N.choose j : ℚ) * (A * (X * B) ^ j).coeff m =
-      ∑ j ∈ Finset.range (N + m + 1), (N.choose j : ℚ) * (A * (X * B) ^ j).coeff m := by
-    refine Finset.sum_subset (Finset.range_subset_range.2 (by omega)) ?_
-    intro j _ hj
-    have hlt : m < j := by
-      rw [Finset.mem_range] at hj
-      omega
-    rw [coeff_mul_X_mul_pow_eq_zero A B hlt, mul_zero]
-  rw [e, finsetSum_coeff]
-  simp only [step]
-  rw [h1, h2]
+  rw [add_comm, add_pow, Finset.mul_sum, finsetSum_coeff]
+  simp only [one_pow, mul_one, ← mul_assoc, coeff_mul_natCast]
+  refine Finset.sum_congr_of_eq_on_inter ?_ ?_ fun _ _ _ => mul_comm _ _
+  · intro j _ hj
+    simp only [Finset.mem_range] at hj
+    rw [coeff_mul_X_mul_pow_eq_zero A B (by omega), zero_mul]
+  · intro j _ hj
+    simp only [Finset.mem_range] at hj
+    rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, zero_mul]
 
-theorem euler_eval_zero (m : ℕ) : (OMA.S_oeis_a342645.euler m).eval 0 = 1 := by
-  unfold OMA.S_oeis_a342645.euler
+theorem euler_eval_zero (m : ℕ) : (euler m).eval 0 = 1 := by
+  unfold euler
   rw [eval_prod]
   refine Finset.prod_eq_one fun j _ => ?_
   simp
 
-theorem logTail_eval_zero (m : ℕ) : (OMA.S_oeis_a342645.logTail m).eval 0 = 2⁻¹ := by
-  unfold OMA.S_oeis_a342645.logTail
+theorem logTail_eval_zero (m : ℕ) : (logTail m).eval 0 = 2⁻¹ := by
+  unfold logTail
   rw [eval_finsetSum, Finset.sum_range_succ']
   simp
 
 /-- Lemma 2: the top coefficient `c_m` equals `(1/2)^m`. -/
 theorem top_coeff (m : ℕ) :
-    (OMA.S_oeis_a342645.euler m * (X * OMA.S_oeis_a342645.logTail m) ^ m).coeff m =
+    (euler m * (X * logTail m) ^ m).coeff m =
       (2 : ℚ)⁻¹ ^ m := by
-  have e : OMA.S_oeis_a342645.euler m * (X * OMA.S_oeis_a342645.logTail m) ^ m =
-      X ^ m * (OMA.S_oeis_a342645.euler m * OMA.S_oeis_a342645.logTail m ^ m) := by
+  have e : euler m * (X * logTail m) ^ m =
+      X ^ m * (euler m * logTail m ^ m) := by
     rw [mul_pow]; ring
   rw [e, coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self, coeff_zero_eq_eval_zero, eval_mul,
     eval_pow, euler_eval_zero, logTail_eval_zero, one_mul]
 
 /-- The coefficients `c_j = [X^m] (euler m * (X * logTail m)^j)`. -/
 noncomputable def cc (m j : ℕ) : ℚ :=
-  (OMA.S_oeis_a342645.euler m * (X * OMA.S_oeis_a342645.logTail m) ^ j).coeff m
+  (euler m * (X * logTail m) ^ j).coeff m
 
 /-- The diagonal polynomial `P_m = ∑_{j ≤ m} (c_j / j!) * descPochhammer_{m+j}`. -/
 noncomputable def PP (m : ℕ) : ℚ[X] :=
@@ -84,10 +66,7 @@ theorem PP_natDegree_le (m : ℕ) : (PP m).natDegree ≤ 2 * m := by
 theorem PP_coeff_top (m : ℕ) :
     (PP m).coeff (2 * m) = ((2 : ℚ) ^ m * (m.factorial : ℚ))⁻¹ := by
   have h1 : (descPochhammer ℚ (m + m)).coeff (2 * m) = 1 := by
-    have h := (monic_descPochhammer ℚ (m + m)).coeff_natDegree
-    rw [descPochhammer_natDegree] at h
-    rw [two_mul]
-    exact h
+    simpa [two_mul,descPochhammer_natDegree] using (monic_descPochhammer ℚ (m + m)).coeff_natDegree
   have hz : ∑ j ∈ Finset.range m,
       (C (cc m j / (j.factorial : ℚ)) * descPochhammer ℚ (m + j)).coeff (2 * m) = 0 := by
     refine Finset.sum_eq_zero fun j hj => ?_
@@ -104,16 +83,15 @@ theorem PP_coeff_top (m : ℕ) :
 theorem PP_natDegree (m : ℕ) : (PP m).natDegree = 2 * m := by
   refine natDegree_eq_of_le_of_coeff_ne_zero (PP_natDegree_le m) ?_
   rw [PP_coeff_top]
-  exact inv_ne_zero (mul_ne_zero (pow_ne_zero _ two_ne_zero)
-    (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero m)))
+  positivity
 
 theorem PP_leadingCoeff (m : ℕ) :
     (PP m).leadingCoeff = ((2 : ℚ) ^ m * (m.factorial : ℚ))⁻¹ := by
   rw [leadingCoeff, PP_natDegree, PP_coeff_top]
 
 theorem PP_eval (m n : ℕ) (h : m ≤ n) :
-    (PP m).eval (n : ℚ) = OMA.S_oeis_a342645.triangle n (n - m) := by
-  unfold OMA.S_oeis_a342645.triangle
+    (PP m).eval (n : ℚ) = triangle n (n - m) := by
+  unfold triangle
   rw [if_pos (Nat.sub_le n m), Nat.sub_sub_self h, coeff_binomial, Finset.mul_sum]
   unfold PP
   rw [eval_finsetSum]

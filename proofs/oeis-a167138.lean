@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a167138
 import Mathlib.Algebra.MonoidAlgebra.Basic
-import Mathlib.Tactic
 
 namespace OMA.LogMoments
 
@@ -12,67 +11,29 @@ lemma deriv_log_unit : derivative ℂ (log ℂ) * (1+X) = 1 := by
   ext n
   cases n with
   | zero => simp [coeff_zero_eq_constantCoeff_apply, constantCoeff_mk]
-  | succ n =>
-    rw [map_add, show (X : PowerSeries ℂ) = X^1 by simp, coeff_mul_X_pow]
-    simp [pow_succ]
+  | succ n => simp [coeff_succ_mul_X,pow_succ]
 
-lemma subst_const {g : PowerSeries ℂ} (hg : g.constantCoeff=0) (f : PowerSeries ℂ) :
-    coeff 0 (f.subst g) = coeff 0 f := by
-  rw [coeff_subst' (.of_constantCoeff_zero' hg), finsum_eq_single _ 0]
-  · simp
-  · intro d hd
-    rw [coeff_zero_eq_constantCoeff_apply,map_pow,hg,zero_pow hd,smul_zero]
-
-lemma euler_coeff (f : PowerSeries ℂ) (n : ℕ) :
-    coeff n (derivative ℂ f * (1+X)) =
-      coeff (n+1) f * (n+1) + coeff n f * n := by
-  rw [mul_add,mul_one,map_add,coeff_derivative]
-  cases n with
-  | zero => simp [coeff_zero_eq_constantCoeff_apply]
-  | succ n =>
-    rw [show (X : PowerSeries ℂ) = X^1 by simp, coeff_mul_X_pow, coeff_derivative]
-    simp
-
+-- Differentiate the Euler equation once to see that the solution is affine.
 lemma exp_log : (exp ℂ).subst (log ℂ) = 1+X := by
   let F := (exp ℂ).subst (log ℂ)
   have h : derivative ℂ F * (1+X) = F := by
-    dsimp [F]
-    rw [derivative_subst HasSubst.log,derivative_exp,mul_assoc,deriv_log_unit,mul_one]
-  have c0 : coeff 0 F = 1 := by
-    dsimp [F]
-    rw [subst_const constantCoeff_log,coeff_exp]
-    norm_num
-  have c1 : coeff 1 F = 1 := by
-    have ht := congrArg (coeff 0) h
-    rw [euler_coeff] at ht
-    simpa [c0] using ht
-  have c2 (n : ℕ) : coeff (n+2) F = 0 := by
-    induction n with
-    | zero =>
-      have ht := congrArg (coeff 1) h
-      rw [euler_coeff] at ht
-      norm_num at ht
-      exact ht
-    | succ n ih =>
-      have ht := congrArg (coeff (n+2)) h
-      rw [euler_coeff,ih,zero_mul,add_zero,mul_eq_zero] at ht
-      exact ht.resolve_right (by exact_mod_cast Nat.succ_ne_zero (n+2))
-  ext n
-  change coeff n F = _
-  rcases n with _ | _ | n
-  · simpa using c0
-  · simpa using c1
-  · simpa [coeff_X, show n+2 ≠ 1 by omega] using c2 n
-
-def atom (k n : ℕ) : ℂ := (k:ℂ)^n
-
-lemma transform_atom (k : ℕ) :
-    transform (atom k) = (1+PowerSeries.X)^k := by
-  have h : egf (atom k) = exp ℂ ^ k := by
-    ext n
-    rw [exp_pow_eq_rescale_exp, coeff_rescale, coeff_exp, egf, coeff_mk]
-    simp [atom, div_eq_mul_inv]
-  rw [transform,h,subst_pow HasSubst.log,exp_log]
+    simp only [F,derivative_subst HasSubst.log,derivative_exp,mul_assoc,deriv_log_unit,mul_one]
+  have hc : constantCoeff F = 1 := by
+    rw [← coeff_zero_eq_constantCoeff_apply]
+    unfold F
+    rw [coeff_subst' HasSubst.log,finsum_eq_single _ 0]
+    · simp [coeff_zero_eq_constantCoeff_apply]
+    · intro d hd
+      rw [coeff_zero_eq_constantCoeff_apply,map_pow,constantCoeff_log,zero_pow hd,smul_zero]
+  have hd : derivative ℂ F = 1 := by
+    apply derivative.ext
+    · have e := congrArg (derivative ℂ) h
+      rw [Derivation.leibniz,map_add,derivative_one,derivative_X,zero_add,smul_eq_mul,
+        mul_one,smul_eq_mul,add_eq_left,mul_eq_zero] at e
+      rw [derivative_one]
+      exact e.resolve_left (fun h0 => by simpa using congrArg constantCoeff h0)
+    · simpa [hc] using congrArg constantCoeff h
+  exact h.symm.trans (by rw [hd,one_mul])
 
 -- A finite integer combination of atoms k^n. Multiplication in the monoid algebra
 -- sends a pair of atoms indexed by k and j to the atom indexed by k*j.
@@ -94,17 +55,12 @@ lemma add_model (v w : MonoidAlgebra ℤ ℕ) :
 lemma single_model (k : ℕ) (c : ℤ) :
     transform (moments (MonoidAlgebra.single k c)) =
     (c : PowerSeries ℂ) * (1+X)^k := by
-  have he : egf (moments (MonoidAlgebra.single k c)) = (c : ℂ) • egf (atom k) := by
+  have he : egf (moments (MonoidAlgebra.single k c)) = (c : ℂ) • exp ℂ ^ k := by
     ext n
-    rw [map_smul]
-    simp [moments,moment,MonoidAlgebra.lift_single,atom,egf,zsmul_eq_mul, mul_div_assoc]
-  rw [transform,he,subst_smul HasSubst.log]
-  change (c : ℂ) • transform (atom k) = _
-  rw [transform_atom, Algebra.smul_def]
+    rw [map_smul,exp_pow_eq_rescale_exp,coeff_rescale,coeff_exp]
+    simp [moments,moment,MonoidAlgebra.lift_single,egf,zsmul_eq_mul,div_eq_mul_inv,mul_assoc]
+  rw [transform,he,subst_smul HasSubst.log,subst_pow HasSubst.log,exp_log,Algebra.smul_def]
   simp
-
-lemma zero_model : transform (moments 0) = 0 := by
-  simpa using single_model 0 0
 
 lemma poly_model (p : Polynomial ℤ) :
     ∃ v : MonoidAlgebra ℤ ℕ, transform (moments v) =
@@ -119,7 +75,7 @@ lemma poly_model (p : Polynomial ℤ) :
 
 lemma model_integral (v : MonoidAlgebra ℤ ℕ) : integralSeries (transform (moments v)) := by
   induction v using MonoidAlgebra.induction_linear with
-  | zero => intro n; exact ⟨0, by rw [zero_model]; simp⟩
+  | zero => intro n; exact ⟨0, by simpa using congrArg (coeff n) (single_model 0 0)⟩
   | add v w hv hw =>
     intro n
     obtain ⟨a,ha⟩ := hv n
@@ -141,9 +97,7 @@ lemma agree_subst {N : ℕ} {F G u : PowerSeries ℂ} (hu : u.constantCoeff=0) (
   have hbound := horder.trans (le_order_subst_left' (φ:=F-G) hu)
   intro j hj
   have hz := coeff_of_lt_order j (lt_of_lt_of_le (by exact_mod_cast hj) hbound)
-  have hsub : (F-G).subst u = F.subst u - G.subst u := by
-    rw [← coe_substAlgHom (.of_constantCoeff_zero' hu),map_sub]
-  simpa [hsub,sub_eq_zero] using hz
+  simpa [subst_sub (.of_constantCoeff_zero' hu),sub_eq_zero] using hz
 
 lemma agree_log {N : ℕ} {F G : PowerSeries ℂ} :
     agree N (F.subst (log ℂ)) (G.subst (log ℂ)) ↔ agree N F G := by
@@ -163,17 +117,6 @@ lemma agree_moments (N : ℕ) (L K : ℕ → ℂ) :
   have hfact (n : ℕ) : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
   simp [div_left_inj' (hfact _)]
 
-lemma eval_integer_polynomial (p : Polynomial ℤ) :
-    p.eval₂ (Int.castRingHom (PowerSeries ℂ)) X =
-      ((p.map (Int.castRingHom ℂ) : Polynomial ℂ) : PowerSeries ℂ) := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp [Polynomial.eval₂_add,hp,hq]
-  | monomial n c =>
-    simp only [Polynomial.eval₂_monomial, Int.coe_castRingHom, Polynomial.map_monomial, Polynomial.coe_monomial]
-    rw [show (c : PowerSeries ℂ) = C (c : ℂ) by simp]
-    ext j
-    rw [coeff_C_mul_X_pow, coeff_monomial]
-
 -- Truncating an integral series and translating the polynomial by X-1 expresses
 -- every finite prefix of its moments as a combination of the atoms.
 lemma approximate (L : ℕ → ℂ) (h : integralSeries (transform L)) (N : ℕ) :
@@ -184,7 +127,8 @@ lemma approximate (L : ℕ → ℂ) (h : integralSeries (transform L)) (N : ℕ)
   refine ⟨v,(agree_moments N L _).mp ?_⟩
   rw [hv,Polynomial.eval₂_comp]
   simp only [Polynomial.eval₂_sub,Polynomial.eval₂_X,Polynomial.eval₂_one,add_sub_cancel_left]
-  rw [eval_integer_polynomial]
+  rw [← RingHom.ext_int (C.comp (Int.castRingHom ℂ)) (Int.castRingHom (PowerSeries ℂ)),
+    ← Polynomial.eval₂_map,Polynomial.eval₂_C_X_eq_coe]
   intro j hj
   simpa [p,Polynomial.coeff_coe,Polynomial.coeff_map,coeff_trunc,hj] using hz j
 

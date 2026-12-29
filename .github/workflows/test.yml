@@ -117,7 +117,25 @@ jobs:
       - name: Merger checkpoint recovery
         run: bash tests/test_merger_checkpoint.sh
       - name: Merger restart drain (bounded, stubborn workers killed, rows kept)
-        run: bash tests/test_merger_restart.sh && bash tests/test_merger_backlog_restart.sh && bash tests/test_merger_backlog_drop.sh && bash tests/test_merger_restart_owner_save.sh && bash tests/test_merger_late_restart.sh && bash tests/test_merger_warm_restore.sh
+        run: bash tests/test_merger_restart.sh && bash tests/test_merger_backlog_restart.sh && bash tests/test_merger_backlog_drop.sh && bash tests/test_merger_restart_owner_save.sh && bash tests/test_merger_late_restart.sh && bash tests/test_merger_final_save_early.sh && bash tests/test_merger_warm_restore.sh
+      - name: Report which step failed
+        if: failure()
+        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }}"
+  # (apart from merger_core: together these three jobs went past the 30 minutes on 29 Dec)
+  merger_groups:
+    name: test (merger groups and pushes)
+    needs: [source, batch_scope]
+    # A skipped, failed or inconclusive batch_scope must still run these tests.
+    if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Without the Lean files, as in merger_core.
+      - *get-tree
+      - *open-tree
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Group merge survives GitHub's failed ref update (fatal error in commit_refs)
         run: bash tests/test_git_merge_commit_refs.sh && bash tests/test_git_merge_result_wait.sh
       - name: Ordinary group prefetch, live ref checks and push spacing
@@ -125,11 +143,27 @@ jobs:
           bash tests/test_git_merge_prefetch.sh
           bash tests/test_git_merge_push_clock.sh
           bash tests/test_git_merge_race_retry.sh
+          bash tests/test_git_merge_failed_clock.sh
           bash tests/test_git_merge_physics_pin.sh
           bash tests/test_git_merge_intake.sh
           bash tests/test_git_merge_negotiate.sh
           bash tests/test_thin_heads.sh
           bash tests/test_api_objects.sh
+  # (apart from merger_core, as above)
+  merger_queue:
+    name: test (merger queue and reviews)
+    needs: [source, batch_scope]
+    # A skipped, failed or inconclusive batch_scope must still run these tests.
+    if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Without the Lean files, as in merger_core.
+      - *get-tree
+      - *open-tree
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Backlog checkout reuse, credit owed before the merge, graceful stop
         run: bash tests/test_backlog_checkout.sh && bash tests/test_backlog_pass_credit.sh
       - name: Check idle polling, review read fallbacks and group transport
@@ -177,7 +211,7 @@ jobs:
         timeout-minutes: 5
         run: bash tests/test_verdict_prepath.sh
       - name: Queue recovery, dispatch and worker limits
-        run: bash tests/test_verdict_slot_clean.sh && bash tests/test_merger_refresh_nonblock.sh && bash tests/test_merger_main_prefetch.sh && bash tests/test_merger_main_rest.sh && bash tests/test_merger_retry_backoff.sh && bash tests/test_merger_early_on_main.sh && bash tests/test_landed_tip.sh && bash tests/test_verdict_post_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_standby.sh && bash tests/test_review_tools_rev_notice.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_warm_refresh.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_batch_yield.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_step_wait.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_merger_review_vote_schedule.sh && bash tests/test_verdict_lint_local.sh && bash tests/test_merger_api_refs.sh && bash tests/test_merger_gm_ticks.sh && bash tests/test_merger_intake.sh && bash tests/test_git_merge_slot_batch.sh && bash tests/test_git_merge_local_main.sh
+        run: bash tests/test_verdict_slot_clean.sh && bash tests/test_merger_refresh_nonblock.sh && bash tests/test_merger_main_prefetch.sh && bash tests/test_merger_main_rest.sh && bash tests/test_merger_retry_backoff.sh && bash tests/test_merger_early_on_main.sh && bash tests/test_landed_tip.sh && bash tests/test_verdict_post_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_standby.sh && bash tests/test_merger_standby_prefetch.sh && bash tests/test_review_tools_rev_notice.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_warm_refresh.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_batch_yield.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_step_wait.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_merger_review_vote_schedule.sh && bash tests/test_verdict_lint_local.sh && bash tests/test_merger_api_refs.sh && bash tests/test_merger_gm_ticks.sh && bash tests/test_merger_intake.sh && bash tests/test_git_merge_slot_batch.sh && bash tests/test_git_merge_local_main.sh
       - name: Cloudflare deployment state and retry
         run: bash tests/test_cloudflare_deploy_state.sh
       - name: Completed proof check discovery
@@ -186,9 +220,6 @@ jobs:
         run: python3 -I tests/test_sweep_dead.py && python3 -I tests/test_dead_door.py
       - name: Closer of pull requests the merger already rejected (reason classes, keep rules, switch, pacing, stops)
         run: python3 -I tests/test_close_rejected.py && python3 -I tests/test_close_if_rejected.py
-      - name: Report which step failed
-        if: failure()
-        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }}"
   client_batch:
     needs: [source, batch_scope]
     # A skipped, failed or inconclusive batch_scope must still run these tests.
@@ -207,7 +238,7 @@ jobs:
         with:
           node-version: 22
       - name: Batch scheduling and recovery
-        run: bash tests/test_batch_census.sh && bash tests/test_batch_check_yml.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh && bash tests/test_batch_describe_window.sh && bash tests/test_batch_group_rebase.sh && bash tests/test_batch_land_yield.sh && bash tests/test_batch_land_refused.sh && bash tests/test_batch_site_shards.sh
+        run: bash tests/test_batch_census.sh && bash tests/test_batch_check_yml.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh && bash tests/test_batch_describe_window.sh && bash tests/test_batch_group_rebase.sh && bash tests/test_batch_land_yield.sh && bash tests/test_batch_land_refused.sh && bash tests/test_batch_land_keep.sh && bash tests/test_batch_site_shards.sh
       - name: Agent client (oma.sh) against a mock desk
         id: client
         run: bash tests/test_oma.sh
@@ -351,8 +382,8 @@ jobs:
   # must never turn this into a successful skipped job: only the end of the whole run, by a newer one, skips it.
   merger:
     name: test (merger, writer, client)
-    # When batch_scope says that no changed file can matter to these jobs, all four must be skipped, and this job is green.
-    needs: [merger_core, writer_database, client_batch, batch_maps, batch_scope]
+    # When batch_scope says that no changed file can matter to these jobs, all six must be skipped, and this job is green.
+    needs: [merger_core, merger_groups, merger_queue, writer_database, client_batch, batch_maps, batch_scope]
     # (22 Dec: always() ran it in a run that a newer one had cancelled, and its red result stayed on the commit that the
     # newer run was testing. A job that failed, was skipped, or was stopped by its time limit still turns it red.)
     if: ${{ (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main') && !cancelled() }}
@@ -362,6 +393,8 @@ jobs:
       - name: Require all test jobs to succeed
         env:
           CORE: ${{ needs.merger_core.result }}
+          PUSHES: ${{ needs.merger_groups.result }}
+          QUEUE: ${{ needs.merger_queue.result }}
           DATABASE: ${{ needs.writer_database.result }}
           CLIENT: ${{ needs.client_batch.result }}
           MAPS: ${{ needs.batch_maps.result }}
@@ -371,6 +404,8 @@ jobs:
           want=success
           if test "$SCOPE" = "success true"; then want=skipped; fi
           test "$CORE" = "$want"
+          test "$PUSHES" = "$want"
+          test "$QUEUE" = "$want"
           test "$DATABASE" = "$want"
           test "$CLIENT" = "$want"
           test "$MAPS" = "$want"
@@ -486,7 +521,7 @@ jobs:
       - *get-tree
       - *open-tree   # (bash, git, jq and python only: no Node here)
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
-        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_git_wait.sh && bash tests/test_main_clone.sh && bash tests/test_batch_rest_tools.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh && bash tests/test_lanes_push_gap.sh && bash tests/test_review_blob.sh && bash tests/test_site_on_main_unread.sh
+        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_git_wait.sh && bash tests/test_git_read.sh && bash tests/test_main_clone.sh && bash tests/test_batch_rest_tools.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh && bash tests/test_lanes_push_gap.sh && bash tests/test_review_blob.sh && bash tests/test_site_on_main_unread.sh
       - name: The accept mirror (tools/accept_mirror.sh against a mock site and a local origin; batch-pr.yml's job accept_mirror)
         run: bash tests/test_accept_mirror.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)

@@ -77,23 +77,9 @@ private lemma mod_1423 : (2 : ℕ) ^ 1423 % 1699063 = 1 := by
 
 theorem OMA.solution : OMA.R_oeis_a221903_R1_H1_R1.H1 := by
   intro n hn1 hn19 hp hmod
-  interval_cases n
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
-  · rw [show OMA.S_oeis_a221903.f 3 = 163 by rfl]; exact not_prime_mersenne mod_163 (by decide) (lt_of_lt_of_le (by decide : 150288 < 2 ^ 20) (Nat.pow_le_pow_right (by decide) (by decide)))
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
-  · unfold OMA.S_oeis_a221903.f at hp; exact absurd hp (by norm_num)
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
-  · unfold OMA.S_oeis_a221903.f at hp; exact absurd hp (by norm_num)
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
-  · rw [show OMA.S_oeis_a221903.f 12 = 811 by rfl]; exact not_prime_mersenne mod_811 (by decide) (lt_of_lt_of_le (by decide : 326024 < 2 ^ 20) (Nat.pow_le_pow_right (by decide) (by decide)))
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
-  · unfold OMA.S_oeis_a221903.f at hp; exact absurd hp (by norm_num)
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
-  · rw [show OMA.S_oeis_a221903.f 18 = 1423 by rfl]; exact not_prime_mersenne mod_1423 (by decide) (lt_of_lt_of_le (by decide : 1699064 < 2 ^ 22) (Nat.pow_le_pow_right (by decide) (by decide)))
-  · unfold OMA.S_oeis_a221903.f at hmod; omega
+  interval_cases n <;> first
+    | (unfold OMA.S_oeis_a221903.f at hmod; omega)
+    | (unfold OMA.S_oeis_a221903.f at hp; refine absurd hp ?_ <;> norm_num <;> done)
+    | (rw [show OMA.S_oeis_a221903.f 3 = 163 by rfl]; exact not_prime_mersenne mod_163 (by decide) (lt_of_lt_of_le (by decide : 150288 < 2 ^ 20) (Nat.pow_le_pow_right (by decide) (by decide))))
+    | (rw [show OMA.S_oeis_a221903.f 12 = 811 by rfl]; exact not_prime_mersenne mod_811 (by decide) (lt_of_lt_of_le (by decide : 326024 < 2 ^ 20) (Nat.pow_le_pow_right (by decide) (by decide))))
+    | (rw [show OMA.S_oeis_a221903.f 18 = 1423 by rfl]; exact not_prime_mersenne mod_1423 (by decide) (lt_of_lt_of_le (by decide : 1699064 < 2 ^ 22) (Nat.pow_le_pow_right (by decide) (by decide))))

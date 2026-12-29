@@ -6,7 +6,7 @@ import test from "node:test";
 
 process.env.CHEMISTRY_ON = "1";
 const { state } = await import("./cs_desk_stub.mjs");
-const { setUnread } = await import("../lib/handoutstop.ts");
+const { setUnread, STOPPED } = await import("../lib/handoutstop.ts");
 const physics = JSON.parse(readFileSync(new URL("./physics_fixtures.json", import.meta.url))).cases.find((c) => c.name === "valid review proposal").obj;
 const ids = { cs: "example-lean-ready", chemistry: "example-chem-ready", physics: physics.id };
 state.glob["/content/physics/problems/*.json"] = { [`${physics.id}.json`]: { ...physics, verify: "lean" } };
@@ -32,6 +32,9 @@ const pause = (on) => {
   setUnread("111", (i) => Object.values(ids)[i]);
 };
 
+// (a statement in doubt closes the offer; one nobody has read yet does not, since it can be asked for by name)
+const doubt = (on) => { for (const id of Object.values(ids)) if (on) STOPPED.set(id, { kind: "doubt", sources: [] }); else STOPPED.delete(id); };
+
 for (const [section, id] of Object.entries(ids)) test(`${section}: only the handout waits for a reading`, async () => {
   const api = await import(`../app/api/${section}/route.ts`);
   const brief = await import(`../app/${section}/p/[id]/agent.txt/route.ts`);
@@ -42,12 +45,15 @@ for (const [section, id] of Object.entries(ids)) test(`${section}: only the hand
   assert.match(await text(), /next --problem/);
   assert.equal((await row()).reading, undefined);
   pause(true);
+  assert.match(await text(), /next --problem/);
+  assert.equal((await row()).reading, undefined);
+  doubt(true);
   for (const card of [await row(), await agent()]) {
     assert.equal(card.status, "open");
     assert.ok(card.reading.endsWith(`/p/${id}`));
     if (section !== "physics") assert.equal(card.take, null);
   }
-  assert.match(await text(), /read against its source/);
+  assert.match(await text(), /has to be read again/);
   assert.doesNotMatch(await text(), /HOW TO WORK|next --problem|What is due now/);
   if (section === "cs") {
     const twin = (await callTool("lts_list_science", { section, id: "example-lean-unlisted" })).data;
@@ -56,8 +62,9 @@ for (const [section, id] of Object.entries(ids)) test(`${section}: only the hand
   }
   state.solved = [id];
   assert.equal((await row()).status, "checking");
-  assert.doesNotMatch(await text(), /read against its source|next --problem/);
+  assert.doesNotMatch(await text(), /has to be read again|next --problem/);
   state.solved = [];
+  doubt(false);
 });
 
 test("a missing CS twin is neither offered nor waiting for a reading", async () => {

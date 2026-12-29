@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a377824
-import Mathlib
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.GCongr
 
 /-!
 Proof that `a n ~ n^2 2^n / 32` for A377824 (sum over all compositions of `n` of the positions of
@@ -45,29 +48,23 @@ def g (l : List ℕ) : ℕ := if 1 ∈ l then 0 else 1
 /-- No part after the first equals one. -/
 def hh (l : List ℕ) : ℕ := if 1 ∈ l.tail then 0 else 1
 
-theorem marks_congr {p q : ℕ → Bool} : ∀ l : List ℕ, (∀ x ∈ l, p x = q x) →
-    marks p l = marks q l
-  | [], _ => rfl
-  | x :: xs, h => by
-    simp only [marks]
-    rw [h x (by simp), marks_congr xs (fun y hy => h y (by simp [hy]))]
+lemma both {p q : ℕ → Bool} (l : List ℕ) (h : ∀ x ∈ l, p x = q x) :
+    marks p l = marks q l ∧ weights p l = weights q l := by
+  induction l with
+  | nil => exact ⟨rfl,rfl⟩
+  | cons x l ih =>
+    simp only [List.forall_mem_cons] at h
+    obtain ⟨m,w⟩ := ih h.2
+    simp [weights,marks,h.1,m,w]
 
-theorem weights_congr {p q : ℕ → Bool} : ∀ l : List ℕ, (∀ x ∈ l, p x = q x) →
-    weights p l = weights q l
-  | [], _ => rfl
-  | x :: xs, h => by
-    simp only [weights]
-    rw [h x (by simp), marks_congr xs (fun y hy => h y (by simp [hy])),
-      weights_congr xs (fun y hy => h y (by simp [hy]))]
-
-theorem marks_le (p : ℕ → Bool) : ∀ l : List ℕ, marks p l ≤ l.length
+lemma marks_le (p : ℕ → Bool) : ∀ l : List ℕ, marks p l ≤ l.length
   | [] => le_rfl
   | x :: xs => by
     simp only [marks, List.length_cons]
     have := marks_le p xs
     grind
 
-theorem weights_le (p : ℕ → Bool) : ∀ l : List ℕ, weights p l ≤ l.length * l.length
+lemma weights_le (p : ℕ → Bool) : ∀ l : List ℕ, weights p l ≤ l.length * l.length
   | [] => le_rfl
   | x :: xs => by
     simp only [weights, List.length_cons]
@@ -75,53 +72,24 @@ theorem weights_le (p : ℕ → Bool) : ∀ l : List ℕ, weights p l ≤ l.leng
     have h2 := weights_le p xs
     grind
 
-theorem weights_false : ∀ l : List ℕ, weights (fun _ => false) l = 0
-  | [] => rfl
-  | x :: xs => by
-    simp only [weights]
-    rw [weights_false xs]
-    have : marks (fun _ => false) xs = 0 := by
-      induction xs with
-      | nil => rfl
-      | cons y ys ih => simp [marks, ih]
-    grind
+lemma emptyMarks (l : List ℕ) :
+    marks (fun _ => false) l = 0 ∧ weights (fun _ => false) l = 0 := by
+  induction l with
+  | nil => exact ⟨rfl,rfl⟩
+  | cons x l ih => simp [weights,marks,ih.1,ih.2]
 
-/-- Parts are positive and there are at most `n` of them. -/
 def Good (n : ℕ) (l : List ℕ) : Prop := (∀ x ∈ l, 1 ≤ x) ∧ l.length ≤ n
 
-theorem good_cons {n : ℕ} {l : List ℕ} (h : Good n l) : Good (n + 1) (1 :: l) := by
-  refine ⟨?_, ?_⟩
-  · simp_all [List.mem_cons, h.1]
-  · simp only [List.length_cons]
-    have := h.2
-    omega
+lemma good_cons {n : ℕ} {l : List ℕ} (h : Good n l) : Good (n + 1) (1 :: l) := by
+  simp [Good] at *
+  grind
 
-theorem good_bump {n : ℕ} {l : List ℕ} (h : Good n l) : Good (n + 1) (bump l) := by
-  cases l with
-  | nil => exact ⟨by simp [bump], by simp [bump]⟩
-  | cons x xs =>
-    refine ⟨?_, ?_⟩
-    · intro y hy
-      simp only [bump, List.mem_cons] at hy
-      rcases hy with rfl | hy
-      · omega
-      · exact h.1 y (by simp [hy])
-    · simp only [bump, List.length_cons]
-      have := h.2
-      simp only [List.length_cons] at this
-      omega
+lemma good_bump {n : ℕ} {l : List ℕ} (h : Good n l) : Good (n + 1) (bump l) := by
+  cases l <;> simp [bump,Good] at * <;> grind
 
-theorem comp_good : (n : ℕ) → ∀ l ∈ compositions n, Good n l
-  | 0 => by
-    intro l hl
-    simp only [compositions, List.mem_singleton] at hl
-    subst hl
-    exact ⟨by simp, by simp⟩
-  | 1 => by
-    intro l hl
-    simp only [compositions, List.mem_singleton] at hl
-    subst hl
-    exact ⟨by simp, by simp⟩
+lemma comp_good : (n : ℕ) → ∀ l ∈ compositions n, Good n l
+  | 0 => by simp [Good,compositions]
+  | 1 => by simp [Good,compositions]
   | n + 2 => by
     intro l hl
     simp only [compositions, List.mem_append, List.mem_map] at hl
@@ -129,27 +97,27 @@ theorem comp_good : (n : ℕ) → ∀ l ∈ compositions n, Good n l
     · exact good_cons (comp_good (n + 1) l' hl')
     · exact good_bump (comp_good (n + 1) l' hl')
 
-theorem total_ss (h : List ℕ → ℕ) (n : ℕ) :
+lemma total_ss (h : List ℕ → ℕ) (n : ℕ) :
     total h (n + 2) = total (fun l => h (1 :: l)) (n + 1) + total (fun l => h (bump l)) (n + 1) := by
   simp only [total, compositions, List.map_append, List.sum_append, List.map_map]
   rfl
 
-theorem total_congr {h k : List ℕ → ℕ} (n : ℕ) (e : ∀ l, Good n l → h l = k l) :
+lemma total_congr {h k : List ℕ → ℕ} (n : ℕ) (e : ∀ l, Good n l → h l = k l) :
     total h n = total k n := by
   unfold total
   rw [List.map_congr_left (fun l hl => e l (comp_good n l hl))]
 
-theorem total_add (h k : List ℕ → ℕ) (n : ℕ) :
+lemma total_add (h k : List ℕ → ℕ) (n : ℕ) :
     total (fun l => h l + k l) n = total h n + total k n := by
   unfold total
   rw [List.sum_map_add]
 
-theorem total_const (c : ℕ) (n : ℕ) :
+lemma total_const (c : ℕ) (n : ℕ) :
     total (fun _ => c) n = c * total (fun _ => 1) n := by
   unfold total
   simp [Nat.mul_comm]
 
-theorem total_mono {h k : List ℕ → ℕ} (n : ℕ) (e : ∀ l, Good n l → h l ≤ k l) :
+lemma total_mono {h k : List ℕ → ℕ} (n : ℕ) (e : ∀ l, Good n l → h l ≤ k l) :
     total h n ≤ total k n := by
   unfold total
   have : ∀ L : List (List ℕ), (∀ l ∈ L, Good n l) → (L.map h).sum ≤ (L.map k).sum := by
@@ -163,36 +131,32 @@ theorem total_mono {h k : List ℕ → ℕ} (n : ℕ) (e : ∀ l, Good n l → h
   exact this _ (comp_good n)
 
 
-theorem total_mul (c : ℕ) (h : List ℕ → ℕ) (n : ℕ) :
+lemma total_mul (c : ℕ) (h : List ℕ → ℕ) (n : ℕ) :
     total (fun l => c * h l) n = c * total h n := by
   unfold total
   rw [List.sum_map_mul_left]
 
-theorem f1_cons (l : List ℕ) : f1 (1 :: l) = 1 + c1 l + f1 l := by tauto
+lemma f1_cons (l : List ℕ) : f1 (1 :: l) = 1 + c1 l + f1 l := by tauto
 
-theorem c1_cons (l : List ℕ) : c1 (1 :: l) = 1 + c1 l := by tauto
+lemma c1_cons (l : List ℕ) : c1 (1 :: l) = 1 + c1 l := by tauto
 
-theorem f1_bump {n : ℕ} {l : List ℕ} (h : Good n l) : f1 (bump l) + hd1 l = f1 l := by
+lemma f1_bump {n : ℕ} {l : List ℕ} (h : Good n l) : f1 (bump l) + hd1 l = f1 l := by
   cases l with
   | nil => rfl
   | cons x xs =>
     have hx : 1 ≤ x := h.1 x (by simp)
     simp only [f1, bump, weights, hd1, p1]
-    by_cases h1 : x = 1
-    · grind
-    · grind
+    grind
 
-theorem c1_bump {n : ℕ} {l : List ℕ} (h : Good n l) : c1 (bump l) + hd1 l = c1 l := by
+lemma c1_bump {n : ℕ} {l : List ℕ} (h : Good n l) : c1 (bump l) + hd1 l = c1 l := by
   cases l with
   | nil => rfl
   | cons x xs =>
     have hx : 1 ≤ x := h.1 x (by simp)
     simp only [c1, bump, marks, hd1, p1]
-    by_cases h1 : x = 1
-    · grind
-    · grind
+    grind
 
-theorem hd1_bump {n : ℕ} {l : List ℕ} (h : Good n l) : hd1 (bump l) = 0 := by
+lemma hd1_bump {n : ℕ} {l : List ℕ} (h : Good n l) : hd1 (bump l) = 0 := by
   cases l with
   | nil => rfl
   | cons x xs =>
@@ -200,7 +164,7 @@ theorem hd1_bump {n : ℕ} {l : List ℕ} (h : Good n l) : hd1 (bump l) = 0 := b
     have hx0 : x ≠ 0 := by omega
     simp [bump, hd1, hx0]
 
-theorem g_bump {n : ℕ} {l : List ℕ} (h : Good n l) : g (bump l) = hh l := by
+lemma g_bump {n : ℕ} {l : List ℕ} (h : Good n l) : g (bump l) = hh l := by
   cases l with
   | nil => rfl
   | cons x xs =>
@@ -208,7 +172,7 @@ theorem g_bump {n : ℕ} {l : List ℕ} (h : Good n l) : g (bump l) = hh l := by
     have hx0 : x ≠ 0 := by omega
     by_cases h1 : 1 ∈ xs <;> simp [bump, g, hh, hx0, h1]
 
-theorem hh_bump (l : List ℕ) : hh (bump l) = hh l := by
+lemma hh_bump (l : List ℕ) : hh (bump l) = hh l := by
   cases l with
   | nil => rfl
   | cons x xs => rfl
@@ -216,22 +180,22 @@ theorem hh_bump (l : List ℕ) : hh (bump l) = hh l := by
 /-- The number of compositions. -/
 def N (n : ℕ) : ℕ := total (fun _ => 1) n
 
-theorem N_ss (n : ℕ) : N (n + 2) = 2 * N (n + 1) := by grind [N, total_ss]
+lemma N_ss (n : ℕ) : N (n + 2) = 2 * N (n + 1) := by grind [N, total_ss]
 
-theorem P_ss (n : ℕ) : total hd1 (n + 2) = N (n + 1) := by
+lemma P_ss (n : ℕ) : total hd1 (n + 2) = N (n + 1) := by
   rw [total_ss, total_congr (n + 1) (fun l hl => hd1_bump hl)]
   simp only [hd1, if_true]
   rw [total_const 0]
   simp [N]
 
-theorem C1_ss (n : ℕ) : total c1 (n + 2) + total hd1 (n + 1) = N (n + 1) + 2 * total c1 (n + 1) := by
+lemma C1_ss (n : ℕ) : total c1 (n + 2) + total hd1 (n + 1) = N (n + 1) + 2 * total c1 (n + 1) := by
   rw [total_ss, add_assoc, ← total_add]
   rw [total_congr (n + 1) (fun l hl => c1_bump hl)]
   simp only [c1_cons]
   rw [total_add, total_const 1, N]
   ring
 
-theorem S_ss (n : ℕ) : total f1 (n + 2) + total hd1 (n + 1) =
+lemma S_ss (n : ℕ) : total f1 (n + 2) + total hd1 (n + 1) =
     N (n + 1) + 2 * total f1 (n + 1) + total c1 (n + 1) := by
   rw [total_ss, add_assoc, ← total_add]
   rw [total_congr (n + 1) (fun l hl => f1_bump hl)]
@@ -239,26 +203,26 @@ theorem S_ss (n : ℕ) : total f1 (n + 2) + total hd1 (n + 1) =
   rw [total_add, total_add, total_const 1, N]
   ring
 
-theorem G_ss (n : ℕ) : total g (n + 2) = total hh (n + 1) := by
+lemma G_ss (n : ℕ) : total g (n + 2) = total hh (n + 1) := by
   rw [total_ss, total_congr (n + 1) (fun l hl => g_bump hl)]
   have : total (fun l => g (1 :: l)) (n + 1) = total (fun _ => 0) (n + 1) := by tauto
   rw [this, total_const 0]
   simp
 
-theorem H_ss (n : ℕ) : total hh (n + 2) = total g (n + 1) + total hh (n + 1) := by
+lemma H_ss (n : ℕ) : total hh (n + 2) = total g (n + 1) + total hh (n + 1) := by
   rw [total_ss]
   simp only [hh_bump]
   rfl
 
-theorem N_closed (m : ℕ) : N (m + 1) = 2 ^ m := by
+lemma N_closed (m : ℕ) : N (m + 1) = 2 ^ m := by
   induction m with
   | zero => rfl
   | succ m ih => rw [N_ss, ih, pow_succ]; ring
 
-theorem P_closed (m : ℕ) : total hd1 (m + 2) = 2 ^ m := by
+lemma P_closed (m : ℕ) : total hd1 (m + 2) = 2 ^ m := by
   rw [P_ss, N_closed]
 
-theorem CS_closed (m : ℕ) : 2 * total c1 (m + 2) = (m + 4) * 2 ^ m ∧
+lemma CS_closed (m : ℕ) : 2 * total c1 (m + 2) = (m + 4) * 2 ^ m ∧
     8 * total f1 (m + 2) = (m + 3) * (m + 8) * 2 ^ m := by
   induction m with
   | zero => exact ⟨rfl, rfl⟩
@@ -273,62 +237,43 @@ theorem CS_closed (m : ℕ) : 2 * total c1 (m + 2) = (m + 4) * 2 ^ m ∧
     · nlinarith
 
 
-theorem minW_eq {n : ℕ} {l : List ℕ} (h : Good n l) (h1 : 1 ∈ l) : minWeights l = f1 l := by
-  unfold minWeights f1
-  apply weights_congr
+lemma minW_eq {n : ℕ} {l : List ℕ} (h : Good n l) (h1 : 1 ∈ l) : minWeights l = f1 l := by
+  refine (both l ?_).2
   intro x hx
-  simp only [p1]
-  apply decide_eq_decide.mpr
-  constructor
-  · intro hall
-    have e1 := hall 1 h1
-    have e2 := h.1 x hx
-    omega
-  · simp_all [h.1]
+  exact decide_eq_decide.mpr ⟨fun e => le_antisymm (e _ h1) (h.1 _ hx),fun e => e ▸ h.1⟩
 
-theorem f1_zero {l : List ℕ} (h1 : 1 ∉ l) : f1 l = 0 := by
-  unfold f1
-  rw [weights_congr (q := fun _ => false) l (fun x hx => by
-    simp only [p1, decide_eq_false_iff_not]
-    rintro rfl
-    exact h1 hx), weights_false]
-
-theorem minW_lo {n : ℕ} {l : List ℕ} (h : Good n l) : f1 l ≤ minWeights l := by
+lemma sandwich {n : ℕ} {l : List ℕ} (h : Good n l) :
+    f1 l ≤ minWeights l ∧ minWeights l ≤ f1 l + n*n*g l := by
   by_cases h1 : 1 ∈ l
-  · rw [minW_eq h h1]
-  · rw [f1_zero h1]
-    exact Nat.zero_le _
+  · simp [minW_eq h h1]
+  have hn : f1 l = 0 := by
+    refine (both (p:=p1) (q:=fun _ => false) l ?_).2.trans (emptyMarks l).2
+    intro x hx
+    simp [p1,show x ≠ 1 from fun e => h1 (e ▸ hx)]
+  rw [hn]
+  simpa [g,h1,minWeights] using (weights_le (fun x => decide (∀ y ∈ l,x≤y)) l).trans (Nat.mul_le_mul h.2 h.2)
 
-theorem minW_hi {n : ℕ} {l : List ℕ} (h : Good n l) : minWeights l ≤ f1 l + n * n * g l := by
-  by_cases h1 : 1 ∈ l
-  · rw [minW_eq h h1]
-    simp [g, h1]
-  · rw [f1_zero h1]
-    simp only [g, h1, if_false, mul_one, zero_add]
-    calc minWeights l ≤ l.length * l.length := weights_le _ l
-      _ ≤ n * n := Nat.mul_le_mul h.2 h.2
+lemma a_lo (n : ℕ) : total f1 n ≤ a n := total_mono n (fun _ h => (sandwich h).1)
 
-theorem a_lo (n : ℕ) : total f1 n ≤ a n := total_mono n (fun _ h => minW_lo h)
-
-theorem a_hi (n : ℕ) : a n ≤ total f1 n + n * n * total g n := by
-  calc a n ≤ total (fun l => f1 l + n * n * g l) n := total_mono n (fun _ h => minW_hi h)
+lemma a_hi (n : ℕ) : a n ≤ total f1 n + n * n * total g n := by
+  calc a n ≤ total (fun l => f1 l + n * n * g l) n := total_mono n (fun _ h => (sandwich h).2)
     _ = total f1 n + n * n * total g n := by rw [total_add, total_mul]
 
-theorem g_le_hh (l : List ℕ) : g l ≤ hh l := by
+lemma g_le_hh (l : List ℕ) : g l ≤ hh l := by
   unfold g hh
   by_cases h1 : 1 ∈ l
   · simp [h1]
   · have : 1 ∉ l.tail := fun h => h1 (List.mem_of_mem_tail h)
     simp [h1, this]
 
-theorem G_le_H (n : ℕ) : total g n ≤ total hh n := total_mono n (fun l _ => g_le_hh l)
+lemma G_le_H (n : ℕ) : total g n ≤ total hh n := total_mono n (fun l _ => g_le_hh l)
 
-theorem G_succ_le (n : ℕ) : total g (n + 1) ≤ total hh n := by
+lemma G_succ_le (n : ℕ) : total g (n + 1) ≤ total hh n := by
   cases n with
   | zero => decide
   | succ k => rw [G_ss]
 
-theorem H_bound (n : ℕ) : total hh n * 8 ^ n ≤ 13 ^ n := by
+lemma H_bound (n : ℕ) : total hh n * 8 ^ n ≤ 13 ^ n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     match n, ih with
@@ -346,7 +291,7 @@ theorem H_bound (n : ℕ) : total hh n * 8 ^ n ≤ 13 ^ n := by
         _ ≤ 64 * 13 ^ k + 8 * 13 ^ (k + 1) := by gcongr
         _ ≤ 13 ^ (k + 2) := by grind
 
-theorem S_real (m : ℕ) :
+lemma S_real (m : ℕ) :
     (total f1 (m + 2) : ℝ) = (((m + 2 : ℕ) : ℝ) + 1) * (((m + 2 : ℕ) : ℝ) + 6) * 2 ^ (m + 2) / 32 := by
   have h8 : (8 : ℝ) * (total f1 (m + 2) : ℝ) = ((m : ℝ) + 3) * ((m : ℝ) + 8) * 2 ^ m := by
     exact_mod_cast (CS_closed m).2
@@ -354,11 +299,9 @@ theorem S_real (m : ℕ) :
   rw [pow_add]
   linarith
 
-theorem G_real (n : ℕ) : (total g n : ℝ) ≤ (13 / 8 : ℝ) ^ n := by
-  have h1 : (total hh n : ℝ) * 8 ^ n ≤ 13 ^ n := by exact_mod_cast H_bound n
-  have h2 : (total g n : ℝ) ≤ total hh n := by exact_mod_cast G_le_H n
+lemma G_real (n : ℕ) : (total g n : ℝ) ≤ (13 / 8 : ℝ) ^ n := by
   rw [div_pow, le_div_iff₀ (by positivity)]
-  nlinarith [pow_pos (show (0 : ℝ) < 8 by norm_num) n]
+  exact_mod_cast (Nat.mul_le_mul_right (8^n) (G_le_H n)).trans (H_bound n)
 
 end OMA.Helpers
 

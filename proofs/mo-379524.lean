@@ -70,158 +70,41 @@ lemma profileStep : ∀ k : Fin 9, profile (k + 1) = rotate 1 (profile k) := by
   apply gridEq
   fin_cases k <;> decide
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 3200000 in
 lemma targetStep : ∀ k : Fin 9, promote (target k) = target (k + 1) := by
   intro k
-  fin_cases k
-  · change promote (target 0) = target (0 + 1)
-    simp only [promote, List.foldl_cons, List.foldl_nil]
-    rw [show benderKnuth 8 (target 0) = ![![1, 2, 4], ![2, 3, 7], ![4, 5, 8], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 7 (![![1, 2, 4], ![2, 3, 7], ![4, 5, 8], ![6, 8, 9]]) = ![![1, 2, 4], ![2, 3, 7], ![4, 5, 8], ![6, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 6 (![![1, 2, 4], ![2, 3, 7], ![4, 5, 8], ![6, 7, 9]]) = ![![1, 2, 4], ![2, 3, 6], ![4, 5, 8], ![6, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 5 (![![1, 2, 4], ![2, 3, 6], ![4, 5, 8], ![6, 7, 9]]) = ![![1, 2, 4], ![2, 3, 5], ![4, 6, 8], ![5, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 4 (![![1, 2, 4], ![2, 3, 5], ![4, 6, 8], ![5, 7, 9]]) = ![![1, 2, 4], ![2, 3, 5], ![4, 6, 8], ![5, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 3 (![![1, 2, 4], ![2, 3, 5], ![4, 6, 8], ![5, 7, 9]]) = ![![1, 2, 3], ![2, 4, 5], ![3, 6, 8], ![5, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 2 (![![1, 2, 3], ![2, 4, 5], ![3, 6, 8], ![5, 7, 9]]) = ![![1, 2, 3], ![2, 4, 5], ![3, 6, 8], ![5, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 1 (![![1, 2, 3], ![2, 4, 5], ![3, 6, 8], ![5, 7, 9]]) = target (0 + 1) by apply gridEq; decide]
-  · change promote (target 1) = target (1 + 1)
-    simp only [promote, List.foldl_cons, List.foldl_nil]
-    rw [show benderKnuth 8 (target 1) = ![![1, 1, 3], ![2, 4, 5], ![3, 6, 8], ![5, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 7 (![![1, 1, 3], ![2, 4, 5], ![3, 6, 8], ![5, 7, 9]]) = ![![1, 1, 3], ![2, 4, 5], ![3, 6, 7], ![5, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 6 (![![1, 1, 3], ![2, 4, 5], ![3, 6, 7], ![5, 8, 9]]) = ![![1, 1, 3], ![2, 4, 5], ![3, 6, 7], ![5, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 5 (![![1, 1, 3], ![2, 4, 5], ![3, 6, 7], ![5, 8, 9]]) = ![![1, 1, 3], ![2, 4, 6], ![3, 5, 7], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 4 (![![1, 1, 3], ![2, 4, 6], ![3, 5, 7], ![6, 8, 9]]) = ![![1, 1, 3], ![2, 4, 6], ![3, 5, 7], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 3 (![![1, 1, 3], ![2, 4, 6], ![3, 5, 7], ![6, 8, 9]]) = ![![1, 1, 4], ![2, 3, 6], ![4, 5, 7], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 2 (![![1, 1, 4], ![2, 3, 6], ![4, 5, 7], ![6, 8, 9]]) = ![![1, 1, 4], ![2, 3, 6], ![4, 5, 7], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 1 (![![1, 1, 4], ![2, 3, 6], ![4, 5, 7], ![6, 8, 9]]) = target (1 + 1) by apply gridEq; decide]
-  · change promote (target 2) = target (2 + 1)
-    simp only [promote, List.foldl_cons, List.foldl_nil]
-    rw [show benderKnuth 8 (target 2) = ![![1, 2, 4], ![2, 3, 6], ![4, 5, 7], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 7 (![![1, 2, 4], ![2, 3, 6], ![4, 5, 7], ![6, 8, 9]]) = ![![1, 2, 4], ![2, 3, 6], ![4, 5, 8], ![6, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 6 (![![1, 2, 4], ![2, 3, 6], ![4, 5, 8], ![6, 7, 9]]) = ![![1, 2, 4], ![2, 3, 7], ![4, 5, 8], ![6, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 5 (![![1, 2, 4], ![2, 3, 7], ![4, 5, 8], ![6, 7, 9]]) = ![![1, 2, 4], ![2, 3, 7], ![4, 6, 8], ![5, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 4 (![![1, 2, 4], ![2, 3, 7], ![4, 6, 8], ![5, 7, 9]]) = ![![1, 2, 5], ![2, 3, 7], ![4, 6, 8], ![5, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 3 (![![1, 2, 5], ![2, 3, 7], ![4, 6, 8], ![5, 7, 9]]) = ![![1, 2, 5], ![2, 4, 7], ![3, 6, 8], ![5, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 2 (![![1, 2, 5], ![2, 4, 7], ![3, 6, 8], ![5, 7, 9]]) = ![![1, 3, 5], ![2, 4, 7], ![3, 6, 8], ![5, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 1 (![![1, 3, 5], ![2, 4, 7], ![3, 6, 8], ![5, 7, 9]]) = target (2 + 1) by apply gridEq; decide]
-  · change promote (target 3) = target (3 + 1)
-    simp only [promote, List.foldl_cons, List.foldl_nil]
-    rw [show benderKnuth 8 (target 3) = ![![1, 3, 5], ![2, 4, 7], ![3, 6, 8], ![5, 7, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 7 (![![1, 3, 5], ![2, 4, 7], ![3, 6, 8], ![5, 7, 9]]) = ![![1, 3, 5], ![2, 4, 7], ![3, 6, 8], ![5, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 6 (![![1, 3, 5], ![2, 4, 7], ![3, 6, 8], ![5, 8, 9]]) = ![![1, 3, 5], ![2, 4, 6], ![3, 7, 8], ![5, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 5 (![![1, 3, 5], ![2, 4, 6], ![3, 7, 8], ![5, 8, 9]]) = ![![1, 3, 5], ![2, 4, 6], ![3, 7, 8], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 4 (![![1, 3, 5], ![2, 4, 6], ![3, 7, 8], ![6, 8, 9]]) = ![![1, 3, 4], ![2, 5, 6], ![3, 7, 8], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 3 (![![1, 3, 4], ![2, 5, 6], ![3, 7, 8], ![6, 8, 9]]) = ![![1, 3, 4], ![2, 5, 6], ![4, 7, 8], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 2 (![![1, 3, 4], ![2, 5, 6], ![4, 7, 8], ![6, 8, 9]]) = ![![1, 2, 4], ![3, 5, 6], ![4, 7, 8], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 1 (![![1, 2, 4], ![3, 5, 6], ![4, 7, 8], ![6, 8, 9]]) = target (3 + 1) by apply gridEq; decide]
-  · change promote (target 4) = target (4 + 1)
-    simp only [promote, List.foldl_cons, List.foldl_nil]
-    rw [show benderKnuth 8 (target 4) = ![![1, 2, 4], ![3, 5, 6], ![4, 7, 8], ![6, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 7 (![![1, 2, 4], ![3, 5, 6], ![4, 7, 8], ![6, 9, 9]]) = ![![1, 2, 4], ![3, 5, 6], ![4, 7, 8], ![6, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 6 (![![1, 2, 4], ![3, 5, 6], ![4, 7, 8], ![6, 9, 9]]) = ![![1, 2, 4], ![3, 5, 7], ![4, 6, 8], ![7, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 5 (![![1, 2, 4], ![3, 5, 7], ![4, 6, 8], ![7, 9, 9]]) = ![![1, 2, 4], ![3, 5, 7], ![4, 6, 8], ![7, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 4 (![![1, 2, 4], ![3, 5, 7], ![4, 6, 8], ![7, 9, 9]]) = ![![1, 2, 5], ![3, 4, 7], ![5, 6, 8], ![7, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 3 (![![1, 2, 5], ![3, 4, 7], ![5, 6, 8], ![7, 9, 9]]) = ![![1, 2, 5], ![3, 4, 7], ![5, 6, 8], ![7, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 2 (![![1, 2, 5], ![3, 4, 7], ![5, 6, 8], ![7, 9, 9]]) = ![![1, 3, 5], ![2, 4, 7], ![5, 6, 8], ![7, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 1 (![![1, 3, 5], ![2, 4, 7], ![5, 6, 8], ![7, 9, 9]]) = target (4 + 1) by apply gridEq; decide]
-  · change promote (target 5) = target (5 + 1)
-    simp only [promote, List.foldl_cons, List.foldl_nil]
-    rw [show benderKnuth 8 (target 5) = ![![1, 3, 5], ![2, 4, 7], ![5, 6, 8], ![7, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 7 (![![1, 3, 5], ![2, 4, 7], ![5, 6, 8], ![7, 8, 9]]) = ![![1, 3, 5], ![2, 4, 7], ![5, 6, 8], ![7, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 6 (![![1, 3, 5], ![2, 4, 7], ![5, 6, 8], ![7, 8, 9]]) = ![![1, 3, 5], ![2, 4, 6], ![5, 7, 8], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 5 (![![1, 3, 5], ![2, 4, 6], ![5, 7, 8], ![6, 8, 9]]) = ![![1, 3, 5], ![2, 4, 6], ![5, 7, 8], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 4 (![![1, 3, 5], ![2, 4, 6], ![5, 7, 8], ![6, 8, 9]]) = ![![1, 3, 4], ![2, 5, 6], ![4, 7, 8], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 3 (![![1, 3, 4], ![2, 5, 6], ![4, 7, 8], ![6, 8, 9]]) = ![![1, 3, 4], ![2, 5, 6], ![3, 7, 8], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 2 (![![1, 3, 4], ![2, 5, 6], ![3, 7, 8], ![6, 8, 9]]) = ![![1, 2, 4], ![2, 5, 6], ![3, 7, 8], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 1 (![![1, 2, 4], ![2, 5, 6], ![3, 7, 8], ![6, 8, 9]]) = target (5 + 1) by apply gridEq; decide]
-  · change promote (target 6) = target (6 + 1)
-    simp only [promote, List.foldl_cons, List.foldl_nil]
-    rw [show benderKnuth 8 (target 6) = ![![1, 1, 4], ![2, 5, 6], ![3, 7, 8], ![6, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 7 (![![1, 1, 4], ![2, 5, 6], ![3, 7, 8], ![6, 9, 9]]) = ![![1, 1, 4], ![2, 5, 6], ![3, 7, 8], ![6, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 6 (![![1, 1, 4], ![2, 5, 6], ![3, 7, 8], ![6, 9, 9]]) = ![![1, 1, 4], ![2, 5, 7], ![3, 6, 8], ![7, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 5 (![![1, 1, 4], ![2, 5, 7], ![3, 6, 8], ![7, 9, 9]]) = ![![1, 1, 4], ![2, 5, 7], ![3, 6, 8], ![7, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 4 (![![1, 1, 4], ![2, 5, 7], ![3, 6, 8], ![7, 9, 9]]) = ![![1, 1, 5], ![2, 4, 7], ![3, 6, 8], ![7, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 3 (![![1, 1, 5], ![2, 4, 7], ![3, 6, 8], ![7, 9, 9]]) = ![![1, 1, 5], ![2, 3, 7], ![4, 6, 8], ![7, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 2 (![![1, 1, 5], ![2, 3, 7], ![4, 6, 8], ![7, 9, 9]]) = ![![1, 1, 5], ![2, 3, 7], ![4, 6, 8], ![7, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 1 (![![1, 1, 5], ![2, 3, 7], ![4, 6, 8], ![7, 9, 9]]) = target (6 + 1) by apply gridEq; decide]
-  · change promote (target 7) = target (7 + 1)
-    simp only [promote, List.foldl_cons, List.foldl_nil]
-    rw [show benderKnuth 8 (target 7) = ![![1, 2, 5], ![2, 3, 7], ![4, 6, 8], ![7, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 7 (![![1, 2, 5], ![2, 3, 7], ![4, 6, 8], ![7, 8, 9]]) = ![![1, 2, 5], ![2, 3, 7], ![4, 6, 8], ![7, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 6 (![![1, 2, 5], ![2, 3, 7], ![4, 6, 8], ![7, 8, 9]]) = ![![1, 2, 5], ![2, 3, 6], ![4, 7, 8], ![6, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 5 (![![1, 2, 5], ![2, 3, 6], ![4, 7, 8], ![6, 8, 9]]) = ![![1, 2, 5], ![2, 3, 6], ![4, 7, 8], ![5, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 4 (![![1, 2, 5], ![2, 3, 6], ![4, 7, 8], ![5, 8, 9]]) = ![![1, 2, 4], ![2, 3, 6], ![4, 7, 8], ![5, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 3 (![![1, 2, 4], ![2, 3, 6], ![4, 7, 8], ![5, 8, 9]]) = ![![1, 2, 3], ![2, 4, 6], ![3, 7, 8], ![5, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 2 (![![1, 2, 3], ![2, 4, 6], ![3, 7, 8], ![5, 8, 9]]) = ![![1, 2, 3], ![2, 4, 6], ![3, 7, 8], ![5, 8, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 1 (![![1, 2, 3], ![2, 4, 6], ![3, 7, 8], ![5, 8, 9]]) = target (7 + 1) by apply gridEq; decide]
-  · change promote (target 8) = target (8 + 1)
-    simp only [promote, List.foldl_cons, List.foldl_nil]
-    rw [show benderKnuth 8 (target 8) = ![![1, 1, 3], ![2, 4, 6], ![3, 7, 8], ![5, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 7 (![![1, 1, 3], ![2, 4, 6], ![3, 7, 8], ![5, 9, 9]]) = ![![1, 1, 3], ![2, 4, 6], ![3, 7, 8], ![5, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 6 (![![1, 1, 3], ![2, 4, 6], ![3, 7, 8], ![5, 9, 9]]) = ![![1, 1, 3], ![2, 4, 7], ![3, 6, 8], ![5, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 5 (![![1, 1, 3], ![2, 4, 7], ![3, 6, 8], ![5, 9, 9]]) = ![![1, 1, 3], ![2, 4, 7], ![3, 5, 8], ![6, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 4 (![![1, 1, 3], ![2, 4, 7], ![3, 5, 8], ![6, 9, 9]]) = ![![1, 1, 3], ![2, 4, 7], ![3, 5, 8], ![6, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 3 (![![1, 1, 3], ![2, 4, 7], ![3, 5, 8], ![6, 9, 9]]) = ![![1, 1, 4], ![2, 3, 7], ![4, 5, 8], ![6, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 2 (![![1, 1, 4], ![2, 3, 7], ![4, 5, 8], ![6, 9, 9]]) = ![![1, 1, 4], ![2, 3, 7], ![4, 5, 8], ![6, 9, 9]] by apply gridEq; decide]
-    rw [show benderKnuth 1 (![![1, 1, 4], ![2, 3, 7], ![4, 5, 8], ![6, 9, 9]]) = target (8 + 1) by apply gridEq; decide]
+  apply gridEq
+  fin_cases k <;> decide +kernel
 
 set_option maxHeartbeats 0 in
 lemma balances : ∀ k : Fin 9, balancedRotations (profile k) = [3 - k] := by
-  intro k
-  fin_cases k <;> decide
+  decide +kernel
 
-set_option maxHeartbeats 0 in
-lemma base : ∀ k : Fin 9, sortedColumns (sortedRows (rotate (3-k) (profile k))) = target 3 := by
-  intro k
-  apply gridEq
-  fin_cases k <;> decide
-
-lemma promoIter (n : ℕ) : repeatedPromotion n (target 3) = target (3 + Fin.ofNat 9 n) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [repeatedPromotion, ih, targetStep]
-    congr 1
-    rw [add_assoc, Fin.ofNat_add]
-    rfl
-
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 5000000 in
 lemma transferEq (k : Fin 9) : transfer (profile k) = some (target k) := by
-  rw [transfer, balances]
-  change some (repeatedPromotion ((9 - (3-k : Fin 9).val) % 9)
-    (sortedColumns (sortedRows (rotate (3-k) (profile k))))) = some (target k)
-  rw [base, promoIter]
-  congr 2
-  fin_cases k <;> decide
-
-set_option maxHeartbeats 0 in
-lemma targetOrdered (k : Fin 9) : Ordered (target k) := by
-  fin_cases k <;> unfold Ordered <;> decide
-
-set_option maxHeartbeats 0 in
-lemma targetBounds (k : Fin 9) : ∀ (i : Fin 4) (j : Fin 3), 1 ≤ target k i j ∧ target k i j ≤ 9 := by
-  fin_cases k <;> decide
-
-set_option maxHeartbeats 0 in
-lemma targetContents (k : Fin 9) : ∀ x : Fin 9, contents (target k) (x.val + 1) = contents (profile k) (x.val + 1) := by
-  fin_cases k <;> decide
+  simp only [transfer, balances, Option.some.injEq]
+  apply gridEq
+  fin_cases k <;> decide +kernel
 
 end OMA.P_mo_379524
 
 open OMA.P_mo_379524
 
+set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_379524.main := by
   refine ⟨orderEquiv, displayInj, ?_, profileStep, targetStep, balances, ?_⟩
   · intro l
     rw [sortEq]
     exact ⟨List.pairwise_insertionSort (· ≤ ·) l, List.perm_insertionSort (· ≤ ·) l⟩
   · intro k
-    let T := makeTable (target k) (targetOrdered k)
+    have ho : Ordered (target k) := by unfold Ordered; revert k; decide +kernel
+    let T := makeTable (target k) ho
     have h : display T = target k := makeDisplay _ _
     refine ⟨T, ?_, h, ?_, ?_⟩
     · rw [h, transferEq]
-    · intro i j
-      change 1 ≤ display T i j ∧ display T i j ≤ 9
+    · change ∀ i j, 1 ≤ display T i j ∧ display T i j ≤ 9
       rw [h]
-      exact targetBounds k i j
+      fin_cases k <;> decide +kernel
     · rw [h]
-      exact targetContents k
+      fin_cases k <;> decide +kernel

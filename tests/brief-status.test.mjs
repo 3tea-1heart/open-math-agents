@@ -48,8 +48,15 @@ test("off the desk for good: only its own note, as on the page, and the list of 
   console.error = error;
   assert.doesNotMatch(t, /REPORTED SOLVED/); assert.deepEqual(said, []);
 });
-test("a paused statement still has a target for work in progress, without an invitation to take a lease", async () => {
+test("an unread statement can be chosen: the brief says that nobody read it and goes on", async () => {
   S.stop = { kind: "unread", sources: [] };
+  const brief = await buildBrief("Demo.one");
+  assert.match(brief, /STATEMENT NOT READ YET[\s\S]*Read this first/);
+  assert.match(brief, /START NOW[\s\S]*next --problem/);
+  assert.doesNotMatch(brief, /WAITING FOR A STATEMENT READING/);
+});
+test("a paused statement still has a target for work in progress, without an invitation to take a lease", async () => {
+  S.stop = { kind: "doubt", sources: [] };
   const brief = await buildBrief("Demo.one");
   assert.match(brief, /WAITING FOR A STATEMENT READING[\s\S]*Read this first/);
   assert.match(brief, /THE EXACT LEAN TARGET/);

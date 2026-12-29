@@ -157,6 +157,71 @@ echo "[$(row proofs/A.lean 1111111111111111111111111111111111111111),$(row proof
 [[ $(decide 0) == rejected ]] && ok "Git list: two new files -> rejected as before" || bad "git two files: $(decide 0)"
 echo "[$(row proofs/A.lean 1111111111111111111111111111111111111111 $(printf 'e%.0s' {1..40}))]" > "$D/files.json"
 [[ $(decide 1) == noverdict ]] && ok "REST list of another head: no verdict" || bad "other head: $(decide 1)"
+# --- 28 Dec rest_landed.py: two or more files proven new to one read of main -> rejected as Git's list (OMA_REST_LANDED)
+R=$T/rl; mkdir -p "$R/bin"
+M=$(printf 'a%.0s' {1..40}); MB=$(printf 'b%.0s' {1..40}); RT=$(printf 'd%.0s' {1..40}); PT=$(printf 'e%.0s' {1..40}); X=$(printf 'f%.0s' {1..40})
+# fake GitHub: main's ref, compare (files from $R/cmp: "name status" lines), main's commit, trees ($R/trees/<sha>.json)
+cat > "$R/bin/gh" <<SH
+#!/usr/bin/env bash
+echo "\$2" >> "$R/gh.calls"
+[[ -e "$R/fail.\${2//\//_}" ]] && { echo "gh: Server Error (HTTP 502)" >&2; exit 1; }
+case "\$2" in
+  repos/o/r/git/ref/heads/main) echo $M ;;
+  repos/o/r/compare/$M...*) python3 -c 'import json,sys; f=[l.split() for l in open(sys.argv[1]) if l.strip()]; print(json.dumps({"base":sys.argv[2],"n":len(f),"files":f}))' "$R/cmp" $MB ;;
+  repos/o/r/git/commits/$M) echo $RT ;;
+  repos/o/r/git/trees/*) t="$R/trees/\${2##*/}.json"; [[ -e \$t ]] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }; cat "\$t" ;;
+  *) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
+esac
+SH
+chmod +x "$R/bin/gh"; mkdir -p "$R/trees"
+tree() { local sha=$1 trunc=$2; shift 2; local e="" x; for x in "$@"; do e+="${e:+,}[\"${x%%:*}\",\"$(cut -d: -f2 <<<"$x")\",\"$(cut -d: -f3 <<<"$x")\"]"; done
+  echo "{\"truncated\":$trunc,\"sha\":\"$sha\",\"tree\":[$e]}" > "$R/trees/$sha.json"; }
+tree "$RT" false "proofs:tree:$PT" "README.md:blob:$X"
+tree "$PT" false "L.lean:blob:$X" "Other.lean:blob:$X"
+landed() { ( cd "$R"; rm -f gh.calls; touch gh.calls; PATH=$R/bin:$PATH python3 -I "$OLDPWD/tools/rest_landed.py" files.json "$HS" o/r ); }
+yes_() { before=$(<"$R/files.json"); out=$(landed); [[ $(<"$R/files.json") == "$before" && $out == "rest landed: checked against main"* ]]; }
+no_() { before=$(<"$R/files.json"); out=$(landed); [[ $(<"$R/files.json") == "$before" && $out == "rest landed: kept"* ]]; }
+decide_checked() { ( cd "$D"; REST_FILES=1 REST_MAIN_CHECKED=1 HEAD_SHA=$HS python3 -I "$T/decide.py" | head -1 ); }
+echo "[$(row proofs/A.lean 1111111111111111111111111111111111111111),$(row statements/A.lean 2222222222222222222222222222222222222222)]" > "$R/files.json"
+printf 'proofs/A.lean added\nstatements/A.lean added\n' > "$R/cmp"
+yes_ && [[ $(grep -c . "$R/gh.calls") == 5 && $(grep -c "git/ref/heads/main" "$R/gh.calls") == 1 ]] &&
+  ok "proof plus statement added against main, M's trees prove both absent: checked (main read once, 5 reads)" || bad "two new: $out $(cat "$R/gh.calls")"
+cp "$R/files.json" "$D/files.json"; [[ $(decide_checked) == rejected && $(decide 1) == noverdict ]] &&
+  ok "checked: rejected for the file count as Git's list is; unchecked: no verdict as before" || bad "decide: $(decide_checked) $(decide 1)"
+printf 'proofs/A.lean added\nproofs/L.lean added\n' > "$R/cmp"
+no_ && ok "an added file whose path main has (other bytes or not): not counted" || bad "present counted: $out"
+printf 'proofs/A.lean added\nproofs/Gone.lean modified\n' > "$R/cmp"
+no_ && ok "modified files are never counted (the merge can give main's bytes)" || bad "modified counted: $out"
+printf 'proofs/A.lean added\nproofs/B.lean renamed\nproofs/C.lean removed\n' > "$R/cmp"
+no_ && ok "renames and removals are never counted" || bad "rename/removal counted: $out"
+printf 'proofs/A.lean added\nnewdir/B.lean added\n' > "$R/cmp"
+yes_ && ok "a path under a directory main lacks: proven absent at the first missing entry" || bad "missing dir: $out"
+printf 'proofs/A.lean added\nstatements/A.lean added\n' > "$R/cmp"
+tree "$PT" true "L.lean:blob:$X"
+no_ && ok "a truncated tree proves nothing" || bad "truncated: $out"
+rm "$R/trees/$PT.json"
+no_ && ok "a 404 tree read proves nothing" || bad "404 tree: $out"
+tree "$PT" false "L.lean:blob:$X" "Other.lean:blob:$X"
+tree "$RT" false "proofs:tree:$PT" "README.md:blob:$X" "statements:blob:$X"
+no_ && ok "a blob where a directory should be: not counted" || bad "blob dir: $out"
+tree "$RT" false "proofs:tree:$PT" "README.md:blob:$X"
+touch "$R/fail.repos_o_r_git_ref_heads_main"; no_ && ok "main's ref unread: kept" || bad "ref fail: $out"; rm "$R/fail.repos_o_r_git_ref_heads_main"
+touch "$R/fail.repos_o_r_compare_$M...$HS"; no_ && ok "compare refused: kept" || bad "compare fail: $out"; rm "$R/fail.repos_o_r_compare_$M...$HS"
+echo "[$(row proofs/A.lean 1111111111111111111111111111111111111111 "$MB"),$(row proofs/B.lean 2222222222222222222222222222222222222222 "$MB")]" > "$R/files.json"
+no_ && [[ ! -s "$R/gh.calls" ]] && ok "list of another head left alone, nothing read" || bad "other head: $out"
+echo "[$(row proofs/A.lean 1111111111111111111111111111111111111111),$(row statements/A.lean 2222222222222222222222222222222222222222)]" > "$R/files.json"
+: > "$R/cmp"; for n in $(seq 1 40); do echo "p/N$n.lean added" >> "$R/cmp"; done
+no_ && ok "compare listing 30 or more files: kept" || bad "big compare: $out"
+: > "$R/cmp"; for n in $(seq 1 20); do echo "proofs/L.lean added" >> "$R/cmp"; done; echo "p/A.lean added" >> "$R/cmp"; echo "p/B.lean added" >> "$R/cmp"
+out=$( cd "$R"; rm -f gh.calls; touch gh.calls; PATH=$R/bin:$PATH OMA_REST_LANDED_READS=4 python3 -I "$OLDPWD/tools/rest_landed.py" files.json "$HS" o/r )
+[[ $out == "rest landed: kept"* && $(grep -c . "$R/gh.calls") -le 4 ]] && ok "read budget (OMA_REST_LANDED_READS) holds" || bad "budget: $out $(grep -c . "$R/gh.calls")"
+list30="$(row proofs/A.lean 1111111111111111111111111111111111111111)"; for n in $(seq 1 29); do list30+=",$(row proofs/P$n.lean 2222222222222222222222222222222222222222)"; done
+echo "[$list30]" > "$R/files.json"; no_ && ok "a full page (30 files) left alone" || bad "full page: $out"
+grep -q '{ \[\[ ${OMA_REST_LANDED:-0} == 1 \]\] ||' tools/verdict_one.sh && grep -q 'python3 -I base/tools/rest_landed.py files.json "$HEAD_SHA" "$REPO"' tools/verdict_one.sh &&
+  grep -q 'checked against main"\* \]\] && { REST_MAIN_CHECKED=1; tick restlanded; }' tools/verdict_one.sh &&
+  grep -q 'os.environ.get("REST_MAIN_CHECKED") != "1" and len(files) > 1' tools/verdict_one.sh &&
+  grep -q "OMA_REST_LANDED: \${{ vars.OMA_REST_LANDED || '0' }}" .github/workflows/backlog.yml &&
+  ok "verdict_one: rest_landed after the REST list, behind its switch (env from backlog.yml, default off, or the file)" || bad "rest_landed wiring"
 # --- merger_turn: a REST no-verdict row waits, batch rows included
 python3 -I - "$T" <<'PY' || fail=1
 import os, sys, time, pathlib
@@ -181,7 +246,7 @@ grep -q 'if (( ${GIT_READS_PAUSED:-0} )); then' tools/verdict_one.sh && grep -q 
 grep -q -- '--api-refs "refs/pull/$PR/head"' tools/git_merge.sh && grep -q -- '--api-refs "${group_refs\[@\]}" > gm_live_refs' tools/git_merge.sh &&
   grep -q 'if (( live_api || thin_none )); then' tools/git_merge.sh &&
   ok "git_merge: API head check, API live refs fallback (group put back when Git then fails)" || bad "git_merge wiring"
-grep -q 'if (os.environ.get("REST_FILES") == "1" and len(files) > 1 and' tools/verdict_one.sh &&
+grep -q 'if (os.environ.get("REST_FILES") == "1" and os.environ.get("REST_MAIN_CHECKED") != "1" and len(files) > 1 and' tools/verdict_one.sh &&
   grep -q 'if \[\[ $VERDICT == noverdict \]\]; then' tools/verdict_one.sh &&
   ok "REST list while paused never rejects for the file count" || bad "rest guard wiring"
 grep -q -- '--api-refs refs/heads/main' tools/merger_loop.sh && grep -q 'OMA_GITREAD_FILE="$ROOT/git-reads.tsv"' tools/merger_loop.sh &&

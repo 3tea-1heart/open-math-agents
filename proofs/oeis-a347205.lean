@@ -31,9 +31,12 @@ private lemma wt_sub (n : ℕ) (hn : 1 ≤ n) : wt (n - 2 ^ padicValNat 2 n) + 1
     · rw [padicValNat.eq_zero_of_not_dvd (n := 2 * m + 1) (by omega), pow_zero,
         Nat.add_sub_cancel, wt_two_mul, wt_two_mul_add_one]
 
-private lemma T_two_mul (n k : ℕ) (hn : 1 ≤ n) :
+-- At k = 1 the summation rule also holds for the initial row.
+private lemma T_two_mul (n k : ℕ) (hn : n = 0 → k = 1) :
     T347205 (2 * n) k = ∑ i ∈ Finset.Icc 1 k, T347205 n i := by
-  obtain ⟨m, hm⟩ : ∃ m, 2 * n = m + 1 := ⟨2 * n - 1, by omega⟩
+  by_cases h : n = 0
+  · rw [hn h, h]; simp
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ 2*n by omega)
   rw [hm, T347205]
   simp only [show ¬(m + 1) % 2 = 1 by omega, ↓reduceIte, show (m + 1) / 2 = n by omega]
 
@@ -50,24 +53,21 @@ private lemma T_eq_sub (n : ℕ) (hn : 1 ≤ n) :
     intro k hk1 hkw
     rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
     · rw [wt_two_mul] at hkw
-      rw [T_two_mul _ k hn, sub2 m (by omega)]
-      by_cases h0 : m - 2 ^ padicValNat 2 m = 0
-      · have := wt_sub m (by omega)
-        rw [h0, wt] at this
-        obtain rfl : k = 1 := by omega
-        rw [h0, mul_zero, T347205, if_pos rfl, Finset.Icc_self, Finset.sum_singleton,
-          ih m (by omega) (by omega) 1 le_rfl (by omega), h0, T347205, if_pos rfl]
-      · rw [T_two_mul (m - 2 ^ padicValNat 2 m) k (by omega)]
-        exact Finset.sum_congr rfl fun i hi =>
-          ih m (by omega) (by omega) i (Finset.mem_Icc.1 hi).1 (by have := Finset.mem_Icc.1 hi; omega)
+      rw [T_two_mul _ k (by omega), sub2 m (by omega)]
+      have bound : m - 2 ^ padicValNat 2 m = 0 → k = 1 := by
+        intro h
+        have := wt_sub m (by omega)
+        rw [h, wt] at this
+        omega
+      rw [T_two_mul _ k bound]
+      refine Finset.sum_congr rfl fun i hi => ?_
+      obtain ⟨lo, hi⟩ := Finset.mem_Icc.mp hi
+      exact ih m (by omega) (by omega) i lo (hi.trans hkw)
     · rw [wt_two_mul_add_one] at hkw
       rw [padicValNat.eq_zero_of_not_dvd (n := 2 * m + 1) (by omega), pow_zero, Nat.add_sub_cancel,
         T_two_mul (2 * m + 1) k (by omega), Finset.sum_congr rfl fun i (hi : i ∈ Finset.Icc 1 k) =>
           (T_two_mul_add_one m i).trans (if_neg (by have := Finset.mem_Icc.1 hi; omega))]
-      rcases m with _ | m
-      · obtain rfl : k = 1 := by simp [wt] at hkw; omega
-        simp [T347205]
-      · rw [T_two_mul (m + 1) k (by omega)]
+      rw [T_two_mul m k (by rintro rfl; rw [wt] at hkw; omega)]
 
 private lemma a_eq_T (n : ℕ) : a347205 n = T347205 n (wt n + 1) := by
   induction n using Nat.strong_induction_on with
@@ -88,6 +88,4 @@ end OMA.P_oeis_a347205
 
 open OMA.S_oeis_a347205 OMA.P_oeis_a347205 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a347205.main := fun n => ⟨a_eq_T n, by
-  rcases n with _ | n
-  · simp [a347205, T347205, wt]
-  · rw [a_eq_T, wt_two_mul, T_two_mul (n + 1) _ (by omega)]⟩
+  rw [a_eq_T, wt_two_mul, T_two_mul n _ (by rintro rfl; simp [wt])]⟩

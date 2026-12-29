@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a339752
-import Mathlib
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum
 
 namespace OMA.W262
 
@@ -41,43 +42,28 @@ theorem cum_pred (d m : ℕ) : cumulative d m = cumulative d (m - 1) + digitCoun
   | zero => simp [cumulative, dc_zero]
   | succ m => simp [cumulative]
 
-def Ap (d n : ℕ) : ℕ := if d = 0 then n / 10 else if d < 10 then n / 10 + (if d ≤ n % 10 then 1 else 0) else 0
+-- Count positive integers at most n with units digit d by shifting a quotient.
+def Ap (d n : ℕ) : ℕ := if d < 10 then (n + (10-d)%10)/10 else 0
 
 theorem rec_eq (d : ℕ) : ∀ n, cumulative d n =
     Ap d n + 10 * cumulative d (n / 10 - 1) + (n % 10 + 1) * digitCount d (n / 10) := by
   intro n
   induction n with
   | zero =>
-    simp [cumulative, dc_zero, Ap]
-    intro h _; exact h
+    simp [cumulative,dc_zero,Ap]
   | succ n ih =>
+    have ha : Ap d (n+1) = Ap d n + (if (n+1)%10 = d then 1 else 0) := by
+      unfold Ap
+      split_ifs <;> omega
     rw [show cumulative d (n + 1) = cumulative d n + digitCount d (n + 1) from rfl, ih,
-      dc_pos d (n + 1) (by omega)]
-    by_cases hr : (n + 1) % 10 = 0
-    · have h1 : (n + 1) / 10 = n / 10 + 1 := by omega
-      have h2 : n % 10 = 9 := by omega
-      rw [h1, hr, h2]
-      rw [show n / 10 + 1 - 1 = n / 10 by omega, cum_pred d (n / 10)]
-      have hA : Ap d (n + 1) = Ap d n + (if 0 = d then 1 else 0) := by
-        unfold Ap
-        by_cases hd : d = 0
-        · subst hd; simp; omega
-        · rw [if_neg hd, if_neg hd, if_neg (Ne.symm hd), show (n + 1) % 10 = 0 by omega, h2]
-          split_ifs <;> omega
-      rw [hA]
-      ring
-    · have h1 : (n + 1) / 10 = n / 10 := by omega
-      have h2 : (n + 1) % 10 = n % 10 + 1 := by omega
-      rw [h1, h2]
-      have hA : Ap d (n + 1) = Ap d n + (if n % 10 + 1 = d then 1 else 0) := by
-        unfold Ap
-        rw [h1, h2]
-        by_cases hd : d = 0
-        · subst hd; simp
-        · rw [if_neg hd, if_neg hd]
-          split_ifs <;> omega
-      rw [hA]
-      ring
+      dc_pos d (n + 1) (by omega), ha]
+    by_cases hr : (n+1)%10 = 0
+    · rw [show (n+1)/10 = n/10+1 by omega, hr, show n%10 = 9 by omega,
+        Nat.add_sub_cancel, cum_pred d (n/10)]
+      omega
+    · rw [show (n+1)/10 = n/10 by omega, show (n+1)%10 = n%10+1 by omega,
+        Nat.add_mul (n%10+1), one_mul]
+      omega
 
 def ff : ℕ → ℕ → ℕ → ℕ
   | 0, _, _ => 0
@@ -104,7 +90,7 @@ theorem cum_mono (d : ℕ) {a b : ℕ} (h : a ≤ b) : cumulative d a ≤ cumula
 def good : ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, L, T => decide (T ≤ L)
   | k + 1, d, L, T => decide (T ≤ L) ||
-      (decide (L ≤ ff 13 d (L - 1)) && good k d (ff 13 d (L - 1) + 1) T)
+      good k d (ff 13 d (L - 1) + 1) T
 
 theorem good_sound (d : ℕ) : ∀ k L T, good k d L T = true → T ≤ 10 ^ 13 →
     ∀ n, L ≤ n → n < T → n ≤ cumulative d (n - 1) := by
@@ -115,11 +101,11 @@ theorem good_sound (d : ℕ) : ∀ k L T, good k d L T = true → T ≤ 10 ^ 13 
     simp [good] at h; omega
   | succ k ih =>
     intro L T h hT n h1 h2
-    simp only [good, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true] at h
-    rcases h with h | ⟨h3, h4⟩
+    simp only [good, Bool.or_eq_true, decide_eq_true_eq] at h
+    rcases h with h | h4
     · omega
     · have hR : ff 13 d (L - 1) = cumulative d (L - 1) := ff_eq d 13 _ (by omega)
-      rw [hR] at h3 h4
+      rw [hR] at h4
       by_cases hn : n ≤ cumulative d (L - 1)
       · exact le_trans hn (cum_mono d (by omega))
       · exact ih _ T h4 hT n (by omega) h2
@@ -146,10 +132,7 @@ theorem big (d : ℕ) (hd : d < 10) : ∀ m, 100559404367 ≤ m → m ≤ cumula
 
 theorem memN : Coincidence 100559404366 := by
   refine ⟨by norm_num, 0, by norm_num, ?_, ?_⟩
-  · rw [← ff_eq 0 13 _ (by norm_num)]
-    decide +kernel
-  · rw [← ff_eq 0 13 _ (by norm_num)]
-    decide +kernel
+  all_goals rw [← ff_eq 0 13 _ (by norm_num)]; decide +kernel
 
 end OMA.W262
 

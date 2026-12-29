@@ -354,57 +354,17 @@ private lemma A262415_small : A262415 1 = 6 ∧ A262415 2 = 45 ∧ A262415 3 = 2
   have h3 : (A262415 3 : ℤ) = 270 := by rw [A262415_eq_sum_stateCount 3, stateCount_4_eq]; decide
   exact ⟨by exact_mod_cast h1, by exact_mod_cast h2, by exact_mod_cast h3⟩
 
-private lemma coeff_X_pow_mul_eq (k : ℕ) (f : PowerSeries ℤ) (n : ℕ) :
-    coeff n (X ^ k * f) =
-      if k ≤ n then coeff (n - k) f else 0 := by
-  rw [coeff_mul]
-  split_ifs with hk
-  · rw [sum_eq_single (k, n - k)]
-    · rw [coeff_X_pow, if_pos rfl, one_mul]
-    · intro p hp hne
-      rw [mem_antidiagonal] at hp
-      have hne1 : p.1 ≠ k := fun h => hne (Prod.ext h (by omega))
-      rw [coeff_X_pow, if_neg hne1, zero_mul]
-    · intro hnot; exfalso; apply hnot; rw [mem_antidiagonal]; omega
-  · apply sum_eq_zero
-    intro p hp; rw [mem_antidiagonal] at hp
-    rw [coeff_X_pow, if_neg (by omega), zero_mul]
-
+open PowerSeries in
+set_option maxHeartbeats 1200000 in
 private lemma A262415_gf :
     (1 - 3 * X) * (1 + 3 * X) * (1 - 6 * X) *
-      mk (fun n => if n = 0 then (0 : ℤ) else (A262415 n : ℤ)) =
+      PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (A262415 n : ℤ)) =
       3 * X * (2 + 3 * X - 18 * X ^ 2) := by
-  set F : PowerSeries ℤ := mk (fun n => if n = 0 then (0 : ℤ) else (A262415 n : ℤ))
-  have hlhs : (1 - 3 * X) * (1 + 3 * X) * (1 - 6 * X) * F =
-      F - C 6 * (X ^ 1 * F) -
-        C 9 * (X ^ 2 * F) + C 54 * (X ^ 3 * F) := by
-    have h6 : C (6 : ℤ) = (6 : PowerSeries ℤ) := rfl
-    have h9 : C (9 : ℤ) = (9 : PowerSeries ℤ) := rfl
-    have h54 : C (54 : ℤ) = (54 : PowerSeries ℤ) := rfl
-    rw [h6, h9, h54, pow_one]; ring
-  have hrhs : 3 * (X : PowerSeries ℤ) *
-        (2 + 3 * X - 18 * X ^ 2) =
-      C 6 * X + C 9 * X ^ 2 -
-      C 54 * X ^ 3 := by
-    have h6 : C (6 : ℤ) = (6 : PowerSeries ℤ) := rfl
-    have h9 : C (9 : ℤ) = (9 : PowerSeries ℤ) := rfl
-    have h54 : C (54 : ℤ) = (54 : PowerSeries ℤ) := rfl
-    rw [h6, h9, h54]; ring
-  rw [hlhs, hrhs]
-  ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul_eq,
-    coeff_X_pow, coeff_X]
   obtain ⟨h1, h2, h3⟩ := A262415_small
-  by_cases hn3 : n ≤ 3
-  · interval_cases n <;> simp [F, h1, h2, h3]
-  · simp only [F, coeff_mk, show n ≠ 0 by omega, show n ≠ 1 by omega,
-      show n ≠ 2 by omega, show n ≠ 3 by omega, show 1 ≤ n by omega, show 2 ≤ n by omega,
-      show 3 ≤ n by omega, show n - 1 ≠ 0 by omega, show n - 2 ≠ 0 by omega,
-      show n - 3 ≠ 0 by omega, ↓reduceIte, mul_zero, sub_zero, add_zero]
-    have hrec := A262415_rec (n - 4)
-    simp only [show n - 4 + 4 = n by omega, show n - 4 + 3 = n - 1 by omega,
-      show n - 4 + 2 = n - 2 by omega, show n - 4 + 1 = n - 3 by omega] at hrec
-    linarith
+  ext (_|_|_|_|m) <;>
+    simp [h1,h2,h3,pow_succ,mul_add,mul_sub,sub_mul,mul_assoc,coeff_succ_X_mul,
+      coeff_X,coeff_C_mul,coeff_mul_C,-eq_intCast,← map_ofNat (C : ℤ →+* _)]
+  linear_combination A262415_rec m
 
 private lemma A262415_closed (n : ℕ) (hn : 1 ≤ n) :
     2 * A262415 n =

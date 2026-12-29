@@ -1,3 +1,4 @@
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/108609
 import OMAReductions.R_opg_decomposing_a_connected_graph_into_paths_R2_H1_R1
 import Mathlib
 
@@ -21,9 +22,8 @@ theorem assemble {V W A : Type} [Fintype A] {F : SimpleGraph V} {T : SimpleGraph
     ⟨f z.1 (P z.2).1, f z.1 (P z.2).2.1, (P z.2).2.2.map (f z.1).toHom⟩
   have memQ (z : A × Fin m) (e : Sym2 W) : e ∈ (Q z).2.2.edges ↔
       ∃ s ∈ (P z.2).2.2.edges, Sym2.map (f z.1) s = e := by
-    change e ∈ ((P z.2).2.2.map (f z.1).toHom).edges ↔ _
-    rw [Walk.edges_map]
-    exact List.mem_map
+    simp only [Q, Walk.edges_map, List.mem_map]
+    rfl
   have covers (e : Sym2 W) (he : e ∈ T.edgeSet) : ∃! z, e ∈ (Q z).2.2.edges := by
     obtain ⟨a,⟨s,hs,es⟩,owner⟩ := partition e he
     obtain ⟨j,hj,unique⟩ := cover s hs
@@ -41,12 +41,10 @@ theorem assemble {V W A : Type} [Fintype A] {F : SimpleGraph V} {T : SimpleGraph
   obtain ⟨z,hz,hu⟩ := covers e he
   refine ⟨E.symm z,?_,?_⟩
   · change e ∈ (Q (E (E.symm z))).2.2.edges
-    rw [E.apply_symm_apply]
-    exact hz
+    rwa [E.apply_symm_apply]
   · intro j hj
     apply E.injective
-    rw [E.apply_symm_apply]
-    exact hu _ hj
+    simpa using hu _ hj
 
 open private OMA.R_opg_decomposing_a_connected_graph_into_paths_R2.star from OMAReductions.R_opg_decomposing_a_connected_graph_into_paths_R2
 
@@ -81,18 +79,15 @@ private theorem tile_covers {A J I V : Type} (σ : A × J ≃ I) (G : SimpleGrap
   · exact False.elim h
   · let z := σ.symm j
     refine ⟨z.1,s(none,some (z.2,v)),h,?_⟩
-    change s(none,some (σ (z.1,z.2),v)) = s(none,some (j,v))
-    simp [z]
+    simp [tile, slot, z]
   · let z := σ.symm i
     refine ⟨z.1,s(some (z.2,u),none),h,?_⟩
-    change s(some (σ (z.1,z.2),u),none) = s(some (i,u),none)
-    simp [z]
+    simp [tile, slot, z]
   · change i = j ∧ G.Adj u v at h
     obtain ⟨rfl,huv⟩ := h
     let z := σ.symm i
     refine ⟨z.1,s(some (z.2,u),some (z.2,v)),⟨rfl,huv⟩,?_⟩
-    change s(some (σ (z.1,z.2),u),some (σ (z.1,z.2),v)) = s(some (i,u),some (i,v))
-    simp [z]
+    simp [tile, slot, z]
 
 /-- Every edge includes a vertex carrying a copy index. -/
 private theorem tagged_vertex {I V : Type} {G : SimpleGraph V} {r : V}

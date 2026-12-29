@@ -45,13 +45,20 @@ if [[ \$p == *" -X PUT repos/o/r/contents/.github/site-ax-lane-stop -f branch=ma
   for a in "\$@"; do [[ \$a != content=* ]] || base64 -d <<< "\${a#content=}" > "$fx/axstop"; done; exit 0; fi
 # (main's tip as GitHub has it, axmain; none: not answered, the run's own commit is used, as before)
 if [[ \$p == *" repos/o/r/git/ref/heads/main "* ]]; then [[ -s "$fx/axmain" ]] || exit 1; jq -R '{object: {sha: .}}' "$fx/axmain" | jq -r "\$jqf"; exit; fi
-if [[ \$p == *" repos/o/r/git/tags -f tag=oma-site-ax/in-use -f object=\$GITHUB_SHA "* || ( -s "$fx/axmain" && \$p == *" repos/o/r/git/tags -f tag=oma-site-ax/in-use -f object=\$(cat "$fx/axmain") "* ) ]]; then echo tag >> "$fx/axcalls"; echo "\$*" >> "$fx/axnote"; echo "\$\$ \$*" | sha1sum | jq -R '{sha: .[0:40]}' | jq -r "\$jqf"; exit; fi
-if [[ \$p == *" repos/o/r/git/refs -f ref=refs/tags/oma-site-ax/in-use -f sha="* ]]; then echo hold >> "$fx/axcalls"
+if [[ \$p == *" repos/o/r/git/tags -f tag=oma-site-ax/in-use-site-5 -f object=\$GITHUB_SHA "* || ( -s "$fx/axmain" && \$p == *" repos/o/r/git/tags -f tag=oma-site-ax/in-use-site-5 -f object=\$(cat "$fx/axmain") "* ) ]]; then echo tag >> "$fx/axcalls"; echo "\$*" >> "$fx/axnote"; echo "\$\$ \$*" | sha1sum | jq -R '{sha: .[0:40]}' | jq -r "\$jqf"; exit; fi
+if [[ \$p == *" repos/o/r/git/refs -f ref=refs/tags/oma-site-ax/in-use-site-5 -f sha="* ]]; then echo hold >> "$fx/axcalls"
   [[ ! -e "$fx/axreffail" ]] || { echo "gh: Resource not accessible by integration (HTTP 403)" >&2; exit 1; }   # (the ref refused, axreffail)
   ( set -C; echo "\${p##*-f sha=}" | tr -d ' ' > "$fx/axhold" ) 2> /dev/null || { echo '{"message":"Reference already exists"}'; exit 1; }
   [[ ! -e "$fx/axlost" ]] || exit 1; exit 0; fi
-if [[ \$p == *" -X DELETE repos/o/r/git/refs/tags/oma-site-ax/in-use "* ]]; then echo free >> "$fx/axcalls"; [[ ! -e "$fx/axdelfail" ]] && rm "$fx/axhold"; exit; fi
-if [[ \$p == *" repos/o/r/git/ref/tags/oma-site-ax/in-use "* ]]; then jq -R '{object: {sha: .}}' "$fx/axhold" 2> /dev/null | jq -er "\$jqf" || { echo '{"message":"Not Found"}'; echo "gh: Not Found (HTTP 404)" >&2; exit 1; }; exit 0; fi
+if [[ \$p == *" -X DELETE repos/o/r/git/refs/tags/oma-site-ax/in-use-site-5 "* ]]; then echo free >> "$fx/axcalls"; [[ ! -e "$fx/axdelfail" ]] && rm "$fx/axhold"; exit; fi
+if [[ \$p == *" repos/o/r/git/ref/tags/oma-site-ax/in-use-site-5 "* ]]; then jq -R '{object: {sha: .}}' "$fx/axhold" 2> /dev/null | jq -er "\$jqf" || { echo '{"message":"Not Found"}'; echo "gh: Not Found (HTTP 404)" >&2; exit 1; }; exit 0; fi
+# (the tag that stops every lane, axall; axallfail: it cannot be made)
+if [[ \$p == *" repos/o/r/git/ref/tags/oma-site-ax/in-use "* ]]; then echo all >> "$fx/axcalls"; [[ ! -e "$fx/axallunread" ]] || { echo "gh: test refusal (HTTP 429)" >&2; exit 1; }
+  jq -R '{object: {sha: .}}' "$fx/axall" 2> /dev/null | jq -er "\$jqf" || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }; exit 0; fi
+if [[ \$p == *" repos/o/r/git/refs -f ref=refs/tags/oma-site-ax/in-use -f sha="* ]]; then [[ ! -e "$fx/axallfail" ]] || exit 1
+  [[ ! -e "$fx/axlate" ]] || : > "$fx/bc.ax-stop.saved"   # (axlate: the run's end writes the stop on main just now)
+  ( set -C; echo "\${p##*-f sha=}" | tr -d ' ' > "$fx/axall" ) 2> /dev/null || { echo '{"message":"Reference already exists"}'; exit 1; }; exit 0; fi
+if [[ \$p == *" -X DELETE repos/o/r/git/refs/tags/oma-site-ax/in-use "* ]]; then rm "$fx/axall"; exit; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
 chmod +x "$fx/bin/gh"; export PATH="$fx/bin:$PATH" AX_STOP_PAUSE=0 GITHUB_SHA=1111111111111111111111111111111111111111
@@ -238,8 +245,10 @@ ax SITE_BATCH_MAX=20 SITE_REMOTE_WAIT_MAX=900
 # SITE_AX_MODE=land: that lane lands on the new server's word (check-only off, land, defer), said in the log; on another
 # lane, or with any other value, as before
 ax SITE_AX_MODE=land
-[[ $(cat "$fx/remote" 2>/dev/null) == "https://new.example:8443|new-key|$new_s|0|land|defer|1|0|60|1800|0|" ]] || fail "SITE_AX_MODE=land: the claim was given $(cat "$fx/remote" 2>/dev/null)"
+[[ $(cat "$fx/remote" 2>/dev/null) == "https://new.example:8443|new-key|$new_s|0|land|defer|1|0|60|5400|0|" ]] || fail "SITE_AX_MODE=land: the claim was given $(cat "$fx/remote" 2>/dev/null)"
 grep -q "SITE_AX_MODE=land: this claim's files go to the new checking server and land on its word; one verdict in 10" "$fx/err" || fail "SITE_AX_MODE=land: not said in the log"
+ax SITE_AX_MODE=land SITE_REMOTE_WAIT_MAX=900
+[[ $(cat "$fx/remote" 2>/dev/null) == *"|0|land|defer|1|0|60|900|0|" ]] || fail "SITE_AX_MODE=land: a wait already set was changed: $(cat "$fx/remote" 2>/dev/null)"
 ax SITE_AX_MODE=land SITE_AX_SAMPLE=4
 grep -q "one verdict in 4," "$fx/err" || fail "SITE_AX_SAMPLE=4: $(grep SITE_AX_MODE "$fx/err" | tail -1)"
 for v in SITE_AX_MODE=check SITE_AX_MODE=Land SITE_AX_MODE=; do
@@ -248,7 +257,18 @@ for v in SITE_AX_MODE=check SITE_AX_MODE=Land SITE_AX_MODE=; do
 done
 ax SITE_AX_MODE=land SITE_AX_LANE=site-4
 [[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] || fail "SITE_AX_MODE=land on another lane: the claim was given $(cat "$fx/remote" 2>/dev/null)"
-for v in SITE_AX_LANE= SITE_AX_LANE=site-4 SITE_AX_LANE=site-55 "SITE_AX_LANE=site-5 "; do   # (off, or another lane: not a word)
+# several lanes: each of them, with its part of the files a claim; a name twice counts once; never under 1
+for c in "site-4,site-5|30" "site-5,site-4|30" "site-0,site-1,site-2,site-3,site-4,site-5|10" "site-5,site-5|60"; do
+  ax SITE_AX_MODE=land SITE_AX_LANE="${c%|*}"
+  [[ $(cat "$fx/remote" 2>/dev/null) == "https://new.example:8443|new-key|$new_s|0|land|defer|1|0|${c#*|}|5400|0|" ]] || fail "SITE_AX_LANE=${c%|*}: the claim was given $(cat "$fx/remote" 2>/dev/null)"
+done
+ax SITE_AX_LANE=site-4,site-5 SITE_AX_BATCH_MAX=1; [[ $(cat "$fx/remote" 2>/dev/null) == *"|1|1800|0|" ]] || fail "SITE_AX_BATCH_MAX=1 for two lanes: $(cat "$fx/remote" 2>/dev/null)"
+ax SITE_AX_LANE=site-4,site-5 SITE_AX_BATCH_MAX=120 SITE_BATCH_MAX=20; [[ $(cat "$fx/remote" 2>/dev/null) == *"|20|1800|0|" ]] || fail "two lanes, a smaller claim: $(cat "$fx/remote" 2>/dev/null)"
+for v in "site-5,site-55" "site-5,,site-4" "site-5,"; do   # (this lane named in a list that is not one: the usual server, said)
+  ax SITE_AX_LANE="$v"
+  [[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] && grep -q "is not a list of site lanes" "$fx/err" || fail "SITE_AX_LANE='$v': $(cat "$fx/remote" 2>/dev/null) $(grep SITE_AX "$fx/err")"
+done
+for v in SITE_AX_LANE= SITE_AX_LANE=site-4 SITE_AX_LANE=site-3,site-4 SITE_AX_LANE=site-55 "SITE_AX_LANE=site-5 " "SITE_AX_LANE=site-4, site-5"; do   # (off, or another lane: not a word)
   ax "$v"
   [[ $(cat "$fx/remote" 2>/dev/null) == "$usual" ]] || fail "$v: the claim was given $(cat "$fx/remote" 2>/dev/null)"
   ! grep -q SITE_AX_LANE "$fx/err" || fail "$v: $(grep SITE_AX_LANE "$fx/err")"
@@ -313,8 +333,18 @@ grep -q '^LEANFAST_URL=https://usual.example$' "$fx/envs.2" || fail "3f: a stop 
 # (and the next run is off the new server all the same: the hold was left. Deleted by a person: used again)
 on_new() { [[ $(cat "$fx/remote" 2>/dev/null) == https://new.example:8443* ]]; }
 [[ -s $fx/axhold && ! -e $fx/axstop ]] || fail "3f: a stop that could not be saved left no hold"
+[[ $(cat "$fx/axall" 2>/dev/null) == "$(cat "$fx/axhold")" ]] || fail "3f: a stop that could not be saved: no tag that stops every lane, or not this run's"
 ax; on_new && fail "3f: a stop that could not be saved: the next run used the new server"
-grep -q "one that had it died or could not write its stop" "$fx/err" && [[ -s $fx/axhold ]] || fail "3f: the hold left was not said, or was taken away: $(grep SITE_AX "$fx/err")"
+grep -q "the tag oma-site-ax/in-use stops every lane" "$fx/err" && [[ -s $fx/axhold ]] || fail "3f: the tag that stops every lane was not said, or the hold was taken away: $(grep SITE_AX "$fx/err")"
+rm -f "$fx/axall"; ax; on_new && fail "3f: the hold left: the lane's next run used the new server"
+grep -q "one that had it died or could not write its stop (the tag oma-site-ax/in-use-site-5 says which" "$fx/err" && [[ -s $fx/axhold ]] || fail "3f: the hold left was not said, or was taken away: $(grep SITE_AX "$fx/err")"
+# (nor can that tag be made: said, for the other lanes know nothing of it)
+rm -f "$fx/axhold"; : > "$fx/wrong"; : > "$fx/axputfail"; : > "$fx/axallfail"; ax; rm -f "$fx/axputfail" "$fx/wrong" "$fx/axallfail"
+grep -q '^::error title=New checking server, stop not saved::.*OTHER LANES MAY' "$fx/out" && [[ -s $fx/axhold && ! -e $fx/axall ]] || fail "3f: neither the stop nor the tag for every lane could be written: not said: $(grep :: "$fx/out")"
+# (that tag cannot be read: the usual server, for that claim)
+rm -f "$fx/axhold"; : > "$fx/axallunread"; ax; rm -f "$fx/axallunread"
+on_new && fail "3f: the tag for every lane unread was taken as not there"
+grep -q "could not be read: this claim only" "$fx/err" && grep -q "site-ax-stop.sh read: GitHub said: git/ref/tags/oma-site-ax/in-use: .*HTTP 429" "$fx/err" || fail "3f: the tag for every lane unread: not said: $(grep -i 'site.ax' "$fx/err" | tail -3)"
 rm -f "$fx/axhold"; ax; on_new || fail "3f: the hold cleared by a person still holds"
 # 3g. What the new server's lane needs, read again before every claim (Julian's review, 22 Dec). The replay's summary on
 # main, in its one form, with none wrong:
@@ -331,7 +361,7 @@ replay 5000 0 0; ax; on_new || fail "3g: a good summary was refused"
 # The hold: there before any claim of the new server's, gone at the lane's end; one run's at a time, and never another's
 # taken away; its answer lost, still this run's; not taken away: said, and the next run does without the server
 rm -f "$fx/unheld"; ax; on_new && [[ ! -e $fx/unheld && ! -e $fx/axhold ]] || fail "3g: a claim without the hold, or the hold left"
-[[ $(sort "$fx/axcalls" | grep -vx read | uniq -c | awk '{print $1 $2}' | paste -sd,) == 1blob,1free,1hold,1tag ]] || fail "3g: requests: $(sort "$fx/axcalls" | uniq -c | paste -sd,)"
+[[ $(sort "$fx/axcalls" | grep -vxE 'read|all' | uniq -c | awk '{print $1 $2}' | paste -sd,) == 1blob,1free,1hold,1tag ]] || fail "3g: requests: $(sort "$fx/axcalls" | uniq -c | paste -sd,)"
 (( $(grep -cx read "$fx/axcalls") == $(calls) )) || fail "3g: $(grep -cx read "$fx/axcalls") reads for $(calls) claims"
 echo 2222222222222222222222222222222222222222 > "$fx/axhold"; ax; on_new && fail "3g: two runs with the new server"
 [[ $(cat "$fx/axhold") == 2222222222222222222222222222222222222222 ]] || fail "3g: another run's hold was taken away"
@@ -353,9 +383,22 @@ rm -f "$fx/axhold"
 printf '%s\n' 'kill -KILL "$PPID"; exit 1' > "$fx/during"; axrun 8; [[ -s $fx/axhold ]] || fail "3g: a killed run left no hold"
 rm -f "$fx/during"; cp "$fx/bc.ax-hold" "$fx/kept.hold"; ax; on_new && fail "3g: used after a run that died with it"
 cp "$fx/kept.hold" "$fx/bc.ax-hold"; echo "a wrong verdict (killed)" > "$fx/bc.ax-stop"; rm -f "$fx/bc.ax-stop.saved"; : > "$fx/axputfail"
-free() { bash "$fx/repo/.github/site-ax-stop.sh" free "$fx/bc.ax-hold" "$fx/bc.ax-stop"; }
-free; [[ $? == 1 && -s $fx/axhold ]] || fail "3g: the hold was taken away with the stop not on main"
-rm -f "$fx/axputfail"; free && [[ ! -e $fx/axhold ]] && grep -q killed "$fx/axstop" || fail "3g: the last step did not write the stop, or left the hold"
+free() { bash "$fx/repo/.github/site-ax-stop.sh" free "$fx/bc.ax-hold" "$fx/bc.ax-stop" site-5; }
+# (the claim that met the wrong verdict writes the stop at once; refused: the tag that stops every lane at once too)
+bash "$fx/repo/.github/site-ax-stop.sh" write "$fx/bc.ax-stop" "$fx/bc.ax-hold"; [[ $? == 1 && -s $fx/axall ]] || fail "3g: the stop refused: the tag for every lane not made before the run's end"
+bash "$fx/repo/.github/site-ax-stop.sh" every; [[ $? == 5 ]] || fail "3g: the tag that stops every lane not seen"
+# (the run's end writes the stop while that tag is being made: the tag does not stay)
+rm -f "$fx/axall"; : > "$fx/axlate"
+bash "$fx/repo/.github/site-ax-stop.sh" write "$fx/bc.ax-stop" "$fx/bc.ax-hold"; [[ $? == 0 && ! -e $fx/axall ]] || fail "3g: the stop on main meanwhile: the tag that stops every lane stayed"
+rm -f "$fx/axlate" "$fx/bc.ax-stop.saved"
+# (no tag: known only when main's own ref can be read)
+had=""; [[ ! -e $fx/axmain ]] || { had=1; mv "$fx/axmain" "$fx/axmain.keep"; }
+AX_STOP_PAUSE=0 bash "$fx/repo/.github/site-ax-stop.sh" every; [[ $? == 2 ]] || fail "3g: a 404 for want of access read as no tag"
+printf '%040d\n' 8 > "$fx/axmain"; bash "$fx/repo/.github/site-ax-stop.sh" every; [[ $? == 0 ]] || fail "3g: no tag, and that not said"
+rm -f "$fx/axmain"; [[ -z $had ]] || mv "$fx/axmain.keep" "$fx/axmain"
+bash "$fx/repo/.github/site-ax-stop.sh" write "$fx/bc.ax-stop" "$fx/bc.ax-hold"
+free; [[ $? == 1 && -s $fx/axhold && -s $fx/axall ]] || fail "3g: the hold was taken away with the stop not on main"
+rm -f "$fx/axputfail"; free && [[ ! -e $fx/axhold && ! -e $fx/axall ]] && grep -q killed "$fx/axstop" || fail "3g: the last step did not write the stop, or left the hold or the tag for every lane"
 free || fail "3g: the last step after a clean end"; rm -f "$fx/axstop" "$fx"/bc.ax-*
 mv "$fx/stub.keep" "$fx/repo/tools/site_batch.sh"
 
@@ -551,6 +594,40 @@ for ov in 0 1; do
 done
 cp "$fx/stub-plain2.sh" "$fx/repo/tools/site_batch.sh"
 
+# 4d. SITE_LANE_OBSERVE_SECONDS: the site's main observed, in the background, only in the lane whose turn it is, and only
+# when the site's last look is 10 minutes old or cannot be read; none when unset, 0, in another lane or in the site gate;
+# an observation still going when the lane ends is stopped with it
+real_curl=$(command -v curl)
+printf '%s\n' '#!/usr/bin/env bash' "if [[ \" \$* \" == *'/api/ledger-status '* ]]; then echo asked >> '$fx/statuses'; cat '$fx/status.json' 2> /dev/null; exit; fi" \
+  "exec '$real_curl' \"\$@\"" > "$fx/bin/curl"; chmod +x "$fx/bin/curl"
+ago() { echo "{\"main\": {\"observed_at\": \"$(date -u -d "@$(( $(date +%s) - $1 ))" +%Y-%m-%dT%H:%M:%S.000Z)\"}}" > "$fx/status.json"; }
+{ echo '#!/usr/bin/env bash'
+  echo 'if [[ ${1:-} == --main-observe ]]; then echo "${SITE_DEADLINE:-none} ${BC##*.}" >> "'"$fx"'/observes"; [[ ! -e "'"$fx"'/obslow" ]] || { sleep 40 & echo "$$ $!" > "'"$fx"'/obs.pids"; wait; }; exit 0; fi'
+  tail -n +2 "$fx/stub-plain2.sh"; } > "$fx/repo/tools/site_batch.sh"
+echo "0 1" > "$fx/mode"
+for ov in 0 1; do
+  obs() { rm -f "$fx/observes" "$fx/statuses"; SITE_LANE_OVERLAP=$ov SITE_LANE_OVERLAP_POLL=1 SITE_LANE_OBSERVE_SECONDS=$1 SHARD=$2 SITE_LANE_SECONDS=4 lane; }
+  ago 700; obs 36000 "$(turn)"
+  [[ $(wc -l < "$fx/observes" 2> /dev/null) == 1 && $(cat "$fx/observes") =~ ^[0-9]+\ site-observe$ ]] || fail "4d overlap=$ov: its turn: $(cat "$fx/observes" 2>&1)"
+  (( RC == 0 && $(calls) >= 2 )) || fail "4d overlap=$ov: the claims beside it: exit $RC, $(calls) claims"
+  for v in '{"main": null}' 'no answer'; do
+    echo "$v" > "$fx/status.json"; obs 36000 "$(turn)"; [[ $(wc -l < "$fx/observes" 2> /dev/null) == 1 ]] || fail "4d overlap=$ov: the last look unreadable ($v): $(cat "$fx/observes" 2>&1)"
+  done
+  ago 500; obs 36000 "$(turn)"; [[ -s $fx/statuses && ! -e $fx/observes ]] || fail "4d overlap=$ov: observed 500 s ago, and again"
+  ago 700
+  for v in "36000 $(turn 1)" "0 $(turn)" "36000 gate" "36000 "; do
+    obs "${v%% *}" "${v#* }"; [[ ! -e $fx/observes && ! -e $fx/statuses ]] || fail "4d overlap=$ov [$v]: asked, or observed"
+  done
+  : > "$fx/obslow"; rm -f "$fx/obs.pids"; echo "5 0" > "$fx/mode"; sed -i '2i [[ ${1:-} == --main-observe || -s "'"$fx"'/obs.pids" ]] || sleep 2' "$fx/repo/tools/site_batch.sh"
+  t0=$(date +%s); rm -f "$fx/calls" "$fx/why"
+  WS="$fx/ws" BC="$fx/bc" SITE_LANE_IDLE_SECONDS=1 SITE_LANE_ERROR_SECONDS=0 SITE_LANE_END_FILE="$fx/why" SITE_LANE_OVERLAP=$ov SITE_LANE_OBSERVE_SECONDS=36000 \
+    SHARD=$(turn) SITE_LANE_SECONDS=30 bash "$fx/repo/tools/site_lane.sh" 2>&1 | cat > "$fx/err"
+  (( $(date +%s) - t0 < 25 )) && [[ $(why) == halted && -s $fx/obs.pids ]] || fail "4d overlap=$ov: the early end: $(why), $(( $(date +%s) - t0 )) s"
+  sleep 1; for p in $(cat "$fx/obs.pids"); do [[ $(ps -o stat= -p "$p") == [!Z]* ]] && { fail "4d overlap=$ov: process $p of the look still runs"; kill -KILL "$p"; }; done
+  rm -f "$fx/obslow"; echo "0 1" > "$fx/mode"; sed -i '2d' "$fx/repo/tools/site_batch.sh"
+done
+rm -f "$fx/bin/curl"; cp "$fx/stub-plain2.sh" "$fx/repo/tools/site_batch.sh"
+
 # 5. The workflow: each lane is a run of its own (input lane: matrix [lane], group batch-pr-<lane>, named "batch-pr site
 # lane <lane>"); the loop's matrix is the six shards; a maintainer's run is one job in the group batch-pr, as before.
 mkdir -p "$fx/wf"
@@ -629,9 +706,9 @@ assert start["if"] == "${{ matrix.shard == 0 && !inputs.lane && !inputs.pr && !i
 assert start["continue-on-error"] is True and start["timeout-minutes"] <= 3
 work = steps["Check and land the batch"]
 assert work["env"]["SHARD"] == "${{ matrix.shard }}"
-# (a new checking server on one lane) its address and key reach only the run of the lane SITE_AX_LANE names, never as the
+# (a new checking server on one lane) its address and key reach only the run of the lanes SITE_AX_LANE names, never as the
 # usual server's
-ax_on = "inputs.lane && inputs.lane == vars.SITE_AX_LANE"
+ax_on = "inputs.lane && contains(format(',{0},', vars.SITE_AX_LANE), format(',{0},', inputs.lane))"
 assert work["env"]["SITE_AX_LANE"] == "${{ vars.SITE_AX_LANE || '' }}", work["env"].get("SITE_AX_LANE")
 assert [work["env"][k] for k in ("LEANFAST_AX_URL", "LEANFAST_AX_KEY_ID", "LEANFAST_AX_SECRET")] == [
   "${{ %s && secrets.LEANFAST_AX_URL || '' }}" % ax_on, "${{ %s && secrets.LEANFAST_AX_KEY_ID || '' }}" % ax_on, "${{ %s && secrets.LEANFAST_AX_SECRET || '' }}" % ax_on], work["env"]
@@ -639,10 +716,10 @@ assert not any("_AX_" in str(v) for k, v in work["env"].items() if "_AX_" not in
 assert open(sys.argv[1]).read().count("secrets.LEANFAST_AX_") == 3 and "vars.LEANFAST_AX" not in open(sys.argv[1]).read()   # (a variable is printed in the log)
 # (one such job at a time, any other job in a group of its own; a run cancelled with the server in use frees it, right
 # after the work and whatever became of it)
-assert job["concurrency"] == {"group": "${{ %s && 'site-ax' || format('batch-pr-job-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.shard) }}" % ax_on, "cancel-in-progress": False}, job.get("concurrency")
+assert job["concurrency"] == {"group": "${{ %s && format('site-ax-{0}', inputs.lane) || format('batch-pr-job-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.shard) }}" % ax_on, "cancel-in-progress": False}, job.get("concurrency")
 free = steps["Free the new checking server"]
 assert names.index("Free the new checking server") == names.index("Check and land the batch") + 1 and free["continue-on-error"] is True, names
-assert free["if"] == "${{ always() && steps.work.outcome != 'skipped' && %s }}" % ax_on and free["run"] == 'bash .github/site-ax-stop.sh free "$BC.ax-hold" "$BC.ax-stop"', free
+assert free["if"] == "${{ always() && steps.work.outcome != 'skipped' && %s }}" % ax_on and free["run"] == 'bash .github/site-ax-stop.sh free "$BC.ax-hold" "$BC.ax-stop" "$SHARD"' and free["env"]["SHARD"] == "${{ matrix.shard }}", free
 # (22 Dec, Julian's review: the lane it names must run. A job of its own: red when it does not, which no step's
 # continue-on-error hides; no job needs it, so red stops nothing; skipped, no runner, while the variable is unset)
 assert "AX_LANE" not in start["env"] and "AX_LANE" not in start["run"], start
@@ -825,7 +902,11 @@ done
 nl_lanes NL_LANES="2" NL_LANE=site-2 ACCEPT=check
 (( RC == 0 )) && grep -qx 'nolocal=0' "$fx/rt/out" && grep -q '::warning title=batch-pr::SITE_NO_LOCAL_LANES names site-2 but the checking server is not in land mode' "$fx/out" || fail "nolocal lanes, check mode: rc $RC $(cat "$fx/out")"
 nl_lanes NL_LANES="5" NL_LANE=site-5 NL_AX=site-5
-(( RC == 0 )) && grep -qx 'nolocal=0' "$fx/rt/out" && grep -q '::warning title=batch-pr::SITE_NO_LOCAL_LANES names site-5, the lane of the new checking server' "$fx/out" || fail "nolocal lanes, the AX lane: rc $RC $(cat "$fx/out")"
+(( RC == 0 )) && grep -qx 'nolocal=0' "$fx/rt/out" && grep -q '::warning title=batch-pr::SITE_NO_LOCAL_LANES names site-5, a lane of the new checking server' "$fx/out" || fail "nolocal lanes, the AX lane: rc $RC $(cat "$fx/out")"
+nl_lanes NL_LANES="3 5" NL_LANE=site-3 NL_AX=site-3,site-5
+(( RC == 0 )) && grep -qx 'nolocal=0' "$fx/rt/out" && grep -q 'names site-3, a lane of the new checking server' "$fx/out" || fail "nolocal lanes, one of two AX lanes: rc $RC $(cat "$fx/out")"
+nl_lanes NL_LANES="3 5" NL_LANE=site-3 NL_AX=site-4,site-5
+(( RC == 0 )) && grep -qx 'nolocal=1' "$fx/rt/out" || fail "nolocal lanes, beside two AX lanes: rc $RC $(cat "$fx/out")"
 # OMA_NO_LOCAL_CHECKS=1, from the runner's own environment (no step sets it): on whatever the runner's kind or the
 # variable; land mode forced (SITE_REMOTE_ACCEPT=check is no error), the server itself still required; 0: off
 for kind in github-hosted self-hosted; do
@@ -1029,7 +1110,7 @@ runs "$(run 1 in_progress 'batch-pr site lane site-4')"
 # error; a run going or queued: not a word. A name that cannot run: at once; else asked 16 times, 30 s apart)
 axlane() { rm -f "$fx/slept"; step axlane PATH="$fx/nosleep:$PATH" "$@"; got=$(grep -c '^::error title=SITE_AX_LANE::' "$fx/out"); slept=$(cat "$fx/slept" 2>/dev/null | wc -l); }
 all=(); for l in 0 1 2 3 4 5 6 7 9; do all+=("$(run "$l" in_progress "batch-pr site lane site-$l")"); done; runs "${all[@]}"
-for c in "2|site-5|1" "2|site-1|0" "6|site-5|0" "6|site-9|1" "2|Site-1|1" "junk|site-2|1" "0|site-0|0" "99|site-5|0" "6|site-6|1" "7|site-6|0" "7|site-5|0" "7|site-7|1" "99|site-6|1" "6|site-4 site-5|1" "6|site-5 |1" "6|gate|1"; do
+for c in "2|site-5|1" "2|site-1|0" "6|site-5|0" "6|site-9|1" "2|Site-1|1" "junk|site-2|1" "0|site-0|0" "99|site-5|0" "6|site-6|1" "7|site-6|0" "7|site-5|0" "7|site-7|1" "99|site-6|1" "6|site-4 site-5|1" "6|site-5 |1" "6|gate|1" "6|site-4,site-5|0" "6|site-0,site-1,site-2,site-3,site-4,site-5|0" "6|site-4,site-6|1" "6|site-4, site-5|1" "6|site-4,|1" "6|site-4,,site-5|1"; do
   IFS='|' read -r n l want <<< "$c"; axlane LANE_COUNT="$n" AX_LANE="$l"
   (( RC == want && got == want && slept == 0 )) && [[ -z $(dispatched) ]] || fail "ax_lane '$l' with $n lanes: rc $RC, $got errors, $slept waits"
 done
@@ -1037,6 +1118,7 @@ axlane LANE_COUNT=6 AX_LANE=site-5 SPLIT=1; (( RC == 1 && got == 1 && slept == 0
 runs "$(run 1 queued 'batch-pr site lane site-5')"; axlane LANE_COUNT=6 AX_LANE=site-5; (( RC == 0 && slept == 0 )) || fail "ax_lane: a queued run not taken: rc $RC"
 runs "$(run 1 in_progress 'batch-pr site lane site-4')" "$(run 2 completed 'batch-pr site lane site-5')" "$(run 3 in_progress batch-pr)"
 axlane LANE_COUNT=6 AX_LANE=site-5; (( RC == 1 && got == 1 && slept == 15 )) && grep -q '^::error.*site-5 has no run queued or running' "$fx/out" || fail "ax_lane, no run of it: rc $RC, $got errors, $slept waits"
+axlane LANE_COUNT=6 AX_LANE=site-4,site-5; (( RC == 1 && got == 1 && slept == 15 )) && grep -q '^::error.*::site-5 has no run queued or running' "$fx/out" || fail "ax_lane, one of two has no run: rc $RC, $got errors, $slept waits: $(grep :: "$fx/out")"
 mv "$fx/runs.json" "$fx/runs.off"; axlane LANE_COUNT=6 AX_LANE=site-5
 (( RC == 1 && got == 1 && slept == 15 )) && grep -q '^::error.*could not be listed' "$fx/out" || fail "ax_lane, the runs unreadable: rc $RC, $got errors, $slept waits"
 # (refused twice, or the lane started a moment later: asked again, and green)
@@ -1176,20 +1258,20 @@ cat > "$L/bin/gh" <<EOF
 p=" \$* "; q=""; for a in "\$@"; do [[ \$q != --jq ]] || jqf=\$a; q=\$a; done
 if [[ \$p == *" repos/o/r/git/ref/heads/main "* ]]; then exit 1; fi
 if [[ \$p == *" repos/o/r/git/tags "* ]]; then n=\$(( \$(cat "$L/n" 2>/dev/null || echo 0) + 1 )); echo \$n > "$L/n"; printf '%040d\n' "\$n" | tee -a "$L/objs"; exit; fi
-if [[ \$p == *" repos/o/r/git/refs -f ref=refs/tags/oma-site-ax/in-use -f sha="* ]]; then
+if [[ \$p == *" repos/o/r/git/refs -f ref=refs/tags/oma-site-ax/in-use-site-5 -f sha="* ]]; then
   if [[ -e "$L/ref" ]]; then echo "gh: Reference already exists (HTTP 422)" >&2; exit 1; fi
   echo "\${p##*-f sha=}" | tr -d ' ' > "$L/ref.late"; echo "gh: Bad Gateway (HTTP 502)" >&2; exit 1; fi
-if [[ \$p == *" repos/o/r/git/ref/tags/oma-site-ax/in-use "* ]]; then
+if [[ \$p == *" repos/o/r/git/ref/tags/oma-site-ax/in-use-site-5 "* ]]; then
   if [[ -e "$L/ref.late" ]]; then mv "$L/ref.late" "$L/ref"; echo "gh: Not Found (HTTP 404)"; exit 1; fi   # (read before it is there)
   [[ -e "$L/ref" ]] || { echo "gh: Not Found (HTTP 404)"; exit 1; }; cat "$L/ref"; exit 0; fi
-if [[ \$p == *" -X DELETE repos/o/r/git/refs/tags/oma-site-ax/in-use "* ]]; then rm -f "$L/ref"; echo del >> "$L/dels"; exit 0; fi
+if [[ \$p == *" -X DELETE repos/o/r/git/refs/tags/oma-site-ax/in-use-site-5 "* ]]; then rm -f "$L/ref"; echo del >> "$L/dels"; exit 0; fi
 if [[ \$p == *" -X PUT repos/o/r/contents/.github/site-ax-lane-stop "* ]]; then echo put >> "$L/puts"; exit 0; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
 chmod +x "$L/bin/gh"
 PATH="$L/bin:$PATH" REPO=o/r AX_STOP_PAUSE=0 bash "$fx/repo/.github/site-ax-stop.sh" hold "$L/hold" site-5 2> "$L/err"; c=$?
 (( c == 0 )) && [[ $(cat "$L/hold" 2>/dev/null) == "$(sed -n 1p "$L/objs")" && ! -e $L/hold.asked ]] || fail "ax-late: hold $c, kept $(cat "$L/hold" "$L/hold.asked" 2>/dev/null | paste -sd,), made $(paste -sd, "$L/objs"): $(cat "$L/err")"
-PATH="$L/bin:$PATH" REPO=o/r AX_STOP_PAUSE=0 bash "$fx/repo/.github/site-ax-stop.sh" free "$L/hold" "$L/nostop" 2>> "$L/err"; c=$?
+PATH="$L/bin:$PATH" REPO=o/r AX_STOP_PAUSE=0 bash "$fx/repo/.github/site-ax-stop.sh" free "$L/hold" "$L/nostop" site-5 2>> "$L/err"; c=$?
 (( c == 0 )) && [[ ! -e $L/ref && $(cat "$L/dels" 2>/dev/null) == del ]] || fail "ax-late: free $c, ref left $(cat "$L/ref" 2>/dev/null): $(cat "$L/err")"
 echo "wrong verdict" > "$L/stop"
 TMPDIR="$L/none" PATH="$L/bin:$PATH" REPO=o/r AX_STOP_PAUSE=0 bash "$fx/repo/.github/site-ax-stop.sh" write "$L/stop" 2>> "$L/err"; c=$?

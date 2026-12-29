@@ -155,6 +155,147 @@ setup; echo 99 > "$fx/mainrefused"; : > "$fx/mainfetches"; echo "7 proofs/s2.lea
 # (each try negotiated from main as here, --negotiation-tip: never every open batch's head offered, several requests a try)
 [[ $(grep -c -- '--negotiation-tip=' "$fx/mainfetches") == 3 ]] || fail "2a: a claim's fetch of main not negotiated from main: $(head -1 "$fx/mainfetches")"
 
+# 2b. SITE_MAIN_FETCH_REUSE_SECONDS (28 Dec: claims given up after 5 to 16 minutes on "cannot fetch main"): the first read of
+# main refused or hanging, the claim begins on the main an earlier claim here read less than that long ago. Its landing reads
+# main itself; nothing is pushed while main cannot be read. (reuse_setup: a first claim has landed with the setting on, then
+# main moved by another landing. mainrefused: the reads refused from now on; mainhang: those that hang)
+cat > "$fx/mainbin/git" <<EOF
+#!/usr/bin/env bash
+if [[ " \$* " == *" fetch "*"+refs/heads/main:refs/batch/main"[\ -]* ]]; then
+  echo "\$*" >> "$fx/mainfetches"; n=\$(cat "$fx/mainrefused"); h=\$(cat "$fx/mainhang")
+  if (( h > 0 )); then echo \$(( h - 1 )) > "$fx/mainhang"; exec sleep 60; fi
+  if (( n > 0 )); then echo \$(( n - 1 )) > "$fx/mainrefused"; echo "fatal: unable to access 'x': The requested URL returned error: 429" >&2; exit 128; fi
+fi
+exec $REAL2A "\$@"
+EOF
+printf '#!/usr/bin/env bash\n[[ " $* " != *" fetch "*"+refs/heads/main:refs/batch/main"* ]] || echo "$3" >> "%s/maincuts"\nexec %s "$@"\n' "$fx" "$(command -v timeout)" > "$fx/mainbin/timeout"
+chmod +x "$fx/mainbin/timeout"
+seen="$fx/ws/.git/oma-main-seen.main"; echo 0 > "$fx/mainhang"
+rrun() { : > "$fx/mainfetches"; : > "$fx/maincuts"; PATH="$fx/mainbin:$PATH" SITE_MAIN_RETRY_SECONDS=0 LAND_REFUSED_SLEEP=0 SITE_MAIN_FETCH_REUSE_SECONDS=${REUSE-900} run; }
+omain() { git --git-dir="$fx/origin.git" rev-parse main; }
+moved() {   # main moved by another landing: $1 a path, $2 its content
+  git -C "$fx/seed" pull -q "file://$fx/origin.git" main && mkdir -p "$fx/seed/${1%/*}" && echo "$2" > "$fx/seed/$1" &&
+    git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm "moved $1" && git -C "$fx/seed" push -q "file://$fx/origin.git" main
+}
+reuse_setup() {
+  setup; echo 0 > "$fx/mainrefused"; echo 0 > "$fx/mainhang"; echo "201 statements/r1.lean alice r1" | claim
+  rrun && [[ $(reported 201) == landed* ]] || fail "2b: the first claim: $(tail -3 "$fx/err")"
+  : > "$MOCK_SITE/requests.log"; read -r seen_c seen_t < "$seen" || fail "2b: main as read is not recorded"
+  [[ $seen_c == "$main0" ]] || fail "2b: recorded $seen_c, read $main0"
+}
+said() { grep -c 'this claim begins on main .* its landing reads main again$' "$fx/err"; }
+claimed_on() { jq -r 'select(.action == "claim") | .main // "none"' "$MOCK_SITE/requests.log" 2>/dev/null | tail -1; }
+starts() { grep -c . "$fx/mainfetches"; }
+# refused once, main moved meanwhile: begun on the older main, landed on main's real head, which the landing read. A file
+# received since that older main was read, and one whose submission's statement (landed alone) is not on it, are not judged
+# on it; the site is told no main and sent no sync; no second reuse is written as a read
+reuse_setup; moved statements/r9.lean r9; at=$(omain); echo 1 > "$fx/mainrefused"
+echo "202/s203 statements/r3.lean bob r3" | claim   # (receipt 202: landed before, in its submission's group)
+{ echo "203/s203 proofs/r3.lean bob p-r3"; echo "204 proofs/s2.lean bob proof-of-s2"; } | claim; cp "$MOCK_SITE/claim.json" "$fx/older.json"
+echo "205 proofs/r9.lean carol p-r9" | AT=$(ago 0) claim
+jq -sc 'add' "$fx/older.json" "$MOCK_SITE/claim.json" > "$fx/both.json"; mv "$fx/both.json" "$MOCK_SITE/claim.json"
+rrun || fail "2b, refused once: exit $RC: $(tail -5 "$fx/err")"
+[[ $(said) == 1 && $(reported 204) == landed* && $(git --git-dir="$fx/origin.git" rev-parse main^) == "$at" ]] || fail "2b, refused once: $(reported 204), $(tail -5 "$fx/err")"
+[[ $(reported 205) == "defer received after the main this claim began on was read"* ]] || fail "2b, a file received since: $(reported 205)"
+[[ $(reported 203) == "defer its prerequisite statements/r3.lean is not on the main this claim began on"* ]] || fail "2b, its statement landed since: $(reported 203)"
+[[ $(claimed_on) == none ]] && ! grep -qE '"action": *"main_(state|sync)"' "$MOCK_SITE/requests.log" || fail "2b: the site was told of the older main: $(claimed_on)"
+read -r c t < "$seen"; [[ $c == "$at" ]] || fail "2b: the landing's own read is not recorded: $c, want $at"
+# within the minute after a reuse: none, the refused read waits and is asked again, as before
+at=$(omain); echo 1 > "$fx/mainrefused"; echo "206 statements/r2.lean bob r2" | claim
+rrun || fail "2b, again within a minute: exit $RC"
+[[ $(said) == 0 && $(claimed_on) == "$at" && $(reported 206) == landed* ]] || fail "2b, again within a minute: $(said) reuses, claimed on $(claimed_on), want $at"
+# hanging: cut at its limit, 120 s at most now that an older main is there (300 s else), then the same
+reuse_setup; at=$(omain); echo 1 > "$fx/mainhang"; echo "207 proofs/s2.lean bob proof-of-s2" | claim; t0=$SECONDS
+SITE_MAIN_FETCH_SECONDS=2 rrun || fail "2b, hanging: exit $RC"
+[[ $(said) == 1 && $(reported 207) == landed* && $(head -1 "$fx/maincuts") == 2 && $(git --git-dir="$fx/origin.git" rev-parse main^) == "$at" ]] && (( SECONDS - t0 < 40 )) ||
+  fail "2b, hanging: $(reported 207), $(( SECONDS - t0 )) s, $(tail -3 "$fx/err")"
+echo "208 statements/r2.lean bob r2" | claim; rrun; [[ $(head -1 "$fx/maincuts") == 120 ]] || fail "2b: a read cut at $(head -1 "$fx/maincuts") s with an older main here"
+rm -f "$fx/ws/.git/oma-main-seen."*; echo "209 statements/r4.lean bob r4" | claim; rrun; [[ $(head -1 "$fx/maincuts") == 300 ]] || fail "2b: a read cut at $(head -1 "$fx/maincuts") s with none"
+# the landing's reads refused too: nothing is pushed on the older main, the file keeps its place
+reuse_setup; at=$(omain); echo 999 > "$fx/mainrefused"; echo "210 proofs/s2.lean bob proof-of-s2" | claim
+rrun || true
+[[ $(said) == 1 && $(omain) == "$at" && $(reported 210) == defer* ]] || fail "2b, main never read again: $(reported 210), main $(omain), was $at"
+# no older main that serves (too old; dated ahead; not a commit here; no record; its ref's record damaged): refused three
+# times, three tries and nothing claimed; refused once, the second read serves, as with no setting
+for how in old ahead absent none damaged; do
+  reuse_setup
+  case $how in old) echo "$seen_c $(( $(date +%s) - 901 ))" > "$seen" ;; ahead) echo "$seen_c $(( $(date +%s) + 600 ))" > "$seen" ;;
+    absent) echo "$(printf '%040d' 7) $seen_t" > "$seen" ;; none) rm -f "$seen" ;; damaged) echo "refs/heads/main now" > "$seen" ;; esac
+  echo 3 > "$fx/mainrefused"; echo "211 proofs/s2.lean bob proof-of-s2" | claim
+  ! rrun && [[ $(said) == 0 && $(starts) == 3 ]] && grep -q "cannot fetch main" "$fx/err" && ! grep -q '"action": "claim"' "$MOCK_SITE/requests.log" ||
+    fail "2b, $how, refused three times: $(said) reuses, $(starts) tries, $(tail -3 "$fx/err")"
+  at=$(omain); echo 1 > "$fx/mainrefused"; rrun || fail "2b, $how, refused once: exit $RC"
+  [[ $(said) == 0 && $(claimed_on) == "$at" && $(reported 211) == landed* ]] || fail "2b, $how, refused once: $(said) reuses, claimed on $(claimed_on)"
+done
+# the lane's overlap: the other slot's main serves, put in this slot's own ref (there or not); the other's is left as it is
+reuse_setup; echo 1 > "$fx/mainrefused"; echo "212 proofs/s2.lean bob proof-of-s2" | claim
+mv "$seen" "$seen-s0"; git -C "$fx/ws" update-ref refs/batch/main-s0 "$seen_c"; at=$(omain)
+BATCH_MAIN_REF=refs/batch/main-s1 rrun || fail "2b, overlap: exit $RC"
+[[ $(said) == 1 && $(reported 212) == landed* && $(git -C "$fx/ws" rev-parse refs/batch/main-s0) == "$seen_c" && $(git -C "$fx/ws" rev-parse refs/batch/main-s1) == "$at" && $(git --git-dir="$fx/origin.git" rev-parse main^) == "$at" ]] || fail "2b, overlap: $(reported 212)"
+# a file past its week waits, never refused on an older main (a reduction not on it)
+reuse_setup; echo 1 > "$fx/mainrefused"
+AT=$(ago $(( 9 * 86400 ))) PAST="c$(date -u -d "@$(( $(date +%s) - 8 * 86400 ))" +%Y%m%d%H%M%S)12345" claim <<< "213 proofs/s2.R1.H1.lean bob p-h1"
+rrun || true; [[ $(said) == 1 && $(reported 213) == defer* ]] || fail "2b, past its week: $(reported 213)"
+# off (unset, 0, no whole number), or not a claim run: the record there is not used, nothing is written, three tries, each cut at 300 s
+for v in "" 0 9x -9 123456; do
+  reuse_setup; rm -f "$fx/ws/.git/oma-main-reused"; echo 3 > "$fx/mainrefused"; echo "214 proofs/s2.lean bob proof-of-s2" | claim; was=$(cat "$seen")
+  ! REUSE=$v rrun && [[ $(said) == 0 && $(tr '\n' ' ' < "$fx/maincuts") == "300 300 300 " && $(cat "$seen") == "$was" && ! -e $fx/ws/.git/oma-main-reused ]] || fail "2b, off ('$v'): $(tail -3 "$fx/err")"
+  rm -f "$seen"; REUSE=$v rrun || fail "2b, off ('$v'), read: exit $RC"
+  [[ $(reported 214) == landed* && ! -e $seen ]] || fail "2b, off ('$v'): a record written, or $(reported 214)"
+done
+reuse_setup; echo 3 > "$fx/mainrefused"; ! PATH="$fx/mainbin:$PATH" SITE_MAIN_RETRY_SECONDS=0 SITE_MAIN_FETCH_REUSE_SECONDS=900 run --sweep && [[ $(said) == 0 ]] || fail "2b: the sweep began on an older main"
+# a file refused on the older main (checked there, or known before any check) is refused for good only if main, read again
+# since, would refuse it too: else it keeps its place, and the next claim, on main as it is, decides it.
+# (check2b.sh: the stub checker with two rules of the real lint: a reduction needs its statement on main, a correction
+# -c<k> the edition before it)
+cat > "$fx/check2b.sh" <<EOF
+#!/usr/bin/env bash
+f=\$(git -C "\$WS" diff --name-only "\$4^" "\$4"); id=\$(basename "\$f" .lean); pre=""
+case "\$f" in reductions/*) pre=statements/\${id%.R*}.lean ;; statements/*-c[3-9].lean) pre=statements/\${id%?}\$(( \${id: -1} - 1 )).lean ;; esac
+if [[ -n \$pre ]] && ! git -C "\$WS" cat-file -e "\$4:\$pre" 2>/dev/null; then echo '{"verdict":"rejected","reason":"unknown target"}'; exit 0; fi
+exec bash "$fx/check.sh" "\$@"
+EOF
+chmod +x "$fx/check2b.sh"
+withdrawn() { git -C "$fx/seed" pull -q "file://$fx/origin.git" main && git -C "$fx/seed" rm -q "$1" && git -C "$fx/seed" commit -qm "withdrawn $1" && git -C "$fx/seed" push -q "file://$fx/origin.git" main; }
+next_claim() { echo 0 > "$fx/mainrefused"; cp "$fx/again.json" "$MOCK_SITE/claim.json"; CHECK="$fx/check2b.sh" rrun || fail "2b, $1, the next claim: exit $RC"; }
+later() {   # $1 the case, $2 the receipt: refused on the older main, back in a minute; landed by the next claim
+  echo 1 > "$fx/mainrefused"; cp "$MOCK_SITE/claim.json" "$fx/again.json"; CHECK="$fx/check2b.sh" rrun || fail "2b, $1: exit $RC"
+  [[ $(said) == 1 && $(reported "$2") == "defer refused on the main this claim began on, read a while ago; main has changed"* ]] || fail "2b, $1: $(reported "$2")"
+  next_claim "$1"; [[ $(said) == 0 && $(reported "$2") == landed* ]] || fail "2b, $1, the next claim: $(reported "$2")"
+}
+reuse_setup; moved statements/r5.lean r5; echo "220 reductions/r5.R1.lean bob red-r5" | claim; later "a reduction whose statement landed since" 220
+reuse_setup; moved statements/r6-c2.lean r6-c2; echo "221 statements/r6-c3.lean bob r6-c3" | claim; later "a correction whose earlier edition landed since" 221
+reuse_setup; withdrawn statements/s2.lean; echo "222 statements/s2.lean bob s2-anew" | claim; later "a statement withdrawn since" 222
+reuse_setup; withdrawn statements/old.lean; echo "223 statements/old.lean carol old" | claim; later "a statement withdrawn since, the same again" 223
+# a proof whose statement landed since: told that it was filed early, never that main has no statement
+reuse_setup; moved statements/r7.lean r7; echo 1 > "$fx/mainrefused"; echo "224 proofs/r7.lean bob p-r7" | claim; cp "$MOCK_SITE/claim.json" "$fx/again.json"; rrun || fail "2b, a proof before its statement: exit $RC"
+[[ $(reported 224) == "defer refused on the main"* ]] || fail "2b, a proof before its statement: $(reported 224)"
+next_claim "a proof before its statement"; [[ $(reported 224) == "rejected filed early"* ]] || fail "2b, a proof before its statement, the next claim: $(reported 224)"
+# the lint itself changed since, and nothing else; its problem's catalogue file
+for f in tools/lint.py data/extra2.json content/proposals/s2.json; do
+  reuse_setup; moved $f new; echo 1 > "$fx/mainrefused"; echo "225 proofs/s2.lean bob sorry-s2" | claim; rrun || fail "2b, $f changed: exit $RC"
+  [[ $(reported 225) == "defer refused on the main"* ]] || fail "2b, $f changed: $(reported 225)"
+done
+# main moved for other problems only, or by this claim's own landing: refused at once, by one more read of main at most
+reuse_setup; moved statements/r8.lean r8; echo 1 > "$fx/mainrefused"
+{ echo "226 proofs/s2.lean bob sorry-s2"; echo "227 statements/old.lean bob another-old"; echo "228 statements/r8x.variants.a.lean bob sorry"; } | claim; rrun || fail "2b, refused all the same: exit $RC"
+[[ $(said) == 1 && $(reported 226) == "rejected uses sorry" && $(reported 227) == "rejected already on main (a different version)" && $(reported 228) == "rejected uses sorry" && $(starts) == 2 ]] ||
+  fail "2b, refused all the same: $(reported 226), $(reported 227), $(reported 228), $(starts) reads"
+reuse_setup; echo 1 > "$fx/mainrefused"; { echo "229/s229 statements/r4.lean bob r4"; echo "230/s229 proofs/r4.lean bob sorry-r4"; echo "231 proofs/s2.lean bob p-s2"; echo "232 proofs/s2.lean carol p-s2-too"; } | claim
+rrun || fail "2b, beside its own landing: exit $RC"
+[[ $(reported 229) == landed* && $(reported 230) == "rejected uses sorry" && $(reported 231) == landed* && $(reported 232) == "rejected an earlier receipt (231) has this file" ]] || fail "2b, beside its own landing: $(reported 229), $(reported 230), $(reported 232)"
+# main never read again: nothing refused for good on the older one
+reuse_setup; echo 999 > "$fx/mainrefused"; echo "233 proofs/s2.lean bob sorry-s2" | claim; rrun || true
+[[ $(said) == 1 && $(reported 233) == "defer refused on the main this claim began on, read a while ago, and main could not be read again"* ]] || fail "2b, main never read again, a refusal: $(reported 233)"
+# main read since by a job that records nothing (tools/batch_pr.sh): the claim begins there, its ref never goes back; a ref
+# on a commit apart from the recorded one is left alone, and none is reused
+reuse_setup; moved statements/r9.lean r9; at=$(omain); git -C "$fx/ws" fetch -q origin "+refs/heads/main:refs/batch/main"; echo 999 > "$fx/mainrefused"
+echo "234 reductions/r9.R1.lean bob red-r9" | claim; CHECK="$fx/check2b.sh" rrun || true
+[[ $(said) == 1 && $(git -C "$fx/ws" rev-parse refs/batch/main) == "$at" ]] && grep -q "begins on main ${at:0:12}, " "$fx/err" || fail "2b: refs/batch/main went back to $(git -C "$fx/ws" rev-parse refs/batch/main), was $at"
+reuse_setup; apart=$(git -C "$fx/ws" commit-tree "$main0^{tree}" -m apart); git -C "$fx/ws" update-ref refs/batch/main "$apart"; echo 999 > "$fx/mainrefused"
+echo "235 proofs/s2.lean bob p-s2" | claim; ! rrun && [[ $(said) == 0 && $(git -C "$fx/ws" rev-parse refs/batch/main) == "$apart" ]] || fail "2b: refs/batch/main moved from a commit apart: $(tail -3 "$fx/err")"
+rm -f "$fx/mainbin/timeout"
+
 # 3. Filing order: an earlier open pull request from another author, or an earlier open batch, goes first.
 setup
 mkdir -p "$fx/b60"; git clone -q "file://$fx/origin.git" "$fx/b60/c"

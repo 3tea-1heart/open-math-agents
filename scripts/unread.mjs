@@ -20,14 +20,17 @@ export function seenBefore(history, least = 50_000) {
 export const pauseOn = (config) => /^\s*DESK_PAUSE_UNREAD:\s*bindings\.text\(\s*["'][12]["']\s*\)/m.test(config);
 
 /** One digit per problem, in the order of `problems` ({ id, prize }). `stated(id)`: statements/<id>.lean is here. */
-export function unreadDigits(problems, { stated, seen, open, community, prizes = {}, blob = () => null }) {
+export function unreadDigits(problems, { stated, seen, open, community, prizes = {}, blob = () => null, agents = {} }) {
   const read = (p) => {
     if (Object.hasOwn(open.confirmed ?? {}, p.id) || Object.hasOwn(community.checked ?? {}, p.id)) return true;
-    const r = community.read?.[p.id];
-    if (!r) return false;
+    const r = community.read?.[p.id], byAgent = Object.hasOwn(agents, p.id);
+    if (!r && !byAgent) return false;
     const version = blob(p.id);
     const prize = p.kind !== "known" && p.kind !== "warmup" && (!!p.prize || Object.hasOwn(prizes, p.id));
-    return !!version && enough(r, prize, version);
+    // content/statement_agent_readings.json: an independent agent found this very version faithful. It ends the pause and nothing
+    // else: no page counts it as a person's reading, a prize problem still needs people, an edit cancels it.
+    if (byAgent && version && !prize && agents[p.id]?.blob === version && agents[p.id].by) return true;
+    return !!r && !!version && enough(r, prize, version);
   };
   // flagged: held already, with its own reason (lib/outcome.ts)
   const flagged = (id) => Object.hasOwn(open.flagged ?? {}, id) || Object.hasOwn(community.flagged ?? {}, id);

@@ -32,29 +32,52 @@ lemma first : a 0 = 1 ∧ a 1 = -3 := by
     simp [a, truncation, Finset.prod_range_succ]
   rw [h0, h1]; simp only [cf]; norm_num [coeff_one]
 
-lemma ev (n : ℕ) : a (2*n+2) = a (n+1) + 3 * a n := by
-  rw [sc, cf]; simp only [one_mul, coeff_expand (by decide : 0 < 2)]
-  split_ifs <;> try omega
-  all_goals simp only [show (2*n+2)/2=n+1 by omega, show (2*n+2-2)/2=n by omega, sub_zero, mul_zero]
-  all_goals rw [ts _ _ (by omega), ts _ _ (by omega)]
+lemma eo (n : ℕ) : a (2*n+2) = a (n+1) + 3 * a n ∧
+    a (2*n+3) = -(3*a (n+1)) - a n := by
+  constructor <;> rw [sc, cf] <;> simp only [one_mul, coeff_expand (by decide : 0 < 2)]
+  all_goals split_ifs <;> try omega
+  all_goals
+    simp only [show (2*n+2)/2=n+1 by omega, show (2*n+2-2)/2=n by omega,
+      show (2*n+3-1)/2=n+1 by omega, show (2*n+3-3)/2=n by omega,
+      zero_sub, sub_zero, mul_zero, add_zero]
+    rw [ts _ _ (by omega), ts _ _ (by omega)]
 
-lemma od (n : ℕ) : a (2*n+3) = -(3*a (n+1)) - a n := by
-  rw [sc, cf]; simp only [one_mul, coeff_expand (by decide : 0 < 2)]
-  split_ifs <;> try omega
-  all_goals simp only [show (2*n+3-1)/2=n+1 by omega, show (2*n+3-3)/2=n by omega, zero_sub, mul_zero, add_zero]
-  all_goals rw [ts _ _ (by omega), ts _ _ (by omega)]
+lemma te (k : ℕ) : thue (2*k) = thue k := by
+  rcases eq_or_ne k 0 with rfl|hk
+  · simp
+  unfold thue; rw [Nat.digits_eq_cons_digits_div (by decide) (by omega)]; simp
 
-lemma pa (n : ℕ) : a n % 2 = if n%4 ≤ 1 then 1 else 0 := by
+lemma tod (k : ℕ) : thue (2*k+1) = -thue k := by
+  unfold thue; rw [Nat.digits_eq_cons_digits_div (by decide) (by omega)]
+  simp [show (2*k+1)%2=1 by omega, show (2*k+1)/2=k by omega, pow_add]
+
+-- The same binary step controls parity and the residue modulo three.
+lemma residues (n : ℕ) : (a n % 2 = if n%4 ≤ 1 then 1 else 0) ∧
+    (3:ℤ) ∣ (if 3 ∣ n then thue (n/3) else 0) - a n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     rcases n with _|_|n
-    · norm_num [first.1]
+    · norm_num [first.1, thue]
     · norm_num [first.2]
-    have := ih (n/2) (by omega)
-    have := ih (n/2+1) (by omega)
-    rcases (by omega : n+1+1=2*(n/2)+2 ∨ n+1+1=2*(n/2)+3) with h|h <;> rw [h]
-    · rw [ev]; split_ifs at * <;> omega
-    · rw [od]; split_ifs at * <;> omega
+    obtain ⟨p,h1⟩ := ih (n/2) (by omega)
+    obtain ⟨q,h2⟩ := ih (n/2+1) (by omega)
+    rcases (by omega : n+1+1=2*(n/2)+2 ∨ n+1+1=2*(n/2)+3) with h|h <;>
+      rw [h] <;> first | rw [(eo _).1] | rw [(eo _).2]
+    all_goals refine ⟨by split_ifs at p q ⊢ <;> omega, ?_⟩
+    · by_cases hd : 3 ∣ n/2+1
+      · rw [if_pos hd] at h2
+        rw [if_pos (by omega), show (2*(n/2)+2)/3=2*((n/2+1)/3) by omega, te]
+        omega
+      · rw [if_neg hd] at h2
+        rw [if_neg (by omega)]
+        omega
+    · by_cases hd : 3 ∣ n/2
+      · rw [if_pos hd] at h1
+        rw [if_pos (by omega), show (2*(n/2)+3)/3=2*(n/2/3)+1 by omega, tod]
+        omega
+      · rw [if_neg hd] at h1
+        rw [if_neg (by omega)]
+        omega
 
 lemma gd (b : ℕ) : (∀ t ∈ Nat.digits 4 b, t ≤ 1) ↔ b%4 ≤ 1 ∧ ∀ t ∈ Nat.digits 4 (b/4), t ≤ 1 := by
   rcases eq_or_ne b 0 with rfl|h
@@ -73,55 +96,34 @@ lemma zs (m : ℕ) : zeroIndex m ↔ (m%4=0 ∨ m%4=3) ∧ zeroIndex (m/4) := by
 
 lemma f3 (n : ℕ) : a (4*n+3) = 8*a n := by
   cases n with
-  | zero => rw [show 4*0+3=2*0+3 by rfl, od, first.1, first.2]; norm_num
-  | succ n => rw [show 4*(n+1)+3=2*(2*n+2)+3 by omega, od, show 2*n+2+1=2*n+3 by omega, od, ev]; ring
+  | zero => rw [show 4*0+3=2*0+3 by rfl, (eo _).2, first.1, first.2]; norm_num
+  | succ n => rw [show 4*(n+1)+3=2*(2*n+2)+3 by omega, (eo _).2, show 2*n+2+1=2*n+3 by omega, (eo _).2, (eo _).1]; ring
 
 lemma f6 (n : ℕ) : a (4*n+6) = 8*a n := by
-  rw [show 4*n+6=2*(2*n+2)+2 by omega, ev, show 2*n+2+1=2*n+3 by omega, od, ev]; ring
+  rw [show 4*n+6=2*(2*n+2)+2 by omega, (eo _).1, show 2*n+2+1=2*n+3 by omega, (eo _).2, (eo _).1]; ring
 
 lemma cl (n : ℕ) : a n=0 ↔ zeroIndex (n+1) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases h : n%4 ≤ 1
-    · have := pa n; rw [if_pos h] at this; rw [zs]; constructor <;> intro <;> omega
+    · have := (residues n).1; rw [if_pos h] at this; rw [zs]; constructor <;> intro <;> omega
     by_cases h2 : n=2
-    · subst h2; have := ev 0; rw [first.1, first.2] at this; norm_num at this
+    · subst h2; have := (eo 0).1; rw [first.1, first.2] at this; norm_num at this
       exact ⟨fun _ => ⟨1, rfl, by decide⟩, fun _ => this⟩
     obtain ⟨k, rfl|rfl⟩ : ∃ k, n=4*k+6 ∨ n=4*k+3 := ⟨(n-3)/4, by omega⟩
-    · rw [f6, zs, show (4*k+6+1)/4=k+1 by omega, ← ih k (by omega)]; simp [show (4*k+6+1)%4=3 by omega]
-    · rw [f3, zs, show (4*k+3+1)/4=k+1 by omega, ← ih k (by omega)]; simp [show (4*k+3+1)%4=0 by omega]
-
-lemma te (k : ℕ) : thue (2*k) = thue k := by
-  rcases eq_or_ne k 0 with rfl|hk
-  · simp
-  unfold thue; rw [Nat.digits_eq_cons_digits_div (by decide) (by omega)]; simp
-
-lemma tod (k : ℕ) : thue (2*k+1) = -thue k := by
-  unfold thue; rw [Nat.digits_eq_cons_digits_div (by decide) (by omega)]
-  simp [show (2*k+1)%2=1 by omega, show (2*k+1)/2=k by omega, pow_add]
-
-lemma rs (n : ℕ) : (3:ℤ) ∣ (if 3 ∣ n then thue (n/3) else 0) - a n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    rcases n with _|_|n
-    · norm_num [first.1, thue]
-    · norm_num [first.2]
-    have h1 := ih (n/2) (by omega)
-    have h2 := ih (n/2+1) (by omega)
-    rcases (by omega : n+1+1=2*(n/2)+2 ∨ n+1+1=2*(n/2)+3) with h|h <;> rw [h]
-    · rw [ev]; by_cases hd : 3 ∣ n/2+1
-      · rw [if_pos hd] at h2; rw [if_pos (by omega), show (2*(n/2)+2)/3=2*((n/2+1)/3) by omega, te]; omega
-      · rw [if_neg hd] at h2; rw [if_neg (by omega)]; omega
-    · rw [od]; by_cases hd : 3 ∣ n/2
-      · rw [if_pos hd] at h1; rw [if_pos (by omega), show (2*(n/2)+3)/3=2*(n/2/3)+1 by omega, tod]; omega
-      · rw [if_neg hd] at h1; rw [if_neg (by omega)]; omega
+    · rw [f6, zs, show (4*k+6+1)/4=k+1 by omega, ← ih k (by omega)]
+      omega
+    · rw [f3, zs, show (4*k+3+1)/4=k+1 by omega, ← ih k (by omega)]
+      omega
 
 end T
 open OMA.S_oeis_a373308 T
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a373308.main := by
   refine ⟨fun n => ?_, cl⟩
-  have h := rs (3*n); have h1 := rs (3*n+1); have h2 := rs (3*n+2)
+  have h := (residues (3*n)).2
+  have h1 := (residues (3*n+1)).2
+  have h2 := (residues (3*n+2)).2
   rw [if_pos (by omega), show 3*n/3=n by omega] at h
   rw [if_neg (by omega)] at h1 h2
   exact ⟨Int.modEq_iff_dvd.2 h, by omega, by omega⟩

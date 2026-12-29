@@ -182,7 +182,7 @@ test("a community proposal takes no id or title of the list, those answered by a
 
 test("the page of a withdrawn Lean problem invites no work, nor does its brief", () => {
   const page = read("app/p/[id]/page.tsx"), brief = read("app/p/[id]/agent.txt/route.ts");
-  assert.match(page, /const gone = withdrawnFrom\(id\);[^\n]*\n  const actionable = !solution && !blocked && !gone && !onMain;\n[^\n]*\n  const stop = actionable \? handoutStop\(id\) : null;[\s\S]*?, invited = actionable && !stop && !reported;/);
+  assert.match(page, /const gone = withdrawnFrom\(id\);[^\n]*\n  const actionable = !solution && !blocked && !gone && !onMain;\n[^\n]*\n  const stop = actionable \? handoutStop\(id\) : null;[\s\S]*?, invited = actionable && \(!stop \|\| stop\.kind === "unread"\) && !reported;/);
   assert.match(page, /\{invited && <><h2 \{\.\.\.tx\("Put your agent on this problem"\)\} \/>/);
   assert.match(brief, /if \(gone\) return new Response\(`WITHDRAWN: /);
 });

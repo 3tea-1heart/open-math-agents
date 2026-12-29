@@ -59,7 +59,7 @@ const WHY: Record<string, (date: string) => string> = {
   announced: (date) => `A Lean-checked proof was made public${date}; it is not refereed yet, see the source.`,
   settled: (date) => `Settled elsewhere${date}, see the source.`,
   doubt: () => "This Lean statement may not say what the problem asks. It has to be read again.",
-  unread: () => "This Lean statement still has to be read against its source before it is handed out.",
+  unread: () => "Nobody has read this Lean statement against its source yet. The desk does not hand it out by itself, but you can ask for it by name.",
 };
 /** The stop is about our Lean statement, not about an answer found elsewhere: no page may say or show that there is one. */
 export const stopOfStatement = (s: HandoutStop | null) => s?.kind === "doubt" || s?.kind === "unread";
@@ -75,9 +75,6 @@ export const stopNote = (s: HandoutStop, note?: { summary: string; sources: stri
 });
 /** Added to the desk's refusal, for someone halfway through a split of the problem. */
 export const STOP_FORCE = "Halfway through a split of this problem? Ask for each remaining step by name with force=1.";
-/** The same for a statement that waits for a reading: someone may be at work on it already, their lease lapsed or not. tools/oma.sh
- * checks and submits the file it wrote without a live lease, so nobody has to take the problem again. */
-export const PAUSE_FORCE = "If you are already working on this problem or one of its steps, keep using the same folder. You can still run tools/oma.sh check and submit after your lease expires. The plain API lets you request a lease with force=1. It also skips checks for a waiting proof and a solution reported elsewhere; a problem whose proof is on main also needs shorter=1, for a shorter proof.";
 
 /**
  * The statement notice (DESK_STATEMENT_NOTICE "1", 27 Dec 2026, owner's call: say before the work starts that a statement

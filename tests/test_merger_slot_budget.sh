@@ -128,3 +128,38 @@ boundary=$(( 3072 + 3 * 2400 + 960 + 20 * 1216 ))
 echo "use 40 $(( NOW + 3600 ))" > "$policy"; [[ $(review_slot_budget "$B" 500000 7181) == 40 ]]
 rm "$B/.github/merger-sparse-reserve"; [[ $(review_slot_budget "$B" 500000 7181) == 56 ]]
 echo "slot budget: shared pack growth, cold reserve boundary and link failure passed."
+
+# merger-shared-reserve, at 28 Dec's sizes: a 13,970 MB copy of main, 3,918 without proofs/, a 2,330 MB pack. A sparse
+# copy's price is 4,922, a slot's with the shared pack 2,010, its own files 1,608.
+du() { printf '3918\t%s\n' "${!#}"; }
+review_linkable_pack_mib() { echo 2330; }
+echo "use 54 $(( NOW + 3600 ))" > "$policy"; echo on > "$B/.github/merger-sparse-reserve"
+shared="$B/.github/merger-shared-reserve"
+slots() { review_slot_budget "$B" "$1" 13970; }
+# (the boundary where the disk at its fullest decides: 3 GB, one copy's price, main's copy, two packs, the writer's)
+fullest() { echo $(( 3072 + 4922 + 13970 + 2 * 2330 + ${2:-4922} + $1 * 1608 )); }
+[[ $(slots 80300) == 29 && $(slots 88300) == 33 ]]
+for what in "" "use $(( NOW - 1 ))" "use $(( NOW + 3600 )) x" on "use soon"; do
+  printf '%s\n' "$what" > "$shared"
+  [[ $(slots 80300) == 29 && $(slots 88300) == 33 ]] || { echo "shared reserve: '$what' is on" >&2; exit 1; }
+done
+echo "use $(( NOW + 3600 ))" > "$shared"
+[[ $(slots 80300) == 30 && $(slots 88300) == 35 ]]
+[[ $(slots "$(fullest 35)") == 35 && $(slots "$(( $(fullest 35) - 1 ))") == 34 ]]
+# The writer's checkout is there already (a restart in place): its room is not kept twice.
+mkdir "$ROOT/writer-sparse"
+[[ $(slots "$(fullest 30 0)") == 30 && $(slots "$(( $(fullest 30 0) - 1 ))") == 29 ]]
+rmdir "$ROOT/writer-sparse"
+# Enough disk for main's copy whatever the count (a small full copy): the three copies at the slots' price decide.
+boundary=$(( 3072 + 3 * 2010 + 2330 + 40 * 2010 ))
+[[ $(review_slot_budget "$B" "$boundary" 4950) == 40 && $(review_slot_budget "$B" "$(( boundary - 1 ))" 4950) == 39 ]]
+# Never fewer slots than without the switch, on any disk, and the limits still hold.
+for free in $(seq 20000 3700 160000); do
+  with=$(slots "$free" || echo 0); mv "$shared" "$shared.off"; without=$(slots "$free" || echo 0); mv "$shared.off" "$shared"
+  (( with >= without && with <= 54 )) || { echo "shared reserve: $free MB free, $with slots with it and $without without" >&2; exit 1; }
+done
+[[ $(slots 500000) == 54 ]]
+echo "use 32 $(( NOW + 3600 )) budget" > "$shares"; [[ $(slots 88300) == 32 ]]
+# Without shared packs nothing changes: the copies are not smaller than their price.
+rm "$shares"; with=$(slots 88300); rm "$shared"; [[ $(slots 88300) == "$with" ]]
+echo "slot budget: shared reserve, the disk at its fullest and its switch passed."

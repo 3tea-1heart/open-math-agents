@@ -1,0 +1,38 @@
+import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H3_R1_H3_R1_H2_R1
+
+/-!
+Split H2 by 0 < E.Δ vs E.Δ ≤ 0.
+-/
+
+namespace OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H3_R1_H3_R1_H2_R1_H2_R1
+
+open Complex Filter MeasureTheory Set Asymptotics NumberField IsDedekindDomain UpperHalfPlane WeierstrassCurve
+open scoped Topology BigOperators FourierTransform NumberField MatrixGroups WeierstrassCurve.Affine NNReal
+
+def H1 : Prop :=
+  ∀ (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic], 0 < E.Δ → E.j ≠ 0 → E.j ≠ 1728 →
+    ∀     (K : Type) [Field K] [NumberField K] [DecidableEq K], Module.finrank ℚ K = 2 → IsEmpty (K →+* ℝ) → (∀ (p : ℕ) [Fact p.Prime],
+      p ∣ E.a₁.den * E.a₂.den * E.a₃.den * E.a₄.den * E.a₆.den * E.Δ.num.natAbs →
+      Nonempty (K →ₐ[ℚ] ℚ_[p])) →
+    ∀ (F : ℂ → ℂ), HasseWeil.HasAnalyticContinuation (E.baseChange K) F →
+    F 1 = 0 → deriv F 1 ≠ 0 → ∀ y : (E.baseChange K).toAffine.Point,
+    Function.Injective (zmultiplesHom _ y) →
+    ∃ D : ℕ, 0 < D ∧ ∀ b : (E.baseChange K).toAffine.Point, ∃ k : ℤ, D • b = k • y
+
+def H2 : Prop :=
+  ∀ (E : WeierstrassCurve.Affine ℚ) [E.IsElliptic], E.Δ ≤ 0 → E.j ≠ 0 → E.j ≠ 1728 →
+    ∀     (K : Type) [Field K] [NumberField K] [DecidableEq K], Module.finrank ℚ K = 2 → IsEmpty (K →+* ℝ) → (∀ (p : ℕ) [Fact p.Prime],
+      p ∣ E.a₁.den * E.a₂.den * E.a₃.den * E.a₄.den * E.a₆.den * E.Δ.num.natAbs →
+      Nonempty (K →ₐ[ℚ] ℚ_[p])) →
+    ∀ (F : ℂ → ℂ), HasseWeil.HasAnalyticContinuation (E.baseChange K) F →
+    F 1 = 0 → deriv F 1 ≠ 0 → ∀ y : (E.baseChange K).toAffine.Point,
+    Function.Injective (zmultiplesHom _ y) →
+    ∃ D : ℕ, 0 < D ∧ ∀ b : (E.baseChange K).toAffine.Point, ∃ k : ℤ, D • b = k • y
+
+theorem main : H1 → H2 → OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H3_R1_H3_R1_H2_R1.H2 := by
+  intro h1 h2 E _
+  by_cases h : 0 < E.Δ
+  · exact h1 E h
+  · exact h2 E (not_lt.mp h)
+
+end OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R3_H3_R1_H3_R1_H2_R1_H2_R1

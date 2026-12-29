@@ -187,7 +187,12 @@ test("a result page is stored a minute and never served older", async () => {
   assert.equal(renders.length, 2, "an old copy is made again, not served");
 });
 
-for (const kind of ["doubt", "unread"]) test(`${kind}: a reading pause holds the problem unless a solution report takes precedence`, async () => {
+test("an unread statement can still be chosen, so it stays open in the search", async () => {
+  STOPPED.set("largest-set", { kind: "unread", sources: [] });
+  try { assert.ok(ids(await run("state=open")).includes("largest-set")); } finally { STOPPED.delete("largest-set"); }
+});
+
+for (const kind of ["doubt"]) test(`${kind}: a reading pause holds the problem unless a solution report takes precedence`, async () => {
   const id = "largest-set";
   STOPPED.set(id, { kind, sources: [] });
   try {

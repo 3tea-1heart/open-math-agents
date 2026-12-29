@@ -1,61 +1,10 @@
 import OMAReductions.R_oeis_a281292_R1_H2_R1_H1_R1
 import Mathlib
 
--- Step oeis-a281292.R1.H2.R1.H1.R1.H1: hypothesis H1 of reduction oeis-a281292.R1.H2.R1.H1.R1
 -- Credit: @yidakra
--- For each k from 250 to 300 an explicit a (found by a search) makes a ^ 2 + (2 * k + 1 - a) ^ 2 prime; norm_num proves each primality.
 
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
 theorem OMA.solution : OMA.R_oeis_a281292_R1_H2_R1_H1_R1.H1 := by
-  intro k h1 h2
-  interval_cases k
-  · exact ⟨13, by norm_num, by norm_num⟩
-  · exact ⟨4, by norm_num, by norm_num⟩
-  · exact ⟨2, by norm_num, by norm_num⟩
-  · exact ⟨5, by norm_num, by norm_num⟩
-  · exact ⟨2, by norm_num, by norm_num⟩
-  · exact ⟨15, by norm_num, by norm_num⟩
-  · exact ⟨10, by norm_num, by norm_num⟩
-  · exact ⟨3, by norm_num, by norm_num⟩
-  · exact ⟨16, by norm_num, by norm_num⟩
-  · exact ⟨4, by norm_num, by norm_num⟩
-  · exact ⟨5, by norm_num, by norm_num⟩
-  · exact ⟨4, by norm_num, by norm_num⟩
-  · exact ⟨8, by norm_num, by norm_num⟩
-  · exact ⟨10, by norm_num, by norm_num⟩
-  · exact ⟨4, by norm_num, by norm_num⟩
-  · exact ⟨13, by norm_num, by norm_num⟩
-  · exact ⟨3, by norm_num, by norm_num⟩
-  · exact ⟨2, by norm_num, by norm_num⟩
-  · exact ⟨1, by norm_num, by norm_num⟩
-  · exact ⟨10, by norm_num, by norm_num⟩
-  · exact ⟨3, by norm_num, by norm_num⟩
-  · exact ⟨5, by norm_num, by norm_num⟩
-  · exact ⟨1, by norm_num, by norm_num⟩
-  · exact ⟨6, by norm_num, by norm_num⟩
-  · exact ⟨2, by norm_num, by norm_num⟩
-  · exact ⟨6, by norm_num, by norm_num⟩
-  · exact ⟨9, by norm_num, by norm_num⟩
-  · exact ⟨4, by norm_num, by norm_num⟩
-  · exact ⟨1, by norm_num, by norm_num⟩
-  · exact ⟨4, by norm_num, by norm_num⟩
-  · exact ⟨8, by norm_num, by norm_num⟩
-  · exact ⟨29, by norm_num, by norm_num⟩
-  · exact ⟨6, by norm_num, by norm_num⟩
-  · exact ⟨22, by norm_num, by norm_num⟩
-  · exact ⟨7, by norm_num, by norm_num⟩
-  · exact ⟨1, by norm_num, by norm_num⟩
-  · exact ⟨5, by norm_num, by norm_num⟩
-  · exact ⟨2, by norm_num, by norm_num⟩
-  · exact ⟨1, by norm_num, by norm_num⟩
-  · exact ⟨2, by norm_num, by norm_num⟩
-  · exact ⟨3, by norm_num, by norm_num⟩
-  · exact ⟨8, by norm_num, by norm_num⟩
-  · exact ⟨1, by norm_num, by norm_num⟩
-  · exact ⟨10, by norm_num, by norm_num⟩
-  · exact ⟨4, by norm_num, by norm_num⟩
-  · exact ⟨10, by norm_num, by norm_num⟩
-  · exact ⟨5, by norm_num, by norm_num⟩
-  · exact ⟨1, by norm_num, by norm_num⟩
-  · exact ⟨7, by norm_num, by norm_num⟩
-  · exact ⟨4, by norm_num, by norm_num⟩
-  · exact ⟨3, by norm_num, by norm_num⟩
+  intro k _ _
+  interval_cases k <;> first | (use 4; norm_num; done) | (use 1; norm_num; done) | (use 2; norm_num; done) | (use 5; norm_num; done) | (use 10; norm_num; done) | (use 3; norm_num; done) | (use 8; norm_num; done) | (use 6; norm_num; done) | (use 13; norm_num; done) | (use 7; norm_num; done) | (use 15; norm_num; done) | (use 16; norm_num; done) | (use 9; norm_num; done) | (use 29; norm_num; done) | (use 22; norm_num; done)

@@ -1,5 +1,10 @@
 import OMAStatements.S_oeis_a228410
-import Mathlib
+import Mathlib.Data.Nat.Digits.Lemmas
+import Mathlib.Order.Lattice.Nat
+import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.Data.Finset.Lattice.Fold
 
 /-! A least-unused walk visits every decimal parity class. Representatives
 with two ones permit a nonzero leading digit in each palindrome. -/
@@ -10,51 +15,28 @@ open Finset
 def Legal (b : ℕ) (C : ℕ → ℕ → Prop) (a : ℕ → ℕ) : Prop :=
   a 0 = b ∧ ∀ n, IsLeast {m : ℕ | b ≤ m ∧ (∀ i ≤ n, a i ≠ m) ∧ C (a n) m} (a (n+1))
 
+def walk (b : ℕ) (C : ℕ → ℕ → Prop) : ℕ → ℕ
+  | 0 => b
+  | n+1 => sInf {m : ℕ | b ≤ m ∧ (∀ i, i ≤ n → walk b C i ≠ m) ∧ C (walk b C n) m}
+termination_by n => n
+decreasing_by all_goals omega
+
 lemma existence {b : ℕ} {C : ℕ → ℕ → Prop} (many : ∀ x B, ∃ y, B < y ∧ C x y) :
     ∃ a, Legal b C a := by
-  classical
-  let ok (s : ℕ × Finset ℕ) (y : ℕ) := b ≤ y ∧ y ∉ s.2 ∧ C s.1 y
-  have ex (s : ℕ × Finset ℕ) : ∃ y, ok s y := by
-    obtain ⟨y,hy,hc⟩ := many s.1 (max b (s.2.sup id))
-    refine ⟨y,by dsimp [ok]; refine ⟨by omega,?_,hc⟩; intro h; have := Finset.le_sup (f:=id) h; simp at this; omega⟩
-  let step (s : ℕ × Finset ℕ) := (Nat.find (ex s), insert (Nat.find (ex s)) s.2)
-  let states (n : ℕ) := step^[n] (b,{b})
-  let a (n : ℕ) := (states n).1
-  have st (n : ℕ) : states (n+1) = step (states n) := Function.iterate_succ_apply' _ _ _
-  have an (n : ℕ) : a (n+1) = Nat.find (ex (states n)) := by
-    change (states (n+1)).1 = _
-    rw [st]
-  have mems (n y : ℕ) : y ∈ (states n).2 ↔ ∃ i ≤ n, a i = y := by
-    induction n with
-    | zero => simp [states,a,eq_comm]
-    | succ n ih =>
-      rw [st]
-      change y ∈ insert (Nat.find (ex (states n))) (states n).2 ↔ _
-      rw [← an]
-      rw [Finset.mem_insert,ih]
-      simp [Nat.le_succ_iff, or_and_right, exists_or, eq_comm, or_comm]
-  refine ⟨a,rfl,?_⟩
-  intro n
-  have h := Nat.find_spec (ex (states n))
-  change b ≤ Nat.find (ex (states n)) ∧ Nat.find (ex (states n)) ∉ (states n).2 ∧ C (a n) (Nat.find (ex (states n))) at h
-  rw [← an] at h
-  refine ⟨⟨h.1,?_,h.2.2⟩,?_⟩
-  · intro i hi eqn; exact h.2.1 ((mems _ _).mpr ⟨i,hi,eqn⟩)
-  · rintro y ⟨hy,hn,hc⟩
-    rw [an]
-    apply Nat.find_min' (ex (states n))
-    refine ⟨hy,?_,hc⟩
-    intro mem
-    obtain ⟨i,hi,eqn⟩ := (mems _ _).mp mem
-    exact hn _ hi eqn
+  refine ⟨walk b C,by rw [walk],fun n => ?_⟩
+  rw [walk.eq_2 b C n]
+  refine ⟨Nat.sInf_mem ?_,fun _ h => Nat.sInf_le h⟩
+  obtain ⟨y,hy,hc⟩ := many (walk b C n) (max b ((range (n+1)).sup (walk b C)))
+  refine ⟨y,by omega,fun i hi => ?_,hc⟩
+  have := le_sup (f:=walk b C) (mem_range.mpr (show i<n+1 by omega))
+  omega
 
 lemma injective {b C a} (h : Legal b C a) : Function.Injective a := by
   have diff {i j : ℕ} (lt : i<j) : a i ≠ a j := by
     obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show j ≠ 0 by omega)
     exact (h.2 k).1.2.1 i (by omega)
-  intro i j eqn
-  rcases lt_trichotomy i j with lt|eq|gt
-  exacts [(diff lt eqn).elim, eq, (diff gt eqn.symm).elim]
+  intro i j e
+  exact le_antisymm (le_of_not_gt fun h => diff h e.symm) (le_of_not_gt fun h => diff h e)
 
 /-- Infinitely many chances to use y force it into a least-unused injective walk. -/
 lemma forced {b C a} (h : Legal b C a) {y : ℕ} (hy : b ≤ y)
@@ -88,10 +70,9 @@ lemma count_bag (f : ℕ → ℕ) (d : ℕ) : (bag f).count d = if d < 10 then f
   simpa [bag] using aux (List.range 10) List.nodup_range
 
 lemma small_bag (f : ℕ → ℕ) (d : ℕ) (hd : d ∈ bag f) : d < 10 := by
-  by_contra! bad
-  have h := List.count_pos_iff.mpr hd
-  rw [count_bag,if_neg (by omega)] at h
-  omega
+  obtain ⟨v,hv,he⟩ := List.mem_flatMap.mp hd
+  rw [(List.mem_replicate.mp he).2]
+  exact List.mem_range.mp hv
 
 abbrev Mask := Finset (Fin 10)
 def mask (l : List ℕ) : Mask := Finset.univ.filter (fun d => l.count d.val % 2 = 1)
@@ -193,10 +174,8 @@ lemma coverage {b : ℕ} {C : ℕ → ℕ → Prop} (tag : ℕ → Mask) (good :
     exact ⟨y,hy,compatible _ _ (ht ▸ near_same _) (.inr hg)⟩
   obtain ⟨a,ha⟩ := existence (b:=b) many
   let frequent (s : Mask) := ∀ N : ℕ, ∃ i, N ≤ i ∧ tag (a i) = s
-  let recurrent (s : Mask) := ∀ N : ℕ, ∃ i, N ≤ i ∧ tag (a i) = s ∧ good (a i)
-  have freq {s} (h : recurrent s) : frequent s := fun N =>
-    let ⟨i,hi,ht,_⟩ := h N; ⟨i,hi,ht⟩
-  have spread {s t} (hs : frequent s) (hnear : Near s t) : recurrent t := by
+  have spread {s t} (hs : frequent s) (hnear : Near s t) :
+      ∀ N : ℕ, ∃ i, N ≤ i ∧ tag (a i) = t ∧ good (a i) := by
     intro N
     let bound := (Finset.range N).sup a
     obtain ⟨y,hy,ht,hg⟩ := supply t (max b bound)
@@ -209,19 +188,18 @@ lemma coverage {b : ℕ} {C : ℕ → ℕ → Prop} (tag : ℕ → Mask) (good :
     by_contra! low
     have lim : a i ≤ bound := Finset.le_sup (f:=a) (Finset.mem_range.mpr low)
     omega
+  have step {s t} (hs : frequent s) (ht : Near s t) : frequent t := fun N =>
+    let ⟨i,hi,h,_⟩ := spread hs ht N; ⟨i,hi,h⟩
+  have conn (t : Mask) : frequent t ↔ frequent ∅ := by
+    induction t using Finset.induction_on with
+    | empty => rfl
+    | @insert i t _ ih =>
+      exact (Iff.intro (fun h => step h (near_symm (near_insert t i)))
+        (fun h => step h (near_insert t i))).trans ih
   obtain ⟨s,inf⟩ := Finite.exists_infinite_fiber (fun n => tag (a n))
-  have recur : recurrent s := spread (s:=s) (by
-    intro N
+  have frequent0 : frequent ∅ := (conn s).mp fun N => by
     obtain ⟨i,hi,hN⟩ := (Set.infinite_coe_iff.mp inf).exists_gt N
-    exact ⟨i,hN.le,hi⟩) (near_same s)
-  have down (t : Mask) : recurrent t → recurrent ∅ := by
-    induction t using Finset.induction_on with
-    | empty => exact id
-    | @insert i t _ ih => exact fun h => ih (spread (freq h) (near_symm (near_insert t i)))
-  have allm (t : Mask) : recurrent t := by
-    induction t using Finset.induction_on with
-    | empty => exact down _ recur
-    | @insert i t _ ih => exact spread (freq ih) (near_insert t i)
+    exact ⟨i,hN.le,hi⟩
   refine ⟨a,ha,injective ha,Set.ext fun y => ⟨?_,?_⟩⟩
   · rintro ⟨i,rfl⟩
     cases i with
@@ -229,7 +207,7 @@ lemma coverage {b : ℕ} {C : ℕ → ℕ → Prop} (tag : ℕ → Mask) (good :
     | succ i => exact (ha.2 i).1.1
   · intro hy
     refine forced ha hy fun N => ?_
-    obtain ⟨i,hi,ht,hg⟩ := allm (tag y) N
+    obtain ⟨i,hi,ht,hg⟩ := spread ((conn (tag y)).mpr frequent0) (near_same _) N
     exact ⟨i,hi,compatible _ _ (by rw [ht]; exact near_same _) (.inl hg)⟩
 end GreedyPaths
 
@@ -240,6 +218,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a228410.main := by
   have comp (x y : ℕ) (hn : Near (tag x) (tag y)) (hg : good x ∨ good y) : Compatible x y := by
     apply palindrome _ hn hg
     intro d hd
-    rcases List.mem_append.mp hd with h|h <;> exact Nat.digits_lt_base (by norm_num) h
-  obtain ⟨a,ha,inj,ran⟩ := GreedyPaths.coverage (b:=1) tag good representatives comp
-  exact ⟨a,ha,inj,ran⟩
+    rcases List.mem_append.mp hd with h|h <;> exact Nat.digits_lt_base (by decide : 1 < 10) h
+  exact GreedyPaths.coverage (b:=1) tag good representatives comp

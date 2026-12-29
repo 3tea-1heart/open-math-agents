@@ -1,7 +1,7 @@
 import { solvedIds } from "@/lib/solved-index";
 import { PROBLEMS, getProblem, getFull, skeleton, proofPath, statementSkeleton, type Problem } from "@/lib/catalog";
 import CLEARED from "@/data/elsewhere_cleared.json";
-import { handoutStop, hasUnread, PAUSE_FORCE, readingReports, statementNotice, statementNoticeOn, STOP_FORCE, stopText } from "@/lib/handoutstop";
+import { handoutStop, hasUnread, readingReports, statementNotice, statementNoticeOn, STOP_FORCE, stopText } from "@/lib/handoutstop";
 import { statementCorrections } from "@/lib/statement-corrections";
 import { biologyCrowd, biologyExisting, withOpenPrs } from "@/lib/biology-pending";
 import { getOpenPrs } from "@/lib/biology-openprs";
@@ -450,7 +450,7 @@ async function handle(req: Request, trace: Trace) {
           const one = [...ids][Math.floor(Math.random() * ids.size)];
           hint += `Compare the Lean statement on ${SITE}/p/${encodeURIComponent(one)} with its source. Open a review report from the page and say whether they agree, you are unsure, or they differ. `;
         }
-        hint += "Try another kind, field or source.";
+        hint += "Try another kind, field or source, or ask for one by name.";
       }
     }
     return json({ error: "nothing_matches", hint }, 404);
@@ -895,18 +895,18 @@ async function handle(req: Request, trace: Trace) {
 
   // Asked for by name: the reason and the source, unless force=1 (as for a reported problem). One solved here keeps its
   // own answer (already_solved) below.
-  const stop = wanted && !force && !solved.has(wanted) && !eventExempt(wanted) ? handoutStop(wanted) : null;
-  // A pause (lib/handoutstop.ts "unread") is said last, below: a proof already waiting or a solution reported elsewhere is worth more to who asks.
-  const stopped = (s: NonNullable<typeof stop>) => json({ error: "not_handed_out", url: s.sources[0] ?? `${SITE}/p/${encodeURIComponent(statementId(wanted))}`, hint: `${stopText(s)} Pick another problem. ${s.kind === "unread" ? PAUSE_FORCE : STOP_FORCE}` }, 409);
-  const paused = stop?.kind === "unread" ? stop : null;
-  if (stop && !paused) return stopped(stop);
+  // An unread statement (lib/handoutstop.ts "unread") is only kept out of the draws: whoever names it gets it (owner's call, 28 Dec 2026).
+  const named = wanted && !force && !solved.has(wanted) && !eventExempt(wanted) ? handoutStop(wanted) : null;
+  const stop = named?.kind === "unread" ? null : named;
+  const stopped = (s: NonNullable<typeof stop>) => json({ error: "not_handed_out", url: s.sources[0] ?? `${SITE}/p/${encodeURIComponent(statementId(wanted))}`, hint: `${stopText(s)} Pick another problem. ${STOP_FORCE}` }, 409);
+  if (stop) return stopped(stop);
 
   // A crowded problem asked for by name: its open steps need hands more than its main attack does.
   let steered: { from: string; agents: number; hint: string } | null = null;
   // Not when the problem itself is proved on main (or main can't be read): it is answered below (already_solved, or
   // fail closed), never through a step of a solved problem; nor with shorter=1, which asks for the problem itself.
   // In rollback mode (DESK_FORCE_SKIPS_ON_MAIN=1) force=1 steers as before, without that read.
-  if (wanted && !paused && get("shorter") !== "1" && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED
+  if (wanted && get("shorter") !== "1" && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED
     && (skipOnMain || (!solved.has(wanted) && (await namedOnMain(wanted))?.has(wanted) === false))) {
     const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id) && lineageOk(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
@@ -979,7 +979,6 @@ async function handle(req: Request, trace: Trace) {
       const leased = await leaseGate(wanted, "tools/oma.sh next --kind step", () => null);
       if (leased) return leased;
     }
-    if (paused && steps.length) return stopped(paused);
     const rank = wanted ? undefined : await rankOf();
     if (lineageMode === "count" && !wanted) countLineage(steps, solvedAbove);
     const young = newcomerStep ? newcomerSteps(all, steps, (id) => solved.has(id), Date.now(), rank) : [];
@@ -1060,7 +1059,6 @@ async function handle(req: Request, trace: Trace) {
       const leased = await leaseGate(wanted, "tools/oma.sh next --kind formalize", sameKindFree(getProblem(wanted)!));
       if (leased) return leased;
     }
-    if (paused) return stopped(paused);
     // DESK_LEASE_EXCLUSIVE "on": none with a live lease, removed before the ranking (a free one of a later rank still counts)
     const exOk = (id: string) => exMode !== "on" || !leasedNow(id) || eventExempt(id);
     const cands = wanted ? [] : lowestRank(PROBLEMS.filter((x) => x.kind === "unformalized" && exOk(x.id) && !x.claim && !statementCorrections.superseded(x.id) && !handoutStop(x.id) && !pending.has(x.id) && !elsewhere[x.id] && !withdrawnFrom(x.id) && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field")))), await rankOf());
@@ -1133,7 +1131,6 @@ async function handle(req: Request, trace: Trace) {
         if (leased) return leased;
       }
     }
-    if (paused) return stopped(paused);
   } else {
     const [lo, hi] = LEVELS[get("level")] ?? [0, 101];
     const source = get("source");

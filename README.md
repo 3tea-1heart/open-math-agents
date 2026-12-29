@@ -104,7 +104,8 @@ For problems that nobody has stated in Lean yet, the task is a faithful statemen
 (`tools/oma.sh next --kind formalize`). CI checks that it compiles with exactly one `sorry` (the body of `main`);
 Lean cannot verify that the statement matches its source. **A statement can be merged before a person has read it**.
 [Recording readings](VERIFY.md#3-review-whether-a-result-is-really-new) and pausing new handouts
-(`DESK_PAUSE_UNREAD`) are separate options. Both are off by default. Once merged,
+(`DESK_PAUSE_UNREAD`) are separate options. Recording is off by default. The pause is on
+since 28 December 2026 for statements added since 19 December, and anyone can still ask for one by name. Once merged,
 `scripts/build_statements.mjs` turns it into a provable target at the next build. Rebuild the list with
 `npm run ingest:extra` (sources are snapshotted in `data/sources/`).
 

@@ -173,8 +173,8 @@ export default defineConfig({
       SHARED_PAGES: bindings.text("1"),
       // Lean statements nobody has read against their source yet are not handed out (lib/handoutstop.ts): "1" those added since
       // 19 December 2026, "2" the older MathOverflow ones too. "0" or absent: no pause. It ends for a statement when a reading
-      // is recorded, never by itself. Leases, pull requests, checks, points and credit do not depend on it.
-      DESK_PAUSE_UNREAD: bindings.text("0"),
+      // is recorded, never by itself. Whoever asks for one by name gets it. Leases, pull requests, checks, points and credit do not depend on it.
+      DESK_PAUSE_UNREAD: bindings.text("1"),
       // A lease on a statement that is flagged in review, doubted or not yet read against its source says so in the desk's
       // answer and on every beat, as statementNotice (lib/handoutstop.ts, 27 Dec 2026, owner's call). Only a notice: what is
       // handed out, leases, checks, points and credit do not change. "1" on; "0" or absent: no field. Declared because the
