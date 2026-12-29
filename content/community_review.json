@@ -46158,6 +46158,198 @@
     "jswiergo"
    ],
    "issue": 235362
+  },
+  "mo-379949": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/379949",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-379949.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-379949.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235368"
+   ],
+   "reason": "Community review (issue 235368): MathOverflow question 379949 asks for algorithms to lower the computational complexity of computing the Moore-Penrose pseudoinverse of a large low-rank matrix below `O(max(m, n)^3)`. The Lean statement drops computational complexity completely and states only the purely algebraic rank-factorization identity for `(B * C)^+`. - Source thread: https://mathoverflow.net/questions/379949 - Verbatim MathOverflow question: \"I have a large matrix A\\in\\mathbb{C}^{m\\times n} with very low rank r, I find that the general complexity of finding its pseudoinverse is O(\\max(m,n)^3), this is too high. Is there any method to reduce the complexity?\" - Verbatim posted answer excerpt by Federico Poloni: \"I am not sure how you got that complexity, but it seems way off. Using thin SVD without any particular optimization it would cost \\mathcal{O}(\\max(m,n) \\min(m,n)^2).\" - Formalization divergence (`statements/mo-379949.lean` lines 13-20): `theorem main` takes arbitrary `B : Matrix m r ℂ` and `C : Matrix r n ℂ` with invertible `B^* B` and `C C^*` and proves `IsMoorePenrose (B * C) (C^* (C C^*)⁻¹ (B^* B)⁻¹ B^*)`, containing no algorithm or complexity bound. Statement: https://github.com/lefttosolve2/open-m…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235368
+  },
+  "mo-383355": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/383355",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-383355.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-383355.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235372"
+   ],
+   "reason": "Community review (issue 235372): MathOverflow question 383355 ( https://mathoverflow.net/questions/383355 ) asks whether Macdonald's q,t-bilinear form on symmetric functions can be arrived at naturally and whether modifying its power-sum weights yields other interesting orthogonal unitriangular bases. Instead of formalizing symmetric functions, partitions, bases, or inner products, statements/mo-383355.lean (lines 18-29) asserts only four elementary real rational-function identities on coeff, g, mix, and twist, which proofs/mo-383355.lean (lines 3-50) proves directly by induction and field_simp/ring. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-383355.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-383355.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235372
+  },
+  "mo-40874": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/40874",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-40874.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-40874.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235379"
+   ],
+   "reason": "Community review (issue 235379): The MathOverflow question asks for structural graph properties and efficient algorithms to compute the maximum number of mutually vertex-disjoint cycles surrounding a distinguished face. Instead, the Lean formalization noncomputably filters all 2^n vertex subsets and runs an exponential include/exclude recursion whose correctness proof completely ignores the graph, drawing, and target face. - Source thread: https://mathoverflow.net/questions/40874 - Formalization (`statements/mo-40874.lean:35-60`, `proofs/mo-40874.lean:21-53`): `candidates` filters `Finset.univ : Finset (Finset (Fin n))` and `pack` evaluates exponential include/exclude DP over a list, while `OMA.solution` ignores all geometric hypotheses (`intro n G edgeCurve v target _; exact optimum _ _`) and proves only optimality over any arbitrary `List (Finset (Fin n))`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-40874.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-40874.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 235379
+  },
+  "mo-415566": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/415566",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-415566.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-415566.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235413"
+   ],
+   "reason": "Community review (issue 235413): The Lean file replaces an open-ended question about formulating a Lefschetz fixed-point theorem for Grothendieck topoi (subsuming both topology and schemes) with a bundle of properties about a single hardcoded shift poset. Rather than quantifying over Grothendieck topoi, geometric morphisms, or compactly supported cohomology needed for schemes as asked at https://mathoverflow.net/questions/415566 (`statements/mo-415566.lean` lines 89-106), `theorem main` only asserts that translation `pullback 3` on `Presheaves := Cellᵒᵖ ⥤ Type` (the two-sided infinite `ℤ`-path, lines 19-59) has points, no fixed geometric point (`IsEmpty (P ≅ pullback 3 ⋙ P)`), trace `1` on global sections, and vanishing higher `Ext` groups of `rationalUnit`. This only mirrors the elementary remark that ordinary cohomology Lefschetz fails for translation on the non-compact real line, without stating or refuting general topos-theoretic formulations. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-415566.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-415566.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235413
+  },
+  "mo-447765": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/447765/schr%C3%B6dinger-bridge-for-other-costs",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-447765.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-447765.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235422"
+   ],
+   "reason": "Community review (issue 235422): MathOverflow question 447765 asks how the dynamic-to-static KL bridge formulation changes for strictly convex difference costs `c(x_T - x_0)`. Instead of formalizing Schrödinger bridges or general difference costs, `statements/mo-447765.lean` substitutes four unrelated elementary textbook identities. - Source thread: https://mathoverflow.net/questions/447765/schr%C3%B6dinger-bridge-for-other-costs - Verbatim MathOverflow ask: \"I am interested in how this picture changes for strictly convex difference costs c(x_T-x_0), in which the unregularized dynamical OT formulation would be (Villani Ex. 7.2).\" - Formalization divergence (`statements/mo-447765.lean` lines 59-77): proves only finite-set `relativeEntropy` disintegration, a finite Gibbs weight identity, `powerKernel` dilation algebra, and variance additivity forcing `p = 2`, with no Schrödinger bridge or `c(x_T - x_0)` formulation. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-447765.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-447765.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235422
+  },
+  "oeis-a400974": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A400974",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a400974.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a400974.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233053"
+   ],
+   "reason": "Community review (issue 233053): OEIS A400974 conjectures a(n) = A001511(n) * A384230(n), where A384230 counts width-one subparts in the central part of the symmetric representation of sigma(n). Instead of formalizing the symmetric representation definitions and proving their equivalence to odd divisors, the formalization carries out that reduction only in prose comments and defines A384230 directly as the size of the central odd-divisor block with gap 2^A001511(n), reducing the theorem to a trivial dyadic scaling bijection; see https://oeis.org/A400974 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a400974.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a400974.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 233053
+  },
+  "oeis-a160474": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A160474",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a160474.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a160474.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233593"
+   ],
+   "reason": "Community review (issue 233593): The entry https://oeis.org/A160474 contains no open conjecture, and the formalization defines the Zeta polynomials directly via the exact iterated step product whose one-step unfolding gives the stated recurrence while defining the auxiliary multiplier directly in terms of the same row denominator. Consequently, the proof merely strips one factor from a product definition without using the underlying Bernoulli or central-factorial structure. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a160474.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a160474.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 233593
+  },
+  "mo-401951": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/401951",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-401951.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-401951.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235427"
+   ],
+   "reason": "Community review (issue 235427): The MathOverflow question https://mathoverflow.net/questions/401951 asks whether Kostka-Foulkes polynomials K_{lambda,mu}(t) can be read off from a statistic on standard Young tableaux inhabiting intervals of the weak order on S_n. The Lean statement defines neither weak-order intervals on the symmetric group nor Kostka-Foulkes polynomials, instead proving only a generic fiber-preserving permutation bijection and a finite list evaluation on one fixed example. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-401951.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-401951.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235427
+  },
+  "mo-437410": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/437410",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-437410.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-437410.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235435"
+   ],
+   "reason": "Community review (issue 235435): The MathOverflow question asks for a variable-coefficient Pohozaev identity whose terms have definite signs, possibly under extra ellipticity conditions on derivatives of the coefficient matrix `A`. Instead, the Lean formalization leaves the bulk term `q` sign-indefinite and forces nonnegative integrands merely by adding a large multiple `K * ∫_B ⟨∇u, A ∇u⟩` to both sides of the equation. - Source thread: https://mathoverflow.net/questions/437410 - Formalization (`statements/mo-437410.lean:54-75`, `proofs/mo-437410.lean:664-680`): assumes only `ContDiff ℝ 1 A`, proves `(∫ θ, T θ) = (∫ θ, b θ ^ 2) + ∫ x in B, q x`, and obtains nonnegativity (`0 ≤ q x + K * e x`) solely by adding `K * ∫ x in B, e x` to both sides in `(∫ θ, T θ) + K * (∫ x in B, e x) = (∫ θ, b θ ^ 2) + ∫ x in B, (q x + K * e x)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-437410.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-437410.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235435
+  },
+  "mo-472185": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/472185",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-472185.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-472185.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235446"
+   ],
+   "reason": "Community review (issue 235446): The formalization silently drops the source question's connectedness requirement on the dissected pieces, allowing disconnected finite unions of convex polytopes to satisfy the existential statement. At https://mathoverflow.net/questions/472185 the title explicitly asks: \"Are there convex polyhedrons that can be cut into mutually congruent connected pieces only if pieces are non-convex?\" In statements/mo-472185.lean lines 33-35 and 45-48, IsPolyhedralSolid only requires a nonempty finite union of convex hulls without IsConnected. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-472185.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-472185.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 235446
+  },
+  "mo-482481": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/482481",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-482481.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-482481.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235452"
+   ],
+   "reason": "Community review (issue 235452): The formal statement proves only the classical background fact that the author already knew and stated in the setup of the MathOverflow question, rather than the question actually asked. It asserts solely that if the characteristic polynomial of `A` splits into `∏ i, (X - C (ev i))`, then the characteristic polynomial of `ad_A` equals `∏ i, ∏ j, (X - C (ev i - ev j))`. In https://mathoverflow.net/questions/482481 the author recalls this eigenvalue-difference formula as given background (\"In general, if the characteristic polynomial of A is given by prod_i (x - lambda_i), then the characteristic polynomial of ad_A is of the form prod_{i,j} (x - (lambda_i - lambda_j))\") and asks \"if there is a more direct or intuitive relationship between the characteristic polynomials of A and ad_A, particularly one that resembles the connection observed in the 2x2 case.\" `theorem main` formalizes only the recalled splitting identity. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-482481.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-482481.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 235452
+  },
+  "mo-372266": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/372266",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-372266.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-372266.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235459"
+   ],
+   "reason": "Community review (issue 235459): The MathOverflow question https://mathoverflow.net/questions/372266 asks open-endedly for an analytical trick or cheaper formula to compute the arc length integral of a finite Fourier series. Rather than formalizing a well-defined mathematical claim from the post, this formalization invents and proves an unrequested composite trapezoidal quadrature error bound using custom harmonic amplitude-frequency weights. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-372266.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-372266.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235459
   }
  },
  "known": {
@@ -90449,6 +90641,253 @@
     "jswiergo"
    ],
    "issue": 235350
+  },
+  "mo-415569": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/415569",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-415569.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-415569.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235367"
+   ],
+   "reason": "Community review (issue 235367): This entry formalizes a matrix inequality that was already completely solved in an accepted self-answer on the source MathOverflow post nearly five years before the PR. At https://mathoverflow.net/questions/415569 (asked 7 February 2022), Denis Serre asked whether `cofPolar(A, B) ≥ (det A)^(1/2) (det B)^(1/2) (A # B)^(-1)` holds in the Loewner order for `3 × 3` symmetric positive definite matrices and later posted an accepted self-answer proving `cof(A) # cof(B) = cof(A # B) ≤ cofPolar(A, B)` in full. Both `statements/mo-415569.lean` (lines 12-13, noting `The answer is yes, and that is what is stated here`, and lines 31-33, `geomMean (cof A) (cof B) ≤ cofPolar A B`) and `proofs/mo-415569.lean` reproduce that already-established result. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-415569.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-415569.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "scott-cmd11"
+   ],
+   "issue": 235367
+  },
+  "mo-382002": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/382002",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-382002.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-382002.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235370"
+   ],
+   "reason": "Community review (issue 235370): MathOverflow question 382002 ( https://mathoverflow.net/questions/382002 ) already has an accepted answer by Iosif Pinelis resolving both parts of the query: the mean square derivative Y' of a modification Y of X is always a modification of X' via L^2 limits of almost-surely equal difference quotients, whereas Y' need not be indistinguishable from X' because pointwise null perturbations need not vanish simultaneously across uncountably many t. In statements/mo-382002.lean (lines 48-65), main states ModificationClaim and not IndistinguishableClaim, and proofs/mo-382002.lean (lines 8-79) formalizes those same two arguments. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-382002.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-382002.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "scott-cmd11"
+   ],
+   "issue": 235370
+  },
+  "mo-410600": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/410600",
+    "https://mathoverflow.net/questions/370490",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-410600.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-410600.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235381"
+   ],
+   "reason": "Community review (issue 235381): The Lean statement formalizes the cubic Gamma-product identity `∏_{n≥1} (1 + x^3/n^3) = 1 / (Γ(1+x) Γ(1+ωx) Γ(1+ω^2 x))`, which was already proved verbatim in the MathOverflow question itself via an edit implementing Terence Tao's comment on Euler/Weierstrass Gamma factorization (and similarly covered in the related thread on `1 - x^3/k^3`). The remaining unresolved part of the post—finding closed forms for the Taylor coefficients—is not formalized. - Source thread (see \"Edit : By the comment of @TerryTao ...\"): https://mathoverflow.net/questions/410600 - Verbatim resolution in MO 410600 edit: \"multiplying these we get: $\\frac{1}{\\Gamma(1+x)\\Gamma(1+\\omega x)\\Gamma(1+\\omega^2 x)} = \\frac{1}{x^3 \\Gamma(x)\\Gamma(\\omega x)\\Gamma(\\omega^2 x)} = \\prod_{k=1}^\\infty (1+\\frac{x^3}{k^3}) = f(x)$ which proves the 'reflection' formula\". - Earlier thread deriving the corresponding `1 - x^3/k^3` Weierstrass Gamma product: https://mathoverflow.net/questions/370490 - Formalization (`statements/mo-410600.lean:25-30`): formalizes solely that proved Gamma-product identity. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-410600.lean Proof: https://github.com/leftto…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235381
+  },
+  "mo-434049": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/434049",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-434049.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-434049.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235400"
+   ],
+   "reason": "Community review (issue 235400): The Gelfand spectrum of the weighted Dirichlet convolution algebra `D_s` was already explained in Yemon Choi's response on MathOverflow question 434049, citing Hewitt and Williamson (1957). Identifying `D_s` via scaling with the `ℓ¹`-convolution algebra of `(ℕ_+, ×)` shows its character space is the infinite-dimensional closed prime polydisk, immediately settling injectivity and characters beyond Dirichlet evaluation. - Source thread: https://mathoverflow.net/questions/434049 - Verbatim excerpt by Yemon Choi on MathOverflow 434049: \"The basic point is to rephrase things in terms of the \\ell^1-convolution algebra of the monoid (\\mathbb{N}, \\times); the Gelfand representation for this algebra lives on an infinite-dimensional polydisc, whose points tell us where a given character on that monoid sends each prime.\" - Cited paper: E. Hewitt and J. H. Williamson, \"Note on absolutely convergent Dirichlet series\", Proc. Amer. Math. Soc. 8 (1957), 863-868. - Formalization (`statements/mo-434049.lean` lines 68-75): `theorem main` states `Polydisk ≃ₜ WeakDual.characterSpace ℂ (D s)`, `Function.Injective (WeakDual.gelfandTransform ℂ (D s))`, and existence of characters distinct from `f ↦ f 1` a…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235400
+  },
+  "mo-439519": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/439519",
+    "https://doi.org/10.4230/LIPIcs.SoCG.2024.53",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-439519.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-439519.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235415"
+   ],
+   "reason": "Community review (issue 235415): The linear upper bound on Betti numbers of Euclidean Čech complexes formalized in `statements/mo-439519.lean` was already refuted in 2024 before this proof was submitted. In 'Maximum Betti Numbers of Čech Complexes' (SoCG 2024), Herbert Edelsbrunner and János Pach proved quadratic growth in dimension three (beta_1 = (n+1)^2 - 1 and beta_2 = n^2 for N = 2(n+1) points), settling the question in the negative. Source question: https://mathoverflow.net/questions/439519 Refuting paper: https://doi.org/10.4230/LIPIcs.SoCG.2024.53 Verbatim statement header (`statements/mo-439519.lean` lines 38-39): `Edelsbrunner and Pach refuted the proposed bound with quadratic growth in dimension three. https://doi.org/10.4230/LIPIcs.SoCG.2024.53` Lean target (`statements/mo-439519.lean` lines 76-80): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-439519.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-439519.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235415
+  },
+  "mo-439787": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/439787",
+    "https://mathoverflow.net/questions/440534",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-439787.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-439787.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235417"
+   ],
+   "reason": "Community review (issue 235417): The claim formalized in `statements/mo-439787.lean`—Version (1) of David E. Speyer's clarification on whether an edge-graph isomorphism between centrally symmetric convex polytopes must intertwine their antipodal maps—was already refuted in 2023. On the linked follow-up post MO 440534, David E. Speyer constructed a 12-vertex centrally symmetric polytope in R^4 admitting an edge-graph automorphism that swaps two non-antipodal vertices while fixing the other ten (taking Q = P refutes `main`). Source question: https://mathoverflow.net/questions/439787 Refuting post: https://mathoverflow.net/questions/440534 Verbatim source quote from https://mathoverflow.net/questions/439787 : \"It was pointed out by David E Speyer in the comments that this question can be interpreted in two different (yet still very related) ways. ... a solution to either would be welcome.\" Lean target (`statements/mo-439787.lean` lines 8, 29-32): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-439787.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-439787.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235417
+  },
+  "mo-442830": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/442830",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-442830.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-442830.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235420"
+   ],
+   "reason": "Community review (issue 235420): The claim formalized in `statements/mo-442830.lean`—that time-dependent Schrödinger evolutions fail the one-parameter dynamical-system semigroup law—was already settled on MathOverflow in March 2023. The asker (`nervxxx`) noted in the question body that time-dependent Hamiltonians fail the semigroup property, and Carlo Beenakker answered the same day with the two-time composition law `U(t_2, t_1) U(t_1, 0) = U(t_2, 0)` while the formalizer omitted the follow-up ergodic-theorem question. Source thread: https://mathoverflow.net/questions/442830 Verbatim source quote from https://mathoverflow.net/questions/442830 : \"My question is: does this constitute an example of a dynamical system? My understanding is, if the Hamiltonian is time-independent H(t) = H, then yes. This is because U(t) = e^{-iHt} so U(t+s) = U(t)U(s). If the Hamiltonian has non-trivial time-dependence, then no\" Verbatim header admission (`statements/mo-442830.lean` lines 9-13): `The asker nervxxx identified the semigroup obstruction (2023-03-16). Carlo Beenakker explained the two-time composition law in his answer that day. Only the Lean formalization of the answer is this submission's own; the explicit two-level count…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 235420
+  },
+  "mo-444337": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/444337",
+    "https://arxiv.org/abs/2608.12315",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-444337.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-444337.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235421"
+   ],
+   "reason": "Community review (issue 235421): The conjectured operator-norm bound `||B|| = pi` for the Montgomery-Vaughan weighted Hilbert inequality formalized in `statements/mo-444337.lean` was already disproved before PR #175098 (December 2026). On August 12, 2026, Brad Rodgers published 'On the optimal constant in the Montgomery-Vaughan weighted Hilbert inequality', explicitly refuting the `pi` bound via a limiting counterexample that PR #175098 directly formalizes. Source question: https://mathoverflow.net/questions/444337 Prior-art paper: https://arxiv.org/abs/2608.12315 Verbatim source quote from https://mathoverflow.net/questions/444337 : \"This is not optimal. It is conjectured that \\| B \\|_{2,2}\\le\\pi.\" Verbatim arXiv abstract from https://arxiv.org/abs/2608.12315 : \"We give a proof that the optimal constant in the weighted Hilbert inequality is strictly greater than \\pi, answering in the negative a question asked by Montgomery and Vaughan. The proof proceeds via an explicit limiting counterexample.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-444337.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-444337.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 235421
+  },
+  "mo-397016": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/397016",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-397016.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-397016.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235425"
+   ],
+   "reason": "Community review (issue 235425): The MathOverflow post https://mathoverflow.net/questions/397016 asks which function spaces (L^p, Sobolev spaces, and C^k) have the approximation property on bounded open or general domains. Comments in the thread by Dirk Werner and Bill Johnson already confirm that all L^p spaces and C(K) spaces possess the metric approximation property, and this formalization restricts strictly to C(closure Omega) and L^p(Omega) for 1 = p infinity while omitting Sobolev and higher C^k spaces. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-397016.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-397016.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235425
+  },
+  "mo-435107": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/435107",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-435107.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-435107.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235434"
+   ],
+   "reason": "Community review (issue 235434): The MathOverflow thread asks whether every finite tree and every infinite tree embeds as a deformation retract of the closed disk, and both parts were already answered in comments by HJRW on 2022-11-22. The formalization conjoins the finite and infinite claims, and the proof disproves the conjunction solely via the same non-compactness obstruction on an infinite ray. - Source thread: https://mathoverflow.net/questions/435107 - Verbatim MO comments by HJRW (2022-11-22): outlines fatgraph thickening and Euler characteristic 1 to embed finite trees as deformation retracts of a disk, and resolves infinite trees by noting \"It's easy to see that no infinite graph is compact: just consider the open covering by balls of radius 3/4 centred on the vertices.\" - Formalization (`statements/mo-435107.lean:95-99`, `proofs/mo-435107.lean:169-184`): `main` conjoins finite and infinite trees, and `OMA.disproof` refutes only the infinite conjunct using `Ray` and `isCompact_closedBall`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-435107.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-435107.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235434
+  },
+  "mo-43826": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/43826",
+    "https://kconrad.math.uconn.edu/blurbs/ugradnumthy/QRchar2.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-43826.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-43826.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235437"
+   ],
+   "reason": "Community review (issue 235437): The MathOverflow question asks for an explicit characteristic-2 Artin reciprocity law computing the trace of `a(t) mod f(t)` over `F_2` from congruence conditions on `f`. While the Lean statement faithfully formalizes that trace in terms of `deg f mod 2` and the truncated reciprocal polynomial `f.reverse`, the exact formula and its Newton-identity / residue proof are already given in Keith Conrad's note linked in the MathOverflow comments. - Source thread (see 2010-10-27 comments by darij grinberg and KConrad): https://mathoverflow.net/questions/43826 - Expository paper linked in comment (`Theorem 4.3`, `Corollary 4.8`, and Section 6 `(6.1)-(6.2)`): https://kconrad.math.uconn.edu/blurbs/ugradnumthy/QRchar2.pdf - Formalization (`statements/mo-43826.lean:27-38`): computes `Algebra.trace (ZMod 2) (AdjoinRoot f) (AdjoinRoot.mk f a)` from `(f.natDegree : ZMod 2)` and `PowerSeries.trunc (a.natDegree + 1) (f.reverse : PowerSeries (ZMod 2))` via `C degreeParity - X * r' * r⁻¹`, matching the place-at-infinity residue formula in Conrad's note. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-43826.lean Proof: https://github.com/lefttosolve2/open-math-agents…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235437
+  },
+  "mo-475990": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/475990",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-475990.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-475990.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235442"
+   ],
+   "reason": "Community review (issue 235442): The source post is a study question asking about a proof step for a classical 1972 theorem already stated as a known result in the prompt. At https://mathoverflow.net/questions/475990 the author writes: \"I am trying to prove the result: A functor p : E - B between small categories is exponential as an object of Cat/B if and only if it is a Conduché fibration.\" Lines 67-68 of statements/mo-475990.lean formalize solely that established equivalence ((prod.functor.flip.obj (Over.mk p.toCatHom)).IsLeftAdjoint ↔ IsConduche p). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-475990.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-475990.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 235442
+  },
+  "mo-483546": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/483546",
+    "https://arxiv.org/abs/0807.3310",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-483546.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-483546.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235453"
+   ],
+   "reason": "Community review (issue 235453): The polynomial paraunitary factorization formalized in `statements/mo-483546.lean` was already proved by the asker on MathOverflow and is classical in the filterbank and wavelet-matrix literature (including Ephremidze, Janashia, and Lagvilava 2008). The formalization omits the follow-up geometry questions about the variety `P_k` and proves only the known Blaschke-Potapov factorization cited in PR #176776. Source question: https://mathoverflow.net/questions/483546 Prior-art paper: https://arxiv.org/abs/0807.3310 Verbatim source quote from https://mathoverflow.net/questions/483546 : \"I'm able to prove that any such A can be decomposed as ... Is this result known, or has anyone run into these objects in other areas of research?\" Verbatim statement header (`statements/mo-483546.lean` lines 19-20): `This is the polynomial case of the Blaschke–Potapov factorization.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-483546.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-483546.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235453
+  },
+  "mo-485166": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/485166",
+    "https://doi.org/10.4171/rmi/205",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-485166.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-485166.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235476"
+   ],
+   "reason": "Community review (issue 235476): The theorem formalized in `statements/mo-485166.lean`—that infinitely many cubes are sums of two primes—was already proved unconditionally in 1996 by Alberto Perelli. In 'Goldbach numbers represented by polynomials' (Revista Matemática Iberoamericana 12, pp. 477-490), Perelli showed that almost all values of any polynomial of degree k with positive leading coefficient and valid parity (such as `8k^3 = (2k)^3`) are sums of two primes, and `proofs/mo-485166.lean` explicitly follows that 1996 paper. Source question: https://mathoverflow.net/questions/485166 Prior-art paper: https://doi.org/10.4171/rmi/205 Verbatim credit in `proofs/mo-485166.lean` (lines 7442-7443): `-- The analytic argument follows Perelli, Goldbach numbers represented by polynomials, 1996.` `-- https://doi.org/10.4171/rmi/205` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-485166.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-485166.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235476
+  },
+  "mo-486656": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/486656",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-486656.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-486656.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235479"
+   ],
+   "reason": "Community review (issue 235479): The characterization of local planar generating functions formalized in `statements/mo-486656.lean` was already solved on MathOverflow in January 2025 by Robert Bryant. Both `statements/mo-486656.lean` and `proofs/mo-486656.lean` explicitly note that the formalization spells out and proves the factorization and zero-set test proposed in Robert Bryant's answer and comments on the source thread. Source thread: https://mathoverflow.net/questions/486656 Verbatim credits in `statements/mo-486656.lean` (lines 11-12) and `proofs/mo-486656.lean` (lines 46-47, 1978-1979): `This spells out when the factorization discussed by Robert Bryant on the source page exists.` `The zero-set test follows by taking a regular coefficient in the factorization of the one-form proposed in Robert Bryant's comments on MathOverflow 486656.` `Taking the exterior derivative of the coefficient identity is the necessity calculation in Robert Bryant's comments to MathOverflow 486656.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-486656.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-486656.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235479
   }
  },
  "checked": {
