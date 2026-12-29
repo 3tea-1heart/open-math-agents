@@ -1,89 +1,86 @@
 import OMAStatements.S_oeis_a329454_c2
+import Mathlib
 
-open OMA.S_oeis_a329454_c2
+namespace OMA_Helpers
 
-namespace OMA.P_oeis_a329454_c2
+theorem extend (x z : ℕ) (hx : x < z) :
+    ∃ w : ℕ, z < w ∧ (z + w).Prime ∧ ¬ (x + w).Prime := by
+  let k := 2 * z + 3
+  let f := k.factorial
+  have h := Nat.exists_infinite_primes (f + 2)
+  let p := Nat.find h
+  have hp : f + 2 ≤ p ∧ p.Prime := Nat.find_spec h
+  -- Every number from f + 2 through f + k has a proper divisor.
+  have gap : f + k < p := by
+    by_contra! hle
+    have hd : p - f ∣ f := Nat.dvd_factorial (by omega) (by omega)
+    have hd' : p - f ∣ p := by
+      simpa [Nat.add_sub_of_le (show f ≤ p by omega)] using
+        dvd_add hd (dvd_refl (p - f))
+    have hfpos : 0 < f := Nat.factorial_pos k
+    exact Nat.not_prime_of_dvd_of_ne hd' (by omega) (by omega) hp.2
+  -- By minimality of p, the smaller sum is still in the gap.
+  unfold k at gap
+  refine ⟨p - z, by omega, ?_, ?_⟩
+  · rw [Nat.add_sub_of_le (by omega : z ≤ p)]
+    exact hp.2
+  · intro hq
+    exact Nat.find_min h (show x + (p - z) < p by omega) ⟨by omega, hq⟩
 
-theorem extend (x y : ℕ) (hxy : x < y) :
-    ∃ z, y < z ∧ 2 < y + z ∧ (y + z).Prime ∧ ¬ (x + z).Prime := by
-  obtain ⟨q, hq, hqp⟩ := Nat.exists_infinite_primes (y + 2)
-  have hc : (y - x).Coprime q := by
-    apply Nat.Coprime.symm
-    apply hqp.coprime_iff_not_dvd.mpr
-    intro hd
-    have := Nat.le_of_dvd (show 0 < y - x by omega) hd
-    omega
-  obtain ⟨p, hlarge, hp, hmod⟩ :=
-    Nat.forall_exists_prime_gt_and_modEq (2 * y + q) hqp.ne_zero hc
-  have hd := (Nat.modEq_iff_dvd' (show y - x ≤ p by omega)).mp hmod.symm
-  refine ⟨p - y, by omega, by omega, ?_, ?_⟩
-  · rwa [Nat.add_sub_of_le (show y ≤ p by omega)]
-  · intro hprime
-    have heq : x + (p - y) = p - (y - x) := by omega
-    have hdiv : q ∣ x + (p - y) := heq ▸ hd
-    rcases hprime.eq_one_or_self_of_dvd q hdiv with h | h <;> omega
+structure Triple where
+  x : ℕ
+  y : ℕ
+  z : ℕ
+  lower : 2 ≤ x
+  xy : x < y
+  yz : y < z
+  first : (x + y).Prime
+  second : (y + z).Prime
 
-noncomputable def next (x y : ℕ) : ℕ :=
-  if h : x < y then Classical.choose (extend x y h) else 0
+namespace Triple
 
-theorem next_spec {x y : ℕ} (h : x < y) :
-    y < next x y ∧ 2 < y + next x y ∧ (y + next x y).Prime ∧
-      ¬ (x + next x y).Prime := by
-  simpa only [next, dif_pos h] using Classical.choose_spec (extend x y h)
+noncomputable def step (t : Triple) : Triple :=
+  let h := extend t.x t.z (lt_trans t.xy t.yz)
+  ⟨t.y, t.z, h.choose, le_trans t.lower t.xy.le, t.yz, h.choose_spec.1,
+    t.second, h.choose_spec.2.1⟩
 
-noncomputable def seq : ℕ → ℕ
-  | 0 => 0
-  | 1 => 3
-  | 2 => 4
-  | n + 3 => next (seq n) (seq (n + 2))
+theorem far (t : Triple) : ¬ (t.x + t.step.z).Prime :=
+  (extend t.x t.z (lt_trans t.xy t.yz)).choose_spec.2.2
 
-theorem rising (n : ℕ) : seq n < seq (n + 1) ∧ seq (n + 1) < seq (n + 2) := by
-  induction n with
-  | zero => decide
-  | succ n ih =>
-    exact ⟨ih.2, (next_spec (ih.1.trans ih.2)).1⟩
-
-theorem adjacent (n : ℕ) : 2 < seq n + seq (n + 1) ∧ (seq n + seq (n + 1)).Prime := by
-  match n with
-  | 0 => decide
-  | 1 => decide
-  | n + 2 =>
-    exact ⟨(next_spec ((rising n).1.trans (rising n).2)).2.1,
-      (next_spec ((rising n).1.trans (rising n).2)).2.2.1⟩
-
-theorem gap_two (n : ℕ) : ¬ (seq n + seq (n + 2)).Prime := by
-  have h₁ := (adjacent n).2.eq_two_or_odd.resolve_left (by have := (adjacent n).1; omega)
-  have h₂ := (adjacent (n + 1)).2.eq_two_or_odd.resolve_left
-    (by have := (adjacent (n + 1)).1; omega)
-  change (seq (n + 1) + seq (n + 2)) % 2 = 1 at h₂
-  have hl := (adjacent n).1
-  have hm := (rising n).2
+theorem skip (t : Triple) : ¬ (t.x + t.z).Prime := by
+  have h₁ := t.first.eq_two_or_odd
+  have h₂ := t.second.eq_two_or_odd
+  have hl := t.lower
+  have hxy := t.xy
+  have hyz := t.yz
   intro hp
-  rcases hp.eq_two_or_odd with h | h <;> omega
+  have h₃ := hp.eq_two_or_odd
+  omega
 
-theorem gap_three (n : ℕ) : ¬ (seq n + seq (n + 3)).Prime :=
-  (next_spec ((rising n).1.trans (rising n).2)).2.2.2
+end Triple
 
-end OMA.P_oeis_a329454_c2
+noncomputable def triples : ℕ → Triple
+  | 0 => ⟨2, 3, 4, by decide, by decide, by decide, by decide, by decide⟩
+  | n + 1 => (triples n).step
 
-open OMA.P_oeis_a329454_c2
+noncomputable def a (n : ℕ) : ℕ := (triples n).x
+
+end OMA_Helpers
+
+open OMA_Helpers OMA.S_oeis_a329454_c2
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a329454_c2.main := by
-  refine ⟨seq, (strictMono_nat_of_lt_succ fun n => (rising n).1).injective, fun n => ?_⟩
-  have h01 : (seq n + seq (n + 1)).Prime := (adjacent n).2
-  have h12 : (seq (n + 1) + seq (n + 2)).Prime := (adjacent (n + 1)).2
-  have h23 : (seq (n + 2) + seq (n + 3)).Prime := (adjacent (n + 2)).2
-  have h02 : ¬ (seq n + seq (n + 2)).Prime := gap_two n
-  have h13 : ¬ (seq (n + 1) + seq (n + 3)).Prime := gap_two (n + 1)
-  have h03 : ¬ (seq n + seq (n + 3)).Prime := gap_three n
+  have hm : StrictMono a := strictMono_nat_of_lt_succ fun n => (triples n).xy
+  refine ⟨a, hm.injective, ?_⟩
+  intro n
+  have h01 : (a n + a (n + 1)).Prime := (triples n).first
+  have h12 : (a (n + 1) + a (n + 2)).Prime := (triples n).second
+  have h23 : (a (n + 2) + a (n + 3)).Prime := (triples (n + 1)).second
+  have h02 : ¬ (a n + a (n + 2)).Prime := (triples n).skip
+  have h13 : ¬ (a (n + 1) + a (n + 3)).Prime := (triples (n + 1)).skip
+  have h03 : ¬ (a n + a (n + 3)).Prime := (triples n).far
+  have pairs : (Finset.univ.filter fun ij : Fin 4 × Fin 4 => ij.1 < ij.2) =
+      {(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)} := by decide
   unfold primeSumCount
-  have hf : Finset.univ.filter (fun ij : Fin 4 × Fin 4 =>
-      ij.1 < ij.2 ∧ (seq (n + ij.1.val) + seq (n + ij.2.val)).Prime) =
-      {(0, 1), (1, 2), (2, 3)} := by
-    ext ⟨i, j⟩
-    fin_cases i <;> fin_cases j <;>
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-        Finset.mem_singleton, Prod.mk.injEq, Fin.lt_def] <;>
-      norm_num [h01, h12, h23, h02, h13, h03] <;> decide
-  rw [hf]
-  decide
+  rw [← Finset.filter_filter, pairs]
+  simp [Finset.filter_insert, Finset.filter_singleton, h01, h12, h23, h02, h13, h03]

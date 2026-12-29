@@ -4,6 +4,9 @@ import OMAStatements.S_mo_315313
 
 namespace MO315313Proof
 open OMA.S_mo_315313
+open ZMod renaming intCast_zmod_eq_zero_iff_dvd → castZero
+open Nat renaming mod_mod_of_dvd → modDvd
+
 
 abbrev Collision (p : ℕ) :=
   ∃ s t : ℕ × ℕ × ℕ, Admissible p s ∧ Admissible p t ∧ s≠t ∧ f p s=f p t
@@ -139,7 +142,7 @@ lemma small_norm (D p : ℕ) (hD : 0 < D) (hD' : D ≤ 6) (hp : 0 < p)
     push_cast
     rw [he', mul_pow, hr]
     ring
-  obtain ⟨k,hk⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd N p).mp hn
+  obtain ⟨k,hk⟩ := (castZero N p).mp hn
   have sl (a b lim : ℕ) (ha : a < lim.sqrt+1) (hb : b < lim.sqrt+1) :
       ((a : ℤ)-b)^2 ≤ lim := by
     have hsa : a ≤ lim.sqrt := by omega
@@ -355,7 +358,7 @@ lemma quad_mod (a b c x y n : ℤ) :
   have hy := (Int.mod_modEq y n).symm
   exact (((hx.pow 2).mul_left a).add ((hx.mul_left b).mul hy)).add ((hy.pow 2).mul_left c)
 
-lemma quad_dvd (a b c x y n r s : ℤ) (hx : x%n=r) (hy : y%n=s)
+lemma quad_dvd {a b c x y n r s : ℤ} (hx : x%n=r) (hy : y%n=s)
     (h : n∣quad a b c r s) : n∣quad a b c x y := by
   rw [Int.dvd_iff_emod_eq_zero, quad_mod, hx, hy]
   exact Int.emod_eq_zero_of_dvd h
@@ -381,10 +384,10 @@ lemma norm_y_not_dvd (p : ℕ) (hp : p.Prime) (D x y s : ℤ) (hs : s=1 ∨ s=-1
   let : Fact p.Prime := ⟨hp⟩
   intro hy
   have hzc := congrArg (fun z : ℤ => (z : ZMod p)) hn
-  have hyz := (ZMod.intCast_zmod_eq_zero_iff_dvd y p).mpr hy
+  have hyz := (castZero y p).mpr hy
   push_cast at hzc
   simp [hyz] at hzc
-  have hxd := (ZMod.intCast_zmod_eq_zero_iff_dvd x p).mp hzc
+  have hxd := (castZero x p).mp hzc
   obtain ⟨X,hX⟩ := hxd
   obtain ⟨Y,hY⟩ := hy
   have hd : (p : ℤ)^2 ∣ (p : ℤ) := by
@@ -403,9 +406,9 @@ lemma quad_ne (p : ℕ) (hp : p.Prime) (D x y a b c : ℤ)
     (hc : ((D*a+c)^2 - D*b^2).natAbs ∣ resultantModulus) : quad a b c x y ≠ 0 := by
   let : Fact p.Prime := ⟨hp⟩
   intro habc
-  have hY : (y : ZMod p) ≠ 0 := mt (ZMod.intCast_zmod_eq_zero_iff_dvd y p).mp hy
+  have hY : (y : ZMod p) ≠ 0 := mt (castZero y p).mp hy
   have he : (x : ZMod p)^2 - (D : ZMod p)*(y : ZMod p)^2 = 0 := by
-    exact_mod_cast (ZMod.intCast_zmod_eq_zero_iff_dvd (x^2-D*y^2) p).mpr hxy
+    exact_mod_cast (castZero (x^2-D*y^2) p).mpr hxy
   have hq : (a : ZMod p)*(x : ZMod p)^2 + (b : ZMod p)*x*y + (c : ZMod p)*(y : ZMod p)^2 = 0 := by
     unfold quad at habc
     exact_mod_cast congrArg (fun z : ℤ => (z : ZMod p)) habc
@@ -416,7 +419,7 @@ lemma quad_ne (p : ℕ) (hp : p.Prime) (D x y a b c : ℤ)
     apply mul_left_cancel₀ (pow_ne_zero 2 hY)
     linear_combination (((D : ZMod p)*a+c)*y-(b : ZMod p)*x)*h + (b : ZMod p)^2*he
   have hd : (p : ℤ) ∣ (D*a+c)^2 - D*b^2 := by
-    apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp
+    apply (castZero _ p).mp
     exact_mod_cast hR
   exact havoid (dvd_trans (Int.natCast_dvd.mp hd) hc)
 
@@ -578,9 +581,13 @@ lemma norm_six_parity (x y : ℤ) (h : (x^2-6*y^2)%4=3) : x%2=1 ∧ y%2=1 := by
   generalize hy : y%4=t at hm htl htu
   interval_cases r <;> interval_cases t <;> norm_num [quad] at hm <;> omega
 
+section Templates
+variable (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
+include hp hpM
+
 -- Collision templates for D = 2, selected by the residues modulo three.
 set_option maxHeartbeats 1300000 in
-lemma twoOpp (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
+lemma twoOpp
     (hu : 0<y) (hv : 0<x-2*y)
     (hpX : (p : ℤ) = 1*(x^2-2*y^2))
     (r s : ℤ) (hx : x%3=r) (hy : y%3=s)
@@ -591,11 +598,7 @@ lemma twoOpp (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
       3 ∣ quad 0 6 (-12) r s ∧
       3 ∣ quad (-1) (-2) 6 r s) :
     Collision p := by
-  have hnorm : x^2-2*y^2=1*(p : ℤ) := by linarith only [hpX]
-  have hne := safe_quad_ne p hp 2 x y 1 (by norm_num) hnorm hpM
-  have huu := pow_pos hu 2
-  have hvv := pow_pos hv 2
-  have huv := mul_pos hu hv
+  have hne := safe_quad_ne p hp 2 x y 1 (by decide) (by linarith only [hpX]) hpM
   let a := quad 0 0 6 x y
   let b := quad 3 (-12) 12 x y
   let c := quad (-3) 12 (-18) x y
@@ -603,21 +606,21 @@ lemma twoOpp (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
   let e := quad 0 6 (-12) x y
   let g := quad (-1) (-2) 6 x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  refine scaledCollision p hp 3 a b c d e g (by norm_num)
-    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
-    (quad_dvd _ _ _ x y 3 r s hx hy haD) (quad_dvd _ _ _ x y 3 r s hx hy hbD) (quad_dvd _ _ _ x y 3 r s hx hy hcD)
-    (quad_dvd _ _ _ x y 3 r s hx hy hdD) (quad_dvd _ _ _ x y 3 r s hx hy heD) (quad_dvd _ _ _ x y 3 r s hx hy hgD) ?_ ?_ ?_ ?_
+  refine scaledCollision p hp 3 a b c d e g (by decide)
+    ?_ ?_
+    (quad_dvd hx hy haD) (quad_dvd hx hy hbD) (quad_dvd hx hy hcD)
+    (quad_dvd hx hy hdD) (quad_dvd hx hy heD) (quad_dvd hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals try refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   all_goals
     first
-    | apply hne; unfold safeCoeffs; decide
-    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
-    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | (try apply quad_diff_ne); apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [pow_pos hu 2,pow_pos hv 2,mul_pos hu hv]
     | try rw [hpX]
       dsimp [a,b,c,d,e,g,quad,numerator]
       ring
 
 set_option maxHeartbeats 1300000 in
-lemma twoPlus (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
+lemma twoPlus
     (hu : 0<y) (hv : 0<x-2*y)
     (hpX : (p : ℤ) = 1*(x^2-2*y^2))
     (r s : ℤ) (hx : x%3=r) (hy : y%3=s)
@@ -628,11 +631,7 @@ lemma twoPlus (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ
       3 ∣ quad 3 (-4) (-4) r s ∧
       3 ∣ quad (-3) 5 0 r s) :
     Collision p := by
-  have hnorm : x^2-2*y^2=1*(p : ℤ) := by linarith only [hpX]
-  have hne := safe_quad_ne p hp 2 x y 1 (by norm_num) hnorm hpM
-  have huu := pow_pos hu 2
-  have hvv := pow_pos hv 2
-  have huv := mul_pos hu hv
+  have hne := safe_quad_ne p hp 2 x y 1 (by decide) (by linarith only [hpX]) hpM
   let a := quad 3 (-12) 12 x y
   let b := quad (-3) 15 (-12) x y
   let c := quad 0 (-3) 0 x y
@@ -640,21 +639,21 @@ lemma twoPlus (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ
   let e := quad 3 (-4) (-4) x y
   let g := quad (-3) 5 0 x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  refine scaledCollision p hp 3 a b c d e g (by norm_num)
-    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
-    (quad_dvd _ _ _ x y 3 r s hx hy haD) (quad_dvd _ _ _ x y 3 r s hx hy hbD) (quad_dvd _ _ _ x y 3 r s hx hy hcD)
-    (quad_dvd _ _ _ x y 3 r s hx hy hdD) (quad_dvd _ _ _ x y 3 r s hx hy heD) (quad_dvd _ _ _ x y 3 r s hx hy hgD) ?_ ?_ ?_ ?_
+  refine scaledCollision p hp 3 a b c d e g (by decide)
+    ?_ ?_
+    (quad_dvd hx hy haD) (quad_dvd hx hy hbD) (quad_dvd hx hy hcD)
+    (quad_dvd hx hy hdD) (quad_dvd hx hy heD) (quad_dvd hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals try refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   all_goals
     first
-    | apply hne; unfold safeCoeffs; decide
-    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
-    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | (try apply quad_diff_ne); apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [pow_pos hu 2,pow_pos hv 2,mul_pos hu hv]
     | try rw [hpX]
       dsimp [a,b,c,d,e,g,quad,numerator]
       ring
 
 set_option maxHeartbeats 1300000 in
-lemma twoMinus (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
+lemma twoMinus
     (hu : 0<y) (hv : 0<x-2*y)
     (hpX : (p : ℤ) = 1*(x^2-2*y^2))
     (r s : ℤ) (hx : x%3=r) (hy : y%3=s)
@@ -665,11 +664,7 @@ lemma twoMinus (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : �
       3 ∣ quad 0 8 (-10) r s ∧
       3 ∣ quad (-1) (-3) 4 r s) :
     Collision p := by
-  have hnorm : x^2-2*y^2=1*(p : ℤ) := by linarith only [hpX]
-  have hne := safe_quad_ne p hp 2 x y 1 (by norm_num) hnorm hpM
-  have huu := pow_pos hu 2
-  have hvv := pow_pos hv 2
-  have huv := mul_pos hu hv
+  have hne := safe_quad_ne p hp 2 x y 1 (by decide) (by linarith only [hpX]) hpM
   let a := quad 0 0 6 x y
   let b := quad 3 (-9) 0 x y
   let c := quad (-3) 9 (-6) x y
@@ -677,107 +672,95 @@ lemma twoMinus (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : �
   let e := quad 0 8 (-10) x y
   let g := quad (-1) (-3) 4 x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  refine scaledCollision p hp 3 a b c d e g (by norm_num)
-    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
-    (quad_dvd _ _ _ x y 3 r s hx hy haD) (quad_dvd _ _ _ x y 3 r s hx hy hbD) (quad_dvd _ _ _ x y 3 r s hx hy hcD)
-    (quad_dvd _ _ _ x y 3 r s hx hy hdD) (quad_dvd _ _ _ x y 3 r s hx hy heD) (quad_dvd _ _ _ x y 3 r s hx hy hgD) ?_ ?_ ?_ ?_
+  refine scaledCollision p hp 3 a b c d e g (by decide)
+    ?_ ?_
+    (quad_dvd hx hy haD) (quad_dvd hx hy hbD) (quad_dvd hx hy hcD)
+    (quad_dvd hx hy hdD) (quad_dvd hx hy heD) (quad_dvd hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals try refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   all_goals
     first
-    | apply hne; unfold safeCoeffs; decide
-    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
-    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | (try apply quad_diff_ne); apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [pow_pos hu 2,pow_pos hv 2,mul_pos hu hv]
     | try rw [hpX]
       dsimp [a,b,c,d,e,g,quad,numerator]
       ring
 
 -- Collision templates for D = 3, selected by the sign of the norm.
 set_option maxHeartbeats 1300000 in
-lemma threePos (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
+lemma threePos
     (hu : 0<y) (hv : 0<x-3*y)
     (hpX : (p : ℤ) = 1*(x^2-3*y^2)) :
     Collision p := by
-  have hnorm : x^2-3*y^2=1*(p : ℤ) := by linarith only [hpX]
-  have hne := safe_quad_ne p hp 3 x y 1 (by norm_num) hnorm hpM
-  have huu := pow_pos hu 2
-  have hvv := pow_pos hv 2
-  have huv := mul_pos hu hv
+  have hne := safe_quad_ne p hp 3 x y 1 (by decide) (by linarith only [hpX]) hpM
   let a := quad 0 2 0 x y
   let b := quad 1 (-4) 3 x y
   let c := quad (-1) 2 (-3) x y
   let d := quad 0 1 (-3) x y
   let e := quad 1 (-2) 3 x y
   let g := quad (-1) 1 0 x y
-  refine scaledCollision p hp 1 a b c d e g (by norm_num)
-    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  refine scaledCollision p hp 1 a b c d e g (by decide)
+    ?_ ?_
     (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) ?_ ?_ ?_ ?_
+  all_goals try refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   all_goals
     first
-    | apply hne; unfold safeCoeffs; decide
-    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
-    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | (try apply quad_diff_ne); apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [pow_pos hu 2,pow_pos hv 2,mul_pos hu hv]
     | try rw [hpX]
       dsimp [a,b,c,d,e,g,quad,numerator]
       ring
 
 set_option maxHeartbeats 1300000 in
-lemma threeNeg (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
+lemma threeNeg
     (hu : 0<x) (hv : 0<y-x)
     (hpX : (p : ℤ) = (-1)*(x^2-3*y^2)) :
     Collision p := by
-  have hnorm : x^2-3*y^2=(-1)*(p : ℤ) := by linarith only [hpX]
-  have hne := safe_quad_ne p hp 3 x y (-1) (by norm_num) hnorm hpM
-  have huu := pow_pos hu 2
-  have hvv := pow_pos hv 2
-  have huv := mul_pos hu hv
+  have hne := safe_quad_ne p hp 3 x y (-1) (by decide) (by linarith only [hpX]) hpM
   let a := quad 0 2 0 x y
   let b := quad 1 (-4) 3 x y
   let c := quad (-1) 2 (-3) x y
   let d := quad (-1) 1 0 x y
   let e := quad 1 (-2) 3 x y
   let g := quad 0 1 (-3) x y
-  refine scaledCollision p hp 1 a b c d e g (by norm_num)
-    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  refine scaledCollision p hp 1 a b c d e g (by decide)
+    ?_ ?_
     (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) ?_ ?_ ?_ ?_
+  all_goals try refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   all_goals
     first
-    | apply hne; unfold safeCoeffs; decide
-    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
-    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | (try apply quad_diff_ne); apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [pow_pos hu 2,pow_pos hv 2,mul_pos hu hv]
     | try rw [hpX]
       dsimp [a,b,c,d,e,g,quad,numerator]
       ring
 
 -- Collision templates for D = 6. The negative norm splits at 2*x = 3*y.
 set_option maxHeartbeats 1300000 in
-lemma sixNegLow (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
+lemma sixNegLow
     (hu : 0<x) (hv : 0<3*y-2*x)
     (hpX : (p : ℤ) = (-1)*(x^2-6*y^2)) :
     Collision p := by
-  have hnorm : x^2-6*y^2=(-1)*(p : ℤ) := by linarith only [hpX]
-  have hne := safe_quad_ne p hp 6 x y (-1) (by norm_num) hnorm hpM
-  have huu := pow_pos hu 2
-  have hvv := pow_pos hv 2
-  have huv := mul_pos hu hv
+  have hne := safe_quad_ne p hp 6 x y (-1) (by decide) (by linarith only [hpX]) hpM
   let a := quad (-3) 8 (-4) x y
   let b := quad 1 (-4) 5 x y
   let c := quad 2 (-4) (-1) x y
   let d := quad (-3) 11 (-6) x y
   let e := quad 1 (-4) 0 x y
   let g := quad 2 (-7) 6 x y
-  refine scaledCollision p hp 1 a b c d e g (by norm_num)
-    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  refine scaledCollision p hp 1 a b c d e g (by decide)
+    ?_ ?_
     (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) ?_ ?_ ?_ ?_
+  all_goals try refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   all_goals
     first
-    | apply hne; unfold safeCoeffs; decide
-    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
-    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | (try apply quad_diff_ne); apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [pow_pos hu 2,pow_pos hv 2,mul_pos hu hv]
     | try rw [hpX]
       dsimp [a,b,c,d,e,g,quad,numerator]
       ring
 
 set_option maxHeartbeats 1300000 in
-lemma sixNegHigh (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
+lemma sixNegHigh
     (hu : 0<2*x-3*y) (hv : 0<2*y-x)
     (hpX : (p : ℤ) = (-1)*(x^2-6*y^2))
     (r s : ℤ) (hx : x%2=r) (hy : y%2=s)
@@ -788,11 +771,7 @@ lemma sixNegHigh (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : 
       2 ∣ quad 2 (-10) 12 r s ∧
       2 ∣ quad 3 (-7) 0 r s) :
     Collision p := by
-  have hnorm : x^2-6*y^2=(-1)*(p : ℤ) := by linarith only [hpX]
-  have hne := safe_quad_ne p hp 6 x y (-1) (by norm_num) hnorm hpM
-  have huu := pow_pos hu 2
-  have hvv := pow_pos hv 2
-  have huv := mul_pos hu hv
+  have hne := safe_quad_ne p hp 6 x y (-1) (by decide) (by linarith only [hpX]) hpM
   let a := quad (-12) 55 (-63) x y
   let b := quad 2 (-5) 3 x y
   let c := quad 10 (-50) 60 x y
@@ -800,50 +779,46 @@ lemma sixNegHigh (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : 
   let e := quad 2 (-10) 12 x y
   let g := quad 3 (-7) 0 x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  refine scaledCollision p hp 2 a b c d e g (by norm_num)
-    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
-    (quad_dvd _ _ _ x y 2 r s hx hy haD) (quad_dvd _ _ _ x y 2 r s hx hy hbD) (quad_dvd _ _ _ x y 2 r s hx hy hcD)
-    (quad_dvd _ _ _ x y 2 r s hx hy hdD) (quad_dvd _ _ _ x y 2 r s hx hy heD) (quad_dvd _ _ _ x y 2 r s hx hy hgD) ?_ ?_ ?_ ?_
+  refine scaledCollision p hp 2 a b c d e g (by decide)
+    ?_ ?_
+    (quad_dvd hx hy haD) (quad_dvd hx hy hbD) (quad_dvd hx hy hcD)
+    (quad_dvd hx hy hdD) (quad_dvd hx hy heD) (quad_dvd hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals try refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   all_goals
     first
-    | apply hne; unfold safeCoeffs; decide
-    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
-    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | (try apply quad_diff_ne); apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [pow_pos hu 2,pow_pos hv 2,mul_pos hu hv]
     | try rw [hpX]
       dsimp [a,b,c,d,e,g,quad,numerator]
       ring
 
 -- The positive norm splits at x = 6*y, with three residue patterns above that point.
 set_option maxHeartbeats 1300000 in
-lemma sixPosMid (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
+lemma sixPosMid
     (hu : 0<x-3*y) (hv : 0<6*y-x)
     (hpX : (p : ℤ) = 1*(x^2-6*y^2)) :
     Collision p := by
-  have hnorm : x^2-6*y^2=1*(p : ℤ) := by linarith only [hpX]
-  have hne := safe_quad_ne p hp 6 x y 1 (by norm_num) hnorm hpM
-  have huu := pow_pos hu 2
-  have hvv := pow_pos hv 2
-  have huv := mul_pos hu hv
+  have hne := safe_quad_ne p hp 6 x y 1 (by decide) (by linarith only [hpX]) hpM
   let a := quad (-4) 25 (-36) x y
   let b := quad 1 (-8) 12 x y
   let c := quad 3 (-17) 24 x y
   let d := quad (-3) 20 (-32) x y
   let e := quad 1 (-10) 19 x y
   let g := quad 2 (-10) 13 x y
-  refine scaledCollision p hp 1 a b c d e g (by norm_num)
-    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  refine scaledCollision p hp 1 a b c d e g (by decide)
+    ?_ ?_
     (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) (one_dvd _) ?_ ?_ ?_ ?_
+  all_goals try refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   all_goals
     first
-    | apply hne; unfold safeCoeffs; decide
-    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
-    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | (try apply quad_diff_ne); apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [pow_pos hu 2,pow_pos hv 2,mul_pos hu hv]
     | try rw [hpX]
       dsimp [a,b,c,d,e,g,quad,numerator]
       ring
 
 set_option maxHeartbeats 1300000 in
-lemma sixPosSame (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
+lemma sixPosSame
     (hu : 0<x-6*y) (hv : 0<y)
     (hpX : (p : ℤ) = 1*(x^2-6*y^2))
     (r s : ℤ) (hx : x%3=r) (hy : y%3=s)
@@ -854,11 +829,7 @@ lemma sixPosSame (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : 
       3 ∣ quad 1 (-4) 6 r s ∧
       3 ∣ quad 1 2 (-12) r s) :
     Collision p := by
-  have hnorm : x^2-6*y^2=1*(p : ℤ) := by linarith only [hpX]
-  have hne := safe_quad_ne p hp 6 x y 1 (by norm_num) hnorm hpM
-  have huu := pow_pos hu 2
-  have hvv := pow_pos hv 2
-  have huv := mul_pos hu hv
+  have hne := safe_quad_ne p hp 6 x y 1 (by decide) (by linarith only [hpX]) hpM
   let a := quad (-3) 12 (-18) x y
   let b := quad 0 3 0 x y
   let c := quad 3 (-15) 18 x y
@@ -866,21 +837,21 @@ lemma sixPosSame (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : 
   let e := quad 1 (-4) 6 x y
   let g := quad 1 2 (-12) x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  refine scaledCollision p hp 3 a b c d e g (by norm_num)
-    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
-    (quad_dvd _ _ _ x y 3 r s hx hy haD) (quad_dvd _ _ _ x y 3 r s hx hy hbD) (quad_dvd _ _ _ x y 3 r s hx hy hcD)
-    (quad_dvd _ _ _ x y 3 r s hx hy hdD) (quad_dvd _ _ _ x y 3 r s hx hy heD) (quad_dvd _ _ _ x y 3 r s hx hy hgD) ?_ ?_ ?_ ?_
+  refine scaledCollision p hp 3 a b c d e g (by decide)
+    ?_ ?_
+    (quad_dvd hx hy haD) (quad_dvd hx hy hbD) (quad_dvd hx hy hcD)
+    (quad_dvd hx hy hdD) (quad_dvd hx hy heD) (quad_dvd hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals try refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   all_goals
     first
-    | apply hne; unfold safeCoeffs; decide
-    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
-    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | (try apply quad_diff_ne); apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [pow_pos hu 2,pow_pos hv 2,mul_pos hu hv]
     | try rw [hpX]
       dsimp [a,b,c,d,e,g,quad,numerator]
       ring
 
 set_option maxHeartbeats 1300000 in
-lemma sixPosZero (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
+lemma sixPosZero
     (hu : 0<x-6*y) (hv : 0<y)
     (hpX : (p : ℤ) = 1*(x^2-6*y^2))
     (r s : ℤ) (hx : x%3=r) (hy : y%3=s)
@@ -891,11 +862,7 @@ lemma sixPosZero (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : 
       3 ∣ quad 0 5 (-10) r s ∧
       3 ∣ quad 3 (-25) 42 r s) :
     Collision p := by
-  have hnorm : x^2-6*y^2=1*(p : ℤ) := by linarith only [hpX]
-  have hne := safe_quad_ne p hp 6 x y 1 (by norm_num) hnorm hpM
-  have huu := pow_pos hu 2
-  have hvv := pow_pos hv 2
-  have huv := mul_pos hu hv
+  have hne := safe_quad_ne p hp 6 x y 1 (by decide) (by linarith only [hpX]) hpM
   let a := quad (-3) 12 0 x y
   let b := quad 0 3 (-18) x y
   let c := quad 3 (-15) 18 x y
@@ -903,21 +870,21 @@ lemma sixPosZero (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : 
   let e := quad 0 5 (-10) x y
   let g := quad 3 (-25) 42 x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  refine scaledCollision p hp 3 a b c d e g (by norm_num)
-    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
-    (quad_dvd _ _ _ x y 3 r s hx hy haD) (quad_dvd _ _ _ x y 3 r s hx hy hbD) (quad_dvd _ _ _ x y 3 r s hx hy hcD)
-    (quad_dvd _ _ _ x y 3 r s hx hy hdD) (quad_dvd _ _ _ x y 3 r s hx hy heD) (quad_dvd _ _ _ x y 3 r s hx hy hgD) ?_ ?_ ?_ ?_
+  refine scaledCollision p hp 3 a b c d e g (by decide)
+    ?_ ?_
+    (quad_dvd hx hy haD) (quad_dvd hx hy hbD) (quad_dvd hx hy hcD)
+    (quad_dvd hx hy hdD) (quad_dvd hx hy heD) (quad_dvd hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals try refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   all_goals
     first
-    | apply hne; unfold safeCoeffs; decide
-    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
-    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | (try apply quad_diff_ne); apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [pow_pos hu 2,pow_pos hv 2,mul_pos hu hv]
     | try rw [hpX]
       dsimp [a,b,c,d,e,g,quad,numerator]
       ring
 
 set_option maxHeartbeats 1300000 in
-lemma sixPosOpp (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : ℤ)
+lemma sixPosOpp
     (hu : 0<x-6*y) (hv : 0<y)
     (hpX : (p : ℤ) = 1*(x^2-6*y^2))
     (r s : ℤ) (hx : x%6=r) (hy : y%6=s)
@@ -928,11 +895,7 @@ lemma sixPosOpp (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : �
       6 ∣ quad 2 (-4) 12 r s ∧
       6 ∣ quad 2 14 (-36) r s) :
     Collision p := by
-  have hnorm : x^2-6*y^2=1*(p : ℤ) := by linarith only [hpX]
-  have hne := safe_quad_ne p hp 6 x y 1 (by norm_num) hnorm hpM
-  have huu := pow_pos hu 2
-  have hvv := pow_pos hv 2
-  have huv := mul_pos hu hv
+  have hne := safe_quad_ne p hp 6 x y 1 (by decide) (by linarith only [hpX]) hpM
   let a := quad (-6) 12 (-36) x y
   let b := quad 0 3 27 x y
   let c := quad 6 (-15) 9 x y
@@ -940,20 +903,22 @@ lemma sixPosOpp (p : ℕ) (hp : p.Prime) (hpM : ¬p∣resultantModulus) (x y : �
   let e := quad 2 (-4) 12 x y
   let g := quad 2 14 (-36) x y
   rcases hdiv with ⟨haD,hbD,hcD,hdD,heD,hgD⟩
-  refine scaledCollision p hp 6 a b c d e g (by norm_num)
-    ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
-    (quad_dvd _ _ _ x y 6 r s hx hy haD) (quad_dvd _ _ _ x y 6 r s hx hy hbD) (quad_dvd _ _ _ x y 6 r s hx hy hcD)
-    (quad_dvd _ _ _ x y 6 r s hx hy hdD) (quad_dvd _ _ _ x y 6 r s hx hy heD) (quad_dvd _ _ _ x y 6 r s hx hy hgD) ?_ ?_ ?_ ?_
+  refine scaledCollision p hp 6 a b c d e g (by decide)
+    ?_ ?_
+    (quad_dvd hx hy haD) (quad_dvd hx hy hbD) (quad_dvd hx hy hcD)
+    (quad_dvd hx hy hdD) (quad_dvd hx hy heD) (quad_dvd hx hy hgD) ?_ ?_ ?_ ?_
+  all_goals try refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
   all_goals
     first
-    | apply hne; unfold safeCoeffs; decide
-    | apply quad_diff_ne; apply hne; unfold safeCoeffs; decide
-    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [huu,hvv,huv]
+    | (try apply quad_diff_ne); apply hne; unfold safeCoeffs; decide
+    | constructor <;> dsimp [a,b,c,d,e,g,quad] <;> rw [hpX] <;> nlinarith only [pow_pos hu 2,pow_pos hv 2,mul_pos hu hv]
     | try rw [hpX]
       dsimp [a,b,c,d,e,g,quad,numerator]
       ring
 
 -- Choose a template using the norm sign, interval and relevant residues.
+end Templates
+
 set_option maxHeartbeats 1300000 in
 lemma odd_residue (p : ℕ) (hp : p.Prime) (h : 11<p) : p%2=1 :=
   (hp.mod_two_eq_one_iff_ne_two).mpr (by omega)
@@ -1124,9 +1089,9 @@ lemma legendre_three (p : ℕ) [Fact p.Prime] (hp2 : p≠2) (h3 : p%3≠0) :
   rw [show (3:ℕ)/2=1 by norm_num, mul_one, ← χ₄_eq_neg_one_pow ho, hqp,
     χ₄_nat_eq_if_mod_four, ho] at hqr
   norm_cast at hqr
-  have h4 : p%12%4=p%4 := Nat.mod_mod_of_dvd _ (by norm_num)
-  have h3' : p%12%3=p%3 := Nat.mod_mod_of_dvd _ (by norm_num)
-  have h2 : p%12%2=p%2 := Nat.mod_mod_of_dvd _ (by norm_num)
+  have h4 : p%12%4=p%4 := modDvd _ (by norm_num)
+  have h3' : p%12%3=p%3 := modDvd _ (by norm_num)
+  have h2 : p%12%2=p%2 := modDvd _ (by norm_num)
   by_cases hm4 : p%4=1 <;> by_cases hm3 : p%3=1 <;> simp [hm4,hm3] at hqr
   · rw [if_pos (by omega)]
     exact hqr.symm
@@ -1158,10 +1123,10 @@ lemma choose_square (p : ℕ) (hp : p.Prime) (h : 11<p) :
   have h6 : legendreSym p 6 = 1 := by
     rw [show (6:ℤ) = 2*3 by norm_num, legendreSym.mul, l2, l3, if_neg h3]
     norm_num
-  have h2' : p%24%2=p%2 := Nat.mod_mod_of_dvd _ (by norm_num)
-  have h3' : p%24%3=p%3 := Nat.mod_mod_of_dvd _ (by norm_num)
-  have h8 : p%24%8=p%8 := Nat.mod_mod_of_dvd _ (by norm_num)
-  have h12 : p%24%12=p%12 := Nat.mod_mod_of_dvd _ (by norm_num)
+  have h2' : p%24%2=p%2 := modDvd _ (by norm_num)
+  have h3' : p%24%3=p%3 := modDvd _ (by norm_num)
+  have h8 : p%24%8=p%8 := modDvd _ (by norm_num)
+  have h12 : p%24%12=p%12 := modDvd _ (by norm_num)
   have hclass : p%24=5∨p%24=19 := by
     rw [← h2'] at ho
     rw [← h3'] at hp3

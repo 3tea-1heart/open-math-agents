@@ -1,90 +1,72 @@
 import OMAStatements.S_oeis_a329456_c2
+import Mathlib
 
-open OMA.S_oeis_a329456_c2
+namespace OMA_Helpers
 
-namespace OMA.P_oeis_a329456_c2
+-- Choose the next adjacent sum prime, alternating residues 1 and 5 modulo 6.
+lemma step (n x : ℕ) :
+    ∃ y : ℕ, x < y ∧ Nat.Prime (x + y) ∧ (x + y) % 6 = 1 + 4 * (n % 2) := by
+  have hc : Nat.Coprime (1 + 4 * (n % 2)) 6 := by
+    rcases Nat.mod_two_eq_zero_or_one n with h | h <;> rw [h] <;> decide
+  obtain ⟨p, hgt, hp, hm⟩ :=
+    Nat.forall_exists_prime_gt_and_modEq (2 * x) (by decide : 6 ≠ 0) hc
+  change p % 6 = (1 + 4 * (n % 2)) % 6 at hm
+  refine ⟨p - x, by omega, ?_⟩
+  rw [show x + (p - x) = p by omega]
+  exact ⟨hp, by omega⟩
 
-def residue (n : ℕ) : ℕ :=
-  (![0, 1, 4, 3, 2, 5] : Fin 6 → ℕ) ⟨n % 6, Nat.mod_lt _ (by decide)⟩
+lemma build :
+    ∃ a : ℕ → ℕ, StrictMono a ∧ (∀ n, 4 ≤ a n) ∧
+      ∀ n, Nat.Prime (a n + a (n+1)) ∧ (a n + a (n+1)) % 6 = 1 + 4 * (n % 2) := by
+  choose f hf using step
+  let a : ℕ → ℕ := Nat.rec 4 f
+  have ha : StrictMono a := strictMono_nat_of_lt_succ fun n => (hf n (a n)).1
+  exact ⟨a, ha, fun n => ha.monotone (Nat.zero_le n), fun n => (hf n (a n)).2⟩
 
-theorem residue_shift (n d : ℕ) : residue (n + d) = residue (n % 6 + d) := by
-  simp only [residue, Nat.mod_add_mod]
-
-theorem adjacent_coprime (n : ℕ) : (residue n + residue (n + 1)).Coprime 6 := by
-  have h : ∀ k : Fin 6, (residue k.val + residue (k.val + 1)).Coprime 6 := by
-    decide +kernel
-  rw [residue_shift n 1, show residue n = residue (n % 6) from by simp [residue]]
-  exact h ⟨n % 6, Nat.mod_lt _ (by decide)⟩
-
-theorem distant_dvd (n d : ℕ) (hd : 2 ≤ d) (hd' : d < 5) :
-    2 ∣ residue n + residue (n + d) ∨ 3 ∣ residue n + residue (n + d) := by
-  have h : ∀ (k : Fin 6) (e : Fin 5), 2 ≤ e.val →
-      2 ∣ residue k.val + residue (k.val + e.val) ∨
-        3 ∣ residue k.val + residue (k.val + e.val) := by
-    decide +kernel
-  rw [residue_shift n d, show residue n = residue (n % 6) from by simp [residue]]
-  exact h ⟨n % 6, Nat.mod_lt _ (by decide)⟩ ⟨d, hd'⟩ hd
-
-theorem step (n x : ℕ) (hx : x ≡ residue n [MOD 6]) :
-    ∃ y > x, y ≡ residue (n + 1) [MOD 6] ∧ Nat.Prime (x + y) := by
-  obtain ⟨p, hp, hprime, hmod⟩ :=
-    Nat.forall_exists_prime_gt_and_modEq (2 * x) (by decide) (adjacent_coprime n)
-  have heq : x + (p - x) = p := Nat.add_sub_of_le (by omega)
-  have hc := hx.add_right (p - x)
-  rw [heq] at hc
-  refine ⟨p - x, by omega, ?_, by rwa [heq]⟩
-  exact (Nat.ModEq.refl (residue n)).add_left_cancel (hc.symm.trans hmod)
-
-theorem distant_composite (a : ℕ → ℕ) (ha : ∀ n, a n ≡ residue n [MOD 6])
-    (hb : ∀ n, 6 ≤ a n) (n d : ℕ) (hd : 2 ≤ d) (hd' : d < 5) :
-    ¬ Nat.Prime (a n + a (n + d)) := by
+lemma composite {x : ℕ} (hx : 4 ≤ x) (hd : 2 ∣ x ∨ 3 ∣ x) : ¬ Nat.Prime x := by
   intro hp
-  have h := (ha n).add (ha (n + d))
-  have hlarge := hb n
-  rcases distant_dvd n d hd hd' with h₂ | h₃
-  · have hdiv := Nat.modEq_zero_iff_dvd.mp
-      ((h.of_dvd (by decide : 2 ∣ 6)).trans h₂.modEq_zero_nat)
-    have he := (Nat.dvd_prime_two_le hp (by decide : 2 ≤ 2)).mp hdiv
+  rcases hd with h | h <;> have := hp.eq_one_or_self_of_dvd _ h <;> omega
+
+lemma nearby (a : ℕ → ℕ) (hl : ∀ n, 4 ≤ a n)
+    (hs : ∀ n, Nat.Prime (a n + a (n+1)) ∧ (a n + a (n+1)) % 6 = 1 + 4 * (n % 2))
+    (i j : ℕ) (hij : i < j) (hji : j ≤ i + 4) :
+    Nat.Prime (a i + a j) ↔ j = i + 1 := by
+  refine ⟨fun hp => ?_, fun h => h.symm ▸ (hs i).1⟩
+  have h0 := (hs i).2
+  have h1 := (hs (i+1)).2
+  have h2 := (hs (i+2)).2
+  have h3 := (hs (i+3)).2
+  simp only [Nat.add_assoc, Nat.reduceAdd] at h1 h2 h3
+  have hi := hl i
+  by_contra hn
+  apply composite (by omega : 4 ≤ a i + a j) _ hp
+  have h : j = i + 2 ∨ j = i + 3 ∨ j = i + 4 := by omega
+  rcases h with rfl | rfl | rfl
+  · left
     omega
-  · have hdiv := Nat.modEq_zero_iff_dvd.mp
-      ((h.of_dvd (by decide : 3 ∣ 6)).trans h₃.modEq_zero_nat)
-    have he := (Nat.dvd_prime_two_le hp (by decide : 2 ≤ 3)).mp hdiv
+  · right
+    -- The sum across a gap of three is the first adjacent sum
+    -- minus the second plus the third.
+    have hpar : i % 2 + 2 * ((i+1) % 2) + (i+2) % 2 = 2 := by omega
+    omega
+  · left
     omega
 
-end OMA.P_oeis_a329456_c2
+end OMA_Helpers
 
-open OMA.P_oeis_a329456_c2
+open OMA.S_oeis_a329456_c2 OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a329456_c2.main := by
-  choose next hgt hres hprime using step
-  let s : (n : ℕ) → {x : ℕ // x ≡ residue n [MOD 6]} :=
-    fun n => Nat.rec ⟨6, by decide⟩
-      (fun k x => ⟨next k x.val x.property, hres k x.val x.property⟩) n
-  let a : ℕ → ℕ := fun n => (s n).val
-  have hmono : StrictMono a :=
-    strictMono_nat_of_lt_succ fun n => hgt n (s n).val (s n).property
-  have ha (n : ℕ) : a n ≡ residue n [MOD 6] := (s n).property
-  have hb (n : ℕ) : 6 ≤ a n := hmono.monotone (Nat.zero_le n)
-  have hadj (n : ℕ) : Nat.Prime (a n + a (n + 1)) :=
-    hprime n (s n).val (s n).property
-  refine ⟨a, hmono.injective, fun n => ?_⟩
+  obtain ⟨a, ha, hl, hs⟩ := build
+  refine ⟨a, ha.injective, fun n => ?_⟩
   unfold primeSumCount
-  suffices h :
-      (Finset.univ : Finset (Fin 5 × Fin 5)).filter
-          (fun ij => ij.1 < ij.2 ∧ Nat.Prime (a (n + ij.1.val) + a (n + ij.2.val))) =
-        Finset.univ.filter (fun ij : Fin 5 × Fin 5 => ij.2.val = ij.1.val + 1) by
-    rw [h]
-    decide +kernel
-  ext ⟨i, j⟩
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-  change (i.val < j.val ∧ Nat.Prime (a (n + i.val) + a (n + j.val))) ↔
-    j.val = i.val + 1
-  have hj := j.isLt
-  constructor
-  · rintro ⟨hlt, hp⟩
-    by_contra hne
-    have he : n + i.val + (j.val - i.val) = n + j.val := by omega
-    exact distant_composite a ha hb (n + i.val) (j.val - i.val) (by omega) (by omega)
-      (by rwa [he])
-  · intro he
-    exact ⟨by omega, by simpa only [he, ← Nat.add_assoc] using hadj (n + i.val)⟩
+  let s := (Finset.univ : Finset (Fin 5 × Fin 5)).filter fun ij =>
+    ij.2.val = ij.1.val + 1
+  have hcard : s.card = 4 := by decide
+  refine Eq.trans (congrArg Finset.card (Finset.filter_congr ?_)) hcard
+  rintro ⟨i, j⟩ _
+  change (i < j ∧ Nat.Prime (a (n + i.val) + a (n + j.val))) ↔ j.val = i.val + 1
+  by_cases hij : i < j
+  · rw [and_iff_right hij, nearby a hl hs _ _ (by omega) (by omega)]
+    omega
+  · omega
