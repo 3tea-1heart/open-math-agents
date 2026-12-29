@@ -1,6 +1,7 @@
 import OMAReductions.R_oeis_a056921_R2_H2_R2_H2_R1
 
 -- Step oeis-a056921.R2.H2.R2.H2.R1.H1
+-- Credit: @jmillertasirio
 -- Credit: @Alex-Bouchet
 -- The transfer matrices come from @science-prince's reduction of the
 -- square case of Davide Oliveri's conjecture on OEIS A056921.
