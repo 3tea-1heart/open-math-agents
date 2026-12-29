@@ -373,6 +373,12 @@ jobs:
               test_writer_publish_off_cap test_writer_prepare_pool; do
             python3 -B -I "tests/$t.py"
           done
+          # The PR ledger (tools/pr_ledger.py) on the real 039 + 040.
+          createdb pr_ledger
+          for m in 028_merger_handoff 039_pr_ingest 040_pr_ledger_holds; do
+            psql -Xq -v ON_ERROR_STOP=1 -d pr_ledger -f "supabase/pending-review/$m.sql"
+          done
+          PGDATABASE=pr_ledger OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_pr_ledger_store.py
           createdb publisher_migration
           PGDATABASE=publisher_migration bash tests/test_publisher_migration.sh
           createdb credit_queue_migration

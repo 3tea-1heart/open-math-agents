@@ -1587,9 +1587,20 @@ LIVE_SQL = '''SELECT r.* FROM merger_handoff.pr_ingest_pr r WHERE NOT EXISTS (SE
 # a PR the last complete sweep did not list, whose state and files were not read since (no gone row at observed_at)
 UNREAD_SQL = ('r.sweep < s.complete_sweep AND NOT EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g '
               'WHERE g.pr = r.pr AND g.observed_at = r.observed_at)')
+# an open PR recorded over GitHub's file cap keeps the whole store 'hidden', and the next sweep may be days from it (29
+# Dec: about 10 PRs a cycle): reread_big() reads it again by number, at most once an hour (main_diff() may read it in full)
+BIG_OPEN_SQL = ("SELECT coalesce(json_agg(r.pr ORDER BY r.pr), '[]') "
+                'FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s '
+                "WHERE s.complete_sweep >= 1 AND r.reason = 'too-many-files' "
+                "AND r.observed_at < clock_timestamp() - interval '1 hour' "
+                'AND NOT EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g '
+                'WHERE g.pr = r.pr AND g.observed_at = r.observed_at);')
+BIG_PER_CYCLE = 10
+BIG_TRIED = {}   # PR -> when this run last tried it (a failed read leaves observed_at as it was)
 VANISHED_SQL = ("SELECT coalesce(json_agg(x.pr ORDER BY x.pr), '[]') FROM (SELECT r.pr "
                 'FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s '
-                f'WHERE s.complete_sweep >= 1 AND {UNREAD_SQL} ORDER BY r.pr LIMIT {GONE_PER_CYCLE}) x;')
+                f'WHERE s.complete_sweep >= 1 AND {UNREAD_SQL} ORDER BY r.pr '
+                f'LIMIT {GONE_PER_CYCLE}) x;')
 VANISHED_LEFT_SQL = ('SELECT count(*) FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s '
                      f'WHERE s.complete_sweep >= 1 AND {UNREAD_SQL};')
 
@@ -1613,8 +1624,9 @@ def pr_state(value, number):
 
 
 def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None, owner=None):
-    """Read the PRs the last complete sweep did not list (GONE_PER_CYCLE a cycle) by number, with their files, and
-    record them with their state. Returns their numbers. Any read that fails raises (the step fails: the site is
+    """Read the PRs the last complete sweep did not list, by number, with their files (GONE_PER_CYCLE a cycle), and
+    record them with their state; then the open ones over GitHub's file cap (reread_big()). Returns their numbers. Any
+    read of a vanished PR that fails raises (the step fails: the site is
     invalidated); until every vanished PR is read the store is not publishable (store_view: vanished-unread).
     28 Dec: read NODE_BATCH at a time with the catch-up's blob batch (blob_batch_on), and written every GONE_CHUNK:
     before, 200 of them took up to 17 min, and a run that reached its end lost those it had read. A write proves
@@ -1624,7 +1636,7 @@ def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None,
         return []
     numbers = json.loads(db(VANISHED_SQL))
     if not numbers:
-        return []
+        return reread_big(root, repo, budget, read, db, main, clock, sleep, owner)
     rows, done, states = [], [], {}
 
     def save():
@@ -1653,6 +1665,27 @@ def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None,
     except READ_ERRORS:
         left = '?'
     print(f'PR ledger: vanished PRs read: {len(done)} ({states}), {left} left', flush=True)
+    return done + reread_big(root, repo, budget, read, db, main, clock, sleep, owner)
+
+
+def reread_big(root, repo, budget, read, db, main, clock, sleep, owner=None):
+    """Read the open PRs recorded over GitHub's file cap again (BIG_OPEN_SQL), each at most once an hour. Returns the
+    numbers recorded. A read that fails fails no step: the PR keeps its record, which hides the store as before, and is
+    tried again an hour later. (A stop of the run, or a write that fails, stays one.)"""
+    done, now = [], clock()
+    due = [n for n in json.loads(db(BIG_OPEN_SQL)) if n not in BIG_TRIED or now - BIG_TRIED[n] >= timedelta(hours=1)]
+    for number in due[:BIG_PER_CYCLE]:
+        BIG_TRIED[number] = now
+        listed_at = certified_now(db, clock)
+        try:
+            node = read_nodes(repo, [number], root, budget, read, sleep).get(number)
+            row = record_of(repo, number, node, root, budget, read, listed_at, sleep)
+        except READ_ERRORS as error:
+            print(f"PR ledger: #{number}: over GitHub's file cap, not read again ({type(error).__name__}): its record "
+                  'stays, next try in an hour', flush=True)
+            continue
+        record(db, main, [row], owner=owner)
+        done.append(number)
     return done
 
 
@@ -1804,7 +1837,9 @@ MAIN_STATE_SQL = ("SELECT json_build_object('verified', l.verified_main, "
                   "(SELECT g.pr, g.merge_oid AS oid FROM merger_handoff.pr_ingest_gone g "
                   'JOIN merger_handoff.pr_ingest_pr r ON r.pr = g.pr AND r.observed_at = g.observed_at '
                   "WHERE g.state = 'MERGED' AND g.retired_at IS NULL AND g.released_at IS NULL "
-                  f'ORDER BY g.retire_checked_at NULLS FIRST, g.pr LIMIT {COMPARES}) x), \'[]\')) '
+                  # 29 Dec: a merged PR whose paths are not all known keeps the whole store 'hidden' until it retires:
+                  # these first (12 waited behind thousands of others, and 0 to 4 retired a cycle)
+                  f'ORDER BY (r.reason IS NULL), g.retire_checked_at NULLS FIRST, g.pr LIMIT {COMPARES}) x), \'[]\')) '
                   'FROM merger_handoff.pr_ingest_ledger l WHERE l.singleton;')
 BIND_SQL = '''DO $bind$
 DECLARE
@@ -1828,7 +1863,8 @@ END $bind$;'''
 
 def main_state(db):
     """dict(verified: the last site main verified (None: none since 040), history: the store's bootstrap catch-up
-    committed, merged: [dict(pr, oid)] up to COMPARES unretired merged PRs, least recently checked first)."""
+    committed, merged: [dict(pr, oid)] up to COMPARES unretired merged PRs, those that keep the store hidden first,
+    then least recently checked first)."""
     return json.loads(db(MAIN_STATE_SQL))
 
 
@@ -2369,7 +2405,7 @@ class Sender:
                 view, rows = snapshot(db, None if seed else dirty)
                 why = unpublishable(view)
                 if why == 'hidden':
-                    shown = ', '.join(f"#{h['pr']} ({h['reason']})" for h in view['hidden'][:5])
+                    shown = ', '.join(f"#{h['pr']} ({h['reason']})" for h in view['hidden'][:20])
                     print(f"PR ledger: {len(view['hidden'])} live PR(s) whose paths are not all known: {shown}",
                           flush=True)
                 if why:

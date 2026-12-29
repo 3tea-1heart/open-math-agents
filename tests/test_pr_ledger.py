@@ -354,6 +354,8 @@ class FakeStore:
             return '[]'
         if query == ledger.VANISHED_LEFT_SQL:
             return '0'
+        if query == ledger.BIG_OPEN_SQL:
+            return '[]'
         if 'extract(epoch' in query:
             return '10'
         raise AssertionError(query[:80])
@@ -1365,6 +1367,46 @@ class VanishedReadsTest(unittest.TestCase):
         self.assertEqual(len(plain.calls), 12 + 80)         # 12 node reads and one read per merged PR
         self.assertLessEqual(len(batched.calls), 12 + 24)
         self.assertIn("vanished PRs read: 120 ({'MERGED': 80, 'CLOSED': 40}), 37 left", self.out)
+
+    def big(self, gh, at=T0):
+        """reread_big(): PRs 1 and 2 are open and over GitHub's file cap."""
+        store = FakeStore()
+        store.state.update(complete_sweep=1, through_at=z(T0))
+        self.writes = store.catchups
+
+        def db(query, **kwargs):
+            return '[1, 2]' if query == ledger.BIG_OPEN_SQL else store(query, **kwargs)
+        with redirect_stdout(io.StringIO()) as out:
+            try:
+                return ledger.read_vanished(self.root, 'o/r', ledger.LedgerBudget(), gh, db, 'a' * 40,
+                                            clock=lambda: at, sleep=no_sleep)
+            finally:
+                self.out = out.getvalue()
+
+    def test_an_open_pr_over_the_cap_that_cannot_be_read_fails_no_step_and_waits_an_hour(self):
+        gh = FakeGitHub()
+        for n in (1, 2):
+            gh.add(n, T0 - timedelta(hours=5), [(f'proofs/v{n}.lean', 'ADDED')])
+        tried, answer = [], [RuntimeError('HTTP 502')]
+        real = ledger.record_of
+
+        def record_of(repo, number, *args, **kwargs):
+            tried.append(number)
+            if number == 1 and answer:
+                raise answer[0]
+            return real(repo, number, *args, **kwargs)
+        with patch.dict(ledger.BIG_TRIED, clear=True), patch.object(ledger, 'record_of', record_of):
+            self.assertEqual(self.big(gh), [2])   # 1 failed: no error, nothing written about it, 2 is read
+            self.assertEqual([p['pr'] for p in self.recorded()], [2])
+            self.assertIn('#1: over GitHub', self.out)
+            self.assertEqual((self.big(gh, T0 + timedelta(minutes=59)), tried), ([], [1, 2]))
+            answer.clear()
+            self.assertEqual(self.big(gh, T0 + timedelta(hours=1)), [1, 2])
+            for stop in (ledger.Deadline('x'), ingest.Throttled('x'), ingest.OverBudget('x')):
+                ledger.BIG_TRIED.clear()
+                answer[:] = [stop]
+                with self.assertRaises(type(stop)):
+                    self.big(gh)
 
     def test_written_in_chunks_that_claim_nothing(self):
         self.vanished(self.world(), True)
