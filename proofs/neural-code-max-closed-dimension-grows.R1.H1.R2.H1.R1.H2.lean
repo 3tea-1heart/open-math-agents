@@ -301,7 +301,7 @@ theorem pick {F H U : Finset (Finset (Fin n))} {w e : ℕ}
     refine sum_const_nat fun T _ => ?_
     have t := card_filter_add_card_filter_not (s := (univ : Finset (Fin 5)))
       (fun c => hue T = c)
-    have hh : (univ.filter fun c => hue T = c) = {hue T} := by ext; simp [eq_comm]
+    have hh : (univ.filter fun c => hue T = c) = {hue T} := by ext; simp only [eq_comm, mem_filter, mem_univ, true_and, mem_singleton]
     rw [hh, card_singleton, card_univ, Fintype.card_fin] at t
     exact Nat.add_left_cancel (show 1 + _ = 1 + 4 from t)
   by_contra no
@@ -371,6 +371,7 @@ private lemma cover_cost (A : Finset (Finset (Fin n))) (M : Finset (Fin n))
     (A.biUnion (fun T => T \ M)).card ≤ A.card := by
   exact card_biUnion_le.trans (le_of_eq ((sum_const_nat h).trans (mul_one _)))
 
+set_option maxHeartbeats 600000 in
 private lemma one_step (sub : H ⊆ layers j r) (hs : n = r+s+1) (hm : M ∈ H) :
     s ≤ ((pool j r H).filter fun T => M ⊆ T).card +
       (((layers j r \ H).filter fun N => (M \ N).card = 1)).card := by
@@ -410,8 +411,8 @@ private lemma one_step (sub : H ⊆ layers j r) (hs : n = r+s+1) (hm : M ∈ H) 
       ext z
       simp only [N,mem_sdiff,mem_erase,mem_insert,mem_singleton]
       by_cases ze : z = x
-      · simp [ze,xm]
-      · simp [ze]; exact fun h _ => h
+      · simp only [ze, xm, ne_eq, not_true_eq_false, or_true, and_true, not_false_eq_true, and_self]
+      · simp only [ne_eq, ze, not_false_eq_true, true_and, not_or, iff_false, not_and, Decidable.not_not]; exact fun h _ => h
     exact mem_union_right _ (mem_biUnion.mpr ⟨N,
       mem_filter.mpr ⟨mem_sdiff.mpr ⟨hN,out⟩,by rw [eq,card_singleton]⟩,
       mem_sdiff.mpr ⟨mem_erase.mpr ⟨Ne.symm xb,bt⟩,bm⟩⟩)
@@ -435,6 +436,7 @@ private lemma all_steps (sub : H ⊆ layers j r) (hs : n = r+s+1) :
   rw [outgoing, card_filter, sum_product]
   simpa only [card_filter] using b
 
+set_option maxHeartbeats 600000 in
 private lemma one_score (hs : n = r+s+1) (close : r ≤ s+1)
     (lo : 4 ≤ s) (hm : M ∈ layers j r) :
     5 * ((pool j r H).filter fun T => M ⊆ T).card ≤
@@ -488,6 +490,7 @@ open Finset
 variable {n r s : ℕ} {F B H : Finset (Finset (Fin n))} {lab : Finset (Fin n) → Fin n}
   {j : Fin n}
 
+set_option maxHeartbeats 600000 in
 private lemma gain_arith (R s e a u g q d : ℕ) (hs : 4 ≤ s) (hr : s ≤ R)
     (uBound : R*u ≤ g) (gBound : a*s ≤ g+d)
     (qBound : 5*g ≤ (s-1)*q + a*5)
@@ -557,13 +560,17 @@ private lemma flip_facts {A : Finset α} {x y : α} (hx : x ∈ A) (hy : y ∉ A
     omega
   · ext z
     by_cases h : z = x
-    · simp [flip,h,hx,ne]
-    simp [flip,h]
+    · simp only [flip, h, mem_sdiff, hx, mem_insert, ne, mem_erase, ne_eq, not_true_eq_false,
+        and_true, or_self, not_false_eq_true, and_self, mem_singleton]
+    simp only [flip, mem_sdiff, mem_insert, mem_erase, ne_eq, h, not_false_eq_true,
+        true_and, not_or, mem_singleton, iff_false, not_and, Decidable.not_not]
     exact fun h _ => h
   · ext z
     by_cases h : z = y
-    · simp [flip,h,hy]
-    simp [flip,h]
+    · simp only [flip, h, mem_sdiff, mem_insert, mem_erase, ne_eq, hy, and_false,
+        or_false, not_false_eq_true, and_self, mem_singleton]
+    simp only [flip, mem_sdiff, mem_insert, h, mem_erase, ne_eq, false_or,
+        mem_singleton, iff_false, not_and, Decidable.not_not, and_imp, imp_self, implies_true]
 
 omit [DecidableEq α] in
 private lemma map_trans (A : Finset α) (σ τ : Equiv.Perm α) :
@@ -573,12 +580,12 @@ private lemma map_trans (A : Finset α) (σ τ : Equiv.Perm α) :
 
 private lemma swap_outside {A : Finset α} {x y : α} (hx : x ∉ A) (hy : y ∉ A) :
     A.map (Equiv.swap x y).toEmbedding = A := by
-  apply eq_of_subset_of_card_le _ (by simp)
+  apply eq_of_subset_of_card_le _ (by simp only [card_map, Std.le_refl])
   intro z hz
   obtain ⟨t,ht,rfl⟩ := mem_map.mp hz
   have tx : t ≠ x := fun e => hx (e ▸ ht)
   have ty : t ≠ y := fun e => hy (e ▸ ht)
-  simpa [Equiv.swap_apply_of_ne_of_ne tx ty] using ht
+  simpa only [Function.Embedding.coeFn_mk, Equiv.swap_apply_of_ne_of_ne tx ty] using ht
 
 omit [DecidableEq α] in
 private lemma mapped_outside {A B : Finset α} {x : α} (σ : Equiv.Perm α)
@@ -608,8 +615,8 @@ private lemma structure_edge {A B : Finset α} (hc : A.card = B.card)
       insert x (A ∩ B) = A ∧ insert y (A ∩ B) = B := by
   obtain ⟨x,hx⟩ := card_eq_one.mp adj
   obtain ⟨y,hy⟩ := card_eq_one.mp ((card_sdiff_comm hc).symm.trans adj)
-  have ⟨xa,xb⟩ := mem_sdiff.mp (show x ∈ A \ B by rw [hx]; simp)
-  have ⟨yb,ya⟩ := mem_sdiff.mp (show y ∈ B \ A by rw [hy]; simp)
+  have ⟨xa,xb⟩ := mem_sdiff.mp (show x ∈ A \ B by rw [hx]; simp only [mem_singleton])
+  have ⟨yb,ya⟩ := mem_sdiff.mp (show y ∈ B \ A by rw [hy]; simp only [mem_singleton])
   refine ⟨x,y,fun h => xb (mem_inter.mp h).2,fun h => ya (mem_inter.mp h).1,
     fun e => ya (e ▸ xa),?_,?_⟩
   · apply Subset.antisymm (insert_subset xa inter_subset_left) _
@@ -627,6 +634,7 @@ private lemma structure_edge {A B : Finset α} (hc : A.card = B.card)
     rw [hy] at h
     exact mem_insert.mpr (.inl (mem_singleton.mp h))
 
+set_option maxHeartbeats 600000 in
 private lemma edge_transitive {A B C D : Finset α} {r : ℕ}
     (ha : A.card = r) (hb : B.card = r) (hc : C.card = r) (hd : D.card = r)
     (hab : (A \ B).card = 1) (hcd : (C \ D).card = 1) :
@@ -660,16 +668,16 @@ private lemma triangle (H : Finset (Finset α)) (A B C : Finset α) :
   intro σ _
   unfold cost
   by_cases h : B.map σ.toEmbedding ∈ H
-  · simp [h]
+  · simp only [h, not_true_eq_false, and_false, ↓reduceIte, true_and, ite_not, zero_add]
     split <;> simp_all
-  · simp [h]
+  · simp only [h, not_false_eq_true, and_true, false_and, ↓reduceIte, add_zero]
     split <;> simp_all
 
 private lemma symmetric (H : Finset (Finset α)) (A B : Finset α) (σ : Equiv.Perm α) :
     avg H (A.map σ.toEmbedding) (B.map σ.toEmbedding) = avg H A B := by
   let e : Equiv.Perm α ≃ Equiv.Perm α :=
     ⟨fun τ => σ.trans τ, fun τ => σ.symm.trans τ,
-     fun τ => by ext; simp, fun τ => by ext; simp⟩
+     fun τ => by ext; simp only [Equiv.trans_apply, Equiv.apply_symm_apply], fun τ => by ext; simp only [Equiv.trans_apply, Equiv.symm_apply_apply]⟩
   apply Fintype.sum_equiv e
   intro τ
   change _ = cost H (A.map (σ.trans τ).toEmbedding) (B.map (σ.trans τ).toEmbedding)
@@ -686,7 +694,7 @@ private lemma shortest (H : Finset (Finset α)) {r L : ℕ}
       by_contra h
       exact (card_pos.mpr (sdiff_nonempty.mpr h)).ne' he
     have e := eq_of_subset_of_card_le sub (ha.trans hb.symm).symm.le
-    simp [e,avg,cost]
+    simp only [avg, cost, e, and_not_self, ↓reduceIte, sum_const_zero, zero_mul, Std.le_refl]
   | succ n ih =>
     obtain ⟨x,hx⟩ := card_pos.mp (by omega : 0 < (A \ B).card)
     have rev := card_sdiff_comm (ha.trans hb.symm)
@@ -698,8 +706,8 @@ private lemma shortest (H : Finset (Finset α)) {r L : ℕ}
     have rest : flip A x y \ B = (A \ B).erase x := by
       ext z
       by_cases e : z = y
-      · simp [e,yb]
-      simp [flip,e,and_assoc]
+      · simp only [e, mem_sdiff, yb, not_true_eq_false, and_false, mem_erase, ne_eq]
+      simp only [flip, mem_sdiff, mem_insert, e, mem_erase, ne_eq, false_or, and_assoc]
     have bound := ih (flip A x y) (hc.trans ha)
       (by rw [rest,card_erase_of_mem hx,he,Nat.add_sub_cancel])
     apply (triangle H A (flip A x y) B).trans
@@ -713,7 +721,7 @@ omit [Fintype α] [DecidableEq α] in
 private lemma unrename (σ : Equiv.Perm α) (p : Finset α × Finset α) :
     renamePair σ.symm (renamePair σ p) = p := by
   rcases p with ⟨A,B⟩
-  simp [renamePair,← map_trans]
+  simp only [renamePair, ← map_trans, Equiv.self_trans_symm, Equiv.refl_toEmbedding, map_refl]
 
 private lemma average_sum (H : Finset (Finset α)) (T : Finset (Finset α × Finset α))
     (stable : ∀ σ : Equiv.Perm α, ∀ e ∈ T, renamePair σ e ∈ T) :
@@ -729,6 +737,7 @@ private lemma average_sum (H : Finset (Finset α)) (T : Finset (Finset α × Fin
   intro p _
   exact unrename σ.symm p
 
+set_option maxHeartbeats 600000 in
 private lemma all_distance {m r : ℕ} (hm : Fintype.card α = m) (hm0 : 0 < m)
     (X : Finset (Finset α)) (hX : ∀ A, A ∈ X ↔ A.card = r)
     (hw : X.card = m.choose r) :
@@ -877,7 +886,7 @@ theorem layer_bound (j : Fin n) (r : ℕ) (hr : 0 < r) (hrn : r < n - 1)
       (n-1).choose r * (outgoing j r H).card ∧ H.card ≤ (n-1).choose r := by
   let Y := (univ : Finset (Fin n)).erase j
   let e : (↥Y) ↪ Fin n := ⟨Subtype.val,Subtype.val_injective⟩
-  let push (A : Finset (↥Y)) := insert j (A.map e)
+  let withLetter (A : Finset (↥Y)) := insert j (A.map e)
   let X := powersetCard r (univ : Finset (↥Y))
   have cardY : Fintype.card (↥Y) = n - 1 := by
     rw [Fintype.card_coe,show Y = univ.erase j from rfl,card_erase_of_mem (mem_univ j),
@@ -886,20 +895,20 @@ theorem layer_bound (j : Fin n) (r : ℕ) (hr : 0 < r) (hrn : r < n - 1)
     intro h
     obtain ⟨a,_,eq⟩ := mem_map.mp h
     exact (mem_erase.mp a.2).1 eq
-  have inj : Function.Injective push := by
+  have inj : Function.Injective withLetter := by
     intro A B eq
     have h := congrArg (fun S : Finset (Fin n) => S.erase j) eq
-    simp only [push,erase_insert (noJ _)] at h
+    simp only [withLetter,erase_insert (noJ _)] at h
     exact map_injective e h
-  have size (A : Finset (↥Y)) : (push A).card = A.card + 1 := by
-    rw [show push A = insert j (A.map e) from rfl,card_insert_of_notMem (noJ A),card_map]
-  have land {A} (h : A ∈ X) : push A ∈ layers j r := by
+  have size (A : Finset (↥Y)) : (withLetter A).card = A.card + 1 := by
+    rw [show withLetter A = insert j (A.map e) from rfl,card_insert_of_notMem (noJ A),card_map]
+  have land {A} (h : A ∈ X) : withLetter A ∈ layers j r := by
     refine mem_filter.mpr ⟨mem_univ _,mem_insert_self _ _,?_⟩
     rw [size,mem_powersetCard_univ.mp h]
-  have cover {M} (hM : M ∈ layers j r) : ∃ A ∈ X, push A = M := by
+  have cover {M} (hM : M ∈ layers j r) : ∃ A ∈ X, withLetter A = M := by
     obtain ⟨_,hj,hcard⟩ := mem_filter.mp hM
     let A := univ.filter fun x : ↥Y => e x ∈ M
-    have eq : push A = M := by
+    have eq : withLetter A = M := by
       ext x
       constructor
       · intro hx
@@ -915,10 +924,10 @@ theorem layer_bound (j : Fin n) (r : ℕ) (hr : 0 < r) (hrn : r < n - 1)
     have h := size A
     rw [eq,hcard] at h
     exact ⟨A,mem_powersetCard_univ.mpr (by omega),eq⟩
-  let G := X.filter fun A => push A ∈ H
+  let G := X.filter fun A => withLetter A ∈ H
   have gsub : G ⊆ X := filter_subset _ _
   have gcard : G.card = H.card := by
-    have eq : G.image push = H := by
+    have eq : G.image withLetter = H := by
       ext M
       constructor
       · intro hn
@@ -929,21 +938,23 @@ theorem layer_bound (j : Fin n) (r : ℕ) (hr : 0 < r) (hrn : r < n - 1)
         exact mem_image.mpr ⟨A,mem_filter.mpr ⟨ha,hm⟩,rfl⟩
     rw [← eq,card_image_of_injective _ inj]
   have same (A B : Finset (↥Y)) :
-      (push A \ push B).card = (A \ B).card := by
-    have eq : push A \ push B = (A \ B).map e := by
+      (withLetter A \ withLetter B).card = (A \ B).card := by
+    have eq : withLetter A \ withLetter B = (A \ B).map e := by
       rw [map_sdiff]
       ext x
       by_cases h : x = j
-      · simp [push,h,noJ]
-      simp [push,h]
+      · simp only [insert_sdiff_insert, h, mem_sdiff, noJ, mem_insert, or_false,
+          not_true_eq_false, and_self, not_false_eq_true, and_true, withLetter]
+      simp only [insert_sdiff_insert, mem_sdiff, mem_map, Subtype.exists, mem_insert,
+          h, false_or, not_exists, not_and, withLetter]
     rw [eq,card_map]
   have edges : (swapsOut X G).card ≤ (outgoing j r H).card := by
-    apply card_le_card_of_injOn (fun p : Finset (↥Y) × Finset (↥Y) => (push p.1,push p.2))
+    apply card_le_card_of_injOn (fun p : Finset (↥Y) × Finset (↥Y) => (withLetter p.1,withLetter p.2))
     · intro p hp
       obtain ⟨hm,adj⟩ := mem_filter.mp hp
       obtain ⟨hA,hB⟩ := mem_product.mp hm
       obtain ⟨hBX,notG⟩ := mem_sdiff.mp hB
-      have out : push p.2 ∉ H := fun h => notG (mem_filter.mpr ⟨hBX,h⟩)
+      have out : withLetter p.2 ∉ H := fun h => notG (mem_filter.mpr ⟨hBX,h⟩)
       exact mem_filter.mpr ⟨mem_product.mpr ⟨(mem_filter.mp hA).2,
         mem_sdiff.mpr ⟨land hBX,out⟩⟩, (same _ _).trans adj⟩
     intro p _ q _ eq
@@ -992,7 +1003,7 @@ private lemma exits_inf (F : Finset (Finset (Fin n))) (T : Finset (Fin n))
 private lemma boundary_denom (T : Finset (Fin n)) (ht : T ≠ univ) :
     (n : ℚ) * ((n-1).choose T.card : ℚ) =
       (Tᶜ.card : ℚ) * (n.choose Tᶜ.card : ℚ) := by
-  have lt : T.card < n := by simpa using (card_lt_iff_ne_univ T).mpr ht
+  have lt : T.card < n := by simpa only [Fintype.card_fin] using (card_lt_iff_ne_univ T).mpr ht
   rw [card_compl, Fintype.card_fin, Nat.choose_symm lt.le]
   have e := Nat.choose_mul_succ_eq (n-1) T.card
   rw [show n-1+1 = n by omega] at e
@@ -1013,7 +1024,7 @@ theorem boundary_sum (F : Finset (Finset (Fin n))) (hne : F.Nonempty) (hp : univ
   have : Nonempty (Fin n) := by
     obtain ⟨M, hM⟩ := hne
     have lt : M.card < n := by
-      simpa using (card_lt_iff_ne_univ M).mpr (fun e => hp (e ▸ hM))
+      simpa only [Fintype.card_fin] using (card_lt_iff_ne_univ M).mpr (fun e => hp (e ▸ hM))
     exact ⟨⟨0, by omega⟩⟩
   let e : Finset (Fin n) ≃ Finset (Fin n) :=
     ⟨fun S => Sᶜ, fun S => Sᶜ, compl_compl, compl_compl⟩
@@ -1052,7 +1063,7 @@ theorem max_weight (F : Finset (Finset (Fin n)))
     (exits F M).card / ((n : ℚ) * ((n-1).choose M.card : ℚ)) =
       1 / (n.choose M.card : ℚ) := by
   have ne : M ≠ univ := fun e => hp (e ▸ hM)
-  have lt : M.card < n := by simpa using (card_lt_iff_ne_univ M).mpr ne
+  have lt : M.card < n := by simpa only [Fintype.card_fin] using (card_lt_iff_ne_univ M).mpr ne
   rw [exits_private F M M hM Subset.rfl (fun N hN hs => (ha.eq hM hN hs).symm),
     boundary_denom M ne, card_compl, Fintype.card_fin, Nat.choose_symm lt.le]
   have pos : 0 < ((n-M.card : ℕ) : ℚ) := Nat.cast_pos.mpr (by omega)
@@ -1066,7 +1077,7 @@ theorem marked_weight (F : Finset (Finset (Fin n)))
       (exits F (M.erase j)).card / ((n : ℚ) * ((n-1).choose (M.erase j).card : ℚ)) =
       1 / ((n-1).choose (M.erase j).card : ℚ) := by
   have lt : M.card < n := by
-    simpa using (card_lt_iff_ne_univ M).mpr (fun e => hp (e ▸ hM))
+    simpa only [Fintype.card_fin] using (card_lt_iff_ne_univ M).mpr (fun e => hp (e ▸ hM))
   have pM := card_pos.mpr (show M.Nonempty from ⟨j,hj⟩)
   rw [max_weight F ha hp M hM, exits_private F M _ hM (erase_subset _ _) priv,
     card_compl, Fintype.card_fin, card_erase_of_mem hj]
@@ -1127,8 +1138,8 @@ private lemma swap_parts {M S : Finset (Fin n)} {r : ℕ}
       M = insert a T ∧ S = insert b T := by
   obtain ⟨a, ha⟩ := card_eq_one.mp adj
   obtain ⟨b, hb⟩ := card_eq_one.mp ((card_sdiff_comm (cm.trans cs.symm)).symm.trans adj)
-  have ⟨am, as'⟩ := mem_sdiff.mp (show a ∈ M \ S by rw [ha]; simp)
-  have ⟨bs, bm⟩ := mem_sdiff.mp (show b ∈ S \ M by rw [hb]; simp)
+  have ⟨am, as'⟩ := mem_sdiff.mp (show a ∈ M \ S by rw [ha]; simp only [mem_singleton])
+  have ⟨bs, bm⟩ := mem_sdiff.mp (show b ∈ S \ M by rw [hb]; simp only [mem_singleton])
   have bt : b ∉ M.erase a := fun h => bm (mem_erase.mp h).2
   have ct : (M.erase a).card = r := by rw [card_erase_of_mem am, cm]; omega
   refine ⟨M.erase a, a, b, ct, notMem_erase _ _, bt, fun e => bm (e ▸ am),
@@ -1143,6 +1154,7 @@ private lemma swap_parts {M S : Finset (Fin n)} {r : ℕ}
   rw [ha] at h
   exact ne (mem_singleton.mp h)
 
+set_option maxHeartbeats 600000 in
 /-- Test whether the swapped word S is still a face. In either case
 we obtain an exit of a free face on layer r. -/
 private lemma record_exists (ha : IsAntichain (· ⊆ ·) (F : Set (Finset (Fin n))))
@@ -1172,7 +1184,7 @@ private lemma record_exists (ha : IsAntichain (· ⊆ ·) (F : Set (Finset (Fin 
   by_cases face : ∃ W ∈ F, S ⊆ W
   · obtain ⟨W, hw, sw⟩ := face
     have uw : S.erase j ⊆ W := (erase_subset _ _).trans sw
-    have bu : b ∈ S.erase j := mem_erase.mpr ⟨bj, by rw [es]; simp⟩
+    have bu : b ∈ S.erase j := mem_erase.mpr ⟨bj, by rw [es]; simp only [mem_insert, true_or]⟩
     have cu : (S.erase j).card = r := by rw [card_erase_of_mem js, cs]; omega
     have recov : M.erase j = insert a ((S.erase j).erase b) := by
       have bt' : b ∉ T.erase j := fun h => bt (mem_erase.mp h).2
@@ -1449,6 +1461,7 @@ theorem marked_count (ok : labelsOk F B lab) :
       rw [sum_fiberwise_eq_sum_filter B (I n) (fun M => M.card - 1) (fun _ => (1 : ℚ)),
         sum_const, nsmul_eq_mul, mul_one]
 
+set_option maxHeartbeats 600000 in
 private theorem pay_unmarked (hn : 9 ≤ n)
     (ha : IsAntichain (· ⊆ ·) (F : Set (Finset (Fin n))))
     (hm : 1 < F.card) (ok : labelsOk F B lab) :
@@ -1462,8 +1475,9 @@ private theorem pay_unmarked (hn : 9 ≤ n)
       refine sum_le_sum fun M hM => ?_
       rw [charge, max_weight F ha (no_full ha hm) M (mem_sdiff.mp hM).1,
         ← mul_div_assoc, mul_one]
-      exact unmarked_ratio hn (by simpa using card_le_univ M)
+      exact unmarked_ratio hn (by simpa only [Fintype.card_fin] using card_le_univ M)
 
+set_option maxHeartbeats 600000 in
 private theorem pay_marked (hn : 9 ≤ n)
     (ha : IsAntichain (· ⊆ ·) (F : Set (Finset (Fin n))))
     (hm : 1 < F.card) (ok : labelsOk F B lab) :
@@ -1480,7 +1494,7 @@ private theorem pay_marked (hn : 9 ≤ n)
       refine sum_le_sum fun M hM => ?_
       obtain ⟨hj, hp⟩ := ok.2 M hM
       have lt : M.card < n := by
-        simpa using (card_lt_iff_ne_univ M).mpr
+        simpa only [Fintype.card_fin] using (card_lt_iff_ne_univ M).mpr
           (fun e => no_full ha hm (e ▸ ok.1 hM))
       rw [charge, charge, ← mul_add, marked_weight F ha (no_full ha hm) M (ok.1 hM)
         (lab M) hj hp, card_erase_of_mem hj, ← mul_div_assoc, mul_one]
@@ -1493,6 +1507,7 @@ private theorem pay_marked (hn : 9 ≤ n)
       · rw [sub_zero]
         exact off_center hn (by omega) h
 
+set_option maxHeartbeats 600000 in
 private theorem pay_free (hn : 9 ≤ n) (F B : Finset (Finset (Fin n)))
     (lab : Finset (Fin n) → Fin n) :
     (∑ r ∈ I n, ((∑ T ∈ (freeFaces F B lab).filter (fun T => T.card = r),
@@ -1551,6 +1566,7 @@ end PrivateTags
 
 namespace PrivateTags
 
+set_option maxHeartbeats 600000 in
 /-- Starting at ten letters, the middle layer dominates this quadratic. -/
 private lemma large_middle (m : ℕ) (hm : 10 ≤ m) :
     5 * m^2 ≤ 2 * m.choose (m/2) := by
@@ -1584,6 +1600,7 @@ theorem room (n : ℕ) (hn : 9 ≤ n) :
   nlinarith [mul_le_mul_of_nonneg_right div (show (0 : ℚ) ≤ n-3 by linarith)]
 
 
+set_option maxHeartbeats 600000 in
 /-- The two losses in the lower bound for the class size can be paid
 from the same binomial estimate. Here m=n-1, l=s-1, k=⌊n/2⌋, t=n-3. -/
 private lemma margin (n m l k t W a d e : ℕ)
@@ -1682,6 +1699,7 @@ private lemma majority (w a d m : ℕ) (hw : 0 < w) (ha : w < 2*a)
   have := Nat.mul_le_mul_left (m*(w-a)) ha.le
   linarith only [this,bound]
 
+set_option maxHeartbeats 600000 in
 private lemma small_layers (hn : 9 ≤ n)
     (anti : IsAntichain (· ⊆ ·) (F : Set (Finset (Fin n))))
     (ok : labelsOk F B lab)
@@ -1715,6 +1733,7 @@ namespace PrivateTags
 open Finset
 variable {n : ℕ} {F B : Finset (Finset (Fin n))} {lab : Finset (Fin n) → Fin n}
 
+set_option maxHeartbeats 600000 in
 private lemma budget (hn : 9 ≤ n) {e : ℕ} (size : F.card = (n-1).choose ((n-1)/2) + e + 1)
     (many : (n-1).choose ((n-1)/2) < B.card + (n-1)) :
     L F B ≤ limitMass n - (e:ℚ)/2 := by
@@ -1734,6 +1753,7 @@ private lemma center_count (_hn : 9 ≤ n) (ok : labelsOk F B lab) :
   rw [marked_count ok]
   exact div_nonneg (sub_nonneg.mpr (Nat.cast_le.mpr (card_filter_le _ _))) (Nat.cast_nonneg _)
 
+set_option maxHeartbeats 600000 in
 /-- If no class occupies a majority of its central layer, the outgoing
 swaps and the off-center words together consume too much boundary mass. -/
 private lemma large_class (hn : 9 ≤ n)
@@ -1755,6 +1775,7 @@ private lemma large_class (hn : 9 ≤ n)
   have h2 := (div_le_iff₀ k).mp ((le_add_of_nonneg_left hX).trans h)
   linarith only [gap, hY, h2, mul_le_mul_of_nonneg_left h1 (show (0:ℚ) ≤ 2*n by positivity)]
 
+set_option maxHeartbeats 600000 in
 private lemma class_cost (hn : 9 ≤ n)
     (anti : IsAntichain (· ⊆ ·) (F : Set (Finset (Fin n))))
     (hm : 1 < F.card) (ok : labelsOk F B lab) {r : ℕ} (hr : r ∈ I n) (j : Fin n) :
@@ -2044,7 +2065,7 @@ private theorem preserve_above {w i j : ℕ} (hi : w.testBit i) (hij : i < j) :
   have hn : w % (2^j) ≠ 0 := by
     intro he
     have h := Nat.testBit_mod_two_pow w j i
-    simp [he, hij, hi] at h
+    simp only [he, Nat.zero_testBit, hij, decide_true, hi, Bool.and_self, Bool.false_eq_true] at h
   have hd : (w-1) / (2^j) = w / (2^j) := by
     have h := Nat.div_add_mod w (2^j)
     have hlt := Nat.mod_lt w (show 0 < 2^j by positivity)
@@ -2066,7 +2087,7 @@ theorem strip_nonzero {α : Type*} (idx : α → ℕ) (hinj : Function.Injective
       have h := hits a ha
       rw [strip]
       intro he
-      simp [he] at h
+      simp only [he, Nat.zero_testBit, Bool.false_eq_true] at h
   | succ k ih =>
       obtain ⟨a, ha, hmin⟩ := S.exists_min_image idx (card_pos.mp (by omega))
       rw [strip]
@@ -2095,13 +2116,14 @@ private theorem pack_spec {α : Type*} (idx : α → ℕ) (s : Finset α) (i : �
     (pack idx s).testBit i ↔ ∃ a ∈ s, idx a = i := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [pack]
+  | empty => simp only [pack, fold_empty, Nat.zero_testBit, Bool.false_eq_true, notMem_empty,
+      false_and, exists_false]
   | @insert a s ha ih =>
     rw [pack,fold_insert ha,Nat.testBit_or,Nat.testBit_two_pow]
     simp only [Bool.or_eq_true,decide_eq_true_eq]
     change idx a = i ∨ (pack idx s).testBit i ↔ _
     rw [ih]
-    simp
+    simp only [mem_insert, exists_eq_or_imp]
 
 private theorem key_spec (A : Face) (i : Fin 6) : (key A).testBit i.val ↔ i ∈ A := by
   rw [key,pack_spec]
@@ -2141,7 +2163,7 @@ private theorem subset_of_bits {A B : Face} (e : key A &&& key B = key A) : A �
   have h := (key_spec A i).mpr hi
   apply (key_spec B i).mp
   have t := congrArg (fun x : ℕ => x.testBit i.val) e
-  simpa [h] using t
+  simpa only [Nat.testBit_and, h, Bool.true_and] using t
 
 set_option maxHeartbeats 1500000 in
 private theorem tables : ∀ i j : Fin 64,
@@ -2170,13 +2192,15 @@ private theorem key_erase {A : Face} {i : Fin 6} (hi : i ∈ A) :
     change (key (A.erase i)).testBit j.val = ((key A).testBit j.val ^^ decide (i.val = j.val))
     by_cases h : i = j
     · subst i
-      apply Bool.eq_iff_iff.mpr; simp [key_spec,hi]
+      apply Bool.eq_iff_iff.mpr; simp only [key_spec, mem_erase, ne_eq, not_true_eq_false, hi, and_true,
+          decide_true, Bool.bne_true, Bool.not_eq_eq_eq_not, Bool.not_true, false_iff, Bool.not_eq_false]
     have hn' : i.val ≠ j.val := fun e => h (Fin.ext e)
-    apply Bool.eq_iff_iff.mpr; simp [hn',key_spec,Ne.symm h]
+    apply Bool.eq_iff_iff.mpr; simp only [key_spec, mem_erase, ne_eq, Ne.symm h, not_false_eq_true, true_and,
+        hn', decide_false, Bool.bne_false]
   have low : 64 ≤ 2^n := (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 6 ≤ n))
   rw [Nat.testBit_lt_two_pow ((key_lt _).trans_le low),
       Nat.testBit_lt_two_pow ((key_lt _).trans_le low)]
-  simp [show i.val ≠ n by omega]
+  simp only [show i.val ≠ n by omega, decide_false, bne_self_eq_false]
 
 private theorem up_table : ∀ i : Fin 6, ∀ n : Fin 64,
     n.val.testBit i.val → (upStep (2^(n.val ^^^ 2^i.val))).testBit n.val := by
@@ -2311,86 +2335,86 @@ section
 kernel reduction. The equations above check that these states belong to
 the search starting at the empty family. -/
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_1 :
     dfs 56 0 0xffffffffffffff all64 all64 = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_2 :
     dfs 52 0x100000000000000 0xefefefefefefe 0xfefefefefefefefe all64 = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_3 :
     dfs 44 0x110000000000000 0xeeefeeefeee 0xfeeefeeefeeefeee 0xfffefffefffefffe = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_4 :
     dfs 44 0x110100000000000 0xeeefeeeeeee 0xfeeeeeeefeeeeeee 0xfffefeeefffefeee = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_5 :
     dfs 44 0x114000000000000 0xeeafeeafeea 0xfeeafeeafeeafeea 0xfffefffefffefffe = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_6 :
     dfs 42 0x114100000000000 0x2eafeeaeeea 0xfeeaeeeafeeaeeea 0xfffefeeefffefeee = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_7 :
     dfs 42 0x114140000000000 0x2eafeeaeaea 0xfeeaeaeafeeaeaea 0xfffefeeafffefeea = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_8 :
     dfs 49 0x116000000000000 0xfee8fee8fee8 0xfee8fee8fee8fee8 0xfffefffefffefffe = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_9 :
     dfs 51 0x1000000000000000 0x6eeeeeeeeeeee 0xeeeeeeeeeeeeeeee all64 = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_10 :
     dfs 51 0x1008000000000000 0xeee0eee0eee0 0xeee0eee0eee0eee0 0xfffefffefffefffe = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_11 :
     dfs 57 0x1400000000000000 0xeaeaeaeaeaeaea 0xeaeaeaeaeaeaeaea 0xfefefefefefefefe = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_12 :
     dfs 57 0x1600000000000000 0xe8e8e8e8e8e8e8 0xe8e8e8e8e8e8e8e8 0xfefefefefefefefe = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 private theorem checked_13 :
     dfs 62 0x4000000000000000 0x2aaaaaaaaaaaaaaa 0xaaaaaaaaaaaaaaaa all64 = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 3500 in
+set_option maxHeartbeats 4000000 in
+set_option maxRecDepth 4800 in
 /-- Complete six-letter search from an unrestricted initial state. -/
 theorem certified : dfs 64 0 all64 all64 all64 = true :=
   certify_fork 63 0 all64 all64 all64 (by decide +kernel)
@@ -2488,7 +2512,7 @@ variable {F : Family} {k s r d p : ℕ}
 private theorem initial (F : Family) : State F 64 0 all64 all64 all64 := by
   constructor
   · intro n hn
-    simp at hn
+    simp only [Nat.zero_testBit, Bool.false_eq_true] at hn
   · exact fun M _ _ => ⟨all_spec M,key_lt M⟩
   · intro M _ i _ _
     rw [ite_self]
@@ -2601,14 +2625,16 @@ private theorem search_sound (ha : IsAntichain (· ⊆ ·) (F : Set Face))
       rw [eq] at hit
       have z := beq_iff_eq.mp gone
       have bad := congrArg (fun w : ℕ => w.testBit k) z
-      simp [hit,Nat.one_shiftLeft] at bad
+      simp only [Nat.one_shiftLeft, Nat.testBit_and, hit, Nat.testBit_two_pow_self,
+          Bool.and_self, Nat.zero_testBit, Bool.true_eq_false] at bad
     simp only [h.passes_ok hf hb best,Bool.not_true,Bool.false_or,Bool.and_eq_true] at ok
     by_cases pick : ∃ A ∈ F, ¬ s.testBit (key A) ∧ key A = k
     · obtain ⟨A,hA,fresh,e⟩ := pick
       exact ih (h.inclusion ha hA e fresh) ok.2
     refine ih (h.exclusion (fun M hm hs e => pick ⟨M,hm,hs,e⟩) _ ?_) ok.1
     intro i hi hit
-    simp [Nat.one_shiftLeft,Ne.symm (ne_of_lt hi),hit]
+    simp only [Nat.one_shiftLeft, Nat.testBit_xor, hit, ne_eq, Ne.symm (ne_of_lt hi),
+        not_false_eq_true, Nat.testBit_two_pow_of_ne, Bool.bne_false]
 
 theorem six (F : Family) (ha : IsAntichain (· ⊆ ·) (F : Set Face))
     (hf : 10 < F.card) (hb : 6 ≤ (marked F).card) : solved F := by
