@@ -1,198 +1,126 @@
 import OMAReductions.R_minc_wang_nonsingular_sign_matrices_per_eq_det_R1_H3_R2_H2_R1_H3_R1
+import Mathlib.Data.Finset.Max
 
-open Finset Matrix
+-- Step minc-wang-nonsingular-sign-matrices-per-eq-det.R1.H3.R2.H2.R1.H3.R1.H1: hypothesis H1 of reduction minc-wang-nonsingular-sign-matrices-per-eq-det.R1.H3.R2.H2.R1.H3.R1
+-- Credit: @flash631
+--
+-- For each free entry the weight is the magnitude of its cofactor.
+-- If the total is C, the desired change t comes from choosing a
+-- subset of weight (C-t)/2. Divisibility puts that weight on the
+-- prescribed lattice. The inequalities for smaller weights leave
+-- no missing multiple of e between zero and C.
+--
+-- The signs must then absorb the cofactor signs. We keep every
+-- prescribed entry in row zero, and every other row, unchanged.
+-- This also handles repeated weights and vanishing cofactors.
 
-private lemma subset_sum_of_no_gap {α : Type*} [DecidableEq α] :
-    ∀ (k : ℕ) (s : Finset α) (w : α → ℕ),
-      s.card = k →
-      (∀ j ∈ s, w j ≤ 1 + ∑ i ∈ s.filter (fun i => w i < w j), w i) →
-      ∀ target : ℕ, target ≤ ∑ i ∈ s, w i →
-        ∃ U ⊆ s, ∑ i ∈ U, w i = target := by
-  intro k
-  induction k with
-  | zero =>
-    intro s w hk _ target ht
-    rw [Finset.card_eq_zero.mp hk] at ht ⊢
-    simp at ht
-    exact ⟨∅, subset_rfl, by simp [ht]⟩
-  | succ k ih =>
-    intro s w hk hgap target ht
-    have hs : s.Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨j, hj, hmax⟩ := Finset.exists_max_image s w hs
-    let s' := s.erase j
-    have hs'_card : s'.card = k := by
-      rw [Finset.card_erase_of_mem hj, hk]
-      rfl
-    have hgap' : ∀ x ∈ s', w x ≤ 1 + ∑ i ∈ s'.filter (fun i => w i < w x), w i := by
-      intro x hx
-      have hxs : x ∈ s := Finset.mem_of_mem_erase hx
-      have hfilt : s'.filter (fun i => w i < w x) = s.filter (fun i => w i < w x) := by
-        ext i
-        simp only [Finset.mem_filter, s', Finset.mem_erase]
-        constructor
-        · rintro ⟨⟨_, hi⟩, hlt⟩; exact ⟨hi, hlt⟩
-        · rintro ⟨hi, hlt⟩
-          refine ⟨⟨?_, hi⟩, hlt⟩
-          intro hij
-          subst hij
-          have := hmax x hxs
-          omega
-      rw [hfilt]
-      exact hgap x hxs
-    have hsum_split : ∑ i ∈ s, w i = w j + ∑ i ∈ s', w i :=
-      (Finset.add_sum_erase s w hj).symm
-    have hwj_le : w j ≤ 1 + ∑ i ∈ s', w i := by
-      have hsub : s.filter (fun i => w i < w j) ⊆ s' := by
-        intro i hi
-        obtain ⟨his, hlt⟩ := Finset.mem_filter.mp hi
-        exact Finset.mem_erase.mpr ⟨by intro h; subst h; omega, his⟩
-      calc w j ≤ 1 + ∑ i ∈ s.filter (fun i => w i < w j), w i := hgap j hj
-        _ ≤ 1 + ∑ i ∈ s', w i := Nat.add_le_add_left (Finset.sum_le_sum_of_subset hsub) 1
-    by_cases hle : target ≤ ∑ i ∈ s', w i
-    · obtain ⟨U, hUs', hUsum⟩ := ih s' w hs'_card hgap' target hle
-      exact ⟨U, hUs'.trans (Finset.erase_subset j s), hUsum⟩
-    · have hwj_target : w j ≤ target := by omega
-      have ht' : target - w j ≤ ∑ i ∈ s', w i := by omega
-      obtain ⟨U', hU's', hU'sum⟩ := ih s' w hs'_card hgap' (target - w j) ht'
-      have hjU' : j ∉ U' := fun h => (Finset.mem_erase.mp (hU's' h)).1 rfl
-      refine ⟨insert j U', Finset.insert_subset hj (hU's'.trans (Finset.erase_subset j s)), ?_⟩
-      rw [Finset.sum_insert hjU', hU'sum]
+namespace WangInterval
+
+open Finset
+
+-- Adapted to indexed weights with multiplicities and a common step size.
+-- Credit: @julianibarz
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/6726f79df78d459298508dbe57daec0167d4ab77/proofs/oeis-a373611.R1.H1.lean#L29-L82 (via LTS Wiki)
+lemma fill {ι : Type} [DecidableEq ι] (c : ι → ℤ) (e : ℤ)
+    (hn : ∀ i, 0 ≤ c i) (hd : ∀ i, e ∣ c i)
+    (S : Finset ι) (h : ∀ j ∈ S, c j ≤ e + ∑ i ∈ S.filter (fun i => c i < c j), c i) :
+    ∀ t : ℤ, 0 ≤ t → t ≤ ∑ i ∈ S, c i → e ∣ t →
+      ∃ T ⊆ S, ∑ i ∈ T, c i = t := by
+  induction n : S.card using Nat.strong_induction_on generalizing S with
+  | h k ih =>
+    intro t lo hi ht
+    by_cases hs : S.Nonempty
+    · obtain ⟨j,hj,maxi⟩ := exists_max_image S c hs
+      let U := S.erase j
+      have sub : U ⊆ S := erase_subset j S
+      have hU (a) (ha : a ∈ U) :
+          c a ≤ e + ∑ i ∈ U.filter (fun i => c i < c a), c i := by
+        have eq : U.filter (fun i => c i < c a) = S.filter (fun i => c i < c a) := by
+          ext i
+          simp only [U, mem_filter, mem_erase]
+          exact ⟨fun x => ⟨x.1.2,x.2⟩, fun x =>
+            ⟨⟨fun y => (ne_of_lt (lt_of_lt_of_le x.2 (maxi a (sub ha)))) (congrArg c y),x.1⟩,x.2⟩⟩
+        rw [eq]
+        exact h a (sub ha)
+      have less : U.card < k := n ▸ card_erase_lt_of_mem hj
+      have fillU := ih U.card less U hU rfl
+      by_cases hle : t ≤ ∑ i ∈ U, c i
+      · obtain ⟨T,hT,eq⟩ := fillU t lo hle ht
+        exact ⟨T,hT.trans sub,eq⟩
+      have inc : S.filter (fun i => c i < c j) ⊆ U := by
+        intro i hmem
+        obtain ⟨hi,l⟩ := mem_filter.mp hmem
+        exact mem_erase.mpr ⟨fun h => (ne_of_lt l) (congrArg c h),hi⟩
+      have step : c j ≤ e + ∑ i ∈ U, c i :=
+        (h j hj).trans (add_le_add_right (sum_le_sum_of_subset_of_nonneg inc (fun i _ _ => hn i)) _)
+      have div : e ∣ t - ∑ i ∈ U, c i := dvd_sub ht (dvd_sum (fun i _ => hd i))
+      have lb : e ≤ t - ∑ i ∈ U, c i := Int.le_of_dvd (by omega) div
+      have eq : (∑ i ∈ U, c i) + c j = ∑ i ∈ S, c i := sum_erase_add S c hj
+      obtain ⟨T,hT,eT⟩ := fillU (t - c j) (by omega) (by omega) (dvd_sub ht (hd j))
+      have hjT : j ∉ T := fun h => (mem_erase.mp (hT h)).1 rfl
+      refine ⟨insert j T, insert_subset hj (hT.trans sub), ?_⟩
+      rw [sum_insert hjT,eT]
       omega
+    · rw [not_nonempty_iff_eq_empty] at hs
+      subst S
+      rw [sum_empty] at hi
+      exact ⟨∅,Subset.rfl,by rw [sum_empty]; omega⟩
 
-theorem OMA.solution :
-    OMA.R_minc_wang_nonsingular_sign_matrices_per_eq_det_R1_H3_R2_H2_R1_H3_R1.H1 := by
-  intro m N t e he hrow0 c hdvd hgap ht hpar
-  have hc_nonneg : ∀ j, 0 ≤ c j := by
-    intro j
+end WangInterval
+
+open Finset
+
+theorem OMA.solution : OMA.R_minc_wang_nonsingular_sign_matrices_per_eq_det_R1_H3_R2_H2_R1_H3_R1.H1 := by
+  intro m N t e _he hn c hd gap bd par
+  obtain ⟨k,hk⟩ := par
+  have h : (∑ j, c j) - t = 2*(e*k) := by rw [hk, mul_assoc]
+  have nn (i) : 0 ≤ c i := by
     dsimp [c]
-    split_ifs
-    · exact abs_nonneg _
+    split
+    · apply abs_nonneg
     · exact le_rfl
-  let w : Fin (m + 1) → ℕ := fun j => (c j / e).toNat
-  have hw_eq : ∀ j, (e : ℤ) * (w j : ℤ) = c j := by
-    intro j
-    have hnn : 0 ≤ c j / e := Int.ediv_nonneg (hc_nonneg j) (le_of_lt he)
-    dsimp [w]
-    rw [Int.toNat_of_nonneg hnn]
-    exact Int.mul_ediv_cancel' (hdvd j)
-  have hw_lt_iff : ∀ i j, w i < w j ↔ c i < c j := by
-    intro i j
-    have hi := hw_eq i
-    have hj := hw_eq j
-    constructor
-    · intro h
-      have h' : (w i : ℤ) < (w j : ℤ) := by exact_mod_cast h
-      nlinarith
-    · intro h
-      have h' : (w i : ℤ) < (w j : ℤ) := by nlinarith
-      exact_mod_cast h'
-  have hw_gap : ∀ j ∈ (Finset.univ : Finset (Fin (m + 1))),
-      w j ≤ 1 + ∑ i ∈ Finset.univ.filter (fun i => w i < w j), w i := by
-    intro j _
-    have hg := hgap j
-    have hfilt : Finset.univ.filter (fun i => w i < w j) =
-        Finset.univ.filter (fun i => c i < c j) := by
-      ext i
-      simp [hw_lt_iff]
-    rw [hfilt]
-    have hsum_cast : e * ((1 + ∑ i ∈ Finset.univ.filter (fun i => c i < c j), w i : ℕ) : ℤ) =
-        e + ∑ i ∈ Finset.univ.filter (fun i => c i < c j), c i := by
-      push_cast
-      rw [mul_add, mul_one, Finset.mul_sum]
-      congr 1
-      refine Finset.sum_congr rfl fun i _ => hw_eq i
-    have hj_cast := hw_eq j
-    have hle_z : (w j : ℤ) ≤ ((1 + ∑ i ∈ Finset.univ.filter (fun i => c i < c j), w i : ℕ) : ℤ) := by
-      nlinarith
-    exact_mod_cast hle_z
-  have hsum_c : ∑ j : Fin (m + 1), c j = e * ((∑ j : Fin (m + 1), w j : ℕ) : ℤ) := by
-    push_cast
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => (hw_eq j).symm
-  have h2e_pos : (0 : ℤ) < 2 * e := by omega
-  obtain ⟨q, hq⟩ := hpar
-  have ht_abs := abs_le.mp ht
-  have hq_nonneg : 0 ≤ q := by nlinarith
-  let target : ℕ := q.toNat
-  have htarget_eq : (target : ℤ) = q := Int.toNat_of_nonneg hq_nonneg
-  have htarget_le : target ≤ ∑ j : Fin (m + 1), w j := by
-    have hle_z : (target : ℤ) ≤ ((∑ j : Fin (m + 1), w j : ℕ) : ℤ) := by nlinarith
-    exact_mod_cast hle_z
-  obtain ⟨U, _, hUsum⟩ := subset_sum_of_no_gap (Finset.univ.card) Finset.univ w rfl hw_gap target htarget_le
-  let σ : Fin (m + 1) → ℤ := fun j => if j ∈ U then -1 else 1
-  let cof : Fin (m + 1) → ℤ := fun j => (N.submatrix Fin.succ j.succAbove).det
-  let sgn : Fin (m + 1) → ℤ := fun j =>
-    σ j * (if 0 ≤ (-1 : ℤ) ^ j.val * cof j then 1 else -1)
-  let A : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ := fun i j =>
-    if i = 0 then (if N 0 j = 0 then sgn j else N 0 j) else N i j
-  refine ⟨A, ?_, ?_, ?_⟩
-  · intro i j hi
-    simp [A, hi]
-  · intro j
-    simp only [A, ↓reduceIte]
-    by_cases h0 : N 0 j = 0
-    · simp only [h0, ↓reduceIte, sgn, σ]
-      split_ifs <;> decide
-    · simp only [h0, ↓reduceIte]
-      rcases hrow0 j with h | h | h
-      · exact (h0 h).elim
-      · exact Or.inl h
-      · exact Or.inr h
-  · rw [Matrix.det_succ_row_zero A, Matrix.det_succ_row_zero N]
-    have hsub_eq : ∀ j : Fin (m + 1),
-        A.submatrix Fin.succ j.succAbove = N.submatrix Fin.succ j.succAbove := by
-      intro j
-      ext i k
-      change A i.succ (j.succAbove k) = N i.succ (j.succAbove k)
-      simp [A, Fin.succ_ne_zero]
-    have hterm : ∀ j : Fin (m + 1),
-        (-1 : ℤ) ^ (j : ℕ) * A 0 j * (A.submatrix Fin.succ j.succAbove).det -
-        (-1 : ℤ) ^ (j : ℕ) * N 0 j * (N.submatrix Fin.succ j.succAbove).det =
-        σ j * c j := by
-      intro j
-      rw [hsub_eq j]
-      simp only [A, ↓reduceIte, c]
-      by_cases h0 : N 0 j = 0
-      · simp only [h0, ↓reduceIte, sgn]
-        change (-1 : ℤ) ^ (j : ℕ) * (σ j * (if 0 ≤ (-1 : ℤ) ^ (j : ℕ) * cof j then 1 else -1)) * cof j -
-          (-1 : ℤ) ^ (j : ℕ) * 0 * cof j = σ j * |cof j|
-        have habs_sign : (-1 : ℤ) ^ (j : ℕ) * (if 0 ≤ (-1 : ℤ) ^ (j : ℕ) * cof j then 1 else -1) * cof j =
-            |cof j| := by
-          have habs1 : |(-1 : ℤ) ^ (j : ℕ) * cof j| = |cof j| := by
-            rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
-          rw [← habs1]
-          split_ifs with hnn
-          · rw [abs_of_nonneg hnn]; ring
-          · rw [abs_of_neg (lt_of_not_ge hnn)]; ring
-        calc (-1 : ℤ) ^ (j : ℕ) * (σ j * (if 0 ≤ (-1 : ℤ) ^ (j : ℕ) * cof j then 1 else -1)) * cof j -
-              (-1 : ℤ) ^ (j : ℕ) * 0 * cof j
-            = σ j * ((-1 : ℤ) ^ (j : ℕ) * (if 0 ≤ (-1 : ℤ) ^ (j : ℕ) * cof j then 1 else -1) * cof j) := by ring
-          _ = σ j * |cof j| := by rw [habs_sign]
-      · simp only [h0, ↓reduceIte]
-        ring
-    have hdiff : (∑ j : Fin (m + 1), (-1 : ℤ) ^ (j : ℕ) * A 0 j * (A.submatrix Fin.succ j.succAbove).det) -
-        (∑ j : Fin (m + 1), (-1 : ℤ) ^ (j : ℕ) * N 0 j * (N.submatrix Fin.succ j.succAbove).det) =
-        ∑ j : Fin (m + 1), σ j * c j := by
-      rw [← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun j _ => hterm j
-    have hsum_sigma : ∑ j : Fin (m + 1), σ j * c j = t := by
-      have hterm2 : ∀ j : Fin (m + 1), σ j * c j = c j - 2 * (if j ∈ U then c j else 0) := by
-        intro j
-        dsimp [σ]
-        split_ifs <;> ring
-      calc ∑ j : Fin (m + 1), σ j * c j
-          = ∑ j : Fin (m + 1), (c j - 2 * (if j ∈ U then c j else 0)) :=
-              Finset.sum_congr rfl fun j _ => hterm2 j
-        _ = (∑ j : Fin (m + 1), c j) - 2 * (∑ j : Fin (m + 1), if j ∈ U then c j else 0) := by
-              rw [Finset.sum_sub_distrib, ← Finset.mul_sum]
-        _ = (∑ j : Fin (m + 1), c j) - 2 * (∑ j ∈ U, c j) := by
-              rw [Finset.sum_ite_mem, Finset.univ_inter]
-        _ = (∑ j : Fin (m + 1), c j) - 2 * (e * ((∑ j ∈ U, w j : ℕ) : ℤ)) := by
-              congr 2
-              push_cast
-              rw [Finset.mul_sum]
-              exact Finset.sum_congr rfl fun j _ => (hw_eq j).symm
-        _ = (∑ j : Fin (m + 1), c j) - 2 * (e * q) := by
-              rw [hUsum, htarget_eq]
-        _ = t := by linarith
-    linarith
+  obtain ⟨lo,hi⟩ := abs_le.mp bd
+  obtain ⟨T,_,ht⟩ := WangInterval.fill c e nn hd univ (fun i _ => gap i)
+    (e*k) (by omega) (by omega) (dvd_mul_right e k)
+  let z := fun j => if j ∈ T then (-1 : ℤ) else 1
+  have hz (j) : z j = 1 ∨ z j = -1 := by
+    dsimp [z]
+    split <;> simp
+  have eq : (∑ j, z j * c j) = t := by
+    dsimp only [z]
+    rw [OMA.R_minc_wang_nonsingular_sign_matrices_per_eq_det_R1_H3_R2_H2_R1.signed_total, ht]
+    omega
+  let w := fun j : Fin (m+1) =>
+    (-1 : ℤ)^j.val * (N.submatrix Fin.succ j.succAbove).det
+  have aw (j) : |w j| = |(N.submatrix Fin.succ j.succAbove).det| := by
+    simp [w, abs_mul, abs_pow]
+  let u := fun j => if N 0 j = 0 then (if 0 ≤ w j then z j else -z j) else N 0 j
+  have hu (j) : u j = 1 ∨ u j = -1 := by
+    by_cases hn' : N 0 j = 0
+    · simp only [u, hn', if_true]
+      split
+      · exact hz j
+      · rcases hz j with g | g <;> simp [g]
+    · exact (show u j = N 0 j by simp [u,hn']) ▸ (hn j).resolve_left hn'
+  have term (j) : u j * w j = N 0 j * w j + z j * c j := by
+    by_cases hn' : N 0 j = 0
+    · simp only [u, hn', if_true, c, zero_mul, zero_add, ← aw]
+      split
+      · rename_i g
+        rw [abs_of_nonneg g]
+      · rename_i g
+        rw [abs_of_neg (lt_of_not_ge g), mul_neg, neg_mul]
+    · simp [u,c,hn']
+  let A := Matrix.of fun i j => if i = (0 : Fin (m+1)) then u j else N i j
+  have minor (j : Fin (m+1)) :
+      A.submatrix Fin.succ j.succAbove = N.submatrix Fin.succ j.succAbove := by
+    ext i l
+    simp [A]
+  refine ⟨A, fun i j hi => by simp [A,hi], fun j => by simpa [A] using hu j, ?_⟩
+  have row (j) : A 0 j = u j := by simp [A]
+  rw [Matrix.det_succ_row_zero A, Matrix.det_succ_row_zero N, ← eq, ← sum_add_distrib]
+  apply sum_congr rfl
+  intro j _
+  rw [row j, minor j]
+  dsimp only [w] at term
+  linear_combination term j
