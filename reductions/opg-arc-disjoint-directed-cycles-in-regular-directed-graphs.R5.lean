@@ -244,29 +244,29 @@ end
 section
 variable {V : Type} [Fintype V] [DecidableEq V]
 
-abbrev Arcs (V : Type) := Finset (V × V)
+private abbrev Arcs (V : Type) := Finset (V × V)
 
-noncomputable def edges (G : Digraph V) : Arcs V := univ.filter fun p => G.Adj p.1 p.2
+private noncomputable def edges (G : Digraph V) : Arcs V := univ.filter fun p => G.Adj p.1 p.2
 
 omit [DecidableEq V] in
 @[simp] theorem edge_mem {G : Digraph V} {p : V × V} :
     p ∈ edges G ↔ G.Adj p.1 p.2 := by simp [edges]
 
-def Packs (G : Digraph V) (t : ℕ) : Prop :=
+private def Packs (G : Digraph V) (t : ℕ) : Prop :=
   ∃ (l : Fin t → ℕ) (c : ∀ j, Fin (l j) → V),
     (∀ j, IsDirectedCycle G (c j)) ∧
     ∀ i j, i ≠ j → Disjoint (arcSet (c i)) (arcSet (c j))
 
-def weight (x : V) (p : V × V) : ℤ :=
+private def weight (x : V) (p : V × V) : ℤ :=
   (if p.1 = x then 1 else 0) - (if p.2 = x then 1 else 0)
 
-def Balanced (A : Arcs V) : Prop := ∀ x, ∑ p ∈ A, weight x p = 0
+private def Balanced (A : Arcs V) : Prop := ∀ x, ∑ p ∈ A, weight x p = 0
 
-def Valid (E : Arcs V) (P : Finset (Arcs V)) : Prop :=
+private def Valid (E : Arcs V) (P : Finset (Arcs V)) : Prop :=
   (∀ A ∈ P, A ⊆ E ∧ A.Nonempty ∧ Balanced A) ∧
   ∀ A ∈ P, ∀ B ∈ P, A ≠ B → Disjoint A B
 
-noncomputable def capacity (E : Arcs V) : ℕ :=
+private noncomputable def capacity (E : Arcs V) : ℕ :=
   (univ.filter (Valid E)).sup card
 
 omit [Fintype V] in
@@ -511,9 +511,9 @@ private theorem removePair (E : Arcs V) (p q : V × V) (hp : p ∈ E) (hq : q �
     rw [e] at sz
     exact sz ▸ bound vv
 
-def core (E : Arcs V) := E.filter fun p => p.swap ∉ E
+private def core (E : Arcs V) := E.filter fun p => p.swap ∉ E
 
-def digons (E : Arcs V) := (E.card - (core E).card) / 2
+private def digons (E : Arcs V) := (E.card - (core E).card) / 2
 
 theorem peel (E : Arcs V) (loop : ∀ x, (x,x) ∉ E) :
     capacity E = digons E + capacity (core E) ∧
@@ -552,7 +552,7 @@ theorem peel (E : Arcs V) (loop : ∀ x, (x,x) ∉ E) :
     · have eq : core E = E := filter_true_of_mem fun p a b => h ⟨p,a,b⟩
       simp [digons,eq]
 
-def rev (E : Arcs V) : Arcs V := E.image Prod.swap
+private def rev (E : Arcs V) : Arcs V := E.image Prod.swap
 
 omit [Fintype V] in
 @[simp] theorem mem_rev {p : V × V} {E : Arcs V} : p ∈ rev E ↔ p.swap ∈ E := by
@@ -598,12 +598,12 @@ private theorem rev_le (E : Arcs V) : capacity E ≤ capacity (rev E) := by
 @[simp] theorem rev_capacity (E : Arcs V) : capacity (rev E) = capacity E :=
   le_antisymm (by simpa using rev_le (rev E)) (rev_le _)
 
-structure Regular (G : Digraph V) [DecidableRel G.Adj] (k : ℕ) : Prop where
+private structure Regular (G : Digraph V) [DecidableRel G.Adj] (k : ℕ) : Prop where
   loop : ∀ v, ¬ G.Adj v v
   outdeg : ∀ v, (univ.filter fun w => G.Adj v w).card = k
   indeg : ∀ v, (univ.filter fun w => G.Adj w v).card = k
 
-def complG (G : Digraph V) : Digraph V := ⟨fun x y => x ≠ y ∧ ¬ G.Adj x y⟩
+private def complG (G : Digraph V) : Digraph V := ⟨fun x y => x ≠ y ∧ ¬ G.Adj x y⟩
 
 variable {G : Digraph V} [DecidableRel G.Adj] {k : ℕ}
 
@@ -737,11 +737,11 @@ theorem complement_identity (h : Regular G k) :
   rw [packs_iff G h.loop,packs_iff _ c.loop]
   omega
 
-def Blocked (G : Digraph V) (k : ℕ) : Prop :=
+private def Blocked (G : Digraph V) (k : ℕ) : Prop :=
   ∀ v : V, ∃ A B : Finset V, (∀ a ∈ A, G.Adj a v) ∧ (∀ b ∈ B, G.Adj v b) ∧
     k < A.card + B.card ∧ ∀ a ∈ A, ∀ b ∈ B, a = b ∨ G.Adj a b
 
-def Smaller (n : ℕ) : Prop :=
+private def Smaller (n : ℕ) : Prop :=
   ∀ (W : Type) [Fintype W] [DecidableEq W] [Nonempty W] (D : Digraph W)
     [DecidableRel D.Adj] (d : ℕ), Fintype.card W ≤ n → Regular D d → Packs D ((d+1).choose 2)
 
@@ -788,12 +788,12 @@ private theorem obstruct {n : ℕ} (ih : Smaller n) (size : Fintype.card V ≤ n
 
 
 /-- All regular realizations of the same one-way arcs, in either direction. -/
-def Realizes (F : Digraph V) [DecidableRel F.Adj] (d : ℕ) (E : Arcs V) : Prop :=
+private def Realizes (F : Digraph V) [DecidableRel F.Adj] (d : ℕ) (E : Arcs V) : Prop :=
   Regular F d ∧ (core (edges F) = E ∨ core (edges F) = rev E)
 
 /-- The extreme degrees must obstruct splitting for every realization.
 In particular this tests both the original graph and its loopless complement. -/
-def Extreme (E : Arcs V) (k l : ℕ) : Prop :=
+private def Extreme (E : Arcs V) (k l : ℕ) : Prop :=
   ∀ (F : Digraph V) [DecidableRel F.Adj] (d : ℕ), Realizes F d E →
     k ≤ d ∧ d ≤ l ∧ ((d = k ∨ d = l) → Blocked F d)
 
@@ -863,19 +863,57 @@ end
 /-- Middle degree, including regular tournaments. -/
 def H1 : Prop :=
   ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (G : Digraph V)
-    [DecidableRel G.Adj] (k : ℕ), Regular G k → 0 < k →
-    k+k+1 = Fintype.card V → Extreme (core (edges G)) k k →
-    k*k < (core (edges G)).card →
-    (core (edges G)).card ≤ k*k + 2 * capacity (core (edges G))
+    [DecidableRel G.Adj] (k : ℕ),
+    let oneWay := fun F : Digraph V =>
+      let S := Finset.univ.filter fun p : V × V => F.Adj p.1 p.2
+      S.filter fun p => p.swap ∉ S
+    let E := oneWay G
+    (∀ v, ¬ G.Adj v v) →
+    (∀ v, (Finset.univ.filter fun w => G.Adj v w).card = k) →
+    (∀ v, (Finset.univ.filter fun w => G.Adj w v).card = k) →
+    0 < k → k + k + 1 = Fintype.card V →
+    (∀ (F : Digraph V) [DecidableRel F.Adj] (d : ℕ),
+      (∀ v, ¬ F.Adj v v) →
+      (∀ v, (Finset.univ.filter fun w => F.Adj v w).card = d) →
+      (∀ v, (Finset.univ.filter fun w => F.Adj w v).card = d) →
+      (oneWay F = E ∨ oneWay F = E.image Prod.swap) →
+      k ≤ d ∧ d ≤ k ∧ (d = k →
+        ∀ v : V, ∃ A B : Finset V, (∀ a ∈ A, F.Adj a v) ∧ (∀ b ∈ B, F.Adj v b) ∧
+          d < A.card + B.card ∧ ∀ a ∈ A, ∀ b ∈ B, a = b ∨ F.Adj a b)) →
+    k * k < E.card →
+    ∃ P : Finset (Finset (V × V)),
+      ((∀ A ∈ P, A ⊆ E ∧ A.Nonempty ∧ ∀ x : V,
+        ∑ p ∈ A, ((if p.1 = x then (1 : ℤ) else 0) - (if p.2 = x then 1 else 0)) = 0) ∧
+       ∀ A ∈ P, ∀ B ∈ P, A ≠ B → Disjoint A B) ∧
+      E.card ≤ k * k + 2 * P.card
 
 /-- Strictly below the middle degree, with the smallest possible regular
 completion degree for the given core. -/
 def H2 : Prop :=
   ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (G : Digraph V)
-    [DecidableRel G.Adj] (k l : ℕ), Regular G k → 0 < k → k < l →
-    k+l+1 = Fintype.card V → Extreme (core (edges G)) k l →
-    k*l < (core (edges G)).card →
-    (core (edges G)).card ≤ k*l + 2 * capacity (core (edges G))
+    [DecidableRel G.Adj] (k l : ℕ),
+    let oneWay := fun F : Digraph V =>
+      let S := Finset.univ.filter fun p : V × V => F.Adj p.1 p.2
+      S.filter fun p => p.swap ∉ S
+    let E := oneWay G
+    (∀ v, ¬ G.Adj v v) →
+    (∀ v, (Finset.univ.filter fun w => G.Adj v w).card = k) →
+    (∀ v, (Finset.univ.filter fun w => G.Adj w v).card = k) →
+    0 < k → k < l → k + l + 1 = Fintype.card V →
+    (∀ (F : Digraph V) [DecidableRel F.Adj] (d : ℕ),
+      (∀ v, ¬ F.Adj v v) →
+      (∀ v, (Finset.univ.filter fun w => F.Adj v w).card = d) →
+      (∀ v, (Finset.univ.filter fun w => F.Adj w v).card = d) →
+      (oneWay F = E ∨ oneWay F = E.image Prod.swap) →
+      k ≤ d ∧ d ≤ l ∧ ((d = k ∨ d = l) →
+        ∀ v : V, ∃ A B : Finset V, (∀ a ∈ A, F.Adj a v) ∧ (∀ b ∈ B, F.Adj v b) ∧
+          d < A.card + B.card ∧ ∀ a ∈ A, ∀ b ∈ B, a = b ∨ F.Adj a b)) →
+    k * l < E.card →
+    ∃ P : Finset (Finset (V × V)),
+      ((∀ A ∈ P, A ⊆ E ∧ A.Nonempty ∧ ∀ x : V,
+        ∑ p ∈ A, ((if p.1 = x then (1 : ℤ) else 0) - (if p.2 = x then 1 else 0)) = 0) ∧
+       ∀ A ∈ P, ∀ B ∈ P, A ≠ B → Disjoint A B) ∧
+      E.card ≤ k * l + 2 * P.card
 
 theorem main : H1 → H2 →
     type_of% @OMA.S_opg_arc_disjoint_directed_cycles_in_regular_directed_graphs.main := by
@@ -909,9 +947,19 @@ theorem main : H1 → H2 →
       apply (criterion h sz).mpr
       by_cases small : (core (edges G)).card ≤ k*l
       · omega
+      suffices witness : ∃ P, Valid (core (edges G)) P ∧
+          (core (edges G)).card ≤ k*l + 2 * P.card by
+        obtain ⟨P,v,sizeP⟩ := witness
+        exact sizeP.trans (Nat.add_le_add_left (Nat.mul_le_mul_left 2 (bound v)) _)
+      have excess := lt_of_not_ge small
       rcases low.eq_or_lt with eq|lt
       · subst l
-        exact mid V G k h pos sz extreme (by omega)
-      · exact sparse V G k l h pos lt sz extreme (by omega)
+        refine mid V G k h.loop h.outdeg h.indeg pos sz ?_ excess
+        intro D _ m hl ho hi same
+        obtain ⟨a,b,c⟩ := extreme D m ⟨⟨hl,ho,hi⟩,same⟩
+        exact ⟨a,b,fun e => c (Or.inl e)⟩
+      · refine sparse V G k l h.loop h.outdeg h.indeg pos lt sz ?_ excess
+        intro D _ m hl ho hi same
+        exact extreme D m ⟨⟨hl,ho,hi⟩,same⟩
 
 end OMA.R_opg_arc_disjoint_directed_cycles_in_regular_directed_graphs_R5
