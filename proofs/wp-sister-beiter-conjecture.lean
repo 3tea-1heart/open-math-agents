@@ -2645,9 +2645,9 @@ lemma l318 {v w : ℤ} (hv : C.S v) (hvl : v < C.Q) (hw : C.S w) (hwh : C.Q ≤ 
   have hdiv := (C.h_cong_iff w v).2 hd.symm
   have hbw := C.hb w
   unfold h at hdiv
-  set X : ℤ := (C.b w : ℤ) - C.b (w - C.R) - ((C.b v : ℤ) - C.b (v - C.R))
-  have hX0 : 0 < X := by simp only [X]; push_cast; omega
-  have hX1 : X < C.q := by simp only [X]; push_cast; omega
+  let gap318 : ℤ := (C.b w : ℤ) - C.b (w - C.R) - ((C.b v : ℤ) - C.b (v - C.R))
+  have hX0 : 0 < gap318 := by unfold gap318; omega
+  have hX1 : gap318 < C.q := by unfold gap318; omega
   have := Int.le_of_dvd hX0 hdiv
   omega
 
@@ -2737,6 +2737,7 @@ lemma low_of_sub {v : ℤ} (hv : C.Q ≤ v) (hv' : v < C.p) : 0 ≤ v - C.R ∧ 
 lemma not_dvd_of_pos_lt {X : ℤ} (h0 : 0 < X) (h1 : X < C.q) : ¬ (C.q : ℤ) ∣ X := by
   intro h; have := Int.le_of_dvd h0 h; omega
 
+set_option maxHeartbeats 1000000 in
 /-- Lemma 3.20. -/
 lemma l320 {v' v1 : ℤ} (hv' : C.S v' ∨ C.Pm v') (hh : C.Q ≤ v') (hw : C.Pl (v' - C.R))
     (hv1 : C.S v1) (hv1l : v1 < C.Q) :
@@ -2765,8 +2766,8 @@ lemma l320 {v' v1 : ℤ} (hv' : C.S v' ∨ C.Pm v') (hh : C.Q ≤ v') (hw : C.Pl
   have hdiv := (C.h_cong_iff (v' - C.R) v1).2 hd
   have l39 := C.l39 hv1 hv1l
   unfold h at hdiv
-  set X : ℤ := (C.b (v' - C.R) : ℤ) - C.b (v' - C.R - C.R) - ((C.b v1 : ℤ) - C.b (v1 - C.R))
-  have hX0 : 0 < X := by simp only [X]; push_cast; omega
+  let gap320 : ℤ := (C.b (v' - C.R) : ℤ) - C.b (v' - C.R - C.R) - ((C.b v1 : ℤ) - C.b (v1 - C.R))
+  have hX0 : 0 < gap320 := by unfold gap320; push_cast; omega
   have hb := C.bez
   have hc2 := C.hc2
   have key : (C.p : ℤ) * ((C.b (v' - C.R) : ℤ) - C.b (v' - C.R - C.R)) < (C.p - C.R) * C.q := by
@@ -2776,9 +2777,9 @@ lemma l320 {v' v1 : ℤ} (hv' : C.S v' ∨ C.Pm v') (hh : C.Q ≤ v') (hw : C.Pl
     mul_le_mul_of_nonneg_left (by push_cast; omega) hp0
   have k3 : ((C.p : ℤ) - C.R) * C.q ≤ (C.Q : ℤ) * C.q :=
     mul_le_mul_of_nonneg_right (by push_cast; omega) (by positivity)
-  have hX1 : (C.p : ℤ) * X < C.p * C.q := by
-    simp only [X]; have := C.hp2; push_cast at *; nlinarith
-  have hX2 : X < C.q := lt_of_mul_lt_mul_left hX1 hp0
+  have hX1 : (C.p : ℤ) * gap320 < C.p * C.q := by
+    unfold gap320; have := C.hp2; push_cast at *; nlinarith
+  have hX2 : gap320 < C.q := lt_of_mul_lt_mul_left hX1 hp0
   exact C.not_dvd_of_pos_lt hX0 hX2 hdiv
 
 /-- Lemma 3.21. -/
@@ -2874,6 +2875,7 @@ lemma l322 {v' v1 : ℤ} (hv' : C.S v' ∨ C.Pp v') (hh : C.Q ≤ v') (hw : C.Pl
   rw [e] at key
   push_cast at *; nlinarith
 
+set_option maxHeartbeats 1000000 in
 /-- Lemma 3.23 (needs a high special v). -/
 lemma l323 (hRQ : C.R + C.Q = C.p) {v' u v : ℤ} (hh : C.Q ≤ v') (hvp : v' < C.p) (hPl : C.Pl v')
     (hw : C.S (v' + C.R - C.p)) (hu : C.S u) (hul : u < C.Q) (hv : C.S v) (hvh : C.Q ≤ v) :
@@ -3105,7 +3107,7 @@ lemma Pp_not_Pm {v : ℤ} (h : C.Pp v) : ¬ C.Pm v := by
 open Classical
 
 /-- the index set [0, p). -/
-def I : Finset ℤ := Finset.Ico 0 C.p
+noncomputable def I : Finset ℤ := Finset.Ico 0 C.p
 noncomputable def SS : Finset ℤ := C.I.filter C.S
 noncomputable def NN : Finset ℤ := C.I.filter (fun v => ¬ C.S v ∧ ¬ C.Pl v)
 noncomputable def UU : Finset ℤ := C.I.filter (fun v => C.S v ∨ C.Pp v)
