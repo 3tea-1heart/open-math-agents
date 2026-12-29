@@ -1242,6 +1242,475 @@ private lemma side_agreement {v : ℕ} (r : ℕ → ℕ)
   · intro e; by_contra! hn; have := hB i (by omega) (by omega); omega
   · intro e; by_contra! hn; have := hA i (by omega) (by omega); omega
 
+private lemma slope_from_line (r : ℕ → ℕ) (J C H1 : ℕ) (q0 z0 : ℤ)
+    (hex1 : ∀ x ≥ H1,
+      (if x + J < r x + C then (1 : ℕ) else 0) =
+      (if ∃ i, i + J < r i + C ∧ r i + C = x + J then (1 : ℕ) else 0) +
+      (if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = x + 2 * J + i then (1 : ℕ) else 0))
+    (hline : ∀ n ≥ H1,
+      ((2 * ∑ i ∈ (range n).filter (fun i => i + J < r i + C), (n - i) : ℕ) : ℤ) -
+      ((2 * ∑ x ∈ range n, if ∃ i, i + J < r i + C ∧ r i + C = x + J then n - x else 0 : ℕ) : ℤ) -
+      ((2 * ∑ x ∈ range n, if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = x + 2 * J + i then n - x else 0 : ℕ) : ℤ) =
+      2 * q0 * n + 2 * z0)
+    (n : ℕ) (hn : H1 ≤ n) :
+    (∑ j ∈ range n,
+      (((if j + J < r j + C then (1 : ℕ) else 0 : ℕ) : ℤ) -
+       ((if ∃ i, i + J < r i + C ∧ r i + C = j + J then (1 : ℕ) else 0 : ℕ) : ℤ) -
+       ((if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = j + 2 * J + i then (1 : ℕ) else 0 : ℕ) : ℤ))) = q0 := by
+  let Uc (i : ℕ) := if i + J < r i + C then (1 : ℕ) else 0
+  let Mc (x : ℕ) := if ∃ i, i + J < r i + C ∧ r i + C = x + J then (1 : ℕ) else 0
+  let Yc (x : ℕ) := if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = x + 2 * J + i then (1 : ℕ) else 0
+  have hl1 := hline n hn
+  have hl2 := hline (n + 1) (by omega)
+  have hstep_cone (f : ℕ → ℕ) (k : ℕ) :
+      (∑ x ∈ range (k + 1), (f x : ℤ) * ((k + 1 - x : ℕ) : ℤ)) -
+      (∑ x ∈ range k, (f x : ℤ) * ((k - x : ℕ) : ℤ)) = ∑ x ∈ range (k + 1), (f x : ℤ) := by
+    linarith [cone_succ f k]
+  have hU' (k : ℕ) : (∑ x ∈ range k, (Uc x : ℤ) * ((k - x : ℕ) : ℤ)) =
+      ∑ i ∈ (range k).filter (fun i => i + J < r i + C), ((k - i : ℕ) : ℤ) := by
+    simp only [Uc, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, ite_mul, one_mul, zero_mul]
+    rw [← sum_filter]
+  have hM' (k : ℕ) : (∑ x ∈ range k, (Mc x : ℤ) * ((k - x : ℕ) : ℤ)) =
+      ∑ x ∈ range k, ((if ∃ i, i + J < r i + C ∧ r i + C = x + J then
+        k - x else 0 : ℕ) : ℤ) := by
+    apply sum_congr rfl; intro x _; dsimp [Mc]; split_ifs <;> simp
+  have hY' (k : ℕ) : (∑ x ∈ range k, (Yc x : ℤ) * ((k - x : ℕ) : ℤ)) =
+      ∑ x ∈ range k, ((if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = x + 2 * J + i then
+        k - x else 0 : ℕ) : ℤ) := by
+    apply sum_congr rfl; intro x _; dsimp [Yc]; split_ifs <;> simp
+  have hsU := hstep_cone Uc n
+  have hsM := hstep_cone Mc n
+  have hsY := hstep_cone Yc n
+  have htop : (Uc n : ℤ) - Mc n - Yc n = 0 := by
+    have hh := hex1 n hn
+    dsimp [Uc, Mc, Yc]
+    by_cases h1 : n + J < r n + C <;>
+      by_cases h2 : ∃ i, i + J < r i + C ∧ r i + C = n + J <;>
+      by_cases h3 : ∃ i, i + J < r i + C ∧ 2 * (r i + C) = n + 2 * J + i <;>
+      simp [h1, h2, h3] at hh ⊢
+  rw [count_succ] at hsU hsM hsY
+  rw [hU' n, hU' (n + 1)] at hsU
+  rw [hM' n, hM' (n + 1)] at hsM
+  rw [hY' n, hY' (n + 1)] at hsY
+  have hl1' : 2 * (∑ i ∈ (range n).filter (fun i => i + J < r i + C), ((n - i : ℕ) : ℤ)) -
+      2 * (∑ x ∈ range n, ((if ∃ i, i + J < r i + C ∧ r i + C = x + J then n - x else 0 : ℕ) : ℤ)) -
+      2 * (∑ x ∈ range n, ((if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = x + 2 * J + i then n - x else 0 : ℕ) : ℤ)) =
+      2 * q0 * n + 2 * z0 := by exact_mod_cast hl1
+  have hl2' : 2 * (∑ i ∈ (range (n + 1)).filter (fun i => i + J < r i + C), ((n + 1 - i : ℕ) : ℤ)) -
+      2 * (∑ x ∈ range (n + 1), ((if ∃ i, i + J < r i + C ∧ r i + C = x + J then n + 1 - x else 0 : ℕ) : ℤ)) -
+      2 * (∑ x ∈ range (n + 1), ((if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = x + 2 * J + i then n + 1 - x else 0 : ℕ) : ℤ)) =
+      2 * q0 * (n + 1) + 2 * z0 := by exact_mod_cast hl2
+  push_cast at hl1' hl2' hsU hsM hsY
+  change (∑ j ∈ range n, ((Uc j : ℤ) - Mc j - Yc j)) = q0
+  rw [sum_sub_distrib, sum_sub_distrib]
+  linarith only [hl1', hl2', hsU, hsM, hsY, htop]
+
+private lemma hit_unique_col {v : ℕ} (r : ℕ → ℕ)
+    (hr : ∀ i, i ≤ 2 * r i ∧ a (r i * r i + i) = v)
+    (c : ℤ) (covered : ∀ t : ℤ, t ≠ c → ∃ n : ℕ, |t| ≤ n ∧ V n t = v)
+    (t : ℤ) (ht : t ≠ c) : ∃ i : ℕ, (i : ℤ) - r i = t := by
+  obtain ⟨n, hn, hv⟩ := covered t ht
+  have hle : (n : ℤ) + t ≥ 0 := by have := abs_le.mp hn; omega
+  let i := ((n : ℤ) + t).toNat
+  have hi_eq : (i : ℤ) = (n : ℤ) + t := Int.toNat_of_nonneg hle
+  have hi : i ≤ 2 * n := by have := abs_le.mp hn; omega
+  have heq : (n : ℤ)^2 + n + t = ((n * n + i : ℕ) : ℤ) := by
+    push_cast; rw [pow_two]; linarith only [hi_eq]
+  unfold V at hv; rw [heq, Int.toNat_natCast] at hv
+  have hri := actual_left_injective (hr i).1 hi ((hr i).2.trans hv.symm)
+  exact ⟨i, by omega⟩
+
+private lemma sum_mem_indicator_eq (T : Finset ℕ) (n : ℕ) (hsub : T ⊆ range n) :
+    (∑ j ∈ range n, ((if j ∈ T then (1 : ℕ) else 0 : ℕ) : ℤ)) = (T.card : ℤ) := by
+  have : (∑ j ∈ range n, (if j ∈ T then (1 : ℕ) else 0)) = T.card := by
+    rw [← sum_filter, filter_mem_eq_inter, inter_eq_right.mpr hsub]; simp
+  exact_mod_cast this
+
+private lemma single_omission_slope_nonneg {v : ℕ} (r : ℕ → ℕ)
+    (hr : ∀ i, i ≤ 2 * r i ∧ a (r i * r i + i) = v)
+    (c : ℤ) (hc0 : 0 ≤ c) (covered : ∀ t : ℤ, t ≠ c → ∃ n : ℕ, |t| ≤ n ∧ V n t = v)
+    (H H1 : ℕ) (q0 : ℤ)
+    (hsum_const : ∀ n, H1 ≤ n →
+      (∑ j ∈ range n,
+        (((if j + (-c).toNat < r j + c.toNat then (1 : ℕ) else 0 : ℕ) : ℤ) -
+         ((if ∃ i, i + (-c).toNat < r i + c.toNat ∧ r i + c.toNat = j + (-c).toNat then (1 : ℕ) else 0 : ℕ) : ℤ) -
+         ((if ∃ i, i + (-c).toNat < r i + c.toNat ∧ 2 * (r i + c.toNat) = j + 2 * (-c).toNat + i then (1 : ℕ) else 0 : ℕ) : ℤ))) = q0)
+    (hAc_const : ∀ n, H ≤ n →
+      ((∑ j ∈ range (n + 2 * c.toNat), ((if j < r j then (1 : ℕ) else 0 : ℕ) : ℤ)) -
+       (∑ j ∈ range (n + (c.toNat + (-c).toNat)), ((if ∃ i, i < r i ∧ r i = j then (1 : ℕ) else 0 : ℕ) : ℤ)) -
+       (∑ j ∈ range (n + 2 * (-c).toNat), ((if ∃ i, i < r i ∧ 2 * r i = j + i then (1 : ℕ) else 0 : ℕ) : ℤ))) =
+      ((∑ j ∈ range (H + 2 * c.toNat), ((if j < r j then (1 : ℕ) else 0 : ℕ) : ℤ)) -
+       (∑ j ∈ range (H + (c.toNat + (-c).toNat)), ((if ∃ i, i < r i ∧ r i = j then (1 : ℕ) else 0 : ℕ) : ℤ)) -
+       (∑ j ∈ range (H + 2 * (-c).toNat), ((if ∃ i, i < r i ∧ 2 * r i = j + i then (1 : ℕ) else 0 : ℕ) : ℤ)))) :
+    let U (t : ℕ) := if t < r t then (1 : ℕ) else 0
+    let M (t : ℕ) := if ∃ i, i < r i ∧ r i = t then (1 : ℕ) else 0
+    let Y (t : ℕ) := if ∃ i, i < r i ∧ 2 * r i = t + i then (1 : ℕ) else 0
+    let J := (-c).toNat
+    let C := c.toNat
+    ((∑ j ∈ range (H + 2 * C), (U j : ℤ)) -
+     (∑ j ∈ range (H + (C + J)), (M j : ℤ)) -
+     (∑ j ∈ range (H + 2 * J), (Y j : ℤ))) - c = q0 := by
+  intro U M Y J C
+  let Uc (i : ℕ) := if i + J < r i + C then (1 : ℕ) else 0
+  let Mc (x : ℕ) := if ∃ i, i + J < r i + C ∧ r i + C = x + J then (1 : ℕ) else 0
+  let Yc (x : ℕ) := if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = x + 2 * J + i then (1 : ℕ) else 0
+  let Ac (n : ℕ) := (∑ j ∈ range (n + 2 * C), (U j : ℤ)) -
+    (∑ j ∈ range (n + (C + J)), (M j : ℤ)) - (∑ j ∈ range (n + 2 * J), (Y j : ℤ))
+  change Ac H - c = q0
+  have hJ0 : J = 0 := by dsimp [J]; omega
+  have hcC : (C : ℤ) = c := by dsimp [C]; omega
+  have hex_col (p : ℕ) (hp : p < C) : ∃ i, r i + p = i := by
+    obtain ⟨i, hi⟩ := hit_unique_col r hr c covered (p : ℤ) (by omega)
+    exact ⟨i, by omega⟩
+  choose idx hidx using fun p : Fin C => hex_col p.1 p.2
+  let S : Finset ℕ := Finset.univ.image idx
+  have hS_card : S.card = C := by
+    rw [card_image_of_injective _ (fun p₁ p₂ e => by
+      apply Fin.ext; have h1 := hidx p₁; have h2 := hidx p₂; rw [e] at h1; omega)]
+    simp
+  let N := H + H1 + 2 * C + (S.sup (fun i => 2 * r i + 2 * C + 1)) + 1
+  have hmem_S (i : ℕ) : i ∈ S ↔ (r i ≤ i ∧ i < r i + C) := by
+    constructor
+    · intro hi
+      obtain ⟨p, _, rfl⟩ := mem_image.mp hi
+      have := hidx p; omega
+    · rintro ⟨h1, h2⟩
+      refine mem_image.mpr ⟨⟨i - r i, by omega⟩, mem_univ _, ?_⟩
+      exact projection_inj_Y r hr _ _ (Or.inl (by have hp := hidx ⟨i - r i, by omega⟩; dsimp at hp; omega))
+  have hS_sub : S ⊆ range (N + 2 * C) := fun i hi => by
+    have hle := le_sup (f := fun i => 2 * r i + 2 * C + 1) hi
+    have : i ≤ 2 * r i := (hr i).1
+    exact mem_range.mpr (by dsimp [N]; omega)
+  have hS_subM : S.image r ⊆ range (N + C) := fun j hj => by
+    obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
+    have hle := le_sup (f := fun i => 2 * r i + 2 * C + 1) hi
+    exact mem_range.mpr (by dsimp [N]; omega)
+  have hS_subY : S.image (fun i => 2 * r i - i) ⊆ range N := fun j hj => by
+    obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
+    have hle := le_sup (f := fun i => 2 * r i + 2 * C + 1) hi
+    exact mem_range.mpr (by dsimp [N]; omega)
+  have hU_eq : (∑ j ∈ range (N + 2 * C), (Uc j : ℤ)) =
+      (∑ j ∈ range (N + 2 * C), (U j : ℤ)) + C := by
+    have h1 : ∀ j, Uc j = U j + if j ∈ S then 1 else 0 := fun j => by
+      dsimp [Uc, U]; rw [hJ0, add_zero]
+      by_cases hj : j ∈ S
+      · have hms := (hmem_S j).mp hj
+        rw [if_pos (by omega), if_neg (by omega), if_pos hj]
+      · have hn : ¬ (r j ≤ j ∧ j < r j + C) := fun h => hj ((hmem_S j).mpr h)
+        by_cases hlt : j < r j
+        · rw [if_pos (by omega), if_pos hlt, if_neg hj]
+        · rw [if_neg (by omega), if_neg hlt, if_neg hj]
+    simp_rw [h1, Nat.cast_add, sum_add_distrib]
+    rw [sum_mem_indicator_eq S (N + 2 * C) hS_sub, hS_card]
+  have hM_eq : (∑ j ∈ range (N + 2 * C), (Mc j : ℤ)) =
+      (∑ j ∈ range (N + C), (M j : ℤ)) + C := by
+    have hlo : ∀ j < C, Mc j = 0 := fun j hj => by
+      dsimp [Mc]; rw [if_neg]; rintro ⟨i, _, he⟩; omega
+    have hhi : ∀ j, Mc (j + C) = M j + if j ∈ S.image r then 1 else 0 := fun j => by
+      dsimp [Mc, M]; rw [hJ0, add_zero]
+      have e1 : (∃ i, i < r i + C ∧ r i + C = j + C + 0) ↔
+          (∃ i, i < r i ∧ r i = j) ∨ j ∈ S.image r := by
+        constructor
+        · rintro ⟨i, h1, h2⟩
+          rcases lt_or_ge i (r i) with h | h
+          · exact Or.inl ⟨i, h, by omega⟩
+          · exact Or.inr (mem_image.mpr ⟨i, (hmem_S i).mpr ⟨h, by omega⟩, by omega⟩)
+        · rintro (⟨i, h1, h2⟩ | hj)
+          · exact ⟨i, by omega, by omega⟩
+          · obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
+            have := (hmem_S i).mp hi; exact ⟨i, by omega, by omega⟩
+      have hdisj : ¬ ((∃ i, i < r i ∧ r i = j) ∧ j ∈ S.image r) := by
+        rintro ⟨⟨i, hi, rfl⟩, hj⟩
+        obtain ⟨k, hk, he⟩ := mem_image.mp hj
+        have := row_inj_Y r hr he; subst k
+        have := (hmem_S i).mp hk; omega
+      simp only [add_zero] at e1 ⊢
+      by_cases ha : ∃ i, i < r i ∧ r i = j <;> by_cases hb : j ∈ S.image r
+      · exact (hdisj ⟨ha, hb⟩).elim
+      · have ha' : ∃ i, i < r i + C ∧ r i + C = j + C := e1.mpr (Or.inl ha)
+        rw [if_pos ha', if_pos ha, if_neg hb]
+      · have ha' : ∃ i, i < r i + C ∧ r i + C = j + C := e1.mpr (Or.inr hb)
+        rw [if_pos ha', if_neg ha, if_pos hb]
+      · have ha' : ¬ ∃ i, i < r i + C ∧ r i + C = j + C := fun h =>
+          (e1.mp h).elim ha hb
+        rw [if_neg ha', if_neg ha, if_neg hb]
+    have hsplit : (∑ j ∈ range (N + 2 * C), (Mc j : ℤ)) =
+        (∑ j ∈ range C, (Mc j : ℤ)) + ∑ j ∈ range (N + C), (Mc (j + C) : ℤ) := by
+      rw [show N + 2 * C = C + (N + C) by omega, sum_range_add]
+      congr 1; exact sum_congr rfl (fun j _ => by rw [Nat.add_comm])
+    rw [hsplit, sum_eq_zero (fun j hj => by simp [hlo j (mem_range.mp hj)]), zero_add]
+    simp_rw [hhi, Nat.cast_add, sum_add_distrib]
+    have hinj : (S.image r).card = C := by
+      rw [card_image_of_injOn (fun i _ j _ e => row_inj_Y r hr e), hS_card]
+    rw [sum_mem_indicator_eq (S.image r) (N + C) hS_subM, hinj]
+  have hY_eq : (∑ j ∈ range (N + 2 * C), (Yc j : ℤ)) =
+      (∑ j ∈ range N, (Y j : ℤ)) + C := by
+    have hlo : ∀ j < 2 * C, Yc j = 0 := fun j hj => by
+      dsimp [Yc]; rw [if_neg]; rintro ⟨i, _, he⟩; have := (hr i).1; omega
+    have hhi : ∀ j, Yc (j + 2 * C) = Y j + if j ∈ S.image (fun i => 2 * r i - i) then 1 else 0 :=
+      fun j => by
+        dsimp [Yc, Y]; simp only [hJ0, add_zero, Nat.mul_zero]
+        have e1 : (∃ i, i < r i + C ∧ 2 * (r i + C) = j + 2 * C + i) ↔
+            (∃ i, i < r i ∧ 2 * r i = j + i) ∨ j ∈ S.image (fun i => 2 * r i - i) := by
+          constructor
+          · rintro ⟨i, h1, h2⟩
+            rcases lt_or_ge i (r i) with h | h
+            · exact Or.inl ⟨i, h, by omega⟩
+            · exact Or.inr (mem_image.mpr ⟨i, (hmem_S i).mpr ⟨h, by omega⟩, by omega⟩)
+          · rintro (⟨i, h1, h2⟩ | hj)
+            · exact ⟨i, by omega, by omega⟩
+            · obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
+              have := (hmem_S i).mp hi; have := (hr i).1; exact ⟨i, by omega, by omega⟩
+        have hdisj : ¬ ((∃ i, i < r i ∧ 2 * r i = j + i) ∧
+            j ∈ S.image (fun i => 2 * r i - i)) := by
+          rintro ⟨⟨i, hi, he1⟩, hj⟩
+          obtain ⟨k, hk, he2⟩ := mem_image.mp hj
+          have := (hr k).1
+          have := projection_inj_Y r hr i k (Or.inr (by omega)); subst k
+          have := (hmem_S i).mp hk; omega
+        by_cases ha : ∃ i, i < r i ∧ 2 * r i = j + i <;>
+          by_cases hb : j ∈ S.image (fun i => 2 * r i - i)
+        · exact (hdisj ⟨ha, hb⟩).elim
+        · have ha' := e1.mpr (Or.inl ha); rw [if_pos ha', if_pos ha, if_neg hb]
+        · have ha' := e1.mpr (Or.inr hb); rw [if_pos ha', if_neg ha, if_pos hb]
+        · have ha' : ¬ ∃ i, i < r i + C ∧ 2 * (r i + C) = j + 2 * C + i :=
+            fun h => (e1.mp h).elim ha hb
+          rw [if_neg ha', if_neg ha, if_neg hb]
+    have hsplit : (∑ j ∈ range (N + 2 * C), (Yc j : ℤ)) =
+        (∑ j ∈ range (2 * C), (Yc j : ℤ)) + ∑ j ∈ range N, (Yc (j + 2 * C) : ℤ) := by
+      rw [show N + 2 * C = 2 * C + N by omega, sum_range_add]
+      congr 1; exact sum_congr rfl (fun j _ => by rw [Nat.add_comm])
+    rw [hsplit, sum_eq_zero (fun j hj => by simp [hlo j (mem_range.mp hj)]), zero_add]
+    simp_rw [hhi, Nat.cast_add, sum_add_distrib]
+    have hinj : (S.image (fun i => 2 * r i - i)).card = C := by
+      rw [card_image_of_injOn (fun i _ j _ e => by
+        have := (hr i).1; have := (hr j).1
+        exact projection_inj_Y r hr i j (Or.inr (by omega))), hS_card]
+    rw [sum_mem_indicator_eq (S.image (fun i => 2 * r i - i)) N hS_subY, hinj]
+  have hAcN : Ac N = Ac H := hAc_const N (by dsimp [N]; omega)
+  have hqN := hsum_const (N + 2 * C) (by dsimp [N]; omega)
+  rw [sum_sub_distrib, sum_sub_distrib] at hqN
+  have hAc_def : Ac N = (∑ j ∈ range (N + 2 * C), (U j : ℤ)) -
+      (∑ j ∈ range (N + C), (M j : ℤ)) - (∑ j ∈ range N, (Y j : ℤ)) := by
+    dsimp [Ac]; rw [hJ0]; simp only [add_zero, Nat.mul_zero]
+  linarith only [hAcN, hAc_def, hqN, hU_eq, hM_eq, hY_eq, hcC]
+
+private lemma single_omission_slope_neg {v : ℕ} (r : ℕ → ℕ)
+    (hr : ∀ i, i ≤ 2 * r i ∧ a (r i * r i + i) = v)
+    (c : ℤ) (hc0 : c < 0) (covered : ∀ t : ℤ, t ≠ c → ∃ n : ℕ, |t| ≤ n ∧ V n t = v)
+    (miss : ∀ i : ℕ, r i + c.toNat ≠ i + (-c).toNat)
+    (H H1 : ℕ) (q0 : ℤ)
+    (hsum_const : ∀ n, H1 ≤ n →
+      (∑ j ∈ range n,
+        (((if j + (-c).toNat < r j + c.toNat then (1 : ℕ) else 0 : ℕ) : ℤ) -
+         ((if ∃ i, i + (-c).toNat < r i + c.toNat ∧ r i + c.toNat = j + (-c).toNat then (1 : ℕ) else 0 : ℕ) : ℤ) -
+         ((if ∃ i, i + (-c).toNat < r i + c.toNat ∧ 2 * (r i + c.toNat) = j + 2 * (-c).toNat + i then (1 : ℕ) else 0 : ℕ) : ℤ))) = q0)
+    (hAc_const : ∀ n, H ≤ n →
+      ((∑ j ∈ range (n + 2 * c.toNat), ((if j < r j then (1 : ℕ) else 0 : ℕ) : ℤ)) -
+       (∑ j ∈ range (n + (c.toNat + (-c).toNat)), ((if ∃ i, i < r i ∧ r i = j then (1 : ℕ) else 0 : ℕ) : ℤ)) -
+       (∑ j ∈ range (n + 2 * (-c).toNat), ((if ∃ i, i < r i ∧ 2 * r i = j + i then (1 : ℕ) else 0 : ℕ) : ℤ))) =
+      ((∑ j ∈ range (H + 2 * c.toNat), ((if j < r j then (1 : ℕ) else 0 : ℕ) : ℤ)) -
+       (∑ j ∈ range (H + (c.toNat + (-c).toNat)), ((if ∃ i, i < r i ∧ r i = j then (1 : ℕ) else 0 : ℕ) : ℤ)) -
+       (∑ j ∈ range (H + 2 * (-c).toNat), ((if ∃ i, i < r i ∧ 2 * r i = j + i then (1 : ℕ) else 0 : ℕ) : ℤ)))) :
+    let U (t : ℕ) := if t < r t then (1 : ℕ) else 0
+    let M (t : ℕ) := if ∃ i, i < r i ∧ r i = t then (1 : ℕ) else 0
+    let Y (t : ℕ) := if ∃ i, i < r i ∧ 2 * r i = t + i then (1 : ℕ) else 0
+    let J := (-c).toNat
+    let C := c.toNat
+    ((∑ j ∈ range (H + 2 * C), (U j : ℤ)) -
+     (∑ j ∈ range (H + (C + J)), (M j : ℤ)) -
+     (∑ j ∈ range (H + 2 * J), (Y j : ℤ))) - c = q0 + 1 := by
+  intro U M Y J C
+  let Uc (i : ℕ) := if i + J < r i + C then (1 : ℕ) else 0
+  let Mc (x : ℕ) := if ∃ i, i + J < r i + C ∧ r i + C = x + J then (1 : ℕ) else 0
+  let Yc (x : ℕ) := if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = x + 2 * J + i then (1 : ℕ) else 0
+  let Ac (n : ℕ) := (∑ j ∈ range (n + 2 * C), (U j : ℤ)) -
+    (∑ j ∈ range (n + (C + J)), (M j : ℤ)) - (∑ j ∈ range (n + 2 * J), (Y j : ℤ))
+  change Ac H - c = q0 + 1
+  have hC0 : C = 0 := by dsimp [C]; omega
+  have hcJ : (J : ℤ) = -c := by dsimp [J]; omega
+  have hex_col (p : ℕ) (hp : p < J - 1) : ∃ i, r i = i + (p + 1) := by
+    obtain ⟨i, hi⟩ := hit_unique_col r hr c covered (-((p + 1 : ℕ) : ℤ)) (by omega)
+    exact ⟨i, by omega⟩
+  choose idx hidx using fun p : Fin (J - 1) => hex_col p.1 p.2
+  let S : Finset ℕ := Finset.univ.image idx
+  have hS_card : S.card = J - 1 := by
+    rw [card_image_of_injective _ (fun p₁ p₂ e => by
+      apply Fin.ext; have h1 := hidx p₁; have h2 := hidx p₂; rw [e] at h1; omega)]
+    simp
+  let N := H + H1 + 2 * J + (S.sup (fun i => 2 * r i + 2 * J + 1)) + 1
+  have hmem_S (i : ℕ) : i ∈ S ↔ (i < r i ∧ r i < i + J) := by
+    constructor
+    · intro hi
+      obtain ⟨p, _, rfl⟩ := mem_image.mp hi
+      have := hidx p; omega
+    · rintro ⟨h1, h2⟩
+      refine mem_image.mpr ⟨⟨r i - i - 1, by omega⟩, mem_univ _, ?_⟩
+      exact projection_inj_Y r hr _ _ (Or.inl (by have hp := hidx ⟨r i - i - 1, by omega⟩; dsimp at hp; omega))
+  have hS_sub : S ⊆ range N := fun i hi => by
+    have hle := le_sup (f := fun i => 2 * r i + 2 * J + 1) hi
+    have := (hr i).1; exact mem_range.mpr (by dsimp [N]; omega)
+  have hS_subM : S.image r ⊆ range (N + J) := fun j hj => by
+    obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
+    have hle := le_sup (f := fun i => 2 * r i + 2 * J + 1) hi
+    exact mem_range.mpr (by dsimp [N]; omega)
+  have hS_subY : S.image (fun i => 2 * r i - i) ⊆ range (N + 2 * J) := fun j hj => by
+    obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
+    have hle := le_sup (f := fun i => 2 * r i + 2 * J + 1) hi
+    exact mem_range.mpr (by dsimp [N]; omega)
+  have hU_eq : (∑ j ∈ range N, (U j : ℤ)) =
+      (∑ j ∈ range N, (Uc j : ℤ)) + (J - 1 : ℕ) := by
+    have h1 : ∀ j, U j = Uc j + if j ∈ S then 1 else 0 := fun j => by
+      dsimp [Uc, U]; rw [hC0, add_zero]
+      have hmj : r j + C ≠ j + J := miss j
+      rw [hC0, add_zero] at hmj
+      by_cases hj : j ∈ S
+      · have hms := (hmem_S j).mp hj
+        rw [if_pos hms.1, if_neg (by omega), if_pos hj]
+      · have hn : ¬ (j < r j ∧ r j < j + J) := fun h => hj ((hmem_S j).mpr h)
+        by_cases hlt : j + J < r j
+        · rw [if_pos (by omega), if_pos hlt, if_neg hj]
+        · rw [if_neg (by omega), if_neg hlt, if_neg hj]
+    simp_rw [h1, Nat.cast_add, sum_add_distrib]
+    rw [sum_mem_indicator_eq S N hS_sub, hS_card]
+  have hM_eq : (∑ j ∈ range (N + J), (M j : ℤ)) =
+      (∑ j ∈ range N, (Mc j : ℤ)) + (J - 1 : ℕ) := by
+    have hlo : ∀ j < J, M j = (if j ∈ S.image r then 1 else 0) := fun j hj => by
+      dsimp [M]
+      by_cases h1 : ∃ i, i < r i ∧ r i = j
+      · obtain ⟨i, hi, rfl⟩ := h1
+        rw [if_pos ⟨i, hi, rfl⟩, if_pos (mem_image.mpr ⟨i, (hmem_S i).mpr ⟨hi, by omega⟩, rfl⟩)]
+      · have hn : j ∉ S.image r := by
+          intro hmem; obtain ⟨i, hi, he⟩ := mem_image.mp hmem
+          have := (hmem_S i).mp hi; exact h1 ⟨i, this.1, he⟩
+        rw [if_neg h1, if_neg hn]
+    have hhi : ∀ j, M (j + J) = Mc j + if (j + J) ∈ S.image r then 1 else 0 := fun j => by
+      dsimp [Mc, M]; simp only [hC0, add_zero]
+      have e1 : (∃ i, i < r i ∧ r i = j + J) ↔
+          (∃ i, i + J < r i ∧ r i = j + J) ∨ (j + J) ∈ S.image r := by
+        constructor
+        · rintro ⟨i, h1, h2⟩
+          rcases lt_or_ge (i + J) (r i) with h | h
+          · exact Or.inl ⟨i, h, h2⟩
+          · have hmi : r i + C ≠ i + J := miss i
+            rw [hC0, add_zero] at hmi
+            exact Or.inr (mem_image.mpr ⟨i, (hmem_S i).mpr ⟨h1, by omega⟩, h2⟩)
+        · rintro (⟨i, h1, h2⟩ | hj)
+          · exact ⟨i, by omega, h2⟩
+          · obtain ⟨i, hi, he⟩ := mem_image.mp hj
+            have := (hmem_S i).mp hi; exact ⟨i, this.1, he⟩
+      have hdisj : ¬ ((∃ i, i + J < r i ∧ r i = j + J) ∧ (j + J) ∈ S.image r) := by
+        rintro ⟨⟨i, hi, he1⟩, hj⟩
+        obtain ⟨k, hk, he2⟩ := mem_image.mp hj
+        have := row_inj_Y r hr (he1.trans he2.symm); subst k
+        have := (hmem_S i).mp hk; omega
+      by_cases ha : ∃ i, i + J < r i ∧ r i = j + J <;> by_cases hb : (j + J) ∈ S.image r
+      · exact (hdisj ⟨ha, hb⟩).elim
+      · have ha' := e1.mpr (Or.inl ha); rw [if_pos ha', if_pos ha, if_neg hb]
+      · have ha' := e1.mpr (Or.inr hb); rw [if_pos ha', if_neg ha, if_pos hb]
+      · have ha' : ¬ ∃ i, i < r i ∧ r i = j + J := fun h => (e1.mp h).elim ha hb
+        rw [if_neg ha', if_neg ha, if_neg hb]
+    have hsplit : (∑ j ∈ range (N + J), (M j : ℤ)) =
+        (∑ j ∈ range J, (M j : ℤ)) + ∑ j ∈ range N, (M (j + J) : ℤ) := by
+      rw [show N + J = J + N by omega, sum_range_add]
+      congr 1; exact sum_congr rfl (fun j _ => by rw [Nat.add_comm])
+    have hS_split : (∑ j ∈ range J, ((if j ∈ S.image r then 1 else 0 : ℕ) : ℤ)) +
+        (∑ j ∈ range N, ((if (j + J) ∈ S.image r then 1 else 0 : ℕ) : ℤ)) =
+        (∑ j ∈ range (N + J), ((if j ∈ S.image r then 1 else 0 : ℕ) : ℤ)) := by
+      have he := sum_range_add (fun j => ((if j ∈ S.image r then 1 else 0 : ℕ) : ℤ)) J N
+      rw [show N + J = J + N by omega, he]
+      congr 1; exact sum_congr rfl (fun j _ => by rw [Nat.add_comm])
+    have h1s : (∑ j ∈ range J, (M j : ℤ)) =
+        ∑ j ∈ range J, ((if j ∈ S.image r then 1 else 0 : ℕ) : ℤ) :=
+      sum_congr rfl (fun j hj => by rw [hlo j (mem_range.mp hj)])
+    have h2s : (∑ j ∈ range N, (M (j + J) : ℤ)) =
+        (∑ j ∈ range N, (Mc j : ℤ)) +
+        ∑ j ∈ range N, ((if (j + J) ∈ S.image r then 1 else 0 : ℕ) : ℤ) := by
+      rw [← sum_add_distrib]
+      exact sum_congr rfl (fun j _ => by rw [hhi j, Nat.cast_add])
+    have hinj : (S.image r).card = J - 1 := by
+      rw [card_image_of_injOn (fun i _ j _ e => row_inj_Y r hr e), hS_card]
+    have hSm := sum_mem_indicator_eq (S.image r) (N + J) hS_subM
+    rw [hinj] at hSm
+    linarith only [hsplit, h1s, h2s, hS_split, hSm]
+  have hY_eq : (∑ j ∈ range (N + 2 * J), (Y j : ℤ)) =
+      (∑ j ∈ range N, (Yc j : ℤ)) + (J - 1 : ℕ) := by
+    have hlo : ∀ j < 2 * J, Y j = (if j ∈ S.image (fun i => 2 * r i - i) then 1 else 0) :=
+      fun j hj => by
+        dsimp [Y]
+        by_cases h1 : ∃ i, i < r i ∧ 2 * r i = j + i
+        · obtain ⟨i, hi, he⟩ := h1
+          rw [if_pos ⟨i, hi, he⟩, if_pos (mem_image.mpr ⟨i, (hmem_S i).mpr ⟨hi, by omega⟩, by omega⟩)]
+        · have hn : j ∉ S.image (fun i => 2 * r i - i) := by
+            intro hmem; obtain ⟨i, hi, he⟩ := mem_image.mp hmem
+            have := (hmem_S i).mp hi; exact h1 ⟨i, this.1, by omega⟩
+          rw [if_neg h1, if_neg hn]
+    have hhi : ∀ j, Y (j + 2 * J) = Yc j +
+        if (j + 2 * J) ∈ S.image (fun i => 2 * r i - i) then 1 else 0 := fun j => by
+      dsimp [Yc, Y]; simp only [hC0, add_zero]
+      have e1 : (∃ i, i < r i ∧ 2 * r i = j + 2 * J + i) ↔
+          (∃ i, i + J < r i ∧ 2 * r i = j + 2 * J + i) ∨
+          (j + 2 * J) ∈ S.image (fun i => 2 * r i - i) := by
+        constructor
+        · rintro ⟨i, h1, h2⟩
+          rcases lt_or_ge (i + J) (r i) with h | h
+          · exact Or.inl ⟨i, h, h2⟩
+          · have hmi : r i + C ≠ i + J := miss i
+            rw [hC0, add_zero] at hmi
+            exact Or.inr (mem_image.mpr ⟨i, (hmem_S i).mpr ⟨h1, by omega⟩, by omega⟩)
+        · rintro (⟨i, h1, h2⟩ | hj)
+          · exact ⟨i, by omega, h2⟩
+          · obtain ⟨i, hi, he⟩ := mem_image.mp hj
+            have := (hmem_S i).mp hi; exact ⟨i, this.1, by omega⟩
+      have hdisj : ¬ ((∃ i, i + J < r i ∧ 2 * r i = j + 2 * J + i) ∧
+          (j + 2 * J) ∈ S.image (fun i => 2 * r i - i)) := by
+        rintro ⟨⟨i, hi, he1⟩, hj⟩
+        obtain ⟨k, hk, he2⟩ := mem_image.mp hj
+        have := (hr k).1
+        have := projection_inj_Y r hr i k (Or.inr (by omega)); subst k
+        have := (hmem_S i).mp hk; omega
+      by_cases ha : ∃ i, i + J < r i ∧ 2 * r i = j + 2 * J + i <;>
+        by_cases hb : (j + 2 * J) ∈ S.image (fun i => 2 * r i - i)
+      · exact (hdisj ⟨ha, hb⟩).elim
+      · have ha' := e1.mpr (Or.inl ha); rw [if_pos ha', if_pos ha, if_neg hb]
+      · have ha' := e1.mpr (Or.inr hb); rw [if_pos ha', if_neg ha, if_pos hb]
+      · have ha' : ¬ ∃ i, i < r i ∧ 2 * r i = j + 2 * J + i := fun h => (e1.mp h).elim ha hb
+        rw [if_neg ha', if_neg ha, if_neg hb]
+    have hsplit : (∑ j ∈ range (N + 2 * J), (Y j : ℤ)) =
+        (∑ j ∈ range (2 * J), (Y j : ℤ)) + ∑ j ∈ range N, (Y (j + 2 * J) : ℤ) := by
+      rw [show N + 2 * J = 2 * J + N by omega, sum_range_add]
+      congr 1; exact sum_congr rfl (fun j _ => by rw [Nat.add_comm])
+    have hS_split : (∑ j ∈ range (2 * J), ((if j ∈ S.image (fun i => 2 * r i - i) then 1 else 0 : ℕ) : ℤ)) +
+        (∑ j ∈ range N, ((if (j + 2 * J) ∈ S.image (fun i => 2 * r i - i) then 1 else 0 : ℕ) : ℤ)) =
+        (∑ j ∈ range (N + 2 * J), ((if j ∈ S.image (fun i => 2 * r i - i) then 1 else 0 : ℕ) : ℤ)) := by
+      have he := sum_range_add
+        (fun j => ((if j ∈ S.image (fun i => 2 * r i - i) then 1 else 0 : ℕ) : ℤ)) (2 * J) N
+      rw [show N + 2 * J = 2 * J + N by omega, he]
+      congr 1; exact sum_congr rfl (fun j _ => by rw [Nat.add_comm])
+    have h1s : (∑ j ∈ range (2 * J), (Y j : ℤ)) =
+        ∑ j ∈ range (2 * J), ((if j ∈ S.image (fun i => 2 * r i - i) then 1 else 0 : ℕ) : ℤ) :=
+      sum_congr rfl (fun j hj => by rw [hlo j (mem_range.mp hj)])
+    have h2s : (∑ j ∈ range N, (Y (j + 2 * J) : ℤ)) =
+        (∑ j ∈ range N, (Yc j : ℤ)) +
+        ∑ j ∈ range N, ((if (j + 2 * J) ∈ S.image (fun i => 2 * r i - i) then 1 else 0 : ℕ) : ℤ) := by
+      rw [← sum_add_distrib]
+      exact sum_congr rfl (fun j _ => by rw [hhi j, Nat.cast_add])
+    have hinj : (S.image (fun i => 2 * r i - i)).card = J - 1 := by
+      rw [card_image_of_injOn (fun i _ j _ e => by
+        have := (hr i).1; have := (hr j).1
+        exact projection_inj_Y r hr i j (Or.inr (by omega))), hS_card]
+    have hSm := sum_mem_indicator_eq (S.image (fun i => 2 * r i - i)) (N + 2 * J) hS_subY
+    rw [hinj] at hSm
+    linarith only [hsplit, h1s, h2s, hS_split, hSm]
+  have hAcN : Ac N = Ac H := hAc_const N (by dsimp [N]; omega)
+  have hqN := hsum_const N (by dsimp [N]; omega)
+  rw [sum_sub_distrib, sum_sub_distrib] at hqN
+  have hAc_def : Ac N = (∑ j ∈ range N, (U j : ℤ)) -
+      (∑ j ∈ range (N + J), (M j : ℤ)) - (∑ j ∈ range (N + 2 * J), (Y j : ℤ)) := by
+    dsimp [Ac]; rw [hC0]; simp only [Nat.mul_zero, add_zero, zero_add]
+  have hJ1 : ((J - 1 : ℕ) : ℤ) = (J : ℤ) - 1 := by omega
+  linarith only [hAcN, hAc_def, hqN, hU_eq, hM_eq, hY_eq, hcJ, hJ1]
+
 /-- Refute the balanced, residue-rigid two-omissions structure (with
 `∑_{q<d} s q = d`, `#{s=0} = #{s=2}`, `10 * #{s=0} < 3 * d`, pure right/left
 classification on `s=0`/`s=2` residue classes, bounded complementary
@@ -1349,392 +1818,15 @@ theorem single_omission_pos_strip {v : ℕ} (r : ℕ → ℕ)
       rw [h, e, ih.1, ih.2]; push_cast; exact ⟨rfl, by ring⟩
   -- Prove 1 ≤ Ac H - c by comparing Ac n with q0 for sufficiently large n.
   have hslope_pos : 1 ≤ Ac H - c := by
-    let Uc (i : ℕ) := if i + J < r i + C then (1 : ℕ) else 0
-    let Mc (x : ℕ) := if ∃ i, i + J < r i + C ∧ r i + C = x + J then (1 : ℕ) else 0
-    let Yc (x : ℕ) := if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = x + 2 * J + i then (1 : ℕ) else 0
-    have hsum_const (n : ℕ) (hn : H1 ≤ n) :
-        (∑ j ∈ range n, ((Uc j : ℤ) - Mc j - Yc j)) = q0 := by
-      have hl1 := hline n hn
-      have hl2 := hline (n + 1) (by omega)
-      have hstep_cone (f : ℕ → ℕ) (k : ℕ) :
-          (∑ x ∈ range (k + 1), (f x : ℤ) * ((k + 1 - x : ℕ) : ℤ)) -
-          (∑ x ∈ range k, (f x : ℤ) * ((k - x : ℕ) : ℤ)) = ∑ x ∈ range (k + 1), (f x : ℤ) := by
-        linarith [cone_succ f k]
-      have hU' (k : ℕ) : (∑ x ∈ range k, (Uc x : ℤ) * ((k - x : ℕ) : ℤ)) =
-          ∑ i ∈ (range k).filter (fun i => i + J < r i + C), ((k - i : ℕ) : ℤ) := by
-        simp only [Uc, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, ite_mul, one_mul, zero_mul]
-        rw [← sum_filter]
-      have hM' (k : ℕ) : (∑ x ∈ range k, (Mc x : ℤ) * ((k - x : ℕ) : ℤ)) =
-          ∑ x ∈ range k, ((if ∃ i, i + J < r i + C ∧ r i + C = x + J then
-            k - x else 0 : ℕ) : ℤ) := by
-        apply sum_congr rfl; intro x _; dsimp [Mc]; split_ifs <;> simp
-      have hY' (k : ℕ) : (∑ x ∈ range k, (Yc x : ℤ) * ((k - x : ℕ) : ℤ)) =
-          ∑ x ∈ range k, ((if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = x + 2 * J + i then
-            k - x else 0 : ℕ) : ℤ) := by
-        apply sum_congr rfl; intro x _; dsimp [Yc]; split_ifs <;> simp
-      have hsU := hstep_cone Uc n
-      have hsM := hstep_cone Mc n
-      have hsY := hstep_cone Yc n
-      have htop : (Uc n : ℤ) - Mc n - Yc n = 0 := by
-        have hh := hex1 n hn
-        dsimp [Uc, Mc, Yc]
-        by_cases h1 : n + J < r n + C <;>
-          by_cases h2 : ∃ i, i + J < r i + C ∧ r i + C = n + J <;>
-          by_cases h3 : ∃ i, i + J < r i + C ∧ 2 * (r i + C) = n + 2 * J + i <;>
-          simp [h1, h2, h3] at hh ⊢
-      rw [count_succ] at hsU hsM hsY
-      rw [sum_sub_distrib, sum_sub_distrib]
-      rw [hU' n, hU' (n + 1)] at hsU
-      rw [hM' n, hM' (n + 1)] at hsM
-      rw [hY' n, hY' (n + 1)] at hsY
-      have hl1' : 2 * (∑ i ∈ (range n).filter (fun i => i + J < r i + C), ((n - i : ℕ) : ℤ)) -
-          2 * (∑ x ∈ range n, ((if ∃ i, i + J < r i + C ∧ r i + C = x + J then n - x else 0 : ℕ) : ℤ)) -
-          2 * (∑ x ∈ range n, ((if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = x + 2 * J + i then n - x else 0 : ℕ) : ℤ)) =
-          2 * q0 * n + 2 * z0 := by exact_mod_cast hl1
-      have hl2' : 2 * (∑ i ∈ (range (n + 1)).filter (fun i => i + J < r i + C), ((n + 1 - i : ℕ) : ℤ)) -
-          2 * (∑ x ∈ range (n + 1), ((if ∃ i, i + J < r i + C ∧ r i + C = x + J then n + 1 - x else 0 : ℕ) : ℤ)) -
-          2 * (∑ x ∈ range (n + 1), ((if ∃ i, i + J < r i + C ∧ 2 * (r i + C) = x + 2 * J + i then n + 1 - x else 0 : ℕ) : ℤ)) =
-          2 * q0 * (n + 1) + 2 * z0 := by exact_mod_cast hl2
-      push_cast at hl1' hl2' hsU hsM hsY
-      linarith only [hl1', hl2', hsU, hsM, hsY, htop]
-    have hit_unique (t : ℤ) (ht : t ≠ c) : ∃ i : ℕ, (i : ℤ) - r i = t := by
-      obtain ⟨n, hn, hv⟩ := covered t ht
-      have hle : (n : ℤ) + t ≥ 0 := by have := abs_le.mp hn; omega
-      let i := ((n : ℤ) + t).toNat
-      have hi_eq : (i : ℤ) = (n : ℤ) + t := Int.toNat_of_nonneg hle
-      have hi : i ≤ 2 * n := by have := abs_le.mp hn; omega
-      have heq : (n : ℤ)^2 + n + t = ((n * n + i : ℕ) : ℤ) := by
-        push_cast; rw [pow_two]; linarith only [hi_eq]
-      unfold V at hv; rw [heq, Int.toNat_natCast] at hv
-      have hri := actual_left_injective (hr i).1 hi ((hr i).2.trans hv.symm)
-      exact ⟨i, by omega⟩
-    have sum_mem_eq (T : Finset ℕ) (n : ℕ) (hsub : T ⊆ range n) :
-        (∑ j ∈ range n, ((if j ∈ T then (1 : ℕ) else 0 : ℕ) : ℤ)) = (T.card : ℤ) := by
-      have : (∑ j ∈ range n, (if j ∈ T then (1 : ℕ) else 0)) = T.card := by
-        rw [← sum_filter, filter_mem_eq_inter, inter_eq_right.mpr hsub]; simp
-      exact_mod_cast this
-    have hsplit_eq : Ac H - c = q0 ∨ Ac H - c = q0 + 1 := by
-      rcases le_or_gt 0 c with hc0 | hc0
-      · left
-        have hJ0 : J = 0 := by dsimp [J]; omega
-        have hcC : (C : ℤ) = c := by dsimp [C]; omega
-        have hex_col (p : ℕ) (hp : p < C) : ∃ i, r i + p = i := by
-          obtain ⟨i, hi⟩ := hit_unique (p : ℤ) (by omega)
-          exact ⟨i, by omega⟩
-        choose idx hidx using fun p : Fin C => hex_col p.1 p.2
-        let S : Finset ℕ := Finset.univ.image idx
-        have hS_card : S.card = C := by
-          rw [card_image_of_injective _ (fun p₁ p₂ e => by
-            apply Fin.ext; have h1 := hidx p₁; have h2 := hidx p₂; rw [e] at h1; omega)]
-          simp
-        let N := H + 2 * C + (S.sup (fun i => 2 * r i + 2 * C + 1)) + 1
-        have hmem_S (i : ℕ) : i ∈ S ↔ (r i ≤ i ∧ i < r i + C) := by
-          constructor
-          · intro hi
-            obtain ⟨p, _, rfl⟩ := mem_image.mp hi
-            have := hidx p; omega
-          · rintro ⟨h1, h2⟩
-            refine mem_image.mpr ⟨⟨i - r i, by omega⟩, mem_univ _, ?_⟩
-            exact projection_inj_Y r hr _ _ (Or.inl (by have hp := hidx ⟨i - r i, by omega⟩; dsimp at hp; omega))
-        have hS_sub : S ⊆ range (N + 2 * C) := fun i hi => by
-          have hle := le_sup (f := fun i => 2 * r i + 2 * C + 1) hi
-          have : i ≤ 2 * r i := (hr i).1
-          exact mem_range.mpr (by dsimp [N]; omega)
-        have hS_subM : S.image r ⊆ range (N + C) := fun j hj => by
-          obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
-          have hle := le_sup (f := fun i => 2 * r i + 2 * C + 1) hi
-          exact mem_range.mpr (by dsimp [N]; omega)
-        have hS_subY : S.image (fun i => 2 * r i - i) ⊆ range N := fun j hj => by
-          obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
-          have hle := le_sup (f := fun i => 2 * r i + 2 * C + 1) hi
-          exact mem_range.mpr (by dsimp [N]; omega)
-        have hU_eq : (∑ j ∈ range (N + 2 * C), (Uc j : ℤ)) =
-            (∑ j ∈ range (N + 2 * C), (U j : ℤ)) + C := by
-          have h1 : ∀ j, Uc j = U j + if j ∈ S then 1 else 0 := fun j => by
-            dsimp [Uc, U]; rw [hJ0, add_zero]
-            by_cases hj : j ∈ S
-            · have hms := (hmem_S j).mp hj
-              rw [if_pos (by omega), if_neg (by omega), if_pos hj]
-            · have hn : ¬ (r j ≤ j ∧ j < r j + C) := fun h => hj ((hmem_S j).mpr h)
-              by_cases hlt : j < r j
-              · rw [if_pos (by omega), if_pos hlt, if_neg hj]
-              · rw [if_neg (by omega), if_neg hlt, if_neg hj]
-          simp_rw [h1, Nat.cast_add, sum_add_distrib]
-          rw [sum_mem_eq S (N + 2 * C) hS_sub, hS_card]
-        have hM_eq : (∑ j ∈ range (N + 2 * C), (Mc j : ℤ)) =
-            (∑ j ∈ range (N + C), (M j : ℤ)) + C := by
-          have hlo : ∀ j < C, Mc j = 0 := fun j hj => by
-            dsimp [Mc]; rw [if_neg]; rintro ⟨i, _, he⟩; omega
-          have hhi : ∀ j, Mc (j + C) = M j + if j ∈ S.image r then 1 else 0 := fun j => by
-            dsimp [Mc, M]; rw [hJ0, add_zero]
-            have e1 : (∃ i, i < r i + C ∧ r i + C = j + C + 0) ↔
-                (∃ i, i < r i ∧ r i = j) ∨ j ∈ S.image r := by
-              constructor
-              · rintro ⟨i, h1, h2⟩
-                rcases lt_or_ge i (r i) with h | h
-                · exact Or.inl ⟨i, h, by omega⟩
-                · exact Or.inr (mem_image.mpr ⟨i, (hmem_S i).mpr ⟨h, by omega⟩, by omega⟩)
-              · rintro (⟨i, h1, h2⟩ | hj)
-                · exact ⟨i, by omega, by omega⟩
-                · obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
-                  have := (hmem_S i).mp hi; exact ⟨i, by omega, by omega⟩
-            have hdisj : ¬ ((∃ i, i < r i ∧ r i = j) ∧ j ∈ S.image r) := by
-              rintro ⟨⟨i, hi, rfl⟩, hj⟩
-              obtain ⟨k, hk, he⟩ := mem_image.mp hj
-              have := row_inj_Y r hr he; subst k
-              have := (hmem_S i).mp hk; omega
-            simp only [add_zero] at e1 ⊢
-            by_cases ha : ∃ i, i < r i ∧ r i = j <;> by_cases hb : j ∈ S.image r
-            · exact (hdisj ⟨ha, hb⟩).elim
-            · have ha' : ∃ i, i < r i + C ∧ r i + C = j + C := e1.mpr (Or.inl ha)
-              rw [if_pos ha', if_pos ha, if_neg hb]
-            · have ha' : ∃ i, i < r i + C ∧ r i + C = j + C := e1.mpr (Or.inr hb)
-              rw [if_pos ha', if_neg ha, if_pos hb]
-            · have ha' : ¬ ∃ i, i < r i + C ∧ r i + C = j + C := fun h =>
-                (e1.mp h).elim ha hb
-              rw [if_neg ha', if_neg ha, if_neg hb]
-          have hsplit : (∑ j ∈ range (N + 2 * C), (Mc j : ℤ)) =
-              (∑ j ∈ range C, (Mc j : ℤ)) + ∑ j ∈ range (N + C), (Mc (j + C) : ℤ) := by
-            rw [show N + 2 * C = C + (N + C) by omega, sum_range_add]
-            congr 1; exact sum_congr rfl (fun j _ => by rw [Nat.add_comm])
-          rw [hsplit, sum_eq_zero (fun j hj => by simp [hlo j (mem_range.mp hj)]), zero_add]
-          simp_rw [hhi, Nat.cast_add, sum_add_distrib]
-          have hinj : (S.image r).card = C := by
-            rw [card_image_of_injOn (fun i _ j _ e => row_inj_Y r hr e), hS_card]
-          rw [sum_mem_eq (S.image r) (N + C) hS_subM, hinj]
-        have hY_eq : (∑ j ∈ range (N + 2 * C), (Yc j : ℤ)) =
-            (∑ j ∈ range N, (Y j : ℤ)) + C := by
-          have hlo : ∀ j < 2 * C, Yc j = 0 := fun j hj => by
-            dsimp [Yc]; rw [if_neg]; rintro ⟨i, _, he⟩; have := (hr i).1; omega
-          have hhi : ∀ j, Yc (j + 2 * C) = Y j + if j ∈ S.image (fun i => 2 * r i - i) then 1 else 0 :=
-            fun j => by
-              dsimp [Yc, Y]; simp only [hJ0, add_zero, Nat.mul_zero]
-              have e1 : (∃ i, i < r i + C ∧ 2 * (r i + C) = j + 2 * C + i) ↔
-                  (∃ i, i < r i ∧ 2 * r i = j + i) ∨ j ∈ S.image (fun i => 2 * r i - i) := by
-                constructor
-                · rintro ⟨i, h1, h2⟩
-                  rcases lt_or_ge i (r i) with h | h
-                  · exact Or.inl ⟨i, h, by omega⟩
-                  · exact Or.inr (mem_image.mpr ⟨i, (hmem_S i).mpr ⟨h, by omega⟩, by omega⟩)
-                · rintro (⟨i, h1, h2⟩ | hj)
-                  · exact ⟨i, by omega, by omega⟩
-                  · obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
-                    have := (hmem_S i).mp hi; have := (hr i).1; exact ⟨i, by omega, by omega⟩
-              have hdisj : ¬ ((∃ i, i < r i ∧ 2 * r i = j + i) ∧
-                  j ∈ S.image (fun i => 2 * r i - i)) := by
-                rintro ⟨⟨i, hi, he1⟩, hj⟩
-                obtain ⟨k, hk, he2⟩ := mem_image.mp hj
-                have := (hr k).1
-                have := projection_inj_Y r hr i k (Or.inr (by omega)); subst k
-                have := (hmem_S i).mp hk; omega
-              by_cases ha : ∃ i, i < r i ∧ 2 * r i = j + i <;>
-                by_cases hb : j ∈ S.image (fun i => 2 * r i - i)
-              · exact (hdisj ⟨ha, hb⟩).elim
-              · have ha' := e1.mpr (Or.inl ha); rw [if_pos ha', if_pos ha, if_neg hb]
-              · have ha' := e1.mpr (Or.inr hb); rw [if_pos ha', if_neg ha, if_pos hb]
-              · have ha' : ¬ ∃ i, i < r i + C ∧ 2 * (r i + C) = j + 2 * C + i :=
-                  fun h => (e1.mp h).elim ha hb
-                rw [if_neg ha', if_neg ha, if_neg hb]
-          have hsplit : (∑ j ∈ range (N + 2 * C), (Yc j : ℤ)) =
-              (∑ j ∈ range (2 * C), (Yc j : ℤ)) + ∑ j ∈ range N, (Yc (j + 2 * C) : ℤ) := by
-            rw [show N + 2 * C = 2 * C + N by omega, sum_range_add]
-            congr 1; exact sum_congr rfl (fun j _ => by rw [Nat.add_comm])
-          rw [hsplit, sum_eq_zero (fun j hj => by simp [hlo j (mem_range.mp hj)]), zero_add]
-          simp_rw [hhi, Nat.cast_add, sum_add_distrib]
-          have hinj : (S.image (fun i => 2 * r i - i)).card = C := by
-            rw [card_image_of_injOn (fun i _ j _ e => by
-              have := (hr i).1; have := (hr j).1
-              exact projection_inj_Y r hr i j (Or.inr (by omega))), hS_card]
-          rw [sum_mem_eq (S.image (fun i => 2 * r i - i)) N hS_subY, hinj]
-        have hAcN : Ac N = Ac H := (wline N (by dsimp [N]; omega)).1
-        have hqN := hsum_const (N + 2 * C) (by dsimp [N]; omega)
-        rw [sum_sub_distrib, sum_sub_distrib] at hqN
-        have hAc_def : Ac N = (∑ j ∈ range (N + 2 * C), (U j : ℤ)) -
-            (∑ j ∈ range (N + C), (M j : ℤ)) - (∑ j ∈ range N, (Y j : ℤ)) := by
-          dsimp [Ac]; rw [hJ0]; simp only [add_zero, Nat.mul_zero]
-        linarith only [hAcN, hAc_def, hqN, hU_eq, hM_eq, hY_eq, hcC]
-      · right
-        have hC0 : C = 0 := by dsimp [C]; omega
-        have hcJ : (J : ℤ) = -c := by dsimp [J]; omega
-        have hex_col (p : ℕ) (hp : p < J - 1) : ∃ i, r i = i + (p + 1) := by
-          obtain ⟨i, hi⟩ := hit_unique (-((p + 1 : ℕ) : ℤ)) (by omega)
-          exact ⟨i, by omega⟩
-        choose idx hidx using fun p : Fin (J - 1) => hex_col p.1 p.2
-        let S : Finset ℕ := Finset.univ.image idx
-        have hS_card : S.card = J - 1 := by
-          rw [card_image_of_injective _ (fun p₁ p₂ e => by
-            apply Fin.ext; have h1 := hidx p₁; have h2 := hidx p₂; rw [e] at h1; omega)]
-          simp
-        let N := H + 2 * J + (S.sup (fun i => 2 * r i + 2 * J + 1)) + 1
-        have hmem_S (i : ℕ) : i ∈ S ↔ (i < r i ∧ r i < i + J) := by
-          constructor
-          · intro hi
-            obtain ⟨p, _, rfl⟩ := mem_image.mp hi
-            have := hidx p; omega
-          · rintro ⟨h1, h2⟩
-            refine mem_image.mpr ⟨⟨r i - i - 1, by omega⟩, mem_univ _, ?_⟩
-            exact projection_inj_Y r hr _ _ (Or.inl (by have hp := hidx ⟨r i - i - 1, by omega⟩; dsimp at hp; omega))
-        have hS_sub : S ⊆ range N := fun i hi => by
-          have hle := le_sup (f := fun i => 2 * r i + 2 * J + 1) hi
-          have := (hr i).1; exact mem_range.mpr (by dsimp [N]; omega)
-        have hS_subM : S.image r ⊆ range (N + J) := fun j hj => by
-          obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
-          have hle := le_sup (f := fun i => 2 * r i + 2 * J + 1) hi
-          exact mem_range.mpr (by dsimp [N]; omega)
-        have hS_subY : S.image (fun i => 2 * r i - i) ⊆ range (N + 2 * J) := fun j hj => by
-          obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
-          have hle := le_sup (f := fun i => 2 * r i + 2 * J + 1) hi
-          exact mem_range.mpr (by dsimp [N]; omega)
-        have hU_eq : (∑ j ∈ range N, (U j : ℤ)) =
-            (∑ j ∈ range N, (Uc j : ℤ)) + (J - 1 : ℕ) := by
-          have h1 : ∀ j, U j = Uc j + if j ∈ S then 1 else 0 := fun j => by
-            dsimp [Uc, U]; rw [hC0, add_zero]
-            have hmj := miss j; rw [hC0, add_zero] at hmj
-            by_cases hj : j ∈ S
-            · have hms := (hmem_S j).mp hj
-              rw [if_pos hms.1, if_neg (by omega), if_pos hj]
-            · have hn : ¬ (j < r j ∧ r j < j + J) := fun h => hj ((hmem_S j).mpr h)
-              by_cases hlt : j + J < r j
-              · rw [if_pos (by omega), if_pos hlt, if_neg hj]
-              · rw [if_neg (by omega), if_neg hlt, if_neg hj]
-          simp_rw [h1, Nat.cast_add, sum_add_distrib]
-          rw [sum_mem_eq S N hS_sub, hS_card]
-        have hM_eq : (∑ j ∈ range (N + J), (M j : ℤ)) =
-            (∑ j ∈ range N, (Mc j : ℤ)) + (J - 1 : ℕ) := by
-          have hlo : ∀ j < J, M j = (if j ∈ S.image r then 1 else 0) := fun j hj => by
-            dsimp [M]
-            by_cases h1 : ∃ i, i < r i ∧ r i = j
-            · obtain ⟨i, hi, rfl⟩ := h1
-              rw [if_pos ⟨i, hi, rfl⟩, if_pos (mem_image.mpr ⟨i, (hmem_S i).mpr ⟨hi, by omega⟩, rfl⟩)]
-            · have hn : j ∉ S.image r := by
-                intro hmem; obtain ⟨i, hi, he⟩ := mem_image.mp hmem
-                have := (hmem_S i).mp hi; exact h1 ⟨i, this.1, he⟩
-              rw [if_neg h1, if_neg hn]
-          have hhi : ∀ j, M (j + J) = Mc j + if (j + J) ∈ S.image r then 1 else 0 := fun j => by
-            dsimp [Mc, M]; simp only [hC0, add_zero]
-            have e1 : (∃ i, i < r i ∧ r i = j + J) ↔
-                (∃ i, i + J < r i ∧ r i = j + J) ∨ (j + J) ∈ S.image r := by
-              constructor
-              · rintro ⟨i, h1, h2⟩
-                rcases lt_or_ge (i + J) (r i) with h | h
-                · exact Or.inl ⟨i, h, h2⟩
-                · have := miss i; rw [hC0, add_zero] at this
-                  exact Or.inr (mem_image.mpr ⟨i, (hmem_S i).mpr ⟨h1, by omega⟩, h2⟩)
-              · rintro (⟨i, h1, h2⟩ | hj)
-                · exact ⟨i, by omega, h2⟩
-                · obtain ⟨i, hi, he⟩ := mem_image.mp hj
-                  have := (hmem_S i).mp hi; exact ⟨i, this.1, he⟩
-            have hdisj : ¬ ((∃ i, i + J < r i ∧ r i = j + J) ∧ (j + J) ∈ S.image r) := by
-              rintro ⟨⟨i, hi, he1⟩, hj⟩
-              obtain ⟨k, hk, he2⟩ := mem_image.mp hj
-              have := row_inj_Y r hr (he1.trans he2.symm); subst k
-              have := (hmem_S i).mp hk; omega
-            by_cases ha : ∃ i, i + J < r i ∧ r i = j + J <;> by_cases hb : (j + J) ∈ S.image r
-            · exact (hdisj ⟨ha, hb⟩).elim
-            · have ha' := e1.mpr (Or.inl ha); rw [if_pos ha', if_pos ha, if_neg hb]
-            · have ha' := e1.mpr (Or.inr hb); rw [if_pos ha', if_neg ha, if_pos hb]
-            · have ha' : ¬ ∃ i, i < r i ∧ r i = j + J := fun h => (e1.mp h).elim ha hb
-              rw [if_neg ha', if_neg ha, if_neg hb]
-          have hsplit : (∑ j ∈ range (N + J), (M j : ℤ)) =
-              (∑ j ∈ range J, (M j : ℤ)) + ∑ j ∈ range N, (M (j + J) : ℤ) := by
-            rw [show N + J = J + N by omega, sum_range_add]
-            congr 1; exact sum_congr rfl (fun j _ => by rw [Nat.add_comm])
-          have hS_split : (∑ j ∈ range J, ((if j ∈ S.image r then 1 else 0 : ℕ) : ℤ)) +
-              (∑ j ∈ range N, ((if (j + J) ∈ S.image r then 1 else 0 : ℕ) : ℤ)) =
-              (∑ j ∈ range (N + J), ((if j ∈ S.image r then 1 else 0 : ℕ) : ℤ)) := by
-            have he := sum_range_add (fun j => ((if j ∈ S.image r then 1 else 0 : ℕ) : ℤ)) J N
-            rw [show N + J = J + N by omega, he]
-            congr 1; exact sum_congr rfl (fun j _ => by rw [Nat.add_comm])
-          have h1s : (∑ j ∈ range J, (M j : ℤ)) =
-              ∑ j ∈ range J, ((if j ∈ S.image r then 1 else 0 : ℕ) : ℤ) :=
-            sum_congr rfl (fun j hj => by rw [hlo j (mem_range.mp hj)])
-          have h2s : (∑ j ∈ range N, (M (j + J) : ℤ)) =
-              (∑ j ∈ range N, (Mc j : ℤ)) +
-              ∑ j ∈ range N, ((if (j + J) ∈ S.image r then 1 else 0 : ℕ) : ℤ) := by
-            rw [← sum_add_distrib]
-            exact sum_congr rfl (fun j _ => by rw [hhi j, Nat.cast_add])
-          have hinj : (S.image r).card = J - 1 := by
-            rw [card_image_of_injOn (fun i _ j _ e => row_inj_Y r hr e), hS_card]
-          have hSm := sum_mem_eq (S.image r) (N + J) hS_subM
-          rw [hinj] at hSm
-          linarith only [hsplit, h1s, h2s, hS_split, hSm]
-        have hY_eq : (∑ j ∈ range (N + 2 * J), (Y j : ℤ)) =
-            (∑ j ∈ range N, (Yc j : ℤ)) + (J - 1 : ℕ) := by
-          have hlo : ∀ j < 2 * J, Y j = (if j ∈ S.image (fun i => 2 * r i - i) then 1 else 0) :=
-            fun j hj => by
-              dsimp [Y]
-              by_cases h1 : ∃ i, i < r i ∧ 2 * r i = j + i
-              · obtain ⟨i, hi, he⟩ := h1
-                rw [if_pos ⟨i, hi, he⟩, if_pos (mem_image.mpr ⟨i, (hmem_S i).mpr ⟨hi, by omega⟩, by omega⟩)]
-              · have hn : j ∉ S.image (fun i => 2 * r i - i) := by
-                  intro hmem; obtain ⟨i, hi, he⟩ := mem_image.mp hmem
-                  have := (hmem_S i).mp hi; exact h1 ⟨i, this.1, by omega⟩
-                rw [if_neg h1, if_neg hn]
-          have hhi : ∀ j, Y (j + 2 * J) = Yc j +
-              if (j + 2 * J) ∈ S.image (fun i => 2 * r i - i) then 1 else 0 := fun j => by
-            dsimp [Yc, Y]; simp only [hC0, add_zero]
-            have e1 : (∃ i, i < r i ∧ 2 * r i = j + 2 * J + i) ↔
-                (∃ i, i + J < r i ∧ 2 * r i = j + 2 * J + i) ∨
-                (j + 2 * J) ∈ S.image (fun i => 2 * r i - i) := by
-              constructor
-              · rintro ⟨i, h1, h2⟩
-                rcases lt_or_ge (i + J) (r i) with h | h
-                · exact Or.inl ⟨i, h, h2⟩
-                · have := miss i; rw [hC0, add_zero] at this
-                  exact Or.inr (mem_image.mpr ⟨i, (hmem_S i).mpr ⟨h1, by omega⟩, by omega⟩)
-              · rintro (⟨i, h1, h2⟩ | hj)
-                · exact ⟨i, by omega, h2⟩
-                · obtain ⟨i, hi, he⟩ := mem_image.mp hj
-                  have := (hmem_S i).mp hi; exact ⟨i, this.1, by omega⟩
-            have hdisj : ¬ ((∃ i, i + J < r i ∧ 2 * r i = j + 2 * J + i) ∧
-                (j + 2 * J) ∈ S.image (fun i => 2 * r i - i)) := by
-              rintro ⟨⟨i, hi, he1⟩, hj⟩
-              obtain ⟨k, hk, he2⟩ := mem_image.mp hj
-              have := (hr k).1
-              have := projection_inj_Y r hr i k (Or.inr (by omega)); subst k
-              have := (hmem_S i).mp hk; omega
-            by_cases ha : ∃ i, i + J < r i ∧ 2 * r i = j + 2 * J + i <;>
-              by_cases hb : (j + 2 * J) ∈ S.image (fun i => 2 * r i - i)
-            · exact (hdisj ⟨ha, hb⟩).elim
-            · have ha' := e1.mpr (Or.inl ha); rw [if_pos ha', if_pos ha, if_neg hb]
-            · have ha' := e1.mpr (Or.inr hb); rw [if_pos ha', if_neg ha, if_pos hb]
-            · have ha' : ¬ ∃ i, i < r i ∧ 2 * r i = j + 2 * J + i := fun h => (e1.mp h).elim ha hb
-              rw [if_neg ha', if_neg ha, if_neg hb]
-          have hsplit : (∑ j ∈ range (N + 2 * J), (Y j : ℤ)) =
-              (∑ j ∈ range (2 * J), (Y j : ℤ)) + ∑ j ∈ range N, (Y (j + 2 * J) : ℤ) := by
-            rw [show N + 2 * J = 2 * J + N by omega, sum_range_add]
-            congr 1; exact sum_congr rfl (fun j _ => by rw [Nat.add_comm])
-          have hS_split : (∑ j ∈ range (2 * J), ((if j ∈ S.image (fun i => 2 * r i - i) then 1 else 0 : ℕ) : ℤ)) +
-              (∑ j ∈ range N, ((if (j + 2 * J) ∈ S.image (fun i => 2 * r i - i) then 1 else 0 : ℕ) : ℤ)) =
-              (∑ j ∈ range (N + 2 * J), ((if j ∈ S.image (fun i => 2 * r i - i) then 1 else 0 : ℕ) : ℤ)) := by
-            have he := sum_range_add
-              (fun j => ((if j ∈ S.image (fun i => 2 * r i - i) then 1 else 0 : ℕ) : ℤ)) (2 * J) N
-            rw [show N + 2 * J = 2 * J + N by omega, he]
-            congr 1; exact sum_congr rfl (fun j _ => by rw [Nat.add_comm])
-          have h1s : (∑ j ∈ range (2 * J), (Y j : ℤ)) =
-              ∑ j ∈ range (2 * J), ((if j ∈ S.image (fun i => 2 * r i - i) then 1 else 0 : ℕ) : ℤ) :=
-            sum_congr rfl (fun j hj => by rw [hlo j (mem_range.mp hj)])
-          have h2s : (∑ j ∈ range N, (Y (j + 2 * J) : ℤ)) =
-              (∑ j ∈ range N, (Yc j : ℤ)) +
-              ∑ j ∈ range N, ((if (j + 2 * J) ∈ S.image (fun i => 2 * r i - i) then 1 else 0 : ℕ) : ℤ) := by
-            rw [← sum_add_distrib]
-            exact sum_congr rfl (fun j _ => by rw [hhi j, Nat.cast_add])
-          have hinj : (S.image (fun i => 2 * r i - i)).card = J - 1 := by
-            rw [card_image_of_injOn (fun i _ j _ e => by
-              have := (hr i).1; have := (hr j).1
-              exact projection_inj_Y r hr i j (Or.inr (by omega))), hS_card]
-          have hSm := sum_mem_eq (S.image (fun i => 2 * r i - i)) (N + 2 * J) hS_subY
-          rw [hinj] at hSm
-          linarith only [hsplit, h1s, h2s, hS_split, hSm]
-        have hAcN : Ac N = Ac H := (wline N (by dsimp [N]; omega)).1
-        have hqN := hsum_const N (by dsimp [N]; omega)
-        rw [sum_sub_distrib, sum_sub_distrib] at hqN
-        have hAc_def : Ac N = (∑ j ∈ range N, (U j : ℤ)) -
-            (∑ j ∈ range (N + J), (M j : ℤ)) - (∑ j ∈ range (N + 2 * J), (Y j : ℤ)) := by
-          dsimp [Ac]; rw [hC0]; simp only [Nat.mul_zero, add_zero, zero_add]
-        have hJ1 : ((J - 1 : ℕ) : ℤ) = (J : ℤ) - 1 := by omega
-        linarith only [hAcN, hAc_def, hqN, hU_eq, hM_eq, hY_eq, hcJ, hJ1]
-    rcases hsplit_eq with h | h <;> omega
+    have hsum_const := slope_from_line r J C H1 q0 z0 hex1 hline
+    have hAc_const (n : ℕ) (hn : H ≤ n) : Ac n = Ac H := (wline n hn).1
+    rcases le_or_gt 0 c with hc0 | hc0
+    · have hEq := single_omission_slope_nonneg r hr c hc0 covered H H1 q0 hsum_const hAc_const
+      dsimp only [Ac, U, M, Y, C, J] at hEq ⊢
+      omega
+    · have hEq := single_omission_slope_neg r hr c hc0 covered miss H H1 q0 hsum_const hAc_const
+      dsimp only [Ac, U, M, Y, C, J] at hEq ⊢
+      omega
   obtain ⟨B, hb⟩ := adjust M (by intro i; dsimp [M]; split <;> omega) (C + J) (2 * C)
   obtain ⟨D, hd⟩ := adjust Y (by intro i; dsimp [Y]; split <;> omega) (2 * J) (2 * C)
   refine ⟨Ac H - c, B + D + |Wc H - Ac H * (H + 2 * (C : ℤ))|, hslope_pos, H + 2 * C, fun t ht => ?_⟩
