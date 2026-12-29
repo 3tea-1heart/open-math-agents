@@ -43433,6 +43433,134 @@
     "jswiergo"
    ],
    "issue": 232915
+  },
+  "mo-356586": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/356586",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-356586.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-356586.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232956"
+   ],
+   "reason": "Community review (issue 232956): The MathOverflow post https://mathoverflow.net/questions/356586 asks how to deduce Castelnuovo-Mumford regularity bounds for syzygy sheaves in a minimal free resolution. The formalization abstracts sheaves and cohomology into uninterpreted predicates and assumes all geometric ingredients—including generation, splitting, global-section surjectivity, and the long exact sequence—as hypotheses, reducing the proof to a trivial induction. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-356586.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-356586.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232956
+  },
+  "mo-500554": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/500554",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-500554.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-500554.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232988"
+   ],
+   "reason": "Community review (issue 232988): The MathOverflow question at https://mathoverflow.net/questions/500554 asks why the counit whiskered with R is an epimorphism under Dubuc's functor-category coequalizer assumption, noting in the comments that a pointwise coequalizer hypothesis sidesteps the difficulty. The formal statement substitutes that stronger pointwise coequalizer directly as a hypothesis and leaves the coequalizers-in-A and second-adjunction assumptions unused. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-500554.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-500554.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232988
+  },
+  "oeis-a188766": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A188766",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a188766.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a188766.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233003"
+   ],
+   "reason": "Community review (issue 233003): The OEIS entry defines A188766 without posing any conjecture (https://oeis.org/A188766). The formal theorem merely asserts that a natural-number count equals 1 or is composite if and only if it is nonzero and not prime, an elementary tautology about natural numbers unrelated to Goldbach decompositions. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a188766.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a188766.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233003
+  },
+  "mo-107273": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/107273",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-107273.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-107273.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231374"
+   ],
+   "reason": "Community review (issue 231374): MathOverflow 107273 compares Milne's smoothness definition (flat with relative differentials locally free of rank equal to the relative dimension) with Hartshorne's irreducible-component dimension formula. Because the formal statement checks only the global Krull dimension of each entire fiber rather than the pointwise relative dimension on each component, the disproof exploits a characteristic-two dual-number component of dimension zero with rank-one differentials that is not smooth in Milne's sense. https://mathoverflow.net/questions/107273 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-107273.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-107273.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 231374
+  },
+  "mo-422019": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/422019",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-422019.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-422019.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233034"
+   ],
+   "reason": "Community review (issue 233034): The post at https://mathoverflow.net/questions/422019 asks whether categories with two weak-equivalence classes appear in the literature after remarking that one can take the least containing homotopical class. The formal statement drops the literature inquiry and proves only the impredicative intersection of all homotopical classes containing W_1 and W_2, leaving the hypotheses not W_1 = W_2 and not W_2 = W_1 unused. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-422019.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-422019.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233034
+  },
+  "mo-280366": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/280366",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-280366.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-280366.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231701"
+   ],
+   "reason": "Community review (issue 231701): The MathOverflow post asks for further examples of explicit continuous symbolic codings of dynamical systems, illustrating the notion on compact spaces like the torus (https://mathoverflow.net/questions/280366). The formal statement turns this into a universal claim over arbitrary topological spaces without assuming compactness or continuity of the transformation, allowing a trivial disproof on the non-compact natural numbers with the identity map and a Dirac measure simply because a closed subshift is compact and cannot surject onto an infinite discrete space. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-280366.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-280366.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 231701
+  },
+  "mo-401977": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/401977",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-401977.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-401977.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232149"
+   ],
+   "reason": "Community review (issue 232149): The MathOverflow post asks whether smooth functions can be globally specified by derivatives at one point plus independent local data at all other points, motivated by defining random smooth walks (https://mathoverflow.net/questions/401977). The formal statement instead proves only that a smooth function can be altered on a neighborhood of a single point using a bump function while preserving its derivatives at a separate point, which misses the parametrization and stochastic questions asked. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-401977.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-401977.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 232149
+  },
+  "mo-288210": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/288210",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-288210.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-288210.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232192"
+   ],
+   "reason": "Community review (issue 232192): The MathOverflow question at https://mathoverflow.net/questions/288210 explicitly asks both which points in a rational enumeration are collinear with some pair of earlier points and which are collinear with exactly one earlier pair. While selecting the Calkin-Wilf enumeration matches the prompt's wording allowing one of the enumerations, the formal statement drops the second condition entirely and characterizes only the indices outside {0, 1, 2, 4, 5} that have at least one collinear earlier pair. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-288210.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-288210.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "doncan-orozco",
+    "eltociear"
+   ],
+   "issue": 232192
   }
  },
  "known": {
@@ -84052,6 +84180,251 @@
     "doncan-orozco"
    ],
    "issue": 226880
+  },
+  "mo-403295": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/403295",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-403295.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-403295.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232945"
+   ],
+   "reason": "Community review (issue 232945): The question at https://mathoverflow.net/questions/403295 is already answered affirmatively on MathOverflow by viewing crossed homomorphisms as sections of the semidirect product and applying local conjugacy in the total group. The formal statement reproduces only this section-reduction step under an assumed local-conjugacy hypothesis. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-403295.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-403295.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232945
+  },
+  "oeis-a363413": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A363413",
+    "https://doi.org/10.5281/zenodo.24017465",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a363413.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a363413.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232949"
+   ],
+   "reason": "Community review (issue 232949): OEIS A363413 conjectures that the Type 1 primes (dividing no term of the sequence) begin {2, 3, 11, 19, 23, 31, 47, 59, 67, 71, 79}. In a Zenodo paper published November 6, 2026 covering OEIS A363409 through A363416, Miguel Cerda Bennassar established a finite criterion determining which primes divide no term of the real part and confirmed the initial lists formulated by Moll and Bala; see https://oeis.org/A363413 and https://doi.org/10.5281/zenodo.24017465 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a363413.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a363413.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232949
+  },
+  "mo-352471": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/352471",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352471.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352471.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232953"
+   ],
+   "reason": "Community review (issue 232953): The MathOverflow post https://mathoverflow.net/questions/352471 asks about the multiplicative structure of the K-theory of Severi-Brauer varieties and whether the split case gives a group ring. A comment by Denis Nardin on the thread already notes that K_0(P^{d-1}) is the non-reduced truncated polynomial ring Z[X]/(X-1)^d rather than a group ring, and the formalization merely verifies L^2 != 1 in Z[X]/(X-1)^2 without formalizing K-theory. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352471.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352471.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 232953
+  },
+  "mo-364779": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/364779",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-364779.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-364779.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232958"
+   ],
+   "reason": "Community review (issue 232958): The MathOverflow question https://mathoverflow.net/questions/364779 asks for intrinsic necessary or sufficient conditions on a family of paths for it to be the set of continuous paths of some topology. The formalization instead proves only the standard textbook universal property of the final (coinduced) topology generated by the family. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-364779.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-364779.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232958
+  },
+  "mo-371532": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/371532",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-371532.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-371532.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232968"
+   ],
+   "reason": "Community review (issue 232968): In relation to MathOverflow question https://mathoverflow.net/questions/371532 on varieties whose subalgebras are regular subobjects, the Lean statement only establishes that the inclusion of the integers into the rationals in the category of commutative rings is a monomorphism that is not a regular monomorphism. This is a standard textbook counterexample already established in Mac Lane's Categories for the Working Mathematician and Adámek and Rosický's Locally Presentable and Accessible Categories. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-371532.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-371532.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 232968
+  },
+  "mo-505943": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/505943",
+    "https://mathoverflow.net/a/506548",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-505943.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-505943.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232990"
+   ],
+   "reason": "Community review (issue 232990): The MathOverflow question asking for conditions ensuring the completion of an ultrabornological space remains ultrabornological was already answered on the thread (https://mathoverflow.net/questions/505943 and https://mathoverflow.net/a/506548). The answer explicitly gives local density of the dense subspace (via Banach-disk sequences, citing Valdivia) as a sufficient criterion, which is the exact result formalized here. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-505943.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-505943.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 232990
+  },
+  "mo-101301": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/101301",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-101301.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-101301.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231406"
+   ],
+   "reason": "Community review (issue 231406): On https://mathoverflow.net/questions/101301 the question asks for a continuous, nonnegative, integrable, positive-definite function supported in a compact neighborhood C and whether the self-convolution of the indicator of a compact symmetric sub-neighborhood C' with C' + C' subseteq C is continuous. In the live discussion comments, the approach via f * bar{f}(-.) is confirmed as working ('it perfectly works!' / 'Yes, that's right'), and for the symmetric indicator this reduces to the standard textbook fact in harmonic analysis on locally compact Abelian groups that L^2 * L^2 yields continuous functions vanishing at infinity. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-101301.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-101301.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 231406
+  },
+  "mo-423901": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/423901",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-423901.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-423901.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233040"
+   ],
+   "reason": "Community review (issue 233040): At https://mathoverflow.net/questions/423901 , Friedrich Knop already commented noting that L_{w_0} P_- is not a subgroup and that the intersection P_+ intersect L_{w_0} P_- is empty. Both the formal statement and its 17-line proof establish only this emptiness observation from P_- sup P_+ = top and conjugation by w_0. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-423901.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-423901.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233040
+  },
+  "mo-141185": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/141185",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141185.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-141185.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233051"
+   ],
+   "reason": "Community review (issue 233051): This problem asks whether a four-term dilogarithm ladder holds for all positive integers n at the root x of x^n(2 - x) = 1. The MathOverflow thread https://mathoverflow.net/questions/141185 explicitly answers that these are classical Lewin ladders proved for arbitrary n in Gordon and McIntosh (Ramanujan Journal, 1997, pp. 431–448). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141185.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-141185.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233051
+  },
+  "mo-218036": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/218036",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218036.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218036.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233054"
+   ],
+   "reason": "Community review (issue 233054): On https://mathoverflow.net/questions/218036 , responders already note the standard retraction criterion: if G_1 is a group retract of G_2, functoriality splits H_k(G_1; Q) - H_k(G_2; Q) and forces injectivity. The formal statement and proof merely formalize this routine functoriality fact (groupHomology.map_comp and map_id). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218036.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218036.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233054
+  },
+  "oeis-a363409": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A363409",
+    "https://doi.org/10.5281/zenodo.24017465",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a363409.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a363409.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233059"
+   ],
+   "reason": "Community review (issue 233059): The conjecture on https://oeis.org/A363409 listing the initial Type 1 primes up to 101 was already settled by Miguel Cerda Bennassar's paper at https://doi.org/10.5281/zenodo.24017465 , published on November 6, 2026. That publication precedes the November 28, 2026 pull request and establishes the finite modular criterion confirming Bala's Type 1 prime lists for A363409 through A363416. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a363409.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a363409.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233059
+  },
+  "mo-19678": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/19678",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-19678.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-19678.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231739"
+   ],
+   "reason": "Community review (issue 231739): MathOverflow question 19678 asks an elementary textbook question about whether the localization R_I maps surjectively onto the ring of regular functions O(U(I)) on a non-principal open subset U(I) of Spec(R). The answers on the thread settle this directly by characterizing O(U(I)) as the inverse limit of principal localizations R_f over D(f) inside U(I) and confirming non-surjectivity in general; see https://mathoverflow.net/questions/19678 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-19678.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-19678.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 231739
+  },
+  "oeis-a275916": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A275916",
+    "https://arxiv.org/abs/1907.09120",
+    "https://oeis.org/A275925",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a275916.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a275916.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233063"
+   ],
+   "reason": "Community review (issue 233063): The Greedy Queens spiral ray recursion formalized for https://oeis.org/A275916 was already proved in Dekking, Shallit, and Sloane, 'Queens in exile: non-attacking queens on infinite chess boards' (Electronic Journal of Combinatorics, 2020, https://arxiv.org/abs/1907.09120), connecting the four rays of A273059 to the Tribonacci word and A140100/A140101, together with Michel Dekking's conjugacy proof between sigma and tau^3 on https://oeis.org/A275925 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a275916.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a275916.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233063
+  },
+  "mo-40326": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/40326",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-40326.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-40326.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232163"
+   ],
+   "reason": "Community review (issue 232163): The MathOverflow post asks for the right definition of equivariant Cech cohomology to classify G-equivariant principal H-bundles, and respondents on the thread directly pointed to the standard cohomology of the action groupoid with objects X and arrows X x G and related groupoid/orbifold cohomology frameworks (https://mathoverflow.net/questions/40326). The formalization encodes that established groupoid cocycle definition rather than resolving an open problem. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-40326.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-40326.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 232163
+  },
+  "mo-177853": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/177853",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-177853.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-177853.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233065"
+   ],
+   "reason": "Community review (issue 233065): MathOverflow question https://mathoverflow.net/questions/177853 asks for general assumptions guaranteeing that a decreasing sequence of closed convex sets in a Banach space has a nonempty intersection. The thread answers already provide reflexivity under boundedness via weak compactness (Eberlein-Smulian and Banach-Alaoglu), which is the standard textbook theorem formalized here. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-177853.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-177853.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233065
   }
  },
  "checked": {
