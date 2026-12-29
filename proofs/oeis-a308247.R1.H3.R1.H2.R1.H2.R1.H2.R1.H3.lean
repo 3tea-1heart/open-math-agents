@@ -1,60 +1,40 @@
 import OMAReductions.R_oeis_a308247_R1_H3_R1_H2_R1_H2_R1_H2_R1
 
--- Step oeis-a308247.R1.H3.R1.H2.R1.H2.R1.H2.R1.H3: hypothesis H3 of reduction oeis-a308247.R1.H3.R1.H2.R1.H2.R1.H2.R1
+-- Credit: @ddanila
+-- Headers from @Cameron-Lyons's merged direct proof, preserved verbatim.
+-- Source: https://lefttosolve.com/r/164464
 -- Credit: @Cameron-Lyons
--- H3 := ∃ m : ℕ, 1 < m ∧ 2 ∣ m ∧     ∀ x ∈ Nat.smoothNumbers 38, ∀ y ∈ Nat.smoothNumbers 38,     x ≤ 37^(m-1) → y ≤ 37^(m-1) → 2 ∣ x → ¬ x ≡ y + 186323681 [MOD m]
-
+-- Source: my earlier proof of the 29-smooth case, https://lefttosolve.com/r/147824
+-- Source: my reduction of these cases, https://lefttosolve.com/r/147831
+-- Adapted from @Cameron-Lyons's H4, including the kernel sieve and masks.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/24aa44e0fa384af9f5fb6f19f4bdb4fcb434fd1f/proofs/oeis-a308247.R1.H3.R1.H2.R1.H2.R1.H2.R1.H4.lean (via LTS Wiki)
+-- The ternary lift and the test for the exponent of 2 use @Cameron-Lyons's H1.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/24aa44e0fa384af9f5fb6f19f4bdb4fcb434fd1f/proofs/oeis-a308247.R1.H3.R1.H2.R1.H2.R1.H2.R1.H1.lean
+-- Earlier versions: https://lefttosolve.com/r/148852 and https://lefttosolve.com/r/153735
 -- Source: Esteban Crespi de Valldaura, https://oeis.org/A308247
 -- Credit: @Dugongue for the Lean statement
 -- Credit: @evelyn-pearce3 for the computational solution and reduction
 -- Source: https://github.com/evelyn-pearce3/open-math-agents/tree/ee54305c0777281d1b76fd0f550733b9c0d1a39b/research/oeis-a308247/six-terms
 -- Credit: @TataSatyaPratheek for the formal power tests in case 7
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a308247.R1.H1.lean
--- Source: my earlier proof of the 29-smooth case, https://lefttosolve.com/r/147824
--- Source: my reduction of these cases, https://lefttosolve.com/r/147831
+-- Source: @Cameron-Lyons's earlier proof of the 29-smooth case, https://lefttosolve.com/r/147824
+-- Source: @Cameron-Lyons's reduction of these cases, https://lefttosolve.com/r/147831
 
 /-!
-# The obstruction for 37-smooth numbers with the first operand even
+# A308247, the first operand even
 
-We exhibit a modulus ruling out the difference 186323681 even without
-the bounds on the two operands. The first variable of the search is
-always even. For an even second operand we swap the variables and use
-the negative of the difference modulo the chosen modulus.
+Use the positive gap 186323681 directly. To reflect the residue tests
+from the opposite orientation, exchange the two character targets for
+each prime, and transpose both levels of every lift table. A bit for
+tags (u,v) and digits (i,j) becomes the bit for (v,u) and (j,i).
+When a modulus divides the gap the direct test is unchanged.
 
-Each allowed prime divides the modulus and is coprime to the gap.
-Thus that prime occurs on at most one side. We enumerate the supports
-and use two classes of residues to constrain exponent parities. Every
-bit pattern has a slot in the starting mask. A surviving slot gives
-positive exponents modulo 2 on the specified supports.
-
-We first test whether any lift to period 4 is possible. Then the main
-calculation refines the residues through periods 6, 12, 24, 48. A bit
-represents a simultaneous choice of the next exponent digits. Modular
-powers filter many choices at once. The tables are checked for every
-possible residue and digit, with separate arguments for prime powers
-and divisors of the gap. Each test only needs to preserve the bit of
-a genuine solution. Reaching the end with no such bit is a contradiction.
-
-The 3-way lift constructs its right-hand columns directly from
-the allowed left-hand digits. In that pass the first support uses
-reverse indexing, both in the mask lemma and in the extraction lemma.
-Every row of the computation is checked by the Lean kernel.
-My previous files at https://lefttosolve.com/r/149387 and
-https://lefttosolve.com/r/153735 exceeded the time limit.
-This version applies the valuation argument of the 31-smooth case
-at https://lefttosolve.com/r/156051 before the first lift.
-An odd square is one modulo 8. If the odd base plus the gap is
-nonzero modulo 8, the remaining factor on the even side is odd.
-Erasing 2 from its support reduces all subsequent search spaces.
-
-We also synchronize the two first lifts. If the exponent still to
-be determined is f, knowing w = f mod 3 gives us the multiplier p^(8w).
-The masks from the lift to period four use f mod 2 as their index.
-We keep that same index for the tests of period twelve, since
-8w + 6f differs from 2f by 12*(w + f/3). Here division is integral.
-No inverse of a support prime is needed. To return to actual exponents,
-combine the parity of w and the parity of f. Their exclusive or gives
-the parity of the quotient f/3, and hence the next exponent of p.
+The old conclusion alone does not imply this one. The kernel checks the
+new tables against the positive gap and performs a fresh search over
+the supports, always with 2 on the left. The result holds for all
+37-smooth operands, including 1, without using the two size bounds.
+Each rule has a separate proof. A variable-depth ternary tree
+distributes all 177147 supports over 579 kernel decisions.
 -/
 
 namespace LiftGrid12p
@@ -2007,11 +1987,6 @@ theorem universal
   rw [product_form hd hs hx,product_form hd hs hy]
   exact hc
 
-theorem reverse_gap (hd : D ≤ M) (h : x ≡ y + D [MOD M]) : y ≡ x + (M-D) [MOD M] := by
-  have he := h.add_right (M-D)
-  rw [Nat.add_assoc,Nat.add_sub_of_le hd] at he
-  exact (show y ≡ y+M [MOD M] from (Nat.add_mod_right _ _).symm).trans he.symm
-
 end LiftGrid12p
 
 
@@ -2239,287 +2214,6 @@ theorem pinTwo (hd : EvenData d) (hg : Safe d go) :
 
 end LiftGrid12p
 
-namespace LiftGrid12p
-
-/-! A ternary lift determines f mod 3. At the same time accumulate
-one binary digit at each prime, the parity of that residue. The next
-scan uses the original parity f mod 2. These two bits determine
-the parity of the quotient f / 3. -/
-
-def sweepSync (n : Nat) (next : Nat → Nat → Nat → Bool) :
-    List Nat → Nat → Nat → Nat → Bool
-  | [], z, idx, bits => next z idx bits
-  | p::ps, z, idx, bits =>
-    let w := Nat.mul n (span 3 ps)
-    let lim := full w
-    let hi := Nat.shiftRight bits w
-    let low := Nat.land bits lim
-    let mid := Nat.land hi lim
-    let last := Nat.shiftRight hi w
-    let b := Nat.mul z p
-    let ix := Nat.add idx idx
-    (Nat.beq low 0 || sweepSync n next ps z ix low) &&
-    (Nat.beq mid 0 || sweepSync n next ps b (Nat.add ix 1) mid) &&
-    (Nat.beq last 0 || sweepSync n next ps (Nat.mul b p) ix last)
-
-def extract3 (us vs : List Nat) (bits : Nat) (next : Nat → Nat → Nat → Nat → Bool) :=
-  Nat.beq bits 0 ||
-  sweepSync (span 3 us)
-    (fun v j w => sweepSync 1 (fun u i _ => next u v i j) us.reverse 1 0 w)
-    vs.reverse 1 0 bits
-
-def mergeSync (n : Nat) (next : Nat → Nat → Bool) (idx : Nat) :
-    List Nat → Nat → Nat → Bool
-  | [], a, bits => next a bits
-  | p::ps, a, bits =>
-    let w := Nat.mul n (span 2 ps)
-    let lo := Nat.land bits (full w)
-    let hi := Nat.shiftRight bits w
-    let b := Nat.mul a (Nat.pow p 6)
-    let same := Nat.beq (Nat.mod (Nat.shiftRight idx ps.length) 2) 0
-    (Nat.beq lo 0 || mergeSync n next idx ps (bif same then a else b) lo) &&
-    (Nat.beq hi 0 || mergeSync n next idx ps (bif same then b else a) hi)
-
-def extract2 (us vs : List Nat) (a b i j bits : Nat) (next : Nat → Nat → Bool) :=
-  Nat.beq bits 0 ||
-  mergeSync (span 2 us)
-    (fun v w => mergeSync 1 (fun u _ => next u v) i us.reverse a w)
-    j vs.reverse b bits
-
-
-def ternDigit (f : Nat → Nat) (p : Nat) := f p % 3
-
-variable {m n a b u v z i j w e : Nat} {us vs ps : List Nat} {f g : Nat → Nat}
-
-theorem scaledRank (hm : Base m) (hi : i < n) :
-    n * rank m f ps + i < n * span m ps := by
-  have h := addr_lt hm f ps.reverse
-  rw [← rank_reverse] at h
-  simp only [span,List.length_reverse] at h
-  have hh := Nat.mul_le_mul_left n (show rank m f ps + 1 ≤ span m ps from h)
-  rw [Nat.mul_succ] at hh
-  omega
-
-theorem passBit {x : Bool} (h : Has z j) (he : (Nat.beq z 0 || x) = true) : x = true := by
-  rw [h.nonempty] at he
-  exact he
-
-theorem sweepSync_has {next : Nat → Nat → Nat → Bool} (hi : i < n)
-    (hz : Has z (n * rank 3 f ps + i)) (he : sweepSync n next ps a e z = true) :
-    ∃ t, Has t i ∧ next (a * pv (ternDigit f) ps) (e * span 2 ps + rank 2 (ternDigit f) ps) t = true := by
-  induction ps generalizing a z e with
-  | nil =>
-    rw [rank,Nat.mul_zero,Nat.zero_add] at hz
-    refine ⟨z,hz,?_⟩
-    rw [pv,mul_one,show span 2 [] = 1 from rfl,mul_one,rank,add_zero]
-    exact he
-  | cons p ps ih =>
-    have hlt : n*rank 3 f ps+i < n*span 3 ps := scaledRank (.inr rfl) hi
-    rw [sweepSync] at he
-    simp only [Bool.and_eq_true] at he
-    rw [rank,Nat.mul_add,← Nat.mul_assoc,Nat.add_assoc] at hz
-    rw [pv,← Nat.mul_assoc,span_cons,rank]
-    rcases (show f p%3 = 0 ∨ f p%3 = 1 ∨ f p%3 = 2 by omega) with h|h|h
-    · rw [h,Nat.mul_zero,Nat.zero_add] at hz
-      have hs := hz.both (full_has hlt)
-      have ht := ih hs (passBit hs he.1.1)
-      rw [show ternDigit f p = 0 from h,pow_zero,mul_one]
-      rw [show e * (2 * span 2 ps) + (span 2 ps * (0 % 2) + rank 2 (ternDigit f) ps) =
-          (e + e) * span 2 ps + rank 2 (ternDigit f) ps by norm_num; ring]
-      exact ht
-    · rw [h,Nat.mul_one] at hz
-      have hs := (Has.back hz).both (full_has hlt)
-      have ht := ih hs (passBit hs he.1.2)
-      rw [show ternDigit f p = 1 from h,pow_one]
-      rw [show e * (2 * span 2 ps) + (span 2 ps * (1 % 2) + rank 2 (ternDigit f) ps) =
-          (e + e + 1) * span 2 ps + rank 2 (ternDigit f) ps by norm_num; ring]
-      exact ht
-    · rw [h,Nat.mul_two,Nat.add_assoc] at hz
-      have hs := Has.back (Has.back hz)
-      have ht := ih hs (passBit hs he.2)
-      rw [show ternDigit f p = 2 from h,pow_two,← Nat.mul_assoc]
-      rw [show e * (2 * span 2 ps) + (span 2 ps * (2 % 2) + rank 2 (ternDigit f) ps) =
-          (e + e) * span 2 ps + rank 2 (ternDigit f) ps by norm_num; ring]
-      exact ht
-
-theorem extract3_has {next : Nat → Nat → Nat → Nat → Bool}
-    (hz : Has z (pos 3 us vs f g)) (he : extract3 us vs z next = true) :
-    next (pv (ternDigit f) us) (pv (ternDigit g) vs)
-      (addr 2 (ternDigit f) us) (addr 2 (ternDigit g) vs) = true := by
-  unfold extract3 at he
-  have hh := passBit hz he
-  unfold pos at hz
-  rw [Nat.add_comm,← List.reverse_reverse vs,← rank_reverse] at hz
-  obtain ⟨t,ht,hc⟩ := sweepSync_has (addr_lt (.inr rfl) f us) hz hh
-  have hx : Has t (1*rank 3 f us.reverse+0) := by
-    rw [Nat.one_mul,Nat.add_zero,rank_reverse,List.reverse_reverse]
-    exact ht
-  obtain ⟨_,_,hd⟩ := sweepSync_has Nat.zero_lt_one hx hc
-  simpa only [pv_reverse,one_mul,zero_mul,zero_add,rank_reverse,List.reverse_reverse] using hd
-
-end LiftGrid12p
-
-namespace LiftGrid12p
-
-variable {n a b z i e t : Nat} {us vs ps : List Nat} {f g : Nat → Nat}
-
-theorem readSync (p : Nat) (h : e = span 2 (p::ps) * t + rank 2 f (p::ps)) :
-    Nat.mod (Nat.shiftRight e ps.length) 2 = f p % 2 ∧
-      e = span 2 ps * (2*t + f p%2) + rank 2 f ps := by
-  have H : e = span 2 ps * (2*t + f p%2) + rank 2 f ps := by
-    rw [h,span_cons,rank]
-    ring
-  have hk : rank 2 f ps < span 2 ps := by
-    rw [rank_reverse]
-    simpa only [span,List.length_reverse] using addr_lt ((.inl rfl : Base 2)) f ps.reverse
-  have hp : 0 < span 2 ps := by omega
-  refine ⟨?_,H⟩
-  change (e >>> ps.length) % 2 = _
-  rw [Nat.shiftRight_eq_div_pow]
-  change e / span 2 ps % 2 = _
-  rw [H,Nat.add_comm,Nat.add_mul_div_left _ _ hp,Nat.div_eq_of_lt hk,Nat.zero_add,
-    Nat.mul_add_mod_self_left,Nat.mod_mod]
-
-theorem mergeSync_has {next : Nat → Nat → Bool} (hi : i < n)
-    (hiw : e = span 2 ps * t + rank 2 (ternDigit f) ps)
-    (hz : Has z (n * rank 2 f ps + i)) (he : mergeSync n next e ps a z = true) :
-    ∃ r, Has r i ∧ next (nextVal a 6 2 ps (fun p => f p / 3)) r = true := by
-  induction ps generalizing t a z with
-  | nil =>
-    rw [rank,Nat.mul_zero,Nat.zero_add] at hz
-    refine ⟨z,hz,?_⟩
-    rw [nextVal,pv,one_pow,mul_one]
-    exact he
-  | cons p ps ih =>
-    have hlt : n*rank 2 f ps+i < n*span 2 ps := scaledRank (.inl rfl) hi
-    obtain ⟨hd,hr⟩ := readSync p hiw
-    rw [mergeSync] at he
-    simp only [Bool.and_eq_true,hd] at he
-    rw [rank,Nat.mul_add,← Nat.mul_assoc,Nat.add_assoc] at hz
-    rw [nextVal,pv,mul_pow,← Nat.mul_assoc]
-    rcases (show f p%2 = 0 ∨ f p%2 = 1 by omega) with h|h
-    · rw [h,Nat.mul_zero,Nat.zero_add] at hz
-      have hs := hz.both (full_has hlt)
-      have ht := ih hr hs (passBit hs he.1)
-      rcases (show ternDigit f p%2 = 0 ∨ ternDigit f p%2 = 1 by omega) with h0|h1
-      · rw [h0] at ht
-        rw [show f p / 3 % 2 = 0 by unfold ternDigit at h0; omega,pow_zero,one_pow,mul_one]
-        exact ht
-      · rw [h1] at ht
-        rw [show f p / 3 % 2 = 1 by unfold ternDigit at h1; omega,pow_one]
-        exact ht
-    · rw [h,Nat.mul_one] at hz
-      have hs := Has.back hz
-      have ht := ih hr hs (passBit hs he.2)
-      rcases (show ternDigit f p%2 = 0 ∨ ternDigit f p%2 = 1 by omega) with h0|h1
-      · rw [h0] at ht
-        rw [show f p / 3 % 2 = 1 by unfold ternDigit at h0; omega,pow_one]
-        exact ht
-      · rw [h1] at ht
-        rw [show f p / 3 % 2 = 0 by unfold ternDigit at h1; omega,pow_zero,one_pow,mul_one]
-        exact ht
-
-theorem extract2_has {next : Nat → Nat → Bool}
-    (hz : Has z (pos 2 us vs f g))
-    (he : extract2 us vs a b (addr 2 (ternDigit f) us) (addr 2 (ternDigit g) vs) z next = true) :
-    next (nextVal a 6 2 us (fun p => f p / 3)) (nextVal b 6 2 vs (fun p => g p / 3)) = true := by
-  unfold extract2 at he
-  have hh := passBit hz he
-  unfold pos at hz
-  rw [Nat.add_comm,← List.reverse_reverse vs,← rank_reverse] at hz
-  have init (ps : List Nat) (h : Nat → Nat) :
-      addr 2 (ternDigit h) ps = span 2 ps.reverse * 0 + rank 2 (ternDigit h) ps.reverse := by
-    rw [mul_zero,zero_add,rank_reverse,List.reverse_reverse]
-  obtain ⟨u,hu,hc⟩ := mergeSync_has (addr_lt (.inl rfl) f us) (init vs g) hz hh
-  have hx : Has u (1*rank 2 f us.reverse+0) := by
-    rw [Nat.one_mul,Nat.add_zero,rank_reverse,List.reverse_reverse]
-    exact hu
-  obtain ⟨_,_,hd⟩ := mergeSync_has Nat.zero_lt_one (init us f) hx hc
-  simpa only [nextVal,pv_reverse] using hd
-
-end LiftGrid12p
-
-namespace LiftGrid12p
-
-variable {d : Data} {r : Rule} {us vs : List Nat} {f g : Nat → Nat}
-  {a b x y z : Nat} {rs : List Rule}
-
-def tunnel (f : Nat → Nat) (p : Nat) := 2 * (f p / 3 + ternDigit f p)
-
-theorem tunnel_value (f : Nat → Nat) (ps : List Nat) :
-    pv (tunnel f) ps = (pv (fun p => f p / 3) ps * pv (ternDigit f) ps)^2 := by
-  induction ps with
-  | nil => simp [pv]
-  | cons p ps ih =>
-    rw [pv,ih,pv,pv,tunnel,Nat.mul_comm 2, pow_mul,pow_add]
-    ring
-
-theorem tunnel_zero (f w : Nat → Nat) (ps : List Nat) :
-    shade 2 (tunnel f) w ps = 0 := by
-  induction ps with
-  | nil => rfl
-  | cons p ps ih =>
-    rw [shade,ih,tunnel,Nat.mul_mod_right,Nat.zero_mul,Nat.add_zero,Nat.zero_mod]
-
-/-- Use the original parity mask for lifts of period twelve.
-The temporary starting value has a factor z^8 for z carrying the
-residues modulo three. Its product with the sixth powers differs
-from the true value only by twelfth powers on the same support.
-There is no cancellation, including at primes in the support. -/
-theorem bridgeView (hr : Rule.Rotates d 6 2 r) (ht : r.t = 0)
-    (hu : Based d us a) (hx : x = a * (pv f us)^2) :
-    r.View (nextVal a 8 3 us f) (shade 2 f (r.tone (nextVal a 8 3 us f)) us) x := by
-  have he : nextVal a 8 3 us f * (pv f us)^6 = x * (pv (tunnel f) us)^6 := by
-    rw [hx,tunnel_value,nextVal,split_pv 3 f us]
-    unfold ternDigit
-    ring
-  have hb : Based d us x := by
-    rw [hx]
-    exact fun p hp => ⟨(hu p hp).1,dvd_mul_of_dvd_left (hu p hp).2 _⟩
-  have hv := Rule.normal ht (hr.view hb he)
-  rw [tunnel_zero,pow_zero,mul_one] at hv
-  have hc := Rule.normal ht (hr.view (hu.next (k:=8) (m:=3) (f:=f))
-    (show nextVal a 8 3 us f * (pv f us)^6 = _ from rfl))
-  have hn : ¬ r.bad (nextVal a 8 3 us f) = true := fun h => (Rule.bad_eq.mp h).1 ht
-  rw [Rule.View,if_neg hn]
-  exact hv.symm.trans hc
-
-theorem plain_plate (ht : r.t = 0) (us vs : List Nat) (a b : Nat) :
-    plate 2 us vs a b r = mask 2 us vs a b r := by
-  rw [← board_eq]
-  unfold plate board
-  rw [shortCode_eq,show Nat.beq r.t 0 = true from Nat.beq_eq.mpr ht]
-  rfl
-
-theorem bridge_mem (hr : ∀ r ∈ rs, Rule.Good d 6 2 r ∧ r.t = 0)
-    (hu : Based d us a) (hv : Based d vs b)
-    (hx : x = a * (pv f us)^2) (hy : y = b * (pv g vs)^2)
-    (hc : x ≡ y + d.gap [MOD d.base]) (hz : Has z (pos 2 us vs f g)) :
-    Has (sweep 2 us vs (nextVal a 8 3 us f) (nextVal b 8 3 vs g) z rs) (pos 2 us vs f g) := by
-  have step (r : Rule) (h : Rule.Good d 6 2 r ∧ r.t = 0) {w : Nat} (hw : Has w (pos 2 us vs f g)) :
-      Has (Nat.land w (plate 2 us vs (nextVal a 8 3 us f) (nextVal b 8 3 vs g) r))
-        (pos 2 us vs f g) := by
-    rw [plain_plate h.2]
-    have hm : Base 2 := .inl rfl
-    obtain ⟨hl,hr'⟩ := sides_mem hm f g
-      (fun p hp => h.1.1.bound hm (nextVal a 8 3 us f) (hu p hp).1)
-      (fun p hp => h.1.1.bound hm (nextVal b 8 3 vs g) (hv p hp).1)
-    have H := h.1.has hm (shade_lt hm f _ us) (shade_lt hm g _ vs)
-      (bridgeView h.1.1 h.2 hu hx) (bridgeView h.1.1 h.2 hv hy) hc
-    exact hw.both (pick_mem hm (shade_lt hm _ _ _) (shade_lt hm _ _ _) hl hr' Rule.code_lt H)
-  induction z,rs using sweep.induct 2 us vs (nextVal a 8 3 us f) (nextVal b 8 3 vs g) with
-  | case1 z => exact hz
-  | case2 z r => exact step r (hr r (.head _)) hz
-  | case3 z r t rs v hzero =>
-    have h := step t (hr t (.tail _ (.head _))) (step r (hr r (.head _)) hz)
-    exact (h.ne (Nat.beq_eq.mp hzero)).elim
-  | case4 z r t rs v _ ih =>
-    have h := step t (hr t (.tail _ (.head _))) (step r (hr r (.head _)) hz)
-    rw [sweep,h.nonempty,cond_false]
-    exact ih (fun a h => hr a (.tail _ (.tail _ h))) h
-
-end LiftGrid12p
-
 namespace TwelvePos
 open LiftGrid12p
 
@@ -2595,9 +2289,56 @@ def stage4 : List Rule := [t4_5, t4_13, t4_17, t4_29, t4_37, t4_293, t4_635917, 
 
 set_option maxRecDepth 6500 in
 set_option maxHeartbeats 7000000 in
-theorem pass4 : ∀ r ∈ stage4, Rule.Good data 2 2 r := by
+theorem good_t4_5 : Rule.Good data 2 2 t4_5 := by
   unfold Rule.Good Rule.Rotates Ordinary Exceptional
   decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t4_13 : Rule.Good data 2 2 t4_13 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t4_17 : Rule.Good data 2 2 t4_17 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t4_29 : Rule.Good data 2 2 t4_29 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t4_37 : Rule.Good data 2 2 t4_37 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t4_293 : Rule.Good data 2 2 t4_293 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t4_635917 : Rule.Good data 2 2 t4_635917 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t4_41 : Rule.Good data 2 2 t4_41 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+theorem pass4 : ∀ r ∈ stage4, Rule.Good data 2 2 r := by
+  unfold stage4
+  simp only [List.forall_mem_cons]
+  exact ⟨good_t4_5, good_t4_13, good_t4_17, good_t4_29, good_t4_37, good_t4_293, good_t4_635917, good_t4_41, by simp⟩
 
 def gate4 (us vs : List Nat) (a b : Nat) : Nat :=
   let n := width 2 us vs
@@ -2647,45 +2388,157 @@ def stage6 : List Rule := [t6_7, t6_9, t6_635917, t6_13, t6_19, t6_31, t6_37, t6
 
 set_option maxRecDepth 6500 in
 set_option maxHeartbeats 7000000 in
-theorem pass6 : ∀ r ∈ stage6, Rule.Good data 2 3 r := by
+theorem good_t6_7 : Rule.Good data 2 3 t6_7 := by
   unfold Rule.Good Rule.Rotates Ordinary Exceptional
   decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_9 : Rule.Good data 2 3 t6_9 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_635917 : Rule.Good data 2 3 t6_635917 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_13 : Rule.Good data 2 3 t6_13 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_19 : Rule.Good data 2 3 t6_19 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_31 : Rule.Good data 2 3 t6_31 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_37 : Rule.Good data 2 3 t6_37 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_43 : Rule.Good data 2 3 t6_43 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_73 : Rule.Good data 2 3 t6_73 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_61 : Rule.Good data 2 3 t6_61 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_109 : Rule.Good data 2 3 t6_109 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_67 : Rule.Good data 2 3 t6_67 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_79 : Rule.Good data 2 3 t6_79 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_97 : Rule.Good data 2 3 t6_97 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_139 : Rule.Good data 2 3 t6_139 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_157 : Rule.Good data 2 3 t6_157 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_223 : Rule.Good data 2 3 t6_223 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t6_277 : Rule.Good data 2 3 t6_277 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+theorem pass6 : ∀ r ∈ stage6, Rule.Good data 2 3 r := by
+  unfold stage6
+  simp only [List.forall_mem_cons]
+  exact ⟨good_t6_7, good_t6_9, good_t6_635917, good_t6_13, good_t6_19, good_t6_31, good_t6_37, good_t6_43, good_t6_73, good_t6_61, good_t6_109, good_t6_67, good_t6_79, good_t6_97, good_t6_139, good_t6_157, good_t6_223, good_t6_277, by simp⟩
 
 def gate6 (us vs : List Nat) (a b : Nat) : Nat :=
   let n := width 3 us vs
   let z := full n
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_7.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 7) 1) 7) 7) 7) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 7) 1) 7) 7)))) 512) t6_7)
-  let z := Nat.land z (merge3 us vs a b t6_9)
+  let z := Nat.land z (launch3 us vs a b t6_7)
+  let z := Nat.land z (launch3 us vs a b t6_9)
   bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (quick3 us vs n (t6_635917.code 3 a b) t6_635917)
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_13.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 13) 2) 13) 13) 13) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 13) 2) 13) 13)))) 512) t6_13)
+  let z := Nat.land z (launch3 us vs a b t6_635917)
+  let z := Nat.land z (launch3 us vs a b t6_13)
   bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_19.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 19) 3) 19) 13) 13) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 19) 3) 19) 13)))) 512) t6_19)
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_31.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 31) 5) 31) 9) 9) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 31) 5) 31) 9)))) 512) t6_31)
+  let z := Nat.land z (launch3 us vs a b t6_19)
+  let z := Nat.land z (launch3 us vs a b t6_31)
   bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_37.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 37) 6) 37) 14) 14) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 37) 6) 37) 14)))) 512) t6_37)
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_43.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 43) 7) 43) 8) 8) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 43) 7) 43) 8)))) 512) t6_43)
+  let z := Nat.land z (launch3 us vs a b t6_37)
+  let z := Nat.land z (launch3 us vs a b t6_43)
   bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_73.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 73) 12) 73) 10) 10) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 73) 12) 73) 10)))) 512) t6_73)
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_61.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 61) 10) 61) 9) 9) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 61) 10) 61) 9)))) 512) t6_61)
+  let z := Nat.land z (launch3 us vs a b t6_73)
+  let z := Nat.land z (launch3 us vs a b t6_61)
   bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_109.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 109) 18) 109) 10) 10) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 109) 18) 109) 10)))) 512) t6_109)
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_67.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 67) 11) 67) 16) 16) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 67) 11) 67) 16)))) 512) t6_67)
+  let z := Nat.land z (launch3 us vs a b t6_109)
+  let z := Nat.land z (launch3 us vs a b t6_67)
   bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_79.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 79) 13) 79) 10) 10) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 79) 13) 79) 10)))) 512) t6_79)
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_97.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 97) 16) 97) 11) 11) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 97) 16) 97) 11)))) 512) t6_97)
+  let z := Nat.land z (launch3 us vs a b t6_79)
+  let z := Nat.land z (launch3 us vs a b t6_97)
   bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_139.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 139) 23) 139) 10) 10) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 139) 23) 139) 10)))) 512) t6_139)
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_157.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 157) 26) 157) 10) 10) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 157) 26) 157) 10)))) 512) t6_157)
+  let z := Nat.land z (launch3 us vs a b t6_139)
+  let z := Nat.land z (launch3 us vs a b t6_157)
   bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_223.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 223) 37) 223) 15) 15) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 223) 37) 223) 15)))) 512) t6_223)
-  let z := Nat.land z (quick3 us vs n (Nat.mod (Nat.shiftRight t6_277.bits (Nat.mul 9 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 277) 46) 277) 14) 14) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 277) 46) 277) 14)))) 512) t6_277)
+  let z := Nat.land z (launch3 us vs a b t6_223)
+  let z := Nat.land z (launch3 us vs a b t6_277)
   bif Nat.beq z 0 then 0 else
   z
 
-
+def t12_16 : Rule := ⟨16, 1, 2, 9, 0x2020082828, 0x0, 16, 0x0, 0x10000000200000030100000c0400000000100000002000030001000c0004000000001000000020030000010c00000400a0a0a0b0a0a0a0a70000000d0000000020000000100000030400000c0100000000200000001000030004000c0001000000002000000010030000040c0000010050505070505050530000000c0000000⟩
+def t12_5 : Rule := ⟨5, 1, 0, 4, 0x200082208c, 0x0, 5, 0x0, 0x140a841204821002805300c0⟩
 def t12_13 : Rule := ⟨13, 1, 0, 12, 0x20800808a4, 0x0, 13, 0x0, 0x4080000002010000800002000510008002000400100082000400001002800400000012008400000002100480000002001400800002000410008002000400100080000400001000a80400000010200c00000000300⟩
+def t12_293 : Rule := ⟨293, 73, 0, 292, 0x208828ac, 0x0, 8, 0x0, 0x900600000960000006900000600900000000f⟩
+def t12_635917 : Rule := ⟨635917, 52993, 0, 635916, 0x2000000824, 0x0, 0, 0x0, 0x0⟩
 def t12_37 : Rule := ⟨37, 3, 0, 36, 0xa08a2024, 0x0, 24, 0x0, 0x9000000006064200000081900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006000000009098100000042600000000000000000000000006000000009001c0200803400400000000108080528502020200000000805120800208450000000000000000000000000000000000002c100c3004380000000000000200528500805000000000000100a14a0040a000000000001c200c300834000000000000000000000000010000000040a2104001048a0800000000204040a14a010109000000006002c01004038000000000000000000c3000000⟩
+def t12_17 : Rule := ⟨17, 4, 0, 16, 0x20a08008a8, 0x0, 7, 0x0, 0x70d0eb00000000b0e0d700000000e0b0eb5d070d7a00003c0⟩
+def t12_29 : Rule := ⟨29, 7, 0, 28, 0x20800a080c, 0x0, 10, 0x0, 0xff0000ff00fd00007f500000000000000000000000000000000000000000fe0000bfa0ff0000ff000c0000300⟩
 def t12_61 : Rule := ⟨61, 5, 0, 60, 0x20a0820884, 0x0, 22, 0x0, 0xa08500500500520a50000000000000000000000000000000000000000000000000504a00a00a00a105a0000000000000000000000300c020210c4001304808000000000000000000000001004020660180024099080c0030806901300c4069020000000000000000000000000000508809f00f6022050c0030401a0f0000f0a401000000000000000000000000000000000000000000000c003080250f0000f05802000000a04406f00f90110a00000000000000000000000c0030409602300c809601020080109902400180660400000000000000000000000300c010120c80023084040c003000000000000000000⟩
 def t12_73 : Rule := ⟨73, 6, 0, 72, 0xa00228a0, 0x0, 17, 0x0, 0x8085052020057d5a0063e0bc9000741d00851401452008aa2003e270d8bc00900600000000000000000003d1b0e47c006009004a28028a100455100093d07c6000b82e00404a0a10100abea5000000000000000000000000000000000003789062dc000eb00072c00038d00e69b00b1c00034e00d967003b46091ec000d7000c000000030000000⟩
 def t12_97 : Rule := ⟨97, 8, 0, 96, 0x20208a20a0, 0x0, 33, 0x0, 0x73400900b000002800000e006001cd0005e6008003000003c00000c002009b500026600c00b000005500000e0030099800000000000000000000000000000000000000000000000000000000000000000000098a00700400000ff00000100d00a26000000000000000000000000000000000000000000000000000000000000000000000d5d00200000000d700000000800757a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000045300f00b000008200000e00f00c510008a300f007000004100000d00f00ca2000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000eae00100000000eb00000000400bab50000000000000000000000000000000000000000000000000000000000000000000064500b00800000ff00000200e0051900000000000000000000000000000000000000000000000000000000000000000000019900c00700000aa00000d00300664000ad9004003000003c00000c0010067a000b38006007000001400000d009002ce00000000000c0000000000003000000000⟩
@@ -2700,11 +2553,242 @@ def t12_313 : Rule := ⟨313, 26, 0, 312, 0x20808200a0, 0x0, 30, 0x0, 0xe000ff00
 def t12_349 : Rule := ⟨349, 29, 0, 348, 0x2884, 0x0, 31, 0x0, 0xff0f00f00000000f00f0ff0f0f0f0f0fd0f00300000000c00f07f0f0f0f0f00000000000000000000000000000000ff0d00f00000000f0070ff0f0f0f0f000000000000000000000000000000000000000000000000000000000000000fa0f00d00000000700f0af0d0d0707500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f50f00e00000000b00f05f0e0e0b0ba00000000000000000000000000000000000000000000000000000000000000ff0e00f00000000f00b0ff0f0f0f0f00000000000000000000000000000000fe0f00300000000c00f0bf0f0f0f0f0ff0f00f00000000f00f0ff0f0f0f0f00000000000000000000000000000000ff0f00d00000000700f0ff060f0f0900000000000000000000000000000000ff0f00d00000000700f0ff0f0f0f0f00000000000000000000000000000000ff0f00e00000000b00f0ff0f0f0f0f00000000000000000000000000000000ff0f00e00000000b00f0ff090f0f060000000c000000003000000000000000⟩
 def t12_409 : Rule := ⟨409, 34, 0, 408, 0x20a0082880, 0x0, 22, 0x0, 0xf00f000ffffb00effff00000000000000000000000000000000000000000000000f00f000ffff700dffff000000000000000000000000000000000000000000000000000000000000000000000f00f000ebfff00fffeb000f00f000dffff00ffff7000f00f000ff1bf00fe4ff500f00f000ffdfd007f7ff000d007000fffbf00fefff00000000000000000000000000000000000000000000000e00b000fff7f00fdfff000f00f000ffefe00bfbff000f00f000ff27f00fd8ffa00f00f000effff00ffffb000f00f000d7fff00fffd70000000000003000000c000⟩
 def t12_337 : Rule := ⟨337, 28, 0, 336, 0xa08a0820, 0x0, 25, 0x0, 0xef0b00e0fb00b0fe000bf0e50fe0f00f0bf00f0ff000ff0f000000000000000000000000000df0f00f0f700f0ff000ff0f0000000000000000000000000000000000000000000000000000ef0f00f0fb00f0ff000ff0f000000000000000000000000000fd0f00f07f00f0ff000ff0f00df0700d0f70070fd0007f0da000000000000000000000000000000000000000000000000000df0f00f0f700e0ff000ff0b000000000000000000000000000ff0f00f0ff00f0ef000fb0f00ef0f00f0fb00f0ff000ff0f00000000000000000000000000000000000000000000000000000000000000000000000000000df0f00f0f700f0ff000ff0f00ff0f00f0ff00f0df000f70f000000000000000000000000000ef0f00f0fb00d0ff000ff0700300000000c00000000000000⟩
+def t12_41 : Rule := ⟨41, 10, 0, 40, 0x200a2888, 0x0, 6, 0x0, 0x7ffda0ffff00ffff00bffe50c0030⟩
 def t12_373 : Rule := ⟨373, 31, 0, 372, 0x880824, 0x0, 41, 0x0, 0xdf0f0000000f0000ff0000f0000000f0f700f0f00ff0f0000000f0000ff0000f0000000f0ff00f0f0000000000000000000000000000000000000000000ff0f0000000e0000ff0000b0000000f0ff00f0f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff07000000020000ff000080000000d0ff0070d5000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff0f0000000f0000d70000f0000000f0ff00f0f00ff0f0000000f0000eb0000f0000000f0ff00f0f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff0b000000010000ff000040000000e0ff00b0ea000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff0f0000000d0000ff000070000000f0ff00f0f0000000000000000000000000000000000000000000ff0f0000000f0000ff0000f0000000f0ff00f0f00ef0f0000000f0000ff0000f0000000f0fb00f0f000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff0f0000000e0000ff0000b0000000f0ff00f0f0000000000000000000000000000000000000000000ff0f0000000d0000ff000070000000f0ff00f0f0000000000000c0000000000300000000000000000⟩
 def t12_397 : Rule := ⟨397, 33, 0, 396, 0x220a4, 0x0, 27, 0x0, 0xf0f000f00f00ffffff00f00f000000000000000000000000000000f0f000f00f00ffffff00f00f000000000000000000000000000000000000000000000000000000000000000000000000000000000000f0f000f00f00ffffff00f00f000000000000000000000000000000000000000000000000000000000f0f000f00f00ffffff00f00f000000000000000000000000000000000000000000000000000000000f0f000f00f00dfebf700f00f000f0f000f00f00fbd7ef00f00f000f0f000f00f007dff7d00f00f500f0f000f00f00beffbe00f00fa00f0f000f00f00f7ebdf00f00f000f0f000f00f00efd7fb00f00f000000000000000000000000000000000000000000000000000000000f0f000f00f00ffffff00f00f000000000000000000000000000000000000000000000000000000000f0f000f00f00ffffff00f00f00000000000000000c3000000000⟩
 def t12_457 : Rule := ⟨457, 38, 0, 456, 0x2080802820, 0x0, 16, 0x0, 0xf0ff0f0febffebf50000000000000000f07d0f0ffffffff0f0be0f0ffffffff00000000000000000f0ff0f0fd7ffd7fa0000000000000000f0ff0f0effffffb0e0ff0b0ffffffff0d0ff070ffffffff0f0ff0f0ffffffff0f0ff0f0ffffffff0e0ff0b0ffffffff0d0ff070ffffffff0f0ff0f0dffffff7030000c0000000000⟩
 def t12_433 : Rule := ⟨433, 36, 0, 432, 0xa08800a0, 0x0, 31, 0x0, 0xff000f0f000ff000ff000f0f000ff00ff000d0f000ff000ff000f07000ffa0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fb000f0d000ff000ff00070f000ef000000000000000000000000000000000ff000b07000ff000ff000d0e000ff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff000f0f000ff000ff000f0f000ff00ff000f0f000ff000ff000f0f000ff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff000f0f000ff000ff000f0f000ff00ff000f0f000ff000ff000f0f000ff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff00070b000ff000ff000e0d000ff000000000000000000000000000000000f7000f0e000ff000ff000b0f000df00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ff000e0f000ff000ff000f0b000ff50ff000f0f000ff000ff000f0f000ff000c0000000000000000000000000300⟩
 def t12_421 : Rule := ⟨421, 35, 0, 420, 0x2020882004, 0x0, 18, 0x0, 0xf0ff00ff0f0ffffff0000000000000000000f0ff00ff0f0ffffff0f0fd007f0f0bffffe0000000000000000000000000000000000000f0fe00bf0f07ffffd0f0ff00ff0f0ffffff0000000000000000000f0ff00ff0f0ffffff0000000000000000000f0fb00ef0f0bffffeaf0ff00ff0f0ffffff0f0ff00ff0f0ffffff0f0ff00ff0f0ffffff0f0ff00ff0f0ffffff0f0f700df0f07ffffd50000000000030000c0⟩
+
+def stage12 : List Rule := [t12_16, t12_5, t12_13, t12_293, t12_635917, t12_37, t12_17, t12_29, t12_61, t12_73, t12_97, t12_109, t12_157, t12_181, t12_193, t12_229, t12_241, t12_277, t12_313, t12_349, t12_409, t12_337, t12_41, t12_373, t12_397, t12_457, t12_433, t12_421]
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_16 : Rule.Good data 6 2 t12_16 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_5 : Rule.Good data 6 2 t12_5 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_13 : Rule.Good data 6 2 t12_13 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_293 : Rule.Good data 6 2 t12_293 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_635917 : Rule.Good data 6 2 t12_635917 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_37 : Rule.Good data 6 2 t12_37 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_17 : Rule.Good data 6 2 t12_17 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_29 : Rule.Good data 6 2 t12_29 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_61 : Rule.Good data 6 2 t12_61 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_73 : Rule.Good data 6 2 t12_73 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_97 : Rule.Good data 6 2 t12_97 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_109 : Rule.Good data 6 2 t12_109 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_157 : Rule.Good data 6 2 t12_157 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_181 : Rule.Good data 6 2 t12_181 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_193 : Rule.Good data 6 2 t12_193 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_229 : Rule.Good data 6 2 t12_229 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_241 : Rule.Good data 6 2 t12_241 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_277 : Rule.Good data 6 2 t12_277 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_313 : Rule.Good data 6 2 t12_313 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_349 : Rule.Good data 6 2 t12_349 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_409 : Rule.Good data 6 2 t12_409 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_337 : Rule.Good data 6 2 t12_337 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_41 : Rule.Good data 6 2 t12_41 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_373 : Rule.Good data 6 2 t12_373 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_397 : Rule.Good data 6 2 t12_397 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_457 : Rule.Good data 6 2 t12_457 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_433 : Rule.Good data 6 2 t12_433 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t12_421 : Rule.Good data 6 2 t12_421 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+theorem pass12 : ∀ r ∈ stage12, Rule.Good data 6 2 r := by
+  unfold stage12
+  simp only [List.forall_mem_cons]
+  exact ⟨good_t12_16, good_t12_5, good_t12_13, good_t12_293, good_t12_635917, good_t12_37, good_t12_17, good_t12_29, good_t12_61, good_t12_73, good_t12_97, good_t12_109, good_t12_157, good_t12_181, good_t12_193, good_t12_229, good_t12_241, good_t12_277, good_t12_313, good_t12_349, good_t12_409, good_t12_337, good_t12_41, good_t12_373, good_t12_397, good_t12_457, good_t12_433, good_t12_421, by simp⟩
+
+def gate12 (us vs : List Nat) (a b : Nat) : Nat :=
+  let n := width 2 us vs
+  let z := full n
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs (stopMask t12_16)) (rightSide 2 us vs t12_16.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_16.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod a 16) 16) (Nat.mod b 16)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_5.mark) (rightSide 2 us vs t12_5.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_5.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod a 5) 5) (Nat.mod b 5)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_13.mark) (rightSide 2 us vs t12_13.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_13.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod a 13) 13) (Nat.mod b 13)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_293.mark) (rightSide 2 us vs t12_293.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_293.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 293) 73) 293) 8) 8) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 293) 73) 293) 8)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_635917.mark) (rightSide 2 us vs t12_635917.mark)) (Nat.mul n (shortCode t12_635917 a b)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_37.mark) (rightSide 2 us vs t12_37.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_37.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 37) 3) 37) 24) 24) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 37) 3) 37) 24)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_17.mark) (rightSide 2 us vs t12_17.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_17.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 17) 4) 17) 7) 7) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 17) 4) 17) 7)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_29.mark) (rightSide 2 us vs t12_29.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_29.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 29) 7) 29) 10) 10) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 29) 7) 29) 10)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_61.mark) (rightSide 2 us vs t12_61.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_61.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 61) 5) 61) 22) 22) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 61) 5) 61) 22)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_73.mark) (rightSide 2 us vs t12_73.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_73.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 73) 6) 73) 17) 17) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 73) 6) 73) 17)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_97.mark) (rightSide 2 us vs t12_97.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_97.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 97) 8) 97) 33) 33) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 97) 8) 97) 33)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_109.mark) (rightSide 2 us vs t12_109.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_109.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 109) 9) 109) 24) 24) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 109) 9) 109) 24)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_157.mark) (rightSide 2 us vs t12_157.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_157.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 157) 13) 157) 20) 20) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 157) 13) 157) 20)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_181.mark) (rightSide 2 us vs t12_181.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_181.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 181) 15) 181) 32) 32) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 181) 15) 181) 32)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_193.mark) (rightSide 2 us vs t12_193.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_193.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 193) 16) 193) 29) 29) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 193) 16) 193) 29)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_229.mark) (rightSide 2 us vs t12_229.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_229.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 229) 19) 229) 16) 16) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 229) 19) 229) 16)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_241.mark) (rightSide 2 us vs t12_241.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_241.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 241) 20) 241) 26) 26) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 241) 20) 241) 26)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_277.mark) (rightSide 2 us vs t12_277.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_277.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 277) 23) 277) 37) 37) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 277) 23) 277) 37)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_313.mark) (rightSide 2 us vs t12_313.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_313.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 313) 26) 313) 30) 30) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 313) 26) 313) 30)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_349.mark) (rightSide 2 us vs t12_349.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_349.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 349) 29) 349) 31) 31) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 349) 29) 349) 31)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_409.mark) (rightSide 2 us vs t12_409.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_409.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 409) 34) 409) 22) 22) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 409) 34) 409) 22)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_337.mark) (rightSide 2 us vs t12_337.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_337.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 337) 28) 337) 25) 25) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 337) 28) 337) 25)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_41.mark) (rightSide 2 us vs t12_41.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_41.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 41) 10) 41) 6) 6) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 41) 10) 41) 6)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_373.mark) (rightSide 2 us vs t12_373.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_373.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 373) 31) 373) 41) 41) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 373) 31) 373) 41)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_397.mark) (rightSide 2 us vs t12_397.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_397.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 397) 33) 397) 27) 27) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 397) 33) 397) 27)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_457.mark) (rightSide 2 us vs t12_457.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_457.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 457) 38) 457) 16) 16) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 457) 38) 457) 16)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_433.mark) (rightSide 2 us vs t12_433.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_433.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 433) 36) 433) 31) 31) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 433) 36) 433) 31)))) 16)))
+  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_421.mark) (rightSide 2 us vs t12_421.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_421.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 421) 35) 421) 18) 18) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 421) 35) 421) 18)))) 16)))
+  bif Nat.beq z 0 then 0 else
+  z
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem numeric12 : Keeps data 6 2 gate12 := by
+  have e : gate12 = fun us vs a b => sweep 2 us vs a b (full (width 2 us vs)) stage12 := by rfl
+  rw [e]
+  intro us vs a b x y f g he hu hv hx hy hc
+  exact full_gate evenData (.inl rfl) pass12 he hu hv hx hy hc
 
 def t24_32 : Rule := ⟨32, 1, 2, 17, 0x2020082828, 0x0, 32, 0x0, 0x10000000000000002000000000000003010000000000000c040000000000000000100000000000000020000000000003000100000000000c000400000000000000001000000000000000200000000003000001000000000c000004000000000000000010000000000000002000000003000000010000000c000000040000000000000000100000000000000020000003000000000100000c000000000400000000000000001000000000000000200003000000000001000c000000000004000000000000000010000000000000002003000000000000010c0000000000000400a0a0a0a0a0a0a0b0a0a0a0a0a0a0a0a7000000000000000d000000000000000020000000000000001000000000000003040000000000000c010000000000000000200000000000000010000000000003000400000000000c000100000000000000002000000000000000100000000003000004000000000c000001000000000000000020000000000000001000000003000000040000000c000000010000000000000000200000000000000010000003000000000400000c000000000100000000000000002000000000000000100003000000000004000c000000000001000000000000000020000000000000001003000000000000040c000000000000010050505050505050705050505050505053000000000000000c000000000000000⟩
 def t24_73 : Rule := ⟨73, 3, 0, 72, 0xa00228a0, 0x0, 25, 0x18001700000016151413000000000000120000001110000f00000e00000d0000000000000000000000000c00000b00000a000908000000070000000000000605040300000002000100, 0x82004140800002014100820010000083000c3000c20000040200001818040010242400008000099400080000200016600000009020041200841008060000408420001200008400081201081100008012008402000044204a80001000014000040002a100010480040a00a010021040001001828000400100028240040004020203400001c08080100005000008000280002000005050a00000400014000100000a0a008010103800002c0404020002002414000800200014180080002084008050050200120800085400020000280000800015204220000402100480100008810804810002100004800042102000060100821004820040900000006680004000010002990000100002424080020181800004020000043000c3000c10000080041008280400001028200410000000000000c3000000000000⟩
@@ -2730,9 +2814,122 @@ def stage24 : List Rule := [t24_32, t24_73, t24_97, t24_17, t24_193, t24_241, t2
 
 set_option maxRecDepth 6500 in
 set_option maxHeartbeats 7000000 in
-theorem pass24 : ∀ r ∈ stage24, Rule.Good data 12 2 r := by
+theorem good_t24_32 : Rule.Good data 12 2 t24_32 := by
   unfold Rule.Good Rule.Rotates Ordinary Exceptional
   decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_73 : Rule.Good data 12 2 t24_73 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_97 : Rule.Good data 12 2 t24_97 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_17 : Rule.Good data 12 2 t24_17 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_193 : Rule.Good data 12 2 t24_193 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_241 : Rule.Good data 12 2 t24_241 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_313 : Rule.Good data 12 2 t24_313 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_337 : Rule.Good data 12 2 t24_337 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_41 : Rule.Good data 12 2 t24_41 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_433 : Rule.Good data 12 2 t24_433 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_409 : Rule.Good data 12 2 t24_409 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_457 : Rule.Good data 12 2 t24_457 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_577 : Rule.Good data 12 2 t24_577 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_601 : Rule.Good data 12 2 t24_601 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_89 : Rule.Good data 12 2 t24_89 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_113 : Rule.Good data 12 2 t24_113 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_137 : Rule.Good data 12 2 t24_137 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_257 : Rule.Good data 12 2 t24_257 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t24_233 : Rule.Good data 12 2 t24_233 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+theorem pass24 : ∀ r ∈ stage24, Rule.Good data 12 2 r := by
+  unfold stage24
+  simp only [List.forall_mem_cons]
+  exact ⟨good_t24_32, good_t24_73, good_t24_97, good_t24_17, good_t24_193, good_t24_241, good_t24_313, good_t24_337, good_t24_41, good_t24_433, good_t24_409, good_t24_457, good_t24_577, good_t24_601, good_t24_89, good_t24_113, good_t24_137, good_t24_257, good_t24_233, by simp⟩
 
 def gate24 (us vs : List Nat) (a b : Nat) : Nat :=
   let n := width 2 us vs
@@ -2798,9 +2995,116 @@ def stage48 : List Rule := [t48_64, t48_17, t48_97, t48_193, t48_241, t48_337, t
 
 set_option maxRecDepth 6500 in
 set_option maxHeartbeats 7000000 in
-theorem pass48 : ∀ r ∈ stage48, Rule.Good data 24 2 r := by
+theorem good_t48_64 : Rule.Good data 24 2 t48_64 := by
   unfold Rule.Good Rule.Rotates Ordinary Exceptional
   decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_17 : Rule.Good data 24 2 t48_17 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_97 : Rule.Good data 24 2 t48_97 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_193 : Rule.Good data 24 2 t48_193 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_241 : Rule.Good data 24 2 t48_241 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_337 : Rule.Good data 24 2 t48_337 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_433 : Rule.Good data 24 2 t48_433 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_577 : Rule.Good data 24 2 t48_577 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_673 : Rule.Good data 24 2 t48_673 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_769 : Rule.Good data 24 2 t48_769 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_1009 : Rule.Good data 24 2 t48_1009 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_113 : Rule.Good data 24 2 t48_113 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_1153 : Rule.Good data 24 2 t48_1153 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_1201 : Rule.Good data 24 2 t48_1201 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_257 : Rule.Good data 24 2 t48_257 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_353 : Rule.Good data 24 2 t48_353 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_401 : Rule.Good data 24 2 t48_401 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
+theorem good_t48_449 : Rule.Good data 24 2 t48_449 := by
+  unfold Rule.Good Rule.Rotates Ordinary Exceptional
+  decide +kernel
+
+theorem pass48 : ∀ r ∈ stage48, Rule.Good data 24 2 r := by
+  unfold stage48
+  simp only [List.forall_mem_cons]
+  exact ⟨good_t48_64, good_t48_17, good_t48_97, good_t48_193, good_t48_241, good_t48_337, good_t48_433, good_t48_577, good_t48_673, good_t48_769, good_t48_1009, good_t48_113, good_t48_1153, good_t48_1201, good_t48_257, good_t48_353, good_t48_401, good_t48_449, by simp⟩
 
 def gate48 (us vs : List Nat) (a b : Nat) : Nat :=
   let n := width 2 us vs
@@ -2856,118 +3160,35 @@ theorem safe24 : Solves data 12 go24 := by
   intro us vs a b x y f g he hu hv hx hy hc h
   exact Solves.lift (.inl rfl) numeric24 safe48 he hu hv hx hy hc h
 
-def bridgeRows : List Rule := [t12_13, t12_37, t12_61, t12_73, t12_97, t12_109, t12_157, t12_181, t12_193, t12_229, t12_241, t12_277, t12_313, t12_349, t12_409, t12_337, t12_373, t12_397, t12_457, t12_433, t12_421]
+def go12 (us vs : List Nat) (a b : Nat) : Bool :=
+  check 2 6 us vs a b (gate12 us vs a b) (go24 us vs)
+
+theorem safe12 : Solves data 6 go12 := by
+  intro us vs a b x y f g he hu hv hx hy hc h
+  exact Solves.lift (.inl rfl) numeric12 safe24 he hu hv hx hy hc h
+
+def go6 (us vs : List Nat) (a b : Nat) : Bool :=
+  check 3 2 us.reverse vs a b (gate6 us vs a b) (go12 us vs)
 
 set_option maxRecDepth 6500 in
 set_option maxHeartbeats 7000000 in
-theorem passBridge : ∀ r ∈ bridgeRows, Rule.Good data 6 2 r ∧ r.t = 0 := by
-  unfold Rule.Good Rule.Rotates Ordinary Exceptional
-  decide +kernel
-
-def bridge12 (us vs : List Nat) (a b z : Nat) : Nat :=
-  let n := width 2 us vs
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_13.mark) (rightSide 2 us vs t12_13.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_13.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod a 13) 13) (Nat.mod b 13)))) 16)))
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_37.mark) (rightSide 2 us vs t12_37.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_37.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 37) 3) 37) 24) 24) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 37) 3) 37) 24)))) 16)))
-  bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_61.mark) (rightSide 2 us vs t12_61.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_61.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 61) 5) 61) 22) 22) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 61) 5) 61) 22)))) 16)))
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_73.mark) (rightSide 2 us vs t12_73.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_73.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 73) 6) 73) 17) 17) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 73) 6) 73) 17)))) 16)))
-  bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_97.mark) (rightSide 2 us vs t12_97.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_97.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 97) 8) 97) 33) 33) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 97) 8) 97) 33)))) 16)))
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_109.mark) (rightSide 2 us vs t12_109.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_109.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 109) 9) 109) 24) 24) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 109) 9) 109) 24)))) 16)))
-  bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_157.mark) (rightSide 2 us vs t12_157.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_157.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 157) 13) 157) 20) 20) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 157) 13) 157) 20)))) 16)))
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_181.mark) (rightSide 2 us vs t12_181.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_181.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 181) 15) 181) 32) 32) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 181) 15) 181) 32)))) 16)))
-  bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_193.mark) (rightSide 2 us vs t12_193.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_193.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 193) 16) 193) 29) 29) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 193) 16) 193) 29)))) 16)))
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_229.mark) (rightSide 2 us vs t12_229.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_229.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 229) 19) 229) 16) 16) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 229) 19) 229) 16)))) 16)))
-  bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_241.mark) (rightSide 2 us vs t12_241.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_241.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 241) 20) 241) 26) 26) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 241) 20) 241) 26)))) 16)))
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_277.mark) (rightSide 2 us vs t12_277.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_277.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 277) 23) 277) 37) 37) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 277) 23) 277) 37)))) 16)))
-  bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_313.mark) (rightSide 2 us vs t12_313.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_313.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 313) 26) 313) 30) 30) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 313) 26) 313) 30)))) 16)))
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_349.mark) (rightSide 2 us vs t12_349.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_349.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 349) 29) 349) 31) 31) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 349) 29) 349) 31)))) 16)))
-  bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_409.mark) (rightSide 2 us vs t12_409.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_409.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 409) 34) 409) 22) 22) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 409) 34) 409) 22)))) 16)))
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_337.mark) (rightSide 2 us vs t12_337.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_337.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 337) 28) 337) 25) 25) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 337) 28) 337) 25)))) 16)))
-  bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_373.mark) (rightSide 2 us vs t12_373.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_373.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 373) 31) 373) 41) 41) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 373) 31) 373) 41)))) 16)))
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_397.mark) (rightSide 2 us vs t12_397.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_397.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 397) 33) 397) 27) 27) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 397) 33) 397) 27)))) 16)))
-  bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_457.mark) (rightSide 2 us vs t12_457.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_457.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 457) 38) 457) 16) 16) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 457) 38) 457) 16)))) 16)))
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_433.mark) (rightSide 2 us vs t12_433.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_433.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 433) 36) 433) 31) 31) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 433) 36) 433) 31)))) 16)))
-  bif Nat.beq z 0 then 0 else
-  let z := Nat.land z (Nat.shiftRight (tape n (leftSide 2 us vs t12_421.mark) (rightSide 2 us vs t12_421.mark)) (Nat.mul n (Nat.mod (Nat.shiftRight t12_421.bits (Nat.mul 4 (Nat.add (Nat.mul (Nat.mod (Nat.mod (Nat.pow (Nat.mod a 421) 35) 421) 18) 18) (Nat.mod (Nat.mod (Nat.pow (Nat.mod b 421) 35) 421) 18)))) 16)))
-  z
-
-def merge12 (us vs : List Nat) (a b z u v i j : Nat) : Bool :=
-  let bits := bridge12 us vs (Nat.mul a (Nat.pow u 8)) (Nat.mul b (Nat.pow v 8)) z
-  extract2 us vs (Nat.mul a (Nat.pow u 2)) (Nat.mul b (Nat.pow v 2)) i j bits (go24 us vs)
-
-def glide (us vs : List Nat) (a b z : Nat) : Bool :=
-  extract3 us vs (gate6 us.reverse vs a b) (merge12 us vs a b z)
-
-def startLift (us vs : List Nat) (a b : Nat) : Bool :=
-  let z := gate4 us vs a b
-  Nat.beq z 0 || glide us vs a b z
+theorem safe6 : Solves data 2 go6 := by
+  have e : gate6 = fun us vs a b => sift3 us vs a b (full (width 3 us vs)) stage6 := by rfl
+  unfold go6
+  rw [e]
+  intro us vs a b x y f g he hu hv hx hy hc h
+  exact ternary_step pass6 safe12 he hu hv hx hy hc h
 
 def step4 (us vs : List Nat) (a b : Nat) : Bool :=
-  startLift us.reverse vs a b
+  Nat.beq (gate4 us vs a b) 0 || go6 us vs a b
 
 def go4 (us vs : List Nat) (a b : Nat) : Bool :=
   bif Nat.beq (Nat.mod (Nat.add b data.gap) 8) 0 then step4 us vs a b
   else step4 (us.erase 2) vs a b
 
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem liftSixBits {us vs : List Nat} {a b x y : Nat} {f g : Nat → Nat}
-    (hu : Based data us a) (hv : Based data vs b)
-    (hx : x = a * (pv f us)^2) (hy : y = b * (pv g vs)^2)
-    (hc : x ≡ y + data.gap [MOD data.base]) :
-    Has (gate6 us.reverse vs a b) (pos 3 us vs f g) := by
-  have e : gate6 = fun us vs a b => sift3 us vs a b (full (width 3 us vs)) stage6 := by rfl
-  have h1 : Based data us.reverse a := fun p hp => hu p (List.mem_reverse.mp hp)
-  have ex : x = a * (pv f us.reverse)^2 := by rw [pv_reverse,hx]
-  have h0 : Has (full (width 3 us.reverse vs)) (pos 3 us.reverse.reverse vs f g) := by
-    apply full_has
-    simpa only [width,span,List.length_reverse,List.reverse_reverse] using
-      pos_lt (us:=us) (vs:=vs) (.inr rfl : Base 3) f g
-  have h := sift3_mem pass6 h1 hv ex hy hc h0
-  rw [List.reverse_reverse] at h
-  rw [e]
-  exact h
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem liftTwelveBits {us vs : List Nat} {a b x y z : Nat} {f g : Nat → Nat}
-    (hu : Based data us a) (hv : Based data vs b)
-    (hx : x = a * (pv f us)^2) (hy : y = b * (pv g vs)^2)
-    (hc : x ≡ y + data.gap [MOD data.base]) (hz : Has z (pos 2 us vs f g)) :
-    Has (bridge12 us vs (nextVal a 8 3 us f) (nextVal b 8 3 vs g) z) (pos 2 us vs f g) := by
-  have e : bridge12 = fun us vs a b z => sweep 2 us vs a b z bridgeRows := by rfl
-  rw [e]
-  exact bridge_mem passBridge hu hv hx hy hc hz
-
-theorem liftGood : Safe data startLift := by
-  intro us vs a b x y f g he hu hv hx hy hc h
-  have h4 := numeric4 he hu hv hx hy hc
-  have h6 := liftSixBits hu hv hx hy hc
-  have h12 := liftTwelveBits hu hv hx hy hc h4
-  have ha : glide us vs a b (gate4 us vs a b) = true := passBit h4 h
-  have hstep := extract3_has h6 ha
-  have hfinal := extract2_has (next:=go24 us vs) (a:=nextVal a 2 3 us f) (b:=nextVal b 2 3 vs g)
-    h12 hstep
-  have ex := higher (higher hx 3) 2
-  have ey := higher (higher hy 3) 2
-  exact safe24 (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left he _) _)
-    hu.next.next hv.next.next ex ey hc hfinal
-
 theorem verified : Safe data go4 := by
-  have h : Safe data step4 := by
-    intro us vs a b x y f g he hu hv hx hy hc halt
-    have hu' : Based data us.reverse a := fun p hp => hu p (List.mem_reverse.mp hp)
-    exact liftGood (f:=f) he hu' hv (by rw [pv_reverse,hx]) hy hc halt
-  intro us vs a b x y f g he hu hv hx hy hc hgo
-  exact pinTwo (go:=step4) evenData h he hu hv hx hy hc hgo
+  intro us vs a b x y f g he hu hv hx hy hc h
+  exact pinTwo (go := step4) evenData (Solves.precheck numeric4 safe6) he hu hv hx hy hc h
 
 end TwelvePos
 
@@ -2978,3574 +3199,500 @@ def startSet := first seed (seed.oct.two::odds)
 
 set_option maxRecDepth 6500 in
 set_option maxHeartbeats 7000000 in
-theorem case1000 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r2] [] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1001 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r7, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10020 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r7] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10021 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10022 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r11, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10100 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r2] [] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10101 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r5, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10102 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r11] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10110 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r5, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101110 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r5, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101111 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r7, r5, r2] [] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101112 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r5, r2] [r13] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101120 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r5, r2] [r11] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101121 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r5, r2] [r11] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101122 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r5, r2] [r13, r11] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101200 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r2] [r7] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101201 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r5, r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101202 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r2] [r13, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101210 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r5, r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101211 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r5, r2] [r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101212 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r5, r2] [r13, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101220 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r2] [r11, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1012210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r2] [r11, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1012211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r5, r2] [r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10122120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r5, r2] [r17, r11, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101221210 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r5, r2] [r17, r11, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1012212110 :
-    visit data seed go4 [r31, r37] [r23, r19, r13, r5, r2] [r17, r11, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10122121110 :
-    visit data seed go4 [r37] [r29, r23, r19, r13, r5, r2] [r17, r11, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r31.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10122121111 :
-    visit data seed go4 [r37] [r31, r29, r23, r19, r13, r5, r2] [r17, r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10122121112 :
-    visit data seed go4 [r37] [r29, r23, r19, r13, r5, r2] [r31, r17, r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1012212112 :
-    visit data seed go4 [r31, r37] [r23, r19, r13, r5, r2] [r29, r17, r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101221212 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r5, r2] [r23, r17, r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10122122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r5, r2] [r19, r17, r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case101222 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r2] [r13, r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10200 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r5] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102010 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r2] [r5] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102011 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r2] [r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102012 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r2] [r13, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10202 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10210 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r2] [r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102110 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r2] [r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102111 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r7, r2] [r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102112 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r2] [r13, r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case10212 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r2] [r11, r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102200 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r7, r5] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1022010 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r2] [r7, r5] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1022011 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r2] [r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1022012 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r2] [r17, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102202 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r13, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102210 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r2] [r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102211 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r2] [r7, r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102212 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r2] [r13, r7, r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102220 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r11, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102221 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r2] [r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case102222 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r13, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11000 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r3, r2] [] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110010 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r3, r2] [] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110011 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r3, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110012 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r3, r2] [r13] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11002 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r3, r2] [r11] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110100 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r3, r2] [] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110101 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r3, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110102 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r3, r2] [r13] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110110 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r3, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110111 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r7, r3, r2] [] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110112 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r3, r2] [r13] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110120 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r3, r2] [r11] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1101210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r3, r2] [r11] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1101211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r7, r3, r2] [r11] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1101212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r3, r2] [r17, r11] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1101220 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r3, r2] [r13, r11] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1101221 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r3, r2] [r13, r11] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1101222 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r3, r2] [r17, r13, r11] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110200 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r7] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110201 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r3, r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110202 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r13, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110210 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r3, r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1102110 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r3, r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1102111 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r11, r3, r2] [r7] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1102112 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r3, r2] [r17, r7] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110212 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r3, r2] [r13, r7] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110220 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r11, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110221 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r3, r2] [r11, r7] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case110222 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r13, r11, r7] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111000 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r3, r2] [] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111001 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r5, r3, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111002 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r3, r2] [r13] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111010 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r5, r3, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111011 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r5, r3, r2] [] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111012 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r5, r3, r2] [r13] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111020 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r3, r2] [r11] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1110210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r3, r2] [r11] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1110211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r5, r3, r2] [r11] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1110212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r3, r2] [r17, r11] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111022 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r3, r2] [r13, r11] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111100 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r5, r3, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111101 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r5, r3, r2] [] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111020 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r5, r3, r2] [r13] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111021 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r5, r3, r2] [r13] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111022 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r5, r3, r2] [r17, r13] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111110 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r5, r3, r2] [] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111110 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r7, r5, r3, r2] [] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111111 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r11, r7, r5, r3, r2] [] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111112 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r7, r5, r3, r2] [r17] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r5, r3, r2] [r13] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r7, r5, r3, r2] [r13] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r5, r3, r2] [r17, r13] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111200 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r5, r3, r2] [r11] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111201 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r5, r3, r2] [r11] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111202 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r5, r3, r2] [r17, r11] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r5, r3, r2] [r11] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r7, r5, r3, r2] [r11] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11112120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r5, r3, r2] [r17, r11] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11112121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r7, r5, r3, r2] [r17, r11] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11112122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r5, r3, r2] [r19, r17, r11] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1111220 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r5, r3, r2] [r13, r11] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11112210 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r7, r5, r3, r2] [r13, r11] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11112211 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r7, r5, r3, r2] [r13, r11] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11112212 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r7, r5, r3, r2] [r19, r13, r11] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11112220 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r5, r3, r2] [r17, r13, r11] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11112221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r7, r5, r3, r2] [r17, r13, r11] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111122220 :
-    visit data seed go4 [r29, r31, r37] [r7, r5, r3, r2] [r19, r17, r13, r11] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111122221 :
-    visit data seed go4 [r29, r31, r37] [r23, r7, r5, r3, r2] [r19, r17, r13, r11] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111122222 :
-    visit data seed go4 [r29, r31, r37] [r7, r5, r3, r2] [r23, r19, r17, r13, r11] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112000 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r3, r2] [r7] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112001 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r5, r3, r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112002 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r3, r2] [r17, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112010 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r3, r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112011 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r5, r3, r2] [r7] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112012 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r3, r2] [r17, r7] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112020 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r3, r2] [r13, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112021 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r5, r3, r2] [r13, r7] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112022 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r3, r2] [r17, r13, r7] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112100 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r5, r3, r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112101 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r5, r3, r2] [r7] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112102 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r5, r3, r2] [r17, r7] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112110 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r5, r3, r2] [r7] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112111 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r11, r5, r3, r2] [r7] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112112 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r5, r3, r2] [r17, r7] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r5, r3, r2] [r13, r7] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r5, r3, r2] [r13, r7] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11121220 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r5, r3, r2] [r17, r13, r7] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11121221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r11, r5, r3, r2] [r17, r13, r7] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11121222 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r5, r3, r2] [r19, r17, r13, r7] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112200 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r3, r2] [r11, r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112201 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r5, r3, r2] [r11, r7] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112202 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r3, r2] [r17, r11, r7] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r3, r2] [r11, r7] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r5, r3, r2] [r11, r7] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11122120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r5, r3, r2] [r17, r11, r7] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11122121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r5, r3, r2] [r17, r11, r7] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111221220 :
-    visit data seed go4 [r29, r31, r37] [r13, r5, r3, r2] [r19, r17, r11, r7] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111221221 :
-    visit data seed go4 [r29, r31, r37] [r23, r13, r5, r3, r2] [r19, r17, r11, r7] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case111221222 :
-    visit data seed go4 [r29, r31, r37] [r13, r5, r3, r2] [r23, r19, r17, r11, r7] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112220 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r3, r2] [r13, r11, r7] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112221 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r5, r3, r2] [r13, r11, r7] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1112222 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r3, r2] [r17, r13, r11, r7] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112000 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r5] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112001 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r3, r2] [r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112002 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r13, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112010 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r3, r2] [r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112011 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r3, r2] [r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r3, r2] [r13, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r3, r2] [r13, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r3, r2] [r17, r13, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120200 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r3, r2] [r11, r5] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11202010 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r3, r2] [r11, r5] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11202011 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r3, r2] [r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11202012 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r3, r2] [r19, r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120202 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r3, r2] [r17, r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r3, r2] [r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r3, r2] [r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r3, r2] [r17, r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120220 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r3, r2] [r13, r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11202210 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r3, r2] [r13, r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112022110 :
-    visit data seed go4 [r29, r31, r37] [r19, r17, r3, r2] [r13, r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120221110 :
-    visit data seed go4 [r31, r37] [r23, r19, r17, r3, r2] [r13, r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120221111 :
-    visit data seed go4 [r31, r37] [r29, r23, r19, r17, r3, r2] [r13, r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120221112 :
-    visit data seed go4 [r31, r37] [r23, r19, r17, r3, r2] [r29, r13, r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112022112 :
-    visit data seed go4 [r29, r31, r37] [r19, r17, r3, r2] [r23, r13, r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11202212 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r3, r2] [r19, r13, r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1120222 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r3, r2] [r17, r13, r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112100 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r3, r2] [r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112101 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r3, r2] [r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121020 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r3, r2] [r13, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121021 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r3, r2] [r13, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11210220 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r3, r2] [r17, r13, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11210221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r7, r3, r2] [r17, r13, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11210222 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r3, r2] [r19, r17, r13, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121100 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r3, r2] [r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121101 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r7, r3, r2] [r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121102 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r3, r2] [r17, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121110 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r7, r3, r2] [r5] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121111 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r11, r7, r3, r2] [r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11211120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r11, r7, r3, r2] [r17, r5] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11211121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r11, r7, r3, r2] [r17, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11211122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r11, r7, r3, r2] [r19, r17, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r3, r2] [r13, r5] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11211210 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r11, r7, r3, r2] [r13, r5] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11211211 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r11, r7, r3, r2] [r13, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112112120 :
-    visit data seed go4 [r29, r31, r37] [r17, r11, r7, r3, r2] [r19, r13, r5] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112112121 :
-    visit data seed go4 [r29, r31, r37] [r23, r17, r11, r7, r3, r2] [r19, r13, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121121220 :
-    visit data seed go4 [r31, r37] [r17, r11, r7, r3, r2] [r23, r19, r13, r5] (Nat.land startSet (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121121221 :
-    visit data seed go4 [r31, r37] [r29, r17, r11, r7, r3, r2] [r23, r19, r13, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121121222 :
-    visit data seed go4 [r31, r37] [r17, r11, r7, r3, r2] [r29, r23, r19, r13, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11211220 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r7, r3, r2] [r17, r13, r5] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112112210 :
-    visit data seed go4 [r29, r31, r37] [r19, r11, r7, r3, r2] [r17, r13, r5] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112112211 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r11, r7, r3, r2] [r17, r13, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112112212 :
-    visit data seed go4 [r29, r31, r37] [r19, r11, r7, r3, r2] [r23, r17, r13, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11211222 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r7, r3, r2] [r19, r17, r13, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121200 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r3, r2] [r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121201 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r3, r2] [r11, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121202 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r3, r2] [r17, r11, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212100 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r3, r2] [r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r17.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212101 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r7, r3, r2] [r11, r5] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212102 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r3, r2] [r19, r11, r5] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212110 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r13, r7, r3, r2] [r11, r5] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212111 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r13, r7, r3, r2] [r11, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212112 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r13, r7, r3, r2] [r19, r11, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r3, r2] [r17, r11, r5] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112121210 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r7, r3, r2] [r17, r11, r5] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112121211 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r13, r7, r3, r2] [r17, r11, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112121212 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r7, r3, r2] [r23, r17, r11, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r3, r2] [r19, r17, r11, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1121220 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r3, r2] [r13, r11, r5] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212210 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r7, r3, r2] [r13, r11, r5] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212211 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r7, r3, r2] [r13, r11, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212212 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r7, r3, r2] [r19, r13, r11, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212220 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r3, r2] [r17, r13, r11, r5] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r7, r3, r2] [r17, r13, r11, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11212222 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r3, r2] [r19, r17, r13, r11, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112200 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122010 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r3, r2] [r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122011 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r3, r2] [r7, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11220120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r3, r2] [r17, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11220121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r3, r2] [r17, r7, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11220122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r3, r2] [r19, r17, r7, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122020 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r3, r2] [r13, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122021 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r3, r2] [r13, r7, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11220220 :
-    visit data seed go4 [r23, r29, r31, r37] [r3, r2] [r17, r13, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11220221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r3, r2] [r17, r13, r7, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11220222 :
-    visit data seed go4 [r23, r29, r31, r37] [r3, r2] [r19, r17, r13, r7, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122100 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r3, r2] [r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122101 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r3, r2] [r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11221020 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r3, r2] [r17, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11221021 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r11, r3, r2] [r17, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11221022 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r3, r2] [r19, r17, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122110 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r3, r2] [r7, r5] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122111 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r11, r3, r2] [r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11221120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r11, r3, r2] [r17, r7, r5] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112211210 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r11, r3, r2] [r17, r7, r5] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112211211 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r13, r11, r3, r2] [r17, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112211212 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r11, r3, r2] [r23, r17, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11221122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r11, r3, r2] [r19, r17, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r3, r2] [r13, r7, r5] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r3, r2] [r13, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11221220 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r3, r2] [r17, r13, r7, r5] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112212210 :
-    visit data seed go4 [r29, r31, r37] [r19, r11, r3, r2] [r17, r13, r7, r5] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112212211 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r11, r3, r2] [r17, r13, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112212212 :
-    visit data seed go4 [r29, r31, r37] [r19, r11, r3, r2] [r23, r17, r13, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11221222 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r3, r2] [r19, r17, r13, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222000 :
-    visit data seed go4 [r23, r29, r31, r37] [r3, r2] [r11, r7, r5] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222001 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r3, r2] [r11, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222002 :
-    visit data seed go4 [r23, r29, r31, r37] [r3, r2] [r19, r11, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222010 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r3, r2] [r11, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112220110 :
-    visit data seed go4 [r29, r31, r37] [r19, r17, r3, r2] [r11, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112220111 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r17, r3, r2] [r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112220112 :
-    visit data seed go4 [r29, r31, r37] [r19, r17, r3, r2] [r23, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222012 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r3, r2] [r19, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222020 :
-    visit data seed go4 [r23, r29, r31, r37] [r3, r2] [r17, r11, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222021 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r3, r2] [r17, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222022 :
-    visit data seed go4 [r23, r29, r31, r37] [r3, r2] [r19, r17, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r3, r2] [r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r3, r2] [r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r3, r2] [r17, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r3, r2] [r17, r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112221220 :
-    visit data seed go4 [r29, r31, r37] [r13, r3, r2] [r19, r17, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122212210 :
-    visit data seed go4 [r31, r37] [r23, r13, r3, r2] [r19, r17, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122212211 :
-    visit data seed go4 [r31, r37] [r29, r23, r13, r3, r2] [r19, r17, r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122212212 :
-    visit data seed go4 [r31, r37] [r23, r13, r3, r2] [r29, r19, r17, r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112221222 :
-    visit data seed go4 [r29, r31, r37] [r13, r3, r2] [r23, r19, r17, r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222200 :
-    visit data seed go4 [r23, r29, r31, r37] [r3, r2] [r13, r11, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r17.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222201 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r3, r2] [r13, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222202 :
-    visit data seed go4 [r23, r29, r31, r37] [r3, r2] [r19, r13, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222210 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r3, r2] [r13, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112222110 :
-    visit data seed go4 [r29, r31, r37] [r19, r17, r3, r2] [r13, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122221110 :
-    visit data seed go4 [r31, r37] [r23, r19, r17, r3, r2] [r13, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222211110 :
-    visit data seed go4 [r37] [r29, r23, r19, r17, r3, r2] [r13, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r31.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222211111 :
-    visit data seed go4 [r37] [r31, r29, r23, r19, r17, r3, r2] [r13, r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222211112 :
-    visit data seed go4 [r37] [r29, r23, r19, r17, r3, r2] [r31, r13, r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1122221112 :
-    visit data seed go4 [r31, r37] [r23, r19, r17, r3, r2] [r29, r13, r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112222112 :
-    visit data seed go4 [r29, r31, r37] [r19, r17, r3, r2] [r23, r13, r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112222120 :
-    visit data seed go4 [r29, r31, r37] [r17, r3, r2] [r19, r13, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112222121 :
-    visit data seed go4 [r29, r31, r37] [r23, r17, r3, r2] [r19, r13, r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case112222122 :
-    visit data seed go4 [r29, r31, r37] [r17, r3, r2] [r23, r19, r13, r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222220 :
-    visit data seed go4 [r23, r29, r31, r37] [r3, r2] [r17, r13, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r3, r2] [r17, r13, r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case11222222 :
-    visit data seed go4 [r23, r29, r31, r37] [r3, r2] [r19, r17, r13, r11, r7, r5] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120000 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r3] (Nat.land (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120001 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r2] [r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120002 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r13, r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120010 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r2] [r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120011 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r2] [r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120012 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r2] [r13, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12002 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r11, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120100 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r2] [r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120101 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r2] [r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120102 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r2] [r13, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120110 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r2] [r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201110 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r7, r2] [r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201111 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r11, r7, r2] [r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12011120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r11, r7, r2] [r17, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120111210 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r11, r7, r2] [r17, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120111211 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r13, r11, r7, r2] [r17, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120111212 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r11, r7, r2] [r23, r17, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12011122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r11, r7, r2] [r19, r17, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r2] [r13, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r7, r2] [r13, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12011220 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r7, r2] [r17, r13, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120112210 :
-    visit data seed go4 [r29, r31, r37] [r19, r11, r7, r2] [r17, r13, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120112211 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r11, r7, r2] [r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120112212 :
-    visit data seed go4 [r29, r31, r37] [r19, r11, r7, r2] [r23, r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12011222 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r7, r2] [r19, r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201200 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r2] [r11, r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201201 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r2] [r11, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201202 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r2] [r17, r11, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r2] [r11, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r7, r2] [r11, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r2] [r17, r11, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201220 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r2] [r13, r11, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201221 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r2] [r13, r11, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1201222 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r2] [r17, r13, r11, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120200 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r7, r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120201 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r2] [r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120202 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r13, r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120210 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r2] [r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120211 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r2] [r7, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1202120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r2] [r13, r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1202121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r2] [r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1202122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r2] [r17, r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120220 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r11, r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120221 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r2] [r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case120222 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r13, r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121000 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r2] [r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121001 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r5, r2] [r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121002 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r2] [r13, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121010 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r5, r2] [r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121011 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r5, r2] [r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1210120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r5, r2] [r13, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1210121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r5, r2] [r13, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1210122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r5, r2] [r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121020 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r2] [r11, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1210210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r2] [r11, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1210211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r5, r2] [r11, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1210212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r2] [r17, r11, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121022 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r2] [r13, r11, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121100 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r5, r2] [r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121101 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r5, r2] [r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211020 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r5, r2] [r13, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211021 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r5, r2] [r13, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211022 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r5, r2] [r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121110 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r5, r2] [r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211110 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r7, r5, r2] [r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211111 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r11, r7, r5, r2] [r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211112 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r7, r5, r2] [r17, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12111200 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r7, r5, r2] [r13, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r17.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12111201 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r11, r7, r5, r2] [r13, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12111202 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r7, r5, r2] [r19, r13, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r7, r5, r2] [r13, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112200 :
-    visit data seed go4 [r29, r31, r37] [r11, r7, r5, r2] [r17, r13, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r19.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112201 :
-    visit data seed go4 [r29, r31, r37] [r23, r11, r7, r5, r2] [r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112202 :
-    visit data seed go4 [r29, r31, r37] [r11, r7, r5, r2] [r23, r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112210 :
-    visit data seed go4 [r29, r31, r37] [r19, r11, r7, r5, r2] [r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211122110 :
-    visit data seed go4 [r31, r37] [r23, r19, r11, r7, r5, r2] [r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112211100 :
-    visit data seed go4 [] [r29, r23, r19, r11, r7, r5, r2] [r17, r13, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r31.col)) (Nat.xor seed.all r37.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112211101 :
-    visit data seed go4 [] [r37, r29, r23, r19, r11, r7, r5, r2] [r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r31.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112211102 :
-    visit data seed go4 [] [r29, r23, r19, r11, r7, r5, r2] [r37, r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r31.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12111221111 :
-    visit data seed go4 [r37] [r31, r29, r23, r19, r11, r7, r5, r2] [r17, r13, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112211120 :
-    visit data seed go4 [] [r29, r23, r19, r11, r7, r5, r2] [r31, r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r37.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112211121 :
-    visit data seed go4 [] [r37, r29, r23, r19, r11, r7, r5, r2] [r31, r17, r13, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112211122 :
-    visit data seed go4 [] [r29, r23, r19, r11, r7, r5, r2] [r37, r31, r17, r13, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211122112 :
-    visit data seed go4 [r31, r37] [r23, r19, r11, r7, r5, r2] [r29, r17, r13, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112212 :
-    visit data seed go4 [r29, r31, r37] [r19, r11, r7, r5, r2] [r23, r17, r13, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112220 :
-    visit data seed go4 [r29, r31, r37] [r11, r7, r5, r2] [r19, r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112221 :
-    visit data seed go4 [r29, r31, r37] [r23, r11, r7, r5, r2] [r19, r17, r13, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121112222 :
-    visit data seed go4 [r29, r31, r37] [r11, r7, r5, r2] [r23, r19, r17, r13, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211200 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r5, r2] [r11, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211201 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r5, r2] [r11, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211202 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r5, r2] [r17, r11, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112100 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r5, r2] [r11, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r17.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112101 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r7, r5, r2] [r11, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112102 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r5, r2] [r19, r11, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112110 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r13, r7, r5, r2] [r11, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112111 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r13, r7, r5, r2] [r11, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121121120 :
-    visit data seed go4 [r29, r31, r37] [r17, r13, r7, r5, r2] [r19, r11, r3] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121121121 :
-    visit data seed go4 [r29, r31, r37] [r23, r17, r13, r7, r5, r2] [r19, r11, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121121122 :
-    visit data seed go4 [r29, r31, r37] [r17, r13, r7, r5, r2] [r23, r19, r11, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1211212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r5, r2] [r17, r11, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112200 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r5, r2] [r13, r11, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r17.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112201 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r7, r5, r2] [r13, r11, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112202 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r5, r2] [r19, r13, r11, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112210 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r7, r5, r2] [r13, r11, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112211 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r7, r5, r2] [r13, r11, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112212 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r7, r5, r2] [r19, r13, r11, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112220 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r5, r2] [r17, r13, r11, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r7, r5, r2] [r17, r13, r11, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12112222 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r5, r2] [r19, r17, r13, r11, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212000 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r2] [r7, r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212001 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r5, r2] [r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212002 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r2] [r17, r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212010 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r2] [r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212011 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r5, r2] [r7, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12120120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r5, r2] [r17, r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121201210 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r5, r2] [r17, r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121201211 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r13, r5, r2] [r17, r7, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121201212 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r5, r2] [r23, r17, r7, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12120122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r5, r2] [r19, r17, r7, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212020 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r2] [r13, r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212021 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r5, r2] [r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212022 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r2] [r17, r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212100 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r5, r2] [r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212101 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r5, r2] [r7, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212102 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r5, r2] [r17, r7, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212110 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r5, r2] [r7, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212111 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r11, r5, r2] [r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212112 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r5, r2] [r17, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12121200 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r5, r2] [r13, r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r17.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121212010 :
-    visit data seed go4 [r29, r31, r37] [r19, r11, r5, r2] [r13, r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r17.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121212011 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r11, r5, r2] [r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121212012 :
-    visit data seed go4 [r29, r31, r37] [r19, r11, r5, r2] [r23, r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12121202 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r5, r2] [r19, r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r5, r2] [r13, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12121220 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r5, r2] [r17, r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121212210 :
-    visit data seed go4 [r29, r31, r37] [r19, r11, r5, r2] [r17, r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212122110 :
-    visit data seed go4 [r31, r37] [r23, r19, r11, r5, r2] [r17, r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12121221110 :
-    visit data seed go4 [r37] [r29, r23, r19, r11, r5, r2] [r17, r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r31.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12121221111 :
-    visit data seed go4 [r37] [r31, r29, r23, r19, r11, r5, r2] [r17, r13, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12121221112 :
-    visit data seed go4 [r37] [r29, r23, r19, r11, r5, r2] [r31, r17, r13, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212122112 :
-    visit data seed go4 [r31, r37] [r23, r19, r11, r5, r2] [r29, r17, r13, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121212212 :
-    visit data seed go4 [r29, r31, r37] [r19, r11, r5, r2] [r23, r17, r13, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12121222 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r5, r2] [r19, r17, r13, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212200 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r2] [r11, r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212201 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r5, r2] [r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12122020 :
-    visit data seed go4 [r23, r29, r31, r37] [r5, r2] [r17, r11, r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12122021 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r5, r2] [r17, r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12122022 :
-    visit data seed go4 [r23, r29, r31, r37] [r5, r2] [r19, r17, r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r2] [r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r5, r2] [r11, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12122120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r5, r2] [r17, r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121221210 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r5, r2] [r17, r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212212110 :
-    visit data seed go4 [r31, r37] [r23, r19, r13, r5, r2] [r17, r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12122121110 :
-    visit data seed go4 [r37] [r29, r23, r19, r13, r5, r2] [r17, r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r31.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12122121111 :
-    visit data seed go4 [r37] [r31, r29, r23, r19, r13, r5, r2] [r17, r11, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12122121112 :
-    visit data seed go4 [r37] [r29, r23, r19, r13, r5, r2] [r31, r17, r11, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212212112 :
-    visit data seed go4 [r31, r37] [r23, r19, r13, r5, r2] [r29, r17, r11, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case121221212 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r5, r2] [r23, r17, r11, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12122122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r5, r2] [r19, r17, r11, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212220 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r2] [r13, r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12122210 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r5, r2] [r13, r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12122211 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r5, r2] [r13, r11, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12122212 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r5, r2] [r19, r13, r11, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1212222 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r2] [r17, r13, r11, r7, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122000 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r5, r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122001 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r2] [r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122002 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r13, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122010 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r2] [r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1220110 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r2] [r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1220111 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r11, r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1220112 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r2] [r17, r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1220120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r2] [r13, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1220121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r2] [r13, r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1220122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r2] [r17, r13, r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122020 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1220210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r2] [r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1220211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r2] [r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1220212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r2] [r17, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122022 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r13, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221000 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r2] [r5, r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12210010 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r7, r2] [r5, r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12210011 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r7, r2] [r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12210012 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r7, r2] [r19, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221002 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r2] [r17, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12210100 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r2] [r5, r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12210101 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r7, r2] [r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12210102 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r2] [r19, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12210110 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r13, r7, r2] [r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12210111 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r13, r7, r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122101120 :
-    visit data seed go4 [r29, r31, r37] [r17, r13, r7, r2] [r19, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122101121 :
-    visit data seed go4 [r29, r31, r37] [r23, r17, r13, r7, r2] [r19, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122101122 :
-    visit data seed go4 [r29, r31, r37] [r17, r13, r7, r2] [r23, r19, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221012 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r2] [r17, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221020 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r2] [r13, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221021 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r2] [r13, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221022 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r2] [r17, r13, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221100 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r2] [r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221101 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r7, r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221102 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r2] [r17, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221110 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r7, r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12211110 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r13, r11, r7, r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12211111 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r13, r11, r7, r2] [r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12211112 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r13, r11, r7, r2] [r19, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12211120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r11, r7, r2] [r17, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122111210 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r11, r7, r2] [r17, r5, r3] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221112110 :
-    visit data seed go4 [r31, r37] [r23, r19, r13, r11, r7, r2] [r17, r5, r3] (Nat.land startSet (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221112111 :
-    visit data seed go4 [r31, r37] [r29, r23, r19, r13, r11, r7, r2] [r17, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221112112 :
-    visit data seed go4 [r31, r37] [r23, r19, r13, r11, r7, r2] [r29, r17, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122111212 :
-    visit data seed go4 [r29, r31, r37] [r19, r13, r11, r7, r2] [r23, r17, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122111220 :
-    visit data seed go4 [r29, r31, r37] [r13, r11, r7, r2] [r19, r17, r5, r3] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221112210 :
-    visit data seed go4 [r31, r37] [r23, r13, r11, r7, r2] [r19, r17, r5, r3] (Nat.land startSet (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221112211 :
-    visit data seed go4 [r31, r37] [r29, r23, r13, r11, r7, r2] [r19, r17, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221112212 :
-    visit data seed go4 [r31, r37] [r23, r13, r11, r7, r2] [r29, r19, r17, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122111222 :
-    visit data seed go4 [r29, r31, r37] [r13, r11, r7, r2] [r23, r19, r17, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12211200 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r7, r2] [r13, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r17.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12211201 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r11, r7, r2] [r13, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12211202 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r7, r2] [r19, r13, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r7, r2] [r13, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12211220 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r7, r2] [r17, r13, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12211221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r11, r7, r2] [r17, r13, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12211222 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r7, r2] [r19, r17, r13, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212000 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r2] [r11, r5, r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212001 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r7, r2] [r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122120020 :
-    visit data seed go4 [r29, r31, r37] [r7, r2] [r19, r11, r5, r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122120021 :
-    visit data seed go4 [r29, r31, r37] [r23, r7, r2] [r19, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221200220 :
-    visit data seed go4 [r31, r37] [r7, r2] [r23, r19, r11, r5, r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221200221 :
-    visit data seed go4 [r31, r37] [r29, r7, r2] [r23, r19, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212002220 :
-    visit data seed go4 [r37] [r7, r2] [r29, r23, r19, r11, r5, r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) (Nat.xor seed.all r31.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212002221 :
-    visit data seed go4 [r37] [r31, r7, r2] [r29, r23, r19, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212002222 :
-    visit data seed go4 [r37] [r7, r2] [r31, r29, r23, r19, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212010 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r7, r2] [r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212011 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r7, r2] [r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122120120 :
-    visit data seed go4 [r29, r31, r37] [r17, r7, r2] [r19, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122120121 :
-    visit data seed go4 [r29, r31, r37] [r23, r17, r7, r2] [r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221201220 :
-    visit data seed go4 [r31, r37] [r17, r7, r2] [r23, r19, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221201221 :
-    visit data seed go4 [r31, r37] [r29, r17, r7, r2] [r23, r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221201222 :
-    visit data seed go4 [r31, r37] [r17, r7, r2] [r29, r23, r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221202 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r2] [r17, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212100 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r2] [r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r17.col)) (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212101 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r7, r2] [r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122121020 :
-    visit data seed go4 [r29, r31, r37] [r13, r7, r2] [r19, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r17.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122121021 :
-    visit data seed go4 [r29, r31, r37] [r23, r13, r7, r2] [r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221210220 :
-    visit data seed go4 [r31, r37] [r13, r7, r2] [r23, r19, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r17.col)) (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221210221 :
-    visit data seed go4 [r31, r37] [r29, r13, r7, r2] [r23, r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212102220 :
-    visit data seed go4 [r37] [r13, r7, r2] [r29, r23, r19, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r17.col)) (Nat.xor seed.all r31.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212102221 :
-    visit data seed go4 [r37] [r31, r13, r7, r2] [r29, r23, r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212102222 :
-    visit data seed go4 [r37] [r13, r7, r2] [r31, r29, r23, r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122121100 :
-    visit data seed go4 [r29, r31, r37] [r17, r13, r7, r2] [r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r19.col)) (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122121101 :
-    visit data seed go4 [r29, r31, r37] [r23, r17, r13, r7, r2] [r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221211020 :
-    visit data seed go4 [r31, r37] [r17, r13, r7, r2] [r23, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r19.col)) (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221211021 :
-    visit data seed go4 [r31, r37] [r29, r17, r13, r7, r2] [r23, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221211022 :
-    visit data seed go4 [r31, r37] [r17, r13, r7, r2] [r29, r23, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212111 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r13, r7, r2] [r11, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122121120 :
-    visit data seed go4 [r29, r31, r37] [r17, r13, r7, r2] [r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r23.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122121121 :
-    visit data seed go4 [r29, r31, r37] [r23, r17, r13, r7, r2] [r19, r11, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221211220 :
-    visit data seed go4 [r31, r37] [r17, r13, r7, r2] [r23, r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r29.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221211221 :
-    visit data seed go4 [r31, r37] [r29, r17, r13, r7, r2] [r23, r19, r11, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212112220 :
-    visit data seed go4 [r37] [r17, r13, r7, r2] [r29, r23, r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r31.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212112221 :
-    visit data seed go4 [r37] [r31, r17, r13, r7, r2] [r29, r23, r19, r11, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122121122220 :
-    visit data seed go4 [] [r17, r13, r7, r2] [r31, r29, r23, r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r37.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122121122221 :
-    visit data seed go4 [] [r37, r17, r13, r7, r2] [r31, r29, r23, r19, r11, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122121122222 :
-    visit data seed go4 [] [r17, r13, r7, r2] [r37, r31, r29, r23, r19, r11, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r2] [r17, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r7, r2] [r17, r11, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r2] [r19, r17, r11, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221220 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r2] [r13, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1221221 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r2] [r13, r11, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212220 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r2] [r17, r13, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r7, r2] [r17, r13, r11, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12212222 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r2] [r19, r17, r13, r11, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122200 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r7, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222010 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r2] [r7, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222011 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r2] [r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222012 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r2] [r17, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222020 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r2] [r13, r7, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222021 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r2] [r13, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222022 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r2] [r17, r13, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222100 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r2] [r7, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222101 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r2] [r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222102 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r2] [r17, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222110 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r2] [r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222111 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r11, r2] [r7, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12221120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r11, r2] [r17, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12221121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r11, r2] [r17, r7, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12221122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r11, r2] [r19, r17, r7, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r2] [r13, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12221210 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r11, r2] [r13, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12221211 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r11, r2] [r13, r7, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12221212 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r11, r2] [r19, r13, r7, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12221220 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r2] [r17, r13, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12221221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r11, r2] [r17, r13, r7, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12221222 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r2] [r19, r17, r13, r7, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case122220 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r11, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r2] [r11, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r2] [r11, r7, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12222120 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r2] [r17, r11, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12222121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r2] [r17, r11, r7, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case12222122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r2] [r19, r17, r11, r7, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222220 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r2] [r13, r11, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222221 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r2] [r13, r11, r7, r5, r3] startSet = true := by decide +kernel
-
-set_option maxRecDepth 6500 in
-set_option maxHeartbeats 7000000 in
-theorem case1222222 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r2] [r17, r13, r11, r7, r5, r3] startSet = true := by decide +kernel
-
-theorem case1002 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r5.col)) = true :=
-  branch case10020 case10021 case10022
-
 theorem case100 :
-    visit data seed go4 [r7, r11, r13, r17, r19, r23, r29, r31, r37] [r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r5.col)) = true :=
-  branch case1000 case1001 case1002
+    visit data seed go4 [r7, r11, r13, r17, r19, r23, r29, r31, r37] [r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r5.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
-theorem case1010 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r5, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r7.col)) = true :=
-  branch case10100 case10101 case10102
-
-theorem case10111 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r7, r5, r2] [] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case101110 case101111 case101112
-
-theorem case10112 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r5, r2] [r11] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case101120 case101121 case101122
-
-theorem case1011 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r7, r5, r2] [] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case10110 case10111 case10112
-
-theorem case10120 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) = true :=
-  branch case101200 case101201 case101202
-
-theorem case10121 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r5, r2] [r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case101210 case101211 case101212
-
-theorem case1012212111 :
-    visit data seed go4 [r31, r37] [r29, r23, r19, r13, r5, r2] [r17, r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case10122121110 case10122121111 case10122121112
-
-theorem case101221211 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r13, r5, r2] [r17, r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case1012212110 case1012212111 case1012212112
-
-theorem case10122121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r5, r2] [r17, r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case101221210 case101221211 case101221212
-
-theorem case1012212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r2] [r17, r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case10122120 case10122121 case10122122
-
-theorem case101221 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r5, r2] [r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case1012210 case1012211 case1012212
-
-theorem case10122 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r11, r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case101220 case101221 case101222
-
-theorem case1012 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r7] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case10120 case10121 case10122
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case101 :
-    visit data seed go4 [r7, r11, r13, r17, r19, r23, r29, r31, r37] [r5, r2] [] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case1010 case1011 case1012
+    visit data seed go4 [r7, r11, r13, r17, r19, r23, r29, r31, r37] [r5, r2] [] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · refine branch ?_ ?_ ?_
+            · as_aux_lemma => decide +kernel
+            · refine branch ?_ ?_ ?_
+              · as_aux_lemma => decide +kernel
+              · refine branch ?_ ?_ ?_
+                · as_aux_lemma => decide +kernel
+                · refine branch ?_ ?_ ?_
+                  · as_aux_lemma => decide +kernel
+                  · as_aux_lemma => decide +kernel
+                  · as_aux_lemma => decide +kernel
+                · as_aux_lemma => decide +kernel
+              · as_aux_lemma => decide +kernel
+            · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
-theorem case10201 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r2] [r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r7.col)) = true :=
-  branch case102010 case102011 case102012
-
-theorem case1020 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r7.col)) = true :=
-  branch case10200 case10201 case10202
-
-theorem case10211 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r7, r2] [r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case102110 case102111 case102112
-
-theorem case1021 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r7, r2] [r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case10210 case10211 case10212
-
-theorem case102201 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r2] [r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) = true :=
-  branch case1022010 case1022011 case1022012
-
-theorem case10220 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r3.col)) (Nat.xor seed.all r11.col)) = true :=
-  branch case102200 case102201 case102202
-
-theorem case10221 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r2] [r7, r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case102210 case102211 case102212
-
-theorem case10222 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case102220 case102221 case102222
-
-theorem case1022 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r7, r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case10220 case10221 case10222
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case102 :
-    visit data seed go4 [r7, r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
-  branch case1020 case1021 case1022
+    visit data seed go4 [r7, r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r5] (Nat.land startSet (Nat.xor seed.all r3.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
 theorem case10 :
     visit data seed go4 [r5, r7, r11, r13, r17, r19, r23, r29, r31, r37] [r2] [] (Nat.land startSet (Nat.xor seed.all r3.col)) = true :=
   branch case100 case101 case102
 
-theorem case11001 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r3, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) = true :=
-  branch case110010 case110011 case110012
-
-theorem case1100 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r3, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) = true :=
-  branch case11000 case11001 case11002
-
-theorem case11010 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r3, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true :=
-  branch case110100 case110101 case110102
-
-theorem case11011 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r7, r3, r2] [] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case110110 case110111 case110112
-
-theorem case110121 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r3, r2] [r11] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case1101210 case1101211 case1101212
-
-theorem case110122 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r3, r2] [r13, r11] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case1101220 case1101221 case1101222
-
-theorem case11012 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r3, r2] [r11] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case110120 case110121 case110122
-
-theorem case1101 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r7, r3, r2] [] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case11010 case11011 case11012
-
-theorem case11020 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r3, r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true :=
-  branch case110200 case110201 case110202
-
-theorem case110211 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r3, r2] [r7] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case1102110 case1102111 case1102112
-
-theorem case11021 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r3, r2] [r7] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case110210 case110211 case110212
-
-theorem case11022 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r3, r2] [r11, r7] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case110220 case110221 case110222
-
-theorem case1102 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r3, r2] [r7] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case11020 case11021 case11022
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case110 :
-    visit data seed go4 [r7, r11, r13, r17, r19, r23, r29, r31, r37] [r3, r2] [] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case1100 case1101 case1102
+    visit data seed go4 [r7, r11, r13, r17, r19, r23, r29, r31, r37] [r3, r2] [] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
-theorem case11100 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r3, r2] [] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true :=
-  branch case111000 case111001 case111002
-
-theorem case11101 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r5, r3, r2] [] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case111010 case111011 case111012
-
-theorem case111021 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r5, r3, r2] [r11] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case1110210 case1110211 case1110212
-
-theorem case11102 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r3, r2] [r11] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case111020 case111021 case111022
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case1110 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r5, r3, r2] [] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case11100 case11101 case11102
+    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r5, r3, r2] [] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
-theorem case111102 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r5, r3, r2] [r13] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1111020 case1111021 case1111022
-
-theorem case11110 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r5, r3, r2] [] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case111100 case111101 case111102
-
-theorem case111111 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r7, r5, r3, r2] [] startSet = true :=
-  branch case1111110 case1111111 case1111112
-
-theorem case111112 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r5, r3, r2] [r13] startSet = true :=
-  branch case1111120 case1111121 case1111122
-
-theorem case11111 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r7, r5, r3, r2] [] startSet = true :=
-  branch case111110 case111111 case111112
-
-theorem case111120 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r5, r3, r2] [r11] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1111200 case1111201 case1111202
-
-theorem case1111212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r5, r3, r2] [r17, r11] startSet = true :=
-  branch case11112120 case11112121 case11112122
-
-theorem case111121 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r5, r3, r2] [r11] startSet = true :=
-  branch case1111210 case1111211 case1111212
-
-theorem case1111221 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r5, r3, r2] [r13, r11] startSet = true :=
-  branch case11112210 case11112211 case11112212
-
-theorem case11112222 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r5, r3, r2] [r19, r17, r13, r11] startSet = true :=
-  branch case111122220 case111122221 case111122222
-
-theorem case1111222 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r5, r3, r2] [r17, r13, r11] startSet = true :=
-  branch case11112220 case11112221 case11112222
-
-theorem case111122 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r5, r3, r2] [r13, r11] startSet = true :=
-  branch case1111220 case1111221 case1111222
-
-theorem case11112 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r5, r3, r2] [r11] startSet = true :=
-  branch case111120 case111121 case111122
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case1111 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r7, r5, r3, r2] [] startSet = true :=
-  branch case11110 case11111 case11112
+    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r7, r5, r3, r2] [] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
 
-theorem case111200 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r3, r2] [r7] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true :=
-  branch case1112000 case1112001 case1112002
-
-theorem case111201 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r5, r3, r2] [r7] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1112010 case1112011 case1112012
-
-theorem case111202 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r3, r2] [r13, r7] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1112020 case1112021 case1112022
-
-theorem case11120 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r3, r2] [r7] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case111200 case111201 case111202
-
-theorem case111210 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r5, r3, r2] [r7] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1112100 case1112101 case1112102
-
-theorem case111211 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r5, r3, r2] [r7] startSet = true :=
-  branch case1112110 case1112111 case1112112
-
-theorem case1112122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r5, r3, r2] [r17, r13, r7] startSet = true :=
-  branch case11121220 case11121221 case11121222
-
-theorem case111212 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r5, r3, r2] [r13, r7] startSet = true :=
-  branch case1112120 case1112121 case1112122
-
-theorem case11121 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r5, r3, r2] [r7] startSet = true :=
-  branch case111210 case111211 case111212
-
-theorem case111220 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r3, r2] [r11, r7] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1112200 case1112201 case1112202
-
-theorem case11122122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r5, r3, r2] [r19, r17, r11, r7] startSet = true :=
-  branch case111221220 case111221221 case111221222
-
-theorem case1112212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r3, r2] [r17, r11, r7] startSet = true :=
-  branch case11122120 case11122121 case11122122
-
-theorem case111221 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r5, r3, r2] [r11, r7] startSet = true :=
-  branch case1112210 case1112211 case1112212
-
-theorem case111222 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r3, r2] [r13, r11, r7] startSet = true :=
-  branch case1112220 case1112221 case1112222
-
-theorem case11122 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r3, r2] [r11, r7] startSet = true :=
-  branch case111220 case111221 case111222
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case1112 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r5, r3, r2] [r7] startSet = true :=
-  branch case11120 case11121 case11122
+    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r5, r3, r2] [r7] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
 theorem case111 :
     visit data seed go4 [r7, r11, r13, r17, r19, r23, r29, r31, r37] [r5, r3, r2] [] startSet = true :=
   branch case1110 case1111 case1112
 
-theorem case11200 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r3, r2] [r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true :=
-  branch case112000 case112001 case112002
-
-theorem case112012 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r3, r2] [r13, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case1120120 case1120121 case1120122
-
-theorem case11201 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r3, r2] [r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case112010 case112011 case112012
-
-theorem case1120201 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r3, r2] [r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true :=
-  branch case11202010 case11202011 case11202012
-
-theorem case112020 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r11, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r13.col)) = true :=
-  branch case1120200 case1120201 case1120202
-
-theorem case112021 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r3, r2] [r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case1120210 case1120211 case1120212
-
-theorem case112022111 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r17, r3, r2] [r13, r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case1120221110 case1120221111 case1120221112
-
-theorem case11202211 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r3, r2] [r13, r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case112022110 case112022111 case112022112
-
-theorem case1120221 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r3, r2] [r13, r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case11202210 case11202211 case11202212
-
-theorem case112022 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r13, r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case1120220 case1120221 case1120222
-
-theorem case11202 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r3, r2] [r11, r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case112020 case112021 case112022
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case1120 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r3, r2] [r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case11200 case11201 case11202
+    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r3, r2] [r5] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · refine branch ?_ ?_ ?_
+            · as_aux_lemma => decide +kernel
+            · refine branch ?_ ?_ ?_
+              · as_aux_lemma => decide +kernel
+              · refine branch ?_ ?_ ?_
+                · as_aux_lemma => decide +kernel
+                · as_aux_lemma => decide +kernel
+                · as_aux_lemma => decide +kernel
+              · as_aux_lemma => decide +kernel
+            · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
-theorem case1121022 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r3, r2] [r17, r13, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case11210220 case11210221 case11210222
-
-theorem case112102 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r3, r2] [r13, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1121020 case1121021 case1121022
-
-theorem case11210 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r3, r2] [r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case112100 case112101 case112102
-
-theorem case112110 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r3, r2] [r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1121100 case1121101 case1121102
-
-theorem case1121112 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r7, r3, r2] [r17, r5] startSet = true :=
-  branch case11211120 case11211121 case11211122
-
-theorem case112111 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r7, r3, r2] [r5] startSet = true :=
-  branch case1121110 case1121111 case1121112
-
-theorem case112112122 :
-    visit data seed go4 [r29, r31, r37] [r17, r11, r7, r3, r2] [r23, r19, r13, r5] startSet = true :=
-  branch case1121121220 case1121121221 case1121121222
-
-theorem case11211212 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r11, r7, r3, r2] [r19, r13, r5] startSet = true :=
-  branch case112112120 case112112121 case112112122
-
-theorem case1121121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r7, r3, r2] [r13, r5] startSet = true :=
-  branch case11211210 case11211211 case11211212
-
-theorem case11211221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r11, r7, r3, r2] [r17, r13, r5] startSet = true :=
-  branch case112112210 case112112211 case112112212
-
-theorem case1121122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r3, r2] [r17, r13, r5] startSet = true :=
-  branch case11211220 case11211221 case11211222
-
-theorem case112112 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r3, r2] [r13, r5] startSet = true :=
-  branch case1121120 case1121121 case1121122
-
-theorem case11211 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r7, r3, r2] [r5] startSet = true :=
-  branch case112110 case112111 case112112
-
-theorem case112120 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r3, r2] [r11, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1121200 case1121201 case1121202
-
-theorem case1121210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r3, r2] [r11, r5] (Nat.land startSet (Nat.xor seed.all r17.col)) = true :=
-  branch case11212100 case11212101 case11212102
-
-theorem case1121211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r7, r3, r2] [r11, r5] startSet = true :=
-  branch case11212110 case11212111 case11212112
-
-theorem case11212121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r7, r3, r2] [r17, r11, r5] startSet = true :=
-  branch case112121210 case112121211 case112121212
-
-theorem case1121212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r3, r2] [r17, r11, r5] startSet = true :=
-  branch case11212120 case11212121 case11212122
-
-theorem case112121 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r3, r2] [r11, r5] startSet = true :=
-  branch case1121210 case1121211 case1121212
-
-theorem case1121221 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r3, r2] [r13, r11, r5] startSet = true :=
-  branch case11212210 case11212211 case11212212
-
-theorem case1121222 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r3, r2] [r17, r13, r11, r5] startSet = true :=
-  branch case11212220 case11212221 case11212222
-
-theorem case112122 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r3, r2] [r13, r11, r5] startSet = true :=
-  branch case1121220 case1121221 case1121222
-
-theorem case11212 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r3, r2] [r11, r5] startSet = true :=
-  branch case112120 case112121 case112122
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case1121 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r7, r3, r2] [r5] startSet = true :=
-  branch case11210 case11211 case11212
+    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r7, r3, r2] [r5] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
 
-theorem case1122012 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r3, r2] [r17, r7, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case11220120 case11220121 case11220122
-
-theorem case112201 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r3, r2] [r7, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1122010 case1122011 case1122012
-
-theorem case1122022 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r3, r2] [r17, r13, r7, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case11220220 case11220221 case11220222
-
-theorem case112202 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r13, r7, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1122020 case1122021 case1122022
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case11220 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r3, r2] [r7, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case112200 case112201 case112202
+    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r3, r2] [r7, r5] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
-theorem case1122102 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r3, r2] [r17, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case11221020 case11221021 case11221022
-
-theorem case112210 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r3, r2] [r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1122100 case1122101 case1122102
-
-theorem case11221121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r11, r3, r2] [r17, r7, r5] startSet = true :=
-  branch case112211210 case112211211 case112211212
-
-theorem case1122112 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r3, r2] [r17, r7, r5] startSet = true :=
-  branch case11221120 case11221121 case11221122
-
-theorem case112211 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r3, r2] [r7, r5] startSet = true :=
-  branch case1122110 case1122111 case1122112
-
-theorem case11221221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r11, r3, r2] [r17, r13, r7, r5] startSet = true :=
-  branch case112212210 case112212211 case112212212
-
-theorem case1122122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r3, r2] [r17, r13, r7, r5] startSet = true :=
-  branch case11221220 case11221221 case11221222
-
-theorem case112212 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r3, r2] [r13, r7, r5] startSet = true :=
-  branch case1122120 case1122121 case1122122
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case11221 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r3, r2] [r7, r5] startSet = true :=
-  branch case112210 case112211 case112212
+    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r3, r2] [r7, r5] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
-theorem case1122200 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r3, r2] [r11, r7, r5] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true :=
-  branch case11222000 case11222001 case11222002
-
-theorem case11222011 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r3, r2] [r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case112220110 case112220111 case112220112
-
-theorem case1122201 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r3, r2] [r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case11222010 case11222011 case11222012
-
-theorem case1122202 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r3, r2] [r17, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case11222020 case11222021 case11222022
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case112220 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1122200 case1122201 case1122202
+    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
-theorem case112221221 :
-    visit data seed go4 [r29, r31, r37] [r23, r13, r3, r2] [r19, r17, r11, r7, r5] startSet = true :=
-  branch case1122212210 case1122212211 case1122212212
-
-theorem case11222122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r3, r2] [r19, r17, r11, r7, r5] startSet = true :=
-  branch case112221220 case112221221 case112221222
-
-theorem case1122212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r3, r2] [r17, r11, r7, r5] startSet = true :=
-  branch case11222120 case11222121 case11222122
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case112221 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r3, r2] [r11, r7, r5] startSet = true :=
-  branch case1122210 case1122211 case1122212
+    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r3, r2] [r11, r7, r5] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · as_aux_lemma => decide +kernel
+  · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
-theorem case1122220 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r3, r2] [r13, r11, r7, r5] (Nat.land startSet (Nat.xor seed.all r17.col)) = true :=
-  branch case11222200 case11222201 case11222202
-
-theorem case1122221111 :
-    visit data seed go4 [r31, r37] [r29, r23, r19, r17, r3, r2] [r13, r11, r7, r5] startSet = true :=
-  branch case11222211110 case11222211111 case11222211112
-
-theorem case112222111 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r17, r3, r2] [r13, r11, r7, r5] startSet = true :=
-  branch case1122221110 case1122221111 case1122221112
-
-theorem case11222211 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r17, r3, r2] [r13, r11, r7, r5] startSet = true :=
-  branch case112222110 case112222111 case112222112
-
-theorem case11222212 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r3, r2] [r19, r13, r11, r7, r5] startSet = true :=
-  branch case112222120 case112222121 case112222122
-
-theorem case1122221 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r3, r2] [r13, r11, r7, r5] startSet = true :=
-  branch case11222210 case11222211 case11222212
-
-theorem case1122222 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r3, r2] [r17, r13, r11, r7, r5] startSet = true :=
-  branch case11222220 case11222221 case11222222
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case112222 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r13, r11, r7, r5] startSet = true :=
-  branch case1122220 case1122221 case1122222
+    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r3, r2] [r13, r11, r7, r5] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · refine branch ?_ ?_ ?_
+            · as_aux_lemma => decide +kernel
+            · as_aux_lemma => decide +kernel
+            · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
 theorem case11222 :
     visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r3, r2] [r11, r7, r5] startSet = true :=
@@ -6563,321 +3710,310 @@ theorem case11 :
     visit data seed go4 [r5, r7, r11, r13, r17, r19, r23, r29, r31, r37] [r3, r2] [] startSet = true :=
   branch case110 case111 case112
 
-theorem case12000 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r3] (Nat.land (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true :=
-  branch case120000 case120001 case120002
-
-theorem case12001 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r2] [r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) = true :=
-  branch case120010 case120011 case120012
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case1200 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) = true :=
-  branch case12000 case12001 case12002
+    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r7.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
-theorem case12010 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r2] [r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true :=
-  branch case120100 case120101 case120102
-
-theorem case12011121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r11, r7, r2] [r17, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case120111210 case120111211 case120111212
-
-theorem case1201112 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r7, r2] [r17, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case12011120 case12011121 case12011122
-
-theorem case120111 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r7, r2] [r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case1201110 case1201111 case1201112
-
-theorem case12011221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r11, r7, r2] [r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case120112210 case120112211 case120112212
-
-theorem case1201122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r2] [r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case12011220 case12011221 case12011222
-
-theorem case120112 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r2] [r13, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case1201120 case1201121 case1201122
-
-theorem case12011 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r7, r2] [r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case120110 case120111 case120112
-
-theorem case120120 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r2] [r11, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r13.col)) = true :=
-  branch case1201200 case1201201 case1201202
-
-theorem case120121 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r2] [r11, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case1201210 case1201211 case1201212
-
-theorem case120122 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r2] [r13, r11, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case1201220 case1201221 case1201222
-
-theorem case12012 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r2] [r11, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case120120 case120121 case120122
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case1201 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r7, r2] [r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case12010 case12011 case12012
+    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r7, r2] [r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
-theorem case12020 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r5.col)) (Nat.xor seed.all r11.col)) = true :=
-  branch case120200 case120201 case120202
-
-theorem case120212 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r2] [r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case1202120 case1202121 case1202122
-
-theorem case12021 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r2] [r7, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case120210 case120211 case120212
-
-theorem case12022 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case120220 case120221 case120222
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case1202 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r7, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
-  branch case12020 case12021 case12022
+    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r7, r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
 theorem case120 :
     visit data seed go4 [r7, r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r3] (Nat.land startSet (Nat.xor seed.all r5.col)) = true :=
   branch case1200 case1201 case1202
 
-theorem case12100 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true :=
-  branch case121000 case121001 case121002
-
-theorem case121012 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r5, r2] [r13, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case1210120 case1210121 case1210122
-
-theorem case12101 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r5, r2] [r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case121010 case121011 case121012
-
-theorem case121021 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r5, r2] [r11, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case1210210 case1210211 case1210212
-
-theorem case12102 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r11, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case121020 case121021 case121022
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case1210 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case12100 case12101 case12102
+    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
-theorem case121102 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r5, r2] [r13, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1211020 case1211021 case1211022
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case12110 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r5, r2] [r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case121100 case121101 case121102
+    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r5, r2] [r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · as_aux_lemma => decide +kernel
+  · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
-theorem case121111 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r7, r5, r2] [r3] startSet = true :=
-  branch case1211110 case1211111 case1211112
-
-theorem case1211120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r5, r2] [r13, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true :=
-  branch case12111200 case12111201 case12111202
-
-theorem case12111220 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r7, r5, r2] [r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true :=
-  branch case121112200 case121112201 case121112202
-
-theorem case12111221110 :
-    visit data seed go4 [r37] [r29, r23, r19, r11, r7, r5, r2] [r17, r13, r3] (Nat.land startSet (Nat.xor seed.all r31.col)) = true :=
-  branch case121112211100 case121112211101 case121112211102
-
-theorem case12111221112 :
-    visit data seed go4 [r37] [r29, r23, r19, r11, r7, r5, r2] [r31, r17, r13, r3] startSet = true :=
-  branch case121112211120 case121112211121 case121112211122
-
-theorem case1211122111 :
-    visit data seed go4 [r31, r37] [r29, r23, r19, r11, r7, r5, r2] [r17, r13, r3] startSet = true :=
-  branch case12111221110 case12111221111 case12111221112
-
-theorem case121112211 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r11, r7, r5, r2] [r17, r13, r3] startSet = true :=
-  branch case1211122110 case1211122111 case1211122112
-
-theorem case12111221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r11, r7, r5, r2] [r17, r13, r3] startSet = true :=
-  branch case121112210 case121112211 case121112212
-
-theorem case12111222 :
-    visit data seed go4 [r23, r29, r31, r37] [r11, r7, r5, r2] [r19, r17, r13, r3] startSet = true :=
-  branch case121112220 case121112221 case121112222
-
-theorem case1211122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r5, r2] [r17, r13, r3] startSet = true :=
-  branch case12111220 case12111221 case12111222
-
-theorem case121112 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r5, r2] [r13, r3] startSet = true :=
-  branch case1211120 case1211121 case1211122
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case12111 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r7, r5, r2] [r3] startSet = true :=
-  branch case121110 case121111 case121112
+    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r7, r5, r2] [r3] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · refine branch ?_ ?_ ?_
+            · refine branch ?_ ?_ ?_
+              · as_aux_lemma => decide +kernel
+              · as_aux_lemma => decide +kernel
+              · as_aux_lemma => decide +kernel
+            · as_aux_lemma => decide +kernel
+            · refine branch ?_ ?_ ?_
+              · as_aux_lemma => decide +kernel
+              · as_aux_lemma => decide +kernel
+              · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
 
-theorem case121120 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r5, r2] [r11, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1211200 case1211201 case1211202
-
-theorem case1211210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r5, r2] [r11, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true :=
-  branch case12112100 case12112101 case12112102
-
-theorem case12112112 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r13, r7, r5, r2] [r19, r11, r3] startSet = true :=
-  branch case121121120 case121121121 case121121122
-
-theorem case1211211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r7, r5, r2] [r11, r3] startSet = true :=
-  branch case12112110 case12112111 case12112112
-
-theorem case121121 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r5, r2] [r11, r3] startSet = true :=
-  branch case1211210 case1211211 case1211212
-
-theorem case1211220 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r5, r2] [r13, r11, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true :=
-  branch case12112200 case12112201 case12112202
-
-theorem case1211221 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r5, r2] [r13, r11, r3] startSet = true :=
-  branch case12112210 case12112211 case12112212
-
-theorem case1211222 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r5, r2] [r17, r13, r11, r3] startSet = true :=
-  branch case12112220 case12112221 case12112222
-
-theorem case121122 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r5, r2] [r13, r11, r3] startSet = true :=
-  branch case1211220 case1211221 case1211222
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case12112 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r5, r2] [r11, r3] startSet = true :=
-  branch case121120 case121121 case121122
+    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r5, r2] [r11, r3] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
 theorem case1211 :
     visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r7, r5, r2] [r3] startSet = true :=
   branch case12110 case12111 case12112
 
-theorem case121200 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r2] [r7, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true :=
-  branch case1212000 case1212001 case1212002
-
-theorem case12120121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r5, r2] [r17, r7, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case121201210 case121201211 case121201212
-
-theorem case1212012 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r2] [r17, r7, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case12120120 case12120121 case12120122
-
-theorem case121201 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r5, r2] [r7, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1212010 case1212011 case1212012
-
-theorem case121202 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r2] [r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1212020 case1212021 case1212022
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case12120 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r7, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case121200 case121201 case121202
+    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r7, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
-theorem case121210 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r5, r2] [r7, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1212100 case1212101 case1212102
-
-theorem case121211 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r5, r2] [r7, r3] startSet = true :=
-  branch case1212110 case1212111 case1212112
-
-theorem case12121201 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r11, r5, r2] [r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true :=
-  branch case121212010 case121212011 case121212012
-
-theorem case1212120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r5, r2] [r13, r7, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true :=
-  branch case12121200 case12121201 case12121202
-
-theorem case1212122111 :
-    visit data seed go4 [r31, r37] [r29, r23, r19, r11, r5, r2] [r17, r13, r7, r3] startSet = true :=
-  branch case12121221110 case12121221111 case12121221112
-
-theorem case121212211 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r11, r5, r2] [r17, r13, r7, r3] startSet = true :=
-  branch case1212122110 case1212122111 case1212122112
-
-theorem case12121221 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r11, r5, r2] [r17, r13, r7, r3] startSet = true :=
-  branch case121212210 case121212211 case121212212
-
-theorem case1212122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r5, r2] [r17, r13, r7, r3] startSet = true :=
-  branch case12121220 case12121221 case12121222
-
-theorem case121212 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r5, r2] [r13, r7, r3] startSet = true :=
-  branch case1212120 case1212121 case1212122
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case12121 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r5, r2] [r7, r3] startSet = true :=
-  branch case121210 case121211 case121212
+    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r5, r2] [r7, r3] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · refine branch ?_ ?_ ?_
+            · as_aux_lemma => decide +kernel
+            · as_aux_lemma => decide +kernel
+            · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
-theorem case1212202 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r5, r2] [r17, r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case12122020 case12122021 case12122022
-
-theorem case121220 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r2] [r11, r7, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1212200 case1212201 case1212202
-
-theorem case1212212111 :
-    visit data seed go4 [r31, r37] [r29, r23, r19, r13, r5, r2] [r17, r11, r7, r3] startSet = true :=
-  branch case12122121110 case12122121111 case12122121112
-
-theorem case121221211 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r13, r5, r2] [r17, r11, r7, r3] startSet = true :=
-  branch case1212212110 case1212212111 case1212212112
-
-theorem case12122121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r5, r2] [r17, r11, r7, r3] startSet = true :=
-  branch case121221210 case121221211 case121221212
-
-theorem case1212212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r5, r2] [r17, r11, r7, r3] startSet = true :=
-  branch case12122120 case12122121 case12122122
-
-theorem case121221 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r5, r2] [r11, r7, r3] startSet = true :=
-  branch case1212210 case1212211 case1212212
-
-theorem case1212221 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r5, r2] [r13, r11, r7, r3] startSet = true :=
-  branch case12122210 case12122211 case12122212
-
-theorem case121222 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r5, r2] [r13, r11, r7, r3] startSet = true :=
-  branch case1212220 case1212221 case1212222
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case12122 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r11, r7, r3] startSet = true :=
-  branch case121220 case121221 case121222
+    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r11, r7, r3] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · refine branch ?_ ?_ ?_
+            · as_aux_lemma => decide +kernel
+            · refine branch ?_ ?_ ?_
+              · as_aux_lemma => decide +kernel
+              · as_aux_lemma => decide +kernel
+              · as_aux_lemma => decide +kernel
+            · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
 theorem case1212 :
     visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r7, r3] startSet = true :=
@@ -6887,205 +4023,179 @@ theorem case121 :
     visit data seed go4 [r7, r11, r13, r17, r19, r23, r29, r31, r37] [r5, r2] [r3] startSet = true :=
   branch case1210 case1211 case1212
 
-theorem case12200 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r7.col)) (Nat.xor seed.all r11.col)) = true :=
-  branch case122000 case122001 case122002
-
-theorem case122011 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case1220110 case1220111 case1220112
-
-theorem case122012 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r2] [r13, r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case1220120 case1220121 case1220122
-
-theorem case12201 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case122010 case122011 case122012
-
-theorem case122021 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r2] [r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case1220210 case1220211 case1220212
-
-theorem case12202 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case122020 case122021 case122022
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case1220 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true :=
-  branch case12200 case12201 case12202
+    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r7.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
-theorem case1221001 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r2] [r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true :=
-  branch case12210010 case12210011 case12210012
-
-theorem case122100 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r2] [r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r13.col)) = true :=
-  branch case1221000 case1221001 case1221002
-
-theorem case1221010 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r2] [r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r11.col)) (Nat.xor seed.all r17.col)) = true :=
-  branch case12210100 case12210101 case12210102
-
-theorem case12210112 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r13, r7, r2] [r19, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case122101120 case122101121 case122101122
-
-theorem case1221011 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r7, r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case12210110 case12210111 case12210112
-
-theorem case122101 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1221010 case1221011 case1221012
-
-theorem case122102 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r2] [r13, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1221020 case1221021 case1221022
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case12210 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case122100 case122101 case122102
+    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
-theorem case122110 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r2] [r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1221100 case1221101 case1221102
-
-theorem case1221111 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r11, r7, r2] [r5, r3] startSet = true :=
-  branch case12211110 case12211111 case12211112
-
-theorem case122111211 :
-    visit data seed go4 [r29, r31, r37] [r23, r19, r13, r11, r7, r2] [r17, r5, r3] startSet = true :=
-  branch case1221112110 case1221112111 case1221112112
-
-theorem case12211121 :
-    visit data seed go4 [r23, r29, r31, r37] [r19, r13, r11, r7, r2] [r17, r5, r3] startSet = true :=
-  branch case122111210 case122111211 case122111212
-
-theorem case122111221 :
-    visit data seed go4 [r29, r31, r37] [r23, r13, r11, r7, r2] [r19, r17, r5, r3] startSet = true :=
-  branch case1221112210 case1221112211 case1221112212
-
-theorem case12211122 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r11, r7, r2] [r19, r17, r5, r3] startSet = true :=
-  branch case122111220 case122111221 case122111222
-
-theorem case1221112 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r7, r2] [r17, r5, r3] startSet = true :=
-  branch case12211120 case12211121 case12211122
-
-theorem case122111 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r7, r2] [r5, r3] startSet = true :=
-  branch case1221110 case1221111 case1221112
-
-theorem case1221120 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r2] [r13, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true :=
-  branch case12211200 case12211201 case12211202
-
-theorem case1221122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r7, r2] [r17, r13, r5, r3] startSet = true :=
-  branch case12211220 case12211221 case12211222
-
-theorem case122112 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r7, r2] [r13, r5, r3] startSet = true :=
-  branch case1221120 case1221121 case1221122
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case12211 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r7, r2] [r5, r3] startSet = true :=
-  branch case122110 case122111 case122112
+    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r7, r2] [r5, r3] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
-theorem case1221200222 :
-    visit data seed go4 [r31, r37] [r7, r2] [r29, r23, r19, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true :=
-  branch case12212002220 case12212002221 case12212002222
-
-theorem case122120022 :
-    visit data seed go4 [r29, r31, r37] [r7, r2] [r23, r19, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true :=
-  branch case1221200220 case1221200221 case1221200222
-
-theorem case12212002 :
-    visit data seed go4 [r23, r29, r31, r37] [r7, r2] [r19, r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true :=
-  branch case122120020 case122120021 case122120022
-
-theorem case1221200 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r2] [r11, r5, r3] (Nat.land (Nat.land startSet (Nat.xor seed.all r13.col)) (Nat.xor seed.all r17.col)) = true :=
-  branch case12212000 case12212001 case12212002
-
-theorem case122120122 :
-    visit data seed go4 [r29, r31, r37] [r17, r7, r2] [r23, r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1221201220 case1221201221 case1221201222
-
-theorem case12212012 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r7, r2] [r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case122120120 case122120121 case122120122
-
-theorem case1221201 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r7, r2] [r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case12212010 case12212011 case12212012
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case122120 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r2] [r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1221200 case1221201 case1221202
+    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r2] [r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+  · as_aux_lemma => decide +kernel
 
-theorem case1221210222 :
-    visit data seed go4 [r31, r37] [r13, r7, r2] [r29, r23, r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true :=
-  branch case12212102220 case12212102221 case12212102222
-
-theorem case122121022 :
-    visit data seed go4 [r29, r31, r37] [r13, r7, r2] [r23, r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true :=
-  branch case1221210220 case1221210221 case1221210222
-
-theorem case12212102 :
-    visit data seed go4 [r23, r29, r31, r37] [r13, r7, r2] [r19, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true :=
-  branch case122121020 case122121021 case122121022
-
-theorem case1221210 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r2] [r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r17.col)) = true :=
-  branch case12212100 case12212101 case12212102
-
-theorem case122121102 :
-    visit data seed go4 [r29, r31, r37] [r17, r13, r7, r2] [r23, r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true :=
-  branch case1221211020 case1221211021 case1221211022
-
-theorem case12212110 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r13, r7, r2] [r11, r5, r3] (Nat.land startSet (Nat.xor seed.all r19.col)) = true :=
-  branch case122121100 case122121101 case122121102
-
-theorem case12212112222 :
-    visit data seed go4 [r37] [r17, r13, r7, r2] [r31, r29, r23, r19, r11, r5, r3] startSet = true :=
-  branch case122121122220 case122121122221 case122121122222
-
-theorem case1221211222 :
-    visit data seed go4 [r31, r37] [r17, r13, r7, r2] [r29, r23, r19, r11, r5, r3] startSet = true :=
-  branch case12212112220 case12212112221 case12212112222
-
-theorem case122121122 :
-    visit data seed go4 [r29, r31, r37] [r17, r13, r7, r2] [r23, r19, r11, r5, r3] startSet = true :=
-  branch case1221211220 case1221211221 case1221211222
-
-theorem case12212112 :
-    visit data seed go4 [r23, r29, r31, r37] [r17, r13, r7, r2] [r19, r11, r5, r3] startSet = true :=
-  branch case122121120 case122121121 case122121122
-
-theorem case1221211 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r13, r7, r2] [r11, r5, r3] startSet = true :=
-  branch case12212110 case12212111 case12212112
-
-theorem case1221212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r7, r2] [r17, r11, r5, r3] startSet = true :=
-  branch case12212120 case12212121 case12212122
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case122121 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r2] [r11, r5, r3] startSet = true :=
-  branch case1221210 case1221211 case1221212
+    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r7, r2] [r11, r5, r3] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · refine branch ?_ ?_ ?_
+          · as_aux_lemma => decide +kernel
+          · as_aux_lemma => decide +kernel
+          · refine branch ?_ ?_ ?_
+            · as_aux_lemma => decide +kernel
+            · as_aux_lemma => decide +kernel
+            · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
+    · as_aux_lemma => decide +kernel
 
-theorem case1221222 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r7, r2] [r17, r13, r11, r5, r3] startSet = true :=
-  branch case12212220 case12212221 case12212222
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case122122 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r2] [r13, r11, r5, r3] startSet = true :=
-  branch case1221220 case1221221 case1221222
+    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r7, r2] [r13, r11, r5, r3] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · as_aux_lemma => decide +kernel
+  · as_aux_lemma => decide +kernel
+  · as_aux_lemma => decide +kernel
 
 theorem case12212 :
     visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r7, r2] [r11, r5, r3] startSet = true :=
@@ -7095,65 +4205,53 @@ theorem case1221 :
     visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r7, r2] [r5, r3] startSet = true :=
   branch case12210 case12211 case12212
 
-theorem case122201 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r2] [r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1222010 case1222011 case1222012
-
-theorem case122202 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r13, r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case1222020 case1222021 case1222022
-
-theorem case12220 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r11.col)) = true :=
-  branch case122200 case122201 case122202
-
-theorem case122210 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r2] [r7, r5, r3] (Nat.land startSet (Nat.xor seed.all r13.col)) = true :=
-  branch case1222100 case1222101 case1222102
-
-theorem case1222112 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r11, r2] [r17, r7, r5, r3] startSet = true :=
-  branch case12221120 case12221121 case12221122
-
-theorem case122211 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r11, r2] [r7, r5, r3] startSet = true :=
-  branch case1222110 case1222111 case1222112
-
-theorem case1222121 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r17, r11, r2] [r13, r7, r5, r3] startSet = true :=
-  branch case12221210 case12221211 case12221212
-
-theorem case1222122 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r11, r2] [r17, r13, r7, r5, r3] startSet = true :=
-  branch case12221220 case12221221 case12221222
-
-theorem case122212 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r11, r2] [r13, r7, r5, r3] startSet = true :=
-  branch case1222120 case1222121 case1222122
-
-theorem case12221 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r11, r2] [r7, r5, r3] startSet = true :=
-  branch case122210 case122211 case122212
-
-theorem case1222212 :
-    visit data seed go4 [r19, r23, r29, r31, r37] [r13, r2] [r17, r11, r7, r5, r3] startSet = true :=
-  branch case12222120 case12222121 case12222122
-
-theorem case122221 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r13, r2] [r11, r7, r5, r3] startSet = true :=
-  branch case1222210 case1222211 case1222212
-
-theorem case122222 :
-    visit data seed go4 [r17, r19, r23, r29, r31, r37] [r2] [r13, r11, r7, r5, r3] startSet = true :=
-  branch case1222220 case1222221 case1222222
-
-theorem case12222 :
-    visit data seed go4 [r13, r17, r19, r23, r29, r31, r37] [r2] [r11, r7, r5, r3] startSet = true :=
-  branch case122220 case122221 case122222
-
+set_option maxRecDepth 6500 in
+set_option maxHeartbeats 7000000 in
 theorem case1222 :
-    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r7, r5, r3] startSet = true :=
-  branch case12220 case12221 case12222
+    visit data seed go4 [r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r7, r5, r3] startSet = true := by
+  refine branch ?_ ?_ ?_
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+      · refine branch ?_ ?_ ?_
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+        · as_aux_lemma => decide +kernel
+  · refine branch ?_ ?_ ?_
+    · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+    · refine branch ?_ ?_ ?_
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
+      · as_aux_lemma => decide +kernel
 
 theorem case122 :
     visit data seed go4 [r7, r11, r13, r17, r19, r23, r29, r31, r37] [r2] [r5, r3] startSet = true :=
