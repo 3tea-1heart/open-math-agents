@@ -26,7 +26,7 @@ theorem row_spec (bound : ℕ) (ps : List ℕ) (uniq : ps.Nodup) (k q : ℕ) (hq
   classical
   induction ps generalizing k q with
   | nil =>
-    cases k <;> simp [rows,Nat.testBit_one_eq_true_iff_self_eq_zero] <;> omega
+    cases k <;> simp [rows,Nat.testBit_one_eq_true_iff_self_eq_zero]; omega
   | cons p ps ih =>
     have hp : p ∉ ps.toFinset := by simpa using (List.nodup_cons.mp uniq).1
     have tail := (List.nodup_cons.mp uniq).2
@@ -65,9 +65,23 @@ theorem row_spec (bound : ℕ) (ps : List ℕ) (uniq : ps.Nodup) (k q : ℕ) (hq
 
 theorem prime_quotient {p : ℕ} (hp : p.Prime) (small : 7≤p) (large : p≤763) :
     p^4 = 240*(p^4/240)+1 := by
-  have tab : ∀ j : Fin 764, j.val.Prime → 7≤j.val → j.val^4%240=1 := by decide +kernel
-  have mod := tab ⟨p,by omega⟩ hp small
-  change p^4%240=1 at mod
+  have cop : Nat.Coprime (p % 240) 240 := by
+    have h2 : ¬ 2 ∣ p := fun h => by
+      have := (Nat.prime_dvd_prime_iff_eq (by decide) hp).mp h; omega
+    have h3 : ¬ 3 ∣ p := fun h => by
+      have := (Nat.prime_dvd_prime_iff_eq (by decide) hp).mp h; omega
+    have h5 : ¬ 5 ∣ p := fun h => by
+      have := (Nat.prime_dvd_prime_iff_eq (by decide) hp).mp h; omega
+    have hp240 : Nat.Coprime p 240 := by
+      rw [show (240 : ℕ) = 2 ^ 4 * 3 * 5 by norm_num]
+      exact (((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr h2).symm.pow_right 4).mul_right
+        ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr h3).symm |>.mul_right
+        ((Nat.Prime.coprime_iff_not_dvd (by decide)).mpr h5).symm
+    exact Nat.coprime_iff_gcd_eq_one.mpr (by rw [← Nat.gcd_rec, Nat.gcd_comm]; exact hp240.gcd_eq_one)
+  have tab : ∀ r : Fin 240, Nat.Coprime r.val 240 → r.val ^ 4 % 240 = 1 := by decide +kernel
+  have mod : p ^ 4 % 240 = 1 := by
+    rw [Nat.pow_mod]
+    exact tab ⟨p % 240, Nat.mod_lt _ (by decide)⟩ cop
   omega
 
 def early : Finset ℕ := {2,3,5}
@@ -1015,7 +1029,7 @@ theorem single_test {r k l b x : ℕ} (h : r < 240) (opt : PairOptions r k l)
         rw [full,mask_test]
         omega
       rw [Nat.testBit_shiftRight] at test
-      convert test using 2 <;> omega
+      convert test using 2; omega
 
 end PrimeWindows
 
@@ -1089,78 +1103,59 @@ open scoped Classical
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private noncomputable def r7At68 : List ℕ :=
-  eval% ((suggest 7 (720000000-1) [68]).headD [])
+private noncomputable def r7Tabs : List (List ℕ) :=
+  eval% (suggest 7 (720000000-1) [68, 76, 82, 88, 94, 100, 106, 114])
+
+private noncomputable def r7At68 : List ℕ := r7Tabs[0]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
 private theorem r7Proof68 : Stage 7 (720000000-1) 68 r7At68 :=
   by decide +kernel
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private noncomputable def r7At76 : List ℕ :=
-  eval% ((suggest 7 (720000000-1) [76]).headD [])
+private noncomputable def r7At76 : List ℕ := r7Tabs[1]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
 private theorem r7Proof76 : Stage 7 (720000000-1) 76 r7At76 :=
   next_stage r7Proof68 76 r7At76 (by decide) (by decide +kernel)
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private noncomputable def r7At82 : List ℕ :=
-  eval% ((suggest 7 (720000000-1) [82]).headD [])
+private noncomputable def r7At82 : List ℕ := r7Tabs[2]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
 private theorem r7Proof82 : Stage 7 (720000000-1) 82 r7At82 :=
   next_stage r7Proof76 82 r7At82 (by decide) (by decide +kernel)
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private noncomputable def r7At88 : List ℕ :=
-  eval% ((suggest 7 (720000000-1) [88]).headD [])
+private noncomputable def r7At88 : List ℕ := r7Tabs[3]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
 private theorem r7Proof88 : Stage 7 (720000000-1) 88 r7At88 :=
   next_stage r7Proof82 88 r7At88 (by decide) (by decide +kernel)
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private noncomputable def r7At94 : List ℕ :=
-  eval% ((suggest 7 (720000000-1) [94]).headD [])
+private noncomputable def r7At94 : List ℕ := r7Tabs[4]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
 private theorem r7Proof94 : Stage 7 (720000000-1) 94 r7At94 :=
   next_stage r7Proof88 94 r7At94 (by decide) (by decide +kernel)
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private noncomputable def r7At100 : List ℕ :=
-  eval% ((suggest 7 (720000000-1) [100]).headD [])
+private noncomputable def r7At100 : List ℕ := r7Tabs[5]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
 private theorem r7Proof100 : Stage 7 (720000000-1) 100 r7At100 :=
   next_stage r7Proof94 100 r7At100 (by decide) (by decide +kernel)
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private noncomputable def r7At106 : List ℕ :=
-  eval% ((suggest 7 (720000000-1) [106]).headD [])
+private noncomputable def r7At106 : List ℕ := r7Tabs[6]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
 private theorem r7Proof106 : Stage 7 (720000000-1) 106 r7At106 :=
   next_stage r7Proof100 106 r7At106 (by decide) (by decide +kernel)
 
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private noncomputable def r7At114 : List ℕ :=
-  eval% ((suggest 7 (720000000-1) [114]).headD [])
+private noncomputable def r7At114 : List ℕ := r7Tabs[7]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
@@ -1246,26 +1241,28 @@ private def fast7 (ps : List ℕ) : Bool :=
   decide ps.Nodup && decide (ps.length = 1 ∨ ps.length = 2) &&
     ps.all (fun p => decide (p < 764) && primeMap7.testBit p)
 
-private def translate7 (lo wt x : ℕ) : ℕ :=
-  if wt ≤ lo then x >>> (lo - wt) else x <<< (wt - lo)
+private def translate7 (lo w wt x : ℕ) : ℕ :=
+  if wt ≤ lo then (x >>> (lo - wt)) &&& mask w
+  else (x &&& mask (w - (wt - lo))) <<< (wt - lo)
 
-private lemma translate7_hit {lo wt x i : ℕ} (h : (translate7 lo wt x).testBit i = true) :
+private lemma translate7_hit {lo w wt x i : ℕ} (h : (translate7 lo w wt x).testBit i = true) :
     ∃ j, x.testBit j = true ∧ j + wt = lo + i := by
   unfold translate7 at h
   split at h
-  · rw [Nat.testBit_shiftRight] at h
-    exact ⟨_, h, by omega⟩
-  · rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq] at h
-    exact ⟨_, h.2, by omega⟩
+  · rw [Nat.testBit_and, Bool.and_eq_true, Nat.testBit_shiftRight] at h
+    exact ⟨_, h.1, by omega⟩
+  · rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq,
+        Nat.testBit_and, Bool.and_eq_true] at h
+    exact ⟨_, h.2.1, by omega⟩
 
-private noncomputable def tile7 (lo : ℕ) (ps : List ℕ) : ℕ :=
+private noncomputable def tile7 (lo w : ℕ) (ps : List ℕ) : ℕ :=
   match ps with
-  | [p] => translate7 lo (p^4/240 + C 6) raw7_6
-  | [p1, p2] => translate7 lo (p1^4/240 + p2^4/240 + C 5) raw7_5
+  | [p] => translate7 lo w (p^4/240 + C 6) raw7_6
+  | [p1, p2] => translate7 lo w (p1^4/240 + p2^4/240 + C 5) raw7_5
   | _ => 0
 
-private noncomputable def marks7 (lo : ℕ) (ts : List (List ℕ)) : ℕ :=
-  ts.foldr (fun ps acc => tile7 lo ps ||| acc) 0
+private noncomputable def marks7 (lo w : ℕ) (ts : List (List ℕ)) : ℕ :=
+  ts.foldl (fun acc ps => acc ||| tile7 lo w ps) 0
 
 private theorem first88_le {p : ℕ} (hp : p ∈ first 88) : p ≤ 467 := by
   obtain ⟨i, hi, rfl⟩ := mem_image.mp hp
@@ -1281,8 +1278,8 @@ private theorem prime_in_first132 {p : ℕ} (lo : 467 < p) (hi : p ≤ 763) (hp 
   simp [PrimeFourthRows.primes]
   exact ⟨⟨by omega, hi⟩, hp⟩
 
-private lemma tile7_sound {lo i : ℕ} {ps : List ℕ} (ok : fast7 ps = true)
-    (hit : (tile7 lo ps).testBit i = true) : Reach 132 7 (lo + i) := by
+private lemma tile7_sound {lo w i : ℕ} {ps : List ℕ} (ok : fast7 ps = true)
+    (hit : (tile7 lo w ps).testBit i = true) : Reach 132 7 (lo + i) := by
   simp only [fast7, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at ok
   obtain ⟨⟨nd, len⟩, big⟩ := ok
   rcases ps with _ | ⟨p1, _ | ⟨p2, _ | _⟩⟩
@@ -1312,20 +1309,27 @@ private lemma tile7_sound {lo i : ℕ} {ps : List ℕ} (ok : fast7 ps = true)
     · rw [sum_insert hf12, sum_insert hf2, tot]; omega
   · simp at len
 
-private lemma marks7_sound {lo i : ℕ} {ts : List (List ℕ)} (ok : ts.all fast7 = true)
-    (hit : (marks7 lo ts).testBit i = true) : Reach 132 7 (lo + i) := by
-  induction ts with
-  | nil => simp [marks7] at hit
+private lemma marks7_foldl_sound {lo w i : ℕ} (ts : List (List ℕ)) (ok : ts.all fast7 = true)
+    (acc : ℕ) (hacc : acc.testBit i = true → Reach 132 7 (lo + i))
+    (hit : (ts.foldl (fun a ps => a ||| tile7 lo w ps) acc).testBit i = true) :
+    Reach 132 7 (lo + i) := by
+  induction ts generalizing acc with
+  | nil => exact hacc hit
   | cons ps ts ih =>
     rw [List.all_cons, Bool.and_eq_true] at ok
-    change (tile7 lo ps ||| marks7 lo ts).testBit i = true at hit
-    rw [Nat.testBit_or, Bool.or_eq_true] at hit
-    exact hit.elim (tile7_sound ok.1) (ih ok.2)
+    apply ih ok.2 (acc ||| tile7 lo w ps) _ hit
+    intro h
+    rw [Nat.testBit_or, Bool.or_eq_true] at h
+    exact h.elim hacc (tile7_sound ok.1)
+
+private lemma marks7_sound {lo w i : ℕ} {ts : List (List ℕ)} (ok : ts.all fast7 = true)
+    (hit : (marks7 lo w ts).testBit i = true) : Reach 132 7 (lo + i) :=
+  marks7_foldl_sound ts ok 0 (by simp) hit
 
 private def Covered7 (lo hi : ℕ) : Prop := ∀ q : ℕ, lo ≤ q → q < hi → Reach 132 7 q
 
 private theorem band7 (lo hi : ℕ) (ts : List (List ℕ)) (ok : ts.all fast7 = true)
-    (full : marks7 lo ts &&& mask (hi - lo) = mask (hi - lo)) : Covered7 lo hi := by
+    (full : marks7 lo (hi - lo) ts &&& mask (hi - lo) = mask (hi - lo)) : Covered7 lo hi := by
   intro q a b
   have bit := congrArg (fun x : ℕ => x.testBit (q - lo)) full
   have good : (mask (hi - lo)).testBit (q - lo) = true := (mask_test _ _).mpr (by omega)
@@ -1334,7 +1338,7 @@ private theorem band7 (lo hi : ℕ) (ts : List (List ℕ)) (ok : ts.all fast7 = 
 
 private theorem band7_one (lo hi q0 : ℕ) (ts : List (List ℕ)) (ok : ts.all fast7 = true)
     (hq0 : lo ≤ q0) (wit : Reach 132 7 q0)
-    (full : (marks7 lo ts ||| (1 <<< (q0 - lo))) &&& mask (hi - lo) = mask (hi - lo)) : Covered7 lo hi := by
+    (full : (marks7 lo (hi - lo) ts ||| (1 <<< (q0 - lo))) &&& mask (hi - lo) = mask (hi - lo)) : Covered7 lo hi := by
   intro q a b
   have bit := congrArg (fun x : ℕ => x.testBit (q - lo)) full
   have good : (mask (hi - lo)).testBit (q - lo) = true := (mask_test _ _).mpr (by omega)
@@ -1911,35 +1915,70 @@ def valid (ps : List ℕ) : Bool :=
 def weight (ps : List ℕ) : ℕ := (ps.map fun p => p^4/240).sum
 def cut (n : ℕ) : ℕ := (1 <<< n)-1
 
-def translate (lo w x : ℕ) : ℕ :=
-  if w ≤ lo then x >>> (lo-w) else x <<< (w-lo)
+def translate (lo wid w x : ℕ) : ℕ :=
+  if w ≤ lo then (x >>> (lo-w)) &&& cut wid
+  else (x &&& cut (wid - (w-lo))) <<< (w-lo)
 
-def tile (lo : ℕ) (ps : List ℕ) : ℕ :=
-  translate lo (weight ps) (rows 37999999 core (8-ps.length) &&& cut 38000000)
+private def rowsIter (bound : ℕ) (ws : List ℕ) (k : ℕ) : ℕ :=
+  let m := (1 <<< (bound + 1)) - 1
+  let dp := ws.foldr (fun w (a : Array ℕ) =>
+    ((List.range (k + 1)).map fun j =>
+      if j = 0 then a[0]?.getD 0
+      else (a[j]?.getD 0) ||| (((a[j - 1]?.getD 0) <<< (w ^ 4 / 240)) &&& m)).toArray)
+    ((List.range (k + 1)).map fun j => if j = 0 then 1 else 0).toArray
+  dp[k]?.getD 0
 
-def marks (lo : ℕ) (ts : List (List ℕ)) : ℕ :=
-  ts.foldr (fun ps acc => tile lo ps ||| acc) 0
+private noncomputable def core6 : ℕ := eval% (rowsIter 37999999 core 6 &&& cut 38000000)
+private noncomputable def core7 : ℕ := eval% (rowsIter 37999999 core 7 &&& cut 38000000)
+
+set_option maxRecDepth 25000 in
+set_option maxHeartbeats 12000000 in
+private theorem core6_eq : rows 37999999 core 6 &&& cut 38000000 = core6 := by decide +kernel
+
+set_option maxRecDepth 25000 in
+set_option maxHeartbeats 12000000 in
+private theorem core7_eq : rows 37999999 core 7 &&& cut 38000000 = core7 := by decide +kernel
+
+private noncomputable def coreRow (k : ℕ) : ℕ :=
+  match k with
+  | 6 => core6
+  | 7 => core7
+  | _ => rows 37999999 core k &&& cut 38000000
+
+private theorem coreRow_eq (k : ℕ) : coreRow k = rows 37999999 core k &&& cut 38000000 := by
+  unfold coreRow
+  split
+  · exact core6_eq.symm
+  · exact core7_eq.symm
+  · rfl
+
+noncomputable def tile (lo wid : ℕ) (ps : List ℕ) : ℕ :=
+  translate lo wid (weight ps) (coreRow (8-ps.length))
+
+noncomputable def marks (lo wid : ℕ) (ts : List (List ℕ)) : ℕ :=
+  ts.foldl (fun acc ps => acc ||| tile lo wid ps) 0
 
 def Covered (lo hi : ℕ) : Prop := ∀ n : ℕ, lo ≤ n → n < hi → Eight n
 
 lemma cut_bit (n i : ℕ) : (cut n).testBit i = true ↔ i < n := by
   simp [cut,Nat.shiftLeft_eq,Nat.testBit_two_pow_sub_one]
 
-lemma translate_hit {lo w x i : ℕ} (h : (translate lo w x).testBit i = true) :
+lemma translate_hit {lo wid w x i : ℕ} (h : (translate lo wid w x).testBit i = true) :
     ∃ j, x.testBit j = true ∧ j + w = lo + i := by
   unfold translate at h
   split at h
-  · rw [Nat.testBit_shiftRight] at h
-    exact ⟨_,h,by omega⟩
-  · rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq] at h
-    exact ⟨_,h.2,by omega⟩
+  · rw [Nat.testBit_and, Bool.and_eq_true, Nat.testBit_shiftRight] at h
+    exact ⟨_,h.1,by omega⟩
+  · rw [Nat.testBit_shiftLeft, Bool.and_eq_true, decide_eq_true_eq,
+        Nat.testBit_and, Bool.and_eq_true] at h
+    exact ⟨_,h.2.1,by omega⟩
 
-lemma tile_sound {lo i : ℕ} {ps : List ℕ} (ok : valid ps = true)
-    (hit : (tile lo ps).testBit i = true) : Eight (lo + i) := by
+lemma tile_sound {lo wid i : ℕ} {ps : List ℕ} (ok : valid ps = true)
+    (hit : (tile lo wid ps).testBit i = true) : Eight (lo + i) := by
   simp only [valid,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at ok
   obtain ⟨⟨nd,sz⟩,big⟩ := ok
   obtain ⟨j,hj,e⟩ := translate_hit hit
-  rw [Nat.testBit_and,Bool.and_eq_true,cut_bit] at hj
+  rw [coreRow_eq,Nat.testBit_and,Bool.and_eq_true,cut_bit] at hj
   obtain ⟨T,sub,num,tot⟩ := (row_spec _ _ core_nd _ _ (by omega)).mp hj.1
   rw [core_ok] at sub
   have apart : Disjoint T ps.toFinset := by
@@ -1962,21 +2001,28 @@ lemma tile_sound {lo i : ℕ} {ps : List ℕ} (ok : valid ps = true)
   · rw [sum_union apart,tot,List.sum_toFinset _ nd]
     exact e
 
-lemma marks_sound {lo i : ℕ} {ts : List (List ℕ)} (ok : ts.all valid = true)
-    (hit : (marks lo ts).testBit i = true) : Eight (lo + i) := by
-  induction ts with
-  | nil => simp [marks] at hit
+lemma marks_foldl_sound {lo wid i : ℕ} (ts : List (List ℕ)) (ok : ts.all valid = true)
+    (acc : ℕ) (hacc : acc.testBit i = true → Eight (lo + i))
+    (hit : (ts.foldl (fun a ps => a ||| tile lo wid ps) acc).testBit i = true) :
+    Eight (lo + i) := by
+  induction ts generalizing acc with
+  | nil => exact hacc hit
   | cons ps ts ih =>
     rw [List.all_cons,Bool.and_eq_true] at ok
-    change (tile lo ps ||| marks lo ts).testBit i = true at hit
-    rw [Nat.testBit_or,Bool.or_eq_true] at hit
-    exact hit.elim (tile_sound ok.1) (ih ok.2)
+    apply ih ok.2 (acc ||| tile lo wid ps) _ hit
+    intro h
+    rw [Nat.testBit_or,Bool.or_eq_true] at h
+    exact h.elim hacc (tile_sound ok.1)
+
+lemma marks_sound {lo wid i : ℕ} {ts : List (List ℕ)} (ok : ts.all valid = true)
+    (hit : (marks lo wid ts).testBit i = true) : Eight (lo + i) :=
+  marks_foldl_sound ts ok 0 (by simp) hit
 
 theorem band (lo hi : ℕ) (ts : List (List ℕ)) (ok : ts.all valid = true)
-    (full : marks lo ts &&& cut (hi-lo) = cut (hi-lo)) : Covered lo hi := by
+    (full : marks lo (hi-lo) ts &&& cut (hi-lo) = cut (hi-lo)) : Covered lo hi := by
   intro n a b
   have bit := congrArg (fun x : ℕ => x.testBit (n-lo)) full
-  change (marks lo ts &&& cut (hi-lo)).testBit (n-lo) = _ at bit
+  change (marks lo (hi-lo) ts &&& cut (hi-lo)).testBit (n-lo) = _ at bit
   have good : (cut (hi-lo)).testBit (n-lo) = true := (cut_bit _ _).mpr (by omega)
   rw [Nat.testBit_and,good,Bool.and_true] at bit
   simpa only [Nat.add_sub_of_le a] using marks_sound ok bit
@@ -2007,7 +2053,7 @@ theorem to_valid {ps : List ℕ} (h : fast ps = true) : valid ps = true := by
   exact ⟨h.1,fun p hp => map_checked ⟨p,(h.2 p hp).1⟩ (h.2 p hp).2⟩
 
 theorem fastBand (a b : ℕ) (ts : List (List ℕ)) (ok : ts.all fast = true)
-    (full : marks a ts &&& cut (b-a) = cut (b-a)) : Covered a b := by
+    (full : marks a (b-a) ts &&& cut (b-a) = cut (b-a)) : Covered a b := by
   apply band a b ts _ full
   rw [List.all_eq_true] at ok ⊢
   exact fun ps h => to_valid (ok ps h)
@@ -2803,13 +2849,22 @@ namespace Quartic153
 open Finset PrimeFourthRows Columns121571 OMA.S_oeis_a121571
 open scoped Classical
 
+private noncomputable def lowBits89Lit : ℕ := eval% (rowsIter 37999999 small 8)
+
+set_option maxRecDepth 25000 in
+set_option maxHeartbeats 12000000 in
+private theorem lowBits89_eq : rows 37999999 small 8 = lowBits89Lit := by decide +kernel
+
 def lowBits : ℕ := rows 37999999 small 8 <<< 2
 
 -- A filter on 38 million entries would be too expensive to reduce directly.
 -- Count the marked positions by their 32 bit columns.
 set_option maxRecDepth 25000 in
 set_option maxHeartbeats 12000000 in
-theorem counted : pop 1187500 lowBits = 37250892 := by decide +kernel
+theorem counted : pop 1187500 lowBits = 37250892 := by
+  unfold lowBits
+  rw [lowBits89_eq]
+  decide +kernel
 
 theorem high_rep {q : ℕ} (a : 38000000 ≤ q) (b : q ≤ 1417710523) :
     Rep (240*q+153) :=
@@ -2875,7 +2930,10 @@ def lowBits89 : ℕ := rows 37999999 small 8
 
 set_option maxRecDepth 25000 in
 set_option maxHeartbeats 12000000 in
-theorem counted89 : pop 1187500 lowBits89 = 37250894 := by decide +kernel
+theorem counted89 : pop 1187500 lowBits89 = 37250894 := by
+  unfold lowBits89
+  rw [lowBits89_eq]
+  decide +kernel
 
 open PrimeFourthUniversal in
 theorem cutoff89 {q : ℕ} (smallq : q < 38000000) :
