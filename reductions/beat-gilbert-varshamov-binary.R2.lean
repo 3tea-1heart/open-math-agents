@@ -10,16 +10,16 @@ open OMA.S_beat_gilbert_varshamov_binary (Word dOf A2)
 -- Average closed list size at most L (including each center).
 def H1 : Prop :=
   ∃ δ ∈ Set.Ioo (0 : ℝ) (1 / 2), ∃ ε > (0 : ℝ),
-    ∃ᶠ (n : ℕ) in Filter.atTop, ∃ (U : Finset (Word n)) (L : ℕ),
+    ∃ᶠ (n : ℕ) in Filter.atTop, ∃ (U : Finset ((Fin n → Fin 2))) (L : ℕ),
       U.Nonempty ∧ 0 < L ∧ 0 < dOf δ n ∧
       (∑ x ∈ U, (U.filter (fun y => hammingDist x y < dOf δ n)).card) ≤ U.card * L ∧
       (1 / (n : ℝ)) * Real.logb 2 ((U.card : ℝ) / (4 * L)) ≥ 1 - (-(δ * Real.logb 2 δ + (1 - δ) * Real.logb 2 (1 - δ))) + ε
 
 -- Finite expurgation: discard centers with list size greater than twice the bound.
 def H2 : Prop :=
-  ∀ (n d : ℕ) (U : Finset (Word n)) (L : ℕ), U.Nonempty → 0 < L →
+  ∀ (n d : ℕ) (U : Finset ((Fin n → Fin 2))) (L : ℕ), U.Nonempty → 0 < L →
     (∑ x ∈ U, (U.filter (fun y => hammingDist x y < d)).card) ≤ U.card * L →
-    ∃ F : Finset (Word n), F ⊆ U ∧ U.card ≤ 2 * F.card ∧
+    ∃ F : Finset ((Fin n → Fin 2)), F ⊆ U ∧ U.card ≤ 2 * F.card ∧
       ∀ x ∈ F, (F.filter (fun y => hammingDist x y < d)).card ≤ 2 * L
 
 theorem main : H1 → H2 → type_of% @OMA.S_beat_gilbert_varshamov_binary.main := by
@@ -29,14 +29,14 @@ theorem main : H1 → H2 → type_of% @OMA.S_beat_gilbert_varshamov_binary.main 
   rintro n ⟨U, L, hU, hL, hd, avg, rate⟩
   obtain ⟨F, _, half, cap⟩ := trim n (dOf δ n) U L hU hL avg
   let d := dOf δ n
-  let good := fun S : Finset (Word n) =>
+  let good := fun S : Finset ((Fin n → Fin 2)) =>
     ∀ u ∈ S, ∀ v ∈ S, u ≠ v → hammingDist u v ≥ d
   let P := F.powerset.filter good
   have hP : P.Nonempty := ⟨∅, by simp [P, good]⟩
   obtain ⟨S, hS, maximal⟩ := Finset.exists_max_image P Finset.card hP
   have sub : S ⊆ F := Finset.mem_powerset.mp (Finset.mem_filter.mp hS).1
   have sep : good S := (Finset.mem_filter.mp hS).2
-  let ball := fun x : Word n => F.filter (fun y => hammingDist x y < d)
+  let ball := fun x : (Fin n → Fin 2) => F.filter (fun y => hammingDist x y < d)
   have cover : F ⊆ S.biUnion ball := by
     intro y hy
     by_contra hn
@@ -48,18 +48,19 @@ theorem main : H1 → H2 → type_of% @OMA.S_beat_gilbert_varshamov_binary.main 
       intro hys
       have b := far y hys
       have pos : 0 < d := hd
-      exact (not_le_of_gt pos) (by simpa using b)
+      have hzero : hammingDist y y = 0 := by simp [hammingDist]
+      exact (not_le_of_gt pos) (b.trans_eq hzero)
     have ins : insert y S ∈ P := by
       refine Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.insert_subset hy sub), ?_⟩
       intro a ha b hb hab
-      rcases Finset.mem_insert.mp ha with rfl | ha
-      · rcases Finset.mem_insert.mp hb with rfl | hb
+      rcases Finset.mem_insert.mp ha with rfl | haS
+      · rcases Finset.mem_insert.mp hb with rfl | hbS
         · exact (hab rfl).elim
-        · rw [hammingDist_comm]
-          exact far b hb
-      · rcases Finset.mem_insert.mp hb with rfl | hb
-        · exact far a ha
-        · exact sep a ha b hb hab
+        · rw [hammingDist_comm a b]
+          exact far b hbS
+      · rcases Finset.mem_insert.mp hb with rfl | hbS
+        · exact far a haS
+        · exact sep a haS b hbS hab
     have hm := maximal (insert y S) ins
     rw [Finset.card_insert_of_notMem fresh] at hm
     omega
