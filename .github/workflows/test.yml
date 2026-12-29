@@ -526,6 +526,8 @@ jobs:
         run: bash tests/test_accept_mirror.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
+      - name: The site's credit sweep, call after call over one scan of main (.github/site-credit-sweep)
+        run: bash tests/test_site_credit_sweep.sh
   site:
     name: test (site, build, browser, sweep)
     # (only after batch_scope: a skipped, failed or inconclusive batch_scope runs it, as before)
