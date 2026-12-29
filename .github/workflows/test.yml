@@ -633,7 +633,9 @@ jobs:
         run: node --experimental-strip-types --no-warnings --test tests/chemistry.test.mjs tests/neurology.test.mjs tests/desk-chemistry.test.mjs tests/brief-status.test.mjs tests/proofs-unread.test.mjs
       - name: Computer-science checks (the check of a pull request, the record, our checking programs against known objects and hostile files)
         run: |
-          python3 -I tests/test_cs_check.py && python3 -I tests/test_cs_record.py && python3 -I tools/cs/tests/test_records.py content/cs/problems.json
+          python3 -I tests/test_cs_check.py
+          python3 -I tests/test_cs_record.py
+          python3 -I tools/cs/tests/test_records.py content/cs/problems.json
           for t in "test_words.py" "test_graphs.py" "test_networks.py fast" "test_matmul.py" "test_hostile.py files"; do python3 -I tools/cs/tests/$t; done
           sh tools/cs/more/tests/run_all.sh "$PWD/content/cs/problems.json"
       - name: Reduction refutations and credit, step escrow, who may record a credit
