@@ -6,54 +6,6 @@ open Finset
 
 namespace OMA_Proof_2107_09838
 
-private lemma exists_of_lin_ineqs {n : ℕ} (a c : Fin n → ℝ)
-    (h0 : ∀ i, a i = 0 → 0 ≤ c i)
-    (hp : ∀ i j, a i < 0 → 0 < a j → 0 ≤ a j * c i - a i * c j) :
-    ∃ x : ℝ, ∀ i, a i * x ≤ c i := by
-  classical
-  let L : Finset (Fin n) := univ.filter fun i => a i < 0
-  let U : Finset (Fin n) := univ.filter fun i => 0 < a i
-  by_cases hL : L.Nonempty
-  · let x := L.sup' hL fun i => c i / a i
-    refine ⟨x, fun k => ?_⟩
-    rcases lt_trichotomy (a k) 0 with hk | hk | hk
-    · have hkL : k ∈ L := by simp [L, hk]
-      have hle : c k / a k ≤ x := le_sup' (fun i => c i / a i) hkL
-      have hmul : a k * x ≤ a k * (c k / a k) :=
-        mul_le_mul_of_nonpos_left hle hk.le
-      rwa [mul_div_cancel₀ _ (ne_of_lt hk)] at hmul
-    · rw [hk, zero_mul]
-      exact h0 k hk
-    · have hle : x ≤ c k / a k := by
-        apply sup'_le
-        intro i hi
-        have hai : a i < 0 := (mem_filter.mp hi).2
-        have h1 : a i * (c i / a i) = c i := mul_div_cancel₀ _ (ne_of_lt hai)
-        have h2 : a k * (c k / a k) = c k := mul_div_cancel₀ _ (ne_of_gt hk)
-        have h3 : 0 ≤ a k * c i - a i * c k := hp i k hai hk
-        nlinarith
-      have hmul : a k * x ≤ a k * (c k / a k) :=
-        mul_le_mul_of_nonneg_left hle hk.le
-      rwa [mul_div_cancel₀ _ (ne_of_gt hk)] at hmul
-  · by_cases hU : U.Nonempty
-    · let x := U.inf' hU fun j => c j / a j
-      refine ⟨x, fun k => ?_⟩
-      rcases lt_trichotomy (a k) 0 with hk | hk | hk
-      · exact False.elim (hL ⟨k, by simp [L, hk]⟩)
-      · rw [hk, zero_mul]
-        exact h0 k hk
-      · have hkU : k ∈ U := by simp [U, hk]
-        have hle : x ≤ c k / a k := inf'_le (fun j => c j / a j) hkU
-        have hmul : a k * x ≤ a k * (c k / a k) :=
-          mul_le_mul_of_nonneg_left hle hk.le
-        rwa [mul_div_cancel₀ _ (ne_of_gt hk)] at hmul
-    · refine ⟨0, fun k => ?_⟩
-      rcases lt_trichotomy (a k) 0 with hk | hk | hk
-      · exact False.elim (hL ⟨k, by simp [L, hk]⟩)
-      · rw [hk, zero_mul]
-        exact h0 k hk
-      · exact False.elim (hU ⟨k, by simp [U, hk]⟩)
-
 private lemma exists_pair_box_strip {a1 a2 B1 B2 S : ℝ}
     (ha1 : 0 ≤ a1) (ha2 : 0 ≤ a2)
     (h1 : a1 ≤ B1) (h2 : a2 ≤ B2)
@@ -96,54 +48,206 @@ private lemma exists_weights_2d_unit_m3_zero
   let n1 := (m1 - b1) + (m2 - b2) - 3 * (m0 - 1)
   let n2 := 2 * (m2 - b2) - 2 * (m0 - 1) - 2 * (m1 - b1)
   let n3 := 2 * (m1 - b1) - 2 * (m0 - 1) - 2 * (m2 - b2)
-  let a : Fin 7 → ℝ := ![ -1, -1, 1, 1, m2 - m1, m2, -m1 ]
-  let c : Fin 7 → ℝ := ![ 0, u2 - u1, u1, u3, m2 * u1 - n1, m2 * u1 - n2, -n3 ]
-  have hex : ∃ x : ℝ, ∀ i, a i * x ≤ c i := by
-    apply exists_of_lin_ineqs a c
-    · intro i hi
-      fin_cases i <;> simp [a, c, u1, u2, u3, n1, n2, n3] at hi ⊢
-      · by_cases h : m2 ≤ 1 <;> nlinarith
-      · nlinarith
-      · nlinarith
-    · intro i j hai haj
-      fin_cases i <;> fin_cases j <;>
-        simp [a, c, u1, u2, u3, n1, n2, n3] at hai haj ⊢ <;>
-        first | linarith | nlinarith | (by_cases h : m1 ≤ 1 <;> nlinarith) | (by_cases h : m2 ≤ 1 <;> nlinarith)
-  obtain ⟨x, hx⟩ := hex
-  have h0 : -1 * x ≤ 0 := hx 0
-  have h1 : -1 * x ≤ u2 - u1 := hx 1
-  have h2 : 1 * x ≤ u1 := hx 2
-  have h3 : 1 * x ≤ u3 := hx 3
-  have h4 : (m2 - m1) * x ≤ m2 * u1 - n1 := hx 4
-  have h5 : m2 * x ≤ m2 * u1 - n2 := hx 5
-  have h6 : -m1 * x ≤ -n3 := hx 6
-  refine ⟨x, u1 - x, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    dsimp only [u1, u2, u3, n1, n2, n3] at * <;> linarith
+  have h1b1 : 0 ≤ 1 - b1 := sub_nonneg.mpr hb11
+  have h1b2 : 0 ≤ 1 - b2 := sub_nonneg.mpr hb21
+  have hm0_1 : 0 ≤ m0 - 1 := sub_nonneg.mpr hbm0
+  have hm0_m1 : 0 ≤ m0 - m1 := sub_nonneg.mpr hm01
+  have hm1_m2 : 0 ≤ m1 - m2 := sub_nonneg.mpr hm12
+  have hm1_b1 : 0 ≤ m1 - b1 := sub_nonneg.mpr hbm1
+  have hm2_b2 : 0 ≤ m2 - b2 := sub_nonneg.mpr hbm2
+  have hpos1 : 0 ≤ 1 + b1 - b2 := by linarith
+  have hpos2 : 0 ≤ 1 - b1 + b2 := by linarith
+  let D := m2 * (1 + b1 - b2) - n2
+  rcases le_total 0 D with hD | hD
+  · refine ⟨2 - 2 * b1, 1 + b1 - b2, by linarith, by linarith, by linarith, by linarith,
+      by linarith, by linarith, ?_, ?_, ?_⟩
+    · suffices h : 0 ≤ m1 * (2 - 2 * b1) + m2 * (1 + b1 - b2) - n1 by
+        dsimp only [n1] at h; linarith
+      rcases le_total m1 1 with hm11 | h1m1
+      · have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm11
+        have h1_m2 : 0 ≤ 1 - m2 := by linarith
+        have hid : m1 * (2 - 2 * b1) + m2 * (1 + b1 - b2) - n1 =
+            m2 + 3 * (m0 - 1) + (1 - b1) * (m1 - m2) + b1 * (1 - m1) + b2 * (1 - m2) := by
+          dsimp only [n1]; ring
+        rw [hid]; positivity
+      · have hm1_1 : 0 ≤ m1 - 1 := sub_nonneg.mpr h1m1
+        rcases le_total m2 1 with hm21 | h1m2
+        · have h1_m2 : 0 ≤ 1 - m2 := sub_nonneg.mpr hm21
+          have h3b1 : 0 ≤ 3 - b1 := by linarith
+          have hid : m1 * (2 - 2 * b1) + m2 * (1 + b1 - b2) - n1 =
+              m2 + 3 * (m0 - m1) + (3 - b1) * (m1 - 1) +
+              (1 - b1) * (m1 - m2) + b2 * (1 - m2) := by
+            dsimp only [n1]; ring
+          rw [hid]; positivity
+        · have hm2_1 : 0 ≤ m2 - 1 := sub_nonneg.mpr h1m2
+          have h42b1 : 0 ≤ 4 - 2 * b1 := by linarith
+          have h3b : 0 ≤ 3 - b1 - b2 := by linarith
+          have hid : m1 * (2 - 2 * b1) + m2 * (1 + b1 - b2) - n1 =
+              m2 + 3 * (m0 - m1) + (4 - 2 * b1) * (m1 - m2) +
+              (3 - b1 - b2) * (m2 - 1) := by
+            dsimp only [n1]; ring
+          rw [hid]; positivity
+    · dsimp only [D, n2] at hD; linarith
+    · suffices h : 0 ≤ m1 * (2 - 2 * b1) - n3 by dsimp only [n3] at h; linarith
+      rcases le_total m1 1 with hm11 | h1m1
+      · have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm11
+        have hid : m1 * (2 - 2 * b1) - n3 =
+            2 * ((m2 - b2) + (m0 - 1) + b1 * (1 - m1)) := by
+          dsimp only [n3]; ring
+        rw [hid]; positivity
+      · have hm1_1 : 0 ≤ m1 - 1 := sub_nonneg.mpr h1m1
+        have hid : m1 * (2 - 2 * b1) - n3 =
+            2 * ((m2 - b2) + (m0 - m1) + (1 - b1) * (m1 - 1)) := by
+          dsimp only [n3]; ring
+        rw [hid]; positivity
+  · let E := -D
+    have hE : 0 ≤ E := neg_nonneg.mpr hD
+    by_cases hm2z : m2 = 0
+    · have hb2z : b2 = 0 := le_antisymm (hm2z ▸ hbm2) hb20
+      have hDn : n2 ≤ 0 := by dsimp only [n2]; linarith
+      have hDnn : 0 ≤ D := by dsimp only [D]; rw [hm2z, zero_mul]; linarith
+      have hDz : D = 0 := le_antisymm hD hDnn
+      refine ⟨2 - 2 * b1, 1 + b1 - b2, by linarith, by linarith, by linarith, by linarith,
+        by linarith, by linarith, ?_, ?_, ?_⟩
+      · rw [hm2z, hb2z]
+        rcases le_total m1 1 with hm11 | h1m1
+        · have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm11
+          have hid : m1 * (2 - 2 * b1) + 0 * (1 + b1 - 0) -
+              ((m1 - b1) + (0 - 0) - 3 * (m0 - 1)) =
+              3 * (m0 - 1) + (1 - b1) * m1 + b1 * (1 - m1) := by ring
+          have hnn : 0 ≤ 3 * (m0 - 1) + (1 - b1) * m1 + b1 * (1 - m1) := by
+            have : 0 ≤ m1 := by linarith
+            positivity
+          linarith
+        · have hm1_1 : 0 ≤ m1 - 1 := sub_nonneg.mpr h1m1
+          have h3b1 : 0 ≤ 3 - b1 := by linarith
+          have hid : m1 * (2 - 2 * b1) + 0 * (1 + b1 - 0) -
+              ((m1 - b1) + (0 - 0) - 3 * (m0 - 1)) =
+              3 * (m0 - m1) + (3 - b1) * (m1 - 1) + (1 - b1) * m1 := by ring
+          have hnn : 0 ≤ 3 * (m0 - m1) + (3 - b1) * (m1 - 1) + (1 - b1) * m1 := by
+            have : 0 ≤ m1 := by linarith
+            positivity
+          linarith
+      · rw [hm2z, hb2z]; linarith
+      · rw [hm2z, hb2z]
+        rcases le_total m1 1 with hm11 | h1m1
+        · have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm11
+          have hid : m1 * (2 - 2 * b1) - (2 * (m1 - b1) - 2 * (m0 - 1) - 2 * (0 - 0)) =
+              2 * ((m0 - 1) + b1 * (1 - m1)) := by ring
+          have hnn : 0 ≤ 2 * ((m0 - 1) + b1 * (1 - m1)) := by positivity
+          linarith
+        · have hm1_1 : 0 ≤ m1 - 1 := sub_nonneg.mpr h1m1
+          have hid : m1 * (2 - 2 * b1) - (2 * (m1 - b1) - 2 * (m0 - 1) - 2 * (0 - 0)) =
+              2 * ((m0 - m1) + (1 - b1) * (m1 - 1)) := by ring
+          have hnn : 0 ≤ 2 * ((m0 - m1) + (1 - b1) * (m1 - 1)) := by positivity
+          linarith
+    · have hm2pos : 0 < m2 := lt_of_le_of_ne hm20 (Ne.symm hm2z)
+      have hm1pos : 0 < m1 := lt_of_lt_of_le hm2pos hm12
+      have hm2_le1 : m2 ≤ 1 := by
+        by_contra hlt
+        have hm2_gt1 : 0 < m2 - 1 := by linarith
+        have h3p : 0 < 3 + b1 - b2 := by linarith
+        have hm0_m2 : 0 ≤ m0 - m2 := by linarith
+        have hid : E = -2 * (m1 - m2) - 2 * (m0 - m2) - (m2 - 1) * (3 + b1 - b2) -
+            (1 - b1 + b2) := by
+          dsimp only [E, D, n2]; ring
+        have hprod : 0 < (m2 - 1) * (3 + b1 - b2) := mul_pos hm2_gt1 h3p
+        linarith
+      have h1_m2 : 0 ≤ 1 - m2 := sub_nonneg.mpr hm2_le1
+      have h2_m2 : 0 ≤ 2 - m2 := by linarith
+      have hm1_le1 : m1 ≤ 1 := by
+        have hid : 2 * (1 - m1) = E + 2 * (m0 - 1) + (2 - m2) * (1 - b1 + b2) := by
+          dsimp only [E, D, n2]; ring
+        have hnn : 0 ≤ E + 2 * (m0 - 1) + (2 - m2) * (1 - b1 + b2) := by positivity
+        linarith
+      have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm1_le1
+      let xnum := m2 * u1 - n2
+      let w01 := xnum / m2
+      let w02 := n2 / m2
+      have hmw1 : m2 * w01 = xnum := mul_div_cancel₀ xnum (ne_of_gt hm2pos)
+      have hmw2 : m2 * w02 = n2 := mul_div_cancel₀ n2 (ne_of_gt hm2pos)
+      have hsum : w01 + w02 = u1 := by
+        have h : m2 * (w01 + w02) = m2 * u1 := by
+          have : m2 * (w01 + w02) = m2 * w01 + m2 * w02 := by ring
+          rw [this, hmw1, hmw2]; dsimp only [xnum]; ring
+        exact mul_left_cancel₀ (ne_of_gt hm2pos) h
+      refine ⟨w01, w02, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · have h : 0 ≤ m2 * w01 := by
+          rw [hmw1]
+          have hid : xnum = m2 * (1 - b1) + b2 * (2 - m2) + 2 * (m1 - b1) + 2 * (m0 - 1) := by
+            dsimp only [xnum, u1, n2]; ring
+          rw [hid]; positivity
+        exact nonneg_of_mul_nonneg_right h hm2pos
+      · have h : 0 ≤ m2 * w02 := by
+          rw [hmw2]
+          have hid : n2 = E + m2 * (1 + b1 - b2) := by dsimp only [E, D, n2]; ring
+          rw [hid]; positivity
+        exact nonneg_of_mul_nonneg_right h hm2pos
+      · dsimp only [u1] at hsum; linarith
+      · dsimp only [u1] at hsum; linarith
+      · have h : m2 * w02 ≤ m2 * u2 := by
+          rw [hmw2]
+          have hid : m2 * u2 - n2 = 2 * ((m1 - b1) + (m0 - 1) + b2 * (1 - m2) + b1 * m2) := by
+            dsimp only [u2, n2]; ring
+          have hnn : 0 ≤ 2 * ((m1 - b1) + (m0 - 1) + b2 * (1 - m2) + b1 * m2) := by positivity
+          linarith
+        exact le_of_mul_le_mul_left h hm2pos
+      · have h : m2 * w01 ≤ m2 * u3 := by
+          rw [hmw1]
+          have hid : m2 * u3 - xnum = E + 2 * m2 * b2 := by
+            dsimp only [xnum, u1, u3, n2, E, D]; ring
+          have hnn : 0 ≤ E + 2 * m2 * b2 := by positivity
+          linarith
+        exact le_of_mul_le_mul_left h hm2pos
+      · have h : m2 * n1 ≤ m2 * (m1 * w01 + m2 * w02) := by
+          have h1 : m2 * (m1 * w01 + m2 * w02) = m1 * (m2 * w01) + m2 * (m2 * w02) := by ring
+          rw [h1, hmw1, hmw2]
+          have hid : m1 * xnum + m2 * n2 - m2 * n1 =
+              m2 * m2 + (m0 - 1) * (2 * m1 + m2) + 2 * (m1 - m2) * (m1 - b1) +
+              2 * (m1 - m2) * b2 + (b1 + b2) * m2 * (1 - m1) := by
+            dsimp only [xnum, u1, n1, n2]; ring
+          have hnn : 0 ≤ m2 * m2 + (m0 - 1) * (2 * m1 + m2) + 2 * (m1 - m2) * (m1 - b1) +
+              2 * (m1 - m2) * b2 + (b1 + b2) * m2 * (1 - m1) := by positivity
+          linarith
+        exact le_of_mul_le_mul_left h hm2pos
+      · dsimp only [n2] at hmw2; linarith
+      · have h : m2 * n3 ≤ m2 * (m1 * w01) := by
+          have h1 : m2 * (m1 * w01) = m1 * (m2 * w01) := by ring
+          rw [h1, hmw1]
+          have hid : m1 * xnum - m2 * n3 =
+              2 * (m0 - 1) * (m1 + m2) + 2 * (m1 - m2) * (m1 - b1) + 2 * (m1 - m2) * b2 +
+              m2 * (m1 * (1 - b1) + (1 - m1) * b2 + 2 * (m2 - b2) + b2) := by
+            dsimp only [xnum, u1, n2, n3]; ring
+          have hnn : 0 ≤ 2 * (m0 - 1) * (m1 + m2) + 2 * (m1 - m2) * (m1 - b1) +
+              2 * (m1 - m2) * b2 +
+              m2 * (m1 * (1 - b1) + (1 - m1) * b2 + 2 * (m2 - b2) + b2) := by positivity
+          linarith
+        exact le_of_mul_le_mul_left h hm2pos
 
-private lemma exists_weights_2d_unit_m3_pos
+private lemma exists_x_2d_unit_m3_pos
     {b1 b2 b3 m0 m1 m2 m3 : ℝ}
     (hb30 : 0 ≤ b3) (hb31 : b3 ≤ b1) (hb11 : b1 ≤ 1) (hb32 : b3 ≤ b2) (hb21 : b2 ≤ 1)
     (hm3pos : 0 < m3) (hbm3 : b3 ≤ m3) (hm23 : m3 ≤ m2) (hbm2 : b2 ≤ m2)
     (hm12 : m2 ≤ m1) (hbm1 : b1 ≤ m1) (hm01 : m1 ≤ m0) (hbm0 : 1 ≤ m0) :
-    ∃ w01 w02 w13 w23 : ℝ,
-      0 ≤ w01 ∧ 0 ≤ w02 ∧ 0 ≤ w13 ∧ 0 ≤ w23 ∧
-      w01 + w02 ≤ 4 ∧ w13 + w23 ≤ 4 ∧
-      w01 + w02 ≤ 3 - b1 - b2 - b3 ∧
-      w02 + b1 * w13 ≤ 2 * (1 + b1 - b2 - b3) ∧
-      w01 + b2 * w23 ≤ 2 * (1 - b1 + b2 - b3) ∧
-      b1 * w13 + b2 * w23 ≤ 1 + b1 + b2 - 3 * b3 ∧
-      (m1 - b1) + (m2 - b2) + (m3 - b3) - 3 * (m0 - 1) ≤ m1 * w01 + m2 * w02 ∧
-      2 * (m2 - b2) + 2 * (m3 - b3) - 2 * (m0 - 1) - 2 * (m1 - b1) ≤ m2 * w02 + m3 * w13 ∧
-      2 * (m1 - b1) + 2 * (m3 - b3) - 2 * (m0 - 1) - 2 * (m2 - b2) ≤ m1 * w01 + m3 * w23 ∧
-      3 * (m3 - b3) - (m0 - 1) - (m1 - b1) - (m2 - b2) ≤ m3 * w13 + m3 * w23 := by
-  let u1 := 3 - b1 - b2 - b3
-  let u2 := 2 * (1 + b1 - b2 - b3)
-  let u3 := 2 * (1 - b1 + b2 - b3)
-  let u4 := 1 + b1 + b2 - 3 * b3
-  let n1 := (m1 - b1) + (m2 - b2) + (m3 - b3) - 3 * (m0 - 1)
-  let n2 := 2 * (m2 - b2) + 2 * (m3 - b3) - 2 * (m0 - 1) - 2 * (m1 - b1)
-  let n3 := 2 * (m1 - b1) + 2 * (m3 - b3) - 2 * (m0 - 1) - 2 * (m2 - b2)
-  let n4 := 3 * (m3 - b3) - (m0 - 1) - (m1 - b1) - (m2 - b2)
+    let u1 := 3 - b1 - b2 - b3
+    let u2 := 2 * (1 + b1 - b2 - b3)
+    let u3 := 2 * (1 - b1 + b2 - b3)
+    let n1 := (m1 - b1) + (m2 - b2) + (m3 - b3) - 3 * (m0 - 1)
+    let n2 := 2 * (m2 - b2) + 2 * (m3 - b3) - 2 * (m0 - 1) - 2 * (m1 - b1)
+    let n3 := 2 * (m1 - b1) + 2 * (m3 - b3) - 2 * (m0 - 1) - 2 * (m2 - b2)
+    let n4 := 3 * (m3 - b3) - (m0 - 1) - (m1 - b1) - (m2 - b2)
+    ∃ x : ℝ,
+      -1 * x ≤ 0 ∧
+      -1 * x ≤ u2 - u1 ∧
+      1 * x ≤ u1 ∧
+      1 * x ≤ u3 ∧
+      (m2 - m1) * x ≤ m2 * u1 - n1 ∧
+      (b1 * m2 - m3) * x ≤ m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1 ∧
+      (m3 - b2 * m1) * x ≤ m3 * u3 - b2 * n3 ∧
+      m2 * x ≤ 4 * m3 - n2 + m2 * u1 ∧
+      -m1 * x ≤ 4 * m3 - n3 ∧
+      (b1 - b2) * m3 * x ≤ m3 * (b2 * (u2 - u1) + b1 * u3) - b1 * b2 * n4 := by
+  intro u1 u2 u3 n1 n2 n3 n4
   have hb10 : 0 ≤ b1 := hb30.trans hb31
   have hb20 : 0 ≤ b2 := hb30.trans hb32
   have hm2pos : 0 < m2 := lt_of_lt_of_le hm3pos hm23
@@ -252,198 +356,213 @@ private lemma exists_weights_2d_unit_m3_pos
             rw [hid]; positivity
       rw [hsplit]; positivity
   let D := m2 * (1 + b1 - b2 - b3) - (n2 - 2 * m3)
-  have hex : ∃ x : ℝ,
-      -1 * x ≤ 0 ∧
-      -1 * x ≤ u2 - u1 ∧
-      1 * x ≤ u1 ∧
-      1 * x ≤ u3 ∧
-      (m2 - m1) * x ≤ m2 * u1 - n1 ∧
-      (b1 * m2 - m3) * x ≤ m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1 ∧
-      (m3 - b2 * m1) * x ≤ m3 * u3 - b2 * n3 ∧
-      m2 * x ≤ 4 * m3 - n2 + m2 * u1 ∧
-      -m1 * x ≤ 4 * m3 - n3 ∧
-      (b1 - b2) * m3 * x ≤ m3 * (b2 * (u2 - u1) + b1 * u3) - b1 * b2 * n4 := by
-    rcases le_total 0 D with hD | hD
-    · refine ⟨2 - 2 * b1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · linarith
-      · dsimp only [u1, u2]; linarith
-      · dsimp only [u1]; linarith
-      · dsimp only [u3]; linarith
-      · suffices h : 0 ≤ (m2 * u1 - n1) - (m2 - m1) * (2 - 2 * b1) by linarith
-        rcases le_total m1 1 with hm11 | h1m1
-        · have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm11
-          have h1_m2 : 0 ≤ 1 - m2 := by linarith
+  rcases le_total 0 D with hD | hD
+  · refine ⟨2 - 2 * b1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · linarith
+    · dsimp only [u1, u2]; linarith
+    · dsimp only [u1]; linarith
+    · dsimp only [u3]; linarith
+    · suffices h : 0 ≤ (m2 * u1 - n1) - (m2 - m1) * (2 - 2 * b1) by linarith
+      rcases le_total m1 1 with hm11 | h1m1
+      · have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm11
+        have h1_m2 : 0 ≤ 1 - m2 := by linarith
+        have hid : (m2 * u1 - n1) - (m2 - m1) * (2 - 2 * b1) =
+            (m2 - m3) + 3 * (m0 - 1) + (1 - b1) * (m1 - m2) +
+            b1 * (1 - m1) + (b2 + b3) * (1 - m2) := by
+          dsimp only [u1, n1]; ring
+        rw [hid]; positivity
+      · have hm1_1 : 0 ≤ m1 - 1 := sub_nonneg.mpr h1m1
+        rcases le_total m2 1 with hm21 | h1m2
+        · have h1_m2 : 0 ≤ 1 - m2 := sub_nonneg.mpr hm21
+          have h3b1 : 0 ≤ 3 - b1 := by linarith
           have hid : (m2 * u1 - n1) - (m2 - m1) * (2 - 2 * b1) =
-              (m2 - m3) + 3 * (m0 - 1) + (1 - b1) * (m1 - m2) +
-              b1 * (1 - m1) + (b2 + b3) * (1 - m2) := by
+              (m2 - m3) + 3 * (m0 - m1) + (3 - b1) * (m1 - 1) +
+              (1 - b1) * (m1 - m2) + (b2 + b3) * (1 - m2) := by
             dsimp only [u1, n1]; ring
           rw [hid]; positivity
-        · have hm1_1 : 0 ≤ m1 - 1 := sub_nonneg.mpr h1m1
-          rcases le_total m2 1 with hm21 | h1m2
-          · have h1_m2 : 0 ≤ 1 - m2 := sub_nonneg.mpr hm21
-            have h3b1 : 0 ≤ 3 - b1 := by linarith
-            have hid : (m2 * u1 - n1) - (m2 - m1) * (2 - 2 * b1) =
-                (m2 - m3) + 3 * (m0 - m1) + (3 - b1) * (m1 - 1) +
-                (1 - b1) * (m1 - m2) + (b2 + b3) * (1 - m2) := by
-              dsimp only [u1, n1]; ring
-            rw [hid]; positivity
-          · have hm2_1 : 0 ≤ m2 - 1 := sub_nonneg.mpr h1m2
-            have h42b1 : 0 ≤ 4 - 2 * b1 := by linarith
-            have h3b : 0 ≤ 3 - b1 - b2 - b3 := by linarith
-            have hid : (m2 * u1 - n1) - (m2 - m1) * (2 - 2 * b1) =
-                (m2 - m3) + 3 * (m0 - m1) + (4 - 2 * b1) * (m1 - m2) +
-                (3 - b1 - b2 - b3) * (m2 - 1) := by
-              dsimp only [u1, n1]; ring
-            rw [hid]; positivity
-      · suffices h : 0 ≤ (m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1) -
-            (b1 * m2 - m3) * (2 - 2 * b1) by linarith
-        rcases le_total (b1 + b2 + b3) 1 with hsum | hsum
-        · have h1s : 0 ≤ 1 - b1 - b2 - b3 := by linarith
+        · have hm2_1 : 0 ≤ m2 - 1 := sub_nonneg.mpr h1m2
+          have h42b1 : 0 ≤ 4 - 2 * b1 := by linarith
+          have h3b : 0 ≤ 3 - b1 - b2 - b3 := by linarith
+          have hid : (m2 * u1 - n1) - (m2 - m1) * (2 - 2 * b1) =
+              (m2 - m3) + 3 * (m0 - m1) + (4 - 2 * b1) * (m1 - m2) +
+              (3 - b1 - b2 - b3) * (m2 - 1) := by
+            dsimp only [u1, n1]; ring
+          rw [hid]; positivity
+    · suffices h : 0 ≤ (m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1) -
+          (b1 * m2 - m3) * (2 - 2 * b1) by linarith
+      rcases le_total (b1 + b2 + b3) 1 with hsum | hsum
+      · have h1s : 0 ≤ 1 - b1 - b2 - b3 := by linarith
+        have hid : (m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1) -
+            (b1 * m2 - m3) * (2 - 2 * b1) =
+            b1 * D + m3 * (1 - b1 - b2 - b3) := by
+          dsimp only [u1, u2, n2, D]; ring
+        rw [hid]; positivity
+      · have hs1 : 0 ≤ b1 + b2 + b3 - 1 := by linarith
+        rcases le_total m2 b1 with hm2b1 | hb1m2
+        · have hb1_m2 : 0 ≤ b1 - m2 := sub_nonneg.mpr hm2b1
           have hid : (m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1) -
               (b1 * m2 - m3) * (2 - 2 * b1) =
-              b1 * D + m3 * (1 - b1 - b2 - b3) := by
-            dsimp only [u1, u2, n2, D]; ring
+              (m2 - m3) * (b1 + b2 + b3 - 1) + 2 * b1 * (m0 - 1) + 2 * b1 * (m1 - b1) +
+              (b1 - m2) * 2 * (b2 + b3) + m2 * (1 - b1) * (1 - b1 + b2 + b3) := by
+            dsimp only [u1, u2, n2]; ring
           rw [hid]; positivity
-        · have hs1 : 0 ≤ b1 + b2 + b3 - 1 := by linarith
-          rcases le_total m2 b1 with hm2b1 | hb1m2
-          · have hb1_m2 : 0 ≤ b1 - m2 := sub_nonneg.mpr hm2b1
+        · rcases le_total m2 1 with hm21 | h1m2
+          · have h1_m2 : 0 ≤ 1 - m2 := sub_nonneg.mpr hm21
+            have hm2_b1 : 0 ≤ m2 - b1 := sub_nonneg.mpr hb1m2
             have hid : (m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1) -
                 (b1 * m2 - m3) * (2 - 2 * b1) =
-                (m2 - m3) * (b1 + b2 + b3 - 1) + 2 * b1 * (m0 - 1) + 2 * b1 * (m1 - b1) +
-                (b1 - m2) * 2 * (b2 + b3) + m2 * (1 - b1) * (1 - b1 + b2 + b3) := by
+                (m2 - m3) * (b1 + b2 + b3 - 1) + 2 * b1 * (m0 - 1) + 2 * b1 * (m1 - m2) +
+                (1 - m2) * b1 * (1 - b1 + b2 + b3) + (m2 - b1) * (1 + b1 - b2 - b3) := by
               dsimp only [u1, u2, n2]; ring
             rw [hid]; positivity
-          · rcases le_total m2 1 with hm21 | h1m2
-            · have h1_m2 : 0 ≤ 1 - m2 := sub_nonneg.mpr hm21
-              have hm2_b1 : 0 ≤ m2 - b1 := sub_nonneg.mpr hb1m2
-              have hid : (m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1) -
-                  (b1 * m2 - m3) * (2 - 2 * b1) =
-                  (m2 - m3) * (b1 + b2 + b3 - 1) + 2 * b1 * (m0 - 1) + 2 * b1 * (m1 - m2) +
-                  (1 - m2) * b1 * (1 - b1 + b2 + b3) + (m2 - b1) * (1 + b1 - b2 - b3) := by
-                dsimp only [u1, u2, n2]; ring
-              rw [hid]; positivity
-            · have hm2_1 : 0 ≤ m2 - 1 := sub_nonneg.mpr h1m2
-              have hm0_m2 : 0 ≤ m0 - m2 := by linarith
-              have hid : (m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1) -
-                  (b1 * m2 - m3) * (2 - 2 * b1) =
-                  (m2 - m3) * (b1 + b2 + b3 - 1) + 2 * b1 * (m0 - m2) + 2 * b1 * (m1 - m2) +
-                  (1 - b1) * (1 + b1 - b2 - b3) + (m2 - 1) * (1 + b1) * (1 + b1 - b2 - b3) := by
-                dsimp only [u1, u2, n2]; ring
-              rw [hid]; positivity
-      · suffices h : 0 ≤ (m3 * u3 - b2 * n3) - (m3 - b2 * m1) * (2 - 2 * b1) by linarith
-        rcases le_total m1 1 with hm11 | h1m1
-        · have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm11
-          have hid : (m3 * u3 - b2 * n3) - (m3 - b2 * m1) * (2 - 2 * b1) =
-              2 * ((b2 - b3) * (m2 - b2) + b3 * (m2 - m3) + b2 * ((m0 - 1) + b1 * (1 - m1))) := by
-            dsimp only [u3, n3]; ring
-          rw [hid]; positivity
-        · have hm1_1 : 0 ≤ m1 - 1 := sub_nonneg.mpr h1m1
-          have hid : (m3 * u3 - b2 * n3) - (m3 - b2 * m1) * (2 - 2 * b1) =
-              2 * ((b2 - b3) * (m2 - b2) + b3 * (m2 - m3) +
-                b2 * ((m0 - m1) + (1 - b1) * (m1 - 1))) := by
-            dsimp only [u3, n3]; ring
-          rw [hid]; positivity
-      · have hid : (4 * m3 - n2 + m2 * u1) - m2 * (2 - 2 * b1) = D + 2 * m3 := by
-          dsimp only [u1, n2, D]; ring
-        linarith
-      · suffices h : 0 ≤ (4 * m3 - n3) - (-m1) * (2 - 2 * b1) by linarith
-        rcases le_total m1 1 with hm11 | h1m1
-        · have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm11
-          have hid : (4 * m3 - n3) - (-m1) * (2 - 2 * b1) =
-              2 * (m3 + (m2 - b2) + b3 + (m0 - 1) + b1 * (1 - m1)) := by
-            dsimp only [n3]; ring
-          rw [hid]; positivity
-        · have hm1_1 : 0 ≤ m1 - 1 := sub_nonneg.mpr h1m1
-          have hid : (4 * m3 - n3) - (-m1) * (2 - 2 * b1) =
-              2 * (m3 + (m2 - b2) + b3 + (m0 - m1) + (1 - b1) * (m1 - 1)) := by
-            dsimp only [n3]; ring
-          rw [hid]; positivity
-      · linarith
-    · let E := -D
-      have hE : 0 ≤ E := neg_nonneg.mpr hD
-      have hm2_le1 : m2 ≤ 1 := by
-        by_contra hlt
-        have hm2_gt1 : 0 < m2 - 1 := by linarith
-        have h3p : 0 < 3 + b1 - b2 - b3 := by linarith
-        have hm0_m2 : 0 ≤ m0 - m2 := by linarith
-        have hid : E = -2 * (m1 - m2) - 2 * (m0 - m2) - (m2 - 1) * (3 + b1 - b2 - b3) -
-            (1 - b1 + b2 + b3) := by
-          dsimp only [E, D, n2]; ring
-        have hprod : 0 < (m2 - 1) * (3 + b1 - b2 - b3) := mul_pos hm2_gt1 h3p
-        linarith
-      have h1_m2 : 0 ≤ 1 - m2 := sub_nonneg.mpr hm2_le1
-      have h2_m2 : 0 ≤ 2 - m2 := by linarith
-      have hm1_le1 : m1 ≤ 1 := by
-        have hid : 2 * (1 - m1) = E + 2 * (m0 - 1) + (2 - m2) * (1 - b1 + b2 + b3) := by
-          dsimp only [E, D, n2]; ring
-        have hnn : 0 ≤ E + 2 * (m0 - 1) + (2 - m2) * (1 - b1 + b2 + b3) := by positivity
-        linarith
-      have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm1_le1
-      have hb1_b2 : 0 ≤ b1 - b2 := by
-        have hid : 2 * (b1 - b2 - b3) =
-            E + 2 * (m0 - 1) + 2 * (m1 - m2) + m2 * (1 + b1 - b2 - b3) := by
-          dsimp only [E, D, n2]; ring
-        have hnn : 0 ≤ E + 2 * (m0 - 1) + 2 * (m1 - m2) + m2 * (1 + b1 - b2 - b3) := by
-          positivity
-        linarith
-      let xnum := m2 * u1 - (n2 - 2 * m3)
-      let x := xnum / m2
-      have hmx : m2 * x = xnum := mul_div_cancel₀ xnum (ne_of_gt hm2pos)
-      have hstep : ∀ A C : ℝ, 0 ≤ m2 * C - A * xnum → A * x ≤ C := fun A C hB => by
-        have h : m2 * (A * x) ≤ m2 * C := by
-          have : m2 * (A * x) = A * (m2 * x) := by ring
-          rw [this, hmx]; linarith
-        exact le_of_mul_le_mul_left h hm2pos
-      refine ⟨x, hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_,
-        hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_⟩
-      · have hid : m2 * 0 - (-1) * xnum =
-            m2 * (1 - b1) + (b2 + b3) * (2 - m2) + 2 * (m1 - b1) + 2 * (m0 - 1) := by
-          dsimp only [xnum, u1, n2]; ring
+          · have hm2_1 : 0 ≤ m2 - 1 := sub_nonneg.mpr h1m2
+            have hm0_m2 : 0 ≤ m0 - m2 := by linarith
+            have hid : (m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1) -
+                (b1 * m2 - m3) * (2 - 2 * b1) =
+                (m2 - m3) * (b1 + b2 + b3 - 1) + 2 * b1 * (m0 - m2) + 2 * b1 * (m1 - m2) +
+                (1 - b1) * (1 + b1 - b2 - b3) + (m2 - 1) * (1 + b1) * (1 + b1 - b2 - b3) := by
+              dsimp only [u1, u2, n2]; ring
+            rw [hid]; positivity
+    · suffices h : 0 ≤ (m3 * u3 - b2 * n3) - (m3 - b2 * m1) * (2 - 2 * b1) by linarith
+      rcases le_total m1 1 with hm11 | h1m1
+      · have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm11
+        have hid : (m3 * u3 - b2 * n3) - (m3 - b2 * m1) * (2 - 2 * b1) =
+            2 * ((b2 - b3) * (m2 - b2) + b3 * (m2 - m3) + b2 * ((m0 - 1) + b1 * (1 - m1))) := by
+          dsimp only [u3, n3]; ring
         rw [hid]; positivity
-      · have hid : m2 * (u2 - u1) - (-1) * xnum =
-            2 * ((m1 - b1) + (m0 - 1) + (b2 + b3) * (1 - m2) + b1 * m2) := by
-          dsimp only [xnum, u1, u2, n2]; ring
+      · have hm1_1 : 0 ≤ m1 - 1 := sub_nonneg.mpr h1m1
+        have hid : (m3 * u3 - b2 * n3) - (m3 - b2 * m1) * (2 - 2 * b1) =
+            2 * ((b2 - b3) * (m2 - b2) + b3 * (m2 - m3) +
+              b2 * ((m0 - m1) + (1 - b1) * (m1 - 1))) := by
+          dsimp only [u3, n3]; ring
         rw [hid]; positivity
-      · have hid : m2 * u1 - 1 * xnum = E + m2 * (1 + b1 - b2 - b3) := by
-          dsimp only [xnum, u1, n2, E, D]; ring
+    · have hid : (4 * m3 - n2 + m2 * u1) - m2 * (2 - 2 * b1) = D + 2 * m3 := by
+        dsimp only [u1, n2, D]; ring
+      linarith
+    · suffices h : 0 ≤ (4 * m3 - n3) - (-m1) * (2 - 2 * b1) by linarith
+      rcases le_total m1 1 with hm11 | h1m1
+      · have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm11
+        have hid : (4 * m3 - n3) - (-m1) * (2 - 2 * b1) =
+            2 * (m3 + (m2 - b2) + b3 + (m0 - 1) + b1 * (1 - m1)) := by
+          dsimp only [n3]; ring
         rw [hid]; positivity
-      · have hid : m2 * u3 - 1 * xnum = E + 2 * m2 * (b2 - b3) := by
-          dsimp only [xnum, u1, u3, n2, E, D]; ring
+      · have hm1_1 : 0 ≤ m1 - 1 := sub_nonneg.mpr h1m1
+        have hid : (4 * m3 - n3) - (-m1) * (2 - 2 * b1) =
+            2 * (m3 + (m2 - b2) + b3 + (m0 - m1) + (1 - b1) * (m1 - 1)) := by
+          dsimp only [n3]; ring
         rw [hid]; positivity
-      · have hid : m2 * (m2 * u1 - n1) - (m2 - m1) * xnum =
-            m2 * (m2 - m3) + (m0 - 1) * (2 * m1 + m2) +
-            2 * (m1 - m2) * (m1 - b1) + 2 * (m1 - m2) * (b2 + b3) +
-            (b1 + b2 + b3) * m2 * (1 - m1) := by
-          dsimp only [xnum, u1, n1, n2]; ring
-        rw [hid]; positivity
-      · have hid : m2 * (m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1) - (b1 * m2 - m3) * xnum =
-            2 * m3 * ((m1 - b1) + (m0 - 1) + (b2 + b3) * (1 - m2)) := by
-          dsimp only [xnum, u1, u2, n2]; ring
-        rw [hid]; positivity
-      · have hid : m2 * (m3 * u3 - b2 * n3) - (m3 - b2 * m1) * xnum =
-            m3 * E + 2 * b2 * (m0 - 1) * (m1 + m2) +
-            2 * b2 * (m1 - m2) * (m1 - b1) + 2 * b2 * (m1 - m2) * (b2 + b3) +
-            b2 * m2 * (m1 * (1 - b1) + (1 - m1) * (b2 + b3)) +
-            2 * b3 * m2 * (m2 - m3) +
-            m2 * (2 * (b2 - b3) * (m2 - b2) + b2 * (b2 + b3)) := by
-          dsimp only [xnum, u1, u3, n2, n3, E, D]; ring
-        rw [hid]; positivity
-      · have hid : m2 * (4 * m3 - n2 + m2 * u1) - m2 * xnum = 2 * m2 * m3 := by
-          dsimp only [xnum, u1, n2]; ring
-        rw [hid]; positivity
-      · have hid : m2 * (4 * m3 - n3) - (-m1) * xnum =
-            2 * m2 * m3 + 2 * (m0 - 1) * (m1 + m2) +
-            2 * (m1 - m2) * (m1 - b1) + 2 * (m1 - m2) * (b2 + b3) +
-            m2 * (m1 * (1 - b1) + (1 - m1) * (b2 + b3) + 2 * (m2 - b2) + b2 + 3 * b3) := by
-          dsimp only [xnum, u1, n2, n3]; ring
-        rw [hid]; positivity
-      · have hid : m2 * (m3 * (b2 * (u2 - u1) + b1 * u3) - b1 * b2 * n4) -
-            (b1 - b2) * m3 * xnum =
-            m2 * ((m3 * (b2 * (u2 - u1) + b1 * u3) - b1 * b2 * n4) -
-              (b1 - b2) * m3 * (2 - 2 * b1)) + (b1 - b2) * m3 * E := by
-          dsimp only [xnum, u1, u2, u3, n2, n4, E, D]; ring
-        rw [hid]; positivity
-  obtain ⟨x, hx0, hx1, hx2, hx3, hx4, hx5, hx6, hx7, hx8, hx9⟩ := hex
+    · linarith
+  · let E := -D
+    have hE : 0 ≤ E := neg_nonneg.mpr hD
+    have hm2_le1 : m2 ≤ 1 := by
+      by_contra hlt
+      have hm2_gt1 : 0 < m2 - 1 := by linarith
+      have h3p : 0 < 3 + b1 - b2 - b3 := by linarith
+      have hm0_m2 : 0 ≤ m0 - m2 := by linarith
+      have hid : E = -2 * (m1 - m2) - 2 * (m0 - m2) - (m2 - 1) * (3 + b1 - b2 - b3) -
+          (1 - b1 + b2 + b3) := by
+        dsimp only [E, D, n2]; ring
+      have hprod : 0 < (m2 - 1) * (3 + b1 - b2 - b3) := mul_pos hm2_gt1 h3p
+      linarith
+    have h1_m2 : 0 ≤ 1 - m2 := sub_nonneg.mpr hm2_le1
+    have h2_m2 : 0 ≤ 2 - m2 := by linarith
+    have hm1_le1 : m1 ≤ 1 := by
+      have hid : 2 * (1 - m1) = E + 2 * (m0 - 1) + (2 - m2) * (1 - b1 + b2 + b3) := by
+        dsimp only [E, D, n2]; ring
+      have hnn : 0 ≤ E + 2 * (m0 - 1) + (2 - m2) * (1 - b1 + b2 + b3) := by positivity
+      linarith
+    have h1_m1 : 0 ≤ 1 - m1 := sub_nonneg.mpr hm1_le1
+    have hb1_b2 : 0 ≤ b1 - b2 := by
+      have hid : 2 * (b1 - b2 - b3) =
+          E + 2 * (m0 - 1) + 2 * (m1 - m2) + m2 * (1 + b1 - b2 - b3) := by
+        dsimp only [E, D, n2]; ring
+      have hnn : 0 ≤ E + 2 * (m0 - 1) + 2 * (m1 - m2) + m2 * (1 + b1 - b2 - b3) := by
+        positivity
+      linarith
+    let xnum := m2 * u1 - (n2 - 2 * m3)
+    let x := xnum / m2
+    have hmx : m2 * x = xnum := mul_div_cancel₀ xnum (ne_of_gt hm2pos)
+    have hstep : ∀ A C : ℝ, 0 ≤ m2 * C - A * xnum → A * x ≤ C := fun A C hB => by
+      have h : m2 * (A * x) ≤ m2 * C := by
+        have : m2 * (A * x) = A * (m2 * x) := by ring
+        rw [this, hmx]; linarith
+      exact le_of_mul_le_mul_left h hm2pos
+    refine ⟨x, hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_,
+      hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_, hstep _ _ ?_⟩
+    · have hid : m2 * 0 - (-1) * xnum =
+          m2 * (1 - b1) + (b2 + b3) * (2 - m2) + 2 * (m1 - b1) + 2 * (m0 - 1) := by
+        dsimp only [xnum, u1, n2]; ring
+      rw [hid]; positivity
+    · have hid : m2 * (u2 - u1) - (-1) * xnum =
+          2 * ((m1 - b1) + (m0 - 1) + (b2 + b3) * (1 - m2) + b1 * m2) := by
+        dsimp only [xnum, u1, u2, n2]; ring
+      rw [hid]; positivity
+    · have hid : m2 * u1 - 1 * xnum = E + m2 * (1 + b1 - b2 - b3) := by
+        dsimp only [xnum, u1, n2, E, D]; ring
+      rw [hid]; positivity
+    · have hid : m2 * u3 - 1 * xnum = E + 2 * m2 * (b2 - b3) := by
+        dsimp only [xnum, u1, u3, n2, E, D]; ring
+      rw [hid]; positivity
+    · have hid : m2 * (m2 * u1 - n1) - (m2 - m1) * xnum =
+          m2 * (m2 - m3) + (m0 - 1) * (2 * m1 + m2) +
+          2 * (m1 - m2) * (m1 - b1) + 2 * (m1 - m2) * (b2 + b3) +
+          (b1 + b2 + b3) * m2 * (1 - m1) := by
+        dsimp only [xnum, u1, n1, n2]; ring
+      rw [hid]; positivity
+    · have hid : m2 * (m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1) - (b1 * m2 - m3) * xnum =
+          2 * m3 * ((m1 - b1) + (m0 - 1) + (b2 + b3) * (1 - m2)) := by
+        dsimp only [xnum, u1, u2, n2]; ring
+      rw [hid]; positivity
+    · have hid : m2 * (m3 * u3 - b2 * n3) - (m3 - b2 * m1) * xnum =
+          m3 * E + 2 * b2 * (m0 - 1) * (m1 + m2) +
+          2 * b2 * (m1 - m2) * (m1 - b1) + 2 * b2 * (m1 - m2) * (b2 + b3) +
+          b2 * m2 * (m1 * (1 - b1) + (1 - m1) * (b2 + b3)) +
+          2 * b3 * m2 * (m2 - m3) +
+          m2 * (2 * (b2 - b3) * (m2 - b2) + b2 * (b2 + b3)) := by
+        dsimp only [xnum, u1, u3, n2, n3, E, D]; ring
+      rw [hid]; positivity
+    · have hid : m2 * (4 * m3 - n2 + m2 * u1) - m2 * xnum = 2 * m2 * m3 := by
+        dsimp only [xnum, u1, n2]; ring
+      rw [hid]; positivity
+    · have hid : m2 * (4 * m3 - n3) - (-m1) * xnum =
+          2 * m2 * m3 + 2 * (m0 - 1) * (m1 + m2) +
+          2 * (m1 - m2) * (m1 - b1) + 2 * (m1 - m2) * (b2 + b3) +
+          m2 * (m1 * (1 - b1) + (1 - m1) * (b2 + b3) + 2 * (m2 - b2) + b2 + 3 * b3) := by
+        dsimp only [xnum, u1, n2, n3]; ring
+      rw [hid]; positivity
+    · have hid : m2 * (m3 * (b2 * (u2 - u1) + b1 * u3) - b1 * b2 * n4) -
+          (b1 - b2) * m3 * xnum =
+          m2 * ((m3 * (b2 * (u2 - u1) + b1 * u3) - b1 * b2 * n4) -
+            (b1 - b2) * m3 * (2 - 2 * b1)) + (b1 - b2) * m3 * E := by
+        dsimp only [xnum, u1, u2, u3, n2, n4, E, D]; ring
+      rw [hid]; positivity
+
+private lemma exists_weights_2d_unit_m3_pos
+    {b1 b2 b3 m0 m1 m2 m3 : ℝ}
+    (hb30 : 0 ≤ b3) (hb31 : b3 ≤ b1) (hb11 : b1 ≤ 1) (hb32 : b3 ≤ b2) (hb21 : b2 ≤ 1)
+    (hm3pos : 0 < m3) (hbm3 : b3 ≤ m3) (hm23 : m3 ≤ m2) (hbm2 : b2 ≤ m2)
+    (hm12 : m2 ≤ m1) (hbm1 : b1 ≤ m1) (hm01 : m1 ≤ m0) (hbm0 : 1 ≤ m0) :
+    ∃ w01 w02 w13 w23 : ℝ,
+      0 ≤ w01 ∧ 0 ≤ w02 ∧ 0 ≤ w13 ∧ 0 ≤ w23 ∧
+      w01 + w02 ≤ 4 ∧ w13 + w23 ≤ 4 ∧
+      w01 + w02 ≤ 3 - b1 - b2 - b3 ∧
+      w02 + b1 * w13 ≤ 2 * (1 + b1 - b2 - b3) ∧
+      w01 + b2 * w23 ≤ 2 * (1 - b1 + b2 - b3) ∧
+      b1 * w13 + b2 * w23 ≤ 1 + b1 + b2 - 3 * b3 ∧
+      (m1 - b1) + (m2 - b2) + (m3 - b3) - 3 * (m0 - 1) ≤ m1 * w01 + m2 * w02 ∧
+      2 * (m2 - b2) + 2 * (m3 - b3) - 2 * (m0 - 1) - 2 * (m1 - b1) ≤ m2 * w02 + m3 * w13 ∧
+      2 * (m1 - b1) + 2 * (m3 - b3) - 2 * (m0 - 1) - 2 * (m2 - b2) ≤ m1 * w01 + m3 * w23 ∧
+      3 * (m3 - b3) - (m0 - 1) - (m1 - b1) - (m2 - b2) ≤ m3 * w13 + m3 * w23 := by
+  let u1 := 3 - b1 - b2 - b3
+  let u2 := 2 * (1 + b1 - b2 - b3)
+  let u3 := 2 * (1 - b1 + b2 - b3)
+  let u4 := 1 + b1 + b2 - 3 * b3
+  let n1 := (m1 - b1) + (m2 - b2) + (m3 - b3) - 3 * (m0 - 1)
+  let n2 := 2 * (m2 - b2) + 2 * (m3 - b3) - 2 * (m0 - 1) - 2 * (m1 - b1)
+  let n3 := 2 * (m1 - b1) + 2 * (m3 - b3) - 2 * (m0 - 1) - 2 * (m2 - b2)
+  let n4 := 3 * (m3 - b3) - (m0 - 1) - (m1 - b1) - (m2 - b2)
+  obtain ⟨x, hx0, hx1, hx2, hx3, hx4, hx5, hx6, hx7, hx8, hx9⟩ :=
+    exists_x_2d_unit_m3_pos hb30 hb31 hb11 hb32 hb21 hm3pos hbm3 hm23 hbm2 hm12 hbm1 hm01 hbm0
   let w01 := x
   let w02 := u1 - x
   let a1 := max 0 ((n2 - m2 * w02) / m3)
@@ -466,7 +585,10 @@ private lemma exists_weights_2d_unit_m3_pos
       · simp only [B1, hb1, ↓reduceIte]
         have hb1p : 0 < b1 := lt_of_le_of_ne (by linarith) (Ne.symm hb1)
         rw [div_le_div_iff₀ hm3pos hb1p]
-        dsimp only [w02]; nlinarith
+        dsimp only [w02]
+        have hid : (u2 - (u1 - x)) * m3 - (n2 - m2 * (u1 - x)) * b1 =
+            (m3 * (u2 - u1) - b1 * n2 + b1 * m2 * u1) - (b1 * m2 - m3) * x := by ring
+        linarith
   have ha2_B2 : a2 ≤ B2 := by
     apply max_le
     · by_cases hb2 : b2 = 0
@@ -480,7 +602,10 @@ private lemma exists_weights_2d_unit_m3_pos
       · simp only [B2, hb2, ↓reduceIte]
         have hb2p : 0 < b2 := lt_of_le_of_ne (by linarith) (Ne.symm hb2)
         rw [div_le_div_iff₀ hm3pos hb2p]
-        dsimp only [w01]; nlinarith
+        dsimp only [w01]
+        have hid : (u3 - x) * m3 - (n3 - m1 * x) * b2 =
+            (m3 * u3 - b2 * n3) - (m3 - b2 * m1) * x := by ring
+        linarith
   have ha12_sum : a1 + a2 ≤ 4 := by
     have hL2 : (n2 - m2 * w02) / m3 ≤ 4 := by
       rw [div_le_iff₀ hm3pos]; dsimp only [w02]; linarith
@@ -514,7 +639,9 @@ private lemma exists_weights_2d_unit_m3_pos
         rw [div_add_div _ _ (ne_of_gt hb1p) (ne_of_gt hb2p),
             div_le_div_iff₀ hm3pos (mul_pos hb1p hb2p)]
         dsimp only [w01, w02]
-        nlinarith
+        have hid : ((u2 - (u1 - x)) * b2 + b1 * (u3 - x)) * m3 - n4 * (b1 * b2) =
+            (m3 * (b2 * (u2 - u1) + b1 * u3) - b1 * b2 * n4) - (b1 - b2) * m3 * x := by ring
+        linarith
   obtain ⟨w13, w23, hw13_nn, hw23_nn, hw13_lo, hw13_hi, hw23_lo, hw23_hi, hw_sum_lo, hw_sum_hi⟩ :=
     exists_pair_box_strip (le_max_left _ _) (le_max_left _ _) ha1_B1 ha2_B2 ha12_sum hS4 hSB
   have hU2 : w02 + b1 * w13 ≤ u2 := by
