@@ -868,478 +868,359 @@ theorem cert (a b x y : ℕ) (A B : Multiset ℕ) (n m : ℕ)
     rcases he with rfl|rfl <;> rcases hf with rfl|rfl <;>
       first | rfl | exact hz r hr true false | exact hz r hr false true | exact hz r hr true true
 
+-- Cell codes are two decimal digits and rectangle codes are four (both vertices first).
+-- Out-of-range indices denote the common labels. The marked indices are zero.
+include hw hW hT in
+theorem readTile (a b x y : ℕ) (A B : Multiset ℕ) (n m : ℕ)
+    (edges c s r : List ℕ)
+    (check :
+    let u := fun a : ℕ => if h : a < n then some (⟨a,h⟩ : Fin n) else none
+    let v := fun a : ℕ => if h : a < m then some (⟨a,h⟩ : Fin m) else none
+    let cell := fun a : ℕ => (u (a/10), v (a%10))
+    let L := edges.map fun a =>
+      ((fun k : Bool => u (if k then a/100%10 else a/1000)),
+       (fun k : Bool => v (if k then a%10 else a/10%10)))
+    let C := c.map cell
+    let S := s.map cell
+    let R := r.map cell
+    let i := u 0
+    let j := v 0
+    let d := fun u => (L.map fun r => ((if r.1 false = u then (1 : ℕ) else 0) + (if r.1 true = u then (1 : ℕ) else 0))).sum
+    let t := fun v => (L.map fun r => ((if r.2 false = v then (1 : ℕ) else 0) + (if r.2 true = v then (1 : ℕ) else 0))).sum
+    let adj := fun p q : (Option (Fin n)) × (Option (Fin m)) => L.any fun r => decide (
+      ((p.1 = r.1 false ∨ p.1 = r.1 true) ∧ (p.2 = r.2 false ∨ p.2 = r.2 true)) ∧
+      ((q.1 = r.1 false ∨ q.1 = r.1 true) ∧ (q.2 = r.2 false ∨ q.2 = r.2 true)))
+    d none = a ∧ t none = b ∧
+    univ.val.map (d ∘ some) = (if x = 0 then 0 else x ::ₘ A) ∧
+    univ.val.map (t ∘ some) = (if y = 0 then 0 else y ::ₘ B) ∧
+    (if i.isSome then d i = x ∧ x ≠ 0 else x = 0) ∧
+    (if j.isSome then t j = y ∧ y ≠ 0 else y = 0) ∧
+    (none,none) ∈ C ∧ (i,j) ∈ C ∧
+    (∀ u v, (L.map fun r => ((if r.1 false = u then (1 : ℕ) else 0) + (if r.1 true = u then (1 : ℕ) else 0)) * ((if r.2 false = v then (1 : ℕ) else 0) + (if r.2 true = v then (1 : ℕ) else 0))).sum % 2 = 0) ∧
+    (∀ r ∈ L, ∀ b c, (r.1 b,r.2 c) ∈ C) ∧
+    (∀ p ∈ C, p ∈ S ∧ p ∈ R) ∧
+    (S.foldr (fun p (v : Bool × List ((Option (Fin n)) × (Option (Fin m)))) =>
+      (v.1 && (v.2.all (fun q => Prod.fst p != Prod.fst q) || v.2.any (fun q => Prod.fst p == Prod.fst q && adj p q)), p :: v.2))
+        (true,[])).1 = true ∧
+    (R.foldr (fun p (v : Bool × List ((Option (Fin n)) × (Option (Fin m)))) =>
+      (v.1 && (v.2.all (fun q => Prod.snd p != Prod.snd q) || v.2.any (fun q => Prod.snd p == Prod.snd q && adj p q)), p :: v.2))
+        (true,[])).1 = true ∧
+    (C.foldr (fun p (v : Bool × List ((Option (Fin n)) × (Option (Fin m)))) =>
+      (v.1 && (v.2.all (fun q => (fun _ => ()) p != (fun _ => ()) q) || v.2.any (fun q => (fun _ => ()) p == (fun _ => ()) q && adj p q)), p :: v.2))
+        (true,[])).1 = true) : T a b x y A B := by
+    let u := fun a : ℕ => if h : a < n then some (⟨a,h⟩ : Fin n) else none
+    let v := fun a : ℕ => if h : a < m then some (⟨a,h⟩ : Fin m) else none
+    let cell := fun a : ℕ => (u (a/10), v (a%10))
+    let L := edges.map fun a =>
+      ((fun k : Bool => u (if k then a/100%10 else a/1000)),
+       (fun k : Bool => v (if k then a%10 else a/10%10)))
+    let C := c.map cell
+    let S := s.map cell
+    let R := r.map cell
+    let i := u 0
+    let j := v 0
+    exact cert @wt @hw @W @hW T hT a b x y A B n m L i j C S R check
+
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sampleD : T 2 2 0 0 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 0 0
-    [((fun _ => none),(fun _ => none))]
-    none none
-    [(none,none)]
-    [(none,none)]
-    [(none,none)]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 0 0
+    [0] [0]
+    [0] [0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sampleA : T 1 2 1 0 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 0
-    [((fun k => if k then none else (some 0)),(fun _ => none))]
-    (some 0) none
-    [(none,none),((some 0),none)]
-    [(none,none),((some 0),none)]
-    [(none,none),((some 0),none)]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 0
+    [100] [10,0]
+    [10,0] [10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sampleB : T 2 4 2 0 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 0
-    [((fun k => if k then none else (some 0)),(fun _ => none)),((fun k => if k then none else (some 0)),(fun _ => none))]
-    (some 0) none
-    [(none,none),((some 0),none)]
-    [(none,none),((some 0),none)]
-    [(none,none),((some 0),none)]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 0
+    [100,100] [10,0]
+    [10,0] [10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sampleC : T 1 4 3 0 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 0
-    [((fun k => if k then none else (some 0)),(fun _ => none)),((fun _ => (some 0)),(fun _ => none))]
-    (some 0) none
-    [(none,none),((some 0),none)]
-    [(none,none),((some 0),none)]
-    [(none,none),((some 0),none)]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 0
+    [100,0] [10,0]
+    [10,0] [10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample0 : T 4 4 2 2 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 1
-    [((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun _ => none),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 0),none),(none,(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 1
+    [101,101,1111] [11,10,1,0]
+    [11,10,1,0] [11,1,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample1 : T 4 3 2 3 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 1
-    [((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun _ => none),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 0),none),(none,(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 1
+    [101,101,1101] [11,10,1,0]
+    [11,10,1,0] [11,1,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample2 : T 4 2 2 4 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 1
-    [((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun _ => none),(fun _ => (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 0),none),(none,(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 1
+    [101,101,1100] [11,10,1,0]
+    [11,10,1,0] [11,1,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample3 : T 4 1 2 5 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 1
-    [((fun k => if k then none else (some 0)),(fun _ => (some 0))),((fun k => if k then none else (some 0)),(fun _ => (some 0))),((fun _ => none),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 1
+    [100,100,1101] [11,10,0]
+    [11,10,0] [11,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample4 : T 3 4 3 2 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 1
-    [((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 0),none),(none,(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 1
+    [101,101,111] [11,10,1,0]
+    [11,10,1,0] [11,1,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample5 : T 3 2 3 4 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 1
-    [((fun k => if k then none else (some 0)),(fun _ => (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 0),none),(none,(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 1
+    [100,101,101] [11,10,1,0]
+    [11,10,1,0] [11,1,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample6 : T 3 1 3 5 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 1
-    [((fun _ => (some 0)),(fun _ => (some 0))),((fun k => if k then none else (some 0)),(fun _ => (some 0))),((fun _ => none),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 1
+    [0,100,1101] [11,10,0]
+    [11,10,0] [11,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample7 : T 2 4 4 2 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 1
-    [((fun _ => (some 0)),(fun _ => none)),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 0),none),(none,(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 1
+    [11,101,101] [11,10,1,0]
+    [11,10,1,0] [11,1,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample8 : T 2 3 4 3 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 1
-    [((fun _ => (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 0),none),(none,(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 1
+    [1,101,101] [11,10,1,0]
+    [11,10,1,0] [11,1,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample9 : T 1 4 5 2 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 1
-    [((fun _ => (some 0)),(fun k => if k then none else (some 0))),((fun _ => (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 0),none),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 1
+    [1,1,111] [11,1,0]
+    [11,1,0] [11,1,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample10 : T 1 3 5 3 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 1
-    [((fun _ => (some 0)),(fun _ => (some 0))),((fun _ => (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 0),none),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 1
+    [0,1,111] [11,1,0]
+    [11,1,0] [11,1,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample11 : T 3 3 5 5 (0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 1 1
-    [((fun _ => (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun _ => (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 0),none),(none,(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 1 1
+    [1,100,101,101] [11,10,1,0]
+    [11,10,1,0] [11,1,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample12 : T 1 7 5 5 (3 ::ₘ 3 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 3 1
-    [((fun _ => (some 0)),(fun _ => (some 0))),((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 1) else (some 0)),(fun _ => none)),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 2)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 2),none),((some 1),none),((some 0),none),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 3 1
+    [0,101,111,201,1201,2311] [31,21,20,11,10,1,0]
+    [31,21,20,11,10,1,0] [31,21,11,1,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample13 : T 2 4 2 6 (3 ::ₘ 3 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 3 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 1)),(fun _ => (some 0))),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 2)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 2),none),((some 1),none),((some 0),none),(none,(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 3 1
+    [101,201,1200,1301,2301] [31,30,21,20,11,10,1,0]
+    [31,30,21,20,11,10,1,0] [31,21,11,1,30,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample14 : T 2 3 2 7 (3 ::ₘ 3 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 3 1
-    [((fun k => if k then (some 1) else (some 0)),(fun _ => (some 0))),((fun k => if k then (some 2) else (some 0)),(fun _ => (some 0))),((fun k => if k then (some 2) else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 2)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),(some 0))]
-    [(none,none),((some 2),none),((some 1),none),(none,(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 3 1
+    [100,200,1201,1301,2301] [31,30,21,20,11,10,0]
+    [31,30,21,20,11,10,0] [31,21,11,30,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample15 : T 3 1 2 7 (3 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 2 1
-    [((fun k => if k then (some 1) else (some 0)),(fun _ => (some 0))),((fun k => if k then (some 1) else (some 0)),(fun _ => (some 0))),((fun k => if k then none else (some 1)),(fun _ => (some 0))),((fun _ => none),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 2 1
+    [100,100,1200,2201] [21,20,10,0]
+    [21,20,10,0] [21,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample16 : T 3 3 2 7 (5 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 2 1
-    [((fun k => if k then (some 1) else (some 0)),(fun _ => (some 0))),((fun k => if k then none else (some 0)),(fun _ => (some 0))),((fun _ => (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),(some 0))]
-    [(none,none),((some 1),none),(none,(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 2 1
+    [100,200,1101,1201,1201] [21,20,11,10,0]
+    [21,20,11,10,0] [21,11,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample17 : T 3 3 3 7 (4 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 2 1
-    [((fun _ => (some 0)),(fun _ => (some 0))),((fun k => if k then none else (some 0)),(fun _ => (some 0))),((fun _ => (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),((some 1),none),((some 1),(some 0)),(none,(some 0)),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),(some 0))]
-    [(none,none),((some 1),none),((some 1),(some 0)),(none,(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 2 1
+    [0,200,1101,1201,1201] [21,11,10,20,0]
+    [21,20,11,10,0] [21,11,10,20,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample18 : T 2 6 2 2 (4 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 2 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 1)),(fun _ => none)),((fun k => if k then none else (some 1)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 1),none),((some 0),none),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 2 1
+    [101,101,1211,1211] [21,11,10,1,0]
+    [21,11,10,1,0] [21,11,1,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample19 : T 2 5 2 3 (4 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 2 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun _ => (some 1)),(fun _ => none)),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 1),none),((some 0),none),(none,(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 2 1
+    [101,201,1111,1201] [21,20,11,10,1,0]
+    [21,20,11,10,1,0] [21,11,1,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample20 : T 2 4 2 4 (4 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 2 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 1),none),((some 0),none),(none,(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 2 1
+    [101,101,1201,1201] [21,20,11,10,1,0]
+    [21,20,11,10,1,0] [21,11,1,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample21 : T 2 3 2 5 (4 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 2 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun _ => (some 1)),(fun _ => (some 0))),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 1),none),((some 0),none),(none,(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 2 1
+    [101,201,1100,1201] [21,20,11,10,1,0]
+    [21,20,11,10,1,0] [21,11,1,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample22 : T 2 8 2 2 (3 ::ₘ 3 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 3 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 1)),(fun _ => none)),((fun k => if k then none else (some 2)),(fun _ => none)),((fun k => if k then none else (some 2)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),((some 2),none),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 2),none),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 2),none),((some 1),none),((some 0),none),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 3 1
+    [101,101,1211,2311,2311] [31,21,11,10,1,0]
+    [31,21,11,10,1,0] [31,21,11,1,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample23 : T 2 7 2 3 (3 ::ₘ 3 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 3 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 1)),(fun _ => none)),((fun k => if k then none else (some 2)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 2),none),((some 1),none),((some 0),none),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 3 1
+    [101,201,1201,1311,2311] [31,21,20,11,10,1,0]
+    [31,21,20,11,10,1,0] [31,21,11,1,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample24 : T 2 6 2 4 (3 ::ₘ 3 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 3 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 1)),(fun _ => none)),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 2)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 2),none),((some 1),none),((some 0),none),(none,(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 3 1
+    [101,201,1211,1301,2301] [31,30,21,20,11,10,1,0]
+    [31,30,21,20,11,10,1,0] [31,21,11,1,30,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample25 : T 3 3 2 5 (3 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 2 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 1)),(fun _ => (some 0))),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 1),none),((some 0),none),(none,(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 2 1
+    [101,201,1200,1201] [21,20,11,10,1,0]
+    [21,20,11,10,1,0] [21,11,1,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample26 : T 2 6 3 2 (3 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 2 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun _ => none)),((fun k => if k then none else (some 1)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 1),none),((some 0),none),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 2 1
+    [101,101,211,1211] [21,11,10,1,0]
+    [21,11,10,1,0] [21,11,1,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample27 : T 2 3 3 5 (3 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 2 1
-    [((fun k => if k then (some 1) else (some 0)),(fun _ => (some 0))),((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 1),none),((some 0),none),(none,(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 2 1
+    [100,101,201,1201] [21,20,11,10,1,0]
+    [21,20,11,10,1,0] [21,11,1,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample28 : T 2 11 2 5 (3 ::ₘ 3 ::ₘ 3 ::ₘ 3 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 5 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 1)),(fun _ => none)),((fun k => if k then (some 3) else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then (some 4) else (some 2)),(fun k => if k then none else (some 0))),((fun k => if k then (some 4) else (some 3)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 3)),(fun _ => none)),((fun k => if k then none else (some 4)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),((some 4),none),((some 4),(some 0)),((some 3),none),((some 3),(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 4),none),((some 4),(some 0)),((some 3),none),((some 3),(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 4),none),((some 3),none),((some 2),none),((some 1),none),((some 0),none),((some 4),(some 0)),((some 3),(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 5 1
+    [101,201,1211,1301,2401,3401,3511,4511] [51,41,40,31,30,21,20,11,10,1,0]
+    [51,41,40,31,30,21,20,11,10,1,0] [51,41,31,21,11,1,40,30,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample29 : T 2 10 3 4 (3 ::ₘ 3 ::ₘ 3 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 4 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 1) else (some 0)),(fun _ => none)),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 3) else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then (some 3) else (some 2)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 2)),(fun _ => none)),((fun k => if k then none else (some 3)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),((some 3),none),((some 3),(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 3),none),((some 3),(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 3),none),((some 2),none),((some 1),none),((some 0),none),((some 3),(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 4 1
+    [101,111,201,1301,2301,2411,3411] [41,31,30,21,20,11,10,1,0]
+    [41,31,30,21,20,11,10,1,0] [41,31,21,11,1,30,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample30 : T 2 9 2 5 (3 ::ₘ 3 ::ₘ 3 ::ₘ 1 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 5 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then (some 3) else (some 1)),(fun _ => none)),((fun k => if k then (some 4) else (some 2)),(fun _ => (some 0))),((fun k => if k then none else (some 3)),(fun _ => none)),((fun k => if k then none else (some 3)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),((some 4),(some 0)),((some 3),none),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 4),(some 0)),((some 3),none),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 3),none),((some 2),none),((some 1),none),((some 0),none),((some 4),(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 5 1
+    [101,201,1201,1311,2400,3511,3511] [51,40,31,21,20,11,10,1,0]
+    [51,40,31,21,20,11,10,1,0] [51,31,21,11,1,40,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample31 : T 2 7 2 5 (3 ::ₘ 3 ::ₘ 2 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 4 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 1)),(fun _ => none)),((fun k => if k then (some 3) else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 2)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 3)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 3),none),((some 3),(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 3),none),((some 3),(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 3),none),((some 2),none),((some 1),none),((some 0),none),(none,(some 0)),((some 3),(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 4 1
+    [101,201,1211,1301,2401,3401] [41,40,31,30,21,20,11,10,1,0]
+    [41,40,31,30,21,20,11,10,1,0] [41,31,21,11,1,40,30,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample32 : T 2 8 3 4 (3 ::ₘ 3 ::ₘ 1 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 4 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 0)),(fun _ => none)),((fun k => if k then (some 3) else (some 1)),(fun _ => (some 0))),((fun k => if k then none else (some 2)),(fun _ => none)),((fun k => if k then none else (some 2)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),((some 3),(some 0)),((some 2),none),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 3),(some 0)),((some 2),none),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 2),none),((some 1),none),((some 0),none),((some 3),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 4 1
+    [101,101,211,1300,2411,2411] [41,30,21,11,10,1,0]
+    [41,30,21,11,10,1,0] [41,21,11,1,30,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample33 : T 2 6 3 4 (3 ::ₘ 2 ::ₘ 0) (0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 3 1
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 1) else (some 0)),(fun _ => none)),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 2)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 2),none),((some 1),none),((some 0),none),(none,(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 3 1
+    [101,111,201,1301,2301] [31,30,21,20,11,10,1,0]
+    [31,30,21,20,11,10,1,0] [31,21,11,1,30,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample34 : T 2 10 2 5 (3 ::ₘ 3 ::ₘ 3 ::ₘ 3 ::ₘ 0) (1 ::ₘ 0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 5 2
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 1)),(fun _ => none)),((fun k => if k then (some 3) else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 2)),(fun k => if k then none else (some 0))),((fun k => if k then (some 4) else (some 3)),(fun _ => none)),((fun k => if k then none else (some 3)),(fun k => if k then none else (some 0))),((fun _ => (some 4)),(fun k => if k then (some 1) else none))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 4),(some 1)),((some 4),none),((some 3),none),((some 3),(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 4),(some 1)),((some 4),none),((some 3),none),((some 3),(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [((some 4),(some 1)),(none,none),((some 4),none),((some 3),none),((some 2),none),((some 1),none),((some 0),none),(none,(some 0)),((some 3),(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 5 2
+    [102,202,1222,1302,2502,3422,3502,4421] [52,50,41,42,32,30,22,20,12,10,2,0]
+    [52,50,41,42,32,30,22,20,12,10,2,0] [41,52,42,32,22,12,2,50,30,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample35 : T 2 9 2 5 (3 ::ₘ 3 ::ₘ 3 ::ₘ 3 ::ₘ 0) (2 ::ₘ 0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 5 2
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 3) else (some 1)),(fun k => if k then (some 1) else (some 0))),((fun k => if k then (some 3) else (some 1)),(fun k => if k then (some 1) else none)),((fun k => if k then (some 4) else (some 2)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 2)),(fun _ => none)),((fun k => if k then (some 4) else (some 3)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 4)),(fun _ => none))]
-    (some 0) (some 0)
-    [(none,none),((some 4),none),((some 4),(some 0)),((some 3),(some 1)),((some 3),none),((some 3),(some 0)),((some 2),none),((some 2),(some 0)),((some 1),(some 1)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,none),((some 4),none),((some 4),(some 0)),((some 3),(some 1)),((some 3),none),((some 3),(some 0)),((some 2),none),((some 2),(some 0)),((some 1),(some 1)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [((some 3),(some 1)),((some 1),(some 1)),(none,none),((some 4),none),((some 3),none),((some 2),none),((some 1),none),((some 0),none),((some 4),(some 0)),((some 3),(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 5 2
+    [102,202,1301,1321,2402,2522,3402,4522] [52,42,40,31,32,30,22,20,11,12,10,2,0]
+    [52,42,40,31,32,30,22,20,11,12,10,2,0] [31,11,52,42,32,22,12,2,40,30,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample36 : T 2 8 2 5 (3 ::ₘ 3 ::ₘ 3 ::ₘ 3 ::ₘ 0) (3 ::ₘ 0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 5 2
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 1)),(fun _ => none)),((fun k => if k then (some 3) else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then (some 4) else (some 2)),(fun k => if k then none else (some 0))),((fun k => if k then (some 4) else (some 3)),(fun k => if k then (some 1) else (some 0))),((fun k => if k then none else (some 3)),(fun k => if k then (some 1) else none)),((fun k => if k then none else (some 4)),(fun k => if k then (some 1) else none))]
-    (some 0) (some 0)
-    [(none,(some 1)),(none,none),((some 4),(some 1)),((some 4),none),((some 4),(some 0)),((some 3),(some 1)),((some 3),none),((some 3),(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,(some 1)),(none,none),((some 4),(some 1)),((some 4),none),((some 4),(some 0)),((some 3),(some 1)),((some 3),none),((some 3),(some 0)),((some 2),none),((some 2),(some 0)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,(some 1)),((some 4),(some 1)),((some 3),(some 1)),(none,none),((some 4),none),((some 3),none),((some 2),none),((some 1),none),((some 0),none),((some 4),(some 0)),((some 3),(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 5 2
+    [102,202,1222,1302,2402,3401,3521,4521] [51,52,41,42,40,31,32,30,22,20,12,10,2,0]
+    [51,52,41,42,40,31,32,30,22,20,12,10,2,0] [51,41,31,52,42,32,22,12,2,40,30,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample37 : T 2 7 2 5 (3 ::ₘ 3 ::ₘ 3 ::ₘ 3 ::ₘ 0) (4 ::ₘ 0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 5 2
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then (some 1) else (some 0))),((fun k => if k then (some 2) else (some 0)),(fun k => if k then (some 1) else (some 0))),((fun k => if k then (some 3) else (some 1)),(fun k => if k then (some 1) else none)),((fun k => if k then (some 4) else (some 1)),(fun k => if k then none else (some 0))),((fun k => if k then (some 3) else (some 2)),(fun k => if k then (some 1) else none)),((fun k => if k then none else (some 2)),(fun k => if k then none else (some 0))),((fun k => if k then (some 4) else (some 3)),(fun _ => none)),((fun k => if k then none else (some 4)),(fun k => if k then none else (some 0)))]
-    (some 0) (some 0)
-    [(none,none),(none,(some 0)),((some 4),none),((some 4),(some 0)),((some 3),(some 1)),((some 3),none),((some 2),(some 1)),((some 2),none),((some 2),(some 0)),((some 1),(some 1)),((some 1),none),((some 1),(some 0)),((some 0),(some 1)),((some 0),(some 0))]
-    [(none,none),(none,(some 0)),((some 4),none),((some 4),(some 0)),((some 3),(some 1)),((some 3),none),((some 2),(some 1)),((some 2),none),((some 2),(some 0)),((some 1),(some 1)),((some 1),none),((some 1),(some 0)),((some 0),(some 1)),((some 0),(some 0))]
-    [((some 3),(some 1)),((some 2),(some 1)),((some 1),(some 1)),((some 0),(some 1)),(none,none),((some 4),none),((some 2),none),((some 3),none),((some 1),none),(none,(some 0)),((some 4),(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 5 2
+    [101,201,1321,1402,2321,2502,3422,4502] [52,50,42,40,31,32,21,22,20,11,12,10,1,0]
+    [52,50,42,40,31,32,21,22,20,11,12,10,1,0] [31,21,11,1,52,42,22,32,12,50,40,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 include hw hW hT in
 set_option maxHeartbeats 1600000 in
 theorem sample38 : T 2 6 2 5 (3 ::ₘ 3 ::ₘ 3 ::ₘ 3 ::ₘ 0) (5 ::ₘ 0) := by
-  exact cert @wt @hw @W @hW T @hT _ _ _ _ _ _ 5 2
-    [((fun k => if k then (some 1) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 2) else (some 0)),(fun k => if k then none else (some 0))),((fun k => if k then (some 3) else (some 1)),(fun k => if k then (some 1) else none)),((fun k => if k then (some 4) else (some 1)),(fun k => if k then (some 1) else (some 0))),((fun k => if k then (some 3) else (some 2)),(fun k => if k then (some 1) else (some 0))),((fun k => if k then none else (some 2)),(fun k => if k then (some 1) else none)),((fun k => if k then (some 4) else (some 3)),(fun k => if k then none else (some 0))),((fun k => if k then none else (some 4)),(fun k => if k then (some 1) else none))]
-    (some 0) (some 0)
-    [(none,(some 1)),(none,none),((some 4),(some 1)),((some 4),none),((some 4),(some 0)),((some 3),(some 1)),((some 3),none),((some 3),(some 0)),((some 2),(some 1)),((some 2),none),((some 2),(some 0)),((some 1),(some 1)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,(some 1)),(none,none),((some 4),(some 1)),((some 4),none),((some 4),(some 0)),((some 3),(some 1)),((some 3),none),((some 3),(some 0)),((some 2),(some 1)),((some 2),none),((some 2),(some 0)),((some 1),(some 1)),((some 1),none),((some 1),(some 0)),((some 0),none),((some 0),(some 0))]
-    [(none,(some 1)),((some 4),(some 1)),((some 2),(some 1)),((some 3),(some 1)),((some 1),(some 1)),(none,none),((some 4),none),((some 3),none),((some 2),none),((some 1),none),((some 0),none),((some 4),(some 0)),((some 3),(some 0)),((some 2),(some 0)),((some 1),(some 0)),((some 0),(some 0))]
-    (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
+  exact readTile @wt @hw @W @hW T hT _ _ _ _ _ _ 5 2
+    [102,202,1321,1401,2301,2521,3402,4521] [51,52,41,42,40,31,32,30,21,22,20,11,12,10,2,0]
+    [51,52,41,42,40,31,32,30,21,22,20,11,12,10,2,0] [51,41,21,31,11,52,42,32,22,12,2,40,30,20,10,0] (by dsimp only; refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;> decide +kernel)
 
 
 section
