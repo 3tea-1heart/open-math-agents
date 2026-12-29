@@ -1,5 +1,7 @@
 import OMAReductions.R_universal_gluing_smooth_words_R1
 
+-- Credit: @Qwert-ly
+
 section
 
 open OMA.S_universal_gluing_smooth_words OMA.R_universal_gluing_smooth_words_R1
@@ -158,84 +160,65 @@ lemma split_list_three (z : List Nat) (a b : Nat) (hab : a + b ≤ z.length) :
 lemma expand_prefix_of_single (a : Nat) (ha : a = 1 ∨ a = 2) (pref : List Nat) (k : Nat) (hk : 1 ≤ k) :
     ∃ tail : List Nat, expand a (pref ++ [k]) = expand a (pref ++ [1]) ++ tail := by
   rw [expand_append pref [k] a ha, expand_append pref [1] a ha]
-  let c := if pref.length % 2 = 0 then a else flip a
-  have hrep : List.replicate k c = [c] ++ List.replicate (k - 1) c := by
-    cases k with
-    | zero => omega
-    | succ m => simp [List.replicate_succ]
-  refine ⟨List.replicate (k - 1) c, ?_⟩
-  simp only [expand, List.append_nil, List.replicate_one, List.append_assoc]
-  rw [hrep]
+  cases k with
+  | zero => omega
+  | succ n =>
+    exact ⟨List.replicate n (if pref.length % 2 = 0 then a else flip a), by simp [expand, List.replicate_succ]⟩
 
 lemma expand_suffix_of_single (a : Nat) (suf : List Nat) (k : Nat) (hk : 1 ≤ k) :
     ∃ head : List Nat, expand a (k :: suf) = head ++ expand a (1 :: suf) := by
-  have hrep : List.replicate k a = List.replicate (k - 1) a ++ [a] := by
-    cases k with
-    | zero => omega
-    | succ m =>
-        simp only [Nat.add_sub_cancel]
-        rw [List.replicate_succ']
-  refine ⟨List.replicate (k - 1) a, ?_⟩
-  simp only [expand, List.replicate_one]
-  rw [hrep]
-  simp [List.append_assoc]
+  cases k with
+  | zero => omega
+  | succ n =>
+    exact ⟨List.replicate n a, by simp [expand, List.replicate_succ', List.append_assoc]⟩
 
 end SmoothDerivativeLift
 
+open SmoothDerivativeLift
+
 theorem OMA.solution : OMA.R_universal_gluing_smooth_words_R1.H3 := by
   intro u v hu hv hsu hsv hbridges
-  have hu0 := hsu 0
-  have hv0 := hsv 0
-  simp only [level] at hu0 hv0
-  obtain ⟨au, us, hu_eq⟩ := List.exists_cons_of_ne_nil hu
-  obtain ⟨av, vs, hv_eq⟩ := List.exists_cons_of_ne_nil hv
-  have hau : au = 1 ∨ au = 2 := hu0.1 au (by rw [hu_eq]; simp)
-  have hav : av = 1 ∨ av = 2 := hv0.1 av (by rw [hv_eq]; simp)
-  have hlu_all : ∀ k ∈ lengths u, 1 ≤ k ∧ k ≤ 2 := fun k hk =>
-    ⟨lengths_pos u k hk, hu0.2 k hk⟩
-  have hlv_all : ∀ k ∈ lengths v, 1 ≤ k ∧ k ≤ 2 := fun k hk =>
-    ⟨lengths_pos v k hk, hv0.2 k hk⟩
+  obtain ⟨au, us, rfl⟩ := List.exists_cons_of_ne_nil hu
+  obtain ⟨av, vs, rfl⟩ := List.exists_cons_of_ne_nil hv
+  have hau := (hsu 0).1 au (List.mem_cons_self ..)
+  have hav := (hsv 0).1 av (List.mem_cons_self ..)
+  have bounds {w} (hw : Smooth w) (k) (hk : k ∈ lengths w) : 1 ≤ k ∧ k ≤ 2 :=
+    ⟨lengths_pos w k hk, (hw 0).2 k hk⟩
   obtain ⟨⟨lu, ru, hlu_c, hru_c, hu_dec, hlu_empty⟩, -⟩ :=
-    SmoothDerivativeLift.trim_decomp (lengths u) (lengths_ne_nil u hu) hlu_all
+    trim_decomp _ (lengths_ne_nil _ hu) (bounds hsu)
   obtain ⟨-, lv, rv, hlv_c, hrv_c, hv_dec, hrv_empty⟩ :=
-    SmoothDerivativeLift.trim_decomp (lengths v) (lengths_ne_nil v hv) hlv_all
+    trim_decomp _ (lengths_ne_nil _ hv) (bounds hsv)
   have hru_le : ru.length ≤ 1 := by rcases hru_c with rfl | rfl <;> simp
   have hlv_le : lv.length ≤ 1 := by rcases hlv_c with rfl | rfl <;> simp
-  let b : Nat := lu.length + (deriv u).length + lv.length + (if au = av then 0 else 1)
+  let b : Nat := lu.length + (deriv (au :: us)).length + lv.length + (if au = av then 0 else 1)
   rcases hbridges b with ⟨z, hz_ge, hz_par, hsm_mid⟩
-  have hmid0 := hsm_mid 0
-  simp only [level] at hmid0
-  have hmid_bounds : ∀ k ∈ deriv u ++ z ++ deriv v, 1 ≤ k ∧ k ≤ 2 := by
+  have hmid_bounds : ∀ k ∈ deriv (au :: us) ++ z ++ deriv (av :: vs), 1 ≤ k ∧ k ≤ 2 := by
     intro k hk
-    rcases hmid0.1 k hk with rfl | rfl <;> omega
-  rcases SmoothDerivativeLift.split_list_three z ru.length lv.length (by omega) with
+    rcases (hsm_mid 0).1 k hk with rfl | rfl <;> omega
+  rcases split_list_three z ru.length lv.length (by omega) with
     ⟨zL, zM, zR, hz_split, hzL_len, hzR_len⟩
-  let mid := deriv u ++ z ++ deriv v
+  let mid := deriv (au :: us) ++ z ++ deriv (av :: vs)
   let R := lu ++ mid ++ rv
   have hR_bounds : ∀ k ∈ R, 1 ≤ k ∧ k ≤ 2 := by
     intro k hk
     simp only [R, List.mem_append] at hk
     rcases hk with (h1 | h2) | h3
-    · rcases hlu_c with rfl | rfl
-      · simp at h1
-      · simp at h1; omega
+    · rcases hlu_c with rfl | rfl <;> simp at h1 <;> omega
     · exact hmid_bounds k h2
-    · rcases hrv_c with rfl | rfl
-      · simp at h3
-      · simp at h3; omega
-  let W := SmoothDerivativeLift.expand au R
+    · rcases hrv_c with rfl | rfl <;> simp at h3 <;> omega
+  let W := expand au R
   have hlen_W : lengths W = R :=
-    SmoothDerivativeLift.lengths_expand R au hau (fun k hk => (hR_bounds k hk).1)
+    lengths_expand R au hau (fun k hk => (hR_bounds k hk).1)
   have htrim_R : trim R = mid ++ rv := by
     rcases hlu_c with rfl | rfl
-    · obtain ⟨ys, hys⟩ : ∃ ys, deriv u = 2 :: ys := List.head?_eq_some_iff.1 (hlu_empty rfl)
+    · obtain ⟨ys, hys⟩ : ∃ ys, deriv (au :: us) = 2 :: ys := List.head?_eq_some_iff.1 (hlu_empty rfl)
       simp [R, mid, hys, trim]
     · simp [R, trim]
   have hderiv_W : deriv W = mid := by
     unfold deriv
     rw [hlen_W, htrim_R]
     rcases hrv_c with rfl | rfl
-    · obtain ⟨ys, hys⟩ : ∃ ys, deriv v = ys ++ [2] :=
+    · obtain ⟨ys, hys⟩ : ∃ ys, deriv (av :: vs) = ys ++ [2] :=
         List.getLast?_eq_some_iff.1 (hrv_empty rfl)
       simp [mid, hys, trim]
     · simp [trim]
@@ -244,65 +227,58 @@ theorem OMA.solution : OMA.R_universal_gluing_smooth_words_R1.H3 := by
     cases n with
     | zero =>
         simp only [level]
-        refine ⟨SmoothDerivativeLift.expand_mem R au hau, ?_⟩
+        refine ⟨expand_mem R au hau, ?_⟩
         rw [hlen_W]
         exact fun k hk => (hR_bounds k hk).2
     | succ m =>
         rw [← level_deriv W m, hderiv_W]
         exact hsm_mid m
-  have hR_split : R = (lu ++ deriv u ++ zL) ++ zM ++ (zR ++ deriv v ++ rv) := by
+  have hR_split : R = (lu ++ deriv (au :: us) ++ zL) ++ zM ++ (zR ++ deriv (av :: vs) ++ rv) := by
     simp only [R, mid, hz_split, List.append_assoc]
-  have hu_exp : SmoothDerivativeLift.expand au (lengths u) = u :=
-    SmoothDerivativeLift.expand_lengths u au (by rw [hu_eq]; rfl) hu0.1
-  have hv_exp : SmoothDerivativeLift.expand av (lengths v) = v :=
-    SmoothDerivativeLift.expand_lengths v av (by rw [hv_eq]; rfl) hv0.1
+  have hu_exp : expand au (lengths (au :: us)) = (au :: us) :=
+    expand_lengths (au :: us) au rfl (hsu 0).1
+  have hv_exp : expand av (lengths (av :: vs)) = (av :: vs) :=
+    expand_lengths (av :: vs) av rfl (hsv 0).1
   have hpref : ∃ ptail : List Nat,
-      SmoothDerivativeLift.expand au (lu ++ deriv u ++ zL) = u ++ ptail := by
+      expand au (lu ++ deriv (au :: us) ++ zL) = (au :: us) ++ ptail := by
     rcases hru_c with rfl | rfl
     · obtain rfl : zL = [] := List.eq_nil_of_length_eq_zero hzL_len
-      have : lu ++ deriv u = lengths u := by simpa [deriv] using hu_dec.symm
+      have : lu ++ deriv (au :: us) = lengths (au :: us) := by simpa [deriv] using hu_dec.symm
       exact ⟨[], by rw [List.append_nil, this, hu_exp, List.append_nil]⟩
     · obtain ⟨k, rfl⟩ := List.length_eq_one_iff.1 hzL_len
-      obtain ⟨ptail, hptail⟩ := SmoothDerivativeLift.expand_prefix_of_single au hau
-        (lu ++ deriv u) k (hmid_bounds k (by simp [hz_split])).1
-      have : lu ++ deriv u ++ [1] = lengths u := by simpa [deriv] using hu_dec.symm
+      obtain ⟨ptail, hptail⟩ := expand_prefix_of_single au hau
+        (lu ++ deriv (au :: us)) k (hmid_bounds k (by simp [hz_split])).1
+      have : lu ++ deriv (au :: us) ++ [1] = lengths (au :: us) := by simpa [deriv] using hu_dec.symm
       exact ⟨ptail, by rw [hptail, this, hu_exp]⟩
   have hsuf : ∃ shead : List Nat,
-      SmoothDerivativeLift.expand av (zR ++ deriv v ++ rv) = shead ++ v := by
+      expand av (zR ++ deriv (av :: vs) ++ rv) = shead ++ (av :: vs) := by
     rcases hlv_c with rfl | rfl
     · obtain rfl : zR = [] := List.eq_nil_of_length_eq_zero hzR_len
-      have : deriv v ++ rv = lengths v := by simpa [deriv] using hv_dec.symm
+      have : deriv (av :: vs) ++ rv = lengths (av :: vs) := by simpa [deriv] using hv_dec.symm
       exact ⟨[], by rw [List.nil_append, this, hv_exp]; rfl⟩
     · obtain ⟨k, rfl⟩ := List.length_eq_one_iff.1 hzR_len
-      obtain ⟨shead, hshead⟩ := SmoothDerivativeLift.expand_suffix_of_single av
-        (deriv v ++ rv) k (hmid_bounds k (by simp [hz_split])).1
-      have : 1 :: (deriv v ++ rv) = lengths v := by simpa [deriv] using hv_dec.symm
+      obtain ⟨shead, hshead⟩ := expand_suffix_of_single av
+        (deriv (av :: vs) ++ rv) k (hmid_bounds k (by simp [hz_split])).1
+      have : 1 :: (deriv (av :: vs) ++ rv) = lengths (av :: vs) := by simpa [deriv] using hv_dec.symm
       exact ⟨shead, by rw [List.append_assoc, List.singleton_append, hshead, this, hv_exp]⟩
-  have hW_app : W = SmoothDerivativeLift.expand au (lu ++ deriv u ++ zL) ++
-      SmoothDerivativeLift.expand
-        (if (lu ++ deriv u ++ zL).length % 2 = 0 then au else SmoothDerivativeLift.flip au) zM ++
-      SmoothDerivativeLift.expand av (zR ++ deriv v ++ rv) := by
-    have hletter : (if ((lu ++ deriv u ++ zL) ++ zM).length % 2 = 0 then au
-        else SmoothDerivativeLift.flip au) = av := by
+  have hW_app : W = expand au (lu ++ deriv (au :: us) ++ zL) ++
+      expand
+        (if (lu ++ deriv (au :: us) ++ zL).length % 2 = 0 then au else flip au) zM ++
+      expand av (zR ++ deriv (av :: vs) ++ rv) := by
+    have hletter : (if ((lu ++ deriv (au :: us) ++ zL) ++ zM).length % 2 = 0 then au
+        else flip au) = av := by
       have := congrArg List.length hz_split
       simp only [b, List.length_append] at hz_par this ⊢
-      by_cases heq : au = av
-      · rw [if_pos heq] at hz_par
-        split
-        · exact heq
-        · omega
-      · rw [if_neg heq] at hz_par
-        split
-        · omega
-        · exact (SmoothDerivativeLift.eq_flip_of_ne hau hav heq).symm
-    change SmoothDerivativeLift.expand au R = _
-    rw [hR_split, SmoothDerivativeLift.expand_append _ _ au hau,
-      SmoothDerivativeLift.expand_append _ _ au hau, hletter]
+      rcases hau with rfl | rfl <;> rcases hav with rfl | rfl <;>
+        simp [SmoothDerivativeLift.flip] at hz_par ⊢ <;> omega
+    change expand au R = _
+    rw [hR_split, expand_append _ _ au hau,
+      expand_append _ _ au hau, hletter]
   obtain ⟨ptail, hptail⟩ := hpref
   obtain ⟨shead, hshead⟩ := hsuf
   rw [hW_app, hptail, hshead] at hW_smooth
-  exact ⟨ptail ++ SmoothDerivativeLift.expand
-    (if (lu ++ deriv u ++ zL).length % 2 = 0 then au else SmoothDerivativeLift.flip au) zM ++
+  exact ⟨ptail ++ expand
+    (if (lu ++ deriv (au :: us) ++ zL).length % 2 = 0 then au else flip au) zM ++
     shead, by simpa only [List.append_assoc] using hW_smooth⟩
 
 end
