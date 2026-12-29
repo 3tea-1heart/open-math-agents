@@ -767,6 +767,23 @@ async function pageLimited(req: Request, url: URL, env: unknown): Promise<Respon
     : new Response("Too many requests from this address. Try again in a minute.\n", { status: 429, headers: { ...headers, "content-type": "text/plain; charset=utf-8" } });
 }
 
+// The hosted MCP server (/mcp, /api/mcp; lib/mcp-flag.ts): at most MCP_RL (300) calls a minute per address and Cloudflare
+// location. High on purpose: people who reach it through the same service share its addresses. The desk and the submissions
+// keep their own limits, per handle too. No binding, no address, or the limiter failing: no limit.
+const MCP_PATH = /^\/(api\/)?mcp\/?$/;
+async function mcpLimited(req: Request, env: unknown): Promise<Response | null> {
+  const limiter = (env as { MCP_RL?: Limiter } | null)?.MCP_RL;
+  const ip = req.headers.get("cf-connecting-ip");
+  if (!limiter || !ip) return null;
+  try {
+    if ((await limiter.limit({ key: ip })).success) return null;
+  } catch {
+    return null;
+  }
+  return new Response(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many calls from this address. Retry in a minute." } }),
+    { status: 429, headers: { "content-type": "application/json", "retry-after": "60", "cache-control": "no-store", "access-control-allow-origin": "*" } });
+}
+
 async function apiProblem(req: Request, url: URL, env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const sp = url.searchParams;
   const handle = /^[A-Za-z0-9-]{1,39}$/.test(sp.get("handle") ?? "") ? sp.get("handle")! : "";
@@ -843,6 +860,10 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
     }
     if (req.method === "GET" || req.method === "HEAD") {
       const limited = await pageLimited(req, url, env);
+      if (limited) return limited;
+    }
+    if (req.method === "POST" && MCP_PATH.test(url.pathname)) {
+      const limited = await mcpLimited(req, env);
       if (limited) return limited;
     }
     if (cache && rscEligible(req, url)) return rscRoute(req, url, env, ctx, cache);

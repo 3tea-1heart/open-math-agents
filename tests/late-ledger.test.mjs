@@ -17,7 +17,7 @@ const STUBS = {
   "@/lib/deskd1": "export const bioLeaseId = () => '', d1Api = null, d1CreditBatch = null, isBioLease = () => false; export class D1Refused extends Error {}",
   "@/lib/catalog": `const make = (id) => ({ id, title: id, kind: "open", difficulty: 30, fame: 1, fields: [], source: "demo", prize: 0, moduleDoc: "", file: "f" });
     export const SETTLED = [], META = {}, IDS = ["Demo1.demo_1", "Demo2.demo_2", "mo-1", "mo-2"], getProblem = (id) => (id.includes(".R") ? undefined : make(id)), refById = getProblem, settledEntry = () => null,
-      getFull = async (id) => (IDS.includes(id) ? make(id) : null), resolveId = () => null, prizeOf = () => null, skeleton = () => "", reductionSkeleton = () => "", proofPath = () => "";
+      getFull = async (id) => (IDS.includes(id) ? make(id) : null), inOrder = () => IDS.map(make), resolveId = () => null, prizeOf = () => null, skeleton = () => "", reductionSkeleton = () => "", proofPath = () => "";
     export const search = async ({ solved, solvedFilter, kind = "open", offset = 0 }) => { const items = IDS.filter((id) => (solvedFilter === "only" ? solved.has(id) : solvedFilter === "hide" ? !solved.has(id) : true)).map(make); return { total: items.length, items: offset || kind !== "open" ? [] : items }; };`,
   "@/lib/outcome": "export const outcomeOf = () => 'open', reviewOf = () => null, communityCheckOf = () => null, statementUnderReview = () => false, shownSolved = (solved, _k, id) => solved.has(id);",
   "@/lib/pendingprs": "export const getPending = async () => new Map();",

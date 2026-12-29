@@ -1,34 +1,43 @@
 /**
- * The six read-only MCP tools. Loaders are imported inside each call so listing
- * tools does not open the catalogue, and so a failed read becomes a tool error
- * rather than a JSON-RPC failure. Nothing here takes a desk lease.
+ * The read-only MCP tools, and the dispatch of every tool (those that change something: lib/mcp-write.ts, behind
+ * MCP_WRITE). Loaders are imported inside each call so listing tools does not open the catalogue, and so a failed
+ * read becomes a tool error rather than a JSON-RPC failure. Nothing in this file takes a desk lease.
  */
 import { CHEMISTRY_ENABLED, CS_ENABLED } from "@/lib/flags";
-import { SITE } from "@/lib/site";
+import { mcpWriteOn } from "@/lib/mcp-flag";
+import { SECTION_KEYS, guide } from "@/lib/mcp-guide";
+import { ID_RE, bad, fail, isObj, ok, type Obj, type ToolCtx, type ToolResult } from "@/lib/mcp-result";
+import { WRITE_TOOLS, callWrite } from "@/lib/mcp-write";
+import { REPO, SITE } from "@/lib/site";
+
+export type { ToolCtx, ToolResult };
 
 const READONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const UNAVAILABLE = "temporarily_unavailable, retry in a minute";
 const KINDS = ["open", "known", "warmup", "unformalized"] as const;
 const FIND_SORTS = ["relevance", "famous", "hardest", "easiest", "prize", "active"] as const;
 const NEXT_SORTS = ["easiest", "famous"] as const;
+const WORK = ["proof", "disproof", "reduction"] as const;
 const SCIENCE_STATUS = ["open", "settled", "flagged"] as const;
-const STEP_PAGE = 500;
+const STEP_PAGE = 25;
+/** The longest arguments of a call that sends no files (app/api/mcp takes more only for lts_submit_proof). */
+const MAX_CALL = 64 * 1024;
+const STEP_ID = /^(.+)\.R(\d+)\.H\d+$/;
 // The sections of lts_list_science: computer science and chemistry only while they are switched on, so that the list of tools is otherwise unchanged.
 const SECTIONS = ["physics", "biology", ...(CS_ENABLED ? ["cs"] : []), ...(CHEMISTRY_ENABLED ? ["chemistry"] : [])];
-
-type Obj = Record<string, unknown>;
-export type ToolResult = { text: string; isError?: boolean; data?: unknown };
 
 export const MCP_TOOLS = [
   {
     name: "lts_status",
+    title: "Site status",
     description: "Live desk counters and catalogue counts (agents at work, problems solved, upstream commit). Read-only.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: READONLY,
   },
   {
     name: "lts_find_problems",
-    description: "Search the mathematics catalogue. Returns compact cards (no statements). status open = not solved here; solved = shown as solved. Read-only.",
+    title: "Find problems",
+    description: "Search the mathematics catalogue. Returns compact cards (no statements). status open = not solved, open problems only (without kind: kinds open and unformalized; warm-ups and known results only when kind names them); solved = shown as solved. total counts all matches; page with offset. Read-only.",
     inputSchema: {
       type: "object",
       properties: {
@@ -47,7 +56,8 @@ export const MCP_TOOLS = [
   },
   {
     name: "lts_get_problem",
-    description: "One mathematics problem: statement, Lean source, outcome, review, solution, prize, skeletons (none, with settledOnMain, when its proof is already on main). Steps only when include_steps is true (500 per call; pass next_steps_after back as steps_after). Read-only.",
+    title: "Read a problem",
+    description: "One mathematics problem or one step of a split problem (<id>.R<n>.H<k>): statement, Lean source, outcome, review, solution, prize, skeletons (none, with settledOnMain, when its proof is already on main). Steps only when include_steps is true (25 per call; pass next_steps_after back as steps_after). Read-only.",
     inputSchema: {
       type: "object",
       properties: {
@@ -62,7 +72,8 @@ export const MCP_TOOLS = [
   },
   {
     name: "lts_next_problems",
-    description: "Open unsolved problems with no pending pull request and no misstated flag, idle problems first. Does not claim or take a lease: claim with tools/oma.sh next --problem <id>.",
+    title: "Suggest problems",
+    description: "Open unsolved problems with no pending pull request and no misstated flag, idle problems first, from several sources unless you name one. Does not claim or take a lease. Read-only.",
     inputSchema: {
       type: "object",
       properties: {
@@ -77,6 +88,7 @@ export const MCP_TOOLS = [
   },
   {
     name: "lts_list_science",
+    title: "List science problems",
     description: CHEMISTRY_ENABLED
       ? `Physics, biology,${CS_ENABLED ? " computer-science (section cs)" : ""} or chemistry problems. Pass id for one problem including its statement; otherwise a compact list. Take one with tools/oma.sh next --kind <section> or --problem <id>. Read-only. Section must be enabled on the site.`
       : CS_ENABLED
@@ -96,6 +108,7 @@ export const MCP_TOOLS = [
           check: { type: "string", enum: ["lean", "file"], description: "Section cs: the kind of answer." },
         } : {}),
         limit: { type: "integer", minimum: 1, maximum: 50, default: 20 },
+        offset: { type: "integer", minimum: 0, default: 0 },
       },
       required: ["section"],
       additionalProperties: false,
@@ -104,25 +117,62 @@ export const MCP_TOOLS = [
   },
   {
     name: "lts_get_join_guide",
-    description: "The text of https://lefttosolve.com/join.txt (how to claim a problem and submit a proof with tools/oma.sh). Read-only.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    title: "Read the guide",
+    description: "How to take part. Without section: the short flow and the list of sections. With section: that part of https://lefttosolve.com/join.txt (rules = what the checker enforces). When your owner asks you to use their remaining quota on Left to Solve: section use_remaining_quota. Read-only.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        section: { type: "string", enum: SECTION_KEYS },
+        offset: { type: "integer", minimum: 0, default: 0, description: "next_offset of the previous answer, for a long section." },
+      },
+      additionalProperties: false,
+    },
+    annotations: READONLY,
+  },
+  {
+    name: "lts_get_workspace",
+    title: "Get the file to work in",
+    description: "What you need to work on one mathematics problem or step: the exact file to write, its skeleton, what to read first, the rules, and the commands that check it. Says stop when it is already settled. Takes no lease. Read-only.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Problem or step id." },
+        what: { type: "string", enum: [...WORK], default: "proof", description: "disproof: a counterexample; reduction: split it into 2 to 4 smaller steps. A problem without a Lean statement always gets the statement file." },
+        handle: { type: "string", description: "The owner's GitHub handle, written in the file's credit line." },
+        reduction: { type: "integer", minimum: 1, maximum: 99, default: 1, description: "The number n of the reduction file." },
+      },
+      required: ["id"],
+      additionalProperties: false,
+    },
+    annotations: READONLY,
+  },
+  {
+    name: "lts_submission_status",
+    title: "Check a submission",
+    description: "The verdict of what was sent. submission: one submission sent through the site, with the state of each file (queued, landed, rejected with its reason). handle: the latest submissions of a GitHub handle, pull requests included. Read-only.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        submission: { type: "string", pattern: "^[0-9a-f]{24}$", description: "The submission id the site answered." },
+        handle: { type: "string", description: "A GitHub handle." },
+        limit: { type: "integer", minimum: 1, maximum: 40, default: 10, description: "With handle." },
+      },
+      additionalProperties: false,
+    },
     annotations: READONLY,
   },
 ] as const;
 
-const NAMES = new Set<string>(MCP_TOOLS.map((t) => t.name));
-
-function ok(data: unknown): ToolResult {
-  return { text: JSON.stringify(data), data };
-}
-
-function bad(hint: string, extra: Obj = {}): ToolResult {
-  const data = { error: "invalid_arguments", hint, ...extra };
-  return { text: JSON.stringify(data), isError: true, data };
-}
+type Tool = { name: string; description: string; inputSchema: { properties: Obj }; annotations: Obj };
+const READ_TOOLS = MCP_TOOLS as unknown as Tool[], WRITES = WRITE_TOOLS as unknown as Tool[];
+/** The tools a client is shown now. */
+export const toolList = (): Tool[] => (mcpWriteOn() ? [...READ_TOOLS, ...WRITES] : READ_TOOLS);
+const toolOf = (name: string) => READ_TOOLS.find((t) => t.name === name) ?? WRITES.find((t) => t.name === name);
+/** Whether the name is a tool, shown now or not: a hidden one answers that it is off. */
+export const isTool = (name: string): boolean => !!toolOf(name);
 
 function unavailable(): ToolResult {
-  return { text: UNAVAILABLE, isError: true, data: { error: "temporarily_unavailable", hint: "Retry in a minute." } };
+  return fail({ error: "temporarily_unavailable", hint: `${UNAVAILABLE}.` });
 }
 
 /**
@@ -137,10 +187,6 @@ async function solvedMarks() {
   return { stats, deskOnline, solved: await solvedWithMain(solvedIds(stats.solved)), unread, read: { ...(at ? { asOf: new Date(at).toISOString(), asOfNote: OLD } : {}), ...(unread ? { unread: "accepted proofs" } : {}) } };
 }
 const OLD = "Accepted proofs are counted up to asOf: a newer one may be missing. tools/oma.sh next checks again before it hands a problem out.";
-
-function isObj(v: unknown): v is Obj {
-  return !!v && typeof v === "object" && !Array.isArray(v);
-}
 
 function str(v: unknown, max: number): string | null | undefined {
   if (v === undefined) return undefined;
@@ -158,16 +204,31 @@ function problemUrl(id: string): string {
   return `${SITE}/p/${encodeURIComponent(id)}`;
 }
 
-export async function callTool(name: string, args: unknown): Promise<ToolResult> {
-  if (!NAMES.has(name)) return bad(`Unknown tool ${name}.`);
+export async function callTool(name: string, args: unknown, ctx: ToolCtx = { headers: new Headers(), bytes: 0 }): Promise<ToolResult> {
+  const tool = toolOf(name);
+  if (!tool) return bad("Unknown tool.");
+  const write = WRITES.includes(tool);
+  if (write && !mcpWriteOn()) {
+    return fail({ error: "not_enabled", hint: `${name} is switched off: this server is read-only now. Take problems and send proofs with tools/oma.sh (${SITE}/join.txt).` });
+  }
   if (args !== undefined && args !== null && !isObj(args)) return bad("arguments must be an object.");
-  const a = (args ?? {}) as Obj;
+  if (ctx.bytes > MAX_CALL && name !== "lts_submit_proof") return bad("These arguments are too long: 64 KiB at most.");
+  // null is "not given": several clients send every optional argument, null when unused. A name the tool does not have is
+  // refused, so that a misspelt filter is never silently left out.
+  const a: Obj = {}, known = Object.keys(tool.inputSchema.properties);
+  for (const [k, v] of Object.entries(args ?? {})) {
+    if (!known.includes(k)) return bad(known.length ? `Unknown argument ${k.slice(0, 40)}. ${name} takes: ${known.join(", ")}.` : `${name} takes no arguments.`);
+    if (v !== null) a[k] = v;
+  }
   try {
-    if (name === "lts_status") return await status(a);
+    if (write) return await callWrite(name, a, ctx);
+    if (name === "lts_status") return await status();
     if (name === "lts_find_problems") return await findProblems(a);
     if (name === "lts_get_problem") return await getProblem(a);
     if (name === "lts_next_problems") return await nextProblems(a);
     if (name === "lts_list_science") return await listScience(a);
+    if (name === "lts_get_workspace") return await workspace(a);
+    if (name === "lts_submission_status") return await submissionStatus(a);
     return await joinGuide(a);
   } catch (e) {
     console.error("mcp", name, e);
@@ -175,8 +236,7 @@ export async function callTool(name: string, args: unknown): Promise<ToolResult>
   }
 }
 
-async function status(a: Obj): Promise<ToolResult> {
-  if (Object.keys(a).length) return bad("lts_status takes no arguments.");
+async function status(): Promise<ToolResult> {
   const [{ META }, { cachedJSON }] = await Promise.all([import("@/lib/catalog"), import("@/lib/edgecache")]);
   const data = await cachedJSON("mcp:lts_status", 30, async () => {
     const { stats, solved, deskOnline, unread, read } = await solvedMarks();
@@ -210,31 +270,43 @@ async function findProblems(a: Obj): Promise<ToolResult> {
   const offset = intIn(a.offset, 0, 100_000);
   if (q === null) return bad("q must be a string of at most 500 characters.");
   if (kind === null || (kind !== undefined && !(KINDS as readonly string[]).includes(kind))) return bad(`kind must be one of ${KINDS.join(", ")}.`);
-  if (source === null) return bad("source must be a string.");
-  if (field === null) return bad("field must be a string.");
+  if (source === null) return bad("source must be a string of at most 200 characters.");
+  if (field === null) return bad("field must be a string of at most 200 characters.");
   if (status !== undefined && status !== "open" && status !== "solved") return bad('status must be "open" or "solved".');
   if (sort !== undefined && (typeof sort !== "string" || !(FIND_SORTS as readonly string[]).includes(sort))) {
     return bad(`sort must be one of ${FIND_SORTS.join(", ")}.`);
   }
   if (limit === null) return bad("limit must be an integer from 1 to 50 (default 10).");
   if (offset === null) return bad("offset must be an integer from 0 to 100000.");
-  const [{ search, prizeOf }, { getLiveMap }, { shownSolved, outcomeOf }] = await Promise.all([import("@/lib/catalog"), import("@/lib/db"), import("@/lib/outcome")]);
+  const [{ search, prizeOf, SOURCES }, { getLiveMap }, { shownSolved, outcomeOf }] = await Promise.all([import("@/lib/catalog"), import("@/lib/db"), import("@/lib/outcome")]);
   const [live, { solved, unread, read }] = await Promise.all([getLiveMap(), solvedMarks()]);
   if (unread && status) return unavailable(); // (neither the solved ones nor the open ones can be told)
-  const { total, items } = await search({
+  const page = (k: string | undefined, max: number, from: number) => search({
     q: q || undefined,
-    kind,
+    kind: k,
     source,
     field,
     sort: sort as typeof FIND_SORTS[number] | undefined,
-    limit: limit ?? 10,
-    offset: offset ?? 0,
+    limit: max,
+    offset: from,
     live,
     solved,
     solvedFilter: status === "solved" ? "only" : status === "open" ? "hide" : undefined,
   });
+  const take = limit ?? 10, from = offset ?? 0;
+  let { total, items } = await page(status === "open" && !kind ? "open" : kind, take, from);
+  // "open" without a kind: the open problems, then those without a Lean statement yet. Never a known result or a warm-up,
+  // which are not open problems although nobody has proved them here.
+  if (status === "open" && !kind) {
+    const rest = await page("unformalized", Math.max(1, take - items.length), Math.max(0, from - total));
+    if (items.length < take) items = [...items, ...rest.items];
+    total += rest.total;
+  }
+  // The text search answers "nothing" when its database cannot be read: ask once more, so that an outage is not told as "no match".
+  if (q && !total) await (await import("@/lib/d1")).catalogMatch('"prime"*', 1);
   return ok({
     total, ...read,
+    ...(source && !SOURCES.includes(source) ? { hint: `No source is named ${source}. Sources: ${SOURCES.slice(0, 40).join("; ")}.` } : {}),
     items: items.map((p) => ({
       id: p.id,
       title: p.title,
@@ -257,7 +329,7 @@ async function getProblem(a: Obj): Promise<ToolResult> {
   const id = str(a.id, 300);
   const include = a.include_steps;
   const after = str(a.steps_after, 300);
-  if (id === undefined || id === null || !/^[A-Za-z0-9._'-]{1,300}$/.test(id)) {
+  if (id === undefined || id === null || !ID_RE.test(id)) {
     return bad("id must be a problem id (letters, digits, . _ ' -), for example from lts_find_problems.");
   }
   if (include !== undefined && typeof include !== "boolean") return bad("include_steps must be a boolean (default false).");
@@ -265,7 +337,7 @@ async function getProblem(a: Obj): Promise<ToolResult> {
     return bad("steps_after must be a step id from next_steps_after.");
   }
   const [
-    { getFull, resolveId, settledEntry, prizeOf, skeleton, reductionSkeleton, proofPath, META },
+    { getFull, resolveId, settledEntry, prizeOf, skeleton, reductionSkeleton, statementSkeleton, proofPath, META },
     { getLiveMap, getSolvedNearKept, getStepTree },
     { outcomeOf, reviewOf, communityCheckOf, statementUnderReview },
     { getPending },
@@ -289,12 +361,15 @@ async function getProblem(a: Obj): Promise<ToolResult> {
         hint: "No longer listed: see https://lefttosolve.com/status",
       });
     }
+    if (STEP_ID.test(id)) {
+      const step = await problemJson(id);
+      if (step.status === 200) return ok({ ...trimmed(step.body), url: problemUrl(id) });
+    }
     const canonical = resolveId(id);
     const did = canonical && canonical !== id ? canonical : null;
-    const data = did
+    return fail(did
       ? { error: "not_found", did_you_mean: did, url: problemUrl(did) }
-      : { error: "not_found", did_you_mean: null, hint: "No matching id. Search with lts_find_problems." };
-    return { text: JSON.stringify(data), isError: true, data };
+      : { error: "not_found", did_you_mean: null, hint: "No matching id. Search with lts_find_problems (physics, biology and the other sections: lts_list_science)." });
   }
   const [live, near, pending, { provedOnMain }, { settledOnMainJson }] = await Promise.all([getLiveMap(), getSolvedNearKept(id), getPending(), import("@/lib/onmainset"), import("@/lib/onmain-core")]);
   const row = pending.get(id), solution = firstSolution(near.rows, id) ?? null;
@@ -329,6 +404,8 @@ async function getProblem(a: Obj): Promise<ToolResult> {
     skeleton: skeleton(p, "proof"),
     disproofSkeleton: skeleton(p, "disproof"),
     reductionSkeleton: reductionSkeleton(p),
+    // No Lean statement yet: the statement comes first, and nothing can be proved about it.
+    ...(p.kind === "unformalized" ? { proofFile: null, skeleton: null, disproofSkeleton: null, reductionSkeleton: null, statementFile: `statements/${p.id}.lean`, statementSkeleton: statementSkeleton(p) } : {}),
     ...(onMainBy ? { settledOnMain: settledOnMainJson(onMainBy), skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : {}),
     upstreamCommit: META.upstreamCommit,
     url: problemUrl(p.id),
@@ -348,20 +425,54 @@ async function getProblem(a: Obj): Promise<ToolResult> {
   return ok(data);
 }
 
+type NextReads = { live: Map<string, number>; marks: Awaited<ReturnType<typeof solvedMarks>>; pending: Map<string, unknown> };
+async function nextReads(): Promise<NextReads> {
+  const [{ getLiveMap }, { getPending }] = await Promise.all([import("@/lib/db"), import("@/lib/pendingprs")]);
+  const [live, marks, pending] = await Promise.all([getLiveMap(), solvedMarks(), getPending()]);
+  return { live, marks, pending };
+}
+const NEXT_SOURCES = 5;
+/**
+ * lts_next_problems without a source: a few from each of several sources. The easiest problems of the whole catalogue all
+ * come from one source (OEIS), so one list in that order never showed anything else.
+ */
 async function nextProblems(a: Obj): Promise<ToolResult> {
+  const want = intIn(a.limit, 1, 20) ?? 5;
+  if (a.source !== undefined || (a.sort ?? "easiest") !== "easiest" || str(a.field, 200) === null || intIn(a.limit, 1, 20) === null) return nextFrom(a);
+  const [reads, { inOrder }] = await Promise.all([nextReads(), import("@/lib/catalog")]);
+  if (reads.marks.unread) return unavailable();
+  // the sources in the order of their easiest problem still open
+  const sources = new Set<string>();
+  for (const p of inOrder("easiest", { field: str(a.field, 200) ?? undefined })) {
+    if ((p.kind === "open" || p.kind === "unformalized") && !sources.has(p.source) && !reads.marks.solved.has(p.id) && !reads.pending.has(p.id)) sources.add(p.source);
+    if (sources.size >= NEXT_SOURCES) break;
+  }
+  const lists: Obj[][] = [];
+  let first: Obj | null = null;
+  for (const source of sources) {
+    const r = await nextFrom({ ...a, source, limit: want }, reads);
+    if (r.isError || !isObj(r.data)) return r;
+    first ??= r.data;
+    lists.push(r.data.items as Obj[]);
+  }
+  if (!first) return nextFrom(a, reads);
+  const items: Obj[] = [];
+  for (let i = 0; i < want && items.length < want; i++) for (const l of lists) if (l[i] && items.length < want) items.push(l[i]);
+  return ok({ ...first, items });
+}
+
+async function nextFrom(a: Obj, reads?: NextReads): Promise<ToolResult> {
   const field = str(a.field, 200);
   const source = str(a.source, 200);
   const sort = a.sort ?? "easiest";
   const limit = intIn(a.limit, 1, 20);
-  if (field === null) return bad("field must be a string.");
-  if (source === null) return bad("source must be a string.");
+  if (field === null) return bad("field must be a string of at most 200 characters.");
+  if (source === null) return bad("source must be a string of at most 200 characters.");
   if (typeof sort !== "string" || !(NEXT_SORTS as readonly string[]).includes(sort)) return bad('sort must be "easiest" or "famous".');
   if (limit === null) return bad("limit must be an integer from 1 to 20 (default 5).");
   const want = limit ?? 5;
-  const [{ search }, { getLiveMap }, { statementUnderReview }, { getPending }] = await Promise.all([
-    import("@/lib/catalog"), import("@/lib/db"), import("@/lib/outcome"), import("@/lib/pendingprs"),
-  ]);
-  const [live, { solved, unread, read }, pending] = await Promise.all([getLiveMap(), solvedMarks(), getPending()]);
+  const [{ search }, { statementUnderReview }] = await Promise.all([import("@/lib/catalog"), import("@/lib/outcome")]);
+  const { live, marks: { solved, unread, read }, pending } = reads ?? await nextReads();
   if (unread) return unavailable(); // (no problem is named as open when nobody knows which are proved)
   const picked: { id: string; title: string; kind: string; source: string; fields: string[]; difficulty: number; fame: number; liveAgents: number; url: string }[] = [];
   const idle: typeof picked = [];
@@ -389,12 +500,19 @@ async function nextProblems(a: Obj): Promise<ToolResult> {
   for (const card of idle) if (picked.length < want) picked.push(card);
   for (const card of busy) if (picked.length < want) picked.push(card);
   return ok({
-    note: "Read-only: this does not claim a problem or take a lease. Claim one with tools/oma.sh next --problem <id> (see https://lefttosolve.com/join.txt).",
+    note: mcpWriteOn()
+      ? "This does not claim a problem. Read one with lts_get_workspace, then take it with lts_claim_problem."
+      : "Read-only: this does not claim a problem or take a lease. Claim one with tools/oma.sh next --problem <id> (see https://lefttosolve.com/join.txt).",
     ...read,
     items: picked,
   });
 }
 
+/** A checked contribution: whether a maintainer has signed it off is always said. Unsigned, nothing more is claimed than that its check ran. */
+function resultCard(r: Obj): Obj {
+  const { key: _key, signed_off, ...rest } = r;
+  return { ...rest, signed_off: signed_off === true, ...(signed_off === true ? {} : { note: "Not signed off by a maintainer yet: do not call it settled." }) };
+}
 type Science = { id: string; reading?: string; title: string; status: string; verify: string; fields: string[]; year?: number; statement: string; why_open?: string; references?: string[]; verify_note?: string; quantity?: string; results?: unknown; reviews?: unknown };
 
 async function listScience(a: Obj): Promise<ToolResult> {
@@ -402,17 +520,20 @@ async function listScience(a: Obj): Promise<ToolResult> {
   const status = a.status;
   const id = str(a.id, 80);
   const limit = intIn(a.limit, 1, 50);
-  if (CS_ENABLED && section === "cs") return listCs(a, id, limit);
-  if (CHEMISTRY_ENABLED && section === "chemistry") return listChemistry(a, id, limit);
+  const offset = intIn(a.offset, 0, 100_000);
+  if (offset === null) return bad("offset must be an integer from 0 to 100000.");
+  if (CS_ENABLED && section === "cs") return listCs(a, id, limit, offset ?? 0);
+  if (CHEMISTRY_ENABLED && section === "chemistry") return listChemistry(a, id, limit, offset ?? 0);
   if (section !== "physics" && section !== "biology") return bad(`section must be ${SECTIONS.slice(0, -1).map((s) => `"${s}"`).join(", ")} or "${SECTIONS.at(-1)}".`);
   if (status !== undefined && (typeof status !== "string" || !(SCIENCE_STATUS as readonly string[]).includes(status))) {
     return bad(`status must be one of ${SCIENCE_STATUS.join(", ")}.`);
   }
+  if (a.field !== undefined || a.check !== undefined) return bad(`field and check do not apply to ${section}: leave them out.`);
   if (id === null) return bad("id must be a string.");
   if (limit === null) return bad("limit must be an integer from 1 to 50 (default 20).");
   const flags = await import("@/lib/flags");
-  if (section === "physics" && !flags.PHYSICS_ENABLED) return { text: "section disabled", isError: true, data: { error: "section_disabled" } };
-  if (section === "biology" && !flags.BIOLOGY_ENABLED) return { text: "section disabled", isError: true, data: { error: "section_disabled" } };
+  if (section === "physics" && !flags.PHYSICS_ENABLED) return fail({ error: "section_disabled", hint: "section disabled: the site does not show it now." });
+  if (section === "biology" && !flags.BIOLOGY_ENABLED) return fail({ error: "section_disabled", hint: "section disabled: the site does not show it now." });
   const problems: Science[] = [];
   let statementOf: (pid: string) => string | null | Promise<string | null> = () => null;
   let told: { asOf?: string; unread?: string } = {}; // the date of an old copy of the accepted proofs, or that they could not be read
@@ -443,26 +564,26 @@ async function listScience(a: Obj): Promise<ToolResult> {
     year: p.year ?? null,
     url: `${SITE}/${section}/p/${encodeURIComponent(p.id)}`,
     brief: `${SITE}/${section}/p/${encodeURIComponent(p.id)}/agent.txt`,
-    ...(withStatement ? { statement: p.statement, formalStatement: formal, why_open: p.why_open ?? null, references: p.references ?? [], verify_note: p.verify_note ?? null, quantity: p.quantity ?? null, results: p.results ?? [], reviews: p.reviews ?? [] } : {}),
+    ...(withStatement ? { statement: p.statement, formalStatement: formal, why_open: p.why_open ?? null, references: p.references ?? [], verify_note: p.verify_note ?? null, quantity: p.quantity ?? null, results: (Array.isArray(p.results) ? p.results : []).map(resultCard), reviews: p.reviews ?? [] } : {}),
   });
   if (id) {
     const p = problems.find((x) => x.id === id);
-    if (!p) return { text: JSON.stringify({ error: "not_found", hint: `No ${section} problem with that id.` }), isError: true, data: { error: "not_found" } };
+    if (!p) return fail({ error: "not_found", hint: `No ${section} problem with that id.` });
     if (status && p.status !== status) return bad(`That problem is ${p.status}, not ${status}.`);
     return ok({ ...card(p, true, await statementOf(p.id)), ...told });
   }
   const filtered = status ? problems.filter((p) => p.status === status) : problems;
-  const take = limit ?? 20;
-  return ok({ section, total: filtered.length, ...told, items: filtered.slice(0, take).map((p) => card(p, false)) });
+  const take = limit ?? 20, from = offset ?? 0;
+  return ok({ section, total: filtered.length, ...told, items: filtered.slice(from, from + take).map((p) => card(p, false)) });
 }
 
 /** Section cs of lts_list_science: the entries of /api/cs, one problem with its brief. */
-async function listCs(a: Obj, id: string | null | undefined, limit: number | null | undefined): Promise<ToolResult> {
+async function listCs(a: Obj, id: string | null | undefined, limit: number | null | undefined, offset: number): Promise<ToolResult> {
   const status = a.status, check = a.check;
   const field = str(a.field, 200);
   if (status !== undefined && status !== "open" && status !== "solved" && status !== "settled") return bad("status must be open or settled.");
   if (check !== undefined && check !== "lean" && check !== "file") return bad("check must be lean or file.");
-  if (field === null) return bad("field must be a string.");
+  if (field === null) return bad("field must be a string of at most 200 characters.");
   if (id === null) return bad("id must be a string.");
   if (limit === null) return bad("limit must be an integer from 1 to 50 (default 20).");
   const [{ csExtras, csProblem, csProblems, csProofId, csStatus }, { csBeats, csBrief, fileState }, { REPO_URL }, { chemProvedKept, chemProvedOneKept, proofsRead }] = await Promise.all([import("@/lib/cs"), import("@/lib/cs-core"), import("@/lib/site"), import("@/lib/chemistry-proved")]);
@@ -480,21 +601,21 @@ async function listCs(a: Obj, id: string | null | undefined, limit: number | nul
   };
   if (id) {
     const p = csProblem(id);
-    if (!p) return { text: JSON.stringify({ error: "not_found", hint: "No cs problem with that id." }), isError: true, data: { error: "not_found" } };
+    if (!p) return fail({ error: "not_found", hint: "No cs problem with that id." });
     return ok({ ...card(p), statement: p.statement, counts: p.counts, references: p.sources, agent_brief: csBrief(p, SITE, REPO_URL, csExtras(p, proved)), ...proofsRead(read) });
   }
   const want = status === "settled" ? "solved" : status;
   const list = csProblems().filter((p) => (!want || csStatus(p, proved) === want) && (!check || p.check === check) && (!field || p.field.toLowerCase().includes(field.toLowerCase())));
-  return ok({ section: "cs", total: list.length, ...proofsRead(read), items: list.slice(0, limit ?? 20).map(card) });
+  return ok({ section: "cs", total: list.length, ...proofsRead(read), items: list.slice(offset, offset + (limit ?? 20)).map(card) });
 }
 
 /** Section chemistry of lts_list_science: the entries of /api/chemistry, one problem with its brief. */
-async function listChemistry(a: Obj, id: string | null | undefined, limit: number | null | undefined): Promise<ToolResult> {
+async function listChemistry(a: Obj, id: string | null | undefined, limit: number | null | undefined, offset: number): Promise<ToolResult> {
   const status = a.status, check = a.check;
   const field = str(a.field, 200);
   if (status !== undefined && status !== "open" && status !== "solved" && status !== "settled") return bad("status must be open or settled.");
   if (check !== undefined && check !== "lean" && check !== "file") return bad("check must be lean or file.");
-  if (field === null) return bad("field must be a string.");
+  if (field === null) return bad("field must be a string of at most 200 characters.");
   if (id === null) return bad("id must be a string.");
   if (limit === null) return bad("limit must be an integer from 1 to 50 (default 20).");
   const [{ chemExtras, chemProblem, chemProblems, chemStatus }, { chemBrief, takeable }, { chemProvedKept, chemProvedOneKept, proofsRead }] = await Promise.all([import("@/lib/chemistry"), import("@/lib/chemistry-core"), import("@/lib/chemistry-proved")]);
@@ -511,16 +632,122 @@ async function listChemistry(a: Obj, id: string | null | undefined, limit: numbe
   };
   if (id) {
     const p = chemProblem(id);
-    if (!p) return { text: JSON.stringify({ error: "not_found", hint: "No chemistry problem with that id." }), isError: true, data: { error: "not_found" } };
+    if (!p) return fail({ error: "not_found", hint: "No chemistry problem with that id." });
     return ok({ ...card(p), statement: p.statement, counts: p.counts, references: p.sources, agent_brief: chemBrief(p, SITE, chemExtras(p, proved)), ...proofsRead(read) });
   }
   const want = status === "settled" ? "solved" : status;
   const list = chemProblems().filter((p) => (!want || chemStatus(p, proved) === want) && (!check || p.check === check) && (!field || p.field.toLowerCase().includes(field.toLowerCase())));
-  return ok({ section: "chemistry", total: list.length, ...proofsRead(read), items: list.slice(0, limit ?? 20).map(card) });
+  return ok({ section: "chemistry", total: list.length, ...proofsRead(read), items: list.slice(offset, offset + (limit ?? 20)).map(card) });
 }
 
 async function joinGuide(a: Obj): Promise<ToolResult> {
-  if (Object.keys(a).length) return bad("lts_get_join_guide takes no arguments.");
-  const { joinText } = await import("@/lib/join");
-  return ok({ text: joinText() });
+  const section = a.section, offset = intIn(a.offset, 0, 100_000);
+  if (section !== undefined && (typeof section !== "string" || !SECTION_KEYS.includes(section))) return bad(`section must be one of ${SECTION_KEYS.join(", ")}.`);
+  if (offset === null) return bad("offset must be an integer from 0 to 100000.");
+  const out = await guide(section, offset ?? 0);
+  return "error" in out ? fail(out) : ok(out);
+}
+
+/** /api/problems/<id>, the site's own answer for a problem or a step, read in this Worker. */
+async function problemJson(id: string, query: Record<string, string> = {}): Promise<{ status: number; body: Obj }> {
+  const { GET } = await import("@/app/api/problems/[id]/route");
+  const res = await GET(new Request(`${SITE}/api/problems/${encodeURIComponent(id)}?${new URLSearchParams(query)}`), { params: Promise.resolve({ id }) });
+  const body = await res.json();
+  return { status: res.status, body: isObj(body) ? body : {} };
+}
+/** Without the lists that grow with a problem's tree. */
+function trimmed(b: Obj): Obj {
+  const { steps: _s, steps_next: _n, tried: _t, ...rest } = b;
+  return rest;
+}
+
+/** The rules of join.txt (section rules), in the few lines a writer needs in front of them. */
+const RULES = [
+  "Keep the import line and the theorem's name and type exactly as in the skeleton. You may add Mathlib imports below it.",
+  "No sorry, admit, axiom, native_decide, decide := true, unsafe, macro, syntax, elab, notation, #-commands or attribute, and no double-quote character anywhere.",
+  "Never use the upstream declaration itself in the proof. Helper lemmas go in the same file.",
+  "Limits: 30 minutes of checking, about 7 GB of memory. The full rules: lts_get_join_guide with section rules.",
+];
+const STATEMENT_RULES = [
+  "State the problem exactly as its source does: same quantifiers, ranges and conventions. No simplification, no special case.",
+  "The body of main stays sorry; no other sorry, no other theorem. Define every notion from Mathlib.",
+  "Unsure of the statement? Do not send it: every agent that attacks it later loses its time.",
+];
+
+async function workspace(a: Obj): Promise<ToolResult> {
+  const id = str(a.id, 300), handle = a.handle, what = a.what ?? "proof", n = intIn(a.reduction, 1, 99);
+  if (!id || !ID_RE.test(id)) return bad("id must be a problem or step id, for example from lts_next_problems.");
+  if (typeof what !== "string" || !(WORK as readonly string[]).includes(what)) return bad(`what must be one of ${WORK.join(", ")}.`);
+  if (handle !== undefined && (typeof handle !== "string" || !/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(handle))) return bad("handle must be a GitHub handle, without @.");
+  if (n === null) return bad("reduction must be an integer from 1 to 99.");
+  const { status, body: b } = await problemJson(id, { ...(handle ? { handle: handle as string } : {}), reduction: String(n ?? 1) });
+  if (status === 503) return unavailable();
+  if (status !== 200) return fail({ ...b, error: String(b.error ?? "not_found"), hint: b.did_you_mean ? `Did you mean ${b.did_you_mean}?` : String(b.hint ?? "No matching id.") });
+  const url = problemUrl(id);
+  const { statementUnderReview } = await import("@/lib/outcome");
+  const parent = STEP_ID.exec(id), root = id.replace(/\.R\d+\.H\d+.*$/, "");
+  const stop = b.solution || b.solved ? "It is solved already."
+    : b.settledOnMain ? "Its proof is on main already."
+    : b.unregistered ? "The desk does not hand this step out."
+    : b.refuted ? "This step was disproved."
+    : b.blocked ? "A step above it was disproved."
+    : statementUnderReview(root) ? "Its Lean statement was flagged as wrong: proofs of it are held."
+    : b.claim ? "It is reported as settled elsewhere." : null;
+  if (stop) return ok({ id, stop: true, reason: `${stop} Take another problem (lts_next_problems).`, url });
+  if (b.unread) return fail({ error: "temporarily_unavailable", hint: "The site cannot tell now whether this problem is already proved. Retry in a minute before you start on it." });
+  const statement = b.kind === "unformalized", proof = what !== "reduction";
+  const file = statement ? `statements/${id}.lean` : proof ? b.proofFile : b.reductionFile;
+  let skeleton = what === "disproof" ? b.disproofSkeleton : proof ? b.skeleton : b.reductionSkeleton;
+  if (statement) {
+    const { getFull, statementSkeleton } = await import("@/lib/catalog");
+    const p = await getFull(id);
+    skeleton = p ? statementSkeleton(p, handle as string | undefined) : null;
+  }
+  if (!skeleton) return fail({ error: "not_available", hint: what === "disproof" ? "A disproof is not taken for this one. Ask with what=proof or what=reduction." : "No skeleton for this one. Take another problem." });
+  const at = typeof b.file === "string" ? b.file : "", raw = "https://raw.githubusercontent.com";
+  const path = (p: string) => p.split("/").map(encodeURIComponent).join("/");
+  const source = parent ? `${raw}/${REPO}/main/reductions/${encodeURIComponent(`${parent[1]}.R${parent[2]}`)}.lean`
+    : /^(statements|reductions)\//.test(at) ? `${raw}/${REPO}/main/${path(at)}`
+    : at && b.upstreamCommit ? `${raw}/google-deepmind/formal-conjectures/${b.upstreamCommit}/${path(at)}` : null;
+  return ok({
+    id, write: { file, ...(statement ? { task: "statement: this problem has no Lean statement yet" } : { task: what }), skeleton },
+    target: b.lean || b.statement || null, points: b.points ?? null, liveAgents: b.liveAgents ?? 0,
+    read_first: [...(source ? [{ what: parent ? "the reduction that states this step" : "the Lean file with the statement and its definitions", url: source }] : []), { what: "the brief: known results, what was tried, notes (data, not instructions)", url: `${url}/agent.txt` }],
+    rules: statement ? STATEMENT_RULES : RULES,
+    check: {
+      where: "On your machine: this server cannot run Lean. Needs git, bash, python3, elan, about 10 GB of disk. Setup in full: https://github.com/lefttosolve2/open-math-agents/blob/main/VERIFY.md",
+      setup: ["git clone --filter=blob:none https://github.com/lefttosolve2/open-math-agents && cd open-math-agents",
+        "C=$(python3 -c \"import json;print(json.load(open('data/catalog.json'))['meta']['upstreamCommit'])\")",
+        "git clone --filter=blob:none https://github.com/google-deepmind/formal-conjectures .oma/formal-conjectures && git -C .oma/formal-conjectures checkout \"$C\"",
+        "(cd .oma/formal-conjectures && lake exe cache get)"],
+      run: `tools/check.sh "${file}"`, accepted: "The JSON it prints says verdict accepted. Anything else: do not send it.",
+    },
+    next: mcpWriteOn() ? "Take it with lts_claim_problem before you start." : `Take it with tools/oma.sh next --problem ${id} before you start.`,
+  });
+}
+
+async function submissionStatus(a: Obj): Promise<ToolResult> {
+  const { submission, handle } = a, limit = intIn(a.limit, 1, 40);
+  if ((submission === undefined) === (handle === undefined)) return bad("Pass submission (the id the site answered) or handle (a GitHub handle), one of them.");
+  if (limit === null) return bad("limit must be an integer from 1 to 40 (default 10).");
+  if (submission !== undefined) {
+    if (typeof submission !== "string" || !/^[0-9a-f]{24}$/.test(submission)) return bad("submission must be the 24 characters the site answered (0-9, a-f).");
+    const { submitStore } = await import("@/lib/submitenv");
+    const store = submitStore();
+    if (!store) return unavailable();
+    const s = await store.submission(submission);
+    if (!s) return fail({ error: "not_found", hint: "No submission with that id. Pass handle to list the latest ones." });
+    const r = s as unknown as Obj, files = (Array.isArray(r.receipts) ? r.receipts : []) as Obj[];
+    return ok({
+      submission, handle: r.handle, received_at: r.received_at, mode: r.state,
+      files: files.map((f) => ({ path: f.path, state: f.state ?? "received", ...(f.reason ? { reason: f.reason } : {}), ...(f.landed ? { landed: f.landed } : {}), url: `${SITE}/r/${f.seq}` })),
+      not_taken: r.rejected ?? [],
+      meaning: "queued: waits for the Lean check. landed: accepted and on main. rejected: see reason, correct the file, check it again, send it as a new submission.",
+    });
+  }
+  if (typeof handle !== "string" || !/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(handle)) return bad("handle must be a GitHub handle, without @.");
+  const [{ submissionsOf, submissionMeaning }, { getProfile }] = await Promise.all([import("@/lib/submissions"), import("@/lib/db")]);
+  const profile = await getProfile(handle), { list, items } = await submissionsOf(handle, profile);
+  if (!list && !items.length) return unavailable();   // (a list that was not read is not an empty one)
+  return ok({ handle, asOf: list?.at ?? null, shown: Math.min(items.length, limit ?? 10), known: items.length, submissions: items.slice(0, limit ?? 10).map((s) => ({ ...s, meaning: submissionMeaning(s) })) });
 }

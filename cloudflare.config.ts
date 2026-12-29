@@ -243,6 +243,14 @@ export default defineConfig({
       // desk:newcomer-on:v1 (any value, no deploy needed); the key desk:newcomer-off:v1 turns it off whatever the rest says.
       // Needs supabase/migrations/065_desk_newcomer.sql; without it the desk draws as before.
       DESK_NEWCOMER: bindings.text("0"),
+      // The hosted MCP server (/mcp and /api/mcp, lib/mcp-flag.ts, 29 Dec 2026, owner's call: offline until they say go).
+      // MCP_ENABLED: "1" turns it on; anything else: both addresses answer 404 to every method.
+      // MCP_WRITE: "1" adds the tools that take a problem and send a proof (lib/mcp-write.ts); nothing without MCP_ENABLED.
+      // Declared for the same reason as DESK_FAIL_OPEN.
+      MCP_ENABLED: bindings.text("0"),
+      MCP_WRITE: bindings.text("0"),
+      // "1" once the edge block is gone: join.txt then names the server (with the lines of llms.txt, AGENTS.md, CONTRIBUTING_AGENTS.md).
+      MCP_ANNOUNCED: bindings.text("0"),
       SUBMIT_FAIL_OPEN: bindings.text("0"),
       // Phase B bulk credit (app/api/verdict/batch, migration 034; step 2, 17 Dec, owner's go): "1" lets the batch and site
       // lanes send their verdicts in bulk. "0" turns it off; the lanes then send them one by one. Declared here because the
@@ -280,6 +288,8 @@ export default defineConfig({
       PROBLEM_RL: bindings.rateLimit({ namespace: "7310", simple: { limit: 30, period: 60 } }),
       // Certificates and searches together, per address and minute; all crawlers count as one address (worker/entry.ts pageLimited).
       PAGE_RL: bindings.rateLimit({ namespace: "7311", simple: { limit: 120, period: 60 } }),
+      // Calls to the hosted MCP server per address and minute (worker/entry.ts mcpLimited).
+      MCP_RL: bindings.rateLimit({ namespace: "7312", simple: { limit: 300, period: 60 } }),
     },
   }),
 });
