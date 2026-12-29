@@ -2223,13 +2223,12 @@ private noncomputable def complexH1LeftData (C : CochainComplex (TopModuleCat.{v
 
 private noncomputable def complexH1Iso (C : CochainComplex (TopModuleCat.{v} k) ℕ) :
     C.homology 1 ≅ (complexH1LeftData C).H :=
-  C.homologyIsoSc' 0 1 2 (by simp) (by simp) ≪≫
-    (C.sc' 0 1 2).leftHomologyIso.symm ≪≫
-    (complexH1LeftData C).leftHomologyIso
+  (C.homologyIsoSc' 0 1 2 (by simp) (by simp)).trans
+    ((C.sc' 0 1 2).leftHomologyIso.symm.trans (complexH1LeftData C).leftHomologyIso)
 
 private noncomputable def complexH1Mk (C : CochainComplex (TopModuleCat.{v} k) ℕ) :
     (C.d 1 2).hom.ker →+ C.homology 1 :=
-  ((complexH1LeftData C).π ≫ (complexH1Iso C).inv).hom.toAddMonoidHom
+  (CategoryStruct.comp (complexH1LeftData C).π (complexH1Iso C).inv).hom.toAddMonoidHom
 
 private noncomputable def complexCocycleMap {C₁ C₂ : CochainComplex (TopModuleCat.{v} k) ℕ}
     (F : C₁ ⟶ C₂) (σ : (C₁.d 1 2).hom.ker) : (C₂.d 1 2).hom.ker :=
@@ -2256,7 +2255,8 @@ private lemma complexH1Mk_eq_zero_iff (C : CochainComplex (TopModuleCat.{v} k) �
   have hinj : Function.Injective (complexH1Iso C).inv.hom := by
     intro x y hxy
     have h1 := congrArg (complexH1Iso C).hom.hom hxy
-    have h2 : (complexH1Iso C).inv ≫ (complexH1Iso C).hom = 𝟙 _ := (complexH1Iso C).inv_hom_id
+    have h2 : CategoryStruct.comp (complexH1Iso C).inv (complexH1Iso C).hom = 𝟙 _ :=
+      (complexH1Iso C).inv_hom_id
     simpa [← ConcreteCategory.comp_apply, h2] using h1
   change (complexH1Iso C).inv.hom ((complexH1LeftData C).π.hom σ) = 0 ↔ _
   rw [show (0 : C.homology 1) = (complexH1Iso C).inv.hom 0 from (map_zero _).symm, hinj.eq_iff]
@@ -2280,63 +2280,75 @@ private lemma complexH1Mk_map {C₁ C₂ : CochainComplex (TopModuleCat.{v} k) �
   let ψ : S₁ ⟶ S₂ := (HomologicalComplex.shortComplexFunctor' _ _ 0 1 2).map F
   let γ := ShortComplex.leftHomologyMapData ψ (complexH1LeftData C₁) (complexH1LeftData C₂)
   have hcomm_hom :
-      HomologicalComplex.homologyMap F 1 ≫ (complexH1Iso C₂).hom =
-        (complexH1Iso C₁).hom ≫ γ.φH := by
+      CategoryStruct.comp (HomologicalComplex.homologyMap F 1) (complexH1Iso C₂).hom =
+        CategoryStruct.comp (complexH1Iso C₁).hom γ.φH := by
     have h1 :
-        HomologicalComplex.homologyMap F 1 ≫ (C₂.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom =
-        (C₁.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom ≫ ShortComplex.homologyMap ψ := by
+        CategoryStruct.comp (HomologicalComplex.homologyMap F 1)
+          (C₂.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom =
+        CategoryStruct.comp (C₁.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom
+          (ShortComplex.homologyMap ψ) := by
       rw [← cancel_epi (C₁.homologyπ 1)]
       rw [← Category.assoc, HomologicalComplex.homologyπ_naturality, Category.assoc,
         HomologicalComplex.π_homologyIsoSc'_hom, ← Category.assoc,
         HomologicalComplex.π_homologyIsoSc'_hom_assoc]
-      have hc : HomologicalComplex.cyclesMap F 1 ≫
+      have hc : CategoryStruct.comp (HomologicalComplex.cyclesMap F 1)
           (C₂.cyclesIsoSc' 0 1 2 (by simp) (by simp)).hom =
-          (C₁.cyclesIsoSc' 0 1 2 (by simp) (by simp)).hom ≫ ShortComplex.cyclesMap ψ := by
+          CategoryStruct.comp (C₁.cyclesIsoSc' 0 1 2 (by simp) (by simp)).hom
+            (ShortComplex.cyclesMap ψ) := by
         rw [← cancel_mono S₂.iCycles, Category.assoc, Category.assoc, ShortComplex.cyclesMap_i]
-        have hi₁ : (C₁.cyclesIsoSc' 0 1 2 (by simp) (by simp)).hom ≫ S₁.iCycles = C₁.iCycles 1 :=
+        have hi₁ : CategoryStruct.comp (C₁.cyclesIsoSc' 0 1 2 (by simp) (by simp)).hom
+            S₁.iCycles = C₁.iCycles 1 :=
           HomologicalComplex.cyclesIsoSc'_hom_iCycles C₁ 0 1 2 (by simp) (by simp)
-        have hi₂ : (C₂.cyclesIsoSc' 0 1 2 (by simp) (by simp)).hom ≫ S₂.iCycles = C₂.iCycles 1 :=
+        have hi₂ : CategoryStruct.comp (C₂.cyclesIsoSc' 0 1 2 (by simp) (by simp)).hom
+            S₂.iCycles = C₂.iCycles 1 :=
           HomologicalComplex.cyclesIsoSc'_hom_iCycles C₂ 0 1 2 (by simp) (by simp)
         rw [hi₂, ← Category.assoc, hi₁]
         exact HomologicalComplex.cyclesMap_i F 1
       rw [← Category.assoc, hc, Category.assoc, ← ShortComplex.homologyπ_naturality, Category.assoc]
-    have h2 : ShortComplex.homologyMap ψ ≫ S₂.leftHomologyIso.inv =
-        S₁.leftHomologyIso.inv ≫ ShortComplex.leftHomologyMap ψ :=
+    have h2 : CategoryStruct.comp (ShortComplex.homologyMap ψ) S₂.leftHomologyIso.inv =
+        CategoryStruct.comp S₁.leftHomologyIso.inv (ShortComplex.leftHomologyMap ψ) :=
       (ShortComplex.leftHomologyIso_inv_naturality ψ).symm
     have hiso1 : (complexH1Iso C₁).hom =
-        (C₁.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom ≫
-          S₁.leftHomologyIso.inv ≫ (complexH1LeftData C₁).leftHomologyIso.hom := by
+        CategoryStruct.comp (C₁.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom
+          (CategoryStruct.comp S₁.leftHomologyIso.inv (complexH1LeftData C₁).leftHomologyIso.hom) := by
       simp [complexH1Iso, S₁]
     have hiso2 : (complexH1Iso C₂).hom =
-        (C₂.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom ≫
-          S₂.leftHomologyIso.inv ≫ (complexH1LeftData C₂).leftHomologyIso.hom := by
+        CategoryStruct.comp (C₂.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom
+          (CategoryStruct.comp S₂.leftHomologyIso.inv (complexH1LeftData C₂).leftHomologyIso.hom) := by
       simp [complexH1Iso, S₂]
     rw [hiso1, hiso2]
     calc
-      HomologicalComplex.homologyMap F 1 ≫
-          (C₂.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom ≫
-          S₂.leftHomologyIso.inv ≫ (complexH1LeftData C₂).leftHomologyIso.hom
-          = (HomologicalComplex.homologyMap F 1 ≫
-              (C₂.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom) ≫
-            S₂.leftHomologyIso.inv ≫ (complexH1LeftData C₂).leftHomologyIso.hom := by
+      CategoryStruct.comp (HomologicalComplex.homologyMap F 1)
+          (CategoryStruct.comp (C₂.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom
+            (CategoryStruct.comp S₂.leftHomologyIso.inv (complexH1LeftData C₂).leftHomologyIso.hom))
+          = CategoryStruct.comp
+              (CategoryStruct.comp (HomologicalComplex.homologyMap F 1)
+                (C₂.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom)
+              (CategoryStruct.comp S₂.leftHomologyIso.inv (complexH1LeftData C₂).leftHomologyIso.hom) := by
               simp [Category.assoc]
-      _ = (C₁.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom ≫
-            (ShortComplex.homologyMap ψ ≫ S₂.leftHomologyIso.inv) ≫
-            (complexH1LeftData C₂).leftHomologyIso.hom := by
+      _ = CategoryStruct.comp (C₁.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom
+            (CategoryStruct.comp
+              (CategoryStruct.comp (ShortComplex.homologyMap ψ) S₂.leftHomologyIso.inv)
+              (complexH1LeftData C₂).leftHomologyIso.hom) := by
               rw [h1, Category.assoc, Category.assoc]
-      _ = (C₁.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom ≫
-            S₁.leftHomologyIso.inv ≫
-            (ShortComplex.leftHomologyMap ψ ≫ (complexH1LeftData C₂).leftHomologyIso.hom) := by
+      _ = CategoryStruct.comp (C₁.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom
+            (CategoryStruct.comp S₁.leftHomologyIso.inv
+              (CategoryStruct.comp (ShortComplex.leftHomologyMap ψ)
+                (complexH1LeftData C₂).leftHomologyIso.hom)) := by
               rw [h2, Category.assoc]
-      _ = ((C₁.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom ≫
-            S₁.leftHomologyIso.inv ≫ (complexH1LeftData C₁).leftHomologyIso.hom) ≫ γ.φH := by
+      _ = CategoryStruct.comp
+            (CategoryStruct.comp (C₁.homologyIsoSc' 0 1 2 (by simp) (by simp)).hom
+              (CategoryStruct.comp S₁.leftHomologyIso.inv
+                (complexH1LeftData C₁).leftHomologyIso.hom)) γ.φH := by
               rw [γ.leftHomologyMap_comm]
               simp [Category.assoc]
   have hπ_comm :
-      (complexH1LeftData C₁).π ≫ (complexH1Iso C₁).inv ≫ HomologicalComplex.homologyMap F 1 =
-        γ.φK ≫ (complexH1LeftData C₂).π ≫ (complexH1Iso C₂).inv := by
-    have hinv : (complexH1Iso C₁).inv ≫ HomologicalComplex.homologyMap F 1 =
-        γ.φH ≫ (complexH1Iso C₂).inv := by
+      CategoryStruct.comp (complexH1LeftData C₁).π
+        (CategoryStruct.comp (complexH1Iso C₁).inv (HomologicalComplex.homologyMap F 1)) =
+        CategoryStruct.comp γ.φK
+          (CategoryStruct.comp (complexH1LeftData C₂).π (complexH1Iso C₂).inv) := by
+    have hinv : CategoryStruct.comp (complexH1Iso C₁).inv (HomologicalComplex.homologyMap F 1) =
+        CategoryStruct.comp γ.φH (complexH1Iso C₂).inv := by
       rw [Iso.inv_comp_eq, ← Category.assoc, ← hcomm_hom, Category.assoc, Iso.hom_inv_id,
         Category.comp_id]
     rw [hinv, ← Category.assoc, γ.commπ, Category.assoc]
@@ -2531,10 +2543,11 @@ private lemma vanish_of_conj_square
           congr 2
           group }
   have hmaps :
-      ContinuousCohomology.map φ_K pt 1 ≫ ContinuousCohomology.map φ_w (𝟙 _) 1 =
-      ContinuousCohomology.map (conjHom γ) (actHom A γ) 1 ≫
-        ContinuousCohomology.map φ_v (𝟙 _) 1 ≫
-        ContinuousCohomology.map φ_ψ gRep 1 := by
+      CategoryStruct.comp (ContinuousCohomology.map φ_K pt 1)
+        (ContinuousCohomology.map φ_w (𝟙 _) 1) =
+      CategoryStruct.comp (ContinuousCohomology.map (conjHom γ) (actHom A γ) 1)
+        (CategoryStruct.comp (ContinuousCohomology.map φ_v (𝟙 _) 1)
+          (ContinuousCohomology.map φ_ψ gRep 1)) := by
     rw [← ContinuousCohomology.map_comp, ← Category.assoc, ← ContinuousCohomology.map_comp,
       ← ContinuousCohomology.map_comp]
     refine map_eq_of_hom_eq hφ_eq fun P => ?_
@@ -2542,7 +2555,8 @@ private lemma vanish_of_conj_square
     rw [← map_mul]
     simp
   have happ := congrArg (fun m : continuousCohomology 1 A ⟶ _ => m.hom x) hmaps
-  change (ContinuousCohomology.map φ_K pt 1 ≫ ContinuousCohomology.map φ_w (𝟙 _) 1).hom x = 0
+  change (CategoryStruct.comp (ContinuousCohomology.map φ_K pt 1)
+    (ContinuousCohomology.map φ_w (𝟙 _) 1)).hom x = 0
   rw [happ]
   change (ContinuousCohomology.map φ_ψ gRep 1).hom
     ((ContinuousCohomology.map φ_v (𝟙 _) 1).hom
@@ -3496,7 +3510,7 @@ private lemma ker_resH1_finite (E : WeierstrassCurve.Affine ℚ)
       have hpt_inj : Function.Injective pt.hom.hom := by
         intro a b hab
         have := congrArg pt.inv.hom hab
-        have hcomp : pt.hom ≫ pt.inv = 𝟙 _ := pt.hom_inv_id
+        have hcomp : CategoryStruct.comp pt.hom pt.inv = 𝟙 _ := pt.hom_inv_id
         simpa [← TopRep.comp_apply, hcomp] using this
       apply hpt_inj
       rw [map_zero]
@@ -3505,7 +3519,7 @@ private lemma ker_resH1_finite (E : WeierstrassCurve.Affine ℚ)
       change pt.hom.hom (σ.1.1 (φ_K h₁) (φ_K h₂) - dα.1.1 (φ_K h₁) (φ_K h₂)) = 0
       rw [hdα_app, map_sub, map_sub, ← hβ_app]
       have hP : pt.hom.hom P = β.1 1 := by
-        have hcomp : pt.inv ≫ pt.hom = 𝟙 _ := pt.inv_hom_id
+        have hcomp : CategoryStruct.comp pt.inv pt.hom = 𝟙 _ := pt.inv_hom_id
         have h := congrArg (fun f : A_K ⟶ A_K => f.hom (β.1 1)) hcomp
         exact h
       have hc1 := TopRep.hom_comm_apply pt.hom h₁ P
@@ -3623,7 +3637,7 @@ private lemma ker_resH1_finite (E : WeierstrassCurve.Affine ℚ)
     have h1 : pt.hom.hom a.1 = pt.hom.hom b.1 := by
       rw [← hliftB a, ← hliftB b, hab']
     have h2 := congrArg pt.inv.hom h1
-    have hcomp : pt.hom ≫ pt.inv = 𝟙 _ := pt.hom_inv_id
+    have hcomp : CategoryStruct.comp pt.hom pt.inv = 𝟙 _ := pt.hom_inv_id
     exact Subtype.ext (by simpa [← TopRep.comp_apply, hcomp] using h2)
   have hB_fg : Module.Finite ℤ B := by
     have : IsNoetherian ℤ (E.baseChange K).toAffine.Point :=
