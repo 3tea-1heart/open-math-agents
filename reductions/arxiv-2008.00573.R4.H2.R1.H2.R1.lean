@@ -177,7 +177,7 @@ theorem peel (xx : x ≤ 3) (yy : y ≤ 7) (small : 6 ≤ y → x=2 ∧ ∀ i �
   simp only [Multiset.mem_add,Multiset.mem_cons] at ci cj ni nj
   have cu := ci U (.inl (.inl rfl))
   have cw := cj W (.inl (.inl rfl))
-  have recu := ih (g-2) (by omega) u w D E hu hw (by tauto) (by tauto)
+  have recu := ih (g-2) (by omega) u w D E hu hw (fun h => ni (.inr h)) (fun h => nj (.inr h))
     (by omega) (by omega) (by omega) (by omega)
     (fun i h => ci i (.inr h)) (fun j h => cj j (.inr h))
   simpa only [if_neg (show x ≠ 0 by omega), if_neg (show y ≠ 0 by omega), eu, ew, Multiset.cons_add, Multiset.add_cons]
@@ -193,7 +193,7 @@ theorem narrow (xx : x ≤ 3) : P x y I J := by
   have cu := ci U (.inl rfl)
   by_cases fit : 6 ≤ U+x
   · have sm := ih (g-1) (by omega) (U-(4-x)) (y-4) D J (by omega) (by omega)
-      (by tauto) nj (by omega) (by omega) (by omega) (by omega) (fun i h => ci i (.inr h)) cj
+      (fun h => ni (.inr h)) nj (by omega) (by omega) (by omega) (by omega) (fun i h => ci i (.inr h)) cj
     rcases (show x=2 ∨ x=3 by omega) with rfl|rfl
     · simpa [Nat.sub_add_cancel (show 2 ≤ U by omega),Nat.sub_add_cancel (show 4 ≤ y by omega)]
         using put tb sm
@@ -211,7 +211,7 @@ theorem narrow (xx : x ≤ 3) : P x y I J := by
   simp only [Multiset.sum_cons,Multiset.card_cons] at s t
   have cv := ci v (.inr (.inl rfl))
   have sm := ih (g-1) (by omega) (v-1) (y-6) F J (by omega) (by omega)
-    (by tauto) nj (by omega) (by omega) (by omega) (by omega)
+    (fun h => ni (.inr (.inr h))) nj (by omega) (by omega) (by omega) (by omega)
     (fun i h => ci i (.inr (.inr h))) cj
   simpa [Nat.sub_add_cancel (show 1 ≤ v by omega),show y-6+2+4=y by omega]
     using put tb (put ta sm)
@@ -265,7 +265,7 @@ def H1 : Prop :=
         (∀ i j k, s (i,!j,k) ≠ s (i,j,k)) ∧ ∀ a, b a ≠ a → s (b a) ≠ s a
 
 def H2 : Prop :=
-  let wt : ∀ {V : Type} [DecidableEq V], (Bool → V) → V → ℕ := fun {V} [_] a i => (if a false=i then 1 else 0)+(if a true=i then 1 else 0)
+  let wt : ∀ {V : Type} [DecidableEq V], (Bool → V) → V → ℕ := fun {_} [_] a i => (if a false=i then 1 else 0)+(if a true=i then 1 else 0)
   let W : ∀ {V F : Type} [DecidableEq V] [DecidableEq F], List ((Bool → V) × (Bool → F)) → (V → F → Prop) → Prop := fun {V F} [_] [_] L C =>
     (∀ i j, Even (L.map fun r => wt r.1 i * wt r.2 j).sum) ∧
     (∀ r∈L, ∀ b c, C (r.1 b) (r.2 c)) ∧
@@ -300,7 +300,6 @@ def H2 : Prop :=
 theorem main : H1 → H2 → OMA.R_arxiv_2008_00573_R4_H2_R1.H2 := by
   intro base tiles g _ x y I J hx hy _ ni nj s t cx cy ci cj
   let wt : ∀ {V : Type} [DecidableEq V], (Bool → V) → V → ℕ := fun {V} [_] => fun (a : Bool → V) i => (if a false = i then 1 else 0) + (if a true = i then 1 else 0)
-  have hw : ∀ {V : Type} [DecidableEq V] (a : Bool → V) i, wt a i = (if a false = i then 1 else 0) + (if a true = i then 1 else 0) := by intros; rfl
   let W : ∀ {V F : Type} [DecidableEq V] [DecidableEq F], List ((Bool → V) × (Bool → F)) → (V → F → Prop) → Prop := fun {V F} [_] [_] L C =>
     (∀ i j, Even (L.map fun r => wt r.1 i * wt r.2 j).sum) ∧
     (∀ r ∈ L, ∀ b c, C (r.1 b) (r.2 c)) ∧
@@ -310,27 +309,12 @@ theorem main : H1 → H2 → OMA.R_arxiv_2008_00573_R4_H2_R1.H2 := by
       ∀ j i k, C i j → C k j → z i j = z k j) ∧
     (∀ z : V → F → Bool, (∀ r ∈ L, ∀ b c, z (r.1 b) (r.2 c) = z (r.1 false) (r.2 false)) →
       ∀ i j k l, C i j → C k l → z i j = z k l)
-  have hW : ∀ {V F : Type} [DecidableEq V] [DecidableEq F] (L : List ((Bool → V) × (Bool → F))) C,
-    W L C ↔ (∀ i j, Even (L.map fun r => wt r.1 i * wt r.2 j).sum) ∧
-    (∀ r ∈ L, ∀ b c, C (r.1 b) (r.2 c)) ∧
-    (∀ z : V → F → Bool, (∀ r ∈ L, ∀ b, z (r.1 b) (r.2 false) = z (r.1 b) (r.2 true)) →
-      ∀ i j k, C i j → C i k → z i j = z i k) ∧
-    (∀ z : V → F → Bool, (∀ r ∈ L, ∀ b, z (r.1 false) (r.2 b) = z (r.1 true) (r.2 b)) →
-      ∀ j i k, C i j → C k j → z i j = z k j) ∧
-    (∀ z : V → F → Bool, (∀ r ∈ L, ∀ b c, z (r.1 b) (r.2 c) = z (r.1 false) (r.2 false)) →
-      ∀ i j k l, C i j → C k l → z i j = z k l) := by intros; rfl
   let O : ∀ {V F : Type}, List ((Bool → V) × (Bool → F)) → Prop := fun {_ _} L =>
     let X := Fin L.length × Bool × Bool
     let g := fun a : X => ((L.get a.1).1 a.2.1, (L.get a.1).2 a.2.2)
     ∃ b : X → X, Function.Involutive b ∧ (∀ a, g (b a) = g a) ∧
       ¬ ∃ s : X → Bool, (∀ i j k, s (i,j,!k) ≠ s (i,j,k)) ∧
         (∀ i j k, s (i,!j,k) ≠ s (i,j,k)) ∧ ∀ a, b a ≠ a → s (b a) ≠ s a
-  have hO : ∀ {V F : Type} (L : List ((Bool → V) × (Bool → F))), O L ↔
-    let X := Fin L.length × Bool × Bool
-    let g := fun a : X => ((L.get a.1).1 a.2.1, (L.get a.1).2 a.2.2)
-    ∃ b : X → X, Function.Involutive b ∧ (∀ a, g (b a) = g a) ∧
-      ¬ ∃ s : X → Bool, (∀ i j k, s (i,j,!k) ≠ s (i,j,k)) ∧
-        (∀ i j k, s (i,!j,k) ≠ s (i,j,k)) ∧ ∀ a, b a ≠ a → s (b a) ≠ s a := by intros; rfl
   let P : ℕ → ℕ → Multiset ℕ → Multiset ℕ → Prop := fun x y I J =>
     ∃ (V F : Type) (_ : Fintype V) (_ : Fintype F) (_ : DecidableEq V) (_ : DecidableEq F)
       (L : List ((Bool → V) × (Bool → F))) (C : V → F → Prop) (i : V) (j : F),
@@ -338,12 +322,6 @@ theorem main : H1 → H2 → OMA.R_arxiv_2008_00573_R4_H2_R1.H2 := by
     let t := fun v => (L.map fun r => wt r.2 v).sum
     univ.val.map d = x ::ₘ I ∧ univ.val.map t = y ::ₘ J ∧ d i = x ∧ t j = y ∧ C i j ∧
     W L C ∧ O L
-  have hP : ∀ x y I J, P x y I J ↔ ∃ (V F : Type) (_ : Fintype V) (_ : Fintype F) (_ : DecidableEq V) (_ : DecidableEq F)
-      (L : List ((Bool → V) × (Bool → F))) (C : V → F → Prop) (i : V) (j : F),
-    let d := fun u => (L.map fun r => wt r.1 u).sum
-    let t := fun v => (L.map fun r => wt r.2 v).sum
-    univ.val.map d = x ::ₘ I ∧ univ.val.map t = y ::ₘ J ∧ d i = x ∧ t j = y ∧ C i j ∧
-    W L C ∧ O L := by intros; rfl
   let T : ℕ → ℕ → ℕ → ℕ → Multiset ℕ → Multiset ℕ → Prop := fun a b x y A B =>
     ∃ (n m : ℕ) (L : List ((Bool → Option (Fin n)) × (Bool → Option (Fin m))))
       (C : Option (Fin n) → Option (Fin m) → Prop) (i : Option (Fin n)) (j : Option (Fin m)),
@@ -355,20 +333,10 @@ theorem main : H1 → H2 → OMA.R_arxiv_2008_00573_R4_H2_R1.H2 := by
     (if i.isSome then d i = x ∧ x ≠ 0 else x = 0) ∧
     (if j.isSome then t j = y ∧ y ≠ 0 else y = 0) ∧
     C none none ∧ C i j ∧ W L C
-  have hT : ∀ a b x y A B, T a b x y A B ↔ ∃ (n m : ℕ) (L : List ((Bool → Option (Fin n)) × (Bool → Option (Fin m))))
-      (C : Option (Fin n) → Option (Fin m) → Prop) (i : Option (Fin n)) (j : Option (Fin m)),
-    let d := fun u => (L.map fun r => wt r.1 u).sum
-    let t := fun v => (L.map fun r => wt r.2 v).sum
-    d none = a ∧ t none = b ∧
-    univ.val.map (d ∘ some) = (if x = 0 then 0 else x ::ₘ A) ∧
-    univ.val.map (t ∘ some) = (if y = 0 then 0 else y ::ₘ B) ∧
-    (if i.isSome then d i = x ∧ x ≠ 0 else x = 0) ∧
-    (if j.isSome then t j = y ∧ y ≠ 0 else y = 0) ∧
-    C none none ∧ C i j ∧ W L C := by intros; rfl
-  exact allDeficits P T (flipP @wt @W @hW @O @hO P hP)
-    (glue @wt @hw @W @hW @O @hO P hP T hT)
-    (sampleD @wt @hw @W @hW T hT) (sampleA @wt @hw @W @hW T hT)
-    (sampleB @wt @hw @W @hW T hT) (sampleC @wt @hw @W @hW T hT)
+  exact allDeficits P T (flipP @wt @W (by intros; rfl) @O (by intros; rfl) P (by intros; rfl))
+    (glue @wt (by intros; rfl) @W (by intros; rfl) @O (by intros; rfl) P (by intros; rfl) T (by intros; rfl))
+    (sampleD @wt (by intros; rfl) @W (by intros; rfl) T (by intros; rfl)) (sampleA @wt (by intros; rfl) @W (by intros; rfl) T (by intros; rfl))
+    (sampleB @wt (by intros; rfl) @W (by intros; rfl) T (by intros; rfl)) (sampleC @wt (by intros; rfl) @W (by intros; rfl) T (by intros; rfl))
     tiles base g x y I J hx hy ni nj s t cx cy ci cj
 
 end OMA.R_arxiv_2008_00573_R4_H2_R1_H2_R1
