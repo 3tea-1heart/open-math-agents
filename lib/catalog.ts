@@ -512,18 +512,20 @@ export async function search(query: Query) {
   if (erdos) {
     list = PROBLEMS.filter((p) => p.erdos === Number(erdos[1]));
   } else {
-    // BM25 order from D1, then lifted by fame and by an exact title match, so "collatz" puts the Collatz
-    // conjecture above forum questions that mention it ten times.
     const hits = (await catalogSearch(q)).map((id) => BY_ID.get(id)!).filter(Boolean);
-    const words = q.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").match(/[\p{L}\p{N}]+/gu) ?? [];
-    const plainTitle = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
-    const score = new Map(hits.map((p, i) => {
-      const t = plainTitle(p.title);
-      const inTitle = words.length > 0 && words.every((w) => t.includes(w));
-      return [p.id, 0.5 * (1 - i / hits.length) + 0.35 * (p.fame / 100) + (inTitle ? 0.4 : 0)];
-    }));
     list = hits;
-    if ((query.sort ?? "relevance") === "relevance") list = [...hits].sort((a, b) => score.get(b.id)! - score.get(a.id)!);
+    if (sort === "relevance") {
+      // BM25 order from D1, then lifted by fame and by an exact title match, so "collatz" puts the Collatz
+      // conjecture above forum questions that mention it ten times.
+      const words = q.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").match(/[\p{L}\p{N}]+/gu) ?? [];
+      const plainTitle = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+      const score = new Map(hits.map((p, i) => {
+        const t = plainTitle(p.title);
+        const inTitle = words.length > 0 && words.every((w) => t.includes(w));
+        return [p.id, 0.5 * (1 - i / hits.length) + 0.35 * (p.fame / 100) + (inTitle ? 0.4 : 0)];
+      }));
+      list = [...hits].sort((a, b) => score.get(b.id)! - score.get(a.id)!);
+    }
   }
   if (query.offered) list = list.filter(offeredHere);
   if (query.kind && query.kind !== "all") list = list.filter((p) => p.kind === query.kind);
