@@ -2,6 +2,7 @@ import OMAReductions.R_opg_diagonal_ramsey_numbers_R1_H2_R2_H2_R1
 
 -- Step opg-diagonal-ramsey-numbers.R1.H2.R2.H2.R1.H1: hypothesis H1 of reduction opg-diagonal-ramsey-numbers.R1.H2.R2.H2.R1
 -- Credit: @benfavre
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/cf037e5d61fa1ad946fc98f40a1bee190bb253f6/proofs/opg-diagonal-ramsey-numbers.R1.H2.R2.H2.R1.H1.lean
 -- Proof via a biased two-term Erdos-Szekeres potential function Phi(s, t) anchored at (n, n):
 --   Phi(s, t) = R * ((1 - p)^(-s) * p^(n - t) + p^(n - s) * (1 - p)^(-t)),
 -- satisfying Phi(s, t) = Phi(s - 1, t) + Phi(s, t - 1) exactly, Phi(s, n) >= R, Phi(n, t) >= R,
@@ -75,70 +76,29 @@ private lemma extend_indep {V : Type*} {G : SimpleGraph V} (v : V) {t : ℕ}
     (h : (⊤ : SimpleGraph (Fin t)).IsContained
       ((G.comap (Subtype.val : {w : V // w ≠ v ∧ ¬ G.Adj v w} → V))ᶜ)) :
     (⊤ : SimpleGraph (Fin (t + 1))).IsContained Gᶜ := by
+  apply extend_clique (G := Gᶜ) v
   obtain ⟨e⟩ := h
-  let g : Fin (t + 1) → V := Fin.lastCases v (fun i => (e i).val)
-  have hadj : ∀ i j : Fin (t + 1), i ≠ j → Gᶜ.Adj (g i) (g j) := by
-    intro i j
-    refine Fin.lastCases ?_ (fun i' => ?_) i
-    · refine Fin.lastCases ?_ (fun j' => ?_) j
-      · intro hij; exact (hij rfl).elim
-      · intro _
-        simp only [g, Fin.lastCases_last, Fin.lastCases_castSucc, SimpleGraph.compl_adj]
-        exact ⟨(e j').property.1.symm, (e j').property.2⟩
-    · refine Fin.lastCases ?_ (fun j' => ?_) j
-      · intro _
-        simp only [g, Fin.lastCases_last, Fin.lastCases_castSucc, SimpleGraph.compl_adj]
-        exact ⟨(e i').property.1, fun h1 => (e i').property.2 h1.symm⟩
-      · intro hij
-        have hne : i' ≠ j' := fun hEq => hij (by simp [hEq])
-        have hrel := e.toHom.map_rel (show (⊤ : SimpleGraph (Fin t)).Adj i' j' from hne)
-        simp only [g, Fin.lastCases_castSucc, SimpleGraph.compl_adj, SimpleGraph.comap_adj] at hrel ⊢
-        exact ⟨fun hEq => hrel.1 (Subtype.ext hEq), hrel.2⟩
-  refine ⟨{ toHom := { toFun := g, map_rel' := fun {i j} hij => hadj i j hij }
-            injective' := fun i j hij => by
-              by_contra hne
-              have := hadj i j hne
-              change g i = g j at hij
-              rw [hij] at this
-              exact Gᶜ.loopless.irrefl _ this }⟩
+  let f : Fin t → {w : V // Gᶜ.Adj v w} := fun i =>
+    ⟨(e i).val, (e i).property.1.symm, (e i).property.2⟩
+  refine ⟨{ toHom := { toFun := f, map_rel' := ?_ }
+            injective' := ?_ }⟩
+  · intro i j hij
+    have hrel := e.toHom.map_rel hij
+    simp only [SimpleGraph.compl_adj, SimpleGraph.comap_adj] at hrel ⊢
+    exact ⟨fun he => hrel.1 (Subtype.ext he), hrel.2⟩
+  · intro i j hij
+    exact e.injective (Subtype.ext (congrArg (fun w : {w : V // Gᶜ.Adj v w} => w.val) (show f i = f j from hij)))
 
 private lemma card_neighbors_add_nonneighbors {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
     Fintype.card {w : V // G.Adj v w} + Fintype.card {w : V // w ≠ v ∧ ¬ G.Adj v w} + 1 =
       Fintype.card V := by
   classical
-  have h1 : Fintype.card {w : V // G.Adj v w} = (Finset.univ.filter (fun w => G.Adj v w)).card :=
-    Fintype.card_subtype _
-  have h2 : Fintype.card {w : V // w ≠ v ∧ ¬ G.Adj v w} =
-      (Finset.univ.filter (fun w => w ≠ v ∧ ¬ G.Adj v w)).card :=
-    Fintype.card_subtype _
-  rw [h1, h2]
-  have hdisj1 : Disjoint (Finset.univ.filter (fun w => G.Adj v w))
-      (Finset.univ.filter (fun w => w ≠ v ∧ ¬ G.Adj v w)) := by
-    rw [Finset.disjoint_filter]
-    intro w _ ha hb
-    exact hb.2 ha
-  have hv1 : v ∉ Finset.univ.filter (fun w => G.Adj v w) := by
-    simp
-  have hv2 : v ∉ Finset.univ.filter (fun w => w ≠ v ∧ ¬ G.Adj v w) := by
-    simp
-  have hunion : insert v (Finset.univ.filter (fun w => G.Adj v w) ∪
-      Finset.univ.filter (fun w => w ≠ v ∧ ¬ G.Adj v w)) = Finset.univ := by
-    ext w
-    simp only [Finset.mem_insert, Finset.mem_union, Finset.mem_filter, Finset.mem_univ,
-      true_and, iff_true]
-    by_cases hw : w = v
-    · exact Or.inl hw
-    · by_cases ha : G.Adj v w
-      · exact Or.inr (Or.inl ha)
-      · exact Or.inr (Or.inr ⟨hw, ha⟩)
-  have hvnot : v ∉ Finset.univ.filter (fun w => G.Adj v w) ∪
-      Finset.univ.filter (fun w => w ≠ v ∧ ¬ G.Adj v w) := by
-    simp [hv1, hv2]
-  have hc := congrArg Finset.card hunion
-  rw [Finset.card_insert_of_notMem hvnot, Finset.card_union_of_disjoint hdisj1,
-    Finset.card_univ] at hc
-  omega
+  have hv : v ∈ Finset.univ.filter (fun w : V => ¬ G.Adj v w) := by simp
+  rw [Fintype.card_subtype, Fintype.card_subtype, ← Finset.filter_filter,
+    Finset.filter_ne', Finset.filter_erase, Nat.add_assoc,
+    Finset.card_erase_add_one hv, Finset.card_filter_add_card_filter_not,
+    Finset.card_univ]
 
 private lemma erdos_szekeres_pow :
     ∀ k : ℕ, ∀ s t : ℕ, s + t = k →
