@@ -1,4 +1,5 @@
 import OMAReductions.R_InverseGalois_inverse_galois_problem_R1_H2_R1_H2_R2_H2_R1
+import Mathlib.Algebra.Algebra.Rat
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.PolynomialGaloisGroup
 import Mathlib.FieldTheory.SplittingField.Construction
@@ -3295,6 +3296,7 @@ private lemma no_rat_root_sextic (q : ℚ) (s : ℤ) (hs : s = -32000 ∨ s = 32
 
 /-- `A₅` is realizable as a Galois group over `ℚ` via the splitting field of `X⁵ + 20X + 16`. -/
 private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
+  let _ : Algebra ℚ fQ.SplittingField := Polynomial.SplittingField.instAlgebra_1 fQ
   have : IsGalois ℚ fQ.SplittingField := IsGalois.of_separable_splitting_field fQ_separable
   let fL : fQ.SplittingField[X] := fQ.map (algebraMap ℚ fQ.SplittingField)
   have hfL_monic : fL.Monic := fQ_monic.map _
