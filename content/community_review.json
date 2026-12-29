@@ -44075,6 +44075,263 @@
     "jswiergo"
    ],
    "issue": 233468
+  },
+  "mo-464445": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/464445",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-464445.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-464445.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233495"
+   ],
+   "reason": "Community review (issue 233495): The MathOverflow post at https://mathoverflow.net/questions/464445 asks about infinite-volume weak limits and Haar probability measures for even and odd subgraphs on the integer lattice. The formal statement explicitly admits it omits the infinite-volume constructions and questions, proving only three finite-graph background facts already noted in the question. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-464445.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-464445.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233495
+  },
+  "mo-499695": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/499695",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-499695.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-499695.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233499"
+   ],
+   "reason": "Community review (issue 233499): The question on https://mathoverflow.net/questions/499695 asks for interesting pairs of cardinal characteristics where reaching the continuum implies the other reaches the continuum, explicitly excluding trivial contrived definitions. The formal statement constructs precisely such contrived cardinality thresholds below the continuum, where the implication holds merely vacuously because the premise is false in the fixed ground universe. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-499695.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-499695.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233499
+  },
+  "mo-52732": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/52732",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-52732.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-52732.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233510"
+   ],
+   "reason": "Community review (issue 233510): The MathOverflow question https://mathoverflow.net/questions/52732 asks whether the two-dimensional gauge integral and Lebesgue integral are equivalent for nonnegative functions on the unit square, explicitly asking both directions and equality of integrals. The formal statement omits the nontrivial gauge-integrable-implies-Lebesgue-integrable direction and states only the reverse direction and equality, which follow directly from Mathlib's existing Bochner-implies-Henstock theorem. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-52732.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-52732.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233510
+  },
+  "mo-428889": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/428889",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-428889.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-428889.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233568"
+   ],
+   "reason": "Community review (issue 233568): The MathOverflow question (https://mathoverflow.net/questions/428889) asks for an explicit characterization and Banach-algebra structure of the multiplier algebra of full Fock space. The formalized theorem proves only the generic Banach-Steinhaus equivalence between everywhere-definedness on l^2 and uniform operator-norm bounds on finite truncations, without using the Fock word-basis structure or giving an explicit description of multipliers. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-428889.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-428889.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233568
+  },
+  "mo-429053": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/429053",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-429053.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-429053.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233574"
+   ],
+   "reason": "Community review (issue 233574): https://mathoverflow.net/questions/429053 asks for general structural descriptions (such as whether stable sets of real-analytic gradient flows always form stratified spaces) and general dimension results when the normal Hessian degenerates along a critical submanifold. Instead of establishing general stratification or dimension theorems for real-analytic gradient flows, the formal statement computes the stable set and Hausdorff dimension for one explicit quartic polynomial family and proves that pointwise limit sets of arbitrary continuous maps are countable intersections of countable unions of closed sets. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-429053.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-429053.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233574
+  },
+  "mo-407270": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/407270",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-407270.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-407270.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233604"
+   ],
+   "reason": "Community review (issue 233604): The MathOverflow post asks for the definition and role of the fundamental group of DG categories in noncommutative geometry as developed by Efimov, Kaledin, and Vologodsky (https://mathoverflow.net/questions/407270). The formal statement defines no DG categories, dg-nerves, or noncommutative fundamental group construction, instead introducing a quotient-ring record and proving only that automorphisms of a single-object category on that quotient ring equal its group of units. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-407270.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-407270.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233604
+  },
+  "mo-164751": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/164751",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-164751.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-164751.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233635"
+   ],
+   "reason": "Community review (issue 233635): The MathOverflow post asks whether marginalizing and conditioning are adjoint functors and witness triple-ability in category theory. The formalization omits all categories, functors, adjunctions, and triple-ability, only restating standard measure disintegration and first-marginal recovery for product measures with Markov kernels. See https://mathoverflow.net/questions/164751 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-164751.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-164751.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "NikolaACTesla",
+    "jswiergo"
+   ],
+   "issue": 233635
+  },
+  "mo-511530": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/511530",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-511530.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-511530.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233668"
+   ],
+   "reason": "Community review (issue 233668): https://mathoverflow.net/questions/511530 asks whether A-invariant Radon measures on G/B correspond bijectively to B-invariant Radon measures on A\\G for closed subgroups A, B of a locally compact group G. Standard Radon measures (including Haar measure on locally compact Hausdorff spaces) are locally finite, outer regular on Borel sets, and inner regular on open sets, not inner regular on all infinite-measure Borel sets. Because the formal statement enforces full Borel inner regularity in addition to regularity, Haar measure on R_discrete x Circle is forced to be zero (as the closed set R_discrete x {1} has compact inner measure 0 and open outer measure infinity), manufacturing a spurious disproof at A = G and B = {1}. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-511530.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-511530.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233668
+  },
+  "mo-28079": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/28079",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-28079.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-28079.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233683"
+   ],
+   "reason": "Community review (issue 233683): The question at https://mathoverflow.net/questions/28079 asks for the probability that p uniform points on the sphere lie in a common binary hemisphere. Instead of addressing that probability problem, the Lean formalization asserts and refutes an equality with a random binary-string coincidence probability attributed to a comment outside the question. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-28079.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-28079.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233683
+  },
+  "oeis-a296999": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A296999",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a296999.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a296999.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233693"
+   ],
+   "reason": "Community review (issue 233693): OEIS A296999 is defined combinatorially as the number of D_8-inequivalent 4-point placements on an n x n grid avoiding certain equidistant configurations (https://oeis.org/A296999). The formal statement omits the grid-placement problem entirely and defines the sequence directly from the entry's period-12 quasi-polynomial formula, turning the conjectured rational generating function and recurrence into routine residue-class arithmetic. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a296999.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a296999.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233693
+  },
+  "mo-343669": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/343669",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-343669.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-343669.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233695"
+   ],
+   "reason": "Community review (issue 233695): The MathOverflow post (https://mathoverflow.net/questions/343669) asks purely for a literature reference giving a formal definition of a differential graded Lie algebra over an ordinary Lie algebra. Instead of addressing the reference request, the formalized statement proves only a trivial subtype equivalence identifying Lie homomorphisms landing in the degree-zero kernel of the differential with homomorphisms into that kernel subalgebra. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-343669.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-343669.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233695
+  },
+  "mo-188642": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/188642",
+    "https://math.stackexchange.com/questions/1047888",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-188642.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-188642.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233696"
+   ],
+   "reason": "Community review (issue 233696): The MathOverflow question at https://mathoverflow.net/questions/188642 asks whether arbitrary countable direct limits of compact Hausdorff spaces are paracompact and admit partitions of unity. The formal statement inserts an unstated injectivity assumption on all structure maps, explicitly noting in its documentation that without injectivity there is a counterexample without partitions of unity; moreover, the restricted injective case is already settled by Franklin and Smith Thomas (1977), discussed at https://math.stackexchange.com/questions/1047888 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-188642.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-188642.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233696
+  },
+  "mo-189231": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/189231",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-189231.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-189231.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233698"
+   ],
+   "reason": "Community review (issue 233698): The MathOverflow question at https://mathoverflow.net/questions/189231 asks for a nontrivial example of a total combinatory algebra equipped with a natural notion of an oracle. The formal statement instead takes Scott's uncountable graph model on all subsets of the natural numbers and encodes each oracle directly as an internal algebra element, allowing the proof to discharge the oracle evaluator as the identity combinator rather than constructing a genuine relativized oracle model. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-189231.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-189231.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233698
+  },
+  "mo-191385": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/191385",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-191385.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-191385.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233701"
+   ],
+   "reason": "Community review (issue 233701): The MathOverflow post at https://mathoverflow.net/questions/191385 asks solely a terminology question seeking a standard name for structures generated as suprema of definable elements, mentioning real numbers only as an illustration. The formal statement replaces this naming inquiry with an invented mathematical theorem characterizing Archimedean ordered fields by rational least upper bounds. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-191385.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-191385.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233701
+  },
+  "mo-206067": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/206067",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-206067.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-206067.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233721"
+   ],
+   "reason": "Community review (issue 233721): The MathOverflow question asks whether the Hille-Yosida semigroup generated by a second-order elliptic operator with Dirichlet or Neumann boundary conditions on a smooth bounded domain converges pointwise almost everywhere to initial square-integrable data. The formalization omits the elliptic operator, boundary conditions, and semigroup entirely, substituting an arbitrary kernel assumed upfront to satisfy Gaussian upper bounds and unit-mass convergence almost everywhere, which reduces the PDE question to a standard Lebesgue-point approximate-identity lemma. https://mathoverflow.net/questions/206067 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-206067.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-206067.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 233721
+  },
+  "mo-207083": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/207083",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-207083.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-207083.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233724"
+   ],
+   "reason": "Community review (issue 233724): The MathOverflow post asks whether a convex partition of a planar convex set Y can induce a nonempty n-part convex partition of a subset X, and the author clarified in the comments that artificial parallel slicing does not answer what he meant by a canonical induced partition. The formalization drops any correspondence between the parts of X and the parts of Y, allowing a trivial solution that retains the nonempty intersections and cuts a single infinite intersection cell into parallel strips. https://mathoverflow.net/questions/207083 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-207083.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-207083.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 233724
   }
  },
  "known": {
@@ -85703,6 +85960,395 @@
     "jswiergo"
    ],
    "issue": 233486
+  },
+  "mo-495303": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/495303",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-495303.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-495303.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233497"
+   ],
+   "reason": "Community review (issue 233497): The question on https://mathoverflow.net/questions/495303 conjectures that every ternary operation on a set can be expressed as a composition of unary and binary operations, possibly using the Axiom of Choice on infinite sets. This result is already a classical theorem of Waclaw Sierpinski (1945, Fundamenta Mathematicae 33, pp. 169-173), who proved that every finitary operation on any finite or infinite set reduces via superposition to binary operations. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-495303.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-495303.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233497
+  },
+  "oeis-a181564": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A181564",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a181564.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a181564.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233506"
+   ],
+   "reason": "Community review (issue 233506): The OEIS entry A181564 conjectures that there are only 16 semiprime idoneal numbers (https://oeis.org/A181564). By genus theory, any semiprime idoneal number induces an imaginary quadratic field of class number at most 8, so Mark Watkins's unconditional 2004 classification of class numbers up to 100 (Mathematics of Computation 73, pp. 907-938) together with Ernst Kani (2011) already rules out any further semiprime idoneal numbers. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a181564.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a181564.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 233506
+  },
+  "oeis-a397307": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A397307",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a397307.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a397307.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233520"
+   ],
+   "reason": "Community review (issue 233520): The formalization for https://oeis.org/A397307 proves only that the number of exponents k = 1 with n - 2^k prime equals the number of primes p admitting a representation n = p + 2^k with k = 1. This is an immediate definitional equivalence already noted in the OEIS entry itself rather than an open conjecture. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a397307.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a397307.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233520
+  },
+  "oeis-a401948": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A401948",
+    "https://itsdavis.com",
+    "https://github.com/1337isnot1337/solved-conjectures",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a401948.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a401948.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233527"
+   ],
+   "reason": "Community review (issue 233527): This problem asks for Kotesovec's sharp asymptotic for the number of distinct line-size sets determined by n points in the plane, cataloged at https://oeis.org/A401948 . That exact asymptotic had already been proved and formalized beforehand by Cinna Davis and GPT-6.2 Astra in late November 2026 at https://itsdavis.com and https://github.com/1337isnot1337/solved-conjectures , and the submitted proof explicitly notes that it is adapted from that prior formalization. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a401948.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a401948.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233527
+  },
+  "oeis-a322026": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A322026",
+    "https://zenodo.org",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a322026.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a322026.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233529"
+   ],
+   "reason": "Community review (issue 233529): On https://oeis.org/A322026 , the relation A322026(n) = A323884(25n) was conjectured by Antti Karttunen and Sequence Machine in September 2024. However, a public preprint hosted on https://zenodo.org ('Multiplier classifications resolving Sequence Machine's conjecture in OEIS A322026', extending an earlier calculation by halasz_resonator) was published on November 20, 2026, eight days before PR #43724 (November 28, 2026) was filed. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a322026.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a322026.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 233529
+  },
+  "oeis-a338751": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A338751",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a338751.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a338751.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233534"
+   ],
+   "reason": "Community review (issue 233534): On https://oeis.org/A338751 , the November 6, 2020 comment by J. M. Bergot and Robert Israel already derives the congruences for p*s modulo q and r, the finiteness of failures of the inequality under Cramer's conjecture, and the residue-difference identity yielding 2. The formalization proves only those already-derived comment remarks while omitting the empirical claim that p = 3 is the sole exception. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a338751.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a338751.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 233534
+  },
+  "mo-420769": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/420769",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-420769.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-420769.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233537"
+   ],
+   "reason": "Community review (issue 233537): The MathOverflow post (https://mathoverflow.net/questions/420769) notes its duplicate on Mathematics Stack Exchange, where the calculation of the Jacquet module of the Steinberg representation via exactness and semisimplicity over the torus is already answered. The formalized statement strips out all representation-theoretic structure and reduces to a standard exact-sequence isomorphism lemma for non-isomorphic simple modules. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-420769.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-420769.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 233537
+  },
+  "mo-365822": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/365822",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-365822.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-365822.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233578"
+   ],
+   "reason": "Community review (issue 233578): The fiber cardinality bound for finite dominant morphisms to normal varieties asked at https://mathoverflow.net/questions/365822 is a classical result already cited verbatim in the thread comments. In particular, commenters reference Shafarevich's Basic Algebraic Geometry (Chapter II, section on ramification) and Mumford, which establish this degree bound. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-365822.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-365822.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233578
+  },
+  "mo-120315": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/120315",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-120315.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-120315.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223211"
+   ],
+   "reason": "Community review (issue 223211): statements/mo-120315.lean formalizes only the general existence of non-isomorphic finitely generated, torsion-free, virtually abelian groups that become isomorphic after crossing with `ℤ`, a phenomenon already settled in 1965 by L. S. Charlap via compact flat manifolds (Bieberbach groups). The Lean file explicitly omits the specific candidate pair proposed in https://mathoverflow.net/questions/120315 . - Source ( https://mathoverflow.net/questions/120315 ): asks \"whether it is possible to find two finitely generated, virtually Abelian, torsionfree groups $G,H$ that are not isomorphic but that become isomorphic after crossing with $\\mathbb{Z}$\", before proposing a specific candidate pair from `ℤ[t]/(t^5+1)`. - Prior art: L. S. Charlap, \"Compact Flat Riemannian Manifolds: I\", Annals of Mathematics 81(1) (1965), pp. 15–30, constructs non-homeomorphic compact flat Riemannian manifolds `M, N` with `M × S^1 ≅ N × S^1`, whose Bieberbach fundamental groups are finitely generated, torsion-free, virtually abelian groups satisfying `π_1(M) ≇ π_1(N)` and `π_1(M) × ℤ ≅ π_1(N) × ℤ`. - Lean (`statements/mo-120315.lean`): header admits `Only the general existence question is stated; the specific c…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 223211
+  },
+  "mo-368429": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/368429",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-368429.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-368429.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233588"
+   ],
+   "reason": "Community review (issue 233588): The equivalence characterizing when a discrete group and its pro-algebraic completion share arbitrary representations was already resolved in the comments on https://mathoverflow.net/questions/368429 . Donu Arapura and Patrick Elliott explicitly noted that the answer is if and only if the group is finite because otherwise the regular representation fails to be a filtered colimit of finite-dimensional representations. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-368429.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-368429.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233588
+  },
+  "mo-369942": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/369942",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-369942.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-369942.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233590"
+   ],
+   "reason": "Community review (issue 233590): The question https://mathoverflow.net/questions/369942 notes that the equivalence between fractional W^(alpha,infty) and Holder C^alpha spaces is already stated in the Encyclopedia of Mathematics and asks for a short proof or reference. Replies on the thread resolve the equivalence up to null sets using standard mollifiers to obtain a continuous C^alpha representative. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-369942.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-369942.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 233590
+  },
+  "oeis-a162634": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://oeis.org/A162634",
+    "https://arxiv.org/abs/0907.0880",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a162634.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a162634.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233596"
+   ],
+   "reason": "Community review (issue 233596): Shevelev's conjecture on https://oeis.org/A162634 (see also https://arxiv.org/abs/0907.0880) that fractions with Fermat-number denominators 2^(2^n) + 1 are continued-fraction convergents of the Thue-Morse constant was already proved by Yann Bugeaud and Martine Queffelec in their 2013 paper 'On rational approximation of the binary Thue-Morse-Mahler number' (Journal of Integer Sequences, Vol. 16, Article 13.2.3). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a162634.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a162634.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233596
+  },
+  "mo-407036": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/407036",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-407036.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-407036.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233601"
+   ],
+   "reason": "Community review (issue 233601): The existence of a Lie group homomorphism from a product of two Spin groups into the Spin group of the direct sum of their quadratic spaces is a standard textbook fact and was directly settled on MathOverflow. Both the accepted answer (lifting an involution of orthogonal groups) and the direct construction via Clifford algebra embeddings appear in the thread. https://mathoverflow.net/questions/407036 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-407036.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-407036.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233601
+  },
+  "mo-407247": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/407247",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-407247.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-407247.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233602"
+   ],
+   "reason": "Community review (issue 233602): The MathOverflow post asks whether smooth compactly supported functions form a core for the Friedrichs Laplacian on a compact manifold with boundary (https://mathoverflow.net/questions/407247). Giorgio Metafune already resolved this in the thread comments using the interval [0, 1], whose Friedrichs domain H^2 intersect H_0^1 cannot be approximated in the graph norm by functions supported away from the boundary, which is the exact counterexample formalized here. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-407247.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-407247.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 233602
+  },
+  "mo-156501": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://doi.org/10.1016/S0167-8655",
+    "https://mathoverflow.net/questions/156501",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-156501.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-156501.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233631"
+   ],
+   "reason": "Community review (issue 233631): The metric axioms formalized here are those of the Bunke-Shearer maximum common subgraph distance metric already published in Pattern Recognition Letters 19(3-4), pp. 255-259 (1998) at https://doi.org/10.1016/S0167-8655(97)00179-7, well before https://mathoverflow.net/questions/156501 was posted. The extra non-naturality clause only notes that automorphisms of the empty graph obstruct equivariant isomorphism choices and does not establish novelty over the 1998 graph metric. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-156501.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-156501.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233631
+  },
+  "mo-335971": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/335971",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-335971.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-335971.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233641"
+   ],
+   "reason": "Community review (issue 233641): MathOverflow question https://mathoverflow.net/questions/335971 asks why the locally constructed deformation morphism in a theorem of Christensen is flat. As verified on https://mathoverflow.net/questions/335971 , the poster already resolved this in the thread comments via the Jacobian smoothness criterion across a square-zero thickening (smoothness implies flatness), which is the standard argument formalized here. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-335971.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-335971.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233641
+  },
+  "mo-337484": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/337484",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-337484.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-337484.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233645"
+   ],
+   "reason": "Community review (issue 233645): MathOverflow question https://mathoverflow.net/questions/337484 asks for a proof that the set ^I W of minimal parabolic coset representatives has a maximum element in the Bruhat order. This classical result was already proved in Bjorner and Wachs (1988, Generalized quotients in Coxeter groups, Lemma 6.8) and Bjorner and Brenti's Combinatorics of Coxeter Groups, and was already answered directly on https://mathoverflow.net/questions/337484 prior to this submission. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-337484.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-337484.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233645
+  },
+  "mo-33793": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/33793",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-33793.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-33793.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233650"
+   ],
+   "reason": "Community review (issue 233650): On https://mathoverflow.net/questions/33793 , the poster asks whether a semistable curve over a discrete valuation ring admits a Zariski affine open cover with etale maps from the standard nodal model. The thread's answer already resolves this by explaining that Zariski open neighborhoods fail for nodal curves and pointing to the etale structure theorem for ordinary double points in Freitag and Kiehl. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-33793.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-33793.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233650
+  },
+  "mo-340069": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/340069",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-340069.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-340069.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233655"
+   ],
+   "reason": "Community review (issue 233655): The MathOverflow post https://mathoverflow.net/questions/340069 asks for a proof of the standard classification of irreducible representations of a semidirect product A rtimes S with A abelian and S finite. As noted both on the MathOverflow discussion and in the formalization's own commentary, this is classical Clifford-Mackey theory already proved in Serre (Section 8.2, Proposition 25 for finite A), Fell and Doran (Chapter XII), and Folland (p. 201). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-340069.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-340069.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233655
+  },
+  "mo-343774": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/343774",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-343774.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-343774.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233662"
+   ],
+   "reason": "Community review (issue 233662): On https://mathoverflow.net/questions/343774 , the poster asks whether any fiber vector of a vector bundle with a flat connection over a complex surface extends to a global section and conjectures this holds when the base is simply connected. The MathOverflow thread already resolves this via the Riemann-Hilbert correspondence, noting that global flat extension holds if and only if the vector is invariant under fundamental-group monodromy, and the formalization's antiperiodic holomorphic line bundle on an elliptic curve product is a standard counterexample. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-343774.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-343774.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233662
+  },
+  "mo-291281": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/291281",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-291281.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-291281.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233677"
+   ],
+   "reason": "Community review (issue 233677): The MathOverflow post asks for conditions guaranteeing that a prime quotient of a power series ring or regular local ring is integrally closed, and comments on the thread already settle this via Serre's criterion of normality using the Jacobian criterion and regular sequences. The Lean formalization proves only the standard textbook equivalence between having a principal maximal ideal and being integrally closed in Krull dimension at most one. https://mathoverflow.net/questions/291281 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-291281.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-291281.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233677
+  },
+  "mo-316499": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/316499",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-316499.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-316499.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233684"
+   ],
+   "reason": "Community review (issue 233684): The MathOverflow question asks whether the mod-2 group cohomology of a group equals the tensor and torsion expression built from cohomology with sign-twisted integer coefficients. An answer and follow-up comment on the thread already settle this affirmatively using multiplication by two on the sign representation and the resulting long exact sequence, which is the exact proof formalized in Lean. https://mathoverflow.net/questions/316499 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-316499.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-316499.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233684
+  },
+  "mo-353604": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/353604",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-353604.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-353604.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233686"
+   ],
+   "reason": "Community review (issue 233686): The post at https://mathoverflow.net/questions/353604 describes the Sturm-Liouville eigenvalue inequality as well known and requests a reference and simple proof, which comments on the live thread answer via Anton Zettl's monograph and Filonov's proof. The formalized theorem proves only the elementary constant-coefficient Liouville case where the Sturm-Liouville equation reduces to sine and cosine spectra. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-353604.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-353604.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233686
+  },
+  "mo-193667": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/193667",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-193667.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-193667.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/233717"
+   ],
+   "reason": "Community review (issue 233717): The question asks whether orthosymplectic Lie superalgebra generators with anticommuting odd elements can be exponentiated to the group via a supermatrix representation, which is standard textbook Lie supergroup theory. On MathOverflow, a verbatim comment directly answers this by noting that pairing odd generators with odd fermionic parameters produces even superalgebra elements exponentiated as usual, citing Buchbinder and Kuzenko's Ideas and Methods of Supersymmetry and Supergravity. See https://mathoverflow.net/questions/193667 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-193667.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-193667.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 233717
   }
  },
  "checked": {
