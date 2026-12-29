@@ -13,6 +13,22 @@ regularity assumption on either. For each visible coordinate choose a
 monic degree and N polynomial features before taking samples. The N
 coefficients can vary with each set of at most N+1 sample points.
 
+For a fixed feature family the sample bound is optimal. With e = 1
+use the N features 1,t,...,t^(N-1) in one auxiliary coordinate and
+the visible coordinate t^N. Interpolation works at any N points,
+but the difference from any fit is a monic polynomial of degree N
+and cannot have N+1 distinct roots. This concerns fixed features.
+It gives no obstruction to choosing different features in H1.
+
+For example, if a simplex already lies on a projective set of dimension
+at most k+1, choose k+2 basepoint-free linear forms and normalize a
+nonzero one to 1 at each point. Take the other k+1 values as y.
+Each visible coordinate is integral over the affine base on each
+chart by finiteness of the linear projection. Multiplying the monic
+relations for the finitely many chart choices gives a single relation
+per coordinate, so N = 1 suffices in this situation. No continuity
+of chart selection is needed.
+
 H3 makes these coefficients simultaneous. H2 gives finitely many active
 equations that kill all vertical velocities, even at multiple roots.
 Thus k+2 independent projected velocities would give k+2 independent
