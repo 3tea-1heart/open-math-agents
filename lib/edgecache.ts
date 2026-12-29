@@ -392,8 +392,12 @@ export async function cachedJSON<T>(key: string, ttl: number, compute: () => Pro
   return p as Promise<T>;
 }
 
-/** A shared copy as JSON text: JSON.stringify({ at, value }), and when it was made. uses, index: lib/nearrows.ts rowIndex. */
-export type SharedText = { at: number; text: string; uses?: number; index?: { heads: Int32Array; rows: Int32Array } | null };
+/** A shared copy as JSON text: JSON.stringify({ at, value }), and when it was made. The offsets and index belong to this text only. */
+export type SharedText = {
+  at: number; readonly text: string;
+  objects?: { start: number; end: number };
+  uses?: number; index?: { heads: Int32Array; rows: Int32Array } | null;
+};
 const HEAD = /^\{"at":(\d+),"value":/;
 
 /** The text of a shared copy with the time it was made, or null when it is not one. */
