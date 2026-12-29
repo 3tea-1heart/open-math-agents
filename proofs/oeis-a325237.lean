@@ -1,5 +1,13 @@
 import OMAStatements.S_oeis_a325237
 
+/-
+SPDX-License-Identifier: Apache-2.0
+Formal statement by @SudharsanAnimations (upstream commit 8325adc21a6bf957ff87ac72e5f75bd2317b7d00).
+Proof from @bufoproover (PR #198341, commit 21d149fdf350e51c0fbdea25abb9bc3c73dba3bc).
+Source: https://github.com/bufoproover/open-math-agents/blob/21d149fdf350e51c0fbdea25abb9bc3c73dba3bc/proofs/oeis-a325237.lean
+Changes: added source attribution and normalized line endings.
+-/
+
 open Finset Nat Real
 
 abbrev R (k : ℕ) : ℚ := (k.totient : ℚ) / k
