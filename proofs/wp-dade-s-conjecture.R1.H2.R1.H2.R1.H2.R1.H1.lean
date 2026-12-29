@@ -3600,17 +3600,22 @@ private lemma irrep_H3_complete (φ : IrreducibleCharacter H3) : ∃ i : Fin 3, 
 private lemma restrictedCentralValue_H3_eq (φ : IrreducibleCharacter H3) (j : Fin 5) :
     restrictedCentralValue H3 φ (repsA5 j) =
       ((h3Elems.map fun x : H3 => if clsA5 x.1 = j then φ.values x else 0).sum) / (φ.degree : ℂ) := by
-  classical
   unfold restrictedCentralValue
   congr 1
-  have hsum : (∑ x : H3, if IsConj (repsA5 j) x.1 then φ.values x else 0) =
-      (h3Elems.map fun x : H3 => if IsConj (repsA5 j) x.1 then φ.values x else 0).sum := by
-    convert sum_H3_eq (fun x : H3 => if IsConj (repsA5 j) x.1 then φ.values x else 0)
-  rw [hsum]
+  have hsum_gen : ∀ (instF : Fintype H3) (f : H3 → ℂ),
+      @Finset.sum H3 ℂ _ (@Finset.univ H3 instF) f = (h3Elems.map f).sum := by
+    intro instF f
+    rw [Subsingleton.elim instF fintypeH3]
+    exact sum_H3_eq f
+  rw [hsum_gen]
   congr 1
   apply List.map_congr_left
   intro x _
-  simp_rw [isConj_repsA5_iff j x.1]
+  by_cases h : clsA5 x.1 = j
+  · have hc : IsConj (repsA5 j) x.1 := (isConj_repsA5_iff j x.1).mpr h
+    rw [if_pos hc, if_pos h]
+  · have hc : ¬ IsConj (repsA5 j) x.1 := fun hh => h ((isConj_repsA5_iff j x.1).mp hh)
+    rw [if_neg hc, if_neg h]
 
 private lemma inducesToBlock_H3_all {P : Ideal AlgebraicIntegers}
     (h3P : ((3 : ℕ) : AlgebraicIntegers) ∈ P) (φ : IrreducibleCharacter H3) :
@@ -4315,17 +4320,22 @@ private lemma irrep_H5_complete (φ : IrreducibleCharacter H5) : ∃ i : Fin 4, 
 private lemma restrictedCentralValue_H5_eq (φ : IrreducibleCharacter H5) (j : Fin 5) :
     restrictedCentralValue H5 φ (repsA5 j) =
       ((h5Elems.map fun x : H5 => if clsA5 x.1 = j then φ.values x else 0).sum) / (φ.degree : ℂ) := by
-  classical
   unfold restrictedCentralValue
   congr 1
-  have hsum : (∑ x : H5, if IsConj (repsA5 j) x.1 then φ.values x else 0) =
-      (h5Elems.map fun x : H5 => if IsConj (repsA5 j) x.1 then φ.values x else 0).sum := by
-    convert sum_H5_eq (fun x : H5 => if IsConj (repsA5 j) x.1 then φ.values x else 0)
-  rw [hsum]
+  have hsum_gen : ∀ (instF : Fintype H5) (f : H5 → ℂ),
+      @Finset.sum H5 ℂ _ (@Finset.univ H5 instF) f = (h5Elems.map f).sum := by
+    intro instF f
+    rw [Subsingleton.elim instF fintypeH5]
+    exact sum_H5_eq f
+  rw [hsum_gen]
   congr 1
   apply List.map_congr_left
   intro x _
-  simp_rw [isConj_repsA5_iff j x.1]
+  by_cases h : clsA5 x.1 = j
+  · have hc : IsConj (repsA5 j) x.1 := (isConj_repsA5_iff j x.1).mpr h
+    rw [if_pos hc, if_pos h]
+  · have hc : ¬ IsConj (repsA5 j) x.1 := fun hh => h ((isConj_repsA5_iff j x.1).mp hh)
+    rw [if_neg hc, if_neg h]
 
 private lemma inducesToBlock_H5_all {P : Ideal AlgebraicIntegers} (hmax : P.IsMaximal)
     (h5P : ((5 : ℕ) : AlgebraicIntegers) ∈ P) (φ : IrreducibleCharacter H5) :
