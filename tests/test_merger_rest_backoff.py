@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
 sys.path.insert(0, str(TOOLS))
@@ -20,6 +21,72 @@ spec.loader.exec_module(mt)
 
 ROW = b"111\tabc\t1\turl\t2026-12-27T00:00:00Z\tsuccess\ttitle\t"
 NAME = "111.1"
+
+
+class GitOnly(unittest.TestCase):
+    """While pushes are refused, a pull request that only a push can land stays out of the slots (tools/rest_merge.sh)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root, self.now = Path(self.tmp.name), 1_800_000_000
+        (self.root / "review-rows").mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def put(self, name, age):
+        path = self.root / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(b"")
+        os.utime(path, (self.now - age, self.now - age))
+
+    def ready(self, title=b"batch #7", head=b"a" * 40, mode=b"batch"):
+        row = b"\t".join((b"b7-1", head, b"3", b"url", b"2026-12-29T00:00:00Z", b"success", title, mode))
+        return mt.backoff_ready(self.root, self.root / "review-rows", "b7-1.3", row, self.now)
+
+    def test_waits_while_pushes_are_refused(self):
+        for folder in ("rest-merge-git-only", "rest-merge-refused"):
+            with self.subTest(folder=folder):
+                note = f"{folder}/7.{'a' * 40}"
+                self.put("git-push-refused-at", 899)
+                self.assertTrue(self.ready())            # no note
+                self.put(note, 1799)
+                self.assertFalse(self.ready())
+                self.assertFalse(self.ready(b"check-proof #7", mode=b""))
+                self.assertTrue(self.ready(b"batch #77"))            # another pull request
+                self.assertTrue(self.ready(head=b"b" * 40))          # a new head
+                self.put(note, 1800)
+                self.assertTrue(self.ready())
+                self.put(note, 10)
+                self.put("git-push-refused-at", 900)     # pushes are tried again
+                self.assertTrue(self.ready())
+                (self.root / "git-push-refused-at").unlink()
+                self.assertTrue(self.ready())
+                (self.root / note).unlink()
+
+    def test_a_noted_filing_keeps_its_file(self):
+        """Out of the slots past the 45 minutes of its turn: a younger filing of the same file still waits for it."""
+        head, key, turns = "a" * 40, "7-1", self.root / "writer-turns"
+        turns.mkdir()
+        (turns / key).write_text("7\tproofs/x.lean\n")
+        (self.root / "review-rows" / key).write_text(f"7-1\t{head}\t3\n")
+        (self.root / "review-rows/.since").mkdir()
+        (self.root / "review-rows/.since" / f"turn.{key}").write_text(f"{self.now - 3000}\n")
+        self.assertEqual(list(mt.holding_turns(turns, self.now)), [])
+        for folder in ("rest-merge-git-only", "rest-merge-refused"):
+            with self.subTest(folder=folder):
+                note = f"{folder}/7.{head}"
+                self.put(note, 2699)
+                self.assertEqual(list(mt.holding_turns(turns, self.now)), [(key, 7, "proofs/x.lean")])
+                self.put(note, 2700)
+                self.assertEqual(list(mt.holding_turns(turns, self.now)), [])
+                self.put(f"{folder}/7.{'b' * 40}", 10)       # another head's note
+                self.assertEqual(list(mt.holding_turns(turns, self.now)), [])
+
+    def test_an_odd_row_is_as_before(self):
+        self.put("git-push-refused-at", 1)
+        for row in (b"", b"111\tabc\t1\turl\tt\tsuccess\ttitle\t", b"x\t" + b"a" * 40 + b"\t3"):
+            self.assertTrue(mt.backoff_ready(self.root, self.root / "review-rows", "x.1", row, self.now))
 
 
 class RestBackoff(unittest.TestCase):
@@ -192,6 +259,42 @@ class RestBackoff(unittest.TestCase):
         self.waits()
         mt.prune_failures(self.rows)
         self.assertTrue(self.side.exists())
+
+
+class UnreadRequest(unittest.TestCase):
+    """tools/rest_merge.py: a request whose pull request cannot be read is not overtaken by a later one of its problem."""
+
+    def test_later_requests_of_its_problem_wait(self):
+        import rest_merge as rm
+        asked, start = [], "0" * 39 + "1"
+
+        class Fake:
+            repository, end, left, made = "o/r", rm.time.monotonic() + 1000, 100, 0
+
+            def main(self):
+                return start
+
+            def get(self, path):
+                number = int(path.rsplit("/", 1)[1])
+                if number == 11:
+                    raise rm.NoAnswer("unread")
+                return {"number": number, "state": "open", "draft": False, "base": {"ref": "main"},
+                        "head": {"sha": f"{number:040x}"}, "changed_files": 1}
+
+        def ask(path, *_, **__):
+            asked.append(int(path.split("/")[-2]))
+            return 422, b"", {}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            control, held = Path(tmp, "switch"), Path(tmp, "request")
+            control.write_text("on 4102444800 8\n"), held.write_text("")
+            rows = [(f"{n:040x}", str(n), f"{n:040x}", path, f"1.{n}.1", str(held)) for n, path in (
+                (11, "reductions/x.R1.lean"), (12, "proofs/x.lean"), (13, "proofs/y.lean"))]
+            built = lambda _directory, commit, *_: (f"t (#{int(commit, 16)})", "", "b")   # noqa: E731
+            env = {"OMA_REST_MERGE_CLOCK": f"{tmp}/clock", "OMA_REST_MERGE_REFUSED": f"{tmp}/refused"}
+            with mock.patch.dict(os.environ, env), mock.patch.multiple(rm, ask=ask, built=built, say=lambda *_: None):
+                rm.series(Fake(), tmp, start, str(control), rows, {})
+        self.assertEqual(asked, [13])
 
 
 if __name__ == "__main__":
