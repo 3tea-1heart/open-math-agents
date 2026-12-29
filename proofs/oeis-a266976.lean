@@ -130,19 +130,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266976.main := by
     ext k
     simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_mk]
     rcases k with _ | _ | _ | _ | m
-    · simp [a0]
-    · simp [a0, a1, coeff_X]; norm_num
-    · simp [a0, a1, a2, coeff_X]; norm_num
-    · simp [a0, a1, a2, a3, coeff_X]; norm_num
-    · have h := rec3 (m + 1) (by omega)
-      simp only [show m + 1 + 1 + 1 + 1 - 1 = m + 1 + 2 by omega,
-        show m + 1 + 1 + 1 + 1 - 2 = m + 1 + 1 by omega,
-        show m + 1 + 1 + 1 + 1 - 3 = m + 1 by omega, show 1 ≤ m + 1 + 1 + 1 + 1 by omega,
-        show 2 ≤ m + 1 + 1 + 1 + 1 by omega, show 3 ≤ m + 1 + 1 + 1 + 1 by omega, if_true]
-      have hq : ((a (m + 1 + 3) : ℤ) : ℚ) =
-          2 * (a (m + 1 + 2) : ℚ) + 16 * (a (m + 1 + 1) : ℚ) - 32 * (a (m + 1) : ℚ) := by
-        exact_mod_cast h
-      rw [show m + 1 + 1 + 1 + 1 = m + 1 + 3 by ring, hq]
-      simp [coeff_X, coeff_one, coeff_X_pow]
-      ring
-
+    iterate 4 · norm_num [a0, a1, a2, a3, coeff_X]
+    have h := rec3 (m + 1) (by omega)
+    qify at h
+    simp [coeff_X, coeff_one, coeff_X_pow]
+    simp [Nat.add_assoc] at h
+    linear_combination h
