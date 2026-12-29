@@ -1,149 +1,98 @@
 import OMAReductions.R_Erdos64_erdos_64_R1_H2_R1_H1_R2_H1_R1_H1_R1
+import Mathlib
 
-/-!
-Double-counting proof that a C4-free bipartite graph on at most 10 vertices
-with 3 vertices of degree 2 in one part and all other vertices of degree 3
-cannot exist.
+/-
+This step covers at most ten vertices only. Let G be a simple graph with
+three marked vertices of degree two and all other vertices of degree three.
+Suppose G has a proper two-coloring with all marks of one color and has
+no cycle of length four. For every proper vertex subset of size at least
+two, assume the number of edges leaving it plus the number of marks in it
+is at least four. Suppose no two distinct marks have a common neighbor.
+The conclusion is that G has a cycle of length 2^k for some natural
+number k at least two. The hypotheses contradict each other, so this step only
+shows that this small case is empty. Erdos Problem 64 stays open.
+This text was written by an AI model (GPT-6.3 Astra).
 -/
 
-namespace OMA.Erdos64Bip10NoCommon
+namespace SmallMarkedBipartite
 
-open SimpleGraph Finset
+open SimpleGraph
 
-private lemma mk_c4 {V : Type} {G : SimpleGraph V}
-    {y1 y2 a1 a2 : V}
-    (hy : y1 ≠ y2) (ha : a1 ≠ a2)
-    (h11 : G.Adj y1 a1) (h21 : G.Adj a1 y2)
-    (h22 : G.Adj y2 a2) (h12 : G.Adj a2 y1)
-    (hya1 : y1 ≠ a2) (hya2 : y2 ≠ a1) (hy1a1 : y1 ≠ a1) (hy2a2 : y2 ≠ a2) :
-    ∃ (x : V) (c : G.Walk x x), c.IsCycle ∧ c.length = 4 := by
-  let c : G.Walk y1 y1 :=
-    Walk.cons h11 (Walk.cons h21 (Walk.cons h22 (Walk.cons h12 Walk.nil)))
-  refine ⟨y1, c, ?_, rfl⟩
-  rw [Walk.isCycle_def]
-  refine ⟨⟨?_⟩, ?_, ?_⟩
-  · change ([s(y1, a1), s(a1, y2), s(y2, a2), s(a2, y1)] : List (Sym2 V)).Nodup
-    simp [List.nodup_cons, hy, ha, hya1, hy1a1, hy2a2,
-      Ne.symm hy, Ne.symm hya1, Ne.symm hya2, Ne.symm hy1a1]
-  · simp [c]
-  · change ([a1, y2, a2, y1] : List V).Nodup
-    simp [ha, hy2a2, Ne.symm hy, Ne.symm hya1, Ne.symm hya2, Ne.symm hy1a1]
+theorem impossible {V : Type} (G : SimpleGraph V) [Fintype V] [DecidableEq V]
+    [DecidableRel G.Adj] (T : Finset V) (hn : Fintype.card V ≤ 10) (ht : T.card = 3)
+    (hd : ∀ x, G.degree x = if x ∈ T then 2 else 3)
+    (hc : ∃ f : V → Bool, (∀ x y, G.Adj x y → f x ≠ f y) ∧
+      (∀ x ∈ T, ∀ y ∈ T, f x = f y))
+    (hs : ¬ ∃ (x : V) (c : G.Walk x x), c.IsCycle ∧ c.length = 4) : False := by
+  obtain ⟨f, proper, same⟩ := hc
+  obtain ⟨t, htm⟩ := Finset.card_pos.mp (show 0 < T.card by omega)
+  let A := Finset.univ.filter fun x => f x = f t
+  let B := Aᶜ
+  have memA (x : V) : x ∈ A ↔ f x = f t := by simp [A]
+  have memB (x : V) : x ∈ B ↔ x ∉ A := Finset.mem_compl
+  have sub : T ⊆ A := fun x hx => (memA x).mpr (same x hx t htm)
+  have bip : G.IsBipartiteWith A B := by
+    constructor
+    · exact Set.disjoint_left.mpr fun {x} hx hy => (memB x).mp hy hx
+    · intro x y hxy
+      have ne := proper x y hxy
+      by_cases hx : x ∈ A
+      · exact Or.inl ⟨hx, (memB y).mpr fun hy =>
+          ne (((memA x).mp hx).trans ((memA y).mp hy).symm)⟩
+      · have two : ∀ a b c : Bool, a ≠ b → a ≠ c → b = c := by decide
+        exact Or.inr ⟨(memB x).mpr hx, (memA y).mpr
+          (two _ _ _ ne fun he => hx ((memA x).mpr he))⟩
 
-end OMA.Erdos64Bip10NoCommon
+  -- Adding one at each mark makes the adjusted degree sum on A equal to 3a.
+  have degB (x : V) (hx : x ∈ B) : G.degree x = 3 := by
+    rw [hd, if_neg (fun h => (memB x).mp hx (sub h))]
+  have balance : B.card * 3 + T.card = A.card * 3 := by
+    rw [← Finset.sum_const_nat degB, ← isBipartiteWith_sum_degrees_eq bip,
+      Finset.card_eq_sum_ite sub, ← Finset.sum_add_distrib]
+    apply Finset.sum_const_nat
+    intro x _
+    rw [hd]
+    split <;> rfl
+  have total : A.card + B.card = Fintype.card V := Finset.card_add_card_compl A
+  have lower := Finset.card_le_card sub
+  have size : A.card = B.card + 1 := by omega
+  have small : A.card ≤ 5 := by omega
+  have pos : 0 < B.card := by omega
+
+  -- An ordered pair of distinct neighbors determines its center uniquely.
+  let pairs := fun x => (G.neighborFinset x).offDiag
+  have disj : (B : Set V).PairwiseDisjoint pairs := by
+    intro x _ y _ hxy
+    apply Finset.disjoint_left.mpr
+    rintro ⟨u, v⟩ hx hy
+    simp only [pairs, Finset.mem_offDiag, mem_neighborFinset] at hx hy
+    obtain ⟨xu, xv, huv⟩ := hx
+    obtain ⟨yu, yv, _⟩ := hy
+    apply hs
+    refine ⟨x, .cons xu (.cons yu.symm (.cons yv (.cons xv.symm .nil))), ?_, rfl⟩
+    apply Walk.isCycle_iff_isPath_tail_and_le_length.mpr
+    refine ⟨?_, (by decide : 3 ≤ 4)⟩
+    rw [Walk.isPath_def]
+    change [u, y, v, x].Nodup
+    simp [yu.ne.symm, huv, xu.ne.symm, yv.ne, hxy.symm, xv.ne.symm]
+  have inside : B.biUnion pairs ⊆ A.offDiag := by
+    apply Finset.biUnion_subset.mpr
+    intro x hx
+    exact Finset.offDiag_mono (isBipartiteWith_neighborFinset_subset' bip hx)
+  have six (x : V) (hx : x ∈ B) : (pairs x).card = 6 := by
+    dsimp [pairs]
+    rw [Finset.offDiag_card, card_neighborFinset_eq_degree, degB x hx]
+  have bound : B.card * 6 ≤ 5 * B.card := calc
+    B.card * 6 = (B.biUnion pairs).card := by
+      rw [Finset.card_biUnion disj, Finset.sum_const_nat six]
+    _ ≤ A.offDiag.card := Finset.card_le_card inside
+    _ = A.card * B.card := by
+      rw [Finset.offDiag_card, size, Nat.mul_succ, Nat.add_sub_cancel]
+    _ ≤ 5 * B.card := Nat.mul_le_mul_right B.card small
+  omega
+
+end SmallMarkedBipartite
 
 theorem OMA.solution : OMA.R_Erdos64_erdos_64_R1_H2_R1_H1_R2_H1_R1_H1_R1.H1 := by
-  classical
-  intro V G _ _ _ T hcard hT hdeg _ hbip hnoC4 _
-  exfalso
-  obtain ⟨f, hf_adj, hf_T⟩ := hbip
-  have hTne : T.Nonempty := Finset.card_pos.mp (by omega)
-  obtain ⟨t0, ht0⟩ := hTne
-  let c0 : Bool := f t0
-  let A : Finset V := Finset.univ.filter (fun v => f v = c0)
-  let B : Finset V := Finset.univ.filter (fun v => f v ≠ c0)
-  have hTA : T ⊆ A := by
-    intro x hx
-    simp only [A, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact hf_T x hx t0 ht0
-  have hdisjAB : Disjoint A B := by
-    rw [Finset.disjoint_left]
-    intro x hxA hxB
-    simp only [A, B, Finset.mem_filter, Finset.mem_univ, true_and] at hxA hxB
-    exact hxB hxA
-  have hunionAB : A ∪ B = Finset.univ := by
-    ext x
-    simp only [A, B, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-    exact em (f x = c0)
-  have hcardAB : A.card + B.card = Fintype.card V := by
-    rw [← Finset.card_union_of_disjoint hdisjAB, hunionAB, Finset.card_univ]
-  have hA_nb : ∀ x ∈ A, G.neighborFinset x ⊆ B := by
-    intro x hx y hy
-    simp only [A, B, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
-    rw [SimpleGraph.mem_neighborFinset] at hy
-    intro hfy
-    exact hf_adj x y hy (hx.trans hfy.symm)
-  have hB_nb : ∀ y ∈ B, G.neighborFinset y ⊆ A := by
-    intro y hy x hx
-    simp only [A, B, Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
-    rw [SimpleGraph.mem_neighborFinset] at hx
-    have hne := hf_adj y x hx
-    cases hfy : f y <;> cases hfx : f x <;> cases hc0 : c0 <;> simp_all
-  have hsum_eq : ∑ x ∈ A, G.degree x = ∑ y ∈ B, G.degree y := by
-    have hL : ∑ x ∈ A, G.degree x = ∑ x ∈ A, ∑ y ∈ B, if G.Adj x y then 1 else 0 := by
-      refine Finset.sum_congr rfl fun x hx => ?_
-      rw [← SimpleGraph.card_neighborFinset_eq_degree, ← Finset.sum_filter]
-      have hfilt : B.filter (fun y => G.Adj x y) = G.neighborFinset x := by
-        ext y
-        simp only [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
-        exact ⟨fun h => h.2, fun h => ⟨hA_nb x hx (by simpa [SimpleGraph.mem_neighborFinset] using h), h⟩⟩
-      rw [hfilt, Finset.sum_const, smul_eq_mul, mul_one]
-    have hR : ∑ y ∈ B, G.degree y = ∑ y ∈ B, ∑ x ∈ A, if G.Adj x y then 1 else 0 := by
-      refine Finset.sum_congr rfl fun y hy => ?_
-      rw [← SimpleGraph.card_neighborFinset_eq_degree, ← Finset.sum_filter]
-      have hfilt : A.filter (fun x => G.Adj x y) = G.neighborFinset y := by
-        ext x
-        simp only [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
-        exact ⟨fun h => h.2.symm, fun h => ⟨hB_nb y hy (by simpa [SimpleGraph.mem_neighborFinset] using h), h.symm⟩⟩
-      rw [hfilt, Finset.sum_const, smul_eq_mul, mul_one]
-    rw [hL, hR, Finset.sum_comm]
-  have hsumB : ∑ y ∈ B, G.degree y = 3 * B.card := by
-    have hdegB : ∀ y ∈ B, G.degree y = 3 := by
-      intro y hy
-      have hyT : y ∉ T := fun h => Finset.disjoint_left.mp hdisjAB (hTA h) hy
-      simp [hdeg y, hyT]
-    rw [Finset.sum_congr rfl hdegB, Finset.sum_const, smul_eq_mul, mul_comm]
-  have hsumA : (∑ x ∈ A, G.degree x) + T.card = 3 * A.card := by
-    have hTsum : ∑ x ∈ A, (if x ∈ T then (1 : ℕ) else 0) = T.card := by
-      rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
-      congr 1
-      ext x
-      simp only [Finset.mem_filter]
-      exact ⟨fun h => h.2, fun h => ⟨hTA h, h⟩⟩
-    rw [← hTsum, ← Finset.sum_add_distrib]
-    have h3 : ∀ x ∈ A, G.degree x + (if x ∈ T then 1 else 0) = 3 := by
-      intro x _
-      by_cases hx : x ∈ T <;> simp [hdeg x, hx]
-    rw [Finset.sum_congr rfl h3, Finset.sum_const, smul_eq_mul, mul_comm]
-  have hAeq : A.card = B.card + 1 := by omega
-  have hAge3 : 3 ≤ A.card := by
-    have := Finset.card_le_card hTA
-    omega
-  have hdisj_pairs : (B : Set V).PairwiseDisjoint (fun y => (G.neighborFinset y).powersetCard 2) := by
-    intro y1 hy1 y2 hy2 hne
-    rw [Function.onFun, Finset.disjoint_left]
-    intro P hP1 hP2
-    rw [Finset.mem_powersetCard] at hP1 hP2
-    obtain ⟨a1, a2, ha12, rfl⟩ := Finset.card_eq_two.mp hP1.2
-    have ha1_1 : G.Adj y1 a1 := by simpa [SimpleGraph.mem_neighborFinset] using hP1.1 (by simp)
-    have ha2_1 : G.Adj y1 a2 := by simpa [SimpleGraph.mem_neighborFinset] using hP1.1 (by simp)
-    have ha1_2 : G.Adj y2 a1 := by simpa [SimpleGraph.mem_neighborFinset] using hP2.1 (by simp)
-    have ha2_2 : G.Adj y2 a2 := by simpa [SimpleGraph.mem_neighborFinset] using hP2.1 (by simp)
-    have ha1A : a1 ∈ A := hB_nb y1 hy1 (by simpa [SimpleGraph.mem_neighborFinset] using ha1_1)
-    have ha2A : a2 ∈ A := hB_nb y1 hy1 (by simpa [SimpleGraph.mem_neighborFinset] using ha2_1)
-    have hne_BA : ∀ y ∈ B, ∀ a ∈ A, y ≠ a := fun y hy a ha heq =>
-      Finset.disjoint_left.mp hdisjAB (heq ▸ ha) hy
-    exact hnoC4 (OMA.Erdos64Bip10NoCommon.mk_c4 hne ha12 ha1_1 ha1_2.symm ha2_2 ha2_1.symm
-      (hne_BA y1 hy1 a2 ha2A) (hne_BA y2 hy2 a1 ha1A)
-      (hne_BA y1 hy1 a1 ha1A) (hne_BA y2 hy2 a2 ha2A))
-  have hsub : B.biUnion (fun y => (G.neighborFinset y).powersetCard 2) ⊆ A.powersetCard 2 := by
-    intro P hP
-    rw [Finset.mem_biUnion] at hP
-    obtain ⟨y, hy, hPy⟩ := hP
-    rw [Finset.mem_powersetCard] at hPy ⊢
-    exact ⟨hPy.1.trans (hB_nb y hy), hPy.2⟩
-  have hle_choose : 3 * B.card ≤ Nat.choose A.card 2 := by
-    calc 3 * B.card
-        = ∑ y ∈ B, ((G.neighborFinset y).powersetCard 2).card := by
-          have h3 : ∀ y ∈ B, ((G.neighborFinset y).powersetCard 2).card = 3 := by
-            intro y hy
-            rw [Finset.card_powersetCard, SimpleGraph.card_neighborFinset_eq_degree]
-            have hyT : y ∉ T := fun h => Finset.disjoint_left.mp hdisjAB (hTA h) hy
-            simp [hdeg y, hyT]
-          rw [Finset.sum_congr rfl h3, Finset.sum_const, smul_eq_mul, mul_comm]
-      _ = (B.biUnion (fun y => (G.neighborFinset y).powersetCard 2)).card :=
-          (Finset.card_biUnion hdisj_pairs).symm
-      _ ≤ (A.powersetCard 2).card := Finset.card_le_card hsub
-      _ = Nat.choose A.card 2 := Finset.card_powersetCard 2 A
-  have hBcases : B.card = 2 ∨ B.card = 3 ∨ B.card = 4 := by omega
-  rcases hBcases with hB | hB | hB <;> rw [hAeq, hB] at hle_choose <;>
-    simp [Nat.choose] at hle_choose
+  intro V G _ _ _ T hn ht hd _ hc hs _
+  exact (SmallMarkedBipartite.impossible G T hn ht hd hc hs).elim
