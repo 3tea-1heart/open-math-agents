@@ -57,8 +57,8 @@ private theorem card_le_large_add_small
 def H1 : Prop :=
   ∀ f : Polynomial ℤ, Irreducible f → 4 < f.natDegree → ¬ Even f.natDegree →
     ∃ (L : ℕ) (B : ℕ → ℕ) (code : ℕ × ℕ → ℕ), 0 < L ∧
-      (∀ k : ℕ, 0 < k → ∀ᶠ h in atTop, B h ^ (2*k) ≤ h ^ (k+1)) ∧
-      ∀ᶠ h in atTop, ∀ d ∈ Finset.Icc 1 h, Squarefree d →
+      (∀ k : ℕ, 0 < k → ∀ᶠ h : ℕ in atTop, B h ^ (2*k) ≤ h ^ (k+1)) ∧
+      ∀ᶠ h : ℕ in atTop, ∀ d ∈ Finset.Icc (1 : ℕ) h, Squarefree d →
         (∃ x y : ℚ, f.aeval x = -(d : ℚ) * y ^ 2) →
         ∃ a b u t : ℕ, a ≤ B h ∧ b ∈ Finset.Icc 1 (B h) ∧ b = u * t^2 ∧
           u ≤ B h ∧ u ∣ L*d ∧ code (a,b) = d
@@ -66,8 +66,8 @@ def H1 : Prop :=
 /-- Pure divisor-window and small squarefree-kernel estimate. -/
 def H2 : Prop :=
   ∀ (L : ℕ) (B : ℕ → ℕ), 0 < L →
-    (∀ k : ℕ, 0 < k → ∀ᶠ h in atTop, B h ^ (2*k) ≤ h ^ (k+1)) →
-    ∀ ε : ℝ, 0 < ε → ∀ᶠ h in atTop, ∃ K : ℕ,
+    (∀ k : ℕ, 0 < k → ∀ᶠ h : ℕ in atTop, B h ^ (2*k) ≤ h ^ (k+1)) →
+    ∀ ε : ℝ, 0 < ε → ∀ᶠ h : ℕ in atTop, ∃ K : ℕ,
       (((((Finset.Icc 1 h).filter fun d => ∃ u : ℕ, K < u ∧ u ≤ B h ∧ u ∣ L*d).card +
         (B h+1) * ((Finset.Icc 1 (B h)).filter fun b =>
           ∃ u t : ℕ, u ≤ K ∧ b = u*t^2).card : ℕ) : ℝ) / (h : ℝ)) < ε
