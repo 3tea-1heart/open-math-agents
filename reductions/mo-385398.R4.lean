@@ -186,7 +186,7 @@ private def intDiff {n : ℕ} (σ : Equiv.Perm (Fin n)) (k : Fin n) : ℤ :=
     if h : (k : ℕ) = 0 then 0 else ((σ ⟨k - 1, by omega⟩ : ℕ) : ℤ) + 1
 
 /-- The signed Vandermonde sum at the consecutive integers 1 through n. -/
-def integerSum (n : ℕ) : ℤ :=
+private def integerSum (n : ℕ) : ℤ :=
   ∑ σ : Equiv.Perm (Fin n), (Equiv.Perm.sign σ : ℤ) *
     ∏ i : Fin n, ∏ j ∈ Ioi i, (intDiff σ j - intDiff σ i)
 
