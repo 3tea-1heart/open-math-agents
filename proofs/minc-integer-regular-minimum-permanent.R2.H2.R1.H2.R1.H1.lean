@@ -2,418 +2,211 @@ import OMAReductions.R_minc_integer_regular_minimum_permanent_R2_H2_R1_H2_R1
 
 -- Step minc-integer-regular-minimum-permanent.R2.H2.R1.H2.R1.H1: hypothesis H1 of reduction minc-integer-regular-minimum-permanent.R2.H2.R1.H2.R1
 -- Credit: @ordinarybob
-
-/-!
-# Uphill 2x2 repair permanent identity
-
-We prove `OMA.R_minc_integer_regular_minimum_permanent_R2_H2_R1_H2_R1.H1` by partitioning
-`Equiv.Perm (Fin n)` according to `|{σ x, σ y} ∩ {i, j}|`:
-
-- `S₀` (`|{σ x, σ y} ∩ {i, j}| = 0`): every term is unchanged, so the difference sum is `0`.
-- `S₂` (`|{σ x, σ y} ∩ {i, j}| = 2`): pairing `σ` with `σ * Equiv.swap x y` gives
-  `((2 : ℤ) - X i x + X j x - X j y) * ∏_{c ∉ {x, y}} X (σ c) c ≤ 0`.
-- `S₁` (`|{σ x, σ y} ∩ {i, j}| = 1`): grouping the four permutations
-  `p`, `p * swap x y`, `swap i j * p`, `swap i j * p * swap x y` for each `p` with
-  `p x = i` and `p y ≠ j` gives the exact factored contribution
-  `((X u y : ℤ) - X u x) * ((X i z : ℤ) - X j z) * ∏_{c ∉ {x, y, z}} X (p c) c`
-  where `u = p y` and `z = p.symm j`.
-
-Hence `X.permanent < Y.permanent` forces at least one such `p` to have strictly positive residual
-product and opposite comparisons at `(u, z)`.
--/
-
-namespace MincH1
+-- Credit: @Cube-Oakley
+-- The first merged proof is due to @ordinarybob. This shorter proof is independent.
+-- H1 := ∀ (n : ℕ) (X : Matrix (Fin n) (Fin n) ℕ) (i x y j : Fin n),     2 ≤ X i x → X i y = 0 → X j x < X j y →     let Y : Matrix (Fin n) (Fin n) ℕ := fun r c =>       if r = i then (if c = x then X r c - 1 else if c = y then X r c + 1 else X r c)       else if r = j then (if c = x then X r c + 1 else if c = y then X r c - 1 else X r c)       else X r c     X.permanent < Y.permanent →     ∃ (u z : Fin n) (p : Equiv.Perm (Fin n)), u ≠ i ∧ u ≠ j ∧ z ≠ x ∧ z ≠ y ∧       p x = i ∧ p y = u ∧ p z = j ∧ (∀ c, c ≠ x → c ≠ y → c ≠ z → 0 < X (p c) c) ∧       ((X u x < X u y ∧ X j z < X i z) ∨ (X u y < X u x ∧ X i z < X j z))
 
 open Finset
 
-private theorem main_H1 :
-    OMA.R_minc_integer_regular_minimum_permanent_R2_H2_R1_H2_R1.H1 := by
-  classical
-  intro n X i x y j hix hiy hjxy Y hperm
-  have hxy : x ≠ y := by
-    intro h; subst h; omega
-  have hij : i ≠ j := by
-    intro h; subst h; omega
-  -- Exact integer formulas for entries of `Y`
-  have hY_ix : (Y i x : ℤ) = (X i x : ℤ) - 1 := by
-    have : Y i x = X i x - 1 := by simp [Y]
-    rw [this, Nat.cast_sub (by omega), Nat.cast_one]
-  have hY_iy : (Y i y : ℤ) = 1 := by
-    have : Y i y = X i y + 1 := by simp [Y, hxy.symm]
-    rw [this, hiy]; rfl
-  have hY_jx : (Y j x : ℤ) = (X j x : ℤ) + 1 := by
-    have : Y j x = X j x + 1 := by simp [Y, hij.symm]
-    rw [this, Nat.cast_add, Nat.cast_one]
-  have hY_jy : (Y j y : ℤ) = (X j y : ℤ) - 1 := by
-    have : Y j y = X j y - 1 := by simp [Y, hij.symm, hxy.symm]
-    rw [this, Nat.cast_sub (by omega), Nat.cast_one]
-  have hY_other : ∀ r c : Fin n, (r ≠ i ∧ r ≠ j) ∨ (c ≠ x ∧ c ≠ y) →
-      (Y r c : ℤ) = (X r c : ℤ) := by
-    intro r c h
-    rcases h with ⟨hri, hrj⟩ | ⟨hcx, hcy⟩
-    · simp [Y, hri, hrj]
-    · by_cases hri : r = i
-      · simp [Y, hri, hcx, hcy]
-      · by_cases hrj : r = j
-        · simp [Y, hrj, hcx, hcy]
-        · simp [Y, hri, hrj]
-  -- Signed per-permutation contribution `Δ σ`
-  let Δ : Equiv.Perm (Fin n) → ℤ := fun σ =>
-    (∏ c : Fin n, (Y (σ c) c : ℤ)) - (∏ c : Fin n, (X (σ c) c : ℤ))
-  have hsum_pos : 0 < ∑ σ : Equiv.Perm (Fin n), Δ σ := by
-    have hlt : (X.permanent : ℤ) < (Y.permanent : ℤ) := by exact_mod_cast hperm
-    have hYeq : (Y.permanent : ℤ) = ∑ σ : Equiv.Perm (Fin n), ∏ c : Fin n, (Y (σ c) c : ℤ) := by
-      change ((∑ σ : Equiv.Perm (Fin n), ∏ c : Fin n, Y (σ c) c : ℕ) : ℤ) = _
-      push_cast; rfl
-    have hXeq : (X.permanent : ℤ) = ∑ σ : Equiv.Perm (Fin n), ∏ c : Fin n, (X (σ c) c : ℤ) := by
-      change ((∑ σ : Equiv.Perm (Fin n), ∏ c : Fin n, X (σ c) c : ℕ) : ℤ) = _
-      push_cast; rfl
-    have hsub : ∑ σ : Equiv.Perm (Fin n), Δ σ = (Y.permanent : ℤ) - (X.permanent : ℤ) := by
-      dsimp only [Δ]; rw [Finset.sum_sub_distrib, ← hYeq, ← hXeq]
-    linarith
-  -- Partition `Equiv.Perm (Fin n)` into `S₀`, `S₂`, `S₁`
-  let inIJ : Fin n → Prop := fun r => r = i ∨ r = j
-  let S₀ : Finset (Equiv.Perm (Fin n)) :=
-    Finset.univ.filter fun σ => ¬ inIJ (σ x) ∧ ¬ inIJ (σ y)
-  let S₂ : Finset (Equiv.Perm (Fin n)) :=
-    Finset.univ.filter fun σ => inIJ (σ x) ∧ inIJ (σ y)
-  let S₁ : Finset (Equiv.Perm (Fin n)) :=
-    Finset.univ.filter fun σ =>
-      (inIJ (σ x) ∧ ¬ inIJ (σ y)) ∨ (¬ inIJ (σ x) ∧ inIJ (σ y))
-  have hdisj02 : Disjoint S₀ S₂ := by
-    rw [Finset.disjoint_left]
-    intro σ h0 h2
-    exact (Finset.mem_filter.mp h0).2.1 (Finset.mem_filter.mp h2).2.1
-  have hdisj02_1 : Disjoint (S₀ ∪ S₂) S₁ := by
-    rw [Finset.disjoint_left]
-    intro σ h02 h1
-    rcases Finset.mem_union.mp h02 with h0 | h2
-    · have ha := (Finset.mem_filter.mp h0).2
-      rcases (Finset.mem_filter.mp h1).2 with ⟨hx, _⟩ | ⟨_, hy⟩
-      · exact ha.1 hx
-      · exact ha.2 hy
-    · have ha := (Finset.mem_filter.mp h2).2
-      rcases (Finset.mem_filter.mp h1).2 with ⟨_, hy⟩ | ⟨hx, _⟩
-      · exact hy ha.2
-      · exact hx ha.1
-  have hunion : S₀ ∪ S₂ ∪ S₁ = Finset.univ := by
-    ext σ
-    simp only [S₀, S₂, S₁, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-    by_cases hx : inIJ (σ x) <;> by_cases hy : inIJ (σ y)
-    · exact Or.inl (Or.inr ⟨hx, hy⟩)
-    · exact Or.inr (Or.inl ⟨hx, hy⟩)
-    · exact Or.inr (Or.inr ⟨hx, hy⟩)
-    · exact Or.inl (Or.inl ⟨hx, hy⟩)
-  have hpart : ∑ σ : Equiv.Perm (Fin n), Δ σ =
-      (∑ σ ∈ S₀, Δ σ) + (∑ σ ∈ S₂, Δ σ) + (∑ σ ∈ S₁, Δ σ) := by
-    rw [← hunion, Finset.sum_union hdisj02_1, Finset.sum_union hdisj02]
-  -- Part 1: `∑ σ ∈ S₀, Δ σ = 0`
-  have hsum0 : ∑ σ ∈ S₀, Δ σ = 0 := by
-    apply Finset.sum_eq_zero
-    intro σ hσ
-    have ⟨hnx, hny⟩ := (Finset.mem_filter.mp hσ).2
-    have hprod : (∏ c : Fin n, (Y (σ c) c : ℤ)) = ∏ c : Fin n, (X (σ c) c : ℤ) := by
-      refine Finset.prod_congr rfl fun c _ => ?_
-      by_cases hcx : c = x
-      · subst hcx; exact hY_other _ _ (Or.inl ⟨fun h => hnx (Or.inl h), fun h => hnx (Or.inr h)⟩)
-      · by_cases hcy : c = y
-        · subst hcy; exact hY_other _ _ (Or.inl ⟨fun h => hny (Or.inl h), fun h => hny (Or.inr h)⟩)
-        · exact hY_other _ _ (Or.inr ⟨hcx, hcy⟩)
-    dsimp only [Δ]; linarith
-  -- Part 2: `∑ σ ∈ S₂, Δ σ ≤ 0`
-  have hsum2 : ∑ σ ∈ S₂, Δ σ ≤ 0 := by
-    let T₂ : Finset (Equiv.Perm (Fin n)) :=
-      Finset.univ.filter fun σ => σ x = i ∧ σ y = j
-    let swapXY : Equiv.Perm (Fin n) := Equiv.swap x y
-    let T₂' : Finset (Equiv.Perm (Fin n)) := T₂.image (· * swapXY)
-    have hdisj2 : Disjoint T₂ T₂' := by
-      rw [Finset.disjoint_left]
-      intro τ h1 h2
-      rcases Finset.mem_image.mp h2 with ⟨σ, hσ, rfl⟩
-      have hτx : (σ * swapXY) x = i := (Finset.mem_filter.mp h1).2.1
-      have hσy : σ y = j := (Finset.mem_filter.mp hσ).2.2
-      have hcalc : (σ * swapXY) x = σ y := by simp [swapXY]
-      exact hij (hτx.symm.trans (hcalc.trans hσy))
-    have hunion2 : T₂ ∪ T₂' = S₂ := by
-      ext σ
-      simp only [Finset.mem_union, T₂, T₂', S₂, Finset.mem_image, Finset.mem_filter,
-        Finset.mem_univ, true_and, inIJ]
-      constructor
-      · rintro (⟨hx, hy⟩ | ⟨τ, ⟨hτx, hτy⟩, rfl⟩)
-        · exact ⟨Or.inl hx, Or.inr hy⟩
-        · exact ⟨Or.inr (by simp [swapXY, hτy]), Or.inl (by simp [swapXY, hτx])⟩
-      · rintro ⟨hx | hx, hy | hy⟩
-        · exact absurd (σ.injective (hx.trans hy.symm)) hxy
-        · exact Or.inl ⟨hx, hy⟩
-        · refine Or.inr ⟨σ * swapXY, ⟨by simp [swapXY, hy], by simp [swapXY, hx]⟩, ?_⟩
-          ext c; simp [swapXY]
-        · exact absurd (σ.injective (hx.trans hy.symm)) hxy
-    have hinjXY : Function.Injective (fun σ : Equiv.Perm (Fin n) => σ * swapXY) :=
-      mul_left_injective swapXY
-    rw [← hunion2, Finset.sum_union hdisj2, Finset.sum_image (fun _ _ _ _ h => hinjXY h),
-      ← Finset.sum_add_distrib]
-    apply Finset.sum_nonpos
-    intro σ hσ
-    have ⟨hσx, hσy⟩ := (Finset.mem_filter.mp hσ).2
-    let s₂ : Finset (Fin n) := {x, y}
-    let R₂ : ℤ := ∏ c ∈ s₂ᶜ, (X (σ c) c : ℤ)
-    have hR₂_nn : 0 ≤ R₂ := Finset.prod_nonneg fun c _ => Nat.cast_nonneg _
-    have hcompl_Y : ∏ c ∈ s₂ᶜ, (Y (σ c) c : ℤ) = R₂ := by
-      refine Finset.prod_congr rfl fun c hc => ?_
-      have hc' : c ≠ x ∧ c ≠ y := by simpa [s₂] using hc
-      exact hY_other _ _ (Or.inr hc')
-    have hcompl_swap_Y : ∏ c ∈ s₂ᶜ, (Y ((σ * swapXY) c) c : ℤ) = R₂ := by
-      refine Finset.prod_congr rfl fun c hc => ?_
-      have hc' : c ≠ x ∧ c ≠ y := by simpa [s₂] using hc
-      have hsc : (σ * swapXY) c = σ c := by simp [swapXY, Equiv.swap_apply_of_ne_of_ne hc'.1 hc'.2]
-      rw [hsc]; exact hY_other _ _ (Or.inr hc')
-    have hcompl_swap_X : ∏ c ∈ s₂ᶜ, (X ((σ * swapXY) c) c : ℤ) = R₂ := by
-      refine Finset.prod_congr rfl fun c hc => ?_
-      have hc' : c ≠ x ∧ c ≠ y := by simpa [s₂] using hc
-      have hsc : (σ * swapXY) c = σ c := by simp [swapXY, Equiv.swap_apply_of_ne_of_ne hc'.1 hc'.2]
-      rw [hsc]
-    have hΔ1 : Δ σ = ((Y i x : ℤ) * (Y j y : ℤ) - (X i x : ℤ) * (X j y : ℤ)) * R₂ := by
-      dsimp only [Δ]
-      rw [← Finset.prod_mul_prod_compl s₂ (fun c => (Y (σ c) c : ℤ)),
-          ← Finset.prod_mul_prod_compl s₂ (fun c => (X (σ c) c : ℤ)),
-          hcompl_Y]
-      simp only [s₂, Finset.prod_pair hxy, hσx, hσy]
-      ring
-    have hΔ2 : Δ (σ * swapXY) = ((Y j x : ℤ) * (Y i y : ℤ) - (X j x : ℤ) * (X i y : ℤ)) * R₂ := by
-      dsimp only [Δ]
-      rw [← Finset.prod_mul_prod_compl s₂ (fun c => (Y ((σ * swapXY) c) c : ℤ)),
-          ← Finset.prod_mul_prod_compl s₂ (fun c => (X ((σ * swapXY) c) c : ℤ)),
-          hcompl_swap_Y, hcompl_swap_X]
-      simp only [s₂, Finset.prod_pair hxy, Equiv.Perm.mul_apply, swapXY, Equiv.swap_apply_left,
-        Equiv.swap_apply_right, hσx, hσy]
-      ring
-    rw [hΔ1, hΔ2, hY_ix, hY_iy, hY_jx, hY_jy, hiy]
-    have hfac : (((X i x : ℤ) - 1) * ((X j y : ℤ) - 1) - (X i x : ℤ) * (X j y : ℤ)) * R₂ +
-        (((X j x : ℤ) + 1) * 1 - (X j x : ℤ) * ((0 : ℕ) : ℤ)) * R₂ =
-        ((2 : ℤ) - (X i x : ℤ) + (X j x : ℤ) - (X j y : ℤ)) * R₂ := by
-      push_cast; ring
-    rw [hfac]
-    have hcoef : (2 : ℤ) - (X i x : ℤ) + (X j x : ℤ) - (X j y : ℤ) ≤ 0 := by omega
-    exact mul_nonpos_of_nonpos_of_nonneg hcoef hR₂_nn
-  -- Part 3: Group `S₁` into 4-orbits over `T₁ = {p | p x = i ∧ p y ≠ j}`
-  have hsum1_pos : 0 < ∑ σ ∈ S₁, Δ σ := by linarith
-  let T₁ : Finset (Equiv.Perm (Fin n)) :=
-    Finset.univ.filter fun p => p x = i ∧ p y ≠ j
-  let swapXY : Equiv.Perm (Fin n) := Equiv.swap x y
-  let swapIJ : Equiv.Perm (Fin n) := Equiv.swap i j
-  let φ₂ : Equiv.Perm (Fin n) → Equiv.Perm (Fin n) := fun p => p * swapXY
-  let φ₃ : Equiv.Perm (Fin n) → Equiv.Perm (Fin n) := fun p => swapIJ * p
-  let φ₄ : Equiv.Perm (Fin n) → Equiv.Perm (Fin n) := fun p => swapIJ * p * swapXY
-  have hφ₂_inj : Function.Injective φ₂ := mul_left_injective swapXY
-  have hφ₃_inj : Function.Injective φ₃ := mul_right_injective swapIJ
-  have hφ₄_inj : Function.Injective φ₄ := (mul_left_injective swapXY).comp (mul_right_injective swapIJ)
-  let A₁ := T₁
-  let A₂ := T₁.image φ₂
-  let A₃ := T₁.image φ₃
-  let A₄ := T₁.image φ₄
-  -- Characterize each `Aₖ` by `(σ x, σ y)`
-  have hA₁_mem : ∀ σ, σ ∈ A₁ ↔ σ x = i ∧ ¬ inIJ (σ y) := by
-    intro σ
-    simp only [A₁, T₁, Finset.mem_filter, Finset.mem_univ, true_and, inIJ, not_or]
-    constructor
-    · rintro ⟨hx, hyj⟩
-      exact ⟨hx, fun hyi => hxy (σ.injective (hx.trans hyi.symm)), hyj⟩
-    · rintro ⟨hx, _, hyj⟩; exact ⟨hx, hyj⟩
-  have hA₂_mem : ∀ σ, σ ∈ A₂ ↔ ¬ inIJ (σ x) ∧ σ y = i := by
-    intro σ
-    simp only [A₂, T₁, φ₂, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
-      inIJ, not_or]
-    constructor
-    · rintro ⟨p, ⟨hpx, hpyj⟩, rfl⟩
-      have hpyi : p y ≠ i := fun h => hxy (p.injective (hpx.trans h.symm))
-      exact ⟨⟨by simpa [swapXY] using hpyi, by simpa [swapXY] using hpyj⟩, by simp [swapXY, hpx]⟩
-    · rintro ⟨⟨_, hxnj⟩, hyi⟩
-      refine ⟨σ * swapXY, ⟨by simp [swapXY, hyi], by simpa [swapXY] using hxnj⟩, ?_⟩
-      ext c; simp [swapXY]
-  have hA₃_mem : ∀ σ, σ ∈ A₃ ↔ σ x = j ∧ ¬ inIJ (σ y) := by
-    intro σ
-    simp only [A₃, T₁, φ₃, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
-      inIJ, not_or]
-    constructor
-    · rintro ⟨p, ⟨hpx, hpyj⟩, rfl⟩
-      have hpyi : p y ≠ i := fun h => hxy (p.injective (hpx.trans h.symm))
-      have hsw : swapIJ (p y) = p y := Equiv.swap_apply_of_ne_of_ne hpyi hpyj
-      exact ⟨by simp [swapIJ, hpx], ⟨by simpa [hsw] using hpyi, by simpa [hsw] using hpyj⟩⟩
-    · rintro ⟨hxj, ⟨hyni, hynj⟩⟩
-      have hsw : swapIJ (σ y) = σ y := Equiv.swap_apply_of_ne_of_ne hyni hynj
-      refine ⟨swapIJ * σ, ⟨by simp [swapIJ, hxj], by simpa [hsw] using hynj⟩, ?_⟩
-      ext c; simp [swapIJ]
-  have hA₄_mem : ∀ σ, σ ∈ A₄ ↔ ¬ inIJ (σ x) ∧ σ y = j := by
-    intro σ
-    simp only [A₄, T₁, φ₄, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
-      inIJ, not_or]
-    constructor
-    · rintro ⟨p, ⟨hpx, hpyj⟩, rfl⟩
-      have hpyi : p y ≠ i := fun h => hxy (p.injective (hpx.trans h.symm))
-      have hsw : swapIJ (p y) = p y := Equiv.swap_apply_of_ne_of_ne hpyi hpyj
-      exact ⟨⟨by simpa [swapXY, hsw] using hpyi, by simpa [swapXY, hsw] using hpyj⟩,
-        by simp [swapXY, swapIJ, hpx]⟩
-    · rintro ⟨⟨hxni, hxnj⟩, hyj⟩
-      have hsw : swapIJ (σ x) = σ x := Equiv.swap_apply_of_ne_of_ne hxni hxnj
-      refine ⟨swapIJ * σ * swapXY, ⟨by simp [swapXY, swapIJ, hyj], by simpa [swapXY, hsw] using hxnj⟩, ?_⟩
-      ext c; simp [swapXY, swapIJ]
-  have hdisj12 : Disjoint A₁ A₂ := by
-    rw [Finset.disjoint_left]; intro σ h1 h2
-    exact (hA₂_mem σ).mp h2 |>.1 (Or.inl ((hA₁_mem σ).mp h1).1)
-  have hdisj12_3 : Disjoint (A₁ ∪ A₂) A₃ := by
-    rw [Finset.disjoint_left]; intro σ h12 h3
-    rcases Finset.mem_union.mp h12 with h1 | h2
-    · exact hij (((hA₁_mem σ).mp h1).1.symm.trans ((hA₃_mem σ).mp h3).1)
-    · exact ((hA₂_mem σ).mp h2).1 (Or.inr ((hA₃_mem σ).mp h3).1)
-  have hdisj123_4 : Disjoint (A₁ ∪ A₂ ∪ A₃) A₄ := by
-    rw [Finset.disjoint_left]; intro σ h123 h4
-    rcases Finset.mem_union.mp h123 with h12 | h3
-    · rcases Finset.mem_union.mp h12 with h1 | h2
-      · exact ((hA₁_mem σ).mp h1).2 (Or.inr ((hA₄_mem σ).mp h4).2)
-      · exact hij (((hA₂_mem σ).mp h2).2.symm.trans ((hA₄_mem σ).mp h4).2)
-    · exact ((hA₃_mem σ).mp h3).2 (Or.inr ((hA₄_mem σ).mp h4).2)
-  have hunion1 : A₁ ∪ A₂ ∪ A₃ ∪ A₄ = S₁ := by
-    ext σ
-    simp only [Finset.mem_union, hA₁_mem, hA₂_mem, hA₃_mem, hA₄_mem, S₁,
-      Finset.mem_filter, Finset.mem_univ, true_and, inIJ]
-    tauto
-  have hsum1_eq : ∑ σ ∈ S₁, Δ σ =
-      ∑ p ∈ T₁, (Δ p + Δ (φ₂ p) + Δ (φ₃ p) + Δ (φ₄ p)) := by
-    rw [← hunion1, Finset.sum_union hdisj123_4, Finset.sum_union hdisj12_3, Finset.sum_union hdisj12]
-    dsimp only [A₁, A₂, A₃, A₄]
-    rw [Finset.sum_image (fun _ _ _ _ h => hφ₂_inj h),
-        Finset.sum_image (fun _ _ _ _ h => hφ₃_inj h),
-        Finset.sum_image (fun _ _ _ _ h => hφ₄_inj h)]
-    simp only [Finset.sum_add_distrib]
-  rw [hsum1_eq] at hsum1_pos
-  -- Extract a witness `p ∈ T₁` with strictly positive 4-orbit sum
-  have hex_pos : ∃ p ∈ T₁, 0 < Δ p + Δ (φ₂ p) + Δ (φ₃ p) + Δ (φ₄ p) := by
-    by_contra hno
-    push Not at hno
-    have hle : ∑ p ∈ T₁, (Δ p + Δ (φ₂ p) + Δ (φ₃ p) + Δ (φ₄ p)) ≤ 0 :=
-      Finset.sum_nonpos hno
-    linarith
-  obtain ⟨p, hpT, hp_pos⟩ := hex_pos
-  have hpx : p x = i := (Finset.mem_filter.mp hpT).2.1
-  have hpyj : p y ≠ j := (Finset.mem_filter.mp hpT).2.2
-  let u : Fin n := p y
-  let z : Fin n := p.symm j
-  have hui : u ≠ i := fun h => hxy (p.injective (hpx.trans h.symm))
-  have huj : u ≠ j := hpyj
-  have hpz : p z = j := p.apply_symm_apply j
-  have hzx : z ≠ x := fun h => hij (hpx.symm.trans (h ▸ hpz))
-  have hzy : z ≠ y := fun h => huj (by dsimp only [u]; rw [← h, hpz])
-  -- Factor the 4-orbit sum on `{x, y, z}` vs `{x, y, z}ᶜ`
-  let s₃ : Finset (Fin n) := {x, y, z}
-  let R : ℤ := ∏ c ∈ s₃ᶜ, (X (p c) c : ℤ)
-  have hR_nn : 0 ≤ R := Finset.prod_nonneg fun c _ => Nat.cast_nonneg _
-  have hnot_s3 : ∀ c ∈ s₃ᶜ, c ≠ x ∧ c ≠ y ∧ c ≠ z := by
-    intro c hc
-    have : c ∉ s₃ := Finset.mem_compl.mp hc
-    simp only [s₃, Finset.mem_insert, Finset.mem_singleton, not_or] at this
-    exact this
-  have hp_not_ij : ∀ c ∈ s₃ᶜ, p c ≠ i ∧ p c ≠ j := by
-    intro c hc
-    obtain ⟨hcx, _, hcz⟩ := hnot_s3 c hc
-    exact ⟨fun h => hcx (p.injective (h.trans hpx.symm)),
-           fun h => hcz (p.injective (h.trans hpz.symm))⟩
-  have hprod_s3 : ∀ f : Fin n → ℤ, ∏ c ∈ s₃, f c = f x * (f y * f z) := by
-    intro f
-    have hx_not : x ∉ ({y, z} : Finset (Fin n)) := by simp [hxy, hzx.symm]
-    have hy_not : y ∉ ({z} : Finset (Fin n)) := by simp [hzy.symm]
-    simp only [s₃, Finset.prod_insert hx_not, Finset.prod_insert hy_not, Finset.prod_singleton]
-  have hR_φ : ∀ q : Equiv.Perm (Fin n),
-      (∀ c ∈ s₃ᶜ, q c = p c) →
-      (∏ c ∈ s₃ᶜ, (Y (q c) c : ℤ)) = R ∧ (∏ c ∈ s₃ᶜ, (X (q c) c : ℤ)) = R := by
-    intro q hq
-    constructor
-    · refine Finset.prod_congr rfl fun c hc => ?_
-      rw [hq c hc]
-      obtain ⟨hcx, hcy, _⟩ := hnot_s3 c hc
-      exact hY_other _ _ (Or.inr ⟨hcx, hcy⟩)
-    · refine Finset.prod_congr rfl fun c hc => ?_
-      rw [hq c hc]
-  have hR1 := hR_φ p (fun _ _ => rfl)
-  have hR2 := hR_φ (φ₂ p) (fun c hc => by
-    obtain ⟨hcx, hcy, _⟩ := hnot_s3 c hc
-    simp [φ₂, swapXY, Equiv.swap_apply_of_ne_of_ne hcx hcy])
-  have hR3 := hR_φ (φ₃ p) (fun c hc => by
-    obtain ⟨hci, hcj⟩ := hp_not_ij c hc
-    simp [φ₃, swapIJ, Equiv.swap_apply_of_ne_of_ne hci hcj])
-  have hR4 := hR_φ (φ₄ p) (fun c hc => by
-    obtain ⟨hcx, hcy, _⟩ := hnot_s3 c hc
-    obtain ⟨hci, hcj⟩ := hp_not_ij c hc
-    simp [φ₄, swapXY, swapIJ, Equiv.swap_apply_of_ne_of_ne hcx hcy,
-      Equiv.swap_apply_of_ne_of_ne hci hcj])
-  have hsw_u : swapIJ u = u := Equiv.swap_apply_of_ne_of_ne hui huj
-  have hsw_z : swapXY z = z := Equiv.swap_apply_of_ne_of_ne hzx hzy
-  have hY_ux : (Y u x : ℤ) = (X u x : ℤ) := hY_other _ _ (Or.inl ⟨hui, huj⟩)
-  have hY_uy : (Y u y : ℤ) = (X u y : ℤ) := hY_other _ _ (Or.inl ⟨hui, huj⟩)
-  have hY_iz : (Y i z : ℤ) = (X i z : ℤ) := hY_other _ _ (Or.inr ⟨hzx, hzy⟩)
-  have hY_jz : (Y j z : ℤ) = (X j z : ℤ) := hY_other _ _ (Or.inr ⟨hzx, hzy⟩)
-  have hΔp1 : Δ p = ((Y i x : ℤ) * ((Y u y : ℤ) * (Y j z : ℤ)) -
-      (X i x : ℤ) * ((X u y : ℤ) * (X j z : ℤ))) * R := by
-    dsimp only [Δ]
-    rw [← Finset.prod_mul_prod_compl s₃ (fun c => (Y (p c) c : ℤ)),
-        ← Finset.prod_mul_prod_compl s₃ (fun c => (X (p c) c : ℤ)),
-        hR1.1, hR1.2, hprod_s3, hprod_s3, hpx, hpz]
-    ring
-  have hΔp2 : Δ (φ₂ p) = ((Y u x : ℤ) * ((Y i y : ℤ) * (Y j z : ℤ)) -
-      (X u x : ℤ) * ((X i y : ℤ) * (X j z : ℤ))) * R := by
-    dsimp only [Δ]
-    rw [← Finset.prod_mul_prod_compl s₃ (fun c => (Y (φ₂ p c) c : ℤ)),
-        ← Finset.prod_mul_prod_compl s₃ (fun c => (X (φ₂ p c) c : ℤ)),
-        hR2.1, hR2.2, hprod_s3, hprod_s3]
-    simp only [φ₂, Equiv.Perm.mul_apply, swapXY, Equiv.swap_apply_left, Equiv.swap_apply_right,
-      hsw_z, hpx, hpz]
-    ring
-  have hΔp3 : Δ (φ₃ p) = ((Y j x : ℤ) * ((Y u y : ℤ) * (Y i z : ℤ)) -
-      (X j x : ℤ) * ((X u y : ℤ) * (X i z : ℤ))) * R := by
-    dsimp only [Δ]
-    rw [← Finset.prod_mul_prod_compl s₃ (fun c => (Y (φ₃ p c) c : ℤ)),
-        ← Finset.prod_mul_prod_compl s₃ (fun c => (X (φ₃ p c) c : ℤ)),
-        hR3.1, hR3.2, hprod_s3, hprod_s3]
-    simp only [φ₃, Equiv.Perm.mul_apply, swapIJ, hpx, hpz, Equiv.swap_apply_left,
-      Equiv.swap_apply_right]
-    change ((Y j x : ℤ) * ((Y (swapIJ u) y : ℤ) * (Y i z : ℤ)) * R) -
-      ((X j x : ℤ) * ((X (swapIJ u) y : ℤ) * (X i z : ℤ)) * R) = _
-    rw [hsw_u]; ring
-  have hΔp4 : Δ (φ₄ p) = ((Y u x : ℤ) * ((Y j y : ℤ) * (Y i z : ℤ)) -
-      (X u x : ℤ) * ((X j y : ℤ) * (X i z : ℤ))) * R := by
-    dsimp only [Δ]
-    rw [← Finset.prod_mul_prod_compl s₃ (fun c => (Y (φ₄ p c) c : ℤ)),
-        ← Finset.prod_mul_prod_compl s₃ (fun c => (X (φ₄ p c) c : ℤ)),
-        hR4.1, hR4.2, hprod_s3, hprod_s3]
-    simp only [φ₄, Equiv.Perm.mul_apply, swapXY, swapIJ, Equiv.swap_apply_left,
-      Equiv.swap_apply_right, hsw_z, hpx, hpz]
-    change ((Y (swapIJ u) x : ℤ) * ((Y j y : ℤ) * (Y i z : ℤ)) * R) -
-      ((X (swapIJ u) x : ℤ) * ((X j y : ℤ) * (X i z : ℤ)) * R) = _
-    rw [hsw_u]; ring
-  have hfour : Δ p + Δ (φ₂ p) + Δ (φ₃ p) + Δ (φ₄ p) =
-      ((X u y : ℤ) - (X u x : ℤ)) * ((X i z : ℤ) - (X j z : ℤ)) * R := by
-    rw [hΔp1, hΔp2, hΔp3, hΔp4, hY_ix, hY_iy, hY_jx, hY_jy, hY_ux, hY_uy, hY_iz, hY_jz, hiy]
-    push_cast; ring
-  rw [hfour] at hp_pos
-  have hR_pos : 0 < R := by
-    rcases lt_or_eq_of_le hR_nn with h | h
-    · exact h
-    · rw [← h, mul_zero] at hp_pos; exact absurd hp_pos (lt_irrefl 0)
-  have hfac_pos : 0 < ((X u y : ℤ) - (X u x : ℤ)) * ((X i z : ℤ) - (X j z : ℤ)) :=
-    pos_of_mul_pos_left hp_pos hR_nn
-  refine ⟨u, z, p, hui, huj, hzx, hzy, hpx, rfl, hpz, ?_, ?_⟩
-  · intro c hcx hcy hcz
-    have hc : c ∈ s₃ᶜ := by
-      simp [s₃, hcx, hcy, hcz]
-    have hne : (X (p c) c : ℤ) ≠ 0 := by
-      intro h0
-      have hR0 : R = 0 := Finset.prod_eq_zero hc h0
-      linarith
-    exact Nat.pos_of_ne_zero (by exact_mod_cast hne)
-  · rcases mul_pos_iff.mp hfac_pos with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact Or.inl ⟨by omega, by omega⟩
-    · exact Or.inr ⟨by omega, by omega⟩
+/-- Add the two orders of the chosen columns. The complementary
+product is computed in X for either matrix. -/
+private theorem sum_pairs {n : ℕ} (X M : Matrix (Fin n) (Fin n) ℕ)
+    (x y : Fin n) (xy : x ≠ y)
+    (same : ∀ r c, c ≠ x → c ≠ y → M r c = X r c) :
+    let S := (univ.erase x).erase y
+    let w := fun p : Equiv.Perm (Fin n) => ∏ c ∈ S, X (p c) c
+    (∑ p : Equiv.Perm (Fin n),
+      (M (p x) x * M (p y) y + M (p y) x * M (p x) y) * w p) =
+      M.permanent + M.permanent := by
+  intro S w
+  let t := fun p : Equiv.Perm (Fin n) => ∏ c, M (p c) c
+  let D : Equiv.Perm (Fin n) := Equiv.swap x y
+  have eq (p : Equiv.Perm (Fin n)) :
+      t p = M (p x) x * M (p y) y * w p := by
+    have rest : w p = ∏ c ∈ S, M (p c) c := by
+      refine prod_congr rfl fun c h => ?_
+      exact (same _ _ (mem_erase.mp (mem_erase.mp h).2).1 (mem_erase.mp h).1).symm
+    rw [rest,mul_assoc]
+    unfold S
+    rw [mul_prod_erase _ (fun c => M (p c) c) (mem_erase.mpr ⟨xy.symm,mem_univ y⟩),
+      mul_prod_erase _ (fun c => M (p c) c) (mem_univ x)]
+  have right : (∑ p, t (p * D)) = M.permanent :=
+    Equiv.sum_comp (Equiv.mulRight D) t
+  have left : (∑ p, t p) = M.permanent := rfl
+  calc
+    _ = ∑ p, (t p + t (p * D)) := by
+      refine sum_congr rfl fun p _ => ?_
+      have er : w (p * D) = w p := by
+        refine prod_congr rfl fun c hc => ?_
+        have cy := (mem_erase.mp hc).1
+        have cx := (mem_erase.mp (mem_erase.mp hc).2).1
+        rw [Equiv.Perm.mul_apply,show D c = c from Equiv.swap_apply_of_ne_of_ne cx cy]
+      rw [eq,eq,er,Equiv.Perm.mul_apply,Equiv.Perm.mul_apply,
+        show D x = y from Equiv.swap_apply_left x y,
+        show D y = x from Equiv.swap_apply_right x y,add_mul]
+    _ = _ := by rw [sum_add_distrib,left,right]
+/-- Add the two row orders as well. Some four-term sum grows, and we
+can orient it so the first selected column lands on the first row. -/
+private theorem gain {n : ℕ} (X Y : Matrix (Fin n) (Fin n) ℕ)
+    (i j x y : Fin n) (xy : x ≠ y)
+    (cols : ∀ r c, c ≠ x → c ≠ y → Y r c = X r c)
+    (rows : ∀ r c, r ≠ i → r ≠ j → Y r c = X r c)
+    (inc : X.permanent < Y.permanent) :
+    let S := (univ.erase x).erase y
+    let w := fun p : Equiv.Perm (Fin n) => ∏ c ∈ S, X (p c) c
+    let B := fun (M : Matrix (Fin n) (Fin n) ℕ) (p : Equiv.Perm (Fin n)) =>
+      (M (p x) x * M (p y) y + M (p y) x * M (p x) y) * w p
+    let R : Equiv.Perm (Fin n) := Equiv.swap i j
+    ∃ p : Equiv.Perm (Fin n), p x = i ∧ B X p + B X (R*p) < B Y p + B Y (R*p) := by
+  intro S w B R
+  let D : Equiv.Perm (Fin n) := Equiv.swap x y
+  let F := fun M (p : Equiv.Perm (Fin n)) => B M p + B M (R*p)
+  have four (M : Matrix (Fin n) (Fin n) ℕ) (same : ∀ r c, c ≠ x → c ≠ y → M r c = X r c) :
+      (∑ p, F M p) = M.permanent + M.permanent + (M.permanent + M.permanent) := by
+    have l : (∑ p, B M p) = M.permanent + M.permanent := sum_pairs X M x y xy same
+    have r : (∑ p, B M (R*p)) = ∑ p, B M p := Equiv.sum_comp (Equiv.mulLeft R) (B M)
+    unfold F
+    rw [sum_add_distrib,r,l]
+  have s : (∑ p, F X p) < ∑ p, F Y p := by
+    rw [four X (fun _ _ _ _ => rfl),four Y cols]
+    omega
+  have rev (M p) : F M (R*p) = F M p := by
+    unfold F
+    rw [← mul_assoc,show R*R = 1 from Equiv.swap_mul_self i j,one_mul,add_comm]
+  have changeCol (M p) : B M (p*D) = B M p := by
+    have er : w (p * D) = w p := by
+      refine prod_congr rfl fun c hc => ?_
+      have cy := (mem_erase.mp hc).1
+      have cx := (mem_erase.mp (mem_erase.mp hc).2).1
+      rw [Equiv.Perm.mul_apply,show D c = c from Equiv.swap_apply_of_ne_of_ne cx cy]
+    unfold B
+    rw [er,Equiv.Perm.mul_apply,Equiv.Perm.mul_apply,
+      show D x = y from Equiv.swap_apply_left x y,
+      show D y = x from Equiv.swap_apply_right x y,add_comm]
+  have flip (M p) : F M (p*D) = F M p := by
+    unfold F
+    rw [← mul_assoc,changeCol,changeCol]
+  have orient (p : Equiv.Perm (Fin n)) (h : F X p < F Y p) (e : p x = i ∨ p x = j) :
+      ∃ q : Equiv.Perm (Fin n), q x = i ∧ F X q < F Y q := by
+    rcases e with a|a
+    · exact ⟨p,a,h⟩
+    · exact ⟨R*p,by rw [Equiv.Perm.mul_apply,a]; exact Equiv.swap_apply_right i j,
+        by rw [rev,rev]; exact h⟩
+  obtain ⟨p,_,h⟩ := exists_lt_of_sum_lt s
+  by_cases xhit : p x = i ∨ p x = j
+  · exact orient p h xhit
+  by_cases yhit : p y = i ∨ p y = j
+  · apply orient (p*D)
+    · rwa [flip,flip]
+    · rwa [Equiv.Perm.mul_apply,show D x = y from Equiv.swap_apply_left x y]
+  obtain ⟨xi,xj⟩ := not_or.mp xhit
+  obtain ⟨yi,yj⟩ := not_or.mp yhit
+  have miss (q : Equiv.Perm (Fin n)) (a : q x = p x) (b : q y = p y) : B Y q = B X q := by
+    unfold B
+    rw [a,b,rows _ _ xi xj,rows _ _ yi yj,rows _ _ yi yj,rows _ _ xi xj]
+  unfold F at h
+  rw [miss p rfl rfl,miss (R*p) (Equiv.swap_apply_of_ne_of_ne xi xj)
+    (Equiv.swap_apply_of_ne_of_ne yi yj)] at h
+  exact (lt_irrefl _ h).elim
+/-- If both selected columns use the two selected rows, their
+combined coefficient can only fall. -/
+private theorem both_rows (a c d : ℕ) (ha : 2 ≤ a) (hcd : c < d) :
+    (a-1) * (d-1) + (c+1) * 1 ≤ a*d + c*0 := by
+  have ha' : 1 ≤ a := by omega
+  have hd : 1 ≤ d := by omega
+  zify [ha',hd] at ha hcd ⊢
+  linarith
 
-end MincH1
+/-- In a group using precisely one selected row, the gain factors
+as two entry differences times the product on the remaining columns. -/
+private theorem cross_sign (a c d r s l t w : ℕ) (ha : 2 ≤ a) (hcd : c < d)
+    (h : (a*s + r*0)*(t*w) + (c*s + r*d)*(l*w) <
+      ((a-1)*s + r*1)*(t*w) + ((c+1)*s + r*(d-1))*(l*w)) :
+    0 < w ∧ ((r < s ∧ t < l) ∨ (s < r ∧ l < t)) := by
+  have pos : 0 < w := by
+    by_contra! e
+    simp [Nat.eq_zero_of_le_zero e] at h
+  refine ⟨pos,?_⟩
+  have g : (a*s + r*0)*t + (c*s + r*d)*l <
+      ((a-1)*s + r*1)*t + ((c+1)*s + r*(d-1))*l := by
+    apply lt_of_mul_lt_mul_right _ (Nat.zero_le w)
+    simpa only [add_mul,mul_assoc] using h
+  have ha' : 1 ≤ a := by omega
+  have hd : 1 ≤ d := by omega
+  zify [ha',hd] at g
+  have e : 0 < ((r:ℤ)-s) * ((t:ℤ)-l) := by linarith only [g]
+  rcases mul_pos_iff.mp e with h|h
+  · right
+    omega
+  · left
+    omega
+theorem OMA.solution : OMA.R_minc_integer_regular_minimum_permanent_R2_H2_R1_H2_R1.H1 := by
 
-theorem OMA.solution : OMA.R_minc_integer_regular_minimum_permanent_R2_H2_R1_H2_R1.H1 :=
-  MincH1.main_H1
+  intro n X i x y j ha hz hcd Y inc
+  have xy : x ≠ y := by
+    rintro rfl
+    omega
+  have ij : i ≠ j := by
+    rintro rfl
+    omega
+  have cols (r c : Fin n) (a : c ≠ x) (b : c ≠ y) : Y r c = X r c := by
+    simp [Y,a,b]
+  have rows (r c : Fin n) (a : r ≠ i) (b : r ≠ j) : Y r c = X r c := by
+    simp [Y,a,b]
+  have ix : Y i x = X i x - 1 := by simp [Y]
+  have iy : Y i y = 1 := by simp [Y,xy.symm,hz]
+  have jx : Y j x = X j x + 1 := by simp [Y,ij.symm]
+  have jy : Y j y = X j y - 1 := by simp [Y,ij.symm,xy.symm]
+  let S := (univ.erase x).erase y
+  let w := fun p : Equiv.Perm (Fin n) => ∏ c ∈ S, X (p c) c
+  let B := fun (M : Matrix (Fin n) (Fin n) ℕ) (p : Equiv.Perm (Fin n)) =>
+    (M (p x) x * M (p y) y + M (p y) x * M (p x) y) * w p
+  let R : Equiv.Perm (Fin n) := Equiv.swap i j
+  have g : ∃ p : Equiv.Perm (Fin n), p x = i ∧ B X p + B X (R*p) < B Y p + B Y (R*p) :=
+    gain X Y i j x y xy cols rows inc
+  obtain ⟨p,hx,h⟩ := g
+  have rx : (R*p) x = j := by
+    rw [Equiv.Perm.mul_apply,hx]
+    exact Equiv.swap_apply_left i j
+  have ui : p y ≠ i := fun e => xy (p.injective (hx.trans e.symm))
+  by_cases uj : p y = j
+  · have ry : (R*p) y = i := by
+      rw [Equiv.Perm.mul_apply,uj]
+      exact Equiv.swap_apply_right i j
+    have a := both_rows _ _ _ ha hcd
+    have b : (X j x + 1)*1 + (X i x - 1)*(X j y - 1) ≤ X j x*0 + X i x*X j y := by
+      rw [add_comm,add_comm (X j x * 0)]
+      exact a
+    simp only [B,hx,uj,rx,ry,ix,iy,jx,jy,hz] at h
+    exact (h.not_ge (Nat.add_le_add (Nat.mul_le_mul_right _ a) (Nat.mul_le_mul_right _ b))).elim
+  have ry : (R*p) y = p y := Equiv.swap_apply_of_ne_of_ne ui uj
+  obtain ⟨z,ez⟩ := p.surjective j
+  have zx : z ≠ x := fun e => ij (hx.symm.trans ((congrArg p e.symm).trans ez))
+  have zy : z ≠ y := fun e => uj ((congrArg p e.symm).trans ez)
+  have zs : z ∈ S := mem_erase.mpr ⟨zy,mem_erase.mpr ⟨zx,mem_univ _⟩⟩
+  let L := ∏ c ∈ S.erase z, X (p c) c
+  have wp : w p = X j z * L := by
+    rw [← ez]
+    exact (mul_prod_erase S (fun c => X (p c) c) zs).symm
+  have wr : w (R*p) = X i z * L := by
+    have r : (R*p) z = i := by
+      rw [Equiv.Perm.mul_apply,ez]
+      exact Equiv.swap_apply_right i j
+    have same : (∏ c ∈ S.erase z, X ((R*p) c) c) = L := by
+      refine prod_congr rfl fun c hc => ?_
+      have nz := (mem_erase.mp hc).1
+      have nx := (mem_erase.mp (mem_erase.mp (mem_erase.mp hc).2).2).1
+      have ci : p c ≠ i := fun e => nx (p.injective (e.trans hx.symm))
+      have cj : p c ≠ j := fun e => nz (p.injective (e.trans ez.symm))
+      rw [Equiv.Perm.mul_apply,show R (p c) = p c from Equiv.swap_apply_of_ne_of_ne ci cj]
+    unfold w
+    rw [← mul_prod_erase S (fun c => X ((R*p) c) c) zs,r,same]
+  simp only [B,hx,rx,ry,ix,iy,jx,jy,hz,rows _ x ui uj,rows _ y ui uj,wp,wr] at h
+  obtain ⟨pos,sign⟩ := cross_sign _ _ _ _ _ _ _ _ ha hcd h
+  refine ⟨p y,z,p,ui,uj,zx,zy,hx,rfl,ez,?_,sign⟩
+  intro c cx cy cz
+  have hc : c ∈ S.erase z :=
+    mem_erase.mpr ⟨cz,mem_erase.mpr ⟨cy,mem_erase.mpr ⟨cx,mem_univ _⟩⟩⟩
+  by_contra! zero
+  have eq : L = 0 := prod_eq_zero hc (Nat.eq_zero_of_le_zero zero)
+  exact pos.ne' eq
