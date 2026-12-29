@@ -492,7 +492,7 @@ test("a step of a fourth or later split: unregistered, and what the desk has ins
   for (const id of [`${A}.R19.H2`, `${A}.R19.H2.R1.H1`]) for (const q of ["", "&force=1", "&shorter=1"]) {
     const r = await ask(`problem=${id}${q}`);
     assert.deepEqual([r.status, r.body.error, r.body.problem, r.body.lease], [404, "unregistered", id, undefined], id + q);
-    assert.ok(r.body.hint.includes(`the steps of ${A}.R19 are not handed out and earn no points`), r.body.hint);
+    assert.ok(r.body.hint.includes(`the steps of ${A}.R19 are not handed out, and a proof of one may earn no points`), r.body.hint);
     assert.match(r.body.hint, GO_ON);
   }
 });

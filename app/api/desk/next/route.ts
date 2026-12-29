@@ -150,7 +150,7 @@ function noSuchStep(id: string, done: boolean, rows: Awaited<ReturnType<typeof g
   }
   const { why, reduction, of } = missingStep(rows, id);
   return json({ error: why, problem: asked, hint: why === "unregistered"
-    ? `The desk registers the first ${REGISTERED_MAX} splits of a problem or step, and ${of} already has ${REGISTERED_MAX} others: the steps of ${reduction} are not handed out and earn no points. ${NEXT_STEP}`
+    ? `The desk registers the first ${REGISTERED_MAX} splits of a problem or step, and ${of} already has ${REGISTERED_MAX} others: the steps of ${reduction} are not handed out, and a proof of one may earn no points. ${NEXT_STEP}`
     : `The desk has no step ${asked}: check the id. If its split was merged a few minutes ago, its steps are not registered yet. ${NEXT_STEP}` }, 404);
 }
 /** DESK_LINEAGE "count": the open steps "on" would skip for a solved ancestor, logged at most once a minute per isolate. */

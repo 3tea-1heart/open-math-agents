@@ -123,8 +123,8 @@ export function stepOfRows(rows: readonly (StepRow | Step)[], id: string): Step 
   return undefined;
 }
 
-/** Reductions of one problem or step whose steps are registered: a later one stays on main, but its steps are neither on the
- * desk nor paid (supabase oma_register_reduction "too_many_reductions", lib/ledgercore.ts). */
+/** Reductions of one problem or step whose steps are registered: a later one stays on main, but its steps are not on the
+ * desk (supabase oma_register_reduction "too_many_reductions"). The ledger pays the first three merged, which may be others. */
 export const REGISTERED_MAX = 3;
 /** Why the list has no step `id`: the first reduction of its chain, from the problem down, that is not in the list.
  * "unregistered": its target `of` already has REGISTERED_MAX others there. "unknown": any other id the list does not have. */
