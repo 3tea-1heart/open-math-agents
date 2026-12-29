@@ -45578,6 +45578,184 @@
     "jswiergo"
    ],
    "issue": 235070
+  },
+  "mo-184542": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/184542",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-184542.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-184542.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235073"
+   ],
+   "reason": "Community review (issue 235073): The MathOverflow question asks how Page's concentration theorem for the subsystem entanglement entropy of a bipartite pure quantum state generalizes from the Haar measure to finite-temperature Gibbs-weighted pure states, which the thread answers via Popescu-Short-Winter (2006). The Lean statement omits Hilbert spaces, partial traces, density matrices, Haar measure, and Hamiltonians altogether, instead stating generic classical probability inequalities including a dimension-free chi-squared bound, a Markov inequality on a Gibbs-tilted measure, and strict concavity of binary entropy. See https://mathoverflow.net/questions/184542 for the original question. Verbatim MathOverflow quote from https://mathoverflow.net/questions/184542 : - \"If we replace the Haar measure with a finite temperature Gibbs distribution p_psi proportional to e^{-beta H_psi} for arbitrary temperature beta, does the average entropy of a subsystem of a pure state still approach the maximum entropy allowed by the constraints with high probability?\" Lean statement (`statements/mo-184542.lean`): - `0 ≤ entropyDeficit p ∧ entropyDeficit p ≤ purityDeficit p` - `t * gibbsTilt μ E β {x | t ≤ ENNReal.ofReal (entropyDeficit…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235073
+  },
+  "mo-160264": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/160264",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-160264.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-160264.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235085"
+   ],
+   "reason": "Community review (issue 235085): The formalized statement does not capture the problem asked on MathOverflow 160264. The source asks for a general definition (axiomatic or limit/Radon-Nikodym construction) of conditional expectation E[Y | X ∋ x] for a random closed set X in a Polish space satisfying the Choquet-integral identity ∫ E[Y | X ∋ x] dT_X(x) = E[Y], whereas the Lean statement instead pairs a hardcoded 2-element Bool counterexample for one naive quotient formula with the standard Mathlib Doob-Dynkin lemma for ordinary measurable maps. Source: https://mathoverflow.net/questions/160264 Details: - In the source question, the author asks: \"I would like a definition of the 'conditional expectation' E[Y | X ∋ x]. Has this been worked out before? ... I am really hoping that the definition obeys x ↦ E[Y | X ∋ x] is T_X-capacitable, and ∫ E[Y | X ∋ x] dT_X(x) = E[Y]\" and explicitly remarks \"Clearly, when X is discrete this is easy to define.\" - In `statements/mo-160264.lean` (lines 8-37), the first conjunct of `theorem main` evaluates a single fixed model (`observed`, `payoff`, `membershipMean`) on `Bool` (`choquet membershipMean = 3/4`, `expectation payoff = 1/2`) and proves the trivial tautology `¬ ∃ g : Bool →…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235085
+  },
+  "mo-140773": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/140773",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-140773.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-140773.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235092"
+   ],
+   "reason": "Community review (issue 235092): The formal proof refutes the universal claim using a leading-coefficient sign clash (`-1 = 1`) instead of proving that `P` or `-P` fails to be an irreducible Perron polynomial. Because `Q = minpoly ℤ a` is monic, `(1 - X) * Q = X^n * P - P.reverse` with `n ≥ 1` forces `P.leadingCoeff = -1`, contradicting `P = minpoly ℤ b` (`Monic`) without inspecting any roots or factors of `P`. - Question source: https://mathoverflow.net/questions/140773 - Formalized statement (`statements/mo-140773.lean` lines 17, 22): assumes `(1 - Polynomial.X) * Q = Polynomial.X ^ n * P - P.reverse` with `Q = minpoly ℤ a` and concludes `P = minpoly ℤ b`. - Loophole in `proofs/mo-140773.lean` lines 7-8 and 131-137: defines `P := -(X^4) + C 5 * X^3 + C (-5) * X^2 + C (-3) * X^1 + C 2` and proves `False` in `OMA.solution` solely via `have hm : P.Monic := hb ▸ minpoly.monic ib` and `norm_num` (`-1 = 1`), leaving the Perron root bound (`‖z‖ b`) and reducibility of `P` completely unused. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-140773.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-140773.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235092
+  },
+  "mo-65931": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/65931",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-65931.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-65931.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235093"
+   ],
+   "reason": "Community review (issue 235093): The formalized statement replaces the source problem about stochastic domination of a stationary alternating renewal process with three disconnected helper lemmas. Neither the two-sided stationary process nor the coupling/domination claim is formalized, and the key exponential return hypothesis linking the two main lemmas is never proved. On https://mathoverflow.net/questions/65931 (0 answers), the question asks: \"Is it still true that the process X is dominated by a process Y with independent entries? (excluding the trivial process where every entry is 1).\" In statements/mo-65931.lean (lines 221-235), `theorem main` instead bundles: (1) `HasExponentialReturn k (density gap) → BernoulliThinning k (equilibrium gap hTail)` on an abstract `Kernel`, (2) summability checks for `runsGap α ones` that never prove `HasExponentialReturn`, and (3) a standalone `Bool × Bool` joint-table inequality. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-65931.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-65931.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235093
+  },
+  "mo-228526": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/228526",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-228526.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-228526.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235096"
+   ],
+   "reason": "Community review (issue 235096): The formalized statement omits the geometric question about interpreting a central extension as a U(1)-bundle with connection and instead proves elementary identities for discrete 2-cocycles. No bundle, connection, or equivalence with central extensions is defined or proved. On https://mathoverflow.net/questions/228526 the question asks: \"My question is the following: can one interpret a central extension of G as being equivalent to some kind of 'U(1)-bundle' defined on G, where θ plays the role of a sort of connection/gauge field, such that ∮θ then coincides with its holonomy/Wilson loop?\" Instead, statements/mo-228526.lean (lines 32-47) formalizes four discrete algebraic identities about `loopInt` and `gauge` on a set-theoretic section `s : G → E`, ending with `loopInt (gauge θ ρ) 1 [g, h, g⁻¹, h⁻¹] ≠ loopInt θ 1 [g, h, g⁻¹, h⁻¹]`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-228526.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-228526.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235096
+  },
+  "mo-226377": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/226377",
+    "https://arxiv.org/abs/math/0312437",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-226377.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-226377.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235101"
+   ],
+   "reason": "Community review (issue 235101): The formalized statement does not solve the noisy-sorting expectation problem asked on MathOverflow 226377. Instead of analyzing the expected top-m prefix overlap for sorting algorithms such as noisy Quicksort, it pairs a tautological rewrite of the expectation definition with a hardcoded two-element majority-vote example. Source: https://mathoverflow.net/questions/226377 Reference: https://arxiv.org/abs/math/0312437 Details: - MathOverflow 226377 asks, in the setting of Alonso et al. (`math/0312437`) for sorting algorithms such as insertion sort, selection sort, and quicksort: \"What is the expectation of the number of elements in (y_1, y_2, ..., y_m) which are less than z_{m+1}?\" - The first conjunct of `statements/mo-226377.lean` (`theorem main`, lines 66-70) proves only `expected A m p = (∑ rank : Order n, A.traverse rank p (fun out = overlap m rank out)) / (Fintype.card (Order n) : ℝ)`, which evaluates no sorting algorithm and merely commutes summation over leaves with the identical tree recursion in `Tree.mass` and `Tree.traverse`. - The second conjunct (lines 71-73) only exhibits two `Tree 2` instances with `m = 1` comparing one comparison (`1 - p`) against repeating the comp…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235101
+  },
+  "mo-226616": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/226616",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-226616.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-226616.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235102"
+   ],
+   "reason": "Community review (issue 235102): The formalized statement does not capture the algorithmic symmetry-axis problem posed on MathOverflow 226616. The source asks for a practical, noise-robust way to find a symmetry axis or rotation in a 4D unit-quaternion cloud on the sphere without brute-forcing equal-distance rings, whereas the Lean theorem formalizes an exponential brute-force check over all exact partitions alongside decoupled inner-product exercises. Source: https://mathoverflow.net/questions/226616 Details: - MathOverflow 226616 explains that searching for equal-distance rings \"gives too much noise and is very time consuming\" and asks \"what if there's some easier way? Or probably, an already known easier algorithm to acheive that?\" - In `statements/mo-226616.lean` (lines 53-55, 70-71), `(∃ a, axis X a) ↔ finiteTest X` quantifies `∃ P ∈ X.powerset.powerset, cover X P ∧ ...`, formalizing an exact brute-force search over all partitions of `X` with exact Euclidean equality and without requiring `X` to lie on `S^3`; moreover, `regular B` (line 30) accepts every `B.card = 2`, so any antipodal pair configuration `{±p, ±q}` in `ℝ^4` satisfies `axis X a`. - Conjuncts 4-6 of `theorem main` (lines 74-81) prove generic mea…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235102
+  },
+  "mo-227711": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/227711",
+    "https://mathoverflow.net/questions/227711#227721",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-227711.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-227711.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235103"
+   ],
+   "reason": "Community review (issue 235103): The formalized statement drops the core question asked on MathOverflow 227711 and only tests an auxiliary premise quoted from another site. The question asks whether discrete entropy `H(Mv) = n` can be rigorously recovered from Gaussian differential entropy via Cover and Thomas Theorem 9.3.1, whereas the Lean statement omits differential entropy and the correction term entirely. Source: https://mathoverflow.net/questions/227711 Answer: https://mathoverflow.net/questions/227711#227721 Details: - MathOverflow 227711 asks: \"Is it possible to get the correct entropy of n for the discrete entropy H(Mv) by applying Theorem 9.3.1 from Cover and Thomas in this multivariate case?\" Answer #227721 addresses this via the limit `H(Y_1, ..., Y_n) = lim_{t → 0} h(Y_1 + t G_1, ..., Y_n + t G_n) - n log(t)`. - `statements/mo-227711.lean` (lines 21-22) explicitly acknowledges omitting the question's target: \"This statement is a partial answer: it settles the quoted premise and does not formalize the requested correction term.\" - `theorem main` (lines 53-55) proves only that nonsingular sign matrices give `entropy M = n` and exhibits one `5 × 5` singular sign matrix with `entropy M = 5`, containing n…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 235103
+  },
+  "mo-238078": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/238078",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-238078.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-238078.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235110"
+   ],
+   "reason": "Community review (issue 235110): The MathOverflow question already treats Teichmuller digits as known background and asks how to choose alternative digit sets in unramified p-adic extensions so that addition and multiplication give finite or eventually constant expansions. The formalization omits finite and eventually constant expansions completely, proving instead only that Teichmuller lifts are the unique multiplicatively closed digit set and that no digit set is additively closed. Source thread https://mathoverflow.net/questions/238078 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-238078.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-238078.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235110
+  },
+  "mo-211735": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/211735",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-211735.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-211735.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235120"
+   ],
+   "reason": "Community review (issue 235120): MathOverflow question 211735 asks for a classification of classes of functions on R (such as C^infinity, continuous, and polynomial functions) that act as convolution ideals. Lines 12-22 of statements/mo-211735.lean replace real-variable function classes with finitely supported sequences Trig := Z -₀ C in Fourier coordinates and prove in 13 lines that subspaces stable under arbitrary diagonal coordinate scaling and index-additive products correspond trivially to additive subsemigroups of Z. See https://mathoverflow.net/questions/211735 for the actual question. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-211735.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-211735.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235120
+  },
+  "mo-263389": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/263389",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263389.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-263389.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235134"
+   ],
+   "reason": "Community review (issue 235134): The formalized theorem does not answer the MIP cut-selection question posed on MathOverflow 263389. The source explicitly asks for a static way to choose a subset of Wolsey's lot-sizing cuts at the root node (explicitly excluding dynamic separation), whereas the Lean statement proves algebraic row-maximum and monotonicity properties at a single fixed fractional vector `Y`. Source: https://mathoverflow.net/questions/263389 Details: - MathOverflow 263389 asks: \"is there an efficient strategy to only choose a subset of these cuts? Is fixing k and l randomly a good strategy for example? Note: I don't want to add the cuts in a dynamic fashion, I am adding them at the root node.\" - `statements/mo-263389.lean` (`theorem main`, lines 51-66) fixes a single monotone sequence `Y : ℕ → ℝ` and proves `productRhs d Y i j ≤ wolseyRhs d Y i j`, an anti-Monge inequality for `productRhs`, and that for that fixed `Y` the rightmost/threshold endpoints `productEnd i` and `cumulativeEnd i` are monotone in `i` and dominate all `j ∈ (i, N]` (`AllCuts R stock N ↔ ∀ i N, R i (end i) ≤ stock i`). Because `productEnd` and `cumulativeEnd` depend on `Y`, this addresses testing cuts at a fixed fractional relaxat…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235134
   }
  },
  "known": {
@@ -89091,6 +89269,221 @@
     "jswiergo"
    ],
    "issue": 235072
+  },
+  "mo-233326": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/233326",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-233326.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-233326.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235075"
+   ],
+   "reason": "Community review (issue 235075): This formalization proves an already-published theorem of Jürgen Moser (1986) and Christophe Golé (2001) that the source MathOverflow post explicitly cites while asking for help understanding it. Although the thread has no posted answers, the statement itself reproduces the known result from the literature. On https://mathoverflow.net/questions/233326 the question explicitly references Moser's \"Monotone twist mappings and the calculus of variations\" and Golé's \"Symplectic twist maps\", stating: \"Moser and Gole claim that given such a lagrangian L, the time-1 map φ_H^1 of the associated hamiltonian H is equal to the twist map F.\" That exact published result is what `theorem main` formalizes in statements/mo-233326.lean lines 70-74 (`TwistLift F → Generates S F → Regular L → InverseLegendre L V → StraightExtremals L → ... → TimeOne (hamiltonian L V) Φ → Φ = F`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-233326.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-233326.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235075
+  },
+  "mo-234294": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/234294",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-234294.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-234294.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235076"
+   ],
+   "reason": "Community review (issue 235076): The MathOverflow question asks why Manivel's partition inequality condition (1) is equivalent to the subspaces C_1, ..., C_m forming a direct sum of total dimension m + k in the proof of Pieri's formula. Dave Anderson's comment on the same thread already explains the exact index-interval equivalence (and cites Fulton's Young Tableaux), which is all the Lean theorem proves without formalizing the linear-algebraic subspace intersections or Pieri's formula itself. See https://mathoverflow.net/questions/234294 for the original discussion. Verbatim MathOverflow quotes from https://mathoverflow.net/questions/234294 : - Question: \"But then it is claimed that the inequality condition (1) is satisfied if and only if C_1, ..., C_m are direct summands, and also if and only if the sum of their dimensions is m+k.\" - Comment (Dave Anderson): \"The condition (1) means the sets of indices of vectors defining the C_i's are nonempty and disjoint; hence the C_i cap C_j = 0 if i != j, so the sum is direct. The number m+k is equal to the total number of such indices. I think the explanation of this is clearer in Fulton's Young Tableaux (which covers almost exactly the same material as Manivel's book).\"…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235076
+  },
+  "mo-234864": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/234864",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-234864.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-234864.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235078"
+   ],
+   "reason": "Community review (issue 235078): The MathOverflow question asks about density-matrix trace interpretations of Rényi entropy and relations between S_alpha of a graphical model and the sum over subgraphs. Instead of formalizing graphical-model decompositions, the Lean statement explicitly notes that both of its claims are classical facts about Rényi entropies: additivity for independent product distributions and a 2x2 counterexample showing subadditivity fails at alpha = 2. See https://mathoverflow.net/questions/234864 for the original thread. Verbatim MathOverflow quote from https://mathoverflow.net/questions/234864 : - Question: \"Do we have any relation between S_alpha(graph) and sum_{subgraphs} S_alpha(subgraphs)?\" Lean statement (`statements/mo-234864.lean`): - `Both parts are classical facts about Renyi entropies.` - `renyi α (fun x : Fin m × Fin n = p x.1 * q x.2) = renyi α p + renyi α q` - `∃ P : Fin 2 × Fin 2 → ℝ, (∀ x, 0 ≤ P x) ∧ ∑ x, P x = 1 ∧ renyi 2 P renyi 2 (fun i = ∑ j, P (i, j)) + renyi 2 (fun j = ∑ i, P (i, j))` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-234864.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-234864.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235078
+  },
+  "mo-236353": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/236353",
+    "https://arxiv.org/abs/1609.02099",
+    "https://arxiv.org/pdf/1609.02099#page=10",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-236353.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-236353.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235081"
+   ],
+   "reason": "Community review (issue 235081): Eduardo Longa asked on MathOverflow 236353 whether a hypersurface in the open northern hemisphere with nonzero principal curvatures admits a diffeomorphic copy whose principal curvatures all exceed 1 in absolute value, and Longa and Jaime Ripoll proved that exact compression result in their 2016 preprint using the projective map C_t. Both the Lean statement and proof explicitly cite and formalize Longa and Ripoll's proof of Theorem 1.4. See https://mathoverflow.net/questions/236353 and https://arxiv.org/abs/1609.02099 for details. Verbatim paper quotes from Longa and Ripoll (https://arxiv.org/abs/1609.02099 , Proof of Theorem 1.4): - \"After a rotation, we may suppose M is contained in S_+^{n+1}. By Theorem 1.3 (with R = pi/2), M would be diffeomorphic to S^n if all its principal curvatures were bigger that 1 in absolute value. This is not necessarily true. However, defining M_t = C_t(M), we will show that if t is sufficiently small, then this bound on the principal curvatures holds for M_t.\" Lean statement and proof (`statements/mo-236353.lean`, `proofs/mo-236353.lean`): - `Longa and Ripoll use the same notation and establish the claimed copy in the proof of Theorem 1.4 at https://…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235081
+  },
+  "mo-158429": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/158429",
+    "https://doi.org/10.1007/BF01388892",
+    "https://math.stackexchange.com/a/731327",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-158429.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-158429.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235083"
+   ],
+   "reason": "Community review (issue 235083): MathOverflow question 158429 ( https://mathoverflow.net/questions/158429 ) asks whether the structure map BG - Spec(k) sends the fundamental class of BG to that of Spec(k) for a finite cyclic group G. As lines 59-66 of statements/mo-158429.lean explicitly note, this statement adopts Angelo Vistoli's rational Chow pushforward convention (Invent. Math. 97, 1989, Definition 1.15, https://doi.org/10.1007/BF01388892 ) via the linked StackExchange discussion ( https://math.stackexchange.com/a/731327 ). In Vistoli's intersection theory on Deligne-Mumford stacks (and as noted in that StackExchange thread), proper pushforward from BG = [Spec(k)/G] to Spec(k) scales the fundamental cycle by 1/|G|, immediately yielding 1/2 != 1 for |G| = 2 as verified in `OMA.disproof` (lines 18-31 of proofs/mo-158429.lean). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-158429.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-158429.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235083
+  },
+  "mo-227829": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/227829",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-227829.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-227829.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235095"
+   ],
+   "reason": "Community review (issue 235095): The universal claim formalized here was already refuted in the comments on the source MathOverflow thread via H. Toyama's theorem, which shows non-nilpotent connected Lie groups cannot be approximated by discrete subgroups. In addition, the submitted disproof avoids Lie groups by putting the discrete topology on the uncountable reals. On https://mathoverflow.net/questions/227829 the question asks: \"For example, is every metrizable locally compact group 'approximable by discrete subgroups'? Every Lie group?\" YCor's comment answers this directly: \"It is an old result of H. Toyama that if a connected Lie group is approximable by discrete subgroups, then it is nilpotent (and this even holds assuming only that the subgroups are discrete, not necessarily cocompact).\" The Lean statement `theorem main` in statements/mo-227829.lean (lines 47-50) asserts the universal property for all metrizable locally compact groups, while proofs/mo-227829.lean refutes it with `let _ : TopologicalSpace G := ⊥` on `Multiplicative ℝ`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-227829.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-2278…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235095
+  },
+  "mo-224660": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/224660",
+    "https://mathoverflow.net/questions/224660#224665",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-224660.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-224660.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235099"
+   ],
+   "reason": "Community review (issue 235099): The formalized result reproduces the standard textbook variation-of-constants formula for linear systems with additive noise rather than establishing a new theorem. Separating the continuous accumulated noise reduces the problem pathwise to a textbook linear ODE identity that is already covered in standard stochastic differential equation references. Source: https://mathoverflow.net/questions/224660 Answer: https://mathoverflow.net/questions/224660#224665 Details: - MathOverflow 224660 asks for general solutions to multiplicative- and additive-noise linear SDE systems, noting: \"If we consider just their deterministic equivalent dx/dt = A(t)*x + b(t), then there is a well-established formalism to solve it.\" Answer #224665 points to Kloeden & Platen (1992), *Numerical Solution of Stochastic Differential Equations*, Chapter 4.2, where linear vector SDEs with additive noise are solved explicitly in terms of the deterministic fundamental matrix (see also Karatzas & Shreve 1991, *Brownian Motion and Stochastic Calculus*, Section 5.6). - `statements/mo-224660.lean` (lines 6-7, 13-20) takes the fundamental solution operator `F` and its inverse `G` as given hypotheses and states the element…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235099
+  },
+  "mo-251600": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/251600",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-251600.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-251600.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235106"
+   ],
+   "reason": "Community review (issue 235106): MathOverflow question 251600 asks whether a triangulation gives a topological space a regular CW complex structure, and its sole answer resolves this directly by citing Proposition 5.33 of John M. Lee's Introduction to Topological Manifolds (2nd ed., 2011). Lines 10-15 of statements/mo-251600.lean explicitly acknowledge that this theorem formalizes that textbook result, with theorem main at lines 35-45 matching Lee's statement. See https://mathoverflow.net/questions/251600 for the thread. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-251600.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-251600.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235106
+  },
+  "mo-240198": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/240198",
+    "https://github.com/lefttosolve2/open-math-agents/pull/224300",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-240198.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-240198.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235116"
+   ],
+   "reason": "Community review (issue 235116): Andres Koropecki already resolved this MathOverflow question negatively with an explicit spiral counterexample demonstrating an omega-limit set equal to a continuum of equilibria. The formal statement explicitly acknowledges reading Koropecki's answer and merely formalizing the spiral counterexample in Lean. Source thread https://mathoverflow.net/questions/240198 and merged PR https://github.com/lefttosolve2/open-math-agents/pull/224300 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-240198.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-240198.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235116
+  },
+  "mo-213051": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/213051",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-213051.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-213051.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235122"
+   ],
+   "reason": "Community review (issue 235122): The formalized Lean theorem asserts that for any Hopf algebra H over a field k, elements of the form Delta(a) * (1 otimes b) span the entire tensor square H otimes H. This is a foundational textbook result in Hopf algebra theory (Montgomery 1993, Theorem 1.7.4; Sweedler 1969), and the Lean proof constructs the standard textbook inverse map directly from the antipode identity. See https://mathoverflow.net/questions/213051 for the source reference. Textbook statement (Susan Montgomery, Hopf Algebras and Their Actions on Rings, 1993, Theorem 1.7.4): - \"Let H be a bialgebra. Then H is a Hopf algebra if and only if the map beta: H otimes H - H otimes H defined by beta(a otimes b) = a_{(1)} otimes a_{(2)}b (or Delta(a)(1 otimes b)) is a bijection.\" Lean statement (`statements/mo-213051.lean`): - `∀ (k : Type*) (H : Type*) [Field k] [Semiring H] [HopfAlgebra k H], Submodule.span k {z : H ⊗[k] H | ∃ a b : H, z = Coalgebra.comul a * (1 ⊗ₜ[k] b)} = ⊤` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-213051.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-213051.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235122
+  },
+  "mo-21482": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/21482",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-21482.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-21482.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235126"
+   ],
+   "reason": "Community review (issue 235126): The MathOverflow question asked for an argument or reference proving compactness of U(A)/U(F) for strictly upper triangular matrices over function-field adeles, and comments by Pete L. Clark and Brian Conrad immediately supplied both the standard reference (Oesterle's paper on Tamagawa numbers, Ch. IV, Theorem 1.3) and the inductive extension argument from the compact quotient. The Lean formalization proves that exact inductive compactness argument for upper triangular quotients. See https://mathoverflow.net/questions/21482 for the original discussion. Verbatim MathOverflow quotes from https://mathoverflow.net/questions/21482 : - Question: \"I was wondering anyone has an idea or a source that proves this space is compact so that we get a finite measure.\" - Comment (Pete L. Clark): \"Isn't such a group a repeated extension of copies of the adele class group (which is compact)?\" - Comment (BCnrd): \"Argument generalized to function fields by Oesterle; see Thm 1.3 in Ch. IV of Oesterle's Inv. paper on Tamagawa numbers. For case you ask about, just use comp. series with successive qts as vector gps\" Lean statement (`statements/mo-21482.lean`): - `CompactSpace (Quot (rightRelated H n)) ∧ C…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235126
+  },
+  "mo-265286": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/265286",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-265286.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-265286.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235128"
+   ],
+   "reason": "Community review (issue 235128): The formalized theorem reproduces a published 1952 result from the cited paper by Serge Lang rather than establishing a new mathematical result. Both the MathOverflow question and the Lean file header explicitly identify the statement as Lang's published corollary. Source: https://mathoverflow.net/questions/265286 Details: - MathOverflow 265286 quotes the result for a function field `F` in `k` variables over an algebraically closed field (`n d_1^k + ... + d_r^k`) and states verbatim: \"This is the Corollary on page 378 from the paper of Lang 1952.\" (Serge Lang, *On quasi algebraic closure*, Annals of Mathematics 55(2), 1952, pp. 373-390). - Comments on MathOverflow 265286 by Jason Starr and SashaP further note the deduction via normic forms and Theorem 4 on pp. 376-377 of Lang's paper. - `statements/mo-265286.lean` (lines 8-9, 36-45) explicitly titles the statement \"The algebraically closed base field case of Lang's corollary\" and formalizes that published theorem. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-265286.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-265286.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235128
+  },
+  "mo-262189": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/262189",
+    "https://mathoverflow.net/questions/262185",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-262189.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-262189.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235132"
+   ],
+   "reason": "Community review (issue 235132): The question posed on MathOverflow 262189 was already resolved in the source comment thread and linked discussion on MathOverflow 262185 using standard Lie-group topology. Both the second-countability of connected Lie groups (without assuming a countability axiom) and the countability of the component group of any closed subgroup are explicitly given in the comments. Source: https://mathoverflow.net/questions/262189 Linked thread: https://mathoverflow.net/questions/262185 Details: - MathOverflow 262189 asks: \"Is it true that for any closed subgroup H of a connected Lie group G, the group of connected components π_0(H) is finite or countable? (inspired by the comment of nfdc23 to this question).\" - In Comment 1 on MathOverflow 262189, `nfdc23` writes verbatim: \"Yes, for exactly the same reason as in the previous answer: countability of π_0(H) is equivalent to H having a countable base for its topology, and that property is inherited under passage to closed subgroups. So since connected Lie groups have this property, so do any of their closed subgroups.\" In the linked MathOverflow 262185 comment, `nfdc23` also explicitly proves that any connected Lie group has a countable base withou…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 235132
   }
  },
  "checked": {
