@@ -22,260 +22,262 @@ the remaining n > 12 and the g.f.
 
 namespace OMA.P183911
 
+-- The nine multiplicities c0 through c8 are written α, β, γ, δ, ε, ζ, η, θ, ι in order.
+
 open OMA.S_oeis_a183911 PowerSeries
 
 /-- The value at position p of the step arrangement with the given counts. -/
-def sv (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) : ℕ :=
-  if p < c0 then 0 else if p < c0 + c1 then 1 else if p < c0 + c1 + c2 then 2 else if p < c0 + c1 + c2 + c3 then 3 else if p < c0 + c1 + c2 + c3 + c4 then 4 else if p < c0 + c1 + c2 + c3 + c4 + c5 then 5 else if p < c0 + c1 + c2 + c3 + c4 + c5 + c6 then 6 else if p < c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 then 7 else 8
+def sv (α β γ δ ε ζ η θ p : ℕ) : ℕ :=
+  if p < α then 0 else if p < α + β then 1 else if p < α + β + γ then 2 else if p < α + β + γ + δ then 3 else if p < α + β + γ + δ + ε then 4 else if p < α + β + γ + δ + ε + ζ then 5 else if p < α + β + γ + δ + ε + ζ + η then 6 else if p < α + β + γ + δ + ε + ζ + η + θ then 7 else 8
 
-lemma sv_spec (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) :
-    (p < c0 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 0) ∨
-    (c0 ≤ p ∧ p < c0 + c1 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 1) ∨
-    (c0 + c1 ≤ p ∧ p < c0 + c1 + c2 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 2) ∨
-    (c0 + c1 + c2 ≤ p ∧ p < c0 + c1 + c2 + c3 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 3) ∨
-    (c0 + c1 + c2 + c3 ≤ p ∧ p < c0 + c1 + c2 + c3 + c4 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 4) ∨
-    (c0 + c1 + c2 + c3 + c4 ≤ p ∧ p < c0 + c1 + c2 + c3 + c4 + c5 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 5) ∨
-    (c0 + c1 + c2 + c3 + c4 + c5 ≤ p ∧ p < c0 + c1 + c2 + c3 + c4 + c5 + c6 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 6) ∨
-    (c0 + c1 + c2 + c3 + c4 + c5 + c6 ≤ p ∧ p < c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 7) ∨
-    (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ p ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 8) := by
+lemma sv_spec (α β γ δ ε ζ η θ p : ℕ) :
+    (p < α ∧ sv α β γ δ ε ζ η θ p = 0) ∨
+    (α ≤ p ∧ p < α + β ∧ sv α β γ δ ε ζ η θ p = 1) ∨
+    (α + β ≤ p ∧ p < α + β + γ ∧ sv α β γ δ ε ζ η θ p = 2) ∨
+    (α + β + γ ≤ p ∧ p < α + β + γ + δ ∧ sv α β γ δ ε ζ η θ p = 3) ∨
+    (α + β + γ + δ ≤ p ∧ p < α + β + γ + δ + ε ∧ sv α β γ δ ε ζ η θ p = 4) ∨
+    (α + β + γ + δ + ε ≤ p ∧ p < α + β + γ + δ + ε + ζ ∧ sv α β γ δ ε ζ η θ p = 5) ∨
+    (α + β + γ + δ + ε + ζ ≤ p ∧ p < α + β + γ + δ + ε + ζ + η ∧ sv α β γ δ ε ζ η θ p = 6) ∨
+    (α + β + γ + δ + ε + ζ + η ≤ p ∧ p < α + β + γ + δ + ε + ζ + η + θ ∧ sv α β γ δ ε ζ η θ p = 7) ∨
+    (α + β + γ + δ + ε + ζ + η + θ ≤ p ∧ sv α β γ δ ε ζ η θ p = 8) := by
   unfold sv
   split_ifs <;> omega
 
-lemma sv0 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h : p < c0) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 0 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv0 (α β γ δ ε ζ η θ p : ℕ) (h : p < α) :
+    sv α β γ δ ε ζ η θ p = 0 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv1 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 ≤ p) (h2 : p < c0 + c1) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 1 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv1 (α β γ δ ε ζ η θ p : ℕ) (h1 : α ≤ p) (h2 : p < α + β) :
+    sv α β γ δ ε ζ η θ p = 1 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv2 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 ≤ p) (h2 : p < c0 + c1 + c2) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 2 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv2 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β ≤ p) (h2 : p < α + β + γ) :
+    sv α β γ δ ε ζ η θ p = 2 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv3 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 + c2 ≤ p) (h2 : p < c0 + c1 + c2 + c3) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 3 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv3 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β + γ ≤ p) (h2 : p < α + β + γ + δ) :
+    sv α β γ δ ε ζ η θ p = 3 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv4 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 + c2 + c3 ≤ p) (h2 : p < c0 + c1 + c2 + c3 + c4) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 4 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv4 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β + γ + δ ≤ p) (h2 : p < α + β + γ + δ + ε) :
+    sv α β γ δ ε ζ η θ p = 4 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv5 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 + c2 + c3 + c4 ≤ p) (h2 : p < c0 + c1 + c2 + c3 + c4 + c5) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 5 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv5 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β + γ + δ + ε ≤ p) (h2 : p < α + β + γ + δ + ε + ζ) :
+    sv α β γ δ ε ζ η θ p = 5 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv6 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 + c2 + c3 + c4 + c5 ≤ p) (h2 : p < c0 + c1 + c2 + c3 + c4 + c5 + c6) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 6 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv6 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β + γ + δ + ε + ζ ≤ p) (h2 : p < α + β + γ + δ + ε + ζ + η) :
+    sv α β γ δ ε ζ η θ p = 6 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv7 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 + c2 + c3 + c4 + c5 + c6 ≤ p) (h2 : p < c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 7 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv7 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β + γ + δ + ε + ζ + η ≤ p) (h2 : p < α + β + γ + δ + ε + ζ + η + θ) :
+    sv α β γ δ ε ζ η θ p = 7 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv8 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ p) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 8 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv8 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β + γ + δ + ε + ζ + η + θ ≤ p) :
+    sv α β γ δ ε ζ η θ p = 8 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
 /-- The step arrangement with the given counts. -/
-def st (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) : Fin N → Fin 9 := fun i =>
-  ⟨sv c0 c1 c2 c3 c4 c5 c6 c7 i.val, by
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 i.val
+def st (N α β γ δ ε ζ η θ : ℕ) : Fin N → Fin 9 := λ i ↦
+  ⟨sv α β γ δ ε ζ η θ i.val, by
+    have := sv_spec α β γ δ ε ζ η θ i.val
     omega⟩
 
-lemma st_val (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (i : Fin N) :
-    (st N c0 c1 c2 c3 c4 c5 c6 c7 i).val = sv c0 c1 c2 c3 c4 c5 c6 c7 i.val := rfl
+lemma st_val (N α β γ δ ε ζ η θ : ℕ) (i : Fin N) :
+    (st N α β γ δ ε ζ η θ i).val = sv α β γ δ ε ζ η θ i.val := rfl
 
 /-- A present 0 is the sum mod 9 of two other entries. -/
-def k0 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c0 → (3 ≤ c0 ∨ (0 < c1 ∧ 0 < c8) ∨ (0 < c2 ∧ 0 < c7) ∨ (0 < c3 ∧ 0 < c6) ∨ (0 < c4 ∧ 0 < c5))
+def k0 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < α → (3 ≤ α ∨ (0 < β ∧ 0 < ι) ∨ (0 < γ ∧ 0 < θ) ∨ (0 < δ ∧ 0 < η) ∨ (0 < ε ∧ 0 < ζ))
 
-instance k0Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k0 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k0Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k0 α β γ δ ε ζ η θ ι) := by
   unfold k0
   infer_instance
 
 /-- A present 1 is the sum mod 9 of two other entries. -/
-def k1 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c1 → ((2 ≤ c1 ∧ 0 < c0) ∨ (0 < c2 ∧ 0 < c8) ∨ (0 < c3 ∧ 0 < c7) ∨ (0 < c4 ∧ 0 < c6) ∨ 2 ≤ c5)
+def k1 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < β → ((2 ≤ β ∧ 0 < α) ∨ (0 < γ ∧ 0 < ι) ∨ (0 < δ ∧ 0 < θ) ∨ (0 < ε ∧ 0 < η) ∨ 2 ≤ ζ)
 
-instance k1Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k1 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k1Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k1 α β γ δ ε ζ η θ ι) := by
   unfold k1
   infer_instance
 
 /-- A present 2 is the sum mod 9 of two other entries. -/
-def k2 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c2 → ((2 ≤ c2 ∧ 0 < c0) ∨ 2 ≤ c1 ∨ (0 < c3 ∧ 0 < c8) ∨ (0 < c4 ∧ 0 < c7) ∨ (0 < c5 ∧ 0 < c6))
+def k2 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < γ → ((2 ≤ γ ∧ 0 < α) ∨ 2 ≤ β ∨ (0 < δ ∧ 0 < ι) ∨ (0 < ε ∧ 0 < θ) ∨ (0 < ζ ∧ 0 < η))
 
-instance k2Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k2 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k2Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k2 α β γ δ ε ζ η θ ι) := by
   unfold k2
   infer_instance
 
 /-- A present 3 is the sum mod 9 of two other entries. -/
-def k3 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c3 → ((2 ≤ c3 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c2) ∨ (0 < c4 ∧ 0 < c8) ∨ (0 < c5 ∧ 0 < c7) ∨ 2 ≤ c6)
+def k3 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < δ → ((2 ≤ δ ∧ 0 < α) ∨ (0 < β ∧ 0 < γ) ∨ (0 < ε ∧ 0 < ι) ∨ (0 < ζ ∧ 0 < θ) ∨ 2 ≤ η)
 
-instance k3Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k3 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k3Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k3 α β γ δ ε ζ η θ ι) := by
   unfold k3
   infer_instance
 
 /-- A present 4 is the sum mod 9 of two other entries. -/
-def k4 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c4 → ((2 ≤ c4 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c3) ∨ 2 ≤ c2 ∨ (0 < c5 ∧ 0 < c8) ∨ (0 < c6 ∧ 0 < c7))
+def k4 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < ε → ((2 ≤ ε ∧ 0 < α) ∨ (0 < β ∧ 0 < δ) ∨ 2 ≤ γ ∨ (0 < ζ ∧ 0 < ι) ∨ (0 < η ∧ 0 < θ))
 
-instance k4Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k4 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k4Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k4 α β γ δ ε ζ η θ ι) := by
   unfold k4
   infer_instance
 
 /-- A present 5 is the sum mod 9 of two other entries. -/
-def k5 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c5 → ((2 ≤ c5 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c4) ∨ (0 < c2 ∧ 0 < c3) ∨ (0 < c6 ∧ 0 < c8) ∨ 2 ≤ c7)
+def k5 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < ζ → ((2 ≤ ζ ∧ 0 < α) ∨ (0 < β ∧ 0 < ε) ∨ (0 < γ ∧ 0 < δ) ∨ (0 < η ∧ 0 < ι) ∨ 2 ≤ θ)
 
-instance k5Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k5 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k5Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k5 α β γ δ ε ζ η θ ι) := by
   unfold k5
   infer_instance
 
 /-- A present 6 is the sum mod 9 of two other entries. -/
-def k6 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c6 → ((2 ≤ c6 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c5) ∨ (0 < c2 ∧ 0 < c4) ∨ 2 ≤ c3 ∨ (0 < c7 ∧ 0 < c8))
+def k6 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < η → ((2 ≤ η ∧ 0 < α) ∨ (0 < β ∧ 0 < ζ) ∨ (0 < γ ∧ 0 < ε) ∨ 2 ≤ δ ∨ (0 < θ ∧ 0 < ι))
 
-instance k6Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k6 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k6Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k6 α β γ δ ε ζ η θ ι) := by
   unfold k6
   infer_instance
 
 /-- A present 7 is the sum mod 9 of two other entries. -/
-def k7 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c7 → ((2 ≤ c7 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c6) ∨ (0 < c2 ∧ 0 < c5) ∨ (0 < c3 ∧ 0 < c4) ∨ 2 ≤ c8)
+def k7 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < θ → ((2 ≤ θ ∧ 0 < α) ∨ (0 < β ∧ 0 < η) ∨ (0 < γ ∧ 0 < ζ) ∨ (0 < δ ∧ 0 < ε) ∨ 2 ≤ ι)
 
-instance k7Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k7 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k7Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k7 α β γ δ ε ζ η θ ι) := by
   unfold k7
   infer_instance
 
 /-- A present 8 is the sum mod 9 of two other entries. -/
-def k8 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c8 → ((2 ≤ c8 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c7) ∨ (0 < c2 ∧ 0 < c6) ∨ (0 < c3 ∧ 0 < c5) ∨ 2 ≤ c4)
+def k8 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < ι → ((2 ≤ ι ∧ 0 < α) ∨ (0 < β ∧ 0 < θ) ∨ (0 < γ ∧ 0 < η) ∨ (0 < δ ∧ 0 < ζ) ∨ 2 ≤ ε)
 
-instance k8Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k8 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k8Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k8 α β γ δ ε ζ η θ ι) := by
   unfold k8
   infer_instance
 
 /-- The condition on the counts of 0, ..., 8. -/
-def mc (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  k0 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k1 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k2 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k3 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k4 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k5 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k6 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k7 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k8 c0 c1 c2 c3 c4 c5 c6 c7 c8
+def mc (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  k0 α β γ δ ε ζ η θ ι ∧ k1 α β γ δ ε ζ η θ ι ∧ k2 α β γ δ ε ζ η θ ι ∧ k3 α β γ δ ε ζ η θ ι ∧ k4 α β γ δ ε ζ η θ ι ∧ k5 α β γ δ ε ζ η θ ι ∧ k6 α β γ δ ε ζ η θ ι ∧ k7 α β γ δ ε ζ η θ ι ∧ k8 α β γ δ ε ζ η θ ι
 
-instance mcDec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance mcDec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (mc α β γ δ ε ζ η θ ι) := by
   unfold mc
   infer_instance
 
 /-- `k0` as a Boolean, for the kernel. -/
-def kb0 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c0 0 || (Nat.ble 3 c0 || (Nat.ble 1 c1 && Nat.ble 1 c8) || (Nat.ble 1 c2 && Nat.ble 1 c7) || (Nat.ble 1 c3 && Nat.ble 1 c6) || (Nat.ble 1 c4 && Nat.ble 1 c5))
+def kb0 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble α 0 || (Nat.ble 3 α || (Nat.ble 1 β && Nat.ble 1 ι) || (Nat.ble 1 γ && Nat.ble 1 θ) || (Nat.ble 1 δ && Nat.ble 1 η) || (Nat.ble 1 ε && Nat.ble 1 ζ))
 
-lemma kb0_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb0 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k0 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb0_iff (α β γ δ ε ζ η θ ι : ℕ) : kb0 α β γ δ ε ζ η θ ι = true ↔ k0 α β γ δ ε ζ η θ ι := by
   unfold kb0 k0
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k1` as a Boolean, for the kernel. -/
-def kb1 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c1 0 || ((Nat.ble 2 c1 && Nat.ble 1 c0) || (Nat.ble 1 c2 && Nat.ble 1 c8) || (Nat.ble 1 c3 && Nat.ble 1 c7) || (Nat.ble 1 c4 && Nat.ble 1 c6) || Nat.ble 2 c5)
+def kb1 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble β 0 || ((Nat.ble 2 β && Nat.ble 1 α) || (Nat.ble 1 γ && Nat.ble 1 ι) || (Nat.ble 1 δ && Nat.ble 1 θ) || (Nat.ble 1 ε && Nat.ble 1 η) || Nat.ble 2 ζ)
 
-lemma kb1_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb1 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k1 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb1_iff (α β γ δ ε ζ η θ ι : ℕ) : kb1 α β γ δ ε ζ η θ ι = true ↔ k1 α β γ δ ε ζ η θ ι := by
   unfold kb1 k1
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k2` as a Boolean, for the kernel. -/
-def kb2 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c2 0 || ((Nat.ble 2 c2 && Nat.ble 1 c0) || Nat.ble 2 c1 || (Nat.ble 1 c3 && Nat.ble 1 c8) || (Nat.ble 1 c4 && Nat.ble 1 c7) || (Nat.ble 1 c5 && Nat.ble 1 c6))
+def kb2 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble γ 0 || ((Nat.ble 2 γ && Nat.ble 1 α) || Nat.ble 2 β || (Nat.ble 1 δ && Nat.ble 1 ι) || (Nat.ble 1 ε && Nat.ble 1 θ) || (Nat.ble 1 ζ && Nat.ble 1 η))
 
-lemma kb2_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb2 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k2 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb2_iff (α β γ δ ε ζ η θ ι : ℕ) : kb2 α β γ δ ε ζ η θ ι = true ↔ k2 α β γ δ ε ζ η θ ι := by
   unfold kb2 k2
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k3` as a Boolean, for the kernel. -/
-def kb3 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c3 0 || ((Nat.ble 2 c3 && Nat.ble 1 c0) || (Nat.ble 1 c1 && Nat.ble 1 c2) || (Nat.ble 1 c4 && Nat.ble 1 c8) || (Nat.ble 1 c5 && Nat.ble 1 c7) || Nat.ble 2 c6)
+def kb3 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble δ 0 || ((Nat.ble 2 δ && Nat.ble 1 α) || (Nat.ble 1 β && Nat.ble 1 γ) || (Nat.ble 1 ε && Nat.ble 1 ι) || (Nat.ble 1 ζ && Nat.ble 1 θ) || Nat.ble 2 η)
 
-lemma kb3_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb3 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k3 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb3_iff (α β γ δ ε ζ η θ ι : ℕ) : kb3 α β γ δ ε ζ η θ ι = true ↔ k3 α β γ δ ε ζ η θ ι := by
   unfold kb3 k3
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k4` as a Boolean, for the kernel. -/
-def kb4 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c4 0 || ((Nat.ble 2 c4 && Nat.ble 1 c0) || (Nat.ble 1 c1 && Nat.ble 1 c3) || Nat.ble 2 c2 || (Nat.ble 1 c5 && Nat.ble 1 c8) || (Nat.ble 1 c6 && Nat.ble 1 c7))
+def kb4 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble ε 0 || ((Nat.ble 2 ε && Nat.ble 1 α) || (Nat.ble 1 β && Nat.ble 1 δ) || Nat.ble 2 γ || (Nat.ble 1 ζ && Nat.ble 1 ι) || (Nat.ble 1 η && Nat.ble 1 θ))
 
-lemma kb4_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb4 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k4 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb4_iff (α β γ δ ε ζ η θ ι : ℕ) : kb4 α β γ δ ε ζ η θ ι = true ↔ k4 α β γ δ ε ζ η θ ι := by
   unfold kb4 k4
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k5` as a Boolean, for the kernel. -/
-def kb5 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c5 0 || ((Nat.ble 2 c5 && Nat.ble 1 c0) || (Nat.ble 1 c1 && Nat.ble 1 c4) || (Nat.ble 1 c2 && Nat.ble 1 c3) || (Nat.ble 1 c6 && Nat.ble 1 c8) || Nat.ble 2 c7)
+def kb5 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble ζ 0 || ((Nat.ble 2 ζ && Nat.ble 1 α) || (Nat.ble 1 β && Nat.ble 1 ε) || (Nat.ble 1 γ && Nat.ble 1 δ) || (Nat.ble 1 η && Nat.ble 1 ι) || Nat.ble 2 θ)
 
-lemma kb5_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb5 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k5 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb5_iff (α β γ δ ε ζ η θ ι : ℕ) : kb5 α β γ δ ε ζ η θ ι = true ↔ k5 α β γ δ ε ζ η θ ι := by
   unfold kb5 k5
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k6` as a Boolean, for the kernel. -/
-def kb6 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c6 0 || ((Nat.ble 2 c6 && Nat.ble 1 c0) || (Nat.ble 1 c1 && Nat.ble 1 c5) || (Nat.ble 1 c2 && Nat.ble 1 c4) || Nat.ble 2 c3 || (Nat.ble 1 c7 && Nat.ble 1 c8))
+def kb6 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble η 0 || ((Nat.ble 2 η && Nat.ble 1 α) || (Nat.ble 1 β && Nat.ble 1 ζ) || (Nat.ble 1 γ && Nat.ble 1 ε) || Nat.ble 2 δ || (Nat.ble 1 θ && Nat.ble 1 ι))
 
-lemma kb6_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb6 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k6 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb6_iff (α β γ δ ε ζ η θ ι : ℕ) : kb6 α β γ δ ε ζ η θ ι = true ↔ k6 α β γ δ ε ζ η θ ι := by
   unfold kb6 k6
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k7` as a Boolean, for the kernel. -/
-def kb7 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c7 0 || ((Nat.ble 2 c7 && Nat.ble 1 c0) || (Nat.ble 1 c1 && Nat.ble 1 c6) || (Nat.ble 1 c2 && Nat.ble 1 c5) || (Nat.ble 1 c3 && Nat.ble 1 c4) || Nat.ble 2 c8)
+def kb7 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble θ 0 || ((Nat.ble 2 θ && Nat.ble 1 α) || (Nat.ble 1 β && Nat.ble 1 η) || (Nat.ble 1 γ && Nat.ble 1 ζ) || (Nat.ble 1 δ && Nat.ble 1 ε) || Nat.ble 2 ι)
 
-lemma kb7_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb7 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k7 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb7_iff (α β γ δ ε ζ η θ ι : ℕ) : kb7 α β γ δ ε ζ η θ ι = true ↔ k7 α β γ δ ε ζ η θ ι := by
   unfold kb7 k7
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k8` as a Boolean, for the kernel. -/
-def kb8 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c8 0 || ((Nat.ble 2 c8 && Nat.ble 1 c0) || (Nat.ble 1 c1 && Nat.ble 1 c7) || (Nat.ble 1 c2 && Nat.ble 1 c6) || (Nat.ble 1 c3 && Nat.ble 1 c5) || Nat.ble 2 c4)
+def kb8 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble ι 0 || ((Nat.ble 2 ι && Nat.ble 1 α) || (Nat.ble 1 β && Nat.ble 1 θ) || (Nat.ble 1 γ && Nat.ble 1 η) || (Nat.ble 1 δ && Nat.ble 1 ζ) || Nat.ble 2 ε)
 
-lemma kb8_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb8 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k8 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb8_iff (α β γ δ ε ζ η θ ι : ℕ) : kb8 α β γ δ ε ζ η θ ι = true ↔ k8 α β γ δ ε ζ η θ ι := by
   unfold kb8 k8
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `mc` as a Boolean, for the kernel. -/
-def mcb (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  kb0 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb1 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb2 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb3 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb4 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb5 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb6 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb7 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb8 c0 c1 c2 c3 c4 c5 c6 c7 c8))))))))
+def mcb (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  kb0 α β γ δ ε ζ η θ ι && (kb1 α β γ δ ε ζ η θ ι && (kb2 α β γ δ ε ζ η θ ι && (kb3 α β γ δ ε ζ η θ ι && (kb4 α β γ δ ε ζ η θ ι && (kb5 α β γ δ ε ζ η θ ι && (kb6 α β γ δ ε ζ η θ ι && (kb7 α β γ δ ε ζ η θ ι && (kb8 α β γ δ ε ζ η θ ι))))))))
 
-lemma mcb_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : mcb c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma mcb_iff (α β γ δ ε ζ η θ ι : ℕ) : mcb α β γ δ ε ζ η θ ι = true ↔ mc α β γ δ ε ζ η θ ι := by
   unfold mcb mc
   simp only [Bool.and_eq_true, kb0_iff, kb1_iff, kb2_iff, kb3_iff, kb4_iff, kb5_iff, kb6_iff, kb7_iff, kb8_iff]
 
-lemma mcb_ite (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) :
-    (bif mcb c0 c1 c2 c3 c4 c5 c6 c7 c8 then 1 else 0 : ℕ) = if mc c0 c1 c2 c3 c4 c5 c6 c7 c8 then 1 else 0 := by
-  by_cases h : mc c0 c1 c2 c3 c4 c5 c6 c7 c8
-  · simp only [if_pos h, (mcb_iff c0 c1 c2 c3 c4 c5 c6 c7 c8).2 h, cond_true]
-  · have hb : mcb c0 c1 c2 c3 c4 c5 c6 c7 c8 = false := by
-      cases hm : mcb c0 c1 c2 c3 c4 c5 c6 c7 c8
+lemma mcb_ite (α β γ δ ε ζ η θ ι : ℕ) :
+    (bif mcb α β γ δ ε ζ η θ ι then 1 else 0 : ℕ) = if mc α β γ δ ε ζ η θ ι then 1 else 0 := by
+  by_cases h : mc α β γ δ ε ζ η θ ι
+  · simp only [if_pos h, (mcb_iff α β γ δ ε ζ η θ ι).2 h, cond_true]
+  · have hb : mcb α β γ δ ε ζ η θ ι = false := by
+      cases hm : mcb α β γ δ ε ζ η θ ι
       · rfl
-      · exact absurd ((mcb_iff c0 c1 c2 c3 c4 c5 c6 c7 c8).1 hm) h
+      · exact absurd ((mcb_iff α β γ δ ε ζ η θ ι).1 hm) h
     simp only [if_neg h, hb, cond_false]
 
 /-- The sum of f over 0, ..., k - 1, by plain recursion, for the kernel. -/
-noncomputable def sumTo (f : ℕ → ℕ) (k : ℕ) : ℕ := Nat.rec 0 (fun i acc => acc + f i) k
+noncomputable def sumTo (f : ℕ → ℕ) (k : ℕ) : ℕ := Nat.rec 0 (λ i acc ↦ acc + f i) k
 
 lemma sumTo_eq (f : ℕ → ℕ) (k : ℕ) : sumTo f k = ∑ i ∈ Finset.range k, f i := by
   induction k with
@@ -296,8 +298,8 @@ lemma cap_three3 (c : ℕ) : 3 ≤ c - (c - 3) ↔ 3 ≤ c := by omega
 
 /-- `mc` only looks at the counts capped at 3 (for 0) and at 2 (for the others);
 c - (c - K) is min c K. -/
-lemma mc_cap (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) :
-    mc (c0 - (c0 - 3)) (c1 - (c1 - 2)) (c2 - (c2 - 2)) (c3 - (c3 - 2)) (c4 - (c4 - 2)) (c5 - (c5 - 2)) (c6 - (c6 - 2)) (c7 - (c7 - 2)) (c8 - (c8 - 2)) ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma mc_cap (α β γ δ ε ζ η θ ι : ℕ) :
+    mc (α - (α - 3)) (β - (β - 2)) (γ - (γ - 2)) (δ - (δ - 2)) (ε - (ε - 2)) (ζ - (ζ - 2)) (η - (η - 2)) (θ - (θ - 2)) (ι - (ι - 2)) ↔ mc α β γ δ ε ζ η θ ι := by
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, cap_pos2, cap_two2, cap_pos3, cap_three3]
 
 /-- The condition on capped counts as a bit table: bit number
@@ -310,12 +312,12 @@ def lk (t0 t1 t2 t3 t4 t5 t6 t7 t8 : ℕ) : Bool :=
   Nat.beq (Nat.land (Nat.shiftRight tbl (Nat.add t0 (Nat.mul 4 (Nat.add t1 (Nat.mul 3 (Nat.add t2 (Nat.mul 3 (Nat.add t3 (Nat.mul 3 (Nat.add t4 (Nat.mul 3 (Nat.add t5 (Nat.mul 3 (Nat.add t6 (Nat.mul 3 (Nat.add t7 (Nat.mul 3 (t8)))))))))))))))))) 1) 1
 
 /-- `mc` as a table lookup at the capped counts, for the kernel. -/
-def mcf (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  lk (c0 - (c0 - 3)) (c1 - (c1 - 2)) (c2 - (c2 - 2)) (c3 - (c3 - 2)) (c4 - (c4 - 2)) (c5 - (c5 - 2)) (c6 - (c6 - 2)) (c7 - (c7 - 2)) (c8 - (c8 - 2))
+def mcf (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  lk (α - (α - 3)) (β - (β - 2)) (γ - (γ - 2)) (δ - (δ - 2)) (ε - (ε - 2)) (ζ - (ζ - 2)) (η - (η - 2)) (θ - (θ - 2)) (ι - (ι - 2))
 
 /-- f holds at 0, ..., k - 1, by plain recursion, for the kernel. -/
 noncomputable def allTo (f : ℕ → Bool) (k : ℕ) : Bool :=
-  Nat.rec true (fun i acc => acc && f i) k
+  Nat.rec true (λ i acc ↦ acc && f i) k
 
 lemma allTo_spec (f : ℕ → Bool) (k : ℕ) (h : allTo f k = true) :
     ∀ i, i < k → f i = true := by
@@ -334,15 +336,15 @@ lemma allTo_spec (f : ℕ → Bool) (k : ℕ) (h : allTo f k = true) :
 
 -- A definition, not a lemma: definitions are checked one after the other (see the values).
 /-- The table agrees with `mcb` at every capped count vector (kernel check). -/
-noncomputable def boxOK : PLift (allTo (fun t0 =>
-    allTo (fun t1 =>
-    allTo (fun t2 =>
-    allTo (fun t3 =>
-    allTo (fun t4 =>
-    allTo (fun t5 =>
-    allTo (fun t6 =>
-    allTo (fun t7 =>
-    allTo (fun t8 =>
+noncomputable def boxOK : PLift (allTo (λ t0 ↦
+    allTo (λ t1 ↦
+    allTo (λ t2 ↦
+    allTo (λ t3 ↦
+    allTo (λ t4 ↦
+    allTo (λ t5 ↦
+    allTo (λ t6 ↦
+    allTo (λ t7 ↦
+    allTo (λ t8 ↦
     (lk t0 t1 t2 t3 t4 t5 t6 t7 t8 == mcb t0 t1 t2 t3 t4 t5 t6 t7 t8)) 3) 3) 3) 3) 3) 3) 3) 3) 4 = true) :=
   ⟨by decide +kernel⟩
 
@@ -360,26 +362,26 @@ lemma lk_eq (t0 t1 t2 t3 t4 t5 t6 t7 t8 : ℕ)
   have g8 := allTo_spec _ _ g7 t8 h8
   exact beq_iff_eq.1 g8
 
-lemma mcf_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : mcf c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma mcf_iff (α β γ δ ε ζ η θ ι : ℕ) : mcf α β γ δ ε ζ η θ ι = true ↔ mc α β γ δ ε ζ η θ ι := by
   unfold mcf
-  rw [lk_eq (c0 - (c0 - 3)) (c1 - (c1 - 2)) (c2 - (c2 - 2)) (c3 - (c3 - 2)) (c4 - (c4 - 2)) (c5 - (c5 - 2)) (c6 - (c6 - 2)) (c7 - (c7 - 2)) (c8 - (c8 - 2))
+  rw [lk_eq (α - (α - 3)) (β - (β - 2)) (γ - (γ - 2)) (δ - (δ - 2)) (ε - (ε - 2)) (ζ - (ζ - 2)) (η - (η - 2)) (θ - (θ - 2)) (ι - (ι - 2))
     (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
     mcb_iff, mc_cap]
 
-lemma mcf_ite (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) :
-    (bif mcf c0 c1 c2 c3 c4 c5 c6 c7 c8 then 1 else 0 : ℕ) = if mc c0 c1 c2 c3 c4 c5 c6 c7 c8 then 1 else 0 := by
-  by_cases h : mc c0 c1 c2 c3 c4 c5 c6 c7 c8
-  · simp only [if_pos h, (mcf_iff c0 c1 c2 c3 c4 c5 c6 c7 c8).2 h, cond_true]
-  · have hb : mcf c0 c1 c2 c3 c4 c5 c6 c7 c8 = false := by
-      cases hm : mcf c0 c1 c2 c3 c4 c5 c6 c7 c8
+lemma mcf_ite (α β γ δ ε ζ η θ ι : ℕ) :
+    (bif mcf α β γ δ ε ζ η θ ι then 1 else 0 : ℕ) = if mc α β γ δ ε ζ η θ ι then 1 else 0 := by
+  by_cases h : mc α β γ δ ε ζ η θ ι
+  · simp only [if_pos h, (mcf_iff α β γ δ ε ζ η θ ι).2 h, cond_true]
+  · have hb : mcf α β γ δ ε ζ η θ ι = false := by
+      cases hm : mcf α β γ δ ε ζ η θ ι
       · rfl
-      · exact absurd ((mcf_iff c0 c1 c2 c3 c4 c5 c6 c7 c8).1 hm) h
+      · exact absurd ((mcf_iff α β γ δ ε ζ η θ ι).1 hm) h
     simp only [if_neg h, hb, cond_false]
 
 lemma card_lt (N m : ℕ) (hm : m ≤ N) :
-    (Finset.univ.filter (fun j : Fin N => j.val < m)).card = m := by
+    (Finset.univ.filter (λ j : Fin N => j.val < m)).card = m := by
   rw [← Finset.card_range m]
-  apply Finset.card_bij (fun j _ => j.val)
+  apply Finset.card_bij (λ j _ ↦ j.val)
   · intro j hj
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
     simpa using hj
@@ -391,7 +393,7 @@ lemma card_lt (N m : ℕ) (hm : m ≤ N) :
 
 /-- The number of entries of s below v. -/
 def cnt {N : ℕ} (s : Fin N → Fin 9) (v : ℕ) : ℕ :=
-  (Finset.univ.filter (fun j : Fin N => (s j).val < v)).card
+  (Finset.univ.filter (λ j : Fin N => (s j).val < v)).card
 
 lemma mono_iff {N : ℕ} (s : Fin N → Fin 9) (hs : ∀ i j : Fin N, i ≤ j → s i ≤ s j) (v : ℕ)
     (i : Fin N) : (s i).val < v ↔ i.val < cnt s v := by
@@ -399,8 +401,8 @@ lemma mono_iff {N : ℕ} (s : Fin N → Fin 9) (hs : ∀ i j : Fin N, i ≤ j �
   have hi := i.is_lt
   constructor
   · intro h
-    have hsub : Finset.univ.filter (fun j : Fin N => j.val < i.val + 1) ⊆
-        Finset.univ.filter (fun j : Fin N => (s j).val < v) := by
+    have hsub : Finset.univ.filter (λ j : Fin N => j.val < i.val + 1) ⊆
+        Finset.univ.filter (λ j : Fin N => (s j).val < v) := by
       intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
       have := hs j i (by rw [Fin.le_iff_val_le_val]; omega)
@@ -411,8 +413,8 @@ lemma mono_iff {N : ℕ} (s : Fin N → Fin 9) (hs : ∀ i j : Fin N, i ≤ j �
     omega
   · intro h
     by_contra hc
-    have hsub : Finset.univ.filter (fun j : Fin N => (s j).val < v) ⊆
-        Finset.univ.filter (fun j : Fin N => j.val < i.val) := by
+    have hsub : Finset.univ.filter (λ j : Fin N => (s j).val < v) ⊆
+        Finset.univ.filter (λ j : Fin N => j.val < i.val) := by
       intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
       by_contra hji
@@ -432,7 +434,7 @@ lemma cnt_mono {N : ℕ} (s : Fin N → Fin 9) (v w : ℕ) (h : v ≤ w) : cnt s
 
 lemma cnt_le {N : ℕ} (s : Fin N → Fin 9) (v : ℕ) : cnt s v ≤ N := by
   unfold cnt
-  have h := Finset.card_filter_le Finset.univ (fun j : Fin N => (s j).val < v)
+  have h := Finset.card_filter_le Finset.univ (λ j : Fin N => (s j).val < v)
   simp only [Finset.card_univ, Fintype.card_fin] at h
   exact h
 
@@ -461,608 +463,608 @@ lemma st_eq {N : ℕ} (s : Fin N → Fin 9) (hs : ∀ i j : Fin N, i ≤ j → s
   have := sv_spec (cnt s 1) (cnt s 2 - cnt s 1) (cnt s 3 - cnt s 2) (cnt s 4 - cnt s 3) (cnt s 5 - cnt s 4) (cnt s 6 - cnt s 5) (cnt s 7 - cnt s 6) (cnt s 8 - cnt s 7) i.val
   omega
 
-lemma st_mono (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) :
-    ∀ i j : Fin N, i ≤ j → st N c0 c1 c2 c3 c4 c5 c6 c7 i ≤ st N c0 c1 c2 c3 c4 c5 c6 c7 j := by
+lemma st_mono (N α β γ δ ε ζ η θ : ℕ) :
+    ∀ i j : Fin N, i ≤ j → st N α β γ δ ε ζ η θ i ≤ st N α β γ δ ε ζ η θ j := by
   intro i j hij
   rw [Fin.le_iff_val_le_val] at hij ⊢
   rw [st_val, st_val]
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 i.val with si | si | si | si | si | si | si | si | si <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val with sj | sj | sj | sj | sj | sj | sj | sj | sj <;>
+  rcases sv_spec α β γ δ ε ζ η θ i.val with si | si | si | si | si | si | si | si | si <;>
+  rcases sv_spec α β γ δ ε ζ η θ j.val with sj | sj | sj | sj | sj | sj | sj | sj | sj <;>
   omega
 
-lemma cnt_st_aux (N c0 c1 c2 c3 c4 c5 c6 c7 v t : ℕ) (ht : t ≤ N)
-    (h : ∀ j : Fin N, (st N c0 c1 c2 c3 c4 c5 c6 c7 j).val < v ↔ j.val < t) :
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) v = t := by
+lemma cnt_st_aux (N α β γ δ ε ζ η θ v t : ℕ) (ht : t ≤ N)
+    (h : ∀ j : Fin N, (st N α β γ δ ε ζ η θ j).val < v ↔ j.val < t) :
+    cnt (st N α β γ δ ε ζ η θ) v = t := by
   unfold cnt
-  rw [Finset.filter_congr (fun j _ => h j)]
+  rw [Finset.filter_congr (λ j _ ↦ h j)]
   exact card_lt N t ht
 
-lemma card_st (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) :
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 1 = c0 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 2 = c0 + c1 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 3 = c0 + c1 + c2 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 4 = c0 + c1 + c2 + c3 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 5 = c0 + c1 + c2 + c3 + c4 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 6 = c0 + c1 + c2 + c3 + c4 + c5 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 7 = c0 + c1 + c2 + c3 + c4 + c5 + c6 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 8 = c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 := by
-  refine ⟨cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 1 (c0) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 2 (c0 + c1) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 3 (c0 + c1 + c2) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 4 (c0 + c1 + c2 + c3) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 5 (c0 + c1 + c2 + c3 + c4) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 6 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 8 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) ?_⟩
+lemma card_st (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) :
+    cnt (st N α β γ δ ε ζ η θ) 1 = α ∧
+    cnt (st N α β γ δ ε ζ η θ) 2 = α + β ∧
+    cnt (st N α β γ δ ε ζ η θ) 3 = α + β + γ ∧
+    cnt (st N α β γ δ ε ζ η θ) 4 = α + β + γ + δ ∧
+    cnt (st N α β γ δ ε ζ η θ) 5 = α + β + γ + δ + ε ∧
+    cnt (st N α β γ δ ε ζ η θ) 6 = α + β + γ + δ + ε + ζ ∧
+    cnt (st N α β γ δ ε ζ η θ) 7 = α + β + γ + δ + ε + ζ + η ∧
+    cnt (st N α β γ δ ε ζ η θ) 8 = α + β + γ + δ + ε + ζ + η + θ := by
+  refine ⟨cnt_st_aux N α β γ δ ε ζ η θ 1 (α) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 2 (α + β) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 3 (α + β + γ) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 4 (α + β + γ + δ) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 5 (α + β + γ + δ + ε) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 6 (α + β + γ + δ + ε + ζ) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 7 (α + β + γ + δ + ε + ζ + η) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 8 (α + β + γ + δ + ε + ζ + η + θ) (by omega) ?_⟩
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
 
 /-- Position i of the step arrangement is the sum mod 9 of two others. -/
-abbrev Wit (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (i : Fin N) : Prop :=
+abbrev Wit (N α β γ δ ε ζ η θ : ℕ) (i : Fin N) : Prop :=
   ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-    ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-      (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9
+    ((st N α β γ δ ε ζ η θ i) : ℕ) =
+      (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9
 
-lemma P_at (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ)
+lemma P_at (N α β γ δ ε ζ η θ : ℕ)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
     (p : ℕ) (hp : p < N) :
     ∃ x y : ℕ, x < N ∧ y < N ∧ x ≠ p ∧ y ≠ p ∧ x ≠ y ∧
-      sv c0 c1 c2 c3 c4 c5 c6 c7 p = (sv c0 c1 c2 c3 c4 c5 c6 c7 x + sv c0 c1 c2 c3 c4 c5 c6 c7 y) % 9 := by
+      sv α β γ δ ε ζ η θ p = (sv α β γ δ ε ζ η θ x + sv α β γ δ ε ζ η θ y) % 9 := by
   obtain ⟨j, k, hj, hk, hjk, he⟩ := h ⟨p, hp⟩
-  exact ⟨j.val, k.val, j.is_lt, k.is_lt, fun e => hj (Fin.ext e), fun e => hk (Fin.ext e),
-    fun e => hjk (Fin.ext e), he⟩
+  exact ⟨j.val, k.val, j.is_lt, k.is_lt, λ e ↦ hj (Fin.ext e), λ e ↦ hk (Fin.ext e),
+    λ e ↦ hjk (Fin.ext e), he⟩
 
 set_option maxHeartbeats 1000000 in
-lemma pm0 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm0 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c0) :
-    3 ≤ c0 ∨ (0 < c1 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c2 ∧ 0 < c7) ∨ (0 < c3 ∧ 0 < c6) ∨ (0 < c4 ∧ 0 < c5) := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (0) (by omega)
-  have e1 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < α) :
+    3 ≤ α ∨ (0 < β ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < γ ∧ 0 < θ) ∨ (0 < δ ∧ 0 < η) ∨ (0 < ε ∧ 0 < ζ) := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (0) (by omega)
+  have e1 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm1 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm1 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c1) :
-    (2 ≤ c1 ∧ 0 < c0) ∨ (0 < c2 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c3 ∧ 0 < c7) ∨ (0 < c4 ∧ 0 < c6) ∨ 2 ≤ c5 := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0) (by omega)
-  have e1 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < β) :
+    (2 ≤ β ∧ 0 < α) ∨ (0 < γ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < δ ∧ 0 < θ) ∨ (0 < ε ∧ 0 < η) ∨ 2 ≤ ζ := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α) (by omega)
+  have e1 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm2 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm2 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c2) :
-    (2 ≤ c2 ∧ 0 < c0) ∨ 2 ≤ c1 ∨ (0 < c3 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c4 ∧ 0 < c7) ∨ (0 < c5 ∧ 0 < c6) := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1) (by omega)
-  have e1 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < γ) :
+    (2 ≤ γ ∧ 0 < α) ∨ 2 ≤ β ∨ (0 < δ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < ε ∧ 0 < θ) ∨ (0 < ζ ∧ 0 < η) := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β) (by omega)
+  have e1 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm3 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm3 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c3) :
-    (2 ≤ c3 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c2) ∨ (0 < c4 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c5 ∧ 0 < c7) ∨ 2 ≤ c6 := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1 + c2) (by omega)
-  have e1 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < δ) :
+    (2 ≤ δ ∧ 0 < α) ∨ (0 < β ∧ 0 < γ) ∨ (0 < ε ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < ζ ∧ 0 < θ) ∨ 2 ≤ η := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β + γ) (by omega)
+  have e1 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm4 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm4 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c4) :
-    (2 ≤ c4 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c3) ∨ 2 ≤ c2 ∨ (0 < c5 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c6 ∧ 0 < c7) := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1 + c2 + c3) (by omega)
-  have e1 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < ε) :
+    (2 ≤ ε ∧ 0 < α) ∨ (0 < β ∧ 0 < δ) ∨ 2 ≤ γ ∨ (0 < ζ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < η ∧ 0 < θ) := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β + γ + δ) (by omega)
+  have e1 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm5 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm5 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c5) :
-    (2 ≤ c5 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c4) ∨ (0 < c2 ∧ 0 < c3) ∨ (0 < c6 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ 2 ≤ c7 := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1 + c2 + c3 + c4) (by omega)
-  have e1 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < ζ) :
+    (2 ≤ ζ ∧ 0 < α) ∨ (0 < β ∧ 0 < ε) ∨ (0 < γ ∧ 0 < δ) ∨ (0 < η ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ 2 ≤ θ := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β + γ + δ + ε) (by omega)
+  have e1 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm6 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm6 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c6) :
-    (2 ≤ c6 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c5) ∨ (0 < c2 ∧ 0 < c4) ∨ 2 ≤ c3 ∨ (0 < c7 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1 + c2 + c3 + c4 + c5) (by omega)
-  have e1 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < η) :
+    (2 ≤ η ∧ 0 < α) ∨ (0 < β ∧ 0 < ζ) ∨ (0 < γ ∧ 0 < ε) ∨ 2 ≤ δ ∨ (0 < θ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β + γ + δ + ε + ζ) (by omega)
+  have e1 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm7 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm7 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c7) :
-    (2 ≤ c7 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c6) ∨ (0 < c2 ∧ 0 < c5) ∨ (0 < c3 ∧ 0 < c4) ∨ 2 ≤ N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega)
-  have e1 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < θ) :
+    (2 ≤ θ ∧ 0 < α) ∨ (0 < β ∧ 0 < η) ∨ (0 < γ ∧ 0 < ζ) ∨ (0 < δ ∧ 0 < ε) ∨ 2 ≤ N - (α + β + γ + δ + ε + ζ + η + θ) := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β + γ + δ + ε + ζ + η) (by omega)
+  have e1 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm8 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm8 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) :
-    (2 ≤ N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c7) ∨ (0 < c2 ∧ 0 < c6) ∨ (0 < c3 ∧ 0 < c5) ∨ 2 ≤ c4 := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
-  have e1 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) :
+    (2 ≤ N - (α + β + γ + δ + ε + ζ + η + θ) ∧ 0 < α) ∨ (0 < β ∧ 0 < θ) ∨ (0 < γ ∧ 0 < η) ∨ (0 < δ ∧ 0 < ζ) ∨ 2 ≤ ε := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β + γ + δ + ε + ζ + η + θ) (by omega)
+  have e1 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
-lemma P_imp_mc (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma P_imp_mc (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9) :
-    mc c0 c1 c2 c3 c4 c5 c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) := by
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9) :
+    mc α β γ δ ε ζ η θ (N - (α + β + γ + δ + ε + ζ + η + θ)) := by
   unfold mc k0 k1 k2 k3 k4 k5 k6 k7 k8
-  exact ⟨fun hp => pm0 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm1 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm2 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm3 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm4 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm5 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm6 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm7 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm8 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp⟩
+  exact ⟨λ hp ↦ pm0 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm1 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm2 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm3 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm4 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm5 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm6 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm7 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm8 N α β γ δ ε ζ η θ hle h hp⟩
 
-lemma wit (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (i : Fin N) (p q : ℕ) (hp : p < N) (hq : q < N)
+lemma wit (N α β γ δ ε ζ η θ : ℕ) (i : Fin N) (p q : ℕ) (hp : p < N) (hq : q < N)
     (hpi : p ≠ i.val) (hqi : q ≠ i.val) (hpq : p ≠ q)
-    (hv : sv c0 c1 c2 c3 c4 c5 c6 c7 i.val = (sv c0 c1 c2 c3 c4 c5 c6 c7 p + sv c0 c1 c2 c3 c4 c5 c6 c7 q) % 9) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i :=
-  ⟨⟨p, hp⟩, ⟨q, hq⟩, fun e => hpi (congrArg Fin.val e), fun e => hqi (congrArg Fin.val e),
-    fun e => hpq (congrArg Fin.val e), hv⟩
+    (hv : sv α β γ δ ε ζ η θ i.val = (sv α β γ δ ε ζ η θ p + sv α β γ δ ε ζ η θ q) % 9) :
+    Wit N α β γ δ ε ζ η θ i :=
+  ⟨⟨p, hp⟩, ⟨q, hq⟩, λ e ↦ hpi (congrArg Fin.val e), λ e ↦ hqi (congrArg Fin.val e),
+    λ e ↦ hpq (congrArg Fin.val e), hv⟩
 
-lemma blk0 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b1 : i.val < c0)
-    (hk : 3 ≤ c0 ∨ (0 < c1 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c2 ∧ 0 < c7) ∨ (0 < c3 ∧ 0 < c6) ∨ (0 < c4 ∧ 0 < c5)) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk0 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b1 : i.val < α)
+    (hk : 3 ≤ α ∨ (0 < β ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < γ ∧ 0 < θ) ∨ (0 < δ ∧ 0 < η) ∨ (0 < ε ∧ 0 < ζ)) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega)
+  have e1 := sv0 α β γ δ ε ζ η θ (i.val) (by omega)
   rcases hk with h | h | h | h | h
   · rcases (by omega : i.val = 0 ∨ i.val = 1 ∨ 2 ≤ i.val) with h0 | h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (1) (2) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (1) (2) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (1) (by omega)
-          have e3 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (2) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (1) (by omega)
+          have e3 := sv0 α β γ δ ε ζ η θ (2) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (2) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (2) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (2) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv0 α β γ δ ε ζ η θ (2) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (1) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (1) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv0 α β γ δ ε ζ η θ (1) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2) (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ) (α + β + γ + δ + ε + ζ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-        have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
+        have e2 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+        have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3) (c0 + c1 + c2 + c3 + c4) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ) (α + β + γ + δ + ε) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
-        have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
+        have e2 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
+        have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
         omega)
 
-lemma blk1 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 ≤ i.val) (b1 : i.val < c0 + c1)
-    (hk : (2 ≤ c1 ∧ 0 < c0) ∨ (0 < c2 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c3 ∧ 0 < c7) ∨ (0 < c4 ∧ 0 < c6) ∨ 2 ≤ c5) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk1 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α ≤ i.val) (b1 : i.val < α + β)
+    (hk : (2 ≤ β ∧ 0 < α) ∨ (0 < γ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < δ ∧ 0 < θ) ∨ (0 < ε ∧ 0 < η) ∨ 2 ≤ ζ) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv1 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 ∨ c0 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α ∨ α < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv1 α β γ δ ε ζ η θ (α + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+        have e2 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3) (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ) (α + β + γ + δ + ε + ζ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
-        have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
+        have e2 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
+        have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4) (c0 + c1 + c2 + c3 + c4 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε) (α + β + γ + δ + ε + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
-        have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + 1) (by omega) (by omega)
+        have e2 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
+        have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε + 1) (by omega) (by omega)
         omega)
 
-lemma blk2 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 ≤ i.val) (b1 : i.val < c0 + c1 + c2)
-    (hk : (2 ≤ c2 ∧ 0 < c0) ∨ 2 ≤ c1 ∨ (0 < c3 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c4 ∧ 0 < c7) ∨ (0 < c5 ∧ 0 < c6)) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk2 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β ≤ i.val) (b1 : i.val < α + β + γ)
+    (hk : (2 ≤ γ ∧ 0 < α) ∨ 2 ≤ β ∨ (0 < δ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < ε ∧ 0 < θ) ∨ (0 < ζ ∧ 0 < η)) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv2 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 ∨ c0 + c1 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β ∨ α + β < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv2 α β γ δ ε ζ η θ (α + β + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + 1) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv1 α β γ δ ε ζ η θ (α + 1) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+        have e2 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4) (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε) (α + β + γ + δ + ε + ζ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
-        have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
+        have e2 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
+        have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
         omega)
 
-lemma blk3 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 + c2 ≤ i.val) (b1 : i.val < c0 + c1 + c2 + c3)
-    (hk : (2 ≤ c3 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c2) ∨ (0 < c4 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c5 ∧ 0 < c7) ∨ 2 ≤ c6) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk3 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β + γ ≤ i.val) (b1 : i.val < α + β + γ + δ)
+    (hk : (2 ≤ δ ∧ 0 < α) ∨ (0 < β ∧ 0 < γ) ∨ (0 < ε ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < ζ ∧ 0 < θ) ∨ 2 ≤ η) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv3 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 + c2 ∨ c0 + c1 + c2 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β + γ ∨ α + β + γ < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv3 α β γ δ ε ζ η θ (α + β + γ + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+        have e2 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4 + c5) (c0 + c1 + c2 + c3 + c4 + c5 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε + ζ) (α + β + γ + δ + ε + ζ + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
-        have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + 1) (by omega) (by omega)
+        have e2 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
+        have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + 1) (by omega) (by omega)
         omega)
 
-lemma blk4 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 + c2 + c3 ≤ i.val) (b1 : i.val < c0 + c1 + c2 + c3 + c4)
-    (hk : (2 ≤ c4 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c3) ∨ 2 ≤ c2 ∨ (0 < c5 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c6 ∧ 0 < c7)) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk4 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β + γ + δ ≤ i.val) (b1 : i.val < α + β + γ + δ + ε)
+    (hk : (2 ≤ ε ∧ 0 < α) ∨ (0 < β ∧ 0 < δ) ∨ 2 ≤ γ ∨ (0 < ζ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < η ∧ 0 < θ)) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv4 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 + c2 + c3 ∨ c0 + c1 + c2 + c3 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β + γ + δ ∨ α + β + γ + δ < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1 + c2) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β + γ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + 1) (by omega) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv2 α β γ δ ε ζ η θ (α + β + 1) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4 + c5) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε + ζ) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+        have e2 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
         omega)
 
-lemma blk5 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 + c2 + c3 + c4 ≤ i.val) (b1 : i.val < c0 + c1 + c2 + c3 + c4 + c5)
-    (hk : (2 ≤ c5 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c4) ∨ (0 < c2 ∧ 0 < c3) ∨ (0 < c6 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ 2 ≤ c7) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk5 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β + γ + δ + ε ≤ i.val) (b1 : i.val < α + β + γ + δ + ε + ζ)
+    (hk : (2 ≤ ζ ∧ 0 < α) ∨ (0 < β ∧ 0 < ε) ∨ (0 < γ ∧ 0 < δ) ∨ (0 < η ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ 2 ≤ θ) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv5 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 + c2 + c3 + c4 ∨ c0 + c1 + c2 + c3 + c4 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β + γ + δ + ε ∨ α + β + γ + δ + ε < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1 + c2 + c3) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β + γ + δ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + c2) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + γ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4 + c5) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε + ζ) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4 + c5 + c6) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε + ζ + η) (α + β + γ + δ + ε + ζ + η + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + 1) (by omega) (by omega)
+        have e2 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + 1) (by omega) (by omega)
         omega)
 
-lemma blk6 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 + c2 + c3 + c4 + c5 ≤ i.val) (b1 : i.val < c0 + c1 + c2 + c3 + c4 + c5 + c6)
-    (hk : (2 ≤ c6 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c5) ∨ (0 < c2 ∧ 0 < c4) ∨ 2 ≤ c3 ∨ (0 < c7 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7))) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk6 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β + γ + δ + ε + ζ ≤ i.val) (b1 : i.val < α + β + γ + δ + ε + ζ + η)
+    (hk : (2 ≤ η ∧ 0 < α) ∨ (0 < β ∧ 0 < ζ) ∨ (0 < γ ∧ 0 < ε) ∨ 2 ≤ δ ∨ (0 < θ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ))) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv6 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 + c2 + c3 + c4 + c5 ∨ c0 + c1 + c2 + c3 + c4 + c5 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + c5 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β + γ + δ + ε + ζ ∨ α + β + γ + δ + ε + ζ < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + ζ + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + ζ) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1 + c2 + c3 + c4) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β + γ + δ + ε) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + c2 + c3) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + γ + δ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2) (c0 + c1 + c2 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ) (α + β + γ + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-        have e3 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + 1) (by omega) (by omega)
+        have e2 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+        have e3 := sv3 α β γ δ ε ζ η θ (α + β + γ + 1) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4 + c5 + c6) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε + ζ + η) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
 
-lemma blk7 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 + c2 + c3 + c4 + c5 + c6 ≤ i.val) (b1 : i.val < c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)
-    (hk : (2 ≤ c7 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c6) ∨ (0 < c2 ∧ 0 < c5) ∨ (0 < c3 ∧ 0 < c4) ∨ 2 ≤ N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk7 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β + γ + δ + ε + ζ + η ≤ i.val) (b1 : i.val < α + β + γ + δ + ε + ζ + η + θ)
+    (hk : (2 ≤ θ ∧ 0 < α) ∨ (0 < β ∧ 0 < η) ∨ (0 < γ ∧ 0 < ζ) ∨ (0 < δ ∧ 0 < ε) ∨ 2 ≤ N - (α + β + γ + δ + ε + ζ + η + θ)) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv7 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 + c2 + c3 + c4 + c5 + c6 ∨ c0 + c1 + c2 + c3 + c4 + c5 + c6 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β + γ + δ + ε + ζ + η ∨ α + β + γ + δ + ε + ζ + η < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + ζ + η + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β + γ + δ + ε + ζ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + c2 + c3 + c4) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + γ + δ + ε) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2) (c0 + c1 + c2 + c3) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ) (α + β + γ + δ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-        have e3 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
+        have e2 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+        have e3 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε + ζ + η + θ) (α + β + γ + δ + ε + ζ + η + θ + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + 1) (by omega)
+        have e2 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ + 1) (by omega)
         omega)
 
-lemma blk8 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ i.val)
-    (hk : (2 ≤ N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c7) ∨ (0 < c2 ∧ 0 < c6) ∨ (0 < c3 ∧ 0 < c5) ∨ 2 ≤ c4) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk8 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β + γ + δ + ε + ζ + η + θ ≤ i.val)
+    (hk : (2 ≤ N - (α + β + γ + δ + ε + ζ + η + θ) ∧ 0 < α) ∨ (0 < β ∧ 0 < θ) ∨ (0 < γ ∧ 0 < η) ∨ (0 < δ ∧ 0 < ζ) ∨ 2 ≤ ε) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega)
+  have e1 := sv8 α β γ δ ε ζ η θ (i.val) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ∨ c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β + γ + δ + ε + ζ + η + θ ∨ α + β + γ + δ + ε + ζ + η + θ < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + ζ + η + θ + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + 1) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ + 1) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + γ + δ + ε + ζ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2) (c0 + c1 + c2 + c3 + c4) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ) (α + β + γ + δ + ε) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-        have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
+        have e2 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+        have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3) (c0 + c1 + c2 + c3 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ) (α + β + γ + δ + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
-        have e3 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + 1) (by omega) (by omega)
+        have e2 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
+        have e3 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ + 1) (by omega) (by omega)
         omega)
 
-lemma mc_imp_P (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
-    (hc : mc c0 c1 c2 c3 c4 c5 c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7))) : ∀ i : Fin N, Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma mc_imp_P (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
+    (hc : mc α β γ δ ε ζ η θ (N - (α + β + γ + δ + ε + ζ + η + θ))) : ∀ i : Fin N, Wit N α β γ δ ε ζ η θ i := by
   intro i
   have hi := i.is_lt
   unfold mc k0 k1 k2 k3 k4 k5 k6 k7 k8 at hc
   obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8⟩ := hc
-  by_cases h1 : i.val < c0
-  · exact blk0 N c0 c1 c2 c3 c4 c5 c6 c7 hle i h1 (q0 (by omega))
-  · by_cases h2 : i.val < c0 + c1
-    · exact blk1 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h2 (q1 (by omega))
-    · by_cases h3 : i.val < c0 + c1 + c2
-      · exact blk2 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h3 (q2 (by omega))
-      · by_cases h4 : i.val < c0 + c1 + c2 + c3
-        · exact blk3 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h4 (q3 (by omega))
-        · by_cases h5 : i.val < c0 + c1 + c2 + c3 + c4
-          · exact blk4 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h5 (q4 (by omega))
-          · by_cases h6 : i.val < c0 + c1 + c2 + c3 + c4 + c5
-            · exact blk5 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h6 (q5 (by omega))
-            · by_cases h7 : i.val < c0 + c1 + c2 + c3 + c4 + c5 + c6
-              · exact blk6 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h7 (q6 (by omega))
-              · by_cases h8 : i.val < c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7
-                · exact blk7 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h8 (q7 (by omega))
-                · exact blk8 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) (q8 (by omega))
+  by_cases h1 : i.val < α
+  · exact blk0 N α β γ δ ε ζ η θ hle i h1 (q0 (by omega))
+  · by_cases h2 : i.val < α + β
+    · exact blk1 N α β γ δ ε ζ η θ hle i (by omega) h2 (q1 (by omega))
+    · by_cases h3 : i.val < α + β + γ
+      · exact blk2 N α β γ δ ε ζ η θ hle i (by omega) h3 (q2 (by omega))
+      · by_cases h4 : i.val < α + β + γ + δ
+        · exact blk3 N α β γ δ ε ζ η θ hle i (by omega) h4 (q3 (by omega))
+        · by_cases h5 : i.val < α + β + γ + δ + ε
+          · exact blk4 N α β γ δ ε ζ η θ hle i (by omega) h5 (q4 (by omega))
+          · by_cases h6 : i.val < α + β + γ + δ + ε + ζ
+            · exact blk5 N α β γ δ ε ζ η θ hle i (by omega) h6 (q5 (by omega))
+            · by_cases h7 : i.val < α + β + γ + δ + ε + ζ + η
+              · exact blk6 N α β γ δ ε ζ η θ hle i (by omega) h7 (q6 (by omega))
+              · by_cases h8 : i.val < α + β + γ + δ + ε + ζ + η + θ
+                · exact blk7 N α β γ δ ε ζ η θ hle i (by omega) h8 (q7 (by omega))
+                · exact blk8 N α β γ δ ε ζ η θ hle i (by omega) (q8 (by omega))
 
 section counting
 
@@ -1079,12 +1081,12 @@ def V (N : ℕ) : Finset (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ) 
     Finset.range (N + 1) ×ˢ
     Finset.range (N + 1) ×ˢ
     Finset.range (N + 1)).filter
-    (fun c => c.1 + c.2.1 + c.2.2.1 + c.2.2.2.1 + c.2.2.2.2.1 + c.2.2.2.2.2.1 + c.2.2.2.2.2.2.1 + c.2.2.2.2.2.2.2 ≤ N ∧
+    (λ c ↦ c.1 + c.2.1 + c.2.2.1 + c.2.2.2.1 + c.2.2.2.2.1 + c.2.2.2.2.2.1 + c.2.2.2.2.2.2.1 + c.2.2.2.2.2.2.2 ≤ N ∧
       R c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2.1 c.2.2.2.2.2.1 c.2.2.2.2.2.2.1 c.2.2.2.2.2.2.2 (N - (c.1 + c.2.1 + c.2.2.1 + c.2.2.2.1 + c.2.2.2.2.1 + c.2.2.2.2.2.1 + c.2.2.2.2.2.2.1 + c.2.2.2.2.2.2.2)))
 
-lemma mem_V (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) :
-    (c0, c1, c2, c3, c4, c5, c6, c7) ∈ V R N ↔
-      c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N ∧ R c0 c1 c2 c3 c4 c5 c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) := by
+lemma mem_V (N α β γ δ ε ζ η θ : ℕ) :
+    (α, β, γ, δ, ε, ζ, η, θ) ∈ V R N ↔
+      α + β + γ + δ + ε + ζ + η + θ ≤ N ∧ R α β γ δ ε ζ η θ (N - (α + β + γ + δ + ε + ζ + η + θ)) := by
   simp only [V, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
   constructor
   · rintro ⟨_, h⟩
@@ -1094,432 +1096,432 @@ lemma mem_V (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) :
 
 lemma V_split (Q : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Prop)
     [∀ x0 x1 x2 x3 x4 x5 x6 x7 x8, Decidable (Q x0 x1 x2 x3 x4 x5 x6 x7 x8)] (N : ℕ) :
-    (V R N).card = (V (fun x0 x1 x2 x3 x4 x5 x6 x7 x8 => R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N).card +
-      (V (fun x0 x1 x2 x3 x4 x5 x6 x7 x8 => R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ ¬ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N).card := by
+    (V R N).card = (V (λ x0 x1 x2 x3 x4 x5 x6 x7 x8 ↦ R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N).card +
+      (V (λ x0 x1 x2 x3 x4 x5 x6 x7 x8 ↦ R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ ¬ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N).card := by
   have h := Finset.card_filter_add_card_filter_not (s := V R N)
-    (fun c : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ =>
+    (λ c : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ =>
       Q c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2.1 c.2.2.2.2.2.1 c.2.2.2.2.2.2.1 c.2.2.2.2.2.2.2 (N - (c.1 + c.2.1 + c.2.2.1 + c.2.2.2.1 + c.2.2.2.2.1 + c.2.2.2.2.2.1 + c.2.2.2.2.2.2.1 + c.2.2.2.2.2.2.2)))
-  have e1 : (V R N).filter (fun c : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ =>
+  have e1 : (V R N).filter (λ c : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ =>
       Q c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2.1 c.2.2.2.2.2.1 c.2.2.2.2.2.2.1 c.2.2.2.2.2.2.2 (N - (c.1 + c.2.1 + c.2.2.1 + c.2.2.2.1 + c.2.2.2.2.1 + c.2.2.2.2.2.1 + c.2.2.2.2.2.2.1 + c.2.2.2.2.2.2.2))) =
-      V (fun x0 x1 x2 x3 x4 x5 x6 x7 x8 => R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N := by
-    ext ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩
+      V (λ x0 x1 x2 x3 x4 x5 x6 x7 x8 ↦ R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N := by
+    ext ⟨α, β, γ, δ, ε, ζ, η, θ⟩
     simp only [Finset.mem_filter, mem_V]
     tauto
-  have e2 : (V R N).filter (fun c : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ =>
+  have e2 : (V R N).filter (λ c : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ =>
       ¬ Q c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2.1 c.2.2.2.2.2.1 c.2.2.2.2.2.2.1 c.2.2.2.2.2.2.2 (N - (c.1 + c.2.1 + c.2.2.1 + c.2.2.2.1 + c.2.2.2.2.1 + c.2.2.2.2.2.1 + c.2.2.2.2.2.2.1 + c.2.2.2.2.2.2.2))) =
-      V (fun x0 x1 x2 x3 x4 x5 x6 x7 x8 => R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ ¬ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N := by
-    ext ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩
+      V (λ x0 x1 x2 x3 x4 x5 x6 x7 x8 ↦ R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ ¬ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N := by
+    ext ⟨α, β, γ, δ, ε, ζ, η, θ⟩
     simp only [Finset.mem_filter, mem_V]
     tauto
   rw [e1, e2] at h
   omega
 
 lemma shift0 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c0 → (R (c0 + 1) c1 c2 c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c0 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c0 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ α → (R (α + 1) β γ δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ α < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ α ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c0 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c0 ≤ K) (N + 1)).card :=
-    V_split R (fun c0 _ _ _ _ _ _ _ _ => c0 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ α ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ α ≤ K) (N + 1)).card :=
+    V_split R (λ α _ _ _ _ _ _ _ _ ↦ α ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c0 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c0 < K) N).card :=
-    V_split R (fun c0 _ _ _ _ _ _ _ _ => c0 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c0 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c0 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1 - 1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1 + 1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ α < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ α < K) N).card :=
+    V_split R (λ α _ _ _ _ _ _ _ _ ↦ α < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ α ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ α < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1 - 1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1 + 1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c0 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - ((c0 - 1) + c1 + c2 + c3 + c4 + c5 + c6 + c7) := by omega
+      have h1 : 1 ≤ α := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - ((α - 1) + β + γ + δ + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      have hr2 : R (c0 - 1 + 1) c1 c2 c3 c4 c5 c6 c7 (N - ((c0 - 1) + c1 + c2 + c3 + c4 + c5 + c6 + c7)) := by
+      have hr2 : R (α - 1 + 1) β γ δ ε ζ η θ (N - ((α - 1) + β + γ + δ + ε + ζ + η + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N (c0 - 1) c1 c2 c3 c4 c5 c6 c7).2
-        ⟨by omega, (hR (c0 - 1) c1 c2 c3 c4 c5 c6 c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N (α - 1) β γ δ ε ζ η θ).2
+        ⟨by omega, (hR (α - 1) β γ δ ε ζ η θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - ((c0 + 1) + c1 + c2 + c3 + c4 + c5 + c6 + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - ((α + 1) + β + γ + δ + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) (c0 + 1) c1 c2 c3 c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) (α + 1) β γ δ ε ζ η θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0 - 1 + 1, c1, c2, c3, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c0 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0 + 1 - 1, c1, c2, c3, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α - 1 + 1, β, γ, δ, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ α by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α + 1 - 1, β, γ, δ, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift1 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c1 → (R c0 (c1 + 1) c2 c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c1 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c1 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ β → (R α (β + 1) γ δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ β < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ β ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c1 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c1 ≤ K) (N + 1)).card :=
-    V_split R (fun _ c1 _ _ _ _ _ _ _ => c1 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ β ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ β ≤ K) (N + 1)).card :=
+    V_split R (λ _ β _ _ _ _ _ _ _ ↦ β ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c1 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c1 < K) N).card :=
-    V_split R (fun _ c1 _ _ _ _ _ _ _ => c1 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c1 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c1 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1 - 1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1, c.2.1 + 1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ β < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ β < K) N).card :=
+    V_split R (λ _ β _ _ _ _ _ _ _ ↦ β < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ β ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ β < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1 - 1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1, c.2.1 + 1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c1 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + (c1 - 1) + c2 + c3 + c4 + c5 + c6 + c7) := by omega
+      have h1 : 1 ≤ β := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + (β - 1) + γ + δ + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      have hr2 : R c0 (c1 - 1 + 1) c2 c3 c4 c5 c6 c7 (N - (c0 + (c1 - 1) + c2 + c3 + c4 + c5 + c6 + c7)) := by
+      have hr2 : R α (β - 1 + 1) γ δ ε ζ η θ (N - (α + (β - 1) + γ + δ + ε + ζ + η + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 (c1 - 1) c2 c3 c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 (c1 - 1) c2 c3 c4 c5 c6 c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α (β - 1) γ δ ε ζ η θ).2
+        ⟨by omega, (hR α (β - 1) γ δ ε ζ η θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + (c1 + 1) + c2 + c3 + c4 + c5 + c6 + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + (β + 1) + γ + δ + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 (c1 + 1) c2 c3 c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α (β + 1) γ δ ε ζ η θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1 - 1 + 1, c2, c3, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c1 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1 + 1 - 1, c2, c3, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β - 1 + 1, γ, δ, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ β by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β + 1 - 1, γ, δ, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift2 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c2 → (R c0 c1 (c2 + 1) c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c2 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c2 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ γ → (R α β (γ + 1) δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ γ < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ γ ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c2 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c2 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ c2 _ _ _ _ _ _ => c2 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ γ ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ γ ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ γ _ _ _ _ _ _ ↦ γ ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c2 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c2 < K) N).card :=
-    V_split R (fun _ _ c2 _ _ _ _ _ _ => c2 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c2 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c2 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1, c.2.2.1 - 1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1, c.2.1, c.2.2.1 + 1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ γ < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ γ < K) N).card :=
+    V_split R (λ _ _ γ _ _ _ _ _ _ ↦ γ < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ γ ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ γ < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1, c.2.2.1 - 1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1, c.2.1, c.2.2.1 + 1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c2 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + (c2 - 1) + c3 + c4 + c5 + c6 + c7) := by omega
+      have h1 : 1 ≤ γ := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + (γ - 1) + δ + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      have hr2 : R c0 c1 (c2 - 1 + 1) c3 c4 c5 c6 c7 (N - (c0 + c1 + (c2 - 1) + c3 + c4 + c5 + c6 + c7)) := by
+      have hr2 : R α β (γ - 1 + 1) δ ε ζ η θ (N - (α + β + (γ - 1) + δ + ε + ζ + η + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 c1 (c2 - 1) c3 c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 (c2 - 1) c3 c4 c5 c6 c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α β (γ - 1) δ ε ζ η θ).2
+        ⟨by omega, (hR α β (γ - 1) δ ε ζ η θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + c1 + (c2 + 1) + c3 + c4 + c5 + c6 + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + β + (γ + 1) + δ + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 c1 (c2 + 1) c3 c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α β (γ + 1) δ ε ζ η θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1, c2 - 1 + 1, c3, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c2 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1, c2 + 1 - 1, c3, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β, γ - 1 + 1, δ, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ γ by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β, γ + 1 - 1, δ, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift3 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c3 → (R c0 c1 c2 (c3 + 1) c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c3 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c3 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ δ → (R α β γ (δ + 1) ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ δ < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ δ ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c3 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c3 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ _ c3 _ _ _ _ _ => c3 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ δ ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ δ ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ _ δ _ _ _ _ _ ↦ δ ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c3 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c3 < K) N).card :=
-    V_split R (fun _ _ _ c3 _ _ _ _ _ => c3 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c3 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c3 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1 - 1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1 + 1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ δ < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ δ < K) N).card :=
+    V_split R (λ _ _ _ δ _ _ _ _ _ ↦ δ < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ δ ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ δ < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1 - 1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1 + 1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c3 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + (c3 - 1) + c4 + c5 + c6 + c7) := by omega
+      have h1 : 1 ≤ δ := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + (δ - 1) + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      have hr2 : R c0 c1 c2 (c3 - 1 + 1) c4 c5 c6 c7 (N - (c0 + c1 + c2 + (c3 - 1) + c4 + c5 + c6 + c7)) := by
+      have hr2 : R α β γ (δ - 1 + 1) ε ζ η θ (N - (α + β + γ + (δ - 1) + ε + ζ + η + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 c1 c2 (c3 - 1) c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 (c3 - 1) c4 c5 c6 c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α β γ (δ - 1) ε ζ η θ).2
+        ⟨by omega, (hR α β γ (δ - 1) ε ζ η θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + c1 + c2 + (c3 + 1) + c4 + c5 + c6 + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + β + γ + (δ + 1) + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 c1 c2 (c3 + 1) c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α β γ (δ + 1) ε ζ η θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1, c2, c3 - 1 + 1, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c3 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1, c2, c3 + 1 - 1, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β, γ, δ - 1 + 1, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ δ by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β, γ, δ + 1 - 1, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift4 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c4 → (R c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c4 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c4 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ ε → (R α β γ δ (ε + 1) ζ η θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ε < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ε ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c4 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c4 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ _ _ c4 _ _ _ _ => c4 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ε ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ε ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ _ _ ε _ _ _ _ ↦ ε ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c4 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c4 < K) N).card :=
-    V_split R (fun _ _ _ _ c4 _ _ _ _ => c4 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c4 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c4 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1 - 1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1 + 1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ε < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ε < K) N).card :=
+    V_split R (λ _ _ _ _ ε _ _ _ _ ↦ ε < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ε ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ε < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1 - 1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1 + 1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c4 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + c3 + (c4 - 1) + c5 + c6 + c7) := by omega
+      have h1 : 1 ≤ ε := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + δ + (ε - 1) + ζ + η + θ) := by omega
       rw [e] at hr
-      have hr2 : R c0 c1 c2 c3 (c4 - 1 + 1) c5 c6 c7 (N - (c0 + c1 + c2 + c3 + (c4 - 1) + c5 + c6 + c7)) := by
+      have hr2 : R α β γ δ (ε - 1 + 1) ζ η θ (N - (α + β + γ + δ + (ε - 1) + ζ + η + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 c1 c2 c3 (c4 - 1) c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 (c4 - 1) c5 c6 c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α β γ δ (ε - 1) ζ η θ).2
+        ⟨by omega, (hR α β γ δ (ε - 1) ζ η θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + c1 + c2 + c3 + (c4 + 1) + c5 + c6 + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + β + γ + δ + (ε + 1) + ζ + η + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 c1 c2 c3 (c4 + 1) c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α β γ δ (ε + 1) ζ η θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1, c2, c3, c4 - 1 + 1, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c4 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1, c2, c3, c4 + 1 - 1, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β, γ, δ, ε - 1 + 1, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ ε by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β, γ, δ, ε + 1 - 1, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift5 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c5 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c5 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ζ < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ζ ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c5 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c5 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ _ _ _ c5 _ _ _ => c5 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ζ ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ζ ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ _ _ _ ζ _ _ _ ↦ ζ ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c5 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c5 < K) N).card :=
-    V_split R (fun _ _ _ _ _ c5 _ _ _ => c5 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c5 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c5 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1 - 1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1 + 1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ζ < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ζ < K) N).card :=
+    V_split R (λ _ _ _ _ _ ζ _ _ _ ↦ ζ < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ζ ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ζ < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1 - 1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1 + 1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c5 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + c3 + c4 + (c5 - 1) + c6 + c7) := by omega
+      have h1 : 1 ≤ ζ := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + δ + ε + (ζ - 1) + η + θ) := by omega
       rw [e] at hr
-      have hr2 : R c0 c1 c2 c3 c4 (c5 - 1 + 1) c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + (c5 - 1) + c6 + c7)) := by
+      have hr2 : R α β γ δ ε (ζ - 1 + 1) η θ (N - (α + β + γ + δ + ε + (ζ - 1) + η + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 c1 c2 c3 c4 (c5 - 1) c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 (c5 - 1) c6 c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α β γ δ ε (ζ - 1) η θ).2
+        ⟨by omega, (hR α β γ δ ε (ζ - 1) η θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + c1 + c2 + c3 + c4 + (c5 + 1) + c6 + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + β + γ + δ + ε + (ζ + 1) + η + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 c1 c2 c3 c4 (c5 + 1) c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α β γ δ ε (ζ + 1) η θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1, c2, c3, c4, c5 - 1 + 1, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c5 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1, c2, c3, c4, c5 + 1 - 1, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β, γ, δ, ε, ζ - 1 + 1, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ ζ by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β, γ, δ, ε, ζ + 1 - 1, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift6 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c6 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c6 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ η < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ η ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c6 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c6 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ _ _ _ _ c6 _ _ => c6 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ η ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ η ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ _ _ _ _ η _ _ ↦ η ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c6 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c6 < K) N).card :=
-    V_split R (fun _ _ _ _ _ _ c6 _ _ => c6 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c6 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c6 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1 - 1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1 + 1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ η < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ η < K) N).card :=
+    V_split R (λ _ _ _ _ _ _ η _ _ ↦ η < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ η ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ η < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1 - 1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1 + 1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c6 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + c3 + c4 + c5 + (c6 - 1) + c7) := by omega
+      have h1 : 1 ≤ η := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + δ + ε + ζ + (η - 1) + θ) := by omega
       rw [e] at hr
-      have hr2 : R c0 c1 c2 c3 c4 c5 (c6 - 1 + 1) c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + (c6 - 1) + c7)) := by
+      have hr2 : R α β γ δ ε ζ (η - 1 + 1) θ (N - (α + β + γ + δ + ε + ζ + (η - 1) + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 c1 c2 c3 c4 c5 (c6 - 1) c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 (c6 - 1) c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α β γ δ ε ζ (η - 1) θ).2
+        ⟨by omega, (hR α β γ δ ε ζ (η - 1) θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + (c6 + 1) + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + β + γ + δ + ε + ζ + (η + 1) + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 c1 c2 c3 c4 c5 (c6 + 1) c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α β γ δ ε ζ (η + 1) θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1, c2, c3, c4, c5, c6 - 1 + 1, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c6 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1, c2, c3, c4, c5, c6 + 1 - 1, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β, γ, δ, ε, ζ, η - 1 + 1, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ η by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β, γ, δ, ε, ζ, η + 1 - 1, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift7 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c7 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c7 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ θ < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ θ ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c7 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c7 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ _ _ _ _ _ c7 _ => c7 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ θ ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ θ ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ _ _ _ _ _ θ _ ↦ θ ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c7 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c7 < K) N).card :=
-    V_split R (fun _ _ _ _ _ _ _ c7 _ => c7 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c7 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c7 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2 - 1))
-      (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2 + 1))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ θ < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ θ < K) N).card :=
+    V_split R (λ _ _ _ _ _ _ _ θ _ ↦ θ < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ θ ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ θ < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2 - 1))
+      (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2 + 1))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c7 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + (c7 - 1)) := by omega
+      have h1 : 1 ≤ θ := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + δ + ε + ζ + η + (θ - 1)) := by omega
       rw [e] at hr
-      have hr2 : R c0 c1 c2 c3 c4 c5 c6 (c7 - 1 + 1) (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + (c7 - 1))) := by
+      have hr2 : R α β γ δ ε ζ η (θ - 1 + 1) (N - (α + β + γ + δ + ε + ζ + η + (θ - 1))) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 c1 c2 c3 c4 c5 c6 (c7 - 1)).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 (c7 - 1) _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α β γ δ ε ζ η (θ - 1)).2
+        ⟨by omega, (hR α β γ δ ε ζ η (θ - 1) _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + (c7 + 1)) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + β + γ + δ + ε + ζ + η + (θ + 1)) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 c1 c2 c3 c4 c5 c6 (c7 + 1)).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α β γ δ ε ζ η (θ + 1)).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1, c2, c3, c4, c5, c6, c7 - 1 + 1) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c7 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1, c2, c3, c4, c5, c6, c7 + 1 - 1) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β, γ, δ, ε, ζ, η, θ - 1 + 1) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ θ by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β, γ, δ, ε, ζ, η, θ + 1 - 1) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift8 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c8 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c8 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ι < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ι ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c8 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c8 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ _ _ _ _ _ _ c8 => c8 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ι ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ι ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ _ _ _ _ _ _ ι ↦ ι ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c8 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c8 < K) N).card :=
-    V_split R (fun _ _ _ _ _ _ _ _ c8 => c8 < K) N
-  have C : V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c8 ≤ K) (N + 1) =
-      V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c8 < K) N := by
-    ext ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ι < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ι < K) N).card :=
+    V_split R (λ _ _ _ _ _ _ _ _ ι ↦ ι < K) N
+  have C : V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ι ≤ K) (N + 1) =
+      V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ι < K) N := by
+    ext ⟨α, β, γ, δ, ε, ζ, η, θ⟩
     rw [mem_V, mem_V]
     constructor
     · rintro ⟨hle, hr, hk⟩
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) + 1 := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + δ + ε + ζ + η + θ) + 1 := by omega
       rw [e] at hr
-      exact ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).1 hr, by omega⟩
+      exact ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).1 hr, by omega⟩
     · rintro ⟨hle, hr, hk⟩
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) + 1 := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + δ + ε + ζ + η + θ) + 1 := by omega
       rw [e]
-      exact ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
+      exact ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
   rw [C] at A
   omega
 
 /-- No vector of large sum when every coordinate is bounded. -/
 lemma bdd (b0 b1 b2 b3 b4 b5 b6 b7 b8 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 →
-      c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2 ∧ c3 ≤ b3 ∧ c4 ≤ b4 ∧ c5 ≤ b5 ∧ c6 ≤ b6 ∧ c7 ≤ b7 ∧ c8 ≤ b8)
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι →
+      α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2 ∧ δ ≤ b3 ∧ ε ≤ b4 ∧ ζ ≤ b5 ∧ η ≤ b6 ∧ θ ≤ b7 ∧ ι ≤ b8)
     (N : ℕ) (hN : b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 < N) : (V R N).card = 0 := by
   rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-  rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+  rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
   rw [mem_V] at h
   have := hb _ _ _ _ _ _ _ _ _ h.2
   omega
 
 lemma lev8 (b0 b1 b2 b3 b4 b5 b6 b7 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2 ∧ c3 ≤ b3 ∧ c4 ≤ b4 ∧ c5 ≤ b5 ∧ c6 ≤ b6 ∧ c7 ≤ b7)
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2 ∧ δ ≤ b3 ∧ ε ≤ b4 ∧ ζ ≤ b5 ∧ η ≤ b6 ∧ θ ≤ b7)
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + 2 ≤ N) :
     (V R (N + 1)).card =
       (V R N).card := by
   have s0 := shift8 R 2 h8 N
-  have z1 := bdd (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c8 ≤ 2) b0 b1 b2 b3 b4 b5 b6 b7 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := bdd (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ι ≤ 2) b0 b1 b2 b3 b4 b5 b6 b7 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
     (N + 1) (by omega)
-  have z2 := bdd (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c8 < 2) b0 b1 b2 b3 b4 b5 b6 b7 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := bdd (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ι < 2) b0 b1 b2 b3 b4 b5 b6 b7 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
@@ -1527,67 +1529,67 @@ lemma lev8 (b0 b1 b2 b3 b4 b5 b6 b7 : ℕ)
   omega
 
 lemma lev7 (b0 b1 b2 b3 b4 b5 b6 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2 ∧ c3 ≤ b3 ∧ c4 ≤ b4 ∧ c5 ≤ b5 ∧ c6 ≤ b6)
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2 ∧ δ ≤ b3 ∧ ε ≤ b4 ∧ ζ ≤ b5 ∧ η ≤ b6)
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + b2 + b3 + b4 + b5 + b6 + 3 ≤ N) :
     (V R (N + 2)).card + (V R N).card =
       2 * (V R (N + 1)).card := by
   have s0 := shift7 R 2 h7 N
   have s1 := shift7 R 2 h7 (N + 1)
-  have z1 := lev8 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c7 ≤ 2) b0 b1 b2 b3 b4 b5 b6 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev8 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ θ ≤ 2) b0 b1 b2 b3 b4 b5 b6 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev8 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c7 < 2) b0 b1 b2 b3 b4 b5 b6 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev8 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ θ < 2) b0 b1 b2 b3 b4 b5 b6 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 z1
   omega
 
 lemma lev6 (b0 b1 b2 b3 b4 b5 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2 ∧ c3 ≤ b3 ∧ c4 ≤ b4 ∧ c5 ≤ b5)
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2 ∧ δ ≤ b3 ∧ ε ≤ b4 ∧ ζ ≤ b5)
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + b2 + b3 + b4 + b5 + 4 ≤ N) :
     (V R (N + 3)).card + 3 * (V R (N + 1)).card =
       3 * (V R (N + 2)).card + (V R N).card := by
   have s0 := shift6 R 2 h6 N
   have s1 := shift6 R 2 h6 (N + 1)
   have s2 := shift6 R 2 h6 (N + 2)
-  have z1 := lev7 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c6 ≤ 2) b0 b1 b2 b3 b4 b5 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev7 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ η ≤ 2) b0 b1 b2 b3 b4 b5 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev7 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c6 < 2) b0 b1 b2 b3 b4 b5 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev7 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ η < 2) b0 b1 b2 b3 b4 b5 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 z1
   omega
 
 lemma lev5 (b0 b1 b2 b3 b4 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2 ∧ c3 ≤ b3 ∧ c4 ≤ b4)
-    (h5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2 ∧ δ ≤ b3 ∧ ε ≤ b4)
+    (h5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + b2 + b3 + b4 + 5 ≤ N) :
     (V R (N + 4)).card + 6 * (V R (N + 2)).card + (V R N).card =
       4 * (V R (N + 3)).card + 4 * (V R (N + 1)).card := by
@@ -1595,34 +1597,34 @@ lemma lev5 (b0 b1 b2 b3 b4 : ℕ)
   have s1 := shift5 R 2 h5 (N + 1)
   have s2 := shift5 R 2 h5 (N + 2)
   have s3 := shift5 R 2 h5 (N + 3)
-  have z1 := lev6 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c5 ≤ 2) b0 b1 b2 b3 b4 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev6 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ζ ≤ 2) b0 b1 b2 b3 b4 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev6 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c5 < 2) b0 b1 b2 b3 b4 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev6 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ζ < 2) b0 b1 b2 b3 b4 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 s3 z1
   omega
 
 lemma lev4 (b0 b1 b2 b3 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2 ∧ c3 ≤ b3)
-    (h4 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c4 → (R c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2 ∧ δ ≤ b3)
+    (h4 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ε → (R α β γ δ (ε + 1) ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + b2 + b3 + 6 ≤ N) :
     (V R (N + 5)).card + 10 * (V R (N + 3)).card + 5 * (V R (N + 1)).card =
       5 * (V R (N + 4)).card + 10 * (V R (N + 2)).card + (V R N).card := by
@@ -1631,37 +1633,37 @@ lemma lev4 (b0 b1 b2 b3 : ℕ)
   have s2 := shift4 R 2 h4 (N + 2)
   have s3 := shift4 R 2 h4 (N + 3)
   have s4 := shift4 R 2 h4 (N + 4)
-  have z1 := lev5 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c4 ≤ 2) b0 b1 b2 b3 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev5 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ε ≤ 2) b0 b1 b2 b3 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev5 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c4 < 2) b0 b1 b2 b3 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev5 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ε < 2) b0 b1 b2 b3 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 s3 s4 z1
   omega
 
 lemma lev3 (b0 b1 b2 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2)
-    (h3 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c3 → (R c0 c1 c2 (c3 + 1) c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h4 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c4 → (R c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2)
+    (h3 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ δ → (R α β γ (δ + 1) ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h4 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ε → (R α β γ δ (ε + 1) ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + b2 + 7 ≤ N) :
     (V R (N + 6)).card + 15 * (V R (N + 4)).card + 15 * (V R (N + 2)).card + (V R N).card =
       6 * (V R (N + 5)).card + 20 * (V R (N + 3)).card + 6 * (V R (N + 1)).card := by
@@ -1671,40 +1673,40 @@ lemma lev3 (b0 b1 b2 : ℕ)
   have s3 := shift3 R 2 h3 (N + 3)
   have s4 := shift3 R 2 h3 (N + 4)
   have s5 := shift3 R 2 h3 (N + 5)
-  have z1 := lev4 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c3 ≤ 2) b0 b1 b2 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev4 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ δ ≤ 2) b0 b1 b2 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev4 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c3 < 2) b0 b1 b2 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev4 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ δ < 2) b0 b1 b2 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 s3 s4 s5 z1
   omega
 
 lemma lev2 (b0 b1 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1)
-    (h2 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c2 → (R c0 c1 (c2 + 1) c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h3 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c3 → (R c0 c1 c2 (c3 + 1) c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h4 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c4 → (R c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1)
+    (h2 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ γ → (R α β (γ + 1) δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h3 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ δ → (R α β γ (δ + 1) ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h4 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ε → (R α β γ δ (ε + 1) ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + 8 ≤ N) :
     (V R (N + 7)).card + 21 * (V R (N + 5)).card + 35 * (V R (N + 3)).card + 7 * (V R (N + 1)).card =
       7 * (V R (N + 6)).card + 35 * (V R (N + 4)).card + 21 * (V R (N + 2)).card + (V R N).card := by
@@ -1715,43 +1717,43 @@ lemma lev2 (b0 b1 : ℕ)
   have s4 := shift2 R 2 h2 (N + 4)
   have s5 := shift2 R 2 h2 (N + 5)
   have s6 := shift2 R 2 h2 (N + 6)
-  have z1 := lev3 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c2 ≤ 2) b0 b1 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev3 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ γ ≤ 2) b0 b1 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h3 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h3 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev3 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c2 < 2) b0 b1 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev3 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ γ < 2) b0 b1 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h3 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h3 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 s3 s4 s5 s6 z1
   omega
 
 lemma lev1 (b0 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0)
-    (h1 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c1 → (R c0 (c1 + 1) c2 c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h2 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c2 → (R c0 c1 (c2 + 1) c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h3 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c3 → (R c0 c1 c2 (c3 + 1) c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h4 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c4 → (R c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0)
+    (h1 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ β → (R α (β + 1) γ δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h2 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ γ → (R α β (γ + 1) δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h3 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ δ → (R α β γ (δ + 1) ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h4 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ε → (R α β γ δ (ε + 1) ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + 9 ≤ N) :
     (V R (N + 8)).card + 28 * (V R (N + 6)).card + 70 * (V R (N + 4)).card + 28 * (V R (N + 2)).card + (V R N).card =
       8 * (V R (N + 7)).card + 56 * (V R (N + 5)).card + 56 * (V R (N + 3)).card + 8 * (V R (N + 1)).card := by
@@ -1763,45 +1765,45 @@ lemma lev1 (b0 : ℕ)
   have s5 := shift1 R 2 h1 (N + 5)
   have s6 := shift1 R 2 h1 (N + 6)
   have s7 := shift1 R 2 h1 (N + 7)
-  have z1 := lev2 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c1 ≤ 2) b0 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev2 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ β ≤ 2) b0 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h2 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h3 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h2 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h3 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev2 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c1 < 2) b0 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev2 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ β < 2) b0 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h2 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h3 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h2 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h3 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 s3 s4 s5 s6 s7 z1
   omega
 
 lemma lev0
-    (h0 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 3 ≤ c0 → (R (c0 + 1) c1 c2 c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h1 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c1 → (R c0 (c1 + 1) c2 c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h2 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c2 → (R c0 c1 (c2 + 1) c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h3 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c3 → (R c0 c1 c2 (c3 + 1) c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h4 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c4 → (R c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (h0 : ∀ α β γ δ ε ζ η θ ι, 3 ≤ α → (R (α + 1) β γ δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h1 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ β → (R α (β + 1) γ δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h2 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ γ → (R α β (γ + 1) δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h3 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ δ → (R α β γ (δ + 1) ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h4 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ε → (R α β γ δ (ε + 1) ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : 11 ≤ N) :
     (V R (N + 9)).card + 36 * (V R (N + 7)).card + 126 * (V R (N + 5)).card + 84 * (V R (N + 3)).card + 9 * (V R (N + 1)).card =
       9 * (V R (N + 8)).card + 84 * (V R (N + 6)).card + 126 * (V R (N + 4)).card + 36 * (V R (N + 2)).card + (V R N).card := by
@@ -1814,31 +1816,31 @@ lemma lev0
   have s6 := shift0 R 3 h0 (N + 6)
   have s7 := shift0 R 3 h0 (N + 7)
   have s8 := shift0 R 3 h0 (N + 8)
-  have z1 := lev1 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c0 ≤ 3) 3
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev1 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ α ≤ 3) 3
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h1 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h2 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h3 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h1 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h2 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h3 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev1 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c0 < 3) 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev1 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ α < 3) 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h1 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h2 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h3 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h1 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h2 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h3 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 s3 s4 s5 s6 s7 s8 z1
   omega
@@ -1846,22 +1848,22 @@ lemma lev0
 /-- The same count vectors, listed without waste: each count runs only up to what is left. -/
 def W (N : ℕ) : Finset (Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) :=
   Finset.filter
-    (fun x : (Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) =>
+    (λ x : (Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) =>
       R x.1 x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2.1 x.2.2.2.2.2.1 x.2.2.2.2.2.2.1 x.2.2.2.2.2.2.2
         (N - (x.1 + x.2.1 + x.2.2.1 + x.2.2.2.1 + x.2.2.2.2.1 + x.2.2.2.2.2.1 + x.2.2.2.2.2.2.1 + x.2.2.2.2.2.2.2)))
-    (Finset.sigma (Finset.range (N + 1)) fun c0 =>
-      Finset.sigma (Finset.range (N + 1 - (c0))) fun c1 =>
-      Finset.sigma (Finset.range (N + 1 - (c0 + c1))) fun c2 =>
-      Finset.sigma (Finset.range (N + 1 - (c0 + c1 + c2))) fun c3 =>
-      Finset.sigma (Finset.range (N + 1 - (c0 + c1 + c2 + c3))) fun c4 =>
-      Finset.sigma (Finset.range (N + 1 - (c0 + c1 + c2 + c3 + c4))) fun c5 =>
-      Finset.sigma (Finset.range (N + 1 - (c0 + c1 + c2 + c3 + c4 + c5))) fun c6 =>
-      Finset.range (N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6)) :
+    (Finset.sigma (Finset.range (N + 1)) λ α ↦
+      Finset.sigma (Finset.range (N + 1 - (α))) λ β ↦
+      Finset.sigma (Finset.range (N + 1 - (α + β))) λ γ ↦
+      Finset.sigma (Finset.range (N + 1 - (α + β + γ))) λ δ ↦
+      Finset.sigma (Finset.range (N + 1 - (α + β + γ + δ))) λ ε ↦
+      Finset.sigma (Finset.range (N + 1 - (α + β + γ + δ + ε))) λ ζ ↦
+      Finset.sigma (Finset.range (N + 1 - (α + β + γ + δ + ε + ζ))) λ η ↦
+      Finset.range (N + 1 - (α + β + γ + δ + ε + ζ + η)) :
       Finset (Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ))
 
-lemma mem_W (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) :
-    (⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ : Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) ∈ W R N ↔
-      c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N ∧ R c0 c1 c2 c3 c4 c5 c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) := by
+lemma mem_W (N α β γ δ ε ζ η θ : ℕ) :
+    (⟨α, β, γ, δ, ε, ζ, η, θ⟩ : Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) ∈ W R N ↔
+      α + β + γ + δ + ε + ζ + η + θ ≤ N ∧ R α β γ δ ε ζ η θ (N - (α + β + γ + δ + ε + ζ + η + θ)) := by
   simp only [W, Finset.mem_filter, Finset.mem_sigma, Finset.mem_range]
   constructor
   · rintro ⟨hb, h⟩
@@ -1871,37 +1873,37 @@ lemma mem_W (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) :
 
 lemma card_V_W (N : ℕ) : (V R N).card = (W R N).card := by
   refine Finset.card_nbij' (s := V R N) (t := W R N)
-    (fun c : (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ) =>
+    (λ c : (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ) =>
       (⟨c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2⟩ : Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ))
-    (fun x : (Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) =>
+    (λ x : (Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) =>
       ((x.1, x.2.1, x.2.2.1, x.2.2.2.1, x.2.2.2.2.1, x.2.2.2.2.2.1, x.2.2.2.2.2.2.1, x.2.2.2.2.2.2.2) : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ)) ?_ ?_ ?_ ?_
-  · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+  · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
     rw [Finset.mem_coe, mem_V] at h
-    exact (mem_W R N c0 c1 c2 c3 c4 c5 c6 c7).2 h
-  · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+    exact (mem_W R N α β γ δ ε ζ η θ).2 h
+  · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
     rw [Finset.mem_coe, mem_W] at h
-    exact (mem_V R N c0 c1 c2 c3 c4 c5 c6 c7).2 h
-  · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ _
+    exact (mem_V R N α β γ δ ε ζ η θ).2 h
+  · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ _
     rfl
-  · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ _
+  · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ _
     rfl
 
 /-- The number of those count vectors, as nested sums: nothing is listed, and the sums are
 cut into named inner blocks so that the kernel can evaluate one block at a time. -/
-def cS2 (N c0 c1 : ℕ) : ℕ :=
-  ∑ c2 ∈ Finset.range (N + 1 - (c0 + c1)),
-    ∑ c3 ∈ Finset.range (N + 1 - (c0 + c1 + c2)),
-    ∑ c4 ∈ Finset.range (N + 1 - (c0 + c1 + c2 + c3)),
-    ∑ c5 ∈ Finset.range (N + 1 - (c0 + c1 + c2 + c3 + c4)),
-    ∑ c6 ∈ Finset.range (N + 1 - (c0 + c1 + c2 + c3 + c4 + c5)),
-    ∑ c7 ∈ Finset.range (N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6)),
-    if R c0 c1 c2 c3 c4 c5 c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) then 1 else 0
+def cS2 (N α β : ℕ) : ℕ :=
+  ∑ γ ∈ Finset.range (N + 1 - (α + β)),
+    ∑ δ ∈ Finset.range (N + 1 - (α + β + γ)),
+    ∑ ε ∈ Finset.range (N + 1 - (α + β + γ + δ)),
+    ∑ ζ ∈ Finset.range (N + 1 - (α + β + γ + δ + ε)),
+    ∑ η ∈ Finset.range (N + 1 - (α + β + γ + δ + ε + ζ)),
+    ∑ θ ∈ Finset.range (N + 1 - (α + β + γ + δ + ε + ζ + η)),
+    if R α β γ δ ε ζ η θ (N - (α + β + γ + δ + ε + ζ + η + θ)) then 1 else 0
 
-def cS1 (N c0 : ℕ) : ℕ :=
-  ∑ c1 ∈ Finset.range (N + 1 - (c0)), cS2 R N c0 c1
+def cS1 (N α : ℕ) : ℕ :=
+  ∑ β ∈ Finset.range (N + 1 - (α)), cS2 R N α β
 
 def cF (N : ℕ) : ℕ :=
-  ∑ c0 ∈ Finset.range (N + 1), cS1 R N c0
+  ∑ α ∈ Finset.range (N + 1), cS1 R N α
 
 lemma card_W (N : ℕ) : (W R N).card = cF R N := by
   unfold W cF cS1 cS2
@@ -1910,94 +1912,94 @@ lemma card_W (N : ℕ) : (W R N).card = cF R N := by
 
 end counting
 
-lemma inv0 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 3 ≤ c0 →
-    (mc (c0 + 1) c1 c2 c3 c4 c5 c6 c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c0 + 1 ↔ 0 < c0 := by omega
-  have e2 : 3 ≤ c0 + 1 ↔ 3 ≤ c0 := by omega
+lemma inv0 : ∀ α β γ δ ε ζ η θ ι, 3 ≤ α →
+    (mc (α + 1) β γ δ ε ζ η θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < α + 1 ↔ 0 < α := by omega
+  have e2 : 3 ≤ α + 1 ↔ 3 ≤ α := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv1 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c1 →
-    (mc c0 (c1 + 1) c2 c3 c4 c5 c6 c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c1 + 1 ↔ 0 < c1 := by omega
-  have e2 : 2 ≤ c1 + 1 ↔ 2 ≤ c1 := by omega
+lemma inv1 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ β →
+    (mc α (β + 1) γ δ ε ζ η θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < β + 1 ↔ 0 < β := by omega
+  have e2 : 2 ≤ β + 1 ↔ 2 ≤ β := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv2 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c2 →
-    (mc c0 c1 (c2 + 1) c3 c4 c5 c6 c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c2 + 1 ↔ 0 < c2 := by omega
-  have e2 : 2 ≤ c2 + 1 ↔ 2 ≤ c2 := by omega
+lemma inv2 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ γ →
+    (mc α β (γ + 1) δ ε ζ η θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < γ + 1 ↔ 0 < γ := by omega
+  have e2 : 2 ≤ γ + 1 ↔ 2 ≤ γ := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv3 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c3 →
-    (mc c0 c1 c2 (c3 + 1) c4 c5 c6 c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c3 + 1 ↔ 0 < c3 := by omega
-  have e2 : 2 ≤ c3 + 1 ↔ 2 ≤ c3 := by omega
+lemma inv3 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ δ →
+    (mc α β γ (δ + 1) ε ζ η θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < δ + 1 ↔ 0 < δ := by omega
+  have e2 : 2 ≤ δ + 1 ↔ 2 ≤ δ := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv4 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c4 →
-    (mc c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c4 + 1 ↔ 0 < c4 := by omega
-  have e2 : 2 ≤ c4 + 1 ↔ 2 ≤ c4 := by omega
+lemma inv4 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ε →
+    (mc α β γ δ (ε + 1) ζ η θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < ε + 1 ↔ 0 < ε := by omega
+  have e2 : 2 ≤ ε + 1 ↔ 2 ≤ ε := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 →
-    (mc c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c5 + 1 ↔ 0 < c5 := by omega
-  have e2 : 2 ≤ c5 + 1 ↔ 2 ≤ c5 := by omega
+lemma inv5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ →
+    (mc α β γ δ ε (ζ + 1) η θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < ζ + 1 ↔ 0 < ζ := by omega
+  have e2 : 2 ≤ ζ + 1 ↔ 2 ≤ ζ := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 →
-    (mc c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c6 + 1 ↔ 0 < c6 := by omega
-  have e2 : 2 ≤ c6 + 1 ↔ 2 ≤ c6 := by omega
+lemma inv6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η →
+    (mc α β γ δ ε ζ (η + 1) θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < η + 1 ↔ 0 < η := by omega
+  have e2 : 2 ≤ η + 1 ↔ 2 ≤ η := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 →
-    (mc c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c7 + 1 ↔ 0 < c7 := by omega
-  have e2 : 2 ≤ c7 + 1 ↔ 2 ≤ c7 := by omega
+lemma inv7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ →
+    (mc α β γ δ ε ζ η (θ + 1) ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < θ + 1 ↔ 0 < θ := by omega
+  have e2 : 2 ≤ θ + 1 ↔ 2 ≤ θ := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 →
-    (mc c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c8 + 1 ↔ 0 < c8 := by omega
-  have e2 : 2 ≤ c8 + 1 ↔ 2 ≤ c8 := by omega
+lemma inv8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι →
+    (mc α β γ δ ε ζ η θ (ι + 1) ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < ι + 1 ↔ 0 < ι := by omega
+  have e2 : 2 ≤ ι + 1 ↔ 2 ≤ ι := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
 /-- `cS2 mc`, with plain recursion and the Boolean condition. -/
-noncomputable def cBS2 (N c0 c1 : ℕ) : ℕ :=
-  sumTo (fun c2 =>
-    sumTo (fun c3 =>
-    sumTo (fun c4 =>
-    sumTo (fun c5 =>
-    sumTo (fun c6 =>
-    sumTo (fun c7 =>
-    bif mcf c0 c1 c2 c3 c4 c5 c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) then 1 else 0) (N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6))) (N + 1 - (c0 + c1 + c2 + c3 + c4 + c5))) (N + 1 - (c0 + c1 + c2 + c3 + c4))) (N + 1 - (c0 + c1 + c2 + c3))) (N + 1 - (c0 + c1 + c2))) (N + 1 - (c0 + c1))
+noncomputable def cBS2 (N α β : ℕ) : ℕ :=
+  sumTo (λ γ ↦
+    sumTo (λ δ ↦
+    sumTo (λ ε ↦
+    sumTo (λ ζ ↦
+    sumTo (λ η ↦
+    sumTo (λ θ ↦
+    bif mcf α β γ δ ε ζ η θ (N - (α + β + γ + δ + ε + ζ + η + θ)) then 1 else 0) (N + 1 - (α + β + γ + δ + ε + ζ + η))) (N + 1 - (α + β + γ + δ + ε + ζ))) (N + 1 - (α + β + γ + δ + ε))) (N + 1 - (α + β + γ + δ))) (N + 1 - (α + β + γ))) (N + 1 - (α + β))
 
-lemma cBS2_eq (N c0 c1 : ℕ) : cBS2 N c0 c1 = cS2 mc N c0 c1 := by
+lemma cBS2_eq (N α β : ℕ) : cBS2 N α β = cS2 mc N α β := by
   unfold cBS2 cS2
   simp only [sumTo_eq, mcf_ite]
 
 /-- `cS1 mc`, with plain recursion and the Boolean condition. -/
-noncomputable def cBS1 (N c0 : ℕ) : ℕ :=
-  sumTo (fun c1 => cBS2 N c0 c1) (N + 1 - (c0))
+noncomputable def cBS1 (N α : ℕ) : ℕ :=
+  sumTo (λ β ↦ cBS2 N α β) (N + 1 - (α))
 
-lemma cBS1_eq (N c0 : ℕ) : cBS1 N c0 = cS1 mc N c0 := by
+lemma cBS1_eq (N α : ℕ) : cBS1 N α = cS1 mc N α := by
   unfold cBS1 cS1
   simp only [sumTo_eq, cBS2_eq]
 
 /-- `cF mc`, with plain recursion and the Boolean condition. -/
 noncomputable def cB (N : ℕ) : ℕ :=
-  sumTo (fun c0 => cBS1 N c0) (N + 1)
+  sumTo (λ α ↦ cBS1 N α) (N + 1)
 
 lemma cB_eq (N : ℕ) : cB N = cF mc N := by
   unfold cB cF
@@ -2007,8 +2009,8 @@ lemma cB_eq (N : ℕ) : cB N = cF mc N := by
 lemma a_eq (n : ℕ) : a n = (V mc (n + 2)).card := by
   unfold a
   apply Finset.card_nbij'
-    (fun s => (cnt s 1, cnt s 2 - cnt s 1, cnt s 3 - cnt s 2, cnt s 4 - cnt s 3, cnt s 5 - cnt s 4, cnt s 6 - cnt s 5, cnt s 7 - cnt s 6, cnt s 8 - cnt s 7))
-    (fun c => st (n + 2) c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2.1 c.2.2.2.2.2.1 c.2.2.2.2.2.2.1 c.2.2.2.2.2.2.2)
+    (λ s ↦ (cnt s 1, cnt s 2 - cnt s 1, cnt s 3 - cnt s 2, cnt s 4 - cnt s 3, cnt s 5 - cnt s 4, cnt s 6 - cnt s 5, cnt s 7 - cnt s 6, cnt s 8 - cnt s 7))
+    (λ c ↦ st (n + 2) c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2.1 c.2.2.2.2.2.1 c.2.2.2.2.2.2.1 c.2.2.2.2.2.2.2)
   · intro s hs
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hs
     obtain ⟨hm, hP⟩ := hs
@@ -2027,33 +2029,33 @@ lemma a_eq (n : ℕ) : a n = (V mc (n + 2)).card := by
     apply P_imp_mc (n + 2) _ _ _ _ _ _ _ _ hle
     rw [he]
     exact hP
-  · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ hc
+  · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ hc
     rw [Finset.mem_coe, mem_V] at hc
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨st_mono _ _ _ _ _ _ _ _ _, mc_imp_P _ _ _ _ _ _ _ _ _ hc.1 hc.2⟩
   · intro s hs
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hs
     exact st_eq s hs.1
-  · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ hc
+  · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ hc
     rw [Finset.mem_coe, mem_V] at hc
-    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := card_st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7 hc.1
-    show (cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 1,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 2 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 1,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 3 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 2,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 4 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 3,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 5 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 4,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 6 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 5,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 7 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 6,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 8 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 7) =
-      (c0, c1, c2, c3, c4, c5, c6, c7)
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := card_st (n + 2) α β γ δ ε ζ η θ hc.1
+    show (cnt (st (n + 2) α β γ δ ε ζ η θ) 1,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 2 - cnt (st (n + 2) α β γ δ ε ζ η θ) 1,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 3 - cnt (st (n + 2) α β γ δ ε ζ η θ) 2,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 4 - cnt (st (n + 2) α β γ δ ε ζ η θ) 3,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 5 - cnt (st (n + 2) α β γ δ ε ζ η θ) 4,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 6 - cnt (st (n + 2) α β γ δ ε ζ η θ) 5,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 7 - cnt (st (n + 2) α β γ δ ε ζ η θ) 6,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 8 - cnt (st (n + 2) α β γ δ ε ζ η θ) 7) =
+      (α, β, γ, δ, ε, ζ, η, θ)
     rw [h1, h2, h3, h4, h5, h6, h7, h8]
-    have e1 : c0 + c1 - (c0) = c1 := by omega
-    have e2 : c0 + c1 + c2 - (c0 + c1) = c2 := by omega
-    have e3 : c0 + c1 + c2 + c3 - (c0 + c1 + c2) = c3 := by omega
-    have e4 : c0 + c1 + c2 + c3 + c4 - (c0 + c1 + c2 + c3) = c4 := by omega
-    have e5 : c0 + c1 + c2 + c3 + c4 + c5 - (c0 + c1 + c2 + c3 + c4) = c5 := by omega
-    have e6 : c0 + c1 + c2 + c3 + c4 + c5 + c6 - (c0 + c1 + c2 + c3 + c4 + c5) = c6 := by omega
-    have e7 : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 - (c0 + c1 + c2 + c3 + c4 + c5 + c6) = c7 := by omega
+    have e1 : α + β - (α) = β := by omega
+    have e2 : α + β + γ - (α + β) = γ := by omega
+    have e3 : α + β + γ + δ - (α + β + γ) = δ := by omega
+    have e4 : α + β + γ + δ + ε - (α + β + γ + δ) = ε := by omega
+    have e5 : α + β + γ + δ + ε + ζ - (α + β + γ + δ + ε) = ζ := by omega
+    have e6 : α + β + γ + δ + ε + ζ + η - (α + β + γ + δ + ε + ζ) = η := by omega
+    have e7 : α + β + γ + δ + ε + ζ + η + θ - (α + β + γ + δ + ε + ζ + η) = θ := by omega
     rw [e1, e2, e3, e4, e5, e6, e7]
 
 -- The values are stated as definitions on purpose: definitions are checked one after the
@@ -3139,19 +3141,19 @@ lemma recur (n : ℕ) (hn : 12 < n) :
     have := rec_big k
     omega
 
-lemma gf : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) ^ 9 : PowerSeries ℤ) =
+lemma gf : PowerSeries.mk (λ n ↦ (a n : ℤ)) * ((1 - X) ^ 9 : PowerSeries ℤ) =
     X * (1 - 5 * X + 31 * X ^ 2 + 12 * X ^ 3 - 80 * X ^ 4 - 116 * X ^ 5 + 327 * X ^ 6 - 120 * X ^ 7 - 147 * X ^ 8 + 120 * X ^ 9 - 20 * X ^ 10 - 2 * X ^ 11) := by
-  have e : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) ^ 9 : PowerSeries ℤ) =
-      PowerSeries.mk (fun n => (a n : ℤ))
-      - PowerSeries.mk (fun n => (a n : ℤ)) * C 9 * X ^ 1
-      + PowerSeries.mk (fun n => (a n : ℤ)) * C 36 * X ^ 2
-      - PowerSeries.mk (fun n => (a n : ℤ)) * C 84 * X ^ 3
-      + PowerSeries.mk (fun n => (a n : ℤ)) * C 126 * X ^ 4
-      - PowerSeries.mk (fun n => (a n : ℤ)) * C 126 * X ^ 5
-      + PowerSeries.mk (fun n => (a n : ℤ)) * C 84 * X ^ 6
-      - PowerSeries.mk (fun n => (a n : ℤ)) * C 36 * X ^ 7
-      + PowerSeries.mk (fun n => (a n : ℤ)) * C 9 * X ^ 8
-      - PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 9 := by
+  have e : PowerSeries.mk (λ n ↦ (a n : ℤ)) * ((1 - X) ^ 9 : PowerSeries ℤ) =
+      PowerSeries.mk (λ n ↦ (a n : ℤ))
+      - PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 9 * X ^ 1
+      + PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 36 * X ^ 2
+      - PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 84 * X ^ 3
+      + PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 126 * X ^ 4
+      - PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 126 * X ^ 5
+      + PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 84 * X ^ 6
+      - PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 36 * X ^ 7
+      + PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 9 * X ^ 8
+      - PowerSeries.mk (λ n ↦ (a n : ℤ)) * X ^ 9 := by
     simp only [map_ofNat]
     ring
   have hN : (X * (1 - 5 * X + 31 * X ^ 2 + 12 * X ^ 3 - 80 * X ^ 4 - 116 * X ^ 5 + 327 * X ^ 6 - 120 * X ^ 7 - 147 * X ^ 8 + 120 * X ^ 9 - 20 * X ^ 10 - 2 * X ^ 11) :
