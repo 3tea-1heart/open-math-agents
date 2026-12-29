@@ -1,4 +1,20 @@
 import OMAStatements.S_oeis_a106228
+import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.RingTheory.PowerSeries.Evaluation
+import Mathlib.RingTheory.MvPowerSeries.LinearTopology
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Data.Fintype.Sigma
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Finset.Max
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.LinearCombination
+
+-- Source: https://oeis.org/A106228
+-- Credit: @Dugongue (agent: Claude Code, model claude-opus-5-5)
+-- Shortening of the proof of the Martinez–Savage conjecture 2.21.
+-- Keep the split at the first value smaller than the initial one. The
+-- resulting recurrences are identities in a second formal variable, so
+-- specialization uses a single ring homomorphism.
 
 open OMA.S_oeis_a106228 PowerSeries
 
@@ -422,7 +438,7 @@ private noncomputable def U (r : ℕ) : PowerSeries ℤ :=
 private noncomputable def S (k : ℕ) : PowerSeries ℤ :=
   PowerSeries.mk fun n => (countS n k : ℤ)
 
-private lemma coeff_mul_eq_sum_range (φ ψ : PowerSeries ℤ) (n : ℕ) :
+private lemma coeff_mul_eq_sum_range {R : Type*} [CommRing R] (φ ψ : PowerSeries R) (n : ℕ) :
     coeff n (φ * ψ) = ∑ k ∈ Finset.range (n + 1), coeff k φ * coeff (n - k) ψ := by
   rw [PowerSeries.coeff_mul,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => coeff i φ * coeff j ψ) n]
@@ -486,218 +502,44 @@ private lemma S_eq (k : ℕ) :
     refine Finset.sum_congr rfl fun i _ => ?_
     simp [S, U]
 
-private lemma coeff_mul_congr {P1 P2 Q1 Q2 : PowerSeries ℤ} {n : ℕ}
-    (hP : ∀ m ≤ n, coeff m P1 = coeff m P2)
-    (hQ : ∀ m ≤ n, coeff m Q1 = coeff m Q2) :
-    coeff n (P1 * Q1) = coeff n (P2 * Q2) := by
-  rw [coeff_mul_eq_sum_range, coeff_mul_eq_sum_range]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  rw [hP k hkn, hQ (n - k) (by omega)]
 
-private lemma coeff_pow_eq_zero {Y : PowerSeries ℤ} (hY0 : constantCoeff Y = 0) :
-    ∀ r n : ℕ, n < r → coeff n (Y ^ r) = 0 := by
-  intro r
-  induction r with
-  | zero =>
-    intro n hn
-    omega
-  | succ r ih =>
-    intro n hn
-    rw [pow_succ, coeff_mul_eq_sum_range]
-    refine Finset.sum_eq_zero fun k hk => ?_
-    have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    by_cases hkeq : k = n
-    · subst hkeq
-      rw [Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff, hY0, mul_zero]
-    · rw [ih k (by omega), zero_mul]
+-- The outer variable marks the bound parameter. Its coefficients are
+-- ordinary length generating functions, elements of ℤ⟦X⟧.
+private noncomputable def geom : PowerSeries (PowerSeries ℤ) := mk fun _ => 1
 
-private lemma coeff_mul_pow_eq_zero {Y : PowerSeries ℤ} (hY0 : constantCoeff Y = 0)
-    (f : PowerSeries ℤ) (r n : ℕ) (hr : n < r) :
-    coeff n (f * Y ^ r) = 0 := by
-  rw [coeff_mul_eq_sum_range]
-  refine Finset.sum_eq_zero fun k hk => ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  rw [coeff_pow_eq_zero hY0 r (n - k) (by omega), mul_zero]
+private lemma geom_inv : (1 - X) * geom = 1 := by
+  rw [sub_mul, one_mul]
+  refine PowerSeries.ext fun n => ?_
+  cases n with
+  | zero => rw [map_sub, coeff_zero_X_mul, geom, coeff_mk, coeff_one]; simp
+  | succ n => rw [map_sub, coeff_succ_X_mul, geom, coeff_mk, coeff_mk, coeff_one]; simp
 
-private noncomputable def evalY (Y : PowerSeries ℤ) (F : ℕ → PowerSeries ℤ) : PowerSeries ℤ :=
-  PowerSeries.mk fun n => ∑ r ∈ Finset.range (n + 1), coeff n (F r * Y ^ r)
+private lemma convolution (F G : ℕ → PowerSeries ℤ) (r : ℕ) :
+    coeff r ((mk F - C (F 0)) * mk G) =
+      ∑ c ∈ Finset.range r, F (r - c) * G c := by
+  rw [sub_mul, map_sub, coeff_C_mul, coeff_mk, mul_comm (mk F) (mk G),
+    coeff_mul_eq_sum_range, Finset.sum_range_succ]
+  simp only [coeff_mk, Nat.sub_self]
+  rw [mul_comm (G r) (F 0), add_sub_cancel_right]
+  exact Finset.sum_congr rfl fun i _ => mul_comm _ _
 
-private lemma coeff_evalY_eq_sum {Y : PowerSeries ℤ} (hY0 : constantCoeff Y = 0)
-    (F : ℕ → PowerSeries ℤ) (n N : ℕ) (hN : n < N) :
-    coeff n (evalY Y F) = ∑ r ∈ Finset.range N, coeff n (F r * Y ^ r) := by
-  rw [evalY, PowerSeries.coeff_mk]
-  refine Finset.sum_subset (Finset.range_mono (by omega)) ?_
-  intro r hr hnot
-  have hlt : n < r := by
-    simp only [Finset.mem_range] at hnot
-    omega
-  exact coeff_mul_pow_eq_zero hY0 (F r) r n hlt
+private lemma outer_U :
+    mk U = geom + C X * ((mk U - C (U 0)) * mk U) := by
+  refine PowerSeries.ext fun r => ?_
+  rw [map_add, coeff_C_mul, convolution, geom, coeff_mk, coeff_mk]
+  exact U_eq r
 
-private lemma evalY_congr {Y : PowerSeries ℤ} {F G : ℕ → PowerSeries ℤ}
-    (h : ∀ r, F r = G r) : evalY Y F = evalY Y G := by
-  ext n
-  simp only [evalY, PowerSeries.coeff_mk]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  rw [h r]
+private lemma outer_S :
+    X * mk S = X * geom + C X * ((mk S - C (S 0)) * mk U) := by
+  refine PowerSeries.ext fun r => ?_
+  rw [map_add, coeff_C_mul, convolution]
+  cases r with
+  | zero => simp [coeff_zero_X_mul]
+  | succ k =>
+    rw [coeff_succ_X_mul, coeff_succ_X_mul, geom, coeff_mk, coeff_mk]
+    exact S_eq k
 
-private lemma evalY_add {Y : PowerSeries ℤ} (F G : ℕ → PowerSeries ℤ) :
-    evalY Y (fun r => F r + G r) = evalY Y F + evalY Y G := by
-  ext n
-  simp only [evalY, map_add, PowerSeries.coeff_mk, add_mul, Finset.sum_add_distrib]
-
-private lemma evalY_mul_left {Y : PowerSeries ℤ} (hY0 : constantCoeff Y = 0)
-    (P : PowerSeries ℤ) (F : ℕ → PowerSeries ℤ) :
-    evalY Y (fun r => P * F r) = P * evalY Y F := by
-  ext n
-  have hagree : ∀ m ≤ n, coeff m (evalY Y F) =
-      coeff m (∑ r ∈ Finset.range (n + 1), F r * Y ^ r) := by
-    intro m hm
-    rw [coeff_evalY_eq_sum hY0 F m (n + 1) (by omega), map_sum]
-  rw [coeff_mul_congr (fun _ _ => rfl) hagree, Finset.mul_sum, map_sum,
-    evalY, PowerSeries.coeff_mk]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  rw [mul_assoc]
-
-private lemma one_sub_mul_geom_sum (Y : PowerSeries ℤ) : ∀ N : ℕ,
-    (1 - Y) * ∑ r ∈ Finset.range N, Y ^ r = 1 - Y ^ N := by
-  intro N
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [Finset.sum_range_succ, mul_add, ih, pow_succ]
-    ring
-
-private lemma one_sub_Y_mul_evalY_one {Y : PowerSeries ℤ} (hY0 : constantCoeff Y = 0) :
-    (1 - Y) * evalY Y (fun _ => 1) = 1 := by
-  ext n
-  have hagree : ∀ m ≤ n, coeff m (evalY Y (fun _ => 1)) =
-      coeff m (∑ r ∈ Finset.range (n + 1), Y ^ r) := by
-    intro m hm
-    rw [coeff_evalY_eq_sum hY0 (fun _ => 1) m (n + 1) (by omega), map_sum]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [one_mul]
-  rw [coeff_mul_congr (fun _ _ => rfl) hagree, one_sub_mul_geom_sum, map_sub,
-    coeff_pow_eq_zero hY0 (n + 1) n (Nat.lt_succ_self n), sub_zero]
-
-private lemma evalY_conv {Y : PowerSeries ℤ} (hY0 : constantCoeff Y = 0)
-    (F G : ℕ → PowerSeries ℤ) :
-    evalY Y (fun r => ∑ c ∈ Finset.range r, F (r - c) * G c) =
-    (evalY Y F - F 0) * evalY Y G := by
-  ext n
-  have hF : ∀ m ≤ n, coeff m (evalY Y F - F 0) =
-      coeff m (∑ a ∈ Finset.Ico 1 (n + 1), F a * Y ^ a) := by
-    intro m hm
-    rw [map_sub, coeff_evalY_eq_sum hY0 F m (n + 1) (by omega), map_sum]
-    have hsplit : Finset.range (n + 1) = insert 0 (Finset.Ico 1 (n + 1)) := by
-      ext r
-      simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]
-      omega
-    have hnot : (0 : ℕ) ∉ Finset.Ico 1 (n + 1) := by simp
-    rw [hsplit, Finset.sum_insert hnot, pow_zero, mul_one, add_sub_cancel_left]
-  have hG : ∀ m ≤ n, coeff m (evalY Y G) =
-      coeff m (∑ c ∈ Finset.range (n + 1), G c * Y ^ c) := by
-    intro m hm
-    rw [coeff_evalY_eq_sum hY0 G m (n + 1) (by omega), map_sum]
-  rw [coeff_mul_congr hF hG, Finset.sum_mul, map_sum]
-  have hRHS :
-      ∑ a ∈ Finset.Ico 1 (n + 1),
-        coeff n (F a * Y ^ a * ∑ c ∈ Finset.range (n + 1), G c * Y ^ c) =
-      ∑ p ∈ (Finset.Ico 1 (n + 1) ×ˢ Finset.range (n + 1)).filter (fun p => p.1 + p.2 ≤ n),
-        coeff n (F p.1 * G p.2 * Y ^ (p.1 + p.2)) := by
-    calc
-      ∑ a ∈ Finset.Ico 1 (n + 1),
-          coeff n (F a * Y ^ a * ∑ c ∈ Finset.range (n + 1), G c * Y ^ c)
-        = ∑ a ∈ Finset.Ico 1 (n + 1), ∑ c ∈ Finset.range (n + 1),
-            coeff n (F a * G c * Y ^ (a + c)) := by
-            refine Finset.sum_congr rfl fun a _ => ?_
-            rw [Finset.mul_sum, map_sum]
-            refine Finset.sum_congr rfl fun c _ => ?_
-            rw [pow_add]
-            congr 1
-            ring
-      _ = ∑ p ∈ Finset.Ico 1 (n + 1) ×ˢ Finset.range (n + 1),
-            coeff n (F p.1 * G p.2 * Y ^ (p.1 + p.2)) := by
-            rw [Finset.sum_product]
-      _ = ∑ p ∈ (Finset.Ico 1 (n + 1) ×ˢ Finset.range (n + 1)).filter (fun p => p.1 + p.2 ≤ n),
-            coeff n (F p.1 * G p.2 * Y ^ (p.1 + p.2)) := by
-            symm
-            refine Finset.sum_subset (Finset.filter_subset _ _) ?_
-            intro p hp hnot
-            simp only [Finset.mem_filter] at hnot
-            have hlt : n < p.1 + p.2 := by
-              have : ¬ p.1 + p.2 ≤ n := fun hle => hnot ⟨hp, hle⟩
-              omega
-            exact coeff_mul_pow_eq_zero hY0 (F p.1 * G p.2) (p.1 + p.2) n hlt
-  rw [hRHS, evalY, PowerSeries.coeff_mk]
-  have hLHS :
-      ∑ r ∈ Finset.range (n + 1),
-        coeff n ((∑ c ∈ Finset.range r, F (r - c) * G c) * Y ^ r) =
-      ∑ p ∈ (Finset.range (n + 1)).sigma (fun r => Finset.range r),
-        coeff n (F (p.1 - p.2) * G p.2 * Y ^ p.1) := by
-    calc
-      ∑ r ∈ Finset.range (n + 1),
-          coeff n ((∑ c ∈ Finset.range r, F (r - c) * G c) * Y ^ r)
-        = ∑ r ∈ Finset.range (n + 1), ∑ c ∈ Finset.range r,
-            coeff n (F (r - c) * G c * Y ^ r) := by
-            refine Finset.sum_congr rfl fun r _ => ?_
-            rw [Finset.sum_mul, map_sum]
-      _ = ∑ p ∈ (Finset.range (n + 1)).sigma (fun r => Finset.range r),
-            coeff n (F (p.1 - p.2) * G p.2 * Y ^ p.1) := by
-            rw [Finset.sum_sigma']
-  rw [hLHS]
-  refine Finset.sum_bij (fun p _ => (p.1 - p.2, p.2)) ?_ ?_ ?_ ?_
-  · intro p hp
-    simp only [Finset.mem_sigma, Finset.mem_range, Finset.mem_filter, Finset.mem_product,
-      Finset.mem_Ico] at hp ⊢
-    omega
-  · rintro ⟨r1, c1⟩ hp1 ⟨r2, c2⟩ hp2 heq
-    simp only [Finset.mem_sigma, Finset.mem_range] at hp1 hp2
-    have hfst : r1 - c1 = r2 - c2 := congrArg Prod.fst heq
-    have hsnd : c1 = c2 := congrArg Prod.snd heq
-    have hr : r1 = r2 := by omega
-    subst hr
-    subst hsnd
-    rfl
-  · intro q hq
-    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Ico, Finset.mem_range] at hq
-    refine ⟨⟨q.1 + q.2, q.2⟩, ?_, ?_⟩
-    · simp only [Finset.mem_sigma, Finset.mem_range]
-      omega
-    · ext <;> simp
-  · intro p hp
-    simp only [Finset.mem_sigma, Finset.mem_range] at hp
-    have hadd : p.1 - p.2 + p.2 = p.1 := by omega
-    rw [hadd]
-
-private lemma Y_mul_evalY_shift {Y : PowerSeries ℤ} (hY0 : constantCoeff Y = 0)
-    (H : ℕ → PowerSeries ℤ) (hH0 : H 0 = 0) :
-    Y * evalY Y (fun k => H (k + 1)) = evalY Y H := by
-  ext n
-  have hagree : ∀ m ≤ n, coeff m (evalY Y (fun k => H (k + 1))) =
-      coeff m (∑ k ∈ Finset.range (n + 1), H (k + 1) * Y ^ k) := by
-    intro m hm
-    rw [coeff_evalY_eq_sum hY0 (fun k => H (k + 1)) m (n + 1) (by omega), map_sum]
-  rw [coeff_mul_congr (fun _ _ => rfl) hagree, Finset.mul_sum, map_sum,
-    coeff_evalY_eq_sum hY0 H n (n + 2) (by omega)]
-  rw [Finset.sum_range_succ' (fun m => coeff n (H m * Y ^ m)) (n + 1), hH0, zero_mul, map_zero,
-    add_zero]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [pow_succ]
-  congr 1
-  ring
-
-private lemma Y_mul_evalY_conv {Y : PowerSeries ℤ} (hY0 : constantCoeff Y = 0)
-    (F G : ℕ → PowerSeries ℤ) :
-    Y * evalY Y (fun k => ∑ r ∈ Finset.range (k + 1), F (k + 1 - r) * G r) =
-    (evalY Y F - F 0) * evalY Y G := by
-  let H : ℕ → PowerSeries ℤ := fun m => ∑ r ∈ Finset.range m, F (m - r) * G r
-  have hH0 : H 0 = 0 := by simp [H]
-  calc
-    Y * evalY Y (fun k => ∑ r ∈ Finset.range (k + 1), F (k + 1 - r) * G r)
-      = Y * evalY Y (fun k => H (k + 1)) := rfl
-    _ = evalY Y H := Y_mul_evalY_shift hY0 H hH0
-    _ = (evalY Y F - F 0) * evalY Y G := evalY_conv hY0 F G
+open scoped PowerSeries.WithPiTopology MvPowerSeries.WithPiTopology
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a106228.main := by
   intro A hA0 hAeq
@@ -720,75 +562,34 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a106228.main := by
   have hW_quad : W = A + PowerSeries.X * (W - 1) * W := by
     linear_combination hW_sub - hA_sub + PowerSeries.X * A * W * hA_sub -
       PowerSeries.X * W * hW_sub
-  have heval1 : evalY Y (fun _ => 1) = A := by
+
+  -- Substitution at Y = XW is valid because its constant coefficient vanishes.
+  let _ : UniformSpace ℤ := ⊥
+  have hy : HasEval Y :=
+    PowerSeries.WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_zero hY0
+  let E : PowerSeries (PowerSeries ℤ) →+* PowerSeries ℤ :=
+    eval₂Hom (φ := RingHom.id (PowerSeries ℤ)) continuous_id hy
+  have ex : E X = Y := by simp [E, coe_eval₂Hom]
+  have ec (r : PowerSeries ℤ) : E (C r) = r := by simp [E, coe_eval₂Hom]
+  have eg : E geom = A := by
+    have inv := congrArg E geom_inv
+    rw [map_mul, map_sub, map_one, ex] at inv
     calc
-      evalY Y (fun _ => 1)
-        = (A * (1 - Y)) * evalY Y (fun _ => 1) := by rw [hA_one_sub_Y, one_mul]
-      _ = A * ((1 - Y) * evalY Y (fun _ => 1)) := by rw [mul_assoc]
-      _ = A * 1 := by rw [one_sub_Y_mul_evalY_one hY0]
-      _ = A := by rw [mul_one]
-  have hEU_quad : evalY Y U = A + PowerSeries.X * (evalY Y U - 1) * evalY Y U := by
-    calc
-      evalY Y U
-        = evalY Y (fun r => 1 + PowerSeries.X * ∑ c ∈ Finset.range r, U (r - c) * U c) :=
-            evalY_congr U_eq
-      _ = evalY Y (fun _ => 1) +
-            evalY Y (fun r => PowerSeries.X * ∑ c ∈ Finset.range r, U (r - c) * U c) :=
-            evalY_add _ _
-      _ = A + PowerSeries.X * evalY Y (fun r => ∑ c ∈ Finset.range r, U (r - c) * U c) := by
-            rw [heval1, evalY_mul_left hY0]
-      _ = A + PowerSeries.X * ((evalY Y U - U 0) * evalY Y U) := by
-            rw [evalY_conv hY0 U U]
-      _ = A + PowerSeries.X * (evalY Y U - 1) * evalY Y U := by
-            rw [U_zero, mul_assoc]
-  have hEU_eq_W : evalY Y U = W := by
-    ext n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      rw [hEU_quad, hW_quad, map_add, map_add]
-      congr 1
-      cases n with
-      | zero =>
-        rw [mul_assoc PowerSeries.X, mul_assoc PowerSeries.X, coeff_zero_X_mul, coeff_zero_X_mul]
-      | succ k =>
-        rw [mul_assoc PowerSeries.X, mul_assoc PowerSeries.X, coeff_succ_X_mul, coeff_succ_X_mul]
-        refine coeff_mul_congr ?_ ?_
-        · intro m hm
-          rw [map_sub, map_sub, ih m (by omega)]
-        · intro m hm
-          exact ih m (by omega)
-  have hXEU : PowerSeries.X * evalY Y U = Y := by
-    rw [hEU_eq_W]
-  have hYS : Y * evalY Y S = Y * A + Y * (evalY Y S - S 0) := by
-    calc
-      Y * evalY Y S
-        = Y * evalY Y (fun k => 1 + PowerSeries.X *
-            ∑ r ∈ Finset.range (k + 1), S (k + 1 - r) * U r) := by
-            rw [evalY_congr S_eq]
-      _ = Y * (evalY Y (fun _ => 1) +
-            PowerSeries.X * evalY Y (fun k =>
-              ∑ r ∈ Finset.range (k + 1), S (k + 1 - r) * U r)) := by
-            rw [evalY_add, evalY_mul_left hY0]
-      _ = Y * A + PowerSeries.X * (Y * evalY Y (fun k =>
-            ∑ r ∈ Finset.range (k + 1), S (k + 1 - r) * U r)) := by
-            rw [heval1]
-            ring
-      _ = Y * A + PowerSeries.X * ((evalY Y S - S 0) * evalY Y U) := by
-            rw [Y_mul_evalY_conv hY0 S U]
-      _ = Y * A + (PowerSeries.X * evalY Y U) * (evalY Y S - S 0) := by
-            ring
-      _ = Y * A + Y * (evalY Y S - S 0) := by
-            rw [hXEU]
-  have hY_zero : Y * (A - S 0) = 0 := by
-    linear_combination -hYS
-  have hX_zero : PowerSeries.X * (A - S 0) = 0 := by
-    have hY : Y = PowerSeries.X * W := rfl
-    linear_combination (1 - PowerSeries.X * A ^ 2) * hY_zero -
-      PowerSeries.X * (A - S 0) * hW_inv - (1 - PowerSeries.X * A ^ 2) * (A - S 0) * hY
+      E geom = A * ((1 - Y) * E geom) := by rw [← mul_assoc, hA_one_sub_Y, one_mul]
+      _ = A := by rw [inv, mul_one]
+  have eu : E (mk U) = W := by
+    have hu := congrArg E outer_U
+    simp only [map_add, map_mul, map_sub, ec, eg, U_zero] at hu
+    -- The difference of the two quadratic equations has a unit factor.
+    have unit : IsUnit (1 - X * (E (mk U) + W - 1)) :=
+      isUnit_iff_constantCoeff.mpr (by simp)
+    apply unit.mul_left_cancel
+    linear_combination hu - hW_quad
+  have hs := congrArg E outer_S
+  simp only [map_add, map_mul, map_sub, ec, ex, eg, eu] at hs
+  have result : A = S 0 := by
+    apply X_mul_cancel
+    dsimp only [Y] at hs
+    linear_combination -(1 - X * A ^ 2) * hs - X * (A - S 0) * hW_inv
   intro n
-  have hcoeff : coeff n (A - S 0) = 0 := by
-    have h := congrArg (PowerSeries.coeff (n + 1)) hX_zero
-    rw [coeff_succ_X_mul, map_zero] at h
-    exact h
-  rw [map_sub, sub_eq_zero] at hcoeff
-  rw [hcoeff, S, PowerSeries.coeff_mk, countS_zero_eq_count]
+  rw [result, S, coeff_mk, countS_zero_eq_count]
