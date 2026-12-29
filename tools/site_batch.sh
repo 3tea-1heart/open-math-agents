@@ -3913,16 +3913,24 @@ yield_capped() {  # 0 while this landing may still wait for the merger's turn: S
   (( $(date +%s) - yield_t0 < 10#$y ))
 }
 yield_stamp() { (( ${yield_t0:-0} > 0 )) || yield_t0=$(date +%s); }   # (the landing's first wait for the merger's turn)
-lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_until (none set: as before, no limit of its own)
-  local w
+# (29 Dec: landings stood still for 25 to 47 minutes, most likely in one read of main that hung. It had no limit of its own,
+# where the claim's read has one; git's stall limit does not end it, as GitHub's keepalives count as bytes. A read cut here
+# is a failed read of main to the callers: asked for again after a pause, nothing refused, no file given up)
+lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_until; none set: after SITE_MAIN_FETCH_SECONDS (300), as the claim's read
+  local w rc own=0
   main_tips
   merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
   if (( land_until > 0 )); then w=$(lu_cap 120); (( w >= 1 )) || return 1
     (( ${LU_FETCH_MAX:-0} <= 0 || LU_FETCH_MAX >= w )) || w=$LU_FETCH_MAX
     git_told "$BC.main.err" timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
-  else local cut=(); (( ${LU_FETCH_MAX:-0} <= 0 )) || cut=(timeout -k 2 "$LU_FETCH_MAX")   # (SITE_RACE_RETRY_READ_SECONDS: the race retry's read only)
-    git_told "$BC.main.err" "${cut[@]}" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
+  else w=${SITE_MAIN_FETCH_SECONDS:-300}; [[ $w =~ ^[1-9][0-9]{0,3}$ ]] || w=300
+    # (LU_FETCH_MAX, when that is less: SITE_RACE_RETRY_READ_SECONDS, the race retry's read; 60, the look before a report)
+    if (( ${LU_FETCH_MAX:-0} > 0 && LU_FETCH_MAX < w )); then w=$LU_FETCH_MAX; else own=1; fi
+    git_told "$BC.main.err" timeout -k 5 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
     { LAND_REFUSED=0; LAND_WAITED=0; (( ! ${MAIN_REUSE_S:-0} )) || main_seen "$merger_t0"; }   # (main read: the next refusal is a first one, land_pause)
+  rc=$?
+  if (( own && (rc == 124 || rc == 137) )); then log "main not read within ${w}s (SITE_MAIN_FETCH_SECONDS): that read is cut"; fi
+  return "$rc"
 }
 # One opt-in, from main's tree only: exactly the regular 100644 blob "on\n" or "on".
 # No working-tree switch, whitespace trimming, executable file or lazy fetch.
