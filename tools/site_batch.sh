@@ -18,7 +18,8 @@
 #                           of the site's commit when main is still at it, else a short delta (tools/batch_pr.sh --loop,
 #                           every BATCH_MAIN_OBSERVE_SECONDS; see "the site's main observed" below)
 #   site_batch.sh --sweep   credit still owed (not recorded yet, held and now due, or withheld by a review flag); credit
-#                           the ledger refuses for good (unknown problem, bad reduction...) is "refused", never sent again
+#                           the ledger refuses for good (unknown problem, bad reduction...) is "refused", never sent again.
+#                           200 files a call; with .github/site-credit-sweep "on" on main, call after call (sweep_pages)
 # Needs: REPO, WS (the batch job's checkout of main, with history; this script moves its HEAD), BC (work dir), GH_TOKEN
 # (the push), a GitHub OIDC token (GitHub Actions' id-token, or SITE_OIDC), and for the Lean check OMA_FC and ELAN_HOME
 # (as tools/batch_pr.sh). Optional: OMA_SITE (https://lefttosolve.com), SITE_BATCH_MAX (files per claim, 100; 0: none), LANES
@@ -1542,6 +1543,7 @@ fi
 # HOLD_HOURS before that commit (its own or earlier, any path); 1 when not held. Scans cached per commit.
 held_due() {
   local c=$1 p=$2 f="$BC/added.$1" at pre root cand t due=0
+  [[ -z ${SWEEP_KEY:-} || ! -f $BC/$SWEEP_KEY.at.$1 ]] || f="$BC/$SWEEP_KEY.at.$1"   # (sweep_scan: the same lines, of this call's files only)
   if [[ ! -f $f ]]; then
     at=$("${G[@]}" log -1 --format=%ct "$c") || return 2
     { "${G[@]}" diff --no-renames --name-only --diff-filter=A "$c^1" "$c" | awk -v t="$at" '{ print $0 "\t" t }' &&
@@ -1615,13 +1617,134 @@ credit_json() {  # stdin: "<seq> <state> [<due epoch>]" lines -> the credit acti
       + (if $started != "" then {started: ($started | tonumber | todate)} else {} end))'
 }
 
+# --- the sweep in several calls, over one scan of main (.github/site-credit-sweep on main) ------------------------------
+# "on", or "on <expiry, epoch seconds>": the sweep reads the additions of statements and reductions on main once for all its
+# files, not once per landing commit, and asks for 200 more until nothing is due. "off", absent, anything else, expired
+# or not readable here: one call, each landing commit's own scan, as before. What is decided of a file does not change:
+# held_due's 48 hours, the flags, the credit sent and the states recorded are the same code either way.
+# sweep_switch_on <commit of main>: 0 on. Never a fetch: the blob from $WS, else the job's own checkout when it is main's
+# (an edit since the job started reads as off until the next job).
+sweep_switch_on() {
+  local line oid f="$ROOT/.github/site-credit-sweep"
+  line=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$1" -- .github/site-credit-sweep 2>/dev/null) || return 1
+  oid=$(awk '$1 == "100644" && $2 == "blob" { print $3; exit }' <<< "$line")
+  [[ $oid =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || return 1
+  if GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$oid" 2>/dev/null; then
+    line=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "$oid" 2>/dev/null) || return 1
+  elif [[ -f $f && $("${G[@]}" hash-object --no-filters -- "$f" 2>/dev/null) == "$oid" ]]; then
+    line=$(cat -- "$f") || return 1
+  else return 1; fi
+  [[ $line =~ ^on([[:blank:]]+([1-9][0-9]{9}))?$ ]] || return 1
+  [[ -z ${BASH_REMATCH[2]:-} ]] || (( BASH_REMATCH[2] > $(date +%s) ))
+}
+# sweep_scan: for each landing commit of $BC/owed.tsv on SWEEP_MAIN's first-parent line, the file held_due reads
+# ($BC/$SWEEP_KEY.at.<commit>, and .at: its time) with the lines its own scan would give for this call's files: the
+# commit's own additions, then those of the commits before it, newest first, down to the first one dated more than
+# HOLD_HOURS before it (git log --since stops there, whatever comes after). A commit of main is read once in the whole
+# sweep. A landing commit off that line, or its first commit, has no such file: held_due scans for it, as before; so
+# do all of them when this fails. Never a lazy fetch.
+sweep_scan() {
+  local k="$BC/$SWEEP_KEY" seq p c pre root rest
+  rm -f "$k.at."*; : > "$k.need" || return 1
+  while IFS=$'\t' read -r seq p c rest; do
+    [[ $c =~ ^[0-9a-f]{40}$ && $p =~ $SUB_RE ]] || continue
+    printf '%s\t\n' "$c"   # (a statement is never held: its commit needs the file, with no line)
+    [[ $p == proofs/* || $p == reductions/* ]] || continue
+    root=$(root_of "$(basename "$p" .lean)"); pre=$(prerequisite_of "$p") || pre=""
+    printf '%s\tstatements/%s.lean\n' "$c" "$root"; [[ -z $pre ]] || printf '%s\t%s\n' "$c" "$pre"
+  done < "$BC/owed.tsv" | sort -u > "$k.need" || return 1
+  if [[ ! -s $k.chain ]]; then   # main's first-parent line, newest first: commit, date, first parent
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" log --first-parent --format='%H %ct %P' "$SWEEP_MAIN" -- 2>/dev/null |
+      awk '{ print $1, $2, $3 }' > "$k.chain.tmp" && mv -f "$k.chain.tmp" "$k.chain" || return 1
+    : > "$k.read"; : > "$k.adds"
+  fi
+  # the places on that line each landing commit reads (from its own, i, to the last one, j), and those not read yet
+  awk -v h="$(( HOLD_HOURS * 3600 ))" -v win="$k.win" -v need="$k.need" -v chain="$k.chain" '
+    FILENAME == need { split($0, a, "\t"); want[a[1]] = 1; next }
+    FILENAME == chain { t[++n] = $2; if (($1 in want) && NF > 2) at[$1] = n; next }
+    { read[$1] = 1 }
+    END {
+      printf "" > win
+      for (c in at) {
+        i = at[c]; mark[i] = 1
+        for (j = i + 1; j <= n && t[j] >= t[i] - h; j++) mark[j] = 1
+        print c, i, j - 1, t[i] > win
+      }
+      for (i in mark) if (!(i in read)) print i
+    }' "$k.need" "$k.chain" "$k.read" | sort -n > "$k.todo" || return 1
+  if [[ -s $k.todo ]]; then
+    awk -v todo="$k.todo" 'FILENAME == todo { w[$1] = 1; next } FNR in w { print $1, $3 }' "$k.todo" "$k.chain" > "$k.ask" &&
+      GIT_NO_LAZY_FETCH=1 "${G[@]}" diff-tree --stdin --root -r --no-renames --diff-filter=A --name-only \
+        -- statements reductions < "$k.ask" 2>/dev/null > "$k.out" || return 1
+    awk -v chain="$k.chain" 'FILENAME == chain { at[$1] = FNR; next } !/\// && ($1 in at) { i = at[$1]; next } { print i "\t" $0 }' \
+      "$k.chain" "$k.out" >> "$k.adds" && cat "$k.todo" >> "$k.read" || return 1
+  fi
+  awk -F'\t' -v need="$k.need" -v adds="$k.adds" -v chain="$k.chain" -v k="$k.at." '
+    FILENAME == need { if ($2 != "") { cand[$2] = 1; of[$1] = of[$1] $2 "\t" }; next }
+    FILENAME == adds { if ($2 in cand) on[$2] = on[$2] " " $1; next }
+    FILENAME == chain { split($0, a, " "); t[FNR] = a[2]; next }
+    { split($0, w, " "); c = w[1]; out = ""
+      m = split(of[c], f, "\t")
+      for (x = 1; x < m; x++) {
+        best = 0; q = split(on[f[x]], pos, " ")
+        for (y = 1; y <= q; y++) if (pos[y] + 0 >= w[2] + 0 && pos[y] + 0 <= w[3] + 0 && (!best || pos[y] + 0 < best)) best = pos[y] + 0
+        if (best) out = out f[x] "\t" t[best] "\n"
+      }
+      print w[4] > (k c ".at"); close(k c ".at"); printf "%s", out > (k c); close(k c)
+    }' "$k.need" "$k.adds" "$k.chain" "$k.win" || { rm -f "$k.at."*; return 1; }
+}
+# sweep_call_ready: this call's $BC/owed.tsv less what the sweep has already taken (a file is sent, and its state
+# recorded, once a sweep at most), its scan ready. After the first call, a landing commit not in this clone (landed
+# since the sweep read main) is left due for the next sweep, not put back two hours. 1: nothing left
+sweep_call_ready() {
+  local k="$BC/$SWEEP_KEY" n
+  [[ ${OMA_CREDIT_BATCH:-0} != 1 ]] || : > "$BC/credit-batch.jsonl" || return 1   # (emptied once a run above: the last call's credits would go again)
+  n=$(grep -c . "$BC/owed.tsv")
+  if (( SWEEP_CALL > 1 )); then
+    cut -f3 "$BC/owed.tsv" | grep -xE '[0-9a-f]{40}' | sort -u | GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file --batch-check='%(objecttype)' 2>/dev/null |
+      awk '$2 == "missing" { print $1 }' > "$k.away"
+  else : > "$k.away"; fi
+  awk -F'\t' -v seen="$k.seen" -v away="$k.away" 'FILENAME == seen { s[$1] = 1; next } FILENAME == away { a[$1] = 1; next }
+    !($1 in s) && !($3 in a) { s[$1] = 1; print }' "$k.seen" "$k.away" "$BC/owed.tsv" > "$k.owed" || return 1
+  cut -f1 "$k.owed" >> "$k.seen" && mv -f "$k.owed" "$BC/owed.tsv" || return 1
+  printf '%s %s\n' "$n" "$(grep -c . "$BC/owed.tsv")" > "$k.rows"
+  [[ -s $BC/owed.tsv ]] || return 1
+  sweep_scan || { rm -f "$k.at."*; log "credit sweep: main's additions could not be read once for all: read for each landing commit"; }
+}
+# sweep_pages: sweep_call until nothing is due, or no time is left (SITE_SWEEP_MAX_SECONDS, 900, and SITE_DEADLINE: a call
+# is begun only if the last one's length still fits), the switch is off, or a call's credits were all unanswered (the
+# site is down: the next ones would only be put back two hours). Each call records its files before the next one is
+# asked for; nothing is claimed, so a sweep cut anywhere leaves its files due
+sweep_pages() {
+  local k max until t took rc n new why
+  SWEEP_KEY="sweep.$$"; SWEEP_CALL=0; k="$BC/$SWEEP_KEY"
+  rm -f "$BC"/sweep.[0-9]*; : > "$k.seen" || die "the sweep's files could not be written ($BC)"
+  max=${SITE_SWEEP_MAX_SECONDS:-900}; [[ $max =~ ^[0-9]{1,5}$ ]] || max=900
+  until=$(( $(date +%s) + 10#$max ))
+  [[ ! ${SITE_DEADLINE:-0} =~ ^[1-9][0-9]{8,11}$ ]] || (( SITE_DEADLINE >= until )) || until=$SITE_DEADLINE
+  while :; do
+    SWEEP_CALL=$(( SWEEP_CALL + 1 )); t=$(date +%s); rm -f "$k.rows"
+    ( sweep_call ); rc=$?
+    (( rc == 0 )) || { why="call $SWEEP_CALL failed"; break; }
+    n=0; new=0; [[ ! -s $k.rows ]] || read -r n new < "$k.rows"
+    (( n >= 200 && new > 0 )) || { why="nothing new is due"; break; }
+    awk '{ s[$2]++ } END { exit !(s["owed"] && !s["ok"] && !s["refused"]) }' "$BC/credits" && { why="no credit of the last call was answered"; break; }
+    took=$(( $(date +%s) - t ))
+    (( $(date +%s) + took < until )) || { why="no time for another call"; break; }
+    sweep_switch_on "${BATCH_MAIN_REF:-refs/batch/main}" || { why="the switch is off"; break; }
+  done
+  log "credit sweep: $SWEEP_CALL calls, $(grep -c . "$k.seen") files: $why"
+  rm -f "$BC"/sweep.[0-9]*
+  exit "$rc"
+}
+
 # The outbox of the publisher's lane (tools/batch_lib.sh outbox_replay): landings an earlier run here could not report
 # reported now, before the sweep and before a claim. Nothing to do (no file) unless the lanes were ever used here.
 [[ $SPLIT == work || ${1:-} == --release || ${1:-} == --main-sync ]] || outbox_replay 1 || true
 # (the re-check mismatches an earlier run here, or an earlier job's artifact, could not report: reported now, before
 # anything else; r2 review P1-d, r3 review P1-d)
 [[ $SPLIT == work || ${1:-} == --release || ${1:-} == --main-sync ]] || { recheck_outbox_pull || true; recheck_outbox_send || true; }
-if [[ ${1:-} == --sweep ]]; then
+sweep_call() {   # one call of 200, and its end: this exits
   CREDIT_STARTED=$(date -u +%s)
   ans=$(queue_api '{"action": "owed", "limit": 200}') || die "cannot read the credit still owed"
   : > "$BC/credits"; rm -f "$BC/settle"
@@ -1629,6 +1752,7 @@ if [[ ${1:-} == --sweep ]]; then
   # "env" (or absent from an older Worker) has landedSha = env_commit (check on_tree for replacements).
   # No publisher-store settlement is involved for an accepted row.)
   jq -r '.files[] | [.seq, .path, .landedSha, (.state // "landed"), (.acceptBasis // "env")] | @tsv' <<< "$ans" > "$BC/owed.tsv" || die "cannot read the credit still owed"
+  [[ -z ${SWEEP_KEY:-} ]] || sweep_call_ready || { log "no credit owed"; exit 0; }
   # (which of these landings are the publisher's (round 7): a landing commit without the publisher's Published-by line
   # is a lane's own, decided locally with no store call (main's behaviour, whatever the secret or the store's health);
   # for the line-carrying ones the decision store's own record is asked ONCE for the sweep (publisher_landings_load). A
@@ -1706,6 +1830,11 @@ if [[ ${1:-} == --sweep ]]; then
   fi
   log "credit sweep: $(awk '{ print $2 }' "$BC/credits" | sort | uniq -c | tr '\n' ' ')"
   exit 0
+}
+if [[ ${1:-} == --sweep ]]; then
+  SWEEP_KEY=""
+  if SWEEP_MAIN=$("${G[@]}" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) && sweep_switch_on "$SWEEP_MAIN"; then sweep_pages; fi
+  sweep_call
 fi
 [[ $SPLIT != work ]] || credit_one() { split_forbidden "a credit was about to be sent"; }
 
