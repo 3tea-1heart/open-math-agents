@@ -174,25 +174,18 @@ private theorem value (n : ℕ) : (a n : ℚ) = P n := by
 private theorem recurrence (n : ℕ) (hn : 11 ≤ n) :
     (a n : ℚ) = 10 * a (n - 1) - 45 * a (n - 2) + 120 * a (n - 3) - 210 * a (n - 4) + 252 * a (n - 5) - 210 * a (n - 6) + 120 * a (n - 7) - 45 * a (n - 8) + 10 * a (n - 9) - a (n - 10) := by
   obtain ⟨m,rfl⟩ : ∃ m, n=m+11 := ⟨n-11,by omega⟩
-  simp only [show m+11-1 = m+10 by omega,show m+11-2 = m+9 by omega,show m+11-3 = m+8 by omega,show m+11-4 = m+7 by omega,show m+11-5 = m+6 by omega,show m+11-6 = m+5 by omega,show m+11-7 = m+4 by omega,show m+11-8 = m+3 by omega,show m+11-9 = m+2 by omega,show m+11-10 = m+1 by omega,value,P]
-  push_cast
+  simp [value, P]
   ring
 
 private theorem generating :
     PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 10 : PowerSeries ℚ) = X * (41 + 146 * X + 460 * X ^ 2 - 19 * X ^ 3 + 283 * X ^ 4 - 209 * X ^ 5 + 120 * X ^ 6 - 45 * X ^ 7 + 10 * X ^ 8 - X ^ 9) := by
-  let S := mk (fun n => if n < 1 then 0 else (a n : ℚ))
-  change S * _ = _
-  have lhs : S*(1-X)^10 = S - (10:ℕ) • (S*X^1) + (45:ℕ) • (S*X^2) - (120:ℕ) • (S*X^3) + (210:ℕ) • (S*X^4) - (252:ℕ) • (S*X^5) + (210:ℕ) • (S*X^6) - (120:ℕ) • (S*X^7) + (45:ℕ) • (S*X^8) - (10:ℕ) • (S*X^9) + (S*X^10) := by simp only [nsmul_eq_mul]; ring
-  have rhs : (X * (41 + 146 * X + 460 * X ^ 2 - 19 * X ^ 3 + 283 * X ^ 4 - 209 * X ^ 5 + 120 * X ^ 6 - 45 * X ^ 7 + 10 * X ^ 8 - X ^ 9) : PowerSeries ℚ) = (41:ℕ) • X^1 + (146:ℕ) • X^2 + (460:ℕ) • X^3 - (19:ℕ) • X^4 + (283:ℕ) • X^5 - (209:ℕ) • X^6 + (120:ℕ) • X^7 - (45:ℕ) • X^8 + (10:ℕ) • X^9 - X^10 := by simp only [nsmul_eq_mul]; ring
-  rw [lhs,rhs]
-  ext n
-  simp only [map_add,map_sub,map_nsmul,coeff_mul_X_pow',coeff_X_pow,S,coeff_mk]
-  by_cases h : 11 ≤ n
-  · have recn := recurrence n h
-    simp (disch := omega) only [if_pos, if_neg, nsmul_eq_mul]
-    norm_num
-    linarith
-  · interval_cases n <;> norm_num [value,P]
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|_|_|k) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X]
+  all_goals try solve | norm_num [value, P]
+  have r := recurrence (k + 11) (by omega)
+  simp at r
+  linarith
 
 theorem result : type_of% @OMA.S_oeis_a241622.main := ⟨generating,recurrence⟩
 

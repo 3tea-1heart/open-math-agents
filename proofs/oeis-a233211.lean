@@ -620,44 +620,13 @@ lemma a_3 : a 3 = 452 := by
 /-- Barker's g.f.: x(2 - 47x + 165x^2) / ((1 - x)(1 - 9x)(1 - 25x)). -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
       ((1 - X) * (1 - 9 * X) * (1 - 25 * X)) = X * (2 - 47 * X + 165 * X ^ 2) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * ((1 - X) * (1 - 9 * X) * (1 - 25 * X)) = A - A * X ^ 1 * C 35 + A * X ^ 2 * C 259 - A * X ^ 3 * C 225 := by
-    rw [show (C (35 : ℚ) : ℚ⟦X⟧) = 35 from map_ofNat C 35,
-      show (C (225 : ℚ) : ℚ⟦X⟧) = 225 from map_ofNat C 225,
-      show (C (259 : ℚ) : ℚ⟦X⟧) = 259 from map_ofNat C 259]
-    ring
-  have e2 : (X * (2 - 47 * X + 165 * X ^ 2) : ℚ⟦X⟧) = X ^ 1 * C 2 - X ^ 2 * C 47 + X ^ 3 * C 165 := by
-    rw [show (C (2 : ℚ) : ℚ⟦X⟧) = 2 from map_ofNat C 2,
-      show (C (47 : ℚ) : ℚ⟦X⟧) = 47 from map_ofNat C 47,
-      show (C (165 : ℚ) : ℚ⟦X⟧) = 165 from map_ofNat C 165]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | n
-  · simp
-  · simp [a_1] <;> norm_num
-  · simp [a_1, a_2] <;> norm_num
-  · simp [a_1, a_2, a_3] <;> norm_num
-  · have h := a_rec n
-    
-    have hq : (a (n + 4) : ℚ) + 259 * (a (n + 2) : ℚ) = 35 * (a (n + 3) : ℚ) + 225 * (a (n + 1) : ℚ) := by exact_mod_cast h
-    simp only [show ¬ (n + 4 = 0) by omega,
-      if_false,
-      if_true,
-      show 1 ≤ n + 4 by omega,
-      show n + 4 - 1 = n + 3 by omega,
-      show ¬ (n + 3 = 0) by omega,
-      show 2 ≤ n + 4 by omega,
-      show n + 4 - 2 = n + 2 by omega,
-      show ¬ (n + 2 = 0) by omega,
-      show 3 ≤ n + 4 by omega,
-      show n + 4 - 3 = n + 1 by omega,
-      show ¬ (n + 1 = 0) by omega,
-      show ¬ (n + 4 = 1) by omega,
-      show ¬ (n + 4 = 2) by omega,
-      show ¬ (n + 4 = 3) by omega]
-    linear_combination hq
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X,
+      Nat.add_assoc, a_1, a_2, a_3] <;> norm_num
+  have h := a_rec m
+  qify at h
+  linarith
 
 /-- The closed form from the recurrence and the first values. -/
 theorem cf (b : ℕ → ℕ) (h1 : b 1 = 2) (h2 : b 2 = 23) (h3 : b 3 = 452)
@@ -678,10 +647,9 @@ theorem cf (b : ℕ → ℕ) (h1 : b 1 = 2) (h2 : b 2 = 23) (h3 : b 3 = 452)
     | succ k ih =>
       obtain ⟨i1, i2, i3⟩ := ih
       refine ⟨i2, i3, ?_⟩
-      have hq : ((b (k + 4) + 259 * b (k + 2) : ℕ) : ℚ) = ((35 * b (k + 3) + 225 * b (k + 1) : ℕ) : ℚ) := by
-        exact_mod_cast hr k
-      push_cast at hq
-      have hg : G (k + 4) + 259 * G (k + 2) = 225 * G (k + 1) + 35 * G (k + 3) := Grec (k + 1)
+      have hq := hr k
+      qify at hq
+      have hg := Grec (k + 1)
       linear_combination hq + 225 * i1 + 35 * i3 - 259 * i2 - hg
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
