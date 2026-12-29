@@ -32,11 +32,8 @@ private theorem line_coords {n : ℕ} {A B : ℝ × ℝ} (h : IsGridLine n A B)
     by_contra! h
     exact hab (Prod.ext h.1 h.2)
   have dif : (j : ℤ) - t ≠ 0 ∨ (k : ℤ) - i ≠ 0 := by
-    by_contra! h
-    apply hp
-    have h₁ : j = t := by exact_mod_cast sub_eq_zero.mp h.1
-    have h₂ : k = i := by exact_mod_cast sub_eq_zero.mp h.2
-    simp [h₁,h₂]
+    simp only [ne_eq, Prod.mk.injEq, Nat.cast_inj] at hp
+    omega
   simp only [cross, Prod.fst_sub, Prod.snd_sub] at hpA hqA
   let l : Line := ⟨(j : ℤ) - t, (k : ℤ) - i, (j : ℤ) * k - (i : ℤ) * t⟩
   have h₁ : l.eval A = 0 := by
@@ -85,12 +82,7 @@ private theorem line_coords {n : ℕ} {A B : ℝ × ℝ} (h : IsGridLine n A B)
         by_contra! h
         change l.a ≠ 0 ∨ l.b ≠ 0 at dif
         simp [ha,hb,h.1,h.2] at dif
-      · change |a| ≤ _
-        omega
-      · change |b| ≤ _
-        omega
-      · change _ → |a| + |b| < _ ∧ (a = 0 → |b| < (n : ℤ) - 1) ∧ (b = 0 → |a| < (n : ℤ) - 1)
-        omega
+      all_goals dsimp only [r]; omega
     · exact ⟨l,h₁,h₂,dif,ba,bb,fun h => (hn h).elim⟩
   · refine ⟨l,h₁,h₂,dif,ba,bb,fun hn => ?_⟩
     have ha₀ : l.a = 0 → |l.a| = 0 := fun h => by simp [h]
@@ -184,8 +176,8 @@ private theorem rectangle (x y z a b c m : ℤ)
   have hm : 0 ≤ m := (abs_nonneg x).trans hx
   have hs : |z-y| + |x-z| + |y-x| ≤ 4*m := by
     rw [abs_le] at hx hy hz
-    by_cases u : 0 ≤ z-y <;> by_cases v : 0 ≤ x-z <;> by_cases w : 0 ≤ y-x <;>
-      simp_all only [not_le, abs_of_nonneg, abs_of_neg] <;> omega
+    simp only [abs_eq_max_neg]
+    omega
   have he : x*b-a*y + (y*c-b*z) + (z*a-c*x) = a*(z-y) + b*(x-z) + c*(y-x) := by ring
   rw [he]
   calc
@@ -194,10 +186,7 @@ private theorem rectangle (x y z a b c m : ℤ)
         (add_le_add_left (abs_add_le (a*(z-y)) (b*(x-z))) _)
     _ ≤ m * (|z-y| + |x-z| + |y-x|) := by
       simp only [abs_mul, mul_add]
-      exact add_le_add (add_le_add
-        (mul_le_mul_of_nonneg_right ha (abs_nonneg _))
-        (mul_le_mul_of_nonneg_right hb (abs_nonneg _)))
-        (mul_le_mul_of_nonneg_right hc (abs_nonneg _))
+      gcongr
     _ ≤ 4*m^2 := by
       calc
         _ ≤ m * (4*m) := mul_le_mul_of_nonneg_left hs hm
@@ -214,23 +203,10 @@ private theorem sum_bound (l r s : Line) (m : ℤ)
     hla (by simpa using hra) hsa hlb (by simpa using hrb) hsb
   have h₃ := rectangle l.a r.a (-s.a) l.b r.b (-s.b) m
     hla hra (by simpa using hsa) hlb hrb (by simpa using hsb)
-  change |det l r + det r s + det s l| ≤ _ at h₀
-  have h₁' : |-det l r + det r s - det s l| ≤ 4*m^2 := by
-    convert h₁ using 2
-    unfold det
-    ring
-  have h₂' : |-det l r - det r s + det s l| ≤ 4*m^2 := by
-    convert h₂ using 2
-    unfold det
-    ring
-  have h₃' : |det l r - det r s - det s l| ≤ 4*m^2 := by
-    convert h₃ using 2
-    unfold det
-    ring
-  clear h₁ h₂ h₃
-  rw [abs_le] at h₀ h₁' h₂' h₃'
-  by_cases u : 0 ≤ det l r <;> by_cases v : 0 ≤ det r s <;> by_cases w : 0 ≤ det s l <;>
-    simp_all only [not_le, abs_of_nonneg, abs_of_neg] <;> omega
+  rw [abs_le] at h₀ h₁ h₂ h₃
+  simp only [det, abs_eq_max_neg]
+  simp only [neg_mul, mul_neg, sub_neg_eq_add] at h₁ h₂ h₃
+  omega
 
 -- The pair determinants sum in absolute value to at most 4m².
 -- The three-variable arithmetic-geometric mean bound then controls P.
@@ -433,103 +409,45 @@ set_option maxRecDepth 2048 in
 private theorem strongWitness (m : ℕ) (hm : 1 ≤ m) :
     ∃ k : ℤ, 0 < k ∧ (∃ A B C : ℝ × ℝ, IsGridTriangle (m+1) A B C ∧
       area A B C = 1 / (k : ℝ)) ∧ strong m k := by
+  have sup (i j k t : ℕ)
+      (hi : i < m + 1 := by decide) (hj : j < m + 1 := by decide)
+      (hk : k < m + 1 := by decide) (ht : t < m + 1 := by decide)
+      (hne : i ≠ k ∨ j ≠ t := by decide) :
+      Supported (m + 1) (through i j k t) :=
+    support_through (n := m + 1) hi hj hk ht hne
+  have pack {l r s : Line} (hl : Supported (m+1) l) (hr : Supported (m+1) r)
+      (hs : Supported (m+1) s) (hd : discr l r s = 1 ∨ discr l r s = -1 := by decide)
+      (hp : 0 < denom l r s := by decide)
+      (ht : strong m (denom l r s) := by unfold strong; decide) :
+      ∃ k : ℤ, 0 < k ∧ (∃ A B C : ℝ × ℝ, IsGridTriangle (m+1) A B C ∧
+        area A B C = 1 / (k : ℝ)) ∧ strong m k :=
+    ⟨_, hp, witness hl hr hs hd hp, ht⟩
   by_cases hsmall : m ≤ 9
   · interval_cases m
-    · refine ⟨4, by decide, ?_, by unfold strong; decide⟩
-      exact witness
-        (support_through (i := 0) (j := 1) (k := 1) (t := 0)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 0) (j := 0) (k := 1) (t := 1)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 1) (j := 0) (k := 1) (t := 1)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (by decide) (by decide)
-    · refine ⟨30, by decide, ?_, by unfold strong; decide⟩
-      exact witness
-        (support_through (i := 0) (j := 1) (k := 2) (t := 0)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 1) (j := 0) (k := 2) (t := 1)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 1) (j := 0) (k := 2) (t := 2)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (by decide) (by decide)
-    · refine ⟨770, by decide, ?_, by unfold strong; decide⟩
-      exact witness
-        (support_through (i := 0) (j := 2) (k := 1) (t := 0)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 0) (j := 1) (k := 3) (t := 0)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 0) (j := 0) (k := 2) (t := 3)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (by decide) (by decide)
-    · refine ⟨5148, by decide, ?_, by unfold strong; decide⟩
-      exact witness
-        (support_through (i := 0) (j := 3) (k := 3) (t := 1)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 0) (j := 1) (k := 4) (t := 2)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 1) (j := 0) (k := 4) (t := 4)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (by decide) (by decide)
-    · refine ⟨30566, by decide, ?_, by unfold strong; decide⟩
-      exact witness
-        (support_through (i := 1) (j := 4) (k := 4) (t := 0)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 0) (j := 3) (k := 5) (t := 2)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 0) (j := 0) (k := 4) (t := 5)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (by decide) (by decide)
-    · refine ⟨89900, by decide, ?_, by unfold strong; decide⟩
-      exact witness
-        (support_through (i := 0) (j := 5) (k := 5) (t := 1)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 0) (j := 2) (k := 6) (t := 3)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 1) (j := 0) (k := 6) (t := 6)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (by decide) (by decide)
-    · refine ⟨219960, by decide, ?_, by unfold strong; decide⟩
-      exact witness
-        (support_through (i := 0) (j := 5) (k := 6) (t := 0)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 0) (j := 1) (k := 7) (t := 3)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 3) (j := 0) (k := 5) (t := 7)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (by decide) (by decide)
-    · refine ⟨614460, by decide, ?_, by unfold strong; decide⟩
-      exact witness
-        (support_through (i := 0) (j := 7) (k := 7) (t := 1)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 0) (j := 3) (k := 8) (t := 4)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 1) (j := 0) (k := 8) (t := 8)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (by decide) (by decide)
-    · refine ⟨1146596, by decide, ?_, by unfold strong; decide⟩
-      exact witness
-        (support_through (i := 0) (j := 8) (k := 8) (t := 1)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 0) (j := 1) (k := 9) (t := 6)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (support_through (i := 2) (j := 0) (k := 9) (t := 9)
-          (by decide) (by decide) (by decide) (by decide) (by decide))
-        (by decide) (by decide)
+    · exact pack (sup 0 1 1 0) (sup 0 0 1 1) (sup 1 0 1 1)
+    · exact pack (sup 0 1 2 0) (sup 1 0 2 1) (sup 1 0 2 2)
+    · exact pack (sup 0 2 1 0) (sup 0 1 3 0) (sup 0 0 2 3)
+    · exact pack (sup 0 3 3 1) (sup 0 1 4 2) (sup 1 0 4 4)
+    · exact pack (sup 1 4 4 0) (sup 0 3 5 2) (sup 0 0 4 5)
+    · exact pack (sup 0 5 5 1) (sup 0 2 6 3) (sup 1 0 6 6)
+    · exact pack (sup 0 5 6 0) (sup 0 1 7 3) (sup 3 0 5 7)
+    · exact pack (sup 0 7 7 1) (sup 0 3 8 4) (sup 1 0 8 8)
+    · exact pack (sup 0 8 8 1) (sup 0 1 9 6) (sup 2 0 9 9)
   · -- Use the largest even side-length q ≤ m. These three grid lines
     -- have D = 1 and give the required bound throughout q ≤ m ≤ q+1.
     let u := (m-10)/2
     let q := 2*u+10
     have hq : q ≤ m ∧ m ≤ q+1 := by dsimp [q,u]; omega
+    dsimp [q] at hq
     let l := through 0 (2*u+9) (2*u+9) 1
     let r := through 0 (u+4) (2*u+10) (u+5)
     let s := through 1 0 (2*u+10) (2*u+10)
     have hl : Supported (m+1) l := by
-      apply support_through <;> dsimp [q] at hq <;> omega
+      apply support_through <;> omega
     have hr : Supported (m+1) r := by
-      apply support_through <;> dsimp [q] at hq <;> omega
+      apply support_through <;> omega
     have hs : Supported (m+1) s := by
-      apply support_through <;> dsimp [q] at hq <;> omega
+      apply support_through <;> omega
     have hd : discr l r s = 1 := by
       dsimp [discr,det,l,r,s,through]
       ring
@@ -553,22 +471,15 @@ private theorem strongWitness (m : ℕ) (hm : 1 ≤ m) :
     have hpos : 0 < denom l r s := by rw [hp]; positivity
     refine ⟨denom l r s,hpos,witness hl hr hs (Or.inl hd) hpos,?_⟩
     simp only [strong, if_neg (show m ≠ 2 by omega), if_neg (show m ≠ 3 by omega)]
-    have hle : (m : ℤ) ≤ 2*x+11 := by dsimp [q] at hq; dsimp [x]; omega
+    have hle : (m : ℤ) ≤ 2*x+11 := by dsimp [x]; omega
     calc
       _ ≤ 128*(2*x+11)^6 :=
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hle 6) (by decide)
       _ ≤ _ := by
         apply sub_nonneg.mp
         rw [hp]
-        have he : 108*(4*(2*x+9)^2*(4*x^2+38*x+89)*(4*x^2+38*x+91)) -
-            128*(2*x+11)^6 =
-            19456*x^6 + 503808*x^5 + 5309952*x^4 + 28852736*x^3 +
-              83650560*x^2 + 117926592*x + 56640400 := by ring
-        rw [he]
-        exact add_nonneg (add_nonneg (add_nonneg (add_nonneg (add_nonneg (add_nonneg
-          (mul_nonneg (by decide) (pow_nonneg hx 6)) (mul_nonneg (by decide) (pow_nonneg hx 5)))
-          (mul_nonneg (by decide) (pow_nonneg hx 4))) (mul_nonneg (by decide) (pow_nonneg hx 3)))
-          (mul_nonneg (by decide) (pow_nonneg hx 2))) (mul_nonneg (by decide) hx)) (by decide)
+        ring_nf
+        positivity
 
 private theorem allAreas (m : ℕ) {A B C : ℝ × ℝ} (h : IsGridTriangle (m+1) A B C) :
     ∃ p d : ℤ, 0 < p ∧ d ≠ 0 ∧ area A B C = (d : ℝ)^2 / (p : ℝ) ∧
