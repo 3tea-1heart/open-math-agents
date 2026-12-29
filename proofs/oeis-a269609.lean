@@ -1,15 +1,14 @@
 import OMAStatements.S_oeis_a269609
-import Mathlib
 
 open PowerSeries Finset
 open OMA.S_oeis_a269609
 
-abbrev R (x y : ℕ) := y + 2 ≤ x ∨ x + 2 ≤ y
+private abbrev R (x y : ℕ) := y + 2 ≤ x ∨ x + 2 ≤ y
 
 theorem V (k : ℕ) (I) (e : I = range (k + 2)) : (∑ x ∈ I, ∑ y ∈ I, if R x y then 1 else 0 : ℚ) = k ^ 2 + k ∧ (∑ x ∈ I, ∑ y ∈ I, (if R x y then 1 else 0) * ∑ z ∈ I, if R y z then 1 else 0 : ℚ) = k ^ 3 + k := by
   have h x : (∑ y ∈ I, if R x y then 1 else 0 : ℚ) = k + 2 - (if x ≤ k then 1 else 0) - (if x ≤ k + 1 then 1 else 0) - if 0 < x ∧ x ≤ k + 2 then 1 else 0 := by
     rw [sum_congr rfl fun y _ => (show _ = 1 - (if y = x + 1 then 1 else 0 : ℚ) - (if y = x then 1 else 0) - if y = x - 1 then if 0 < x then 1 else 0 else 0 by grind)]
-    simp [e, sum_add_distrib, sum_sub_distrib, -sum_boole]
+    simp [e, sum_sub_distrib, -sum_boole]
     grind
   constructor
   on_goal 2 =>
@@ -22,11 +21,11 @@ theorem V (k : ℕ) (I) (e : I = range (k + 2)) : (∑ x ∈ I, ∑ y ∈ I, if 
   · rw [sum_eq_card_nsmul (b := (k - 1 : ℚ))] <;> simp <;> grind
   rw [sum_eq_card_nsmul (b := (k - 1 : ℚ) ^ 2)] <;> simp <;> grind
 
-theorem D (k) : (a (k + 1) : ℚ) = k ^ 6 + 12 * k ^ 5 + 56 * k ^ 4 + 116 * k ^ 3 + 118 * k ^ 2 + 61 * k + 12 := by
+private theorem D (k) : (a (k + 1) : ℚ) = k ^ 6 + 12 * k ^ 5 + 56 * k ^ 4 + 116 * k ^ 3 + 118 * k ^ 2 + 61 * k + 12 := by
   let F m (v : Fin (k + 2)) l : ℚ := ∑ x : Fin m → Fin (k + 2), if (l ++ reps (Fin.cons v x : Fin (m + 1) → _)).IsChain fun p c : Fin (k + 2) => R p c then 1 else 0
   have P m v l : F (m + 1) v l = ∑ y, F m y l - F m v l + F m v (l ++ [v]) := by
     have J (x : Fin (m + 1) → _) : reps (Fin.cons v x : Fin (m + 2) → _) = if v = x 0 then v :: reps x else reps x := by
-      simp [reps, List.finRange_succ, List.filterMap_map, List.filterMap_cons, Function.comp_def, ← Fin.succ_castSucc]
+      simp [reps, List.finRange_succ, List.filterMap_map, List.filterMap_cons]
       split_ifs <;> simp_all
     change ∑ _, _ = _
     rw [← (Fin.consEquiv _).sum_comp, Fintype.sum_prod_type, ← add_sum_erase _ _ (mem_univ v), ← add_sum_erase _ (F m · l) (mem_univ v), add_comm, add_sub_cancel_left]
@@ -50,24 +49,21 @@ theorem D (k) : (a (k + 1) : ℚ) = k ^ 6 + 12 * k ^ 5 + 56 * k ^ 4 + 116 * k ^ 
     rw [← (Fin.consEquiv _).sum_comp, Fintype.sum_prod_type]
     rfl
   clear_value F
-  simp [this, show ∀ x, ¬R x x by simp [R], ↓T, fun m r v => P m v [r], L, Z, V, mul_assoc, mul_comm _ (k : ℚ), mul_left_comm _ (k : ℚ), add_mul, mul_add, mul_sub, mul_two, sum_add_distrib, ← mul_sum, ← sum_mul, -sum_boole, -mul_ite, -ite_mul]
+  simp [this, ↓T, fun m r v => P m v [r], L, Z, V, mul_comm _ (k : ℚ), mul_left_comm _ (k : ℚ), add_mul, mul_add, mul_sub, mul_two, sum_add_distrib, ← mul_sum, -sum_boole, -mul_ite, -ite_mul]
   ring
 
-theorem G : type_of% main.1 := by
-  have D := D
-  generalize a = f at *
-  rw [sub_eq_neg_add, add_pow]
-  simp [sum_range_succ, Nat.choose, neg_pow X, pow_succ (-1 : ℚ⟦X⟧), mul_add, mul_sub, ← mul_assoc, ← map_ofNat C]
-  ext n
-  obtain h | ⟨n, rfl⟩ := (lt_or_ge n 8).imp_right Nat.exists_eq_add_of_le'
-  on_goal 1 => interval_cases n
-  all_goals
-    simp [coeff_X, coeff_mul_X_pow', D]
-    try ring
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a269609.main := by
-  refine ⟨G, fun n h => ?_⟩
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' h
+  refine ⟨?_,fun n h => ?_⟩
+  · have D := D
+    generalize a = f at *
+    ring_nf
+    ext n
+    obtain h | ⟨n,rfl⟩ := (lt_or_ge n 8).imp_right Nat.exists_eq_add_of_le'
+    on_goal 1 => interval_cases n
+    all_goals
+      simp [← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',D]
+      try ring
+  obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le' h
   qify
   simp [D]
   ring
