@@ -1,296 +1,244 @@
 import OMAReductions.R_oeis_a000330_c2_R1
 
+-- Step oeis-a000330-c2.R1.H1
+-- Credit: @BAIPIAOKER
+
 /-!
-# Two generalized square pyramids suffice modulo every positive integer
+Write F(x) = 6 P(x), so 4 F(x) = (2x+1)³ - (2x+1). Over a prime
+field of characteristic greater than three the collisions of X³-X lie
+on a line and a conic. A parametrization through (1,0) bounds the
+second moment of the fiber sizes by 2p+2. Hence the image occupies
+more than half the field and two copies sum to the whole field.
+A critical point can always be replaced by a regular preimage.
 
-Source: https://oeis.org/A000330
-Credit: @retiredrats
-
-For primes p > 3 work with f(x) = x³-x. Off the diagonal, its collisions
-are on x²+xy+y²=1. Projecting through (1,0) bounds the total number of
-collisions by 2p+2. Cauchy-Schwarz and oddness give a strict majority image.
-Any critical preimage can be replaced by a regular one. Use the integral
-polynomial P(6x) to lift and glue without denominators, including at 2 and 3.
+We work with the numerator throughout, including at 2 and 3. The
+target 6z vanishes there and the derivative at zero is a unit.
 -/
 
-namespace LocalPyramids330
+open Finset OMA.S_oeis_a000330_c2
 
-open Finset
-variable {p : ℕ} [Fact p.Prime]
+private def num {R : Type*} [CommRing R] (x : R) := x * (x+1) * (2*x+1)
+private def numDeriv {R : Type*} [CommRing R] (x : R) := 6*x^2+6*x+1
+private def cub {K : Type*} [Field K] (x : K) := x^3-x
 
-private def cubic (x : ZMod p) := x^3 - x
+section Counts
 
-private def cone (r : ZMod p × ZMod p) : Prop :=
-  r.1^2 + r.1*r.2 + r.2^2 = 1
+variable {K : Type*} [Field K]
 
-private def slope (r : ZMod p × ZMod p) : ZMod p ⊕ Bool :=
-  if r.1 = 1 then Sum.inr (decide (r.2 = 0)) else Sum.inl (r.2 / (r.1 - 1))
+private def point (t : K) : K × K :=
+  let y := -(2*t+1)/(t^2+t+1)
+  (t*y+1, y)
 
-private lemma vertical (y : ZMod p) (hy : cone (1,y)) (hn : y ≠ 0) : y = -1 := by
-  change 1^2 + 1*y + y^2 = 1 at hy
-  have h : y * (y+1) = 0 := by linear_combination hy
-  exact eq_neg_of_add_eq_zero_left ((mul_eq_zero.mp h).resolve_left hn)
-
-private lemma line (x y t : ZMod p) (h : cone (x,y)) (hx : x ≠ 1)
-    (ht : y / (x-1) = t) : y = t * (x-1) ∧
-      (x-1) * (1+t+t^2) + (2+t) = 0 := by
-  have hy := (div_eq_iff (sub_ne_zero.mpr hx)).mp ht
-  refine ⟨hy, ?_⟩
-  change x^2 + x*y + y^2 = 1 at h
-  rw [hy] at h
-  apply (mul_eq_zero.mp (show (x-1) * ((x-1) * (1+t+t^2) + (2+t)) = 0 by
-    linear_combination h)).resolve_left (sub_ne_zero.mpr hx)
-
-private lemma slope_inj (h3 : (3 : ZMod p) ≠ 0) {r s : ZMod p × ZMod p}
-    (hr : cone r) (hs : cone s) (he : slope r = slope s) : r = s := by
-  obtain ⟨x,y⟩ := r
-  obtain ⟨u,v⟩ := s
-  by_cases hx : x = 1
-  · subst x
-    by_cases hu : u = 1
-    · subst u
-      by_cases hy : y = 0
-      · simp [slope, hy] at he
-        simp [hy, he]
-      · have hv : v ≠ 0 := by
-          intro hv
-          simp [slope, hy, hv] at he
-        rw [vertical y hr hy, vertical v hs hv]
-    · simp [slope, hu] at he
-  by_cases hu : u = 1
-  · simp [slope, hu, hx] at he
-  simp only [slope, hx, hu, ↓reduceIte, Sum.inl.injEq] at he
-  let t := v / (u-1)
-  obtain ⟨hy,hr'⟩ := line x y t hr hx he
-  obtain ⟨hv,hs'⟩ := line u v t hs hu rfl
-  have hc : 1+t+t^2 ≠ 0 := by
-    intro h
-    have ht : t = -2 := by rw [h] at hr'; linear_combination hr'
-    rw [ht] at h
-    apply h3
+private lemma onConic (h3 : (3 : K) ≠ 0) {x y : K} (hy : y ≠ 0)
+    (h : x^2 + x*y + y^2 = 1) : ∃ t, point t = (x,y) := by
+  let t := (x-1)/y
+  have hx : x = t*y+1 := by rw [show t*y = x-1 from div_mul_cancel₀ _ hy]; ring
+  have he : (t^2+t+1)*y = -(2*t+1) := by
+    apply mul_left_cancel₀ hy
+    rw [hx] at h
     linear_combination h
-  have e : x = u := mul_right_cancel₀ hc (by linear_combination hr' - hs')
-  rw [hy, hv, e]
+  have hd : t^2+t+1 ≠ 0 := by
+    intro hz
+    rw [hz, zero_mul] at he
+    apply h3
+    linear_combination 4 * hz - (2*t+1) * he
+  refine ⟨t, ?_⟩
+  have hval : -(2*t+1)/(t^2+t+1) = y := (div_eq_iff hd).mpr (by rw [← he, mul_comm])
+  simp only [point, hval, hx.symm]
 
-private lemma collisions (h3 : (3 : ZMod p) ≠ 0) :
-    #{r : ZMod p × ZMod p | cubic r.1 = cubic r.2} ≤ 2*p + 2 := by
-  classical
-  let d := Finset.univ.image (fun x : ZMod p => (x,x))
-  let c := Finset.univ.filter (@cone p _)
-  have hd : #d ≤ p := (card_image_le).trans (by rw [card_univ, ZMod.card])
-  have hc : #c ≤ p+2 := by
-    have h := card_le_card_of_injOn (s := c) (t := univ) slope
-      (fun _ _ => mem_univ _) (fun _ hr _ hs => slope_inj h3 (mem_filter.mp hr).2 (mem_filter.mp hs).2)
-    simpa [Fintype.card_sum, ZMod.card] using h
-  have hi : ({r : ZMod p × ZMod p | cubic r.1 = cubic r.2} : Finset _) ⊆ d ∪ c := by
-    rintro ⟨x,y⟩ hr
-    have he := (mem_filter.mp hr).2
-    change x^3 - x = y^3 - y at he
-    by_cases e : x = y
-    · exact mem_union_left _ (mem_image.mpr ⟨x, mem_univ _, by simp [e]⟩)
-    · refine mem_union_right _ (mem_filter.mpr ⟨mem_univ _, ?_⟩)
-      change x^2 + x*y + y^2 = 1
-      apply sub_eq_zero.mp
-      apply (mul_eq_zero.mp (show (x-y) * (x^2 + x*y + y^2 - 1) = 0 by
-        linear_combination he)).resolve_left (sub_ne_zero.mpr e)
-  exact (card_le_card hi).trans ((card_union_le d c).trans (by omega))
+variable [Fintype K] [DecidableEq K]
 
-private lemma fibers {α : Type} [Fintype α] [DecidableEq α] (f : α → α) :
-    (Fintype.card α)^2 ≤ #(univ.image f) * #{r : α × α | f r.1 = f r.2} := by
-  let S := univ.image f
-  let b := fun y => #{x : α | f x = y}
-  have hb : ∑ y ∈ S, b y = Fintype.card α := by
-    rw [← card_univ]
-    exact (card_eq_sum_card_fiberwise (f := f) (t := S)
-      (fun x hx => mem_image.mpr ⟨x, hx, rfl⟩)).symm
-  let E : Finset (α × α) := {r : α × α | f r.1 = f r.2}
-  have he : ∑ y ∈ S, b y ^ 2 = #E := by
-    rw [card_eq_sum_card_fiberwise (s := E) (f := fun r => f r.1) (t := S)
-      (fun x _ => mem_image.mpr ⟨x.1, mem_univ _, rfl⟩)]
-    apply sum_congr rfl
-    intro y _
-    have h : {r ∈ E | f r.1 = y} = ({a : α | f a = y} : Finset α) ×ˢ ({a : α | f a = y} : Finset α) := by
-      ext r
-      simp [E]
-      grind
-    rw [h, card_product, sq]
-  have h := sum_mul_sq_le_sq_mul_sq S (fun _ => 1) b
-  simp only [one_mul, hb, one_pow, sum_const, smul_eq_mul, mul_one, he] at h
-  exact h
+private def pairs (f : K → K) : Finset (K × K) :=
+  (univ ×ˢ univ).filter fun u => f u.2 = f u.1
 
-private lemma majority (hp : 3 < p) (h3 : (3 : ZMod p) ≠ 0) :
-    p < 2 * #(univ.image (@cubic p _)) := by
-  have h := fibers (@cubic p _)
-  rw [ZMod.card] at h
-  have hh := h.trans (Nat.mul_le_mul_left _ (collisions h3))
-  obtain ⟨k, hk⟩ := (Fact.out : p.Prime).odd_of_ne_two (by omega)
-  by_contra! hbad
-  have hle : #(univ.image (@cubic p _)) ≤ k := by omega
-  have hle' := hh.trans (Nat.mul_le_mul_right _ hle)
-  rw [hk] at hle'
-  nlinarith
+private lemma pairBound (h3 : (3 : K) ≠ 0) :
+    (pairs (cub : K → K)).card ≤ 2 * Fintype.card K + 2 := by
+  let D := univ.image fun x : K => (x,x)
+  let C := univ.image (point : K → K × K)
+  let E : Finset (K × K) := {(1,0),(-1,0)}
+  have sub : pairs (cub : K → K) ⊆ D ∪ C ∪ E := by
+    rintro ⟨x,y⟩ h
+    have eq : cub y = cub x := (mem_filter.mp h).2
+    by_cases he : x = y
+    · exact mem_union_left _ (mem_union_left _ (mem_image.mpr ⟨x, mem_univ _, by simp [he]⟩))
+    have hc : x^2+x*y+y^2 = 1 := by
+      apply mul_left_cancel₀ (sub_ne_zero.mpr he)
+      unfold cub at eq
+      linear_combination -eq
+    by_cases hy : y = 0
+    · subst y
+      have hr : (x-1)*(x+1) = 0 := by linear_combination hc
+      apply mem_union_right
+      rcases mul_eq_zero.mp hr with h | h
+      · simp [E, sub_eq_zero.mp h]
+      · simp [E, eq_neg_of_add_eq_zero_left h]
+    obtain ⟨t,ht⟩ := onConic h3 hy hc
+    exact mem_union_left _ (mem_union_right _ (mem_image.mpr ⟨t, mem_univ _, ht⟩))
+  have hd : D.card ≤ Fintype.card K := card_image_le.trans (le_of_eq card_univ)
+  have hc : C.card ≤ Fintype.card K := card_image_le.trans (le_of_eq card_univ)
+  have he : E.card ≤ 2 := (card_insert_le _ _).trans (by simp)
+  have h := (card_le_card sub).trans (card_union_le _ _)
+  have h' := card_union_le D C
+  omega
 
-private lemma twoCubes (hp : 3 < p) (h3 : (3 : ZMod p) ≠ 0) (z : ZMod p) :
-    ∃ x y : ZMod p, cubic x + cubic y = z := by
-  let S := univ.image (@cubic p _)
-  let T := S.image (fun w => z-w)
-  have he : #T = #S := card_image_of_injective _ (fun _ _ h => sub_right_injective h)
-  have hm : p < 2 * #S := majority hp h3
-  have h : ¬ Disjoint S T := by
-    intro hd
-    have ht := card_le_univ (S ∪ T)
-    rw [card_union_of_disjoint hd, he, ZMod.card] at ht
+omit [Field K] in
+private lemma secondMoment (f : K → K) :
+    Fintype.card K ^ 2 ≤ (univ.image f).card * (pairs f).card := by
+  let w := fun t => (univ.filter fun x => f x = t).card
+  have hf : ∀ x ∈ univ, f x ∈ univ.image f := fun x hx => mem_image_of_mem f hx
+  have hw : ∑ t ∈ univ.image f, w t = Fintype.card K := by
+    simpa [w] using sum_fiberwise_of_maps_to hf (fun _ => 1 : K → ℕ)
+  have hww : ∑ t ∈ univ.image f, w t ^ 2 = (pairs f).card := by
+    rw [pairs, card_filter, sum_product]
+    simp only [← card_filter]
+    change _ = ∑ x, w (f x)
+    rw [← sum_fiberwise_of_maps_to hf (fun x => w (f x))]
+    refine sum_congr rfl fun t _ => ?_
+    rw [sum_const_nat (m := w t) (fun x hx => congrArg w (mem_filter.mp hx).2)]
+    exact sq (w t)
+  have bound := sq_sum_le_card_mul_sum_sq (s := univ.image f) (f := w)
+  rw [hw, hww, Nat.cast_id] at bound
+  exact bound
+
+end Counts
+
+private lemma twoCubes {p : ℕ} [Fact p.Prime] (ho : Odd p)
+    (h3 : (3 : ZMod p) ≠ 0) (z : ZMod p) :
+    ∃ x y : ZMod p, cub x + cub y = z := by
+  let S := univ.image (cub : ZMod p → ZMod p)
+  have large : p < 2 * S.card := by
+    have h := (secondMoment (cub : ZMod p → ZMod p)).trans
+      (Nat.mul_le_mul_left _ (pairBound h3))
+    rw [ZMod.card] at h
+    change p ^ 2 ≤ S.card * (2*p+2) at h
+    by_contra! hs
+    have hs' : 2 * S.card + 1 ≤ p := by
+      obtain ⟨k,hk⟩ := ho
+      omega
+    nlinarith [Nat.mul_le_mul_right (p+1) hs']
+  let T := S.image (fun v => z - v)
+  have ht : T.card = S.card :=
+    card_image_of_injective S (fun a b h => by change z-a = z-b at h; linear_combination -h)
+  have nd : ¬ Disjoint S T := by
+    intro h
+    have hle := (S ∪ T).card_le_univ
+    rw [card_union_of_disjoint h, ht, ZMod.card] at hle
     omega
-  rw [Finset.not_disjoint_iff] at h
-  obtain ⟨a,ha,hb⟩ := h
-  obtain ⟨x,_,hx⟩ := mem_image.mp ha
-  obtain ⟨b,hb,h⟩ := mem_image.mp hb
-  obtain ⟨y,_,hy⟩ := mem_image.mp hb
-  exact ⟨x,y,by rw [hx,hy,← h,sub_add_cancel]⟩
+  obtain ⟨a, ha, hat⟩ := not_disjoint_iff.mp nd
+  obtain ⟨b, hb, hab⟩ := mem_image.mp hat
+  obtain ⟨x, _, hx⟩ := mem_image.mp ha
+  obtain ⟨y, _, hy⟩ := mem_image.mp hb
+  refine ⟨x, y, ?_⟩
+  rw [hx, hy, ← hab, sub_add_cancel]
 
-private def g {R : Type} [CommRing R] (x : R) := 72*x^3 + 18*x^2 + x
-private def dg {R : Type} [CommRing R] (x : R) := 216*x^2 + 36*x + 1
-
-private lemma regular (h3 : (3 : ZMod p) ≠ 0) (x : ZMod p) :
-    ∃ a, cubic a = cubic x ∧ 3*a^2 - 1 ≠ 0 := by
-  by_cases hx : 3*x^2 - 1 = 0
+private lemma regular {K : Type*} [Field K] (h3 : (3 : K) ≠ 0) (x : K) :
+    ∃ u, cub u = cub x ∧ 3*u^2-1 ≠ 0 := by
+  by_cases h : 3*x^2-1 = 0
   · refine ⟨-2*x, ?_, ?_⟩
-    · unfold cubic
-      linear_combination -3*x * hx
-    · intro h
+    · unfold cub
+      linear_combination -3*x * h
+    · intro h'
       apply h3
-      linear_combination h - 4 * hx
-  · exact ⟨x,rfl,hx⟩
+      linear_combination h' - 4 * h
+  exact ⟨x,rfl,h⟩
 
-private lemma scale (a x : ZMod p) (ha : 12*a + 1 = x) :
-    24 * g a = cubic x ∧ 2 * dg a = 3 * x^2 - 1 := by
-  rw [← ha]
-  unfold g dg cubic
-  constructor <;> ring
+private theorem base (p : ℕ) [Fact p.Prime] (z : ℤ) :
+    ∃ x y : ZMod p, num x + num y = 6 * (z : ZMod p) ∧ numDeriv x ≠ 0 := by
+  by_cases h6 : (6 : ZMod p) = 0
+  · exact ⟨0,0, by simp [num, h6], by simp [numDeriv]⟩
+  have hn : (2 : ZMod p) ≠ 0 ∧ (3 : ZMod p) ≠ 0 := by
+    rw [show (6 : ZMod p) = 2*3 by ring] at h6
+    exact mul_ne_zero_iff.mp h6
+  obtain ⟨h2,h3⟩ := hn
+  have ho : Odd p := by
+    apply (Fact.out : p.Prime).odd_of_ne_two
+    intro he
+    apply h2
+    simpa only [Nat.cast_ofNat] using (ZMod.natCast_eq_zero_iff 2 p).mpr (dvd_of_eq he)
+  obtain ⟨x, y, hxy⟩ := twoCubes ho h3 (4 * (6 * (z : ZMod p)))
+  obtain ⟨u, hu, hd⟩ := regular h3 x
+  let a := (u-1)/2
+  let b := (y-1)/2
+  have h₁ : 2*a+1 = u := by unfold a; field_simp; ring
+  have h₂ : 2*b+1 = y := by unfold b; field_simp; ring
+  refine ⟨a,b,?_,?_⟩
+  · rw [← hu, ← h₁, ← h₂] at hxy
+    unfold cub at hxy
+    unfold num
+    apply mul_left_cancel₀ (mul_ne_zero h2 h2)
+    linear_combination hxy
+  · intro he
+    apply hd
+    rw [← h₁]
+    unfold numDeriv at he
+    linear_combination 2 * he
 
-private lemma small2 : ∀ t : ZMod 2, g t + g 0 = t ∧ dg t ≠ 0 := by decide
+-- Correct one more digit in the first coordinate, keeping the derivative a unit.
+private theorem liftPrime (p : ℕ) [Fact p.Prime] (z : ℤ) (k : ℕ) :
+    ∃ x y : ℤ, (p : ℤ) ^ (k + 1) ∣ num x + num y - 6*z ∧
+      numDeriv (x : ZMod p) ≠ 0 := by
+  induction k with
+  | zero =>
+    obtain ⟨a, b, he, hd⟩ := base p z
+    obtain ⟨x, rfl⟩ := ZMod.intCast_surjective a
+    obtain ⟨y, rfl⟩ := ZMod.intCast_surjective b
+    refine ⟨x, y, ?_, hd⟩
+    rw [pow_one, ← ZMod.intCast_zmod_eq_zero_iff_dvd, num, num]
+    push_cast
+    exact sub_eq_zero.mpr he
+  | succ k ih =>
+    obtain ⟨x, y, ⟨r, hr⟩, hd⟩ := ih
+    let q := (p : ℤ) ^ (k + 1)
+    have hq : (q : ZMod p) = 0 := by
+      simp [q, pow_succ]
+    obtain ⟨t, ht⟩ := ZMod.intCast_surjective (-(r : ZMod p) / numDeriv (x : ZMod p))
+    have ht' : (t : ZMod p) * numDeriv (x : ZMod p) = -(r : ZMod p) := by
+      rw [ht, div_mul_cancel₀ _ hd]
+    refine ⟨x + q*t, y, ?_, by simpa only [Int.cast_add, Int.cast_mul, hq, zero_mul, add_zero] using hd⟩
+    rw [show num (x + q*t) + num y - 6*z =
+        q * (r + t*numDeriv x + q*t^2*(6*x+3+2*q*t)) by
+          change num x + num y - 6*z = q*r at hr
+          unfold num at hr ⊢
+          unfold numDeriv
+          linear_combination hr, pow_succ]
+    apply mul_dvd_mul_left q
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    unfold numDeriv at ht' ⊢
+    push_cast
+    rw [hq, ht']
+    ring
 
-private lemma small3 : ∀ t : ZMod 3, g t + g 0 = t ∧ dg t ≠ 0 := by decide
-
-private lemma modPrime (z : ZMod p) :
-    ∃ a b : ZMod p, g a + g b = z ∧ dg a ≠ 0 := by
-  have hp := (Fact.out : p.Prime)
-  by_cases hl : 3 < p
-  · have h2 : (2 : ZMod p) ≠ 0 := by
-      simpa using mt (ZMod.natCast_eq_zero_iff 2 p).mp
-        (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))
-    have h3 : (3 : ZMod p) ≠ 0 := by
-      simpa using mt (ZMod.natCast_eq_zero_iff 3 p).mp
-        (Nat.not_dvd_of_pos_of_lt (by decide) hl)
-    have h12 : (12 : ZMod p) ≠ 0 := by
-      rw [show (12 : ZMod p) = 2*2*3 by ring]
-      exact mul_ne_zero (mul_ne_zero h2 h2) h3
-    have h24 : (24 : ZMod p) ≠ 0 := by
-      rw [show (24 : ZMod p) = 2*12 by ring]
-      exact mul_ne_zero h2 h12
-    obtain ⟨x,y,e⟩ := twoCubes hl h3 (24*z)
-    obtain ⟨u,hu,hn⟩ := regular h3 x
-    let a := (u-1)/12
-    let b := (y-1)/12
-    obtain ⟨ha,hd⟩ := scale a u (by dsimp [a]; field_simp; ring)
-    have hb := (scale b y (by dsimp [b]; field_simp; ring)).1
-    refine ⟨a,b, mul_left_cancel₀ h24 ?_, ?_⟩
-    · rw [mul_add, ha, hb, hu, e]
-    · intro hx
-      apply hn
-      rw [← hd,hx,mul_zero]
-  · have hl' := hp.two_le
-    have h : p = 2 ∨ p = 3 := by omega
-    rcases h with rfl | rfl
-    · exact ⟨z,0,small2 z⟩
-    · exact ⟨z,0,small3 z⟩
-
-private lemma cast_g (x : ℤ) : ((g x : ℤ) : ZMod p) = g (x : ZMod p) := by
-  unfold g
-  push_cast
-  rfl
-
-private lemma modPower (z : ℤ) (k : ℕ) (hk : 0 < k) :
-    ∃ a b : ℤ, (p:ℤ)^k ∣ z - (g a + g b) ∧ dg (a : ZMod p) ≠ 0 := by
-  induction k, hk using Nat.le_induction with
-  | base =>
-    obtain ⟨x,y,h,hd⟩ := modPrime (z : ZMod p)
-    obtain ⟨a,rfl⟩ := ZMod.intCast_surjective x
-    obtain ⟨b,rfl⟩ := ZMod.intCast_surjective y
-    refine ⟨a,b,?_,hd⟩
-    rw [pow_one, ← ZMod.intCast_eq_intCast_iff_dvd_sub, Int.cast_add, cast_g, cast_g]
-    exact h
-  | succ k hk ih =>
-    obtain ⟨a,b,he,hd⟩ := ih
-    obtain ⟨q,hq⟩ := he
-    obtain ⟨u,hu⟩ := ZMod.intCast_surjective ((q : ZMod p)/dg (a : ZMod p))
-    have hm : (p : ℤ) ∣ q-u*dg a := by
-      rw [← ZMod.intCast_eq_intCast_iff_dvd_sub, Int.cast_mul, hu]
-      have hd' : ((dg a : ℤ) : ZMod p) = dg (a : ZMod p) := by
-        unfold dg
-        push_cast
-        rfl
-      rw [hd', div_mul_cancel₀ _ hd]
-    have hp : (p : ℤ) ∣ (p : ℤ)^k := dvd_pow_self _ (by omega)
-    refine ⟨a+u*(p:ℤ)^k,b,?_,?_⟩
-    · rw [pow_succ]
-      have hdv : (p : ℤ) ∣ q-u*dg a - (p:ℤ)^k * (216*a*u^2 + 18*u^2 + 72*u^3*(p:ℤ)^k) :=
-        dvd_sub hm (dvd_mul_of_dvd_left hp _)
-      convert mul_dvd_mul_left ((p:ℤ)^k) hdv using 1 <;> try rfl
-      unfold g at hq
-      unfold g dg
-      linear_combination hq
-    · have he : ((p : ℤ) : ZMod p)^k = 0 := by
-        rw [← Int.cast_pow]
-        exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr hp
-      rw [Int.cast_add, Int.cast_mul, Int.cast_pow, he, mul_zero, add_zero]
-      exact hd
-
-private lemma glue {m n : ℕ} (co : m.Coprime n) (x y : ℤ) :
-    ∃ a : ℤ, a ≡ x [ZMOD (m : ℤ)] ∧ a ≡ y [ZMOD (n : ℤ)] := by
-  have h : IsCoprime (m : ℤ) (n : ℤ) :=
-    Int.isCoprime_iff_nat_coprime.mpr (by simpa using co)
-  obtain ⟨u,v,h⟩ := h
-  refine ⟨x*v*n + y*u*m, Int.modEq_iff_dvd.mpr ⟨u*(x-y), ?_⟩,
-    Int.modEq_iff_dvd.mpr ⟨v*(y-x), ?_⟩⟩
-  · linear_combination -x * h
-  · linear_combination -y * h
-
-private lemma congr_g {m x y : ℤ} (h : x ≡ y [ZMOD m]) : g x ≡ g y [ZMOD m] :=
-  (((Int.ModEq.refl 72).mul (h.pow 3)).add ((Int.ModEq.refl 18).mul (h.pow 2))).add h
-
-private lemma allModuli (z : ℤ) (m : ℕ) :
-    0 < m → ∃ a b : ℤ, g a + g b ≡ z [ZMOD (m : ℤ)] := by
+private theorem representNum (m : ℕ) (z : ℤ) (hm : 0 < m) :
+    ∃ x y : ZMod m, num x + num y = 6 * (z : ZMod m) := by
   induction m using Nat.recOnPosPrimePosCoprime with
   | zero => omega
-  | one =>
-    intro _
-    exact ⟨0,0,Int.modEq_iff_dvd.mpr (by simp)⟩
+  | one => exact ⟨0, 0, Subsingleton.elim _ _⟩
   | prime_pow p k hp hk =>
-    intro _
     let : Fact p.Prime := ⟨hp⟩
-    obtain ⟨a,b,he,_⟩ := modPower (p := p) z k hk
-    exact ⟨a,b,Int.modEq_iff_dvd.mpr (by rw [Nat.cast_pow]; exact he)⟩
-  | coprime m n hm hn co ih jh =>
-    intro _
-    obtain ⟨x,y,h⟩ := ih (by omega)
-    obtain ⟨u,v,j⟩ := jh (by omega)
-    obtain ⟨a,ax,au⟩ := glue co x u
-    obtain ⟨b,by',bv⟩ := glue co y v
-    refine ⟨a,b,?_⟩
-    rw [Nat.cast_mul, ← Int.modEq_and_modEq_iff_modEq_mul (by simpa using co :
-      (m : ℤ).natAbs.Coprime (n : ℤ).natAbs)]
-    exact ⟨((congr_g ax).add (congr_g by')).trans h,
-      ((congr_g au).add (congr_g bv)).trans j⟩
-
-end LocalPyramids330
-
-open LocalPyramids330 OMA.S_oeis_a000330_c2 OMA.R_oeis_a000330_c2_R1
+    obtain _ | k := k
+    · omega
+    obtain ⟨x, y, h, _⟩ := liftPrime p z k
+    refine ⟨x, y, ?_⟩
+    rw [← Nat.cast_pow, ← ZMod.intCast_zmod_eq_zero_iff_dvd, num, num] at h
+    push_cast at h
+    exact sub_eq_zero.mp h
+  | coprime m n hm' hn' h ih₁ ih₂ =>
+    obtain ⟨a, b, hab⟩ := ih₁ (by omega)
+    obtain ⟨c, d, hcd⟩ := ih₂ (by omega)
+    let e := ZMod.chineseRemainder h
+    refine ⟨e.symm (a, c), e.symm (b, d), e.injective ?_⟩
+    simp only [num, map_add, map_mul, map_one, map_ofNat, map_intCast, e.apply_symm_apply]
+    exact Prod.ext hab hcd
 
 theorem OMA.solution : OMA.R_oeis_a000330_c2_R1.H1 := by
   intro m hm z
-  obtain ⟨a,b,h⟩ := allModuli z m hm
-  have he (x : ℤ) : squarePyramidal (6*x) = g x := by
-    unfold g
-    linarith only [six (6*x)]
-  exact ⟨6*a, 6*b, by rw [he, he]; exact h⟩
+  obtain ⟨a, b, h⟩ := representNum (6*m) z (by positivity)
+  obtain ⟨x, rfl⟩ := ZMod.intCast_surjective a
+  obtain ⟨y, rfl⟩ := ZMod.intCast_surjective b
+  refine ⟨x, y, Int.ModEq.mul_left_cancel' (by decide : (6 : ℤ) ≠ 0) ?_⟩
+  rw [mul_add, OMA.R_oeis_a000330_c2_R1.six, OMA.R_oeis_a000330_c2_R1.six,
+    show (6 : ℤ) * m = ((6*m : ℕ) : ℤ) by push_cast; rfl,
+    ← ZMod.intCast_eq_intCast_iff]
+  push_cast
+  exact h
+
