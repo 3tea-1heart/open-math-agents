@@ -23,9 +23,6 @@ theorem OMA.solution : OMA.R_mo_294576_R1_H2_R1.H1 := by
         · rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega)]; omega
         · rw [Nat.mod_eq_of_lt (by omega)]; omega
   · intro n hn2 hn6
-    interval_cases n
-    · exact ⟨0, by decide, by decide, by decide⟩
-    · exact ⟨0, by decide, by decide, by decide⟩
-    · exact ⟨1, by decide, by decide, by decide⟩
-    · exact ⟨0, by decide, by decide, by decide⟩
-    · exact ⟨1, by decide, by decide, by decide⟩
+    interval_cases n <;> first
+      | exact ⟨0, by decide, by decide, by decide⟩
+      | exact ⟨1, by decide, by decide, by decide⟩

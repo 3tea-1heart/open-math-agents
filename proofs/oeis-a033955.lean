@@ -1,76 +1,84 @@
 import OMAStatements.S_oeis_a033955
-import Mathlib
+import Mathlib.NumberTheory.Chebyshev
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Data.Nat.Sqrt
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
 
-/-! A Chebyshev bound and a bounded certificate settle the prime-remainder inequality. -/
+open Real Finset
 
-
-open Real
-
-theorem prime_remainders_theta (p : ℕ) (hp : 65536 ≤ p) :
-    (3 * √(p : ℝ) + 1) * log p < Chebyshev.theta p - Chebyshev.theta ((p : ℝ) / 3) := by
-  let x : ℝ := p
-  let z := √x
-  have hx : 65536 ≤ x := by
-    dsimp [x]
-    exact_mod_cast hp
-  have hz2 : z ^ 2 = x := sq_sqrt (by linarith)
-  have hz0 : 0 ≤ z := sqrt_nonneg _
-  have hz : 256 ≤ z := by nlinarith
-  have hzpos : 0 < z := by positivity
-  have hlog2hi : log 2 ≤ 7 / 10 := by linarith [log_two_lt_d9]
-  have hlog2lo : 69 / 100 ≤ log 2 := by linarith [log_two_gt_d9]
-  have hlog256 : log 256 = 8 * log 2 := by
-    rw [show (256 : ℝ) = 2 ^ (8 : ℕ) by norm_num, log_pow]
+lemma many (p : ℕ) (hp : 1024 ≤ p) : 3*p.sqrt+2 < p.primesLE.card := by
+  let u := p.sqrt
+  have h : 32 ≤ u := Nat.le_sqrt.mpr hp
+  have hp0 : (0:ℝ)<p := by exact_mod_cast (show 0<p by omega)
+  have hx : (32:ℝ) ≤ u := by exact_mod_cast h
+  have lo : (u:ℝ)*u ≤ p := by exact_mod_cast Nat.sqrt_le p
+  have hi : (p:ℝ)+1 ≤ ((u:ℝ)+1)^2 := by
+    rw [sq]
+    exact_mod_cast (show p+1 ≤ (u+1)*(u+1) from Nat.lt_succ_sqrt p)
+  have b : log (p+1:ℝ) ≤ ((u:ℝ)+81)/16 := by
+    refine (log_le_log (by positivity) hi).trans ?_
+    have e := log_le_sub_one_of_pos (show 0 < ((u:ℝ)+1)/32 by positivity)
+    rw [log_div (by positivity) (by norm_num),
+      show log 32=5*log 2 by rw [show (32:ℝ)=2^5 by norm_num,log_pow]; norm_num] at e
+    rw [log_pow]
     norm_num
-  have hlogx : log x = 2 * log z := by
-    rw [← hz2, log_pow]
-    norm_num
-  have hlogz : log z = log 256 + log (z / 256) := by
-    rw [log_div (by positivity) (by positivity)]
-    ring
-  have hlogbound : log x ≤ z / 22 := by
-    have h := log_le_sub_one_of_pos (show 0 < z / 256 by positivity)
-    linarith
-  have hlogp : log (x + 1) ≤ 2 * log x := by
-    rw [← show log (x ^ (2 : ℕ)) = 2 * log x by rw [log_pow]; norm_num]
-    exact log_le_log (by positivity) (by nlinarith)
-  have hlog4 : log 4 = 2 * log 2 := by
-    rw [show (4 : ℝ) = 2 ^ (2 : ℕ) by norm_num, log_pow]
-    norm_num
-  have hθlo := Chebyshev.theta_ge p
-  have hθhi := Chebyshev.theta_le_log4_mul_x (x := x / 3) (by positivity)
-  change x * log 2 - log (x + 1) - 2 * z * log x ≤ Chebyshev.theta x at hθlo
-  rw [hlog4] at hθhi
-  have hlogmul := mul_le_mul_of_nonneg_left hlogbound (show 0 ≤ 5 * z + 3 by positivity)
-  have hmain := mul_le_mul_of_nonneg_left hlog2lo (show 0 ≤ x / 3 by positivity)
-  change (3 * z + 1) * log x < Chebyshev.theta x - Chebyshev.theta (x / 3)
-  nlinarith
+    linarith [log_two_lt_d9]
+  have a : log p ≤ ((u:ℝ)+81)/16 :=
+    (log_le_log (by positivity) (by linarith)).trans b
+  have e : (3*(u:ℝ)+2)*log p < (p:ℝ)*log 2-log (p+1:ℝ) := by
+    have l : (69:ℝ)/100 ≤ log 2 := by linarith [log_two_gt_d9]
+    nlinarith only [hx,lo,b,sq_nonneg ((u:ℝ)-32),
+      mul_le_mul_of_nonneg_left a (show 0 ≤ 3*(u:ℝ)+2 by positivity),
+      mul_le_mul_of_nonneg_left l (Nat.cast_nonneg p)]
+  have d := lt_of_mul_lt_mul_right
+    (e.trans_le ((Chebyshev.psi_ge p).trans (Chebyshev.psi_le_primeCounting_mul_log p)))
+    (log_nonneg (by exact_mod_cast (show 1≤p by omega)))
+  rw [Nat.primesLE_card_eq_primeCounting]
+  exact_mod_cast d
 
-open Finset
-open scoped BigOperators
-
-theorem prime_remainders_many (p : ℕ) (hp : 65536 ≤ p) :
-    3 * √(p : ℝ) + 1 <
-      ((p.primesLE \ Nat.primesLE ⌊(p : ℝ) / 3⌋₊).card : ℝ) := by
-  let S := p.primesLE \ Nat.primesLE ⌊(p : ℝ) / 3⌋₊
-  have hfloor : ⌊(p : ℝ) / 3⌋₊ ≤ p :=
-    Nat.floor_le_of_le (by linarith [Nat.cast_nonneg (α := ℝ) p])
-  have hsub := Nat.primesLE_mono hfloor
-  have heq : (∑ q ∈ S, log q) =
-      Chebyshev.theta p - Chebyshev.theta ((p : ℝ) / 3) := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log, Chebyshev.theta_eq_sum_primesLE]
-    exact eq_sub_of_add_eq (Finset.sum_sdiff hsub)
-  have hsum : (∑ q ∈ S, log q) ≤ (S.card : ℝ) * log p := by
-    calc
-      (∑ q ∈ S, log q) ≤ ∑ _q ∈ S, log p := by
-        apply Finset.sum_le_sum
-        intro q hq
-        have hq' := Nat.mem_primesLE.mp (Finset.mem_sdiff.mp hq).1
-        exact log_le_log (by exact_mod_cast hq'.2.pos) (by exact_mod_cast hq'.1)
-      _ = _ := by simp
-  exact lt_of_mul_lt_mul_right
-    ((prime_remainders_theta p hp).trans_le (heq ▸ hsum))
-    (by positivity : 0 ≤ log (p : ℝ))
+lemma large (p : ℕ) (hp : 1024 ≤ p) : p < ∑ q ∈ p.primesLE, p%q := by
+  let u := p.sqrt
+  let S := p.primesLE \ u.primesLE
+  let B := S.filter fun q => p%q ≤ u
+  have spec {q} (hq : q ∈ S) : q.Prime ∧ u < q ∧ q ≤ p := by
+    obtain ⟨a,b⟩ := mem_sdiff.mp hq
+    obtain ⟨c,d⟩ := Nat.mem_primesLE.mp a
+    exact ⟨d,lt_of_not_ge fun h => b (Nat.mem_primesLE.mpr ⟨h,d⟩),c⟩
+  have sq : p < (u+1)*(u+1) := Nat.lt_succ_sqrt p
+  -- Equal remainders would force the product of two large primes
+  -- to divide the same positive number at most p.
+  have small : B.card ≤ u+1 := by
+    rw [← card_range (u+1)]
+    apply card_le_card_of_injOn (p % ·)
+    · exact fun _ h => mem_range.mpr (Nat.lt_succ_of_le (mem_filter.mp h).2)
+    intro q hq r hr e
+    obtain ⟨a,c,g⟩ := spec (mem_filter.mp hq).1
+    obtain ⟨b,d,_⟩ := spec (mem_filter.mp hr).1
+    by_contra ne
+    have dv : q*r ∣ p-p%q := (Nat.coprime_primes a b |>.mpr ne).mul_dvd_of_dvd_of_dvd
+      (Nat.dvd_sub_mod _) (by rw [show p%q=p%r from e]; exact Nat.dvd_sub_mod _)
+    have pos := Nat.sub_pos_of_lt ((Nat.mod_lt p a.pos).trans_le g)
+    exact (sq.trans_le (Nat.mul_le_mul c d)).not_ge ((Nat.le_of_dvd pos dv).trans (Nat.sub_le _ _))
+  have cnt : u+1 ≤ (S \ B).card := by
+    have a : u.primesLE.card ≤ u+1 := by
+      rw [Nat.primesLE_eq_filter_range]
+      exact (card_filter_le _ _).trans_eq (card_range _)
+    have b : p.primesLE.card-u.primesLE.card ≤ S.card := le_card_sdiff _ _
+    have c : 3*u+2 < p.primesLE.card := many p hp
+    have := le_card_sdiff B S
+    omega
+  calc
+    p < (u+1)*(u+1) := sq
+    _ ≤ (S \ B).card*(u+1) := Nat.mul_le_mul_right _ cnt
+    _ = ∑ _q ∈ S \ B, (u+1) := by simp
+    _ ≤ ∑ q ∈ S \ B, p%q := by
+      apply sum_le_sum
+      intro q h
+      obtain ⟨a,b⟩ := mem_sdiff.mp h
+      exact lt_of_not_ge fun e => b (mem_filter.mpr ⟨a,e⟩)
+    _ ≤ _ := sum_le_sum_of_subset_of_nonneg (sdiff_subset.trans sdiff_subset) (fun _ _ _ => Nat.zero_le _)
 
 theorem prime_remainders_nth (n : ℕ) :
     (∑ q ∈ (Nat.nth Nat.Prime n).primesLE, Nat.nth Nat.Prime n % q) =
@@ -91,41 +99,6 @@ theorem prime_remainders_nth (n : ℕ) :
       omega
   change (∑ q ∈ (f n).primesLE, f n % q) = ∑ k ∈ Finset.range n, f n % f k
   rw [← hmap, Finset.sum_map, Finset.sum_range_succ, Nat.mod_self, add_zero]
-
-theorem prime_remainders_assemble
-    (small : ∀ p : ℕ, p.Prime → 17 ≤ p → p < 65536 → p < ∑ q ∈ p.primesLE, p % q)
-    (large : ∀ (p : ℕ) (S : Finset ℕ), 65536 ≤ p →
-      (∀ q ∈ S, p / 3 < q ∧ q ≤ p) →
-      3 * √(p : ℝ) + 1 < (S.card : ℝ) → p < ∑ q ∈ S, p % q) :
-    ∀ n : ℕ, 5 < n → Nat.nth Nat.Prime n <
-      ∑ k ∈ range n, Nat.nth Nat.Prime n % Nat.nth Nat.Prime k := by
-  intro n hn
-  rw [← prime_remainders_nth]
-  let p := Nat.nth Nat.Prime n
-  change p < ∑ q ∈ p.primesLE, p % q
-  have hprime : p.Prime := Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime n
-  have hcnt : Nat.count Nat.Prime 17 = 6 := by decide +kernel
-  have h17 : Nat.nth Nat.Prime 6 = 17 := by
-    simpa only [hcnt] using Nat.nth_count (show Nat.Prime 17 by decide +kernel)
-  have hp17 : 17 ≤ p := h17 ▸ (Nat.nth_strictMono Nat.infinite_setOfPred_prime).monotone (by omega)
-  by_cases hp : p < 65536
-  · exact small p hprime hp17 hp
-  have hpbig : 65536 ≤ p := by omega
-  let S := p.primesLE \ Nat.primesLE (p / 3)
-  have hfloor : ⌊(p : ℝ) / 3⌋₊ = p / 3 := by
-    simpa using Nat.floor_div_natCast (p : ℝ) 3
-  have hm : 3 * √(p : ℝ) + 1 < (S.card : ℝ) := by
-    simpa only [hfloor, S] using prime_remainders_many p hpbig
-  have hS (q : ℕ) (hq : q ∈ S) : p / 3 < q ∧ q ≤ p := by
-    obtain ⟨hup, hnot⟩ := Finset.mem_sdiff.mp hq
-    obtain ⟨hqp, hqpr⟩ := Nat.mem_primesLE.mp hup
-    exact ⟨lt_of_not_ge (fun hle => hnot (Nat.mem_primesLE.mpr ⟨hle, hqpr⟩)), hqp⟩
-  exact (large p S hpbig hS hm).trans_le
-    (Finset.sum_le_sum_of_subset_of_nonneg Finset.sdiff_subset (fun _ _ _ => Nat.zero_le _))
-
-
-open Finset
-open scoped BigOperators
 
 namespace PrimeRemainderBlocks
 
@@ -173,150 +146,38 @@ theorem valid_sound (lo hi : ℕ) (bs : List (ℕ × List ℕ))
     · exact ih (u+1) h.2 (by omega)
 
 def blocks : List (ℕ × List ℕ) := [
-  (307, [157, 163, 167, 173, 179]),
-  (369, [191, 193, 197, 199, 211]),
-  (444, [223, 227, 229, 233, 239]),
-  (534, [269, 271, 277, 281, 283]),
-  (642, [331, 337, 347, 349, 353]),
-  (771, [389, 397, 401, 409, 419]),
-  (926, [467, 479, 487, 491, 499]),
-  (1112, [557, 563, 569, 571, 577]),
-  (1335, [673, 677, 683, 691, 701]),
-  (1603, [809, 811, 821, 823, 827]),
-  (1924, [967, 971, 977, 983, 991]),
-  (2310, [1163, 1171, 1181, 1187, 1193]),
-  (2773, [1399, 1409, 1423, 1427, 1429]),
-  (3328, [1667, 1669, 1693, 1697, 1699]),
-  (3994, [1999, 2003, 2011, 2017, 2027]),
-  (4794, [2399, 2411, 2417, 2423, 2437]),
-  (5754, [2879, 2887, 2897, 2903, 2909]),
-  (6906, [3457, 3461, 3463, 3467, 3469]),
-  (8288, [4153, 4157, 4159, 4177, 4201]),
-  (9946, [4987, 4993, 4999, 5003, 5009]),
-  (11936, [5981, 5987, 6007, 6011, 6029]),
-  (14324, [7177, 7187, 7193, 7207, 7211]),
-  (17190, [8597, 8599, 8609, 8623, 8627]),
-  (20629, [10321, 10331, 10333, 10337, 10343]),
-  (24756, [12379, 12391, 12401, 12409, 12413]),
-  (29708, [14867, 14869, 14879, 14887, 14891]),
-  (35650, [17827, 17837, 17839, 17851, 17863]),
-  (42781, [21391, 21397, 21401, 21407, 21419]),
-  (51338, [25673, 25679, 25693, 25703, 25717]),
-  (61606, [30809, 30817, 30829, 30839, 30841]),
-  (65535, [32771, 32779, 32783, 32789, 32797])
-]
+  (105,[53,59,61,67,71]),
+  (121,[61,67,71,73,79]),
+  (141,[71,73,79,83,89]),
+  (165,[83,89,97,101,103]),
+  (201,[101,103,107,109,113]),
+  (261,[131,137,139,149,151]),
+  (345,[173,179,181,191,193]),
+  (465,[233,239,241,251,257]),
+  (633,[317,331,337,347,349]),
+  (897,[449,457,461,463,467]),
+  (1293,[647,653,659,661,673])]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem blocks_checked : valid 256 blocks 65535 = true := by
-  simp only [blocks, valid, Bool.and_eq_true, decide_eq_true_eq, List.all_cons, List.all_nil,
-    List.toFinset_cons, List.toFinset_nil]
-  norm_num
-
-theorem finiteBlocks (p : ℕ) (hlo : 256 ≤ p) (hhi : p < 65536) :
-    p < ∑ q ∈ p.primesLE, p % q :=
-  valid_sound 256 65535 blocks blocks_checked p (by omega) hlo (by omega)
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 2400000 in
+theorem checked : valid 95 blocks 1023 = true := by decide +kernel
 
 end PrimeRemainderBlocks
 
-
-open Finset
-open scoped BigOperators
-
--- kernel evaluation of every prime from 17 to 251, about 20 s
-theorem prime_remainders_small (p : ℕ) (hp : p.Prime) (hlo : 17 ≤ p) (hhi : p < 256) :
-    p < ∑ q ∈ p.primesLE, p % q :=
-  (by decide +kernel : ∀ p < 256, 17 ≤ p → p.Prime → p < ∑ q ∈ p.primesLE, p % q) p hhi hlo hp
-
-
-open Finset
-open scoped BigOperators
-
-theorem prime_remainders_count_large
-    (p : ℕ) (hp : 65536 ≤ p) (S : Finset ℕ)
-    (hS : ∀ q ∈ S, p / 3 < q ∧ q ≤ p)
-    (hcard : 3 * Real.sqrt (p : ℝ) + 1 < (S.card : ℝ)) :
-    p < ∑ q ∈ S, p % q := by
-  let u := Nat.sqrt p
-  let t := 3 * u / 4
-  let B := S.filter (fun q => p % q < t)
-  have hu : 256 ≤ u := by
-    apply (Nat.le_sqrt).2
-    nlinarith
-  have hroot : p < (u + 1) * (u + 1) := by
-    simpa [u, Nat.succ_eq_add_one] using (Nat.lt_succ_sqrt p)
-  have hu_sq : u * u ≤ p := by
-    simpa [u] using Nat.sqrt_le p
-  have hu_real : (u : ℝ) ≤ Real.sqrt (p : ℝ) :=
-    Real.le_sqrt_of_sq_le (by exact_mod_cast (show u ^ 2 ≤ p by simpa [pow_two] using hu_sq))
-  have hcard_nat : 3 * u + 2 ≤ S.card := by
-    have h' : ((3 * u + 1 : ℕ) : ℝ) < (S.card : ℝ) := by
-      norm_num at hcard ⊢
-      nlinarith [hu_real]
-    exact_mod_cast h'
-  have ht_lo : 3 * u ≤ 4 * (t + 1) := by dsimp [t]; omega
-  have ht_hi : 4 * t ≤ 3 * u := by dsimp [t]; omega
-  have hB : B.card ≤ 2 * t := by
-    let f : ℕ → ℕ × ℕ := fun q => (p / q - 1, p % q)
-    let target : Finset (ℕ × ℕ) := Finset.range 2 ×ˢ Finset.range t
-    have hcardle : B.card ≤ target.card := by
-      apply Finset.card_le_card_of_injOn f (s := B) (t := target)
-      · intro q hq
-        rcases Finset.mem_filter.mp hq with ⟨hqS, hrem⟩
-        rcases hS q hqS with ⟨hqlo, hqhi⟩
-        have hqpos : 0 < q := by omega
-        have hpt : p < 3 * q := by omega
-        have hdivpos : 0 < p / q := Nat.div_pos hqhi hqpos
-        have hdivlt : p / q < 3 := (Nat.div_lt_iff_lt_mul hqpos).2 hpt
-        change f q ∈ target
-        simp only [f, target, Finset.mem_product, Finset.mem_range]
-        constructor
-        · omega
-        · exact hrem
-      · intro q hq r hr heq
-        have hqS : q ∈ S := (Finset.mem_filter.mp hq).1
-        have hrS : r ∈ S := (Finset.mem_filter.mp hr).1
-        rcases hS q hqS with ⟨hqlo, hqhi⟩
-        rcases hS r hrS with ⟨hrlo, hrhi⟩
-        have hqpos : 0 < q := by omega
-        have hrpos : 0 < r := by omega
-        have hqpt : p < 3 * q := by omega
-        have hqdivpos : 0 < p / q := Nat.div_pos hqhi hqpos
-        have _hrdivpos : 0 < p / r := Nat.div_pos hrhi hrpos
-        have hfirst : p / q - 1 = p / r - 1 := congrArg Prod.fst heq
-        have hdiv : p / q = p / r := by omega
-        have hrem : p % q = p % r := congrArg Prod.snd heq
-        have hqdecomp := Nat.div_add_mod' p q
-        have hrdecomp := Nat.div_add_mod' p r
-        rw [← hdiv, ← hrem] at hrdecomp
-        have hmul : (p / q) * q = (p / q) * r := by
-          exact Nat.add_right_cancel (hqdecomp.trans hrdecomp.symm)
-        exact Nat.mul_left_cancel hqdivpos hmul
-    simpa [target] using hcardle
-  have hgood : p < t * (3 * u + 2 - 2 * t) := by
-    let v := 3 * u + 2 - 2 * t
-    have hv : v + 2 * t = 3 * u + 2 := by dsimp [v]; omega
-    have hprod := Nat.mul_le_mul ht_lo (show 3 * u + 4 ≤ 2 * v by omega)
-    have hv' := Nat.mul_le_mul_left 8 (show v ≤ 3 * u + 2 by omega)
-    change p < t * v
-    nlinarith [Nat.mul_le_mul_right u hu]
-  have hsub : B ⊆ S := fun q hq => (Finset.mem_filter.mp hq).1
-  have hcount : 3 * u + 2 - 2 * t ≤ (S \ B).card := by
-    rw [Finset.card_sdiff_of_subset hsub]
-    omega
-  have hsum : t * (S \ B).card ≤ ∑ q ∈ S \ B, p % q := calc
-    _ = ∑ _q ∈ S \ B, t := by simp [mul_comm]
-    _ ≤ _ := Finset.sum_le_sum fun q hq => by
-      have ⟨hqS, hqB⟩ := Finset.mem_sdiff.mp hq
-      exact Nat.le_of_not_gt (fun h => hqB (Finset.mem_filter.mpr ⟨hqS, h⟩))
-  exact hgood.trans_le ((Nat.mul_le_mul_left t hcount).trans (hsum.trans
-    (Finset.sum_le_sum_of_subset_of_nonneg Finset.sdiff_subset (fun _ _ _ => Nat.zero_le _))))
-
+open PrimeRemainderBlocks in
 theorem OMA.solution : type_of% @OMA.S_oeis_a033955.main := by
-  apply prime_remainders_assemble
-  · intro p hp hlo hhi
-    by_cases h : p < 256
-    · exact prime_remainders_small p hp hlo h
-    · exact PrimeRemainderBlocks.finiteBlocks p (by omega) hhi
-  · intro p S hp hS hc
-    exact prime_remainders_count_large p hp S hS hc
+  intro n hn
+  rw [← prime_remainders_nth]
+  let p := Nat.nth Nat.Prime n
+  change p < ∑ q ∈ p.primesLE, p % q
+  have hprime : p.Prime := Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime n
+  have hcnt : Nat.count Nat.Prime 17 = 6 := by decide +kernel
+  have h17 : Nat.nth Nat.Prime 6 = 17 := by
+    simpa only [hcnt] using Nat.nth_count (show Nat.Prime 17 by decide +kernel)
+  have hp17 : 17 ≤ p := h17 ▸ (Nat.nth_strictMono Nat.infinite_setOfPred_prime).monotone (by omega)
+  by_cases h : 1024 ≤ p
+  · exact large p h
+  by_cases l : 95 ≤ p
+  · exact valid_sound 95 1023 blocks checked p hprime.pos l (by omega)
+  exact (by decide +kernel : ∀ x < 95, 17 ≤ x → x.Prime → x < ∑ q ∈ x.primesLE, x%q)
+    p (by omega) hp17 hprime

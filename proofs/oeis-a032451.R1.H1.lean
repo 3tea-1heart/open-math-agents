@@ -18,11 +18,8 @@ theorem OMA.solution : OMA.R_oeis_a032451_R1.H1 := by
     simp [Function.iterate_succ_apply, hsp, s1_eq, s0_eq]
   · simp [hsn]
   · have hc : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 := by omega
-    rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact ⟨0, 1, by omega, by decide⟩
-    · exact ⟨1, 2, by omega, by decide⟩
-    · exact ⟨2, 3, by omega, by decide⟩
-    · exact ⟨2, 3, by omega, by decide⟩
-    · exact ⟨3, 4, by omega, by decide⟩
-    · exact ⟨2, 3, by omega, by decide⟩
-    · exact ⟨0, 1, by omega, by decide⟩
+    rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first
+      | exact ⟨2, 3, by omega, by decide⟩
+      | exact ⟨0, 1, by omega, by decide⟩
+      | exact ⟨1, 2, by omega, by decide⟩
+      | exact ⟨3, 4, by omega, by decide⟩
