@@ -40,7 +40,9 @@ lemma interpolate_sq (F : ℝ → ℝ) (c : ℝ) (mono : Monotone F) (pos : ∀ 
       tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
     simpa [r] using ((show Tendsto (fun _ : ℕ => (1:ℝ)) atTop (𝓝 1) from tendsto_const_nhds).add hi).pow 4
   have low : Tendsto (fun j => u j / r j) atTop (𝓝 c) := by
-    simpa using hu.div hr (by norm_num : (1 : ℝ) ≠ 0)
+    have hh := hu.div hr (by norm_num : (1 : ℝ) ≠ 0)
+    rw [div_one] at hh
+    exact hh
   have high : Tendsto (fun j => u (j+1) * r j) atTop (𝓝 c) := by
     have hs : Tendsto (fun j : ℕ => j+1) atTop atTop :=
       tendsto_atTop.2 fun b => (eventually_ge_atTop b).mono fun _ h => by omega
@@ -76,12 +78,16 @@ lemma interpolate_sq (F : ℝ → ℝ) (c : ℝ) (mono : Monotone F) (pos : ∀ 
           field_simp
           <;> ring
         _ ≤ F x / x^2 := by
-          apply div_le_div₀ (mono a) (pos x) (by positivity)
-          nlinarith only [pow_le_pow_left₀ hx0.le b 2]
+          have hb : x^2 ≤ ((j : ℝ)+1)^4 := by
+            nlinarith only [pow_le_pow_left₀ hx0.le b 2]
+          rw [div_le_div_iff₀ (by positivity) (by positivity)]
+          exact mul_le_mul (mono a) hb (sq_nonneg x) (pos x)
     · calc
         F x / x^2 ≤ F (((j : ℝ)+1)^2) / (j : ℝ)^4 := by
-          apply div_le_div₀ (mono b) (pos _) (by positivity)
-          nlinarith only [pow_le_pow_left₀ (sq_nonneg _) a 2]
+          have ha : (j : ℝ)^4 ≤ x^2 := by
+            nlinarith only [pow_le_pow_left₀ (sq_nonneg (j : ℝ)) a 2]
+          rw [div_le_div_iff₀ (by positivity) (by positivity)]
+          exact mul_le_mul (mono b) ha (by positivity) (pos _)
         _ = u (j+1) * r j := by
           rw [rr]
           unfold u
@@ -130,8 +136,11 @@ theorem main : H1 → H2 → OMA.R_HardyLittlewood_first_hardy_littlewood_conjec
   filter_upwards with j
   dsimp only [F,w]
   rw [← add_div, ← Finset.sum_add_distrib]
+  congr 1
   apply Finset.sum_congr rfl
   intro n _
-  by_cases hn : ∀ i, (n + m i).Prime <;> simp [hn]
+  by_cases hn : ∀ i, (n + m i).Prime
+  · rw [if_pos hn, if_pos hn, add_zero]
+  · rw [if_neg hn, if_neg hn, zero_add]
 
 end OMA.R_HardyLittlewood_first_hardy_littlewood_conjecture_R2_H2_R1_H2_R1_H1_R1
