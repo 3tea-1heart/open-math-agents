@@ -143,7 +143,9 @@ private noncomputable def transvFun (i j : ℕ) (a : ℤ) : FreeZ →ₗ[ℤ] Fr
 
 private lemma transvFun_apply (i j : ℕ) (a : ℤ) (v : FreeZ) (k : ℕ) :
     transvFun i j a v k = v k + if i = k then a * v j else 0 := by
-  simp [transvFun, Finsupp.single_apply]
+  simp only [transvFun, LinearMap.coe_mk, AddHom.coe_mk, Finsupp.coe_add, Finsupp.coe_smul,
+    Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finsupp.single_apply]
+  split_ifs <;> ring
 
 private lemma transvFun_comp_self (i j : ℕ) (h : i ≠ j) (a b : ℤ) :
     (transvFun i j a).comp (transvFun i j b) = transvFun i j (a + b) := by
