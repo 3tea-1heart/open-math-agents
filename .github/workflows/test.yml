@@ -130,7 +130,7 @@ jobs:
     # A skipped, failed or inconclusive batch_scope must still run these tests.
     if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       # Without the Lean files, as in merger_core.
       - *get-tree
@@ -142,6 +142,7 @@ jobs:
         run: bash tests/test_git_merge_commit_refs.sh && bash tests/test_git_merge_result_wait.sh
       - name: Ordinary group prefetch, live ref checks and push spacing
         run: |
+          bash tests/test_git_merge_build_ahead.sh
           bash tests/test_git_merge_prefetch.sh
           bash tests/test_git_merge_push_clock.sh
           bash tests/test_git_merge_race_retry.sh
