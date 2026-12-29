@@ -1,317 +1,227 @@
+-- Credit: @longvvy
 import OMAReductions.R_mo_313049_R1_H1_R1
 
 /-!
-# Proof of `mo-313049.R1.H1.R1.H1`
-
-1. **Integrality of degree-0 bundle characters (`bundle_deg0_int`):**
-   Given `IsBundleCharacter b` witnessed by a continuous projection family `P : C(Y, Mat n)`,
-   evaluate at the point `y₀ = s (stdSimplex0_pt)`. The Hermitian idempotent `M = P y₀` has
-   eigenvalues in `{0, 1}`, so its spectral decomposition splits `M` into a finite sum of
-   `r` orthogonal rank-1 projections `Q : Fin r → Line n`. Pulling back to `Z = Unit` via the
-   constant map `f = const y₀` and constant line maps `L j = const (Q j)` yields
-   `b 0 s = (r : ℚ) = ((r : ℤ) : ℚ)`.
-
-2. **Trivial rank-1 line character (`trivialChar`):**
-   Define `c 0 = fun _ => 1` and `c (k + 1) = 0`. Then `IsCocycle c`, and for any cocycle `b`
-   cohomologous to `c` in every even degree:
-   - `b 0 = c 0`, so `b 0 s = 1`;
-   - `IsIntegralClass b` (using `a = 1` in degree `0` and `a = 0` in degrees `2k + 2`);
-   - `IsBundleCharacter b`, witnessed by `n = 1`, `P = const 1`, and `a = 0 : Cochain (Line 1) ℤ 2`
-     (since `Line 1` is a subsingleton, `H²(Line 1; ℤ) = 0` so `GeneratesH2 0`, and any splitting
-     over a nonempty base `Z` forces `r = 1` by taking traces).
+Part 1: at the point s, a projection matrix P splits as a sum of rank-one projections
+(spectral theorem, eigenvalues in 0 and 1). Testing the bundle-character condition on the
+one-point simplex shows b 0 s equals the number of lines, an integer.
+Part 2: the trivial line bundle. Its cocycle is 1 in degree 0 and 0 in higher degrees,
+with n = 1, P = 1 and generator a = 0 (the space of lines in C^1 is a point).
 -/
 
-open OMA.S_mo_313049
+namespace MoHelper
 
-private noncomputable def stdSimplexPt (d : ℕ) : stdSimplex ℝ (Fin (d + 1)) :=
-  ⟨Pi.single 0 1,
-    fun i => by by_cases h : i = 0 <;> simp [h],
-    by simp⟩
+open OMA.S_mo_313049 Matrix
 
-private lemma stdSimplex0_eq (x y : stdSimplex ℝ (Fin 1)) : x = y := by
-  apply Subtype.ext
-  funext i
-  have hi : i = 0 := Subsingleton.elim i 0
-  subst hi
-  have hx := x.2.2
-  have hy := y.2.2
-  simp only [Fin.sum_univ_one] at hx hy
-  exact hx.trans hy.symm
-
-private lemma hermitian_proj_decomp {n : ℕ} {M : Mat n} (hM : IsProjection M) :
-    ∃ (r : ℕ) (Q : Fin r → Line n), ∑ i : Fin r, (Q i).val = M := by
-  classical
-  have hH : M.IsHermitian := hM.1
-  let b := hH.eigenvectorBasis
-  let P : Fin n → Mat n := fun i => Matrix.of fun a c => (b i a) * star (b i c)
-  have hP_herm : ∀ i, (P i).conjTranspose = P i := by
-    intro i
-    ext a c
-    simp [P, Matrix.conjTranspose_apply, mul_comm]
-  have hP_inner : ∀ i j, ∑ c : Fin n, star (b i c) * (b j c) = if i = j then 1 else 0 := by
-    intro i j
-    have horth := orthonormal_iff_ite.mp b.orthonormal i j
-    have hinner : inner ℂ (b i) (b j) = ∑ c : Fin n, star (b i c) * (b j c) := by
-      rw [PiLp.inner_apply]
-      refine Finset.sum_congr rfl fun c _ => ?_
-      simp [RCLike.inner_apply, mul_comm]
-    rw [← hinner]
-    exact horth
-  have hP_idem : ∀ i, P i * P i = P i := by
-    intro i
-    ext a c
-    simp only [P, Matrix.mul_apply, Matrix.of_apply]
-    have hfact : ∑ x : Fin n, b i a * star (b i x) * (b i x * star (b i c)) =
-        (b i a * star (b i c)) * ∑ x : Fin n, star (b i x) * b i x := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun x _ => by ring
-    rw [hfact, hP_inner i i, if_pos rfl, mul_one]
-  have hP_trace : ∀ i, (P i).trace = 1 := by
-    intro i
-    simp only [Matrix.trace, Matrix.diag, P, Matrix.of_apply]
-    have hcomm : ∑ x : Fin n, b i x * star (b i x) = ∑ x : Fin n, star (b i x) * b i x :=
-      Finset.sum_congr rfl fun x _ => mul_comm _ _
-    rw [hcomm, hP_inner i i, if_pos rfl]
-  have hP_mulVec : ∀ i j, (P i).mulVec (b j).ofLp = if i = j then (b i).ofLp else 0 := by
-    intro i j
-    ext a
-    simp only [Matrix.mulVec, dotProduct, P, Matrix.of_apply]
-    have hfact : ∑ x : Fin n, b i a * star (b i x) * (b j).ofLp x =
-        b i a * ∑ x : Fin n, star (b i x) * b j x := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun x _ => by ring
-    rw [hfact, hP_inner i j]
-    split_ifs <;> simp
-  have heig_zero_one : ∀ i, hH.eigenvalues i = 0 ∨ hH.eigenvalues i = 1 := by
-    intro i
-    have hv1 : M.mulVec (b i).ofLp = ((hH.eigenvalues i : ℝ) : ℂ) • (b i).ofLp :=
-      hH.mulVec_eigenvectorBasis i
-    have hv2 : M.mulVec (M.mulVec (b i).ofLp) = M.mulVec (b i).ofLp := by
-      rw [Matrix.mulVec_mulVec, hM.2]
-    rw [hv1, Matrix.mulVec_smul, hv1, smul_smul] at hv2
-    have hne : (b i).ofLp ≠ 0 := by
-      intro h0
-      have h1 := hP_inner i i
-      rw [if_pos rfl] at h1
-      have hsum0 : ∑ c : Fin n, star (b i c) * (b i c) = 0 := by
-        apply Finset.sum_eq_zero
-        intro c _
-        have hc : b i c = 0 := congr_fun h0 c
-        simp [hc]
-      rw [hsum0] at h1
-      exact zero_ne_one h1
-    have hsc : ((hH.eigenvalues i : ℝ) : ℂ) * ((hH.eigenvalues i : ℝ) : ℂ) =
-        ((hH.eigenvalues i : ℝ) : ℂ) := by
-      by_contra hneq
-      have hsub : (((hH.eigenvalues i : ℝ) : ℂ) * ((hH.eigenvalues i : ℝ) : ℂ) -
-          ((hH.eigenvalues i : ℝ) : ℂ)) • (b i).ofLp = 0 := by
-        rw [sub_smul, hv2, sub_self]
-      rcases smul_eq_zero.mp hsub with h | h
-      · exact hneq (sub_eq_zero.mp h)
-      · exact hne h
-    have hreal : hH.eigenvalues i * hH.eigenvalues i = hH.eigenvalues i := by
-      exact_mod_cast hsc
-    have hfac : hH.eigenvalues i * (hH.eigenvalues i - 1) = 0 := by linarith
-    rcases mul_eq_zero.mp hfac with h0 | h1
-    · exact Or.inl h0
-    · exact Or.inr (sub_eq_zero.mp h1)
-  let S : Finset (Fin n) := Finset.univ.filter (fun i => hH.eigenvalues i = 1)
-  have hsum_eq : ∑ i ∈ S, P i = M := by
-    have hmul_b : ∀ j : Fin n, (∑ i ∈ S, P i).mulVec (b j).ofLp = M.mulVec (b j).ofLp := by
-      intro j
-      rw [Matrix.sum_mulVec]
-      have hlhs : ∑ i ∈ S, (P i).mulVec (b j).ofLp = if j ∈ S then (b j).ofLp else 0 := by
-        by_cases hj : j ∈ S
-        · rw [if_pos hj, Finset.sum_eq_single j]
-          · rw [hP_mulVec j j, if_pos rfl]
-          · intro i _ hij
-            rw [hP_mulVec i j, if_neg hij]
-          · intro hj'; exact (hj' hj).elim
-        · rw [if_neg hj]
-          apply Finset.sum_eq_zero
-          intro i hi
-          have hij : i ≠ j := fun h => hj (h ▸ hi)
-          rw [hP_mulVec i j, if_neg hij]
-      rw [hlhs, hH.mulVec_eigenvectorBasis j]
-      rcases heig_zero_one j with h0 | h1
-      · have hj : j ∉ S := by simp [S, h0]
-        rw [if_neg hj, h0]
-        simp
-      · have hj : j ∈ S := by simp [S, h1]
-        rw [if_pos hj, h1]
-        simp [b]
-    have hmul_all : ∀ x : EuclideanSpace ℂ (Fin n),
-        (∑ i ∈ S, P i).mulVec x.ofLp = M.mulVec x.ofLp := by
-      intro x
-      have hx : x = ∑ j : Fin n, inner ℂ (b j) x • b j := (b.sum_repr' x).symm
-      have hxof : x.ofLp = ∑ j : Fin n, inner ℂ (b j) x • (b j).ofLp := by
-        conv_lhs => rw [hx]
-        ext a
-        simp
-      rw [hxof, Matrix.mulVec_sum, Matrix.mulVec_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Matrix.mulVec_smul, Matrix.mulVec_smul, hmul_b j]
-    ext a c
-    have heq := congr_fun (hmul_all (WithLp.toLp 2 (Pi.single c (1 : ℂ)))) a
-    simpa [Matrix.mulVec_single] using heq
-  let e : Fin S.card ≃ S := S.equivFin.symm
-  refine ⟨S.card, fun j => ⟨P (e j).val, ⟨hP_herm _, hP_idem _⟩, hP_trace _⟩, ?_⟩
-  rw [← hsum_eq]
-  simpa using (Finset.sum_equiv e (by simp) (fun _ _ => rfl)).trans (Finset.sum_coe_sort S P)
-
-private lemma bundle_deg0_int {Y : Type} [TopologicalSpace Y] (s : Simplex Y 0)
-    (b : EvenCochains Y) (hb : IsBundleCharacter b) : ∃ z : ℤ, b 0 s = z := by
-  obtain ⟨_, n, P, a, hPproj, _, hsplit⟩ := hb
-  let y₀ : Y := s (stdSimplexPt 0)
-  obtain ⟨r, Q, hQ⟩ := hermitian_proj_decomp (hPproj y₀)
-  let f : C(Unit, Y) := ContinuousMap.const Unit y₀
-  let L : Fin r → C(Unit, Line n) := fun j => ContinuousMap.const Unit (Q j)
-  have hsum : ∀ u : Unit, ∑ j : Fin r, (L j u).val = P (f u) := fun _ => hQ
-  have h0 := hsplit Unit f r L hsum 0
-  change (fun t : Simplex Unit 0 => b 0 (f.comp t)) =
-      (fun t : Simplex Unit 0 => ∑ j : Fin r, lineTerm a 0 ((L j).comp t)) at h0
-  let t₀ : Simplex Unit 0 := ContinuousMap.const _ ()
-  have hft : f.comp t₀ = s := by
-    ext x
-    simp [f, t₀, y₀, stdSimplex0_eq x (stdSimplexPt 0)]
-  have hev := congr_fun h0 t₀
-  rw [hft] at hev
-  refine ⟨(r : ℤ), ?_⟩
-  rw [hev]
-  simp [lineTerm]
-
-private lemma coboundary_zero_eq {Y R : Type} [TopologicalSpace Y] [CommRing R] {d : ℕ} :
-    coboundary (0 : Cochain Y R d) = 0 := by
-  funext t
-  simp [coboundary]
-
-private lemma coboundary_const_deg0 {Y R : Type} [TopologicalSpace Y] [CommRing R] (r : R) :
-    coboundary (fun _ : Simplex Y 0 => r) = 0 := by
-  funext t
-  simp [coboundary, Fin.sum_univ_two]
-
-private lemma coboundary_neg {Y R : Type} [TopologicalSpace Y] [CommRing R] {d : ℕ}
-    (g : Cochain Y R d) : coboundary (-g) = -coboundary g := by
-  funext t
-  simp [coboundary, Finset.sum_neg_distrib]
-
-private lemma coboundary_comp {Z Y R : Type} [TopologicalSpace Z] [TopologicalSpace Y]
-    [CommRing R] {d : ℕ} (f : C(Z, Y)) (g : Cochain Y R d) :
-    coboundary (fun t : Simplex Z d => g (f.comp t)) =
-      fun t : Simplex Z (d + 1) => coboundary g (f.comp t) := by
-  funext t
-  simp only [coboundary, restrictSimplex]
-  rfl
-
-private def line1Pt : Line 1 :=
-  ⟨1, ⟨by simp [IsProjection], by simp [Matrix.trace]⟩⟩
-
-private lemma line1_eq (p q : Line 1) : p = q := by
-  apply Subtype.ext
-  ext i j
-  have hi : i = 0 := Subsingleton.elim i 0
-  have hj : j = 0 := Subsingleton.elim j 0
-  subst hi
-  subst hj
-  have hp := p.2.2
-  have hq := q.2.2
-  simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_one] at hp hq
-  exact hp.trans hq.symm
-
-private lemma generatesH2_line1_zero : GeneratesH2 (0 : Cochain (Line 1) ℤ 2) := by
-  refine ⟨coboundary_zero_eq, fun b _ => ⟨0, ?_⟩⟩
-  let t₂ : Simplex (Line 1) 2 := ContinuousMap.const _ line1Pt
-  let g : Cochain (Line 1) ℤ 1 := fun _ => b t₂
-  refine ⟨g, ?_⟩
-  funext t
-  have ht : t = t₂ := ContinuousMap.ext fun x => line1_eq (t x) line1Pt
-  rw [ht]
-  simp only [zero_smul, sub_zero, coboundary, g]
-  rw [Fin.sum_univ_three]
-  simp
-
-private noncomputable def trivialChar (Y : Type) [TopologicalSpace Y] : EvenCochains Y
-  | 0 => fun _ => 1
-  | _ + 1 => 0
-
-private lemma trivialChar_isCocycle (Y : Type) [TopologicalSpace Y] :
-    IsCocycle (trivialChar Y) := by
-  intro k
-  cases k with
-  | zero => exact coboundary_const_deg0 (1 : ℚ)
-  | succ k => exact coboundary_zero_eq
-
-theorem OMA.solution : OMA.R_mo_313049_R1_H1_R1.H1 := by
-  intro Y _ s
-  refine ⟨bundle_deg0_int s, trivialChar Y, trivialChar_isCocycle Y, ?_⟩
-  intro b hb_coc hcoh
-  have hb0 : b 0 = fun _ => 1 := (hcoh 0).symm
-  have hb_succ : ∀ k : ℕ, ∃ g : Cochain Y ℚ (2 * k + 1), b (k + 1) = coboundary g := by
-    intro k
-    have hk := hcoh (k + 1)
-    change ∃ g : Cochain Y ℚ (2 * k + 1), (0 : Cochain Y ℚ (2 * (k + 1))) - b (k + 1) = coboundary g at hk
-    obtain ⟨g, hg⟩ := hk
+theorem cohom_symm {Z : Type} [TopologicalSpace Z] :
+    ∀ {d : ℕ} (a b : Cochain Z ℚ d), Cohomologous a b → Cohomologous b a
+  | 0, a, b, h => by
+    change a = b at h
+    exact h.symm
+  | d + 1, a, b, h => by
+    obtain ⟨g, hg⟩ := h
+    show ∃ c : Cochain Z ℚ d, b - a = coboundary c
     refine ⟨-g, ?_⟩
-    rw [coboundary_neg, ← hg]
+    funext t
+    have := congrFun hg t
+    simp only [Pi.sub_apply, coboundary, Pi.neg_apply] at this ⊢
+    rw [← neg_sub, this, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    ring
+
+theorem cohom_pullback {Z W : Type} [TopologicalSpace Z] [TopologicalSpace W] (f : C(Z, W)) :
+    ∀ {d : ℕ} (a b : Cochain W ℚ d), Cohomologous a b →
+      Cohomologous (fun s : Simplex Z d => a (f.comp s)) (fun s => b (f.comp s))
+  | 0, a, b, h => by
+    change a = b at h
+    subst h
+    exact rfl
+  | d + 1, a, b, h => by
+    obtain ⟨g, hg⟩ := h
+    show ∃ c : Cochain Z ℚ d, (fun s : Simplex Z (d + 1) => a (f.comp s)) -
+      (fun s => b (f.comp s)) = coboundary c
+    refine ⟨fun t => g (f.comp t), ?_⟩
+    funext t
+    have := congrFun hg (f.comp t)
+    simp only [Pi.sub_apply, coboundary] at this ⊢
+    rw [this]
+    rfl
+
+theorem cohom_empty {Z : Type} [TopologicalSpace Z] (hZ : ¬ Nonempty Z) :
+    ∀ {d : ℕ} (a b : Cochain Z ℚ d), Cohomologous a b
+  | 0, a, b => by
+    change a = b
+    funext t
+    exact (hZ ⟨t (Classical.arbitrary _)⟩).elim
+  | d + 1, a, b => by
+    show ∃ c : Cochain Z ℚ d, a - b = coboundary c
+    refine ⟨0, ?_⟩
+    funext t
+    exact (hZ ⟨t (Classical.arbitrary _)⟩).elim
+
+theorem coboundary_unit {W : Type} [TopologicalSpace W] {R : Type} [CommRing R] (k : ℕ) :
+    coboundary (Y := W) (R := R) (d := 2 * k) (fun _ => if k = 0 then (1 : R) else 0) = 0 := by
+  funext t
+  rcases k with _ | k
+  · simp [coboundary, Fin.sum_univ_succ]
+  · simp [coboundary]
+
+theorem line_one_eq (p q : Line 1) : p = q := by
+  have h : ∀ x : Line 1, x.val = 1 := by
+    intro x
+    have ht := x.2.2
+    rw [Matrix.trace_fin_one] at ht
+    ext i j
+    fin_cases i
+    fin_cases j
+    simpa using ht
+  exact Subtype.ext ((h p).trans (h q).symm)
+
+theorem proj_one : IsProjection (1 : Mat 1) := ⟨by simp, by simp⟩
+
+noncomputable def lineOne : Line 1 := ⟨1, proj_one, by simp⟩
+
+theorem gen_zero : GeneratesH2 (0 : Cochain (Line 1) ℤ 2) := by
+  refine ⟨?_, fun β _ => ⟨0, ?_⟩⟩
+  · funext t
+    simp [coboundary]
+  · let σ0 : Simplex (Line 1) 2 := ContinuousMap.const _ lineOne
+    show ∃ c : Cochain (Line 1) ℤ 1,
+      β - (0 : ℤ) • (0 : Cochain (Line 1) ℤ 2) = coboundary c
+    refine ⟨fun _ => β σ0, ?_⟩
+    funext σ
+    have hσ : σ = σ0 := ContinuousMap.ext fun x => line_one_eq _ _
+    rw [hσ]
+    simp [coboundary, Fin.sum_univ_succ]
+
+theorem reindex_lines {n : ℕ} (p : Fin n → Prop) [DecidablePred p] (M : Fin n → Mat n)
+    (hM : ∀ j, IsProjection (M j) ∧ (M j).trace = 1) (A : Mat n)
+    (hA : A = ∑ j, if p j then M j else 0) :
+    ∃ (r : ℕ) (L : Fin r → Line n), ∑ i, (L i).val = A := by
+  refine ⟨Fintype.card {j // p j}, fun i => ⟨M ((Fintype.equivFin _).symm i).1, hM _⟩, ?_⟩
+  calc ∑ i, M ((Fintype.equivFin {j // p j}).symm i).1
+      = ∑ x : {j // p j}, M x.1 :=
+        Equiv.sum_comp (Fintype.equivFin _).symm (fun x : {j // p j} => M x.1)
+    _ = ∑ j ∈ Finset.univ.filter p, M j :=
+        (Finset.sum_subtype _ (fun x => by simp) _).symm
+    _ = ∑ j, if p j then M j else 0 := Finset.sum_filter _ _
+    _ = A := hA.symm
+
+theorem split_proj {n : ℕ} (A : Mat n) (hA : IsProjection A) :
+    ∃ (r : ℕ) (L : Fin r → Line n), ∑ i, (L i).val = A := by
+  classical
+  have hH : A.IsHermitian := hA.1
+  have hdot : ∀ j, star ⇑(hH.eigenvectorBasis j) ⬝ᵥ ⇑(hH.eigenvectorBasis j) = 1 := by
+    intro j
+    have h1 : ‖hH.eigenvectorBasis j‖ = 1 := hH.eigenvectorBasis.orthonormal.1 j
+    have h2 : (inner ℂ (hH.eigenvectorBasis j) (hH.eigenvectorBasis j) : ℂ) = 1 := by
+      rw [inner_self_eq_norm_sq_to_K, h1]
+      simp
+    rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] at h2
+    exact h2
+  let M : Fin n → Mat n := fun j =>
+    vecMulVec ⇑(hH.eigenvectorBasis j) (star ⇑(hH.eigenvectorBasis j))
+  have hM : ∀ j, IsProjection (M j) ∧ (M j).trace = 1 := by
+    intro j
+    refine ⟨⟨?_, ?_⟩, ?_⟩
+    · ext a b
+      simp [M, vecMulVec, mul_comm]
+    · simp only [M]
+      rw [vecMulVec_mul_vecMulVec, hdot j, one_smul]
+    · simp only [M]
+      rw [trace_vecMulVec, dotProduct_comm]
+      exact hdot j
+  have hev : ∀ j, hH.eigenvalues j = 0 ∨ hH.eigenvalues j = 1 := by
+    intro j
+    have h1 := hH.mulVec_eigenvectorBasis j
+    have h2 : A *ᵥ (A *ᵥ ⇑(hH.eigenvectorBasis j)) = A *ᵥ ⇑(hH.eigenvectorBasis j) := by
+      rw [mulVec_mulVec, hA.2]
+    rw [h1, mulVec_smul, h1, smul_smul] at h2
+    have hne : (⇑(hH.eigenvectorBasis j) : Fin n → ℂ) ≠ 0 := by
+      intro h
+      have := hdot j
+      rw [h] at this
+      simp at this
+    have h3 : (hH.eigenvalues j * hH.eigenvalues j - hH.eigenvalues j) •
+        (⇑(hH.eigenvectorBasis j) : Fin n → ℂ) = 0 := by
+      rw [sub_smul, h2, sub_self]
+    rcases smul_eq_zero.mp h3 with h | h
+    · have h4 : hH.eigenvalues j * (hH.eigenvalues j - 1) = 0 := by linear_combination h
+      rcases mul_eq_zero.mp h4 with h5 | h5
+      · exact Or.inl h5
+      · exact Or.inr (by linarith)
+    · exact absurd h hne
+  have hdecomp : A = ∑ j, (hH.eigenvalues j : ℂ) • M j := by
+    conv_lhs => rw [hH.spectral_theorem]
+    ext a b
+    simp [M, Matrix.mul_apply, Matrix.sum_apply, vecMulVec, Matrix.diagonal_apply]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    ring
+  have hsum : A = ∑ j, if hH.eigenvalues j = 1 then M j else 0 := by
+    refine hdecomp.trans (Finset.sum_congr rfl fun j _ => ?_)
+    rcases hev j with h | h <;> simp [h]
+  exact reindex_lines _ M hM A hsum
+
+theorem solution_H1 : ∀ (Y : Type) [TopologicalSpace Y] (s : Simplex Y 0),
+    (∀ b : EvenCochains Y, IsBundleCharacter b → ∃ z : ℤ, b 0 s = z) ∧
+    ∃ c : EvenCochains Y, IsCocycle c ∧
+      ∀ b : EvenCochains Y, IsCocycle b → (∀ k, Cohomologous (c k) (b k)) →
+        IsIntegralClass b ∧ IsBundleCharacter b ∧ b 0 s = 1 := by
+  intro Y _ s
+  refine ⟨?_, ?_⟩
+  · intro b hb
+    obtain ⟨-, n, P, a, hP, -, hsplit⟩ := hb
+    let x0 : stdSimplex ℝ (Fin 1) := Classical.arbitrary _
+    obtain ⟨r, L, hL⟩ := split_proj (P (s x0)) (hP (s x0))
+    have h := hsplit (stdSimplex ℝ (Fin 1)) s r (fun i => ContinuousMap.const _ (L i))
+      (fun z => by rw [Subsingleton.elim z x0]; simpa using hL) 0
+    have h' : (fun t : Simplex (stdSimplex ℝ (Fin 1)) 0 => b 0 (s.comp t)) =
+        (fun t => ∑ i, lineTerm a 0 ((ContinuousMap.const _ (L i)).comp t)) := h
+    have h2 := congrFun h' (ContinuousMap.id _)
+    simp only [ContinuousMap.comp_id, lineTerm] at h2
+    refine ⟨r, ?_⟩
+    rw [h2]
     simp
-  refine ⟨?_, ?_, ?_⟩
-  · intro k
-    cases k with
-    | zero =>
-      refine ⟨fun _ => (1 : ℤ), coboundary_const_deg0 (1 : ℤ), ?_⟩
-      change b 0 = fun _ => ((1 : ℤ) : ℚ)
-      simpa using hb0
-    | succ k =>
-      obtain ⟨g, hg⟩ := hb_succ k
-      refine ⟨0, coboundary_zero_eq, ?_⟩
-      change ∃ h : Cochain Y ℚ (2 * k + 1), b (k + 1) - (fun _ => ((0 : ℤ) : ℚ)) = coboundary h
-      refine ⟨g, ?_⟩
-      change b (k + 1) - 0 = coboundary g
-      rwa [sub_zero]
-  · refine ⟨hb_coc, 1, ContinuousMap.const Y (1 : Mat 1), (0 : Cochain (Line 1) ℤ 2),
-      fun _ => ⟨by simp, by simp⟩, generatesH2_line1_zero, ?_⟩
-    intro Z _ f r L hL k
-    by_cases hZ : Nonempty Z
-    · obtain ⟨z₀⟩ := hZ
-      have hr : r = 1 := by
-        have hsum := congrArg (fun M : Mat 1 => M 0 0) (hL z₀)
-        simp only [ContinuousMap.const_apply, Matrix.sum_apply, Matrix.one_apply_eq] at hsum
-        have heach : ∀ i : Fin r, (L i z₀).val 0 0 = 1 := by
-          intro i
-          have htr := (L i z₀).2.2
-          simpa [Matrix.trace, Matrix.diag] using htr
-        simp only [heach, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-          mul_one] at hsum
-        exact_mod_cast hsum
-      subst hr
-      cases k with
-      | zero =>
-        change (fun t : Simplex Z 0 => b 0 (f.comp t)) =
-            (fun t : Simplex Z 0 => ∑ i : Fin 1, lineTerm (0 : Cochain (Line 1) ℤ 2) 0 ((L i).comp t))
+  · let c : EvenCochains Y := fun k _ => if k = 0 then 1 else 0
+    have hc : IsCocycle c := by
+      intro k
+      exact coboundary_unit k
+    refine ⟨c, hc, fun b hb hcb => ⟨?_, ?_, ?_⟩⟩
+    · intro k
+      refine ⟨fun _ => if k = 0 then 1 else 0, coboundary_unit k, ?_⟩
+      have : (fun t : Simplex Y (2 * k) => (((if k = 0 then 1 else 0 : ℤ)) : ℚ)) = c k := by
         funext t
-        rw [hb0]
-        simp [lineTerm]
-      | succ k =>
-        obtain ⟨g, hg⟩ := hb_succ k
-        change ∃ h : Cochain Z ℚ (2 * k + 1),
-          (fun t => b (k + 1) (f.comp t)) -
-          (fun t => ∑ i : Fin 1, lineTerm (0 : Cochain (Line 1) ℤ 2) (k + 1) ((L i).comp t)) =
-          coboundary h
-        refine ⟨fun t => g (f.comp t), ?_⟩
-        rw [coboundary_comp, ← hg]
-        funext t
-        have hlt0 : ∀ i : Fin 1, lineTerm (0 : Cochain (Line 1) ℤ 2) (k + 1) ((L i).comp t) = 0 := by
-          intro i
-          simp [lineTerm]
-        simp [hlt0]
-    · cases k with
-      | zero =>
-        change (fun t : Simplex Z 0 => b 0 (f.comp t)) = _
-        funext t
-        exact (hZ ⟨t (stdSimplexPt 0)⟩).elim
-      | succ k =>
-        change ∃ h : Cochain Z ℚ (2 * k + 1), _
-        refine ⟨0, ?_⟩
-        funext t
-        exact (hZ ⟨t (stdSimplexPt (2 * (k + 1)))⟩).elim
-  · rw [hb0]
+        simp only [c]
+        split_ifs <;> simp
+      rw [this]
+      exact cohom_symm _ _ (hcb k)
+    · refine ⟨hb, 1, ContinuousMap.const Y 1, 0, fun _ => proj_one, gen_zero, ?_⟩
+      intro Z _ f r L hsum k
+      by_cases hZ : Nonempty Z
+      · obtain ⟨z0⟩ := hZ
+        have hr : r = 1 := by
+          have h1 := congrArg Matrix.trace (hsum z0)
+          rw [Matrix.trace_sum] at h1
+          have ht : ∀ i, (L i z0).val.trace = 1 := fun i => (L i z0).2.2
+          simp only [ht, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+            mul_one, ContinuousMap.const_apply, Matrix.trace_one] at h1
+          exact_mod_cast h1
+        subst hr
+        have hR : (fun t : Simplex Z (2 * k) =>
+            ∑ i, lineTerm (0 : Cochain (Line 1) ℤ 2) k ((L i).comp t)) =
+            (fun t => c k (f.comp t)) := by
+          funext t
+          rcases k with _ | k
+          · simp [lineTerm, c]
+          · simp [lineTerm, c]
+        rw [hR]
+        exact cohom_pullback f _ _ (cohom_symm _ _ (hcb k))
+      · exact cohom_empty hZ _ _
+    · have h0 : c 0 = b 0 := hcb 0
+      have := congrFun h0 s
+      rw [← this]
+      simp [c]
+
+end MoHelper
+
+theorem OMA.solution : OMA.R_mo_313049_R1_H1_R1.H1 := MoHelper.solution_H1
