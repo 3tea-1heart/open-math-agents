@@ -19,7 +19,9 @@ lemma heights (R : Fin 3 → Fin 3 → Prop)
   classical
   have no_path (a b c d : Fin 3) (ab : R a b) (bc : R b c) (cd : R c d) : False := by
     have distinct : ∀ a b c d : Fin 3,
-        a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d → False := by decide +kernel
+        a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d → False := by
+      intro u v w z uv uw uz vw vz wz
+      omega
     apply distinct a b c d
     · rintro rfl; exact one _ ab
     · rintro rfl; exact two _ _ ab bc
@@ -116,7 +118,11 @@ lemma potential {n : ℕ} (A : Finset (Fin n)) (x y : Fin n → Fin 3 → ℕ)
       have h := yi a
       rw [yj, if_pos rfl, if_neg ne] at h
       omega
-    apply tiny {i,j} (by simp [hi,hj]) (by simp) (by simp [ij])
+    have sub : ({i,j} : Finset (Fin n)) ⊆ A := by
+      intro t ht
+      simp only [mem_insert, mem_singleton] at ht
+      rcases ht with rfl|rfl <;> assumption
+    apply tiny {i,j} sub (by simp) (by simp [ij])
     intro c
     rw [sum_insert (by simp [ij]), sum_singleton, sum_insert (by simp [ij]), sum_singleton]
     rw [yi,yj]
@@ -147,7 +153,11 @@ lemma potential {n : ℕ} (A : Finset (Fin n)) (x y : Fin n → Fin 3 → ℕ)
       have h := yj c
       rw [yk, if_neg ca', if_pos rfl] at h
       omega
-    apply tiny {i,j,k} (by simp [hi,hj,hk]) (by simp) (by simp [ij,ik,jk])
+    have sub : ({i,j,k} : Finset (Fin n)) ⊆ A := by
+      intro t ht
+      simp only [mem_insert, mem_singleton] at ht
+      rcases ht with rfl|rfl|rfl <;> assumption
+    apply tiny {i,j,k} sub (by simp) (by simp [ij,ik,jk])
     intro t
     simp only [sum_insert (show i ∉ ({j,k} : Finset (Fin n)) by simp [ij,ik]),
       sum_insert (show j ∉ ({k} : Finset (Fin n)) by simp [jk]), sum_singleton, yi, yj, yk]
