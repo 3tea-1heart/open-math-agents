@@ -5,7 +5,7 @@ import Mathlib
 # A dual obstruction for weighted incidence concentration
 
 H1 tests a single simplex against a real cochain agreeing with the
-scaled detector on all sufficiently small rational cycles. The worst
+scaled detector on all sufficiently small rational cycles. The witnessing
 unit vector is allowed to depend on the simplex. The concentration
 criterion instead requires a whole rational cycle and simultaneous
 unit choices. H2 is dominated extension over the rationals, so no
@@ -33,7 +33,7 @@ def H1 : Prop :=
     (∀ a, ChainIn X a → IsCycle a → (∀ s ∈ a.support, Metric.diam (range s) < η) →
       ψ a = η * φ a) →
     ∃ s : Simplex (2*k) (HSpace n), (∀ t, s t ∈ X) ∧ Metric.diam (range s) < η ∧
-      ∀ v : Fin (m+1) → ℂ, ‖v‖ = 1 → Metric.diam (range s)^(2*k) *
+      ∃ v : Fin (m+1) → ℂ, ‖v‖ = 1 ∧ Metric.diam (range s)^(2*k) *
         ‖fun i => D v i - ∑ t, s (_root_.stdSimplex.vertex 0) (i,t) • D v t‖^2 <
           |ψ (Finsupp.single s 1)|
 
@@ -84,9 +84,9 @@ theorem main : H1 → H2 → OMA.R_wp_hodge_conjecture_R2_H3_R1_H2_R3_H1_R1.H1 :
     simpa only [f, LinearMap.coe_mk, AddHom.coe_mk, abs_mul, abs_of_pos hη, p, mul_assoc] using bad
   obtain ⟨ψ,he,hw⟩ := h2 I V f (fun s => p s (u s))
     (fun s => mul_nonneg (pow_nonneg Metric.diam_nonneg _) (sq_nonneg _)) bound
-  obtain ⟨s,_,_,hlt⟩ := ob η hη ψ (fun a ha ca da =>
+  obtain ⟨s,_,_,v,hv,hlt⟩ := ob η hη ψ (fun a ha ca da =>
     he a ⟨(hW a).mpr ca,(Finsupp.mem_supported ℚ a).mpr fun s hs =>
       ⟨ha s (Finsupp.mem_support_iff.mp hs), da s hs⟩⟩)
-  exact (not_lt_of_ge (hw s)) (hlt (u s) (hu s))
+  exact (not_lt_of_ge (hw s)) (lt_of_le_of_lt (hlow s v hv) hlt)
 
 end OMA.R_wp_hodge_conjecture_R2_H3_R1_H2_R3_H1_R1_H1_R1
