@@ -16,7 +16,7 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.FinCases
 
-/-!
+/-
 # Inverse Galois Realizability for Non-Solvable Finite Groups of Order ≤ 100
 
 Proves `OMA.R_InverseGalois_inverse_galois_problem_R1_H2_R1_H2_R2_H2_R1.H1`: every finite
@@ -3295,16 +3295,15 @@ private lemma no_rat_root_sextic (q : ℚ) (s : ℤ) (hs : s = -32000 ∨ s = 32
 
 /-- `A₅` is realizable as a Galois group over `ℚ` via the splitting field of `X⁵ + 20X + 16`. -/
 private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
-  let L := fQ.SplittingField
-  have : IsGalois ℚ L := IsGalois.of_separable_splitting_field fQ_separable
-  let fL : L[X] := fQ.map (algebraMap ℚ L)
+  have : IsGalois ℚ fQ.SplittingField := IsGalois.of_separable_splitting_field fQ_separable
+  let fL : fQ.SplittingField[X] := fQ.map (algebraMap ℚ fQ.SplittingField)
   have hfL_monic : fL.Monic := fQ_monic.map _
   have hfL_deg : fL.natDegree = 5 := by rw [fQ_monic.natDegree_map, fQ_natDegree]
   have hfL_splits : fL.Splits := Polynomial.SplittingField.splits fQ
   have hfL_sep : fL.Separable := fQ_separable.map
-  have hfL_eq : fL = X ^ 5 + C (20 : L) * X + C 16 := by
-    have hmap : fL = (X ^ 5 + C (20 : ℚ) * X + C 16).map (algebraMap ℚ L) :=
-      congrArg (Polynomial.map (algebraMap ℚ L)) fQ_eq
+  have hfL_eq : fL = X ^ 5 + C (20 : fQ.SplittingField) * X + C 16 := by
+    have hmap : fL = (X ^ 5 + C (20 : ℚ) * X + C 16).map (algebraMap ℚ fQ.SplittingField) :=
+      congrArg (Polynomial.map (algebraMap ℚ fQ.SplittingField)) fQ_eq
     rw [hmap]
     simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, map_X, Polynomial.map_C]
     simp only [map_ofNat]
@@ -3315,14 +3314,14 @@ private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
     exact hfL_splits.natDegree_eq_card_roots.symm
   have hnodup_roots : fL.roots.Nodup := Polynomial.nodup_roots hfL_sep
   obtain ⟨l, hl⟩ := Quotient.exists_rep fL.roots
-  have hl' : (l : Multiset L) = fL.roots := hl
+  have hl' : (l : Multiset fQ.SplittingField) = fL.roots := hl
   have hl_len : l.length = 5 := by
-    have : (l : Multiset L).card = 5 := by rw [hl', hcard_roots]
+    have : (l : Multiset fQ.SplittingField).card = 5 := by rw [hl', hcard_roots]
     simpa using this
   have hl_nodup : l.Nodup := by
-    have : (l : Multiset L).Nodup := by rw [hl']; exact hnodup_roots
+    have : (l : Multiset fQ.SplittingField).Nodup := by rw [hl']; exact hnodup_roots
     simpa using this
-  let r : Fin 5 → L := fun i => l.get ⟨i.1, by omega⟩
+  let r : Fin 5 → fQ.SplittingField := fun i => l.get ⟨i.1, by omega⟩
   have hr_inj : Function.Injective r := by
     intro i j hij
     have hidx := (List.nodup_iff_injective_get.mp hl_nodup) hij
@@ -3338,7 +3337,7 @@ private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
     rw [hl_eq]
     simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
     ring
-  have hf_eq_fact : X ^ 5 + C (20 : L) * X + C 16 =
+  have hf_eq_fact : X ^ 5 + C (20 : fQ.SplittingField) * X + C 16 =
       (X - C (r 0)) * (X - C (r 1)) * (X - C (r 2)) * (X - C (r 3)) * (X - C (r 4)) :=
     hfL_eq.symm.trans hfL_fact
   obtain ⟨_, _, _, _, he5⟩ := quintic_vieta r hf_eq_fact
@@ -3347,7 +3346,7 @@ private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
     sq_eq_sq_iff_eq_or_eq_neg.mp hvander_sq
   have hvander_ne : vander5 r ≠ 0 := by
     rcases hvander_pm with h | h <;> rw [h] <;> norm_num
-  have hr_rootSet : ∀ y : L, y ∈ fQ.rootSet L ↔ ∃ i : Fin 5, r i = y := by
+  have hr_rootSet : ∀ y : fQ.SplittingField, y ∈ fQ.rootSet fQ.SplittingField ↔ ∃ i : Fin 5, r i = y := by
     intro y
     rw [Polynomial.mem_rootSet_of_ne fQ_monic.ne_zero]
     change Polynomial.aeval y fQ = 0 ↔ _
@@ -3365,15 +3364,15 @@ private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
       · exact ⟨4, h4.symm⟩
     · rintro ⟨i, rfl⟩
       fin_cases i <;> simp
-  have hσ_maps : ∀ (σ : L ≃ₐ[ℚ] L) (i : Fin 5), ∃! j : Fin 5, r j = σ (r i) := by
+  have hσ_maps : ∀ (σ : fQ.SplittingField ≃ₐ[ℚ] fQ.SplittingField) (i : Fin 5), ∃! j : Fin 5, r j = σ (r i) := by
     intro σ i
-    have hmem : σ (r i) ∈ fQ.rootSet L := by
-      have hi : r i ∈ fQ.rootSet L := (hr_rootSet (r i)).mpr ⟨i, rfl⟩
+    have hmem : σ (r i) ∈ fQ.rootSet fQ.SplittingField := by
+      have hi : r i ∈ fQ.rootSet fQ.SplittingField := (hr_rootSet (r i)).mpr ⟨i, rfl⟩
       rw [Polynomial.mem_rootSet_of_ne fQ_monic.ne_zero] at hi ⊢
       rw [Polynomial.aeval_algEquiv, AlgHom.comp_apply, hi, map_zero]
     obtain ⟨j, hj⟩ := (hr_rootSet (σ (r i))).mp hmem
     exact ⟨j, hj, fun j' hj' => hr_inj (hj'.trans hj.symm)⟩
-  let galFun : (L ≃ₐ[ℚ] L) → Equiv.Perm (Fin 5) := fun σ =>
+  let galFun : (fQ.SplittingField ≃ₐ[ℚ] fQ.SplittingField) → Equiv.Perm (Fin 5) := fun σ =>
     { toFun := fun i => (hσ_maps σ i).choose
       invFun := fun i => (hσ_maps σ.symm i).choose
       left_inv := fun i => hr_inj (by
@@ -3382,9 +3381,9 @@ private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
       right_inv := fun i => hr_inj (by
         dsimp only
         rw [(hσ_maps σ _).choose_spec.1, (hσ_maps σ.symm i).choose_spec.1, σ.apply_symm_apply]) }
-  have hgalFun_spec : ∀ (σ : L ≃ₐ[ℚ] L) (i : Fin 5), r (galFun σ i) = σ (r i) :=
+  have hgalFun_spec : ∀ (σ : fQ.SplittingField ≃ₐ[ℚ] fQ.SplittingField) (i : Fin 5), r (galFun σ i) = σ (r i) :=
     fun σ i => (hσ_maps σ i).choose_spec.1
-  let galPerm0 : (L ≃ₐ[ℚ] L) →* Equiv.Perm (Fin 5) :=
+  let galPerm0 : (fQ.SplittingField ≃ₐ[ℚ] fQ.SplittingField) →* Equiv.Perm (Fin 5) :=
     { toFun := galFun
       map_one' := Equiv.ext fun i => hr_inj (by rw [hgalFun_spec 1 i]; rfl)
       map_mul' := fun σ τ => Equiv.ext fun i => hr_inj (by
@@ -3394,7 +3393,7 @@ private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
     intro σ τ hst
     apply AlgEquiv.ext
     intro y
-    have hadj : y ∈ Algebra.adjoin ℚ (fQ.rootSet L) := by
+    have hadj : y ∈ Algebra.adjoin ℚ (fQ.rootSet fQ.SplittingField) := by
       rw [Polynomial.SplittingField.adjoin_rootSet fQ]; exact Algebra.mem_top
     refine Algebra.adjoin_induction ?_ ?_ ?_ ?_ hadj
     · intro z hz
@@ -3404,7 +3403,7 @@ private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
     · intro q; rw [AlgEquiv.commutes, AlgEquiv.commutes]
     · intro a b _ _ ha hb; rw [map_add, map_add, ha, hb]
     · intro a b _ _ ha hb; rw [map_mul, map_mul, ha, hb]
-  have hgalPerm0_A5 : ∀ σ : L ≃ₐ[ℚ] L, galPerm0 σ ∈ A5 := by
+  have hgalPerm0_A5 : ∀ σ : fQ.SplittingField ≃ₐ[ℚ] fQ.SplittingField, galPerm0 σ ∈ A5 := by
     intro σ
     have hfix : σ (vander5 r) = vander5 r := by
       rcases hvander_pm with h | h
@@ -3416,19 +3415,19 @@ private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
       have hs : ∀ i : Fin 5, r (galPerm0 σ i) = σ (r i) := fun i => hgalFun_spec σ i
       simp only [hs]
     rw [hact, vander5_comp_perm r (galPerm0 σ)] at hfix
-    have hcast : ((Equiv.Perm.sign (galPerm0 σ) : ℤ) : L) = 1 :=
+    have hcast : ((Equiv.Perm.sign (galPerm0 σ) : ℤ) : fQ.SplittingField) = 1 :=
       mul_right_cancel₀ hvander_ne (by rw [hfix, one_mul])
     change Equiv.Perm.sign (galPerm0 σ) = 1
     rcases Int.units_eq_one_or (Equiv.Perm.sign (galPerm0 σ)) with hs | hs
     · exact hs
     · exfalso; rw [hs] at hcast; norm_num at hcast
-  let galPerm : (L ≃ₐ[ℚ] L) →* A5 := galPerm0.codRestrict A5 hgalPerm0_A5
+  let galPerm : (fQ.SplittingField ≃ₐ[ℚ] fQ.SplittingField) →* A5 := galPerm0.codRestrict A5 hgalPerm0_A5
   have hgalPerm_inj : Function.Injective galPerm := fun σ τ h =>
     hgalPerm0_inj (congrArg Subtype.val h)
   have h5_dvd_gal : 5 ∣ Nat.card galPerm.range := by
-    have hcard_eq : Nat.card galPerm.range = Nat.card (L ≃ₐ[ℚ] L) :=
+    have hcard_eq : Nat.card galPerm.range = Nat.card (fQ.SplittingField ≃ₐ[ℚ] fQ.SplittingField) :=
       (Nat.card_congr (Equiv.ofInjective galPerm hgalPerm_inj)).symm
-    rw [hcard_eq, IsGalois.card_aut_eq_finrank ℚ L]
+    rw [hcard_eq, IsGalois.card_aut_eq_finrank ℚ fQ.SplittingField]
     have hr0_aev : Polynomial.aeval (r 0) fQ = 0 := by
       rw [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map]
       change fL.eval (r 0) = 0
@@ -3437,16 +3436,16 @@ private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
     have hr0_int : IsIntegral ℚ (r 0) := ⟨fQ, fQ_monic, hr0_aev⟩
     have hminp : minpoly ℚ (r 0) = fQ :=
       (minpoly.eq_of_irreducible_of_monic fQ_irreducible hr0_aev fQ_monic).symm
-    have hfin5 : Module.finrank ℚ (IntermediateField.adjoin ℚ ({r 0} : Set L)) = 5 := by
+    have hfin5 : Module.finrank ℚ (IntermediateField.adjoin ℚ ({r 0} : Set fQ.SplittingField)) = 5 := by
       rw [IntermediateField.adjoin.finrank hr0_int, hminp, fQ_natDegree]
-    have hmul := Module.finrank_mul_finrank ℚ (IntermediateField.adjoin ℚ ({r 0} : Set L)) L
+    have hmul := Module.finrank_mul_finrank ℚ (IntermediateField.adjoin ℚ ({r 0} : Set fQ.SplittingField)) fQ.SplittingField
     rw [hfin5] at hmul
-    exact ⟨Module.finrank (IntermediateField.adjoin ℚ ({r 0} : Set L)) L, hmul.symm⟩
+    exact ⟨Module.finrank (IntermediateField.adjoin ℚ ({r 0} : Set fQ.SplittingField)) fQ.SplittingField, hmul.symm⟩
   have hgalPerm_top : galPerm.range = ⊤ := by
     by_contra hne_top
     obtain ⟨g, hg⟩ := subgroup_A5_of_five_dvd galPerm.range h5_dvd_gal hne_top
-    let x : Fin 5 → L := fun i => r (g⁻¹.1 i)
-    have hpoly_x : X ^ 5 + C (20 : L) * X + C 16 =
+    let x : Fin 5 → fQ.SplittingField := fun i => r (g⁻¹.1 i)
+    have hpoly_x : X ^ 5 + C (20 : fQ.SplittingField) * X + C 16 =
         (X - C (x 0)) * (X - C (x 1)) * (X - C (x 2)) * (X - C (x 3)) * (X - C (x 4)) := by
       rw [hf_eq_fact]
       have hprod_eq : (∏ i : Fin 5, (X - C (x i))) = ∏ i : Fin 5, (X - C (r i)) :=
@@ -3458,8 +3457,8 @@ private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
       rw [vander5_comp_perm r g⁻¹.1]
       have hsg : Equiv.Perm.sign g⁻¹.1 = 1 := g⁻¹.2
       rw [hsg]; norm_num
-    let α : L := x 0 * x 1 + x 1 * x 2 + x 2 * x 3 + x 3 * x 4 + x 4 * x 0
-    have hα_fix : ∀ σ : L ≃ₐ[ℚ] L, σ α = α := by
+    let α : fQ.SplittingField := x 0 * x 1 + x 1 * x 2 + x 2 * x 3 + x 3 * x 4 + x 4 * x 0
+    have hα_fix : ∀ σ : fQ.SplittingField ≃ₐ[ℚ] fQ.SplittingField, σ α = α := by
       intro σ
       set τ : A5 := g * galPerm σ * g⁻¹
       have hσx : ∀ i : Fin 5, σ (x i) = x (τ.1 i) := fun i => by
@@ -3483,26 +3482,26 @@ private lemma realizable_A5 : InverseGalois.IsRealizable ℚ A5 := by
         rw [Finset.sum_congr rfl (fun i _ => hrew i)]
         let e' : Fin 5 ≃ Fin 5 := τ.1.trans (Equiv.subRight (1 : Fin 5))
         exact Equiv.sum_comp e' (fun j : Fin 5 => x j * x (j + 1))
-    have hα_bot : α ∈ (⊥ : IntermediateField ℚ L) := (IsGalois.mem_bot_iff_fixed α).mpr hα_fix
+    have hα_bot : α ∈ (⊥ : IntermediateField ℚ fQ.SplittingField) := (IsGalois.mem_bot_iff_fixed α).mpr hα_fix
     obtain ⟨q, hq_eq⟩ := IntermediateField.mem_bot.mp hα_bot
     have hres := bring_jerrard_resolvent x hxe1 hxe2 hxe3 hxe4
     change α ^ 6 - 100 * α ^ 4 + 6000 * α ^ 2 + 40000 = vander5 x * α at hres
     rw [hvx, ← hq_eq] at hres
     rcases hvander_pm with h32 | h32
     · refine no_rat_root_sextic q (-32000) (Or.inl rfl) ?_
-      apply (algebraMap ℚ L).injective
+      apply (algebraMap ℚ fQ.SplittingField).injective
       simp only [map_add, map_sub, map_mul, map_pow, map_ofNat, map_neg, map_zero,
         Int.cast_neg, Int.cast_ofNat]
       rw [h32] at hres; linear_combination hres
     · refine no_rat_root_sextic q 32000 (Or.inr rfl) ?_
-      apply (algebraMap ℚ L).injective
+      apply (algebraMap ℚ fQ.SplittingField).injective
       simp only [map_add, map_sub, map_mul, map_pow, map_ofNat, map_zero, Int.cast_ofNat]
       rw [h32] at hres; linear_combination hres
   have hgalPerm_surj : Function.Surjective galPerm := fun y => by
     have hy : y ∈ galPerm.range := hgalPerm_top ▸ Subgroup.mem_top y
     exact hy
-  let e : A5 ≃* (L ≃ₐ[ℚ] L) := (MulEquiv.ofBijective galPerm ⟨hgalPerm_inj, hgalPerm_surj⟩).symm
-  exact ⟨⟨{ L := L
+  let e : A5 ≃* (fQ.SplittingField ≃ₐ[ℚ] fQ.SplittingField) := (MulEquiv.ofBijective galPerm ⟨hgalPerm_inj, hgalPerm_surj⟩).symm
+  exact ⟨⟨{ L := fQ.SplittingField
             to_field := inferInstance
             to_algebra := inferInstance
             to_isGalois := inferInstance
