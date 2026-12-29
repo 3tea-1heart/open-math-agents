@@ -850,7 +850,7 @@ theorem johnson_bound [Fintype α] {m r : ℕ} (hm : Fintype.card α = m)
   have stable_edges (σ : Equiv.Perm α) (e) (he : e ∈ edges X) : renamePair σ e ∈ edges X := by
     obtain ⟨h₁,h₂⟩ := mem_filter.mp he
     refine mem_filter.mpr ⟨stable σ e h₁,?_⟩
-    simp only [renamePair,← map_sdiff,card_map,h₂]
+    simp only [renamePair,← Finset.map_sdiff,card_map,h₂]
   have incident : (edges X).card * L = P * (swapsOut X H).card := by
     have unit' : ∀ e ∈ edges X, avg H e.1 e.2 = L := by
       intro e he
@@ -940,7 +940,7 @@ theorem layer_bound (j : Fin n) (r : ℕ) (hr : 0 < r) (hrn : r < n - 1)
   have same (A B : Finset (↥Y)) :
       (withLetter A \ withLetter B).card = (A \ B).card := by
     have eq : withLetter A \ withLetter B = (A \ B).map e := by
-      rw [map_sdiff]
+      rw [Finset.map_sdiff]
       ext x
       by_cases h : x = j
       · simp only [insert_sdiff_insert, h, mem_sdiff, noJ, mem_insert, or_false,
