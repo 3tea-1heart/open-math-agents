@@ -30,7 +30,10 @@ lemma step_eq (n : ℕ) :
     sequence (n+1) =
       if 2*(n+1) < sequence n ∧ sequence n - 2*(n+1) ∉ (state n).2
       then sequence n - 2*(n+1) else sequence n + (n+1) := by
-  simp only [sequence, state]
+  simp only [sequence, state] <;>
+    first
+    | rfl
+    | split <;> first | rfl | (split <;> first | rfl | contradiction)
 
 lemma hist (n m : ℕ) :
     m ∈ (state n).2 ↔ ∃ i ≤ n, sequence i = m := by
@@ -95,6 +98,9 @@ lemma residue (j : ℕ) : sequence (3*j+1) % 3 = 1 := by
     have a := move_step (3*j+1)
     have b := move_step (3*j+2)
     have c := move_step (3*j+3)
+    rw [show 3*j+1+1 = 3*j+2 by omega] at a
+    rw [show 3*j+2+1 = 3*j+3 by omega] at b
+    rw [show 3*j+3+1 = 3*j+4 by omega] at c
     rw [show 3*(j+1)+1 = 3*j+4 by omega]
     rcases a with a|a <;> rcases b with b|b <;> rcases c with c|c <;> omega
 
@@ -125,7 +131,9 @@ lemma descend (h1 : H1) (h2 : H2) (m : ℕ) (hm : m % 3 = 1)
     · exact force_hit m t (by omega) (by omega)
   rcases move_step n with a|a
   · exact repair (h1 m n hm (by omega) hn old (by omega))
-  · rcases move_step (n+1) with b|b
+  · have nextMove := move_step (n+1)
+    rw [show n+1+1 = n+2 by omega] at nextMove
+    rcases nextMove with b|b
     · exact repair (h2 m n hm (by omega) hn old a (by omega))
     · exact force_hit m (n+2) (by omega) (by omega)
 
