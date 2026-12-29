@@ -1539,6 +1539,51 @@ if [[ ${1:-} == --main-sync ]]; then
 fi
 
 # --- credit (both modes) ---------------------------------------------------------------------------------------------
+# credit_wait <path>: 0 when the credit of this proof waits: its problem (root_of: a step's too) is on a line of
+# .github/credit-wait.tsv on main that has not expired. A line: a problem id, the end (epoch seconds, 10 digits), a reason;
+# blank lines and lines beginning with # count for nothing. A wait only delays: the file stays owed at the site, is asked
+# for again two hours later, and once the line is gone or expired the same credit is sent. A credit sent cannot be taken
+# back, one that waits is not lost: so a line whose end cannot be read waits until it is mended (a warning on the run),
+# and when the file is on main and cannot be read (an error on the run; tried again after 10 minutes) every proof waits.
+# No such file on main: no wait.
+credit_wait() {
+  [[ $1 == proofs/* ]] || return 1
+  credit_wait_lines; case $? in 1) return 1 ;; 2) return 0 ;; esac
+  awk -F'\t' -v r="$(root_of "$(basename "$1" .lean)")" -v now="$(date +%s)" '$1 == r && ($2 == "-" || $2 + 0 > now + 0) { w = 1 } END { exit !w }' "$CREDIT_WAIT_F"
+}
+credit_wait_says() {  # <error|warning> <key> <text>: on the run's page (stderr: credit_one's output is the state), a key once in 10 minutes
+  local f="$BC/credit-wait.said.$2" at=0
+  read -r at 2>/dev/null < "$f" || at=0
+  (( $(date +%s) - at >= 600 )) || return 0
+  date +%s > "$f"; echo "::$1 title=Credit waits::.github/credit-wait.tsv: $3" >&2
+}
+# credit_wait_lines: CREDIT_WAIT_F, main's file as lines "<problem>\t<end, or - when it cannot be read>\t<line number>";
+# 1: no such file on main; 2: it cannot be read
+credit_wait_lines() {
+  local m=${BATCH_MAIN_REF:-refs/batch/main} line oid f at=0 src="$ROOT/.github/credit-wait.tsv" id end n
+  line=$("${G[@]}" ls-tree "$m" -- .github/credit-wait.tsv 2>/dev/null) || { credit_wait_says error tree "main's tree could not be read: the credit of every proof waits"; return 2; }
+  [[ -n $line ]] || return 1
+  oid=$(awk '$1 ~ /^100/ && $2 == "blob" { print $3; exit }' <<< "$line")
+  [[ -n $oid ]] || { credit_wait_says error kind "not a plain file on main: the credit of every proof waits"; return 2; }
+  f="$BC/credit-wait.$oid"
+  if [[ ! -f $f ]]; then
+    read -r at 2>/dev/null < "$f.unread" || at=0
+    (( $(date +%s) - at >= 600 )) || return 2
+    if [[ -f $src && $("${G[@]}" hash-object --no-filters -- "$src" 2>/dev/null) == "$oid" ]]; then cat -- "$src"
+    else review_blob "$m" "$oid"; fi > "$f.raw" &&
+      awk '{ sub(/\r$/, ""); sub(/^[ \t]+/, "") } $0 == "" || /^#/ { next }
+        { id = $1; sub(/^.*\//, "", id); sub(/\.lean$/, "", id)
+          while (match(id, /\.R[0-9]+(\.H[0-9]+)?$/) > 1) id = substr(id, 1, RSTART - 1)
+          print id "\t" ($2 ~ /^[0-9]+$/ && length($2) == 10 ? $2 : "-") "\t" NR }' "$f.raw" > "$f.tmp" && mv -f "$f.tmp" "$f" ||
+      { date +%s > "$f.unread"; credit_wait_says error read "could not be read: the credit of every proof waits"; return 2; }
+    while IFS=$'\t' read -r id end n; do
+      [[ $end != - ]] || credit_wait_says warning "end.$oid.$n" "line $n: its end is not epoch seconds (10 digits): it waits until the line is mended"
+      on_tree "$m" "statements/$id.lean"
+      (( $? != 1 )) || credit_wait_says warning "id.$oid.$n" "line $n: no such statement on main: it holds nothing"
+    done < "$f"
+  fi
+  CREDIT_WAIT_F=$f
+}
 # held_due <landed commit> <path>: 0 and the due epoch when the file's statement (or reduction) reached main less than
 # HOLD_HOURS before that commit (its own or earlier, any path); 1 when not held. Scans cached per commit.
 held_due() {
@@ -1562,11 +1607,39 @@ held_due() {
   (( due > 0 )) || return 1
   printf '%s\n' "$due"
 }
+# credit_undeployed <path>: 0 when the site's "unknown_problem" about this file is not its last word: the file's statement
+# is on main and was added there less than SITE_CREDIT_NEW_STATEMENT_HOURS ago, so the deployed catalogue may not have it
+# yet. The variable: 1 to 999 hours; 0, unset or anything else is off (1, nothing read). 0 too when main cannot be read:
+# asked again later, never refused for that. The time a proof waited (credit_wait) does not use up the hours: they count
+# again, in full, from the end of its problem's line, and from the last change of .github/credit-wait.tsv on main (a line
+# taken away leaves no other trace; the proofs of other problems then stay owed that much longer, which loses nothing).
+# Main is read once per commit of it (kept in $BC).
+credit_undeployed() {
+  local h=${SITE_CREDIT_NEW_STATEMENT_HOURS:-0} root m f t now since
+  [[ $h =~ ^[1-9][0-9]{0,2}$ ]] || return 1
+  root=$(root_of "$(basename "$1" .lean)"); now=$(date -u +%s)
+  m=$("${G[@]}" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) || return 0
+  on_tree "$m" "statements/$root.lean"; case $? in 1) return 1 ;; 2) return 0 ;; esac
+  f="$BC/new-statements.$m.$h"; since=$(date -u -d "@$(( now - h * 3600 ))" +%Y-%m-%dT%H:%M:%SZ)
+  if [[ ! -f $f ]]; then
+    "${G[@]}" log -1 --no-renames --first-parent --diff-merges=first-parent --format='%ct' --since="$since" "$m" -- .github/credit-wait.tsv > "$f.edit" 2>/dev/null &&
+      "${G[@]}" log --no-renames --first-parent --diff-merges=first-parent --diff-filter=A --name-only --format='@%ct' --since="$since" "$m" -- statements 2>/dev/null |
+      awk '/^@/ { t = substr($0, 2); next } NF { print $0 "\t" t }' > "$f.tmp" && mv -f "$f.tmp" "$f" || { rm -f "$f.tmp"; return 0; }
+  fi
+  t=$(awk -F'\t' -v p="statements/$root.lean" '$1 == p { print $2; exit }' "$f")
+  [[ $t =~ ^[0-9]+$ ]] && (( now < t + h * 3600 )) && return 0
+  [[ $1 == proofs/* ]] || return 1
+  t=$(cat "$f.edit"); [[ $t =~ ^[0-9]+$ ]] && (( now < t + h * 3600 )) && return 0
+  credit_wait_lines; case $? in 1) return 1 ;; 2) return 0 ;; esac
+  t=$(awk -F'\t' -v r="$root" '$1 == r && $2 + 0 > t + 0 { t = $2 } END { print t }' "$CREDIT_WAIT_F")
+  [[ $t =~ ^[0-9]+$ ]] && (( now < t + h * 3600 ))
+}
 # credit_one <seq> <path> <landed commit> <status: added|modified>: prints the credit state (ok | owed | held <due> |
 # withheld | refused) after sending the file's credit to the ledger when it is due and unflagged. refused: the ledger's
 # answer is final (the errors tools/credit.sh treats as final: unknown problem, bad reduction...), never sent again; any
 # other failure is owed, sent again by the sweep. not_formalized_yet is owed, not refused: the Worker answers it from its
-# build-time catalogue, so a statement formalized after the last deploy is credited once a later deploy has it
+# build-time catalogue, so a statement formalized after the last deploy is credited once a later deploy has it; with
+# SITE_CREDIT_NEW_STATEMENT_HOURS, unknown_problem about a statement that new is owed as well (credit_undeployed)
 [[ ${OMA_CREDIT_BATCH:-0} != 1 ]] || : > "$BC/credit-batch.jsonl"
 credit_flush() {
   [[ ${OMA_CREDIT_BATCH:-0} == 1 && -s $BC/credit-batch.jsonl ]] || return 0
@@ -1575,6 +1648,15 @@ credit_flush() {
     "$BC/credit-batch.jsonl" "$BC/credit-results.jsonl" || true
   [[ -s $BC/credit-results.jsonl ]] || return 0
   jq -r '[.id, .state] | @tsv' "$BC/credit-results.jsonl" > "$BC/credit-states"
+  if [[ -s $BC/credit-paths && ${SITE_CREDIT_NEW_STATEMENT_HOURS:-0} != 0 ]]; then
+    local id p
+    while read -r id; do
+      p=$(awk -v s="$id" '$1 == s { p = $2 } END { print p }' "$BC/credit-paths")
+      [[ -n $p ]] && credit_undeployed "$p" || continue
+      log "receipt $id ($p): the site does not know its problem yet, and may not have it: owed"
+      printf '%s\towed\n' "$id" >> "$BC/credit-states"   # (the last line of a receipt counts, below)
+    done < <(jq -r 'select(.state == "refused" and .body.error == "unknown_problem") | .id' "$BC/credit-results.jsonl")
+  fi
   awk 'FILENAME == ARGV[1] { a[$1]=$2; next } { if ($1 in a) print $1, a[$1]; else print }' \
     "$BC/credit-states" "$BC/credits" > "$BC/credits.new" && mv "$BC/credits.new" "$BC/credits"
 }
@@ -1588,6 +1670,7 @@ credit_one() {
     if (( fr == 0 )); then echo withheld; return; fi
     if (( fr == 2 )); then echo "held $(( $(date -u +%s) + 7200 ))"; return; fi   # the flags could not be read: later
   fi
+  if credit_wait "$p"; then log "receipt $seq ($p): its credit waits (.github/credit-wait.tsv)"; echo "held $(( $(date -u +%s) + 7200 ))"; return; fi
   # mergedAt: the landing commit's time (the site scores the credit at that time, lib/points.ts pointsAtMerge; without
   # it, when the site recorded the landing)
   at=$("${G[@]}" log -1 --format=%ct "$c" 2>/dev/null) || at=""
@@ -1596,6 +1679,7 @@ credit_one() {
     jq -nc --arg id "$seq" --argjson r "$seq" --arg c "$c" --arg s "$st" --arg at "$at" \
       '{id: $id, item: ({receipt: $r, mergeSha: $c, status: $s} + (if $at == "" then {} else {mergedAt: $at} end))}' \
       >> "$BC/credit-batch.jsonl"
+    [[ ${SITE_CREDIT_NEW_STATEMENT_HOURS:-0} == 0 ]] || printf '%s %s\n' "$seq" "$p" >> "$BC/credit-paths"   # (for credit_flush)
     echo owed   # changed only after an individual batch acknowledgement
     return
   fi
@@ -1604,6 +1688,8 @@ credit_one() {
       '{oidc: $o, receipt: $r, mergeSha: $c, status: $s} + (if $at == "" then {} else {mergedAt: $at} end)')" \
     "$SITE/api/verdict" 2>/dev/null) || out=""
   if jq -e '.ok == true' <<< "$out" > /dev/null 2>&1; then echo ok
+  elif jq -e '.error == "unknown_problem"' <<< "$out" > /dev/null 2>&1 && credit_undeployed "$p"; then
+    log "receipt $seq ($p): the site does not know its problem yet, and may not have it: owed"; echo owed
   elif jq -e '.error | IN("unknown_problem", "unknown_step", "unknown_target", "bad_reduction", "too_many_reductions",
        "not_a_single_new_file", "not_a_proof", "hyps_out_of_range", "bad_request")' <<< "$out" > /dev/null 2>&1; then
     log "receipt $seq ($p): credit refused for good: ${out:0:160}"; echo refused

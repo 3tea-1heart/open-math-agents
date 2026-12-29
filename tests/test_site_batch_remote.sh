@@ -161,6 +161,9 @@ done
 (( up )) || { echo "FAIL: the mock servers did not start (ports $PORT, $LPORT)" >&2; exit 1; }
 
 mkdir -p "$fx/bin"
+# BASH_ENV="$fx/nodraw", for a case about an accept that lands in SITE_AX_LAND=1: every $RANDOM of the run is 1, so with
+# SITE_AX_SAMPLE=100 no verdict is drawn for a check here (the draw is a remainder of 0), and with 1 every one is
+printf 'unset RANDOM; RANDOM=1\n' > "$fx/nodraw"
 # a sleep that logs each pause ("<epoch> <seconds>" in $fx/sleeps) before it sleeps: PATH="$fx/sb:$PATH" (cases 60, 65)
 mkdir -p "$fx/sb"; printf '#!/usr/bin/env bash\necho "$(date +%%s.%%N) $*" >> "%s"\nexec %s "$@"\n' "$fx/sleeps" "$(command -v sleep)" > "$fx/sb/sleep"; chmod +x "$fx/sb/sleep"
 printf '%s\n' '#!/usr/bin/env bash' 'echo "unexpected gh $*" >&2; exit 1' > "$fx/bin/gh"; chmod +x "$fx/bin/gh"
@@ -3458,13 +3461,10 @@ fi
 # main by another lane while this claim waits to land, holds here too: planned again, nothing of that server's lands. A
 # lane on its usual server lands as before.
 if want 109; then
-axl() {  # axl <receipt> <SITE_AX_LAND>: a proof accepted, the stop on main during the push gap (one verdict in 100 is
-  local t   # sampled at random and checked here, which is another case: again then)
-  for t in 1 2 3 4; do
-    ksetup; echo "$1 proofs/s2.lean alice p-s2" | claim; kmove gap other .github/site-ax-lane-stop "stopped by another lane"
-    SITE_AX_LAND=$2 SITE_AX_SAMPLE=100 krun || fail "109: $1: $(tail -5 "$fx/err")"
-    grep -q "one in 100" "$fx/err" || return 0
-  done
+axl() {  # axl <receipt> <SITE_AX_LAND>: a proof accepted, the stop on main during the push gap (a verdict drawn for a check
+  # here is another case, 107: none is, nodraw)
+  ksetup; echo "$1 proofs/s2.lean alice p-s2" | claim; kmove gap other .github/site-ax-lane-stop "stopped by another lane"
+  BASH_ENV="$fx/nodraw" SITE_AX_LAND=$2 SITE_AX_SAMPLE=100 krun || fail "109: $1: $(tail -5 "$fx/err")"
 }
 axl 1220 1
 [[ $(reported 1220) == "defer the new checking server is stopped (on main, .github/site-ax-lane-stop"* && ! -e $fx/k.gap && $(site_commits) == 1 ]] &&
@@ -3474,13 +3474,9 @@ axl 1221 0
 # (the stop could not be written on main: the tag that stops every lane, read right before the push; not known: the same.
 # Neither there: landed, after one read. A lane on its usual server never reads it)
 axt() {  # axt <receipt> <SITE_AX_LAND> [<another line of the claim>]
-  local t
-  for t in 1 2 3 4; do
-    ksetup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"
-    rm -f "$fx/axtagreads"; printf '%s\n' "$1 proofs/s2.lean alice p-s2" "${@:3}" | claim
-    AX_STOP_PAUSE=0 SITE_AX_LAND=$2 SITE_AX_SAMPLE=100 KGAP=1 krun || fail "109: $1: $(tail -5 "$fx/err")"
-    grep -q "one in 100" "$fx/err" || return 0
-  done
+  ksetup; mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"
+  rm -f "$fx/axtagreads"; printf '%s\n' "$1 proofs/s2.lean alice p-s2" "${@:3}" | claim
+  BASH_ENV="$fx/nodraw" AX_STOP_PAUSE=0 SITE_AX_LAND=$2 SITE_AX_SAMPLE=100 KGAP=1 krun || fail "109: $1: $(tail -5 "$fx/err")"
 }
 printf '%040d\n' 7 > "$fx/axtag"; axt 1222 1
 [[ $(reported 1222) == "defer the new checking server is stopped (the tag oma-site-ax/in-use)"* && $(site_commits) == 1 ]] || fail "109d: $(reported 1222): $(kshow)"
@@ -3508,7 +3504,7 @@ fi
 # nothing else for that long, with nothing in flight and one last try of the files held, the claim gives them back,
 # keeping their place, however old; what it accepted lands, what is sampled is checked here
 # (the tag that stops every lane is read before a push that lands that server's accepts: the script that reads it)
-bhrun() { mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; AX_STOP_PAUSE=0 SITE_AX_LAND=1 SITE_AX_SAMPLE=${SAMPLE:-100} SITE_REMOTE_ACCEPT=land SITE_REMOTE_FAULT=defer SITE_REMOTE_SYNC_SECONDS=${SYNC:-5} SITE_REMOTE_WAIT_MAX=${WMAX:-300} BATCH_WAVE_SECONDS=1 run; }
+bhrun() { mkdir -p "$fx/repo/.github"; cp "$here/.github/site-ax-stop.sh" "$fx/repo/.github/"; BASH_ENV="$fx/nodraw" AX_STOP_PAUSE=0 SITE_AX_LAND=1 SITE_AX_SAMPLE=${SAMPLE:-100} SITE_REMOTE_ACCEPT=land SITE_REMOTE_FAULT=defer SITE_REMOTE_SYNC_SECONDS=${SYNC:-5} SITE_REMOTE_WAIT_MAX=${WMAX:-300} BATCH_WAVE_SECONDS=1 run; }
 bhsaid() { grep -c 'the new checking server has answered only "main checkout is behind" since' "$fx/err"; }
 bhback="defer the new checking server's main checkout stayed behind this claim's main (SITE_AX_BEHIND_FALLBACK, "
 if want 110; then
