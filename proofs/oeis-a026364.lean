@@ -84,13 +84,7 @@ private theorem image_preserves (c b : Bool) (u v : List Bool) (h : image c = u 
   have hr₂ := r_lt_two
   rcases image_prefixes c b u v h with ⟨rfl, hs⟩ | ⟨rfl, rfl, hs⟩ |
     ⟨rfl, rfl, hs⟩ | ⟨rfl, rfl, hs⟩
-  · cases c <;> rw [hs] <;> simp only [before, Bool.false_eq_true, if_false] at hb ⊢
-    all_goals
-      have lower := mul_lt_mul_of_neg_left hb.2 decay_neg
-      have upper := mul_lt_mul_of_neg_left hb.1 decay_neg
-      simp only [mul_one, e0, e1, e2] at lower upper
-      rw [e3] at lower upper ⊢
-      constructor <;> linarith
+  cases c
   all_goals
     rw [hs]
     simp only [before, Bool.false_eq_true, if_false] at hb ⊢
@@ -228,17 +222,8 @@ private theorem score_take (m k : ℕ) (hk : k ≤ (word m).length) :
         (List.getElem_eq_getD true).trans (word_agrees m k hlt)
       rw [List.take_succ_eq_append_getElem hlt, score_append, ih (by omega),
         hget, Nat.count_succ]
-      by_cases h : zeroAt k
-      · rw [if_pos h, show fixedPoint k = false from h]
-        simp [score, weight, Nat.cast_add]
-        ring
-      · have ht : fixedPoint k = true := by
-          cases he : fixedPoint k
-          · exact (h he).elim
-          · rfl
-        rw [if_neg h, ht]
-        simp [score, weight, Nat.cast_add]
-        ring
+      rcases Bool.eq_false_or_eq_true (fixedPoint k) with h | h <;>
+        simp [zeroAt, h, score, weight] <;> ring
 
 end A026364Proof
 
@@ -261,10 +246,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026364.main := by
   have hb := word_bounds (k + 1) _ _ false hsplit
   simp only [before, Bool.false_eq_true, if_false] at hb
   rw [score_take (k + 1) k hk.le] at hb
-  have hnR : (Nat.count zeroAt k : ℝ) + 1 = (n : ℝ) := by exact_mod_cast hcount
-  have ha : a n = k + 1 := rfl
-  have hr := r_lt_two
-  rw [ha, Nat.cast_add, Nat.cast_one, ← hnR]
-  change -1 < ((Nat.count zeroAt k : ℝ) + 1) * (2 + r) - ((k : ℝ) + 1) ∧
-    ((Nat.count zeroAt k : ℝ) + 1) * (2 + r) - ((k : ℝ) + 1) < 4
-  constructor <;> linarith [hb.1, hb.2]
+  rify at hcount
+  rw [show a n = k + 1 from rfl, Nat.cast_add, Nat.cast_one, ← hcount, show Real.sqrt 3 = r from rfl]
+  constructor <;> linarith [hb.1, hb.2, r_lt_two]

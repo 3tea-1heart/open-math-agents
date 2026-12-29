@@ -23,10 +23,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a097157.main := by
   have hm : maxDigit x = 9 := by omega
   rw [hm] at hrev
   have hx10 : 10 ≤ x := by
-    by_contra hlt
-    have : rev x = x := by
-      unfold rev; rw [Nat.digits_of_lt 10 x (by omega) (by omega)]; simp
-    omega
+    by_contra! hlt
+    interval_cases x <;> revert hrev <;> decide
   obtain ⟨mid, a, hmid⟩ := (List.eq_nil_or_concat (Nat.digits 10 (x / 10))).resolve_left
     (Nat.digits_ne_nil_iff_ne_zero.mpr (by omega))
   set d0 := x % 10
@@ -38,28 +36,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a097157.main := by
   set Q := 10 ^ mid.length with hQ
   have hMlt : M < Q := Nat.ofDigits_lt_base_pow_length (by norm_num) hmidd
   have hxe : x = d0 + 10 * (M + Q * a) := by
-    have := Nat.ofDigits_digits 10 x
-    rw [← hL, hLf, Nat.ofDigits_cons, Nat.ofDigits_append, Nat.ofDigits_singleton] at this
-    rw [← this]
+    simpa [← hL, hLf, Nat.ofDigits_cons, Nat.ofDigits_append] using (Nat.ofDigits_digits 10 x).symm
   have hre : rev x = a + 10 * (M' + Q * d0) := by
-    unfold rev
-    rw [← hL, hLf, List.reverse_cons, List.reverse_append, List.reverse_singleton,
-      List.singleton_append, List.cons_append, Nat.ofDigits_cons, Nat.ofDigits_append,
-      Nat.ofDigits_singleton, List.length_reverse]
+    simp [rev, ← hL, hLf, Nat.ofDigits_cons, Nat.ofDigits_append, M', Q, d0]
   rw [hre, hxe] at hrev
   have hcase : d0 = a + 1 ∨ (d0 = 0 ∧ a = 9) := by omega
   rcases hcase with hc | ⟨hc1, hc2⟩
-  · have hQa : Q * d0 = Q * a + Q := by rw [hc]; ring
+  · have hQa : Q * d0 = Q * a + Q := by rw [hc, Nat.mul_succ]
     have hM'0 : M' = 0 := by omega
     have hM0 : Nat.ofDigits 10 mid = 0 := by
       rw [List.eq_replicate_iff.2 ⟨rfl, fun d hd => Nat.digits_zero_of_eq_zero (by norm_num) hM'0 d (List.mem_reverse.2 hd)⟩]
       simp
     have hmidnil : mid = [] := by simpa [hQ, hM0] using (show Q = 1 by omega)
-    have hmax : maxDigit x = max d0 (max a 0) := by
-      unfold maxDigit
-      rw [← hL, hLf, hmidnil]
-      rfl
-    rw [hm] at hmax
+    unfold maxDigit at hm
+    rw [← hL, hLf, hmidnil] at hm
+    change max d0 (max a 0) = 9 at hm
     rw [show Q = 1 by omega] at hxe
     omega
   · have : M' < Q := by

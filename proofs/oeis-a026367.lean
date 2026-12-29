@@ -99,19 +99,10 @@ private theorem q20 (c b : Bool) (u v : List Bool) (h : q0 c = u ++ b :: v)
   have hr₂ := q10
   have hd := q12
   rcases q19 c b u v h with ⟨rfl, hs⟩ | ⟨rfl, hs⟩ | ⟨rfl, rfl, hs⟩
-  · rw [hs]
-    cases c <;> simp only [q18] at hb ⊢
-    all_goals
-      have l1 := mul_le_mul_of_nonpos_left hb.2 hd
-      have l2 := mul_le_mul_of_nonpos_left hb.1 hd
-      constructor <;> linarith
-  · rw [hs]
-    cases c <;> simp only [q18] at hb ⊢
-    all_goals
-      have l1 := mul_le_mul_of_nonpos_left hb.2 hd
-      have l2 := mul_le_mul_of_nonpos_left hb.1 hd
-      constructor <;> linarith
-  · rw [hs]
+  all_goals
+    rw [hs]
+    try cases c
+  all_goals
     simp only [q18] at hb ⊢
     have l1 := mul_le_mul_of_nonpos_left hb.2 hd
     have l2 := mul_le_mul_of_nonpos_left hb.1 hd
@@ -265,17 +256,8 @@ private theorem q36 (m k : ℕ) (hk : k ≤ (q2 m).length) :
         (List.getElem_eq_getD true).trans (q30 m k hlt)
       rw [List.take_succ_eq_append_getElem hlt, q15, ih (by omega),
         hget, Nat.count_succ]
-      by_cases h : q32 k
-      · rw [if_pos h, show q3 k = false from h]
-        simp [q14, q13, Nat.cast_add]
-        ring
-      · have ht : q3 k = true := by
-          cases he : q3 k
-          · exact (h he).elim
-          · rfl
-        rw [if_neg h, ht]
-        simp [q14, q13, Nat.cast_add]
-        ring
+      rcases Bool.eq_false_or_eq_true (q3 k) with h | h <;>
+        simp [q32, h, q14, q13] <;> ring
 
 private theorem q37 (m k : ℕ) (b : Bool) (hk : k ≤ (q2 m).length) :
     ((q2 m).take k).count b = Nat.count (fun i => q3 i = b) k := by
@@ -560,16 +542,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026367.main := by
     omega
   have hget : (q2 (k + 1))[k] = true := by
     exact (List.getElem_eq_getD true).trans ((q30 _ k hk).trans hkt)
-  have hsplit : q2 (k + 1) = (q2 (k + 1)).take k ++ true :: (q2 (k + 1)).drop (k + 1) := by
-    have h := (List.take_append_drop k (q2 (k + 1))).symm
-    rwa [List.drop_eq_getElem_cons hk, hget] at h
+  have hsplit := (List.take_append_drop k (q2 (k + 1))).symm
+  rw [List.drop_eq_getElem_cons hk, hget] at hsplit
   have hb := q23 (k + 1) _ _ true hsplit
   simp only [q18] at hb
   rw [q36 (k + 1) k hk.le] at hb
   have hz : (Nat.count q32 k : ℝ) + (n : ℝ) - 1 = (k : ℝ) := by
     have h : Nat.count q32 k + n = k + 1 := by omega
-    have h' : ((Nat.count q32 k + n : ℕ) : ℝ) = ((k + 1 : ℕ) : ℝ) := by rw [h]
-    push_cast at h'
+    rify at h
     linarith
   rw [q65 hn]
   push_cast
@@ -582,14 +562,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026367.main := by
   have hkey : (1 + q6) * D = 1 - (z * (2 + q6) - k) := by
     rw [hD]
     linear_combination ((n : ℝ) / 2) * hr2 + (2 + q6) * hz
-  have hr3 := q9
-  have hpos : (0 : ℝ) ≤ 1 + q6 := by linarith
-  constructor
-  · by_contra hc
-    rw [not_lt] at hc
-    have h1 : (1 + q6) * D ≤ (1 + q6) * (-1) := mul_le_mul_of_nonneg_left hc hpos
-    linarith [hb.1, hb.2]
-  · by_contra hc
-    rw [not_lt] at hc
-    have h1 : (1 + q6) * 2 ≤ (1 + q6) * D := mul_le_mul_of_nonneg_left hc hpos
-    linarith [hb.1, hb.2]
+  constructor <;> nlinarith [hb.1, hb.2, q9]

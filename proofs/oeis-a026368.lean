@@ -78,9 +78,7 @@ private def Scan (v : List Bool) : List Bool → Prop
   | b :: w => Good v ∧ Scan (v ++ [b]) w
 
 private lemma scan_start {v w : List Bool} (h : Scan v w) : Good v := by
-  cases w with
-  | nil => exact h
-  | cons b w => exact h.1
+  cases w <;> simp [Scan] at h <;> tauto
 
 private lemma scan_image (v w : List Bool) (h : Scan v w) (start : Good (morphStep v)) :
     Scan (morphStep v) (morphStep w) := by
@@ -89,20 +87,13 @@ private lemma scan_image (v w : List Bool) (h : Scan v w) (start : Good (morphSt
   | cons b w ih =>
     obtain ⟨hv,tail⟩ := h
     obtain ⟨one,two⟩ := ones_good hv
-    cases b with
-    | false =>
-      have full : morphStep (v++[false]) = morphStep v ++ [true,true] := by
-        rw [step_append]; rfl
-      have next := ih (v++[false]) tail (full ▸ two)
-      change Good _ ∧ Good _ ∧ Scan _ (morphStep w)
-      exact ⟨start,one,by simpa [full,List.append_assoc] using next⟩
-    | true =>
-      have full : morphStep (v++[true]) = morphStep v ++ [true,true,false] := by
-        rw [step_append]; rfl
-      have next := ih (v++[true]) tail (zero_good (scan_start tail))
-      change Good _ ∧ Good _ ∧ Good _ ∧ Scan _ (morphStep w)
-      exact ⟨start,one,by simpa [List.append_assoc] using two,
-        by simpa [full,List.append_assoc] using next⟩
+    cases b
+    · refine ⟨start,one,?_⟩
+      change Scan _ (morphStep w)
+      simpa [morphStep] using ih _ tail (by simpa [morphStep] using two)
+    · refine ⟨start,one,by simpa using two,?_⟩
+      change Scan _ (morphStep w)
+      simpa [morphStep] using ih _ tail (zero_good (scan_start tail))
 
 private lemma scan_take (v w : List Bool) (h : Scan v w) (k : ℕ) :
     Good (v ++ w.take k) := by
@@ -142,10 +133,7 @@ private lemma stage_prefix {i j : ℕ} (h : i ≤ j) : (stage i).IsPrefix (stage
     | succ n ih =>
       obtain ⟨tail,e⟩ := ih
       refine ⟨morphStep tail,?_⟩
-      calc
-        stage (n+1) ++ morphStep tail = morphStep (stage n) ++ morphStep tail := by rw [stage_succ n]
-        _ = morphStep (stage n ++ tail) := (step_append _ _).symm
-        _ = stage (n+1+1) := by rw [e, stage_succ (n+1)]
+      rw [stage_succ n, ← step_append, e, stage_succ (n+1)]
   induction j, h using Nat.le_induction with
   | base => exact List.prefix_refl _
   | succ j _ ih => exact ih.trans (one j)
@@ -186,18 +174,14 @@ private lemma infinitely_many : (Set.ofPred zeroAt).Infinite := by
   let k := 4*m+6
   have lo := (initial_good k).1
   rw [delta,count_initial] at lo
-  have length : (initial k).length = k := by simp [initial]
-  rw [length] at lo
+  simp only [initial, List.length_map, List.length_range] at lo
   have bound : (Nat.count zeroAt k : ℝ) ≤ m := by exact_mod_cast Nat.count_le_card finite k
-  have coeff : slope ≤ 4 := by
-    have := contraction.2
-    unfold c at this
-    unfold slope
-    linarith
-  have product := mul_nonneg (sub_nonneg.mpr coeff) (Nat.cast_nonneg (α := ℝ) (Nat.count zeroAt k))
+  have small := contraction.2
+  unfold c at small
+  unfold slope at lo
   dsimp [k] at lo
   push_cast at lo
-  linarith
+  nlinarith [Nat.cast_nonneg (α := ℝ) (Nat.count zeroAt k)]
 
 theorem position_bounds (n : ℕ) (hn : 1 ≤ n) :
     -(15/8) ≤ (n : ℝ)*(2+Real.sqrt 3) - a n ∧
@@ -206,15 +190,13 @@ theorem position_bounds (n : ℕ) (hn : 1 ≤ n) :
   have marked : fixedPoint i = false := Nat.nth_mem_of_infinite infinitely_many _
   have rank : Nat.count zeroAt (i+1) = n := by
     rw [Nat.count_succ,if_pos marked]
-    have h := Nat.count_nth_of_infinite infinitely_many (n-1)
-    dsimp [i]
+    rw [show Nat.count zeroAt i = n-1 from Nat.count_nth_of_infinite infinitely_many _]
     omega
   have last : (initial (i+1)).getLast? = some false := by simp [initial_succ,marked]
   have good := initial_good (i+1)
   have result := And.intro (good.2.2.2 last) good.2.1
   rw [delta,count_initial,rank] at result
-  have length : (initial (i+1)).length = a n := by simp [initial,a,i]
-  rwa [length, slope, mul_comm (2 + Real.sqrt 3)] at result
+  simpa [slope, initial, a, i, mul_comm] using result
 
 end MorphicZeros
 
