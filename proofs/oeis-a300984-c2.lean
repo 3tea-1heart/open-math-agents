@@ -1,70 +1,51 @@
 import OMAStatements.S_oeis_a300984_c2
 
 open OMA.S_oeis_a300984_c2
-open Finset
 
-namespace OMA.P_oeis_a300984_c2
+namespace OMA_Helpers
 
-lemma sum_eq_product {n : ℕ} (hn : n ≠ 0) :
+lemma sum_eq_prod {n : ℕ} (hn : n ≠ 0) :
     squarefreeSum n = ∏ p ∈ n.primeFactors, (p + 1) := by
   unfold squarefreeSum
-  rw [Nat.sum_divisors_filter_squarefree hn, Nat.factors_eq]
-  change (∑ s ∈ n.primeFactors.powerset, s.val.prod) = _
-  simp only [Finset.prod_val]
-  exact (Finset.prod_add_one (f := id) n.primeFactors).symm
+  rw [Nat.sum_divisors_filter_squarefree hn (f := fun d => d), Nat.factors_eq,
+    Finset.prod_add_one (f := fun p => p)]
+  simp only [Finset.prod_val, id_eq, List.toFinset_coe, Nat.primeFactors]
 
-lemma two_dvd_succ_of_prime {p : ℕ} (hp : p.Prime) (hne : p ≠ 2) : 2 ∣ p + 1 := by
-  obtain ⟨k, hk⟩ := hp.odd_of_ne_two hne
-  exact ⟨k + 1, by omega⟩
+lemma primeFactors_subset {n : ℕ} (hn : n ≠ 0) (hs : Squarefree (squarefreeSum n)) :
+    ∃ p : ℕ, p.Prime ∧ p ≠ 2 ∧ n.primeFactors ⊆ {2, p} := by
+  by_cases h : ∃ p ∈ n.primeFactors, p ≠ 2
+  · obtain ⟨p, hp, hp2⟩ := h
+    have hpp := Nat.prime_of_mem_primeFactors hp
+    refine ⟨p, hpp, hp2, ?_⟩
+    intro q hq
+    simp only [Finset.mem_insert, Finset.mem_singleton]
+    by_contra! hne
+    have hsub : ({q, p} : Finset ℕ) ⊆ n.primeFactors := by
+      simp [Finset.insert_subset_iff, hp, hq]
+    have hd := Finset.prod_dvd_prod_of_subset _ _ (fun r : ℕ => r + 1) hsub
+    rw [Finset.prod_pair hne.2, ← sum_eq_prod hn] at hd
+    apply Nat.squarefree_iff_prime_squarefree.mp hs 2 Nat.prime_two
+    apply dvd_trans _ hd
+    exact mul_dvd_mul (even_iff_two_dvd.mp
+      ((Nat.prime_of_mem_primeFactors hq).odd_of_ne_two hne.1).add_one)
+      (even_iff_two_dvd.mp (hpp.odd_of_ne_two hp2).add_one)
+  · refine ⟨3, Nat.prime_three, by decide, ?_⟩
+    intro q hq
+    have he : q = 2 := by_contra fun hne => h ⟨q, hq, hne⟩
+    simp [he]
 
-lemma odd_prime_factors_eq {n p q : ℕ} (hn : n ≠ 0)
-    (hs : Squarefree (squarefreeSum n)) (hp : p ∈ n.primeFactors)
-    (hq : q ∈ n.primeFactors) (hp2 : p ≠ 2) (hq2 : q ≠ 2) : p = q := by
-  by_contra hne
-  have hsub : ({p, q} : Finset ℕ) ⊆ n.primeFactors := by
-    intro r hr
-    rcases Finset.mem_insert.mp hr with rfl | hr
-    · exact hp
-    · obtain rfl := Finset.mem_singleton.mp hr
-      exact hq
-  have hd := Finset.prod_dvd_prod_of_subset _ _ (fun r : ℕ => r + 1) hsub
-  rw [Finset.prod_insert (by simpa using hne), Finset.prod_singleton] at hd
-  have hp' := two_dvd_succ_of_prime (Nat.prime_of_mem_primeFactors hp) hp2
-  have hq' := two_dvd_succ_of_prime (Nat.prime_of_mem_primeFactors hq) hq2
-  apply Nat.squarefree_iff_prime_squarefree.mp hs 2 Nat.prime_two
-  rw [sum_eq_product hn]
-  exact (mul_dvd_mul hp' hq').trans hd
+end OMA_Helpers
 
-lemma shape_of_subset {n p : ℕ} (hn : n ≠ 0) (hp2 : p ≠ 2)
-    (hsub : n.primeFactors ⊆ {2, p}) :
-    n = 2 ^ n.factorization 2 * p ^ n.factorization p := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a300984_c2.main := by
+  intro n hn hs _
+  obtain ⟨p, hp, hp2, hsub⟩ := OMA_Helpers.primeFactors_subset hn.ne' hs
+  refine ⟨p, n.factorization 2, n.factorization p, hp, ?_⟩
   calc
     n = ∏ q ∈ n.primeFactors, q ^ n.factorization q :=
-      Nat.prod_primeFactors_pow_factorization hn
+      Nat.prod_primeFactors_pow_factorization hn.ne'
     _ = ∏ q ∈ ({2, p} : Finset ℕ), q ^ n.factorization q := by
       apply Finset.prod_subset hsub
       intro q _ hq
       have hz : n.factorization q = 0 := Finsupp.notMem_support_iff.mp hq
-      simp [hz]
-    _ = _ := by simp [Ne.symm hp2]
-
-end OMA.P_oeis_a300984_c2
-
-open OMA.P_oeis_a300984_c2
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a300984_c2.main := by
-  intro n hn hs _
-  have hn0 := Nat.ne_of_gt hn
-  by_cases h : ∃ p ∈ n.primeFactors, p ≠ 2
-  · obtain ⟨p, hp, hp2⟩ := h
-    refine ⟨p, _, _, Nat.prime_of_mem_primeFactors hp, shape_of_subset hn0 hp2 ?_⟩
-    intro q hq
-    by_cases hq2 : q = 2
-    · simp [hq2]
-    · simp [odd_prime_factors_eq hn0 hs hq hp hq2 hp2]
-  · refine ⟨3, _, _, Nat.prime_three, shape_of_subset hn0 (by decide) ?_⟩
-    intro q hq
-    have hq2 : q = 2 := by
-      by_contra hne
-      exact h ⟨q, hq, hne⟩
-    simp [hq2]
+      rw [hz, pow_zero]
+    _ = _ := Finset.prod_pair (Ne.symm hp2)

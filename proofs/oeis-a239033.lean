@@ -1,395 +1,130 @@
 import OMAStatements.S_oeis_a239033
 
-namespace OMA.S_oeis_a239033
+open OMA.S_oeis_a239033 Finset PowerSeries
 
-abbrev F6 := Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ
+private abbrev R := Fin 6 → Fin 3
+private abbrev vert (v : R) := ∀ i, (v i).val ≠ (1 + ∑ j ∈ Iio i, (v j).val) % 3
+private abbrev horiz (x v : R) := ∀ i, v i ≠ x i
+private def cols := univ.filter vert
 
-open PowerSeries Finset
+-- Of the 729 possible row sums only 88 occur. Apart from the
+-- initial zero, the first coordinate is 2 and the last is free.
+-- The bit mask records the middle four coordinates in base three.
+private abbrev live (x : R) :=
+  x = 0 ∨ x 0 = 2 ∧ (2417568740024349909582305 : ℕ).testBit
+    (27*(x 1).val + 9*(x 2).val + 3*(x 3).val + (x 4).val) = true
 
+-- Check the small filtered sets directly.
+private instance (priority := high) (s : Finset R) (P : R → Prop) [DecidablePred P] :
+    Decidable (∀ x ∈ s, P x) := Finset.decidableDforallFinset
 
+private def states := univ.filter live
+private def steps (x : R) := states.filter fun y => horiz x (y-x) ∧ vert (y-x)
+private def Q : ℕ → R → ℤ
+  | 0,_ => 1
+  | n+1,x => ∑ y ∈ steps x, Q n y
 
+set_option maxHeartbeats 12000000 in
+private lemma stays : ∀ x ∈ states, ∀ v ∈ cols, horiz x v → live (v+x) := by
+  decide +kernel
 
-lemma sum_Iio {m : ℕ} (j : Fin m) (h : Fin m → ℕ) :
-    ∑ x ∈ Iio j, h x = ∑ x, if x < j then h x else 0 := by
-  rw [← Finset.sum_filter]
+private lemma pushQ (n : ℕ) (x : R) (h : x ∈ states) :
+    Q (n+1) x = ∑ v, if vert v ∧ horiz x v then Q n (v+x) else 0 := by
+  rw [Q,← sum_filter]
+  refine sum_bij' (fun y _ => y-x) (fun v _ => v+x) ?_ ?_ (by simp) (by simp) (by simp)
+  · intro y hy
+    exact mem_filter.mpr ⟨mem_univ _,(mem_filter.mp hy).2.symm⟩
+  intro v hv
+  have z := (mem_filter.mp hv).2
+  apply mem_filter.mpr
+  rw [add_sub_cancel_right]
+  exact ⟨mem_filter.mpr ⟨mem_univ _,stays x h v (mem_filter.mpr ⟨mem_univ _,z.1⟩) z.2⟩,z.symm⟩
+
+-- Accumulate horizontal sums in Fin 3 while reading the columns.
+private abbrev legal {n : ℕ} (x : R) (g : Fin n → R) :=
+  ∀ t, vert (g t) ∧ ∀ s, (g t s).val ≠ ((x s).val + ∑ j ∈ Iio t, (g j s).val) % 3
+
+private lemma sumIio {m : ℕ} (j : Fin m) (f : Fin m → ℕ) :
+    ∑ i ∈ Iio j, f i = ∑ i, if i < j then f i else 0 := by
+  rw [← sum_filter]
   congr 1
-  ext x
+  ext
   simp
 
-/-- The conditions on a slice v of any length when the running sums along the growing dimension
-are A and the sums across start from off. -/
-def colOKo {j : ℕ} (A : Fin j → Fin 3) (off : ℕ) (v : Fin j → Fin 3) : Prop :=
-  ∀ s : Fin j, (v s).val ≠ (0 + (A s).val) % 3 ∧ (v s).val ≠ (off + ∑ s' ∈ Iio s, (v s').val) % 3
-
-instance {j : ℕ} (A : Fin j → Fin 3) (off : ℕ) : DecidablePred (colOKo A off) := fun v => by
-  unfold colOKo; infer_instance
-
-/-- The running sums after the slice v. -/
-def nxt {j : ℕ} (A v : Fin j → Fin 3) : Fin j → Fin 3 := fun s => A s + v s
-
-lemma sum_cons {j : ℕ} (G : (Fin (j + 1) → Fin 3) → ℕ) :
-    ∑ v, G v = ∑ x : Fin 3, ∑ w : Fin j → Fin 3, G (Fin.cons x w) := by
-  rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => Fin 3) _ _ (fun p => rfl)).symm
-
-lemma colOKo_cons {j : ℕ} (A : Fin (j + 1) → Fin 3) (off : ℕ) (x : Fin 3) (w : Fin j → Fin 3) :
-    colOKo A off (Fin.cons x w : Fin (j + 1) → Fin 3) ↔
-      (x.val ≠ (0 + (A 0).val) % 3 ∧ x.val ≠ off % 3) ∧ colOKo (Fin.tail A) (off + x.val) w := by
-  have key : ∀ s : Fin j, (off + ∑ s' ∈ Iio s.succ, ((Fin.cons x w : Fin (j + 1) → Fin 3) s').val) % 3 =
-      (off + x.val + ∑ s' ∈ Iio s, (w s').val) % 3 := by
-    intro s
-    rw [sum_Iio, sum_Iio, Fin.sum_univ_succ]
-    simp only [Fin.cons_zero, Fin.cons_succ, Fin.succ_pos, if_true, Fin.succ_lt_succ_iff]
-    omega
-  have key0 : (off + ∑ s' ∈ Iio (0 : Fin (j + 1)), ((Fin.cons x w : Fin (j + 1) → Fin 3) s').val) % 3 =
-      off % 3 := by
-    rw [sum_Iio]
-    simp
-  unfold colOKo
+private lemma peel {n : ℕ} (x v : R) (g : Fin n → R) :
+    legal x (Fin.cons v g : Fin (n+1) → R) ↔ (vert v ∧ horiz x v) ∧ legal (v+x) g := by
+  unfold legal
   rw [Fin.forall_fin_succ]
-  simp only [key0, key, Fin.cons_zero, Fin.cons_succ, Fin.tail]
+  simp only [sumIio,Fin.sum_univ_succ,Fin.cons_zero,Fin.cons_succ,Fin.succ_pos,if_true,
+    Fin.succ_lt_succ_iff,Fin.not_lt_zero,if_false,sum_const_zero,add_zero,
+    Nat.mod_eq_of_lt (Fin.isLt _),Fin.val_ne_iff,horiz,Pi.add_apply,Fin.val_add]
+  congr! 5
+  all_goals omega
 
-lemma nxt_cons {j : ℕ} (A : Fin (j + 1) → Fin 3) (x : Fin 3) (w : Fin j → Fin 3) :
-    nxt A (Fin.cons x w : Fin (j + 1) → Fin 3) =
-      (Fin.cons (A 0 + x) (nxt (Fin.tail A) w) : Fin (j + 1) → Fin 3) := by
-  funext s
-  cases s using Fin.cases <;> simp [nxt, Fin.tail]
-
-/-- The allowed slices enumerated entry by entry: each entry runs over its allowed values. -/
-def nest : (j : ℕ) → (Fin j → Fin 3) → ℕ → ((Fin j → Fin 3) → ℕ) → ℕ
-  | 0, _, _, F => F Fin.elim0
-  | j + 1, A, off, F => ∑ x : Fin 3,
-      if x.val ≠ (0 + (A 0).val) % 3 ∧ x.val ≠ off % 3 then
-        nest j (Fin.tail A) (off + x.val) (fun w => F (Fin.cons (A 0 + x) w : Fin (j + 1) → Fin 3))
-      else 0
-
-lemma ssum_nest : ∀ (j : ℕ) (A : Fin j → Fin 3) (off : ℕ) (F : (Fin j → Fin 3) → ℕ),
-    (∑ v : Fin j → Fin 3, if colOKo A off v then F (nxt A v) else 0) = nest j A off F := by
-  intro j
-  induction j with
-  | zero =>
-    intro A off F
-    rw [Fintype.sum_unique]
-    simp only [nest]
-    split_ifs with hc
-    · congr 1
-      funext s
-      exact Fin.elim0 s
-    · exact absurd (fun s => Fin.elim0 s) hc
-  | succ j ih =>
-    intro A off F
-    rw [sum_cons]
-    simp only [nest]
-    refine Finset.sum_congr rfl (fun x _ => ?_)
-    by_cases hc : x.val ≠ (0 + (A 0).val) % 3 ∧ x.val ≠ off % 3
-    · rw [if_pos hc, ← ih (Fin.tail A) (off + x.val) (fun w => F (Fin.cons (A 0 + x) w))]
-      refine Finset.sum_congr rfl (fun w _ => ?_)
-      simp only [colOKo_cons, nxt_cons, hc, true_and, ne_eq, not_false_eq_true]
-    · rw [if_neg hc]
-      refine Finset.sum_eq_zero (fun w _ => ?_)
-      rw [if_neg]
-      rw [colOKo_cons]
-      exact fun h => hc h.1
-
-/-- An array of slices is valid when started from the running sums A. -/
-def V (A : Fin 6 → Fin 3) {m : ℕ} (g : Fin m → Fin 6 → Fin 3) : Prop :=
-  ∀ t : Fin m, ∀ s : Fin 6,
-    (g t s).val ≠ (((A s).val + ∑ t' ∈ Iio t, (g t' s).val)) % 3 ∧
-    (g t s).val ≠ (1 + ∑ s' ∈ Iio s, (g t s').val) % 3
-
-instance (A : Fin 6 → Fin 3) {m : ℕ} : DecidablePred (@V A m) := fun g => by
-  unfold V; infer_instance
-
-lemma V_cons (A : Fin 6 → Fin 3) {m : ℕ} (v : Fin 6 → Fin 3) (g : Fin m → Fin 6 → Fin 3) :
-    V A (Fin.cons v g : Fin (m + 1) → Fin 6 → Fin 3) ↔ colOKo A 1 v ∧ V (nxt A v) g := by
-  have key : ∀ (t : Fin m) (s : Fin 6),
-      (((A s).val + ∑ t' ∈ Iio t.succ, ((Fin.cons v g : Fin (m + 1) → Fin 6 → Fin 3) t' s).val)) % 3 =
-      (((nxt A v s).val + ∑ t' ∈ Iio t, (g t' s).val)) % 3 := by
-    intro t s
-    rw [sum_Iio, sum_Iio, Fin.sum_univ_succ]
-    simp only [Fin.cons_zero, Fin.cons_succ, Fin.succ_pos, if_true, Fin.succ_lt_succ_iff, nxt,
-      Fin.val_add]
-    omega
-  have key0 : ∀ s : Fin 6,
-      (((A s).val + ∑ t' ∈ Iio (0 : Fin (m + 1)), ((Fin.cons v g : Fin (m + 1) → Fin 6 → Fin 3) t' s).val)) % 3 =
-      ((A s).val) % 3 := by
-    intro s
-    rw [sum_Iio]
-    simp
-  unfold V
-  rw [Fin.forall_fin_succ]
-  simp only [key0, key, Nat.zero_add, Fin.cons_zero, Fin.cons_succ, colOKo]
-
-/-- W(m, A): the arrays of m slices valid from the running sums A. -/
-def W (m : ℕ) (A : Fin 6 → Fin 3) : ℕ :=
-  ((univ : Finset (Fin m → Fin 6 → Fin 3)).filter (V A)).card
-
-lemma W_zero (A : Fin 6 → Fin 3) : W 0 A = 1 := by
-  have e : (univ : Finset (Fin 0 → Fin 6 → Fin 3)).filter (V A) = univ :=
-    Finset.filter_true_of_mem (fun g _ t => Fin.elim0 t)
-  rw [W, e]
-  simp
-
-lemma W_succ (m : ℕ) (A : Fin 6 → Fin 3) :
-    W (m + 1) A = ∑ v : Fin 6 → Fin 3, if colOKo A 1 v then W m (nxt A v) else 0 := by
-  unfold W
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
-  split_ifs with hv
-  · refine Finset.card_bij' (fun g _ => Fin.tail g) (fun g' _ => Fin.cons v g') ?_ ?_ ?_ ?_
-    · intro g hg
-      simp only [mem_filter, mem_univ, true_and] at hg ⊢
-      have e : g = Fin.cons v (Fin.tail g) := by
-        rw [← hg.2]
-        exact (Fin.cons_self_tail g).symm
-      have h1 := hg.1
-      rw [e, V_cons] at h1
-      exact h1.2
-    · intro g' hg'
-      simp only [mem_filter, mem_univ, true_and] at hg' ⊢
-      exact ⟨(V_cons A v g').2 ⟨hv, hg'⟩, by simp⟩
-    · intro g hg
-      simp only [mem_filter, mem_univ, true_and] at hg
-      rw [← hg.2]
-      exact Fin.cons_self_tail g
-    · intro g' _
-      simp
-  · rw [Finset.card_eq_zero]
-    ext g
-    simp only [mem_filter, mem_univ, true_and, Finset.notMem_empty, iff_false, not_and]
-    intro hg h0
-    have e : g = Fin.cons v (Fin.tail g) := by
-      rw [← h0]
-      exact (Fin.cons_self_tail g).symm
-    rw [e, V_cons] at hg
-    exact hv hg.1
-
-lemma a_eq (n : ℕ) : a n = W n 0 := by
-  unfold a W
-  refine Finset.card_bij' (fun f _ => fun t s => f s t) (fun g _ => fun i j => g j i) ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [mem_filter, mem_univ, true_and, good, V, Pi.zero_apply, Fin.val_zero,
-      zero_add] at hf ⊢
-    intro t s
-    exact hf s t
-  · intro g hg
-    simp only [mem_filter, mem_univ, true_and, good, V, Pi.zero_apply, Fin.val_zero,
-      zero_add] at hg ⊢
-    intro i j
-    exact hg j i
-  · intro f _
-    rfl
-  · intro g _
-    rfl
-
-/-- The all-zero vectors of arity 1..5, shared by the tables below. -/
-def z1 : Fin 3 → ℕ := ![0,0,0]
-
-def z2 : Fin 3 → Fin 3 → ℕ := ![z1,z1,z1]
-
-abbrev u : Fin 3 → Fin 3 → Fin 3 → ℕ := ![z2,z2,z2]
-
-def z4 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ := ![u,u,u]
-
-def z5 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ := ![z4,z4,z4]
-
-def b1 : Fin 3 → Bool := ![false,false,false]
-
-def b2 : Fin 3 → Fin 3 → Bool := ![b1,b1,b1]
-
-def b3 : Fin 3 → Fin 3 → Fin 3 → Bool := ![b2,b2,b2]
-
-def b4 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Bool := ![b3,b3,b3]
-
-def b5 : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Bool := ![b4,b4,b4]
-
-/-- The reachable running sums. -/
-def reach : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Bool :=
-  ![![![![![![true,false,false],b1,b1],b2,b2],b3,b3],b4,b4],b5,![![![![![true,true,true],b1,b1],![b1,b1,![true,true,true]],![![true,true,true],![true,true,true],![true,true,true]]],b3,b3],![b3,b3,
-  ![![![true,true,true],b1,b1],![b1,b1,![true,true,true]],![![true,true,true],![true,true,true],![true,true,true]]]],![![![![true,true,true],![true,true,true],![true,true,true]],![b1,b1,![true,true,
-  true]],![b1,![true,true,true],b1]],![![![true,true,true],b1,b1],![b1,b1,![true,true,true]],![![true,true,true],![true,true,true],![true,true,true]]],![![![true,true,true],![true,true,true],![true,
-  true,true]],![![true,true,true],![true,true,true],![true,true,true]],![![true,true,true],![true,true,true],![true,true,true]]]]]]
-
-def z := ![0, 0, 0]
-def ra (x : ℕ) := ![x, 0, 0]
-def rb (x y z : ℕ) := ![x, y, z]
-
-def G (x : ℕ) := ![![![![ra x, z1, z1], z2, z2], u, u], z4, z4]
-
-def tv (T : F6) (B : Fin 6 → Fin 3) : ℕ :=
-  T (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)
-
-def T1 : F6 :=
-  ![G 8,z5,![![![![rb 4 6 6,z1,z1],![z1,z1,rb 5 6 5],![rb 6 5 5,rb 5 5 6,rb 5 6 5]],u,u],![u,u,![![rb 4 6 6,z1,z1],![z1,z1,rb 4 8 4],![rb 4 2 2,rb 6 6 4,![2,4,
-  2]]]],![![![rb 4 2 2,rb 4 4 4,rb 4 4 4],![z1,z1,rb 3 2 3],![z1,rb 3 3 2,z1]],![![rb 6 5 5,z1,z1],![z1,z1,rb 5 6 5],![rb 4 2 2,rb 6 6 4,rb 2 4 2]],![![rb 2 3 3,rb 1 1 2,rb 1 2 1],![rb 4 4 4,rb 4 4 4,
-  rb 2 4 2],![rb 2 1 1,rb 3 3 2,rb 1 2 1]]]]]
-
-def T2 : F6 :=
-  ![G 43,z5,![![![![rb 16 28 16,z1,z1],![z1,z1,rb 22 30 18],![rb 15 9 9,rb 14 22 18,rb 9 15 9]],u,u],![u,u,![![rb 20 32 24,z1,z1],![z1,z1,rb 21 43 21],![rb 17 7 7,
-  rb 24 32 20,rb 7 17 7]]],![![![rb 11 5 5,rb 15 15 13,rb 6 10 6],![z1,z1,rb 8 4 4],![z1,rb 8 4 4,z1]],![![rb 18 22 14,z1,z1],![z1,z1,rb 18 30 22],![rb 14 6 6,rb 16 28 16,rb 6 14 6]],![![rb 4 8 4,![1,1,
-  3],rb 1 3 1],![rb 10 6 6,rb 15 15 13,rb 5 11 5],![rb 3 1 1,rb 4 8 4,rb 1 3 1]]]]]
-
-def T3 : F6 :=
-  ![G 212,z5,![![![![rb 54 99 51,z1,z1],![z1,z1,rb 59 109 56],![rb 38 15 15,rb 44 74 46,rb 15 38 15]],u,u],![u,u,![![rb 70 124 70,z1,z1],![z1,z1,rb 79 212 79],
-  ![rb 48 16 16,rb 70 124 70,rb 16 48 16]]],![![![rb 28 9 9,rb 33 48 31,rb 10 22 10],![z1,z1,rb 15 7 6],![z1,rb 15 6 7,z1]],![![rb 46 74 44,z1,z1],![z1,z1,rb 56 109 59],![rb 36 12 12,rb 51 99 54,![12,
-  36,12]]],![![rb 7 15 6,rb 1 1 4,rb 1 4 1],![rb 22 10 10,rb 33 48 31,rb 9 28 9],![rb 4 1 1,rb 6 15 7,rb 1 4 1]]]]]
-
-def T4 : F6 :=
-  ![G 806,z5,![![![![rb 149 295 127,z1,z1],![z1,z1,rb 151 335 143],![rb 78 24 24,rb 108 216 116,rb 24 78 24]],u,u],![u,u,![![rb 202 398 178,z1,z1],![z1,z1,![256,
-  806,256]],![rb 117 31 31,rb 178 398 202,rb 31 117 31]]],![![![rb 59 15 15,rb 66 118 66,rb 15 45 15],![z1,z1,rb 25 11 9],![z1,rb 25 9 11,z1]],![![rb 116 216 108,z1,z1],![z1,z1,rb 143 335 151],![![80,
-  22,22],rb 127 295 149,rb 22 80 22]],![![rb 11 25 9,rb 1 1 5,rb 1 5 1],![rb 45 15 15,rb 66 118 66,rb 15 59 15],![rb 5 1 1,rb 9 25 11,rb 1 5 1]]]]]
-
-def T5 : F6 :=
-  ![G 2592,z5,![![![![rb 354 745 289,z1,z1],![z1,z1,rb 348 914 334],![rb 148 38 38,rb 243 552 269,rb 38 148 38]],u,u],![u,u,![![rb 513 1095 428,z1,z1],![z1,z1,
-  rb 704 2592 704],![rb 250 55 55,rb 428 1095 513,rb 55 250 55]]],![![![rb 110 24 24,rb 121 254 131,rb 22 84 22],![z1,z1,rb 39 16 13],![z1,rb 39 13 16,z1]],![![rb 269 552 243,z1,z1],![z1,z1,![334,914,
-  348]],![rb 162 37 37,rb 289 745 354,rb 37 162 37]],![![rb 16 39 13,rb 1 1 6,rb 1 6 1],![rb 84 22 22,rb 121 254 131,rb 24 110 24],![rb 6 1 1,rb 13 39 16,rb 1 6 1]]]]]
-
-def T6 : F6 :=
-  ![G 7265,z5,![![![![rb 757 1681 607,z1,z1],![z1,z1,rb 745 2263 723],![rb 266 58 58,rb 506 1274 574,rb 58 266 58]],u,u],![u,u,![![rb 1180 2716 968,z1,z1],![z1,z1,
-  rb 1755 7265 1755],![rb 491 93 93,rb 968 2716 1180,rb 93 491 93]]],![![![rb 189 37 37,rb 214 498 244,rb 32 146 32],![z1,z1,rb 58 22 18],![z1,rb 58 18 22,z1]],![![rb 574 1274 506,z1,z1],![z1,z1,![723,
-  2263,745]],![rb 305 59 59,rb 607 1681 757,rb 59 305 59]],![![rb 22 58 18,rb 1 1 7,rb 1 7 1],![rb 146 32 32,rb 214 498 244,rb 37 189 37],![rb 7 1 1,rb 18 58 22,rb 1 7 1]]]]]
-
-def T7 : F6 :=
-  ![G 18362,z5,![![![![rb 1495 3494 1193,z1,z1],![z1,z1,rb 1504 5169 1471],![rb 458 86 86,rb 991 2709 1142,rb 86 458 86]],u,u],![u,u,![![rb 2511 6221 2056,z1,z1],
-  ![z1,z1,rb 4053 18362 4053],![rb 908 151 151,rb 2056 6221 2511,rb 151 908 151]]],![![![rb 306 55 55,rb 366 916 430,rb 46 240 46],![z1,z1,rb 83 29 24],![z1,rb 83 24 29,z1]],![![rb 1142 2709 991,z1,z1],
-  ![z1,z1,rb 1471 5169 1504],![rb 542 91 91,rb 1193 3494 1495,rb 91 542 91]],![![rb 29 83 24,rb 1 1 8,rb 1 8 1],![rb 240 46 46,rb 366 916 430,rb 55 306 55],![rb 8 1 1,rb 24 83 29,rb 1 8 1]]]]]
-
-def T8 : F6 :=
-  ![G 42809,z5,![![![![rb 2773 6817 2217,z1,z1],![z1,z1,rb 2893 11037 2845],![rb 761 125 125,rb 1843 5395 2143,rb 125 761 125]],u,u],![u,u,![![rb 5019 13343 4127,
-  z1,z1],![z1,z1,rb 8773 42809 8773],![rb 1603 237 237,rb 4127 13343 5019,rb 237 1603 237]]],![![![rb 473 79 79,rb 605 1605 723,rb 65 377 65],![z1,z1,rb 115 37 31],![z1,rb 115 31 37,z1]],![![![2143,
-  5395,1843],z1,z1],![z1,z1,rb 2845 11037 2893],![rb 919 137 137,rb 2217 6817 2773,rb 137 919 137]],![![rb 37 115 31,rb 1 1 9,rb 1 9 1],![rb 377 65 65,rb 605 1605 723,rb 79 473 79],![rb 9 1 1,![31,115,
-  37],rb 1 9 1]]]]]
-
-def T9 : F6 :=
-  ![G 93464,z5,![![![![rb 4888 12636 3928,z1,z1],![z1,z1,rb 5339 22270 5271],![rb 1226 179 179,rb 3277 10183 3828,rb 179 1226 179]],u,u],![u,u,![![![9526,27072,
-  7886],z1,z1],![z1,z1,rb 17962 93464 17962],![rb 2726 362 362,rb 7886 27072 9526,rb 362 2726 362]]],![![![rb 704 110 110,rb 968 2702 1168,rb 90 570 90],![z1,z1,rb 155 46 39],![z1,rb 155 39 46,z1]],
-  ![![rb 3828 10183 3277,z1,z1],![z1,z1,rb 5271 22270 5339],![rb 1498 202 202,rb 3928 12636 4888,rb 202 1498 202]],![![rb 46 155 39,rb 1 1 10,rb 1 10 1],![rb 570 90 90,rb 968 2702 1168,rb 110 704 110],
-  ![rb 10 1 1,rb 39 155 46,rb 1 10 1]]]]]
-
-def T10 : F6 :=
-  ![G 193157,z5,![![![![rb 8258 22436 6680,z1,z1],![z1,z1,rb 9500 42826 9406],![rb 1921 253 253,rb 5602 18372 6556,rb 253 1921 253]],u,u],![u,u,![![![17306,52370,
-  14436],z1,z1],![z1,z1,rb 35047 193157 35047],![rb 4493 541 541,rb 14436 52370 17306,rb 541 4493 541]]],![![![rb 1015 149 149,rb 1503 4395 1823,rb 122 834 122],![z1,z1,rb 204 56 48],![z1,rb 204 48 56,
-  z1]],![![rb 6556 18372 5602,z1,z1],![z1,z1,rb 9406 42826 9500],![rb 2360 292 292,rb 6680 22436 8258,rb 292 2360 292]],![![rb 56 204 48,rb 1 1 11,rb 1 11 1],![rb 834 122 122,rb 1503 4395 1823,![149,
-  1015,149]],![rb 11 1 1,rb 48 204 56,rb 1 11 1]]]]]
-
-def T11 : F6 :=
-  ![G 380900,z5,![![![![rb 13456 38389 10963,z1,z1],![z1,z1,rb 16361 79009 16234],![rb 2934 353 353,rb 9250 31884 10826,rb 353 2934 353]],u,u],![u,u,![![![30276,
-  97194,25450],z1,z1],![z1,z1,rb 65569 380900 65569],![rb 7208 794 794,rb 25450 97194 30276,rb 794 7208 794]]],![![![rb 1424 197 197,rb 2271 6936 2761,rb 162 1186 162],![z1,z1,rb 263 67 58],![z1,![263,
-  58,67],z1]],![![rb 10826 31884 9250,z1,z1],![z1,z1,rb 16234 79009 16361],![rb 3608 414 414,rb 10963 38389 13456,rb 414 3608 414]],![![rb 67 263 58,rb 1 1 12,rb 1 12 1],![rb 1186 162 162,![2271,6936,
-  2761],rb 197 1424 197],![rb 12 1 1,rb 58 263 67,rb 1 12 1]]]]]
-
-def T12 : F6 :=
-  ![G 721154,z5,![![![![rb 21249 63591 17439,z1,z1],![z1,z1,rb 27359 140563 27191],![rb 4376 486 486,rb 14810 53486 17314,rb 486 4376 486]],u,u],![u,u,![![![51244,
-  173920,43396],z1,z1],![z1,z1,rb 118216 721154 118216],![rb 11289 1147 1147,rb 43396 173920 51244,rb 1147 11289 1147]]],![![![rb 1951 255 255,rb 3348 10656 4072,rb 211 1645 211],![z1,z1,rb 333 79 69],
-  ![z1,rb 333 69 79,z1]],![![rb 17314 53486 14810,z1,z1],![z1,z1,rb 27191 140563 27359],![rb 5370 576 576,rb 17439 63591 21249,rb 576 5370 576]],![![rb 79 333 69,rb 1 1 13,rb 1 13 1],![rb 1645 211 211,
-  rb 3348 10656 4072,rb 255 1951 255],![rb 13 1 1,rb 69 333 79,rb 1 13 1]]]]]
-
-set_option maxHeartbeats 4000000 in
-lemma closure : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (fun B => if reach (B 0) (B 1) (B 2) (B 3) (B 4) (B 5) = true then 0 else 1) = 0 := by
-  decide +kernel
-
--- Tabulate the successive vectors on reachable states.
-def TT (k : ℕ) : Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → Fin 3 → ℕ :=
-  [(fun _ _ _ _ _ _ => 1), T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12].getD k T1
-
-set_option maxHeartbeats 4000000 in
-lemma check (k : ℕ) (hk : k < 12) : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv (TT k)) = TT (k+1) a0 a1 a2 a3 a4 a5 := by
-  interval_cases k <;> decide +kernel
-
-set_option maxHeartbeats 4000000 in
-lemma base_check : ∀ a0 a1 a2 a3 a4 a5 : Fin 3, reach a0 a1 a2 a3 a4 a5 = true →
-    nest 6 ![a0, a1, a2, a3, a4, a5] 1 (tv T12) + T3 a0 a1 a2 a3 a4 a5 + 45 * T5 a0 a1 a2 a3 a4 a5 + 210 * T7 a0 a1 a2 a3 a4 a5 + 210 * T9 a0 a1 a2 a3 a4 a5 + 45 * T11 a0 a1 a2 a3 a4 a5 = 10 * T4 a0 a1 a2 a3 a4 a5 + 120 * T6 a0 a1 a2 a3 a4 a5 + 252 * T8 a0 a1 a2 a3 a4 a5 + 120 * T10 a0 a1 a2 a3 a4 a5 + 10 * T12 a0 a1 a2 a3 a4 a5 := by
-  decide +kernel
-
-lemma vec_eta (A : Fin 6 → Fin 3) : A = ![A 0, A 1, A 2, A 3, A 4, A 5] := by
-  ext s
-  fin_cases s <;> rfl
-
-/-- Reachable running sums. -/
-def R (A : Fin 6 → Fin 3) : Prop := reach (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) = true
-
-lemma R_nxt (A v : Fin 6 → Fin 3) (hA : R A) (hv : colOKo A 1 v) : R (nxt A v) := by
-  have h := closure (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) hA
-  rw [← ssum_nest, ← vec_eta A] at h
-  have e := (Finset.sum_eq_zero_iff.mp h) v (Finset.mem_univ v)
-  rw [if_pos hv] at e
-  try dsimp only at e
-  unfold R
-  by_contra hc
-  rw [if_neg hc] at e
-  exact one_ne_zero e
-
-lemma W_succ_R (m : ℕ) (A : Fin 6 → Fin 3) (F : (Fin 6 → Fin 3) → ℕ) (hF : ∀ B, R B → W m B = F B) (hA : R A) :
-    W (m + 1) A = nest 6 A 1 F := by
-  rw [W_succ, ← ssum_nest]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
-  split_ifs with hv
-  · exact hF _ (R_nxt A v hA hv)
-  · rfl
-
-lemma W_table (k : ℕ) (hk : k ≤ 12) (A : Fin 6 → Fin 3) (hA : R A) :
-    W k A = TT k (A 0) (A 1) (A 2) (A 3) (A 4) (A 5) := by
-  induction k generalizing A with
-  | zero => exact W_zero A
-  | succ k ih =>
-    rw [W_succ_R k A (fun B => TT k (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) (ih (by omega)) hA, vec_eta A]
-    exact check k (by omega) _ _ _ _ _ _ hA
-
-lemma W_rec (n : ℕ) (A : Fin 6 → Fin 3) (hA : R A) :
-    W (n + 13) A + W (n + 3) A + 45 * W (n + 5) A + 210 * W (n + 7) A + 210 * W (n + 9) A + 45 * W (n + 11) A = 10 * W (n + 4) A + 120 * W (n + 6) A + 252 * W (n + 8) A + 120 * W (n + 10) A + 10 * W (n + 12) A := by
-  induction n generalizing A with
-  | zero =>
-    simp only [Nat.zero_add]
-    rw [W_succ_R 12 A (fun B => TT 12 (B 0) (B 1) (B 2) (B 3) (B 4) (B 5)) (W_table _ le_rfl) hA]
-    simp (disch := decide) only [fun k hk => W_table k hk A hA]
-    rw [vec_eta A]
-    exact base_check _ _ _ _ _ _ hA
+private lemma ways (n : ℕ) (x : R) (h : x ∈ states) :
+    Q n x = ∑ g : Fin n → R, if legal x g then 1 else 0 := by
+  induction n generalizing x with
+  | zero => simp [Q,legal]
   | succ n ih =>
-    rw [W_succ (n + 13), W_succ (n + 3), W_succ (n + 5), W_succ (n + 7), W_succ (n + 9), W_succ (n + 11), W_succ (n + 4), W_succ (n + 6), W_succ (n + 8), W_succ (n + 10), W_succ (n + 12)]
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun v _ => ?_)
-    by_cases hv : colOKo A 1 v
-    · simp only [if_pos hv]
-      exact ih _ (R_nxt A v hA hv)
-    · simp [hv]
+    rw [pushQ n x h,← (Fin.consEquiv (fun _ => R)).sum_comp,Fintype.sum_prod_type]
+    refine sum_congr rfl fun v _ => ?_
+    change _ = ∑ g : Fin n → R, if legal x (Fin.cons v g : Fin (n+1) → R) then 1 else 0
+    by_cases a : vert v ∧ horiz x v
+    · have hv := stays x h v (mem_filter.mpr ⟨mem_univ _,a.1⟩) a.2
+      rw [if_pos a,ih _ (mem_filter.mpr ⟨mem_univ _,hv⟩)]
+      simp only [peel,eq_true a,true_and]
+    simp only [peel,eq_false a,false_and,if_false,sum_const_zero]
 
-lemma R_zero : R 0 := by
-  unfold R
+private lemma initial : (0 : R) ∈ states := mem_filter.mpr ⟨mem_univ _,Or.inl rfl⟩
+private lemma total (n : ℕ) : (a n : ℤ) = Q n 0 := by
+  rw [ways n 0 initial,a,card_filter,Nat.cast_sum]
+  let E : (Fin 6 → Fin n → Fin 3) ≃ (Fin n → R) :=
+    ⟨Function.swap,Function.swap,fun _ => rfl,fun _ => rfl⟩
+  refine Fintype.sum_equiv E _ _ fun f => ?_
+  have e : good f ↔ legal 0 (E f) := by
+    unfold good legal vert
+    rw [forall_comm]
+    simp only [Pi.zero_apply,Fin.val_zero,zero_add,← forall_and]
+    exact forall_congr' fun _ => forall_congr' fun _ => and_comm
+  simp only [e]
+  split <;> simp_all
+
+-- The tenth difference vanishes simultaneously at all reachable states.
+-- Advancing a column preserves this identity by linearity.
+set_option maxHeartbeats 18000000 in
+private lemma recQ (k : ℕ) (x : R) (h : x ∈ states) :
+    Q (k+13) x = 10*Q (k+12) x - 45*Q (k+11) x + 120*Q (k+10) x -
+      210*Q (k+9) x + 252*Q (k+8) x - 210*Q (k+7) x +
+      120*Q (k+6) x - 45*Q (k+5) x + 10*Q (k+4) x - Q (k+3) x := by
+  induction k generalizing x with
+  | zero =>
+    revert x
+    decide +kernel
+  | succ k ih =>
+    have step (i : ℕ) : Q i.succ x = ∑ y ∈ steps x, Q i y := by rw [Q]
+    simp only [Nat.succ_add,step,mul_sum,← sum_add_distrib,← sum_sub_distrib]
+    exact sum_congr rfl fun y hy => ih y (mem_filter.mp hy).1
+
+set_option maxHeartbeats 12000000 in
+private lemma vals : Q 1 0=8 ∧ Q 2 0=43 ∧ Q 3 0=212 ∧ Q 4 0=806 ∧ Q 5 0=2592 ∧ Q 6 0=7265 ∧
+    Q 7 0=18362 ∧ Q 8 0=42809 ∧ Q 9 0=93464 ∧ Q 10 0=193157 ∧ Q 11 0=380900 ∧ Q 12 0=721154 := by
   decide +kernel
 
-lemma a_rec (n : ℕ) : a (n + 13) + a (n + 3) + 45 * a (n + 5) + 210 * a (n + 7) + 210 * a (n + 9) + 45 * a (n + 11) = 10 * a (n + 4) + 120 * a (n + 6) + 252 * a (n + 8) + 120 * a (n + 10) + 10 * a (n + 12) := by
-  simp only [a_eq]
-  exact W_rec n 0 R_zero
-
-lemma a_zero : a 0 = 1 := by rw [a_eq, W_zero]
-lemma a_1 : a 1 = 8 := by rw [a_eq, W_table 1 (by decide) 0 R_zero]; rfl
-lemma a_2 : a 2 = 43 := by rw [a_eq, W_table 2 (by decide) 0 R_zero]; rfl
-lemma a_3 : a 3 = 212 := by rw [a_eq, W_table 3 (by decide) 0 R_zero]; rfl
-lemma a_4 : a 4 = 806 := by rw [a_eq, W_table 4 (by decide) 0 R_zero]; rfl
-lemma a_5 : a 5 = 2592 := by rw [a_eq, W_table 5 (by decide) 0 R_zero]; rfl
-lemma a_6 : a 6 = 7265 := by rw [a_eq, W_table 6 (by decide) 0 R_zero]; rfl
-lemma a_7 : a 7 = 18362 := by rw [a_eq, W_table 7 (by decide) 0 R_zero]; rfl
-lemma a_8 : a 8 = 42809 := by rw [a_eq, W_table 8 (by decide) 0 R_zero]; rfl
-lemma a_9 : a 9 = 93464 := by rw [a_eq, W_table 9 (by decide) 0 R_zero]; rfl
-lemma a_10 : a 10 = 193157 := by rw [a_eq, W_table 10 (by decide) 0 R_zero]; rfl
-lemma a_11 : a 11 = 380900 := by rw [a_eq, W_table 11 (by decide) 0 R_zero]; rfl
-lemma a_12 : a 12 = 721154 := by rw [a_eq, W_table 12 (by decide) 0 R_zero]; rfl
-
-end OMA.S_oeis_a239033
-
-open PowerSeries OMA.S_oeis_a239033 in
+set_option maxRecDepth 6144 in
+set_option maxHeartbeats 8000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a239033.main := by
   constructor
-  · ring_nf
-    ext (_|_|_|_|_|_|_|_|_|_|_|_|_|m) <;>
-      simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,a_1,a_2,a_3,a_4,a_5,a_6,a_7,a_8,a_9,a_10,a_11,a_12] <;> try norm_num
-    have h := a_rec m
-    qify at h
-    linear_combination h
-  · rintro (_|_|_|_|_|_|_|_|_|_|_|_|_|m) hn <;> try omega
-    have h := a_rec m
-    zify at h
-    simp [Nat.add_assoc]
-    linear_combination h
+  · have t (n : ℕ) : (a n : ℚ) = (Q n 0 : ℚ) := by rw [← total]; simp
+    ring_nf
+    ext n
+    by_cases h : n ≤ 12
+    · interval_cases n <;> simp [t,vals,← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow'] <;> norm_num
+    obtain ⟨k,rfl⟩ : ∃ k,n=k+13 := ⟨n-13,by omega⟩
+    simp (disch := omega) [t,← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_sub_assoc]
+    have r := congrArg (Int.cast (R:=ℚ)) (recQ k 0 initial)
+    push_cast at r
+    linear_combination r
+  intro n h
+  obtain ⟨k,rfl⟩ : ∃ k,n=k+13 := ⟨n-13,by omega⟩
+  simp (disch := omega) only [total,Nat.add_sub_assoc]
+  exact recQ k 0 initial

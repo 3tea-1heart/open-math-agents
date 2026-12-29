@@ -3,27 +3,39 @@ import OMAStatements.S_oeis_a234566
 open OMA.S_oeis_a234566
 
 namespace A234566
+-- L encodes a line. E, F and N are its determinant, discriminant
+-- and area denominator. M intersects two lines. T joins two grid
+-- points. G orients the normal and R reverses it.
+-- S and V express grid support. H records the stronger bound.
+open Int renaming cast_mul → cM, cast_sub → cS, cast_natCast → cN
 
-private structure Line where
+
+structure L where
   a : ℤ
   b : ℤ
   c : ℤ
 
-private def Line.eval (l : Line) (P : ℝ × ℝ) : ℝ :=
+def L.atP (l : L) (P : ℝ × ℝ) : ℝ :=
   l.a * P.1 + l.b * P.2 - l.c
 
-private def det (l r : Line) : ℤ := l.a * r.b - l.b * r.a
+def E (l r : L) : ℤ := l.a * r.b - l.b * r.a
 
-private def discr (l r s : Line) : ℤ :=
-  det l r * s.c + det r s * l.c + det s l * r.c
+def F (l r s : L) : ℤ :=
+  E l r * s.c + E r s * l.c + E s l * r.c
 
-private def denom (l r s : Line) : ℤ := 2 * |det l r| * |det r s| * |det s l|
+def N (l r s : L) : ℤ := 2 * |E l r| * |E r s| * |E s l|
 
 -- Grid-point differences give integer line equations. Axial and diagonal
 -- differences spanning the full grid can be scaled down for the small cases.
-private theorem line_coords {n : ℕ} {A B : ℝ × ℝ} (h : IsGridLine n A B)
+lemma ci {x : ℤ} {y : ℝ} (h : x ≠ 0) (e : (x : ℝ)*y = 0) : y = 0 :=
+  (mul_eq_zero.mp e).resolve_left (mod_cast h)
+
+lemma cs {x y t : ℝ} (h : x ≠ y) (e : (y-x)*t = 0) : t = 0 :=
+  (mul_eq_zero.mp e).resolve_left (sub_ne_zero.mpr h.symm)
+
+lemma lc {n : ℕ} {A B : ℝ × ℝ} (h : IsGridLine n A B)
     (hab : A ≠ B) :
-    ∃ l : Line, l.eval A = 0 ∧ l.eval B = 0 ∧ (l.a ≠ 0 ∨ l.b ≠ 0) ∧
+    ∃ l : L, l.atP A = 0 ∧ l.atP B = 0 ∧ (l.a ≠ 0 ∨ l.b ≠ 0) ∧
       |l.a| ≤ (n : ℤ) - 1 ∧ |l.b| ≤ (n : ℤ) - 1 ∧
       (2 < n → |l.a| + |l.b| < 2 * ((n : ℤ) - 1) ∧
         (l.a = 0 → |l.b| < (n : ℤ) - 1) ∧ (l.b = 0 → |l.a| < (n : ℤ) - 1)) := by
@@ -35,16 +47,16 @@ private theorem line_coords {n : ℕ} {A B : ℝ × ℝ} (h : IsGridLine n A B)
     simp only [ne_eq, Prod.mk.injEq, Nat.cast_inj] at hp
     omega
   simp only [cross, Prod.fst_sub, Prod.snd_sub] at hpA hqA
-  let l : Line := ⟨(j : ℤ) - t, (k : ℤ) - i, (j : ℤ) * k - (i : ℤ) * t⟩
-  have h₁ : l.eval A = 0 := by
-    simp only [Line.eval, l, Int.cast_sub, Int.cast_mul, Int.cast_natCast]
+  let l : L := ⟨(j : ℤ) - t, (k : ℤ) - i, (j : ℤ) * k - (i : ℤ) * t⟩
+  have h₁ : l.atP A = 0 := by
+    simp only [L.atP, l, cS, cM, cN]
     rcases hab' with h | h
-    · apply (mul_eq_zero.mp (_ : (B.1 - A.1) * _ = 0)).resolve_left (sub_ne_zero.mpr h.symm)
+    · apply cs h
       linear_combination ((i : ℝ) - A.1) * hqA - ((k : ℝ) - A.1) * hpA
-    · apply (mul_eq_zero.mp (_ : (B.2 - A.2) * _ = 0)).resolve_left (sub_ne_zero.mpr h.symm)
+    · apply cs h
       linear_combination ((j : ℝ) - A.2) * hqA - ((t : ℝ) - A.2) * hpA
-  have h₂ : l.eval B = 0 := by
-    simp only [Line.eval, l, Int.cast_sub, Int.cast_mul, Int.cast_natCast] at h₁ ⊢
+  have h₂ : l.atP B = 0 := by
+    simp only [L.atP, l, cS, cM, cN] at h₁ ⊢
     linear_combination h₁ + hpA - hqA
   have ba : |l.a| ≤ (n : ℤ) - 1 := by
     dsimp [l]
@@ -68,14 +80,14 @@ private theorem line_coords {n : ℕ} {A B : ℝ × ℝ} (h : IsGridLine n A B)
         · exact ⟨0, by decide, by ring⟩
       obtain ⟨a,ha',ha⟩ := ex l.a hmax.1
       obtain ⟨b,hb',hb⟩ := ex l.b hmax.2
-      let r : Line := ⟨a,b,a * i + b * j⟩
+      let r : L := ⟨a,b,a * i + b * j⟩
       have hc₀ : l.c = l.a * i + l.b * j := by dsimp [l]; ring
       have hc : l.c = m * r.c := by rw [hc₀,ha,hb]; dsimp [r]; ring
-      have ev (X : ℝ × ℝ) : l.eval X = (m : ℝ) * r.eval X := by
-        simp only [Line.eval, ha, hb, hc, Int.cast_mul]
+      have ev (X : ℝ × ℝ) : l.atP X = (m : ℝ) * r.atP X := by
+        simp only [L.atP, ha, hb, hc, cM]
         ring
       rw [ev] at h₁ h₂
-      have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm
+      have hm' : (m : ℝ) ≠ 0 := mod_cast hm
       refine ⟨r,(mul_eq_zero.mp h₁).resolve_left hm',
         (mul_eq_zero.mp h₂).resolve_left hm', ?_, ?_, ?_, ?_⟩
       · change a ≠ 0 ∨ b ≠ 0
@@ -83,93 +95,93 @@ private theorem line_coords {n : ℕ} {A B : ℝ × ℝ} (h : IsGridLine n A B)
         change l.a ≠ 0 ∨ l.b ≠ 0 at dif
         simp [ha,hb,h.1,h.2] at dif
       all_goals dsimp only [r]; omega
-    · exact ⟨l,h₁,h₂,dif,ba,bb,fun h => (hn h).elim⟩
-  · refine ⟨l,h₁,h₂,dif,ba,bb,fun hn => ?_⟩
-    have ha₀ : l.a = 0 → |l.a| = 0 := fun h => by simp [h]
-    have hb₀ : l.b = 0 → |l.b| = 0 := fun h => by simp [h]
+    · exact ⟨l,h₁,h₂,dif,ba,bb,λ h ↦ (hn h).elim⟩
+  · refine ⟨l,h₁,h₂,dif,ba,bb,λ hn ↦ ?_⟩
+    have ha₀ : l.a = 0 → |l.a| = 0 := λ h ↦ by simp [h]
+    have hb₀ : l.b = 0 → |l.b| = 0 := λ h ↦ by simp [h]
     omega
 
-private theorem on_line_cross (l : Line) (hl : l.a ≠ 0 ∨ l.b ≠ 0)
-    {A B C : ℝ × ℝ} (hA : l.eval A = 0) (hB : l.eval B = 0) (hC : l.eval C = 0) :
+lemma oc (l : L) (hl : l.a ≠ 0 ∨ l.b ≠ 0)
+    {A B C : ℝ × ℝ} (hA : l.atP A = 0) (hB : l.atP B = 0) (hC : l.atP C = 0) :
     cross (B - A) (C - A) = 0 := by
-  simp only [Line.eval] at hA hB hC
+  simp only [L.atP] at hA hB hC
   simp only [cross, Prod.fst_sub, Prod.snd_sub]
   rcases hl with h | h
-  · apply (mul_eq_zero.mp (_ : (l.a : ℝ) * _ = 0)).resolve_left (by exact_mod_cast h)
+  · apply ci h
     linear_combination (C.2-A.2)*(hB-hA) - (B.2-A.2)*(hC-hA)
-  · apply (mul_eq_zero.mp (_ : (l.b : ℝ) * _ = 0)).resolve_left (by exact_mod_cast h)
+  · apply ci h
     linear_combination (B.1-A.1)*(hC-hA) - (C.1-A.1)*(hB-hA)
 
-private theorem nonparallel (l r : Line) (hl : l.a ≠ 0 ∨ l.b ≠ 0)
+lemma np (l r : L) (hl : l.a ≠ 0 ∨ l.b ≠ 0)
     (hr : r.a ≠ 0 ∨ r.b ≠ 0)
-    {A B C : ℝ × ℝ} (hA : l.eval A = 0) (hB : l.eval B = 0)
-    (hB' : r.eval B = 0) (hC : r.eval C = 0) (ha : 0 < area A B C) :
-    det l r ≠ 0 := by
+    {A B C : ℝ × ℝ} (hA : l.atP A = 0) (hB : l.atP B = 0)
+    (hB' : r.atP B = 0) (hC : r.atP C = 0) (ha : 0 < area A B C) :
+    E l r ≠ 0 := by
   intro hz
-  have hz' : (det l r : ℝ) = 0 := by exact_mod_cast hz
-  simp only [det, Int.cast_sub, Int.cast_mul] at hz'
-  have hc' : l.eval C = 0 := by
-    simp only [Line.eval] at hB hB' hC ⊢
+  have hz' : (E l r : ℝ) = 0 := mod_cast hz
+  simp only [E, cS, cM] at hz'
+  have hc' : l.atP C = 0 := by
+    simp only [L.atP] at hB hB' hC ⊢
     rcases hr with h | h
-    · apply (mul_eq_zero.mp (_ : (r.a : ℝ) * _ = 0)).resolve_left (by exact_mod_cast h)
+    · apply ci h
       linear_combination (r.a : ℝ)*hB + (l.a : ℝ)*(hC-hB') - (C.2-B.2)*hz'
-    · apply (mul_eq_zero.mp (_ : (r.b : ℝ) * _ = 0)).resolve_left (by exact_mod_cast h)
+    · apply ci h
       linear_combination (r.b : ℝ)*hB + (l.b : ℝ)*(hC-hB') + (C.1-B.1)*hz'
-  simp [area,on_line_cross l hl hA hB hc'] at ha
+  simp [area,oc l hl hA hB hc'] at ha
 
-private theorem cycle_area (A B C : ℝ × ℝ) : area B C A = area A B C := by
+lemma cyc (A B C : ℝ × ℝ) : area B C A = area A B C := by
   unfold area
   congr 2
   unfold cross
   simp only [Prod.fst_sub, Prod.snd_sub]
   ring
 
-private noncomputable def meet (l r : Line) : ℝ × ℝ :=
-  (((l.c : ℝ)*r.b - (l.b : ℝ)*r.c)/(det l r : ℝ),
-   ((l.a : ℝ)*r.c - (l.c : ℝ)*r.a)/(det l r : ℝ))
+noncomputable def M (l r : L) : ℝ × ℝ :=
+  (((l.c : ℝ)*r.b - (l.b : ℝ)*r.c)/(E l r : ℝ),
+   ((l.a : ℝ)*r.c - (l.c : ℝ)*r.a)/(E l r : ℝ))
 
-private theorem meet_eq (l r : Line) (h : det l r ≠ 0) {A : ℝ × ℝ}
-    (hl : l.eval A = 0) (hr : r.eval A = 0) : meet l r = A := by
-  have hh : (det l r : ℝ) ≠ 0 := by exact_mod_cast h
-  simp only [Line.eval] at hl hr
+lemma me (l r : L) (h : E l r ≠ 0) {A : ℝ × ℝ}
+    (hl : l.atP A = 0) (hr : r.atP A = 0) : M l r = A := by
+  have hh : (E l r : ℝ) ≠ 0 := mod_cast h
+  simp only [L.atP] at hl hr
   apply Prod.ext
-  · change _ / (det l r : ℝ) = A.1
+  · change _ / (E l r : ℝ) = A.1
     rw [div_eq_iff hh]
-    simp only [det,Int.cast_sub,Int.cast_mul]
+    simp only [E,cS,cM]
     linear_combination (l.b : ℝ) * hr - (r.b : ℝ) * hl
-  · change _ / (det l r : ℝ) = A.2
+  · change _ / (E l r : ℝ) = A.2
     rw [div_eq_iff hh]
-    simp only [det,Int.cast_sub,Int.cast_mul]
+    simp only [E,cS,cM]
     linear_combination (r.a : ℝ) * hl - (l.a : ℝ) * hr
 
-private theorem meet_on (l r : Line) (h : det l r ≠ 0) :
-    l.eval (meet l r) = 0 ∧ r.eval (meet l r) = 0 := by
-  have hh : (det l r : ℝ) ≠ 0 := by exact_mod_cast h
-  constructor <;> simp only [Line.eval,meet] <;> field_simp <;>
-    simp only [det,Int.cast_sub,Int.cast_mul] <;> ring
+lemma mo (l r : L) (h : E l r ≠ 0) :
+    l.atP (M l r) = 0 ∧ r.atP (M l r) = 0 := by
+  have hh : (E l r : ℝ) ≠ 0 := mod_cast h
+  constructor <;> simp only [L.atP,M] <;> field_simp <;>
+    simp only [E,cS,cM] <;> ring
 
 -- The area of the triangle of pairwise intersections is D² / P, where
 -- D is the determinant of the three line equations and P is twice the
 -- product of the absolute determinants of the three pairs of normals.
-private theorem meet_area (l r s : Line) (h₁ : det l r ≠ 0)
-    (h₂ : det r s ≠ 0) (h₃ : det s l ≠ 0) :
-    area (meet s l) (meet l r) (meet r s) = (discr l r s : ℝ)^2 / (denom l r s : ℝ) := by
-  have h₁' : (det l r : ℝ) ≠ 0 := by exact_mod_cast h₁
-  have h₂' : (det r s : ℝ) ≠ 0 := by exact_mod_cast h₂
-  have h₃' : (det s l : ℝ) ≠ 0 := by exact_mod_cast h₃
-  have hc : cross (meet l r - meet s l) (meet r s - meet s l) =
-      (discr l r s : ℝ)^2 / ((det l r : ℝ) * det r s * det s l) := by
-    simp only [cross, Prod.fst_sub, Prod.snd_sub, meet]
+lemma ma (l r s : L) (h₁ : E l r ≠ 0)
+    (h₂ : E r s ≠ 0) (h₃ : E s l ≠ 0) :
+    area (M s l) (M l r) (M r s) = (F l r s : ℝ)^2 / (N l r s : ℝ) := by
+  have h₁' : (E l r : ℝ) ≠ 0 := mod_cast h₁
+  have h₂' : (E r s : ℝ) ≠ 0 := mod_cast h₂
+  have h₃' : (E s l : ℝ) ≠ 0 := mod_cast h₃
+  have hc : cross (M l r - M s l) (M r s - M s l) =
+      (F l r s : ℝ)^2 / ((E l r : ℝ) * E r s * E s l) := by
+    simp only [cross, Prod.fst_sub, Prod.snd_sub, M]
     field_simp
-    simp only [discr,det,Int.cast_sub,Int.cast_mul,Int.cast_add]
+    simp only [F,E,cS,cM,Int.cast_add]
     ring
   rw [area,hc,abs_div,abs_of_nonneg (sq_nonneg _),abs_mul,abs_mul]
-  push_cast [denom]
+  push_cast [N]
   ring
 
 
 set_option maxHeartbeats 2000000 in
-private theorem rectangle (x y z a b c m : ℤ)
+lemma rect (x y z a b c m : ℤ)
     (hx : |x| ≤ m) (hy : |y| ≤ m) (hz : |z| ≤ m)
     (ha : |a| ≤ m) (hb : |b| ≤ m) (hc : |c| ≤ m) :
     |x*b-a*y + (y*c-b*z) + (z*a-c*x)| ≤ 4*m^2 := by
@@ -192,37 +204,37 @@ private theorem rectangle (x y z a b c m : ℤ)
         _ ≤ m * (4*m) := mul_le_mul_of_nonneg_left hs hm
         _ = _ := by ring
 
-private theorem sum_bound (l r s : Line) (m : ℤ)
+lemma sB (l r s : L) (m : ℤ)
     (hla : |l.a| ≤ m) (hlb : |l.b| ≤ m) (hra : |r.a| ≤ m) (hrb : |r.b| ≤ m)
     (hsa : |s.a| ≤ m) (hsb : |s.b| ≤ m) :
-    |det l r| + |det r s| + |det s l| ≤ 4*m^2 := by
-  have h₀ := rectangle l.a r.a s.a l.b r.b s.b m hla hra hsa hlb hrb hsb
-  have h₁ := rectangle (-l.a) r.a s.a (-l.b) r.b s.b m
+    |E l r| + |E r s| + |E s l| ≤ 4*m^2 := by
+  have h₀ := rect l.a r.a s.a l.b r.b s.b m hla hra hsa hlb hrb hsb
+  have h₁ := rect (-l.a) r.a s.a (-l.b) r.b s.b m
     (by simpa using hla) hra hsa (by simpa using hlb) hrb hsb
-  have h₂ := rectangle l.a (-r.a) s.a l.b (-r.b) s.b m
+  have h₂ := rect l.a (-r.a) s.a l.b (-r.b) s.b m
     hla (by simpa using hra) hsa hlb (by simpa using hrb) hsb
-  have h₃ := rectangle l.a r.a (-s.a) l.b r.b (-s.b) m
+  have h₃ := rect l.a r.a (-s.a) l.b r.b (-s.b) m
     hla hra (by simpa using hsa) hlb hrb (by simpa using hsb)
   rw [abs_le] at h₀ h₁ h₂ h₃
-  simp only [det, abs_eq_max_neg]
+  simp only [E, abs_eq_max_neg]
   simp only [neg_mul, mul_neg, sub_neg_eq_add] at h₁ h₂ h₃
   omega
 
 -- The pair determinants sum in absolute value to at most 4m².
 -- The three-variable arithmetic-geometric mean bound then controls P.
-private theorem product_bound (l r s : Line) (m : ℤ)
+lemma pb (l r s : L) (m : ℤ)
     (hla : |l.a| ≤ m) (hlb : |l.b| ≤ m) (hra : |r.a| ≤ m) (hrb : |r.b| ≤ m)
     (hsa : |s.a| ≤ m) (hsb : |s.b| ≤ m) :
-    27 * denom l r s ≤ 128*m^6 := by
+    27 * N l r s ≤ 128*m^6 := by
   have hm : 0 ≤ m := (abs_nonneg _).trans hla
-  let x := |det l r|
-  let y := |det r s|
-  let z := |det s l|
+  let x := |E l r|
+  let y := |E r s|
+  let z := |E s l|
   let t := 4*m^2
   have hx : 0 ≤ x := abs_nonneg _
   have hy : 0 ≤ y := abs_nonneg _
   have hz : 0 ≤ z := abs_nonneg _
-  have hsum : x+y+z ≤ t := sum_bound l r s m hla hlb hra hrb hsa hsb
+  have hsum : x+y+z ≤ t := sB l r s m hla hlb hra hrb hsa hsb
   have hxy : 4*x*y ≤ (t-z)^2 := by
     calc
       _ ≤ (x+y)^2 := by nlinarith [sq_nonneg (x-y)]
@@ -236,76 +248,76 @@ private theorem product_bound (l r s : Line) (m : ℤ)
     _ ≤ 2*t^3 := by nlinarith only [hh,hp]
     _ = _ := by dsimp [t]; ring
 
-private def through (i j k t : ℕ) : Line :=
+def T (i j k t : ℕ) : L :=
   ⟨(j : ℤ)-t, (k : ℤ)-i, (j : ℤ)*k-i*t⟩
 
-private def Supported (n : ℕ) (l : Line) : Prop :=
+def S (n : ℕ) (l : L) : Prop :=
   ∃ i j k t : ℕ, i < n ∧ j < n ∧ k < n ∧ t < n ∧ (i ≠ k ∨ j ≠ t) ∧
-    l = through i j k t
+    l = T i j k t
 
-private theorem supported_grid {l : Line} {n : ℕ} {A B : ℝ × ℝ}
-    (h : Supported n l) (ha : l.eval A = 0) (hb : l.eval B = 0) :
+lemma sg {l : L} {n : ℕ} {A B : ℝ × ℝ}
+    (h : S n l) (ha : l.atP A = 0) (hb : l.atP B = 0) :
     IsGridLine n A B := by
   obtain ⟨i,j,k,t,hi,hj,hk,ht,hd,rfl⟩ := h
-  have hn : (through i j k t).a ≠ 0 ∨ (through i j k t).b ≠ 0 := by
-    dsimp [through]
+  have hn : (T i j k t).a ≠ 0 ∨ (T i j k t).b ≠ 0 := by
+    dsimp [T]
     omega
   let P : ℝ × ℝ := (i,j)
   let Q : ℝ × ℝ := (k,t)
-  have hp : (through i j k t).eval P = 0 := by
-    simp [through, Line.eval, P]
+  have hp : (T i j k t).atP P = 0 := by
+    simp [T, L.atP, P]
     ring
-  have hq : (through i j k t).eval Q = 0 := by
-    simp [through, Line.eval, Q]
+  have hq : (T i j k t).atP Q = 0 := by
+    simp [T, L.atP, Q]
     ring
   refine ⟨P,Q,⟨i,j,hi,hj,rfl⟩,⟨k,t,hk,ht,rfl⟩,?_,
-    on_line_cross _ hn ha hb hp,on_line_cross _ hn ha hb hq⟩
+    oc _ hn ha hb hp,oc _ hn ha hb hq⟩
   intro h
   have h₁ : (i : ℝ) = k := congrArg Prod.fst h
   have h₂ : (j : ℝ) = t := congrArg Prod.snd h
-  exact hd.elim (fun hn => hn (by exact_mod_cast h₁)) (fun hn => hn (by exact_mod_cast h₂))
+  exact hd.elim (λ hn ↦ hn (mod_cast h₁)) (λ hn ↦ hn (mod_cast h₂))
 
-private theorem witness {n : ℕ} {l r s : Line} (hl : Supported n l) (hr : Supported n r)
-    (hs : Supported n s) (hd : discr l r s = 1 ∨ discr l r s = -1)
-    (hp : 0 < denom l r s) :
-    ∃ A B C : ℝ × ℝ, IsGridTriangle n A B C ∧ area A B C = 1 / (denom l r s : ℝ) := by
-  have nz₁ : det l r ≠ 0 := by intro hz; simp [denom,hz] at hp
-  have nz₂ : det r s ≠ 0 := by intro hz; simp [denom,hz] at hp
-  have nz₃ : det s l ≠ 0 := by intro hz; simp [denom,hz] at hp
-  have ha := meet_area l r s nz₁ nz₂ nz₃
+lemma wi {n : ℕ} {l r s : L} (hl : S n l) (hr : S n r)
+    (hs : S n s) (hd : F l r s = 1 ∨ F l r s = -1)
+    (hp : 0 < N l r s) :
+    ∃ A B C : ℝ × ℝ, IsGridTriangle n A B C ∧ area A B C = 1 / (N l r s : ℝ) := by
+  have nz₁ : E l r ≠ 0 := by intro hz; simp [N,hz] at hp
+  have nz₂ : E r s ≠ 0 := by intro hz; simp [N,hz] at hp
+  have nz₃ : E s l ≠ 0 := by intro hz; simp [N,hz] at hp
+  have ha := ma l r s nz₁ nz₂ nz₃
   rcases hd with hd | hd <;> norm_num [hd] at ha
   all_goals
-    refine ⟨meet s l,meet l r,meet r s,⟨?_,?_,?_,?_⟩,by simpa only [one_div] using ha⟩
+    refine ⟨M s l,M l r,M r s,⟨?_,?_,?_,?_⟩,by simpa only [one_div] using ha⟩
     · rw [ha]
-      exact inv_pos.mpr (by exact_mod_cast hp)
-    · exact supported_grid hl (meet_on _ _ nz₃).2 (meet_on _ _ nz₁).1
-    · exact supported_grid hr (meet_on _ _ nz₁).2 (meet_on _ _ nz₂).1
-    · exact supported_grid hs (meet_on _ _ nz₂).2 (meet_on _ _ nz₃).1
+      exact inv_pos.mpr (mod_cast hp)
+    · exact sg hl (mo _ _ nz₃).2 (mo _ _ nz₁).1
+    · exact sg hr (mo _ _ nz₁).2 (mo _ _ nz₂).1
+    · exact sg hs (mo _ _ nz₂).2 (mo _ _ nz₃).1
 
-private theorem areaEncoding {n : ℕ} {A B C : ℝ × ℝ} (h : IsGridTriangle n A B C) :
-    ∃ l r s : Line,
+lemma ae {n : ℕ} {A B C : ℝ × ℝ} (h : IsGridTriangle n A B C) :
+    ∃ l r s : L,
       (∀ t ∈ [l,r,s], |t.a| ≤ (n : ℤ)-1 ∧ |t.b| ≤ (n : ℤ)-1 ∧
         (2 < n → |t.a|+|t.b| < 2*((n : ℤ)-1) ∧
           (t.a = 0 → |t.b| < (n : ℤ)-1) ∧ (t.b = 0 → |t.a| < (n : ℤ)-1))) ∧
-      0 < denom l r s ∧ discr l r s ≠ 0 ∧
-      area A B C = (discr l r s : ℝ)^2 / (denom l r s : ℝ) := by
+      0 < N l r s ∧ F l r s ≠ 0 ∧
+      area A B C = (F l r s : ℝ)^2 / (N l r s : ℝ) := by
   obtain ⟨ha,hl,hr,hs⟩ := h
   have hne (X Y Z : ℝ × ℝ) (hh : 0 < area X Y Z) : X ≠ Y := by
     rintro rfl
     simp [area,cross] at hh
-  have hb : 0 < area B C A := by rwa [cycle_area]
-  have hc : 0 < area C A B := by rwa [cycle_area]
-  obtain ⟨l,lA,lB,ln,la,lb,lt⟩ := line_coords hl (hne _ _ _ ha)
-  obtain ⟨r,rB,rC,rn,ra,rb,rt⟩ := line_coords hr (hne _ _ _ hb)
-  obtain ⟨s,sC,sA,sn,sa,sb,st⟩ := line_coords hs (hne _ _ _ hc)
-  have nz₁ := nonparallel l r ln rn lA lB rB rC ha
-  have nz₂ := nonparallel r s rn sn rB rC sC sA hb
-  have nz₃ := nonparallel s l sn ln sC sA lA lB hc
-  have hp : 0 < denom l r s := by
-    unfold denom
+  have hb : 0 < area B C A := by rwa [cyc]
+  have hc : 0 < area C A B := by rwa [cyc]
+  obtain ⟨l,lA,lB,ln,la,lb,lt⟩ := lc hl (hne _ _ _ ha)
+  obtain ⟨r,rB,rC,rn,ra,rb,rt⟩ := lc hr (hne _ _ _ hb)
+  obtain ⟨s,sC,sA,sn,sa,sb,st⟩ := lc hs (hne _ _ _ hc)
+  have nz₁ := np l r ln rn lA lB rB rC ha
+  have nz₂ := np r s rn sn rB rC sC sA hb
+  have nz₃ := np s l sn ln sC sA lA lB hc
+  have hp : 0 < N l r s := by
+    unfold N
     exact mul_pos (mul_pos (mul_pos (by decide) (abs_pos.mpr nz₁)) (abs_pos.mpr nz₂)) (abs_pos.mpr nz₃)
-  have he := meet_area l r s nz₁ nz₂ nz₃
-  rw [meet_eq s l nz₃ sA lA, meet_eq l r nz₁ lB rB, meet_eq r s nz₂ rC sC] at he
+  have he := ma l r s nz₁ nz₂ nz₃
+  rw [me s l nz₃ sA lA, me l r nz₁ lB rB, me r s nz₂ rC sC] at he
   refine ⟨l,r,s,?_,hp,?_,he⟩
   · intro t ht
     simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
@@ -318,7 +330,7 @@ private theorem areaEncoding {n : ℕ} {A B C : ℝ × ℝ} (h : IsGridTriangle 
 
 
 -- For m = 2 and m = 3, check the possible normalized normals directly.
-private def smallCheck (m u : ℕ) (a c e : Fin (m+1)) (b d f : Fin (2*m+1)) : Prop :=
+def K (m u : ℕ) (a c e : Fin (m+1)) (b d f : Fin (2*m+1)) : Prop :=
   let x : ℤ := (a.val : ℤ)
   let y : ℤ := (b.val : ℤ)-m
   let z : ℤ := (c.val : ℤ)
@@ -330,49 +342,45 @@ private def smallCheck (m u : ℕ) (a c e : Fin (m+1)) (b d f : Fin (2*m+1)) : P
   good x y → good z w → good v t →
   2 * |x*w-y*z| * |z*t-w*v| * |v*y-t*x| ≤ (u : ℤ)
 
-private instance (m u) (a c e : Fin (m+1)) (b d f : Fin (2*m+1)) : Decidable (smallCheck m u a c e b d f) :=
-  by unfold smallCheck; infer_instance
+private instance (m u) (a c e : Fin (m+1)) (b d f : Fin (2*m+1)) : Decidable (K m u a c e b d f) :=
+  by unfold K; infer_instance
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-private theorem smallCheck₂ : ∀ a c e b d f, smallCheck 2 120 a c e b d f := by
-  decide +kernel
+lemma cases23 : (∀ a c e b d f, K 2 120 a c e b d f) ∧
+    (∀ a c e b d f, K 3 3080 a c e b d f) := by
+  constructor <;> decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
-private theorem smallCheck₃ : ∀ a c e b d f, smallCheck 3 3080 a c e b d f := by
-  decide +kernel
+def R (l : L) : L := ⟨-l.a,-l.b,-l.c⟩
 
-private def reverseNormal (l : Line) : Line := ⟨-l.a,-l.b,-l.c⟩
+def G (l : L) : L :=
+  if l.a < 0 then R l else l
 
-private def orient (l : Line) : Line :=
-  if l.a < 0 then reverseNormal l else l
-
-private theorem orient_det (l r : Line) : |det (orient l) (orient r)| = |det l r| := by
-  have hl (u v : Line) : det (reverseNormal u) v = -det u v := by
-    simp only [reverseNormal,det]
+lemma gd (l r : L) : |E (G l) (G r)| = |E l r| := by
+  have hl (u v : L) : E (R u) v = -E u v := by
+    simp only [R,E]
     ring
-  have hr (u v : Line) : det u (reverseNormal v) = -det u v := by
-    simp only [reverseNormal,det]
+  have hr (u v : L) : E u (R v) = -E u v := by
+    simp only [R,E]
     ring
-  unfold orient
+  unfold G
   split <;> split <;> simp only [hl,hr,abs_neg]
 
-private theorem smallBound (m u : ℕ) (test : ∀ a c e b d f, smallCheck m u a c e b d f)
-    (l r s : Line)
+lemma kb (m u : ℕ) (test : ∀ a c e b d f, K m u a c e b d f)
+    (l r s : L)
     (h : ∀ t ∈ [l,r,s], |t.a| ≤ m ∧ |t.b| ≤ m ∧ |t.a|+|t.b| < 2*(m : ℤ) ∧
       (t.a = 0 → |t.b| < m) ∧ (t.b = 0 → |t.a| < m)) :
-    denom l r s ≤ (u : ℤ) := by
-  have good (t : Line) (ht : t ∈ [l,r,s]) :
-      0 ≤ (orient t).a ∧ |(orient t).a| ≤ m ∧ |(orient t).b| ≤ m ∧
-        |(orient t).a|+|(orient t).b| < 2*(m : ℤ) ∧
-        ((orient t).a = 0 → |(orient t).b| < m) ∧
-        ((orient t).b = 0 → |(orient t).a| < m) := by
+    N l r s ≤ (u : ℤ) := by
+  have good (t : L) (ht : t ∈ [l,r,s]) :
+      0 ≤ (G t).a ∧ |(G t).a| ≤ m ∧ |(G t).b| ≤ m ∧
+        |(G t).a|+|(G t).b| < 2*(m : ℤ) ∧
+        ((G t).a = 0 → |(G t).b| < m) ∧
+        ((G t).b = 0 → |(G t).a| < m) := by
     have hh := h t ht
     by_cases ht' : t.a < 0
-    · simp only [orient,if_pos ht',reverseNormal,abs_neg,neg_eq_zero]
+    · simp only [G,if_pos ht',R,abs_neg,neg_eq_zero]
       exact ⟨by omega,hh⟩
-    · simp only [orient,if_neg ht']
+    · simp only [G,if_neg ht']
       exact ⟨by omega,hh⟩
   have hl := good l (by simp)
   have hr := good r (by simp)
@@ -384,93 +392,88 @@ private theorem smallBound (m u : ℕ) (test : ∀ a c e b d f, smallCheck m u a
   have enc (x : ℤ) (hx : |x| ≤ (m : ℤ)) : ∃ i : Fin (2*m+1), (i.val : ℤ)-m = x := by
     rw [abs_le] at hx
     refine ⟨⟨(x+m).toNat, by omega⟩, by dsimp; omega⟩
-  obtain ⟨a,ha⟩ := enc₀ (orient l).a hl.1 hl.2.1
-  obtain ⟨b,hb⟩ := enc (orient l).b hl.2.2.1
-  obtain ⟨c,hc⟩ := enc₀ (orient r).a hr.1 hr.2.1
-  obtain ⟨d,hd⟩ := enc (orient r).b hr.2.2.1
-  obtain ⟨e,he⟩ := enc₀ (orient s).a hs.1 hs.2.1
-  obtain ⟨f,hf⟩ := enc (orient s).b hs.2.2.1
+  obtain ⟨a,ha⟩ := enc₀ (G l).a hl.1 hl.2.1
+  obtain ⟨b,hb⟩ := enc (G l).b hl.2.2.1
+  obtain ⟨c,hc⟩ := enc₀ (G r).a hr.1 hr.2.1
+  obtain ⟨d,hd⟩ := enc (G r).b hr.2.2.1
+  obtain ⟨e,he⟩ := enc₀ (G s).a hs.1 hs.2.1
+  obtain ⟨f,hf⟩ := enc (G s).b hs.2.2.1
   have ht := test a c e b d f
-  unfold smallCheck at ht
+  unfold K at ht
   rw [ha,hb,hc,hd,he,hf] at ht
-  have hh : denom (orient l) (orient r) (orient s) ≤ (u : ℤ) :=
+  have hh : N (G l) (G r) (G s) ≤ (u : ℤ) :=
     ht hl.2.2.2 hr.2.2.2 hs.2.2.2
-  simpa only [denom,orient_det] using hh
+  simpa only [N,gd] using hh
 
-private def strong (m : ℕ) (k : ℤ) : Prop :=
+def H (m : ℕ) (k : ℤ) : Prop :=
   if m = 2 then 120 ≤ 4*k else if m = 3 then 3080 ≤ 4*k else 128*(m : ℤ)^6 ≤ 108*k
 
-private theorem support_through {n i j k t : ℕ}
-    (hi : i < n) (hj : j < n) (hk : k < n) (ht : t < n) (h : i ≠ k ∨ j ≠ t) :
-    Supported n (through i j k t) :=
-  ⟨i,j,k,t,hi,hj,hk,ht,h,rfl⟩
+lemma V {n : ℕ} (i j k t : ℕ)
+    (h : i<n ∧ j<n ∧ k<n ∧ t<n ∧ (i ≠ k ∨ j ≠ t) := by decide) :
+    S n (T i j k t) := by
+  obtain ⟨a,b,c,d,e⟩ := h
+  exact ⟨i,j,k,t,a,b,c,d,e,rfl⟩
 
 set_option maxRecDepth 2048 in
-private theorem strongWitness (m : ℕ) (hm : 1 ≤ m) :
+lemma hwit (m : ℕ) (hm : 1 ≤ m) :
     ∃ k : ℤ, 0 < k ∧ (∃ A B C : ℝ × ℝ, IsGridTriangle (m+1) A B C ∧
-      area A B C = 1 / (k : ℝ)) ∧ strong m k := by
-  have sup (i j k t : ℕ)
-      (hi : i < m + 1 := by decide) (hj : j < m + 1 := by decide)
-      (hk : k < m + 1 := by decide) (ht : t < m + 1 := by decide)
-      (hne : i ≠ k ∨ j ≠ t := by decide) :
-      Supported (m + 1) (through i j k t) :=
-    support_through (n := m + 1) hi hj hk ht hne
-  have pack {l r s : Line} (hl : Supported (m+1) l) (hr : Supported (m+1) r)
-      (hs : Supported (m+1) s) (hd : discr l r s = 1 ∨ discr l r s = -1 := by decide)
-      (hp : 0 < denom l r s := by decide)
-      (ht : strong m (denom l r s) := by unfold strong; decide) :
+      area A B C = 1 / (k : ℝ)) ∧ H m k := by
+  have pack {l r s : L} (hl : S (m+1) l) (hr : S (m+1) r)
+      (hs : S (m+1) s) (hd : F l r s = 1 ∨ F l r s = -1 := by decide)
+      (hp : 0 < N l r s := by decide)
+      (ht : H m (N l r s) := by unfold H; decide) :
       ∃ k : ℤ, 0 < k ∧ (∃ A B C : ℝ × ℝ, IsGridTriangle (m+1) A B C ∧
-        area A B C = 1 / (k : ℝ)) ∧ strong m k :=
-    ⟨_, hp, witness hl hr hs hd hp, ht⟩
+        area A B C = 1 / (k : ℝ)) ∧ H m k :=
+    ⟨_, hp, wi hl hr hs hd hp, ht⟩
   by_cases hsmall : m ≤ 9
   · interval_cases m
-    · exact pack (sup 0 1 1 0) (sup 0 0 1 1) (sup 1 0 1 1)
-    · exact pack (sup 0 1 2 0) (sup 1 0 2 1) (sup 1 0 2 2)
-    · exact pack (sup 0 2 1 0) (sup 0 1 3 0) (sup 0 0 2 3)
-    · exact pack (sup 0 3 3 1) (sup 0 1 4 2) (sup 1 0 4 4)
-    · exact pack (sup 1 4 4 0) (sup 0 3 5 2) (sup 0 0 4 5)
-    · exact pack (sup 0 5 5 1) (sup 0 2 6 3) (sup 1 0 6 6)
-    · exact pack (sup 0 5 6 0) (sup 0 1 7 3) (sup 3 0 5 7)
-    · exact pack (sup 0 7 7 1) (sup 0 3 8 4) (sup 1 0 8 8)
-    · exact pack (sup 0 8 8 1) (sup 0 1 9 6) (sup 2 0 9 9)
+    · exact pack (V 0 1 1 0) (V 0 0 1 1) (V 1 0 1 1)
+    · exact pack (V 0 1 2 0) (V 1 0 2 1) (V 1 0 2 2)
+    · exact pack (V 0 2 1 0) (V 0 1 3 0) (V 0 0 2 3)
+    · exact pack (V 0 3 3 1) (V 0 1 4 2) (V 1 0 4 4)
+    · exact pack (V 1 4 4 0) (V 0 3 5 2) (V 0 0 4 5)
+    · exact pack (V 0 5 5 1) (V 0 2 6 3) (V 1 0 6 6)
+    · exact pack (V 0 5 6 0) (V 0 1 7 3) (V 3 0 5 7)
+    · exact pack (V 0 7 7 1) (V 0 3 8 4) (V 1 0 8 8)
+    · exact pack (V 0 8 8 1) (V 0 1 9 6) (V 2 0 9 9)
   · -- Use the largest even side-length q ≤ m. These three grid lines
     -- have D = 1 and give the required bound throughout q ≤ m ≤ q+1.
     let u := (m-10)/2
     let q := 2*u+10
     have hq : q ≤ m ∧ m ≤ q+1 := by dsimp [q,u]; omega
     dsimp [q] at hq
-    let l := through 0 (2*u+9) (2*u+9) 1
-    let r := through 0 (u+4) (2*u+10) (u+5)
-    let s := through 1 0 (2*u+10) (2*u+10)
-    have hl : Supported (m+1) l := by
-      apply support_through <;> omega
-    have hr : Supported (m+1) r := by
-      apply support_through <;> omega
-    have hs : Supported (m+1) s := by
-      apply support_through <;> omega
-    have hd : discr l r s = 1 := by
-      dsimp [discr,det,l,r,s,through]
+    let l := T 0 (2*u+9) (2*u+9) 1
+    let r := T 0 (u+4) (2*u+10) (u+5)
+    let s := T 1 0 (2*u+10) (2*u+10)
+    have hl : S (m+1) l := by
+      exact V _ _ _ _ (by omega)
+    have hr : S (m+1) r := by
+      exact V _ _ _ _ (by omega)
+    have hs : S (m+1) s := by
+      exact V _ _ _ _ (by omega)
+    have hd : F l r s = 1 := by
+      dsimp [F,E,l,r,s,T]
       ring
     let x : ℤ := u
-    have hx : 0 ≤ x := by exact Int.natCast_nonneg u
-    have ha : det l r = 4*x^2+38*x+89 := by
-      dsimp [det,l,r,through,x]
+    have hx : 0 ≤ x := Int.natCast_nonneg u
+    have ha : E l r = 4*x^2+38*x+89 := by
+      dsimp [E,l,r,T,x]
       ring
-    have hb : det r s = 4*x^2+38*x+91 := by
-      dsimp [det,r,s,through,x]
+    have hb : E r s = 4*x^2+38*x+91 := by
+      dsimp [E,r,s,T,x]
       ring
-    have hc : det s l = -(2*(2*x+9)^2) := by
-      dsimp [det,s,l,through,x]
+    have hc : E s l = -(2*(2*x+9)^2) := by
+      dsimp [E,s,l,T,x]
       ring
-    have hp : denom l r s =
+    have hp : N l r s =
         4*(2*x+9)^2*(4*x^2+38*x+89)*(4*x^2+38*x+91) := by
-      rw [denom,ha,hb,hc,abs_neg,abs_of_nonneg (by positivity : 0 ≤ 2*(2*x+9)^2),
+      rw [N,ha,hb,hc,abs_neg,abs_of_nonneg (by positivity : 0 ≤ 2*(2*x+9)^2),
         abs_of_nonneg (by positivity : 0 ≤ 4*x^2+38*x+89),
         abs_of_nonneg (by positivity : 0 ≤ 4*x^2+38*x+91)]
       ring
-    have hpos : 0 < denom l r s := by rw [hp]; positivity
-    refine ⟨denom l r s,hpos,witness hl hr hs (Or.inl hd) hpos,?_⟩
-    simp only [strong, if_neg (show m ≠ 2 by omega), if_neg (show m ≠ 3 by omega)]
+    have hpos : 0 < N l r s := by rw [hp]; positivity
+    refine ⟨N l r s,hpos,wi hl hr hs (Or.inl hd) hpos,?_⟩
+    simp only [H, if_neg (show m ≠ 2 by omega), if_neg (show m ≠ 3 by omega)]
     have hle : (m : ℤ) ≤ 2*x+11 := by dsimp [x]; omega
     calc
       _ ≤ 128*(2*x+11)^6 :=
@@ -481,29 +484,29 @@ private theorem strongWitness (m : ℕ) (hm : 1 ≤ m) :
         ring_nf
         positivity
 
-private theorem allAreas (m : ℕ) {A B C : ℝ × ℝ} (h : IsGridTriangle (m+1) A B C) :
+lemma aa (m : ℕ) {A B C : ℝ × ℝ} (h : IsGridTriangle (m+1) A B C) :
     ∃ p d : ℤ, 0 < p ∧ d ≠ 0 ∧ area A B C = (d : ℝ)^2 / (p : ℝ) ∧
       27*p ≤ 128*(m : ℤ)^6 ∧ (m = 2 → p ≤ 120) ∧ (m = 3 → p ≤ 3080) := by
-  obtain ⟨l,r,s,hh,hp,hd,ha⟩ := areaEncoding h
+  obtain ⟨l,r,s,hh,hp,hd,ha⟩ := ae h
   push_cast at hh
   simp only [add_sub_cancel_right] at hh
   have hl := hh l (by simp)
   have hr := hh r (by simp)
   have hs := hh s (by simp)
-  refine ⟨denom l r s,discr l r s,hp,hd,ha,
-    product_bound l r s m hl.1 hl.2.1 hr.1 hr.2.1 hs.1 hs.2.1,?_,?_⟩
+  refine ⟨N l r s,F l r s,hp,hd,ha,
+    pb l r s m hl.1 hl.2.1 hr.1 hr.2.1 hs.1 hs.2.1,?_,?_⟩
   · rintro rfl
-    exact smallBound 2 120 smallCheck₂ l r s fun t ht =>
+    exact kb 2 120 cases23.1 l r s λ t ht ↦
       ⟨(hh t ht).1, (hh t ht).2.1, (hh t ht).2.2 (by decide)⟩
   · rintro rfl
-    exact smallBound 3 3080 smallCheck₃ l r s fun t ht =>
+    exact kb 3 3080 cases23.2 l r s λ t ht ↦
       ⟨(hh t ht).1, (hh t ht).2.1, (hh t ht).2.2 (by decide)⟩
 
-private theorem square_ge_one {d : ℤ} (hd : d ≠ 0) : (1 : ℝ) ≤ (d : ℝ)^2 := by
+lemma sq1 {d : ℤ} (hd : d ≠ 0) : (1 : ℝ) ≤ (d : ℝ)^2 := by
   have h : 1 ≤ |d| := by
     have hp := abs_pos.mpr hd
     omega
-  have h' : (1 : ℝ) ≤ |(d : ℝ)| := by exact_mod_cast h
+  have h' : (1 : ℝ) ≤ |(d : ℝ)| := mod_cast h
   rw [← sq_abs]
   nlinarith [sq_nonneg (|(d : ℝ)| - 1)]
 
@@ -514,26 +517,26 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a234566.main := by
   intro n hn
   obtain ⟨m,rfl⟩ : ∃ m : ℕ, n = m+1 := ⟨n-1, by omega⟩
   have hm : 1 ≤ m := by omega
-  obtain ⟨w,hw,htri,hwstrong⟩ := strongWitness m hm
+  obtain ⟨w,hw,htri,hwstrong⟩ := hwit m hm
   classical
   let P (k : ℕ) := 0 < k ∧ ∃ A B C : ℝ × ℝ, IsGridTriangle (m+1) A B C ∧
       area A B C = 1 / (k : ℝ)
   let cap := 128*m^6
   have bounded (k : ℕ) (hk : P k) : k ≤ cap := by
     obtain ⟨hk,A,B,C,ht,he⟩ := hk
-    obtain ⟨p,d,hp,hd,ha,hbound,_,_⟩ := allAreas m ht
-    have hp' : (0 : ℝ) < p := by exact_mod_cast hp
-    have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+    obtain ⟨p,d,hp,hd,ha,hbound,_,_⟩ := aa m ht
+    have hp' : (0 : ℝ) < p := mod_cast hp
+    have hk' : (0 : ℝ) < k := mod_cast hk
     have he' : (1 : ℝ) / k = (d : ℝ)^2 / p := he.symm.trans ha
     have he'' := (div_eq_div_iff hk'.ne' hp'.ne').mp he'
     have hkp : (k : ℝ) ≤ p := by
-      have hm' := mul_le_mul_of_nonneg_right (square_ge_one hd) hk'.le
+      have hm' := mul_le_mul_of_nonneg_right (sq1 hd) hk'.le
       linarith
-    have hc : (k : ℤ) ≤ p := by exact_mod_cast hkp
+    have hc : (k : ℤ) ≤ p := mod_cast hkp
     have hcap : (k : ℤ) ≤ 128*(m : ℤ)^6 := by omega
     exact_mod_cast hcap
   have hcast : (w.toNat : ℤ) = w := Int.toNat_of_nonneg hw.le
-  have hcast' : (w.toNat : ℝ) = (w : ℝ) := by exact_mod_cast hcast
+  have hcast' : (w.toNat : ℝ) = (w : ℝ) := mod_cast hcast
   have hPw : P w.toNat := by
     refine ⟨by omega,?_⟩
     rwa [hcast']
@@ -542,36 +545,36 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a234566.main := by
   have hk : P k := Nat.findGreatest_spec (bounded _ hPw) hPw
   refine ⟨k,hk.1,hk.2,?_⟩
   intro A B C ht
-  obtain ⟨p,d,hp,hd,ha,hbound,hb₂,hb₃⟩ := allAreas m ht
-  have hp' : (0 : ℝ) < p := by exact_mod_cast hp
-  have hk' : (0 : ℝ) < k := by exact_mod_cast hk.1
+  obtain ⟨p,d,hp,hd,ha,hbound,hb₂,hb₃⟩ := aa m ht
+  have hp' : (0 : ℝ) < p := mod_cast hp
+  have hk' : (0 : ℝ) < k := mod_cast hk.1
   by_cases hunit : |d| = 1
-  · have hunit' : |(d : ℝ)| = 1 := by exact_mod_cast hunit
+  · have hunit' : |(d : ℝ)| = 1 := mod_cast hunit
     have hsq : (d : ℝ)^2 = 1 := by rw [← sq_abs,hunit']; norm_num
     have hpcast : (p.toNat : ℤ) = p := Int.toNat_of_nonneg hp.le
-    have hpcast' : (p.toNat : ℝ) = (p : ℝ) := by exact_mod_cast hpcast
+    have hpcast' : (p.toNat : ℝ) = (p : ℝ) := mod_cast hpcast
     have hPp : P p.toNat :=
       ⟨by omega,A,B,C,ht,by rwa [hsq, ← hpcast'] at ha⟩
     have hpk : p.toNat ≤ k := Nat.le_findGreatest (bounded _ hPp) hPp
     rw [ha,hsq, ← hpcast']
-    exact one_div_le_one_div_of_le (by exact_mod_cast hPp.1) (by exact_mod_cast hpk)
+    exact one_div_le_one_div_of_le (mod_cast hPp.1) (mod_cast hpk)
   · -- The explicit triangle bounds the area from below when D² ≥ 4.
     have hd₂ : 2 ≤ |d| := by have := abs_pos.mpr hd; omega
-    have hd₂' : (2 : ℝ) ≤ |(d : ℝ)| := by exact_mod_cast hd₂
+    have hd₂' : (2 : ℝ) ≤ |(d : ℝ)| := mod_cast hd₂
     have hsq : (4 : ℝ) ≤ (d : ℝ)^2 := by
       rw [← sq_abs]
       nlinarith [sq_nonneg (|(d : ℝ)| - 2)]
     have hwk : w.toNat ≤ k := Nat.le_findGreatest (bounded _ hPw) hPw
     have hpw : p ≤ 4*w := by
       by_cases h₂ : m = 2
-      · simp [strong,h₂] at hwstrong
+      · simp [H,h₂] at hwstrong
         exact (hb₂ h₂).trans hwstrong
       by_cases h₃ : m = 3
-      · simp [strong,h₃] at hwstrong
+      · simp [H,h₃] at hwstrong
         exact (hb₃ h₃).trans hwstrong
-      · simp [strong,h₂,h₃] at hwstrong
+      · simp [H,h₂,h₃] at hwstrong
         omega
-    have hpw' : (p : ℝ) ≤ 4*(w : ℝ) := by exact_mod_cast hpw
+    have hpw' : (p : ℝ) ≤ 4*(w : ℝ) := mod_cast hpw
     have hwk' : (w : ℝ) ≤ (k : ℝ) := by
       rw [← hcast']
       exact_mod_cast hwk
