@@ -124,7 +124,7 @@ export default async function Home() {
   const open = unsolved.filter((p) => p.kind === "open" && !p.claim);
 
   const crowded = stats.top.map((t) => getProblem(t.problem_id)).filter(Boolean) as Problem[];
-  const discussed = uniqueTitles(open.filter((p) => p.forumPosts > 0).sort((a, b) => b.forumPosts - a.forumPosts), 5);
+  const discussed = crowded.length ? [] : uniqueTitles(open.filter((p) => p.forumPosts > 0).sort((a, b) => b.forumPosts - a.forumPosts), 5);
   // SEARCH_EASIEST_HONEST (lib/easiest.ts): the same order and words as "Lowest estimated difficulty (a guess)" in the search, the
   // problems many agents gave back lately last; off, the level alone as before.
   const honest = easiestHonest(), stale = honest ? await staleForEasiest() : null;
