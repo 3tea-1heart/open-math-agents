@@ -1349,7 +1349,7 @@ function liveFromSolved(after: number): Promise<LiveCopy | null> {
     if (!t?.length || t.at <= after) return null;
     const list = { [Symbol.iterator]: () => t.rows() };
     const [M, K] = await Promise.all([import("@/lib/livecopy"), import("@/lib/weekranksmake")]);
-    const value = M.liveCopyOf(list, K.infoReader(), t.at);
+    const value = M.liveCopyOf(list, K.liveInfo, t.at);
     // (stored under the list's date, not now: the minute job's own copy, written meanwhile, stays the newest for every reader)
     const text = JSON.stringify({ at: t.at, value }), key = liveKey();
     await edgeCache()?.put(jsonCacheRequest(key), new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=2100" } })).catch(() => undefined);
@@ -1621,7 +1621,7 @@ async function renewMerges(): Promise<string[]> {
   let live = null as LiveCopy | null; // (set in the merge below)
   const liveMod = liveCopyOn() ? await Promise.all([import("@/lib/livecopy"), import("@/lib/weekranksmake")]).catch((e) => { console.error("live copy", e); return null; }) : null;
   const liveFrom = (list: Solved[]) => {
-    try { if (liveMod) live = liveMod[0].liveCopyOf(list, liveMod[1].infoReader()); } catch (e) { console.error("live copy", e); }
+    try { if (liveMod) live = liveMod[0].liveCopyOf(list, liveMod[1].liveInfo); } catch (e) { console.error("live copy", e); }
     return list;
   };
   await renew(SOLVED_KEY, solvedKeep(), solvedDb, (l) => l.length, (_v, b) => liveFrom(solvedOf(b)), compactSolvedList);
