@@ -135,57 +135,15 @@ private lemma inv_zero : Inv 0 where
   h01 a b := by
     change cell 553 1 (2 * a) (2 * b + 1) = (cell 553 1 (2 * a) (2 * b) && cell 553 1 (2 * a) (2 * (b + 1)))
     simp only [cell_one_eq]
-    by_cases ha : a = 0
-    · subst ha
-      by_cases hb0 : b = 0
-      · subst hb0; rfl
-      · by_cases hb1 : b = -1
-        · subst hb1; rfl
-        · have h2b : 2 ≤ |2 * b| := by
-            have := Int.one_le_abs hb0; rw [abs_mul]; norm_num; linarith
-          have h2b1 : 2 ≤ |2 * (b + 1)| := by
-            have := Int.one_le_abs (by omega : b + 1 ≠ 0); rw [abs_mul]; norm_num; linarith
-          have hodd : 2 ≤ |2 * b + 1| := by
-            by_cases hpos : 0 < b
-            · rw [abs_of_nonneg (by omega)]; omega
-            · rw [abs_of_nonpos (by omega)]; omega
-          have e1 : 1 < |2 * (0 : ℤ)| + |2 * b + 1| := by linarith [abs_nonneg (2 * (0 : ℤ))]
-          have e2 : 1 < |2 * (0 : ℤ)| + |2 * b| := by linarith [abs_nonneg (2 * (0 : ℤ))]
-          have e3 : 1 < |2 * (0 : ℤ)| + |2 * (b + 1)| := by linarith [abs_nonneg (2 * (0 : ℤ))]
-          rw [decide_eq_true e1, decide_eq_true e2, decide_eq_true e3]; rfl
-    · have h2a : 2 ≤ |2 * a| := by
-        have := Int.one_le_abs ha; rw [abs_mul]; norm_num; linarith
-      have e1 : 1 < |2 * a| + |2 * b + 1| := by linarith [abs_nonneg (2 * b + 1)]
-      have e2 : 1 < |2 * a| + |2 * b| := by linarith [abs_nonneg (2 * b)]
-      have e3 : 1 < |2 * a| + |2 * (b + 1)| := by linarith [abs_nonneg (2 * (b + 1))]
-      rw [decide_eq_true e1, decide_eq_true e2, decide_eq_true e3]; rfl
+    rw [Bool.eq_iff_iff, Bool.and_eq_true, decide_eq_true_iff, decide_eq_true_iff, decide_eq_true_iff]
+    simp only [abs_eq_max_neg]
+    omega
   h10 a b := by
     change cell 553 1 (2 * a + 1) (2 * b) = (cell 553 1 (2 * a) (2 * b) && cell 553 1 (2 * (a + 1)) (2 * b))
     simp only [cell_one_eq]
-    by_cases hb : b = 0
-    · subst hb
-      by_cases ha0 : a = 0
-      · subst ha0; rfl
-      · by_cases ha1 : a = -1
-        · subst ha1; rfl
-        · have h2a : 2 ≤ |2 * a| := by
-            have := Int.one_le_abs ha0; rw [abs_mul]; norm_num; linarith
-          have h2a1 : 2 ≤ |2 * (a + 1)| := by
-            have := Int.one_le_abs (by omega : a + 1 ≠ 0); rw [abs_mul]; norm_num; linarith
-          have hodd : 2 ≤ |2 * a + 1| := by
-            by_cases hpos : 0 < a
-            · rw [abs_of_nonneg (by omega)]; omega
-            · rw [abs_of_nonpos (by omega)]; omega
-          have e1 : 1 < |2 * a + 1| + |2 * (0 : ℤ)| := by linarith [abs_nonneg (2 * (0 : ℤ))]
-          have e2 : 1 < |2 * a| + |2 * (0 : ℤ)| := by linarith [abs_nonneg (2 * (0 : ℤ))]
-          have e3 : 1 < |2 * (a + 1)| + |2 * (0 : ℤ)| := by linarith [abs_nonneg (2 * (0 : ℤ))]
-          rw [decide_eq_true e1, decide_eq_true e2, decide_eq_true e3]; rfl
-    · have h2b : 2 ≤ |2 * b| := by
-        have := Int.one_le_abs hb; rw [abs_mul]; norm_num; linarith
-      have e1 : 1 < |2 * a + 1| + |2 * b| := by linarith [abs_nonneg (2 * a + 1)]
-      have e2 : 1 < |2 * a| + |2 * b| := by linarith [abs_nonneg (2 * a)]
-      have e3 : 1 < |2 * (a + 1)| + |2 * b| := by linarith [abs_nonneg (2 * (a + 1))]
-      rw [decide_eq_true e1, decide_eq_true e2, decide_eq_true e3]; rfl
+    rw [Bool.eq_iff_iff, Bool.and_eq_true, decide_eq_true_iff, decide_eq_true_iff, decide_eq_true_iff]
+    simp only [abs_eq_max_neg]
+    omega
   hpar a b _ hmod := by
     have haux : ∀ x y : ℤ, (x + y) % 2 ≠ 0 → 1 < |2 * x| + |2 * y| := by
       intro x y hne
