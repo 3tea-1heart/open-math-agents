@@ -4,7 +4,7 @@ import OMAReductions.R_wp_vizing_s_conjecture_on_the_domination_number_of_cartes
 Proof of `wp-vizing-s-conjecture-on-the-domination-number-of-cartesian-products-of-graphs.R1.H2.R1.H2.R1.H2.R1.H1`.
 Author: Xavier Butler (with AI research assistance).
 
-Proves Vizing's conjecture `dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H)`
+Proves Vizing's conjecture `dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H)`
 for all finite simple graphs `G` on at most 10 vertices (with `4 ≤ dominationNumber G`).
 
 Architecture:
@@ -51,7 +51,7 @@ private lemma dominationNumber_mono {V : Type} [Fintype V] {G G' : SimpleGraph V
   · exact Or.inr ⟨s, hs, h hadj⟩
 
 private lemma boxProd_mono_left {V W : Type} {G G' : SimpleGraph V} (H : SimpleGraph W)
-    (h : G ≤ G') : G □ H ≤ G' □ H := by
+    (h : G ≤ G') : G.boxProd H ≤ G'.boxProd H := by
   intro x y hxy
   rw [SimpleGraph.boxProd_adj] at hxy ⊢
   rcases hxy with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -61,12 +61,12 @@ private lemma boxProd_mono_left {V W : Type} {G G' : SimpleGraph V} (H : SimpleG
 private lemma vizing_of_supergraph {V W : Type} [Fintype V] [Fintype W]
     {G G' : SimpleGraph V} (H : SimpleGraph W)
     (hle : G ≤ G') (hdom : dominationNumber G' = dominationNumber G)
-    (hviz : dominationNumber G' * dominationNumber H ≤ dominationNumber (G' □ H)) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    (hviz : dominationNumber G' * dominationNumber H ≤ dominationNumber (G'.boxProd H)) :
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   calc dominationNumber G * dominationNumber H
       = dominationNumber G' * dominationNumber H := by rw [hdom]
-    _ ≤ dominationNumber (G' □ H) := hviz
-    _ ≤ dominationNumber (G □ H) := dominationNumber_mono (boxProd_mono_left H hle)
+    _ ≤ dominationNumber (G'.boxProd H) := hviz
+    _ ≤ dominationNumber (G.boxProd H) := dominationNumber_mono (boxProd_mono_left H hle)
 
 private lemma dominationNumber_eq_zero_of_isEmpty {V : Type} [Fintype V] [IsEmpty V]
     (G : SimpleGraph V) : dominationNumber G = 0 :=
@@ -144,10 +144,10 @@ private lemma vizing_split_disjoint {V W : Type} [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W) (p : V → Prop) [DecidablePred p]
     (hno : ∀ u v : V, p u → ¬ p v → ¬ G.Adj u v)
     (h1 : dominationNumber (G.induce {v | p v}) * dominationNumber H ≤
-      dominationNumber ((G.induce {v | p v}) □ H))
+      dominationNumber ((G.induce {v | p v}).boxProd H))
     (h2 : dominationNumber (G.induce {v | ¬ p v}) * dominationNumber H ≤
-      dominationNumber ((G.induce {v | ¬ p v}) □ H)) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+      dominationNumber ((G.induce {v | ¬ p v}).boxProd H)) :
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   let G1 := G.induce {v | p v}
   let G2 := G.induce {v | ¬ p v}
   have hdom_le : dominationNumber G ≤ dominationNumber G1 + dominationNumber G2 := by
@@ -176,14 +176,14 @@ private lemma vizing_split_disjoint {V W : Type} [Fintype V] [Fintype W]
       _ ≤ (S1.map ⟨Subtype.val, Subtype.val_injective⟩).card +
           (S2.map ⟨Subtype.val, Subtype.val_injective⟩).card := Finset.card_union_le _ _
       _ = dominationNumber G1 + dominationNumber G2 := by simp [hS1c, hS2c]
-  have hbox_ge : dominationNumber (G1 □ H) + dominationNumber (G2 □ H) ≤
-      dominationNumber (G □ H) := by
-    obtain ⟨D, hDc, hD⟩ := exists_min_domSet (G □ H)
+  have hbox_ge : dominationNumber (G1.boxProd H) + dominationNumber (G2.boxProd H) ≤
+      dominationNumber (G.boxProd H) := by
+    obtain ⟨D, hDc, hD⟩ := exists_min_domSet (G.boxProd H)
     let D1 : Finset ({v // p v} × W) :=
       Finset.univ.filter fun x => (x.1.1, x.2) ∈ D
     let D2 : Finset ({v // ¬ p v} × W) :=
       Finset.univ.filter fun x => (x.1.1, x.2) ∈ D
-    have hD1 : IsDominatingSet (G1 □ H) (D1 : Set ({v // p v} × W)) := by
+    have hD1 : IsDominatingSet (G1.boxProd H) (D1 : Set ({v // p v} × W)) := by
       rintro ⟨⟨v, hv⟩, w⟩
       rcases hD (v, w) with hm | ⟨⟨u, w'⟩, hs, hadj⟩
       · left
@@ -206,7 +206,7 @@ private lemma vizing_split_disjoint {V W : Type} [Fintype V] [Fintype W]
             (Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_coe.mp hs⟩), ?_⟩
           rw [SimpleGraph.boxProd_adj]
           exact Or.inr ⟨hhw, rfl⟩
-    have hD2 : IsDominatingSet (G2 □ H) (D2 : Set ({v // ¬ p v} × W)) := by
+    have hD2 : IsDominatingSet (G2.boxProd H) (D2 : Set ({v // ¬ p v} × W)) := by
       rintro ⟨⟨v, hv⟩, w⟩
       rcases hD (v, w) with hm | ⟨⟨u, w'⟩, hs, hadj⟩
       · left
@@ -255,20 +255,20 @@ private lemma vizing_split_disjoint {V W : Type} [Fintype V] [Fintype W]
       · rw [Finset.disjoint_left]
         intro x h1 h2
         exact (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
-    calc dominationNumber (G1 □ H) + dominationNumber (G2 □ H)
+    calc dominationNumber (G1.boxProd H) + dominationNumber (G2.boxProd H)
         ≤ D1.card + D2.card :=
           Nat.add_le_add (dominationNumber_le_card _ _ hD1) (dominationNumber_le_card _ _ hD2)
       _ = (D.filter fun x => p x.1).card + (D.filter fun x => ¬ p x.1).card := by
           rw [hcard1, hcard2]
       _ = D.card := hsplitD
-      _ = dominationNumber (G □ H) := hDc
+      _ = dominationNumber (G.boxProd H) := hDc
   calc dominationNumber G * dominationNumber H
       ≤ (dominationNumber G1 + dominationNumber G2) * dominationNumber H :=
         Nat.mul_le_mul_right _ hdom_le
     _ = dominationNumber G1 * dominationNumber H + dominationNumber G2 * dominationNumber H :=
         Nat.add_mul _ _ _
-    _ ≤ dominationNumber (G1 □ H) + dominationNumber (G2 □ H) := Nat.add_le_add h1 h2
-    _ ≤ dominationNumber (G □ H) := hbox_ge
+    _ ≤ dominationNumber (G1.boxProd H) + dominationNumber (G2.boxProd H) := Nat.add_le_add h1 h2
+    _ ≤ dominationNumber (G.boxProd H) := hbox_ge
 
 private lemma exists_max_indep_subset {V : Type} [Fintype V] (G : SimpleGraph V) (M : Finset V) :
     ∃ I : Finset V, I ⊆ M ∧
@@ -360,8 +360,8 @@ private lemma vizing_of_clique_cover {V W : Type} [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W)
     (c : V → Fin (dominationNumber G))
     (hc : ∀ u v : V, u ≠ v → c u = c v → G.Adj u v) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
-  obtain ⟨D, hDc, hD⟩ := exists_min_domSet (G □ H)
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
+  obtain ⟨D, hDc, hD⟩ := exists_min_domSet (G.boxProd H)
   let k := dominationNumber G
   let C : Fin k → Finset V := fun i => Finset.univ.filter fun v => c v = i
   have hCne : ∀ i : Fin k, (C i).Nonempty := by
@@ -535,7 +535,7 @@ private lemma vizing_of_clique_cover {V W : Type} [Fintype V] [Fintype W]
           (Finset.univ.filter fun i : Fin k => w ∈ Q i).card) := by
         rw [hswapP, hswapQ, ← Finset.sum_add_distrib]
     _ ≤ ∑ w : W, (Dw w).card := Finset.sum_le_sum fun w _ => hbound_w w
-    _ = dominationNumber (G □ H) := by rw [hsumD, hDc]
+    _ = dominationNumber (G.boxProd H) := by rw [hsumD, hDc]
 
 /-- Unified Star-Buffer-Clique-Remainder Master Vizing Theorem. -/
 private lemma vizing_of_star_buffer_clique {V W : Type} [Fintype V] [Fintype W]
@@ -559,8 +559,8 @@ private lemma vizing_of_star_buffer_clique {V W : Type} [Fintype V] [Fintype W]
       (∃ i, 2 ≤ (S ∩ closedNbhd G (x i)).card) ∨
       (∃ j, 2 ≤ (S ∩ B j).card) ∨
       2 ≤ (S ∩ R).card) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
-  obtain ⟨D, hDc, hD⟩ := exists_min_domSet (G □ H)
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
+  obtain ⟨D, hDc, hD⟩ := exists_min_domSet (G.boxProd H)
   let Dw : W → Finset V := fun w => Finset.univ.filter fun v => (v, w) ∈ D
   let PR : Finset W := Finset.univ.filter fun w => (Dw w ∩ R).Nonempty
   let MR : Finset W := Finset.univ.filter fun w =>
@@ -1259,7 +1259,7 @@ private lemma vizing_of_packing_sub_one {V W : Type} [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W)
     {a : ℕ} (ha : a + 1 = dominationNumber G) (x : Fin a → V)
     (hdisj : ∀ i₁ i₂ : Fin a, i₁ ≠ i₂ → Disjoint (closedNbhd G (x i₁)) (closedNbhd G (x i₂))) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   let R : Finset V := Finset.univ.filter fun v => ∀ i : Fin a, v ∉ closedNbhd G (x i)
   refine vizing_of_star_buffer_clique G H x (fun j : Fin 0 => Fin.elim0 j) ∅ R
     (by simp [ha]) hdisj
@@ -1279,7 +1279,7 @@ private lemma vizing_of_packing_sub_one {V W : Type} [Fintype V] [Fintype W]
 
 private lemma vizing_of_dom_le_two {V W : Type} [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W) (hle : dominationNumber G ≤ 2) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   by_cases h0 : dominationNumber G = 0
   · simp [h0]
   · have hne : Nonempty V := by
@@ -1288,7 +1288,7 @@ private lemma vizing_of_dom_le_two {V W : Type} [Fintype V] [Fintype W]
       exact h0 (dominationNumber_eq_zero_of_isEmpty G)
     obtain ⟨v⟩ := hne
     by_cases h1 : dominationNumber G = 1
-    · obtain ⟨D, hDc, hD⟩ := exists_min_domSet (G □ H)
+    · obtain ⟨D, hDc, hD⟩ := exists_min_domSet (G.boxProd H)
       rw [h1, one_mul, ← hDc]
       refine (dominationNumber_le_card H (D.image Prod.snd) ?_).trans Finset.card_image_le
       intro w
@@ -1322,7 +1322,7 @@ private lemma card_closedNbhd_eq_succ_open {V : Type} [Fintype V]
 private lemma vizing_of_high_deg {V W : Type} [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W)
     (v : V) (hdeg : Fintype.card V ≤ (closedNbhd G v).card + (dominationNumber G - 1)) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   by_cases hg : dominationNumber G ≤ 2
   · exact vizing_of_dom_le_two G H hg
   · let U : Finset V := (closedNbhd G v)ᶜ
@@ -1550,7 +1550,7 @@ private lemma even_sum_openNbhd_card {V : Type} [Fintype V] (G : SimpleGraph V) 
 private lemma vizing_card_le_seven_dom_three {V W : Type} [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W)
     (hcard : Fintype.card V ≤ 7) (hg : dominationNumber G = 3) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   by_cases hrho : ∀ u v : V, (closedNbhd G u ∩ closedNbhd G v).Nonempty
   · exfalso
     have hdeg3 : ∀ v : V, (openNbhd G v).card = 3 := by
@@ -2165,7 +2165,7 @@ private lemma vizing_of_two_mul_dom_eq_card {V W : Type} [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W)
     (hmin : ∀ v : V, ∃ w : V, G.Adj v w)
     (h2g : 2 * dominationNumber G = Fintype.card V) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   obtain ⟨c, hc⟩ := clique_cover_of_two_mul_dom_eq_card (Fintype.card V) G rfl hmin h2g
   exact vizing_of_clique_cover G H c hc
 
@@ -2311,7 +2311,7 @@ private lemma vizing_of_one_star_clique_rem {V W : Type} [Fintype V] [Fintype W]
     (hCcl : ∀ u ∈ C, ∀ v ∈ C, u ≠ v → G.Adj u v)
     (hcond : ∀ S : Finset V, Disjoint S C → (∀ c ∈ C, c ∈ S ∨ ∃ s ∈ S, G.Adj c s) →
       2 ≤ (S ∩ closedNbhd G x).card ∨ 2 ≤ (S ∩ R).card) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   refine vizing_of_star_buffer_clique G H (a := 1) (t := 0)
     (fun _ => x) (fun j => Fin.elim0 j) C R
     (by simp [hCne, hg])
@@ -3153,7 +3153,7 @@ private lemma vizing_card_eight_dom_three {V W : Type} [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W)
     (hcard : Fintype.card V = 8) (hg : dominationNumber G = 3)
     (hmax : ∀ G' : SimpleGraph V, G < G' → dominationNumber G' < dominationNumber G) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   by_cases hrho : ∀ u v : V, (closedNbhd G u ∩ closedNbhd G v).Nonempty
   · have hdeg_bounds : ∀ v : V, (openNbhd G v).card = 3 ∨ (openNbhd G v).card = 4 := by
       intro v
@@ -4323,7 +4323,7 @@ private lemma vizing_card_nine_dom_four {V W : Type} [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W)
     (hcard : Fintype.card V = 9) (hg : dominationNumber G = 4)
     (hconn : ∀ u v : V, Relation.ReflTransGen G.Adj u v) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have hmin1 : ∀ v : V, ∃ w : V, G.Adj v w := by
     intro v
     have hne : ∃ z : V, z ≠ v := by
@@ -6875,7 +6875,7 @@ private lemma vizing_card_ten_dom_four_leaf_S1_lift {V W : Type} [Fintype V] [Fi
     (ha'_le1 : ∀ a ∈ closedNbhd (G.induce (V'set : Set V)) x',
       (((insert r' (closedNbhd (G.induce (V'set : Set V)) x'))ᶜ).filter fun c =>
         (G.induce (V'set : Set V)).Adj a c).card ≤ 1) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   let G' : SimpleGraph {z : V // z ∈ V'set} := G.induce (V'set : Set V)
   let x : V := x'.1
   let r : V := r'.1
@@ -7055,7 +7055,7 @@ private lemma vizing_card_ten_dom_four_leaf_S1_finish {V W : Type} [Fintype V] [
     (hG'deg3 : ∀ w : {x : V // x ∈ V'set}, w ≠ s' → 3 ≤ (openNbhd (G.induce (V'set : Set V)) w).card)
     (hG'rem3 : ∀ w : {x : V // x ∈ V'set}, w ≠ s' →
       3 ≤ (({s'} : Finset {x : V // x ∈ V'set})ᶜ \ closedNbhd (G.induce (V'set : Set V)) w).card) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   let G' : SimpleGraph {x : V // x ∈ V'set} := G.induce (V'set : Set V)
   have hG'rho := card_eight_no_two_dom_compl_rho_one G' hV'card s' hs'_deg hG'no2
     (fun a ha b hb => by convert hG'meet a ha b hb; simp) hG'deg3
@@ -7088,7 +7088,7 @@ private lemma vizing_card_ten_dom_four_leaf_S1 {V W : Type} [Fintype V] [Fintype
       (closedNbhd G a ∩ closedNbhd G b).Nonempty)
     (hW_deg3 : ∀ w ∈ (closedNbhd G v)ᶜ, 3 ≤ (openNbhd G w).card)
     (hW_rem3 : ∀ w ∈ (closedNbhd G v)ᶜ, 3 ≤ ((closedNbhd G v)ᶜ \ closedNbhd G w).card) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   let Wset : Finset V := (closedNbhd G v)ᶜ
   let V'set : Finset V := ({u, v} : Finset V)ᶜ
   let G' : SimpleGraph {x : V // x ∈ V'set} := G.induce (V'set : Set V)
@@ -7209,7 +7209,7 @@ private lemma vizing_card_ten_dom_four_leaf {V W : Type} [Fintype V] [Fintype W]
     (hconn : ∀ u v : V, Relation.ReflTransGen G.Adj u v)
     (hmax : ∀ G' : SimpleGraph V, G < G' → dominationNumber G' < dominationNumber G)
     (u : V) (hdu1 : (openNbhd G u).card = 1) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have hmin1 : ∀ x : V, ∃ y : V, G.Adj x y := by
     intro x
     obtain ⟨z, hzx⟩ : ∃ z : V, z ≠ x := by
@@ -7449,7 +7449,7 @@ private lemma vizing_of_one_star_clique_singleton {V W : Type} [Fintype V] [Fint
     (hCcl : ∀ u ∈ C, ∀ v ∈ C, u ≠ v → G.Adj u v)
     (hcond : ∀ a ∈ openNbhd G x, ∃ c ∈ C, ¬ G.Adj a c ∧ ¬ G.Adj r c)
     (hr_nodom : ∃ c ∈ C, ¬ G.Adj r c) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   refine vizing_of_one_star_clique_rem G H hg x C {r} hCne hxc
     (Finset.disjoint_singleton_right.mpr hxr) (Finset.disjoint_singleton_right.mpr hrc)
     (fun v => by rcases hcov v with h1 | h2 | h3; exacts [Or.inl h1, Or.inr (Or.inl h2), Or.inr (Or.inr (Finset.mem_singleton.mpr h3))])
@@ -7504,7 +7504,7 @@ private lemma vizing_card_nine_dom_three_k4 {V W : Type} [Fintype V] [Fintype W]
     (hdeg_le4 : ∀ v : V, (openNbhd G v).card ≤ 4)
     (C : Finset V) (hCcard : C.card = 4)
     (hCcl : ∀ u ∈ C, ∀ v ∈ C, u ≠ v → G.Adj u v) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have hno2 : ∀ u v : V, ¬ ∀ z : V, z ∈ closedNbhd G u ∨ z ∈ closedNbhd G v := by
     intro u v h; have hle := dom_le_two_of_pair G u v h; omega
   have hc_out_le1 : ∀ c ∈ C, (openNbhd G c ∩ Cᶜ).card ≤ 1 := by
@@ -7950,7 +7950,7 @@ private lemma vizing_of_three_cliques {V W : Type} [Fintype V] [Fintype W]
     (hc1 : ∀ u ∈ C₁, ∀ v ∈ C₁, u ≠ v → G.Adj u v)
     (hc2 : ∀ u ∈ C₂, ∀ v ∈ C₂, u ≠ v → G.Adj u v)
     (hc3 : ∀ u ∈ C₃, ∀ v ∈ C₃, u ≠ v → G.Adj u v) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   let c : V → Fin (dominationNumber G) := fun v =>
     if v ∈ C₁ then ⟨0, by omega⟩
     else if v ∈ C₂ then ⟨1, by omega⟩
@@ -7981,7 +7981,7 @@ private lemma vizing_of_four_cliques {V W : Type} [Fintype V] [Fintype W]
     (hc2 : ∀ u ∈ C₂, ∀ v ∈ C₂, u ≠ v → G.Adj u v)
     (hc3 : ∀ u ∈ C₃, ∀ v ∈ C₃, u ≠ v → G.Adj u v)
     (hc4 : ∀ u ∈ C₄, ∀ v ∈ C₄, u ≠ v → G.Adj u v) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   let c : V → Fin (dominationNumber G) := fun v =>
     if v ∈ C₁ then ⟨0, by omega⟩
     else if v ∈ C₂ then ⟨1, by omega⟩
@@ -8312,7 +8312,7 @@ private lemma vizing_card_nine_dom_three_four_reg_e1 {V W : Type} [Fintype V] [F
     (hno2 : ∀ u v : V, ¬ ∀ z : V, z ∈ closedNbhd G u ∨ z ∈ closedNbhd G v)
     (x : V) (hU_le2 : ∀ u ∈ (closedNbhd G x)ᶜ, (openNbhd G u ∩ (closedNbhd G x)ᶜ).card ≤ 2)
     (he1 : ∑ a ∈ openNbhd G x, (openNbhd G a ∩ openNbhd G x).card = 2) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have hAcard : (openNbhd G x).card = 4 := hreg x
   have hUcard : (closedNbhd G x)ᶜ.card = 4 := by
     rw [Finset.card_compl, hcard, card_closedNbhd_eq_succ_open, hreg x]
@@ -9157,7 +9157,7 @@ private lemma vizing_card_nine_dom_three_four_reg {V W : Type} [Fintype V] [Fint
     (G : SimpleGraph V) (H : SimpleGraph W)
     (hcard : Fintype.card V = 9) (hg : dominationNumber G = 3)
     (hreg : ∀ v : V, (openNbhd G v).card = 4) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have hno2 : ∀ u v : V, ¬ ∀ z : V, z ∈ closedNbhd G u ∨ z ∈ closedNbhd G v := by
     intro u v h; have hle := dom_le_two_of_pair G u v h; omega
   have hbnd : ∀ x : V,
@@ -9875,7 +9875,7 @@ private lemma vizing_card_nine_dom_three_deg_five_d4 {V W : Type} [Fintype V] [F
     (hne_b2_c1 : b2 ≠ c1) (hne_b2_c2 : b2 ≠ c2) (hne_b3_c1 : b3 ≠ c1) (hne_b3_c2 : b3 ≠ c2)
     (hne_a1_c1 : a1 ≠ c1) (hne_a1_c2 : a1 ≠ c2) (hne_b1_c1 : b1 ≠ c1) (hne_b1_c2 : b1 ≠ c2)
     (hne_xc1 : x ≠ c1) (hne_xc2 : x ≠ c2) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have hno2 : ∀ u v : V, ¬ ∀ z : V, z ∈ closedNbhd G u ∨ z ∈ closedNbhd G v := fun u v h => by
     have := dom_le_two_of_pair G u v h; omega
   -- Helper: check 3-clique cover from 3 explicit triples covering all 9 vertices.
@@ -10420,7 +10420,7 @@ private lemma vizing_card_nine_dom_three_deg_five_d5 {V W : Type} [Fintype V] [F
     (hne_r_a0 : r ≠ a0) (hne_r_a1 : r ≠ a1) (hne_r_x : r ≠ x) (hne_r_c1 : r ≠ c1) (hne_r_c2 : r ≠ c2)
     (hne_a0b3 : a0 ≠ b3) (hne_b3_c1 : b3 ≠ c1) (hne_b3_c2 : b3 ≠ c2)
     (hne_b1b3 : b1 ≠ b3) (hne_b2b3 : b2 ≠ b3) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have hno2 : ∀ u v : V, ¬ ∀ z : V, z ∈ closedNbhd G u ∨ z ∈ closedNbhd G v := fun u v h => by
     have := dom_le_two_of_pair G u v h; omega
   -- a1 !~ b3 (else {a0, b3} dominates ALL 9!).
@@ -10572,7 +10572,7 @@ private lemma vizing_card_nine_dom_three_deg_five {V W : Type} [Fintype V] [Fint
     (hdeg_le5 : ∀ v : V, (openNbhd G v).card ≤ 5)
     (hmax : ∀ G' : SimpleGraph V, G < G' → dominationNumber G' < dominationNumber G)
     (x : V) (hx5 : (openNbhd G x).card = 5) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have hno2 : ∀ u v : V, ¬ ∀ z : V, z ∈ closedNbhd G u ∨ z ∈ closedNbhd G v := fun u v h => by
     have := dom_le_two_of_pair G u v h; omega
   have hUcard : (closedNbhd G x)ᶜ.card = 3 := by
@@ -11135,7 +11135,7 @@ private lemma vizing_card_nine_dom_three_deg_four_le2 {V W : Type} [Fintype V] [
     (hmax : ∀ G' : SimpleGraph V, G < G' → dominationNumber G' < dominationNumber G)
     (u : V) (hu3 : (openNbhd G u).card = 3)
     (hU_le2 : ∀ v ∈ (closedNbhd G u)ᶜ, (openNbhd G v ∩ (closedNbhd G u)ᶜ).card ≤ 2) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have hno2 : ∀ a b : V, ¬ ∀ z : V, z ∈ closedNbhd G a ∨ z ∈ closedNbhd G b := fun a b h => by
     have := dom_le_two_of_pair G a b h; omega
   have hUcard : (closedNbhd G u)ᶜ.card = 5 := by
@@ -13856,7 +13856,7 @@ private lemma kill_e2 (ctx : Nonreg9Ctx G) (hra2 : G.Adj ctx.r ctx.a2) (hra3 : G
 private lemma vizing_e1 {W : Type} [Fintype W] (H : SimpleGraph W)
     (ctx : Nonreg9Ctx G) (hra2 : G.Adj ctx.r ctx.a2) (hra3 : G.Adj ctx.r ctx.a3)
     (h23 : G.Adj ctx.c2 ctx.c3) (hn12 : ¬ G.Adj ctx.c1 ctx.c2) (hn13 : ¬ G.Adj ctx.c1 ctx.c3) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   -- Helper: edge-max on (u, c2) forces {c2, r} dom V \ {u} OR {c2, c1} dom V \ {u}!
   have huc2_only : ∀ (C : Nonreg9Ctx G), G.Adj C.r C.a2 → G.Adj C.r C.a3 →
       G.Adj C.c2 C.c3 → ¬ G.Adj C.c1 C.c2 → ¬ G.Adj C.c1 C.c3 →
@@ -14360,7 +14360,7 @@ private lemma vizing_e1 {W : Type} [Fintype W] (H : SimpleGraph W)
 
 /-- Dispatch all `e ∈ {0, 1, 2, 3}` edge counts among `{c1, c2, c3}` for `Nonreg9Ctx`. -/
 private lemma vizing_all {W : Type} [Fintype W] (H : SimpleGraph W) (ctx : Nonreg9Ctx G) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have hra2 : G.Adj ctx.r ctx.a2 := ctx.r_adj_a2
   have hra3 : G.Adj ctx.r ctx.a3 := ctx.swapA.r_adj_a2
   by_cases h12 : G.Adj ctx.c1 ctx.c2
@@ -14402,7 +14402,7 @@ private lemma vizing_card_nine_dom_three_deg_four_nonreg {V W : Type} [Fintype V
     (hk4 : ∀ C : Finset V, C.card = 4 → ¬ (∀ x ∈ C, ∀ y ∈ C, x ≠ y → G.Adj x y))
     (u : V) (hu3 : (openNbhd G u).card = 3)
     (w : V) (hwU : w ∈ (closedNbhd G u)ᶜ) (hw3 : (openNbhd G w ∩ (closedNbhd G u)ᶜ).card = 3) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   classical
   have hno2 : ∀ x y : V, ¬ ∀ z : V, z ∈ closedNbhd G x ∨ z ∈ closedNbhd G y := fun x y h => by
     have := dom_le_two_of_pair G x y h; omega
@@ -14605,7 +14605,7 @@ private lemma vizing_card_nine_dom_three {V W : Type} [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W)
     (hcard : Fintype.card V = 9) (hg : dominationNumber G = 3)
     (hmax : ∀ G' : SimpleGraph V, G < G' → dominationNumber G' < dominationNumber G) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   classical
   -- Step 1: If ρ(G) ≥ 2 (two vertices with disjoint closed neighborhoods), vizing_of_packing_sub_one finishes!
   by_cases hrho : ∀ u v : V, (closedNbhd G u ∩ closedNbhd G v).Nonempty
@@ -16840,7 +16840,7 @@ private lemma vizing_of_star2_r01 {W : Type} [Fintype W] (H : SimpleGraph W) (ct
     (hn12 : ¬ G.Adj ctx.r1 ctx.r2) (hn13 : ¬ G.Adj ctx.r1 ctx.r3)
     (hno_cov : ∀ x ∈ ({ctx.a1, ctx.b1} : Finset V), ∀ y ∈ ({ctx.a2, ctx.b2} : Finset V),
       ¬ ((G.Adj ctx.r0 x ∨ G.Adj ctx.r0 y) ∧ (G.Adj ctx.r1 x ∨ G.Adj ctx.r1 y))) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   classical
   refine vizing_of_star_buffer_clique G H (a := 2) (t := 0) ![ctx.u, ctx.w] Fin.elim0 {ctx.r0, ctx.r1} {ctx.r2, ctx.r3}
     (by simp [ctx.hg]) ?_ (fun j => Fin.elim0 j) (fun _ j => Fin.elim0 j) ?_ ?_ (fun j => Fin.elim0 j) (fun j => Fin.elim0 j) ?_ ?_
@@ -16965,7 +16965,7 @@ private lemma vizing_of_std4cc {W : Type} [Fintype W] (H : SimpleGraph W) (ctx :
     (h01 : G.Adj ctx.r0 ctx.r1) (h23 : G.Adj ctx.r2 ctx.r3)
     (ha10 : G.Adj ctx.a1 ctx.r0) (ha11 : G.Adj ctx.a1 ctx.r1)
     (ha22 : G.Adj ctx.a2 ctx.r2) (ha23 : G.Adj ctx.a2 ctx.r3) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
   vizing_of_four_cliques G H ctx.hg {ctx.u, ctx.b1} {ctx.w, ctx.b2} {ctx.a1, ctx.r0, ctx.r1} {ctx.a2, ctx.r2, ctx.r3}
     (fun z => by
       rcases ctx.hmem10 z with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -17133,13 +17133,13 @@ private lemma kill_tri_4K1 (ctx : DisjDeg2Ctx G) (hab1 : G.Adj ctx.a1 ctx.b1)
 /-- Step 5C.2a: Both `a1 ~ b1` AND `a2 ~ b2` (zero edge-maximality needed!). -/
 private lemma vizing_tri_both {W : Type} [Fintype W] (H : SimpleGraph W) (ctx : DisjDeg2Ctx G)
     (hab1 : G.Adj ctx.a1 ctx.b1) (hab2 : G.Adj ctx.a2 ctx.b2) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have h4cc_R : ∀ c : DisjDeg2Ctx G, G.Adj c.a1 c.b1 → G.Adj c.a2 c.b2 →
       ∀ C3 C4 : Finset V,
       (∀ z : V, (z = c.r0 ∨ z = c.r1 ∨ z = c.r2 ∨ z = c.r3) → z ∈ C3 ∨ z ∈ C4) →
       (∀ x ∈ C3, ∀ y ∈ C3, x ≠ y → G.Adj x y) →
       (∀ x ∈ C4, ∀ y ∈ C4, x ≠ y → G.Adj x y) →
-      dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+      dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
     fun c h1 h2 C3 C4 hcovR hc3 hc4 =>
       vizing_of_four_cliques G H c.hg {c.u, c.a1, c.b1} {c.w, c.a2, c.b2} C3 C4
         (fun z => by
@@ -17485,7 +17485,7 @@ private lemma vizing_tri_only_P4 {W : Type} [Fintype W] (H : SimpleGraph W) (ctx
     (hab1 : G.Adj ctx.a1 ctx.b1) (hnab2 : ¬ G.Adj ctx.a2 ctx.b2)
     (h01 : G.Adj ctx.r0 ctx.r1) (h02 : ¬ G.Adj ctx.r0 ctx.r2) (h03 : ¬ G.Adj ctx.r0 ctx.r3)
     (h12 : G.Adj ctx.r1 ctx.r2) (h13 : ¬ G.Adj ctx.r1 ctx.r3) (h23 : G.Adj ctx.r2 ctx.r3) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have hnr3_u : ¬ G.Adj ctx.r3 ctx.a1 ∧ ¬ G.Adj ctx.r3 ctx.b1 := ⟨
     fun h => ctx.hno3 ctx.a1 ctx.w ctx.r1 fun z => by
       rcases ctx.hmem10 z with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -17546,7 +17546,7 @@ private lemma vizing_tri_only_P4 {W : Type} [Fintype W] (H : SimpleGraph W) (ctx
   have hsolve : ∀ c : DisjDeg2Ctx G, G.Adj c.a1 c.b1 → ¬ G.Adj c.a2 c.b2 →
       G.Adj c.r0 c.r1 → ¬ G.Adj c.r0 c.r2 → ¬ G.Adj c.r0 c.r3 → G.Adj c.r1 c.r2 → ¬ G.Adj c.r1 c.r3 → G.Adj c.r2 c.r3 →
       G.Adj c.a2 c.r0 → G.Adj c.a2 c.r3 →
-      dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+      dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
     fun c h1 hna2b2 hc01 hc02 hc03 hc12 hc13 hc23 ha20 ha23 => by
       by_cases ha21 : G.Adj c.a2 c.r1
       · exact vizing_of_four_cliques G H c.hg {c.u, c.a1, c.b1} {c.w, c.b2} {c.a2, c.r0, c.r1} {c.r2, c.r3}
@@ -17661,10 +17661,10 @@ private lemma vizing_tri_only_2K2 {W : Type} [Fintype W] (H : SimpleGraph W) (c 
     (hab1 : G.Adj c.a1 c.b1) (hnab2 : ¬ G.Adj c.a2 c.b2)
     (h01 : G.Adj c.r0 c.r1) (h02 : ¬ G.Adj c.r0 c.r2) (h03 : ¬ G.Adj c.r0 c.r3)
     (h12 : ¬ G.Adj c.r1 c.r2) (h13 : ¬ G.Adj c.r1 c.r3) (h23 : G.Adj c.r2 c.r3) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   have h1 := hab1; have hna2 := hnab2
   have h4cc_w : ∀ d : DisjDeg2Ctx G, G.Adj d.a1 d.b1 → G.Adj d.r0 d.r1 → G.Adj d.r2 d.r3 →
-      G.Adj d.a2 d.r0 → G.Adj d.a2 d.r1 → dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+      G.Adj d.a2 d.r0 → G.Adj d.a2 d.r1 → dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
     fun d hd1 hd01 hd23 hda0 hda1 =>
       vizing_of_four_cliques G H d.hg {d.u, d.a1, d.b1} {d.w, d.b2} {d.a2, d.r0, d.r1} {d.r2, d.r3}
         (fun z => by rcases d.hmem10 z with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -17705,7 +17705,7 @@ private lemma vizing_tri_only_2K2 {W : Type} [Fintype W] (H : SimpleGraph W) (c 
           G.Adj d.r0 d.r1 → ¬ G.Adj d.r0 d.r2 → ¬ G.Adj d.r0 d.r3 → ¬ G.Adj d.r1 d.r2 → ¬ G.Adj d.r1 d.r3 → G.Adj d.r2 d.r3 →
           ¬ G.Adj d.r2 d.a1 → ¬ G.Adj d.r2 d.a2 → ¬ G.Adj d.r2 d.b2 →
           ¬ G.Adj d.r0 d.b1 → ¬ G.Adj d.r0 d.a2 → ¬ G.Adj d.r0 d.b2 →
-          dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+          dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
         fun d hd1 hdna2 hd01 hd02 hd03 hd12 hd13 hd23 h2na1 h2na2 h2nb2 h0nb1 h0na2 h0nb2 => by
           have hr2b1 : G.Adj d.r2 d.b1 := by rcases d.r_hits_UW 8 (Or.inr (Or.inr (Or.inl rfl))) with h | h | h | h; exacts [(h2na1 h).elim, h, (h2na2 h).elim, (h2nb2 h).elim]
           have hr0a1 : G.Adj d.r0 d.a1 := by rcases d.r_hits_UW 6 (Or.inl rfl) with h | h | h | h; exacts [h, (h0nb1 h).elim, (h0na2 h).elim, (h0nb2 h).elim]
@@ -17786,7 +17786,7 @@ private lemma vizing_tri_only_2K2 {W : Type} [Fintype W] (H : SimpleGraph W) (c 
           ¬ G.Adj d.r1 d.r2 → ¬ G.Adj d.r1 d.r3 →
           ¬ G.Adj d.r0 d.a1 → ¬ G.Adj d.r0 d.a2 → ¬ G.Adj d.r0 d.b2 →
           ¬ G.Adj d.r1 d.b1 → ¬ G.Adj d.r1 d.a2 → ¬ G.Adj d.r1 d.b2 →
-          dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+          dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
         fun d hd01 hd02 hd03 hd12 hd13 h0a1 h0a2 h0b2 h1b1 h1a2 h1b2 =>
           d.vizing_of_star2_r01 H hd01 hd02 hd03 hd12 hd13 fun x hx y hy ⟨h0xy, h1xy⟩ => by
             simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
@@ -17816,7 +17816,7 @@ private lemma vizing_tri_only_2K2 {W : Type} [Fintype W] (H : SimpleGraph W) (c 
 /-- Step 5C.2b: `a1 ~ b1` and `a2 !~ b2` (zero edge-maximality needed!). -/
 private lemma vizing_tri_only {W : Type} [Fintype W] (H : SimpleGraph W) (ctx : DisjDeg2Ctx G)
     (hab1 : G.Adj ctx.a1 ctx.b1) (hnab2 : ¬ G.Adj ctx.a2 ctx.b2) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   rcases ctx.classify_R with
     ⟨c, h01, h02, h03, h12, h13, h23, ha, _⟩ |
     ⟨c, h01, h02, h03, h12, h13, h23, ha, _⟩ |
@@ -17953,7 +17953,7 @@ private lemma vizing_tri_only {W : Type} [Fintype W] (H : SimpleGraph W) (ctx : 
 /-- Step 5C.2: `a1 ~ b1 ∨ a2 ~ b2` implies Vizing (zero edge-maximality needed!). -/
 private lemma vizing_tri_deg_two {W : Type} [Fintype W] (H : SimpleGraph W) (ctx : DisjDeg2Ctx G)
     (htri : G.Adj ctx.a1 ctx.b1 ∨ G.Adj ctx.a2 ctx.b2) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   by_cases h1 : G.Adj ctx.a1 ctx.b1
   · by_cases h2 : G.Adj ctx.a2 ctx.b2
     · exact ctx.vizing_tri_both H h1 h2
@@ -19961,7 +19961,7 @@ private lemma vizing_no_tri_2K2 {W : Type} [Fintype W] (H : SimpleGraph W) (ctx 
     (hna1 : ¬ G.Adj ctx.a1 ctx.b1) (hna2 : ¬ G.Adj ctx.a2 ctx.b2)
     (h01 : G.Adj ctx.r0 ctx.r1) (h02 : ¬ G.Adj ctx.r0 ctx.r2) (h03 : ¬ G.Adj ctx.r0 ctx.r3)
     (h12 : ¬ G.Adj ctx.r1 ctx.r2) (h13 : ¬ G.Adj ctx.r1 ctx.r3) (h23 : G.Adj ctx.r2 ctx.r3) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   -- 1. Check star2 on {r0, r1} and {r2, r3}
   by_cases hstar01 : ∀ x ∈ ({ctx.a1, ctx.b1} : Finset V), ∀ y ∈ ({ctx.a2, ctx.b2} : Finset V),
       ¬ ((G.Adj ctx.r0 x ∨ G.Adj ctx.r0 y) ∧ (G.Adj ctx.r1 x ∨ G.Adj ctx.r1 y))
@@ -19977,7 +19977,7 @@ private lemma vizing_no_tri_2K2 {W : Type} [Fintype W] (H : SimpleGraph W) (ctx 
           G.Adj c.a1 c.r0 → G.Adj c.a1 c.r1 →
           (∃ x ∈ ({c.a1, c.b1} : Finset V), ∃ y ∈ ({c.a2, c.b2} : Finset V),
             (G.Adj c.r2 x ∨ G.Adj c.r2 y) ∧ (G.Adj c.r3 x ∨ G.Adj c.r3 y)) →
-          dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+          dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
         fun c hcna1 hcna2 hc01 hc02 hc03 hc12 hc13 hc23 hca10 hca11 hcov23 => by
           by_cases ha2 : G.Adj c.a2 c.r2 ∧ G.Adj c.a2 c.r3
           · exact c.vizing_of_std4cc H hc01 hc23 hca10 hca11 ha2.1 ha2.2
@@ -20602,7 +20602,7 @@ private lemma vizing_no_tri_C4_1cross {W : Type} [Fintype W] (H : SimpleGraph W)
     (h12 : G.Adj ctx.r1 ctx.r2) (h13 : ¬ G.Adj ctx.r1 ctx.r3) (h23 : G.Adj ctx.r2 ctx.r3)
     (ha1a2 : G.Adj ctx.a1 ctx.a2) (hnb1a2 : ¬ G.Adj ctx.b1 ctx.a2)
     (hnb1b2 : ¬ G.Adj ctx.b1 ctx.b2) (hna1b2 : ¬ G.Adj ctx.a1 ctx.b2) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   -- {a1, b1, b2} misses some r ∈ R (which must hit a2); {b1, a2, b2} misses some r' ∈ R (which must hit a1)!
   have hmiss_a2 : ∃ i : Fin 10, (i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9) ∧
       ¬ G.Adj (ctx.f i) ctx.a1 ∧ ¬ G.Adj (ctx.f i) ctx.b1 ∧ ¬ G.Adj (ctx.f i) ctx.b2 ∧ G.Adj (ctx.f i) ctx.a2 := by
@@ -20632,7 +20632,7 @@ private lemma vizing_no_tri_C4_1cross {W : Type} [Fintype W] (H : SimpleGraph W)
       G.Adj c.a1 c.a2 → ¬ G.Adj c.b1 c.a2 → ¬ G.Adj c.b1 c.b2 → ¬ G.Adj c.a1 c.b2 →
       ¬ G.Adj c.r0 c.a1 → ¬ G.Adj c.r0 c.b1 → ¬ G.Adj c.r0 c.b2 → G.Adj c.r0 c.a2 →
       ¬ G.Adj c.r2 c.a2 → ¬ G.Adj c.r2 c.b1 → ¬ G.Adj c.r2 c.b2 → G.Adj c.r2 c.a1 →
-      dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+      dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
     fun c hcna1 hcna2 hc01 hc02 hc03 hc12 hc13 hc23 ha12' hnb1a2' hnb1b2' hna1b2' _ h0nb1 h0nb2 h0a2 _ h2nb1 h2nb2 h2a1 => by
       -- deg(b1) ≥ 2 forces b1 ~ r1 ∨ b1 ~ r3; deg(b2) ≥ 2 forces b2 ~ r1 ∨ b2 ~ r3!
       have hb1_13 : G.Adj c.b1 c.r1 ∨ G.Adj c.b1 c.r3 := by
@@ -20652,7 +20652,7 @@ private lemma vizing_no_tri_C4_1cross {W : Type} [Fintype W] (H : SimpleGraph W)
           G.Adj d.r0 d.r1 → ¬ G.Adj d.r0 d.r2 → G.Adj d.r0 d.r3 → G.Adj d.r1 d.r2 → ¬ G.Adj d.r1 d.r3 → G.Adj d.r2 d.r3 →
           G.Adj d.a1 d.a2 → ¬ G.Adj d.b1 d.a2 → ¬ G.Adj d.b1 d.b2 → ¬ G.Adj d.a1 d.b2 →
           G.Adj d.r0 d.a2 → G.Adj d.r2 d.a1 → G.Adj d.b1 d.r1 → (G.Adj d.b2 d.r1 ∨ G.Adj d.b2 d.r3) →
-          dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+          dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
         fun d hdna1 hdna2 hd01 hd02 hd03 hd12 hd13 hd23 hda12 hdnb1a2 hdnb1b2 hdna1b2 hd0a2 hd2a1 hdb11 hdb213 => by
           have hc1 : G.Adj d.a1 d.r1 ∨ G.Adj d.b1 d.r3 :=
             (d.permR d.r1 d.r2 d.r3 d.r0 (by ext t; simp only [Finset.mem_insert, Finset.mem_singleton]; constructor <;> rintro (h | h | h | h) <;> simp [h])).c4_cor
@@ -20729,7 +20729,7 @@ private lemma vizing_no_tri_C4_1cross {W : Type} [Fintype W] (H : SimpleGraph W)
       G.Adj c.a1 c.a2 → ¬ G.Adj c.b1 c.a2 → ¬ G.Adj c.b1 c.b2 → ¬ G.Adj c.a1 c.b2 →
       ¬ G.Adj c.r0 c.a1 → ¬ G.Adj c.r0 c.b1 → ¬ G.Adj c.r0 c.b2 → G.Adj c.r0 c.a2 →
       ¬ G.Adj c.r1 c.a2 → ¬ G.Adj c.r1 c.b1 → ¬ G.Adj c.r1 c.b2 → G.Adj c.r1 c.a1 →
-      dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+      dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
     fun c hcna1 hcna2 hc01 hc02 hc03 hc12 hc13 hc23 ha12' hnb1a2' hnb1b2' hna1b2' _ h0nb1 h0nb2 h0a2 _ h1nb1 h1nb2 h1a1 => by
       have hb1_23 : G.Adj c.b1 c.r2 ∨ G.Adj c.b1 c.r3 := by
         have hpos : 0 < ((openNbhd G c.b1).erase c.u).card := by rw [Finset.card_erase_of_mem ((mem_openNbhd G).mpr c.hu_b1)]; have := c.hmin2 c.b1; omega
@@ -20813,13 +20813,13 @@ private lemma vizing_no_tri_C4_0cross {W : Type} [Fintype W] (H : SimpleGraph W)
     (h12 : G.Adj ctx.r1 ctx.r2) (h13 : ¬ G.Adj ctx.r1 ctx.r3) (h23 : G.Adj ctx.r2 ctx.r3)
     (hna1a2 : ¬ G.Adj ctx.a1 ctx.a2) (hnb1a2 : ¬ G.Adj ctx.b1 ctx.a2)
     (hnb1b2 : ¬ G.Adj ctx.b1 ctx.b2) (hna1b2 : ¬ G.Adj ctx.a1 ctx.b2) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   -- Helper: given normalized c with a1 ~ r1, r2 and a1, b1 !~ r0, kill via (a2, r1) or std4cc!
   have hsolve_edge : ∀ c : DisjDeg2Ctx G, ¬ G.Adj c.a1 c.b1 → ¬ G.Adj c.a2 c.b2 →
       G.Adj c.r0 c.r1 → ¬ G.Adj c.r0 c.r2 → G.Adj c.r0 c.r3 → G.Adj c.r1 c.r2 → ¬ G.Adj c.r1 c.r3 → G.Adj c.r2 c.r3 →
       ¬ G.Adj c.a1 c.a2 → ¬ G.Adj c.b1 c.a2 → ¬ G.Adj c.b1 c.b2 → ¬ G.Adj c.a1 c.b2 →
       G.Adj c.a1 c.r1 → G.Adj c.a1 c.r2 → ¬ G.Adj c.a1 c.r0 → ¬ G.Adj c.b1 c.r0 →
-      dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+      dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
     fun c hcna1 hcna2 hc01 hc02 hc03 hc12 hc13 hc23 ha1a2' hb1a2' hb1b2' ha1b2' ha11 ha12 hna10 hnb10 => by
       -- r0 hits a2 or b2 (WLOG a2 ~ r0)!
       have hr0w : G.Adj c.a2 c.r0 ∨ G.Adj c.b2 c.r0 := by
@@ -20829,7 +20829,7 @@ private lemma vizing_no_tri_C4_0cross {W : Type} [Fintype W] (H : SimpleGraph W)
           G.Adj d.r0 d.r1 → ¬ G.Adj d.r0 d.r2 → G.Adj d.r0 d.r3 → G.Adj d.r1 d.r2 → ¬ G.Adj d.r1 d.r3 → G.Adj d.r2 d.r3 →
           ¬ G.Adj d.a1 d.a2 → ¬ G.Adj d.b1 d.a2 → ¬ G.Adj d.b1 d.b2 → ¬ G.Adj d.a1 d.b2 →
           G.Adj d.a1 d.r1 → G.Adj d.a1 d.r2 → ¬ G.Adj d.a1 d.r0 → ¬ G.Adj d.b1 d.r0 → G.Adj d.a2 d.r0 →
-          dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+          dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
         fun d hdna1 hdna2 hd01 hd02 hd03 hd12 hd13 hd23 hda1a2 hdb1a2 hdb1b2 hda1b2 hda11 hda12 hdna10 hdnb10 hda20 => by
           by_cases ha23 : G.Adj d.a2 d.r3
           · let d' := d.permR d.r1 d.r2 d.r0 d.r3 (by ext t; simp only [Finset.mem_insert, Finset.mem_singleton]; constructor <;> rintro (h | h | h | h) <;> simp [h])
@@ -20846,7 +20846,7 @@ private lemma vizing_no_tri_C4_0cross {W : Type} [Fintype W] (H : SimpleGraph W)
             · let d' := (d.permR d.r1 d.r2 d.r0 d.r3 (by ext t; simp only [Finset.mem_insert, Finset.mem_singleton]; constructor <;> rintro (h | h | h | h) <;> simp [h])).swapW
               exact d'.vizing_of_std4cc H hd12 hd03 hda11 hda12 hb203.1 hb203.2
             · -- Check a1 ~ r3: if a1 !~ r3, then r3 hits b2 (since a2, b1 !~ r3)!
-              have hb23_kill : G.Adj d.b2 d.r3 → dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := fun hb23 => by
+              have hb23_kill : G.Adj d.b2 d.r3 → dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := fun hb23 => by
                 have hnb20 : ¬ G.Adj d.b2 d.r0 := fun h => hb203 ⟨h, hb23⟩
                 -- c4_cor(a2, b2, r0) => a2 ~ r2! c4_cor(b2, a2, r3) => b2 ~ r1!
                 have ha22 : G.Adj d.a2 d.r2 := (d.swapUW.swapU.c4_cor (fun h => hdna2 h.symm) hdna1 hd01 hd02 hd03 hd12 hd13 hd23 (fun h => hda1a2 h.symm) (fun h => hdb1a2 h.symm) (fun h => hdb1b2 h.symm) hda20).resolve_left hnb20
@@ -21028,7 +21028,7 @@ private lemma vizing_no_tri_C4_0cross {W : Type} [Fintype W] (H : SimpleGraph W)
       ¬ G.Adj c.a1 c.r0 → ¬ G.Adj c.b1 c.r0 →
       (G.Adj c.a1 c.r1 ∧ G.Adj c.a1 c.r2) ∨ (G.Adj c.a1 c.r2 ∧ G.Adj c.a1 c.r3) ∨
       (G.Adj c.b1 c.r1 ∧ G.Adj c.b1 c.r2) ∨ (G.Adj c.b1 c.r2 ∧ G.Adj c.b1 c.r3) →
-      dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+      dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
     fun c hcna1 hcna2 hc01 hc02 hc03 hc12 hc13 hc23 ha1a2' hb1a2' hb1b2' ha1b2' hna10 hnb10 hedge => by
       rcases hedge with ⟨h1, h2⟩ | ⟨h2, h3⟩ | ⟨h1, h2⟩ | ⟨h2, h3⟩
       · exact hsolve_edge c hcna1 hcna2 hc01 hc02 hc03 hc12 hc13 hc23 ha1a2' hb1a2' hb1b2' ha1b2' h1 h2 hna10 hnb10
@@ -21042,7 +21042,7 @@ private lemma vizing_no_tri_C4_0cross {W : Type} [Fintype W] (H : SimpleGraph W)
       G.Adj c.r0 c.r1 → ¬ G.Adj c.r0 c.r2 → G.Adj c.r0 c.r3 → G.Adj c.r1 c.r2 → ¬ G.Adj c.r1 c.r3 → G.Adj c.r2 c.r3 →
       ¬ G.Adj c.a1 c.a2 → ¬ G.Adj c.b1 c.a2 → ¬ G.Adj c.b1 c.b2 → ¬ G.Adj c.a1 c.b2 →
       ¬ G.Adj c.a1 c.r0 → ¬ G.Adj c.b1 c.r0 →
-      dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+      dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
     fun c hcna1 hcna2 hc01 hc02 hc03 hc12 hc13 hc23 ha1a2' hb1a2' hb1b2' ha1b2' hna10 hnb10 => by
       by_cases hedge : (G.Adj c.a1 c.r1 ∧ G.Adj c.a1 c.r2) ∨ (G.Adj c.a1 c.r2 ∧ G.Adj c.a1 c.r3) ∨
           (G.Adj c.b1 c.r1 ∧ G.Adj c.b1 c.r2) ∨ (G.Adj c.b1 c.r2 ∧ G.Adj c.b1 c.r3)
@@ -21093,7 +21093,7 @@ private lemma vizing_no_tri_C4_0cross {W : Type} [Fintype W] (H : SimpleGraph W)
             ¬ G.Adj d.a1 d.a2 → ¬ G.Adj d.b1 d.a2 → ¬ G.Adj d.b1 d.b2 → ¬ G.Adj d.a1 d.b2 →
             ¬ G.Adj d.a2 d.r0 → ¬ G.Adj d.b2 d.r0 →
             (G.Adj d.a2 d.r1 ∨ G.Adj d.b2 d.r1) → (G.Adj d.a2 d.r3 ∨ G.Adj d.b2 d.r3) →
-            dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) :=
+            dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) :=
           fun d hdna1 hdna2 hd01 hd02 hd03 hd12 hd13 hd23 hda1a2 hdb1a2 hdb1b2 hda1b2 hdna20 hdnb20 hdr1w hdr3w => by
             by_cases hw_e : (G.Adj d.a2 d.r1 ∧ G.Adj d.a2 d.r2) ∨ (G.Adj d.a2 d.r2 ∧ G.Adj d.a2 d.r3) ∨
                 (G.Adj d.b2 d.r1 ∧ G.Adj d.b2 d.r2) ∨ (G.Adj d.b2 d.r2 ∧ G.Adj d.b2 d.r3)
@@ -21202,7 +21202,7 @@ private lemma vizing_no_tri_C4 {W : Type} [Fintype W] (H : SimpleGraph W) (ctx :
     (hna1 : ¬ G.Adj ctx.a1 ctx.b1) (hna2 : ¬ G.Adj ctx.a2 ctx.b2)
     (h01 : G.Adj ctx.r0 ctx.r1) (h02 : ¬ G.Adj ctx.r0 ctx.r2) (h03 : G.Adj ctx.r0 ctx.r3)
     (h12 : G.Adj ctx.r1 ctx.r2) (h13 : ¬ G.Adj ctx.r1 ctx.r3) (h23 : G.Adj ctx.r2 ctx.r3) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   by_cases h14 : G.Adj ctx.a1 ctx.a2
   · by_cases h25 : G.Adj ctx.b1 ctx.b2
     · exact (ctx.kill_no_tri_C4_ge2cross hna1 h01 h02 h03 h12 h13 h23 (Or.inl ⟨h14, h25⟩)).elim
@@ -21228,7 +21228,7 @@ private lemma vizing_no_tri_C4 {W : Type} [Fintype W] (H : SimpleGraph W) (ctx :
 /-- Step 5C.3: `a1 !~ b1 ∧ a2 !~ b2` implies Vizing (via `classify_R` into 7 shapes)! -/
 private lemma vizing_no_tri_deg_two {W : Type} [Fintype W] (H : SimpleGraph W) (ctx : DisjDeg2Ctx G)
     (hna1 : ¬ G.Adj ctx.a1 ctx.b1) (hna2 : ¬ G.Adj ctx.a2 ctx.b2) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   rcases ctx.classify_R with
     ⟨c, h01, h02, h03, h12, h13, h23, ha, hb⟩ |
     ⟨c, h01, h02, h03, h12, h13, h23, ha, hb⟩ |
@@ -21258,7 +21258,7 @@ private lemma vizing_card_ten_dom_four_min_deg_two {V W : Type} [Fintype V] [Fin
     (hmin2 : ∀ v : V, 2 ≤ (openNbhd G v).card)
     (hmax : ∀ G' : SimpleGraph V, G < G' → dominationNumber G' < dominationNumber G)
     (u : V) (hu2 : (openNbhd G u).card = 2) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   by_cases hrho3 : ∃ x y z : V, Disjoint (closedNbhd G x) (closedNbhd G y) ∧
       Disjoint (closedNbhd G x) (closedNbhd G z) ∧ Disjoint (closedNbhd G y) (closedNbhd G z)
   · obtain ⟨x, y, z, hxy, hxz, hyz⟩ := hrho3
@@ -21330,7 +21330,7 @@ private lemma vizing_card_ten_dom_four_min_deg_two {V W : Type} [Fintype V] [Fin
 private lemma vizing_card_le_nine {W : Type} [Fintype W] (H : SimpleGraph W) :
     ∀ n : ℕ, n ≤ 9 → ∀ {V : Type} [Fintype V] (G : SimpleGraph V),
       Fintype.card V = n →
-      dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+      dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
@@ -21403,7 +21403,7 @@ private lemma vizing_card_le_nine {W : Type} [Fintype W] (H : SimpleGraph W) :
 private lemma vizing_card_le_ten_dom_ge_four {V W : Type} [Fintype V] [Fintype W]
     (G : SimpleGraph V) (H : SimpleGraph W)
     (hcard : Fintype.card V ≤ 10) (hdom4 : 4 ≤ dominationNumber G) :
-    dominationNumber G * dominationNumber H ≤ dominationNumber (G □ H) := by
+    dominationNumber G * dominationNumber H ≤ dominationNumber (G.boxProd H) := by
   by_cases h9 : Fintype.card V ≤ 9
   · exact vizing_card_le_nine H (Fintype.card V) h9 G rfl
   · have h10 : Fintype.card V = 10 := by omega
