@@ -377,9 +377,10 @@ rest_ahead() {
 
 # 29 Dec 01:09-01:49Z: 11 groups held the main lock 22 s on average before they built, 15 of them to read main again (it had
 # moved since the read before the turn) and the few heads that came after that read: up to 28 s for one head. While on, and
-# while Git answers (after a refusal it is rest_ahead's), the leader that waits for its turn reads main and the heads that
+# while Git answers (after a noted refusal it is rest_ahead's), the leader that waits for its turn reads main and the heads that
 # are not here once more, 40 s and 14 s before the early turn, and 14 s before the plain turn when its group was too small
-# for the early one. The read ends 3 s before the turn it is for.
+# for the early one. The read ends 3 s before the turn it is for. Git is asked once each time; a refusal is noted only while
+# .github/merger-rest-ahead is on. Without it nothing else would read before the turn, and the next read asks Git again.
 # Only objects are read ahead, into private refs that nothing reads. The turn confirms every head and main live, as before
 # (git_merge.sh confirm_paced_refs): a head that was replaced since its read is sent back, and what is missing is read then.
 # Switch: .github/merger-git-ahead, one line "use <expiry>" (a 10-digit Unix time). Absent, past or anything else: off.
@@ -418,9 +419,9 @@ git_ahead() {
   gm_tick gmgitahead; gm_count gmgitaheadh "${#late[@]}"
   if thin_paced_refs "$(( due - SECONDS - 3 ))" git-ahead 2>/dev/null; then gm_tick gmgitaheadgot
   else
-    # (a refusal is noted, as at the turn; a read stopped by this time limit is none)
+    # (a refusal is noted for rest_ahead, as in prefetch_paced_batch; a read stopped by this time limit is none)
     gm_tick gmgitaheadfail
-    [[ $thin_rc == 124 || $thin_rc == 137 || $(( due - SECONDS )) -le 4 ]] || rest_ahead_refused
+    [[ $thin_rc == 124 || $thin_rc == 137 || $(( due - SECONDS )) -le 4 ]] || ! rest_ahead_on || rest_ahead_refused
   fi
   return 0
 }

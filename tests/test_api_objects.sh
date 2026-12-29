@@ -427,13 +427,14 @@ early=16 MERGER_EARLY_MIN_GROUP=3 lead 1 "2 3" || die "early: the group did not 
 landed "$three" 1 2 3; clean; read -r _ opened < <(grep '^gmlead ' "$fixture/ticks")
 [[ $(at gmrestheads) == "1 1" ]] && (( opened - began >= 15 && opened - began <= 21 )) || die "early: the turn began after $(( opened - began )) s: $(tr '\n' ' ' < "$fixture/ticks")"
 # When the leader reads: before the early turn, and once more before the plain one when its group was too small. Never
-# past the turn it reads for, and main through REST only with the time for it.
+# past the turn it reads for, and main through REST only with the time for it. (unset: SECONDS stands still, a slow
+# machine changes no number.)
 ( cd "$ws/work_2"; export GITHUB_WORKSPACE="$ws" OMA_WRITER_CLOCK="$fixture/clock"; G=git; source "$here/tools/thin_heads.sh"
   rest_ahead_on() { :; }; rest_first() { :; }; gm_tick() { :; }; api_refs_on() { :; }; thin_link() { return 1; }; git() { return 1; }
   timeout() { echo "$three"$'\trefs/heads/main'; }; copy_local_main() { said+=" local:${OMA_LOCAL_MAIN_TIMEOUT:-any}"; return 1; }
   read_group() { REQS=(r); }; mkdir -p "$fixture/q/req"; Q=$fixture/q; printf '7\t%s\n' "$three" > "$Q/req/r"
   date() { echo "$moment"; }; rest_heads() { said+=" $moment:heads:$1"; rest_unread=0; return "${none:-0}"; }; rest_main() { said+=" main:$1"; }
-  tries() { said=""; for moment in $(seq -60 2 24); do SECONDS=0; rest_ahead; done; echo "$said"; }
+  unset SECONDS; tries() { said=""; for moment in $(seq -60 2 24); do SECONDS=0; rest_ahead; done; echo "$said"; }
   writer_gap_remaining() { if [[ ${OMA_ORDINARY_GROUP_TURN:-} == 0 ]]; then echo $(( 26 - $1 )); else echo $(( -$1 )); fi; }
   echo 1 > "$fixture/clock"; got=$(tries)
   want=" -44:heads:41 local:41 main:41 -24:heads:21 local:21 main:21 -12:heads:9 local:9 12:heads:11 local:11"
@@ -484,11 +485,20 @@ for old in 2 7; do
   [[ $(cat "$Q"/res/*."$old.$waiter") == DEFER* ]] || die "git-ahead, replaced: #$old was not sent back"
   ! origin merge-base --is-ancestor "$(seed rev-parse "pr$old")" main || die "git-ahead: the old head of #$old landed"
 done
-# Git refuses it: noted once, not asked again before the turn, and the turn asks REST first. (Off by itself after that.)
-restart; rm -f "$fixture/ticks"; git_ahead_file; ( passes gmrefsgot 1; refuse ) & mover=$!
+# Git refuses it, with .github/merger-rest-ahead on: noted once, Git is not asked again before the turn, REST is.
+restart; rm -f "$fixture/ticks"; git_ahead_file; ahead; ( passes gmrefsgot 1; refuse ) & mover=$!
 due=44 lead 1 "2 3" 6 || die "git-ahead, refused: the group did not land"; wait "$mover"
 landed "$three" 1 2 3 6; clean; rm -f "$fixture"/refuse.*
 [[ $(at gmgitaheadfail) == "1 0" && $(at gmgitahead) == "1 0" && -e $ws/git-refused-at ]] || die "git-ahead, refused: $(tr '\n' ' ' < "$fixture/ticks")"
+# The same without that file, one refusal: nothing is noted, the next read before the turn asks Git again and gets main and
+# the late head, and REST is not asked.
+restart; rm -f "$fixture/ticks"; git_ahead_file
+( passes gmrefsgot 1; echo 1 > "$fixture/refuse.whole"; origin update-ref refs/heads/main "$moved"; request 7 - ) & mover=$!
+due=44 lead 1 "2 3" || die "git-ahead, refused once: the group did not land"; wait "$mover" || die "git-ahead, refused once: main did not move"
+landed "$moved" 1 2 3 7; clean; rm -f "$fixture"/refuse.*
+[[ "$(at gmgitaheadfail)|$(at gmgitaheadgot)|$(at gmghgot)|$(at gmthingot)" == "1 0|1 0|0 0|0 0" && $(count '^refused-whole' server.log) == 1 ]] ||
+  die "git-ahead, refused once: $(tr '\n' ' ' < "$fixture/ticks")"
+[[ ! -e $ws/git-refused-at && ! -s $fixture/rest.log ]] || die "git-ahead, refused once: noted, or REST was asked"
 git_ahead_is() { ( cd "$ws/work_2"; export GITHUB_WORKSPACE="$ws" OMA_WRITER_SPACING="${2:-1}"; source "$here/tools/thin_heads.sh"; THIN=${1:-1}; git_ahead_on && echo on || echo off ); }
 for what in "use $soon=on" "use $(( soon - 7200 ))=off" "use $soon x=off" "on=off" "use=off" "=off" "Use $soon=off" "off=off"; do
   printf '%s\n' "${what%=*}" > "$ws/base/.github/merger-git-ahead"
@@ -502,7 +512,7 @@ rm "$ws/base/.github/merger-git-ahead"; [[ $(git_ahead_is) == off ]] || die "git
   mkdir -p "$fixture/q/req"; Q=$fixture/q; a=$(printf 'a%.0s' {1..40}); b=${a//a/b}
   printf '7\t%s\n' "$a" > "$Q/req/here"; printf '8\t%s\n' "$b" > "$Q/req/late"; read_group() { REQS=(here late); }
   date() { echo "$moment"; }; thin_paced_refs() { said+=" $moment:$1:$2:${group_refs[*]}:${REQS[*]}"; }
-  tries() { said=""; for moment in $(seq -60 2 24); do SECONDS=0; git_ahead; done; echo "$said"; }
+  unset SECONDS; tries() { said=""; for moment in $(seq -60 2 24); do SECONDS=0; git_ahead; done; echo "$said"; }
   writer_gap_remaining() { if [[ ${OMA_ORDINARY_GROUP_TURN:-} == 0 ]]; then echo $(( 26 - $1 )); else echo $(( -$1 )); fi; }
   what=":git-ahead:refs/heads/main refs/pull/8/head:late"
   echo 1 > "$fixture/clock"; got=$(tries); [[ $got == " -40:37$what -14:11$what 12:11$what" ]] || { echo "reads: $got" >&2; exit 1; }
