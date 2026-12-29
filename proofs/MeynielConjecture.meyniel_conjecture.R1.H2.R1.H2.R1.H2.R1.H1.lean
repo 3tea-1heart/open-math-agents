@@ -1,480 +1,393 @@
 import OMAReductions.R_MeynielConjecture_meyniel_conjecture_R1_H2_R1_H2_R1_H2_R1
-import Mathlib
 
 open MeynielConjecture
 
-namespace MeynielH1Proof
+private lemma step_refl {V : Type*} (G : SimpleGraph V) (x : V) : Step G x x := by
+  unfold Step; tauto
 
-private def combine {V : Type} {d m : ℕ} (x : Fin d → V) (u : Fin m → V) : Fin (d + m) → V :=
-  fun k => if h : k.val < d then x ⟨k.val, h⟩ else u ⟨k.val - d, by omega⟩
-
-private lemma combine_left {V : Type} {d m : ℕ} (x : Fin d → V) (u : Fin m → V) (i : Fin d) :
-    combine x u ⟨i.val, Nat.lt_add_right m i.isLt⟩ = x i := by
-  simp [combine, i.isLt]
-
-private lemma combine_right {V : Type} {d m : ℕ} (x : Fin d → V) (u : Fin m → V) (j : Fin m) :
-    combine x u ⟨d + j.val, Nat.add_lt_add_left j.isLt d⟩ = u j := by
-  have h : ¬ d + j.val < d := by omega
-  simp [combine, h]
-
-private lemma step_refl {V : Type} (G : SimpleGraph V) (x : V) : Step G x x :=
-  Or.inl rfl
-
-private lemma step_symm {V : Type} (G : SimpleGraph V) {x y : V} (h : Step G x y) : Step G y x := by
+private lemma step_symm {V : Type*} {G : SimpleGraph V} {x y : V} (h : Step G x y) :
+    Step G y x := by
+  unfold Step at h ⊢
   rcases h with rfl | hadj
   · exact Or.inl rfl
   · exact Or.inr hadj.symm
 
-private lemma combine_step {V : Type} (G : SimpleGraph V) {d m : ℕ}
-    {x x' : Fin d → V} {u u' : Fin m → V}
-    (hx : ∀ i, Step G (x i) (x' i)) (hu : ∀ j, Step G (u j) (u' j)) :
-    ∀ k : Fin (d + m), Step G (combine x u k) (combine x' u' k) := by
-  intro k
-  unfold combine
-  split_ifs with h
-  · exact hx ⟨k.val, h⟩
-  · exact hu ⟨k.val - d, by omega⟩
-
-private lemma copsCatchWithin_mono {V : Type} (G : SimpleGraph V) {k : ℕ} :
-    ∀ {t₁ t₂ : ℕ}, t₁ ≤ t₂ → ∀ (c : Fin k → V) (r : V),
-      CopsCatchWithin G k t₁ c r → CopsCatchWithin G k t₂ c r := by
-  intro t₁
-  induction t₁ with
+private lemma copsCatchWithin_mono {V : Type*} {G : SimpleGraph V} {k m m' : ℕ}
+    {c : Fin k → V} {r : V} (hm : m ≤ m') (h : CopsCatchWithin G k m c r) :
+    CopsCatchWithin G k m' c r := by
+  induction m generalizing m' c r with
   | zero =>
-    intro t₂ _ c r h
-    cases t₂ with
+    cases m' with
     | zero => exact h
-    | succ t₂ => exact Or.inl h
-  | succ t₁ ih =>
-    intro t₂ hle c r h
-    cases t₂ with
+    | succ m' => exact Or.inl h
+  | succ m ih =>
+    cases m' with
     | zero => omega
-    | succ t₂ =>
-      rcases h with h0 | ⟨c', hstep, h0 | hall⟩
-      · exact Or.inl h0
-      · exact Or.inr ⟨c', hstep, Or.inl h0⟩
-      · exact Or.inr ⟨c', hstep, Or.inr fun r' hr' => ih (Nat.le_of_succ_le_succ hle) c' r' (hall r' hr')⟩
+    | succ m' =>
+      rcases h with hcap | ⟨c', hstep, hcap' | hnext⟩
+      · exact Or.inl hcap
+      · exact Or.inr ⟨c', hstep, Or.inl hcap'⟩
+      · exact Or.inr ⟨c', hstep, Or.inr fun r' hr' => ih (by omega) (hnext r' hr')⟩
 
-private def Caught {V : Type} (G : SimpleGraph V) (k : ℕ) (c : Fin k → V) (r : V) : Prop :=
-  ∃ t : ℕ, CopsCatchWithin G k t c r
-
-private lemma caught_of_here {V : Type} (G : SimpleGraph V) {k : ℕ} {c : Fin k → V} {r : V}
-    (h : ∃ i, c i = r) : Caught G k c r :=
-  ⟨0, h⟩
-
-private lemma caught_of_step {V : Type} [Fintype V] (G : SimpleGraph V) {k : ℕ}
-    {c c' : Fin k → V} {r : V}
-    (hstep : ∀ i, Step G (c i) (c' i))
-    (hnext : (∃ i, c' i = r) ∨ ∀ r', Step G r r' → Caught G k c' r') :
-    Caught G k c r := by
+private lemma copsCatchWithin_uniform {V : Type*} [Fintype V] {G : SimpleGraph V} {k : ℕ}
+    {c : Fin k → V} {r : V}
+    (h : ∀ r' : V, Step G r r' → ∃ m, CopsCatchWithin G k m c r') :
+    ∃ M, ∀ r' : V, Step G r r' → CopsCatchWithin G k M c r' := by
   classical
-  rcases hnext with h0 | hall
-  · exact ⟨1, Or.inr ⟨c', hstep, Or.inl h0⟩⟩
-  · let tOf : V → ℕ := fun r' => if h : Step G r r' then Classical.choose (hall r' h) else 0
-    let T : ℕ := Finset.univ.sup tOf
-    refine ⟨T + 1, Or.inr ⟨c', hstep, Or.inr fun r' hr' => ?_⟩⟩
-    have hle : tOf r' ≤ T := Finset.le_sup (f := tOf) (Finset.mem_univ r')
-    have hspec : CopsCatchWithin G k (tOf r') c' r' := by
-      simp only [tOf, dif_pos hr']
-      exact Classical.choose_spec (hall r' hr')
-    exact copsCatchWithin_mono G hle c' r' hspec
+  let f : V → ℕ := fun r' => if hr' : Step G r r' then Classical.choose (h r' hr') else 0
+  refine ⟨Finset.univ.sup f, fun r' hr' => ?_⟩
+  have hle : f r' ≤ Finset.univ.sup f := Finset.le_sup (f := f) (Finset.mem_univ r')
+  have hspec : CopsCatchWithin G k (f r') c r' := by
+    have hf : f r' = Classical.choose (h r' hr') := by simp [f, hr']
+    rw [hf]
+    exact Classical.choose_spec (h r' hr')
+  exact copsCatchWithin_mono hle hspec
 
-private lemma not_step_of_not_caught {V : Type} [Fintype V] (G : SimpleGraph V) {k : ℕ}
-    {c : Fin k → V} {r : V} (hsafe : ¬ Caught G k c r) (i : Fin k) :
-    ¬ Step G (c i) r := by
-  classical
-  intro hst
-  apply hsafe
-  let c' : Fin k → V := Function.update c i r
-  refine caught_of_step G (c' := c') ?_ (Or.inl ⟨i, by simp [c']⟩)
-  intro j
-  by_cases hj : j = i
-  · subst hj; simpa [c'] using hst
-  · simp [c', hj, step_refl]
+private lemma walk_eq_of_length_le_zero {V : Type*} {G : SimpleGraph V} {a b : V}
+    (w : G.Walk a b) (h : w.length ≤ 0) : a = b := by
+  cases w with
+  | nil => rfl
+  | cons _ _ => simp at h
 
-private lemma evade_of_not_caught {V : Type} [Fintype V] (G : SimpleGraph V) {k : ℕ}
-    {c c' : Fin k → V} {r : V} (hsafe : ¬ Caught G k c r)
-    (hstep : ∀ i, Step G (c i) (c' i)) :
-    ∃ z, Step G r z ∧ ¬ Caught G k c' z := by
-  by_contra h
-  push Not at h
-  exact hsafe (caught_of_step G hstep (Or.inr h))
+private lemma walk_step_of_length_le_succ {V : Type*} {G : SimpleGraph V} {a b : V} {N : ℕ}
+    (w : G.Walk a b) (h : w.length ≤ N + 1) :
+    ∃ a', Step G a a' ∧ ∃ w' : G.Walk a' b, w'.length ≤ N := by
+  cases w with
+  | nil => exact ⟨a, step_refl G a, .nil, Nat.zero_le N⟩
+  | @cons _ c _ hac w' =>
+    simp only [SimpleGraph.Walk.length_cons] at h
+    exact ⟨c, Or.inr hac, w', by omega⟩
 
-private lemma walk_step_of_adj_index {V : Type} (G : SimpleGraph V) {p : ℕ → V}
+private lemma walk_lift_comp {V : Type*} {G : SimpleGraph V} {U : Set V} {r0 : V} (hr0 : r0 ∈ U) :
+    ∀ {a b : U} (q : (G.induce U).Walk a b) (ha : (G.induce U).Reachable ⟨r0, hr0⟩ a),
+      (G.induce {w | ∃ hw : w ∈ U, (G.induce U).Reachable ⟨r0, hr0⟩ ⟨w, hw⟩}).Reachable
+        ⟨a.1, a.2, ha⟩ ⟨b.1, b.2, ha.trans ⟨q⟩⟩ := by
+  intro a b q ha
+  induction q with
+  | nil => exact SimpleGraph.Reachable.refl _
+  | @cons x y z hxy q' ih =>
+    have hy : (G.induce U).Reachable ⟨r0, hr0⟩ y :=
+      ha.trans (SimpleGraph.Adj.reachable hxy)
+    have hadj : (G.induce {w | ∃ hw : w ∈ U, (G.induce U).Reachable ⟨r0, hr0⟩ ⟨w, hw⟩}).Adj
+        ⟨x.1, x.2, ha⟩ ⟨y.1, y.2, hy⟩ := hxy
+    exact (SimpleGraph.Adj.reachable hadj).trans (ih hy)
+
+private lemma step_path_close {V : Type*} {G : SimpleGraph V} {p : ℕ → V}
     (hp : ∀ j, Step G (p j) (p (j + 1))) {a b : ℕ} (h1 : a ≤ b + 1) (h2 : b ≤ a + 1) :
     Step G (p a) (p b) := by
-  rcases Nat.lt_trichotomy a b with hlt | rfl | hgt
-  · have heq : b = a + 1 := by omega
-    subst heq; exact hp a
+  have hcases : a = b ∨ b = a + 1 ∨ a = b + 1 := by omega
+  rcases hcases with rfl | rfl | rfl
   · exact step_refl G _
-  · have heq : a = b + 1 := by omega
-    subst heq; exact step_symm G (hp b)
+  · exact hp a
+  · exact step_symm (hp b)
 
-private lemma test_step {V : Type} (G : SimpleGraph V) {f : V → V}
-    (hf : ∃ (p : ℕ → V) (h : V → ℕ),
-      (∀ j, Step G (p j) (p (j + 1))) ∧ (∀ x y, Step G x y → h x ≤ h y + 1) ∧
-      ∀ x, f x = p (h x))
-    {x y : V} (hxy : Step G x y) : Step G (f x) (f y) := by
-  obtain ⟨p, h, hp, hh, hfeq⟩ := hf
-  rw [hfeq x, hfeq y]
-  exact walk_step_of_adj_index G hp (hh x y hxy) (hh y x (step_symm G hxy))
-
-private lemma component_connected {V : Type} (G : SimpleGraph V) (A : Set V)
-    {r₀ : V} (hr₀ : r₀ ∈ A) :
-    let s : Set V := {w | ∃ hw : w ∈ A, (G.induce A).Reachable ⟨r₀, hr₀⟩ ⟨w, hw⟩}
-    (G.induce s).Connected := by
-  intro s
-  have hr₀s : r₀ ∈ s := ⟨hr₀, SimpleGraph.Reachable.refl _⟩
-  have : Nonempty s := ⟨⟨r₀, hr₀s⟩⟩
-  refine ⟨fun a b => ?_⟩
-  have lift : ∀ {x y : A}, (G.induce A).Walk x y →
-      (hx : (G.induce A).Reachable ⟨r₀, hr₀⟩ x) →
-      (hy : (G.induce A).Reachable ⟨r₀, hr₀⟩ y) →
-      (G.induce s).Reachable ⟨x.val, x.property, hx⟩ ⟨y.val, y.property, hy⟩ := by
-    intro x y w
-    induction w with
-    | nil => intro hx hy; exact SimpleGraph.Reachable.refl _
-    | @cons u v z huv w ih =>
-      intro hu hz
-      have hv : (G.induce A).Reachable ⟨r₀, hr₀⟩ v := hu.trans huv.reachable
-      have hadj : (G.induce s).Adj ⟨u.val, u.property, hu⟩ ⟨v.val, v.property, hv⟩ := huv
-      exact hadj.reachable.trans (ih hv hz)
-  have hreach : (G.induce A).Reachable ⟨a.val, a.property.1⟩ ⟨b.val, b.property.1⟩ :=
-    a.property.2.symm.trans b.property.2
-  obtain ⟨w⟩ := hreach
-  exact lift w a.property.2 b.property.2
-
-private lemma component_closed {V : Type} (G : SimpleGraph V) (A : Set V)
-    {r₀ : V} (hr₀ : r₀ ∈ A) :
-    let s : Set V := {w | ∃ hw : w ∈ A, (G.induce A).Reachable ⟨r₀, hr₀⟩ ⟨w, hw⟩}
-    ∀ {a b : V}, a ∈ s → b ∈ A → Step G a b → b ∈ s := by
-  intro s a b ha hb hstep
-  rcases hstep with rfl | hadj
-  · exact ha
-  · refine ⟨hb, ha.2.trans ?_⟩
-    exact (show (G.induce A).Adj ⟨a, ha.1⟩ ⟨b, hb⟩ from hadj).reachable
-
-private lemma exists_closer_step {V : Type} (G : SimpleGraph V) (hG : G.Connected)
-    {a b : V} (hne : a ≠ b) :
-    ∃ a', Step G a a' ∧ G.dist a' b < G.dist a b := by
-  obtain ⟨w, hw⟩ := (hG a b).exists_walk_length_eq_dist
-  cases w with
-  | nil => exact absurd rfl hne
-  | @cons _ c _ hac w' =>
-    refine ⟨c, Or.inr hac, ?_⟩
-    have hle : G.dist c b ≤ w'.length := SimpleGraph.dist_le w'
-    simp only [SimpleGraph.Walk.length_cons] at hw
-    omega
-
-private lemma catch_in_component {V : Type} [Fintype V] (G : SimpleGraph V) {d m : ℕ}
-    {R : (Fin d → V) → Set V}
-    (hR_def : ∀ x r, r ∉ R x → ∀ u : Fin m → V, Caught G (d + m) (combine x u) r)
-    {f : Fin d → V → V}
-    (hf : ∀ i, ∃ (p : ℕ → V) (h : V → ℕ),
-      (∀ j, Step G (p j) (p (j + 1))) ∧ (∀ x y, Step G x y → h x ≤ h y + 1) ∧
-      ∀ x, f i x = p (h x))
-    (A : Set V)
-    (hA_def : ∀ z r, Step G z r → r ∈ R (fun i => f i z) → r ∈ A)
-    {s : Set V}
-    (hs_closed : ∀ {a b : V}, a ∈ s → b ∈ A → Step G a b → b ∈ s) :
-    ∀ (t : ℕ) (u : Fin m → s) (z : V) (r : s),
-      Step G z r.val →
-      CopsCatchWithin (G.induce s) m t u r →
-      Caught G (d + m) (combine (fun i => f i z) (fun j => (u j).val)) r.val := by
-  intro t
-  induction t with
-  | zero =>
-    rintro u z r _ ⟨j, hj⟩
-    refine caught_of_here G ⟨⟨d + j.val, Nat.add_lt_add_left j.isLt d⟩, ?_⟩
-    rw [combine_right, hj]
-  | succ t ih =>
-    intro u z r hzr hcatch
-    rcases hcatch with ⟨j, hj⟩ | ⟨u', hstep_u, ⟨j, hj⟩ | hall⟩
-    · refine caught_of_here G ⟨⟨d + j.val, Nat.add_lt_add_left j.isLt d⟩, ?_⟩
-      rw [combine_right, hj]
-    · refine caught_of_step G
-        (c' := combine (fun i => f i r.val) (fun j => (u' j).val))
-        (combine_step G (fun i => test_step G (hf i) hzr) (fun j => ?_))
-        (Or.inl ⟨⟨d + j.val, Nat.add_lt_add_left j.isLt d⟩, by rw [combine_right, hj]⟩)
-      rcases hstep_u j with heq | hadj
-      · exact Or.inl (congrArg Subtype.val heq)
-      · exact Or.inr hadj
-    · refine caught_of_step G
-        (c' := combine (fun i => f i r.val) (fun j => (u' j).val))
-        (combine_step G (fun i => test_step G (hf i) hzr) (fun j => ?_))
-        (Or.inr fun r' hr' => ?_)
-      · rcases hstep_u j with heq | hadj
-        · exact Or.inl (congrArg Subtype.val heq)
-        · exact Or.inr hadj
-      · by_cases hr'A : r' ∈ A
-        · have hr's : r' ∈ s := hs_closed r.property hr'A hr'
-          have hstep_s : Step (G.induce s) r ⟨r', hr's⟩ := by
-            rcases hr' with rfl | hadj
-            · exact Or.inl rfl
-            · exact Or.inr hadj
-          exact ih u' r.val ⟨r', hr's⟩ hr' (hall ⟨r', hr's⟩ hstep_s)
-        · have hnotR : r' ∉ R (fun i => f i r.val) := fun hR => hr'A (hA_def r.val r' hr' hR)
-          exact hR_def (fun i => f i r.val) r' hnotR (fun j => (u' j).val)
-
-private lemma move_hunters_and_catch {V : Type} [Fintype V] (G : SimpleGraph V) (hG : G.Connected)
-    {d m : ℕ}
-    {R : (Fin d → V) → Set V}
-    (hR_def : ∀ x r, r ∉ R x → ∀ u : Fin m → V, Caught G (d + m) (combine x u) r)
-    {f : Fin d → V → V}
-    (hf : ∀ i, ∃ (p : ℕ → V) (h : V → ℕ),
-      (∀ j, Step G (p j) (p (j + 1))) ∧ (∀ x y, Step G x y → h x ≤ h y + 1) ∧
-      ∀ x, f i x = p (h x))
-    (A : Set V)
-    (hA_def : ∀ z r, Step G z r → r ∈ R (fun i => f i z) → r ∈ A)
-    {s : Set V}
-    (hs_closed : ∀ {a b : V}, a ∈ s → b ∈ A → Step G a b → b ∈ s)
-    (hwin : CopsWin (G.induce s) m) :
-    ∀ (D : ℕ) (u : Fin m → V) (z : V) (r : s),
-      (∑ j : Fin m, G.dist (u j) (Classical.choose hwin j).val) = D →
-      Step G z r.val →
-      Caught G (d + m) (combine (fun i => f i z) u) r.val := by
-  classical
-  let u₀ : Fin m → s := Classical.choose hwin
-  have hu₀ : ∀ r : s, ∃ t, CopsCatchWithin (G.induce s) m t u₀ r := Classical.choose_spec hwin
-  intro D
-  induction D using Nat.strong_induction_on with
-  | _ D ih =>
-    intro u z r hD hzr
-    change (∑ j : Fin m, G.dist (u j) (u₀ j).val) = D at hD
-    by_cases hD0 : D = 0
-    · have hu_eq : u = fun j => (u₀ j).val := by
-        funext j
-        have hj0 : G.dist (u j) (u₀ j).val = 0 := by
-          have hle : G.dist (u j) (u₀ j).val ≤ D := by
-            rw [← hD]
-            exact Finset.single_le_sum (f := fun j : Fin m => G.dist (u j) (u₀ j).val)
-              (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
-          omega
-        exact (SimpleGraph.dist_eq_zero_iff_eq_or_not_reachable.mp hj0).resolve_right
-          (not_not.mpr (hG (u j) (u₀ j).val))
-      rw [hu_eq]
-      obtain ⟨t, ht⟩ := hu₀ r
-      exact catch_in_component G hR_def hf A hA_def hs_closed t u₀ z r hzr ht
-    · have hex : ∃ j : Fin m, u j ≠ (u₀ j).val := by
-        by_contra hall
-        push Not at hall
-        have hsum : (∑ j : Fin m, G.dist (u j) (u₀ j).val) = 0 := by
-          apply Finset.sum_eq_zero
-          intro j _
-          rw [hall j, SimpleGraph.dist_self]
-        omega
-      let stepOne : ∀ j : Fin m, {v : V // Step G (u j) v ∧
-          (u j ≠ (u₀ j).val → G.dist v (u₀ j).val < G.dist (u j) (u₀ j).val) ∧
-          G.dist v (u₀ j).val ≤ G.dist (u j) (u₀ j).val} := fun j =>
-        if hne : u j = (u₀ j).val then
-          ⟨u j, step_refl G _, fun h => absurd hne h, le_rfl⟩
-        else
-          let hcl := exists_closer_step G hG hne
-          ⟨Classical.choose hcl, (Classical.choose_spec hcl).1,
-            fun _ => (Classical.choose_spec hcl).2, (Classical.choose_spec hcl).2.le⟩
-      let u' : Fin m → V := fun j => (stepOne j).val
-      have hlt : (∑ j : Fin m, G.dist (u' j) (u₀ j).val) < D := by
-        rw [← hD]
-        obtain ⟨j₀, hj₀⟩ := hex
-        exact Finset.sum_lt_sum (fun j _ => (stepOne j).property.2.2)
-          ⟨j₀, Finset.mem_univ j₀, (stepOne j₀).property.2.1 hj₀⟩
-      refine caught_of_step G
-        (c' := combine (fun i => f i r.val) u')
-        (combine_step G (fun i => test_step G (hf i) hzr) (fun j => (stepOne j).property.1))
-        (Or.inr fun r' hr' => ?_)
-      by_cases hr'A : r' ∈ A
-      · have hr's : r' ∈ s := hs_closed r.property hr'A hr'
-        exact ih _ hlt u' r.val ⟨r', hr's⟩ rfl hr'
-      · have hnotR : r' ∉ R (fun i => f i r.val) := fun hR => hr'A (hA_def r.val r' hr' hR)
-        exact hR_def (fun i => f i r.val) r' hnotR u'
-
-private lemma sync_trackers_and_catch {V : Type} [Fintype V] (G : SimpleGraph V) (hG : G.Connected)
-    {d m : ℕ}
-    {R : (Fin d → V) → Set V}
-    (hR_def : ∀ x r, r ∉ R x → ∀ u : Fin m → V, Caught G (d + m) (combine x u) r)
-    {f : Fin d → V → V}
-    (p : Fin d → ℕ → V) (h : Fin d → V → ℕ)
-    (hp : ∀ i j, Step G (p i j) (p i (j + 1)))
-    (hh : ∀ i x y, Step G x y → h i x ≤ h i y + 1)
-    (hfeq : ∀ i x, f i x = p i (h i x))
-    (A : Set V)
-    (hA_def : ∀ z r, Step G z r → r ∈ R (fun i => f i z) → r ∈ A)
-    (hwin_all : ∀ s : Set V, s ⊆ A → (G.induce s).Connected → CopsWin (G.induce s) m) :
-    let H : ℕ := Finset.univ.sup fun i : Fin d => Finset.univ.sup (h i)
-    ∀ (Φ : ℕ) (synced : Fin d → Bool) (k : Fin d → ℕ) (u : Fin m → V) (r : V),
-      (∀ i, if synced i then ∃ z, Step G z r ∧ k i = h i z else k i ≤ h i r) →
-      (∑ i : Fin d, if synced i then 0 else H + 1 - k i) = Φ →
-      Caught G (d + m) (combine (fun i => p i (k i)) u) r := by
-  classical
-  intro H
-  have hleH : ∀ i x, h i x ≤ H := fun i x =>
-    (Finset.le_sup (f := h i) (Finset.mem_univ x)).trans
-      (Finset.le_sup (f := fun j : Fin d => Finset.univ.sup (h j)) (Finset.mem_univ i))
-  have hf : ∀ i, ∃ (p' : ℕ → V) (h' : V → ℕ),
-      (∀ j, Step G (p' j) (p' (j + 1))) ∧ (∀ x y, Step G x y → h' x ≤ h' y + 1) ∧
-      ∀ x, f i x = p' (h' x) :=
-    fun i => ⟨p i, h i, hp i, hh i, hfeq i⟩
-  intro Φ
-  induction Φ using Nat.strong_induction_on with
-  | _ Φ ih =>
-    intro synced k u r hinv hΦ
-    by_cases hΦ0 : Φ = 0
-    · have hall_sync : ∀ i, synced i = true := by
-        intro i
-        by_contra hns
-        have hfalse : synced i = false := Bool.eq_false_iff.mpr hns
-        have hki : k i ≤ h i r := by simpa [hfalse] using hinv i
-        have hkiH : k i ≤ H := hki.trans (hleH i r)
-        have hle : H + 1 - k i ≤ Φ := by
-          rw [← hΦ]
-          simpa [hfalse] using Finset.single_le_sum (s := Finset.univ)
-            (f := fun j : Fin d => if synced j then 0 else H + 1 - k j)
-            (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
-        omega
-      have hstep_p : ∀ i, Step G (p i (k i)) (f i r) := by
-        intro i
-        obtain ⟨z, hzr, hki⟩ := by simpa [hall_sync i] using hinv i
-        rw [hki, hfeq i r]
-        exact walk_step_of_adj_index G (hp i) (hh i z r hzr) (hh i r z (step_symm G hzr))
-      refine caught_of_step G
-        (c' := combine (fun i => f i r) u)
-        (combine_step G hstep_p (fun _ => step_refl G _))
-        (Or.inr fun r' hr' => ?_)
-      by_cases hr'A : r' ∈ A
-      · let s : Set V := {w | ∃ hw : w ∈ A, (G.induce A).Reachable ⟨r', hr'A⟩ ⟨w, hw⟩}
-        have hs_sub : s ⊆ A := fun _ hw => hw.1
-        have hs_conn : (G.induce s).Connected := component_connected G A hr'A
-        have hs_closed : ∀ {a b : V}, a ∈ s → b ∈ A → Step G a b → b ∈ s :=
-          fun ha hb hst => component_closed G A hr'A ha hb hst
-        have hwin := hwin_all s hs_sub hs_conn
-        have hr's : r' ∈ s := ⟨hr'A, SimpleGraph.Reachable.refl _⟩
-        exact move_hunters_and_catch G hG hR_def hf A hA_def hs_closed hwin
-          _ u r ⟨r', hr's⟩ rfl hr'
-      · have hnotR : r' ∉ R (fun i => f i r) := fun hR => hr'A (hA_def r r' hr' hR)
-        exact hR_def (fun i => f i r) r' hnotR u
-    · have hex_unsync : ∃ i₀ : Fin d, synced i₀ = false := by
-        by_contra hall
-        push Not at hall
-        have hsum : (∑ i : Fin d, if synced i then 0 else H + 1 - k i) = 0 := by
-          apply Finset.sum_eq_zero
-          intro i _
-          have ht : synced i = true := Bool.eq_true_of_not_eq_false (hall i)
-          simp [ht]
-        omega
-      let k' : Fin d → ℕ := fun i =>
-        if synced i then h i r else if k i = h i r then h i r else k i + 1
-      have hstep_p : ∀ i, Step G (p i (k i)) (p i (k' i)) := by
-        intro i
-        by_cases hs : synced i = true
-        · obtain ⟨z, hzr, hki⟩ := by simpa [hs] using hinv i
-          simp only [k', hs, ite_true]
-          rw [hki]
-          exact walk_step_of_adj_index G (hp i) (hh i z r hzr) (hh i r z (step_symm G hzr))
-        · have hfalse : synced i = false := Bool.eq_false_iff.mpr hs
-          have hki : k i ≤ h i r := by simpa [hfalse] using hinv i
-          simp only [k', hfalse, Bool.false_eq_true, ite_false]
-          split_ifs with heq
-          · rw [heq]; exact step_refl G _
-          · exact hp i (k i)
-      refine caught_of_step G
-        (c' := combine (fun i => p i (k' i)) u)
-        (combine_step G hstep_p (fun _ => step_refl G _))
-        (Or.inr fun r' hr' => ?_)
-      let synced' : Fin d → Bool := fun i =>
-        synced i || decide (k' i = h i r)
-      have hinv' : ∀ i, if synced' i then ∃ z, Step G z r' ∧ k' i = h i z else k' i ≤ h i r' := by
-        intro i
-        by_cases hs : synced i = true
-        · have hs' : synced' i = true := by simp [synced', hs]
-          simp only [hs', ite_true]
-          exact ⟨r, hr', by simp [k', hs]⟩
-        · have hfalse : synced i = false := Bool.eq_false_iff.mpr hs
-          have hki : k i ≤ h i r := by simpa [hfalse] using hinv i
-          by_cases heq : k' i = h i r
-          · have hs' : synced' i = true := by simp [synced', heq]
-            simp only [hs', ite_true]
-            exact ⟨r, hr', heq⟩
-          · have hs' : synced' i = false := by simp [synced', hfalse, heq]
-            simp only [hs', Bool.false_eq_true, ite_false]
-            have hne : k i ≠ h i r := by
-              intro h1
-              apply heq
-              simp [k', hfalse, h1]
-            have hk'eq : k' i = k i + 1 := by simp [k', hfalse, hne]
-            have hlt : k i + 1 < h i r := by omega
-            have hstep_h : h i r ≤ h i r' + 1 := hh i r r' hr'
-            omega
-      have hΦ_lt : (∑ i : Fin d, if synced' i then 0 else H + 1 - k' i) < Φ := by
-        rw [← hΦ]
-        have hle_each : ∀ i ∈ (Finset.univ : Finset (Fin d)),
-            (if synced' i then 0 else H + 1 - k' i) ≤ (if synced i then 0 else H + 1 - k i) := by
-          intro i _
-          by_cases hs : synced i = true
-          · have hs' : synced' i = true := by simp [synced', hs]
-            simp [hs, hs']
-          · have hfalse : synced i = false := Bool.eq_false_iff.mpr hs
-            have hki : k i ≤ h i r := by simpa [hfalse] using hinv i
-            by_cases hs' : synced' i = true
-            · simp [hs', hfalse]
-            · have hf' : synced' i = false := Bool.eq_false_iff.mpr hs'
-              have hne : k i ≠ h i r := by
-                intro h1
-                apply hs'
-                simp [synced', k', hfalse, h1]
-              have hk'eq : k' i = k i + 1 := by simp [k', hfalse, hne]
-              simp only [hf', hfalse, Bool.false_eq_true, ite_false, hk'eq]
-              omega
-        obtain ⟨i₀, hi₀⟩ := hex_unsync
-        refine Finset.sum_lt_sum hle_each ⟨i₀, Finset.mem_univ i₀, ?_⟩
-        have hki₀ : k i₀ ≤ h i₀ r := by simpa [hi₀] using hinv i₀
-        have hki₀H : k i₀ ≤ H := hki₀.trans (hleH i₀ r)
-        by_cases hs' : synced' i₀ = true
-        · simp only [hs', hi₀, ite_true, Bool.false_eq_true, ite_false]
-          omega
-        · have hf' : synced' i₀ = false := Bool.eq_false_iff.mpr hs'
-          have hne : k i₀ ≠ h i₀ r := by
-            intro h1
-            apply hs'
-            simp [synced', k', hi₀, h1]
-          have hk'eq : k' i₀ = k i₀ + 1 := by simp [k', hi₀, hne]
-          simp only [hf', hi₀, Bool.false_eq_true, ite_false, hk'eq]
-          omega
-      exact ih _ hΦ_lt synced' k' u r' hinv' rfl
-
-end MeynielH1Proof
+private lemma fin_append_step {V : Type*} {G : SimpleGraph V} {d m : ℕ}
+    {x x' : Fin d → V} {y y' : Fin m → V}
+    (hx : ∀ i, Step G (x i) (x' i)) (hy : ∀ j, Step G (y j) (y' j)) :
+    ∀ k : Fin (d + m), Step G (Fin.append x y k) (Fin.append x' y' k) := by
+  intro k
+  refine Fin.addCases ?_ ?_ k
+  · intro i; simpa [Fin.append_left] using hx i
+  · intro j; simpa [Fin.append_right] using hy j
 
 theorem OMA.solution : OMA.R_MeynielConjecture_meyniel_conjecture_R1_H2_R1_H2_R1_H2_R1.H1 := by
   classical
-  intro V _ G hG d m hfail
+  intro V _ G hG d m hnotwin
   let R : (Fin d → V) → Set V := fun x =>
-    {r | ∃ u : Fin m → V, ¬ MeynielH1Proof.Caught G (d + m) (MeynielH1Proof.combine x u) r}
+    {r | ∃ y : Fin m → V, ∀ n : ℕ, ¬ CopsCatchWithin G (d + m) n (Fin.append x y) r}
   refine ⟨R, ⟨?_, ?_⟩, ?_⟩
-  · intro x r ⟨u, hsafe⟩ i
-    have := MeynielH1Proof.not_step_of_not_caught G hsafe ⟨i.val, Nat.lt_add_right m i.isLt⟩
-    rwa [MeynielH1Proof.combine_left] at this
-  · intro x r ⟨u, hsafe⟩ y hxy
-    obtain ⟨z, hrz, hsafe'⟩ := MeynielH1Proof.evade_of_not_caught G hsafe
-      (MeynielH1Proof.combine_step G hxy (fun _ => MeynielH1Proof.step_refl G _))
-    exact ⟨z, hrz, u, hsafe'⟩
-  · intro f hf
-    let A : Set V := {r | ∃ z, Step G z r ∧ r ∈ R (fun i => f i z)}
+  · intro x r hr i hstep
+    obtain ⟨y, hy⟩ := hr
+    let x' : Fin d → V := Function.update x i r
+    have hx' : ∀ j, Step G (x j) (x' j) := by
+      intro j
+      dsimp [x']
+      by_cases hji : j = i
+      · subst hji; simpa using hstep
+      · simp [hji, step_refl G]
+    have hcatch1 : CopsCatchWithin G (d + m) 1 (Fin.append x y) r := by
+      refine Or.inr ⟨Fin.append x' y, fin_append_step hx' (fun j => step_refl G (y j)), Or.inl ?_⟩
+      refine ⟨Fin.castAdd m i, ?_⟩
+      simp [Fin.append_left, x']
+    exact hy 1 hcatch1
+  · intro x r hr x' hx'
+    obtain ⟨y, hy⟩ := hr
     by_contra hno
     push Not at hno
-    apply hfail
-    choose p hp_ex using hf
-    choose h hh_all using hp_ex
-    have hp : ∀ i j, Step G (p i j) (p i (j + 1)) := fun i => (hh_all i).1
-    have hh : ∀ i x y, Step G x y → h i x ≤ h i y + 1 := fun i => (hh_all i).2.1
-    have hfeq : ∀ i x, f i x = p i (h i x) := fun i => (hh_all i).2.2
-    let v₀ : V := hG.nonempty.some
-    refine ⟨MeynielH1Proof.combine (fun i => p i 0) (fun _ => v₀), fun r => ?_⟩
-    exact MeynielH1Proof.sync_trackers_and_catch G hG
-      (fun x w hnotR u => by
-        by_contra hnc
-        exact hnotR ⟨u, hnc⟩)
-      p h hp hh hfeq A
-      (fun z w hzw hwR => ⟨z, hzw, hwR⟩)
-      hno
-      _ (fun _ => false) (fun _ => 0) (fun _ => v₀) r
-      (fun i => by simp)
-      rfl
+    have hall : ∀ z : V, Step G r z → ∃ n, CopsCatchWithin G (d + m) n (Fin.append x' y) z := by
+      intro z hz
+      have hnotR : z ∉ R x' := hno z hz
+      dsimp [R] at hnotR
+      push Not at hnotR
+      exact hnotR y
+    obtain ⟨M, hM⟩ := copsCatchWithin_uniform hall
+    have hcatch : CopsCatchWithin G (d + m) (M + 1) (Fin.append x y) r :=
+      Or.inr ⟨Fin.append x' y, fin_append_step hx' (fun j => step_refl G (y j)), Or.inr hM⟩
+    exact hy (M + 1) hcatch
+  · intro f hf
+    let U : Set V := {r | ∃ z, Step G z r ∧ r ∈ R (fun i => f i z)}
+    by_contra hno
+    push Not at hno
+    apply hnotwin
+    choose p h hp hlip hfeq using hf
+    have hf_step : ∀ i x y, Step G x y → Step G (f i x) (f i y) := by
+      intro i x y hxy
+      rw [hfeq i x, hfeq i y]
+      exact step_path_close (hp i) (hlip i x y hxy) (hlip i y x (step_symm hxy))
+    -- Phase 3: once m cops are on s (connected component of r in U) and d cops are at f _ z with Step z r
+    have hplay : ∀ (r0 : V) (hr0 : r0 ∈ U),
+        let s : Set V := {w | ∃ hw : w ∈ U, (G.induce U).Reachable ⟨r0, hr0⟩ ⟨w, hw⟩}
+        ∀ (n : ℕ) (cs : Fin m → s) (z r : V) (hrs : r ∈ s),
+          Step G z r →
+          CopsCatchWithin (G.induce s) m n cs ⟨r, hrs⟩ →
+          ∃ N, CopsCatchWithin G (d + m) N (Fin.append (fun i => f i z) (fun j => (cs j).1)) r := by
+      intro r0 hr0 s n
+      induction n with
+      | zero =>
+        intro cs z r hrs _ hcap
+        obtain ⟨j, hj⟩ := hcap
+        refine ⟨0, ⟨Fin.natAdd d j, ?_⟩⟩
+        simp only [Fin.append_right]
+        exact congrArg Subtype.val hj
+      | succ n ih =>
+        intro cs z r hrs hzr hwin
+        rcases hwin with hcap | ⟨cs', hcs_step, hcap' | hnext⟩
+        · obtain ⟨j, hj⟩ := hcap
+          refine ⟨0, ⟨Fin.natAdd d j, ?_⟩⟩
+          simp only [Fin.append_right]
+          exact congrArg Subtype.val hj
+        · obtain ⟨j, hj⟩ := hcap'
+          have hmy : ∀ j', Step G (cs j').1 (cs' j').1 := by
+            intro j'
+            rcases hcs_step j' with heq | hadj
+            · exact Or.inl (congrArg Subtype.val heq)
+            · exact Or.inr hadj
+          refine ⟨1, Or.inr ⟨Fin.append (fun i => f i r) (fun j' => (cs' j').1),
+            fin_append_step (fun i => hf_step i z r hzr) hmy, Or.inl ⟨Fin.natAdd d j, ?_⟩⟩⟩
+          simp only [Fin.append_right]
+          exact congrArg Subtype.val hj
+        · have hmy : ∀ j', Step G (cs j').1 (cs' j').1 := by
+            intro j'
+            rcases hcs_step j' with heq | hadj
+            · exact Or.inl (congrArg Subtype.val heq)
+            · exact Or.inr hadj
+          have hafter : ∀ r' : V, Step G r r' →
+              ∃ N, CopsCatchWithin G (d + m) N (Fin.append (fun i => f i r) (fun j' => (cs' j').1)) r' := by
+            intro r' hrr'
+            by_cases hr'R : r' ∈ R (fun i => f i r)
+            · have hr'U : r' ∈ U := ⟨r, hrr', hr'R⟩
+              have hr's : r' ∈ s := by
+                refine ⟨hr'U, hrs.2.trans ?_⟩
+                rcases hrr' with rfl | hadj
+                · exact SimpleGraph.Reachable.refl _
+                · exact SimpleGraph.Adj.reachable hadj
+              have hstep_s : Step (G.induce s) ⟨r, hrs⟩ ⟨r', hr's⟩ := by
+                rcases hrr' with rfl | hadj
+                · exact Or.inl rfl
+                · exact Or.inr hadj
+              exact ih cs' r r' hr's hrr' (hnext ⟨r', hr's⟩ hstep_s)
+            · dsimp [R] at hr'R
+              push Not at hr'R
+              exact hr'R (fun j' => (cs' j').1)
+          obtain ⟨M, hM⟩ := copsCatchWithin_uniform hafter
+          exact ⟨M + 1, Or.inr ⟨Fin.append (fun i => f i r) (fun j' => (cs' j').1),
+            fin_append_step (fun i => hf_step i z r hzr) hmy, Or.inr hM⟩⟩
+    -- Phase 2: relocate m cops from y to cs while d cops shadow f _ r
+    have hreloc : ∀ (r0 : V) (hr0 : r0 ∈ U),
+        let s : Set V := {w | ∃ hw : w ∈ U, (G.induce U).Reachable ⟨r0, hr0⟩ ⟨w, hw⟩}
+        ∀ (cs : Fin m → s),
+          (∀ w : s, ∃ n, CopsCatchWithin (G.induce s) m n cs w) →
+          ∀ (N : ℕ) (y : Fin m → V) (z r : V) (hrs : r ∈ s),
+            (∀ j, ∃ w : G.Walk (y j) (cs j).1, w.length ≤ N) →
+            Step G z r →
+            ∃ M, CopsCatchWithin G (d + m) M (Fin.append (fun i => f i z) y) r := by
+      intro r0 hr0 s cs hwin_s N
+      induction N with
+      | zero =>
+        intro y z r hrs hwalks hzr
+        have hy_eq : y = fun j => (cs j).1 := by
+          ext j
+          obtain ⟨w, hw⟩ := hwalks j
+          exact walk_eq_of_length_le_zero w hw
+        subst hy_eq
+        obtain ⟨n, hn⟩ := hwin_s ⟨r, hrs⟩
+        exact hplay r0 hr0 n cs z r hrs hzr hn
+      | succ N ih =>
+        intro y z r hrs hwalks hzr
+        have hstep_ex : ∀ j, ∃ a', Step G (y j) a' ∧ ∃ w' : G.Walk a' (cs j).1, w'.length ≤ N := by
+          intro j
+          obtain ⟨w, hw⟩ := hwalks j
+          exact walk_step_of_length_le_succ w hw
+        choose y' hy'_step hy'_walks using hstep_ex
+        have hafter : ∀ r' : V, Step G r r' →
+            ∃ M, CopsCatchWithin G (d + m) M (Fin.append (fun i => f i r) y') r' := by
+          intro r' hrr'
+          by_cases hr'R : r' ∈ R (fun i => f i r)
+          · have hr'U : r' ∈ U := ⟨r, hrr', hr'R⟩
+            have hr's : r' ∈ s := by
+              refine ⟨hr'U, hrs.2.trans ?_⟩
+              rcases hrr' with rfl | hadj
+              · exact SimpleGraph.Reachable.refl _
+              · exact SimpleGraph.Adj.reachable hadj
+            exact ih y' r r' hr's hy'_walks hrr'
+          · dsimp [R] at hr'R
+            push Not at hr'R
+            exact hr'R y'
+        obtain ⟨M, hM⟩ := copsCatchWithin_uniform hafter
+        exact ⟨M + 1, Or.inr ⟨Fin.append (fun i => f i r) y',
+          fin_append_step (fun i => hf_step i z r hzr) hy'_step, Or.inr hM⟩⟩
+    -- Locked state: d cops at f _ z with Step z r
+    have hlocked : ∀ (y : Fin m → V) (z r : V), Step G z r →
+        ∃ M, CopsCatchWithin G (d + m) M (Fin.append (fun i => f i z) y) r := by
+      intro y z r hzr
+      by_cases hrR : r ∈ R (fun i => f i z)
+      · have hrU : r ∈ U := ⟨z, hzr, hrR⟩
+        let s : Set V := {w | ∃ hw : w ∈ U, (G.induce U).Reachable ⟨r, hrU⟩ ⟨w, hw⟩}
+        have hs_sub : s ⊆ U := fun _ hw => hw.1
+        have hr_s : r ∈ s := ⟨hrU, SimpleGraph.Reachable.refl _⟩
+        have hs_conn : (G.induce s).Connected := by
+          have : Nonempty s := ⟨⟨r, hr_s⟩⟩
+          refine ⟨fun a b => ?_⟩
+          have hab : (G.induce U).Reachable ⟨a.1, a.2.1⟩ ⟨b.1, b.2.1⟩ := a.2.2.symm.trans b.2.2
+          obtain ⟨q⟩ := hab
+          exact walk_lift_comp hrU q a.2.2
+        obtain ⟨cs, hwin_s⟩ := hno s hs_sub hs_conn
+        have hwalk : ∀ j : Fin m, Nonempty (G.Walk (y j) (cs j).1) := fun j => hG (y j) (cs j).1
+        let lenFn : Fin m → ℕ := fun j => (Classical.choice (hwalk j)).length
+        let N : ℕ := Finset.univ.sup lenFn
+        have hwalks : ∀ j, ∃ w : G.Walk (y j) (cs j).1, w.length ≤ N :=
+          fun j => ⟨Classical.choice (hwalk j), Finset.le_sup (f := lenFn) (Finset.mem_univ j)⟩
+        exact hreloc r hrU cs hwin_s N y z r hr_s hwalks hzr
+      · dsimp [R] at hrR
+        push Not at hrR
+        exact hrR y
+    -- Phase 1: lock all d cops onto p _ (h _ r)
+    let H : Fin d → ℕ := fun i => Finset.univ.sup (h i)
+    have hH_le : ∀ i x, h i x ≤ H i := fun i x => Finset.le_sup (f := h i) (Finset.mem_univ x)
+    have hreach : ∀ (pot : ℕ) (L : Finset (Fin d)) (k : Fin d → ℕ) (y : Fin m → V) (r : V),
+        (∀ i ∈ L, k i ≤ h i r + 1 ∧ h i r ≤ k i + 1) →
+        (∀ i ∉ L, k i ≤ h i r + 1 ∧ k i ≤ H i) →
+        (∑ i ∈ Finset.univ \ L, (H i + 1 - k i)) ≤ pot →
+        ∃ M, CopsCatchWithin G (d + m) M (Fin.append (fun i => p i (k i)) y) r := by
+      intro pot
+      induction pot with
+      | zero =>
+        intro L k y r hL hnL hpot
+        have hall_close : ∀ i : Fin d, k i ≤ h i r + 1 ∧ h i r ≤ k i + 1 := by
+          intro i
+          by_cases hi : i ∈ L
+          · exact hL i hi
+          · exfalso
+            have hi_mem : i ∈ Finset.univ \ L := Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hi⟩
+            have hle := Finset.single_le_sum (f := fun j => H j + 1 - k j)
+              (fun _ _ => Nat.zero_le _) hi_mem
+            have hkH := (hnL i hi).2
+            omega
+        have hx_step : ∀ i : Fin d, Step G (p i (k i)) (f i r) := by
+          intro i
+          rw [hfeq i r]
+          exact step_path_close (hp i) (hall_close i).1 (hall_close i).2
+        have hafter : ∀ r' : V, Step G r r' →
+            ∃ M, CopsCatchWithin G (d + m) M (Fin.append (fun i => f i r) y) r' :=
+          fun r' hrr' => hlocked y r r' hrr'
+        obtain ⟨M, hM⟩ := copsCatchWithin_uniform hafter
+        exact ⟨M + 1, Or.inr ⟨Fin.append (fun i => f i r) y,
+          fin_append_step hx_step (fun j => step_refl G (y j)), Or.inr hM⟩⟩
+      | succ pot ih =>
+        intro L k y r hL hnL hpot
+        by_cases hLall : L = Finset.univ
+        · subst hLall
+          have hx_step : ∀ i : Fin d, Step G (p i (k i)) (f i r) := by
+            intro i
+            rw [hfeq i r]
+            have hc := hL i (Finset.mem_univ i)
+            exact step_path_close (hp i) hc.1 hc.2
+          have hafter : ∀ r' : V, Step G r r' →
+              ∃ M, CopsCatchWithin G (d + m) M (Fin.append (fun i => f i r) y) r' :=
+            fun r' hrr' => hlocked y r r' hrr'
+          obtain ⟨M, hM⟩ := copsCatchWithin_uniform hafter
+          exact ⟨M + 1, Or.inr ⟨Fin.append (fun i => f i r) y,
+            fin_append_step hx_step (fun j => step_refl G (y j)), Or.inr hM⟩⟩
+        · let L' : Finset (Fin d) := L ∪ (Finset.univ.filter fun i => h i r ≤ k i + 1)
+          let k' : Fin d → ℕ := fun i => if i ∈ L' then h i r else k i + 1
+          have hx_step : ∀ i : Fin d, Step G (p i (k i)) (p i (k' i)) := by
+            intro i
+            dsimp [k']
+            split_ifs with hi'
+            · have hclose : k i ≤ h i r + 1 ∧ h i r ≤ k i + 1 := by
+                rcases Finset.mem_union.mp hi' with hiL | hiF
+                · exact hL i hiL
+                · have h2 : h i r ≤ k i + 1 := (Finset.mem_filter.mp hiF).2
+                  by_cases hiL : i ∈ L
+                  · exact hL i hiL
+                  · exact ⟨(hnL i hiL).1, h2⟩
+              exact step_path_close (hp i) hclose.1 hclose.2
+            · exact hp i (k i)
+          have hpot_lt : (∑ i ∈ Finset.univ \ L', (H i + 1 - k' i)) <
+              (∑ i ∈ Finset.univ \ L, (H i + 1 - k i)) := by
+            have hsub : Finset.univ \ L' ⊆ Finset.univ \ L := by
+              intro i hi
+              rw [Finset.mem_sdiff] at hi ⊢
+              exact ⟨hi.1, fun hiL => hi.2 (Finset.mem_union_left _ hiL)⟩
+            have hnonempty : (Finset.univ \ L).Nonempty := by
+              by_contra hempty
+              rw [Finset.not_nonempty_iff_eq_empty] at hempty
+              apply hLall
+              ext i
+              simp only [Finset.mem_univ, iff_true]
+              by_contra hiL
+              have : i ∈ Finset.univ \ L := Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hiL⟩
+              rw [hempty] at this
+              exact Finset.notMem_empty i this
+            have hle_sum : ∑ i ∈ Finset.univ \ L', (H i + 1 - k' i) ≤
+                ∑ i ∈ Finset.univ \ L, (if i ∈ Finset.univ \ L' then H i + 1 - k' i else 0) := by
+              rw [← Finset.sum_filter]
+              have hfilt : (Finset.univ \ L).filter (fun i => i ∈ Finset.univ \ L') = Finset.univ \ L' := by
+                ext i; simp only [Finset.mem_filter, and_iff_right_iff_imp]; exact fun hi => hsub hi
+              rw [hfilt]
+            refine lt_of_le_of_lt hle_sum ?_
+            apply Finset.sum_lt_sum
+            · intro i hi
+              have hiL : i ∉ L := (Finset.mem_sdiff.mp hi).2
+              split_ifs with hi'
+              · have hnotL' : i ∉ L' := (Finset.mem_sdiff.mp hi').2
+                have hk' : k' i = k i + 1 := by simp [k', hnotL']
+                rw [hk']
+                omega
+              · exact Nat.zero_le _
+            · obtain ⟨i0, hi0⟩ := hnonempty
+              refine ⟨i0, hi0, ?_⟩
+              have hi0L : i0 ∉ L := (Finset.mem_sdiff.mp hi0).2
+              have hkH := (hnL i0 hi0L).2
+              split_ifs with hi0'
+              · have hnotL' : i0 ∉ L' := (Finset.mem_sdiff.mp hi0').2
+                have hk' : k' i0 = k i0 + 1 := by simp [k', hnotL']
+                rw [hk']
+                omega
+              · omega
+          have hafter : ∀ r' : V, Step G r r' →
+              ∃ M, CopsCatchWithin G (d + m) M (Fin.append (fun i => p i (k' i)) y) r' := by
+            intro r' hrr'
+            refine ih L' k' y r' ?_ ?_ (by omega)
+            · intro i hi'
+              have hk' : k' i = h i r := by simp [k', hi']
+              rw [hk']
+              exact ⟨hlip i r r' hrr', hlip i r' r (step_symm hrr')⟩
+            · intro i hi'
+              have hk' : k' i = k i + 1 := by simp [k', hi']
+              have hgt : k i + 1 < h i r := by
+                by_contra hle
+                apply hi'
+                exact Finset.mem_union_right L (Finset.mem_filter.mpr ⟨Finset.mem_univ i, by omega⟩)
+              have hstep_h : h i r ≤ h i r' + 1 := hlip i r r' hrr'
+              have hH := hH_le i r
+              rw [hk']
+              exact ⟨by omega, by omega⟩
+          obtain ⟨M, hM⟩ := copsCatchWithin_uniform hafter
+          exact ⟨M + 1, Or.inr ⟨Fin.append (fun i => p i (k' i)) y,
+            fin_append_step hx_step (fun j => step_refl G (y j)), Or.inr hM⟩⟩
+    obtain ⟨u0⟩ := hG.nonempty
+    refine ⟨Fin.append (fun i => p i 0) (fun _ => u0), fun r => ?_⟩
+    exact hreach (∑ i ∈ Finset.univ \ (∅ : Finset (Fin d)), (H i + 1 - 0)) ∅ (fun _ => 0)
+      (fun _ => u0) r (fun _ hi => absurd hi (Finset.notMem_empty _))
+      (fun i _ => ⟨Nat.zero_le _, Nat.zero_le _⟩) le_rfl
