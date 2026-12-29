@@ -21,8 +21,7 @@ theorem alg (m n : ℕ) (Mq : Matrix (Fin m) (Fin n) ℚ) :
       (∀ k j, ∑ i, (z k i : ℚ) * Mq i j = 0) ∧
       ∀ v : Fin m → ℚ, (∀ k, ∑ i, (z k i : ℚ) * v i = 0) →
         ∃ y : Fin n → ℚ, Mq.mulVec y = v := by
-  obtain ⟨W, hW⟩ : ∃ W : Submodule ℚ (Fin m → ℚ), W = LinearMap.range Mq.mulVecLin :=
-    ⟨_, rfl⟩
+  let W := LinearMap.range Mq.mulVecLin
   obtain ⟨P, hP⟩ : ∃ P : (Fin m → ℚ) →ₗ[ℚ]
       (Fin (Module.finrank ℚ ((Fin m → ℚ) ⧸ W)) → ℚ), ∀ v, P v = 0 ↔ v ∈ W := by
     refine ⟨(Module.finBasis ℚ ((Fin m → ℚ) ⧸ W)).equivFun.toLinearMap ∘ₗ W.mkQ, ?_⟩
@@ -53,7 +52,7 @@ theorem alg (m n : ℕ) (Mq : Matrix (Fin m) (Fin n) ℚ) :
   refine ⟨_, z, ?_, ?_⟩
   · intro k j
     have h0 : P (fun i => Mq i j) = 0 := by
-      rw [hP, hW]
+      rw [hP]
       refine ⟨Pi.single j 1, ?_⟩
       rw [Matrix.mulVecLin_apply, Matrix.mulVec_single_one]
       rfl
@@ -66,55 +65,37 @@ theorem alg (m n : ℕ) (Mq : Matrix (Fin m) (Fin n) ℚ) :
       have h1 := hsum k v
       rw [hv k] at h1
       exact (mul_eq_zero.mp h1.symm).resolve_left hN0
-    have hmem := (hP v).mp hPv
-    rw [hW] at hmem
-    obtain ⟨y, hy⟩ := hmem
-    exact ⟨y, by rw [← hy, Matrix.mulVecLin_apply]⟩
+    exact (hP v).mp hPv
 
 theorem ana (m n r : ℕ) (M : Matrix (Fin m) (Fin n) ℕ) (z : Fin r → Fin m → ℤ)
     (hI : ∀ k j, ∑ i, z k i * (M i j : ℤ) = 0) (b : Fin m → ℕ) (x' : Fin n → ℝ)
     (hx : ‖(M.map (fun a : ℕ => (a : ℝ))).mulVec x' - (fun i => (b i : ℝ))‖ <
       1 / ((∑ k, ∑ i, |(z k i : ℝ)|) + 1)) (k : Fin r) :
     ∑ i, z k i * (b i : ℤ) = 0 := by
-  obtain ⟨Z, hZ⟩ : ∃ Z : ℝ, Z = ∑ k, ∑ i, |(z k i : ℝ)| := ⟨_, rfl⟩
-  rw [← hZ] at hx
-  have hZ0 : 0 ≤ Z := by
-    rw [hZ]
-    exact Finset.sum_nonneg (fun k _ => Finset.sum_nonneg (fun i _ => abs_nonneg _))
-  obtain ⟨w, hw⟩ : ∃ w : Fin m → ℝ, w = (M.map (fun a : ℕ => (a : ℝ))).mulVec x' := ⟨_, rfl⟩
-  rw [← hw] at hx
-  obtain ⟨η, hη⟩ : ∃ η : ℝ, η = ‖w - fun i => (b i : ℝ)‖ := ⟨_, rfl⟩
-  rw [← hη] at hx
-  have hη0 : 0 ≤ η := by
-    rw [hη]
-    exact norm_nonneg _
+  let Z := ∑ k, ∑ i, |(z k i : ℝ)|
+  let w := (M.map (fun a : ℕ => (a : ℝ))).mulVec x'
+  let η := ‖w - fun i => (b i : ℝ)‖
+  change η < 1 / (Z + 1) at hx
+  have hZ0 : 0 ≤ Z := by unfold Z; positivity
+  have hη0 : 0 ≤ η := norm_nonneg _
   have hδ : ∀ i, |(b i : ℝ) - w i| ≤ η := by
     intro i
     have h := norm_le_pi_norm (w - fun i => (b i : ℝ)) i
-    rw [Pi.sub_apply, Real.norm_eq_abs, abs_sub_comm, ← hη] at h
+    rw [Pi.sub_apply, Real.norm_eq_abs, abs_sub_comm] at h
     exact h
   have h0 : ∑ i, (z k i : ℝ) * w i = 0 := by
-    rw [hw]
+    unfold w
     simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_eq_zero (fun j _ => ?_)
     have hr : ∑ i, (z k i : ℝ) * (M i j : ℝ) = 0 := by
       exact_mod_cast hI k j
-    calc ∑ i, (z k i : ℝ) * ((M i j : ℝ) * x' j)
-        = (∑ i, (z k i : ℝ) * (M i j : ℝ)) * x' j := by
-          rw [Finset.sum_mul]
-          exact Finset.sum_congr rfl (fun i _ => by ring)
-      _ = 0 := by rw [hr, zero_mul]
+    simp_rw [← mul_assoc, ← Finset.sum_mul, hr, zero_mul]
   have hT : ((∑ i, z k i * (b i : ℤ) : ℤ) : ℝ) = ∑ i, (z k i : ℝ) * ((b i : ℝ) - w i) := by
-    have e : ∑ i, (z k i : ℝ) * ((b i : ℝ) - w i) =
-        ∑ i, (z k i : ℝ) * (b i : ℝ) - ∑ i, (z k i : ℝ) * w i := by
-      rw [← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl (fun i _ => by ring)
-    rw [e, h0, sub_zero]
+    simp only [mul_sub, Finset.sum_sub_distrib, h0, sub_zero]
     push_cast
     rfl
   have hrow : ∑ i, |(z k i : ℝ)| ≤ Z := by
-    rw [hZ]
     exact Finset.single_le_sum (f := fun k => ∑ i, |(z k i : ℝ)|)
       (fun k _ => Finset.sum_nonneg (fun i _ => abs_nonneg _)) (Finset.mem_univ k)
   have hb1 : |∑ i, (z k i : ℝ) * ((b i : ℝ) - w i)| ≤ (∑ i, |(z k i : ℝ)|) * η := by
@@ -125,10 +106,7 @@ theorem ana (m n r : ℕ) (M : Matrix (Fin m) (Fin n) ℕ) (z : Fin r → Fin m 
           rw [abs_mul]
           exact mul_le_mul_of_nonneg_left (hδ i) (abs_nonneg _)
       _ = (∑ i, |(z k i : ℝ)|) * η := by rw [Finset.sum_mul]
-  have hpos : 0 < Z + 1 := by linarith
-  have hlt : (Z + 1) * η < 1 := by
-    have h := (lt_div_iff₀ hpos).mp hx
-    linarith
+  have hlt : η * (Z + 1) < 1 := (lt_div_iff₀ (by positivity)).mp hx
   have hb2 : |((∑ i, z k i * (b i : ℤ) : ℤ) : ℝ)| < 1 := by
     rw [hT]
     have h3 : (∑ i, |(z k i : ℝ)|) * η ≤ Z * η := mul_le_mul_of_nonneg_right hrow hη0

@@ -1,5 +1,14 @@
 import OMAStatements.S_mo_420356
-import Mathlib
+import Mathlib.Analysis.Real.Cardinality
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 namespace OMA.P_mo_420356
 
@@ -133,124 +142,55 @@ private lemma clause2_proof :
 
 /-! ### Part 1: Explicit 5-candidate FourPhases profile avoiding countable hyperplanes -/
 
-private def b0 : List (Fin 5) := [3, 0, 2, 1, 4]
-private def b1 : List (Fin 5) := [1, 2, 4, 3, 0]
-private def b2 : List (Fin 5) := [0, 4, 3, 1, 2]
-private def b3 : List (Fin 5) := [3, 1, 2, 0, 4]
-private def b4 : List (Fin 5) := [0, 1, 4, 3, 2]
-private def b5 : List (Fin 5) := [2, 1, 3, 4, 0]
-private def b6 : List (Fin 5) := [4, 2, 1, 3, 0]
-private def b7 : List (Fin 5) := [4, 2, 0, 1, 3]
-private def b8 : List (Fin 5) := [0, 3, 1, 4, 2]
-
-private def ballotList : List (List (Fin 5) × ℕ) :=
-  [(b0, 388), (b1, 154), (b2, 209), (b3, 33), (b4, 134),
-   (b5, 266), (b6, 179), (b7, 379), (b8, 237)]
-
-private def w0 (l : List (Fin 5)) : ℕ :=
-  if l = b0 then 388
-  else if l = b1 then 154
-  else if l = b2 then 209
-  else if l = b3 then 33
-  else if l = b4 then 134
-  else if l = b5 then 266
-  else if l = b6 then 179
-  else if l = b7 then 379
-  else if l = b8 then 237
-  else 0
-
-private def intScore : Scores 5 ℕ :=
-  fun S i =>
-    (ballotList.map (fun bw => if firstOn bw.1 S = some i then bw.2 else 0)).sum
-
 private lemma mem_perms5 {l : List (Fin 5)}
     (h : ∀ a : Fin 5, l.count a = (List.finRange 5).count a) :
     l ∈ (List.finRange 5).permutations.toFinset :=
   List.mem_toFinset.mpr (List.mem_permutations.mpr (List.perm_iff_count.mpr h))
 
-private lemma b0_mem : b0 ∈ (List.finRange 5).permutations.toFinset := mem_perms5 (by decide)
-private lemma b1_mem : b1 ∈ (List.finRange 5).permutations.toFinset := mem_perms5 (by decide)
-private lemma b2_mem : b2 ∈ (List.finRange 5).permutations.toFinset := mem_perms5 (by decide)
-private lemma b3_mem : b3 ∈ (List.finRange 5).permutations.toFinset := mem_perms5 (by decide)
-private lemma b4_mem : b4 ∈ (List.finRange 5).permutations.toFinset := mem_perms5 (by decide)
-private lemma b5_mem : b5 ∈ (List.finRange 5).permutations.toFinset := mem_perms5 (by decide)
-private lemma b6_mem : b6 ∈ (List.finRange 5).permutations.toFinset := mem_perms5 (by decide)
-private lemma b7_mem : b7 ∈ (List.finRange 5).permutations.toFinset := mem_perms5 (by decide)
-private lemma b8_mem : b8 ∈ (List.finRange 5).permutations.toFinset := mem_perms5 (by decide)
+private def r0 : Ranking 5 := ⟨[3, 0, 2, 1, 4], mem_perms5 (by decide)⟩
+private def r1 : Ranking 5 := ⟨[1, 2, 4, 3, 0], mem_perms5 (by decide)⟩
+private def r2 : Ranking 5 := ⟨[0, 4, 3, 1, 2], mem_perms5 (by decide)⟩
+private def r3 : Ranking 5 := ⟨[3, 1, 2, 0, 4], mem_perms5 (by decide)⟩
+private def r4 : Ranking 5 := ⟨[0, 1, 4, 3, 2], mem_perms5 (by decide)⟩
+private def r5 : Ranking 5 := ⟨[2, 1, 3, 4, 0], mem_perms5 (by decide)⟩
+private def r6 : Ranking 5 := ⟨[4, 2, 1, 3, 0], mem_perms5 (by decide)⟩
+private def r7 : Ranking 5 := ⟨[4, 2, 0, 1, 3], mem_perms5 (by decide)⟩
+private def r8 : Ranking 5 := ⟨[0, 3, 1, 4, 2], mem_perms5 (by decide)⟩
 
-private def r0 : Ranking 5 := ⟨b0, b0_mem⟩
-private def r1 : Ranking 5 := ⟨b1, b1_mem⟩
-private def r2 : Ranking 5 := ⟨b2, b2_mem⟩
-private def r3 : Ranking 5 := ⟨b3, b3_mem⟩
-private def r4 : Ranking 5 := ⟨b4, b4_mem⟩
-private def r5 : Ranking 5 := ⟨b5, b5_mem⟩
-private def r6 : Ranking 5 := ⟨b6, b6_mem⟩
-private def r7 : Ranking 5 := ⟨b7, b7_mem⟩
-private def r8 : Ranking 5 := ⟨b8, b8_mem⟩
+private def ballots : List (Ranking 5 × ℕ) :=
+  [(r0, 388), (r1, 154), (r2, 209), (r3, 33), (r4, 134), (r5, 266), (r6, 179), (r7, 379), (r8, 237)]
 
-private lemma sum_w0_eq (g : List (Fin 5) → ℝ) :
-    (∑ r : Ranking 5, g r.val * (w0 r.val : ℝ)) =
-      (ballotList.map (fun bw => g bw.1 * (bw.2 : ℝ))).sum := by
-  let S9 : Finset (Ranking 5) := {r0, r1, r2, r3, r4, r5, r6, r7, r8}
-  have hsub : (∑ r : Ranking 5, g r.val * (w0 r.val : ℝ)) =
-      ∑ r ∈ S9, g r.val * (w0 r.val : ℝ) := by
-    symm
-    refine Finset.sum_subset (Finset.subset_univ S9) ?_
-    intro r _ hr
-    have hne : r.val ≠ b0 ∧ r.val ≠ b1 ∧ r.val ≠ b2 ∧ r.val ≠ b3 ∧ r.val ≠ b4 ∧
-        r.val ≠ b5 ∧ r.val ≠ b6 ∧ r.val ≠ b7 ∧ r.val ≠ b8 := by
-      simp only [S9, Finset.mem_insert, Finset.mem_singleton, not_or] at hr
-      exact ⟨fun h => hr.1 (Subtype.ext h),
-             fun h => hr.2.1 (Subtype.ext h),
-             fun h => hr.2.2.1 (Subtype.ext h),
-             fun h => hr.2.2.2.1 (Subtype.ext h),
-             fun h => hr.2.2.2.2.1 (Subtype.ext h),
-             fun h => hr.2.2.2.2.2.1 (Subtype.ext h),
-             fun h => hr.2.2.2.2.2.2.1 (Subtype.ext h),
-             fun h => hr.2.2.2.2.2.2.2.1 (Subtype.ext h),
-             fun h => hr.2.2.2.2.2.2.2.2 (Subtype.ext h)⟩
-    have hw : w0 r.val = 0 := by
-      simp [w0, hne.1, hne.2.1, hne.2.2.1, hne.2.2.2.1, hne.2.2.2.2.1,
-        hne.2.2.2.2.2.1, hne.2.2.2.2.2.2.1, hne.2.2.2.2.2.2.2.1, hne.2.2.2.2.2.2.2.2]
-    rw [hw, Nat.cast_zero, mul_zero]
-  rw [hsub]
-  have h0 : r0 ∉ ({r1, r2, r3, r4, r5, r6, r7, r8} : Finset (Ranking 5)) := by decide
-  have h1 : r1 ∉ ({r2, r3, r4, r5, r6, r7, r8} : Finset (Ranking 5)) := by decide
-  have h2 : r2 ∉ ({r3, r4, r5, r6, r7, r8} : Finset (Ranking 5)) := by decide
-  have h3 : r3 ∉ ({r4, r5, r6, r7, r8} : Finset (Ranking 5)) := by decide
-  have h4 : r4 ∉ ({r5, r6, r7, r8} : Finset (Ranking 5)) := by decide
-  have h5 : r5 ∉ ({r6, r7, r8} : Finset (Ranking 5)) := by decide
-  have h6 : r6 ∉ ({r7, r8} : Finset (Ranking 5)) := by decide
-  have h7 : r7 ∉ ({r8} : Finset (Ranking 5)) := by decide
-  have hw0 : w0 b0 = 388 := by decide
-  have hw1 : w0 b1 = 154 := by decide
-  have hw2 : w0 b2 = 209 := by decide
-  have hw3 : w0 b3 = 33 := by decide
-  have hw4 : w0 b4 = 134 := by decide
-  have hw5 : w0 b5 = 266 := by decide
-  have hw6 : w0 b6 = 179 := by decide
-  have hw7 : w0 b7 = 379 := by decide
-  have hw8 : w0 b8 = 237 := by decide
-  dsimp only [S9]
-  rw [Finset.sum_insert h0, Finset.sum_insert h1, Finset.sum_insert h2,
-    Finset.sum_insert h3, Finset.sum_insert h4, Finset.sum_insert h5,
-    Finset.sum_insert h6, Finset.sum_insert h7, Finset.sum_singleton]
-  change g b0 * (w0 b0 : ℝ) + (g b1 * (w0 b1 : ℝ) + (g b2 * (w0 b2 : ℝ) +
-    (g b3 * (w0 b3 : ℝ) + (g b4 * (w0 b4 : ℝ) + (g b5 * (w0 b5 : ℝ) +
-    (g b6 * (w0 b6 : ℝ) + (g b7 * (w0 b7 : ℝ) + g b8 * (w0 b8 : ℝ)))))))) = _
-  rw [hw0, hw1, hw2, hw3, hw4, hw5, hw6, hw7, hw8]
-  simp only [ballotList, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+private def intScore : Scores 5 ℕ := fun S i =>
+  (ballots.map fun rw => if firstOn rw.1.val S = some i then rw.2 else 0).sum
+
+-- Accumulate the sparse votes on the full set of rankings.
+private def weight (bs : List (Ranking 5 × ℕ)) (r : Ranking 5) :=
+  (bs.map fun rw => if r = rw.1 then rw.2 else 0).sum
+
+private abbrev w0 := weight ballots
+
+private lemma sum_weight (g : Ranking 5 → ℝ) (bs : List (Ranking 5 × ℕ)) :
+    (∑ r : Ranking 5, g r * (weight bs r : ℝ)) =
+      (bs.map fun rw => g rw.1 * (rw.2 : ℝ)).sum := by
+  induction bs with
+  | nil => simp [weight]
+  | cons rw bs ih =>
+    simp only [weight, List.map_cons, List.sum_cons, Nat.cast_add, mul_add,
+      Finset.sum_add_distrib] at ih ⊢
+    rw [ih]
+    simp [mul_ite]
 
 private lemma intScore_eq_sum (S : Menu 5) (i : Fin 5) :
     (intScore S i : ℝ) =
-      ∑ r : Ranking 5, (if firstOn r.val S = some i then (1 : ℝ) else 0) * (w0 r.val : ℝ) := by
-  rw [sum_w0_eq (fun l => if firstOn l S = some i then (1 : ℝ) else 0)]
-  have hterm : ∀ (l : List (Fin 5)) (w : ℕ),
-      ((if firstOn l S = some i then w else 0 : ℕ) : ℝ) =
-        (if firstOn l S = some i then (1 : ℝ) else 0) * (w : ℝ) := by
-    intro l w; split_ifs <;> simp
-  simp only [intScore, ballotList, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
-    Nat.cast_add, Nat.cast_zero, add_zero, hterm]
+      ∑ r : Ranking 5, (if firstOn r.val S = some i then (1 : ℝ) else 0) * (w0 r : ℝ) := by
+  unfold w0 intScore
+  rw [sum_weight (fun r => if firstOn r.val S = some i then (1 : ℝ) else 0)]
+  generalize ballots = bs
+  induction bs with
+  | nil => simp
+  | cons rw bs ih =>
+    simp only [List.map_cons,List.sum_cons,Nat.cast_add,ih]
+    split_ifs <;> simp
 
 private def toMask (S : Menu 5) : ℕ :=
   (if (0 : Fin 5) ∈ S then 1 else 0) +
@@ -259,69 +199,47 @@ private def toMask (S : Menu 5) : ℕ :=
   (if (3 : Fin 5) ∈ S then 8 else 0) +
   (if (4 : Fin 5) ∈ S then 16 else 0)
 
-private def ofList (L : List (Option (Fin 5))) : Table 5 :=
-  fun S => L.getD (toMask S) none
+private def entry (v : ℕ) : Option (Fin 5) :=
+  match v with
+  | 0 => none
+  | 1 => some 0
+  | 2 => some 1
+  | 3 => some 2
+  | 4 => some 3
+  | 5 => some 4
+  | _ => none
 
-private def tabA0 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 0, some 3, some 3, some 1, some 0, some 3, some 2, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 4, some 0, some 4, some 0, some 4, some 0]
-private def tabB0 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 3, some 1, some 1, some 4, some 4, some 4, some 1, some 2, some 2, some 1, some 1, some 3, some 0, some 1, some 1, some 2, some 2, some 2, some 1]
-private def tabA1 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 2, some 3, some 3, some 1, some 0, some 3, some 2, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 4, some 4, some 4, some 4, some 4, some 4]
-private def tabB1 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3, some 4, some 4, some 4, some 4, some 2, some 2, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 2, some 1, some 1]
-private def tabA2 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 2, some 3, some 3, some 1, some 0, some 3, some 3, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 1, some 0, some 4, some 4, some 4, some 4]
-private def tabB2 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3, some 4, some 4, some 4, some 4, some 2, some 2, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3]
-private def tabA3 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 2, some 3, some 3, some 1, some 0, some 3, some 3, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 1, some 0, some 4, some 4, some 4, some 0]
-private def tabB3 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3, some 4, some 4, some 4, some 4, some 2, some 2, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3]
-private def tabA4 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 2, some 3, some 3, some 1, some 0, some 3, some 3, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 1, some 0, some 4, some 4, some 4, some 0]
-private def tabB4 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3, some 4, some 4, some 4, some 4, some 2, some 2, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 1]
-private def tabA5 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 2, some 3, some 3, some 1, some 0, some 3, some 3, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 1, some 0, some 4, some 4, some 4, some 4]
-private def tabB5 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3, some 4, some 4, some 4, some 4, some 2, some 2, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 1]
-private def tabA6 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 0, some 2, some 2, some 2, some 2, some 3, some 3, some 1, some 0, some 3, some 3, some 3, some 2, some 4, some 0, some 1, some 0, some 4, some 0, some 4, some 0, some 4, some 4, some 1, some 0, some 4, some 4, some 4, some 4]
-private def tabB6 : List (Option (Fin 5)) :=
-  [none, some 0, some 1, some 1, some 2, some 0, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3, some 4, some 4, some 4, some 4, some 2, some 2, some 1, some 1, some 3, some 0, some 3, some 3, some 2, some 0, some 1, some 3]
+private def ofNat (m : ℕ) : Table 5 :=
+  fun S => entry ((m >>> (3 * toMask S)) &&& 7)
 
-private lemma init_A0 : extreme true intScore = ofList tabA0 := by
+private def tabA0 : ℕ := 0x34d36d34d28d71c2a42db288
+private def tabB0 : ℕ := 0x4db48c49b56d4a390c48b488
+private def tabA1 : ℕ := 0xb6db6d34d28d71c2a46db288
+private def tabB1 : ℕ := 0x49b90c49bb6d88b90c48b488
+private def tabA2 : ℕ := 0xb6d2ad34d28d7242a46db288
+private def tabB2 : ℕ := 0x88b90c49bb6d88b90c48b488
+private def tabA3 : ℕ := 0x36d2ad34d28d7242a46db288
+private def tabB4 : ℕ := 0x48b90c49bb6d88b90c48b488
+
+private lemma init_A0 : extreme true intScore = ofNat tabA0 := by
   funext S; revert S; decide
-private lemma init_B0 : extreme false intScore = ofList tabB0 := by
+private lemma init_B0 : extreme false intScore = ofNat tabB0 := by
   funext S; revert S; decide
-private lemma step_A1 : survivor (ofList tabB0) = ofList tabA1 := by
+private lemma step_A1 : survivor (ofNat tabB0) = ofNat tabA1 := by
   funext S; revert S; decide
-private lemma step_B1 : survivor (ofList tabA0) = ofList tabB1 := by
+private lemma step_B1 : survivor (ofNat tabA0) = ofNat tabB1 := by
   funext S; revert S; decide
-private lemma step_A2 : survivor (ofList tabB1) = ofList tabA2 := by
+private lemma step_A2 : survivor (ofNat tabB1) = ofNat tabA2 := by
   funext S; revert S; decide
-private lemma step_B2 : survivor (ofList tabA1) = ofList tabB2 := by
+private lemma step_B2 : survivor (ofNat tabA1) = ofNat tabB2 := by
   funext S; revert S; decide
-private lemma step_A3 : survivor (ofList tabB2) = ofList tabA3 := by
+private lemma step_A3 : survivor (ofNat tabB2) = ofNat tabA3 := by
   funext S; revert S; decide
-private lemma step_B3 : survivor (ofList tabA2) = ofList tabB3 := by
+private lemma step_B3 : survivor (ofNat tabA2) = ofNat tabB2 := by
   funext S; revert S; decide
-private lemma step_A4 : survivor (ofList tabB3) = ofList tabA4 := by
+private lemma step_B4 : survivor (ofNat tabA3) = ofNat tabB4 := by
   funext S; revert S; decide
-private lemma step_B4 : survivor (ofList tabA3) = ofList tabB4 := by
-  funext S; revert S; decide
-private lemma step_A5 : survivor (ofList tabB4) = ofList tabA5 := by
-  funext S; revert S; decide
-private lemma step_B5 : survivor (ofList tabA4) = ofList tabB5 := by
-  funext S; revert S; decide
-private lemma step_A6 : survivor (ofList tabB5) = ofList tabA6 := by
-  funext S; revert S; decide
-private lemma step_B6 : survivor (ofList tabA5) = ofList tabB6 := by
-  funext S; revert S; decide
-private lemma step_A7 : survivor (ofList tabB6) = ofList tabA3 := by
-  funext S; revert S; decide
-private lemma step_B7 : survivor (ofList tabA6) = ofList tabB3 := by
+private lemma step_A5 : survivor (ofNat tabB4) = ofNat tabA2 := by
   funext S; revert S; decide
 
 private lemma intScore_unique :
@@ -332,15 +250,15 @@ private lemma intScore_unique :
   revert S hS; decide
 
 private lemma evolve_intScore_3 :
-    evolve (initial intScore) 3 = (ofList tabA3, ofList tabB3) := by
+    evolve (initial intScore) 3 = (ofNat tabA3, ofNat tabB2) := by
   simp only [evolve, step, initial, init_A0, init_B0, step_A1, step_B1, step_A2, step_B2,
     step_A3, step_B3]
 
 private lemma evolve_intScore_7 :
     evolve (initial intScore) 7 = evolve (initial intScore) 3 := by
   change step (step (step (step (evolve (initial intScore) 3)))) = evolve (initial intScore) 3
-  simp only [evolve_intScore_3, step, step_A4, step_B4, step_A5, step_B5,
-    step_A6, step_B6, step_A7, step_B7]
+  simp only [evolve_intScore_3, step, step_A3, step_B4, step_A5, step_B4,
+    step_A5, step_B3, step_A3, step_B3]
 
 private lemma evolve_intScore_period (k : ℕ) :
     evolve (initial intScore) (3 + 4 * k) = evolve (initial intScore) 3 := by
@@ -357,13 +275,13 @@ private lemma winner_intScore_phases (k : ℕ) :
     winner (initial intScore) (3 + 4 * k + 1) = some 0 ∧
     winner (initial intScore) (3 + 4 * k + 2) = some 4 ∧
     winner (initial intScore) (3 + 4 * k + 3) = some 4 := by
-  have hbase : evolve (initial intScore) (3 + 4 * k) = (ofList tabA3, ofList tabB3) := by
+  have hbase : evolve (initial intScore) (3 + 4 * k) = (ofNat tabA3, ofNat tabB2) := by
     rw [evolve_intScore_period, evolve_intScore_3]
   refine ⟨?_, ?_, ?_, ?_⟩
   · simp only [winner, hbase]; decide
-  · simp only [winner, evolve, hbase, step, step_A4]; decide
-  · simp only [winner, evolve, hbase, step, step_A4, step_B4, step_A5]; decide
-  · simp only [winner, evolve, hbase, step, step_A4, step_B4, step_A5, step_B5, step_A6]; decide
+  · simp only [winner, evolve, hbase, step, step_A3]; decide
+  · simp only [winner, evolve, hbase, step, step_A3, step_B4, step_A5]; decide
+  · simp only [winner, evolve, hbase, step, step_A3, step_B4, step_A5, step_B4, step_A5]; decide
 
 /-! ### Stability of `initial` under positive scaling and small perturbations -/
 
@@ -477,7 +395,7 @@ private lemma clause1_proof :
       exact_mod_cast Fintype.card_pos_iff.mpr ⟨r0⟩
     linarith
   let P : ℕ → Polynomial ℝ := fun j =>
-    Polynomial.C (∑ r : Ranking 5, (c j r - b j) * (w0 r.val : ℝ)) +
+    Polynomial.C (∑ r : Ranking 5, (c j r - b j) * (w0 r : ℝ)) +
       ∑ r : Ranking 5, Polynomial.C (c j r - b j) * Polynomial.X ^ ((e r).val + 1)
   have hP_ne : ∀ j, P j ≠ 0 := by
     intro j
@@ -512,9 +430,9 @@ private lemma clause1_proof :
   have ht0 : 0 < t := ht_Ioo.1
   have htδ : t < δ := ht_Ioo.2
   have ht1 : t < 1 := lt_trans htδ hδ_lt1
-  let q : Ranking 5 → ℝ := fun r => (w0 r.val : ℝ) + t ^ ((e r).val + 1)
+  let q : Ranking 5 → ℝ := fun r => (w0 r : ℝ) + t ^ ((e r).val + 1)
   have hq_pos : ∀ r, 0 < q r := fun r => by
-    have h1 : (0 : ℝ) ≤ (w0 r.val : ℝ) := Nat.cast_nonneg _
+    have h1 : (0 : ℝ) ≤ (w0 r : ℝ) := Nat.cast_nonneg _
     have h2 : 0 < t ^ ((e r).val + 1) := pow_pos ht0 _
     linarith
   let Z : ℝ := ∑ r : Ranking 5, q r

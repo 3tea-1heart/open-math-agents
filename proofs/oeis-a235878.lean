@@ -30,7 +30,7 @@ abbrev Walk {n : ℕ} (x : Fin (n + 1) → R) : Prop :=
 theorem walk_cons (n : ℕ) (r : R) (y : Fin (n + 1) → R) :
     Walk (Fin.cons r y : Fin (n + 2) → R) ↔ ok r ∧ compat r (y 0) ∧ Walk y := by
   simp only [Walk, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, Fin.castSucc_zero,
-    Fin.succ_zero_eq_one, ← Fin.succ_castSucc]
+    ← Fin.succ_castSucc]
   constructor
   · rintro ⟨⟨h1, h2⟩, h3, h4⟩
     refine ⟨h1, ?_, h2, h4⟩
@@ -142,7 +142,7 @@ theorem sum_V (n : ℕ) (P : R → Prop) [DecidablePred P] :
       (Finset.univ.filter (fun t => P t ∧ ¬ Z t ∧ ¬ O t)).card * f.h n := by
   rw [Finset.sum_congr rfl (fun t _ => split_V n (P t) t), Finset.sum_add_distrib,
     Finset.sum_add_distrib, Finset.sum_ite, Finset.sum_ite, Finset.sum_ite]
-  simp only [Finset.sum_const, Finset.sum_const_zero, smul_eq_mul, add_zero, mul_zero]
+  simp only [Finset.sum_const, smul_eq_mul, add_zero, mul_zero]
 
 theorem F_eq (n : ℕ) : ∀ s : R, F n s = V n s := by
   induction n with
@@ -158,7 +158,7 @@ theorem F_eq (n : ℕ) : ∀ s : R, F n s = V n s := by
     simp only [ih]
     rw [sum_V n (fun t => ok s ∧ compat s t), cZ s, cO s, cN s]
     unfold V
-    split_ifs <;> simp [f, f.g, f.h] <;> ring
+    split_ifs <;> simp [f, f.g, f.h]
 
 theorem a_eq (n : ℕ) : a n = 3 * f n + 18 * f.g n + 6 * f.h n := by
   unfold a
@@ -206,33 +206,16 @@ end OMAA235878Helpers
 
 open OMA.S_oeis_a235878 OMAA235878Helpers
 
+open PowerSeries in
+set_option maxHeartbeats 1200000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a235878.main := by
-  refine ⟨fun n hn => ?_, ?_, fun n hn => ?_⟩
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-    rw [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
-      show k + 4 - 3 = k + 1 by omega, a_closed, a_closed, a_closed, a_closed]
-    push_cast
+  refine ⟨?_, ?_, fun n hn => ?_⟩
+  · rintro (_|_|_|_|k) hn <;> try omega
+    simp [a_closed]
     ring
-  · rw [G, PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
-    set F' := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
-    have e1 : F' * ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 3 * PowerSeries.X)) =
-        F' - PowerSeries.C (6 : ℚ) * (PowerSeries.X ^ 1 * F') +
-          PowerSeries.C (11 : ℚ) * (PowerSeries.X ^ 2 * F') -
-          PowerSeries.C (6 : ℚ) * (PowerSeries.X ^ 3 * F') := by
-      simp only [map_ofNat]
-      ring
-    have e2 : (3 * PowerSeries.X * (17 - 67 * PowerSeries.X + 54 * PowerSeries.X ^ 2) : PowerSeries ℚ) =
-        PowerSeries.C (51 : ℚ) * PowerSeries.X ^ 1 - PowerSeries.C (201 : ℚ) * PowerSeries.X ^ 2 + PowerSeries.C (162 : ℚ) * PowerSeries.X ^ 3 := by
-      simp only [map_ofNat]
-      ring
-    rw [e1, e2]
-    ext n
-    simp only [F', map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk,
-      PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow]
-    by_cases hn : n ≤ 3
-    · interval_cases n <;> norm_num [a_closed]
-    · obtain ⟨j, rfl⟩ : ∃ j, n = j + 4 := ⟨n - 4, by omega⟩
-      simp [a_closed]
-      ring
+  · rw [G,eq_mul_inv_iff_mul_eq (by simp)]
+    ext (_|_|_|_|m) <;>
+      simp [a_closed,pow_succ,mul_add,mul_sub,sub_mul,add_mul,
+        ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)] <;> ring
   · rw [a_closed]
     ring

@@ -1,14 +1,22 @@
 import OMAStatements.S_mo_201359
-import Mathlib
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Analysis.Convex.Topology
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.GCongr
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal Pointwise
 
 namespace N0
+noncomputable section
+open OMA.S_mo_201359 Metric ENNReal
+open ENNReal (ofReal toReal)
 
-abbrev Plane := OMA.S_mo_201359.Plane
 
-noncomputable def mkP (x y : ℝ) : Plane := WithLp.toLp 2 ![x, y]
+def mkP (x y : ℝ) : Plane := WithLp.toLp 2 ![x, y]
 
 def px (p : Plane) : ℝ := p.ofLp 0
 def py (p : Plane) : ℝ := p.ofLp 1
@@ -81,16 +89,16 @@ lemma Q47 : Module.finrank ℝ Plane = 2 := by
   simp [Plane]
 
 lemma Q5 {C : Set Plane} (hC : MeasurableSet C) (u : Plane) (t : ℝ) :
-    MeasurableSet (OMA.S_mo_201359.side C u t) :=
+    MeasurableSet (side C u t) :=
   hC.inter (isClosed_le (Q37 u) continuous_const).measurableSet
 
 lemma Q21 {C : Set Plane} (hC : MeasurableSet C) (u : Plane) (t : ℝ) :
-    MeasurableSet (OMA.S_mo_201359.opposite C u t) :=
+    MeasurableSet (opposite C u t) :=
   hC.inter (isClosed_le continuous_const (Q37 u)).measurableSet
 
 /-! ### Measure-preserving equivalence `Plane ≃ᵐ ℝ × ℝ` and Tonelli region formulas -/
 
-noncomputable def Q40 : Plane ≃ᵐ ℝ × ℝ :=
+def Q40 : Plane ≃ᵐ ℝ × ℝ :=
   (MeasurableEquiv.toLp 2 (Fin 2 → ℝ)).symm.trans MeasurableEquiv.finTwoArrow
 
 @[simp] lemma Q75 (p : Plane) : Q40 p = (px p, py p) := rfl
@@ -100,7 +108,7 @@ lemma Q41 :
   have h1 : MeasurePreserving (MeasurableEquiv.toLp 2 (Fin 2 → ℝ)).symm volume volume :=
     PiLp.volume_preserving_ofLp (Fin 2)
   have h2 : MeasurePreserving (MeasurableEquiv.finTwoArrow : (Fin 2 → ℝ) ≃ᵐ ℝ × ℝ) volume volume :=
-    MeasureTheory.volume_preserving_finTwoArrow ℝ
+    volume_preserving_finTwoArrow ℝ
   exact h2.comp h1
 
 lemma Q34 (S : Set (ℝ × ℝ)) :
@@ -111,7 +119,7 @@ lemma Q20 (a b : ℝ) (hab : a ≤ b) (lo hi : ℝ → ℝ)
     (hlo : Continuous lo) (hhi : Continuous hi) (hle : ∀ x ∈ Icc a b, lo x ≤ hi x) :
     (volume : Measure Plane)
       {p : Plane | a ≤ px p ∧ px p ≤ b ∧ lo (px p) ≤ py p ∧ py p ≤ hi (px p)} =
-    ENNReal.ofReal (∫ x in a..b, (hi x - lo x)) := by
+    ofReal (∫ x in a..b, (hi x - lo x)) := by
   let S : Set (ℝ × ℝ) := {z | a ≤ z.1 ∧ z.1 ≤ b ∧ lo z.1 ≤ z.2 ∧ z.2 ≤ hi z.1}
   have hpre : {p : Plane | a ≤ px p ∧ px p ≤ b ∧ lo (px p) ≤ py p ∧ py p ≤ hi (px p)} =
       Q40 ⁻¹' S := rfl
@@ -127,7 +135,7 @@ lemma Q20 (a b : ℝ) (hab : a ≤ b) (lo hi : ℝ → ℝ)
   rw [show (volume : Measure (ℝ × ℝ)) = (volume : Measure ℝ).prod (volume : Measure ℝ) from rfl]
   rw [Measure.prod_apply v46]
   have hsec : ∀ x : ℝ, (volume : Measure ℝ) (Prod.mk x ⁻¹' S) =
-      if x ∈ Icc a b then ENNReal.ofReal (hi x - lo x) else 0 := by
+      if x ∈ Icc a b then ofReal (hi x - lo x) else 0 := by
     intro x
     by_cases hx : x ∈ Icc a b
     · rw [if_pos hx]
@@ -140,8 +148,8 @@ lemma Q20 (a b : ℝ) (hab : a ≤ b) (lo hi : ℝ → ℝ)
         intro h; exact hx ⟨h.1, h.2.1⟩
       rw [hset, measure_empty]
   simp_rw [hsec]
-  have h1 : ∫⁻ x, (if x ∈ Icc a b then ENNReal.ofReal (hi x - lo x) else 0) ∂volume =
-      ∫⁻ x in Icc a b, ENNReal.ofReal (hi x - lo x) ∂volume := by
+  have h1 : ∫⁻ x, (if x ∈ Icc a b then ofReal (hi x - lo x) else 0) ∂volume =
+      ∫⁻ x in Icc a b, ofReal (hi x - lo x) ∂volume := by
     rw [← lintegral_indicator measurableSet_Icc]
     congr 1; ext x; by_cases hx : x ∈ Icc a b <;> simp [hx]
   rw [h1]
@@ -150,13 +158,13 @@ lemma Q20 (a b : ℝ) (hab : a ≤ b) (lo hi : ℝ → ℝ)
   rw [← ofReal_integral_eq_lintegral_ofReal hint
     (ae_restrict_of_forall_mem measurableSet_Icc fun x hx => sub_nonneg.mpr (hle x hx))]
   congr 1
-  rw [intervalIntegral.integral_of_le hab, MeasureTheory.integral_Icc_eq_integral_Ioc]
+  rw [intervalIntegral.integral_of_le hab, integral_Icc_eq_integral_Ioc]
 
 lemma Q27 (a b : ℝ) (hab : a ≤ b) (lo hi : ℝ → ℝ)
     (hlo : Continuous lo) (hhi : Continuous hi) (hle : ∀ y ∈ Icc a b, lo y ≤ hi y) :
     (volume : Measure Plane)
       {p : Plane | a ≤ py p ∧ py p ≤ b ∧ lo (py p) ≤ px p ∧ px p ≤ hi (py p)} =
-    ENNReal.ofReal (∫ y in a..b, (hi y - lo y)) := by
+    ofReal (∫ y in a..b, (hi y - lo y)) := by
   let S : Set (ℝ × ℝ) := {z | a ≤ z.2 ∧ z.2 ≤ b ∧ lo z.2 ≤ z.1 ∧ z.1 ≤ hi z.2}
   have hpre : {p : Plane | a ≤ py p ∧ py p ≤ b ∧ lo (py p) ≤ px p ∧ px p ≤ hi (py p)} =
       Q40 ⁻¹' S := rfl
@@ -172,7 +180,7 @@ lemma Q27 (a b : ℝ) (hab : a ≤ b) (lo hi : ℝ → ℝ)
   rw [show (volume : Measure (ℝ × ℝ)) = (volume : Measure ℝ).prod (volume : Measure ℝ) from rfl]
   rw [Measure.prod_apply_symm v46]
   have hsec : ∀ y : ℝ, (volume : Measure ℝ) ((fun x => (x, y)) ⁻¹' S) =
-      if y ∈ Icc a b then ENNReal.ofReal (hi y - lo y) else 0 := by
+      if y ∈ Icc a b then ofReal (hi y - lo y) else 0 := by
     intro y
     by_cases hy : y ∈ Icc a b
     · rw [if_pos hy]
@@ -185,8 +193,8 @@ lemma Q27 (a b : ℝ) (hab : a ≤ b) (lo hi : ℝ → ℝ)
         intro h; exact hy ⟨h.1, h.2.1⟩
       rw [hset, measure_empty]
   simp_rw [hsec]
-  have h1 : ∫⁻ y, (if y ∈ Icc a b then ENNReal.ofReal (hi y - lo y) else 0) ∂volume =
-      ∫⁻ y in Icc a b, ENNReal.ofReal (hi y - lo y) ∂volume := by
+  have h1 : ∫⁻ y, (if y ∈ Icc a b then ofReal (hi y - lo y) else 0) ∂volume =
+      ∫⁻ y in Icc a b, ofReal (hi y - lo y) ∂volume := by
     rw [← lintegral_indicator measurableSet_Icc]
     congr 1; ext y; by_cases hy : y ∈ Icc a b <;> simp [hy]
   rw [h1]
@@ -195,12 +203,12 @@ lemma Q27 (a b : ℝ) (hab : a ≤ b) (lo hi : ℝ → ℝ)
   rw [← ofReal_integral_eq_lintegral_ofReal hint
     (ae_restrict_of_forall_mem measurableSet_Icc fun y hy => sub_nonneg.mpr (hle y hy))]
   congr 1
-  rw [intervalIntegral.integral_of_le hab, MeasureTheory.integral_Icc_eq_integral_Ioc]
+  rw [intervalIntegral.integral_of_le hab, integral_Icc_eq_integral_Ioc]
 
 lemma Q56 (a b c d : ℝ) (hab : a ≤ b) (hcd : c ≤ d) :
     (volume : Measure Plane)
       {p : Plane | a ≤ px p ∧ px p ≤ b ∧ c ≤ py p ∧ py p ≤ d} =
-    ENNReal.ofReal ((b - a) * (d - c)) := by
+    ofReal ((b - a) * (d - c)) := by
   rw [Q20 a b hab (fun _ => c) (fun _ => d) continuous_const continuous_const
     (fun _ _ => hcd)]
   simp only [intervalIntegral.integral_const, smul_eq_mul]
@@ -241,9 +249,9 @@ lemma Q25 (v : Plane) (hv : v ≠ 0) (s : ℝ) :
   · rw [Set.not_nonempty_iff_eq_empty.mp hne, measure_empty]
 
 lemma Q29 (C : Set Plane) (hC : MeasurableSet C) (u : Plane) (hu : u ≠ 0) (t : ℝ) :
-    volume (OMA.S_mo_201359.side C u t) + volume (OMA.S_mo_201359.opposite C u t) = volume C := by
-  have h2 : MeasurableSet (OMA.S_mo_201359.opposite C u t) := Q21 hC u t
-  have v182 : OMA.S_mo_201359.side C u t ∪ OMA.S_mo_201359.opposite C u t = C := by
+    volume (side C u t) + volume (opposite C u t) = volume C := by
+  have h2 := Q21 hC u t
+  have v182 : side C u t ∪ opposite C u t = C := by
     ext x
     constructor
     · rintro (⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
@@ -251,38 +259,38 @@ lemma Q29 (C : Set Plane) (hC : MeasurableSet C) (u : Plane) (hu : u ≠ 0) (t :
       rcases le_total (inner ℝ u x) t with h | h
       · exact Or.inl ⟨hx, h⟩
       · exact Or.inr ⟨hx, h⟩
-  have v195 : volume (OMA.S_mo_201359.side C u t ∩ OMA.S_mo_201359.opposite C u t) = 0 := by
+  have v195 : volume (side C u t ∩ opposite C u t) = 0 := by
     refine measure_mono_null (fun x hx => ?_) (Q25 u hu t)
     exact le_antisymm hx.1.2 hx.2.2
-  have h := measure_union_add_inter (μ := volume) (OMA.S_mo_201359.side C u t) h2
+  have h := measure_union_add_inter (μ := volume) (side C u t) h2
   rw [v182, v195, add_zero] at h
   exact h.symm
 
 lemma Q33 (C : Set Plane) (hC : IsCompact C) (u : Plane) (hu : u ≠ 0) (t : ℝ) :
-    OMA.S_mo_201359.bisects C u t ↔
-      (volume (OMA.S_mo_201359.side C u t)).toReal = (volume C).toReal / 2 := by
+    bisects C u t ↔
+      (volume (side C u t)).toReal = (volume C).toReal / 2 := by
   have hfin : volume C ≠ ⊤ := hC.measure_lt_top.ne
   have hsum := Q29 C hC.measurableSet u hu t
-  have v156 : volume (OMA.S_mo_201359.side C u t) ≠ ⊤ :=
+  have v156 : volume (side C u t) ≠ ⊤ :=
     ne_top_of_le_ne_top hfin (measure_mono fun x hx => hx.1)
-  have v164 : volume (OMA.S_mo_201359.opposite C u t) ≠ ⊤ :=
+  have v164 : volume (opposite C u t) ≠ ⊤ :=
     ne_top_of_le_ne_top hfin (measure_mono fun x hx => hx.1)
-  have hsumR : (volume (OMA.S_mo_201359.side C u t)).toReal +
-      (volume (OMA.S_mo_201359.opposite C u t)).toReal = (volume C).toReal := by
-    rw [← ENNReal.toReal_add v156 v164, hsum]
+  have hsumR : (volume (side C u t)).toReal +
+      (volume (opposite C u t)).toReal = (volume C).toReal := by
+    rw [← toReal_add v156 v164, hsum]
   constructor
   · rintro ⟨_, heq⟩
-    have heqR : (volume (OMA.S_mo_201359.side C u t)).toReal =
-        (volume (OMA.S_mo_201359.opposite C u t)).toReal := congrArg ENNReal.toReal heq
+    have heqR : (volume (side C u t)).toReal =
+        (volume (opposite C u t)).toReal := congrArg toReal heq
     linarith
   · intro v10
     refine ⟨hu, ?_⟩
-    have h2 : (volume (OMA.S_mo_201359.side C u t)).toReal =
-        (volume (OMA.S_mo_201359.opposite C u t)).toReal := by linarith
-    exact (ENNReal.toReal_eq_toReal_iff' v156 v164).mp h2
+    have h2 : (volume (side C u t)).toReal =
+        (volume (opposite C u t)).toReal := by linarith
+    exact (toReal_eq_toReal_iff' v156 v164).mp h2
 
 /-- Linear isometry mapping unit vector `u / ‖u‖` to `e₁ = (1, 0)`. -/
-noncomputable def Q70 (u : Plane) (hu : u ≠ 0) : Plane ≃ₗᵢ[ℝ] Plane := by
+def Q70 (u : Plane) (hu : u ≠ 0) : Plane ≃ₗᵢ[ℝ] Plane := by
   let n := ‖u‖
   have hn : 0 < n := norm_pos_iff.mpr hu
   let a := px u / n
@@ -342,41 +350,41 @@ lemma Q57 (u : Plane) (hu : u ≠ 0) (p : Plane) :
   ring
 
 lemma Q43 (C : Set Plane) (hC : IsCompact C) (v : Plane) (hv : v ≠ 0) :
-    Continuous (fun s : ℝ => (volume (OMA.S_mo_201359.side C v s)).toReal) := by
+    Continuous (fun s : ℝ => (volume (side C v s)).toReal) := by
   obtain ⟨R, hR⟩ := hC.isBounded.subset_closedBall (0 : Plane)
   let R' := max R 1
   have hR'_pos : 0 < R' := by positivity
   have hCR : ∀ p ∈ C, ‖p‖ ≤ R' := fun p hp => by
     have := hR hp
-    simp only [Metric.mem_closedBall, dist_zero_right] at this
+    simp only [mem_closedBall, dist_zero_right] at this
     exact le_trans this (le_max_left R 1)
   have hvn : 0 < ‖v‖ := norm_pos_iff.mpr hv
   let K : NNReal := ⟨2 * R' / ‖v‖, by positivity⟩
   have v235 : (K : ℝ) = 2 * R' / ‖v‖ := rfl
   refine (LipschitzWith.of_dist_le_mul (K := K) fun s₁ s₂ => ?_).continuous
   have v160 : ∀ a b : ℝ, a ≤ b →
-      (volume (OMA.S_mo_201359.side C v b)).toReal -
-      (volume (OMA.S_mo_201359.side C v a)).toReal ≤ (2 * R' / ‖v‖) * (b - a) := by
+      (volume (side C v b)).toReal -
+      (volume (side C v a)).toReal ≤ (2 * R' / ‖v‖) * (b - a) := by
     intro a b hab
-    have hsub : OMA.S_mo_201359.side C v a ⊆ OMA.S_mo_201359.side C v b :=
+    have hsub : side C v a ⊆ side C v b :=
       fun p hp => ⟨hp.1, le_trans hp.2 hab⟩
-    have v109 : volume (OMA.S_mo_201359.side C v b) ≠ ⊤ :=
+    have v109 : volume (side C v b) ≠ ⊤ :=
       ne_top_of_le_ne_top hC.measure_lt_top.ne (measure_mono fun p hp => hp.1)
-    have v180 : volume (OMA.S_mo_201359.side C v a) ≠ ⊤ :=
+    have v180 : volume (side C v a) ≠ ⊤ :=
       ne_top_of_le_ne_top v109 (measure_mono hsub)
-    have v39 : volume (OMA.S_mo_201359.side C v b) =
-        volume (OMA.S_mo_201359.side C v a) +
-        volume (OMA.S_mo_201359.side C v b \ OMA.S_mo_201359.side C v a) := by
+    have v39 : volume (side C v b) =
+        volume (side C v a) +
+        volume (side C v b \ side C v a) := by
       have hma := Q5 hC.measurableSet v a
       have hmb := Q5 hC.measurableSet v b
       rw [← measure_union disjoint_sdiff_self_right (hmb.diff hma), union_sdiff_cancel hsub]
-    have v17 : volume (OMA.S_mo_201359.side C v b \ OMA.S_mo_201359.side C v a) ≠ ⊤ :=
+    have v17 : volume (side C v b \ side C v a) ≠ ⊤ :=
       ne_top_of_le_ne_top v109 (measure_mono sdiff_subset)
-    have v202 : (volume (OMA.S_mo_201359.side C v b)).toReal -
-        (volume (OMA.S_mo_201359.side C v a)).toReal =
-        (volume (OMA.S_mo_201359.side C v b \ OMA.S_mo_201359.side C v a)).toReal := by
-      have := congrArg ENNReal.toReal v39
-      rw [ENNReal.toReal_add v180 v17] at this
+    have v202 : (volume (side C v b)).toReal -
+        (volume (side C v a)).toReal =
+        (volume (side C v b \ side C v a)).toReal := by
+      have := congrArg toReal v39
+      rw [toReal_add v180 v17] at this
       linarith
     rw [v202]
     let Φ := Q70 v hv
@@ -386,9 +394,9 @@ lemma Q43 (C : Set Plane) (hC : IsCompact C) (v : Plane) (hv : v ≠ 0) :
         ((isClosed_le Q14 continuous_const).measurableSet.inter
         ((isClosed_le continuous_const Q24).measurableSet.inter
         (isClosed_le Q24 continuous_const).measurableSet))
-    have hinc : OMA.S_mo_201359.side C v b \ OMA.S_mo_201359.side C v a ⊆ Φ ⁻¹' Rect := by
+    have hinc : side C v b \ side C v a ⊆ Φ ⁻¹' Rect := by
       intro p hp
-      have hpC : p ∈ C := hp.1.1
+      have hpC := hp.1.1
       have hpb : inner ℝ v p ≤ b := hp.1.2
       have hpa : a < inner ℝ v p := by
         by_contra h
@@ -399,67 +407,67 @@ lemma Q43 (C : Set Plane) (hC : IsCompact C) (v : Plane) (hv : v ≠ 0) :
       refine ⟨?_, ?_, hpy.1, hpy.2⟩
       · rw [Q57]; exact div_le_div_of_nonneg_right hpa.le hvn.le
       · rw [Q57]; exact div_le_div_of_nonneg_right hpb hvn.le
-    have v89 : volume (Φ ⁻¹' Rect) = ENNReal.ofReal ((b / ‖v‖ - a / ‖v‖) * (R' - (-R'))) := by
+    have v89 : volume (Φ ⁻¹' Rect) = ofReal ((b / ‖v‖ - a / ‖v‖) * (R' - (-R'))) := by
       rw [Φ.measurePreserving.measure_preimage v73.nullMeasurableSet]
       exact Q56 (a / ‖v‖) (b / ‖v‖) (-R') R'
         (div_le_div_of_nonneg_right hab hvn.le) (by linarith)
-    have v37 : volume (OMA.S_mo_201359.side C v b \ OMA.S_mo_201359.side C v a) ≤
-        ENNReal.ofReal ((2 * R' / ‖v‖) * (b - a)) := by
-      calc volume (OMA.S_mo_201359.side C v b \ OMA.S_mo_201359.side C v a)
+    have v37 : volume (side C v b \ side C v a) ≤
+        ofReal ((2 * R' / ‖v‖) * (b - a)) := by
+      calc volume (side C v b \ side C v a)
           ≤ volume (Φ ⁻¹' Rect) := measure_mono hinc
-        _ = ENNReal.ofReal ((b / ‖v‖ - a / ‖v‖) * (R' - (-R'))) := v89
-        _ = ENNReal.ofReal ((2 * R' / ‖v‖) * (b - a)) := by congr 1; ring
+        _ = ofReal ((b / ‖v‖ - a / ‖v‖) * (R' - (-R'))) := v89
+        _ = ofReal ((2 * R' / ‖v‖) * (b - a)) := by congr 1; ring
     have hnn : 0 ≤ (2 * R' / ‖v‖) * (b - a) := mul_nonneg (by positivity) (sub_nonneg.mpr hab)
-    calc (volume (OMA.S_mo_201359.side C v b \ OMA.S_mo_201359.side C v a)).toReal
-        ≤ (ENNReal.ofReal ((2 * R' / ‖v‖) * (b - a))).toReal :=
-          ENNReal.toReal_mono ENNReal.ofReal_ne_top v37
-      _ = (2 * R' / ‖v‖) * (b - a) := ENNReal.toReal_ofReal hnn
+    calc (volume (side C v b \ side C v a)).toReal
+        ≤ (ofReal ((2 * R' / ‖v‖) * (b - a))).toReal :=
+          toReal_mono ofReal_ne_top v37
+      _ = (2 * R' / ‖v‖) * (b - a) := toReal_ofReal hnn
   rw [Real.dist_eq, Real.dist_eq, v235]
   rcases le_total s₁ s₂ with h | h
-  · have hmono : (volume (OMA.S_mo_201359.side C v s₁)).toReal ≤
-        (volume (OMA.S_mo_201359.side C v s₂)).toReal :=
-      ENNReal.toReal_mono (ne_top_of_le_ne_top hC.measure_lt_top.ne (measure_mono fun p hp => hp.1))
+  · have hmono : (volume (side C v s₁)).toReal ≤
+        (volume (side C v s₂)).toReal :=
+      toReal_mono (ne_top_of_le_ne_top hC.measure_lt_top.ne (measure_mono fun p hp => hp.1))
         (measure_mono fun p hp => ⟨hp.1, le_trans hp.2 h⟩)
     rw [abs_of_nonpos (sub_nonpos.mpr hmono), abs_of_nonpos (sub_nonpos.mpr h)]
     have := v160 s₁ s₂ h
     linarith
-  · have hmono : (volume (OMA.S_mo_201359.side C v s₂)).toReal ≤
-        (volume (OMA.S_mo_201359.side C v s₁)).toReal :=
-      ENNReal.toReal_mono (ne_top_of_le_ne_top hC.measure_lt_top.ne (measure_mono fun p hp => hp.1))
+  · have hmono : (volume (side C v s₂)).toReal ≤
+        (volume (side C v s₁)).toReal :=
+      toReal_mono (ne_top_of_le_ne_top hC.measure_lt_top.ne (measure_mono fun p hp => hp.1))
         (measure_mono fun p hp => ⟨hp.1, le_trans hp.2 h⟩)
     rw [abs_of_nonneg (sub_nonneg.mpr hmono), abs_of_nonneg (sub_nonneg.mpr h)]
     exact v160 s₂ s₁ h
 
 lemma Q71 (C : Set Plane) (hC : IsCompact C) (v : Plane) (hv : v ≠ 0) :
-    ∃ s : ℝ, OMA.S_mo_201359.bisects C v s := by
+    ∃ s : ℝ, bisects C v s := by
   obtain ⟨R, hR⟩ := hC.isBounded.subset_closedBall (0 : Plane)
   let M := ‖v‖ * max R 0 + 1
   have hM : 0 < M := by positivity
-  let F : ℝ → ℝ := fun s => (volume (OMA.S_mo_201359.side C v s)).toReal
-  have v241 : Continuous F := Q43 C hC v hv
+  let F : ℝ → ℝ := fun s => (volume (side C v s)).toReal
+  have v241 := Q43 C hC v hv
   have v237 : F (-M) = 0 := by
-    have v185 : OMA.S_mo_201359.side C v (-M) = ∅ := by
+    have v185 : side C v (-M) = ∅ := by
       ext p
-      simp only [OMA.S_mo_201359.side, mem_empty_iff_false, iff_false]
+      simp only [side, mem_empty_iff_false, iff_false]
       rintro ⟨hp, hle⟩
       have hnp : ‖p‖ ≤ max R 0 := by
-        have := hR hp; simp only [Metric.mem_closedBall, dist_zero_right] at this
+        have := hR hp; simp only [mem_closedBall, dist_zero_right] at this
         exact le_trans this (le_max_left R 0)
-      have hcs : |inner ℝ v p| ≤ ‖v‖ * ‖p‖ := abs_real_inner_le_norm v p
+      have hcs := abs_real_inner_le_norm v p
       have hge : -(‖v‖ * max R 0) ≤ inner ℝ v p := by
         have := (abs_le.mp hcs).1
         nlinarith [norm_nonneg v]
       dsimp [M] at hle; linarith
     simp [F, v185]
   have v233 : F M = (volume C).toReal := by
-    have hall : OMA.S_mo_201359.side C v M = C := by
+    have hall : side C v M = C := by
       ext p
-      simp only [OMA.S_mo_201359.side]
+      simp only [side]
       refine ⟨fun h => h.1, fun hp => ⟨hp, ?_⟩⟩
       have hnp : ‖p‖ ≤ max R 0 := by
-        have := hR hp; simp only [Metric.mem_closedBall, dist_zero_right] at this
+        have := hR hp; simp only [mem_closedBall, dist_zero_right] at this
         exact le_trans this (le_max_left R 0)
-      have hcs : |inner ℝ v p| ≤ ‖v‖ * ‖p‖ := abs_real_inner_le_norm v p
+      have hcs := abs_real_inner_le_norm v p
       have hle : inner ℝ v p ≤ ‖v‖ * max R 0 := by
         have := (abs_le.mp hcs).2
         nlinarith [norm_nonneg v]
@@ -467,7 +475,7 @@ lemma Q71 (C : Set Plane) (hC : IsCompact C) (v : Plane) (hv : v ≠ 0) :
     simp [F, hall]
   have hmid : (volume C).toReal / 2 ∈ Icc (F (-M)) (F M) := by
     rw [v237, v233]
-    constructor <;> linarith [ENNReal.toReal_nonneg (a := volume C)]
+    constructor <;> linarith [toReal_nonneg (a := volume C)]
   obtain ⟨s, _, hs⟩ := intermediate_value_Icc (by linarith : -M ≤ M) v241.continuousOn hmid
   exact ⟨s, (Q33 C hC v hv s).mpr hs⟩
 
@@ -477,40 +485,45 @@ structure Normalized (C : Set Plane) : Prop where
   compact : IsCompact C
   convex : Convex ℝ C
   int_ne : (interior C).Nonempty
-  bisect_zero : OMA.S_mo_201359.bisects C (mkP 1 0) 0
+  bisect_zero : bisects C (mkP 1 0) 0
   chord_eq : {p ∈ C | px p = 0} = {p : Plane | px p = 0 ∧ 0 ≤ py p ∧ py p ≤ 1}
-  minimal : ∀ (v : Plane) (s : ℝ), OMA.S_mo_201359.bisects C v s →
-    1 ≤ OMA.S_mo_201359.chordLength C v s
+  minimal : ∀ (v : Plane) (s : ℝ), bisects C v s →
+    1 ≤ chordLength C v s
 
-lemma Q3 {C : Set Plane} (hN : Normalized C) {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y ≤ 1) :
+variable {C : Set Plane} (hN : Normalized C)
+include hN in
+lemma Q3 {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y ≤ 1) :
     mkP 0 y ∈ C := by
   have h : mkP 0 y ∈ {p : Plane | px p = 0 ∧ 0 ≤ py p ∧ py p ≤ 1} := ⟨rfl, hy0, hy1⟩
   rw [← hN.chord_eq] at h
   exact h.1
 
-lemma Q31 {C : Set Plane} (hN : Normalized C) {y : ℝ} (hy : mkP 0 y ∈ C) :
+include hN in
+lemma Q31 {y : ℝ} (hy : mkP 0 y ∈ C) :
     0 ≤ y ∧ y ≤ 1 := by
   have h : mkP 0 y ∈ {p ∈ C | px p = 0} := ⟨hy, rfl⟩
   rw [hN.chord_eq] at h
   exact ⟨h.2.1, h.2.2⟩
 
 lemma Q17 {C : Set Plane} :
-    OMA.S_mo_201359.side C (mkP 1 0) 0 = {p ∈ C | px p ≤ 0} := by
-  ext p; simp [OMA.S_mo_201359.side, Q4]
+    side C (mkP 1 0) 0 = {p ∈ C | px p ≤ 0} := by
+  ext p; simp [side, Q4]
 
 lemma Q22 {C : Set Plane} :
-    OMA.S_mo_201359.opposite C (mkP 1 0) 0 = {p ∈ C | 0 ≤ px p} := by
-  ext p; simp [OMA.S_mo_201359.opposite, Q4]
+    opposite C (mkP 1 0) 0 = {p ∈ C | 0 ≤ px p} := by
+  ext p; simp [opposite, Q4]
 
-lemma Q64 {C : Set Plane} (hN : Normalized C) : 0 < (volume C).toReal := by
+include hN in
+lemma Q64 : 0 < (volume C).toReal := by
   have hpos : 0 < volume C :=
     lt_of_lt_of_le (isOpen_interior.measure_pos volume hN.int_ne) (measure_mono interior_subset)
-  exact ENNReal.toReal_pos hpos.ne' hN.compact.measure_lt_top.ne
+  exact toReal_pos hpos.ne' hN.compact.measure_lt_top.ne
 
-lemma Q23 {C : Set Plane} (hN : Normalized C) :
+include hN in
+lemma Q23 :
     (volume {p ∈ C | px p ≤ 0}).toReal = (volume C).toReal / 2 ∧
     (volume {p ∈ C | 0 ≤ px p}).toReal = (volume C).toReal / 2 := by
-  have h10 : mkP 1 0 ≠ 0 := by intro h; have := congrArg px h; simp at this
+  have h10 : mkP 1 0 ≠ 0 := by intro h; simpa using congrArg px h
   have hb := (Q33 C hN.compact (mkP 1 0) h10 0).mp hN.bisect_zero
   rw [Q17] at hb
   have heq := hN.bisect_zero.2
@@ -546,7 +559,7 @@ lemma Q6 {C : Set Plane} (hC : Convex ℝ C)
       let m := (w / (1 - t)) • mkP 0 0 + (u / (1 - t)) • mkP 0 1
       have v142 : w / (1 - t) + u / (1 - t) = 1 := by
         rw [← add_div, show w + u = 1 - t by dsimp [w]; ring, div_self h1_pos.ne']
-      have hm : m ∈ C := hC hA hB (div_nonneg hw0 h1_pos.le) (div_nonneg hu0 h1_pos.le) v142
+      have hm := hC hA hB (div_nonneg hw0 h1_pos.le) (div_nonneg hu0 h1_pos.le) v142
       have v56 : w • mkP 0 0 + u • mkP 0 1 + t • mkP x₀ y₀ = (1 - t) • m + t • mkP x₀ y₀ := by
         apply Q1 <;> simp only [m, Q19, Q28, Q8, Q11, Q16, Q18]
         · ring
@@ -557,14 +570,14 @@ lemma Q6 {C : Set Plane} (hC : Convex ℝ C)
   · intro hx0 ⟨h1, h2, h3, h4⟩
     exact v163 (div_nonneg h1 hx0.le) ((div_le_one hx0).mpr h2) h3 h4 hx0.ne'
   · intro hx0 ⟨h1, h2, h3, h4⟩
-    have ht0 : 0 ≤ px p / x₀ := div_nonneg_of_nonpos h2 hx0.le
+    have ht0 := div_nonneg_of_nonpos h2 hx0.le
     have ht1 : px p / x₀ ≤ 1 := by rw [div_le_iff_of_neg hx0]; linarith
     exact v163 ht0 ht1 h3 h4 hx0.ne
 
 lemma Q44 {x₀ y₀ : ℝ} (hx₀ : 0 < x₀) :
     (volume : Measure Plane)
       {p : Plane | 0 ≤ px p ∧ px p ≤ x₀ ∧ (px p / x₀) * y₀ ≤ py p ∧ py p ≤ 1 + (px p / x₀) * (y₀ - 1)} =
-    ENNReal.ofReal (x₀ / 2) := by
+    ofReal (x₀ / 2) := by
   rw [Q20 0 x₀ hx₀.le (fun x => (x / x₀) * y₀) (fun x => 1 + (x / x₀) * (y₀ - 1))
     (by fun_prop) (by fun_prop) (fun x hx => by
       have : x / x₀ ≤ 1 := (div_le_one hx₀).mpr hx.2
@@ -579,7 +592,7 @@ lemma Q44 {x₀ y₀ : ℝ} (hx₀ : 0 < x₀) :
 lemma Q32 {x₀ y₀ : ℝ} (hx₀ : x₀ < 0) :
     (volume : Measure Plane)
       {p : Plane | x₀ ≤ px p ∧ px p ≤ 0 ∧ (px p / x₀) * y₀ ≤ py p ∧ py p ≤ 1 + (px p / x₀) * (y₀ - 1)} =
-    ENNReal.ofReal (-x₀ / 2) := by
+    ofReal (-x₀ / 2) := by
   rw [Q20 x₀ 0 hx₀.le (fun x => (x / x₀) * y₀) (fun x => 1 + (x / x₀) * (y₀ - 1))
     (by fun_prop) (by fun_prop) (fun x hx => by
       have : x / x₀ ≤ 1 := by rw [div_le_iff_of_neg hx₀]; linarith [hx.1]
@@ -588,31 +601,32 @@ lemma Q32 {x₀ y₀ : ℝ} (hx₀ : x₀ < 0) :
   have hfun : (fun x => 1 + x / x₀ * (y₀ - 1) - x / x₀ * y₀) = fun x => -(1 / x₀) * x + 1 := by
     ext x; ring
   rw [hfun, Q9]
-  have hxne : x₀ ≠ 0 := hx₀.ne
+  have hxne := hx₀.ne
   field_simp
   ring
 
-lemma Q35 {C : Set Plane} (hN : Normalized C) :
+include hN in
+lemma Q35 :
     (1 / 2 : ℝ) ≤ (volume C).toReal := by
-  have h01 : mkP 0 1 ≠ 0 := by intro h; have := congrArg py h; simp at this
+  have h01 : mkP 0 1 ≠ 0 := by intro h; simpa using congrArg py h
   obtain ⟨tH, hbis⟩ := Q71 C hN.compact (mkP 0 1) h01
-  have hlen : 1 ≤ OMA.S_mo_201359.chordLength C (mkP 0 1) tH := hN.minimal (mkP 0 1) tH hbis
+  have hlen : 1 ≤ chordLength C (mkP 0 1) tH := hN.minimal (mkP 0 1) tH hbis
   let H : Set Plane := {p ∈ C | py p = tH}
   have v203 : {p ∈ C | inner ℝ (mkP 0 1) p = tH} = H := by
     ext p; simp [H, Q4]
-  have v206 : 1 ≤ Metric.diam H := by rwa [OMA.S_mo_201359.chordLength, v203] at hlen
+  have v206 : 1 ≤ diam H := by rwa [chordLength, v203] at hlen
   have v41 : IsCompact H :=
     hN.compact.inter_right (isClosed_eq Q24 continuous_const)
   have v162 : H.Nonempty := by
     by_contra h
-    rw [Set.not_nonempty_iff_eq_empty.mp h, Metric.diam_empty] at v206
+    rw [Set.not_nonempty_iff_eq_empty.mp h, diam_empty] at v206
     linarith
   obtain ⟨pL, hpL, hmin⟩ := v41.exists_isMinOn v162 Q14.continuousOn
   obtain ⟨pR, hpR, hmax⟩ := v41.exists_isMaxOn v162 Q14.continuousOn
   have hspan : 1 ≤ px pR - px pL := by
-    have hle : Metric.diam H ≤ px pR - px pL := by
-      refine Metric.diam_le_of_forall_dist_le (sub_nonneg.mpr (hmin hpR)) fun a ha b hb => ?_
-      have hay : py a = tH := ha.2
+    have hle : diam H ≤ px pR - px pL := by
+      refine diam_le_of_forall_dist_le (sub_nonneg.mpr (hmin hpR)) fun a ha b hb => ?_
+      have hay := ha.2
       have hby : py b = tH := hb.2
       refine Q10 (sub_nonneg.mpr (hmin hpR)) ?_
       rw [hay, hby, sub_self, zero_pow two_ne_zero, add_zero]
@@ -622,8 +636,8 @@ lemma Q35 {C : Set Plane} (hN : Normalized C) :
       have h4 : px b ≤ px pR := hmax hb
       nlinarith
     linarith
-  have hA : mkP 0 0 ∈ C := Q3 hN le_rfl (by norm_num)
-  have hB : mkP 0 1 ∈ C := Q3 hN (by norm_num) le_rfl
+  have hA := Q3 hN le_rfl (by norm_num)
+  have hB := Q3 hN (by norm_num) le_rfl
   have v102 : mkP (px pL) tH ∈ C := by
     have : mkP (px pL) tH = pL := by apply Q1 <;> simp [hpL.2]
     rw [this]; exact hpL.1
@@ -641,44 +655,45 @@ lemma Q35 {C : Set Plane} (hN : Normalized C) :
         ⟨(Q6 hN.convex hA hB v102 p).2 hL hp, hp.2.1⟩
       have v48 : TR ⊆ {p ∈ C | 0 ≤ px p} := fun p hp =>
         ⟨(Q6 hN.convex hA hB v118 p).1 hR hp, hp.1⟩
-      have v201 : ENNReal.ofReal (-px pL / 2) ≤ volume {p ∈ C | px p ≤ 0} := by
+      have v201 : ofReal (-px pL / 2) ≤ volume {p ∈ C | px p ≤ 0} := by
         rw [← Q32 hL]; exact measure_mono v53
-      have v225 : ENNReal.ofReal (px pR / 2) ≤ volume {p ∈ C | 0 ≤ px p} := by
+      have v225 : ofReal (px pR / 2) ≤ volume {p ∈ C | 0 ≤ px p} := by
         rw [← Q44 hR]; exact measure_mono v48
-      have h10 : mkP 1 0 ≠ 0 := by intro h; have := congrArg px h; simp at this
+      have h10 : mkP 1 0 ≠ 0 := by intro h; simpa using congrArg px h
       have hsum := Q29 C hN.compact.measurableSet (mkP 1 0) h10 0
       rw [Q17, Q22] at hsum
-      have hle : ENNReal.ofReal (-px pL / 2 + px pR / 2) ≤ volume C := by
-        rw [ENNReal.ofReal_add (by linarith) (by linarith), ← hsum]
+      have hle : ofReal (-px pL / 2 + px pR / 2) ≤ volume C := by
+        rw [ofReal_add (by linarith) (by linarith), ← hsum]
         exact add_le_add v201 v225
-      have htoR := ENNReal.toReal_mono hfin hle
-      rw [ENNReal.toReal_ofReal (by linarith)] at htoR
+      have htoR := toReal_mono hfin hle
+      rw [toReal_ofReal (by linarith)] at htoR
       linarith
     · let TL := {p : Plane | px pL ≤ px p ∧ px p ≤ 0 ∧
         (px p / px pL) * tH ≤ py p ∧ py p ≤ 1 + (px p / px pL) * (tH - 1)}
       have v53 : TL ⊆ C := fun p hp =>
         (Q6 hN.convex hA hB v102 p).2 hL hp
-      have hle : ENNReal.ofReal (-px pL / 2) ≤ volume C := by
+      have hle : ofReal (-px pL / 2) ≤ volume C := by
         rw [← Q32 hL]; exact measure_mono v53
-      have htoR := ENNReal.toReal_mono hfin hle
-      rw [ENNReal.toReal_ofReal (by linarith)] at htoR
+      have htoR := toReal_mono hfin hle
+      rw [toReal_ofReal (by linarith)] at htoR
       linarith
   · have hR : 0 < px pR := by linarith
     let TR := {p : Plane | 0 ≤ px p ∧ px p ≤ px pR ∧
       (px p / px pR) * tH ≤ py p ∧ py p ≤ 1 + (px p / px pR) * (tH - 1)}
     have v48 : TR ⊆ C := fun p hp =>
       (Q6 hN.convex hA hB v118 p).1 hR hp
-    have hle : ENNReal.ofReal (px pR / 2) ≤ volume C := by
+    have hle : ofReal (px pR / 2) ≤ volume C := by
       rw [← Q44 hR]; exact measure_mono v48
-    have htoR := ENNReal.toReal_mono hfin hle
-    rw [ENNReal.toReal_ofReal (by linarith)] at htoR
+    have htoR := toReal_mono hfin hle
+    rw [toReal_ofReal (by linarith)] at htoR
     linarith
 
 /-! ### Step 3: Canonical one-sided slopes, tilt inequality, and symmetric supporting wedge -/
 
-lemma Q42 {C : Set Plane} (hN : Normalized C) :
+include hN in
+lemma Q42 :
     (∃ p ∈ C, px p < 0) ∧ (∃ p ∈ C, 0 < px p) := by
-  have h10 : mkP 1 0 ≠ 0 := by intro h; have := congrArg px h; simp at this
+  have h10 : mkP 1 0 ≠ 0 := by intro h; simpa using congrArg px h
   have v10 := Q23 hN
   have v112 := Q64 hN
   have v38 : volume {p : Plane | px p = 0} = 0 := by
@@ -688,24 +703,24 @@ lemma Q42 {C : Set Plane} (hN : Normalized C) :
     push Not at h
     have hsub : {p ∈ C | px p ≤ 0} ⊆ {p : Plane | px p = 0} :=
       fun p hp => le_antisymm hp.2 (h p hp.1)
-    have h0 : volume {p ∈ C | px p ≤ 0} = 0 := measure_mono_null hsub v38
+    have h0 := measure_mono_null hsub v38
     rw [h0] at v10
     simp at v10; linarith
   · by_contra h
     push Not at h
     have hsub : {p ∈ C | 0 ≤ px p} ⊆ {p : Plane | px p = 0} :=
       fun p hp => le_antisymm (h p hp.1) hp.2
-    have h0 : volume {p ∈ C | 0 ≤ px p} = 0 := measure_mono_null hsub v38
+    have h0 := measure_mono_null hsub v38
     rw [h0] at v10
     simp at v10; linarith
 
-noncomputable def fBot (C : Set Plane) (x : ℝ) : ℝ := sInf {y : ℝ | mkP x y ∈ C}
-noncomputable def gTop (C : Set Plane) (x : ℝ) : ℝ := sSup {y : ℝ | mkP x y ∈ C}
+def fBot (C : Set Plane) (x : ℝ) : ℝ := sInf {y : ℝ | mkP x y ∈ C}
+def gTop (C : Set Plane) (x : ℝ) : ℝ := sSup {y : ℝ | mkP x y ∈ C}
 
-noncomputable def aMinus (C : Set Plane) : ℝ := sSup {q | ∃ x < 0, (∃ y, mkP x y ∈ C) ∧ q = fBot C x / x}
-noncomputable def Q58  (C : Set Plane) : ℝ := sInf {q | ∃ x > 0, (∃ y, mkP x y ∈ C) ∧ q = fBot C x / x}
-noncomputable def Q46 (C : Set Plane) : ℝ := sInf {q | ∃ x < 0, (∃ y, mkP x y ∈ C) ∧ q = (gTop C x - 1) / x}
-noncomputable def Q12  (C : Set Plane) : ℝ := sSup {q | ∃ x > 0, (∃ y, mkP x y ∈ C) ∧ q = (gTop C x - 1) / x}
+def aMinus (C : Set Plane) : ℝ := sSup {q | ∃ x < 0, (∃ y, mkP x y ∈ C) ∧ q = fBot C x / x}
+def Q58  (C : Set Plane) : ℝ := sInf {q | ∃ x > 0, (∃ y, mkP x y ∈ C) ∧ q = fBot C x / x}
+def Q46 (C : Set Plane) : ℝ := sInf {q | ∃ x < 0, (∃ y, mkP x y ∈ C) ∧ q = (gTop C x - 1) / x}
+def Q12  (C : Set Plane) : ℝ := sSup {q | ∃ x > 0, (∃ y, mkP x y ∈ C) ∧ q = (gTop C x - 1) / x}
 
 lemma Q7 {C : Set Plane} (hC : IsCompact C) {x : ℝ} (hx : ∃ y, mkP x y ∈ C) :
     mkP x (fBot C x) ∈ C ∧ mkP x (gTop C x) ∈ C ∧
@@ -748,16 +763,17 @@ lemma Q30 {C : Set Plane} (hC : IsCompact C) (hconv : Convex ℝ C)
     rw [v56]
     exact hconv hf hg (by linarith) ht0 (by ring)
 
-lemma Q59 {C : Set Plane} (hN : Normalized C) {x₁ x₂ : ℝ}
+include hN in
+lemma Q59 {x₁ x₂ : ℝ}
     (hx₁ : x₁ < 0) (hx₂ : 0 < x₂) (hex₁ : ∃ y, mkP x₁ y ∈ C) (hex₂ : ∃ y, mkP x₂ y ∈ C) :
     fBot C x₁ / x₁ ≤ fBot C x₂ / x₂ := by
   have hf₁ := (Q7 hN.compact hex₁).1
   have hf₂ := (Q7 hN.compact hex₂).1
   have hd : 0 < x₂ - x₁ := by linarith
-  have hdne : x₂ - x₁ ≠ 0 := hd.ne'
+  have hdne := hd.ne'
   let lam := x₂ / (x₂ - x₁)
   have v40 : 1 - lam = -x₁ / (x₂ - x₁) := by dsimp [lam]; field_simp; ring
-  have v22 : 0 ≤ lam := div_nonneg hx₂.le hd.le
+  have v22 := div_nonneg hx₂.le hd.le
   have v59 : 0 ≤ 1 - lam := by rw [v40]; exact div_nonneg (by linarith) hd.le
   have v60 : lam • mkP x₁ (fBot C x₁) + (1 - lam) • mkP x₂ (fBot C x₂) ∈ C :=
     hN.convex hf₁ hf₂ v22 v59 (by ring)
@@ -771,23 +787,24 @@ lemma Q59 {C : Set Plane} (hN : Normalized C) {x₁ x₂ : ℝ}
   have hnum : 0 ≤ x₂ * fBot C x₁ - x₁ * fBot C x₂ := by
     have := mul_nonneg hy0 hd.le
     rwa [div_mul_cancel₀ _ hdne] at this
-  have v221 : x₁ * x₂ < 0 := mul_neg_of_neg_of_pos hx₁ hx₂
-  have hx₁ne : x₁ ≠ 0 := hx₁.ne
-  have hx₂ne : x₂ ≠ 0 := hx₂.ne'
+  have v221 := mul_neg_of_neg_of_pos hx₁ hx₂
+  have hx₁ne := hx₁.ne
+  have hx₂ne := hx₂.ne'
   have hmul : (fBot C x₂ / x₂ - fBot C x₁ / x₁) * (x₁ * x₂) = x₁ * fBot C x₂ - x₂ * fBot C x₁ := by
     field_simp
   nlinarith
 
-lemma Q60 {C : Set Plane} (hN : Normalized C) {x₁ x₂ : ℝ}
+include hN in
+lemma Q60 {x₁ x₂ : ℝ}
     (hx₁ : x₁ < 0) (hx₂ : 0 < x₂) (hex₁ : ∃ y, mkP x₁ y ∈ C) (hex₂ : ∃ y, mkP x₂ y ∈ C) :
     (gTop C x₂ - 1) / x₂ ≤ (gTop C x₁ - 1) / x₁ := by
   have hg₁ := (Q7 hN.compact hex₁).2.1
   have hg₂ := (Q7 hN.compact hex₂).2.1
   have hd : 0 < x₂ - x₁ := by linarith
-  have hdne : x₂ - x₁ ≠ 0 := hd.ne'
+  have hdne := hd.ne'
   let lam := x₂ / (x₂ - x₁)
   have v40 : 1 - lam = -x₁ / (x₂ - x₁) := by dsimp [lam]; field_simp; ring
-  have v22 : 0 ≤ lam := div_nonneg hx₂.le hd.le
+  have v22 := div_nonneg hx₂.le hd.le
   have v59 : 0 ≤ 1 - lam := by rw [v40]; exact div_nonneg (by linarith) hd.le
   have v60 : lam • mkP x₁ (gTop C x₁) + (1 - lam) • mkP x₂ (gTop C x₂) ∈ C :=
     hN.convex hg₁ hg₂ v22 v59 (by ring)
@@ -802,14 +819,15 @@ lemma Q60 {C : Set Plane} (hN : Normalized C) {x₁ x₂ : ℝ}
   have hnum : x₂ * (gTop C x₁ - 1) - x₁ * (gTop C x₂ - 1) ≤ 0 := by
     have := mul_nonpos_of_nonpos_of_nonneg hdiv hd.le
     rwa [div_mul_cancel₀ _ hdne] at this
-  have v221 : x₁ * x₂ < 0 := mul_neg_of_neg_of_pos hx₁ hx₂
-  have hx₁ne : x₁ ≠ 0 := hx₁.ne
-  have hx₂ne : x₂ ≠ 0 := hx₂.ne'
+  have v221 := mul_neg_of_neg_of_pos hx₁ hx₂
+  have hx₁ne := hx₁.ne
+  have hx₂ne := hx₂.ne'
   have hmul : ((gTop C x₁ - 1) / x₁ - (gTop C x₂ - 1) / x₂) * (x₁ * x₂) =
       x₂ * (gTop C x₁ - 1) - x₁ * (gTop C x₂ - 1) := by field_simp
   nlinarith
 
-lemma Q53 {C : Set Plane} (hN : Normalized C) :
+include hN in
+lemma Q53 :
     aMinus C ≤ Q58 C ∧ Q12 C ≤ Q46 C ∧
     (∀ p ∈ C, px p ≤ 0 → aMinus C * px p ≤ py p ∧ py p ≤ 1 + Q46 C * px p) ∧
     (∀ p ∈ C, 0 ≤ px p → Q58 C * px p ≤ py p ∧ py p ≤ 1 + Q12 C * px p) := by
@@ -844,8 +862,8 @@ lemma Q53 {C : Set Plane} (hN : Normalized C) :
       rw [h0]; simp [h0y, hy1]
     · have hex : ∃ y, mkP (px p) y ∈ C := ⟨py p, by rwa [Q15]⟩
       have hpy := (Q7 hN.compact hex).2.2 (py p) (by rwa [Q15])
-      have v229 : fBot C (px p) / px p ≤ aMinus C := le_csSup v128 ⟨px p, hlt, hex, rfl⟩
-      have v227 : Q46 C ≤ (gTop C (px p) - 1) / px p := csInf_le v150 ⟨px p, hlt, hex, rfl⟩
+      have v229 := le_csSup v128 ⟨px p, hlt, hex, rfl⟩
+      have v227 := csInf_le v150 ⟨px p, hlt, hex, rfl⟩
       have h1 : aMinus C * px p ≤ fBot C (px p) := by
         have := mul_le_mul_of_nonpos_right v229 hlt.le
         rwa [div_mul_cancel₀ _ hlt.ne] at this
@@ -860,8 +878,8 @@ lemma Q53 {C : Set Plane} (hN : Normalized C) :
       rw [← h0]; simp [h0y, hy1]
     · have hex : ∃ y, mkP (px p) y ∈ C := ⟨py p, by rwa [Q15]⟩
       have hpy := (Q7 hN.compact hex).2.2 (py p) (by rwa [Q15])
-      have v240 : Q58 C ≤ fBot C (px p) / px p := csInf_le v134 ⟨px p, hlt, hex, rfl⟩
-      have v228 : (gTop C (px p) - 1) / px p ≤ Q12 C := le_csSup v146 ⟨px p, hlt, hex, rfl⟩
+      have v240 := csInf_le v134 ⟨px p, hlt, hex, rfl⟩
+      have v228 := le_csSup v146 ⟨px p, hlt, hex, rfl⟩
       have h1 : Q58 C * px p ≤ fBot C (px p) := by
         have := mul_le_mul_of_nonneg_right v240 hlt.le
         rwa [div_mul_cancel₀ _ hlt.ne'] at this
@@ -870,7 +888,8 @@ lemma Q53 {C : Set Plane} (hN : Normalized C) :
         rwa [div_mul_cancel₀ _ hlt.ne'] at this
       exact ⟨le_trans h1 hpy.1, by linarith [hpy.2]⟩
 
-lemma Q54 {C : Set Plane} (hN : Normalized C) :
+include hN in
+lemma Q54 :
     ∃ δ₁ K : ℝ, 0 < δ₁ ∧ 1 ≤ K ∧
       |aMinus C| ≤ K ∧ |Q58 C| ≤ K ∧ |Q46 C| ≤ K ∧ |Q12 C| ≤ K ∧
       (∀ x ∈ Icc (-δ₁) δ₁, ∃ y, mkP x y ∈ C) ∧
@@ -882,10 +901,10 @@ lemma Q54 {C : Set Plane} (hN : Normalized C) :
   have hδ₁ : 0 < δ₁ := lt_min (by linarith) v9
   have v3 : ∀ x ∈ Icc (-δ₁) δ₁, ∃ y, mkP x y ∈ C := by
     intro x hx
-    have hA : mkP 0 0 ∈ C := Q3 hN le_rfl (by norm_num)
+    have hA := Q3 hN le_rfl (by norm_num)
     by_cases hx0 : x ≤ 0
     · let t := x / px pneg
-      have ht0 : 0 ≤ t := div_nonneg_of_nonpos hx0 hxneg.le
+      have ht0 := div_nonneg_of_nonpos hx0 hxneg.le
       have ht1 : t ≤ 1 := by
         rw [div_le_iff_of_neg hxneg]
         have : -δ₁ ≥ px pneg := by dsimp [δ₁]; linarith [min_le_left (-px pneg) (px ppos)]
@@ -898,7 +917,7 @@ lemma Q54 {C : Set Plane} (hN : Normalized C) :
       · ring
     · push Not at hx0
       let t := x / px ppos
-      have ht0 : 0 ≤ t := div_nonneg hx0.le v9.le
+      have ht0 := div_nonneg hx0.le v9.le
       have ht1 : t ≤ 1 := (div_le_one v9).mpr (le_trans hx.2 (min_le_right _ _))
       have hm := hN.convex hA hppos (show 0 ≤ 1 - t by linarith) ht0 (by ring)
       refine ⟨t * py ppos, ?_⟩
@@ -930,18 +949,18 @@ lemma Q54 {C : Set Plane} (hN : Normalized C) :
   · intro p hp
     rcases le_total (px p) 0 with hx | hx
     · obtain ⟨h1, h2⟩ := hbound_neg p hp hx
-      have hax : |px p| = -px p := abs_of_nonpos hx
+      have hax := abs_of_nonpos hx
       have ha1 : -K * |px p| ≤ aMinus C * px p := by rw [hax]; nlinarith [abs_le.mp hKaM]
       have hb1 : Q46 C * px p ≤ K * |px p| := by rw [hax]; nlinarith [abs_le.mp hKbM]
       exact ⟨le_trans ha1 h1, by linarith⟩
     · obtain ⟨h1, h2⟩ := hbound_pos p hp hx
-      have hax : |px p| = px p := abs_of_nonneg hx
+      have hax := abs_of_nonneg hx
       have ha1 : -K * |px p| ≤ Q58 C * px p := by rw [hax]; nlinarith [abs_le.mp hKaP]
       have hb1 : Q12 C * px p ≤ K * |px p| := by rw [hax]; nlinarith [abs_le.mp hKbP]
       exact ⟨le_trans ha1 h1, by linarith⟩
   · intro x hx
-    have hA : mkP 0 0 ∈ C := Q3 hN le_rfl (by norm_num)
-    have hB : mkP 0 1 ∈ C := Q3 hN (by norm_num) le_rfl
+    have hA := Q3 hN le_rfl (by norm_num)
+    have hB := Q3 hN (by norm_num) le_rfl
     rcases le_total x 0 with hx0 | hx0
     · let t := -x / δ₁
       have ht0 : 0 ≤ t := div_nonneg (by linarith) hδ₁.le
@@ -959,7 +978,7 @@ lemma Q54 {C : Set Plane} (hN : Normalized C) :
         · dsimp [t]; rw [mul_zero, zero_add, mul_neg, div_mul_cancel₀ _ hδ₁.ne', neg_neg]
         · ring
       have hfg := (Q7 hN.compact (v3 x hx)).2.2
-      have hax : |x| = -x := abs_of_nonpos hx0
+      have hax := abs_of_nonpos hx0
       have hfK : t * fBot C (-δ₁) ≤ K * |x| := by
         rw [hax]; dsimp [t]
         have h3 : fBot C (-δ₁) ≤ K * δ₁ := (abs_le.mp ((div_le_iff₀ hδ₁).mp hKfM)).2
@@ -976,7 +995,7 @@ lemma Q54 {C : Set Plane} (hN : Normalized C) :
         linarith
       exact ⟨le_trans (hfg _ h1).1 hfK, le_trans hgK (hfg _ h2).2⟩
     · let t := x / δ₁
-      have ht0 : 0 ≤ t := div_nonneg hx0 hδ₁.le
+      have ht0 := div_nonneg hx0 hδ₁.le
       have ht1 : t ≤ 1 := (div_le_one hδ₁).mpr hx.2
       have hfp := (Q7 hN.compact (v3 δ₁ ⟨by linarith, le_rfl⟩)).1
       have hgp := (Q7 hN.compact (v3 δ₁ ⟨by linarith, le_rfl⟩)).2.1
@@ -991,7 +1010,7 @@ lemma Q54 {C : Set Plane} (hN : Normalized C) :
         · dsimp [t]; rw [mul_zero, zero_add, div_mul_cancel₀ _ hδ₁.ne']
         · ring
       have hfg := (Q7 hN.compact (v3 x hx)).2.2
-      have hax : |x| = x := abs_of_nonneg hx0
+      have hax := abs_of_nonneg hx0
       have hfK : t * fBot C δ₁ ≤ K * |x| := by
         rw [hax]; dsimp [t]
         have h3 : fBot C δ₁ ≤ K * δ₁ := (abs_le.mp ((div_le_iff₀ hδ₁).mp hKfP)).2
@@ -1008,18 +1027,19 @@ lemma Q54 {C : Set Plane} (hN : Normalized C) :
         linarith
       exact ⟨le_trans (hfg _ h1).1 hfK, le_trans hgK (hfg _ h2).2⟩
 
+include hN in
 /-- Helper for Lemma 3.3: for small `ε > 0`, there is a bisecting chord with normal `(1, -ε)`
     at offset `tε - ε/2` where `|tε| ≤ 3 K ε^2`. -/
-lemma Q61 {C : Set Plane} (hN : Normalized C) {δ₁ K ε : ℝ}
+lemma Q61 {δ₁ K ε : ℝ}
     (hδ₁ : 0 < δ₁) (hK1 : 1 ≤ K)
     (v3 : ∀ x ∈ Icc (-δ₁) δ₁, ∃ y, mkP x y ∈ C)
     (hglob : ∀ p ∈ C, -K * |px p| ≤ py p ∧ py p ≤ 1 + K * |px p|)
     (hloc : ∀ x ∈ Icc (-δ₁) δ₁, fBot C x ≤ K * |x| ∧ 1 - K * |x| ≤ gTop C x)
     (hε : 0 < ε) (hε_δ₂ : ε ≤ min δ₁ (1 / (4 * K))) (hKε : K * ε ≤ 1 / 100) :
-    ∃ tε : ℝ, |tε| ≤ 3 * K * ε ^ 2 ∧ OMA.S_mo_201359.bisects C (mkP 1 (-ε)) (tε - ε / 2) := by
+    ∃ tε : ℝ, |tε| ≤ 3 * K * ε ^ 2 ∧ bisects C (mkP 1 (-ε)) (tε - ε / 2) := by
   have v6 : 0 < K := by linarith
   set δ₂ := min δ₁ (1 / (4 * K))
-  have hδ₂ : 0 < δ₂ := lt_min hδ₁ (by positivity)
+  have hδ₂ := lt_min hδ₁ (by positivity)
   have hε_δ₁ : ε ≤ δ₁ := le_trans hε_δ₂ (min_le_left _ _)
   have v157 : ∀ p : Plane, -δ₂ ≤ px p → px p ≤ δ₂ → (1 / 4 : ℝ) ≤ py p → py p ≤ 3 / 4 → p ∈ C := by
     intro p hx1 hx2 hy1 hy2
@@ -1040,9 +1060,9 @@ lemma Q61 {C : Set Plane} (hN : Normalized C) {δ₁ K ε : ℝ}
   have hvε_inner : ∀ p : Plane, inner ℝ vε p = px p - ε * py p := fun p => by
     simp [vε, Q4]; ring
   let H0 : Set Plane := {p ∈ C | px p ≤ 0}
-  let Hε : Set Plane := OMA.S_mo_201359.side C vε (-ε / 2)
+  let Hε : Set Plane := side C vε (-ε / 2)
   have hHε_eq : Hε = {p ∈ C | px p ≤ ε * (py p - 1 / 2)} := by
-    ext p; simp only [Hε, OMA.S_mo_201359.side, hvε_inner]
+    ext p; simp only [Hε, side, hvε_inner]
     constructor <;> intro ⟨h1, h2⟩ <;> exact ⟨h1, by linarith⟩
   let Gε : Set Plane := Hε \ H0
   let Lε : Set Plane := H0 \ Hε
@@ -1116,7 +1136,7 @@ lemma Q61 {C : Set Plane} (hN : Normalized C) {δ₁ K ε : ℝ}
   have v234 : {p : Plane | K * ε ≤ py p ∧ py p ≤ 1 / 2 ∧ ε * (py p - 1 / 2) ≤ px p ∧ px p ≤ 0} \
       {p : Plane | px p = ε * (py p - 1 / 2)} ⊆ Lε := by
     intro p ⟨⟨hy1, hy2, hx1, hx2⟩, hxne⟩
-    have v18 : ε * (py p - 1 / 2) < px p := lt_of_le_of_ne hx1 (Ne.symm hxne)
+    have v18 := lt_of_le_of_ne hx1 (Ne.symm hxne)
     have hKε0 : 0 ≤ K * ε := by positivity
     have v161 : -(ε / 2) ≤ px p := by
       calc -(ε / 2) = ε * (-(1 / 2)) := by ring
@@ -1137,35 +1157,35 @@ lemma Q61 {C : Set Plane} (hN : Normalized C) {δ₁ K ε : ℝ}
     rw [hHε_eq]
     exact ⟨⟨hpC, hx2⟩, fun h => by linarith only [v18, h.2]⟩
   have v99 : volume {p : Plane | 1 / 2 ≤ py p ∧ py p ≤ 1 + K * ε ∧ 0 ≤ px p ∧ px p ≤ ε * (py p - 1 / 2)} =
-      ENNReal.ofReal (ε / 2 * (1 / 2 + K * ε) ^ 2) := by
+      ofReal (ε / 2 * (1 / 2 + K * ε) ^ 2) := by
     rw [Q27 (1 / 2) (1 + K * ε) (by nlinarith) (fun _ => 0) (fun y => ε * (y - 1 / 2))
       continuous_const (by fun_prop) (fun y hy => mul_nonneg hε.le (by linarith [hy.1]))]
     congr 1
     have hf : (fun y : ℝ => ε * (y - 1 / 2) - 0) = fun y => ε * y + (-(ε / 2)) := by ext y; ring
     rw [hf, Q9]; ring
   have v92 : volume {p : Plane | 1 / 2 ≤ py p ∧ py p ≤ 1 - K * ε ∧ 0 ≤ px p ∧ px p ≤ ε * (py p - 1 / 2)} =
-      ENNReal.ofReal (ε / 2 * (1 / 2 - K * ε) ^ 2) := by
+      ofReal (ε / 2 * (1 / 2 - K * ε) ^ 2) := by
     rw [Q27 (1 / 2) (1 - K * ε) (by linarith) (fun _ => 0) (fun y => ε * (y - 1 / 2))
       continuous_const (by fun_prop) (fun y hy => mul_nonneg hε.le (by linarith [hy.1]))]
     congr 1
     have hf : (fun y : ℝ => ε * (y - 1 / 2) - 0) = fun y => ε * y + (-(ε / 2)) := by ext y; ring
     rw [hf, Q9]; ring
   have v95 : volume {p : Plane | -(K * ε) ≤ py p ∧ py p ≤ 1 / 2 ∧ ε * (py p - 1 / 2) ≤ px p ∧ px p ≤ 0} =
-      ENNReal.ofReal (ε / 2 * (1 / 2 + K * ε) ^ 2) := by
+      ofReal (ε / 2 * (1 / 2 + K * ε) ^ 2) := by
     rw [Q27 (-(K * ε)) (1 / 2) (by nlinarith) (fun y => ε * (y - 1 / 2)) (fun _ => 0)
       (by fun_prop) continuous_const (fun y hy => mul_nonpos_of_nonneg_of_nonpos hε.le (by linarith [hy.2]))]
     congr 1
     have hf : (fun y : ℝ => 0 - ε * (y - 1 / 2)) = fun y => (-ε) * y + (ε / 2) := by ext y; ring
     rw [hf, Q9]; ring
   have v93 : volume {p : Plane | K * ε ≤ py p ∧ py p ≤ 1 / 2 ∧ ε * (py p - 1 / 2) ≤ px p ∧ px p ≤ 0} =
-      ENNReal.ofReal (ε / 2 * (1 / 2 - K * ε) ^ 2) := by
+      ofReal (ε / 2 * (1 / 2 - K * ε) ^ 2) := by
     rw [Q27 (K * ε) (1 / 2) (by linarith) (fun y => ε * (y - 1 / 2)) (fun _ => 0)
       (by fun_prop) continuous_const (fun y hy => mul_nonpos_of_nonneg_of_nonpos hε.le (by linarith [hy.2]))]
     congr 1
     have hf : (fun y : ℝ => 0 - ε * (y - 1 / 2)) = fun y => (-ε) * y + (ε / 2) := by ext y; ring
     rw [hf, Q9]; ring
   have v100 : volume {p : Plane | px p = 0} = 0 := by
-    have h10 : mkP 1 0 ≠ 0 := by intro h; have := congrArg px h; simp at this
+    have h10 : mkP 1 0 ≠ 0 := by intro h; simpa using congrArg px h
     convert Q25 (mkP 1 0) h10 0 using 2; ext p; simp [Q4]
   have hline_vε : volume {p : Plane | px p = ε * (py p - 1 / 2)} = 0 := by
     convert Q25 vε hvε (-ε / 2) using 2
@@ -1173,27 +1193,27 @@ lemma Q61 {C : Set Plane} (hN : Normalized C) {δ₁ K ε : ℝ}
   have v110 : volume Gε ≠ ⊤ := ne_top_of_le_ne_top hN.compact.measure_lt_top.ne (measure_mono fun p hp => hp.1.1)
   have v104 : volume Lε ≠ ⊤ := ne_top_of_le_ne_top hN.compact.measure_lt_top.ne (measure_mono fun p hp => hp.1.1)
   have v238 : (volume Gε).toReal ≤ ε / 2 * (1 / 2 + K * ε) ^ 2 := by
-    have hm : volume Gε ≤ ENNReal.ofReal (ε / 2 * (1 / 2 + K * ε) ^ 2) := by
+    have hm : volume Gε ≤ ofReal (ε / 2 * (1 / 2 + K * ε) ^ 2) := by
       rw [← v99]; exact measure_mono v222
-    have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top hm
-    rwa [ENNReal.toReal_ofReal (by positivity)] at h1
+    have h1 := toReal_mono ofReal_ne_top hm
+    rwa [toReal_ofReal (by positivity)] at h1
   have v230 : ε / 2 * (1 / 2 - K * ε) ^ 2 ≤ (volume Gε).toReal := by
-    have hm : ENNReal.ofReal (ε / 2 * (1 / 2 - K * ε) ^ 2) ≤ volume Gε := by
+    have hm : ofReal (ε / 2 * (1 / 2 - K * ε) ^ 2) ≤ volume Gε := by
       rw [← v92, ← measure_sdiff_null v100]
       exact measure_mono v224
-    have h1 := ENNReal.toReal_mono v110 hm
-    rwa [ENNReal.toReal_ofReal (by positivity)] at h1
+    have h1 := toReal_mono v110 hm
+    rwa [toReal_ofReal (by positivity)] at h1
   have v216 : (volume Lε).toReal ≤ ε / 2 * (1 / 2 + K * ε) ^ 2 := by
-    have hm : volume Lε ≤ ENNReal.ofReal (ε / 2 * (1 / 2 + K * ε) ^ 2) := by
+    have hm : volume Lε ≤ ofReal (ε / 2 * (1 / 2 + K * ε) ^ 2) := by
       rw [← v95]; exact measure_mono v214
-    have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top hm
-    rwa [ENNReal.toReal_ofReal (by positivity)] at h1
+    have h1 := toReal_mono ofReal_ne_top hm
+    rwa [toReal_ofReal (by positivity)] at h1
   have v211 : ε / 2 * (1 / 2 - K * ε) ^ 2 ≤ (volume Lε).toReal := by
-    have hm : ENNReal.ofReal (ε / 2 * (1 / 2 - K * ε) ^ 2) ≤ volume Lε := by
+    have hm : ofReal (ε / 2 * (1 / 2 - K * ε) ^ 2) ≤ volume Lε := by
       rw [← v93, ← measure_sdiff_null hline_vε]
       exact measure_mono v234
-    have h1 := ENNReal.toReal_mono v104 hm
-    rwa [ENNReal.toReal_ofReal (by positivity)] at h1
+    have h1 := toReal_mono v104 hm
+    rwa [toReal_ofReal (by positivity)] at h1
   have v61 : MeasurableSet H0 :=
     hN.compact.measurableSet.inter (isClosed_le Q14 continuous_const).measurableSet
   have hHε_meas : MeasurableSet Hε := Q5 hN.compact.measurableSet vε (-ε / 2)
@@ -1209,10 +1229,10 @@ lemma Q61 {C : Set Plane} (hN : Normalized C) {δ₁ K ε : ℝ}
     rw [inter_comm, ← measure_union (disjoint_sdiff_self_right.mono_left inter_subset_right)
       (v61.diff hHε_meas), inter_union_sdiff]
   have v135 : (volume Hε).toReal - (volume H0).toReal = (volume Gε).toReal - (volume Lε).toReal := by
-    have e1 := congrArg ENNReal.toReal hHε_split
-    have e2 := congrArg ENNReal.toReal v91
-    rw [ENNReal.toReal_add v106 v110] at e1
-    rw [ENNReal.toReal_add v106 v104] at e2
+    have e1 := congrArg toReal hHε_split
+    have e2 := congrArg toReal v91
+    rw [toReal_add v106 v110] at e1
+    rw [toReal_add v106 v104] at e2
     linarith only [e1, e2]
   have v123 : (volume H0).toReal = (volume C).toReal / 2 := (Q23 hN).1
   have hbal : |(volume Hε).toReal - (volume C).toReal / 2| ≤ K * ε ^ 2 := by
@@ -1220,23 +1240,23 @@ lemma Q61 {C : Set Plane} (hN : Normalized C) {δ₁ K ε : ℝ}
     have hgap : ε / 2 * (1 / 2 + K * ε) ^ 2 - ε / 2 * (1 / 2 - K * ε) ^ 2 = K * ε ^ 2 := by ring
     constructor <;> linarith only [v238, v230, v216, v211, hgap]
   -- Locate bisecting offset tε ∈ [-3Kε², 3Kε²]
-  let Fv : ℝ → ℝ := fun t => (volume (OMA.S_mo_201359.side C vε (t - ε / 2))).toReal
+  let Fv : ℝ → ℝ := fun t => (volume (side C vε (t - ε / 2))).toReal
   have v122 : Continuous Fv := (Q43 C hN.compact vε hvε).comp (continuous_id.sub continuous_const)
   let t0 := 3 * K * ε ^ 2
   have v19 : 0 < t0 := by positivity
   have v178 : (volume C).toReal / 2 < Fv t0 := by
     let Ppos : Set Plane := {p : Plane | 1 / 4 ≤ py p ∧ py p ≤ 3 / 4 ∧
       ε * (py p - 1 / 2) ≤ px p ∧ px p ≤ ε * (py p - 1 / 2) + t0}
-    have v76 : volume Ppos = ENNReal.ofReal (t0 / 2) := by
+    have v76 : volume Ppos = ofReal (t0 / 2) := by
       rw [Q27 (1 / 4) (3 / 4) (by norm_num) (fun y => ε * (y - 1 / 2))
         (fun y => ε * (y - 1 / 2) + t0) (by fun_prop) (by fun_prop) (fun _ _ => by linarith only [v19])]
       congr 1
       have hf : (fun y : ℝ => ε * (y - 1 / 2) + t0 - ε * (y - 1 / 2)) = fun _ => t0 := by ext y; ring
       rw [hf, intervalIntegral.integral_const, smul_eq_mul]; ring
     have v68 : Ppos \ {p : Plane | px p = ε * (py p - 1 / 2)} ⊆
-        OMA.S_mo_201359.side C vε (t0 - ε / 2) \ Hε := by
+        side C vε (t0 - ε / 2) \ Hε := by
       intro p ⟨⟨hy1, hy2, hx1, hx2⟩, hxne⟩
-      have v18 : ε * (py p - 1 / 2) < px p := lt_of_le_of_ne hx1 (Ne.symm hxne)
+      have v18 := lt_of_le_of_ne hx1 (Ne.symm hxne)
       have v35 : -δ₂ ≤ px p ∧ px p ≤ δ₂ := by
         have v65 : t0 ≤ 3 / 100 * δ₂ := by
           calc t0 = 3 * (K * ε) * ε := by dsimp [t0]; ring
@@ -1245,28 +1265,28 @@ lemma Q61 {C : Set Plane} (hN : Normalized C) {δ₁ K ε : ℝ}
         have h1 : -(ε / 4) ≤ ε * (py p - 1 / 2) := by nlinarith only [hε, hy1]
         have h2 : ε * (py p - 1 / 2) ≤ ε / 4 := by nlinarith only [hε, hy2]
         constructor <;> linarith only [hx1, hx2, h1, h2, v65, hε_δ₂, hδ₂]
-      have hpC : p ∈ C := v157 p v35.1 v35.2 hy1 hy2
+      have hpC := v157 p v35.1 v35.2 hy1 hy2
       rw [hHε_eq]
       refine ⟨⟨hpC, ?_⟩, fun h => by linarith only [v18, h.2]⟩
       rw [hvε_inner]; linarith only [hx2]
-    have v51 : Hε ⊆ OMA.S_mo_201359.side C vε (t0 - ε / 2) :=
+    have v51 : Hε ⊆ side C vε (t0 - ε / 2) :=
       fun p hp => ⟨hp.1, by linarith only [hp.2, v19]⟩
-    have v152 : volume (OMA.S_mo_201359.side C vε (t0 - ε / 2)) ≠ ⊤ :=
+    have v152 : volume (side C vε (t0 - ε / 2)) ≠ ⊤ :=
       ne_top_of_le_ne_top hN.compact.measure_lt_top.ne (measure_mono fun p hp => hp.1)
-    have v71 : volume (OMA.S_mo_201359.side C vε (t0 - ε / 2)) =
-        volume Hε + volume (OMA.S_mo_201359.side C vε (t0 - ε / 2) \ Hε) := by
+    have v71 : volume (side C vε (t0 - ε / 2)) =
+        volume Hε + volume (side C vε (t0 - ε / 2) \ Hε) := by
       have hm := (Q5 hN.compact.measurableSet vε (t0 - ε / 2)).diff hHε_meas
       rw [← measure_union disjoint_sdiff_self_right hm, union_sdiff_cancel v51]
-    have v17 : volume (OMA.S_mo_201359.side C vε (t0 - ε / 2) \ Hε) ≠ ⊤ :=
+    have v17 : volume (side C vε (t0 - ε / 2) \ Hε) ≠ ⊤ :=
       ne_top_of_le_ne_top v152 (measure_mono sdiff_subset)
-    have v113 : t0 / 2 ≤ (volume (OMA.S_mo_201359.side C vε (t0 - ε / 2) \ Hε)).toReal := by
-      have hm : ENNReal.ofReal (t0 / 2) ≤ volume (OMA.S_mo_201359.side C vε (t0 - ε / 2) \ Hε) := by
+    have v113 : t0 / 2 ≤ (volume (side C vε (t0 - ε / 2) \ Hε)).toReal := by
+      have hm : ofReal (t0 / 2) ≤ volume (side C vε (t0 - ε / 2) \ Hε) := by
         rw [← v76, ← measure_sdiff_null hline_vε]
         exact measure_mono v68
-      have := ENNReal.toReal_mono v17 hm
-      rwa [ENNReal.toReal_ofReal (by positivity)] at this
-    have heq := congrArg ENNReal.toReal v71
-    rw [ENNReal.toReal_add hHε_fin v17] at heq
+      have := toReal_mono v17 hm
+      rwa [toReal_ofReal (by positivity)] at this
+    have heq := congrArg toReal v71
+    rw [toReal_add hHε_fin v17] at heq
     have v236 := (abs_le.mp hbal).1
     have hKε2 : 0 < K * ε ^ 2 := by positivity
     have v70 : t0 = 3 * K * ε ^ 2 := rfl
@@ -1275,7 +1295,7 @@ lemma Q61 {C : Set Plane} (hN : Normalized C) {δ₁ K ε : ℝ}
   have v189 : Fv (-t0) < (volume C).toReal / 2 := by
     let Pneg : Set Plane := {p : Plane | 1 / 4 ≤ py p ∧ py p ≤ 3 / 4 ∧
       ε * (py p - 1 / 2) - t0 ≤ px p ∧ px p ≤ ε * (py p - 1 / 2)}
-    have v76 : volume Pneg = ENNReal.ofReal (t0 / 2) := by
+    have v76 : volume Pneg = ofReal (t0 / 2) := by
       rw [Q27 (1 / 4) (3 / 4) (by norm_num) (fun y => ε * (y - 1 / 2) - t0)
         (fun y => ε * (y - 1 / 2)) (by fun_prop) (by fun_prop) (fun _ _ => by linarith only [v19])]
       congr 1
@@ -1285,9 +1305,9 @@ lemma Q61 {C : Set Plane} (hN : Normalized C) {δ₁ K ε : ℝ}
       convert Q25 vε hvε (-t0 - ε / 2) using 2
       ext p; simp only [mem_ofPred_eq, hvε_inner]; constructor <;> intro h <;> linarith
     have v68 : Pneg \ {p : Plane | px p = ε * (py p - 1 / 2) - t0} ⊆
-        Hε \ OMA.S_mo_201359.side C vε (-t0 - ε / 2) := by
+        Hε \ side C vε (-t0 - ε / 2) := by
       intro p ⟨⟨hy1, hy2, hx1, hx2⟩, hxne⟩
-      have v18 : ε * (py p - 1 / 2) - t0 < px p := lt_of_le_of_ne hx1 (Ne.symm hxne)
+      have v18 := lt_of_le_of_ne hx1 (Ne.symm hxne)
       have v35 : -δ₂ ≤ px p ∧ px p ≤ δ₂ := by
         have v65 : t0 ≤ 3 / 100 * δ₂ := by
           calc t0 = 3 * (K * ε) * ε := by dsimp [t0]; ring
@@ -1296,28 +1316,28 @@ lemma Q61 {C : Set Plane} (hN : Normalized C) {δ₁ K ε : ℝ}
         have h1 : -(ε / 4) ≤ ε * (py p - 1 / 2) := by nlinarith only [hε, hy1]
         have h2 : ε * (py p - 1 / 2) ≤ ε / 4 := by nlinarith only [hε, hy2]
         constructor <;> linarith only [hx1, hx2, h1, h2, v65, hε_δ₂, hδ₂]
-      have hpC : p ∈ C := v157 p v35.1 v35.2 hy1 hy2
+      have hpC := v157 p v35.1 v35.2 hy1 hy2
       rw [hHε_eq]
       refine ⟨⟨hpC, hx2⟩, fun h => ?_⟩
       have h2 := h.2; rw [hvε_inner] at h2; linarith only [v18, h2]
-    have v51 : OMA.S_mo_201359.side C vε (-t0 - ε / 2) ⊆ Hε :=
+    have v51 : side C vε (-t0 - ε / 2) ⊆ Hε :=
       fun p hp => ⟨hp.1, by linarith only [hp.2, v19]⟩
-    have v108 : volume (OMA.S_mo_201359.side C vε (-t0 - ε / 2)) ≠ ⊤ :=
+    have v108 : volume (side C vε (-t0 - ε / 2)) ≠ ⊤ :=
       ne_top_of_le_ne_top hHε_fin (measure_mono v51)
-    have v71 : volume Hε = volume (OMA.S_mo_201359.side C vε (-t0 - ε / 2)) +
-        volume (Hε \ OMA.S_mo_201359.side C vε (-t0 - ε / 2)) := by
+    have v71 : volume Hε = volume (side C vε (-t0 - ε / 2)) +
+        volume (Hε \ side C vε (-t0 - ε / 2)) := by
       have hm := hHε_meas.diff (Q5 hN.compact.measurableSet vε (-t0 - ε / 2))
       rw [← measure_union disjoint_sdiff_self_right hm, union_sdiff_cancel v51]
-    have v17 : volume (Hε \ OMA.S_mo_201359.side C vε (-t0 - ε / 2)) ≠ ⊤ :=
+    have v17 : volume (Hε \ side C vε (-t0 - ε / 2)) ≠ ⊤ :=
       ne_top_of_le_ne_top hHε_fin (measure_mono sdiff_subset)
-    have v113 : t0 / 2 ≤ (volume (Hε \ OMA.S_mo_201359.side C vε (-t0 - ε / 2))).toReal := by
-      have hm : ENNReal.ofReal (t0 / 2) ≤ volume (Hε \ OMA.S_mo_201359.side C vε (-t0 - ε / 2)) := by
+    have v113 : t0 / 2 ≤ (volume (Hε \ side C vε (-t0 - ε / 2))).toReal := by
+      have hm : ofReal (t0 / 2) ≤ volume (Hε \ side C vε (-t0 - ε / 2)) := by
         rw [← v76, ← measure_sdiff_null v97]
         exact measure_mono v68
-      have := ENNReal.toReal_mono v17 hm
-      rwa [ENNReal.toReal_ofReal (by positivity)] at this
-    have heq := congrArg ENNReal.toReal v71
-    rw [ENNReal.toReal_add v108 v17] at heq
+      have := toReal_mono v17 hm
+      rwa [toReal_ofReal (by positivity)] at this
+    have heq := congrArg toReal v71
+    rw [toReal_add v108 v17] at heq
     have v231 := (abs_le.mp hbal).2
     have hKε2 : 0 < K * ε ^ 2 := by positivity
     have v70 : t0 = 3 * K * ε ^ 2 := rfl
@@ -1328,8 +1348,9 @@ lemma Q61 {C : Set Plane} (hN : Normalized C) {δ₁ K ε : ℝ}
   exact ⟨tε, abs_le.mpr ⟨htε_mem.1, htε_mem.2⟩,
     (Q33 C hN.compact vε hvε (tε - ε / 2)).mpr htε_eq⟩
 
+include hN in
 /-- Lemma 3.3: `0 ≤ aMinus C + bPlus C`. -/
-lemma Q68 {C : Set Plane} (hN : Normalized C) : 0 ≤ aMinus C + Q12 C := by
+lemma Q68 : 0 ≤ aMinus C + Q12 C := by
   by_contra hneg
   push Not at hneg
   set η := -(aMinus C + Q12 C)
@@ -1354,7 +1375,7 @@ lemma Q68 {C : Set Plane} (hN : Normalized C) : 0 ≤ aMinus C + Q12 C := by
     simp [vε, Q4]; ring
   obtain ⟨tε, htε_abs, hbis_ε⟩ :=
     Q61 hN hδ₁ hK1 v3 hglob hloc hε hε_δ₂ hKε
-  have hchord_ge : 1 ≤ OMA.S_mo_201359.chordLength C vε (tε - ε / 2) :=
+  have hchord_ge : 1 ≤ chordLength C vε (tε - ε / 2) :=
     hN.minimal vε (tε - ε / 2) hbis_ε
   -- Strict chord contraction
   let c_bd := max (3 / 4 : ℝ) (1 - (10 / 44) * η * ε)
@@ -1514,13 +1535,13 @@ lemma Q68 {C : Set Plane} (hN : Normalized C) : 0 ≤ aMinus C + Q12 C := by
     rcases le_total (py q₁) (py q₂) with h | h
     · exact hord q₁ hq₁ q₂ hq₂ h
     · rw [dist_comm]; exact hord q₂ hq₂ q₁ hq₁ h
-  have hdiam_le : OMA.S_mo_201359.chordLength C vε (tε - ε / 2) ≤ √c_bd :=
-    Metric.diam_le_of_forall_dist_le (Real.sqrt_nonneg _) v103
+  have hdiam_le : chordLength C vε (tε - ε / 2) ≤ √c_bd :=
+    diam_le_of_forall_dist_le (Real.sqrt_nonneg _) v103
   have hsqrt_lt : √c_bd < 1 := by rw [Real.sqrt_lt' zero_lt_one]; linarith
   linarith
 
 /-- Horizontal reflection `(-x, y)` preserves `Normalized`. -/
-noncomputable def Q2 : Plane ≃ₗᵢ[ℝ] Plane :=
+def Q2 : Plane ≃ₗᵢ[ℝ] Plane :=
   { toLinearEquiv :=
       { toFun := fun p => mkP (-px p) (py p)
         map_add' := fun p q => by
@@ -1542,7 +1563,8 @@ noncomputable def Q2 : Plane ≃ₗᵢ[ℝ] Plane :=
 lemma Q62 (p : Plane) : Q2 (Q2 p) = p := by
   apply Q1 <;> simp
 
-lemma Q65 {C : Set Plane} (hN : Normalized C) :
+include hN in
+lemma Q65 :
     Normalized (Q2 '' C) := by
   have hmp := Q2.measurePreserving
   have v137 : ∀ S : Set Plane, Q2 '' S = Q2 ⁻¹' S := by
@@ -1553,22 +1575,22 @@ lemma Q65 {C : Set Plane} (hN : Normalized C) :
     intro S hS; rw [v137]; exact hmp.measure_preimage hS.nullMeasurableSet
   have v4 : ∀ u x : Plane, inner ℝ u (Q2 x) = inner ℝ (Q2 u) x := fun u x => by
     simp [Q4]
-  have v63 : ∀ u s, OMA.S_mo_201359.bisects (Q2 '' C) u s ↔
-      OMA.S_mo_201359.bisects C (Q2 u) s := by
+  have v63 : ∀ u s, bisects (Q2 '' C) u s ↔
+      bisects C (Q2 u) s := by
     intro u s
-    have v220 : OMA.S_mo_201359.side (Q2 '' C) u s =
-        Q2 '' OMA.S_mo_201359.side C (Q2 u) s := by
+    have v220 : side (Q2 '' C) u s =
+        Q2 '' side C (Q2 u) s := by
       ext x; constructor
       · rintro ⟨⟨y, hy, rfl⟩, hle⟩; exact ⟨y, ⟨hy, by rwa [← v4]⟩, rfl⟩
       · rintro ⟨y, ⟨hy, hle⟩, rfl⟩; exact ⟨⟨y, hy, rfl⟩, by rwa [v4]⟩
-    have hopp : OMA.S_mo_201359.opposite (Q2 '' C) u s =
-        Q2 '' OMA.S_mo_201359.opposite C (Q2 u) s := by
+    have hopp : opposite (Q2 '' C) u s =
+        Q2 '' opposite C (Q2 u) s := by
       ext x; constructor
       · rintro ⟨⟨y, hy, rfl⟩, hle⟩; exact ⟨y, ⟨hy, by rwa [← v4]⟩, rfl⟩
       · rintro ⟨y, ⟨hy, hle⟩, rfl⟩; exact ⟨⟨y, hy, rfl⟩, by rwa [v4]⟩
     have hm1 := Q5 hN.compact.measurableSet (Q2 u) s
     have hm2 := Q21 hN.compact.measurableSet (Q2 u) s
-    simp only [OMA.S_mo_201359.bisects, v220, hopp, v62 _ hm1, v62 _ hm2]
+    simp only [bisects, v220, hopp, v62 _ hm1, v62 _ hm2]
     constructor <;> rintro ⟨hu, heq⟩
     · exact ⟨fun h => hu (Q2.map_eq_zero_iff.mp h), heq⟩
     · exact ⟨fun h => hu (by rw [h, map_zero]), heq⟩
@@ -1587,10 +1609,10 @@ lemma Q65 {C : Set Plane} (hN : Normalized C) :
         rw [hneg]
         obtain ⟨h10, heq⟩ := hN.bisect_zero
         refine ⟨neg_ne_zero.mpr h10, ?_⟩
-        have hs1 : OMA.S_mo_201359.side C (-(mkP 1 0)) 0 = OMA.S_mo_201359.opposite C (mkP 1 0) 0 := by
-          ext p; simp [OMA.S_mo_201359.side, OMA.S_mo_201359.opposite, inner_neg_left]
-        have hs2 : OMA.S_mo_201359.opposite C (-(mkP 1 0)) 0 = OMA.S_mo_201359.side C (mkP 1 0) 0 := by
-          ext p; simp [OMA.S_mo_201359.side, OMA.S_mo_201359.opposite, inner_neg_left]
+        have hs1 : side C (-(mkP 1 0)) 0 = opposite C (mkP 1 0) 0 := by
+          ext p; simp [side, opposite, inner_neg_left]
+        have hs2 : opposite C (-(mkP 1 0)) 0 = side C (mkP 1 0) 0 := by
+          ext p; simp [side, opposite, inner_neg_left]
         rw [hs1, hs2, heq]
       chord_eq := by
         ext p
@@ -1611,7 +1633,7 @@ lemma Q65 {C : Set Plane} (hN : Normalized C) :
           ext p; constructor
           · rintro ⟨⟨q, hq, rfl⟩, heq⟩; exact ⟨q, ⟨hq, by rwa [← v4]⟩, rfl⟩
           · rintro ⟨q, ⟨hq, heq⟩, rfl⟩; exact ⟨⟨q, hq, rfl⟩, by rwa [v4]⟩
-        rw [OMA.S_mo_201359.chordLength, hch, Q2.isometry.diam_image]
+        rw [chordLength, hch, Q2.isometry.diam_image]
         exact hN.minimal (Q2 v) s hbis }
 
 lemma Q66 (C : Set Plane) (x : ℝ) : fBot (Q2 '' C) x = fBot C (-x) := by
@@ -1678,12 +1700,13 @@ lemma Q73 (C : Set Plane) : Q12 (Q2 '' C) = -Q46 C := by
     have hq' : q = -((gTop C x - 1) / x) := by linarith
     rw [hq']; ring
 
+include hN in
 /-- Theorem 3.4: Symmetric supporting wedge `s * x ≤ y ≤ 1 - s * x` with `|s| ≤ 1`. -/
-lemma Q48 {C : Set Plane} (hN : Normalized C) :
+lemma Q48 :
     ∃ s : ℝ, |s| ≤ 1 ∧ ∀ p ∈ C, s * px p ≤ py p ∧ py p ≤ 1 - s * px p := by
   obtain ⟨ha_le, hb_le, hneg, hpos⟩ := Q53 hN
-  have ht1 : 0 ≤ aMinus C + Q12 C := Q68 hN
-  have ht2 : 0 ≤ aMinus (Q2 '' C) + Q12 (Q2 '' C) := Q68 (Q65 hN)
+  have ht1 := Q68 hN
+  have ht2 := Q68 (Q65 hN)
   rw [Q72, Q73] at ht2
   -- Chain: 0 ≤ aMinus + bPlus ≤ aPlus + bMinus ≤ 0
   set s := aMinus C
@@ -1717,20 +1740,20 @@ lemma Q48 {C : Set Plane} (hN : Normalized C) :
         have h4 : 1 / (2 * s) ≤ px p := by
           rw [div_le_iff_of_neg (by linarith)]; linarith
         exact ⟨h4, hpx, h1, h2⟩
-      have v34 : volume Tri = ENNReal.ofReal (-1 / (4 * s)) := by
+      have v34 : volume Tri = ofReal (-1 / (4 * s)) := by
         rw [Q20 (1 / (2 * s)) 0 (div_nonpos_of_nonneg_of_nonpos zero_le_one (by linarith))
           (fun x => s * x) (fun x => 1 - s * x) (by fun_prop) (by fun_prop) (fun x hx => by
             have := (div_le_iff_of_neg (by linarith : 2 * s < 0)).mp hx.1; linarith)]
         congr 1
         have hf : (fun x : ℝ => 1 - s * x - s * x) = fun x => (-2 * s) * x + 1 := by ext x; ring
         rw [hf, Q9]
-        have hsne : s ≠ 0 := v77.ne
+        have hsne := v77.ne
         field_simp; ring
-      have v37 : volume {p ∈ C | px p ≤ 0} ≤ ENNReal.ofReal (-1 / (4 * s)) := by
+      have v37 : volume {p ∈ C | px p ≤ 0} ≤ ofReal (-1 / (4 * s)) := by
         rw [← v34]; exact measure_mono hsub
-      have hle := ENNReal.toReal_mono ENNReal.ofReal_ne_top v37
-      rw [ENNReal.toReal_ofReal (div_nonneg_of_nonpos (by norm_num) (by linarith))] at hle
-      have h14 : 1 / 4 ≤ -1 / (4 * s) := le_trans v43.1 hle
+      have hle := toReal_mono ofReal_ne_top v37
+      rw [toReal_ofReal (div_nonneg_of_nonpos (by norm_num) (by linarith))] at hle
+      have h14 := le_trans v43.1 hle
       have := mul_le_mul_of_nonpos_right h14 (show 4 * s ≤ 0 by linarith)
       rw [div_mul_cancel₀ _ (by linarith : 4 * s ≠ 0)] at this
       linarith
@@ -1745,20 +1768,20 @@ lemma Q48 {C : Set Plane} (hN : Normalized C) :
         have h3 : 2 * s * px p ≤ 1 := by linarith
         have h4 : px p ≤ 1 / (2 * s) := (le_div_iff₀ (by linarith)).mpr (by linarith)
         exact ⟨hpx, h4, h1, h2⟩
-      have v34 : volume Tri = ENNReal.ofReal (1 / (4 * s)) := by
+      have v34 : volume Tri = ofReal (1 / (4 * s)) := by
         rw [Q20 0 (1 / (2 * s)) (by positivity)
           (fun x => s * x) (fun x => 1 - s * x) (by fun_prop) (by fun_prop) (fun x hx => by
             have := (le_div_iff₀ (by linarith : 0 < 2 * s)).mp hx.2; linarith)]
         congr 1
         have hf : (fun x : ℝ => 1 - s * x - s * x) = fun x => (-2 * s) * x + 1 := by ext x; ring
         rw [hf, Q9]
-        have hsne : s ≠ 0 := v16.ne'
+        have hsne := v16.ne'
         field_simp; ring
-      have v37 : volume {p ∈ C | 0 ≤ px p} ≤ ENNReal.ofReal (1 / (4 * s)) := by
+      have v37 : volume {p ∈ C | 0 ≤ px p} ≤ ofReal (1 / (4 * s)) := by
         rw [← v34]; exact measure_mono hsub
-      have hle := ENNReal.toReal_mono ENNReal.ofReal_ne_top v37
-      rw [ENNReal.toReal_ofReal (by positivity)] at hle
-      have h14 : 1 / 4 ≤ 1 / (4 * s) := le_trans v43.2 hle
+      have hle := toReal_mono ofReal_ne_top v37
+      rw [toReal_ofReal (by positivity)] at hle
+      have h14 := le_trans v43.2 hle
       have := mul_le_mul_of_nonneg_right h14 (show 0 ≤ 4 * s by linarith)
       rw [div_mul_cancel₀ _ (by linarith : 4 * s ≠ 0)] at this
       linarith
@@ -1767,64 +1790,66 @@ lemma Q48 {C : Set Plane} (hN : Normalized C) :
 /-! ### Step 4 & 5: Left-width, explicit interior disk, and all ball-area cases -/
 
 lemma Q49 (p c : Plane) {r₁ r₂ : ℝ} (hr₁ : 0 < r₁) (hr₂ : 0 < r₂) :
-    ENNReal.ofReal ((r₁ / r₂) ^ 2) * volume (Metric.closedBall p r₂) =
-      volume (Metric.closedBall c r₁) := by
+    ofReal ((r₁ / r₂) ^ 2) * volume (closedBall p r₂) =
+      volume (closedBall c r₁) := by
   rw [Measure.addHaar_closedBall volume p hr₂.le, Measure.addHaar_closedBall volume c hr₁.le,
-    Q47, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+    Q47, ← mul_assoc, ← ofReal_mul (by positivity)]
   congr 2
   field_simp
 
+include hN in
 /-- Helper for Step 5: `volume (Cplus ∩ B) ≤ K * volume (Cminus ∩ B)` with `K ≤ 102399` implies the main bound. -/
-lemma Q26 {C : Set Plane} (hN : Normalized C) (p : Plane) (r : ℝ)
+lemma Q26 (p : Plane) (r : ℝ)
     {K : ℝ} (hK0 : 0 ≤ K) (hKbd : K ≤ 102399)
-    (hle : volume ({q ∈ C | 0 ≤ px q} ∩ Metric.closedBall p r) ≤
-      ENNReal.ofReal K * volume ({q ∈ C | px q ≤ 0} ∩ Metric.closedBall p r)) :
-    ENNReal.ofReal (1 / 102400 : ℝ) * volume (C ∩ Metric.closedBall p r) ≤
-      volume ({q ∈ C | px q ≤ 0} ∩ Metric.closedBall p r) := by
+    (hle : volume ({q ∈ C | 0 ≤ px q} ∩ closedBall p r) ≤
+      ofReal K * volume ({q ∈ C | px q ≤ 0} ∩ closedBall p r)) :
+    ofReal (1 / 102400 : ℝ) * volume (C ∩ closedBall p r) ≤
+      volume ({q ∈ C | px q ≤ 0} ∩ closedBall p r) := by
   let Cminus : Set Plane := {q ∈ C | px q ≤ 0}
   let Cplus  : Set Plane := {q ∈ C | 0 ≤ px q}
-  have v120 : volume (C ∩ Metric.closedBall p r) =
-      volume (Cminus ∩ Metric.closedBall p r) + volume (Cplus ∩ Metric.closedBall p r) := by
-    have h10 : mkP 1 0 ≠ 0 := by intro h; have := congrArg px h; simp at this
-    have h := Q29 (C ∩ Metric.closedBall p r)
-      (hN.compact.measurableSet.inter Metric.isClosed_closedBall.measurableSet) (mkP 1 0) h10 0
-    have e1 : OMA.S_mo_201359.side (C ∩ Metric.closedBall p r) (mkP 1 0) 0 =
-        Cminus ∩ Metric.closedBall p r := by
-      ext q; simp [OMA.S_mo_201359.side, Cminus, Q4]; tauto
-    have e2 : OMA.S_mo_201359.opposite (C ∩ Metric.closedBall p r) (mkP 1 0) 0 =
-        Cplus ∩ Metric.closedBall p r := by
-      ext q; simp [OMA.S_mo_201359.opposite, Cplus, Q4]; tauto
+  have v120 : volume (C ∩ closedBall p r) =
+      volume (Cminus ∩ closedBall p r) + volume (Cplus ∩ closedBall p r) := by
+    have h10 : mkP 1 0 ≠ 0 := by intro h; simpa using congrArg px h
+    have h := Q29 (C ∩ closedBall p r)
+      (hN.compact.measurableSet.inter isClosed_closedBall.measurableSet) (mkP 1 0) h10 0
+    have e1 : side (C ∩ closedBall p r) (mkP 1 0) 0 =
+        Cminus ∩ closedBall p r := by
+      ext q; simp [side, Cminus, Q4]; tauto
+    have e2 : opposite (C ∩ closedBall p r) (mkP 1 0) 0 =
+        Cplus ∩ closedBall p r := by
+      ext q; simp [opposite, Cplus, Q4]; tauto
     rw [e1, e2] at h; exact h.symm
   rw [v120]
-  have hsum : volume (Cminus ∩ Metric.closedBall p r) + volume (Cplus ∩ Metric.closedBall p r) ≤
-      ENNReal.ofReal (1 + K) * volume (Cminus ∩ Metric.closedBall p r) := by
-    calc volume (Cminus ∩ Metric.closedBall p r) + volume (Cplus ∩ Metric.closedBall p r)
-        ≤ 1 * volume (Cminus ∩ Metric.closedBall p r) +
-            ENNReal.ofReal K * volume (Cminus ∩ Metric.closedBall p r) := by
+  have hsum : volume (Cminus ∩ closedBall p r) + volume (Cplus ∩ closedBall p r) ≤
+      ofReal (1 + K) * volume (Cminus ∩ closedBall p r) := by
+    calc volume (Cminus ∩ closedBall p r) + volume (Cplus ∩ closedBall p r)
+        ≤ 1 * volume (Cminus ∩ closedBall p r) +
+            ofReal K * volume (Cminus ∩ closedBall p r) := by
           rw [one_mul]; gcongr
-      _ = (ENNReal.ofReal 1 + ENNReal.ofReal K) * volume (Cminus ∩ Metric.closedBall p r) := by
-          rw [ENNReal.ofReal_one, add_mul]
-      _ = ENNReal.ofReal (1 + K) * volume (Cminus ∩ Metric.closedBall p r) := by
-          rw [← ENNReal.ofReal_add zero_le_one hK0]
-  have hle1 : ENNReal.ofReal ((1 / 102400 : ℝ) * (1 + K)) ≤ 1 := by
-    rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (by linarith)
-  calc ENNReal.ofReal (1 / 102400 : ℝ) *
-        (volume (Cminus ∩ Metric.closedBall p r) + volume (Cplus ∩ Metric.closedBall p r))
-      ≤ ENNReal.ofReal (1 / 102400 : ℝ) *
-        (ENNReal.ofReal (1 + K) * volume (Cminus ∩ Metric.closedBall p r)) := by gcongr
-    _ = ENNReal.ofReal ((1 / 102400 : ℝ) * (1 + K)) * volume (Cminus ∩ Metric.closedBall p r) := by
-          rw [← mul_assoc, ← ENNReal.ofReal_mul (by norm_num)]
-    _ ≤ 1 * volume (Cminus ∩ Metric.closedBall p r) := by gcongr
-    _ = volume (Cminus ∩ Metric.closedBall p r) := one_mul _
+      _ = (ofReal 1 + ofReal K) * volume (Cminus ∩ closedBall p r) := by
+          rw [ofReal_one, add_mul]
+      _ = ofReal (1 + K) * volume (Cminus ∩ closedBall p r) := by
+          rw [← ofReal_add zero_le_one hK0]
+  have hle1 : ofReal ((1 / 102400 : ℝ) * (1 + K)) ≤ 1 := by
+    rw [← ofReal_one]; exact ofReal_le_ofReal (by linarith)
+  calc ofReal (1 / 102400 : ℝ) *
+        (volume (Cminus ∩ closedBall p r) + volume (Cplus ∩ closedBall p r))
+      ≤ ofReal (1 / 102400 : ℝ) *
+        (ofReal (1 + K) * volume (Cminus ∩ closedBall p r)) := by gcongr
+    _ = ofReal ((1 / 102400 : ℝ) * (1 + K)) * volume (Cminus ∩ closedBall p r) := by
+          rw [← mul_assoc, ← ofReal_mul (by norm_num)]
+    _ ≤ 1 * volume (Cminus ∩ closedBall p r) := by gcongr
+    _ = volume (Cminus ∩ closedBall p r) := one_mul _
 
+include hN in
 /-- Case 5.1: `0 < r ≤ 4` via explicit interior disk `D₀ = closedBall c₀ (1/40)` and homothety `r/8`. -/
-lemma Q50 {C : Set Plane} (hN : Normalized C)
+lemma Q50
     {p Q : Plane} {r s w : ℝ} (hr : 0 < r) (hr4 : r ≤ 4)
     (hp : p ∈ {q ∈ C | px q ≤ 0}) (v20 : -r ≤ px p)
     (v11 : |s| ≤ 1) (v1 : ∀ q ∈ C, s * px q ≤ py q ∧ py q ≤ 1 - s * px q)
     (hQ_mem : Q ∈ {q ∈ C | px q ≤ 0}) (hw_def : w = -px Q) (v115 : (1 / 5 : ℝ) < w) :
-    ENNReal.ofReal (1 / 102400 : ℝ) * volume (C ∩ Metric.closedBall p r) ≤
-      volume ({q ∈ C | px q ≤ 0} ∩ Metric.closedBall p r) := by
+    ofReal (1 / 102400 : ℝ) * volume (C ∩ closedBall p r) ≤
+      volume ({q ∈ C | px q ≤ 0} ∩ closedBall p r) := by
   let Cminus : Set Plane := {q ∈ C | px q ≤ 0}
   have v0 : Convex ℝ Cminus := by
     intro x hx y hy a b ha hb hab
@@ -1860,9 +1885,9 @@ lemma Q50 {C : Set Plane} (hN : Normalized C)
     · have h1 := mul_le_mul_of_nonneg_left hQ_y.1 v25; linarith
     · have h1 := mul_le_mul_of_nonneg_left hQ_y.2 v25; linarith
   let c0 : Plane := mkP (-(1 / 10 : ℝ)) (1 / 4 + y0s / 2)
-  have v129 : Metric.closedBall c0 (1 / 40 : ℝ) ⊆ Cminus := by
+  have v129 : closedBall c0 (1 / 40 : ℝ) ⊆ Cminus := by
     intro z hz
-    have hdz : dist z c0 ≤ 1 / 40 := Metric.mem_closedBall.mp hz
+    have hdz := mem_closedBall.mp hz
     have hu : |px z - (-(1 / 10 : ℝ))| ≤ 1 / 40 := by
       have := Q36 (z - c0)
       rw [← dist_eq_norm, Q52] at this
@@ -1875,7 +1900,7 @@ lemma Q50 {C : Set Plane} (hN : Normalized C)
     set v := py z - (1 / 4 + y0s / 2)
     have v85 : -(1 / 40 : ℝ) ≤ u ∧ u ≤ 1 / 40 := by
       have := abs_le.mp hu; dsimp [u]; constructor <;> linarith
-    have v165 : -(1 / 40 : ℝ) ≤ v ∧ v ≤ 1 / 40 := abs_le.mp hv
+    have v165 := abs_le.mp hv
     set lQ := -5 * px z
     set lB := py z + 5 * y0s * px z
     set lA := 1 - lB - lQ
@@ -1918,12 +1943,12 @@ lemma Q50 {C : Set Plane} (hN : Normalized C)
   have v12 : 0 < lam := by positivity
   have hlam_le1 : lam ≤ 1 := by dsimp [lam]; linarith
   let c_lam : Plane := (1 - lam) • p + lam • c0
-  have v88 : Metric.closedBall c_lam (r / 320) ⊆ Cminus ∩ Metric.closedBall p r := by
+  have v88 : closedBall c_lam (r / 320) ⊆ Cminus ∩ closedBall p r := by
     intro z hz
-    have hdz : dist z c_lam ≤ r / 320 := Metric.mem_closedBall.mp hz
+    have hdz := mem_closedBall.mp hz
     let wpt : Plane := c0 + lam⁻¹ • (z - c_lam)
-    have v78 : wpt ∈ Metric.closedBall c0 (1 / 40 : ℝ) := by
-      rw [Metric.mem_closedBall, dist_eq_norm]
+    have v78 : wpt ∈ closedBall c0 (1 / 40 : ℝ) := by
+      rw [mem_closedBall, dist_eq_norm]
       have hsub : wpt - c0 = lam⁻¹ • (z - c_lam) := by simp [wpt]
       rw [hsub, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr v12.le), ← dist_eq_norm]
       have h1 : lam⁻¹ * dist z c_lam ≤ lam⁻¹ * (r / 320) :=
@@ -1936,34 +1961,35 @@ lemma Q50 {C : Set Plane} (hN : Normalized C)
     refine ⟨?_, ?_⟩
     · rw [v29]
       exact v0 hp (v129 v78) (by linarith) v12.le (by ring)
-    · rw [Metric.mem_closedBall, v29, dist_eq_norm]
+    · rw [mem_closedBall, v29, dist_eq_norm]
       have hsub : (1 - lam) • p + lam • wpt - p = lam • (wpt - p) := by
         rw [sub_smul, one_smul, smul_sub]; abel
       rw [hsub, norm_smul, Real.norm_of_nonneg v12.le, ← dist_eq_norm]
-      have htri : dist wpt p ≤ dist wpt c0 + dist c0 p := dist_triangle wpt c0 p
-      have hdw : dist wpt c0 ≤ 1 / 40 := Metric.mem_closedBall.mp v78
+      have htri := dist_triangle wpt c0 p
+      have hdw := mem_closedBall.mp v78
       rw [dist_comm c0 p] at htri
       have : dist wpt p < 8 := by linarith
       dsimp [lam]; nlinarith only [this, hr]
   have v82 := Q49 p c_lam (show 0 < r / 320 by positivity) hr
   have v75 : (r / 320 / r) ^ 2 = (1 / 102400 : ℝ) := by field_simp; norm_num
   rw [v75] at v82
-  calc ENNReal.ofReal (1 / 102400 : ℝ) * volume (C ∩ Metric.closedBall p r)
-      ≤ ENNReal.ofReal (1 / 102400 : ℝ) * volume (Metric.closedBall p r) := by
-        have := measure_mono (μ := volume) (inter_subset_right (s := C) (t := Metric.closedBall p r))
+  calc ofReal (1 / 102400 : ℝ) * volume (C ∩ closedBall p r)
+      ≤ ofReal (1 / 102400 : ℝ) * volume (closedBall p r) := by
+        have := measure_mono (μ := volume) (inter_subset_right (s := C) (t := closedBall p r))
         gcongr
-    _ = volume (Metric.closedBall c_lam (r / 320)) := v82
-    _ ≤ volume (Cminus ∩ Metric.closedBall p r) := measure_mono v88
+    _ = volume (closedBall c_lam (r / 320)) := v82
+    _ ≤ volume (Cminus ∩ closedBall p r) := measure_mono v88
 
+include hN in
 /-- Case 5.2: `r > 4` and `s ≤ 0`. -/
-lemma Q38 {C : Set Plane} (hN : Normalized C)
+lemma Q38
     {p Q : Plane} {r s w : ℝ} (hr : 0 < r) (hr4 : 4 < r)
     (hp : p ∈ {q ∈ C | px q ≤ 0}) (v20 : -r ≤ px p)
     (hs0 : s ≤ 0) (v1 : ∀ q ∈ C, s * px q ≤ py q ∧ py q ≤ 1 - s * px q)
     (hQ_mem : Q ∈ {q ∈ C | px q ≤ 0}) (hw_def : w = -px Q)
     (v23 : ∀ q ∈ {q ∈ C | px q ≤ 0}, -w ≤ px q) (v2 : 0 < w) :
-    ENNReal.ofReal (1 / 102400 : ℝ) * volume (C ∩ Metric.closedBall p r) ≤
-      volume ({q ∈ C | px q ≤ 0} ∩ Metric.closedBall p r) := by
+    ofReal (1 / 102400 : ℝ) * volume (C ∩ closedBall p r) ≤
+      volume ({q ∈ C | px q ≤ 0} ∩ closedBall p r) := by
   let Cminus : Set Plane := {q ∈ C | px q ≤ 0}
   let Cplus  : Set Plane := {q ∈ C | 0 ≤ px q}
   have v0 : Convex ℝ Cminus := by
@@ -1976,37 +2002,37 @@ lemma Q38 {C : Set Plane} (hN : Normalized C)
   have v15 : ∀ q ∈ Cminus, 0 ≤ py q ∧ py q ≤ 1 := by
     intro q hq
     obtain ⟨h1, h2⟩ := v1 q hq.1
-    have hsq : 0 ≤ s * px q := mul_nonneg_of_nonpos_of_nonpos hs0 hq.2
+    have hsq := mul_nonneg_of_nonpos_of_nonpos hs0 hq.2
     exact ⟨by linarith, by linarith⟩
   have v175 : (-s) * w ≤ 1 / 2 := by
     obtain ⟨h1, h2⟩ := v1 Q hQ_mem.1
     have hQx : px Q = -w := by linarith
     rw [hQx] at h1 h2; linarith
   by_cases hw_half : w ≤ r / 2
-  · have hsub : Cminus ⊆ Metric.closedBall p r := by
+  · have hsub : Cminus ⊆ closedBall p r := by
       intro q hq
-      refine Metric.mem_closedBall.mpr (Q10 hr.le ?_)
+      refine mem_closedBall.mpr (Q10 hr.le ?_)
       have hqx : -w ≤ px q ∧ px q ≤ 0 := ⟨v23 q hq, hq.2⟩
       have hpx : -w ≤ px p ∧ px p ≤ 0 := ⟨v23 p hp, hp.2⟩
       have hqy := v15 q hq
       have hpy := v15 p hp
       nlinarith only [hqx.1, hqx.2, hpx.1, hpx.2, hqy.1, hqy.2, hpy.1, hpy.2, hw_half, hr4]
-    have v101 : Cminus ∩ Metric.closedBall p r = Cminus := inter_eq_left.mpr hsub
-    have v119 : volume (Cplus ∩ Metric.closedBall p r) ≤ volume Cminus := by
+    have v101 := inter_eq_left.mpr hsub
+    have v119 : volume (Cplus ∩ closedBall p r) ≤ volume Cminus := by
       have heq := hN.bisect_zero.2
       rw [Q17, Q22] at heq
-      calc volume (Cplus ∩ Metric.closedBall p r) ≤ volume Cplus := measure_mono inter_subset_left
+      calc volume (Cplus ∩ closedBall p r) ≤ volume Cplus := measure_mono inter_subset_left
         _ = volume Cminus := heq.symm
     apply Q26 hN p r zero_le_one (by norm_num)
-    show volume (Cplus ∩ Metric.closedBall p r) ≤ ENNReal.ofReal 1 * volume (Cminus ∩ Metric.closedBall p r)
-    rw [v101, ENNReal.ofReal_one, one_mul]
+    show volume (Cplus ∩ closedBall p r) ≤ ofReal 1 * volume (Cminus ∩ closedBall p r)
+    rw [v101, ofReal_one, one_mul]
     exact v119
   · push Not at hw_half
     have hsr : (-s) * r < 1 := by
       rcases eq_or_lt_of_le hs0 with rfl | v77
       · norm_num
       · nlinarith only [v175, hw_half, v77]
-    have v52 : Cplus ∩ Metric.closedBall p r ⊆
+    have v52 : Cplus ∩ closedBall p r ⊆
         {q : Plane | 0 ≤ px q ∧ px q ≤ r ∧ -1 ≤ py q ∧ py q ≤ 2} := by
       intro q ⟨⟨hqC, hqx⟩, hqB⟩
       have v42 : px q ≤ r := by
@@ -2014,16 +2040,16 @@ lemma Q38 {C : Set Plane} (hN : Normalized C)
           have h := Q36 (q - p)
           rw [← dist_eq_norm, Q52] at h
           exact le_trans (le_abs_self _) h
-        have h2 : dist q p ≤ r := Metric.mem_closedBall.mp hqB
+        have h2 := mem_closedBall.mp hqB
         linarith [hp.2]
       obtain ⟨h1, h2⟩ := v1 q hqC
       exact ⟨hqx, v42, by nlinarith only [h1, hsr, hs0, hqx, v42],
         by nlinarith only [h2, hsr, hs0, hqx, v42]⟩
-    have v28 : volume (Cplus ∩ Metric.closedBall p r) ≤ ENNReal.ofReal (3 * r) := by
-      calc volume (Cplus ∩ Metric.closedBall p r)
+    have v28 : volume (Cplus ∩ closedBall p r) ≤ ofReal (3 * r) := by
+      calc volume (Cplus ∩ closedBall p r)
           ≤ volume {q : Plane | 0 ≤ px q ∧ px q ≤ r ∧ -1 ≤ py q ∧ py q ≤ 2} := measure_mono v52
-        _ = ENNReal.ofReal ((r - 0) * (2 - (-1))) := Q56 0 r (-1) 2 hr.le (by norm_num)
-        _ = ENNReal.ofReal (3 * r) := by congr 1; ring
+        _ = ofReal ((r - 0) * (2 - (-1))) := Q56 0 r (-1) 2 hr.le (by norm_num)
+        _ = ofReal (3 * r) := by congr 1; ring
     set L := min w r
     have hL_gt : r / 2 < L := lt_min hw_half (by linarith)
     have v149 : L ≤ w := min_le_left _ _
@@ -2034,12 +2060,12 @@ lemma Q38 {C : Set Plane} (hN : Normalized C)
     have v219 : mkP (-w) (py Q) ∈ Cminus := by
       have : mkP (-w) (py Q) = Q := by apply Q1 <;> simp; linarith
       rwa [this]
-    have v176 : U ⊆ Cminus ∩ Metric.closedBall p r := by
+    have v176 : U ⊆ Cminus ∩ closedBall p r := by
       intro q hq
       have v111 : q ∈ Cminus := by
         refine (Q6 v0 hA hB v219 q).2 (by linarith) ?_
         exact ⟨by linarith [hq.1], by linarith [hq.2.1], hq.2.2.1, hq.2.2.2⟩
-      refine ⟨v111, Metric.mem_closedBall.mpr (Q10 hr.le ?_)⟩
+      refine ⟨v111, mem_closedBall.mpr (Q10 hr.le ?_)⟩
       have v167 : -L ≤ px p ∧ px p ≤ 0 := ⟨by
         have h1 := v23 p hp
         exact neg_le.mp (le_trans (le_min (neg_le.mp h1) (neg_le.mp v20)) le_rfl), hp.2⟩
@@ -2052,7 +2078,7 @@ lemma Q38 {C : Set Plane} (hN : Normalized C)
       have hdy : (py q - py p) ^ 2 ≤ (r / 4) ^ 2 := by
         nlinarith only [hqy.1, hqy.2, hpy.1, hpy.2, hr4]
       nlinarith only [hdx, hdy, hr]
-    have v171 : volume U = ENNReal.ofReal (∫ x in (-(L / 2))..(-(L / 4)), (1 + x / w)) := by
+    have v171 : volume U = ofReal (∫ x in (-(L / 2))..(-(L / 4)), (1 + x / w)) := by
       rw [Q20 (-(L / 2)) (-(L / 4)) (by linarith)
         (fun x => (x / (-w)) * py Q) (fun x => 1 + (x / (-w)) * (py Q - 1))
         (by fun_prop) (by fun_prop) (fun x hx => by
@@ -2061,41 +2087,42 @@ lemma Q38 {C : Set Plane} (hN : Normalized C)
       congr 1
       apply intervalIntegral.integral_congr
       intro x _; ring
-    have hU_ge : ENNReal.ofReal (r / 16) ≤ volume (Cminus ∩ Metric.closedBall p r) := by
+    have hU_ge : ofReal (r / 16) ≤ volume (Cminus ∩ closedBall p r) := by
       have v153 : ∫ x in (-(L / 2))..(-(L / 4)), (1 + x / w) =
           L / 4 - (3 * L ^ 2) / (32 * w) := by
         have hf : (fun x : ℝ => 1 + x / w) = fun x => (1 / w) * x + 1 := by ext x; ring
         rw [hf, Q9]
-        have hwne : w ≠ 0 := v2.ne'
+        have hwne := v2.ne'
         field_simp; ring
       have v130 : r / 16 ≤ L / 4 - (3 * L ^ 2) / (32 * w) := by
         have h1 : 3 * L ^ 2 / (32 * w) ≤ 3 * L / 32 := by
           rw [div_le_div_iff₀ (by positivity) (by norm_num)]
           nlinarith only [v149, v45]
         linarith
-      calc ENNReal.ofReal (r / 16)
-          ≤ ENNReal.ofReal (L / 4 - (3 * L ^ 2) / (32 * w)) := ENNReal.ofReal_le_ofReal v130
+      calc ofReal (r / 16)
+          ≤ ofReal (L / 4 - (3 * L ^ 2) / (32 * w)) := ofReal_le_ofReal v130
         _ = volume U := by rw [v171, v153]
-        _ ≤ volume (Cminus ∩ Metric.closedBall p r) := measure_mono v176
+        _ ≤ volume (Cminus ∩ closedBall p r) := measure_mono v176
     apply Q26 hN p r (K := 48) (by norm_num) (by norm_num)
-    show volume (Cplus ∩ Metric.closedBall p r) ≤ ENNReal.ofReal 48 * volume (Cminus ∩ Metric.closedBall p r)
-    calc volume (Cplus ∩ Metric.closedBall p r)
-        ≤ ENNReal.ofReal (3 * r) := v28
-      _ = ENNReal.ofReal (48 * (r / 16)) := by congr 1; ring
-      _ = ENNReal.ofReal 48 * ENNReal.ofReal (r / 16) := ENNReal.ofReal_mul (by norm_num)
-      _ ≤ ENNReal.ofReal 48 * volume (Cminus ∩ Metric.closedBall p r) := by gcongr
+    show volume (Cplus ∩ closedBall p r) ≤ ofReal 48 * volume (Cminus ∩ closedBall p r)
+    calc volume (Cplus ∩ closedBall p r)
+        ≤ ofReal (3 * r) := v28
+      _ = ofReal (48 * (r / 16)) := by congr 1; ring
+      _ = ofReal 48 * ofReal (r / 16) := ofReal_mul (by norm_num)
+      _ ≤ ofReal 48 * volume (Cminus ∩ closedBall p r) := by gcongr
 
+include hN in
 /-- Case 5.3: `r > 4` and `0 < s`. -/
-lemma Q45 {C : Set Plane} (hN : Normalized C)
+lemma Q45
     {p qPlus Q : Plane} {r s w : ℝ} (hr : 0 < r) (hr4 : 4 < r)
     (hp : p ∈ {q ∈ C | px q ≤ 0})
-    (hqPlusC : qPlus ∈ C) (hqPlus_x : 0 ≤ px qPlus) (hqPlusB : qPlus ∈ Metric.closedBall p r)
+    (hqPlusC : qPlus ∈ C) (hqPlus_x : 0 ≤ px qPlus) (hqPlusB : qPlus ∈ closedBall p r)
     (v16 : 0 < s) (v7 : s ≤ 1) (v1 : ∀ q ∈ C, s * px q ≤ py q ∧ py q ≤ 1 - s * px q)
     (hQ_mem : Q ∈ {q ∈ C | px q ≤ 0}) (hw_def : w = -px Q)
     (v23 : ∀ q ∈ {q ∈ C | px q ≤ 0}, -w ≤ px q) (v2 : 0 < w)
     (hQ_y : -w ≤ py Q ∧ py Q ≤ 1 + w) :
-    ENNReal.ofReal (1 / 102400 : ℝ) * volume (C ∩ Metric.closedBall p r) ≤
-      volume ({q ∈ C | px q ≤ 0} ∩ Metric.closedBall p r) := by
+    ofReal (1 / 102400 : ℝ) * volume (C ∩ closedBall p r) ≤
+      volume ({q ∈ C | px q ≤ 0} ∩ closedBall p r) := by
   let Cminus : Set Plane := {q ∈ C | px q ≤ 0}
   let Cplus  : Set Plane := {q ∈ C | 0 ≤ px q}
   have v0 : Convex ℝ Cminus := by
@@ -2109,9 +2136,9 @@ lemma Q45 {C : Set Plane} (hN : Normalized C)
   have v159 : ∀ q ∈ Cplus, 0 ≤ py q ∧ py q ≤ 1 := by
     intro q hq
     obtain ⟨h1, h2⟩ := v1 q hq.1
-    have hsq : 0 ≤ s * px q := mul_nonneg v16.le hq.2
+    have hsq := mul_nonneg v16.le hq.2
     exact ⟨by linarith, by linarith⟩
-  have v52 : Cplus ∩ Metric.closedBall p r ⊆
+  have v52 : Cplus ∩ closedBall p r ⊆
       {q : Plane | 0 ≤ px q ∧ px q ≤ r ∧ 0 ≤ py q ∧ py q ≤ 1} := by
     intro q ⟨hqP, hqB⟩
     have v42 : px q ≤ r := by
@@ -2119,21 +2146,21 @@ lemma Q45 {C : Set Plane} (hN : Normalized C)
         have h := Q36 (q - p)
         rw [← dist_eq_norm, Q52] at h
         exact le_trans (le_abs_self _) h
-      have h2 : dist q p ≤ r := Metric.mem_closedBall.mp hqB
+      have h2 := mem_closedBall.mp hqB
       linarith [hp.2]
     have hqy := v159 q hqP
     exact ⟨hqP.2, v42, hqy.1, hqy.2⟩
-  have v28 : volume (Cplus ∩ Metric.closedBall p r) ≤ ENNReal.ofReal r := by
-    calc volume (Cplus ∩ Metric.closedBall p r)
+  have v28 : volume (Cplus ∩ closedBall p r) ≤ ofReal r := by
+    calc volume (Cplus ∩ closedBall p r)
         ≤ volume {q : Plane | 0 ≤ px q ∧ px q ≤ r ∧ 0 ≤ py q ∧ py q ≤ 1} := measure_mono v52
-      _ = ENNReal.ofReal ((r - 0) * (1 - 0)) := Q56 0 r 0 1 hr.le (by norm_num)
-      _ = ENNReal.ofReal r := by congr 1; ring
+      _ = ofReal ((r - 0) * (1 - 0)) := Q56 0 r 0 1 hr.le (by norm_num)
+      _ = ofReal r := by congr 1; ring
   have v21 := v159 qPlus ⟨hqPlusC, hqPlus_x⟩
   let qS : Plane := mkP 0 (py qPlus)
   have hqS_dist : dist qS p ≤ r := by
     refine Q10 hr.le ?_
     have h1 : dist qPlus p ^ 2 ≤ r ^ 2 := by
-      have := Metric.mem_closedBall.mp hqPlusB
+      have := mem_closedBall.mp hqPlusB
       nlinarith only [this, dist_nonneg (x := qPlus) (y := p)]
     rw [Q39] at h1
     simp only [qS, Q16, Q18]
@@ -2155,9 +2182,9 @@ lemma Q45 {C : Set Plane} (hN : Normalized C)
     have v148 : Tp ⊆ Cminus := fun q hq => by
       have v55 : mkP (px p) (py p) ∈ Cminus := by rwa [Q15]
       exact (Q6 v0 hA hB v55 q).2 hpx_neg hq
-    have v147 : volume Tp = ENNReal.ofReal (-px p / 2) := Q32 hpx_neg
+    have v147 : volume Tp = ofReal (-px p / 2) := Q32 hpx_neg
     let Tscaled : Set Plane := (fun q => p + (4 / 5 : ℝ) • (q - p)) '' Tp
-    have v136 : Tscaled ⊆ Cminus ∩ Metric.closedBall p r := by
+    have v136 : Tscaled ⊆ Cminus ∩ closedBall p r := by
       rintro z ⟨q, hq, rfl⟩
       have v29 : p + (4 / 5 : ℝ) • (q - p) = (1 / 5 : ℝ) • p + (4 / 5 : ℝ) • q := by
         rw [smul_sub]; module
@@ -2165,12 +2192,12 @@ lemma Q45 {C : Set Plane} (hN : Normalized C)
       · dsimp only
         rw [v29]
         exact v0 hp (v148 hq) (by norm_num) (by norm_num) (by norm_num)
-      · rw [Metric.mem_closedBall, dist_eq_norm]
+      · rw [mem_closedBall, dist_eq_norm]
         have hsub : p + (4 / 5 : ℝ) • (q - p) - p = (4 / 5 : ℝ) • (q - p) := by abel
         rw [hsub, norm_smul, Real.norm_of_nonneg (by norm_num), ← dist_eq_norm]
         have hq_dist : dist q p ≤ 5 / 4 * r := by
           set t := px q / px p
-          have ht0 : 0 ≤ t := div_nonneg_of_nonpos hq.2.1 hpx_neg.le
+          have ht0 := div_nonneg_of_nonpos hq.2.1 hpx_neg.le
           have ht1 : t ≤ 1 := by rw [div_le_iff_of_neg hpx_neg]; linarith [hq.1]
           set u := py q - t * py p
           set ww := 1 - t - u
@@ -2196,7 +2223,7 @@ lemma Q45 {C : Set Plane} (hN : Normalized C)
             _ ≤ (ww + u + t) * (5 / 4 * r) := by nlinarith only [ht0, hr]
             _ = 5 / 4 * r := by rw [show ww + u + t = 1 by dsimp [ww]; ring, one_mul]
         linarith
-    have v138 : volume Tscaled = ENNReal.ofReal ((4 / 5 : ℝ) ^ 2) * volume Tp := by
+    have v138 : volume Tscaled = ofReal ((4 / 5 : ℝ) ^ 2) * volume Tp := by
       have hrew : Tscaled = (fun x => p + x) '' ((4 / 5 : ℝ) • ((fun x => -p + x) '' Tp)) := by
         ext z; constructor
         · rintro ⟨q, hq, rfl⟩
@@ -2216,50 +2243,50 @@ lemma Q45 {C : Set Plane} (hN : Normalized C)
           ext x; simp
         rw [this, measure_preimage_add]
       rw [v213, Measure.addHaar_smul, Q47, abs_of_pos (by norm_num), v209]
-    have v190 : ENNReal.ofReal (2 / 25 * r) ≤ volume (Cminus ∩ Metric.closedBall p r) := by
-      calc ENNReal.ofReal (2 / 25 * r)
-          ≤ ENNReal.ofReal ((4 / 5 : ℝ) ^ 2 * (-px p / 2)) := ENNReal.ofReal_le_ofReal (by linarith)
-        _ = ENNReal.ofReal ((4 / 5 : ℝ) ^ 2) * ENNReal.ofReal (-px p / 2) :=
-            ENNReal.ofReal_mul (by positivity)
+    have v190 : ofReal (2 / 25 * r) ≤ volume (Cminus ∩ closedBall p r) := by
+      calc ofReal (2 / 25 * r)
+          ≤ ofReal ((4 / 5 : ℝ) ^ 2 * (-px p / 2)) := ofReal_le_ofReal (by linarith)
+        _ = ofReal ((4 / 5 : ℝ) ^ 2) * ofReal (-px p / 2) :=
+            ofReal_mul (by positivity)
         _ = volume Tscaled := by rw [v138, v147]
-        _ ≤ volume (Cminus ∩ Metric.closedBall p r) := measure_mono v136
+        _ ≤ volume (Cminus ∩ closedBall p r) := measure_mono v136
     apply Q26 hN p r (K := 25 / 2) (by norm_num) (by norm_num)
-    show volume (Cplus ∩ Metric.closedBall p r) ≤ ENNReal.ofReal (25 / 2) * volume (Cminus ∩ Metric.closedBall p r)
-    calc volume (Cplus ∩ Metric.closedBall p r)
-        ≤ ENNReal.ofReal r := v28
-      _ = ENNReal.ofReal (25 / 2 * (2 / 25 * r)) := by congr 1; ring
-      _ = ENNReal.ofReal (25 / 2) * ENNReal.ofReal (2 / 25 * r) := ENNReal.ofReal_mul (by norm_num)
-      _ ≤ ENNReal.ofReal (25 / 2) * volume (Cminus ∩ Metric.closedBall p r) := by gcongr
+    show volume (Cplus ∩ closedBall p r) ≤ ofReal (25 / 2) * volume (Cminus ∩ closedBall p r)
+    calc volume (Cplus ∩ closedBall p r)
+        ≤ ofReal r := v28
+      _ = ofReal (25 / 2 * (2 / 25 * r)) := by congr 1; ring
+      _ = ofReal (25 / 2) * ofReal (2 / 25 * r) := ofReal_mul (by norm_num)
+      _ ≤ ofReal (25 / 2) * volume (Cminus ∩ closedBall p r) := by gcongr
   · push Not at hx_big
     have v54 : -(r / 4) ≤ px p ∧ px p ≤ 0 ∧ -(r / 4) ≤ py p ∧ py p ≤ 1 + r / 4 := by
       obtain ⟨h1, h2⟩ := v1 p hp.1
       exact ⟨by linarith, hp.2, by nlinarith only [h1, v16, v7, hx_big, hp.2],
         by nlinarith only [h2, v16, v7, hx_big, hp.2]⟩
     have v44 : ∀ q : Plane, -(r / 4) ≤ px q → px q ≤ 0 →
-        -(r / 4) ≤ py q → py q ≤ 1 + r / 4 → q ∈ Metric.closedBall p r := by
+        -(r / 4) ≤ py q → py q ≤ 1 + r / 4 → q ∈ closedBall p r := by
       intro q hqx1 hqx2 hqy1 hqy2
-      refine Metric.mem_closedBall.mpr (Q10 hr.le ?_)
+      refine mem_closedBall.mpr (Q10 hr.le ?_)
       have hdx : (px q - px p) ^ 2 ≤ (r / 4) ^ 2 := by
         nlinarith only [hqx1, hqx2, v54.1, v54.2.1]
       have hdy : (py q - py p) ^ 2 ≤ (3 / 4 * r) ^ 2 := by
         nlinarith only [hqy1, hqy2, v54.2.2.1, v54.2.2.2, hr4]
       nlinarith only [hdx, hdy, hr]
     by_cases hw_q : w ≤ r / 4
-    · have hsub : Cminus ⊆ Metric.closedBall p r := by
+    · have hsub : Cminus ⊆ closedBall p r := by
         intro q hq
         obtain ⟨h1, h2⟩ := v1 q hq.1
         have hqx1 : -(r / 4) ≤ px q := by linarith [v23 q hq]
         exact v44 q hqx1 hq.2 (by nlinarith only [h1, v16, v7, hqx1, hq.2])
           (by nlinarith only [h2, v16, v7, hqx1, hq.2])
-      have v101 : Cminus ∩ Metric.closedBall p r = Cminus := inter_eq_left.mpr hsub
-      have v119 : volume (Cplus ∩ Metric.closedBall p r) ≤ volume Cminus := by
+      have v101 := inter_eq_left.mpr hsub
+      have v119 : volume (Cplus ∩ closedBall p r) ≤ volume Cminus := by
         have heq := hN.bisect_zero.2
         rw [Q17, Q22] at heq
-        calc volume (Cplus ∩ Metric.closedBall p r) ≤ volume Cplus := measure_mono inter_subset_left
+        calc volume (Cplus ∩ closedBall p r) ≤ volume Cplus := measure_mono inter_subset_left
           _ = volume Cminus := heq.symm
       apply Q26 hN p r zero_le_one (by norm_num)
-      show volume (Cplus ∩ Metric.closedBall p r) ≤ ENNReal.ofReal 1 * volume (Cminus ∩ Metric.closedBall p r)
-      rw [v101, ENNReal.ofReal_one, one_mul]
+      show volume (Cplus ∩ closedBall p r) ≤ ofReal 1 * volume (Cminus ∩ closedBall p r)
+      rw [v101, ofReal_one, one_mul]
       exact v119
     · push Not at hw_q
       let lamr := (r / 4) / w
@@ -2283,7 +2310,7 @@ lemma Q45 {C : Set Plane} (hN : Normalized C)
       have v170 : mkP (-(r / 4)) (py Qr) ∈ Cminus := by
         have : mkP (-(r / 4)) (py Qr) = Qr := by apply Q1 <;> simp [v226]
         rwa [this]
-      have v133 : Tr ⊆ Cminus ∩ Metric.closedBall p r := by
+      have v133 : Tr ⊆ Cminus ∩ closedBall p r := by
         intro q hq
         have hqm := (Q6 v0 hA hB v170 q).2 (by linarith) hq
         refine ⟨hqm, v44 q hq.1 hq.2.1 ?_ ?_⟩
@@ -2297,32 +2324,33 @@ lemma Q45 {C : Set Plane} (hN : Normalized C)
           have ht0 : 0 ≤ t := div_nonneg_of_nonpos hq.2.1 (by linarith)
           have ht1 : t ≤ 1 := by rw [div_le_iff_of_neg (by linarith)]; linarith [hq.1]
           nlinarith only [hhi, ht0, ht1, v158.2, hr]
-      have v132 : volume Tr = ENNReal.ofReal (r / 8) := by
+      have v132 : volume Tr = ofReal (r / 8) := by
         have := Q32 (y₀ := py Qr) (show -(r / 4) < 0 by linarith)
         convert this using 2; ring
-      have v190 : ENNReal.ofReal (r / 8) ≤ volume (Cminus ∩ Metric.closedBall p r) := by
+      have v190 : ofReal (r / 8) ≤ volume (Cminus ∩ closedBall p r) := by
         rw [← v132]; exact measure_mono v133
       apply Q26 hN p r (K := 8) (by norm_num) (by norm_num)
-      show volume (Cplus ∩ Metric.closedBall p r) ≤ ENNReal.ofReal 8 * volume (Cminus ∩ Metric.closedBall p r)
-      calc volume (Cplus ∩ Metric.closedBall p r)
-          ≤ ENNReal.ofReal r := v28
-        _ = ENNReal.ofReal (8 * (r / 8)) := by congr 1; ring
-        _ = ENNReal.ofReal 8 * ENNReal.ofReal (r / 8) := ENNReal.ofReal_mul (by norm_num)
-        _ ≤ ENNReal.ofReal 8 * volume (Cminus ∩ Metric.closedBall p r) := by gcongr
+      show volume (Cplus ∩ closedBall p r) ≤ ofReal 8 * volume (Cminus ∩ closedBall p r)
+      calc volume (Cplus ∩ closedBall p r)
+          ≤ ofReal r := v28
+        _ = ofReal (8 * (r / 8)) := by congr 1; ring
+        _ = ofReal 8 * ofReal (r / 8) := ofReal_mul (by norm_num)
+        _ ≤ ofReal 8 * volume (Cminus ∩ closedBall p r) := by gcongr
 
-lemma Q69 {C : Set Plane} (hN : Normalized C)
-    (p : Plane) (hp : p ∈ OMA.S_mo_201359.side C (mkP 1 0) 0) (r : ℝ) (hr : 0 < r) :
-    ENNReal.ofReal (1 / 102400 : ℝ) * volume (C ∩ Metric.closedBall p r) ≤
-      volume (OMA.S_mo_201359.side C (mkP 1 0) 0 ∩ Metric.closedBall p r) := by
+include hN in
+lemma Q69
+    (p : Plane) (hp : p ∈ side C (mkP 1 0) 0) (r : ℝ) (hr : 0 < r) :
+    ofReal (1 / 102400 : ℝ) * volume (C ∩ closedBall p r) ≤
+      volume (side C (mkP 1 0) 0 ∩ closedBall p r) := by
   rw [Q17] at hp ⊢
   let Cminus : Set Plane := {q ∈ C | px q ≤ 0}
   let Cplus  : Set Plane := {q ∈ C | 0 ≤ px q}
   have v27 : IsCompact Cminus :=
     hN.compact.inter_right (isClosed_le Q14 continuous_const)
   have hA : mkP 0 0 ∈ Cminus := ⟨Q3 hN le_rfl (by norm_num), le_rfl⟩
-  by_cases hhit : (Cplus ∩ Metric.closedBall p r).Nonempty
+  by_cases hhit : (Cplus ∩ closedBall p r).Nonempty
   swap
-  · have heq : C ∩ Metric.closedBall p r = Cminus ∩ Metric.closedBall p r := by
+  · have heq : C ∩ closedBall p r = Cminus ∩ closedBall p r := by
       ext q; constructor
       · rintro ⟨hqC, hqB⟩
         refine ⟨⟨hqC, ?_⟩, hqB⟩
@@ -2331,18 +2359,18 @@ lemma Q69 {C : Set Plane} (hN : Normalized C)
         exact hhit ⟨q, ⟨hqC, h.le⟩, hqB⟩
       · rintro ⟨hqm, hqB⟩; exact ⟨hqm.1, hqB⟩
     rw [heq]
-    have hle1 : ENNReal.ofReal (1 / 102400 : ℝ) ≤ 1 := by
-      rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (by norm_num)
-    calc ENNReal.ofReal (1 / 102400 : ℝ) * volume (Cminus ∩ Metric.closedBall p r)
-        ≤ 1 * volume (Cminus ∩ Metric.closedBall p r) := by gcongr
-      _ = volume (Cminus ∩ Metric.closedBall p r) := one_mul _
+    have hle1 : ofReal (1 / 102400 : ℝ) ≤ 1 := by
+      rw [← ofReal_one]; exact ofReal_le_ofReal (by norm_num)
+    calc ofReal (1 / 102400 : ℝ) * volume (Cminus ∩ closedBall p r)
+        ≤ 1 * volume (Cminus ∩ closedBall p r) := by gcongr
+      _ = volume (Cminus ∩ closedBall p r) := one_mul _
   obtain ⟨qPlus, ⟨hqPlusC, hqPlus_x⟩, hqPlusB⟩ := hhit
   have v20 : -r ≤ px p := by
     have h1 : px qPlus - px p ≤ dist qPlus p := by
       have h := Q36 (qPlus - p)
       rw [← dist_eq_norm, Q52] at h
       exact le_trans (le_abs_self _) h
-    have h2 : dist qPlus p ≤ r := Metric.mem_closedBall.mp hqPlusB
+    have h2 := mem_closedBall.mp hqPlusB
     linarith
   obtain ⟨s, v11, v1⟩ := Q48 hN
   have v33 : -1 ≤ s := (abs_le.mp v11).1
@@ -2359,16 +2387,16 @@ lemma Q69 {C : Set Plane} (hN : Normalized C)
       obtain ⟨h1, h2⟩ := v1 q hq.1
       exact ⟨v23 q hq, hq.2, by nlinarith only [h1, v33, v7, hq.2],
         by nlinarith only [h2, v33, v7, hq.2]⟩
-    have v169 : volume Wset = ENNReal.ofReal (w + w ^ 2) := by
+    have v169 : volume Wset = ofReal (w + w ^ 2) := by
       rw [Q20 (-w) 0 (by linarith) (fun x => x) (fun x => 1 - x)
         continuous_id (by fun_prop) (fun x hx => by linarith [hx.2])]
       congr 1
       have hf : (fun x : ℝ => 1 - x - x) = fun x => (-2) * x + 1 := by ext x; ring
       rw [hf, Q9]; ring
-    have v37 : volume Cminus ≤ ENNReal.ofReal (w + w ^ 2) := by
+    have v37 : volume Cminus ≤ ofReal (w + w ^ 2) := by
       rw [← v169]; exact measure_mono hsub
-    have hle := ENNReal.toReal_mono ENNReal.ofReal_ne_top v37
-    rw [ENNReal.toReal_ofReal (by positivity)] at hle
+    have hle := toReal_mono ofReal_ne_top v37
+    rw [toReal_ofReal (by positivity)] at hle
     have h14 : (1 / 4 : ℝ) ≤ (volume Cminus).toReal := by
       have := Q35 hN
       have := (Q23 hN).1
@@ -2394,23 +2422,23 @@ lemma Q69 {C : Set Plane} (hN : Normalized C)
 
 lemma Q51 {C : Set Plane} (hC : IsCompact C) (hconv : Convex ℝ C)
     (hint : (interior C).Nonempty) {t₀ : ℝ}
-    (hbis : OMA.S_mo_201359.bisects C (mkP 1 0) t₀) :
+    (hbis : bisects C (mkP 1 0) t₀) :
     ∃ y₁ y₂ : ℝ, y₁ < y₂ ∧
       {p ∈ C | px p = t₀} = {p : Plane | px p = t₀ ∧ y₁ ≤ py p ∧ py p ≤ y₂} ∧
-      OMA.S_mo_201359.chordLength C (mkP 1 0) t₀ = y₂ - y₁ := by
-  have h10 : mkP 1 0 ≠ 0 := by intro h; have := congrArg px h; simp at this
+      chordLength C (mkP 1 0) t₀ = y₂ - y₁ := by
+  have h10 : mkP 1 0 ≠ 0 := by intro h; simpa using congrArg px h
   have v112 : 0 < (volume C).toReal := by
     have hpos : 0 < volume C :=
       lt_of_lt_of_le (isOpen_interior.measure_pos volume hint) (measure_mono interior_subset)
-    exact ENNReal.toReal_pos hpos.ne' hC.measure_lt_top.ne
+    exact toReal_pos hpos.ne' hC.measure_lt_top.ne
   have v38 : volume {p : Plane | px p = t₀} = 0 := by
     convert Q25 (mkP 1 0) h10 t₀ using 2; ext p; simp [Q4]
   have v10 := (Q33 C hC (mkP 1 0) h10 t₀).mp hbis
   have v64 := hbis.2
-  have v114 : OMA.S_mo_201359.side C (mkP 1 0) t₀ = {p ∈ C | px p ≤ t₀} := by
-    ext p; simp [OMA.S_mo_201359.side, Q4]
-  have v143 : OMA.S_mo_201359.opposite C (mkP 1 0) t₀ = {p ∈ C | t₀ ≤ px p} := by
-    ext p; simp [OMA.S_mo_201359.opposite, Q4]
+  have v114 : side C (mkP 1 0) t₀ = {p ∈ C | px p ≤ t₀} := by
+    ext p; simp [side, Q4]
+  have v143 : opposite C (mkP 1 0) t₀ = {p ∈ C | t₀ ≤ px p} := by
+    ext p; simp [opposite, Q4]
   rw [v114] at v10 v64
   rw [v143] at v64
   have hneg : ∃ q ∈ C, px q < t₀ := by
@@ -2426,18 +2454,18 @@ lemma Q51 {C : Set Plane} (hC : IsCompact C) (hconv : Convex ℝ C)
   obtain ⟨qM, hqMC, hqMx⟩ := hneg
   obtain ⟨qP, hqPC, hqPx⟩ := hpos
   obtain ⟨z, hz⟩ := hint
-  obtain ⟨ρ, hρ, hball_int⟩ := Metric.isOpen_iff.mp isOpen_interior z hz
-  have v168 : Metric.ball z ρ ⊆ C := hball_int.trans interior_subset
+  obtain ⟨ρ, hρ, hball_int⟩ := isOpen_iff.mp isOpen_interior z hz
+  have v168 := hball_int.trans interior_subset
   -- Exhibit two points in S = {p ∈ C | px p = t₀} with distinct y-coordinates
   have htwo : ∃ a b : Plane, a ∈ {p ∈ C | px p = t₀} ∧ b ∈ {p ∈ C | px p = t₀} ∧ py a < py b := by
     have hz1 : z + mkP 0 (ρ / 2) ∈ C := v168 (by
-      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left]
+      rw [mem_ball, dist_eq_norm, add_sub_cancel_left]
       have : ‖mkP 0 (ρ / 2)‖ = ρ / 2 := by
         have hsq : ‖mkP 0 (ρ / 2)‖ ^ 2 = (ρ / 2) ^ 2 := by rw [Q13]; simp
         nlinarith [norm_nonneg (mkP 0 (ρ / 2))]
       linarith)
     have hz2 : z - mkP 0 (ρ / 2) ∈ C := v168 (by
-      rw [Metric.mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg]
+      rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg]
       have : ‖mkP 0 (ρ / 2)‖ = ρ / 2 := by
         have hsq : ‖mkP 0 (ρ / 2)‖ ^ 2 = (ρ / 2) ^ 2 := by rw [Q13]; simp
         nlinarith [norm_nonneg (mkP 0 (ρ / 2))]
@@ -2478,7 +2506,7 @@ lemma Q51 {C : Set Plane} (hC : IsCompact C) (hconv : Convex ℝ C)
   have v47 : IsCompact S := hC.inter_right (isClosed_eq Q14 continuous_const)
   obtain ⟨pmin, hpmin, hmin⟩ := v47.exists_isMinOn ⟨a, ha⟩ Q24.continuousOn
   obtain ⟨pmax, hpmax, hmax⟩ := v47.exists_isMaxOn ⟨a, ha⟩ Q24.continuousOn
-  have hlt : py pmin < py pmax := lt_of_le_of_lt (hmin ha) (lt_of_lt_of_le hab (hmax hb))
+  have hlt := lt_of_le_of_lt (hmin ha) (lt_of_lt_of_le hab (hmax hb))
   refine ⟨py pmin, py pmax, hlt, ?_, ?_⟩
   · ext p; constructor
     · intro hp; exact ⟨hp.2, hmin hp, hmax hp⟩
@@ -2494,9 +2522,9 @@ lemma Q51 {C : Set Plane} (hC : IsCompact C) (hconv : Convex ℝ C)
       exact ⟨by rw [v55]; exact hconv hpmin.1 hpmax.1 (by linarith) ht0 (by ring), hpx⟩
   · have hch_eq : {p ∈ C | inner ℝ (mkP 1 0) p = t₀} = S := by
       ext p; simp [S, Q4]
-    rw [OMA.S_mo_201359.chordLength, hch_eq]
+    rw [chordLength, hch_eq]
     apply le_antisymm
-    · refine Metric.diam_le_of_forall_dist_le (by linarith) fun x hx y hy => ?_
+    · refine diam_le_of_forall_dist_le (by linarith) fun x hx y hy => ?_
       refine Q10 (by linarith) ?_
       rw [hx.2, hy.2, sub_self, zero_pow two_ne_zero, zero_add]
       have h1 : py pmin ≤ py x := hmin hx
@@ -2509,17 +2537,17 @@ lemma Q51 {C : Set Plane} (hC : IsCompact C) (hconv : Convex ℝ C)
           rw [Q39, hpmin.2, hpmax.2]; ring
         nlinarith [dist_nonneg (x := pmin) (y := pmax)]
       rw [← hdist]
-      exact Metric.dist_le_diam_of_mem v47.isBounded hpmin hpmax
+      exact dist_le_diam_of_mem v47.isBounded hpmin hpmax
 
 lemma Q74 :
     ∃ α : ℝ, 0 < α ∧
       ∀ (C : Set Plane), IsCompact C → Convex ℝ C → (interior C).Nonempty →
-      ∀ (u : Plane) (t : ℝ), OMA.S_mo_201359.bisects C u t →
-      (∀ (v : Plane) (s : ℝ), OMA.S_mo_201359.bisects C v s →
-        OMA.S_mo_201359.chordLength C u t ≤ OMA.S_mo_201359.chordLength C v s) →
-      ∀ (p : Plane), p ∈ OMA.S_mo_201359.side C u t → ∀ (r : ℝ), 0 < r →
-        ENNReal.ofReal α * volume (C ∩ Metric.closedBall p r) ≤
-          volume (OMA.S_mo_201359.side C u t ∩ Metric.closedBall p r) := by
+      ∀ (u : Plane) (t : ℝ), bisects C u t →
+      (∀ (v : Plane) (s : ℝ), bisects C v s →
+        chordLength C u t ≤ chordLength C v s) →
+      ∀ (p : Plane), p ∈ side C u t → ∀ (r : ℝ), 0 < r →
+        ofReal α * volume (C ∩ closedBall p r) ≤
+          volume (side C u t ∩ closedBall p r) := by
   refine ⟨1 / 102400, by norm_num, ?_⟩
   intro C hC hconv hint u t hbis hmin p hp r hr
   -- Step A: Rotate by Φ = rotEquiv u hbis.1
@@ -2535,36 +2563,36 @@ lemma Q74 :
   have hΦ_inner : ∀ v x : Plane, inner ℝ v (Φ x) = inner ℝ (Φ.symm v) x := fun v x => by
     rw [← Φ.inner_map_map (Φ.symm v) x, Φ.apply_symm_apply]
   let C₁ : Set Plane := Φ '' C
-  have hC₁_comp : IsCompact C₁ := hC.image Φ.continuous
-  have hC₁_conv : Convex ℝ C₁ := hconv.linear_image Φ.toLinearMap
+  have hC₁_comp := hC.image Φ.continuous
+  have hC₁_conv := hconv.linear_image Φ.toLinearMap
   have hC₁_int : (interior C₁).Nonempty := by
     obtain ⟨z, hz⟩ := hint
     exact ⟨Φ z, interior_maximal (image_mono interior_subset)
       (Φ.toHomeomorph.isOpenMap _ isOpen_interior) ⟨z, hz, rfl⟩⟩
-  have hbis_Φ : ∀ v s, OMA.S_mo_201359.bisects C₁ v s ↔ OMA.S_mo_201359.bisects C (Φ.symm v) s := by
+  have hbis_Φ : ∀ v s, bisects C₁ v s ↔ bisects C (Φ.symm v) s := by
     intro v s
-    have hs : OMA.S_mo_201359.side C₁ v s = Φ '' OMA.S_mo_201359.side C (Φ.symm v) s := by
+    have hs : side C₁ v s = Φ '' side C (Φ.symm v) s := by
       ext x; constructor
       · rintro ⟨⟨y, hy, rfl⟩, hle⟩; exact ⟨y, ⟨hy, by rwa [← hΦ_inner]⟩, rfl⟩
       · rintro ⟨y, ⟨hy, hle⟩, rfl⟩; exact ⟨⟨y, hy, rfl⟩, by rwa [hΦ_inner]⟩
-    have ho : OMA.S_mo_201359.opposite C₁ v s = Φ '' OMA.S_mo_201359.opposite C (Φ.symm v) s := by
+    have ho : opposite C₁ v s = Φ '' opposite C (Φ.symm v) s := by
       ext x; constructor
       · rintro ⟨⟨y, hy, rfl⟩, hle⟩; exact ⟨y, ⟨hy, by rwa [← hΦ_inner]⟩, rfl⟩
       · rintro ⟨y, ⟨hy, hle⟩, rfl⟩; exact ⟨⟨y, hy, rfl⟩, by rwa [hΦ_inner]⟩
-    simp only [OMA.S_mo_201359.bisects, hs, ho,
+    simp only [bisects, hs, ho,
       hΦ_vol _ (Q5 hC.measurableSet _ _),
       hΦ_vol _ (Q21 hC.measurableSet _ _)]
     constructor <;> rintro ⟨hv, heq⟩
     · exact ⟨fun h => hv (Φ.symm.injective (by simpa using h)), heq⟩
     · exact ⟨fun h => hv (by simp [h]), heq⟩
-  have hch_Φ : ∀ v s, OMA.S_mo_201359.chordLength C₁ v s =
-      OMA.S_mo_201359.chordLength C (Φ.symm v) s := by
+  have hch_Φ : ∀ v s, chordLength C₁ v s =
+      chordLength C (Φ.symm v) s := by
     intro v s
     have heq : {q ∈ C₁ | inner ℝ v q = s} = Φ '' {q ∈ C | inner ℝ (Φ.symm v) q = s} := by
       ext x; constructor
       · rintro ⟨⟨y, hy, rfl⟩, h⟩; exact ⟨y, ⟨hy, by rwa [← hΦ_inner]⟩, rfl⟩
       · rintro ⟨y, ⟨hy, h⟩, rfl⟩; exact ⟨⟨y, hy, rfl⟩, by rwa [hΦ_inner]⟩
-    rw [OMA.S_mo_201359.chordLength, heq, Φ.isometry.diam_image, OMA.S_mo_201359.chordLength]
+    rw [chordLength, heq, Φ.isometry.diam_image, chordLength]
   have hΦ_symm_e1 : Φ.symm (mkP 1 0) = ‖u‖⁻¹ • u := by
     apply Φ.injective
     rw [Φ.apply_symm_apply, map_smul]
@@ -2595,29 +2623,29 @@ lemma Q74 :
     · have := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr v8.le)
       have h2 : ‖u‖⁻¹ * t = t₀ := by dsimp [t₀]; ring
       linarith
-  have hbis₁ : OMA.S_mo_201359.bisects C₁ (mkP 1 0) t₀ := by
-    have h10 : mkP 1 0 ≠ 0 := by intro h; have := congrArg px h; simp at this
+  have hbis₁ : bisects C₁ (mkP 1 0) t₀ := by
+    have h10 : mkP 1 0 ≠ 0 := by intro h; simpa using congrArg px h
     refine ⟨h10, ?_⟩
-    have hs : OMA.S_mo_201359.side C₁ (mkP 1 0) t₀ = Φ '' OMA.S_mo_201359.side C u t := by
+    have hs : side C₁ (mkP 1 0) t₀ = Φ '' side C u t := by
       ext x; constructor
       · rintro ⟨⟨y, hy, rfl⟩, hle⟩; exact ⟨y, ⟨hy, (v5 y).mp hle⟩, rfl⟩
       · rintro ⟨y, ⟨hy, hle⟩, rfl⟩; exact ⟨⟨y, hy, rfl⟩, (v5 y).mpr hle⟩
-    have ho : OMA.S_mo_201359.opposite C₁ (mkP 1 0) t₀ = Φ '' OMA.S_mo_201359.opposite C u t := by
+    have ho : opposite C₁ (mkP 1 0) t₀ = Φ '' opposite C u t := by
       ext x; constructor
       · rintro ⟨⟨y, hy, rfl⟩, hle⟩; exact ⟨y, ⟨hy, (v31 y).mp hle⟩, rfl⟩
       · rintro ⟨y, ⟨hy, hle⟩, rfl⟩; exact ⟨⟨y, hy, rfl⟩, (v31 y).mpr hle⟩
     rw [hs, ho, hΦ_vol _ (Q5 hC.measurableSet u t),
       hΦ_vol _ (Q21 hC.measurableSet u t), hbis.2]
-  have v183 : OMA.S_mo_201359.chordLength C₁ (mkP 1 0) t₀ = OMA.S_mo_201359.chordLength C u t := by
+  have v183 : chordLength C₁ (mkP 1 0) t₀ = chordLength C u t := by
     have heq : {q ∈ C₁ | inner ℝ (mkP 1 0) q = t₀} = Φ '' {q ∈ C | inner ℝ u q = t} := by
       ext x; constructor
       · rintro ⟨⟨y, hy, rfl⟩, h⟩
         exact ⟨y, ⟨hy, le_antisymm ((v5 y).mp h.le) ((v31 y).mp h.ge)⟩, rfl⟩
       · rintro ⟨y, ⟨hy, h⟩, rfl⟩
         exact ⟨⟨y, hy, rfl⟩, le_antisymm ((v5 y).mpr h.le) ((v31 y).mpr h.ge)⟩
-    rw [OMA.S_mo_201359.chordLength, heq, Φ.isometry.diam_image, OMA.S_mo_201359.chordLength]
-  have hmin₁ : ∀ v s, OMA.S_mo_201359.bisects C₁ v s →
-      OMA.S_mo_201359.chordLength C₁ (mkP 1 0) t₀ ≤ OMA.S_mo_201359.chordLength C₁ v s := by
+    rw [chordLength, heq, Φ.isometry.diam_image, chordLength]
+  have hmin₁ : ∀ v s, bisects C₁ v s →
+      chordLength C₁ (mkP 1 0) t₀ ≤ chordLength C₁ v s := by
     intro v s hbv
     rw [v183, hch_Φ]
     exact hmin (Φ.symm v) s ((hbis_Φ v s).mp hbv)
@@ -2632,7 +2660,7 @@ lemma Q74 :
     simp [T, Tinv, smul_inv_smul₀ hℓ.ne']
   have v58 : ∀ w, T (Tinv w) = w := fun w => by
     simp [T, Tinv, inv_smul_smul₀ hℓ.ne']
-  have v72 : ∀ S : Set Plane, volume (T '' S) = ENNReal.ofReal (ℓ⁻¹ ^ 2) * volume S := fun S => by
+  have v72 : ∀ S : Set Plane, volume (T '' S) = ofReal (ℓ⁻¹ ^ 2) * volume S := fun S => by
     have hrew : T '' S = (ℓ⁻¹ : ℝ) • ((fun x => -v₀ + x) '' S) := by
       ext z; constructor
       · rintro ⟨q, hq, rfl⟩; exact ⟨-v₀ + q, ⟨q, hq, rfl⟩, by simp [T, sub_eq_neg_add]⟩
@@ -2647,25 +2675,25 @@ lemma Q74 :
     rw [dist_eq_norm, dist_eq_norm]
     have : T x - T y = ℓ⁻¹ • (x - y) := by simp [T, smul_sub]
     rw [this, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hℓ.le)]
-  have v144 : ∀ S : Set Plane, Metric.diam (T '' S) = ℓ⁻¹ * Metric.diam S := fun S => by
+  have v144 : ∀ S : Set Plane, diam (T '' S) = ℓ⁻¹ * diam S := fun S => by
     by_cases hS : S.Nonempty
     · by_cases hb : Bornology.IsBounded S
       · apply le_antisymm
-        · refine Metric.diam_le_of_forall_dist_le (mul_nonneg (inv_nonneg.mpr hℓ.le) Metric.diam_nonneg) ?_
+        · refine diam_le_of_forall_dist_le (mul_nonneg (inv_nonneg.mpr hℓ.le) diam_nonneg) ?_
           rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
           rw [v13]
-          exact mul_le_mul_of_nonneg_left (Metric.dist_le_diam_of_mem hb hx hy) (inv_nonneg.mpr hℓ.le)
+          exact mul_le_mul_of_nonneg_left (dist_le_diam_of_mem hb hx hy) (inv_nonneg.mpr hℓ.le)
         · have hbT : Bornology.IsBounded (T '' S) := by
             obtain ⟨R, hR⟩ := hb.subset_closedBall (0 : Plane)
-            refine Metric.isBounded_iff_subset_closedBall (T 0) |>.mpr ⟨ℓ⁻¹ * max R 0, ?_⟩
+            refine isBounded_iff_subset_closedBall (T 0) |>.mpr ⟨ℓ⁻¹ * max R 0, ?_⟩
             rintro _ ⟨x, hx, rfl⟩
-            rw [Metric.mem_closedBall, v13]
-            have := Metric.mem_closedBall.mp (hR hx)
+            rw [mem_closedBall, v13]
+            have := mem_closedBall.mp (hR hx)
             exact mul_le_mul_of_nonneg_left (le_trans this (le_max_left R 0)) (inv_nonneg.mpr hℓ.le)
           rw [← le_div_iff₀' (inv_pos.mpr hℓ), div_inv_eq_mul]
-          refine Metric.diam_le_of_forall_dist_le (mul_nonneg Metric.diam_nonneg hℓ.le) fun x hx y hy => ?_
-          have h1 : dist (T x) (T y) ≤ Metric.diam (T '' S) :=
-            Metric.dist_le_diam_of_mem hbT ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
+          refine diam_le_of_forall_dist_le (mul_nonneg diam_nonneg hℓ.le) fun x hx y hy => ?_
+          have h1 : dist (T x) (T y) ≤ diam (T '' S) :=
+            dist_le_diam_of_mem hbT ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
           rw [v13] at h1
           have := mul_le_mul_of_nonneg_right h1 hℓ.le
           rw [mul_comm (ℓ⁻¹), mul_assoc, inv_mul_cancel₀ hℓ.ne', mul_one] at this
@@ -2674,22 +2702,22 @@ lemma Q74 :
         have hbu : ¬ Bornology.IsBounded (T '' S) := by
           intro hbt
           apply hb
-          obtain ⟨R, hR⟩ := Metric.isBounded_iff_subset_closedBall (T 0) |>.mp hbt
-          refine Metric.isBounded_iff_subset_closedBall 0 |>.mpr ⟨ℓ * max R 0, fun x hx => ?_⟩
-          have h1 := Metric.mem_closedBall.mp (hR ⟨x, hx, rfl⟩)
+          obtain ⟨R, hR⟩ := isBounded_iff_subset_closedBall (T 0) |>.mp hbt
+          refine isBounded_iff_subset_closedBall 0 |>.mpr ⟨ℓ * max R 0, fun x hx => ?_⟩
+          have h1 := mem_closedBall.mp (hR ⟨x, hx, rfl⟩)
           rw [v13] at h1
-          rw [Metric.mem_closedBall]
+          rw [mem_closedBall]
           have := mul_le_mul_of_nonneg_left h1 hℓ.le
           rw [← mul_assoc, mul_inv_cancel₀ hℓ.ne', one_mul] at this
           exact le_trans this (mul_le_mul_of_nonneg_left (le_max_left R 0) hℓ.le)
-        rw [Metric.diam_eq_zero_of_unbounded hb, Metric.diam_eq_zero_of_unbounded hbu, mul_zero]
+        rw [diam_eq_zero_of_unbounded hb, diam_eq_zero_of_unbounded hbu, mul_zero]
     · rw [Set.not_nonempty_iff_eq_empty.mp hS]; simp
   let C₂ : Set Plane := T '' C₁
   have v86 : Continuous T := by dsimp only [T]; fun_prop
   have v74 : Continuous Tinv := by dsimp only [Tinv]; fun_prop
   let v57 : Plane ≃ₜ Plane := ⟨⟨T, Tinv, v127, v58⟩, v86, v74⟩
-  have v125 : ∀ v s, OMA.S_mo_201359.bisects C₂ v s ↔
-      OMA.S_mo_201359.bisects C₁ v (ℓ * s + inner ℝ v v₀) := by
+  have v125 : ∀ v s, bisects C₂ v s ↔
+      bisects C₁ v (ℓ * s + inner ℝ v v₀) := by
     intro v s
     have v166 : ∀ q : Plane, inner ℝ v (T q) ≤ s ↔ inner ℝ v q ≤ ℓ * s + inner ℝ v v₀ := fun q => by
       simp only [T, inner_smul_right, inner_sub_right]
@@ -2707,19 +2735,19 @@ lemma Q74 :
       · have := mul_le_mul_of_nonneg_left (show ℓ * s ≤ inner ℝ v q - inner ℝ v v₀ by linarith)
           (inv_nonneg.mpr hℓ.le)
         rwa [← mul_assoc, inv_mul_cancel₀ hℓ.ne', one_mul] at this
-    have hs : OMA.S_mo_201359.side C₂ v s = T '' OMA.S_mo_201359.side C₁ v (ℓ * s + inner ℝ v v₀) := by
+    have hs : side C₂ v s = T '' side C₁ v (ℓ * s + inner ℝ v v₀) := by
       ext z; constructor
       · rintro ⟨⟨q, hq, rfl⟩, hle⟩; exact ⟨q, ⟨hq, (v166 q).mp hle⟩, rfl⟩
       · rintro ⟨q, ⟨hq, hle⟩, rfl⟩; exact ⟨⟨q, hq, rfl⟩, (v166 q).mpr hle⟩
-    have ho : OMA.S_mo_201359.opposite C₂ v s =
-        T '' OMA.S_mo_201359.opposite C₁ v (ℓ * s + inner ℝ v v₀) := by
+    have ho : opposite C₂ v s =
+        T '' opposite C₁ v (ℓ * s + inner ℝ v v₀) := by
       ext z; constructor
       · rintro ⟨⟨q, hq, rfl⟩, hle⟩; exact ⟨q, ⟨hq, (v121 q).mp hle⟩, rfl⟩
       · rintro ⟨q, ⟨hq, hle⟩, rfl⟩; exact ⟨⟨q, hq, rfl⟩, (v121 q).mpr hle⟩
-    simp only [OMA.S_mo_201359.bisects, hs, ho, v72]
-    have v50 : ENNReal.ofReal (ℓ⁻¹ ^ 2) ≠ 0 := by
-      rw [ne_eq, ENNReal.ofReal_eq_zero]; push Not; positivity
-    have v193 : ENNReal.ofReal (ℓ⁻¹ ^ 2) ≠ ⊤ := ENNReal.ofReal_ne_top
+    simp only [bisects, hs, ho, v72]
+    have v50 : ofReal (ℓ⁻¹ ^ 2) ≠ 0 := by
+      rw [ne_eq, ofReal_eq_zero]; push Not; positivity
+    have v193 : ofReal (ℓ⁻¹ ^ 2) ≠ ⊤ := ofReal_ne_top
     constructor <;> rintro ⟨hv, heq⟩
     · exact ⟨hv, (ENNReal.mul_right_inj v50 v193).mp heq⟩
     · exact ⟨hv, by rw [heq]⟩
@@ -2786,14 +2814,14 @@ lemma Q74 :
             simp only [T, inner_smul_right, inner_sub_right]
             rw [show inner ℝ v q - inner ℝ v v₀ = ℓ * s by linarith,
               ← mul_assoc, inv_mul_cancel₀ hℓ.ne', one_mul]
-        rw [OMA.S_mo_201359.chordLength, hch, v144]
+        rw [chordLength, hch, v144]
         have hm := hmin₁ v (ℓ * s + inner ℝ v v₀) hbv
         rw [hch₁_eq] at hm
         have := mul_le_mul_of_nonneg_left hm (inv_nonneg.mpr hℓ.le)
         rwa [inv_mul_cancel₀ hℓ.ne'] at this }
   -- Apply normalized_main to C₂, p₂ = T (Φ p), r₂ = ℓ⁻¹ * r
   let p₂ := T (Φ p)
-  have hp₂ : p₂ ∈ OMA.S_mo_201359.side C₂ (mkP 1 0) 0 := by
+  have hp₂ : p₂ ∈ side C₂ (mkP 1 0) 0 := by
     refine ⟨⟨Φ p, ⟨p, hp.1, rfl⟩, rfl⟩, ?_⟩
     simp only [p₂, T, inner_smul_right, inner_sub_right]
     have h1 : inner ℝ (mkP 1 0) (Φ p) ≤ t₀ := (v5 p).mpr hp.2
@@ -2802,26 +2830,26 @@ lemma Q74 :
   have hres := Q69 hN₂ p₂ hp₂ (ℓ⁻¹ * r) (by positivity)
   -- Pull back both sets from C₂ to C
   have v79 : ∀ S : Set Plane,
-      T '' (S ∩ Metric.closedBall (Φ p) r) = (T '' S) ∩ Metric.closedBall p₂ (ℓ⁻¹ * r) := by
+      T '' (S ∩ closedBall (Φ p) r) = (T '' S) ∩ closedBall p₂ (ℓ⁻¹ * r) := by
     intro S; ext z; constructor
     · rintro ⟨q, ⟨hqS, hqB⟩, rfl⟩
       refine ⟨⟨q, hqS, rfl⟩, ?_⟩
-      rw [Metric.mem_closedBall, v13]
-      exact mul_le_mul_of_nonneg_left (Metric.mem_closedBall.mp hqB) (inv_nonneg.mpr hℓ.le)
+      rw [mem_closedBall, v13]
+      exact mul_le_mul_of_nonneg_left (mem_closedBall.mp hqB) (inv_nonneg.mpr hℓ.le)
     · rintro ⟨⟨q, hqS, rfl⟩, hqB⟩
       refine ⟨q, ⟨hqS, ?_⟩, rfl⟩
-      rw [Metric.mem_closedBall] at hqB ⊢
+      rw [mem_closedBall] at hqB ⊢
       rw [v13] at hqB
       exact le_of_mul_le_mul_left hqB (inv_pos.mpr hℓ)
   have hball_Φ : ∀ S : Set Plane,
-      Φ '' (S ∩ Metric.closedBall p r) = (Φ '' S) ∩ Metric.closedBall (Φ p) r := by
+      Φ '' (S ∩ closedBall p r) = (Φ '' S) ∩ closedBall (Φ p) r := by
     intro S; ext z; constructor
     · rintro ⟨q, ⟨hqS, hqB⟩, rfl⟩
-      exact ⟨⟨q, hqS, rfl⟩, by simpa [Metric.mem_closedBall, Φ.isometry.dist_eq] using hqB⟩
+      exact ⟨⟨q, hqS, rfl⟩, by simpa [mem_closedBall, Φ.isometry.dist_eq] using hqB⟩
     · rintro ⟨⟨q, hqS, rfl⟩, hqB⟩
-      exact ⟨q, ⟨hqS, by simpa [Metric.mem_closedBall, Φ.isometry.dist_eq] using hqB⟩, rfl⟩
-  have v67 : OMA.S_mo_201359.side C₂ (mkP 1 0) 0 =
-      T '' (Φ '' OMA.S_mo_201359.side C u t) := by
+      exact ⟨q, ⟨hqS, by simpa [mem_closedBall, Φ.isometry.dist_eq] using hqB⟩, rfl⟩
+  have v67 : side C₂ (mkP 1 0) 0 =
+      T '' (Φ '' side C u t) := by
     ext z; constructor
     · rintro ⟨⟨_, ⟨q, hqC, rfl⟩, rfl⟩, hle⟩
       refine ⟨Φ q, ⟨q, ⟨hqC, ?_⟩, rfl⟩, rfl⟩
@@ -2839,35 +2867,36 @@ lemma Q74 :
       have hv0 : inner ℝ (mkP 1 0) v₀ = t₀ := by simp [v₀, Q4]
       have h1 : inner ℝ (mkP 1 0) (Φ q) ≤ t₀ := (v5 q).mpr hqle
       exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.mpr hℓ.le) (by linarith)
-  have v217 : volume (C₂ ∩ Metric.closedBall p₂ (ℓ⁻¹ * r)) =
-      ENNReal.ofReal (ℓ⁻¹ ^ 2) * volume (C ∩ Metric.closedBall p r) := by
+  have v217 : volume (C₂ ∩ closedBall p₂ (ℓ⁻¹ * r)) =
+      ofReal (ℓ⁻¹ ^ 2) * volume (C ∩ closedBall p r) := by
     dsimp [C₂, C₁]
     rw [← v79, v72, ← hball_Φ,
-      hΦ_vol _ (hC.measurableSet.inter Metric.isClosed_closedBall.measurableSet)]
-  have v215 : volume (OMA.S_mo_201359.side C₂ (mkP 1 0) 0 ∩ Metric.closedBall p₂ (ℓ⁻¹ * r)) =
-      ENNReal.ofReal (ℓ⁻¹ ^ 2) * volume (OMA.S_mo_201359.side C u t ∩ Metric.closedBall p r) := by
+      hΦ_vol _ (hC.measurableSet.inter isClosed_closedBall.measurableSet)]
+  have v215 : volume (side C₂ (mkP 1 0) 0 ∩ closedBall p₂ (ℓ⁻¹ * r)) =
+      ofReal (ℓ⁻¹ ^ 2) * volume (side C u t ∩ closedBall p r) := by
     rw [v67, ← v79, v72, ← hball_Φ,
-      hΦ_vol _ ((Q5 hC.measurableSet u t).inter Metric.isClosed_closedBall.measurableSet)]
+      hΦ_vol _ ((Q5 hC.measurableSet u t).inter isClosed_closedBall.measurableSet)]
   rw [v217, v215] at hres
-  have hres' : ENNReal.ofReal (ℓ⁻¹ ^ 2) *
-      (ENNReal.ofReal (1 / 102400 : ℝ) * volume (C ∩ Metric.closedBall p r)) ≤
-      ENNReal.ofReal (ℓ⁻¹ ^ 2) * volume (OMA.S_mo_201359.side C u t ∩ Metric.closedBall p r) := by
-    calc ENNReal.ofReal (ℓ⁻¹ ^ 2) *
-          (ENNReal.ofReal (1 / 102400 : ℝ) * volume (C ∩ Metric.closedBall p r))
-        = ENNReal.ofReal (1 / 102400 : ℝ) *
-          (ENNReal.ofReal (ℓ⁻¹ ^ 2) * volume (C ∩ Metric.closedBall p r)) := by ring
+  have hres' : ofReal (ℓ⁻¹ ^ 2) *
+      (ofReal (1 / 102400 : ℝ) * volume (C ∩ closedBall p r)) ≤
+      ofReal (ℓ⁻¹ ^ 2) * volume (side C u t ∩ closedBall p r) := by
+    calc ofReal (ℓ⁻¹ ^ 2) *
+          (ofReal (1 / 102400 : ℝ) * volume (C ∩ closedBall p r))
+        = ofReal (1 / 102400 : ℝ) *
+          (ofReal (ℓ⁻¹ ^ 2) * volume (C ∩ closedBall p r)) := by ring
       _ ≤ _ := hres
-  have v50 : ENNReal.ofReal (ℓ⁻¹ ^ 2) ≠ 0 := by
-    rw [ne_eq, ENNReal.ofReal_eq_zero]; push Not; positivity
-  have hinv : (ENNReal.ofReal (ℓ⁻¹ ^ 2))⁻¹ *
-      (ENNReal.ofReal (ℓ⁻¹ ^ 2) * (ENNReal.ofReal (1 / 102400 : ℝ) * volume (C ∩ Metric.closedBall p r))) ≤
-      (ENNReal.ofReal (ℓ⁻¹ ^ 2))⁻¹ *
-      (ENNReal.ofReal (ℓ⁻¹ ^ 2) * volume (OMA.S_mo_201359.side C u t ∩ Metric.closedBall p r)) := by
+  have v50 : ofReal (ℓ⁻¹ ^ 2) ≠ 0 := by
+    rw [ne_eq, ofReal_eq_zero]; push Not; positivity
+  have hinv : (ofReal (ℓ⁻¹ ^ 2))⁻¹ *
+      (ofReal (ℓ⁻¹ ^ 2) * (ofReal (1 / 102400 : ℝ) * volume (C ∩ closedBall p r))) ≤
+      (ofReal (ℓ⁻¹ ^ 2))⁻¹ *
+      (ofReal (ℓ⁻¹ ^ 2) * volume (side C u t ∩ closedBall p r)) := by
     gcongr
-  rw [← mul_assoc, ENNReal.inv_mul_cancel v50 ENNReal.ofReal_ne_top, one_mul] at hinv
-  rw [← mul_assoc, ENNReal.inv_mul_cancel v50 ENNReal.ofReal_ne_top, one_mul] at hinv
+  rw [← mul_assoc, ENNReal.inv_mul_cancel v50 ofReal_ne_top, one_mul] at hinv
+  rw [← mul_assoc, ENNReal.inv_mul_cancel v50 ofReal_ne_top, one_mul] at hinv
   exact hinv
 
+end
 end N0
 
 theorem OMA.solution : type_of% @OMA.S_mo_201359.main := N0.Q74

@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_109343
 import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Data.List.Basic
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -15,6 +16,7 @@ sharp multiplicative certificates for the two concrete optimization questions.
 -/
 
 namespace OMA.S_mo_109343
+open Finset
 
 lemma weight_mono (m : Cost) {x y : ℕ} (h : x ≤ y) : weight m x ≤ weight m y := by
   cases m with
@@ -49,10 +51,10 @@ lemma side_sound (m : Cost) (t cap k : ℕ) {s : ℕ × ℕ}
     subst s
     exact ⟨[], by simp [sideCost]⟩
   | succ k ih =>
-    rw [sideTable, Finset.mem_filter] at hs
-    obtain ⟨⟨u, x⟩, hux, rfl⟩ := Finset.mem_image.mp hs.1
-    obtain ⟨hu, hx⟩ := Finset.mem_product.mp hux
-    have htx := (Finset.mem_Icc.mp (Finset.mem_filter.mp hx).1).1
+    rw [sideTable, mem_filter] at hs
+    obtain ⟨⟨u, x⟩, hux, rfl⟩ := mem_image.mp hs.1
+    obtain ⟨hu, hx⟩ := mem_product.mp hux
+    have htx := (mem_Icc.mp (mem_filter.mp hx).1).1
     obtain ⟨xs, hk, hall, hp, hc⟩ := ih hu
     exact ⟨x :: xs, by simp [hk], List.forall_mem_cons.mpr ⟨htx, hall⟩,
       by simp [hp, Nat.mul_comm], by simp [side_step, hc, Nat.add_comm]⟩
@@ -66,19 +68,18 @@ lemma side_complete (m : Cost) {t cap : ℕ} {xs : List ℕ}
     rw [List.forall_mem_cons] at hx
     rw [side_step] at hc
     have hw : weight m x ≤ cap := by omega
-    have ht : sideCost m xs ≤ cap := by omega
-    rw [List.length_cons, sideTable, Finset.mem_filter]
-    refine ⟨Finset.mem_image.mpr ⟨((xs.prod, sideCost m xs), x), ?_, ?_⟩, ?_⟩
-    · exact Finset.mem_product.mpr ⟨ih hx.2 ht, Finset.mem_filter.mpr
-        ⟨Finset.mem_Icc.mpr ⟨hx.1, (le_weight m x).trans hw⟩, hw⟩⟩
+    rw [List.length_cons, sideTable, mem_filter]
+    refine ⟨mem_image.mpr ⟨((xs.prod, sideCost m xs), x), ?_, ?_⟩, ?_⟩
+    · exact mem_product.mpr ⟨ih hx.2 (by omega), mem_filter.mpr
+        ⟨mem_Icc.mpr ⟨hx.1, (le_weight m x).trans hw⟩, hw⟩⟩
     · simp [side_step, Nat.mul_comm, Nat.add_comm]
     · simpa only [side_step] using hc
 
 lemma join_sound (m : Cost) {t a b cap k c : ℕ} (hc : c ∈ costsAt m t a b cap k) :
     ∃ g : Train, feasible t a b g ∧ cost m g = c := by
-  obtain ⟨⟨u, v⟩, huv, rfl⟩ := Finset.mem_image.mp hc
-  obtain ⟨hmem, hratio, _⟩ := Finset.mem_filter.mp huv
-  obtain ⟨hu, hv⟩ := Finset.mem_product.mp hmem
+  obtain ⟨⟨u, v⟩, huv, rfl⟩ := mem_image.mp hc
+  obtain ⟨hmem, hratio, _⟩ := mem_filter.mp huv
+  obtain ⟨hu, hv⟩ := mem_product.mp hmem
   obtain ⟨xs, hk, hx, hp, hw⟩ := side_sound m t cap k hu
   obtain ⟨ys, hl, hy, hq, hz⟩ := side_sound m t cap k hv
   exact ⟨(xs, ys), ⟨hk.trans hl.symm, hx, hy, by simpa only [hp, hq] using hratio⟩,
@@ -91,8 +92,8 @@ lemma join_complete (m : Cost) {t a b cap : ℕ} {g : Train} (hg : feasible t a 
   have h₁ := side_complete m hx (show sideCost m g.1 ≤ cap by omega)
   have h₂ := side_complete m hy (show sideCost m g.2 ≤ cap by omega)
   rw [← hlen] at h₂
-  exact Finset.mem_image.mpr ⟨((g.1.prod, sideCost m g.1), (g.2.prod, sideCost m g.2)),
-    Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨h₁, h₂⟩, hr, hc⟩, rfl⟩
+  exact mem_image.mpr ⟨((g.1.prod, sideCost m g.1), (g.2.prod, sideCost m g.2)),
+    mem_filter.mpr ⟨mem_product.mpr ⟨h₁, h₂⟩, hr, hc⟩, rfl⟩
 
 lemma stage_bound (m : Cost) {t a b cap : ℕ} (ht : 0 < t) {g : Train}
     (hg : feasible t a b g) (hc : cost m g ≤ cap) : g.1.length ≤ cap / (2 * weight m t) := by
@@ -102,9 +103,8 @@ lemma stage_bound (m : Cost) {t a b cap : ℕ} (ht : 0 < t) {g : Train}
   rw [← hlen] at h₂
   have hw := le_weight m t
   apply (Nat.le_div_iff_mul_le (by omega : 0 < 2 * weight m t)).mpr
-  calc g.1.length * (2 * weight m t) = g.1.length * weight m t + g.1.length * weight m t := by ring
-       _ ≤ cost m g := Nat.add_le_add h₁ h₂
-       _ ≤ cap := hc
+  rw [two_mul,mul_add]
+  exact (Nat.add_le_add h₁ h₂).trans hc
 
 lemma direct_feasible {t a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     feasible t a b ([t * a], [t * b]) := by
@@ -119,25 +119,25 @@ lemma solve_general (m : Cost) {t a b : ℕ} (ht : 0 < t) {seed : Train}
     (∃ g, optimal m t a b g) ∧ ∀ g, optimal m t a b g ↔
       feasible t a b g ∧ cost m g = bestCost m t a b (cost m seed) := by
   let cap := cost m seed
-  let values := (Finset.range (cap / (2 * weight m t) + 1)).biUnion (costsAt m t a b cap)
+  let values := (range (cap / (2 * weight m t) + 1)).biUnion (costsAt m t a b cap)
   let entries := insert cap values
-  have hne : entries.Nonempty := Finset.insert_nonempty _ _
+  have hne : entries.Nonempty := insert_nonempty _ _
   let best := entries.min' hne
-  have hbest : best ∈ entries := Finset.min'_mem _ _
+  have hbest : best ∈ entries := min'_mem _ _
   have hex : ∃ g, feasible t a b g ∧ cost m g = best := by
-    rcases Finset.mem_insert.mp hbest with h | h
+    rcases mem_insert.mp hbest with h | h
     · exact ⟨seed, hs, h.symm⟩
-    · obtain ⟨k, _, hk⟩ := Finset.mem_biUnion.mp h
+    · obtain ⟨k, _, hk⟩ := mem_biUnion.mp h
       exact join_sound m hk
   obtain ⟨winner, hwin, heq⟩ := hex
   have lower : ∀ g, feasible t a b g → best ≤ cost m g := by
     intro g hg
     by_cases hc : cost m g ≤ cap
-    · apply Finset.min'_le
-      apply Finset.mem_insert_of_mem
-      exact Finset.mem_biUnion.mpr ⟨g.1.length, Finset.mem_range.mpr
+    · apply min'_le
+      apply mem_insert_of_mem
+      exact mem_biUnion.mpr ⟨g.1.length, mem_range.mpr
         (Nat.lt_succ_of_le (stage_bound m ht hg hc)), join_complete m hg hc⟩
-    · have h := Finset.min'_le entries cap (Finset.mem_insert_self ..)
+    · have h := min'_le entries cap (mem_insert_self ..)
       exact h.trans (by omega)
   refine ⟨⟨winner, hwin, fun g hg => heq.le.trans (lower g hg)⟩, ?_⟩
   intro g
@@ -198,12 +198,9 @@ lemma power_tail {n : ℕ} (hn : 32 ≤ n) : n ^ 20 ≤ 2 ^ (n + 68) := by
 lemma potential_output {y : ℕ} (hy : 8 ≤ y) : potential y ≤ 2 ^ (y + 68) := by
   by_cases h : y < 32
   · have hd := Nat.ordProj_dvd y 2
-    have hpos : 0 < y := by omega
-    have hle := Nat.le_of_dvd hpos hd
-    have hv : y.factorization 2 ≤ 5 :=
-      (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp (hle.trans (by omega : y ≤ 2 ^ 5))
+    have hv : y.factorization 2 ≤ 5 := Nat.factorization_le_of_le_pow (by omega)
     have hg : 2 ^ y.factorization 2 ≤ y.gcd 32 :=
-      Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ hpos) (Nat.dvd_gcd hd (Nat.pow_dvd_pow 2 hv))
+      Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ (by omega)) (Nat.dvd_gcd hd (Nat.pow_dvd_pow 2 hv))
     calc potential y ≤ y ^ 19 * y.gcd 32 := Nat.mul_le_mul_left _ hg
          _ ≤ 2 ^ (y + 68) := by interval_cases y <;> decide
   · calc potential y ≤ y ^ 19 * y :=
@@ -269,17 +266,12 @@ lemma eight_tooth_bound {j : ℕ} {g : Train} (hg : feasible 8 1 (2 ^ j) g) :
     potential_two_pow (fun _ => potential_pos) (fun _ => potential_input) (fun _ => potential_output) hg
 
 lemma metal_output (y : ℕ) : y ^ 20 ≤ 2 ^ (y * y + 24) := by
-  by_cases hsmall : y < 10
-  · interval_cases y <;> decide
-  by_cases hy : y < 20
-  · have hs := Nat.mul_le_mul (by omega : 10 ≤ y) (by omega : 10 ≤ y)
-    calc y ^ 20 ≤ 32 ^ 20 := Nat.pow_le_pow_left (by omega) 20
-         _ = 2 ^ 100 := by decide
-         _ ≤ 2 ^ (y * y + 24) := Nat.pow_le_pow_right (by decide) (by omega)
-  · calc y ^ 20 ≤ (2 ^ y) ^ 20 := Nat.pow_le_pow_left Nat.lt_two_pow_self.le 20
-         _ = 2 ^ (y * 20) := (pow_mul ..).symm
-         _ ≤ 2 ^ (y * y + 24) := Nat.pow_le_pow_right (by decide)
-             (Nat.le_trans (Nat.mul_le_mul_left y (by omega : 20 ≤ y)) (by omega))
+  by_cases h : y < 20
+  · exact (by decide +kernel : ∀ i < 20, i^20 ≤ 2^(i*i+24)) y h
+  calc y^20 ≤ (2^y)^20 := Nat.pow_le_pow_left Nat.lt_two_pow_self.le _
+       _ = 2^(y*20) := (pow_mul ..).symm
+       _ ≤ 2^(y*y+24) := Nat.pow_le_pow_right (by decide)
+          ((Nat.mul_le_mul_left y (by omega : 20 ≤ y)).trans (by omega))
 
 lemma two_metal_bound {j : ℕ} {g : Train} (hg : feasible 2 1 (2 ^ j) g) :
     20 * j ≤ cost .metal g := by
@@ -319,57 +311,27 @@ lemma quarters_optimal (k : ℕ) : optimal .teeth 8 1 (4 ^ k) (quarters k) ∧
 /-- Classify every feasible 1/4 train having at most ten teeth in total. -/
 lemma small_teeth {g : Train} (hg : feasible 2 1 4 g) (hc : cost .teeth g ≤ 10) :
     g = ([2], [8]) := by
-  obtain ⟨xs, ys⟩ := g
-  have hk := stage_bound .teeth (by decide : 0 < 2) hg hc
-  change xs.length ≤ 2 at hk
-  obtain ⟨hlen, hx, hy, hr⟩ := hg
-  change xs.length = ys.length at hlen
-  change 4 * xs.prod = 1 * ys.prod at hr
-  change ∀ x ∈ xs, 2 ≤ x at hx
-  change ∀ y ∈ ys, 2 ≤ y at hy
-  cases xs with
-  | nil =>
-    have h : ys = [] := List.length_eq_zero_iff.mp hlen.symm
-    subst ys
-    simp at hr
-  | cons x xs =>
-    cases ys with
-    | nil => simp at hlen
-    | cons y ys =>
-      cases xs with
-      | nil =>
-        have h : ys = [] := List.length_eq_zero_iff.mp (by simpa using hlen.symm)
-        subst ys
-        simp [cost, sideCost, weight] at hc
-        simp at hr
-        have hx₂ : 2 ≤ x := hx x (by simp)
-        have ex : x = 2 := by omega
-        have ey : y = 8 := by omega
-        simp [ex, ey]
-      | cons x' xs =>
-        have exs : xs = [] := List.length_eq_zero_iff.mp (by
-          change xs.length + 1 + 1 ≤ 2 at hk
-          omega)
-        subst xs
-        cases ys with
-        | nil => simp at hlen
-        | cons y' ys =>
-          have eys : ys = [] := List.length_eq_zero_iff.mp (by simpa using hlen.symm)
-          subst ys
-          simp [cost, sideCost, weight] at hc
-          simp at hr
-          have hx₁ : 2 ≤ x := hx x (by simp)
-          have hx₂ : 2 ≤ x' := hx x' (by simp)
-          have hy₁ : 2 ≤ y := hy y (by simp)
-          have hy₂ : 2 ≤ y' := hy y' (by simp)
-          have hu : 16 ≤ 4 * (x * x') :=
-            Nat.mul_le_mul_left 4 (Nat.mul_le_mul hx₁ hx₂)
-          have hs : y + y' ≤ 6 := by omega
-          have hprod : y * y' ≤ 12 := by
-            by_cases h : y ≤ 3
-            · exact Nat.mul_le_mul h (by omega : y' ≤ 4)
-            · exact (Nat.mul_le_mul (by omega : y ≤ 4) (by omega : y' ≤ 2)).trans (by decide)
-          omega
+  obtain ⟨xs,ys⟩ := g
+  have h : xs.length ≤ 2 := stage_bound .teeth (by decide : 0<2) hg hc
+  have e : xs.length=ys.length := hg.1
+  rcases (show xs.length=0 ∨ xs.length=1 ∨ xs.length=2 by omega) with l|l|l
+  · rw [List.length_eq_zero_iff.mp l,List.length_eq_zero_iff.mp (e.symm.trans l)] at hg
+    simp [feasible] at hg
+  · obtain ⟨x,hx⟩ := List.length_eq_one_iff.mp l
+    obtain ⟨y,hy⟩ := List.length_eq_one_iff.mp (e.symm.trans l)
+    subst xs ys
+    simp [feasible,cost,sideCost,weight] at hg hc ⊢
+    omega
+  · obtain ⟨x,u,hx⟩ := List.length_eq_two.mp l
+    obtain ⟨y,v,hy⟩ := List.length_eq_two.mp (e.symm.trans l)
+    subst xs ys
+    simp [feasible,cost,sideCost,weight] at hg hc
+    have := Nat.mul_le_mul (show 2≤x by omega) (show 2≤u by omega)
+    have t : y*v ≤ 12 := by
+      by_cases b : y≤3
+      · exact Nat.mul_le_mul b (by omega : v≤4)
+      · exact (Nat.mul_le_mul (by omega : y≤4) (by omega : v≤2)).trans (by decide)
+    omega
 
 lemma differing_objectives : optimal .teeth 2 1 4 ([2], [8]) ∧
     optimal .metal 2 1 4 ([2, 2], [4, 4]) ∧

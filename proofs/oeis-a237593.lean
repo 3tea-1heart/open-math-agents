@@ -1,12 +1,10 @@
 import OMAStatements.S_oeis_a237593
-import Mathlib.Data.Nat.Find
-import Mathlib.Data.Finset.Image
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic
-import Mathlib.Data.Nat.Sqrt
-import Mathlib.NumberTheory.Divisors
 import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Tauto
 
 /-! # Consecutive partitions and staircase lengths
 
@@ -16,49 +14,47 @@ The length of the kth staircase segment is the difference between two
 successive cumulative counts.
 -/
 
-namespace Conjectures.DivisorStaircase
-open Finset
+namespace Staircase
+open Finset Filter OMA.S_oeis_a237593
+open scoped Topology
 
 def tri (k : ℕ) := k*(k+1)/2
 def base (k : ℕ) := k*(k-1)/2
 
-theorem base_sum (k : ℕ) : base k=∑ i∈range k, i := (sum_range_id k).symm
+lemma base_sum (k : ℕ) : base k=∑ i∈range k, i := (sum_range_id k).symm
 
-theorem base_succ (k : ℕ) : base (k+1)=base k+k := by rw [base_sum,sum_range_succ,←base_sum]
-theorem base_next (k : ℕ) : base (k+1)=tri k := by simp [base,tri,Nat.mul_comm]
-theorem tri_succ (k : ℕ) : tri (k+1)=tri k+(k+1) := by rw [←base_next,base_succ,base_next]
-theorem twice_tri (k : ℕ) : 2*tri k=k*(k+1) := by
+lemma base_succ (k : ℕ) : base (k+1)=base k+k := by rw [base_sum,sum_range_succ,←base_sum]
+lemma base_next (k : ℕ) : base (k+1)=tri k := by simp [base,tri,Nat.mul_comm]
+lemma tri_succ (k : ℕ) : tri (k+1)=tri k+(k+1) := by rw [←base_next,base_succ,base_next]
+lemma twice_tri (k : ℕ) : 2*tri k=k*(k+1) := by
   induction k with
   | zero => rfl
   | succ k ih => rw [tri_succ,Nat.mul_add,ih]; ring
-theorem tri_mono : Monotone tri := monotone_nat_of_le_succ fun k => by rw [tri_succ]; omega
-theorem le_tri (k : ℕ) : k≤tri k := by cases k with | zero => decide | succ k => rw [tri_succ]; omega
+lemma le_tri (k : ℕ) : k≤tri k := by cases k with | zero => decide | succ k => rw [tri_succ]; omega
 def levels (n k : ℕ) := (n-base k)/k
-def run (n k : ℕ) := levels n k-levels n (k+1)
-def rank (n : ℕ) := Nat.findGreatest (fun k => tri k≤n) n
+lemma le_rank {n k : ℕ} : k ≤ r n ↔ tri k ≤ n := by
+  unfold r
+  have h : 1 ≤ (8*n+1).sqrt := Nat.le_sqrt.mpr (by omega)
+  rw [show k ≤ ((8*n+1).sqrt-1)/2 ↔ 2*k+1 ≤ (8*n+1).sqrt by omega,Nat.le_sqrt,
+    show (2*k+1)*(2*k+1)=4*(k*(k+1))+1 by ring,←twice_tri]
+  omega
 
-theorem rank_le (n : ℕ) : tri (rank n)≤n :=
-  Nat.findGreatest_spec (P:=fun k => tri k≤n) (m:=0) (Nat.zero_le n) (Nat.zero_le n)
-
-theorem le_rank {n k : ℕ} : k≤rank n ↔ tri k≤n :=
-  ⟨fun h => (tri_mono h).trans (rank_le n),fun h => Nat.le_findGreatest ((le_tri k).trans h) h⟩
-
-theorem rank_lt (n : ℕ) : n<tri (rank n+1) := by
-  by_contra! h
+lemma rank_le (n : ℕ) : tri (r n) ≤ n := le_rank.mp le_rfl
+lemma rank_lt (n : ℕ) : n < tri (r n+1) := lt_of_not_ge fun h => by
   have := le_rank.mpr h
   omega
 
 def starts (n k : ℕ) := (Icc 1 n).filter fun a => (List.range' a k).sum≤n
 
-theorem part_sum (k a : ℕ) : (List.range' a k).sum=k*a+base k := by simp [List.sum_range',base]
+lemma part_sum (k a : ℕ) : (List.range' a k).sum=k*a+base k := by simp [List.sum_range',base]
 
-theorem level_ge {n k a : ℕ} (hk : 0<k) (ha : 0<a) :
+lemma level_ge {n k a : ℕ} (hk : 0<k) (ha : 0<a) :
     a≤levels n k ↔ k*a+base k≤n := by
   rw [levels,Nat.le_div_iff_mul_le hk,Nat.mul_comm a k]
   have hp := Nat.mul_pos hk ha
   omega
 
-theorem starts_eq (n k : ℕ) (hk : 0<k) : starts n k=Icc 1 (levels n k) := by
+lemma starts_eq (n k : ℕ) (hk : 0<k) : starts n k=Icc 1 (levels n k) := by
   ext a
   simp only [starts,mem_filter,mem_Icc,part_sum]
   by_cases ha : 1≤a
@@ -67,181 +63,110 @@ theorem starts_eq (n k : ℕ) (hk : 0<k) : starts n k=Icc 1 (levels n k) := by
     omega
   · tauto
 
-theorem count_starts (n k : ℕ) (hk : 0<k) : (starts n k).card=levels n k := by
+lemma count_starts (n k : ℕ) (hk : 0<k) : (starts n k).card=levels n k := by
   rw [starts_eq n k hk,Nat.card_Icc]
   omega
 
-def consecutivePartitions (n k : ℕ) := (starts n k).image fun a => List.range' a k
-
-theorem count_partitions (n k : ℕ) (hk : 0<k) : (consecutivePartitions n k).card=levels n k := by
-  rw [consecutivePartitions,card_image_of_injective, count_starts n k hk]
+lemma card_parts (n k : ℕ) (hk : 0<k) :
+    (parts n k).card=levels n k := by
+  change ((starts n k).image (fun a => List.range' a k)).card=_
+  rw [card_image_of_injective,count_starts n k hk]
   intro a b eq
   obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-  simpa only [List.range'_succ,List.cons.injEq] using (show a=b from (List.cons.inj eq).1)
+  exact (List.cons.inj eq).1
 
-theorem levels_bounds {n k : ℕ} (hk : 0<k) (hb : base k≤n) :
-    k*levels n k+base k≤n ∧ n<k*(levels n k+1)+base k := by
-  have h := Nat.div_mul_le_self (n-base k) k
-  unfold levels at *
-  rw [Nat.mul_comm ((n-base k)/k) k] at h
-  have hh := Nat.lt_mul_div_succ (n-base k) hk
-  omega
-
-theorem positive_run {n k : ℕ} (hk : 0<k) (hr : tri k≤n) : levels n (k+1)<levels n k := by
-  have hb : base k≤n := by rw [←base_next,base_succ] at hr; omega
-  have a := (levels_bounds hk hb).2
-  have b := (levels_bounds (Nat.zero_lt_succ k) (base_next k ▸ hr)).1
-  by_contra! h
-  have e := Nat.mul_le_mul_left k h
-  change (k+1)*levels n (k+1)+base (k+1)≤n at b
-  rw [base_succ,Nat.add_mul,Nat.one_mul] at b
-  rw [Nat.mul_add,Nat.mul_one] at a
-  omega
-
-end Conjectures.DivisorStaircase
-
-/-! # The rightmost inversion in the consecutive-partition staircase
-
-Index a row of length r backwards from r+1. At reverse offset q,
-the triangular number T(q) determines which side of the next change
-contains a given row. The first change gives the last inversion.
--/
-
-namespace Conjectures.DivisorStaircase
-
-theorem rank_sqrt (n : ℕ) : rank n=((8*n+1).sqrt-1)/2 := by
-  have a := rank_le n
-  have b := rank_lt n
-  have c := twice_tri (rank n)
-  have d := twice_tri (rank n+1)
-  have l := Nat.sqrt_le (8*n+1)
-  have u := Nat.lt_succ_sqrt (8*n+1)
-  have h₁ : 2*rank n+1≤(8*n+1).sqrt := by
-    by_contra! h
-    have hh := Nat.mul_self_le_mul_self (show (8*n+1).sqrt+1≤2*rank n+1 by omega)
-    nlinarith
-  have h₂ : (8*n+1).sqrt<2*rank n+3 := by
-    by_contra! h
-    have hh := Nat.mul_self_le_mul_self h
-    nlinarith
-  omega
-
-end Conjectures.DivisorStaircase
-
-/-! # Shoelace area of the actual staircase polygon
-
-Starting on the horizontal axis, follow the given lengths, alternately
-up and left. The final vertex lies on the diagonal. The edges to the
-origin at the beginning and end contribute zero to the shoelace sum.
--/
-
-namespace Conjectures.DivisorStaircase
-open Finset
-
-def entries (n k : ℕ) : ℕ → List ℕ
-  | 0 => []
-  | m+1 => run n k :: entries n (k+1) m
-
-theorem level_zero {n k : ℕ} (hk : 0<k) (h : n<tri k) : levels n k=0 := by
+lemma level_zero {n k : ℕ} (hk : 0<k) (h : n<tri k) : levels n k=0 := by
   have a := level_ge (n:=n) (a:=1) hk (by decide)
   rw [Nat.mul_one] at a
   rw [←base_next,base_succ] at h
   omega
 
-theorem level_down (n k : ℕ) (hk : 0<k) : levels n (k+1)≤levels n k := by
-  by_cases h : tri k≤n
-  · exact (positive_run hk h).le
-  · rw [level_zero (Nat.zero_lt_succ k) (by have := tri_mono (Nat.le_succ k); omega)]
-    exact Nat.zero_le _
+lemma level_down (n k : ℕ) (hk : 0<k) : levels n (k+1)≤levels n k := by
+  rcases Nat.eq_zero_or_pos (levels n (k+1)) with h|h
+  · omega
+  apply (level_ge hk h).mpr
+  have t := (level_ge (n:=n) (k:=k+1) (by omega) h).mp le_rfl
+  rw [base_succ,Nat.add_mul,Nat.one_mul] at t
+  omega
 
-theorem entry_sum {n k m : ℕ} (hk : 0<k) :
-    (entries n k m).sum+levels n (k+m)=levels n k := by
+lemma entry_sum {n k m : ℕ} (hk : 0<k) :
+    (lengths n k m).sum+levels n (k+m)=levels n k := by
   induction m generalizing k with
-  | zero => simp [entries]
+  | zero => simp [lengths]
   | succ m ih =>
-    have t := ih (Nat.zero_lt_succ k)
+    have t := ih (k:=k+1) (by omega)
     have h := level_down n k hk
-    simp only [entries,List.sum_cons,run]
-    rw [show k+(m+1)=k+1+m by omega]
-    change (levels n k-levels n (k+1))+(entries n (k+1) m).sum+levels n (k+1+m)=_
-    change (entries n (k+1) m).sum+levels n (k+1+m)=levels n (k+1) at t
+    rw [lengths,List.sum_cons,f,card_parts _ _ hk,card_parts _ _ (by omega),
+      show k+(m+1)=k+1+m by omega]
     omega
 
-abbrev Point := ℤ×ℤ
-def moved (p : Point) (v : Bool) (d : ℕ) : Point :=
-  if v then (p.1,p.2+d) else (p.1-d,p.2)
-def vertices (p : Point) (v : Bool) : List ℕ → List Point
-  | [] => []
-  | d::ds => moved p v d :: vertices (moved p v d) (!v) ds
 def det (p q : Point) := p.1*q.2-p.2*q.1
-def edgeSum (p : Point) : List Point → ℤ
+def alt (F : ℕ → ℤ) : List ℕ → ℤ
   | [] => 0
-  | q::qs => det p q+edgeSum q qs
-def squareAlt : List ℕ → ℤ
-  | [] => 0
-  | d::ds => ((d+ds.sum:ℕ):ℤ)^2-squareAlt ds
+  | d::ds => F (d+ds.sum)-alt F ds
 
-theorem shoelace_walk (ds : List ℕ) (v : Bool) (y : ℤ) :
+abbrev squareAlt := alt (fun a => (a:ℤ)^2)
+
+lemma shoelace_walk (ds : List ℕ) (v : Bool) (y : ℤ) :
     let c : ℤ := ds.sum
     let p : Point := (y+c,y)
-    edgeSum p (vertices p v ds)=y*c+(if v then squareAlt ds else c^2-squareAlt ds) := by
+    crossSum p (walk p v ds)=y*c+(if v then squareAlt ds else c^2-squareAlt ds) := by
   induction ds generalizing v y with
-  | nil => cases v <;> simp [vertices,edgeSum,squareAlt]
+  | nil => cases v <;> simp [walk,crossSum,squareAlt,alt]
   | cons d ds ih =>
     cases v
     · have h := ih true y
-      simp only [vertices,edgeSum,moved,Bool.false_eq_true,if_false,Bool.not_false,
-        List.sum_cons,Nat.cast_add,Bool.true_eq_false,if_true,squareAlt,det] at h ⊢
+      simp only [walk,crossSum,step,Bool.false_eq_true,if_false,Bool.not_false,
+        List.sum_cons,Nat.cast_add,if_true,squareAlt,alt] at h ⊢
       rw [show y+(d+ds.sum)-d=y+ds.sum by ring,h]
       ring
     · have h := ih false (y+d)
-      simp only [vertices,edgeSum,moved,if_true,Bool.not_true,List.sum_cons,Nat.cast_add,
-        Bool.false_eq_true,if_false,squareAlt,det] at h ⊢
+      simp only [walk,crossSum,step,if_true,Bool.not_true,List.sum_cons,Nat.cast_add,
+        Bool.false_eq_true,if_false,squareAlt,alt] at h ⊢
       rw [show y+(d+ds.sum)=y+d+ds.sum by ring,h]
       ring
 
 def turnSign (k : ℕ) : ℤ := -(-1:ℤ)^k
-theorem turn_next (k : ℕ) : turnSign (k+1)= -turnSign k := by simp [turnSign,pow_succ]
-theorem signed_squares {n k m : ℕ} (hk : 0<k) (he : levels n (k+m)=0) :
-    turnSign k*squareAlt (entries n k m)=
-      ∑ j∈range m, turnSign (k+j)*(levels n (k+j):ℤ)^2 := by
+lemma turn_next (k : ℕ) : turnSign (k+1)= -turnSign k := by simp [turnSign,pow_succ]
+lemma signed (F : ℕ → ℤ) {n k m : ℕ} (hk : 0<k) (he : levels n (k+m)=0) :
+    turnSign k*alt F (lengths n k m)=
+      ∑ j∈range m, turnSign (k+j)*F (levels n (k+j)) := by
   induction m generalizing k with
-  | zero => simp [entries,squareAlt]
+  | zero => simp [lengths,alt]
   | succ m ih =>
-    have u : k+(m+1)=k+1+m := by omega
-    have e := ih (k:=k+1) (by omega) (u ▸ he)
+    have e := ih (k:=k+1) (by omega) ((show k+(m+1)=k+1+m by omega) ▸ he)
     have sum := entry_sum (n:=n) (k:=k) (m:=m+1) hk
     rw [he,Nat.add_zero] at sum
-    change run n k+(entries n (k+1) m).sum=levels n k at sum
+    change f n k+(lengths n (k+1) m).sum=levels n k at sum
     rw [sum_range_succ']
-    simp only [entries,squareAlt,sum,Nat.add_zero]
-    rw [show (∑ j∈range m, turnSign (k+(j+1))*(levels n (k+(j+1)):ℤ)^2)=
-      ∑ j∈range m, turnSign (k+1+j)*(levels n (k+1+j):ℤ)^2 by
-        apply sum_congr rfl; intro j _; rw [show k+(j+1)=k+1+j by omega],←e,turn_next]
+    simp only [lengths,alt,sum,Nat.add_zero]
+    have a : (∑ j∈range m,turnSign (k+(j+1))*F (levels n (k+(j+1)))) =
+        turnSign (k+1)*alt F (lengths n (k+1) m) := by
+      rw [e]
+      exact sum_congr rfl fun j _ => by rw [show k+(j+1)=k+1+j by omega]
+    rw [a,turn_next]
     ring
 
-@[simp] theorem edge_close (p : Point) (qs : List Point) :
-    edgeSum p (qs++[(0,0)])=edgeSum p qs := by
+@[simp] lemma edge_close (p : Point) (qs : List Point) :
+    crossSum p (qs++[(0,0)])=crossSum p qs := by
   induction qs generalizing p with
-  | nil => simp [edgeSum,det]
-  | cons q qs ih => simp [edgeSum,ih]
+  | nil => simp [crossSum,det]
+  | cons q qs ih => simp [crossSum,ih]
 
 def polygon (n : ℕ) : List Point :=
-  ((n:ℤ),0)::vertices (n,0) true (entries n 1 (rank n))++[(0,0)]
-theorem polygon_sum (n : ℕ) : edgeSum (0,0) (polygon n)=
-    ∑ j∈range (rank n), turnSign (1+j)*(levels n (1+j):ℤ)^2 := by
-  have terminal : levels n (1+rank n)=0 := level_zero (by omega) (by
+  ((n:ℤ),0)::walk (n,0) true (lengths n 1 (r n))++[(0,0)]
+lemma polygon_sum (n : ℕ) : crossSum (0,0) (polygon n)=
+    ∑ j∈range (r n), turnSign (1+j)*(levels n (1+j):ℤ)^2 := by
+  have terminal : levels n (1+r n)=0 := level_zero (by omega) (by
     rw [Nat.add_comm]; exact rank_lt n)
   have start : levels n 1=n := by simp [levels,base]
-  have sum := entry_sum (n:=n) (k:=1) (m:=rank n) (by decide)
+  have sum := entry_sum (n:=n) (k:=1) (m:=r n) (by decide)
   rw [terminal,start,Nat.add_zero] at sum
-  have h := shoelace_walk (entries n 1 (rank n)) true 0
+  have h := shoelace_walk (lengths n 1 (r n)) true 0
   simp only [sum,zero_add,zero_mul,if_true] at h
-  have h' := signed_squares (k:=1) (by decide) terminal
+  have h' := signed (fun a => (a:ℤ)^2) (k:=1) (by decide) terminal
   rw [show turnSign 1=1 by decide,one_mul] at h'
-  simpa [polygon,edgeSum,det] using h.trans h'
-
-end Conjectures.DivisorStaircase
+  simpa [polygon,crossSum,squareAlt] using h.trans h'
 
 /-! # Consecutive partitions and odd divisors
 
@@ -250,9 +175,6 @@ to k(2a+k−1). Its two factors have opposite parities. The smaller one
 is k, so the odd factor determines both k and a.
 -/
 
-namespace Conjectures.DivisorStaircase
-open Finset
-
 def total (p : ℕ×ℕ) := p.1*p.2+base p.1
 def long (k a : ℕ) := 2*a+k-1
 def encode (p : ℕ×ℕ) : ℕ×ℕ :=
@@ -260,7 +182,7 @@ def encode (p : ℕ×ℕ) : ℕ×ℕ :=
 def decode (q : ℕ×ℕ) : ℕ×ℕ :=
   if q.1<2*q.2 then (q.1,(2*q.2-q.1+1)/2) else (2*q.2,(q.1-2*q.2+1)/2)
 
-theorem factor_sum {k a : ℕ} (hk : 0<k) (ha : 0<a) :
+lemma factor_sum {k a : ℕ} (hk : 0<k) (ha : 0<a) :
     2*total (k,a)=k*long k a := by
   have h := twice_tri k
   rw [←base_next,base_succ] at h
@@ -269,7 +191,7 @@ theorem factor_sum {k a : ℕ} (hk : 0<k) (ha : 0<a) :
   change 2*(k*a+base k)=_
   nlinarith
 
-theorem enc_props {k a : ℕ} (hk : 0<k) (ha : 0<a) :
+lemma enc_props {k a : ℕ} (hk : 0<k) (ha : 0<a) :
     let q := encode (k,a)
     Odd q.1 ∧ 0<q.2 ∧ q.1*q.2=total (k,a) ∧ decode q=(k,a) ∧
       turnSign k*(2*(a:ℤ)-1)=2*(q.2:ℤ)-q.1 := by
@@ -294,7 +216,7 @@ theorem enc_props {k a : ℕ} (hk : 0<k) (ha : 0<a) :
     refine ⟨ho,by omega,by nlinarith,by congr 1 <;> omega,?_⟩
     omega
 
-theorem dec_props {d b : ℕ} (hd : Odd d) (hb : 0<b) :
+lemma dec_props {d b : ℕ} (hd : Odd d) (hb : 0<b) :
     let p := decode (d,b)
     0<p.1 ∧ 0<p.2 ∧ encode p=(d,b) ∧ total p=d*b := by
   have odd := Nat.odd_iff.mp hd
@@ -322,7 +244,7 @@ theorem dec_props {d b : ℕ} (hd : Odd d) (hb : 0<b) :
 def counted (n : ℕ) := ((Icc 1 n) ×ˢ (Icc 1 n)).filter fun p => total p≤n
 def oddFactors (n : ℕ) := ((Icc 1 n) ×ˢ (Icc 1 n)).filter fun p : ℕ×ℕ => Odd p.1 ∧ p.1*p.2≤n
 
-theorem mem_counted {n k a : ℕ} : (k,a)∈counted n ↔ 0<k ∧ 0<a ∧ total (k,a)≤n := by
+lemma mem_counted {n k a : ℕ} : (k,a)∈counted n ↔ 0<k ∧ 0<a ∧ total (k,a)≤n := by
   rw [counted,Finset.mem_filter,Finset.mem_product,Finset.mem_Icc,Finset.mem_Icc]
   change (((1≤k ∧ k≤n) ∧ 1≤a ∧ a≤n) ∧ k*a+base k≤n) ↔ 0<k ∧ 0<a ∧ k*a+base k≤n
   constructor
@@ -332,7 +254,7 @@ theorem mem_counted {n k a : ℕ} : (k,a)∈counted n ↔ 0<k ∧ 0<a ∧ total 
     have := Nat.le_mul_of_pos_right k ha
     exact ⟨⟨⟨hk,by omega⟩,⟨ha,by omega⟩⟩,h⟩
 
-theorem mem_factors {n d b : ℕ} : (d,b)∈oddFactors n ↔ Odd d ∧ 0<b ∧ d*b≤n := by
+lemma mem_factors {n d b : ℕ} : (d,b)∈oddFactors n ↔ Odd d ∧ 0<b ∧ d*b≤n := by
   simp only [oddFactors,mem_filter,mem_product,mem_Icc,Prod.fst,Prod.snd]
   constructor
   · tauto
@@ -342,7 +264,7 @@ theorem mem_factors {n d b : ℕ} : (d,b)∈oddFactors n ↔ Odd d ∧ 0<b ∧ d
     have := Nat.le_mul_of_pos_right d bp
     exact ⟨⟨⟨dp,by omega⟩,⟨bp,by omega⟩⟩,o,h⟩
 
-theorem sum_odd_factors {M : Type*} [AddCommMonoid M] (n : ℕ) (F G : ℕ×ℕ → M)
+lemma sum_odd_factors {M : Type*} [AddCommMonoid M] (n : ℕ) (F G : ℕ×ℕ → M)
     (h : ∀ k a, 0<k → 0<a → F (k,a)=G (encode (k,a))) :
     ∑ p∈counted n, F p=∑ q∈oddFactors n, G q := by
   apply sum_bij' (fun p _ => encode p) (fun q _ => decode q)
@@ -364,8 +286,6 @@ theorem sum_odd_factors {M : Type*} [AddCommMonoid M] (n : ℕ) (F G : ℕ×ℕ 
     obtain ⟨hk,ha,_⟩ := mem_counted.mp m
     exact h k a hk ha
 
-end Conjectures.DivisorStaircase
-
 /-! # Signed odd divisor weights
 
 Divisor complementation permutes all divisors of m. On the even
@@ -373,10 +293,7 @@ divisors, d ↦ 2(m/d) is another involution. Splitting the first sum
 by parity and using the second involution evaluates the signed sum.
 -/
 
-namespace Conjectures.DivisorStaircase
-open Finset
-
-private theorem even_partner {m d : ℕ} (h : d∈m.divisors.filter (fun i => ¬Odd i)) :
+lemma even_partner {m d : ℕ} (h : d∈m.divisors.filter (fun i => ¬Odd i)) :
     2*(m/d)∈m.divisors.filter (fun i => ¬Odd i) ∧ 2*(m/(2*(m/d)))=d := by
   obtain ⟨hm,ho⟩ := mem_filter.mp h
   obtain ⟨dv,nz⟩ := Nat.mem_divisors.mp hm
@@ -396,7 +313,7 @@ private theorem even_partner {m d : ℕ} (h : d∈m.divisors.filter (fun i => ¬
   · rw [Nat.odd_iff]; omega
   · rw [m₁,Nat.mul_div_cancel_left _ (by omega)]; omega
 
-theorem odd_weight (m : ℕ) :
+lemma odd_weight (m : ℕ) :
     (∑ d∈m.divisors.filter Odd, (2*((m/d:ℕ):ℤ)-(d:ℤ)))=∑ d∈m.divisors, (d:ℤ) := by
   let E := m.divisors.filter (fun d => ¬Odd d)
   have ev : (∑ d∈E, 2*((m/d:ℕ):ℤ))=∑ d∈E, (d:ℤ) := by
@@ -415,7 +332,7 @@ theorem odd_weight (m : ℕ) :
   rw [sum_sub_distrib,←mul_sum]
   linarith
 
-theorem factors_by_total (n : ℕ) (F : ℕ×ℕ → ℤ) :
+lemma factors_by_total (n : ℕ) (F : ℕ×ℕ → ℤ) :
     (∑ p∈oddFactors n, F p)=∑ m∈Icc 1 n, ∑ d∈m.divisors.filter Odd, F (d,m/d) := by
   let prod := fun p : ℕ×ℕ => p.1*p.2
   have hm : ∀ p∈oddFactors n, prod p∈Icc 1 n := by
@@ -452,20 +369,15 @@ theorem factors_by_total (n : ℕ) (F : ℕ×ℕ → ℤ) :
     change d*b=m at e
     simp [←e,Nat.mul_div_cancel_left _ hd]
 
-end Conjectures.DivisorStaircase
-
 /-! # Area from cumulative divisor sums -/
 
-namespace Conjectures.DivisorStaircase
-open Finset
-
-theorem shift_sum {M : Type*} [AddCommMonoid M] (r : ℕ) (f : ℕ → M) :
+lemma shift_sum {M : Type*} [AddCommMonoid M] (r : ℕ) (f : ℕ → M) :
     (∑ j∈range r, f (1+j))=∑ k∈Icc 1 r, f k := by
   induction r with
   | zero => simp
   | succ r ih => rw [sum_range_succ,sum_Icc_succ_top (by omega),ih,Nat.add_comm 1 r]
 
-theorem sum_counted {M : Type*} [AddCommMonoid M] (n : ℕ) (F : ℕ×ℕ → M) :
+lemma sum_counted {M : Type*} [AddCommMonoid M] (n : ℕ) (F : ℕ×ℕ → M) :
     (∑ p∈counted n, F p)=∑ k∈Icc 1 n, ∑ a∈Icc 1 (levels n k), F (k,a) := by
   rw [counted,sum_filter,sum_product]
   apply sum_congr rfl
@@ -483,7 +395,7 @@ theorem sum_counted {M : Type*} [AddCommMonoid M] (n : ℕ) (F : ℕ×ℕ → M)
   · specialize hh ha; omega
   · omega
 
-theorem odd_sum_square (c : ℕ) : (∑ a∈Icc 1 c, (2*(a:ℤ)-1))=(c:ℤ)^2 := by
+lemma odd_sum_square (c : ℕ) : (∑ a∈Icc 1 c, (2*(a:ℤ)-1))=(c:ℤ)^2 := by
   induction c with
   | zero => simp
   | succ c ih =>
@@ -491,29 +403,27 @@ theorem odd_sum_square (c : ℕ) : (∑ a∈Icc 1 c, (2*(a:ℤ)-1))=(c:ℤ)^2 :=
     push_cast
     ring
 
-theorem stair_weight (n : ℕ) :
-    edgeSum (0,0) (polygon n) =
+lemma stair_weight (n : ℕ) :
+    crossSum (0,0) (polygon n) =
       ∑ p∈counted n, turnSign p.1*(2*(p.2:ℤ)-1) := by
-  rw [polygon_sum,shift_sum (rank n) (fun k => turnSign k*(levels n k:ℤ)^2),sum_counted]
+  rw [polygon_sum,shift_sum (r n) (fun k => turnSign k*(levels n k:ℤ)^2),sum_counted]
   simp_rw [←mul_sum,odd_sum_square]
   apply sum_subset
   · apply Icc_subset_Icc le_rfl
     exact (le_tri _).trans (rank_le n)
   · intro k hk hn
     have hp := (mem_Icc.mp hk).1
-    have notr : ¬k≤rank n := fun h => hn (mem_Icc.mpr ⟨hp,h⟩)
+    have notr : ¬k≤r n := fun h => hn (mem_Icc.mpr ⟨hp,h⟩)
     have hz := level_zero hp (show n<tri k by have := le_rank (n:=n) (k:=k); omega)
     simp [hz]
 
 def sigmaSum (n : ℕ) : ℤ := ∑ m∈Icc 1 n, ∑ d∈m.divisors, (d:ℤ)
 
-theorem signed_area (n : ℕ) : edgeSum (0,0) (polygon n)=sigmaSum n := by
+lemma signed_area (n : ℕ) : crossSum (0,0) (polygon n)=sigmaSum n := by
   rw [stair_weight,sum_odd_factors n _ (fun p => 2*(p.2:ℤ)-p.1),factors_by_total]
   · exact sum_congr rfl fun m _ => odd_weight m
   · intro k a hk ha
     exact (enc_props hk ha).2.2.2.2
-
-end Conjectures.DivisorStaircase
 
 /-! # Nonnegative changes in clipped staircase widths
 
@@ -523,29 +433,26 @@ partition, its partner marks a shorter odd-length partition with at
 least the same smallest part. Cancellation works at every height t.
 -/
 
-namespace Conjectures.DivisorStaircase
-open Finset
-
 def partWidth (t : ℕ) (p : ℕ×ℕ) : ℤ := if t<p.2 then turnSign p.1 else 0
 def factorWidth (t d b : ℕ) := partWidth t (decode (d,b))
 def width (n t : ℕ) := ∑ p∈counted n, partWidth t p
 def changeWidth (m t : ℕ) := ∑ d∈m.divisors.filter Odd, factorWidth t d (m/d)
 
-theorem width_sum (n t : ℕ) : width n t=∑ m∈Icc 1 n, changeWidth m t := by
+lemma width_sum (n t : ℕ) : width n t=∑ m∈Icc 1 n, changeWidth m t := by
   unfold width changeWidth
   rw [sum_odd_factors n _ (fun q => partWidth t (decode q)),factors_by_total]
   · rfl
   · intro k a hk ha
     rw [(enc_props hk ha).2.2.2.1]
 
-theorem width_term {t d b : ℕ} (o : Odd d) :
+lemma width_term {t d b : ℕ} (o : Odd d) :
     factorWidth t d b =
       if d<2*b then (if t<(2*b-d+1)/2 then 1 else 0)
       else (if t<(d-2*b+1)/2 then -1 else 0) := by
   have he : Even (2*b) := ⟨b,by omega⟩
   by_cases h : d<2*b <;> simp [factorWidth,partWidth,decode,h,turnSign,o.neg_one_pow,he.neg_one_pow]
 
-theorem width_pair {t v d c : ℕ} (hv : 0<v) (hd : Odd d) (hc : Odd c) :
+lemma width_pair {t v d c : ℕ} (hv : 0<v) (hd : Odd d) (hc : Odd c) :
     0≤factorWidth t d (v*c)+factorWidth t c (v*d) := by
   wlog hdc : d≤c generalizing d c
   · rw [add_comm]; exact this hc hd (by omega)
@@ -558,7 +465,7 @@ theorem width_pair {t v d c : ℕ} (hv : 0<v) (hd : Odd d) (hc : Odd c) :
   · rw [if_pos h]; split <;> split <;> omega
   · rw [if_neg h]; split <;> split <;> omega
 
-theorem width_change_nonneg (m t : ℕ) : 0≤changeWidth m t := by
+lemma width_change_nonneg (m t : ℕ) : 0≤changeWidth m t := by
   by_cases hz : m=0
   · simp [changeWidth,hz]
   obtain ⟨s,u,uo,hm⟩ := Nat.exists_eq_two_pow_mul_odd hz
@@ -600,12 +507,10 @@ theorem width_change_nonneg (m t : ℕ) : 0≤changeWidth m t := by
   change 0≤(∑ d∈u.divisors,W d)+(∑ d∈u.divisors,W d) at hsum
   omega
 
-theorem width_mono (n t : ℕ) : width n t≤width (n+1) t := by
+lemma width_mono (n t : ℕ) : width n t≤width (n+1) t := by
   rw [width_sum,width_sum,sum_Icc_succ_top (by omega)]
   have := width_change_nonneg (n+1) t
   omega
-
-end Conjectures.DivisorStaircase
 
 /-! # Diagonal coordinates of the symmetric path
 
@@ -614,46 +519,19 @@ t from the diagonal, the y-coordinate counts the up steps already
 taken. Clipping the cumulative counts at t computes this coordinate.
 -/
 
-namespace Conjectures.DivisorStaircase
-open Finset
+abbrev clipped (t : ℕ) := alt (fun a => ((a-t:ℕ):ℤ))
 
-def climb (v : Bool) : List ℕ → ℕ → ℕ
-  | [],_ => 0
-  | d::ds,s => (if v then min d s else 0)+climb (!v) ds (s-d)
-
-def clipped (t : ℕ) : List ℕ → ℤ
-  | [] => 0
-  | d::ds => ((d+ds.sum-t:ℕ):ℤ)-clipped t ds
-
-theorem climb_clip (ds : List ℕ) (t : ℕ) (v : Bool) :
-    (climb v ds (ds.sum-t):ℤ)=if v then clipped t ds else (ds.sum-t:ℕ)-clipped t ds := by
+lemma climb_clip (ds : List ℕ) (t : ℕ) (v : Bool) :
+    (upSteps v ds (ds.sum-t):ℤ)=if v then clipped t ds else (ds.sum-t:ℕ)-clipped t ds := by
   induction ds generalizing v with
-  | nil => cases v <;> simp [climb,clipped]
+  | nil => cases v <;> simp [upSteps,clipped,alt]
   | cons d ds ih =>
     have e : d+ds.sum-t-d=ds.sum-t := by omega
     have h : min d (d+ds.sum-t)+(ds.sum-t)=d+ds.sum-t := by omega
-    cases v <;> simp only [List.sum_cons,climb,clipped,Bool.false_eq_true,if_false,if_true,
+    cases v <;> simp only [List.sum_cons,upSteps,clipped,alt,Bool.false_eq_true,if_false,if_true,
       Bool.not_true,Bool.not_false,e,Nat.cast_add,ih] <;> omega
 
-theorem signed_clip {n k m : ℕ} (hk : 0<k) (he : levels n (k+m)=0) (t : ℕ) :
-    turnSign k*clipped t (entries n k m)=
-      ∑ j∈range m, turnSign (k+j)*((levels n (k+j)-t:ℕ):ℤ) := by
-  induction m generalizing k with
-  | zero => simp [entries,clipped]
-  | succ m ih =>
-    have u : k+(m+1)=k+1+m := by omega
-    have e := ih (k:=k+1) (by omega) (u ▸ he)
-    have sum := entry_sum (n:=n) (k:=k) (m:=m+1) hk
-    rw [he,Nat.add_zero] at sum
-    change run n k+(entries n (k+1) m).sum=levels n k at sum
-    rw [sum_range_succ']
-    simp only [entries,clipped,sum,Nat.add_zero]
-    rw [show (∑ j∈range m, turnSign (k+(j+1))*((levels n (k+(j+1))-t:ℕ):ℤ))=
-      ∑ j∈range m, turnSign (k+1+j)*((levels n (k+1+j)-t:ℕ):ℤ) by
-        apply sum_congr rfl; intro j _; rw [show k+(j+1)=k+1+j by omega],←e,turn_next]
-    ring
-
-theorem width_columns (n t : ℕ) :
+lemma width_columns (n t : ℕ) :
     width n t=∑ k∈Icc 1 n,turnSign k*((levels n k-t:ℕ):ℤ) := by
   rw [width,sum_counted]
   apply sum_congr rfl
@@ -666,89 +544,84 @@ theorem width_columns (n t : ℕ) :
   rw [show levels n k+1-(t+1)=levels n k-t by omega]
   simp [nsmul_eq_mul,mul_comm]
 
-def halfRuns (n : ℕ) := entries n 1 (rank n)
-def yVertex (n t : ℕ) := climb true (halfRuns n) (n-t)
+def halfRuns (n : ℕ) := lengths n 1 (r n)
+def yVertex (n t : ℕ) := upSteps true (halfRuns n) (n-t)
 
-theorem half_sum (n : ℕ) : (halfRuns n).sum=n := by
-  have he : levels n (1+rank n)=0 := level_zero (by omega) (by rw [Nat.add_comm]; exact rank_lt n)
-  have s := entry_sum (n:=n) (k:=1) (m:=rank n) (by decide)
+lemma half_sum (n : ℕ) : (halfRuns n).sum=n := by
+  have he : levels n (1+r n)=0 := level_zero (by omega) (by rw [Nat.add_comm]; exact rank_lt n)
+  have s := entry_sum (n:=n) (k:=1) (m:=r n) (by decide)
   rw [he,Nat.add_zero] at s
   simpa [levels,base,halfRuns] using s
 
-theorem ordinate (n t : ℕ) : (yVertex n t:ℤ)=width n t := by
-  have he : levels n (1+rank n)=0 := level_zero (by omega) (by rw [Nat.add_comm]; exact rank_lt n)
-  have h := signed_clip (k:=1) (by decide) he t
-  rw [show turnSign 1=1 by decide,one_mul,shift_sum (rank n)
+lemma height_eq (n t : ℕ) : (yVertex n t:ℤ)=width n t := by
+  have he : levels n (1+r n)=0 := level_zero (by omega) (by rw [Nat.add_comm]; exact rank_lt n)
+  have h := signed (fun a => ((a-t:ℕ):ℤ)) (k:=1) (by decide) he
+  rw [show turnSign 1=1 by decide,one_mul,shift_sum (r n)
     (fun k => turnSign k*((levels n k-t:ℕ):ℤ))] at h
   have a := climb_clip (halfRuns n) t true
   rw [half_sum n,if_pos rfl] at a
   rw [yVertex,a,width_columns]
-  change clipped t (entries n 1 (rank n))=_
+  change alt (fun a => ((a-t:ℕ):ℤ)) (lengths n 1 (r n))=_
   rw [h]
   apply sum_subset
   · exact Icc_subset_Icc le_rfl ((le_tri _).trans (rank_le n))
   · intro k hk hn
     have hp := (mem_Icc.mp hk).1
-    have notr : ¬k≤rank n := fun h => hn (mem_Icc.mpr ⟨hp,h⟩)
+    have notr : ¬k≤r n := fun h => hn (mem_Icc.mpr ⟨hp,h⟩)
     have hz := level_zero hp (show n<tri k by have := le_rank (n:=n) (k:=k); omega)
     simp [hz]
 
-theorem vertex_nesting (n t : ℕ) : yVertex n t≤yVertex (n+1) t := by
+lemma vertex_nesting (n t : ℕ) : yVertex n t≤yVertex (n+1) t := by
   exact_mod_cast (show (yVertex n t:ℤ)≤(yVertex (n+1) t:ℤ) by
-    rw [ordinate,ordinate]; exact width_mono n t)
-
-end Conjectures.DivisorStaircase
+    rw [height_eq,height_eq]; exact width_mono n t)
 
 /-! # Reflection, area, and nesting of the complete Dyck path -/
 
-namespace Conjectures.DivisorStaircase
-open Finset
-
 def endpoint (p : Point) (v : Bool) : List ℕ → Point
   | [] => p
-  | d::ds => endpoint (moved p v d) (!v) ds
+  | d::ds => endpoint (step p v d) (!v) ds
 
-theorem end_gap (p : Point) (v : Bool) (ds : List ℕ) :
+lemma end_gap (p : Point) (v : Bool) (ds : List ℕ) :
     (endpoint p v ds).1-(endpoint p v ds).2=p.1-p.2-ds.sum := by
   induction ds generalizing p v with
   | nil => simp [endpoint]
-  | cons d ds ih => cases v <;> simp [endpoint,ih,moved] <;> ring
+  | cons d ds ih => cases v <;> simp [endpoint,ih,step] <;> ring
 
-private theorem two_last (p : Point) (qs : List Point) (q r : Point) :
-    edgeSum p (qs++[q,r])=edgeSum p (qs++[q])+det q r := by
+lemma two_last (p : Point) (qs : List Point) (q r : Point) :
+    crossSum p (qs++[q,r])=crossSum p (qs++[q])+det q r := by
   induction qs generalizing p with
-  | nil => simp [edgeSum]
-  | cons v vs ih => simp [edgeSum,ih,add_assoc]
+  | nil => simp [crossSum,det]
+  | cons v vs ih => simp [crossSum,ih,add_assoc]
 
-def halfPath (n : ℕ) : List Point := ((n:ℤ),0)::vertices (n,0) true (halfRuns n)
+def halfPath (n : ℕ) : List Point := ((n:ℤ),0)::walk (n,0) true (halfRuns n)
 def fullPath (n : ℕ) : List Point := halfPath n++(halfPath n).reverse.map Prod.swap++[(0,0)]
 
-theorem paired_walk (p : Point) (v : Bool) (ds : List ℕ) :
-    let vs := vertices p v ds
-    edgeSum p (vs++vs.reverse.map Prod.swap++[p.swap])=
-      2*edgeSum p vs+det (endpoint p v ds) (endpoint p v ds).swap := by
+lemma paired_walk (p : Point) (v : Bool) (ds : List ℕ) :
+    let vs := walk p v ds
+    crossSum p (vs++vs.reverse.map Prod.swap++[p.swap])=
+      2*crossSum p vs+det (endpoint p v ds) (endpoint p v ds).swap := by
   induction ds generalizing p v with
-  | nil => simp [vertices,endpoint,edgeSum]
+  | nil => simp [walk,endpoint,crossSum,det]
   | cons d ds ih =>
-    let q := moved p v d
-    let us := vertices q (!v) ds
+    let q := step p v d
+    let us := walk q (!v) ds
     dsimp only
-    simp only [vertices,List.reverse_cons,List.map_append,List.map_cons,List.map_nil,
-      List.cons_append,List.append_assoc,edgeSum,endpoint]
-    change det p q+edgeSum q (us++(us.reverse.map Prod.swap++[q.swap,p.swap]))=_
+    simp only [walk,List.reverse_cons,List.map_append,List.map_cons,List.map_nil,
+      List.cons_append,List.append_assoc,crossSum,endpoint]
+    change det p q+crossSum q (us++(us.reverse.map Prod.swap++[q.swap,p.swap]))=_
     have e := two_last q (us++us.reverse.map Prod.swap) q.swap p.swap
     have h := ih q (!v)
-    change edgeSum q (us++us.reverse.map Prod.swap++[q.swap])=_ at h
+    change crossSum q (us++us.reverse.map Prod.swap++[q.swap])=_ at h
     simp only [List.append_assoc,List.cons_append,List.nil_append] at e h ⊢
     rw [e,h]
-    change det p q+(2*edgeSum q us+det (endpoint q (!v) ds) (endpoint q (!v) ds).swap+det q.swap p.swap)=
-      2*(det p q+edgeSum q us)+det (endpoint q (!v) ds) (endpoint q (!v) ds).swap
+    change det p q+(2*crossSum q us+det (endpoint q (!v) ds) (endpoint q (!v) ds).swap+det q.swap p.swap)=
+      2*(det p q+crossSum q us)+det (endpoint q (!v) ds) (endpoint q (!v) ds).swap
     simp [det]; ring
 
-theorem complete_area (n : ℕ) : edgeSum (0,0) (fullPath n)=2*sigmaSum n := by
+lemma complete_area (n : ℕ) : crossSum (0,0) (fullPath n)=2*sigmaSum n := by
   let p : Point := (n,0)
   let ds := halfRuns n
-  let vs := vertices p true ds
+  let vs := walk p true ds
   have h := paired_walk p true ds
   have e := end_gap p true ds
   have s : ds.sum=n := half_sum n
@@ -756,17 +629,17 @@ theorem complete_area (n : ℕ) : edgeSum (0,0) (fullPath n)=2*sigmaSum n := by
   have diag : (endpoint p true ds).1=(endpoint p true ds).2 := by
     change _-_=(n:ℤ)-0-n at e; omega
   have zero : det (endpoint p true ds) (endpoint p true ds).swap=0 := by simp [det,diag]
-  change edgeSum p (vs++vs.reverse.map Prod.swap++[p.swap])=
-    2*edgeSum p vs+det (endpoint p true ds) (endpoint p true ds).swap at h
+  change crossSum p (vs++vs.reverse.map Prod.swap++[p.swap])=
+    2*crossSum p vs+det (endpoint p true ds) (endpoint p true ds).swap at h
   rw [zero,add_zero] at h
   have old := signed_area n
-  change edgeSum (0,0) (p::vs++[(0,0)])=sigmaSum n at old
-  simp only [List.cons_append,edgeSum,edge_close,det,zero_mul,sub_self,zero_add] at old
-  change edgeSum (0,0) ((p::vs)++(p::vs).reverse.map Prod.swap++[(0,0)])=_
+  change crossSum (0,0) (p::vs++[(0,0)])=sigmaSum n at old
+  simp only [List.cons_append,crossSum,edge_close,det,zero_mul,sub_self,zero_add] at old
+  change crossSum (0,0) ((p::vs)++(p::vs).reverse.map Prod.swap++[(0,0)])=_
   rw [edge_close]
-  simp only [List.cons_append,List.reverse_cons,List.map_append,List.map_cons,List.map_nil,edgeSum,
+  simp only [List.cons_append,List.reverse_cons,List.map_append,List.map_cons,List.map_nil,crossSum,
     det,zero_mul,sub_self,zero_add]
-  change edgeSum p (vs++(vs.reverse.map Prod.swap++[p.swap]))=_
+  change crossSum p (vs++(vs.reverse.map Prod.swap++[p.swap]))=_
   rw [←List.append_assoc,h,old]
 
 noncomputable def pathOrdinate (n : ℕ) (s : ℝ) : ℝ :=
@@ -774,7 +647,7 @@ noncomputable def pathOrdinate (n : ℕ) (s : ℝ) : ℝ :=
   let z := |s|-(t:ℝ)
   (1-z)*yVertex n t+z*yVertex n (t+1)
 
-theorem path_nesting (n : ℕ) (s : ℝ) : pathOrdinate n s≤pathOrdinate (n+1) s := by
+lemma path_nesting (n : ℕ) (s : ℝ) : pathOrdinate n s≤pathOrdinate (n+1) s := by
   let t := ⌊|s|⌋₊
   have h₁ := Nat.floor_le (abs_nonneg s)
   have h₂ := Nat.lt_floor_add_one |s|
@@ -783,48 +656,17 @@ theorem path_nesting (n : ℕ) (s : ℝ) : pathOrdinate n s≤pathOrdinate (n+1)
   exact add_le_add (mul_le_mul_of_nonneg_left (by exact_mod_cast vertex_nesting n t) b)
     (mul_le_mul_of_nonneg_left (by exact_mod_cast vertex_nesting n (t+1)) a)
 
-end Conjectures.DivisorStaircase
-
-open Conjectures.DivisorStaircase
-private theorem same_run {n k : ℕ} (hk : 0<k) : OMA.S_oeis_a237593.f n k=run n k := by
-  change (consecutivePartitions n k).card-(consecutivePartitions n (k+1)).card=_
-  rw [count_partitions n k hk,count_partitions n (k+1) (by omega)]
-  rfl
-private theorem same_lengths (n k m : ℕ) (hk : 0<k) : OMA.S_oeis_a237593.lengths n k m=entries n k m := by
-  induction m generalizing k with
-  | zero => rfl
-  | succ m ih => simp only [OMA.S_oeis_a237593.lengths,entries,same_run hk,ih (k+1) (by omega)]
-private theorem same_walk (p : Point) (v : Bool) (ds : List ℕ) : OMA.S_oeis_a237593.walk p v ds=vertices p v ds := by
-  induction ds generalizing p v with
-  | nil => rfl
-  | cons d ds ih => simp only [OMA.S_oeis_a237593.walk,vertices,ih]; rfl
-private theorem same_cross (p : Point) (qs : List Point) : OMA.S_oeis_a237593.crossSum p qs=edgeSum p qs := by
-  induction qs generalizing p with
-  | nil => rfl
-  | cons q qs ih => simp only [OMA.S_oeis_a237593.crossSum,edgeSum,ih,det]
-private theorem same_up (v : Bool) (ds : List ℕ) (j : ℕ) : OMA.S_oeis_a237593.upSteps v ds j=climb v ds j := by
-  induction ds generalizing v j with
-  | nil => rfl
-  | cons d ds ih => simp only [OMA.S_oeis_a237593.upSteps,climb,ih]
-private theorem same_y (n t : ℕ) : OMA.S_oeis_a237593.y n t=yVertex n t := by
-  rw [OMA.S_oeis_a237593.y,same_up,same_lengths n 1 _ (by decide),show OMA.S_oeis_a237593.r n=rank n from (rank_sqrt n).symm]
-  rfl
-private theorem same_full (n : ℕ) : OMA.S_oeis_a237593.full n=fullPath n := by
-  unfold OMA.S_oeis_a237593.full OMA.S_oeis_a237593.half fullPath halfPath
-  rw [same_walk,same_lengths n 1 _ (by decide),show OMA.S_oeis_a237593.r n=rank n from (rank_sqrt n).symm]
-  rfl
-private theorem same_area (n : ℕ) : OMA.S_oeis_a237593.area2 n=2*sigmaSum n := by
-  rw [OMA.S_oeis_a237593.area2,same_cross,same_full,complete_area,abs_of_nonneg]
+lemma area (n : ℕ) : area2 n = 2*sigmaSum n := by
+  change |crossSum (0,0) (fullPath n)|=_
+  rw [complete_area,abs_of_nonneg]
   unfold sigmaSum
   positivity
+end Staircase
 
+open Staircase in
 theorem OMA.solution : type_of% @OMA.S_oeis_a237593.main := by
-  refine ⟨fun n => same_area n,?_,?_⟩
-  · intro n s _
-    simp only [OMA.S_oeis_a237593.ordinate,same_y]
-    exact path_nesting n s
-  · intro n
-    rw [same_area,same_area]
-    unfold sigmaSum
-    rw [Finset.sum_Icc_succ_top (by omega)]
-    ring
+  refine ⟨area,fun n s _ => path_nesting n s,fun n => ?_⟩
+  rw [area,area]
+  unfold sigmaSum
+  rw [Finset.sum_Icc_succ_top (by omega)]
+  ring

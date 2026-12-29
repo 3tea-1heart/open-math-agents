@@ -1,41 +1,42 @@
 import FormalConjectures.ErdosProblems.«902»
 
--- Problem: Erdős Problem 902 — f two
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/902.lean:130 (declaration Erdos902.erdos_902.variants.f_two)
-/-! Tournament counting: shortened adaptation of @luciusacarr’s merged proof, using the double-counting method in Wilder’s Erdos902Counting.lean. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/75bd84314b597e6617a438cfe53f1d9016529a01/proofs/Erdos902.erdos_902.variants.f_two.lean
 -- Credit: @jaredwilder; original merged proof @luciusacarr
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/a241ebef2205374e1c70fe3f4da5e0043b174fdd/proofs/Erdos902.erdos_902.variants.f_two.lean
+
+/-!
+# The smallest tournament with Schütte's property S₂
+
+P. Erdős, *On a problem in graph theory* (1963), pp. 220–222, §§1–2.
+
+The cyclic tournament on seven vertices gives the upper bound. For the lower
+bound, count each edge once at its head and once at its tail. Some vertex has
+outdegree at least its indegree. Pair domination forces at least three distinct
+predecessors at this vertex, so there are at least seven vertices in all.
+-/
 
 open Finset
 
 theorem OMA.solution : type_of% @Erdos902.erdos_902.variants.f_two := by
-  refine le_antisymm Erdos902.f_two_le (le_csInf ⟨7, ?_⟩ ?_)
-  · exact ⟨by norm_num, ⟨fun a b => b - a ∈ ({1, 2, 4} : Finset (Fin 7))⟩,
+  refine IsLeast.csInf_eq ⟨?_, ?_⟩
+  · exact ⟨by decide, ⟨fun a b => b - a ∈ ({1, 2, 4} : Finset (Fin 7))⟩,
       ⟨by decide, by decide⟩, by unfold Erdos902.HasPropertyS; decide +kernel⟩
-  · rintro m ⟨hm, G, hG, hS⟩
-    classical
-    have : Nontrivial (Fin m) := Fin.nontrivial_iff_two_le.2 hm
-    have noLoop {a b} (h : G.Adj a b) : a ≠ b := fun e => hG.1 a (e ▸ h)
-    let edge (x y : Fin m) : ℕ := if G.Adj x y then 1 else 0
-    have indeg (v) : 3 ≤ ∑ x, edge x v := by
-      simp only [edge, ← card_filter]
-      have common (u) (hu : u ≠ v) : ∃ a, G.Adj a v ∧ G.Adj a u := by
-        obtain ⟨a, -, ha⟩ := hS {v, u} (card_pair hu.symm)
-        exact ⟨a, ha v (by simp), ha u (by simp)⟩
-      obtain ⟨u, hu⟩ := exists_ne v
-      obtain ⟨a, ha, _⟩ := common u hu
-      obtain ⟨b, hb, hba⟩ := common a (noLoop ha)
-      obtain ⟨c, hc, hcb⟩ := common b (noLoop hb)
-      have hac : a ≠ c := fun e => (hG.2 a b (noLoop hba).symm).1 (e ▸ hcb) hba
-      exact (card_eq_three.2 ⟨a, b, c, (noLoop hba).symm, hac, (noLoop hcb).symm, rfl⟩).symm.le.trans
-        (card_le_card (by simp [insert_subset_iff, ha, hb, hc]))
-    have oneEdge (x y : Fin m) : edge x y + edge y x + (if x = y then 1 else 0) = 1 := by
-      by_cases h : x = y
-      · subst y; simp [edge, hG.1]
-      · by_cases e : G.Adj y x <;> simp [edge, h, e, hG.2 x y h]
-    have total : ∑ y, ∑ x, (edge x y + edge y x + (if x = y then 1 else 0)) = m * m := by
-      simp [oneEdge]
-    simp [sum_add_distrib, sum_comm (f := fun y x => edge y x)] at total
-    have lower : m * 3 ≤ ∑ v, ∑ x, edge x v := by
-      simpa using sum_le_sum fun v (_ : v ∈ univ) => indeg v
-    exact Nat.le_of_mul_le_mul_left (by nlinarith : m * 7 ≤ m * m) (by omega)
+  rintro m ⟨hm, G, h, s⟩
+  classical
+  have : Nontrivial (Fin m) := Fin.nontrivial_iff_two_le.2 hm
+  -- Choose a vertex with at least as many successors as predecessors.
+  obtain ⟨v, -, hv⟩ := exists_le_of_sum_le univ_nonempty
+    (sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := univ) (t := univ) G.Adj).ge
+  -- Each predecessor has a predecessor in the same set. Two cannot form a cycle.
+  have hi : 2 < #(univ.bipartiteBelow G.Adj v) := by
+    have p (u) (hu : u ≠ v) := s {u, v} (card_pair hu)
+    simp at p
+    obtain ⟨a, ⟨_, ha⟩, _, ea⟩ := p _ (exists_ne v).choose_spec
+    obtain ⟨b, ⟨ba, hb⟩, eba, eb⟩ := p a ha
+    obtain ⟨c, ⟨cb, _⟩, ecb, ec⟩ := p b hb
+    have := h.2 b a ba
+    exact two_lt_card_iff.2 ⟨a, b, c, by simp; grind⟩
+  have size := card_le_univ (insert v (univ.bipartiteBelow G.Adj v ∪ univ.bipartiteAbove G.Adj v))
+  rw [card_insert_of_notMem (by simp [h.1]), card_union_of_disjoint
+    (by simp [disjoint_left]; grind [Digraph.IsTournament]), Fintype.card_fin] at size
+  omega

@@ -1,25 +1,22 @@
 import OMAReductions.R_opg_domination_in_cubic_graphs_R2
 
 -- Credit: @dogaozden
+-- Shorter proof: @minimumnz
+open Finset OMA.S_opg_domination_in_cubic_graphs
+
+/-- A vertex of full degree is a one-element dominating set. -/
+lemma OMA.fullDegreeDominates {V : Type*} [Fintype V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (v : V) (h : G.degree v + 1 = Fintype.card V) :
+    IsDominating G {v} := by
+  intro w
+  by_cases e : v = w
+  · simp [e]
+  · exact Or.inr ⟨v, mem_singleton_self v,
+      ((G.degree_eq_card_sub_one v).mp (by omega) e).symm⟩
 
 theorem OMA.solution : OMA.R_opg_domination_in_cubic_graphs_R2.H1 := by
-  intro V _ _ G _ hreg hk hn
-  have h3 := hk.1
-  have h4 : Fintype.card V = 4 := by omega
-  obtain ⟨v⟩ : Nonempty V := Fintype.card_pos_iff.mp (by omega)
-  refine ⟨{v}, fun w => ?_, by rw [Finset.card_singleton, h4]; norm_num⟩
-  by_cases hw : w = v
-  · left; simp [hw]
-  · right
-    refine ⟨v, Finset.mem_singleton_self v, ?_⟩
-    have hsub : G.neighborFinset w ⊆ Finset.univ.erase w := by
-      intro u hu
-      rw [SimpleGraph.mem_neighborFinset] at hu
-      exact Finset.mem_erase.mpr ⟨fun h => by subst h; exact G.irrefl hu, Finset.mem_univ u⟩
-    have hcard : (Finset.univ.erase w).card ≤ (G.neighborFinset w).card := by
-      rw [Finset.card_erase_of_mem (Finset.mem_univ w), Finset.card_univ, h4,
-        SimpleGraph.card_neighborFinset_eq_degree, hreg w]
-    have heq := Finset.eq_of_subset_of_card_le hsub hcard
-    have hv : v ∈ G.neighborFinset w := by
-      rw [heq]; exact Finset.mem_erase.mpr ⟨fun h => hw h.symm, Finset.mem_univ v⟩
-    exact (SimpleGraph.mem_neighborFinset G w v).mp hv
+  intro V _ _ G _ hr hk hn
+  have := hk.1
+  obtain ⟨v⟩ := Fintype.card_pos_iff.mp (show 0 < Fintype.card V by omega)
+  exact ⟨{v}, OMA.fullDegreeDominates G v (by rw [hr v]; omega),
+    by rw [card_singleton]; omega⟩

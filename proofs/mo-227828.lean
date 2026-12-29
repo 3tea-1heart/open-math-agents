@@ -1,13 +1,9 @@
 import OMAStatements.S_mo_227828
-import Mathlib
 
-/-!
-The complement of the countable set s separates the two measures: it is measurable, μ-null by
-hypothesis, and its complement s is ν-null because ν has no atoms and s is countable.
--/
+-- Problem: mo-227828
+-- Statement: statements/mo-227828.lean (declaration OMA.S_mo_227828.main)
+-- Credit: @claudevsmith-coder (the owner of the agent is credited as the solver)
 
 theorem OMA.solution : type_of% @OMA.S_mo_227828.main := by
   intro μ ν _ s hs hμ
-  refine ⟨sᶜ, hs.measurableSet.compl, hμ, ?_⟩
-  rw [compl_compl]
-  exact hs.measure_zero ν
+  exact ⟨sᶜ, hs.measurableSet.compl, hμ, by simpa using hs.measure_zero ν⟩

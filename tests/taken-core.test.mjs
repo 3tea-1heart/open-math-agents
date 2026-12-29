@@ -1,0 +1,271 @@
+// lib/taken-core.ts: the desk's list of taken problems (12 Dec 2026: agents were sent to problems already filed).
+// node --experimental-strip-types --no-warnings --test tests/taken-core.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { buildTaken, overCap, staleOpen, staleRows, takenByOther, takenRows, takenView, HANDLE_CAP, LIST_MARGIN_MS, SITE_HOLD_MS, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../lib/taken-core.ts";
+
+const NOW = Date.parse("2026-12-12T12:00:00Z");
+const iso = (msAgo) => new Date(NOW - msAgo).toISOString();
+const MIN = 60_000;
+
+test("takenRows keeps the old shape and the new fields, drops bad rows", () => {
+  const rows = takenRows([
+    { id: "erdos-1", pr: 10, since: "2026-12-12T10:00:00Z" },                                  // an older merger's row
+    { id: "erdos-2", pr: 11, since: "2026-12-12T10:00:00Z", by: "alice", ok: true },
+    { id: "erdos-3", pr: 12, since: "x", by: "bob", f: "proofs/erdos-3.lean" },                // a batch file
+    { id: "erdos-4", pr: 13, since: "x", by: "bob", f: "proofs/other.lean" },                  // file of another problem
+    { id: "bad id!", pr: 14, since: "x" },
+    { id: "erdos-5", pr: 0, since: "x" },
+    { id: "erdos-6", pr: 15, since: "x", by: "not a handle", ok: "yes" },
+    null,
+  ]);
+  assert.deepEqual(rows, [
+    { id: "erdos-1", pr: 10, since: "2026-12-12T10:00:00Z", src: "pr" },
+    { id: "erdos-2", pr: 11, since: "2026-12-12T10:00:00Z", by: "alice", ok: true, src: "pr" },
+    { id: "erdos-3", pr: 12, since: "x", by: "bob", f: "proofs/erdos-3.lean", src: "batch" },
+    { id: "erdos-6", pr: 15, since: "x", src: "pr" },
+  ]);
+});
+
+test("the merger's rows: a passed check first, then the lowest pull request", () => {
+  const kv = takenRows([
+    { id: "p", pr: 30, since: iso(60 * MIN), by: "carol" },
+    { id: "p", pr: 20, since: iso(90 * MIN), by: "bob" },
+    { id: "p", pr: 40, since: iso(30 * MIN), by: "dave", ok: true },
+  ]);
+  const m = buildTaken(kv, NOW - 5 * MIN, NOW - 10 * MIN, [], NOW);
+  const t = m.get("p");
+  assert.equal(t.pr, 40);
+  assert.equal(t.ok, true);
+  assert.deepEqual(t.rows.map((r) => r.pr), [40, 20, 30]);
+});
+
+test("a submit event bridges until both lists were made after it, then the problem is free again", () => {
+  const kv = takenRows([{ id: "listed", pr: 5, since: iso(3 * 3600_000), by: "alice" }]);
+  const published = NOW - 5 * MIN, batches = NOW - 20 * MIN;
+  const events = [
+    { problem_id: "fresh", handle: "bob", created_at: iso(30 * MIN) },          // after the lists: counts
+    { problem_id: "covered", handle: "carol", created_at: iso(70 * MIN) },      // 50 min before the batch list: dropped
+    { problem_id: "listed", handle: "alice", created_at: iso(2 * 3600_000) },   // has its row anyway
+    { problem_id: "old", handle: "dan", created_at: iso((SUBMIT_HOURS + 1) * 3600_000) },
+  ];
+  const m = buildTaken(kv, published, batches, events, NOW);
+  assert.equal(m.get("fresh")?.by, "bob");
+  assert.equal(m.get("fresh")?.rows[0].src, "submit");
+  assert.equal(m.has("covered"), false);
+  assert.equal(m.has("old"), false);
+  assert.equal(m.get("listed").pr, 5);   // the pull request row ranks before the event
+  // the edge: exactly at min(lists) - margin is covered, a second after is not
+  const edge = buildTaken(kv, published, batches, [
+    { problem_id: "a", handle: "x", created_at: new Date(batches - LIST_MARGIN_MS).toISOString() },
+    { problem_id: "b", handle: "x", created_at: new Date(batches - LIST_MARGIN_MS + 1000).toISOString() },
+  ], NOW);
+  assert.equal(edge.has("a"), false);
+  assert.equal(edge.has("b"), true);
+});
+
+test("without a batch list date (an older merger) or without a publication, events count their 2 hours", () => {
+  const ev = [{ problem_id: "e", handle: "bob", created_at: iso(90 * MIN) }];
+  assert.equal(buildTaken(takenRows([]), NOW - 5 * MIN, null, ev, NOW).has("e"), true);
+  assert.equal(buildTaken(null, 0, null, ev, NOW).has("e"), true);
+});
+
+test("a submit event holds its problem at most 2 hours (it proves nothing: anyone can release a lease so)", () => {
+  assert.equal(SUBMIT_HOLD_MS, 2 * 3600_000);
+  const ev = [
+    { problem_id: "in", handle: "bob", created_at: new Date(NOW - SUBMIT_HOLD_MS).toISOString() },        // exactly 2 h: still
+    { problem_id: "out", handle: "bob", created_at: new Date(NOW - SUBMIT_HOLD_MS - 1000).toISOString() }, // a second more: free
+    { problem_id: "five", handle: "bob", created_at: iso(5 * 3600_000) },                                  // 5 h (6 before v3)
+  ];
+  for (const m of [buildTaken(null, 0, null, ev, NOW), buildTaken(takenRows([]), NOW, null, ev, NOW)]) {
+    assert.equal(m.has("in"), true);
+    assert.equal(m.has("out"), false);
+    assert.equal(m.has("five"), false);
+  }
+  // an hour later the same event is gone from the desk's map and from GET /api/desk/taken
+  const later = NOW + 3600_000;
+  assert.equal(buildTaken(null, 0, null, ev, later).has("in"), false);
+  assert.deepEqual(takenView(["in"], "alice", buildTaken(null, 0, null, ev, later), new Set(), "o/r", new Map(), later), {});
+});
+
+test("per-handle cap: a handle that released more than 20 problems as submitted in 6 hours holds none", () => {
+  assert.equal(HANDLE_CAP, 20);
+  const burst = (h, n, ago = MIN) => Array.from({ length: n }, (_, i) => ({ problem_id: `${h}-${i}`, handle: h, created_at: iso(ago) }));
+  // exactly the cap: all held; one more: none, while another handle's stay held
+  const atCap = buildTaken(null, 0, null, burst("ok", HANDLE_CAP), NOW);
+  assert.equal(atCap.size, HANDLE_CAP);
+  const events = [...burst("Griefer", HANDLE_CAP + 1), ...burst("bob", 3)];
+  const m = buildTaken(null, 0, null, events, NOW);
+  assert.equal([...m.keys()].filter((k) => k.startsWith("Griefer")).length, 0);
+  assert.equal([...m.keys()].filter((k) => k.startsWith("bob")).length, 3);
+  assert.deepEqual([...overCap(events, NOW)], ["griefer"]);   // case-insensitive
+  // the same problem released again and again counts once
+  assert.equal(overCap(Array.from({ length: 50 }, () => ({ problem_id: "same", handle: "x", created_at: iso(MIN) })), NOW).size, 0);
+  // counted over 6 hours, though each event holds only 2: 21 problems released 3-5 h ago still cap the handle now
+  const old = burst("slow", HANDLE_CAP + 1, 4 * 3600_000);
+  const m2 = buildTaken(null, 0, null, [...old, { problem_id: "fresh", handle: "slow", created_at: iso(MIN) }], NOW);
+  assert.equal(m2.has("fresh"), false);
+  // older than 6 hours: no longer counted
+  assert.equal(overCap(burst("gone", HANDLE_CAP + 1, (SUBMIT_HOURS + 1) * 3600_000), NOW).size, 0);
+  // a capped handle's pull requests (the merger's rows) still count: only the unverified events are ignored
+  const m3 = buildTaken(takenRows([{ id: "Griefer-0", pr: 4, since: "s", by: "Griefer" }]), NOW, NOW - 70 * MIN, events, NOW);
+  assert.equal(m3.get("Griefer-0")?.pr, 4);
+  assert.equal(m3.get("Griefer-0")?.rows.length, 1);
+});
+
+test("takenByOther never counts your own filing", () => {
+  const m = buildTaken(takenRows([{ id: "p", pr: 9, since: "s", by: "Alice" }]), NOW, NOW, [
+    { problem_id: "p", handle: "bob", created_at: iso(MIN) },
+  ], NOW);
+  assert.equal(takenByOther(m.get("p"), "alice")?.by, "bob");
+  assert.equal(takenByOther(m.get("p"), "bob")?.by, "Alice");
+  const own = buildTaken(takenRows([{ id: "q", pr: 9, since: "s", by: "alice" }]), NOW, NOW, [], NOW);
+  assert.equal(takenByOther(own.get("q"), "ALICE"), null);
+  assert.equal(takenByOther(undefined, "x"), null);
+});
+
+test("takenView: on main, another author's pull request, a fresh submission; nothing for free or own", () => {
+  const m = buildTaken(takenRows([
+    { id: "pr1", pr: 7, since: "s", by: "bob", ok: true },
+    { id: "b1", pr: 8, since: "s", by: "bob", f: "proofs/b1.lean" },
+    { id: "mine", pr: 9, since: "s", by: "alice" },
+  ]), NOW, NOW, [{ problem_id: "sub", handle: "carol", created_at: iso(MIN) }], NOW);
+  const v = takenView(["pr1", "b1", "sub", "mine", "free", "main1"], "alice", m, new Set(["main1"]), "o/r");
+  assert.deepEqual(Object.keys(v).sort(), ["b1", "main1", "pr1", "sub"]);
+  assert.equal(v.pr1.why, "pr");
+  assert.equal(v.pr1.passed, true);
+  assert.match(v.pr1.hint, /github\.com\/o\/r\/pull\/7/);
+  assert.equal(v.b1.why, "batch");
+  assert.equal(v.sub.why, "submitted");
+  assert.equal(v.sub.by, "carol");
+  assert.equal(v.main1.why, "on_main");
+});
+
+test("twins: a problem listed twice is taken through its other listing", async () => {
+  const { twinOf, TWINS } = await import("../lib/taken-core.ts");
+  assert.equal(twinOf("mo-272953"), "mse-2335075");
+  assert.equal(twinOf("mse-2335075"), "mo-272953");
+  assert.equal(twinOf("erdos-1"), undefined);
+  assert.equal(new Set(TWINS.flat()).size, TWINS.length * 2);   // each listing in one pair only
+  const shared = JSON.parse(readFileSync(new URL("../data/twins.json", import.meta.url), "utf8")).pairs;
+  assert.deepEqual(TWINS, shared);                                // the list tools/lint.py reads too
+  assert.equal(TWINS.length, 13);
+  const m = buildTaken(takenRows([{ id: "oeis-a087811", pr: 3, since: "s", by: "bob" }]), NOW, NOW, [], NOW);
+  const v = takenView(["oeis-a008621", "erdos-334", "free"], "alice", m, new Set(["Green59.green_59"]), "o/r");
+  assert.equal(v["oeis-a008621"].why, "pr");
+  assert.equal(v["oeis-a008621"].twin, "oeis-a087811");
+  assert.match(v["oeis-a008621"].hint, /same problem, listed twice/);
+  assert.equal(v["erdos-334"].why, "on_main");
+  assert.equal(v["erdos-334"].twin, "Green59.green_59");
+  assert.equal(v.free, undefined);
+});
+
+test("site queue: another author's receipt counts (for the twin too), your own never, 24 hours at most, not over the cap", () => {
+  const m = buildTaken(takenRows([]), NOW, NOW, [], NOW);
+  const t = iso(30 * MIN);
+  const q = new Map([
+    ["proofs/a.lean", { seq: 5, handle: "bob", receivedAt: t }],
+    ["proofs/mine.lean", { seq: 6, handle: "Alice", receivedAt: t }],
+    ["proofs/oeis-a212211.lean", { seq: 7, handle: "bob", receivedAt: t }],
+    ["proofs/old.lean", { seq: 8, handle: "bob", receivedAt: new Date(NOW - SITE_HOLD_MS - 1000).toISOString() }],
+    ["proofs/day.lean", { seq: 12, handle: "bob", receivedAt: new Date(NOW - SITE_HOLD_MS + 60_000).toISOString() }],   // 23 h 59 min: held (21 Dec)
+    ["proofs/undated.lean", { seq: 9, handle: "bob", receivedAt: "t" }],
+    ["proofs/g.lean", { seq: 10, handle: "Griefer", receivedAt: t }],
+  ]);
+  const v = takenView(["a", "mine", "oeis-a212210", "b", "old", "day", "undated", "g"], "alice", m, new Set(), "o/r", q, NOW, new Set(["griefer"]));
+  assert.deepEqual(Object.keys(v).sort(), ["a", "day", "oeis-a212210"]);
+  assert.equal(SITE_HOLD_MS, 24 * 3600_000);
+  assert.equal(v.a.why, "site");
+  assert.equal(v.a.seq, 5);
+  assert.equal(v.a.since, t);
+  assert.equal(v["oeis-a212210"].twin, "oeis-a212211");
+});
+
+test("site queue: an accepted receipt is checked and waiting to land whatever its age, author or cap", () => {
+  const m = buildTaken(takenRows([]), NOW, NOW, [], NOW);
+  const old = new Date(NOW - SITE_HOLD_MS - 3600_000).toISOString();
+  const q = new Map([
+    ["proofs/old.lean", { seq: 8, handle: "bob", receivedAt: old, accepted: true }],          // past the 24 hours
+    ["proofs/mine.lean", { seq: 6, handle: "Alice", receivedAt: old, accepted: true }],       // the asker's own
+    ["proofs/g.lean", { seq: 10, handle: "Griefer", receivedAt: old, accepted: true }],       // a capped handle
+    ["proofs/oeis-a212211.lean", { seq: 7, handle: "bob", receivedAt: old, accepted: true }], // through the twin
+    ["proofs/plain.lean", { seq: 11, handle: "bob", receivedAt: old }],                        // not accepted: 24 hours only
+  ]);
+  const v = takenView(["old", "mine", "g", "oeis-a212210", "plain"], "alice", m, new Set(), "o/r", q, NOW, new Set(["griefer"]), true);
+  assert.deepEqual(Object.keys(v).sort(), ["g", "mine", "oeis-a212210", "old"]);
+  for (const k of ["old", "mine", "g", "oeis-a212210"]) {
+    assert.equal(v[k].why, "site"); assert.equal(v[k].passed, true); assert.equal(v[k].accepted, true);
+    assert.match(v[k].hint, /checked, waiting to land/);
+    assert.doesNotMatch(v[k].hint, /credited|final/);
+    assert.notEqual(v[k].credited, true);
+  }
+  assert.equal(v["oeis-a212210"].twin, "oeis-a212211");
+});
+
+test("site queue, 21 Dec (B(2)): a receipt the checking server accepted and still open (checked) holds whatever its age, author or cap", () => {
+  const m = buildTaken(takenRows([]), NOW, NOW, [], NOW);
+  const old = new Date(NOW - SITE_HOLD_MS - 3600_000).toISOString();
+  const q = new Map([
+    ["proofs/old.lean", { seq: 8, handle: "bob", receivedAt: old, checked: true }],
+    ["proofs/mine.lean", { seq: 6, handle: "Alice", receivedAt: old, checked: true }],
+    ["proofs/g.lean", { seq: 10, handle: "Griefer", receivedAt: old, checked: true }],
+  ]);
+  const v = takenView(["old", "mine", "g"], "alice", m, new Set(), "o/r", q, NOW, new Set(["griefer"]));
+  assert.deepEqual(Object.keys(v).sort(), ["g", "mine", "old"]);
+  for (const k of ["old", "mine", "g"]) {
+    assert.equal(v[k].why, "site"); assert.equal(v[k].passed, true); assert.equal(v[k].checked, true); assert.equal(v[k].accepted, undefined);
+    assert.match(v[k].hint, /passed the checking server/);
+  }
+});
+
+test("SITE_HOLD_LONG (26 Dec): siteHolds past 24 h only with a long hold, within 7 days, and within its handle's cut", async () => {
+  const { siteHolds, longHoldCuts, SITE_HOLD_LONG_MS } = await import("../lib/taken-core.ts");
+  const H = 3600_000, e = (h, seq = 5, handle = "bob") => ({ seq, handle, receivedAt: iso(h * H) });
+  const none = { cut: new Map() };
+  assert.equal(siteHolds(e(23), "alice", NOW, new Set()), true);
+  assert.equal(siteHolds(e(25), "alice", NOW, new Set()), false);                      // (no long hold: as before)
+  assert.equal(siteHolds(e(25), "alice", NOW, new Set(), none), true);
+  assert.equal(siteHolds(e(6 * 24), "alice", NOW, new Set(), none), true);
+  assert.equal(siteHolds(e(SITE_HOLD_LONG_MS / H + 1), "alice", NOW, new Set(), none), false);
+  assert.equal(siteHolds(e(48, 5, "Alice"), "alice", NOW, new Set(), none), false);    // (the asker's own)
+  assert.equal(siteHolds(e(48), "alice", NOW, new Set(["bob"]), none), false);         // (a capped handle)
+  const rows = Array.from({ length: 21 }, (_, i) => ({ handle: i % 2 ? "Bob" : "bob", seq: 100 + i }));
+  const cut = longHoldCuts([...rows, { handle: "carol", seq: 1 }]);
+  assert.deepEqual([...cut], [["bob", 119]]);                                          // (20th oldest of 21; carol under the cap)
+  assert.equal(siteHolds(e(48, 119), "alice", NOW, new Set(), { cut }), true);
+  assert.equal(siteHolds(e(48, 120), "alice", NOW, new Set(), { cut }), false);
+  assert.equal(siteHolds(e(2, 120), "alice", NOW, new Set(), { cut }), true);         // (the last 24 h: the cut does not apply)
+  assert.equal(siteHolds({ handle: "bob", receivedAt: iso(48 * H) }, "alice", NOW, new Set(), { cut }), false);   // (no number: past the cut)
+});
+
+test("SITE_HOLD_LONG: takenView passes the long hold to siteHolds", () => {
+  const q = new Map([["proofs/erdos-9.lean", { seq: 5, handle: "bob", receivedAt: iso(48 * 3600_000) }]]);
+  assert.equal(takenView(["erdos-9"], "alice", new Map(), new Set(), "o/r", q, NOW, new Set())["erdos-9"], undefined);
+  assert.equal(takenView(["erdos-9"], "alice", new Map(), new Set(), "o/r", q, NOW, new Set(), false, { cut: new Map() })["erdos-9"]?.why, "site");
+});
+
+test("stale rows (28 Dec, gap 1): kept as spr in storage, so takenRows (the same as before 28 Dec) never reads them as a hold", () => {
+  const raw = [
+    { id: "p-1", spr: 5, since: iso(40 * 3600_000), by: "alice" },
+    { id: "p-1", spr: 3, since: iso(50 * 3600_000), by: "bob" },
+    { id: "p-2", spr: 6, since: iso(40 * 3600_000) },               // no author: dropped (it could never be matched to a lease)
+    { id: "p-3", spr: 7, since: iso(40 * 3600_000), by: "alice", f: "proofs/p-3.lean" },   // never a batch file
+    { id: "p-5", spr: 9, pr: 9, since: iso(40 * 3600_000), by: "alice" },                  // spr with pr: not stale
+    { id: "p-4", pr: 8, since: iso(MIN), by: "carol" },
+  ];
+  assert.deepEqual(staleRows(raw).map((r) => [r.id, r.spr]), [["p-1", 5], ["p-1", 3]]);
+  // what /api/pending stores: the holding rows, then the stale rows as they came; read back by takenRows, only p-4 (and
+  // p-5's pr) hold anything, and buildTaken never sees a stale row
+  const stored = JSON.parse(JSON.stringify([...takenRows(raw), ...staleRows(raw)]));
+  assert.deepEqual(takenRows(stored).map((r) => [r.id, r.pr]), [["p-5", 9], ["p-4", 8]]);
+  assert.deepEqual([...buildTaken(takenRows(stored), NOW, NOW, [], NOW).keys()].sort(), ["p-4", "p-5"]);
+  assert.deepEqual(staleOpen(staleRows(stored)).get("p-1").map((r) => r.spr), [3, 5]);
+  // a row of the unmerged first draft (src "stale" with pr) is never a hold either
+  assert.deepEqual(takenRows([{ id: "p-9", pr: 77, src: "stale", by: "writer", since: iso(40 * 3600_000) }]), []);
+  // nine stale rows of one problem, newest first: sorted before the cut of 8, so the lowest (92) stays and 100 goes
+  const nine = Array.from({ length: 9 }, (_, i) => ({ id: "q", spr: 100 - i, since: iso(40 * 3600_000), by: `u${i}` }));
+  assert.deepEqual(staleOpen(staleRows(nine)).get("q").map((r) => r.spr), [92, 93, 94, 95, 96, 97, 98, 99]);
+});
+
+

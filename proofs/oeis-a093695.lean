@@ -161,98 +161,41 @@ theorem count (N : ℕ) :
   rw [sum_congr rfl (fun i _ => sum_congr rfl (fun j _ => inner N i j))]
   exact reidx N (fun t => (Fintype.card t.Partition : ℚ))
 
-theorem c0 : c 0 = 0 := by
-  simp only [c, f, sum_range_succ, sum_range_zero]
-  norm_num
-theorem c1 : c 1 = 0 := by
-  simp only [c, f, sum_range_succ, sum_range_zero]
-  norm_num
-theorem c2 : c 2 = 0 := by
-  simp only [c, f, sum_range_succ, sum_range_zero]
-  norm_num
-theorem c3 : c 3 = 2 := by
-  simp only [c, f, sum_range_succ, sum_range_zero]
-  norm_num
-
 theorem c_rec (s : ℕ) (hs : 1 ≤ s) : c (s + 2) = c s + 2 := by
-  have h1 : c (s + 2) = (∑ i ∈ range (s + 1), f (s + 2) (i + 1)) + f (s + 2) (s + 1 + 1) +
-      f (s + 2) 0 := by
-    rw [c, show s + 2 + 1 = s + 1 + 1 + 1 by ring, sum_range_succ', sum_range_succ]
-  have h2 : ∀ i ∈ range (s + 1), f (s + 2) (i + 1) =
+  have shift : ∀ i ∈ range (s+1), f (s+2) (i+1) =
       f s i + (if i = 0 then 1 else 0) + (if i = s then 1 else 0) := by
     intro i hi
-    simp only [mem_range] at hi
+    rw [mem_range] at hi
     unfold f
     split_ifs <;> first | (exfalso; omega) | norm_num
-  have h3 : f (s + 2) (s + 1 + 1) = 0 := by
-    unfold f
-    rw [if_neg]
-    omega
-  have h4 : f (s + 2) 0 = 0 := by
-    unfold f
-    rw [if_neg]
-    omega
-  have m0 : (0 : ℕ) ∈ range (s + 1) := by simp
-  have ms : s ∈ range (s + 1) := by simp
-  rw [h1, h3, h4, sum_congr rfl h2, sum_add_distrib, sum_add_distrib,
-    sum_ite_eq', sum_ite_eq', if_pos m0, if_pos ms, c]
+  rw [c, sum_range_succ', sum_range_succ, sum_congr rfl shift, sum_add_distrib,
+    sum_add_distrib, sum_ite_eq', sum_ite_eq', c]
+  simp [f]
   ring
 
 theorem c_series : (1 - X - X ^ 2 + X ^ 3 : ℚ⟦X⟧) * mk c = C (2 : ℚ) * X ^ 3 := by
-  have e : (1 - X - X ^ 2 + X ^ 3 : ℚ⟦X⟧) * mk c =
-      mk c - X ^ 1 * mk c - X ^ 2 * mk c + X ^ 3 * mk c := by ring
-  rw [e]
-  ext n
-  simp only [map_add, map_sub, coeff_X_pow_mul', coeff_mk, coeff_C_mul_X_pow]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with rfl | rfl | rfl | rfl | h
-  · norm_num [c0]
-  · norm_num [c0, c1]
-  · norm_num [c0, c1, c2]
-  · norm_num [c0, c1, c2, c3]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have r1 := c_rec (m + 2) (by omega)
-    have r2 := c_rec (m + 1) (by omega)
-    have e1 : m + 4 - 1 = m + 1 + 2 := by omega
-    have e2 : m + 4 - 2 = m + 2 := by omega
-    have e3 : m + 4 - 3 = m + 1 := by omega
-    have e4 : m + 4 = m + 2 + 2 := by omega
-    rw [if_pos (show 1 ≤ m + 4 by omega), if_pos (show 2 ≤ m + 4 by omega),
-      if_pos (show 3 ≤ m + 4 by omega), if_neg (show ¬ (m + 4 = 3) by omega), e1, e2, e3, e4]
-    linarith
-
-theorem A0 : A 0 = 0 := by simp [A]
+  ext (_|_|_|_|m) <;>
+    simp only [add_mul, sub_mul, one_mul, map_add, map_sub, coeff_succ_X_mul,
+      coeff_X_pow_mul', coeff_mk, coeff_C_mul_X_pow]
+  all_goals first
+    | simp only [c, f, sum_range_succ, sum_range_zero, coeff_zero_X_mul]
+      norm_num
+      done
+    | simp
+      linarith [c_rec (m+1) (by omega), c_rec (m+2) (by omega)]
 
 theorem series_A : mk A = mk c * mk (fun n => (Fintype.card (Nat.Partition n) : ℚ)) := by
   ext N
   rw [coeff_mk, count, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   simp only [coeff_mk, Nat.succ_eq_add_one]
 
-theorem shiftA : mk A = X * mk (fun n => A (n + 1)) := by
-  ext n
-  rcases n with _ | n
-  · rw [coeff_zero_X_mul, coeff_mk, A0]
-  · rw [coeff_succ_X_mul, coeff_mk, coeff_mk]
-
-theorem a_eq (n : ℕ) : (OMA.S_oeis_a093695.a n : ℚ) = A (n + 1) := by
-  simp only [OMA.S_oeis_a093695.a, A, Nat.cast_sum]
+theorem shiftA : mk A = X * mk (fun n => (OMA.S_oeis_a093695.a n : ℚ)) := by
+  ext (_|n) <;> simp [A, OMA.S_oeis_a093695.a, coeff_succ_X_mul]
 
 end A093695Aux
 
 open A093695Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a093695.main := by
-  have h1 : mk (fun n => (OMA.S_oeis_a093695.a n : ℚ)) = mk (fun n => A (n + 1)) := by
-    ext n
-    simp only [coeff_mk, a_eq]
-  rw [h1]
   apply mul_left_cancel₀ (X_ne_zero : (X : ℚ⟦X⟧) ≠ 0)
-  calc X * ((1 - X - X ^ 2 + X ^ 3) * mk (fun n => A (n + 1)))
-      = (1 - X - X ^ 2 + X ^ 3) * (X * mk (fun n => A (n + 1))) := by ring
-    _ = (1 - X - X ^ 2 + X ^ 3) * (mk c * mk (fun n => (Fintype.card (Nat.Partition n) : ℚ))) := by
-        rw [← shiftA, series_A]
-    _ = ((1 - X - X ^ 2 + X ^ 3) * mk c) * mk (fun n => (Fintype.card (Nat.Partition n) : ℚ)) := by
-        ring
-    _ = C (2 : ℚ) * X ^ 3 * mk (fun n => (Fintype.card (Nat.Partition n) : ℚ)) := by
-        rw [c_series]
-    _ = X * (2 * X ^ 2 * mk (fun n => (Fintype.card (Nat.Partition n) : ℚ))) := by
-        rw [map_ofNat]
-        ring
+  rw [mul_left_comm, ← shiftA, series_A, ← mul_assoc, c_series, map_ofNat]
+  ring

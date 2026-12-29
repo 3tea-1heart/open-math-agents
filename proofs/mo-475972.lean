@@ -1,5 +1,10 @@
 import OMAStatements.S_mo_475972
-import Mathlib
+import Mathlib.Data.Nat.Nth
+import Mathlib.Logic.Equiv.List
+import Mathlib.SetTheory.Cardinal.Arithmetic
+import Mathlib.Data.Finset.Lattice.Fold
+import Mathlib.Tactic.Choose
+import Mathlib.Tactic.ByContra
 
 -- Problem: mo-475972 (statement written in this run, statements/mo-475972.lean)
 -- Credit: @julianibarz
@@ -34,99 +39,6 @@ theorem finite_overlap {x y : ℕ → α} {k : ℕ} {f g : ℕ → ℕ}
   subst j
   refine ⟨i, ?_, rfl⟩
   exact lt_of_not_ge fun hki => hne (value_eq_of_history_eq hki he)
-
--- Label finite binary prefixes by distinct elements of A.
-theorem exists_sparse_supports (A : Set ℕ) (hA : A.Infinite) :
-    ∃ D : (ℕ → Bool) → Set ℕ, (∀ r, (D r).Infinite ∧ D r ⊆ A) ∧
-      ∀ r s, r ≠ s → (D r ∩ D s).Finite := by
-  classical
-  let e := hA.natEmbedding
-  let f := fun (r : ℕ → Bool) n => (e (Encodable.encode (history r n))).val
-  have hf {r s i j} (h : f r i = f s j) : history r i = history s j :=
-    Encodable.encode_injective (e.injective (Subtype.ext h))
-  refine ⟨fun r => Set.range (f r), ?_, ?_⟩
-  · intro r
-    refine ⟨Set.infinite_range_of_injective (fun i j h => history_eq (hf h)), ?_⟩
-    rintro _ ⟨i, rfl⟩
-    exact (e (Encodable.encode (history r i))).property
-  · intro r s hrs
-    obtain ⟨k, hk⟩ : ∃ k, r k ≠ s k := by
-      by_contra! he
-      exact hrs (funext he)
-    exact finite_overlap hk (fun i j h => hf h)
-
--- The reversed history puts the current threshold at the head of the list.
-def reply (pick : List ℕ → ℕ → ℕ) : List ℕ → ℕ
-  | [] => 0
-  | n :: hist => pick (n :: hist) (max n (reply pick hist))
-
-theorem reply_injective_on_nonempty {pick : List ℕ → ℕ → ℕ}
-    (hp : ∀ l m u v, pick l u = pick m v → l = m)
-    {l m : List ℕ} (hl : l ≠ []) (hm : m ≠ []) (h : reply pick l = reply pick m) :
-    l = m := by
-  cases l with
-  | nil => contradiction
-  | cons x xs =>
-    cases m with
-    | nil => contradiction
-    | cons y ys => exact hp _ _ _ _ h
-
--- Each finite move history is assigned its own unbounded set of replies.
-theorem exists_sparse_strategy (D : Set ℕ) (hD : D.Infinite) (b : ℕ) :
-    ∃ τ : List ℕ → ℕ,
-      (∀ N n, τ (history N n) ∈ D ∧ b < τ (history N n) ∧
-        N n ≤ τ (history N n)) ∧
-      (∀ N, StrictMono fun n => τ (history N n)) ∧
-      ∀ N M, N ≠ M →
-        (Set.range (fun n => τ (history N n)) ∩
-          Set.range (fun n => τ (history M n))).Finite := by
-  classical
-  let e := hD.natEmbedding
-  let f := fun (l : List ℕ) (n : ℕ) => (e (Nat.pair (Encodable.encode l) n)).val
-  have hf {l m u v} (h : f l u = f m v) : l = m ∧ u = v := by
-    have hh : (Encodable.encode l, u) = (Encodable.encode m, v) := by
-      apply Nat.pairEquiv.injective
-      change Nat.pair (Encodable.encode l) u = Nat.pair (Encodable.encode m) v
-      exact e.injective (Subtype.ext h)
-    exact ⟨Encodable.encode_injective (congrArg Prod.fst hh), congrArg Prod.snd hh⟩
-  have ex (l : List ℕ) (v : ℕ) : ∃ n, max v b < f l n := by
-    have hinj : Function.Injective (f l) := fun _ _ h => (hf h).2
-    obtain ⟨_, ⟨i, rfl⟩, hi⟩ := (Set.infinite_range_of_injective hinj).exists_gt (max v b)
-    exact ⟨i, hi⟩
-  let pick := fun l v => f l (Classical.choose (ex l v))
-  have hp (l v) : max v b < pick l v := Classical.choose_spec (ex l v)
-  have hpd (l v) : pick l v ∈ D := (e _).property
-  have hl (N : ℕ → ℕ) (n : ℕ) :
-      (history N (n + 1)).reverse = N (n + 1) :: (history N n).reverse := by
-    simp [history, List.range_succ]
-  have hz (N : ℕ → ℕ) : (history N 0).reverse = [N 0] := by simp [history]
-  have he (N : ℕ → ℕ) (n : ℕ) :
-      ∃ t, reply pick (history N n).reverse = pick (history N n).reverse (max (N n) t) := by
-    cases n with
-    | zero => exact ⟨0, by rw [hz]; rfl⟩
-    | succ n => exact ⟨reply pick (history N n).reverse, by rw [hl]; rfl⟩
-  refine ⟨fun l => reply pick l.reverse, ?_, ?_, ?_⟩
-  · intro N n
-    obtain ⟨t, ht⟩ := he N n
-    dsimp
-    rw [ht]
-    exact ⟨hpd _ _, lt_of_le_of_lt (le_max_right ..) (hp ..),
-      le_of_lt (lt_of_le_of_lt ((le_max_left _ _).trans (le_max_left _ _)) (hp ..))⟩
-  · intro N
-    apply strictMono_nat_of_lt_succ
-    intro n
-    dsimp
-    rw [hl]
-    exact lt_of_le_of_lt ((le_max_right _ _).trans (le_max_left _ _)) (hp ..)
-  · intro N M hNM
-    obtain ⟨k, hk⟩ : ∃ k, N k ≠ M k := by
-      by_contra! hn
-      exact hNM (funext hn)
-    refine finite_overlap hk fun i j h => ?_
-    have hn (N : ℕ → ℕ) (n : ℕ) : (history N n).reverse ≠ [] := by simp [history]
-    have hh := reply_injective_on_nonempty (fun l m u v h => (hf h).1)
-      (hn N i) (hn M j) h
-    simpa using congrArg List.reverse hh
 
 abbrev Streams := ℕ → Bool
 
@@ -220,43 +132,50 @@ theorem exists_task_enumeration : ∃ e : Stage → BoardAndStem, Function.Surje
   simp only [Function.comp_apply, Equiv.apply_symm_apply]
   exact Function.leftInverse_invFun ha t
 
--- All candidates share the infinite even-indexed part of the enumeration.
+
 theorem exists_candidates (A : Set ℕ) (hA : A.Infinite) :
     ∃ p : Streams → Set ℕ, Function.Injective p ∧ (∀ r, p r ⊆ A) ∧
       ∀ r s, (p r ∩ p s).Infinite := by
   classical
   let e := hA.natEmbedding
-  let u := fun n : ℕ => (e (2 * n)).val
-  let v := fun n : ℕ => (e (2 * n + 1)).val
-  have hu : Function.Injective u := by
-    intro n m h
-    have he : 2 * n = 2 * m := e.injective (Subtype.ext h)
-    omega
-  have hv : Function.Injective v := by
-    intro n m h
-    have he : 2 * n + 1 = 2 * m + 1 := e.injective (Subtype.ext h)
-    omega
-  have huv (n m : ℕ) : u n ≠ v m := by
-    intro h
-    have he : 2 * n = 2 * m + 1 := e.injective (Subtype.ext h)
-    omega
-  let p (r : Streams) := Set.range u ∪ v '' {n | r n = true}
-  have hval (r : Streams) (n : ℕ) : v n ∈ p r ↔ r n = true := by
-    constructor
-    · rintro (⟨m, hm⟩ | ⟨m, hm, he⟩)
-      · exact (huv m n hm).elim
-      · exact hv he ▸ hm
-    · intro hn
-      exact Or.inr ⟨n, hn, rfl⟩
-  refine ⟨p, ?_, ?_, ?_⟩
-  · intro r s hrs
+  let f (b n : ℕ) := (e (Nat.pair b n)).val
+  have hf (b n c m : ℕ) : f b n=f c m ↔ b=c ∧ n=m :=
+    ⟨fun h => Nat.pair_eq_pair.mp (e.injective (Subtype.ext h)),by rintro ⟨rfl,rfl⟩; rfl⟩
+  let p (r : Streams) := Set.range (f 0) ∪ f 1 '' {n | r n=true}
+  have hv (r : Streams) (n : ℕ) : f 1 n ∈ p r ↔ r n=true := by
+    simp [p,Set.mem_range,hf]
+  refine ⟨p,?_,?_,?_⟩
+  · intro r s h
     funext n
-    have hr := hval r n
-    rw [hrs, hval] at hr
-    cases hrn : r n <;> cases hsn : s n <;> simp_all
-  · rintro r _ (⟨n, rfl⟩ | ⟨n, _, rfl⟩) <;> exact (e _).property
+    have e := hv r n
+    rw [h,hv] at e
+    cases hr : r n <;> cases hs : s n <;> simp [hr,hs] at e ⊢
+  · rintro r _ (⟨n,rfl⟩|⟨n,_,rfl⟩) <;> exact (e _).property
   · intro r s
-    exact (Set.infinite_range_of_injective hu).mono fun _ hx => ⟨Or.inl hx, Or.inl hx⟩
+    have h : Function.Injective (f 0) := fun i j h => ((hf 0 i 0 j).mp h).2
+    exact (Set.infinite_range_of_injective h).mono fun _ hx => ⟨Or.inl hx,Or.inl hx⟩
+
+open Encodable
+
+-- A reversed history grows its code at every round, past the current move.
+def label {α : Type} [Encodable α] (x : ℕ → α) (n : ℕ) :=
+  encode (history x n).reverse
+
+lemma grow {α : Type} [Encodable α] (x : ℕ → α) : StrictMono (label x) := by
+  apply strictMono_nat_of_lt_succ
+  intro n
+  have h : (history x (n+1)).reverse = x (n+1)::(history x n).reverse := by
+    simp [history,List.range_succ]
+  unfold label
+  rw [h,encode_list_cons]
+  exact Nat.lt_succ_of_le (Nat.right_le_pair _ _)
+
+lemma dominates (x : ℕ → ℕ) (n : ℕ) : x n ≤ label x n := by
+  have h : (history x n).reverse = x n::((List.range n).map x).reverse := by
+    simp [history,List.range_succ]
+  unfold label
+  rw [h,encode_list_cons]
+  exact le_trans (Nat.left_le_pair _ _) (Nat.le_succ _)
 
 theorem finite_outcome_overlap (a : Finset ℕ) {f g : ℕ → ℕ}
     (h : (Set.range f ∩ Set.range g).Finite) :
@@ -279,36 +198,54 @@ theorem exists_game_families (A : Set ℕ) (hA : A.Infinite) (a : Finset ℕ) :
   classical
   let b := a.sup id
   let B : Set ℕ := (a : Set ℕ) ∪ {x ∈ A | b < x}
-  obtain ⟨D, hD, hdis⟩ := exists_sparse_supports A hA
-  choose τ hτ hmono had using fun r => exists_sparse_strategy (D r) (hD r).1 b
-  have hy (y : ℕ) (hy : y ∈ a) : y ≤ b := Finset.le_sup (f := id) hy
-  have hmem (r : Streams) (N : ℕ → ℕ) (n : ℕ) : τ r (history N n) ∈ B :=
-    Or.inr ⟨(hD r).2 (hτ r N n).1, (hτ r N n).2.1⟩
-  have hins (r : Streams) (N : ℕ → ℕ) : (Set.range fun n => τ r (history N n)).Infinite :=
-    Set.infinite_range_of_injective (hmono r N).injective
-  refine ⟨B, (hins (fun _ => false) (fun _ => 0)).mono ?_, ⟨?_, ?_⟩, ?_, τ, ?_, ?_⟩
-  · rintro _ ⟨n, rfl⟩
-    exact hmem _ _ n
-  · exact fun _ hx => Or.inl hx
-  · rintro x (hx | hx) hxa y hya
-    · exact (hxa hx).elim
-    · exact (hy y hya).trans_lt hx.2
-  · rintro x (hx | hx)
-    · exact Or.inl hx
-    · exact Or.inr hx.1
+  let u := Nat.nth (· ∈ A)
+  have m : StrictMono u := Nat.nth_strictMono hA
+  let τ (r : Streams) (l : List ℕ) := u (b+1+Nat.pair (encode l.reverse)
+    (encode ((List.range l.length).map r).reverse))
+  have spec (r : Streams) (N : ℕ → ℕ) (i : ℕ) :
+      τ r (history N i) = u (b+1+Nat.pair (label N i) (label r i)) := by
+    simp only [τ,label,history,List.length_map,List.length_range]
+  have hm (r : Streams) (N : ℕ → ℕ) : StrictMono fun i => τ r (history N i) := by
+    intro i j h
+    dsimp only
+    rw [spec,spec]
+    apply m
+    apply Nat.add_lt_add_left
+    exact (Nat.pair_lt_pair_left _ (grow N h)).trans (Nat.pair_lt_pair_right _ (grow r h))
+  have bound (r : Streams) (N : ℕ → ℕ) (i : ℕ) :
+      τ r (history N i) ∈ B ∧ b < τ r (history N i) ∧ N i ≤ τ r (history N i) := by
+    rw [spec]
+    have h : b+1+Nat.pair (label N i) (label r i) ≤
+        u (b+1+Nat.pair (label N i) (label r i)) := m.id_le _
+    have := (dominates N i).trans (Nat.left_le_pair (label N i) (label r i))
+    exact ⟨Or.inr ⟨Nat.nth_mem_of_infinite hA _,lt_of_lt_of_le (by omega) h⟩,lt_of_lt_of_le (by omega) h,le_trans (by omega) h⟩
+  have recover {r s : Streams} {N M : ℕ → ℕ} {i j : ℕ}
+      (h : τ r (history N i)=τ s (history M j)) :
+      history N i=history M j ∧ history r i=history s j := by
+    rw [spec,spec] at h
+    have e := Nat.pair_eq_pair.mp (Nat.add_left_cancel (m.injective h))
+    exact ⟨List.reverse_injective (encode_injective e.1),List.reverse_injective (encode_injective e.2)⟩
+  have hy (y : ℕ) (h : y ∈ a) : y ≤ b := Finset.le_sup (f:=id) h
+  have inf (r N) := Set.infinite_range_of_injective (hm r N).injective
+  refine ⟨B,(inf (fun _ => false) (fun _ => 0)).mono ?_,⟨fun _ h => Or.inl h,?_⟩,?_,τ,?_,?_⟩
+  · rintro _ ⟨n,rfl⟩
+    exact (bound _ _ n).1
+  · rintro x (h|h) d y e
+    · exact (d h).elim
+    · exact (hy y e).trans_lt h.2
+  · rintro x (h|h)
+    · exact Or.inl h
+    · exact Or.inr h.1
   · intro r N
-    refine ⟨fun n => ⟨hmem r N n, ?_, ?_, (hτ r N n).2.2⟩, ?_⟩
-    · exact fun y hya => (hy y hya).trans_lt (hτ r N n).2.1
-    · exact fun k hk => hmono r N hk
-    · exact (hins r N).mono fun _ hx => Or.inr hx
+    refine ⟨fun n => ⟨(bound r N n).1,fun y h => (hy y h).trans_lt (bound r N n).2.1,
+      fun k h => hm r N h,(bound r N n).2.2⟩,(inf r N).mono fun _ h => Or.inr h⟩
   · intro r s N M h
     apply finite_outcome_overlap
-    by_cases hrs : r = s
-    · subst s
-      exact had r N M (h.resolve_left (fun h => h rfl))
-    · apply (hdis r s hrs).subset
-      rintro _ ⟨⟨n, rfl⟩, ⟨m, hm⟩⟩
-      exact ⟨(hτ r N n).1, hm ▸ (hτ s M m).1⟩
+    rcases h with h|h
+    · obtain ⟨k,hk⟩ := Function.ne_iff.mp h
+      exact finite_overlap hk fun _ _ e => (recover e).2
+    · obtain ⟨k,hk⟩ := Function.ne_iff.mp h
+      exact finite_overlap hk fun _ _ e => (recover e).1
 
 end OMA.Mo475972
 

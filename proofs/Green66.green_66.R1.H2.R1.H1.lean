@@ -1,59 +1,41 @@
 import OMAReductions.R_Green66_green_66_R1_H2_R1
-
--- Step H1 of reduction Green66.green_66.R1.H2.R1 (reductions/Green66.green_66.R1.H2.R1.lean)
 -- Credit: @julianibarz
-
-/-! Transfer the natural fourth-power gap bound to real intervals. -/
-
+-- Shorter proof: @minimumnz
+-- Reuses the interval lemma from our Green66.green_66.R2.H1 submission.
 open Filter
 
-namespace OMA.Green66FourthPower
-
-theorem fourth_root_pow {x : ℝ} (hx : 0 ≤ x) : (x ^ (1 / 4 : ℝ)) ^ 4 = x := by
-  rw [← Real.rpow_mul_natCast hx]
-  norm_num
-
-end OMA.Green66FourthPower
+/-- Convert a discrete fourth-power gap into a real interval certificate. -/
+lemma OMA.floorFourthGap {x : ℝ} (hx : 0 ≤ x) {n : ℕ} (h : n ≤ ⌊x⌋₊)
+    (p : 10000 * (⌊x⌋₊ + 1 - n)^4 ≤ ⌊x⌋₊) :
+    (n : ℝ) ∈ Set.Icc (x - 1/10 * x^(1/4:ℝ)) x := by
+  have e : (10 * ((⌊x⌋₊ + 1 - n : ℕ) : ℝ))^4 ≤ x := by
+    apply le_trans _ (Nat.floor_le hx)
+    rw [mul_pow]
+    norm_num
+    exact_mod_cast p
+  have b := Real.rpow_le_rpow (by positivity) e (by norm_num : (0:ℝ) ≤ 1/4)
+  rw [one_div, ← Nat.cast_ofNat (R := ℝ) (n := 4), Real.pow_rpow_inv_natCast (by positivity) (by decide)] at b
+  rw [Nat.cast_sub (by omega)] at b
+  push_cast at b
+  exact ⟨by rw [one_div (4:ℝ)]; linarith [Nat.lt_floor_add_one x], (Nat.le_floor_iff hx).mp h⟩
 
 theorem OMA.solution : OMA.R_Green66_green_66_R1_H2_R1.H1 := by
   intro improve C _ hC
-  obtain ⟨B, hB⟩ := eventually_atTop.mp hC
-  let k : ℕ := ⌊C⌋₊ + 1
-  have hk : C ≤ (k : ℝ) := by
-    simpa [k] using (Nat.lt_floor_add_one C).le
-  have hweak : ∃ M₀ : ℕ, ∀ M : ℕ, M₀ ≤ M →
-      ∃ n : ℕ, Green66.IsSumOfTwoSquares n ∧ n ≤ M ∧ (M - n) ^ 4 ≤ k ^ 4 * M := by
-    refine ⟨⌊B⌋₊ + 1, fun M hM => ?_⟩
-    have hBM : B ≤ (M : ℝ) := (Nat.lt_floor_add_one B).le.trans (by exact_mod_cast hM)
-    obtain ⟨n, hn, hlow, hupp⟩ := hB (M : ℝ) hBM
-    have hnM : n ≤ M := by exact_mod_cast hupp
-    refine ⟨n, hn, hnM, ?_⟩
-    have hM₀ : (0 : ℝ) ≤ (M : ℝ) := Nat.cast_nonneg M
-    have hroot₀ := Real.rpow_nonneg hM₀ (1 / 4 : ℝ)
-    have hgap : (M : ℝ) - (n : ℝ) ≤ (k : ℝ) * (M : ℝ) ^ (1 / 4 : ℝ) := by
-      have hwidth := mul_le_mul_of_nonneg_right hk hroot₀
-      linarith
-    have hpow := pow_le_pow_left₀ (sub_nonneg.mpr hupp) hgap 4
-    rw [mul_pow, OMA.Green66FourthPower.fourth_root_pow hM₀, ← Nat.cast_sub hnM] at hpow
-    exact_mod_cast hpow
-  obtain ⟨M₁, hM₁⟩ := improve k (by simp [k]) hweak
-  filter_upwards [eventually_ge_atTop (M₁ : ℝ)] with X hX
-  have hX₀ : 0 ≤ X := (Nat.cast_nonneg M₁).trans hX
-  let M : ℕ := ⌊X⌋₊
-  have hMX : (M : ℝ) ≤ X := Nat.floor_le hX₀
-  have hXM : X < (M : ℝ) + 1 := Nat.lt_floor_add_one X
-  obtain ⟨n, hn, hnM, hgap⟩ := hM₁ M (Nat.le_floor hX)
-  have hgap_real :
-      (10000 : ℝ) * ((M : ℝ) + 1 - (n : ℝ)) ^ 4 ≤ (M : ℝ) := by
-    have hnM' : n ≤ M + 1 := hnM.trans (Nat.le_succ M)
-    have hcast : (10000 : ℝ) * (↑(M + 1 - n) : ℝ) ^ 4 ≤ (M : ℝ) := by
-      exact_mod_cast hgap
-    simpa only [Nat.cast_sub hnM', Nat.cast_add, Nat.cast_one] using hcast
-  have hpow : (10 * ((M : ℝ) + 1 - (n : ℝ))) ^ 4 ≤ (X ^ (1 / 4 : ℝ)) ^ 4 := by
-    rw [mul_pow, OMA.Green66FourthPower.fourth_root_pow hX₀]
-    norm_num
-    exact hgap_real.trans hMX
-  have hroot := le_of_pow_le_pow_left₀ (by norm_num : (4 : ℕ) ≠ 0)
-    (Real.rpow_nonneg hX₀ (1 / 4 : ℝ)) hpow
-  have hn_cast : (n : ℝ) ≤ (M : ℝ) := by exact_mod_cast hnM
-  exact ⟨n, hn, by linarith, hn_cast.trans hMX⟩
+  obtain ⟨B,hB⟩ := eventually_atTop.mp hC
+  let k := ⌊C⌋₊ + 1
+  have hk : C ≤ (k : ℝ) := by simpa [k] using (Nat.lt_floor_add_one C).le
+  have weak : ∃ b : ℕ, ∀ m : ℕ, b ≤ m →
+      ∃ n, Green66.IsSumOfTwoSquares n ∧ n ≤ m ∧ (m - n)^4 ≤ k^4*m := by
+    refine ⟨⌊B⌋₊ + 1, fun m hm => ?_⟩
+    obtain ⟨n,hs,lo,hi⟩ := hB m ((Nat.lt_floor_add_one B).le.trans (by exact_mod_cast hm))
+    have hn : n ≤ m := by exact_mod_cast hi
+    refine ⟨n,hs,hn,?_⟩
+    have e := pow_le_pow_left₀ (sub_nonneg.mpr hi)
+      ((sub_le_comm.mp lo).trans (mul_le_mul_of_nonneg_right hk (by positivity))) 4
+    rw [mul_pow, ← Real.rpow_mul_natCast (by positivity), ← Nat.cast_sub hn] at e
+    norm_num at e
+    exact_mod_cast e
+  obtain ⟨m,h⟩ := improve k (by simp [k]) weak
+  filter_upwards [eventually_ge_atTop (m : ℝ)] with x hx
+  obtain ⟨n,hs,hn,hp⟩ := h _ (Nat.le_floor hx)
+  exact ⟨n,hs,OMA.floorFourthGap ((Nat.cast_nonneg m).trans hx) hn hp⟩

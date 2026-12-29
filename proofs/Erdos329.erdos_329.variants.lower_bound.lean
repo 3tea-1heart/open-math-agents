@@ -6,30 +6,30 @@ open Filter
 
 namespace OMA329
 
-private def point (p k : ℕ) : ℕ := 2 * p ^ 2 + 2 * p * k + k ^ 2 % p
-private def blk (p x : ℕ) : Prop := ∃ k < p, x = point p k
+def point (p k : ℕ) : ℕ := 2 * p ^ 2 + 2 * p * k + k ^ 2 % p
+def blk (p x : ℕ) : Prop := ∃ k < p, x = point p k
 
-private lemma blk_bounds {p x : ℕ} (hp : 1 ≤ p) (h : blk p x) :
+lemma blk_bounds {p x : ℕ} (hp : 1 ≤ p) (h : blk p x) :
     2 * p ^ 2 ≤ x ∧ x + p + 1 ≤ 4 * p ^ 2 := by
   obtain ⟨k, hk, rfl⟩ := h
   have := Nat.mod_lt (k ^ 2) hp
   have : p * (k + 1) ≤ p * p := Nat.mul_le_mul_left _ hk
   unfold point; constructor <;> [omega; nlinarith]
 
-private lemma point_gap {p k l : ℕ} (hp : 0 < p) (h : k < l) : point p k + p ≤ point p l := by
+lemma point_gap {p k l : ℕ} (hp : 0 < p) (h : k < l) : point p k + p ≤ point p l := by
   have := Nat.mod_lt (k ^ 2) hp
   have := Nat.mul_le_mul_left (2 * p) (Nat.succ_le_of_lt h)
   simp only [Nat.succ_eq_add_one, mul_add, mul_one] at this
   unfold point; omega
 
-private lemma blk_sid {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) {a b c d : ℕ}
+lemma blk_sid {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) {a b c d : ℕ}
     (ha : blk p a) (hb : blk p b) (hc : blk p c) (hd : blk p d) (h : a + b = c + d) :
     (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
   have : Fact p.Prime := ⟨hp⟩
   obtain ⟨k1, hk1, rfl⟩ := ha; obtain ⟨k2, hk2, rfl⟩ := hb
   obtain ⟨k3, hk3, rfl⟩ := hc; obtain ⟨k4, hk4, rfl⟩ := hd
-  have r1 := Nat.mod_lt (k1 ^ 2) hp.pos; have r2 := Nat.mod_lt (k2 ^ 2) hp.pos
-  have r3 := Nat.mod_lt (k3 ^ 2) hp.pos; have r4 := Nat.mod_lt (k4 ^ 2) hp.pos
+  have := Nat.mod_lt (k1 ^ 2) hp.pos; have := Nat.mod_lt (k2 ^ 2) hp.pos
+  have := Nat.mod_lt (k3 ^ 2) hp.pos; have := Nat.mod_lt (k4 ^ 2) hp.pos
   have packed : k1 ^ 2 % p + k2 ^ 2 % p + (2 * p) * (k1 + k2) =
       k3 ^ 2 % p + k4 ^ 2 % p + (2 * p) * (k3 + k4) := by
     unfold point at h; simp only [mul_add]; omega
@@ -55,38 +55,38 @@ private lemma blk_sid {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) {a b c d : ℕ}
       ((k1 : ZMod p) - k3) * ((k1 : ZMod p) - k4) = 0) with h0 | h0
   · have h13 := inj _ _ hk1 hk3 (sub_eq_zero.mp h0)
     have h24 := inj _ _ hk2 hk4 (by linear_combination e1 - h0)
-    rw [h13, h24]; exact Or.inl ⟨rfl, rfl⟩
+    exact Or.inl ⟨congrArg (point p) h13, congrArg (point p) h24⟩
   · have h14 := inj _ _ hk1 hk4 (sub_eq_zero.mp h0)
     have h23 := inj _ _ hk2 hk3 (by linear_combination e1 - h0)
-    rw [h14, h23]; exact Or.inr ⟨rfl, rfl⟩
+    exact Or.inr ⟨congrArg (point p) h14, congrArg (point p) h23⟩
 
-private noncomputable def P : ℕ → ℕ
+noncomputable def P : ℕ → ℕ
   | 0 => 3
   | n + 1 => Classical.choose (Nat.exists_infinite_primes (4 * P n ^ 2 + 1))
 
-private lemma P_spec (n : ℕ) : 4 * P n ^ 2 + 1 ≤ P (n + 1) ∧ (P (n + 1)).Prime :=
+lemma P_spec (n : ℕ) : 4 * P n ^ 2 + 1 ≤ P (n + 1) ∧ (P (n + 1)).Prime :=
   Classical.choose_spec (Nat.exists_infinite_primes _)
 
-private lemma P_prime : ∀ n, (P n).Prime | 0 => Nat.prime_three | n + 1 => (P_spec n).2
+lemma P_prime : ∀ n, (P n).Prime | 0 => Nat.prime_three | n + 1 => (P_spec n).2
 
-private lemma P_ge3 : ∀ n, 3 ≤ P n
+lemma P_ge3 : ∀ n, 3 ≤ P n
   | 0 => le_rfl | n + 1 => by have := (P_spec n).1; have := P_ge3 n; nlinarith
 
-private lemma P_lt {n m : ℕ} (h : n < m) : 4 * P n ^ 2 < P m :=
+lemma P_lt {n m : ℕ} (h : n < m) : 4 * P n ^ 2 < P m :=
   (by have := (P_spec n).1; omega : 4 * P n ^ 2 < P (n + 1)).trans_le
     ((monotone_nat_of_le_succ fun k => by have := (P_spec k).1; have := P_ge3 k; nlinarith) h)
 
-private lemma P_ge_n : ∀ n, n ≤ P n
+lemma P_ge_n : ∀ n, n ≤ P n
   | 0 => Nat.zero_le _ | n + 1 => by have := (P_spec n).1; have := P_ge_n n; nlinarith
 
-private def A : Set ℕ := {x | ∃ n, blk (P n) x}
+def A : Set ℕ := {x | ∃ n, blk (P n) x}
 
-private lemma A_sidon : IsSidon A := by
+lemma A_sidon : IsSidon A := by
   rintro a ⟨n1, ha⟩ c ⟨n3, hc⟩ b ⟨n2, hb⟩ d ⟨n4, hd⟩ h
   let M := max (max n1 n2) (max n3 n4)
   let p := P M
-  have hp3 : 3 ≤ p := P_ge3 M
-  have hpp : p ≤ p ^ 2 := by nlinarith
+  have : 3 ≤ p := P_ge3 M
+  have : p ≤ p ^ 2 := by nlinarith
   have bnd {n x : ℕ} (hx : blk (P n) x) (hn : n ≤ M) :
       (n = M ∧ 2 * p ^ 2 ≤ x ∧ x + p + 1 ≤ 4 * p ^ 2) ∨ (n < M ∧ x < p) := by
     rcases eq_or_lt_of_le hn with rfl | hlt
@@ -112,7 +112,7 @@ private lemma A_sidon : IsSidon A := by
   · have := gap_eq (hn2 ▸ hb) (hn3 ▸ hc) (by omega) (by omega); exact Or.inr ⟨by omega, this⟩
   · have := gap_eq (hn2 ▸ hb) (hn4 ▸ hd) (by omega) (by omega); exact Or.inl ⟨by omega, this⟩
 
-private lemma sidon_bound (N : ℕ) : Erdos329.sqrtPartialDensity A N ≤ 3 := by
+lemma sidon_bound (N : ℕ) : Erdos329.sqrtPartialDensity A N ≤ 3 := by
   unfold Erdos329.sqrtPartialDensity
   have hfin : (A ∩ Set.Icc 1 N).Finite := (Set.finite_Icc 1 N).subset Set.inter_subset_right
   rw [Set.ncard_eq_toFinset_card _ hfin]
@@ -133,17 +133,17 @@ private lemma sidon_bound (N : ℕ) : Erdos329.sqrtPartialDensity A N ≤ 3 := b
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
   have hk2 : s.card ^ 2 ≤ 9 * N := by
-    have hk : s.card * s.card ≤ 2 * N + 1 + s.card := by omega
+    have : s.card * s.card ≤ 2 * N + 1 + s.card := by omega
     rcases le_or_gt s.card 3 with h3 | h3 <;> nlinarith
   rw [div_le_iff₀ (Real.sqrt_pos.2 (by exact_mod_cast hN))]
-  have hs2 := Real.sq_sqrt (show (0 : ℝ) ≤ N by positivity)
-  have hk3 : (s.card : ℝ) ^ 2 ≤ 9 * (N : ℝ) := by exact_mod_cast hk2
+  have := Real.sq_sqrt (show (0 : ℝ) ≤ N by positivity)
+  have : (s.card : ℝ) ^ 2 ≤ 9 * (N : ℝ) := by exact_mod_cast hk2
   nlinarith [show (0 : ℝ) ≤ s.card by positivity, Real.sqrt_nonneg (N : ℝ)]
 
-private lemma density (n : ℕ) : 1 / 2 ≤ Erdos329.sqrtPartialDensity A (4 * P n ^ 2) := by
+lemma density (n : ℕ) : 1 / 2 ≤ Erdos329.sqrtPartialDensity A (4 * P n ^ 2) := by
   unfold Erdos329.sqrtPartialDensity
   let p := P n
-  have hp3 : 3 ≤ p := P_ge3 n
+  have : 3 ≤ p := P_ge3 n
   have finj : Function.Injective (point p) := (show StrictMono (point p) from fun k l h =>
     (Nat.lt_add_of_pos_right (by omega : 0 < p)).trans_le (point_gap (by omega) h)).injective
   have hsub : (((Finset.range p).image (point p) : Finset ℕ) : Set ℕ) ⊆ A ∩ Set.Icc 1 (4 * p ^ 2) := by
@@ -160,8 +160,9 @@ private lemma density (n : ℕ) : 1 / 2 ≤ Erdos329.sqrtPartialDensity A (4 * P
 
 end OMA329
 
+open OMA329 in
 theorem OMA.solution : type_of% @Erdos329.erdos_329.variants.lower_bound :=
-  ⟨OMA329.A, OMA329.A_sidon, le_limsup_of_frequently_le
-    (Filter.frequently_atTop.2 fun a => ⟨4 * OMA329.P a ^ 2,
-      by have := OMA329.P_ge_n a; nlinarith, OMA329.density a⟩)
-    (isBoundedUnder_of ⟨3, OMA329.sidon_bound⟩)⟩
+  ⟨A, A_sidon, le_limsup_of_frequently_le
+    (Filter.frequently_atTop.2 fun a => ⟨4 * P a ^ 2,
+      by have := P_ge_n a; nlinarith, density a⟩)
+    (isBoundedUnder_of ⟨3, sidon_bound⟩)⟩

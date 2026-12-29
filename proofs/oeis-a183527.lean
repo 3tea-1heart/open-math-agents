@@ -1,143 +1,74 @@
 import OMAStatements.S_oeis_a183527
-import Mathlib
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Finset.Sort
+import Mathlib.Data.Nat.Bitwise
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Tauto
 
-/-!
-The proposed sequence has a tail with 73 repeating differences and translation 1658.
-Bitsets verify the finite prefix, distinguishing unique representations from repeated
-ones. Above the cutoff, a sum using two tail terms can be redistributed to give
-another representation. A sum using one tail term translates by 1658.
--/
+-- The differences repeat every 73 indices, translating terms by 1658.
+-- Bitsets check the finite prefix. The last gap of a representation
+-- then determines whether we can directly undo that translation.
 
 namespace OMA.FourUlam
 open OMA.S_oeis_a183527
 
-private def firstTerms : List ℕ := [0, 1, 2, 3, 4, 10, 16, 17, 18, 19, 22, 64, 65, 66, 68, 69, 128, 132, 188, 190, 191, 194, 252, 253, 255, 313, 314, 318, 374, 376, 377, 436, 441, 496, 497, 499, 500, 502, 560, 561, 563, 621, 622, 626, 682, 684, 685, 687, 745, 746, 805, 811]
-private def baseTerms : List ℕ := [865, 866, 867, 869, 870, 871, 930, 932, 990, 991, 995, 1051, 1053, 1054, 1056, 1114, 1115, 1174, 1180, 1234, 1235, 1236, 1238, 1239, 1240, 1299, 1301, 1359, 1360, 1419, 1486, 1540, 1541, 1542, 1544, 1545, 1546, 1605, 1607, 1665, 1666, 1670, 1726, 1728, 1729, 1731, 1789, 1790, 1849, 1855, 1909, 1910, 1911, 1913, 1914, 1915, 1974, 1976, 2034, 2035, 2094, 2161, 2217, 2219, 2220, 2223, 2281, 2282, 2284, 2342, 2343, 2402, 2469]
+def firstTerms : List ℕ := [0, 1, 2, 3, 4, 10, 16, 17, 18, 19, 22, 64, 65, 66, 68, 69, 128, 132, 188, 190, 191, 194, 252, 253, 255, 313, 314, 318, 374, 376, 377, 436, 441, 496, 497, 499, 500, 502, 560, 561, 563, 621, 622, 626, 682, 684, 685, 687, 745, 746, 805, 811]
+def baseTerms : List ℕ := [865, 866, 867, 869, 870, 871, 930, 932, 990, 991, 995, 1051, 1053, 1054, 1056, 1114, 1115, 1174, 1180, 1234, 1235, 1236, 1238, 1239, 1240, 1299, 1301, 1359, 1360, 1419, 1486, 1540, 1541, 1542, 1544, 1545, 1546, 1605, 1607, 1665, 1666, 1670, 1726, 1728, 1729, 1731, 1789, 1790, 1849, 1855, 1909, 1910, 1911, 1913, 1914, 1915, 1974, 1976, 2034, 2035, 2094, 2161, 2217, 2219, 2220, 2223, 2281, 2282, 2284, 2342, 2343, 2402, 2469]
 
-private abbrev base (i : ℕ) := baseTerms[i]?.getD 0
+abbrev base (i : ℕ) := baseTerms[i]?.getD 0
 
-private def seq (n : ℕ) : ℕ :=
+def seq (n : ℕ) : ℕ :=
   if n < 52 then firstTerms[n]?.getD 0
   else base ((n-52)%73)+1658*((n-52)/73)
 
-private def valid (x : ℕ) : Prop := x ∈ Set.range (fun j => seq (j+1))
+def valid (x : ℕ) : Prop := x ∈ Set.range (fun j => seq (j+1))
 
-private lemma seq_tail (r q : ℕ) (hr : r < 73) :
-    seq (52+73*q+r) = base r+1658*q := by
+lemma seq_shift (n : ℕ) (hn : 52 ≤ n) : seq (n+73)=seq n+1658 := by
   unfold seq
-  rw [if_neg (by omega),show 52+73*q+r-52 = 73*q+r by omega,
-    show (73*q+r)%73=r by omega,show (73*q+r)/73=q by omega]
-
-private lemma seq_shift (n : ℕ) (hn : 52 ≤ n) : seq (n+73)=seq n+1658 := by
-  have h : n = 52+73*((n-52)/73)+(n-52)%73 := by
-    have := Nat.mod_add_div (n-52) 73
-    omega
-  have h' : n+73=52+73*((n-52)/73+1)+(n-52)%73 := by omega
-  rw [h',seq_tail _ _ (Nat.mod_lt _ (by decide : 0 < 73))]
-  conv_rhs => rw [h,seq_tail _ _ (Nat.mod_lt _ (by decide : 0 < 73))]
+  rw [if_neg (by omega),if_neg (by omega),
+    show (n+73-52)%73=(n-52)%73 by omega,
+    show (n+73-52)/73=(n-52)/73+1 by omega]
   omega
 
-set_option maxRecDepth 10000 in
-private lemma seq_small_mono : ∀ n : Fin 52, seq n < seq (n+1) := by decide +kernel
+set_option maxRecDepth 14000 in
+lemma rise : ∀ n : Fin 125, seq n < seq (n+1) := by decide +kernel
 
-private lemma base_rise : ∀ r : Fin (73-1), base r < base (r+1) := by decide +kernel
-private lemma base_bounds : ∀ r : Fin 73, 865 ≤ base r ∧ base r < 865+1658 := by decide +kernel
-private lemma cross_rise : base (73-1) < base 0+1658 := by decide +kernel
-
-private lemma seq_mono : StrictMono seq := by
+lemma seq_mono : StrictMono seq := by
   apply strictMono_nat_of_lt_succ
   intro n
-  by_cases hn : n < 52
-  · exact seq_small_mono ⟨n,hn⟩
-  · let q := (n-52)/73
-    let r := (n-52)%73
-    have hr : r < 73 := Nat.mod_lt _ (by decide)
-    have h : n=52+73*q+r := by
-      dsimp [q,r]
-      have := Nat.mod_add_div (n-52) 73
-      omega
-    rw [h,seq_tail r q hr]
-    by_cases hs : r+1 < 73
-    · rw [show 52+73*q+r+1=52+73*q+(r+1) by omega,seq_tail _ _ hs]
-      have h' := base_rise ⟨r, by omega⟩
-      exact Nat.add_lt_add_right h' _
-    · rw [show 52+73*q+r+1=52+73*(q+1)+0 by omega,
-        seq_tail _ _ (by decide)]
-      have he : r=73-1 := by omega
-      rw [he]
-      have h' := cross_rise
-      omega
-
-private lemma valid_pos {n : ℕ} (h : valid n) : 0 < n := by
-  obtain ⟨i,rfl⟩ := h
-  have h := seq_mono (Nat.zero_lt_succ i)
-  rw [show seq 0=0 by decide] at h
-  exact h
-
-private lemma valid_tail {n : ℕ} (hn : 865 ≤ n) : valid n ↔ ∃ i < 73, ∃ q, n=base i+1658*q := by
-  constructor
-  · rintro ⟨j,rfl⟩
-    have h52 : seq 52=865 := by decide
-    have ht : 52 ≤ j+1 := seq_mono.le_iff_le.mp (h52.symm ▸ hn)
-    change ∃ i < 73, ∃ q, seq (j+1)=base i+1658*q
-    rw [seq,if_neg (not_lt_of_ge ht)]
-    exact ⟨(j+1-52)%73,Nat.mod_lt _ (by decide), (j+1-52)/73,rfl⟩
-  · rintro ⟨i,hi,q,rfl⟩
-    refine ⟨52+73*q+i-1,?_⟩
-    change seq (52+73*q+i-1+1)=base i+1658*q
-    rw [Nat.sub_add_cancel (by omega),seq_tail i q hi]
-
-private lemma valid_shift (x : ℕ) (hx : 865 ≤ x) : valid x ↔ valid (x+1658) := by
-  rw [valid_tail hx,valid_tail (by omega : 865 ≤ x+1658)]
-  constructor
-  · rintro ⟨i,hi,q,hq⟩
-    exact ⟨i,hi,q+1,by omega⟩
-  · rintro ⟨i,hi,q,hq⟩
-    have hb := (base_bounds ⟨i,hi⟩).2
-    have hqpos : 0 < q := by change base i < 865+1658 at hb; omega
-    exact ⟨i,hi,q-1,by omega⟩
-
-private lemma valid_pad (x k : ℕ) (hx : 865 ≤ x) (hv : valid x) : valid (x+1658*k) := by
-  induction k with
-  | zero => simpa
-  | succ k ih => rw [show x+1658*(k+1)=x+1658*k+1658 by omega]; exact (valid_shift _ (by omega)).mp ih
-
-private def norm (i x : ℕ) : ℕ :=
-  if x < 865 then x else 865+(x-865)%1658+1658*i
-
-private lemma norm_props (i x : ℕ) (hx : valid x) :
-    valid (norm i x) ∧ norm i x%1658=x%1658 ∧
-    (if x < 865 then norm i x=x else 865+1658*i ≤ norm i x ∧ norm i x < 865+1658*(i+1)) := by
-  by_cases h : x < 865
-  · simp [norm,h,hx]
-  · obtain ⟨r,hr,q,he⟩ := (valid_tail (by omega : 865 ≤ x)).mp hx
-    have hb := base_bounds ⟨r,hr⟩
-    change 865 ≤ base r ∧ base r < 865+1658 at hb
-    have er : norm i x=base r+1658*i := by
-      unfold norm
-      rw [if_neg h]
-      omega
-    refine ⟨(valid_tail (by omega : 865 ≤ norm i x)).mpr ⟨r,hr,i,er⟩,by omega,?_⟩
-    simp only [if_neg h]
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases hn : n < 125
+    · exact rise ⟨n,hn⟩
+    have h := ih (n-73) (by omega)
+    obtain ⟨k,e,hk⟩ : ∃ k, n = k+73 ∧ 52 ≤ k := ⟨n-73,by omega,by omega⟩
+    subst n
+    rw [Nat.add_sub_cancel] at h
+    rw [seq_shift k hk,show k+73+1=k+1+73 by omega,seq_shift _ (by omega)]
     omega
 
-private lemma norm_lt {i j x y : ℕ} (h : i < j) (hxy : x < y) (hx : valid x) (hy : valid y) : norm i x < norm j y := by
-  have hp := (norm_props i x hx).2.2
-  have hq := (norm_props j y hy).2.2
-  by_cases hx' : x < 865 <;> by_cases hy' : y < 865 <;> simp only [hx',hy',if_true,if_false] at hp hq <;> omega
-
-private lemma norm_bound (i x : ℕ) (hx : valid x) : norm i x < 865+1658*(i+1) := by
-  have h := (norm_props i x hx).2.2
-  split at h <;> omega
+lemma valid_shift (x : ℕ) (hx : 865 ≤ x) : valid x ↔ valid (x+1658) := by
+  constructor
+  · rintro ⟨i,rfl⟩
+    have hi : 52 ≤ i+1 := seq_mono.le_iff_le.mp (by exact hx)
+    exact ⟨i+73,seq_shift (i+1) hi⟩
+  · rintro ⟨i,hi⟩
+    have h : 125 ≤ i+1 := seq_mono.le_iff_le.mp (by
+      change seq (i+1) = _ at hi
+      rw [hi,show seq 125=2523 by decide];omega)
+    refine ⟨i-73,?_⟩
+    change seq (i+1) = _ at hi
+    rw [show i+1=i-73+1+73 by omega,seq_shift _ (by omega)] at hi
+    exact Nat.add_right_cancel hi
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 8000000 in
-private lemma seq_finite_recur : ∀ n : Fin 199,
+lemma seq_finite_recur : ∀ n : Fin 126,
     (seq n : ℤ)-back seq n 1-back seq n 73+back seq n 74=(numerator[n.val]?).getD 0 := by decide +kernel
 
-private lemma seq_recur (n : ℕ) :
+lemma seq_recur (n : ℕ) :
     (seq n : ℤ)-back seq n 1-back seq n 73+back seq n 74=(numerator[n]?).getD 0 := by
-  by_cases h : n < 199
+  by_cases h : n < 126
   · exact seq_finite_recur ⟨n,h⟩
   · have ns : n=n-73+73 := by omega
     have nt : n-1=n-74+73 := by omega
@@ -148,169 +79,141 @@ private lemma seq_recur (n : ℕ) :
     rw [show numerator[n]?=none from List.getElem?_eq_none (by have : numerator.length=125 := rfl; omega)]
     simp only [back,if_pos (show 1 ≤ n by omega),if_pos (show (73:ℕ) ≤ n by omega),
       if_pos (show (74:ℕ) ≤ n by omega),Option.getD_none,ex,ey,Nat.cast_add]
-    ring
+    omega
 
-private structure Four where
+structure Four where
   a : ℕ
   b : ℕ
   c : ℕ
   d : ℕ
   deriving DecidableEq
 
-private def Fits (m : ℕ) (p : Four) : Prop :=
+def Fits (m : ℕ) (p : Four) : Prop :=
   p.a < p.b ∧ p.b < p.c ∧ p.c < p.d ∧ valid p.a ∧ valid p.b ∧ valid p.c ∧ valid p.d ∧
   p.a+p.b+p.c+p.d=m
 
-private def up (p : Four) : Four := {p with d := p.d+1658}
-private def down (p : Four) : Four := {p with d := p.d-1658}
-
-private lemma up_inj : Function.Injective up := by
+def up (p : Four) : Four := {p with d := p.d+1658}
+lemma up_inj : Function.Injective up := by
   rintro ⟨a,b,c,d⟩ ⟨e,f,g,h⟩ hp
   simp only [up,Four.mk.injEq,Nat.add_right_cancel_iff] at hp
   simp only [Four.mk.injEq]; exact hp
 
-private lemma up_fits {p : Four} {m : ℕ} (hm : 25000 ≤ m) (hp : Fits m p) : Fits (m+1658) (up p) := by
+lemma up_fits {p : Four} {m : ℕ} (hm : 20000 ≤ m) (hp : Fits m p) : Fits (m+1658) (up p) := by
   obtain ⟨h1,h2,h3,ha,hb,hc,hd,hs⟩ := hp
   have hcut : 865 ≤ p.d := by omega
   exact ⟨h1,h2,by simp [up]; omega,ha,hb,hc,(valid_shift _ hcut).mp hd,by simp [up]; omega⟩
 
+
+lemma reduce {x : ℕ} (hx : valid x) (h : 2523 ≤ x) : valid (x-1658) :=
+  (valid_shift _ (by omega : 865 ≤ x-1658)).mpr (by rwa [Nat.sub_add_cancel (by omega)])
+
+-- When the final gap is at most two periods, the sum forces one of
+-- the first three terms to have room to drop by a whole period.
 set_option maxRecDepth 15000 in
-private lemma down_fits {p : Four} {m : ℕ} (hm : 25000 ≤ m) (hp : Fits (m+1658) p)
-    (hc' : p.c < 865) : Fits m (down p) := by
-  obtain ⟨h1,h2,h3,ha,hb,hc,hd,hs⟩ := hp
-  have hcut : 865 ≤ p.d-1658 := by omega
-  have hd' : valid (p.d-1658+1658) := by simpa [Nat.sub_add_cancel (show 1658 ≤ p.d by omega)] using hd
-  unfold Fits
-  simp only [down]
-  exact ⟨h1,h2,by omega,ha,hb,hc,(valid_shift _ hcut).mpr hd',by omega⟩
+lemma lower {p : Four} {n : ℕ} (hn : 25000 ≤ n) (hp : Fits n p)
+    (gap : p.d ≤ p.c+3316) :
+    ∃ q, Fits (n-1658) q ∧ q.d=p.d ∧ p.c ≤ q.c+1658 := by
+  obtain ⟨ab,bc,cd,a,b,c,d,e⟩ := hp
+  by_cases x : 2523 ≤ p.a
+  · refine ⟨⟨p.a-1658,p.b,p.c,p.d⟩,?_,rfl,Nat.le_add_right _ _⟩
+    simp only [Fits]
+    exact ⟨by omega,bc,cd,reduce a x,b,c,d,by omega⟩
+  by_cases y : 2523 ≤ p.b ∧ p.a+1658 < p.b
+  · refine ⟨⟨p.a,p.b-1658,p.c,p.d⟩,?_,rfl,Nat.le_add_right _ _⟩
+    simp only [Fits]
+    exact ⟨by omega,by omega,cd,a,reduce b y.1,c,d,by omega⟩
+  refine ⟨⟨p.a,p.b,p.c-1658,p.d⟩,?_,rfl,by dsimp;omega⟩
+  simp only [Fits]
+  exact ⟨ab,by omega,by omega,a,b,reduce c (by omega),d,by omega⟩
 
-private lemma up_down {p : Four} {m : ℕ} (hm : 25000 ≤ m) (hp : Fits (m+1658) p) : up (down p)=p := by
-  obtain ⟨h1,h2,h3,ha,hb,hc,hd,hs⟩ := hp
-  have hd' : 1658 ≤ p.d := by omega
-  cases p
-  simp [up,down,Nat.sub_add_cancel hd']
-
-private lemma two_fits {p : Four} {m n : ℕ} (hn : 25000 ≤ n) (heq : n%1658=m%1658)
-    (hp : Fits m p) (hc : 865 ≤ p.c) : ∃ f g : Four, Fits n f ∧ Fits n g ∧ f ≠ g := by
-  obtain ⟨h1,h2,h3,ha,hb,hc',hd,hs⟩ := hp
-  let a := norm 0 p.a
-  let b := norm 1 p.b
-  let c := norm 2 p.c
-  let d := norm 3 p.d
-  have hab : a < b := norm_lt (by decide : 0 < 1) h1 ha hb
-  have hbc : b < c := norm_lt (by decide : 1 < 2) h2 hb hc'
-  have hcd : c < d := norm_lt (by decide : 2 < 3) h3 hc' hd
-  have hA : a < 865+1658 := by exact norm_bound 0 _ ha
-  have hB : b < 865+2*1658 := by exact norm_bound 1 _ hb
-  have hC : c < 865+3*1658 := by exact norm_bound 2 _ hc'
-  have hD : d < 865+4*1658 := by exact norm_bound 3 _ hd
-  have hvc : 865 ≤ c := by
-    have hh := (norm_props 2 _ hc').2.2
-    simp only [if_neg (by omega : ¬p.c < 865)] at hh
-    omega
-  have hvd : 865 ≤ d := by omega
-  have hmod : (a+b+c+d)%1658=n%1658 := by
-    have e : Nat.ModEq 1658 (a+b+c+d) (p.a+p.b+p.c+p.d) :=
-      ((Nat.ModEq.add ((norm_props 0 _ ha).2.1) ((norm_props 1 _ hb).2.1)).add
-        ((norm_props 2 _ hc').2.1)).add ((norm_props 3 _ hd).2.1)
-    exact (show (a+b+c+d)%1658=(p.a+p.b+p.c+p.d)%1658 from e).trans (by rw [hs,heq])
-  let t := (n-(a+b+c+d))/1658
-  have ht : n=a+b+c+d+1658*t := by dsimp [t]; omega
-  have ht' : 2 ≤ t := by omega
-  have VA := (norm_props 0 _ ha).1
-  have VB := (norm_props 1 _ hb).1
-  have VC := (norm_props 2 _ hc').1
-  have VD := (norm_props 3 _ hd).1
-  refine ⟨⟨a,b,c,d+1658*t⟩,⟨a,b,c+1658,d+1658*(t-1)⟩,?_,?_,?_⟩
-  · change a < b ∧ b < c ∧ c < d+1658*t ∧ valid a ∧ valid b ∧ valid c ∧ valid (d+1658*t) ∧ a+b+c+(d+1658*t)=n
-    exact ⟨hab,hbc,by omega,VA,VB,VC,valid_pad _ _ hvd VD,by omega⟩
-  · change a < b ∧ b < c+1658 ∧ c+1658 < d+1658*(t-1) ∧ valid a ∧ valid b ∧ valid (c+1658) ∧ valid (d+1658*(t-1)) ∧ _
-    refine ⟨hab,by omega,by omega,VA,VB,(valid_shift c hvc).mp VC,valid_pad _ _ hvd VD,?_⟩
-    change a+b+(c+1658)+(d+1658*(t-1))=n
-    omega
+-- Either a representation comes from raising its largest term, or
+-- lowering twice gives two different representations of the smaller sum.
+lemma descend {p : Four} {m : ℕ} (hm : 25000 ≤ m) (hp : Fits (m+1658) p) :
+    ∃ q, Fits m q ∧ (up q=p ∨ ∃ r, Fits m r ∧ q≠r) := by
+  by_cases gap : p.c+1658 < p.d
+  · obtain ⟨ab,bc,cd,a,b,c,d,e⟩ := hp
+    refine ⟨⟨p.a,p.b,p.c,p.d-1658⟩,
+      ?_,Or.inl ?_⟩
+    · simp only [Fits]
+      exact ⟨ab,bc,by omega,a,b,c,reduce d (by omega),by omega⟩
+    simp [up,Nat.sub_add_cancel (show 1658 ≤ p.d by omega)]
+  obtain ⟨q,hq,dq,cq⟩ := lower (by omega) hp (by omega)
+  rw [Nat.add_sub_cancel] at hq
+  obtain ⟨r,hr,dr,_⟩ := lower hm hq (by omega)
+  refine ⟨q,hq,Or.inr ⟨up r,?_,?_⟩⟩
+  · simpa only [Nat.sub_add_cancel (show 1658 ≤ m by omega)] using up_fits (by omega) hr
   · intro e
-    have ec := congrArg Four.c e
-    change c=c+1658 at ec
+    have : q.d = r.d+1658 := congrArg Four.d e
     omega
 
-private lemma unique_period (m : ℕ) (hm : 25000 ≤ m) :
+lemma unique_period (m : ℕ) (hm : 25000 ≤ m) :
     (∃! p, Fits (m+1658) p) ↔ ∃! p, Fits m p := by
+  have f : ∀ p, Fits m p → Fits (m+1658) (up p) := fun _ => up_fits (by omega)
   constructor
   · rintro ⟨p,hp,hu⟩
-    have hc : p.c < 865 := by
-      by_contra h
-      obtain ⟨r,s,hr,hs,ne⟩ := two_fits (n:=m+1658) (by omega) rfl hp (by omega)
-      exact ne ((hu r hr).trans (hu s hs).symm)
-    refine ⟨down p,down_fits hm hp hc,?_⟩
-    intro q hq
-    apply up_inj
-    rw [up_down hm hp]
-    exact hu _ (up_fits hm hq)
+    obtain ⟨q,hq,_⟩ := descend hm hp
+    exact ⟨q,hq,fun r hr => up_inj ((hu _ (f r hr)).trans (hu _ (f q hq)).symm)⟩
   · rintro ⟨p,hp,hu⟩
-    refine ⟨up p,up_fits hm hp,?_⟩
-    intro q hq
-    have hc : q.c < 865 := by
-      by_contra h
-      obtain ⟨r,s,hr,hs,ne⟩ := two_fits (n:=m) hm (by omega) hq (by omega)
-      exact ne ((hu r hr).trans (hu s hs).symm)
-    have he := congrArg up (hu _ (down_fits hm hq hc))
-    simpa only [up_down hm hq] using he
+    refine ⟨up p,f p hp,fun q hq => ?_⟩
+    obtain ⟨r,hr,e|⟨s,hs,ne⟩⟩ := descend hm hq
+    · rw [← e,hu r hr]
+    · exact (ne ((hu _ hr).trans (hu _ hs).symm)).elim
 
-private structure Counts where
+structure Counts where
   seen : ℕ
   duplicate : ℕ
   deriving DecidableEq
 
-private def onceZero : Counts := ⟨1,0⟩
-private def noneSeen : Counts := ⟨0,0⟩
+def onceZero : Counts := ⟨1,0⟩
+def noneSeen : Counts := ⟨0,0⟩
 
-private def addCount (x : ℕ) (p q : Counts) : Counts :=
+def addCount (x : ℕ) (p q : Counts) : Counts :=
   let shifted := q.seen <<< x
   ⟨p.seen ||| shifted, p.duplicate ||| (q.duplicate <<< x) ||| (p.seen &&& shifted)⟩
 
-private structure Table where
+structure Table where
   first : Counts
   second : Counts
   third : Counts
   fourth : Counts
   deriving DecidableEq
 
-private def addValue (x : ℕ) (t : Table) : Table :=
+def addValue (x : ℕ) (t : Table) : Table :=
   ⟨addCount x t.first onceZero,addCount x t.second t.first,
     addCount x t.third t.second,addCount x t.fourth t.third⟩
 
-private def tally : ℕ → Table
+def tally : ℕ → Table
   | 0 => ⟨noneSeen,noneSeen,noneSeen,noneSeen⟩
   | n+1 => addValue (seq (n+1)) (tally n)
 
-private def listed : ℕ → ℕ
+def listed : ℕ → ℕ
   | 0 => 0
   | n+1 => listed n ||| 2^seq (n+1)
 
-private lemma final_bound : 26658 < seq 1250 := by decide +kernel
+lemma final_bound : 26658 < seq 1250 := by decide +kernel
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 20000000 in
-private lemma equal_bits :
+lemma equal_bits :
     (((tally 1250).fourth.seen ^^^ (tally 1250).fourth.duplicate) >>> 5) % 2^26653 =
       (listed 1250 >>> 5) % 2^26653 := by decide +kernel
 
-private def selected (N : ℕ) : Finset ℕ := (Finset.range N).image (fun i => seq (i+1))
+def selected (N : ℕ) : Finset ℕ := (Finset.range N).image (fun i => seq (i+1))
 
-private lemma selected_succ (N : ℕ) : selected (N+1)=insert (seq (N+1)) (selected N) := by
+lemma selected_succ (N : ℕ) : selected (N+1)=insert (seq (N+1)) (selected N) := by
   rw [selected,Finset.range_add_one,Finset.image_insert]; rfl
 
-private lemma selected_fresh (N : ℕ) : seq (N+1) ∉ selected N := by
+lemma selected_fresh (N : ℕ) : seq (N+1) ∉ selected N := by
   simp only [selected,Finset.mem_image,Finset.mem_range]
   rintro ⟨i,hi,h⟩
   exact (Nat.ne_of_lt (seq_mono (by omega : i+1 < N+1))) h
 
-private def Pick (S : Finset ℕ) (k m : ℕ) (t : Finset ℕ) : Prop :=
+def Pick (S : Finset ℕ) (k m : ℕ) (t : Finset ℕ) : Prop :=
   t ⊆ S ∧ t.card=k ∧ t.sum id=m
 
-private def Twice {α : Type*} (P : α → Prop) : Prop := ∃ x y, P x ∧ P y ∧ x≠y
+def Twice {α : Type*} (P : α → Prop) : Prop := ∃ x y, P x ∧ P y ∧ x≠y
 
-private lemma twice_or {α : Type*} {P Q : α → Prop} (hd : ∀ x, P x → Q x → False) :
+lemma twice_or {α : Type*} {P Q : α → Prop} (hd : ∀ x, P x → Q x → False) :
     Twice (fun x => P x ∨ Q x) ↔ Twice P ∨ Twice Q ∨ ((∃ x, P x) ∧ ∃ y, Q y) := by
   constructor
   · rintro ⟨x,y,hx,hy,hn⟩
@@ -324,7 +227,7 @@ private lemma twice_or {α : Type*} {P Q : α → Prop} (hd : ∀ x, P x → Q x
     · exact ⟨x,y,Or.inr hx,Or.inr hy,hn⟩
     · exact ⟨x,y,Or.inl hx,Or.inr hy,by rintro rfl; exact hd _ hx hy⟩
 
-private lemma pick_insert {S t : Finset ℕ} {x k m : ℕ} (hx : x ∉ S) :
+lemma pick_insert {S t : Finset ℕ} {x k m : ℕ} (hx : x ∉ S) :
     Pick (insert x S) (k+1) m t ↔
       Pick S (k+1) m t ∨ (x ≤ m ∧ ∃ u, Pick S k (m-x) u ∧ insert x u=t) := by
   constructor
@@ -351,7 +254,7 @@ private lemma pick_insert {S t : Finset ℕ} {x k m : ℕ} (hx : x ∉ S) :
       simp only [id_eq]
       omega
 
-private lemma add_pick (S : Finset ℕ) (x k m : ℕ) (hx : x∉S) :
+lemma add_pick (S : Finset ℕ) (x k m : ℕ) (hx : x∉S) :
     (∃ t, Pick (insert x S) (k+1) m t) ↔
       (∃ t, Pick S (k+1) m t) ∨ (x ≤ m ∧ ∃ t, Pick S k (m-x) t) := by
   simp only [pick_insert hx,exists_or]
@@ -363,7 +266,7 @@ private lemma add_pick (S : Finset ℕ) (x k m : ℕ) (hx : x∉S) :
     · exact Or.inl h
     · exact Or.inr ⟨insert x u,hm,u,h,rfl⟩
 
-private lemma add_twice (S : Finset ℕ) (x k m : ℕ) (hx : x∉S) :
+lemma add_twice (S : Finset ℕ) (x k m : ℕ) (hx : x∉S) :
     Twice (Pick (insert x S) (k+1) m) ↔
       Twice (Pick S (k+1) m) ∨ (x ≤ m ∧ Twice (Pick S k (m-x))) ∨
         ((∃ t, Pick S (k+1) m t) ∧ x ≤ m ∧ ∃ t, Pick S k (m-x) t) := by
@@ -390,11 +293,11 @@ private lemma add_twice (S : Finset ℕ) (x k m : ℕ) (hx : x∉S) :
       exact hn ee
   rw [ee,twice_or hd,eq1,eq2]
 
-private def Correct (C : Counts) (S : Finset ℕ) (k : ℕ) : Prop :=
+def Correct (C : Counts) (S : Finset ℕ) (k : ℕ) : Prop :=
   ∀ m : ℕ, (C.seen.testBit m=true ↔ ∃ t, Pick S k m t) ∧
     (C.duplicate.testBit m=true ↔ Twice (Pick S k m))
 
-private lemma correct_zero (S : Finset ℕ) : Correct onceZero S 0 := by
+lemma correct_zero (S : Finset ℕ) : Correct onceZero S 0 := by
   intro m
   have h (t : Finset ℕ) : Pick S 0 m t ↔ t=∅ ∧ m=0 := by
     simp only [Pick,Finset.card_eq_zero]
@@ -403,7 +306,7 @@ private lemma correct_zero (S : Finset ℕ) : Correct onceZero S 0 := by
     · rintro ⟨rfl,rfl⟩; simp
   simp [onceZero,Nat.testBit_one_eq_true_iff_self_eq_zero,h,Twice]
 
-private lemma correct_none (k : ℕ) (hk : k≠0) : Correct noneSeen ∅ k := by
+lemma correct_none (k : ℕ) (hk : k≠0) : Correct noneSeen ∅ k := by
   intro m
   have h (t : Finset ℕ) : ¬ Pick ∅ k m t := by
     rintro ⟨hs,hk',_⟩
@@ -412,7 +315,7 @@ private lemma correct_none (k : ℕ) (hk : k≠0) : Correct noneSeen ∅ k := by
     exact hk hk'.symm
   simp [noneSeen,h,Twice]
 
-private lemma correct_add {p q : Counts} {S : Finset ℕ} {x k : ℕ} (hx : x∉S)
+lemma correct_add {p q : Counts} {S : Finset ℕ} {x k : ℕ} (hx : x∉S)
     (hp : Correct p S (k+1)) (hq : Correct q S k) : Correct (addCount x p q) (insert x S) (k+1) := by
   intro m
   simp only [addCount,Nat.testBit_or,Nat.testBit_and,Nat.testBit_shiftLeft,Bool.and_eq_true,
@@ -420,7 +323,7 @@ private lemma correct_add {p q : Counts} {S : Finset ℕ} {x k : ℕ} (hx : x∉
     add_pick _ _ _ _ hx,add_twice _ _ _ _ hx]
   tauto
 
-private def countOf (t : Table) : ℕ → Counts
+def countOf (t : Table) : ℕ → Counts
   | 0 => onceZero
   | 1 => t.first
   | 2 => t.second
@@ -428,7 +331,7 @@ private def countOf (t : Table) : ℕ → Counts
   | 4 => t.fourth
   | _ => noneSeen
 
-private lemma tally_correct (N k : ℕ) (hk : k ≤ 4) : Correct (countOf (tally N) k) (selected N) k := by
+lemma tally_correct (N k : ℕ) (hk : k ≤ 4) : Correct (countOf (tally N) k) (selected N) k := by
   induction N generalizing k with
   | zero =>
     interval_cases k
@@ -443,7 +346,7 @@ private lemma tally_correct (N k : ℕ) (hk : k ≤ 4) : Correct (countOf (tally
     · exact correct_add (selected_fresh N) (ih 3 (by decide)) (ih 2 (by decide))
     · exact correct_add (selected_fresh N) (ih 4 (by decide)) (ih 3 (by decide))
 
-private lemma listed_bit (N m : ℕ) : (listed N).testBit m=true ↔ m∈selected N := by
+lemma listed_bit (N m : ℕ) : (listed N).testBit m=true ↔ m∈selected N := by
   induction N with
   | zero => simp [listed,selected]
   | succ N ih =>
@@ -451,7 +354,7 @@ private lemma listed_bit (N m : ℕ) : (listed N).testBit m=true ↔ m∈selecte
       selected_succ,Finset.mem_insert]
     tauto
 
-private lemma unique_iff {α : Type*} {P : α→Prop} :
+lemma unique_iff {α : Type*} {P : α→Prop} :
     (∃! x, P x) ↔ (∃ x, P x) ∧ ¬ Twice P := by
   constructor
   · rintro ⟨x,hx,hU⟩
@@ -459,7 +362,7 @@ private lemma unique_iff {α : Type*} {P : α→Prop} :
   · rintro ⟨⟨x,hx⟩,hn⟩
     exact ⟨x,hx,fun y hy => by by_contra h; exact hn ⟨y,x,hy,hx,h⟩⟩
 
-private lemma bit_bridge (m : ℕ) (hm : 5 ≤ m) (hh : m < 26658) :
+lemma bit_bridge (m : ℕ) (hm : 5 ≤ m) (hh : m < 26658) :
     m ∈ selected 1250 ↔ ∃! u, Pick (selected 1250) 4 m u := by
   have eh := congrArg (fun n : ℕ => n.testBit (m-5)) equal_bits
   simp only [Nat.testBit_mod_two_pow,show m-5 < 26653 by omega,decide_true,Bool.true_and,
@@ -473,18 +376,18 @@ private lemma bit_bridge (m : ℕ) (hm : 5 ≤ m) (hh : m < 26658) :
   cases h1 : (tally 1250).fourth.seen.testBit m <;> cases h2 : (tally 1250).fourth.duplicate.testBit m <;>
     simp_all
 
-private def Four.list (p : Four) : List ℕ := [p.a,p.b,p.c,p.d]
-private def Four.points (p : Four) : Finset ℕ := p.list.toFinset
+def Four.list (p : Four) : List ℕ := [p.a,p.b,p.c,p.d]
+def Four.points (p : Four) : Finset ℕ := p.list.toFinset
 
-private lemma list_order {m : ℕ} {p : Four} (hp : Fits m p) : p.list.Pairwise (· < ·) := by
+lemma list_order {m : ℕ} {p : Four} (hp : Fits m p) : p.list.Pairwise (· < ·) := by
   obtain ⟨h1,h2,h3,_,_,_,_,_⟩ := hp
   simp [Four.list,List.pairwise_cons]
   omega
 
-private def Rep (m : ℕ) (t : Finset ℕ) : Prop :=
+def Rep (m : ℕ) (t : Finset ℕ) : Prop :=
   t.card=4 ∧ (∀ x∈t, valid x) ∧ t.sum id=m
 
-private lemma points_fits {m : ℕ} {p : Four} (hp : Fits m p) : Rep m p.points := by
+lemma points_fits {m : ℕ} {p : Four} (hp : Fits m p) : Rep m p.points := by
   have hn : p.list.Nodup := (list_order hp).imp (fun h => Nat.ne_of_lt h)
   obtain ⟨h1,h2,h3,ha,hb,hc,hd,hs⟩ := hp
   refine ⟨List.toFinset_card_of_nodup hn,?_,?_⟩
@@ -500,7 +403,7 @@ private lemma points_fits {m : ℕ} {p : Four} (hp : Fits m p) : Rep m p.points 
     simp [Four.list]
     omega
 
-private lemma points_inj {m : ℕ} {p q : Four} (hp : Fits m p) (hq : Fits m q)
+lemma points_inj {m : ℕ} {p q : Four} (hp : Fits m p) (hq : Fits m q)
     (h : p.points=q.points) : p=q := by
   have hl := list_order hp
   have hh := list_order hq
@@ -514,7 +417,7 @@ private lemma points_inj {m : ℕ} {p q : Four} (hp : Fits m p) (hq : Fits m q)
   cases p; cases q
   simpa [Four.list,Four.mk.injEq] using he
 
-private lemma rep_surj {m : ℕ} {t : Finset ℕ} (ht : Rep m t) : ∃ p, Fits m p ∧ p.points=t := by
+lemma rep_surj {m : ℕ} {t : Finset ℕ} (ht : Rep m t) : ∃ p, Fits m p ∧ p.points=t := by
   let l := t.sort (·≤·)
   have hlen : l.length=4 := (Finset.length_sort _).trans ht.1
   have hlin : l.Nodup := Finset.sort_nodup _ _
@@ -541,7 +444,7 @@ private lemma rep_surj {m : ℕ} {t : Finset ℕ} (ht : Rep m t) : ∃ p, Fits m
   simp [Four.list,p] at hsum
   omega
 
-private lemma unique_bridge (m : ℕ) : (∃! p, Fits m p) ↔ uniqueSum (Set.range (fun j => seq (j+1))) m := by
+lemma unique_bridge (m : ℕ) : (∃! p, Fits m p) ↔ uniqueSum (Set.range (fun j => seq (j+1))) m := by
   change (∃! p, Fits m p) ↔ ∃! t, Rep m t
   constructor
   · rintro ⟨p,hp,hu⟩
@@ -553,7 +456,7 @@ private lemma unique_bridge (m : ℕ) : (∃! p, Fits m p) ↔ uniqueSum (Set.ra
     obtain ⟨p,hp,hpt⟩ := rep_surj ht
     exact ⟨p,hp,fun q hq => points_inj hq hp ((hu _ (points_fits hq)).trans hpt.symm)⟩
 
-private lemma selected_valid (x : ℕ) (hx : x < 26658) : x∈selected 1250 ↔ valid x := by
+lemma selected_valid (x : ℕ) (hx : x < 26658) : x∈selected 1250 ↔ valid x := by
   simp only [selected,Finset.mem_image,Finset.mem_range,valid,Set.mem_range]
   constructor
   · rintro ⟨i,_,rfl⟩; exact ⟨i,rfl⟩
@@ -565,7 +468,7 @@ private lemma selected_valid (x : ℕ) (hx : x < 26658) : x∈selected 1250 ↔ 
       omega
     exact ⟨i,hi,rfl⟩
 
-private lemma pick_rep (m : ℕ) (hm : m < 26658) (t : Finset ℕ) : Pick (selected 1250) 4 m t ↔ Rep m t := by
+lemma pick_rep (m : ℕ) (hm : m < 26658) (t : Finset ℕ) : Pick (selected 1250) 4 m t ↔ Rep m t := by
   unfold Pick Rep
   constructor
   · rintro ⟨hs,hc,ht⟩
@@ -577,13 +480,13 @@ private lemma pick_rep (m : ℕ) (hm : m < 26658) (t : Finset ℕ) : Pick (selec
     have hh : x ≤ t.sum id := Finset.single_le_sum (f:=id) (fun _ _ => Nat.zero_le _) hx
     omega
 
-private lemma finite_valid (m : ℕ) (hh : 5 ≤ m) (hm : m < 26658) : valid m ↔ ∃! p, Fits m p := by
+lemma finite_valid (m : ℕ) (hh : 5 ≤ m) (hm : m < 26658) : valid m ↔ ∃! p, Fits m p := by
   rw [unique_bridge,←selected_valid m hm,bit_bridge m hh hm]
   change (∃! t, Pick (selected 1250) 4 m t) ↔ ∃! t, Rep m t
   have e : Pick (selected 1250) 4 m = Rep m := funext (fun t => propext (pick_rep m hm t))
   rw [e]
 
-private lemma all_valid (m : ℕ) (hm : 4 < m) : valid m ↔ ∃! p, Fits m p := by
+lemma all_valid (m : ℕ) (hm : 4 < m) : valid m ↔ ∃! p, Fits m p := by
   induction m using Nat.strong_induction_on with
   | h m ih =>
     by_cases he : m < 26658
@@ -595,15 +498,12 @@ private lemma all_valid (m : ℕ) (hm : 4 < m) : valid m ↔ ∃! p, Fits m p :=
         (unique_period j hj).symm)
       simpa only [e] using ht
 
-private lemma initial : ∀ j : Fin 5, seq j=j := by decide +kernel
+lemma initial : ∀ j : Fin 5, seq j=j := by decide +kernel
 
-private lemma final : ∃ a : ℕ → ℕ, a 0 = 0 ∧ StrictMono a ∧
-    (∀ j ≤ 4, a j=j) ∧ (∀ m > 4, m∈Set.range (fun j => a (j+1)) ↔
-      uniqueSum (Set.range (fun j => a (j+1))) m) ∧
-    ∀ n, (a n : ℤ)-back a n 1-back a n 73+back a n 74=(numerator[n]?).getD 0 := by
+end OMA.FourUlam
+
+open OMA.FourUlam in
+theorem OMA.solution : type_of% @OMA.S_oeis_a183527.main := by
   refine ⟨seq,by decide,seq_mono,fun j hj => initial ⟨j,by omega⟩,?_,seq_recur⟩
   intro m hm
   exact (all_valid m hm).trans (unique_bridge m)
-end OMA.FourUlam
-open OMA.FourUlam in
-theorem OMA.solution : type_of% @OMA.S_oeis_a183527.main := final

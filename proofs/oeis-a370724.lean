@@ -1,3 +1,5 @@
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/60984
+-- Source: https://oeis.org/A370724
 import OMAStatements.S_oeis_a370724
 
 namespace FibMechanical
@@ -40,43 +42,23 @@ theorem morph_code (q p : ℕ) (hp : p ≤ q) (a n : ℕ) (ha : a < q) :
       have ex : q-1-a+(q-p) = q-1-(a+p-q) := by omega
       rw [ex, ← ih (a+p-q) (by omega)]
 
-theorem count_bounds (q p : ℕ) (hp : p ≤ q) (a n : ℕ) (ha : a < q) :
-    q * (code q p a n).count 1 ≤ a+n*p ∧
-    a+n*p < q * ((code q p a n).count 1+1) := by
+/-- A conservation law for the morphism. Each input contributes 2q-p,
+and the residual offset records exactly how many carries occurred. -/
+theorem balance (q p : ℕ) (hp : p ≤ q) (a n : ℕ) (ha : a < q) :
+    q * (morph (code q p a n)).length + a = n * (q + (q-p)) + (a+n*p)%q := by
   induction n generalizing a with
-  | zero => simpa [code] using ha
+  | zero => simp [code, morph, Nat.mod_eq_of_lt ha]
   | succ n ih =>
-    by_cases h : a+p < q
-    · have e := ih (a+p) h
-      simp only [code, if_pos h, List.count_cons, Nat.succ_mul, Nat.mul_add_one] at *
-      simpa [add_assoc, add_comm, add_left_comm] using e
+    rw [Nat.succ_mul, Nat.succ_mul, code]
+    split
+    · rename_i h
+      have e := ih (a+p) h
+      change q * ((morph (code q p (a+p) n)).length + 1 + 1) + a = _
+      rw [Nat.mul_succ, Nat.mul_succ, show a+(n*p+p)=a+p+n*p by omega]
+      omega
     · have e := ih (a+p-q) (by omega)
-      simp [code, h, Nat.succ_mul, Nat.mul_add]
-      simp only [Nat.mul_add_one] at e
-      omega
-
-theorem full_ones (q p a : ℕ) (hp : p ≤ q) (ha : a < q) : (code q p a q).count 1 = p := by
-  obtain ⟨l,u⟩ := count_bounds q p hp a q ha
-  by_contra h
-  rcases lt_or_gt_of_ne h with lo | hi
-  · have t := Nat.mul_le_mul_left q lo
-    change q*((code q p a q).count 1+1) ≤ q*p at t
-    omega
-  · have t := Nat.mul_le_mul_left q hi
-    simp only [Nat.mul_succ] at t
-    omega
-
-theorem morph_length (q p a n : ℕ) :
-    (morph (code q p a n)).length + (code q p a n).count 1 = n+n := by
-  induction n generalizing a with
-  | zero => rfl
-  | succ n ih =>
-    by_cases h : a+p < q
-    · have e := ih (a+p)
-      simp [code, h, morph] at *
-      omega
-    · have e := ih (a+p-q)
-      simp [code, h, morph] at *
+      change q * ((morph (code q p (a+p-q) n)).length + 1) + a = _
+      rw [Nat.mul_succ, show a+(n*p+p)=a+p-q+n*p+q by omega, Nat.add_mod_right]
       omega
 
 structure IsMechanical (w : List ℤ) (q p : ℕ) : Prop where
@@ -89,10 +71,10 @@ theorem morph_mechanical {w q p} (hw : IsMechanical w q p) :
     IsMechanical (morph w) (q+(q-p)) (q-p) := by
   obtain ⟨hq,hp,hcop,a,ha,rfl⟩ := hw
   refine ⟨by omega,by omega,(Nat.coprime_add_self_right).mpr ((Nat.coprime_self_sub_left hp).mpr hcop),q-1-a,by omega,?_⟩
-  have e := morph_length q p a q
-  rw [full_ones q p a hp ha] at e
-  have l : (morph (code q p a q)).length = q+(q-p) := by omega
-  simpa only [l] using morph_code q p hp a q ha
+  have e := balance q p hp a q ha
+  rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ha] at e
+  rw [morph_code q p hp a q ha]
+  exact congrArg _ (Nat.eq_of_mul_eq_mul_left hq (Nat.add_right_cancel e))
 
 end FibMechanical
 
@@ -133,23 +115,14 @@ theorem luc_mechanical (j : ℕ) : IsMechanical (lucasWord j) (luc (j+3)) (luc (
     have q : luc (j+3) + luc (j+2) = luc (j+4) := rfl
     simpa only [p,q] using image
 
-theorem nested (j k : ℕ) : ∃ tail, words (j+2+k) = words (j+2) ++ tail := by
-  induction k with
-  | zero => exact ⟨[],by simp⟩
-  | succ k ih =>
-    obtain ⟨t,ht⟩ := ih
-    refine ⟨t ++ words (j+1+k),?_⟩
-    have eq : words (j+2+(k+1)) = words (j+2+k) ++ words (j+1+k) := by
-      rw [show j+2+(k+1)=j+k+3 by omega,show j+2+k=j+k+2 by omega,
-        show j+1+k=j+k+1 by omega]
-      rfl
-    rw [eq,ht,List.append_assoc]
-
 theorem nested_of_le (m n : ℕ) (hm : 2 ≤ m) (hn : m ≤ n) :
     ∃ tail, words n = words m ++ tail := by
-  obtain ⟨j,hj⟩ : ∃ j, m = j+2 := ⟨m-2,by omega⟩
-  obtain ⟨k,hk⟩ : ∃ k, n=m+k := ⟨n-m,by omega⟩
-  simpa [hk,hj] using nested j k
+  induction n, hn using Nat.le_induction with
+  | base => exact ⟨[], by simp⟩
+  | succ n hn ih =>
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n-2, by omega⟩
+    obtain ⟨tail,e⟩ := ih
+    exact ⟨tail ++ words (k+1), by rw [words, e, List.append_assoc]⟩
 
 theorem fib_large (j : ℕ) : j ≤ Nat.fib (j+2) := by
   induction j with
@@ -379,38 +352,28 @@ end FibShift
 namespace FibDigits
 open FibMechanical
 
-theorem code_succ (q p a n : ℕ) (hp : p ≤ q) (ha : a < q) :
-    code q p a (n+1) = (if a+p<q then (0:ℤ) else 1) :: code q p ((a+p)%q) n := by
-  by_cases h : a+p<q
-  · simp [code,h,Nat.mod_eq_of_lt h]
-  · have h' : (a+p)%q = a+p-q := by
-      rw [Nat.mod_eq_sub_mod (by omega),Nat.mod_eq_of_lt (by omega)]
-    simp [code,h,h']
-
-theorem digit (q p : ℕ) (hp : p ≤ q) (a n i : ℕ) (ha : a < q) (hi : i < n) :
-    (code q p a n)[i]? = some (if (a+i*p)%q+p < q then (0:ℤ) else 1) := by
-  induction i generalizing a n with
-  | zero =>
-    obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n≠0)
-    simp [code_succ _ _ _ _ hp ha,Nat.mod_eq_of_lt ha]
-  | succ i ih =>
-    obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n≠0)
-    rw [code_succ _ _ _ _ hp ha, List.getElem?_cons_succ]
-    rw [ih _ _ (Nat.mod_lt _ (by omega)) (by omega),Nat.mod_add_mod]
-    have eq : a+p+i*p = a+(i+1)*p := by rw [Nat.succ_mul]; omega
-    rw [eq]
-
-theorem carry (q p x : ℕ) (hp : p ≤ q) (hx : x < q) :
-    (if x+p<q then (0:ℤ) else 1) = (if (x+p)%q<p then 1 else 0) := by
-  by_cases h : x+p<q
-  · simp [h,Nat.mod_eq_of_lt h]
-  · have e : (x+p)%q = x+p-q := by
-      rw [Nat.mod_eq_sub_mod (by omega),Nat.mod_eq_of_lt (by omega)]
-    simp [h,e,show x+p-q<p by omega]
-
+/-- The i-th output is the carry, detected by testing the new residue. -/
 theorem digit_mod (q p : ℕ) (hp : p ≤ q) (a n i : ℕ) (ha : a < q) (hi : i < n) :
     (code q p a n)[i]? = some (if (a+i*p+p)%q < p then (1:ℤ) else 0) := by
-  rw [digit q p hp a n i ha hi,carry _ _ _ hp (Nat.mod_lt _ (by omega)),Nat.mod_add_mod]
+  induction n generalizing a i with
+  | zero => omega
+  | succ n ih =>
+    have step : code q p a (n+1) =
+        (if (a+p)%q < p then 1 else 0) :: code q p ((a+p)%q) n := by
+      rw [code]
+      split
+      · rename_i h
+        simp [Nat.mod_eq_of_lt h]
+      · have e : (a+p)%q = a+p-q := by
+          rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+        simp [e, show a+p-q<p by omega]
+    rw [step]
+    cases i with
+    | zero => simp
+    | succ i =>
+      rw [List.getElem?_cons_succ, ih _ _ (Nat.mod_lt _ (by omega)) (by omega),
+        add_assoc ((a+p)%q), Nat.mod_add_mod, Nat.succ_mul]
+      rw [show a+p+(i*p+p) = a+(i*p+p)+p by omega]
 
 end FibDigits
 
@@ -423,11 +386,8 @@ def finZ (q : ℕ) [NeZero q] : Fin q ≃ ZMod q where
   left_inv i := Fin.ext (ZMod.val_cast_of_lt i.isLt)
   right_inv x := ZMod.natCast_zmod_val x
 
-def translateNeg {q : ℕ} (v : ZMod q) : ZMod q ≃ ZMod q where
-  toFun x := -(v+x)
-  invFun x := -x-v
-  left_inv x := by change -(-(v+x))-v=x; ring
-  right_inv x := by change -(v+(-x-v))=x; ring
+def translateNeg {q : ℕ} (v : ZMod q) : ZMod q ≃ ZMod q :=
+  (Equiv.addLeft v).trans (Equiv.neg _)
 
 theorem prefix_det {w q p} (hw : IsMechanical w q p)
     (ht : ∃ t, words (q+3)=w++t) : (mat q).det.natAbs=p := by

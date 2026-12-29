@@ -1,217 +1,123 @@
 import OMAStatements.S_mo_444795
 
-open CategoryTheory Opposite
-open OMA.S_mo_444795
+open CategoryTheory
 
-noncomputable section
+namespace OMA.S_mo_444795
 
-namespace OMA.Mo444795
-private def evaluatePoint : (Typeᵒᵖ ⥤ Type) ⥤ Type :=
-  (evaluation (Typeᵒᵖ) (Type)).obj (op PUnit)
+theorem type_total : IsTotal (Type) := by
+  let F : (Typeᵒᵖ ⥤ Type) ⥤ Type :=
+    { obj := fun φ => φ.obj (Opposite.op PUnit)
+      map := fun α => α.app _ }
+  have adj : F ⊣ (yoneda : Type ⥤ Typeᵒᵖ ⥤ Type) := Adjunction.mkOfHomEquiv
+    { homEquiv := fun φ X =>
+        { toFun := fun f =>
+            { app := fun Y => TypeCat.ofHom (fun y => TypeCat.ofHom (fun t =>
+                f (φ.map (TypeCat.ofHom (fun _ => t) : PUnit ⟶ Y.unop).op y)))
+              naturality := by
+                intro Y Z g
+                ext y
+                show @Eq (Z.unop ⟶ X) _ _
+                ext t
+                simp
+                have e : g ≫ (TypeCat.ofHom (fun _ : PUnit.{1} => t)).op =
+                    (TypeCat.ofHom (fun _ : PUnit.{1} => g.unop t)).op := by
+                  apply Quiver.Hom.unop_inj; ext; rfl
+                rw [← e, FunctorToTypes.map_comp_apply] }
+          invFun := fun α => TypeCat.ofHom (fun z => (show PUnit ⟶ X from α.app (Opposite.op PUnit) z) PUnit.unit)
+          left_inv := by
+            intro f
+            have h1 : (TypeCat.ofHom (fun _ : PUnit.{1} => PUnit.unit) : PUnit.{1} ⟶ PUnit.{1}) = 𝟙 _ := by
+              ext ⟨⟩
+            ext z
+            simp [h1]
+            done
+          right_inv := by
+            intro α
+            ext Y y
+            show @Eq (Y.unop ⟶ X) _ _
+            ext t
+            have h2 := NatTrans.naturality_apply α (TypeCat.ofHom (fun _ => t) : PUnit.{1} ⟶ Y.unop).op y
+            have := congrArg (fun h : PUnit.{1} ⟶ X => h PUnit.unit) h2
+            simp at this ⊢
+            done }
+      homEquiv_naturality_left_symm := by
+        intros; rfl
+      homEquiv_naturality_right := by
+        intros; rfl }
+  exact ⟨_, ⟨adj⟩⟩
 
-private def point {X : Type} (x : X) : PUnit ⟶ X :=
-  ↾fun _ => x
 
-private def extendPoint (F : Typeᵒᵖ ⥤ Type) (Y : Type)
-    (f : evaluatePoint.obj F ⟶ Y) : F ⟶ yoneda.obj Y where
-  app X := ↾fun x => ↾fun a => f (F.map (point a).op x)
-  naturality X X' g := by
-    apply ConcreteCategory.hom_ext
-    intro x
-    apply ConcreteCategory.hom_ext
-    intro a
-    change f (F.map (point a).op (F.map g x)) =
-      f (F.map (point (g.unop a)).op x)
-    congr 1
-    rw [← Functor.map_comp_apply]
-    have h : g ≫ (point a).op = (point (g.unop a)).op := by
-      rfl
-    rw [h]
+def OrdC : Type 1 := Ordinal.{0}
 
-private def pointEquiv (F : Typeᵒᵖ ⥤ Type) (Y : Type) :
-    (evaluatePoint.obj F ⟶ Y) ≃ (F ⟶ yoneda.obj Y) where
-  toFun := extendPoint F Y
-  invFun α := ↾fun x =>
-    let k : PUnit ⟶ Y := α.app (op PUnit) x
-    k PUnit.unit
-  left_inv f := by
-    apply ConcreteCategory.hom_ext
-    intro x
-    change f (F.map (point PUnit.unit).op x) = f x
-    have h : (point PUnit.unit).op = 𝟙 (op (PUnit : Type)) := by
-      rfl
-    rw [h]
-    exact congrArg (fun y : F.obj (op (PUnit : Type)) => f y)
-      (Functor.map_id_apply F (op (PUnit : Type)) x)
-  right_inv α := by
-    apply NatTrans.ext
-    funext X
-    apply ConcreteCategory.hom_ext
-    intro x
-    apply ConcreteCategory.hom_ext
-    intro a
-    exact congrArg (fun k : PUnit ⟶ Y => k PUnit.unit)
-      (α.naturality_apply (point a).op x)
+def OrdC.val (a : OrdC) : Ordinal.{0} := a
+def OrdC.mk (a : Ordinal.{0}) : OrdC := a
 
-private theorem typesTotal : IsTotal (Type) := by
-  apply Adjunction.isRightAdjoint (G := evaluatePoint)
-  apply Adjunction.mkOfHomEquiv
-  refine ⟨pointEquiv, ?_, ?_⟩
-  · intro X' X Y f g
-    rfl
-  · intro X Y Y' f g
-    rfl
+instance : Category.{0} OrdC where
+  Hom a b := PLift (a.val ≤ b.val)
+  id a := ⟨le_rfl⟩
+  comp f g := ⟨f.down.trans g.down⟩
 
-private abbrev SmallSets : Type 1 :=
-  {s : Set (Type) // Small.{0} s}
+instance (a b : OrdC) : Subsingleton (a ⟶ b) :=
+  inferInstanceAs (Subsingleton (PLift _))
 
-private instance : Category.{0} SmallSets where
-  Hom X Y := PLift (X.val ⊆ Y.val)
-  id _ := ⟨fun _ h => h⟩
-  comp f g := ⟨fun _ h => g.down (f.down h)⟩
-  id_comp _ := Subsingleton.elim _ _
-  comp_id _ := Subsingleton.elim _ _
-  assoc _ _ _ := Subsingleton.elim _ _
+theorem ordC_hom_eq {a b : OrdC} (f g : a ⟶ b) : f = g := Subsingleton.elim _ _
 
-private instance (X Y : SmallSets) : Subsingleton (X ⟶ Y) :=
-  inferInstanceAs (Subsingleton (PLift (X.val ⊆ Y.val)))
-
-private def singletonObj (x : Type) : SmallSets :=
-  ⟨{x}, small_of_injective
-    (f := fun _ : ↥({x} : Set (Type)) => PUnit.unit) (by
-      intro a b _
-      apply Subtype.ext
-      exact (Set.mem_singleton_iff.mp a.property).trans
-        (Set.mem_singleton_iff.mp b.property).symm)⟩
-
-private theorem smallSetsNotTotal : ¬ IsTotal SmallSets := by
+theorem ordC_not_total : ¬ IsTotal OrdC := by
   intro h
-  have : (yoneda : SmallSets ⥤ SmallSetsᵒᵖ ⥤ Type).IsRightAdjoint := h
-  let Y : SmallSets ⥤ SmallSetsᵒᵖ ⥤ Type := yoneda
-  let F : SmallSetsᵒᵖ ⥤ Type := (Functor.const _).obj PUnit
-  let c : SmallSets := Y.leftAdjoint.obj F
-  let η : F ⟶ Y.obj c := (Adjunction.ofIsRightAdjoint Y).unit.app F
-  have hc (x : Type) : x ∈ c.val :=
-    (η.app (op (singletonObj x)) PUnit.unit : singletonObj x ⟶ c).down
-      (Set.mem_singleton x)
-  have : Small.{0} (↥c.val) := c.property
-  exact not_small_type (small_of_injective
-    (f := fun x : Type => (⟨x, hc x⟩ : ↥c.val))
-    (fun _ _ he => congrArg Subtype.val he))
+  haveI : (yoneda : OrdC ⥤ OrdCᵒᵖ ⥤ Type).IsRightAdjoint := h
+  let adj := Adjunction.ofIsRightAdjoint (yoneda : OrdC ⥤ OrdCᵒᵖ ⥤ Type)
+  let φ : OrdCᵒᵖ ⥤ Type := (Functor.const _).obj PUnit
+  have := (adj.unit.app φ).app
+    (Opposite.op (OrdC.mk (Order.succ ((yoneda : OrdC ⥤ OrdCᵒᵖ ⥤ Type).leftAdjoint.obj φ).val)))
+    PUnit.unit
+  have h3 := this.down
+  exact (Order.lt_succ _).not_ge h3
 
-private def carrier (X : SmallSets) : Type :=
-  letI : Small.{0} (↥X.val) := X.property
-  Shrink.{0} (↥X.val)
+theorem ordC_cocomplete (Φ : WeightClass.{0}) (hT : IsCocompleteFor Φ Type) :
+    IsCocompleteFor Φ OrdC := by
+  intro K _ φ hφ d
+  by_cases hb : ∃ o : Ordinal.{0}, ∀ k : K, Nonempty (φ.obj (Opposite.op k)) → (d.obj k).val ≤ o
+  · obtain ⟨o, ho⟩ := hb
+    let S : Set Ordinal.{0} := {x | ∃ k : K, Nonempty (φ.obj (Opposite.op k)) ∧ (d.obj k).val = x}
+    have hS : BddAbove S := ⟨o, by rintro _ ⟨k, hk, rfl⟩; exact ho k hk⟩
+    refine ⟨OrdC.mk (sSup S),
+      { app := fun k => TypeCat.ofHom (fun x =>
+          (⟨le_csSup hS ⟨k.unop, ⟨x⟩, rfl⟩⟩ : d.obj k.unop ⟶ OrdC.mk (sSup S)))
+        naturality := by intros; ext; apply ordC_hom_eq }, fun a => ⟨?_, ?_⟩⟩
+    · intro g1 g2 _; exact Subsingleton.elim _ _
+    · intro β
+      refine ⟨⟨csSup_le' ?_⟩, ?_⟩
+      · rintro _ ⟨k, ⟨x⟩, rfl⟩; exact (β.app (Opposite.op k) x).down
+      · ext k x; apply ordC_hom_eq
+  · exfalso
+    push_neg at hb
+    let D : K ⥤ Type :=
+      { obj := fun k => Shrink.{0} (Set.Iio (d.obj k).val)
+        map := fun f => TypeCat.ofHom (fun y => equivShrink _
+          ⟨((equivShrink _).symm y).1, lt_of_lt_of_le ((equivShrink _).symm y).2 ((d.map f).down)⟩)
+        map_id := by intros; ext; simp
+        map_comp := by intros; ext; simp }
+    obtain ⟨C, u, hu⟩ := hT K φ hφ D
+    let α : Ordinal.{0} → (φ ⟶ D.op ⋙ yoneda.obj Prop) := fun o =>
+      { app := fun k => TypeCat.ofHom (fun _ => TypeCat.ofHom (fun y => ((equivShrink _).symm y).1 = o))
+        naturality := by
+          intro Y Z g; ext x
+          show @Eq (D.obj Z.unop ⟶ Prop) _ _
+          ext y; simp [D] }
+    have hinj : Function.Injective α := by
+      intro o o' h
+      obtain ⟨k, ⟨x⟩, hk⟩ := hb (max o o')
+      have := congrArg (fun β : (φ ⟶ D.op ⋙ yoneda.obj Prop) =>
+        (show D.obj k ⟶ Prop from β.app (Opposite.op k) x)
+          (equivShrink _ ⟨o, lt_of_le_of_lt (le_max_left _ _) hk⟩)) h
+      simpa [α] using this
+    exact not_injective_of_ordinal (fun o => Function.surjInv (hu Prop).2 (α o))
+      ((Function.injective_surjInv _).comp hinj)
 
-private def carrierEquiv (X : SmallSets) : carrier X ≃ ↥X.val :=
-  letI : Small.{0} (↥X.val) := X.property
-  (equivShrink _).symm
+end OMA.S_mo_444795
 
-private def inclusion {X Y : SmallSets} (f : X ⟶ Y) (x : carrier X) : carrier Y :=
-  (carrierEquiv Y).symm ⟨(carrierEquiv X x).val, f.down (carrierEquiv X x).property⟩
-
-private theorem inclusion_val {X Y : SmallSets} (f : X ⟶ Y) (x : carrier X) :
-    (carrierEquiv Y (inclusion f x)).val = (carrierEquiv X x).val := by
-  unfold inclusion
-  rw [Equiv.apply_symm_apply]
-
-private def toTypes : SmallSets ⥤ Type where
-  obj := carrier
-  map f := ↾inclusion f
-  map_id X := by
-    apply ConcreteCategory.hom_ext
-    intro x
-    apply (carrierEquiv X).injective
-    apply Subtype.ext
-    exact inclusion_val (𝟙 X) x
-  map_comp {X Y Z} f g := by
-    apply ConcreteCategory.hom_ext
-    intro x
-    apply (carrierEquiv Z).injective
-    apply Subtype.ext
-    change (carrierEquiv Z (inclusion (f ≫ g) x)).val =
-      (carrierEquiv Z (inclusion g (inclusion f x))).val
-    rw [inclusion_val, inclusion_val, inclusion_val]
-
-variable {K : Type 1} [Category.{0} K]
-
-private def supportUnion (φ : Kᵒᵖ ⥤ Type) (d : K ⥤ SmallSets) : Set (Type) :=
-  {x | ∃ k : K, Nonempty (φ.obj (op k)) ∧ x ∈ (d.obj k).val}
-
-private def testPoint (φ : Kᵒᵖ ⥤ Type) (d : K ⥤ SmallSets) (t : Type) :
-    φ ⟶ (d ⋙ toTypes).op ⋙ yoneda.obj (Prop) where
-  app k := ↾fun _ => ↾fun y => (carrierEquiv (d.obj k.unop) y).val = t
-  naturality k l f := by
-    apply ConcreteCategory.hom_ext
-    intro u
-    apply ConcreteCategory.hom_ext
-    intro y
-    change ((carrierEquiv (d.obj l.unop) y).val = t) =
-      ((carrierEquiv (d.obj k.unop) (inclusion (d.map f.unop) y)).val = t)
-    exact congrArg (fun x : Type => x = t) (inclusion_val (d.map f.unop) y).symm
-
-private theorem unionSmall (φ : Kᵒᵖ ⥤ Type) (d : K ⥤ SmallSets)
-    (h : HasWeightedColimit φ (d ⋙ toTypes)) : Small.{0} (↥(supportUnion φ d)) := by
-  obtain ⟨c, η, hc⟩ := h
-  have represented (x : ↥(supportUnion φ d)) :
-      ∃ (k : K) (_ : φ.obj (op k)) (y : carrier (d.obj k)),
-        (carrierEquiv (d.obj k) y).val = x.val := by
-    obtain ⟨k, ⟨u⟩, hx⟩ := x.property
-    refine ⟨k, u, (carrierEquiv (d.obj k)).symm ⟨x.val, hx⟩, ?_⟩
-    rw [Equiv.apply_symm_apply]
-  choose k u y hy using represented
-  let f (x : ↥(supportUnion φ d)) : c :=
-    let p : carrier (d.obj (k x)) ⟶ c := η.app (op (k x)) (u x)
-    p (y x)
-  apply small_of_injective (f := f)
-  intro x z hxz
-  obtain ⟨g, hg⟩ := (hc (Prop)).surjective (testPoint φ d x.val)
-  have evaluate (w : ↥(supportUnion φ d)) : g (f w) = (w.val = x.val) := by
-    have he := NatTrans.congr_app hg (op (k w))
-    have hw := congrArg
-      (fun q : φ.obj (op (k w)) ⟶ (carrier (d.obj (k w)) ⟶ Prop) => q (u w) (y w)) he
-    change g (f w) = ((carrierEquiv (d.obj (k w)) (y w)).val = x.val) at hw
-    rw [hy] at hw
-    exact hw
-  apply Subtype.ext
-  have he : z.val = x.val := by
-    rw [← evaluate z, ← hxz, evaluate x]
-  exact he.symm
-
-private def unionCocone (φ : Kᵒᵖ ⥤ Type) (d : K ⥤ SmallSets) (a : SmallSets)
-    (ha : supportUnion φ d ⊆ a.val) : φ ⟶ d.op ⋙ yoneda.obj a where
-  app k := ↾fun u => (⟨fun _ hx => ha ⟨k.unop, ⟨u⟩, hx⟩⟩ : d.obj k.unop ⟶ a)
-  naturality _ _ _ := by
-    apply ConcreteCategory.hom_ext
-    intro u
-    apply Subsingleton.elim (α := _ ⟶ a)
-
-private theorem colimitOfSmallUnion (φ : Kᵒᵖ ⥤ Type) (d : K ⥤ SmallSets)
-    (h : Small.{0} (↥(supportUnion φ d))) : HasWeightedColimit φ d := by
-  let c : SmallSets := ⟨supportUnion φ d, h⟩
-  refine ⟨c, unionCocone φ d c (fun _ hx => hx), ?_⟩
-  intro a
-  constructor
-  · intro _ _ _
-    apply Subsingleton.elim
-  · intro t
-    have ha : c.val ⊆ a.val := by
-      rintro x ⟨k, ⟨u⟩, hx⟩
-      exact (t.app (op k) u : d.obj k ⟶ a).down hx
-    refine ⟨⟨ha⟩, ?_⟩
-    apply NatTrans.ext
-    funext k
-    apply ConcreteCategory.hom_ext
-    intro u
-    apply Subsingleton.elim (α := _ ⟶ a)
-
-end OMA.Mo444795
-
-open OMA.Mo444795 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_444795.main) := by
   rintro ⟨Φ, hΦ⟩
-  have ht := (hΦ (Type)).mpr typesTotal
-  apply smallSetsNotTotal
-  apply (hΦ SmallSets).mp
-  intro K _ φ hφ d
-  exact colimitOfSmallUnion φ d (unionSmall φ d (ht K φ hφ (d ⋙ toTypes)))
+  have hT := (hΦ Type).2 OMA.S_mo_444795.type_total
+  exact OMA.S_mo_444795.ordC_not_total
+    ((hΦ OMA.S_mo_444795.OrdC).1 (OMA.S_mo_444795.ordC_cocomplete Φ hT))

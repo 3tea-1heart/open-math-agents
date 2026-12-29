@@ -1,0 +1,23 @@
+import OMAReductions.R_Kaplansky_idempotent_conjecture_R2_H2_R1_H2_R1
+
+/-!
+Split H1 by Nat.card k ≤ 10 vs 10 < Nat.card k.
+-/
+
+namespace OMA.R_Kaplansky_idempotent_conjecture_R2_H2_R1_H2_R1_H1_R1
+
+def H1 : Prop :=
+  ∀ (k : Type) [Field k] [Finite k] (G : Type) [Group G] [Group.FG G], Nat.card k ≤ 10 → Monoid.IsTorsionFree G → ¬ UniqueProds G →
+    ∀ b : MonoidAlgebra k G, IsIdempotentElem b → b.coeff 1 = 0 → b = 0
+
+def H2 : Prop :=
+  ∀ (k : Type) [Field k] [Finite k] (G : Type) [Group G] [Group.FG G], 10 < Nat.card k → Monoid.IsTorsionFree G → ¬ UniqueProds G →
+    ∀ b : MonoidAlgebra k G, IsIdempotentElem b → b.coeff 1 = 0 → b = 0
+
+theorem main : H1 → H2 → OMA.R_Kaplansky_idempotent_conjecture_R2_H2_R1_H2_R1.H1 := by
+  intro h1 h2 k _ _ G _ _
+  by_cases h : Nat.card k ≤ 10
+  · exact h1 k G h
+  · exact h2 k G (Nat.lt_of_not_ge h)
+
+end OMA.R_Kaplansky_idempotent_conjecture_R2_H2_R1_H2_R1_H1_R1

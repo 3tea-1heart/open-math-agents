@@ -1,27 +1,10 @@
 import OMAReductions.R_Erdos1029_erdos_1029_R2_H1_R2
 
+-- Credit: @YangMindiDeMajia (#184273)
 /-! Count the incidences between monochromatic cliques and sets of sampled vertices. -/
 
 open Finset SimpleGraph
 open scoped Classical
-
-private def monochromatic {V : Type*} (H : SimpleGraph V) (S : Finset V) : Prop :=
-  H.IsClique (S : Set V) ∨ Hᶜ.IsClique (S : Set V)
-
-private theorem map_monochromatic {V W : Type*} (H : SimpleGraph W) (e : V ↪ W)
-    {S : Finset V} (h : monochromatic (H.comap e) S) : monochromatic H (S.map e) := by
-  rcases h with h | h
-  · left
-    intro x hx y hy hxy
-    obtain ⟨a, ha, rfl⟩ := mem_map.mp hx
-    obtain ⟨b, hb, rfl⟩ := mem_map.mp hy
-    exact h ha hb (fun hab => hxy (congrArg e hab))
-  · right
-    intro x hx y hy hxy
-    obtain ⟨a, ha, rfl⟩ := mem_map.mp hx
-    obtain ⟨b, hb, rfl⟩ := mem_map.mp hy
-    have hab : a ≠ b := fun hab => hxy (congrArg e hab)
-    exact (H.compl_adj _ _).2 ⟨hxy, (((H.comap e).compl_adj a b).1 (h ha hb hab)).2⟩
 
 theorem OMA.solution : OMA.R_Erdos1029_erdos_1029_R2_H1_R2.H1 := by
   classical
@@ -65,8 +48,15 @@ theorem OMA.solution : OMA.R_Erdos1029_erdos_1029_R2_H1_R2.H1 := by
   intro S hS
   obtain ⟨hk, hc⟩ := mem_filter.mp hS
   apply mem_filter.mpr
-  refine ⟨mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _, ?_⟩, map_monochromatic H e hc⟩, ?_⟩
+  refine ⟨mem_filter.mpr ⟨mem_powersetCard.mpr ⟨subset_univ _, ?_⟩, ?_⟩, ?_⟩
   · simpa using (mem_powersetCard.mp hk).2
+  · rcases hc with hc | hc
+    · exact Or.inl (IsClique.mono (map_comap_le e H) hc.finsetMap)
+    · have he : Hᶜ.comap e = (H.comap e)ᶜ :=
+        SimpleGraph.Embedding.comap_eq
+          (SimpleGraph.Embedding.complEquiv (SimpleGraph.Embedding.comap e H))
+      rw [← he] at hc
+      exact Or.inr (IsClique.mono (map_comap_le e Hᶜ) hc.finsetMap)
   · intro x hx
     obtain ⟨i, _, rfl⟩ := mem_map.mp hx
     exact T.orderEmbOfFin_mem sizeT i

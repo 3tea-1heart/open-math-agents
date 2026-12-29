@@ -1,121 +1,136 @@
 import OMAStatements.S_oeis_a023864
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Push
+import Mathlib.Tactic.Ring
 
-namespace R023864
+-- Adapted from the proof on upstream main (e77d49c888dd), preserving the original argument.
+namespace OMA.A023864
+
 open OMA.S_oeis_a023864 Finset PowerSeries
 
-private def S (n K : ℕ) : ℤ := ∑ i ∈ Icc 1 K, (i : ℤ) * (Nat.fib (n + 2 - i) : ℤ)
+private abbrev F (n : ℕ) : ℤ := Nat.fib n
 
-private lemma a_eq (n : ℕ) : a023864 n = S n ((n + 1) / 2) := by
-  unfold a023864 S; split_ifs with h
-  · subst h; simp
-  · rfl
+private theorem fib_step (n : ℕ) : F (n + 2) = F n + F (n + 1) := by
+  exact_mod_cast Nat.fib_add_two (n := n)
 
-private lemma S_fib (n K : ℕ) (hK : K ≤ n + 2) : S (n + 2) K = S (n + 1) K + S n K := by
-  unfold S; rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [Finset.mem_Icc] at hi
-  rw [show n + 2 + 2 - i = n + 2 - i + 2 by omega,
-    show n + 1 + 2 - i = n + 2 - i + 1 by omega, Nat.fib_add_two]
-  push_cast; ring
+private def S (n k : ℕ) : ℤ := ∑ i ∈ Icc 1 k, (i : ℤ) * F (n + 2 - i)
 
-private lemma S_succ (n K : ℕ) :
-    S n (K + 1) = S n K + ((K + 1 : ℕ) : ℤ) * Nat.fib (n + 1 - K) := by
-  unfold S; rw [Finset.sum_Icc_succ_top (Nat.succ_pos K), show n + 2 - (K + 1) = n + 1 - K by omega]
+private theorem a_eq (n : ℕ) : a023864 n = S n ((n + 1) / 2) := by
+  cases n <;> simp [a023864, S]
+
+private theorem sum_fib (n k : ℕ) (hk : k ≤ n + 2) :
+    S (n + 2) k = S (n + 1) k + S n k := by
+  unfold S
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun i hi => ?_
+  have h := (mem_Icc.mp hi).2
+  rw [show n + 2 + 2 - i = (n + 2 - i) + 2 by omega,
+    show n + 1 + 2 - i = (n + 2 - i) + 1 by omega, fib_step]
+  ring
+
+private theorem sum_succ (n k : ℕ) :
+    S n (k + 1) = S n k + (↑(k + 1) : ℤ) * F (n + 1 - k) := by
+  unfold S
+  rw [sum_Icc_succ_top (by omega), show n + 2 - (k + 1) = n + 1 - k by omega]
+
+private def weighted (u : ℤ) (v m : ℕ) : ℤ := ((m : ℤ) + u) * F (m + v)
+
+/-- A linear weight times a Fibonacci shift is annihilated by the square of
+the Fibonacci recurrence operator. -/
+private theorem weighted_rec (u : ℤ) (v m : ℕ) :
+    weighted u v (m + 4) - 2 * weighted u v (m + 3) - weighted u v (m + 2) +
+      2 * weighted u v (m + 1) + weighted u v m = 0 := by
+  simp only [weighted, show m + 4 + v = m + v + 4 by omega,
+    show m + 3 + v = m + v + 3 by omega, show m + 2 + v = m + v + 2 by omega,
+    show m + 1 + v = m + v + 1 by omega]
+  push_cast
+  linear_combination ((m : ℤ) + u + 4) * fib_step (m + v + 2) -
+    ((m : ℤ) + u + 2) * fib_step (m + v + 1) - ((m : ℤ) + u) * fib_step (m + v)
 
 private def c (n : ℕ) : ℤ :=
-  if n % 2 = 0 then (n / 2 : ℕ) * Nat.fib (n / 2) else ((n / 2 + 1 : ℕ) : ℤ) * Nat.fib (n / 2 + 2)
+  if n % 2 = 0 then weighted 0 0 (n / 2) else weighted 1 2 (n / 2)
 
-private lemma ce (m : ℕ) : c (2 * m) = m * Nat.fib m := by
-  unfold c; simp [show 2 * m % 2 = 0 by omega, show 2 * m / 2 = m by omega]
+private theorem c_even (m : ℕ) : c (2 * m) = (m : ℤ) * F m := by
+  simp only [c, if_pos (show 2 * m % 2 = 0 by omega),
+    show 2 * m / 2 = m by omega, weighted, add_zero]
 
-private lemma co (m : ℕ) : c (2 * m + 1) = ((m : ℤ) + 1) * Nat.fib (m + 2) := by
-  unfold c; rw [if_neg (by omega), show (2 * m + 1) / 2 = m by omega]; push_cast; ring
+private theorem c_odd (m : ℕ) : c (2 * m + 1) = ((m : ℤ) + 1) * F (m + 2) := by
+  simp only [c, if_neg (show (2 * m + 1) % 2 ≠ 0 by omega),
+    show (2 * m + 1) / 2 = m by omega, weighted]
 
-private lemma b_all (k : ℕ) : a023864 (k + 2) - a023864 (k + 1) - a023864 k = c (k + 2) := by
-  obtain ⟨m, rfl | rfl⟩ : ∃ m, k = 2 * m ∨ k = 2 * m + 1 := ⟨k / 2, by omega⟩
-  · rw [a_eq, a_eq, a_eq, show (2 * m + 2 + 1) / 2 = m + 1 by omega,
-      show (2 * m + 1 + 1) / 2 = m + 1 by omega, show (2 * m + 1) / 2 = m by omega]
-    have h1 := S_fib (2 * m) (m + 1) (by omega)
-    have h2 := S_succ (2 * m) m
-    rw [show 2 * m + 1 - m = m + 1 by omega] at h2
-    have hc := ce (m + 1)
-    push_cast at h2 hc
-    linear_combination h1 + h2 - hc
-  · rw [show 2 * m + 1 + 2 = 2 * m + 3 by ring, show 2 * m + 1 + 1 = 2 * m + 2 by ring,
-      a_eq, a_eq, a_eq, show (2 * m + 3 + 1) / 2 = m + 2 by omega,
-      show (2 * m + 2 + 1) / 2 = m + 1 by omega, show (2 * m + 1 + 1) / 2 = m + 1 by omega]
-    have h1 := S_fib (2 * m + 1) (m + 2) (by omega)
-    have h2 := S_succ (2 * m + 2) (m + 1)
-    have h3 := S_succ (2 * m + 1) (m + 1)
-    rw [show 2 * m + 2 + 1 - (m + 1) = m + 2 by omega] at h2
-    rw [show 2 * m + 1 + 1 - (m + 1) = m + 1 by omega] at h3
-    have hf := (congrArg (Nat.cast : ℕ → ℤ) (Nat.fib_add_two (n := m + 1))).trans (Nat.cast_add _ _)
-    have hc := co (m + 1); rw [show 2 * (m + 1) + 1 = 2 * m + 3 by ring] at hc
-    push_cast at h2 h3 hc
-    linear_combination h1 + h2 + h3 - ((m : ℤ) + 2) * hf - hc
+/-- Apply the Fibonacci recurrence on the common summation range before adding
+the single term from the longer range. -/
+private theorem a_rec (n : ℕ) : a023864 (n + 2) - a023864 (n + 1) - a023864 n = c (n + 2) := by
+  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
+  · rw [a_eq, a_eq, a_eq,
+      show (2 * m + 2 + 1) / 2 = m + 1 by omega,
+      show (2 * m + 1 + 1) / 2 = m + 1 by omega,
+      show (2 * m + 1) / 2 = m by omega,
+      show 2 * m + 2 = 2 * (m + 1) by omega, c_even,
+      show 2 * (m + 1) = 2 * m + 2 by omega]
+    have hf := sum_fib (2 * m) (m + 1) (by omega)
+    have hs := sum_succ (2 * m) m
+    rw [show 2 * m + 1 - m = m + 1 by omega] at hs
+    linear_combination hf + hs
+  · rw [a_eq, a_eq, a_eq,
+      show (2 * m + 1 + 2 + 1) / 2 = m + 2 by omega,
+      show (2 * m + 1 + 1 + 1) / 2 = m + 1 by omega,
+      show (2 * m + 1 + 1) / 2 = m + 1 by omega,
+      show 2 * m + 1 + 2 = 2 * (m + 1) + 1 by omega, c_odd,
+      show 2 * (m + 1) + 1 = 2 * m + 1 + 2 by omega]
+    have hf := sum_fib (2 * m + 1) (m + 1) (by omega)
+    have hs := sum_succ (2 * m + 3) (m + 1)
+    rw [show 2 * m + 3 + 1 - (m + 1) = m + 3 by omega] at hs
+    push_cast at hs ⊢
+    linear_combination hf + hs
 
-private lemma fib_lin_rec (a : ℤ) (b : ℕ) :
-    (a + 4) * Nat.fib (b + 4) - 2 * ((a + 3) * Nat.fib (b + 3)) -
-      (a + 2) * Nat.fib (b + 2) + 2 * ((a + 1) * Nat.fib (b + 1)) + a * Nat.fib b = 0 := by
-  have f (k : ℕ) : (Nat.fib (k + 2) : ℤ) = Nat.fib k + Nat.fib (k + 1) :=
-    (congrArg (Nat.cast : ℕ → ℤ) (Nat.fib_add_two (n := k))).trans (Nat.cast_add _ _)
-  linear_combination (a + 4) * f (b + 2) + (-a - 2) * f (b + 1) + (-a) * f b
+private theorem c_rec (n : ℕ) :
+    c (n + 8) - 2 * c (n + 6) - c (n + 4) + 2 * c (n + 2) + c n = 0 := by
+  have hs (j : ℕ) : c (n + 2 * j) =
+      if n % 2 = 0 then weighted 0 0 (n / 2 + j) else weighted 1 2 (n / 2 + j) := by
+    unfold c
+    rw [show (n + 2 * j) % 2 = n % 2 by omega, show (n + 2 * j) / 2 = n / 2 + j by omega]
+  change c (n + 2 * 4) - 2 * c (n + 2 * 3) - c (n + 2 * 2) +
+    2 * c (n + 2 * 1) + c (n + 2 * 0) = 0
+  rw [hs 4, hs 3, hs 2, hs 1, hs 0]
+  split_ifs <;> exact weighted_rec _ _ _
 
-private lemma c_rec (k : ℕ) : c (k + 8) - 2 * c (k + 6) - c (k + 4) + 2 * c (k + 2) + c k = 0 := by
-  obtain ⟨m, rfl | rfl⟩ : ∃ m, k = 2 * m ∨ k = 2 * m + 1 := ⟨k / 2, by omega⟩
-  · have e0 := ce m; have e2 := ce (m + 1); have e4 := ce (m + 2)
-    have e6 := ce (m + 3); have e8 := ce (m + 4)
-    simp only [show 2 * (m + 1) = 2 * m + 2 by ring, show 2 * (m + 2) = 2 * m + 4 by ring,
-      show 2 * (m + 3) = 2 * m + 6 by ring, show 2 * (m + 4) = 2 * m + 8 by ring] at e2 e4 e6 e8
-    push_cast at e2 e4 e6 e8
-    linear_combination e8 - 2 * e6 - e4 + 2 * e2 + e0 + fib_lin_rec m m
-  · have e0 := co m; have e2 := co (m + 1); have e4 := co (m + 2)
-    have e6 := co (m + 3); have e8 := co (m + 4)
-    simp only [show 2 * (m + 1) + 1 = 2 * m + 1 + 2 by ring, show 2 * (m + 2) + 1 = 2 * m + 1 + 4 by ring,
-      show 2 * (m + 3) + 1 = 2 * m + 1 + 6 by ring, show 2 * (m + 4) + 1 = 2 * m + 1 + 8 by ring] at e2 e4 e6 e8
-    push_cast at e2 e4 e6 e8
-    linear_combination e8 - 2 * e6 - e4 + 2 * e2 + e0 + fib_lin_rec ((m : ℤ) + 1) (m + 2)
-
-theorem step1 : ((1 - X - X ^ 2 : ℤ⟦X⟧)) * PowerSeries.mk a023864 = PowerSeries.mk c := by
-  rw [show ((1 - X - X ^ 2 : ℤ⟦X⟧)) * PowerSeries.mk a023864
-      = PowerSeries.mk a023864 - PowerSeries.mk a023864 * X ^ 1 - PowerSeries.mk a023864 * X ^ 2 by ring]
+private theorem first_factor :
+    (1 - X - X ^ 2 : ℤ⟦X⟧) * mk a023864 = mk c := by
+  rw [show (1 - X - X ^ 2 : ℤ⟦X⟧) * mk a023864 =
+    mk a023864 - mk a023864 * X ^ 1 -
+      mk a023864 * X ^ 2 by ring]
   ext n
   simp only [map_sub, coeff_mul_X_pow', coeff_mk]
   rcases Nat.lt_or_ge n 2 with h | h
-  · interval_cases n <;> simp <;> decide
+  · interval_cases n <;> decide
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-    simp only [if_pos (show 1 ≤ k + 2 by omega), if_pos (show 2 ≤ k + 2 by omega),
-      show k + 2 - 1 = k + 1 by omega, show k + 2 - 2 = k by omega]
-    exact b_all k
+    simp (disch := omega) only [if_pos]
+    exact a_rec k
 
-theorem step2 : ((1 - X ^ 2 - X ^ 4) ^ 2 : ℤ⟦X⟧) * PowerSeries.mk c = X + X ^ 2 + 2 * X ^ 3 + X ^ 6 := by
-  rw [show ((1 - X ^ 2 - X ^ 4) ^ 2 : ℤ⟦X⟧) * PowerSeries.mk c
-      = PowerSeries.mk c - (PowerSeries.mk c * X ^ 2 + PowerSeries.mk c * X ^ 2)
-        - PowerSeries.mk c * X ^ 4 + (PowerSeries.mk c * X ^ 6 + PowerSeries.mk c * X ^ 6)
-        + PowerSeries.mk c * X ^ 8 by ring,
+private theorem second_factor :
+    ((1 - X ^ 2 - X ^ 4) ^ 2 : ℤ⟦X⟧) * mk c =
+      X + X ^ 2 + 2 * X ^ 3 + X ^ 6 := by
+  rw [show ((1 - X ^ 2 - X ^ 4) ^ 2 : ℤ⟦X⟧) * mk c =
+      mk c - (mk c * X ^ 2 + mk c * X ^ 2)
+        - mk c * X ^ 4 + (mk c * X ^ 6 + mk c * X ^ 6)
+        + mk c * X ^ 8 by ring,
     show (X + X ^ 2 + 2 * X ^ 3 + X ^ 6 : ℤ⟦X⟧) = X ^ 1 + X ^ 2 + (X ^ 3 + X ^ 3) + X ^ 6 by ring]
   ext n
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_X_pow, coeff_mk]
   rcases Nat.lt_or_ge n 8 with h | h
-  · interval_cases n <;> simp <;> decide
+  · interval_cases n <;> decide
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
-    simp only [if_pos (show 2 ≤ k + 8 by omega), if_pos (show 4 ≤ k + 8 by omega),
-      if_pos (show 6 ≤ k + 8 by omega), if_pos (show 8 ≤ k + 8 by omega),
-      if_neg (show ¬ (k + 8 = 1) by omega), if_neg (show ¬ (k + 8 = 2) by omega),
-      if_neg (show ¬ (k + 8 = 3) by omega), if_neg (show ¬ (k + 8 = 6) by omega),
-      show k + 8 - 2 = k + 6 by omega, show k + 8 - 4 = k + 4 by omega,
+    simp (disch := omega) only [if_pos, if_neg]
+    rw [show k + 8 - 2 = k + 6 by omega, show k + 8 - 4 = k + 4 by omega,
       show k + 8 - 6 = k + 2 by omega, show k + 8 - 8 = k by omega]
-    linarith [c_rec k]
+    have := c_rec k
+    omega
 
-end R023864
+end OMA.A023864
 
-open PowerSeries R023864 in
+open PowerSeries OMA.A023864 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a023864.main := by
-  rw [mul_comm (1 - X - X ^ 2 : ℤ⟦X⟧), mul_assoc, step1, step2]
+  rw [mul_comm (1 - X - X ^ 2 : ℤ⟦X⟧), mul_assoc, first_factor, second_factor]

@@ -26,18 +26,13 @@ private lemma local_residue (q x : ℕ) (hq : q.Prime) (h3 : q % 4 = 3) (hq5 : 5
   have hz : z ≠ 0 := by
     dsimp [z]
     split_ifs with h
-    · rw [h]
-      have he : (1 : ZMod q) - 4 = -3 := by ring
-      rw [he]
-      exact neg_ne_zero.mpr hthree
+    · grind
     · exact sub_ne_zero.mpr h
   have hzs : ¬ IsSquare (z - (x : ZMod q)) := by
     dsimp [z]
     split_ifs with h
-    · have he : ((x : ZMod q) - 4) - x = -4 := by ring
-      rw [he]; exact hn4
-    · have he : ((x : ZMod q) - 1) - x = -1 := by ring
-      rw [he]; exact hn
+    · grind
+    · grind
   refine ⟨z.val, ?_, ?_⟩
   · apply (hq.coprime_iff_not_dvd).2 ?_ |>.symm
     have hv : 0 < z.val := Nat.pos_of_ne_zero (by simpa [ZMod.val_eq_zero] using hz)
@@ -52,18 +47,14 @@ private lemma moduli (L : List ℕ) : ∃ M r : ℕ, 0 < M ∧ r.Coprime M ∧
     obtain ⟨M, r, hM, hr, hL⟩ := ih
     obtain ⟨q, hqgt, hq, hqmod⟩ :=
       Nat.forall_exists_prime_gt_and_modEq (M + 5) (q := 4) (a := 3) (by decide) (by decide)
-    have hq3 : q % 4 = 3 := by simpa [Nat.ModEq] using hqmod
+    have hq3 : q % 4 = 3 := by tauto
     obtain ⟨s, hs, hns⟩ := local_residue q x hq hq3 (by omega)
     have hMq : M.Coprime q := ((hq.coprime_iff_not_dvd).2 (Nat.not_dvd_of_pos_of_lt hM (by omega))).symm
     let R := Nat.chineseRemainder hMq r s
     have hRm : (R : ℕ) ≡ r [MOD M] := R.property.1
     have hRq : (R : ℕ) ≡ s [MOD q] := R.property.2
-    have hcM : (R : ℕ).Coprime M := by
-      rw [Nat.coprime_iff_gcd_eq_one, hRm.gcd_eq]
-      exact hr.gcd_eq_one
-    have hcq : (R : ℕ).Coprime q := by
-      rw [Nat.coprime_iff_gcd_eq_one, hRq.gcd_eq]
-      exact hs.gcd_eq_one
+    have hcM : (R : ℕ).Coprime M := hRm.gcd_eq.trans hr
+    have hcq : (R : ℕ).Coprime q := hRq.gcd_eq.trans hs
     refine ⟨M * q, R, Nat.mul_pos hM hq.pos, hcM.mul_right hcq, ?_⟩
     intro y hy
     rcases List.mem_cons.mp hy with rfl | hy
@@ -88,21 +79,15 @@ private lemma exists_admissible (L : List ℕ) : ∃ p : ℕ, Admissible L p := 
     Nat.forall_exists_prime_gt_and_modEq (L.toFinset.sup id) (q := M) (a := r) (by omega) hr
   have hlarge : ∀ x ∈ L, x < p := by
     intro x hx
-    have hx' : x ∈ L.toFinset := List.mem_toFinset.mpr hx
-    have hxle : x ≤ L.toFinset.sup id := Finset.le_sup (f := id) hx'
-    omega
+    exact lt_of_le_of_lt (Finset.le_sup (f := id) (List.mem_toFinset.mpr hx)) hpgt
   refine ⟨p, hp, hlarge, ?_⟩
   intro x hx hs
   obtain ⟨q, hq, hqM, hnot⟩ := hL x hx
   have he : (p : ZMod q) = (r : ZMod q) :=
     (ZMod.natCast_eq_natCast_iff _ _ _).2 (hpr.of_dvd hqM)
-  have hcast : IsSquare ((p : ZMod q) - (x : ZMod q)) := by
-    have hcast' := hs.map (Nat.castRingHom (ZMod q))
-    change IsSquare ((↑(p - x) : ZMod q)) at hcast'
-    rw [Nat.cast_sub (le_of_lt (hlarge x hx))] at hcast'
-    exact hcast'
-  rw [he] at hcast
-  exact hnot hcast
+  apply hnot
+  simpa only [Nat.cast_sub (le_of_lt (hlarge x hx)), he] using
+    (show IsSquare ((↑(p - x) : ZMod q)) from hs.map (Nat.castRingHom (ZMod q)))
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a275011.main := by
   intro t ht n

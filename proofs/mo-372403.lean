@@ -1,5 +1,11 @@
 import OMAStatements.S_mo_372403
-import Mathlib
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import Mathlib.Analysis.Calculus.TangentCone.Real
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import Mathlib.LinearAlgebra.Basis.Fin
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.FinCases
 
 /-!
 Disproof of MathOverflow 372403. In oriented coordinates adapted to the common
@@ -11,7 +17,7 @@ map to be the identity in these coordinates.
 
 namespace OMA.P372403
 
-open Set Filter MeasureTheory Metric Matrix WithLp
+open Set Filter MeasureTheory Metric Matrix WithLp LinearMap Real
 open scoped NNReal Topology Interval
 
 noncomputable section
@@ -22,41 +28,33 @@ private abbrev Disk := closedBall (0 : Plane) 1
 private def pairDisk : Set Pair := {p | p.1 ^ 2 + p.2 ^ 2 ≤ 1}
 private def pairInterior : Set Pair := {p | p.1 ^ 2 + p.2 ^ 2 < 1}
 
-private def radius (s : ℝ) := Real.sqrt (1 - s ^ 2)
+private def radius (s : ℝ) := sqrt (1 - s ^ 2)
 
-private theorem axis_mem (s : ℝ) (hs : s ∈ Icc (-1 : ℝ) 1) :
+lemma axis_mem (s : ℝ) (hs : s ∈ Icc (-1 : ℝ) 1) :
     (s, 0) ∈ pairDisk := by
   change s ^ 2 + 0 ^ 2 ≤ 1
   nlinarith [mul_nonneg (sub_nonneg.mpr hs.1) (sub_nonneg.mpr hs.2)]
 
-private theorem first_mem {p : Pair} (hp : p ∈ pairDisk) :
+lemma first_mem {p : Pair} (hp : p ∈ pairDisk) :
     p.1 ∈ Icc (-1 : ℝ) 1 := by
   change p.1 ^ 2 + p.2 ^ 2 ≤ 1 at hp
   exact ⟨by nlinarith [sq_nonneg p.2], by nlinarith [sq_nonneg p.2]⟩
 
-private theorem radius_sq (s : ℝ) (hs : s ∈ Icc (-1 : ℝ) 1) :
+lemma radius_sq (s : ℝ) (hs : s ∈ Icc (-1 : ℝ) 1) :
     radius s ^ 2 = 1 - s ^ 2 := by
   have h := axis_mem s hs
   change s ^ 2 + 0 ^ 2 ≤ 1 at h
-  exact Real.sq_sqrt (by linarith)
+  exact sq_sqrt (by linarith)
 
-private theorem slice_mem {s t : ℝ} (hs : s ∈ Icc (-1 : ℝ) 1) :
+lemma slice_mem {s t : ℝ} (hs : s ∈ Icc (-1 : ℝ) 1) :
     (s, t) ∈ pairDisk ↔ t ∈ Icc (-radius s) (radius s) := by
-  have hsq := radius_sq s hs
-  have hn : 0 ≤ radius s := Real.sqrt_nonneg _
   change s ^ 2 + t ^ 2 ≤ 1 ↔ -radius s ≤ t ∧ t ≤ radius s
-  rw [← abs_le]
-  constructor
-  · intro ht
-    by_contra! h
-    have hh := mul_pos (sub_pos.mpr h) (show 0 < |t| + radius s by linarith)
-    nlinarith [sq_abs t]
-  · intro ht
-    have hh := mul_nonneg (sub_nonneg.mpr ht) (add_nonneg (abs_nonneg t) hn)
-    nlinarith [sq_abs t]
+  rw [← abs_le,← sq_le_sq₀ (abs_nonneg t) (show 0 ≤ radius s from sqrt_nonneg _),
+    sq_abs,radius_sq s hs]
+  constructor <;> intro h <;> linarith
 
 -- Surjectivity identifies the two endpoints on each image chord.
-private theorem disk_rigid (v : Pair → Pair) (g h : ℝ → ℝ) (l : ℝ) (hl : 0 < l)
+lemma disk_rigid (v : Pair → Pair) (g h : ℝ → ℝ) (l : ℝ) (hl : 0 < l)
     (hv : v '' pairDisk = pairDisk)
     (form : ∀ p ∈ pairDisk, v p = (g p.1, h p.1 + l * p.2))
     (mono : StrictMonoOn g (Icc (-1 : ℝ) 1)) :
@@ -86,8 +84,8 @@ private theorem disk_rigid (v : Pair → Pair) (g h : ℝ → ℝ) (l : ℝ) (hl
       have he : x = s := mono.injOn hx hs (congrArg Prod.fst heq)
       subst x
       exact ⟨t, (slice_mem hs).mp hxt, congrArg Prod.snd heq⟩
-    have rnon : 0 ≤ radius s := Real.sqrt_nonneg _
-    have rgnon : 0 ≤ radius (g s) := Real.sqrt_nonneg _
+    have rnon : 0 ≤ radius s := sqrt_nonneg _
+    have rgnon : 0 ≤ radius (g s) := sqrt_nonneg _
     have left := ends (-radius s) ⟨le_rfl, by linarith⟩
     have right := ends (radius s) ⟨by linarith, le_rfl⟩
     obtain ⟨t, ht, he⟩ := onto (-radius (g s)) ⟨le_rfl, by linarith⟩
@@ -126,27 +124,21 @@ private theorem disk_rigid (v : Pair → Pair) (g h : ℝ → ℝ) (l : ℝ) (hl
   have hsq := radius_sq p.1 hx
   have hsq' := radius_sq (g p.1) (gmem _ hx)
   rw [hw] at hsq
-  have hprod : (g p.1 - p.1) * (g p.1 + p.1) = 0 := by nlinarith
   have heq : g p.1 = p.1 := by
-    rcases mul_eq_zero.mp hprod with h1 | h2
-    · linarith
-    · rcases lt_trichotomy p.1 0 with hneg | he | hpos
-      · have := mono hx zero_mem hneg
-        linarith
-      · simp [he, gzero]
-      · have := mono zero_mem hx hpos
-        linarith
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp (show g p.1 ^ 2 = p.1 ^ 2 by linarith) with eq | eq
+    · exact eq
+    rcases lt_trichotomy p.1 0 with h | h | h
+    · linarith [mono hx zero_mem h]
+    · simp [h,gzero]
+    · linarith [mono zero_mem hx h]
   rw [form _ hp, heq, hz, l_eq, one_mul, zero_add]
 
-private theorem ae_interval {a b : ℝ} {P : ℝ → Prop}
+lemma ae_interval {a b : ℝ} {P : ℝ → Prop}
     (h : ∀ᵐ x ∂volume, x ∈ Ioo a b → P x) :
     ∀ᵐ x ∂volume.restrict (Icc a b), P x := by
-  rw [ae_restrict_iff' measurableSet_Icc]
-  filter_upwards [h, (volume : Measure ℝ).ae_ne a, (volume : Measure ℝ).ae_ne b]
-    with x hx hxa hxb hmem
-  exact hx ⟨lt_of_le_of_ne hmem.1 (Ne.symm hxa), lt_of_le_of_ne hmem.2 hxb⟩
+  rwa [← Measure.restrict_congr_set Ioo_ae_eq_Icc,ae_restrict_iff' measurableSet_Ioo]
 
-private theorem increment {f : ℝ → ℝ} {a b c : ℝ} {K : ℝ≥0}
+lemma increment {f : ℝ → ℝ} {a b c : ℝ} {K : ℝ≥0}
     (hf : LipschitzOnWith K f (uIcc a b))
     (hd : ∀ᵐ x ∂volume, x ∈ uIcc a b → HasDerivAt f c x) :
     f b = f a + c * (b - a) := by
@@ -158,7 +150,7 @@ private theorem increment {f : ℝ → ℝ} {a b c : ℝ} {K : ℝ≥0}
       intervalIntegral.integral_const, smul_eq_mul] at he
   linarith [mul_comm c (b - a)]
 
-private theorem strict_mono {g : ℝ → ℝ} {c : ℝ} {K : ℝ≥0}
+lemma strict_mono {g : ℝ → ℝ} {c : ℝ} {K : ℝ≥0}
     (hc : 0 < c) (hg : LipschitzOnWith K g (Icc (-1 : ℝ) 1))
     (hd : ∀ᵐ s ∂volume, s ∈ Ioo (-1 : ℝ) 1 → c ≤ deriv g s) :
     StrictMonoOn g (Icc (-1 : ℝ) 1) := by
@@ -174,28 +166,22 @@ private theorem strict_mono {g : ℝ → ℝ} {c : ℝ} {K : ℝ≥0}
   rw [hAC.integral_deriv_eq_sub, intervalIntegral.integral_const, smul_eq_mul] at hi
   linarith [mul_pos (sub_pos.mpr hab) hc]
 
-private theorem open_pairInterior : IsOpen pairInterior := by
+lemma open_pairInterior : IsOpen pairInterior := by
   unfold pairInterior
   exact isOpen_lt (by fun_prop) continuous_const
 
-private theorem interior_sub : pairInterior ⊆ pairDisk := by
-  intro p hp
-  change p.1 ^ 2 + p.2 ^ 2 ≤ 1
-  exact le_of_lt (show p.1 ^ 2 + p.2 ^ 2 < 1 from hp)
+lemma interior_sub : pairInterior ⊆ pairDisk := by
+  intro p h
+  change p.1^2 + p.2^2 ≤ 1
+  exact le_of_lt (show p.1^2+p.2^2 < 1 from h)
 
-private theorem horizontal_lip (t : ℝ) : LipschitzWith 1 (fun s : ℝ => (s, t)) := by
-  apply Isometry.lipschitz
-  apply Isometry.of_dist_eq
-  intro x y
-  simp [Prod.dist_eq]
+lemma horizontal_lip (t : ℝ) : LipschitzWith 1 (fun s : ℝ => (s, t)) := by
+  exact (Isometry.of_dist_eq fun x y => by simp [Prod.dist_eq]).lipschitz
 
-private theorem vertical_lip (s : ℝ) : LipschitzWith 1 (fun t : ℝ => (s, t)) := by
-  apply Isometry.lipschitz
-  apply Isometry.of_dist_eq
-  intro x y
-  simp [Prod.dist_eq]
+lemma vertical_lip (s : ℝ) : LipschitzWith 1 (fun t : ℝ => (s, t)) := by
+  exact (Isometry.of_dist_eq fun x y => by simp [Prod.dist_eq]).lipschitz
 
-private theorem vertical_deriv {v : Pair → Pair} {L : Pair →L[ℝ] Pair}
+lemma vertical_deriv {v : Pair → Pair} {L : Pair →L[ℝ] Pair}
     {s t l : ℝ} (hv : HasFDerivAt v L (s,t)) (hL : L (0,1) = (0,l)) :
     HasDerivAt (fun x => (v (s,x)).1) 0 t ∧
     HasDerivAt (fun x => (v (s,x)).2) l t := by
@@ -204,14 +190,14 @@ private theorem vertical_deriv {v : Pair → Pair} {L : Pair →L[ℝ] Pair}
   exact ⟨(ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t hd,
     (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t hd⟩
 
-private theorem horizontal_deriv {v : Pair → Pair} {L : Pair →L[ℝ] Pair}
+lemma horizontal_deriv {v : Pair → Pair} {L : Pair →L[ℝ] Pair}
     {s t : ℝ} (hv : HasFDerivAt v L (s,t)) :
     HasDerivAt (fun x => (v (x,t)).1) (L (1,0)).1 s := by
   have hd := hv.comp_hasDerivAt s ((hasDerivAt_id s).prodMk (hasDerivAt_const s t))
   exact (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt s hd
 
 -- Integrate on almost every vertical chord and extend by continuity.
-private theorem vertical_form {v : Pair → Pair} {A B : Pair →L[ℝ] Pair}
+lemma vertical_form {v : Pair → Pair} {A B : Pair →L[ℝ] Pair}
     {l : ℝ} {K : ℝ≥0} (hv : LipschitzOnWith K v pairDisk)
     (hA : A (0,1) = (0,l)) (hB : B (0,1) = (0,l))
     (hclose : pairDisk ⊆ closure pairInterior)
@@ -229,16 +215,9 @@ private theorem vertical_form {v : Pair → Pair} {A B : Pair →L[ℝ] Pair}
     filter_upwards [h] with s hs t ht
     have hseg : MapsTo (fun x : ℝ => (s,x)) (uIcc 0 t) pairInterior := by
       intro x hx
-      rw [uIcc] at hx
-      change s ^ 2 + t ^ 2 < 1 at ht
-      change s ^ 2 + x ^ 2 < 1
-      rcases le_total 0 t with ht0 | ht0
-      · rw [min_eq_left ht0, max_eq_right ht0] at hx
-        have hm := mul_nonneg (sub_nonneg.mpr hx.2) (add_nonneg hx.1 ht0)
-        nlinarith
-      · rw [min_eq_right ht0, max_eq_left ht0] at hx
-        have hm := mul_nonneg (sub_nonneg.mpr hx.1) (neg_nonneg.mpr (add_nonpos ht0 hx.2))
-        nlinarith
+      have hu : |x| ≤ |t| := abs_le.mpr (uIcc_subset_Icc
+        (show (0:ℝ) ∈ Icc (-|t|) |t| from abs_le.mp (by simp)) (abs_le.mp le_rfl) hx)
+      exact lt_of_le_of_lt (add_le_add_right (sq_le_sq.mpr hu) (s^2)) ht
     have hv' := hv.comp (vertical_lip s).lipschitzOnWith
       (fun x hx => interior_sub (hseg hx))
     have hfirst := (LipschitzWith.prod_fst (α := ℝ) (β := ℝ)).comp_lipschitzOnWith hv'
@@ -266,7 +245,7 @@ private theorem vertical_form {v : Pair → Pair} {A B : Pair →L[ℝ] Pair}
       (hF.comp (horizontal_lip t).continuous.continuousOn hmap) hp
   exact heq.of_subset_closure hv.continuousOn hF interior_sub hclose
 
-private theorem monotone_projection {v : Pair → Pair} {A B : Pair →L[ℝ] Pair}
+lemma monotone_projection {v : Pair → Pair} {A B : Pair →L[ℝ] Pair}
     {l : ℝ} {K : ℝ≥0} (hv : LipschitzOnWith K v pairDisk)
     (hA : 0 < (A (1,0)).1) (hB : 0 < (B (1,0)).1)
     (form : ∀ p ∈ pairDisk, v p = ((v (p.1,0)).1, (v (p.1,0)).2 + l * p.2))
@@ -301,101 +280,87 @@ private abbrev Mat := Matrix (Fin 2) (Fin 2) ℝ
 private abbrev lin (M : Mat) : Plane →L[ℝ] Plane :=
   M.toEuclideanLin.toContinuousLinearMap
 
-private theorem plane_norm_sq (x : Plane) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
+lemma plane_norm_sq (x : Plane) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
   simp [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
 
-private theorem lin_det (M : Mat) : (lin M).toLinearMap.det = M.det := by
+lemma lin_det (M : Mat) : (lin M).toLinearMap.det = M.det := by
   change (M.toEuclideanLin).det = M.det
-  rw [Matrix.toEuclideanLin_eq_toLin_orthonormal, LinearMap.det_toLin]
+  rw [toEuclideanLin_eq_toLin_orthonormal, det_toLin]
 
 private def rotMatrix (e : Plane) : Mat := !![e 1, e 0; -(e 0), e 1]
 
-private theorem rot_norm (e : Plane) (he : ‖e‖ = 1) (x : Plane) :
+lemma rot_norm (e : Plane) (he : ‖e‖ = 1) (x : Plane) :
     ‖lin (rotMatrix e) x‖ = ‖x‖ := by
   apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
   have hu := plane_norm_sq e
   rw [he, one_pow] at hu
   rw [plane_norm_sq, plane_norm_sq]
   change ((rotMatrix e *ᵥ ofLp x) 0) ^ 2 + ((rotMatrix e *ᵥ ofLp x) 1) ^ 2 = _
-  simp [rotMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  simp [rotMatrix, mulVec, dotProduct, Fin.sum_univ_two]
   linear_combination -(x 0 ^ 2 + x 1 ^ 2) * hu
 
 private def rotate (e : Plane) (he : ‖e‖ = 1) : Plane ≃ₗᵢ[ℝ] Plane := by
   let r : Plane →ₗᵢ[ℝ] Plane := ⟨(lin (rotMatrix e)).toLinearMap, rot_norm e he⟩
-  exact LinearIsometryEquiv.ofSurjective r (LinearMap.injective_iff_surjective.mp r.injective)
+  exact LinearIsometryEquiv.ofSurjective r (injective_iff_surjective.mp r.injective)
 
-private theorem rotate_apply (e : Plane) (he : ‖e‖ = 1) (x : Plane) :
+lemma rotate_apply (e : Plane) (he : ‖e‖ = 1) (x : Plane) :
     rotate e he x = lin (rotMatrix e) x := by
   unfold rotate
   rw [LinearIsometryEquiv.coe_ofSurjective]
   rfl
 
-private theorem rotate_det (e : Plane) (he : ‖e‖ = 1) :
+lemma rotate_det (e : Plane) (he : ‖e‖ = 1) :
     (rotate e he).toLinearEquiv.toLinearMap.det = 1 := by
   have h : (rotate e he).toLinearEquiv.toLinearMap = (lin (rotMatrix e)).toLinearMap :=
     LinearMap.ext (rotate_apply e he)
-  rw [h, lin_det, rotMatrix, Matrix.det_fin_two_of]
+  rw [h, lin_det, rotMatrix, det_fin_two_of]
   have hn := plane_norm_sq e
   rw [he] at hn
   nlinarith
 
-private theorem rotate_inv_det (e : Plane) (he : ‖e‖ = 1) :
+lemma rotate_inv_det (e : Plane) (he : ‖e‖ = 1) :
     (rotate e he).symm.toLinearEquiv.toLinearMap.det = 1 := by
   have h : (rotate e he).symm.toLinearEquiv.toLinearMap.comp
       (rotate e he).toLinearEquiv.toLinearMap = LinearMap.id := by
     ext x
     exact congrArg (fun p : Plane => p _) ((rotate e he).symm_apply_apply x)
   have hd := congrArg LinearMap.det h
-  rw [LinearMap.det_comp, rotate_det, mul_one, LinearMap.det_id] at hd
+  rw [det_comp, rotate_det, mul_one, det_id] at hd
   exact hd
 
 private def base : Pair ≃L[ℝ] Plane :=
   (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm.trans
     (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 2 => ℝ)).symm
 
-private theorem base_apply (p : Pair) : base p = toLp 2 ![p.1, p.2] := rfl
+lemma base_apply (p : Pair) : base p = toLp 2 ![p.1, p.2] := rfl
 
-private theorem base_volume : MeasurePreserving base := by
+lemma base_volume : MeasurePreserving base := by
   exact (PiLp.volume_preserving_toLp (Fin 2)).comp (volume_preserving_finTwoArrow ℝ).symm
 
-private theorem frame_vertical (e : Plane) (he : ‖e‖ = 1) :
+lemma frame_vertical (e : Plane) (he : ‖e‖ = 1) :
     rotate e he (base (0,1)) = e := by
   rw [rotate_apply, base_apply]
   ext i
   fin_cases i <;> simp [lin, Matrix.toLpLin_toLp, rotMatrix]
 
-private theorem frame_mem (p : Pair) (e : Plane) (he : ‖e‖ = 1) :
+lemma frame_mem (p : Pair) (e : Plane) (he : ‖e‖ = 1) :
     rotate e he (base p) ∈ Disk ↔ p ∈ pairDisk := by
   rw [Metric.mem_closedBall, dist_zero_right, LinearIsometryEquiv.norm_map]
-  have h := plane_norm_sq (base p)
-  rw [base_apply] at h
-  change ‖toLp 2 ![p.1, p.2]‖ ^ 2 = p.1 ^ 2 + p.2 ^ 2 at h
   change ‖base p‖ ≤ 1 ↔ p.1 ^ 2 + p.2 ^ 2 ≤ 1
-  rw [base_apply]
-  constructor
-  · intro hp
-    nlinarith [norm_nonneg (toLp 2 ![p.1, p.2])]
-  · intro hp
-    nlinarith [norm_nonneg (toLp 2 ![p.1, p.2])]
+  rw [← sq_le_sq₀ (norm_nonneg _) zero_le_one, one_pow, plane_norm_sq]
+  rfl
 
-private theorem frame_mem_open (p : Pair) (e : Plane) (he : ‖e‖ = 1) :
+lemma frame_mem_open (p : Pair) (e : Plane) (he : ‖e‖ = 1) :
     rotate e he (base p) ∈ ball (0 : Plane) 1 ↔ p ∈ pairInterior := by
   rw [Metric.mem_ball, dist_zero_right, LinearIsometryEquiv.norm_map]
-  have h := plane_norm_sq (base p)
-  rw [base_apply] at h
-  change ‖toLp 2 ![p.1, p.2]‖ ^ 2 = p.1 ^ 2 + p.2 ^ 2 at h
   change ‖base p‖ < 1 ↔ p.1 ^ 2 + p.2 ^ 2 < 1
-  rw [base_apply]
-  constructor
-  · intro hp
-    nlinarith [norm_nonneg (toLp 2 ![p.1, p.2])]
-  · intro hp
-    nlinarith [norm_nonneg (toLp 2 ![p.1, p.2])]
+  rw [← sq_lt_sq₀ (norm_nonneg _) zero_le_one, one_pow, plane_norm_sq]
+  rfl
 
 private def frame (e : Plane) (he : ‖e‖ = 1) : Pair ≃L[ℝ] Plane :=
   base.trans (rotate e he).toContinuousLinearEquiv
 
-private theorem frame_close (e : Plane) (he : ‖e‖ = 1) :
+lemma frame_close (e : Plane) (he : ‖e‖ = 1) :
     pairDisk ⊆ closure pairInterior := by
   have hclosed : (frame e he) ⁻¹' Disk = pairDisk :=
     Set.ext fun p => frame_mem p e he
@@ -413,7 +378,7 @@ private def phase (e f : Plane) (he : ‖e‖ = 1) (hf : ‖f‖ = 1) (M : Mat) 
     ((lin M).comp (frame e he).toContinuousLinearMap)
 
 -- Both frame rotations have determinant one.
-private theorem phase_det (e f : Plane) (he : ‖e‖ = 1) (hf : ‖f‖ = 1) (M : Mat) :
+lemma phase_det (e f : Plane) (he : ‖e‖ = 1) (hf : ‖f‖ = 1) (M : Mat) :
     (phase e f he hf M).toLinearMap.det = M.det := by
   let L := (rotate f hf).symm.toLinearEquiv.toLinearMap.comp
     ((lin M).toLinearMap.comp (rotate e he).toLinearEquiv.toLinearMap)
@@ -425,22 +390,22 @@ private theorem phase_det (e f : Plane) (he : ‖e‖ = 1) (hf : ‖f‖ = 1) (M
     _ = L.det := LinearMap.det_conj L base.toLinearEquiv.symm
     _ = M.det := by
       dsimp only [L]
-      rw [LinearMap.det_comp, LinearMap.det_comp, rotate_inv_det, rotate_det, lin_det,
+      rw [det_comp, det_comp, rotate_inv_det, rotate_det, lin_det,
         one_mul, mul_one]
 
-private theorem phase_positive {L : Pair →L[ℝ] Pair} {l : ℝ}
+lemma phase_positive {L : Pair →L[ℝ] Pair} {l : ℝ}
     (hl : 0 < l) (hv : L (0,1) = (0,l)) (hd : 0 < L.toLinearMap.det) :
     0 < (L (1,0)).1 := by
-  rw [← LinearMap.det_toMatrix (Module.Basis.finTwoProd ℝ), Matrix.det_fin_two] at hd
-  simp [LinearMap.toMatrix_apply, Module.Basis.finTwoProd_zero, Module.Basis.finTwoProd_one,
+  rw [← det_toMatrix (Module.Basis.finTwoProd ℝ), det_fin_two] at hd
+  simp [toMatrix_apply, Module.Basis.finTwoProd_zero, Module.Basis.finTwoProd_one,
     Module.Basis.coe_finTwoProd_repr, hv] at hd
   exact pos_of_mul_pos_left hd hl.le
 
-private theorem normalized (v : Plane) (hv : v ≠ 0) : ‖‖v‖⁻¹ • v‖ = 1 := by
+lemma normalized (v : Plane) (hv : v ≠ 0) : ‖‖v‖⁻¹ • v‖ = 1 := by
   have hn := norm_pos_iff.mpr hv
-  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hn.le), inv_mul_cancel₀ hn.ne']
+  rw [norm_smul, norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hn.le), inv_mul_cancel₀ hn.ne']
 
-private theorem common_direction (A B : Mat) (hr : (A - B).rank = 1) :
+lemma common_direction (A B : Mat) (hr : (A - B).rank = 1) :
     ∃ e : Plane, ‖e‖ = 1 ∧ lin A e = lin B e := by
   have hd : (A - B).det = 0 := by
     by_contra h
@@ -455,15 +420,15 @@ private theorem common_direction (A B : Mat) (hr : (A - B).rank = 1) :
     simp [hker]
   have heq : lin A v = lin B v := by
     apply sub_eq_zero.mp
-    simpa only [lin, map_sub, LinearMap.coe_toContinuousLinearMap, _root_.sub_apply] using hl
+    simpa only [lin, map_sub, coe_toContinuousLinearMap, _root_.sub_apply] using hl
   refine ⟨‖v‖⁻¹ • v, normalized v hv, ?_⟩
   simp only [map_smul, heq]
 
-private theorem phase_vertical (e f : Plane) (he : ‖e‖ = 1) (hf : ‖f‖ = 1) (M : Mat)
+lemma phase_vertical (e f : Plane) (he : ‖e‖ = 1) (hf : ‖f‖ = 1) (M : Mat)
     (l : ℝ) (hM : lin M e = l • f) :
     phase e f he hf M (0,1) = (0,l) := by
   have h₁ : frame e he (0,1) = e := frame_vertical e he
-  have h₂ : frame f hf (0,1) = f := frame_vertical f hf
+  have h₂ := frame_vertical f hf
   change (frame f hf).symm (lin M (frame e he (0,1))) = _
   have hm : (frame f hf).symm f = (0,1) :=
     (congrArg (frame f hf).symm h₂.symm).trans ((frame f hf).symm_apply_apply (0,1))
@@ -472,7 +437,7 @@ private theorem phase_vertical (e f : Plane) (he : ‖e‖ = 1) (hf : ‖f‖ = 
 
 open OMA.S_mo_372403
 
-private theorem rigidity (A B : Mat) (hA : 0 < A.det) (hB : 0 < B.det)
+lemma rigidity (A B : Mat) (hA : 0 < A.det) (hB : 0 < B.det)
     (hr : (A - B).rank = 1) (u : Plane → Plane) (hu : IsValidDiskMap A B u) :
     ∃ L : Plane →L[ℝ] Plane, EqOn u L Disk := by
   obtain ⟨⟨K, hK⟩, honto, hdiff, _⟩ := hu
@@ -484,16 +449,14 @@ private theorem rigidity (A B : Mat) (hA : 0 < A.det) (hB : 0 < B.det)
     norm_num at he
   have hw : w ≠ 0 := by
     intro hz
-    have hk : LinearMap.ker (lin A).toLinearMap ≠ ⊥ :=
-      (LinearMap.ker (lin A).toLinearMap).ne_bot_iff.mpr ⟨e, hz, he0⟩
-    exact hA.ne' ((lin_det A).symm.trans (LinearMap.det_eq_zero_iff_ker_ne_bot.mpr hk))
+    have hk : ker (lin A).toLinearMap ≠ ⊥ :=
+      (ker (lin A).toLinearMap).ne_bot_iff.mpr ⟨e, hz, he0⟩
+    exact hA.ne' ((lin_det A).symm.trans (det_eq_zero_iff_ker_ne_bot.mpr hk))
   let l := ‖w‖
   have hl : 0 < l := norm_pos_iff.mpr hw
   let f := l⁻¹ • w
   have hf : ‖f‖ = 1 := normalized w hw
-  have hwl : w = l • f := by
-    change w = l • (l⁻¹ • w)
-    rw [smul_smul, mul_inv_cancel₀ hl.ne', one_smul]
+  have hwl : w = l • f := (smul_inv_smul₀ hl.ne' w).symm
   let S := frame e he
   let T := frame f hf
   let v (p : Pair) := T.symm (u (S p))
@@ -535,13 +498,9 @@ private theorem rigidity (A B : Mat) (hA : 0 < A.det) (hB : 0 < B.det)
     have hball : S p ∈ ball (0 : Plane) 1 := (frame_mem_open p e he).2 hp
     have hn : Disk ∈ 𝓝 (S p) :=
       Filter.mem_of_superset (isOpen_ball.mem_nhds hball) ball_subset_closedBall
-    rcases hd (ball_subset_closedBall hball) with hA' | hB'
-    · left
+    apply Or.imp _ _ (hd (ball_subset_closedBall hball)) <;> intro hu' <;>
       exact T.symm.toContinuousLinearMap.hasFDerivAt.comp p
-        ((hA'.hasFDerivAt hn).comp p S.toContinuousLinearMap.hasFDerivAt)
-    · right
-      exact T.symm.toContinuousLinearMap.hasFDerivAt.comp p
-        ((hB'.hasFDerivAt hn).comp p S.toContinuousLinearMap.hasFDerivAt)
+        ((hu'.hasFDerivAt hn).comp p S.toContinuousLinearMap.hasFDerivAt)
   have hslices := Measure.ae_ae_of_ae_prod hp
   have hform := vertical_form (v := v) hvL hC hD (frame_close e he) hslices
   have hmono := monotone_projection (v := v) hvL hCl hDl hform hslices
@@ -555,13 +514,11 @@ private theorem rigidity (A B : Mat) (hA : 0 < A.det) (hB : 0 < B.det)
   change u x = T (S.symm x)
   simpa only [T.apply_symm_apply, S.apply_symm_apply] using hfin
 
-private theorem derivative_eq (M : Mat) {u : Plane → Plane} {L : Plane →L[ℝ] Plane}
+lemma derivative_eq (M : Mat) {u : Plane → Plane} {L : Plane →L[ℝ] Plane}
     (hu : EqOn u L Disk)
     (hm : volume {x ∈ Disk | HasFDerivWithinAt u (lin M) Disk x} ≠ 0) :
     lin M = L := by
-  have hnon : {x ∈ Disk | HasFDerivWithinAt u (lin M) Disk x}.Nonempty :=
-    Set.nonempty_iff_ne_empty.mpr (fun h => hm (h.symm ▸ measure_empty))
-  obtain ⟨x, hx, hd⟩ := hnon
+  obtain ⟨x,hx,hd⟩ := nonempty_of_measure_ne_zero hm
   have huniq : UniqueDiffOn ℝ Disk := by
     apply uniqueDiffOn_convex (convex_closedBall _ _)
     rw [interior_closedBall _ (one_ne_zero : (1 : ℝ) ≠ 0)]

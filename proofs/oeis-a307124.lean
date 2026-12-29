@@ -1,264 +1,185 @@
 import OMAStatements.S_oeis_a307124
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_oeis_a307124
+theorem OMA.a307_two :
+    Nat.card {xy : ZMod 2 × ZMod 2 // xy.1 ≠ xy.2 ∧ xy.2 ≠ -xy.1} = 2 := by
+  rw [Nat.card_eq_fintype_card]; decide
 
-namespace OMA.P_oeis_a307124
+theorem OMA.a307_local (p : ℕ) [hp : Fact p.Prime] :
+    Fintype.card {xy : ZMod p × ZMod p // xy.1 ≠ xy.2 ∧ xy.2 ≠ -xy.1} =
+      if p = 2 then 2 else (p - 1) ^ 2 := by
+  split_ifs with h2
+  · subst h2; rw [← Nat.card_eq_fintype_card]; exact OMA.a307_two
+  classical
+  have hodd : p ≠ 2 := h2
+  have hneg : ∀ x : ZMod p, x = -x ↔ x = 0 := by
+    intro x
+    constructor
+    · intro hx
+      have h2x : (2 : ZMod p) * x = 0 := by rw [two_mul]; nth_rewrite 1 [hx]; ring
+      rcases mul_eq_zero.1 h2x with h | h
+      · exfalso
+        have : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
+        rw [ZMod.natCast_eq_zero_iff] at this
+        have := (Nat.prime_dvd_prime_iff_eq hp.out Nat.prime_two).1 this
+        exact hodd this
+      · exact h
+    · intro hx; rw [hx]; simp
+  let e : {xy : ZMod p × ZMod p // xy.1 ≠ xy.2 ∧ xy.2 ≠ -xy.1} ≃
+      Σ x : ZMod p, {y : ZMod p // y ≠ x ∧ y ≠ -x} :=
+    { toFun := fun xy => ⟨xy.1.1, xy.1.2, fun h => xy.2.1 h.symm, xy.2.2⟩
+      invFun := fun s => ⟨(s.1, s.2.1), fun h => s.2.2.1 h.symm, s.2.2.2⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  rw [Fintype.card_congr e, Fintype.card_sigma]
+  have hfib : ∀ x : ZMod p, Fintype.card {y : ZMod p // y ≠ x ∧ y ≠ -x} =
+      if x = 0 then p - 1 else p - 2 := by
+    intro x
+    have : Fintype.card {y : ZMod p // y ≠ x ∧ y ≠ -x} = Fintype.card {y : ZMod p // y ∉ ({x, -x} : Finset (ZMod p))} := by
+      apply Fintype.card_congr
+      apply Equiv.subtypeEquivRight
+      intro y; simp
+    rw [this, Fintype.card_subtype_compl, Fintype.card_coe, ZMod.card]
+    by_cases hx : x = 0
+    · subst hx; simp
+    · rw [if_neg hx, Finset.card_pair]
+      intro h; exact hx ((hneg x).1 h)
+  simp_rw [hfib]
+  rw [Fintype.sum_eq_add_sum_compl 0]
+  simp only [if_true]
+  rw [Finset.sum_congr rfl (g := fun _ => p - 2) (fun x hx => by
+    rw [Finset.mem_compl, Finset.mem_singleton] at hx; rw [if_neg hx])]
+  rw [Finset.sum_const, smul_eq_mul, Finset.card_compl, Finset.card_singleton, ZMod.card]
+  have hp2 : 2 ≤ p := hp.out.two_le
+  obtain ⟨k, rfl⟩ : ∃ k, p = k + 2 := ⟨p - 2, by omega⟩
+  simp only [Nat.add_sub_cancel]
+  rw [show k + 2 - 1 = k + 1 by omega]
+  ring
 
-abbrev Good (S : Finset ℕ) (c d : ℕ) : Prop :=
-  ∀ p ∈ S, ¬ (d : ℤ) ≡ (c : ℤ) [ZMOD (p : ℤ)] ∧ ¬ (d : ℤ) ≡ -(c : ℤ) [ZMOD (p : ℤ)]
+noncomputable def OMA.a307q (j : ℕ) : ℕ := Nat.nth Nat.Prime j
 
-lemma good_congr (S : Finset ℕ) {c d c' d' : ℕ}
-    (h : ∀ p ∈ S, c ≡ c' [MOD p] ∧ d ≡ d' [MOD p]) : Good S c d ↔ Good S c' d' := by
-  refine forall₂_congr fun p hp => ?_
-  obtain ⟨h1, h2⟩ := h p hp
-  have h1' : (c : ℤ) ≡ c' [ZMOD p] := Int.natCast_modEq_iff.2 h1
-  have h2' : (d : ℤ) ≡ d' [ZMOD p] := Int.natCast_modEq_iff.2 h2
-  refine and_congr (not_congr ?_) (not_congr ?_)
-  · exact ⟨fun e => h2'.symm.trans (e.trans h1'), fun e => h2'.trans (e.trans h1'.symm)⟩
-  · exact ⟨fun e => h2'.symm.trans (e.trans h1'.neg),
-      fun e => h2'.trans (e.trans h1'.neg.symm)⟩
+instance OMA.a307q_fact (j : ℕ) : Fact (OMA.a307q j).Prime := ⟨Nat.prime_nth_prime j⟩
 
-def f (p : ℕ) : ℕ :=
-  ((Finset.range p ×ˢ Finset.range p).filter (fun cd : ℕ × ℕ => Good {p} cd.1 cd.2)).card
+instance OMA.a307q_neZero (j : ℕ) : NeZero (OMA.a307q j) := ⟨(Nat.prime_nth_prime j).ne_zero⟩
 
-lemma key (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
-    ((Finset.range (∏ p ∈ S, p) ×ˢ Finset.range (∏ p ∈ S, p)).filter
-      (fun cd : ℕ × ℕ => Good S cd.1 cd.2)).card = ∏ p ∈ S, f p := by
-  induction S using Finset.induction_on with
-  | empty => simp [Good]
-  | @insert q S hqS ih =>
-    have hq : q.Prime := hS q (Finset.mem_insert_self q S)
-    have hS' : ∀ p ∈ S, p.Prime := fun p hp => hS p (Finset.mem_insert_of_mem hp)
-    rw [Finset.prod_insert hqS, Finset.prod_insert hqS, ← ih hS']
-    unfold f
-    rw [← Finset.card_product]
-    set M := ∏ p ∈ S, p with hM
-    have hMpos : 0 < M := Finset.prod_pos fun p hp => (hS' p hp).pos
-    have hco : Nat.Coprime q M := Nat.Coprime.prod_right fun p hp =>
-      (Nat.coprime_primes hq (hS' p hp)).2 (fun h => hqS (h ▸ hp))
-    have hdvd : ∀ p ∈ S, p ∣ M := fun p hp => Finset.dvd_prod_of_mem _ hp
-    apply Finset.card_bij (fun cd _ => ((cd.1 % q, cd.2 % q), (cd.1 % M, cd.2 % M)))
-    · rintro ⟨c, d⟩ hcd
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hcd ⊢
-      obtain ⟨-, hg⟩ := hcd
-      refine ⟨⟨⟨Nat.mod_lt _ hq.pos, Nat.mod_lt _ hq.pos⟩, ?_⟩,
-        ⟨Nat.mod_lt _ hMpos, Nat.mod_lt _ hMpos⟩, ?_⟩
-      · refine (good_congr {q} (fun p hp => ?_)).2 (fun p hp => hg p ?_)
-        · rw [Finset.mem_singleton.1 hp]
-          exact ⟨(Nat.mod_modEq c q), (Nat.mod_modEq d q)⟩
-        · rw [Finset.mem_singleton.1 hp]; exact Finset.mem_insert_self q S
-      · refine (good_congr S (fun p hp => ?_)).2 (fun p hp => hg p (Finset.mem_insert_of_mem hp))
-        exact ⟨Nat.ModEq.of_dvd (hdvd p hp) (Nat.mod_modEq c M),
-          Nat.ModEq.of_dvd (hdvd p hp) (Nat.mod_modEq d M)⟩
-    · rintro ⟨c, d⟩ hcd ⟨c', d'⟩ hcd' h
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Prod.mk.injEq] at hcd hcd' h
-      obtain ⟨⟨h1, h2⟩, h3, h4⟩ := h
-      have e1 : c ≡ c' [MOD q * M] := (Nat.modEq_and_modEq_iff_modEq_mul hco).1 ⟨h1, h3⟩
-      have e2 : d ≡ d' [MOD q * M] := (Nat.modEq_and_modEq_iff_modEq_mul hco).1 ⟨h2, h4⟩
-      rw [Prod.mk.injEq]
-      exact ⟨e1.eq_of_lt_of_lt hcd.1.1 hcd'.1.1, e2.eq_of_lt_of_lt hcd.1.2 hcd'.1.2⟩
-    · rintro ⟨⟨a, b⟩, ⟨a', b'⟩⟩ hab
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hab
-      obtain ⟨⟨⟨ha, hb⟩, hg1⟩, ⟨ha', hb'⟩, hg2⟩ := hab
-      have hc1 : (Nat.chineseRemainder hco a a' : ℕ) ≡ a [MOD q] :=
-        (Nat.chineseRemainder hco a a').2.1
-      have hc2 : (Nat.chineseRemainder hco a a' : ℕ) ≡ a' [MOD M] :=
-        (Nat.chineseRemainder hco a a').2.2
-      have hd1 : (Nat.chineseRemainder hco b b' : ℕ) ≡ b [MOD q] :=
-        (Nat.chineseRemainder hco b b').2.1
-      have hd2 : (Nat.chineseRemainder hco b b' : ℕ) ≡ b' [MOD M] :=
-        (Nat.chineseRemainder hco b b').2.2
-      refine ⟨((Nat.chineseRemainder hco a a' : ℕ), (Nat.chineseRemainder hco b b' : ℕ)), ?_, ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range]
-        refine ⟨⟨Nat.chineseRemainder_lt_mul hco a a' hq.ne_zero hMpos.ne',
-          Nat.chineseRemainder_lt_mul hco b b' hq.ne_zero hMpos.ne'⟩, ?_⟩
-        intro p hp
-        rcases Finset.mem_insert.1 hp with hpq | hp
-        · subst hpq
-          exact (good_congr {p} (fun r hr => by
-            rw [Finset.mem_singleton.1 hr]; exact ⟨hc1, hd1⟩)).2 hg1 p
-            (Finset.mem_singleton_self p)
-        · exact (good_congr S (fun r hr => ⟨hc2.of_dvd (hdvd r hr),
-            hd2.of_dvd (hdvd r hr)⟩)).2 hg2 p hp
-      · simp only [Prod.mk.injEq]
-        exact ⟨⟨Eq.trans hc1 (Nat.mod_eq_of_lt ha), Eq.trans hd1 (Nat.mod_eq_of_lt hb)⟩,
-          Eq.trans hc2 (Nat.mod_eq_of_lt ha'), Eq.trans hd2 (Nat.mod_eq_of_lt hb')⟩
-
-lemma f_two : f 2 = 2 := by
-  unfold f
-  decide
-
-lemma f_odd (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) : f p = (p - 1) ^ 2 := by
-  haveI := Fact.mk hp
-  unfold f
-  have step1 : ((Finset.range p ×ˢ Finset.range p).filter
-      (fun cd : ℕ × ℕ => Good {p} cd.1 cd.2)).card
-      = ((Finset.univ : Finset (ZMod p × ZMod p)).filter
-          (fun x => x.2 ≠ x.1 ∧ x.2 ≠ -x.1)).card := by
-    apply Finset.card_nbij' (fun cd => ((cd.1 : ZMod p), (cd.2 : ZMod p)))
-      (fun x => (x.1.val, x.2.val))
-    · rintro ⟨c, d⟩ hcd
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, Good,
-        Finset.mem_singleton, forall_eq] at hcd ⊢
-      rw [← ZMod.intCast_eq_intCast_iff, ← ZMod.intCast_eq_intCast_iff] at hcd
-      push_cast at hcd
-      exact hcd.2
-    · rintro ⟨x, y⟩ hxy
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, Good,
-        Finset.mem_singleton, forall_eq, Finset.mem_product, Finset.mem_range] at hxy ⊢
-      refine ⟨⟨ZMod.val_lt x, ZMod.val_lt y⟩, ?_⟩
-      rw [← ZMod.intCast_eq_intCast_iff, ← ZMod.intCast_eq_intCast_iff]
-      push_cast
-      simpa [ZMod.natCast_zmod_val] using hxy
-    · rintro ⟨c, d⟩ hcd
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product,
-        Finset.mem_range] at hcd
-      simp only [Prod.mk.injEq, ZMod.val_natCast]
-      exact ⟨Nat.mod_eq_of_lt hcd.1.1, Nat.mod_eq_of_lt hcd.1.2⟩
-    · rintro ⟨x, y⟩ -
-      simp [ZMod.natCast_zmod_val]
-  have h2' : (2 : ZMod p) ≠ 0 := by
-    intro h
-    have h' : ((2 : ℕ) : ZMod p) = 0 := by exact_mod_cast h
-    rw [ZMod.natCast_eq_zero_iff] at h'
-    have := Nat.le_of_dvd (by norm_num) h'
-    have := hp.two_le
-    omega
-  have hh2 : (2 : ZMod p)⁻¹ * 2 = 1 := inv_mul_cancel₀ h2'
-  set h := (2 : ZMod p)⁻¹ with hh
-  have step2 : ((Finset.univ : Finset (ZMod p × ZMod p)).filter
-      (fun x => x.2 ≠ x.1 ∧ x.2 ≠ -x.1)).card
-      = ((Finset.univ : Finset (ZMod p × ZMod p)).filter
-          (fun x => x.1 ≠ 0 ∧ x.2 ≠ 0)).card := by
-    apply Finset.card_nbij' (fun x => (x.2 - x.1, x.2 + x.1))
-      (fun u => (h * (u.2 - u.1), h * (u.1 + u.2)))
-    · rintro ⟨c, d⟩ hcd
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hcd ⊢
-      exact ⟨sub_ne_zero.2 hcd.1, fun e => hcd.2 (eq_neg_of_add_eq_zero_left e)⟩
-    · rintro ⟨u, v⟩ huv
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at huv ⊢
-      constructor
-      · intro e
-        apply huv.1
-        linear_combination e - u * hh2
-      · intro e
-        apply huv.2
-        linear_combination e - v * hh2
-    · rintro ⟨c, d⟩ -
-      simp only [Prod.mk.injEq]
-      constructor
-      · linear_combination c * hh2
-      · linear_combination d * hh2
-    · rintro ⟨u, v⟩ -
-      simp only [Prod.mk.injEq]
-      constructor
-      · linear_combination u * hh2
-      · linear_combination v * hh2
-  have step3 : ((Finset.univ : Finset (ZMod p × ZMod p)).filter
-      (fun x => x.1 ≠ 0 ∧ x.2 ≠ 0)).card = (p - 1) ^ 2 := by
-    have e : ((Finset.univ : Finset (ZMod p × ZMod p)).filter (fun x => x.1 ≠ 0 ∧ x.2 ≠ 0))
-        = ({0}ᶜ : Finset (ZMod p)) ×ˢ ({0}ᶜ : Finset (ZMod p)) := by
-      ext x; simp
-    rw [e, Finset.card_product, Finset.card_compl, Finset.card_singleton, ZMod.card, sq]
-  rw [step1, step2, step3]
-
-lemma mem_primes (n : ℕ) (hn : 1 ≤ n) (p : ℕ) :
-    (p.Prime ∧ p ≤ Nat.nth Nat.Prime (n - 1)) ↔
-      p ∈ (Finset.range n).image (Nat.nth Nat.Prime) := by
-  have hsm : StrictMono (Nat.nth Nat.Prime) := Nat.nth_strictMono Nat.infinite_setOfPred_prime
-  simp only [Finset.mem_image, Finset.mem_range]
+theorem OMA.a307_good (n : ℕ) (hn : 1 ≤ n) (c d : ℕ) :
+    OMA.S_oeis_a307124.GoodPair n c d ↔ ∀ j : Fin n,
+      ((c : ZMod (OMA.a307q j)) ≠ d ∧ (d : ZMod (OMA.a307q j)) ≠ -(c : ZMod (OMA.a307q j))) := by
+  have hinf := Nat.infinite_setOfPred_prime
+  have hloc : ∀ p : ℕ, ((¬ (d:ℤ) ≡ c [ZMOD p] ∧ ¬ (d:ℤ) ≡ -(c:ℤ) [ZMOD p]) ↔
+      ((c : ZMod p) ≠ d ∧ (d : ZMod p) ≠ -(c : ZMod p))) := by
+    intro p
+    rw [← ZMod.intCast_eq_intCast_iff, ← ZMod.intCast_eq_intCast_iff]
+    push_cast
+    constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨fun h => h1 h.symm, h2⟩
   constructor
-  · rintro ⟨hp, hle⟩
-    refine ⟨Nat.count Nat.Prime p, ?_, Nat.nth_count hp⟩
-    rw [← Nat.nth_count hp] at hle
-    have := hsm.le_iff_le.1 hle
-    omega
-  · rintro ⟨j, hj, rfl⟩
-    exact ⟨Nat.prime_nth_prime j, hsm.monotone (by omega)⟩
+  · intro h j
+    unfold OMA.a307q
+    rw [← hloc]
+    exact h _ (Nat.prime_nth_prime j) ((Nat.nth_le_nth hinf).2 (by omega))
+  · intro h p hp hle
+    rw [hloc]
+    have hc := Nat.nth_count hp
+    rw [← hc] at hle ⊢
+    have := (Nat.nth_le_nth hinf).1 hle
+    exact h ⟨Nat.count Nat.Prime p, by omega⟩
 
-lemma fix_modEq (M c : ℕ) : (if c = 0 then M else c) ≡ c [MOD M] := by
-  split_ifs with h
-  · subst h; simp [Nat.ModEq]
-  · exact Nat.ModEq.refl c
-
-end OMA.P_oeis_a307124
-
-open OMA.P_oeis_a307124
 theorem OMA.solution : type_of% @OMA.S_oeis_a307124.main := by
   intro n hn
-  set S := (Finset.range n).image (Nat.nth Nat.Prime) with hSdef
-  have hsm : StrictMono (Nat.nth Nat.Prime) := Nat.nth_strictMono Nat.infinite_setOfPred_prime
-  have hSp : ∀ p ∈ S, p.Prime := fun p hp => ((mem_primes n hn p).2 hp).1
-  have hM : primorialFirst n = ∏ p ∈ S, p := by
-    rw [primorialFirst, Finset.prod_image (fun x _ y _ h => hsm.injective h)]
-  have hgood : ∀ c d, GoodPair n c d ↔ Good S c d := by
-    intro c d
-    unfold GoodPair Good
-    constructor
-    · intro h p hp
-      exact h p ((mem_primes n hn p).2 hp).1 ((mem_primes n hn p).2 hp).2
-    · intro h p hp hle
-      exact h p ((mem_primes n hn p).1 ⟨hp, hle⟩)
-  have hMpos : 0 < ∏ p ∈ S, p := Finset.prod_pos fun p hp => (hSp p hp).pos
-  have hdvd : ∀ p ∈ S, p ∣ ∏ p ∈ S, p := fun p hp => Finset.dvd_prod_of_mem _ hp
-  symm
-  calc _ = ((Finset.range (∏ p ∈ S, p) ×ˢ Finset.range (∏ p ∈ S, p)).filter
-        (fun cd : ℕ × ℕ => Good S cd.1 cd.2)).card := by
-        rw [hM]
-        set M := ∏ p ∈ S, p with hMdef
-        apply Finset.card_nbij' (fun cd => (cd.1 % M, cd.2 % M))
-          (fun cd => (if cd.1 = 0 then M else cd.1, if cd.2 = 0 then M else cd.2))
-        · rintro ⟨c, d⟩ hcd
-          simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc,
-            Finset.mem_range] at hcd ⊢
-          refine ⟨⟨Nat.mod_lt _ hMpos, Nat.mod_lt _ hMpos⟩, ?_⟩
-          refine (good_congr S (fun p hp => ?_)).2 ((hgood c d).1 hcd.2)
-          exact ⟨Nat.ModEq.of_dvd (hdvd p hp) (Nat.mod_modEq c M),
-            Nat.ModEq.of_dvd (hdvd p hp) (Nat.mod_modEq d M)⟩
-        · rintro ⟨c, d⟩ hcd
-          simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc,
-            Finset.mem_range] at hcd ⊢
-          refine ⟨⟨⟨?_, ?_⟩, ?_, ?_⟩, ?_⟩
-          · split_ifs <;> omega
-          · split_ifs <;> omega
-          · split_ifs <;> omega
-          · split_ifs <;> omega
-          · refine (hgood _ _).2 ((good_congr S (fun p hp => ?_)).2 hcd.2)
-            exact ⟨Nat.ModEq.of_dvd (hdvd p hp) (fix_modEq M c),
-              Nat.ModEq.of_dvd (hdvd p hp) (fix_modEq M d)⟩
-        · rintro ⟨c, d⟩ hcd
-          simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hcd
-          simp only [Prod.mk.injEq]
-          constructor
-          · rcases Nat.lt_or_eq_of_le hcd.1.1.2 with h | h
-            · rw [Nat.mod_eq_of_lt h, if_neg (by omega)]
-            · rw [h, Nat.mod_self, if_pos rfl]
-          · rcases Nat.lt_or_eq_of_le hcd.1.2.2 with h | h
-            · rw [Nat.mod_eq_of_lt h, if_neg (by omega)]
-            · rw [h, Nat.mod_self, if_pos rfl]
-        · rintro ⟨c, d⟩ hcd
-          simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product,
-            Finset.mem_range] at hcd
-          simp only [Prod.mk.injEq]
-          constructor
-          · split_ifs with h
-            · rw [h, Nat.mod_self]
-            · exact Nat.mod_eq_of_lt hcd.1.1
-          · split_ifs with h
-            · rw [h, Nat.mod_self]
-            · exact Nat.mod_eq_of_lt hcd.1.2
-    _ = a n := by
-        rw [key S hSp, Finset.prod_image (fun x _ y _ h => hsm.injective h)]
-        obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-        unfold a
-        rw [Finset.prod_range_succ', Finset.prod_range_succ', Nat.nth_prime_zero_eq_two, f_two]
-        have hodd : ∀ j ∈ Finset.range m,
-            f (Nat.nth Nat.Prime (j + 1)) = (Nat.nth Nat.Prime (j + 1) - 1) ^ 2 := by
-          intro j _
-          refine f_odd _ (Nat.prime_nth_prime _) ?_
-          intro h
-          have := hsm (Nat.succ_pos j)
-          rw [h, Nat.nth_prime_zero_eq_two] at this
-          omega
-        rw [Finset.prod_congr rfl hodd, mul_pow, Finset.prod_pow]
-        ring
+  classical
+  have hcop : Pairwise (Function.onFun Nat.Coprime (fun j : Fin n => OMA.a307q j)) := by
+    intro i j hij
+    exact (Nat.coprime_primes (Nat.prime_nth_prime _) (Nat.prime_nth_prime _)).2
+      (fun h => hij (Fin.ext (Nat.nth_injective Nat.infinite_setOfPred_prime h)))
+  have hP : OMA.S_oeis_a307124.primorialFirst n = ∏ j : Fin n, OMA.a307q j := by
+    rw [OMA.S_oeis_a307124.primorialFirst, Fin.prod_univ_eq_prod_range (fun j => OMA.a307q j)]
+    rfl
+  have : NeZero (∏ j : Fin n, OMA.a307q j) :=
+    ⟨Finset.prod_ne_zero_iff.2 fun j _ => (Nat.prime_nth_prime j).ne_zero⟩
+  let E := ZMod.prodEquivPi (fun j : Fin n => OMA.a307q j) hcop
+  let P := ∏ j : Fin n, OMA.a307q j
+  let Q : ZMod P × ZMod P → Prop := fun xy =>
+    ∀ j, E xy.1 j ≠ E xy.2 j ∧ E xy.2 j ≠ -E xy.1 j
+  have hEcast : ∀ (c : ℕ) j, E (c : ZMod P) j = (c : ZMod (OMA.a307q j)) := by
+    intro c j; simp [E]
+  have hGQ : ∀ c d : ℕ, OMA.S_oeis_a307124.GoodPair n c d ↔ Q ((c : ZMod P), (d : ZMod P)) := by
+    intro c d; rw [OMA.a307_good n hn]; simp only [Q, hEcast]
+  rw [hP]
+  let h : ZMod P → ℕ := fun x => if x = 0 then P else x.val
+  have hPpos : 0 < P := Nat.pos_of_ne_zero (NeZero.ne P)
+  have hh1 : ∀ x, h x ∈ Finset.Icc 1 P := by
+    intro x
+    simp only [h, Finset.mem_Icc]
+    split_ifs with hx
+    · exact ⟨hPpos, le_rfl⟩
+    · exact ⟨Nat.pos_of_ne_zero (fun hv => hx ((ZMod.val_eq_zero x).1 hv)), (ZMod.val_lt x).le⟩
+  have hh2 : ∀ x, ((h x : ℕ) : ZMod P) = x := by
+    intro x
+    simp only [h]
+    split_ifs with hx
+    · rw [hx, ZMod.natCast_self]
+    · exact ZMod.natCast_zmod_val x
+  have hh3 : ∀ c ∈ Finset.Icc 1 P, h (c : ZMod P) = c := by
+    intro c hc
+    rw [Finset.mem_Icc] at hc
+    by_cases hcP : c = P
+    · subst hcP; simp [h]
+    · have hlt : c < P := lt_of_le_of_ne hc.2 hcP
+      have hv : (c : ZMod P).val = c := by rw [ZMod.val_natCast, Nat.mod_eq_of_lt hlt]
+      have hne : (c : ZMod P) ≠ 0 := by
+        intro h0; rw [h0, ZMod.val_zero] at hv; omega
+      simp only [h, if_neg hne, hv]
+  have step2 : ((Finset.Icc 1 P ×ˢ Finset.Icc 1 P).filter
+      (fun cd : ℕ × ℕ => OMA.S_oeis_a307124.GoodPair n cd.1 cd.2)).card =
+      (Finset.univ.filter Q).card := by
+    apply Finset.card_nbij' (fun cd => ((cd.1 : ZMod P), (cd.2 : ZMod P)))
+      (fun xy => (h xy.1, h xy.2))
+    · intro cd hcd
+      simp only [Finset.coe_filter, Finset.mem_product, Set.mem_ofPred_eq] at hcd
+      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
+      exact (hGQ _ _).1 hcd.2
+    · intro xy hxy
+      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hxy
+      simp only [Finset.coe_filter, Finset.mem_product, Set.mem_ofPred_eq]
+      refine ⟨⟨hh1 _, hh1 _⟩, ?_⟩
+      rw [hGQ, hh2, hh2]
+      exact hxy
+    · intro cd hcd
+      simp only [Finset.coe_filter, Finset.mem_product, Set.mem_ofPred_eq] at hcd
+      exact Prod.ext (hh3 _ hcd.1.1) (hh3 _ hcd.1.2)
+    · intro xy _
+      exact Prod.ext (hh2 _) (hh2 _)
+  rw [step2]
+  let F : ZMod P × ZMod P ≃ (Π j : Fin n, ZMod (OMA.a307q j) × ZMod (OMA.a307q j)) :=
+    { toFun := fun xy j => (E xy.1 j, E xy.2 j)
+      invFun := fun f => (E.symm (fun j => (f j).1), E.symm (fun j => (f j).2))
+      left_inv := fun xy => by simp
+      right_inv := fun f => by funext j; simp }
+  have step3 : (Finset.univ.filter Q).card =
+      Fintype.card {f : Π j : Fin n, ZMod (OMA.a307q j) × ZMod (OMA.a307q j) //
+        ∀ j, (f j).1 ≠ (f j).2 ∧ (f j).2 ≠ -(f j).1} := by
+    rw [← Fintype.card_subtype]
+    exact Fintype.card_congr (F.subtypeEquiv (fun xy => Iff.rfl))
+  have step4 := Fintype.card_congr (Equiv.subtypePiEquivPi (α := Fin n)
+    (β := fun j : Fin n => ZMod (OMA.a307q j) × ZMod (OMA.a307q j))
+    (p := fun j (xy : ZMod (OMA.a307q j) × ZMod (OMA.a307q j)) => xy.1 ≠ xy.2 ∧ xy.2 ≠ -xy.1))
+  rw [step3, step4, Fintype.card_pi]
+  simp only [OMA.a307_local]
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  rw [Fin.prod_univ_succ, OMA.S_oeis_a307124.a, Finset.prod_range_succ']
+  have h0 : OMA.a307q 0 = 2 := Nat.nth_prime_zero_eq_two
+  have hne : ∀ i : Fin m, OMA.a307q (Fin.succ i : Fin (m+1)) ≠ 2 := by
+    intro i hi
+    have := Nat.nth_strictMono Nat.infinite_setOfPred_prime (Nat.succ_pos i.val)
+    rw [Fin.val_succ] at hi
+    simp only [OMA.a307q] at hi
+    rw [hi, Nat.nth_prime_zero_eq_two] at this
+    exact lt_irrefl _ this
+  simp only [Fin.val_zero, h0, if_true]
+  rw [Finset.prod_congr rfl (fun i _ => if_neg (hne i))]
+  simp only [Fin.val_succ]
+  rw [Fin.prod_univ_eq_prod_range (fun i => (OMA.a307q (i + 1) - 1) ^ 2) m]
+  rw [Nat.nth_prime_zero_eq_two, mul_pow, Finset.prod_pow]
+  simp only [OMA.a307q]
+  ring

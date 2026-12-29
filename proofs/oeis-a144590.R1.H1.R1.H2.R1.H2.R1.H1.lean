@@ -1,0 +1,7 @@
+import OMAReductions.R_oeis_a144590_R1_H1_R1_H2_R1_H2_R1
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem OMA.solution : OMA.R_oeis_a144590_R1_H1_R1_H2_R1_H2_R1.H1 := by
+  intro D _ _ hm
+  interval_cases D <;> first | (norm_num at hm; done) | (use 0, 7703; norm_num; done) | (use 1, 7703; norm_num; done) | (use 4, 7687; norm_num; done) | (use 2, 7703; norm_num; done) | (use 3, 7699; norm_num; done) | (use 10, 7603; norm_num; done) | (use 3, 7703; norm_num; done) | (use 0, 7717; norm_num; done) | (use 1, 7717; norm_num; done) | (use 5, 7691; norm_num; done) | (use 0, 7723; norm_num; done) | (use 1, 7723; norm_num; done) | (use 0, 7727; norm_num; done) | (use 1, 7727; norm_num; done) | (use 10, 7621; norm_num; done) | (use 2, 7727; norm_num; done) | (use 3, 7723; norm_num; done) | (use 4, 7717; norm_num; done) | (use 3, 7727; norm_num; done) | (use 0, 7741; norm_num; done) | (use 1, 7741; norm_num; done) | (use 6, 7703; norm_num; done) | (use 2, 7741; norm_num; done) | (use 10, 7639; norm_num; done) | (use 0, 7753; norm_num; done) | (use 1, 7753; norm_num; done) | (use 0, 7757; norm_num; done) | (use 0, 7759; norm_num; done) | (use 1, 7759; norm_num; done) | (use 2, 7757; norm_num; done) | (use 2, 7759; norm_num; done) | (use 34, 6577; norm_num; done) | (use 3, 7757; norm_num; done) | (use 3, 7759; norm_num; done) | (use 4, 7753; norm_num; done) | (use 8, 7703; norm_num; done) | exact ⟨13, 7569, by norm_num, Or.inr ⟨87, by norm_num⟩⟩

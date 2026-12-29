@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a229666
-import Mathlib
 
 /-!
 # A229666: proof of the closed form and g.f.
@@ -60,7 +59,7 @@ def fl {n : ℕ} (A : Fin n → Row) (i : ℕ) : ℕ := (Aext A (i / 2) ⟨i % 2
 
 def RGN (u N : ℕ) (s : ℕ → ℕ) : Prop := ∀ i < N, ∀ v < s i, v < u ∨ ∃ j < i, s j = v
 
-lemma fl_eq {n : ℕ} (A : Fin n → Row) (i : ℕ) (hi : i < 2 * n) (p1 : i / 2 < n) (p2 : i % 2 < 2) :
+lemma fl_eq {n : ℕ} (A : Fin n → Row) (i : ℕ) (_hi : i < 2 * n) (p1 : i / 2 < n) (p2 : i % 2 < 2) :
     (A ⟨i / 2, p1⟩ ⟨i % 2, p2⟩).val = fl A i := by
   simp [fl, Aext, p1]
 
@@ -274,8 +273,8 @@ lemma coD3 : ∀ u : Fin 5, ∀ p : Fin 17, ∀ c : Fin 3,
 lemma co_base : ∀ u : Fin 5, ∀ p : Fin 17, ∀ c : Fin 3,
     (if c.val = 0 then (128 : ℤ) else 0) = CA0 u p c + CD0 u p c := by decide +kernel
 
-lemma nx_le (u : ℕ) (hu : u ≤ 4) (σ : Row) (h : okR u σ) : nx u σ ≤ 4 := by
-  unfold okR at h
+lemma nx_le (u : ℕ) (hu : u ≤ 4) (σ : Row) (_h : okR u σ) : nx u σ ≤ 4 := by
+  unfold okR at _h
   unfold nx st
   have := (σ 0).isLt
   have := (σ 1).isLt
@@ -299,7 +298,7 @@ lemma G_closed (m : ℕ) : ∀ u : Fin 5, ∀ p : Fin 17, ∀ c : Fin 3,
     by_cases hc : (c : ℕ) = 0
     · simp only [hc, if_true] at this ⊢
       push_cast
-      simp only [pow_zero, mul_one, if_true, Nat.cast_zero]
+      simp only [mul_one]
       simp
       linarith
     · simp only [hc, if_false] at this ⊢
@@ -360,62 +359,31 @@ lemma a_big (n : ℕ) (hn : 4 ≤ n) : (a n : ℚ) = (106 - 145 * n + 50 * n ^ 2
   push_cast at this
   linarith
 
-lemma cnum (c : ℕ) [c.AtLeastTwo] (p : PowerSeries ℚ) (n : ℕ) :
-    PowerSeries.coeff n ((no_index (OfNat.ofNat c : PowerSeries ℚ)) * p) =
-      (OfNat.ofNat c : ℚ) * PowerSeries.coeff n p := by
-  rw [← map_ofNat (PowerSeries.C (R := ℚ)) c, PowerSeries.coeff_C_mul]
-
-lemma cnum0 (c : ℕ) [c.AtLeastTwo] (n : ℕ) :
-    PowerSeries.coeff n (no_index (OfNat.ofNat c : PowerSeries ℚ)) =
-      if n = 0 then (OfNat.ofNat c : ℚ) else 0 := by
-  rw [← map_ofNat (PowerSeries.C (R := ℚ)) c, PowerSeries.coeff_C]
-
 open PowerSeries in
 theorem mainP :
     (PowerSeries.mk fun n => (a n : ℚ)) * (1 - 4 * PowerSeries.X) ^ 3 = PowerSeries.X ^ 2 * (4 + 13 * PowerSeries.X + 112 * PowerSeries.X ^ 2 - 104 * PowerSeries.X ^ 3 - 32 * PowerSeries.X ^ 4) ∧
     ∀ n : ℕ, 3 < n → (a n : ℤ) = 2 ^ (2 * n - 7) * (106 - 145 * (n : ℤ) + 50 * (n : ℤ) ^ 2) := by
   have v0 : (a 0 : ℚ) = 0 := by simp [a]
   have v1 : (a 1 : ℚ) = 0 := by
-    have := a_form 1 (by norm_num)
-    simp only [del, show (1 : ℕ) ≠ 0 by norm_num, show (1 : ℕ) ≠ 2 by norm_num,
-      show (1 : ℕ) ≠ 3 by norm_num, if_true, if_false] at this
-    push_cast at this
-    linarith
+    have h := a_form 1 (by decide)
+    norm_num [del] at h
+    exact_mod_cast h
   have v2 : (a 2 : ℚ) = 4 := by
-    have := a_form 2 (by norm_num)
-    simp only [del, show (2 : ℕ) ≠ 0 by norm_num, show (2 : ℕ) ≠ 1 by norm_num,
-      show (2 : ℕ) ≠ 3 by norm_num, if_true, if_false] at this
-    push_cast at this
+    have h := a_form 2 (by decide)
+    norm_num [del] at h
     linarith
   have v3 : (a 3 : ℚ) = 61 := by
-    have := a_form 3 (by norm_num)
-    simp only [del, show (3 : ℕ) ≠ 0 by norm_num, show (3 : ℕ) ≠ 1 by norm_num,
-      show (3 : ℕ) ≠ 2 by norm_num, if_true, if_false] at this
-    push_cast at this
+    have h := a_form 3 (by decide)
+    norm_num [del] at h
     linarith
   have hb := a_big
   generalize a = f at v0 v1 v2 v3 hb ⊢
   refine ⟨?_, ?_⟩
-  · have hL : ∀ S : PowerSeries ℚ, S * (1 - 4 * X) ^ 3 =
-        S - 12 * (S * X ^ 1) + 48 * (S * X ^ 2) - 64 * (S * X ^ 3) := fun S => by ring
-    rw [hL]
-    ext n
-    simp only [map_add, map_sub, coeff_mul_X_pow', cnum, coeff_mk]
-    rcases lt_or_ge n 7 with hn | hn
-    · have v4 := hb 4 (by norm_num)
-      have v5 := hb 5 (by norm_num)
-      have v6 := hb 6 (by norm_num)
-      norm_num at v4 v5 v6
-      interval_cases n <;> simp [coeff_X_pow, coeff_X_pow_mul', coeff_X, cnum, cnum0, map_ofNat, v0, v1, v2, v3, v4, v5, v6] <;> norm_num
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-      have hR : coeff (m + 7) (X ^ 2 * (4 + 13 * X + 112 * X ^ 2 - 104 * X ^ 3 - 32 * X ^ 4) : PowerSeries ℚ) = 0 := by
-        simp [coeff_X_pow, coeff_X_pow_mul', coeff_X, cnum, cnum0]
-      rw [hR]
-      simp only [show 1 ≤ m + 7 by omega, show 2 ≤ m + 7 by omega, show 3 ≤ m + 7 by omega, if_true]
-      rw [show m + 7 - 1 = m + 6 by omega, show m + 7 - 2 = m + 5 by omega, show m + 7 - 3 = m + 4 by omega,
-        hb (m + 7) (by omega), hb (m + 6) (by omega), hb (m + 5) (by omega), hb (m + 4) (by omega)]
-      push_cast
-      ring
+  · ext (_|_|_|_|_|_|_|m) <;>
+      simp (disch := omega) [v0,v1,v2,v3,hb,pow_succ,mul_add,mul_sub,add_mul,sub_mul,
+        ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,
+        ← map_ofNat C] <;> norm_num
+    ring
   · intro n hn
     have h := hb n (by omega)
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩

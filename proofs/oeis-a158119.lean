@@ -2,6 +2,7 @@ import OMAStatements.S_oeis_a158119
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum
 
 /-!
 # The continued fraction for A158119 in characteristic two
@@ -16,7 +17,7 @@ Source: https://oeis.org/A158119. Credit: @Solitude1312
 
 open PowerSeries OMA.S_oeis_a158119
 
-namespace OMA.A158119
+
 
 -- The identity U - V = -U * (A - B) * V transfers the divisibility to the inverses.
 private lemma inverse_congruence {R : Type*} [CommRing R] {A B U V D : R}
@@ -68,54 +69,37 @@ private lemma quadratic : F^2 = F + X := by
     F * F = (1 + X * F.invOfUnit 1) * F := congrArg (· * F) h
     _ = F + X := by rw [add_mul, one_mul, mul_assoc, invOfUnit_mul F 1 (by simpa using f0), mul_one]
 
-private lemma square_expands (F : PowerSeries (ZMod 2)) :
-    F ^ 2 = PowerSeries.expand 2 (by decide) F := by
-  have h := MvPowerSeries.map_frobenius_expand (f := F) 2 (by decide)
-  simpa [PowerSeries.expand] using h.symm
-
-private lemma parity_indices (F : PowerSeries (ZMod 2)) (hF : F ^ 2 = F + X) :
-    ∀ n : ℕ, 1 ≤ n → (F.coeff n ≠ 0 ↔ ∃ k : ℕ, n = 2 ^ k) := by
-  rw [square_expands] at hF
-  have recur (n : ℕ) : F.coeff n = (if 2 ∣ n then F.coeff (n / 2) else 0) -
-      (if n = 1 then 1 else 0) := by
-    have hc := congrArg (PowerSeries.coeff (R := ZMod 2) n) hF
-    rw [coeff_expand, map_add, coeff_X] at hc
-    linear_combination -hc
-  -- Above index one, halving an even index preserves both coefficient support
-  -- and membership in the powers of two.
-  intro n
+-- Frobenius doubles each exponent. Away from the initial X, this
+-- reduces the support question to a smaller coefficient.
+lemma dyadic {B : PowerSeries (ZMod 2)} (h : B = X + B^2) (n : ℕ) (hn : 0 < n) :
+    coeff n B = 1 ↔ ∃ k : ℕ, n = 2^k := by
+  have sqB : B^2 = expand 2 (by decide) B := by
+    simpa [PowerSeries.expand] using (MvPowerSeries.map_frobenius_expand (f := B) 2 (by decide)).symm
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    intro hn
-    by_cases h1 : n = 1
-    · subst n
-      simp [recur 1, show ∃ k : ℕ, 1 = 2 ^ k from ⟨0, rfl⟩]
-    have powers : (∃ k : ℕ, n = 2 ^ k) ↔ 2 ∣ n ∧ ∃ k : ℕ, n / 2 = 2 ^ k := by
-      constructor
-      · rintro ⟨_ | k, hk⟩
-        · exact (h1 hk).elim
-        · rw [hk, pow_succ]
-          exact ⟨dvd_mul_left _ _, k, by omega⟩
-      · rintro ⟨hd, k, hk⟩
-        exact ⟨k + 1, by rw [pow_succ, ← hk]; omega⟩
-    rw [powers, recur n, if_neg h1, sub_zero]
-    by_cases hd : 2 ∣ n
-    · simpa [hd] using ih (n / 2) (by omega) (by omega)
-    · simp [hd]
-
-lemma parity (n : ℕ) : Odd (a n) ↔ n=0 ∨ ∃ k : ℕ, n = 2^k := by
-  by_cases hz : n=0
-  · subst n
-    simp [initial]
-  have hp := parity_indices F quadratic n (by omega)
-  change ((PowerSeries.mk a).map φ).coeff n ≠ 0 ↔ _ at hp
-  rw [coeff_map,coeff_mk] at hp
-  change (a n : ZMod 2) ≠ 0 ↔ _ at hp
-  rw [ne_eq, ZMod.intCast_eq_zero_iff_even, Int.not_even_iff_odd] at hp
-  simpa [hz] using hp
-
-end OMA.A158119
+    rw [h,map_add,sqB,coeff_expand,coeff_X]
+    by_cases e : n = 1
+    · subst n; exact iff_of_true (by norm_num) ⟨0,rfl⟩
+    rw [if_neg e,zero_add]
+    constructor
+    · intro q
+      split at q
+      · obtain ⟨j,hj⟩ := (ih (n/2) (by omega) (by omega)).mp q
+        exact ⟨j+1,by rw [pow_succ,← hj]; omega⟩
+      · exact (zero_ne_one q).elim
+    · rintro ⟨_|j,rfl⟩
+      · exact (e rfl).elim
+      · rw [if_pos (dvd_pow_self 2 (Nat.succ_ne_zero j))]
+        apply (ih _ (by omega) (by omega)).mpr
+        exact ⟨j,by rw [pow_succ,Nat.mul_div_cancel _ (by decide)]⟩
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a158119.main := by
-  exact OMA.A158119.parity
-
+  intro n
+  by_cases e : n = 0
+  · simp [e,initial]
+  have eq : F = X+F^2 := by
+    have two : (2:PowerSeries (ZMod 2)) = 0 := by
+      rw [← map_ofNat C 2,show (2:ZMod 2)=0 by decide,map_zero]
+    linear_combination -quadratic-X*two
+  rw [or_iff_right e,← ZMod.intCast_eq_one_iff_odd]
+  simpa [F,coeff_map,φ] using dyadic eq n (by omega)

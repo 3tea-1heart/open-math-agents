@@ -1,29 +1,18 @@
 import OMAStatements.S_mo_86861
-import Mathlib
 
 namespace OMA.S_mo_86861
 
-theorem val_rename {V V' : Type} (k : V → V') (p : RPoly V) (y : V' → ℚ) :
-    val (MvPolynomial.rename k p) y = val p (y ∘ k) := by
+lemma val_rename' {V V' : Type} (k : V → V') (p : RPoly V) (x : V' → ℚ) :
+    val (MvPolynomial.rename k p) x = val p (x ∘ k) := by
   simp [val, MvPolynomial.eval₂_rename]
 
-theorem elim_comp_map_inl {V Wa Wb : Type} (x : V → ℚ) (w : Wa ⊕ Wb → ℚ) :
-    Sum.elim x w ∘ Sum.map id Sum.inl = Sum.elim x (w ∘ Sum.inl) := by
-  funext z
-  cases z <;> rfl
-
-theorem elim_comp_map_inr {V Wa Wb : Type} (x : V → ℚ) (w : Wa ⊕ Wb → ℚ) :
-    Sum.elim x w ∘ Sum.map id Sum.inr = Sum.elim x (w ∘ Sum.inr) := by
-  funext z
-  cases z <;> rfl
-
-theorem cond_poly {V : Type} (c : Cond V) :
-    ∃ (W : Type) (_ : Fintype W) (p : RPoly (V ⊕ W)),
-      ∀ x : V → ℚ, holds c x ↔ ∃ w : W → ℚ, val p (Sum.elim x w) = 0 := by
+lemma cond_normal {V : Type} (c : Cond V) :
+    ∃ (W : Type) (_ : Fintype W) (P : RPoly (V ⊕ W)),
+      ∀ x, holds c x ↔ ∃ w, val P (Sum.elim x w) = 0 := by
   induction c with
   | zero p =>
     refine ⟨Empty, inferInstance, MvPolynomial.rename Sum.inl p, fun x => ?_⟩
-    simp only [val_rename, Sum.elim_comp_inl, holds]
+    simp only [val_rename', Sum.elim_comp_inl, holds]
     exact ⟨fun h => ⟨fun e => e.elim, h⟩, fun ⟨_, h⟩ => h⟩
   | nonzero p =>
     refine ⟨Unit, inferInstance,
@@ -31,88 +20,72 @@ theorem cond_poly {V : Type} (c : Cond V) :
     have hv : ∀ w : Unit → ℚ, val (MvPolynomial.rename Sum.inl p * MvPolynomial.X (Sum.inr ()) - 1)
         (Sum.elim x w) = val p x * w () - 1 := by
       intro w
-      have := val_rename (Sum.inl : V → V ⊕ Unit) p (Sum.elim x w)
-      rw [Sum.elim_comp_inl] at this
-      simp only [val, map_sub, map_mul, map_one, MvPolynomial.coe_eval₂Hom,
-        MvPolynomial.eval₂_X, Sum.elim_inr] at this ⊢
-      rw [this]
+      rw [val, map_sub, map_mul, map_one, ← val, val_rename', Sum.elim_comp_inl]
+      simp [val]
     simp only [hv, holds]
     constructor
     · intro h
-      exact ⟨fun _ => (val p x)⁻¹, by rw [mul_inv_cancel₀ h, sub_self]⟩
+      exact ⟨fun _ => (val p x)⁻¹, by field_simp; ring⟩
     · rintro ⟨w, hw⟩ h0
-      rw [h0, zero_mul] at hw
+      rw [h0] at hw
       norm_num at hw
   | conj a b iha ihb =>
-    obtain ⟨Wa, _, pa, ha⟩ := iha
-    obtain ⟨Wb, _, pb, hb⟩ := ihb
+    obtain ⟨Wa, ia, Pa, ha⟩ := iha
+    obtain ⟨Wb, ib, Pb, hb⟩ := ihb
     refine ⟨Wa ⊕ Wb, inferInstance,
-      (MvPolynomial.rename (Sum.map id Sum.inl) pa) ^ 2 +
-        (MvPolynomial.rename (Sum.map id Sum.inr) pb) ^ 2, fun x => ?_⟩
-    have hv : ∀ w : Wa ⊕ Wb → ℚ, val ((MvPolynomial.rename (Sum.map id Sum.inl) pa) ^ 2 +
-        (MvPolynomial.rename (Sum.map id Sum.inr) pb) ^ 2) (Sum.elim x w) =
-        (val pa (Sum.elim x (w ∘ Sum.inl))) ^ 2 + (val pb (Sum.elim x (w ∘ Sum.inr))) ^ 2 := by
+      (MvPolynomial.rename (Sum.map id Sum.inl) Pa) ^ 2 +
+      (MvPolynomial.rename (Sum.map id Sum.inr) Pb) ^ 2, fun x => ?_⟩
+    have hv : ∀ w : Wa ⊕ Wb → ℚ, val ((MvPolynomial.rename (Sum.map id Sum.inl) Pa) ^ 2 +
+      (MvPolynomial.rename (Sum.map id Sum.inr) Pb) ^ 2) (Sum.elim x w) =
+        val Pa (Sum.elim x (w ∘ Sum.inl)) ^ 2 + val Pb (Sum.elim x (w ∘ Sum.inr)) ^ 2 := by
       intro w
-      have h1 := val_rename (Sum.map id Sum.inl : V ⊕ Wa → V ⊕ (Wa ⊕ Wb)) pa (Sum.elim x w)
-      have h2 := val_rename (Sum.map id Sum.inr : V ⊕ Wb → V ⊕ (Wa ⊕ Wb)) pb (Sum.elim x w)
-      rw [elim_comp_map_inl] at h1
-      rw [elim_comp_map_inr] at h2
-      rw [← h1, ← h2]
-      simp only [val, map_add, map_pow]
+      rw [val, map_add, map_pow, map_pow, ← val, ← val, val_rename', val_rename',
+        Sum.elim_comp_map, Sum.elim_comp_map]
+      rfl
     simp only [hv, holds, ha, hb]
     constructor
-    · rintro ⟨⟨wa, hwa⟩, ⟨wb, hwb⟩⟩
+    · rintro ⟨⟨wa, h1⟩, ⟨wb, h2⟩⟩
       refine ⟨Sum.elim wa wb, ?_⟩
-      rw [Sum.elim_comp_inl, Sum.elim_comp_inr, hwa, hwb]
-      ring
+      simp [h1, h2]
     · rintro ⟨w, hw⟩
-      have h1 : (val pa (Sum.elim x (w ∘ Sum.inl))) ^ 2 = 0 := by
-        nlinarith [sq_nonneg (val pa (Sum.elim x (w ∘ Sum.inl))),
-          sq_nonneg (val pb (Sum.elim x (w ∘ Sum.inr)))]
-      have h2 : (val pb (Sum.elim x (w ∘ Sum.inr))) ^ 2 = 0 := by
-        nlinarith [sq_nonneg (val pa (Sum.elim x (w ∘ Sum.inl))),
-          sq_nonneg (val pb (Sum.elim x (w ∘ Sum.inr)))]
-      exact ⟨⟨_, pow_eq_zero_iff (two_ne_zero) |>.mp h1⟩, ⟨_, pow_eq_zero_iff (two_ne_zero) |>.mp h2⟩⟩
+      have h1 : val Pa (Sum.elim x (w ∘ Sum.inl)) = 0 := by nlinarith [sq_nonneg (val Pa (Sum.elim x (w ∘ Sum.inl))), sq_nonneg (val Pb (Sum.elim x (w ∘ Sum.inr)))]
+      have h2 : val Pb (Sum.elim x (w ∘ Sum.inr)) = 0 := by nlinarith [sq_nonneg (val Pa (Sum.elim x (w ∘ Sum.inl))), sq_nonneg (val Pb (Sum.elim x (w ∘ Sum.inr)))]
+      exact ⟨⟨_, h1⟩, ⟨_, h2⟩⟩
   | disj a b iha ihb =>
-    obtain ⟨Wa, _, pa, ha⟩ := iha
-    obtain ⟨Wb, _, pb, hb⟩ := ihb
+    obtain ⟨Wa, ia, Pa, ha⟩ := iha
+    obtain ⟨Wb, ib, Pb, hb⟩ := ihb
     refine ⟨Wa ⊕ Wb, inferInstance,
-      (MvPolynomial.rename (Sum.map id Sum.inl) pa) *
-        (MvPolynomial.rename (Sum.map id Sum.inr) pb), fun x => ?_⟩
-    have hv : ∀ w : Wa ⊕ Wb → ℚ, val ((MvPolynomial.rename (Sum.map id Sum.inl) pa) *
-        (MvPolynomial.rename (Sum.map id Sum.inr) pb)) (Sum.elim x w) =
-        (val pa (Sum.elim x (w ∘ Sum.inl))) * (val pb (Sum.elim x (w ∘ Sum.inr))) := by
+      (MvPolynomial.rename (Sum.map id Sum.inl) Pa) *
+      (MvPolynomial.rename (Sum.map id Sum.inr) Pb), fun x => ?_⟩
+    have hv : ∀ w : Wa ⊕ Wb → ℚ, val ((MvPolynomial.rename (Sum.map id Sum.inl) Pa) *
+      (MvPolynomial.rename (Sum.map id Sum.inr) Pb)) (Sum.elim x w) =
+        val Pa (Sum.elim x (w ∘ Sum.inl)) * val Pb (Sum.elim x (w ∘ Sum.inr)) := by
       intro w
-      have h1 := val_rename (Sum.map id Sum.inl : V ⊕ Wa → V ⊕ (Wa ⊕ Wb)) pa (Sum.elim x w)
-      have h2 := val_rename (Sum.map id Sum.inr : V ⊕ Wb → V ⊕ (Wa ⊕ Wb)) pb (Sum.elim x w)
-      rw [elim_comp_map_inl] at h1
-      rw [elim_comp_map_inr] at h2
-      rw [← h1, ← h2]
-      simp only [val, map_mul]
-    simp only [hv, holds, ha, hb]
+      rw [val, map_mul, ← val, ← val, val_rename', val_rename',
+        Sum.elim_comp_map, Sum.elim_comp_map]
+      rfl
+    simp only [hv, holds, ha, hb, mul_eq_zero]
     constructor
-    · rintro (⟨wa, hwa⟩ | ⟨wb, hwb⟩)
-      · refine ⟨Sum.elim wa 0, ?_⟩
-        rw [Sum.elim_comp_inl, hwa, zero_mul]
-      · refine ⟨Sum.elim 0 wb, ?_⟩
-        rw [Sum.elim_comp_inr, hwb, mul_zero]
-    · rintro ⟨w, hw⟩
-      rcases mul_eq_zero.mp hw with h | h
+    · rintro (⟨wa, h1⟩ | ⟨wb, h2⟩)
+      · refine ⟨Sum.elim wa (fun _ => 0), Or.inl ?_⟩
+        simpa using h1
+      · refine ⟨Sum.elim (fun _ => 0) wb, Or.inr ?_⟩
+        simpa using h2
+    · rintro ⟨w, h | h⟩
       · exact Or.inl ⟨_, h⟩
       · exact Or.inr ⟨_, h⟩
 
 end OMA.S_mo_86861
 
-open OMA.S_mo_86861 in
 theorem OMA.solution : type_of% @OMA.S_mo_86861.main := by
   constructor
-  · intro n c H
-    obtain ⟨W, hW, p, hp⟩ := cond_poly c
-    refine ⟨W, hW, p, fun t => ?_⟩
-    rw [H t, not_not]
-    simp only [hp]
-  · intro n m c H
-    obtain ⟨W, hW, p, hp⟩ := cond_poly c
-    refine ⟨W, hW, p, fun t => ?_⟩
-    rw [H t]
-    simp only [hp]
+  · intro n c hc
+    obtain ⟨W, iW, P, hP⟩ := OMA.S_mo_86861.cond_normal c
+    refine ⟨W, iW, P, fun t => ?_⟩
+    rw [hc t, not_not]
+    simp only [hP]
+  · intro n m c hc
+    obtain ⟨W, iW, P, hP⟩ := OMA.S_mo_86861.cond_normal c
+    refine ⟨W, iW, P, fun t => ?_⟩
+    rw [hc t]
+    simp only [hP]

@@ -1,5 +1,5 @@
 import OMAStatements.S_oeis_a366271
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Tactic.Linarith
 import Mathlib.Analysis.Calculus.MeanValue
@@ -17,7 +17,7 @@ The second subtracts a linear function and uses small oscillation of the
 derivative. These estimates allow endpoint singularities in A366271.
 -/
 
-namespace Conjectures.Trapezoid
+namespace OMA.Trap
 open Set MeasureTheory intervalIntegral
 open scoped Interval
 
@@ -25,23 +25,11 @@ open scoped Interval
 noncomputable def localError (f : ℝ → ℝ) (a b : ℝ) : ℝ :=
   (b-a)*((f a+f b)/2) - ∫ x in a..b, f x
 
-private theorem integral_linear (a b : ℝ) : (∫ x in a..b, x) = (b-a)*(a+b)/2 := by
-  have h := integral_comp_sub_left (a := a) (b := b) (fun x : ℝ => x) (a+b)
-  rw [show a+b-b=a by ring,show a+b-a=b by ring] at h
-  have hj : IntervalIntegrable (fun x : ℝ => x) volume a b := continuous_id.intervalIntegrable _ _
-  have hj' : IntervalIntegrable (fun _ : ℝ => a+b) volume a b := intervalIntegrable_const
-  rw [integral_sub hj' hj,
-    intervalIntegral.integral_const,smul_eq_mul] at h
-  linarith
-
 /-- A local upper bound on the change of f between any two ordered points. -/
 def Controls (v f : ℝ → ℝ) (s : Set ℝ) : Prop :=
   ∀ x ∈ s, ∀ y ∈ s, x≤y → |f y-f x| ≤ v y-v x
 
-theorem Controls.mono {v f : ℝ → ℝ} {s t : Set ℝ} (h : Controls v f s) (ht : t⊆s) :
-    Controls v f t := fun x hx y hy hxy => h x (ht hx) y (ht hy) hxy
-
-theorem local_variation {a b : ℝ} {v f : ℝ → ℝ} (hab : a≤b)
+lemma local_variation {a b : ℝ} {v f : ℝ → ℝ} (hab : a≤b)
     (hf : ContinuousOn f (Icc a b)) (hv : Controls v f (Icc a b)) :
     |localError f a b| ≤ (b-a)*(v b-v a) := by
   let m := (f a+f b)/2
@@ -62,19 +50,8 @@ theorem local_variation {a b : ℝ} {v f : ℝ → ℝ} (hab : a≤b)
   simpa only [Real.norm_eq_abs,abs_of_nonneg (sub_nonneg.mpr hab),mul_comm] using
     (norm_integral_le_of_norm_le_const hbound)
 
-private theorem subtract_linear {f : ℝ → ℝ} {a b : ℝ} (hab : a≤b)
-    (hf : ContinuousOn f (Icc a b)) (m : ℝ) :
-    localError (fun x => f x-m*x) a b = localError f a b := by
-  have hi : IntervalIntegrable f volume a b := hf.intervalIntegrable_of_Icc hab
-  have hlin : IntervalIntegrable (fun x : ℝ => m*x) volume a b :=
-    (continuous_const.mul continuous_id).intervalIntegrable _ _
-  have hx : (∫ x in a..b, m*x)=m*((b-a)*(a+b)/2) := by
-    rw [intervalIntegral.integral_const_mul m (fun x : ℝ => x),integral_linear]
-  simp only [localError,integral_sub hi hlin,hx]
-  ring
-
 /-- If the derivative changes by at most ε on a cell, its error is at most ε times the squared width. -/
-theorem local_derivative {f : ℝ → ℝ} {a b ε : ℝ} (hab : a≤b)
+lemma local_derivative {f : ℝ → ℝ} {a b ε : ℝ} (hab : a≤b)
     (hf : ∀ x ∈ Icc a b, DifferentiableAt ℝ f x)
     (he : ∀ x ∈ Icc a b, |deriv f x-deriv f a|≤ε) :
     |localError f a b| ≤ ε*(b-a)^2 := by
@@ -82,42 +59,42 @@ theorem local_derivative {f : ℝ → ℝ} {a b ε : ℝ} (hab : a≤b)
   let g := fun x => f x-m*x
   have hfc : ContinuousOn f (Icc a b) := fun x hx => (hf x hx).continuousAt.continuousWithinAt
   have hgc : ContinuousOn g (Icc a b) := hfc.sub (continuous_const.mul continuous_id).continuousOn
-  have control : Controls (fun x => ε*x) g (Icc a b) := by
+  have h := local_variation (v := fun x => ε*x) hab hgc (by
     intro x hx y hy hxy
-    have sub : Icc x y ⊆ Icc a b := Icc_subset_Icc hx.1 hy.2
-    have derivg (u : ℝ) (hu : u ∈ Icc x y) :
-        HasDerivWithinAt g (deriv f u-m) (Icc x y) u := by
-      exact ((hf u (sub hu)).hasDerivAt.sub (hasDerivAt_const_mul m)).hasDerivWithinAt
-    have bound (u : ℝ) (hu : u ∈ Ico x y) : ‖deriv f u-m‖≤ε := by
-      exact he u (sub (Ico_subset_Icc_self hu))
-    have h := norm_image_sub_le_of_norm_deriv_le_segment' derivg bound y ⟨hxy,le_rfl⟩
-    simpa only [Real.norm_eq_abs,mul_sub] using h
-  have h := local_variation hab hgc control
-  rw [show localError g a b = localError f a b from subtract_linear hab hfc m] at h
-  calc
-    _ ≤ (b-a)*(ε*b-ε*a) := h
-    _ = _ := by ring
+    have t := (convex_Icc (𝕜:=ℝ) a b).norm_image_sub_le_of_norm_hasDerivWithin_le
+      (f:=g) (f':=fun u => deriv f u-m) (C:=ε)
+      (fun u hu => ((hf u hu).hasDerivAt.sub (hasDerivAt_const_mul m)).hasDerivWithinAt)
+      (fun u hu => he u hu) hx hy
+    simpa only [Real.norm_eq_abs,abs_of_nonneg (sub_nonneg.mpr hxy),mul_sub] using t)
+  have e : localError g a b=localError f a b := by
+    have hm : IntervalIntegrable (fun x : ℝ => m*x) volume a b :=
+      (continuous_const.mul continuous_id).intervalIntegrable _ _
+    simp only [localError,g,integral_sub (hfc.intervalIntegrable_of_Icc hab) hm,
+      intervalIntegral.integral_const_mul m (fun x : ℝ => x),integral_id]
+    ring
+  rw [e] at h
+  exact h.trans_eq (by ring)
 
-end Conjectures.Trapezoid
+end OMA.Trap
 
 /-! # Summing local trapezoid errors over the unit mesh -/
 
-namespace Conjectures.Trapezoid
+namespace OMA.Trap
 open Set MeasureTheory intervalIntegral Finset Filter
 open scoped Topology
 noncomputable section
 
 def grid (n i : ℕ) : ℝ := (i:ℝ)/n
 
-theorem grid_zero (n : ℕ) : grid n 0=0 := by simp [grid]
-theorem grid_end {n : ℕ} (hn : 0<n) : grid n n=1 := by simp [grid,hn.ne']
-theorem grid_step {n : ℕ} (_hn : 0<n) (i : ℕ) : grid n (i+1)-grid n i=1/(n:ℝ) := by
+lemma grid_zero (n : ℕ) : grid n 0=0 := by simp [grid]
+lemma grid_end {n : ℕ} (hn : 0<n) : grid n n=1 := by simp [grid,hn.ne']
+lemma grid_step {n : ℕ} (_hn : 0<n) (i : ℕ) : grid n (i+1)-grid n i=1/(n:ℝ) := by
   simp only [grid,Nat.cast_succ,add_div]
   ring
-theorem grid_le {n i j : ℕ} (h : i≤j) : grid n i≤grid n j := by
+lemma grid_le {n i j : ℕ} (h : i≤j) : grid n i≤grid n j := by
   apply div_le_div_of_nonneg_right (by exact_mod_cast h) (by positivity)
 
-theorem cell_subset {n i : ℕ} (hn : 0<n) (hi : i<n) :
+lemma cell_subset {n i : ℕ} (hn : 0<n) (hi : i<n) :
     Icc (grid n i) (grid n (i+1)) ⊆ Icc 0 1 := by
   apply Set.Icc_subset_Icc
   · dsimp [grid]; positivity
@@ -127,7 +104,7 @@ theorem cell_subset {n i : ℕ} (hn : 0<n) (hi : i<n) :
 def rightSum (f : ℝ → ℝ) (n : ℕ) := ∑ i ∈ range n, f (grid n (i+1))
 
 /-- The scaled trapezoid error is the right Riemann sum with its endpoint correction. -/
-theorem sum_errors (f : ℝ → ℝ) (hf : ContinuousOn f (Icc 0 1)) {n : ℕ} (hn : 0<n) :
+lemma sum_errors (f : ℝ → ℝ) (hf : ContinuousOn f (Icc 0 1)) {n : ℕ} (hn : 0<n) :
     (n:ℝ)*(∑ i ∈ range n,localError f (grid n i) (grid n (i+1))) =
       rightSum f n - (n:ℝ)*(∫ x in (0:ℝ)..1, f x) - (f 1-f 0)/2 := by
   have htel := Finset.sum_range_sub (fun i => f (grid n i)) n
@@ -145,12 +122,12 @@ theorem sum_errors (f : ℝ → ℝ) (hf : ContinuousOn f (Icc 0 1)) {n : ℕ} (
 
 def variation (L R : ℝ → ℝ) (δ x : ℝ) := L (min x δ)+R (max x (1-δ))
 
-private theorem Controls.monotone {v f : ℝ → ℝ} {s : Set ℝ} (hc : Controls v f s) :
+lemma Controls.monotone {v f : ℝ → ℝ} {s : Set ℝ} (hc : Controls v f s) :
     MonotoneOn v s := by
   intro x hx y hy hxy
   exact sub_nonneg.mp ((abs_nonneg _).trans (hc x hx y hy hxy))
 
-theorem variation_mono {f L R : ℝ → ℝ} {c δ : ℝ} (hδ : 0≤δ) (hc : δ≤c)
+lemma variation_mono {f L R : ℝ → ℝ} {c δ : ℝ} (hδ : 0≤δ) (hc : δ≤c)
     (hl : Controls L f (Icc 0 c)) (hr : Controls R f (Icc (1-c) 1)) :
     MonotoneOn (variation L R δ) (Icc 0 1) := by
   intro x hx y hy hxy
@@ -162,7 +139,7 @@ theorem variation_mono {f L R : ℝ → ℝ} {c δ : ℝ} (hδ : 0≤δ) (hc : �
 
 /-- An estimate uniform in all the mesh cells. The controlled tails telescope
 and the differentiable interior contributes at most ε after scaling. -/
-theorem mesh_bound {f V : ℝ → ℝ} {ε : ℝ} {n : ℕ} (hn : 0<n)
+lemma mesh_bound {f V : ℝ → ℝ} {ε : ℝ} {n : ℕ} (hn : 0<n)
     (h : ∀ i<n, |localError f (grid n i) (grid n (i+1))| ≤
       ε*(1/(n:ℝ))^2 + (1/(n:ℝ))*(V (grid n (i+1))-V (grid n i))) :
     |(n:ℝ)*(∑ i ∈ range n,localError f (grid n i) (grid n (i+1)))| ≤
@@ -181,17 +158,7 @@ theorem mesh_bound {f V : ℝ → ℝ} {ε : ℝ} {n : ℕ} (hn : 0<n)
       field_simp [show (n:ℝ)≠0 by positivity]
 
 
-end
-end Conjectures.Trapezoid
-
-/-! # The first correction to a right-endpoint Riemann sum -/
-
-namespace Conjectures.Trapezoid
-open Set MeasureTheory Filter
-open scoped Topology
-noncomputable section
-
-private theorem control_tails {f L R : ℝ → ℝ} {c δ a b : ℝ} (hδc : δ≤c)
+lemma control_tails {f L R : ℝ → ℝ} {c δ a b : ℝ} (hδc : δ≤c)
     (hhalf : δ≤1/2) (h0 : 0≤a) (h1 : b≤1)
     (hl : Controls L f (Icc 0 c)) (hr : Controls R f (Icc (1-c) 1))
     (htail : b≤δ ∨ 1-δ≤a) : Controls (variation L R δ) f (Icc a b) := by
@@ -209,9 +176,9 @@ private theorem control_tails {f L R : ℝ → ℝ} {c δ a b : ℝ} (hδc : δ�
     simpa only [variation,min_eq_right (show δ≤x by linarith),min_eq_right (show δ≤y by linarith),
       max_eq_left hx',max_eq_left hy',add_sub_add_left_eq_sub] using t
 
-private theorem cell_estimate {f L R : ℝ → ℝ} {c δ ε η : ℝ}
+lemma cell_estimate {f L R : ℝ → ℝ} {c δ ε η : ℝ}
     (hδ : 0<δ) (hδc : δ≤c) (hhalf : δ≤1/2) (hε : 0≤ε)
-    (hf : ContinuousOn f (Icc 0 1)) (hd : ∀ x ∈ Ioo 0 1,DifferentiableAt ℝ f x)
+    (hf : ContinuousOn f (Icc 0 1)) (hd : ∀ x ∈ Set.Ioo 0 1,DifferentiableAt ℝ f x)
     (hl : Controls L f (Icc 0 c)) (hr : Controls R f (Icc (1-c) 1))
     (hu : ∀ x ∈ Icc (δ/2) (1-δ/2), ∀ y ∈ Icc (δ/2) (1-δ/2),
       dist x y < η → dist (deriv f x) (deriv f y) < ε)
@@ -250,9 +217,9 @@ private theorem cell_estimate {f L R : ℝ → ℝ} {c δ ε η : ℝ}
 
 /-- The correction holds with an arbitrary continuous variation control on each
 endpoint tail and a continuous derivative on the open unit interval. -/
-theorem corrected_sum {f L R : ℝ → ℝ} {c : ℝ} (hc : 0<c)
-    (hf : ContinuousOn f (Icc 0 1)) (hd : ∀ x ∈ Ioo 0 1,DifferentiableAt ℝ f x)
-    (hcd : ContinuousOn (deriv f) (Ioo 0 1))
+lemma corrected_sum {f L R : ℝ → ℝ} {c : ℝ} (hc : 0<c)
+    (hf : ContinuousOn f (Icc 0 1)) (hd : ∀ x ∈ Set.Ioo 0 1,DifferentiableAt ℝ f x)
+    (hcd : ContinuousOn (deriv f) (Set.Ioo 0 1))
     (hl : Controls L f (Icc 0 c)) (hr : Controls R f (Icc (1-c) 1))
     (hL : ContinuousAt L 0) (hR : ContinuousAt R 1) :
     Tendsto (fun n : ℕ => rightSum f n-(n:ℝ)*(∫ x in (0:ℝ)..1,f x))
@@ -264,16 +231,14 @@ theorem corrected_sum {f L R : ℝ → ℝ} {c : ℝ} (hc : 0<c)
   have hR' : ContinuousAt R (1-(0:ℝ)) := by simpa using hR
   have hH : ContinuousAt H 0 := (hL.sub continuousAt_const).add
     (continuousAt_const.sub (hR'.comp (continuousAt_const.sub continuousAt_id)))
-  obtain ⟨ρ,hρ,hρ'⟩ := Metric.continuousAt_iff.mp hH (ε/3) hε'
-  let δ := min (min c (1/2)) (ρ/2)
-  have hδ : 0<δ := lt_min (lt_min hc (by norm_num)) (half_pos hρ)
-  have hδc : δ≤c := (min_le_left ..).trans (min_le_left ..)
-  have hhalf : δ≤1/2 := (min_le_left ..).trans (min_le_right ..)
-  have hδρ : δ<ρ := (min_le_right ..).trans_lt (half_lt_self hρ)
-  have hvar := hρ' (x := δ) (by simpa [Real.dist_eq,abs_of_pos hδ] using hδρ)
-  have hvar' : L δ-L 0+(R 1-R (1-δ))<ε/3 := by
-    simp only [Real.dist_eq,H,sub_zero,sub_self,add_zero] at hvar
-    exact (le_abs_self _).trans_lt hvar
+  have hsmall : ∀ᶠ t in 𝓝[>] (0:ℝ), H t<ε/3 :=
+    (hH.continuousWithinAt (s:=Ioi 0)).eventually (gt_mem_nhds (by simpa [H] using hε'))
+  obtain ⟨δ,hδ,hδc,hhalf,hvar'⟩ := (eventually_mem_nhdsWithin.and
+    ((eventually_nhdsWithin_of_eventually_nhds (ge_mem_nhds hc)).and
+      ((eventually_nhdsWithin_of_eventually_nhds (ge_mem_nhds (by norm_num : (0:ℝ)<1/2))).and
+        hsmall))).exists
+  change 0<δ at hδ
+  change L δ-L 0+(R 1-R (1-δ))<ε/3 at hvar'
   have hsub : Icc (δ/2) (1-δ/2) ⊆ Ioo (0:ℝ) 1 := by
     intro x hx
     constructor <;> linarith [hx.1,hx.2]
@@ -290,7 +255,7 @@ theorem corrected_sum {f L R : ℝ → ℝ} {c : ℝ} (hc : 0<c)
   linarith
 
 end
-end Conjectures.Trapezoid
+end OMA.Trap
 
 /-! # Endpoint variation of the OEIS A366271 summand
 
@@ -301,7 +266,7 @@ for the total variation even where the derivative is singular.
 -/
 
 namespace A366271
-open Set Filter Conjectures.Trapezoid
+open Set Filter OMA.Trap
 open scoped Topology
 noncomputable section
 
@@ -309,12 +274,12 @@ def a (x : ℝ) := Real.exp (x*Real.log x)
 def b (x : ℝ) := (1-x)^x
 def f (x : ℝ) := Real.log (a x+b x)
 
-theorem a_eq {x : ℝ} (hx : 0≤x) : a x = x^x := by
+lemma a_eq {x : ℝ} (hx : 0≤x) : a x = x^x := by
   rcases hx.eq_or_lt with rfl | hx
   · simp [a]
   · rw [Real.rpow_def_of_pos hx,a,mul_comm]
 
-theorem one_le_sum {x : ℝ} (hx : x ∈ Icc 0 1) : 1≤a x+b x := by
+lemma one_le_sum {x : ℝ} (hx : x ∈ Icc 0 1) : 1≤a x+b x := by
   have h₁ := Real.rpow_le_rpow_of_exponent_ge' hx.1 hx.2 hx.1 hx.2
   have h₂ := Real.rpow_le_rpow_of_exponent_ge' (show 0≤1-x by linarith [hx.2])
     (show 1-x≤1 by linarith [hx.1]) hx.1 hx.2
@@ -322,57 +287,49 @@ theorem one_le_sum {x : ℝ} (hx : x ∈ Icc 0 1) : 1≤a x+b x := by
   rw [a_eq hx.1,b]
   linarith
 
-private theorem ac : Continuous a := Real.continuous_exp.comp Real.continuous_mul_log
-private theorem bc (x : ℝ) : ContinuousAt b x := by
+lemma ac : Continuous a := Real.continuous_exp.comp Real.continuous_mul_log
+lemma bc (x : ℝ) : ContinuousAt b x := by
   apply (continuousAt_const.sub continuousAt_id).rpow continuousAt_id
   by_cases h : 1-x=0
   · exact Or.inr (by dsimp; linarith)
   · exact Or.inl h
 
-private theorem fc : ContinuousOn f (Icc 0 1) := by
+lemma fc : ContinuousOn f (Icc 0 1) := by
   intro x hx
   exact ((ac.continuousAt.add (bc x)).log (show a x+b x≠0 by linarith [one_le_sum hx])).continuousWithinAt
 
-private theorem interior_smooth {x : ℝ} (hx : x ∈ Ioo 0 1) : ContDiffAt ℝ 1 f x := by
+lemma interior_smooth {x : ℝ} (hx : x ∈ Set.Ioo 0 1) : ContDiffAt ℝ 1 f x := by
   have ha : ContDiffAt ℝ 1 a x :=
     (contDiffAt_id.mul (contDiffAt_id.log hx.1.ne')).exp
   have hb : ContDiffAt ℝ 1 b x :=
     (contDiffAt_const.sub contDiffAt_id).rpow contDiffAt_id (by dsimp; linarith [hx.2])
   exact (ha.add hb).log (show a x+b x≠0 by linarith [one_le_sum (Ioo_subset_Icc_self hx)])
 
-private theorem b_anti : AntitoneOn b (Icc 0 1) := by
+lemma b_anti : AntitoneOn b (Icc 0 1) := by
   intro x hx y hy hxy
   calc
     (1-y)^y ≤ (1-x)^y := Real.rpow_le_rpow (by linarith [hy.2]) (by linarith) hy.1
     _ ≤ (1-x)^x := Real.rpow_le_rpow_of_exponent_ge' (by linarith [hx.2])
       (by linarith [hx.1]) hx.1 hxy
 
-private theorem log_sub_le {u v : ℝ} (hu : 1≤u) (huv : u≤v) :
-    Real.log v-Real.log u≤v-u := by
-  have hu' : 0<u := by linarith
-  rw [← Real.log_div (hu'.trans_le huv).ne' hu'.ne']
-  apply (Real.log_le_sub_one_of_pos (div_pos (hu'.trans_le huv) hu')).trans
-  rw [sub_le_iff_le_add,div_le_iff₀ hu']
-  nlinarith only [mul_nonneg (sub_nonneg.mpr huv) (sub_nonneg.mpr hu)]
-
-private theorem log_contract {u v : ℝ} (hu : 1≤u) (hv : 1≤v) :
+private lemma log_contract {u v : ℝ} (hu : 1≤u) (hv : 1≤v) :
     |Real.log v-Real.log u|≤|v-u| := by
-  rcases le_total u v with huv | hvu
-  · rw [abs_of_nonneg (sub_nonneg.mpr (Real.log_le_log (by linarith) huv)),
-      abs_of_nonneg (sub_nonneg.mpr huv)]
-    exact log_sub_le hu huv
-  · rw [abs_sub_comm,abs_sub_comm v u]
-    rw [abs_of_nonneg (sub_nonneg.mpr (Real.log_le_log (by linarith) hvu)),
-      abs_of_nonneg (sub_nonneg.mpr hvu)]
-    exact log_sub_le hv hvu
+  have h := (convex_Ici (𝕜:=ℝ) (1:ℝ)).norm_image_sub_le_of_norm_deriv_le
+    (f:=Real.log) (C:=1)
+    (fun x hx => (Real.hasDerivAt_log (ne_of_gt (zero_lt_one.trans_le hx))).differentiableAt)
+    (by
+      intro x hx
+      rw [Real.deriv_log,Real.norm_eq_abs,abs_of_pos (inv_pos.mpr (zero_lt_one.trans_le hx))]
+      exact inv_le_one_of_one_le₀ hx) (show u∈Ici (1:ℝ) from hu) (show v∈Ici (1:ℝ) from hv)
+  simpa [Real.norm_eq_abs] using h
 
-private theorem oscillation {x y : ℝ} (hx : x ∈ Icc 0 1) (hy : y ∈ Icc 0 1) :
+lemma oscillation {x y : ℝ} (hx : x ∈ Icc 0 1) (hy : y ∈ Icc 0 1) :
     |f y-f x| ≤ |a y-a x|+|b y-b x| := by
   apply (log_contract (one_le_sum hx) (one_le_sum hy)).trans
   rw [show a y+b y-(a x+b x)=(a y-a x)+(b y-b x) by ring]
   exact abs_add_le ..
 
-theorem log_sum_limit :
+lemma log_sum_limit :
     Tendsto (fun n : ℕ => rightSum f n-(n:ℝ)*(∫ x in (0:ℝ)..1,f x))
       atTop (𝓝 ((f 1-f 0)/2)) := by
   let p := Real.exp (-1)
@@ -384,7 +341,7 @@ theorem log_sum_limit :
   have hpc : c≤1-p := min_le_right ..
   apply corrected_sum (L := fun x => -a x-b x) (R := fun x => a x-b x) hc fc
   · exact fun x hx => (interior_smooth hx).differentiableAt one_ne_zero
-  · have hcd : ContDiffOn ℝ 1 f (Ioo 0 1) :=
+  · have hcd : ContDiffOn ℝ 1 f (Set.Ioo 0 1) :=
       fun x hx => (interior_smooth hx).contDiffWithinAt
     exact (hcd.deriv_of_isOpen isOpen_Ioo (m := 0) (by norm_num)).continuousOn
   · intro x hx y hy hxy
@@ -408,29 +365,15 @@ theorem log_sum_limit :
   · exact ac.continuousAt.neg.sub (bc _)
   · exact ac.continuousAt.sub (bc _)
 
-end
-end A366271
-
-/-! # Kotesovec's normalized product limit, OEIS A366271
-
-The normalization A is identified by the original geometric-mean product.
-The half-endpoint correction to the logarithm yields the factor 1/√2.
--/
-
-namespace A366271
-open Set Filter Finset Conjectures.Trapezoid
-open scoped Topology
-noncomputable section
-
-def term (x : ℝ) := x^x+(1-x)^x
+open Finset OMA.S_oeis_a366271
 def constant : ℝ := Real.exp (∫ x in (0:ℝ)..1, f x)
 
-private theorem exp_f {x : ℝ} (hx : x∈Set.Icc 0 1) : Real.exp (f x)=term x := by
+lemma exp_f {x : ℝ} (hx : x∈Set.Icc 0 1) : Real.exp (f x)=g x := by
   have hp : 0<a x+b x := by linarith [one_le_sum hx]
   rw [f,Real.exp_log hp,a_eq hx.1]
   rfl
 
-private theorem logMean_limit :
+lemma logMean_limit :
     Tendsto (fun n : ℕ => rightSum f n/(n:ℝ)) atTop (𝓝 (∫ x in (0:ℝ)..1,f x)) := by
   let I := ∫ x in (0:ℝ)..1,f x
   have ht := log_sum_limit.mul (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))
@@ -441,7 +384,7 @@ private theorem logMean_limit :
   field_simp [show (n:ℝ)≠0 by positivity]
   ring
 
-private theorem endpoints : Real.exp ((f 1-f 0)/2)=1/Real.sqrt 2 := by
+lemma endpoints : Real.exp ((f 1-f 0)/2)=1/Real.sqrt 2 := by
   have h0 : f 0=Real.log 2 := by norm_num [f,a,b]
   have h1 : f 1=0 := by norm_num [f,a,b]
   rw [h0,h1,zero_sub,neg_div,Real.exp_neg,one_div,Real.sqrt_eq_rpow,
@@ -450,10 +393,10 @@ private theorem endpoints : Real.exp ((f 1-f 0)/2)=1/Real.sqrt 2 := by
   ring
 
 /-- Both the original defining product and the correction to its nth power. -/
-theorem products : ∃ A : ℝ, 0<A ∧
-    Tendsto (fun n : ℕ => ∏ i ∈ range n, (term (grid n (i+1)))^(1/(n:ℝ)))
+lemma products : ∃ A : ℝ, 0<A ∧
+    Tendsto (fun n : ℕ => ∏ i ∈ range n, (g (grid n (i+1)))^(1/(n:ℝ)))
       atTop (𝓝 A) ∧
-    Tendsto (fun n : ℕ => (1/A^n)*∏ i ∈ range n, term (grid n (i+1)))
+    Tendsto (fun n : ℕ => (1/A^n)*∏ i ∈ range n, g (grid n (i+1)))
       atTop (𝓝 (1/Real.sqrt 2)) := by
   refine ⟨constant,Real.exp_pos _,?_,?_⟩
   · apply (Real.continuous_exp.continuousAt.tendsto.comp logMean_limit).congr'

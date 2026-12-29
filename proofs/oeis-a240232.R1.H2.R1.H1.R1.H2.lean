@@ -1,0 +1,8 @@
+import OMAReductions.R_oeis_a240232_R1_H2_R1_H1_R1
+import Mathlib
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+theorem OMA.solution : OMA.R_oeis_a240232_R1_H2_R1_H1_R1.H2 := by
+  intro p h1 h2 x0 x1
+  interval_cases p <;> norm_num [Nat.even_iff, Nat.odd_iff] at x0 <;> norm_num [Nat.even_iff, Nat.odd_iff] at x1 <;> [use 36; use 12; use 126; use 18; use 60; use 30; use 10; use 46; use 54; use 12; use 6; use 42; use 12; use 36; use 28; use 48; use 42; use 30; use 10; use 30; use 10; use 18; use 72; use 48; use 28; use 12; use 10; use 66; use 42; use 10; use 12; use 84; use 16; use 24; use 36; use 30; use 30; use 42; use 6; use 28; use 24; use 30; use 96; use 60; use 6; use 6; use 52; use 40; use 6; use 30; use 18; use 28; use 12; use 66; use 22; use 30; use 18; use 12; use 90; use 6; use 6; use 42; use 42; use 18; use 6; use 10; use 108; use 24; use 60; use 34; use 16; use 24; use 12; use 96; use 6; use 36; use 10; use 132; use 30; use 12; use 42; use 66; use 36; use 24; use 42; use 36; use 210; use 6; use 66; use 30; use 6; use 30; use 72; use 6; use 40; use 16; use 6; use 72; use 34; use 30; use 210; use 58; use 54; use 10; use 96; use 30; use 76; use 126; use 106; use 12; use 42; use 10; use 34; use 6; use 12; use 30; use 36; use 46; use 12; use 66; use 24; use 66; use 180; use 34; use 18; use 228; use 34; use 22; use 40; use 24; use 120; use 6; use 70; use 6; use 78; use 18; use 6; use 126; use 6; use 84; use 12; use 36; use 190; use 24; use 150; use 6; use 12; use 22; use 18; use 60; use 10; use 4; use 12; use 42; use 22; use 24; use 10; use 222; use 12; use 60; use 78; use 96; use 36; use 6; use 18; use 40; use 6; use 28; use 100; use 84; use 28; use 66] <;> norm_num

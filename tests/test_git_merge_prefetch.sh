@@ -3,7 +3,9 @@
 # transport latency, and private spool location are replaced.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
+bash "$root/tests/test_git_merge_expired.sh"
 fixture=$(mktemp -d)
+fixture=$(cd "$fixture" && pwd -P)
 trap 'rm -rf -- "$fixture"' EXIT
 export REAL_GIT=$(command -v git) REAL_DATE=$(command -v date)
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=t@example.test GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=t@example.test
@@ -17,7 +19,7 @@ echo base > proofs/base.lean
 git add .; git commit -qm base
 first=$(git rev-parse HEAD)
 git push -q "$REMOTE" main
-for i in 1 2 3 4 5 6 7 8; do
+for i in {1..16}; do
   git checkout -q --detach "$first"
   echo "proof $i" > "proofs/p$i.lean"
   git add .; git commit -qm "proof $i"
@@ -76,6 +78,9 @@ if [ "$now" -ge "$DUE" ] && [ -f "$STATE/late" ]; then
     "$REAL_GIT" --git-dir="$REMOTE" update-ref refs/pull/2/head "$OTHER_HEAD" &&
     "$REAL_GIT" --git-dir="$REMOTE" update-ref -d refs/pull/3/head || exit 1
   fi
+  if [ "$CASE" = shared-prefix-pool-moved ]; then
+    "$REAL_GIT" --git-dir="$REMOTE" update-ref refs/pull/1/head "$OTHER_HEAD" || exit 1
+  fi
   if [ "$CASE" = shared-prefix-late ]; then
     mv "$STATE/late" "$STATE/oma-merge-spool/req/1900000002000000006.6.1"
   fi
@@ -86,6 +91,22 @@ cat > "$fixture/bin/git" <<'SH'
 #!/bin/sh
 now=$(cat "$STATE/clock")
 case " $* " in
+  *" --no-lazy-fetch cat-file --batch-check="*)
+    if [ "$CASE" = shared-slot-probe-fail ] && [ ! -e "$STATE/probe-failed" ]; then
+      touch "$STATE/probe-failed"
+      exit 1
+    fi ;;
+  *" fetch "*"file://"*"/gm-objects."*)
+    echo "local-batch" >> "$STATE/events"
+    case "$CASE" in shared-slot-fail|shared-slot-mixed-fail) exit 1 ;; esac ;;
+  *" fetch "*" origin refs/pull/1/head ")
+    echo "single-head" >> "$STATE/events" ;;
+  *" --no-lazy-fetch ls-tree "*proofs/p1.lean" ")
+    if [ "$CASE" = shared-prefix-pool-incomplete ]; then exit 1; fi ;;
+  *" fetch "*" origin refs/pull/2/head ")
+    echo "remote-only-2" >> "$STATE/events" ;;
+  *" fetch "*" origin refs/pull/2/head refs/pull/3/head "*)
+    echo "remote-heads" >> "$STATE/events" ;;
   *" fetch "*":refs/oma/paced-growth/"*)
     echo "growth $now" >> "$STATE/events"
     case "$*" in *refs/heads/main*|*refs/pull/[123]/head*) exit 1 ;; esac
@@ -117,6 +138,7 @@ case " $* " in
         ) || exit 1
       fi ;;
     esac
+    case "$CASE" in shared-slot-*) [ "$now" -ge "$DUE" ] || exit 1 ;; esac
     if { [ "$CASE" = cold ] && [ "$now" -lt "$DUE" ]; } ||
        { [ "$CASE" = unreadable ] && [ "$now" -ge "$DUE" ]; }; then exit 1; fi
     echo $((now + 60)) > "$STATE/clock" ;;
@@ -143,7 +165,7 @@ request() {
   printf '%s\t%s\tproofs/p%s.lean\tnew\t%s\t%s\t%s\n' "$1" "${heads[$1]}" "$1" "$$" \
     "$(printf 'proof %s' "$1" | base64 -w0)" "${2:-$fixture/seed/.git}"
 }
-for CASE in steady late late-unavailable changed cold read-fallback unreadable push-race shared shared-race growth shared-growth growth-fallback shared-prefix shared-prefix-late shared-prefix-moved shared-prefix-row shared-alt shared-alt-moved shared-outgrows-filter shared-live-retry shared-live-blocked shared-clean-turn shared-salvage-oldest shared-salvage-stale shared-salvage-missing shared-salvage-reserved; do
+for CASE in steady late late-unavailable changed cold read-fallback unreadable push-race shared shared-race growth shared-growth growth-fallback shared-prefix shared-prefix-late shared-prefix-moved shared-prefix-row shared-prefix-pool shared-prefix-pool-moved shared-prefix-pool-mismatch shared-prefix-pool-expired shared-prefix-pool-draft shared-prefix-pool-local shared-prefix-pool-incomplete shared-alt shared-alt-moved shared-outgrows-filter shared-live-retry shared-live-blocked shared-clean-turn shared-small-turn shared-salvage-oldest shared-salvage-stale shared-salvage-missing shared-salvage-reserved shared-slot-batch shared-slot-stale shared-slot-fail shared-slot-missing shared-slot-mixed-fail shared-slot-few shared-slot-probe-fail shared-share-turn shared-share-cap shared-share-places shared-share-few shared-share-off; do
   export CASE STATE="$fixture/$CASE"
   work="$STATE/work_1"; q="$STATE/oma-merge-spool"
   mkdir -p "$work" "$q/req" "$q/res"
@@ -153,6 +175,20 @@ for CASE in steady late late-unavailable changed cold read-fallback unreadable p
     request "$i" > "$q/req/190000000100000000$i.$i.1"
   done
   git --git-dir="$REMOTE" update-ref refs/pull/1/head "${heads[1]}"
+  if [[ $CASE == shared-slot-* ]]; then
+    for i in 2 3 4 5; do
+      git init -q "$work/base_$i"
+      git -C "$work/base_$i" fetch -q --depth=1 "file://$REMOTE" "refs/pull/$i/head:refs/oma/req/$i"
+      request "$i" "$work/base_$i/.git" > "$q/req/190000000100000000$i.$i.1"
+    done
+    case "$CASE" in
+      shared-slot-stale)
+        git -C "$work/base_2" fetch -q --depth=1 "file://$REMOTE" "+refs/pull/3/head:refs/oma/req/2" ;;
+      shared-slot-missing|shared-slot-mixed-fail|shared-slot-few)
+        git -C "$work/base_2" update-ref -d refs/oma/req/2
+        if [[ $CASE == shared-slot-few ]]; then git -C "$work/base_4" update-ref -d refs/oma/req/4; fi ;;
+    esac
+  fi
   if [[ $CASE == shared-salvage-* ]]; then
     for i in 4 5 6; do request "$i" > "$q/req/190000000100000000$i.$i.1"; done
   fi
@@ -165,6 +201,11 @@ for CASE in steady late late-unavailable changed cold read-fallback unreadable p
     mkdir "$STATE/wave"
     for i in 5 6 7 8; do request "$i" > "$STATE/wave/190000000100000000$i.$i.1"; done
   fi
+  # (.github/merger-early-share: 16 requests, or 15, with this one)
+  if [[ $CASE == shared-share-* ]]; then
+    for i in {4..16}; do request "$i" > "$q/req/1900000001000000$(printf %03d "$i").$i.1"; done
+    [[ $CASE != shared-share-few ]] || rm "$q/req/1900000001000000016.16.1"
+  fi
   if [[ $CASE == *growth* ]]; then
     mkdir "$STATE/wave"
     for i in 4 5 6; do request "$i" > "$STATE/wave/190000000100000000$i.$i.1"; done
@@ -174,7 +215,7 @@ for CASE in steady late late-unavailable changed cold read-fallback unreadable p
   git clone -q --depth=1 --single-branch "file://$REMOTE" "$work/base"
   mkdir -p "$work/base/tools" "$work/base/.github"
   cp "$root"/tools/{merger_spacing.sh,verify_writer_head.py,prooflen.py} "$work/base/tools/"
-  if [[ $CASE == shared-prefix* ]]; then
+  if [[ $CASE == shared-prefix* || $CASE == shared-slot-* ]]; then
     cp "$root/tools/group_commits.py" "$work/base/tools/"
     echo 'use 54 2000000000' > "$work/base/.github/merger-group-build"
   elif [[ $CASE == shared-outgrows-filter ]]; then
@@ -226,15 +267,42 @@ print(os.environ["HEAD_SHA"] + "\trefs/pull/1/head")
 PYTHON
   fi
   echo 180 > "$work/base/.github/merger-push-gap"
+  if [[ $CASE == shared-share-* ]]; then
+    # 85 % of 18 places, rounded up, is 16 requests; of 27 places it is 23
+    echo 'use 2000000000' > "$work/base/.github/merger-early-share"; echo 'use 18 2000000000' > "$work/base/.github/merger-workers"
+    case "$CASE" in
+      *-off) echo off > "$work/base/.github/merger-early-share" ;;
+      *-places) echo 'use 27 2000000000' > "$work/base/.github/merger-workers" ;;
+      *-cap) echo 'use 27 2000000000' > "$work/base/.github/merger-workers"; echo 18 > "$work/slots_cap" ;;
+    esac
+  fi
   sed 's|/tmp/oma-|"$STATE"/oma-|g' "$root/tools/git_merge.sh" > "$work/writer.sh"
+  cp "$root/tools/proved_ahead.py" "$work/"; mkdir -p "$work/../data"; cp "$root/data/twins.json" "$work/../data/"
   echo 1900000000 > "$STATE/clock"; cp "$STATE/clock" "$STATE/oma-last-group-push"
   rc=0
   (cd "$work" || exit 1
    if [[ $CASE == shared* ]]; then
      export OMA_WRITER_SPACING=1 GITHUB_WORKSPACE="$work" OMA_WRITER_CLOCK="$STATE/oma-last-group-push"
-     if [[ $CASE == shared-clean-turn ]]; then
+     if [[ $CASE == shared-prefix-pool* ]]; then
+       export OMA_ORDER_MODE=use OMA_WRITER_READY=yes
+       mv base "$STATE/base_1"
+       ln -s "$STATE/base_1" base
+       echo 'use 16 2000000000' > base/.github/merger-group-fetch
+       echo 'use 1600000000' > base/.github/merger-writer-receipts
+       echo "proof 1" > checked.lean
+       case "$CASE" in
+         *-expired) echo 'use 16 1600000000' > base/.github/merger-group-fetch ;;
+         *-draft) export OMA_WRITER_READY=no ;;
+         *-mismatch) echo "unrelated bytes" > checked.lean ;;
+       esac
+       cp checked.lean base/proofs/p1.lean
+       if [[ $CASE == *-local ]]; then echo "changed" > checked.lean; fi
+     fi
+     if [[ $CASE == shared-clean-turn || $CASE == shared-small-turn || $CASE == shared-share-* ]]; then
        # The preceding 50-second ordinary push ended at 1900000000.
        echo '1899999950 1900000000' > "$OMA_WRITER_CLOCK.ordinary"
+       # The early turn needs a full wave (MERGER_EARLY_MIN_GROUP, default 36); this fixture's group is small.
+       case "$CASE" in shared-small-turn) ;; shared-share-*) export MERGER_EARLY_MIN_GROUP=28 ;; *) export MERGER_EARLY_MIN_GROUP=1 ;; esac
      elif [[ $CASE != shared-salvage-* || $CASE == shared-salvage-reserved ]]; then
        echo "$((DUE + 14))" > "$work/writer-next-push"
      fi
@@ -243,7 +311,7 @@ PYTHON
     FPATH=proofs/p1.lean MODE=new TITLE=one bash writer.sh) > "$STATE/out" 2> "$STATE/log" || rc=$?
   [[ ! -e "$STATE/psql-called" ]] || { echo "ordinary merger called psql in $CASE" >&2; exit 1; }
   if [[ $CASE == shared-live-* ]]; then
-    expected=1; [[ $CASE != shared-live-blocked ]] || expected=2
+    expected=1; [[ $CASE != shared-live-blocked ]] || expected=4   # (kept three times, git_merge.sh retry_shared_group)
     [[ $(grep -c '^failed-live-fetch$' "$STATE/events") == "$expected" ]]
   fi
   if [[ $CASE == unreadable || $CASE == shared-live-blocked || $CASE == shared-salvage-stale ||
@@ -256,19 +324,34 @@ PYTHON
     esac
     continue
   fi
+  case "$CASE" in
+    shared-prefix-pool-moved|shared-prefix-pool-mismatch|shared-prefix-pool-incomplete)
+      [[ $rc == 3 && ! -s $STATE/out ]]
+      rc=0 ;;
+  esac
   if [[ $CASE == shared-alt-moved ]]; then [[ $rc == 3 ]]; rc=0; fi
   if (( rc )); then cat "$STATE/log" >&2; exit "$rc"; fi
   expected_pushes=1
   [[ $CASE != push-race ]] || expected_pushes=2
   [[ $(grep -c '^push ' "$STATE/events") == "$expected_pushes" ]]
   push_at=$(awk '$1=="push" {print $2; exit}' "$STATE/events")
-  if [[ $CASE == shared-clean-turn ]]; then
+  if [[ $CASE == shared-clean-turn || $CASE == shared-share-turn || $CASE == shared-share-cap ]]; then
     (( push_at >= DUE - 50 && push_at < DUE ))
     grep -Fq "ordinary-early=$((DUE-push_at))s" "$STATE/log"
     read -r started ended < "$STATE/oma-last-group-push.ordinary"
     [[ $started == "$push_at" && $ended == "$((push_at + 50))" && $(cat "$STATE/oma-last-group-push") == "$ended" ]]
   else
     (( push_at >= DUE ))
+    if [[ $CASE == shared-share-* ]] && grep -Eq 'ordinary-early=[1-9]' "$STATE/log"; then echo "$CASE took the early turn" >&2; exit 1; fi
+    if [[ $CASE == shared-small-turn ]]; then
+      # no early turn for a small group, but its one prefetch is kept, and its heads are read live again
+      # at the plain turn before the push (a head prefetched ~140 s earlier may have moved)
+      if grep -Eq 'ordinary-early=[1-9]' "$STATE/log"; then exit 1; fi
+      [[ $(grep -c '^fetch ' "$STATE/events") == 1 ]]
+      grep -q prefetched "$STATE/log"
+      (( push_at <= DUE + 10 ))
+      [[ $(awk -v d="$DUE" '$1 == "read" && $2 >= d' "$STATE/events" | wc -l) -ge 1 ]]
+    fi
   fi
   if [[ $CASE == shared-prefix* ]]; then
     base=$first; accepted=(1 2 3 4 5)
@@ -279,10 +362,42 @@ PYTHON
       shared-prefix-moved)
         base=$CONCURRENT; accepted=(1 4 5)
         if grep -Eq 'prebuilt=[1-9]' "$STATE/log"; then exit 1; fi ;;
+      shared-prefix-pool)
+        grep -q 'pooled=1 prebuilt=5' "$STATE/log"
+        if grep -q '^single-head' "$STATE/events"; then exit 1; fi ;;
+      shared-prefix-pool-expired|shared-prefix-pool-draft|shared-prefix-pool-local)
+        grep -q '^single-head' "$STATE/events"
+        if grep -q 'pooled=' "$STATE/log"; then exit 1; fi ;;
+      shared-prefix-pool-moved|shared-prefix-pool-mismatch|shared-prefix-pool-incomplete)
+        accepted=(2 3 4 5)
+        if grep -Eq 'pooled=|prebuilt=[1-9]' "$STATE/log" || grep -q '^single-head' "$STATE/events"; then exit 1; fi ;;
       shared-prefix-row)
         [[ $(git --git-dir="$REMOTE" log -1 --format=%s main~1) == 'new title' ]]
         if grep -Eq 'prebuilt=[1-9]' "$STATE/log"; then exit 1; fi ;;
     esac
+  elif [[ $CASE == shared-slot-* ]]; then
+    base=$first; accepted=(1 2 3 4 5)
+    case "$CASE" in
+      shared-slot-batch|shared-slot-probe-fail)
+        if [[ $CASE == shared-slot-probe-fail ]]; then [[ -e "$STATE/probe-failed" ]]; fi
+        grep -qx local-batch "$STATE/events"
+        grep -q 'slot-batch=4' "$STATE/log"
+        if grep -q '^remote-' "$STATE/events"; then exit 1; fi ;;
+      shared-slot-stale|shared-slot-missing)
+        grep -qx local-batch "$STATE/events"
+        grep -q 'slot-batch=3' "$STATE/log"
+        grep -qx remote-only-2 "$STATE/events"
+        if grep -qx remote-heads "$STATE/events"; then exit 1; fi ;;
+      shared-slot-few)
+        grep -qx remote-heads "$STATE/events"
+        if grep -qx local-batch "$STATE/events"; then exit 1; fi ;;
+      shared-slot-fail|shared-slot-mixed-fail)
+        grep -qx local-batch "$STATE/events"
+        grep -qx remote-heads "$STATE/events"
+        if grep -qx remote-only-2 "$STATE/events"; then exit 1; fi ;;
+    esac
+    [[ ! -e $work/base/.git/objects/info/alternates ]]
+    for relay in "$work"/gm-objects.*; do [[ ! -e $relay ]]; done
   elif [[ $CASE == shared-salvage-oldest ]]; then
     base=$first; accepted=(1 2 3)
     [[ $(wc -l < "$STATE/prefix-probes") -eq 1 ]]
@@ -298,7 +413,12 @@ PYTHON
     (( push_at <= DUE + 14 + 10 ))
   elif [[ $CASE == shared-alt* ]]; then
     base=$first; accepted=(1 2 3)
-    if [[ $CASE == shared-alt-moved ]]; then accepted=(2 3)
+    case "$CASE" in
+    shared-prefix-pool-moved|shared-prefix-pool-mismatch|shared-prefix-pool-incomplete)
+      [[ $rc == 3 && ! -s $STATE/out ]]
+      rc=0 ;;
+  esac
+  if [[ $CASE == shared-alt-moved ]]; then accepted=(2 3)
     else [[ $(wc -l < "$STATE/alt-confirmed") -ge 2 ]]; grep -q 'alt=1' "$STATE/log"; fi
   elif [[ $CASE == changed ]]; then
     base=$CONCURRENT; accepted=(1 4)
@@ -325,6 +445,8 @@ PYTHON
     (( growth_at < DUE ))
     if [[ $CASE == growth-fallback ]]; then grep -q 'prefetch-delta' "$STATE/log"
     else grep -q 'prefetched' "$STATE/log"; fi
+  elif [[ $CASE == shared-share-* ]]; then
+    base=$first; accepted=({1..16}); [[ $CASE != shared-share-few ]] || accepted=({1..15})
   else
     base=$first; accepted=(1 2 3)
   fi
@@ -335,7 +457,7 @@ PYTHON
   done
   if [[ $CASE == shared* ]]; then
     [[ -f $STATE/prefetched-off-lock ]]
-    [[ $CASE == shared-clean-turn || $CASE == shared-salvage-oldest ]] || (( push_at >= DUE + 14 ))
+    [[ $CASE == shared-clean-turn || $CASE == shared-small-turn || $CASE == shared-salvage-oldest || $CASE == shared-share-* ]] || (( push_at >= DUE + 14 ))
   fi
   [[ $(git --git-dir="$REMOTE" rev-parse "main~${#accepted[@]}") == "$base" ]]
   case "$CASE" in

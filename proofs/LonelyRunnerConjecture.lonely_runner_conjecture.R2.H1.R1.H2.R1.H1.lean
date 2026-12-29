@@ -41,22 +41,23 @@ theorem OMA.solution : OMA.R_LonelyRunnerConjecture_lonely_runner_conjecture_R2_
     exact unitAddCircle_dist_ge_of_mod a q (w i) hq (hmod i).1 (hmod i).2
   · intro w hpos hmono hdiv hlac hsum
     refine ⟨?_, ?_, ?_⟩
-    · obtain ⟨i, hi8⟩ := hdiv 8 (by omega) (by omega)
-      have h8le : 8 ≤ w i := Nat.le_of_dvd (hpos i) hi8
-      have hile : i ≤ (6 : Fin 7) := Fin.le_last i
-      exact le_trans h8le (hmono.monotone hile)
-    · have hch : (Nat.choose 8 2) ^ 6 = 28 ^ 6 := by decide
-      have hsub : (Finset.univ : Finset (Fin 7)).image (fun i => ({i} : Finset (Fin 7))) ⊆
+    · obtain ⟨i, hi⟩ := hdiv 8 (by omega) (by omega)
+      exact (Nat.le_of_dvd (hpos i) hi).trans (hmono.monotone (Fin.le_last i))
+    · have hsub : (Finset.univ : Finset (Fin 7)).image (fun i => ({i} : Finset (Fin 7))) ⊆
           (Finset.univ : Finset (Fin 7)).powerset.erase ∅ := by
         intro S hS
-        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hS
-        exact Finset.mem_erase.mpr ⟨Finset.singleton_ne_empty i, Finset.mem_powerset.mpr (Finset.subset_univ _)⟩
-      have hsum_eq : (∑ i : Fin 7, w i) =
-          ∑ S ∈ (Finset.univ : Finset (Fin 7)).image (fun i => ({i} : Finset (Fin 7))), S.gcd w := by
-        rw [Finset.sum_image (fun a _ b _ hab => Finset.singleton_injective hab)]
-        refine Finset.sum_congr rfl fun i _ => ?_
+        obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hS
         simp
-      rw [hsum_eq, ← hch]
-      exact le_trans (Finset.sum_le_sum_of_subset hsub) hsum
+      have heq : (∑ i : Fin 7, w i) =
+          ∑ S ∈ (Finset.univ : Finset (Fin 7)).image (fun i => ({i} : Finset (Fin 7))), S.gcd w := by
+        rw [Finset.sum_image (fun a _ b _ h => Finset.singleton_injective h)]
+        simp
+      rw [heq]
+      calc
+        _ ≤ ∑ S ∈ (Finset.univ : Finset (Fin 7)).powerset.erase ∅, S.gcd w :=
+          Finset.sum_le_sum_of_subset hsub
+        _ ≤ 28 ^ 6 := by
+          have hch : Nat.choose 8 2 = 28 := by decide
+          simpa [hch] using hsum
     · obtain ⟨i, j, hij, hj, hlt⟩ := hlac
       exact ⟨i, j, hij, hj, by omega⟩

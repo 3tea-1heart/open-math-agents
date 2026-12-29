@@ -1,5 +1,10 @@
 import OMAStatements.S_oeis_a398343
-import Mathlib
+import Mathlib.Order.WellQuasiOrder
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Data.Rat.Cast.Order
+import Mathlib.Data.Fintype.Pi
 
 namespace OMA.S_oeis_a398343
 
@@ -35,12 +40,10 @@ lemma sumrad (n : ℕ) (hn : n≠0) :
 def ratio {r : ℕ} (e p : Fin r → ℕ) : ℚ :=
   ∏ i, ((e i:ℚ) + 1/(p i:ℚ))
 
-lemma finite_prime_choices (r m : ℕ) (e : Fin r → ℕ) :
+lemma choices (r m : ℕ) (e : Fin r → ℕ) :
     {p : Fin r → ℕ | (∀ i, 0<p i) ∧ ratio e p = m}.Finite := by
   apply WellQuasiOrderedLE.finite_of_isAntichain
-  intro p hp q hq hpq hle
-  obtain ⟨hp,hpe⟩ := hp
-  obtain ⟨hq,hqe⟩ := hq
+  rintro p ⟨hp,hpe⟩ q ⟨hq,hqe⟩ hpq hle
   have hs : ∃ i, p i < q i := by
     by_contra! hn
     exact hpq (funext fun i => le_antisymm (hle i) (hn i))
@@ -48,20 +51,17 @@ lemma finite_prime_choices (r m : ℕ) (e : Fin r → ℕ) :
     unfold ratio
     apply prod_lt_prod
     · intro i _
-      have : 0 < (q i:ℚ) := by exact_mod_cast hq i
+      have := hq i
       positivity
-    · intro i _
-      have h : 0 < (p i:ℚ) := by exact_mod_cast hp i
-      have hsub : (p i:ℚ) ≤ (q i:ℚ) := by exact_mod_cast hle i
-      exact add_le_add_right (one_div_le_one_div_of_le h hsub) _
+    · exact fun i _ => add_le_add_right
+        (one_div_le_one_div_of_le (by exact_mod_cast hp i) (by exact_mod_cast hle i)) _
     · obtain ⟨i,hi⟩ := hs
-      have h : 0 < (p i:ℚ) := by exact_mod_cast hp i
-      have hsub : (p i:ℚ) < (q i:ℚ) := by exact_mod_cast hi
-      exact ⟨i,mem_univ _,add_lt_add_right (one_div_lt_one_div_of_lt h hsub) _⟩
+      exact ⟨i,mem_univ _,add_lt_add_right
+        (one_div_lt_one_div_of_lt (by exact_mod_cast hp i) (by exact_mod_cast hi)) _⟩
   rw [hpe,hqe] at hlt
   exact (lt_irrefl _ hlt)
 
-lemma divisor_bounds (n m : ℕ)
+lemma bounds (n m : ℕ)
     (H : (∏ p ∈ n.primeFactors,(n.factorization p*p+1)) = m*(∏ p ∈ n.primeFactors,p)) :
     n.primeFactors.card ≤ m + m.factorization 2 + 2 ∧
       ∀ p ∈ n.primeFactors, n.factorization p ≤ m := by
@@ -80,58 +80,41 @@ lemma divisor_bounds (n m : ℕ)
     refine Nat.le_of_mul_le_mul_right ?_ hD
     · rw [← prod_mul_distrib,← H]
       exact prod_le_prod' fun _ _ => Nat.le_succ _
-  let L := S.filter fun p => 2 ≤ e p
-  have hL : L.card ≤ m := by
-    have hpow : 2^L.card ≤ ∏ p ∈ L,e p := by
-      simpa using (prod_le_prod' (s:=L) (f:=fun _ => 2) (g:=fun p => e p)
-        fun p h => (mem_filter.mp h).2)
-    have hc := prod_le_prod_of_subset_of_one_le (s:=L) (t:=S) (f:=fun p => e p)
-      (filter_subset _ _) (fun _ _ => Nat.zero_le _) (fun p hp _ => he p hp)
-    have htwo : L.card < 2^L.card := Nat.lt_two_pow_self
-    omega
-  let T := S.filter fun p => e p=1 ∧ p≠2
-  have hv : T.card ≤ m.factorization 2+1 := by
-    have hd : 2^T.card ∣ ∏ p ∈ S,(e p*p+1) := by
-      have ha : (∏ _ ∈ T,(2:ℕ)) ∣ ∏ p ∈ T,(e p*p+1) := by
-        apply prod_dvd_prod_of_dvd
-        intro p h
-        obtain ⟨hs,heq,hne⟩ := mem_filter.mp h
-        have hodd := (hp p hs).eq_two_or_odd.resolve_left hne
-        rw [heq,one_mul]
-        omega
-      have hb := prod_dvd_prod_of_subset T S (fun p => e p*p+1) (show T⊆S from filter_subset _ _)
-      exact (by simpa using ha : 2^T.card ∣ ∏ p ∈ T,(e p*p+1)).trans hb
-    rw [H] at hd
-    have hh := (Nat.prime_two.pow_dvd_iff_le_factorization (mul_ne_zero hm hD.ne')).mp hd
-    rw [Nat.factorization_mul hm hD.ne',Finsupp.add_apply] at hh
-    have hs : Squarefree (∏ p ∈ S,p) := by
-      refine Finset.squarefree_prod_of_pairwise_isCoprime (fun p h q k hpq => ?_)
-        fun p h => (hp p h).squarefree
-      change IsRelPrime p q
-      rw [← Nat.coprime_iff_isRelPrime]
-      exact (Nat.coprime_primes (hp p h) (hp q k)).mpr hpq
-    have ho := hs.natFactorization_le_one 2
-    omega
+  -- All odd primes contribute a two in the combined product.
+  let E := ∏ p∈S,e p
+  have ep : 0<E := prod_pos he
+  have hd : 2^(S.erase 2).card ∣ ∏ p∈S,e p*(e p*p+1) := by
+    refine dvd_trans ?_ (prod_dvd_prod_of_subset (S.erase 2) S
+      (fun p => e p*(e p*p+1)) (erase_subset ..))
+    rw [←prod_const]
+    refine prod_dvd_prod_of_dvd _ _ fun p h => ?_
+    obtain ⟨hne,hs⟩ := mem_erase.mp h
+    have odd := (hp p hs).eq_two_or_odd.resolve_left hne
+    rw [Nat.dvd_iff_mod_eq_zero,Nat.mul_mod,Nat.add_mod,Nat.mul_mod (e p) p,odd]
+    rcases Nat.mod_two_eq_zero_or_one (e p) with h|h <;> simp [h]
+  rw [prod_mul_distrib,H] at hd
+  have hh := (Nat.prime_two.pow_dvd_iff_le_factorization
+    (mul_ne_zero ep.ne' (mul_ne_zero hm hD.ne'))).mp hd
+  rw [Nat.factorization_mul ep.ne' (mul_ne_zero hm hD.ne'),Finsupp.add_apply,
+    Nat.factorization_mul hm hD.ne',Finsupp.add_apply] at hh
+  have hE : E.factorization 2 ≤ m :=
+    Nat.factorization_le_of_le_pow (heprod.trans Nat.lt_two_pow_self.le)
+  have hs : Squarefree (∏ p ∈ S,p) := by
+    refine Finset.squarefree_prod_of_pairwise_isCoprime (fun p h q k hpq => ?_)
+      fun p h => (hp p h).squarefree
+    change IsRelPrime p q
+    rw [← Nat.coprime_iff_isRelPrime]
+    exact (Nat.coprime_primes (hp p h) (hp q k)).mpr hpq
+  have ho := hs.natFactorization_le_one 2
   constructor
-  · have hsub : S ⊆ L ∪ T ∪ {2} := by
-      intro p hp'
-      have hep := he p hp'
-      by_cases h2 : 2≤e p
-      · simp [L,T,hp',h2]
-      by_cases hp2 : p=2
-      · simp [hp2]
-      · have he1 : e p=1 := by omega
-        simp [L,T,hp',he1,hp2]
-    have h := card_le_card hsub
-    have h1 := card_union_le L T
-    have h2 := card_union_le (L ∪ T) ({2} : Finset ℕ)
-    simp only [card_singleton] at h2
-    change S.card ≤ _
+  · change S.card ≤ _
+    have := card_le_card (show S ⊆ insert 2 (S.erase 2) by
+      intro p h
+      by_cases e : p=2 <;> simp [e,h])
+    rw [card_insert_of_notMem (notMem_erase 2 S)] at this
     omega
   · intro p hp'
-    have hh := prod_le_prod_of_subset_of_one_le (s:={p}) (t:=S) (f:=fun p => e p)
-      (singleton_subset_iff.mpr hp') (fun _ _ => Nat.zero_le _) (fun q h _ => he q h)
-    simpa using hh.trans heprod
+    exact (Nat.le_of_dvd ep (dvd_prod_of_mem e hp')).trans heprod
 
 theorem solution : ∀ m : ℕ,
     {k : ℕ | 0<k ∧ (∑ d ∈ k.divisors, rad d) = m * rad k}.Finite := by
@@ -143,16 +126,13 @@ theorem solution : ∀ m : ℕ,
   let P (r : Fin (B+1)) (e : Fin r.val → Fin (m+1)) (p : Fin r.val → ℕ) :=
     ∏ i, p i ^ (e i).val
   have hU : (⋃ r : Fin (B+1), ⋃ e : Fin r.val → Fin (m+1), P r e '' C r e).Finite := by
-    apply Set.finite_iUnion
-    intro r
-    apply Set.finite_iUnion
-    intro e
-    exact (finite_prime_choices r m (fun i => (e i).val)).image _
+    exact Set.finite_iUnion fun r => Set.finite_iUnion fun e =>
+      (choices r m (fun i => (e i).val)).image _
   apply hU.subset
   intro n hn
   obtain ⟨hn,h⟩ := hn
   rw [sumrad n hn.ne',rad_eq hn.ne'] at h
-  obtain ⟨hc,he⟩ := divisor_bounds n m h
+  obtain ⟨hc,he⟩ := bounds n m h
   let r : Fin (B+1) := ⟨n.primeFactors.card,by dsimp [B];omega⟩
   let eqv : Fin r.val ≃ n.primeFactors :=
     (Fintype.equivFinOfCardEq (by simp [r] : Fintype.card n.primeFactors = r.val)).symm
@@ -170,17 +150,12 @@ theorem solution : ∀ m : ℕ,
       change (∏ i, (n.factorization (p i)*p i+1)) = _
       rw [hprod (fun q => n.factorization q*q+1),hprod (fun q => q)]
       exact h
-    have HQ : (∏ i, (((e i).val:ℚ)*(p i:ℚ)+1)) = (m:ℚ)*(∏ i,(p i:ℚ)) := by exact_mod_cast HN
-    change ratio (fun i => (e i).val) p = m
     unfold ratio
-    have hrewrite (i : Fin r.val) : ((e i).val:ℚ)+1/(p i:ℚ) =
-        (((e i).val:ℚ)*(p i:ℚ)+1)/(p i:ℚ) := by
-      have hpz : (p i:ℚ)≠0 := by exact_mod_cast (hpos i).ne'
-      field_simp
-    simp_rw [hrewrite]
-    rw [prod_div_distrib,div_eq_iff]
-    · exact HQ
-    · exact prod_ne_zero_iff.mpr fun i _ => by exact_mod_cast (hpos i).ne'
+    have pos (i) : (p i:ℚ) ≠ 0 := by exact_mod_cast (hpos i).ne'
+    apply mul_right_cancel₀ (prod_ne_zero_iff.mpr fun i _ => pos i)
+    rw [←prod_mul_distrib]
+    simp only [add_mul,div_mul_cancel₀ _ (pos _)]
+    exact_mod_cast HN
   · change (∏ i, p i ^ n.factorization (p i)) = n
     rw [hprod (fun q => q^n.factorization q)]
     simpa [Finsupp.prod] using Nat.prod_factorization_pow_eq_self hn.ne'

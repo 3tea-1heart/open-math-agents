@@ -102,41 +102,22 @@ theorem OMA.solution : type_of% @OMA.S_mo_449243.main := by
     rcases n with _ | m
     · omega
     · simp only [Nat.add_sub_cancel]
-      have hseq : sequence (m + 1) = ((m + 1 : ℕ) : ℤ) * oddProduct (m + 1) -
-          (range m).attach.sum
-            (fun i => sequence (i.val + 1) * oddProduct (m - i.val)) := by
-        rw [sequence]
-      rw [hseq]
+      rw [OMA.S_mo_449243.sequence.eq_2]
       have hih_sum :
           (range m).attach.sum
               (fun i => sequence (i.val + 1) * oddProduct (m - i.val)) =
             (range m).sum (fun i => (recurrence i 0 : ℤ) * oddProduct (m - i)) := by
-        have h1 :
-            (range m).attach.sum
-                (fun i => sequence (i.val + 1) * oddProduct (m - i.val)) =
-              (range m).attach.sum
-                (fun i => (recurrence i.val 0 : ℤ) * oddProduct (m - i.val)) := by
-          refine sum_congr rfl fun i _ => ?_
-          have him : i.val < m := Finset.mem_range.mp i.property
-          have heq : sequence (i.val + 1) = (recurrence i.val 0 : ℤ) := by
-            have := ih (i.val + 1) (Nat.succ_lt_succ him) (Nat.succ_pos i.val)
-            simpa only [Nat.add_sub_cancel] using this
-          rw [heq]
-        rw [h1]
-        exact sum_attach (range m) (fun i => (recurrence i 0 : ℤ) * oddProduct (m - i))
+        conv_rhs => rw [← sum_attach]
+        refine sum_congr rfl fun i _ => ?_
+        have h := ih (i.val + 1) (Nat.succ_lt_succ (mem_range.mp i.property)) (Nat.succ_pos _)
+        simpa using congrArg (fun z => z * oddProduct (m-i.val)) h
       rw [hih_sum]
       have hconv :
           (range (m + 1)).sum (fun i => (recurrence i 0 : ℤ) * oddProduct (m - i)) =
             ((m + 1 : ℕ) : ℤ) * oddProduct (m + 1) := by
         have hnat := recurrence_conv m 0
         rw [zero_add, Nat.choose_succ_self_right] at hnat
-        have hcast :
-            (((range (m + 1)).sum
-                (fun i => recurrence i 0 * Nat.doubleFactorial (2 * (m - i) - 1)) : ℕ) : ℤ) =
-              (((m + 1) * Nat.doubleFactorial (2 * (m + 1) - 1) : ℕ) : ℤ) :=
-          congrArg (Nat.cast : ℕ → ℤ) hnat
-        rw [Nat.cast_sum, Nat.cast_mul] at hcast
-        simpa only [Nat.cast_mul, oddProduct] using hcast
+        simpa [Nat.cast_sum, oddProduct] using congrArg (Nat.cast : ℕ → ℤ) hnat
       rw [sum_range_succ, Nat.sub_self] at hconv
       have hodd0 : oddProduct 0 = 1 := rfl
       rw [hodd0, mul_one] at hconv

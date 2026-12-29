@@ -1,57 +1,29 @@
 import OMAStatements.S_oeis_a111002
 
--- Problem: Colin Barker's recurrence for A111002.
--- Credit: @vavo. The gcd factorization follows the proof by @agchua.
+-- Credit: @MMexicann
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9ae139deef73d7ebde1195f6d2ed68705554498a/proofs/oeis-a111002.lean#L9-L43 (via LTS Wiki)
+open OMA.S_oeis_a111002
 
-open OMA.S_oeis_a111002 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a111002.main := by
-  have residues (x : ZMod 14) :
-      (x ^ 2 - x + 1).val.gcd ((x ^ 2 + 3 * x + 3).val.gcd 14) =
-        if x.val % 7 = 3 then 7 else 1 := by
-    revert x
-    decide
-  have formula (n : ℕ) : a n = (n ^ 2 + n + 1) * (if n % 7 = 3 then 7 else 1) := by
-    have hle : n ≤ n ^ 2 := Nat.le_self_pow two_ne_zero n
-    let B := n ^ 2 - n + 1
-    let C := n ^ 2 + 3 * n + 3
-    have hf : f n = (n ^ 2 + n + 1) * B := by
-      unfold f B
-      zify [hle]
-      ring
-    have hf' : f (n + 1) = (n ^ 2 + n + 1) * C := by
-      unfold f C
-      ring
-    have divides : B.gcd C ∣ 14 := by
-      have hB := Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_left B C)
-      have hC := Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_right B C)
-      have h := dvd_sub (dvd_mul_of_dvd_right hB (2 * (n : ℤ) + 5))
-        (dvd_mul_of_dvd_right hC (2 * (n : ℤ) - 3))
-      have he : (2 * (n : ℤ) + 5) * (B : ℤ) - (2 * (n : ℤ) - 3) * (C : ℤ) = 14 := by
-        dsimp [B, C]
-        push_cast [Nat.cast_sub hle]
-        ring
-      rw [he] at h
-      exact_mod_cast h
-    have hB : (B : ZMod 14) = (n : ZMod 14) ^ 2 - n + 1 := by
-      dsimp [B]
-      push_cast [Nat.cast_sub hle]
-      rfl
-    have hC : (C : ZMod 14) = (n : ZMod 14) ^ 2 + 3 * n + 3 := by
-      dsimp [C]
-      push_cast
-      rfl
-    have hg : B.gcd C = (B % 14).gcd ((C % 14).gcd 14) := by
-      calc
-        B.gcd C = (B.gcd C).gcd 14 := (Nat.gcd_eq_left divides).symm
-        _ = (Nat.gcd 14 B).gcd C := by rw [Nat.gcd_right_comm, Nat.gcd_comm B 14]
-        _ = _ := by rw [Nat.gcd_rec 14 B, Nat.gcd_assoc, Nat.gcd_rec 14 C]
-    have h := residues (n : ZMod 14)
-    rw [← hB, ← hC] at h
-    simp only [ZMod.val_natCast, Nat.mod_mod_of_dvd n (by decide : 7 ∣ 14)] at h
-    unfold a
-    rw [hf, hf', Nat.gcd_mul_left, hg, h]
+  have formula (n : ℕ) : a n = (n ^ 2 + n + 1) * (7 : ℕ).gcd (2 * n + 1) := by
+    let q := n ^ 2 + n + 1
+    let b := n * (n - 1) + 1
+    let m := 2 * n + 1
+    have h : f n = q * b ∧ f (n + 1) = q * (b + 2 * m) ∧
+        4 * b + 4 * m = 7 + m * m := by
+      cases n <;> refine ⟨?_, ?_, ?_⟩ <;> simp [f, q, b, m] <;> ring1
+    have hb : Nat.Coprime 2 b := (Nat.even_mul_pred_self n).add_one.coprime_two_left
+    have hm : Nat.Coprime 4 m := (show Odd m from ⟨n, rfl⟩).coprime_two_left.pow_left 2
+    rw [a, h.1, h.2.1, Nat.gcd_mul_left, Nat.gcd_self_add_right, hb.gcd_mul_left_cancel_right]
+    calc
+      _ = q * (4 * b + 4 * m).gcd m := by
+        rw [Nat.gcd_add_mul_right_left, hm.gcd_mul_left_cancel]
+      _ = _ := by rw [h.2.2, Nat.gcd_add_mul_right_left]
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 21 := ⟨n - 21, by omega⟩
-  simp only [Nat.reduceSubDiff, Nat.add_sub_cancel]
-  rw [formula (m + 21), formula (m + 14), formula (m + 7), formula m]
-  split_ifs <;> first | omega | push_cast; ring
+  have period (k : ℕ) : (7 : ℕ).gcd (2 * (k + 7) + 1) = (7 : ℕ).gcd (2 * k + 1) := by
+    rw [show 2 * (k + 7) + 1 = (2 * k + 1) + 2 * 7 by omega, Nat.gcd_add_mul_right_right]
+  simp only [Nat.reduceSubDiff, Nat.add_sub_cancel, formula]
+  rw [period (m + 14), period (m + 7), period m]
+  push_cast
+  ring1
