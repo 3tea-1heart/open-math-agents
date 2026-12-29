@@ -8,7 +8,7 @@ import Mathlib.Tactic.Ring
 
 namespace OMA.P_oeis_a278764
 
-open OMA.S_oeis_a278764 PowerSeries
+open OMA.S_oeis_a278764 Matrix PowerSeries
 
 private def b : ℕ → ℤ
   | 0 => 5 | 1 => 13 | 2 => 33 | 3 => 83 | 4 => 208 | 5 => 521
@@ -36,63 +36,52 @@ private theorem u_ratios (n : ℕ) : 5 * u n ≤ 2 * u (n + 1) ∧ 20 * u (n + 1
     simp only [Nat.add_assoc, Nat.reduceAdd] at *; omega
 
 private theorem u_min (n : ℕ) : 26 ≤ u n := by
-  induction n with | zero => decide | succ n ih => have := (u_ratios n).1; omega
+  induction n with
+  | zero => decide
+  | succ n ih => have := (u_ratios n).1; omega
 
 private def err (n : ℕ) : ℤ := u (n + 1) ^ 2 - u n * u (n + 2)
 
-private inductive V | mk (x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 : ℤ)
-
-private def minors (n : ℕ) : V :=
-  ⟨err n, u (n + 1) * u (n + 2) - u n * u (n + 3), u (n + 1) * u (n + 3) - u n * u (n + 4),
+private def minors (n : ℕ) : Fin 10 → ℤ :=
+  ![err n, u (n + 1) * u (n + 2) - u n * u (n + 3), u (n + 1) * u (n + 3) - u n * u (n + 4),
     u (n + 1) * u (n + 4) - u n * u (n + 5), u (n + 2) ^ 2 - u (n + 1) * u (n + 3),
     u (n + 2) * u (n + 3) - u (n + 1) * u (n + 4), u (n + 2) * u (n + 4) - u (n + 1) * u (n + 5),
     u (n + 3) ^ 2 - u (n + 2) * u (n + 4), u (n + 3) * u (n + 4) - u (n + 2) * u (n + 5),
-    u (n + 4) ^ 2 - u (n + 3) * u (n + 5)⟩
+    u (n + 4) ^ 2 - u (n + 3) * u (n + 5)]
 
-private def step : V → V
-  | ⟨a, b, c, d, e, f, g, h, i, j⟩ =>
-    ⟨-d, -g, -i, -j, a + 3 * d, b, c + 2 * d, e - 3 * i, f + 2 * g - 3 * j, h + 2 * i⟩
+private def M : Matrix (Fin 10) (Fin 10) ℤ :=
+  !![0, 0, 0, 0, 1, 0, 0, 0, 0, 0; 0, 0, 0, 0, 0, 1, 0, 0, 0, 0; 0, 0, 0, 0, 0, 0, 1, 0, 0, 0;
+    -1, 0, 0, 0, 3, 0, 2, 0, 0, 0; 0, 0, 0, 0, 0, 0, 0, 1, 0, 0; 0, 0, 0, 0, 0, 0, 0, 0, 1, 0;
+    0, -1, 0, 0, 0, 0, 0, 0, 2, 0; 0, 0, 0, 0, 0, 0, 0, 0, 0, 1; 0, 0, -1, 0, 0, 0, 0, -3, 0, 2;
+    0, 0, 0, -1, 0, 0, 0, 0, -3, 0]
 
-private def row : ℕ → V
-  | 0 => ⟨1, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩
-  | k + 1 => step (row k)
+set_option maxHeartbeats 8000000 in
+private theorem hcert :
+    M ^ 19 = (1526 : ℤ) • 1 - (4075 : ℤ) • M - (4983 : ℤ) • M ^ 2 + (18603 : ℤ) • M ^ 3 +
+      (753 : ℤ) • M ^ 4 - (28737 : ℤ) • M ^ 5 + (11732 : ℤ) • M ^ 6 + (1552 : ℤ) • M ^ 7 -
+      (25 : ℤ) • M ^ 8 + (5336 : ℤ) • M ^ 9 := by
+  decide +kernel
 
-private def dot : V → V → ℤ
-  | ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9⟩, ⟨b0, b1, b2, b3, b4, b5, b6, b7, b8, b9⟩ =>
-    a0*b0 + a1*b1 + a2*b2 + a3*b3 + a4*b4 + a5*b5 + a6*b6 + a7*b7 + a8*b8 + a9*b9
-
-private def c : ℕ → ℤ
-  | 0 => 1526 | 1 => -4075 | 2 => -4983 | 3 => 18603 | 4 => 753
-  | 5 => -28737 | 6 => 11732 | 7 => 1552 | 8 => -25 | 9 => 5336 | _ => 0
-
-private def comb : ℕ → V
-  | 0 => ⟨0, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩
-  | k + 1 =>
-    match comb k, row k with
-    | ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9⟩, ⟨b0, b1, b2, b3, b4, b5, b6, b7, b8, b9⟩ =>
-      let s := c k
-      ⟨a0+s*b0, a1+s*b1, a2+s*b2, a3+s*b3, a4+s*b4, a5+s*b5, a6+s*b6, a7+s*b7, a8+s*b8, a9+s*b9⟩
-
-private theorem err_stride (n : ℕ) : err (n + 19) = ∑ i ∈ Finset.range 10, c i * err (n + i) := by
-  have hstep (v : V) (m : ℕ) : dot v (minors (m + 1)) = dot (step v) (minors m) := by
-    rcases v with ⟨a, b, c, d, e, f, g, h, i, j⟩
+private theorem err_stride (n : ℕ) :
+    err (n + 19) = 1526 * err n - 4075 * err (n + 1) - 4983 * err (n + 2) + 18603 * err (n + 3) +
+      753 * err (n + 4) - 28737 * err (n + 5) + 11732 * err (n + 6) + 1552 * err (n + 7) -
+      25 * err (n + 8) + 5336 * err (n + 9) := by
+  have hstep : ∀ m, minors (m + 1) = M *ᵥ minors m := fun m => by
     have h5 := u_step m; have h6 := u_step (m + 1)
-    simp only [dot, step, minors, err, Nat.add_assoc]; rw [h6, h5]; ring
-  have hrow : ∀ k m, err (m + k) = dot (row k) (minors m) := fun k => by
+    funext i; fin_cases i <;>
+      simp [minors, err, M, Matrix.mulVec, dotProduct, Fin.sum_univ_succ, Nat.add_assoc]
+    all_goals (rw [h6, h5]; ring)
+  have hshift : ∀ k, minors (n + k) = M ^ k *ᵥ minors n := fun k => by
     induction k with
-    | zero => intro m; simp [row, minors, dot]
-    | succ k ih => intro m; rw [show m + (k + 1) = (m + 1) + k by omega, ih, hstep, row]
-  have hcomb : ∀ k v, dot (comb k) v = ∑ i ∈ Finset.range k, c i * dot (row i) v := fun k v => by
-    induction k with
-    | zero => rcases v with ⟨⟩; simp [comb, dot]
-    | succ k ih =>
-      rw [Finset.sum_range_succ, ← ih]; simp only [comb]
-      rcases comb k with ⟨⟩; rcases row k with ⟨⟩; rcases v with ⟨⟩; simp only [dot]; ring
-  have hcert : row 19 = comb 10 := rfl
-  rw [hrow, hcert, hcomb]
-  exact Finset.sum_congr rfl fun i _ => by rw [← hrow]
+    | zero => simp
+    | succ k ih => change minors (n + k + 1) = _; rw [hstep, ih, Matrix.mulVec_mulVec, pow_succ']
+  have hv := congrArg (fun X : Matrix (Fin 10) (Fin 10) ℤ => X *ᵥ minors n) hcert
+  simp only [Matrix.add_mulVec, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] at hv
+  have ha := congrFun hv 0
+  simp only [Pi.add_apply, Pi.sub_apply, zsmul_eq_mul, ← hshift, ← hstep] at ha; exact ha
 
-private theorem err_bound (n : ℕ) : 4 * |err n| ≤ 9 * u n := by
+set_option maxHeartbeats 8000000 in
+private theorem err_bound (n : ℕ) : -9 * u n ≤ 4 * err n ∧ 4 * err n ≤ 9 * u n := by
   have hit : ∀ m k : ℕ, (5 : ℤ) ^ k * u m ≤ 2 ^ k * u (m + k) := fun m k => by
     induction k with
     | zero => simp
@@ -103,33 +92,23 @@ private theorem err_bound (n : ℕ) : 4 * |err n| ≤ 9 * u n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases h : n < 19
-    · interval_cases n <;> norm_num [err, u, b]
+    · interval_cases n <;> decide +kernel
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 19 := ⟨n - 19, by omega⟩
-    have h1 : 4 * |err (k + 19)| ≤ ∑ i ∈ Finset.range 10, |c i| * (9 * u (k + i)) := by
-      rw [err_stride, ← abs_of_nonneg (by decide : (0 : ℤ) ≤ 4), ← abs_mul, Finset.mul_sum]
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi => ?_)
-      have := Finset.mem_range.mp hi
-      rw [mul_left_comm, abs_mul, abs_mul, abs_of_nonneg (by decide : (0 : ℤ) ≤ 4)]
-      exact mul_le_mul_of_nonneg_left (ih _ (by omega)) (abs_nonneg _)
-    have h2 : (5 : ℤ) ^ 19 * ∑ i ∈ Finset.range 10, |c i| * u (k + i) ≤ (5 : ℤ) ^ 19 * u (k + 19) := by
-      rw [Finset.mul_sum]
-      calc ∑ i ∈ Finset.range 10, (5 : ℤ) ^ 19 * (|c i| * u (k + i))
-        _ ≤ ∑ i ∈ Finset.range 10, |c i| * 5 ^ i * 2 ^ (19 - i) * u (k + 19) :=
-            Finset.sum_le_sum fun i hi => by
-              have := Finset.mem_range.mp hi
-              have hi' := hit (k + i) (19 - i)
-              rw [show k + i + (19 - i) = k + 19 by omega] at hi'
-              have hp : (5 : ℤ) ^ 19 = 5 ^ i * 5 ^ (19 - i) := by rw [← pow_add]; congr 1; omega
-              rw [hp]
-              have := mul_le_mul_of_nonneg_left hi' (mul_nonneg (abs_nonneg (c i)) (pow_nonneg (by decide : (0 : ℤ) ≤ 5) i))
-              linarith
-        _ = (∑ i ∈ Finset.range 10, |c i| * 5 ^ i * 2 ^ (19 - i)) * u (k + 19) := by rw [Finset.sum_mul]
-        _ ≤ (5 : ℤ) ^ 19 * u (k + 19) :=
-            mul_le_mul_of_nonneg_right (by simp only [Finset.sum_range_succ, Finset.sum_range_zero, c]; norm_num)
-              (by have := u_min (k + 19); omega)
-    have h3 : ∑ i ∈ Finset.range 10, |c i| * (9 * u (k + i)) = 9 * ∑ i ∈ Finset.range 10, |c i| * u (k + i) := by
-      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ => by ring
-    nlinarith [pow_pos (by decide : (0 : ℤ) < 5) 19]
+    obtain ⟨l0, r0⟩ := ih k (by omega); obtain ⟨l1, r1⟩ := ih (k + 1) (by omega)
+    obtain ⟨l2, r2⟩ := ih (k + 2) (by omega); obtain ⟨l3, r3⟩ := ih (k + 3) (by omega)
+    obtain ⟨l4, r4⟩ := ih (k + 4) (by omega); obtain ⟨l5, r5⟩ := ih (k + 5) (by omega)
+    obtain ⟨l6, r6⟩ := ih (k + 6) (by omega); obtain ⟨l7, r7⟩ := ih (k + 7) (by omega)
+    obtain ⟨l8, r8⟩ := ih (k + 8) (by omega); obtain ⟨l9, r9⟩ := ih (k + 9) (by omega)
+    have h0 := hit k 19; have h1 := hit (k + 1) 18; have h2 := hit (k + 2) 17; have h3 := hit (k + 3) 16
+    have h4 := hit (k + 4) 15; have h5 := hit (k + 5) 14; have h6 := hit (k + 6) 13; have h7 := hit (k + 7) 12
+    have h8 := hit (k + 8) 11; have h9 := hit (k + 9) 10; have hp := u_min (k + 19)
+    norm_num [Nat.add_assoc] at h0 h1 h2 h3 h4 h5 h6 h7 h8 h9
+    have hs := err_stride k
+    have hw : 1526 * u k + 4075 * u (k + 1) + 4983 * u (k + 2) + 18603 * u (k + 3) + 753 * u (k + 4) +
+        28737 * u (k + 5) + 11732 * u (k + 6) + 1552 * u (k + 7) + 25 * u (k + 8) + 5336 * u (k + 9) ≤ u (k + 19) := by
+      linarith only [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, hp]
+    exact ⟨by linarith only [hs, hw, l0, r1, r2, l3, l4, r5, l6, l7, r8, l9],
+      by linarith only [hs, hw, r0, l1, l2, r3, r4, l5, r6, r7, l8, r9]⟩
 
 private theorem a_eq_b (n : ℕ) : (a n : ℤ) = b n := by
   induction n using Nat.strong_induction_on with
@@ -140,15 +119,14 @@ private theorem a_eq_b (n : ℕ) : (a n : ℤ) = b n := by
     change (↑(a (k + 1) ^ 2 / a k) : ℤ) = b (k + 2)
     rw [Int.natCast_ediv, Int.natCast_pow, ih (k + 1) (by omega), ih k (by omega)]
     have hrel : 25 * (b (k + 1) ^ 2 - b k * b (k + 2)) = err k + u k + u (k + 2) - 2 * u (k + 1) := by unfold err u; ring
-    have := abs_le.mp (show |4 * err k| ≤ 9 * u k by rw [abs_mul, abs_of_nonneg (by decide : (0 : ℤ) ≤ 4)]; exact err_bound k)
-    have := u_ratios k; have := u_ratios (k + 1); have := u_min k
+    have := err_bound k; have := u_ratios k; have := u_ratios (k + 1); have := u_min k
     have : u k = 5 * b k + 1 := rfl
     simp only [Nat.add_assoc, Nat.reduceAdd] at *
     rw [Int.ediv_eq_iff_of_pos (by omega), mul_comm (b (k + 2))]; exact ⟨by omega, by omega⟩
 
 theorem main_proof : type_of% @OMA.S_oeis_a278764.main := by
-  refine ⟨fun n hn => ?_, ?_⟩
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
+  constructor
+  · rintro (_|_|_|_|_|_|k) hn <;> try omega
     simp only [a_eq_b]; rfl
   · simp only [a_eq_b]
     rw [show ((1 - X) * (1 - 2 * X - 3 * X ^ 3 - X ^ 5) : ℤ⟦X⟧) =
@@ -160,12 +138,9 @@ theorem main_proof : type_of% @OMA.S_oeis_a278764.main := by
     by_cases h : n < 6
     · interval_cases n <;> norm_num [b]
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
-    have h1 : ∀ j ≤ 6, j ≤ k + 6 := by omega
-    have h2 : ∀ j < 6, k + 6 ≠ j := by omega
-    simp only [h1, h2, if_true, if_false, Nat.reduceLeDiff, Nat.reduceLT]
-    change b (k + 6) - 3 * b (k + 5) + 2 * b (k + 4) - 3 * b (k + 3) + 3 * b (k + 2) - b (k + 1) + b k = _
-    have : b (k + 6) = 3 * b (k + 5) - 2 * b (k + 4) + 3 * b (k + 3) - 3 * b (k + 2) + b (k + 1) - b k := rfl
-    omega
+    simp (disch := omega) only [if_pos,if_neg,Nat.add_sub_assoc,Nat.reduceSub,Nat.add_zero]
+    rw [b.eq_7 k]
+    ring
 
 end OMA.P_oeis_a278764
 

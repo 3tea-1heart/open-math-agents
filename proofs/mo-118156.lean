@@ -1,33 +1,39 @@
 import OMAStatements.S_mo_118156
 import Mathlib
 
-namespace EisensteinDescent
+-- Problem: mo-118156
+-- Upstream: https://mathoverflow.net/questions/118156
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-private lemma even_pair (a b t : ℤ)
-    (h : a ^ 2 - a * b + b ^ 2 = 2 * t) : 2 ∣ a ∧ 2 ∣ b := by
-  have test : ∀ x y : ZMod 2, x ^ 2 - x * y + y ^ 2 = 0 → x = 0 ∧ y = 0 := by
-    decide
-  have e := congrArg (fun z : ℤ => (z : ZMod 2)) h
-  push_cast at e
-  rw [show (2 : ZMod 2) = 0 by decide, zero_mul] at e
-  simpa only [ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_ofNat] using test a b e
 
-end EisensteinDescent
+
+namespace OMA.Aux_mo_118156
+
+lemma halves (a b k : ℤ) (h : a ^ 2 - a * b + b ^ 2 = 2 * k) :
+    ∃ x y : ℤ, a = 2 * x ∧ b = 2 * y := by
+  rcases Int.even_or_odd a with ⟨x, hx⟩ | ⟨x, hx⟩ <;>
+    rcases Int.even_or_odd b with ⟨y, hy⟩ | ⟨y, hy⟩
+  · exact ⟨x, y, by omega, by omega⟩
+  all_goals
+    rw [hx, hy] at h
+    ring_nf at h
+    omega
+
+lemma descent (a b c d : ℤ)
+    (h : a ^ 2 - a * b + b ^ 2 = 2 * (c ^ 2 - c * d + d ^ 2)) :
+    a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 := by
+  by_cases hz : a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0
+  · exact hz
+  obtain ⟨x, y, rfl, rfl⟩ := halves a b _ h
+  have hc : c ^ 2 - c * d + d ^ 2 = 2 * (x ^ 2 - x * y + y ^ 2) := by
+    linarith
+  obtain ⟨u, v, rfl, rfl⟩ := halves c d _ hc
+  have small := descent x y u v (by linarith)
+  omega
+termination_by a.natAbs + b.natAbs + c.natAbs + d.natAbs
+decreasing_by omega
+
+end OMA.Aux_mo_118156
 
 theorem OMA.solution : type_of% @OMA.S_mo_118156.main := by
-  intro a b c d
-  induction hn : a.natAbs + b.natAbs + c.natAbs + d.natAbs using Nat.strong_induction_on
-      generalizing a b c d with
-  | h n ih =>
-    intro h
-    obtain ⟨⟨x, rfl⟩, ⟨y, rfl⟩⟩ := EisensteinDescent.even_pair a b _ h
-    have e : c ^ 2 - c * d + d ^ 2 = 2 * (x ^ 2 - x * y + y ^ 2) := by
-      linarith
-    obtain ⟨⟨u, rfl⟩, ⟨v, rfl⟩⟩ := EisensteinDescent.even_pair c d _ e
-    have f : x ^ 2 - x * y + y ^ 2 = 2 * (u ^ 2 - u * v + v ^ 2) := by
-      linarith
-    simp only [Int.natAbs_mul, show (2 : ℤ).natAbs = 2 by rfl] at hn
-    by_cases hz : n = 0
-    · omega
-    obtain ⟨rfl, rfl, rfl, rfl⟩ := ih (x.natAbs + y.natAbs + u.natAbs + v.natAbs) (by omega) x y u v rfl f
-    simp
+  exact OMA.Aux_mo_118156.descent
