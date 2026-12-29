@@ -5,7 +5,7 @@ import OMAStatements.S_beat_gilbert_varshamov_binary
 -- Gilbert covering inside an arbitrary host family. Unlike R1, the host
 -- need not be separated. Its local list bound is charged against its size.
 namespace OMA.R_beat_gilbert_varshamov_binary_R2
-open OMA.S_beat_gilbert_varshamov_binary
+open OMA.S_beat_gilbert_varshamov_binary (Word dOf A2)
 
 -- Average closed list size at most L (including each center).
 def H1 : Prop :=
@@ -13,7 +13,7 @@ def H1 : Prop :=
     ∃ᶠ (n : ℕ) in Filter.atTop, ∃ (U : Finset (Word n)) (L : ℕ),
       U.Nonempty ∧ 0 < L ∧ 0 < dOf δ n ∧
       (∑ x ∈ U, (U.filter (fun y => hammingDist x y < dOf δ n)).card) ≤ U.card * L ∧
-      (1 / (n : ℝ)) * Real.logb 2 ((U.card : ℝ) / (4 * L)) ≥ 1 - OMA.S_beat_gilbert_varshamov_binary.H2 δ + ε
+      (1 / (n : ℝ)) * Real.logb 2 ((U.card : ℝ) / (4 * L)) ≥ 1 - (-(δ * Real.logb 2 δ + (1 - δ) * Real.logb 2 (1 - δ))) + ε
 
 -- Finite expurgation: discard centers with list size greater than twice the bound.
 def H2 : Prop :=
@@ -22,7 +22,7 @@ def H2 : Prop :=
     ∃ F : Finset (Word n), F ⊆ U ∧ U.card ≤ 2 * F.card ∧
       ∀ x ∈ F, (F.filter (fun y => hammingDist x y < d)).card ≤ 2 * L
 
-theorem main : H1 → OMA.R_beat_gilbert_varshamov_binary_R2.H2 → type_of% @OMA.S_beat_gilbert_varshamov_binary.main := by
+theorem main : H1 → H2 → type_of% @OMA.S_beat_gilbert_varshamov_binary.main := by
   classical
   rintro ⟨δ, hδ, ε, hε, h⟩ trim
   refine ⟨δ, hδ, ε, hε, h.mono ?_⟩
@@ -84,7 +84,7 @@ theorem main : H1 → OMA.R_beat_gilbert_varshamov_binary_R2.H2 → type_of% @OM
       exact_mod_cast Finset.card_le_univ T
     · exact ⟨S, rfl, sep⟩
   have hf : 0 < (U.card : ℝ) := by exact_mod_cast Finset.card_pos.mpr hU
-  exact rate.trans (mul_le_mul_of_nonneg_left
+  exact le_trans rate (mul_le_mul_of_nonneg_left
     (Real.logb_le_logb_of_le (by norm_num : (1 : ℝ) < 2) (div_pos hf hl)
       (ratio.trans upper)) (by positivity))
 
