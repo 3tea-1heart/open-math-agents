@@ -1,0 +1,3 @@
+import OMAReductions.R_Green68_green_68_variants_bounded_intersection_R1_H2_R3
+
+theorem OMA.solution : OMA.R_Green68_green_68_variants_bounded_intersection_R1_H2_R3.H2 := OMA.R_Green68_green_68_variants_bounded_intersection_R1_H2_R3.H2_holds
