@@ -49,7 +49,7 @@ when the index first and last held it, and the facts below) and `main_files`:
   deferred file is retried; it never sees a rejection for admission.
 - The facts come from the GitHub lanes' `tools/main_sync.py` (OIDC), which adds `facts: {landStop, rules, flagged}` to a
   sync's last chunk (or a chunk of its own after it when the last has no room), read from the commit's tree with
-  nothing fetched (flagged only when both review blobs are in the clone, and within 5,000 ids and 200,000 bytes of
+  nothing fetched (flagged only when both review blobs are in the clone, and within 25,000 ids and 380,000 bytes of
   JSON, `MAIN_FLAGGED_MAX_BYTES`, which the site checks again: past it, unknown, and new proofs defer `flags_unknown`). The site stores them in `main_sync_hist` (migration `0010_main_sync_hist.sql`, the newest
   `MAIN_HIST_KEEP` 500 commits by `first_at`). Until a sync carries them, every lane accept is deferred
   `land_stop_unknown`: nothing is admitted through the lane, as before r7.
@@ -61,6 +61,10 @@ when the index first and last held it, and the facts below) and `main_files`:
   per row and on every LIVE it plans against, `git diff-tree --no-renames --quiet <receipt env_commit> LIVE --
   <catalogue_files path>` (and the proof rules + prereqs), holding the row pending on a difference or a read error;
   (2) credit is final only at mirror time (or acceptance is ordered after catalogue publication).
+- A review flag set after the acceptance holds a credit that was not paid yet: the catalogue confirmation
+  (`ACCEPT_CATALOGUE_CONFIRMED` in `lib/submitstore.ts`) also needs `main_sync_hist.flagged` of the observed commit to be known
+  and, for a `proofs/` file, without its id (the mirror holds the same files, `review_on_live`). The row waits: its credit goes
+  out once the flag is lifted or the mirror has landed it. A credit already paid is never looked at again.
 - `SITE_ACCEPT_MIRROR` must be `1` whenever `OMA_ACCEPT_CREDIT` is `1`. A row credited at acceptance is paid once the
   mirror lands it or once its catalogue is confirmed. With credit on and the mirror off, accepted rows hold their paths
   and can stay unpaid. Turn the mirror on with credit (or before it) and off only after credit is off and no row is
