@@ -43,8 +43,8 @@ export BATCH_LIST_SHARE=0
 CASE_SECONDS="107:12 107b:4 107c:4 1:3 2:15 3:4 4:5 5:22 6:40 6g:240 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
-66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 78b:25 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:30 98b:60 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15 108:65 108d:70 108e:65 109:45 110:45 110b:35
+66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 78b:25 78c:17 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:30 98b:60 99:30 99e:40 99k:140 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15 108:65 108d:70 108e:65 109:45 110:45 110b:35
 110c:100 110d:75"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
@@ -1669,6 +1669,28 @@ SITE_RUNNER_FAULTS=0 SITE_REMOTE_ACCEPT=land run || fail "cap 0: $(tail -5 "$fx/
   fail "cap 0: $(reported 791), local $(local_checks), posts $(posts)"
 
 fi
+# 78c. SITE_ALONE_TO_SERVER=1 (28 Dec), land mode: a file owed a check alone (slow 1, attempt 1) is sent to the checking
+# server and lands on its accept, nothing checked here; a file on its last attempt (5) stays here (alone); one sent that
+# runs over its time limit there again is never rejected for it: checked here, alone, and lands (slowpoke). Off: case 78.
+if want 78c; then
+setup
+printf '%s\n' "785 statements/a1.lean alice fine-a1" "786 statements/a2.lean bob fine-a2" | claim
+slow 785 1; jq 'map(if .seq == 786 then . + {attempts: 5} else . end)' "$MOCK_SITE/claim.json" > "$fx/cj" && mv "$fx/cj" "$MOCK_SITE/claim.json"
+SITE_ALONE_TO_SERVER=1 SITE_REMOTE_ACCEPT=land run || fail "alone to server: $(tail -5 "$fx/err")"
+[[ $(reported 785) == landed* && $(reported 786) == landed* ]] || fail "alone to server: $(reported 785) / $(reported 786)"
+[[ $(cat "$fx/calls") == statements/a2.lean && $(jq -sc '[.[].files[].id]' "$MOCK_LF/posts.log") == '["s785"]' ]] &&
+  grep -q "statements/a1.lean (receipt 785): owed a check alone (slow 1, attempt 1): sent to the checking server" "$fx/err" &&
+  grep -q "statements/a2.lean: checked alone (slow 0, attempt 5)" "$fx/err" ||
+  fail "alone to server: checked here $(cat "$fx/calls" 2>/dev/null), sent $(jq -sc '[.[].files[].id]' "$MOCK_LF/posts.log"): $(grep -E 'alone' "$fx/err" | head -4)"
+setup; echo "787 statements/a3.lean carol slowpoke-a3" | claim; slow 787 1
+SITE_ALONE_TO_SERVER=1 SITE_REMOTE_ACCEPT=land run || fail "alone to server, timeout: $(tail -5 "$fx/err")"
+[[ $(reported 787) == landed* && $(local_checks) == 1 && $(posts) == 1 ]] && grep -q "ran over its time limit on the checking server again (SITE_ALONE_TO_SERVER): checked here, alone" "$fx/err" &&
+  grep -q "statements/a3.lean: checked alone (slow 1" "$fx/err" ||
+  fail "alone to server, timeout: $(reported 787), local $(local_checks), posts $(posts): $(grep -E 'alone|time limit' "$fx/err" | head -4)"
+setup; echo "788 statements/a4.lean dave fine-a4" | claim; slow 788 1
+SITE_ALONE_TO_SERVER=1 SITE_REMOTE_ACCEPT=check run || fail "alone to server, check mode: $(tail -5 "$fx/err")"
+[[ $(reported 788) == landed* && $(local_checks) == 1 && $(posts) == 0 ]] || fail "alone to server, check mode (kept here): $(reported 788), local $(local_checks), posts $(posts)"
+fi
 # 80. (Antigravity 1, 2, 5) Classification only by what lts-check writes itself. A file whose Lean output has a line
 # "leanfast: no server answered" (lts-check copies its leanfast lines into the reason, after "leanfast: "; Lean exited 0)
 # ran Lean: a runner failure, not r_infra (exit 75's own result has exit_code 75: case 72). A timeout reading main's
@@ -2537,6 +2559,59 @@ fo_case 9957 9
 [[ $(reported 9957) == "defer whether the checking server checked it against the right prerequisites could not be read: tried again" ]] || fail "99j: $(reported 9957)"
 ! grep -q "^files" "$fx/ghcalls" 2>/dev/null || fail "99j: the list asked with the switch off"
 rm -f "$fx/ghcmpfiles"
+
+fi
+# 99k. (28 Dec, SITE_ENV_ASK_AGAIN=1) GitHub's compare refused once (a 429) was kept as "not on main" for every file of the
+# claim, main's own fetch refused too. On: asked again a few times, the answer read, the files land (k1); no answer at all:
+# back as not known, never "not on main", the asks shared by the claim's files (k2); off: as before (k3). A commit that is
+# not on main stays so, by main fetched again (k4) or by the compare's late answer (k5). The commit not fetched either,
+# and no compare: not known as well (k6).
+if want 99k; then
+mkdir -p "$fx/bin-k"; real_git=$(command -v git)
+cat > "$fx/bin-k/gh" <<EOF
+#!/usr/bin/env bash
+if [[ " \$* " == *"/compare/"* && -s "$fx/ghnone" ]]; then
+  n=\$(cat "$fx/ghnone"); if (( n > 0 )); then echo \$(( n - 1 )) > "$fx/ghnone"; echo "\$*" >> "$fx/ghcalls"; echo "gh: rate limit (HTTP 429)" >&2; exit 1; fi
+fi
+exec "$fx/bin/gh" "\$@"
+EOF
+cat > "$fx/bin-k/git" <<EOF
+#!/usr/bin/env bash
+# (main's fetches refused once the files were sent: \$fx/nomain, how many)
+if [[ -s "$MOCK_LF/posts.log" && " \$* " == *" fetch "* && " \$* " == *"refs/heads/main:"* ]]; then
+  n=\$(cat "$fx/nomain" 2>/dev/null || echo 0)
+  if (( n > 0 )); then echo \$(( n - 1 )) > "$fx/nomain"; echo "error: RPC failed; HTTP 429" >&2; exit 128; fi
+fi
+# (the env_commit's own fetch by id refused while \$fx/noid is there)
+if [[ -e "$fx/noid" && " \$* " == *" fetch "* && " \$* " == *" origin \$(cat "$MOCK_LF/env" 2>/dev/null) "* ]]; then echo "error: RPC failed; HTTP 429" >&2; exit 128; fi
+exec '$real_git' "\$@"
+EOF
+chmod +x "$fx/bin-k/gh" "$fx/bin-k/git"
+k_case() {   # $1 the env_commit's branch (main or side), $2 compares with no answer, $3 main's fetches refused, $4 the compare's answer
+  setup; echo "$2" > "$fx/ghnone"; echo "$3" > "$fx/nomain"; echo "$4" > "$fx/ghcompare"
+  [[ $1 == main ]] || git -C "$fx/seed" checkout -q -B side
+  echo "s9" > "$fx/seed/statements/s9.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm s9
+  git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
+  # (a side branch is there before the files are sent; main moves once they are)
+  if [[ $1 == main ]]; then echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"; else git -C "$fx/seed" push -q "file://$fx/origin.git" side; fi
+  printf '%s\n' "9991 proofs/s2.lean alice p-s2" "9992 proofs/s3.lean bob p-s3" "9993 proofs/s4.lean carol p-s4" | claim
+  PATH="$fx/bin-k:$PATH" SITE_REMOTE_ACCEPT=land run || fail "99k $*: $(tail -5 "$fx/err")"
+  asks=$(grep -c "compare/main\.\.\.$(cat "$MOCK_LF/env")" "$fx/ghcalls" 2>/dev/null)
+}
+k_all() { local s; for s in 9991 9992 9993; do [[ $(reported $s) == "$2"* ]] || fail "99k $1: $s: $(reported $s)"; done; }
+unread_k="defer whether the commit the checking server checked it against is on main could not be read ("
+notmain_k="defer the checking server checked it against a commit that is not on main ("
+SITE_ENV_ASK_AGAIN=1 k_case main 1 0 behind; k_all k1 "landed"
+(( asks == 2 )) || fail "99k k1: the compare asked $asks times"
+SITE_ENV_ASK_AGAIN=1 k_case main 99 99 behind; k_all k2 "$unread_k"
+(( asks == 3 )) && ! grep -q "not on main" "$fx/err" || fail "99k k2: the compare asked $asks times: $(grep -E 'compare|not on main' "$fx/err" | tail -3)"
+k_case main 1 99 behind; k_all "k3 (off)" "$notmain_k"
+(( asks == 1 )) || fail "99k k3: the compare asked $asks times"
+SITE_ENV_ASK_AGAIN=1 k_case side 99 0 behind; k_all k4 "$notmain_k"
+SITE_ENV_ASK_AGAIN=1 k_case side 1 99 diverged; k_all k5 "$notmain_k"
+touch "$fx/noid"; SITE_ENV_ASK_AGAIN=1 k_case main 99 99 behind; k_all k6 "$unread_k"; rm -f "$fx/noid"
+[[ $(grep -cF "SITE_ENV_ASK_AGAIN: \${{ vars.SITE_ENV_ASK_AGAIN || '0' }}" "$here/.github/workflows/batch-pr.yml") == 2 ]] || fail "SITE_ENV_ASK_AGAIN is not passed to the lanes"
+rm -f "$fx/ghnone" "$fx/nomain"
 
 fi
 # 100. (19 Dec: "main checkout is behind oma_commit ... (sync busy)" after every wave) A file sent in a round after a wave

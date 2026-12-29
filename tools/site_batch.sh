@@ -2282,6 +2282,8 @@ fi
 # built) reads it set: next_local)
 second_try_ok=0
 declare -A HZACC=() ASHADOW=()   # (accept_shadow: accepted by the checking server; sent to the site's shadow)
+declare -A RALONE=()   # (SITE_ALONE_TO_SERVER: files owed a check alone sent to the checking server, tools/site_batch_remote.sh r_presend)
+ALONE_SRV=0; [[ ${SITE_ALONE_TO_SERVER:-0} == 1 ]] && ALONE_SRV=1
 declare -A RSAMPLE=() RSENT=() RMATCH=() RMIS=() RQUEUED=()   # (recheck_report: accepts the checking server gave, sampled for a check here; sent; in the recheck outbox)
 declare -A SLOWREP=() RUNREP=() PASSED=() REPORTED=() ENVC=() NEEDLOC=() CHECKED=(); declare -a NLIN=() AT_MS=() SLOW=() ATTEMPTS=() RUNF=() SEQ=() ENTRY=() PATHS=() BLOB=() HANDLE=() AT=() AT_ISO=() AGENT=() MODEL=() KIND=() STATUS=() VERDICT=() REASON=() WAIT=() RETRY=() KEEP=() SUBM=() GROUP=() REFUSED=() CLAIMS=()
 # a blocker that may clear (an earlier pull request or batch, a review flag): the file waits and is tried again, for a
@@ -3529,7 +3531,7 @@ enqueue() {  # $1 "q" (the queue) or "s" (after it), $2 the group's indexes
   for i in $2; do PENDING[$i]=$1; done
   if [[ $1 == s ]]; then S+=("$2"); else Q+=("$2"); fi
 }
-drop_head() { local i; for i in ${Q[0]}; do unset "PENDING[$i]"; done; Q=("${Q[@]:1}"); ttries=0; races=0; KEPT=0; }
+drop_head() { local i; for i in ${Q[0]}; do unset "PENDING[$i]"; done; Q=("${Q[@]:1}"); ttries=0; races=0; KEPT=0; cr_n=0; }
 requeue_postponed() { (( ${#POSTPONED[@]} )) || return 0; if (( POSTPONE_S )); then enqueue s "${POSTPONED[*]}"; else enqueue q "${POSTPONED[*]}"; fi; }
 split_group() {  # $1 git's output, then the indexes of a refused push -> the groups to push instead, one per line
   local out=$1 i a n half; shift; local -a owners=() one=() two=() named=() rest=(); local -A seen=() lo=()
@@ -3607,7 +3609,7 @@ took_late() {  # $1 the main just fetched: every remembered push that is on it, 
   done
   (( ${#got[@]} )) || return 1
   for g in "${Q[@]}"; do g2=""; for j in $g; do [[ -n ${got[$j]:-} ]] || g2+="${g2:+ }$j"; done; [[ -n $g2 ]] && nq+=("$g2"); done
-  [[ ${nq[0]:-} == "${Q[0]:-}" ]] || { ttries=0; races=0; }
+  [[ ${nq[0]:-} == "${Q[0]:-}" ]] || { ttries=0; races=0; cr_n=0; }
   Q=("${nq[@]}")
   for g in "${S[@]}"; do g2=""; for j in $g; do [[ -n ${got[$j]:-} ]] || g2+="${g2:+ }$j"; done; [[ -n $g2 ]] && ns+=("$g2"); done
   S=("${ns[@]}")
@@ -3637,6 +3639,25 @@ RR_READ=0; [[ ${SITE_RACE_RETRY_READ_SECONDS:-0} =~ ^[1-9][0-9]{1,2}$ ]] && (( 1
 # ordinary path reads main again and waits its gap and the merger's turn before the next push, instead of pushing at
 # once the commit made on the main read before the refusal.
 RR_KEEP_GAP=0; [[ ${SITE_RACE_RETRY_KEEP_GAP:-0} == 1 ]] && RR_KEEP_GAP=1
+# SITE_COMMIT_REFS_AGAIN=<n> (1 to 5; unset, 0 or anything else: off): a push GitHub refuses with its own failure to write
+# the ref ("fatal error in commit_refs", "commit_refs_rules") says nothing of the files, so the group is not split for
+# it: the same files are pushed again after 10, 20, ... s, n times a group and CR_MAX (10) times a run at most, then as
+# before (split; a file alone: its tries). Each goes through the whole loop (the claim renewed, main read, the plan kept
+# when nothing moved, the merger's turn, the stops, the reservation, the push leased on the main it was built on), and
+# none is tried when the pause would pass the time kept for the checks, the run's deadline or the landing's bound.
+# (28 Dec: 11 such refusals; one lane landed 11 files in 7 pushes over 71 minutes, split after each)
+CR_AGAIN=0; [[ ${SITE_COMMIT_REFS_AGAIN:-0} =~ ^[1-5]$ ]] && CR_AGAIN=$SITE_COMMIT_REFS_AGAIN
+CR_MAX=10; cr_n=0; cr_all=0
+commit_refs_again() {  # $1 git's output: 0 the group is to be pushed again as it is (the pause made); 1 as before
+  local w
+  (( CR_AGAIN > 0 && cr_n < CR_AGAIN && cr_all < CR_MAX )) || return 1
+  grep -qE 'fatal error in commit_refs' <<< "$1" || return 1
+  w=$(( 10 * (cr_n + 1) + RANDOM % 5 ))
+  (( $(lu_cap "$w") == w )) && time_left $(( w + 30 )) && ! land_wait_reaches $(( w + 30 )) || return 1
+  cr_n=$(( cr_n + 1 )); cr_all=$(( cr_all + 1 ))
+  log "GitHub could not write main's ref (commit_refs): the same ${#LANDED[@]} files again in ${w}s ($cr_n of $CR_AGAIN)"
+  sleep "$w"
+}
 unset LU_FETCH_MAX   # (set only for the one call of lu_fetch that the race retry cuts; never from the environment)
 RACE_NOW=0; RACE_USED=0; RACE_THIS=0
 # land_until (remote: a wave while time is kept for the checks here): no push starts, and no push gap is waited for,
@@ -4357,7 +4378,7 @@ if (( has_accepted )); then
   # again after each push: once used up, every later push of the claim went with no gap at all, 9 Dec
   # 11:48:23-11:49:21Z: 7 single-file pushes in 58 s)
   RACE_NOW=0; RACE_THIS=0   # (SITE_RACE_RETRY: a retry never carries over into another landing, Neon r1 note)
-  ttries=0; races=0; yield_waits=0; yield_t0=0; gap_waits=0; Q=(); S=(); PENDING=(); KEPT_BEFORE=(); lanes_seen=0; KEPT=0; MAIN_READ=0
+  ttries=0; races=0; cr_n=0; yield_waits=0; yield_t0=0; gap_waits=0; Q=(); S=(); PENDING=(); KEPT_BEFORE=(); lanes_seen=0; KEPT=0; MAIN_READ=0
   g0=""
   for (( i = 0; i < N; i++ )); do
     [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] || continue
@@ -4380,7 +4401,7 @@ if (( has_accepted )); then
   while (( pushes < push_max && iters < 4 * push_max + 4 * N && ! lapsed )) && [[ -z $stop ]]; do
     if (( ! ${#Q[@]} )); then   # the queue done: the files kept before, each alone (or in one group, above)
       (( ${#S[@]} )) || break
-      enqueue q "${S[0]}"; S=("${S[@]:1}"); ttries=0; races=0
+      enqueue q "${S[0]}"; S=("${S[@]:1}"); ttries=0; races=0; cr_n=0
     fi
     iters=$(( iters + 1 ))
     if ! time_left 0; then stop=deadline; log "the run's deadline: no more pushes"; break; fi
@@ -4612,6 +4633,7 @@ if (( has_accepted )); then
       closed) stop=closed; last_refusal=$msg; log "main refuses every push for a reason no file controls: no file is blamed"; break ;;
       transient)
         last_refusal=$msg
+        commit_refs_again "$out" && continue
         if (( ${#LANDED[@]} == 1 )); then   # a single file: tried again after the other groups (its tries are its own)
           i=${LANDED[0]}; LT[$i]=$(( ${LT[$i]:-0} + 1 ))
           if (( LT[$i] < tries_max )); then drop_head; enqueue q "$i"; requeue_postponed; lu_sleep $(( 5 * 3 ** (LT[$i] - 1) )); continue; fi

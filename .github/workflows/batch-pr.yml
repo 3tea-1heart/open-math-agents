@@ -1221,6 +1221,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           LANES_REST: ${{ vars.LANES_REST || '1' }}
+          LANE_TREE_GIT: ${{ vars.LANE_TREE_GIT || '' }}   # (seconds Git has for it, then GitHub's archive; empty: 600, tools/lane_rest.sh; 0 would mean no limit)
         run: |
           git -C "$WS" sparse-checkout set tools data reductions statements .github
           ROOT=$PWD; source tools/batch_lib.sh; source tools/lane_rest.sh
@@ -1302,6 +1303,8 @@ jobs:
           SITE_LAND_FIRST: ${{ vars.SITE_LAND_FIRST || '0' }}
           SITE_REMOTE_ACCEPT: ${{ vars.SITE_REMOTE_ACCEPT || 'check' }}
           SITE_REMOTE_FAULT: ${{ vars.SITE_REMOTE_FAULT || 'defer' }}
+          # 1 (off by default): in land mode a file owed a check alone, not on its last attempt, goes to the checking server (tools/site_batch_remote.sh r_presend)
+          SITE_ALONE_TO_SERVER: ${{ vars.SITE_ALONE_TO_SERVER || '0' }}
           # a site lane on a new checking server, every verdict of it checked on this runner too (tools/site_lane.sh
           # ax_lane; docs/checking-boxes.md): the repository variable SITE_AX_LANE names the lane ("site-5"), or several
           # ("site-4,site-5"; empty, the default: none). Only such a lane's run is given the server's address and key, all three secrets: a variable's value
@@ -1349,6 +1352,10 @@ jobs:
           SITE_RACE_RETRY: ${{ vars.SITE_RACE_RETRY || '0' }}
           # 1 (off by default): an env_commit whose tree is not here is read through GitHub's file list from the file's base (tools/site_batch_remote.sh r_env_cmp)
           SITE_ENV_COMPARE: ${{ vars.SITE_ENV_COMPARE || '0' }}
+          # 1 (off by default): GitHub's compare of an env_commit with main that gave no answer is asked again, and never read as "not on main" (tools/site_batch_remote.sh r_gh_again)
+          SITE_ENV_ASK_AGAIN: ${{ vars.SITE_ENV_ASK_AGAIN || '0' }}
+          # 1 to 5 (0: off): times a group is pushed again as it is after GitHub's "fatal error in commit_refs", before it is split (tools/site_batch.sh commit_refs_again)
+          SITE_COMMIT_REFS_AGAIN: ${{ vars.SITE_COMMIT_REFS_AGAIN || '0' }}
           # a claim's ladder tail of at most this many files goes back once a wave landed, instead of waiting its rounds out
           # (tools/site_batch_remote.sh r_tail_end; 0: off); SITE_CLAIM_TAIL_RETRY: seconds before they are tried again (600)
           SITE_CLAIM_TAIL_MAX: ${{ vars.SITE_CLAIM_TAIL_MAX || '0' }}
@@ -2196,6 +2203,8 @@ jobs:
           SITE_RACE_RETRY_KEEP_GAP: ${{ vars.SITE_RACE_RETRY_KEEP_GAP || '0' }}   # (as the batch job's)
           SITE_RACE_RETRY: ${{ vars.SITE_RACE_RETRY || '0' }}   # (as the batch job's)
           SITE_ENV_COMPARE: ${{ vars.SITE_ENV_COMPARE || '0' }}   # (as the batch job's)
+          SITE_ENV_ASK_AGAIN: ${{ vars.SITE_ENV_ASK_AGAIN || '0' }}   # (as the batch job's)
+          SITE_COMMIT_REFS_AGAIN: ${{ vars.SITE_COMMIT_REFS_AGAIN || '0' }}   # (as the batch job's)
           SITE_PREREQ_WAIT_HOLD: ${{ vars.SITE_PREREQ_WAIT_HOLD || '0' }}   # (as the batch job's)
           # the decision store, for the credit this job sends itself (a claim with no work for the checking server, or
           # one whose receipts all landed earlier, is credited here): a landing that carries the sole publisher's

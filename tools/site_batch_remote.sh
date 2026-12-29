@@ -56,7 +56,7 @@
 #                                   checked here; check: checked here
 #   fault, timed_out in phase lean  the second-try rule (tools/site_batch.sh "Second tries") when Lean had (nearly) the
 #   with timeout_s >= MIN_LEAN_S    whole try: the first goes back with "slow" (no try used). The second try is never
-#                                   sent: a file owed a check alone (slow >= 1, or its last attempt) is checked here,
+#                                   sent (unless SITE_ALONE_TO_SERVER=1, r_presend: then a second timeout there comes back here): a file owed a check alone (slow >= 1, or its last attempt) is checked here,
 #                                   alone, as on main (remote_checks, before anything is sent; a second one rejected
 #                                   there); the rejection of a second timeout here stays only as a guard. Both only under the rejection's env rules (an
 #                                   env_commit of main with the file's base, the prerequisites meant); else r_infra. Lean's limit cut short (the build, a lock wait
@@ -730,7 +730,9 @@ r_submit() {
 
 # r_env_ok <env_commit> <base>: 0 the server checked against a commit of main that contains the commit the file was
 # sent on; 1 it does not contain it; 3 it is not on main (an open pull request's commit, say); 2 env_commit malformed,
-# or neither fetchable nor vouched for by GitHub; 4 when coalescing cut the lookup short.
+# or neither fetchable nor vouched for by GitHub; 4 when coalescing cut the lookup short; 5 (SITE_ENV_ASK_AGAIN=1 only)
+# whether main holds it is not known: GitHub's compare gave no answer and main could not be fetched again (never "not on
+# main", which only an answer or a main just fetched can say).
 # Every object probe with GIT_NO_LAZY_FETCH=1 (never a lazy fetch).
 # An env_commit not here (19 Dec: hz1's git sync v2 checks on main's newest commit when main only added proofs since
 # the commit asked for, lts-check's to_head rule, so env_commit is newer than this claim's main as the rule; the lane's
@@ -748,17 +750,20 @@ r_env_ok() {
   r_work_over && return 4
   if GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null; then
     GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$b" "$e" 2>/dev/null || return 1
-    r_on_main "$e" || r_gh_on_main "$e" || { r_fetch_main "$e"; r_on_main "$e"; } || return 3
+    r_on_main "$e" || r_gh_on_main "$e" || { r_fetch_main "$e"; r_on_main "$e"; } || { r_env_unread "main...$e" "$e" && return 5; return 3; }
     r_env_cmp "$e" "$b"
     return 0
   fi
   # (not fetchable: GitHub's word for both, else main fetched again, as before)
   if r_gh_ahead "$b" "$e" && r_gh_on_main "$e"; then log "checking server: env_commit ${e:0:12} could not be fetched; GitHub's compare places it on main, after ${b:0:12}"; r_env_cmp "$e" "$b"; return 0; fi
   r_fetch_main "$e"
-  GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null || return 2
+  GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$e^{commit}" 2>/dev/null || { if r_env_unread "$b...$e" "$e" || r_env_unread "main...$e" "$e"; then return 5; fi; return 2; }
   GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$b" "$e" 2>/dev/null || return 1
-  r_on_main "$e" || return 3
+  r_on_main "$e" || { r_env_unread "main...$e" "$e" && return 5; return 3; }
 }
+# r_env_unread <compare pair> <commit>: 0 when SITE_ENV_ASK_AGAIN=1 and neither GitHub's compare of the pair (asked, no
+# answer) nor a fetch of main made for the commit (RENVM) says anything
+r_env_unread() { (( R_ENV_AGAIN )) && [[ -n ${RGHU[$1]:-} && -z ${RENVM[$2]:-} ]]; }
 # r_on_main <commit>: 0 when main as fetched here (refs/batch/main) holds it
 r_on_main() { GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$1" ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null; }
 # r_fetch_oid <commit>: the commit fetched by its id, with every commit before it not here, under the clone's own filter
@@ -803,7 +808,7 @@ r_fetch_main() {
   local fb
   [[ -z ${RENVF[$1]:-} ]] || return 0
   RENVF[$1]=1; fb=$(r_budget "$r_envfetch"); r_ntips
-  (( fb >= 1 )) && git_read r_timeout 2 "$fb" "${G[@]}" fetch -q --no-tags --refmap= "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
+  (( fb >= 1 )) && git_read r_timeout 2 "$fb" "${G[@]}" fetch -q --no-tags --refmap= "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null && RENVM[$1]=1
   r_work_over && unset 'RENVF[$1]'
   return 0
 }
@@ -820,9 +825,41 @@ r_ntips() {
 # "" when it could not be read (gh, its token, the repository REPO; cut at 30 s and the time left). Asked once a pair
 # for the whole claim, an answer or none (RGHC: a claim's files share an env_commit, so one call, never one a file; a
 # GitHub refusing is not asked again). Never in a subshell (the cache)
+# SITE_ENV_ASK_AGAIN=1 (unset or anything else: off, as above): only an answer is kept for the claim. No answer: asked
+# again after 5 then 15 s (3 asks), and once more so for a later file, at least 60 s on, 3 rounds a pair at most; the
+# waits and asks after the first one take 180 s a claim at most (R_GHW), within the time left (r_budget). Still none:
+# RGHU says so, and r_env_ok then answers 5 (not known), never 3 (not on main).
+# (28 Dec: one refused compare (HTTP 429) was kept as "not on main" for a whole claim: site-4 gave back 51 files,
+# Lean already run, on env_commit 3e27db38fce4, site-0 19 files on 6726f79df78d; both are on main)
+R_ENV_AGAIN=0; [[ ${SITE_ENV_ASK_AGAIN:-0} == 1 ]] && R_ENV_AGAIN=1
+declare -gA RGHU=() RGHN=() RGHT=() RENVM=(); R_GHW=0
+r_gh_again() {  # $1 the pair <base>...<head>: R_GHS asked with the tries above
+  local k=$1 t fb w t0
+  R_GHS=""
+  if [[ -z ${REPO:-} ]]; then RGHU[$k]=1; return 0; fi
+  (( ${RGHN[$k]:-0} < 3 && $(date +%s) - ${RGHT[$k]:-0} >= 60 )) || return 0   # (asked a moment ago, or enough: RGHU stands)
+  RGHN[$k]=$(( ${RGHN[$k]:-0} + 1 ))
+  for t in 1 2 3; do
+    t0=$(date +%s)
+    if (( t > 1 )); then
+      w=$(( t == 2 ? 5 : 15 )); fb=$(r_budget $(( w + 1 )))
+      (( fb > w && R_GHW + w < 180 )) || break
+      log "GitHub's compare $k gave no answer: asked again in ${w}s"; sleep "$w"
+    fi
+    fb=$(r_budget 30); (( t > 1 && 180 - R_GHW - ($(date +%s) - t0) < fb )) && fb=$(( 180 - R_GHW - ($(date +%s) - t0) ))
+    (( fb >= 1 )) && R_GHS=$(r_timeout 2 "$fb" gh api "repos/$REPO/compare/$k" --jq .status 2>/dev/null) || R_GHS=""
+    [[ $R_GHS =~ ^(ahead|behind|identical|diverged)$ ]] || R_GHS=""
+    (( t == 1 )) || R_GHW=$(( R_GHW + $(date +%s) - t0 ))
+    r_work_over && { R_GHS=""; RGHN[$k]=$(( RGHN[$k] - 1 )); return 0; }
+    if [[ -n $R_GHS ]]; then RGHC[$k]=$R_GHS; unset 'RGHU[$k]'; return 0; fi
+  done
+  RGHU[$k]=1; RGHT[$k]=$(date +%s)
+  log "GitHub's compare $k could not be read (${RGHN[$k]} of 3 rounds)"
+}
 r_gh_cmp() {
   local fb k="$1...$2"
   if [[ -n ${RGHC[$k]+x} ]]; then R_GHS=${RGHC[$k]}; return 0; fi
+  if (( R_ENV_AGAIN )); then r_gh_again "$k"; return 0; fi
   R_GHS=""
   if [[ -n ${REPO:-} ]]; then
     fb=$(r_budget 30)
@@ -1142,6 +1179,7 @@ r_verdict() {
       2) r_infra "the checking server did not say which main it checked against (${ec:-none}): tried again" "$i"; return ;;
       1) r_infra "the checking server checked it against an older main than this claim needs (${ec}): checked again" "$i"; return ;;
       3) r_infra "the checking server checked it against a commit that is not on main (${ec}): checked again" "$i"; return ;;
+      5) r_infra "whether the commit the checking server checked it against is on main could not be read (${ec}): tried again" "$i"; return ;;
     esac
   fi
   # (a rejection holds only for what it was meant to be checked against; so does the accept of a proof replacing one on
@@ -1194,6 +1232,10 @@ r_verdict() {
         # (the second-try rule, as a timeout here: only when Lean itself had (nearly) the whole try)
         if (( SLOW[i] == 0 )); then
           keep_place "$i" "second try: a check ran over its time limit; it is checked once more in a later batch" "$second_retry"; SLOWREP[$i]=1
+        elif [[ -n ${RALONE[$i]:-} ]]; then   # (SITE_ALONE_TO_SERVER: owed a check alone, sent; its second timeout is
+          # never a rejection there: checked here, alone, as without the switch)
+          log "${PATHS[$i]} (receipt ${SEQ[$i]}): ran over its time limit on the checking server again (SITE_ALONE_TO_SERVER): checked here, alone"
+          r_local "$i" "owed a check alone (slow ${SLOW[$i]}, attempt ${ATTEMPTS[$i]}): ran over its time limit on the checking server again"
         else
           VERDICT[$i]=rejected
           REASON[$i]=$(printf '%s' "timeout: checked again, in a later batch than an earlier check that ran over its time limit, it ran over its time limit again; make it faster and send it again ($reason)" | cut -c1-300)
@@ -1466,7 +1508,7 @@ r_params() {
 # r_presend: what is never sent (remote_checks, below; and the land job, tools/site_split.sh, which so knows what the
 # work job sent): 1 when nothing of the claim is (the site gives no counts); r_npre, the files checked here for it
 r_presend() {
-  local ri capped=0 alone=0
+  local ri capped=0 alone=0 ralone=0
   r_npre=0
   if (( ! second_try_ok )); then
     if (( NOLOCAL )); then   # (no Lean here: the whole claim back for a hosted runner, nothing sent; exit 7, so the
@@ -1484,6 +1526,12 @@ r_presend() {
   #   a file owed a check alone (alone_due: a second try, slow >= 1, or its last attempt): main's scheduling in
   #   run_phases, one such check a claim, alone, the others back for a later claim; a second timeout on the server
   #   would be rejected without the check alone main gives it.
+  # SITE_ALONE_TO_SERVER=1 (28 Dec; unset or anything else: off, as before), land mode only: a file owed a check alone
+  #   that is not on its last attempt (ATTEMPTS < SITE_MAX_ATTEMPTS) is sent to the checking server instead (28 Dec:
+  #   receipt 160967 ran out of memory on the runner twice, over 13 GB, while the claim's accepts waited for that check).
+  #   A second Lean timeout there is never a rejection: the file comes back to be checked here, alone, as before
+  #   (r_verdict, RALONE); any other verdict is the server's as for every file. A last attempt stays here (what the
+  #   server reports when it runs out of memory is not settled yet).
   # SITE_NO_LOCAL_LEAN=1: given back for a hosted runner instead, at the end (r_local). Else their checks here must be
   # able to start (run_phases: SITE_CHECK_MAX before the run's deadline), or they would go back unchecked claim after
   # claim: the wait for the server ends by the deadline less SITE_CHECK_MAX and 60 s (r_until; resv), every request cut
@@ -1493,12 +1541,19 @@ r_presend() {
     if (( RUNF[ri] >= runner_max )); then
       r_local "$ri" "${RUNF[$ri]} runner failures already (SITE_RUNNER_FAULTS $runner_max)"; capped=$(( capped + 1 ))
       log "${PATHS[$ri]} (receipt ${SEQ[$ri]}): ${RUNF[$ri]} runner failures already: checked here, not sent to the checking server"
+    elif alone_due "$ri" && (( ALONE_SRV )) && [[ -z ${SPLIT:-} && ${SITE_REMOTE_ACCEPT:-check} == land ]] && (( ATTEMPTS[ri] < max_attempts )); then
+      # (not under SITE_SPLIT: the work and land jobs must agree on what was sent, and the land job's r_presend may run
+      # in check mode, .github/land-audit-stop; review r1 P1)
+      RALONE[$ri]=1; ralone=$(( ralone + 1 ))   # (SITE_ALONE_TO_SERVER=1: sent; a second timeout there comes back here, r_verdict)
+      log "${PATHS[$ri]} (receipt ${SEQ[$ri]}): owed a check alone (slow ${SLOW[$ri]}, attempt ${ATTEMPTS[$ri]}): sent to the checking server (SITE_ALONE_TO_SERVER; a last attempt stays here)"
     elif alone_due "$ri"; then
       r_local "$ri" "owed a check alone (slow ${SLOW[$ri]}, attempt ${ATTEMPTS[$ri]})"; alone=$(( alone + 1 ))
       log "${PATHS[$ri]} (receipt ${SEQ[$ri]}): owed a check alone (slow ${SLOW[$ri]}, attempt ${ATTEMPTS[$ri]}): checked here, not sent to the checking server"
     fi
   done
-  r_npre=$(( capped + alone ))
+  # (a file sent under SITE_ALONE_TO_SERVER counts too: it may come back to be checked here, so the time for that is
+  # kept (r_until) and the claim never says its checks are over early (r_checked_early); review r1 P2)
+  r_npre=$(( capped + alone + ralone ))
 }
 
 remote_checks() {

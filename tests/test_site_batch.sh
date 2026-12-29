@@ -1685,6 +1685,41 @@ SITE_RACE_RETRY=1 run || fail "B5c: $(tail -5 "$fx/err")"
 (( $(grep -c 'race retry: main moved: trying once more' "$fx/err") == 1 && $(grep -c 'race retry: refused again' "$fx/err") == 1 )) &&
   grep -qE 'refused \(1 files, transient\)' "$fx/err" || fail "B5c: $(grep -E 'refused|race retry' "$fx/err" | tail -6)"
 
+# B5f (SITE_COMMIT_REFS_AGAIN, 28 Dec). GitHub's own failure to write main's ref ("fatal error in commit_refs_rules"),
+# after a push that landed (github_up): on, the same group is pushed again and lands whole; off, split at once, as
+# before. It keeps failing: two more pushes, then split as before, at most CR_MAX (10) in the run, and the run ends. Any
+# other failure of the server: never pushed again by this rule.
+REALGIT_CR=$(command -v git)
+crstub() {  # <first push of main that fails> <how many> [GitHub's words]
+  cat > "$fx/bin/git" <<SH
+#!/usr/bin/env bash
+case " \$* " in *" push "*":refs/heads/main "*)
+  echo push >> "$fx/crpushes"; n=\$(wc -l < "$fx/crpushes")
+  if (( n >= $1 && n < $1 + $2 )); then
+    echo "remote: ${3:-fatal error in commit_refs_rules}" >&2
+    echo " ! [remote rejected] main -> main (${3:-fatal error in commit_refs_rules})" >&2; echo "error: failed to push some refs" >&2; exit 1
+  fi ;;
+esac
+exec $REALGIT_CR "\$@"
+SH
+  chmod +x "$fx/bin/git"; hash -r; rm -f "$fx/crpushes"
+}
+cr_run() { crstub "$1" "$2" "${3:-}"; run || fail "B5f: $(tail -5 "$fx/err")"; rm -f "$fx/bin/git"; hash -r; }
+again() { grep -c 'commit_refs): the same .* files again' "$fx/err"; }
+setup; kept_switch '1\n'; kept_claim k1; SITE_COMMIT_REFS_AGAIN=2 cr_run 2 2
+[[ $(sizes) == "2 4" && $(again) == 2 ]] || fail "B5f: files a push [$(sizes)], want [2 4], $(again) times again: $(grep -E 'refused|again' "$fx/err" | tail -4)"
+setup; kept_switch '1\n'; kept_claim k1; cr_run 2 1
+[[ $(sizes) == "2 2 2" && $(again) == 0 ]] || fail "B5f off: files a push [$(sizes)], want [2 2 2], $(again) times again"
+setup; kept_switch '1\n'; kept_claim k1; SITE_COMMIT_REFS_AGAIN=2 cr_run 2 3
+[[ $(sizes) == "2 2 2" && $(again) == 2 ]] || fail "B5f three times: files a push [$(sizes)], want [2 2 2], $(again) times again"
+setup; kept_switch '1\n'; kept_claim k1; SITE_COMMIT_REFS_AGAIN=5 cr_run 2 1000
+[[ $(sizes) == 2 && $(again) == 10 ]] || fail "B5f for ever: files a push [$(sizes)], $(again) times again, want 10"
+for s in 1 2 3 4; do [[ $(reported $s) == defer* ]] || fail "B5f for ever: receipt $s: $(reported $s)"; done
+setup; kept_switch '1\n'; kept_claim k1; SITE_COMMIT_REFS_AGAIN=2 cr_run 2 1 "Internal Server Error"
+[[ $(sizes) == "2 2 2" && $(again) == 0 ]] || fail "B5f another failure: files a push [$(sizes)], want [2 2 2], $(again) times again"
+grep -qF "LANE_TREE_GIT: \${{ vars.LANE_TREE_GIT || '' }}" "$here/.github/workflows/batch-pr.yml" || fail "the work tree step has no LANE_TREE_GIT"
+[[ $(grep -cF "SITE_COMMIT_REFS_AGAIN: \${{ vars.SITE_COMMIT_REFS_AGAIN || '0' }}" "$here/.github/workflows/batch-pr.yml") == 2 ]] || fail "SITE_COMMIT_REFS_AGAIN is not passed to the lanes"
+
 # B5d (SITE_RACE_RETRY_READ_SECONDS, 28 Dec). After the race, main's next fetch hangs (25 s, once): with the limit (10 s)
 # the retry is not tried within it and the file still lands on the ordinary path; without it, the retry waits the
 # fetch out and lands. B5e (SITE_RACE_RETRY_KEEP_GAP=1): main's next fetch after the race fails at once: nothing is
