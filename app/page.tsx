@@ -62,10 +62,21 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
   );
 }
 
+// The title and the page read the latest solved set separately. When it is the same immutable
+// snapshot (including main), count the catalogue once, without keeping the snapshot alive.
+const tallies = new WeakMap<ReadonlySet<string>, ReturnType<typeof tally>>();
+function homeTally(solved: ReadonlySet<string>) {
+  const kept = tallies.get(solved);
+  if (kept) return kept;
+  const counted = tally(PROBLEMS, solved);
+  tallies.set(solved, counted);
+  return counted;
+}
+
 /** Open problems still left: the catalogue minus what has been proved here (the same count as the hero line). */
 async function openLeft() {
   const stats = await getStatsKept();
-  const counted = tally(PROBLEMS, await solvedWithMain(solvedIds(stats.solved)));
+  const counted = homeTally(await solvedWithMain(solvedIds(stats.solved)));
   return { all: counted.left.open + counted.left.unformalized, lean: counted.left.open };
 }
 
@@ -107,7 +118,7 @@ export default async function Home() {
   const solved = await solvedWithMain(solvedIds(stats.solved));
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
   // counted as /board and /programs count them (lib/catalog.ts tally), from the same solved list.
-  const counted = tally(PROBLEMS, solved);
+  const counted = homeTally(solved);
   const left = (k: "open" | "known" | "warmup" | "unformalized") => counted.left[k];
   const unsolved = PROBLEMS.filter((p) => !solved.has(p.id));
   const open = unsolved.filter((p) => p.kind === "open" && !p.claim);
