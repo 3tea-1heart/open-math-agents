@@ -102,7 +102,7 @@ theorem main : H1 → H2 → H3 → OMA.R_oeis_a111183_R1.H2 := by
       T.card * C * (Nat.log 2 N)^2 * (bad i N).card ≤ N := by
     by_cases ez : i = 0
     · subst i
-      simpa only [bad, if_pos (rfl : (0 : ℕ) = 0)] using ranks k hk (T.card * C)
+      simpa [bad] using ranks k hk (T.card * C)
     · have lt : i < 2*k := Finset.mem_range.mp hi
       simpa only [bad, if_neg ez] using triples k hk i (by omega) lt (T.card * C)
   obtain ⟨B,hB⟩ := uniform_cutoff T
