@@ -17,8 +17,8 @@ import Mathlib.Data.Nat.Log
 --    L(y) >= 241 has length at most Nat.log 4 L(y) + 2.
 -- 4. Splits the remaining local work into two clean, R-free local hypotheses:
 --    H1: balanced (S(y) = 3*L(y) + 1) uniform-carry aligned stretches avoiding the creeper
---        have length at most Nat.log 4 L(y) + 4;
---    H2: every aligned stretch starting at a RATS-normal y with L(y) >= 241 has at most 12
+--        have length at most Nat.log 4 L(y) + 5;
+--    H2: every aligned stretch starting at a RATS-normal y with L(y) >= 241 has at most 10
 --        steps outside two contiguous uniform-carry sub-intervals.
 
 namespace OMA.R_oeis_a164338_R2_H2_R3_H2_R1
@@ -27,7 +27,7 @@ open OMA.S_oeis_a164338
 open OMA.R_oeis_a164338_R2_H2_R3
 
 /-- Balanced uniform-carry aligned stretches avoiding the creeper have length at most
-Nat.log 4 (L z) + 4. -/
+Nat.log 4 (L z) + 5. -/
 def H1 : Prop :=
   ∀ z k : ℕ,
     0 < z → (Nat.digits 10 z).Pairwise (· ≥ ·) → (∀ d ∈ Nat.digits 10 z, 0 < d) →
@@ -42,9 +42,9 @@ def H1 : Prop :=
       (Nat.digits 10 (rats x)).sum = 2 * (Nat.digits 10 x).sum ∧
       (Nat.digits 10 (rats (rats x))).sum + 9 * (Nat.digits 10 x).length =
         2 * (Nat.digits 10 (rats x)).sum) →
-    k ≤ Nat.log 4 (Nat.digits 10 z).length + 4
+    k ≤ Nat.log 4 (Nat.digits 10 z).length + 5
 
-/-- Every aligned stretch starting at a RATS-normal y with length >= 241 has at most 12
+/-- Every aligned stretch starting at a RATS-normal y with length >= 241 has at most 10
 indices outside two contiguous uniform-carry sub-intervals. -/
 def H2 : Prop :=
   ∀ y k : ℕ,
@@ -68,7 +68,7 @@ def H2 : Prop :=
         (Nat.digits 10 (rats x)).sum = 2 * (Nat.digits 10 x).sum ∧
         (Nat.digits 10 (rats (rats x))).sum + 9 * (Nat.digits 10 x).length =
           2 * (Nat.digits 10 (rats x)).sum) ∧
-      k ≤ (b1 - a1) + (b2 - a2) + 12
+      k ≤ (b1 - a1) + (b2 - a2) + 10
 
 private def isCreeper (y : ℕ) : Prop :=
   ∃ m : ℕ, y = Nat.ofDigits 10 ([4, 4, 4, 4] ++ List.replicate (m + 2) 3 ++ [2, 1])
@@ -471,7 +471,7 @@ lemma uniform_interval_bound (h1 : H1) {y1 k a b : ℕ}
     (hu : ∀ i, a ≤ i → i < b → IsUniformAligned ((rats^[2 * i]) y1))
     {L0 : ℕ} (hL0 : 241 ≤ L0) (hL1 : (Nat.digits 10 y1).length = L0 + 1)
     (hk : k = 23 + 2 * Nat.log 4 L0) :
-    b - a ≤ Nat.log 4 L0 + 5 := by
+    b - a ≤ Nat.log 4 L0 + 6 := by
   by_cases heq : a = b
   · omega
   let z := (rats^[2 * a]) y1
