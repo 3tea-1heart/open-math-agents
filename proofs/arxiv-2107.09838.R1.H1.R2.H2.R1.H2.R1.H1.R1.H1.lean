@@ -408,21 +408,21 @@ private lemma exists_weights_2d_ordered
         have h2 : C * b0 * (m1 / (C * b0) - b1 / b0 + (m2 / (C * b0) - b2 / b0) - 3 * (m0 / (C * b0) - 1)) =
             C * (3 * b0 - b1 - b2) - (3 * m0 - m1 - m2) := by
           field_simp; ring
-        rw [h1, h2] at h; linarith
+        rw [h1, h2] at h; rw [hb3z, hm3z0]; linarith
       · have h := mul_le_mul_of_nonneg_left hL2 hCb0p.le
         dsimp only [b1', b2', m0', m1', m2'] at h
         have h1 : C * b0 * (m2 / (C * b0) * w02) = m2 * w02 := by field_simp
         have h2 : C * b0 * (2 * (m2 / (C * b0) - b2 / b0) - 2 * (m0 / (C * b0) - 1) - 2 * (m1 / (C * b0) - b1 / b0)) =
             C * (2 * (b0 + b1 - b2)) - 2 * (m0 + m1 - m2) := by
           field_simp; ring
-        rw [h1, h2] at h; linarith
+        rw [h1, h2] at h; rw [hb3z, hm3z0]; linarith
       · have h := mul_le_mul_of_nonneg_left hL3 hCb0p.le
         dsimp only [b1', b2', m0', m1', m2'] at h
         have h1 : C * b0 * (m1 / (C * b0) * w01) = m1 * w01 := by field_simp
         have h2 : C * b0 * (2 * (m1 / (C * b0) - b1 / b0) - 2 * (m0 / (C * b0) - 1) - 2 * (m2 / (C * b0) - b2 / b0)) =
             C * (2 * (b0 - b1 + b2)) - 2 * (m0 - m1 + m2) := by
           field_simp; ring
-        rw [h1, h2] at h; linarith
+        rw [h1, h2] at h; rw [hb3z, hm3z0]; linarith
       · rw [hb3z, hm3z0]; linarith
     · have hm3p : 0 < m3' := lt_of_le_of_ne (hb3'0.trans hbm3') (Ne.symm hm3z)
       obtain ⟨w01, w02, w13, w23, hw01, hw02, hw13, hw23, hrow, hcol, hU1, hU2, hU3, hU4,
@@ -602,18 +602,18 @@ private lemma solve_fin1 (b m : (Fin 1 → Bool) → ℝ) (C : ℝ)
   · intro i
     dsimp only [E]
     rw [sum_fin1]
-    simp only [Fintype.card_fin, pow_one, W, hne01, hne01.symm, and_false, and_true, ↓reduceIte]
+    simp only [Fintype.card_fin, pow_one, W, hne01, and_false, and_true, ↓reduceIte]
     split_ifs <;> linarith
   · intro j
     dsimp only [E]
     rw [sum_fin1]
-    simp only [Fintype.card_fin, pow_one, W, hne01, hne01.symm, false_and, true_and, ↓reduceIte]
+    simp only [Fintype.card_fin, pow_one, W, hne01.symm, false_and, true_and, ↓reduceIte]
     split_ifs <;> linarith
   · intro f hf
     have hf01 : f p1_1 ≤ f p1_0 := hf hle01
     dsimp only [E]
     simp only [sum_fin1, Fintype.card_fin, pow_one, W, hne01, hne01.symm,
-      and_false, false_and, and_self, and_true, ↓reduceIte, zero_mul, add_zero, zero_add]
+      and_false, and_true, ↓reduceIte, zero_mul, zero_add]
     have hkey : C * (b p1_0 - b p1_1) ≤ (m p1_0 - m p1_1) + w * m p1_1 := by
       by_cases h0 : b p1_0 = 0
       · have hb1z : b p1_1 = 0 := le_antisymm (h0 ▸ hb01) (hb p1_1)
@@ -630,7 +630,7 @@ private lemma solve_fin1 (b m : (Fin 1 → Bool) → ℝ) (C : ℝ)
     have hf01 : f p1_1 ≤ f p1_0 := hf hle01
     dsimp only [E]
     simp only [sum_fin1, Fintype.card_fin, pow_one, W, hne01, hne01.symm,
-      and_false, false_and, and_self, and_true, ↓reduceIte, zero_mul, add_zero, zero_add]
+      and_false, and_true, ↓reduceIte, zero_mul, zero_add]
     nlinarith [hwb]
 
 private def q0 : Fin 2 → Bool := fun _ => false
