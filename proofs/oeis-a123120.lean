@@ -2,18 +2,19 @@ import OMAStatements.S_oeis_a123120
 import Mathlib.NumberTheory.SumFourSquares
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.IntervalCases
+open Fin (elim0)
 
 open OMA.S_oeis_a123120
 
 theorem add {n m a : ℕ} (h : IsSumPosSquares n m) (p : 0<a) :
     IsSumPosSquares (n+1) (m+a^2) := by
   obtain ⟨f,g,rfl⟩ := h
-  exact ⟨Fin.cons a f,Fin.forall_fin_succ.mpr ⟨p,g⟩,by simp [Fin.sum_univ_succ,add_comm]⟩
+  exact ⟨Fin.cons a f,Fin.forall_fin_succ.2 ⟨p,g⟩,by simp [Fin.sum_univ_succ,add_comm]⟩
 
-theorem pack (l : List ℕ) (p : ∀ x ∈ l, 0<x) :
+theorem pack (l : List ℕ) (p : ∀ x ∈ l, 0<x := by decide) :
     IsSumPosSquares l.length (l.map (·^2)).sum := by
   induction l with
-  | nil => exact ⟨Fin.elim0,fun i => Fin.elim0 i,by simp⟩
+  | nil => exact ⟨elim0,fun i => elim0 i,by simp⟩
   | cons a l ih =>
     simp at p
     simpa [add_comm] using add (ih p.2) p.1
@@ -33,11 +34,7 @@ theorem extend {k m} (h : Flex k m) (a : ℕ) : Flex (k+1) (m+a^2) := by
 theorem start : Flex 2 26 := by
   intro n l u
   interval_cases n
-  · exact pack [1,5] (by decide)
-  · exact pack [1,3,4] (by decide)
-  · exact pack [2,2,3,3] (by decide)
-  · exact pack [1,1,2,2,4] (by decide)
-  · exact pack [1,2,2,2,2,3] (by decide)
+  exacts [pack [1,5], pack [1,3,4], pack [2,2,3,3], pack [1,1,2,2,4], pack [1,2,2,2,2,3]]
 
 def legal (n m : ℕ) := n≤m ∧ m≠n+1 ∧ m≠n+2 ∧ m≠n+4 ∧ m≠n+5 ∧
     m≠n+7 ∧ m≠n+10 ∧ m≠n+13
@@ -49,19 +46,7 @@ theorem six (m) (h : legal 6 m) : IsSumPosSquares 6 m := by
     rwa [show 26+a^2+b^2+c^2+d^2=m by omega] at t
   unfold legal at h
   interval_cases m <;> try omega
-  · exact pack [1,1,1,1,1,1] (by decide)
-  · exact pack [1,1,1,1,1,2] (by decide)
-  · exact pack [1,1,1,1,2,2] (by decide)
-  · exact pack [1,1,1,1,1,3] (by decide)
-  · exact pack [1,1,1,2,2,2] (by decide)
-  · exact pack [1,1,1,1,2,3] (by decide)
-  · exact pack [1,1,2,2,2,2] (by decide)
-  · exact pack [1,1,1,2,2,3] (by decide)
-  · exact pack [1,2,2,2,2,2] (by decide)
-  · exact pack [1,1,1,1,3,3] (by decide)
-  · exact pack [1,1,2,2,2,3] (by decide)
-  · exact pack [2,2,2,2,2,2] (by decide)
-  · exact pack [1,1,1,2,3,3] (by decide)
+  exacts [pack [1,1,1,1,1,1], pack [1,1,1,1,1,2], pack [1,1,1,1,2,2], pack [1,1,1,1,1,3], pack [1,1,1,2,2,2], pack [1,1,1,1,2,3], pack [1,1,2,2,2,2], pack [1,1,1,2,2,3], pack [1,2,2,2,2,2], pack [1,1,1,1,3,3], pack [1,1,2,2,2,3], pack [2,2,2,2,2,2], pack [1,1,1,2,3,3]]
 
 -- The allowed excesses are closed under adding 0, 3, 8 or any
 -- number at least 15. These cover all positive squares minus one.
