@@ -13,7 +13,7 @@ namespace OMA.S_mo_380310
 
 /-- Properness of the action and a compact set of orbit representatives give compact
 small balls of uniform radius. Geodesic interpolation then gives compact larger balls. -/
-private lemma geometric_proper {G X : Type*} [Group G] [Group.FG G] [MetricSpace X]
+lemma geometric_proper {G X : Type*} [Group G] [Group.FG G] [MetricSpace X]
     [MulAction G X] (hc : IsCATZero X) (ha : IsGeometric G X) (p : X) : ProperSpace X := by
   classical
   obtain ⟨K, hK, hcover⟩ := ha.2.2
@@ -116,44 +116,41 @@ private lemma geometric_proper {G X : Type*} [Group G] [Group.FG G] [MetricSpace
   exact (hlarge n).of_isClosed_subset isClosed_closedBall
     (closedBall_subset_closedBall' ((div_lt_iff₀ hd).mp hn).le)
 
-private abbrev compactification {X : Type*} [MetricSpace X] (p : X) : Set (X → ℝ) :=
+variable {X : Type*} [MetricSpace X] {p : X} {h : X → ℝ} {γ : ℝ≥0 → X}
+
+abbrev compactification (p : X) : Set (X → ℝ) :=
   closure (range (normalizedDistance p))
 
-private lemma normalized_continuous {X : Type*} [MetricSpace X] (p : X) :
+lemma normalized_continuous (p : X) :
     Continuous (normalizedDistance p) :=
   continuous_pi fun x => ((continuous_const (y := x)).dist continuous_id).sub
     ((continuous_const (y := p)).dist continuous_id)
 
-private lemma normalized_difference {X : Type*} [MetricSpace X] (p y x z : X) :
-    normalizedDistance p y x - normalizedDistance p y z ≤ dist x z := by
-  unfold normalizedDistance
-  linarith [dist_triangle x z y]
-
-private lemma closure_difference {X : Type*} [MetricSpace X] {p : X} {h : X → ℝ}
+lemma closure_difference
     (hh : h ∈ compactification p) (x z : X) : h x - h z ≤ dist x z := by
   apply closure_minimal (t := {g : X → ℝ | g x - g z ≤ dist x z}) _ _ hh
   · rintro _ ⟨y, rfl⟩
-    exact normalized_difference p y x z
+    simp only [mem_setOf_eq, normalizedDistance]
+    linarith [dist_triangle x z y]
   · exact isClosed_le ((continuous_apply x).sub (continuous_apply z)) continuous_const
 
-private lemma closure_at_base {X : Type*} [MetricSpace X] {p : X} {h : X → ℝ}
+lemma closure_at_base
     (hh : h ∈ compactification p) : h p = 0 := by
   apply closure_minimal (t := {g : X → ℝ | g p = 0}) _ _ hh
   · rintro _ ⟨y, rfl⟩
     simp [normalizedDistance]
   · exact isClosed_eq (continuous_apply p) continuous_const
 
-private lemma isCompact_compactification {X : Type*} [MetricSpace X] (p : X) :
+lemma isCompact_compactification (p : X) :
     IsCompact (compactification p) := by
   refine (isCompact_univ_pi (fun x : X => isCompact_Icc (a := -dist x p) (b := dist x p))).of_isClosed_subset
     isClosed_closure ?_
-  intro h hh
+  intro h hh x _
   have h0 := closure_at_base hh
-  intro x _
   exact ⟨by linarith [closure_difference hh p x, dist_comm p x],
     by linarith [closure_difference hh x p]⟩
 
-private lemma normalized_center_bound {X : Type*} [MetricSpace X] (p y z x : X) :
+lemma normalized_center_bound (p y z x : X) :
     |normalizedDistance p y x - normalizedDistance p z x| ≤ 2 * dist y z := by
   rw [abs_le]
   unfold normalizedDistance
@@ -161,23 +158,23 @@ private lemma normalized_center_bound {X : Type*} [MetricSpace X] (p y z x : X) 
   · linarith [dist_triangle x y z, dist_triangle p z y, dist_comm z y]
   · linarith [dist_triangle x z y, dist_triangle p y z, dist_comm z y]
 
-private lemma interpolate_dist {X : Type*} [MetricSpace X] (hc : IsCATZero X)
+lemma interpolate_dist (hc : IsCATZero X)
     {a b z : X} {s : ℝ} (hs : 0 ≤ s) (hs' : s ≤ 1)
     (hz : IsInterpolation a b z s) (x : X) :
     dist x z ≤ (1 - s) * dist x a + s * dist x b := by
-  have h₁ : 0 ≤ 1 - s := by linarith
+  have h₁ := sub_nonneg.mpr hs'
   have h₂ : 0 ≤ (1 - s) * dist x a + s * dist x b := by positivity
   have habs : |dist x a - dist x b| ≤ dist a b := by
-    rw [abs_le]
-    constructor <;> linarith only [dist_triangle x a b, dist_triangle x b a, dist_comm b a]
+    rw [dist_comm x a, dist_comm x b]
+    exact abs_dist_sub_le a b x
   have hd : (dist x a - dist x b) ^ 2 ≤ dist a b ^ 2 := by
     simpa only [sq_abs] using (sq_le_sq₀ (abs_nonneg _) dist_nonneg).2 habs
   have hm := mul_le_mul_of_nonneg_left hd (mul_nonneg hs h₁)
   apply (sq_le_sq₀ dist_nonneg h₂).1
   nlinarith only [hc.2 a b z s hs hs' hz x, hm]
 
-private lemma closure_convex {X : Type*} [MetricSpace X] (hc : IsCATZero X)
-    {p : X} {h : X → ℝ} (hh : h ∈ compactification p)
+lemma closure_convex (hc : IsCATZero X)
+    (hh : h ∈ compactification p)
     {a b z : X} {s : ℝ} (hs : 0 ≤ s) (hs' : s ≤ 1)
     (hz : IsInterpolation a b z s) : h z ≤ (1 - s) * h a + s * h b := by
   apply closure_minimal (t := {g : X → ℝ | g z ≤ (1 - s) * g a + s * g b}) _ _ hh
@@ -192,7 +189,7 @@ private lemma closure_convex {X : Type*} [MetricSpace X] (hc : IsCATZero X)
 
 /-- Truncating the geodesic from `p` to `y` at radius `t` raises its normalized
 distance function at `x` by at most `dist x p ^ 2 / (2 * t)`. -/
-private lemma prefix_estimate {X : Type*} [MetricSpace X] (hc : IsCATZero X)
+lemma prefix_estimate (hc : IsCATZero X)
     {p y : X} {t : ℝ} (ht : 0 < t) (htR : t ≤ dist p y) :
     ∃ z : sphere p t, ∀ x : X,
       normalizedDistance p y x ≤ normalizedDistance p z.1 x ∧
@@ -200,7 +197,7 @@ private lemma prefix_estimate {X : Type*} [MetricSpace X] (hc : IsCATZero X)
   let R := dist p y
   have hR : 0 < R := ht.trans_le htR
   let s := t / R
-  have hs : 0 ≤ s := by dsimp [s]; positivity
+  have hs : 0 ≤ s := (div_pos ht hR).le
   have hs' : s ≤ 1 := (div_le_one hR).2 htR
   have hsR : s * R = t := div_mul_cancel₀ _ hR.ne'
   obtain ⟨z, hz⟩ := hc.1 p y s hs hs'
@@ -210,11 +207,9 @@ private lemma prefix_estimate {X : Type*} [MetricSpace X] (hc : IsCATZero X)
   · simp only [normalizedDistance, hz₁]
     change dist x y - R ≤ dist x z - t
     linarith [dist_triangle x z y]
-  · have habs : |dist x y - R| ≤ dist x p := by
-      rw [abs_le]
-      constructor <;> linarith [dist_triangle x p y, dist_triangle p x y, dist_comm p x]
-    have hsq : (dist x y - R) ^ 2 ≤ dist x p ^ 2 := by
-      simpa only [sq_abs] using (sq_le_sq₀ (abs_nonneg _) dist_nonneg).2 habs
+  · have hsq : (dist x y - R) ^ 2 ≤ dist x p ^ 2 := by
+      simpa only [sq_abs] using
+        (sq_le_sq₀ (abs_nonneg _) dist_nonneg).2 (abs_dist_sub_le x p y)
     have hmul := mul_le_mul_of_nonneg_left (sub_nonpos.mpr hsq) hs
     have hquad := hc.2 p y z s hs hs' hz x
     change dist x z ^ 2 ≤ (1 - s) * dist x p ^ 2 + s * dist x y ^ 2 -
@@ -225,16 +220,14 @@ private lemma prefix_estimate {X : Type*} [MetricSpace X] (hc : IsCATZero X)
     rw [hrw, hsR] at hquad
     simp only [normalizedDistance, hz₁]
     change dist x z - t ≤ dist x y - R + dist x p ^ 2 / (2 * t)
-    have hdiff : dist x z - t - (dist x y - R) ≤ dist x p ^ 2 / (2 * t) := by
-      rw [le_div_iff₀ (by positivity : 0 < 2 * t)]
-      nlinarith only [hquad, hmul, sq_nonneg (dist x z - t)]
-    linarith only [hdiff]
+    rw [add_comm, ← sub_le_iff_le_add, le_div_iff₀ (by positivity : 0 < 2 * t)]
+    nlinarith only [hquad, hmul, sq_nonneg (dist x z - t)]
 
-private def prefixFunctions {X : Type*} [MetricSpace X] (p : X) (t : ℝ) : Set (X → ℝ) :=
+def prefixFunctions (p : X) (t : ℝ) : Set (X → ℝ) :=
   {h | ∃ z : sphere p t, ∀ x : X, h x ≤ normalizedDistance p z.1 x ∧
     normalizedDistance p z.1 x ≤ h x + dist x p ^ 2 / (2 * t)}
 
-private lemma isClosed_prefixFunctions {X : Type*} [MetricSpace X] [ProperSpace X]
+lemma isClosed_prefixFunctions [ProperSpace X]
     (p : X) (t : ℝ) : IsClosed (prefixFunctions p t) := by
   let P := fun (x : X) (q : (X → ℝ) × sphere p t) =>
     q.1 x ≤ normalizedDistance p q.2.1 x ∧
@@ -256,7 +249,7 @@ private lemma isClosed_prefixFunctions {X : Type*} [MetricSpace X] [ProperSpace 
   rw [he]
   exact isClosedMap_fst_of_compactSpace _ hi
 
-private lemma compactification_split {X : Type*} [MetricSpace X] [ProperSpace X]
+lemma compactification_split [ProperSpace X]
     (hc : IsCATZero X) (p : X) {S : Set X} (hS : IsClosed S) {t : ℝ} (ht : 0 < t) :
     closure (normalizedDistance p '' S) ⊆
       normalizedDistance p '' (S ∩ closedBall p t) ∪ prefixFunctions p t := by
@@ -270,8 +263,8 @@ private lemma compactification_split {X : Type*} [MetricSpace X] [ProperSpace X]
   · exact Or.inr (prefix_estimate hc ht
       (le_of_lt (by simpa only [mem_closedBall, dist_comm y p, not_le] using h)))
 
-private lemma boundary_prefix {X : Type*} [MetricSpace X] [ProperSpace X]
-    (hc : IsCATZero X) {p : X} (h : Boundary p) {t : ℝ} (ht : 0 < t) :
+lemma boundary_prefix [ProperSpace X]
+    (hc : IsCATZero X) (h : Boundary p) {t : ℝ} (ht : 0 < t) :
     h.1 ∈ prefixFunctions p t := by
   have hs := compactification_split hc p isClosed_univ ht
     (by simpa only [image_univ] using h.2.1)
@@ -279,23 +272,23 @@ private lemma boundary_prefix {X : Type*} [MetricSpace X] [ProperSpace X]
   · exact (h.2.2 ⟨y, hy⟩).elim
   · exact hp
 
-private lemma support_of_prefix {X : Type*} [MetricSpace X]
-    {p : X} {h : X → ℝ} (hh : h ∈ compactification p) {t : ℝ}
+lemma support_of_prefix
+    (hh : h ∈ compactification p) {t : ℝ}
     {z : sphere p t} (hz : ∀ x, h x ≤ normalizedDistance p z.1 x ∧
       normalizedDistance p z.1 x ≤ h x + dist x p ^ 2 / (2 * t)) : h z.1 = -t := by
-  have hdist : dist p z.1 = t := by exact (dist_comm p z.1).trans (mem_sphere.mp z.2)
+  have hdist : dist p z.1 = t := (dist_comm p z.1).trans (mem_sphere.mp z.2)
   have hzp := closure_difference hh p z.1
   have hp := closure_at_base hh
   have hz' := (hz z.1).1
   simp only [normalizedDistance, dist_self, hdist, zero_sub] at hz'
   linarith
 
-private lemma boundary_unbounded_below {X : Type*} [MetricSpace X] [ProperSpace X]
-    (hc : IsCATZero X) {p : X} (h : Boundary p) (C : ℝ) : ∃ x, h.1 x < C := by
+lemma boundary_unbounded_below [ProperSpace X]
+    (hc : IsCATZero X) (h : Boundary p) (C : ℝ) : ∃ x, h.1 x < C := by
   obtain ⟨z, hz⟩ := boundary_prefix hc h (t := |C| + 1) (by positivity)
   exact ⟨z.1, by linarith [support_of_prefix h.2.1 hz, neg_abs_le C]⟩
 
-private lemma boundary_of_unbounded_below {X : Type*} [MetricSpace X] {p : X} {h : X → ℝ}
+lemma boundary_of_unbounded_below
     (hh : h ∈ compactification p) (hb : ∀ C : ℝ, ∃ x, h x < C) : h ∈ Boundary p := by
   refine ⟨hh, ?_⟩
   rintro ⟨y, rfl⟩
@@ -303,7 +296,7 @@ private lemma boundary_of_unbounded_below {X : Type*} [MetricSpace X] {p : X} {h
   exact (not_lt_of_ge (show 0 ≤ dist x y from dist_nonneg)) (by
     simpa only [normalizedDistance, sub_lt_iff_lt_add, neg_add_cancel] using hx)
 
-private lemma isCompact_boundary {X : Type*} [MetricSpace X] [ProperSpace X]
+lemma isCompact_boundary [ProperSpace X]
     (hc : IsCATZero X) (p : X) : IsCompact (Boundary p) := by
   have hb : Boundary p = compactification p ∩ ⋂ t : {t : ℝ // 0 < t},
       prefixFunctions p t.1 := by
@@ -321,8 +314,8 @@ private lemma isCompact_boundary {X : Type*} [MetricSpace X] [ProperSpace X]
   exact (isCompact_compactification p).inter_right
     (isClosed_iInter fun t => isClosed_prefixFunctions p t.1)
 
-private lemma support_unique {X : Type*} [MetricSpace X]
-    (hc : IsCATZero X) {p z w : X} {h : X → ℝ}
+lemma support_unique
+    (hc : IsCATZero X) {p z w : X}
     (hh : h ∈ compactification p) {t : ℝ} (ht : 0 ≤ t)
     (hz : dist p z = t) (hw : dist p w = t) (hhz : h z = -t) (hhw : h w = -t) :
     z = w := by
@@ -337,20 +330,20 @@ private lemma support_unique {X : Type*} [MetricSpace X]
     nlinarith only [hs, hq, sq_nonneg (dist z w)]
   exact dist_eq_zero.mp ((pow_eq_zero_iff (by decide : (2 : ℕ) ≠ 0)).mp hzero)
 
-private lemma ray_dist_base {X : Type*} [MetricSpace X] {p : X} {γ : ℝ≥0 → X}
+lemma ray_dist_base
     (hγ : Isometry γ) (hγ₀ : γ 0 = p) (t : ℝ≥0) : dist p (γ t) = (t : ℝ) := by
   rw [← hγ₀, hγ.dist_eq, dist_comm]
   simp [NNReal.dist_eq]
 
-private lemma ray_distance_ordered {X : Type*} [MetricSpace X] {γ : ℝ≥0 → X}
+lemma ray_distance_ordered
     (hγ : Isometry γ) {s t : ℝ≥0} (hst : s ≤ t) :
     dist (γ s) (γ t) = (t : ℝ) - (s : ℝ) := by
   rw [hγ.dist_eq, NNReal.dist_eq, abs_of_nonpos]
   · ring
   · exact sub_nonpos.mpr hst
 
-private lemma represents_from_support {X : Type*} [MetricSpace X] [ProperSpace X]
-    (hc : IsCATZero X) {p : X} (h : Boundary p) {γ : ℝ≥0 → X}
+lemma represents_from_support [ProperSpace X]
+    (hc : IsCATZero X) (h : Boundary p)
     (hγ : Isometry γ) (hγ₀ : γ 0 = p) (hs : ∀ t, h.1 (γ t) = -(t : ℝ)) :
     RayRepresents γ h := by
   refine ⟨hγ, hγ₀, fun x => Metric.tendsto_nhds.mpr ?_⟩
@@ -361,7 +354,7 @@ private lemma represents_from_support {X : Type*} [MetricSpace X] [ProperSpace X
   have ht₀ : 0 < (t : ℝ) :=
     lt_of_lt_of_le (by positivity : 0 < dist x p ^ 2 / (2 * ε) + 1) ht'
   obtain ⟨z, hz⟩ := boundary_prefix hc h ht₀
-  have hdist : dist p z.1 = (t : ℝ) := by exact (dist_comm p z.1).trans (mem_sphere.mp z.2)
+  have hdist : dist p z.1 = (t : ℝ) := (dist_comm p z.1).trans (mem_sphere.mp z.2)
   have hzγ : z.1 = γ t := support_unique hc h.2.1 ht₀.le hdist
     (ray_dist_base hγ hγ₀ t) (support_of_prefix h.2.1 hz) (hs t)
   have hbound := hz x
@@ -375,8 +368,8 @@ private lemma represents_from_support {X : Type*} [MetricSpace X] [ProperSpace X
   rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hbound.1)]
   linarith only [hbound.2, hsmall]
 
-private lemma ray_of_boundary {X : Type*} [MetricSpace X] [ProperSpace X]
-    (hc : IsCATZero X) {p : X} (h : Boundary p) :
+lemma ray_of_boundary [ProperSpace X]
+    (hc : IsCATZero X) (h : Boundary p) :
     ∃ γ : ℝ≥0 → X, RayRepresents γ h ∧ ∀ t, h.1 (γ t) = -(t : ℝ) := by
   classical
   have hex (t : ℝ≥0) : ∃ z : X, dist p z = (t : ℝ) ∧ h.1 z = -(t : ℝ) := by
@@ -417,7 +410,7 @@ private lemma ray_of_boundary {X : Type*} [MetricSpace X] [ProperSpace X]
     · rw [dist_comm (γ s), hstep t s hts, abs_of_nonneg (sub_nonneg.mpr (show (t : ℝ) ≤ (s : ℝ) from hts))]
   exact ⟨γ, represents_from_support hc h hγ hγ₀ hh, hh⟩
 
-private lemma boundary_of_ray {X : Type*} [MetricSpace X] {p : X} {γ : ℝ≥0 → X}
+lemma boundary_of_ray
     (hγ : Isometry γ) (hγ₀ : γ 0 = p) : ∃ h : Boundary p, RayRepresents γ h := by
   let F := fun (x : X) (t : ℝ≥0) => dist x (γ t) - (t : ℝ)
   have hanti (x : X) : Antitone (F x) := by
@@ -453,8 +446,8 @@ private lemma boundary_of_ray {X : Type*} [MetricSpace X] {p : X} {γ : ℝ≥0 
 
 /-- Along the ray for `h`, convexity forces `k` to decrease at unit speed whenever
 `h` and `k` differ by a bounded amount. -/
-private lemma boundary_bounded_eq {X : Type*} [MetricSpace X] [ProperSpace X]
-    (hc : IsCATZero X) {p : X} (h k : Boundary p) (C : ℝ)
+lemma boundary_bounded_eq [ProperSpace X]
+    (hc : IsCATZero X) (h k : Boundary p) (C : ℝ)
     (hclose : ∀ x, |h.1 x - k.1 x| ≤ C) : h = k := by
   obtain ⟨γ, hγ, hγv⟩ := ray_of_boundary hc h
   have hC : 0 ≤ C := (abs_nonneg _).trans (hclose p)
@@ -504,7 +497,7 @@ private lemma boundary_bounded_eq {X : Type*} [MetricSpace X] [ProperSpace X]
   funext x
   exact tendsto_nhds_unique (hγ.2.2 x) (hkγ.2.2 x)
 
-private lemma closed_orbit {G X : Type*} [Group G] [MetricSpace X] [ProperSpace X]
+lemma closed_orbit {G X : Type*} [Group G] [MetricSpace X] [ProperSpace X]
     [MulAction G X] (ha : IsGeometric G X) (p : X) :
     IsClosed (range (fun g : G => g • p)) := by
   let S := range (fun g : G => g • p)
@@ -529,7 +522,7 @@ private lemma closed_orbit {G X : Type*} [Group G] [MetricSpace X] [ProperSpace 
     _root_.mem_closure_iff.mp hx _ (hU.inter isOpen_ball) ⟨hxU, hxb⟩
   exact ⟨y, hyU, hyS, ball_subset_closedBall hyb⟩
 
-private lemma boundary_or_orbit_point {G X : Type*} [Group G] [MetricSpace X] [ProperSpace X]
+lemma boundary_or_orbit_point {G X : Type*} [Group G] [MetricSpace X] [ProperSpace X]
     [MulAction G X] (hc : IsCATZero X) (ha : IsGeometric G X)
     {p : X} {h : X → ℝ} (hh : h ∈ closure
       (normalizedDistance p '' range (fun g : G => g • p))) :
@@ -551,7 +544,7 @@ private lemma boundary_or_orbit_point {G X : Type*} [Group G] [MetricSpace X] [P
 
 /-- Approximate the centers by orbit points, then use compactness to pass the
 uniform bound on the normalized distance functions to the closure. -/
-private lemma closure_orbit_approximation {G X : Type*} [Group G] [MetricSpace X]
+lemma closure_orbit_approximation {G X : Type*} [Group G] [MetricSpace X]
     [MulAction G X] {p : X} {C : ℝ} (hd : ∀ x : X, ∃ g : G, dist x (g • p) ≤ C)
     {h : X → ℝ} (hh : h ∈ compactification p) :
     ∃ k ∈ closure (normalizedDistance p '' range (fun g : G => g • p)),
@@ -583,7 +576,7 @@ private lemma closure_orbit_approximation {G X : Type*} [Group G] [MetricSpace X
   subst f
   exact ⟨k.1, k.2, fun x => mem_iInter.mp hk x⟩
 
-private lemma restriction_homeomorph {G X : Type*} [Group G] [MetricSpace X] [ProperSpace X]
+lemma restriction_homeomorph {G X : Type*} [Group G] [MetricSpace X] [ProperSpace X]
     [MulAction G X] (p : X) (hc : IsCATZero X) (ha : IsGeometric G X)
     (hinj : Function.Injective (fun g : G => g • p)) :
     let _ : MetricSpace G := MetricSpace.induced (fun g : G => g • p) hinj inferInstance

@@ -20,8 +20,7 @@ theorem OMA.solution : OMA.R_RiemannZetaValues_irrational_odd_R1_H3_R1.H1 := by
   refine ⟨?_, ?_⟩
   · intro n hn
     have hre : 1 < (2 * (n : ℂ) + 1).re := by
-      simp only [Complex.add_re, Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat,
-        Complex.natCast_re, Complex.natCast_im, Complex.one_re]
+      simp [Complex.add_re, Complex.mul_re]
       have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
       linarith
     rw [zeta_eq_tsum_one_div_nat_add_one_cpow hre]
