@@ -11,12 +11,14 @@ import Mathlib.Tactic.Group
 open scoped Pointwise
 open Function
 
-namespace OMA.S_mo_453968
+open OMA.S_mo_453968
+namespace OMA.FreeLamp
 
 noncomputable section
+variable {G : Type*} {Q : Type*} [Group G] [Group Q] {ι : Type*}
 
 /- A compression of a subgroup extends independently to every right coset. -/
-private theorem amenable_subgroup {G : Type*} [Group G] (H : Subgroup G)
+lemma amenable_subgroup (H : Subgroup G)
     (hG : Amenable G) : Amenable H := by
   classical
   rintro ⟨f, hf, hfin⟩
@@ -50,7 +52,7 @@ private theorem amenable_subgroup {G : Type*} [Group G] (H : Subgroup G)
     simp [F, mul_assoc]
 
 /- Lift the finite translation set to obtain a compression of the domain. -/
-private theorem amenable_image {G Q : Type*} [Group G] [Group Q]
+lemma amenable_image
     (π : G →* Q) (hπ : Surjective π) (hG : Amenable G) : Amenable Q := by
   rintro ⟨f, hf, hfin⟩
   let lift (q : Q) := (hπ q).choose
@@ -70,7 +72,7 @@ private theorem amenable_image {G Q : Type*} [Group G] [Group Q]
     rintro _ ⟨p, rfl⟩
     exact ⟨d p, ⟨(p.1, π p.2), rfl⟩, by simp [F]⟩
 
-private theorem amenable_of_finite_containment {G : Type*} [Group G]
+lemma amenable_of_finite_containment
     (h : ∀ S : Set G, S.Finite → ∃ H : Subgroup G, Finite H ∧ S ⊆ H) : Amenable G := by
   rintro ⟨f, hf, hs⟩
   obtain ⟨H, hH, hsub⟩ := h _ hs
@@ -87,16 +89,16 @@ private theorem amenable_of_finite_containment {G : Type*} [Group G]
   have hp : Nat.card H ≠ 0 := Nat.card_ne_zero.mpr ⟨inferInstance, hH⟩
   omega
 
-private def signedGenerator {ι : Type*} (a : ι × Bool) : FreeGroup ι :=
+def signedGenerator (a : ι × Bool) : FreeGroup ι :=
   FreeGroup.mk [a]
 
-private theorem signedGenerator_pos {ι : Type*} (i : ι) :
+lemma signedGenerator_pos (i : ι) :
     signedGenerator (i, true) = FreeGroup.of i := rfl
 
-private theorem signedGenerator_neg {ι : Type*} (i : ι) :
+lemma signedGenerator_neg (i : ι) :
     signedGenerator (i, false) = (FreeGroup.of i)⁻¹ := rfl
 
-private theorem word_prefix {ι : Type*} [DecidableEq ι] (a : ι × Bool) (w : FreeGroup ι)
+lemma word_prefix [DecidableEq ι] (a : ι × Bool) (w : FreeGroup ι)
     (h : w.toWord.head? ≠ some (a.1, !a.2)) :
     (signedGenerator a * w).toWord = a :: w.toWord := by
   have hr : FreeGroup.IsReduced (a :: w.toWord) := by
@@ -118,7 +120,7 @@ private theorem word_prefix {ι : Type*} [DecidableEq ι] (a : ι × Bool) (w : 
   exact hr.reduce_eq
 
 /- Each copy is sent to words starting in its chosen generator, with either sign. -/
-private theorem nonamenable_free {ι : Type*} [Nontrivial ι] : ¬ Amenable (FreeGroup ι) := by
+lemma nonamenable_free [Nontrivial ι] : ¬ Amenable (FreeGroup ι) := by
   classical
   obtain ⟨a, b, hab⟩ := exists_pair_ne ι
   let i (c : Bool) : ι := if c then a else b
@@ -159,7 +161,7 @@ private theorem nonamenable_free {ι : Type*} [Nontrivial ι] : ¬ Amenable (Fre
     · simp only [F, if_neg h]
       cases c <;> simp [i]
 
-private theorem free_center_trivial {ι : Type*} [Nontrivial ι] {w : FreeGroup ι}
+lemma free_center_trivial [Nontrivial ι] {w : FreeGroup ι}
     (hw : ∀ g : FreeGroup ι, Commute g w) : w = 1 := by
   classical
   cases he : w.toWord with
@@ -192,7 +194,7 @@ private theorem free_center_trivial {ι : Type*} [Nontrivial ι] {w : FreeGroup 
     simp only [he, List.cons_append, List.head?_cons, Option.some.injEq] at h
     exact (hi (congrArg Prod.fst h)).elim
 
-private theorem cyclic_of_subsingleton_free {ι : Type*} [Subsingleton ι] :
+lemma cyclic_of_subsingleton_free [Subsingleton ι] :
     IsCyclic (FreeGroup ι) := by
   classical
   cases isEmpty_or_nonempty ι with
@@ -219,7 +221,7 @@ private theorem cyclic_of_subsingleton_free {ι : Type*} [Subsingleton ι] :
       exact Subgroup.inv_mem _ (Subgroup.mem_zpowers _)
     | mul a b ha hb => exact Subgroup.mul_mem _ ha hb
 
-private theorem free_cyclic_of_amenable {G : Type*} [Group G] [IsFreeGroup G]
+lemma free_cyclic_of_amenable [IsFreeGroup G]
     (hA : Amenable G) : IsCyclic G := by
   obtain ⟨ι, ⟨basis⟩⟩ := IsFreeGroup.nonempty_basis (G := G)
   have h := amenable_image basis.repr.toMonoidHom basis.repr.surjective hA
@@ -228,7 +230,7 @@ private theorem free_cyclic_of_amenable {G : Type*} [Group G] [IsFreeGroup G]
   have : IsCyclic (FreeGroup ι) := cyclic_of_subsingleton_free
   exact isCyclic_of_surjective basis.repr.symm.toMonoidHom basis.repr.symm.surjective
 
-private theorem free_cyclic_of_center {G : Type*} [Group G] [IsFreeGroup G]
+lemma free_cyclic_of_center [IsFreeGroup G]
     {w : G} (hn : w ≠ 1) (hw : ∀ g : G, Commute g w) : IsCyclic G := by
   obtain ⟨ι, ⟨basis⟩⟩ := IsFreeGroup.nonempty_basis (G := G)
   have : Subsingleton ι := not_nontrivial_iff_subsingleton.mp (by
@@ -241,7 +243,7 @@ private theorem free_cyclic_of_center {G : Type*} [Group G] [IsFreeGroup G]
   have : IsCyclic (FreeGroup ι) := cyclic_of_subsingleton_free
   exact isCyclic_of_surjective basis.repr.symm.toMonoidHom basis.repr.symm.surjective
 
-private theorem centralizer_cyclic {ι : Type*} {w : FreeGroup ι} (hn : w ≠ 1) :
+lemma centralizer_cyclic {w : FreeGroup ι} (hn : w ≠ 1) :
     IsCyclic (Subgroup.centralizer ({w} : Set (FreeGroup ι))) := by
   let C := Subgroup.centralizer ({w} : Set (FreeGroup ι))
   let z : C := ⟨w, Subgroup.mem_centralizer_singleton_iff.mpr (Commute.refl w).eq⟩
@@ -249,37 +251,37 @@ private theorem centralizer_cyclic {ι : Type*} {w : FreeGroup ι} (hn : w ≠ 1
   intro g
   exact Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp g.property)
 
-private theorem cyclic_subgroup_commute {G : Type*} [Group G] (A : Subgroup G)
+lemma cyclic_subgroup_commute (A : Subgroup G)
     [IsCyclic A] {a b : G} (ha : a ∈ A) (hb : b ∈ A) : Commute a b :=
   (show Commute (⟨a, ha⟩ : A) (⟨b, hb⟩ : A) from
     (IsMulCommutative.is_comm.comm _ _)).map A.subtype
 
-private theorem conj_mem_conjugate {G : Type*} [Group G] (A : Subgroup G)
+lemma conj_mem_conjugate (A : Subgroup G)
     {x : G} (hx : x ∈ A) (g : G) : g * x * g⁻¹ ∈ ConjAct.toConjAct g • A := by
   simpa only [← ConjAct.toConjAct_smul] using Subgroup.smul_mem_pointwise_smul_iff.mpr hx
 
-private theorem conj_map {G Q : Type*} [Group G] [Group Q] (f : G →* Q)
+lemma conj_map (f : G →* Q)
     (A : Subgroup G) (g : G) :
     (ConjAct.toConjAct g • A).map f = ConjAct.toConjAct (f g) • A.map f := by
   simp [Subgroup.pointwise_smul_def]
   ext x
   simp [ConjAct.toConjAct_smul]
 
-private theorem conj_comap {G Q : Type*} [Group G] [Group Q] (f : G →* Q)
+lemma conj_comap (f : G →* Q)
     (A : Subgroup Q) (g : G) :
     ConjAct.toConjAct g • A.comap f = (ConjAct.toConjAct (f g) • A).comap f := by
   ext x
   simp only [Subgroup.mem_comap, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
     ConjAct.smul_def, map_mul, map_inv, ConjAct.ofConjAct_toConjAct]
 
-private theorem commensurated_comap {G Q : Type*} [Group G] [Group Q] (f : G →* Q)
+lemma commensurated_comap (f : G →* Q)
     (A : Subgroup Q) (hA : Commensurated A) : Commensurated (A.comap f) := by
   intro g
   rw [conj_comap]
   exact ⟨Subgroup.relIndex_comap_ne_zero f (hA (f g)).1,
     Subgroup.relIndex_comap_ne_zero f (hA (f g)).2⟩
 
-private theorem commensurated_map {G Q : Type*} [Group G] [Group Q] (f : G →* Q)
+lemma commensurated_map (f : G →* Q)
     (hf : Surjective f) (A : Subgroup G) (hA : Commensurated A) :
     Commensurated (A.map f) := by
   have h {B C : Subgroup G} (hBC : B.relIndex C ≠ 0) :
@@ -291,17 +293,17 @@ private theorem commensurated_map {G Q : Type*} [Group G] [Group Q] (f : G →* 
   rw [← conj_map]
   exact ⟨h (hA g).1, h (hA g).2⟩
 
-private theorem amenable_of_injective {G Q : Type*} [Group G] [Group Q] (f : G →* Q)
+lemma amenable_of_injective (f : G →* Q)
     (hf : Injective f) (hQ : Amenable Q) : Amenable G := by
   let e := MulEquiv.ofBijective f.rangeRestrict
     ⟨fun a b h => hf (congrArg Subtype.val h), f.rangeRestrict_surjective⟩
   exact amenable_image e.symm.toMonoidHom e.symm.surjective (amenable_subgroup f.range hQ)
 
-private abbrev Free := FreeGroup Bool
+abbrev Free := FreeGroup Bool
 
 /- Commensuration forces the centralizer of a nonidentity element to be normal.
 Conjugation on that cyclic centralizer then kills every commutator. -/
-private theorem free_commensurated_amenable_bot (C : Subgroup Free)
+lemma free_commensurated_amenable_bot (C : Subgroup Free)
     (hA : Amenable C) (hC : Commensurated C) : C = ⊥ := by
   classical
   by_contra hn
@@ -361,49 +363,43 @@ private theorem free_commensurated_amenable_bot (C : Subgroup Free)
     dsimp only [a, b, w]
     decide) hbad
 
-private abbrev Two := Multiplicative (ZMod 2)
+abbrev Two := Multiplicative (ZMod 2)
 
-private def tau : Two := Multiplicative.ofAdd 1
+def tau : Two := Multiplicative.ofAdd 1
 
-private theorem tau_ne_one : tau ≠ (1 : Two) := by decide
+lemma tau_ne_one : tau ≠ (1 : Two) := by decide
 
-private theorem tau_mul_tau : tau * tau = 1 := by decide
+lemma tau_mul_tau : tau * tau = 1 := by decide
 
-private theorem two_cases (q : Two) : q = 1 ∨ q = tau := by
-  have h : ∀ z : ZMod 2, z = 0 ∨ z = 1 := by decide
-  exact h (Multiplicative.toAdd q)
+lemma two_cases : ∀ q : Two, q = 1 ∨ q = tau := by decide
+lemma two_mul_self : ∀ q : Two, q*q = 1 := by decide
 
-private theorem two_mul_self (q : Two) : q * q = 1 := by
-  rcases two_cases q with rfl | rfl
-  · simp
-  · exact tau_mul_tau
-
-private theorem two_inv (q : Two) : q⁻¹ = q :=
+lemma two_inv (q : Two) : q⁻¹ = q :=
   inv_eq_of_mul_eq_one_left (two_mul_self q)
 
-private def invertGenerators : Free →* Free :=
+def invertGenerators : Free →* Free :=
   FreeGroup.lift fun b => (FreeGroup.of b)⁻¹
 
-private theorem invertGenerators_apply (b : Bool) :
+lemma invertGenerators_apply (b : Bool) :
     invertGenerators (FreeGroup.of b) = (FreeGroup.of b)⁻¹ := FreeGroup.lift_apply_of
 
-private theorem invertGenerators_involutive : Involutive invertGenerators := by
+lemma invertGenerators_involutive : Involutive invertGenerators := by
   have h : invertGenerators.comp invertGenerators = MonoidHom.id Free := by
     apply FreeGroup.ext_hom
     intro b
     simp only [MonoidHom.comp_apply, invertGenerators_apply, map_inv, inv_inv, MonoidHom.id_apply]
   exact fun x => DFunLike.congr_fun h x
 
-private def involution : MulAut Free :=
+def involution : MulAut Free :=
   { invertGenerators with
     invFun := invertGenerators
     left_inv := invertGenerators_involutive
     right_inv := invertGenerators_involutive }
 
-private theorem involution_mul_self : involution * involution = 1 :=
+lemma involution_mul_self : involution * involution = 1 :=
   MulEquiv.ext invertGenerators_involutive
 
-private def twoAction : Two →* MulAut Free where
+def twoAction : Two →* MulAut Free where
   toFun q := if q = 1 then 1 else involution
   map_one' := if_pos rfl
   map_mul' q r := by
@@ -412,61 +408,59 @@ private def twoAction : Two →* MulAut Free where
 
 /- Both involutions below project to the same element of the order-two factor.
 The parity of the first free generator distinguishes them. -/
-private abbrev Lamp := SemidirectProduct Free Two twoAction
+abbrev Lamp := SemidirectProduct Free Two twoAction
 
-private def generatorParity : Free →* Two :=
+def generatorParity : Free →* Two :=
   FreeGroup.lift fun b => if b then 1 else tau
 
-private theorem parity_of (b : Bool) :
+lemma parity_of (b : Bool) :
     generatorParity (FreeGroup.of b) = (if b then 1 else tau) := FreeGroup.lift_apply_of
 
-private theorem parity_involution (w : Free) : generatorParity (involution w) = generatorParity w := by
+lemma parity_involution (w : Free) : generatorParity (involution w) = generatorParity w := by
   have h : generatorParity.comp invertGenerators = generatorParity := by
     apply FreeGroup.ext_hom
     intro b
     simp only [MonoidHom.comp_apply, invertGenerators_apply, map_inv, two_inv]
   exact DFunLike.congr_fun h w
 
-private def parity : Lamp →* Two where
+def parity : Lamp →* Two where
   toFun z := generatorParity z.left
   map_one' := map_one _
   map_mul' z w := by
     change generatorParity (z.left * twoAction z.right w.left) =
       generatorParity z.left * generatorParity w.left
     rw [map_mul]
-    rcases two_cases z.right with h | h
-    · simp [twoAction, h]
-    · simp [twoAction, h, tau_ne_one, parity_involution]
+    rcases two_cases z.right with h | h <;> simp [twoAction,h,tau_ne_one,parity_involution]
 
-private def lampRight : Lamp →* Two := SemidirectProduct.rightHom
+def lampRight : Lamp →* Two := SemidirectProduct.rightHom
 
-private def lampInl : Free →* Lamp := SemidirectProduct.inl
+def lampInl : Free →* Lamp := SemidirectProduct.inl
 
-private def t : Lamp := ⟨1, tau⟩
+def t : Lamp := ⟨1, tau⟩
 
-private def s : Lamp := ⟨FreeGroup.of false, tau⟩
+def s : Lamp := ⟨FreeGroup.of false, tau⟩
 
-private theorem t_mul_t : t * t = 1 := by
+lemma t_mul_t : t * t = 1 := by
   apply SemidirectProduct.ext
   · simp [t]
   · exact tau_mul_tau
 
-private theorem s_mul_s : s * s = 1 := by
+lemma s_mul_s : s * s = 1 := by
   apply SemidirectProduct.ext
   · change FreeGroup.of false * twoAction tau (FreeGroup.of false) = 1
     simp only [twoAction, MonoidHom.coe_mk, OneHom.coe_mk, if_neg tau_ne_one]
     exact mul_inv_cancel _
   · exact tau_mul_tau
 
-private theorem s_inv : s⁻¹ = s := inv_eq_of_mul_eq_one_left s_mul_s
+lemma s_inv : s⁻¹ = s := inv_eq_of_mul_eq_one_left s_mul_s
 
-private theorem parity_t : parity t = 1 := map_one generatorParity
+lemma parity_t : parity t = 1 := map_one generatorParity
 
-private theorem parity_s : parity s = tau := parity_of false
+lemma parity_s : parity s = tau := parity_of false
 
-private theorem t_ne_one : t ≠ 1 := fun h => tau_ne_one (congrArg SemidirectProduct.right h)
+lemma t_ne_one : t ≠ 1 := fun h => tau_ne_one (congrArg SemidirectProduct.right h)
 
-private theorem lamp_right_injective (C : Subgroup Lamp) (hA : Amenable C)
+lemma lamp_right_injective (C : Subgroup Lamp) (hA : Amenable C)
     (hC : Commensurated C) : Set.InjOn lampRight C := by
   have hi : Injective lampInl := SemidirectProduct.inl_injective
   let D := C.comap lampInl
@@ -484,7 +478,7 @@ private theorem lamp_right_injective (C : Subgroup Lamp) (hA : Amenable C)
   have hm : lampRight (x * y⁻¹) = 1 := by simp [h]
   exact mul_inv_eq_one.mp (hker (x * y⁻¹) (C.mul_mem hx (C.inv_mem hy)) hm)
 
-private theorem lamp_torsion_free_kernel {z : Lamp} (hz : lampRight z = 1)
+lemma lamp_torsion_free_kernel {z : Lamp} (hz : lampRight z = 1)
     (hsq : z * z = 1) : z = 1 := by
   have he : lampInl z.left = z := SemidirectProduct.ext rfl hz.symm
   rw [← he, ← map_mul] at hsq
@@ -493,7 +487,7 @@ private theorem lamp_torsion_free_kernel {z : Lamp} (hz : lampRight z = 1)
   have hn : z.left = 1 := (sq_eq_one).mp (by simpa only [pow_two] using h)
   rw [← he, hn, map_one]
 
-private theorem lamp_involution_fixed {z : Lamp} (hz : parity z = 1) (hz₂ : z * z = 1)
+lemma lamp_involution_fixed {z : Lamp} (hz : parity z = 1) (hz₂ : z * z = 1)
     (hc : Commute z s) : z = 1 := by
   rcases two_cases (lampRight z) with h | h
   · exact lamp_torsion_free_kernel h hz₂
@@ -504,25 +498,25 @@ private theorem lamp_involution_fixed {z : Lamp} (hz : parity z = 1) (hz₂ : z 
     rw [he, s_inv, parity_s] at hz
     exact (tau_ne_one hz).elim
 
-private def tailSection : Two →* Lamp where
+def tailSection : Two →* Lamp where
   toFun q := if q = 1 then 1 else s
   map_one' := if_pos rfl
   map_mul' q r := by
     rcases two_cases q with rfl | rfl <;> rcases two_cases r with rfl | rfl <;>
       simp [tau_ne_one, tau_mul_tau, s_mul_s]
 
-private theorem tailSection_tau : tailSection tau = s := by
+lemma tailSection_tau : tailSection tau = s := by
   change (if tau = 1 then 1 else s) = s
   exact if_neg tau_ne_one
 
-private theorem parity_tailSection (q : Two) : parity (tailSection q) = q := by
+lemma parity_tailSection (q : Two) : parity (tailSection q) = q := by
   rcases two_cases q with rfl | rfl
   · simp
   · rw [tailSection_tau, parity_s]
 
 /-- The lamp sequences have constant parity and are eventually equal to the corresponding
 constant section. -/
-private def globalGroup : Subgroup (ℕ → Lamp) where
+def globalGroup : Subgroup (ℕ → Lamp) where
   carrier := {f | (∀ i, parity (f i) = parity (f 0)) ∧
     ∃ N : ℕ, ∀ i ≥ N, f i = tailSection (parity (f 0))}
   one_mem' := by
@@ -543,20 +537,20 @@ private def globalGroup : Subgroup (ℕ → Lamp) where
     change (f i)⁻¹ = tailSection (parity (f 0)⁻¹)
     rw [hfN i hi, map_inv, map_inv]
 
-private abbrev Global := ↥globalGroup
+abbrev Global := ↥globalGroup
 
-private def globalEval (i : ℕ) : Global →* Lamp :=
+def globalEval (i : ℕ) : Global →* Lamp :=
   (Pi.evalMonoidHom (fun _ : ℕ => Lamp) i).comp globalGroup.subtype
 
-private def globalParity : Global →* Two := parity.comp (globalEval 0)
+def globalParity : Global →* Two := parity.comp (globalEval 0)
 
-private theorem global_parity (f : Global) (i : ℕ) :
+lemma global_parity (f : Global) (i : ℕ) :
     parity (globalEval i f) = globalParity f := f.property.1 i
 
-private theorem global_tail (f : Global) :
+lemma global_tail (f : Global) :
     ∃ N : ℕ, ∀ i ≥ N, globalEval i f = tailSection (globalParity f) := f.property.2
 
-private def splice (i : ℕ) (x : Lamp) : Global :=
+def splice (i : ℕ) (x : Lamp) : Global :=
   ⟨fun j => if j = i then x else tailSection (parity x), by
     have hp (j : ℕ) :
         parity (if j = i then x else tailSection (parity x)) = parity x := by
@@ -567,14 +561,14 @@ private def splice (i : ℕ) (x : Lamp) : Global :=
       tailSection (parity (if 0 = i then x else tailSection (parity x)))
     rw [if_neg he, hp 0]⟩
 
-private theorem globalEval_surjective (i : ℕ) : Surjective (globalEval i) := by
+lemma globalEval_surjective (i : ℕ) : Surjective (globalEval i) := by
   intro x
   exact ⟨splice i x, if_pos rfl⟩
 
-private def globalFlip : Global :=
+def globalFlip : Global :=
   ⟨fun _ => s, fun _ => rfl, 0, by intro i hi; rw [parity_s, tailSection_tau]⟩
 
-private theorem global_countable : Countable Global := by
+lemma global_countable : Countable Global := by
   have : Countable Free := (FreeGroup.toWord_injective (α := Bool)).countable
   have hLamp : Injective (fun z : Lamp => (z.left, z.right)) := fun _ _ h =>
     SemidirectProduct.ext (congrArg Prod.fst h) (congrArg Prod.snd h)
@@ -601,40 +595,36 @@ private theorem global_countable : Countable Global := by
     rw [(global_tail f).choose_spec i (Nat.le_of_not_gt hi),
       (global_tail g).choose_spec i hle, hgp]
 
-private def indexTwoSubgroup : Subgroup Global := globalParity.ker
+def indexTwoSubgroup : Subgroup Global := globalParity.ker
 
-private theorem indexTwoSubgroup_index : indexTwoSubgroup.index = 2 := by
-  have hs : Surjective globalParity := by
-    intro q
-    rcases two_cases q with rfl | rfl
-    · exact ⟨1, map_one _⟩
-    · exact ⟨globalFlip, parity_s⟩
-  rw [indexTwoSubgroup, Subgroup.index_ker, MonoidHom.range_eq_top.mpr hs, Subgroup.card_top]
-  simp only [Two, Nat.card_eq_fintype_card, Fintype.card_multiplicative, ZMod.card]
+-- The range of the parity map is finite. Its kernel therefore
+-- has finite index, which is all the argument needs.
+instance indexFinite : indexTwoSubgroup.FiniteIndex :=
+  Subgroup.finiteIndex_ker globalParity
 
-private abbrev HGroup := ↥indexTwoSubgroup
+abbrev HGroup := ↥indexTwoSubgroup
 
-private def evalH (i : ℕ) : HGroup →* Lamp :=
+def evalH (i : ℕ) : HGroup →* Lamp :=
   (globalEval i).comp indexTwoSubgroup.subtype
 
-private theorem h_parity (h : HGroup) (i : ℕ) : parity (evalH i h) = 1 :=
+lemma h_parity (h : HGroup) (i : ℕ) : parity (evalH i h) = 1 :=
   (global_parity h.1 i).trans h.property
 
-private theorem h_tail (h : HGroup) :
+lemma h_tail (h : HGroup) :
     ∃ N : ℕ, ∀ i ≥ N, evalH i h = 1 := by
   obtain ⟨N, hN⟩ := global_tail h.1
   exact ⟨N, fun i hi => (hN i hi).trans (by rw [show globalParity h.1 = 1 from h.property, map_one])⟩
 
-private def lampSection : Two →* Lamp := SemidirectProduct.inr
+def lampSection : Two →* Lamp := SemidirectProduct.inr
 
-private def lampFinite : Subgroup Lamp := lampSection.range
+def lampFinite : Subgroup Lamp := lampSection.range
 
-private theorem t_mem_lampFinite : t ∈ lampFinite := ⟨tau, rfl⟩
+lemma t_mem_lampFinite : t ∈ lampFinite := ⟨tau, rfl⟩
 
 private instance : Finite lampFinite :=
   Finite.of_surjective lampSection.rangeRestrict lampSection.rangeRestrict_surjective
 
-private def witnessSubgroup : Subgroup HGroup where
+def witnessSubgroup : Subgroup HGroup where
   carrier := {h | ∀ i, evalH i h ∈ lampFinite}
   one_mem' := by intro i; rw [map_one]; exact lampFinite.one_mem
   mul_mem' := by
@@ -646,12 +636,12 @@ private def witnessSubgroup : Subgroup HGroup where
     rw [map_inv]
     exact lampFinite.inv_mem (hx i)
 
-private abbrev Witness := ↥witnessSubgroup
+abbrev Witness := ↥witnessSubgroup
 
-private def witnessEval (i : ℕ) : Witness →* lampFinite :=
+def witnessEval (i : ℕ) : Witness →* lampFinite :=
   ((evalH i).comp witnessSubgroup.subtype).codRestrict lampFinite (fun a => a.property i)
 
-private theorem witness_infinite : Infinite Witness := by
+lemma witness_infinite : Infinite Witness := by
   let δ (i : ℕ) : Witness := ⟨⟨splice i t, by
     change parity (if 0 = i then t else tailSection (parity t)) = 1
     by_cases hi : 0 = i <;> simp [hi, parity_t]⟩, by
@@ -671,16 +661,16 @@ private theorem witness_infinite : Infinite Witness := by
   rw [if_pos rfl, if_neg he, parity_t, map_one] at h
   exact t_ne_one h
 
-private def initialCoordinates (N : ℕ) : Witness →* (Fin N → lampFinite) :=
+def initialCoordinates (N : ℕ) : Witness →* (Fin N → lampFinite) :=
   MonoidHom.pi (fun i : Fin N => witnessEval (i : ℕ))
 
-private def supportBounded (N : ℕ) : Subgroup Witness where
+def supportBounded (N : ℕ) : Subgroup Witness where
   carrier := {a | ∀ i ≥ N, witnessEval i a = 1}
   one_mem' _ _ := map_one _
   mul_mem' hx hy i hi := by rw [map_mul, hx i hi, hy i hi, mul_one]
   inv_mem' hx i hi := by rw [map_inv, hx i hi, inv_one]
 
-private theorem finite_supportBounded (N : ℕ) : Finite (supportBounded N) := by
+lemma finite_supportBounded (N : ℕ) : Finite (supportBounded N) := by
   apply Finite.of_injective ((initialCoordinates N).comp (supportBounded N).subtype)
   intro a b hab
   apply Subtype.ext
@@ -693,7 +683,7 @@ private theorem finite_supportBounded (N : ℕ) : Finite (supportBounded N) := b
   · exact congrArg Subtype.val ((a.property i (Nat.le_of_not_gt hi)).trans
       (b.property i (Nat.le_of_not_gt hi)).symm)
 
-private theorem witness_amenable : Amenable Witness := by
+lemma witness_amenable : Amenable Witness := by
   apply amenable_of_finite_containment
   intro S hS
   let N (a : Witness) := (h_tail a.1).choose
@@ -703,7 +693,7 @@ private theorem witness_amenable : Amenable Witness := by
   apply Subtype.ext
   exact (h_tail a.1).choose_spec i ((hn ⟨a, ha, rfl⟩).trans hi)
 
-private theorem commensurated_of_relIndex {G : Type*} [Group G] (A : Subgroup G)
+lemma commensurated_of_relIndex (A : Subgroup G)
     (h : ∀ g : G, (ConjAct.toConjAct g • A).relIndex A ≠ 0) : Commensurated A := by
   intro g
   refine ⟨h g, ?_⟩
@@ -712,7 +702,7 @@ private theorem commensurated_of_relIndex {G : Type*} [Group G] (A : Subgroup G)
     smul_smul, ← map_mul, mul_inv_cancel, map_one, one_smul] at h'
   exact h'
 
-private theorem witness_commensurated : Commensurated witnessSubgroup := by
+lemma witness_commensurated : Commensurated witnessSubgroup := by
   apply commensurated_of_relIndex
   intro g
   obtain ⟨N, hN⟩ := h_tail g
@@ -737,10 +727,9 @@ private theorem witness_commensurated : Commensurated witnessSubgroup := by
 
 /- Intersect with the index-two subgroup and with the conjugate by the constant
 involution. Each projection of the resulting subgroup is trivial. -/
-private theorem finite_of_amenable_commensurated (C : Subgroup Global)
+lemma finite_of_amenable_commensurated (C : Subgroup Global)
     (hA : Amenable C) (hC : Commensurated C) : Finite C := by
   let D := (ConjAct.toConjAct globalFlip • C) ⊓ indexTwoSubgroup
-  have : indexTwoSubgroup.FiniteIndex := ⟨by simp [indexTwoSubgroup_index]⟩
   have hD : D.relIndex C ≠ 0 := Subgroup.relIndex_inf_ne_zero (hC globalFlip).1
     (Subgroup.isFiniteRelIndex_of_finiteIndex (H := indexTwoSubgroup) (K := C)).relIndex_ne_zero
   have hbot : D ⊓ C = ⊥ := by
@@ -781,9 +770,9 @@ private theorem finite_of_amenable_commensurated (C : Subgroup Global)
 
 end
 
-end OMA.S_mo_453968
+end OMA.FreeLamp
 
-open OMA.S_mo_453968 in
+open OMA.FreeLamp in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_453968.main) := by
   intro h
   let e : ULift Global ≃* Global := MulEquiv.ulift
@@ -792,7 +781,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_453968.main) := by
   let H := indexTwoSubgroup.comap e.toMonoidHom
   have hidx : H.FiniteIndex := by
     rw [Subgroup.finiteIndex_iff, Subgroup.index_comap_of_surjective _ e.surjective]
-    simp [indexTwoSubgroup_index]
+    exact Subgroup.FiniteIndex.index_ne_zero
   let f : H →* HGroup := e.toMonoidHom.subgroupComap indexTwoSubgroup
   have hf : Injective f := fun a b hab => Subtype.ext (e.injective (congrArg Subtype.val hab))
   have hfs : Surjective f :=
@@ -802,10 +791,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_453968.main) := by
   have hgs : Surjective g := f.subgroupComap_surjective_of_surjective witnessSubgroup hfs
   have hgi : Injective g := fun a b hab => Subtype.ext (hf (congrArg Subtype.val hab))
   have : Infinite Witness := witness_infinite
-  have hInf : Infinite A := Infinite.of_surjective g hgs
-  have hA : Amenable A := amenable_of_injective g hgi witness_amenable
-  have hComm : Commensurated A := commensurated_comap f witnessSubgroup witness_commensurated
-  obtain ⟨C, hC, hAmenable, hCommensurated⟩ := h (ULift Global) H hidx ⟨A, hInf, hA, hComm⟩
+  obtain ⟨C, hC, hAmenable, hCommensurated⟩ := h (ULift Global) H hidx
+    ⟨A, Infinite.of_surjective g hgs, amenable_of_injective g hgi witness_amenable,
+      commensurated_comap f witnessSubgroup witness_commensurated⟩
   let B := C.map e.toMonoidHom
   have hB : Infinite B := Infinite.of_injective (e.subgroupMap C) (e.subgroupMap C).injective
   have hBA : Amenable B := amenable_image (e.toMonoidHom.subgroupMap C)

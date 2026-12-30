@@ -1,705 +1,338 @@
 import OMAReductions.R_arxiv_1804_09847_R1_H2_R1
 
 /-!
-# Quadratic Reciprocity in `𝔽_q[T]` for `q ≡ 1 (mod 4)` (`arxiv-1804.09847.R1.H2.R1.H3`)
+# Proof of `arxiv-1804.09847.R1.H2.R1.H3`: Quadratic reciprocity in `𝔽_q[T]` for `q ≡ 1 (mod 4)`
 
-Proves `OMA.R_arxiv_1804_09847_R1_H2_R1.H3` (Rosen Theorem 3.5; Lumley (2.6)):
-for every finite field `K` with `Fintype.card K ≡ 1 [MOD 4]` and all monic polynomials
-`A, B : K[X]`, `chi A B = chi B A`.
+Credit: @Matrikzin.
 
-## Proof outline
-1. Prove Euler's criterion in `L = AdjoinRoot P`: for monic irreducible `P` of degree `m`,
-   `(AdjoinRoot.mk P D) ^ ((q^m - 1) / 2) = ((residueSymbol D P : ℤ) : L)`.
-   Deduce multiplicativity of `residueSymbol (·) P`.
-2. For distinct monic irreducibles `P, Q` of degrees `m, n`, work in `(P * Q).SplittingField`.
-   Show the roots of `P` form a single Frobenius orbit `{α₀, α₀^q, ..., α₀^{q^{m-1}}}`,
-   identifying `Res(P, Q) = ∏_{α ∈ RP} Q(α)` with the norm `(aeval α₀ Q)^{(q^m - 1)/(q - 1)}`.
-   Then `Res(P, Q)^((q-1)/2) = residueSymbol Q P`, while `Res(P, Q) = (-1)^{mn} Res(Q, P)`.
-   Since `q ≡ 1 (mod 4)`, `(q - 1) / 2` is even, so `residueSymbol Q P = residueSymbol P Q`.
-3. Factor monic `A, B` via `UniqueFactorizationMonoid.normalizedFactors` into monic irreducibles
-   and swap the double product.
+For a finite field `K` with `q = Fintype.card K ≡ 1 (mod 4)`, we prove that for all monic
+`A, B : K[X]`, `chi A B = qchar K (B.resultant A)` where `qchar K c` is the quadratic character
+of `K` (`0`, `1`, or `-1`).  For a monic irreducible `P` of degree `d`, working in the finite
+field `L = AdjoinRoot P` of size `q ^ d`, the Frobenius conjugates of `α = AdjoinRoot.root P`
+are the `d` distinct roots of `P`, so `Polynomial.resultant_eq_prod_eval` gives
+`algebraMap K L (P.resultant A) = (AdjoinRoot.mk P A) ^ (∑ i < d, q ^ i)`.  Raising to the
+`(q - 1) / 2` power and applying Euler's criterion (`FiniteField.isSquare_iff`) on `K` and `L`
+yields `residueSymbol A P = qchar K (P.resultant A)`.  Multiplicativity of `Polynomial.resultant`
+in the first argument then gives `chi A B = qchar K (B.resultant A)`, and `Polynomial.resultant_comm`
+with `qchar K (-1) = 1` (since `q ≡ 1 (mod 4)`) concludes `chi A B = chi B A`.
 -/
 
 namespace OMA.P_arxiv_1804_09847_R1_H2_R1_H3
 
-open OMA.S_arxiv_1804_09847 OMA.R_arxiv_1804_09847_R1 Polynomial
+open Polynomial OMA.S_arxiv_1804_09847
+open scoped Classical
 
-/-! ### Part 1: Basic finite-field and polynomial helper lemmas -/
+/-- Quadratic character on a field `K`. -/
+noncomputable def qchar (K : Type) [Field K] (c : K) : ℤ :=
+  if c = 0 then 0 else if IsSquare c then 1 else -1
 
-private lemma card_ge_five {K : Type} [Field K] [Fintype K] (hq4 : Fintype.card K % 4 = 1) :
-    5 ≤ Fintype.card K := by
-  have h1 : 1 < Fintype.card K := Fintype.one_lt_card
+private lemma ringChar_ne_two_of_card_mod_two {F : Type*} [Field F] [Fintype F]
+    (hodd : Fintype.card F % 2 = 1) : ringChar F ≠ 2 := by
+  intro h2
+  have hdiv : ringChar F ∣ Fintype.card F := by
+    haveI : CharP F 2 := h2 ▸ ringChar.charP F
+    rcases FiniteField.card F 2 with ⟨n, hn⟩
+    rw [h2, hn.2]
+    exact dvd_pow_self 2 n.ne_zero
+  rw [h2] at hdiv
   omega
 
-private lemma two_ne_zero_of_card_mod_four {K : Type} [Field K] [Fintype K]
-    (hq4 : Fintype.card K % 4 = 1) : (2 : K) ≠ 0 := by
-  let p := ringChar K
-  haveI : CharP K p := ringChar.charP K
-  obtain ⟨n, hp_prime, hq_eq⟩ := FiniteField.card K p
-  have hp_ne2 : p ≠ 2 := by
-    intro h2
-    rw [h2] at hq_eq
-    have hn0 : (n : ℕ) ≠ 0 := n.pos.ne'
-    have hdvd2 : 2 ∣ Fintype.card K := by
-      rw [hq_eq]
-      exact dvd_pow_self 2 hn0
-    omega
-  intro h2z
-  have hdvd : p ∣ 2 := (CharP.cast_eq_zero_iff K p 2).mp h2z
-  have h2p : p = 2 := ((Nat.dvd_prime Nat.prime_two).mp hdvd).resolve_left hp_prime.ne_one
-  exact hp_ne2 h2p
+private lemma pow_card_div_two_eq_one_or_neg_one {F : Type*} [Field F] [Fintype F]
+    (h2 : ringChar F ≠ 2) {a : F} (ha : a ≠ 0) :
+    a ^ (Fintype.card F / 2) = 1 ∨ a ^ (Fintype.card F / 2) = -1 := by
+  have hodd : Fintype.card F % 2 = 1 := FiniteField.odd_card_of_char_ne_two h2
+  have hmul : 2 * (Fintype.card F / 2) = Fintype.card F - 1 := by omega
+  have hsq : (a ^ (Fintype.card F / 2)) ^ 2 = 1 := by
+    rw [← pow_mul, mul_comm, hmul]
+    exact FiniteField.pow_card_sub_one_eq_one a ha
+  exact sq_eq_one_iff.mp hsq
 
-private lemma irred_natDegree_pos {K : Type} [Field K] {P : K[X]} (hP : Irreducible P) :
-    0 < P.natDegree := by
-  by_contra h0
-  have hdeg : P.natDegree = 0 := by omega
-  have hP0 : P ≠ 0 := hP.ne_zero
-  have hC : P = C (P.coeff 0) := eq_C_of_natDegree_eq_zero hdeg
-  have hc0 : P.coeff 0 ≠ 0 := by
-    intro hc
-    rw [hC, hc, map_zero] at hP0
-    exact hP0 rfl
-  exact hP.not_isUnit (by rw [hC]; exact isUnit_C.mpr (Ne.isUnit hc0))
-
-private lemma irred_dvd_X_pow_sub_X_imp_deg_dvd {K : Type} [Field K] [Fintype K]
-    {d : ℕ} (hd : 0 < d) {P : K[X]} (hPi : Irreducible P)
-    (hdvd : P ∣ X ^ ((Fintype.card K) ^ d) - X) : P.natDegree ∣ d := by
-  classical
-  set q := Fintype.card K
-  set k := P.natDegree
-  have hk_pos : 0 < k := irred_natDegree_pos hPi
-  have hq_gt : 1 < q := Fintype.one_lt_card
-  haveI : Fact (Irreducible P) := ⟨hPi⟩
-  let pb := AdjoinRoot.powerBasis hPi.ne_zero
-  let e : AdjoinRoot P ≃ (Fin pb.dim → K) := pb.basis.equivFun.toEquiv
-  letI : Fintype (AdjoinRoot P) := Fintype.ofEquiv (Fin pb.dim → K) e.symm
-  have hcardL : Fintype.card (AdjoinRoot P) = q ^ k := by
-    rw [Fintype.card_congr e, Fintype.card_fun, Fintype.card_fin, AdjoinRoot.powerBasis_dim]
-  have hroot : (AdjoinRoot.root P) ^ (q ^ d) = AdjoinRoot.root P := by
-    have hmk : AdjoinRoot.mk P (X ^ (q ^ d) - X) = 0 := AdjoinRoot.mk_eq_zero.mpr hdvd
-    rw [map_sub, map_pow, AdjoinRoot.mk_X, sub_eq_zero] at hmk
-    exact hmk
-  let p := ringChar K
-  haveI : CharP K p := ringChar.charP K
-  obtain ⟨n, hp_prime, hq_eq⟩ := FiniteField.card K p
-  haveI : Fact p.Prime := ⟨hp_prime⟩
-  haveI : CharP (AdjoinRoot P) p := ⟨fun x => by
-    rw [← map_natCast (algebraMap K (AdjoinRoot P)),
-      ← map_zero (algebraMap K (AdjoinRoot P)),
-      (algebraMap K (AdjoinRoot P)).injective.eq_iff, CharP.cast_eq_zero_iff K p]⟩
-  have hpow_char : ∀ x y : AdjoinRoot P,
-      (x + y) ^ (q ^ d) = x ^ (q ^ d) + y ^ (q ^ d) := by
-    intro x y
-    have hqd : q ^ d = p ^ ((n : ℕ) * d) := by
-      dsimp only [q] at hq_eq ⊢
-      rw [hq_eq, ← pow_mul]
-    rw [hqd]
-    exact add_pow_char_pow x y p ((n : ℕ) * d)
-  have hcomm : ∀ a : K, (algebraMap K (AdjoinRoot P) a) ^ (q ^ d) = algebraMap K (AdjoinRoot P) a := by
-    intro a
-    rw [← map_pow, FiniteField.pow_card_pow d a]
-  let φ : AdjoinRoot P →ₐ[K] AdjoinRoot P :=
-    { toFun := fun y => y ^ (q ^ d)
-      map_one' := one_pow _
-      map_mul' := fun x y => mul_pow x y (q ^ d)
-      map_zero' := zero_pow (by positivity)
-      map_add' := hpow_char
-      commutes' := hcomm }
-  have hφ_eq : φ = AlgHom.id K (AdjoinRoot P) := by
-    apply AdjoinRoot.algHom_ext
-    simpa [φ] using hroot
-  have hall : ∀ y : AdjoinRoot P, y ^ (q ^ d) = y := fun y => by
-    have := congr_arg (fun f : AdjoinRoot P →ₐ[K] AdjoinRoot P => f y) hφ_eq
-    simpa [φ] using this
-  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (AdjoinRoot P)ˣ)
-  have hord : orderOf g = q ^ k - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card,
-      Fintype.card_units, hcardL]
-  have hgp : g ^ (q ^ d - 1) = 1 := by
-    have hg_val : (g : AdjoinRoot P) ^ (q ^ d) = (g : AdjoinRoot P) := hall g
-    have hqd_ge : 1 ≤ q ^ d := Nat.one_le_pow d q (by omega)
-    have hg_split : (g : AdjoinRoot P) * (g : AdjoinRoot P) ^ (q ^ d - 1) =
-        (g : AdjoinRoot P) * 1 := by
-      calc (g : AdjoinRoot P) * (g : AdjoinRoot P) ^ (q ^ d - 1)
-          = (g : AdjoinRoot P) ^ (1 + (q ^ d - 1)) := by rw [pow_add, pow_one]
-        _ = (g : AdjoinRoot P) ^ (q ^ d) := by rw [Nat.add_sub_cancel' hqd_ge]
-        _ = (g : AdjoinRoot P) * 1 := by rw [hg_val, mul_one]
-    have hval1 : ((g ^ (q ^ d - 1) : (AdjoinRoot P)ˣ) : AdjoinRoot P) = 1 := by
-      simpa using mul_left_cancel₀ g.ne_zero hg_split
-    exact Units.ext hval1
-  have hdvd_pow : q ^ k - 1 ∣ q ^ d - 1 := by
-    rw [← hord]
-    exact orderOf_dvd_of_pow_eq_one hgp
-  set r := d % k
-  have hr_lt : r < k := Nat.mod_lt d hk_pos
-  have hkm : d = k * (d / k) + r := (Nat.div_add_mod d k).symm
-  have hdvd_z : ((q : ℤ) ^ k - 1) ∣ ((q : ℤ) ^ d - 1) := by
-    have h1 : ((q ^ k - 1 : ℕ) : ℤ) ∣ ((q ^ d - 1 : ℕ) : ℤ) := Int.ofNat_dvd.mpr hdvd_pow
-    have hqk1 : 1 ≤ q ^ k := Nat.one_le_pow k q (by omega)
-    have hqd1 : 1 ≤ q ^ d := Nat.one_le_pow d q (by omega)
-    rw [Int.ofNat_sub hqk1, Int.ofNat_sub hqd1] at h1
-    push_cast at h1
-    exact h1
-  have hmul_dvd_z : ((q : ℤ) ^ k - 1) ∣ ((q : ℤ) ^ (k * (d / k)) - 1) := by
-    simpa [pow_mul] using sub_dvd_pow_sub_pow ((q : ℤ) ^ k) 1 (d / k)
-  have hr_dvd_z : ((q : ℤ) ^ k - 1) ∣ ((q : ℤ) ^ r - 1) := by
-    have hq_d : (q : ℤ) ^ d = (q : ℤ) ^ (k * (d / k)) * (q : ℤ) ^ r := by
-      conv_lhs => rw [hkm, pow_add]
-    have hdecomp : ((q : ℤ) ^ d - 1) - (q : ℤ) ^ r * ((q : ℤ) ^ (k * (d / k)) - 1) =
-        (q : ℤ) ^ r - 1 := by
-      rw [hq_d]
-      ring
-    rw [← hdecomp]
-    exact Int.dvd_sub hdvd_z (hmul_dvd_z.mul_left ((q : ℤ) ^ r))
-  have hqr_lt : (q : ℤ) ^ r < (q : ℤ) ^ k := by exact_mod_cast Nat.pow_lt_pow_right hq_gt hr_lt
-  have hqr_ge : (1 : ℤ) ≤ (q : ℤ) ^ r := by exact_mod_cast Nat.one_le_pow r q (by omega)
-  have hr0 : (q : ℤ) ^ r - 1 = 0 :=
-    Int.eq_zero_of_dvd_of_nonneg_of_lt (by linarith) (by linarith) hr_dvd_z
-  have hqr_eq1 : q ^ r = 1 := by exact_mod_cast (show ((q : ℤ) ^ r) = 1 by linarith)
-  have hr_zero : r = 0 := by
-    by_contra hr_ne
-    have : 1 < q ^ r := one_lt_pow₀ (by omega : 1 < q) hr_ne
-    omega
-  exact Nat.dvd_of_mod_eq_zero hr_zero
-
-private lemma int_cast_inj_sym {R : Type*} [Field R] (h2 : (2 : R) ≠ 0)
-    {a b : ℤ} (ha : a = 0 ∨ a = 1 ∨ a = -1) (hb : b = 0 ∨ b = 1 ∨ b = -1)
-    (heq : (a : R) = (b : R)) : a = b := by
-  have hneg1_ne1 : (-1 : R) ≠ (1 : R) := by
+private lemma qchar_mul {K : Type} [Field K] [Fintype K]
+    (h2 : ringChar K ≠ 2) (a b : K) : qchar K (a * b) = qchar K a * qchar K b := by
+  by_cases ha : a = 0
+  · simp [qchar, ha]
+  by_cases hb : b = 0
+  · simp [qchar, hb]
+  have hab : a * b ≠ 0 := mul_ne_zero ha hb
+  have hne : (-1 : K) ≠ 1 := by
     intro h
-    apply h2
-    calc (2 : R) = 1 + 1 := one_add_one_eq_two.symm
-      _ = 1 - (-1) := by ring
-      _ = 0 := by rw [h, sub_self]
-  rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl
-  · rfl
-  · exact absurd (by simpa using heq) (zero_ne_one (α := R))
-  · exact absurd (by simpa using heq) (neg_ne_zero.mpr (one_ne_zero (α := R))).symm
-  · exact absurd (by simpa using heq) (one_ne_zero (α := R))
-  · rfl
-  · exact absurd (by simpa using heq) hneg1_ne1.symm
-  · exact absurd (by simpa using heq) (neg_ne_zero.mpr (one_ne_zero (α := R)))
-  · exact absurd (by simpa using heq) hneg1_ne1
-  · rfl
+    have h20 : (2 : K) = 0 := by
+      rw [← one_add_one_eq_two]
+      calc (1 : K) + 1 = 1 + (-1) := by rw [h]
+        _ = 0 := add_neg_cancel 1
+    have hdiv : ringChar K ∣ 2 :=
+      (CharP.cast_eq_zero_iff K (ringChar K) 2).mp (by simpa using h20)
+    have hp : (ringChar K).Prime := CharP.char_is_prime K (ringChar K)
+    exact h2 (((Nat.dvd_prime Nat.prime_two).mp hdiv).resolve_left hp.ne_one)
+  unfold qchar
+  simp only [ha, hb, hab, ite_false]
+  rw [FiniteField.isSquare_iff h2 ha, FiniteField.isSquare_iff h2 hb,
+      FiniteField.isSquare_iff h2 hab, mul_pow]
+  rcases pow_card_div_two_eq_one_or_neg_one h2 ha with ha' | ha' <;>
+  rcases pow_card_div_two_eq_one_or_neg_one h2 hb with hb' | hb' <;>
+  simp [ha', hb', hne]
 
-private lemma residueSymbol_cases {K : Type} [Field K] (D P : K[X]) :
-    residueSymbol D P = 0 ∨ residueSymbol D P = 1 ∨ residueSymbol D P = -1 := by
-  classical
-  unfold residueSymbol
-  split_ifs <;> simp
+private lemma qchar_one (K : Type) [Field K] : qchar K 1 = 1 := by
+  simp [qchar, IsSquare.one]
 
-/-! ### Part 2: Euler's criterion and multiplicativity of `residueSymbol` -/
+private lemma qchar_neg_one {K : Type} [Field K] [Fintype K]
+    (hq : Fintype.card K % 4 = 1) : qchar K (-1) = 1 := by
+  have h2 : ringChar K ≠ 2 := ringChar_ne_two_of_card_mod_two (by omega)
+  have hne : (-1 : K) ≠ 0 := neg_ne_zero.mpr one_ne_zero
+  unfold qchar
+  simp only [hne, ite_false]
+  rw [FiniteField.isSquare_iff h2 hne]
+  have heven : Even (Fintype.card K / 2) := by
+    refine ⟨Fintype.card K / 4, ?_⟩
+    omega
+  rw [heven.neg_one_pow]
+  simp
 
-private lemma euler_criterion_adjoinRoot {K : Type} [Field K] [Fintype K]
-    (hq4 : Fintype.card K % 4 = 1) {P : K[X]} (hPi : Irreducible P) (D : K[X]) :
-    letI : Fact (Irreducible P) := ⟨hPi⟩
-    (AdjoinRoot.mk P D) ^ (((Fintype.card K) ^ P.natDegree - 1) / 2) =
-      ((residueSymbol D P : ℤ) : AdjoinRoot P) := by
-  classical
-  set q := Fintype.card K
-  set k := P.natDegree
-  have hq5 : 5 ≤ q := card_ge_five hq4
-  have hk_pos : 0 < k := irred_natDegree_pos hPi
-  haveI : Fact (Irreducible P) := ⟨hPi⟩
-  let pb := AdjoinRoot.powerBasis hPi.ne_zero
-  let e : AdjoinRoot P ≃ (Fin pb.dim → K) := pb.basis.equivFun.toEquiv
-  letI : Fintype (AdjoinRoot P) := Fintype.ofEquiv (Fin pb.dim → K) e.symm
-  have hcardL : Fintype.card (AdjoinRoot P) = q ^ k := by
-    rw [Fintype.card_congr e, Fintype.card_fun, Fintype.card_fin, AdjoinRoot.powerBasis_dim]
-  have hqk_ge5 : 5 ≤ q ^ k := by
-    calc 5 ≤ q := hq5
-      _ = q ^ 1 := (pow_one q).symm
-      _ ≤ q ^ k := Nat.pow_le_pow_right (by omega) hk_pos
-  have hqk_odd : q ^ k % 2 = 1 := by
-    rw [Nat.pow_mod, show q % 2 = 1 by omega, one_pow]
-    norm_num
-  set M := (q ^ k - 1) / 2
-  have h2M : 2 * M = q ^ k - 1 := by omega
-  have hM_pos : 0 < M := by omega
-  unfold residueSymbol
-  by_cases hdiv : P ∣ D
-  · rw [if_pos hdiv]
-    have hmk0 : AdjoinRoot.mk P D = 0 := AdjoinRoot.mk_eq_zero.mpr hdiv
-    rw [hmk0, zero_pow hM_pos.ne', Int.cast_zero]
-  · rw [if_neg hdiv]
-    have hx_ne : AdjoinRoot.mk P D ≠ 0 := mt AdjoinRoot.mk_eq_zero.mp hdiv
-    by_cases hsq : ∃ g : K[X], P ∣ g ^ 2 - D
-    · rw [if_pos hsq, Int.cast_one]
-      rcases hsq with ⟨g, hg⟩
-      have hy2 : (AdjoinRoot.mk P g) ^ 2 = AdjoinRoot.mk P D := by
-        have h0 : AdjoinRoot.mk P (g ^ 2 - D) = 0 := AdjoinRoot.mk_eq_zero.mpr hg
-        rw [map_sub, map_pow, sub_eq_zero] at h0
-        exact h0
-      have hy_ne : AdjoinRoot.mk P g ≠ 0 := by
-        intro hy0
-        rw [hy0, zero_pow (by norm_num)] at hy2
-        exact hx_ne hy2.symm
-      calc (AdjoinRoot.mk P D) ^ M
-          = ((AdjoinRoot.mk P g) ^ 2) ^ M := by rw [hy2]
-        _ = (AdjoinRoot.mk P g) ^ (2 * M) := by rw [← pow_mul]
-        _ = (AdjoinRoot.mk P g) ^ (Fintype.card (AdjoinRoot P) - 1) := by rw [h2M, hcardL]
-        _ = 1 := FiniteField.pow_card_sub_one_eq_one _ hy_ne
-    · rw [if_neg hsq, Int.cast_neg, Int.cast_one]
-      have hsq_eq1 : ((AdjoinRoot.mk P D) ^ M) ^ 2 = 1 := by
-        calc ((AdjoinRoot.mk P D) ^ M) ^ 2
-            = (AdjoinRoot.mk P D) ^ (2 * M) := by rw [← pow_mul, mul_comm]
-          _ = (AdjoinRoot.mk P D) ^ (Fintype.card (AdjoinRoot P) - 1) := by rw [h2M, hcardL]
-          _ = 1 := FiniteField.pow_card_sub_one_eq_one _ hx_ne
-      rcases sq_eq_one_iff.mp hsq_eq1 with h1 | hneg1
-      · exfalso
-        let u : (AdjoinRoot P)ˣ := Units.mk0 (AdjoinRoot.mk P D) hx_ne
-        have huM : u ^ M = 1 := by
-          ext
-          simpa [u] using h1
-        obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (AdjoinRoot P)ˣ)
-        have hord : orderOf g = q ^ k - 1 := by
-          rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card,
-            Fintype.card_units, hcardL]
-        obtain ⟨z, hz⟩ := Subgroup.mem_zpowers_iff.mp (hg u)
-        rw [← zpow_mod_orderOf] at hz
-        have hord_pos : 0 < orderOf g := orderOf_pos g
-        have hz_nonneg : 0 ≤ z % (orderOf g : ℤ) := Int.emod_nonneg z (by omega)
-        set eNat : ℕ := (z % (orderOf g : ℤ)).toNat
-        have he_eq : (eNat : ℤ) = z % (orderOf g : ℤ) := Int.toNat_of_nonneg hz_nonneg
-        have hge : g ^ eNat = u := by
-          rw [← zpow_natCast, he_eq]
-          exact hz
-        have hgeM : g ^ (eNat * M) = 1 := by
-          rw [pow_mul, hge, huM]
-        have hdvd_ord : orderOf g ∣ eNat * M := orderOf_dvd_of_pow_eq_one hgeM
-        rw [hord, ← h2M] at hdvd_ord
-        have h2dvd : 2 ∣ eNat := Nat.dvd_of_mul_dvd_mul_right hM_pos hdvd_ord
-        rcases h2dvd with ⟨e', he'⟩
-        have hsq_u : (g ^ e') ^ 2 = u := by
-          rw [← pow_mul, mul_comm e' 2, ← he', hge]
-        have hsq_L : ((g ^ e' : (AdjoinRoot P)ˣ) : AdjoinRoot P) ^ 2 = AdjoinRoot.mk P D := by
-          have := congr_arg (fun w : (AdjoinRoot P)ˣ => (w : AdjoinRoot P)) hsq_u
-          simpa [u] using this
-        obtain ⟨h, hh⟩ := AdjoinRoot.mk_surjective ((g ^ e' : (AdjoinRoot P)ˣ) : AdjoinRoot P)
-        apply hsq
-        refine ⟨h, AdjoinRoot.mk_eq_zero.mp ?_⟩
-        rw [map_sub, map_pow, hh, hsq_L, sub_self]
-      · exact hneg1
+private lemma qchar_pow {K : Type} [Field K] [Fintype K]
+    (h2 : ringChar K ≠ 2) (a : K) (n : ℕ) : qchar K (a ^ n) = (qchar K a) ^ n := by
+  induction n with
+  | zero => simp [qchar_one]
+  | succ k ih => rw [pow_succ, pow_succ, qchar_mul h2, ih]
 
-private lemma residueSymbol_mul_left {K : Type} [Field K] [Fintype K]
-    (hq4 : Fintype.card K % 4 = 1) {P : K[X]} (hPi : Irreducible P) (D₁ D₂ : K[X]) :
-    residueSymbol (D₁ * D₂) P = residueSymbol D₁ P * residueSymbol D₂ P := by
-  haveI : Fact (Irreducible P) := ⟨hPi⟩
-  have h2K : (2 : K) ≠ 0 := two_ne_zero_of_card_mod_four hq4
-  have h2L : (2 : AdjoinRoot P) ≠ 0 := by
-    intro h
-    apply h2K
-    apply (algebraMap K (AdjoinRoot P)).injective
-    rw [map_ofNat, map_zero]
-    exact h
-  have hcast : ((residueSymbol (D₁ * D₂) P : ℤ) : AdjoinRoot P) =
-      ((residueSymbol D₁ P * residueSymbol D₂ P : ℤ) : AdjoinRoot P) := by
-    rw [← euler_criterion_adjoinRoot hq4 hPi (D₁ * D₂), map_mul, mul_pow,
-      euler_criterion_adjoinRoot hq4 hPi D₁, euler_criterion_adjoinRoot hq4 hPi D₂, Int.cast_mul]
-  have hprod_vals : residueSymbol D₁ P * residueSymbol D₂ P = 0 ∨
-      residueSymbol D₁ P * residueSymbol D₂ P = 1 ∨
-      residueSymbol D₁ P * residueSymbol D₂ P = -1 := by
-    rcases residueSymbol_cases D₁ P with h1 | h1 | h1 <;>
-      rcases residueSymbol_cases D₂ P with h2 | h2 | h2 <;>
-      simp [h1, h2]
-  exact int_cast_inj_sym h2L (residueSymbol_cases (D₁ * D₂) P) hprod_vals hcast
+private lemma qchar_multiset_prod {K : Type} [Field K] [Fintype K]
+    (h2 : ringChar K ≠ 2) (s : Multiset K) :
+    qchar K s.prod = (s.map (qchar K)).prod := by
+  induction s using Multiset.induction with
+  | empty => simp [qchar_one]
+  | cons a t ih => simp [qchar_mul h2, ih]
 
-private lemma residueSymbol_one_left {K : Type} [Field K] [Fintype K]
-    (hq4 : Fintype.card K % 4 = 1) {P : K[X]} (hPi : Irreducible P) :
-    residueSymbol 1 P = 1 := by
-  classical
-  unfold residueSymbol
-  rw [if_neg (fun h => hPi.not_isUnit (isUnit_of_dvd_one h)),
-    if_pos ⟨1, by simp⟩]
+private lemma monic_multiset_prod {K : Type} [Field K] (s : Multiset K[X])
+    (hs : ∀ P ∈ s, P.Monic) : s.prod.Monic := by
+  induction s using Multiset.induction with
+  | empty => exact monic_one
+  | cons Q r ihr =>
+    rw [Multiset.prod_cons]
+    exact (hs Q (Multiset.mem_cons_self Q r)).mul
+      (ihr (fun R hR => hs R (Multiset.mem_cons_of_mem hR)))
 
-/-! ### Part 3: Quadratic reciprocity for distinct monic irreducibles via splitting fields -/
-
-private lemma multiset_prod_eval_X_sub_C {E : Type*} [CommRing E] (B : Multiset E) (α : E) :
-    (B.map (fun β => X - C β)).prod.eval α = (B.map (fun β => α - β)).prod := by
-  induction B using Multiset.induction_on with
+private lemma resultant_multiset_prod_left {K : Type} [Field K]
+    (s : Multiset K[X]) (A : K[X]) (hs : ∀ P ∈ s, P.Monic) :
+    s.prod.resultant A = (s.map (fun P => P.resultant A)).prod := by
+  induction s using Multiset.induction with
   | empty => simp
-  | cons β bs ih =>
-    simp only [Multiset.map_cons, Multiset.prod_cons, eval_mul, eval_sub, eval_X, eval_C, ih]
+  | cons P t ih =>
+    have hP : P.Monic := hs P (Multiset.mem_cons_self P t)
+    have ht : ∀ Q ∈ t, Q.Monic := fun Q hQ => hs Q (Multiset.mem_cons_of_mem hQ)
+    have ht_monic : t.prod.Monic := monic_multiset_prod t ht
+    rw [Multiset.prod_cons, Multiset.map_cons, Multiset.prod_cons]
+    have hdeg : (P * t.prod).natDegree = P.natDegree + t.prod.natDegree :=
+      hP.natDegree_mul ht_monic
+    have hres := Polynomial.resultant_mul_left P t.prod A A.natDegree le_rfl
+    rw [← hdeg] at hres
+    rw [hres, ih ht]
 
-private lemma multiset_prod_map_mul {β E : Type*} [CommMonoid E] (B : Multiset β) (f g : β → E) :
-    (B.map (fun β => f β * g β)).prod = (B.map f).prod * (B.map g).prod := by
-  induction B using Multiset.induction_on with
-  | empty => simp
-  | cons β bs ih =>
-    simp only [Multiset.map_cons, Multiset.prod_cons, ih]
-    ac_rfl
-
-private lemma multiset_res_swap {E : Type*} [CommRing E] (A B : Multiset E) :
-    (A.map (fun α => (B.map (fun β => β - α)).prod)).prod =
-      (B.map (fun β => (A.map (fun α => β - α)).prod)).prod := by
-  induction A using Multiset.induction_on with
-  | empty => simp
-  | cons α as ih =>
-    simp only [Multiset.map_cons, Multiset.prod_cons, ih]
-    rw [← multiset_prod_map_mul B (fun β => β - α) (fun β => (as.map (fun a => β - a)).prod)]
-
-private lemma multiset_res_flip {E : Type*} [CommRing E] (A B : Multiset E) :
-    (A.map (fun α => (B.map (fun β => α - β)).prod)).prod =
-      (-1 : E) ^ (A.card * B.card) * (B.map (fun β => (A.map (fun α => β - α)).prod)).prod := by
-  have hrow : ∀ α : E, (B.map (fun β => α - β)).prod =
-      (-1 : E) ^ B.card * (B.map (fun β => β - α)).prod := by
-    intro α
-    induction B using Multiset.induction_on with
-    | empty => simp
-    | cons β bs ih =>
-      simp only [Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons, pow_succ', ih]
-      ring
-  have hfull : (A.map (fun α => (B.map (fun β => α - β)).prod)).prod =
-      (-1 : E) ^ (A.card * B.card) * (A.map (fun α => (B.map (fun β => β - α)).prod)).prod := by
-    induction A using Multiset.induction_on with
-    | empty => simp
-    | cons α as ih =>
-      simp only [Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons]
-      rw [hrow α, ih, Nat.succ_mul, pow_add]
-      ring
-  rw [hfull, multiset_res_swap]
-
-private lemma aeval_pow_card {K E : Type*} [Field K] [Fintype K] [Field E] [Algebra K E]
-    (f : K[X]) (x : E) : aeval (x ^ Fintype.card K) f = (aeval x f) ^ Fintype.card K := by
-  let p := ringChar K
-  haveI : CharP K p := ringChar.charP K
-  obtain ⟨n, hp_prime, hq_eq⟩ := FiniteField.card K p
-  haveI : Fact p.Prime := ⟨hp_prime⟩
-  haveI : CharP E p := ⟨fun m => by
-    rw [← map_natCast (algebraMap K E), ← map_zero (algebraMap K E),
-      (algebraMap K E).injective.eq_iff, CharP.cast_eq_zero_iff K p]⟩
-  have hadd : ∀ a b : E, (a + b) ^ Fintype.card K = a ^ Fintype.card K + b ^ Fintype.card K := by
-    intro a b
-    rw [hq_eq]
-    exact add_pow_char_pow a b p n
-  induction f using Polynomial.induction_on' with
-  | add g h ihg ihh =>
-    rw [map_add, ihg, ihh, map_add, hadd]
-  | monomial k c =>
-    simp only [aeval_monomial]
-    rw [mul_pow, ← map_pow, FiniteField.pow_card c, ← pow_mul, mul_comm (Fintype.card K) k, pow_mul]
-
-private lemma aeval_pow_card_pow {K E : Type*} [Field K] [Fintype K] [Field E] [Algebra K E]
-    (f : K[X]) (x : E) (j : ℕ) :
-    aeval (x ^ (Fintype.card K) ^ j) f = (aeval x f) ^ (Fintype.card K) ^ j := by
-  induction j with
+private lemma pow_mod_two_of_mod_two (q d : ℕ) (hq : q % 2 = 1) : q ^ d % 2 = 1 := by
+  induction d with
   | zero => simp
-  | succ j ih =>
-    rw [pow_succ, pow_mul, aeval_pow_card, ih, ← pow_mul]
+  | succ k ih => rw [pow_succ, Nat.mul_mod, ih, hq]
 
-private lemma pow_card_injective {K E : Type*} [Field K] [Fintype K] [Field E] [Algebra K E] :
-    Function.Injective (fun x : E => x ^ Fintype.card K) := by
-  let p := ringChar K
-  haveI : CharP K p := ringChar.charP K
-  obtain ⟨n, hp_prime, hq_eq⟩ := FiniteField.card K p
-  haveI : Fact p.Prime := ⟨hp_prime⟩
-  haveI : CharP E p := ⟨fun m => by
-    rw [← map_natCast (algebraMap K E), ← map_zero (algebraMap K E),
-      (algebraMap K E).injective.eq_iff, CharP.cast_eq_zero_iff K p]⟩
-  intro x y hxy
-  dsimp only at hxy
-  have hsum : ((x - y) + y) ^ Fintype.card K = (x - y) ^ Fintype.card K + y ^ Fintype.card K := by
-    rw [hq_eq]
-    exact add_pow_char_pow (x - y) y p n
-  rw [sub_add_cancel, hxy] at hsum
-  have hzero : (x - y) ^ Fintype.card K = 0 := by
-    rw [eq_sub_of_add_eq hsum.symm, sub_self]
-  have hxy0 : x - y = 0 := by
-    by_contra hne
-    exact pow_ne_zero (Fintype.card K) hne hzero
-  exact sub_eq_zero.mp hxy0
-
-private lemma resultant_pow_eq_residueSymbol {K : Type} [Field K] [Fintype K]
-    (hq4 : Fintype.card K % 4 = 1) {P Q : K[X]} (hPm : P.Monic) (hPi : Irreducible P)
-    (E : Type) [Field E] [Algebra K E]
-    (hPs : (P.map (algebraMap K E)).Splits) :
-    ((P.map (algebraMap K E)).roots.map (fun α => aeval α Q)).prod ^ ((Fintype.card K - 1) / 2) =
-      ((residueSymbol Q P : ℤ) : E) := by
-  classical
-  set q := Fintype.card K
-  set m := P.natDegree
-  have hm_pos : 0 < m := irred_natDegree_pos hPi
-  have hq5 : 5 ≤ q := card_ge_five hq4
-  set RP := (P.map (algebraMap K E)).roots
-  have hPmap_monic : (P.map (algebraMap K E)).Monic := hPm.map (algebraMap K E)
-  have hRP_card : RP.card = m := by
-    dsimp [RP]
-    rw [← hPs.natDegree_eq_card_roots, natDegree_map]
-  have hRP_ne0 : RP ≠ 0 := by
-    intro h0
-    rw [h0, Multiset.card_zero] at hRP_card
+private lemma sum_geom_mul_div_two (q d : ℕ) (hq : q % 2 = 1) :
+    (∑ i ∈ Finset.range d, q ^ i) * (q / 2) = q ^ d / 2 := by
+  have h1 : 1 ≤ q := by omega
+  have hgeom : (∑ i ∈ Finset.range d, q ^ i) * (q - 1) = q ^ d - 1 := by
+    have := geom_sum_mul_add (q - 1) d
+    rw [Nat.sub_add_cancel h1] at this
     omega
-  obtain ⟨α₀, hα₀⟩ := Multiset.exists_mem_of_ne_zero hRP_ne0
-  have haeval0 : aeval α₀ P = 0 := by
-    have hr := (mem_roots hPmap_monic.ne_zero).mp hα₀
-    rwa [IsRoot, ← eval₂_eq_eval_map, ← aeval_def] at hr
-  haveI : Fact (Irreducible P) := ⟨hPi⟩
-  let ψ : AdjoinRoot P →+* E := AdjoinRoot.lift (algebraMap K E) α₀ (by rwa [← aeval_def])
-  have hψ_root : ψ (AdjoinRoot.root P) = α₀ := by
-    rw [← AdjoinRoot.mk_X, AdjoinRoot.lift_mk, eval₂_X]
-  have hmem_orb : ∀ j : ℕ, α₀ ^ (q ^ j) ∈ RP := by
-    intro j
-    rw [mem_roots hPmap_monic.ne_zero, IsRoot, ← eval₂_eq_eval_map, ← aeval_def,
-      aeval_pow_card_pow, haeval0, zero_pow (pow_ne_zero j (by omega))]
-  have hinj_orb : Set.InjOn (fun j => α₀ ^ (q ^ j)) ↑(Finset.range m) := by
-    intro i₀ hi₀ j₀ hj₀ heq
-    rw [Finset.mem_coe, Finset.mem_range] at hi₀ hj₀
-    wlog hij : i₀ ≤ j₀ generalizing i₀ j₀
-    · exact (this hj₀ hi₀ heq.symm (by omega)).symm
-    rcases eq_or_lt_of_le hij with rfl | hlt
-    · rfl
-    have hiter_eq : (fun x : E => x ^ q)^[i₀] α₀ =
-        (fun x : E => x ^ q)^[i₀] (α₀ ^ (q ^ (j₀ - i₀))) := by
-      have hiter_pow : ∀ (a : ℕ) (x : E), (fun y : E => y ^ q)^[a] x = x ^ (q ^ a) := by
-        intro a x
-        induction a generalizing x with
-        | zero => simp
-        | succ a ih =>
-          rw [Function.iterate_succ_apply, ih, ← pow_mul, show q * q ^ a = q ^ (a + 1) by ring]
-      rw [hiter_pow, hiter_pow, ← pow_mul, ← pow_add, Nat.sub_add_cancel hlt.le]
-      exact heq
-    have hfixE : α₀ = α₀ ^ (q ^ (j₀ - i₀)) :=
-      (pow_card_injective (K := K) (E := E)).iterate i₀ hiter_eq
-    have hfixL : (AdjoinRoot.root P) ^ (q ^ (j₀ - i₀)) = AdjoinRoot.root P := by
-      apply ψ.injective
-      rw [map_pow, hψ_root]
-      exact hfixE.symm
-    have hdvdP : P ∣ X ^ (q ^ (j₀ - i₀)) - X := by
-      rw [← AdjoinRoot.mk_eq_zero, map_sub, map_pow, AdjoinRoot.mk_X, sub_eq_zero]
-      exact hfixL
-    have hm_dvd : m ∣ j₀ - i₀ := irred_dvd_X_pow_sub_X_imp_deg_dvd (by omega) hPi hdvdP
-    have hle := Nat.le_of_dvd (by omega) hm_dvd
-    omega
-  let T : Finset E := (Finset.range m).image (fun j => α₀ ^ (q ^ j))
-  have hT_sub : T ⊆ RP.toFinset := by
-    intro x hx
-    rw [Finset.mem_image] at hx
-    rcases hx with ⟨j, _, rfl⟩
-    exact Multiset.mem_toFinset.mpr (hmem_orb j)
-  have hT_card : T.card = m := by
-    rw [Finset.card_image_of_injOn hinj_orb, Finset.card_range]
-  have hRP_toFinset_card : RP.toFinset.card = m := by
-    have h1 : m ≤ RP.toFinset.card := hT_card ▸ Finset.card_le_card hT_sub
-    have h2 : RP.toFinset.card ≤ RP.card := Multiset.toFinset_card_le RP
-    omega
-  have hRP_dedup : RP.dedup = RP := by
-    have hle : RP.dedup ≤ RP := Multiset.dedup_le RP
-    have hcard_dedup : RP.dedup.card = RP.card := by
-      change RP.toFinset.card = RP.card
-      rw [hRP_toFinset_card, hRP_card]
-    have hsub0 : RP - RP.dedup = 0 :=
-      Multiset.card_eq_zero.mp (by rw [Multiset.card_sub hle, hcard_dedup, tsub_self])
-    simpa [hsub0] using add_tsub_cancel_of_le hle
-  have hRP_eq_T : RP.toFinset = T := (Finset.eq_of_subset_of_card_le hT_sub (by rw [hT_card, hRP_toFinset_card])).symm
-  have hT_val : T.val = (Finset.range m).val.map (fun j => α₀ ^ (q ^ j)) := by
-    have h1 : T.val = ((Finset.range m).val.map (fun j => α₀ ^ (q ^ j))).dedup := rfl
-    have hle : T.val ≤ (Finset.range m).val.map (fun j => α₀ ^ (q ^ j)) := by
-      rw [h1]; exact Multiset.dedup_le _
-    have hsub0 : ((Finset.range m).val.map (fun j => α₀ ^ (q ^ j))) - T.val = 0 := by
-      refine Multiset.card_eq_zero.mp ?_
-      rw [Multiset.card_sub hle, Multiset.card_map]
-      change (Finset.range m).card - T.card = 0
-      rw [hT_card, Finset.card_range, tsub_self]
-    have hadd := add_tsub_cancel_of_le hle
-    change T.val + (((Finset.range m).val.map (fun j => α₀ ^ (q ^ j))) - T.val) =
-      (Finset.range m).val.map (fun j => α₀ ^ (q ^ j)) at hadd
-    rwa [hsub0, add_zero] at hadd
-  have hRP_val : RP = (Finset.range m).val.map (fun j => α₀ ^ (q ^ j)) := by
-    calc RP = RP.dedup := hRP_dedup.symm
-      _ = RP.toFinset.val := rfl
-      _ = T.val := by rw [hRP_eq_T]
-      _ = (Finset.range m).val.map (fun j => α₀ ^ (q ^ j)) := hT_val
-  have hres_eq : (RP.map (fun α => aeval α Q)).prod =
-      (aeval α₀ Q) ^ (∑ j ∈ Finset.range m, q ^ j) := by
-    rw [hRP_val, Multiset.map_map]
-    dsimp only [Function.comp_def]
-    have hcongr : ((Finset.range m).val.map (fun j => aeval (α₀ ^ (q ^ j)) Q)) =
-        (Finset.range m).val.map (fun j => (aeval α₀ Q) ^ (q ^ j)) := by
-      refine Multiset.map_congr rfl fun j _ => ?_
-      exact aeval_pow_card_pow Q α₀ j
-    rw [hcongr]
-    change ∏ j ∈ Finset.range m, (aeval α₀ Q) ^ (q ^ j) = _
-    exact Finset.prod_pow_eq_pow_sum (Finset.range m) (fun j => q ^ j) (aeval α₀ Q)
-  have hexp_eq : (∑ j ∈ Finset.range m, q ^ j) * ((q - 1) / 2) = (q ^ m - 1) / 2 := by
-    have hgeom_z : ((∑ j ∈ Finset.range m, (q : ℤ) ^ j) * ((q : ℤ) - 1)) = (q : ℤ) ^ m - 1 :=
-      geom_sum_mul (q : ℤ) m
-    have hgeom_nat : (∑ j ∈ Finset.range m, q ^ j) * (q - 1) = q ^ m - 1 := by
-      have h1 : 1 ≤ q := by omega
-      have h2 : 1 ≤ q ^ m := Nat.one_le_pow m q (by omega)
-      zify [h1, h2]
-      exact hgeom_z
-    have hq_sub : q - 1 = 2 * ((q - 1) / 2) := by omega
-    rw [hq_sub] at hgeom_nat
-    calc (∑ j ∈ Finset.range m, q ^ j) * ((q - 1) / 2)
-        = (2 * ((∑ j ∈ Finset.range m, q ^ j) * ((q - 1) / 2))) / 2 := by
-          rw [Nat.mul_div_cancel_left _ (by omega)]
-      _ = ((∑ j ∈ Finset.range m, q ^ j) * (2 * ((q - 1) / 2))) / 2 := by
-          congr 1; ring
-      _ = (q ^ m - 1) / 2 := by rw [hgeom_nat]
-  rw [hres_eq, ← pow_mul, hexp_eq]
-  have hψ_eval : ψ (AdjoinRoot.mk P Q) = aeval α₀ Q := by
-    rw [AdjoinRoot.lift_mk, aeval_def]
-  rw [← hψ_eval, ← map_pow, euler_criterion_adjoinRoot hq4 hPi Q, map_intCast]
+  have hq2 : q - 1 = 2 * (q / 2) := by omega
+  have hqodd : q ^ d % 2 = 1 := pow_mod_two_of_mod_two q d hq
+  rw [hq2, mul_left_comm] at hgeom
+  omega
 
-private lemma residueSymbol_comm_irred {K : Type} [Field K] [Fintype K]
-    (hq4 : Fintype.card K % 4 = 1) {P Q : K[X]} (hPm : P.Monic) (hPi : Irreducible P)
-    (hQm : Q.Monic) (hQi : Irreducible Q) :
-    residueSymbol P Q = residueSymbol Q P := by
-  classical
-  let E := (P * Q).SplittingField
-  have hPmE : (P.map (algebraMap K E)).Monic := hPm.map (algebraMap K E)
-  have hQmE : (Q.map (algebraMap K E)).Monic := hQm.map (algebraMap K E)
-  have hPQ_splits : ((P * Q).map (algebraMap K E)).Splits := Polynomial.SplittingField.splits (P * Q)
-  rw [Polynomial.map_mul] at hPQ_splits
-  obtain ⟨hPs, hQs⟩ := (Polynomial.splits_mul_iff hPmE.ne_zero hQmE.ne_zero).mp hPQ_splits
-  have hP_prod : P.map (algebraMap K E) =
-      ((P.map (algebraMap K E)).roots.map (fun α => X - C α)).prod := by
-    have h1 := hPs.eq_prod_roots
-    rw [hPmE.leadingCoeff, map_one, one_mul] at h1
-    exact h1
-  have hQ_prod : Q.map (algebraMap K E) =
-      ((Q.map (algebraMap K E)).roots.map (fun β => X - C β)).prod := by
-    have h1 := hQs.eq_prod_roots
-    rw [hQmE.leadingCoeff, map_one, one_mul] at h1
-    exact h1
-  have haeval_Q : ∀ α : E, aeval α Q =
-      ((Q.map (algebraMap K E)).roots.map (fun β => α - β)).prod := by
-    intro α
-    conv_lhs => rw [aeval_def, eval₂_eq_eval_map, hQ_prod, multiset_prod_eval_X_sub_C]
-  have haeval_P : ∀ β : E, aeval β P =
-      ((P.map (algebraMap K E)).roots.map (fun α => β - α)).prod := by
-    intro β
-    conv_lhs => rw [aeval_def, eval₂_eq_eval_map, hP_prod, multiset_prod_eval_X_sub_C]
-  have hflip : ((P.map (algebraMap K E)).roots.map (fun α => aeval α Q)).prod =
-      (-1 : E) ^ ((P.map (algebraMap K E)).roots.card * (Q.map (algebraMap K E)).roots.card) *
-        ((Q.map (algebraMap K E)).roots.map (fun β => aeval β P)).prod := by
-    have h1 : ((P.map (algebraMap K E)).roots.map (fun α => aeval α Q)) =
-        (P.map (algebraMap K E)).roots.map (fun α =>
-          ((Q.map (algebraMap K E)).roots.map (fun β => α - β)).prod) :=
-      Multiset.map_congr rfl fun α _ => haeval_Q α
-    have h2 : ((Q.map (algebraMap K E)).roots.map (fun β => aeval β P)) =
-        (Q.map (algebraMap K E)).roots.map (fun β =>
-          ((P.map (algebraMap K E)).roots.map (fun α => β - α)).prod) :=
-      Multiset.map_congr rfl fun β _ => haeval_P β
-    rw [h1, h2]
-    exact multiset_res_flip _ _
-  let h := (Fintype.card K - 1) / 2
-  have hpow_flip := congr_arg (fun x : E => x ^ h) hflip
-  rw [mul_pow, resultant_pow_eq_residueSymbol hq4 hPm hPi E hPs,
-    resultant_pow_eq_residueSymbol hq4 hQm hQi E hQs] at hpow_flip
-  have heven : h = 2 * ((Fintype.card K - 1) / 4) := by omega
-  have hsign1 : ((-1 : E) ^ ((P.map (algebraMap K E)).roots.card *
-      (Q.map (algebraMap K E)).roots.card)) ^ h = 1 := by
-    rw [← pow_mul, heven, show (P.map (algebraMap K E)).roots.card *
-      (Q.map (algebraMap K E)).roots.card * (2 * ((Fintype.card K - 1) / 4)) =
-      2 * ((P.map (algebraMap K E)).roots.card * (Q.map (algebraMap K E)).roots.card *
-        ((Fintype.card K - 1) / 4)) by ring, pow_mul, neg_one_sq, one_pow]
-  rw [hsign1, one_mul] at hpow_flip
-  have h2K : (2 : K) ≠ 0 := two_ne_zero_of_card_mod_four hq4
-  have h2E : (2 : E) ≠ 0 := by
-    intro h2z
-    apply h2K
-    apply (algebraMap K E).injective
-    rw [map_ofNat, map_zero]
-    exact h2z
-  exact (int_cast_inj_sym h2E (residueSymbol_cases Q P) (residueSymbol_cases P Q) hpow_flip).symm
+private lemma monic_normalize_eq_self {K : Type} [Field K] {f : K[X]} (hf : f.Monic) :
+    normalize f = f := hf.normalize_eq_self
 
-/-! ### Part 4: Factorization into monic irreducibles and multiplicativity of `chi` -/
+private lemma residueSymbol_eq_qchar_resultant {K : Type} [Field K] [Fintype K]
+    (hq : Fintype.card K % 4 = 1) (A P : K[X]) (hPm : P.Monic) (hPi : Irreducible P) :
+    residueSymbol A P = qchar K (P.resultant A) := by
+  have h2K : ringChar K ≠ 2 := ringChar_ne_two_of_card_mod_two (by omega)
+  letI : Fact (Irreducible P) := ⟨hPi⟩
+  let L := AdjoinRoot P
+  let pb : PowerBasis K L := AdjoinRoot.powerBasis hPm.ne_zero
+  haveI : Module.Finite K L := pb.finite
+  haveI : Finite L := Module.finite_of_finite K
+  letI : Fintype L := Fintype.ofFinite L
+  have hdim : Module.finrank K L = P.natDegree := by
+    rw [pb.finrank, AdjoinRoot.powerBasis_dim]
+  have hcardL : Fintype.card L = Fintype.card K ^ P.natDegree := by
+    rw [Module.card_eq_pow_finrank (K := K) (V := L), hdim]
+  have hcardL_odd : Fintype.card L % 2 = 1 := by
+    rw [hcardL]
+    exact pow_mod_two_of_mod_two (Fintype.card K) P.natDegree (by omega)
+  have h2L : ringChar L ≠ 2 := ringChar_ne_two_of_card_mod_two hcardL_odd
+  let α : L := AdjoinRoot.root P
+  let x : L := AdjoinRoot.mk P A
+  let q : ℕ := Fintype.card K
+  let d : ℕ := P.natDegree
+  -- Frobenius automorphisms give d distinct roots of P in L
+  let frob : L ≃ₐ[K] L := FiniteField.frobeniusAlgEquivOfAlgebraic K L
+  let rt : Fin d → L := fun i => (frob ^ i.1) α
+  have hrt_eval : ∀ i : Fin d, (P.map (algebraMap K L)).eval (rt i) = 0 := by
+    intro i
+    rw [Polynomial.eval_map_algebraMap]
+    change aeval ((frob ^ i.1) α) P = 0
+    rw [aeval_algHom_apply]
+    have hα : aeval α P = 0 := by
+      dsimp only [α]
+      rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+    simp [hα]
+  have hrt_inj : Function.Injective rt := by
+    intro i j hij
+    have hbij := FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow K L
+    have heq_alg : (frob ^ i.1) = (frob ^ j.1) := by
+      ext y
+      have hcomp : ((frob ^ i.1).toAlgHom : L →ₐ[K] L) = (frob ^ j.1).toAlgHom := by
+        apply AdjoinRoot.algHom_ext
+        exact hij
+      exact AlgHom.congr_fun hcomp y
+    have hinj : (⟨i.1, by omega⟩ : Fin (Module.finrank K L)) = ⟨j.1, by omega⟩ :=
+      hbij.1 heq_alg
+    exact Fin.ext (by simpa using congrArg Fin.val hinj)
+  let S : Finset L := Finset.univ.image rt
+  have hScard : S.card = d := by
+    rw [Finset.card_image_of_injective _ hrt_inj, Finset.card_univ, Fintype.card_fin]
+  have hPmap_ne : P.map (algebraMap K L) ≠ 0 := (hPm.map (algebraMap K L)).ne_zero
+  have hS_sub : S.val ≤ (P.map (algebraMap K L)).roots := by
+    rw [Multiset.le_iff_count]
+    intro r
+    by_cases hr : r ∈ S
+    · have hcntS : S.val.count r = 1 := Multiset.count_eq_one_of_mem S.nodup hr
+      rw [hcntS]
+      rcases Finset.mem_image.mp hr with ⟨i, -, rfl⟩
+      have hmem : rt i ∈ (P.map (algebraMap K L)).roots :=
+        (mem_roots hPmap_ne).mpr (by simpa [IsRoot.def] using hrt_eval i)
+      exact Multiset.count_pos.mpr hmem
+    · have hcntS : S.val.count r = 0 := Multiset.count_eq_zero.mpr hr
+      rw [hcntS]
+      exact Nat.zero_le _
+  have hroots_card_le : (P.map (algebraMap K L)).roots.card ≤ d := by
+    calc (P.map (algebraMap K L)).roots.card
+        ≤ (P.map (algebraMap K L)).natDegree := Polynomial.card_roots' _
+      _ = d := Polynomial.natDegree_map_eq_of_injective (algebraMap K L).injective P
+  have hroots_eq : (P.map (algebraMap K L)).roots = S.val := by
+    apply (Multiset.eq_of_le_of_card_le hS_sub _).symm
+    simpa [hScard] using hroots_card_le
+  have hsplits : (P.map (algebraMap K L)).Splits := by
+    rw [Polynomial.splits_iff_card_roots, hroots_eq, Finset.card_val, hScard,
+        Polynomial.natDegree_map_eq_of_injective (algebraMap K L).injective P]
+  -- Evaluate resultant via roots of P
+  have hres_eq : algebraMap K L (P.resultant A) = x ^ ∑ i ∈ Finset.range d, q ^ i := by
+    have hmap := Polynomial.resultant_map_map P A P.natDegree A.natDegree (algebraMap K L)
+    have hdegP : (P.map (algebraMap K L)).natDegree = P.natDegree :=
+      Polynomial.natDegree_map_eq_of_injective (algebraMap K L).injective P
+    have hdegA : (A.map (algebraMap K L)).natDegree = A.natDegree :=
+      Polynomial.natDegree_map_eq_of_injective (algebraMap K L).injective A
+    rw [← hmap, ← hdegP, ← hdegA]
+    rw [Polynomial.resultant_eq_prod_eval _ _ _ le_rfl hsplits]
+    rw [(hPm.map (algebraMap K L)).leadingCoeff, one_pow, one_mul, hroots_eq]
+    change (∏ r ∈ S, (A.map (algebraMap K L)).eval r) = _
+    rw [Finset.prod_image (fun a _ b _ h => hrt_inj h)]
+    have hterm : ∀ i : Fin d, (A.map (algebraMap K L)).eval (rt i) = x ^ (q ^ i.1) := by
+      intro i
+      rw [Polynomial.eval_map_algebraMap]
+      change aeval ((frob ^ i.1) α) A = x ^ (q ^ i.1)
+      rw [aeval_algHom_apply]
+      have hx : aeval α A = x := AdjoinRoot.aeval_eq A
+      rw [hx]
+      have hpow := congrFun (FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate K L i.1) x
+      simpa [frob, AlgEquiv.coe_pow] using hpow
+    simp_rw [hterm]
+    rw [Finset.prod_pow_eq_pow_sum]
+    congr 1
+    rw [Fin.sum_univ_eq_sum_range (fun i => q ^ i) d]
+  -- Now compare residueSymbol A P and qchar K (P.resultant A)
+  have hzero_iff : P ∣ A ↔ P.resultant A = 0 := by
+    have h1 : P ∣ A ↔ x = 0 := (AdjoinRoot.mk_eq_zero).symm
+    have h2 : P.resultant A = 0 ↔ algebraMap K L (P.resultant A) = 0 :=
+      (map_eq_zero_iff (algebraMap K L) (algebraMap K L).injective).symm
+    rw [h1, h2, hres_eq]
+    have hsum_ne : (∑ i ∈ Finset.range d, q ^ i) ≠ 0 := by
+      have hdpos : 0 < d := hPi.natDegree_pos
+      have h0 : 0 ∈ Finset.range d := Finset.mem_range.mpr hdpos
+      have hge : 1 ≤ ∑ i ∈ Finset.range d, q ^ i := by
+        calc 1 = q ^ 0 := by simp
+          _ ≤ ∑ i ∈ Finset.range d, q ^ i := Finset.single_le_sum (fun _ _ => Nat.zero_le _) h0
+      omega
+    exact (pow_eq_zero_iff hsum_ne).symm
+  unfold residueSymbol qchar
+  by_cases hdvd : P ∣ A
+  · rw [if_pos hdvd, if_pos (hzero_iff.mp hdvd)]
+  · have hres_ne : P.resultant A ≠ 0 := fun h => hdvd (hzero_iff.mpr h)
+    have hx_ne : x ≠ 0 := fun h => hdvd (AdjoinRoot.mk_eq_zero.mp h)
+    rw [if_neg hdvd, if_neg hres_ne]
+    have hsq_iff : (∃ g : K[X], P ∣ g ^ 2 - A) ↔ IsSquare (P.resultant A) := by
+      have hsqL : (∃ g : K[X], P ∣ g ^ 2 - A) ↔ IsSquare x := by
+        constructor
+        · rintro ⟨g, hg⟩
+          refine ⟨AdjoinRoot.mk P g, ?_⟩
+          have h0 : AdjoinRoot.mk P (g ^ 2 - A) = 0 := AdjoinRoot.mk_eq_zero.mpr hg
+          rw [map_sub, map_pow, sub_eq_zero] at h0
+          dsimp only [x]
+          rw [← h0, pow_two]
+        · rintro ⟨y, hy⟩
+          obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective y
+          refine ⟨g, AdjoinRoot.mk_eq_zero.mp ?_⟩
+          rw [map_sub, map_pow, pow_two]
+          exact sub_eq_zero.mpr hy.symm
+      rw [hsqL, FiniteField.isSquare_iff h2L hx_ne, FiniteField.isSquare_iff h2K hres_ne]
+      have hpow_eq : algebraMap K L ((P.resultant A) ^ (q / 2)) = x ^ (Fintype.card L / 2) := by
+        rw [map_pow, hres_eq, ← pow_mul, sum_geom_mul_div_two q d (by omega), hcardL]
+      constructor
+      · intro hL
+        apply (algebraMap K L).injective
+        rw [hpow_eq, map_one]
+        exact hL
+      · intro hK
+        rw [← hpow_eq, hK, map_one]
+    by_cases hs : ∃ g : K[X], P ∣ g ^ 2 - A
+    · rw [if_pos hs, if_pos (hsq_iff.mp hs)]
+    · rw [if_neg hs, if_neg (fun h => hs (hsq_iff.mpr h))]
 
-private lemma eq_of_monic_of_associated {K : Type} [Field K] {P Q : K[X]}
-    (hP : P.Monic) (hQ : Q.Monic) (h : Associated P Q) : P = Q := by
-  rcases h with ⟨u, rfl⟩
-  rcases Polynomial.isUnit_iff.mp u.isUnit with ⟨r, -, hr⟩
-  rw [← hr] at hQ ⊢
-  have hlc := hQ.leadingCoeff
-  rw [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C, hP.leadingCoeff, one_mul] at hlc
-  rw [hlc, map_one, mul_one]
-
-open Classical in
-private lemma monic_of_mem_normalizedFactors {K : Type} [Field K] {f : K[X]} (hf : f ≠ 0)
-    {P : K[X]} (hP : P ∈ UniqueFactorizationMonoid.normalizedFactors f) : P.Monic := by
-  obtain ⟨hPi, hnorm, _⟩ := (UniqueFactorizationMonoid.mem_normalizedFactors_iff' hf).mp hP
-  exact (Polynomial.normalize_eq_self_iff_monic hPi.ne_zero).mp hnorm
-
-open Classical in
-private lemma prod_normalizedFactors_eq_of_monic {K : Type} [Field K] {f : K[X]} (hf : f.Monic) :
-    (UniqueFactorizationMonoid.normalizedFactors f).prod = f := by
-  have hmonic : ∀ m : Multiset K[X], (∀ P ∈ m, P.Monic) → m.prod.Monic := by
-    intro m hm
-    induction m using Multiset.induction_on with
-    | empty => simp
-    | cons P ps ih =>
-      rw [Multiset.prod_cons]
-      exact (hm P (Multiset.mem_cons_self P ps)).mul
-        (ih fun Q hQ => hm Q (Multiset.mem_cons_of_mem hQ))
-  have hprod_m : (UniqueFactorizationMonoid.normalizedFactors f).prod.Monic :=
-    hmonic _ fun P hP => monic_of_mem_normalizedFactors hf.ne_zero hP
-  exact eq_of_monic_of_associated hprod_m hf
-    (UniqueFactorizationMonoid.prod_normalizedFactors hf.ne_zero)
-
-private lemma multiset_double_prod_comm {α : Type*} (L₁ L₂ : Multiset α) (f : α → α → ℤ) :
-    (L₁.map (fun x => (L₂.map (fun y => f x y)).prod)).prod =
-      (L₂.map (fun y => (L₁.map (fun x => f x y)).prod)).prod := by
-  induction L₁ using Multiset.induction_on with
-  | empty => simp
-  | cons x xs ih =>
-    simp only [Multiset.map_cons, Multiset.prod_cons, ih]
-    rw [← multiset_prod_map_mul L₂ (fun y => f x y) (fun y => (xs.map (fun z => f z y)).prod)]
-
-private lemma prod_residueSymbol_mul_left {K : Type} [Field K] [Fintype K]
-    (hq4 : Fintype.card K % 4 = 1) (L M : Multiset K[X])
-    (hM : ∀ Q ∈ M, Irreducible Q) :
-    (M.map (residueSymbol L.prod)).prod =
-      (L.map (fun P => (M.map (residueSymbol P)).prod)).prod := by
-  induction L using Multiset.induction_on with
-  | empty =>
-    simp only [Multiset.prod_zero, Multiset.map_zero]
-    induction M using Multiset.induction_on with
-    | empty => simp
-    | cons Q qs ih =>
-      rw [Multiset.map_cons, Multiset.prod_cons,
-        residueSymbol_one_left hq4 (hM Q (Multiset.mem_cons_self Q qs)), one_mul]
-      exact ih fun R hR => hM R (Multiset.mem_cons_of_mem hR)
-  | cons P ps ih =>
-    simp only [Multiset.prod_cons, Multiset.map_cons]
-    have hmul : (M.map (residueSymbol (P * ps.prod))).prod =
-        (M.map (fun Q => residueSymbol P Q * residueSymbol ps.prod Q)).prod := by
-      refine congr_arg Multiset.prod (Multiset.map_congr rfl fun Q hQ => ?_)
-      exact residueSymbol_mul_left hq4 (hM Q hQ) P ps.prod
-    rw [hmul, multiset_prod_map_mul, ih]
-
-theorem solution_aux : OMA.R_arxiv_1804_09847_R1_H2_R1.H3 := by
-  intro K _ _ hq4 A B hAm hBm
-  classical
-  let LA := UniqueFactorizationMonoid.normalizedFactors A
-  let LB := UniqueFactorizationMonoid.normalizedFactors B
-  have hLA_irred : ∀ P ∈ LA, Irreducible P := fun P hP =>
-    UniqueFactorizationMonoid.irreducible_of_normalized_factor P hP
-  have hLB_irred : ∀ Q ∈ LB, Irreducible Q := fun Q hQ =>
-    UniqueFactorizationMonoid.irreducible_of_normalized_factor Q hQ
-  have hLA_monic : ∀ P ∈ LA, P.Monic := fun P hP =>
-    monic_of_mem_normalizedFactors hAm.ne_zero hP
-  have hLB_monic : ∀ Q ∈ LB, Q.Monic := fun Q hQ =>
-    monic_of_mem_normalizedFactors hBm.ne_zero hQ
+private lemma chi_eq_qchar_resultant {K : Type} [Field K] [Fintype K]
+    (hq : Fintype.card K % 4 = 1) (A B : K[X]) (hBm : B.Monic) :
+    chi A B = qchar K (B.resultant A) := by
+  have h2K : ringChar K ≠ 2 := ringChar_ne_two_of_card_mod_two (by omega)
+  let s := UniqueFactorizationMonoid.normalizedFactors B
+  have hBne : B ≠ 0 := hBm.ne_zero
+  have hs_irr : ∀ P ∈ s, Irreducible P :=
+    fun P hP => UniqueFactorizationMonoid.irreducible_of_normalized_factor P hP
+  have hs_monic : ∀ P ∈ s, P.Monic := by
+    intro P hP
+    have hnorm : normalize P = P := UniqueFactorizationMonoid.normalize_normalized_factor P hP
+    have hPne : P ≠ 0 := (hs_irr P hP).ne_zero
+    have hmon : (normalize P).Monic := Polynomial.monic_normalize hPne
+    rwa [hnorm] at hmon
+  have hs_prod : s.prod = B := by
+    have hassoc : Associated s.prod B := UniqueFactorizationMonoid.prod_normalizedFactors hBne
+    have hnormB : normalize B = B := monic_normalize_eq_self hBm
+    have hnormS : normalize s.prod = s.prod := monic_normalize_eq_self (monic_multiset_prod s hs_monic)
+    rw [← hnormS, ← hnormB]
+    exact normalize_eq_normalize_iff.mpr ⟨hassoc.dvd, hassoc.symm.dvd⟩
   unfold chi
-  calc (LB.map (residueSymbol A)).prod
-      = (LB.map (residueSymbol LA.prod)).prod := by
-          rw [prod_normalizedFactors_eq_of_monic hAm]
-    _ = (LA.map (fun P => (LB.map (residueSymbol P)).prod)).prod :=
-          prod_residueSymbol_mul_left hq4 LA LB hLB_irred
-    _ = (LA.map (fun P => (LB.map (fun Q => residueSymbol Q P)).prod)).prod := by
-          refine congr_arg Multiset.prod (Multiset.map_congr rfl fun P hP => ?_)
-          refine congr_arg Multiset.prod (Multiset.map_congr rfl fun Q hQ => ?_)
-          exact residueSymbol_comm_irred hq4 (hLA_monic P hP) (hLA_irred P hP)
-            (hLB_monic Q hQ) (hLB_irred Q hQ)
-    _ = (LB.map (fun Q => (LA.map (fun P => residueSymbol Q P)).prod)).prod :=
-          multiset_double_prod_comm LA LB (fun P Q => residueSymbol Q P)
-    _ = (LA.map (residueSymbol LB.prod)).prod :=
-          (prod_residueSymbol_mul_left hq4 LB LA hLA_irred).symm
-    _ = (LA.map (residueSymbol B)).prod := by
-          rw [prod_normalizedFactors_eq_of_monic hBm]
+  calc (s.map (residueSymbol A)).prod
+      = (s.map (fun P => qchar K (P.resultant A))).prod := by
+          congr 1
+          refine Multiset.map_congr rfl fun P hP => ?_
+          exact residueSymbol_eq_qchar_resultant hq A P (hs_monic P hP) (hs_irr P hP)
+    _ = ((s.map (fun P => P.resultant A)).map (qchar K)).prod := by
+          rw [Multiset.map_map]; rfl
+    _ = qchar K (s.map (fun P => P.resultant A)).prod := (qchar_multiset_prod h2K _).symm
+    _ = qchar K (s.prod.resultant A) := by rw [resultant_multiset_prod_left s A hs_monic]
+    _ = qchar K (B.resultant A) := by rw [hs_prod]
 
 end OMA.P_arxiv_1804_09847_R1_H2_R1_H3
 
-theorem OMA.solution : OMA.R_arxiv_1804_09847_R1_H2_R1.H3 :=
-  OMA.P_arxiv_1804_09847_R1_H2_R1_H3.solution_aux
+theorem OMA.solution : OMA.R_arxiv_1804_09847_R1_H2_R1.H3 := by
+  intro K _ _ hq A B hAm hBm
+  have h2K : ringChar K ≠ 2 :=
+    OMA.P_arxiv_1804_09847_R1_H2_R1_H3.ringChar_ne_two_of_card_mod_two (by omega)
+  rw [OMA.P_arxiv_1804_09847_R1_H2_R1_H3.chi_eq_qchar_resultant hq A B hBm,
+      OMA.P_arxiv_1804_09847_R1_H2_R1_H3.chi_eq_qchar_resultant hq B A hAm,
+      Polynomial.resultant_comm B A B.natDegree A.natDegree,
+      OMA.P_arxiv_1804_09847_R1_H2_R1_H3.qchar_mul h2K,
+      OMA.P_arxiv_1804_09847_R1_H2_R1_H3.qchar_pow h2K,
+      OMA.P_arxiv_1804_09847_R1_H2_R1_H3.qchar_neg_one hq, one_pow, one_mul]

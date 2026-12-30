@@ -1,14 +1,9 @@
 import OMAStatements.S_mo_275306
 
-theorem OMA.solution : type_of% @OMA.S_mo_275306.main := by
-  intro alpha N ha0 ha1 hN
-  have h1 : (1 - alpha) ≠ 0 := (by linarith : (0:ℝ) < 1 - alpha).ne'
-  have h2 : (2 - alpha) ≠ 0 := (by linarith : (0:ℝ) < 2 - alpha).ne'
-  rw [integral_rpow (Or.inl (by linarith)), integral_rpow (Or.inl (by linarith))]
-  rw [show -alpha + 1 = 1 - alpha by ring, show 1 - alpha + 1 = 2 - alpha by ring,
-    Real.zero_rpow h1, Real.zero_rpow h2]
-  have hNN : N ^ (2 - alpha) = N * N ^ (1 - alpha) := by
-    rw [show 2 - alpha = 1 + (1 - alpha) by ring, Real.rpow_add hN, Real.rpow_one]
-  rw [hNN]
-  field_simp
-  ring
+theorem OMA.solution : type_of% @OMA.S_mo_275306.main := fun a N ha0 ha1 hN => by
+  rw [integral_rpow (.inl (by linarith)), integral_rpow (.inl (by linarith)), show -a + 1 = 1 - a by ring,
+    show 1 - a + 1 = 2 - a by ring, Real.zero_rpow (by linarith), Real.zero_rpow (by linarith),
+    show 2 - a = 1 + (1 - a) by ring, Real.rpow_add hN, Real.rpow_one]
+  have : 1 - a ≠ 0 := by linarith
+  have : 1 + (1 - a) ≠ 0 := by linarith
+  field_simp; ring

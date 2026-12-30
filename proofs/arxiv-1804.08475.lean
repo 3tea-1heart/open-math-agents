@@ -1,49 +1,44 @@
 import OMAStatements.S_arxiv_1804_08475
-import Mathlib
 
-theorem YL {H : Type*} [Group H] (u k L L' d : H) :
-    u * k * (L * L'⁻¹) * d⁻¹ = 1 ↔ d * L' = u * k * L := by
-  rw [mul_inv_eq_one, ← mul_assoc, mul_inv_eq_iff_eq_mul]
-  exact eq_comm
+-- Problem: arxiv-1804.08475 (statement written in this run, statements/arxiv-1804.08475.lean)
+-- Credit: @julianibarz
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1804_08475.main := by
   intro Γ G Y _ _ σ μ l hcompat c a hcomm
-  have hconj : ∀ s t g, l g * (μ s * a t * (μ s)⁻¹) = (μ s * a t * (μ s)⁻¹) * l g := by
-    intro s t g
-    have hg : l g = μ s * l ((σ s).symm g) * (μ s)⁻¹ := by
-      have h := hcompat s ((σ s).symm g)
-      rw [MulEquiv.apply_symm_apply] at h
-      rw [h]; group
-    rw [hg]
-    calc μ s * l ((σ s).symm g) * (μ s)⁻¹ * (μ s * a t * (μ s)⁻¹)
-        = μ s * (l ((σ s).symm g) * a t) * (μ s)⁻¹ := by group
-      _ = μ s * (a t * l ((σ s).symm g)) * (μ s)⁻¹ := by rw [(hcomm t _).eq]
-      _ = μ s * a t * (μ s)⁻¹ * (μ s * l ((σ s).symm g) * (μ s)⁻¹) := by group
-  have E : ∀ s t, (a s * l (c s) * μ s) * (a t * l (c t) * μ t) =
-      a s * (μ s * a t * (μ s)⁻¹) * l (c s * σ s (c t)) * μ (s * t) := by
-    intro s t
-    have h1 : μ s * a t = (μ s * a t * (μ s)⁻¹) * μ s := by group
-    calc (a s * l (c s) * μ s) * (a t * l (c t) * μ t)
-        = a s * l (c s) * (μ s * a t) * l (c t) * μ t := by simp only [mul_assoc]
-      _ = a s * l (c s) * ((μ s * a t * (μ s)⁻¹) * μ s) * l (c t) * μ t := by rw [← h1]
-      _ = a s * (l (c s) * (μ s * a t * (μ s)⁻¹)) * (μ s * l (c t)) * μ t := by
-          simp only [mul_assoc]
-      _ = a s * ((μ s * a t * (μ s)⁻¹) * l (c s)) * (l (σ s (c t)) * μ s) * μ t := by
-          rw [hconj, hcompat]
-      _ = a s * (μ s * a t * (μ s)⁻¹) * l (c s * σ s (c t)) * μ (s * t) := by
-          rw [map_mul l, map_mul μ]; simp only [mul_assoc]
-  have hc : ∀ s t, (a s * (μ s * a t * (μ s)⁻¹) * l (c s * σ s (c t) * (c (s * t))⁻¹) *
-      (a (s * t))⁻¹ = 1) ↔
-      a (s * t) * l (c (s * t)) = a s * (μ s * a t * (μ s)⁻¹) * l (c s * σ s (c t)) := by
-    intro s t
-    rw [map_mul l (c s * σ s (c t)), map_inv]
-    exact YL _ _ _ _ _
+  let f (s : Γ) : Equiv.Perm Y := a s * l (c s) * μ s
+  have defect (s t : Γ) :
+      f s * f t * (f (s * t))⁻¹ =
+        a s * (μ s * a t * (μ s)⁻¹) *
+          l (c s * σ s (c t) * (c (s * t))⁻¹) * (a (s * t))⁻¹ := by
+    let g := (σ s).symm (c s)
+    have hg : μ s * l g = l (c s) * μ s := by
+      simpa [g] using hcompat s g
+    have move : l (c s) * μ s * a t =
+        μ s * a t * (μ s)⁻¹ * (l (c s) * μ s) := by
+      rw [← hg]
+      simp only [mul_assoc, (hcomm t g).eq, inv_mul_cancel_left]
+    calc
+      _ = a s * (l (c s) * μ s * a t) * (l (c t) * μ t) *
+            (μ s * μ t)⁻¹ * (l (c (s * t)))⁻¹ * (a (s * t))⁻¹ := by
+        simp only [f, map_mul, mul_inv_rev]
+        group
+      _ = a s * (μ s * a t * (μ s)⁻¹) * l (c s) * (μ s * l (c t)) *
+            μ t * (μ s * μ t)⁻¹ * (l (c (s * t)))⁻¹ * (a (s * t))⁻¹ := by
+        rw [move]
+        group
+      _ = _ := by
+        rw [hcompat, map_mul, map_mul, map_inv]
+        group
   constructor
-  · rintro ⟨μ₀, hμ₀⟩ s t
-    have := map_mul μ₀ s t
-    rw [hμ₀, hμ₀, hμ₀, E] at this
-    rw [hc]
-    exact mul_right_cancel this
-  · intro hcond
-    refine ⟨MonoidHom.mk' (fun s => a s * l (c s) * μ s) (fun s t => ?_), fun s => rfl⟩
-    rw [E, ← (hc s t).1 (hcond s t)]
+  · rintro ⟨m, hm⟩ s t
+    rw [← defect]
+    change ∀ s, m s = f s at hm
+    rw [← hm s, ← hm t, ← hm (s * t), ← map_mul]
+    exact mul_inv_cancel _
+  · intro h
+    have hmul (s t : Γ) : f (s * t) = f s * f t :=
+      (mul_inv_eq_one.mp ((defect s t).trans (h s t))).symm
+    have h_one : f 1 = 1 := by
+      have hh : f 1 = f 1 * f 1 := by simpa only [one_mul] using hmul 1 1
+      exact mul_left_cancel (show f 1 * f 1 = f 1 * 1 by rw [mul_one, ← hh])
+    exact ⟨{ toFun := f, map_one' := h_one, map_mul' := hmul }, fun _ => rfl⟩

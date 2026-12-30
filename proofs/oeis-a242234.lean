@@ -194,24 +194,16 @@ theorem vals : (a 1 : ℤ) = 10 ∧ (a 2 : ℤ) = 22 ∧ (a 3 : ℤ) = 43 ∧ (a
 open PowerSeries in
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (a n : ℤ)) * (1 - X - X ^ 2 - X ^ 3 - X ^ 4) =
       X * (10 + 12 * X + 11 * X ^ 2 + 7 * X ^ 3) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (a n : ℤ)) with hA
-  have hD : A * (1 - X - X ^ 2 - X ^ 3 - X ^ 4 : PowerSeries ℤ) =
-      A - A * X ^ 1 - A * X ^ 2 - A * X ^ 3 - A * X ^ 4 := by ring
-  have hN : (X * (10 + 12 * X + 11 * X ^ 2 + 7 * X ^ 3) : PowerSeries ℤ) =
-      C (10 : ℤ) * X ^ 1 + C (12 : ℤ) * X ^ 2 + C (11 : ℤ) * X ^ 3 + C (7 : ℤ) * X ^ 4 := by
-    simp only [map_ofNat]; ring
-  rw [hD, hN]
-  ext k
-  simp only [map_add, map_sub, coeff_mul_X_pow', hA, coeff_mk]
   obtain ⟨v1, v2, v3, v4⟩ := vals
-  rcases Nat.lt_or_ge k 5 with h | h
-  · interval_cases k <;> simp only [v1, v2, v3, v4, coeff_C, ↓reduceIte, Nat.reduceSub, Nat.reduceLeDiff, Nat.one_le_ofNat, OfNat.ofNat_ne_zero, one_ne_zero, le_refl] <;> norm_num
-  · have r := rec k h
-    simp only [show 1 ≤ k by omega, show 2 ≤ k by omega, show 3 ≤ k by omega, show 4 ≤ k by omega,
-      if_true, show k ≠ 0 by omega, show k - 1 ≠ 0 by omega, show k - 2 ≠ 0 by omega,
-      show k - 3 ≠ 0 by omega, show k - 4 ≠ 0 by omega,
-      if_false, coeff_C]
-    linear_combination r
+  have step := rec
+  generalize he : a = f at v1 v2 v3 v4 step ⊢
+  ring_nf
+  ext (_|_|_|_|_|k) <;>
+    simp [← map_ofNat (C : ℤ →+* PowerSeries ℤ), -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X] <;>
+    norm_num [v1, v2, v3, v4]
+  have r := step (k + 5) (by omega)
+  simp at r
+  linarith
 
 end OMA.Helpers_a242234
 

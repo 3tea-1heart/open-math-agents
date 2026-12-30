@@ -1,0 +1,33 @@
+import OMAReductions.R_oeis_a231903_R2
+
+/-!
+Split H2 at n = 50300.
+-/
+
+namespace OMA.R_oeis_a231903_R2_H2_R1
+
+open OMA.S_oeis_a231903 Finset ArithmeticFunction
+
+def H1 : Prop :=
+  ∀ n : ℕ, 50000 < n → n ≤ 50300 → Even n →
+    (4 : ℝ) / 5 * n <
+      -(∑ d ∈ (Finset.Icc 1 (Nat.sqrt (n / Nat.sqrt (Nat.sqrt n)))).filter (fun d => Nat.Coprime d n),
+        (ArithmeticFunction.moebius d : ℝ) * Real.log (d : ℝ) *
+          ∑ x ∈ (Finset.Icc 1 (n - 2)).filter (fun x => Nat.Prime x ∧ Nat.Coprime x n ∧ d ∣ (n - x)),
+            Real.log (x : ℝ))
+
+def H2 : Prop :=
+  ∀ n : ℕ, 50300 < n → Even n →
+    (4 : ℝ) / 5 * n <
+      -(∑ d ∈ (Finset.Icc 1 (Nat.sqrt (n / Nat.sqrt (Nat.sqrt n)))).filter (fun d => Nat.Coprime d n),
+        (ArithmeticFunction.moebius d : ℝ) * Real.log (d : ℝ) *
+          ∑ x ∈ (Finset.Icc 1 (n - 2)).filter (fun x => Nat.Prime x ∧ Nat.Coprime x n ∧ d ∣ (n - x)),
+            Real.log (x : ℝ))
+
+theorem main : H1 → H2 → OMA.R_oeis_a231903_R2.H2 := by
+  intro h1 h2 n hn
+  by_cases h : n ≤ 50300
+  · exact h1 n hn h
+  · exact h2 n (Nat.lt_of_not_ge h)
+
+end OMA.R_oeis_a231903_R2_H2_R1

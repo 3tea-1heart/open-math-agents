@@ -1,49 +1,41 @@
 import OMAStatements.S_mo_439971
-import Mathlib.Logic.Equiv.List
+import Mathlib
+
+-- Problem: mo-439971
+-- Upstream: https://mathoverflow.net/questions/439971
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 open OMA.S_mo_439971
 
-private lemma biInter_finset_mem {α β : Type*} (F : Filter α) (A : Finset β) (f : β → Set α)
-    (hf : ∀ b ∈ A, f b ∈ F) : (⋂ b ∈ A, f b) ∈ F := by
-  classical
-  induction A using Finset.induction_on with
-  | empty => simpa using Filter.univ_mem
-  | insert a s ha ih =>
-    have h1 : f a ∈ F := hf a (Finset.mem_insert_self a s)
-    have h2 : (⋂ b ∈ s, f b) ∈ F := ih fun b hb => hf b (Finset.mem_insert_of_mem hb)
-    simpa [Set.biInter_insert] using Filter.inter_mem h1 h2
-
 theorem OMA.solution : type_of% @OMA.S_mo_439971.main := by
+  classical
   intro F
+  have centered (s : Finset ℕ) (A : Finset (Mathias F))
+      (h : ∀ p ∈ A, p.stem = s) : ∃ q : Mathias F, ∀ p ∈ A, mathiasLe q p := by
+    by_cases ha : A.Nonempty
+    · obtain ⟨p, hp⟩ := ha
+      let X := ⋂ r ∈ A, r.reservoir
+      have sub (r) (hr : r ∈ A) : X ⊆ r.reservoir :=
+        fun _ hx => Set.mem_iInter₂.mp hx r hr
+      have mem : X ∈ F := (Filter.biInter_finset_mem A).mpr fun r _ => r.mem_filter
+      refine ⟨⟨s, X, mem, ?_⟩, ?_⟩
+      · intro a ha' b hb
+        exact p.above a ((h p hp).symm ▸ ha') b (sub p hp hb)
+      · intro r hr
+        change r.stem ⊆ s ∧ X ⊆ r.reservoir ∧ ∀ a ∈ s, a ∉ r.stem → a ∈ r.reservoir
+        rw [h r hr]
+        exact ⟨Finset.Subset.refl _, sub r hr, fun _ hx hn => (hn hx).elim⟩
+    · exact ⟨⟨∅, Set.univ, Filter.univ_mem, by simp⟩, fun p hp => (ha ⟨p, hp⟩).elim⟩
   constructor
-  · refine ⟨Finset ℕ, inferInstance, fun s => {p : Mathias F | p.stem = s},
-      fun p => ⟨p.stem, rfl⟩, fun s A hA => ?_⟩
-    by_cases hne : A.Nonempty
-    · obtain ⟨p₀, hp₀⟩ := hne
-      refine ⟨⟨s, ⋂ p ∈ A, p.reservoir,
-        biInter_finset_mem F A (fun p => p.reservoir) (fun p _ => p.mem_filter),
-        fun a ha b hb => ?_⟩, fun p hp => ?_⟩
-      · have hbp₀ : b ∈ p₀.reservoir := Set.mem_iInter₂.mp hb p₀ hp₀
-        have hs : p₀.stem = s := hA p₀ hp₀
-        exact p₀.above a (hs.symm ▸ ha) b hbp₀
-      · have hps : p.stem = s := hA p hp
-        refine ⟨hps.le, fun b hb => Set.mem_iInter₂.mp hb p hp, fun a ha hna => (hna (hps.symm ▸ ha)).elim⟩
-    · refine ⟨⟨∅, Set.univ, Filter.univ_mem, fun _ h => (Finset.notMem_empty _ h).elim⟩,
-        fun p hp => (hne ⟨p, hp⟩).elim⟩
+  · exact ⟨Finset ℕ, inferInstance, fun s => {p | p.stem = s}, fun p => ⟨p.stem, rfl⟩,
+      centered⟩
   · intro S hS
-    have hinj : Function.Injective (fun p : S => p.1.stem) := by
-      intro p q heq
-      dsimp only at heq
-      apply Subtype.ext
-      by_contra hne
-      apply hS p.1 p.2 q.1 q.2 hne
-      refine ⟨⟨p.1.stem, p.1.reservoir ∩ q.1.reservoir,
-        Filter.inter_mem p.1.mem_filter q.1.mem_filter,
-        fun a ha b hb => p.1.above a ha b hb.1⟩, ?_, ?_⟩
-      · exact ⟨Finset.Subset.rfl, Set.inter_subset_left, fun _ ha hna => (hna ha).elim⟩
-      · refine ⟨heq.symm.le, Set.inter_subset_right, fun a ha hna => ?_⟩
-        dsimp only at ha
-        rw [heq] at ha
-        exact (hna ha).elim
-    have : Countable S := hinj.countable
-    exact Set.countable_coe_iff.mp this
+    change Countable ↥S
+    apply Function.Injective.countable (f := fun p : S => p.val.stem)
+    intro p q he
+    apply Subtype.ext
+    by_contra hn
+    obtain ⟨r, hr⟩ := centered q.val.stem {p.val, q.val} (by simp [he])
+    exact hS p.val p.property q.val q.property hn ⟨r, hr _ (by simp), hr _ (by simp)⟩

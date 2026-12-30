@@ -1,0 +1,576 @@
+// The desk (app/api/desk/next) never hands out a step (a hypothesis of an accepted reduction) whose proof,
+// proofs/<step>.lean, is already on main: named, it answers 409 already_solved (shorter=1 overrides, for a shorter proof; force=1 alone does not since 27 Dec);
+// drawn by kind, or picked by the desk itself (a crowded problem's step), it is skipped (lib/deskonmain.ts pickOffMain). Without a usable index of main it hands out as before.
+// The route runs for real; its database, catalogue, team modules and the index of main are small stubs. Problem ids are EXAMPLES.
+// Run: node --experimental-strip-types --no-warnings --test tests/desk-step-onmain.test.mjs   (Node 22.15+, module.registerHooks)
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import test from "node:test";
+
+const A = "Fine.fine_1", B = "Fine.fine_2";
+const STEP_A = `${A}.R1.H1`, STEP_B = `${B}.R1.H1`;
+const state = { solved: [], onMain: [] };
+globalThis.__deskStub = state;
+
+const STUBS = {
+  // the site's index of main (lib/mainindex.ts): the files a test puts in onMain; null (no usable index) when onMain is null
+  "@/lib/mainindex": `export const freshMainSnapshot = async (store, paths) => { globalThis.__deskStub.reads = (globalThis.__deskStub.reads ?? 0) + 1; (globalThis.__deskStub.readPaths ??= []).push(...paths);
+    return globalThis.__deskStub.onMain === null ? null : { files: new Set(paths.filter((p) => globalThis.__deskStub.onMain.includes(p))) }; };`,
+  "@/lib/physics": `export const physicsProblems = [], physicsProblem = () => null, physicsStatement = () => "";`,
+  "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "", biologyStatementNow = async () => "";`,
+  "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
+  "server-only": ``,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true, siteHoldLong = () => "off", deskLineage = () => globalThis.__deskLineage ?? "off", forceSkipsOnMain = () => globalThis.__forceSkipsOnMain === true, deskLeaseExclusive = () => globalThis.__deskLeaseExclusive ?? "off";`,
+  // the site's queue (app/api/desk/next siteHeld): no store here, so never read (tests/desk-site-held.test.mjs reads it)
+  "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f(); export const inBackground = (p) => { p?.catch?.(() => {}); };`,
+  "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
+  "@/lib/acceptholds": `export const acceptHolds = async () => false;`,
+  "@/lib/biology-openprs": `export const getOpenPrs = async () => new Map();`,
+  "@/lib/flags": `export const BIOLOGY_ENABLED = false, PHYSICS_ENABLED = false, CS_ENABLED = false, CHEMISTRY_ENABLED = false;`,
+  "@/lib/catalog": `
+    const P = (id) => ({ id, decl: id, title: id, kind: "open", source: "test", difficulty: 30, fields: [], fame: 1 });
+    export const PROBLEMS = [P(${JSON.stringify(A)}), P(${JSON.stringify(B)})];
+    export const getProblem = (id) => PROBLEMS.find((p) => p.id === id);
+    export const getFull = async (id) => ({ ...getProblem(id), statement: "", lean: "", module: "", file: "", line: 0, ref: "" });
+    export const skeleton = () => "", proofPath = (p) => "proofs/" + p.id + ".lean", statementSkeleton = () => "";`,
+  "@/data/elsewhere_cleared.json": `export default { entries: {} };`,
+  "@/lib/db": `
+    const step = (parent) => ({ id: parent + ".R1.H1", parent, reduction: parent + ".R1", k: 1, statement: "True", module: "", points: 5,
+      created_at: "", solved: false, reduction_pr: "#1", reduction_by: "x" });
+    export const addNote = async () => {}, touchProblem = async () => {}, getBioExisting = async () => new Set(),
+      getBioPending = async () => new Map(), deskOnlineFor = () => true;
+    export const deskOnline = true, deskDown = () => false, hashIp = () => "h";
+    export const getElsewhereReports = async () => ({}), getLiveMap = async () => globalThis.__deskStub.live ?? new Map();
+    // lib/norepeat.ts: what the handle released lately and the stale problems (null: none, the choice as before)
+    export const getNoRepeat = async (handle) => { const n = globalThis.__deskStub.norepeat; globalThis.__deskStub.norepeatAsked = [...(globalThis.__deskStub.norepeatAsked ?? []), handle];
+      return n ? { released: new Set(n.released ?? []), stale: new Set(n.stale ?? []) } : null; };
+    export const getStats = async () => ({ solved: globalThis.__deskStub.solved });
+    export const getSteps = async (id) => [step(${JSON.stringify(A)}), step(${JSON.stringify(B)})].filter((s) => !id || s.id === id);
+    export const getStepRows = async (ttl, near) => { (globalThis.__deskStub.listReads ??= []).push(near); return globalThis.__deskStub.rows ?? getSteps(); };`,
+  "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async (...args) => { globalThis.__deskStub.deadEnds = args; return []; };`,
+  "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h;`,
+  "@/lib/points": `export const points = () => 10, quotePoints = points, csPoints = () => 65, utilityOf = () => 1;`,
+  "@/lib/site": `export const SITE = "https://example.invalid", REPO = "example/test";`,
+  "@/lib/collab": `export const teamFields = () => ({});`,
+  "@/content/event.json": `export default { title: "ended", start: "2000-01-01T00:00:00Z", end: "2000-01-02T00:00:00Z", problems: [] };`,
+  "@/lib/event": `export const guideFor = () => null, inEvent = () => false, isEventStep = () => false, valueOnly = () => false, routeAll = false;`,
+  "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id }), pendingStale = () => globalThis.__pendingStale ?? new Map();`,
+  "@/lib/deskoffline": `export const countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
+  // the merger's list of open pull requests (the caps): an empty fresh one unless a test sets prList
+  "@/lib/submissions": `export const getPrList = async () => globalThis.__deskStub.prList === undefined
+    ? { at: new Date().toISOString(), prs: [], queue: {} } : globalThis.__deskStub.prList;`,
+};
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier in STUBS) return { url: `stub:${specifier}`, shortCircuit: true, format: "module" };
+    if (!specifier.startsWith("@/")) return next(specifier, context);
+    const json = specifier.endsWith(".json");
+    const result = next(new URL(`../${specifier.slice(2)}${json ? "" : ".ts"}`, import.meta.url).href, context);
+    return json ? { ...result, importAttributes: { type: "json" } } : result;
+  },
+  load(url, context, next) {
+    if (url.startsWith("stub:")) return { source: STUBS[url.slice(5)], format: "module", shortCircuit: true };
+    return next(url, context);
+  },
+});
+
+const { forgetOnMain } = await import("../lib/deskonmain.ts");
+const { GET } = await import("../app/api/desk/next/route.ts");
+const ask = async (q) => {
+  const r = await GET(new Request(`https://example.invalid/api/desk/next?handle=agent-1&${q}`));
+  return { status: r.status, body: await r.json() };
+};
+const reset = (onMain) => { forgetOnMain(); state.onMain = onMain; state.reads = 0; };
+
+test("a step named by the agent whose proof is on main: 409 already_solved, no lease", async () => {
+  reset([`proofs/${STEP_A}.lean`]);
+  const r = await ask(`problem=${STEP_A}`);
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error, "already_solved");
+  assert.equal(r.body.onMain, true);
+  assert.equal(r.body.lease, undefined);
+  assert.match(r.body.hint, /shorter=1/);
+  assert.match(r.body.hint, /force=1 does not skip this check/);
+  const other = await ask(`problem=${STEP_B}`);
+  assert.equal(other.status, 200);
+  assert.equal(other.body.problem.id, STEP_B);
+});
+
+test("force=1 alone no longer hands out a step whose proof is on main (27 Dec, mo-100874): 409 already_solved", async () => {
+  reset([`proofs/${STEP_A}.lean`]);
+  const r = await ask(`problem=${STEP_A}&force=1`);
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error, "already_solved");
+  assert.equal(r.body.lease, undefined);
+  assert.match(r.body.hint, /shorter=1/);
+});
+
+test("shorter=1 hands it out (a shorter proof may replace the one on main), with or without force=1, and reads no index", async () => {
+  for (const q of [`problem=${STEP_A}&shorter=1`, `problem=${STEP_A}&shorter=1&force=1`]) {
+    reset([`proofs/${STEP_A}.lean`]);
+    const r = await ask(q);
+    assert.equal(r.status, 200, q);
+    assert.equal(r.body.problem.id, STEP_A, q);
+    assert.equal(state.reads ?? 0, 0, q);
+  }
+});
+
+test("a catalogue problem named whose proof is on main: 409 without shorter=1 (force=1 too), handed out with it", async () => {
+  for (const q of [`problem=${A}`, `problem=${A}&force=1`, `problem=${A}&shorter=0&force=1`]) {
+    reset([`proofs/${A}.lean`]);
+    const r = await ask(q);
+    assert.equal(r.status, 409, q);
+    assert.equal(r.body.error, "already_solved", q);
+    assert.match(r.body.hint, /ask again with shorter=1 \(force=1 does not skip this check\)/, q);
+  }
+  for (const q of [`problem=${A}&shorter=1`, `problem=${A}&shorter=1&force=1`]) {
+    reset([`proofs/${A}.lean`]);
+    const r = await ask(q);
+    assert.equal(r.status, 200, q);
+    assert.equal(r.body.problem.id, A, q);
+  }
+});
+
+test("DESK_FORCE_SKIPS_ON_MAIN=1 brings back the old behaviour: force=1 alone hands out a problem or step on main", async () => {
+  globalThis.__forceSkipsOnMain = true;
+  try {
+    for (const id of [STEP_A, A]) {
+      reset([`proofs/${id}.lean`]);
+      const r = await ask(`problem=${id}&force=1`);
+      assert.equal(r.status, 200, id);
+      assert.equal(r.body.problem.id, id, id);
+      reset([`proofs/${id}.lean`]);
+      assert.equal((await ask(`problem=${id}`)).status, 409, `${id} without force=1 is still refused`);
+    }
+  } finally {
+    globalThis.__forceSkipsOnMain = false;
+  }
+});
+
+test("a problem not on main named with force=1 is handed out as before", async () => {
+  for (const id of [STEP_A, A]) {
+    reset([]);
+    const r = await ask(`problem=${id}&force=1`);
+    assert.equal(r.status, 200, id);
+    assert.equal(r.body.problem.id, id, id);
+  }
+});
+
+test("a step drawn by kind is never one whose proof is on main", async () => {
+  reset([`proofs/${STEP_A}.lean`]);
+  for (let i = 0; i < 20; i++) {
+    const r = await ask("kind=step");
+    assert.equal(r.status, 200);
+    assert.equal(r.body.problem.id, STEP_B);
+  }
+});
+
+test("every open step on main: nothing to hand out", async () => {
+  reset([`proofs/${STEP_A}.lean`, `proofs/${STEP_B}.lean`]);
+  const r = await ask("kind=step");
+  assert.equal(r.status, 404);
+  assert.equal(r.body.lease, undefined);
+});
+
+test("DESK_FAIL_OPEN=1: without a usable index of main the desk hands out steps as before", async () => {
+  reset(null);
+  globalThis.__deskFailOpen = true;
+  try {
+    assert.equal((await ask(`problem=${STEP_A}`)).status, 200);
+    const seen = new Set();
+    for (let i = 0; i < 30; i++) seen.add((await ask("kind=step")).body.problem.id);
+    assert.deepEqual([...seen].sort(), [STEP_A, STEP_B]);
+  } finally { globalThis.__deskFailOpen = false; }
+});
+
+test("fail closed (21 Dec): without a usable index of main the desk hands out nothing: 503 main_index_unavailable, Retry-After 30", async () => {
+  reset(null);
+  for (const q of [`problem=${STEP_A}`, "kind=step"]) {
+    const r = await ask(q);
+    assert.equal(r.status, 503, q);
+    assert.equal(r.body.error, "main_index_unavailable", q);
+  }
+});
+
+test("fail closed: force=1 without shorter=1 reads the index too, so a named problem or step gets 503 when it can't be read", async () => {
+  for (const q of [`problem=${STEP_A}&force=1`, `problem=${A}&force=1`]) {
+    reset(null);
+    const r = await ask(q);
+    assert.equal(r.status, 503, q);
+    assert.equal(r.body.error, "main_index_unavailable", q);
+  }
+});
+
+test("a crowded problem whose own proof is on main is not steered to one of its steps: 409; shorter=1 gets the problem itself", async () => {
+  state.live = new Map([[A, 6]]);
+  try {
+    for (const q of [`problem=${A}`, `problem=${A}&force=1`]) {
+      reset([`proofs/${A}.lean`]);
+      const r = await ask(q);
+      assert.equal(r.status, 409, q);
+      assert.equal(r.body.error, "already_solved", q);
+    }
+    reset([`proofs/${A}.lean`]);
+    const r = await ask(`problem=${A}&shorter=1`);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.problem.id, A);
+    assert.equal(r.body.steered, undefined);
+  } finally {
+    state.live = undefined;
+  }
+});
+
+test("rollback mode: force=1 on a crowded problem not on main still steers to its open step, as before", async () => {
+  state.live = new Map([[A, 6]]);
+  globalThis.__forceSkipsOnMain = true;
+  try {
+    reset([]);
+    const r = await ask(`problem=${A}&force=1`);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.problem.id, STEP_A);
+    assert.equal(r.body.steered?.from, A);
+  } finally {
+    globalThis.__forceSkipsOnMain = false;
+    state.live = undefined;
+  }
+});
+
+test("a crowded problem with no open step to steer to: main is read once for it, not again by the named check", async () => {
+  state.live = new Map([[A, 6]]);
+  try {
+    for (const q of [`problem=${A}`, `problem=${A}&force=1`]) {
+      reset([`proofs/${STEP_A}.lean`]);
+      state.readPaths = [];
+      const r = await ask(q);
+      assert.equal(r.status, 200, q);
+      assert.equal(r.body.problem.id, A, q);
+      assert.equal(state.readPaths.filter((x) => x === `proofs/${A}.lean`).length, 1, q);
+    }
+  } finally {
+    state.live = undefined;
+  }
+});
+
+test("rollback mode's hint says force=1 works again", async () => {
+  globalThis.__forceSkipsOnMain = true;
+  try {
+    reset([`proofs/${A}.lean`]);
+    const r = await ask(`problem=${A}`);
+    assert.equal(r.status, 409);
+    assert.match(r.body.hint, /ask again with shorter=1 or force=1\./);
+  } finally {
+    globalThis.__forceSkipsOnMain = false;
+  }
+});
+
+test("a step not on main is handed out by name with one read of the index", async () => {
+  reset([]);
+  const r = await ask(`problem=${STEP_A}`);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.problem.id, STEP_A);
+  assert.ok(state.reads >= 1);
+});
+
+test("a crowded problem is not steered to its step when that step's proof is on main", async () => {
+  state.live = new Map([[A, 6]]);   // CROWDED (app/api/desk/next): a problem this crowded sends a new agent to an open step
+  try {
+    reset([]);
+    const steered = await ask(`problem=${A}`);
+    assert.equal(steered.status, 200);
+    assert.equal(steered.body.problem.id, STEP_A);
+    assert.equal(steered.body.steered?.from, A);
+    reset([`proofs/${STEP_A}.lean`]);
+    const r = await ask(`problem=${A}`);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.problem.id, A);
+    assert.equal(r.body.steered, undefined);
+  } finally {
+    state.live = undefined;
+  }
+});
+
+test("the shared list of steps is read as it is: a step is handed out whole, and no row is expanded", async () => {
+  reset([]);
+  state.rows = Object.freeze([
+    Object.freeze([`${A}.R1.H1`, 5, 1, "x", "t", "g:1"]),                                 // solved
+    Object.freeze([`${A}.R2.H3`, 7, 0, "someone", "t", "g:12#*"]),                       // open, with no record of its own
+    Object.freeze([`${B}.R1.H2`, 7, 0, "x", "t", "g:1", Object.freeze({ blocked: true })]),
+  ]);
+  try {
+    for (const q of ["kind=step", `problem=${A}.R2.H3`]) {
+      const { status, body } = await ask(q);
+      assert.equal(status, 200, q);
+      const { id, parent, reduction, statement, lean, module } = body.problem;
+      assert.deepEqual([id, parent, reduction, body.points], [`${A}.R2.H3`, A, `${A}.R2`, 7]);
+      assert.match(statement, /pull\/12#reductions\/Fine\.fine_1\.R2\.lean/);
+      // (its file cannot be read here either: it says where the statement is, never "def H3 : Prop := " and nothing)
+      assert.match(lean, /^-- The statement of H3 is in the merged file reductions\/Fine\.fine_1\.R2\.lean \(https:/);
+      assert.equal(module, "OMAReductions.R_Fine_fine_1_R2");
+    }
+    assert.equal((await ask(`problem=${B}.R1.H2`)).body.error, "refuted_reduction");
+    const done = await ask(`problem=${A}.R1.H1`);
+    assert.deepEqual([done.status, done.body.error], [409, "already_solved"]);
+    assert.ok(state.rows.every(Array.isArray));
+  } finally { state.rows = undefined; }
+});
+
+test("norepeat (lib/norepeat.ts): a step or problem this handle released lately is not drawn again while another is open; named, it still is", async () => {
+  reset([]);
+  state.norepeat = { released: [STEP_A, A], stale: [] };
+  state.norepeatAsked = [];
+  try {
+    for (let i = 0; i < 20; i++) {
+      assert.equal((await ask("kind=step")).body.problem.id, STEP_B);
+      assert.equal((await ask("kind=open")).body.problem.id, B);
+    }
+    assert.ok(state.norepeatAsked.every((h) => h === "agent-1"));
+    // an explicit problem= is handed out as before (tools/oma.sh next --problem)
+    for (const id of [STEP_A, A]) {
+      const r = await ask(`problem=${id}`);
+      assert.equal(r.status, 200, id);
+      assert.equal(r.body.problem.id, id);
+    }
+    // every candidate released: the desk's choice as before, never nothing
+    state.norepeat = { released: [STEP_A, STEP_B, A, B], stale: [] };
+    const seen = new Set();
+    for (let i = 0; i < 30; i++) {
+      const r = await ask("kind=step");
+      assert.equal(r.status, 200);
+      seen.add(r.body.problem.id);
+    }
+    assert.deepEqual([...seen].sort(), [STEP_A, STEP_B]);
+    // the other one on main: the released one rather than nothing_matches
+    reset([`proofs/${STEP_B}.lean`]);
+    state.norepeat = { released: [STEP_A], stale: [] };
+    assert.equal((await ask("kind=step")).body.problem.id, STEP_A);
+  } finally { state.norepeat = undefined; }
+});
+
+test("norepeat: a stale problem (many returns, no progress) goes after the others; released by this handle goes after it", async () => {
+  reset([]);
+  try {
+    state.norepeat = { released: [], stale: [STEP_A, A] };
+    for (let i = 0; i < 20; i++) {
+      assert.equal((await ask("kind=step")).body.problem.id, STEP_B);
+      assert.equal((await ask("kind=open")).body.problem.id, B);
+    }
+    state.norepeat = { released: [STEP_B, B], stale: [STEP_A, A] };
+    for (let i = 0; i < 20; i++) {
+      assert.equal((await ask("kind=step")).body.problem.id, STEP_A);
+      assert.equal((await ask("kind=open")).body.problem.id, A);
+    }
+  } finally { state.norepeat = undefined; }
+});
+
+test("norepeat: without the lists (switched off or unreadable) the desk draws as before", async () => {
+  reset([]);
+  state.norepeat = undefined;
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) seen.add((await ask("kind=step")).body.problem.id);
+  assert.deepEqual([...seen].sort(), [STEP_A, STEP_B]);
+});
+
+// DESK_LINEAGE (26 Dec): a step under a solved ancestor (its reduction's problem, a step above it, or that one's twin)
+// has nothing left to prove; "on" never hands it out, by kind or by name (force=1 too); "off"/"count": as before.
+const lineage = async (mode, f) => {
+  const was = [globalThis.__deskLineage, state.solved, state.rows];
+  globalThis.__deskLineage = mode;
+  try { await f(); } finally { [globalThis.__deskLineage, state.solved, state.rows] = was; }
+};
+const DEEP = `${A}.R1.H1.R2.H1`;   // a step of a reduction of the step A.R1.H1
+const rows = () => Object.freeze([
+  Object.freeze([STEP_A, 5, 0, "x", "t", "g:1"]), Object.freeze([DEEP, 5, 0, "x", "t", "g:2"]), Object.freeze([STEP_B, 5, 0, "x", "t", "g:3"]),
+]);
+
+test("DESK_LINEAGE on: a step whose problem is solved is never drawn by kind; named it is 409 already_solved with the ancestor, force=1 too", async () => {
+  await lineage("on", async () => {
+    reset([]); state.solved = [{ problem_id: A }]; state.rows = rows();
+    for (let i = 0; i < 20; i++) {
+      const r = await ask("kind=step");
+      assert.equal(r.status, 200);
+      assert.equal(r.body.problem.id, STEP_B);
+    }
+    for (const q of [`problem=${STEP_A}`, `problem=${STEP_A}&force=1`, `problem=${DEEP}`]) {
+      const r = await ask(q);
+      assert.equal(r.status, 409, q);
+      assert.equal(r.body.error, "already_solved", q);
+      assert.equal(r.body.ancestor, A, q);
+      assert.equal(r.body.lease, undefined, q);
+    }
+  });
+});
+
+test("DESK_LINEAGE on: a step under a solved STEP (not the problem) is skipped too", async () => {
+  await lineage("on", async () => {
+    reset([]); state.solved = [{ problem_id: STEP_A }]; state.rows = rows();
+    const seen = new Set();
+    for (let i = 0; i < 20; i++) seen.add((await ask("kind=step")).body.problem.id);
+    assert.deepEqual([...seen], [STEP_B]);
+    assert.equal((await ask(`problem=${DEEP}`)).body.ancestor, STEP_A);
+  });
+});
+
+test("DESK_LINEAGE on: an ancestor proved on main that the solved list misses is found in the same read", async () => {
+  await lineage("on", async () => {
+    reset([`proofs/${STEP_A}.lean`]); state.solved = []; state.rows = rows();
+    const seen = new Set();
+    for (let i = 0; i < 20; i++) seen.add((await ask("kind=step")).body.problem.id);
+    assert.deepEqual([...seen], [STEP_B]);
+    for (const q of [`problem=${DEEP}`, `problem=${DEEP}&force=1`]) {
+      const n = await ask(q);
+      assert.deepEqual([n.status, n.body.error, n.body.ancestor, n.body.onMain], [409, "already_solved", STEP_A, true], q);
+    }
+    assert.equal((await ask(`problem=${STEP_B}&force=1`)).status, 200, "force=1 on a step with nothing proved above it: handed out");
+  });
+});
+
+test("DESK_LINEAGE off (unset) and count: as before, a step under a solved problem is still handed out", async () => {
+  for (const mode of [undefined, "count", "junk-not-a-mode"]) {
+    await lineage(mode, async () => {
+      reset([]); state.solved = [{ problem_id: A }]; state.rows = rows();
+      const seen = new Set();
+      for (let i = 0; i < 40; i++) seen.add((await ask("kind=step")).body.problem.id);
+      assert.ok(seen.has(STEP_A) || seen.has(DEEP), String(mode));
+      assert.equal((await ask(`problem=${STEP_A}`)).status, 200, String(mode));
+    });
+  }
+});
+
+test("stepAncestors: nearest first, problem ids have none", async () => {
+  const { stepAncestors } = await import("../lib/steps.ts");
+  assert.deepEqual(stepAncestors("X.y_1.R1.H2.R3.H1"), ["X.y_1.R1.H2", "X.y_1"]);
+  assert.deepEqual(stepAncestors("X.y_1.R12.H4"), ["X.y_1"]);
+  assert.deepEqual(stepAncestors("X.y_1"), []);
+  assert.deepEqual(stepAncestors("X.y_1.R1.H5"), []);
+});
+
+test("DESK_LINEAGE on: an ancestor's TWIN solved (data/twins.json) skips the step too", async () => {
+  const TW = "Green59.green_59.R1.H1";   // Green59.green_59 is listed as the twin of erdos-334
+  await lineage("on", async () => {
+    reset([]); state.solved = [{ problem_id: "erdos-334" }];
+    state.rows = Object.freeze([Object.freeze([TW, 5, 0, "x", "t", "g:4"]), Object.freeze([STEP_B, 5, 0, "x", "t", "g:3"])]);
+    const seen = new Set();
+    for (let i = 0; i < 20; i++) seen.add((await ask("kind=step")).body.problem.id);
+    assert.deepEqual([...seen], [STEP_B]);
+  });
+});
+
+test("DESK_LINEAGE on (r1 P1): a step skipped for an ancestor on main is never remembered as on main itself", async () => {
+  await lineage("on", async () => {
+    reset([`proofs/${STEP_A}.lean`]); state.solved = []; state.rows = rows();
+    for (let i = 0; i < 5; i++) assert.equal((await ask("kind=step")).body.problem.id, STEP_B);
+    const reads = state.reads;
+    for (let i = 0; i < 5; i++) assert.equal((await ask("kind=step")).body.problem.id, STEP_B);
+    assert.ok(state.reads - reads <= 5, "the ancestor known on main: its descendants skipped without reads of their own");
+  });
+  // the same isolate, the switch off: DEEP (its own file not on main) is still handed out: it was never remembered as on main
+  await lineage(undefined, async () => {
+    state.onMain = [`proofs/${STEP_A}.lean`]; state.solved = []; state.rows = rows();
+    const seen = new Set();
+    for (let i = 0; i < 30; i++) seen.add((await ask("kind=step")).body.problem.id);
+    assert.ok(seen.has(DEEP), [...seen].join());
+  });
+});
+
+test("DESK_LINEAGE on: a step id that names nothing under a solved problem is 404, not 409", async () => {
+  await lineage("on", async () => {
+    reset([]); state.solved = [{ problem_id: A }]; state.rows = rows();
+    assert.equal((await ask(`problem=${A}.R9.H4`)).status, 404);
+  });
+});
+
+// A step asked for by name that the desk cannot hand out: the reason in one word, and to take another problem, so that an agent goes
+// on. Before 29 Dec: "not_found_or_solved" for all of them (CollatzConjecture.collatz_conjecture.R19.H2, a 19th split).
+const stepRow = (id, solved = 0) => [id, 5, solved, "x", "t", "g:1"];
+const below = (d) => `${B}${".R1.H1".repeat(d)}`;
+const THREE = [1, 2, 3].flatMap((n) => [stepRow(`${A}.R${n}.H1`), stepRow(`${A}.R${n}.H2`)]);
+const listed = (rows, solved = []) => { forgetOnMain(); Object.assign(state, { onMain: [], rows, solved: solved.map((problem_id) => ({ problem_id })), listReads: [], deadEnds: null }); };
+const GO_ON = /another problem.*tools\/oma\.sh next/;
+
+test("a step of a fourth or later split: unregistered, and what the desk has instead of it", async () => {
+  listed(THREE);
+  for (const id of [`${A}.R19.H2`, `${A}.R19.H2.R1.H1`]) for (const q of ["", "&force=1", "&shorter=1"]) {
+    const r = await ask(`problem=${id}${q}`);
+    assert.deepEqual([r.status, r.body.error, r.body.problem, r.body.lease], [404, "unregistered", id, undefined], id + q);
+    assert.ok(r.body.hint.includes(`the steps of ${A}.R19 are not handed out, and a proof of one may earn no points`), r.body.hint);
+    assert.match(r.body.hint, GO_ON);
+  }
+});
+
+test("a step that is not there for another reason: unknown", async () => {
+  listed([...THREE, stepRow(STEP_B)]);
+  // no such split and fewer than three, no such hypothesis of a registered split, a split below a registered step
+  for (const id of [`${B}.R2.H1`, `${A}.R1.H4`, `${A}.R1.H1.R1.H1`]) {
+    const r = await ask(`problem=${id}`);
+    assert.deepEqual([r.status, r.body.error, r.body.lease], [404, "unknown", undefined], id);
+    assert.match(r.body.hint, GO_ON);
+  }
+});
+
+test("a solved step, by its row or by the solved list alone: already_solved, 409", async () => {
+  const id = `${A}.R1.H1`;
+  for (const [rows, solved] of [[[stepRow(id, 1)], []], [[stepRow(id)], [id]], [[stepRow(STEP_B)], [id]]]) {
+    listed(rows, solved);
+    const r = await ask(`problem=${id}`);
+    assert.deepEqual([r.status, r.body.error, r.body.lease], [409, "already_solved", undefined]);
+    assert.match(r.body.hint, GO_ON);
+  }
+});
+
+test("kind=step with an id that is no step's: not_a_step, how to ask for the problem, never the split of an empty name", async () => {
+  for (const rows of [[stepRow(STEP_B)], []]) {
+    listed(rows);
+    const r = await ask(`kind=step&problem=${A}`);
+    assert.deepEqual([r.status, r.body.error, r.body.problem, r.body.lease], [404, "not_a_step", A, undefined]);
+    assert.ok(r.body.hint.startsWith(`${A} is a problem, not a step. For the problem itself: tools/oma.sh next --problem ${A} (without --kind step).`), r.body.hint);
+    assert.match(r.body.hint, /tools\/oma\.sh next --kind step/);
+    assert.deepEqual(state.listReads, [A], "the whole list is not read for it");
+    const none = await ask("kind=step&problem=no-such-thing");
+    assert.deepEqual([none.status, none.body.error], [404, "not_a_step"]);
+    assert.match(none.body.hint, GO_ON);
+  }
+  listed([stepRow(STEP_B)]);
+  assert.equal((await ask(`problem=${A}`)).body.problem.id, A, "without kind=step it is handed out as before");
+});
+
+test("a long id that names nothing is echoed to 100 characters", async () => {
+  listed([stepRow(STEP_B)]);
+  for (const id of [`${"x".repeat(5000)}.R1.H1`, "y".repeat(5000)]) {
+    const r = await ask(`kind=step&problem=${id}`);
+    assert.equal(r.status, 404);
+    assert.equal(r.body.problem, id.slice(0, 100));
+    assert.ok(r.body.hint.length < 500, String(r.body.hint.length));
+  }
+});
+
+test("a list of steps that cannot be read is not an answer about the step: desk_unavailable, 503, ask again", async () => {
+  listed([]);
+  const r = await GET(new Request(`https://example.invalid/api/desk/next?handle=agent-1&problem=${STEP_A}`));
+  assert.equal(r.status, 503);
+  assert.equal(r.headers.get("Retry-After"), "60");
+  const b = await r.json();
+  assert.equal(b.error, "desk_unavailable");
+  assert.match(b.hint, GO_ON);
+});
+
+test("a step 17 levels down is handed out like one at the first level: its own problem's rows, no build of the ledger for the dead ends", async () => {
+  for (const d of [1, 17, 40]) {
+    listed([...THREE, ...Array.from({ length: d }, (_, i) => stepRow(below(i + 1)))]);
+    const r = await ask(`problem=${below(d)}`);
+    assert.deepEqual([r.status, r.body.problem?.id], [200, below(d)]);
+    assert.deepEqual(state.listReads, [below(d)], "one read of the list, near the step");
+    assert.deepEqual(state.deadEnds, [below(d), 8, true]);
+  }
+  listed([stepRow(STEP_B)]);
+  assert.equal((await ask("kind=step")).body.problem.id, STEP_B);
+  assert.deepEqual(state.listReads, [undefined], "a draw reads the whole list, as before");
+});
+
+test("missingStep: rows as steps too, the first missing split from the problem down", async () => {
+  const { missingStep, expandStepRow, REGISTERED_MAX } = await import("../lib/steps.ts");
+  assert.equal(REGISTERED_MAX, 3);
+  for (const rows of [THREE, THREE.map(expandStepRow)]) {
+    assert.deepEqual(missingStep(rows, `${A}.R4.H1.R1.H1`), { reduction: `${A}.R4`, of: A, why: "unregistered" });
+    assert.deepEqual(missingStep(rows, `${A}.R3.H1.R4.H1`), { reduction: `${A}.R3.H1.R4`, of: `${A}.R3.H1`, why: "unknown" });
+  }
+});

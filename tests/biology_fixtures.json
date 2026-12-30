@@ -1066,6 +1066,127 @@
    "errors": [
     "plain_statement: no HTML, links or TeX file commands; use markdown and math only"
    ]
+  },
+  {
+   "name": "certified with a target from the biology repository",
+   "filename": "example-fixture-problem.json",
+   "author": null,
+   "obj": {
+    "id": "example-fixture-problem",
+    "title": "EXAMPLE ONLY: test fixture title",
+    "statement": "EXAMPLE ONLY (test fixture, not a real problem). A placeholder statement with $x^2$ math, long enough to pass the length rule of eighty characters.",
+    "why_open": "EXAMPLE ONLY: placeholder text used by the tests, long enough.",
+    "references": [
+     "https://example.org/fixture"
+    ],
+    "fields": [
+     "Phylogenetics"
+    ],
+    "verify": "certified",
+    "verify_note": "EXAMPLE ONLY: placeholder verification note for tests.",
+    "proposer": "fixture-user",
+    "quantity": "EXAMPLE ONLY: placeholder quantity",
+    "target": {
+     "known": [
+      "0.362",
+      null
+     ],
+     "beat": {
+      "lower": "0.362"
+     }
+    }
+   },
+   "invalid": false,
+   "errors": []
+  },
+  {
+   "name": "certified with a per-cell target",
+   "filename": "example-fixture-problem.json",
+   "author": null,
+   "obj": {
+    "id": "example-fixture-problem",
+    "title": "EXAMPLE ONLY: test fixture title",
+    "statement": "EXAMPLE ONLY (test fixture, not a real problem). A placeholder statement with $x^2$ math, long enough to pass the length rule of eighty characters.",
+    "why_open": "EXAMPLE ONLY: placeholder text used by the tests, long enough.",
+    "references": [
+     "https://example.org/fixture"
+    ],
+    "fields": [
+     "Phylogenetics"
+    ],
+    "verify": "certified",
+    "verify_note": "EXAMPLE ONLY: placeholder verification note for tests.",
+    "proposer": "fixture-user",
+    "quantity": "EXAMPLE ONLY: placeholder quantity",
+    "target": {
+     "cells": {
+      "n=16": {
+       "beat": {
+        "lower": "44"
+       }
+      }
+     }
+    }
+   },
+   "invalid": false,
+   "errors": []
+  },
+  {
+   "name": "target with an unknown key",
+   "filename": "example-fixture-problem.json",
+   "author": null,
+   "obj": {
+    "id": "example-fixture-problem",
+    "title": "EXAMPLE ONLY: test fixture title",
+    "statement": "EXAMPLE ONLY (test fixture, not a real problem). A placeholder statement with $x^2$ math, long enough to pass the length rule of eighty characters.",
+    "why_open": "EXAMPLE ONLY: placeholder text used by the tests, long enough.",
+    "references": [
+     "https://example.org/fixture"
+    ],
+    "fields": [
+     "Phylogenetics"
+    ],
+    "verify": "certified",
+    "verify_note": "EXAMPLE ONLY: placeholder verification note for tests.",
+    "proposer": "fixture-user",
+    "quantity": "EXAMPLE ONLY: placeholder quantity",
+    "target": {
+     "bogus": 1
+    }
+   },
+   "invalid": true,
+   "errors": [
+    "target: an object with keys among beat, cells, estimate, inside, known"
+   ]
+  },
+  {
+   "name": "target on a lean problem",
+   "filename": "example-fixture-problem.json",
+   "author": null,
+   "obj": {
+    "id": "example-fixture-problem",
+    "title": "EXAMPLE ONLY: test fixture title",
+    "statement": "EXAMPLE ONLY (test fixture, not a real problem). A placeholder statement with $x^2$ math, long enough to pass the length rule of eighty characters.",
+    "why_open": "EXAMPLE ONLY: placeholder text used by the tests, long enough.",
+    "references": [
+     "https://example.org/fixture"
+    ],
+    "fields": [
+     "Phylogenetics"
+    ],
+    "verify": "lean",
+    "verify_note": "EXAMPLE ONLY: placeholder verification note for tests.",
+    "proposer": "fixture-user",
+    "target": {
+     "beat": {
+      "lower": "0"
+     }
+    }
+   },
+   "invalid": true,
+   "errors": [
+    "target: only for the certified contract"
+   ]
   }
  ]
 }

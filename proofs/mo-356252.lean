@@ -1,447 +1,161 @@
 import OMAStatements.S_mo_356252
 
-open CategoryTheory Topology
-open OMA.S_mo_356252
-
 namespace OMA.ConeProof
 
-private abbrev Alg := CategoryTheory.Monad.Algebra coneMonad
-private abbrev Act := PointedIntervalActionSpace
-private abbrev Line := StraightLineSpace
+open CategoryTheory S_mo_356252
+open scoped unitInterval
 
-private def apex (X : TopCat) : coneFunctor.obj X :=
-  Quotient.mk (joinSetoid PUnit X) (Sum.inl PUnit.unit)
+def ray (X : TopCat) : C(I × X, coneFunctor.obj X) :=
+  ⟨fun p => Quot.mk _ (.inr (.inl (⟨⟩, p))), by exact continuous_quot_mk.comp (by fun_prop)⟩
 
-private def ray {X : TopCat} (t : unitInterval) (x : X) : coneFunctor.obj X :=
-  Quotient.mk (joinSetoid PUnit X) (Sum.inr (Sum.inl (PUnit.unit, t, x)))
+def algAction (A : coneMonad.Algebra) : PointedIntervalAction A.A where
+  x₀ := A.a (Quot.mk _ (.inl ⟨⟩))
+  act := A.a.hom.comp (ray A.A)
+  act_one x := (congr_arg A.a (Quot.sound (.rel _ _ (.right _ x)))).trans congr($(A.unit) x)
+  act_zero x := (congr_arg A.a (Quot.sound (.rel _ _ (.left _ x)))).symm
+  act_mul s t x := congr($(A.assoc) (ray _ (s, ray _ (t, x)))).symm
 
-private theorem ray_zero {X : TopCat} (x : X) : ray 0 x = apex X :=
-  (Quotient.sound (Relation.EqvGen.rel _ _ (JoinRel.left PUnit.unit x))).symm
-
-private theorem ray_one {X : TopCat} (x : X) : ray 1 x = coneEta.app X x :=
-  Quotient.sound (Relation.EqvGen.rel _ _ (JoinRel.right PUnit.unit x))
-
-private theorem continuous_ray (X : TopCat) :
-    Continuous (fun p : unitInterval × X => ray p.1 p.2) :=
-  continuous_quotient_mk'.comp
-    (continuous_inr.comp (continuous_inl.comp (continuous_const.prodMk continuous_id)))
-
-private def algAction (A : Alg) : PointedIntervalAction A.A where
-  x₀ := A.a (apex A.A)
-  act := ⟨fun p => A.a (ray p.1 p.2), A.a.hom.continuous.comp (continuous_ray A.A)⟩
-  act_one x := by
-    change A.a (ray 1 x) = x
-    rw [ray_one]
-    exact ConcreteCategory.congr_hom A.unit x
-  act_zero x := by
-    change A.a (ray 0 x) = A.a (apex A.A)
-    rw [ray_zero]
-  act_mul s t x := by
-    exact (ConcreteCategory.congr_hom A.assoc (ray s (ray t x))).symm
-
-private theorem act_base {X : TopCat} (P : PointedIntervalAction X) (s : unitInterval) :
-    P.act (s, P.x₀) = P.x₀ := by
+theorem act_base {X : TopCat} (P : PointedIntervalAction X) (s : I) : P.act (s, P.x₀) = P.x₀ := by
   rw [← P.act_zero P.x₀, P.act_mul, mul_zero]
 
-private def actionMap {X : TopCat} (P : PointedIntervalAction X) : coneFunctor.obj X ⟶ X :=
-  TopCat.ofHom
-    { toFun := Quotient.lift (Sum.elim (fun _ => P.x₀)
-        (Sum.elim (fun p => P.act p.2) id)) (by
-          intro a b h
-          induction h with
-          | rel a b h =>
-            cases h with
-            | left _ x => exact (P.act_zero x).symm
-            | right _ x => exact P.act_one x
-          | refl => rfl
-          | symm _ _ _ ih => exact ih.symm
-          | trans _ _ _ _ _ h₁ h₂ => exact h₁.trans h₂)
-      continuous_toFun := by
-        apply Continuous.quotient_lift
-        exact continuous_const.sumElim ((P.act.continuous.comp continuous_snd).sumElim continuous_id) }
-
-private def actionAlg (P : Act) : Alg where
+def actionAlg (P : PointedIntervalActionSpace) : coneMonad.Algebra where
   A := P.carrier
-  a := actionMap P.str
-  unit := by ext x; rfl
+  a := TopCat.ofHom ⟨Quot.lift (Sum.elim (fun _ => P.str.x₀) (Sum.elim (fun p => P.str.act p.2) id))
+      fun _ _ h => congr_arg (Quot.lift _ fun _ _ h => by
+        cases h
+        exacts [(P.str.act_zero _).symm, P.str.act_one _]) (Quot.eqvGen_sound h),
+    continuous_quot_lift _ (by fun_prop)⟩
   assoc := by
-    ext z
-    refine Quotient.inductionOn z fun a => ?_
-    rcases a with x | ⟨x, s, w⟩ | w
-    · rfl
-    · refine Quotient.inductionOn w fun b => ?_
-      rcases b with y | ⟨y, t, v⟩ | v
-      · exact (act_base P.str s).symm
-      · exact (P.str.act_mul s t v).symm
-      · rfl
-    · rfl
+    ext ⟨x | ⟨x, s, ⟨y | ⟨y, t, v⟩ | v⟩⟩ | w⟩
+    exacts [rfl, (act_base _ _).symm, (P.str.act_mul _ _ _).symm, rfl, rfl]
 
-private def toAct : Alg ⥤ Act where
+def toAct : coneMonad.Algebra ⥤ PointedIntervalActionSpace where
   obj A := ⟨A.A, algAction A⟩
-  map f :=
-    ⟨f.f, (ConcreteCategory.congr_hom f.h (apex _)).symm,
-      fun t x => (ConcreteCategory.congr_hom f.h (ray t x)).symm⟩
-  map_id _ := rfl
-  map_comp _ _ := rfl
+  map f := ⟨f.f, congr($(f.h) _).symm, fun _ _ => congr($(f.h) _).symm⟩
 
-private def fromAct : Act ⥤ Alg where
-  obj := actionAlg
-  map {P Q} f :=
-    { f := f.toHom
-      h := by
-        ext z
-        refine Quotient.inductionOn z fun a => ?_
-        rcases a with x | ⟨x, t, y⟩ | y
-        · exact f.map_base.symm
-        · exact (f.map_act t y).symm
-        · rfl }
-  map_id _ := rfl
-  map_comp _ _ := rfl
+instance : toAct.IsEquivalence where
+  faithful := ⟨fun h => Monad.Algebra.Hom.ext (congr_arg PointedIntervalActionHom.toHom h)⟩
+  full := ⟨fun {A B} g => ⟨⟨g.toHom, by
+    ext ⟨x | ⟨x, t, y⟩ | y⟩
+    exacts [g.map_base.symm, (g.map_act t y).symm,
+      congr($(B.unit) _).trans (congr_arg g.toHom congr($(A.unit) y)).symm]⟩, rfl⟩⟩
+  essSurj := ⟨fun P => ⟨actionAlg P, ⟨Iso.refl P⟩⟩⟩
 
-private def algEquiv : Alg ≌ Act :=
-  CategoryTheory.Equivalence.mk toAct fromAct
-    (NatIso.ofComponents (fun A => Monad.Algebra.isoMk (Iso.refl _) (by
-      ext z
-      refine Quotient.inductionOn z fun a => ?_
-      rcases a with x | ⟨x, t, y⟩ | y
-      · cases x; rfl
-      · cases x; rfl
-      · exact (ConcreteCategory.congr_hom A.unit y).symm))
-      (by intros; ext; rfl))
-    (NatIso.ofComponents (fun P => Iso.refl P) (by intros; rfl))
+def flip {X : TopCat} (f : C(I × X, X)) : C(I × X, X) := ⟨fun p => f (σ p.1, p.2), by fun_prop⟩
 
-private theorem flip_add (s t : unitInterval) :
-    unitInterval.symm (⟨s.1 + (1 - s.1) * t.1, by
-      constructor <;> nlinarith [s.2.1, s.2.2, t.2.1, t.2.2]⟩ : unitInterval) =
-      unitInterval.symm s * unitInterval.symm t := by
-  apply Subtype.ext
-  change 1 - (s.1 + (1 - s.1) * t.1) = (1 - s.1) * (1 - t.1)
-  ring
-
-private theorem flip_mul (s t : unitInterval) :
-    unitInterval.symm (s * t) =
-      ⟨(unitInterval.symm s).1 + (1 - (unitInterval.symm s).1) * (unitInterval.symm t).1,
-        by
-          have a := (unitInterval.symm s).2
-          have b := (unitInterval.symm t).2
-          constructor <;> nlinarith [a.1, a.2, b.1, b.2]⟩ := by
-  apply Subtype.ext
-  change 1 - s.1 * t.1 = (1 - s.1) + (1 - (1 - s.1)) * (1 - t.1)
-  ring
-
-private def flip {X : TopCat} (f : C(unitInterval × X, X)) : C(unitInterval × X, X) :=
-  ⟨fun p => f (unitInterval.symm p.1, p.2),
-    f.continuous.comp ((unitInterval.continuous_symm.comp continuous_fst).prodMk continuous_snd)⟩
-
-private def actLine {X : TopCat} (P : PointedIntervalAction X) : StraightLineHomotopy X where
+def actLine {X : TopCat} (P : PointedIntervalAction X) : StraightLineHomotopy X where
   x₀ := P.x₀
   h := flip P.act
-  h_zero x := by change P.act (unitInterval.symm 0, x) = x; rw [unitInterval.symm_zero, P.act_one]
-  h_one x := by change P.act (unitInterval.symm 1, x) = P.x₀; rw [unitInterval.symm_one, P.act_zero]
-  h_assoc s t x := by
-    simpa only [flip, ContinuousMap.coe_mk, flip_add] using
-      P.act_mul (unitInterval.symm s) (unitInterval.symm t) x
+  h_zero x := by simp [flip, P.act_one]
+  h_one x := by simp [flip, P.act_zero]
+  h_assoc s t x := (P.act_mul _ _ x).trans <| congr_arg (P.act ⟨·, x⟩) <| Subtype.ext <| by simp; ring
 
-private def lineAct {X : TopCat} (P : StraightLineHomotopy X) : PointedIntervalAction X where
+def lineAct {X : TopCat} (P : StraightLineHomotopy X) : PointedIntervalAction X where
   x₀ := P.x₀
   act := flip P.h
-  act_zero x := by change P.h (unitInterval.symm 0, x) = P.x₀; rw [unitInterval.symm_zero, P.h_one]
-  act_one x := by change P.h (unitInterval.symm 1, x) = x; rw [unitInterval.symm_one, P.h_zero]
-  act_mul s t x := by
-    simpa only [flip, ContinuousMap.coe_mk, flip_mul] using
-      P.h_assoc (unitInterval.symm s) (unitInterval.symm t) x
+  act_zero x := by simp [flip, P.h_one]
+  act_one x := by simp [flip, P.h_zero]
+  act_mul s t x := (P.h_assoc _ _ x).trans <| congr_arg (P.h ⟨·, x⟩) <| Subtype.ext <| by simp; ring
 
-private def toLine : Act ⥤ Line where
+def toLine : PointedIntervalActionSpace ⥤ StraightLineSpace where
   obj P := ⟨P.carrier, actLine P.str⟩
-  map f := ⟨f.toHom, f.map_base, fun s x => f.map_act (unitInterval.symm s) x⟩
-  map_id _ := rfl
-  map_comp _ _ := rfl
+  map f := ⟨f.toHom, f.map_base, fun s x => f.map_act (σ s) x⟩
 
-private def fromLine : Line ⥤ Act where
-  obj P := ⟨P.carrier, lineAct P.str⟩
-  map f := ⟨f.toHom, f.map_base, fun s x => f.map_h (unitInterval.symm s) x⟩
-  map_id _ := rfl
-  map_comp _ _ := rfl
+instance : toLine.IsEquivalence where
+  faithful := ⟨@fun _ _ ⟨_, _, _⟩ ⟨_, _, _⟩ h => by cases h; rfl⟩
+  full := ⟨fun g => ⟨⟨g.toHom, g.map_base, fun s x => unitInterval.symm_symm s ▸ g.map_h (σ s) x⟩, rfl⟩⟩
+  essSurj := ⟨fun ⟨X, b, h, h₀, h₁, ha⟩ =>
+    ⟨⟨X, lineAct ⟨b, h, h₀, h₁, ha⟩⟩, ⟨eqToIso (by simp [toLine, actLine, lineAct, flip]; rfl)⟩⟩⟩
 
+theorem contracts {X : Type*} [TopologicalSpace X] (b : X) (H : C(I × X, X)) (h₀ : ∀ x, H (0, x) = b)
+    (h₁ : ∀ x, H (1, x) = x) : ContractibleSpace X :=
+  (contractible_iff_id_nullhomotopic X).2 ⟨b, .symm ⟨⟨H, h₀, h₁⟩⟩⟩
 
-private theorem actHomExt {P Q : Act} (f g : P ⟶ Q) (h : f.toHom = g.toHom) :
-    f = g := by
-  change PointedIntervalActionHom P Q at f g
-  cases f
-  cases g
-  cases h
-  rfl
+theorem localAct {X : TopCat} (P : PointedIntervalAction X) (U : Set X) (hU : IsOpen U) (hb : P.x₀ ∈ U) :
+    ∃ W : Set X, IsOpen W ∧ P.x₀ ∈ W ∧ W ⊆ U ∧ IsPathConnected W ∧ Nonempty (ContractibleSpace W) := by
+  let W : Set X := {x | ∀ t, P.act (t, x) ∈ U}
+  have hW : IsOpen W := by
+    convert (isClosedMap_snd_of_compactSpace _ (hU.preimage P.act.continuous).isClosed_compl).isOpen_compl
+    ext
+    simp [W]
+  have hx : P.x₀ ∈ W := fun t => (act_base P t).symm ▸ hb
+  have : ContractibleSpace W := contracts ⟨_, hx⟩
+    ⟨fun p => ⟨P.act (p.1, p.2), fun t => by rw [P.act_mul]; exact p.2.2 _⟩, by fun_prop⟩
+    (fun x => Subtype.ext (P.act_zero x)) fun x => Subtype.ext (P.act_one x)
+  exact ⟨W, hW, hx, fun x h => P.act_one x ▸ h 1, isPathConnected_iff_pathConnectedSpace.2 inferInstance, ⟨this⟩⟩
 
-private theorem lineHomExt {P Q : Line} (f g : P ⟶ Q) (h : f.toHom = g.toHom) :
-    f = g := by
-  change StraightLineHom P Q at f g
-  cases f
-  cases g
-  cases h
-  rfl
+abbrev Comb := {p : ℝ × ℝ // p.2 = 0 ∨ p.1 ∈ Set.range ((↑) : ℚ → ℝ)}
 
-private def lineEquiv : Act ≌ Line :=
-  CategoryTheory.Equivalence.mk toLine fromLine
-    (NatIso.ofComponents (fun P => {
-      hom := ⟨𝟙 _, rfl, fun s x => by
-        change P.str.act (s, x) = P.str.act (unitInterval.symm (unitInterval.symm s), x)
-        rw [unitInterval.symm_symm]⟩
-      inv := ⟨𝟙 _, rfl, fun s x => by
-        change P.str.act (unitInterval.symm (unitInterval.symm s), x) = P.str.act (s, x)
-        rw [unitInterval.symm_symm]⟩
-      hom_inv_id := rfl
-      inv_hom_id := rfl }) (by
-      intro P Q f
-      apply actHomExt
-      exact (Category.comp_id _).trans (Category.id_comp _).symm))
-    (NatIso.ofComponents (fun P => {
-      hom := ⟨𝟙 _, rfl, fun s x => by
-        change P.str.h (unitInterval.symm (unitInterval.symm s), x) = P.str.h (s, x)
-        rw [unitInterval.symm_symm]⟩
-      inv := ⟨𝟙 _, rfl, fun s x => by
-        change P.str.h (s, x) = P.str.h (unitInterval.symm (unitInterval.symm s), x)
-        rw [unitInterval.symm_symm]⟩
-      hom_inv_id := rfl
-      inv_hom_id := rfl }) (by
-      intro P Q f
-      apply lineHomExt
-      exact (Category.comp_id _).trans (Category.id_comp _).symm))
+abbrev Bad := {x : ℕ → Comb // ∃ᶠ n in .atTop, (x n).1.2 ≠ 0}
 
-private theorem contracts {X : Type*} [TopologicalSpace X] (b : X)
-    (H : C(unitInterval × X, X)) (h₀ : ∀ x, H (0, x) = x)
-    (h₁ : ∀ x, H (1, x) = b) : ContractibleSpace X :=
-  (contractible_iff_id_nullhomotopic X).mpr ⟨b, ⟨⟨H, h₀, h₁⟩⟩⟩
+def tooth : Comb := ⟨(0, 1), .inr ⟨0, Rat.cast_zero⟩⟩
 
-private theorem localAct {X : TopCat} (P : PointedIntervalAction X)
-    (U : Set X) (hU : IsOpen U) (hb : P.x₀ ∈ U) :
-    ∃ W : Set X, IsOpen W ∧ P.x₀ ∈ W ∧ W ⊆ U ∧ IsPathConnected W ∧
-      Nonempty (ContractibleSpace W) := by
-  let W : Set X := {x | ∀ t : unitInterval, P.act (t, x) ∈ U}
-  have hw : P.x₀ ∈ W := fun t => (act_base P t).symm ▸ hb
-  have hwU : W ⊆ U := fun x hx => P.act_one x ▸ hx 1
-  have hwOpen : IsOpen W := by
-    refine isOpen_iff_forall_mem_open.mpr fun x hx => ?_
-    have hsub : (Set.univ : Set unitInterval) ×ˢ ({x} : Set X) ⊆ P.act ⁻¹' U := by
-      rintro ⟨s, y⟩ ⟨_, hy⟩
-      rcases Set.mem_singleton_iff.mp hy with rfl
-      exact hx s
-    obtain ⟨V, Z, _, hZ, hV, hxZ, hVZ⟩ :=
-      generalized_tube_lemma isCompact_univ isCompact_singleton
-        (hU.preimage P.act.continuous) hsub
-    exact ⟨Z, fun y hy s => hVZ ⟨hV (Set.mem_univ s), hy⟩, hZ,
-      hxZ (Set.mem_singleton x)⟩
-  let b : W := ⟨P.x₀, hw⟩
-  let H : C(unitInterval × W, W) :=
-    ⟨fun p => ⟨P.act (unitInterval.symm p.1, p.2.1), fun t => by
-        rw [P.act_mul]
-        exact p.2.2 (t * unitInterval.symm p.1)⟩,
-      (P.act.continuous.comp ((unitInterval.continuous_symm.comp continuous_fst).prodMk
-        (continuous_subtype_val.comp continuous_snd))).subtype_mk _⟩
-  have : ContractibleSpace W := contracts b H
-    (fun x => Subtype.ext (by
-      change P.act (unitInterval.symm 0, x.1) = x.1
-      rw [unitInterval.symm_zero, P.act_one]))
-    (fun x => Subtype.ext (by
-      change P.act (unitInterval.symm 1, x.1) = P.x₀
-      rw [unitInterval.symm_one, P.act_zero]))
-  refine ⟨W, hwOpen, hw, hwU, ?_, ⟨inferInstance⟩⟩
-  rw [← Subtype.range_coe (s := W), ← Set.image_univ]
-  exact isPathConnected_univ.image continuous_subtype_val
+def badPoint : Bad := ⟨fun _ => tooth, .of_forall fun _ => one_ne_zero⟩
 
-private def RatPoints : Set ℝ := Set.range ((↑) : ℚ → ℝ)
+def c (a : ℝ) : ℝ := max 0 (min 1 a)
 
-private abbrev Comb := {p : ℝ × ℝ // p.2 = 0 ∨ p.1 ∈ RatPoints}
+theorem c0 {a : ℝ} (h : a ≤ 0) : c a = 0 := max_eq_left (min_le_of_right_le h)
 
-private abbrev Bad := {x : ℕ → Comb // ∀ n : ℕ, ∃ m ≥ n, (x m).1.2 ≠ 0}
+theorem c1 {a : ℝ} (h : 1 ≤ a) : c a = 1 := by simp [c, h]
 
-private def tooth : Comb := ⟨(0, 1), Or.inr ⟨0, Rat.cast_zero⟩⟩
+def combH : C(ℝ × Comb, Comb) :=
+  ⟨fun p => ⟨(c (3 * p.1 - 1) * p.2.1.1, c (3 * p.1 - 2) * p.2.1.2 + c (1 - 3 * p.1)), by
+    rcases le_total p.1 (1/3) with h | h
+    · exact .inr ⟨0, by rw [c0]; norm_num; linarith⟩
+    rcases le_total p.1 (2/3) with h' | h'
+    · exact .inl (by dsimp; rw [c0, c0] <;> linarith)
+    exact p.2.2.imp (fun e => by dsimp; rw [e, mul_zero, zero_add, c0]; linarith) fun hx => by
+      rwa [c1, one_mul]; linarith⟩, by unfold c; fun_prop⟩
 
-private def badPoint : Bad :=
-  ⟨fun _ => tooth, fun n => ⟨n, le_rfl, one_ne_zero⟩⟩
+theorem badContractible : ContractibleSpace Bad := by
+  have h1 (s : ℝ) (hs : 1 ≤ s) x : combH (s, x) = x := Subtype.ext (by
+    dsimp [combH]; rw [c1, c1, c0] <;> norm_num <;> linarith)
+  have h0 x : combH (0, x) = tooth := Subtype.ext (by norm_num [combH, tooth, c])
+  have h2 m : Continuous fun p : I × Bad => p.2.1 m := (continuous_apply m).comp continuous_snd.subtype_val
+  refine contracts badPoint ⟨fun p => ⟨fun m => combH ((m + 1) * p.1, p.2.1 m), ?_⟩,
+    continuous_induced_rng.2 <| continuous_pi fun m => combH.continuous.comp (by fun_prop)⟩
+    (fun x => ?_) fun x => ?_
+  · rcases eq_or_ne p.1 0 with h | h
+    · exact .of_forall fun m => by simp [h, h0, tooth]
+    exact (p.2.2.and_eventually <| (tendsto_natCast_atTop_atTop.atTop_mul_const <|
+      p.1.2.1.lt_of_ne' <| Subtype.coe_ne_coe.2 h).eventually_ge_atTop 1).mono fun m hm => by
+      dsimp only
+      rw [h1 _ (by linarith [p.1.2.1, hm.2])]
+      exact hm.1
+  all_goals exact Subtype.ext <| funext fun m => by simp [h0, h1, badPoint]
 
-private def combH (p : unitInterval × Comb) : Comb :=
-  ⟨(min 1 (max 0 (2 - 3 * p.1.1)) * p.2.1.1,
-      max 0 (1 - 3 * p.1.1) * p.2.1.2 + max 0 (3 * p.1.1 - 2)), by
-    rcases le_or_gt p.1.1 (1 / 3) with h | h
-    · have h₁ : min 1 (max 0 (2 - 3 * p.1.1)) = 1 :=
-        min_eq_left (le_trans (by linarith) (le_max_right _ _))
-      have h₂ : max 0 (3 * p.1.1 - 2) = 0 := max_eq_left (by linarith)
-      rcases p.2.2 with hy | hx
-      · exact Or.inl (by simp [hy, h₂])
-      · exact Or.inr (by simpa [h₁] using hx)
-    · have h₁ : max 0 (1 - 3 * p.1.1) = 0 := max_eq_left (by linarith)
-      rcases le_or_gt p.1.1 (2 / 3) with h' | h'
-      · exact Or.inl (by rw [h₁, max_eq_left (by linarith : 3 * p.1.1 - 2 ≤ 0)]; simp)
-      · have h₂ : max 0 (2 - 3 * p.1.1) = 0 := max_eq_left (by linarith)
-        exact Or.inr ⟨0, by simp [h₂]⟩⟩
-
-private theorem combH_cont : Continuous combH := by
-  apply Continuous.subtype_mk
-  fun_prop
-
-private theorem combH_zero (x : Comb) : combH (0, x) = x := by
-  apply Subtype.ext
-  change (min 1 (max 0 (2 - 3 * 0)) * x.1.1,
-    max 0 (1 - 3 * 0) * x.1.2 + max 0 (3 * 0 - 2)) = x.1
-  norm_num
-
-private theorem combH_one (x : Comb) : combH (1, x) = tooth := by
-  apply Subtype.ext
-  change (min 1 (max 0 (2 - 3 * 1)) * x.1.1,
-    max 0 (1 - 3 * 1) * x.1.2 + max 0 (3 * 1 - 2)) = (0, 1)
-  norm_num
-
-private def clock (n : ℕ) (t : unitInterval) : unitInterval :=
-  ⟨max 0 (1 - ((n : ℝ) + 1) * (1 - t.1)), le_max_left _ _,
-    max_le (by norm_num) (sub_le_self _ (mul_nonneg (by positivity) (sub_nonneg.mpr t.2.2)))⟩
-
-private theorem clock_cont (n : ℕ) : Continuous (clock n) := by
-  apply Continuous.subtype_mk
-  fun_prop
-
-private theorem clock_zero (n : ℕ) : clock n 0 = 0 := by
-  apply Subtype.ext
-  change max 0 (1 - ((n : ℝ) + 1) * (1 - 0)) = 0
-  apply max_eq_left
-  linarith [Nat.cast_nonneg (α := ℝ) n]
-
-private theorem clock_one (n : ℕ) : clock n 1 = 1 := by
-  apply Subtype.ext
-  change max 0 (1 - ((n : ℝ) + 1) * (1 - 1)) = 1
-  norm_num
-
-private theorem clock_eventually_zero (t : unitInterval) (h : t ≠ 1) :
-    ∃ k : ℕ, ∀ m ≥ k, clock m t = 0 := by
-  have ht : 0 < 1 - t.1 := by
-    apply sub_pos.mpr
-    exact lt_of_le_of_ne t.2.2 (fun he => h (Subtype.ext he))
-  obtain ⟨k, hk⟩ := exists_nat_gt (1 / (1 - t.1))
-  refine ⟨k, fun m hm => Subtype.ext ?_⟩
-  change max 0 (1 - ((m : ℝ) + 1) * (1 - t.1)) = 0
-  apply max_eq_left
-  have hkm : (k : ℝ) ≤ m := by exact_mod_cast hm
-  have hmul := (div_lt_iff₀ ht).mp hk
-  nlinarith [mul_nonneg (sub_nonneg.mpr hkm) ht.le]
-
-private def badH (p : unitInterval × Bad) : Bad :=
-  ⟨fun m => combH (clock m p.1, p.2.1 m), by
-    by_cases h : p.1 = 1
-    · intro n
-      refine ⟨n, le_rfl, ?_⟩
-      change (combH (clock n p.1, p.2.1 n)).1.2 ≠ 0
-      rw [h, clock_one, combH_one]
-      exact one_ne_zero
-    · obtain ⟨k, hk⟩ := clock_eventually_zero p.1 h
-      intro n
-      obtain ⟨m, hm, hy⟩ := p.2.2 (max k n)
-      exact ⟨m, (le_max_right k n).trans hm, by
-        change (combH (clock m p.1, p.2.1 m)).1.2 ≠ 0
-        rwa [hk m ((le_max_left k n).trans hm), combH_zero]⟩⟩
-
-private theorem badContractible : ContractibleSpace Bad := by
-  refine contracts badPoint ⟨badH, ?_⟩ ?_ ?_
-  · apply Continuous.subtype_mk
-    apply continuous_pi
-    intro m
-    exact combH_cont.comp (((clock_cont m).comp continuous_fst).prodMk
-      ((continuous_apply m).comp (continuous_subtype_val.comp continuous_snd)))
-  · intro x
-    apply Subtype.ext
-    funext m
-    change combH (clock m 0, x.1 m) = x.1 m
-    rw [clock_zero, combH_zero]
-  · intro x
-    apply Subtype.ext
-    funext m
-    change combH (clock m 1, x.1 m) = tooth
-    rw [clock_one, combH_one]
-
-private def moveTooth (x : Bad) (n : ℕ) (q : RatPoints) : Bad :=
-  ⟨Function.update x.1 n ⟨(q.1, (x.1 n).1.2), Or.inr q.2⟩, by
-    intro k
-    obtain ⟨m, hm, hy⟩ := x.2 (max k (n + 1))
-    have hne : m ≠ n := by omega
-    exact ⟨m, by omega, by simpa [Function.update_of_ne hne] using hy⟩⟩
-
-private theorem moveTooth_cont (x : Bad) (n : ℕ) : Continuous (moveTooth x n) := by
-  apply Continuous.subtype_mk
-  apply continuous_pi
-  intro m
-  by_cases h : m = n
-  · subst m
-    simpa only [Function.update_self] using
-      (continuous_subtype_val.prodMk continuous_const).subtype_mk
-        (fun q : RatPoints => Or.inr q.2 :
-          ∀ q : RatPoints, ((q.1, (x.1 n).1.2) : ℝ × ℝ).2 = 0 ∨ q.1 ∈ RatPoints)
-  · simpa only [Function.update_of_ne h] using
-      (continuous_const : Continuous (fun _ : RatPoints => x.1 m))
-
-private theorem noBadAction : IsEmpty (PointedIntervalAction (TopCat.of Bad)) := by
+theorem noBadAction : IsEmpty (PointedIntervalAction (TopCat.of Bad)) := by
   refine ⟨fun P => ?_⟩
   let x : Bad := P.x₀
-  obtain ⟨n, -, hn⟩ := x.2 0
-  let U : Set Bad := {y | (y.1 n).1.2 ≠ 0}
-  have cₙ : Continuous (fun y : Bad => (y.1 n).1) :=
-    continuous_subtype_val.comp ((continuous_apply n).comp continuous_subtype_val)
-  have hU : IsOpen U := isClosed_singleton.isOpen_compl.preimage (continuous_snd.comp cₙ)
-  obtain ⟨W, hW, hx, hWU, hconn, -⟩ := localAct P U hU hn
-  have hql : (x.1 n).1.1 ∈ RatPoints := (x.1 n).2.resolve_left hn
-  let q : RatPoints := ⟨(x.1 n).1.1, hql⟩
-  have hq : moveTooth x n q = x := by
-    apply Subtype.ext
-    have he : (⟨(q.1, (x.1 n).1.2), Or.inr q.2⟩ : Comb) = x.1 n :=
-      Subtype.ext rfl
-    change Function.update x.1 n _ = x.1
-    rw [he, Function.update_eq_self]
-  obtain ⟨ε, hε, hball⟩ :=
-    Metric.isOpen_iff.mp (hW.preimage (moveTooth_cont x n)) q (show moveTooth x n q ∈ W by rwa [hq])
-  obtain ⟨r, hr, hr'⟩ := exists_rat_btwn (show q.1 < q.1 + ε by linarith)
-  let r' : RatPoints := ⟨(r : ℝ), ⟨r, rfl⟩⟩
-  have hyr : moveTooth x n r' ∈ W := hball (show r' ∈ Metric.ball q ε from by
-    change dist (r : ℝ) q.1 < ε
-    rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hr.le)]
-    linarith)
-  let proj : Bad → ℝ := fun y => (y.1 n).1.1
-  have hc : _root_.IsPreconnected (proj '' W) :=
-    hconn.isConnected.isPreconnected.image proj (continuous_fst.comp cₙ).continuousOn
-  have hqx : q.1 ∈ proj '' W := ⟨x, hx, rfl⟩
-  have hrx : (r : ℝ) ∈ proj '' W := ⟨moveTooth x n r', hyr, by
-    change (Function.update x.1 n _ n).1.1 = _
-    rw [Function.update_self]⟩
-  obtain ⟨z, hz, hzq, hzr⟩ := exists_irrational_btwn hr
-  have hord := hc.ordConnected
-  obtain ⟨y, hy, hyz⟩ := hord.out hqx hrx (show z ∈ Set.Icc q.1 (r : ℝ) from ⟨hzq.le, hzr.le⟩)
-  apply hz
-  change z ∈ RatPoints
-  rw [← hyz]
-  exact (y.1 n).2.resolve_left (hWU hy)
+  obtain ⟨n, hn⟩ := x.2.exists
+  have c : Continuous fun y : Bad => (y.1 n).1 := ((continuous_apply n).comp continuous_subtype_val).subtype_val
+  obtain ⟨W, hW, hx, hWU, hconn, -⟩ := localAct P _ (isOpen_ne_fun (continuous_snd.comp c) continuous_const) hn
+  obtain ⟨q, hq⟩ := (x.1 n).2.resolve_left hn
+  let f (r : ℚ) : Bad := ⟨Function.update x.1 n ⟨(r, (x.1 n).1.2), .inr ⟨r, rfl⟩⟩,
+    (x.2.and_eventually (Filter.eventually_ne_atTop n)).mono fun m h => by
+      simpa [Function.update_of_ne h.2] using h.1⟩
+  have hf : f q = x := Subtype.ext <| by simp [f, hq]
+  obtain ⟨r, hr, hqr⟩ := mem_closure_iff.1 ((closure_Ioi q).ge Set.self_mem_Ici) _
+    (hW.preimage (by unfold f; fun_prop : Continuous f)) (show f q ∈ W from hf ▸ hx)
+  obtain ⟨z, hz, h1, h2⟩ := exists_irrational_btwn (Rat.cast_lt.2 hqr : (q : ℝ) < r)
+  obtain ⟨y, hy, rfl⟩ := (hconn.isConnected.isPreconnected.image _
+    (continuous_fst.comp c).continuousOn).ordConnected.out
+    ⟨x, hx, hq.symm⟩ ⟨_, hr, by simp [f]⟩ ⟨h1.le, h2.le⟩
+  exact hz ((y.1 n).2.resolve_left (hWU hy))
 
-private def transportAction {X Y : TopCat} (e : X ≃ₜ Y)
-    (P : PointedIntervalAction X) : PointedIntervalAction Y where
-  x₀ := e P.x₀
-  act := ⟨fun p => e (P.act (p.1, e.symm p.2)),
-    e.continuous.comp (P.act.continuous.comp
-      (continuous_fst.prodMk (e.symm.continuous.comp continuous_snd)))⟩
-  act_one x := by
-    change e (P.act (1, e.symm x)) = x
-    rw [P.act_one, e.apply_symm_apply]
-  act_zero x := by
-    change e (P.act (0, e.symm x)) = e P.x₀
-    rw [P.act_zero]
-  act_mul s t x := by
-    change e (P.act (s, e.symm (e (P.act (t, e.symm x))))) = e (P.act (s * t, e.symm x))
-    rw [e.symm_apply_apply, P.act_mul]
+def transportAction {X Y : TopCat} (e : X ≅ Y) (P : PointedIntervalAction X) : PointedIntervalAction Y where
+  x₀ := e.hom P.x₀
+  act := ⟨fun p => e.hom (P.act (p.1, e.inv p.2)), by fun_prop⟩
+  act_one x := by simp [P.act_one]
+  act_zero x := by simp [P.act_zero]
+  act_mul s t x := by simp [P.act_mul]
 
 end OMA.ConeProof
 
 open OMA.ConeProof in
 theorem OMA.solution : type_of% @OMA.S_mo_356252.main := by
-  refine ⟨⟨algEquiv.trans lineEquiv⟩, ⟨algEquiv⟩, ?_, ?_⟩
-  · intro A
-    let P := algAction A
-    let H := actLine P
-    exact ⟨⟨P.x₀⟩, contracts H.x₀ H.h H.h_zero H.h_one, P.x₀, localAct P⟩
-  · refine ⟨TopCat.of Bad, ⟨badPoint⟩, inferInstance, badContractible, ?_, noBadAction, ?_⟩
-    · exact ⟨fun h => noBadAction.false (lineAct h)⟩
-    · rintro ⟨A, ⟨e⟩⟩
-      exact noBadAction.false (transportAction (TopCat.homeoOfIso e) (algAction A))
+  let e := toAct.asEquivalence
+  refine ⟨⟨e.trans toLine.asEquivalence⟩, ⟨e⟩, fun A => ?_, .of Bad, ⟨badPoint⟩, inferInstance,
+    badContractible, ⟨fun h => noBadAction.false (lineAct h)⟩, noBadAction,
+    fun ⟨A, ⟨i⟩⟩ => noBadAction.false (transportAction i (algAction A))⟩
+  exact ⟨⟨(algAction A).x₀⟩, contracts _ _ (algAction A).act_zero (algAction A).act_one, _, localAct (algAction A)⟩
