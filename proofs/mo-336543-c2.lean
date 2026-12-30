@@ -9,32 +9,18 @@ directions in the plane (lemma `avoid`). A vanishing sum of ridge functions in t
 with difference operators along the other directions, which kills all terms but one
 (lemma `ridge`), so the activation has vanishing iterated differences. A continuous function
 with vanishing iterated differences is a polynomial (lemma `frechet`: Gregory-Newton
-interpolation on the lattices of step 1/N, then density of the rationals).
+interpolation on lattices, then density of the rationals).
 
 A polynomial activation of degree m fails on the points (1, j), j = 0..m+1, by the vanishing of
 the (m+1)-th difference.
 
-Antipodal points: if `φ z - φ (-z) = z` (softplus, ReLU) the six points
-`(1,0), (-1,0), (0,1), (0,-1), (1,1), (-1,-1)` give a relation, and if `φ z + φ (-z) = 1`
-(sigmoid) the four points `(1,0), (-1,0), (0,1), (0,-1)` do.
+Antipodal points: if `φ z - φ (-z) = z` (softplus, ReLU) or `φ z + φ (-z) = 1` (sigmoid) the six
+points `(1,0), (-1,0), (0,1), (0,-1), (1,1), (-1,-1)` give a relation.
 -/
 
 namespace OMA.P_mo_336543_c2
 open OMA.S_mo_336543_c2
 open Polynomial Finset fwdDiff
-
-lemma fwdDiff_iter_zero' (h : ℝ) (k : ℕ) : (Δ_[h])^[k] (0 : ℝ → ℝ) = 0 := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply]
-    have : Δ_[h] (0 : ℝ → ℝ) = 0 := by funext x; simp [fwdDiff]
-    rw [this, ih]
-
-lemma fwdDiff_iter_ge (m : ℕ) (φ : ℝ → ℝ) (h : ℝ) (hφ : (Δ_[h])^[m] φ = 0) (k : ℕ) (hk : m ≤ k) :
-    (Δ_[h])^[k] φ = 0 := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-  rw [add_comm, Function.iterate_add_apply, hφ, fwdDiff_iter_zero']
 
 /-- The Newton interpolation polynomial of `φ` on the lattice `y + ℕ h`. -/
 noncomputable def newtonPoly (m : ℕ) (φ : ℝ → ℝ) (h y : ℝ) : ℝ[X] :=
@@ -42,479 +28,188 @@ noncomputable def newtonPoly (m : ℕ) (φ : ℝ → ℝ) (h y : ℝ) : ℝ[X] :
 
 lemma newton_eval (m : ℕ) (φ : ℝ → ℝ) (h y : ℝ) (hφ : (Δ_[h])^[m] φ = 0) (n : ℕ) :
     φ (y + n * h) = (newtonPoly m φ h y).eval (n : ℝ) := by
-  have e1 := shift_eq_sum_fwdDiff_iter h φ n y
-  rw [nsmul_eq_mul] at e1
-  rw [e1, newtonPoly, eval_finsetSum]
-  have hL : ∑ k ∈ range (n + 1), n.choose k • (Δ_[h])^[k] φ y
-      = ∑ k ∈ range (n + 1 + m), (n.choose k : ℝ) * (Δ_[h])^[k] φ y := by
-    simp only [nsmul_eq_mul]
-    apply Finset.sum_subset (range_mono (by omega))
-    intro k _ hk
-    rw [mem_range, not_lt] at hk
-    rw [Nat.choose_eq_zero_of_lt (by omega)]
-    simp
-  have hR : ∑ k ∈ range m, eval (n : ℝ) (C (((Δ_[h])^[k] φ y) / (k.factorial : ℝ)) * descPochhammer ℝ k)
-      = ∑ k ∈ range (n + 1 + m), (n.choose k : ℝ) * (Δ_[h])^[k] φ y := by
-    have : ∀ k, eval (n : ℝ) (C (((Δ_[h])^[k] φ y) / (k.factorial : ℝ)) * descPochhammer ℝ k)
-        = (n.choose k : ℝ) * (Δ_[h])^[k] φ y := by
-      intro k
-      rw [eval_mul, eval_C, descPochhammer_eval_eq_descFactorial,
-        Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
-      have : (k.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-      field_simp
-    simp only [this]
-    apply Finset.sum_subset (range_mono (by omega))
-    intro k _ hk
-    rw [mem_range, not_lt] at hk
-    rw [fwdDiff_iter_ge m φ h hφ k hk]
-    simp
-  rw [hL, hR]
+  have e : ∀ k, eval (n : ℝ) (C (((Δ_[h])^[k] φ y) / (k.factorial : ℝ)) * descPochhammer ℝ k)
+      = n.choose k • (Δ_[h])^[k] φ y := fun k => by
+    rw [eval_mul, eval_C, nsmul_eq_mul, Nat.cast_choose_eq_descPochhammer_div]; ring
+  rw [← nsmul_eq_mul, shift_eq_sum_fwdDiff_iter h φ n y, newtonPoly, eval_finsetSum]
+  simp only [e]
+  refine (eventually_constant_sum (n := n + 1 + m) (fun k hk => ?_) (by omega)).symm.trans
+    (eventually_constant_sum (fun k hk => ?_) (by omega))
+  · rw [Nat.choose_eq_zero_of_lt hk, zero_smul]
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
+    rw [Function.iterate_add_apply, hφ, ← fwdDiff_aux.coe_fwdDiffₗ_pow, map_zero, Pi.zero_apply, smul_zero]
 
 /-- Frechet: a continuous function all of whose `m`-th differences vanish is a polynomial. -/
 theorem frechet (m : ℕ) (φ : ℝ → ℝ) (hc : Continuous φ) (hφ : ∀ h, (Δ_[h])^[m] φ = 0) :
     ∃ p : ℝ[X], ∀ x, φ x = p.eval x := by
-  have hinf : ∀ p q : ℝ[X], (∀ n : ℕ, p.eval (n : ℝ) = q.eval (n : ℝ)) → p = q := by
-    intro p q hpq
-    apply eq_of_infinite_eval_eq
-    apply (Set.infinite_range_of_injective (Nat.cast_injective (R := ℝ))).mono
-    rintro _ ⟨n, rfl⟩
-    exact hpq n
-  -- values at the points -M + j/N
-  have hA : ∀ (M N j : ℕ), 0 < N →
-      φ (-(M : ℝ) + j / N) = (newtonPoly m φ 1 (-(M : ℝ))).eval ((j : ℝ) / N) := by
-    intro M N j hN
-    have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
-    have hQ : (newtonPoly m φ (1 / N) (-(M : ℝ))).comp (C (N : ℝ) * X)
-        = newtonPoly m φ 1 (-(M : ℝ)) := by
-      apply hinf
-      intro n
-      rw [eval_comp, eval_mul, eval_C, eval_X, ← Nat.cast_mul,
-        ← newton_eval m φ _ _ (hφ _), ← newton_eval m φ _ _ (hφ _), Nat.cast_mul]
-      congr 1
-      field_simp
-    rw [← hQ, eval_comp, eval_mul, eval_C, eval_X, mul_div_cancel₀ _ hN',
-      ← newton_eval m φ _ _ (hφ _)]
-    congr 1
-    field_simp
-  set P : ℕ → ℝ[X] := fun M => (newtonPoly m φ 1 (-(M : ℝ))).comp (X + C (M : ℝ)) with hP
-  have hB : ∀ M, P M = P 0 := by
-    intro M
-    apply hinf
-    intro n
-    simp only [hP, eval_comp, eval_add, eval_X, eval_C]
-    rw [← Nat.cast_add, ← newton_eval m φ _ _ (hφ _), ← Nat.cast_add,
-      ← newton_eval m φ _ _ (hφ _)]
-    congr 1
-    push_cast
-    ring
-  have hC : ∀ q : ℚ, φ (q : ℝ) = (P 0).eval (q : ℝ) := by
-    intro q
-    set M : ℕ := q.num.natAbs with hM
-    have hden : 0 < q.den := q.den_pos
-    have hnn : 0 ≤ q.num + (M : ℤ) * q.den := by
-      have h1 : (1 : ℤ) ≤ q.den := by exact_mod_cast hden
-      have h2 : -(M : ℤ) ≤ q.num := by rw [hM]; omega
-      have h3 : (0 : ℤ) ≤ M := by positivity
-      nlinarith
-    obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le hnn
-    have hq : (q : ℝ) = (q.num : ℝ) / (q.den : ℝ) := Rat.cast_def q
-    have hd' : (q.den : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hden.ne'
-    have hj' : (j : ℝ) = (q.num : ℝ) + (M : ℝ) * (q.den : ℝ) := by
-      exact_mod_cast hj.symm
-    have e : (q : ℝ) = -(M : ℝ) + (j : ℝ) / (q.den : ℝ) := by
-      rw [hq, hj']; field_simp; ring
-    rw [← hB M]
-    simp only [hP, eval_comp, eval_add, eval_X, eval_C]
-    have e2 : (q : ℝ) + (M : ℝ) = (j : ℝ) / (q.den : ℝ) := by rw [e]; ring
-    rw [e2, ← hA M q.den j hden, ← e]
-  refine ⟨P 0, ?_⟩
-  have := Continuous.ext_on Rat.denseRange_cast hc (P 0).continuous (by
-    rintro _ ⟨q, rfl⟩
-    exact hC q)
-  intro x
-  exact congrFun this x
-
-/-- All iterated differences of order `m`, with independent steps, vanish. -/
-def Fr : ℕ → (ℝ → ℝ) → Prop
-  | 0, G => ∀ x, G x = 0
-  | m + 1, G => ∀ h, Fr m (fun x => G (x + h) - G x)
-
-lemma Fr_iter (m : ℕ) : ∀ G : ℝ → ℝ, Fr m G → ∀ h, (Δ_[h])^[m] G = 0 := by
-  induction m with
-  | zero => intro G hG h; funext x; exact hG x
-  | succ m ih =>
-    intro G hG h
-    rw [Function.iterate_succ_apply]
-    exact ih _ (hG h) h
-
-lemma Fr_const_mul (c : ℝ) (m : ℕ) : ∀ G : ℝ → ℝ, Fr m G → Fr m (fun x => c * G x) := by
-  induction m with
-  | zero =>
-    intro G hG
-    show ∀ x, c * G x = 0
-    intro x
-    rw [show G x = 0 from hG x, mul_zero]
-  | succ m ih =>
-    intro G hG
-    show ∀ h, Fr m (fun x => c * G (x + h) - c * G x)
-    intro h
-    have key := ih _ (hG h)
-    have e : (fun x => c * G (x + h) - c * G x) = fun x => c * (G (x + h) - G x) := by
-      funext x; ring
-    rw [e]; exact key
+  have hL : ∀ (p : ℝ[X]) (y h : ℝ) (k : ℕ → ℕ), k.Injective →
+      (∀ i, p.eval (k i : ℝ) = φ (y + k i * h)) → p = newtonPoly m φ h y := by
+    intro p y h k hk H
+    refine eq_of_infinite_eval_eq _ _ ((Set.infinite_range_of_injective
+      (Nat.cast_injective.comp hk : (fun i => (k i : ℝ)).Injective)).mono ?_)
+    rintro _ ⟨i, rfl⟩
+    exact (H i).trans (newton_eval m φ h y (hφ h) _)
+  set P := newtonPoly m φ 1 0 with hP
+  have hN : ∀ n : ℕ, φ n = P.eval (n : ℝ) := fun n => by
+    rw [hP, ← newton_eval m φ 1 0 (hφ 1), zero_add, mul_one]
+  have hZ : ∀ z : ℤ, φ z = P.eval (z : ℝ) := by
+    intro z
+    obtain ⟨M, rfl | rfl⟩ := z.eq_nat_or_neg
+    · exact_mod_cast hN M
+    have h1 := hL (P.comp (X - C (M : ℝ))) (-M) 1 (· + M) (add_left_injective M) fun i => by
+      simp [← hN]
+    have h2 := newton_eval m φ 1 (-M) (hφ 1) 0
+    rw [← h1] at h2
+    simpa using h2
+  refine ⟨P, congrFun (Continuous.ext_on Rat.denseRange_cast hc P.continuous ?_)⟩
+  rintro _ ⟨q, rfl⟩
+  rcases eq_or_ne q 0 with rfl | hq
+  · exact_mod_cast hZ 0
+  have hd : (q : ℝ) * q.den = q.num := by exact_mod_cast q.mul_den_eq_num
+  have h1 := hL (P.comp (C (q : ℝ) * X)) 0 q (· * q.den) (mul_left_injective₀ q.den_nz) fun i => by
+    have e : ((i * q.den : ℕ) : ℝ) * q = ((i * q.num : ℤ) : ℝ) := by
+      push_cast; rw [← hd]; ring
+    simp only [eval_comp, eval_mul, eval_C, eval_X, zero_add]
+    rw [mul_comm (q : ℝ), e, hZ]
+  have h2 := newton_eval m φ q 0 (hφ q) 1
+  rw [← h1] at h2
+  simpa using h2
 
 /-- If a sum of ridge functions in the plane vanishes, and the direction of the term `k` is not
 proportional to the direction of any other term, then the profile of `k` has vanishing
 differences of order the number of other terms. -/
-lemma ridge {ι : Type} [DecidableEq ι] (a b : ι → ℝ) :
-    ∀ (s : Finset ι) (k : ι), k ∉ s → ∀ G : ι → ℝ → ℝ,
-      (∀ i ∈ s, a k * b i - b k * a i ≠ 0) → (a k ≠ 0 ∨ b k ≠ 0) →
-      (∀ t u : ℝ, ∑ i ∈ insert k s, G i (a i * t + b i * u) = 0) → Fr s.card (G k) := by
-  intro s
-  induction s using Finset.induction_on with
+lemma ridge {ι : Type} [DecidableEq ι] (a b : ι → ℝ) (h : ℝ) (k : ι) (hk0 : a k ≠ 0 ∨ b k ≠ 0)
+    (s : Finset ι) (hk : k ∉ s) (hne : ∀ i ∈ s, a k * b i - b k * a i ≠ 0) (G : ι → ℝ → ℝ)
+    (hsum : ∀ t u : ℝ, ∑ i ∈ insert k s, G i (a i * t + b i * u) = 0) :
+    (Δ_[h])^[s.card] (G k) = 0 := by
+  induction s using Finset.induction_on generalizing G with
   | empty =>
-    intro k _ G _ hk hsum
-    show ∀ x, G k x = 0
-    intro x
-    rcases hk with hk | hk
-    · have h1 := hsum (x / a k) 0
-      simp only [insert_empty_eq, sum_singleton, mul_zero, add_zero] at h1
-      rwa [mul_div_cancel₀ _ hk] at h1
-    · have h1 := hsum 0 (x / b k)
-      simp only [insert_empty_eq, sum_singleton, mul_zero, zero_add] at h1
-      rwa [mul_div_cancel₀ _ hk] at h1
+    funext x
+    rcases hk0 with hk0 | hk0
+    · simpa [mul_div_cancel₀ x hk0] using hsum (x / a k) 0
+    · simpa [mul_div_cancel₀ x hk0] using hsum 0 (x / b k)
   | insert j s hj ih =>
-    intro k hk G hne hk0 hsum
-    rw [Finset.card_insert_of_notMem hj]
-    show ∀ h, Fr s.card (fun x => G k (x + h) - G k x)
-    intro h'
-    have hkj : k ≠ j := by rintro rfl; exact hk (Finset.mem_insert_self _ _)
-    have hks : k ∉ s := fun h => hk (Finset.mem_insert_of_mem h)
-    have hβk : a k * b j - b k * a j ≠ 0 := hne j (Finset.mem_insert_self _ _)
-    have key : Fr s.card (fun x => G k (x + h' / (a k * b j - b k * a j) * (a k * b j - b k * a j))
-        - G k x) := by
-      refine ih k hks (fun i x => G i (x + h' / (a k * b j - b k * a j) * (a i * b j - b i * a j))
-        - G i x) (fun i hi => hne i (Finset.mem_insert_of_mem hi)) hk0 ?_
-      intro t u
-      have h1 := hsum (t + h' / (a k * b j - b k * a j) * b j)
-        (u - h' / (a k * b j - b k * a j) * a j)
-      have h2 := hsum t u
-      have hjn : j ∉ insert k s := by
-        simp only [mem_insert, not_or]; exact ⟨hkj.symm, hj⟩
-      rw [Finset.insert_comm, Finset.sum_insert hjn] at h1 h2
-      have ej : a j * (t + h' / (a k * b j - b k * a j) * b j)
-          + b j * (u - h' / (a k * b j - b k * a j) * a j) = a j * t + b j * u := by ring
-      have e1 : ∀ i, a i * (t + h' / (a k * b j - b k * a j) * b j)
-          + b i * (u - h' / (a k * b j - b k * a j) * a j)
-          = a i * t + b i * u + h' / (a k * b j - b k * a j) * (a i * b j - b i * a j) := by
-        intro i; ring
-      rw [ej] at h1
-      simp only [e1] at h1
-      rw [Finset.sum_sub_distrib]
-      linarith
-    have e : h' / (a k * b j - b k * a j) * (a k * b j - b k * a j) = h' := by
-      field_simp
-    rw [e] at key
-    exact key
+    rw [card_insert_of_notMem hj, Function.iterate_succ_apply]
+    simp only [mem_insert, not_or, forall_eq_or_imp] at hk hne
+    set β := a k * b j - b k * a j with hβ
+    have H := ih hk.2 hne.2 (fun i x => G i (x + h * (a i * b j - b i * a j) / β) - G i x)
+      fun t u => by
+        have h1 := hsum (t + h / β * b j) (u - h / β * a j)
+        have h2 := hsum t u
+        rw [insert_comm, sum_insert (by simp [hj, Ne.symm hk.1])] at h1 h2
+        have e1 : ∀ i, a i * (t + h / β * b j) + b i * (u - h / β * a j)
+            = a i * t + b i * u + h * (a i * b j - b i * a j) / β := fun i => by ring
+        have e0 : ∀ x : ℝ, x + h * (a j * b j - b j * a j) / β = x := fun x => by ring
+        simp only [e1, e0] at h1
+        simp only [sum_sub_distrib]
+        linarith
+    simp only [← hβ, mul_div_cancel_right₀ h hne.1] at H
+    exact H
 
 /-- Finitely many nonzero vectors: some vector has nonzero product with all of them. -/
 lemma avoid {ι : Type} [Fintype ι] {d : ℕ} (v : ι → Fin d → ℝ) (hv : ∀ i, v i ≠ 0) :
-    ∃ u : Fin d → ℝ, ∀ i, ∑ k, u k * v i k ≠ 0 := by
-  classical
-  have hq0 : ∀ i, (∑ k : Fin d, C (v i k) * X ^ (k : ℕ) : ℝ[X]) ≠ 0 := by
-    intro i h0
-    apply hv i
-    funext k
-    have h1 := congrArg (fun p : ℝ[X] => p.coeff (k : ℕ)) h0
-    simp only [finsetSum_coeff, coeff_C_mul, coeff_X_pow, coeff_zero] at h1
-    have e : ∀ j : Fin d, v i j * (if (k : ℕ) = (j : ℕ) then (1 : ℝ) else 0)
-        = if k = j then v i j else 0 := by
-      intro j
-      by_cases hkj : k = j
-      · subst hkj; simp
-      · have h2 : (k : ℕ) ≠ (j : ℕ) := fun h => hkj (Fin.ext h)
-        simp [hkj, h2]
-    simp only [e, Finset.sum_ite_eq, Finset.mem_univ, if_true] at h1
-    simpa using h1
-  have hprod : ∏ i, (∑ k : Fin d, C (v i k) * X ^ (k : ℕ) : ℝ[X]) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr (fun i _ => hq0 i)
-  obtain ⟨s, hs⟩ : ∃ s : ℝ, (∏ i, (∑ k : Fin d, C (v i k) * X ^ (k : ℕ) : ℝ[X])).eval s ≠ 0 := by
-    by_contra hcon
-    simp only [not_exists, not_not] at hcon
-    exact hprod (Polynomial.funext (fun r => by rw [hcon r, eval_zero]))
-  refine ⟨fun k => s ^ (k : ℕ), fun i => ?_⟩
-  rw [eval_prod] at hs
-  have h3 := Finset.prod_ne_zero_iff.mp hs i (Finset.mem_univ i)
-  simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X] at h3
-  intro h
-  apply h3
-  rw [← h]
-  apply Finset.sum_congr rfl
-  intro k _
-  ring
+    ∃ u : Fin d → ℝ, ∀ i, u ⬝ᵥ v i ≠ 0 := by
+  obtain ⟨s, hs⟩ := (finite_setOfPred_isRoot (prod_ne_zero_iff.2 fun i (_ : i ∈ univ) =>
+    (map_ne_zero_iff _ (injective_ofFn d)).2 (hv i))).exists_notMem
+  exact ⟨fun k => s ^ (k : ℕ), fun i h => hs <| (eval_prod _ _ _).trans <|
+    prod_eq_zero (mem_univ i) <| by
+      simpa [ofFn_eq_sum_monomial, eval_finsetSum, dotProduct, mul_comm] using h⟩
 
 theorem indep_of_not_poly (φ : ℝ → ℝ) (hc : Continuous φ) (hnp : ¬ IsPolynomialFunction φ) :
     IndependentFor φ := by
-  intro n d x hx
-  obtain ⟨hx0, hxp⟩ := hx
-  classical
+  intro n d x ⟨hx0, hxp⟩
   obtain ⟨u, hu⟩ := avoid x hx0
   obtain ⟨v, hv⟩ := avoid (ι := {p : Fin n × Fin n // p.1 ≠ p.2})
-      (fun p => fun k => (∑ l, u l * x p.1.1 l) * x p.1.2 k - (∑ l, u l * x p.1.2 l) * x p.1.1 k)
-      (by
-        intro p h0
-        apply hxp p.1.2 p.1.1 (Ne.symm p.2) ((∑ l, u l * x p.1.2 l) / (∑ l, u l * x p.1.1 l))
-        funext k
-        have h1 := congrFun h0 k
-        simp only [Pi.zero_apply] at h1
-        simp only [Pi.smul_apply, smul_eq_mul]
-        have h2 := hu p.1.1
-        field_simp
-        linarith)
-  have hab : ∀ i j, i ≠ j →
-      (∑ l, u l * x i l) * (∑ l, v l * x j l) - (∑ l, v l * x i l) * (∑ l, u l * x j l) ≠ 0 := by
-    intro i j hij h0
-    have key : ∀ A B : ℝ, ∑ k, v k * (A * x j k - B * x i k)
-        = A * (∑ l, v l * x j l) - (∑ l, v l * x i l) * B := by
-      intro A B
-      simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
-      apply Finset.sum_congr rfl
-      intro k _
-      ring
-    rw [← key] at h0
-    exact hv ⟨(i, j), hij⟩ h0
-  rw [Fintype.linearIndependent_iff]
-  intro g hg k0
-  by_contra hgk
-  apply hnp
-  have hsum : ∀ t s : ℝ, ∑ i ∈ insert k0 (Finset.univ.erase k0),
-      (fun i z => g i * φ z) i ((∑ l, u l * x i l) * t + (∑ l, v l * x i l) * s) = 0 := by
-    intro t s
-    rw [Finset.insert_erase (Finset.mem_univ k0)]
-    have h1 := congrFun hg (fun k => t * u k + s * v k)
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h1
-    rw [← h1]
-    apply Finset.sum_congr rfl
-    intro i _
-    show g i * φ ((∑ l, u l * x i l) * t + (∑ l, v l * x i l) * s)
-      = g i * φ (∑ k, (t * u k + s * v k) * x i k)
-    congr 2
-    simp only [Finset.sum_mul, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro k _
-    ring
-  have hFr := ridge (fun i => ∑ l, u l * x i l) (fun i => ∑ l, v l * x i l)
-    (Finset.univ.erase k0) k0 (by simp) (fun i z => g i * φ z)
-    (fun i hi => hab k0 i (Finset.ne_of_mem_erase hi).symm) (Or.inl (hu k0)) hsum
-  have hFr2 : Fr _ (fun x => (g k0)⁻¹ * (g k0 * φ x)) := Fr_const_mul (g k0)⁻¹ _ _ hFr
-  have e : (fun x => (g k0)⁻¹ * (g k0 * φ x)) = φ := by
-    funext x; field_simp
-  rw [e] at hFr2
-  exact frechet _ φ hc (Fr_iter _ φ hFr2)
+    (fun p => (u ⬝ᵥ x p.1.1) • x p.1.2 - (u ⬝ᵥ x p.1.2) • x p.1.1)
+    fun p h0 => hxp _ _ p.2.symm _
+      (((eq_inv_smul_iff₀ (hu _)).2 (sub_eq_zero.1 h0)).trans (smul_smul _ _ _))
+  refine Fintype.linearIndependent_iff.2 fun g hg k => by_contra fun hgk => hnp
+    (frechet (univ.erase k).card φ hc fun h => ?_)
+  have H := ridge (fun i => u ⬝ᵥ x i) (fun i => v ⬝ᵥ x i) h k (Or.inl (hu k)) (univ.erase k)
+    (notMem_erase _ _) (fun i hi => by simpa [mul_comm] using hv ⟨(k, i), (ne_of_mem_erase hi).symm⟩)
+    (fun i z => g i * φ z) fun t s => by
+      rw [insert_erase (mem_univ k)]
+      have h1 := congrFun hg (t • u + s • v)
+      simp only [Finset.sum_apply, Pi.smul_apply, Pi.zero_apply] at h1
+      rw [← h1]
+      refine sum_congr rfl fun i _ => ?_
+      show _ = g i * φ ((t • u + s • v) ⬝ᵥ x i)
+      simp [mul_comm]
+  change (Δ_[h])^[_] (g k • φ) = 0 at H
+  rw [fwdDiff_iter_const_smul] at H
+  exact (smul_eq_zero.1 H).resolve_left hgk
 
 theorem not_indep_of_poly (φ : ℝ → ℝ) (hp : IsPolynomialFunction φ) : ¬ IndependentFor φ := by
   obtain ⟨p, hp⟩ := hp
   intro hind
-  have hx : NonProportional (fun (j : Fin (p.natDegree + 2)) => (![1, (j : ℝ)] : Fin 2 → ℝ)) := by
-    refine ⟨fun i h => ?_, fun i j hij α h => ?_⟩
-    · have h0 := congrFun h 0
-      simp at h0
-    · have h0 := congrFun h 0
-      have h1 := congrFun h 1
-      simp at h0 h1
-      apply hij
-      apply Fin.ext
-      have h2 : (i : ℝ) = (j : ℝ) := by rw [h1, ← h0, one_mul]
-      exact_mod_cast h2
-  have hli := hind (p.natDegree + 2) 2 _ hx
-  rw [Fintype.linearIndependent_iff] at hli
-  have hrel : ∑ j : Fin (p.natDegree + 2),
-      ((-1 : ℝ) ^ (p.natDegree + 1 - (j : ℕ)) * ((p.natDegree + 1).choose (j : ℕ) : ℝ)) •
-        (fun w : Fin 2 → ℝ => φ (∑ k, w k * (![1, (j : ℝ)] : Fin 2 → ℝ) k)) = 0 := by
-    funext w
-    have hdeg : (p.comp (C (w 1) * X + C (w 0))).natDegree < p.natDegree + 1 := by
-      have h1 := natDegree_comp_le (p := p) (q := C (w 1) * X + C (w 0))
-      have h2 : (C (w 1) * X + C (w 0) : ℝ[X]).natDegree ≤ 1 := natDegree_linear_le
-      have h3 := Nat.mul_le_mul_left p.natDegree h2
-      omega
-    have h0 := congrFun (Polynomial.fwdDiff_iter_eq_zero_of_degree_lt hdeg) 0
-    rw [fwdDiff_iter_eq_sum_shift] at h0
-    simp only [Pi.zero_apply, zsmul_eq_mul, Int.cast_mul, Int.cast_pow, Int.cast_neg,
-      Int.cast_one, Int.cast_natCast, zero_add, nsmul_eq_mul, mul_one, eval_comp, eval_add,
-      eval_mul, eval_C, eval_X] at h0
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, Fin.sum_univ_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one, mul_one]
-    rw [Fin.sum_univ_eq_sum_range (fun j => ((-1 : ℝ) ^ (p.natDegree + 1 - j)
-      * ((p.natDegree + 1).choose j : ℝ)) * φ (w 0 + w 1 * (j : ℝ))) (p.natDegree + 2)]
-    rw [← h0]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [hp]
-    congr 2
-    ring
-  have h4 := hli _ hrel (Fin.last (p.natDegree + 1))
-  simp at h4
+  have hx : NonProportional fun j : Fin (p.natDegree + 2) => ![1, (j : ℝ)] := by
+    refine ⟨fun i h => by simpa using congrFun h 0, fun i j hij α h => hij (Fin.ext ?_)⟩
+    have h0 := congrFun h 0
+    have h1 := congrFun h 1
+    simp at h0 h1
+    simpa [← h0] using h1
+  have hli := Fintype.linearIndependent_iff.1 (hind _ _ _ hx)
+    (fun j => (-1) ^ (p.natDegree + 1 - j) * (p.natDegree + 1).choose j) ?_ (Fin.last _)
+  · simp at hli
+  funext w
+  have h0 := congrFun (fwdDiff_iter_eq_zero_of_degree_lt
+    (P := p.comp (C (w 1) * X + C (w 0))) (n := p.natDegree + 1)
+    (Nat.lt_succ_of_le (natDegree_comp_le.trans (mul_le_of_le_one_right' natDegree_linear_le)))) 0
+  rw [fwdDiff_iter_eq_sum_shift, ← Fin.sum_univ_eq_sum_range] at h0
+  simpa [hp, Fin.sum_univ_two, add_comm (w 0)] using h0
 
-lemma not_poly_of_tendsto (φ : ℝ → ℝ) (h0 : Filter.Tendsto φ Filter.atBot (nhds 0)) (z0 : ℝ)
-    (hz : φ z0 ≠ 0) : ¬ IsPolynomialFunction φ := by
+lemma not_poly_of_tendsto (φ : ℝ → ℝ) (h0 : Filter.Tendsto φ Filter.atBot (nhds 0)) (z : ℝ)
+    (hz : φ z ≠ 0) : ¬ IsPolynomialFunction φ := by
   rintro ⟨p, hp⟩
-  have hqe : ∀ x, (p.comp (-X)).eval x = φ (-x) := by
-    intro x; rw [eval_comp, eval_neg, eval_X, hp]
-  have hq0 : Filter.Tendsto (fun x => (p.comp (-X)).eval x) Filter.atTop (nhds 0) := by
-    simp only [hqe]
-    exact h0.comp Filter.tendsto_neg_atTop_atBot
-  by_cases hd : 0 < (p.comp (-X)).degree
-  · have h1 := Polynomial.abs_tendsto_atTop (p.comp (-X)) hd
-    have h2 := hq0.abs
-    exact not_tendsto_nhds_of_tendsto_atTop h1 _ h2
-  · obtain ⟨c, hc⟩ : ∃ c, p.comp (-X) = C c := ⟨_, eq_C_of_degree_le_zero (not_lt.mp hd)⟩
-    rw [hc] at hq0
-    simp only [eval_C] at hq0
-    have h3 : c = 0 := tendsto_nhds_unique tendsto_const_nhds hq0
-    apply hz
-    have h4 := hqe (-z0)
-    rw [neg_neg, hc, eval_C, h3] at h4
-    exact h4.symm
-
-lemma softplus_ok : Continuous (fun z : ℝ => Real.log (1 + Real.exp z)) ∧
-    ¬ IsPolynomialFunction (fun z : ℝ => Real.log (1 + Real.exp z)) := by
-  constructor
-  · exact (continuous_const.add Real.continuous_exp).log
-      (fun z => (by positivity : (0 : ℝ) < 1 + Real.exp z).ne')
-  · apply not_poly_of_tendsto _ _ 0
-    · rw [Real.exp_zero]
-      exact (Real.log_pos (by norm_num)).ne'
-    · apply squeeze_zero (fun z => Real.log_nonneg (by linarith [Real.exp_pos z])) _
-        Real.tendsto_exp_atBot
-      intro z
-      have h1 := Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < 1 + Real.exp z)
-      linarith
-
-lemma relu_ok : Continuous (fun z : ℝ => max 0 z) ∧
-    ¬ IsPolynomialFunction (fun z : ℝ => max 0 z) := by
-  constructor
-  · exact continuous_const.max continuous_id
-  · apply not_poly_of_tendsto _ _ 1
-    · norm_num
-    · apply tendsto_const_nhds.congr'
-      exact (Filter.eventually_le_atBot (0 : ℝ)).mono (fun z hz => (max_eq_left hz).symm)
-
-lemma sigmoid_ok : Continuous (fun z : ℝ => 1 / (1 + Real.exp (-z))) ∧
-    ¬ IsPolynomialFunction (fun z : ℝ => 1 / (1 + Real.exp (-z))) := by
-  constructor
-  · exact continuous_const.div (continuous_const.add (Real.continuous_exp.comp continuous_neg))
-      (fun z => (by positivity : (0 : ℝ) < 1 + Real.exp (-z)).ne')
-  · apply not_poly_of_tendsto _ _ 0
-    · exact (by positivity : (0 : ℝ) < 1 / (1 + Real.exp (-0))).ne'
-    · apply squeeze_zero (fun z => by positivity) _ Real.tendsto_exp_atBot
-      intro z
-      have h1 : (0 : ℝ) < 1 + Real.exp (-z) := by positivity
-      have h3 : Real.exp z * Real.exp (-z) = 1 := by
-        rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-      rw [div_le_iff₀ h1]
-      nlinarith [Real.exp_pos z]
+  have h := leadingCoeff_eq_zero.1 ((p.comp (-X)).tendsto_nhds_iff.1
+    ((h0.comp Filter.tendsto_neg_atTop_atBot).congr fun x => by simp [hp])).1
+  exact hz (by simpa [hp] using congrArg (eval (-z)) h)
 
 /-- The six points `±(1,0), ±(0,1), ±(1,1)`. -/
 def pts6 : Fin 6 → Fin 2 → ℝ :=
   ![![1, 0], ![-1, 0], ![0, 1], ![0, -1], ![1, 1], ![-1, -1]]
 
-/-- The four points `±(1,0), ±(0,1)`. -/
-def pts4 : Fin 4 → Fin 2 → ℝ :=
-  ![![1, 0], ![-1, 0], ![0, 1], ![0, -1]]
-
-lemma pts6_ne (i : Fin 6) : pts6 i ≠ 0 := by
-  intro h
-  have h0 := congrFun h 0
-  have h1 := congrFun h 1
-  fin_cases i <;> simp [pts6] at h0 h1
-
-lemma pts4_ne (i : Fin 4) : pts4 i ≠ 0 := by
-  intro h
-  have h0 := congrFun h 0
-  have h1 := congrFun h 1
-  fin_cases i <;> simp [pts4] at h0 h1
-
-lemma pts6_npm : NoPositiveMultiple pts6 := by
-  intro i j hij α hα h
-  have h0 := congrFun h 0
-  have h1 := congrFun h 1
+/-- A linear relation on the six points. -/
+lemma fails (φ : ℝ → ℝ) (c : Fin 6 → ℝ) (hc : c 0 ≠ 0)
+    (h : ∀ w : Fin 2 → ℝ, ∑ i, c i * φ (∑ k, w k * pts6 i k) = 0) : FailsFor φ := by
+  refine ⟨6, 2, pts6, fun i => by fin_cases i <;> simp [pts6], fun i j hij α hα h' => ?_,
+    fun hli => hc (Fintype.linearIndependent_iff.1 hli c (funext fun w => by simpa using h w) 0)⟩
+  have h0 := congrFun h' 0
+  have h1 := congrFun h' 1
   fin_cases i <;> fin_cases j <;> simp [pts6] at hij h0 h1 <;> linarith
 
-lemma pts4_npm : NoPositiveMultiple pts4 := by
-  intro i j hij α hα h
-  have h0 := congrFun h 0
-  have h1 := congrFun h 1
-  fin_cases i <;> fin_cases j <;> simp [pts4] at hij h0 h1 <;> linarith
-
 /-- A function with `φ z - φ (-z) = z` fails on the six points. -/
-lemma fails_of_odd_part (φ : ℝ → ℝ) (hφ : ∀ z, φ z - φ (-z) = z) : FailsFor φ := by
-  refine ⟨6, 2, pts6, pts6_ne, pts6_npm, ?_⟩
-  rw [Fintype.linearIndependent_iff]
-  intro hli
-  have hrel : ∑ i : Fin 6, (![1, -1, 1, -1, -1, 1] : Fin 6 → ℝ) i •
-      (fun w : Fin 2 → ℝ => φ (∑ k, w k * pts6 i k)) = 0 := by
-    funext w
-    have e1 := hφ (w 0)
-    have e2 := hφ (w 1)
-    have e3 := hφ (w 0 + w 1)
-    rw [neg_add] at e3
+lemma fails_of_odd_part (φ : ℝ → ℝ) (hφ : ∀ z, φ z - φ (-z) = z) : FailsFor φ :=
+  fails φ ![1, -1, 1, -1, -1, 1] one_ne_zero fun w => by
+    have e := hφ (w 0 + w 1)
+    rw [neg_add] at e
     simp [Fin.sum_univ_succ, pts6]
-    linarith
-  have := hli _ hrel 0
-  simp at this
+    linarith [hφ (w 0), hφ (w 1)]
 
-/-- A function with `φ z + φ (-z) = 1` fails on the four points. -/
-lemma fails_of_even_part (φ : ℝ → ℝ) (hφ : ∀ z, φ z + φ (-z) = 1) : FailsFor φ := by
-  refine ⟨4, 2, pts4, pts4_ne, pts4_npm, ?_⟩
-  rw [Fintype.linearIndependent_iff]
-  intro hli
-  have hrel : ∑ i : Fin 4, (![1, 1, -1, -1] : Fin 4 → ℝ) i •
-      (fun w : Fin 2 → ℝ => φ (∑ k, w k * pts4 i k)) = 0 := by
-    funext w
-    have e1 := hφ (w 0)
-    have e2 := hφ (w 1)
-    simp [Fin.sum_univ_succ, pts4]
-    linarith
-  have := hli _ hrel 0
-  simp at this
+/-- A function with `φ z + φ (-z) = 1` fails on the six points. -/
+lemma fails_of_even_part (φ : ℝ → ℝ) (hφ : ∀ z, φ z + φ (-z) = 1) : FailsFor φ :=
+  fails φ ![1, 1, -1, -1, 0, 0] one_ne_zero fun w => by
+    simp [Fin.sum_univ_succ, pts6]
+    linarith [hφ (w 0), hφ (w 1)]
 
-lemma softplus_odd (z : ℝ) :
-    Real.log (1 + Real.exp z) - Real.log (1 + Real.exp (-z)) = z := by
-  have h1 : (1 : ℝ) + Real.exp z = Real.exp z * (1 + Real.exp (-z)) := by
-    rw [mul_add, mul_one, ← Real.exp_add, add_neg_cancel, Real.exp_zero, add_comm]
-  have h2 : (0 : ℝ) < 1 + Real.exp (-z) := by positivity
-  rw [h1, Real.log_mul (Real.exp_pos z).ne' h2.ne', Real.log_exp]
-  ring
-
-lemma relu_odd (z : ℝ) : max 0 z - max 0 (-z) = z := by
-  rcases le_total 0 z with h | h
-  · rw [max_eq_right h, max_eq_left (by linarith)]; ring
-  · rw [max_eq_left h, max_eq_right (by linarith)]; ring
-
-lemma sigmoid_even (z : ℝ) :
-    1 / (1 + Real.exp (-z)) + 1 / (1 + Real.exp (- -z)) = 1 := by
-  rw [neg_neg]
-  have h1 : (0 : ℝ) < 1 + Real.exp (-z) := by positivity
-  have h2 : (0 : ℝ) < 1 + Real.exp z := by positivity
-  have h3 : Real.exp (-z) * Real.exp z = 1 := by
-    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-  field_simp
-  nlinarith [h3]
-
-theorem main :
-    (∀ φ : ℝ → ℝ, Continuous φ → (IndependentFor φ ↔ ¬ IsPolynomialFunction φ)) ∧
-    IndependentFor (fun z => Real.log (1 + Real.exp z)) ∧
-    IndependentFor (fun z => max 0 z) ∧
-    IndependentFor (fun z => 1 / (1 + Real.exp (-z))) ∧
-    FailsFor (fun z => Real.log (1 + Real.exp z)) ∧
-    FailsFor (fun z => max 0 z) ∧
-    FailsFor (fun z => 1 / (1 + Real.exp (-z))) :=
+theorem main : type_of% @OMA.S_mo_336543_c2.main :=
   ⟨fun φ hc => ⟨fun h hp => not_indep_of_poly φ hp h, indep_of_not_poly φ hc⟩,
-    indep_of_not_poly _ softplus_ok.1 softplus_ok.2,
-    indep_of_not_poly _ relu_ok.1 relu_ok.2,
-    indep_of_not_poly _ sigmoid_ok.1 sigmoid_ok.2,
-    fails_of_odd_part _ softplus_odd, fails_of_odd_part _ relu_odd,
-    fails_of_even_part _ sigmoid_even⟩
+    indep_of_not_poly _ ((by fun_prop : Continuous fun z => 1 + Real.exp z).log fun z => by positivity)
+      (not_poly_of_tendsto _ (by simpa using (Real.tendsto_exp_atBot.const_add 1).log (by norm_num))
+        0 (by norm_num)),
+    indep_of_not_poly _ (continuous_const.max continuous_id)
+      (not_poly_of_tendsto _ (tendsto_const_nhds.congr' ((Filter.eventually_le_atBot 0).mono
+        fun z hz => (max_eq_left hz).symm)) 1 (by norm_num)),
+    indep_of_not_poly _ (continuous_const.div (by fun_prop) fun z => by positivity)
+      (not_poly_of_tendsto _ (Real.tendsto_sigmoid_atBot.congr fun z => (one_div _).symm)
+        0 (by norm_num)),
+    fails_of_odd_part _ fun z => by
+      rw [show 1 + Real.exp z = Real.exp z * (1 + Real.exp (-z)) by
+          rw [mul_add, ← Real.exp_add]; simp [add_comm],
+        Real.log_mul (by positivity) (by positivity), Real.log_exp, add_sub_cancel_right],
+    fails_of_odd_part _ fun z => by rw [max_comm, max_comm 0]; exact max_zero_sub_eq_self z,
+    fails_of_even_part _ fun z => by
+      simp only [one_div, ← Real.sigmoid_def, Real.sigmoid_neg, add_sub_cancel]⟩
 
 end OMA.P_mo_336543_c2
 
