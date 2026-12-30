@@ -23,6 +23,8 @@
 #   read_tree.sh sparse [COMMIT [DEPTH]]
 #                                two Git reads: the commit and its folders, then the files that $PATTERNS (sparse-checkout
 #                                lines) selects, all at once. The files are written to the current directory.
+#   read_tree.sh rest            in the repository that share wrote (its tree.tar opened in the current directory): one Git read, the
+#                                files that $PATTERNS selects and share left out (the site job: the statements). None is left: no read.
 # In: GITHUB_SHA (the commit under test, the default COMMIT), GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_API_URL (share, whole, fill, part),
 # GH_TOKEN. The token is given to Git by its environment and to curl by its standard input, so it is never written to a
 # repository or an archive. Runs no code from the files read.
@@ -287,5 +289,21 @@ case ${1:-} in
     rm -f "$list"
     git checkout -q --force --detach "$sha"   # (a file still missing is an error here, never a read)
     [[ $(git rev-parse HEAD) == "$sha" ]] || die "not the commit under test" ;;
-  *) die "usage: read_tree.sh share OUT | whole | fill REPOSITORY | part REPOSITORY | sparse [COMMIT [DEPTH]]" ;;
+  rest)
+    [[ $(git rev-parse -q --verify HEAD) == "$sha" ]] || die "no repository with the commit $sha here"
+    list=$(mktemp)
+    chosen "$list.all" && [[ -s $list.all ]] || die "the files that the patterns select cannot be listed"
+    git cat-file --batch-all-objects --batch-check='%(objectname)' | LC_ALL=C sort -u > "$list.here"   # (its own objects alone: nothing is asked of GitHub)
+    LC_ALL=C sort -u "$list.all" | LC_ALL=C comm -23 - "$list.here" > "$list"
+    if [[ -s $list ]]; then
+      sign_in
+      # (the settings of a partial clone, as from_github's: share gave the remote no address)
+      git config remote.origin.url "${GITHUB_SERVER_URL%/}/$GITHUB_REPOSITORY"; git config remote.origin.promisor true
+      git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'; git config remote.origin.partialclonefilter blob:none
+      patiently git_read "$list" --filter=blob:none --no-write-fetch-head --stdin origin
+    fi
+    rm -f "$list" "$list.all" "$list.here"
+    git checkout -q --force --detach "$sha"   # (a file still missing is an error here, never a read)
+    [[ $(git rev-parse HEAD) == "$sha" ]] || die "not the commit under test" ;;
+  *) die "usage: read_tree.sh share OUT | whole | fill REPOSITORY | part REPOSITORY | sparse [COMMIT [DEPTH]] | rest" ;;
 esac

@@ -11,8 +11,8 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_A
 
 # main; a pull request's merge; and three commits whose archive is not the commit, by an attribute or a submodule.
 "$real" init -q -b main "$T/seed"; cd "$T/seed"
-mkdir -p proofs/a tools .github content/proposals content/physics/problems evidence/physics/p/a-1 evidence/other lib physics
-echo p > proofs/a/p.lean; echo t > tools/t.sh; chmod +x tools/t.sh; echo env > .env.example; echo w > .github/w.yml; echo l > lib/l.ts
+mkdir -p proofs/a statements reductions tools .github content/proposals content/physics/problems evidence/physics/p/a-1 evidence/other lib physics
+echo p > proofs/a/p.lean; echo s > statements/s.lean; echo r > reductions/r.lean; echo t > tools/t.sh; chmod +x tools/t.sh; echo env > .env.example; echo w > .github/w.yml; echo l > lib/l.ts
 echo c > content/physics/problems/p.json; echo o > content/o.json; echo e > evidence/physics/p/a-1/run.py; echo n > evidence/other/n; echo x > physics/x
 printf 'id $Format:%%H$\n' > tools/id
 commit() { "$real" add -A; "$real" commit -qm "$1"; "$real" rev-parse HEAD; }
@@ -119,17 +119,18 @@ assert set(env) == {"GH_TOKEN", "READ_PATIENCE", "READ_MAX", "GIT_LFS_SKIP_SMUDG
 assert 2 * (int(env["READ_PATIENCE"]) + int(env["READ_MAX"])) + 600 < 60 * job["timeout-minutes"], (env, job["timeout-minutes"])
 open(out + "/lfs", "w").write(str(env["GIT_LFS_SKIP_SMUDGE"]))
 t = load("test.yml")["jobs"]
-for name, step in {"physics": job["steps"][0], "source": t["source"]["steps"][0], "site": t["site"]["steps"][0], "open": t["merger_core"]["steps"][1]}.items():
+for name, step in {"physics": job["steps"][0], "source": t["source"]["steps"][0], "site": t["site"]["steps"][1], "open": t["merger_core"]["steps"][1]}.items():
     open("%s/%s.sh" % (out, name), "w").write((step["env"]["PATTERNS"].join(["export PATTERNS='", "'\n"]) if name == "site" else "") + step["run"])
 PY
-step() { # <step> <dir> <commit>: the step in a new folder
+step() { # <step> <dir> <commit> [the shared files, for the site job, and their SHA-256]: the step in a new folder
   rm -rf "${2:?}" "$T/temp"; mkdir -p "$2" "$T/temp"; : > "$T/fetches"; : > "$T/log"; : > "$T/gho"
-  ( cd "$2" && PATH="$T/bin:$PATH" GITHUB_SHA=$3 GITHUB_OUTPUT=$T/gho bash -e "$T/$1.sh" ) > "$T/out" 2>&1
+  if [[ -n ${4:-} ]]; then mkdir "$T/temp/source"; cp "$4" "$T/temp/source/tree.tar"; fi
+  ( cd "$2" && PATH="$T/bin:$PATH" GITHUB_SHA=$3 GITHUB_OUTPUT=$T/gho SHA256=${5:-} bash -e "$T/$1.sh" ) > "$T/out" 2>&1
 }
 list() { (cd "$1" && find . -path ./.git -prune -o -type f -printf '%m %P\n' | sort); }
-whole() { # <case> <commit>: the site job's files are those of an ordinary checkout, contents and modes; those of proofs/ and
+whole() { # <case> <commit> [the shared files, and their SHA-256]: the site job's files are those of an ordinary checkout, contents and modes; those of proofs/ and
   # reductions/ have their names alone, and cannot be opened (mode 0: a step that begins to read one fails)
-  step site "$T/site" "$2" || fail "$1: site"
+  step site "$T/site" "$2" "${@:3}" || fail "$1: site"
   rm -rf "$T/plain"; "$real" clone -q "$T/srv/o/r" "$T/plain"; "$real" -C "$T/plain" checkout -q --detach "$2"
   [[ $("$real" -C "$T/site" rev-parse HEAD) == "$2" && $("$real" -C "$T/site" ls-tree -r HEAD | sha1sum) == "$("$real" -C "$T/plain" ls-tree -r HEAD | sha1sum)" ]] || fail "$1: the site job's repository"
   diff <(list "$T/plain" | sed -E 's#^[0-7]+ (proofs|reductions)/#0 \1/#' | sort) <(list "$T/site") > "$T/out" || fail "$1: the site job's files"
@@ -149,6 +150,17 @@ for s in source; do
   [[ $(grep -c '^api ' "$T/log") == 3 && -z $(grep '^api ' "$T/log" | grep -v " Bearer $GH_TOKEN\$") ]] || fail "1: $s: $(cat "$T/log")"
 done
 whole 1 "$merge"
+# With the files that source shared, the site job asks Git once, for the statements alone, and has the same files in the end.
+# Files with another checksum, or none, are not opened: it reads the commit itself, as when source has none.
+shared() { # <case> <commit>: source's own step, its files kept
+  step source "$T/source" "$2" || fail "$1: source"; cp "$T/temp/source/tree.tar" "$T/shared.tar"; sum=$(sed -n 's/^tree=//p' "$T/gho")
+}
+shared 1 "$merge"
+whole "1: shared" "$merge" "$T/shared.tar" "$sum"
+[[ $(fetches) == 1 && $(grep -c '^api ' "$T/log") == 1 && ! -e $T/temp/source/tree.tar ]] || fail "1: shared: $(fetches) Git reads, $(cat "$T/log")"
+for wrong in "$(printf '%064d' 0)" ""; do
+  whole "1: another checksum" "$merge" "$T/shared.tar" "$wrong"; [[ $(fetches) == 2 ]] || fail "1: another checksum: $(fetches) Git reads"
+done
 
 # 2. An archive leaves out a file marked export-ignore, writes in one marked export-subst, and has only an empty folder for a
 # submodule. None is the commit: Git reads it, and both jobs get the commit's own files.
@@ -159,6 +171,7 @@ for c in ignore subst module; do
   diff <("$real" -C "$T/seed" ls-tree -r "${!c}") <("$real" -C "$T/tree" ls-tree -r HEAD) > "$T/out" || fail "2: $c: the shared files"
   for f in lib/l.ts tools/id; do [[ $("$real" -C "$T/tree" cat-file -p "HEAD:$f") == "$("$real" -C "$T/seed" cat-file -p "$merge:$f")" ]] || fail "2: $c: $f"; done
   whole "2: $c" "${!c}"; [[ $(fetches) == 2 ]] || fail "2: $c: $(fetches) Git reads by the site job"
+  shared "2: $c" "${!c}"; whole "2: $c: shared" "${!c}" "$T/shared.tar" "$sum"
 done
 
 # 3. physics-check's own step, refused twice: main's checks and the pull request's files, the folders its checkouts took, and its own diff.

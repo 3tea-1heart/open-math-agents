@@ -124,7 +124,7 @@ env = src["steps"][0]["env"]
 assert set(env) == {"GH_TOKEN", "PARENTS"} and env["PARENTS"].startswith("${{ github.event_name == 'pull_request' && "), env
 assert len(src["steps"]) == 2 and src["steps"][0]["id"] == "read" and "uses" not in src["steps"][0], src["steps"]
 assert src["steps"][0]["run"].rstrip().endswith('bash "$RUNNER_TEMP/read_tree.sh" share "$RUNNER_TEMP/source"') and "?ref=$GITHUB_SHA" in src["steps"][0]["run"], src["steps"][0]
-assert "actions/cache" not in text and text.count("actions/download-artifact@") == 1 and not re.search(r"gh run download|/artifacts", text), "the files are not those that source read"
+assert "actions/cache" not in text and text.count("actions/download-artifact@") == 2 and not re.search(r"gh run download|/artifacts", text), "the files are not those that source read"
 runs = set()
 for j, job in J.items():
     if j in ("source", "merger", "site"): continue
@@ -139,16 +139,20 @@ for j, job in J.items():
     else: scope = op["run"]
 assert len(runs) == 1, "the jobs open the files in different ways"
 open(out + "/open.sh", "w").write(runs.pop()); open(out + "/scope.sh", "w").write(scope)
-# The site job needs the statements too, and the names of the other Lean files: it reads the same commit by itself, and waits for batch_scope only, which
-# skips it for a pull request of physics or computer-science results alone (skip_site), and for nothing else.
+# The site job needs the statements too, and the names of the other Lean files: it opens the shared files, checked in the same way, and reads the rest; without
+# them (source failed, or their day is over) it reads the same commit by itself. batch_scope skips it for a pull request of physics or computer-science
+# results alone (skip_site), and nothing else does.
 site = J["site"]
 nosite = "!(needs.batch_scope.result == 'success' && needs.batch_scope.outputs.skip_site == 'true')"
-assert site["needs"] == "batch_scope" and site.get("if") == "${{ " + here + " && !cancelled() && " + nosite + " }}", site.get("if")
+assert site["needs"] == ["source", "batch_scope"] and site.get("if") == "${{ " + here + " && !cancelled() && " + nosite + " }}", site.get("if")
 assert site["timeout-minutes"] >= 50, site.get("timeout-minutes")
 assert {j for j in J if "skip_site" in str(J[j].get("if"))} == {"site"}
-assert site["steps"][0]["env"] == {"GH_TOKEN": "${{ github.token }}", "PATTERNS": "/*\n!/proofs/\n!/reductions/\n"} and "continue-on-error" not in site["steps"][0], site["steps"][0]
-script, names = site["steps"][0]["run"].split('bash "$RUNNER_TEMP/read_tree.sh" sparse\n')
-assert script == src["steps"][0]["run"].partition("READ_MAX=")[0] and "umask 777" in names and "|| " not in names, site["steps"][0]["run"]
+get, op = site["steps"][:2]
+assert get["uses"].startswith("actions/download-artifact@") and get["with"] == {"name": "tree", "path": "${{ runner.temp }}/source"} and get["continue-on-error"] is True and get["if"] == "${{ needs.source.result == 'success' }}", get
+assert op["env"] == {"GH_TOKEN": "${{ github.token }}", "SHA256": "${{ needs.source.outputs.tree }}", "PATTERNS": "/*\n!/proofs/\n!/reductions/\n"} and "continue-on-error" not in op, op
+script, names = op["run"].split('bash "$RUNNER_TEMP/read_tree.sh" "$how"\n')
+script, take = script.split("tar=$RUNNER_TEMP/")
+assert script == src["steps"][0]["run"].partition("READ_MAX=")[0] and "sha256sum --quiet -c; then tar -xf" in take and "umask 777" in names and "|| " not in names, op["run"]
 m = J["merger"]
 assert m["needs"] == ["merger_core", "merger_groups", "merger_queue", "writer_database", "client_batch", "batch_maps", "batch_scope"] and m["if"] == "${{ " + here + " && !cancelled() }}", m["if"]
 assert m["steps"][0]["env"]["SCOPE"] == "${{ needs.batch_scope.result }} ${{ needs.batch_scope.outputs.skip_infra }}", m["steps"][0]["env"]
@@ -372,6 +376,32 @@ only "$T/w4" "grep -P '\t\"?tools/'" || fail "4: contents of other folders recei
 rm -rf "${T:?}/w4"; REFUSE=0 PATTERNS=/none/ run "$T/w4" sparse && fail "4: green with no file selected"
 [[ $(fetches) == 1 ]] && grep -q '::error::no file matches the patterns' "$T/out" || fail "4: no file selected"
 
+# 4e. rest: in the shared repository, one read, of the files selected that share left out and of nothing else; then the state is
+# the one that sparse gives: files, index, contents, settings. (The commit's parents may be there besides, when share read them.)
+rest() { # <fetches refused> [patterns]
+  rm -rf "${T:?}/w11"; mkdir "$T/w11"; tar -xf "$T/share/tree.tar" -C "$T/w11"; : > "$T/wants"
+  REFUSE=$1 PATTERNS=${2-$'/*\n!/proofs/\n!/reductions/\n'} run "$T/w11" rest
+}
+seen() { # everything the site job's steps can see
+  ( cd "$1"; "$real" rev-parse HEAD; "$real" ls-files -s -t; cat .git/info/sparse-checkout; list .; "$real" config --local -l | sort; "$real" --no-lazy-fetch status --porcelain
+    "$real" cat-file --batch-all-objects --batch-check | awk '$2 == "blob"' | sort; ls -A .git/refs/heads ) 2>&1
+}
+PARENTS=false share "" 0 2 0
+rm -rf "${T:?}/w4"; REFUSE=0 PATTERNS=$'/*\n!/proofs/\n!/reductions/\n' run "$T/w4" sparse || fail "4e: sparse"
+for refuse in 0 1 3; do
+  rest "$refuse" || fail "4e: refused $refuse times"
+  [[ $(fetches) == $((refuse + 1)) && $(wc -l < "$T/waits") == "$refuse" ]] || fail "4e: $(fetches) fetches"
+  [[ $(cat "$T/wants") == $("$real" -C "$T/seed" rev-parse "$merge:statements/s.lean") ]] || fail "4e: more than the statements asked for: $(cat "$T/wants")"
+  diff <(seen "$T/w4") <(seen "$T/w11") > "$T/out" || fail "4e: another state than sparse's"
+done
+! grep -rqaF -e "$GH_TOKEN" -e "$basic" "$T/w11/.git" || fail "4e: the token is in the repository"
+share "" 0 2 0; rest 0 || fail "4e: with the commit's parents"
+diff <(list "$T/w4") <(list "$T/w11") > "$T/out" && [[ $(fetches) == 1 && -z $("$real" -C "$T/w11" --no-lazy-fetch status --porcelain) ]] || fail "4e: with the commit's parents: the files"
+rest 99 /tools/ || fail "4e: nothing left to read"; [[ $(fetches) == 0 ]] || fail "4e: a read for nothing"
+rest 0 /none/ && fail "4e: green with no file selected"
+rm -rf "${T:?}/w12"; run "$T/w12" rest && fail "4e: green without the shared repository"; [[ $(fetches) == 0 ]] || fail "4e: a read without the shared repository"
+GITHUB_SHA=$base rest 0 && fail "4e: green on another commit's files"
+
 # 4b. fill: every file into a clone that has the commit and its folders, from the archive in one call, no Git read, nothing
 # else changed; refused, cut or another commit's: an error, and no reference left.
 fill() { # <what the archive has>
@@ -387,7 +417,7 @@ for wrong in 429 cut content missing; do
   diff "$T/refs" <("$real" -C "$T/w8" for-each-ref) && [[ -z $(find "$T/w8/.git" -name 'fast_import_crash*') && ! -e $T/w8/.git/shallow ]] || fail "4b: $wrong: something is left"
 done
 
-# 4d. part, by batch-check.yml's own step: when GitHub refuses the Git read of main twice, the archive gives the repository that the
+# 4d. part, by batch-check.yml's own step: when GitHub refuses the Git read of main four times, the archive gives the repository that the
 # Git read gives: commit, folders, the selected contents and no others, references, settings, files. The next Git reads work on it.
 python3 -I - "$here/.github/workflows/batch-check.yml" > "$T/main.sh" <<'PY'
 import sys, yaml
@@ -420,21 +450,36 @@ main "" 0 || fail "4d: Git's own read"
 [[ $(wc -l < "$T/calls") == 0 && $(fetches) == 1 && ! -s $T/waits ]] || fail "4d: an API call when Git answers"
 state "$T/w10" > "$T/state"; grep -q '^S .*proofs/' "$T/state" && [[ -e $T/w10/tools/t.sh && ! -e $T/w10/proofs ]] || fail "4d: the test's own state"
 main "" 99 || fail "4d: refused, and no archive used"
-[[ $(fetches) == 2 && $(wc -l < "$T/waits") == 1 ]] || fail "4d: $(fetches) fetches, waits $(xargs < "$T/waits")"
+[[ $(fetches) == 4 && $(wc -l < "$T/waits") == 3 && $(grep -c tarball "$T/calls") == 1 ]] || fail "4d: $(fetches) fetches, waits $(xargs < "$T/waits")"
+awk 'BEGIN { split("60 120 240", lo); split("90 180 360", hi) } $1 < lo[NR] || $1 > hi[NR] { exit 1 }' "$T/waits" || fail "4d: waits $(xargs < "$T/waits")"
+# (29 Dec: whole archives took up to 665 s, and the usual 600 s cut them)
+(( $(grep tarball "$T/calls" | sed -nE 's/.*--max-time ([0-9]+).*/\1/p') >= 1000 )) || fail "4d: the archive's limit"
 state "$T/w10" | diff "$T/state" - > "$T/out" || fail "4d: another state than Git's"
 "$real" -C "$T/w10" fsck --connectivity-only > "$T/out" 2>&1 || fail "4d: fsck"
 ! grep -rqaF -e "$GH_TOKEN" -e "$basic" "$T/w10/.git" "$T/temp" || fail "4d: the token is on the disk"
 "$real" -C "$T/w10" fetch -q --no-tags --no-write-fetch-head --depth 2 --filter=blob:none origin "+$prh:refs/oma/m/1" 2> "$T/out" || fail "4d: the next read"
 [[ $("$real" -C "$T/w10" --no-lazy-fetch diff-tree -r --name-only "$base" "$prh") == content/proposals/new-one.json ]] || fail "4d: what the next read brought"
+# Git answers again before the fourth refusal: no archive is asked for.
+for refuse in 1 2 3; do
+  main "" "$refuse" || fail "4d: refused $refuse times"
+  [[ $(fetches) == $((refuse + 1)) && $(wc -l < "$T/waits") == "$refuse" && ! -s $T/calls ]] || fail "4d: refused $refuse times: $(fetches) fetches, $(cat "$T/calls")"
+  state "$T/w10" | diff "$T/state" - > "$T/out" || fail "4d: refused $refuse times: another state"
+done
 # Git gives the commit and not the files: the archive too. Anything wrong with the archive: nothing of it is used, a wait, Git again.
 GIT_NO_LAZY_FETCH=1 main "" 0 || fail "4d: the files refused"
-[[ $(fetches) == 1 && $(wc -l < "$T/waits") == 1 ]] || fail "4d: main was read twice"; state "$T/w10" | diff "$T/state" - > "$T/out" || fail "4d: the files refused: another state"
+[[ $(fetches) == 1 && $(wc -l < "$T/waits") == 3 ]] || fail "4d: main was read twice"; state "$T/w10" | diff "$T/state" - > "$T/out" || fail "4d: the files refused: another state"
 for wrong in 429 cut header content mode missing extra commit; do
-  main "$wrong" 2 || fail "4d: $wrong"
-  [[ $(fetches) == 3 && $(wc -l < "$T/waits") == 2 ]] || fail "4d: $wrong: $(fetches) fetches"
+  main "$wrong" 4 || fail "4d: $wrong"
+  [[ $(fetches) == 5 && $(wc -l < "$T/waits") == 4 && $(grep -c 'repos/o/r/git/ref/heads/main' "$T/calls") == 1 ]] || fail "4d: $wrong: $(fetches) fetches"
   state "$T/w10" | diff "$T/state" - > "$T/out" || fail "4d: $wrong: another state"
 done
 main content 99 && fail "4d: green without main"
+# (an archive that failed after four minutes or more: Git's last try at once, no wait more; bash's own clock is moved on)
+sed 's/if archive \&\& /if { SECONDS=$((SECONDS + 700)); archive; } \&\& /' "$T/main.sh" > "$T/main2.sh"; cmp -s "$T/main.sh" "$T/main2.sh" && fail "4d: the test's own edit"
+mv "$T/main.sh" "$T/main1.sh"; mv "$T/main2.sh" "$T/main.sh"
+main cut 4 || fail "4d: a late archive"; [[ $(fetches) == 5 && $(wc -l < "$T/waits") == 3 ]] || fail "4d: a late archive: $(fetches) fetches, waits $(xargs < "$T/waits")"
+main cut 99 && fail "4d: a late archive: green without main"; [[ $(fetches) == 5 ]] || fail "4d: a late archive: $(fetches) tries"
+mv "$T/main1.sh" "$T/main.sh"
 GH_DOWN=1 main "" 99 && fail "4d: green without GitHub"
 [[ $(fetches) == 5 && $(wc -l < "$T/waits") == 4 ]] || fail "4d: $(fetches) tries"
 
@@ -455,6 +500,9 @@ REFUSE=99 READ_PATIENCE=20 PATTERNS=/tools/ run "$T/w5" sparse && fail "5: green
 grep -q '::error::GitHub refused this read' "$T/out" || fail "5: no reason given"
 ARCHIVE=429 REFUSE=99 READ_PATIENCE=20 run "$T/w5" share "$T/none" && fail "5: share green without the files"
 [[ ! -e $T/none/tree.tar ]] || fail "5: an archive of nothing"
+rm -rf "${T:?}/w11"; mkdir "$T/w11"; tar -xf "$T/share/tree.tar" -C "$T/w11"
+REFUSE=99 READ_PATIENCE=20 PATTERNS=/statements/ run "$T/w11" rest && fail "5: rest green without the files"
+[[ -z $(list "$T/w11") ]] || fail "5: rest: some of the files"
 ARCHIVE=429 REFUSE=99 READ_PATIENCE=20 run "$T/w7" whole && fail "5: whole green without the files"
 [[ ! -e $T/w7/.git ]] || fail "5: a repository of nothing"
 (( $(sed -nE 's/^PATIENCE=\$\{READ_PATIENCE:-([0-9]+)\}.*/\1/p' "$script") >= 300 )) || fail "5: the patience"

@@ -21,7 +21,8 @@ jobs:
   # The shared read of the repository. GitHub limits the Git reads of a whole repository (HTTP 429): with a checkout in
   # each job, about half of the runs failed on 22 Dec. This job reads the commit under test once, patiently (.github/read_tree.sh:
   # two small Git reads without the Lean files, or else GitHub's archive of the commit), and the others open its files, checked
-  # by SHA-256. Only the site job, which needs the statements too, reads the commit itself (sparse, two small Git reads).
+  # by SHA-256. The site job needs the statements too, 60,000 files that no other job reads: it opens the shared files as the
+  # others do and reads these alone (rest, one Git read). Without the shared files it reads the commit itself (sparse, two).
   # Like this workflow file, the script comes from the commit under test; nothing else of that commit runs here.
   # (In a fork, a push of main is a copy of this repository's main, tested here already: nothing is read or run there.
   # A fork's other branches and its own pull requests are tested as before.)
@@ -543,8 +544,8 @@ jobs:
         run: bash tests/test_site_credit_sweep.sh && bash tests/test_credit_wait.sh
   site:
     name: test (site, build, browser, sweep)
-    # (only after batch_scope: a skipped, failed or inconclusive batch_scope runs it, as before)
-    needs: batch_scope
+    # (after batch_scope: a skipped, failed or inconclusive batch_scope runs it, as before; and so does a source that failed)
+    needs: [source, batch_scope]
     if: ${{ (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main') && !cancelled() && !(needs.batch_scope.result == 'success' && needs.batch_scope.outputs.skip_site == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60   # (14 to 20 of its own; the last 17-minute read can start near the end of the 15-minute retry window)
@@ -552,9 +553,17 @@ jobs:
       # build_statements.mjs reads the files of statements/. build_data.mjs asks only which files proofs/ has, and nothing here reads
       # reductions/: these two folders, nearly all of the bytes, have their files' names, each an empty file that cannot be opened, so a
       # step that begins to read one fails here and does not pass on an empty file. It then needs "whole" (.github/read_tree.sh).
+      - name: The shared files, when the job source has them
+        if: ${{ needs.source.result == 'success' }}
+        continue-on-error: true   # (a run started again after a day finds none: the next step then reads the commit itself)
+        uses: actions/download-artifact@v4
+        with: { name: tree, path: "${{ runner.temp }}/source" }
+      # Until 30 Dec this step read the commit and its folders a second time, and the shared files with the statements: one of its
+      # two Git reads was refused (HTTP 429) in 8 of 15 runs.
       - name: The repository's files, with the Lean statements
         env:
           GH_TOKEN: ${{ github.token }}
+          SHA256: ${{ needs.source.outputs.tree }}
           PATTERNS: |
             /*
             !/proofs/
@@ -563,7 +572,10 @@ jobs:
           curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
-          bash "$RUNNER_TEMP/read_tree.sh" sparse
+          tar=$RUNNER_TEMP/source/tree.tar how=sparse
+          if [[ -n $SHA256 && -s $tar ]] && echo "$SHA256  $tar" | sha256sum --quiet -c; then tar -xf "$tar"; how=rest; fi
+          rm -f "$tar"
+          bash "$RUNNER_TEMP/read_tree.sh" "$how"
           mkdir -p proofs reductions
           git ls-tree -r -d -z --name-only HEAD -- proofs/ reductions/ | xargs -0r mkdir -p --
           (umask 777; git ls-tree -r -z --name-only HEAD -- proofs/ reductions/ | xargs -0r touch --)
