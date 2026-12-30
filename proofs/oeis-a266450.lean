@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a266450
 
-open OMA.S_oeis_a266450 PowerSeries in
+open OMA.S_oeis_a266450 PowerSeries Finset in
 theorem OMA.solution : type_of% @OMA.S_oeis_a266450.main := by
   have pat : ∀ m : ℕ, 2 ≤ m → (∀ i, row 25 (2 * m) i = decide (i = m - 4 ∨ i = m - 3 ∨ i = m - 2 ∨ i = m)) ∧
       ∀ i, row 25 (2 * m + 1) i = decide (i ≤ m - 6 ∨ i = m - 4 ∨ m + 1 ≤ i) := by
@@ -26,29 +26,26 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266450.main := by
       exact ⟨this, eo _ this⟩
   have ov : ∀ m, 2 ≤ m → (off (2 * m) : ℤ) = 4 * m - 3 ∧ off (2 * m + 1) = 5 := fun m hm => by
     constructor
-    · have h := Finset.card_filter_add_card_filter_not (s := Finset.range (2 * (2 * m) + 1)) (fun k : ℕ => row 25 (2 * m) ((k : ℤ) - (2 * m : ℕ)) = false)
-      rw [show (Finset.range _).filter (fun k : ℕ => ¬ row 25 (2 * m) ((k : ℤ) - (2 * m : ℕ)) = false) = {3 * m - 4, 3 * m - 3, 3 * m - 2, 3 * m} by
+    · have h := card_filter_add_card_filter_not (s := range (2 * (2 * m) + 1)) (fun k : ℕ => row 25 (2 * m) ((k : ℤ) - (2 * m : ℕ)) = false)
+      rw [show (range _).filter (fun k : ℕ => ¬ row 25 (2 * m) ((k : ℤ) - (2 * m : ℕ)) = false) = {3 * m - 4, 3 * m - 3, 3 * m - 2, 3 * m} by
         ext k; simp [(pat m hm).1]; omega] at h
-      rw [Finset.card_insert_of_notMem (by simp; omega), Finset.card_insert_of_notMem (by simp; omega),
-        Finset.card_insert_of_notMem (by simp; omega), Finset.card_singleton, Finset.card_range] at h
+      simp (disch := simp <;> omega) only [card_insert_of_notMem, card_singleton, card_range] at h
       rw [off]; omega
-    · rw [off, show (Finset.range _).filter _ = {3 * m - 4, 3 * m - 2, 3 * m - 1, 3 * m, 3 * m + 1} by
+    · rw [off, show (range _).filter _ = {3 * m - 4, 3 * m - 2, 3 * m - 1, 3 * m, 3 * m + 1} by
         ext k; simp [(pat m hm).2]; omega]
-      rw [Finset.card_insert_of_notMem (by simp; omega), Finset.card_insert_of_notMem (by simp; omega),
-        Finset.card_insert_of_notMem (by simp <;> omega), Finset.card_insert_of_notMem (by simp <;> omega), Finset.card_singleton]
+      simp (disch := simp <;> omega) only [card_insert_of_notMem, card_singleton]
   have cf : ∀ n, 2 < n → 4 * (a n : ℤ) = 2 * n ^ 2 + 2 * ((-1) ^ n + 3) * n - 7 * (-1) ^ n - 1 := by
     intro n hn; induction n, hn using Nat.le_induction with
     | base => rw [show a 3 = 9 by decide +kernel]; norm_num
     | succ n hn ih =>
-      rw [show a (n + 1) = a n + off (n + 1) from Finset.sum_range_succ _ _]
+      rw [show a (n + 1) = a n + off (n + 1) from sum_range_succ _ _]
       obtain ⟨m, rfl | rfl⟩ : ∃ m, n = 2 * m ∨ n = 2 * m + 1 := ⟨n / 2, by omega⟩
       · have := (ov m (by omega)).2; push_cast at ih ⊢; simp [pow_succ, pow_mul, this] at ih ⊢; linarith
       · have := (ov (m + 1) (by omega)).1; rw [show 2 * m + 1 + 1 = 2 * (m + 1) by ring]
         push_cast at ih this ⊢; simp [pow_succ, pow_mul] at ih ⊢; linarith
   have rc : ∀ n, 7 < n → (a n : ℤ) = a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5) := fun n hn => by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
-    simp only [show m + 8 - 1 = m + 7 by omega, show m + 8 - 2 = m + 6 by omega, show m + 8 - 3 = m + 5 by omega,
-      show m + 8 - 4 = m + 4 by omega, show m + 8 - 5 = m + 3 by omega]
+    simp only [Nat.reduceSubDiff]
     have := cf (m + 8) (by omega); have := cf (m + 7) (by omega); have := cf (m + 6) (by omega)
     have := cf (m + 5) (by omega); have := cf (m + 4) (by omega); have := cf (m + 3) (by omega)
     push_cast at *; ring_nf at *; linarith
