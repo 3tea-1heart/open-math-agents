@@ -33,8 +33,48 @@ private lemma projected_eval {n m : ℕ} (z : Fin n → ℂ) (A : Fin m × Fin n
   simp only [Function.comp_apply, map_sum, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C]
 
 open MvPolynomial in
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 2000 in
+private theorem polynomial_test {I S V : Type} [Fintype S] [DecidableEq S]
+    [AddCommGroup V] [Module ℂ V] [Module.Finite ℂ V]
+    (E : (I → ℂ) → V →ₗ[ℂ] (S → ℂ))
+    (P : S → V → MvPolynomial I ℂ)
+    (ev : ∀ a q A, eval A (P a q) = E A q a)
+    (u : I → ℂ) (hu : (E u).ker = ⊥) :
+    ∃ D : MvPolynomial I ℂ, D ≠ 0 ∧ ∀ A : I → ℂ, eval A D ≠ 0 →
+      ∀ q : V, E A q = 0 → q = 0 := by
+  classical
+  obtain ⟨g, hg⟩ := (E u).exists_leftInverse_of_injective hu
+  let b := Module.finBasis ℂ V
+  let c := Pi.basisFun ℂ S
+  let B := LinearMap.toMatrix c b g
+  let M : Matrix (Fin (Module.finrank ℂ V)) (Fin (Module.finrank ℂ V)) (MvPolynomial I ℂ) :=
+    Matrix.of fun i j => ∑ a : S, C (B i a) * P a (b j)
+  have det (A : I → ℂ) :
+      eval A M.det = (LinearMap.toMatrix b b (g.comp (E A))).det := by
+    rw [RingHom.map_det, LinearMap.toMatrix_comp b c b]
+    apply congrArg Matrix.det
+    apply Matrix.ext
+    intro i j
+    change eval A (∑ a : S, C (B i a) * P a (b j)) =
+      (B * LinearMap.toMatrix b c (E A)) i j
+    rw [map_sum, Matrix.mul_apply]
+    apply Finset.sum_congr rfl
+    intro a _
+    rw [map_mul, MvPolynomial.eval_C, LinearMap.toMatrix_apply b c]
+    exact congrArg (B i a * ·) (ev a (b j) A)
+  have hn : M.det ≠ 0 := by
+    intro he
+    have e := det u
+    rw [he, map_zero, hg, LinearMap.toMatrix_id, Matrix.det_one] at e
+    exact zero_ne_one e
+  refine ⟨M.det, hn, ?_⟩
+  intro A h q hq
+  rw [det] at h
+  have hk := isUnit_iff_ne_zero.mpr h
+  rw [← Matrix.isUnit_iff_isUnit_det, LinearMap.isUnit_toMatrix_iff,
+    LinearMap.isUnit_iff_ker_eq_bot, LinearMap.ker_eq_bot'] at hk
+  exact hk q (by rw [LinearMap.comp_apply, hq, map_zero])
+
+open MvPolynomial in
 theorem OMA.solution : OMA.R_wp_hodge_conjecture_R3_H2_R2_H2_R2_H1_R1_H1_R1_H1_R1.H2 := by
   classical
   intro n m d z S L h
@@ -49,44 +89,16 @@ theorem OMA.solution : OMA.R_wp_hodge_conjecture_R3_H2_R2_H2_R2_H1_R1_H1_R1_H1_R
   have hu : (E u).ker = ⊥ := by
     refine LinearMap.ker_eq_bot'.mpr fun p hp => Subtype.ext ?_
     exact h p.val p.property fun a ha => congrFun hp ⟨a,ha⟩
-  obtain ⟨g, hg⟩ := (E u).exists_leftInverse_of_injective hu
-  let b := Module.finBasis ℂ V
-  let c := Pi.basisFun ℂ S
-  let B := LinearMap.toMatrix c b g
-  let v (a : S) (j : Fin m) : MvPolynomial I ℂ := ∑ l, X (j,l) * C (z a l)
-  let M : Matrix (Fin (Module.finrank ℂ V)) (Fin (Module.finrank ℂ V)) (MvPolynomial I ℂ) :=
-    Matrix.of fun i j => ∑ a : S, C (B i a) * eval₂ C (v a) (b j).val
-  have det (A : I → ℂ) :
-      eval A M.det = (LinearMap.toMatrix b b (g.comp (E A))).det := by
-    rw [RingHom.map_det, LinearMap.toMatrix_comp b c b]
-    apply congrArg Matrix.det
-    apply Matrix.ext
-    intro i j
-    change eval A (∑ a : S, C (B i a) * eval₂ C (v a) (b j).val) =
-      (B * LinearMap.toMatrix b c (E A)) i j
-    rw [map_sum, Matrix.mul_apply]
-    apply Finset.sum_congr rfl
-    intro a _
-    rw [map_mul, MvPolynomial.eval_C, LinearMap.toMatrix_apply b c]
-    exact congrArg (B i a * ·) (projected_eval (z a) A (b j).val)
-  have hn : M.det ≠ 0 := by
-    intro he
-    have e := det u
-    rw [he, map_zero, hg, LinearMap.toMatrix_id, Matrix.det_one] at e
-    exact zero_ne_one e
-  refine IsMeagre.mono ?_ (realZeros M.det hn)
+  let P (a : S) (q : V) : MvPolynomial I ℂ :=
+    eval₂ C (fun j => ∑ l, X (j,l) * C (z a l)) q.val
+  obtain ⟨D,hD,test⟩ := polynomial_test E P
+    (fun a q A => projected_eval (z a) A q.val) u hu
+  refine IsMeagre.mono ?_ (realZeros D hD)
   rintro A ⟨p,hp,hd,hz⟩
   let r : I → ℂ := fun i => A i
-  change eval r M.det = 0
-  rw [det]
+  change eval r D = 0
   by_contra he
-  have hk := isUnit_iff_ne_zero.mpr he
-  rw [← Matrix.isUnit_iff_isUnit_det, LinearMap.isUnit_toMatrix_iff,
-    LinearMap.isUnit_iff_ker_eq_bot, LinearMap.ker_eq_bot'] at hk
   let q : V := ⟨p,hd⟩
   have hq : E r q = 0 := funext fun a => hz a a.property
-  apply hp
-  exact congrArg Subtype.val (hk q (by rw [LinearMap.comp_apply, hq, map_zero]))
-
-
+  exact hp (congrArg Subtype.val (test r he q hq))
 
