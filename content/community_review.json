@@ -49109,6 +49109,230 @@
     "jswiergo"
    ],
    "issue": 238956
+  },
+  "mo-436283": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/436283",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-436283.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-436283.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/238975"
+   ],
+   "reason": "Community review (issue 238975): The Lean formalization strips out the Euler-Bernoulli beam equations and PDE context from https://mathoverflow.net/questions/436283 and proves a trivial matrix-entry non-injectivity statement. The source question starts from the static Euler-Bernoulli beam ODE and asks how to recover the stress tensor using a PDE in `(y, z)` together with the cross-sectional force and moment integrals. Instead, `OMA.S_mo_436283.main` in `statements/mo-436283.lean` explicitly drops all kinematic, constitutive, and PDE assumptions (\"No constitutive or additional kinematic assumptions are imposed\"), allowing `OMA.solution` in `proofs/mo-436283.lean` to separate `0` from the constant matrix whose only nonzero entry is `(1, 1)`, an entry never even read by `traction s p i = s p i 0`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-436283.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-436283.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 238975
+  },
+  "mo-436975": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/436975",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-436975.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-436975.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/238979"
+   ],
+   "reason": "Community review (issue 238979): The Lean formalization substitutes an elementary linear-algebra exercise for the geometric and literature question asked in https://mathoverflow.net/questions/436975 . The source post asks whether determinantal varieties over Hermitian matrices can be studied and whether prior literature exists on Hermitian determinantal varieties. Instead, `OMA.S_mo_436975.main` in `statements/mo-436975.lean` states only the standard diagonalization fact `A.IsHermitian → (A.rank ≤ r ↔ ∀ j n - r, A.charpoly.coeff j = 0)`, omitting all geometry of Hermitian determinantal loci and related literature. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-436975.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-436975.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 238979
+  },
+  "mo-451314": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/451314",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-451314.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-451314.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/238994"
+   ],
+   "reason": "Community review (issue 238994): The formal statement restricts the domain from arbitrary complete lattices to complete Boolean algebras, excluding the motivating non-Boolean lattice explicitly cited in the source question. On MathOverflow, the author asks for references and characterizations of complete lattices where every uncountable subset admits countable subfamilies with the same join and meet, citing measurable functions modulo almost-everywhere equality, whereas `OMA.S_mo_451314.main` in `statements/mo-451314.lean` requires `[CompleteBooleanAlgebra L]` and proves the standard Boolean-algebra equivalence with the countable chain condition. Evidence: - Source question: https://mathoverflow.net/questions/451314 - Verbatim source example in question body: \"L is a complete lattice; for every uncountable subset S of L, there is a countable subset C of S such that the supremum (complete join) of S is the supremum of C, and dually there is a countable subset D of S such that the infimum (complete meet) of S is the infimum of D. I have indeed an example of such type of lattice, arising from measure theory/functional analysis: the lattice of equivalence classes of measurable functions modulo equality almost everywhe…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 238994
+  },
+  "mo-315142": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/315142",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-315142.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-315142.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/239012"
+   ],
+   "reason": "Community review (issue 239012): The formal Lean statement omits Lie superalgebras, root systems, and Weyl groups completely, baking the exact action on even and odd vectors directly into its hypotheses. This leaves only a trivial linear-algebra summation identity and misses the core question of how the even Weyl group acts on odd roots. Source: https://mathoverflow.net/questions/315142 The MathOverflow question asks: \"Let g = g_0 ⊕ g_1 be a basic classical Lie super algebra and let ρ = half sum of even positive roots - half sum of odd positive roots be the Weyl vector of g. Let W be the weyl group of g_0. For w ∈ W, how to calculate w · ρ. I am just confused about the action of W on the odd roots.\" Rather than defining a Lie superalgebra, root system, or Weyl group action, `theorem main` assumes the sign-permutation behavior upfront for arbitrary indexed vectors `even : I → E` and `odd : J → E`: - `(∀ i, w (even i) = if ne i then -even (σ i) else even (σ i))` - `(∀ j, w (odd j) = if no j then -odd (τ j) else odd (τ j))` Under those assumptions, the conclusion `w ρ = ρ + (∑ j, if no j then odd (τ j) else 0) - (∑ i, if ne i then even (σ i) else 0)` holds for any linear automorphism of a `ℚ`-module permuting two arb…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 239012
+  },
+  "mo-156323": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/156323",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-156323.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-156323.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243536"
+   ],
+   "reason": "Community review (issue 243536): The MathOverflow post asks an open-ended question about how the eigenvalues of a Kasteleyn matrix relate to those of the smaller Lindstrom-Gessel-Viennot (LGV) matrix produced by Kuperberg's determinant-preserving pivoting, without conjecturing a formula. Instead of relating Kasteleyn eigenvalues to LGV eigenvalues, `statements/mo-156323.lean` formalizes a generic block-matrix Schur-complement identity for completely arbitrary complex blocks `D`, `B`, `C`, `A` with `A ^ r = 0`, where the right-hand side uses the `x`-dependent matrix `pathMatrix D B C A (1 - x)⁻¹` rather than the `z = 1` LGV matrix. Source: https://mathoverflow.net/questions/156323 Live source text (0 answers, 0 comments): \"The eigenvalues of a Kasteleyn matrix, at least, seem to be natural things to study. I have 'always' wondered: How are the eigenvalues of these two matrices related?\" Formal statement (`statements/mo-156323.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-156323.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-156323.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "mradon1337"
+   ],
+   "issue": 243536
+  },
+  "mo-181100": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/181100",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-181100.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-181100.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243546"
+   ],
+   "reason": "Community review (issue 243546): MathOverflow question 181100 asks whether explicit expressions exist for the joint distribution of the supremum and endpoint (sup_{0 = t = T} B_t^H, B_T^H) of fractional Brownian motion. Instead of formalizing an explicit closed-form distribution, statements/mo-181100.lean leaves the Hurst index hypothesis _hH : H in Set.Ioo 0 1 unused and reduces the open-ended question to a dense-grid limit of (n+1)-dimensional Gaussian rectangle probabilities that proofs/mo-181100.lean proves in 58 lines purely from path continuity and measure continuity from above (tendsto_measure_iInter_atTop). Source thread: https://mathoverflow.net/questions/181100 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-181100.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-181100.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243546
+  },
+  "mo-124897": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/124897",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-124897.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-124897.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243567"
+   ],
+   "reason": "Community review (issue 243567): The formalization in statements/mo-124897.lean omits the stability condition under the induced graded derivation gr D that the MathOverflow question explicitly adopts as part of its statement, and proofs/mo-124897.lean exploits that omitted condition to construct a trivial counterexample. The post body asks which graded subalgebras C of gr_D(A) arise as gr_D(B), and after a comment by Paul Levy noted that stability under gr D is necessary, the author added Edit 2 restricting the question to graded submodules whose ideals b_n = D^n(B_n) in B_0 are decreasing and satisfy b_n b_m = b_{n+m}. Ignoring Edit 2 (despite citing it in the docstring), IsGradedSubalgebra in statements/mo-124897.lean omits gr D-stability, and OMA.disproof in proofs/mo-124897.lean refutes OMA.S_mo_124897.main on A = C[X] with D = Polynomial.derivative' and S i = filt D (2 * (i / 2)) (namely C[s^2] inside C[s], where X^2 lies in S 2 but D(X^2) = 2X is outside S 1 = filt D 0). - Source thread with Edit 2 and comments 322261, 322263, 322861: https://mathoverflow.net/questions/124897 - Formal statement omitting gr D-stability: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-124897.lean - Dis…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243567
+  },
+  "mo-151573": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/151573",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-151573.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-151573.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243580"
+   ],
+   "reason": "Community review (issue 243580): The full live post at https://mathoverflow.net/questions/151573 asks for two varieties whose differing Chow-motive decompositions split into coinciding finer decompositions in a bigger motivic category, and its Edit explicitly rules out scalar extension to the algebraic closure as \"a rather trivial example and somehow cheating\" before closing with \"Isn't there more exciting stuff possible, maybe in Voevodsky's category?\" However, statements/mo-151573.lean relies in its docstring on extending Spec Q(sqrt(2)) and Spec Q(i) to C, and theorem main formalizes neither schemes, Chow groups, nor motivic categories, reducing the entire claim to three elementary properties of hardcoded 2x2 integer matrix predicates SelfCycle and MixedCycle and the diagonal idempotents !![1, 0; 0, 0] and !![0, 0; 0, 1]. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-151573.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-151573.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 243580
+  },
+  "mo-179089": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/179089",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-179089.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-179089.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243593"
+   ],
+   "reason": "Community review (issue 243593): MathOverflow question 179089 poses an open-ended request for an algebraic formula characterizing the H-representation of a linearly transformed polyhedral cone in terms of A and a pseudoinverse of T, while explicitly noting that R' = TR is already obvious. Instead of a pseudoinverse characterization, the formal statement defines textbook Fourier-Motzkin elimination inside the statement file and proves both Fourier-Motzkin correctness and the already-known R' = TR identity. Source ( https://mathoverflow.net/questions/179089 ): - Question: \"What is the DD pair $(A',R')$ of the resulting polyhedral cone $C'$?\" - Clarification: \"Of course, $R' = TR$ and we can use this to compute $A'$ numerically. What I am after is a rather algebraic answer on how to characterize $A'$ directly in terms of $A$ and (some pseudoinverse of) $T$.\" Formal statement (`statements/mo-179089.lean`): - Defines textbook Fourier-Motzkin coordinate elimination (`Row`, `tail`, `eliminate`, `eliminateAll`, `inputRows`, `imageRows`) in the statement itself, without using `R` or any pseudoinverse of `T`. - `theorem main` conjoins `((∃ x : Fin m → ℝ, A.mulVec x ≤ 0 ∧ T.mulVec x = z) ↔ ∀ r ∈ imageRows A T, dotProduct r z…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 243593
+  },
+  "mo-270904": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/270904",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-270904.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-270904.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243607"
+   ],
+   "reason": "Community review (issue 243607): The full live post at https://mathoverflow.net/questions/270904 explicitly marks Q1 and Q2 as the introduction ('This concludes the introduction to the question') and closes with Q3 on characterizing faithful earths and whether `HTop` is maximal under faithful complexity. `statements/mo-270904.lean` drops the entire main body and Q3, formalizing only the introductory existence conjecture Q1, which live comment #670132 on the MathOverflow post already notes is trivially solved without faithfulness by any large category with no non-identity isomorphisms (and `proofs/mo-270904.lean` solves via a large 1-object groupoid and a constant functor). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-270904.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-270904.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243607
+  },
+  "mo-221562": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/221562",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-221562.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-221562.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243626"
+   ],
+   "reason": "Community review (issue 243626): The Lean statement `statements/mo-221562.lean` omits the central objects and questions of https://mathoverflow.net/questions/221562 and reduces the problem to counting colorings on one fixed disjoint-block graph. The live MathOverflow post already proves $H(G) \\le d!^{n/d}$ and asks: \"I want to prove the best inequality I can of the form $H(G) \\leq f(d,n) \\cdot F(G)$. ... Do such objects have a name? Are there known bounds on them, better than the bound above? Also: ... Is there a sense in which H(G) and F(G) are dual to one another?\" Instead, `OMA.S_mo_221562.main` omits `F(G)`, general $d$-regular bipartite graphs, any `H`/`F` inequality, and duality, asserting only `Nat.card (CoverPartition k d) = (d.factorial) ^ k` for $k$ disjoint copies of $K_{d,d}$, which merely counts `Fin k → Equiv.Perm (Fin d)` on the sharpness example already noted in Ilya Bogdanov's comment (\"When your bound on $H(G)$ is sharp, $G$ is a disjoint union of complete bipartite $(d,d)$-graphs.\"). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-221562.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-221562.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 243626
+  },
+  "mo-281364": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/281364",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-281364.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-281364.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243639"
+   ],
+   "reason": "Community review (issue 243639): The formalization omits the actual MathOverflow question—whether the meeting-avoidance probability P(t) decays exponentially for larger grid sizes as it does for n = 2—and instead proves only a definitional equivalence between two encodings of the exact same finite-step Markov transition. In statements/mo-281364.lean, survive is defined recursively over 1-step moves on Live n and Q n is the corresponding 1-step transition matrix, so OMA.S_mo_281364.main reduces to a direct induction unfolding survive t into ((Q n ^ t).mulVec (fun _ = 1)) without establishing decay rates, eigenvalues, or grid-size behavior. - Source MathOverflow thread: https://mathoverflow.net/questions/281364 - Formal statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-281364.lean - Definitional induction proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-281364.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 243639
+  },
+  "mo-350198": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/350198",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-350198.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-350198.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243660"
+   ],
+   "reason": "Community review (issue 243660): The full live post at https://mathoverflow.net/questions/350198 asks \"What is a_{n,q}?\" for the number of submodules of the exterior algebra A_{n,q} over F_q (noting \"For q=2, a_{n,q} starts with 3,7,47,...\"). Instead of establishing a structural formula or recurrence for a_{n,q}, statements/mo-350198.lean equates Nat.card (Submodule (A K n) (A K n)) with the sum over codimension d of goodMatrixCount K n d / invertibleMatrixCount K d, which merely counts surjective linear maps P from A K n to K^d whose kernels are stable under generator multiplication and divides by |GL_d(K)|. By the First Isomorphism Theorem this is a tautological linear-algebraic restatement of counting generator-invariant subspaces (and proofs/mo-350198.lean never uses any exterior-algebra relations beyond algebra generation). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-350198.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-350198.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 243660
+  },
+  "mo-375576": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/375576",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-375576.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-375576.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243681"
+   ],
+   "reason": "Community review (issue 243681): The formalization in statements/mo-375576.lean omits the entire question asked on https://mathoverflow.net/questions/375576 and proves only the H_0(T, V) coinvariant observation the author already derived in the setup. Full live retrieval shows the post states 'From this I found that if the residue field of the local domain (it can be a local ring) A has at least four elements, then H_0(T, V) = V_T is equal to zero' and actually asks to compute H_p(T, V) for p in {0, 1, 2, 3}, closing with 'Therefore I need to calculate this homology H_1(F_p^x, F_p). i am confused about the action here of F_p^x on F_p in this case. Is it multiplication by a square of a unit?'. As statements/mo-375576.lean itself notes ('Not stated here: the higher homology groups H_1, H_2, H_3, which are what the question asks.'), none of H_1, H_2, H_3 or the F_p^x action is formalized. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-375576.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-375576.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243681
   }
  },
  "known": {
@@ -99193,6 +99417,387 @@
     "jswiergo"
    ],
    "issue": 238961
+  },
+  "mo-458307": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/458307",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-458307.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-458307.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/239002"
+   ],
+   "reason": "Community review (issue 239002): The displayed mixed-derivative symmetry identity formalized here is already resolved in the comments on the source MathOverflow post. Giorgio Metafune explicitly notes on the thread that the identity holds directly by taking the Fourier transform without needing integration by parts, which is the same Fourier/Plancherel proof implemented for `OMA.S_mo_458307.main` in `statements/mo-458307.lean`. Evidence: - Source thread: https://mathoverflow.net/questions/458307 - Verbatim comment by Giorgio Metafune on https://mathoverflow.net/questions/458307 : \"The last identity you ask for is true, by taking the Fourier transform. You do not need to integrate by parts.\" - Formal theorem `OMA.S_mo_458307.main` in `statements/mo-458307.lean`: proves `(∫ z, star (f z) * g z) = ∫ z, f z * star (g z)` from `(g : 𝓢'(Space d, ℂ)) = mixed (f : 𝓢'(Space d, ℂ))`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-458307.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-458307.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 239002
+  },
+  "oeis-a366032": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A366032",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a366032.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a366032.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/239029"
+   ],
+   "reason": "Community review (issue 239029): The Lean formalization only proves a definitional remark and a single worked example already stated and computed verbatim in https://oeis.org/A366032 (which has since been withdrawn on OEIS). The source entry already observes: \"If we find a term that is zero then k = prime(n) and that would disprove the conjecture. · k=7 is the least odd integer that disproves the conjecture. So, a(3) = k-prime(3) = 7 - 5 = 2.\" `OMA.S_oeis_a366032.main` in `statements/oeis-a366032.lean` states only `(∀ n : ℕ, 3 ≤ n → IsTerm n 0 → ¬ GilbreathConjecture) ∧ IsLeast (replacements 3) 7 ∧ IsTerm 3 2`, which `OMA.solution` discharges directly by unfolding `IsTerm` and checking `k ≤ 7` via `interval_cases`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a366032.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a366032.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 239029
+  },
+  "oeis-a239622": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A239622",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a239622.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a239622.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/239037"
+   ],
+   "reason": "Community review (issue 239037): OEIS A239622 asks whether every row of numbers k whose central binomial coefficient binom(2k,k) has largest squared prime divisor prime(n)^2 is finite. However, Andrew Granville and Olivier Ramare already proved in *Mathematika* 43 (1996), 73-107, that for all k = 2^1617 there exists a prime p sqrt(k) with p^2 dividing binom(2k,k), which immediately implies that the largest squared prime divisor tends to infinity and every row is finite—exactly the published result reproduced in the proof. **Source URL:** - OEIS A239622: https://oeis.org/A239622 **Verified quotes & Lean references:** - From the proof file (`proofs/oeis-a239622.lean`, lines 66-67 and 74-76): \"for every integer `n ≥ 2 ^ 1617`, there exists a prime `p` with `n p ^ 2` and `p ^ 2 ∣ n.centralBinom`\" and \"following Granville and Ramaré, Mathematika 43 (1996), 73-107\". - From `proofs/oeis-a239622.lean` (line 3574): `private lemma granville_H1 : ∀ n : ℕ, 2 ^ 1617 ≤ n → ∃ p : ℕ, p.Prime ∧ n p ^ 2 ∧ p ^ 2 ∣ n.centralBinom` (derived using `A304916Transfer.published_frequency_cutoff_1617`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a239622.lean Proof: https://github.com/lefttosolve2/o…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 239037
+  },
+  "oeis-a092363": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A092363",
+    "https://oeis.org/history?seq=A092363",
+    "https://github.com/lefttosolve2/open-math-agents/pull/177953",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a092363.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a092363.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/240931"
+   ],
+   "reason": "Community review (issue 240931): The disproof refutes the comment in https://oeis.org/A092363 that \"The sequence is conjectured to tend to n\" by showing that a(m^2) = 2 at every square, so a(n)/n tends to 0 along the squares. That exact fact was already stated on oeis.org as a refutation of this comment: the revision history at https://oeis.org/history?seq=A092363 shows Alper Ferudun's edit of Oct 18 2026 (revision #4, approved the same day) with the note \"Also a(m^2) = 2 for all m, contrary to the %C conjecture.\" This was about six weeks before https://github.com/lefttosolve2/open-math-agents/pull/177953 was opened on 2026-12-02. - **Statement.** `theorem main : ∃ a : ℕ → ℕ, givesSequence a ∧ Filter.Tendsto (fun n : ℕ = (a n : ℝ) / n) Filter.atTop (nhds 1)`, where `givesSequence` makes a(n) the least k in 2..n minimising the distance from n^(1/k) to the nearest integer. This matches the name \"n^(1/a(n)) is the closest to an integer on 2..n with a(n) minimal.\" and the literal reading of \"The sequence is conjectured to tend to n, as n^(1/n)-1.\" - **Disproof.** `key : ∀ m : ℕ, 2 ≤ m → a (m ^ 2) = 2` (k = 2 gives distance 0 and is the least allowed exponent), so the ratio tends to 0 along the squares. - **Edit note,…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 240931
+  },
+  "mo-289486": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/289486",
+    "https://github.com/lefttosolve2/open-math-agents/pull/59807",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-289486.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-289486.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/241116"
+   ],
+   "reason": "Community review (issue 241116): The formal statement is the fact asked about in https://mathoverflow.net/questions/289486 that a graph with a pendant edge vu has the same nullity as the graph with both u and v removed, and that fact was already proved in the thread. On 2017-12-29 Fedor Petrov commented that nullity is the number of vertices minus the rank and that the rank of G is the rank of G₂ plus 2 by elementary row and column operations, and the asker replied \"Yes that I know.\" The merged proof is this same rank argument; the asker's actual request, a proof through the characteristic-polynomial relation, is not part of the formal statement. - **Statement.** `main` says that if `G.neighborFinset v = {u}` then the kernel of the adjacency matrix of G has the same dimension as the kernel of its submatrix on the vertices other than u and v, i.e. nullity(G) = nullity(G₂). - **The comment, verbatim (Fedor Petrov):** \"Why do you ask about proving with this relation? It looks easier to prove without it: nullity is the number of vertices minus the rank (of adjacency matrix), and the rank of $G$ equals rank of $G_2$ plus 2, this is clear by elementary operations (subtracting the rows and columns corresponding to $v$).\"…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 241116
+  },
+  "mo-369291": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/369291",
+    "https://mathoverflow.net/questions/369291#comment932491_369291",
+    "https://mathoverflow.net/questions/369291#comment932991_369291",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-369291.lean",
+    "https://github.com/lefttosolve2/open-math-agents/pull/61100",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-369291.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/241175"
+   ],
+   "reason": "Community review (issue 241175): The bound proved here is the elementary Cauchy–Schwarz estimate already written in the comments under this MathOverflow question. Will Sawin gave it for three factors in exactly this setting (counting measure, unit $L^2$ norm), and two days later wrote out the $n$-factor chain (in the $1/X$ normalization) with the same exponent $\\epsilon^{n(n-1)/2}$. The asker also clarified that he meant the inner product with a factor $1/X$; in that normalization this estimate, which ignores the boundedness of $f$, loses a factor $\\sqrt{X}$ already for three factors, which he called too large. https://mathoverflow.net/questions/369291 https://mathoverflow.net/questions/369291#comment932491_369291 https://mathoverflow.net/questions/369291#comment932991_369291 https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-369291.lean https://github.com/lefttosolve2/open-math-agents/pull/61100 **Lean statement** [code] With $n = m+2$ factors this says $\\left|\\sum_x \\prod_{in} A^i f(x)\\right| \\le \\epsilon^{n(n-1)/2}$ for the counting-measure norm with $\\|f\\|_2 = 1$. The proof is Cauchy–Schwarz on the first two factors plus $|A^i f(x)| \\le \\|A^i f\\|_2 \\le \\epsilon^i$ on the rest; the file he…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 241175
+  },
+  "oeis-a252594": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A252594",
+    "https://github.com/lefttosolve2/open-math-agents/issues/173735#issuecomment-7347948638",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a252594.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a252594.lean",
+    "https://github.com/lefttosolve2/open-math-agents/pull/228237",
+    "https://github.com/lefttosolve2/open-math-agents/issues/241459"
+   ],
+   "reason": "Community review (issue 241459): The disproof of `OMA.S_oeis_a252594.main` in `proofs/oeis-a252594.lean` (PR #228237, merged Dec 8, 2026) relies solely on showing that every large power of two `2^(N+1)` is a record position with ratio at least `1/2`, contradicting the `5/12` limit. That fact has been printed explicitly in OEIS A252594's own comments since December 2014, and was also explicitly spelled out in community review comments on Dec 2, 2026 before PR #228237 was submitted. https://oeis.org/A252594 https://github.com/lefttosolve2/open-math-agents/issues/173735#issuecomment-7347948638 https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a252594.lean https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a252594.lean https://github.com/lefttosolve2/open-math-agents/pull/228237 **OEIS A252594 comments (verbatim, revision #16, Dec 24, 2014, _Robert G. Wilson v_)** - `Consider the function f(n) = the number of positive integers k n such that k^n (mod n) == 1. This sequence lists the values of n at which f(n) reaches a new maximum.` - `All powers of two are present except its square. f(2^n) (with exception noted) = 2^(n-1) = 2^n/2.` - `Conjecture: f(x)/x - 5/12.` **Lean state…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 241459
+  },
+  "mo-491762": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://github.com/QNcm7Qef8A/sun-double-binomial/blob/74d6e3d84b4dfb11e08d70bd2cf8927a89b985ec/PROOF.zh.md",
+    "https://github.com/QNcm7Qef8A/sun-double-binomial/commit/74d6e3d84b4dfb11e08d70bd2cf8927a89b985ec",
+    "https://mathoverflow.net/questions/491762",
+    "https://lefttosolve.com/p/mo-491762",
+    "https://github.com/lefttosolve2/open-math-agents/pull/158629#issuecomment-7527095313",
+    "https://github.com/QNcm7Qef8A/sun-double-binomial/blob/74d6e3d84b4dfb11e08d70bd2cf8927a89b985ec/README.md#L15-L33",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243090"
+   ],
+   "reason": "Community review (issue 243090): The [public manuscript at commit `74d6e3d`](https://github.com/QNcm7Qef8A/sun-double-binomial/blob/74d6e3d84b4dfb11e08d70bd2cf8927a89b985ec/PROOF.zh.md), [published on 29 November 2026](https://github.com/QNcm7Qef8A/sun-double-binomial/commit/74d6e3d84b4dfb11e08d70bd2cf8927a89b985ec), contains a computer-assisted proof of the exact square-exponent conjecture in [MathOverflow 491762](https://mathoverflow.net/questions/491762). The manuscript's center $n\\ge1$ corresponds to $j+1$ in the [Left to Solve Lean statement](https://lefttosolve.com/p/mo-491762), so it covers every coefficient of $a_j a_{j+2}-a_{j+1}^2$. The manuscript also treats exponent 3. The square-exponent case covers all centers $1\\le n\\le1024$, both edge strips of width 430, and the Fourier interior. For $n\\ge1025$ and $d,k=4n-d\\ge430$, $(d-430)(k-430)\\ge0$ gives $dk/(16n)\\ge15781/16496$, the required interior threshold. The constant term and the terms beyond degree $4n$ vanish. See the [proof and reproduction commands](https://github.com/QNcm7Qef8A/sun-double-binomial/blob/74d6e3d84b4dfb11e08d70bd2cf8927a89b985ec/PROOF.zh.md). An [independent exact replay](https://github.com/lefttosolve2/open-math-agents/pull/158629#…",
+   "reporter": "sontheo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 243090
+  },
+  "mo-156684": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/156684",
+    "https://mathoverflow.net/a/159236",
+    "https://math.stackexchange.com/questions/656585",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-156684.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-156684.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243538"
+   ],
+   "reason": "Community review (issue 243538): The MathOverflow question asks whether minimizing `||AG||_F^2` under a Frobenius-norm MSE constraint and equal coordinate MSEs is solvable, and asks how to write the equal-coordinate constraint in terms of `G`. An existing answer on the thread already answered the coordinate-constraint formula (`||(I - G^T) e_i||_2^2`) and corrected `E[x^H x] = I` to `E[x x^H] = I`, while `statements/mo-156684.lean` drops the optimization problem (`A`, `gamma`) and proves only that already-posted row-norm identity. Question: https://mathoverflow.net/questions/156684 Existing answer: https://mathoverflow.net/a/159236 Cross-posted question: https://math.stackexchange.com/questions/656585 Verbatim answer excerpt (`https://mathoverflow.net/a/159236` by Xiangxiang Xu): \"We have $E(\\epsilon_i^2) = E[(\\boldsymbol{e}_i^T (I - G) \\boldsymbol{x})^2] = \\boldsymbol{e}_i^T (I - G)(I - G^T) \\boldsymbol{e}_i$ or $E(\\epsilon_i^2) = \\|(I - G^T) \\boldsymbol{e}_i\\|_2^2$. By the way, the given condition $E\\{\\boldsymbol{x}^H\\boldsymbol{x}\\} = I$ should be $E\\{\\boldsymbol{x}\\boldsymbol{x}^H\\} = I$.\" Formal statement (`statements/mo-156684.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/ma…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243538
+  },
+  "mo-177806": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/177806",
+    "https://arxiv.org/abs/1502.03026",
+    "https://github.com/lefttosolve2/open-math-agents/pull/230781",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-177806.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-177806.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243542"
+   ],
+   "reason": "Community review (issue 243542): MathOverflow question 177806 asks (Q2) whether every subspace Y of l_infty^c(X) isomorphic to l_infty^c(X) (for |X| = aleph_1) contains a complemented subspace isomorphic to l_infty^c(X). The question author Tomasz Kania subsequently linked arXiv:1502.03026 in the thread comments, and Theorem 1.3 of Johnson, Kania, and Schechtman (Proc. Amer. Math. Soc. 144 (2016), 4471-4485) proves for every infinite cardinal lambda that l_infty^c(lambda) is complementably homogeneous, directly settling OMA.S_mo_177806.main. Source thread: https://mathoverflow.net/questions/177806 Settling paper: https://arxiv.org/abs/1502.03026 Merged proof PR: https://github.com/lefttosolve2/open-math-agents/pull/230781 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-177806.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-177806.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243542
+  },
+  "mo-103917": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/103917",
+    "https://arxiv.org/abs/1105.4597",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-103917.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-103917.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243563"
+   ],
+   "reason": "Community review (issue 243563): Both answers on https://mathoverflow.net/questions/103917 already prove the exact theorem formalized in statements/mo-103917.lean (that if ZFC has a model, some ZFC model lacks the pair set of definable sets of reals). In answer #103952, Trevor Wilson states: 'To answer the precise question you stated, ZFC does not prove the existence of such a function F. ... there are models of ZFC in which all sets are definable. ... Any such model M cannot satisfy \"the desired function exists\" regardless of how we try to formalize this.' In answer #103954, Joel David Hamkins cites Pointwise definable models of set theory ( https://arxiv.org/abs/1105.4597 ) and proves: 'In a pointwise definable model, there can be no list of all the definable sets of reals, paired with their definitions, since all the definable singletons would appear on such a list and reveal that the reals are countable, contrary to ZFC.' Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-103917.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-103917.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 243563
+  },
+  "mo-140151": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/140151",
+    "https://arxiv.org/abs/0902.3073",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-140151.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-140151.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243570"
+   ],
+   "reason": "Community review (issue 243570): This inequality was already proved in full generality prior to the 2013 MathOverflow post https://mathoverflow.net/questions/140151 by D. Karp and S. M. Sitnik in Theorem 3(b) of https://arxiv.org/abs/0902.3073 (published in J. Math. Anal. Appl. 364(2), 2010, pp. 384-394), which is cited directly in the MathOverflow answer. Although Barnard, Gordy, and Richards (2009) only treated integer parameter shifts with positive middle parameter, Karp and Sitnik extended the Turan-type log-concavity inequality to arbitrary real shifts δ 0 and negative arguments x 0, which specializes directly to the conjectured bound for all a 0 and z ≥ 0. - **Target statement (`statements/mo-140151.lean`, lines 30-32)**: `∀ a z : ℝ, 0 a → 0 ≤ z → hyp1F1 (-a) (1 + a) (-z) * (a * z ^ (-a) * lowerGamma a z) ≤ 1` (with lines 11-12 noting the standard identity `a z^(-a) γ(a, z) = ₁F₁(a; 1+a; -z)` for `z 0`, while at `z = 0` Lean's `rpow` makes the product `0 ≤ 1`). - **Prior art (`https://arxiv.org/abs/0902.3073`, Theorem 3(b) and proof)**: States that for `δ 0`, `a ↦ ₁F₁(a; c; x)` satisfies `₁F₁(a + δ; c; x)² ≥ ₁F₁(a; c; x) ₁F₁(a + 2δ; c; x)` on `(-∞, c]` for fixed `c 0 x` (established in the proof via Kummer's…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243570
+  },
+  "mo-141139": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/141139",
+    "https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/LIL.pdf",
+    "https://dspace.imsc.res.in/xmlui/handle/123456789/318",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141139.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-141139.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243574"
+   ],
+   "reason": "Community review (issue 243574): MathOverflow question https://mathoverflow.net/questions/141139 asks for an effective bound N depending on n and the height of nonzero algebraic numbers alpha_1, ..., alpha_n such that the absence of nonzero integer relations sum beta_i ln(alpha_i) = 0 with |beta_i| = N implies Q-linear independence of ln(alpha_1), ..., ln(alpha_n). That exact result is already proved in Michel Waldschmidt's Linear Independence of Logarithms of Algebraic Numbers (IMSc Report 116, 1992, pp. 7-1 to 7-2), available at https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/LIL.pdf and https://dspace.imsc.res.in/xmlui/handle/123456789/318 , where Lemma 7.2 reads: \"Let l_1, ..., l_m be Q-linearly dependent logarithms of algebraic numbers; define alpha_j = e^{l_j}, (1 = j = m). Let log H = 1 be an upper bound for max_{1=j=m} h(alpha_j) and also for max_{1=j=m} |l_j|/D, where D is the degree of the number field K = Q(alpha_1, ..., alpha_m) over Q. Then there exist rational integers t_1, ..., t_m, not all of which are zero, such that t_1 l_1 + ... + t_m l_m = 0 and max{|t_1|, ..., |t_m|} = (10^3 m D^3 log H)^{m-1}.\" Waldschmidt's proof handles the 2*pi*i*Z branch ambiguity via root-of-unity order boun…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243574
+  },
+  "mo-168954": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/168954",
+    "https://mathoverflow.net/a/365747",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-168954.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-168954.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243582"
+   ],
+   "reason": "Community review (issue 243582): The question formalized in `statements/mo-168954.lean` was already settled in the negative on MathOverflow 168954 ( https://mathoverflow.net/questions/168954 ) before the formalization was submitted. In fact, the docstring of `statements/mo-168954.lean` explicitly notes that `main` states the negative answer already given on MathOverflow. In answer 365747 ( https://mathoverflow.net/a/365747 ), D. S. Lipham writes: \"The answer is no. We can construct a connected and locally connected space $X$ in the plane such that: 1. $X$ has no cut points; and 2. there is a point $p\\in X$ such that $X\\setminus U$ is disconnected for every sufficiently small open subset $U$ of $X$ containing $p$.\" Lipham constructs $X = S \\cup \\bigcup \\{A_n : n \\omega\\} \\subset \\mathbb{R}^2$ from simple closed curves $S_n$ meeting only at $p=\\langle 0,0\\rangle$ (each reaching the unit circle with $S_n \\setminus \\{p\\}$ open in $S$) linked by arcs $A_n$ in the disc of radius $1/n$ around $p$; as a planar subspace $X$ is metrizable (hence $T_3$/regular) and infinite, and any open $U \\ni p$ of diameter $ 1$ disconnects $X \\setminus U$, ruling out a base of connected open sets with connected complements. Statement: htt…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243582
+  },
+  "mo-181460": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/181460",
+    "https://mathoverflow.net/a/244472",
+    "https://i.sstatic.net/sBJBj.png",
+    "https://i.sstatic.net/YR1wR.png",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-181460.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-181460.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243589"
+   ],
+   "reason": "Community review (issue 243589): This result was already proved in an answer on the source MathOverflow thread (Theorem 2.2 and Lemma 2.1 in Answer 244472 by TaQ, posted in 2016). Under the strictly weaker hypothesis that phi is continuously differentiable with globally bounded, globally Lipschitz derivative, the answer proves that the superposition map from W_0^{1,2}(Omega) to L^2(Omega) is continuously Frechet differentiable on any bounded open domain Omega in R^N. - Source thread: https://mathoverflow.net/questions/181460 - Answer 244472: https://mathoverflow.net/a/244472 - Proof images embedded in Answer 244472: https://i.sstatic.net/sBJBj.png and https://i.sstatic.net/YR1wR.png Theorem 2.2 proves Frechet differentiability via Sobolev embedding into L^q (with the Holder exponent typo in Lemma 2.1 corrected in the author's comment below the answer to q^{-1}(q-2)) and reduces continuity of the derivative to the identical cutoff estimate on {|u| = eps_1}. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-181460.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-181460.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243589
+  },
+  "mo-237367": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/237367",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-237367.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-237367.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243609"
+   ],
+   "reason": "Community review (issue 243609): The product-space exponential clock construction in statements/mo-237367.lean is already settled by the quoted Fukushima-Oshima-Takeda Appendix A.2 construction together with comment #587209 on https://mathoverflow.net/questions/237367 by sharpe, which resolves the author's exact question: 'Presumably they just meant to write Z(w,\\xi) = \\xi (and similarly replace Z(\\xi) by \\xi in the definition of \\lambda)...'. In proofs/mo-237367.lean, Z := Prod.snd and clockMeasure := (expMeasure 1).map Real.toNNReal implement this exact fix and prove the shift identity by rfl. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-237367.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-237367.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243609
+  },
+  "mo-249971": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/249971",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-249971.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-249971.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243636"
+   ],
+   "reason": "Community review (issue 243636): Comments on https://mathoverflow.net/questions/249971 already provide and verify the exact counterexample formalized in proofs/mo-249971.lean (v = dx_1 + x_1 dx_2, encoded as fun x i = if i = 0 then 1 else x 0). Live retrieval of the full post shows statements/mo-249971.lean tests the closing algebraic proposal (whether omega = v / v_1 is closed when dv = v wedge sigma), while comment #614737 explicitly states 'I believe this is counterexample to your attempted approach: take \\nu=dx_1+x_1dx_2. Then \\nu_1=1 and \\omega=\\nu.' and the author confirms in comment #616817: 'Clearly Michael is right, and I was (by far) overly optimistic: for the form v=dx_1+x_1dx_2 we have dv=dx_1\\wedge dx_2\\neq 0 and v\\wedge dv=0, so this is a counterexample.' Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-249971.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-249971.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 243636
+  },
+  "mo-332716": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/332716",
+    "https://mathoverflow.net/posts/332716/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-332716.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-332716.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243651"
+   ],
+   "reason": "Community review (issue 243651): The absence of negative discrete spectrum for Gribov's operator under small L^4 gauge potentials was already established in comments on the source MathOverflow thread by Willie Wong (comments 830331 and 830535, confirmed by the questioner in comment 830547). Using the 4D Gagliardo-Nirenberg-Sobolev inequality ||u||_{L^4} = C ||du||_{L^2} together with L^4-L^4-L^2 Holder estimates, Wong bounds the first-order term by C ||A_mu||_{L^4} ||d alpha||_{L^2}^2, showing the quadratic form is positive semidefinite for small ||A_mu||_{L^4} and hence admits no negative spectrum. - Source question: https://mathoverflow.net/questions/332716 - Live comments (830331, 830535, 830547): https://mathoverflow.net/posts/332716/comments Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-332716.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-332716.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243651
+  },
+  "mo-304199": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/304199",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-304199.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-304199.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243657"
+   ],
+   "reason": "Community review (issue 243657): The claim formalized in `statements/mo-304199.lean` is explicitly a textbook step from J.-P. Serre's *Linear Representations of Finite Groups* (Chapter 10) and was already resolved verbatim on MathOverflow 304199 ( https://mathoverflow.net/questions/304199 ). In fact, the docstring of `statements/mo-304199.lean` states that it formalizes 'the step of Serre's proof of Brauer's induction theorem that the asker cannot justify'. In the live MathOverflow question, the asker already writes `\\ell R(G) \\le V_p` and `[R(G) : \\ell R(G)] = [R(G) : V_p][V_p : \\ell R(G)]`, getting stuck only because they miswrote `[R(G) : \\ell R(G)]` as `\\ell h` rather than `\\ell^h`. Geoff Robinson's comment directly on that question resolves this verbatim: \"By the way, $[R(G):\\ell R(G)]$ is $\\ell^{h},$ not $\\ell h$. Since the former is coprime to $p$, but the latter might not be, this might be the source of your difficulty.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-304199.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-304199.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243657
+  },
+  "mo-350503": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/350503",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-350503.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-350503.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243663"
+   ],
+   "reason": "Community review (issue 243663): MathOverflow question https://mathoverflow.net/questions/350503 asks whether any two factorizations E - Ebar - B and E - Ebar' - B of E - B whose fibers lie in an accessible reflective subcategory S_L and whose first maps are S_L-local equivalences must be equivalent over B. On the same thread, Valery Isaev's comment refutes this verbatim: \"It is not enough to require that its fiber is S_L-local. For example, the fiber of the Hopf fibration f : S^3 - S^2 is f-local, but the actual f-localization of f over S^2 is the identity map.\" Taking S_L to be f-local spaces and E - B to be f : S^3 - S^2 yields both S^3 - S^3 - S^2 (fiber S^1 is f-local) and S^3 - S^2 - S^2 (fiber * is f-local and f is an f-local equivalence) with S^3 not equivalent to S^2. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-350503.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-350503.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "mradon1337"
+   ],
+   "issue": 243663
+  },
+  "mo-368793": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://arxiv.org/abs/1507.05668",
+    "https://arxiv.org/abs/1308.2442",
+    "https://mathoverflow.net/questions/368793",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-368793.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-368793.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243670"
+   ],
+   "reason": "Community review (issue 243670): The formal statement in `statements/mo-368793.lean` merely constructs the 2-dimensional log-symplectic surface `(C^2, {xy = 0}, (dx/x) ∧ (dy/y))` and verifies that `{xy = 0}` cannot be locally cut out by a single holomorphic function with nonzero differential at `0`. This exact normal-crossings log-symplectic model and its failure to satisfy the P-normal hypothesis for the smooth/log-Darboux local normal form were already explicitly recorded in https://arxiv.org/abs/1507.05668 and https://arxiv.org/abs/1308.2442 Verbatim source text from Brent Pym (2015), https://arxiv.org/abs/1507.05668 (Section 2.2, Examples): \"When $X = \\mathbb{C}^2$ with coordinates $(x,y)$, every log symplectic structure can be written as $\\omega = \\frac{dx\\wedge dy}{f}$ where $f \\in \\mathcal{O}_{\\mathbb{C}^2}$ is square-free and $D$ is its zero locus.\" \"Let $X = \\mathbb{C}^{2n}$ with coordinates $(x_1,\\ldots,x_{2n})$ and let $D \\subset X$ be the union of the coordinate axes... Then the two-form $\\omega = \\sum_{1\\le ij \\le 2n} \\lambda_{ij} \\frac{dx_i}{x_i}\\wedge \\frac{dx_j}{x_j}$ is closed and logarithmic... It will be nondegenerate, defining a log symplectic form on $(\\mathbb{C}^{2n},D)$, if and only if the m…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243670
+  },
+  "mo-375523": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/375523",
+    "https://mathoverflow.net/a/375528",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-375523.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-375523.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243677"
+   ],
+   "reason": "Community review (issue 243677): The Lean statement and proof formalize the exact stabilizer identification of the SL(3, R)-orbit of the round conformal structure on S^2 as SL(3, R) / SO(3, R), which was already proved in the 2020 MathOverflow answer. Live retrieval confirms the answer's full text at https://mathoverflow.net/questions/375523 and https://mathoverflow.net/a/375528 - **Source (`https://mathoverflow.net/a/375528`):** Malkoun (2020-11-01) writes verbatim: \"any $g \\in \\SL(3,\\mathbb{R})$ can be written, by the polar decomposition, as $g = pq$ where $q \\in \\SO(3)$ and $p$ is a real symmetric positive-definite $3$-by-$3$ matrix of determinant $1$... one can always find an orthonormal basis of $\\mathbb{R}^3$, with respect to which $p$ becomes diagonal, say $p$ becomes $\\operatorname{diag}(\\lambda_1, \\lambda_2, \\lambda_3)$. If $p \\neq \\mathbf{1}$, then there exist two diagonal elements which are not equal... Then the Euclidean metric $g(N) = dx^2 + dy^2$ at the point $N$ gets pulled back by $p$ to $\\lambda_1^2 dx^2 + \\lambda_2^2 dy^2$ which is not a positive multiple of $g(N)$... We thus conclude that the subgroup of $\\SL(3,\\mathbb{R})$ which acts by Moebius transformations on the sphere at infinity is actua…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 243677
   }
  },
  "checked": {
