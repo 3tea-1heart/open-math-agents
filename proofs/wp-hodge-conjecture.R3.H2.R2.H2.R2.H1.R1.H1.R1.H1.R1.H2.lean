@@ -1,0 +1,79 @@
+import OMAReductions.R_wp_hodge_conjecture_R3_H2_R2_H2_R2_H1_R1_H1_R1_H1_R1
+
+-- Credit: @sashaMSU
+
+open MvPolynomial in
+private theorem realZeros {ι : Type} (p : MvPolynomial ι ℂ) (hp : p ≠ 0) :
+    IsMeagre {a : ι → ℝ | eval (fun i => (a i : ℂ)) p = 0} := by
+  have hc : Continuous (fun a : ι → ℝ => eval (fun i => (a i : ℂ)) p) :=
+    p.continuous_eval.comp (continuous_pi fun i => Complex.continuous_ofReal.comp (continuous_apply i))
+  apply IsNowhereDense.isMeagre
+  unfold IsNowhereDense
+  rw [(isClosed_eq hc continuous_const).closure_eq, Set.eq_empty_iff_forall_notMem]
+  intro a ha
+  rw [mem_interior_iff_mem_nhds, nhds_pi, Filter.mem_pi] at ha
+  obtain ⟨I, -, t, ht, h⟩ := ha
+  apply hp
+  apply MvPolynomial.funext_set (fun i => Complex.ofReal '' t i)
+    (fun i => (infinite_of_mem_nhds _ (ht i)).image Complex.ofReal_injective.injOn)
+  intro x hx
+  choose r hr he using fun i => hx i (Set.mem_univ i)
+  rw [← funext he, map_zero]
+  exact h (show r ∈ I.pi t from fun i _ => hr i)
+
+open MvPolynomial Module in
+set_option maxHeartbeats 800000 in
+theorem OMA.solution : OMA.R_wp_hodge_conjecture_R3_H2_R2_H2_R2_H1_R1_H1_R1_H1_R1.H2 := by
+  classical
+  intro n m d z S L h
+  let V := homogeneousSubmodule (Fin m) ℂ d
+  have : Module.Finite ℂ V := Module.Finite.of_fg (homogeneousSubmodule_fg (Fin m) ℂ d)
+  let I := Fin m × Fin n
+  let E (A : I → ℂ) : V →ₗ[ℂ] (S → ℂ) :=
+    { toFun := fun p a => eval (fun j => ∑ l, A (j,l) * z a l) p.val
+      map_add' := by intro p q; funext a; exact map_add _ p.val q.val
+      map_smul' := by intro c p; funext a; exact smul_eval _ p.val c }
+  let u : I → ℂ := Function.uncurry L
+  have hu : (E u).ker = ⊥ := by
+    refine LinearMap.ker_eq_bot'.mpr fun p hp => Subtype.ext ?_
+    exact h p.val p.property fun a ha => congrFun hp ⟨a,ha⟩
+  obtain ⟨g, hg⟩ := (E u).exists_leftInverse_of_injective hu
+  let b := finBasis ℂ V
+  let c := Pi.basisFun ℂ S
+  let B := LinearMap.toMatrix c b g
+  let v (a : S) (j : Fin m) : MvPolynomial I ℂ := ∑ l, X (j,l) * C (z a l)
+  let M : Matrix (Fin (finrank ℂ V)) (Fin (finrank ℂ V)) (MvPolynomial I ℂ) :=
+    Matrix.of fun i j => ∑ a : S, C (B i a) * eval₂ C (v a) (b j).val
+  have det (A : I → ℂ) :
+      eval A M.det = (LinearMap.toMatrix b b (g.comp (E A))).det := by
+    rw [RingHom.map_det, LinearMap.toMatrix_comp b c b]
+    congr 1
+    ext i j
+    change eval A (∑ a : S, C (B i a) * eval₂ C (v a) (b j).val) =
+      (B * LinearMap.toMatrix b c (E A)) i j
+    rw [map_sum, Matrix.mul_apply]
+    apply Finset.sum_congr rfl
+    intro a _
+    rw [map_mul, eval_C, ← eval_assoc, LinearMap.toMatrix_apply b c]
+    change _ = B i a * eval (fun k => ∑ l, A (k,l) * z a l) (b j).val
+    simp [Function.comp_def, v]
+  have hn : M.det ≠ 0 := by
+    intro he
+    have e := det u
+    rw [he, map_zero, hg, LinearMap.toMatrix_id, Matrix.det_one] at e
+    exact zero_ne_one e
+  refine IsMeagre.mono ?_ (realZeros M.det hn)
+  rintro A ⟨p,hp,hd,hz⟩
+  let r : I → ℂ := fun i => A i
+  change eval r M.det = 0
+  rw [det]
+  by_contra he
+  have hk := isUnit_iff_ne_zero.mpr he
+  rw [← Matrix.isUnit_iff_isUnit_det, LinearMap.isUnit_toMatrix_iff,
+    LinearMap.isUnit_iff_ker_eq_bot, LinearMap.ker_eq_bot'] at hk
+  let q : V := ⟨p,hd⟩
+  have hq : E r q = 0 := funext fun a => hz a a.property
+  apply hp
+  exact congrArg Subtype.val (hk q (by rw [LinearMap.comp_apply, hq, map_zero]))
+
+
