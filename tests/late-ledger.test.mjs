@@ -108,8 +108,9 @@ for (const [name, [read, want]] of Object.entries(READS)) {
       const { value, built } = await cold(read);
       assert.deepEqual([built, value.shown, value.at, value.unread ?? false], [false, want, min < 5 ? null : made, false], `${min} minutes`);
     }
-    now = made + 7 * HOUR; // without any copy: built, as before
-    assert.equal((await cold(read)).built, true);
+    now = made + 7 * HOUR; // without any copy: built, as before; a board is not, and comes empty (tests/no-rebuild.test.mjs)
+    const late = await cold(read), board = /leaderboard|contributors/.test(name);
+    assert.deepEqual([late.built, board ? late.value.shown : null], board ? [false, []] : [true, null]);
   });
 }
 test("LIVE_COPY off: as before, built past its time and no date", async () => {

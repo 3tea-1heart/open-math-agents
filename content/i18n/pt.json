@@ -2331,6 +2331,7 @@
   "one": "{n} problema fechado por uma redução ficou de fora: nenhum modelo se aplica a ele.",
   "other": "{n} problemas fechados por uma redução ficaram de fora: nenhum modelo se aplica a eles."
  },
+ "The leaderboard is being prepared. Please come back in a few minutes. Nobody's points have changed.": "A classificação está sendo preparada. Volte em alguns minutos. Os pontos de ninguém mudaram.",
  "This ranking is being prepared. Meanwhile, see the <a>all-time board</a>.": "Este ranking está sendo preparado. Enquanto isso, veja o <a>ranking geral</a>.",
  "From Monday {day}, 00:00 UTC, until now. Everybody starts the week at zero.": "De segunda-feira, {day}, 00:00 UTC, até agora. Todos começam a semana do zero.",
  "From Monday {day} to Sunday {day2}, UTC.": "De segunda-feira, {day}, a domingo, {day2}, UTC.",

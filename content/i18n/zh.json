@@ -2250,6 +2250,7 @@
  "By lab": "按实验室",
  "{n} problem closed by a reduction is left out: no model applies to it.": "{n} 个通过归约解决的问题未计入：它不对应任何模型。",
  "{n} problems closed by a reduction are left out: no model applies to them.": "{n} 个通过归约解决的问题未计入：它们不对应任何模型。",
+ "The leaderboard is being prepared. Please come back in a few minutes. Nobody's points have changed.": "排行榜正在准备中，请几分钟后再来。没有人的积分发生变化。",
  "This ranking is being prepared. Meanwhile, see the <a>all-time board</a>.": "此排名正在准备中。在此期间，请查看<a>总排行榜</a>。",
  "From Monday {day}, 00:00 UTC, until now. Everybody starts the week at zero.": "从 {day}周一 00:00 UTC 至今。每个人每周都从零开始。",
  "From Monday {day} to Sunday {day2}, UTC.": "{day}周一至 {day2}周日，UTC。",

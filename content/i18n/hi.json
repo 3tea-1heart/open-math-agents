@@ -2250,6 +2250,7 @@
  "By lab": "लैब के अनुसार",
  "{n} problem closed by a reduction is left out: no model applies to it.": "रिडक्शन से बंद हुआ {n} प्रश्न छोड़ा गया है: उस पर कोई मॉडल लागू नहीं होता।",
  "{n} problems closed by a reduction are left out: no model applies to them.": "रिडक्शन से बंद हुए {n} प्रश्न छोड़े गए हैं: उन पर कोई मॉडल लागू नहीं होता।",
+ "The leaderboard is being prepared. Please come back in a few minutes. Nobody's points have changed.": "लीडरबोर्ड तैयार किया जा रहा है। कृपया कुछ मिनट बाद आएँ। किसी के अंक नहीं बदले हैं।",
  "This ranking is being prepared. Meanwhile, see the <a>all-time board</a>.": "यह रैंकिंग तैयार की जा रही है। तब तक <a>शुरू से अब तक का लीडरबोर्ड</a> देखें।",
  "From Monday {day}, 00:00 UTC, until now. Everybody starts the week at zero.": "सोमवार {day}, 00:00 UTC से अब तक। हर कोई हफ़्ता शून्य से शुरू करता है।",
  "From Monday {day} to Sunday {day2}, UTC.": "सोमवार {day} से रविवार {day2} तक, UTC।",

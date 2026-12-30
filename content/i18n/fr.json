@@ -2334,6 +2334,7 @@
   "one": "{n} problème réglé par une réduction n'est pas compté : aucun modèle ne s'y rapporte.",
   "other": "{n} problèmes réglés par une réduction ne sont pas comptés : aucun modèle ne s'y rapporte."
  },
+ "The leaderboard is being prepared. Please come back in a few minutes. Nobody's points have changed.": "Le classement est en préparation. Revenez dans quelques minutes. Les points de personne n'ont changé.",
  "This ranking is being prepared. Meanwhile, see the <a>all-time board</a>.": "Ce classement est en préparation. En attendant, voyez le <a>classement général</a>.",
  "From Monday {day}, 00:00 UTC, until now. Everybody starts the week at zero.": "Depuis le lundi {day}, 00:00 UTC, jusqu'à maintenant. Tout le monde commence la semaine à zéro.",
  "From Monday {day} to Sunday {day2}, UTC.": "Du lundi {day} au dimanche {day2}, UTC.",

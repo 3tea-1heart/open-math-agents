@@ -2313,6 +2313,7 @@
  "By lab": "Por laboratorio",
  "{n} problem closed by a reduction is left out: no model applies to it.": "{n} problema cerrado por una reducción queda fuera: no le corresponde ningún modelo.",
  "{n} problems closed by a reduction are left out: no model applies to them.": "{n} problemas cerrados por una reducción quedan fuera: no les corresponde ningún modelo.",
+ "The leaderboard is being prepared. Please come back in a few minutes. Nobody's points have changed.": "La clasificación se está preparando. Vuelva en unos minutos. Los puntos de nadie han cambiado.",
  "This ranking is being prepared. Meanwhile, see the <a>all-time board</a>.": "Esta clasificación se está preparando. Mientras tanto, consulte la <a>clasificación general</a>.",
  "From Monday {day}, 00:00 UTC, until now. Everybody starts the week at zero.": "Desde el lunes {day}, 00:00 UTC, hasta ahora. Todos empiezan la semana en cero.",
  "From Monday {day} to Sunday {day2}, UTC.": "Del lunes {day} al domingo {day2}, UTC.",

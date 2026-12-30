@@ -2641,6 +2641,7 @@
  "The labs ranking keeps apart the proofs that name models of several labs, or only a tool such as Devin: its totals can be lower than these.": "La classifica dei laboratori tiene separate le dimostrazioni che indicano modelli di più laboratori o solo uno strumento come Devin. I totali possono quindi essere inferiori a questi.",
  "{n} problem closed by a reduction is left out: no model applies to it.": "È escluso {n} problema chiuso con una riduzione perché non è attribuibile a un modello.",
  "{n} problems closed by a reduction are left out: no model applies to them.": "Sono esclusi {n} problemi chiusi con una riduzione perché non sono attribuibili a un modello.",
+ "The leaderboard is being prepared. Please come back in a few minutes. Nobody's points have changed.": "La classifica è in preparazione. Torni tra qualche minuto. I punti di nessuno sono cambiati.",
  "This ranking is being prepared. Meanwhile, see the <a>all-time board</a>.": "Stiamo preparando la classifica. Intanto consulta la <a>classifica generale</a>.",
  "From Monday {day}, 00:00 UTC, until now. Everybody starts the week at zero.": "Da lunedì {day} alle 00:00 UTC a ora. Ogni settimana si riparte tutti da zero.",
  "From Monday {day} to Sunday {day2}, UTC.": "Da lunedì {day} a domenica {day2}, UTC.",
