@@ -1,97 +1,88 @@
 import OMAReductions.R_metric_tsp_subtour_lp_integrality_gap_R1_H2_R1_H2_R1_H3_R1
 
 /-!
-Simultaneous approximation with repeated and complementary entries.
+# Shared denominators up to reflection
 
-Use one coordinate of the pigeonhole argument for each distinct positive
-distance to the nearer endpoint of the unit interval. The endpoints are
-exact for every denominator. Reflecting a numerator m to d - m handles
-the other side of the interval with the same error.
+Credit: @yi908478-oss. Folded problem and reduction by @iKzN.
+Use the pigeonhole proof of Dirichlet's simultaneous approximation
+theorem. Only one bin is needed per distinct positive distance to an
+endpoint. Reflect an integer approximant along with the coordinate.
 -/
 
-private noncomputable def cell {L : ℕ} (hL : 0 < L) {x : ℝ} (hx : 0 ≤ x) : Fin L :=
-  ⟨⌊(x - ⌊x⌋₊) * (L : ℝ)⌋₊, by
-    have h : 0 < (L : ℝ) := by exact_mod_cast hL
-    apply (Nat.floor_lt (mul_nonneg (sub_nonneg.mpr (Nat.floor_le hx)) h.le)).mpr
-    exact mul_lt_of_lt_one_left h (by linarith only [Nat.lt_floor_add_one x])⟩
+open Finset
 
-private lemma same_cell {L : ℕ} {hL : 0 < L} {x y : ℝ} {hx : 0 ≤ x} {hy : 0 ≤ y}
-    (he : cell hL hx = cell hL hy) :
-    |(x - ⌊x⌋₊) - (y - ⌊y⌋₊)| < 1 / (L : ℝ) := by
-  have h : 0 < (L : ℝ) := by exact_mod_cast hL
-  let u := (x - ⌊x⌋₊) * (L : ℝ)
-  let v := (y - ⌊y⌋₊) * (L : ℝ)
-  have heq : ⌊u⌋₊ = ⌊v⌋₊ := congrArg Fin.val he
-  have hu : (⌊u⌋₊ : ℝ) ≤ u := Nat.floor_le (mul_nonneg (sub_nonneg.mpr (Nat.floor_le hx)) h.le)
-  have hv : (⌊v⌋₊ : ℝ) ≤ v := Nat.floor_le (mul_nonneg (sub_nonneg.mpr (Nat.floor_le hy)) h.le)
-  have hu' := Nat.lt_floor_add_one u
-  have hv' := Nat.lt_floor_add_one v
-  rw [heq] at hu hu'
-  rw [lt_div_iff₀ h, ← abs_of_pos h, ← abs_mul, sub_mul]
-  change |u - v| < 1
-  exact abs_lt.mpr ⟨by linarith, by linarith⟩
-
-private lemma approximate {L : ℕ} (hL : 0 < L) (s : Finset ℝ) (hs : ∀ r ∈ s, 0 ≤ r) :
+private theorem simultaneous (s : Finset ℝ) (L : ℕ) (hl : 0 < L) :
     ∃ d : ℕ, 0 < d ∧ d ≤ L ^ s.card ∧
-      ∀ r ∈ s, ∃ m : ℕ, |(m : ℝ) - d * r| < 1 / (L : ℝ) := by
+      ∀ y ∈ s, ∃ b : ℤ, |(b : ℝ) - d * y| < 1 / (L : ℝ) := by
+  classical
+  have hL : (0 : ℝ) < L := by exact_mod_cast hl
   let N := L ^ s.card
-  let box : Fin (N + 1) → ↥s → Fin L :=
-    fun k r => cell hL (mul_nonneg (Nat.cast_nonneg k.val) (hs r.val r.property))
-  obtain ⟨a, b, hab, he⟩ : ∃ a b : Fin (N + 1), a < b ∧ box a = box b := by
-    obtain ⟨u, v, hne, huv⟩ := Fintype.exists_ne_map_eq_of_card_lt box
-      (by simp [N])
-    rcases lt_or_gt_of_ne hne with h | h
-    · exact ⟨u, v, h, huv⟩
-    · exact ⟨v, u, h, huv.symm⟩
-  have hab' : a.val < b.val := hab
-  refine ⟨b.val - a.val, Nat.sub_pos_of_lt hab',
-    (Nat.sub_le _ _).trans (Nat.le_of_lt_succ b.isLt),
-    ?_⟩
-  intro r hr
-  refine ⟨⌊(b.val : ℝ) * r⌋₊ - ⌊(a.val : ℝ) * r⌋₊, ?_⟩
-  have hle := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hab'.le) (hs r hr)
-  rw [Nat.cast_sub (Nat.floor_mono hle), Nat.cast_sub hab'.le]
-  have h := same_cell (congrFun he ⟨r, hr⟩)
-  convert h using 2
-  ring
+  let box : Fin (N + 1) → (↥s → Fin L) := fun k y =>
+    ⟨⌊Int.fract ((k.val : ℝ) * y.val) * L⌋₊, by
+      apply (Nat.floor_lt (mul_nonneg (Int.fract_nonneg _) hL.le)).2
+      exact mul_lt_of_lt_one_left hL (Int.fract_lt_one _)⟩
+  have small : Fintype.card (↥s → Fin L) < Fintype.card (Fin (N+1)) := by
+    simp [N]
+  obtain ⟨i, j, hn, he⟩ := Fintype.exists_ne_map_eq_of_card_lt box small
+  have pair : ∃ a c : Fin (N + 1), a < c ∧ box a = box c := by
+    rcases lt_or_gt_of_ne hn with h | h
+    · exact ⟨i, j, h, he⟩
+    · exact ⟨j, i, h, he.symm⟩
+  obtain ⟨a,c,h,eq⟩ := pair
+  have ha : a.val < c.val := h
+  have hc : c.val ≤ N := Nat.le_of_lt_succ c.isLt
+  refine ⟨c.val - a.val, Nat.sub_pos_of_lt ha, le_trans (Nat.sub_le _ _) hc, ?_⟩
+  intro y hy
+  let u := Int.fract ((a.val : ℝ) * y)
+  let v := Int.fract ((c.val : ℝ) * y)
+  have same : ⌊u * L⌋₊ = ⌊v * L⌋₊ := congrArg Fin.val (congrFun eq ⟨y,hy⟩)
+  have au : (⌊u * L⌋₊ : ℝ) ≤ u * L := Nat.floor_le (mul_nonneg (Int.fract_nonneg _) hL.le)
+  have av : (⌊v * L⌋₊ : ℝ) ≤ v * L := Nat.floor_le (mul_nonneg (Int.fract_nonneg _) hL.le)
+  have bu := Nat.lt_floor_add_one (u * L)
+  have bv := Nat.lt_floor_add_one (v * L)
+  rw [same] at au bu
+  have err : |u - v| < 1 / (L : ℝ) := by
+    rw [lt_div_iff₀ hL, ← abs_of_pos hL, ← abs_mul, abs_lt]
+    constructor <;> linarith
+  refine ⟨⌊(c.val : ℝ) * y⌋ - ⌊(a.val : ℝ) * y⌋, ?_⟩
+  rw [Int.cast_sub, Nat.cast_sub ha.le]
+  have hdiff : (⌊(c.val : ℝ) * y⌋ : ℝ) - ⌊(a.val : ℝ) * y⌋ -
+      ((c.val : ℝ) - a.val) * y = u - v := by
+    unfold u v Int.fract
+    ring
+  rwa [hdiff]
 
-private lemma reflect_approx {L d m : ℕ} {x : ℝ} (hL : 0 < L) (hx : 0 ≤ x)
-    (h : |(m : ℝ) - d * (1 - x)| < 1 / (L : ℝ)) :
-    |((d - m : ℕ) : ℝ) - d * x| < 1 / (L : ℝ) := by
-  have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
-  have err := h.trans_le ((div_le_one (by linarith : (0 : ℝ) < L)).mpr hL')
-  have hm : (m : ℝ) < (d : ℝ) + 1 := by
-    linarith only [(abs_lt.mp err).2, mul_nonneg (Nat.cast_nonneg d) hx]
-  have hmd : m < d + 1 := by exact_mod_cast hm
-  rw [Nat.cast_sub (Nat.le_of_lt_succ hmd)]
-  rw [← abs_neg]
-  convert h using 2
-  ring
-
-theorem OMA.solution : OMA.R_metric_tsp_subtour_lp_integrality_gap_R1_H2_R1_H2_R1_H3_R1.H1 := by
-  intro ι inst L hL x hx
-  let r (i : ι) := min (x i) (1 - x i)
-  let s := (Finset.univ.image r).erase 0
-  have hmem (i : ι) : r i ∈ Finset.univ.image r :=
-    Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩
-  have hs : ∀ y ∈ s, 0 ≤ y := by
-    intro y hy
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_of_mem_erase hy)
-    exact le_min (hx i).1 (sub_nonneg.mpr (hx i).2)
-  obtain ⟨d, hd, hb, ha⟩ := approximate hL s hs
-  refine ⟨d, hd, hb, ?_⟩
-  have each (i : ι) : ∃ m : ℕ, |(m : ℝ) - d * x i| < 1 / (L : ℝ) := by
-    have small : ∃ m : ℕ, |(m : ℝ) - d * r i| < 1 / (L : ℝ) := by
-      by_cases hz : r i = 0
+theorem OMA.solution :
+    OMA.R_metric_tsp_subtour_lp_integrality_gap_R1_H2_R1_H2_R1_H3_R1.H1 := by
+  classical
+  intro ι _ L hl x hx
+  let S := (univ.image fun i => min (x i) (1 - x i)).erase 0
+  obtain ⟨d,hd,hd',h⟩ := simultaneous S L hl
+  refine ⟨d,hd,hd',?_⟩
+  have hL : (0 : ℝ) < L := by exact_mod_cast hl
+  have one : 1 / (L : ℝ) ≤ 1 := (div_le_one hL).mpr (by exact_mod_cast hl)
+  have pt (i : ι) : ∃ k : ℕ, |(k : ℝ) - d * x i| < 1 / (L : ℝ) := by
+    let y := min (x i) (1 - x i)
+    have hy : ∃ b : ℤ, |(b : ℝ) - d * y| < 1 / (L : ℝ) := by
+      by_cases hz : y = 0
       · refine ⟨0, ?_⟩
-        rw [hz, mul_zero, Nat.cast_zero, sub_zero, abs_zero]
-        positivity
-      · exact ha (r i) (Finset.mem_erase.mpr ⟨hz, hmem i⟩)
-    obtain ⟨m, hm⟩ := small
-    rcases le_total (x i) (1 - x i) with h | h
-    · rw [show r i = x i from min_eq_left h] at hm
-      exact ⟨m, hm⟩
-    · rw [show r i = 1 - x i from min_eq_right h] at hm
-      exact ⟨d - m, reflect_approx hL (hx i).1 hm⟩
-  choose f hf using each
-  exact ⟨f, hf⟩
+        simpa [hz] using (one_div_pos.mpr hL)
+      · exact h y (mem_erase.mpr ⟨hz, mem_image.mpr ⟨i, mem_univ _, rfl⟩⟩)
+    obtain ⟨b,hb⟩ := hy
+    have hz : ∃ z : ℤ, |(z : ℝ) - d * x i| < 1 / (L : ℝ) := by
+      rcases le_total (x i) (1 - x i) with hu | hu
+      · exact ⟨b, by simpa [y, min_eq_left hu] using hb⟩
+      · refine ⟨(d : ℤ) - b, ?_⟩
+        rw [Int.cast_sub, Int.cast_natCast]
+        have hr : (d : ℝ) - b - d * x i = -((b : ℝ) - d * y) := by
+          rw [show y = 1 - x i from min_eq_right hu]
+          ring
+        rwa [hr, abs_neg]
+    obtain ⟨z,hz⟩ := hz
+    have h0 : (0 : ℝ) ≤ d * x i := mul_nonneg (Nat.cast_nonneg _) (hx i).1
+    have h1 : (-1 : ℝ) < (z : ℝ) := by linarith [(abs_lt.mp hz).1]
+    have h2 : (-1 : ℤ) < z := by exact_mod_cast h1
+    refine ⟨z.toNat, ?_⟩
+    rwa [← Int.cast_natCast, Int.toNat_of_nonneg (show 0 ≤ z by omega)]
+  choose f hf using pt
+  exact ⟨f,hf⟩
