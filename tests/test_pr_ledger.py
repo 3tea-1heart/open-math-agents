@@ -4554,6 +4554,32 @@ class R17ReviewTest(SweepSpeedBase):
             read('o/r', 'q', {}, None, None)
         self.assertEqual((len(calls), time_.slept), (1, []))
 
+    def test_a_comparison_without_an_answer_slows_only_itself(self):
+        # 30 Dec: run 52675093296 ended as throttled: four answers "no diff" for one old merge had put 80 s between all
+        # requests, past the run's end
+        time_ = FakeTime(latency=0.0)
+        spacing = ledger.Spacing(time_.monotonic, time_.sleep, end=1000.0)
+        starts = []
+
+        def github(repo, query, variables, root, budget):
+            starts.append((variables['base'], time_.t))
+            if variables['base'] == 'old':
+                raise ledger.DiffUnavailable('no diff')
+            return dict(status='ahead')
+        read = ledger.spaced(github, spacing)
+        with self.assertRaises(ledger.DiffUnavailable):
+            ledger.contains(read, 'o/r', None, None, 'old', 'main')
+        olds = [t for base, t in starts]
+        self.assertEqual([b - a for a, b in zip(olds, olds[1:])], [10.0, 20.0, 40.0])
+        for n in range(6):
+            self.assertTrue(ledger.contains(read, 'o/r', None, None, f'new{n}', 'main'))
+        self.assertLessEqual(starts[-1][1] - olds[-1], 6 * ledger.GITHUB_EVERY)
+        time_.t = 999.0   # near the end: a run out of time, not a throttled one
+        with self.assertRaises(ledger.DiffUnavailable):
+            read('o/r', ledger.REST_COMPARE, dict(base='old', head='main'), None, None)
+        with self.assertRaises(ledger.Deadline):
+            read('o/r', ledger.REST_COMPARE, dict(base='old', head='main'), None, None)
+
     def test_p2_a_run_past_its_deadline_ends_without_exit_3(self):
         # slow GitHub answers (40 s each): r17 went on starting requests after the run's deadline (the cycle in
         # progress); r18: none starts at or after it, the cut step is a doubt (invalidated), and the exit is not 3

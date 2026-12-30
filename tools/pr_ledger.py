@@ -255,7 +255,7 @@ CONTRACT = 12           # docs/pr-ledger-put.md: every answer carries contract =
 COMPARES = 30           # r10: ancestry reads (REST compare) of merged PRs against the site's main per cycle, rotating
 COMPARE_TRIES = 4       # times one ancestry read is asked while GitHub has no diff for it ("temporarily unavailable due to
                         # heavy server load", on page 2 too). 28 Dec: asked again some seconds later it was answered;
-                        # the run's spacing puts 10, 20 and 40 s between the tries (Spacing.failed)
+                        # the run's spacing puts 10, 20 and 40 s between the tries (Spacing.unanswered)
 REST_FILES = 'REST pulls/{number}/files'      # r10 (P1-6): previous_filename of renames (GraphQL has only the new path)
 REST_HEAD = 'REST pulls/{number}'             # r11/r12 (P2): the head and base those REST pages belong to (GraphQL's)
 REST_COMPARE = 'REST compare/{base}...{head}'  # r10 (P1-8, P1-9): ancestry against the site's usable main
@@ -524,13 +524,16 @@ class Spacing:
         self.monotonic, self.sleep, self.base, self.every, self.burst = monotonic, sleep, every, every, burst
         self.due = None     # the bucket's theoretical start time of the next request (GCRA)
         self.hold = None    # after a failure: no start before this
+        self.again = (None, 0, 0.0)   # the read GitHub had no diff for last, how often in a row, its next start
         self.end = end      # r17: the run's deadline (monotonic); None: unbounded
 
-    def wait(self):
+    def wait(self, asked=None):
         now = self.monotonic()
         if self.due is None:
             self.due = now
         start = max(self.due - (self.burst - 1) * self.every, self.hold or now)
+        if asked is not None and asked == self.again[0]:
+            start = max(start, self.again[2])
         if start > now and self.end is not None and start > self.end and self.every > self.base:
             raise ingest.Throttled(f'GitHub back-off ({self.every:.0f} s) outlasts the run: no more requests')
         if self.end is not None and max(start, now) >= self.end:   # r18 (review P2): the deadline bounds requests too
@@ -547,17 +550,29 @@ class Spacing:
     def succeeded(self):
         self.every, self.hold = max(self.base, self.every / 2), None
 
+    def unanswered(self, asked):
+        """GitHub answered that it has no diff for this read: only the same read waits (10, 20, 40 s). 30 Dec 2026: as a
+        failure, four such answers for one old merge slowed every later request to one in 80 s, and a run near its end
+        stopped as if throttled (exit 3: the next one waits up to 30 min, the site unknown meanwhile)."""
+        self.succeeded()
+        tries = self.again[1] + 1 if asked == self.again[0] else 1
+        self.again = (asked, tries, self.monotonic() + min(GITHUB_BACKOFF, self.base * 2 ** tries))
+
 
 def spaced(read, spacing):
     """read, each call started through spacing (Spacing): the run's every GitHub request."""
     def paced(repo, query, variables, root, budget):
-        spacing.wait()
+        asked = repr((query, variables))
+        spacing.wait(asked)
         try:
             got = read(repo, query, variables, root, budget)
         except ingest.OverBudget:   # refused before any request was made
             raise
         except (ingest.NotFound, RestNotFound):   # 27 Dec: GitHub answered (not found): no back-off for it
             spacing.succeeded()
+            raise
+        except DiffUnavailable:   # 30 Dec: so is this one
+            spacing.unanswered(asked)
             raise
         except (ingest.Throttled, RuntimeError, ValueError, OSError, subprocess.SubprocessError):
             spacing.failed()
