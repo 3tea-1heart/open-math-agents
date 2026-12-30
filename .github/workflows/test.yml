@@ -757,6 +757,8 @@ jobs:
       - *open-tree
       - name: The site's claims on the remote checking server (tools/site_batch_remote.sh, tools/leanfast.py, mock server; 6 shards at once)
         run: TEST_PARALLEL=6 bash tests/test_site_batch_remote.sh   # (tests/test_leanfast_sign.py: in the merger job)
+      - name: A site lane claims ahead (SITE_LANES_AHEAD), with the order, the leases, one landing, a cut job's claims back at once
+        run: bash tests/test_site_lane_ahead.sh
       - name: A site lane's landing reads main through REST while GitHub refuses Git (.github/lanes-main-rest)
         run: bash tests/test_lanes_main_rest.sh && bash tests/test_lanes_main_rest_reads.sh
       - name: The same for the loop's groups of [batch] pull requests (the name "batch" there)

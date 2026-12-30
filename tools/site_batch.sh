@@ -2047,7 +2047,55 @@ land_hold_until() {
 # deadline, SITE_LAND_WAIT_MAX counted from the end of the checks, a lapsed lease): one reached, the push loop below
 # stops exactly as it does for it (accepted files not on main go back keeping their place, no keep). Unset: as before.
 OVL_AFTER=""; [[ -z $SPLIT && -n ${SITE_LAND_AFTER:-} ]] && OVL_AFTER=$SITE_LAND_AFTER
-prev_landing() { [[ -n $OVL_AFTER && ! -e $OVL_AFTER ]]; }
+# (SITE_LANE_AHEAD=1, SITE_LANE_AHEAD_MAX=3: up to three claims at once, so SITE_LAND_AFTER may name several markers, one a line: all are waited for)
+ovl_unmet() {  # $1: markers, one a line: 0 while one of them is not there
+  local f; [[ -n $1 ]] || return 1
+  while IFS= read -r f; do [[ -z $f || -e $f ]] || return 0; done <<< "$1"
+  return 1
+}
+prev_landing() { ovl_unmet "$OVL_AFTER"; }
+# SITE_LANE_AHEAD=1 (tools/site_lane.sh), one claim sent while the one before is still checked. SITE_SENT_FILE: written
+# once every file of this claim that can be sent is on the checking server (site_batch_remote.sh r_said_sent): the lane may
+# take its next claim. SITE_CHECK_AFTER: the SITE_CHECKED_FILEs of the claims before this one: no check with Lean starts
+# here, nor is the checkout touched, until all of them are there (checks_turn): two claims never check here at once.
+# SITE_CLAIM_HELD_FILE: the claim's id and its receipts, for the give-back of a job that was cut
+# (tools/site_lane_release.sh) and for the lane's other claims (held_twice). All unset: nothing below changes.
+OVL_CHECK=""; [[ -z $SPLIT && -n ${SITE_CHECK_AFTER:-} ]] && OVL_CHECK=$SITE_CHECK_AFTER
+OVL_HELD=""; [[ -z $SPLIT && -n ${SITE_CLAIM_HELD_FILE:-} ]] && OVL_HELD=$SITE_CLAIM_HELD_FILE
+checks_turn() {
+  local k todo=0 t0
+  ovl_unmet "$OVL_CHECK" || return 0
+  (( ! NOLOCAL && ! ${r_early:-0} )) || return 0   # (nothing is checked here then)
+  for (( k = 0; k < N; k++ )); do [[ -z ${VERDICT[$k]} && -z ${WAIT[$k]:-} ]] && todo=$(( todo + 1 )); done
+  (( todo )) || return 0
+  log "the lane's earlier claim is still being checked: the $todo files to check here wait for it"
+  t0=$(date +%s)
+  while ovl_unmet "$OVL_CHECK" && time_left "$check_max"; do sleep "${SITE_LAND_AFTER_POLL:-5}"; done
+  log "checkwait: $(( $(date +%s) - t0 ))s waiting for the lane's earlier claim's checks"
+  ovl_unmet "$OVL_CHECK" || return 0
+  for (( k = 0; k < N; k++ )); do
+    [[ -z ${VERDICT[$k]} && -z ${WAIT[$k]:-} ]] || continue
+    keep_place "$k" "the run's deadline came before the lane's earlier claim was checked: tried again"; own_local "$k" && NEEDLOC[$k]=1
+  done
+  defer_dependents
+}
+# held_twice: a receipt that another running claim of this lane has on its record (its lease lapsed while it was being
+# checked, or it has just given it back) goes back unchecked, so no file is ever in two claims of one lane
+held_twice() {
+  local d=${OVL_HELD%/*} f n k
+  local -A o=()
+  [[ -n $OVL_HELD ]] || return 0
+  for f in "$d"/*; do
+    n=${f##*/}; [[ $f != "$OVL_HELD" && $n =~ ^[0-9]+$ && -e ${d%/*}/live/$n ]] || continue
+    for k in $(sed -n 's/^receipts=//p' "$f" 2> /dev/null); do o[$k]=$n; done
+  done
+  for (( k = 0; k < N; k++ )); do
+    [[ -n ${o[${SEQ[$k]}]:-} && -z ${VERDICT[$k]} ]] || continue
+    keep_place "$k" "another running claim of this lane has it: tried again"
+    log "${PATHS[$k]} (receipt ${SEQ[$k]}): the lane's claim ${o[${SEQ[$k]}]} has it too: not taken here"
+  done
+  { printf 'claim=%s\nreceipts=%s\n' "$CLAIM" "${SEQ[*]}" > "$OVL_HELD.tmp" && mv -f "$OVL_HELD.tmp" "$OVL_HELD"; } 2> /dev/null || log "the claim's record could not be written ($OVL_HELD)"
+}
 ovl_mark() { [[ -z $SPLIT && -n ${1:-} ]] || return 0; : > "$1" 2> /dev/null || log "the lane's marker $1 could not be written"; }
 # OVL_GE: where the landing's quiet fetches (retip, a merged commit's fetch) put git's complaints under the overlap, so
 # lock-file and commit-graph ones (two claims' git at once) show in the claim's log: off, /dev/null as before
@@ -2401,6 +2449,11 @@ if (( REMOTE )); then
   room=""
   [[ $SPLIT == work || $SPLIT == land ]] ||
   room=$(r_lf 35 capacity 2>/dev/null | jq -r 'if .status == 200 and (.body.room | type) == "number" and .body.room >= 0 then .body.room | floor else "" end' 2>/dev/null) || room=""
+  # (SITE_CLAIM_AHEAD=1: an earlier claim of the lane is still being checked: with no room for this one, none is taken,
+  # not even one to be checked here: it would only hold its files)
+  if [[ -z $SPLIT && ${SITE_CLAIM_AHEAD:-0} == 1 ]] && { [[ ! $room =~ ^[0-9]+$ ]] || (( room == 0 )); }; then
+    log "no claim ahead: the checking server has no room, or did not answer"; exit 0
+  fi
   if [[ $SPLIT == work || $SPLIT == land ]]; then :   # (the claim, sized by the claim job, is read from claim.json)
   elif [[ ! $room =~ ^[0-9]+$ ]] && [[ ${SITE_REMOTE_FAULT:-defer} == local ]] && (( ! NOLOCAL )); then
     log "the checking server did not answer (capacity): this claim is checked here"; REMOTE=0
@@ -2475,6 +2528,8 @@ fi
 # exactly that commit: lib/submitstore.ts PREREQ_HOLD_MAX_HOURS)
 # (SITE_SPLIT=work and land: the claim job's claim, as the site answered it, from claim.json)
 if [[ $SPLIT == work || $SPLIT == land ]]; then ans=$SPLIT_ANS; else
+# (before the request, so a claim whose answer is lost is known too)
+[[ -z $OVL_HELD ]] || printf 'claim=%s\nreceipts=\n' "$CLAIM" > "$OVL_HELD" || die "the claim's record could not be written ($OVL_HELD): nothing claimed"
 MAIN_AT=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null) || MAIN_AT=""
 (( ! MAIN_REUSED )) || MAIN_AT=""   # (an older main: the site refuses nothing on it)
 # (SITE_NO_LOCAL_LEAN=1: noLocal, so the site leaves out the submissions with a file reported needsLocal)
@@ -2684,6 +2739,7 @@ while IFS= read -r row; do
   N=$(( N + 1 ))
 done < <(jq -c '.files[]' <<< "$ans")
 log "claim $CLAIM: $N files (receipts ${SEQ[0]}..${SEQ[N-1]})"
+held_twice   # (SITE_LANE_AHEAD=1 only)
 SPLIT_TAKEN=1   # (SITE_SPLIT=claim: claimed, so a failure from here gives the files back, split_claim_exit)
 START=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
 [[ $SPLIT != work && $SPLIT != land ]] || START=$SPLIT_START   # (the main the claim job claimed on, as every decision of it)
@@ -4762,7 +4818,8 @@ recheck_report match   # (the matches AFTER the accept: their rows exist then; r
 # (SITE_AX_LAND=1, the new checking server's lane in land mode: once it is stopped in this claim (co_stop, check_only_stop),
 # none of its accepts not landed yet lands on its word (ENVC: accepted there, not checked here): each keeps its place,
 # and goes to the usual server at a later claim (tools/site_lane.sh ax_back))
-if [[ ${SITE_AX_LAND:-0} == 1 ]] && (( co_stop )); then
+# (SITE_LANE_AHEAD=1: the same once another claim of the lane has stopped it)
+if [[ ${SITE_AX_LAND:-0} == 1 ]] && { (( co_stop )) || [[ -n $OVL_HELD && -n ${SITE_AX_STOP_FILE:-} && -e $SITE_AX_STOP_FILE ]]; }; then
   for (( i = 0; i < N; i++ )); do
     [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} && -n ${ENVC[$i]:-} ]] || continue
     keep_place "$i" "the new checking server was stopped in this claim: its accept is not taken, checked again at a later claim" 60
@@ -5160,6 +5217,7 @@ elif [[ -z $SPLIT ]]; then
 if (( REMOTE )); then remote_checks; fi
 # (SITE_LAND_FIRST=1: the checking server's accepts land before the checks here, land_first)
 if (( REMOTE )) && (( ! lapsed )) && [[ -z $stop ]]; then land_first; fi
+if (( ! lapsed )) && [[ -z $stop ]]; then checks_turn; fi   # (SITE_LANE_AHEAD=1: after the earlier claims' checks)
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)
 if (( REMOTE )) && { (( lapsed )) || [[ -n $stop ]]; }; then log "the claim's landing stopped: no checks here"; else run_phases; land_first_said; fi
 check_only_total

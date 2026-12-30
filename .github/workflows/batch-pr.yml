@@ -1397,6 +1397,10 @@ jobs:
           # a site lane's next claim checked while its previous claim lands (tools/site_lane.sh: at most two at once, landing
           # in claim order); the variable SITE_LANE_OVERLAP=1 turns it on, 0 (default): one claim at a time, as before
           SITE_LANE_OVERLAP: ${{ vars.SITE_LANE_OVERLAP || '0' }}
+          # the lanes named here ("site-4", or several with a comma and no space, or "all") take their next claim as soon as
+          # the one before is sent to the checking server, not only once it is checked (tools/site_lane.sh
+          # SITE_LANE_AHEAD: at most two at once, oldest first, landing in that order); empty, the default: as before
+          SITE_LANE_AHEAD: ${{ (vars.SITE_LANES_AHEAD == 'all' || contains(format(',{0},', vars.SITE_LANES_AHEAD), format(',{0},', matrix.shard))) && '1' || '0' }}
           # seconds (900, say; 3600 at most): a site claim whose read of main fails begins on the main this checkout read less
           # than that long ago (tools/site_batch.sh main_reuse; a landing always reads main itself); empty or 0: off, as before
           SITE_MAIN_FETCH_REUSE_SECONDS: ${{ vars.SITE_MAIN_FETCH_REUSE_SECONDS || '' }}
@@ -1516,6 +1520,17 @@ jobs:
             BATCH_LOOP_MINUTES=$(( 200 - (${LOOP_START_DELAY:-0} + 59) / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" SITE_DEADLINE_AFTER_LOOP="${SHARD_SITE_AFTER:-4200}" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
+      - name: Give the lane's claims back
+        # (SITE_LANES_AHEAD: a run that was cancelled, killed or out of time: the claims it still held go back to the site's
+        # queue now, instead of an hour later when their leases end. A file that is on main is reported landed, never
+        # given back. Nothing to do after a lane that ended by itself, or without SITE_LANES_AHEAD)
+        if: ${{ always() && steps.work.outcome != 'skipped' && inputs.lane && startsWith(format('{0}', matrix.shard), 'site-') }}
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: bash tools/site_lane_release.sh
       - name: Free the new checking server
         # (SITE_AX_LANE: a run that was cancelled or killed: its stop, if it met one, goes to main, then its hold is taken
         # away. Nothing to do after a lane that ended by itself)
