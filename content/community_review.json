@@ -48197,6 +48197,86 @@
     "jswiergo"
    ],
    "issue": 237510
+  },
+  "mo-294723": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/294723",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-294723.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-294723.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237536"
+   ],
+   "reason": "Community review (issue 237536): This formalization replaces Hilbert's syntactic proof-theoretic epsilon theorems with two elementary type-theoretic facts about choice functions. As noted on https://mathoverflow.net/questions/294723 , the question already treats the semantic failure without choice as given and specifically asks whether the syntactic epsilon-elimination theorems can be proved without the Axiom of Choice. **Verbatim source vs. formal statement:** - Source ( https://mathoverflow.net/questions/294723 ): \"Without the axiom of choice, the semantics no longer make sense, but the syntax still does. Can we prove the epsilon theorems without it?\" Commenter Noah Schweber also notes: \"The epsilon theorems are about derivability in a fixed formal system; these are purely combinatorial (or broadly number-theoretic) facts, and have nothing to do with the axiom of choice.\" - Formal statement: `theorem main` proves only `(∀ (n : ℕ) (A : Fin n → Type u) (P : ∀ i, A i → Prop), (∀ i, ∃ x, P i x) → ∃ f : ∀ i, A i, ∀ i, P i (f i))` (finite choice) and `(∀ (ε : ∀ α : Type u, Nonempty α → (α → Prop) → α), (∀ (α : Type u) (hα : Nonempty α) (p : α → Prop), (∃ x, p x) → p (ε α hα p)) → ∀ (ι : Type v) (A : ι → Type u) (P : ∀…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 237536
+  },
+  "mo-290501": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/290501",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-290501.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-290501.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237550"
+   ],
+   "reason": "Community review (issue 237550): The MathOverflow post https://mathoverflow.net/questions/290501 asks how to analytically continue Euler's partition function p(k) using Euler's pentagonal recurrence. Instead of formalizing the analytic continuation question, `OMA.S_mo_290501.main` formalizes a typographical omission in the background quote (summing only over `i ≥ 0` instead of all integers `i`, omitting `2, 7, 15, ...`), which `OMA.disproof` refutes at `k = 2` (`p(2) - p(1) + p(-3) = 2 - 1 + 0 = 1 ≠ 0`). Statement docstring acknowledgment (`statements/mo-290501.lean`): \"Not stated here: the corrected identity over all integers `i`, and the question asked (an analytic continuation of `p` compatible with this identity).\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-290501.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-290501.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 237550
+  },
+  "mo-323531": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/323531",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-323531.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-323531.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237577"
+   ],
+   "reason": "Community review (issue 237577): The formalized theorem trivializes a geometric modulus-growth problem into a tautology by letting the decay factor `b(n)` depend freely on the sequence of maps `f_n` while assuming `mod(Γ_n) → ∞`, leaving the length-bound and dilatation hypotheses completely unused. In https://mathoverflow.net/questions/323531 , given length bounds on `Γ_n` and `Γ_n'` and `K(f_n) → ∞`, the author asks: \"can we say anything precise about the rate of growth of mod(Γ_n)? In particular I am looking for a comparison between mod(Γ_n) and mod(Γ), namely an inequality of the form mod(Γ) = b(n) mod(Γ_n) where b(n) - 0 as n - ∞\". In the Lean theorem, `Tendsto (fun n = curveModulus (imageFamily (f n) (verticalFamily l h))) atTop (𝓝 ⊤)` is given directly before quantifying `∃ b : ℕ → ℝ≥0, Tendsto b atTop (𝓝 0)`, while `Tendsto (fun n = dilatation l h (f n)) atTop (𝓝 ⊤)` and all `lengthBounds` hypotheses on `Lv Uv Lh Uh` are disconnected from `b`. Consequently the proof sets `b n := (m / M n).toNNReal`, using only `m ⊤` and `M n → ⊤` so that `m / M n → 0` and `(m / M n) * M n = m` trivially. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-323531.lean Proof: https://github.com…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 237577
+  },
+  "mo-325014": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/325014",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-325014.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-325014.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237580"
+   ],
+   "reason": "Community review (issue 237580): The MathOverflow question ( https://mathoverflow.net/questions/325014 ) asks how non-emptiness of `X(𝔽_p)` for all primes `p` is used to deduce that `C_ℚ ≅ ℙ¹_ℚ` and `X ≅ ℙ¹_ℤ`. Instead of formalizing that question or any scheme/Hasse-Minkowski/Hensel-lifting step, `statements/mo-325014.lean` formalizes only a passing comment suggestion (Chevalley-Warning for ternary quadratic forms over `ZMod p`, proved in 37 lines via Mathlib's `char_dvd_card_solutions`). - **Source question:** `\"Could anybody explain in what way this hint with non empty X(\\\\mathbb{F}_p) has to be used to acquire desired result?\"` (referring to `\"C_\\\\mathbb{Q} = \\\\mathbb{P}^1_\\\\mathbb{Q}\"` and `\"X = \\\\mathbb{P}^1_\\\\mathbb{Z}\"`). - **Formalization omission (`statements/mo-325014.lean` lines 18-19):** `\"Not stated here: the identification of the fibres of X with plane conics, the lifting to ℤ_p-points, the Hasse-Minkowski step, and the question's conclusion X ≅ ℙ¹_ℤ.\"` - **Formalized target (`statements/mo-325014.lean` lines 25-28):** `∀ (p : ℕ) [Fact p.Prime] (a b c d e f : ZMod p), ∃ x y z : ZMod p, (x ≠ 0 ∨ y ≠ 0 ∨ z ≠ 0) ∧ a * x ^ 2 + b * y ^ 2 + c * z ^ 2 + d * x * y + e * x * z + f * y * z = 0`. Statement: ht…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 237580
+  },
+  "mo-332575": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/332575",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-332575.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-332575.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237603"
+   ],
+   "reason": "Community review (issue 237603): This formalization checks two boundary limits for `f(x) = -ln|1 - x^2|` on `(-1, 1)` (`f - +inf` and `(1/f')' - -1 != 0` at `+-1`). However, as the statement docstring itself explicitly notes, that calculation is merely Remark 1 from the question body of https://mathoverflow.net/questions/332575 while both main questions asked on the thread — Question 1 (why Tamura's foliation conditions are assumed) and Question 2 (when different choices of `f` give equivalent Reeb foliations) — are omitted. Proving only the asker's own background example from the prompt body does not formalize the source questions. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-332575.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-332575.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 237603
   }
  },
  "known": {
@@ -96794,6 +96874,156 @@
     "jswiergo"
    ],
    "issue": 237511
+  },
+  "mo-304829": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/304829",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-304829.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-304829.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237513"
+   ],
+   "reason": "Community review (issue 237513): The question of whether H^2(G, Z[G]/R) having exponent |G| forces a finite group G to be cyclic was already refuted in the comments on the MathOverflow thread. Ehud Meir supplied the explicit counterexample verbatim: \"G=S_3, and Z[G]/R = M = Z/6, where the action of tau = (123) is trivial, and the action of sigma = (12) is given by acting with -1. Then the extension 1-M-A-G-1 in which s(sigma)^2 = 3 in M, s(tau)^3 = 2 in M and s(sigma)s(tau)s(sigma)^{-1} = s(tau)^{-1} will give you an element of order 6 in H^2(G,M).\" The question author replied: \"Thanks for counterexample!\" The Lean disproof formalizes this exact counterexample. https://mathoverflow.net/questions/304829 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-304829.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-304829.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 237513
+  },
+  "mo-291437": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/291437",
+    "https://www.mathnet.ru/php/archive.phtml?wshow=paper&jrnid=im&paperid=1454&option_lang=eng",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-291437.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-291437.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237519"
+   ],
+   "reason": "Community review (issue 237519): The alternative question formalized here—whether a braid word w in the generators x_2, ..., x_{n-1} that commutes with x_1 must lie in the subgroup generated by x_3, ..., x_{n-1}—was already answered affirmatively on the MathOverflow thread. Al Tal wrote verbatim: \"The answer to question 2 is \\\"yes\\\". It follows from the explicit description of the centralizers for elements A_{i,j}=a_i...a_j, which was published in the paper below. G.Gurzo, \\\"Systems of generators for the normalizers of certain elements of the braid group\\\". Mathematics of the USSR-Izvestiya(1985),24(3):439.\" The formal header itself credits Al Tal's answer and Gurzo's theorem. https://mathoverflow.net/questions/291437 https://www.mathnet.ru/php/archive.phtml?wshow=paper&jrnid=im&paperid=1454&option_lang=eng Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-291437.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-291437.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 237519
+  },
+  "mo-292344": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/292344",
+    "https://cmuc.karlin.mff.cuni.cz/pdf/cmuc1904/barkera.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-292344.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-292344.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237521"
+   ],
+   "reason": "Community review (issue 237521): The question posed by Michael Barr on MathOverflow—whether a retract of an augmented simplicial set with an extra degeneracy satisfying t t = s^0 t inherits such a contraction—was already answered negatively by Michael Barr, John F. Kennison, and Robert Raphael in their 2019 paper Contractible simplicial objects (Comment. Math. Univ. Carolin. 60(4), 473-495). In Section 6, Corollary 6.2 states verbatim: \"A retract of a strongly contractible simplicial set need not be strongly contractible\", where strong contractibility is an extra degeneracy satisfying the extra relation t t = s^0 t. https://mathoverflow.net/questions/292344 https://cmuc.karlin.mff.cuni.cz/pdf/cmuc1904/barkera.pdf Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-292344.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-292344.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 237521
+  },
+  "mo-29934": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/29934",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-29934.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-29934.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237531"
+   ],
+   "reason": "Community review (issue 237531): The law equality formalized in `OMA.S_mo_29934.main` was already refuted by the exact second-moment computation posted on the source MathOverflow thread. On https://mathoverflow.net/questions/29934 , the answer writes: \"Let for simplicity $\\omega=1$. Write $\\mathbb{E}[V_T^2] = \\frac{1}{T}\\int_0^T \\mathbb{E}[\\exp(2W_t-t)]dt = 1/T\\int_0^T e^t dt = (e^T-1)/T$. This is inconsistent with their claim.\" `proofs/mo-29934.lean` formalizes that exact contradiction (`second_moment` yielding `Real.exp 1 - 1` vs. `Real.exp (1 / 3)` at `v₀ = ω = T = 1`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-29934.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-29934.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 237531
+  },
+  "mo-290518": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/290518",
+    "https://arxiv.org/abs/math/0602646",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-290518.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-290518.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237555"
+   ],
+   "reason": "Community review (issue 237555): The MathOverflow question https://mathoverflow.net/questions/290518 asks whether the relative Hom functor `T ↦ Hom_T(X_T, Y_T)` is representable for noetherian schemes with X flat quasi-projective over S and Y projective over S. Jason Starr already settled this negatively on the MathOverflow thread, referencing Claim 3.1 of his paper 'Artin's axioms, composition and moduli spaces' at https://arxiv.org/abs/math/0602646 and pointing out that for X = Y = A^1_k the Zariski tangent space at the identity morphism has countably infinite dimension, ruling out representability. Both `statements/mo-290518.lean` (\"Jason Starr's comment on the question gives the infinitesimal obstruction to representability\") and `proofs/mo-290518.lean` (`DualNumber k` jets on `A^1_Z` into `P^1_Z`) directly reproduce this settled argument. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-290518.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-290518.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 237555
+  },
+  "mo-330051": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/330051",
+    "https://mathoverflow.net/a/473192",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-330051.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-330051.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237575"
+   ],
+   "reason": "Community review (issue 237575): The MathOverflow post asks whether every compact smooth Riemannian manifold admits a finite simplicial triangulation whose intrinsic Euclidean path metric is bilipschitz equivalent to the Riemannian distance. As noted directly in the Lean header, an existing MathOverflow answer already settles the question affirmatively by citing Brian H. Bowditch's *Bilipschitz triangulations of Riemannian manifolds* (Theorem 1.1). See https://mathoverflow.net/questions/330051 and https://mathoverflow.net/a/473192 Verbatim excerpt from Bowditch Theorem 1.1 and Lean statement header: \"Given κ, χ 0 and n ∈ ℕ, there is some λ 0 such that any (κ, χ)-bounded n-manifold admits a λ-bilipschitz smooth triangulation.\" \"The affirmative answer cites Bowditch, https://mathoverflow.net/a/473192 .\" Lean theorem statement: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-330051.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-330051.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 237575
+  },
+  "mo-323552": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/323552",
+    "https://mathoverflow.net/questions/323552#comment-807228",
+    "https://arxiv.org/abs/math-ph/0102016",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-323552.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-323552.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237578"
+   ],
+   "reason": "Community review (issue 237578): The question asks for an elementary explanation of a standard textbook fact in differential geometry, and both the local holonomic-polynomial argument and the finite-generation step over possibly non-compact manifolds are explicitly settled in the source discussion and published literature. On https://mathoverflow.net/questions/323552 , Bertram Arnold explains in https://mathoverflow.net/questions/323552#comment-807228 : \"Using a partition of unity, you can reduce to the trivial vector bundle over a subset over \\mathbb R^n, where polynomials do the job: There is a basis of the dual bundle of the k-th jet bundle indexed by multiindices (i_1,...,i_m) with 1 = i_1 = ... = i_m = n and 0 = m = k given by taking the derivative \\partial_{i_1}...\\partial_{i_m} of a jet, and evaluating these on the holonomic sections j^k(x^{i_1}...x^{i_m}) gives an upper-triangular matrix, so these sections form a basis of the k-th jet bundle.\" The asker confirms the resolution in comment 807458: \"I see now, it is actually pretty simple. Thanks!\". For non-compact finite-dimensional second-countable manifolds, Proposition 3 of Sardanashvily ( https://arxiv.org/abs/math-ph/0102016 ), citing Greub, Halperin, a…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 237578
+  },
+  "mo-325608": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/325608",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-325608.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-325608.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237585"
+   ],
+   "reason": "Community review (issue 237585): The MathOverflow thread ( https://mathoverflow.net/questions/325608 ) asks whether pullback induces an isomorphism between scalar-extended algebraic de Rham cohomology and the algebraic de Rham cohomology of the base-changed smooth variety. Jason Starr's comment on the thread already settled this exact statement via the hypercohomology spectral sequence and flat base change, which `statements/mo-325608.lean` (lines 25-27 and 189-202) explicitly follows. - **Verbatim MathOverflow comment (Jason Starr, https://mathoverflow.net/questions/325608 ):** `\"The pullback map induces a morphism not only of the algebraic de Rham cohomology, i.e., the hypercohomology of the de Rham complex, but also of the spectral sequences that compute that hypercohomology. One of those two spectral sequences have terms that are coherent sheaves (the differentials are not morphisms of \\mathcal{O}_X-modules). Thus, by flat base change, the pullback map on that page of the spectral sequence is an isomorphism. From that stage on, the induced maps of the spectral sequence must be isomorphisms.\"` - **Lean alignment (`statements/mo-325608.lean` lines 25-27):** `\"The isomorphism in the formula is read as the degreew…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 237585
+  },
+  "mo-310182": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/310182#comment773212_310182",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-310182.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-310182.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237591"
+   ],
+   "reason": "Community review (issue 237591): The MathOverflow question asking whether Cartan's comparison homomorphism for Eilenberg-MacLane spaces is always an isomorphism was already retracted by its author in the thread's final comment using the exact same counterexample. Xing Gu wrote verbatim: \"What I just said was wrong: For K(Z_3,2), the homology group H_4(X_3) has a 2-torsion. Thanks!\" The Lean disproof uses Z/3 in degree n = 2 and finds a 2-torsion witness in homology degree 4. https://mathoverflow.net/questions/310182#comment773212_310182 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-310182.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-310182.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 237591
   }
  },
  "checked": {
