@@ -1,143 +1,87 @@
 import OMAStatements.S_mo_468737_c2
 import Mathlib
 
-namespace OMA.P_mo_468737_c2
-
+-- Credit: @lee-young-jik
 open OMA.S_mo_468737_c2
 
-theorem easy (m : ℕ) (C : Finset (Finset (Fin (3 * m)))) (hC : HasExactCover C) :
-    SubsetSumYes C := by
-  obtain ⟨T, hTC, hT⟩ := hC
-  refine ⟨T, hTC, ?_⟩
-  unfold tripleSum target
-  rw [Finset.sum_comm' (t' := Finset.univ) (s' := fun i => T.filter (fun t => i ∈ t))]
-  · refine Finset.sum_congr rfl fun i _ => ?_
-    obtain ⟨t, ⟨htT, hit⟩, huniq⟩ := hT i
-    have h1 : T.filter (fun t => i ∈ t) = {t} := by
-      ext u
-      simp only [Finset.mem_filter, Finset.mem_singleton]
-      constructor
-      · intro hu
-        exact huniq u hu
-      · rintro rfl
-        exact ⟨htT, hit⟩
-    rw [h1, Finset.sum_singleton]
-  · intro t i
-    simp [and_comm]
+-- Credit: @pankajarm for the identity among sixth powers in the statement.
+-- Interchange the two sums and keep the unique summand covering each index.
+private theorem forward {N : ℕ} {C : Finset (Finset (Fin N))}
+    (h : HasExactCover C) : SubsetSumYes C := by
+  obtain ⟨T, hT, hcov⟩ := h
+  refine ⟨T, hT, ?_⟩
+  let w : Fin N → ℕ := fun i => oddPrime i ^ 6
+  have hs (t : Finset (Fin N)) :
+      tripleSum t = ∑ i : Fin N, if i ∈ t then w i else 0 := by
+    rw [Finset.sum_ite_mem, Finset.univ_inter]
+    rfl
+  simp only [hs]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro i _
+  obtain ⟨t, ⟨ht, hi⟩, hu⟩ := hcov i
+  rw [Finset.sum_eq_single_of_mem t ht, if_pos hi]
+  · intro s hS hne
+    exact if_neg fun his => hne (hu s ⟨hS, his⟩)
 
-/-- The first 21 odd primes. -/
-def val : Fin 21 → ℕ := ![3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71,
-  73, 79]
+private def table21 (i : Fin 21) : ℕ :=
+  [3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79].getD i.val 0
 
-theorem nthOf (q k : ℕ) (hq : Nat.Prime q ∧ q ≠ 2)
-    (hk : (Finset.filter (fun p => Nat.Prime p ∧ p ≠ 2) (Finset.range q)).card = k) :
-    oddPrime k = q := by
-  rw [oddPrime, ← hk, ← Nat.count_eq_card_filter_range]
-  exact Nat.nth_count hq
-
-theorem hval : ∀ i : Fin 21, oddPrime i = val i := by
-  intro i
-  fin_cases i <;> exact nthOf _ _ (by decide) (by decide)
-
-/-- The X3C instance on 21 elements. -/
-def C0 : Finset (Finset (Fin (3 * 7))) :=
-  {{14, 17, 19}, {14, 17, 0}, {14, 19, 1}, {17, 2, 3}, {4, 5, 7}, {9, 10, 12}, {13, 15, 16},
-    {6, 8, 11}, {18, 20, 14}}
-
-/-- The sub-collection whose sums hit the target. -/
-def T0 : Finset (Finset (Fin (3 * 7))) :=
-  {{14, 17, 19}, {14, 17, 0}, {14, 19, 1}, {17, 2, 3}, {4, 5, 7}, {9, 10, 12}, {13, 15, 16}}
-
-theorem m1 : ({14, 17, 19} : Finset (Fin (3 * 7))) ∈ C0 := by
-  unfold C0
-  exact Finset.mem_insert_self _ _
-
-theorem m2 : ({14, 17, 0} : Finset (Fin (3 * 7))) ∈ C0 := by
-  unfold C0
-  exact Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)
-
-theorem m3 : ({14, 19, 1} : Finset (Fin (3 * 7))) ∈ C0 := by
-  unfold C0
-  exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
-
-theorem m4 : ({17, 2, 3} : Finset (Fin (3 * 7))) ∈ C0 := by
-  unfold C0
-  exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)))
-
-theorem m5 : ({4, 5, 7} : Finset (Fin (3 * 7))) ∈ C0 := by
-  unfold C0
-  exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))))
-
-theorem m6 : ({9, 10, 12} : Finset (Fin (3 * 7))) ∈ C0 := by
-  unfold C0
-  exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)))))
-
-theorem m7 : ({13, 15, 16} : Finset (Fin (3 * 7))) ∈ C0 := by
-  unfold C0
-  exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))))))
-
-theorem m8 : ({6, 8, 11} : Finset (Fin (3 * 7))) ∈ C0 := by
-  unfold C0
-  exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)))))))
-
-theorem m9 : ({18, 20, 14} : Finset (Fin (3 * 7))) ∈ C0 := by
-  unfold C0
-  exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))))))))
-
-theorem ts (t : Finset (Fin (3 * 7))) : tripleSum t = ∑ i ∈ t, val i ^ 6 := by
-  unfold tripleSum
-  exact Finset.sum_congr rfl fun i _ => by rw [hval i]
-
-theorem tg : target (3 * 7) = ∑ i : Fin 21, val i ^ 6 := by
-  unfold target
-  exact Finset.sum_congr rfl fun i _ => by rw [hval i]
-
-theorem noCover : ¬ HasExactCover C0 := by
-  rintro ⟨T, hTC, hT⟩
-  obtain ⟨t, ⟨htT, h18⟩, -⟩ := hT 18
-  obtain ⟨u, ⟨huT, h19⟩, -⟩ := hT 19
-  obtain ⟨w, -, hw⟩ := hT 14
-  have ht := hTC htT
-  have hu := hTC huT
-  have h14t : (14 : Fin (3 * 7)) ∈ t := by
-    simp only [C0, Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> revert h18 <;> decide
-  have h14u : (14 : Fin (3 * 7)) ∈ u := by
-    simp only [C0, Finset.mem_insert, Finset.mem_singleton] at hu
-    rcases hu with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> revert h19 <;> decide
-  have e1 := hw t ⟨htT, h14t⟩
-  have e2 := hw u ⟨huT, h14u⟩
-  have htu : t = u := e1.trans e2.symm
-  subst htu
-  simp only [C0, Finset.mem_insert, Finset.mem_singleton] at ht
-  rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> revert h18 h19 <;> decide
-
-theorem hard : ∃ (m : ℕ) (C : Finset (Finset (Fin (3 * m)))), (∀ t ∈ C, t.card = 3) ∧
-    (∀ x : Fin (3 * m), ∃ t ∈ C, x ∈ t) ∧ Set.InjOn tripleSum (C : Set (Finset (Fin (3 * m)))) ∧
-    ¬ HasExactCover C ∧ SubsetSumYes C := by
-  refine ⟨7, C0, ?_, ?_, ?_, noCover, T0, ?_, ?_⟩
-  · intro t ht
-    simp only [C0, Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-  · intro x
-    fin_cases x
-    exacts [⟨_, m2, by decide⟩, ⟨_, m3, by decide⟩, ⟨_, m4, by decide⟩, ⟨_, m4, by decide⟩, ⟨_, m5, by decide⟩, ⟨_, m5, by decide⟩, ⟨_, m8, by decide⟩, ⟨_, m5, by decide⟩, ⟨_, m8, by decide⟩, ⟨_, m6, by decide⟩, ⟨_, m6, by decide⟩, ⟨_, m8, by decide⟩, ⟨_, m6, by decide⟩, ⟨_, m7, by decide⟩, ⟨_, m1, by decide⟩, ⟨_, m7, by decide⟩, ⟨_, m7, by decide⟩, ⟨_, m1, by decide⟩, ⟨_, m9, by decide⟩, ⟨_, m1, by decide⟩, ⟨_, m9, by decide⟩]
-  · intro a ha b hb hab
-    rw [ts, ts] at hab
-    simp only [C0, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-      Set.mem_singleton_iff] at ha hb
-    rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    rcases hb with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    first | rfl | (revert hab; decide)
-  · intro t ht
-    simp only [T0, Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [m1, m2, m3, m4, m5, m6, m7]
-  · rw [tg]
-    simp only [T0, ts]
+private theorem table_correct (i : Fin 21) : oddPrime i = table21 i := by
+  have cert : ∀ j : Fin 21, (table21 j).Prime ∧ table21 j ≠ 2 ∧
+      Nat.count (fun p : ℕ => p.Prime ∧ p ≠ 2) (table21 j) = j.val := by
     decide
+  obtain ⟨hp, h2, hc⟩ := cert i
+  have h := Nat.nth_count (p := fun p : ℕ => p.Prime ∧ p ≠ 2) ⟨hp, h2⟩
+  rw [hc] at h
+  exact h
 
-end OMA.P_mo_468737_c2
+private def weight21 (t : Finset (Fin 21)) : ℕ := ∑ i ∈ t, table21 i ^ 6
 
-theorem OMA.solution : type_of% @OMA.S_mo_468737_c2.main :=
-  ⟨fun m C _ h => OMA.P_mo_468737_c2.easy m C h, OMA.P_mo_468737_c2.hard⟩
+private theorem agree21 : (tripleSum (N := 21)) = weight21 := by
+  funext t
+  unfold tripleSum weight21
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [table_correct]
+
+private def chosen : Finset (Finset (Fin 21)) :=
+  {{0,1,14}, {2,3,14}, {4,5,14}, {7,9,17}, {10,12,17}, {13,15,19}, {16,19,17}}
+
+private def instance21 : Finset (Finset (Fin 21)) :=
+  insert {6,8,11} (insert {6,18,20} chosen)
+
+theorem OMA.solution : type_of% @OMA.S_mo_468737_c2.main := by
+  refine ⟨fun _ _ _ h => forward h, 7, instance21, ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [instance21, chosen, Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
+    decide
+  · decide
+  · change Set.InjOn (tripleSum (N := 21)) (instance21 : Set _)
+    rw [agree21]
+    have cert : ∀ s ∈ instance21, ∀ t ∈ instance21, weight21 s = weight21 t → s = t := by
+      simp only [instance21, chosen, Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
+      repeat' first | apply And.intro | decide
+    exact fun s hs t ht => cert s hs t ht
+  · rintro ⟨T,hT,hcov⟩
+    obtain ⟨s, ⟨hs, h8⟩, _⟩ := hcov 8
+    obtain ⟨t, ⟨ht, h18⟩, _⟩ := hcov 18
+    have only8 : ∀ s ∈ instance21, (8 : Fin 21) ∈ s → s = {6,8,11}  := by
+      simp only [instance21, chosen, Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
+      decide
+    have only18 : ∀ t ∈ instance21, (18 : Fin 21) ∈ t → t = {6,18,20}  := by
+      simp only [instance21, chosen, Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
+      decide
+    have es := only8 s (hT hs) h8
+    have et := only18 t (hT ht) h18
+    subst s t
+    have eq := (hcov 6).unique ⟨hs, by decide⟩ ⟨ht, by decide⟩
+    exact (by decide : ({6,8,11} : Finset (Fin 21)) ≠ {6,18,20}) eq
+  · refine ⟨chosen, by decide, ?_⟩
+    change ∑ t ∈ chosen, tripleSum t = target 21
+    have ht : target 21 = ∑ i : Fin 21, table21 i ^ 6 := by
+      unfold target
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [table_correct]
+    rw [ht, agree21]
+    decide
