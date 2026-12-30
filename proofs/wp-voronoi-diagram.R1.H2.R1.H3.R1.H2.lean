@@ -1570,7 +1570,7 @@ private theorem positive_identity_decomposition
     apply div_pos (hF_area_pos i)
     have hmp : (0 : ℝ) < (mult i : ℝ) := Nat.cast_pos.mpr (hmult_pos i)
     have hnp := hn_pos i
-    positivity
+    exact mul_pos (mul_pos (mul_pos two_pos hvolP0_toReal_pos) hnp) hmp
   refine ⟨w, hw_pos, ?_⟩
   have hbasis : ∀ (k : Fin (m₀ + 1)) (y : E m₀),
       ⟪∑ i : Fin m, (w i * ⟪n i, EuclideanSpace.single k (1 : ℝ)⟫) • v i, y⟫ =
