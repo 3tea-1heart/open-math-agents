@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a373097
 import Mathlib.Data.Rat.Floor
 import Mathlib.Tactic
+import Mathlib.Combinatorics.Enumerative.Composition
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.List.Basic
@@ -16,7 +17,7 @@ import Mathlib.Tactic.Ring
 Clark Kimberling conjectured that the sequence has infinitely many first
 differences equal to one and unbounded first differences. We prove the first
 assertion by isolating paths to ceilings of powers of 3/2, and the second
-by bounding growth from below via the recurrence.
+by injecting compositions into those same paths.
 
 Source: https://oeis.org/A373097. Credit: @jiyongparkphysics.
 -/
@@ -70,14 +71,14 @@ private lemma unitBound (m : ℕ) : (unit m : ℚ)+1 ≤ ratio*((m:ℚ)+1) := by
   dsimp [ratio]
   linarith
 
-private lemma iterLower (m j : ℕ) : (m : ℚ)*ratio^j ≤ unit^[j] m := by
+lemma iterLower (m j : ℕ) : (m : ℚ)*ratio^j ≤ unit^[j] m := by
   induction j with
   | zero => simp
   | succ j ih =>
     rw [Function.iterate_succ_apply', pow_succ, ← mul_assoc]
     exact (mul_le_mul_of_nonneg_right ih (by norm_num)).trans (by simpa [unit] using lowerRise (unit^[j] m) 1)
 
-private lemma iterUpper (m j : ℕ) : (unit^[j] m : ℚ)+1 ≤ ratio^j*((m : ℚ)+1) := by
+lemma iterUpper (m j : ℕ) : (unit^[j] m : ℚ)+1 ≤ ratio^j*((m : ℚ)+1) := by
   induction j with
   | zero => simp
   | succ j ih =>
@@ -87,7 +88,7 @@ private lemma iterUpper (m j : ℕ) : (unit^[j] m : ℚ)+1 ≤ ratio^j*((m : ℚ
       _ ≤ ratio * (ratio^j*((m : ℚ)+1)) := mul_le_mul_of_nonneg_left ih (by norm_num)
       _ = _ := by ring
 
-private lemma wordIter (ws : List ℕ) (m : ℕ) : ws.foldl rise m ≤ unit^[ws.sum] m := by
+lemma wordIter (ws : List ℕ) (m : ℕ) : ws.foldl rise m ≤ unit^[ws.sum] m := by
   induction ws generalizing m with
   | nil => simp
   | cons j ws ih =>
@@ -169,7 +170,7 @@ theorem positiveExcess {j : ℕ} (hj : 1 ≤ j) : 0 < excess j := by
   unfold excess
   exact sub_pos.mpr ((lt_div_iff₀ (by positivity)).mpr (lt_of_le_of_ne h0 hne))
 
-private theorem excessBound (j : ℕ) : excess j < (2/3:ℚ)^j := by
+lemma excessBound (j : ℕ) : excess j < (2/3:ℚ)^j := by
   have hi : (rise 3 j : ℚ) < (3:ℚ)*r^j+1 := Nat.ceil_lt_add_one (by positivity)
   have hpow : (2/3:ℚ)^j = (r^j)⁻¹ := by
     rw [← inv_pow]; norm_num [r]
@@ -180,7 +181,7 @@ private theorem excessBound (j : ℕ) : excess j < (2/3:ℚ)^j := by
   rw [add_mul, inv_mul_cancel₀ hp.ne']
   linarith
 
-private lemma positiveLower (k : ℕ) :
+lemma positiveLower (k : ℕ) :
     ∃ δ : ℚ, 0 < δ ∧ ∀ i : ℕ, 1 ≤ i → i ≤ k → δ ≤ excess i := by
   induction k with
   | zero => exact ⟨1, by norm_num, by omega⟩
@@ -225,7 +226,7 @@ end A373097Path
 
 namespace A373097Path
 
-private theorem fixedWord {j d : ℕ} {ws : List ℕ} (hj : 4 ≤ j)
+lemma fixedWord {j d : ℕ} {ws : List ℕ} (hj : 4 ≤ j)
     (ha : Admissible (d::ws)) (hab : endpoint (d::ws) = rise 3 j)
     (hr : ∀ t : ℕ, 1 ≤ t → t < j → excess j < excess t) :
     d::ws = [2,j] := by
@@ -322,28 +323,28 @@ open OMA.S_oeis_a373097
 
 private def cutoff (n j : ℕ) := n*2^j/3^j
 
-private theorem smallCut {n j : ℕ} (hn : 0 < n) : cutoff n (j+1) < n := by
+lemma smallCut {n j : ℕ} (hn : 0 < n) : cutoff n (j+1) < n := by
   apply (Nat.div_lt_iff_lt_mul (by positivity)).mpr
   exact Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_pow_left (by decide) (Nat.succ_ne_zero _)) hn
 
-private theorem adjunction (m j n : ℕ) : rise m j ≤ n ↔ m ≤ cutoff n j := by
+lemma adjunction (m j n : ℕ) : rise m j ≤ n ↔ m ≤ cutoff n j := by
   unfold rise cutoff
   rw [Nat.ceil_le, Nat.le_div_iff_mul_le (by positivity), div_pow, ← mul_div_assoc,
     div_le_iff₀ (by positivity)]
   exact_mod_cast Iff.rfl
 
-private theorem rise_ge_start (m j : ℕ) : m ≤ rise m j := by
+lemma rise_ge_start (m j : ℕ) : m ≤ rise m j := by
   have hh : (m : ℚ) ≤ (rise m j : ℚ) := calc
     (m : ℚ) ≤ m * (3/2 : ℚ)^j := le_mul_of_one_le_right (by positivity) (one_le_pow₀ (by norm_num))
     _ ≤ _ := Nat.le_ceil _
   exact_mod_cast hh
 
-private theorem fold_ge (xs : List ℕ) (m : ℕ) : m ≤ xs.foldl rise m := by
+lemma fold_ge (xs : List ℕ) (m : ℕ) : m ≤ xs.foldl rise m := by
   induction xs generalizing m with
   | nil => rfl
   | cons j xs ih => exact (rise_ge_start m j).trans (ih _)
 
-private theorem rise_ge_weight (m j : ℕ) (hm : 1 ≤ m) : j ≤ rise m j := by
+lemma rise_ge_weight (m j : ℕ) (hm : 1 ≤ m) : j ≤ rise m j := by
   have hj : (j : ℚ) ≤ (3/2 : ℚ)^j := by
     induction j with
     | zero => norm_num
@@ -362,7 +363,7 @@ private theorem rise_ge_weight (m j : ℕ) (hm : 1 ≤ m) : j ≤ rise m j := by
     _ ≤ _ := Nat.le_ceil _
   exact_mod_cast he
 
-private theorem adm_snoc (w : List ℕ) (j : ℕ) :
+lemma adm_snoc (w : List ℕ) (j : ℕ) :
     Admissible (w ++ [j]) ↔ Admissible w ∧ 1 ≤ j ∧ (w = [] → 2 ≤ j) := by
   cases w with
   | nil => simp [Admissible]; omega
@@ -376,7 +377,7 @@ private theorem adm_snoc (w : List ℕ) (j : ℕ) :
       · exact hk x hx
       · exact hj
 
-private theorem end_snoc (w : List ℕ) (j : ℕ) :
+lemma end_snoc (w : List ℕ) (j : ℕ) :
     endpoint (w ++ [j]) = rise (endpoint w) j := by simp [endpoint, List.foldl_append]
 
 /-- Attaching the unit edge to an empty word retains the empty word. For
@@ -384,7 +385,7 @@ private theorem end_snoc (w : List ℕ) (j : ℕ) :
 private def attach (p : Σ _ : ℕ, List ℕ) : List ℕ :=
   if p.1 = 0 ∧ p.2 = [] then [] else p.2 ++ [p.1+1]
 
-private theorem attach_inj : Function.Injective attach := by
+lemma attach_inj : Function.Injective attach := by
   rintro ⟨j,w⟩ ⟨k,v⟩ he
   by_cases hw : j = 0 ∧ w = []
   · obtain ⟨rfl,rfl⟩ := hw
@@ -406,7 +407,7 @@ private def words (n : ℕ) : Finset (List ℕ) :=
 termination_by n
 decreasing_by exact smallCut (Nat.pos_of_ne_zero hn)
 
-private theorem card_words (n : ℕ) : (words n).card = a n := by
+lemma card_words (n : ℕ) : (words n).card = a n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases h0 : n = 0
@@ -422,7 +423,7 @@ private theorem card_words (n : ℕ) : (words n).card = a n := by
       Finset.card_sigma]
     exact Finset.sum_congr rfl (fun j _ => ih _ (smallCut (Nat.pos_of_ne_zero h0)))
 
-private theorem mem_words (n : ℕ) (w : List ℕ) :
+lemma mem_words (n : ℕ) (w : List ℕ) :
     w ∈ words n ↔ Admissible w ∧ endpoint w ≤ n := by
   induction n using Nat.strong_induction_on generalizing w with
   | h n ih =>
@@ -493,149 +494,43 @@ theorem unit_jump_of_unique {N : ℕ} (hN : 1 ≤ N)
       · exact ⟨ha,by omega⟩
   rw [← card_words N, ← card_words (N-1), eq, Finset.card_insert_of_notMem hw]
 
-end A373097Path
+-- Every composition of k+1, preceded by a step of size two, gives
+-- a distinct path. Unit steps put all of them below a common endpoint.
+lemma many (k : ℕ) : 2^k ≤ a (unit^[k+1] 3) := by
+  let f (c : Composition (k+1)) := 2 :: c.blocks
+  have hi : Function.Injective f := by
+    intro c d h
+    exact Composition.ext (List.cons.inj h).2
+  have sub : Finset.univ.image f ⊆ words (unit^[k+1] 3) := by
+    intro w hw
+    obtain ⟨c,_,rfl⟩ := Finset.mem_image.mp hw
+    refine (mem_words ..).mpr ⟨⟨le_rfl,fun _ hx => c.blocks_pos hx⟩,?_⟩
+    change c.blocks.foldl rise (rise 1 2) ≤ _
+    rw [show rise 1 2 = 3 by decide +kernel]
+    simpa only [Composition.blocks_sum] using wordIter c.blocks 3
+  simpa only [Finset.card_image_of_injective _ hi,Finset.card_univ,composition_card,
+    Nat.add_sub_cancel,card_words] using Finset.card_le_card sub
 
-namespace A373097
-
-private def idx (n j : ℕ) := n * 2 ^ j / 3 ^ j
-
-/-- The finite upper limit is the one in the OEIS source program. -/
-def Recurrence (a : ℕ → ℕ) : Prop :=
-  a 0 = 0 ∧ a 1 = 1 ∧ ∀ n, 2 ≤ n →
-    a n = ∑ j ∈ Finset.range n, a (idx n (j+1))
-
-private lemma part {a : ℕ → ℕ} (h : Recurrence a) (n k : ℕ) (hn : 2 ≤ n) (hk : k ≤ n) :
-    (∑ j ∈ Finset.range k, a (idx n (j+1))) ≤ a n := by
-  rw [h.2.2 n hn]
-  exact Finset.sum_le_sum_of_subset (Finset.range_mono hk)
-
-private lemma orderedUpTo {a : ℕ → ℕ} (h : Recurrence a) (N : ℕ) :
-    ∀ i j : ℕ, i ≤ j → j ≤ N → a i ≤ a j := by
-  induction N with
-  | zero =>
-    intro i j hij hj
-    have : i = j := by omega
-    rw [this]
-  | succ N ih =>
-    have step : a N ≤ a (N+1) := by
-      by_cases hn : 2 ≤ N
-      · rw [h.2.2 N hn, h.2.2 (N+1) (by omega)]
-        apply le_trans (Finset.sum_le_sum (g := fun j => a (idx (N+1) (j+1))) ?_)
-        · exact Finset.sum_le_sum_of_subset (Finset.range_mono (by omega))
-        · intro j hj
-          apply ih
-          · exact Nat.div_le_div_right (Nat.mul_le_mul_right _ (by omega : N ≤ N+1))
-          · have hi : idx (N+1) (j+1) < N+1 := by
-              apply (Nat.div_lt_iff_lt_mul (by positivity)).mpr
-              exact Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_pow_left (by decide) (by omega)) (by omega)
-            omega
-      · interval_cases N
-        · simp [h.1, h.2.1]
-        · simpa [idx] using part h 2 1 (by decide) (by decide)
-    intro i j hij hj
-    by_cases small : j ≤ N
-    · exact ih i j hij small
-    · have he : j = N+1 := by omega
-      subst j
-      by_cases hil : i ≤ N
-      · exact (ih i N hil le_rfl).trans step
-      · have he : i = N+1 := by omega
-        rw [he]
-
-private lemma block {a : ℕ → ℕ} (h : Recurrence a) (u : ℕ) (hu : 0 < u) :
-    8 * a (16*u) ≤ a (81*u) := by
-  have h4 := part h (81*u) 4 (by omega) (by omega)
-  have h3 := part h (54*u) 3 (by omega) (by omega)
-  have h2 := part h (36*u) 2 (by omega) (by omega)
-  have h1 := part h (24*u) 1 (by omega) (by omega)
-  have atScale (n j b : ℕ) (he : n*2^j = b*3^j) : idx (n*u) j = b*u := by
-    unfold idx
-    rw [show n*u*2^j = (b*u)*3^j by
-      calc n*u*2^j = (n*2^j)*u := by ring
-           _ = (b*u)*3^j := by rw [he]; ring]
-    simp
-  norm_num [Finset.sum_range_succ,
-    atScale 81 1 54 (by decide), atScale 81 2 36 (by decide),
-    atScale 81 3 24 (by decide), atScale 81 4 16 (by decide),
-    atScale 54 1 36 (by decide), atScale 54 2 24 (by decide),
-    atScale 54 3 16 (by decide), atScale 36 1 24 (by decide),
-    atScale 36 2 16 (by decide), atScale 24 1 16 (by decide)] at h4 h3 h2 h1
-  omega
-
-private lemma scale_six {a : ℕ → ℕ} (h : Recurrence a) (m : ℕ) (hm : 81 ≤ m) :
-    8 * a m ≤ a (6*m) := by
-  let u := (m+15)/16
-  have h1 : m ≤ 16*u := by dsimp [u]; omega
-  have h2 : 81*u ≤ 6*m := by dsimp [u]; omega
-  calc
-    8 * a m ≤ 8 * a (16*u) := Nat.mul_le_mul_left _ (orderedUpTo h _ _ _ h1 le_rfl)
-    _ ≤ a (81*u) := block h _ (by dsimp [u]; omega)
-    _ ≤ a (6*m) := orderedUpTo h _ _ _ h2 le_rfl
-
-private lemma growth {a : ℕ → ℕ} (h : Recurrence a) (k : ℕ) :
-    8^k ≤ a (81*6^k) := by
-  induction k with
-  | zero =>
-    have h1 := orderedUpTo h 81 1 81 (by decide) le_rfl
-    simpa [h.2.1] using h1
-  | succ k ih =>
-    have hp : 0 < (6:ℕ)^k := by positivity
-    have hs := scale_six h (81*6^k) (by omega)
-    rw [show 81*6^(k+1) = 6*(81*6^k) by ring]
-    rw [pow_succ, Nat.mul_comm]
-    exact (Nat.mul_le_mul_left 8 ih).trans hs
-
-private lemma exponential (k : ℕ) : (k+3)*6^k ≤ 3*8^k := by
-  induction k with
-  | zero => decide
-  | succ k ih =>
-    calc
-      (k+1+3)*6^(k+1) = ((k+1+3)*6)*6^k := by ring
-      _ ≤ (8*(k+3))*6^k := Nat.mul_le_mul_right _ (by omega)
-      _ = 8*((k+3)*6^k) := by ring
-      _ ≤ 8*(3*8^k) := Nat.mul_le_mul_left _ ih
-      _ = 3*8^(k+1) := by ring
-
-theorem differences_unbounded (a : ℕ → ℕ) (h : Recurrence a) (B : ℕ) :
-    ∃ n, B < a (n+1) - a n := by
-  by_contra! hu
+lemma jumps (B : ℕ) : ∃ n, a n + B < a (n+1) := by
+  by_contra! h
   have lin (n : ℕ) : a n ≤ B*n := by
     induction n with
-    | zero => simp [h.1]
-    | succ n ih =>
-      have hh := hu n
-      rw [Nat.mul_succ]
-      omega
-  let k := 243*B+1
-  have he := (growth h k).trans (lin (81*6^k))
-  have h1 := (exponential k).trans (Nat.mul_le_mul_left 3 he)
-  have h2 : (k+3)*6^k ≤ (243*B)*6^k := calc
-    (k+3)*6^k ≤ 3*(B*(81*6^k)) := h1
-    _ = (243*B)*6^k := by ring
-  have := Nat.le_of_mul_le_mul_right h2 (by positivity)
-  dsimp [k] at this
-  omega
+    | zero => simp [a]
+    | succ n ih => rw [Nat.mul_succ]; exact (h n).trans (Nat.add_le_add_right ih B)
+  obtain ⟨k,hk⟩ := pow_unbounded_of_one_lt (6*B:ℚ) (by norm_num : (1:ℚ)<2/ratio)
+  rw [div_pow,lt_div_iff₀ (by positivity)] at hk
+  have hu : (unit^[k+1] 3 : ℚ) ≤ 6*ratio^k := by
+    have b := iterUpper 3 (k+1)
+    rw [pow_succ] at b
+    norm_num [ratio] at b ⊢
+    linarith
+  apply hk.not_ge
+  calc
+    (2:ℚ)^k ≤ B*(unit^[k+1] 3:ℚ) := by exact_mod_cast (many k).trans (lin _)
+    _ ≤ (B:ℚ)*(6*ratio^k) := mul_le_mul_of_nonneg_left hu (by positivity)
+    _ = _ := by ring
 
-end A373097
-
-namespace A373097
-
-open OMA.S_oeis_a373097
-
-theorem exact_recurrence : Recurrence a := by
-  refine ⟨?_, ?_, ?_⟩
-  · simp [a]
-  · simp [a]
-  · intro n hn
-    rw [a]
-    simp only [show n ≠ 0 by omega, show n ≠ 1 by omega, dif_neg, if_neg] <;> rfl
-
-/-- The unboundedness conjunct of Clark Kimberling's A373097 conjecture. -/
-theorem exact_unbounded (B : ℕ) : ∃ n, a n + B < a (n+1) := by
-  obtain ⟨n, hn⟩ := differences_unbounded a exact_recurrence B
-  exact ⟨n, by omega⟩
-
-end A373097
+end A373097Path
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a373097.main := by
   constructor
@@ -644,4 +539,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a373097.main := by
     have h := A373097Path.unit_jump_of_unique (by omega : 1 ≤ N) hu
     refine ⟨N-1, by omega, ?_⟩
     rwa [show N-1+1 = N by omega]
-  · exact A373097.exact_unbounded
+  · exact A373097Path.jumps

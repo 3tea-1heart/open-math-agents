@@ -1,6 +1,6 @@
 import OMAReductions.R_LatinTableau_SimpleGraph_LatinTableauConjecture_R1_H2_R1_H1_R1_H2_R1
 
-/-!
+/-
 # Simultaneous prefix-optimal schedule for 3-level lower-triangular matrices
 
 Given a 3-element linearly ordered type `L` and positive weights `R, S : L → ℕ`, we construct a
@@ -15,6 +15,9 @@ Four direction-independent discrete intermediate-value allocations (`m11` two-pa
 two-pass, `m22`) yield all six block schedules simultaneously hitting `Phi (min k N)` at every
 prefix `k`.
 -/
+
+-- Credit: @emirhanbakir
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/352691
 
 namespace LatinTableau3Schedule
 
@@ -82,46 +85,24 @@ private theorem sum_filter_lt_succ {N : ℕ} (f : Fin N → ℕ) {k : ℕ} (hk :
 private theorem sum_filter_lt_add_ge {N : ℕ} (f : Fin N → ℕ) (k : ℕ) :
     (∑ t ∈ Finset.univ.filter (fun t : Fin N => t.val < k), f t) +
       (∑ t ∈ Finset.univ.filter (fun t : Fin N => k ≤ t.val), f t) = ∑ t, f t := by
-  have hdisj : Disjoint (Finset.univ.filter (fun t : Fin N => t.val < k))
-      (Finset.univ.filter (fun t : Fin N => k ≤ t.val)) := by
-    rw [Finset.disjoint_left]; intro t h1 h2
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2; omega
-  rw [← Finset.sum_union hdisj]
-  congr 1; ext t; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-  exact Nat.lt_or_ge t.val k
+  simpa only [not_lt] using
+    (Finset.sum_filter_add_sum_filter_not univ (fun t : Fin N => t.val < k) f)
 
 private theorem card_filter_lt {N : ℕ} {k : ℕ} (hk : k ≤ N) :
     (Finset.univ.filter (fun t : Fin N => t.val < k)).card = k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hlt : k < N := by omega
-    have hset : Finset.univ.filter (fun t : Fin N => t.val < k + 1) =
-        insert ⟨k, hlt⟩ (Finset.univ.filter (fun t : Fin N => t.val < k)) := by
-      ext t; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
-      omega
-    rw [hset, Finset.card_insert_of_notMem (by simp), ih (by omega)]
+  rw [Fin.card_filter_val_lt, min_eq_right hk]
 
 private theorem antitone_prefix_split {N : ℕ} (f : Fin N → ℕ)
     (hf : ∀ i j : Fin N, i ≤ j → f j ≤ f i) (L : ℕ) :
     ∃ k ≤ N,
       (∀ t : Fin N, t.val < k → L ≤ f t) ∧
       (∀ t : Fin N, k ≤ t.val → f t ≤ L) := by
-  by_cases hall : ∀ t : Fin N, L ≤ f t
-  · exact ⟨N, le_rfl, fun t _ => hall t, fun t ht => (Nat.not_le.mpr t.isLt ht).elim⟩
-  · push Not at hall
-    let S := Finset.univ.filter (fun t : Fin N => f t < L)
-    have hS : S.Nonempty := by
-      obtain ⟨t, ht⟩ := hall; exact ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩⟩
-    let m := S.min' hS
-    have hm_mem : f m < L := (Finset.mem_filter.mp (Finset.min'_mem S hS)).2
-    refine ⟨m.val, le_of_lt m.isLt, ?_, ?_⟩
-    · intro t ht
-      by_contra hlt; push Not at hlt
-      have hle : m ≤ t := Finset.min'_le S t (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩)
-      exact Nat.not_lt.mpr hle ht
-    · intro t ht
-      exact le_of_lt (lt_of_le_of_lt (hf m t ht) hm_mem)
+  let E := univ.filter fun i : Fin N => L ≤ f i
+  have cut (i : Fin N) : i.val < E.card ↔ L ≤ f i :=
+    Fin.lt_card_filter_univ_iff_apply_of_imp (j := i) (fun j : Fin N => L ≤ f j)
+      (fun j k h hj => hj.trans (hf k j h))
+  exact ⟨E.card, by simpa using card_le_univ E, fun t => (cut t).mp,
+    fun t h => (lt_of_not_ge fun hL => (not_lt.mpr h) ((cut t).mpr hL)).le⟩
 
 private theorem antitone_sum_sub_eq {N : ℕ} (f : Fin N → ℕ)
     (hf : ∀ i j : Fin N, i ≤ j → f j ≤ f i) (L : ℕ) :
@@ -152,69 +133,28 @@ private theorem antitone_sum_min_eq {N : ℕ} (f : Fin N → ℕ)
       _ = k * L := by rw [Finset.sum_const, smul_eq_mul, card_filter_lt hkN]
   · exact Finset.sum_congr rfl fun t ht => min_eq_right (hle t (Finset.mem_filter.mp ht).2)
 
-private theorem antitone_sum_subset_le :
-    ∀ {N : ℕ} (f : Fin N → ℕ), (∀ i j : Fin N, i ≤ j → f j ≤ f i) →
-      ∀ E : Finset (Fin N),
-        ∑ t ∈ E, f t ≤ ∑ t ∈ Finset.univ.filter (fun t : Fin N => t.val < E.card), f t
-  | 0, _, _, E => by
-    have hE : E = ∅ := Finset.eq_empty_of_isEmpty E
-    subst hE; simp
-  | N + 1, f, hf, E => by
-    let E0 : Finset (Fin N) := Finset.univ.filter (fun i : Fin N => i.castSucc ∈ E)
-    have hE0_sum : ∑ i ∈ E0, f i.castSucc = ∑ t ∈ E.erase (Fin.last N), f t := by
-      refine Finset.sum_bij (fun i _ => i.castSucc) ?_ ?_ ?_ ?_
-      · intro i hi
-        simp only [E0, Finset.mem_filter, Finset.mem_univ, true_and] at hi
-        exact Finset.mem_erase.mpr ⟨Fin.castSucc_ne_last i, hi⟩
-      · intro i₁ _ i₂ _ h; exact Fin.castSucc_injective N h
-      · intro t ht
-        obtain ⟨hne, hmem⟩ := Finset.mem_erase.mp ht
-        refine ⟨t.castPred hne, ?_, Fin.castSucc_castPred t hne⟩
-        simp only [E0, Finset.mem_filter, Finset.mem_univ, true_and, Fin.castSucc_castPred]
-        exact hmem
-      · intro _ _; rfl
-    have hE0_card : E0.card = (E.erase (Fin.last N)).card := by
-      refine Finset.card_bij (fun i _ => i.castSucc) ?_ ?_ ?_
-      · intro i hi
-        simp only [E0, Finset.mem_filter, Finset.mem_univ, true_and] at hi
-        exact Finset.mem_erase.mpr ⟨Fin.castSucc_ne_last i, hi⟩
-      · intro i₁ _ i₂ _ h; exact Fin.castSucc_injective N h
-      · intro t ht
-        obtain ⟨hne, hmem⟩ := Finset.mem_erase.mp ht
-        refine ⟨t.castPred hne, ?_, Fin.castSucc_castPred t hne⟩
-        simp only [E0, Finset.mem_filter, Finset.mem_univ, true_and, Fin.castSucc_castPred]
-        exact hmem
-    have hIH := antitone_sum_subset_le (fun i : Fin N => f i.castSucc)
-      (fun i j hij => hf i.castSucc j.castSucc hij) E0
-    have hcast_pref : ∀ k ≤ N,
-        (∑ i ∈ Finset.univ.filter (fun i : Fin N => i.val < k), f i.castSucc) =
-          ∑ t ∈ Finset.univ.filter (fun t : Fin (N + 1) => t.val < k), f t := by
-      intro k hk
-      refine Finset.sum_bij (fun i _ => i.castSucc) ?_ ?_ ?_ ?_
-      · intro i hi; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢; exact hi
-      · intro i₁ _ i₂ _ h; exact Fin.castSucc_injective N h
-      · intro t ht
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
-        have hlt : t.val < N := lt_of_lt_of_le ht hk
-        exact ⟨⟨t.val, hlt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩, Fin.ext rfl⟩
-      · intro _ _; rfl
-    have hE0_leN : E0.card ≤ N := by
-      calc E0.card ≤ (Finset.univ : Finset (Fin N)).card := Finset.card_le_univ E0
-        _ = N := Fintype.card_fin N
-    by_cases hlast : Fin.last N ∈ E
-    · have hcardE : E.card = E0.card + 1 := by
-        rw [hE0_card, Finset.card_erase_add_one hlast]
-      have hsumE : ∑ t ∈ E, f t = (∑ t ∈ E.erase (Fin.last N), f t) + f (Fin.last N) := by
-        rw [← Finset.sum_erase_add _ _ hlast]
-      rw [hsumE, ← hE0_sum, hcardE, sum_filter_lt_succ f (Nat.lt_succ_of_le hE0_leN),
-        ← hcast_pref E0.card hE0_leN]
-      have hflast : f (Fin.last N) ≤ f ⟨E0.card, Nat.lt_succ_of_le hE0_leN⟩ :=
-        hf ⟨E0.card, Nat.lt_succ_of_le hE0_leN⟩ (Fin.last N) (by simp [Fin.le_iff_val_le_val, hE0_leN])
-      omega
-    · have hEr : E.erase (Fin.last N) = E := Finset.erase_eq_of_notMem hlast
-      rw [hEr] at hE0_sum hE0_card
-      rw [← hE0_sum, ← hE0_card, ← hcast_pref E0.card hE0_leN]
-      exact hIH
+-- Exchange the selected tail with the missing prefix. Both differences
+-- have equal size, and the value at the cut separates their weights.
+private theorem antitone_sum_subset_le {N : ℕ} (f : Fin N → ℕ)
+    (hf : ∀ i j : Fin N, i ≤ j → f j ≤ f i) (E : Finset (Fin N)) :
+    ∑ t ∈ E, f t ≤ ∑ t ∈ univ.filter (fun t : Fin N => t.val < E.card), f t := by
+  by_cases h : E.card < N
+  · let P := univ.filter fun i : Fin N => i.val < E.card
+    let c : Fin N := ⟨E.card, h⟩
+    have hp : P.card = E.card := card_filter_lt h.le
+    change (∑ t ∈ E, f t) ≤ ∑ t ∈ P, f t
+    apply Finset.sum_sdiff_le_sum_sdiff.mp
+    calc
+      _ ≤ ∑ _t ∈ E \ P, f c := by
+        refine sum_le_sum fun t ht => hf c t ?_
+        change E.card ≤ t.val
+        exact le_of_not_gt fun hl => (mem_sdiff.mp ht).2 (mem_filter.mpr ⟨mem_univ _, hl⟩)
+      _ = ∑ _t ∈ P \ E, f c := by rw [sum_const, sum_const, card_sdiff_comm hp.symm]
+      _ ≤ _ := by
+        refine sum_le_sum fun t ht => hf t c ?_
+        exact Nat.le_of_lt (mem_filter.mp (mem_sdiff.mp ht).1).2
+  · exact sum_le_sum_of_subset fun i _ =>
+      mem_filter.mpr ⟨mem_univ _, i.isLt.trans_le (le_of_not_gt h)⟩
 
 private theorem antitone_sum_compl_ge {N : ℕ} (f : Fin N → ℕ)
     (hf : ∀ i j : Fin N, i ≤ j → f j ≤ f i) (E : Finset (Fin N)) :
@@ -296,17 +236,9 @@ private theorem Phi_zero : Phi R0 R1 R2 S0 S1 S2 0 = 0 := by
 
 private theorem Phi_mono {k1 k2 : ℕ} (hk : k1 ≤ k2) :
     Phi R0 R1 R2 S0 S1 S2 k1 ≤ Phi R0 R1 R2 S0 S1 S2 k2 := by
-  refine le_Phi R0 R1 R2 S0 S1 S2 ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-  · exact (Phi_le_0 R0 R1 R2 S0 S1 S2 k1)
-  · exact (Phi_le_1 R0 R1 R2 S0 S1 S2 k1).trans (by unfold cut1; nlinarith only [hk])
-  · exact (Phi_le_2 R0 R1 R2 S0 S1 S2 k1).trans (by unfold cut2; nlinarith only [hk])
-  · exact (Phi_le_3 R0 R1 R2 S0 S1 S2 k1).trans (by unfold cut3; nlinarith only [hk])
-  · exact (Phi_le_4 R0 R1 R2 S0 S1 S2 k1).trans (by unfold cut4; nlinarith only [hk])
-  · exact (Phi_le_5 R0 R1 R2 S0 S1 S2 k1).trans (by unfold cut5; nlinarith only [hk])
-  · exact (Phi_le_6 R0 R1 R2 S0 S1 S2 k1).trans (by unfold cut6; nlinarith only [hk])
-  · exact (Phi_le_7 R0 R1 R2 S0 S1 S2 k1).trans (by unfold cut7; nlinarith only [hk])
-  · exact (Phi_le_8 R0 R1 R2 S0 S1 S2 k1).trans (by unfold cut8; nlinarith only [hk])
-  · exact (Phi_le_9 R0 R1 R2 S0 S1 S2 k1).trans (by unfold cut9; nlinarith only [hk])
+  unfold Phi cut0 cut1 cut2 cut3 cut4 cut5 cut6 cut7 cut8 cut9
+  repeat' apply min_le_min
+  all_goals first | exact le_rfl | gcongr
 
 private theorem Phi_eq_total_of_ge (hRS : R0 + R1 + R2 ≤ S0 + S1 + S2)
     {k : ℕ} (hk : S0 + S1 + S2 ≤ k) :

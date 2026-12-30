@@ -239,37 +239,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a251269.main := by
   have hcl : ∀ n : ℕ, (a n : ℚ) =
       8 * (9 * 2 ^ n - 8) - (109 * n) / 3 - 8 * n ^ 2 - (2 * n ^ 3) / 3 := fun n => by
     rw [a_eq]; exact closed n
-  have hrec : ∀ n : ℕ, 6 ≤ n → (a n : ℚ) = 6 * a (n - 1) - 14 * a (n - 2) + 16 * a (n - 3) -
-      9 * a (n - 4) + 2 * a (n - 5) := by
-    intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
-    simp only [show k + 6 - 1 = (k + 5) by omega, show k + 6 - 2 = (k + 4) by omega,
-      show k + 6 - 3 = (k + 3) by omega, show k + 6 - 4 = k + 2 by omega,
-      show k + 6 - 5 = k + 1 by omega, show k + 6 = (k + 1) + 5 by omega, a_eq]
-    have := Srec (k + 1)
-    have h' : (S (k + 1 + 5) : ℚ) + 14 * S (k + 1 + 3) + 9 * S (k + 1 + 1) =
-        6 * S (k + 1 + 4) + 16 * S (k + 1 + 2) + 2 * S (k + 1) := by exact_mod_cast this
-    simp only [show k + 1 + 4 = k + 5 by omega, show k + 1 + 3 = k + 4 by omega,
-      show k + 1 + 2 = k + 3 by omega, show k + 1 + 1 = k + 2 by omega] at h'
-    linear_combination h'
   refine ⟨?_, fun n _ => hcl n⟩
-  rw [show ((1 - X) ^ 4 * (1 - 2 * X) : PowerSeries ℚ) = 1 - C (6:ℚ) * X + C (14:ℚ) * X ^ 2 -
-      C (16:ℚ) * X ^ 3 + C (9:ℚ) * X ^ 4 - C (2:ℚ) * X ^ 5 by
-      simp only [map_ofNat]; ring,
-    show (X * (35 - 96 * X + 119 * X ^ 2 - 70 * X ^ 3 + 16 * X ^ 4) : PowerSeries ℚ) =
-      C (35:ℚ) * X - C (96:ℚ) * X ^ 2 + C (119:ℚ) * X ^ 3 - C (70:ℚ) * X ^ 4 + C (16:ℚ) * X ^ 5 by
-      simp only [map_ofNat]; ring]
-  ext n
-  simp only [mul_add, mul_sub, mul_one, map_add, map_sub, mul_left_comm _ (PowerSeries.C _),
-    PowerSeries.coeff_C_mul, ps, ps1, PowerSeries.coeff_X, PowerSeries.coeff_mk,
-    PowerSeries.coeff_X_pow]
-  rcases (show n ≤ 5 ∨ 6 ≤ n by omega) with h | h
-  · interval_cases n <;> simp only [hcl] <;> norm_num
-  · have hq := hrec n h
-    simp [show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega,
-      show n ≠ 4 by omega, show n ≠ 5 by omega,
-      show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, show 4 ≤ n by omega,
-      show 5 ≤ n by omega,
-      show n - 1 ≠ 0 by omega, show n - 2 ≠ 0 by omega, show n - 3 ≠ 0 by omega,
-      show n - 4 ≠ 0 by omega, show n - 5 ≠ 0 by omega]
-    rw [hq]; ring
+  ring_nf
+  ext (_|_|_|_|_|_|n) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X, hcl] <;> ring

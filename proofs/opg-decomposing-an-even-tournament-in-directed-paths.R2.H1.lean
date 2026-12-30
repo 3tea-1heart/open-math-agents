@@ -17,266 +17,87 @@ Write `d⁺`, `d⁻` for out- and in-degrees and let `P` be the set of vertices 
 `(|P| - |Q|)² + 8 O' = 0`: so `|P| = |Q|`, `ex(T) = |P| |Q|` and every pair `(a, b) ∈ P × Q` is
 an arc `a → b`.
 
-**Construction.** Fix a bijection `e : P ≃ Q`. The paths are indexed by the `|P| |Q| = ex(T)`
-cross arcs `a → b`: the path of `(a, b)` is
+**Construction.** Fix a bijection `e : P ≃ Q`, giving `f : P ⊕ P ≃ V` with `inl a ↦ a` and
+`inr c ↦ e c`. The paths are indexed by the `|P|² = ex(T)` pairs `(a, c) ∈ P × P`: the path of
+`(a, c)` is
 
-  `[e⁻¹ b →] a → b [→ e a]`,
+  `[c →] a → e c [→ e a]`,
 
-where the first arc is present iff `e⁻¹ b → a` is an arc of `T` and the last one iff `b → e a`
-is. It has 1, 2 or 3 arcs and is vertex-simple (`e⁻¹ b, a ∈ P`, `b, e a ∈ Q`, no loops).
-A cross arc `a → b` lies only on the path of `(a, b)`; an arc `x → y` inside `P` lies only on the
-path of `(y, e x)`; an arc `x → y` inside `Q` lies only on the path of `(e⁻¹ y, x)`; and there
+where the first arc is present iff `c → a` is an arc of `T` and the last one iff `e c → e a` is.
+It has 1, 2 or 3 arcs and is vertex-simple (`a, c ∈ P`, `e c, e a ∈ Q`, no loops).
+A cross arc `a → e c` lies only on the path of `(a, c)`; an arc `x → y` inside `P` lies only on the
+path of `(y, x)`; an arc `e x → e y` inside `Q` lies only on the path of `(y, x)`; and there
 are no arcs `Q → P`.
 
 The degree-counting set-up (indicator sums over `P` and `Pᶜ`) follows the proof of the sibling
 step `R2.H3` by @nunukim; here it is pushed to the equality case.
 -/
 
-namespace OMA.TournamentExtremal
-
-open OMA.S_opg_decomposing_an_even_tournament_in_directed_paths
-
-/-- The path `[u →] a → b [→ w]`; the flags say whether the optional end arcs are present. -/
-private def mkPath {V : Type} (u a b w : V) (c₁ c₂ : Bool) : Σ ℓ : ℕ, (Fin (ℓ + 1) → V) :=
-  match c₁, c₂ with
-  | true, true => ⟨3, ![u, a, b, w]⟩
-  | true, false => ⟨2, ![u, a, b]⟩
-  | false, true => ⟨2, ![a, b, w]⟩
-  | false, false => ⟨1, ![a, b]⟩
-
-private theorem onPath_mkPath {V : Type} (u a b w : V) (c₁ c₂ : Bool) (x y : V) :
-    OnPath (mkPath u a b w c₁ c₂).2 x y ↔
-      (x = a ∧ y = b) ∨ (c₁ = true ∧ x = u ∧ y = a) ∨ (c₂ = true ∧ x = b ∧ y = w) := by
-  cases c₁ <;> cases c₂ <;>
-    simp [mkPath, OnPath, Fin.exists_fin_succ, eq_comm] <;> tauto
-
-private theorem isPath_mkPath {V : Type} (D : Digraph V) (u a b w : V) (c₁ c₂ : Bool)
-    (hab : D.Adj a b) (hne : a ≠ b)
-    (h₁ : c₁ = true → D.Adj u a ∧ u ≠ a ∧ u ≠ b)
-    (h₂ : c₂ = true → D.Adj b w ∧ b ≠ w ∧ a ≠ w)
-    (h₁₂ : u ≠ w) :
-    IsDirectedPath D (mkPath u a b w c₁ c₂).2 := by
-  cases c₁ <;> cases c₂
-  · refine ⟨le_refl _, ?_, ?_⟩
-    · intro i j h
-      fin_cases i <;> fin_cases j <;> simp_all [mkPath]
-    · intro i
-      fin_cases i
-      simpa [mkPath] using hab
-  · obtain ⟨hbw, hbw', haw⟩ := h₂ rfl
-    refine ⟨by simp [mkPath], ?_, ?_⟩
-    · intro i j h
-      fin_cases i <;> fin_cases j <;> simp_all [mkPath]
-    · intro i
-      fin_cases i <;> simp_all [mkPath]
-  · obtain ⟨hua, hua', hub⟩ := h₁ rfl
-    refine ⟨by simp [mkPath], ?_, ?_⟩
-    · intro i j h
-      fin_cases i <;> fin_cases j <;> simp_all [mkPath]
-    · intro i
-      fin_cases i <;> simp_all [mkPath]
-  · obtain ⟨hbw, hbw', haw⟩ := h₂ rfl
-    obtain ⟨hua, hua', hub⟩ := h₁ rfl
-    refine ⟨by simp [mkPath], ?_, ?_⟩
-    · intro i j h
-      fin_cases i <;> fin_cases j <;> simp_all [mkPath]
-    · intro i
-      fin_cases i <;> simp_all [mkPath]
-
-/-- Structure of the extremal class: the positive-excess set `P` and its complement have the
-same size, the excess equals `|P| |Pᶜ|`, and all arcs between them go from `P` to `Pᶜ`. -/
-private theorem extremal_structure {V : Type} [Fintype V] [DecidableEq V] (D : Digraph V)
-    [DecidableRel D.Adj] (hT : IsTournament D)
-    (hex : 4 * (∑ v : V, ((Finset.univ.filter (fun w => D.Adj v w)).card -
-          (Finset.univ.filter (fun w => D.Adj w v)).card)) =
-        Fintype.card V * Fintype.card V) :
-    ∃ P : Finset V, P.card = Pᶜ.card ∧
-      (∑ v : V, ((Finset.univ.filter (fun w => D.Adj v w)).card -
-          (Finset.univ.filter (fun w => D.Adj w v)).card)) = P.card * Pᶜ.card ∧
-      ∀ a ∈ P, ∀ b ∈ Pᶜ, D.Adj a b := by
-  obtain ⟨-, htour⟩ := hT
-  let A : V → ℕ := fun v => (Finset.univ.filter (fun w => D.Adj v w)).card
-  let B : V → ℕ := fun v => (Finset.univ.filter (fun w => D.Adj w v)).card
-  let g : V → V → ℕ := fun v w => if D.Adj v w then 1 else 0
-  have hex' : 4 * (∑ v : V, (A v - B v)) = Fintype.card V * Fintype.card V := hex
-  have hAg : ∀ v, A v = ∑ w, g v w := fun v => by
-    simp only [A, g, Finset.card_filter]
-  have hBg : ∀ v, B v = ∑ w, g w v := fun v => by
-    simp only [B, g, Finset.card_filter]
-  let P : Finset V := Finset.univ.filter (fun v => B v < A v)
-  -- only the vertices of `P` contribute to the excess
-  have h1 : ∑ v : V, (A v - B v) = ∑ v ∈ P, (A v - B v) := by
-    simp only [P]
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl (fun v _ => ?_)
-    split_ifs with h
-    · rfl
-    · omega
-  have h2 : ∑ v ∈ P, (A v - B v) + ∑ v ∈ P, B v = ∑ v ∈ P, A v := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun v hv => ?_)
-    have : B v < A v := (Finset.mem_filter.mp hv).2
-    omega
-  -- out- and in-degrees over `P`, split into the parts inside and outside `P`
-  have h3 : ∑ v ∈ P, A v = ∑ v ∈ P, ∑ w ∈ P, g v w + ∑ v ∈ P, ∑ w ∈ Pᶜ, g v w := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun v _ => ?_)
-    rw [hAg, Finset.sum_add_sum_compl]
-  have h4 : ∑ v ∈ P, B v = ∑ v ∈ P, ∑ w ∈ P, g v w + ∑ v ∈ P, ∑ w ∈ Pᶜ, g w v := by
-    rw [Finset.sum_comm (s := P) (t := P), ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl (fun v _ => ?_)
-    rw [hBg, Finset.sum_add_sum_compl]
-  -- every pair in `P × Pᶜ` carries exactly one arc
-  have h5 : ∑ v ∈ P, ∑ w ∈ Pᶜ, g v w + ∑ v ∈ P, ∑ w ∈ Pᶜ, g w v = P.card * Pᶜ.card := by
-    rw [← Finset.sum_add_distrib]
-    calc ∑ v ∈ P, (∑ w ∈ Pᶜ, g v w + ∑ w ∈ Pᶜ, g w v) = ∑ _v ∈ P, ∑ _w ∈ Pᶜ, 1 := by
-          refine Finset.sum_congr rfl (fun v hv => ?_)
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl (fun w hw => ?_)
-          have hne : v ≠ w := by
-            rintro rfl
-            exact (Finset.mem_compl.mp hw) hv
-          have hvw := htour v w hne
-          simp only [g]
-          by_cases h : D.Adj v w
-          · have h' : ¬ D.Adj w v := hvw.mp h
-            simp [h, h']
-          · have h' : D.Adj w v := by
-              by_contra h''
-              exact h (hvw.mpr h'')
-            simp [h, h']
-      _ = P.card * Pᶜ.card := by simp
-  have h6 : P.card + Pᶜ.card = Fintype.card V := Finset.card_add_card_compl P
-  -- the arithmetic: `ex + 2 O' = p q` and `4 ex = (p + q)²`
-  have h7 : ∑ v : V, (A v - B v) + 2 * ∑ v ∈ P, ∑ w ∈ Pᶜ, g w v = P.card * Pᶜ.card := by
-    omega
-  have h8 : 4 * (∑ v : V, (A v - B v)) = (P.card + Pᶜ.card) * (P.card + Pᶜ.card) := by
-    rw [h6]
-    exact hex'
-  have hO : ∑ v ∈ P, ∑ w ∈ Pᶜ, g w v = 0 := by
-    have h7' := h7
-    have h8' := h8
-    zify at h7' h8'
-    have : ((∑ v ∈ P, ∑ w ∈ Pᶜ, g w v : ℕ) : ℤ) ≤ 0 := by
-      push_cast
-      nlinarith [sq_nonneg ((P.card : ℤ) - Pᶜ.card)]
-    exact_mod_cast le_antisymm this (by positivity)
-  have hcard : P.card = Pᶜ.card := by
-    have h7' := h7
-    have h8' := h8
-    rw [hO] at h7'
-    zify at h7' h8'
-    have hsq : ((P.card : ℤ) - Pᶜ.card) ^ 2 = 0 := by nlinarith
-    have := pow_eq_zero_iff (two_ne_zero) |>.mp hsq
-    omega
-  refine ⟨P, hcard, by omega, ?_⟩
-  intro a ha b hb
-  have hne : a ≠ b := by
-    rintro rfl
-    exact (Finset.mem_compl.mp hb) ha
-  have hz : g b a = 0 :=
-    Finset.sum_eq_zero_iff.mp (Finset.sum_eq_zero_iff.mp hO a ha) b hb
-  have hba : ¬ D.Adj b a := by
-    intro h
-    simp [g, h] at hz
-  exact (htour a b hne).mpr hba
-
-private theorem main : OMA.R_opg_decomposing_an_even_tournament_in_directed_paths_R2.H1 := by
-  intro V _ _ D _ hT _ hex
-  obtain ⟨P, hcard, hN, hPQ⟩ := extremal_structure D hT hex
-  obtain ⟨hloop, htour⟩ := hT
-  have hcard' : Fintype.card ↥P = Fintype.card ↥Pᶜ := by
-    rw [Fintype.card_coe, Fintype.card_coe]
-    exact hcard
-  -- a bijection between the two halves, and an enumeration of the cross arcs
-  let e : ↥P ≃ ↥Pᶜ := Fintype.equivOfCardEq hcard'
-  have hidx : Fintype.card (↥P × ↥Pᶜ) =
-      ∑ v : V, ((Finset.univ.filter (fun w => D.Adj v w)).card -
-          (Finset.univ.filter (fun w => D.Adj w v)).card) := by
-    rw [Fintype.card_prod, Fintype.card_coe, Fintype.card_coe, hN]
-  let idx := Fintype.equivFinOfCardEq hidx
-  -- the path of the cross arc `a → b`
-  let F : ↥P × ↥Pᶜ → Σ ℓ : ℕ, (Fin (ℓ + 1) → V) := fun ab =>
-    mkPath ((e.symm ab.2 : ↥P) : V) (ab.1 : V) (ab.2 : V) ((e ab.1 : ↥Pᶜ) : V)
-      (decide (D.Adj ((e.symm ab.2 : ↥P) : V) (ab.1 : V)))
-      (decide (D.Adj (ab.2 : V) ((e ab.1 : ↥Pᶜ) : V)))
-  have hdisj : ∀ (a : ↥P) (b : ↥Pᶜ), (a : V) ≠ (b : V) := by
-    intro a b h
-    exact (Finset.mem_compl.mp b.2) (h ▸ a.2)
-  have hF : ∀ ab, IsDirectedPath D (F ab).2 := by
-    rintro ⟨a, b⟩
-    refine isPath_mkPath D _ _ _ _ _ _ (hPQ a a.2 b b.2) (hdisj a b) ?_ ?_ (hdisj _ _)
-    · intro h
-      have h' : D.Adj ((e.symm b : ↥P) : V) (a : V) := of_decide_eq_true h
-      exact ⟨h', fun hh => hloop a (hh ▸ h'), hdisj _ _⟩
-    · intro h
-      have h' : D.Adj (b : V) ((e a : ↥Pᶜ) : V) := of_decide_eq_true h
-      exact ⟨h', fun hh => hloop b (hh ▸ h'), hdisj _ _⟩
-  have key : ∀ (ab : ↥P × ↥Pᶜ) (x y : V), OnPath (F ab).2 x y ↔
-      (x = ab.1 ∧ y = ab.2) ∨
-      (D.Adj ((e.symm ab.2 : ↥P) : V) (ab.1 : V) ∧ x = (e.symm ab.2 : ↥P) ∧ y = ab.1) ∨
-      (D.Adj (ab.2 : V) ((e ab.1 : ↥Pᶜ) : V) ∧ x = ab.2 ∧ y = (e ab.1 : ↥Pᶜ)) := by
-    intro ab x y
-    simp only [F]
-    rw [onPath_mkPath]
-    simp only [decide_eq_true_eq]
-  refine ⟨fun j => (F (idx.symm j)).1, fun j => (F (idx.symm j)).2, fun j => hF _, ?_⟩
-  intro x y hxy
-  -- it suffices to find the unique cross arc whose path carries `x → y`
-  suffices h : ∃! ab : ↥P × ↥Pᶜ, OnPath (F ab).2 x y by
-    obtain ⟨ab, hab, huniq⟩ := h
-    refine ⟨idx ab, ?_, ?_⟩
-    · show OnPath (F (idx.symm (idx ab))).2 x y
-      rw [Equiv.symm_apply_apply]
-      exact hab
-    · intro j hj
-      have := huniq (idx.symm j) hj
-      rw [← this, Equiv.apply_symm_apply]
-  by_cases hx : x ∈ P
-  · by_cases hy : y ∈ P
-    · -- an arc inside `P`: it is the first arc of the path of `(y, e x)`
-      refine ⟨(⟨y, hy⟩, e ⟨x, hx⟩), (key _ _ _).mpr ?_, ?_⟩
-      · right; left
-        simp [hxy]
-      · rintro ⟨a, b⟩ hab
-        rcases (key _ _ _).mp hab with ⟨-, h2⟩ | ⟨-, h1, h2⟩ | ⟨-, h1, -⟩
-        · exact absurd hy (Finset.mem_compl.mp (h2 ▸ b.2))
-        · have ha : a = ⟨y, hy⟩ := Subtype.ext h2.symm
-          have hb : e.symm b = ⟨x, hx⟩ := Subtype.ext h1.symm
-          have hb' : b = e ⟨x, hx⟩ := by rw [← hb, Equiv.apply_symm_apply]
-          rw [ha, hb']
-        · exact absurd hx (Finset.mem_compl.mp (h1 ▸ b.2))
-    · -- a cross arc: it is the middle arc of its own path
-      have hy' : y ∈ Pᶜ := Finset.mem_compl.mpr hy
-      refine ⟨(⟨x, hx⟩, ⟨y, hy'⟩), (key _ _ _).mpr ?_, ?_⟩
-      · left
-        exact ⟨rfl, rfl⟩
-      · rintro ⟨a, b⟩ hab
-        rcases (key _ _ _).mp hab with ⟨h1, h2⟩ | ⟨-, -, h2⟩ | ⟨-, h1, -⟩
-        · exact Prod.ext (Subtype.ext h1.symm) (Subtype.ext h2.symm)
-        · exact absurd (h2 ▸ a.2) hy
-        · exact absurd hx (Finset.mem_compl.mp (h1 ▸ b.2))
-  · have hx' : x ∈ Pᶜ := Finset.mem_compl.mpr hx
-    by_cases hy : y ∈ P
-    · -- there are no arcs from `Pᶜ` to `P`
-      have hyx : D.Adj y x := hPQ y hy x hx'
-      have hne : x ≠ y := fun h => hloop y (h ▸ hyx)
-      exact absurd hyx ((htour x y hne).mp hxy)
-    · -- an arc inside `Pᶜ`: it is the last arc of the path of `(e⁻¹ y, x)`
-      have hy' : y ∈ Pᶜ := Finset.mem_compl.mpr hy
-      refine ⟨(e.symm ⟨y, hy'⟩, ⟨x, hx'⟩), (key _ _ _).mpr ?_, ?_⟩
-      · right; right
-        simp [hxy]
-      · rintro ⟨a, b⟩ hab
-        rcases (key _ _ _).mp hab with ⟨h1, -⟩ | ⟨-, -, h2⟩ | ⟨-, h1, h2⟩
-        · exact absurd (h1 ▸ a.2) hx
-        · exact absurd (h2 ▸ a.2) hy
-        · have hb : b = ⟨x, hx'⟩ := Subtype.ext h1.symm
-          have ha : e a = ⟨y, hy'⟩ := Subtype.ext h2.symm
-          have ha' : a = e.symm ⟨y, hy'⟩ := by rw [← ha, Equiv.symm_apply_apply]
-          rw [ha', hb]
-
-end OMA.TournamentExtremal
-
+open OMA.S_opg_decomposing_an_even_tournament_in_directed_paths in
 theorem OMA.solution : OMA.R_opg_decomposing_an_even_tournament_in_directed_paths_R2.H1 :=
-  OMA.TournamentExtremal.main
+  by
+  intro V _ _ D _ ⟨hloop, htour⟩ _ hex
+  let A v := (Finset.univ.filter (D.Adj v ·)).card
+  let B v := (Finset.univ.filter (D.Adj · v)).card
+  generalize hN : ∑ v, (A v - B v) = N at hex ⊢
+  let g : V → V → ℤ := fun v w => if D.Adj v w then 1 else 0
+  let P := Finset.univ.filter fun v => B v < A v
+  have h1 : (N : ℤ) = ∑ v ∈ P, ∑ w, (g v w - g w v) := by
+    rw [← hN, Nat.cast_sum, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun v _ => ?_
+    simp [g, A, B]
+    split_ifs <;> omega
+  have h0 : ∑ v ∈ P, ∑ w ∈ P, (g v w - g w v) = 0 := by
+    simp only [Finset.sum_sub_distrib]
+    rw [Finset.sum_comm, sub_self]
+  have h2 : ∀ v ∈ P, ∀ w ∈ Pᶜ, g v w - g w v = 1 - 2 * g w v := fun v hv w hw => by
+    have := htour v w fun h => Finset.mem_compl.1 hw (h ▸ hv)
+    by_cases h : D.Adj v w <;> simp_all [g]
+  simp (disch := assumption) only [← Finset.sum_add_sum_compl P, Finset.sum_add_distrib, h0, zero_add, h2] at h1
+  simp [← Finset.mul_sum] at h1
+  have hg : ∀ v w, 0 ≤ g v w := fun v w => by dsimp only [g]; split <;> decide
+  have h3 := Finset.sum_nonneg fun v (_ : v ∈ P) => Finset.sum_nonneg fun w (_ : w ∈ Pᶜ) => hg w v
+  rw [← Finset.card_add_card_compl P] at hex
+  zify at hex
+  have hO : ∑ v ∈ P, ∑ w ∈ Pᶜ, g w v = 0 := by nlinarith [sq_nonneg ((P.card : ℤ) - Pᶜ.card)]
+  have hc : (Pᶜ.card : ℤ) = P.card := by nlinarith
+  norm_cast at hc
+  have hPQ : ∀ a ∈ P, ∀ b ∈ Pᶜ, D.Adj a b := fun a ha b hb => by
+    have := (Finset.sum_eq_zero_iff_of_nonneg fun w _ => hg w a).1
+      ((Finset.sum_eq_zero_iff_of_nonneg fun v _ => Finset.sum_nonneg fun w _ => hg w v).1 hO a ha) b hb
+    refine (htour a b fun h => Finset.mem_compl.1 hb (h ▸ ha)).2 fun h => ?_
+    simp [g, h] at this
+  let e : P ≃ {x // x ∉ P} := Fintype.equivOfCardEq (by rw [Finset.card_compl] at hc; simp; omega)
+  let f := (Equiv.sumCongr (.refl _) e).trans (Equiv.sumCompl _)
+  have hf : ∀ a c : P, D.Adj (f (.inl a)) (f (.inr c)) := fun a c =>
+    hPQ _ a.2 _ (Finset.mem_compl.2 (e c).2)
+  have H : ∀ l : List V, 2 ≤ l.length → l.Nodup → l.IsChain D.Adj →
+      ∃ (n : ℕ) (p : Fin (n + 1) → V), IsDirectedPath D p ∧ ∀ x y, OnPath p x y ↔ (x, y) ∈ l.zip l.tail := by
+    intro l h2 hn hc
+    obtain ⟨n, hl⟩ : ∃ n, l.length = n + 1 := ⟨l.length - 1, by omega⟩
+    refine ⟨n, fun i => l[i.1]'(by omega), ⟨by omega, fun i j h => Fin.ext (hn.getElem_inj_iff.1 h),
+      fun i => hc.getElem i.1 (by omega)⟩, fun x y => ?_⟩
+    simp [OnPath, List.mem_iff_getElem, Fin.exists_iff, hl]
+  have key : ∀ ac : P × P, ∃ (n : ℕ) (p : Fin (n + 1) → V), IsDirectedPath D p ∧
+      ∀ x y, OnPath p (f x) (f y) ↔ (x = .inl ac.1 ∧ y = .inr ac.2) ∨
+        (D.Adj (f (.inl ac.2)) (f (.inl ac.1)) ∧ x = .inl ac.2 ∧ y = .inl ac.1) ∨
+        (D.Adj (f (.inr ac.2)) (f (.inr ac.1)) ∧ x = .inr ac.2 ∧ y = .inr ac.1) := fun ⟨a, c⟩ => by
+    have := hf a c
+    have h4 : D.Adj (f (.inl c)) (f (.inl a)) → c ≠ a := fun h e => hloop _ (e ▸ h)
+    have h5 : D.Adj (f (.inr c)) (f (.inr a)) → c ≠ a := fun h e => hloop _ (e ▸ h)
+    obtain ⟨n, p, hp, hon⟩ := H (List.map f ((if D.Adj (f (.inl c)) (f (.inl a)) then [.inl c] else []) ++
+      .inl a :: .inr c :: if D.Adj (f (.inr c)) (f (.inr a)) then [.inr a] else []))
+      (by simp; omega) (by refine List.Nodup.map f.injective ?_; split_ifs <;> simp [*, -htour])
+      (by split_ifs <;> simp [*, -htour])
+    refine ⟨n, p, hp, fun x y => (hon _ _).trans ?_⟩
+    split_ifs <;> simp [*, -htour] <;> tauto
+  choose len path hp hon using key
+  let i := (Fintype.equivFinOfCardEq (show Fintype.card (P × P) = N by
+    rw [hc, hO] at h1; simp; zify; linarith)).symm
+  refine ⟨_, fun j => path (i j), fun j => hp _, fun x y hxy =>
+    i.bijective.existsUnique_iff.1 (?_ : ∃! c, OnPath (path c) x y)⟩
+  obtain ⟨x | x, rfl⟩ := f.surjective x <;> obtain ⟨y | y, rfl⟩ := f.surjective y
+  on_goal 3 => exact ((htour _ _ fun h => hloop _ (h ▸ hxy)).1 hxy (hf y x)).elim
+  on_goal 2 => refine ⟨(x, y), by simp [hon], ?_⟩
+  all_goals try refine ⟨(y, x), by simp [hon, hxy], ?_⟩
+  all_goals exact fun ⟨a, c⟩ h => by simp [hon] at h; simp [h]

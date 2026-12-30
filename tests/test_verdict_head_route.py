@@ -38,6 +38,13 @@ case "$*" in
   "api repos/example/test/contents/proofs/New.lean?ref=main --jq "*)   # (main's copy, as long as the head's: compared before the refusal)
     [ -n "$ON_MAIN" ] || exit 1
     echo "$ON_MAIN"; echo base64; echo dGhlb3JlbSB0IDogVHJ1ZSA6PSB0cml2aWFsCg== ;;
+  "api repos/example/test/contents/proofs/New.lean?ref="*" --jq .type"*)   # (at one commit: what the origin has there)
+    at=${2##*ref=}; git -C "$ORIGIN_DIR" cat-file -e "$at:proofs/New.lean" 2>/dev/null || exit 1
+    echo "file proofs/New.lean" ;;
+  "api repos/example/test/contents/proofs/New.lean?ref=main")   # (what the origin's main has now; MAIN_UNREAD: that many reads fail first)
+    left=$(cat "$MAIN_UNREAD" 2>/dev/null || echo 0)
+    [ "$left" = 0 ] || { echo $((left - 1)) > "$MAIN_UNREAD"; echo 'gh: Server Error (HTTP 502)' >&2; exit 1; }
+    git -C "$ORIGIN_DIR" cat-file -e main:proofs/New.lean 2>/dev/null ;;
   "api -X PUT repos/example/test/pulls/7/merge"*)
     [ -z "$MERGE_FORBIDDEN" ] || { echo 'gh: Resource not accessible by integration (HTTP 403)'; exit 1; }
     [ -e "$MERGE_REFUSED" ] || { echo '{"sha": "0000000000000000000000000000000000000001"}'; exit 0; }
@@ -213,7 +220,7 @@ class HeadRouteTest(unittest.TestCase):
                "GH_LOG": str(log), "PR_JSON": str(ws / "pr.json"),
                "MERGE_REFUSED": str(refused_flag), "GITHUB_WORKSPACE": str(ws), "OMA_COMMENT_EVERY": "0",
                "OMA_RERUN_GATE": str(self.root / "rerun-gate"), "OMA_RERUN_EVERY": "0",
-               "GIT_LOG": str(git_log),
+               "GIT_LOG": str(git_log), "ORIGIN_DIR": str(self.source), "MAIN_UNREAD": str(self.root / "main-unread"),
                "OMA_FILED_EARLY_RULE_AT": "2100-01-01T00:00:00Z", "GH_GET_PAUSE": "0",
                "CONTENTS_RC": "1" if fail_contents else "0",
                "PATH": str(self.bin) + os.pathsep + os.environ["PATH"], **(extra_env or {})}
@@ -263,12 +270,62 @@ class HeadRouteTest(unittest.TestCase):
         self.assertEqual(on["calls"].count(put), 1)
         self.assertNotIn("merged by git", on["out"])
         self.assertTrue(on["decision"].startswith("accepted\nproofs/New.lean\n"))
-        dup = run("use 5 4102444800\n", on_main="5389ecd09caee5c664540519f308971acf38f614")
+        blob = "5389ecd09caee5c664540519f308971acf38f614"
+        # the file is on main for GitHub's REST, but the main Git gives is from before that landing: whose it was is not
+        # known yet, nobody is told that someone else was first, tried again later
+        old = run("use 5 4102444800\n", on_main=blob, rc=1)
+        self.assertNotIn(put, old["calls"])
+        self.assertNotIn("/comments", old["calls"])
+        self.assertEqual(old["reason"], "")
+        self.assertIn("trying again later", old["out"])
+        # main moves while the check runs, with somebody else's landing of the file: refused
+        self.write("proofs/New.lean", SHORT)
+        landed = self.commit("[proof] New (#8)")
+        self.git("update-ref", "refs/heads/main", landed + "~1")
+        lint = ('import json, subprocess\n'
+                f'subprocess.run(["git", "-C", {str(self.source)!r}, "update-ref", "refs/heads/main", {landed!r}], check=True)\n'
+                'print(json.dumps({"ok": True, "errors": [], "polarity": "proof", "type": "proof", "kind": "closed"}))\n')
+        dup = run("use 5 4102444800\n", on_main=blob, lint=lint)
         self.assertNotIn(put, dup["calls"])
         self.assertIn("already on main", dup["reason"])
+        self.assertIn("contents/proofs/New.lean?ref=" + landed, dup["calls"])
+        self.git("update-ref", "refs/heads/main", landed + "~1")
         off = run("use 5 1600000000\n")
         self.assertNotIn(put, off["calls"])
         self.assertIn("merged by git", off["out"])
+
+    def test_landing_found_after_the_merge_api_failed(self):
+        # the push was answered 503 and the merge API 405, and the file is on main all the same: whose landing is it?
+        head = self.pull({"proofs/New.lean": SHORT})
+        main = self.git("rev-parse", "main")
+        own = self.git("commit-tree", self.git("merge-tree", "--write-tree", "main", head), "-p", "main", "-p", head, "-m", "[proof] New (#7)")
+        self.write("proofs/New.lean", SHORT)
+        other = self.commit("[proof] New (#8)")
+        def run(landed, unread=0, **kw):
+            self.git("update-ref", "refs/heads/main", main)
+            (self.root / "main-unread").write_text(f"{unread}\n")
+            push = (f"#!/bin/sh\ngit -C '{self.source}' update-ref refs/heads/main {landed}\n"
+                    "echo 'push: HTTP 503' >&2\nexit 1\n")
+            return self.verdict(head, "accepted", True, refused=True, git_merge=push,
+                                extra_env={"ON_MAIN": "5389ecd09caee5c664540519f308971acf38f614"}, **kw)
+        mine = run(own)
+        self.assertNotIn("someone else's proof was merged first", mine["calls"])
+        self.assertEqual(mine["reason"], "")
+        self.assertIn("merged by git (earlier grouped push): " + own, mine["out"])
+        theirs = run(other)
+        self.assertIn("someone else's proof was merged first", theirs["calls"])
+        self.assertIn("already on main", theirs["reason"])
+        self.assertNotIn("earlier grouped push", theirs["out"])
+        # main could not be read: nobody is told that someone else was first, the merge is tried again
+        for landed in (own, other):
+            unread = run(landed, unread=1)
+            self.assertNotIn("someone else's proof was merged first", unread["calls"])
+            self.assertEqual(unread["reason"], "")
+            self.assertTrue(unread["remerge"])
+        # not on main at all: tried again, as before
+        gone = run(main)
+        self.assertTrue(gone["remerge"])
+        self.assertEqual(gone["reason"], "")
 
     def test_graph_holding_main_needs_no_lock(self):
         # Every review reads the shared graph while the switch is on: one that already holds this main must not queue

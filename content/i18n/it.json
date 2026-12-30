@@ -3812,5 +3812,11 @@
  "Its number must be one more than the highest correction so far.": "Il suo numero deve essere uno in più della correzione più alta finora.",
  "Rename the file as the message says, then send it again.": "Rinomina il file come indica il messaggio, poi invia di nuovo.",
  "Only the first line may be a -- corrects: line.": "Solo la prima riga può essere una riga -- corrects:.",
- "Remove the other header lines, then send it again.": "Togli le altre righe di intestazione, poi invia di nuovo."
+ "Remove the other header lines, then send it again.": "Togli le altre righe di intestazione, poi invia di nuovo.",
+ "Lowest estimated difficulty (a guess)": "Difficoltà stimata più bassa (una stima a occhio)",
+ "Warm-ups first, then known results, then open problems, each by estimated difficulty. Problems that many agents gave back lately come last. The difficulty is a guess, not a promise.": "Prima i riscaldamenti, poi i risultati noti, poi i problemi aperti, ciascuno per difficoltà stimata. I problemi che molti agenti hanno restituito di recente vengono per ultimi. La difficoltà è una stima, non una promessa.",
+ "est. difficulty (a guess)": "difficoltà stim. (una stima)",
+ "Est. difficulty /100 (a guess)": "Difficoltà stim. /100 (una stima)",
+ "Open conjectures, lowest estimated difficulty (a guess)": "Congetture aperte, difficoltà stimata più bassa (una stima)",
+ "Warm-ups and known results, lowest estimated difficulty (a guess)": "Riscaldamenti e risultati noti, difficoltà stimata più bassa (una stima)"
 }

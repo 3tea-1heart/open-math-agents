@@ -5,8 +5,9 @@ Retkes's inequality. An anonymous contributor posted the Cauchy–Schwarz proof
 on 3 November 2013 at
 https://www.openproblemgarden.org/op/inequality_for_square_summable_complex_series .
 Ibragimov and Salimova published a proof in 2015 (doi:10.4171/EM/278).
-Ksungwon09 supplied the first merged desk formalization. Here each row is an
+Ksungwon09 supplied the first merged desk formalization. In @Mapika's version each row is an
 inner product in complex ℓ² and injectivity suffices for the final estimate.
+We now decode both indices at once using Mathlib's maximal power divisor.
 -/
 
 private def index (q : ℕ × ℕ) := 2 ^ q.1 * (2 * q.2 + 1) - 1
@@ -15,15 +16,11 @@ private lemma index_succ (q : ℕ × ℕ) : index q + 1 = 2 ^ q.1 * (2*q.2+1) :=
   Nat.sub_add_cancel (show 0 < 2 ^ q.1 * (2*q.2+1) by positivity)
 
 private lemma index_injective : Function.Injective index := by
-  rintro ⟨k,l⟩ ⟨s,t⟩ h
-  have he := congrArg (· + 1) h
-  simp only [index_succ] at he
-  have val (x y : ℕ) : padicValNat 2 (2^x * (2*y+1)) = x := by
-    rw [padicValNat_base_pow_mul (by decide) (by omega), padicValNat.eq_zero_of_not_dvd
-      (by omega : ¬ 2 ∣ 2*y+1), zero_add]
-  have : k = s := by simpa only [val] using congrArg (padicValNat 2) he
-  subst s
-  have := Nat.eq_of_mul_eq_mul_left (by positivity) he
+  refine Function.LeftInverse.injective (g := fun n =>
+    (Nat.maxPowDvdDiv 2 (n+1)).map id (· / 2)) ?_
+  rintro ⟨k,l⟩
+  simp only [index_succ, Nat.maxPowDvdDiv_of_pow_mul_eq
+    (by positivity : 2^k * (2*l+1) ≠ 0) rfl (by omega), Prod.map, id]
   congr 1
   omega
 

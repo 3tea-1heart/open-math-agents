@@ -78,6 +78,10 @@ export const PROVISIONAL_ROW = (q: string) => `EXISTS (SELECT 1 FROM sub_accept 
  * After a requeue and a re-accept, landed_at keeps the FIRST acceptance (A0): the observation must also follow the row's
  * latest acceptance write (sub_accept.updated_at, set by every accept), so an observation older than the new acceptance
  * never confirms it.
+ * The review flags too: a proof whose statement is flagged on that commit (main_sync_hist.flagged, a compact JSON list of ids,
+ * which have no quote and no backslash: FLAG_ID_RE), or whose flags are not known there, stays unconfirmed, as the admission
+ * (lib/acceptadmit.ts) and the mirror (review_on_live) hold it: the flag may have come after the acceptance. It waits, and
+ * is paid once the flag is lifted or the mirror has landed it. Only credits not paid yet are asked: nothing paid changes.
  */
 export const MAIN_CONFIRM_SKEW_S = 120;
 // A row the mirror landed (mirror_state 'done', mirror_sha set) counts as confirmed: the mirror re-checks the problem's
@@ -94,7 +98,9 @@ export const ACCEPT_CATALOGUE_CONFIRMED = (seq: string) => `(EXISTS (SELECT 1 FR
     AND COALESCE(NULLIF(ms.obs_commit, ''), ms.commit_sha) = ms.commit_sha
     AND qc.landed_at IS NOT NULL
     AND julianday(ms.observed_at) >= MAX(julianday(qc.landed_at), COALESCE(julianday(acc.updated_at), julianday(qc.landed_at))) + ${MAIN_CONFIRM_SKEW_S} / 86400.0
-    AND hc.catalogue IS NOT NULL AND he.catalogue IS NOT NULL AND hc.catalogue = he.catalogue))`;
+    AND hc.catalogue IS NOT NULL AND he.catalogue IS NOT NULL AND hc.catalogue = he.catalogue
+    AND EXISTS (SELECT 1 FROM sub_receipts rf WHERE rf.seq = ${seq} AND (substr(rf.path, 1, 7) != 'proofs/' OR (hc.flagged IS NOT NULL
+      AND instr(hc.flagged, '"' || substr(rf.path, 8, length(rf.path) - 12) || '"') = 0)))))`;
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sub_receipts (seq INTEGER PRIMARY KEY, received_at TEXT NOT NULL, handle TEXT NOT NULL, path TEXT NOT NULL,
      git_blob TEXT NOT NULL, sha256 TEXT NOT NULL, submission TEXT NOT NULL, sig_digest TEXT NOT NULL, prev_hash TEXT NOT NULL,

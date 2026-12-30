@@ -5,6 +5,12 @@ open Finset Nat Real
 
 open OMA.S_mo_109975
 
+-- The two binomial transforms use the same Pascal step.
+private lemma pascal (m j : ℕ) (a b : ℝ) :
+    a * ((m+1).choose (j+1) : ℝ) / b =
+      a * (m.choose j : ℝ) / b + a * (m.choose (j+1) : ℝ) / b := by
+  rw [choose_succ_succ, Nat.cast_add, mul_add, add_div]
+
 private lemma alt_choose_div_eq_harmonic (m : ℕ) :
     ∑ j ∈ range m,
       (-1 : ℝ) ^ j * (m.choose (j + 1) : ℝ) / ((j + 1 : ℕ) : ℝ) =
@@ -19,13 +25,7 @@ private lemma alt_choose_div_eq_harmonic (m : ℕ) :
     simp only [pow_zero, choose_zero_right, cast_one, mul_one] at hpow
     have hsum_choose :
         ∑ j ∈ range (m + 1), (-1 : ℝ) ^ j * ((m + 1).choose (j + 1) : ℝ) = 1 := by
-      have hneg :
-          ∑ j ∈ range (m + 1), (-1 : ℝ) ^ (j + 1) * ((m + 1).choose (j + 1) : ℝ) =
-            - ∑ j ∈ range (m + 1), (-1 : ℝ) ^ j * ((m + 1).choose (j + 1) : ℝ) := by
-        rw [← sum_neg_distrib]
-        refine sum_congr rfl fun j _ => ?_
-        rw [pow_succ]
-        ring
+      simp only [pow_succ,mul_neg_one,neg_mul,sum_neg_distrib] at hpow
       linarith
     have hpiece :
         ∑ j ∈ range (m + 1),
@@ -33,32 +33,15 @@ private lemma alt_choose_div_eq_harmonic (m : ℕ) :
           1 / ((m + 1 : ℕ) : ℝ) := by
       have hm1 : ((m + 1 : ℕ) : ℝ) ≠ 0 := by positivity
       apply mul_left_cancel₀ hm1
-      rw [mul_sum]
-      have hcongr :
-          ∑ j ∈ range (m + 1),
-            ((m + 1 : ℕ) : ℝ) * ((-1 : ℝ) ^ j * (m.choose j : ℝ) / ((j + 1 : ℕ) : ℝ)) =
-            ∑ j ∈ range (m + 1), (-1 : ℝ) ^ j * ((m + 1).choose (j + 1) : ℝ) := by
-        refine sum_congr rfl fun j _ => ?_
-        have hnat : ((m + 1 : ℕ) : ℝ) * (m.choose j : ℝ) =
-            ((m + 1).choose (j + 1) : ℝ) * ((j + 1 : ℕ) : ℝ) := by
-          exact_mod_cast add_one_mul_choose_eq m j
-        have hj1 : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-        field_simp
-        rw [hnat, mul_comm]
-      rw [hcongr, hsum_choose]
+      rw [mul_sum,one_div,mul_inv_cancel₀ hm1]
+      refine Eq.trans (sum_congr rfl ?_) hsum_choose
+      intro j _
+      have hnat : ((m + 1 : ℕ) : ℝ) * (m.choose j : ℝ) =
+          ((m + 1).choose (j + 1) : ℝ) * ((j + 1 : ℕ) : ℝ) := by
+        exact_mod_cast add_one_mul_choose_eq m j
+      have hj1 : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
       field_simp
-    have hsplit :
-        ∑ j ∈ range (m + 1),
-          (-1 : ℝ) ^ j * ((m + 1).choose (j + 1) : ℝ) / ((j + 1 : ℕ) : ℝ) =
-          (∑ j ∈ range (m + 1),
-            (-1 : ℝ) ^ j * (m.choose j : ℝ) / ((j + 1 : ℕ) : ℝ)) +
-          ∑ j ∈ range (m + 1),
-            (-1 : ℝ) ^ j * (m.choose (j + 1) : ℝ) / ((j + 1 : ℕ) : ℝ) := by
-      rw [← sum_add_distrib]
-      refine sum_congr rfl fun j _ => ?_
-      rw [choose_succ_succ]
-      push_cast
-      ring
+      rw [hnat, mul_comm]
     have htail :
         ∑ j ∈ range (m + 1),
           (-1 : ℝ) ^ j * (m.choose (j + 1) : ℝ) / ((j + 1 : ℕ) : ℝ) = harmonic m := by
@@ -67,7 +50,8 @@ private lemma alt_choose_div_eq_harmonic (m : ℕ) :
     have hharm : harmonic (m + 1) = harmonic m + 1 / ((m + 1 : ℕ) : ℝ) := by
       unfold harmonic
       rw [sum_range_succ]
-    rw [hsplit, hpiece, htail, hharm]
+    simp_rw [pascal m,sum_add_distrib]
+    rw [hpiece,htail,hharm]
     ring
 
 private lemma neg_alt_choose_div_eq_neg_harmonic (m : ℕ) :
@@ -108,19 +92,6 @@ private lemma alt_choose_recip_shifted (m : ℕ) :
     have hax_last : a - ((m + 1 : ℕ) : ℝ) * x ≠ 0 :=
       hne (m + 1) (mem_range.mpr (lt_succ_self _))
     rw [sum_range_succ']
-    have hsplit :
-        ∑ k ∈ range (m + 1),
-          (-1 : ℝ) ^ (k + 1) * ((m + 1).choose (k + 1) : ℝ) /
-            (a - ((k + 1 : ℕ) : ℝ) * x) =
-          (∑ k ∈ range (m + 1),
-            (-1 : ℝ) ^ (k + 1) * (m.choose k : ℝ) / (a - ((k + 1 : ℕ) : ℝ) * x)) +
-          ∑ k ∈ range (m + 1),
-            (-1 : ℝ) ^ (k + 1) * (m.choose (k + 1) : ℝ) / (a - ((k + 1 : ℕ) : ℝ) * x) := by
-      rw [← sum_add_distrib]
-      refine sum_congr rfl fun k _ => ?_
-      rw [choose_succ_succ]
-      push_cast
-      ring
     have hsum1 :
         ∑ k ∈ range (m + 1),
           (-1 : ℝ) ^ (k + 1) * (m.choose k : ℝ) / (a - ((k + 1 : ℕ) : ℝ) * x) =
@@ -145,7 +116,8 @@ private lemma alt_choose_recip_shifted (m : ℕ) :
       rw [sum_range_succ' (fun k =>
         (-1 : ℝ) ^ k * (m.choose k : ℝ) / (a - (k : ℝ) * x)) m]
       simp
-    rw [hsplit, add_assoc, hsum2, hsum1]
+    simp_rw [pascal m,sum_add_distrib]
+    rw [add_assoc,hsum2,hsum1]
     set P : ℝ := ∏ j ∈ range m, (a - ((j + 1 : ℕ) : ℝ) * x)
     have hPa : ∏ k ∈ range (m + 1), (a - (k : ℝ) * x) = a * P := by
       rw [prod_range_succ']
@@ -160,20 +132,14 @@ private lemma alt_choose_recip_shifted (m : ℕ) :
         push_cast
         ring
       rw [hcongr, prod_range_succ]
-    have hPfull : ∏ k ∈ range (m + 2), (a - (k : ℝ) * x) =
-        a * P * (a - ((m + 1 : ℕ) : ℝ) * x) := by
-      rw [prod_range_succ, hPa]
     have hPne : P ≠ 0 := by
       rw [prod_ne_zero_iff]
       intro j hj
       exact hne (j + 1) (mem_range.mpr
         (lt_trans (succ_lt_succ (mem_range.mp hj)) (lt_succ_self _)))
-    have hax_last' : a - (↑m + 1) * x ≠ 0 := by
-      push_cast at hax_last
-      exact hax_last
-    rw [hPa, hPax, hPfull, factorial_succ]
-    push_cast
-    field_simp [ha0, hPne, hax_last']
+    rw [prod_range_succ (fun k => a - (k:ℝ) * x) (m+1), hPa,hPax,factorial_succ]
+    push_cast at hax_last ⊢
+    field_simp [ha0,hPne,hax_last]
     ring
 
 private lemma alt_choose_recip_one (m : ℕ) (x : ℝ)
@@ -314,22 +280,9 @@ private lemma hasDerivAt_auxG (m n : ℕ) (hmn : m < n) {x : ℝ}
       rw [sum_neg_distrib]
       ring
     rw [hcombine, hrecip]
-    have hsign : (-1 : ℝ) ^ (m + 1) * - ((-1 : ℝ) ^ m) = 1 := by
-      rw [pow_succ]
-      have hsq : ((-1 : ℝ) ^ m) * ((-1 : ℝ) ^ m) = 1 := by
-        rw [← pow_add, ← two_mul, pow_mul]
-        norm_num
-      linarith
-    calc
-      (-1 : ℝ) ^ (m + 1) *
-          - ((-1 : ℝ) ^ m * (m.factorial : ℝ) * x ^ m /
-            ∏ j ∈ range m, (1 - ((j + 1 : ℕ) : ℝ) * x)) =
-          ((-1 : ℝ) ^ (m + 1) * - ((-1 : ℝ) ^ m)) *
-            ((m.factorial : ℝ) * x ^ m /
-              ∏ j ∈ range m, (1 - ((j + 1 : ℕ) : ℝ) * x)) := by ring
-      _ = (m.factorial : ℝ) * x ^ m /
-            ∏ j ∈ range m, (1 - ((j + 1 : ℕ) : ℝ) * x) := by
-        rw [hsign, one_mul]
+    rw [pow_succ,mul_neg_one,neg_mul_neg,← mul_div_assoc,← mul_assoc,← mul_assoc,
+      ← pow_add,← two_mul,pow_mul]
+    norm_num
   rw [hderiv_eq] at hfull
   exact hfull
 

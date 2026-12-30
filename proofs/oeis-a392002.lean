@@ -22,19 +22,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a392002.main := fun n => by
       prod_pow_eq_pow_sum, coeff_C_mul, coeff_X_pow]
     change q ^ colour m * (if n = size m then 1 else 0) = _
     by_cases h : size m = n
-    · rw [if_pos h.symm, if_pos h, mul_one]
-    · rw [if_neg (Ne.symm h), if_neg h, mul_zero]
+    · simp [h]
+    · simp [h, Ne.symm h]
   have cc : coeff n (weighted 1) - coeff n (weighted (-1)) = 2 * (OMA.S_oeis_a392002.a n : ℚ) := by
     rw [cw, cw, ← sum_sub_distrib, OMA.S_oeis_a392002.a, Finset.card_filter, Nat.cast_sum, mul_sum]
     refine sum_congr rfl fun m _ => ?_
     change (if size m = n then (1 : ℚ) ^ colour m else 0) - (if size m = n then (-1 : ℚ) ^ colour m else 0) =
       2 * ((if size m = n ∧ colour m % 2 = 1 then 1 else 0 : ℕ) : ℚ)
-    by_cases h : size m = n
-    · simp only [h, if_true, one_pow, true_and, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
-      rcases Nat.mod_two_eq_zero_or_one (colour m) with hm | hm
-      · rw [← Nat.div_add_mod (colour m) 2, hm, pow_add, pow_mul]; norm_num
-      · rw [← Nat.div_add_mod (colour m) 2, hm, pow_add, pow_mul]; norm_num
-    · simp [h]
+    rw [neg_one_pow_eq_pow_mod_two]
+    rcases Nat.mod_two_eq_zero_or_one (colour m) with hm | hm <;>
+      by_cases h : size m = n <;> norm_num [h, hm]
   have tpc : ∀ {ι : Type} (s : Finset ι) (f g : ι → PowerSeries ℚ),
       (∀ i ∈ s, trunc (n + 1) (f i) = trunc (n + 1) (g i)) →
       trunc (n + 1) (∏ i ∈ s, f i) = trunc (n + 1) (∏ i ∈ s, g i) := by
@@ -53,10 +50,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a392002.main := fun n => by
       have hy : constantCoeff (1 - y) ≠ 0 := by simp [y, base, map_pow, zero_pow (Nat.succ_ne_zero j.1)]
       have hg : (∑ k : Fin (n + 1), y ^ k.1) = (1 - y ^ (n + 1)) * (1 - y)⁻¹ := by
         rw [Fin.sum_univ_eq_sum_range, eq_mul_inv_iff_mul_eq hy]; exact geom_sum_mul_neg y (n + 1)
-      have hp : y ^ (n + 1) = (X : PowerSeries ℚ) ^ (n + 1) * (C (q ^ c.1) ^ (n + 1) * X ^ (j.1 * (n + 1))) := by
-        change (C (q ^ c.1) * X ^ (j.1 + 1) : PowerSeries ℚ) ^ (n + 1) = _
-        rw [mul_pow, ← pow_mul (X : PowerSeries ℚ), show (j.1 + 1) * (n + 1) = (n + 1) + j.1 * (n + 1) by ring, pow_add]; ring
-      rw [hg, sub_mul, one_mul, map_sub, hp, mul_assoc, trunc_X_pow_self_mul, sub_zero]
+      have hd : (X : PowerSeries ℚ) ∣ y :=
+        dvd_mul_of_dvd_right (dvd_pow_self _ (Nat.succ_ne_zero _)) _
+      obtain ⟨z, hz⟩ := pow_dvd_pow_of_dvd hd (n + 1)
+      rw [hg, sub_mul, one_mul, map_sub, hz, mul_assoc, trunc_X_pow_self_mul, sub_zero]
     simpa only [coeff_trunc, if_pos (Nat.lt_succ_self n)] using congrArg (fun p : Polynomial ℚ => p.coeff n) ht
   have uf (j : ℕ) : (∏ c : Fin 2, (1 - base 1 j c)⁻¹) = ((1 - (X : PowerSeries ℚ) ^ (j + 1))⁻¹) ^ 2 := by simp [base]
   have sf (j : ℕ) : (∏ c : Fin 2, (1 - base (-1) j c)⁻¹) = (1 - (X : PowerSeries ℚ) ^ (2 * (j + 1)))⁻¹ := by

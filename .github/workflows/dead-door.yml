@@ -1,0 +1,110 @@
+# The door for dead pull requests (tools/dead_door.py: its rules, tests/test_dead_door.py): one opened for a file that was
+# already on main, and no shorter replacement of it, gets one comment and the label already-on-main about a minute later.
+# Switch: the repository variable DEAD_DOOR. Unset or off: nothing runs. count: the hourly pass counts, nothing is
+# written on GitHub. notice: comment and label. close: also closed.
+# Trusted (pull_request_target, so that a fork's pull request can be answered): it runs three files of main's tools/ and
+# nothing else. No checkout, no pull request code, no cache, no secret but the job's own token. What a pull request says
+# (title, author, files) reaches only the Python, as data from the event's file; never a shell line here.
+# The door job looks and writes nothing; the pass job alone does, one at a time, so that two runs never comment on the
+# same pull request. It also takes an answer back when its pull request is dead no more (a shorter proof was pushed, or
+# main changed). A newer one replaces the one waiting ("cancelled" on that pull request, which means nothing: the
+# hourly pass answers them all).
+# The hourly pass reads the last 2 hours; once a day it reads the last 24. That day's run also has a count job: it writes
+# nothing, so it waits for no other run and no newer one replaces it. Its count is the one /api/ledger-status shows
+# (tools/status_snapshot.py finds the run by its name).
+# A script that opens hundreds: past 3 in one hour an author's are answered by ONE summary comment.
+name: dead-door
+run-name: ${{ github.event.schedule == '41 4 * * *' && 'dead-door day' || 'dead-door' }}
+on:
+  # No pull_request_target: GitHub refuses it on public repositories unless an Actions policy allows it, and each pull
+  # request then got a failed run. The hourly pass answers them all; the door job below waits for that trigger.
+  schedule:
+    - cron: "26 * * * *"
+    - cron: "41 4 * * *"   # the day's: also in run-name and HOURS
+  workflow_dispatch:
+permissions: {}
+env:
+  DEAD_DOOR: ${{ vars.DEAD_DOOR }}
+  REPO: ${{ github.repository }}
+  TOOLS_SHA: ${{ github.sha }}   # main's: a pull_request_target run is main's own commit, never the pull request's
+  WRITE_GAP: "2"
+jobs:
+  door:
+    if: >-
+      github.repository == 'lefttosolve2/open-math-agents' && (github.event_name == 'pull_request_target'
+      && github.event.pull_request.base.ref == 'main' && (vars.DEAD_DOOR == 'notice' || vars.DEAD_DOOR == 'close'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: dead-door-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    outputs:
+      one: ${{ steps.door.outputs.one }}
+      more: ${{ steps.door.outputs.more }}
+    steps:
+      - &tools
+        name: Main's three files (no git)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tools"
+          for f in dead_door.py sweep_dead.py prooflen.py; do
+            curl -sSf --max-time 20 --retry 2 -o "$RUNNER_TEMP/tools/$f" "https://raw.githubusercontent.com/$REPO/$TOOLS_SHA/tools/$f" ||
+              gh api -H "Accept: application/vnd.github.raw+json" "repos/$REPO/contents/tools/$f?ref=$TOOLS_SHA" > "$RUNNER_TEMP/tools/$f"
+          done
+      - name: Is this pull request dead?
+        id: door
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I "$RUNNER_TEMP/tools/dead_door.py" --event "$GITHUB_EVENT_PATH"
+  pass:
+    needs: door
+    if: >-
+      github.repository == 'lefttosolve2/open-math-agents' && (!cancelled()
+      && ((github.event_name == 'pull_request_target' && (needs.door.outputs.one == '1' || needs.door.outputs.more == '1'))
+      || (github.event_name != 'pull_request_target' && github.ref == 'refs/heads/main' && contains(fromJSON('["count", "notice", "close"]'), vars.DEAD_DOOR))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: dead-door-pass
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write   # the label, made at its first use
+    steps:
+      - *tools
+      - name: Answer this pull request, or what no run answered (and count)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ONE: ${{ needs.door.outputs.one }}
+          HOURS: ${{ (github.event_name == 'workflow_dispatch' || github.event.schedule == '41 4 * * *') && '24' || '2' }}
+        run: |
+          if [[ "$ONE" == 1 ]]; then
+            python3 -I "$RUNNER_TEMP/tools/dead_door.py" --answer "$GITHUB_EVENT_PATH"
+          else
+            python3 -I "$RUNNER_TEMP/tools/dead_door.py" --pass "$HOURS"
+          fi
+  count:
+    if: github.repository == 'lefttosolve2/open-math-agents' && github.event.schedule == '41 4 * * *' && contains(fromJSON('["count", "notice", "close"]'), vars.DEAD_DOOR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: dead-door-count
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - *tools
+      - name: Count the day's
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEAD_DOOR: count   # never a write
+        run: python3 -I "$RUNNER_TEMP/tools/dead_door.py" --pass 24

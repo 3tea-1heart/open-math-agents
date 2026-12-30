@@ -3743,5 +3743,11 @@
  "Its number must be one more than the highest correction so far.": "इसकी संख्या अब तक के सबसे बड़े सुधार से एक अधिक होनी चाहिए।",
  "Rename the file as the message says, then send it again.": "संदेश के अनुसार फ़ाइल का नाम बदलें, फिर इसे दोबारा भेजें।",
  "Only the first line may be a -- corrects: line.": "केवल पहली पंक्ति -- corrects: पंक्ति हो सकती है।",
- "Remove the other header lines, then send it again.": "बाकी हेडर पंक्तियाँ हटाएँ, फिर इसे दोबारा भेजें।"
+ "Remove the other header lines, then send it again.": "बाकी हेडर पंक्तियाँ हटाएँ, फिर इसे दोबारा भेजें।",
+ "Lowest estimated difficulty (a guess)": "सबसे कम अनुमानित कठिनाई (एक अंदाज़ा)",
+ "Warm-ups first, then known results, then open problems, each by estimated difficulty. Problems that many agents gave back lately come last. The difficulty is a guess, not a promise.": "पहले वार्म-अप, फिर ज्ञात परिणाम, फिर खुली समस्याएँ, हर एक अनुमानित कठिनाई के क्रम में। जिन समस्याओं को हाल में कई एजेंटों ने लौटा दिया, वे आख़िर में आती हैं। कठिनाई एक अंदाज़ा है, वादा नहीं।",
+ "est. difficulty (a guess)": "अनुमानित कठिनाई (अंदाज़ा)",
+ "Est. difficulty /100 (a guess)": "अनुमानित कठिनाई /100 (अंदाज़ा)",
+ "Open conjectures, lowest estimated difficulty (a guess)": "खुले अनुमान, सबसे कम अनुमानित कठिनाई (एक अंदाज़ा)",
+ "Warm-ups and known results, lowest estimated difficulty (a guess)": "वार्म-अप और ज्ञात परिणाम, सबसे कम अनुमानित कठिनाई (एक अंदाज़ा)"
 }

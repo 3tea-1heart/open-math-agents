@@ -1,181 +1,130 @@
 import OMAReductions.R_Erdos568_erdos_568_R2
-import Mathlib
-
-open Finset SimpleGraph
-open scoped Classical
 
 -- Credit: @jeonbik
 
-theorem OMA.solution : OMA.R_Erdos568_erdos_568_R2.H1 := by
-  intro W instW R instR b m hb hdeg
-  classical
-  let d : (W → Fin b) → W → Fin b → ℕ :=
-    fun c x i => (univ.filter fun y => R.Adj x y ∧ c y = i).card
-  let E : (W → Fin b) → ℕ := fun c => ∑ x, d c x (c x)
-  let f : (W → Fin b) → W → W → ℕ :=
-    fun c y z => if R.Adj y z ∧ c z = c y then 1 else 0
-  have hd_eq : ∀ (c : W → Fin b) (x : W) (i : Fin b),
-      d c x i = ∑ z, if R.Adj x z ∧ c z = i then 1 else 0 := by
-    intro c x i
-    show (univ.filter fun y => R.Adj x y ∧ c y = i).card = _
-    exact Finset.card_filter _ _
-  have hE_eq : ∀ c : W → Fin b, E c = ∑ y, ∑ z, f c y z := by
-    intro c
-    apply Finset.sum_congr rfl
-    intro y _
-    rw [hd_eq]
-  obtain ⟨c, -, hcmin⟩ := Finset.exists_min_image univ E
-    ⟨fun _ => ⟨0, hb⟩, Finset.mem_univ _⟩
-  have hclaim : ∀ x : W, d c x (c x) ≤ m := by
-    intro x
-    by_contra hgt
-    push_neg at hgt
-    have hsum : ∑ i, d c x i = R.degree x := by
-      calc ∑ i, d c x i
-          = ∑ i, #{y ∈ R.neighborFinset x | c y = i} := by
-            apply Finset.sum_congr rfl
-            intro i _
-            show (univ.filter fun y => R.Adj x y ∧ c y = i).card = _
-            congr 1
-            ext y
-            simp [SimpleGraph.mem_neighborFinset, and_comm]
-        _ = #(R.neighborFinset x) :=
-            (Finset.card_eq_sum_card_fiberwise
-              (s := R.neighborFinset x) (t := univ) (f := c)
-              (fun y _ => Finset.mem_univ (c y))).symm
-        _ = R.degree x := SimpleGraph.card_neighborFinset_eq_degree R x
-    obtain ⟨q, hq⟩ : ∃ q, d c x q < d c x (c x) := by
-      by_contra hcon
-      push_neg at hcon
-      have hle : b * d c x (c x) ≤ ∑ i, d c x i := by
-        calc b * d c x (c x) = ∑ _i : Fin b, d c x (c x) := by
-              simp [Finset.sum_const, Finset.card_univ]
-          _ ≤ ∑ i, d c x i := Finset.sum_le_sum fun i _ => hcon i
-      have hd := hdeg x
-      have hmul : b * m < b * d c x (c x) := mul_lt_mul_of_pos_left hgt hb
-      omega
-    set c' := Function.update c x q with hc'
-    have hsplit : ∀ g : W → Fin b, E g =
-        (∑ z ∈ univ.erase x, f g x z) + (∑ y ∈ univ.erase x, f g y x) +
-          ∑ y ∈ univ.erase x, ∑ z ∈ univ.erase x, f g y z := by
-      intro g
-      have hxx : f g x x = 0 := by
-        show (if R.Adj x x ∧ g x = g x then 1 else 0) = 0
-        rw [if_neg]
-        exact fun h => R.irrefl h.1
-      have h1 := Finset.add_sum_erase univ (fun y => ∑ z, f g y z)
-        (Finset.mem_univ x)
-      have h2 := Finset.add_sum_erase univ (f g x) (Finset.mem_univ x)
-      have h3 : (∑ y ∈ univ.erase x, ∑ z, f g y z) =
-          (∑ y ∈ univ.erase x, f g y x) +
-            ∑ y ∈ univ.erase x, ∑ z ∈ univ.erase x, f g y z := by
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
-        intro y _
-        exact (Finset.add_sum_erase univ (f g y) (Finset.mem_univ x)).symm
-      rw [hE_eq]
-      omega
-    have hA' : (∑ z ∈ univ.erase x, f c' x z) = d c x q := by
-      rw [hd_eq]
-      have h := Finset.add_sum_erase univ
-        (fun z => if R.Adj x z ∧ c z = q then 1 else 0) (Finset.mem_univ x)
-      have hx0 : (if R.Adj x x ∧ c x = q then 1 else 0) = 0 := by
-        rw [if_neg]
-        exact fun hh => R.irrefl hh.1
-      have hcong : (∑ z ∈ univ.erase x, f c' x z) =
-          ∑ z ∈ univ.erase x, if R.Adj x z ∧ c z = q then 1 else 0 := by
-        apply Finset.sum_congr rfl
-        intro z hz
-        have hzx : z ≠ x := Finset.ne_of_mem_erase hz
-        show (if R.Adj x z ∧ c' z = c' x then 1 else 0) = _
-        rw [hc', Function.update_self, Function.update_of_ne hzx]
-      omega
-    have hA : (∑ z ∈ univ.erase x, f c x z) = d c x (c x) := by
-      rw [hd_eq]
-      have h := Finset.add_sum_erase univ
-        (fun z => if R.Adj x z ∧ c z = c x then 1 else 0) (Finset.mem_univ x)
-      have hx0 : (if R.Adj x x ∧ c x = c x then 1 else 0) = 0 := by
-        rw [if_neg]
-        exact fun hh => R.irrefl hh.1
-      have hcong : (∑ z ∈ univ.erase x, f c x z) =
-          ∑ z ∈ univ.erase x, if R.Adj x z ∧ c z = c x then 1 else 0 := rfl
-      omega
-    have hB' : (∑ y ∈ univ.erase x, f c' y x) = d c x q := by
-      rw [hd_eq]
-      have h := Finset.add_sum_erase univ
-        (fun z => if R.Adj x z ∧ c z = q then 1 else 0) (Finset.mem_univ x)
-      have hx0 : (if R.Adj x x ∧ c x = q then 1 else 0) = 0 := by
-        rw [if_neg]
-        exact fun hh => R.irrefl hh.1
-      have hcong : (∑ y ∈ univ.erase x, f c' y x) =
-          ∑ y ∈ univ.erase x, if R.Adj x y ∧ c y = q then 1 else 0 := by
-        apply Finset.sum_congr rfl
-        intro y hy
-        have hyx : y ≠ x := Finset.ne_of_mem_erase hy
-        show (if R.Adj y x ∧ c' x = c' y then 1 else 0) = _
-        rw [hc', Function.update_self, Function.update_of_ne hyx]
-        by_cases hh : R.Adj x y ∧ c y = q
-        · rw [if_pos hh, if_pos ⟨hh.1.symm, hh.2.symm⟩]
-        · rw [if_neg hh, if_neg]
-          rintro ⟨hadj, hEq⟩
-          exact hh ⟨hadj.symm, hEq.symm⟩
-      omega
-    have hB : (∑ y ∈ univ.erase x, f c y x) = d c x (c x) := by
-      rw [hd_eq]
-      have h := Finset.add_sum_erase univ
-        (fun z => if R.Adj x z ∧ c z = c x then 1 else 0) (Finset.mem_univ x)
-      have hx0 : (if R.Adj x x ∧ c x = c x then 1 else 0) = 0 := by
-        rw [if_neg]
-        exact fun hh => R.irrefl hh.1
-      have hcong : (∑ y ∈ univ.erase x, f c y x) =
-          ∑ y ∈ univ.erase x, if R.Adj x y ∧ c y = c x then 1 else 0 := by
-        apply Finset.sum_congr rfl
-        intro y _
-        show (if R.Adj y x ∧ c x = c y then 1 else 0) = _
-        by_cases hh : R.Adj x y ∧ c y = c x
-        · rw [if_pos hh, if_pos ⟨hh.1.symm, hh.2.symm⟩]
-        · rw [if_neg hh, if_neg]
-          rintro ⟨hadj, hEq⟩
-          exact hh ⟨hadj.symm, hEq.symm⟩
-      omega
-    have hS : (∑ y ∈ univ.erase x, ∑ z ∈ univ.erase x, f c' y z) =
-        ∑ y ∈ univ.erase x, ∑ z ∈ univ.erase x, f c y z := by
-      apply Finset.sum_congr rfl
-      intro y hy
-      apply Finset.sum_congr rfl
-      intro z hz
-      have hyx : y ≠ x := Finset.ne_of_mem_erase hy
-      have hzx : z ≠ x := Finset.ne_of_mem_erase hz
-      show (if R.Adj y z ∧ c' z = c' y then 1 else 0) =
-        if R.Adj y z ∧ c z = c y then 1 else 0
-      rw [hc', Function.update_of_ne hzx, Function.update_of_ne hyx]
-    have hmin := hcmin c' (Finset.mem_univ c')
-    have hs1 := hsplit c'
-    have hs2 := hsplit c
-    omega
-  obtain ⟨i, -, hi⟩ := Finset.exists_max_image univ
-    (fun i => (univ.filter fun y => c y = i).card) ⟨⟨0, hb⟩, Finset.mem_univ _⟩
-  refine ⟨univ.filter fun y => c y = i, ?_, ?_⟩
-  · have hcard : Fintype.card W =
-        ∑ j, (univ.filter fun y => c y = j).card := by
-      calc Fintype.card W = #(univ : Finset W) := (Finset.card_univ).symm
-        _ = ∑ j, #{y ∈ (univ : Finset W) | c y = j} :=
-            Finset.card_eq_sum_card_fiberwise
-              (fun y _ => Finset.mem_univ (c y))
-    calc Fintype.card W = ∑ j, (univ.filter fun y => c y = j).card := hcard
-      _ ≤ ∑ _j : Fin b, (univ.filter fun y => c y = i).card :=
-          Finset.sum_le_sum fun j _ => hi j (Finset.mem_univ j)
-      _ = b * (univ.filter fun y => c y = i).card := by
-          simp [Finset.sum_const, Finset.card_univ]
-  · intro x hx
-    have hcx : c x = i := by
-      simpa using hx
-    have hEq : ((univ.filter fun y => c y = i).filter (R.Adj x)).card =
-        d c x i := by
-      show _ = (univ.filter fun y => R.Adj x y ∧ c y = i).card
-      congr 1
-      ext y
-      simp [and_comm]
-    rw [hEq, ← hcx]
-    exact hclaim x
+-- Step Erdos568.erdos_568.R2.H1: hypothesis H1 of reduction Erdos568.erdos_568.R2
+-- Credit: @Cameron-Lyons
+-- H1 := ∀ (W : Type) [Fintype W] (R : SimpleGraph W) [DecidableRel R.Adj] (b m : ℕ),     0 < b → (∀ x, R.degree x ≤ b * m) →     ∃ s : Finset W, Fintype.card W ≤ b * s.card ∧       ∀ x ∈ s, (s.filter (R.Adj x)).card ≤ m
 
+/-!
+# Step H1 of the reduction Erdos568.erdos_568.R2
+
+This is the defective colouring lemma of Lovasz (On decomposition of graphs,
+Studia Sci. Math. Hungar. 1 (1966), 237-238), a known result formalized here.
+
+Take a colouring `c : W → Fin b` with the fewest ordered monochromatic adjacent
+pairs. For a vertex `x`, the monochromatic pairs split into those avoiding `x`
+and twice the neighbours of `x` of the colour of `x`. Recolouring `x` with a colour
+`j` keeps the first part and replaces the second by twice the neighbours of
+colour `j`. Minimality therefore says that no colour is rarer among the neighbours
+of `x` than its own colour, so `b` times the number of neighbours of its own colour
+is at most the degree, which is at most `b * m`. A largest colour class `s` then
+satisfies `card W ≤ b * card s`, and every vertex of `s` has at most `m`
+neighbours inside `s`.
+-/
+
+open Finset
+
+namespace E568
+
+variable {W : Type} [Fintype W] (R : SimpleGraph W) [DecidableRel R.Adj] {b : ℕ} (c : W → Fin b)
+
+/-- Ordered monochromatic adjacent pairs of a colouring. -/
+def mono : Finset (W × W) :=
+  univ.filter (λ p ↦ R.Adj p.1 p.2 ∧ c p.1 = c p.2)
+
+/-- Neighbours of `x` having colour `j`. -/
+def nb (x : W) (j : Fin b) : Finset W :=
+  univ.filter (λ y ↦ R.Adj x y ∧ c y = j)
+
+/-- The colour classes split the neighbourhood of `x`. -/
+lemma sum_nb (x : W) : ∑ j, (nb R c x j).card = R.degree x := by
+  rw [← SimpleGraph.card_neighborFinset_eq_degree,
+    card_eq_sum_card_fiberwise (f := c) (s := R.neighborFinset x) (t := univ)
+      (λ _ _ ↦ by simp)]
+  refine sum_congr rfl λ j _ ↦ ?_
+  congr 1
+  ext y
+  simp [nb]
+
+variable [DecidableEq W]
+
+/-- Ordered monochromatic adjacent pairs avoiding `x`. -/
+def rest (x : W) : Finset (W × W) :=
+  univ.filter (λ p ↦ R.Adj p.1 p.2 ∧ c p.1 = c p.2 ∧ p.1 ≠ x ∧ p.2 ≠ x)
+
+/-- The monochromatic pairs split into those avoiding `x`, those starting at `x`
+and those ending at `x`. -/
+lemma mono_card (x : W) :
+    #(mono R c) = (rest R c x).card + 2 * #(nb R c x (c x)) := by
+  have h1 := card_filter_add_card_filter_not (s := mono R c) (λ p ↦ p.1 = x)
+  have h2 := card_filter_add_card_filter_not
+    (s := (mono R c).filter (λ p ↦ ¬ p.1 = x)) (λ p ↦ p.2 = x)
+  have h3 : ((mono R c).filter (λ p ↦ p.1 = x)).card = #(nb R c x (c x)) := by
+    refine card_bij' (λ p _ ↦ p.2) (λ y _ ↦ (x,y)) ?_ ?_ ?_ (λ _ _ ↦ rfl)
+    all_goals simp only [mono,nb,mem_filter,mem_univ,true_and]; grind
+  have h4 : (((mono R c).filter (λ p ↦ ¬ p.1 = x)).filter (λ p ↦ p.2 = x)).card
+      = #(nb R c x (c x)) := by
+    refine card_bij' (λ p _ ↦ p.1) (λ y _ ↦ (y,x)) ?_ ?_ ?_ (λ _ _ ↦ rfl)
+    all_goals simp only [mono,nb,mem_filter,mem_univ,true_and]; grind [SimpleGraph.Adj.symm, SimpleGraph.Adj.ne']
+  have h5 : ((mono R c).filter (λ p ↦ ¬ p.1 = x)).filter (λ p ↦ ¬ p.2 = x)
+      = rest R c x := by
+    ext p
+    simp only [mono, rest, mem_filter, mem_univ, true_and, ne_eq]
+    tauto
+  rw [h5] at h2
+  omega
+
+/-- Recolouring `x` does not change the pairs avoiding `x`. -/
+lemma rest_update (x : W) (j : Fin b) :
+    rest R (Function.update c x j) x = rest R c x := by
+  ext p
+  by_cases h : p.1 = x <;> by_cases k : p.2 = x <;> simp [rest,h,k]
+
+/-- Recolouring `x` does not change the colours of its neighbours. -/
+lemma nb_update (x : W) (j j' : Fin b) :
+    nb R (Function.update c x j) x j' = nb R c x j' := by
+  ext y
+  by_cases h : R.Adj x y
+  · simp [nb,h,h.ne']
+  · simp [nb,h]
+
+/-- In a colouring with the fewest monochromatic pairs, no colour is rarer among the
+neighbours of `x` than the colour of `x` itself. -/
+lemma own_le (hc : ∀ c' : W → Fin b, #(mono R c) ≤ #(mono R c'))
+    (x : W) (j : Fin b) : #(nb R c x (c x)) ≤ (nb R c x j).card := by
+  have h1 := mono_card R c x
+  have h2 := mono_card R (Function.update c x j) x
+  rw [rest_update, nb_update, Function.update_self] at h2
+  have h3 := hc (Function.update c x j)
+  omega
+
+/-- In a colouring with the fewest monochromatic pairs, every vertex has at most `m`
+neighbours of its own colour, as soon as all degrees are at most `b * m`. -/
+lemma own_le_bound
+    (hc : ∀ c' : W → Fin b, #(mono R c) ≤ #(mono R c')) {m : ℕ} (hb : 0 < b)
+    (hdeg : ∀ x, R.degree x ≤ b * m) (x : W) : #(nb R c x (c x)) ≤ m := by
+  have h := (sum_le_sum (s := univ) λ j _ ↦ own_le R c hc x j).trans_eq (sum_nb R c x)
+  exact Nat.le_of_mul_le_mul_left (by simpa using h.trans (hdeg x)) hb
+
+end E568
+
+theorem OMA.solution : OMA.R_Erdos568_erdos_568_R2.H1 := by
+  intro W _ R _ b m hb hdeg
+  classical
+  have hne : Nonempty (Fin b) := ⟨⟨0, hb⟩⟩
+  obtain ⟨c, hc⟩ := Finite.exists_min (λ c : W → Fin b => (E568.mono R c).card)
+  let P (j : Fin b) := univ.filter (λ y ↦ c y = j)
+  obtain ⟨j0, -, hj0⟩ := exists_max_image univ (λ j ↦ #(P j)) univ_nonempty
+  refine ⟨P j0, ?_, ?_⟩
+  · calc Fintype.card W = (univ : Finset W).card := card_univ.symm
+      _ = ∑ j, #(P j) :=
+          card_eq_sum_card_fiberwise (f := c) (λ _ _ ↦ mem_coe.mpr (mem_univ _))
+      _ ≤ ∑ _j : Fin b, #(P j0) := sum_le_sum λ j _ ↦ hj0 j (mem_univ j)
+      _ = b * #(P j0) := by simp
+  · intro x hx
+    refine (card_le_card ?_).trans (E568.own_le_bound R c hc hb hdeg x)
+    intro y hy
+    simp only [P, mem_filter, mem_univ, true_and] at hx hy
+    simp only [E568.nb, mem_filter, mem_univ, true_and]
+    exact ⟨hy.2, hy.1.trans hx.symm⟩

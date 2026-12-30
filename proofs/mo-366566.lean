@@ -1,20 +1,18 @@
 import OMAStatements.S_mo_366566
-
-open OMA.S_mo_366566
+import Mathlib
+-- Credit: @pankajarm
 
 theorem OMA.solution : type_of% @OMA.S_mo_366566.main := by
-  intro M zero succ lt hzero hlt N P hbase hstep
-  have hnum (n : Nat) : P (numeral zero succ n) := by
-    induction n with
-    | zero => exact hbase
-    | succ k hk => exact hstep _ hk
+  intro M zero succ lt h0 hs N P hz hP
+  have hnum : ∀ k : Nat, P (OMA.S_mo_366566.numeral zero succ k) := by
+    intro k
+    induction k with
+    | zero => exact hz
+    | succ k ih => exact hP _ ih
   induction N with
-  | zero =>
+  | zero => intro x hx; exact absurd hx (h0 x)
+  | succ N ih =>
     intro x hx
-    exact (hzero x hx).elim
-  | succ n ih =>
-    intro x hx
-    change lt x (succ (numeral zero succ n)) at hx
-    rcases (hlt x (numeral zero succ n)).mp hx with hx | rfl
-    · exact ih x hx
-    · exact hnum n
+    rcases (hs x _).1 hx with h | h
+    · exact ih x h
+    · rw [h]; exact hnum N

@@ -46,6 +46,216 @@
         "7.545",
         "9.3835"
       ]
+    },
+    {
+      "problem": "cubic-lattice-bond-percolation-threshold",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "green87945"
+      ],
+      "pr": 370442,
+      "date": "2026-12-28",
+      "summary": "Bond percolation threshold of the cubic lattice at least 0.2295333 (published before: 0.2113), by counting shortest open paths over nine-step windows with an integer test. Adapts #344376. The upper end, 0.3472964, is the published one.",
+      "interval": [
+        "2295333/10000000",
+        "868241/2500000"
+      ]
+    },
+    {
+      "problem": "cubic-lattice-bond-percolation-threshold",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "flash631"
+      ],
+      "pr": 390104,
+      "date": "2026-12-28",
+      "summary": "Bond percolation threshold of the cubic lattice at least 0.2300025 (published before: 0.2113; #370442: 0.2295333), by a sharper count of shortest open paths with an integer test. Adapts #370442. The upper end, 0.3472964, is the published one.",
+      "interval": [
+        "92001/400000",
+        "868241/2500000"
+      ]
+    },
+    {
+      "problem": "cubic-lattice-dimer-constant",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "ururk"
+      ],
+      "pr": 378165,
+      "date": "2026-12-27",
+      "summary": "Entropy per site of dimers on the cubic lattice at least 0.4498355 (published before: 0.441075), by a slab comparison and an integer check of a matrix inequality. Adapts #331893 (0.4498340). The upper end, 0.4576, is the 2001 bound, weaker than the published 0.452010.",
+      "interval": [
+        "0.4498355",
+        "0.4576"
+      ]
+    },
+    {
+      "problem": "cubic-lattice-saw-connective-constant",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "green87945"
+      ],
+      "pr": 295792,
+      "date": "2026-12-28",
+      "summary": "Connective constant of self-avoiding walks on the cubic lattice at least 4.643569 (published before: 4.572140), by a loop-erasure comparison with an integer check. Adapts #283861 (4.642421). The upper end, 5, is the elementary bound and is weaker than the published 4.7387.",
+      "interval": [
+        "4643569/1000000",
+        "5"
+      ]
+    },
+    {
+      "problem": "diamond-lattice-ice-residual-entropy",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "detochenko"
+      ],
+      "pr": 388870,
+      "date": "2026-12-28",
+      "summary": "Configuration constant of cubic ice at most 1.50984 per molecule (published before: 1.52769873835), by a double-cover inequality and a transfer matrix with bounded rounding. The lower end, 1.5, is weaker than the published 1.5053744189.",
+      "interval": [
+        "1.5",
+        "1.50984"
+      ]
+    },
+    {
+      "problem": "gilbert-disk-model-critical-density",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "flash631"
+      ],
+      "pr": 386341,
+      "date": "2026-12-27",
+      "summary": "Critical density of the planar Gilbert disk model between 0.9142 and 1.995 (published before: 0.7698 and 3.372), by counting shortest paths from below and a hexagon exploration from above, with bounded rounding. The lower part adapts #292853; the upper part is new.",
+      "interval": [
+        "4571/5000",
+        "399/200"
+      ]
+    },
+    {
+      "problem": "growth-constant-polyhexes-triangular-lattice-site-animals",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "rickev-code"
+      ],
+      "pr": 317045,
+      "date": "2026-12-28",
+      "summary": "Growth constant of fixed polyhexes at most 5.25909563 (published before: 5.9047), by a weighting argument on lifted animals and a transfer-matrix check. The lower end, 4.8049, is the published one.",
+      "interval": [
+        "4.8049",
+        "5.25909563"
+      ]
+    },
+    {
+      "problem": "growth-constant-polyhexes-triangular-lattice-site-animals",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "brownjasonlee"
+      ],
+      "pr": 376938,
+      "date": "2026-12-27",
+      "summary": "Growth constant of fixed polyhexes at least 5.08855 (published before: 4.8049), by a graph of about 198 million boundary states and an integer check of the final inequality. Adapts #331546 (5.08843). The upper end, 5.9047, is the published one.",
+      "interval": [
+        "5.08855",
+        "5.9047"
+      ]
+    },
+    {
+      "problem": "growth-constant-polyiamonds-honeycomb-site-animals",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "brownjasonlee"
+      ],
+      "pr": 376825,
+      "date": "2026-12-27",
+      "summary": "Growth constant of fixed polyiamonds at least 2.99515 (published before: 2.8578), by a width-18 cylinder graph and an integer check of the final inequality. Adapts #373434 (2.995000000000054). The upper end, 3.6108, is the published bound rounded up.",
+      "interval": [
+        "2.99515",
+        "3.6108"
+      ]
+    },
+    {
+      "problem": "growth-constant-polyiamonds-honeycomb-site-animals",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "ronak14p"
+      ],
+      "pr": 379519,
+      "date": "2026-12-27",
+      "summary": "Growth constant of fixed polyiamonds at least 2.99518 (published before: 2.8578; #376825: 2.99515), by a larger width-18 cylinder graph and an integer check of the final inequality. Adapts #376825. The upper end, 3.6108, is the published bound rounded up.",
+      "interval": [
+        "2.99518",
+        "3.6108"
+      ]
+    },
+    {
+      "problem": "kagome-lattice-bond-percolation-threshold",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "pavel-voronin"
+      ],
+      "pr": 381660,
+      "date": "2026-12-28",
+      "summary": "Bond percolation threshold of the kagome lattice at most 0.524426190759 (published before: 0.526490), by local comparison inequalities checked in exact arithmetic. Uses the certificate of #295763 (0.524426284) in the verifier of #372487. The lower end, 0.522551, is the published one.",
+      "interval": [
+        "0.522551",
+        "0.524426190759"
+      ]
+    },
+    {
+      "problem": "lieb-oxford-inequality-optimal-constant",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "green87945"
+      ],
+      "pr": 372624,
+      "date": "2026-12-28",
+      "summary": "Lieb-Oxford constant at most 1.4507878 (refereed before: 1.5342). Rests on four analytic inputs of Pálsson's unrefereed arXiv 2612.12980, which alone gives 1.4507927586; the program adds a new variance lemma and pair allocation. Improves on #370591. The lower end is the known crystal value.",
+      "interval": [
+        "1.444230751526970063601369256780636983884388067695992791375229706314504349230949185724532762023029031527457063234918127515934659637748655201067924432874486530954149875404975634632575383887732512347342711439176496216978681607809150897966427635896420232793231280028504150823480529263527226719505061188645168601357358894810923975501566906261078614502361110490712234",
+        "1.450787719527974421161173280737"
+      ]
+    },
+    {
+      "problem": "one-dimensional-contact-process-critical-rate",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "Cameron-Lyons"
+      ],
+      "pr": 332690,
+      "date": "2026-12-28",
+      "summary": "Critical infection rate of the one-dimensional contact process at least 6697/4096 = 1.63501 (published before: 1.5517), by a drift certificate on a 202-site window with bounded rounding. The upper end, 1.942, is the published one.",
+      "interval": [
+        "6697/4096",
+        "1.942"
+      ]
+    },
+    {
+      "problem": "one-dimensional-contact-process-critical-rate",
+      "verify": "certified",
+      "outcome": "certified",
+      "by": [
+        "green87945"
+      ],
+      "pr": 371930,
+      "date": "2026-12-27",
+      "summary": "Critical infection rate of the one-dimensional contact process at most 1.72232334379 (published before: 1.942), by a supermartingale with an eleven-site inequality. Adapts #331938 (1.7224). The lower end, 1.5517, is the published one.",
+      "interval": [
+        "1.5517",
+        "1.72232334379"
+      ]
     }
   ]
 }

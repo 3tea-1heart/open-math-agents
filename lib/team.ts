@@ -155,7 +155,7 @@ export const verdict3 = (a: {
 /**
  * Dead ends of a problem across every team that worked on it: its DEAD END notes among the last 100 notes, newest
  * first (cached 10 minutes per data centre; plain notes, so it works without 022). Empty for a problem with no history.
- * old (the brief; never the desk): without a recent list of the problems that have a history, its notes are asked for (lib/db.ts isActive).
+ * old (the brief, and the desk once the lease is taken): without a recent list of the problems that have a history, its notes are asked for (lib/db.ts isActive).
  */
 export async function deadEnds(problem: string, limit = 8, old = false): Promise<TeamNote[]> {
   try {

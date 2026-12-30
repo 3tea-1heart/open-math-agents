@@ -1,326 +1,123 @@
 import OMAStatements.S_oeis_a369083
 import Mathlib.Data.ZMod.Basic
 import Mathlib.RingTheory.PowerSeries.Derivative
-import Mathlib.Tactic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum
+open OMA.S_oeis_a369083 PowerSeries
+noncomputable section
 
-namespace OMA.P_oeis_a369083
+abbrev R := PowerSeries (ZMod 2)
+lemma two : (2:R) = 0 := by
+  rw [show (2:R)=C 2 from rfl,show (2:ZMod 2)=0 by decide,map_zero]
 
-open PowerSeries Finset
-
-private noncomputable def evenPart {R : Type*} [Semiring R] (F : PowerSeries R) : PowerSeries R :=
-  PowerSeries.mk fun n => if Even n then coeff n F else 0
-
-private noncomputable def oddPart {R : Type*} [Semiring R] (F : PowerSeries R) : PowerSeries R :=
-  PowerSeries.mk fun n => if Even n then 0 else coeff n F
-
-private lemma evenPart_add_oddPart {R : Type*} [Semiring R] (F : PowerSeries R) :
-    evenPart F + oddPart F = F := by
-  ext n; simp only [map_add, evenPart, oddPart, coeff_mk]; split_ifs <;> simp
-
-private lemma evenPart_sub_oddPart (F : PowerSeries ℤ) :
-    evenPart F - oddPart F = PowerSeries.mk fun n => (-1 : ℤ) ^ n * coeff n F := by
-  ext n
-  simp only [map_sub, evenPart, oddPart, coeff_mk]
-  split_ifs with h
-  · rw [h.neg_one_pow, one_mul, sub_zero]
-  · rw [(Nat.not_even_iff_odd.mp h).neg_one_pow]; ring
-
-private lemma coeff_sq_odd_zmod2 (F : PowerSeries (ZMod 2)) (k : ℕ) :
-    coeff (2 * k + 1) (F ^ 2) = 0 := by
-  rw [sq, coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ (f := fun i j => coeff i F * coeff j F)]
-  let S1 := (range (2 * k + 2)).filter fun i => i ≤ k
-  let S2 := (range (2 * k + 2)).filter fun i => k < i
-  have hu : range (2 * k + 2) = S1 ∪ S2 := by
-    ext i; simp only [S1, S2, mem_union, mem_filter, mem_range]; omega
-  have hd : Disjoint S1 S2 := disjoint_left.mpr fun i h1 h2 => by
-    simp only [S1, S2, mem_filter] at h1 h2; omega
-  have h12 : ∑ i ∈ S1, coeff i F * coeff (2 * k + 1 - i) F =
-      ∑ i ∈ S2, coeff i F * coeff (2 * k + 1 - i) F := by
-    refine sum_bij (fun i _ => 2 * k + 1 - i) ?_ ?_ ?_ ?_
-    · intro i hi; simp only [S1, S2, mem_filter, mem_range] at hi ⊢; omega
-    · intro a ha b hb hab; simp only [S1, mem_filter, mem_range] at ha hb; omega
-    · intro i hi
-      simp only [S2, mem_filter, mem_range] at hi
-      exact ⟨2 * k + 1 - i, by simp only [S1, mem_filter, mem_range]; omega, by omega⟩
-    · intro i hi
-      simp only [S1, mem_filter, mem_range] at hi
-      rw [show 2 * k + 1 - (2 * k + 1 - i) = i by omega, mul_comm]
-  rw [hu, sum_union hd, h12]
-  have h2 : ∀ x : ZMod 2, x + x = 0 := by decide
-  exact h2 _
-
-private lemma add_sq_zmod2 (F G : PowerSeries (ZMod 2)) : (F + G) ^ 2 = F ^ 2 + G ^ 2 := by
-  have h2 : (2 : PowerSeries (ZMod 2)) = 0 := by
-    ext n; simp only [map_zero]; rw [← map_ofNat C 2, show (2 : ZMod 2) = 0 by decide, map_zero, map_zero]
-  linear_combination (F * G) * h2
-
-private lemma coeff_X_mul_deriv (F : PowerSeries ℚ) (r : ℕ) :
-    coeff r (X * derivative ℚ F) = (r : ℚ) * coeff r F := by
-  cases r with
-  | zero => simp
-  | succ r => rw [coeff_succ_X_mul, coeff_derivative]; push_cast; ring
-
-private lemma mul_coeff_pow_mul_X_deriv (F : PowerSeries ℚ) (k r : ℕ) :
-    (k : ℚ) * coeff r (F ^ (k - 1) * (X * derivative ℚ F)) = (r : ℚ) * coeff r (F ^ k) := by
-  have h1 : (k : PowerSeries ℚ) * (F ^ (k - 1) * (X * derivative ℚ F)) = X * derivative ℚ (F ^ k) := by
-    rw [derivative_pow]; ring
-  have h2 := congr_arg (coeff r) h1
-  rw [show (k : PowerSeries ℚ) = C (k : ℚ) by simp, coeff_C_mul, coeff_X_mul_deriv] at h2
-  exact h2
-
-private noncomputable def tCoeff : ℕ → ℤ
-  | 0 => 1
-  | n + 1 => coeff n ((PowerSeries.mk fun k => if k ≤ n then tCoeff k else 0) ^ 4)
-
-private lemma coeff_pow_congr {R : Type*} [CommSemiring R] {F G : PowerSeries R} :
-    ∀ k m : ℕ, (∀ i ≤ m, coeff i F = coeff i G) → coeff m (F ^ k) = coeff m (G ^ k)
-  | 0, _, _ => rfl
-  | k + 1, m, h => by
-    rw [pow_succ, pow_succ, coeff_mul, coeff_mul]
-    refine sum_congr rfl fun x hx => ?_
-    have hsum : x.1 + x.2 = m := mem_antidiagonal.mp hx
-    rw [coeff_pow_congr k x.1 (fun i hi => h i (by omega)), h x.2 (by omega)]
-
-private noncomputable def T_Z : PowerSeries ℤ := PowerSeries.mk tCoeff
-
-private lemma T_Z_eq : T_Z = 1 + X * T_Z ^ 4 := by
+-- Pascal's rule gives the series for every power at once.
+def S (m : ℕ) : R := mk fun n => ((4*n+m).choose n : ZMod 2)
+def T := S 1
+lemma base : S 0 = 1 := by
   ext n
   cases n with
-  | zero => simp [T_Z, tCoeff]
+  | zero => simp [S]
   | succ n =>
-    simp only [T_Z, coeff_mk, map_add, coeff_one, Nat.succ_ne_zero, if_false, zero_add,
-      coeff_succ_X_mul, tCoeff]
-    exact coeff_pow_congr 4 n fun i hi => by simp [hi]
+    have h := Nat.add_one_mul_choose_eq (4*n+3) n
+    rw [show 4*n+3+1 = 4*(n+1) by omega,mul_right_comm] at h
+    have e := Nat.eq_of_mul_eq_mul_right (Nat.succ_pos n) h
+    rw [S,coeff_mk,Nat.add_zero,← e,Nat.cast_mul,Nat.cast_ofNat,show (4:ZMod 2)=0 by decide,
+      zero_mul,coeff_one,if_neg (by omega)]
 
-private lemma coeff_T_Z_cube (n : ℕ) :
-    (4 * n + 3 : ℤ) * coeff n (T_Z ^ 3) = 3 * ((4 * n + 3).choose n : ℤ) := by
-  let T : PowerSeries ℚ := T_Z.map (Int.castRingHom ℚ)
-  have hT0 : coeff 0 T = 1 := by simp [T, T_Z, tCoeff]
-  have hTeq : T = 1 + X * T ^ 4 := by
-    have h := congr_arg (PowerSeries.map (Int.castRingHom ℚ)) T_Z_eq
-    simpa [T, map_add, map_mul, map_pow, map_one, PowerSeries.map_X] using h
-  have hXT4 : X * T ^ 4 = T - 1 := by linear_combination -hTeq
-  have hderiv : ((4 : PowerSeries ℚ) - 3 * T) * (X * derivative ℚ T) = T ^ 2 - T := by
-    have hd := congr_arg (derivative ℚ) hTeq
-    simp only [map_add, Derivation.map_one_eq_zero, zero_add, Derivation.leibniz, derivative_X,
-      derivative_pow, smul_eq_mul, mul_one, show (4 : ℕ) - 1 = 3 by rfl, Nat.cast_ofNat] at hd
-    have hmul := congr_arg (fun F => X * T * F) hd
-    linear_combination hmul + (T + 4 * (X * derivative ℚ T)) * hXT4
-  have hrel1 : ∀ m r : ℕ, 1 ≤ m →
-      ((m + 1 : ℕ) : ℚ) * ((m + 4 * r : ℕ) : ℚ) * coeff r (T ^ m) =
-        (m : ℚ) * ((m + 1 + 3 * r : ℕ) : ℚ) * coeff r (T ^ (m + 1)) := by
-    intro m r hm
-    have hmul := congr_arg (fun F => coeff r (T ^ (m - 1) * F)) hderiv
-    have h1 : T ^ (m - 1) * (((4 : PowerSeries ℚ) - 3 * T) * (X * derivative ℚ T)) =
-        C (4 : ℚ) * (T ^ (m - 1) * (X * derivative ℚ T)) -
-          C (3 : ℚ) * (T ^ m * (X * derivative ℚ T)) := by
-      have hpow : T ^ (m - 1) * T = T ^ m := by rw [← pow_succ, Nat.sub_add_cancel hm]
-      rw [show (4 : PowerSeries ℚ) = C (4 : ℚ) from (map_ofNat C 4).symm,
-        show (3 : PowerSeries ℚ) = C (3 : ℚ) from (map_ofNat C 3).symm]
-      linear_combination -C (3 : ℚ) * (X * derivative ℚ T) * hpow
-    have h2 : T ^ (m - 1) * (T ^ 2 - T) = T ^ (m + 1) - T ^ m := by
-      rw [mul_sub, ← pow_add, ← pow_succ, show m - 1 + 2 = m + 1 by omega, Nat.sub_add_cancel hm]
-    rw [h1, h2, map_sub, coeff_C_mul, coeff_C_mul, map_sub] at hmul
-    have hc1 := mul_coeff_pow_mul_X_deriv T m r
-    have hc2 := mul_coeff_pow_mul_X_deriv T (m + 1) r
-    rw [Nat.add_sub_cancel] at hc2
-    push_cast at hmul hc1 hc2 ⊢
-    linear_combination (m : ℚ) * ((m : ℚ) + 1) * hmul - 4 * ((m : ℚ) + 1) * hc1 + 3 * (m : ℚ) * hc2
-  have hrel2 : ∀ m r : ℕ, coeff (r + 1) (T ^ (m + 1)) - coeff (r + 1) (T ^ m) = coeff r (T ^ (m + 4)) := by
-    intro m r
-    have h := congr_arg (fun F => coeff (r + 1) (T ^ m * F)) hXT4
-    have hL : T ^ m * (X * T ^ 4) = X * T ^ (m + 4) := by rw [pow_add]; ring
-    have hR : T ^ m * (T - 1) = T ^ (m + 1) - T ^ m := by rw [mul_sub, mul_one, ← pow_succ]
-    rw [hL, hR, coeff_succ_X_mul, map_sub] at h
-    exact h.symm
-  have hrec : ∀ m r : ℕ, 1 ≤ m →
-      ((r + 1 : ℕ) : ℚ) * ((m + 4 : ℕ) : ℚ) * coeff (r + 1) (T ^ m) =
-        (m : ℚ) * ((m + 3 * r + 4 : ℕ) : ℚ) * coeff r (T ^ (m + 4)) := by
-    intro m r hm
-    have h1 := hrel1 m (r + 1) hm
-    have h2 := hrel2 m r
-    push_cast at h1 h2 ⊢
-    linear_combination h1 + (m : ℚ) * ((m : ℚ) + 3 * r + 4) * h2
-  have hclosed : ∀ r m : ℕ, 1 ≤ m →
-      ((m + 4 * r : ℕ) : ℚ) * coeff r (T ^ m) = (m : ℚ) * ((m + 4 * r).choose r : ℚ) := by
-    intro r
-    induction r with
-    | zero =>
-      intro m _
-      have hc0 : coeff 0 (T ^ m) = 1 := by
-        rw [coeff_zero_eq_constantCoeff, map_pow, ← coeff_zero_eq_constantCoeff, hT0, one_pow]
-      simp [hc0]
-    | succ r ih =>
-      intro m hm
-      have hm4 : ((m + 4 : ℕ) : ℚ) ≠ 0 := by positivity
-      have hr1 : ((r + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-      apply mul_left_cancel₀ (mul_ne_zero hr1 hm4)
-      have hih := ih (m + 4) (by omega)
-      have hstep := hrec m r hm
-      have hch : ((m + 4 * (r + 1)).choose (r + 1) : ℚ) * ((r + 1 : ℕ) : ℚ) =
-          ((m + 4 * (r + 1)).choose r : ℚ) * ((m + 3 * r + 4 : ℕ) : ℚ) := by
-        have h := Nat.choose_succ_right_eq (m + 4 * (r + 1)) r
-        rw [show m + 4 * (r + 1) - r = m + 3 * r + 4 by omega] at h
-        exact_mod_cast h
-      rw [show m + 4 + 4 * r = m + 4 * (r + 1) by omega] at hih
-      push_cast at hih hstep hch ⊢
-      linear_combination ((m : ℚ) + 4 * (r + 1)) * hstep + (m : ℚ) * ((m : ℚ) + 3 * r + 4) * hih
-        - (m : ℚ) * ((m : ℚ) + 4) * hch
-  have hq := hclosed n 3 (by norm_num)
-  have hmap : coeff n (T ^ 3) = ((coeff n (T_Z ^ 3) : ℤ) : ℚ) := by
-    rw [show T ^ 3 = (T_Z ^ 3).map (Int.castRingHom ℚ) by rw [map_pow], coeff_map]
-    rfl
-  rw [hmap, show 3 + 4 * n = 4 * n + 3 by omega] at hq
-  exact_mod_cast hq
+lemma pascal (m) : S (m+1) = S m + X*S (m+4) := by
+  ext n
+  cases n with
+  | zero => simp [S]
+  | succ n =>
+    rw [map_add,coeff_succ_X_mul,S,S,S,coeff_mk,coeff_mk,coeff_mk,
+      ← Nat.add_assoc,Nat.choose_succ_succ',Nat.cast_add,add_comm]
+    rw [show 4*n+(m+4) = 4*(n+1)+m by omega]
 
-private lemma prove_a369083 : type_of% @OMA.S_oeis_a369083.main := by
-  intro A hA
-  have hZ : A - 1 = X * (evenPart A ^ 2 + 3 * evenPart A * oddPart A + oddPart A ^ 2) := by
-    have h4 : (4 : PowerSeries ℤ) * (A - 1) =
-        (4 : PowerSeries ℤ) * (X * (evenPart A ^ 2 + 3 * evenPart A * oddPart A + oddPart A ^ 2)) := by
-      rw [hA, ← evenPart_sub_oddPart A]
-      have hsum := evenPart_add_oddPart A
-      linear_combination -5 * X * (evenPart A + oddPart A + A) * hsum
-    ext n
-    have hn := congr_arg (coeff n) h4
-    rw [show (4 : PowerSeries ℤ) = C 4 by simp, coeff_C_mul, coeff_C_mul] at hn
-    omega
-  let φ : ℤ →+* ZMod 2 := Int.castRingHom (ZMod 2)
-  let Abar : PowerSeries (ZMod 2) := A.map φ
-  have hAbar : Abar = 1 + X * (evenPart Abar ^ 2 + evenPart Abar * oddPart Abar + oddPart Abar ^ 2) := by
-    have h := congr_arg (PowerSeries.map φ) hZ
-    have hE : (evenPart A).map φ = evenPart Abar := by
-      ext n; simp only [Abar, evenPart, coeff_map, coeff_mk]; split_ifs <;> simp
-    have hO : (oddPart A).map φ = oddPart Abar := by
-      ext n; simp only [Abar, oddPart, coeff_map, coeff_mk]; split_ifs <;> simp
-    simp only [map_sub, map_one, map_mul, PowerSeries.map_X, map_add, map_pow, map_ofNat,
-      hE, hO] at h
-    have h3 : (3 : PowerSeries (ZMod 2)) = 1 := by
-      ext n; rw [← map_ofNat C 3, show (3 : ZMod 2) = 1 by decide, map_one]
-    rw [h3, one_mul] at h
+lemma nextS (m) : S (m+1) = T*S m := by
+  ext n
+  induction n generalizing m with
+  | zero => simp [S,T]
+  | succ n ih =>
+    induction m with
+    | zero => rw [base,mul_one]; rfl
+    | succ m im =>
+      conv_lhs => rw [pascal (m+1)]
+      conv_rhs => rw [pascal m,mul_add,mul_left_comm T X]
+      rw [map_add,map_add,coeff_succ_X_mul,coeff_succ_X_mul,im]
+      exact congrArg (_ + ·) (ih (m+4))
+lemma power (m) : S m = T^m := by
+  induction m with
+  | zero => rw [base,pow_zero]
+  | succ m ih => rw [nextS,ih,pow_succ']
+lemma fixed : T = 1+X*T^4 := by
+  have h := pascal 0
+  rw [base,power (0+4)] at h
+  exact h
+
+-- In characteristic two the Euler derivative extracts the odd part.
+def E (f : R) := X * derivative (ZMod 2) f
+lemma eco (n) (f : R) : coeff n (E f) = (n:ZMod 2) * coeff n f := by
+  cases n <;> simp [E,coeff_succ_X_mul,coeff_derivative,mul_comm]
+def Eqn (f : R) := f = 1 + X*(f^2 + (f-E f)*E f)
+
+lemma model : Eqn (T^3) := by
+  have t := congrArg (derivative (ZMod 2)) fixed
+  have a : (4:R)=0 := by linear_combination 2*two
+  have b : (3:R)=1 := by linear_combination two
+  simp only [map_add,derivative_one,Derivation.leibniz,smul_eq_mul,derivative_X,
+    derivative_pow,Nat.cast_ofNat,a,zero_mul,mul_zero,zero_add,add_zero,mul_one,one_mul] at t
+  have o : E (T^3)=X*T^6 := by
+    rw [E,derivative_pow,t,Nat.cast_ofNat,b,show 3-1 = (2:ℕ) by decide]; ring
+  have e : T^3-X*T^6=T^2 := by linear_combination T^2*fixed
+  rw [Eqn,o,e]
+  linear_combination (T^2+T-1+X*T^4)*fixed + (T-1)*two
+
+lemma unique {f g} (h : Eqn f) (k : Eqn g) : f=g := by
+  have p (n : ℕ) : X^n ∣ f-g := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have q : X^n ∣ E f-E g := by
+        rw [X_pow_dvd_iff]
+        intro i hi
+        rw [map_sub,eco,eco,← mul_sub,← map_sub,X_pow_dvd_iff.mp ih i hi,mul_zero]
+      unfold Eqn at h k
+      rw [h,k,add_sub_add_left_eq_sub,← mul_sub,pow_succ']
+      apply mul_dvd_mul (dvd_refl _)
+      have a := ih.trans (sub_dvd_pow_sub_pow _ _ 2)
+      have b := dvd_mul_of_dvd_left (dvd_sub ih q) (E f)
+      have c := dvd_mul_of_dvd_right q (g-E g)
+      convert dvd_add a (dvd_add b c) using 1 <;> ring
+  ext n
+  exact sub_eq_zero.mp (by rw [← map_sub]; exact X_pow_dvd_iff.mp (p (n+1)) n (by omega))
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a369083.main := by
+  intro A h n
+  let O : PowerSeries ℤ := mk fun i => if Odd i then coeff i A else 0
+  have o : mk (fun i => (-1:ℤ)^i * coeff i A) = A-2*O := by
+    ext j
+    dsimp only [O]
+    rw [coeff_mk,map_sub,show (2:PowerSeries ℤ)=C 2 from rfl,coeff_C_mul,coeff_mk]
+    rcases Nat.even_or_odd' j with ⟨i,rfl|rfl⟩ <;> simp [Nat.odd_iff,pow_succ,pow_mul] <;> ring
+  rw [o] at h
+  have e : A = 1+X*(A^2+(A-O)*O) := by
+    have hn : (4:PowerSeries ℤ)≠0 := by
+      intro t
+      have := congrArg (constantCoeff (R:=ℤ)) t
+      norm_num [map_ofNat] at this
+    apply mul_left_cancel₀ hn
     linear_combination h
-  let Tbar : PowerSeries (ZMod 2) := T_Z.map φ
-  have hTbar : Tbar = 1 + X * Tbar ^ 4 := by
-    have h := congr_arg (PowerSeries.map φ) T_Z_eq
-    simpa [Tbar, map_add, map_mul, map_pow, map_one, PowerSeries.map_X] using h
-  let W : PowerSeries (ZMod 2) := Tbar ^ 4
-  have hW_odd : ∀ k : ℕ, coeff (2 * k + 1) W = 0 := fun k => by
-    rw [show W = (Tbar ^ 2) ^ 2 by rw [← pow_mul]]
-    exact coeff_sq_odd_zmod2 (Tbar ^ 2) k
-  have hW_eq : W = 1 + X ^ 4 * W ^ 4 := by
-    have h2 : Tbar ^ 2 = 1 + X ^ 2 * W ^ 2 := by
-      conv_lhs => rw [hTbar]
-      rw [add_sq_zmod2, one_pow, mul_pow]
-    calc W = (Tbar ^ 2) ^ 2 := by rw [← pow_mul]
-      _ = (1 + X ^ 2 * W ^ 2) ^ 2 := by rw [h2]
-      _ = 1 + X ^ 4 * W ^ 4 := by rw [add_sq_zmod2, one_pow, mul_pow, ← pow_mul, ← pow_mul]
-  let Bbar : PowerSeries (ZMod 2) := Tbar ^ 3
-  have hBbar_exp : Bbar = (1 + X ^ 2 * W ^ 2) + X * (W + X ^ 2 * W ^ 3) := by
-    have h2 : (2 : PowerSeries (ZMod 2)) = 0 := by
-      ext n; rw [← map_ofNat C 2, show (2 : ZMod 2) = 0 by decide, map_zero]
-    have h3 : (3 : PowerSeries (ZMod 2)) = 1 := by
-      ext n; rw [← map_ofNat C 3, show (3 : ZMod 2) = 1 by decide, map_one]
-    dsimp only [Bbar]
-    conv_lhs => rw [hTbar]
-    linear_combination (X * W + X ^ 2 * W ^ 2) * h2
-  have hmul_even : ∀ F G : PowerSeries (ZMod 2),
-      (∀ k, coeff (2 * k + 1) F = 0) → (∀ k, coeff (2 * k + 1) G = 0) →
-      ∀ k, coeff (2 * k + 1) (F * G) = 0 := by
-    intro F G hF hG k
-    rw [coeff_mul]
-    refine sum_eq_zero fun x hx => ?_
-    have hsum : x.1 + x.2 = 2 * k + 1 := mem_antidiagonal.mp hx
-    rcases Nat.even_or_odd x.1 with ⟨a, ha⟩ | ⟨a, ha⟩
-    · have hb : x.2 = 2 * (k - a) + 1 := by omega
-      rw [hb, hG, mul_zero]
-    · rw [ha, hF, zero_mul]
-  have hX2_even : ∀ k, coeff (2 * k + 1) (X ^ 2 : PowerSeries (ZMod 2)) = 0 := by
-    intro k; rw [coeff_X_pow, if_neg (by omega)]
-  have hE1_odd : ∀ k, coeff (2 * k + 1) (1 + X ^ 2 * W ^ 2) = 0 := fun k => by
-    rw [map_add, coeff_one, if_neg (by omega), zero_add]
-    exact hmul_even _ _ hX2_even (fun j => coeff_sq_odd_zmod2 W j) k
-  have hO1_odd : ∀ k, coeff (2 * k + 1) (W + X ^ 2 * W ^ 3) = 0 := fun k => by
-    rw [map_add, hW_odd, zero_add]
-    exact hmul_even _ _ hX2_even (hmul_even _ _ (fun j => coeff_sq_odd_zmod2 W j) hW_odd) k
-  have hBbar_E : evenPart Bbar = 1 + X ^ 2 * W ^ 2 := by
-    ext n
-    rw [hBbar_exp]
-    simp only [evenPart, coeff_mk, map_add]
-    split_ifs with h
-    · rcases h with ⟨k, rfl⟩
-      cases k with
-      | zero => simp
-      | succ k =>
-        rw [show (k + 1) + (k + 1) = (2 * k + 1) + 1 by omega, coeff_succ_X_mul, hO1_odd k, add_zero]
-    · rcases Nat.not_even_iff_odd.mp h with ⟨k, rfl⟩
-      rw [← map_add, hE1_odd k]
-  have hBbar_O : oddPart Bbar = X * (W + X ^ 2 * W ^ 3) := by
-    have h := evenPart_add_oddPart Bbar
-    rw [hBbar_E] at h
-    linear_combination h + hBbar_exp
-  have hBbar : Bbar = 1 + X * (evenPart Bbar ^ 2 + evenPart Bbar * oddPart Bbar + oddPart Bbar ^ 2) := by
-    have hEsq : evenPart Bbar ^ 2 = W := by
-      rw [hBbar_E, add_sq_zmod2, one_pow, mul_pow, ← pow_mul, ← pow_mul, ← hW_eq]
-    have hOeq : oddPart Bbar = X * W * evenPart Bbar := by
-      rw [hBbar_O, hBbar_E]; ring
-    have hOsq : oddPart Bbar ^ 2 = X ^ 2 * W ^ 3 := by
-      rw [hOeq, mul_pow, mul_pow, hEsq]; ring
-    rw [hEsq, hOsq, hOeq,
-      show evenPart Bbar * (X * W * evenPart Bbar) = X * W * evenPart Bbar ^ 2 by ring,
-      hEsq, hBbar_exp]
-    ring
-  have hAB : ∀ n : ℕ, coeff n Abar = coeff n Bbar := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      cases n with
-      | zero =>
-        have h1 := congr_arg (coeff 0) hAbar
-        have h2 := congr_arg (coeff 0) hBbar
-        simp at h1 h2
-        rw [coeff_zero_eq_constantCoeff, h1, h2]
-      | succ n =>
-        have h1 := congr_arg (coeff (n + 1)) hAbar
-        have h2 := congr_arg (coeff (n + 1)) hBbar
-        simp only [map_add, coeff_one, Nat.succ_ne_zero, if_false, zero_add,
-          coeff_succ_X_mul] at h1 h2
-        have hE : ∀ i ≤ n, coeff i (evenPart Abar) = coeff i (evenPart Bbar) := by
-          intro i hi; simp only [evenPart, coeff_mk]; split_ifs
-          · exact ih i (by omega)
-          · rfl
-        have hO : ∀ i ≤ n, coeff i (oddPart Abar) = coeff i (oddPart Bbar) := by
-          intro i hi; simp only [oddPart, coeff_mk]; split_ifs
-          · rfl
-          · exact ih i (by omega)
-        have hEO : coeff n (evenPart Abar * oddPart Abar) = coeff n (evenPart Bbar * oddPart Bbar) := by
-          rw [coeff_mul, coeff_mul]
-          refine sum_congr rfl fun x hx => ?_
-          have hsum := mem_antidiagonal.mp hx
-          rw [hE x.1 (by omega), hO x.2 (by omega)]
-        rw [h1, h2, coeff_pow_congr 2 n hE, hEO, coeff_pow_congr 2 n hO]
-  intro n
-  have hmod : ((coeff n A : ℤ) : ZMod 2) = ((4 * n + 3).choose n : ZMod 2) := by
-    have h1 := hAB n
-    have hA' : coeff n Abar = ((coeff n A : ℤ) : ZMod 2) := by simp [Abar, φ]
-    have hB' : coeff n Bbar = ((coeff n (T_Z ^ 3) : ℤ) : ZMod 2) := by
-      rw [show Bbar = (T_Z ^ 3).map φ by rw [map_pow], coeff_map]; rfl
-    have h3 := congr_arg (Int.castRingHom (ZMod 2)) (coeff_T_Z_cube n)
-    have h4n3 : ((4 * n + 3 : ℤ) : ZMod 2) = 1 := by
-      rw [show (4 * (n : ℤ) + 3) = 2 * (2 * n + 1) + 1 by ring]
-      simp only [Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_one,
-        show (2 : ZMod 2) = 0 by decide, zero_mul, zero_add]
-    have h3' : ((3 : ℤ) : ZMod 2) = 1 := by decide
-    simp only [map_mul, eq_intCast] at h3
-    rw [h4n3, h3', one_mul, one_mul] at h3
-    rw [← hA', h1, hB', h3]
-    simp
-  have hdvd : (2 : ℤ) ∣ coeff n A - ((4 * n + 3).choose n : ℤ) := by
-    have h0 : ((coeff n A - ((4 * n + 3).choose n : ℤ) : ℤ) : ZMod 2) = 0 := by
-      rw [Int.cast_sub, Int.cast_natCast, hmod, sub_self]
-    exact_mod_cast (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp h0
-  omega
-
-end OMA.P_oeis_a369083
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a369083.main :=
-  OMA.P_oeis_a369083.prove_a369083
+  let φ := Int.castRingHom (ZMod 2)
+  let F := PowerSeries.map φ A
+  have q : PowerSeries.map φ O = E F := by
+    ext j
+    rw [eco]
+    rcases Nat.even_or_odd' j with ⟨i,rfl|rfl⟩ <;>
+      simp [Nat.odd_iff,O,F,φ,show (2:ZMod 2)=0 by decide]
+  have v : Eqn F := by
+    simpa only [Eqn,F,map_add,map_one,map_mul,map_X,map_pow,map_sub,q] using congrArg (PowerSeries.map φ) e
+  have eq : F = S 3 := (unique v model).trans (power 3).symm
+  apply (ZMod.intCast_eq_intCast_iff' _ _ 2).mp
+  rw [Int.cast_natCast]
+  change coeff n F = _
+  rw [eq,S,coeff_mk]

@@ -1,4 +1,6 @@
 import OMAReductions.R_mo_372572_R1_H1_R1
+open Nat (count nth)
+open Finset
 
 -- Step mo-372572.R1.H1.R1.H1
 -- Credit: @TurtlesMaster1
@@ -15,7 +17,7 @@ private def countP : ℕ → ℕ
   | 0 => 0
   | k + 1 => countP k + if k.Prime then 1 else 0
 
-private lemma nat_count_eq_countP : ∀ k, Nat.count Nat.Prime k = countP k
+private lemma nat_count_eq_countP : ∀ k, count Nat.Prime k = countP k
   | 0 => by simp [Nat.count_zero, countP]
   | k + 1 => by
     rw [Nat.count_succ, countP, nat_count_eq_countP k]
@@ -54,13 +56,13 @@ private lemma countP_primes : ∀ i < 63, countP (primes63.getD i 0) = i
     have h := countP_step hstep.2.1 hstep.1 hstep.2.2
     omega
 
-private lemma p_eq_primes63 (i : ℕ) (hi : i < 63) : p i = primes63.getD i 0 := by
+private lemma p_eq_primes63 (i : ℕ) (hi : i < 63 := by omega) : p i = primes63.getD i 0 := by
   have hpq : (primes63.getD i 0).Prime := by
     by_cases h : i < 62
     · exact (check_steps i h).1
     · rw [show i = 62 by omega]
       exact prime_62
-  have hc : Nat.count Nat.Prime (primes63.getD i 0) = i := by
+  have hc : count Nat.Prime (primes63.getD i 0) = i := by
     rw [nat_count_eq_countP, countP_primes i hi]
   unfold p
   have hnth := Nat.nth_count hpq
@@ -68,8 +70,8 @@ private lemma p_eq_primes63 (i : ℕ) (hi : i < 63) : p i = primes63.getD i 0 :=
   exact hnth
 
 private lemma p_ge_307 (i : ℕ) (hi : 62 ≤ i) : 307 ≤ p i := by
-  have h62 : p 62 = 307 := p_eq_primes63 62 (by omega)
-  have hmono : Nat.nth Nat.Prime 62 ≤ Nat.nth Nat.Prime i :=
+  have h62 : p 62 = 307 := p_eq_primes63 62
+  have hmono : nth Nat.Prime 62 ≤ nth Nat.Prime i :=
     (Nat.nth_strictMono Nat.infinite_setOfPred_prime).monotone hi
   change p 62 ≤ p i at hmono
   omega
@@ -77,57 +79,60 @@ private lemma p_ge_307 (i : ℕ) (hi : 62 ≤ i) : 307 ≤ p i := by
 private lemma lt_next_prime : ∀ i < 61, i < primes63.getD (i + 1) 0 := by decide +kernel
 
 private abbrev f1c (n : ℕ) : ℕ :=
-  ((Finset.range 61).filter fun i =>
+  ((range 61).filter fun i =>
     primes63.getD (i + 1) 0 ≤ n ∧ primes63.getD i 0 % 3 ≠ primes63.getD (i + 1) 0 % 3).card
 
 private abbrev f2c (n : ℕ) : ℕ :=
-  ((Finset.range 61).filter fun i =>
+  ((range 61).filter fun i =>
     primes63.getD (i + 1) 0 ≤ n ∧ primes63.getD i 0 % 3 = primes63.getD (i + 1) 0 % 3).card
 
 private lemma f1_eq_f1c (n : ℕ) (hn : n ≤ 300) : f1 n = f1c n := by
   unfold f1 f1c
   congr 1
   ext i
-  simp only [Finset.mem_filter, Finset.mem_range]
+  simp only [mem_filter, mem_range]
   constructor
   · rintro ⟨_, hle, hne⟩
     have hi61 : i < 61 := by
       by_contra hge
       have h307 := p_ge_307 (i + 1) (by omega)
       omega
-    rw [p_eq_primes63 (i + 1) (by omega)] at hle hne
-    rw [p_eq_primes63 i (by omega)] at hne
+    rw [p_eq_primes63 (i + 1)] at hle hne
+    rw [p_eq_primes63 i] at hne
     exact ⟨hi61, hle, hne⟩
   · rintro ⟨hi61, hle, hne⟩
     have hin : i < n := lt_of_lt_of_le (lt_next_prime i hi61) hle
-    rw [p_eq_primes63 i (by omega), p_eq_primes63 (i + 1) (by omega)]
+    rw [p_eq_primes63 i, p_eq_primes63 (i + 1)]
     exact ⟨hin, hle, hne⟩
 
 private lemma f2_eq_f2c (n : ℕ) (hn : n ≤ 300) : f2 n = f2c n := by
   unfold f2 f2c
   congr 1
   ext i
-  simp only [Finset.mem_filter, Finset.mem_range]
+  simp only [mem_filter, mem_range]
   constructor
   · rintro ⟨_, hle, heq⟩
     have hi61 : i < 61 := by
       by_contra hge
       have h307 := p_ge_307 (i + 1) (by omega)
       omega
-    rw [p_eq_primes63 (i + 1) (by omega)] at hle heq
-    rw [p_eq_primes63 i (by omega)] at heq
+    rw [p_eq_primes63 (i + 1)] at hle heq
+    rw [p_eq_primes63 i] at heq
     exact ⟨hi61, hle, heq⟩
   · rintro ⟨hi61, hle, heq⟩
     have hin : i < n := lt_of_lt_of_le (lt_next_prime i hi61) hle
-    rw [p_eq_primes63 i (by omega), p_eq_primes63 (i + 1) (by omega)]
+    rw [p_eq_primes63 i, p_eq_primes63 (i + 1)]
     exact ⟨hin, hle, heq⟩
 
-private lemma chk_0 : ∀ k < 50, f2c (0 + k) ≤ f1c (0 + k) := by decide +kernel
-private lemma chk_1 : ∀ k < 50, f2c (50 + k) ≤ f1c (50 + k) := by decide +kernel
-private lemma chk_2 : ∀ k < 50, f2c (100 + k) ≤ f1c (100 + k) := by decide +kernel
-private lemma chk_3 : ∀ k < 50, f2c (150 + k) ≤ f1c (150 + k) := by decide +kernel
-private lemma chk_4 : ∀ k < 50, f2c (200 + k) ≤ f1c (200 + k) := by decide +kernel
-private lemma chk_5 : ∀ k < 51, f2c (250 + k) ≤ f1c (250 + k) := by decide +kernel
+theorem ckd1 (ν0 ν1 ν2 : _) (h : ∀ k < ν0, f2c (ν1 + k) ≤ f1c (ν2 + k) := by decide +kernel) :
+    ∀ k < ν0, f2c (ν1 + k) ≤ f1c (ν2 + k) := h
+
+private def chk_0 := ckd1 50 0 0
+private def chk_1 := ckd1 50 50 50
+private def chk_2 := ckd1 50 100 100
+private def chk_3 := ckd1 50 150 150
+private def chk_4 := ckd1 50 200 200
+private def chk_5 := ckd1 51 250 250
 
 theorem OMA.solution : OMA.R_mo_372572_R1_H1_R1.H1 := by
   intro n hn

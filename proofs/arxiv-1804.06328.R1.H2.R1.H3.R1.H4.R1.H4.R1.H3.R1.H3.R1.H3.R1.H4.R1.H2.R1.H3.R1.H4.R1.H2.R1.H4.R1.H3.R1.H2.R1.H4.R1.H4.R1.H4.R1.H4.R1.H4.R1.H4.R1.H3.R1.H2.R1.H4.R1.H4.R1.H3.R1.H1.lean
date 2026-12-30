@@ -1,5 +1,8 @@
 import OMAReductions.R_arxiv_1804_06328_R1_H2_R1_H3_R1_H4_R1_H4_R1_H3_R1_H3_R1_H3_R1_H4_R1_H2_R1_H3_R1_H4_R1_H2_R1_H4_R1_H3_R1_H2_R1_H4_R1_H4_R1_H4_R1_H4_R1_H4_R1_H4_R1_H3_R1_H2_R1_H4_R1_H4_R1_H3_R1
 import Mathlib
+open Bool (or_eq_true)
+open List (all_eq_true)
+open Nat (ModEq modEq_iff_dvd')
 
 /-!
 # Excluding small prime factors in the odd three-prime family
@@ -33,64 +36,58 @@ def accept (D : List ℕ) (x : ℕ) : Bool :=
 def bases (D : List ℕ) (b : ℕ) : List ℕ := (List.range (b+1)).filter (accept D)
 
 set_option maxHeartbeats 100000000 in
+section
 set_option maxRecDepth 20000 in
+section
 private lemma mem {x b : ℕ} (hx : x.Prime) (op : 2<x) (hb : x≤b)
     (D : List ℕ) : x∈bases D b := by
-  refine List.mem_filter.mpr ⟨List.mem_range.mpr (by omega),?_⟩
-  rw [accept,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true]
+  refine List.mem_filter.2 ⟨List.mem_range.2 (by omega),?_⟩
+  rw [accept,Bool.and_eq_true,decide_eq_true_eq,all_eq_true]
   refine ⟨op,fun y _ => ?_⟩
-  simp only [Bool.or_eq_true,decide_eq_true_eq,bne_iff_ne]
+  simp only [or_eq_true,decide_eq_true_eq,bne_iff_ne]
   by_cases h : x%y=0
   · have := hx.eq_one_or_self_of_dvd y (Nat.dvd_of_mod_eq_zero h)
     omega
   · exact Or.inr h
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
 private lemma verify {x y z k : ℕ} (hx : x.Prime) (hz : z.Prime) (hk : k≥2)
     (h : z^k∣x^((z-1)*(y-1))-1) : powtest x y z (z^k)=true := by
   have pos : 1≤x^((z-1)*(y-1)) := pow_pos hx.pos _
   have lt : 1<z^k := one_lt_pow₀ hz.one_lt (by omega)
-  have he := ((Nat.modEq_iff_dvd' pos).mpr h).symm
+  have he := ((modEq_iff_dvd' pos).2 h).symm
   rw [pow_mul] at he
-  have hm : x^(z-1)%z^k ≡ x^(z-1) [MOD z^k] := by simp [Nat.ModEq]
+  have hm : x^(z-1)%z^k ≡ x^(z-1) [MOD z^k] := by simp [ModEq]
   have e := (hm.pow (y-1)).trans he
   unfold powtest
   rw [beq_iff_eq]
   exact (show _=_ from e).trans (Nat.mod_eq_of_lt lt)
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
 private lemma acceptPair {x y z k j : ℕ} (hx : x.Prime) (hy : y.Prime) (hz : z.Prime)
     (hk : k≥2) (le : k≤j)
     (h : z^j∣x^((z-1)*(y-1))-1 ∨ z^j∣y^((z-1)*(x-1))-1) :
     allows x y z k=true := by
-  rw [allows,Bool.or_eq_true]
+  rw [allows,or_eq_true]
   exact h.imp (fun g => verify hx hz hk ((pow_dvd_pow _ le).trans g))
     (fun g => verify hy hz hk ((pow_dvd_pow _ le).trans g))
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
 private lemma swap (x y z k : ℕ) : allows x y z k=allows y x z k := by
   simp only [allows,Bool.or_comm]
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
 private lemma order {x y z : ℕ} (hx : x.Prime) (hy : y.Prime) (hz : z.Prime)
     (xz : x<z) (yz : y<z) (h : powtest x y z (z^2)=true) :
     x^(z-1)%(z*z)=1 := by
-  have cp := (Nat.coprime_primes hx hz).mpr xz.ne
+  have cp := (Nat.coprime_primes hx hz).2 xz.ne
   have eq := Nat.ModEq.pow_totient cp
   rw [Nat.totient_prime hz] at eq
   have big : 1<x^(z-1) := one_lt_pow₀ hx.one_lt (by have := hz.one_lt;omega)
-  have dv := (Nat.modEq_iff_dvd' big.le).mp eq.symm
+  have dv := (modEq_iff_dvd' big.le).1 eq.symm
   let t := x^(z-1)-1
   have te : 1+t=x^(z-1) := by unfold t;omega
   have line : (1+t)^(y-1) ≡ 1+t*(y-1) [MOD z^2] := by
     have e : (t:ZMod (z^2))*(t:ZMod (z^2))=0 := by
       rw [← Nat.cast_mul,ZMod.natCast_eq_zero_iff,pow_two]
       exact Nat.mul_dvd_mul dv dv
-    apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
+    apply (ZMod.natCast_eq_natCast_iff _ _ _).1
     generalize y-1=n
     simp only [Nat.cast_pow,Nat.cast_add,Nat.cast_one,Nat.cast_mul]
     induction n with
@@ -98,46 +95,42 @@ private lemma order {x y z : ℕ} (hx : x.Prime) (hy : y.Prime) (hz : z.Prime)
     | succ n ih =>
       rw [pow_succ (1+(t:ZMod (z^2))) n,ih,Nat.cast_succ]
       linear_combination (n:ZMod (z^2))*e
-  have hm : x^(z-1)%z^2 ≡ x^(z-1) [MOD z^2] := by simp [Nat.ModEq]
+  have hm : x^(z-1)%z^2 ≡ x^(z-1) [MOD z^2] := by simp [ModEq]
   rw [powtest,beq_iff_eq] at h
   have e : (x^(z-1)%z^2)^(y-1) ≡ 1 [MOD z^2] :=
     h.trans (Nat.mod_eq_of_lt (one_lt_pow₀ hz.one_lt (by decide : 2≠0))).symm
   rw [te] at line
   have k := e.symm.trans ((hm.pow _).trans line)
-  have w := (Nat.modEq_iff_dvd' (Nat.le_add_right _ _)).mp k
+  have w := (modEq_iff_dvd' (Nat.le_add_right _ _)).1 k
   rw [Nat.add_sub_cancel_left] at w
-  have co : z.Coprime (y-1) := hz.coprime_iff_not_dvd.mpr
+  have co : z.Coprime (y-1) := hz.coprime_iff_not_dvd.2
     (Nat.not_dvd_of_pos_of_lt (Nat.sub_pos_of_lt hy.one_lt) (by omega))
   have dt : z^2∣t := (co.pow_left 2).dvd_of_dvd_mul_right w
-  have goal := (Nat.modEq_iff_dvd' big.le).mpr dt
+  have goal := (modEq_iff_dvd' big.le).2 dt
   rw [← pow_two]
   exact (show _=_ from goal.symm).trans (Nat.mod_eq_of_lt (one_lt_pow₀ hz.one_lt (by decide)))
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
 private lemma fail {L : List ℕ} {x y z : ℕ} (ht : test L=true)
     (mx : x∈L) (my : y∈L) (mz : z∈L)
     (hx : x.Prime) (hy : y.Prime) (hz : z.Prime) (xy : x≠y) (xz : x<z) (yz : y<z)
     (h : powtest x y z (z^2)=true) (a : allows z y x 2=true) (b : allows x z y 2=true)
     (c : allows x y z 4=true ∨ allows y z x 4=true ∨ allows x z y 4=true) : False := by
-  have H := List.all_eq_true.mp (List.all_eq_true.mp ht z mz) x mx
+  have H := all_eq_true.mp (all_eq_true.mp ht z mz) x mx
   have e := order hx hy hz xz yz h
   have H' : (L.all fun y => third x y z)=true := by
     simpa [pair,xz,e] using H
-  have v := List.all_eq_true.mp H' y my
+  have v := all_eq_true.mp H' y my
   have r : (allows x y z 4 || allows y z x 4 || allows x z y 4)=true := by
-    simp only [Bool.or_eq_true,or_assoc,c]
+    simp only [or_eq_true,or_assoc,c]
   unfold third at v
   rw [r,a,b,decide_eq_true xy,decide_eq_true yz] at v
   contradiction
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
 private lemma exclude {L : List ℕ} {x y z : ℕ} (ht : test L=true)
     (mx : x∈L) (my : y∈L) (mz : z∈L)
     (hx : x.Prime) (hy : y.Prime) (hz : z.Prime) (xy : x≠y) (xz : x<z) (yz : y<z)
     (h : allows x y z 2=true) (a : allows z y x 2=true) (b : allows x z y 2=true)
     (c : allows x y z 4=true ∨ allows y z x 4=true ∨ allows x z y 4=true) : False := by
-  rw [allows,Bool.or_eq_true] at h
+  rw [allows,or_eq_true] at h
   rcases h with u|u
   · exact fail ht mx my mz hx hy hz xy xz yz u a b c
   · refine fail ht my mx mz hy hx hz xy.symm yz xz u ?_ ?_ ?_
@@ -146,8 +139,6 @@ private lemma exclude {L : List ℕ} {x y z : ℕ} (ht : test L=true)
     · rw [swap y x]
       tauto
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
 theorem bound (B : ℕ) (D : List ℕ) (ht : test (bases D B)=true) :
     ∀ (N p q r l : ℕ), p.Prime → q.Prime → r.Prime → p≠q → p≠r → q<r → 2<p → 2<q →
     2≤l → N=p^(l+2)*q^2*r^2 →
@@ -182,55 +173,34 @@ def block7 : List ℕ := [3391,3407,3413,3433,3449,3457,3461,3463,3467,3469,3491
 def block8 : List ℕ := [3931,3943,3947,3967,3989,4001,4003,4007,4013,4019,4021,4027,4049,4051,4057,4073,4079,4091,4093,4099,4111,4127,4129,4133,4139,4153,4157,4159,4177,4201,4211,4217,4219,4229,4231,4241,4243,4253,4259,4261,4271,4273,4283,4289,4297,4327,4337,4339,4349,4357,4363,4373,4391,4397,4409,4421,4423,4441,4447,4451,4457,4463,4481,4483,4493,4507,4513,4517]
 def block9 : List ℕ := [4519,4523,4547,4549,4561,4567,4583,4591,4597,4603,4621,4637,4639,4643,4649,4651,4657,4663,4673,4679,4691,4703,4721,4723,4729,4733,4751,4759,4783,4787,4789,4793,4799,4801,4813,4817,4831,4861,4871,4877,4889,4903,4909,4919,4931,4933,4937,4943,4951,4957,4967,4969,4973,4987,4993,4999]
 def table : List ℕ := block0 ++ block1 ++ block2 ++ block3 ++ block4 ++ block5 ++ block6 ++ block7 ++ block8 ++ block9
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
 theorem tab : bases small 5000 = table := by decide +kernel
 def part (L : List ℕ) : Bool := L.all fun z => table.all fun x => pair table x z
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
-theorem ok0 : part block0 = true := by decide +kernel
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
-theorem ok1 : part block1 = true := by decide +kernel
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
-theorem ok2 : part block2 = true := by decide +kernel
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
-theorem ok3 : part block3 = true := by decide +kernel
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
-theorem ok4 : part block4 = true := by decide +kernel
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
-theorem ok5 : part block5 = true := by decide +kernel
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
-theorem ok6 : part block6 = true := by decide +kernel
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
-theorem ok7 : part block7 = true := by decide +kernel
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
-theorem ok8 : part block8 = true := by decide +kernel
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
-theorem ok9 : part block9 = true := by decide +kernel
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
+theorem ckd1 (ν0 : _) (h : part ν0 = true := by decide +kernel) :
+    part ν0 = true := h
+
+def ok0 := ckd1 block0
+def ok1 := ckd1 block1
+def ok2 := ckd1 block2
+def ok3 := ckd1 block3
+def ok4 := ckd1 block4
+def ok5 := ckd1 block5
+def ok6 := ckd1 block6
+def ok7 := ckd1 block7
+def ok8 := ckd1 block8
+def ok9 := ckd1 block9
 theorem passed : test table = true := by
   change part table=true
   have split (a b : List ℕ) : part (a++b) = (part a && part b) := List.all_append
   simp only [table,split,ok0,ok1,ok2,ok3,ok4,ok5,ok6,ok7,ok8,ok9,Bool.and_true]
 
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 20000 in
 theorem solve :
     ∀ (N p q r l : ℕ), p.Prime → q.Prime → r.Prime → p≠q → p≠r → q<r → 2<p → 2<q →
     2≤l → N=p^(l+2)*q^2*r^2 →
     (∀ x y z i j k:ℕ, x.Prime → y.Prime → z.Prime → x≠y → x≠z → y≠z →
     2<z → 2≤k → N=x^i*y^j*z^k → z^k∣x^((z-1)*(y-1))-1 ∨ z^k∣y^((z-1)*(x-1))-1) →
     5000 < max p r := bound 5000 small (by rw [tab,passed])
+end
+end
 
 end OddCheck
 

@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a346695
-import Mathlib.NumberTheory.Chebyshev
-import Mathlib.NumberTheory.Harmonic.Bounds
+import Mathlib.Data.Nat.Cast.Order.Field
+import Mathlib.NumberTheory.PrimeCounting
 import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.Tactic.NormNum
@@ -16,62 +16,13 @@ import Mathlib.Data.Nat.Digits.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 -- Exact density-zero proof for OEIS A346695.
--- Statement: @Alienchisel, PR22455. Mertens component: own PR25517.
+-- Statement: @Alienchisel, PR22455. Original Mertens argument in PR25517.
 -- Complete source and earlier-note credits accompany the pull request.
 
 
 namespace D7Mertens
 open Finset Real Filter
 open scoped Topology BigOperators
-
-lemma weighted_prefix_bound (c : ℕ → ℝ) (C : ℝ)
-    (hC : ∀ n, (∑ k ∈ range n, c (k+1)) ≤ C*n) (n : ℕ) :
-    (∑ k ∈ range n, c (k+1)/(k+1)) ≤ C*(harmonic n : ℝ) := by
-  have strong : ∀ n : ℕ, (∑ k ∈ range n, c (k+1)/(k+1)) ≤
-      C*(harmonic n : ℝ) + ((∑ k ∈ range n, c (k+1))-C*n)/n := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      by_cases hn : n=0
-      · subst n
-        simp
-      have hnR : (0:ℝ)<n := by exact_mod_cast Nat.pos_of_ne_zero hn
-      have hneg : (∑ k ∈ range n, c (k+1))-C*n ≤ 0 := sub_nonpos.mpr (hC n)
-      have hdiv : ((∑ k ∈ range n, c (k+1))-C*n)/n ≤
-          ((∑ k ∈ range n, c (k+1))-C*n)/(n+1) := by
-        apply (div_le_div_iff₀ hnR (by linarith)).2
-        nlinarith
-      rw [sum_range_succ]
-      calc
-        _ ≤ C*(harmonic n : ℝ) + ((∑ k ∈ range n,c (k+1))-C*n)/n +
-            c (n+1)/(n+1) := by linarith
-        _ ≤ C*(harmonic n : ℝ) + ((∑ k ∈ range n,c (k+1))-C*n)/(n+1) +
-            c (n+1)/(n+1) := by linarith
-        _ = _ := by
-          rw [sum_range_succ, harmonic_succ]
-          push_cast
-          field_simp
-          <;> ring
-  have hd := div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (hC n)) (Nat.cast_nonneg n)
-  linarith [strong n]
-
-lemma log_weight (n : ℕ) :
-    (∑ p ∈ n.primesLE, Real.log p / p) ≤ Real.log 4 * (harmonic n : ℝ) := by
-  let c : ℕ → ℝ := fun k => if k.Prime then Real.log k else 0
-  have hsum (n : ℕ) : (∑ k ∈ range n,c (k+1)) = Chebyshev.theta n := by
-    rw [← Nat.Ico_zero_eq_range,sum_Ico_add' (fun k : ℕ => c k) 0 n 1]
-    simp only [zero_add,Ico_add_one_right_eq_Icc]
-    rw [Chebyshev.theta_eq_sum_primesLE_log,Nat.primesLE_eq_filter_Icc_one,sum_filter]
-  have h := weighted_prefix_bound c (Real.log 4)
-    (fun n => by rw [hsum]; exact Chebyshev.theta_le_log4_mul_x (Nat.cast_nonneg n)) n
-  have hsum' : (∑ k ∈ range n,c (k+1)/(k+1)) = ∑ p ∈ n.primesLE,Real.log p/p := by
-    simp_rw [← Nat.cast_add_one]
-    rw [← Nat.Ico_zero_eq_range,sum_Ico_add' (fun k : ℕ => c k/k) 0 n 1]
-    simp only [zero_add, Ico_add_one_right_eq_Icc]
-    rw [Nat.primesLE_eq_filter_Icc_one,sum_filter]
-    simp only [c,ite_div,zero_div]
-  rwa [hsum'] at h
 
 noncomputable def rpowHom (s : ℝ) : ℕ →* ℝ where
   toFun n := (n:ℝ)^(-s)
@@ -129,25 +80,6 @@ lemma geom_le_zeta {s : ℝ} (hs : 1 < s) (n : ℕ) :
     Summable.tsum_subtype_le (fun k : ℕ => (k:ℝ)^(-s))
       (Nat.factoredNumbers n.primesLE) (fun k => rpow_nonneg (Nat.cast_nonneg k) _) hsum
 
-lemma harmonic_le_geom (n : ℕ) : (harmonic n : ℝ) ≤ geom 1 n := by
-  have h := geom_hasSum (by norm_num : (0:ℝ)<1) n
-  simp only [rpow_neg_one] at h
-  have h' := (hasSum_subtype_iff_indicator (f:=fun k : ℕ => (k:ℝ)⁻¹)
-    (s:=Nat.factoredNumbers n.primesLE)).mp h
-  have hm {k : ℕ} (hk : k ∈ Icc 1 n) : k ∈ Nat.factoredNumbers n.primesLE := by
-    refine Nat.mem_factoredNumbers_iff_forall_le.mpr ⟨by have := (mem_Icc.mp hk).1; omega,?_⟩
-    intro p hpk hp _
-    exact Nat.mem_primesLE.mpr ⟨hpk.trans (mem_Icc.mp hk).2,hp⟩
-  calc
-    _ = ∑ k ∈ Icc 1 n,(k:ℝ)⁻¹ := by simp [harmonic_eq_sum_Icc]
-    _ = ∑ k ∈ Icc 1 n,(Nat.factoredNumbers n.primesLE).indicator
-        (fun k : ℕ => (k:ℝ)⁻¹) k := by
-      apply sum_congr rfl
-      intro k hk
-      rw [Set.indicator_of_mem (hm hk)]
-    _ ≤ geom 1 n := by
-      exact sum_le_hasSum _ (fun k _ => Set.indicator_nonneg (fun _ _ => by positivity) _) h'
-
 lemma prime_error_le_one (n : ℕ) :
     (∑ p ∈ n.primesLE, (((p:ℝ)-1)⁻¹ - (p:ℝ)⁻¹)) ≤ 1 := by
   by_cases hn : n=0
@@ -172,35 +104,6 @@ lemma prime_error_le_one (n : ℕ) :
         using (sum_Ico_sub (f:=fun p : ℕ => -(p:ℝ)⁻¹) hn')
     _ ≤ 1 := by linarith [inv_nonneg.mpr (Nat.cast_nonneg n : (0:ℝ) ≤ n)]
 
-lemma log_geom_one_le (n : ℕ) :
-    Real.log (geom 1 n) ≤ (∑ p ∈ n.primesLE, (p:ℝ)⁻¹)+1 := by
-  rw [log_geom (by norm_num : (0:ℝ)<1)]
-  have h : (∑ p ∈ n.primesLE,Real.log (1-(p:ℝ)^(-(1:ℝ)))⁻¹) ≤
-      ∑ p ∈ n.primesLE,((p:ℝ)-1)⁻¹ := by
-    apply sum_le_sum
-    intro p hp
-    have hp' : (1:ℝ)<p := by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_lt
-    have h := log_le_sub_one_of_pos (inv_pos.mpr (sub_pos.mpr
-      (rpow_lt_one (by norm_num : (0:ℝ)<1) (Nat.mem_primesLE.mp hp).2)))
-    simp only [rpow_neg_one] at h ⊢
-    have he : (1-(p:ℝ)⁻¹)⁻¹-1=((p:ℝ)-1)⁻¹ := by
-      field_simp [ne_of_gt (by linarith : (0:ℝ)<p-1)]
-      <;> ring
-    exact he ▸ h
-  have he := prime_error_le_one n
-  rw [sum_sub_distrib] at he
-  linarith
-
-lemma lower_bound (n : ℕ) (hn : 2 ≤ n) :
-    Real.log (Real.log n)-1 ≤ ∑ p ∈ n.primesLE,(p:ℝ)⁻¹ := by
-  have hn' : (1:ℝ)<n := by exact_mod_cast (show 1<n by omega)
-  have hlo : Real.log (n:ℝ) ≤ (harmonic n : ℝ) :=
-    (log_le_log (by positivity) (by exact_mod_cast Nat.le_succ n)).trans (log_add_one_le_harmonic n)
-  have hH : (0:ℝ)<harmonic n := (log_pos hn').trans_le hlo
-  have hlog := (log_le_log (log_pos hn') hlo).trans
-    (log_le_log hH (harmonic_le_geom n))
-  linarith [log_geom_one_le n]
-
 lemma reciprocal_gap {s p : ℝ} (hp : 0 < p) :
     p⁻¹-p^(-s) ≤ (s-1)*Real.log p/p := by
   have he : p^(-s)=p⁻¹*exp (-(s-1)*Real.log p) := by
@@ -211,72 +114,48 @@ lemma reciprocal_gap {s p : ℝ} (hp : 0 < p) :
   simp only [div_eq_mul_inv] at h ⊢
   nlinarith
 
-lemma upper_bound_eventually : ∀ᶠ n : ℕ in atTop,
-    (∑ p ∈ n.primesLE,(p:ℝ)⁻¹) ≤ Real.log (Real.log n)+Real.log 2+2*Real.log 4 := by
-  have hlog : Tendsto (fun n : ℕ => Real.log (n:ℝ)) atTop atTop :=
-    tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have hs : Tendsto (fun n : ℕ => 1+(Real.log (n:ℝ))⁻¹) atTop (𝓝[>] 1) := by
+
+-- Shift the exponent by 1/(10 log n). A loss of 10/9 in the prime
+-- sum still gives a moment exponent 10/21 strictly less than 1/2.
+lemma upper : ∀ᶠ n : ℕ in atTop, (∑ p ∈ n.primesLE, (p:ℝ)⁻¹) ≤
+    (10/9)*(Real.log 20 + Real.log (Real.log n)) := by
+  have hlog : Tendsto (fun n : ℕ => 10 * Real.log (n:ℝ)) atTop atTop :=
+    (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop (by norm_num)
+  have hs : Tendsto (fun n : ℕ => 1+(10*Real.log (n:ℝ))⁻¹) atTop (𝓝[>] 1) := by
     apply tendsto_nhdsWithin_iff.mpr
     refine ⟨by simpa using (tendsto_const_nhds :
       Tendsto (fun _ : ℕ => (1:ℝ)) atTop (𝓝 1)).add hlog.inv_tendsto_atTop,?_⟩
     filter_upwards [hlog.eventually_gt_atTop 0] with n hn
-    simp only [Set.mem_Ioi]
-    linarith [inv_pos.mpr hn]
+    exact lt_add_of_pos_right _ (inv_pos.mpr hn)
   have hb := (tendsto_order.mp (tendsto_sub_mul_tsum_nat_rpow.comp hs)).2 2 (by norm_num)
-  filter_upwards [hb,hlog.eventually_ge_atTop 1,eventually_ge_atTop 2] with n hb hn hn2
-  let s : ℝ := 1+(Real.log (n:ℝ))⁻¹
-  have hln : 0 < Real.log (n:ℝ) := lt_of_lt_of_le zero_lt_one hn
-  have hs1 : 1 < s := by dsimp [s]; linarith [inv_pos.mpr hln]
-  have hz : (∑' k : ℕ,1/(k:ℝ)^s) ≤ 2*Real.log n := by
+  filter_upwards [hb,hlog.eventually_gt_atTop 0] with n hb hn
+  let s : ℝ := 1+(10*Real.log (n:ℝ))⁻¹
+  have hln : 0 < Real.log (n:ℝ) := by linarith
+  have hs1 : 1 < s := lt_add_of_pos_right _ (inv_pos.mpr hn)
+  have hz : (∑' k : ℕ,1/(k:ℝ)^s) ≤ 20*Real.log n := by
     change (s-1)*(∑' k : ℕ,1/(k:ℝ)^s) < 2 at hb
     dsimp [s] at hb
     rw [add_sub_cancel_left,inv_mul_eq_div] at hb
-    exact ((div_lt_iff₀ hln).mp hb).le
-  have hsum : (∑ p ∈ n.primesLE,(p:ℝ)⁻¹) - (∑ p ∈ n.primesLE,(p:ℝ)^(-s)) ≤
-      (s-1)*(∑ p ∈ n.primesLE,Real.log p/p) := by
-    rw [← sum_sub_distrib,mul_sum]
-    exact sum_le_sum (fun p hp => by simpa [mul_div_assoc] using
-      (reciprocal_gap (s:=s) (by exact_mod_cast (Nat.mem_primesLE.mp hp).2.pos)))
-  have hweight := log_weight n
-  have hH := harmonic_le_one_add_log n
-  have hC : 0 ≤ Real.log (4:ℝ) := log_nonneg (by norm_num)
-  have hgap : (s-1)*(∑ p ∈ n.primesLE,Real.log p/p) ≤ 2*Real.log 4 := by
-    calc
-      _ ≤ (s-1)*(Real.log 4*(harmonic n : ℝ)) := mul_le_mul_of_nonneg_left hweight (le_of_lt (sub_pos.mpr hs1))
-      _ ≤ (s-1)*(Real.log 4*(1+Real.log n)) := by gcongr
-      _ ≤ 2*Real.log 4 := by
-        dsimp [s]
-        rw [add_sub_cancel_left]
-        apply (inv_mul_le_iff₀ hln).2
-        nlinarith [mul_nonneg hC (sub_nonneg.mpr hn)]
-  have hsr := sum_rpow_le_log_geom (by linarith : 0<s) n
-  have hgeom := (geom_le_zeta hs1 n).trans hz
-  have hl := log_le_log (geom_pos (by linarith : 0<s) n) hgeom
-  rw [log_mul (by norm_num : (2:ℝ)≠0) hln.ne'] at hl
+    linarith [(div_lt_iff₀ hn).mp hb]
+  have small : (9/10)*(∑ p ∈ n.primesLE,(p:ℝ)⁻¹) ≤ ∑ p ∈ n.primesLE,(p:ℝ)^(-s) := by
+    rw [mul_sum]
+    apply sum_le_sum
+    intro p hp
+    obtain ⟨hle,hp⟩ := Nat.mem_primesLE.mp hp
+    have ph : 0 < (p:ℝ) := by exact_mod_cast hp.pos
+    have t : (s-1)*Real.log p ≤ 1/10 := by
+      dsimp [s]
+      rw [add_sub_cancel_left,inv_mul_le_iff₀ hn]
+      linarith [log_le_log ph (show (p:ℝ) ≤ n by exact_mod_cast hle)]
+    have a := reciprocal_gap (s:=s) ph
+    have b := div_le_div_of_nonneg_right t ph.le
+    rw [div_eq_mul_inv _ (p:ℝ)] at a
+    simp only [div_eq_mul_inv] at b
+    linarith
+  have sr := sum_rpow_le_log_geom (by linarith : 0<s) n
+  have l := log_le_log (geom_pos (by linarith : 0<s) n) ((geom_le_zeta hs1 n).trans hz)
+  rw [log_mul (by norm_num : (20:ℝ)≠0) hln.ne'] at l
   linarith
-
-theorem mertens_bounded : ∃ C : ℝ, ∀ n : ℕ,
-    |(∑ p ∈ n.primesLE,(p:ℝ)⁻¹)-Real.log (Real.log n)| ≤ C := by
-  let B : ℝ := 1+Real.log 2+2*Real.log 4
-  have hB : 0 ≤ B := by dsimp [B]; positivity
-  have hev : ∀ᶠ n : ℕ in atTop,
-      |(∑ p ∈ n.primesLE,(p:ℝ)⁻¹)-Real.log (Real.log n)| ≤ B := by
-    filter_upwards [upper_bound_eventually,eventually_ge_atTop 2] with n hu hn
-    have hl := lower_bound n hn
-    apply abs_le.mpr
-    dsimp [B]
-    constructor <;> linarith [log_nonneg (show (1:ℝ)≤2 by norm_num),log_nonneg (show (1:ℝ)≤4 by norm_num)]
-  obtain ⟨N,hN⟩ := eventually_atTop.mp hev
-  refine ⟨B+∑ k ∈ range N, |(∑ p ∈ k.primesLE,(p:ℝ)⁻¹)-Real.log (Real.log k)|,?_⟩
-  intro n
-  by_cases hn : N ≤ n
-  · have h := hN n hn
-    have hp := sum_nonneg (s:=range N)
-      (fun k _ => abs_nonneg ((∑ p ∈ k.primesLE,(p:ℝ)⁻¹)-Real.log (Real.log k)))
-    linarith
-  · have h := single_le_sum (f:=fun k : ℕ => |(∑ p ∈ k.primesLE,(p:ℝ)⁻¹)-Real.log (Real.log k)|)
-      (fun _ _ => abs_nonneg _) (mem_range.mpr (Nat.lt_of_not_ge hn))
-    linarith
 
 end D7Mertens
 
@@ -361,73 +240,15 @@ lemma divisor_card_le_weight_sq (n : ℕ) : (n.divisors.card : ℝ) ≤ weight n
     rw [hmn.card_divisors_mul, Nat.cast_mul, weight_mult.map_mul_of_coprime hmn, mul_pow]
     exact mul_le_mul ih ih' (Nat.cast_nonneg _) (sq_nonneg _)
 
-lemma sqrt_divisor_card_le_weight (n : ℕ) : Real.sqrt (n.divisors.card : ℝ) ≤ weight n := by
-  exact (Real.sqrt_le_left (weight_nonneg n)).mpr (divisor_card_le_weight_sq n)
 
-end D7Density
-
-namespace D7Density
-open Finset
-open scoped BigOperators
-
-lemma divisor_mean_bound (f : ℕ → ℝ) (hf : ∀ n, 0 ≤ f n) (N : ℕ) :
-    (∑ n ∈ Icc 1 N, ∑ d ∈ n.divisors, f d) ≤
-      (N : ℝ) * ∑ d ∈ Icc 1 N, f d / d := by
-  let I := Icc 1 N
-  have hdiv {n : ℕ} (hn : n ∈ I) : n.divisors = I.filter (fun d => d ∣ n) := by
-    ext d
-    constructor
-    · intro hd
-      exact mem_filter.mpr ⟨mem_Icc.mpr ⟨Nat.pos_of_mem_divisors hd,
-        (Nat.divisor_le hd).trans (mem_Icc.mp hn).2⟩, Nat.dvd_of_mem_divisors hd⟩
-    · intro hd
-      exact Nat.mem_divisors.mpr ⟨(mem_filter.mp hd).2, by
-        have := (mem_Icc.mp hn).1
-        omega⟩
-  have hcount {d : ℕ} (hd : d ∈ I) : (I.filter (fun n => d ∣ n)).card * d ≤ N := by
-    have hd0 : 0 < d := (mem_Icc.mp hd).1
-    have hc : (I.filter (fun n => d ∣ n)).card ≤ N / d := by
-      have hm : Set.MapsTo (fun n : ℕ => n / d) (I.filter (fun n => d ∣ n) : Set ℕ)
-          (Icc 1 (N/d) : Set ℕ) := by
-        intro n hn
-        obtain ⟨hnI, hdn⟩ := mem_filter.mp hn
-        obtain ⟨hn1, hnN⟩ := mem_Icc.mp hnI
-        have he : n / d * d = n := Nat.div_mul_cancel hdn
-        exact mem_Icc.mpr ⟨by nlinarith, Nat.div_le_div_right hnN⟩
-      have hi : Set.InjOn (fun n : ℕ => n / d) (I.filter (fun n => d ∣ n) : Set ℕ) := by
-        intro n hn m hm hnm
-        have hn' := Nat.div_mul_cancel (mem_filter.mp hn).2
-        have hm' := Nat.div_mul_cancel (mem_filter.mp hm).2
-        nlinarith
-      simpa using Finset.card_le_card_of_injOn (fun n : ℕ => n/d) hm hi
-    exact (Nat.mul_le_mul_right d hc).trans (Nat.div_mul_le_self N d)
-  calc
-    _ = ∑ n ∈ I, ∑ d ∈ I, if d ∣ n then f d else 0 := by
-      apply sum_congr rfl
-      intro n hn
-      rw [hdiv hn, sum_filter]
-    _ = ∑ d ∈ I, ∑ n ∈ I, if d ∣ n then f d else 0 := sum_comm
-    _ = ∑ d ∈ I, f d * ((I.filter (fun n => d ∣ n)).card : ℝ) := by
-      apply sum_congr rfl
-      intro d hd
-      rw [← sum_filter]
-      simp [mul_comm]
-    _ ≤ ∑ d ∈ I, (N : ℝ) * (f d / d) := by
-      apply sum_le_sum
-      intro d hd
-      have hdR : (0 : ℝ) < d := by exact_mod_cast (mem_Icc.mp hd).1
-      have hcR : ((I.filter (fun n => d ∣ n)).card : ℝ) ≤ (N : ℝ)/d := by
-        apply (le_div_iff₀ hdR).mpr
-        exact_mod_cast hcount hd
-      calc
-        _ ≤ f d * ((N : ℝ)/d) := mul_le_mul_of_nonneg_left hcR (hf d)
-        _ = _ := by ring
-    _ = _ := by rw [mul_sum]
-
-end D7Density
-namespace D7Density
-open Finset Real Filter ArithmeticFunction
-open scoped Topology BigOperators ArithmeticFunction.zeta
+lemma mean (N : ℕ) : (∑ n ∈ Icc 1 N, weight n) ≤ (N:ℝ) * ∑ d ∈ Icc 1 N, coeff d / d := by
+  have h := sum_Ioc_mul_zeta_eq_sum coeff N
+  rw [show Ioc 0 N = Icc 1 N by ext; simp <;> omega] at h
+  have e (n : ℕ) : (coeff*ζ) n = weight n := by rw [coe_mul_zeta_apply,coeff_divisor_sum]
+  simp only [e] at h
+  rw [h,mul_sum]
+  refine sum_le_sum fun d _ => ?_
+  exact (mul_le_mul_of_nonneg_left Nat.cast_div_le (coeff_nonneg d)).trans_eq (by ring)
 
 noncomputable def localFactor (p : ℕ) : ℝ := 1 + (3/7 : ℝ) / ((p : ℝ) - 10/7)
 
@@ -533,56 +354,26 @@ lemma local_log_bound {p : ℕ} (hp : p.Prime) :
   dsimp [localFactor] at hlog ⊢
   linarith
 
-lemma product_log_bound (herr : ∀ N : ℕ,
-    (∑ p ∈ N.primesLE, (((p : ℝ)-1)⁻¹-(p : ℝ)⁻¹)) ≤ 1) (N : ℕ) :
-    Real.log (∏ p ∈ N.primesLE, localFactor p) ≤
-      (3/7 : ℝ) * (∑ p ∈ N.primesLE, (p : ℝ)⁻¹) + 2 := by
-  rw [log_prod (fun p hp => (localFactor_pos (Nat.mem_primesLE.mp hp).2).ne')]
-  have h := sum_le_sum (s := N.primesLE) (fun p hp => local_log_bound (Nat.mem_primesLE.mp hp).2)
-  simp only [sum_add_distrib, div_eq_mul_inv, ← mul_sum] at h
-  linarith [herr N]
 
-lemma product_power_bound (M : ℝ)
-    (hM : ∀ N : ℕ, (∑ p ∈ N.primesLE, (p : ℝ)⁻¹) ≤ Real.log (Real.log N) + M)
-    (herr : ∀ N : ℕ, (∑ p ∈ N.primesLE, (((p : ℝ)-1)⁻¹-(p : ℝ)⁻¹)) ≤ 1)
-    {N : ℕ} (hN : 2 ≤ N) :
-    (∏ p ∈ N.primesLE, localFactor p) ≤
-      exp ((3/7 : ℝ)*M+2) * (Real.log (N : ℝ)) ^ (3/7 : ℝ) := by
-  have hN1 : (1 : ℝ) < N := by exact_mod_cast (show 1 < N by omega)
-  have hl : 0 < Real.log (N : ℝ) := log_pos hN1
-  have hP : 0 < ∏ p ∈ N.primesLE, localFactor p :=
+noncomputable def K := exp (10/21 * Real.log 20 + 2)
+
+lemma average : ∀ᶠ N : ℕ in atTop, (∑ n ∈ Icc 1 N, weight n) ≤
+    K * (N:ℝ) * (Real.log (N:ℝ)) ^ (10/21:ℝ) := by
+  filter_upwards [D7Mertens.upper,eventually_ge_atTop 2] with N hN h
+  have hl : 0 < Real.log (N:ℝ) := log_pos (by exact_mod_cast (show 1 < N by omega))
+  have hp : 0 < ∏ p ∈ N.primesLE, localFactor p :=
     prod_pos fun p hp => localFactor_pos (Nat.mem_primesLE.mp hp).2
-  have hlog := product_log_bound herr N
   have hb : Real.log (∏ p ∈ N.primesLE, localFactor p) ≤
-      ((3/7 : ℝ)*M+2) + Real.log (Real.log (N : ℝ)) * (3/7 : ℝ) := by
-    linarith [hM N]
+      (10/21 * Real.log 20 + 2) + Real.log (Real.log (N:ℝ)) * (10/21:ℝ) := by
+    rw [log_prod (fun p hp => (localFactor_pos (Nat.mem_primesLE.mp hp).2).ne')]
+    have t := sum_le_sum (s:=N.primesLE) (fun p hp => local_log_bound (Nat.mem_primesLE.mp hp).2)
+    simp only [sum_add_distrib,div_eq_mul_inv,← mul_sum] at t
+    linarith [D7Mertens.prime_error_le_one N]
   have he := exp_le_exp.mpr hb
-  rw [exp_log hP, exp_add, ← rpow_def_of_pos hl] at he
-  exact he
-
-lemma weight_mean_bound (M : ℝ)
-    (hM : ∀ N : ℕ, (∑ p ∈ N.primesLE, (p : ℝ)⁻¹) ≤ Real.log (Real.log N) + M)
-    (herr : ∀ N : ℕ, (∑ p ∈ N.primesLE, (((p : ℝ)-1)⁻¹-(p : ℝ)⁻¹)) ≤ 1)
-    {N : ℕ} (hN : 2 ≤ N) :
-    (∑ n ∈ Icc 1 N, weight n) ≤
-      exp ((3/7 : ℝ)*M+2) * (N : ℝ) * (Real.log (N : ℝ)) ^ (3/7 : ℝ) := by
-  calc
-    _ = ∑ n ∈ Icc 1 N, ∑ d ∈ n.divisors, coeff d := by
-      simp_rw [coeff_divisor_sum]
-    _ ≤ (N : ℝ) * ∑ d ∈ Icc 1 N, coeff d / d :=
-      divisor_mean_bound coeff coeff_nonneg N
-    _ ≤ (N : ℝ) * ∏ p ∈ N.primesLE, localFactor p :=
-      mul_le_mul_of_nonneg_left (coeff_prefix_le_product N) (Nat.cast_nonneg N)
-    _ ≤ (N : ℝ) * (exp ((3/7 : ℝ)*M+2) * (Real.log (N : ℝ)) ^ (3/7 : ℝ)) :=
-      mul_le_mul_of_nonneg_left (product_power_bound M hM herr hN) (Nat.cast_nonneg N)
-    _ = _ := by ring
-
-end D7Density
-
-
-namespace D7Density
-open Finset Real Filter ArithmeticFunction
-open scoped Topology BigOperators ArithmeticFunction.zeta
+  rw [exp_log hp,exp_add,← rpow_def_of_pos hl] at he
+  rw [mul_comm K, mul_assoc]
+  exact (mean N).trans (mul_le_mul_of_nonneg_left ((coeff_prefix_le_product N).trans he)
+    (Nat.cast_nonneg N))
 
 def goodUpTo (N : ℕ) : Finset ℕ :=
   (Icc 1 N).filter (fun n => (Nat.digits 2 n).length < n.divisors.card)
@@ -607,12 +398,11 @@ lemma log_le_card_of_good {N n : ℕ} (hn : n ∈ goodUpTo N) :
     exact_mod_cast hg.le
   nlinarith
 
-lemma density_bound (C : ℝ)
-    (hmean : ∀ N : ℕ, 2 ≤ N → (∑ n ∈ Icc 1 N, weight n) ≤
-      C * (N : ℝ) * (Real.log (N : ℝ)) ^ (3/7 : ℝ))
-    {N : ℕ} (hN : 2 ≤ N) :
+
+lemma density_bound {N : ℕ} (hN : 2 ≤ N)
+    (hmean : (∑ n ∈ Icc 1 N, weight n) ≤ K * (N:ℝ) * (Real.log (N:ℝ)) ^ (10/21:ℝ)) :
     ((goodUpTo N).card : ℝ) / N ≤ (N : ℝ) ^ (-(1/2 : ℝ)) +
-      2*C*(Real.log (N : ℝ)) ^ (-(1/14 : ℝ)) := by
+      2*K*(Real.log (N : ℝ)) ^ (-(1/42 : ℝ)) := by
   let M := ⌊sqrt (N : ℝ)⌋₊
   let T := (goodUpTo N).filter (fun n => M < n)
   have hN0 : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
@@ -639,7 +429,7 @@ lemma density_bound (C : ℝ)
     intro n hn
     exact (mem_filter.mp (mem_filter.mp hn).1).1
   have hsum : (T.card : ℝ) * sqrt (Real.log (N : ℝ)) ≤
-      2 * C * (N : ℝ) * (Real.log (N : ℝ)) ^ (3/7 : ℝ) := by
+      2 * K * (N : ℝ) * (Real.log (N : ℝ)) ^ (10/21 : ℝ) := by
     calc
       _ = ∑ n ∈ T, sqrt (Real.log (N : ℝ)) := by simp
       _ ≤ ∑ n ∈ T, 2 * weight n := sum_le_sum fun n hn => hterm hn
@@ -647,9 +437,9 @@ lemma density_bound (C : ℝ)
       _ ≤ 2 * ∑ n ∈ Icc 1 N, weight n :=
         mul_le_mul_of_nonneg_left
           (sum_le_sum_of_subset_of_nonneg hTsub (fun n _ _ => weight_nonneg n)) (by norm_num)
-      _ ≤ _ := by linarith [hmean N hN]
+      _ ≤ _ := by linarith [hmean]
   have hT : (T.card : ℝ) ≤
-      (2 * C * (N : ℝ) * (Real.log (N : ℝ)) ^ (3/7 : ℝ)) / sqrt (Real.log (N : ℝ)) :=
+      (2 * K * (N : ℝ) * (Real.log (N : ℝ)) ^ (10/21 : ℝ)) / sqrt (Real.log (N : ℝ)) :=
     (le_div_iff₀ hs).mpr hsum
   have hsub : goodUpTo N ⊆ Icc 1 M ∪ T := by
     intro n hn
@@ -666,51 +456,33 @@ lemma density_bound (C : ℝ)
   have hratio : sqrt (N : ℝ) / N = (N : ℝ) ^ (-(1/2 : ℝ)) := by
     rw [sqrt_eq_rpow]
     convert (rpow_sub hN0 (1/2 : ℝ) 1).symm using 1 <;> norm_num
-  have hlogratio : (Real.log (N : ℝ)) ^ (3/7 : ℝ) / sqrt (Real.log (N : ℝ)) =
-      (Real.log (N : ℝ)) ^ (-(1/14 : ℝ)) := by
+  have hlogratio : (Real.log (N : ℝ)) ^ (10/21 : ℝ) / sqrt (Real.log (N : ℝ)) =
+      (Real.log (N : ℝ)) ^ (-(1/42 : ℝ)) := by
     rw [sqrt_eq_rpow]
-    convert (rpow_sub hl (3/7 : ℝ) (1/2 : ℝ)).symm using 1 <;> norm_num
+    convert (rpow_sub hl (10/21 : ℝ) (1/2 : ℝ)).symm using 1 <;> norm_num
   calc
     _ ≤ (sqrt (N : ℝ) + T.card) / N := (div_le_div_iff_of_pos_right hN0).mpr hcR
     _ = sqrt (N : ℝ)/N + (T.card : ℝ)/N := add_div _ _ _
     _ ≤ sqrt (N : ℝ)/N +
-        ((2*C*(N : ℝ)*(Real.log (N : ℝ))^(3/7 : ℝ))/sqrt (Real.log (N : ℝ)))/N := by
+        ((2*K*(N : ℝ)*(Real.log (N : ℝ))^(10/21 : ℝ))/sqrt (Real.log (N : ℝ)))/N := by
       gcongr
-    _ = sqrt (N : ℝ)/N + 2*C*((Real.log (N : ℝ))^(3/7 : ℝ)/sqrt (Real.log (N : ℝ))) := by
+    _ = sqrt (N : ℝ)/N + 2*K*((Real.log (N : ℝ))^(10/21 : ℝ)/sqrt (Real.log (N : ℝ))) := by
       field_simp
       <;> ring
     _ = _ := by rw [hratio, hlogratio]
 
-lemma density_tendsto (C : ℝ)
-    (hmean : ∀ N : ℕ, 2 ≤ N → (∑ n ∈ Icc 1 N, weight n) ≤
-      C * (N : ℝ) * (Real.log (N : ℝ)) ^ (3/7 : ℝ)) :
+
+theorem complete_density :
     Tendsto (fun N : ℕ => ((goodUpTo N).card : ℝ) / N) atTop (𝓝 (0 : ℝ)) := by
   have hNat : Tendsto (fun N : ℕ => (N : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   have hlog : Tendsto (fun N : ℕ => Real.log (N : ℝ)) atTop atTop := tendsto_log_atTop.comp hNat
   have h1 := (tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ)<1/2)).comp hNat
-  have h2 := (tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ)<1/14)).comp hlog
+  have h2 := (tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ)<1/42)).comp hlog
   apply squeeze_zero' (Eventually.of_forall fun N =>
     div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg N))
-    ((eventually_ge_atTop 2).mono fun N hN => density_bound C hmean hN)
+    (((eventually_ge_atTop 2).and average).mono fun N hN => density_bound hN.1 hN.2)
   simpa only [Function.comp_def, mul_zero, add_zero] using
-    h1.add ((tendsto_const_nhds : Tendsto (fun _ : ℕ => 2*C) atTop (𝓝 (2*C))).mul h2)
-
-end D7Density
-
-
-namespace D7Density
-open Finset Real Filter
-open scoped Topology BigOperators
-
-theorem complete_density :
-    Tendsto (fun N : ℕ => ((goodUpTo N).card : ℝ) / N) atTop (𝓝 (0 : ℝ)) := by
-  obtain ⟨M, hM⟩ := D7Mertens.mertens_bounded
-  have hupper : ∀ N : ℕ, (∑ p ∈ N.primesLE, (p : ℝ)⁻¹) ≤ Real.log (Real.log N) + M := by
-    intro N
-    have h := (abs_le.mp (hM N)).2
-    linarith
-  exact density_tendsto (exp ((3/7 : ℝ)*M+2))
-    (fun N hN => weight_mean_bound M hupper D7Mertens.prime_error_le_one hN)
+    h1.add ((tendsto_const_nhds : Tendsto (fun _ : ℕ => 2*K) atTop (𝓝 (2*K))).mul h2)
 
 end D7Density
 

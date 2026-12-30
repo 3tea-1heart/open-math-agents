@@ -3,13 +3,9 @@ import OMAStatements.S_oeis_a235879
 /-! The row-transfer counting framework is from @jleguina, PR #29537. -/
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/19555dc63ab3656539900ad4586e8c1b3a56d035/proofs/oeis-a235882.lean (row transfer and palette counts)
-namespace OMA.S_oeis_a235879
 
-open PowerSeries Finset
+open OMA.S_oeis_a235879 PowerSeries Finset
 
-/-! ## The window condition, rows and the transfer -/
-
-/-- A row. -/
 abbrev Row := Fin 4 → Fin 3
 
 /-- The window condition on the 2 X 2 block with top row (p, q) and bottom row (r, s). -/
@@ -54,11 +50,11 @@ lemma ways_succ (n : ℕ) (r : Row) :
   simp only [valid_cons, Fin.cons_zero]
   by_cases hr : follows r s <;> simp [hr]
 
-private def edge (x y : Fin 3) : Finset (Fin 3) := if x = y then ∅ else {x,y}
+def edge (x y : Fin 3) : Finset (Fin 3) := if x = y then ∅ else {x,y}
 
-private theorem block_iff : ∀ p q r s, blockOK p q r s ↔ edge p r = edge q s := by decide
+theorem block_iff : ∀ p q r s, blockOK p q r s ↔ edge p r = edge q s := by decide
 
-private theorem follows_iff (r s : Row) : follows r s ↔
+theorem follows_iff (r s : Row) : follows r s ↔
     ∀ j, edge (r j) (s j) = edge (r 0) (s 0) := by
   constructor
   · intro h j
@@ -68,127 +64,57 @@ private theorem follows_iff (r s : Row) : follows r s ↔
   · intro h j j' _
     exact (block_iff _ _ _ _).2 ((h j).trans (h j').symm)
 
-private def palette (r : Row) : Finset (Fin 3) := univ.image r
-private def allowed (p : Fin 3) (s : Finset (Fin 3)) : Finset (Fin 3) :=
-  univ.filter fun t => ∀ x ∈ s, t = p ∨ x = p ∨ x = t
-private def exchange (r : Row) (t : Fin 3) : Row := Equiv.swap (r 0) t ∘ r
-private def nextRows (r : Row) : Finset Row := univ.filter (follows r)
-private def choices (k : ℕ) := if k = 1 then 3 else if k = 2 then 2 else 1
-private def degree (r : Row) := choices (palette r).card
+-- A successor exchanges two colors everywhere or leaves the row fixed.
+-- Group rows by whether they contain one, two or more than two colors.
+def allowed (r : Row) := univ.filter fun t => ∀ j, t = r 0 ∨ r j = r 0 ∨ r j = t
+def exchange (r : Row) (t : Fin 3) := Equiv.swap (r 0) t ∘ r
+def tag (r : Row) : Fin 3 :=
+  if (univ.image r).card = 1 then 0 else if (univ.image r).card = 2 then 1 else 2
+def choices : Fin 3 → ℕ := ![3,2,1]
 
-private theorem edge_eq : ∀ x y p t : Fin 3, edge x y = edge p t ↔
-    (t = p ∨ x = p ∨ x = t) ∧ Equiv.swap p t x = y := by decide
-
-private theorem nextRows_eq (r : Row) :
-    nextRows r = (allowed (r 0) (palette r)).image (exchange r) := by
+lemma successors (r : Row) :
+    univ.filter (follows r) = (allowed r).image (exchange r) := by
+  have e : ∀ x y p t : Fin 3, edge x y = edge p t ↔
+      (t = p ∨ x = p ∨ x = t) ∧ Equiv.swap p t x = y := by decide
   ext s
-  simp only [nextRows, mem_filter, mem_univ, true_and, follows_iff, edge_eq, mem_image,
-    allowed, palette, forall_and]
+  simp only [mem_filter,mem_univ,true_and,follows_iff,e,mem_image,allowed,forall_and]
   constructor
   · rintro ⟨h,g⟩
-    exact ⟨s 0,by rintro x ⟨j,rfl⟩; exact h j,funext g⟩
+    exact ⟨s 0,h,funext g⟩
   · rintro ⟨t,h,rfl⟩
     simpa [exchange] using h
 
-private theorem nextRows_card (r : Row) : (nextRows r).card = degree r := by
-  have size : ∀ (p : Fin 3) (s : Finset (Fin 3)), p ∈ s →
-      (allowed p s).card = choices s.card := by decide
-  rw [nextRows_eq, card_image_of_injective]
-  · exact size _ _ (mem_image_of_mem r (mem_univ 0))
-  · intro t u h
-    simpa [exchange] using congrFun h 0
-
-private theorem colors_card_eq {r s : Row} (h : follows r s) :
-    (palette s).card = (palette r).card := by
-  have hs : s ∈ nextRows r := mem_filter.2 ⟨mem_univ _, h⟩
-  rw [nextRows_eq] at hs
-  obtain ⟨v, _, rfl⟩ := mem_image.1 hs
-  unfold palette exchange
-  rw [← image_image, card_image_of_injective _ (Equiv.swap _ _).injective]
-
-private theorem ways_eq (n : ℕ) (r : Row) : ways n r = degree r ^ n := by
+lemma ways_eq (n : ℕ) (r : Row) : ways n r = choices (tag r) ^ n := by
   induction n generalizing r with
   | zero => simp [ways_zero]
   | succ n ih =>
-    rw [ways_succ, ← sum_filter]
-    calc
-      _ = ∑ s ∈ nextRows r, degree r ^ n := by
-        apply sum_congr rfl
-        intro s hs
-        have h := colors_card_eq (mem_filter.1 hs).2
-        simpa only [degree, h] using ih s
-      _ = _ := by rw [sum_const, smul_eq_mul, nextRows_card, pow_succ, Nat.mul_comm]
+    have size : ∀ r : Row, (allowed r).card = choices (tag r) := by decide +kernel
+    rw [ways_succ, ← sum_filter, successors, sum_image]
+    · have h (t) : tag (exchange r t) = tag r := by
+        unfold tag exchange
+        rw [← image_image,card_image_of_injective _ (Equiv.swap _ _).injective]
+      simp only [ih,h,sum_const,smul_eq_mul,size,pow_succ']
+    · intro t _ u _ h
+      simpa [exchange] using congrFun h 0
 
-private def countPalette (s : Finset (Fin 3)) : ℕ :=
-  ((univ : Finset Row).filter (fun r => palette r = s)).card
-
-private theorem count_subsets (s : Finset (Fin 3)) :
-    ∑ t ∈ s.powerset, countPalette t = s.card ^ 4 := by
-  let R : Finset Row := Fintype.piFinset fun _ => s
-  have h (r : Row) : r ∈ R ↔ palette r ⊆ s := by simp [R,palette,image_subset_iff]
-  have c : R.card = s.card ^ 4 := by simp [R,Fintype.card_piFinset]
-  rw [← c,card_eq_sum_card_fiberwise (f := palette) (t := s.powerset)
-    (fun r hr => mem_powerset.mpr ((h r).mp hr))]
-  refine sum_congr rfl fun t ht => ?_
-  unfold countPalette
-  congr 1
-  ext r
-  simp only [mem_filter,h,mem_univ,true_and]
-  exact (and_iff_right_of_imp (fun e => e.symm ▸ mem_powerset.mp ht)).symm
-
-private def surjCounts : ℕ → ℕ
-  | 1 => 1
-  | 2 => 14
-  | 3 => 36
-  | _ => 0
-
-private theorem sum_surj : ∀ s : Finset (Fin 3),
-    ∑ t ∈ s.powerset, surjCounts t.card = s.card ^ 4 := by decide
-
-private theorem countPalette_eq (s : Finset (Fin 3)) : countPalette s = surjCounts s.card := by
-  induction s using Finset.strongInductionOn with
-  | _ s ih =>
-    have h : ∑ t ∈ s.powerset.erase s, countPalette t =
-        ∑ t ∈ s.powerset.erase s, surjCounts t.card := by
-      apply sum_congr rfl
-      intro t ht
-      exact ih t (ssubset_of_subset_of_ne (mem_powerset.1 (mem_erase.1 ht).2) (mem_erase.1 ht).1)
-    have hs := mem_powerset_self s
-    have h₁ := (sum_erase_add _ countPalette hs).trans (count_subsets s)
-    have h₂ := (sum_erase_add _ (fun t => surjCounts t.card) hs).trans (sum_surj s)
-    omega
-
-private theorem weighted_count (n : ℕ) :
-    ∑ s : Finset (Fin 3), surjCounts s.card * choices s.card ^ n = 36 + 42 * 2 ^ n + 3 * 3 ^ n := by
-  let size (s : Finset (Fin 3)) : Fin 4 := ⟨s.card, by simpa using Nat.lt_succ_of_le (card_le_univ s)⟩
-  have sizes : ∀ k : Fin 4, (univ.filter fun s : Finset (Fin 3) => s.card = k.val).card =
-      Nat.choose 3 k.val := by decide
-  change (∑ s : Finset (Fin 3), surjCounts (size s).val * choices (size s).val ^ n) = _
-  rw [← sum_fiberwise_of_maps_to' (g := size) (t := univ) (fun _ _ => mem_univ _)
-    (fun k => surjCounts k.val * choices k.val ^ n)]
-  simp only [sum_const, smul_eq_mul, Fin.ext_iff, size, sizes]
-  norm_num [Fin.sum_univ_succ, surjCounts, choices, Nat.choose]
+lemma formula (n : ℕ) : a n = 36 + 42 * 2 ^ n + 3 * 3 ^ n := by
+  have freq : ∀ i : Fin 3, (univ.filter fun r => tag r = i).card =
+      ![3,42,36] i := by decide +kernel
+  rw [count]
+  simp only [ways_eq]
+  rw [← sum_fiberwise_of_maps_to' (g := tag) (t := univ) (fun _ _ => mem_univ _)
+    (fun i => choices i ^ n)]
+  simp only [sum_const,smul_eq_mul,freq]
+  norm_num [Fin.sum_univ_succ,choices]
   ring
 
-private theorem a_formula (n : ℕ) : a n = 36 + 42 * 2 ^ n + 3 * 3 ^ n := by
-  rw [count]
-  simp only [ways_eq, degree]
-  rw [← sum_fiberwise_of_maps_to' (g := palette) (t := univ) (fun _ _ => mem_univ _)
-    (fun s => choices s.card ^ n)]
-  simp only [sum_const, smul_eq_mul]
-  change (∑ s : Finset (Fin 3), countPalette s * choices s.card ^ n) = _
-  simp only [countPalette_eq]
-  exact weighted_count n
-
-end OMA.S_oeis_a235879
-
-open PowerSeries OMA.S_oeis_a235879 in
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a235879.main := by
   constructor
   · ring_nf
     ext (_|_|_|_|m) <;>
-      simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,a_formula,pow_add] <;>
+      simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,formula,pow_add] <;>
       norm_num; ring
   · intro n _
-    simp [a_formula,pow_add]
+    simp [formula,pow_add]
     ring

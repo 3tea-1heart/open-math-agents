@@ -5,6 +5,10 @@ import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
+-- Source: https://oeis.org/A397345
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/26889
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/515b0d1a03f00bf578cb30b077893210844a2697/proofs/oeis-a397345.lean
+
 namespace OMA.P_oeis_a397345
 
 open PowerSeries OMA.S_oeis_a397345
@@ -68,63 +72,51 @@ private lemma reduced_eq :
       _ = u := by
         simp only [E,map_add,mul_add,derivative_X,mul_one]
         exact (congrArg (X + ·) (hE2 _)).trans hu.symm
+  rw [eu] at hl
   have el : E l = X := by
     rw [hl]
     change X * _ = _
-    rw [map_sub,mul_sub]
-    change E (E u) - E (u*l) = _
-    rw [hE2,eu]
-    exact sub_eq_of_eq_add hu
+    rw [map_sub, mul_sub]
+    exact (congrArg (· - E (u*l)) eu).trans (sub_eq_of_eq_add hu)
   have product : E (u*l) = E u*l + u*E l := by
-    simp only [E,Derivation.leibniz,smul_eq_mul]
+    simp only [E, Derivation.leibniz, smul_eq_mul]
     ring
   rw [eu,el] at product
-  rw [eu] at hl
   rw [product] at hu
   have eq : l = X*(1+u) := by linear_combination hl + hu
   rw [eq] at hl
   have t : 1+u = 1+X*(1+u)^2 := by linear_combination -hl
   simpa only [series,map_add,map_one,u,U] using t
 
-abbrev S := PowerSeries (ZMod 2)
-
-theorem frob (f : S) : expand 2 (by decide) f = f^2 := by
-  simpa [expand] using (MvPowerSeries.map_frobenius_expand (f:=f) 2 (by decide))
-
-theorem support {A : S} (h : A^2=A-X) (n : ℕ) (hn : 0<n) :
-    coeff n A=1 ↔ ∃ k : ℕ, n=2^k := by
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-    have e := congrArg (coeff n) (sub_eq_iff_eq_add.mp ((frob A).trans h).symm)
-    rw [map_add,coeff_expand,coeff_X] at e
-    by_cases p : n=1
-    · subst n; exact iff_of_true (by simpa using e) ⟨0,rfl⟩
-    rw [if_neg p,add_zero] at e
-    rw [e]
-    constructor
-    · split
-      · intro l
-        obtain ⟨k,r⟩ := (ih (n/2) (by omega) (by omega)).mp l
-        exact ⟨k+1,by rw [pow_succ]; omega⟩
-      · simp
-    · rintro ⟨_|k,hk⟩
-      · simp [p] at hk
-      rw [pow_succ] at hk
-      rw [if_pos (by omega)]
-      exact (ih (n/2) (by omega) (by omega)).mpr ⟨k,by omega⟩
-
 end OMA.P_oeis_a397345
 
-open OMA.P_oeis_a397345 PowerSeries OMA.S_oeis_a397345
+open PowerSeries OMA.S_oeis_a397345 OMA.P_oeis_a397345 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a397345.main := by
   intro n
-  let f := series.map (Int.castRingHom (ZMod 2))
-  have h : (X*f)^2=X*f-X := by
-    have e : f=1+X*f^2 := reduced_eq
-    calc
-      _ = X*(1+X*f^2)-X := by ring
-      _ = _ := by rw [← e]
-  have t := support h (n+1) (by omega)
-  rw [coeff_succ_X_mul,coeff_map] at t
+  let F := series.map (Int.castRingHom (ZMod 2))
+  have hF : F = 1 + X * F ^ 2 := reduced_eq
+  have sq : F ^ 2 = expand 2 (by decide) F := by
+    simpa [PowerSeries.expand] using (MvPowerSeries.map_frobenius_expand (f := F) 2 (by decide)).symm
+  -- A coefficient at n+1 comes from exactly one coefficient at n/2
+  -- when n is even. In the reverse direction the witness forces evenness.
   rw [← ZMod.intCast_eq_one_iff_odd]
-  exact t
+  change F.coeff n = 1 ↔ _
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    have h := congrArg (coeff n) hF
+    cases n with
+    | zero => exact iff_of_true (by simpa [coeff_one] using h) ⟨0,rfl⟩
+    | succ n =>
+      rw [map_add, coeff_one, if_neg (by omega), zero_add, coeff_succ_X_mul, sq, coeff_expand] at h
+      rw [h]
+      constructor
+      · intro hn
+        split at hn
+        · obtain ⟨k,hk⟩ := (ih (n/2) (by omega)).mp hn
+          exact ⟨k+1,by rw [pow_succ];omega⟩
+        · simp at hn
+      · rintro ⟨_|k,hk⟩
+        · simp at hk
+        rw [pow_succ] at hk
+        rw [if_pos (by omega)]
+        exact (ih (n/2) (by omega)).mpr ⟨k,by omega⟩

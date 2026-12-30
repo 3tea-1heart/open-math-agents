@@ -12,6 +12,24 @@ on:
         type: string
         default: '1000'
         required: false
+      # All three, or none: the catch-up as one Git bundle from the published tip, made from a full copy of main
+      # elsewhere (checked there first), so the run reads nothing from GitHub after the files above. The URL is
+      # shown on the run page and in its log: treat it as public (no secret signed links).
+      bundle_url:
+        description: https URL of a catch-up bundle (empty = fetch from GitHub in steps)
+        type: string
+        default: ''
+        required: false
+      bundle_sha256:
+        description: The bundle's SHA-256 (64 hex)
+        type: string
+        default: ''
+        required: false
+      bundle_tip:
+        description: The bundle's tip, a commit of main (40 hex)
+        type: string
+        default: ''
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -21,29 +39,56 @@ jobs:
   catchup:
     if: ${{ github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 330   # seed 120 + catch-up 125 + publish (the 360 cap of hosted runners)
     env:
       GIT_TERMINAL_PROMPT: '0'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: main
-          persist-credentials: false
-          sparse-checkout: tools
-      - name: Pick a disk with 14 GiB free (seed peak ~8.5 GB, then the cumulative bundle)
+      # No Git read: GitHub refuses those often (HTTP 429; the first run failed on its checkout, 27 Dec 17:02 UTC). The
+      # job runs four files of main, read one by one over the REST API at one commit, as deploy-cloudflare.yml reads
+      # read_tree.sh.
+      - name: The four mirror files of main (REST, no Git read)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for try in 1 2 3 4 5 6; do main=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha) && break; sleep $(( 20 * try )); done
+          [[ ${main:-} =~ ^[0-9a-f]{40}$ ]] || { echo "::error::main's commit could not be read"; exit 1; }
+          mkdir -p tools
+          for f in mirror_catchup.sh mirror_snapshot.sh mirror_artifact.py mirror_manifest.py; do
+            curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 600 -K - \
+              -H "Accept: application/vnd.github.raw+json" -o "tools/$f" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/tools/$f?ref=$main" <<< "header = \"Authorization: Bearer $GH_TOKEN\""
+            [[ -s tools/$f ]] || { echo "::error::tools/$f is empty"; exit 1; }
+          done
+          echo "main $main: $(sha256sum tools/* | tr '\n' ' ')"
+          echo "OMA_MAIN_SHA=$main" >> "$GITHUB_ENV"
+      # A bundle's tip must be a commit of this repository's main (any branch or fork commit on top of the published tip
+      # would pass the script's own checks, and once published every later update of the real main would be refused).
+      - name: The bundle's tip is a commit of main (REST)
+        if: ${{ inputs.bundle_url != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TIP: ${{ inputs.bundle_tip }}
+        run: |
+          [[ $TIP =~ ^[0-9a-f]{40}$ && $OMA_MAIN_SHA =~ ^[0-9a-f]{40}$ ]] || { echo '::error::bundle_tip must be 40 hex'; exit 1; }
+          for try in 1 2 3 4 5 6; do st=$(gh api "repos/$GITHUB_REPOSITORY/compare/$TIP...$OMA_MAIN_SHA" --jq .status) && break; sleep $(( 20 * try )); done
+          [[ ${st:-} == identical || ${st:-} == ahead ]] || { echo "::error::bundle_tip $TIP is not on main $OMA_MAIN_SHA (compare: ${st:-unread})"; exit 1; }
+          echo "bundle tip $TIP is on main $OMA_MAIN_SHA ($st)"
+      # The seed holds the base bundle (12 GB on 27 Dec) and its unpacked copy at once (~24 GB), and the catch-up then
+      # adds its fetches (or a bundle, its pack and the link built from it): the filesystem with the most room, 36 GiB at least.
+      - name: Pick the disk with the most room (36 GiB at least)
         run: |
           sudo mkdir -p /mnt/oma
           sudo chown "$(id -u):$(id -g)" /mnt/oma
           df -h / /mnt
+          best= most=0
           for dir in /mnt/oma "$RUNNER_TEMP"; do
             free=$(df -Pk "$dir" | awk 'NR == 2 {print $4}')
-            if [[ $free =~ ^[0-9]+$ ]] && (( free >= 14 * 1024 * 1024 )); then
-              echo "OMA_MIRROR_STATE=$dir/mirror-catchup-state" >> "$GITHUB_ENV"; echo "state on $dir"; exit 0
-            fi
+            [[ $free =~ ^[0-9]+$ ]] && (( free > most )) && { best=$dir; most=$free; }
           done
-          echo 'mirror catch-up: no filesystem with 14 GiB free; stopping before any download' >&2; exit 1
+          (( most >= 36 * 1024 * 1024 )) || { echo "mirror catch-up: at most $(( most / 1048576 )) GiB free, under 36 GiB; stopping before any download" >&2; exit 1; }
+          echo "OMA_MIRROR_STATE=$best/mirror-catchup-state" >> "$GITHUB_ENV"; echo "state on $best ($(( most / 1048576 )) GiB free)"
       - name: Seed from the published base and chain (R2 only, no GitHub)
-        timeout-minutes: 60
+        timeout-minutes: 120   # the 12 GB base: 3,467 s on 27 Dec, too close to 60
         env:
           OMA_MIRROR_R2_ACCOUNT_ID: ${{ secrets.OMA_MIRROR_R2_ACCOUNT_ID }}
           OMA_MIRROR_R2_BUCKET: ${{ secrets.OMA_MIRROR_R2_BUCKET }}
@@ -57,10 +102,14 @@ jobs:
           OMA_MIRROR_GITHUB_TOKEN: ${{ github.token }}
           OMA_MIRROR_CATCHUP_STEP: ${{ inputs.step || '1000' }}
           OMA_MIRROR_CATCHUP_BUDGET: '7200'
+          # Through the environment only, never into the script text.
+          OMA_MIRROR_CATCHUP_BUNDLE_URL: ${{ inputs.bundle_url }}
+          OMA_MIRROR_CATCHUP_BUNDLE_SHA256: ${{ inputs.bundle_sha256 }}
+          OMA_MIRROR_CATCHUP_BUNDLE_TIP: ${{ inputs.bundle_tip }}
         run: |
           rc=0; bash tools/mirror_catchup.sh || rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
-          (( rc == 0 || rc == 3 ))
+          (( rc == 0 || rc == 3 || rc == 4 ))
       - name: Build and publish the cumulative link
         if: ${{ steps.catchup.outputs.rc == '0' }}
         env:
@@ -76,18 +125,21 @@ jobs:
         run: |
           df -h "$OMA_MIRROR_STATE"
           bash tools/mirror_snapshot.sh --incremental
-      - name: Stopped partway - publish the link to the last good step (not fresh), so a rerun starts there
-        if: ${{ steps.catchup.outputs.rc == '3' }}
+      - name: Stopped partway, or a bundle - publish the link with no fetch of main (fetched_at kept)
+        if: ${{ steps.catchup.outputs.rc == '3' || steps.catchup.outputs.rc == '4' }}
         env:
           OMA_MIRROR_GITHUB_TOKEN: ${{ github.token }}
           OMA_MIRROR_INCREMENTAL_SLOT: '3600'
           OMA_MIRROR_CATCHUP_PUBLISH: '1'
           OMA_MIRROR_CATCHUP_PARTIAL: '1'
+          CATCHUP_RC: ${{ steps.catchup.outputs.rc }}
           OMA_MIRROR_R2_ACCOUNT_ID: ${{ secrets.OMA_MIRROR_R2_ACCOUNT_ID }}
           OMA_MIRROR_R2_BUCKET: ${{ secrets.OMA_MIRROR_R2_BUCKET }}
           OMA_MIRROR_R2_ACCESS_KEY_ID: ${{ secrets.OMA_MIRROR_R2_ACCESS_KEY_ID }}
           OMA_MIRROR_R2_SECRET_ACCESS_KEY: ${{ secrets.OMA_MIRROR_R2_SECRET_ACCESS_KEY }}
         run: |
           bash tools/mirror_snapshot.sh --incremental
+          # rc 4: the whole bundle is in (no fetch of main here); the next normal update fetches the rest and sets fetched_at.
+          [[ $CATCHUP_RC == 4 ]] && { echo 'mirror catch-up: published the bundle link (fetched_at unchanged until the next update)'; exit 0; }
           echo 'mirror catch-up: published a partial link only (fetched_at unchanged); run the job again' >&2
           exit 1

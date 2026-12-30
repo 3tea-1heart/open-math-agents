@@ -370,12 +370,13 @@ function unreadHere() {
   const content = (name) => JSON.parse(fs.readFileSync(path.join(ROOT, "content", name), "utf8"));
   const open = content("open_review.json"), community = content("community_review.json");
   const read = requireMap(content("statement_readings.json")?.read, "statement_readings.json read");
+  const agents = requireMap(content("statement_agent_readings.json")?.read, "statement_agent_readings.json read");
   const prizes = requireMap(content("prizes.json")?.prizes, "prizes.json prizes");
   return unreadDigits(all, {
     stated: (id) => Object.hasOwn(statements, id) && !provedHere(id), seen: seenBefore(D("history.json")),
     open: { confirmed: requireMap(open.confirmed, "open_review.json confirmed"), flagged: requireMap(open.flagged, "open_review.json flagged") },
     community: { checked: requireMap(community.checked, "community_review.json checked"), flagged: requireMap(community.flagged, "community_review.json flagged"), read },
-    prizes: { ...CLAY, ...prizes },
+    prizes: { ...CLAY, ...prizes }, agents,
     // Read a file only to check a recorded reading against the current Git blob. A missing file aborts the build.
     blob: (id) => {
       const b = fs.readFileSync(path.join(ROOT, "statements", `${id}.lean`));

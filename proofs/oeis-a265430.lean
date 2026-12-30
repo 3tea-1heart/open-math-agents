@@ -8,27 +8,15 @@ namespace OMA.S_oeis_a265430
 /-- The row structure. -/
 def P (t : ℕ) (j : ℤ) : Prop := 0 ≤ j ∧ j ≤ t ∧ ¬ (1 ≤ j ∧ (j + t) % 4 = 3)
 
-instance (t : ℕ) (j : ℤ) : Decidable (P t j) := by unfold P; infer_instance
-
-lemma step (t : ℕ) (i : ℤ) :
-    rule (decide (P t (i - 1))) (decide (P t i)) (decide (P t (i + 1))) = decide (P (t + 1) i) := by
-  by_cases h1 : P t (i - 1) <;> by_cases h2 : P t i <;> by_cases h3 : P t (i + 1) <;>
-    by_cases h4 : P (t + 1) i <;>
-    simp only [h1, h2, h3, h4, decide_true, decide_false] <;>
-    first
-      | decide
-      | (exfalso; unfold P at h1 h2 h3 h4; push_cast at h1 h2 h3 h4; omega)
-
-lemma pattern (t : ℕ) : ∀ i, state t i = decide (P t i) := by
-  induction t with
-  | zero =>
-    intro i
-    show decide (i = 0) = _
-    exact decide_eq_decide.mpr (by unfold P; push_cast; omega)
+lemma pattern (t : ℕ) (i : ℤ) : state t i = true ↔ P t i := by
+  have step : ∀ l c r, rule l c r = true ↔
+      l = true ∧ (c ≠ true ∨ r = true) ∨ l ≠ true ∧ c = true := by decide
+  induction t generalizing i with
+  | zero => simp [state, P]; omega
   | succ t ih =>
-    intro i
-    show rule (state t (i - 1)) (state t i) (state t (i + 1)) = _
-    rw [ih, ih, ih, step]
+    rw [state, step]
+    simp only [ne_eq, ih, P, Nat.cast_succ]
+    omega
 
 lemma values : a 0 = 0 ∧ a 1 = 1 ∧ a 2 = 3 ∧ a 3 = 3 ∧ a 4 = 5 := by
   decide
@@ -41,9 +29,8 @@ lemma a_eq_S (n : ℕ) : a n = (S n).card := by
   unfold a S
   congr 1
   refine Finset.filter_congr fun i hi => ?_
-  have key : (state n i = false) ↔ ¬ P n i := by rw [pattern]; exact decide_eq_false_iff_not
-  rw [key]
-  have hi' := Finset.mem_Icc.mp hi
+  rw [← Bool.not_eq_true, pattern]
+  simp only [Finset.mem_Icc] at hi
   unfold P
   omega
 
@@ -68,36 +55,25 @@ lemma a_succ4 (n : ℕ) : a (n + 4) = a n + 5 := by
 
 /-- Barker's recurrence, for every `n > 4`. -/
 theorem recurrence (n : ℕ) (hn : 4 < n) : (a n : ℤ) = a (n - 1) + a (n - 4) - a (n - 5) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-  have h1 := a_succ4 (m + 1)
-  have h2 := a_succ4 m
-  simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 4 = m + 1 by omega,
-    show m + 5 - 5 = m by omega]
-  rw [show m + 5 = m + 1 + 4 by ring, h1, h2]
-  push_cast
-  ring
-
-lemma a_quasi (q r : ℕ) (hr : r < 4) : a (4 * q + r) = 5 * q + [0, 1, 3, 3].getD r 0 := by
-  obtain ⟨h0, h1, h2, h3, -⟩ := values
-  induction q with
-  | zero => interval_cases r <;> simp [h0, h1, h2, h3]
-  | succ q ih =>
-    rw [show 4 * (q + 1) + r = (4 * q + r) + 4 by ring, a_succ4, ih]
-    ring
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  change (a (m+5) : ℤ) = a (m+4) + a (m+1) - a m
+  rw [show m + 5 = m + 1 + 4 by omega, a_succ4, a_succ4]
+  omega
 
 /-- Barker's closed form `a(n) = (10n + 3(-1)^n - (1-i)(-i)^n - (1+i)i^n - 1)/8`, in `ℂ`. -/
 theorem closed_form (n : ℕ) :
     (a n : ℂ) = (10 * n + 3 * (-1) ^ n - (1 - Complex.I) * (-Complex.I) ^ n
       - (1 + Complex.I) * Complex.I ^ n - 1) / 8 := by
-  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 4 ∧ n = 4 * q + r :=
-    ⟨n / 4, n % 4, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod n 4).symm⟩
-  have hI4 : Complex.I ^ 4 = 1 := Complex.I_pow_four
-  have hmI4 : (-Complex.I) ^ 4 = 1 := by rw [neg_pow, hI4]; norm_num
-  have hm14 : (-1 : ℂ) ^ 4 = 1 := by norm_num
-  rw [a_quasi q r hr, pow_add, pow_add, pow_add, pow_mul, pow_mul, pow_mul, hI4, hmI4, hm14]
-  simp only [one_pow, one_mul]
-  interval_cases r <;>
-    simp [pow_succ, Complex.ext_iff, Complex.I_mul_I] <;> ring
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases h : n < 4
+    · interval_cases n <;> simp [values, Complex.ext_iff, pow_succ] <;> ring
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.mp h)
+    rw [a_succ4, Nat.cast_add, ih m (by omega)]
+    rw [pow_add, pow_add, pow_add, show (-Complex.I) ^ 4 = 1 by
+          rw [neg_pow, Complex.I_pow_four]; norm_num, Complex.I_pow_four]
+    push_cast
+    ring
 
 end OMA.S_oeis_a265430
 
@@ -109,10 +85,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a265430.main := by
   ext n
   simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
     mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_mk]
-  rcases Nat.lt_or_ge n 5 with hn | hn
-  · interval_cases n <;> norm_num [values]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    have h := recurrence (m + 5) (by omega)
-    simp only [Nat.reduceSubDiff, Nat.reduceLeDiff, Nat.reduceEqDiff, ↓reduceIte] at h ⊢
-    qify at h
-    linear_combination h
+  rcases n with _ | _ | _ | _ | _ | m
+  all_goals try solve | norm_num [values]
+  have h := recurrence (m + 5) (by omega)
+  simp only [Nat.reduceSubDiff, Nat.reduceLeDiff, Nat.reduceEqDiff, ↓reduceIte] at h ⊢
+  qify at h
+  linear_combination h

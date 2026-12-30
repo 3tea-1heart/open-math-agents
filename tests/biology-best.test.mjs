@@ -46,6 +46,9 @@ test("only a result that beats the known bound shows, the best per side, the ear
     [["upper", "4.485838654", 238]], "4.00253 equals the lower bound: not shown");
   // ties: the earliest
   assert.equal(bestCertified(cp, [R(74, "h", "0.4", "2", "2026-12-27"), R(66, "i", "0.4", "2", "2026-12-11")])[0].pr, 66);
+  // filed first (#66) but merged last: still the first; no number known (0): last
+  assert.equal(bestCertified(cp, [R(74, "h", "0.4", "2", "2026-12-11"), R(66, "i", "0.4", "2", "2026-12-27")])[0].pr, 66);
+  assert.equal(bestCertified(cp, [R(0, "j", "0.4", "2", "2026-12-01"), R(66, "i", "0.4", "2", "2026-12-27")])[0].pr, 66);
 });
 
 test("no line without a usable target: none, per cell, inside only, another contract", () => {

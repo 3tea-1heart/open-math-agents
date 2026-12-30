@@ -20,455 +20,208 @@ open OMA.S_mo_397904
 
 universe u
 
-variable {C : SmallCat.{u}} (p : CatDiagram.{u} C)
+variable {C : SmallCat.{u}} {p : CatDiagram C} {X : PSh C}
 
-private theorem functor_ext {A B : SmallCat.{u}} {F G : CatFunctor A B}
-    (ho : ∀ x, F.obj x = G.obj x)
+theorem functor_ext {A B : SmallCat} {F G : CatFunctor A B} (ho : ∀ x, F.obj x = G.obj x)
     (hm : ∀ {x y} (f : A.Hom x y), HEq (F.map f) (G.map f)) : F = G := by
-  cases F with
-  | mk fo fm fi fc =>
-    cases G with
-    | mk go gm gi gc =>
-      have h : fo = go := funext ho
-      cases h
-      have h : @fm = @gm := by
-        funext x y f
-        exact eq_of_heq (hm f)
-      cases h
-      rfl
+  cases F
+  cases G
+  obtain rfl := funext ho
+  congr
+  funext x y f
+  exact eq_of_heq (hm f)
 
-private theorem psh_ext {X Y : PSh.{u} C} {F G : PShHom X Y}
-    (h : ∀ a x, F.app a x = G.app a x) : F = G := by
+theorem psh_ext {X Y : PSh C} {F G : PShHom X Y} (h : ∀ a x, F.app a x = G.app a x) : F = G := by
   cases F
   cases G
   congr
-  exact funext (fun a => funext (h a))
+  exact funext fun a => funext (h a)
 
-private abbrev evalCat (E : PEnrichedCat.{u} C) (a : C.Obj) : SmallCat.{u} where
-  Obj := E.Obj
-  Hom x y := (E.Hom x y).obj a
-  id x := E.id x a
-  comp := E.comp a
-  id_comp := E.id_comp a
-  comp_id := E.comp_id a
-  comp_assoc := E.comp_assoc a
+abbrev evalCat (E : PEnrichedCat C) (a : C.Obj) : SmallCat :=
+  ⟨E.Obj, fun x y => (E.Hom x y).obj a, (E.id · a), E.comp a, E.id_comp a, E.comp_id a, E.comp_assoc a⟩
 
-private def restrictCat (E : PEnrichedCat.{u} C) {a b : C.Obj}
-    (f : C.Hom b a) : CatFunctor (evalCat E a) (evalCat E b) where
-  obj := id
-  map := fun {x y} => (E.Hom x y).map f
-  map_id x := E.id_nat x f
-  map_comp := E.comp_nat f
+variable (p) in
+abbrev nerve (E : PEnrichedCat C) : PSh C :=
+  ⟨fun a => CatFunctor (p.obj a) (evalCat E a),
+    fun {a b} f F => .comp (⟨id, (E.Hom _ _).map f, (E.id_nat · f), E.comp_nat f⟩ : CatFunctor (evalCat E a) (evalCat E b))
+      (F.comp (p.map f)),
+    fun a F => by
+      rw [p.map_id]
+      exact functor_ext (fun _ => rfl) fun _ => heq_of_eq ((E.Hom _ _).map_id _ _),
+    fun g f F => by
+      rw [p.map_comp]
+      exact functor_ext (fun _ => rfl) fun _ => heq_of_eq ((E.Hom _ _).map_comp _ _ _)⟩
 
-private def evalFunctor {E D : PEnrichedCat.{u} C} (F : PEnrichedFunctor E D)
-    (a : C.Obj) : CatFunctor (evalCat E a) (evalCat D a) where
-  obj := F.obj
-  map := F.map.app a
-  map_id x := F.map_id x a
-  map_comp := F.map_comp a
+variable (p) in
+def nerveMap {E D : PEnrichedCat C} (F : PEnrichedFunctor E D) : PShHom (nerve p E) (nerve p D) :=
+  ⟨fun a G => .comp (⟨F.obj, F.map.app a, (F.map_id · a), F.map_comp a⟩ : CatFunctor (evalCat E a) (evalCat D a)) G,
+    fun f _ => functor_ext (fun _ => rfl) fun _ => heq_of_eq (F.map.naturality f _)⟩
 
-private abbrev nerve (E : PEnrichedCat.{u} C) : PSh.{u} C where
-  obj a := CatFunctor (p.obj a) (evalCat E a)
-  map f F := CatFunctor.comp (restrictCat E f) (CatFunctor.comp F (p.map f))
-  map_id a F := by
-    rw [p.map_id]
-    apply functor_ext
-    · intro
-      rfl
-    intro x y f
-    exact heq_of_eq ((E.Hom (F.obj x) (F.obj y)).map_id a (F.map f))
-  map_comp g f F := by
-    rw [p.map_comp]
-    apply functor_ext
-    · intro
-      rfl
-    intro x y m
-    exact heq_of_eq ((E.Hom _ _).map_comp g f (F.map ((p.map g).map ((p.map f).map m))))
+variable (p X) in
+def Vertex := Quot fun v w : Σ a, X.obj a × (p.obj a).Obj => ∀ (E) (η : PShHom X (nerve p E)),
+  (η.app _ v.2.1).obj v.2.2 = (η.app _ w.2.1).obj w.2.2
 
-private def nerveMap {E D : PEnrichedCat.{u} C} (F : PEnrichedFunctor E D) :
-    PShHom (nerve p E) (nerve p D) where
-  app a G := CatFunctor.comp (evalFunctor F a) G
-  naturality f G := by
-    apply functor_ext
-    · intro
-      rfl
-    intro x y m
-    exact heq_of_eq (F.map.naturality f (G.map ((p.map f).map m)))
-
-private def VertexData (X : PSh.{u} C) : Type u :=
-  Σ a : C.Obj, X.obj a × (p.obj a).Obj
-
-variable (X : PSh.{u} C)
-
-private def vertexVal {E : PEnrichedCat.{u} C} (η : PShHom X (nerve p E))
-    (v : VertexData p X) : E.Obj :=
-  (η.app v.1 v.2.1).obj v.2.2
-
-private def vertexRel (v w : VertexData p X) : Prop :=
-  ∀ (E : PEnrichedCat.{u} C) (η : PShHom X (nerve p E)),
-    vertexVal p X η v = vertexVal p X η w
-
-private def Vertex : Type u := Quot (vertexRel p X)
-
-private def vertex (a : C.Obj) (x : X.obj a) (i : (p.obj a).Obj) : Vertex p X :=
+abbrev vertex {a} (x : X.obj a) (i : (p.obj a).Obj) : Vertex p X :=
   Quot.mk _ ⟨a, x, i⟩
 
-private def readVertex {E : PEnrichedCat.{u} C} (η : PShHom X (nerve p E)) :
-    Vertex p X → E.Obj :=
-  Quot.lift (vertexVal p X η) (fun _ _ h => h E η)
+abbrev readVertex {E} (η : PShHom X (nerve p E)) : Vertex p X → E.Obj :=
+  Quot.lift (fun v => (η.app _ v.2.1).obj v.2.2) fun _ _ h => h E η
 
-private inductive Term (b : C.Obj) : Vertex p X → Vertex p X → Type u where
-  | gen (a : C.Obj) (x : X.obj a) (f : C.Hom b a) {i j : (p.obj a).Obj}
-      (m : (p.obj a).Hom i j) : Term b (vertex p X a x i) (vertex p X a x j)
-  | id (v : Vertex p X) : Term b v v
-  | comp {v w z : Vertex p X} : Term b w z → Term b v w → Term b v z
+inductive Term (b : C.Obj) : Vertex p X → Vertex p X → Type u
+  | gen {a} (x : X.obj a) (f : C.Hom b a) {i j} (m : (p.obj a).Hom i j) : Term b (vertex x i) (vertex x j)
+  | id (v) : Term b v v
+  | comp {v w z} : Term b w z → Term b v w → Term b v z
 
-private def readTerm {E : PEnrichedCat.{u} C} (η : PShHom X (nerve p E))
-    {b : C.Obj} {v w : Vertex p X} (t : Term p X b v w) :
-    (E.Hom (readVertex p X η v) (readVertex p X η w)).obj b :=
-  match t with
-  | .gen a x f m => (E.Hom _ _).map f ((η.app a x).map m)
-  | .id v => E.id (readVertex p X η v) b
-  | .comp g f => E.comp b (readTerm η g) (readTerm η f)
+def readTerm {E} (η : PShHom X (nerve p E)) {b v w} : Term b v w → (E.Hom (readVertex η v) (readVertex η w)).obj b
+  | .gen x f m => (E.Hom _ _).map f ((η.app _ x).map m)
+  | .id _ => E.id _ _
+  | .comp g f => E.comp _ (readTerm η g) (readTerm η f)
 
-private def restrictTerm {b d : C.Obj} (f : C.Hom d b) {v w : Vertex p X}
-    (t : Term p X b v w) : Term p X d v w :=
-  match t with
-  | .gen a x g m => .gen a x (C.comp g f) m
+def restrictTerm {b d} (f : C.Hom d b) {v w : Vertex p X} : Term b v w → Term d v w
+  | .gen x g m => .gen x (C.comp g f) m
   | .id v => .id v
   | .comp g h => .comp (restrictTerm f g) (restrictTerm f h)
 
-private theorem read_restrict {E : PEnrichedCat.{u} C} (η : PShHom X (nerve p E))
-    {b d : C.Obj} (f : C.Hom d b) {v w : Vertex p X} (t : Term p X b v w) :
-    readTerm p X η (restrictTerm p X f t) =
-      (E.Hom (readVertex p X η v) (readVertex p X η w)).map f (readTerm p X η t) := by
+theorem read_restrict {E} (η : PShHom X (nerve p E)) {b d} (f : C.Hom d b) {v w} (t : Term b v w) :
+    readTerm η (restrictTerm f t) = (E.Hom _ _).map f (readTerm η t) := by
+  induction t <;> simp only [restrictTerm, readTerm, PSh.map_comp, E.id_nat, E.comp_nat, *]
+
+abbrev Arrow (b : C.Obj) (v w : Vertex p X) :=
+  Quot fun s t : Term b v w => ∀ (E) (η : PShHom X (nerve p E)), readTerm η s = readTerm η t
+
+def readArrow {E} (η : PShHom X (nerve p E)) {b v w} : Arrow b v w → (E.Hom (readVertex η v) (readVertex η w)).obj b :=
+  Quot.lift (readTerm η) fun _ _ h => h E η
+
+theorem arrow_ext {b} {v w : Vertex p X} {s t : Arrow b v w}
+    (h : ∀ (E) (η : PShHom X (nerve p E)), readArrow η s = readArrow η t) : s = t := by
+  induction s using Quot.ind
+  induction t using Quot.ind
+  exact Quot.sound h
+
+def restrictArrow {v w : Vertex p X} {b d} (f : C.Hom d b) : Arrow b v w → Arrow d v w :=
+  Quot.lift (fun t => Quot.mk _ (restrictTerm f t)) fun _ _ h =>
+    Quot.sound fun E η => by simp only [read_restrict, h E η]
+
+theorem read_restrictArrow {E} (η : PShHom X (nerve p E)) {v w b d} (f : C.Hom d b) (s : Arrow b v w) :
+    readArrow η (restrictArrow f s) = (E.Hom _ _).map f (readArrow η s) :=
+  Quot.inductionOn s (read_restrict η f)
+
+def compArrow {b} {v w z : Vertex p X} (g : Arrow b w z) (f : Arrow b v w) : Arrow b v z :=
+  Quot.liftOn g (fun g => Quot.liftOn f (fun f => Quot.mk _ (.comp g f))
+      fun _ _ h => Quot.sound fun E η => by simp only [readTerm, h E η])
+    fun _ _ h => by
+      induction f using Quot.ind
+      exact Quot.sound fun E η => by simp only [readTerm, h E η]
+
+theorem read_compArrow {E} (η : PShHom X (nerve p E)) {b v w z} (g : Arrow b w z) (f : Arrow b v w) :
+    readArrow η (compArrow g f) = E.comp b (readArrow η g) (readArrow η f) :=
+  Quot.inductionOn g fun _ => Quot.inductionOn f fun _ => rfl
+
+variable (p X) in
+def realize : PEnrichedCat C :=
+  ⟨Vertex p X,
+    fun v w => ⟨(Arrow · v w), restrictArrow,
+      fun _ _ => arrow_ext fun _ _ => by rw [read_restrictArrow, PSh.map_id],
+      fun _ _ _ => arrow_ext fun _ _ => by simp only [read_restrictArrow, PSh.map_comp]⟩,
+    fun v _ => Quot.mk _ (.id v),
+    fun _ {_ _} _ => rfl,
+    fun _ => compArrow,
+    fun _ _ _ => arrow_ext fun E _ => by simp only [read_restrictArrow, read_compArrow, E.comp_nat],
+    fun _ _ => arrow_ext fun E _ => by
+      rw [read_compArrow]
+      apply E.id_comp,
+    fun _ _ => arrow_ext fun E _ => by
+      rw [read_compArrow]
+      apply E.comp_id,
+    fun _ _ _ _ => arrow_ext fun E _ => by simp only [read_compArrow, E.comp_assoc]⟩
+
+def extend {E} (η : PShHom X (nerve p E)) : PEnrichedFunctor (realize p X) E :=
+  ⟨readVertex η, ⟨fun _ => readArrow η, read_restrictArrow η⟩, fun _ _ => rfl, fun _ => read_compArrow η⟩
+
+theorem vertex_natural {a b} (f : C.Hom b a) (x : X.obj a) (i : (p.obj b).Obj) :
+    vertex (X.map f x) i = vertex x ((p.map f).obj i) :=
+  Quot.sound fun _ η => congrArg (·.obj i) (η.naturality f x)
+
+theorem arrow_heq {b} {v w v' w' : Vertex p X} {s : Term b v w} {t : Term b v' w'} (hv : v = v') (hw : w = w')
+    (h : ∀ (E) (η : PShHom X (nerve p E)), HEq (readTerm η s) (readTerm η t)) :
+    HEq (Quot.mk _ s : Arrow b v w) (Quot.mk _ t : Arrow b v' w') := by
+  subst hv hw
+  exact heq_of_eq (Quot.sound fun E η => eq_of_heq (h E η))
+
+def unit : PShHom X (nerve p (realize p X)) :=
+  ⟨fun a x =>
+    ⟨vertex x, fun m => Quot.mk _ (.gen x (C.id a) m),
+      fun i => Quot.sound fun E η => ((E.Hom _ _).map_id _ _).trans ((η.app a x).map_id i),
+      fun g f => Quot.sound fun E η => by
+        simp only [readTerm, PSh.map_id]
+        exact (η.app a x).map_comp g f⟩,
+    fun f x => functor_ext (vertex_natural f x) fun m =>
+      arrow_heq (vertex_natural f x _) (vertex_natural f x _) fun E η => by
+        simp only [restrictTerm, readTerm, PSh.map_id, C.id_comp]
+        show HEq ((η.app _ (X.map f x)).map m) (((nerve p E).map f (η.app _ x)).map m)
+        rw [η.naturality f x]⟩
+
+def transpose {E} (Φ : PEnrichedFunctor (realize p X) E) : PShHom X (nerve p E) :=
+  (nerveMap p Φ).comp unit
+
+theorem transpose_extend {E} (η : PShHom X (nerve p E)) : transpose (extend η) = η :=
+  psh_ext fun _ _ => functor_ext (fun _ => rfl) fun _ => heq_of_eq ((E.Hom _ _).map_id _ _)
+
+theorem enriched_ext {D E : PEnrichedCat C} {F G : PEnrichedFunctor D E} (ho : ∀ v, F.obj v = G.obj v)
+    (hm : ∀ {v w} (b) (f : (D.Hom v w).obj b), HEq (F.map.app b f) (G.map.app b f)) : F = G := by
+  cases F
+  cases G
+  obtain rfl := funext ho
+  congr
+  funext v w
+  exact psh_ext fun b f => eq_of_heq (hm b f)
+
+theorem read_transpose_vertex {E} (Φ : PEnrichedFunctor (realize p X) E) (v) :
+    readVertex (transpose Φ) v = Φ.obj v :=
+  Quot.inductionOn v fun _ => rfl
+
+theorem extend_transpose {E} (Φ : PEnrichedFunctor (realize p X) E) : extend (transpose Φ) = Φ := by
+  refine enriched_ext (read_transpose_vertex Φ) fun b => Quot.ind fun t => ?_
   induction t with
-  | gen a x g m => exact (E.Hom _ _).map_comp g f _
-  | id v => exact (E.id_nat _ f).symm
-  | comp g h hg hh =>
-    simp only [restrictTerm, readTerm, hg, hh, E.comp_nat]
-
-private def termRel {b : C.Obj} {v w : Vertex p X} (s t : Term p X b v w) : Prop :=
-  ∀ (E : PEnrichedCat.{u} C) (η : PShHom X (nerve p E)),
-    readTerm p X η s = readTerm p X η t
-
-private def Arrow (b : C.Obj) (v w : Vertex p X) : Type u :=
-  Quot (@termRel _ p X b v w)
-
-private def arrow {b : C.Obj} {v w : Vertex p X} (t : Term p X b v w) : Arrow p X b v w :=
-  Quot.mk _ t
-
-private def readArrow {E : PEnrichedCat.{u} C} (η : PShHom X (nerve p E))
-    {b : C.Obj} {v w : Vertex p X} (s : Arrow p X b v w) :
-    (E.Hom (readVertex p X η v) (readVertex p X η w)).obj b :=
-  Quot.lift (readTerm p X η) (fun _ _ h => h E η) s
-
-private theorem arrow_ext {b : C.Obj} {v w : Vertex p X}
-    {s t : Arrow p X b v w}
-    (h : ∀ (E : PEnrichedCat.{u} C) (η : PShHom X (nerve p E)),
-      readArrow p X η s = readArrow p X η t) : s = t := by
-  induction s using Quot.inductionOn with
-  | _ s =>
-    induction t using Quot.inductionOn with
-    | _ t => exact Quot.sound h
-
-private theorem arrow_heq {b : C.Obj} {v w v' w' : Vertex p X}
-    {s : Arrow p X b v w} {t : Arrow p X b v' w'}
-    (hv : v = v') (hw : w = w')
-    (h : ∀ (E : PEnrichedCat.{u} C) (η : PShHom X (nerve p E)),
-      HEq (readArrow p X η s) (readArrow p X η t)) : HEq s t := by
-  cases hv
-  cases hw
-  exact heq_of_eq (arrow_ext p X (fun E η => eq_of_heq (h E η)))
-
-private def restrictArrow {b d : C.Obj} (f : C.Hom d b) {v w : Vertex p X}
-    (s : Arrow p X b v w) : Arrow p X d v w :=
-  Quot.liftOn s (fun t => arrow p X (restrictTerm p X f t)) fun t t' h => by
-    apply Quot.sound
-    intro E η
-    rw [read_restrict, read_restrict, h E η]
-
-private theorem read_restrictArrow {E : PEnrichedCat.{u} C} (η : PShHom X (nerve p E))
-    {b d : C.Obj} (f : C.Hom d b) {v w : Vertex p X} (s : Arrow p X b v w) :
-    readArrow p X η (restrictArrow p X f s) =
-      (E.Hom (readVertex p X η v) (readVertex p X η w)).map f (readArrow p X η s) := by
-  induction s using Quot.inductionOn with
-  | _ t => exact read_restrict p X η f t
-
-private def compArrow {b : C.Obj} {v w z : Vertex p X}
-    (g : Arrow p X b w z) (f : Arrow p X b v w) : Arrow p X b v z :=
-  Quot.liftOn g (fun g' =>
-    Quot.liftOn f (fun f' => arrow p X (.comp g' f')) fun _ _ h => by
-      apply Quot.sound
-      intro E η
-      simp only [readTerm, h E η])
-    fun t t' h => by
-      induction f using Quot.inductionOn with
-      | _ f =>
-        apply Quot.sound
-        intro E η
-        simp only [readTerm, h E η]
-
-private theorem read_compArrow {E : PEnrichedCat.{u} C} (η : PShHom X (nerve p E))
-    {b : C.Obj} {v w z : Vertex p X}
-    (g : Arrow p X b w z) (f : Arrow p X b v w) :
-    readArrow p X η (compArrow p X g f) =
-      E.comp b (readArrow p X η g) (readArrow p X η f) := by
-  induction g using Quot.inductionOn with
-  | _ g =>
-    induction f using Quot.inductionOn with
-    | _ f => rfl
-
-private abbrev homPresheaf (v w : Vertex p X) : PSh.{u} C where
-  obj b := Arrow p X b v w
-  map f s := restrictArrow p X f s
-  map_id a s := by
-    apply arrow_ext
-    intro E η
-    rw [read_restrictArrow, PSh.map_id]
-  map_comp g f s := by
-    apply arrow_ext
-    intro E η
-    simp only [read_restrictArrow, PSh.map_comp]
-
-private def realize : PEnrichedCat.{u} C where
-  Obj := Vertex p X
-  Hom := homPresheaf p X
-  id v a := arrow p X (b := a) (.id v)
-  id_nat _ {_ _} _ := rfl
-  comp a g f := compArrow p X (b := a) g f
-  comp_nat f g h := by
-    apply arrow_ext
-    intro E η
-    change readArrow p X η (restrictArrow p X f (compArrow p X g h)) =
-      readArrow p X η (compArrow p X (restrictArrow p X f g) (restrictArrow p X f h))
-    simp only [read_restrictArrow, read_compArrow, E.comp_nat]
-  id_comp a f := by
-    apply arrow_ext
-    intro E η
-    rw [read_compArrow]
-    exact E.id_comp a (readArrow p X η f)
-  comp_id a f := by
-    apply arrow_ext
-    intro E η
-    rw [read_compArrow]
-    exact E.comp_id a (readArrow p X η f)
-  comp_assoc a h g f := by
-    apply arrow_ext
-    intro E η
-    simp only [read_compArrow, E.comp_assoc]
-
-private def extend {E : PEnrichedCat.{u} C} (η : PShHom X (nerve p E)) :
-    PEnrichedFunctor (realize p X) E where
-  obj := readVertex p X η
-  map :=
-    { app := fun _ s => readArrow p X η s
-      naturality := fun f s => read_restrictArrow p X η f s }
-  map_id _ _ := rfl
-  map_comp _ := read_compArrow p X η
-
-private theorem vertex_natural {a b : C.Obj} (f : C.Hom b a)
-    (x : X.obj a) (i : (p.obj b).Obj) :
-    vertex p X b (X.map f x) i = vertex p X a x ((p.map f).obj i) := by
-  apply Quot.sound
-  intro E η
-  exact congrArg (fun F : CatFunctor (p.obj b) (evalCat E b) => F.obj i) (η.naturality f x)
-
-private theorem map_heq {A B : SmallCat.{u}} {F G : CatFunctor A B} (h : F = G)
-    {i j : A.Obj} (m : A.Hom i j) : HEq (F.map m) (G.map m) := by
-  cases h
-  rfl
-
-private def unitAt (a : C.Obj) (x : X.obj a) :
-    CatFunctor (p.obj a) (evalCat (realize p X) a) where
-  obj := vertex p X a x
-  map m := arrow p X (.gen a x (C.id a) m)
-  map_id i := by
-    apply arrow_ext
-    intro E η
-    change (E.Hom _ _).map (C.id a) ((η.app a x).map ((p.obj a).id i)) = _
-    rw [PSh.map_id]
-    exact (η.app a x).map_id i
-  map_comp g f := by
-    apply arrow_ext
-    intro E η
-    change (E.Hom _ _).map (C.id a) ((η.app a x).map ((p.obj a).comp g f)) =
-      readArrow p X η (compArrow p X (arrow p X (.gen a x (C.id a) g))
-        (arrow p X (.gen a x (C.id a) f)))
-    rw [read_compArrow, PSh.map_id]
-    change _ = E.comp a ((E.Hom _ _).map (C.id a) ((η.app a x).map g))
-      ((E.Hom _ _).map (C.id a) ((η.app a x).map f))
-    rw [PSh.map_id, PSh.map_id]
-    exact (η.app a x).map_comp g f
-
-private def unit : PShHom X (nerve p (realize p X)) where
-  app := unitAt p X
-  naturality {a b} f x := by
-    apply functor_ext
-    · exact vertex_natural p X f x
-    intro i j m
-    apply arrow_heq
-    · exact vertex_natural p X f x i
-    · exact vertex_natural p X f x j
-    intro E η
-    change HEq ((E.Hom _ _).map (C.id b) ((η.app b (X.map f x)).map m))
-      ((E.Hom _ _).map (C.comp (C.id a) f) ((η.app a x).map ((p.map f).map m)))
-    rw [PSh.map_id, C.id_comp]
-    exact map_heq (η.naturality f x) m
-
-private def transpose {E : PEnrichedCat.{u} C} (Φ : PEnrichedFunctor (realize p X) E) :
-    PShHom X (nerve p E) :=
-  PShHom.comp (nerveMap p Φ) (unit p X)
-
-private theorem transpose_extend {E : PEnrichedCat.{u} C} (η : PShHom X (nerve p E)) :
-    transpose p X (extend p X η) = η := by
-  apply psh_ext
-  intro a x
-  apply functor_ext
-  · intro i
-    rfl
-  intro i j m
-  exact heq_of_eq ((E.Hom _ _).map_id a ((η.app a x).map m))
-
-private theorem enriched_ext {D E : PEnrichedCat.{u} C} {F G : PEnrichedFunctor D E}
-    (ho : ∀ v, F.obj v = G.obj v)
-    (hm : ∀ {v w} (b : C.Obj) (f : (D.Hom v w).obj b),
-      HEq (F.map.app b f) (G.map.app b f)) : F = G := by
-  cases F with
-  | mk fo fm fi fc =>
-    cases G with
-    | mk go gm gi gc =>
-      have h : fo = go := funext ho
-      cases h
-      have h : @fm = @gm := by
-        funext v w
-        apply psh_ext
-        intro b f
-        exact eq_of_heq (hm b f)
-      cases h
-      rfl
-
-private theorem comp_heq (E : PEnrichedCat.{u} C) (b : C.Obj)
-    {v w z v' w' z' : E.Obj} (hv : v = v') (hw : w = w') (hz : z = z')
-    {g : (E.Hom w z).obj b} {f : (E.Hom v w).obj b}
-    {g' : (E.Hom w' z').obj b} {f' : (E.Hom v' w').obj b}
-    (hg : HEq g g') (hf : HEq f f') : HEq (E.comp b g f) (E.comp b g' f') := by
-  cases hv
-  cases hw
-  cases hz
-  cases eq_of_heq hg
-  cases eq_of_heq hf
-  rfl
-
-private theorem read_transpose_vertex {E : PEnrichedCat.{u} C}
-    (Φ : PEnrichedFunctor (realize p X) E) (v : Vertex p X) :
-    readVertex p X (transpose p X Φ) v = Φ.obj v := by
-  induction v using Quot.inductionOn with
-  | _ v => rfl
-
-private theorem read_transpose_term {E : PEnrichedCat.{u} C}
-    (Φ : PEnrichedFunctor (realize p X) E) {b : C.Obj} {v w : Vertex p X}
-    (t : Term p X b v w) :
-    HEq (readTerm p X (transpose p X Φ) t) (Φ.map.app b (arrow p X t)) := by
-  induction t with
-  | @gen a x f i j m =>
-    let s := arrow p X (.gen a x (C.id a) m)
-    have hn := Φ.map.naturality f s
-    change Φ.map.app b (arrow p X (.gen a x (C.comp (C.id a) f) m)) =
-      (E.Hom _ _).map f (Φ.map.app a s) at hn
-    rw [C.id_comp] at hn
-    exact heq_of_eq hn.symm
+  | gen x f m =>
+    exact heq_of_eq ((Φ.map.naturality f _).symm.trans
+      (congrArg (fun g => Φ.map.app b (Quot.mk _ (.gen x g m))) (C.id_comp f)))
   | id v =>
-    have h := Φ.map_id v b
-    change Φ.map.app b (arrow p X (.id v)) = E.id (Φ.obj v) b at h
-    change HEq (E.id (readVertex p X (transpose p X Φ) v) b) _
-    rw [h, read_transpose_vertex]
-  | @comp v w z g f hg hf =>
-    have h := Φ.map_comp b (arrow p X g) (arrow p X f)
-    change Φ.map.app b (arrow p X (.comp g f)) = _ at h
-    change HEq (E.comp b (readTerm p X (transpose p X Φ) g)
-      (readTerm p X (transpose p X Φ) f)) _
-    rw [h]
-    exact comp_heq E b (read_transpose_vertex p X Φ v)
-      (read_transpose_vertex p X Φ w) (read_transpose_vertex p X Φ z) hg hf
+    refine HEq.trans ?_ (heq_of_eq (Φ.map_id v b).symm)
+    change HEq (E.id _ b) _
+    congr
+    exact read_transpose_vertex Φ v
+  | comp g f hg hf =>
+    refine HEq.trans ?_ (heq_of_eq (Φ.map_comp b (Quot.mk _ g) (Quot.mk _ f)).symm)
+    change HEq (E.comp b _ _) _
+    congr <;> exact read_transpose_vertex Φ _
 
-private theorem extend_transpose {E : PEnrichedCat.{u} C}
-    (Φ : PEnrichedFunctor (realize p X) E) : extend p X (transpose p X Φ) = Φ := by
-  apply enriched_ext
-  · exact read_transpose_vertex p X Φ
-  · intro v w b s
-    change HEq (readArrow p X (transpose p X Φ) s) (Φ.map.app b s)
-    induction s using Quot.inductionOn with
-    | _ t => exact read_transpose_term p X Φ t
+theorem transpose_injective {E} {Φ Ψ : PEnrichedFunctor (realize p X) E} (h : transpose Φ = transpose Ψ) : Φ = Ψ := by
+  simpa only [extend_transpose] using congrArg extend h
 
-private theorem transpose_injective {E : PEnrichedCat.{u} C}
-    {Φ Ψ : PEnrichedFunctor (realize p X) E}
-    (h : transpose p X Φ = transpose p X Ψ) : Φ = Ψ := by
-  simpa only [extend_transpose] using congrArg (extend p X) h
+variable (p) in
+def realizeMap {X Y : PSh C} (f : PShHom X Y) : PEnrichedFunctor (realize p X) (realize p Y) :=
+  extend (unit.comp f)
 
-private def realizeMap {X Y : PSh.{u} C} (f : PShHom X Y) :
-    PEnrichedFunctor (realize p X) (realize p Y) :=
-  extend p X (PShHom.comp (unit p Y) f)
+theorem transpose_pre {X Y : PSh C} {E} (f : PShHom X Y) (Φ : PEnrichedFunctor (realize p Y) E) :
+    transpose (Φ.comp (realizeMap p f)) = (transpose Φ).comp f :=
+  (congrArg (nerveMap p Φ).comp (transpose_extend (unit.comp f)) :)
 
-private theorem transpose_post {X : PSh.{u} C} {E D : PEnrichedCat.{u} C}
-    (G : PEnrichedFunctor E D) (Φ : PEnrichedFunctor (realize p X) E) :
-    transpose p X (PEnrichedFunctor.comp G Φ) =
-      PShHom.comp (nerveMap p G) (transpose p X Φ) :=
-  rfl
+theorem realizeMap_id (X : PSh C) : realizeMap p (.id X) = .id (realize p X) :=
+  transpose_injective (transpose_extend _)
 
-private theorem transpose_pre {X Y : PSh.{u} C} {E : PEnrichedCat.{u} C}
-    (f : PShHom X Y) (Φ : PEnrichedFunctor (realize p Y) E) :
-    transpose p X (PEnrichedFunctor.comp Φ (realizeMap p f)) =
-      PShHom.comp (transpose p Y Φ) f := by
-  rw [transpose_post]
-  change PShHom.comp (nerveMap p Φ)
-    (transpose p X (extend p X (PShHom.comp (unit p Y) f))) = _
-  rw [transpose_extend]
-  rfl
-
-private theorem realizeMap_id (X : PSh.{u} C) :
-    realizeMap p (PShHom.id X) = PEnrichedFunctor.id (realize p X) := by
-  apply transpose_injective
-  exact transpose_extend p X (PShHom.comp (unit p X) (PShHom.id X))
-
-private theorem realizeMap_comp {X Y Z : PSh.{u} C} (β : PShHom Y Z) (α : PShHom X Y) :
-    realizeMap p (PShHom.comp β α) =
-      PEnrichedFunctor.comp (realizeMap p β) (realizeMap p α) := by
+theorem realizeMap_comp {X Y Z : PSh C} (β : PShHom Y Z) (α : PShHom X Y) :
+    realizeMap p (β.comp α) = (realizeMap p β).comp (realizeMap p α) := by
   apply transpose_injective
   rw [transpose_pre]
-  change transpose p X (extend p X (PShHom.comp (unit p Z) (PShHom.comp β α))) =
-    PShHom.comp (transpose p Y (extend p Y (PShHom.comp (unit p Z) β))) α
-  rw [transpose_extend, transpose_extend]
+  simp only [realizeMap, transpose_extend]
   rfl
-
-private def constTo (D : SmallCat.{u}) : PShHom (nerve p (constEnrich C D)) (genNerve p D) where
-  app _ F := F
-  naturality _ _ := rfl
-
-private def constFrom (D : SmallCat.{u}) : PShHom (genNerve p D) (nerve p (constEnrich C D)) where
-  app _ F := F
-  naturality _ _ := rfl
 
 end OMA.Mo397904
 
 open OMA.S_mo_397904 OMA.Mo397904 in
-theorem OMA.solution : type_of% @OMA.S_mo_397904.main := by
-  intro C p
-  refine ⟨nerve p, @nerveMap _ p, realize p, @realizeMap _ p, constTo p, constFrom p,
-    fun {X E} => transpose p X (E := E), fun {X E} => extend p X (E := E), ?_⟩
-  refine ⟨?_, ?_, realizeMap_id p, @realizeMap_comp _ p, ?_, ?_, ?_, ?_, ?_,
-    @transpose_pre _ p, @transpose_post _ p⟩
-  · intro E
-    rfl
-  · intro E₁ E₂ E₃ G F
-    rfl
-  · intro D
-    rfl
-  · intro D
-    rfl
-  · intro D₁ D₂ F
-    rfl
-  · intro X E η
-    exact transpose_extend p X η
-  · intro X E Φ
-    exact extend_transpose p X Φ
+theorem OMA.solution : type_of% @OMA.S_mo_397904.main := fun _ p =>
+  ⟨nerve p, nerveMap p, realize p, realizeMap p, fun _ => ⟨fun _ F => F, fun _ _ => rfl⟩,
+    fun _ => ⟨fun _ F => F, fun _ _ => rfl⟩, transpose, extend, fun _ => rfl, fun _ _ => rfl, realizeMap_id,
+    realizeMap_comp, fun _ => rfl, fun _ => rfl, fun _ => rfl, transpose_extend, extend_transpose, transpose_pre,
+    fun _ _ => rfl⟩

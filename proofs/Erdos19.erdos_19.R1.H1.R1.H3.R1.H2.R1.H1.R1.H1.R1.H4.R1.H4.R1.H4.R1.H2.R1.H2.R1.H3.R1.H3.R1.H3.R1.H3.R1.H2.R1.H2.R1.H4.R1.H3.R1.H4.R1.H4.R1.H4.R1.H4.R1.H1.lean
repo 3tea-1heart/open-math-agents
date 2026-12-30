@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1_H4_R1
+set_option maxHeartbeats 16000000 in
+section
+set_option maxRecDepth 18000 in
+section
 
 namespace E19Case5GeometryWhole0
 
@@ -60,8 +64,6 @@ private def data6 : List (Nat × Nat) := [
   (58,0x605e1a040677df814261301800000000017840000644267700000000000644640e190c81e0e07038640e190481e0f1a83c1a0d068c81a321aa2014821a8d41435)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified6 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,6)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 6 data6 (by decide +kernel))
@@ -93,8 +95,6 @@ private def data9 : List (Nat × Nat) := [
   (41,0xf0181406220280c060f0280000000001788051f84806800280c060f3b8000000001dd1600006cc00001f8007e0a)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified9 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,9)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 9 data9 (by decide +kernel))
@@ -120,8 +120,6 @@ private def data10 : List (Nat × Nat) := [
   (63,0x3c0605091dcfc030180c01c202815168b000006432070c8640f2203c1e0d068c88844221108832070c8640f0780c060f01848f4120903cee7e3c9e4f2030183c062f029dc0a2f)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified10 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,10)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 10 data10 (by decide +kernel))
@@ -145,8 +143,6 @@ private def data12 : List (Nat × Nat) := [
   (18,0x1e0302848ee7e190c81a322303c1e0e070a4520f)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified12 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,12)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 12 data12 (by decide +kernel))
@@ -156,8 +152,6 @@ private def data17 : List (Nat × Nat) := [
   (8,0x148b85248149048040)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified17 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,17)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 17 data17 (by decide +kernel))
@@ -166,8 +160,6 @@ private def data18 : List (Nat × Nat) := [
   (44,0x191186444221106432230c8644422110884d271348c32231186446231486a521a8d49e4f221109a4e268f47a44221d4884c)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified18 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,18)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 18 data18 (by decide +kernel))
@@ -176,8 +168,6 @@ private def data20 : List (Nat × Nat) := [
   (14,0x6446230d46432230c88c35171186a35)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified20 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,20)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 20 data20 (by decide +kernel))
@@ -186,8 +176,6 @@ private def data24 : List (Nat × Nat) := [
   (6,0x6432230c88c46)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified24 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,24)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 24 data24 (by decide +kernel))
@@ -196,8 +184,6 @@ private def data3 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified3 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,3)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 3 data3 (by decide +kernel))
@@ -206,8 +192,6 @@ private def data5 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified5 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,5)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 5 data5 (by decide +kernel))
@@ -216,8 +200,6 @@ private def data33 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified33 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,33)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 33 data33 (by decide +kernel))
@@ -226,8 +208,6 @@ private def data34 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified34 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,34)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 34 data34 (by decide +kernel))
@@ -236,8 +216,6 @@ private def data36 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified36 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,36)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 36 data36 (by decide +kernel))
@@ -246,8 +224,6 @@ private def data40 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified40 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,40)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 40 data40 (by decide +kernel))
@@ -256,8 +232,6 @@ private def data48 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 16000000 in
 private def verified48 :=
   (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.third_spec (3,6,48)).mpr
     (E19Case5Ordered.W027.verifyThird 3 6 48 data48 (by decide +kernel))

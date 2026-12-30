@@ -90,49 +90,23 @@ theorem c0 (m : ℕ) : #(R (8 * m + 8)) = 8 * m + 3 := by
 theorem closed (n : ℕ) (hn : 0 < n) : (a n : ℤ) = n - (if n % 2 = 1 then 1
     else if n % 8 = 2 ∨ n % 8 = 6 then 2 else if n % 8 = 4 then 3 else 5) := by
   rw [card_eq]
-  have hd := Nat.div_add_mod n 8
-  have hlt := Nat.mod_lt n (show 8 > 0 by norm_num)
-  generalize n / 8 = m at hd
-  generalize n % 8 = r at hd hlt
-  subst hd
-  interval_cases r
-  · obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-    rw [show 8 * (k + 1) + 0 = 8 * k + 8 by ring, c0, if_neg (by omega), if_neg (by omega),
-      if_neg (by omega)]
-    push_cast
-    ring
-  · rw [show 8 * m + 1 = 2 * (4 * m) + 1 by ring, cOdd, if_pos (by omega)]
-    push_cast
-    ring
-  · rw [c2, if_neg (by omega), if_pos (by omega)]
-    push_cast
-    ring
-  · rw [show 8 * m + 3 = 2 * (4 * m + 1) + 1 by ring, cOdd, if_pos (by omega)]
-    push_cast
-    ring
-  · rw [c4, if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-    push_cast
-    ring
-  · rw [show 8 * m + 5 = 2 * (4 * m + 2) + 1 by ring, cOdd, if_pos (by omega)]
-    push_cast
-    ring
-  · rw [c6, if_neg (by omega), if_pos (by omega)]
-    push_cast
-    ring
-  · rw [show 8 * m + 7 = 2 * (4 * m + 3) + 1 by ring, cOdd, if_pos (by omega)]
-    push_cast
-    ring
+  by_cases odd : n % 2 = 1
+  · obtain ⟨m, rfl⟩ : ∃ m, n = 2 * m + 1 := ⟨n / 2, by omega⟩
+    rw [cOdd, if_pos odd]
+    omega
+  rw [if_neg odd]
+  obtain ⟨m, hm⟩ : ∃ m, n = 8 * m + 2 ∨ n = 8 * m + 4 ∨ n = 8 * m + 6 ∨ n = 8 * m + 8 :=
+    ⟨(n - 1) / 8, by omega⟩
+  rcases hm with rfl | rfl | rfl | rfl <;>
+    simp only [c2, c4, c6, c0] <;> split_ifs <;> omega
 
 end OMAA273724Helpers
 
 open OMAA273724Helpers in
 theorem OMA.solution : type_of% @OMA.S_oeis_a273724.main := by
   refine ⟨closed, fun n hn => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 10 := ⟨n - 10, by omega⟩
-  rw [show m + 10 - 1 = m + 9 by omega, show m + 10 - 8 = m + 2 by omega,
-    show m + 10 - 9 = m + 1 by omega, closed (m + 10) (by omega), closed (m + 9) (by omega),
-    closed (m + 2) (by omega), closed (m + 1) (by omega),
-    show (m + 10) % 2 = (m + 2) % 2 by omega, show (m + 10) % 8 = (m + 2) % 8 by omega,
-    show (m + 9) % 2 = (m + 1) % 2 by omega, show (m + 9) % 8 = (m + 1) % 8 by omega]
-  push_cast
-  ring
+  rw [closed n (by omega), closed (n - 1) (by omega), closed (n - 8) (by omega),
+    closed (n - 9) (by omega), show (n - 8) % 8 = n % 8 by omega,
+    show (n - 9) % 8 = (n - 1) % 8 by omega, show (n - 8) % 2 = n % 2 by omega,
+    show (n - 9) % 2 = (n - 1) % 2 by omega]
+  omega

@@ -678,6 +678,24 @@ setup; printf '7 Alice\n' > "$fx/search.txt"; echo 'not json' > "$fx/blockers.js
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
   bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers unreadable: $(tail -5 "$fx/err")"
 grep -q '#7 checked' "$fx/err" && ! grep -q 'blockers first' "$fx/err" || fail "blockers unreadable: $(grep -E 'blockers|#7' "$fx/err" | head -3)"
+# BATCH_READY_FIRST=1 (.github/batch_ready.py): the small batch that can land something now (#8) goes before the older,
+# larger #7, which is still taken in the same pass; off, or its script failing: the order as before
+for ready in "BATCH_READY_FIRST=1" "BATCH_READY_FIRST=0" "BATCH_READY_FIRST=1 broken" "BATCH_READY_SHARE=0"; do
+setup; git -C "$fx/seed" checkout -q -B batch8d main
+echo "eight" > "$fx/seed/statements/eight.lean"
+git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch8d && git -C "$fx/seed" push -q -f "file://$fx/origin.git" "HEAD:refs/pull/8/head"
+jq -n --arg h "$(git -C "$fx/seed" rev-parse HEAD)" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Bob"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
+printf '7 Alice\n8 Bob\n' > "$fx/search.txt"
+cp "$here/.github/batch_ready.py" "$fx/repo/.github/"; [[ $ready != *broken ]] || echo 'raise SystemExit(1)' > "$fx/repo/.github/batch_ready.py"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=8 BATCH_PASS_MIN_LEFT=2 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=600 BATCH_BLOCKERS_FIRST=0 \
+  env BATCH_READY_FIRST=1 "${ready%% *}" bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "ready loop ($ready): $(tail -5 "$fx/err")"
+rm -f "$fx/repo/.github/batch_ready.py"
+l7=$(grep -n '#7 checked' "$fx/err" | head -1 | cut -d: -f1 || :); l8=$(grep -n '#8 checked' "$fx/err" | head -1 | cut -d: -f1 || :)
+[[ -n $l7 && -n $l8 ]] || fail "ready ($ready): not both checked: $(tail -5 "$fx/err")"
+if [[ $ready == "BATCH_READY_FIRST=1" ]]; then (( l8 < l7 )) && grep -q 'ready first: 1 batches of at most 2 files' "$fx/err" || fail "ready: #8 not first: $(grep -m2 ready "$fx/err")"
+else (( l7 < l8 )) || fail "ready ($ready): #8 first"; fi
+(( $(grep -c '#8 checked' "$fx/err") == 1 )) || fail "ready ($ready): #8 checked twice"
+done
 rm -f "$fx/search.txt" "$fx/blockers.json"
 git -C "$fx/seed" checkout -q batch
 # 12e. Filing order with single pull requests: an earlier open one from another author keeps its problem's file out of
@@ -870,6 +888,53 @@ run || fail "race: $(tail -5 "$fx/err")"
 unset -f sleep; rm -f "$fx/origin.git/hooks/pre-receive"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) != "$main0" && $(cat "$fx/races") == 3 ]] || fail "race: races $(cat "$fx/races" 2>/dev/null)"
 grep -q 'push 1 refused' "$fx/err" && grep -q 'push 2 refused' "$fx/err" || fail "race not logged"
+# 15b. A push whose answer is lost and that GitHub takes later: what landed is credited and reported as merged, never as
+# "landed from another pull request" or as a refused push; for a batch alone and for a group.
+mkdir -p "$fx/late"; real_git=$(command -v git)
+cat > "$fx/late/git" <<EOF
+#!/usr/bin/env bash
+if [[ " \$* " == *" push "* && \${!#} == *:refs/heads/main ]]; then
+  n=\$(( \$(cat "$fx/late.n" 2>/dev/null || echo 0) + 1 )); echo "\$n" > "$fx/late.n"
+  "$real_git" "\${@:1:\$#-1}" "\$(cut -d: -f1 <<< "\${!#}"):refs/late/\$n"; echo "fatal: the remote end hung up unexpectedly" >&2; exit 128
+fi
+exec "$real_git" "\$@"
+EOF
+chmod +x "$fx/late/git"
+# late <pushes sent when it lands> <the one that lands> <sleeps in between> <command>: every push's answer is lost
+late() {
+  local at=$1 which=$2 after=$3; shift 3; rm -f "$fx/late.n" "$fx/late.s"
+  eval "sleep() { [[ \$(cat '$fx/late.n' 2>/dev/null) == $at ]] || { [[ $at -gt 5 ]] || command sleep 1; return 0; }
+    echo x >> '$fx/late.s'; (( \$(wc -l < '$fx/late.s') != $after )) || '$real_git' --git-dir='$fx/origin.git' update-ref refs/heads/main refs/late/$which; }"
+  export -f sleep; local rc=0; PATH="$fx/late:$PATH" "$@" || rc=$?; unset -f sleep; return "$rc"
+}
+landed_late() {  # <what> <comment> <"n merged in"> <commit>
+  [[ $(jq -r .body "$2") == *"$3 merged in $4"* ]] && ! jq -r .body "$2" | grep -qE 'another pull request|refused the push' ||
+    fail "$1: $(jq -r .body "$2" | head -8) // $(tail -4 "$fx/err")"
+  [[ ! -e $fx/closed ]] || fail "$1: closed as having nothing left"
+  grep -q " $4\$" "$fx/credits.log" || fail "$1: not credited"
+}
+main_at() { git --git-dir="$fx/origin.git" rev-parse "$1"; }
+for c in "2 1 1 the first of two pushes" "20 20 2 the last push, after the last try"; do
+  read -r at which after what <<< "$c"
+  setup; late "$at" "$which" "$after" run || fail "late, alone, $what: $(tail -5 "$fx/err")"
+  [[ $(main_at main) == "$(main_at "refs/late/$which")" ]] || fail "late, alone, $what: not on main, or another push after it"
+  landed_late "late, alone, $what" "$fx/comment.json" 3 "$(main_at main)"
+done
+for c in "1 1 1 its only push" "20 20 2 the last push, after the last try"; do
+  read -r at which after what <<< "$c"
+  setup; rm -f "$fx/comment.8.json"; git -C "$fx/seed" checkout -q -b batch15b main
+  echo "eight" > "$fx/seed/statements/eight.lean"
+  git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch15b && git -C "$fx/seed" push -q "file://$fx/origin.git" "HEAD:refs/pull/8/head"
+  jq -n --arg h "$(git -C "$fx/seed" rev-parse HEAD)" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Bob"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
+  printf '7 Alice\n8 Bob\n' > "$fx/search.txt"
+  late "$at" "$which" "$after" env WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=10 BATCH_IDLE_SLEEP=1 \
+    bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "late group, $what: $(tail -5 "$fx/err")"
+  rm -f "$fx/search.txt"; tip=$(main_at main)
+  [[ $tip == "$(main_at "refs/late/$which")" ]] || fail "late group, $what: not on main, or another push after it"
+  landed_late "late group, $what, #7" "$fx/comment.json" 3 "$(main_at "$tip^1")"
+  landed_late "late group, $what, #8" "$fx/comment.8.json" 1 "$tip"
+  git -C "$fx/seed" checkout -q batch
+done
 # 16. The head moves between landing attempts: nothing lands and the pull request stays open.
 setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
 printf '#!/bin/sh\necho "cannot lock ref refs/heads/main: is at 1111 but expected 2222" >&2; exit 1\n' > "$fx/origin.git/hooks/pre-receive"

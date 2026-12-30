@@ -237,6 +237,11 @@ export function deskLineage(): "on" | "count" | "off" {
   const v = String((env as unknown as { DESK_LINEAGE?: unknown }).DESK_LINEAGE ?? "").trim();
   return v === "on" || v === "count" ? v : "off";
 }
+/** DESK_LEASE_EXCLUSIVE (lib/deskexclusive.ts): "on", "count" (log only), or "off" (anything else or unset). */
+export function deskLeaseExclusive(): "on" | "count" | "off" {
+  const v = String((env as unknown as { DESK_LEASE_EXCLUSIVE?: unknown }).DESK_LEASE_EXCLUSIVE ?? "").trim();
+  return v === "on" || v === "count" ? v : "off";
+}
 /** SITE_HOLD_LONG (lib/taken-core.ts SITE_HOLD_LONG_MS): "on", "count" (log only), or "off" (anything else or unset). */
 export function siteHoldLong(): "on" | "count" | "off" {
   const v = String((env as unknown as { SITE_HOLD_LONG?: unknown }).SITE_HOLD_LONG ?? "").trim();
