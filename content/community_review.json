@@ -49693,6 +49693,141 @@
     "jswiergo"
    ],
    "issue": 243904
+  },
+  "mo-343532": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/343532",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-343532.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-343532.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243908"
+   ],
+   "reason": "Community review (issue 243908): The formalization mis-states the MathOverflow problem by verifying only the given special case already solved in the prompt rather than the actual question asked. On live https://mathoverflow.net/questions/343532 , after giving the example \"When \\alpha_1 - \\alpha_2 = 1, one such family is given by\" `p^{(1)}_x(y)`, the post immediately continues with its actual ask: \"My question is: Can one find a generalization p_x^{(\\alpha_1-\\alpha_2)}(y) of p_x^{(1)} which works for all \\alpha_1 \\alpha_2? I would like an explicit formula as an answer.\" Instead, `statements/mo-343532.lean` forces `α₁ - α₂ = 1` as an assumption in `OMA.S_mo_343532.main` and only checks positivity, mass `1`, and the transport integral for the prompt's hardcoded kernel `p a x y`, completely omitting general `α₁ α₂`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-343532.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-343532.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 243908
+  },
+  "mo-130123": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/130123",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243974"
+   ],
+   "reason": "Community review (issue 243974): The MathOverflow post asks a speculative, open-ended conceptual question about whether the Dynamic Optimality Conjecture admits an intrinsic reformulation in Thompson's group `F` (such as via word lengths), explicitly dismissing the basic correspondence between tree rotations and tree-pair elements of `F` as already obvious. The formal statement instead asserts a pure structure-transport equivalence across the bijection between binary trees and their tree-pair images in `F`, reusing the exact same BST pointer-machine cost semantics on both sides. Source question: https://mathoverflow.net/questions/130123",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 243974
+  },
+  "mo-157840": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/157840",
+    "https://mathoverflow.net/a/157844",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-157840.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-157840.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244253"
+   ],
+   "reason": "Community review (issue 244253): The formal statement drops the bounded-treewidth hypothesis that defines the actual question in MathOverflow 157840, turning the post into an unguarded general claim that is trivially refuted by complete graphs. Both the sole answer on the thread and the author's own resolution concern bounded treewidth, where large cliques cannot occur, so refuting the dropped-hypothesis preamble leaves the real problem untouched. **Source:** https://mathoverflow.net/questions/157840 and Answer https://mathoverflow.net/a/157844 - **Actual question asked:** After an informal opening blockquote omitting clique/biclique bounds, the author immediately scopes the question: \"However, I think it is very difficult to prove in general, so I was hoping to do it for the case when $G$ has bounded treewidth (or say really small treewidth). Any ideas for those cases?\" Answer https://mathoverflow.net/a/157844 sketches a proof explicitly \"in accordance with the tree width\", and the post ends with \"[EDIT2: PROVED, someone can delete]\". - **Omitted hypothesis in Lean:** `statements/mo-157840.lean` explicitly comments on line 24 (`-- The unrestricted assertion in the question, with complete binary trees of specified…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "scott-cmd11"
+   ],
+   "issue": 244253
+  },
+  "mo-159209": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/159209",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-159209.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-159209.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244257"
+   ],
+   "reason": "Community review (issue 244257): The formal statement omits the actual question posed in MathOverflow 159209 and instead proves only the author's own motivating product-ring sanity check. Answering an open-ended request for new examples and a general category-splitting characterization by verifying the asker's elementary `R = S ⊕ T` example leaves the substantive question completely untouched. **Source:** https://mathoverflow.net/questions/159209 - **Actual question asked:** The post asks \"Question: What are some examples of dualizable $X$ in categories $\\mathcal C$ such that $A = X^* \\otimes X$ is not Morita trivial?\", proposes the trivial zero-module example and the general splitting idea (\"In general, I think that Morita-nontrivial endomorphism algebras determine 'proper direct summands of $\\mathcal C$ as a $\\mathcal C$-module'. I expect this means that if $R = S\\oplus T$ is a direct sum of commutative rings, then $S$ and $T$ each determine Morita-nontrivial endomorphism algebras in the category of $R$-modules.\"), and closes with the actual prompt: \"Are there other examples?\" (comments suggest ring spectra and idempotent splitting of $\\mathcal C$). - **Cherry-picked motivating example in Lean:** `statements/mo-…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244257
+  },
+  "mo-235835": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/235835",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244524"
+   ],
+   "reason": "Community review (issue 244524): The formal statement omits the entire second half of the MathOverflow question, namely the completed group ring $\\widehat{\\mathbb{Q}G} := \\varprojlim \\mathbb{Q}G^{(n)}$ and its augmentation ideal $\\varprojlim I/I^n$. Keeping only the truncated quotient $\\mathbb{Q}G/I^n$ reduces the problem to an elementary nilpotence characterization (`y ^ n = 0`) that does not apply to the inverse limit, leaving the main completed-Hopf-algebra case unformalized. Source: https://mathoverflow.net/questions/235835",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244524
+  },
+  "mo-246898": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/246898",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244555"
+   ],
+   "reason": "Community review (issue 244555): The MathOverflow question asks an open-ended existential question about whether real nilpotent orbits can be classified using minimal real Levi subalgebras and *some* class of real parabolic subalgebras. Rather than quantifying over classes of real parabolic subalgebras (or even defining them), the formal statement hardcodes one specific map—the Jacobson–Morozov parabolic `par h` in $\\mathfrak{sl}_2(\\mathbb{R})$—and asserts that it alone separates $\\mathrm{SL}_2(\\mathbb{R})$-orbits; disproving this narrowed claim does not settle the existential question asked. Source: https://mathoverflow.net/questions/246898",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244555
+  },
+  "mo-288838": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/288838",
+    "https://arxiv.org/abs/1204.2375",
+    "https://arxiv.org/abs/2001.10556",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244601"
+   ],
+   "reason": "Community review (issue 244601): The MathOverflow post is a literature-survey question asking whether wild quivers have classified indecomposables and whether the total-dimension count $a_{n,s,q}$ for the $n$-Kronecker quiver over $\\mathbb{F}_q$ is known, rather than an open conjecture. Moreover, the formal statement drops the classification question and does not compute $a_{n,s,q}$ (total dimension $s = d_0 + d_1$); instead it counts only the single thin dimension vector `(1, m)`, which reduces directly to the classical Grassmannian count $|\\mathrm{Gr}_m(\\mathbb{F}_q^n)| = \\binom{n}{m}_q$. Sources: https://mathoverflow.net/questions/288838 https://arxiv.org/abs/1204.2375 https://arxiv.org/abs/2001.10556",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244601
+  },
+  "mo-289096": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/289096",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244616"
+   ],
+   "reason": "Community review (issue 244616): The MathOverflow post is an expository question about understanding the definition of relative Lie algebra cohomology $C^\\bullet(\\mathfrak{g}, H; M)$ in D. B. Fuchs's textbook, asking why cochains are $\\mathfrak{h}$-module maps together with four technicalities (a)–(d). The formal statement omits relative Lie algebra cohomology, omits Question 1, and omits subquestions (a), (b), and (d) entirely, reducing the entire post to Mathlib's one-line `Submodule.Quotient.eq` plus the non-transitivity of the student's parenthetical guess $X_1 - X_2 = [Y, X]$. Source: https://mathoverflow.net/questions/289096",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244616
+  },
+  "mo-291809": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/291809",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244631"
+   ],
+   "reason": "Community review (issue 244631): The disproof exploits the degenerate one-point space `X = Unit` (`κ = 1`), where the literal supremum of cellular families is `1` on `Unit` but infinite on Reed's space $\\mathcal{M}(\\mathrm{Unit})$. For every infinite first-countable regular $T_1$ (`T3Space`) space $X$—and for every space under the standard general-topology convention $c(X) = \\sup\\{|\\mathcal{F}|\\} + \\omega$—the equality $c(\\mathcal{M}(X)) = c(X)$ is in fact true, so the disproof settles only a finite-space edge case. Source: https://mathoverflow.net/questions/291809",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244631
   }
  },
  "known": {
@@ -100778,6 +100913,171 @@
     "jswiergo"
    ],
    "issue": 243901
+  },
+  "mo-40725": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/40725",
+    "https://mathoverflow.net/a/60123",
+    "https://zenodo.org/records/14404513",
+    "https://doi.org/10.1090/S0002-9947-01-02810-0",
+    "https://github.com/lefttosolve2/open-math-agents/issues/243958"
+   ],
+   "reason": "Community review (issue 243958): The question asks whether, for `r` general points `p_1, ..., p_r` in `P^n` over `C` and any nonempty linear system `|dH - sum m_j E_j|` with `m_1 = 0`, there is a member that does not vanish to order `m_1 + 1` at `p_1` (i.e. `E_1` is not in the base locus). This was already proved in Proposition 2.3 of Chiantini and Ciliberto (2002), which was explicitly cited as a positive answer on the MathOverflow question page in 2011. Source question and answer: https://mathoverflow.net/questions/40725 and https://mathoverflow.net/a/60123 Published paper (open-access copy): https://zenodo.org/records/14404513 (L. Chiantini and C. Ciliberto, \"Weakly defective varieties\", Trans. Amer. Math. Soc. 354 (2002), no. 1, 151-178, https://doi.org/10.1090/S0002-9947-01-02810-0 )",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 243958
+  },
+  "mo-484931": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/484931",
+    "https://www.math.unt.edu/~mauldin/papers/no32.pdf",
+    "https://rcin.org.pl/dlibra/publication/52372",
+    "https://www1.essex.ac.uk/maths/people/fremlin/mt4.2013/mt451.tex",
+    "https://www1.essex.ac.uk/maths/people/fremlin/mterr4.13.pdf",
+    "https://www1.essex.ac.uk/maths/people/fremlin/mt4.2013/mt439.tex",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244116"
+   ],
+   "reason": "Community review (issue 244116): MathOverflow 484931 at https://mathoverflow.net/questions/484931 asks how to show that if `X ⊆ ℝ` is universally measurable and `f : X → ℝ` is Borel measurable then `f(X)` is universally measurable, citing Fremlin's Exercise 451Xk in comment 1263236. This statement is false in ZFC and was already settled by E. Grzegorek and C. Ryll-Nardzewski (1980-1981), and Fremlin's official Volume 4 errata explicitly retract Exercise 451Xk(iv). Verbatim primary-source evidence: - R. Daniel Mauldin, *Bimeasurable Functions*, Proc. Amer. Math. Soc. 83(2) (1981), pp. 369-370, open-access PDF at https://www.math.unt.edu/~mauldin/papers/no32.pdf (page 370): \"In [5], Darst proved, assuming CH, that $f$ is bimeasurable if and only if $f(M)$ is a universally measurable subset of $Y$ for each universally measurable subset $M$ of $X$. Mauldin [6] observed that the result of Darst held assuming Martin's Axiom. E. Grzegorek and Ryll-Nardzewski [7] completed this line of reasoning by showing that Darst's theorem held in ZFC. Finally, Grzegorek [8] proved in ZFC that $f$ is bimeasurable if and only if $f(N)$ is a universally null subset of $Y$ for each universally null subset $N$ of $X$.\" Here [7] is E. Grze…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244116
+  },
+  "mo-138682": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/138682",
+    "https://tac.mta.ca/tac/volumes/40/7/40-07.pdf",
+    "https://ncatlab.org/nlab/show/suplattice",
+    "https://mathoverflow.net/questions/138682#comment358343_138682",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-138682.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-138682.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244166"
+   ],
+   "reason": "Community review (issue 244166): MathOverflow 138682 at https://mathoverflow.net/questions/138682 asks for an explicit description of filtered colimits in the category `SupLat` of complete join-semilattices (sup-lattices). `statements/mo-138682.lean` drops filteredness altogether (`[Preorder I]`) and formalizes the classical 1984 Joyal-Tierney construction of arbitrary colimits and quotients in `SupLat` via compatible subsets of the disjoint union and their intersection closure. Verbatim primary-source evidence: - A. Joyal and M. Tierney, *An Extension of the Galois Theory of Grothendieck*, Mem. Amer. Math. Soc. 51 (1984), no. 309, Ch. I, Proposition 3, reproduced and generalized verbatim in W. Tholen, *On the metrical and quantalic versions of the *-autonomous category of sup-lattices*, Theory and Applications of Categories 40(7) (2024), pp. 227-248, open access at https://tac.mta.ca/tac/volumes/40/7/40-07.pdf (p. 228: \"Indeed, the relevant Proposition 6.2 on quotients in this paper is a straight generalization of Proposition 3 in [Joyal, Tierney 1984]\"; Proposition 6.2, p. 242): for a relation `R ⊆ P × P` on a complete lattice `P`, the quotient is `Q = {y ∈ P | ∀(z₁, z₂) ∈ R, z₁ ≤ y ↔ z₂ ≤ y}` with left adjoint…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 244166
+  },
+  "mo-96308": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/96308",
+    "https://arxiv.org/abs/math/9801026",
+    "https://arxiv.org/abs/math/0204060",
+    "https://arxiv.org/abs/1111.4475",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-96308.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-96308.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244170"
+   ],
+   "reason": "Community review (issue 244170): MathOverflow 96308 at https://mathoverflow.net/questions/96308 asks whether every smooth (`C^∞`) one-parameter family of unitary matrices `A(t)` admits globally or locally smooth eigenvalue labelings `e^{i θ_1(t)}, ..., e^{i θ_n(t)}`. The negative answer is a direct Cayley-transform corollary of the classical `2 × 2` real symmetric counterexamples of Alekseevsky, Kriegl, Losik, and Michor (1998) and Kriegl and Michor (2003), which `proofs/mo-96308.lean` directly adapts. Verbatim primary-source evidence: - D. Alekseevsky, A. Kriegl, M. Losik, and P. W. Michor, *Choosing roots of polynomials smoothly*, Israel J. Math. 105 (1998), 203-233, preprint at https://arxiv.org/abs/math/9801026 : Example 2.4 (crediting Frank Warner's 1963 dissertation) states verbatim: \"However, there are examples not possessing a $C^2$ square root. Here is one: $f(t) = \\sin^2(1/t)e^{-1/t} + e^{-2/t}$ for $t0$, $f(t) = 0$ for $t\\le 0$... But the second derivative of the square root of $f$ is not continuous at the origin.\" Example 7.4 lifts this to the `2 × 2` smooth real symmetric family `A(t) = [[a(t), b(t)], [b(t), -a(t)]]` with characteristic polynomial `λ^2 - (a(t)^2 + b(t)^2)` whose eigenvalues admit no l…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244170
+  },
+  "mo-139876": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/139876",
+    "https://mathoverflow.net/questions/139876#comment361006_139876",
+    "https://mathoverflow.net/questions/139876#comment705667_139876",
+    "https://mathoverflow.net/a/491664",
+    "https://mathoverflow.net/a/491657",
+    "https://arxiv.org/abs/1812.03515",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244199"
+   ],
+   "reason": "Community review (issue 244199): MathOverflow 139876 at https://mathoverflow.net/questions/139876 asks whether all planar shapes of constant width admit a measure over their interior such that the measure between any two parallel lines intersecting the shape is proportional to their distance. The negative answer (only the disk admits such a measure) was already stated on the thread by fedja in 2017 and proved in full in April 2025 by Will Sawin and Anton Petrunin on the linked MathOverflow question 6964, using the exact first-moment linearity argument formalized in `proofs/mo-139876.lean`. Verbatim evidence: - Comment 361006 by Anton Petrunin on MO 139876 at https://mathoverflow.net/questions/139876#comment361006_139876 : \"The same question appeared in the comments here: mathoverflow.net/questions/6964/egalitarian-measures\" - Comment 705667 by fedja on MO 139876 (2017-11-09) at https://mathoverflow.net/questions/139876#comment705667_139876 : \"No, the disk is the only such shape.\" - Answer 491664 by Will Sawin on MO 6964 (2025-04-25) at https://mathoverflow.net/a/491664 : proves that if the pushforward along every unit projection `x ↦ x · v` is uniform on `[min(x·v), max(x·v)]`, then integrating `x · v` gives `(max…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244199
+  },
+  "mo-205879": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/205879",
+    "https://mathoverflow.net/a/206069",
+    "https://stacks.math.columbia.edu/tag/00TH",
+    "https://stacks.math.columbia.edu/tag/04EX",
+    "https://stacks.math.columbia.edu/tag/06AG",
+    "https://stacks.math.columbia.edu/tag/06AF",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244293"
+   ],
+   "reason": "Community review (issue 244293): Both questions in MathOverflow 205879 ask for a proof of an already-published characterization rather than an open problem, and both are settled verbatim in full generality by standard results in the Stacks Project. In particular, Question 2 quotes Kazuya Kato's 1982 Lemma 1 verbatim and asks why the flat lift is unique, while the exact general lifting-and-flatness argument formalized in `proofs/mo-205879.lean` is proved without Noetherian or finiteness assumptions in Stacks Project Lemma 37.10.3 (Tag 06AG). **Sources:** - MathOverflow question: https://mathoverflow.net/questions/205879 and Answer https://mathoverflow.net/a/206069 (citing EGA 0_IV, 19.7.1.5 for Question 1) - Stacks Project Definition 10.138.1 (formally smooth lifting): https://stacks.math.columbia.edu/tag/00TH - Stacks Project Definition 37.2.1 (finite-order thickenings): https://stacks.math.columbia.edu/tag/04EX - Stacks Project Lemma 37.10.3 (isomorphisms lift along finite-order thickenings when target/source is flat): https://stacks.math.columbia.edu/tag/06AG (using Lemma 37.10.2 https://stacks.math.columbia.edu/tag/06AF and Lemma 10.101.8 https://stacks.math.columbia.edu/tag/06A5 ) **Why both parts are already…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244293
+  },
+  "mo-222641": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/222641",
+    "https://math.stackexchange.com/questions/550769",
+    "https://math.stackexchange.com/a/4293066",
+    "https://doi.org/10.2996/kmj/1123767007",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-222641.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-222641.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244434"
+   ],
+   "reason": "Community review (issue 244434): MathOverflow 222641 is not an open problem: it explicitly asks for help completing step (iii) of a classic published textbook exercise, Exercise *3 on page 261 of Lars V. Ahlfors, *Complex Analysis* (3rd ed., McGraw-Hill, 1979, Chapter 6, Section 5.1). Although `proofs/mo-222641.lean` gives a clean homotopy proof of that step (and the answer on the linked MSE cross-post skips a topological separation step), formalizing a classical textbook theorem and exercise from Ahlfors's text is already known mathematics rather than a new result. **Sources:** - MathOverflow question: https://mathoverflow.net/questions/222641 - Linked MSE cross-post: https://math.stackexchange.com/questions/550769 (with answer attempt https://math.stackexchange.com/a/4293066 ) - Literature citing the classical univalence/convexity of convex combinations of extremal horizontal and vertical slit mappings: M. Shiba, *Univalence of a complex linear combination of two extremal parallel slit mappings*, Analysis 27 (2007), 301–310; F. Maitani, *Conformal slit mappings from periodic domains*, Kodai Math. J. 28 (2005), 265–274, https://doi.org/10.2996/kmj/1123767007 **Why this is a known textbook exercise:** - **Source i…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244434
+  },
+  "mo-272639": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/272639",
+    "https://math.stackexchange.com/questions/836856",
+    "https://arxiv.org/abs/1407.3604",
+    "https://doi.org/10.1112/jlms/s1-38.1.433",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244576"
+   ],
+   "reason": "Community review (issue 244576): The question was already answered negatively in ZFC by R. O. Davies (1963), *Covering the plane with denumerably many curves*, which was cited directly in the MathOverflow comments on the day the question was asked and is acknowledged in `statements/mo-272639.lean` itself. Davies's covering of $\\mathbb{R}^2$ by countably many rotated function graphs restricts immediately to a positive-measure open disk $D \\subset [0,1]^2$ fixed setwise by rotations around its center. Sources: https://mathoverflow.net/questions/272639 https://math.stackexchange.com/questions/836856 https://arxiv.org/abs/1407.3604 https://doi.org/10.1112/jlms/s1-38.1.433",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244576
+  },
+  "mo-290399": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/290399",
+    "https://doi.org/10.1007/978-3-662-04728-6",
+    "https://arxiv.org/abs/math/0206056",
+    "https://mathoverflow.net/questions/230856",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244622"
+   ],
+   "reason": "Community review (issue 244622): This is a standard textbook consequence of the non-Archimedean Hahn–Banach theorem, and the MathOverflow comments already completed the representation-theoretic reduction and explicitly narrowed the remaining step to a reference request for Hahn–Banach separation on locally convex $\\mathbb{Q}_p$-spaces. That exact separation result is established in Peter Schneider, *Nonarchimedean Functional Analysis* (Springer, 2002, §9, Proposition 9.2 and Corollary 9.3), and the dual-injectivity implication is used as a standard fact in Schneider–Teitelbaum (2003). Sources: https://mathoverflow.net/questions/290399 https://doi.org/10.1007/978-3-662-04728-6 https://arxiv.org/abs/math/0206056 https://mathoverflow.net/questions/230856",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244622
   }
  },
  "checked": {
