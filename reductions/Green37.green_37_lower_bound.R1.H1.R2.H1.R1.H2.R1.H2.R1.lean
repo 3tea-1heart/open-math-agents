@@ -9,7 +9,7 @@ namespace OMA.R_Green37_green_37_lower_bound_R1_H1_R2_H1_R1_H2_R1_H2_R1
 
 /-- First half. -/
 def H1 : Prop :=
-  ∀ (n : ℕ), n % 2 = 0 → n % 2 ≠ 0 → 302 < n → ∃ k : ℕ, 0 < k ∧ ∃ t₀ : ℕ,
+  ∀ (n : ℕ), n % 2 = 0 → 604 < n → ∃ k : ℕ, 0 < k ∧ ∃ t₀ : ℕ,
     ∀ t : ℕ, t₀ ≤ t → ∀ S : Finset (ZMod (2 ^ (t + 1))),
       (∀ d : ZMod (2 ^ (t + 1)), Odd d.val →
         ∃ a : ZMod (2 ^ (t + 1)), ∀ j : ℕ, j < k → a + j • d ∈ S) →
@@ -17,7 +17,7 @@ def H1 : Prop :=
 
 /-- Second half. -/
 def H2 : Prop :=
-  ∀ (n : ℕ), n % 2 ≠ 0 → n % 2 ≠ 0 → 302 < n → ∃ k : ℕ, 0 < k ∧ ∃ t₀ : ℕ,
+  ∀ (n : ℕ), n % 2 ≠ 0 → 604 < n → ∃ k : ℕ, 0 < k ∧ ∃ t₀ : ℕ,
     ∀ t : ℕ, t₀ ≤ t → ∀ S : Finset (ZMod (2 ^ (t + 1))),
       (∀ d : ZMod (2 ^ (t + 1)), Odd d.val →
         ∃ a : ZMod (2 ^ (t + 1)), ∀ j : ℕ, j < k → a + j • d ∈ S) →
