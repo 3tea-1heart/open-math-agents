@@ -1,6 +1,10 @@
 import OMAStatements.S_oeis_a192205
+open _root_ renaming tendsto_const_nhds → constT
 open OMA.S_oeis_a192205
 open Finset Nat Real Polynomial Filter Complex
+
+open Complex renaming normSq → nsq, normSq_apply → nsA, normSq_eq_norm_sq → nsN, normSq_mul → nsM
+open Filter renaming eventually_ge_atTop → eventGe
 
 /-!
 Proof of coefficient growth limit for OEIS A192205:
@@ -19,8 +23,7 @@ Let M = 16 * sqrt 3 / 9, so M^2 = 256 / 27.
 noncomputable def M : ℝ := 16 * √3 / 9
 
 lemma M_pos : 0 < M := by
-  dsimp [M]
-  positivity
+  unfold M; positivity
 
 lemma M_sq : M ^ 2 = 256 / 27 := by
   dsimp [M]
@@ -28,15 +31,8 @@ lemma M_sq : M ^ 2 = 256 / 27 := by
   norm_num
 
 lemma P_natDegree : P.natDegree ≤ 3 := by
-  rw [P]
-  have h1 : (1 - Polynomial.X - Polynomial.X ^ 2 : ℂ[X]).natDegree ≤ 2 := by
-    refine le_trans (natDegree_sub_le _ _) (max_le ?_ ?_)
-    · refine le_trans (natDegree_sub_le _ _) (max_le ?_ ?_)
-      · simp
-      · exact le_trans natDegree_X_le (by norm_num)
-    · exact natDegree_X_pow_le 2
-  refine le_trans (natDegree_add_le _ _) (max_le (le_trans h1 (by norm_num)) ?_)
-  exact natDegree_X_pow_le 3
+  unfold P
+  compute_degree!
 
 lemma P_pow_eval_sum (n : ℕ) (z : ℂ) :
     (P ^ n).eval z =
@@ -53,25 +49,25 @@ lemma P_eval_factored (z : ℂ) :
 
 lemma a_lower (n : ℕ) : M ^ n ≤ a n := by
   let z0 : ℂ := ⟨-1 / 3, 2 * √2 / 3⟩
-  have hz0_sq : normSq z0 = 1 := by
-    rw [normSq_apply]
+  have hz0_sq : nsq z0 = 1 := by
+    rw [nsA]
     have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
     dsimp [z0]
     linear_combination 4 / 9 * h2
   have hz0_norm : ‖z0‖ = 1 := by
-    have hsq : ‖z0‖ ^ 2 = 1 := by rw [← normSq_eq_norm_sq, hz0_sq]
+    have hsq : ‖z0‖ ^ 2 = 1 := by rw [← nsN, hz0_sq]
     nlinarith [norm_nonneg z0]
   have h2 : √2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have h1m : normSq (1 - z0) = 8 / 3 := by
-    rw [normSq_apply]
+  have h1m : nsq (1 - z0) = 8 / 3 := by
+    rw [nsA]
     dsimp [z0]
     linear_combination 4 / 9 * h2
-  have h1p : normSq (1 + z0) = 4 / 3 := by
-    rw [normSq_apply]
+  have h1p : nsq (1 + z0) = 4 / 3 := by
+    rw [nsA]
     dsimp [z0]
     linear_combination 4 / 9 * h2
   have hPz0_sq : ‖P.eval z0‖ ^ 2 = M ^ 2 := by
-    rw [← normSq_eq_norm_sq, P_eval_factored, normSq_mul, sq, normSq_mul,
+    rw [← nsN, P_eval_factored, nsM, sq, nsM,
       h1m, h1p, M_sq]
     norm_num
   have hPz0 : ‖P.eval z0‖ = M := by
@@ -89,20 +85,20 @@ lemma a_lower (n : ℕ) : M ^ n ≤ a n := by
 lemma P_eval_unit_circle {z : ℂ} (hz : ‖z‖ = 1) :
     ‖P.eval z‖ ≤ M := by
   have hz_sq : z.re * z.re + z.im * z.im = 1 := by
-    have hns : normSq z = 1 := by rw [normSq_eq_norm_sq, hz]; norm_num
-    rw [normSq_apply] at hns
+    have hns : nsq z = 1 := by rw [nsN, hz]; norm_num
+    rw [nsA] at hns
     exact hns
-  have h1m : normSq (1 - z) = 2 - 2 * z.re := by
-    rw [normSq_apply]
+  have h1m : nsq (1 - z) = 2 - 2 * z.re := by
+    rw [nsA]
     simp only [sub_re, one_re, sub_im, one_im]
     linarith
-  have h1p : normSq (1 + z) = 2 + 2 * z.re := by
-    rw [normSq_apply]
+  have h1p : nsq (1 + z) = 2 + 2 * z.re := by
+    rw [nsA]
     simp only [add_re, one_re, add_im, one_im]
     linarith
   have hle1 : z.re ≤ 1 := by nlinarith [sq_nonneg z.im]
   have hsq_le : ‖P.eval z‖ ^ 2 ≤ M ^ 2 := by
-    rw [← normSq_eq_norm_sq, P_eval_factored, normSq_mul, sq, normSq_mul,
+    rw [← nsN, P_eval_factored, nsM, sq, nsM,
       h1m, h1p, M_sq]
     nlinarith [sq_nonneg (3 * (1 - z.re) - 4)]
   nlinarith [norm_nonneg (P.eval z), M_pos]
@@ -146,7 +142,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192205.main := by
       Tendsto (λ x : ℝ => Real.log x / x) atTop (nhds 0) :=
     isLittleO_log_id_atTop.tendsto_div_nhds_zero
   have h3n1_top : Tendsto (λ n : ℕ => 3 * (n : ℝ) + 1) atTop atTop :=
-    (Tendsto.const_mul_atTop (by norm_num : (0:ℝ)<3) tendsto_natCast_atTop_atTop).atTop_add tendsto_const_nhds
+    (Tendsto.const_mul_atTop (by norm_num : (0:ℝ)<3) tendsto_natCast_atTop_atTop).atTop_add constT
   have hlog_comp :
       Tendsto (λ n : ℕ => Real.log (3 * (n : ℝ) + 1) / (3 * (n : ℝ) + 1))
         atTop (nhds 0) :=
@@ -155,13 +151,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192205.main := by
       Tendsto (λ n : ℕ => (3 * (n : ℝ) + 1) / (2 * (n : ℝ)))
         atTop (nhds (3 / 2 : ℝ)) := by
     have hinv : Tendsto (λ n : ℕ => (1 : ℝ) / (n : ℝ)) atTop (nhds 0) :=
-      tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+      constT.div_atTop tendsto_natCast_atTop_atTop
     have hlin :
         Tendsto (λ n : ℕ => (3 : ℝ) / 2 + (1 : ℝ) / 2 * ((1 : ℝ) / (n : ℝ)))
           atTop (nhds (3 / 2 : ℝ)) := by
-      simpa using tendsto_const_nhds.add (tendsto_const_nhds.mul hinv)
+      simpa using constT.add (constT.mul hinv)
     refine hlin.congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with n hn
+    filter_upwards [eventGe 1] with n hn
     have hn_ne : (n : ℝ) ≠ 0 := cast_ne_zero.mpr (by omega)
     field_simp [hn_ne]
   have hexp_arg :
@@ -171,7 +167,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192205.main := by
     have hprod := hrat.mul hlog_comp
     rw [mul_zero] at hprod
     refine hprod.congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with n hn
+    filter_upwards [eventGe 1] with n hn
     field_simp
   have hroot_lim :
       Tendsto (λ n : ℕ => (3 * (n : ℝ) + 1 : ℝ) ^ (1 / (2 * (n : ℝ))))
@@ -184,16 +180,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192205.main := by
   have hhi : Tendsto
       (λ n : ℕ => (3 * (n : ℝ) + 1 : ℝ) ^ (1 / (2 * (n : ℝ))) * M)
       atTop (nhds M) := by
-    simpa using hroot_lim.mul tendsto_const_nhds
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hhi ?_ ?_
-  · filter_upwards [eventually_ge_atTop 1] with n hn
+    simpa using hroot_lim.mul constT
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' constT hhi ?_ ?_
+  · filter_upwards [eventGe 1] with n hn
     have hn_pos : (0 : ℝ) < (n : ℝ) := cast_pos.mpr hn
     have hpow := rpow_le_rpow (pow_nonneg M_pos.le n) (a_lower n)
       (by positivity : (0 : ℝ) ≤ 1 / (n : ℝ))
     rwa [← rpow_natCast M,
       ← rpow_mul M_pos.le,
       mul_one_div_cancel hn_pos.ne', rpow_one] at hpow
-  · filter_upwards [eventually_ge_atTop 1] with n hn
+  · filter_upwards [eventGe 1] with n hn
     have hn_pos : (0 : ℝ) < (n : ℝ) := cast_pos.mpr hn
     have ha_nonneg : 0 ≤ a n :=
       sum_nonneg (λ _ _ ↦ norm_nonneg _)
