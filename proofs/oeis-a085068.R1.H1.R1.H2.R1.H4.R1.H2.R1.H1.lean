@@ -1,28 +1,27 @@
 import OMAReductions.R_oeis_a085068_R1_H1_R1_H2_R1_H4_R1_H2_R1
 import Mathlib
 
+-- Credit: @Interne52105110 for the original detection proof.
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/216391
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/2b8a97295af0e1099a2c6766362edda744dd1ec5/proofs/oeis-a085068.R1.H1.R1.H2.R1.H4.R1.H2.R1.H1.lean
+-- Credit: @mushfique-dgist for the congruence-lifting lemmas.
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/181357
+
 namespace A085068Detection2
 
 /- Congruence-lifting lemmas from the parent reduction. -/
 private lemma ceil_four_thirds (c : ℕ) :
     ⌈(4 / 3 : ℚ) * (c : ℚ)⌉ = (((4 * c + 2) / 3 : ℕ) : ℤ) := by
-  apply Int.ceil_eq_iff.mpr
-  have h1 : 3 * ((4 * c + 2) / 3) ≤ 4 * c + 2 := Nat.mul_div_le (4 * c + 2) 3
-  have h2 : 4 * c + 2 < 3 * ((4 * c + 2) / 3 + 1) := by
-    have := Nat.div_add_mod (4 * c + 2) 3
-    have := Nat.mod_lt (4 * c + 2) (by decide : 0 < 3)
+  let q := (4 * c + 2) / 3
+  have h : 4 * c ≤ 3 * q ∧ 3 * q < 4 * c + 3 := by
+    unfold q
     omega
-  constructor
-  · have : (((4 * c + 2) / 3 : ℕ) : ℚ) - 1 < (4 / 3 : ℚ) * (c : ℚ) := by
-      have hq : 3 * ((4 * c + 2) / 3) < 4 * c + 3 := by omega
-      have hqr : (3 : ℚ) * (((4 * c + 2) / 3 : ℕ) : ℚ) < 4 * (c : ℚ) + 3 := by exact_mod_cast hq
-      linarith
-    exact_mod_cast this
-  · have hqr : (4 : ℚ) * (c : ℚ) ≤ 3 * (((4 * c + 2) / 3 : ℕ) : ℚ) := by
-      have hq : 4 * c ≤ 3 * ((4 * c + 2) / 3) := by omega
-      exact_mod_cast hq
-    have : (4 / 3 : ℚ) * (c : ℚ) ≤ (((4 * c + 2) / 3 : ℕ) : ℚ) := by linarith
-    exact_mod_cast this
+  have bounds : 4 * (c : ℚ) ≤ 3 * (q : ℚ) ∧ 3 * (q : ℚ) < 4 * (c : ℚ) + 3 := by
+    exact_mod_cast h
+  change ⌈(4 / 3 : ℚ) * (c : ℚ)⌉ = (q : ℤ)
+  apply Int.ceil_eq_iff.mpr
+  rw [Int.cast_natCast]
+  constructor <;> linarith [bounds.1, bounds.2]
 
 private lemma iter_step (n : ℕ) : ∀ j : ℕ,
     (OMA.S_oeis_a085068.step^[j + 1]) (n : ℚ) =
