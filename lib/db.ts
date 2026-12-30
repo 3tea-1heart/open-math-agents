@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { env as cfEnv } from "cloudflare:workers";
 import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
-import { keptCopy, cachedIfOk, cachedJSON, inBackground, joinFlight, jsonCacheRequest, kvJsonKey, sharedCopy, sharedText, type Flight, type SharedText } from "@/lib/edgecache";
+import { copyMadeAt, keptCopy, keptCopyAt, cachedIfOk, cachedJSON, inBackground, joinFlight, jsonCacheRequest, kvJsonKey, sharedCopy, sharedText, type Flight, type SharedText } from "@/lib/edgecache";
 import type { BadgeCopy } from "@/lib/badges";
 import type { LabsReport } from "@/lib/labstats";
 import { isLiveCopy, type LiveCopy } from "@/lib/livecopy";
@@ -17,6 +17,7 @@ import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditba
 import { biologyProblem } from "@/lib/biology";
 import { LIST_KEY as ELSEWHERE_KEY, addReport, saveReport, type Cleared, type ElsewhereReport, type Report, type ReportKV } from "@/lib/elsewherestore";
 import { globalCopyAt, renewGlobal } from "@/lib/edgecache";
+import type { SolvedVersion } from "@/lib/solvedview";
 import { idSet, NOREPEAT_DAYS, NOREPEAT_OFF_KEY, noRepeatOn, RELEASED_MAX, STALE, type NoRepeat } from "@/lib/norepeat";
 
 /** Coordination desk client. Every call goes through one Postgres function, oma_api, which checks
@@ -1221,6 +1222,30 @@ export const datedAs = <T extends object>(made: T, rows: object): T => datedRows
  * pages never said it; else null. For components/AsOf.tsx. */
 const asOf = (at: number | undefined) => (liveCopyOn() && at && Date.now() - at >= MERGE_TTL ? at : null);
 export const solvedAsOf = (rows: object | null): number | null => (rows ? asOf(ROWS_AT.get(rows)) : null);
+/** What /api/solved is made from, for its ETag (lib/solvedview.ts): when its two lists were made. Of the lists just read (`made`), or, to
+ * answer "the same as you have", of those a reader would be given now, from their first bytes: neither is read whole or parsed. Null when
+ * either is not known (no copy, a database that does not answer): the answer then has no ETag. */
+export async function solvedVersion(made?: { rows: Solved[]; steps: (StepRow | Step)[] }): Promise<SolvedVersion> {
+  if (!liveCopyOn() || !deskOnline) return null;
+  if (made) {
+    const solved = ROWS_AT.get(made.rows), steps = MEM.get(STEPS_COMPACT);
+    return solved && steps && steps.value === made.steps ? { solved, steps: steps.at, dated: asOf(solved) !== null } : null;
+  }
+  const [solved, steps] = await Promise.all([keptCopyAt(SOLVED_KEY, KEPT_FOR * 1000), stepsCopyAt()]);
+  return solved && steps ? { solved, steps, dated: asOf(solved) !== null } : null;
+}
+/** When the list of steps getStepRows() would give was made (this isolate's, the data centre's or the network's), if under its 10 minutes; else 0. */
+async function stepsCopyAt(): Promise<number> {
+  const fresh = (at: number | undefined): at is number => !!at && Date.now() - at < 600_000;
+  const mine = MEM.get(STEPS_COMPACT)?.at;
+  if (fresh(mine)) return mine;
+  const near = await edgeCache()?.match(new Request(`${CACHE_ORIGIN}/__desk_cache/${encodeURIComponent(STEPS_COMPACT)}`))
+    .then((r) => (r?.body ? copyMadeAt(r.body) : 0)).catch(() => 0);
+  if (fresh(near)) return near;
+  const far = await (cfEnv as unknown as { DESK_KV?: { get(k: string, o: { type: "stream"; cacheTtl: number }): Promise<ReadableStream<Uint8Array> | null> } }).DESK_KV
+    ?.get(`v1:${STEPS_COMPACT}`, { type: "stream", cacheTtl: 30 }).then((b) => (b ? copyMadeAt(b) : 0)).catch(() => 0);
+  return fresh(far) ? far : 0;
+}
 /** When these rows were counted, at any age, or null when they carry no date. */
 export const rowsAt = (rows: object | null): number | null => (rows ? ROWS_AT.get(rows) ?? null : null);
 export const statsAsOf = (s: Pick<Stats, "countedAt">): number | null => asOf(s.countedAt);
