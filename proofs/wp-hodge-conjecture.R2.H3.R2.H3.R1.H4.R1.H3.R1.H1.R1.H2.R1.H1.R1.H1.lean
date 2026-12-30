@@ -2310,10 +2310,14 @@ lemma eliminate_t {K : Type} [CommRing K] [IsDomain K] {p q : Polynomial K} (hp 
   change φ (C b) = φ q * l D at h
   rw [h,yq,zero_mul]
 
+private lemma away_from_roots {p : Polynomial ℂ} (hp : p ≠ 0) :
+    ∀ᶠ x in cofinite, p.eval x ≠ 0 :=
+  (Polynomial.finite_setOfPred_isRoot hp).compl_mem_cofinite
+
 lemma avoid {p q : F} (hp : Prime p) (nd : ¬p ∣ q) :
     ∀ᶠ t : ℂ in cofinite, ∀ y, atXY t y p = 0 → atXY t y q ≠ 0 := by
   obtain ⟨b,nb,h⟩ := eliminate_t hp nd
-  filter_upwards [Polynomial.eventually_eval_ne_zero_cofinite nb] with x hx
+  filter_upwards [away_from_roots nb] with x hx
   intro y yp yq
   exact hx ((xy_C x y b).symm.trans (h (atXY x y) yp yq))
 
@@ -2367,7 +2371,7 @@ lemma generic_root (p : F) (np : p ≠ 0) :
     by_cases deg : p.natDegree = 0
     · have nc : p.coeff 0 ≠ 0 := fun h => hp.ne_zero
         ((eq_C_of_natDegree_eq_zero deg).trans (by rw [h,map_zero]))
-      filter_upwards [ih na,eventually_eval_ne_zero_cofinite nc] with z hz hn
+      filter_upwards [ih na,away_from_roots nc] with z hz hn
       intro f cf eq
       apply hz f cf
       filter_upwards [eq,(p.coeff 0).continuous.continuousAt.eventually_ne hn] with x hx hnx
@@ -2430,7 +2434,7 @@ lemma extend (p : F) (np : p ≠ 0) (q : R) (nq : q ≠ 0)
     exact mul_le_mul_of_nonneg_left b (norm_nonneg _)
   refine ⟨?_,bound⟩
   have diff : ∀ᶠ t in cofinite, DifferentiableAt ℂ h t := by
-    filter_upwards [generic_root p np,eventually_eval_ne_zero_cofinite nq] with t ht qt
+    filter_upwards [generic_root p np,away_from_roots nq] with t ht qt
     have df := ht f (cf t qt) ((q.continuous.continuousAt.eventually_ne qt).mono root)
     exact (q.differentiable _).mul ((p.leadingCoeff.differentiable _).mul df)
   intro x
