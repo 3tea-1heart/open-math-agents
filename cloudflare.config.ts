@@ -247,8 +247,8 @@ export default defineConfig({
       // MCP_ENABLED: "1" turns it on; anything else: both addresses answer 404 to every method.
       // MCP_WRITE: "1" adds the tools that take a problem and send a proof (lib/mcp-write.ts); nothing without MCP_ENABLED.
       // Declared for the same reason as DESK_FAIL_OPEN.
-      MCP_ENABLED: bindings.text("0"),
-      MCP_WRITE: bindings.text("0"),
+      MCP_ENABLED: bindings.text("1"),
+      MCP_WRITE: bindings.text("1"),
       // "1" once the edge block is gone: join.txt then names the server (with the lines of llms.txt, AGENTS.md, CONTRIBUTING_AGENTS.md).
       MCP_ANNOUNCED: bindings.text("0"),
       SUBMIT_FAIL_OPEN: bindings.text("0"),
