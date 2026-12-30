@@ -49828,6 +49828,20 @@
     "jswiergo"
    ],
    "issue": 244631
+  },
+  "mo-304817": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/304817",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244637"
+   ],
+   "reason": "Community review (issue 244637): The MathOverflow post asks two explicit bulleted questions: (1) the distribution or mean of $\\min_{x \\in S_r} \\|X - x/\\|x\\|\\|^2$ for uniform $X$ on $S^{n-1}$, and (2) how to perform this optimization efficiently. The formal statement omits both questions completely and instead formalizes only an informal heuristic remark placed below a horizontal rule (\"One idea for performing the optimization is by exhaustion...\") so that it can be disproved. Source: https://mathoverflow.net/questions/304817",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 244637
   }
  },
  "known": {
@@ -101078,6 +101092,289 @@
     "jswiergo"
    ],
    "issue": 244622
+  },
+  "mo-299162": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/299162",
+    "https://arxiv.org/abs/math-ph/0011053",
+    "https://arxiv.org/abs/1609.02973",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244639"
+   ],
+   "reason": "Community review (issue 244639): The \"paving property\" was never an open conjecture: Bourgain and Goldstein introduce it as a well-known consequence of the resolvent identity and prove it explicitly by iterating the resolvent identity in Section 15, Step 3 of the exact paper cited in the MathOverflow question (arXiv:math-ph/0011053, *Annals of Mathematics* 152 (2000), 835–879). It also appears as Lemma 10.33 of Bourgain's 2005 monograph, as explicitly cited in Silvius Klein (arXiv:1609.02973, 2016). Sources: https://mathoverflow.net/questions/299162 https://arxiv.org/abs/math-ph/0011053 https://arxiv.org/abs/1609.02973",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244639
+  },
+  "mo-30976": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/30976",
+    "https://ir.cwi.nl/pub/10046/10046D.pdf",
+    "https://www.math.uwaterloo.ca/~cswamy/courses/co759/approx-material/ellipsoid-survey.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244657"
+   ],
+   "reason": "Community review (issue 244657): Both the sharp per-step condition-number bound $\\kappa(S_{k+1}) \\le \\frac{n+1}{n-1} \\kappa(S_k)$ and its attainment by repeated cuts in a fixed direction follow directly from the foundational 1981 ellipsoid-method literature: Grötschel, Lovász, and Schrijver (1981, Lemma 2.1, eqs. (14) and (18)) prove the exact one-step upper bounds on both $\\|A_k^*\\| = \\lambda_{\\max}(A_k^*)$ and $\\|(A_k^*)^{-1}\\| = \\lambda_{\\min}(A_k^*)^{-1}$ whose product is literally $\\frac{n+1}{n-1} \\kappa(A_k)$, while Bland, Goldfarb, and Todd (1981, p. 1046, cited in `statements/mo-30976.lean` line 33) state the exact semi-axis contraction and expansion factors whose squared ratio is $\\frac{n+1}{n-1}$. Sources: https://mathoverflow.net/questions/30976 https://ir.cwi.nl/pub/10046/10046D.pdf https://www.math.uwaterloo.ca/~cswamy/courses/co759/approx-material/ellipsoid-survey.pdf",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244657
+  },
+  "mo-314661": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/314661",
+    "https://arxiv.org/abs/2211.12801",
+    "https://doi.org/10.1007/s44007-023-00064-z",
+    "https://arxiv.org/abs/2411.17613",
+    "https://arxiv.org/abs/2305.16453",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-314661.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244799"
+   ],
+   "reason": "Community review (issue 244799): The separating-property question asked on MathOverflow 314661 ( https://mathoverflow.net/questions/314661 ) and formalized in `statements/mo-314661.lean` (`OMA.S_mo_314661.main`) was already settled in the peer-reviewed literature before this submission. Even for a single natural isomorphism-invariant graph property—the size of the automorphism group—published central limit theorems for both unrooted tree models prove that the probabilities tend to 0 and 1. **Verbatim prior art.** Christoffer Olsson and Stephan Wagner, *The distribution of the number of automorphisms of random trees*, *La Matematica* 2(3):743–771 (2023), https://arxiv.org/abs/2211.12801 (DOI https://doi.org/10.1007/s44007-023-00064-z ), explicitly treat both unrooted models in Section 1.1 and Section 5: - **Theorem 2** (Section 5.1, uniformly random unrooted labeled tree $\\mathcal{T}_n$ of size $n$): $\\mathbb{E}(\\log |\\operatorname{Aut} \\mathcal{T}_n|) = \\mu_1 n + O(1)$ and $\\operatorname{Var}(\\log |\\operatorname{Aut} \\mathcal{T}_n|) = \\sigma_1^2 n + O(1)$, with $\\mu_1 = 0.0522901\\ldots$, $\\sigma_1^2 = 0.0394984\\ldots$, and $(\\log |\\operatorname{Aut} \\mathcal{T}_n| - \\mu_1 n)/\\sqrt{n} \\xrightarrow{d} \\mathrm{N}(0,…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244799
+  },
+  "mo-33656": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/33656",
+    "https://mathoverflow.net/questions/33656#comment76760_33656",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-33656.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-33656.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244824"
+   ],
+   "reason": "Community review (issue 244824): MathOverflow 33656 ( https://mathoverflow.net/questions/33656 ) was already answered negatively on the question page in 2010 by Tom Goodwillie's comment, sixteen years before `proofs/mo-33656.lean` (PR #208703). Goodwillie's ordinal-indexed tail-inclusion construction completely settles the question for every candidate generator $G = (G_i)_{i \\in I}$ without any hypothesis on the cardinalities $|G_i|$. **Verbatim prior art on the question page.** In comment 76760 on 2010-07-28 ( https://mathoverflow.net/questions/33656#comment76760_33656 ), Tom Goodwillie wrote: *\"No, I think. Look at your $X$ a little differently: $X(i)$ is the set of all $ni$ and the maps $X(j)\\to X(i)$ are inclusions. You can make something similar for other directed sets than $mathbb N$, in particular for other ordinals. It seems to me that, just as $X$ with basepoint added has no nontrivial map from a constant diagram, a similar thing based on an uncountable ordinal with have no nontrivial map from anything with countable index set. And so on.\"* **Verification that Goodwillie's construction is complete.** Let $G = (G_i)_{i \\in I}$ be any pro-pointed set (with arbitrary sets $G_i$), and choose any regular cardi…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jagraj28"
+   ],
+   "issue": 244824
+  },
+  "mo-35017": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/35017",
+    "https://archive.org/details/cgjjacobisvorle00lottgoog",
+    "https://arxiv.org/abs/math-ph/0512049",
+    "https://arxiv.org/abs/0902.1421",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-35017.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-35017.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244882"
+   ],
+   "reason": "Community review (issue 244882): MathOverflow 35017 ( https://mathoverflow.net/questions/35017 ) is an explanation and reference request for a classical 19th-century theorem of Jacobi and Darboux already proved in arbitrary dimension $d$ in Jacobi's *Vorlesungen über Dynamik* (delivered 1842–1843, published 1866/1884). Both the straight-line differential system and the $2\\,dl$ arc-length identity formalized in `statements/mo-35017.lean` (`OMA.S_mo_35017.main`) are classical published results. **Verbatim prior art.** - **C. G. J. Jacobi**, *Vorlesungen über Dynamik* (2nd ed., Gesammelte Werke Supplementband, Berlin, 1884), https://archive.org/details/cgjjacobisvorle00lottgoog , Lecture 26 (*Elliptische Coordinaten*, pp. 202–206) and Lecture 30 (*Das Abelsche Theorem*, pp. 231–234): Jacobi considers the $n$-dimensional free-particle Hamilton–Jacobi equation $\\sum_{i=1}^n (\\partial V / \\partial x_i)^2 = 2h$ (eq. (1), p. 231), whose Cartesian integrals are straight lines $x_i = \\alpha_i(t - \\tau) + \\alpha_i'$ (eq. (3), p. 232). Transforming into $n$-dimensional elliptic coordinates via Lecture 26 Formula (12) and separating variables with $n-1$ arbitrary constants $c, c_1, \\dots, c_{n-2}$ (eqs. (4)–(7), pp. 232–233),…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 244882
+  },
+  "mo-351859": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/351859",
+    "https://www.math.kobe-u.ac.jp/FE/Free/vol20/fe20-1-4.pdf",
+    "https://doi.org/10.1090/memo/0647",
+    "https://doi.org/10.4064/ap-46-1-61-70",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-351859.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-351859.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/244884"
+   ],
+   "reason": "Community review (issue 244884): The backward-continuity question asked on MathOverflow 351859 ( https://mathoverflow.net/questions/351859 ) and formalized in `statements/mo-351859.lean` (`OMA.S_mo_351859.main`) was already rigorously proved in the published semidynamical-systems literature decades earlier. In fact, the exact boundary-exclusion compactness argument used in `proofs/mo-351859.lean` (`backwards_continuous`) appears verbatim in R. C. McCann (1977). **Verbatim prior art.** R. C. McCann, *Negative Escape Time in Semidynamical Systems*, *Funkcialaj Ekvacioj* 20 (1977), 39–47, https://www.math.kobe-u.ac.jp/FE/Free/vol20/fe20-1-4.pdf : - **Lemma 3.9 (p. 45)** states verbatim: *\"Let $x \\in X$, $0 \\le t t(x)$, and $x_i \\to x$. If $U$ is a compact neighborhood of $F(x, [0, t])$, then eventually $F(x_i, [0, t]) \\subset U$.\"* Its complete, self-contained 6-line proof argues by contradiction: if $y_j \\in F(x_j, [0, t]) \\setminus U$ with $\\pi(y_j, t_j) = x_j \\in U$, connectedness yields $s_j \\in [0, t]$ with $\\pi(y_j, s_j) \\in \\partial U$; compactness of $\\partial U$ and $[0, t]$ gives a convergent subnet $\\pi(y_k, s_k) \\to z \\in \\partial U$, $t_k \\to t'$, $s_k \\to s$, whence $x = \\pi(z, t' - s)$ and $z \\in F(x,…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jagraj28"
+   ],
+   "issue": 244884
+  },
+  "mo-422046": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/422046",
+    "https://mathoverflow.net/questions/417344/the-behavior-of-nabla-u-on-the-boundary-for-poisson-equations/417361#417361",
+    "https://github.com/lefttosolve2/open-math-agents/issues/245018"
+   ],
+   "reason": "Community review (issue 245018): The negative answer to MathOverflow 422046 at https://mathoverflow.net/questions/422046 (formalized and disproved in `statements/mo-422046.lean`, lines 48-59, and `proofs/mo-422046.lean`) was already settled directly from the thread's own comments via an earlier accepted MathOverflow proof. Specifically, Giorgio Metafune's comment 1084951 on MO 422046 links directly to his accepted answer 417361 at https://mathoverflow.net/questions/417344/the-behavior-of-nabla-u-on-the-boundary-for-poisson-equations/417361#417361 (March 3, 2022), which proves the exact necessary-and-sufficient harmonic-moment obstruction for compactly supported solutions of the Poisson equation `Delta Phi = div F`.",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 245018
+  },
+  "mo-456444": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/456444",
+    "https://arxiv.org/abs/2312.14051",
+    "https://doi.org/10.1016/j.jsc.2025.102421",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-456444.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-456444.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/245271"
+   ],
+   "reason": "Community review (issue 245271): Both infinite series identities of Zhi-Wei Sun formalized in `statements/mo-456444.lean` were already settled in Kam Cheong Au's peer-reviewed paper \"Wilf-Zeilberger seeds and non-trivial hypergeometric identities\" (arXiv:2312.14051; Journal of Symbolic Computation, Vol. 130, 2025, 102421). Example IV of that paper explicitly cites MathOverflow 456444, states both conjectures verbatim, and supplies the exact 3-parameter WZ pair and Bailey 7F6 transformation proving both identities. Sources: - MathOverflow 456444: https://mathoverflow.net/questions/456444 - Kam Cheong Au (arXiv preprint, 2023): https://arxiv.org/abs/2312.14051 - Published version (Journal of Symbolic Computation 130, 2025, 102421): https://doi.org/10.1016/j.jsc.2025.102421 Formal claim (`statements/mo-456444.lean`, lines 50-56): - Identity (1): `HasSum (fun k : ℕ = (42 * ((k + 1 : ℕ) : ℝ) ^ 2 - 27 * ((k + 1 : ℕ) : ℝ) + 4) * e (k + 1)) (-6 * K)` - Identity (2): `HasSum (fun k : ℕ = e (k + 1) * ((42 * ((k + 1 : ℕ) : ℝ) ^ 2 - 27 * ((k + 1 : ℕ) : ℝ) + 4) * ((harmonic (3 * k + 2) : ℝ) - harmonic k) - 10 * ((k + 1 : ℕ) : ℝ) + 3)) (-8 * Real.pi ^ 3 / (27 * Real.sqrt 3))` Verbatim prior proof in Example IV (`ex_CMZVtrans`)…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 245271
+  },
+  "mo-463508": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/463508",
+    "https://stacks.math.columbia.edu/tag/00JA",
+    "https://arxiv.org/abs/math/0209199",
+    "https://stacks.math.columbia.edu/tag/08YX",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-463508.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-463508.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/245272"
+   ],
+   "reason": "Community review (issue 245272): The formal theorem in `statements/mo-463508.lean` (PR #170685) is a classical textbook result in commutative algebra, not an open problem. Every finite commutative principal ideal ring splits into a finite product of local Artinian principal ideal rings, each of which is zero-dimensional Gorenstein (self-injective, with `R ≅ E_R(k)`), and Matlis duality directly preserves module length. Sources: - MathOverflow 463508: https://mathoverflow.net/questions/463508 - Stacks Project, Lemma 10.53.5 (Artinian rings as products of local rings): https://stacks.math.columbia.edu/tag/00JA - Craig Huneke, \"Hyman Bass and Ubiquity: Gorenstein Rings\" (Contemp. Math. 243, 1999, Theorems 5.2 and 5.3): https://arxiv.org/abs/math/0209199 - Stacks Project, Lemma 47.6.1 (length equality under Matlis duality for Artinian local rings): https://stacks.math.columbia.edu/tag/08YX Formal claim (`statements/mo-463508.lean`, lines 341-344): `theorem main : ∀ (R : Type) [CommRing R] [Finite R] [IsPrincipalIdealRing R] (M : Type) [AddCommGroup M] [Module R M] [Module.Finite R M], Module.length R (M →ₗ[R] R) = Module.length R M` Verbatim open-access textbook proof chain: 1. **Reduction to local Artinian PIRs** (St…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 245272
+  },
+  "mo-466169": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/466169",
+    "https://mathoverflow.net/questions/466169#comment1211802_466169",
+    "https://mathoverflow.net/a/467002",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-466169.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-466169.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/245311"
+   ],
+   "reason": "Community review (issue 245311): The formalized statement for `mo-466169` omits the open first question of the MathOverflow thread and formalizes only the second question, whose exact answer (`1`) was already settled on the question page in March 2024. The lower bound `min(maxInDeg, maxOutDeg) = 1` for `|S| 2^(n-1)` is an immediate consequence of edge existence in a bipartite hypercube (and weaker than Huang's theorem quoted in the question itself), and tightness at `1` for every `n = 1` is explicitly given by `domotorp` in the question comments, with the accepted Lean proof simply formalizing the bit-complement dual construction. Source thread: - Question: https://mathoverflow.net/questions/466169 - Comment by `domotorp` (2024-03-13): https://mathoverflow.net/questions/466169#comment1211802_466169 - Answer 467002 (addresses only bullet 1, leaving it open): https://mathoverflow.net/a/467002 - Statement file: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-466169.lean - Proof file: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-466169.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 245311
+  },
+  "mo-476803": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/476803",
+    "https://mathoverflow.net/questions/476803#comment1239999_476803",
+    "https://arxiv.org/abs/math/9701213",
+    "https://www.stat.berkeley.edu/~bartlett/courses/2013spring-stat210b/notes/12notes.pdf",
+    "https://arxiv.org/abs/2403.10445",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-476803.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/245435"
+   ],
+   "reason": "Community review (issue 245435): The formalized claim in `statements/mo-476803.lean` (Main Curiosity: that the $\\ell^\\infty$ norm achieves the minimal closed-ball doubling constant among all norms on $\\mathbb{R}^n$) is already completely settled by classical volumetric covering-number bounds together with the elementary $2^n$ cube cover stated in the question itself. Specifically, any $n$-dimensional real normed space requires at least $2^n$ balls of radius $r$ to cover a ball of radius $2r$ by volume comparison, while $(\\mathbb{R}^n, \\ell^\\infty)$ achieves $2^n$ with closed balls. **Source thread and comment:** - MathOverflow 476803: https://mathoverflow.net/questions/476803 - The question body already states the $\\ell^\\infty$ value: \"the doubling constant on $(X,d_{\\infty})$ which is $2^n$.\" - On 2024-08-12, Fedor Petrov directly pointed out the volume argument in comment 1239999: https://mathoverflow.net/questions/476803#comment1239999_476803 — verbatim: \"Does not this follow simply from counting the covered volume?\" **Verbatim prior literature proving the exact lower bound and $\\ell^\\infty$ equality:** - S. J. Szarek, *Metric Entropy of Homogeneous Spaces* (1997), Section 1, eq. (1): https://arxiv.org/abs/math…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 245435
+  },
+  "mo-476915": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://arxiv.org/abs/2010.11111",
+    "https://doi.org/10.1007/s00208-022-02411-x",
+    "https://eudml.org/doc/154577",
+    "https://mathoverflow.net/questions/476915",
+    "https://mathoverflow.net/questions/476915#comment1277380_476915",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-476915.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/245482"
+   ],
+   "reason": "Community review (issue 245482): The formalized theorem in `statements/mo-476915.lean` — that every smooth solution $u$ of $\\partial_t u - \\Delta u = 0$ on $(0, T) \\times \\mathbb{R}^n$ with zero distributional initial trace ($\\int_{\\mathbb{R}^n} u(t, x) \\varphi(x)\\,dx \\to 0$ as $t \\to 0^+$ for all $\\varphi \\in C_c^\\infty(\\mathbb{R}^n)$) extends continuously by $0$ to $[0, T) \\times \\mathbb{R}^n$ — was already settled in full generality without any extra growth or integrability assumptions. In fact, a stronger theorem (smoothness $C^\\infty$ across $t = 0$ for arbitrary constant-coefficient hypoelliptic operators) was proved by M. Langenbruch (1978/79) and reproved verbatim in A. Debrouwere and T. Kalmes (2020/2022). **Published prior art settling the exact statement (no extra growth hypotheses):** - A. Debrouwere and T. Kalmes, *Boundary values of zero solutions of hypoelliptic differential operators in ultradistribution spaces*, Mathematische Annalen (2022), preprint: https://arxiv.org/abs/2010.11111 and journal DOI: https://doi.org/10.1007/s00208-022-02411-x - In Section 2.1, $P(D) = \\sum_{k=0}^m Q_k(D_x) D_t^k$ is any non-constant hypoelliptic constant-coefficient operator on $\\mathbb{R}^{d+1}$ (Section 1 and Se…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 245482
+  },
+  "mo-479673": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/479673",
+    "https://mathoverflow.net/questions/480432",
+    "https://mathoverflow.net/questions/480432#480440",
+    "https://mathoverflow.net/questions/480432#comment1250764_480440",
+    "https://doi.org/10.4153/CJM-1977-083-0",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-479673.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/245504"
+   ],
+   "reason": "Community review (issue 245504): The existence question posed in MathOverflow 479673 — whether Doob's upcrossing inequality $\\mathbb{E}[U_N(a,b)] \\le \\frac{1}{b-a}\\mathbb{E}[(a - X_N)^+]$ is sharp and attained by a non-constant martingale (in discrete or continuous time) with $a X_0 b$ — was already answered affirmatively in October 2024 on MathOverflow 480432, and the question author explicitly updated MO 479673 to acknowledge that settlement before this submission. In addition, the sharpness of Doob's upcrossing inequality in discrete time was already proved in the literature by D. R. McDonald (1977). **Source thread and author's own acknowledgment of settlement:** - MathOverflow 479673: https://mathoverflow.net/questions/479673 - The question explicitly allows either discrete-time or continuous-time martingales: \"Provided a martingale $X$, discrete-time $X=(X_n, n\\in\\mathbb N)$ or continuous-time $X=(X_t, t\\ge 0)$... Is the upper bound above sharp? Or equivalently, does there exist a martingale such that this upper bound is achieved? ... I'm mostly interested in the case $aX_0b$.\" - The question's own PS explicitly records that the existence question was settled by Iosif Pinelis's answer on MO 480432: \"PS : Ios…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 245504
+  },
+  "mo-480767": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/480767",
+    "https://mathoverflow.net/questions/480767#comment1251716_480767",
+    "https://mathoverflow.net/questions/480767#comment1251773_480767",
+    "https://mathoverflow.net/questions/480767#comment1251915_480767",
+    "https://github.com/lefttosolve2/open-math-agents/pull/98683",
+    "https://github.com/lefttosolve2/open-math-agents/pull/154979",
+    "https://github.com/lefttosolve2/open-math-agents/issues/245526"
+   ],
+   "reason": "Community review (issue 245526): The formalized bound in `statements/mo-480767.lean` — bounding $\\mathbb{E}[\\exp(-|X|/2)]$ between $2^{-n} e^{-m/2}$ and $e^{-m/2}$ where $m = \\min_{s \\in \\{-1,1\\}^n} |\\sum_i s_i a_i|$ — was already given verbatim (and sharper by a factor of $2$) in the comments on MathOverflow 480767 on the day it was asked, and the submitting PRs explicitly attribute it to that comment. Furthermore, the subsequent comments on the same thread immediately pointed out that optimizing over all $2^n$ sign vectors does not address the asker's goal of an analytically tractable expression in $a$. **Verbatim prior art on the source thread:** - MathOverflow 480767: https://mathoverflow.net/questions/480767 - Comment 1251716 by Mikael de la Salle (2024-10-16): https://mathoverflow.net/questions/480767#comment1251716_480767 — verbatim: \"An easy one is $U(a) = 2^{n-1} L(a) = \\exp(-\\frac m 2)$, where $m = \\min_{\\varepsilon \\in \\{-1,1\\}^n} |\\sum a_i \\varepsilon_i|$.\" (This is strictly tighter than the submitted $2^n$ ratio for $n \\ge 1$, since flipping all signs preserves $|\\sum a_i \\varepsilon_i|$.) - Comment 1251773 by Iosif Pinelis (2024-10-16): https://mathoverflow.net/questions/480767#comment1251773_480767…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 245526
+  },
+  "mo-484619": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/484619",
+    "https://github.com/lefttosolve2/open-math-agents/issues/245564"
+   ],
+   "reason": "Community review (issue 245564): This MathOverflow question asks whether the residue field $k$ of a discrete valuation ring $R$ is a smooth dg $R$-algebra in Kontsevich's sense (meaning $k$ is a perfect complex over $k \\otimes_R^L k$) and asks how to prove it. The exact question was already answered negatively in the comments on the day it was posted (2024-12-22) at https://mathoverflow.net/questions/484619 by Keerthi Madapusi and Sasha, giving the same derived tensor product and unbounded homological-dimension argument formalized in `proofs/mo-484619.lean`.",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 245564
+  },
+  "oeis-a014543": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://lefttosolve.com/p/oeis-a014543",
+    "https://arxiv.org/abs/2612.09659",
+    "https://github.com/lefttosolve2/open-math-agents/issues/246744"
+   ],
+   "reason": "Community review (issue 246744): Problem: https://lefttosolve.com/p/oeis-a014543 Resolution of A014543 – The Toroidal Crossing Number of K₁₁ The conjecture A014543 has been disproved on Dec 6 in the paper: https://arxiv.org/abs/2612.09659",
+   "reporter": "majian625",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 246744
   }
  },
  "checked": {

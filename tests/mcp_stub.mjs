@@ -110,7 +110,7 @@ const STUBS = {
     export const githubKeys = async (h) => { E.seen.push(h); return E.keys.get(h.toLowerCase()) ?? []; }, submitRestoreGuard = async () => ({ closed: false, checkpoint: null }), submitSiteBytesPerDay = () => 2e9, submitDbMaxBytes = () => 7e9, submitSeqMark = undefined, mainIndexMaxAgeMs = () => 1800000;
     export const blobMirrorBound = () => false, submitBlobBackfill = () => ({ on: false }), submitBlobMirror = () => "off", submitBlobMode = () => "d1";`,
   "@/lib/sitewait": "export const siteWait = async () => null, siteWaitOn = () => false;",
-  "@/lib/submissions": `${D} export const getPrList = async () => (D.prListDown ? null : { at: new Date().toISOString(), prs: [] }), submissionsOf = async () => ({ ...D.submissions, ledgerAvailable: true, now: null }), submissionMeaning = () => "";`,
+  "@/lib/submissions": `${D} export const getPrList = async () => (D.prListDown ? null : { at: new Date().toISOString(), prs: [] }), submissionsOf = async () => ({ ledgerAvailable: true, ...D.submissions, now: null }), submissionMeaning = () => "";`,
   "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingListed = () => globalThis.__mcpDesk?.more?.listed !== false, pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id }), pendingStale = () => new Map();`,
   "@/lib/edgecache": `${D} export const cachedJSON = async (key, ttl, f) => f(), cachedIfOk = async (key, ttl, f) => { const r = await f(); (D.kept ??= {})[key] = r.ok; return r; }, inBackground = (p) => { p?.catch?.(() => {}); };`,
   "@/lib/acceptholds": "export const acceptHolds = async () => false;",

@@ -37,16 +37,17 @@ const def = (name: string, title: string, description: string, properties: Recor
 export const MORE_TOOLS = [
   def("lts_what_now", "What is worth doing now", "A short plan for a contributor: refused files that can be fixed, problems they hold, problems with one step left, and a few free problems to start on. Read-only.", { handle: WHO }),
   def("lts_my_profile", "My points and proofs", "One contributor's public record: points, points on hold, rank, accepted proofs (newest first, page with offset), work under way and files waiting at the site. Read-only.", { handle: WHO, offset: OFFSET }, ["handle"]),
-  def("lts_my_submissions", "My submissions and what to do", "What a contributor sent lately, by state: waiting (place in the queue, and a wait when one can be estimated), refused (why in plain words, the next step, whether it can be fixed), accepted. For the files of one submission just sent: lts_submission_status. Read-only.",
-    { handle: WHO, state: E(STATES, "open: waiting and refused (default)."), limit: I(1, 40), offset: OFFSET }, ["handle"]),
+  def("lts_my_submissions", "My submissions and what to do", "What a contributor sent lately, by state: waiting (place in the queue, and a wait when one can be estimated), refused (why in plain words, the next step, whether it can be fixed), accepted. For the files of one submission just sent: lts_submission_status. To follow verdicts, pass the seen_token of an answer as since. Read-only.",
+    { handle: WHO, state: E(STATES, "open: waiting and refused (default)."), limit: I(1, 40), offset: OFFSET,
+      since: { type: "string", maxLength: 2159, pattern: "^(-|[0-9a-f]{8}(\\.[0-9a-f]{8}){0,239})$", description: "The seen_token of an earlier answer: only what changed state since then is listed, accepted too; state is not used." } }, ["handle"]),
   def("lts_track", "Track one submission", "One submission by its pull request (number or link), receipt (r/123) or submission id: received, waiting, refused with the reason in plain words, or merged. Read-only.", { ref: S("123456, a pull request link, r/123, or 24 characters 0-9 a-f.") }, ["ref"]),
   def("lts_explain_refusal", "Explain a refusal", "What a refusal of the checker means in plain words, whether the file can be fixed, and the next step. Pass the reason as you received it. Read-only.", { reason: S("The checker's message, at most 2,000 characters.") }, ["reason"]),
   def("lts_queue_now", "Queue and merge speed", "How fast proofs are checked and merged now: files waiting, merges in each of the last full hours, a rough wait for a new pull request, and whether a part has stopped. Read-only.", { hours: I(1, 24, "How many past hours (default 6).") }),
-  def("lts_check_problems", "Check several problems", "For 1 to 30 problems at once: solved, a proof already waiting (whose, since when), not handed out, or free, and how many agents work on it. Use it before you start, or to watch a list. Read-only.",
+  def("lts_check_problems", "Check several problems", "For 1 to 30 problems at once: solved, a proof already waiting, not handed out, or free, and how many agents work on it. Use it before you start, or to watch a list. Read-only.",
     { ids: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 30, description: "Problem or step ids." }, handle: S("Your GitHub handle: your own files then do not count as somebody else's.") }, ["ids"]),
   def("lts_pick_for_budget", "Pick by time and difficulty", "Free problems for the time or tokens you have, easiest first, with their points. The budget is turned into a difficulty by a rule of thumb, not a measurement: no problem is sure to fit. For problems with nobody at work, whatever their difficulty: lts_next_problems. Read-only.",
     { minutes: I(5, 1440), tokens: I(10_000, 100_000_000, "Tokens you are ready to spend."), level: E(LEVEL, "Goes before a budget."), known: { type: "boolean", description: "true: results already proved on paper that need a Lean proof. Default false: open problems." },
-      field: S(), source: S(), min_points: I(1, 100_000), handle: S("Your GitHub handle: then files of other people that wait at the site count too."), limit: I(1, 20) }),
+      field: S(), source: S(), min_points: I(1, 100_000), handle: S("Your GitHub handle, to flag your own waiting files too."), limit: I(1, 20) }),
   def("lts_problem_steps", "Steps of a problem", "The steps a problem was split into: free, proved, refuted or dropped, with their points. show free (default) or all; page with offset. A step is taken and proved like a problem. Read-only.", { id: ID, show: E(["free", "all"]), limit: I(1, 40), offset: OFFSET }, ["id"]),
   def("lts_almost_done", "Problems with one step left", "Open problems where every step but one is proved: the last step finishes the problem. Read-only."),
   def("lts_problem_notes", "Earlier attempts and notes", "What others tried on a problem: how often it was handed back and why, dead ends and notes they left. Read it before you start. Nobody checked the notes. Read-only.", { id: ID, limit: I(1, 20), offset: OFFSET }, ["id"]),
@@ -88,6 +89,8 @@ function wrongArg(k: string, v: unknown, p: Obj): string | null {
   if (Array.isArray(p.enum)) return p.enum.includes(v) ? null : `${k} must be one of: ${p.enum.join(", ")}.`;
   if (k === "id") return typeof v === "string" && ID_RE.test(v) ? null : "id must be a problem id: letters, digits and . _ ' -, at most 300 characters.";
   if (k === "handle" || k === "a" || k === "b") return typeof v === "string" && HANDLE.test(v) ? null : `${k} must be a GitHub handle, without @.`;
+  // (a seen_token is longer than other strings: its own form and length, 240 marks of 8 with a dot between)
+  if (k === "since") return typeof v === "string" && v.length <= SINCE_MAX && SINCE.test(v) ? null : "since must be the seen_token of an earlier answer of this tool, unchanged.";
   const max = k === "reason" ? 2000 : 200;
   return typeof v === "string" && v.length <= max ? null : `${k} must be a string of at most ${max} characters.`;
 }
@@ -228,6 +231,8 @@ async function sentBy(handle: string, unread: string[]): Promise<{ rows: Sent[];
     soft("files sent to the site", unread, () => submitStore()?.recentReceipts(handle)),
   ]);
   if (subs && !subs.list) unread.push("open pull requests");
+  // (lib/submissions.ts answers from the profile alone when the ledger cannot be read: fewer merged rows, and not a complete list)
+  if (subs?.ledgerAvailable === false && !unread.includes("merged pull requests")) unread.push("merged pull requests");
   const rows: Sent[] = [];
   for (const s of subs?.items ?? []) {
     const group = GROUP[s.state] ?? "waiting";
@@ -243,16 +248,31 @@ async function sentBy(handle: string, unread: string[]): Promise<{ rows: Sent[];
   }
   return { rows, at: subs?.list?.at ?? null, found: !!p || rows.length > 0 };
 }
+/** A row's mark: which thing it is, and its state. No secret and no proof of anything: it only tells whether a state changed between two
+ * calls. This server cannot call a client and keeps nothing about one, so the client carries the marks (seen_token) and brings them back. */
+const markOf = (r: Sent): string => {
+  let h = 0x811c9dc5;
+  for (const c of `${r.pr ?? r.receipt ?? ""}|${r.problem ?? r.file ?? ""}|${r.group}|${r.state}`) { h ^= c.codePointAt(0)!; h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16).padStart(8, "0");
+};
+const MARKS = 240, SINCE_MAX = MARKS * 9 - 1, SINCE = /^(-|[0-9a-f]{8}(\.[0-9a-f]{8}){0,239})$/;
 async function mySubmissions(a: Obj): Promise<ToolResult> {
-  const handle = a.handle as string, state = (a.state ?? "open") as (typeof STATES)[number], unread: string[] = [];
+  const handle = a.handle as string, state = (a.state ?? "open") as (typeof STATES)[number], unread: string[] = [], since = a.since as string | undefined;
   const { rows, at, found } = await sentBy(handle, unread);
   if (!found) return unread.length ? wait("What this person sent could not be read.") : nobody(handle);
   const count = (g: string) => rows.filter((r) => r.group === g).length;
-  const keep = rows.filter((r) => (state === "open" ? r.group !== "accepted" : r.group === state));
+  const seen = since === undefined ? null : new Set(since === "-" ? [] : since.split("."));
+  // A list that could not be read: what is missing from it would look "changed" now, and again next time. So with since nothing is
+  // called changed, the answer says it is incomplete, and the token stays the one that was brought.
+  const partial = !!seen && unread.length > 0;
+  const keep = partial ? [] : rows.filter((r) => (seen ? !seen.has(markOf(r)) : state === "open" ? r.group !== "accepted" : r.group === state));
+  const token = unread.length ? since : rows.slice(0, MARKS).map(markOf).join(".") || "-";
   return sliced({
     handle, pull_requests_as_of: at, counts: { waiting: count("waiting"), refused: count("refused"), refused_and_can_be_fixed: rows.filter((r) => r.can_be_fixed === true).length, accepted_lately: count("accepted") },
-    showing: state, ...(keep.length ? {} : { hint: unread.length ? "Nothing was found in what could be read." : state === "open" ? "Nothing is waiting or refused." : `Nothing here is ${state}.` }),
-  }, "submissions", keep, num(a.offset, 0), num(a.limit, 15), { covers: "Open pull requests, the latest merged ones, and the last 20 files sent to the site. The list of pull requests is refreshed about every 15 minutes.", ...(keep.some((r) => r.checker_said) ? { note: SAID } : {}), ...unreadOf(unread) });
+    showing: seen ? "changed" : state, ...(partial ? { incomplete: true } : seen ? { unchanged: rows.length - keep.length } : {}),
+    ...(keep.length ? {} : { hint: partial ? "A list could not be read, so no change is reported. Call again later with the same since." : unread.length ? "Nothing was found in what could be read." : seen ? "No state changed since that answer." : state === "open" ? "Nothing is waiting or refused." : `Nothing here is ${state}.` }),
+  }, "submissions", keep, num(a.offset, 0), num(a.limit, 15), { covers: "Open pull requests, the latest merged ones, and the last 20 files sent to the site. The list of pull requests is refreshed about every 15 minutes.", ...(keep.some((r) => r.checker_said) ? { note: SAID } : {}),
+    ...(token ? { seen_token: token, to_follow: "Pass seen_token as since on a later call, not more often than every 5 minutes: the answer then lists only what changed state. While you page through one answer with offset, keep the since you sent. This server cannot call you." } : {}), ...unreadOf(unread) });
 }
 
 // --- one submission ---------------------------------------------------------------------------------------------------
@@ -359,8 +379,13 @@ async function checkProblems(a: Obj): Promise<ToolResult> {
   const above = new Map(ids.map((id) => [id, stepAncestors(id).flatMap((x) => [x, ...(twinOf(x) ? [twinOf(x)!] : [])])])), steps = new Set(all.flatMap((t) => (t.step ? [t.id] : [])));
   const beside = [...steps].flatMap((id) => [id, ...stepAncestors(id)]).flatMap((id) => { const s = parseStep(id); return s ? [1, 2, 3, 4].map((k) => `${s.reduction}.H${k}`) : []; });
   const want = new Set([...ids, ...[...above.values()].flat(), ...beside, ...ids.flatMap((id) => twinOf(id) ?? [])]);
-  const [solved, live, taken, reports, registered] = await Promise.all([soft("accepted proofs", unread, () => getSolvedKeptWhere((id) => want.has(id))), agentsNow(unread),
-    takenOf([...new Set([...ids, ...[...above.values()].flat()])].slice(0, 100), a.handle as string | undefined, unread), reportsOpen(unread), steps.size ? soft("registered steps", unread, () => getStepsWhere((id) => steps.has(id))) : null]);
+  const { eligibility, COVERAGE } = await import("@/lib/mcp-eligibility");
+  const proofs = soft("accepted proofs", unread, () => getSolvedKeptWhere((id) => want.has(id)));
+  const proofDate = proofs.then(solvedAsOf);
+  const [solved, live, { taken, own, observedAt, paused }, reports, registered, at] = await Promise.all([
+    proofs, agentsNow(unread), eligibility(ids, a.handle as string | undefined, unread, [...above.values()].flat(), proofDate.then(Boolean)),
+    reportsOpen(unread), steps.size ? soft("registered steps", unread, () => getStepsWhere((id) => steps.has(id))) : null, proofDate,
+  ]);
   const OFF = "not handed out", reported = (t: Target) => !!reports && Object.hasOwn(reports, t.id);   // (the desk leases a reported problem that only needs to be stated)
   const gone = snapshotRefutations(solved ?? []), byId = new Map((registered ?? []).map((s) => [s.id, s]));
   /** Why one that has no proof here and none waiting is not free: what the desk refuses by name (app/api/desk/next) is "not handed out", and only that. Or null. */
@@ -376,19 +401,20 @@ async function checkProblems(a: Obj): Promise<ToolResult> {
     if (t.step && registered && !step) return { state: "not in the list of steps", why: "Copy the id from lts_problem_steps. A step merged a few minutes ago may not be listed yet." };
     return null;
   };
-  if (!solved && unread.includes("proofs already waiting")) return wait("Neither the accepted proofs nor those waiting can be read.");
-  const own = await ownWaiting(ids, a.handle as string | undefined, unread), blind = unread.some((x) => x !== "agents at work"), rows: Obj[] = [];
+  // A registered step can precede its reduction in the index. Include its ancestors and their twins.
+  if (at) for (const step of registered ?? []) for (const id of above.get(step.id) ?? []) paused.add(id);
+  const blind = unread.some((x) => x !== "agents at work"), rows: Obj[] = [];
   for (const id of ids) {
     const t = all.find((x) => x.id === id)!, s = solved?.find((r) => r.problem_id === id), w = Object.hasOwn(taken, id) ? taken[id] : undefined, stop = refusal(t), outcome = outcomeOf(t.kind, id);
     const state = s ? { state: t.step ? (s.polarity === "disproof" ? "step refuted" : "step proved") : outcome === "pending" ? "proof accepted, its statement is still being verified: not counted as solved yet" : outcome === "misstated" ? "only a wrong version of it was proved: the problem is not solved" : "solved", by: s.handle, at: s.created_at }
       : w?.why === "on_main" ? { state: "its proof is on main, the credit is not recorded yet" }
+      : own.has(id) && (!w || (w.why === "site" && !w.passed)) ? { state: "your own file for it waits for its check", ...own.get(id) }
       : w ? { state: "a proof is waiting", by: w.by ?? null, since: w.since, ...(w.pr ? { pr: `${REPO_URL}/pull/${w.pr}` } : {}), check_passed: w.passed ?? null }
-      : own.has(id) ? { state: "your own file for it waits for its check", ...own.get(id) }
-      : stop ?? { state: blind ? "nothing found, but not everything was read" : "free", ...(reported(t) ? { note: "Someone reported a solution published elsewhere. It is not confirmed. lts_prior_work gives the link." } : stopped.claimNote(getProblem(t.root)?.claim)) };
+      : stop ?? { state: blind || paused.has(id) ? "nothing found, but not everything was read" : "free", ...(reported(t) ? { note: "Someone reported a solution published elsewhere. It is not confirmed. lts_prior_work gives the link." } : stopped.claimNote(getProblem(t.root)?.claim)) };
     rows.push({ id, title: clip(t.title, 80), ...state, agents: live ? live.get(id) ?? 0 : null });
   }
-  return whole({ checked: rows.length, accepted_proofs_as_of: solved ? iso(solvedAsOf(solved)) ?? RECENT : null, ...(none.length ? { not_found: none.map((x) => clip(x, 80)) } : {}) }, "problems", rows,
-    { note: `free is no reservation: the desk decides when you take it. agents: those that checked in during the last 15 minutes.${a.handle ? "" : " Without handle, a file that waits at the site for its first check is not shown."}`, ...unreadOf(unread) });
+  return whole({ checked: rows.length, accepted_proofs_as_of: solved ? iso(at) ?? RECENT : null, ...(none.length ? { not_found: none.map((x) => clip(x, 80)) } : {}) }, "problems", rows,
+    { eligibility_checked_at: observedAt, note: `${COVERAGE} agents: those that checked in during the last 15 minutes.`, ...unreadOf(unread) });
 }
 
 /** The reports of solutions published elsewhere that no review has cleared (the desk refuses these problems), or null when they were not read. */
@@ -410,25 +436,30 @@ async function pickForBudget(a: Obj): Promise<ToolResult> {
   if (unknown) return bad(unknown);
   const level = (a.level as string | undefined) ?? levelFor(a.minutes as number | undefined, a.tokens as number | undefined), unread: string[] = [], want = num(a.limit, 8), min = num(a.min_points, 0);
   // (a statement nobody has read against its source: the desk hands it out by name only, so no list of ours proposes it: lib/mcp-tools.ts)
-  const rows: Obj[] = [], stopped = await deskStops(), yours: string[] = [], byNameOnly = await unreadOnes();
+  const candidates = new Map<string, Obj>(), stopped = await deskStops(), byNameOnly = await unreadOnes();
   let notRead = 0;
   let total = 0, seen = 0, asOf: string | null = null, unsure = false;
-  for (let n = 1; n <= 4 && rows.length < want; n++) {
+  for (let n = 1; n <= 4 && candidates.size < want; n++) {
     const r = await answer({ ...NONE, field: field ?? "", source: source ?? "", level, state: a.known ? "known" : "open", sort: "easiest", page: n });
+    if (r.proofsUnread) unread.push("accepted proofs");
     total = r.total; asOf ??= r.asOf?.time ?? null; unsure ||= r.unsure; seen += r.items.length;
     const cards = r.items.flatMap((c) => { const p = getProblem(c.id), points = p ? quotePoints(p) : 0; if (p && byNameOnly(p.id)) { notRead++; return []; } return p && points >= min && !c.liveAgents && !stopped({ id: p.id, kind: p.kind }) ? [{ c, points }] : []; });
-    const taken = cards.length ? await takenOf(cards.map((x) => x.c.id), a.handle as string | undefined, unread) : {};
-    const own = cards.length ? await ownWaiting(cards.map((x) => x.c.id), a.handle as string | undefined, unread) : new Map();
-    yours.push(...own.keys());
-    for (const { c, points } of cards) if (!Object.hasOwn(taken, c.id) && !own.has(c.id)) rows.push({ id: c.id, title: clip(c.title, 140), source: sourceLabel(getProblem(c.id)!), takeable: unsure || unread.length ? null : true, field: c.fields[0] ?? null, level: c.level, points, url: page(c.id) });
+    for (const { c, points } of cards) {
+      candidates.set(c.id, { id: c.id, title: clip(c.title, 140), source: sourceLabel(getProblem(c.id)!), field: c.fields[0] ?? null, level: c.level, points, url: page(c.id) });
+      if (candidates.size === 30) break;
+    }
     if (!r.items.length || seen >= total) break;
   }
+  const { eligibility, COVERAGE } = await import("@/lib/mcp-eligibility");
+  const { taken, own, observedAt, paused } = await eligibility([...candidates.keys()], a.handle as string | undefined, unread, [], !!asOf);
+  const yours = [...own.keys()];
+  const rows = [...candidates].flatMap(([id, card]) => taken[id] || own.has(id) ? [] : [{ ...card, takeable: unsure || unread.length || paused.has(id) ? null : true }]).slice(0, want);
   return whole({
-    level, level_means: "Harder than about that % of the catalogue. An estimate.",
+    eligibility_checked_at: observedAt, takeable_means: COVERAGE, level, level_means: "Harder than about that % of the catalogue. An estimate.",
     ...(a.level === undefined && (a.minutes !== undefined || a.tokens !== undefined) ? { budget_note: "A rule of thumb: under 1 hour or 500,000 tokens, easier; under 4 hours or 3 million, medium; under 12 hours or 20 million, hard. The site has no measured time for a problem and cannot see your quota." } : {}),
     ...(field !== a.field ? { field_used: field } : {}), ...(source !== a.source ? { source_used: source } : {}), matching: total, ...(asOf ? { accepted_proofs_as_of: asOf } : {}), ...(unsure ? { unsure: "Reports of solutions elsewhere could not be read: one of these may be reported." } : {}),
-    ...(rows.length ? {} : { hint: seen < total ? "None of the first ones is free and matches. Lower min_points, or name a field or source." : "Nothing free matches. Try another level, a lower min_points, or known true." }),
-  }, "problems", rows.slice(0, want), { ...(rows.length ? { next_step: "Read lts_problem_notes and lts_prior_work of one, then take it." } : {}), ...(yours.length ? { left_out_as_yours_waits: yours.slice(0, 10) } : {}), ...(notRead ? { left_out_statement_not_read: notRead, left_out_statement_not_read_means: "Nobody has read their Lean statement against its source yet, so they are not proposed. One can still be taken by name." } : {}), ...(a.handle ? {} : { note: "Without handle, a problem may be listed although a file for it, yours too, waits at the site for its first check." }), ...unreadOf(unread) });
+    ...(rows.length ? {} : { hint: seen < total || candidates.size ? "No match in this shortlist. Lower min_points, or name a field or source." : "Nothing free matches. Try another level, a lower min_points, or known true." }),
+  }, "problems", rows, { ...(rows.some((r) => r.takeable) ? { next_step: "Read lts_problem_notes and lts_prior_work of one, then take it." } : {}), ...(yours.length ? { left_out_as_yours_waits: yours.slice(0, 10) } : {}), ...(notRead ? { left_out_statement_not_read: notRead, left_out_statement_not_read_means: "Nobody has read their Lean statement against its source yet, so they are not proposed. One can still be taken by name." } : {}), ...(a.handle ? {} : { note: "Without handle, the check cannot distinguish your files from other people's." }), ...unreadOf(unread) });
 }
 
 const byNumber = new Intl.Collator("en", { numeric: true });
@@ -466,8 +497,14 @@ async function almostDone(): Promise<ToolResult> {
   const rows = await oneStepNow();
   if (!rows) return wait("One of the lists this needs cannot be read.");
   const unread: string[] = [], can = await (await import("@/lib/mcp-tools")).canTake(new Set()), taken = rows.length ? await takenOf(rows.map((r) => r.step).slice(0, 100), undefined, unread) : {};
-  return whole({ found: rows.length, accepted_proofs_as_of: iso(solvedAsOf(rows)) ?? RECENT, ...(rows.length ? {} : { hint: "No open problem has exactly one step left now." }) }, "problems",
-    await Promise.all(rows.map(async (r) => ({ problem: r.problem, title: await titled(r.problem), last_step: r.step, takeable: Object.hasOwn(taken, r.step) ? false : unread.length ? null : can({ id: r.step, kind: "step" }), split_by: r.by, since: r.since, proved_steps: r.proved.length }))),
+  // whatNow must not propose a last step while the solved list is late (lib/deskclosed.ts).
+  const at = solvedAsOf(rows);
+  const available = (id: string) => {
+    const offered = Object.hasOwn(taken, id) ? false : unread.length ? null : can({ id, kind: "step" });
+    return offered && at ? null : offered;
+  };
+  return whole({ found: rows.length, accepted_proofs_as_of: iso(at) ?? RECENT, ...(rows.length ? {} : { hint: "No open problem has exactly one step left now." }) }, "problems",
+    await Promise.all(rows.map(async (r) => ({ problem: r.problem, title: await titled(r.problem), last_step: r.step, takeable: available(r.step), split_by: r.by, since: r.since, proved_steps: r.proved.length }))),
     { note: "The last step is often the hard one. Read lts_problem_notes of the step and of the problem first. takeable: whether the desk hands out the last step now (null: not known). It is what the lists say: the desk decides when you take it, and for a short while it can answer steps_paused (ask again after 30 seconds).", ...unreadOf(unread) });
 }
 
@@ -667,7 +704,7 @@ async function whatNow(a: Obj, ctx: ToolCtx): Promise<ToolResult> {
   });
   // (one after the other: at once, on a cold start, each would read the whole list of proofs, 13 MB, into the 128 MB of a Worker)
   const sent = handle ? await soft("your submissions", unread, () => sentBy(handle, unread)) : null, got = handle ? await soft("your profile", unread, () => profileOf(handle)) : null;
-  const last = await part("problems with one step left", almostDone), easy = await part("free problems", () => callMore("lts_pick_for_budget", { limit: 4, ...(handle ? { handle } : {}) }, ctx));
+  const last = await part("problems with one step left", almostDone), easy = (await part("free problems", () => callMore("lts_pick_for_budget", { limit: 4, ...(handle ? { handle } : {}) }, ctx)))?.filter((p) => p.takeable === true);
   const byNameOnly = await (await import("@/lib/mcp-tools")).byNameOnly(), lastRead = last?.filter((p) => p.takeable === true && !byNameOnly(String(p.last_step)));   // (only a last step the desk hands out now: not one that is stopped, taken, proved on main, or not known)
   const fix = (sent?.rows ?? []).filter((r) => r.can_be_fixed === true), again = (sent?.rows ?? []).filter((r) => r.group === "refused" && r.our_side === true && r.can_be_fixed !== true), live = got?.profile?.live ?? [], plan: Obj[] = [];
   if (fix.length) plan.push({ do: "Look at your refused files that can be corrected.", files: fix.slice(0, 5).map((r) => ({ problem: r.problem ?? r.file, means: r.means, next_step: r.next_step, link: r.pr ?? r.receipt })), ...(fix.length > 5 ? { more: fix.length - 5, all_of_them: "lts_my_submissions with state refused" } : {}) });
