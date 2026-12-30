@@ -3,6 +3,7 @@ import OMAReductions.R_wp_hodge_conjecture_R3_H2_R2_H2_R2_H1_R1_H1_R1_H1_R1
 -- Credit: @sashaMSU
 
 open MvPolynomial in
+set_option maxHeartbeats 800000 in
 private theorem realZeros {ι : Type} (p : MvPolynomial ι ℂ) (hp : p ≠ 0) :
     IsMeagre {a : ι → ℝ | eval (fun i => (a i : ℂ)) p = 0} := by
   have hc : Continuous (fun a : ι → ℝ => eval (fun i => (a i : ℂ)) p) :=
@@ -21,8 +22,19 @@ private theorem realZeros {ι : Type} (p : MvPolynomial ι ℂ) (hp : p ≠ 0) :
   rw [← funext he, map_zero]
   exact h (show r ∈ I.pi t from fun i _ => hr i)
 
-open MvPolynomial Module in
-set_option maxHeartbeats 800000 in
+open MvPolynomial in
+private lemma projected_eval {n m : ℕ} (z : Fin n → ℂ) (A : Fin m × Fin n → ℂ)
+    (p : MvPolynomial (Fin m) ℂ) :
+    eval A (eval₂ C (fun j : Fin m => ∑ l, X (j,l) * C (z l)) p) =
+      eval (fun j => ∑ l, A (j,l) * z l) p := by
+  rw [← MvPolynomial.eval_assoc]
+  apply congrArg (fun f : Fin m → ℂ => eval f p)
+  funext j
+  simp only [Function.comp_apply, map_sum, map_mul, MvPolynomial.eval_X, MvPolynomial.eval_C]
+
+open MvPolynomial in
+set_option maxHeartbeats 2400000 in
+set_option maxRecDepth 2000 in
 theorem OMA.solution : OMA.R_wp_hodge_conjecture_R3_H2_R2_H2_R2_H1_R1_H1_R1_H1_R1.H2 := by
   classical
   intro n m d z S L h
@@ -38,25 +50,25 @@ theorem OMA.solution : OMA.R_wp_hodge_conjecture_R3_H2_R2_H2_R2_H1_R1_H1_R1_H1_R
     refine LinearMap.ker_eq_bot'.mpr fun p hp => Subtype.ext ?_
     exact h p.val p.property fun a ha => congrFun hp ⟨a,ha⟩
   obtain ⟨g, hg⟩ := (E u).exists_leftInverse_of_injective hu
-  let b := finBasis ℂ V
+  let b := Module.finBasis ℂ V
   let c := Pi.basisFun ℂ S
   let B := LinearMap.toMatrix c b g
   let v (a : S) (j : Fin m) : MvPolynomial I ℂ := ∑ l, X (j,l) * C (z a l)
-  let M : Matrix (Fin (finrank ℂ V)) (Fin (finrank ℂ V)) (MvPolynomial I ℂ) :=
+  let M : Matrix (Fin (Module.finrank ℂ V)) (Fin (Module.finrank ℂ V)) (MvPolynomial I ℂ) :=
     Matrix.of fun i j => ∑ a : S, C (B i a) * eval₂ C (v a) (b j).val
   have det (A : I → ℂ) :
       eval A M.det = (LinearMap.toMatrix b b (g.comp (E A))).det := by
     rw [RingHom.map_det, LinearMap.toMatrix_comp b c b]
-    congr 1
-    ext i j
+    apply congrArg Matrix.det
+    apply Matrix.ext
+    intro i j
     change eval A (∑ a : S, C (B i a) * eval₂ C (v a) (b j).val) =
       (B * LinearMap.toMatrix b c (E A)) i j
     rw [map_sum, Matrix.mul_apply]
     apply Finset.sum_congr rfl
     intro a _
-    rw [map_mul, eval_C, ← eval_assoc, LinearMap.toMatrix_apply b c]
-    change _ = B i a * eval (fun k => ∑ l, A (k,l) * z a l) (b j).val
-    simp [Function.comp_def, v]
+    rw [map_mul, MvPolynomial.eval_C, LinearMap.toMatrix_apply b c]
+    exact congrArg (B i a * ·) (projected_eval (z a) A (b j).val)
   have hn : M.det ≠ 0 := by
     intro he
     have e := det u
@@ -75,5 +87,6 @@ theorem OMA.solution : OMA.R_wp_hodge_conjecture_R3_H2_R2_H2_R2_H1_R1_H1_R1_H1_R
   have hq : E r q = 0 := funext fun a => hz a a.property
   apply hp
   exact congrArg Subtype.val (hk q (by rw [LinearMap.comp_apply, hq, map_zero]))
+
 
 
