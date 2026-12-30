@@ -1451,7 +1451,7 @@ def heron0On (gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO : ℕ) (A0 A1 A2 A3
   FastWord.pass b 960 a335
 def heron0 (gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO : ℕ) (B : Block 5) : Bool :=
   heron0On gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO (B 0) (B 1) (B 2) (B 3) (B 4)
-lemma heron0_ok (gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO : ℕ) : Proves 5 100000 (heron0 gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(0.31*u 0*u 2*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))+(u 2*u 1-u 2)*(1-(1-u 0)*(↑(gS)*0.00001*(1+u 2-u 2*u 1)+↑(gB)*0.00001))-(2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2-0.31*u 0*u 2*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))-0.24999*(u 2*u 1))-(↑(gS)*0.00001+↑(gB)*0.00001*0.5)*((2*(↑(gW)*0.00001*u 2)*(↑(gV)*0.00001)+↑(gV)*0.00001*(↑(gV)*0.00001)*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)))*(1+u 2-u 2*u 1)+↑(gW)*0.00001*(↑(gW)*0.00001)*u 2*(5*u 2))-↑(gM)*0.00001*(3.5*u 0)*u 3+↑(gS)*0.00001*(↑(gU)*0.00001)*(2*(u 2+u 0-u 0*(↑(capB)+0.09+u 3))*(1+u 2-u 2*u 1)-↑(gU)*0.00001*(u 0*(↑(capB)+0.09+u 3)*(↑(capB)+0.09+u 3)-u 0*(↑(capB)+0.09)-u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3))))+(u 2*u 1*(↑(gS)*0.00001*(↑(rX)*0.00001)*(2*((1-u 0)*(1+u 2-u 2*u 1)-u 4)-(1-u 0+u 0*(u 2*u 1))*(↑(rX)*0.00001))+↑(gB)*0.00001*(↑(rY)*0.00001)*(1-u 0-u 2*u 1*0.5*(↑(rY)*0.00001)-u 4)+(2*(↑(gS)*0.00001)*(↑(rX)*0.00001)+↑(gB)*0.00001*(↑(rY)*0.00001))*(↑(gW)*0.00001*u 2+↑(gV)*0.00001*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)-u 4)))+↑(rI)*0.00001*u 4*(1-u 2*u 1-u 2+2*(u 0*u 2*(1.04+1.85*u 2))-u 4)+2*(u 2*u 1)*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)*(u 2+u 0-u 0*(↑(capB)+0.09+u 3))))-u 2*u 1*((1-↑(rP)*0.00001)*(0.75001+0.24999*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))) := by
+def heron0_ok (gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO : ℕ) : Proves 5 100000 (heron0 gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(0.31*u 0*u 2*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))+(u 2*u 1-u 2)*(1-(1-u 0)*(↑(gS)*0.00001*(1+u 2-u 2*u 1)+↑(gB)*0.00001))-(2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2-0.31*u 0*u 2*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))-0.24999*(u 2*u 1))-(↑(gS)*0.00001+↑(gB)*0.00001*0.5)*((2*(↑(gW)*0.00001*u 2)*(↑(gV)*0.00001)+↑(gV)*0.00001*(↑(gV)*0.00001)*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)))*(1+u 2-u 2*u 1)+↑(gW)*0.00001*(↑(gW)*0.00001)*u 2*(5*u 2))-↑(gM)*0.00001*(3.5*u 0)*u 3+↑(gS)*0.00001*(↑(gU)*0.00001)*(2*(u 2+u 0-u 0*(↑(capB)+0.09+u 3))*(1+u 2-u 2*u 1)-↑(gU)*0.00001*(u 0*(↑(capB)+0.09+u 3)*(↑(capB)+0.09+u 3)-u 0*(↑(capB)+0.09)-u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3))))+(u 2*u 1*(↑(gS)*0.00001*(↑(rX)*0.00001)*(2*((1-u 0)*(1+u 2-u 2*u 1)-u 4)-(1-u 0+u 0*(u 2*u 1))*(↑(rX)*0.00001))+↑(gB)*0.00001*(↑(rY)*0.00001)*(1-u 0-u 2*u 1*0.5*(↑(rY)*0.00001)-u 4)+(2*(↑(gS)*0.00001)*(↑(rX)*0.00001)+↑(gB)*0.00001*(↑(rY)*0.00001))*(↑(gW)*0.00001*u 2+↑(gV)*0.00001*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)-u 4)))+↑(rI)*0.00001*u 4*(1-u 2*u 1-u 2+2*(u 0*u 2*(1.04+1.85*u 2))-u 4)+2*(u 2*u 1)*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)*(u 2+u 0-u 0*(↑(capB)+0.09+u 3))))-u 2*u 1*((1-↑(rP)*0.00001)*(0.75001+0.24999*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))) := by
   intro u B hx hc
   let s : Fin 5 → ℕ := ![1,15,3,60,240]
   let b := 307
@@ -1858,7 +1858,7 @@ def heron1On (gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO : ℕ) (A0 A1 A2 A3
   FastWord.pass b 960 ((a25.times a381).minus ((((a411.bump b 15).bump b 3).bump b 240).bump b 240))
 def heron1 (gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO : ℕ) (B : Block 5) : Bool :=
   heron1On gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO (B 0) (B 1) (B 2) (B 3) (B 4)
-lemma heron1_ok (gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO : ℕ) : Proves 5 100000 (heron1 gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(0.31*u 0*u 2*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))+(u 2*u 1-u 2)*(1-(1-u 0)*(↑(gS)*0.00001*(1+u 2-u 2*u 1)+↑(gB)*0.00001))-(2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2-0.31*u 0*u 2*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))-0.24999*(u 2*u 1))-(↑(gS)*0.00001+↑(gB)*0.00001*0.5)*((2*(↑(gW)*0.00001*u 2)*(↑(gV)*0.00001)+↑(gV)*0.00001*(↑(gV)*0.00001)*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)))*(1+u 2-u 2*u 1)+↑(gW)*0.00001*(↑(gW)*0.00001)*u 2*(5*u 2))-↑(gM)*0.00001*(3.5*u 0)*u 3+↑(gS)*0.00001*(↑(gU)*0.00001)*(2*(u 2+u 0-u 0*(↑(capB)+0.09+u 3))*(1+u 2-u 2*u 1)-↑(gU)*0.00001*(u 0*(↑(capB)+0.09+u 3)*(↑(capB)+0.09+u 3)-u 0*(↑(capB)+0.09)-u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3))))+(u 2*u 1*(↑(gS)*0.00001*(↑(rX)*0.00001)*(2*((1-u 0)*(1+u 2-u 2*u 1)-u 4)-(1-u 0+u 0*(u 2*u 1))*(↑(rX)*0.00001))+↑(gB)*0.00001*(↑(rY)*0.00001)*(1-u 0-u 2*u 1*0.5*(↑(rY)*0.00001)-u 4)+(2*(↑(gS)*0.00001)*(↑(rX)*0.00001)+↑(gB)*0.00001*(↑(rY)*0.00001))*(↑(gW)*0.00001*u 2+↑(gV)*0.00001*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)-u 4)))+↑(rI)*0.00001*u 4*(1-u 2*u 1-u 2+2*(u 0*u 2*(1.04+1.85*u 2))-u 4)+2*(u 2*u 1)*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)*(u 2+u 0-u 0*(↑(capB)+0.09+u 3)))+((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 0*(2.05+u 3+1.9*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))))+↑(gM)*0.00001*(3.5*u 0)-↑(gS)*0.00001*u 0*(2*(1+u 2-u 2*u 1)+u 3+2*(u 2*u 1)*(↑(rX)*0.00001))-↑(gB)*0.00001*(1+u 2-u 2*u 1-(1-u 0)+u 3*0.5+u 2*u 1*(↑(rY)*0.00001))-2*(↑(gS)*0.00001)*(↑(gU)*0.00001)*(u 0*(↑(capB)+0.09+u 3)))*u 3)-(u 2*u 1*((1-↑(rP)*0.00001)*(0.75001+0.24999*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))+↑(rP)*0.00001*(1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2*u 1)*(u 0*(2.05+u 3+1.9*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))))*u 3)) := by
+def heron1_ok (gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO : ℕ) : Proves 5 100000 (heron1 gY rJ rT capB gS gB gW gV gM gU rX rY rI rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(0.31*u 0*u 2*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))+(u 2*u 1-u 2)*(1-(1-u 0)*(↑(gS)*0.00001*(1+u 2-u 2*u 1)+↑(gB)*0.00001))-(2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2-0.31*u 0*u 2*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))-0.24999*(u 2*u 1))-(↑(gS)*0.00001+↑(gB)*0.00001*0.5)*((2*(↑(gW)*0.00001*u 2)*(↑(gV)*0.00001)+↑(gV)*0.00001*(↑(gV)*0.00001)*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)))*(1+u 2-u 2*u 1)+↑(gW)*0.00001*(↑(gW)*0.00001)*u 2*(5*u 2))-↑(gM)*0.00001*(3.5*u 0)*u 3+↑(gS)*0.00001*(↑(gU)*0.00001)*(2*(u 2+u 0-u 0*(↑(capB)+0.09+u 3))*(1+u 2-u 2*u 1)-↑(gU)*0.00001*(u 0*(↑(capB)+0.09+u 3)*(↑(capB)+0.09+u 3)-u 0*(↑(capB)+0.09)-u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3))))+(u 2*u 1*(↑(gS)*0.00001*(↑(rX)*0.00001)*(2*((1-u 0)*(1+u 2-u 2*u 1)-u 4)-(1-u 0+u 0*(u 2*u 1))*(↑(rX)*0.00001))+↑(gB)*0.00001*(↑(rY)*0.00001)*(1-u 0-u 2*u 1*0.5*(↑(rY)*0.00001)-u 4)+(2*(↑(gS)*0.00001)*(↑(rX)*0.00001)+↑(gB)*0.00001*(↑(rY)*0.00001))*(↑(gW)*0.00001*u 2+↑(gV)*0.00001*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)-u 4)))+↑(rI)*0.00001*u 4*(1-u 2*u 1-u 2+2*(u 0*u 2*(1.04+1.85*u 2))-u 4)+2*(u 2*u 1)*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)*(u 2+u 0-u 0*(↑(capB)+0.09+u 3)))+((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 0*(2.05+u 3+1.9*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))))+↑(gM)*0.00001*(3.5*u 0)-↑(gS)*0.00001*u 0*(2*(1+u 2-u 2*u 1)+u 3+2*(u 2*u 1)*(↑(rX)*0.00001))-↑(gB)*0.00001*(1+u 2-u 2*u 1-(1-u 0)+u 3*0.5+u 2*u 1*(↑(rY)*0.00001))-2*(↑(gS)*0.00001)*(↑(gU)*0.00001)*(u 0*(↑(capB)+0.09+u 3)))*u 3)-(u 2*u 1*((1-↑(rP)*0.00001)*(0.75001+0.24999*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))+↑(rP)*0.00001*(1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2*u 1)*(u 0*(2.05+u 3+1.9*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))))*u 3)) := by
   intro u B hx hc
   let s : Fin 5 → ℕ := ![1,15,3,60,240]
   let b := 307
@@ -2312,7 +2312,7 @@ def heron2On (gY rJ rT gM capB gS rX gB rY gU rP rO : ℕ) (A0 A1 A2 A3 A4 : Bit
   FastWord.pass b 960 a139
 def heron2 (gY rJ rT gM capB gS rX gB rY gU rP rO : ℕ) (B : Block 5) : Bool :=
   heron2On gY rJ rT gM capB gS rX gB rY gU rP rO (B 0) (B 1) (B 2) (B 3) (B 4)
-lemma heron2_ok (gY rJ rT gM capB gS rX gB rY gU rP rO : ℕ) : Proves 5 100000 (heron2 gY rJ rT gM capB gS rX gB rY gU rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(↑(gM)*0.00001*(3.5*u 0)+↑(gY)*0.00001*(u 0*(2.05+u 3+1.9*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))))-↑(gS)*0.00001*(↑(rX)*0.00001)*u 0*(2*(1+u 2)+u 3)-↑(gB)*0.00001*(↑(rY)*0.00001)*(u 2+u 0+u 3*0.5)-2*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)*(u 0*(↑(capB)+0.09+u 3)))+((1-↑(rP)*0.00001)*(0.5+0.5*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))*(u 0*(2.05+u 3+1.9*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))))) := by
+def heron2_ok (gY rJ rT gM capB gS rX gB rY gU rP rO : ℕ) : Proves 5 100000 (heron2 gY rJ rT gM capB gS rX gB rY gU rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(↑(gM)*0.00001*(3.5*u 0)+↑(gY)*0.00001*(u 0*(2.05+u 3+1.9*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))))-↑(gS)*0.00001*(↑(rX)*0.00001)*u 0*(2*(1+u 2)+u 3)-↑(gB)*0.00001*(↑(rY)*0.00001)*(u 2+u 0+u 3*0.5)-2*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)*(u 0*(↑(capB)+0.09+u 3)))+((1-↑(rP)*0.00001)*(0.5+0.5*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))*(u 0*(2.05+u 3+1.9*(u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))))) := by
   intro u B hx hc
   let s : Fin 5 → ℕ := ![1,15,3,60,240]
   let b := 307
@@ -2489,7 +2489,7 @@ def heron3On (gY rJ rT gH gS gB gW gU rX rY gV rI rP rO : ℕ) (A0 A1 A2 A3 A4 :
   FastWord.pass b 960 a125
 def heron3 (gY rJ rT gH gS gB gW gU rX rY gV rI rP rO : ℕ) (B : Block 5) : Bool :=
   heron3On gY rJ rT gH gS gB gW gU rX rY gV rI rP rO (B 0) (B 1) (B 2) (B 3) (B 4)
-lemma heron3_ok (gY rJ rT gH gS gB gW gU rX rY gV rI rP rO : ℕ) : Proves 5 100000 (heron3 gY rJ rT gH gS gB gW gU rX rY gV rI rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(u 2*u 1*(↑(gH)*0.00001+(↑(gS)*0.00001+↑(gB)*0.00001*0.5)*(↑(gW)*0.00001)*(↑(gW)*0.00001)*u 2+2*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)+(2.08*u 0+(2.5-1.8*u 3)*u 2*u 2)*(↑(gY)*0.00001)-(2*(↑(gS)*0.00001)*(↑(rX)*0.00001)+↑(gB)*0.00001*(↑(rY)*0.00001))*(↑(gV)*0.00001))-↑(rI)*0.00001*u 4)+((1-↑(rP)*0.00001)*(0.5+0.5*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))*(2.08*u 0+(2.5-1.8*u 3)*u 2*u 2)*(u 2*u 1)) := by
+def heron3_ok (gY rJ rT gH gS gB gW gU rX rY gV rI rP rO : ℕ) : Proves 5 100000 (heron3 gY rJ rT gH gS gB gW gU rX rY gV rI rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(u 2*u 1*(↑(gH)*0.00001+(↑(gS)*0.00001+↑(gB)*0.00001*0.5)*(↑(gW)*0.00001)*(↑(gW)*0.00001)*u 2+2*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)+(2.08*u 0+(2.5-1.8*u 3)*u 2*u 2)*(↑(gY)*0.00001)-(2*(↑(gS)*0.00001)*(↑(rX)*0.00001)+↑(gB)*0.00001*(↑(rY)*0.00001))*(↑(gV)*0.00001))-↑(rI)*0.00001*u 4)+((1-↑(rP)*0.00001)*(0.5+0.5*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))*(2.08*u 0+(2.5-1.8*u 3)*u 2*u 2)*(u 2*u 1)) := by
   intro u B hx hc
   let s : Fin 5 → ℕ := ![1,15,3,60,240]
   let b := 307
@@ -2646,7 +2646,7 @@ def heron4On (gY rJ rT gH gS gB gW gU rI rP : ℕ) (A0 A1 A2 A3 A4 : Bits.Pair) 
   FastWord.pass b 960 a92
 def heron4 (gY rJ rT gH gS gB gW gU rI rP : ℕ) (B : Block 5) : Bool :=
   heron4On gY rJ rT gH gS gB gW gU rI rP (B 0) (B 1) (B 2) (B 3) (B 4)
-lemma heron4_ok (gY rJ rT gH gS gB gW gU rI rP : ℕ) : Proves 5 100000 (heron4 gY rJ rT gH gS gB gW gU rI rP) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(↑(gH)*0.00001+(↑(gS)*0.00001+↑(gB)*0.00001*0.5)*(↑(gW)*0.00001)*(↑(gW)*0.00001)*u 2+2*(↑(gU)*0.00001)*(↑(gS)*0.00001)+(2.08*u 0+(2.5-1.8*u 3)*u 2*u 2)*(1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)-↑(rI)*0.00001)-↑(rP)*0.00001*(1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2*u 1)*(2.08*u 0+(2.5-1.8*u 3)*u 2*u 2)) := by
+def heron4_ok (gY rJ rT gH gS gB gW gU rI rP : ℕ) : Proves 5 100000 (heron4 gY rJ rT gH gS gB gW gU rI rP) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(↑(gH)*0.00001+(↑(gS)*0.00001+↑(gB)*0.00001*0.5)*(↑(gW)*0.00001)*(↑(gW)*0.00001)*u 2+2*(↑(gU)*0.00001)*(↑(gS)*0.00001)+(2.08*u 0+(2.5-1.8*u 3)*u 2*u 2)*(1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)-↑(rI)*0.00001)-↑(rP)*0.00001*(1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2*u 1)*(2.08*u 0+(2.5-1.8*u 3)*u 2*u 2)) := by
   intro u B hx hc
   let s : Fin 5 → ℕ := ![1,15,3,60,240]
   let b := 307
@@ -2807,7 +2807,7 @@ def heron5On (gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO : �
   FastWord.pass b 960 ((a25.times a352).minus (((((((((((a17.times ((((a6.minus a355).times (((FastWord.const 75001).times (FastWord.const 100000)).plus (a104.times ((FastWord.const rO).times a3)))).times a25).plus ((a355.times a21).times (FastWord.const 10000000000)))).times (FastWord.const 40000000000000000)).bump b 1).bump b 1).bump b 15).bump b 3).bump b 3).bump b 60).bump b 60).bump b 240).bump b 240))
 def heron5 (gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO : ℕ) (B : Block 5) : Bool :=
   heron5On gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO (B 0) (B 1) (B 2) (B 3) (B 4)
-lemma heron5_ok (gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO : ℕ) : Proves 5 100000 (heron5 gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(0.31*u 0*u 2*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))+(u 2*u 1-u 2)*(1-(1-u 0)*(↑(gS)*0.00001*(1+u 2-u 2*u 1)+↑(gB)*0.00001))-(2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2-0.31*u 0*u 2*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))-0.24999*(u 2*u 1))-(↑(gS)*0.00001+↑(gB)*0.00001*0.5)*((2*(↑(gW)*0.00001*u 2)*(↑(gV)*0.00001)+↑(gV)*0.00001*(↑(gV)*0.00001)*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)))*(1+u 2-u 2*u 1)+↑(gW)*0.00001*(↑(gW)*0.00001)*u 2*(5*u 2+(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09))-u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))))-↑(gM)*0.00001*(3.5*u 0)*u 3-↑(gH)*0.00001*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09))-u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))+↑(gS)*0.00001*(↑(gU)*0.00001)*(2*(u 2+u 0-u 0*(↑(capB)+0.09+u 3))*(1+u 2-u 2*u 1)-↑(gU)*0.00001*(u 0*(↑(capB)+0.09+u 3)*(↑(capB)+0.09+u 3)-u 0*(↑(capB)+0.09)-(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))))+(u 2*u 1*(↑(gS)*0.00001*(↑(rX)*0.00001)*(2*((1-u 0)*(1+u 2-u 2*u 1)-u 4)-(1-u 0+u 0*(u 2*u 1))*(↑(rX)*0.00001))+↑(gB)*0.00001*(↑(rY)*0.00001)*(1-u 0-u 2*u 1*0.5*(↑(rY)*0.00001)-u 4)+(2*(↑(gS)*0.00001)*(↑(rX)*0.00001)+↑(gB)*0.00001*(↑(rY)*0.00001))*(↑(gW)*0.00001*u 2+↑(gV)*0.00001*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)-u 4)))+↑(rI)*0.00001*u 4*(1-u 2*u 1-u 2+2*(u 0*u 2*(1.04+1.85*u 2))-u 4)+2*(u 2*u 1)*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)*(u 2+u 0-u 0*(↑(capB)+0.09+u 3))))-u 2*u 1*((1-↑(rP)*0.00001)*(0.75001+0.24999*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))) := by
+def heron5_ok (gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO : ℕ) : Proves 5 100000 (heron5 gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(0.31*u 0*u 2*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))+(u 2*u 1-u 2)*(1-(1-u 0)*(↑(gS)*0.00001*(1+u 2-u 2*u 1)+↑(gB)*0.00001))-(2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2-0.31*u 0*u 2*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))-0.24999*(u 2*u 1))-(↑(gS)*0.00001+↑(gB)*0.00001*0.5)*((2*(↑(gW)*0.00001*u 2)*(↑(gV)*0.00001)+↑(gV)*0.00001*(↑(gV)*0.00001)*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)))*(1+u 2-u 2*u 1)+↑(gW)*0.00001*(↑(gW)*0.00001)*u 2*(5*u 2+(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09))-u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))))-↑(gM)*0.00001*(3.5*u 0)*u 3-↑(gH)*0.00001*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09))-u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))+↑(gS)*0.00001*(↑(gU)*0.00001)*(2*(u 2+u 0-u 0*(↑(capB)+0.09+u 3))*(1+u 2-u 2*u 1)-↑(gU)*0.00001*(u 0*(↑(capB)+0.09+u 3)*(↑(capB)+0.09+u 3)-u 0*(↑(capB)+0.09)-(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))))+(u 2*u 1*(↑(gS)*0.00001*(↑(rX)*0.00001)*(2*((1-u 0)*(1+u 2-u 2*u 1)-u 4)-(1-u 0+u 0*(u 2*u 1))*(↑(rX)*0.00001))+↑(gB)*0.00001*(↑(rY)*0.00001)*(1-u 0-u 2*u 1*0.5*(↑(rY)*0.00001)-u 4)+(2*(↑(gS)*0.00001)*(↑(rX)*0.00001)+↑(gB)*0.00001*(↑(rY)*0.00001))*(↑(gW)*0.00001*u 2+↑(gV)*0.00001*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)-u 4)))+↑(rI)*0.00001*u 4*(1-u 2*u 1-u 2+2*(u 0*u 2*(1.04+1.85*u 2))-u 4)+2*(u 2*u 1)*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)*(u 2+u 0-u 0*(↑(capB)+0.09+u 3))))-u 2*u 1*((1-↑(rP)*0.00001)*(0.75001+0.24999*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))) := by
   intro u B hx hc
   let s : Fin 5 → ℕ := ![1,15,3,60,240]
   let b := 307
@@ -3262,7 +3262,7 @@ def heron6On (gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO : �
   FastWord.pass b 960 ((a25.times a426).minus (((((a457.bump b 15).bump b 3).bump b 3).bump b 240).bump b 240))
 def heron6 (gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO : ℕ) (B : Block 5) : Bool :=
   heron6On gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO (B 0) (B 1) (B 2) (B 3) (B 4)
-lemma heron6_ok (gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO : ℕ) : Proves 5 100000 (heron6 gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(0.31*u 0*u 2*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))+(u 2*u 1-u 2)*(1-(1-u 0)*(↑(gS)*0.00001*(1+u 2-u 2*u 1)+↑(gB)*0.00001))-(2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2-0.31*u 0*u 2*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))-0.24999*(u 2*u 1))-(↑(gS)*0.00001+↑(gB)*0.00001*0.5)*((2*(↑(gW)*0.00001*u 2)*(↑(gV)*0.00001)+↑(gV)*0.00001*(↑(gV)*0.00001)*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)))*(1+u 2-u 2*u 1)+↑(gW)*0.00001*(↑(gW)*0.00001)*u 2*(5*u 2+(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09))-u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))))-↑(gM)*0.00001*(3.5*u 0)*u 3-↑(gH)*0.00001*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09))-u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))+↑(gS)*0.00001*(↑(gU)*0.00001)*(2*(u 2+u 0-u 0*(↑(capB)+0.09+u 3))*(1+u 2-u 2*u 1)-↑(gU)*0.00001*(u 0*(↑(capB)+0.09+u 3)*(↑(capB)+0.09+u 3)-u 0*(↑(capB)+0.09)-(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))))+(u 2*u 1*(↑(gS)*0.00001*(↑(rX)*0.00001)*(2*((1-u 0)*(1+u 2-u 2*u 1)-u 4)-(1-u 0+u 0*(u 2*u 1))*(↑(rX)*0.00001))+↑(gB)*0.00001*(↑(rY)*0.00001)*(1-u 0-u 2*u 1*0.5*(↑(rY)*0.00001)-u 4)+(2*(↑(gS)*0.00001)*(↑(rX)*0.00001)+↑(gB)*0.00001*(↑(rY)*0.00001))*(↑(gW)*0.00001*u 2+↑(gV)*0.00001*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)-u 4)))+↑(rI)*0.00001*u 4*(1-u 2*u 1-u 2+2*(u 0*u 2*(1.04+1.85*u 2))-u 4)+2*(u 2*u 1)*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)*(u 2+u 0-u 0*(↑(capB)+0.09+u 3)))+((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 0*(2.05+u 3+1.9*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))))+↑(gM)*0.00001*(3.5*u 0)-↑(gS)*0.00001*u 0*(2*(1+u 2-u 2*u 1)+u 3+2*(u 2*u 1)*(↑(rX)*0.00001))-↑(gB)*0.00001*(1+u 2-u 2*u 1-(1-u 0)+u 3*0.5+u 2*u 1*(↑(rY)*0.00001))-2*(↑(gS)*0.00001)*(↑(gU)*0.00001)*(u 0*(↑(capB)+0.09+u 3)))*u 3)-(u 2*u 1*((1-↑(rP)*0.00001)*(0.75001+0.24999*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))+↑(rP)*0.00001*(1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2*u 1)*(u 0*(2.05+u 3+1.9*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))))*u 3)) := by
+def heron6_ok (gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO : ℕ) : Proves 5 100000 (heron6 gY rJ rT edgeB roofB capB gS gB gW gV gM gH gU rX rY rI rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(0.31*u 0*u 2*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))+(u 2*u 1-u 2)*(1-(1-u 0)*(↑(gS)*0.00001*(1+u 2-u 2*u 1)+↑(gB)*0.00001))-(2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2-0.31*u 0*u 2*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))-0.24999*(u 2*u 1))-(↑(gS)*0.00001+↑(gB)*0.00001*0.5)*((2*(↑(gW)*0.00001*u 2)*(↑(gV)*0.00001)+↑(gV)*0.00001*(↑(gV)*0.00001)*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)))*(1+u 2-u 2*u 1)+↑(gW)*0.00001*(↑(gW)*0.00001)*u 2*(5*u 2+(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09))-u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))))-↑(gM)*0.00001*(3.5*u 0)*u 3-↑(gH)*0.00001*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09))-u 2*(↑(capB)+u 0*(7*u 2+2.79*u 3)))+↑(gS)*0.00001*(↑(gU)*0.00001)*(2*(u 2+u 0-u 0*(↑(capB)+0.09+u 3))*(1+u 2-u 2*u 1)-↑(gU)*0.00001*(u 0*(↑(capB)+0.09+u 3)*(↑(capB)+0.09+u 3)-u 0*(↑(capB)+0.09)-(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))))+(u 2*u 1*(↑(gS)*0.00001*(↑(rX)*0.00001)*(2*((1-u 0)*(1+u 2-u 2*u 1)-u 4)-(1-u 0+u 0*(u 2*u 1))*(↑(rX)*0.00001))+↑(gB)*0.00001*(↑(rY)*0.00001)*(1-u 0-u 2*u 1*0.5*(↑(rY)*0.00001)-u 4)+(2*(↑(gS)*0.00001)*(↑(rX)*0.00001)+↑(gB)*0.00001*(↑(rY)*0.00001))*(↑(gW)*0.00001*u 2+↑(gV)*0.00001*(1-u 2*u 1+u 0*u 2*(1.04+1.85*u 2)-u 4)))+↑(rI)*0.00001*u 4*(1-u 2*u 1-u 2+2*(u 0*u 2*(1.04+1.85*u 2))-u 4)+2*(u 2*u 1)*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)*(u 2+u 0-u 0*(↑(capB)+0.09+u 3)))+((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 0*(2.05+u 3+1.9*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))))+↑(gM)*0.00001*(3.5*u 0)-↑(gS)*0.00001*u 0*(2*(1+u 2-u 2*u 1)+u 3+2*(u 2*u 1)*(↑(rX)*0.00001))-↑(gB)*0.00001*(1+u 2-u 2*u 1-(1-u 0)+u 3*0.5+u 2*u 1*(↑(rY)*0.00001))-2*(↑(gS)*0.00001)*(↑(gU)*0.00001)*(u 0*(↑(capB)+0.09+u 3)))*u 3)-(u 2*u 1*((1-↑(rP)*0.00001)*(0.75001+0.24999*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))+↑(rP)*0.00001*(1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*(u 2*u 1)*(u 0*(2.05+u 3+1.9*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))))*u 3)) := by
   intro u B hx hc
   let s : Fin 5 → ℕ := ![1,15,3,60,240]
   let b := 307
@@ -3769,7 +3769,7 @@ def heron7On (gY rJ rT gM edgeB roofB capB gS rX gB rY gU rP rO : ℕ) (A0 A1 A2
   FastWord.pass b 960 a151
 def heron7 (gY rJ rT gM edgeB roofB capB gS rX gB rY gU rP rO : ℕ) (B : Block 5) : Bool :=
   heron7On gY rJ rT gM edgeB roofB capB gS rX gB rY gU rP rO (B 0) (B 1) (B 2) (B 3) (B 4)
-lemma heron7_ok (gY rJ rT gM edgeB roofB capB gS rX gB rY gU rP rO : ℕ) : Proves 5 100000 (heron7 gY rJ rT gM edgeB roofB capB gS rX gB rY gU rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(↑(gM)*0.00001*(3.5*u 0)+↑(gY)*0.00001*(u 0*(2.05+u 3+1.9*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))))-↑(gS)*0.00001*(↑(rX)*0.00001)*u 0*(2*(1+u 2)+u 3)-↑(gB)*0.00001*(↑(rY)*0.00001)*(u 2+u 0+u 3*0.5)-2*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)*(u 0*(↑(capB)+0.09+u 3)))+((1-↑(rP)*0.00001)*(0.5+0.5*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))*(u 0*(2.05+u 3+1.9*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))))) := by
+def heron7_ok (gY rJ rT gM edgeB roofB capB gS rX gB rY gU rP rO : ℕ) : Proves 5 100000 (heron7 gY rJ rT gM edgeB roofB capB gS rX gB rY gU rP rO) (fun u => 0 ≤ ((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))*(↑(gM)*0.00001*(3.5*u 0)+↑(gY)*0.00001*(u 0*(2.05+u 3+1.9*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))))-↑(gS)*0.00001*(↑(rX)*0.00001)*u 0*(2*(1+u 2)+u 3)-↑(gB)*0.00001*(↑(rY)*0.00001)*(u 2+u 0+u 3*0.5)-2*(↑(gU)*0.00001)*(↑(gS)*0.00001)*(↑(rX)*0.00001)*(u 0*(↑(capB)+0.09+u 3)))+((1-↑(rP)*0.00001)*(0.5+0.5*(↑(rO)*0.00001))*((1+2*(↑(gY)*0.00001)+↑(rJ)*0.00001)*u 4+↑(rT)*0.00001*(u 2*u 1)*(1-u 4))+↑(rP)*0.00001*(↑(rT)*0.00001*(u 2*u 1)*(1-u 4)))*(u 0*(2.05+u 3+1.9*(↑(edgeB)*(↑(roofB)*0.00001-1.53*u 3)+(1-↑(edgeB))*u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09)))))) := by
   intro u B hx hc
   let s : Fin 5 → ℕ := ![1,15,3,60,240]
   let b := 307
@@ -4047,7 +4047,7 @@ def empty1 (capB : ℕ) (B : Block 4) : Bool :=
   let a31 := a30.bump b 1
   let a32 := a25.minus a31
   FastWord.pass b 12 a32
-lemma empty1_ok (capB : ℕ) : Proves 4 100000 (empty1 capB) (fun u => 0 ≤ ↑(capB)*u 2-u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09))-0.00000001) := by
+def empty1_ok (capB : ℕ) : Proves 4 100000 (empty1 capB) (fun u => 0 ≤ ↑(capB)*u 2-u 0*((↑(capB)+u 3+0.09)*(↑(capB)+u 3+0.09)-(↑(capB)+0.09))-0.00000001) := by
   intro u B hx hc
   let s : Fin 4 → ℕ := ![6,6,3,1]
   let b := 97
@@ -4115,7 +4115,7 @@ def empty2 (capB roofB : ℕ) (B : Block 4) : Bool :=
   let a19 := a18.bump b 1
   let a20 := a17.minus a19
   FastWord.pass b 4 a20
-lemma empty2_ok (capB roofB : ℕ) : Proves 4 100000 (empty2 capB roofB) (fun u => 0 ≤ ↑(capB)*u 2-(↑(roofB)*0.00001-1.53*u 3)-0.00000001) := by
+def empty2_ok (capB roofB : ℕ) : Proves 4 100000 (empty2 capB roofB) (fun u => 0 ≤ ↑(capB)*u 2-(↑(roofB)*0.00001-1.53*u 3)-0.00000001) := by
   intro u B hx hc
   let s : Fin 4 → ℕ := ![4,4,2,1]
   let b := 52
@@ -4279,7 +4279,7 @@ def crest125LLPage0 : Entry := .page
 def crest125LLList : ℕ → Entry := fun _ => crest125LLPage0
 def crest125LLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125LL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2648,0x2f44),(0,0x21b1)] :=
+def crest125LL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2648,0x2f44),(0,0x21b1)] :=
   cover _ crest125LLList crest125LLTree _ (by decide +kernel)
 def crest125LRLPage0 : Entry := .page
   ⟨⟨1,0,0xc3cc,0x4232,0x3c00,0,0xa4d,0x78d1,0x13cd⟩,Move.read,
@@ -4287,7 +4287,7 @@ def crest125LRLPage0 : Entry := .page
 def crest125LRLList : ℕ → Entry := fun _ => crest125LRLPage0
 def crest125LRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125LRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2648,0x2ac6),(0x21b1,0x4362)] :=
+def crest125LRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2648,0x2ac6),(0x21b1,0x4362)] :=
   cover _ crest125LRLList crest125LRLTree _ (by decide +kernel)
 def crest125LRRLPage0 : Entry := .page
   ⟨⟨0,0x4650,0x226f,0x10858,0x190cc,0,804,0x7c77,0x21e3⟩,Move.read,
@@ -4295,7 +4295,7 @@ def crest125LRRLPage0 : Entry := .page
 def crest125LRRLList : ℕ → Entry := fun _ => crest125LRRLPage0
 def crest125LRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125LRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2ac6,0x2f44),(0x21b1,0x3289)] :=
+def crest125LRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2ac6,0x2f44),(0x21b1,0x3289)] :=
   cover _ crest125LRRLList crest125LRRLTree _ (by decide +kernel)
 def crest125LRRRLLLPage0 : Entry := .page
   ⟨⟨0,0,0x1136f,0x3507,0x1b70,4,0x3b82,0x7c9c,0x10a7⟩,Move.read,
@@ -4303,7 +4303,7 @@ def crest125LRRRLLLPage0 : Entry := .page
 def crest125LRRRLLLList : ℕ → Entry := fun _ => crest125LRRRLLLPage0
 def crest125LRRRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125LRRRLLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x42298),(0x2ac6,0x2d05),(0x3289,0x4362)] :=
+def crest125LRRRLLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x42298),(0x2ac6,0x2d05),(0x3289,0x4362)] :=
   cover _ crest125LRRRLLLList crest125LRRRLLLTree _ (by decide +kernel)
 def crest125LRRRLLRPage0 : Entry := .page
   ⟨⟨0,0,0xaa5f,0xa53e,0xdf74,4,0x2a6d,0x8046,0x13dc⟩,Move.read,
@@ -4320,7 +4320,7 @@ def crest125LRRRLLRList : ℕ → Entry :=
      crest125LRRRLLRPage1]
 def crest125LRRRLLRTree : Tree 4 :=
   (Bits.readTree 2 0x820000a00195e20001003af54)
-theorem crest125LRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x42298),(0x2d05,0x2f44),(0x3289,0x4362)] :=
+def crest125LRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x42298),(0x2d05,0x2f44),(0x3289,0x4362)] :=
   cover _ crest125LRRRLLRList crest125LRRRLLRTree _ (by decide +kernel)
 theorem crest125LRRRLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x42298),(0x2ac6,0x2f44),(0x3289,0x4362)] := by
   refine Covers.join 2 0x2d05 ?_ ?_
@@ -4336,7 +4336,7 @@ def crest125LRRRLRLPage0 : Entry := .page
 def crest125LRRRLRLList : ℕ → Entry := fun _ => crest125LRRRLRLPage0
 def crest125LRRRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125LRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2ac6,0x2d05),(0x3289,0x4362)] :=
+def crest125LRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2ac6,0x2d05),(0x3289,0x4362)] :=
   cover _ crest125LRRRLRLList crest125LRRRLRLTree _ (by decide +kernel)
 def crest125LRRRLRRPage0 : Entry := .page
   ⟨⟨0,0,0x263c,0x10827,0x1936c,10,0xda1,0xa190,0x1961⟩,Move.read,
@@ -4353,7 +4353,7 @@ def crest125LRRRLRRList : ℕ → Entry :=
      crest125LRRRLRRPage1]
 def crest125LRRRLRRTree : Tree 4 :=
   (Bits.readTree 2 0x820000a00195e20001003af54)
-theorem crest125LRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2d05,0x2f44),(0x3289,0x4362)] :=
+def crest125LRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2d05,0x2f44),(0x3289,0x4362)] :=
   cover _ crest125LRRRLRRList crest125LRRRLRRTree _ (by decide +kernel)
 theorem crest125LRRRLR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2ac6,0x2f44),(0x3289,0x4362)] := by
   refine Covers.join 2 0x2d05 ?_ ?_
@@ -4382,7 +4382,7 @@ def crest125LRRRRLList : ℕ → Entry :=
     [crest125LRRRRLPage0]
 def crest125LRRRRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001002d053)
-theorem crest125LRRRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x3b150,0x42298),(0x2ac6,0x2f44),(0x3289,0x4362)] :=
+def crest125LRRRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x3b150,0x42298),(0x2ac6,0x2f44),(0x3289,0x4362)] :=
   cover _ crest125LRRRRLList crest125LRRRRLTree _ (by decide +kernel)
 def crest125LRRRRRPage0 : Entry := .page
   ⟨⟨1,0,0x7f48,0xbd81,0xccf8,20,0x2e48,0x8e8e,0x1b02⟩,Move.read,
@@ -4403,7 +4403,7 @@ def crest125LRRRRRList : ℕ → Entry :=
      crest125LRRRRRPage2]
 def crest125LRRRRRTree : Tree 4 :=
   (Bits.readTree 3 0x30800018003c5060000a0075ea80001002d053)
-theorem crest125LRRRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x42298,0x493e0),(0x2ac6,0x2f44),(0x3289,0x4362)] :=
+def crest125LRRRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x42298,0x493e0),(0x2ac6,0x2f44),(0x3289,0x4362)] :=
   cover _ crest125LRRRRRList crest125LRRRRRTree _ (by decide +kernel)
 theorem crest125LRRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x3b150,0x493e0),(0x2ac6,0x2f44),(0x3289,0x4362)] := by
   refine Covers.join 1 0x42298 ?_ ?_
@@ -4451,7 +4451,7 @@ def crest125RLLPage0 : Entry := .page
 def crest125RLLList : ℕ → Entry := fun _ => crest125RLLPage0
 def crest125RLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2648,0x2ac6),(0x4362,0x6513)] :=
+def crest125RLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2648,0x2ac6),(0x4362,0x6513)] :=
   cover _ crest125RLLList crest125RLLTree _ (by decide +kernel)
 def crest125RLRLLLLPage0 : Entry := .page
   ⟨⟨1,0,0x10750,0x1d1d,48,18,0x26e6,0x8676,0xfe1⟩,Move.read,
@@ -4459,7 +4459,7 @@ def crest125RLRLLLLPage0 : Entry := .page
 def crest125RLRLLLLList : ℕ → Entry := fun _ => crest125RLRLLLLPage0
 def crest125RLRLLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLLLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x42298),(0x2ac6,0x2d05),(0x4362,0x543a)] :=
+def crest125RLRLLLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x42298),(0x2ac6,0x2d05),(0x4362,0x543a)] :=
   cover _ crest125RLRLLLLList crest125RLRLLLLTree _ (by decide +kernel)
 def crest125RLRLLLRLLPage0 : Entry := .page
   ⟨⟨0,0x4650,0xe75c,0x30f7,0xa131,0x805,0xe22,0x58fd,0x39b2⟩,Move.read,
@@ -4467,7 +4467,7 @@ def crest125RLRLLLRLLPage0 : Entry := .page
 def crest125RLRLLLRLLList : ℕ → Entry := fun _ => crest125RLRLLLRLLPage0
 def crest125RLRLLLRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLLLRLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
+def crest125RLRLLLRLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
   cover _ crest125RLRLLLRLLList crest125RLRLLLRLLTree _ (by decide +kernel)
 def crest125RLRLLLRLRLPage0 : Entry := .page
   ⟨⟨1,0x1f40,0xe869,0x331e,0x5250,639,0x1b78,0x6ef2,0x22c1⟩,Move.read,
@@ -4475,7 +4475,7 @@ def crest125RLRLLLRLRLPage0 : Entry := .page
 def crest125RLRLLLRLRLList : ℕ → Entry := fun _ => crest125RLRLLLRLRLPage0
 def crest125RLRLLLRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLLLRLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
+def crest125RLRLLLRLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
   cover _ crest125RLRLLLRLRLList crest125RLRLLLRLRLTree _ (by decide +kernel)
 def crest125RLRLLLRLRRLPage0 : Entry := .page
   ⟨⟨1,0,0xf050,0x314e,0x1218,12,0x2742,0x85f9,0x1250⟩,Move.read,
@@ -4483,7 +4483,7 @@ def crest125RLRLLLRLRRLPage0 : Entry := .page
 def crest125RLRLLLRLRRLList : ℕ → Entry := fun _ => crest125RLRLLLRLRRLPage0
 def crest125RLRLLLRLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x2d05,0x2e24),(0x4362,0x4bce)] :=
+def crest125RLRLLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x2d05,0x2e24),(0x4362,0x4bce)] :=
   cover _ crest125RLRLLLRLRRLList crest125RLRLLLRLRRLTree _ (by decide +kernel)
 def crest125RLRLLLRLRRRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0x75b4,0xc459,0x15bf5,868,0x56b,0x7ef0,0x2996⟩,Move.read,
@@ -4491,7 +4491,7 @@ def crest125RLRLLLRLRRRLPage0 : Entry := .page
 def crest125RLRLLLRLRRRLList : ℕ → Entry := fun _ => crest125RLRLLLRLRRRLPage0
 def crest125RLRLLLRLRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLLLRLRRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x2e24,0x2f44),(0x4362,0x4798)] :=
+def crest125RLRLLLRLRRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x2e24,0x2f44),(0x4362,0x4798)] :=
   cover _ crest125RLRLLLRLRRRLList crest125RLRLLLRLRRRLTree _ (by decide +kernel)
 def crest125RLRLLLRLRRRRPage0 : Entry := .page
   ⟨⟨1,0x4650,0xc791,0x683a,0xe6d7,0x7b4,0x1253,0x6770,0x33fd⟩,Move.read,
@@ -4504,7 +4504,7 @@ def crest125RLRLLLRLRRRRList : ℕ → Entry :=
     [crest125RLRLLLRLRRRRPage0]
 def crest125RLRLLLRLRRRRTree : Tree 4 :=
   (Bits.readTree 1 0x200001000d481)
-theorem crest125RLRLLLRLRRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x2e24,0x2f44),(0x4798,0x4bce)] :=
+def crest125RLRLLLRLRRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x2e24,0x2f44),(0x4798,0x4bce)] :=
   cover _ crest125RLRLLLRLRRRRList crest125RLRLLLRLRRRRTree _ (by decide +kernel)
 theorem crest125RLRLLLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x2e24,0x2f44),(0x4362,0x4bce)] := by
   refine Covers.join 3 0x4798 ?_ ?_
@@ -4544,7 +4544,7 @@ def crest125RLRLLLRRLPage0 : Entry := .page
 def crest125RLRLLLRRLList : ℕ → Entry := fun _ => crest125RLRLLLRRLPage0
 def crest125RLRLLLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLLLRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
+def crest125RLRLLLRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
   cover _ crest125RLRLLLRRLList crest125RLRLLLRRLTree _ (by decide +kernel)
 def crest125RLRLLLRRRPage0 : Entry := .page
   ⟨⟨1,0x1f40,0xfabd,0,0x46e,0x526,0x7df,0x68f0,0x2378⟩,Move.read,
@@ -4557,7 +4557,7 @@ def crest125RLRLLLRRRList : ℕ → Entry :=
     [crest125RLRLLLRRRPage0]
 def crest125RLRLLLRRRTree : Tree 4 :=
   (Bits.readTree 1 0x20000103e9f42)
-theorem crest125RLRLLLRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
+def crest125RLRLLLRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
   cover _ crest125RLRLLLRRRList crest125RLRLLLRRRTree _ (by decide +kernel)
 theorem crest125RLRLLLRR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4bce,0x543a)] := by
   refine Covers.join 0 0xcaf ?_ ?_
@@ -4589,7 +4589,7 @@ def crest125RLRLLRLLPage0 : Entry := .page
 def crest125RLRLLRLLList : ℕ → Entry := fun _ => crest125RLRLLRLLPage0
 def crest125RLRLLRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLLRLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2ac6,0x2d05),(0x4362,0x4bce)] :=
+def crest125RLRLLRLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2ac6,0x2d05),(0x4362,0x4bce)] :=
   cover _ crest125RLRLLRLLList crest125RLRLLRLLTree _ (by decide +kernel)
 def crest125RLRLLRLRPage0 : Entry := .page
   ⟨⟨1,0,0xfe74,0x2ccc,134,593,0x42e7,0x8d8c,0x1538⟩,Move.read,
@@ -4602,7 +4602,7 @@ def crest125RLRLLRLRList : ℕ → Entry :=
     [crest125RLRLLRLRPage0]
 def crest125RLRLLRLRTree : Tree 4 :=
   (Bits.readTree 1 0x200001000caf1)
-theorem crest125RLRLLRLR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2ac6,0x2d05),(0x4bce,0x543a)] :=
+def crest125RLRLLRLR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2ac6,0x2d05),(0x4bce,0x543a)] :=
   cover _ crest125RLRLLRLRList crest125RLRLLRLRTree _ (by decide +kernel)
 theorem crest125RLRLLRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2ac6,0x2d05),(0x4362,0x543a)] := by
   refine Covers.join 3 0x4bce ?_ ?_
@@ -4623,7 +4623,7 @@ def crest125RLRLLRRLList : ℕ → Entry :=
     [crest125RLRLLRRLPage0]
 def crest125RLRLLRRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000caf1)
-theorem crest125RLRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
+def crest125RLRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
   cover _ crest125RLRLLRRLList crest125RLRLLRRLTree _ (by decide +kernel)
 def crest125RLRLLRRRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0xfac1,3,0x306f,0xa6b,0x210f,0x51a2,0x47a8⟩,Move.read,
@@ -4631,7 +4631,7 @@ def crest125RLRLLRRRLPage0 : Entry := .page
 def crest125RLRLLRRRLList : ℕ → Entry := fun _ => crest125RLRLLRRRLPage0
 def crest125RLRLLRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLLRRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
+def crest125RLRLLRRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
   cover _ crest125RLRLLRRRLList crest125RLRLLRRRLTree _ (by decide +kernel)
 def crest125RLRLLRRRRPage0 : Entry := .page
   ⟨⟨1,0x1f40,0xe22f,0x113b,0,0x5b6,0x1e1d,0x6d28,0x2d58⟩,Move.read,
@@ -4644,7 +4644,7 @@ def crest125RLRLLRRRRList : ℕ → Entry :=
     [crest125RLRLLRRRRPage0]
 def crest125RLRLLRRRRTree : Tree 4 :=
   (Bits.readTree 1 0x200001045b3c2)
-theorem crest125RLRLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
+def crest125RLRLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
   cover _ crest125RLRLLRRRRList crest125RLRLLRRRRTree _ (by decide +kernel)
 theorem crest125RLRLLRRR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4bce,0x543a)] := by
   refine Covers.join 0 0xcaf ?_ ?_
@@ -4684,7 +4684,7 @@ def crest125RLRLRLLPage0 : Entry := .page
 def crest125RLRLRLLList : ℕ → Entry := fun _ => crest125RLRLRLLPage0
 def crest125RLRLRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x3b150,0x42298),(0x2ac6,0x2d05),(0x4362,0x543a)] :=
+def crest125RLRLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x3b150,0x42298),(0x2ac6,0x2d05),(0x4362,0x543a)] :=
   cover _ crest125RLRLRLLList crest125RLRLRLLTree _ (by decide +kernel)
 def crest125RLRLRLRLLLPage0 : Entry := .page
   ⟨⟨1,0,0xda3b,0x556c,0x4c6a,987,0x1f98,0x81ca,0x131d⟩,Move.read,
@@ -4692,7 +4692,7 @@ def crest125RLRLRLRLLLPage0 : Entry := .page
 def crest125RLRLRLRLLLList : ℕ → Entry := fun _ => crest125RLRLRLRLLLPage0
 def crest125RLRLRLRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRLRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x3e9f4),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
+def crest125RLRLRLRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x3e9f4),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
   cover _ crest125RLRLRLRLLLList crest125RLRLRLRLLLTree _ (by decide +kernel)
 def crest125RLRLRLRLLRLPage0 : Entry := .page
   ⟨⟨1,0,0xecda,0x4791,0x24df,53,0x3641,0x84cd,0x14e3⟩,Move.read,
@@ -4700,7 +4700,7 @@ def crest125RLRLRLRLLRLPage0 : Entry := .page
 def crest125RLRLRLRLLRLList : ℕ → Entry := fun _ => crest125RLRLRLRLLRLPage0
 def crest125RLRLRLRLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRLRLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2d05,0x2e24),(0x4362,0x4bce)] :=
+def crest125RLRLRLRLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2d05,0x2e24),(0x4362,0x4bce)] :=
   cover _ crest125RLRLRLRLLRLList crest125RLRLRLRLLRLTree _ (by decide +kernel)
 def crest125RLRLRLRLLRRLPage0 : Entry := .page
   ⟨⟨1,0,0xa12e,0x9e79,0xb3cc,60,0x2668,0x8e45,0x1633⟩,Move.read,
@@ -4708,7 +4708,7 @@ def crest125RLRLRLRLLRRLPage0 : Entry := .page
 def crest125RLRLRLRLLRRLList : ℕ → Entry := fun _ => crest125RLRLRLRLLRRLPage0
 def crest125RLRLRLRLLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRLRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2e24,0x2f44),(0x4362,0x4798)] :=
+def crest125RLRLRLRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2e24,0x2f44),(0x4362,0x4798)] :=
   cover _ crest125RLRLRLRLLRRLList crest125RLRLRLRLLRRLTree _ (by decide +kernel)
 def crest125RLRLRLRLLRRRPage0 : Entry := .page
   ⟨⟨1,0,0xd5e7,0x45e3,0x246c,0x61d,0x264f,0x8212,0x194d⟩,Move.read,
@@ -4716,7 +4716,7 @@ def crest125RLRLRLRLLRRRPage0 : Entry := .page
 def crest125RLRLRLRLLRRRList : ℕ → Entry := fun _ => crest125RLRLRLRLLRRRPage0
 def crest125RLRLRLRLLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRLRLLRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2e24,0x2f44),(0x4798,0x4bce)] :=
+def crest125RLRLRLRLLRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2e24,0x2f44),(0x4798,0x4bce)] :=
   cover _ crest125RLRLRLRLLRRRList crest125RLRLRLRLLRRRTree _ (by decide +kernel)
 theorem crest125RLRLRLRLLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2e24,0x2f44),(0x4362,0x4bce)] := by
   refine Covers.join 3 0x4798 ?_ ?_
@@ -4748,7 +4748,7 @@ def crest125RLRLRLRLRPage0 : Entry := .page
 def crest125RLRLRLRLRList : ℕ → Entry := fun _ => crest125RLRLRLRLRPage0
 def crest125RLRLRLRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRLRLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
+def crest125RLRLRLRLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
   cover _ crest125RLRLRLRLRList crest125RLRLRLRLRTree _ (by decide +kernel)
 theorem crest125RLRLRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4362,0x4bce)] := by
   refine Covers.join 0 0xf14 ?_ ?_
@@ -4764,7 +4764,7 @@ def crest125RLRLRLRRLLPage0 : Entry := .page
 def crest125RLRLRLRRLLList : ℕ → Entry := fun _ => crest125RLRLRLRRLLPage0
 def crest125RLRLRLRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRLRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x3e9f4),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
+def crest125RLRLRLRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x3e9f4),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
   cover _ crest125RLRLRLRRLLList crest125RLRLRLRRLLTree _ (by decide +kernel)
 def crest125RLRLRLRRLRPage0 : Entry := .page
   ⟨⟨1,0,0xf744,0x28d1,3,914,0x280a,0x81af,0x1539⟩,Move.read,
@@ -4777,7 +4777,7 @@ def crest125RLRLRLRRLRList : ℕ → Entry :=
     [crest125RLRLRLRRLRPage0]
 def crest125RLRLRLRRLRTree : Tree 4 :=
   (Bits.readTree 1 0x200001002e243)
-theorem crest125RLRLRLRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
+def crest125RLRLRLRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
   cover _ crest125RLRLRLRRLRList crest125RLRLRLRRLRTree _ (by decide +kernel)
 theorem crest125RLRLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4bce,0x543a)] := by
   refine Covers.join 1 0x3e9f4 ?_ ?_
@@ -4793,7 +4793,7 @@ def crest125RLRLRLRRRPage0 : Entry := .page
 def crest125RLRLRLRRRList : ℕ → Entry := fun _ => crest125RLRLRLRRRPage0
 def crest125RLRLRLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
+def crest125RLRLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
   cover _ crest125RLRLRLRRRList crest125RLRLRLRRRTree _ (by decide +kernel)
 theorem crest125RLRLRLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x3b150,0x42298),(0x2d05,0x2f44),(0x4bce,0x543a)] := by
   refine Covers.join 0 0xf14 ?_ ?_
@@ -4825,7 +4825,7 @@ def crest125RLRLRRLPage0 : Entry := .page
 def crest125RLRLRRLList : ℕ → Entry := fun _ => crest125RLRLRRLPage0
 def crest125RLRLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x42298,0x493e0),(0x2ac6,0x2d05),(0x4362,0x543a)] :=
+def crest125RLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x42298,0x493e0),(0x2ac6,0x2d05),(0x4362,0x543a)] :=
   cover _ crest125RLRLRRLList crest125RLRLRRLTree _ (by decide +kernel)
 def crest125RLRLRRRLLLLPage0 : Entry := .page
   ⟨⟨1,0,0xc83e,0x4820,0x24b9,96,0x21e2,0x89a9,0x176a⟩,Move.read,
@@ -4833,7 +4833,7 @@ def crest125RLRLRRRLLLLPage0 : Entry := .page
 def crest125RLRLRRRLLLLList : ℕ → Entry := fun _ => crest125RLRLRRRLLLLPage0
 def crest125RLRLRRRLLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRRRLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2d05,0x2e24),(0x4362,0x4bce)] :=
+def crest125RLRLRRRLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2d05,0x2e24),(0x4362,0x4bce)] :=
   cover _ crest125RLRLRRRLLLLList crest125RLRLRRRLLLLTree _ (by decide +kernel)
 def crest125RLRLRRRLLLRLPage0 : Entry := .page
   ⟨⟨1,0,0x4301,0xe57e,0x120f1,0x952,0xe97,0x7c46,0x24e7⟩,Move.read,
@@ -4841,7 +4841,7 @@ def crest125RLRLRRRLLLRLPage0 : Entry := .page
 def crest125RLRLRRRLLLRLList : ℕ → Entry := fun _ => crest125RLRLRRRLLLRLPage0
 def crest125RLRLRRRLLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRRRLLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2e24,0x2f44),(0x4362,0x4798)] :=
+def crest125RLRLRRRLLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2e24,0x2f44),(0x4362,0x4798)] :=
   cover _ crest125RLRLRRRLLLRLList crest125RLRLRRRLLLRLTree _ (by decide +kernel)
 def crest125RLRLRRRLLLRRPage0 : Entry := .page
   ⟨⟨1,0,0xba81,0x47d0,0x23ee,0x686,0x1825,0x810d,0x1d02⟩,Move.read,
@@ -4849,7 +4849,7 @@ def crest125RLRLRRRLLLRRPage0 : Entry := .page
 def crest125RLRLRRRLLLRRList : ℕ → Entry := fun _ => crest125RLRLRRRLLLRRPage0
 def crest125RLRLRRRLLLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRRRLLLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2e24,0x2f44),(0x4798,0x4bce)] :=
+def crest125RLRLRRRLLLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2e24,0x2f44),(0x4798,0x4bce)] :=
   cover _ crest125RLRLRRRLLLRRList crest125RLRLRRRLLLRRTree _ (by decide +kernel)
 theorem crest125RLRLRRRLLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2e24,0x2f44),(0x4362,0x4bce)] := by
   refine Covers.join 3 0x4798 ?_ ?_
@@ -4873,7 +4873,7 @@ def crest125RLRLRRRLLRPage0 : Entry := .page
 def crest125RLRLRRRLLRList : ℕ → Entry := fun _ => crest125RLRLRRRLLRPage0
 def crest125RLRLRRRLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x45b3c,0x493e0),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
+def crest125RLRLRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x45b3c,0x493e0),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
   cover _ crest125RLRLRRRLLRList crest125RLRLRRRLLRTree _ (by decide +kernel)
 theorem crest125RLRLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4362,0x4bce)] := by
   refine Covers.join 1 0x45b3c ?_ ?_
@@ -4889,7 +4889,7 @@ def crest125RLRLRRRLRPage0 : Entry := .page
 def crest125RLRLRRRLRList : ℕ → Entry := fun _ => crest125RLRLRRRLRPage0
 def crest125RLRLRRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
+def crest125RLRLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4362,0x4bce)] :=
   cover _ crest125RLRLRRRLRList crest125RLRLRRRLRTree _ (by decide +kernel)
 theorem crest125RLRLRRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4362,0x4bce)] := by
   refine Covers.join 0 0xf14 ?_ ?_
@@ -4910,7 +4910,7 @@ def crest125RLRLRRRRLLList : ℕ → Entry :=
     [crest125RLRLRRRRLLPage0]
 def crest125RLRLRRRRLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001002e243)
-theorem crest125RLRLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
+def crest125RLRLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
   cover _ crest125RLRLRRRRLLList crest125RLRLRRRRLLTree _ (by decide +kernel)
 def crest125RLRLRRRRLRPage0 : Entry := .page
   ⟨⟨1,0,0xc622,0x3b7e,0,0x1133,0x30c3,0x743d,0x29a7⟩,Move.read,
@@ -4918,7 +4918,7 @@ def crest125RLRLRRRRLRPage0 : Entry := .page
 def crest125RLRLRRRRLRList : ℕ → Entry := fun _ => crest125RLRLRRRRLRPage0
 def crest125RLRLRRRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x45b3c,0x493e0),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
+def crest125RLRLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x45b3c,0x493e0),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
   cover _ crest125RLRLRRRRLRList crest125RLRLRRRRLRTree _ (by decide +kernel)
 theorem crest125RLRLRRRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4bce,0x543a)] := by
   refine Covers.join 1 0x45b3c ?_ ?_
@@ -4934,7 +4934,7 @@ def crest125RLRLRRRRRPage0 : Entry := .page
 def crest125RLRLRRRRRList : ℕ → Entry := fun _ => crest125RLRLRRRRRPage0
 def crest125RLRLRRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RLRLRRRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
+def crest125RLRLRRRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4bce,0x543a)] :=
   cover _ crest125RLRLRRRRRList crest125RLRLRRRRRTree _ (by decide +kernel)
 theorem crest125RLRLRRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x42298,0x493e0),(0x2d05,0x2f44),(0x4bce,0x543a)] := by
   refine Covers.join 0 0xf14 ?_ ?_
@@ -4987,7 +4987,7 @@ def crest125RLRRLLList : ℕ → Entry :=
     [crest125RLRRLLPage0]
 def crest125RLRRLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001002d053)
-theorem crest125RLRRLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x42298),(0x2ac6,0x2f44),(0x543a,0x6513)] :=
+def crest125RLRRLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x42298),(0x2ac6,0x2f44),(0x543a,0x6513)] :=
   cover _ crest125RLRRLLList crest125RLRRLLTree _ (by decide +kernel)
 def crest125RLRRLRPage0 : Entry := .page
   ⟨⟨1,0,0x11245,0x2686,14,0x1a30,0x48bf,0x6ed8,0x24ed⟩,Move.read,
@@ -5000,7 +5000,7 @@ def crest125RLRRLRList : ℕ → Entry :=
     [crest125RLRRLRPage0]
 def crest125RLRRLRTree : Tree 4 :=
   (Bits.readTree 1 0x200001002d053)
-theorem crest125RLRRLR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2ac6,0x2f44),(0x543a,0x6513)] :=
+def crest125RLRRLR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2ac6,0x2f44),(0x543a,0x6513)] :=
   cover _ crest125RLRRLRList crest125RLRRLRTree _ (by decide +kernel)
 theorem crest125RLRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x493e0),(0x2ac6,0x2f44),(0x543a,0x6513)] := by
   refine Covers.join 1 0x42298 ?_ ?_
@@ -5021,7 +5021,7 @@ def crest125RLRRRList : ℕ → Entry :=
     [crest125RLRRRPage0]
 def crest125RLRRRTree : Tree 4 :=
   (Bits.readTree 1 0x2000010422982)
-theorem crest125RLRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x3b150,0x493e0),(0x2ac6,0x2f44),(0x543a,0x6513)] :=
+def crest125RLRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x3b150,0x493e0),(0x2ac6,0x2f44),(0x543a,0x6513)] :=
   cover _ crest125RLRRRList crest125RLRRRTree _ (by decide +kernel)
 theorem crest125RLRR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2ac6,0x2f44),(0x543a,0x6513)] := by
   refine Covers.join 0 0xde2 ?_ ?_
@@ -5053,7 +5053,7 @@ def crest125RRPage0 : Entry := .page
 def crest125RRList : ℕ → Entry := fun _ => crest125RRPage0
 def crest125RRTree : Tree 4 :=
   (.leaf 0)
-theorem crest125RR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2648,0x2f44),(0x6513,0x86c4)] :=
+def crest125RR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2648,0x2f44),(0x6513,0x86c4)] :=
   cover _ crest125RRList crest125RRTree _ (by decide +kernel)
 theorem crest125R : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2648,0x2f44),(0x4362,0x86c4)] := by
   refine Covers.join 3 0x6513 ?_ ?_
@@ -5086,7 +5086,7 @@ def crest225LLPage0 : Entry := .page
 def crest225LLList : ℕ → Entry := fun _ => crest225LLPage0
 def crest225LLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225LL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2f44,0x3200),(0,0x21b1)] :=
+def crest225LL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2f44,0x3200),(0,0x21b1)] :=
   cover _ crest225LLList crest225LLTree _ (by decide +kernel)
 def crest225LRLPage0 : Entry := .page
   ⟨⟨0,0,742,0x131f0,0x1dce9,122,0x595,0xae0c,0x1972⟩,Move.read,
@@ -5099,7 +5099,7 @@ def crest225LRLList : ℕ → Entry :=
     [crest225LRLPage0]
 def crest225LRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000de21)
-theorem crest225LRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2f44,0x3200),(0x21b1,0x3289)] :=
+def crest225LRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2f44,0x3200),(0x21b1,0x3289)] :=
   cover _ crest225LRLList crest225LRLTree _ (by decide +kernel)
 def crest225LRRLLLPage0 : Entry := .page
   ⟨⟨0,0x4650,0x99ac,0xa36e,0x132b1,751,0x178b,0x7636,0x29f5⟩,Move.read,
@@ -5107,7 +5107,7 @@ def crest225LRRLLLPage0 : Entry := .page
 def crest225LRRLLLList : ℕ → Entry := fun _ => crest225LRRLLLPage0
 def crest225LRRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225LRRLLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x42298),(0x2f44,0x3200),(0x3289,0x3af5)] :=
+def crest225LRRLLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x3b150,0x42298),(0x2f44,0x3200),(0x3289,0x3af5)] :=
   cover _ crest225LRRLLLList crest225LRRLLLTree _ (by decide +kernel)
 def crest225LRRLLRLPage0 : Entry := .page
   ⟨⟨0,0x4650,0xc0f2,0x74e2,0xfa79,0x527,0x2242,0x69e8,0x3132⟩,Move.read,
@@ -5115,7 +5115,7 @@ def crest225LRRLLRLPage0 : Entry := .page
 def crest225LRRLLRLList : ℕ → Entry := fun _ => crest225LRRLLRLPage0
 def crest225LRRLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225LRRLLRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x3b150,0x42298),(0x2f44,0x3200),(0x3af5,0x4362)] :=
+def crest225LRRLLRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x3b150,0x42298),(0x2f44,0x3200),(0x3af5,0x4362)] :=
   cover _ crest225LRRLLRLList crest225LRRLLRLTree _ (by decide +kernel)
 def crest225LRRLLRRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0x7df4,0xbc36,0x14953,524,0x921,0x7be6,0x2797⟩,Move.read,
@@ -5123,7 +5123,7 @@ def crest225LRRLLRRLPage0 : Entry := .page
 def crest225LRRLLRRLList : ℕ → Entry := fun _ => crest225LRRLLRRLPage0
 def crest225LRRLLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225LRRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x42298),(0x2f44,0x30a2),(0x3af5,0x4362)] :=
+def crest225LRRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x42298),(0x2f44,0x30a2),(0x3af5,0x4362)] :=
   cover _ crest225LRRLLRRLList crest225LRRLLRRLTree _ (by decide +kernel)
 def crest225LRRLLRRRPage0 : Entry := .page
   ⟨⟨1,0x4650,0x8602,0xb255,0x14588,0x46e,746,0x777a,0x264b⟩,Move.read,
@@ -5136,7 +5136,7 @@ def crest225LRRLLRRRList : ℕ → Entry :=
     [crest225LRRLLRRRPage0]
 def crest225LRRLLRRRTree : Tree 4 :=
   (Bits.readTree 1 0x20000103e9f42)
-theorem crest225LRRLLRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x42298),(0x30a2,0x3200),(0x3af5,0x4362)] :=
+def crest225LRRLLRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x42298),(0x30a2,0x3200),(0x3af5,0x4362)] :=
   cover _ crest225LRRLLRRRList crest225LRRLLRRRTree _ (by decide +kernel)
 theorem crest225LRRLLRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x42298),(0x2f44,0x3200),(0x3af5,0x4362)] := by
   refine Covers.join 2 0x30a2 ?_ ?_
@@ -5168,7 +5168,7 @@ def crest225LRRLRLPage0 : Entry := .page
 def crest225LRRLRLList : ℕ → Entry := fun _ => crest225LRRLRLPage0
 def crest225LRRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225LRRLRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2f44,0x3200),(0x3289,0x3af5)] :=
+def crest225LRRLRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xde2),(0x42298,0x493e0),(0x2f44,0x3200),(0x3289,0x3af5)] :=
   cover _ crest225LRRLRLList crest225LRRLRLTree _ (by decide +kernel)
 def crest225LRRLRRLPage0 : Entry := .page
   ⟨⟨0,0x4650,0xee6c,0x42bd,0x8889,0x90b,0x4dc3,0x67db,0x40ca⟩,Move.read,
@@ -5176,7 +5176,7 @@ def crest225LRRLRRLPage0 : Entry := .page
 def crest225LRRLRRLList : ℕ → Entry := fun _ => crest225LRRLRRLPage0
 def crest225LRRLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225LRRLRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x42298,0x493e0),(0x2f44,0x3200),(0x3af5,0x4362)] :=
+def crest225LRRLRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x42298,0x493e0),(0x2f44,0x3200),(0x3af5,0x4362)] :=
   cover _ crest225LRRLRRLList crest225LRRLRRLTree _ (by decide +kernel)
 def crest225LRRLRRRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0x7542,0xc0d3,0x12199,526,0x341b,0x7bcd,0x365c⟩,Move.read,
@@ -5184,7 +5184,7 @@ def crest225LRRLRRRLPage0 : Entry := .page
 def crest225LRRLRRRLList : ℕ → Entry := fun _ => crest225LRRLRRRLPage0
 def crest225LRRLRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225LRRLRRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x493e0),(0x2f44,0x30a2),(0x3af5,0x4362)] :=
+def crest225LRRLRRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x493e0),(0x2f44,0x30a2),(0x3af5,0x4362)] :=
   cover _ crest225LRRLRRRLList crest225LRRLRRRLTree _ (by decide +kernel)
 def crest225LRRLRRRRPage0 : Entry := .page
   ⟨⟨1,0x55f0,0x5b10,0xd82f,0x15cf9,0x43c,0x1bcb,0x87f4,0x31fe⟩,Move.read,
@@ -5197,7 +5197,7 @@ def crest225LRRLRRRRList : ℕ → Entry :=
     [crest225LRRLRRRRPage0]
 def crest225LRRLRRRRTree : Tree 4 :=
   (Bits.readTree 1 0x200001045b3c2)
-theorem crest225LRRLRRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x493e0),(0x30a2,0x3200),(0x3af5,0x4362)] :=
+def crest225LRRLRRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x493e0),(0x30a2,0x3200),(0x3af5,0x4362)] :=
   cover _ crest225LRRLRRRRList crest225LRRLRRRRTree _ (by decide +kernel)
 theorem crest225LRRLRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x493e0),(0x2f44,0x3200),(0x3af5,0x4362)] := by
   refine Covers.join 2 0x30a2 ?_ ?_
@@ -5237,7 +5237,7 @@ def crest225LRRRLLPage0 : Entry := .page
 def crest225LRRRLLList : ℕ → Entry := fun _ => crest225LRRRLLPage0
 def crest225LRRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225LRRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x3b150,0x42298),(0x2f44,0x3200),(0x3289,0x3af5)] :=
+def crest225LRRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x3b150,0x42298),(0x2f44,0x3200),(0x3289,0x3af5)] :=
   cover _ crest225LRRRLLList crest225LRRRLLTree _ (by decide +kernel)
 def crest225LRRRLRLLPage0 : Entry := .page
   ⟨⟨1,0,0x4502,0xf910,0x14ca8,405,0x847,0x9c2f,0x182d⟩,Move.read,
@@ -5245,7 +5245,7 @@ def crest225LRRRLRLLPage0 : Entry := .page
 def crest225LRRRLRLLList : ℕ → Entry := fun _ => crest225LRRRLRLLPage0
 def crest225LRRRLRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225LRRRLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x42298),(0x2f44,0x30a2),(0x3af5,0x4362)] :=
+def crest225LRRRLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x42298),(0x2f44,0x30a2),(0x3af5,0x4362)] :=
   cover _ crest225LRRRLRLLList crest225LRRRLRLLTree _ (by decide +kernel)
 def crest225LRRRLRLRPage0 : Entry := .page
   ⟨⟨1,0,0x55c0,0xe4fd,0x135ea,0xa08,0x412,0x84f7,0x1ec6⟩,Move.read,
@@ -5258,7 +5258,7 @@ def crest225LRRRLRLRList : ℕ → Entry :=
     [crest225LRRRLRLRPage0]
 def crest225LRRRLRLRTree : Tree 4 :=
   (Bits.readTree 1 0x20000103e9f42)
-theorem crest225LRRRLRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x42298),(0x30a2,0x3200),(0x3af5,0x4362)] :=
+def crest225LRRRLRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x42298),(0x30a2,0x3200),(0x3af5,0x4362)] :=
   cover _ crest225LRRRLRLRList crest225LRRRLRLRTree _ (by decide +kernel)
 theorem crest225LRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x42298),(0x2f44,0x3200),(0x3af5,0x4362)] := by
   refine Covers.join 2 0x30a2 ?_ ?_
@@ -5279,7 +5279,7 @@ def crest225LRRRLRRList : ℕ → Entry :=
     [crest225LRRRLRRPage0]
 def crest225LRRRLRRTree : Tree 4 :=
   (Bits.readTree 1 0x2000010030a23)
-theorem crest225LRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x42298),(0x2f44,0x3200),(0x3af5,0x4362)] :=
+def crest225LRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x42298),(0x2f44,0x3200),(0x3af5,0x4362)] :=
   cover _ crest225LRRRLRRList crest225LRRRLRRTree _ (by decide +kernel)
 theorem crest225LRRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x3b150,0x42298),(0x2f44,0x3200),(0x3af5,0x4362)] := by
   refine Covers.join 0 0xf14 ?_ ?_
@@ -5303,7 +5303,7 @@ def crest225LRRRRLPage0 : Entry := .page
 def crest225LRRRRLList : ℕ → Entry := fun _ => crest225LRRRRLPage0
 def crest225LRRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225LRRRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x42298,0x493e0),(0x2f44,0x3200),(0x3289,0x3af5)] :=
+def crest225LRRRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x42298,0x493e0),(0x2f44,0x3200),(0x3289,0x3af5)] :=
   cover _ crest225LRRRRLList crest225LRRRRLTree _ (by decide +kernel)
 def crest225LRRRRRLLPage0 : Entry := .page
   ⟨⟨1,0,0xd7e,0x12a13,0x18892,0x514,0x1246,0xad36,0x2456⟩,Move.read,
@@ -5311,7 +5311,7 @@ def crest225LRRRRRLLPage0 : Entry := .page
 def crest225LRRRRRLLList : ℕ → Entry := fun _ => crest225LRRRRRLLPage0
 def crest225LRRRRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225LRRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x493e0),(0x2f44,0x30a2),(0x3af5,0x4362)] :=
+def crest225LRRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x493e0),(0x2f44,0x30a2),(0x3af5,0x4362)] :=
   cover _ crest225LRRRRRLLList crest225LRRRRRLLTree _ (by decide +kernel)
 def crest225LRRRRRLRPage0 : Entry := .page
   ⟨⟨1,0,0x1add,0x10606,0x1560c,0x10e3,0x932,0x93fa,0x30ce⟩,Move.read,
@@ -5324,7 +5324,7 @@ def crest225LRRRRRLRList : ℕ → Entry :=
     [crest225LRRRRRLRPage0]
 def crest225LRRRRRLRTree : Tree 4 :=
   (Bits.readTree 1 0x200001045b3c2)
-theorem crest225LRRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x493e0),(0x30a2,0x3200),(0x3af5,0x4362)] :=
+def crest225LRRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x493e0),(0x30a2,0x3200),(0x3af5,0x4362)] :=
   cover _ crest225LRRRRRLRList crest225LRRRRRLRTree _ (by decide +kernel)
 theorem crest225LRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x493e0),(0x2f44,0x3200),(0x3af5,0x4362)] := by
   refine Covers.join 2 0x30a2 ?_ ?_
@@ -5340,7 +5340,7 @@ def crest225LRRRRRRPage0 : Entry := .page
 def crest225LRRRRRRList : ℕ → Entry := fun _ => crest225LRRRRRRPage0
 def crest225LRRRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225LRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x493e0),(0x2f44,0x3200),(0x3af5,0x4362)] :=
+def crest225LRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x493e0),(0x2f44,0x3200),(0x3af5,0x4362)] :=
   cover _ crest225LRRRRRRList crest225LRRRRRRTree _ (by decide +kernel)
 theorem crest225LRRRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x42298,0x493e0),(0x2f44,0x3200),(0x3af5,0x4362)] := by
   refine Covers.join 0 0xf14 ?_ ?_
@@ -5396,7 +5396,7 @@ def crest225RLLLLLLPage0 : Entry := .page
 def crest225RLLLLLLList : ℕ → Entry := fun _ => crest225RLLLLLLPage0
 def crest225RLLLLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x3b150,0x42298),(0x2f44,0x3200),(0x4362,0x4bce)] :=
+def crest225RLLLLLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x3b150,0x42298),(0x2f44,0x3200),(0x4362,0x4bce)] :=
   cover _ crest225RLLLLLLList crest225RLLLLLLTree _ (by decide +kernel)
 def crest225RLLLLLRLLLPage0 : Entry := .page
   ⟨⟨1,0x4650,0xa61c,0x9548,0x12dce,0x5cc,0,0x7276,0x268a⟩,Move.read,
@@ -5404,7 +5404,7 @@ def crest225RLLLLLRLLLPage0 : Entry := .page
 def crest225RLLLLLRLLLList : ℕ → Entry := fun _ => crest225RLLLLLRLLLPage0
 def crest225RLLLLLRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4362,0x4798)] :=
+def crest225RLLLLLRLLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4362,0x4798)] :=
   cover _ crest225RLLLLLRLLLList crest225RLLLLLRLLLTree _ (by decide +kernel)
 def crest225RLLLLLRLLRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0xb8e8,0x6bbb,0xec85,0x753,267,0x6406,0x2f57⟩,Move.read,
@@ -5412,7 +5412,7 @@ def crest225RLLLLLRLLRLPage0 : Entry := .page
 def crest225RLLLLLRLLRLList : ℕ → Entry := fun _ => crest225RLLLLLRLLRLPage0
 def crest225RLLLLLRLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLLLLRLLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLLLLRLLRLList crest225RLLLLLRLLRLTree _ (by decide +kernel)
 def crest225RLLLLLRLLRRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0x99bb,0xa0cb,0x13268,0x5e3,0,0x701a,0x28be⟩,Move.read,
@@ -5420,7 +5420,7 @@ def crest225RLLLLLRLLRRLPage0 : Entry := .page
 def crest225RLLLLLRLLRRLList : ℕ → Entry := fun _ => crest225RLLLLLRLLRRLPage0
 def crest225RLLLLLRLLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3e9f4),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
+def crest225RLLLLLRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3e9f4),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
   cover _ crest225RLLLLLRLLRRLList crest225RLLLLLRLLRRLTree _ (by decide +kernel)
 def crest225RLLLLLRLLRRRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0x97f4,0x9f80,0x12f61,0x645,313,0x6b87,0x2a9b⟩,Move.read,
@@ -5428,7 +5428,7 @@ def crest225RLLLLLRLLRRRLPage0 : Entry := .page
 def crest225RLLLLLRLLRRRLList : ℕ → Entry := fun _ => crest225RLLLLLRLLRRRLPage0
 def crest225RLLLLLRLLRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLLRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3cda2),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLLLLRLLRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3cda2),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLLLLRLLRRRLList crest225RLLLLLRLLRRRLTree _ (by decide +kernel)
 def crest225RLLLLLRLLRRRRPage0 : Entry := .page
   ⟨⟨1,0x38a4,0xc297,0x6723,0xc78a,0x553,0xc4f,0x6cd4,0x29db⟩,Move.read,
@@ -5436,7 +5436,7 @@ def crest225RLLLLLRLLRRRRPage0 : Entry := .page
 def crest225RLLLLLRLLRRRRList : ℕ → Entry := fun _ => crest225RLLLLLRLLRRRRPage0
 def crest225RLLLLLRLLRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3cda2,0x3e9f4),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLLLLRLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3cda2,0x3e9f4),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLLLLRLLRRRRList crest225RLLLLLRLLRRRRTree _ (by decide +kernel)
 theorem crest225RLLLLLRLLRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3e9f4),(0x2ff3,0x30a2),(0x4798,0x4bce)] := by
   refine Covers.join 1 0x3cda2 ?_ ?_
@@ -5481,7 +5481,7 @@ def crest225RLLLLLRLRLList : ℕ → Entry :=
     [crest225RLLLLLRLRLPage0]
 def crest225RLLLLLRLRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000d481)
-theorem crest225RLLLLLRLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4362,0x4798)] :=
+def crest225RLLLLLRLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4362,0x4798)] :=
   cover _ crest225RLLLLLRLRLList crest225RLLLLLRLRLTree _ (by decide +kernel)
 def crest225RLLLLLRLRRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0xb428,0x6db9,0xe4cd,0x6c6,0xb67,0x6ebc,0x324d⟩,Move.read,
@@ -5489,7 +5489,7 @@ def crest225RLLLLLRLRRLPage0 : Entry := .page
 def crest225RLLLLLRLRRLList : ℕ → Entry := fun _ => crest225RLLLLLRLRRLPage0
 def crest225RLLLLLRLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLLLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLLLLRLRRLList crest225RLLLLLRLRRLTree _ (by decide +kernel)
 def crest225RLLLLLRLRRRLPage0 : Entry := .page
   ⟨⟨1,0x1f40,0xe9c8,0x3ddc,0x4819,708,0x3475,0x72ad,0x275d⟩,Move.read,
@@ -5497,7 +5497,7 @@ def crest225RLLLLLRLRRRLPage0 : Entry := .page
 def crest225RLLLLLRLRRRLList : ℕ → Entry := fun _ => crest225RLLLLLRLRRRLPage0
 def crest225RLLLLLRLRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
+def crest225RLLLLLRLRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
   cover _ crest225RLLLLLRLRRRLList crest225RLLLLLRLRRRLTree _ (by decide +kernel)
 def crest225RLLLLLRLRRRRLLPage0 : Entry := .page
   ⟨⟨1,0x4650,0xa064,0x979f,0x11619,0x574,0xb72,0x734d,0x2cf1⟩,Move.read,
@@ -5505,7 +5505,7 @@ def crest225RLLLLLRLRRRRLLPage0 : Entry := .page
 def crest225RLLLLLRLRRRRLLList : ℕ → Entry := fun _ => crest225RLLLLLRLRRRRLLPage0
 def crest225RLLLLLRLRRRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
+def crest225RLLLLLRLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
   cover _ crest225RLLLLLRLRRRRLLList crest225RLLLLLRLRRRRLLTree _ (by decide +kernel)
 def crest225RLLLLLRLRRRRLRPage0 : Entry := .page
   ⟨⟨1,0x1f40,0xca8b,0x4ee5,0x77ee,0xb52,0x1055,0x7313,0x25e1⟩,Move.read,
@@ -5513,7 +5513,7 @@ def crest225RLLLLLRLRRRRLRPage0 : Entry := .page
 def crest225RLLLLLRLRRRRLRList : ℕ → Entry := fun _ => crest225RLLLLLRLRRRRLRPage0
 def crest225RLLLLLRLRRRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRLRRRRLRList crest225RLLLLLRLRRRRLRTree _ (by decide +kernel)
 theorem crest225RLLLLLRLRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x4798,0x4bce)] := by
   refine Covers.join 3 0x49b3 ?_ ?_
@@ -5529,7 +5529,7 @@ def crest225RLLLLLRLRRRRRLPage0 : Entry := .page
 def crest225RLLLLLRLRRRRRLList : ℕ → Entry := fun _ => crest225RLLLLLRLRRRRRLPage0
 def crest225RLLLLLRLRRRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x40646,0x42298),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
+def crest225RLLLLLRLRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x40646,0x42298),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
   cover _ crest225RLLLLLRLRRRRRLList crest225RLLLLLRLRRRRRLTree _ (by decide +kernel)
 def crest225RLLLLLRLRRRRRRLPage0 : Entry := .page
   ⟨⟨1,0x55f0,0x52eb,0xcbe5,0x14e63,0x512,0x53f,0x7566,0x3328⟩,Move.read,
@@ -5537,7 +5537,7 @@ def crest225RLLLLLRLRRRRRRLPage0 : Entry := .page
 def crest225RLLLLLRLRRRRRRLList : ℕ → Entry := fun _ => crest225RLLLLLRLRRRRRRLPage0
 def crest225RLLLLLRLRRRRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLRRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x40646,0x42298),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRLRRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x40646,0x42298),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRLRRRRRRLList crest225RLLLLLRLRRRRRRLTree _ (by decide +kernel)
 def crest225RLLLLLRLRRRRRRRLPage0 : Entry := .page
   ⟨⟨1,0,0x9d3e,0x92ab,0xaeb4,0x179d,0x2281,0x7c2f,0x269d⟩,Move.read,
@@ -5545,7 +5545,7 @@ def crest225RLLLLLRLRRRRRRRLPage0 : Entry := .page
 def crest225RLLLLLRLRRRRRRRLList : ℕ → Entry := fun _ => crest225RLLLLLRLRRRRRRRLPage0
 def crest225RLLLLLRLRRRRRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLRRRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x40646,0x42298),(0x2ff3,0x304a),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRLRRRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x40646,0x42298),(0x2ff3,0x304a),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRLRRRRRRRLList crest225RLLLLLRLRRRRRRRLTree _ (by decide +kernel)
 def crest225RLLLLLRLRRRRRRRRPage0 : Entry := .page
   ⟨⟨1,0x1f40,0xc81e,0x4982,0x5334,0x74e,0x253b,0x6fa8,0x2cc7⟩,Move.read,
@@ -5553,7 +5553,7 @@ def crest225RLLLLLRLRRRRRRRRPage0 : Entry := .page
 def crest225RLLLLLRLRRRRRRRRList : ℕ → Entry := fun _ => crest225RLLLLLRLRRRRRRRRPage0
 def crest225RLLLLLRLRRRRRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRLRRRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x40646,0x42298),(0x304a,0x30a2),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRLRRRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x40646,0x42298),(0x304a,0x30a2),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRLRRRRRRRRList crest225RLLLLLRLRRRRRRRRTree _ (by decide +kernel)
 theorem crest225RLLLLLRLRRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x40646,0x42298),(0x2ff3,0x30a2),(0x49b3,0x4bce)] := by
   refine Covers.join 2 0x304a ?_ ?_
@@ -5630,7 +5630,7 @@ def crest225RLLLLLRRLLList : ℕ → Entry :=
     [crest225RLLLLLRRLLPage0]
 def crest225RLLLLLRRLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000d481)
-theorem crest225RLLLLLRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4362,0x4798)] :=
+def crest225RLLLLLRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLLLLRRLLList crest225RLLLLLRRLLTree _ (by decide +kernel)
 def crest225RLLLLLRRLRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0xbb2c,0x5dae,0xd153,0x7dd,1,0x6527,0x2f75⟩,Move.read,
@@ -5638,7 +5638,7 @@ def crest225RLLLLLRRLRLPage0 : Entry := .page
 def crest225RLLLLLRRLRLList : ℕ → Entry := fun _ => crest225RLLLLLRRLRLPage0
 def crest225RLLLLLRRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLLLLRRLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLLLLRRLRLList crest225RLLLLLRRLRLTree _ (by decide +kernel)
 def crest225RLLLLLRRLRRLLPage0 : Entry := .page
   ⟨⟨1,0,0xacac,0x9993,0xdb5f,0x1b88,0x1502,0x759e,0x1fc9⟩,Move.read,
@@ -5646,7 +5646,7 @@ def crest225RLLLLLRRLRRLLPage0 : Entry := .page
 def crest225RLLLLLRRLRRLLList : ℕ → Entry := fun _ => crest225RLLLLLRRLRRLLPage0
 def crest225RLLLLLRRLRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRLRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3cda2),(0x30a2,0x3151),(0x4798,0x4bce)] :=
+def crest225RLLLLLRRLRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3cda2),(0x30a2,0x3151),(0x4798,0x4bce)] :=
   cover _ crest225RLLLLLRRLRRLLList crest225RLLLLLRRLRRLLTree _ (by decide +kernel)
 def crest225RLLLLLRRLRRLRPage0 : Entry := .page
   ⟨⟨1,0x38a4,0x9fc5,0x8e2b,0x108b4,0x11ac,0,0x6ee7,0x2c6f⟩,Move.read,
@@ -5654,7 +5654,7 @@ def crest225RLLLLLRRLRRLRPage0 : Entry := .page
 def crest225RLLLLLRRLRRLRList : ℕ → Entry := fun _ => crest225RLLLLLRRLRRLRPage0
 def crest225RLLLLLRRLRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRLRRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3cda2,0x3e9f4),(0x30a2,0x3151),(0x4798,0x4bce)] :=
+def crest225RLLLLLRRLRRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3cda2,0x3e9f4),(0x30a2,0x3151),(0x4798,0x4bce)] :=
   cover _ crest225RLLLLLRRLRRLRList crest225RLLLLLRRLRRLRTree _ (by decide +kernel)
 theorem crest225RLLLLLRRLRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3e9f4),(0x30a2,0x3151),(0x4798,0x4bce)] := by
   refine Covers.join 1 0x3cda2 ?_ ?_
@@ -5670,7 +5670,7 @@ def crest225RLLLLLRRLRRRPage0 : Entry := .page
 def crest225RLLLLLRRLRRRList : ℕ → Entry := fun _ => crest225RLLLLLRRLRRRPage0
 def crest225RLLLLLRRLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRLRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3e9f4),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLLLLRRLRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3e9f4),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLLLLRRLRRRList crest225RLLLLLRRLRRRTree _ (by decide +kernel)
 theorem crest225RLLLLLRRLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 2 0x3151 ?_ ?_
@@ -5702,7 +5702,7 @@ def crest225RLLLLLRRRLLPage0 : Entry := .page
 def crest225RLLLLLRRRLLList : ℕ → Entry := fun _ => crest225RLLLLLRRRLLPage0
 def crest225RLLLLLRRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4362,0x4798)] :=
+def crest225RLLLLLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLLLLRRRLLList crest225RLLLLLRRRLLTree _ (by decide +kernel)
 def crest225RLLLLLRRRLRLPage0 : Entry := .page
   ⟨⟨1,0x1f40,0x58a9,0xcf7a,0x12a7f,0x853,0x10fb,0x854d,0x29b4⟩,Move.read,
@@ -5710,7 +5710,7 @@ def crest225RLLLLLRRRLRLPage0 : Entry := .page
 def crest225RLLLLLRRRLRLList : ℕ → Entry := fun _ => crest225RLLLLLRRRLRLPage0
 def crest225RLLLLLRRRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x30a2,0x3151),(0x4362,0x4798)] :=
+def crest225RLLLLLRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x30a2,0x3151),(0x4362,0x4798)] :=
   cover _ crest225RLLLLLRRRLRLList crest225RLLLLLRRRLRLTree _ (by decide +kernel)
 def crest225RLLLLLRRRLRRPage0 : Entry := .page
   ⟨⟨1,0x7d00,0x1330,0x11a9d,0x1b4e0,0xd7b,0,0x8bbb,0x31ec⟩,Move.read,
@@ -5718,7 +5718,7 @@ def crest225RLLLLLRRRLRRPage0 : Entry := .page
 def crest225RLLLLLRRRLRRList : ℕ → Entry := fun _ => crest225RLLLLLRRRLRRPage0
 def crest225RLLLLLRRRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x3151,0x3200),(0x4362,0x4798)] :=
+def crest225RLLLLLRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x3151,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLLLLRRRLRRList crest225RLLLLLRRRLRRTree _ (by decide +kernel)
 theorem crest225RLLLLLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4362,0x4798)] := by
   refine Covers.join 2 0x3151 ?_ ?_
@@ -5742,7 +5742,7 @@ def crest225RLLLLLRRRRLLPage0 : Entry := .page
 def crest225RLLLLLRRRRLLList : ℕ → Entry := fun _ => crest225RLLLLLRRRRLLPage0
 def crest225RLLLLLRRRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x30a2,0x3151),(0x4798,0x4bce)] :=
+def crest225RLLLLLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x30a2,0x3151),(0x4798,0x4bce)] :=
   cover _ crest225RLLLLLRRRRLLList crest225RLLLLLRRRRLLTree _ (by decide +kernel)
 def crest225RLLLLLRRRRLRPage0 : Entry := .page
   ⟨⟨1,0x55f0,0x940e,0x810c,0x106dd,0xc68,0,0x67f7,0x3a8e⟩,Move.read,
@@ -5750,7 +5750,7 @@ def crest225RLLLLLRRRRLRPage0 : Entry := .page
 def crest225RLLLLLRRRRLRList : ℕ → Entry := fun _ => crest225RLLLLLRRRRLRPage0
 def crest225RLLLLLRRRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLLLLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLLLLRRRRLRList crest225RLLLLLRRRRLRTree _ (by decide +kernel)
 theorem crest225RLLLLLRRRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 2 0x3151 ?_ ?_
@@ -5766,7 +5766,7 @@ def crest225RLLLLLRRRRRLLLPage0 : Entry := .page
 def crest225RLLLLLRRRRRLLLList : ℕ → Entry := fun _ => crest225RLLLLLRRRRRLLLPage0
 def crest225RLLLLLRRRRRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRRLLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x4798,0x49b3)] :=
+def crest225RLLLLLRRRRRLLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x4798,0x49b3)] :=
   cover _ crest225RLLLLLRRRRRLLLList crest225RLLLLLRRRRRLLLTree _ (by decide +kernel)
 def crest225RLLLLLRRRRRLLRLPage0 : Entry := .page
   ⟨⟨1,0x55f0,0x3e63,0xefa5,0x18c39,0xf15,43,0x7c74,0x335c⟩,Move.read,
@@ -5774,7 +5774,7 @@ def crest225RLLLLLRRRRRLLRLPage0 : Entry := .page
 def crest225RLLLLLRRRRRLLRLList : ℕ → Entry := fun _ => crest225RLLLLLRRRRRLLRLPage0
 def crest225RLLLLLRRRRRLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRRLLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRRRRRLLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRRRRRLLRLList crest225RLLLLLRRRRRLLRLTree _ (by decide +kernel)
 def crest225RLLLLLRRRRRLLRRPage0 : Entry := .page
   ⟨⟨1,0x38a4,0x8db7,0x95df,0x10113,0x134f,17,0x7097,0x3099⟩,Move.read,
@@ -5782,7 +5782,7 @@ def crest225RLLLLLRRRRRLLRRPage0 : Entry := .page
 def crest225RLLLLLRRRRRLLRRList : ℕ → Entry := fun _ => crest225RLLLLLRRRRRLLRRPage0
 def crest225RLLLLLRRRRRLLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRRLLRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRRRRRLLRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRRRRRLLRRList crest225RLLLLLRRRRRLLRRTree _ (by decide +kernel)
 theorem crest225RLLLLLRRRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xd95 ?_ ?_
@@ -5811,7 +5811,7 @@ def crest225RLLLLLRRRRRLRLList : ℕ → Entry :=
     [crest225RLLLLLRRRRRLRLPage0]
 def crest225RLLLLLRRRRRLRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000d951)
-theorem crest225RLLLLLRRRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x40646,0x42298),(0x30a2,0x3151),(0x4798,0x49b3)] :=
+def crest225RLLLLLRRRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x40646,0x42298),(0x30a2,0x3151),(0x4798,0x49b3)] :=
   cover _ crest225RLLLLLRRRRRLRLList crest225RLLLLLRRRRRLRLTree _ (by decide +kernel)
 def crest225RLLLLLRRRRRLRRLPage0 : Entry := .page
   ⟨⟨1,0x38a4,0xac89,0x685a,0xb7e2,0xdc4,0xd01,0x6bc3,0x3482⟩,Move.read,
@@ -5819,7 +5819,7 @@ def crest225RLLLLLRRRRRLRRLPage0 : Entry := .page
 def crest225RLLLLLRRRRRLRRLList : ℕ → Entry := fun _ => crest225RLLLLLRRRRRLRRLPage0
 def crest225RLLLLLRRRRRLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRRLRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x40646,0x42298),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRRRRRLRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x40646,0x42298),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRRRRRLRRLList crest225RLLLLLRRRRRLRRLTree _ (by decide +kernel)
 def crest225RLLLLLRRRRRLRRRLPage0 : Entry := .page
   ⟨⟨1,0x1f40,0xa9ef,0x79a7,0xa4f3,0xfd0,0x225b,0x72af,0x2f7c⟩,Move.read,
@@ -5827,7 +5827,7 @@ def crest225RLLLLLRRRRRLRRRLPage0 : Entry := .page
 def crest225RLLLLLRRRRRLRRRLList : ℕ → Entry := fun _ => crest225RLLLLLRRRRRLRRRLPage0
 def crest225RLLLLLRRRRRLRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRRLRRRL : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x40646,0x42298),(0x30a2,0x30f9),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRRRRRLRRRL : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x40646,0x42298),(0x30a2,0x30f9),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRRRRRLRRRLList crest225RLLLLLRRRRRLRRRLTree _ (by decide +kernel)
 def crest225RLLLLLRRRRRLRRRRPage0 : Entry := .page
   ⟨⟨1,0x38a4,0x903a,0x889e,0xe153,0x13c1,0x5b6,0x6d94,0x3637⟩,Move.read,
@@ -5835,7 +5835,7 @@ def crest225RLLLLLRRRRRLRRRRPage0 : Entry := .page
 def crest225RLLLLLRRRRRLRRRRList : ℕ → Entry := fun _ => crest225RLLLLLRRRRRLRRRRPage0
 def crest225RLLLLLRRRRRLRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRRLRRRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x40646,0x42298),(0x30f9,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRRRRRLRRRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x40646,0x42298),(0x30f9,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRRRRRLRRRRList crest225RLLLLLRRRRRLRRRRTree _ (by decide +kernel)
 theorem crest225RLLLLLRRRRRLRRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x40646,0x42298),(0x30a2,0x3151),(0x49b3,0x4bce)] := by
   refine Covers.join 2 0x30f9 ?_ ?_
@@ -5875,7 +5875,7 @@ def crest225RLLLLLRRRRRRLLLPage0 : Entry := .page
 def crest225RLLLLLRRRRRRLLLList : ℕ → Entry := fun _ => crest225RLLLLLRRRRRRLLLPage0
 def crest225RLLLLLRRRRRRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRRRLLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x49b3)] :=
+def crest225RLLLLLRRRRRRLLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x49b3)] :=
   cover _ crest225RLLLLLRRRRRRLLLList crest225RLLLLLRRRRRRLLLTree _ (by decide +kernel)
 def crest225RLLLLLRRRRRRLLRPage0 : Entry := .page
   ⟨⟨1,0,0x7ba6,0xb2c7,0xf3e4,0x23bb,0xf8f,0x765e,0x2d51⟩,Move.read,
@@ -5883,7 +5883,7 @@ def crest225RLLLLLRRRRRRLLRPage0 : Entry := .page
 def crest225RLLLLLRRRRRRLLRList : ℕ → Entry := fun _ => crest225RLLLLLRRRRRRLLRPage0
 def crest225RLLLLLRRRRRRLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x49b3)] :=
+def crest225RLLLLLRRRRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x49b3)] :=
   cover _ crest225RLLLLLRRRRRRLLRList crest225RLLLLLRRRRRRLLRTree _ (by decide +kernel)
 theorem crest225RLLLLLRRRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x49b3)] := by
   refine Covers.join 0 0xd95 ?_ ?_
@@ -5899,7 +5899,7 @@ def crest225RLLLLLRRRRRRLRLPage0 : Entry := .page
 def crest225RLLLLLRRRRRRLRLList : ℕ → Entry := fun _ => crest225RLLLLLRRRRRRLRLPage0
 def crest225RLLLLLRRRRRRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x3e9f4,0x40646),(0x3151,0x3200),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRRRRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x3e9f4,0x40646),(0x3151,0x3200),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRRRRRRLRLList crest225RLLLLLRRRRRRLRLTree _ (by decide +kernel)
 def crest225RLLLLLRRRRRRLRRPage0 : Entry := .page
   ⟨⟨1,0,0x93c7,0x6fa0,0x8427,0x24cb,0,0x6979,0x30e0⟩,Move.read,
@@ -5907,7 +5907,7 @@ def crest225RLLLLLRRRRRRLRRPage0 : Entry := .page
 def crest225RLLLLLRRRRRRLRRList : ℕ → Entry := fun _ => crest225RLLLLLRRRRRRLRRPage0
 def crest225RLLLLLRRRRRRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x3e9f4,0x40646),(0x3151,0x3200),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRRRRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x3e9f4,0x40646),(0x3151,0x3200),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRRRRRRLRRList crest225RLLLLLRRRRRRLRRTree _ (by decide +kernel)
 theorem crest225RLLLLLRRRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x40646),(0x3151,0x3200),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xd95 ?_ ?_
@@ -5936,7 +5936,7 @@ def crest225RLLLLLRRRRRRRLList : ℕ → Entry :=
     [crest225RLLLLLRRRRRRRLPage0]
 def crest225RLLLLLRRRRRRRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000d951)
-theorem crest225RLLLLLRRRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x40646,0x42298),(0x3151,0x3200),(0x4798,0x49b3)] :=
+def crest225RLLLLLRRRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x40646,0x42298),(0x3151,0x3200),(0x4798,0x49b3)] :=
   cover _ crest225RLLLLLRRRRRRRLList crest225RLLLLLRRRRRRRLTree _ (by decide +kernel)
 def crest225RLLLLLRRRRRRRRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0x8a7c,0x975b,0x11029,0x1878,609,0x6977,0x3bb7⟩,Move.read,
@@ -5944,7 +5944,7 @@ def crest225RLLLLLRRRRRRRRLPage0 : Entry := .page
 def crest225RLLLLLRRRRRRRRLList : ℕ → Entry := fun _ => crest225RLLLLLRRRRRRRRLPage0
 def crest225RLLLLLRRRRRRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x40646,0x42298),(0x3151,0x3200),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRRRRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x40646,0x42298),(0x3151,0x3200),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRRRRRRRRLList crest225RLLLLLRRRRRRRRLTree _ (by decide +kernel)
 def crest225RLLLLLRRRRRRRRRPage0 : Entry := .page
   ⟨⟨1,0x7d00,0x98a,0x11a8a,0x1a817,0x1d60,0,0x76b1,0x42ed⟩,Move.read,
@@ -5952,7 +5952,7 @@ def crest225RLLLLLRRRRRRRRRPage0 : Entry := .page
 def crest225RLLLLLRRRRRRRRRList : ℕ → Entry := fun _ => crest225RLLLLLRRRRRRRRRPage0
 def crest225RLLLLLRRRRRRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLLRRRRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x40646,0x42298),(0x3151,0x3200),(0x49b3,0x4bce)] :=
+def crest225RLLLLLRRRRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x40646,0x42298),(0x3151,0x3200),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLLLRRRRRRRRRList crest225RLLLLLRRRRRRRRRTree _ (by decide +kernel)
 theorem crest225RLLLLLRRRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x40646,0x42298),(0x3151,0x3200),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xd95 ?_ ?_
@@ -6032,7 +6032,7 @@ def crest225RLLLLRLPage0 : Entry := .page
 def crest225RLLLLRLList : ℕ → Entry := fun _ => crest225RLLLLRLPage0
 def crest225RLLLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x3b150,0x42298),(0x2f44,0x3200),(0x4bce,0x543a)] :=
+def crest225RLLLLRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x3b150,0x42298),(0x2f44,0x3200),(0x4bce,0x543a)] :=
   cover _ crest225RLLLLRLList crest225RLLLLRLTree _ (by decide +kernel)
 def crest225RLLLLRRLLLLPage0 : Entry := .page
   ⟨⟨1,0x1f40,0xec11,0x5e1,0x972,0x6dc,0,0x69b8,0x2202⟩,Move.read,
@@ -6040,7 +6040,7 @@ def crest225RLLLLRRLLLLPage0 : Entry := .page
 def crest225RLLLLRRLLLLList : ℕ → Entry := fun _ => crest225RLLLLRRLLLLPage0
 def crest225RLLLLRRLLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRLLLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLLLRRLLLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLLLRRLLLLList crest225RLLLLRRLLLLTree _ (by decide +kernel)
 def crest225RLLLLRRLLLRLPage0 : Entry := .page
   ⟨⟨1,0,0xf033,0x21ab,2,0x1386,0x18c7,0x70f7,0x1ca4⟩,Move.read,
@@ -6048,7 +6048,7 @@ def crest225RLLLLRRLLLRLPage0 : Entry := .page
 def crest225RLLLLRRLLLRLList : ℕ → Entry := fun _ => crest225RLLLLRRLLLRLPage0
 def crest225RLLLLRRLLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRLLLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3e9f4),(0x2f44,0x2ff3),(0x4bce,0x5004)] :=
+def crest225RLLLLRRLLLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3e9f4),(0x2f44,0x2ff3),(0x4bce,0x5004)] :=
   cover _ crest225RLLLLRRLLLRLList crest225RLLLLRRLLLRLTree _ (by decide +kernel)
 def crest225RLLLLRRLLLRRPage0 : Entry := .page
   ⟨⟨1,0x1f40,0xe1d8,0x1b03,0x2ce5,0x99f,683,0x697a,0x24fd⟩,Move.read,
@@ -6056,7 +6056,7 @@ def crest225RLLLLRRLLLRRPage0 : Entry := .page
 def crest225RLLLLRRLLLRRList : ℕ → Entry := fun _ => crest225RLLLLRRLLLRRPage0
 def crest225RLLLLRRLLLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRLLLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3e9f4),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLLLRRLLLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3e9f4),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLLLRRLLLRRList crest225RLLLLRRLLLRRTree _ (by decide +kernel)
 theorem crest225RLLLLRRLLLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4bce,0x5004)] := by
   refine Covers.join 2 0x2ff3 ?_ ?_
@@ -6080,7 +6080,7 @@ def crest225RLLLLRRLLRPage0 : Entry := .page
 def crest225RLLLLRRLLRList : ℕ → Entry := fun _ => crest225RLLLLRRLLRPage0
 def crest225RLLLLRRLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRLLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x5004,0x543a)] :=
+def crest225RLLLLRRLLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x5004,0x543a)] :=
   cover _ crest225RLLLLRRLLRList crest225RLLLLRRLLRTree _ (by decide +kernel)
 theorem crest225RLLLLRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4bce,0x543a)] := by
   refine Covers.join 3 0x5004 ?_ ?_
@@ -6096,7 +6096,7 @@ def crest225RLLLLRRLRLLPage0 : Entry := .page
 def crest225RLLLLRRLRLLList : ℕ → Entry := fun _ => crest225RLLLLRRLRLLPage0
 def crest225RLLLLRRLRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRLRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLLLRRLRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLLLRRLRLLList crest225RLLLLRRLRLLTree _ (by decide +kernel)
 def crest225RLLLLRRLRLRLPage0 : Entry := .page
   ⟨⟨1,0x1f40,0x105c4,0xaa6,0,0x580,0x2762,0x6ec6,0x269a⟩,Move.read,
@@ -6104,7 +6104,7 @@ def crest225RLLLLRRLRLRLPage0 : Entry := .page
 def crest225RLLLLRRLRLRLList : ℕ → Entry := fun _ => crest225RLLLLRRLRLRLPage0
 def crest225RLLLLRRLRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRLRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x2f44,0x2ff3),(0x4bce,0x5004)] :=
+def crest225RLLLLRRLRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x2f44,0x2ff3),(0x4bce,0x5004)] :=
   cover _ crest225RLLLLRRLRLRLList crest225RLLLLRRLRLRLTree _ (by decide +kernel)
 def crest225RLLLLRRLRLRRPage0 : Entry := .page
   ⟨⟨1,0x1f40,0xdfd5,0x712,259,0xd68,1,0x69e3,0x2b0d⟩,Move.read,
@@ -6112,7 +6112,7 @@ def crest225RLLLLRRLRLRRPage0 : Entry := .page
 def crest225RLLLLRRLRLRRList : ℕ → Entry := fun _ => crest225RLLLLRRLRLRRPage0
 def crest225RLLLLRRLRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRLRLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLLLRRLRLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLLLRRLRLRRList crest225RLLLLRRLRLRRTree _ (by decide +kernel)
 theorem crest225RLLLLRRLRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4bce,0x5004)] := by
   refine Covers.join 2 0x2ff3 ?_ ?_
@@ -6136,7 +6136,7 @@ def crest225RLLLLRRLRRPage0 : Entry := .page
 def crest225RLLLLRRLRRList : ℕ → Entry := fun _ => crest225RLLLLRRLRRPage0
 def crest225RLLLLRRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRLRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x5004,0x543a)] :=
+def crest225RLLLLRRLRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x5004,0x543a)] :=
   cover _ crest225RLLLLRRLRRList crest225RLLLLRRLRRTree _ (by decide +kernel)
 theorem crest225RLLLLRRLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4bce,0x543a)] := by
   refine Covers.join 3 0x5004 ?_ ?_
@@ -6165,7 +6165,7 @@ def crest225RLLLLRRRLLList : ℕ → Entry :=
     [crest225RLLLLRRRLLPage0]
 def crest225RLLLLRRRLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000d481)
-theorem crest225RLLLLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4bce,0x5004)] :=
+def crest225RLLLLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4bce,0x5004)] :=
   cover _ crest225RLLLLRRRLLList crest225RLLLLRRRLLTree _ (by decide +kernel)
 def crest225RLLLLRRRLRPage0 : Entry := .page
   ⟨⟨1,0,0xdbbd,0x1927,28,0x2e19,453,0x5511,0x34a6⟩,Move.read,
@@ -6173,7 +6173,7 @@ def crest225RLLLLRRRLRPage0 : Entry := .page
 def crest225RLLLLRRRLRList : ℕ → Entry := fun _ => crest225RLLLLRRRLRPage0
 def crest225RLLLLRRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x5004,0x543a)] :=
+def crest225RLLLLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x5004,0x543a)] :=
   cover _ crest225RLLLLRRRLRList crest225RLLLLRRRLRTree _ (by decide +kernel)
 theorem crest225RLLLLRRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4bce,0x543a)] := by
   refine Covers.join 3 0x5004 ?_ ?_
@@ -6194,7 +6194,7 @@ def crest225RLLLLRRRRLLList : ℕ → Entry :=
     [crest225RLLLLRRRRLLPage0]
 def crest225RLLLLRRRRLLTree : Tree 4 :=
   (Bits.readTree 1 0x2000010031513)
-theorem crest225RLLLLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4bce,0x5004)] :=
+def crest225RLLLLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4bce,0x5004)] :=
   cover _ crest225RLLLLRRRRLLList crest225RLLLLRRRRLLTree _ (by decide +kernel)
 def crest225RLLLLRRRRLRLLPage0 : Entry := .page
   ⟨⟨1,0,0xc17c,0x22b2,0,0x21bd,0,0x6274,0x2ea5⟩,Move.read,
@@ -6202,7 +6202,7 @@ def crest225RLLLLRRRRLRLLPage0 : Entry := .page
 def crest225RLLLLRRRRLRLLList : ℕ → Entry := fun _ => crest225RLLLLRRRRLRLLPage0
 def crest225RLLLLRRRRLRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRRRLRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x4bce,0x5004)] :=
+def crest225RLLLLRRRRLRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x4bce,0x5004)] :=
   cover _ crest225RLLLLRRRRLRLLList crest225RLLLLRRRRLRLLTree _ (by decide +kernel)
 def crest225RLLLLRRRRLRLRPage0 : Entry := .page
   ⟨⟨1,0,0xc070,0x23a5,0,0x258e,2,0x623d,0x3287⟩,Move.read,
@@ -6210,7 +6210,7 @@ def crest225RLLLLRRRRLRLRPage0 : Entry := .page
 def crest225RLLLLRRRRLRLRList : ℕ → Entry := fun _ => crest225RLLLLRRRRLRLRPage0
 def crest225RLLLLRRRRLRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRRRLRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x40646,0x42298),(0x30a2,0x3151),(0x4bce,0x5004)] :=
+def crest225RLLLLRRRRLRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x40646,0x42298),(0x30a2,0x3151),(0x4bce,0x5004)] :=
   cover _ crest225RLLLLRRRRLRLRList crest225RLLLLRRRRLRLRTree _ (by decide +kernel)
 theorem crest225RLLLLRRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x30a2,0x3151),(0x4bce,0x5004)] := by
   refine Covers.join 1 0x40646 ?_ ?_
@@ -6226,7 +6226,7 @@ def crest225RLLLLRRRRLRRPage0 : Entry := .page
 def crest225RLLLLRRRRLRRList : ℕ → Entry := fun _ => crest225RLLLLRRRRLRRPage0
 def crest225RLLLLRRRRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x3151,0x3200),(0x4bce,0x5004)] :=
+def crest225RLLLLRRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x3151,0x3200),(0x4bce,0x5004)] :=
   cover _ crest225RLLLLRRRRLRRList crest225RLLLLRRRRLRRTree _ (by decide +kernel)
 theorem crest225RLLLLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4bce,0x5004)] := by
   refine Covers.join 2 0x3151 ?_ ?_
@@ -6250,7 +6250,7 @@ def crest225RLLLLRRRRRPage0 : Entry := .page
 def crest225RLLLLRRRRRList : ℕ → Entry := fun _ => crest225RLLLLRRRRRPage0
 def crest225RLLLLRRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLLRRRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x5004,0x543a)] :=
+def crest225RLLLLRRRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x5004,0x543a)] :=
   cover _ crest225RLLLLRRRRRList crest225RLLLLRRRRRTree _ (by decide +kernel)
 theorem crest225RLLLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4bce,0x543a)] := by
   refine Covers.join 3 0x5004 ?_ ?_
@@ -6298,7 +6298,7 @@ def crest225RLLLRLLPage0 : Entry := .page
 def crest225RLLLRLLList : ℕ → Entry := fun _ => crest225RLLLRLLPage0
 def crest225RLLLRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x42298,0x493e0),(0x2f44,0x3200),(0x4362,0x4bce)] :=
+def crest225RLLLRLL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x42298,0x493e0),(0x2f44,0x3200),(0x4362,0x4bce)] :=
   cover _ crest225RLLLRLLList crest225RLLLRLLTree _ (by decide +kernel)
 def crest225RLLLRLRLLLPage0 : Entry := .page
   ⟨⟨1,0x4650,0xd7f2,0x44b2,0x958a,0x864,0x2347,0x66b1,0x3bee⟩,Move.read,
@@ -6311,7 +6311,7 @@ def crest225RLLLRLRLLLList : ℕ → Entry :=
     [crest225RLLLRLRLLLPage0]
 def crest225RLLLRLRLLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000d481)
-theorem crest225RLLLRLRLLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4362,0x4798)] :=
+def crest225RLLLRLRLLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4362,0x4798)] :=
   cover _ crest225RLLLRLRLLLList crest225RLLLRLRLLLTree _ (by decide +kernel)
 def crest225RLLLRLRLLRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0xbea5,0x4273,0x8e63,0x790,0xe13,0x68ae,0x3bb9⟩,Move.read,
@@ -6319,7 +6319,7 @@ def crest225RLLLRLRLLRLPage0 : Entry := .page
 def crest225RLLLRLRLLRLList : ℕ → Entry := fun _ => crest225RLLLRLRLLRLPage0
 def crest225RLLLRLRLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRLLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLLRLRLLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLLRLRLLRLList crest225RLLLRLRLLRLTree _ (by decide +kernel)
 def crest225RLLLRLRLLRRLPage0 : Entry := .page
   ⟨⟨1,0x1f40,0xe039,0x3419,0x2dc3,0x42a,0x3397,0x766f,0x2bc7⟩,Move.read,
@@ -6327,7 +6327,7 @@ def crest225RLLLRLRLLRRLPage0 : Entry := .page
 def crest225RLLLRLRLLRRLList : ℕ → Entry := fun _ => crest225RLLLRLRLLRRLPage0
 def crest225RLLLRLRLLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
+def crest225RLLLRLRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
   cover _ crest225RLLLRLRLLRRLList crest225RLLLRLRLLRRLTree _ (by decide +kernel)
 def crest225RLLLRLRLLRRRLLPage0 : Entry := .page
   ⟨⟨1,0x55f0,0x43f1,0xe49e,0x160e6,0x3f4,0xfc9,0x8268,0x32ee⟩,Move.read,
@@ -6335,7 +6335,7 @@ def crest225RLLLRLRLLRRRLLPage0 : Entry := .page
 def crest225RLLLRLRLLRRRLLList : ℕ → Entry := fun _ => crest225RLLLRLRLLRRRLLPage0
 def crest225RLLLRLRLLRRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRLLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
+def crest225RLLLRLRLLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
   cover _ crest225RLLLRLRLLRRRLLList crest225RLLLRLRLLRRRLLTree _ (by decide +kernel)
 def crest225RLLLRLRLLRRRLRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0xb0b5,0x7ebc,0xde35,0x73f,0x2bc5,0x6dbd,0x39d5⟩,Move.read,
@@ -6343,7 +6343,7 @@ def crest225RLLLRLRLLRRRLRLPage0 : Entry := .page
 def crest225RLLLRLRLLRRRLRLList : ℕ → Entry := fun _ => crest225RLLLRLRLLRRRLRLPage0
 def crest225RLLLRLRLLRRRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRLLRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
+def crest225RLLLRLRLLRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLRLRLLRRRLRLList crest225RLLLRLRLLRRRLRLTree _ (by decide +kernel)
 def crest225RLLLRLRLLRRRLRRPage0 : Entry := .page
   ⟨⟨1,0x38a4,0xa213,0x7702,0xb8ab,0x596,0x1950,0x750d,0x32b2⟩,Move.read,
@@ -6351,7 +6351,7 @@ def crest225RLLLRLRLLRRRLRRPage0 : Entry := .page
 def crest225RLLLRLRLLRRRLRRList : ℕ → Entry := fun _ => crest225RLLLRLRLLRRRLRRPage0
 def crest225RLLLRLRLLRRRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRLLRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
+def crest225RLLLRLRLLRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLRLRLLRRRLRRList crest225RLLLRLRLLRRRLRRTree _ (by decide +kernel)
 theorem crest225RLLLRLRLLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xd95 ?_ ?_
@@ -6375,7 +6375,7 @@ def crest225RLLLRLRLLRRRRPage0 : Entry := .page
 def crest225RLLLRLRLLRRRRList : ℕ → Entry := fun _ => crest225RLLLRLRLLRRRRPage0
 def crest225RLLLRLRLLRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x43eea,0x45b3c),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLLRLRLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x43eea,0x45b3c),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLLRLRLLRRRRList crest225RLLLRLRLLRRRRTree _ (by decide +kernel)
 theorem crest225RLLLRLRLLRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x2ff3,0x30a2),(0x4798,0x4bce)] := by
   refine Covers.join 1 0x43eea ?_ ?_
@@ -6415,7 +6415,7 @@ def crest225RLLLRLRLRLPage0 : Entry := .page
 def crest225RLLLRLRLRLList : ℕ → Entry := fun _ => crest225RLLLRLRLRLPage0
 def crest225RLLLRLRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4362,0x4798)] :=
+def crest225RLLLRLRLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4362,0x4798)] :=
   cover _ crest225RLLLRLRLRLList crest225RLLLRLRLRLTree _ (by decide +kernel)
 def crest225RLLLRLRLRRPage0 : Entry := .page
   ⟨⟨1,0x4650,0xd2c7,0x3a2e,0x6be3,0x916,0x3246,0x5cc6,0x45b2⟩,Move.read,
@@ -6428,7 +6428,7 @@ def crest225RLLLRLRLRRList : ℕ → Entry :=
     [crest225RLLLRLRLRRPage0]
 def crest225RLLLRLRLRRTree : Tree 4 :=
   (Bits.readTree 1 0x200001000d481)
-theorem crest225RLLLRLRLRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLLRLRLRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLLRLRLRRList crest225RLLLRLRLRRTree _ (by decide +kernel)
 theorem crest225RLLLRLRLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4362,0x4bce)] := by
   refine Covers.join 3 0x4798 ?_ ?_
@@ -6452,7 +6452,7 @@ def crest225RLLLRLRRLLLPage0 : Entry := .page
 def crest225RLLLRLRRLLLList : ℕ → Entry := fun _ => crest225RLLLRLRRLLLPage0
 def crest225RLLLRLRRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4362,0x4798)] :=
+def crest225RLLLRLRRLLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLLRLRRLLLList crest225RLLLRLRRLLLTree _ (by decide +kernel)
 def crest225RLLLRLRRLLRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0x9c6e,0x9a77,0xf844,0x604,0x2ca7,0x787f,0x35cd⟩,Move.read,
@@ -6460,7 +6460,7 @@ def crest225RLLLRLRRLLRLPage0 : Entry := .page
 def crest225RLLLRLRRLLRLList : ℕ → Entry := fun _ => crest225RLLLRLRRLLRLPage0
 def crest225RLLLRLRRLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x30a2,0x3151),(0x4362,0x4798)] :=
+def crest225RLLLRLRRLLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x30a2,0x3151),(0x4362,0x4798)] :=
   cover _ crest225RLLLRLRRLLRLList crest225RLLLRLRRLLRLTree _ (by decide +kernel)
 def crest225RLLLRLRRLLRRPage0 : Entry := .page
   ⟨⟨1,0x7d00,0x104b,0x115c1,0x1a4ea,0x177e,59,0x8de1,0x3aca⟩,Move.read,
@@ -6468,7 +6468,7 @@ def crest225RLLLRLRRLLRRPage0 : Entry := .page
 def crest225RLLLRLRRLLRRList : ℕ → Entry := fun _ => crest225RLLLRLRRLLRRPage0
 def crest225RLLLRLRRLLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x3151,0x3200),(0x4362,0x4798)] :=
+def crest225RLLLRLRRLLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x3151,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLLRLRRLLRRList crest225RLLLRLRRLLRRTree _ (by decide +kernel)
 theorem crest225RLLLRLRRLLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4362,0x4798)] := by
   refine Covers.join 2 0x3151 ?_ ?_
@@ -6492,7 +6492,7 @@ def crest225RLLLRLRRLRLPage0 : Entry := .page
 def crest225RLLLRLRRLRLList : ℕ → Entry := fun _ => crest225RLLLRLRRLRLPage0
 def crest225RLLLRLRRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLLRLRRLRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLLRLRRLRLList crest225RLLLRLRRLRLTree _ (by decide +kernel)
 def crest225RLLLRLRRLRRLLLPage0 : Entry := .page
   ⟨⟨1,0x4650,0x98e2,0x8035,0xd98d,0x61d,0x1867,0x718a,0x36ea⟩,Move.read,
@@ -6505,7 +6505,7 @@ def crest225RLLLRLRRLRRLLLList : ℕ → Entry :=
     [crest225RLLLRLRRLRRLLLPage0]
 def crest225RLLLRLRRLRRLLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000d951)
-theorem crest225RLLLRLRRLRRLLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x43eea),(0x30a2,0x3151),(0x4798,0x49b3)] :=
+def crest225RLLLRLRRLRRLLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x43eea),(0x30a2,0x3151),(0x4798,0x49b3)] :=
   cover _ crest225RLLLRLRRLRRLLLList crest225RLLLRLRRLRRLLLTree _ (by decide +kernel)
 def crest225RLLLRLRRLRRLLRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0xa06f,0x574b,0xa273,0x7b3,15,0x6a02,0x39d6⟩,Move.read,
@@ -6513,7 +6513,7 @@ def crest225RLLLRLRRLRRLLRLPage0 : Entry := .page
 def crest225RLLLRLRRLRRLLRLList : ℕ → Entry := fun _ => crest225RLLLRLRRLRRLLRLPage0
 def crest225RLLLRLRRLRRLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLRRLLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x42298,0x43eea),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLLRLRRLRRLLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x42298,0x43eea),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLRLRRLRRLLRLList crest225RLLLRLRRLRRLLRLTree _ (by decide +kernel)
 def crest225RLLLRLRRLRRLLRRPage0 : Entry := .page
   ⟨⟨1,0x7d00,0xbc2,0x11b09,0x1a903,0x1b52,0,0x81dd,0x3e85⟩,Move.read,
@@ -6521,7 +6521,7 @@ def crest225RLLLRLRRLRRLLRRPage0 : Entry := .page
 def crest225RLLLRLRRLRRLLRRList : ℕ → Entry := fun _ => crest225RLLLRLRRLRRLLRRPage0
 def crest225RLLLRLRRLRRLLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLRRLLRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x42298,0x43eea),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLLRLRRLRRLLRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x42298,0x43eea),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLRLRRLRRLLRRList crest225RLLLRLRRLRRLLRRTree _ (by decide +kernel)
 theorem crest225RLLLRLRRLRRLLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x43eea),(0x30a2,0x3151),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xd95 ?_ ?_
@@ -6550,7 +6550,7 @@ def crest225RLLLRLRRLRRLRLList : ℕ → Entry :=
     [crest225RLLLRLRRLRRLRLPage0]
 def crest225RLLLRLRRLRRLRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000d951)
-theorem crest225RLLLRLRRLRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x43eea,0x45b3c),(0x30a2,0x3151),(0x4798,0x49b3)] :=
+def crest225RLLLRLRRLRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x43eea,0x45b3c),(0x30a2,0x3151),(0x4798,0x49b3)] :=
   cover _ crest225RLLLRLRRLRRLRLList crest225RLLLRLRRLRRLRLTree _ (by decide +kernel)
 def crest225RLLLRLRRLRRLRRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0x8f31,0x69ca,0xab7d,0x756,0xedf,0x6d3f,0x3e39⟩,Move.read,
@@ -6558,7 +6558,7 @@ def crest225RLLLRLRRLRRLRRLPage0 : Entry := .page
 def crest225RLLLRLRRLRRLRRLList : ℕ → Entry := fun _ => crest225RLLLRLRRLRRLRRLPage0
 def crest225RLLLRLRRLRRLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLRRLRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x43eea,0x45b3c),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLLRLRRLRRLRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x43eea,0x45b3c),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLRLRRLRRLRRLList crest225RLLLRLRRLRRLRRLTree _ (by decide +kernel)
 def crest225RLLLRLRRLRRLRRRPage0 : Entry := .page
   ⟨⟨1,0x38a4,0x8a96,0x9c92,0xf1b8,0x164c,0x1be0,0x74b0,0x3b2a⟩,Move.read,
@@ -6566,7 +6566,7 @@ def crest225RLLLRLRRLRRLRRRPage0 : Entry := .page
 def crest225RLLLRLRRLRRLRRRList : ℕ → Entry := fun _ => crest225RLLLRLRRLRRLRRRPage0
 def crest225RLLLRLRRLRRLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLRRLRRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x43eea,0x45b3c),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLLRLRRLRRLRRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x43eea,0x45b3c),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLRLRRLRRLRRRList crest225RLLLRLRRLRRLRRRTree _ (by decide +kernel)
 theorem crest225RLLLRLRRLRRLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x43eea,0x45b3c),(0x30a2,0x3151),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xd95 ?_ ?_
@@ -6603,7 +6603,7 @@ def crest225RLLLRLRRLRRRLLList : ℕ → Entry :=
     [crest225RLLLRLRRLRRRLLPage0]
 def crest225RLLLRLRRLRRRLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000d951)
-theorem crest225RLLLRLRRLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x43eea),(0x3151,0x3200),(0x4798,0x49b3)] :=
+def crest225RLLLRLRRLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x43eea),(0x3151,0x3200),(0x4798,0x49b3)] :=
   cover _ crest225RLLLRLRRLRRRLLList crest225RLLLRLRRLRRRLLTree _ (by decide +kernel)
 def crest225RLLLRLRRLRRRLRLPage0 : Entry := .page
   ⟨⟨1,0x1f40,0x80d8,0x8ab2,0xc853,0x1e1f,0xa48,0x6e14,0x3b63⟩,Move.read,
@@ -6611,7 +6611,7 @@ def crest225RLLLRLRRLRRRLRLPage0 : Entry := .page
 def crest225RLLLRLRRLRRRLRLList : ℕ → Entry := fun _ => crest225RLLLRLRRLRRRLRLPage0
 def crest225RLLLRLRRLRRRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x42298,0x43eea),(0x3151,0x3200),(0x49b3,0x4bce)] :=
+def crest225RLLLRLRRLRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x42298,0x43eea),(0x3151,0x3200),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLRLRRLRRRLRLList crest225RLLLRLRRLRRRLRLTree _ (by decide +kernel)
 def crest225RLLLRLRRLRRRLRRPage0 : Entry := .page
   ⟨⟨1,0,0x774f,0x8902,0x9f7b,0x24a3,0xa0a,0x6d7c,0x3b2f⟩,Move.read,
@@ -6619,7 +6619,7 @@ def crest225RLLLRLRRLRRRLRRPage0 : Entry := .page
 def crest225RLLLRLRRLRRRLRRList : ℕ → Entry := fun _ => crest225RLLLRLRRLRRRLRRPage0
 def crest225RLLLRLRRLRRRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x42298,0x43eea),(0x3151,0x3200),(0x49b3,0x4bce)] :=
+def crest225RLLLRLRRLRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x42298,0x43eea),(0x3151,0x3200),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLRLRRLRRRLRRList crest225RLLLRLRRLRRRLRRTree _ (by decide +kernel)
 theorem crest225RLLLRLRRLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x43eea),(0x3151,0x3200),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xd95 ?_ ?_
@@ -6643,7 +6643,7 @@ def crest225RLLLRLRRLRRRRLLPage0 : Entry := .page
 def crest225RLLLRLRRLRRRRLLList : ℕ → Entry := fun _ => crest225RLLLRLRRLRRRRLLPage0
 def crest225RLLLRLRRLRRRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x43eea,0x45b3c),(0x3151,0x3200),(0x4798,0x49b3)] :=
+def crest225RLLLRLRRLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x43eea,0x45b3c),(0x3151,0x3200),(0x4798,0x49b3)] :=
   cover _ crest225RLLLRLRRLRRRRLLList crest225RLLLRLRRLRRRRLLTree _ (by decide +kernel)
 def crest225RLLLRLRRLRRRRLRPage0 : Entry := .page
   ⟨⟨1,0x4650,0x89ad,0x8fa3,0xd6bc,0xb97,0x257b,0x7158,0x3f00⟩,Move.read,
@@ -6651,7 +6651,7 @@ def crest225RLLLRLRRLRRRRLRPage0 : Entry := .page
 def crest225RLLLRLRRLRRRRLRList : ℕ → Entry := fun _ => crest225RLLLRLRRLRRRRLRPage0
 def crest225RLLLRLRRLRRRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x43eea,0x45b3c),(0x3151,0x3200),(0x4798,0x49b3)] :=
+def crest225RLLLRLRRLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x43eea,0x45b3c),(0x3151,0x3200),(0x4798,0x49b3)] :=
   cover _ crest225RLLLRLRRLRRRRLRList crest225RLLLRLRRLRRRRLRTree _ (by decide +kernel)
 theorem crest225RLLLRLRRLRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x43eea,0x45b3c),(0x3151,0x3200),(0x4798,0x49b3)] := by
   refine Covers.join 0 0xd95 ?_ ?_
@@ -6667,7 +6667,7 @@ def crest225RLLLRLRRLRRRRRLPage0 : Entry := .page
 def crest225RLLLRLRRLRRRRRLList : ℕ → Entry := fun _ => crest225RLLLRLRRLRRRRRLPage0
 def crest225RLLLRLRRLRRRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x43eea,0x45b3c),(0x3151,0x3200),(0x49b3,0x4bce)] :=
+def crest225RLLLRLRRLRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xd95),(0x43eea,0x45b3c),(0x3151,0x3200),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLRLRRLRRRRRLList crest225RLLLRLRRLRRRRRLTree _ (by decide +kernel)
 def crest225RLLLRLRRLRRRRRRPage0 : Entry := .page
   ⟨⟨1,0,0x684b,0x90af,0xa9e2,0x23f5,0x761,0x714e,0x3e6a⟩,Move.read,
@@ -6675,7 +6675,7 @@ def crest225RLLLRLRRLRRRRRRPage0 : Entry := .page
 def crest225RLLLRLRRLRRRRRRList : ℕ → Entry := fun _ => crest225RLLLRLRRLRRRRRRPage0
 def crest225RLLLRLRRLRRRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRLRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x43eea,0x45b3c),(0x3151,0x3200),(0x49b3,0x4bce)] :=
+def crest225RLLLRLRRLRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xd95,0xde2),(0x43eea,0x45b3c),(0x3151,0x3200),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLRLRRLRRRRRRList crest225RLLLRLRRLRRRRRRTree _ (by decide +kernel)
 theorem crest225RLLLRLRRLRRRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x43eea,0x45b3c),(0x3151,0x3200),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xd95 ?_ ?_
@@ -6736,7 +6736,7 @@ def crest225RLLLRLRRRLList : ℕ → Entry :=
     [crest225RLLLRLRRRLPage0]
 def crest225RLLLRLRRRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000d481)
-theorem crest225RLLLRLRRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4362,0x4798)] :=
+def crest225RLLLRLRRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLLRLRRRLList crest225RLLLRLRRRLTree _ (by decide +kernel)
 def crest225RLLLRLRRRRLPage0 : Entry := .page
   ⟨⟨1,0x4650,0xcf77,0x3891,0x5ee8,0x9b0,0x3854,0x613a,0x4778⟩,Move.read,
@@ -6744,7 +6744,7 @@ def crest225RLLLRLRRRRLPage0 : Entry := .page
 def crest225RLLLRLRRRRLList : ℕ → Entry := fun _ => crest225RLLLRLRRRRLPage0
 def crest225RLLLRLRRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLLRLRRRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLLRLRRRRLList crest225RLLLRLRRRRLTree _ (by decide +kernel)
 def crest225RLLLRLRRRRRLPage0 : Entry := .page
   ⟨⟨1,0x1f40,0xa689,0x5551,0x515d,0xf62,0x2838,0x7299,0x3ab4⟩,Move.read,
@@ -6752,7 +6752,7 @@ def crest225RLLLRLRRRRRLPage0 : Entry := .page
 def crest225RLLLRLRRRRRLList : ℕ → Entry := fun _ => crest225RLLLRLRRRRRLPage0
 def crest225RLLLRLRRRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x45b3c,0x493e0),(0x30a2,0x3151),(0x4798,0x4bce)] :=
+def crest225RLLLRLRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x45b3c,0x493e0),(0x30a2,0x3151),(0x4798,0x4bce)] :=
   cover _ crest225RLLLRLRRRRRLList crest225RLLLRLRRRRRLTree _ (by decide +kernel)
 def crest225RLLLRLRRRRRRLLPage0 : Entry := .page
   ⟨⟨1,0x4650,0x742c,0xaa59,0xf318,0xf9c,0x304c,0x7121,0x44bd⟩,Move.read,
@@ -6760,7 +6760,7 @@ def crest225RLLLRLRRRRRRLLPage0 : Entry := .page
 def crest225RLLLRLRRRRRRLLList : ℕ → Entry := fun _ => crest225RLLLRLRRRRRRLLPage0
 def crest225RLLLRLRRRRRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x45b3c,0x4778e),(0x3151,0x3200),(0x4798,0x49b3)] :=
+def crest225RLLLRLRRRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x45b3c,0x4778e),(0x3151,0x3200),(0x4798,0x49b3)] :=
   cover _ crest225RLLLRLRRRRRRLLList crest225RLLLRLRRRRRRLLTree _ (by decide +kernel)
 def crest225RLLLRLRRRRRRLRPage0 : Entry := .page
   ⟨⟨1,0,0x7218,0x740e,0x79a3,0x23bf,0x436,0x6ddf,0x41db⟩,Move.read,
@@ -6768,7 +6768,7 @@ def crest225RLLLRLRRRRRRLRPage0 : Entry := .page
 def crest225RLLLRLRRRRRRLRList : ℕ → Entry := fun _ => crest225RLLLRLRRRRRRLRPage0
 def crest225RLLLRLRRRRRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x45b3c,0x4778e),(0x3151,0x3200),(0x49b3,0x4bce)] :=
+def crest225RLLLRLRRRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x45b3c,0x4778e),(0x3151,0x3200),(0x49b3,0x4bce)] :=
   cover _ crest225RLLLRLRRRRRRLRList crest225RLLLRLRRRRRRLRTree _ (by decide +kernel)
 theorem crest225RLLLRLRRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x45b3c,0x4778e),(0x3151,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 3 0x49b3 ?_ ?_
@@ -6784,7 +6784,7 @@ def crest225RLLLRLRRRRRRRPage0 : Entry := .page
 def crest225RLLLRLRRRRRRRList : ℕ → Entry := fun _ => crest225RLLLRLRRRRRRRPage0
 def crest225RLLLRLRRRRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRLRRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x4778e,0x493e0),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLLRLRRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x4778e,0x493e0),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLLRLRRRRRRRList crest225RLLLRLRRRRRRRTree _ (by decide +kernel)
 theorem crest225RLLLRLRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x45b3c,0x493e0),(0x3151,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 1 0x4778e ?_ ?_
@@ -6848,7 +6848,7 @@ def crest225RLLLRRLPage0 : Entry := .page
 def crest225RLLLRRLList : ℕ → Entry := fun _ => crest225RLLLRRLPage0
 def crest225RLLLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x42298,0x493e0),(0x2f44,0x3200),(0x4bce,0x543a)] :=
+def crest225RLLLRRL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0xcaf),(0x42298,0x493e0),(0x2f44,0x3200),(0x4bce,0x543a)] :=
   cover _ crest225RLLLRRLList crest225RLLLRRLTree _ (by decide +kernel)
 def crest225RLLLRRRLLLLPage0 : Entry := .page
   ⟨⟨1,0x38a4,0xdb0d,0,0x11c9,0x756,0,0x61f6,0x399e⟩,Move.read,
@@ -6856,7 +6856,7 @@ def crest225RLLLRRRLLLLPage0 : Entry := .page
 def crest225RLLLRRRLLLLList : ℕ → Entry := fun _ => crest225RLLLRRRLLLLPage0
 def crest225RLLLRRRLLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRRRLLLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLLRRRLLLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLLRRRLLLLList crest225RLLLRRRLLLLTree _ (by decide +kernel)
 def crest225RLLLRRRLLLRLPage0 : Entry := .page
   ⟨⟨1,0,0xbfbf,0x2cb1,0,0x1607,0x13c8,0x73dd,0x29fe⟩,Move.read,
@@ -6864,7 +6864,7 @@ def crest225RLLLRRRLLLRLPage0 : Entry := .page
 def crest225RLLLRRRLLLRLList : ℕ → Entry := fun _ => crest225RLLLRRRLLLRLPage0
 def crest225RLLLRRRLLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRRRLLLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x2f44,0x2ff3),(0x4bce,0x5004)] :=
+def crest225RLLLRRRLLLRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x2f44,0x2ff3),(0x4bce,0x5004)] :=
   cover _ crest225RLLLRRRLLLRLList crest225RLLLRRRLLLRLTree _ (by decide +kernel)
 def crest225RLLLRRRLLLRRLPage0 : Entry := .page
   ⟨⟨1,0,0xd640,0x3039,0,0x2150,0x292f,0x69c4,0x2fec⟩,Move.read,
@@ -6872,7 +6872,7 @@ def crest225RLLLRRRLLLRRLPage0 : Entry := .page
 def crest225RLLLRRRLLLRRLList : ℕ → Entry := fun _ => crest225RLLLRRRLLLRRLPage0
 def crest225RLLLRRRLLLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRRRLLLRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLLRRRLLLRRL : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLLRRRLLLRRLList crest225RLLLRRRLLLRRLTree _ (by decide +kernel)
 def crest225RLLLRRRLLLRRRPage0 : Entry := .page
   ⟨⟨1,0,0xc152,0x2fcd,0,0x1f19,0x1ae7,0x6ba8,0x335f⟩,Move.read,
@@ -6880,7 +6880,7 @@ def crest225RLLLRRRLLLRRRPage0 : Entry := .page
 def crest225RLLLRRRLLLRRRList : ℕ → Entry := fun _ => crest225RLLLRRRLLLRRRPage0
 def crest225RLLLRRRLLLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRRRLLLRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x43eea,0x45b3c),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLLRRRLLLRRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x43eea,0x45b3c),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLLRRRLLLRRRList crest225RLLLRRRLLLRRRTree _ (by decide +kernel)
 theorem crest225RLLLRRRLLLRR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x2ff3,0x30a2),(0x4bce,0x5004)] := by
   refine Covers.join 1 0x43eea ?_ ?_
@@ -6912,7 +6912,7 @@ def crest225RLLLRRRLLRPage0 : Entry := .page
 def crest225RLLLRRRLLRList : ℕ → Entry := fun _ => crest225RLLLRRRLLRPage0
 def crest225RLLLRRRLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x5004,0x543a)] :=
+def crest225RLLLRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x5004,0x543a)] :=
   cover _ crest225RLLLRRRLLRList crest225RLLLRRRLLRTree _ (by decide +kernel)
 theorem crest225RLLLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4bce,0x543a)] := by
   refine Covers.join 3 0x5004 ?_ ?_
@@ -6928,7 +6928,7 @@ def crest225RLLLRRRLRPage0 : Entry := .page
 def crest225RLLLRRRLRList : ℕ → Entry := fun _ => crest225RLLLRRRLRPage0
 def crest225RLLLRRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4bce,0x543a)] :=
+def crest225RLLLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4bce,0x543a)] :=
   cover _ crest225RLLLRRRLRList crest225RLLLRRRLRTree _ (by decide +kernel)
 theorem crest225RLLLRRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x493e0),(0x2f44,0x30a2),(0x4bce,0x543a)] := by
   refine Covers.join 1 0x45b3c ?_ ?_
@@ -6944,7 +6944,7 @@ def crest225RLLLRRRRLLLPage0 : Entry := .page
 def crest225RLLLRRRRLLLList : ℕ → Entry := fun _ => crest225RLLLRRRRLLLPage0
 def crest225RLLLRRRRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRRRRLLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4bce,0x5004)] :=
+def crest225RLLLRRRRLLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xd48),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4bce,0x5004)] :=
   cover _ crest225RLLLRRRRLLLList crest225RLLLRRRRLLLTree _ (by decide +kernel)
 def crest225RLLLRRRRLLRPage0 : Entry := .page
   ⟨⟨1,0,0xb0f6,0x27e4,0,0x248f,1,0x64e9,0x37ff⟩,Move.read,
@@ -6957,7 +6957,7 @@ def crest225RLLLRRRRLLRList : ℕ → Entry :=
     [crest225RLLLRRRRLLRPage0]
 def crest225RLLLRRRRLLRTree : Tree 4 :=
   (Bits.readTree 1 0x2000010031513)
-theorem crest225RLLLRRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4bce,0x5004)] :=
+def crest225RLLLRRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xd48,0xde2),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4bce,0x5004)] :=
   cover _ crest225RLLLRRRRLLRList crest225RLLLRRRRLLRTree _ (by decide +kernel)
 theorem crest225RLLLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4bce,0x5004)] := by
   refine Covers.join 0 0xd48 ?_ ?_
@@ -6973,7 +6973,7 @@ def crest225RLLLRRRRLRPage0 : Entry := .page
 def crest225RLLLRRRRLRList : ℕ → Entry := fun _ => crest225RLLLRRRRLRPage0
 def crest225RLLLRRRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x45b3c),(0x30a2,0x3200),(0x5004,0x543a)] :=
+def crest225RLLLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x45b3c),(0x30a2,0x3200),(0x5004,0x543a)] :=
   cover _ crest225RLLLRRRRLRList crest225RLLLRRRRLRTree _ (by decide +kernel)
 theorem crest225RLLLRRRRL : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4bce,0x543a)] := by
   refine Covers.join 3 0x5004 ?_ ?_
@@ -6994,7 +6994,7 @@ def crest225RLLLRRRRRList : ℕ → Entry :=
     [crest225RLLLRRRRRPage0]
 def crest225RLLLRRRRRTree : Tree 4 :=
   (Bits.readTree 1 0x2000010050044)
-theorem crest225RLLLRRRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4bce,0x543a)] :=
+def crest225RLLLRRRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4bce,0x543a)] :=
   cover _ crest225RLLLRRRRRList crest225RLLLRRRRRTree _ (by decide +kernel)
 theorem crest225RLLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xcaf,0xde2),(0x42298,0x493e0),(0x30a2,0x3200),(0x4bce,0x543a)] := by
   refine Covers.join 1 0x45b3c ?_ ?_
@@ -7047,7 +7047,7 @@ def crest225RLLRLLLLLLList : ℕ → Entry :=
     [crest225RLLRLLLLLLPage0]
 def crest225RLLRLLLLLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000e7b1)
-theorem crest225RLLRLLLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4362,0x4798)] :=
+def crest225RLLRLLLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4362,0x4798)] :=
   cover _ crest225RLLRLLLLLLList crest225RLLRLLLLLLTree _ (by decide +kernel)
 def crest225RLLRLLLLLRLLPage0 : Entry := .page
   ⟨⟨1,0,0xdcfd,0x5042,0x417c,0xb26,0x256a,0x7862,0x1a12⟩,Move.read,
@@ -7055,7 +7055,7 @@ def crest225RLLRLLLLLRLLPage0 : Entry := .page
 def crest225RLLRLLLLLRLLList : ℕ → Entry := fun _ => crest225RLLRLLLLLRLLPage0
 def crest225RLLRLLLLLRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3e9f4),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
+def crest225RLLRLLLLLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3e9f4),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLLLRLLList crest225RLLRLLLLLRLLTree _ (by decide +kernel)
 def crest225RLLRLLLLLRLRLPage0 : Entry := .page
   ⟨⟨1,0,0xc6d3,0x7b36,0x9acd,0x1508,0x1791,0x7889,0x1b0b⟩,Move.read,
@@ -7063,7 +7063,7 @@ def crest225RLLRLLLLLRLRLPage0 : Entry := .page
 def crest225RLLRLLLLLRLRLList : ℕ → Entry := fun _ => crest225RLLRLLLLLRLRLPage0
 def crest225RLLRLLLLLRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLLRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3cda2),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLRLLLLLRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3cda2),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLLLRLRLList crest225RLLRLLLLLRLRLTree _ (by decide +kernel)
 def crest225RLLRLLLLLRLRRPage0 : Entry := .page
   ⟨⟨1,0,0xc97b,0x71f3,0x7ade,0x11f7,0x2662,0x7879,0x1d88⟩,Move.read,
@@ -7071,7 +7071,7 @@ def crest225RLLRLLLLLRLRRPage0 : Entry := .page
 def crest225RLLRLLLLLRLRRList : ℕ → Entry := fun _ => crest225RLLRLLLLLRLRRPage0
 def crest225RLLRLLLLLRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLLRLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3cda2,0x3e9f4),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLRLLLLLRLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3cda2,0x3e9f4),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLLLRLRRList crest225RLLRLLLLLRLRRTree _ (by decide +kernel)
 theorem crest225RLLRLLLLLRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3e9f4),(0x2ff3,0x30a2),(0x4798,0x4bce)] := by
   refine Covers.join 1 0x3cda2 ?_ ?_
@@ -7095,7 +7095,7 @@ def crest225RLLRLLLLLRRLPage0 : Entry := .page
 def crest225RLLRLLLLLRRLList : ℕ → Entry := fun _ => crest225RLLRLLLLLRRLPage0
 def crest225RLLRLLLLLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLLRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3b150,0x3e9f4),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
+def crest225RLLRLLLLLRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3b150,0x3e9f4),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLLLRRLList crest225RLLRLLLLLRRLTree _ (by decide +kernel)
 def crest225RLLRLLLLLRRRPage0 : Entry := .page
   ⟨⟨1,0,0xcaed,0x73df,0x76b0,0x1259,0x287c,0x7726,0x1e5b⟩,Move.read,
@@ -7103,7 +7103,7 @@ def crest225RLLRLLLLLRRRPage0 : Entry := .page
 def crest225RLLRLLLLLRRRList : ℕ → Entry := fun _ => crest225RLLRLLLLLRRRPage0
 def crest225RLLRLLLLLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLLRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3b150,0x3e9f4),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLRLLLLLRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3b150,0x3e9f4),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLLLRRRList crest225RLLRLLLLLRRRTree _ (by decide +kernel)
 theorem crest225RLLRLLLLLRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4798,0x4bce)] := by
   refine Covers.join 2 0x2ff3 ?_ ?_
@@ -7140,7 +7140,7 @@ def crest225RLLRLLLLRLList : ℕ → Entry :=
     [crest225RLLRLLLLRLPage0]
 def crest225RLLRLLLLRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000e7b1)
-theorem crest225RLLRLLLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4362,0x4798)] :=
+def crest225RLLRLLLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4362,0x4798)] :=
   cover _ crest225RLLRLLLLRLList crest225RLLRLLLLRLTree _ (by decide +kernel)
 def crest225RLLRLLLLRRLLLPage0 : Entry := .page
   ⟨⟨1,0,0xccbd,0x63e6,0x5d13,0xe8f,0x26e0,0x7b4d,0x1d9d⟩,Move.read,
@@ -7148,7 +7148,7 @@ def crest225RLLRLLLLRRLLLPage0 : Entry := .page
 def crest225RLLRLLLLRRLLLList : ℕ → Entry := fun _ => crest225RLLRLLLLRRLLLPage0
 def crest225RLLRLLLLRRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
+def crest225RLLRLLLLRRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLLRRLLLList crest225RLLRLLLLRRLLLTree _ (by decide +kernel)
 def crest225RLLRLLLLRRLLRLPage0 : Entry := .page
   ⟨⟨1,0x2af8,0x873d,0xba5b,0x107fa,618,0x2657,0x7eac,0x297f⟩,Move.read,
@@ -7156,7 +7156,7 @@ def crest225RLLRLLLLRRLLRLPage0 : Entry := .page
 def crest225RLLRLLLLRRLLRLList : ℕ → Entry := fun _ => crest225RLLRLLLLRRLLRLPage0
 def crest225RLLRLLLLRRLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x2f44,0x2ff3),(0x4798,0x49b3)] :=
+def crest225RLLRLLLLRRLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x2f44,0x2ff3),(0x4798,0x49b3)] :=
   cover _ crest225RLLRLLLLRRLLRLList crest225RLLRLLLLRRLLRLTree _ (by decide +kernel)
 def crest225RLLRLLLLRRLLRRLPage0 : Entry := .page
   ⟨⟨1,0,0xbb1c,0x72da,0x6935,0x14ad,0x31f6,0x73c2,0x2700⟩,Move.read,
@@ -7164,7 +7164,7 @@ def crest225RLLRLLLLRRLLRRLPage0 : Entry := .page
 def crest225RLLRLLLLRRLLRRLList : ℕ → Entry := fun _ => crest225RLLRLLLLRRLLRRLPage0
 def crest225RLLRLLLLRRLLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x42298),(0x2f44,0x2ff3),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLLRRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x42298),(0x2f44,0x2ff3),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLLRRLLRRLList crest225RLLRLLLLRRLLRRLTree _ (by decide +kernel)
 def crest225RLLRLLLLRRLLRRRPage0 : Entry := .page
   ⟨⟨1,0,0x7e97,0xa554,0xc394,0x1010,0x1697,0x80e3,0x257d⟩,Move.read,
@@ -7172,7 +7172,7 @@ def crest225RLLRLLLLRRLLRRRPage0 : Entry := .page
 def crest225RLLRLLLLRRLLRRRList : ℕ → Entry := fun _ => crest225RLLRLLLLRRLLRRRPage0
 def crest225RLLRLLLLRRLLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRLLRRR : Covers ⟨5,0x18b50⟩ ![(0xe2e,0xe7b),(0x40646,0x42298),(0x2f44,0x2ff3),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLLRRLLRRR : Covers ⟨5,0x18b50⟩ ![(0xe2e,0xe7b),(0x40646,0x42298),(0x2f44,0x2ff3),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLLRRLLRRRList crest225RLLRLLLLRRLLRRRTree _ (by decide +kernel)
 theorem crest225RLLRLLLLRRLLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x2f44,0x2ff3),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xe2e ?_ ?_
@@ -7204,7 +7204,7 @@ def crest225RLLRLLLLRRLRLLPage0 : Entry := .page
 def crest225RLLRLLLLRRLRLLList : ℕ → Entry := fun _ => crest225RLLRLLLLRRLRLLPage0
 def crest225RLLRLLLLRRLRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
+def crest225RLLRLLLLRRLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
   cover _ crest225RLLRLLLLRRLRLLList crest225RLLRLLLLRRLRLLTree _ (by decide +kernel)
 def crest225RLLRLLLLRRLRLRPage0 : Entry := .page
   ⟨⟨1,0,0xb617,0x7793,0x7f42,0x1672,0x23d2,0x7718,0x23a6⟩,Move.read,
@@ -7212,7 +7212,7 @@ def crest225RLLRLLLLRRLRLRPage0 : Entry := .page
 def crest225RLLRLLLLRRLRLRList : ℕ → Entry := fun _ => crest225RLLRLLLLRRLRLRPage0
 def crest225RLLRLLLLRRLRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRLRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLLRRLRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLLRRLRLRList crest225RLLRLLLLRRLRLRTree _ (by decide +kernel)
 theorem crest225RLLRLLLLRRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x4798,0x4bce)] := by
   refine Covers.join 3 0x49b3 ?_ ?_
@@ -7228,7 +7228,7 @@ def crest225RLLRLLLLRRLRRLPage0 : Entry := .page
 def crest225RLLRLLLLRRLRRLList : ℕ → Entry := fun _ => crest225RLLRLLLLRRLRRLPage0
 def crest225RLLRLLLLRRLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
+def crest225RLLRLLLLRRLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
   cover _ crest225RLLRLLLLRRLRRLList crest225RLLRLLLLRRLRRLTree _ (by decide +kernel)
 def crest225RLLRLLLLRRLRRRLLPage0 : Entry := .page
   ⟨⟨1,0,0xa84d,0x7a98,0x7ae6,0x1840,0x26b4,0x726c,0x2a82⟩,Move.read,
@@ -7236,7 +7236,7 @@ def crest225RLLRLLLLRRLRRRLLPage0 : Entry := .page
 def crest225RLLRLLLLRRLRRRLLList : ℕ → Entry := fun _ => crest225RLLRLLLLRRLRRRLLPage0
 def crest225RLLRLLLLRRLRRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x42298),(0x2ff3,0x304a),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLLRRLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x42298),(0x2ff3,0x304a),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLLRRLRRRLLList crest225RLLRLLLLRRLRRRLLTree _ (by decide +kernel)
 def crest225RLLRLLLLRRLRRRLRPage0 : Entry := .page
   ⟨⟨1,0,0x9166,0x9e7f,0xbb82,0x1a9e,0x21c6,0x78d4,0x2b11⟩,Move.read,
@@ -7244,7 +7244,7 @@ def crest225RLLRLLLLRRLRRRLRPage0 : Entry := .page
 def crest225RLLRLLLLRRLRRRLRList : ℕ → Entry := fun _ => crest225RLLRLLLLRRLRRRLRPage0
 def crest225RLLRLLLLRRLRRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x42298),(0x304a,0x30a2),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLLRRLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x42298),(0x304a,0x30a2),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLLRRLRRRLRList crest225RLLRLLLLRRLRRRLRTree _ (by decide +kernel)
 theorem crest225RLLRLLLLRRLRRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x42298),(0x2ff3,0x30a2),(0x49b3,0x4bce)] := by
   refine Covers.join 2 0x304a ?_ ?_
@@ -7260,7 +7260,7 @@ def crest225RLLRLLLLRRLRRRRPage0 : Entry := .page
 def crest225RLLRLLLLRRLRRRRList : ℕ → Entry := fun _ => crest225RLLRLLLLRRLRRRRPage0
 def crest225RLLRLLLLRRLRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRLRRRR : Covers ⟨5,0x18b50⟩ ![(0xe2e,0xe7b),(0x40646,0x42298),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLLRRLRRRR : Covers ⟨5,0x18b50⟩ ![(0xe2e,0xe7b),(0x40646,0x42298),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLLRRLRRRRList crest225RLLRLLLLRRLRRRRTree _ (by decide +kernel)
 theorem crest225RLLRLLLLRRLRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x2ff3,0x30a2),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xe2e ?_ ?_
@@ -7300,7 +7300,7 @@ def crest225RLLRLLLLRRRLPage0 : Entry := .page
 def crest225RLLRLLLLRRRLList : ℕ → Entry := fun _ => crest225RLLRLLLLRRRLPage0
 def crest225RLLRLLLLRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x42298),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
+def crest225RLLRLLLLRRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x42298),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLLRRRLList crest225RLLRLLLLRRRLTree _ (by decide +kernel)
 def crest225RLLRLLLLRRRRLPage0 : Entry := .page
   ⟨⟨1,0,0x8314,0x900c,0xa087,0x1092,0x9f1,0x7618,0x2678⟩,Move.read,
@@ -7308,7 +7308,7 @@ def crest225RLLRLLLLRRRRLPage0 : Entry := .page
 def crest225RLLRLLLLRRRRLList : ℕ → Entry := fun _ => crest225RLLRLLLLRRRRLPage0
 def crest225RLLRLLLLRRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLRLLLLRRRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLLRRRRLList crest225RLLRLLLLRRRRLTree _ (by decide +kernel)
 def crest225RLLRLLLLRRRRRPage0 : Entry := .page
   ⟨⟨1,0,0xa4df,0x9054,0x968e,0x15ad,0x295b,0x7c5e,0x2616⟩,Move.read,
@@ -7316,7 +7316,7 @@ def crest225RLLRLLLLRRRRRPage0 : Entry := .page
 def crest225RLLRLLLLRRRRRList : ℕ → Entry := fun _ => crest225RLLRLLLLRRRRRPage0
 def crest225RLLRLLLLRRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLLRRRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x40646,0x42298),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLRLLLLRRRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x40646,0x42298),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLLRRRRRList crest225RLLRLLLLRRRRRTree _ (by decide +kernel)
 theorem crest225RLLRLLLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x42298),(0x2ff3,0x30a2),(0x4798,0x4bce)] := by
   refine Covers.join 1 0x40646 ?_ ?_
@@ -7369,7 +7369,7 @@ def crest225RLLRLLLRLLList : ℕ → Entry :=
     [crest225RLLRLLLRLLPage0]
 def crest225RLLRLLLRLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000e7b1)
-theorem crest225RLLRLLLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4362,0x4798)] :=
+def crest225RLLRLLLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLRLLLRLLList crest225RLLRLLLRLLTree _ (by decide +kernel)
 def crest225RLLRLLLRLRLLLPage0 : Entry := .page
   ⟨⟨1,0,0xad5e,0x988e,0xcb61,0x1b23,0x169b,0x738b,0x207d⟩,Move.read,
@@ -7377,7 +7377,7 @@ def crest225RLLRLLLRLRLLLPage0 : Entry := .page
 def crest225RLLRLLLRLRLLLList : ℕ → Entry := fun _ => crest225RLLRLLLRLRLLLPage0
 def crest225RLLRLLLRLRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRLRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3cda2),(0x30a2,0x3151),(0x4798,0x4bce)] :=
+def crest225RLLRLLLRLRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3cda2),(0x30a2,0x3151),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLRLRLLLList crest225RLLRLLLRLRLLLTree _ (by decide +kernel)
 def crest225RLLRLLLRLRLLRLPage0 : Entry := .page
   ⟨⟨1,0,0xaf41,0x8d4f,0xae50,0x1888,0x1a11,0x7943,0x2054⟩,Move.read,
@@ -7385,7 +7385,7 @@ def crest225RLLRLLLRLRLLRLPage0 : Entry := .page
 def crest225RLLRLLLRLRLLRLList : ℕ → Entry := fun _ => crest225RLLRLLLRLRLLRLPage0
 def crest225RLLRLLLRLRLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRLRLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3cda2,0x3e9f4),(0x30a2,0x3151),(0x4798,0x49b3)] :=
+def crest225RLLRLLLRLRLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3cda2,0x3e9f4),(0x30a2,0x3151),(0x4798,0x49b3)] :=
   cover _ crest225RLLRLLLRLRLLRLList crest225RLLRLLLRLRLLRLTree _ (by decide +kernel)
 def crest225RLLRLLLRLRLLRRPage0 : Entry := .page
   ⟨⟨1,0,0x9609,0x81f2,0xa7f6,0x1f80,9,0x718d,0x27c3⟩,Move.read,
@@ -7393,7 +7393,7 @@ def crest225RLLRLLLRLRLLRRPage0 : Entry := .page
 def crest225RLLRLLLRLRLLRRList : ℕ → Entry := fun _ => crest225RLLRLLLRLRLLRRPage0
 def crest225RLLRLLLRLRLLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRLRLLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3cda2,0x3e9f4),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLRLRLLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3cda2,0x3e9f4),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLRLRLLRRList crest225RLLRLLLRLRLLRRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRLRLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3cda2,0x3e9f4),(0x30a2,0x3151),(0x4798,0x4bce)] := by
   refine Covers.join 3 0x49b3 ?_ ?_
@@ -7417,7 +7417,7 @@ def crest225RLLRLLLRLRLRLPage0 : Entry := .page
 def crest225RLLRLLLRLRLRLList : ℕ → Entry := fun _ => crest225RLLRLLLRLRLRLPage0
 def crest225RLLRLLLRLRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRLRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3cda2),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRLLLRLRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3cda2),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLRLRLRLList crest225RLLRLLLRLRLRLTree _ (by decide +kernel)
 def crest225RLLRLLLRLRLRRPage0 : Entry := .page
   ⟨⟨1,0,0x9eaf,0x926c,0xbc68,0x2195,0x11d5,0x7051,0x2849⟩,Move.read,
@@ -7425,7 +7425,7 @@ def crest225RLLRLLLRLRLRRPage0 : Entry := .page
 def crest225RLLRLLLRLRLRRList : ℕ → Entry := fun _ => crest225RLLRLLLRLRLRRPage0
 def crest225RLLRLLLRLRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRLRLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3cda2,0x3e9f4),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRLLLRLRLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3cda2,0x3e9f4),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLRLRLRRList crest225RLLRLLLRLRLRRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRLRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3e9f4),(0x3151,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 1 0x3cda2 ?_ ?_
@@ -7454,7 +7454,7 @@ def crest225RLLRLLLRLRRLList : ℕ → Entry :=
     [crest225RLLRLLLRLRRLPage0]
 def crest225RLLRLLLRLRRLTree : Tree 4 :=
   (Bits.readTree 1 0x20000103cda22)
-theorem crest225RLLRLLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3b150,0x3e9f4),(0x30a2,0x3151),(0x4798,0x4bce)] :=
+def crest225RLLRLLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3b150,0x3e9f4),(0x30a2,0x3151),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLRLRRLList crest225RLLRLLLRLRRLTree _ (by decide +kernel)
 def crest225RLLRLLLRLRRRPage0 : Entry := .page
   ⟨⟨1,0,0xa555,0x8625,0x9cbd,0x1fb8,0x1276,0x7040,0x27d7⟩,Move.read,
@@ -7462,7 +7462,7 @@ def crest225RLLRLLLRLRRRPage0 : Entry := .page
 def crest225RLLRLLLRLRRRList : ℕ → Entry := fun _ => crest225RLLRLLLRLRRRPage0
 def crest225RLLRLLLRLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3b150,0x3e9f4),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRLLLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3b150,0x3e9f4),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLRLRRRList crest225RLLRLLLRLRRRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRLRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 2 0x3151 ?_ ?_
@@ -7499,7 +7499,7 @@ def crest225RLLRLLLRRLLList : ℕ → Entry :=
     [crest225RLLRLLLRRLLPage0]
 def crest225RLLRLLLRRLLTree : Tree 4 :=
   (Bits.readTree 1 0x2000010031513)
-theorem crest225RLLRLLLRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4362,0x4798)] :=
+def crest225RLLRLLLRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLRLLLRRLLList crest225RLLRLLLRRLLTree _ (by decide +kernel)
 def crest225RLLRLLLRRLRPage0 : Entry := .page
   ⟨⟨1,0x55f0,573,0x12a8b,0x19173,0xf71,1,0x8bec,0x31d9⟩,Move.read,
@@ -7507,7 +7507,7 @@ def crest225RLLRLLLRRLRPage0 : Entry := .page
 def crest225RLLRLLLRRLRList : ℕ → Entry := fun _ => crest225RLLRLLLRRLRPage0
 def crest225RLLRLLLRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRLR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4362,0x4798)] :=
+def crest225RLLRLLLRRLR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLRLLLRRLRList crest225RLLRLLLRRLRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4362,0x4798)] := by
   refine Covers.join 0 0xe7b ?_ ?_
@@ -7523,7 +7523,7 @@ def crest225RLLRLLLRRRLLLLPage0 : Entry := .page
 def crest225RLLRLLLRRRLLLLList : ℕ → Entry := fun _ => crest225RLLRLLLRRRLLLLPage0
 def crest225RLLRLLLRRRLLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x4798,0x49b3)] :=
+def crest225RLLRLLLRRRLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x4798,0x49b3)] :=
   cover _ crest225RLLRLLLRRRLLLLList crest225RLLRLLLRRRLLLLTree _ (by decide +kernel)
 def crest225RLLRLLLRRRLLLRPage0 : Entry := .page
   ⟨⟨1,0,0xa043,0x5b32,0x5bcc,0x1cad,8,0x6dcf,0x2ad6⟩,Move.read,
@@ -7531,7 +7531,7 @@ def crest225RLLRLLLRRRLLLRPage0 : Entry := .page
 def crest225RLLRLLLRRRLLLRList : ℕ → Entry := fun _ => crest225RLLRLLLRRRLLLRPage0
 def crest225RLLRLLLRRRLLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRLLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLRRRLLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLRRRLLLRList crest225RLLRLLLRRRLLLRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRRRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x4798,0x4bce)] := by
   refine Covers.join 3 0x49b3 ?_ ?_
@@ -7547,7 +7547,7 @@ def crest225RLLRLLLRRRLLRLPage0 : Entry := .page
 def crest225RLLRLLLRRRLLRLList : ℕ → Entry := fun _ => crest225RLLRLLLRRRLLRLPage0
 def crest225RLLRLLLRRRLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x30a2,0x3151),(0x4798,0x49b3)] :=
+def crest225RLLRLLLRRRLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x30a2,0x3151),(0x4798,0x49b3)] :=
   cover _ crest225RLLRLLLRRRLLRLList crest225RLLRLLLRRRLLRLTree _ (by decide +kernel)
 def crest225RLLRLLLRRRLLRRLLLPage0 : Entry := .page
   ⟨⟨1,0,0xad4f,0x626d,0x5bd3,0x1afe,0x1654,0x7068,0x2af6⟩,Move.read,
@@ -7555,7 +7555,7 @@ def crest225RLLRLLLRRRLLRRLLLPage0 : Entry := .page
 def crest225RLLRLLLRRRLLRRLLLList : ℕ → Entry := fun _ => crest225RLLRLLLRRRLLRRLLLPage0
 def crest225RLLRLLLRRRLLRRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRLLRRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x4146f),(0x30a2,0x30f9),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLRRRLLRRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x4146f),(0x30a2,0x30f9),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLRRRLLRRLLLList crest225RLLRLLLRRRLLRRLLLTree _ (by decide +kernel)
 def crest225RLLRLLLRRRLLRRLLRPage0 : Entry := .page
   ⟨⟨1,0x55f0,0x2fb5,0xfe80,0x184c6,0x1647,0,0x7d5f,0x380c⟩,Move.read,
@@ -7563,7 +7563,7 @@ def crest225RLLRLLLRRRLLRRLLRPage0 : Entry := .page
 def crest225RLLRLLLRRRLLRRLLRList : ℕ → Entry := fun _ => crest225RLLRLLLRRRLLRRLLRPage0
 def crest225RLLRLLLRRRLLRRLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRLLRRLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x4146f,0x42298),(0x30a2,0x30f9),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLRRRLLRRLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x4146f,0x42298),(0x30a2,0x30f9),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLRRRLLRRLLRList crest225RLLRLLLRRRLLRRLLRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRRRLLRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x42298),(0x30a2,0x30f9),(0x49b3,0x4bce)] := by
   refine Covers.join 1 0x4146f ?_ ?_
@@ -7579,7 +7579,7 @@ def crest225RLLRLLLRRRLLRRLRPage0 : Entry := .page
 def crest225RLLRLLLRRRLLRRLRList : ℕ → Entry := fun _ => crest225RLLRLLLRRRLLRRLRPage0
 def crest225RLLRLLLRRRLLRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRLLRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x42298),(0x30f9,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLRRRLLRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x42298),(0x30f9,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLRRRLLRRLRList crest225RLLRLLLRRRLLRRLRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRRRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x40646,0x42298),(0x30a2,0x3151),(0x49b3,0x4bce)] := by
   refine Covers.join 2 0x30f9 ?_ ?_
@@ -7595,7 +7595,7 @@ def crest225RLLRLLLRRRLLRRRPage0 : Entry := .page
 def crest225RLLRLLLRRRLLRRRList : ℕ → Entry := fun _ => crest225RLLRLLLRRRLLRRRPage0
 def crest225RLLRLLLRRRLLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRLLRRR : Covers ⟨5,0x18b50⟩ ![(0xe2e,0xe7b),(0x40646,0x42298),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLRRRLLRRR : Covers ⟨5,0x18b50⟩ ![(0xe2e,0xe7b),(0x40646,0x42298),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLRRRLLRRRList crest225RLLRLLLRRRLLRRRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRRRLLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x30a2,0x3151),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xe2e ?_ ?_
@@ -7627,7 +7627,7 @@ def crest225RLLRLLLRRRLRLLLPage0 : Entry := .page
 def crest225RLLRLLLRRRLRLLLList : ℕ → Entry := fun _ => crest225RLLRLLLRRRLRLLLPage0
 def crest225RLLRLLLRRRLRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRLRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x49b3)] :=
+def crest225RLLRLLLRRRLRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x49b3)] :=
   cover _ crest225RLLRLLLRRRLRLLLList crest225RLLRLLLRRRLRLLLTree _ (by decide +kernel)
 def crest225RLLRLLLRRRLRLLRPage0 : Entry := .page
   ⟨⟨1,0x4650,0x45a6,0xea68,0x161fb,0x1659,24,0x764d,0x363b⟩,Move.read,
@@ -7635,7 +7635,7 @@ def crest225RLLRLLLRRRLRLLRPage0 : Entry := .page
 def crest225RLLRLLLRRRLRLLRList : ℕ → Entry := fun _ => crest225RLLRLLLRRRLRLLRPage0
 def crest225RLLRLLLRRRLRLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRLRLLR : Covers ⟨5,0x18b50⟩ ![(0xe2e,0xe7b),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x49b3)] :=
+def crest225RLLRLLLRRRLRLLR : Covers ⟨5,0x18b50⟩ ![(0xe2e,0xe7b),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x49b3)] :=
   cover _ crest225RLLRLLLRRRLRLLRList crest225RLLRLLLRRRLRLLRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRRRLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x49b3)] := by
   refine Covers.join 0 0xe2e ?_ ?_
@@ -7651,7 +7651,7 @@ def crest225RLLRLLLRRRLRLRPage0 : Entry := .page
 def crest225RLLRLLLRRRLRLRList : ℕ → Entry := fun _ => crest225RLLRLLLRRRLRLRPage0
 def crest225RLLRLLLRRRLRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRLRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x3151,0x3200),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLRRRLRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x3151,0x3200),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLRRRLRLRList crest225RLLRLLLRRRLRLRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 3 0x49b3 ?_ ?_
@@ -7667,7 +7667,7 @@ def crest225RLLRLLLRRRLRRLPage0 : Entry := .page
 def crest225RLLRLLLRRRLRRLList : ℕ → Entry := fun _ => crest225RLLRLLLRRRLRRLPage0
 def crest225RLLRLLLRRRLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x3151,0x3200),(0x4798,0x49b3)] :=
+def crest225RLLRLLLRRRLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x3151,0x3200),(0x4798,0x49b3)] :=
   cover _ crest225RLLRLLLRRRLRRLList crest225RLLRLLLRRRLRRLTree _ (by decide +kernel)
 def crest225RLLRLLLRRRLRRRPage0 : Entry := .page
   ⟨⟨1,0,0x93ca,0x6513,0x65b1,0x2576,974,0x6776,0x36c8⟩,Move.read,
@@ -7675,7 +7675,7 @@ def crest225RLLRLLLRRRLRRRPage0 : Entry := .page
 def crest225RLLRLLLRRRLRRRList : ℕ → Entry := fun _ => crest225RLLRLLLRRRLRRRPage0
 def crest225RLLRLLLRRRLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRLRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x3151,0x3200),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLRRRLRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x3151,0x3200),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLRRRLRRRList crest225RLLRLLLRRRLRRRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x3151,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 3 0x49b3 ?_ ?_
@@ -7707,7 +7707,7 @@ def crest225RLLRLLLRRRRLLPage0 : Entry := .page
 def crest225RLLRLLLRRRRLLList : ℕ → Entry := fun _ => crest225RLLRLLLRRRRLLPage0
 def crest225RLLRLLLRRRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x4798,0x4bce)] :=
+def crest225RLLRLLLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x40646),(0x30a2,0x3151),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLRRRRLLList crest225RLLRLLLRRRRLLTree _ (by decide +kernel)
 def crest225RLLRLLLRRRRLRLPage0 : Entry := .page
   ⟨⟨1,0,0x901e,0x9963,0xa3be,0x18cd,0x1ff0,0x79c9,0x2b17⟩,Move.read,
@@ -7715,7 +7715,7 @@ def crest225RLLRLLLRRRRLRLPage0 : Entry := .page
 def crest225RLLRLLLRRRRLRLList : ℕ → Entry := fun _ => crest225RLLRLLLRRRRLRLPage0
 def crest225RLLRLLLRRRRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x40646,0x42298),(0x30a2,0x3151),(0x4798,0x49b3)] :=
+def crest225RLLRLLLRRRRLRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x40646,0x42298),(0x30a2,0x3151),(0x4798,0x49b3)] :=
   cover _ crest225RLLRLLLRRRRLRLList crest225RLLRLLLRRRRLRLTree _ (by decide +kernel)
 def crest225RLLRLLLRRRRLRRPage0 : Entry := .page
   ⟨⟨1,0,0xa52f,0x65db,0x5716,0x1dcb,0x171a,0x6da0,0x2fc7⟩,Move.read,
@@ -7723,7 +7723,7 @@ def crest225RLLRLLLRRRRLRRPage0 : Entry := .page
 def crest225RLLRLLLRRRRLRRList : ℕ → Entry := fun _ => crest225RLLRLLLRRRRLRRPage0
 def crest225RLLRLLLRRRRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x40646,0x42298),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLRLLLRRRRLRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x40646,0x42298),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRLLLRRRRLRRList crest225RLLRLLLRRRRLRRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x40646,0x42298),(0x30a2,0x3151),(0x4798,0x4bce)] := by
   refine Covers.join 3 0x49b3 ?_ ?_
@@ -7747,7 +7747,7 @@ def crest225RLLRLLLRRRRRLPage0 : Entry := .page
 def crest225RLLRLLLRRRRRLList : ℕ → Entry := fun _ => crest225RLLRLLLRRRRRLPage0
 def crest225RLLRLLLRRRRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRLLLRRRRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x40646),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLRRRRRLList crest225RLLRLLLRRRRRLTree _ (by decide +kernel)
 def crest225RLLRLLLRRRRRRPage0 : Entry := .page
   ⟨⟨1,0x38a4,0x12cb,0x11314,0x17c29,0x1f03,0,0x7714,0x41ae⟩,Move.read,
@@ -7755,7 +7755,7 @@ def crest225RLLRLLLRRRRRRPage0 : Entry := .page
 def crest225RLLRLLLRRRRRRList : ℕ → Entry := fun _ => crest225RLLRLLLRRRRRRPage0
 def crest225RLLRLLLRRRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLLRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x40646,0x42298),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRLLLRRRRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x40646,0x42298),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLLRRRRRRList crest225RLLRLLLRRRRRRTree _ (by decide +kernel)
 theorem crest225RLLRLLLRRRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x42298),(0x3151,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 1 0x40646 ?_ ?_
@@ -7816,7 +7816,7 @@ def crest225RLLRLLRLLLList : ℕ → Entry :=
     [crest225RLLRLLRLLLPage0]
 def crest225RLLRLLRLLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000fad1)
-theorem crest225RLLRLLRLLL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4362,0x4798)] :=
+def crest225RLLRLLRLLL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4362,0x4798)] :=
   cover _ crest225RLLRLLRLLLList crest225RLLRLLRLLLTree _ (by decide +kernel)
 def crest225RLLRLLRLLRPage0 : Entry := .page
   ⟨⟨1,0,0xd2c5,0x7362,0x683f,0x11b6,0x34d2,0x74f1,0x1f34⟩,Move.read,
@@ -7829,7 +7829,7 @@ def crest225RLLRLLRLLRList : ℕ → Entry :=
     [crest225RLLRLLRLLRPage0]
 def crest225RLLRLLRLLRTree : Tree 4 :=
   (Bits.readTree 1 0x200001000fad1)
-theorem crest225RLLRLLRLLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLRLLRLLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLRLLRList crest225RLLRLLRLLRTree _ (by decide +kernel)
 theorem crest225RLLRLLRLL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4362,0x4bce)] := by
   refine Covers.join 3 0x4798 ?_ ?_
@@ -7850,7 +7850,7 @@ def crest225RLLRLLRLRLList : ℕ → Entry :=
     [crest225RLLRLLRLRLPage0]
 def crest225RLLRLLRLRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000fad1)
-theorem crest225RLLRLLRLRL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4362,0x4798)] :=
+def crest225RLLRLLRLRL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4362,0x4798)] :=
   cover _ crest225RLLRLLRLRLList crest225RLLRLLRLRLTree _ (by decide +kernel)
 def crest225RLLRLLRLRRLPage0 : Entry := .page
   ⟨⟨1,0,0x7de9,0xb47b,0xc382,0xfa2,0x2212,0x7cc9,0x2802⟩,Move.read,
@@ -7863,7 +7863,7 @@ def crest225RLLRLLRLRRLList : ℕ → Entry :=
     [crest225RLLRLLRLRRLPage0]
 def crest225RLLRLLRLRRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001002ff33)
-theorem crest225RLLRLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xf14,0xfad),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLRLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xf14,0xfad),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLRLRRLList crest225RLLRLLRLRRLTree _ (by decide +kernel)
 def crest225RLLRLLRLRRRPage0 : Entry := .page
   ⟨⟨1,0,0x6d5b,0xb65c,0xc412,0x114f,0x123a,0x7e33,0x2908⟩,Move.read,
@@ -7871,7 +7871,7 @@ def crest225RLLRLLRLRRRPage0 : Entry := .page
 def crest225RLLRLLRLRRRList : ℕ → Entry := fun _ => crest225RLLRLLRLRRRPage0
 def crest225RLLRLLRLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xfad,0x1047),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLRLLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xfad,0x1047),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLRLRRRList crest225RLLRLLRLRRRTree _ (by decide +kernel)
 theorem crest225RLLRLLRLRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4798,0x4bce)] := by
   refine Covers.join 0 0xfad ?_ ?_
@@ -7908,7 +7908,7 @@ def crest225RLLRLLRRLLList : ℕ → Entry :=
     [crest225RLLRLLRRLLPage0]
 def crest225RLLRLLRRLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000fad1)
-theorem crest225RLLRLLRRLL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4362,0x4798)] :=
+def crest225RLLRLLRRLL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLRLLRRLLList crest225RLLRLLRRLLTree _ (by decide +kernel)
 def crest225RLLRLLRRLRPage0 : Entry := .page
   ⟨⟨1,0,0x6be9,0xc113,0xf638,0x1c06,0x50c,0x782d,0x2b36⟩,Move.read,
@@ -7921,7 +7921,7 @@ def crest225RLLRLLRRLRList : ℕ → Entry :=
     [crest225RLLRLLRRLRPage0]
 def crest225RLLRLLRRLRTree : Tree 4 :=
   (Bits.readTree 1 0x200001000fad1)
-theorem crest225RLLRLLRRLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRLLRRLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLRRLRList crest225RLLRLLRRLRTree _ (by decide +kernel)
 theorem crest225RLLRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x3e9f4),(0x30a2,0x3200),(0x4362,0x4bce)] := by
   refine Covers.join 3 0x4798 ?_ ?_
@@ -7942,7 +7942,7 @@ def crest225RLLRLLRRRLList : ℕ → Entry :=
     [crest225RLLRLLRRRLPage0]
 def crest225RLLRLLRRRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000fad1)
-theorem crest225RLLRLLRRRL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4362,0x4798)] :=
+def crest225RLLRLLRRRL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLRLLRRRLList crest225RLLRLLRRRLTree _ (by decide +kernel)
 def crest225RLLRLLRRRRLLPage0 : Entry := .page
   ⟨⟨1,0,0xa385,0x8f7c,0x8669,0x193d,0x2d10,0x7141,0x2b50⟩,Move.read,
@@ -7950,7 +7950,7 @@ def crest225RLLRLLRRRRLLPage0 : Entry := .page
 def crest225RLLRLLRRRRLLList : ℕ → Entry := fun _ => crest225RLLRLLRRRRLLPage0
 def crest225RLLRLLRRRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xf14,0xfad),(0x3e9f4,0x42298),(0x30a2,0x3151),(0x4798,0x4bce)] :=
+def crest225RLLRLLRRRRLL : Covers ⟨5,0x18b50⟩ ![(0xf14,0xfad),(0x3e9f4,0x42298),(0x30a2,0x3151),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLRRRRLLList crest225RLLRLLRRRRLLTree _ (by decide +kernel)
 def crest225RLLRLLRRRRLRPage0 : Entry := .page
   ⟨⟨1,0,0x9514,0x8c30,0x88bc,0x1eff,0x2007,0x701d,0x312e⟩,Move.read,
@@ -7958,7 +7958,7 @@ def crest225RLLRLLRRRRLRPage0 : Entry := .page
 def crest225RLLRLLRRRRLRList : ℕ → Entry := fun _ => crest225RLLRLLRRRRLRPage0
 def crest225RLLRLLRRRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0xfad),(0x3e9f4,0x42298),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRLLRRRRLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0xfad),(0x3e9f4,0x42298),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLRRRRLRList crest225RLLRLLRRRRLRTree _ (by decide +kernel)
 theorem crest225RLLRLLRRRRL : Covers ⟨5,0x18b50⟩ ![(0xf14,0xfad),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 2 0x3151 ?_ ?_
@@ -7979,7 +7979,7 @@ def crest225RLLRLLRRRRRList : ℕ → Entry :=
     [crest225RLLRLLRRRRRPage0]
 def crest225RLLRLLRRRRRTree : Tree 4 :=
   (Bits.readTree 1 0x2000010031513)
-theorem crest225RLLRLLRRRRR : Covers ⟨5,0x18b50⟩ ![(0xfad,0x1047),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRLLRRRRR : Covers ⟨5,0x18b50⟩ ![(0xfad,0x1047),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRLLRRRRRList crest225RLLRLLRRRRRTree _ (by decide +kernel)
 theorem crest225RLLRLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3e9f4,0x42298),(0x30a2,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 0 0xfad ?_ ?_
@@ -8027,7 +8027,7 @@ def crest225RLLRLRLLLLLLPage0 : Entry := .page
 def crest225RLLRLRLLLLLLList : ℕ → Entry := fun _ => crest225RLLRLRLLLLLLPage0
 def crest225RLLRLRLLLLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLRLLLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3e9f4),(0x2f44,0x2ff3),(0x4bce,0x5004)] :=
+def crest225RLLRLRLLLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3e9f4),(0x2f44,0x2ff3),(0x4bce,0x5004)] :=
   cover _ crest225RLLRLRLLLLLLList crest225RLLRLRLLLLLLTree _ (by decide +kernel)
 def crest225RLLRLRLLLLLRPage0 : Entry := .page
   ⟨⟨1,0,0xe772,0x223f,15,0x1ce3,0x147f,0x6903,0x23ba⟩,Move.read,
@@ -8035,7 +8035,7 @@ def crest225RLLRLRLLLLLRPage0 : Entry := .page
 def crest225RLLRLRLLLLLRList : ℕ → Entry := fun _ => crest225RLLRLRLLLLLRPage0
 def crest225RLLRLRLLLLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLRLLLLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3e9f4),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLRLRLLLLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3e9f4),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLRLRLLLLLRList crest225RLLRLRLLLLLRTree _ (by decide +kernel)
 theorem crest225RLLRLRLLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4bce,0x5004)] := by
   refine Covers.join 2 0x2ff3 ?_ ?_
@@ -8051,7 +8051,7 @@ def crest225RLLRLRLLLLRPage0 : Entry := .page
 def crest225RLLRLRLLLLRList : ℕ → Entry := fun _ => crest225RLLRLRLLLLRPage0
 def crest225RLLRLRLLLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLRLLLLR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLRLRLLLLR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLRLRLLLLRList crest225RLLRLRLLLLRTree _ (by decide +kernel)
 theorem crest225RLLRLRLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4bce,0x5004)] := by
   refine Covers.join 0 0xe7b ?_ ?_
@@ -8067,7 +8067,7 @@ def crest225RLLRLRLLLRPage0 : Entry := .page
 def crest225RLLRLRLLLRList : ℕ → Entry := fun _ => crest225RLLRLRLLLRPage0
 def crest225RLLRLRLLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLRLLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x5004,0x543a)] :=
+def crest225RLLRLRLLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x5004,0x543a)] :=
   cover _ crest225RLLRLRLLLRList crest225RLLRLRLLLRTree _ (by decide +kernel)
 theorem crest225RLLRLRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x3e9f4),(0x2f44,0x30a2),(0x4bce,0x543a)] := by
   refine Covers.join 3 0x5004 ?_ ?_
@@ -8083,7 +8083,7 @@ def crest225RLLRLRLLRLLLPage0 : Entry := .page
 def crest225RLLRLRLLRLLLList : ℕ → Entry := fun _ => crest225RLLRLRLLRLLLPage0
 def crest225RLLRLRLLRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLRLLRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x42298),(0x2f44,0x2ff3),(0x4bce,0x5004)] :=
+def crest225RLLRLRLLRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x42298),(0x2f44,0x2ff3),(0x4bce,0x5004)] :=
   cover _ crest225RLLRLRLLRLLLList crest225RLLRLRLLRLLLTree _ (by decide +kernel)
 def crest225RLLRLRLLRLLRLPage0 : Entry := .page
   ⟨⟨1,0,0xd063,0x2552,0,0x1b9e,0xb83,0x694a,0x280c⟩,Move.read,
@@ -8091,7 +8091,7 @@ def crest225RLLRLRLLRLLRLPage0 : Entry := .page
 def crest225RLLRLRLLRLLRLList : ℕ → Entry := fun _ => crest225RLLRLRLLRLLRLPage0
 def crest225RLLRLRLLRLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLRLLRLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLRLRLLRLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x40646),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLRLRLLRLLRLList crest225RLLRLRLLRLLRLTree _ (by decide +kernel)
 def crest225RLLRLRLLRLLRRPage0 : Entry := .page
   ⟨⟨1,0,0xc8e6,0x28dc,0,0x1def,0xc2b,0x6ad6,0x2cb4⟩,Move.read,
@@ -8099,7 +8099,7 @@ def crest225RLLRLRLLRLLRRPage0 : Entry := .page
 def crest225RLLRLRLLRLLRRList : ℕ → Entry := fun _ => crest225RLLRLRLLRLLRRPage0
 def crest225RLLRLRLLRLLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLRLLRLLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLRLRLLRLLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x40646,0x42298),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLRLRLLRLLRRList crest225RLLRLRLLRLLRRTree _ (by decide +kernel)
 theorem crest225RLLRLRLLRLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x3e9f4,0x42298),(0x2ff3,0x30a2),(0x4bce,0x5004)] := by
   refine Covers.join 1 0x40646 ?_ ?_
@@ -8123,7 +8123,7 @@ def crest225RLLRLRLLRLRLPage0 : Entry := .page
 def crest225RLLRLRLLRLRLList : ℕ → Entry := fun _ => crest225RLLRLRLLRLRLPage0
 def crest225RLLRLRLLRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLRLLRLRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x42298),(0x2f44,0x2ff3),(0x4bce,0x5004)] :=
+def crest225RLLRLRLLRLRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x42298),(0x2f44,0x2ff3),(0x4bce,0x5004)] :=
   cover _ crest225RLLRLRLLRLRLList crest225RLLRLRLLRLRLTree _ (by decide +kernel)
 def crest225RLLRLRLLRLRRPage0 : Entry := .page
   ⟨⟨1,0,0xe1b4,0x3434,601,0x2085,0x2e7a,0x6456,0x2e08⟩,Move.read,
@@ -8131,7 +8131,7 @@ def crest225RLLRLRLLRLRRPage0 : Entry := .page
 def crest225RLLRLRLLRLRRList : ℕ → Entry := fun _ => crest225RLLRLRLLRLRRPage0
 def crest225RLLRLRLLRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLRLLRLRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x42298),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLRLRLLRLRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x42298),(0x2ff3,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLRLRLLRLRRList crest225RLLRLRLLRLRRTree _ (by decide +kernel)
 theorem crest225RLLRLRLLRLR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4bce,0x5004)] := by
   refine Covers.join 2 0x2ff3 ?_ ?_
@@ -8155,7 +8155,7 @@ def crest225RLLRLRLLRRPage0 : Entry := .page
 def crest225RLLRLRLLRRList : ℕ → Entry := fun _ => crest225RLLRLRLLRRPage0
 def crest225RLLRLRLLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRLRLLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x5004,0x543a)] :=
+def crest225RLLRLRLLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x5004,0x543a)] :=
   cover _ crest225RLLRLRLLRRList crest225RLLRLRLLRRTree _ (by decide +kernel)
 theorem crest225RLLRLRLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3e9f4,0x42298),(0x2f44,0x30a2),(0x4bce,0x543a)] := by
   refine Covers.join 3 0x5004 ?_ ?_
@@ -8184,7 +8184,7 @@ def crest225RLLRLRLRList : ℕ → Entry :=
     [crest225RLLRLRLRPage0]
 def crest225RLLRLRLRTree : Tree 4 :=
   (Bits.readTree 1 0x20000103e9f42)
-theorem crest225RLLRLRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x42298),(0x30a2,0x3200),(0x4bce,0x543a)] :=
+def crest225RLLRLRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x42298),(0x30a2,0x3200),(0x4bce,0x543a)] :=
   cover _ crest225RLLRLRLRList crest225RLLRLRLRTree _ (by decide +kernel)
 theorem crest225RLLRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x3b150,0x42298),(0x2f44,0x3200),(0x4bce,0x543a)] := by
   refine Covers.join 2 0x30a2 ?_ ?_
@@ -8205,7 +8205,7 @@ def crest225RLLRLRRLList : ℕ → Entry :=
     [crest225RLLRLRRLPage0]
 def crest225RLLRLRRLTree : Tree 4 :=
   (Bits.readTree 1 0x20000103e9f42)
-theorem crest225RLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x42298),(0x2f44,0x30a2),(0x4bce,0x543a)] :=
+def crest225RLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x42298),(0x2f44,0x30a2),(0x4bce,0x543a)] :=
   cover _ crest225RLLRLRRLList crest225RLLRLRRLTree _ (by decide +kernel)
 def crest225RLLRLRRRPage0 : Entry := .page
   ⟨⟨1,0,0xefeb,0x302b,946,0x2826,0x29bb,0x5d5b,0x30ab⟩,Move.read,
@@ -8218,7 +8218,7 @@ def crest225RLLRLRRRList : ℕ → Entry :=
     [crest225RLLRLRRRPage0]
 def crest225RLLRLRRRTree : Tree 4 :=
   (Bits.readTree 1 0x20000103e9f42)
-theorem crest225RLLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x42298),(0x30a2,0x3200),(0x4bce,0x543a)] :=
+def crest225RLLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x42298),(0x30a2,0x3200),(0x4bce,0x543a)] :=
   cover _ crest225RLLRLRRRList crest225RLLRLRRRTree _ (by decide +kernel)
 theorem crest225RLLRLRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x3b150,0x42298),(0x2f44,0x3200),(0x4bce,0x543a)] := by
   refine Covers.join 2 0x30a2 ?_ ?_
@@ -8255,7 +8255,7 @@ def crest225RLLRRLLLLLList : ℕ → Entry :=
     [crest225RLLRRLLLLLPage0]
 def crest225RLLRRLLLLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000e7b1)
-theorem crest225RLLRRLLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4362,0x4798)] :=
+def crest225RLLRRLLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4362,0x4798)] :=
   cover _ crest225RLLRRLLLLLList crest225RLLRRLLLLLTree _ (by decide +kernel)
 def crest225RLLRRLLLLRLLPage0 : Entry := .page
   ⟨⟨1,0,0x9bbb,0x9c35,0xa179,0x1020,0x3b71,0x8507,0x268d⟩,Move.read,
@@ -8263,7 +8263,7 @@ def crest225RLLRRLLLLRLLPage0 : Entry := .page
 def crest225RLLRRLLLLRLLList : ℕ → Entry := fun _ => crest225RLLRRLLLLRLLPage0
 def crest225RLLRRLLLLRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLLLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x45b3c),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
+def crest225RLLRRLLLLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x45b3c),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLLLRLLList crest225RLLRRLLLLRLLTree _ (by decide +kernel)
 def crest225RLLRRLLLLRLRLLPage0 : Entry := .page
   ⟨⟨1,0x55f0,0x1393,0x1179e,0x19262,0xdca,17,0x95fa,0x2fc7⟩,Move.read,
@@ -8271,7 +8271,7 @@ def crest225RLLRRLLLLRLRLLPage0 : Entry := .page
 def crest225RLLRRLLLLRLRLLList : ℕ → Entry := fun _ => crest225RLLRRLLLLRLRLLPage0
 def crest225RLLRRLLLLRLRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLLLRLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
+def crest225RLLRRLLLLRLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
   cover _ crest225RLLRRLLLLRLRLLList crest225RLLRRLLLLRLRLLTree _ (by decide +kernel)
 def crest225RLLRRLLLLRLRLRLPage0 : Entry := .page
   ⟨⟨1,0x7d00,0,0x127aa,0x1a4c5,0x191e,0,0x89e5,0x3b04⟩,Move.read,
@@ -8279,7 +8279,7 @@ def crest225RLLRRLLLLRLRLRLPage0 : Entry := .page
 def crest225RLLRRLLLLRLRLRLList : ℕ → Entry := fun _ => crest225RLLRRLLLLRLRLRLPage0
 def crest225RLLRRLLLLRLRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLLLRLRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
+def crest225RLLRRLLLLRLRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRRLLLLRLRLRLList crest225RLLRRLLLLRLRLRLTree _ (by decide +kernel)
 def crest225RLLRRLLLLRLRLRRPage0 : Entry := .page
   ⟨⟨1,0,0xaa58,0x699f,0x59e2,0x1a98,0x203f,0x7302,0x2cc3⟩,Move.read,
@@ -8287,7 +8287,7 @@ def crest225RLLRRLLLLRLRLRRPage0 : Entry := .page
 def crest225RLLRRLLLLRLRLRRList : ℕ → Entry := fun _ => crest225RLLRRLLLLRLRLRRPage0
 def crest225RLLRRLLLLRLRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLLLRLRLRR : Covers ⟨5,0x18b50⟩ ![(0xe2e,0xe7b),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
+def crest225RLLRRLLLLRLRLRR : Covers ⟨5,0x18b50⟩ ![(0xe2e,0xe7b),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRRLLLLRLRLRRList crest225RLLRRLLLLRLRLRRTree _ (by decide +kernel)
 theorem crest225RLLRRLLLLRLRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x43eea),(0x2ff3,0x30a2),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xe2e ?_ ?_
@@ -8311,7 +8311,7 @@ def crest225RLLRRLLLLRLRRLPage0 : Entry := .page
 def crest225RLLRRLLLLRLRRLList : ℕ → Entry := fun _ => crest225RLLRRLLLLRLRRLPage0
 def crest225RLLRRLLLLRLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x43eea,0x45b3c),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
+def crest225RLLRRLLLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x43eea,0x45b3c),(0x2ff3,0x30a2),(0x4798,0x49b3)] :=
   cover _ crest225RLLRRLLLLRLRRLList crest225RLLRRLLLLRLRRLTree _ (by decide +kernel)
 def crest225RLLRRLLLLRLRRRPage0 : Entry := .page
   ⟨⟨1,0,0xa494,0x7acf,0x69fb,0x1907,0x3416,0x7893,0x2f7c⟩,Move.read,
@@ -8319,7 +8319,7 @@ def crest225RLLRRLLLLRLRRRPage0 : Entry := .page
 def crest225RLLRRLLLLRLRRRList : ℕ → Entry := fun _ => crest225RLLRRLLLLRLRRRPage0
 def crest225RLLRRLLLLRLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLLLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x43eea,0x45b3c),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
+def crest225RLLRRLLLLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x43eea,0x45b3c),(0x2ff3,0x30a2),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRRLLLLRLRRRList crest225RLLRRLLLLRLRRRTree _ (by decide +kernel)
 theorem crest225RLLRRLLLLRLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x43eea,0x45b3c),(0x2ff3,0x30a2),(0x4798,0x4bce)] := by
   refine Covers.join 3 0x49b3 ?_ ?_
@@ -8351,7 +8351,7 @@ def crest225RLLRRLLLLRRLPage0 : Entry := .page
 def crest225RLLRRLLLLRRLList : ℕ → Entry := fun _ => crest225RLLRRLLLLRRLPage0
 def crest225RLLRRLLLLRRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLLLRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x45b3c),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
+def crest225RLLRRLLLLRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x45b3c),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLLLRRLList crest225RLLRRLLLLRRLTree _ (by decide +kernel)
 def crest225RLLRRLLLLRRRPage0 : Entry := .page
   ⟨⟨1,0x55f0,74,0x12872,0x18fe8,0x17fa,0,0x8964,0x3985⟩,Move.read,
@@ -8359,7 +8359,7 @@ def crest225RLLRRLLLLRRRPage0 : Entry := .page
 def crest225RLLRRLLLLRRRList : ℕ → Entry := fun _ => crest225RLLRRLLLLRRRPage0
 def crest225RLLRRLLLLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLLLRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x45b3c),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLRRLLLLRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x45b3c),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLLLRRRList crest225RLLRRLLLLRRRTree _ (by decide +kernel)
 theorem crest225RLLRRLLLLRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4798,0x4bce)] := by
   refine Covers.join 2 0x2ff3 ?_ ?_
@@ -8396,7 +8396,7 @@ def crest225RLLRRLLLRLList : ℕ → Entry :=
     [crest225RLLRRLLLRLPage0]
 def crest225RLLRRLLLRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000e7b1)
-theorem crest225RLLRRLLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4362,0x4798)] :=
+def crest225RLLRRLLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4362,0x4798)] :=
   cover _ crest225RLLRRLLLRLList crest225RLLRRLLLRLTree _ (by decide +kernel)
 def crest225RLLRRLLLRRLLPage0 : Entry := .page
   ⟨⟨1,0,0x9784,0xa908,0xa2bb,0xe61,0x514a,0x8a4c,0x28d8⟩,Move.read,
@@ -8404,7 +8404,7 @@ def crest225RLLRRLLLRRLLPage0 : Entry := .page
 def crest225RLLRRLLLRRLLList : ℕ → Entry := fun _ => crest225RLLRRLLLRRLLPage0
 def crest225RLLRRLLLRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLLRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x45b3c,0x493e0),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
+def crest225RLLRRLLLRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x45b3c,0x493e0),(0x2f44,0x2ff3),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLLRRLLList crest225RLLRRLLLRRLLTree _ (by decide +kernel)
 def crest225RLLRRLLLRRLRPage0 : Entry := .page
   ⟨⟨1,0,0x9af4,0x5751,0x30e1,0x1634,0x1a37,0x746f,0x319a⟩,Move.read,
@@ -8412,7 +8412,7 @@ def crest225RLLRRLLLRRLRPage0 : Entry := .page
 def crest225RLLRRLLLRRLRList : ℕ → Entry := fun _ => crest225RLLRRLLLRRLRPage0
 def crest225RLLRRLLLRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLLRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x45b3c,0x493e0),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLRRLLLRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x45b3c,0x493e0),(0x2ff3,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLLRRLRList crest225RLLRRLLLRRLRTree _ (by decide +kernel)
 theorem crest225RLLRRLLLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4798,0x4bce)] := by
   refine Covers.join 2 0x2ff3 ?_ ?_
@@ -8428,7 +8428,7 @@ def crest225RLLRRLLLRRRPage0 : Entry := .page
 def crest225RLLRRLLLRRRList : ℕ → Entry := fun _ => crest225RLLRRLLLRRRPage0
 def crest225RLLRRLLLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLLRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLRRLLLRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLLRRRList crest225RLLRRLLLRRRTree _ (by decide +kernel)
 theorem crest225RLLRRLLLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4798,0x4bce)] := by
   refine Covers.join 0 0xe7b ?_ ?_
@@ -8465,7 +8465,7 @@ def crest225RLLRRLLRLLList : ℕ → Entry :=
     [crest225RLLRRLLRLLPage0]
 def crest225RLLRRLLRLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000e7b1)
-theorem crest225RLLRRLLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4362,0x4798)] :=
+def crest225RLLRRLLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLRRLLRLLList crest225RLLRRLLRLLTree _ (by decide +kernel)
 def crest225RLLRRLLRLRLLLLPage0 : Entry := .page
   ⟨⟨1,0x55f0,0x18e8,0x10209,0x16ef3,0x1176,0,0x885d,0x39a3⟩,Move.read,
@@ -8473,7 +8473,7 @@ def crest225RLLRRLLRLRLLLLPage0 : Entry := .page
 def crest225RLLRRLLRLRLLLLList : ℕ → Entry := fun _ => crest225RLLRRLLRLRLLLLPage0
 def crest225RLLRRLLRLRLLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLRLRLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x43eea),(0x30a2,0x3151),(0x4798,0x49b3)] :=
+def crest225RLLRRLLRLRLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x43eea),(0x30a2,0x3151),(0x4798,0x49b3)] :=
   cover _ crest225RLLRRLLRLRLLLLList crest225RLLRRLLRLRLLLLTree _ (by decide +kernel)
 def crest225RLLRRLLRLRLLLRLPage0 : Entry := .page
   ⟨⟨1,0x7d00,0,0x12570,0x1a316,0x1d99,0,0x8371,0x3f5a⟩,Move.read,
@@ -8481,7 +8481,7 @@ def crest225RLLRRLLRLRLLLRLPage0 : Entry := .page
 def crest225RLLRRLLRLRLLLRLList : ℕ → Entry := fun _ => crest225RLLRRLLRLRLLLRLPage0
 def crest225RLLRRLLRLRLLLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLRLRLLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x42298,0x43eea),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLRRLLRLRLLLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe2e),(0x42298,0x43eea),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRRLLRLRLLLRLList crest225RLLRRLLRLRLLLRLTree _ (by decide +kernel)
 def crest225RLLRRLLRLRLLLRRPage0 : Entry := .page
   ⟨⟨1,0,0x92a7,0x8160,0x841f,0x215c,0x1a03,0x716d,0x33fe⟩,Move.read,
@@ -8489,7 +8489,7 @@ def crest225RLLRRLLRLRLLLRRPage0 : Entry := .page
 def crest225RLLRRLLRLRLLLRRList : ℕ → Entry := fun _ => crest225RLLRRLLRLRLLLRRPage0
 def crest225RLLRRLLRLRLLLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLRLRLLLRR : Covers ⟨5,0x18b50⟩ ![(0xe2e,0xe7b),(0x42298,0x43eea),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
+def crest225RLLRRLLRLRLLLRR : Covers ⟨5,0x18b50⟩ ![(0xe2e,0xe7b),(0x42298,0x43eea),(0x30a2,0x3151),(0x49b3,0x4bce)] :=
   cover _ crest225RLLRRLLRLRLLLRRList crest225RLLRRLLRLRLLLRRTree _ (by decide +kernel)
 theorem crest225RLLRRLLRLRLLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x43eea),(0x30a2,0x3151),(0x49b3,0x4bce)] := by
   refine Covers.join 0 0xe2e ?_ ?_
@@ -8513,7 +8513,7 @@ def crest225RLLRRLLRLRLLRPage0 : Entry := .page
 def crest225RLLRRLLRLRLLRList : ℕ → Entry := fun _ => crest225RLLRRLLRLRLLRPage0
 def crest225RLLRRLLRLRLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLRLRLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x43eea,0x45b3c),(0x30a2,0x3151),(0x4798,0x4bce)] :=
+def crest225RLLRRLLRLRLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x43eea,0x45b3c),(0x30a2,0x3151),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLRLRLLRList crest225RLLRRLLRLRLLRTree _ (by decide +kernel)
 theorem crest225RLLRRLLRLRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x45b3c),(0x30a2,0x3151),(0x4798,0x4bce)] := by
   refine Covers.join 1 0x43eea ?_ ?_
@@ -8529,7 +8529,7 @@ def crest225RLLRRLLRLRLRLPage0 : Entry := .page
 def crest225RLLRRLLRLRLRLList : ℕ → Entry := fun _ => crest225RLLRRLLRLRLRLPage0
 def crest225RLLRRLLRLRLRLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLRLRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x43eea),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRRLLRLRLRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x43eea),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLRLRLRLList crest225RLLRRLLRLRLRLTree _ (by decide +kernel)
 def crest225RLLRRLLRLRLRRPage0 : Entry := .page
   ⟨⟨1,0,0x5183,0xb529,0xdfe2,0x1fd8,0x98d,0x7797,0x3c6b⟩,Move.read,
@@ -8537,7 +8537,7 @@ def crest225RLLRRLLRLRLRRPage0 : Entry := .page
 def crest225RLLRRLLRLRLRRList : ℕ → Entry := fun _ => crest225RLLRRLLRLRLRRPage0
 def crest225RLLRRLLRLRLRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLRLRLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x43eea,0x45b3c),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRRLLRLRLRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x43eea,0x45b3c),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLRLRLRRList crest225RLLRRLLRLRLRRTree _ (by decide +kernel)
 theorem crest225RLLRRLLRLRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x45b3c),(0x3151,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 1 0x43eea ?_ ?_
@@ -8561,7 +8561,7 @@ def crest225RLLRRLLRLRRLLPage0 : Entry := .page
 def crest225RLLRRLLRLRRLLList : ℕ → Entry := fun _ => crest225RLLRRLLRLRRLLPage0
 def crest225RLLRRLLRLRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLRLRRLL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x43eea),(0x30a2,0x3151),(0x4798,0x4bce)] :=
+def crest225RLLRRLLRLRRLL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x43eea),(0x30a2,0x3151),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLRLRRLLList crest225RLLRRLLRLRRLLTree _ (by decide +kernel)
 def crest225RLLRRLLRLRRLRPage0 : Entry := .page
   ⟨⟨1,0x55f0,0,0x125a7,0x18c4f,0x1e02,348,0x913a,0x3fd9⟩,Move.read,
@@ -8569,7 +8569,7 @@ def crest225RLLRRLLRLRRLRPage0 : Entry := .page
 def crest225RLLRRLLRLRRLRList : ℕ → Entry := fun _ => crest225RLLRRLLRLRRLRPage0
 def crest225RLLRRLLRLRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLRLRRLR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x43eea,0x45b3c),(0x30a2,0x3151),(0x4798,0x4bce)] :=
+def crest225RLLRRLLRLRRLR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x43eea,0x45b3c),(0x30a2,0x3151),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLRLRRLRList crest225RLLRRLLRLRRLRTree _ (by decide +kernel)
 theorem crest225RLLRRLLRLRRL : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x45b3c),(0x30a2,0x3151),(0x4798,0x4bce)] := by
   refine Covers.join 1 0x43eea ?_ ?_
@@ -8585,7 +8585,7 @@ def crest225RLLRRLLRLRRRPage0 : Entry := .page
 def crest225RLLRRLLRLRRRList : ℕ → Entry := fun _ => crest225RLLRRLLRLRRRPage0
 def crest225RLLRRLLRLRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x45b3c),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRRLLRLRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x45b3c),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLRLRRRList crest225RLLRRLLRLRRRTree _ (by decide +kernel)
 theorem crest225RLLRRLLRLRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 2 0x3151 ?_ ?_
@@ -8622,7 +8622,7 @@ def crest225RLLRRLLRRLList : ℕ → Entry :=
     [crest225RLLRRLLRRLPage0]
 def crest225RLLRRLLRRLTree : Tree 4 :=
   (Bits.readTree 1 0x200001000e7b1)
-theorem crest225RLLRRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4362,0x4798)] :=
+def crest225RLLRRLLRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLRRLLRRLList crest225RLLRRLLRRLTree _ (by decide +kernel)
 def crest225RLLRRLLRRRLLPage0 : Entry := .page
   ⟨⟨1,0,0x4db1,0xd945,0x1056c,0x1c69,0x2bc3,0x8295,0x3b29⟩,Move.read,
@@ -8630,7 +8630,7 @@ def crest225RLLRRLLRRRLLPage0 : Entry := .page
 def crest225RLLRRLLRRRLLList : ℕ → Entry := fun _ => crest225RLLRRLLRRRLLPage0
 def crest225RLLRRLLRRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x45b3c,0x493e0),(0x30a2,0x3151),(0x4798,0x4bce)] :=
+def crest225RLLRRLLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x45b3c,0x493e0),(0x30a2,0x3151),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLRRRLLList crest225RLLRRLLRRRLLTree _ (by decide +kernel)
 def crest225RLLRRLLRRRLRPage0 : Entry := .page
   ⟨⟨1,0,0x563b,0xc4c0,0xe682,0x2197,0x26e9,0x7b3a,0x3fcd⟩,Move.read,
@@ -8638,7 +8638,7 @@ def crest225RLLRRLLRRRLRPage0 : Entry := .page
 def crest225RLLRRLLRRRLRList : ℕ → Entry := fun _ => crest225RLLRRLLRRRLRPage0
 def crest225RLLRRLLRRRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x45b3c,0x493e0),(0x3151,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRRLLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x45b3c,0x493e0),(0x3151,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLRRRLRList crest225RLLRRLLRRRLRTree _ (by decide +kernel)
 theorem crest225RLLRRLLRRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 2 0x3151 ?_ ?_
@@ -8654,7 +8654,7 @@ def crest225RLLRRLLRRRRPage0 : Entry := .page
 def crest225RLLRRLLRRRRList : ℕ → Entry := fun _ => crest225RLLRRLLRRRRPage0
 def crest225RLLRRLLRRRRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRRLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLLRRRRList crest225RLLRRLLRRRRTree _ (by decide +kernel)
 theorem crest225RLLRRLLRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4798,0x4bce)] := by
   refine Covers.join 0 0xe7b ?_ ?_
@@ -8694,7 +8694,7 @@ def crest225RLLRRLRLLLPage0 : Entry := .page
 def crest225RLLRRLRLLLList : ℕ → Entry := fun _ => crest225RLLRRLRLLLPage0
 def crest225RLLRRLRLLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLRLLL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4362,0x4798)] :=
+def crest225RLLRRLRLLL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4362,0x4798)] :=
   cover _ crest225RLLRRLRLLLList crest225RLLRRLRLLLTree _ (by decide +kernel)
 def crest225RLLRRLRLLRPage0 : Entry := .page
   ⟨⟨1,0,0x96cf,0xaaa2,0x9fd7,0x1640,0x425e,0x7b1e,0x2ce8⟩,Move.read,
@@ -8707,7 +8707,7 @@ def crest225RLLRRLRLLRList : ℕ → Entry :=
     [crest225RLLRRLRLLRPage0]
 def crest225RLLRRLRLLRTree : Tree 4 :=
   (Bits.readTree 1 0x200001000fad1)
-theorem crest225RLLRRLRLLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
+def crest225RLLRRLRLLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLRLLRList crest225RLLRRLRLLRTree _ (by decide +kernel)
 theorem crest225RLLRRLRLL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4362,0x4bce)] := by
   refine Covers.join 3 0x4798 ?_ ?_
@@ -8723,7 +8723,7 @@ def crest225RLLRRLRLRPage0 : Entry := .page
 def crest225RLLRRLRLRList : ℕ → Entry := fun _ => crest225RLLRRLRLRPage0
 def crest225RLLRRLRLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLRLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4362,0x4bce)] :=
+def crest225RLLRRLRLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4362,0x4bce)] :=
   cover _ crest225RLLRRLRLRList crest225RLLRRLRLRTree _ (by decide +kernel)
 theorem crest225RLLRRLRL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x493e0),(0x2f44,0x30a2),(0x4362,0x4bce)] := by
   refine Covers.join 1 0x45b3c ?_ ?_
@@ -8739,7 +8739,7 @@ def crest225RLLRRLRRLLPage0 : Entry := .page
 def crest225RLLRRLRRLLList : ℕ → Entry := fun _ => crest225RLLRRLRRLLPage0
 def crest225RLLRRLRRLLTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRLRRLL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4362,0x4798)] :=
+def crest225RLLRRLRRLL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4362,0x4798)] :=
   cover _ crest225RLLRRLRRLLList crest225RLLRRLRRLLTree _ (by decide +kernel)
 def crest225RLLRRLRRLRPage0 : Entry := .page
   ⟨⟨1,0x55f0,0,0x1222a,0x1755c,0x2024,3,0x8854,0x45be⟩,Move.read,
@@ -8752,7 +8752,7 @@ def crest225RLLRRLRRLRList : ℕ → Entry :=
     [crest225RLLRRLRRLRPage0]
 def crest225RLLRRLRRLRTree : Tree 4 :=
   (Bits.readTree 1 0x200001000fad1)
-theorem crest225RLLRRLRRLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4798,0x4bce)] :=
+def crest225RLLRRLRRLR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4798,0x4bce)] :=
   cover _ crest225RLLRRLRRLRList crest225RLLRRLRRLRTree _ (by decide +kernel)
 theorem crest225RLLRRLRRL : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x45b3c),(0x30a2,0x3200),(0x4362,0x4bce)] := by
   refine Covers.join 3 0x4798 ?_ ?_
@@ -8773,7 +8773,7 @@ def crest225RLLRRLRRRList : ℕ → Entry :=
     [crest225RLLRRLRRRPage0]
 def crest225RLLRRLRRRTree : Tree 4 :=
   (Bits.readTree 1 0x2000010047984)
-theorem crest225RLLRRLRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4362,0x4bce)] :=
+def crest225RLLRRLRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x45b3c,0x493e0),(0x30a2,0x3200),(0x4362,0x4bce)] :=
   cover _ crest225RLLRRLRRRList crest225RLLRRLRRRTree _ (by decide +kernel)
 theorem crest225RLLRRLRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x493e0),(0x30a2,0x3200),(0x4362,0x4bce)] := by
   refine Covers.join 1 0x45b3c ?_ ?_
@@ -8810,7 +8810,7 @@ def crest225RLLRRRLLLLLList : ℕ → Entry :=
     [crest225RLLRRRLLLLLPage0]
 def crest225RLLRRRLLLLLTree : Tree 4 :=
   (Bits.readTree 1 0x200001002ff33)
-theorem crest225RLLRRRLLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLRRRLLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xe7b),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLRRRLLLLLList crest225RLLRRRLLLLLTree _ (by decide +kernel)
 def crest225RLLRRRLLLLRPage0 : Entry := .page
   ⟨⟨1,0,0xd3de,0x3935,0,0x1da8,0x3298,0x6c97,0x3012⟩,Move.read,
@@ -8818,7 +8818,7 @@ def crest225RLLRRRLLLLRPage0 : Entry := .page
 def crest225RLLRRRLLLLRList : ℕ → Entry := fun _ => crest225RLLRRRLLLLRPage0
 def crest225RLLRRRLLLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRRLLLLR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4bce,0x5004)] :=
+def crest225RLLRRRLLLLR : Covers ⟨5,0x18b50⟩ ![(0xe7b,0xf14),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4bce,0x5004)] :=
   cover _ crest225RLLRRRLLLLRList crest225RLLRRRLLLLRTree _ (by decide +kernel)
 theorem crest225RLLRRRLLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4bce,0x5004)] := by
   refine Covers.join 0 0xe7b ?_ ?_
@@ -8834,7 +8834,7 @@ def crest225RLLRRRLLLRPage0 : Entry := .page
 def crest225RLLRRRLLLRList : ℕ → Entry := fun _ => crest225RLLRRRLLLRPage0
 def crest225RLLRRRLLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRRLLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x5004,0x543a)] :=
+def crest225RLLRRRLLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x5004,0x543a)] :=
   cover _ crest225RLLRRRLLLRList crest225RLLRRRLLLRTree _ (by decide +kernel)
 theorem crest225RLLRRRLLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x45b3c),(0x2f44,0x30a2),(0x4bce,0x543a)] := by
   refine Covers.join 3 0x5004 ?_ ?_
@@ -8850,7 +8850,7 @@ def crest225RLLRRRLLRPage0 : Entry := .page
 def crest225RLLRRRLLRList : ℕ → Entry := fun _ => crest225RLLRRRLLRPage0
 def crest225RLLRRRLLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLLRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4bce,0x543a)] :=
+def crest225RLLRRRLLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x45b3c,0x493e0),(0x2f44,0x30a2),(0x4bce,0x543a)] :=
   cover _ crest225RLLRRRLLRList crest225RLLRRRLLRTree _ (by decide +kernel)
 theorem crest225RLLRRRLL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x493e0),(0x2f44,0x30a2),(0x4bce,0x543a)] := by
   refine Covers.join 1 0x45b3c ?_ ?_
@@ -8871,7 +8871,7 @@ def crest225RLLRRRLRList : ℕ → Entry :=
     [crest225RLLRRRLRPage0]
 def crest225RLLRRRLRTree : Tree 4 :=
   (Bits.readTree 1 0x200001045b3c2)
-theorem crest225RLLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x493e0),(0x30a2,0x3200),(0x4bce,0x543a)] :=
+def crest225RLLRRRLR : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x493e0),(0x30a2,0x3200),(0x4bce,0x543a)] :=
   cover _ crest225RLLRRRLRList crest225RLLRRRLRTree _ (by decide +kernel)
 theorem crest225RLLRRRL : Covers ⟨5,0x18b50⟩ ![(0xde2,0xf14),(0x42298,0x493e0),(0x2f44,0x3200),(0x4bce,0x543a)] := by
   refine Covers.join 2 0x30a2 ?_ ?_
@@ -8892,7 +8892,7 @@ def crest225RLLRRRRList : ℕ → Entry :=
     [crest225RLLRRRRPage0]
 def crest225RLLRRRRTree : Tree 4 :=
   (Bits.readTree 1 0x2000010030a23)
-theorem crest225RLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x493e0),(0x2f44,0x3200),(0x4bce,0x543a)] :=
+def crest225RLLRRRR : Covers ⟨5,0x18b50⟩ ![(0xf14,0x1047),(0x42298,0x493e0),(0x2f44,0x3200),(0x4bce,0x543a)] :=
   cover _ crest225RLLRRRRList crest225RLLRRRRTree _ (by decide +kernel)
 theorem crest225RLLRRR : Covers ⟨5,0x18b50⟩ ![(0xde2,0x1047),(0x42298,0x493e0),(0x2f44,0x3200),(0x4bce,0x543a)] := by
   refine Covers.join 0 0xf14 ?_ ?_
@@ -8932,7 +8932,7 @@ def crest225RLRPage0 : Entry := .page
 def crest225RLRList : ℕ → Entry := fun _ => crest225RLRPage0
 def crest225RLRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RLR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2f44,0x3200),(0x543a,0x6513)] :=
+def crest225RLR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2f44,0x3200),(0x543a,0x6513)] :=
   cover _ crest225RLRList crest225RLRTree _ (by decide +kernel)
 theorem crest225RL : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2f44,0x3200),(0x4362,0x6513)] := by
   refine Covers.join 3 0x543a ?_ ?_
@@ -8948,7 +8948,7 @@ def crest225RRPage0 : Entry := .page
 def crest225RRList : ℕ → Entry := fun _ => crest225RRPage0
 def crest225RRTree : Tree 4 :=
   (.leaf 0)
-theorem crest225RR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2f44,0x3200),(0x6513,0x86c4)] :=
+def crest225RR : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2f44,0x3200),(0x6513,0x86c4)] :=
   cover _ crest225RRList crest225RRTree _ (by decide +kernel)
 theorem crest225R : Covers ⟨5,0x18b50⟩ ![(0xb7d,0x1047),(0x3b150,0x493e0),(0x2f44,0x3200),(0x4362,0x86c4)] := by
   refine Covers.join 3 0x6513 ?_ ?_
