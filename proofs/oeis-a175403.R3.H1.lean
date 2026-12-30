@@ -13,9 +13,8 @@ theorem fixed (a : ℕ) (ha : a < 10) : step a = a := by
   simp [step,Nat.digits_of_lt 10 a h ha,foldPow]
 
 theorem stays (t n : ℕ) (hn : n < 10) : step^[t] n < 10 := by
-  induction t with
-  | zero => exact hn
-  | succ t ih => rw [Function.iterate_succ_apply,fixed n hn]; exact ih
+  rw [Function.iterate_fixed (fixed n hn) t]
+  exact hn
 
 /-- Read a bounded number of decimal digits from right to left.
 The two outputs are the leading digit and the product of all others. -/
@@ -130,32 +129,15 @@ theorem sound (t b e : ℕ) (h : test t b e = true) : step^[t] (b^e) < 10 := by
       exact ih _ _ h
     next => rw [finish b e h];exact stays _ _ (by decide)
 
-def allPos (p : ℕ → Bool) : ℕ → Bool :=
-  Nat.rec true fun i prev => p (i+1) && prev
-
-theorem extract (p : ℕ → Bool) (n : ℕ) (h : allPos p n = true)
-    (j : ℕ) (hj : 0 < j) (hi : j ≤ n) : p j = true := by
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    change (p (n+1) && allPos p n) = true at h
-    obtain ⟨hr,hl⟩ := Bool.and_eq_true_iff.mp h
-    by_cases E : j=n+1
-    · rw [E]; exact hr
-    · exact ih hl (by omega)
-
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 9000000 in
-theorem matrix : allPos (fun b => allPos (test 3 b) 86) 9 = true := by decide +kernel
+theorem matrix : (List.range 10).all (fun b => (List.range 87).all (test 3 b)) = true := by
+  decide +kernel
 
 theorem small_powers (b e : ℕ) (hb : b ≤ 9) (he : e ≤ 86) :
     step^[3] (b^e) < 10 := by
-  by_cases z : b=0 ∨ e=0
-  · apply stays
-    rcases z with rfl | rfl
-    · exact small_ok _ _ (by unfold small; simp)
-    · simp
-  exact sound _ _ _ (extract _ _ (extract _ _ matrix b (by omega) hb) e (by omega) he)
+  have row := List.all_eq_true.mp matrix b (List.mem_range.mpr (by omega))
+  exact sound 3 b e (List.all_eq_true.mp row e (List.mem_range.mpr (by omega)))
 
 end FourSteps
 
