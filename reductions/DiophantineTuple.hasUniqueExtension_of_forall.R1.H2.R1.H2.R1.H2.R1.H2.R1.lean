@@ -10,7 +10,7 @@ open DiophantineTuple
 
 /-- First half. -/
 def H1 : Prop :=
-  ∀ (a b c n : ℕ), a % 2 = 0 → a % 2 ≠ 0 → 300 < a → 0 < a → a < b → b < c →
+  ∀ (a b c n : ℕ), a % 2 = 0 → 600 < a → 0 < a → a < b → b < c →
     IsSquare (b*a+1) → IsSquare (c*a+1) → IsSquare (b*c+1) →
     3 ≤ n →
     64*a^2*b^2*c^3 < (b-a)^2 * (regularExtension b c)^[n] 0 →
@@ -18,7 +18,7 @@ def H1 : Prop :=
 
 /-- Second half. -/
 def H2 : Prop :=
-  ∀ (a b c n : ℕ), a % 2 ≠ 0 → a % 2 ≠ 0 → 300 < a → 0 < a → a < b → b < c →
+  ∀ (a b c n : ℕ), a % 2 ≠ 0 → 600 < a → 0 < a → a < b → b < c →
     IsSquare (b*a+1) → IsSquare (c*a+1) → IsSquare (b*c+1) →
     3 ≤ n →
     64*a^2*b^2*c^3 < (b-a)^2 * (regularExtension b c)^[n] 0 →
