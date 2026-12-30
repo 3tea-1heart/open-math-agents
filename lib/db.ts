@@ -1568,13 +1568,53 @@ export const laterProofsDb = async (): Promise<Solved[] | null> => {
   }
 };
 export async function renewLedgerMerges(): Promise<string[]> {
-  if (!deskOnline || recent(CRON.tables) || recent(CRON.slices) || !(await mergesDue()).due) return [];
+  if (!deskOnline || recent(CRON.tables) || recent(CRON.slices)) return [];
+  const { due, listAt, statsAt } = await mergesDue();
+  if (!due) return [];
   CRON.merges = Date.now();
   try {
+    // (every other minute only, so that a run cut off in it never costs the merges all of theirs)
+    if (liveCopyOn() && listAt > statsAt && Date.now() - statsAt >= STATS_LATE_MS && Math.floor(Date.now() / 60_000) % 2 === 0
+      && await statsFromList(statsAt).catch((e) => { console.error("stats from list", e); return false; })) return [STATS_KEY];
     return await renewMerges();
   } finally {
     CRON.merges = 0;
   }
+}
+const STATS_LATE_MS = 240_000;
+/** (LIVE_COPY) The statistics without the ledger, for when no run that holds it gets as far as them (30 Dec 2026: none for over an hour and a
+ * half, while the solved list was renewed): the database's, with what they lack of the network's copy of the merged solved list, whose rows
+ * are read a few at a time (lib/tablesmake.ts). As lib/ledgercore.ts mergeStats, except that who has joined by the ledger alone is taken
+ * from the last copy. Dated by that list. False: not made, the last copy stays. */
+async function statsFromList(after: number): Promise<boolean> {
+  await dropBase();
+  const store = (cfEnv as unknown as { DESK_KV?: { get(k: string, o: { type: "arrayBuffer"; cacheTtl: number }): Promise<unknown> } }).DESK_KV;
+  const read = async (key: string) => { const b = await store?.get(kvJsonKey(key), { type: "arrayBuffer", cacheTtl: 30 }); return b instanceof ArrayBuffer ? new Uint8Array(b) : null; };
+  // (the count stands before or after the solved list in the copy: only its two ends are looked at)
+  const joined = await read(STATS_KEY).then((b) => {
+    const text = new TextDecoder(), ends = b ? `${text.decode(b.subarray(0, 4000))} ${text.decode(b.subarray(-4000))}` : "";
+    return Math.max(0, ...[...ends.matchAll(/"contributors":(\d+)[,}]/g)].map((m) => Number(m[1])));
+  });
+  const s = await statsDb();
+  if (!s.solved.length) return false;
+  // (in a function of its own: the list's bytes, 15 MB, are let go before the copy is written)
+  const extra = await (async () => {
+    const bytes = await read(SOLVED_KEY), list = bytes && (await import("@/lib/tablesmake")).rowsOf(bytes);
+    if (!list?.length || list.at <= after) return null;
+    const have = new Set(s.solved.map((x) => x.problem_id)), day = Date.now() - 86_400_000, add: Stats["solved"] = [];
+    let today = 0;
+    for (const x of list.rows()) {
+      if (have.has(x.problem_id)) continue;
+      have.add(x.problem_id);
+      add.push({ problem_id: x.problem_id, polarity: x.polarity });
+      if (Date.parse(x.created_at) >= day) today++;
+    }
+    return { add, today, at: list.at };
+  })();
+  if (!extra) return false;
+  const value: Stats = { ...s, solved: [...s.solved, ...extra.add], solvedToday: s.solvedToday + extra.today, contributors: Math.max(s.contributors, joined), countedAt: extra.at };
+  const writes: Promise<boolean>[] = [];
+  return await renewGlobal(STATS_KEY, 300, KEPT_FOR, async () => ({ value, ok: true }), writes, extra.at) && (await Promise.all(writes)).every(Boolean);
 }
 /** When this isolate began the renewal, the tables (lib/tablesmake.ts) or the slices (lib/slicesmake.ts), that it is still in (0: none): no two run together in
  * one isolate. Read with its age, because a run that was cut off never clears it. */
@@ -1596,9 +1636,9 @@ export async function dropBase(): Promise<void> {
   (await import("@/lib/ledger")).releaseLedger();
 }
 /** Whether the merges are to be made again, and when the solved list's copy was made (0: none). */
-export async function mergesDue(): Promise<{ due: boolean; listAt: number }> {
+export async function mergesDue(): Promise<{ due: boolean; listAt: number; statsAt: number }> {
   const at = await Promise.all([SOLVED_KEY, STATS_KEY, ACTIVE_KEY].map(globalCopyAt));
-  return { due: Date.now() - Math.min(...at) >= RENEW_AFTER_MS, listAt: at[0] };
+  return { due: Date.now() - Math.min(...at) >= RENEW_AFTER_MS, listAt: at[0], statsAt: at[1] };
 }
 async function renewMerges(): Promise<string[]> {
   // The database's reads first, with their background refreshes: their 1 to 3 s limits also count the seconds the ledger
@@ -1649,13 +1689,18 @@ async function renewMerges(): Promise<string[]> {
     try { if (liveMod) live = liveMod[0].liveCopyOf(list, liveMod[1].liveInfo); } catch (e) { console.error("live copy", e); }
     return list;
   };
-  await renew(SOLVED_KEY, solvedKeep(), solvedDb, (l) => l.length, (_v, b) => liveFrom(solvedOf(b)), compactSolvedList);
-  if (live && done.includes(SOLVED_KEY)) {
+  const list = async () => {
+    await renew(SOLVED_KEY, solvedKeep(), solvedDb, (l) => l.length, (_v, b) => liveFrom(solvedOf(b)), compactSolvedList);
+    if (!live || !done.includes(SOLVED_KEY)) return;
     const value: LiveCopy = live;
     try { if (await renewGlobal(liveKey(), LIVE_TTL, LIVE_KEEP, async () => ({ value, ok: true }))) done.push(liveKey()); } catch (e) { console.error("live copy", e); }
-  }
-  await renew(STATS_KEY, liveCopyOn() ? KEPT_FOR : STATS_PAGE_STALE, statsDb, (s) => s.solved.length, statsOf,
-    statsOut);
+  };
+  const stats = () => renew(STATS_KEY, liveCopyOn() ? KEPT_FOR : STATS_PAGE_STALE, statsDb, (s) => s.solved.length, statsOf, statsOut);
+  // The older of the two copies first: a run that is cut off after one of them (memory) leaves the other to the next run. 30 Dec 2026: the
+  // list, always first, was a minute old, and the statistics, always second, over an hour.
+  const [listAt, statsAt] = await Promise.all([SOLVED_KEY, STATS_KEY].map(globalCopyAt));
+  // (every other minute only: if the statistics are what cuts the run off, the list is still renewed in the other one)
+  for (const step of statsAt < listAt && Math.floor(Date.now() / 60_000) % 2 === 0 ? [stats, list] : [list, stats]) await step();
   if (profiles) {
     // the same merge as getLeaderboardRead's
     await apart("board", () => renew<Leader2[], Leader2[]>(LB_KEY, liveCopyOn() ? KEPT_FOR : LB_STALE_ALL, async () => (await leaderboard2Db()) ?? [], (l) => l.length,
