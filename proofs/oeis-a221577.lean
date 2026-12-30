@@ -356,10 +356,7 @@ theorem recurrence (n : ℕ) (hn : 10 < n) :
     (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) +
       56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
-  rw [a_poly (q + 11) (by omega), a_poly (q + 10) (by omega), a_poly (q + 9) (by omega),
-    a_poly (q + 8) (by omega), a_poly (q + 7) (by omega), a_poly (q + 6) (by omega),
-    a_poly (q + 5) (by omega), a_poly (q + 4) (by omega), a_poly (q + 3) (by omega)]
+  simp (disch := omega) only [a_poly, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   push_cast
   ring
 
@@ -374,32 +371,20 @@ A(x) = Sum_{n >= 1} a(n) x^n. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
     X * (16 + 217 * X + 1928 * X ^ 2 + 1755 * X ^ 3 + 2336 * X ^ 4 - 1869 * X ^ 5 +
       1096 * X ^ 6 - 579 * X ^ 7 + 160 * X ^ 8 - 20 * X ^ 9) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 8 = A - C 8 * (A * X ^ 1) + C 28 * (A * X ^ 2) - C 56 * (A * X ^ 3) +
-      C 70 * (A * X ^ 4) - C 56 * (A * X ^ 5) + C 28 * (A * X ^ 6) - C 8 * (A * X ^ 7) +
-      A * X ^ 8 := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (16 + 217 * X + 1928 * X ^ 2 + 1755 * X ^ 3 + 2336 * X ^ 4 - 1869 * X ^ 5 +
-      1096 * X ^ 6 - 579 * X ^ 7 + 160 * X ^ 8 - 20 * X ^ 9) : ℤ⟦X⟧) =
-      X ^ 1 * C 16 + X ^ 2 * C 217 + X ^ 3 * C 1928 + X ^ 4 * C 1755 + X ^ 5 * C 2336 -
-      X ^ 6 * C 1869 + X ^ 7 * C 1096 - X ^ 8 * C 579 + X ^ 9 * C 160 - X ^ 10 * C 20 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
   obtain ⟨v1, v2, v3, v4, v5⟩ := small
   have v6 : a 6 = 395641 := val 6 _ (by norm_num) (by norm_num)
   have v7 : a 7 = 1116400 := val 7 _ (by norm_num) (by norm_num)
   have v8 : a 8 = 2754635 := val 8 _ (by norm_num) (by norm_num)
   have v9 : a 9 = 6127696 := val 9 _ (by norm_num) (by norm_num)
   have v10 : a 10 = 12553189 := val 10 _ (by norm_num) (by norm_num)
+  ring_nf
+  ext n
+  simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow']
   rcases Nat.lt_or_ge n 11 with hn | hn
-  · interval_cases n <;> simp [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
+  · interval_cases n <;> simp [coeff_X, coeff_succ_mul_X, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
     have h := recurrence (q + 11) (by omega)
-    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero] at h ⊢
-    simp (disch := omega) only [if_pos, if_neg]
+    simp [coeff_X, coeff_succ_mul_X] at h ⊢
     rw [h]
     ring
 
