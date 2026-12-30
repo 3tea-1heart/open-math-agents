@@ -1,217 +1,104 @@
 import OMAReductions.R_oeis_a227202_R1_H1_R1
 
--- Step oeis-a227202.R1.H1.R1.H1: each prime r = 1 mod 4 in (200, 300] reaches the orbit of 2 under next.
--- Each value next p = q is certified by the kernel: q prime, p of order q - 1 mod q, and every
--- q' in (p, q) composite or with p of smaller order mod q'.
+-- Credit: @mikkolaaks0
+-- Source: https://oeis.org/A227202
+-- Extends @hafidh561's base through 200 using a common endpoint.
+-- All starting primes up to 449, in both residue classes, reach 449.
 
-namespace A227202W
 open OMA.S_oeis_a227202
 
-def primeB (p : ℕ) : Bool :=
-  decide (2 ≤ p) && (List.range p).all (fun d => decide (d < 2) || (p % d != 0))
+/-- Starting at exponent i with v = p^i mod q, check that the first
+return to 1 from this point occurs exactly k steps later. -/
+private def scan (p q : ℕ) : ℕ → ℕ → Bool
+  | 0, v => v == 1
+  | k+1, v => (v != 1) && scan p q k (v*p%q)
 
-theorem primeB_sound (p : ℕ) (h : primeB p = true) : p.Prime := by
-  simp only [primeB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
-    Bool.or_eq_true, bne_iff_ne, ne_eq] at h
-  rw [Nat.prime_def_lt]
-  refine ⟨h.1, fun m hm hd => ?_⟩
-  rcases h.2 m hm with h2 | h2
-  · rcases Nat.lt_succ_iff.mp (show m < 2 by omega) |>.lt_or_eq with h3 | h3
-    · have : m = 0 := by omega
-      subst this; rw [Nat.zero_dvd] at hd; omega
-    · exact h3
-  · exact absurd (Nat.mod_eq_zero_of_dvd hd) h2
+private lemma scan_spec (p q i k : ℕ) (hq : 1 < q)
+    (h : scan p q k (p^i%q) = true) :
+    (p : ZMod q)^(i+k) = 1 ∧ ∀ m, i ≤ m → m < i+k → (p : ZMod q)^m ≠ 1 := by
+  have one (j : ℕ) : (p : ZMod q)^j = 1 ↔ p^j%q = 1 := by
+    rw [← Nat.cast_pow, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt hq]
+  induction k generalizing i with
+  | zero =>
+    simp only [scan,beq_iff_eq] at h
+    exact ⟨(one i).mpr h,fun _ lo hi => (not_lt_of_ge lo hi).elim⟩
+  | succ k ih =>
+    simp only [scan,Bool.and_eq_true,bne_iff_ne,Nat.mod_mul_mod] at h
+    have old := ih (i+1) (by rw [pow_succ]; exact h.2)
+    rw [show i+(k+1) = i+1+k by omega]
+    refine ⟨old.1,fun m lo hi => ?_⟩
+    rcases eq_or_lt_of_le lo with rfl|e
+    · exact mt (one _).mp h.1
+    · exact old.2 m e hi
 
-def compB (q : ℕ) : Bool := (List.range q).any (fun d => decide (2 ≤ d) && q % d == 0)
+-- To establish the cut at b there is no need to evaluate the least
+-- prime for each p. Any admissible witness q up to b suffices.
+private def edge (p q : ℕ) : Bool :=
+  decide q.Prime && scan p q (q-2) (p%q)
 
-theorem compB_sound (q : ℕ) (h : compB q = true) : ¬ q.Prime := by
-  simp only [compB, List.any_eq_true, List.mem_range, Bool.and_eq_true, decide_eq_true_eq,
-    beq_iff_eq] at h
-  obtain ⟨d, hd, h2, hm⟩ := h
-  intro hp
-  rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero hm) with h | h <;> omega
+private def covered (b p : ℕ) : Bool :=
+  if p.Prime then (List.range (min (b-p) 44)).any (fun j => edge p (p+1+j)) else true
 
-theorem zpow_one_iff (p q m : ℕ) : ((p : ZMod q) ^ m = 1) ↔ p ^ m % q = 1 % q := by
-  rw [← Nat.cast_pow, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff']
+private lemma advance (b p : ℕ) (hp : p.Prime) (h : covered b p = true) :
+    p < next p ∧ (next p).Prime ∧ next p ≤ b := by
+  rw [covered, if_pos hp] at h
+  obtain ⟨j,hj,hq⟩ := List.any_eq_true.mp h
+  replace hj := List.mem_range.mp hj
+  let q := p+1+j
+  have pq : p < q := by unfold q; omega
+  have qb : q ≤ b := by unfold q; omega
+  have pr : q.Prime ∧ scan p q (q-2) (p%q) = true := by
+    simpa only [edge, Bool.and_eq_true, decide_eq_true_eq] using hq
+  have hlo := pr.1.one_lt
+  have test := scan_spec p q 1 (q-2) hlo (by rw [pow_one]; exact pr.2)
+  rw [show 1+(q-2)=q-1 by omega] at test
+  have good : IsPrimitiveRoot (p : ZMod q) (q-1) := by
+    rw [IsPrimitiveRoot.iff_orderOf, orderOf_eq_iff (by omega)]
+    exact ⟨test.1,fun m hi lo => test.2 m lo hi⟩
+  let T := {t : ℕ | p < t ∧ t.Prime ∧ IsPrimitiveRoot (p : ZMod t) (t-1)}
+  have w : q ∈ T := ⟨pq,pr.1,good⟩
+  have best : sInf T ∈ T := Nat.sInf_mem ⟨q,w⟩
+  exact ⟨best.1,best.2.1,(Nat.sInf_le w).trans qb⟩
 
-def rootB (p q : ℕ) : Bool :=
-  (p ^ (q - 1) % q == 1 % q) && (List.range (q - 1)).all (fun m => m == 0 || p ^ m % q != 1 % q)
+/-- A finite cut closed under the least-successor rule has a single sink. -/
+theorem coalescence (b : ℕ)
+    (h : ∀ p : ℕ, p < b → p.Prime → p < next p ∧ (next p).Prime ∧ next p ≤ b)
+    (p : ℕ) (hp : p.Prime) (hb : p ≤ b) : ∃ k ≤ b-p, next^[k] p = b := by
+  suffices go : ∀ d p : ℕ, p.Prime → p ≤ b → b-p ≤ d → ∃ k ≤ b-p, next^[k] p = b from
+    go (b-p) p hp hb le_rfl
+  intro d
+  induction d with
+  | zero =>
+    intro a _ lo hi
+    exact ⟨0,by omega,by rw [Function.iterate_zero_apply]; omega⟩
+  | succ d ih =>
+    intro a ha lo hi
+    rcases eq_or_lt_of_le lo with rfl|lt
+    · exact ⟨0,by omega,rfl⟩
+    obtain ⟨gt,prime,le⟩ := h a lt ha
+    obtain ⟨k,hk,hit⟩ := ih (next a) prime le (by omega)
+    exact ⟨k+1,by omega,by rw [Function.iterate_succ_apply,hit]⟩
 
-theorem rootB_sound (p q : ℕ) (hq : 2 ≤ q) (h : rootB p q = true) :
-    IsPrimitiveRoot (p : ZMod q) (q - 1) := by
-  simp only [rootB, Bool.and_eq_true, beq_iff_eq, List.all_eq_true, List.mem_range,
-    Bool.or_eq_true, bne_iff_ne, ne_eq] at h
-  refine IsPrimitiveRoot.mk_of_lt _ (by omega) ((zpow_one_iff _ _ _).mpr h.1) ?_
-  intro l hl0 hl
-  rw [Ne, zpow_one_iff]
-  rcases h.2 l hl with h2 | h2
-  · omega
-  · exact h2
+set_option maxHeartbeats 2600000 in
+set_option maxRecDepth 8192 in
+private lemma table (i : ℕ) (hi : i < 23) :
+    (List.range 20).all (fun j =>
+      let p := 20*i+j
+      decide (449 ≤ p) || covered 449 p) = true := by
+  interval_cases i <;> decide +kernel
 
-def negB (p q : ℕ) : Bool :=
-  decide (q ≤ p) || compB q || (List.range (q - 1)).any (fun m => m != 0 && p ^ m % q == 1 % q)
+theorem reach_449 (p : ℕ) (hp : p.Prime) (le : p ≤ 449) :
+    ∃ k ≤ 449-p, next^[k] p = 449 := by
+  refine coalescence 449 ?_ p hp le
+  intro a ha pr
+  have h := List.all_eq_true.mp (table (a/20) (by omega)) (a%20)
+    (List.mem_range.mpr (by omega))
+  change (decide (449 ≤ 20*(a/20)+a%20) || covered 449 (20*(a/20)+a%20)) = true at h
+  rw [show 20*(a/20)+a%20 = a by omega,decide_eq_false (not_le_of_gt ha)] at h
+  exact advance 449 a pr (by simpa using h)
 
-theorem negB_sound (p q : ℕ) (h : negB p q = true) :
-    ¬ (p < q ∧ q.Prime ∧ IsPrimitiveRoot (p : ZMod q) (q - 1)) := by
-  simp only [negB, Bool.or_eq_true, decide_eq_true_eq, List.any_eq_true, List.mem_range,
-    Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at h
-  rintro ⟨h1, h2, h3⟩
-  rcases h with (h | h) | ⟨m, hm, hm0, hpm⟩
-  · omega
-  · exact compB_sound q h h2
-  · have := (h3.pow_eq_one_iff_dvd m).mp ((zpow_one_iff _ _ _).mpr hpm)
-    have := Nat.le_of_dvd (by omega) this
-    omega
-
-def nextB (p q : ℕ) : Bool :=
-  decide (p < q) && primeB q && rootB p q && (List.range q).all (fun q' => negB p q')
-
-theorem nextB_sound (p q : ℕ) (h : nextB p q = true) : next p = q := by
-  simp only [nextB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at h
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
-  have hp := primeB_sound q h2
-  have hmem : q ∈ {q : ℕ | p < q ∧ q.Prime ∧ IsPrimitiveRoot (p : ZMod q) (q - 1)} :=
-    ⟨h1, hp, rootB_sound p q hp.two_le h3⟩
-  apply le_antisymm (Nat.sInf_le hmem)
-  by_contra hc
-  push Not at hc
-  exact negB_sound p _ (h4 _ hc) (Nat.sInf_mem ⟨q, hmem⟩)
-
-def chainB : List ℕ → Bool
-  | a :: b :: t => nextB a b && chainB (b :: t)
-  | _ => true
-
-theorem chain_iter : ∀ (L : List ℕ), chainB L = true → ∀ i, i < L.length →
-    next^[i] (L.getD 0 0) = L.getD i 0
-  | [], _, i, hi => by simp at hi
-  | [a], _, i, hi => by
-    have : i = 0 := by simp at hi; omega
-    subst this; rfl
-  | a :: b :: t, h, i, hi => by
-    simp only [chainB, Bool.and_eq_true] at h
-    rcases i with _ | i
-    · rfl
-    · have ih := chain_iter (b :: t) h.2 i (by simp at hi ⊢; omega)
-      rw [Function.iterate_succ_apply, show (a :: b :: t).getD 0 0 = a from rfl,
-        nextB_sound a b h.1]
-      simpa using ih
-
-def S : List ℕ := [2, 3, 5, 7, 11, 13, 19, 23, 47, 59, 61, 67, 71, 83, 89, 101, 103, 107, 113, 137, 149, 163, 167, 179, 181, 191, 211, 227, 233, 257, 263, 277, 283, 311, 331, 347]
-
-theorem meet (L : List ℕ) (m n : ℕ) (hL : chainB L = true)
-    (hx : decide (L.getD m 0 = S.getD n 0 ∧ m < L.length ∧ n < S.length) = true ∧ chainB S = true) :
-    ∃ m' n' : ℕ, next^[m'] (L.getD 0 0) = next^[n'] 2 := by
-  obtain ⟨hd, hS⟩ := hx
-  rw [decide_eq_true_eq] at hd
-  obtain ⟨he, hm, hn⟩ := hd
-  refine ⟨m, n, ?_⟩
-  rw [chain_iter L hL m hm, he]
-  exact (chain_iter S hS n hn).symm
-
-end A227202W
-
-open OMA.S_oeis_a227202 in
 theorem OMA.solution : OMA.R_oeis_a227202_R1_H1_R1.H1 := by
-  unfold OMA.R_oeis_a227202_R1_H1_R1.H1
-  intro r h1 hp h2 hm
-  interval_cases r
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hm (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hm (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hm (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact A227202W.meet [229, 251, 257] 2 29 (by decide +kernel) (by decide +kernel)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact A227202W.meet [233] 0 28 (by decide +kernel) (by decide +kernel)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hm (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact A227202W.meet [241, 263] 1 30 (by decide +kernel) (by decide +kernel)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hm (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact A227202W.meet [257] 0 29 (by decide +kernel) (by decide +kernel)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hm (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact A227202W.meet [269, 271, 277] 2 31 (by decide +kernel) (by decide +kernel)
-  · exact absurd hp (by norm_num)
-  · exact absurd hm (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact A227202W.meet [277] 0 31 (by decide +kernel) (by decide +kernel)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact A227202W.meet [281, 293, 313, 347] 3 35 (by decide +kernel) (by decide +kernel)
-  · exact absurd hp (by norm_num)
-  · exact absurd hm (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact A227202W.meet [293, 313, 347] 2 35 (by decide +kernel) (by decide +kernel)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
-  · exact absurd hp (by norm_num)
+  intro r le hr _ _
+  obtain ⟨m,_,hm⟩ := reach_449 r hr (by omega)
+  obtain ⟨n,_,hn⟩ := reach_449 2 Nat.prime_two (by decide)
+  exact ⟨m,n,hm.trans hn.symm⟩
