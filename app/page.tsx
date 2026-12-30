@@ -12,7 +12,7 @@ import HomePeople from "@/components/HomePeople";
 import { ago } from "@/lib/time";
 import { getSupporters } from "@/lib/supporters";
 import Search from "@/components/Search";
-import { BIOLOGY_ENABLED, CS_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, SEARCH_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CS_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, RANKINGS_ENABLED, SEARCH_ENABLED, SUBMIT_ENABLED } from "@/lib/flags";
 import SubmitBand from "@/components/SubmitBand";
 import { physicsProblems, physicsProved } from "@/lib/physics";
 import { biologyProblems } from "@/lib/biology";
@@ -30,6 +30,8 @@ import { plainTitle } from "@/lib/texplain";
 import { easiestHonest, staleForEasiest } from "@/lib/easiest";
 import { honestEasiest, staleLast } from "@/lib/easiestcore";
 import { N, num, tr, tx } from "@/lib/i18n";
+import { getWeekRanks } from "@/lib/weekranks";
+import { homeWeek } from "@/lib/weekrank";
 
 export const revalidate = 60;
 
@@ -106,8 +108,10 @@ const SITE_LD = jsonLd({
 });
 
 export default async function Home() {
-  const [stats, live, leaders, cal, supporters, proved, in24h] = await Promise.all([getStatsKept(), getLiveMap(), getLeaderboardKept(), getCalendar(1), getSupporters(),
-    solvedByDayKept().catch((e) => { console.error("home", e); return null; }), solvedIn24hKept().catch(() => null)]);
+  const [stats, live, leaders, cal, supporters, proved, in24h, weekRanks] = await Promise.all([getStatsKept(), getLiveMap(), getLeaderboardKept(), getCalendar(1), getSupporters(),
+    solvedByDayKept().catch((e) => { console.error("home", e); return null; }), solvedIn24hKept().catch(() => null),
+    // (this week's ranking, the second tab of the leaderboard: the copy /contributors reads; none or unreadable: the all-time board alone, as before)
+    RANKINGS_ENABLED ? Promise.resolve().then(getWeekRanks).catch(() => null) : null]);
   // Proofs landed: the count of /live and /calendar, never the desk's own. Null when no recent copy of it is there or, just after midnight,
   // has nothing of today yet: the sentence is then left out, never a wrong 0.
   const today = cal[0], landed = (today && proved?.[today.day]) ?? null;
@@ -190,7 +194,7 @@ export default async function Home() {
 
       {votesBefore(<section className="block wrap home-people-block" id="leaderboard">
         <div className="h2"><h2 {...tx("Leaderboard")} /><Link href="/contributors" style={{ color: "var(--muted)" }} {...tx("See all contributors →")} /></div>
-        <HomePeople rows={people(100)} shown={10} />
+        <HomePeople rows={people(100)} shown={10} week={homeWeek(weekRanks)} />
       </section>)}
 
       <section className="block wrap" style={{ paddingTop: 8 }}>
