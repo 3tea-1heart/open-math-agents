@@ -16,8 +16,14 @@ theorem allMass {X : Type} [Fintype X] (m : ℕ) (D : X → ℝ)
     _ = ∑ S : Fin m → X, ∏ i, if p (S i) then D (S i) else 0 := by
       apply Finset.sum_congr rfl
       intro S _
-      exact (Fintype.prod_ite_zero (p := fun i : Fin m => p (S i))
-        (f := fun i : Fin m => D (S i))).symm
+      by_cases h : ∀ i, p (S i)
+      · rw [if_pos h]
+        exact Finset.prod_congr rfl fun i _ => (if_pos (h i)).symm
+      · rw [if_neg h]
+        obtain ⟨i, hi⟩ := not_forall.mp h
+        symm
+        apply Finset.prod_eq_zero (Finset.mem_univ i)
+        exact if_neg hi
     _ = _ := (Fintype.sum_pow (fun x : X => if p x then D x else 0) m).symm
 
 def H1 : Prop :=
@@ -88,27 +94,24 @@ theorem main : H1 → H2 → type_of% @OMA.S_g_pac_learn_dnf.main := by
             (by simp))) _)
       _ ≤ _ := tail a b k m ha hb hm
   simp only [Polynomial.eval_zero, pow_zero, div_one]
-  let score := fun S : Fin m → Fin n → Bool =>
-    W S * (((Finset.univ.filter fun coins : Fin 0 → Bool =>
-      error E D f (L (learnerInput s a b f S coins)) ≤ 1 / (a:ℝ)).card : ℝ))
-  have total : 1 ≤ (∑ S, score S) + ∑ S, ∑ h ∈ B, hit h S := by
-    rw [← hone, ← Finset.sum_add_distrib]
-    apply Finset.sum_le_sum
-    intro S _
-    by_cases hg : error E D f (out S) ≤ 1 / (a:ℝ)
-    · apply le_add_of_le_of_nonneg _ (Finset.sum_nonneg fun h _ => hhit h S)
-      have all (coins : Fin 0 → Bool) :
-          error E D f (L (learnerInput s a b f S coins)) ≤ 1 / (a:ℝ) := by
-        rw [Subsingleton.elim coins (fun _ : Fin 0 => false)]
-        exact hg
-      simp [score, all]
-    · have hb' : out S ∈ B := Finset.mem_filter.mpr ⟨(hfit S).1,hg⟩
-      have he : hit (out S) S = W S := if_pos (hfit S).2
-      apply le_add_of_nonneg_of_le (show 0 ≤ score S from
-        mul_nonneg (hw S) (Nat.cast_nonneg _))
-      exact he.ge.trans (Finset.single_le_sum (f := fun h => hit h S)
-        (fun h _ => hhit h S) hb')
-  change 1 - 1 / (b:ℝ) ≤ ∑ S, score S
-  linarith
+  apply sub_le_iff_le_add.mpr
+  refine le_trans ?_ (add_le_add le_rfl risk)
+  refine le_trans hone.ge ?_
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum
+  intro S _
+  by_cases hg : error E D f (out S) ≤ 1 / (a:ℝ)
+  · refine le_add_of_le_of_nonneg ?_ (Finset.sum_nonneg fun h _ => hhit h S)
+    have all (coins : Fin 0 → Bool) :
+        error E D f (L (learnerInput s a b f S coins)) ≤ 1 / (a:ℝ) := by
+      rw [Subsingleton.elim coins (fun _ : Fin 0 => false)]
+      exact hg
+    simp only [all]
+    simp [W]
+  · have hb' : out S ∈ B := Finset.mem_filter.mpr ⟨(hfit S).1,hg⟩
+    have he : hit (out S) S = W S := if_pos (hfit S).2
+    refine le_add_of_nonneg_of_le (mul_nonneg (hw S) (Nat.cast_nonneg _)) ?_
+    exact he.ge.trans (Finset.single_le_sum (f := fun h => hit h S)
+      (fun h _ => hhit h S) hb')
 
 end OMA.R_g_pac_learn_dnf_R1
