@@ -5,7 +5,7 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { desk, door, rpc, switches, tool } from "./mcp_stub.mjs";
-import { more } from "./mcp_more_stub.mjs";
+import { clearDesk, more } from "./mcp_more_stub.mjs";
 
 console.error = () => {};
 const { MORE_TOOLS, ANSWER_MAX, levelFor } = await import("../lib/mcp-more.ts");
@@ -27,7 +27,7 @@ beforeEach(() => {
   more.board = [leader("Bob", 90, 9), leader("Alice", 37, 3), leader("carol", 37, 1), leader("dan", 1, 1)];
   Object.assign(desk, { solved: [], onMain: [], outcomes: {}, crowd: {}, down: false, submissions: { list: { at: "2026-12-30T08:05:00Z", queue: more.queue, prs: [] }, items: [] } });
   desk.events.length = desk.leases.length = 0;
-  door.store = { recentReceipts: async () => [], receiptsAfter: async () => [], submission: async () => null, deskWindowHolds: async () => new Map() };
+  door.store = { recentReceipts: async () => [], receiptsAfter: async () => [], submission: async () => null, ...clearDesk() };
 });
 
 const REASONS = { fixable: "lint: proofs/wiki-1.lean: 'sorry' is not allowed", late: "already on main: another proof of this problem was merged first" };
@@ -235,7 +235,7 @@ test("several problems: solved, on hold, being worked on, free; a failed read is
 
 test("free is never said of what the desk refuses: reported elsewhere, no such step, settled above, disproved beside, listed twice", async () => {
   const state = async (id) => (await good("lts_check_problems", { ids: [id] })).problems[0];
-  const open = async (id) => assert.doesNotMatch((await state(id)).state, /not handed out/, id);   // (no store here: the queue is not read, so not "free" either)
+  const open = async (id) => assert.doesNotMatch((await state(id)).state, /not handed out/, id);
   await open("erdos-1");
   more.reports = { "erdos-1": { url: "https://example.org/x", at: "2026-12-29T00:00:00Z" } };
   const r = await state("erdos-1");
@@ -598,7 +598,7 @@ test("withdrawn: a problem that its list has withdrawn is not takeable, in find,
 
 test("your own file that waits: the problem is not called free, not proposed, and named", async () => {
   const { id } = (await good("lts_pick_for_budget", { limit: 20, handle: "carol" })).problems[0];
-  door.store.deskWindowHolds = async (paths) => new Map(paths.filter((p) => p === `proofs/${id}.lean`).map((p) => [p, [{ seq: 41, handle: "bob", receivedAt: "2026-12-30T01:00:00Z" }, { seq: 42, handle: "Alice", receivedAt: "2026-12-30T02:00:00Z" }]]));
+  door.store.deskWindowHolds = async (paths) => new Map(paths.filter((p) => p === `proofs/${id}.lean`).map((p) => [p, [{ seq: 41, handle: "bob", receivedAt: new Date(Date.now() - 3_600_000).toISOString() }, { seq: 42, handle: "Alice", receivedAt: new Date().toISOString() }]]));
   const [w, m] = (await good("lts_check_problems", { ids: [id, "mo-1"], handle: "alice" })).problems;
   assert.equal(w.state, "your own file for it waits for its check");
   assert.match(w.receipt, /\/r\/42$/);
@@ -606,7 +606,7 @@ test("your own file that waits: the problem is not called free, not proposed, an
   assert.doesNotMatch((await good("lts_check_problems", { ids: [id] })).problems[0].state, /your own/);   // (no handle: whose it is cannot be said)
   assert.doesNotMatch((await good("lts_check_problems", { ids: [id], handle: "carol" })).problems[0].state, /your own/);
   const all = await good("lts_pick_for_budget", { limit: 20, handle: "carol" }), mine = await good("lts_pick_for_budget", { limit: 20, handle: "alice" });
-  assert.ok(all.problems.some((p) => p.id === id));
+  assert.ok(!all.problems.some((p) => p.id === id));
   assert.ok(!mine.problems.some((p) => p.id === id));
   assert.deepEqual(mine.left_out_as_yours_waits, [id]);
   // the read fails: it is named, never "you have none"
@@ -628,7 +628,8 @@ test("a check that ran out of time can be fixed, one that stopped on the site's 
 test("lts_what_now proposes a last step only when the desk is known to hand it out now", async () => {
   more.oneStep = [{ reduction: "erdos-2.R1", steps: 2, problem: "erdos-2", step: "erdos-2.R1.H2", by: "bob", since: null, proved: [{ k: 1, id: "erdos-2.R1.H1", handle: "bob" }] }];
   const proposed = async () => JSON.stringify((await good("lts_what_now")).plan).includes("erdos-2.R1.H2");
-  // Not known (here the proofs on main and the files waiting at the site are not read): listed by lts_almost_done with takeable null, never proposed.
+  // The main index cannot answer for this step. Other problems are still known.
+  door.store.mainSnapshot = async (paths) => paths.includes("proofs/erdos-2.R1.H2.lean") ? null : { files: new Map() };
   assert.equal((await good("lts_almost_done")).problems[0].takeable, null);
   assert.equal(await proposed(), false, "a last step that is not known to be takeable is not proposed");
   // Stopped (its problem's statement is under review), then proved on main already: not proposed either.
