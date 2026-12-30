@@ -1,482 +1,425 @@
 import OMAStatements.S_oeis_a279877_c2
-import Mathlib
 
-namespace OMA.OEISA279877C2
+-- Credit: @Hiphex
+-- In the moving background, the disturbed diamond grows by one every two
+-- stages. Its axis remains completely filled after the fourth stage.
+namespace Rule213Dotty
+open OMA.S_oeis_a279877_c2 Finset PowerSeries
 
-open OMA.S_oeis_a279877_c2
+def count4 (l r d u : Bool) : ℕ := l.toNat + r.toNat + d.toNat + u.toNat
 
-open OMA.S_oeis_a279877_c2
+def F (c l r d u : Bool) : Bool :=
+  if c then decide (count4 l r d u ≠ 3) else l && r && d && u
 
-open PowerSeries
+def G (c l r d u : Bool) : Bool :=
+  if c then l || r || d || u else decide (count4 l r d u = 1)
 
-def tb (c l r d u : Bool) : Bool :=
-  Nat.testBit 213 (c.toNat + 2 * (l.toNat + r.toNat + d.toNat + u.toNat))
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem f_rule (c l r d u : Bool) :
+    (!(Nat.testBit 213 (c.toNat + 2 * (l.toNat + r.toNat + d.toNat + u.toNat)))) =
+      F c l r d u := by
+  cases c <;> cases l <;> cases r <;> cases d <;> cases u <;> decide
 
-theorem state_succ (n : ℕ) (x y : ℤ) : state (n + 1) x y =
-    tb (state n x y) (state n (x - 1) y) (state n (x + 1) y) (state n x (y - 1))
-      (state n x (y + 1)) := rfl
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem g_rule (c l r d u : Bool) :
+    Nat.testBit 213 ((!c).toNat + 2 * ((!l).toNat + (!r).toNat + (!d).toNat + (!u).toNat)) =
+      G c l r d u := by
+  cases c <;> cases l <;> cases r <;> cases d <;> cases u <;> decide
 
-theorem tb_swap : ∀ c l r d u : Bool, tb c l r u d = tb c l r d u := by decide
+def E (k : ℕ) (x y : ℤ) := state (2*k) x y
+def O (k : ℕ) (x y : ℤ) := !(state (2*k+1) x y)
 
-theorem tb_off_le2 : ∀ l r d u : Bool, (l = false ∨ r = false) → (d = false ∨ u = false) →
-    tb false l r d u = true := by decide
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem o_step (k : ℕ) (x y : ℤ) :
+    O k x y = F (E k x y) (E k (x-1) y) (E k (x+1) y)
+      (E k x (y-1)) (E k x (y+1)) := by
+  unfold O E
+  rw [state]
+  unfold step
+  exact f_rule _ _ _ _ _
 
-theorem tb_on_in : ∀ b : Bool, tb true true true b b = false := by decide
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem e_step (k : ℕ) (x y : ℤ) :
+    E (k+1) x y = G (O k x y) (O k (x-1) y) (O k (x+1) y)
+      (O k x (y-1)) (O k x (y+1)) := by
+  unfold E
+  rw [show 2*(k+1)=2*k+1+1 by omega, state]
+  unfold step O
+  simpa using g_rule (!(state (2*k+1) x y)) (!(state (2*k+1) (x-1) y))
+    (!(state (2*k+1) (x+1) y)) (!(state (2*k+1) x (y-1))) (!(state (2*k+1) x (y+1)))
 
-theorem tb_on_tip : ∀ l r : Bool, (l = false ∨ r = false) → tb true l r false false = false := by
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem refl_y (n : ℕ) (x y : ℤ) : state n x (-y) = state n x y := by
+  induction n generalizing x y with
+  | zero => simp [state]
+  | succ n ih =>
+    change step (state n) x (-y) = step (state n) x y
+    unfold step
+    rw [ih x y, ih (x-1) y, ih (x+1) y,
+      show -y-1=-(y+1) by ring, show -y+1=-(y-1) by ring,
+      ih x (y+1), ih x (y-1)]
+    congr 1
+    omega
+
+def rad (x y : ℤ) : ℕ := x.natAbs + y.natAbs
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem outsideF (s : ℤ → ℤ → Bool) (k : ℕ)
+    (h : ∀ x y, k < rad x y → s x y = false) :
+    ∀ x y, k < rad x y →
+      F (s x y) (s (x-1) y) (s (x+1) y) (s x (y-1)) (s x (y+1)) = false := by
+  intro x y hr
+  rw [h x y hr]
+  by_cases hx : 0 ≤ x
+  · rw [h (x+1) y (by unfold rad at *; omega)]
+    simp [F]
+  · rw [h (x-1) y (by unfold rad at *; omega)]
+    simp [F]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem outsideG (s : ℤ → ℤ → Bool) (k : ℕ)
+    (h : ∀ x y, k < rad x y → s x y = false) :
+    ∀ x y, k+1 < rad x y →
+      G (s x y) (s (x-1) y) (s (x+1) y) (s x (y-1)) (s x (y+1)) = false := by
+  intro x y hr
+  rw [h x y (by omega), h (x-1) y (by unfold rad at *; omega),
+    h (x+1) y (by unfold rad at *; omega), h x (y-1) (by unfold rad at *; omega),
+    h x (y+1) (by unfold rad at *; omega)]
   decide
 
-theorem tb_off_in : ∀ b : Bool, tb false false false b b = true := by decide
-
-theorem tb_off_3 : ∀ l r : Bool, (l = true ∧ r = false) ∨ (l = false ∧ r = true) →
-    tb false l r true true = true := by decide
-
-theorem tb_on_3 : ∀ l r : Bool, (l = true ∧ r = false) ∨ (l = false ∧ r = true) →
-    tb true l r true true = true := by decide
-
-theorem sym_y : ∀ (n : ℕ) (x y : ℤ), state n x (-y) = state n x y := by
-  intro n
-  induction n with
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem suppE (k : ℕ) : ∀ x y, k < rad x y → E k x y = false := by
+  induction k with
   | zero =>
-    intro x y
-    show decide (x = 0 ∧ -y = 0) = decide (x = 0 ∧ y = 0)
-    exact decide_eq_decide.mpr (by omega)
-  | succ n ih =>
-    intro x y
-    rw [state_succ, state_succ, ih x y, ih (x - 1) y, ih (x + 1) y,
-      show -y - 1 = -(y + 1) by ring, show -y + 1 = -(y - 1) by ring, ih x (y + 1),
-      ih x (y - 1)]
-    exact tb_swap _ _ _ _ _
-
-theorem sym_ud (n : ℕ) (x : ℤ) : state n x (0 - 1) = state n x (0 + 1) := by
-  have h := sym_y n x 1
-  rw [show (0 : ℤ) - 1 = -1 by norm_num, show (0 : ℤ) + 1 = 1 by norm_num]
-  exact h
-
-theorem B1 (x y : ℤ) :
-    tb (decide (x = 0 ∧ y = 0)) (decide (x - 1 = 0 ∧ y = 0)) (decide (x + 1 = 0 ∧ y = 0))
-      (decide (x = 0 ∧ y - 1 = 0)) (decide (x = 0 ∧ y + 1 = 0)) =
-      decide (1 ≤ x.natAbs + y.natAbs) := by
-  by_cases h0 : x = 0 ∧ y = 0 <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : x - 1 = 0 ∧ y = 0 <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : x + 1 = 0 ∧ y = 0 <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : x = 0 ∧ y - 1 = 0 <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  by_cases h4 : x = 0 ∧ y + 1 = 0 <;>
-    (first | rw [decide_eq_true h4] | rw [decide_eq_false h4]) <;>
-  by_cases h5 : 1 ≤ x.natAbs + y.natAbs <;>
-    (first | rw [decide_eq_true h5] | rw [decide_eq_false h5]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem B2 (x y : ℤ) :
-    tb (decide (1 ≤ x.natAbs + y.natAbs)) (decide (1 ≤ (x - 1).natAbs + y.natAbs)) (decide (1 ≤ (x + 1).natAbs + y.natAbs))
-      (decide (1 ≤ x.natAbs + (y - 1).natAbs)) (decide (1 ≤ x.natAbs + (y + 1).natAbs)) =
-      decide (x.natAbs + y.natAbs = 1) := by
-  by_cases h0 : 1 ≤ x.natAbs + y.natAbs <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : 1 ≤ (x - 1).natAbs + y.natAbs <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : 1 ≤ (x + 1).natAbs + y.natAbs <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : 1 ≤ x.natAbs + (y - 1).natAbs <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  by_cases h4 : 1 ≤ x.natAbs + (y + 1).natAbs <;>
-    (first | rw [decide_eq_true h4] | rw [decide_eq_false h4]) <;>
-  by_cases h5 : x.natAbs + y.natAbs = 1 <;>
-    (first | rw [decide_eq_true h5] | rw [decide_eq_false h5]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem B3 (x y : ℤ) :
-    tb (decide (x.natAbs + y.natAbs = 1)) (decide ((x - 1).natAbs + y.natAbs = 1)) (decide ((x + 1).natAbs + y.natAbs = 1))
-      (decide (x.natAbs + (y - 1).natAbs = 1)) (decide (x.natAbs + (y + 1).natAbs = 1)) =
-      decide (2 ≤ x.natAbs + y.natAbs) := by
-  by_cases h0 : x.natAbs + y.natAbs = 1 <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (x - 1).natAbs + y.natAbs = 1 <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (x + 1).natAbs + y.natAbs = 1 <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : x.natAbs + (y - 1).natAbs = 1 <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  by_cases h4 : x.natAbs + (y + 1).natAbs = 1 <;>
-    (first | rw [decide_eq_true h4] | rw [decide_eq_false h4]) <;>
-  by_cases h5 : 2 ≤ x.natAbs + y.natAbs <;>
-    (first | rw [decide_eq_true h5] | rw [decide_eq_false h5]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem s1 (x y : ℤ) : state 1 x y = decide (1 ≤ x.natAbs + y.natAbs) := by
-  have e : state 1 x y = tb (state 0 x y) (state 0 (x - 1) y) (state 0 (x + 1) y)
-      (state 0 x (y - 1)) (state 0 x (y + 1)) := state_succ 0 x y
-  rw [e]
-  exact B1 x y
-
-theorem s2 (x y : ℤ) : state 2 x y = decide (x.natAbs + y.natAbs = 1) := by
-  have e : state 2 x y = tb (state 1 x y) (state 1 (x - 1) y) (state 1 (x + 1) y)
-      (state 1 x (y - 1)) (state 1 x (y + 1)) := state_succ 1 x y
-  rw [e, s1 x y, s1 (x - 1) y, s1 (x + 1) y, s1 x (y - 1), s1 x (y + 1)]
-  exact B2 x y
-
-theorem s3 (x y : ℤ) : state 3 x y = decide (2 ≤ x.natAbs + y.natAbs) := by
-  have e : state 3 x y = tb (state 2 x y) (state 2 (x - 1) y) (state 2 (x + 1) y)
-      (state 2 x (y - 1)) (state 2 x (y + 1)) := state_succ 2 x y
-  rw [e, s2 x y, s2 (x - 1) y, s2 (x + 1) y, s2 x (y - 1), s2 x (y + 1)]
-  exact B3 x y
-
-theorem stepEO (t : ℕ)
-    (h1 : ∀ x : ℤ, x.natAbs ≤ t → state (2 * t) x 0 = true)
-    (h2 : ∀ x y : ℤ, t + 1 ≤ x.natAbs + y.natAbs → state (2 * t) x y = false) :
-    (∀ x : ℤ, x.natAbs ≤ t → state (2 * t + 1) x 0 = false) ∧
-    (∀ x y : ℤ, t + 1 ≤ x.natAbs + y.natAbs → state (2 * t + 1) x y = true) := by
-  constructor
-  · intro x hx
-    rw [state_succ, h1 x hx]
-    by_cases hlt : x.natAbs + 1 ≤ t
-    · rw [h1 (x - 1) (by omega), h1 (x + 1) (by omega), sym_ud]
-      exact tb_on_in _
-    · rw [h2 x (0 - 1) (by omega), h2 x (0 + 1) (by omega)]
-      apply tb_on_tip
-      rcases le_total 0 x with hx0 | hx0
-      · right
-        exact h2 (x + 1) 0 (by omega)
-      · left
-        exact h2 (x - 1) 0 (by omega)
-  · intro x y hd
-    rw [state_succ, h2 x y hd]
-    apply tb_off_le2
-    · rcases le_total 0 x with hx0 | hx0
-      · right
-        exact h2 (x + 1) y (by omega)
-      · left
-        exact h2 (x - 1) y (by omega)
-    · rcases le_total 0 y with hy0 | hy0
-      · right
-        exact h2 x (y + 1) (by omega)
-      · left
-        exact h2 x (y - 1) (by omega)
-
-theorem stepOE (t : ℕ) (ht : 1 ≤ t)
-    (h1 : ∀ x : ℤ, x.natAbs ≤ t → state (2 * t + 1) x 0 = false)
-    (h2 : ∀ x y : ℤ, t + 1 ≤ x.natAbs + y.natAbs → state (2 * t + 1) x y = true) :
-    (∀ x : ℤ, x.natAbs ≤ t + 1 → state (2 * (t + 1)) x 0 = true) ∧
-    (∀ x y : ℤ, t + 1 + 1 ≤ x.natAbs + y.natAbs → state (2 * (t + 1)) x y = false) := by
-  have e : ∀ x y : ℤ, state (2 * (t + 1)) x y =
-      tb (state (2 * t + 1) x y) (state (2 * t + 1) (x - 1) y) (state (2 * t + 1) (x + 1) y)
-        (state (2 * t + 1) x (y - 1)) (state (2 * t + 1) x (y + 1)) :=
-    fun x y => state_succ (2 * t + 1) x y
-  constructor
-  · intro x hx
-    rw [e]
-    by_cases hA : x.natAbs + 1 ≤ t
-    · rw [h1 x (by omega), h1 (x - 1) (by omega), h1 (x + 1) (by omega), sym_ud]
-      exact tb_off_in _
-    · by_cases hB : x.natAbs = t
-      · rw [h1 x (by omega), h2 x (0 - 1) (by omega), h2 x (0 + 1) (by omega)]
-        apply tb_off_3
-        rcases le_total 0 x with hx0 | hx0
-        · right
-          exact ⟨h1 (x - 1) (by omega), h2 (x + 1) 0 (by omega)⟩
-        · left
-          exact ⟨h2 (x - 1) 0 (by omega), h1 (x + 1) (by omega)⟩
-      · rw [h2 x 0 (by omega), h2 x (0 - 1) (by omega), h2 x (0 + 1) (by omega)]
-        apply tb_on_3
-        rcases le_total 0 x with hx0 | hx0
-        · right
-          exact ⟨h1 (x - 1) (by omega), h2 (x + 1) 0 (by omega)⟩
-        · left
-          exact ⟨h2 (x - 1) 0 (by omega), h1 (x + 1) (by omega)⟩
-  · intro x y hd
-    rw [e, h2 x y (by omega), h2 (x - 1) y (by omega), h2 (x + 1) y (by omega),
-      h2 x (y - 1) (by omega), h2 x (y + 1) (by omega)]
-    rfl
-
-theorem base1 : (∀ x : ℤ, x.natAbs ≤ 1 → state (2 * 1 + 1) x 0 = false) ∧
-    (∀ x y : ℤ, 1 + 1 ≤ x.natAbs + y.natAbs → state (2 * 1 + 1) x y = true) := by
-  constructor
-  · intro x hx
-    show state 3 x 0 = false
-    rw [s3]
-    exact decide_eq_false (by omega)
-  · intro x y h
-    show state 3 x y = true
-    rw [s3]
-    exact decide_eq_true (by omega)
-
-theorem invO : ∀ t : ℕ, 1 ≤ t →
-    ((∀ x : ℤ, x.natAbs ≤ t → state (2 * t + 1) x 0 = false) ∧
-    (∀ x y : ℤ, t + 1 ≤ x.natAbs + y.natAbs → state (2 * t + 1) x y = true)) := by
-  intro t ht
-  induction t, ht using Nat.le_induction with
-  | base => exact base1
-  | succ t ht ih =>
-    have hE := stepOE t ht ih.1 ih.2
-    exact stepEO (t + 1) hE.1 hE.2
-
-theorem axO (t : ℕ) (ht : 1 ≤ t) (x : ℤ) : state (2 * t + 1) x 0 = decide (t + 1 ≤ x.natAbs) := by
-  by_cases h : t + 1 ≤ x.natAbs
-  · rw [(invO t ht).2 x 0 (by omega), decide_eq_true h]
-  · rw [(invO t ht).1 x (by omega), decide_eq_false h]
-
-theorem axE (t : ℕ) (ht : 2 ≤ t) (x : ℤ) : state (2 * t) x 0 = decide (x.natAbs ≤ t) := by
-  obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
-  have hE := stepOE s (by omega) (invO s (by omega)).1 (invO s (by omega)).2
-  by_cases h : x.natAbs ≤ s + 1
-  · rw [hE.1 x h, decide_eq_true h]
-  · rw [hE.2 x 0 (by omega), decide_eq_false h]
-
-theorem ax0 (x : ℤ) : state 0 x 0 = decide (x.natAbs = 0) := by
-  show decide (x = 0 ∧ (0 : ℤ) = 0) = decide (x.natAbs = 0)
-  exact decide_eq_decide.mpr (by omega)
-
-theorem ax1 (x : ℤ) : state 1 x 0 = decide (1 ≤ x.natAbs) := by
-  rw [s1]
-  exact decide_eq_decide.mpr (by omega)
-
-theorem ax2 (x : ℤ) : state 2 x 0 = decide (x.natAbs = 1) := by
-  rw [s2]
-  exact decide_eq_decide.mpr (by omega)
-
-theorem toNat_decide_mul (p : Prop) [Decidable p] (c : ℤ) :
-    ((decide p).toNat : ℤ) * c = if p then c else 0 := by
-  by_cases h : p <;> simp [h]
-
-theorem a_of (n : ℕ) (p : ℕ → Prop) [DecidablePred p] (R : ℕ → Prop) [DecidablePred R]
-    (h : ∀ x : ℤ, state n x 0 = decide (p x.natAbs))
-    (hR : ∀ j i : ℕ, j + i = n → (p i ↔ R i)) :
-    (a n : ℤ) = ∑ i ∈ Finset.range (n + 1), (if R i then (10 : ℤ) ^ i else 0) := by
-  have hr := Finset.sum_range_reflect (fun i => if R i then (10 : ℤ) ^ i else 0) (n + 1)
-  simp only [Nat.add_sub_cancel] at hr
-  rw [← hr]
-  unfold a
-  push_cast
-  apply Finset.sum_congr rfl
-  intro j hj
-  have hj' : j ≤ n := by
-    have := Finset.mem_range.mp hj
+    intro x y h
+    unfold E rad at *
+    simp [state]
     omega
-  rw [h, show ((j : ℤ) - (n : ℤ)).natAbs = n - j by omega, toNat_decide_mul]
-  exact if_congr (hR j (n - j) (by omega)) rfl rfl
+  | succ k ih =>
+    intro x y h
+    rw [e_step]
+    exact outsideG (O k) k (fun u v hv => by rw [o_step]; exact outsideF (E k) k ih u v hv) x y h
 
-def G : ℕ → ℤ
-  | 0 => 0
-  | M + 1 => G M + 10 ^ M
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem suppO (k : ℕ) : ∀ x y, k < rad x y → O k x y = false := by
+  intro x y h
+  rw [o_step]
+  exact outsideF (E k) k (suppE k) x y h
 
-theorem lowS (t : ℕ) : ∀ N : ℕ, N ≤ t + 1 →
-    ∑ k ∈ Finset.range N, (if k ≤ t then (10 : ℤ) ^ k else 0) = G N := by
-  intro N
-  induction N with
-  | zero => intro _; rfl
-  | succ N ih =>
-    intro h
-    rw [Finset.sum_range_succ, ih (by omega), if_pos (by omega)]
-    rfl
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem fillO (k : ℕ) (hk : 2 ≤ k) (h : ∀ x : ℤ, x.natAbs ≤ k → E k x 0 = true) :
+    ∀ x : ℤ, x.natAbs ≤ k → O k x 0 = true := by
+  intro x hx
+  rw [o_step, h x hx]
+  by_cases hi : x.natAbs < k
+  · rw [h (x-1) (by omega), h (x+1) (by omega)]
+    have eq : E k x (0-1) = E k x (0+1) := by
+      unfold E
+      simpa using refl_y (2*k) x 1
+    rw [eq]
+    cases E k x (0+1) <;> decide
+  · have hbound : x.natAbs = k := by omega
+    rw [suppE k x (0-1) (by unfold rad; omega),
+      suppE k x (0+1) (by unfold rad; omega)]
+    by_cases hxpos : 0 ≤ x
+    · rw [h (x-1) (by omega), suppE k (x+1) 0 (by unfold rad; omega)]
+      decide
+    · rw [h (x+1) (by omega), suppE k (x-1) 0 (by unfold rad; omega)]
+      decide
 
-theorem low (t : ℕ) : ∀ M : ℕ,
-    ∑ k ∈ Finset.range (t + 1 + M), (if k ≤ t then (10 : ℤ) ^ k else 0) = G (t + 1) := by
-  intro M
-  induction M with
-  | zero => exact lowS t (t + 1) (le_refl _)
-  | succ M ih =>
-    rw [show t + 1 + (M + 1) = (t + 1 + M) + 1 from rfl, Finset.sum_range_succ, ih,
-      if_neg (by omega), add_zero]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem fillNext (k : ℕ) (hk : 2 ≤ k) (h : ∀ x : ℤ, x.natAbs ≤ k → O k x 0 = true) :
+    ∀ x : ℤ, x.natAbs ≤ k+1 → E (k+1) x 0 = true := by
+  intro x hx
+  rw [e_step]
+  by_cases hi : x.natAbs ≤ k
+  · rw [h x hi]
+    by_cases hxpos : 0 < x
+    · rw [h (x-1) (by omega)]
+      simp [G]
+    · rw [h (x+1) (by omega)]
+      simp [G]
+  · have hb : x.natAbs = k+1 := by omega
+    rw [suppO k x 0 (by unfold rad; omega),
+      suppO k x (0-1) (by unfold rad; omega),
+      suppO k x (0+1) (by unfold rad; omega)]
+    by_cases hxpos : 0 ≤ x
+    · rw [h (x-1) (by omega), suppO k (x+1) 0 (by unfold rad; omega)]
+      decide
+    · rw [h (x+1) (by omega), suppO k (x-1) 0 (by unfold rad; omega)]
+      decide
 
-theorem high (T : ℕ) : ∀ M : ℕ,
-    ∑ k ∈ Finset.range (T + M), (if T ≤ k then (10 : ℤ) ^ k else 0) = 10 ^ T * G M := by
-  intro M
-  induction M with
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem fillE (k : ℕ) (hk : 2 ≤ k) :
+    ∀ x : ℤ, x.natAbs ≤ k → E k x 0 = true := by
+  obtain ⟨m,rfl⟩ : ∃ m, k=m+2 := ⟨k-2,by omega⟩
+  induction m with
   | zero =>
-    rw [show T + 0 = T from rfl, Finset.sum_eq_zero (fun k hk => if_neg (by
-      have := Finset.mem_range.mp hk
-      omega))]
-    exact (mul_zero _).symm
-  | succ M ih =>
-    rw [show T + (M + 1) = (T + M) + 1 from rfl, Finset.sum_range_succ, ih,
-      if_pos (by omega), show G (M + 1) = G M + 10 ^ M from rfl, pow_add]
-    ring
+    intro x hx
+    have h1 : -2 ≤ x := by omega
+    have h2 : x ≤ 2 := by omega
+    interval_cases x <;> decide +kernel
+  | succ m ih =>
+    have h := fillNext (m+2) (by omega) (fillO (m+2) (by omega) (ih (by omega)))
+    simpa only [show (m+1)+2=m+2+1 by omega] using h
 
-theorem GC : ∀ M : ℕ, 9 * G M + 1 = 10 ^ M := by
-  intro M
-  induction M with
-  | zero => rfl
-  | succ M ih =>
-    rw [show G (M + 1) = G M + 10 ^ M from rfl, pow_succ]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem axisE (k : ℕ) (hk : 2 ≤ k) (x : ℤ) :
+    E k x 0 = decide (x.natAbs ≤ k) := by
+  by_cases h : x.natAbs ≤ k
+  · rw [fillE k hk x h, decide_eq_true h]
+  · rw [suppE k x 0 (by unfold rad; omega), decide_eq_false h]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem axisO (k : ℕ) (hk : 2 ≤ k) (x : ℤ) :
+    O k x 0 = decide (x.natAbs ≤ k) := by
+  by_cases h : x.natAbs ≤ k
+  · rw [fillO k hk (fillE k hk) x h, decide_eq_true h]
+  · rw [suppO k x 0 (by unfold rad; omega), decide_eq_false h]
+
+def R (k : ℕ) : ℤ := ∑ i ∈ range k, (10 : ℤ)^i
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem Rstep (k : ℕ) : R (k+1) = R k + 10^k := Finset.sum_range_succ _ _
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem Rmul (k : ℕ) : 9 * R k = 10^k-1 := by
+  induction k with
+  | zero => norm_num [R]
+  | succ k ih =>
+    rw [Rstep,pow_succ]
     linarith
 
-theorem aE (T : ℕ) (hT : 2 ≤ T) : (a (2 * T) : ℤ) = G (T + 1) := by
-  rw [a_of (2 * T) (fun j => j ≤ T) (fun i => i ≤ T) (axE T hT) (by intro j i h; omega),
-    show 2 * T + 1 = T + 1 + T by omega]
-  exact low T T
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem sumA (n : ℕ) : (a n : ℤ) =
+    ∑ i ∈ range (n+1), ((state n (-(i : ℤ)) 0).toNat : ℤ) * (10 : ℤ)^i := by
+  unfold a
+  push_cast
+  rw [← Finset.sum_range_reflect (fun i => ((state n (-(i : ℤ)) 0).toNat : ℤ) * (10:ℤ)^i)]
+  apply Finset.sum_congr rfl
+  intro i hi
+  have hi' : i ≤ n := by simpa using Nat.le_of_lt_succ (mem_range.mp hi)
+  have h : (i : ℤ) - n = -((n-i : ℕ) : ℤ) := by omega
+  simpa only [Nat.add_sub_cancel, h]
 
-theorem aO (t : ℕ) (ht : 1 ≤ t) : (a (2 * t + 1) : ℤ) = 10 ^ (t + 1) * G (t + 1) := by
-  rw [a_of (2 * t + 1) (fun j => t + 1 ≤ j) (fun i => t + 1 ≤ i) (axO t ht)
-    (by intro j i h; omega), show 2 * t + 1 + 1 = t + 1 + (t + 1) by omega]
-  exact high (t + 1) (t + 1)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem avalE (k : ℕ) (hk : 2 ≤ k) : (a (2*k) : ℤ) = R (k+1) := by
+  rw [sumA]
+  unfold R
+  have hs : (range (2*k+1)).filter (fun i => i ≤ k) = range (k+1) := by
+    ext i
+    simp
+    omega
+  rw [← hs]
+  rw [Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro i hi
+  change ((E k (-(i:ℤ)) 0).toNat : ℤ) * 10^i = _
+  rw [axisE k hk]
+  by_cases h : i ≤ k <;> simp [h]
 
-theorem a0 : (a 0 : ℤ) = 1 := by
-  rw [a_of 0 (fun j => j = 0) (fun i => i = 0) ax0 (by intro j i h; omega)]
-  norm_num [Finset.sum_range_succ]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem avalO (k : ℕ) (hk : 2 ≤ k) : (a (2*k+1) : ℤ) = R (2*k+2) - R (k+1) := by
+  rw [sumA]
+  unfold R
+  have hs : (range (2*k+2)).filter (fun i => i ≤ k) = range (k+1) := by
+    ext i
+    simp
+    omega
+  rw [← hs, Finset.sum_filter, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro i hi
+  have hh := axisO k hk (-(i:ℤ))
+  unfold O at hh
+  have ee : state (2*k+1) (-(i:ℤ)) 0 = !decide (i ≤ k) := by
+    have hh2 := congrArg Bool.not hh
+    simpa using hh2
+  rw [ee]
+  by_cases h : i ≤ k <;> simp [h]
 
-theorem a1 : (a 1 : ℤ) = 10 := by
-  rw [a_of 1 (fun j => 1 ≤ j) (fun i => 1 ≤ i) ax1 (by intro j i h; omega)]
-  norm_num [Finset.sum_range_succ]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem even_formula (k : ℕ) (hk : 2 ≤ k) : 9*(a (2*k) : ℤ) = 10^(k+1)-1 := by
+  rw [avalE k hk,Rmul]
 
-theorem a2 : (a 2 : ℤ) = 10 := by
-  rw [a_of 2 (fun j => j = 1) (fun i => i = 1) ax2 (by intro j i h; omega)]
-  norm_num [Finset.sum_range_succ]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem odd_formula (k : ℕ) (hk : 2 ≤ k) : 9*(a (2*k+1) : ℤ) = 10^(2*k+2)-10^(k+1) := by
+  rw [avalO k hk, mul_sub,Rmul,Rmul]
+  ring
 
-theorem a3 : (a 3 : ℤ) = 1100 := by
-  rw [show (3 : ℕ) = 2 * 1 + 1 by norm_num, aO 1 (by norm_num)]
-  norm_num [G]
-
-theorem a4 : (a 4 : ℤ) = 111 := by
-  rw [show (4 : ℕ) = 2 * 2 by norm_num, aE 2 (by norm_num)]
-  norm_num [G]
-
-theorem a5 : (a 5 : ℤ) = 111000 := by
-  rw [show (5 : ℕ) = 2 * 2 + 1 by norm_num, aO 2 (by norm_num)]
-  norm_num [G]
-
-theorem a6 : (a 6 : ℤ) = 1111 := by
-  rw [show (6 : ℕ) = 2 * 3 by norm_num, aE 3 (by norm_num)]
-  norm_num [G]
-
-theorem a7 : (a 7 : ℤ) = 11110000 := by
-  rw [show (7 : ℕ) = 2 * 3 + 1 by norm_num, aO 3 (by norm_num)]
-  norm_num [G]
-
-theorem a8 : (a 8 : ℤ) = 11111 := by
-  rw [show (8 : ℕ) = 2 * 4 by norm_num, aE 4 (by norm_num)]
-  norm_num [G]
-
-theorem rec9 (n : ℕ) (hn : 8 < n) :
-    (a n : ℤ) = 111 * a (n - 2) - 1110 * a (n - 4) + 1000 * a (n - 6) := by
-  rcases Nat.even_or_odd' n with ⟨i, hi | hi⟩
-  · obtain ⟨s, rfl⟩ : ∃ s, n = 2 * (s + 3) := ⟨i - 3, by omega⟩
-    have h1 := GC (s + 1)
-    have h2 := GC (s + 2)
-    have h3 := GC (s + 3)
-    have h4 := GC (s + 4)
-    rw [show 2 * (s + 3) - 2 = 2 * (s + 2) by omega, show 2 * (s + 3) - 4 = 2 * (s + 1) by omega,
-      show 2 * (s + 3) - 6 = 2 * s by omega, aE (s + 3) (by omega), aE (s + 2) (by omega),
-      aE (s + 1) (by omega), aE s (by omega)]
-    apply mul_left_cancel₀ (show (9 : ℤ) ≠ 0 by norm_num)
-    linear_combination h4 - 111 * h3 + 1110 * h2 - 1000 * h1
-  · obtain ⟨s, rfl⟩ : ∃ s, n = 2 * (s + 3) + 1 := ⟨i - 3, by omega⟩
-    have h1 := GC (s + 1)
-    have h2 := GC (s + 2)
-    have h3 := GC (s + 3)
-    have h4 := GC (s + 4)
-    rw [show 2 * (s + 3) + 1 - 2 = 2 * (s + 2) + 1 by omega,
-      show 2 * (s + 3) + 1 - 4 = 2 * (s + 1) + 1 by omega,
-      show 2 * (s + 3) + 1 - 6 = 2 * s + 1 by omega, aO (s + 3) (by omega), aO (s + 2) (by omega),
-      aO (s + 1) (by omega), aO s (by omega)]
-    apply mul_left_cancel₀ (show (9 : ℤ) ≠ 0 by norm_num)
-    linear_combination 10 ^ (s + 4) * h4 - 111 * 10 ^ (s + 3) * h3 + 1110 * 10 ^ (s + 2) * h2 -
-      1000 * 10 ^ (s + 1) * h1
-
-def CF (n : ℕ) : Prop :=
-    (a (n) : ℤ) - 111 * (if 2 ≤ n then (a (n - 2) : ℤ) else 0)
-        + 1110 * (if 4 ≤ n then (a (n - 4) : ℤ) else 0)
-        - 1000 * (if 6 ≤ n then (a (n - 6) : ℤ) else 0)
-      = (if n = 0 then 1 else 0) + 10 * (if n = 1 then 1 else 0) - 101 * (if n = 2 then 1 else 0) - 10 * (if n = 3 then 1 else 0) + 111 * (if n = 4 then 1 else 0) - 1110 * (if n = 6 then 1 else 0) + 1000 * (if n = 8 then 1 else 0)
-
-theorem gf_lemma (h : ∀ n : ℕ, CF n) :
-    PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 10 * X ^ 2)) =
-      1 + 10 * X - 101 * X ^ 2 - 10 * X ^ 3 + 111 * X ^ 4 - 1110 * X ^ 6 + 1000 * X ^ 8 := by
-  have e1 : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 10 * X ^ 2))
-      = PowerSeries.mk (fun n => (a n : ℤ)) - (111 : ℕ) • (PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 2)
-        + (1110 : ℕ) • (PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 4) - (1000 : ℕ) • (PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 6) := by
-    simp only [nsmul_eq_mul, Nat.cast_ofNat]
-    ring
-  have e2 : (1 + 10 * X - 101 * X ^ 2 - 10 * X ^ 3 + 111 * X ^ 4 - 1110 * X ^ 6 + 1000 * X ^ 8 : ℤ⟦X⟧)
-      = 1 + (10 : ℕ) • X - (101 : ℕ) • X ^ 2 - (10 : ℕ) • X ^ 3 + (111 : ℕ) • X ^ 4 - (1110 : ℕ) • X ^ 6 + (1000 : ℕ) • X ^ 8 := by
-    simp only [nsmul_eq_mul, Nat.cast_ofNat]
-  rw [e1, e2]
-  ext n
-  have hn := h n
-  unfold CF at hn
-  simp only [map_add, map_sub, map_nsmul]
-  simp only [coeff_mul_X_pow', coeff_mk, coeff_one, coeff_X, coeff_X_pow, nsmul_eq_mul,
-    Nat.cast_ofNat]
-  linarith [hn]
-
-theorem cf0 : CF 0 := by
-  unfold CF
-  norm_num [a0]
-
-theorem cf1 : CF 1 := by
-  unfold CF
-  norm_num [a1]
-
-theorem cf2 : CF 2 := by
-  unfold CF
-  norm_num [a0, a2]
-
-theorem cf3 : CF 3 := by
-  unfold CF
-  norm_num [a1, a3]
-
-theorem cf4 : CF 4 := by
-  unfold CF
-  norm_num [a0, a2, a4]
-
-theorem cf5 : CF 5 := by
-  unfold CF
-  norm_num [a1, a3, a5]
-
-theorem cf6 : CF 6 := by
-  unfold CF
-  norm_num [a0, a2, a4, a6]
-
-theorem cf7 : CF 7 := by
-  unfold CF
-  norm_num [a1, a3, a5, a7]
-
-theorem cf8 : CF 8 := by
-  unfold CF
-  norm_num [a2, a4, a6, a8]
-
-theorem cf_ge (n : ℕ) (hn : 9 ≤ n) : CF n := by
-  unfold CF
-  have h := rec9 n (by omega)
-  rw [if_pos (show 2 ≤ n by omega), if_pos (show 4 ≤ n by omega), if_pos (show 6 ≤ n by omega),
-    if_neg (show ¬ n = 0 by omega), if_neg (show ¬ n = 1 by omega), if_neg (show ¬ n = 2 by omega), if_neg (show ¬ n = 3 by omega), if_neg (show ¬ n = 4 by omega), if_neg (show ¬ n = 6 by omega), if_neg (show ¬ n = 8 by omega)]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem rec_even (m : ℕ) :
+    (a (2*(m+5)) : ℤ) = 111*a (2*(m+4)) - 1110*a (2*(m+3)) + 1000*a (2*(m+2)) := by
+  have h0 := even_formula (m+5) (by omega)
+  have h1 := even_formula (m+4) (by omega)
+  have h2 := even_formula (m+3) (by omega)
+  have h3 := even_formula (m+2) (by omega)
+  simp only [show m+5+1=m+6 by omega, show m+4+1=m+5 by omega,
+    show m+3+1=m+4 by omega, show m+2+1=m+3 by omega, pow_add] at h0 h1 h2 h3
+  norm_num at h0 h1 h2 h3
   linarith
 
-theorem cf_all (n : ℕ) : CF n := by
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ 9 ≤ n)
-    with h | h | h | h | h | h | h | h | h | h
-  · subst h
-    exact cf0
-  · subst h
-    exact cf1
-  · subst h
-    exact cf2
-  · subst h
-    exact cf3
-  · subst h
-    exact cf4
-  · subst h
-    exact cf5
-  · subst h
-    exact cf6
-  · subst h
-    exact cf7
-  · subst h
-    exact cf8
-  · exact cf_ge n h
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem rec_odd (m : ℕ) :
+    (a (2*(m+5)+1) : ℤ) = 111*a (2*(m+4)+1) - 1110*a (2*(m+3)+1) + 1000*a (2*(m+2)+1) := by
+  have h0 := odd_formula (m+5) (by omega)
+  have h1 := odd_formula (m+4) (by omega)
+  have h2 := odd_formula (m+3) (by omega)
+  have h3 := odd_formula (m+2) (by omega)
+  rw [show 2*(m+5)+2=2*m+12 by omega, show m+5+1=m+6 by omega] at h0
+  rw [show 2*(m+4)+2=2*m+10 by omega, show m+4+1=m+5 by omega] at h1
+  rw [show 2*(m+3)+2=2*m+8 by omega, show m+3+1=m+4 by omega] at h2
+  rw [show 2*(m+2)+2=2*m+6 by omega, show m+2+1=m+3 by omega] at h3
+  simp only [pow_add] at h0 h1 h2 h3
+  norm_num at h0 h1 h2 h3
+  linarith
 
-theorem main' : 
-    (∀ n : ℕ, 8 < n → (a n : ℤ) = 111 * a (n - 2) - 1110 * a (n - 4) + 1000 * a (n - 6)) ∧
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem av0 : (a 0 : ℤ) = 1 := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem av1 : (a 1 : ℤ) = 10 := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem av2 : (a 2 : ℤ) = 10 := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem av3 : (a 3 : ℤ) = 1100 := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem av4 : (a 4 : ℤ) = 111 := by
+  have h := even_formula 2 (by decide)
+  norm_num at h
+  omega
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem av5 : (a 5 : ℤ) = 111000 := by
+  have h := odd_formula 2 (by decide)
+  norm_num at h
+  omega
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem av6 : (a 6 : ℤ) = 1111 := by
+  have h := even_formula 3 (by decide)
+  norm_num at h
+  omega
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem av7 : (a 7 : ℤ) = 11110000 := by
+  have h := odd_formula 3 (by decide)
+  norm_num at h
+  omega
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem av8 : (a 8 : ℤ) = 11111 := by
+  have h := even_formula 4 (by decide)
+  norm_num at h
+  omega
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem av9 : (a 9 : ℤ) = 1111100000 := by
+  have h := odd_formula 4 (by decide)
+  norm_num at h
+  omega
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem rec_all (n : ℕ) (hn : 8 < n) :
+    (a n : ℤ) = 111*a (n-2) - 1110*a (n-4) + 1000*a (n-6) := by
+  by_cases h : n=9
+  · subst n
+    norm_num [av9,av7,av5,av3]
+  · obtain ⟨m,hm⟩ : ∃ m : ℕ, n=2*(m+5) ∨ n=2*(m+5)+1 := ⟨(n-10)/2,by omega⟩
+    rcases hm with rfl | rfl
+    · rw [show 2*(m+5)-2=2*(m+4) by omega,show 2*(m+5)-4=2*(m+3) by omega,
+        show 2*(m+5)-6=2*(m+2) by omega]
+      exact rec_even m
+    · rw [show 2*(m+5)+1-2=2*(m+4)+1 by omega,show 2*(m+5)+1-4=2*(m+3)+1 by omega,
+        show 2*(m+5)+1-6=2*(m+2)+1 by omega]
+      exact rec_odd m
+
+def cf (n : ℕ) : Prop :=
+    (a n : ℤ) - 111 * (if 2 ≤ n then (a (n-2) : ℤ) else 0)
+    + 1110 * (if 4 ≤ n then (a (n-4) : ℤ) else 0)
+    - 1000 * (if 6 ≤ n then (a (n-6) : ℤ) else 0) =
+      (if n=0 then 1 else 0) + 10*(if n=1 then 1 else 0)
+      -101*(if n=2 then 1 else 0) -10*(if n=3 then 1 else 0)
+      +111*(if n=4 then 1 else 0) -1110*(if n=6 then 1 else 0)
+      +1000*(if n=8 then 1 else 0)
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem coeffs (n : ℕ) : cf n := by
+  by_cases hn : n ≤ 8
+  · interval_cases n <;> unfold cf <;> norm_num [av0,av1,av2,av3,av4,av5,av6,av7,av8]
+  · unfold cf
+    have h := rec_all n (by omega)
+    rw [if_pos (show 2≤n by omega),if_pos (show 4≤n by omega),if_pos (show 6≤n by omega)]
+    rw [if_neg (show n≠0 by omega),if_neg (show n≠1 by omega),if_neg (show n≠2 by omega),
+      if_neg (show n≠3 by omega),if_neg (show n≠4 by omega),if_neg (show n≠6 by omega),if_neg (show n≠8 by omega)]
+    linarith
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem gf :
     PowerSeries.mk (fun n => (a n : ℤ)) *
       ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 10 * X ^ 2)) =
-      1 + 10 * X - 101 * X ^ 2 - 10 * X ^ 3 + 111 * X ^ 4 - 1110 * X ^ 6 + 1000 * X ^ 8
-    := by
-  exact ⟨fun n hn => rec9 n hn, gf_lemma cf_all⟩
+      1 + 10 * X - 101 * X ^ 2 - 10 * X ^ 3 + 111 * X ^ 4 - 1110 * X ^ 6 + 1000 * X ^ 8 := by
+  let S : ℤ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℤ))
+  have hd : S * ((1-X)*(1+X)*(1-10*X)*(1+10*X)*(1-10*X^2)) =
+      S - (111:ℕ) • (S*X^2) + (1110:ℕ) • (S*X^4) - (1000:ℕ) • (S*X^6) := by
+    simp only [nsmul_eq_mul,Nat.cast_ofNat]; ring
+  have hp : (1+10*X-101*X^2-10*X^3+111*X^4-1110*X^6+1000*X^8 : ℤ⟦X⟧) =
+      1+(10:ℕ)•X-(101:ℕ)•X^2-(10:ℕ)•X^3+(111:ℕ)•X^4-(1110:ℕ)•X^6+(1000:ℕ)•X^8 := by
+    simp only [nsmul_eq_mul,Nat.cast_ofNat]
+  change S * _ = _
+  rw [hd,hp]
+  ext n
+  have h := coeffs n
+  unfold cf at h
+  simp only [map_add,map_sub,map_nsmul]
+  simp only [coeff_mul_X_pow',coeff_mk, coeff_one,coeff_X,coeff_X_pow,nsmul_eq_mul,Nat.cast_ofNat,S]
+  linarith
 
-end OMA.OEISA279877C2
+end Rule213Dotty
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a279877_c2.main := by
-  exact OMA.OEISA279877C2.main'
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 10000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a279877_c2.main :=
+  ⟨Rule213Dotty.rec_all, Rule213Dotty.gf⟩
