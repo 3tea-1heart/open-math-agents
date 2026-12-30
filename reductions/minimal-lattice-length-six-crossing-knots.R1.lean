@@ -2,7 +2,6 @@ import OMAStatements.S_minimal_lattice_length_six_crossing_knots
 
 /-!
 # Reduction of `minimal-lattice-length-six-crossing-knots` to a single length
-Credit: @PRSadmin
 
 `main` quantifies over every `n ≤ 38`. Lattice polygons have even length, so the odd lengths are empty, and the
 remaining lengths collapse to one: if every lattice polygon can be lengthened by two steps without changing its knot
@@ -14,12 +13,10 @@ The parity fact used here is proved, not assumed: a lattice step flips the parit
 summing around the closed polygon gives `Even n`.
 -/
 
+
 namespace OMA.R_minimal_lattice_length_six_crossing_knots_R1
 
 open OMA.S_minimal_lattice_length_six_crossing_knots
-
-/-- Parity of the sum of the coordinates, in `ZMod 2`. -/
-def chi (x : Fin 3 → ℤ) : ZMod 2 := ∑ k, (x k : ZMod 2)
 
 lemma chi_abs (a : ℤ) : ((|a| : ℤ) : ZMod 2) = (a : ZMod 2) := by
   rcases abs_cases a with ⟨h, _⟩ | ⟨h, _⟩
@@ -28,7 +25,7 @@ lemma chi_abs (a : ℤ) : ((|a| : ℤ) : ZMod 2) = (a : ZMod 2) := by
     exact CharTwo.neg_eq _
 
 /-- A lattice step flips the parity of the sum of the coordinates. -/
-lemma chi_step {x y : Fin 3 → ℤ} (h : Adjacent x y) : chi y = chi x + 1 := by
+lemma chi_step {x y : Fin 3 → ℤ} (h : Adjacent x y) : (∑ k, (y k : ZMod 2)) = (∑ k, (x k : ZMod 2)) + 1 := by
   have h1 : ((∑ k, |x k - y k| : ℤ) : ZMod 2) = 1 := by rw [h]; norm_num
   rw [Int.cast_sum] at h1
   simp only [chi_abs] at h1
@@ -40,7 +37,6 @@ lemma chi_step {x y : Fin 3 → ℤ} (h : Adjacent x y) : chi y = chi x + 1 := b
   have h5 : (∑ k, (x k : ZMod 2)) + (∑ k, (y k : ZMod 2)) = 1 := by
     rw [← Finset.sum_add_distrib, ← h2]
     exact Finset.sum_congr rfl (fun k _ => (CharTwo.sub_eq_add _ _).symm)
-  unfold chi
   have h6 : (∑ k, (y k : ZMod 2)) = 1 - ∑ k, (x k : ZMod 2) := by
     rw [eq_sub_iff_add_eq, add_comm]
     exact h5
@@ -48,14 +44,14 @@ lemma chi_step {x y : Fin 3 → ℤ} (h : Adjacent x y) : chi y = chi x + 1 := b
 
 /-- The length of a lattice polygon is even. -/
 lemma even_of_mem_polygons {n : ℕ} {w : Fin n → Fin 3 → ℤ} (hw : w ∈ polygons n) : Even n := by
-  have hstep : ∀ i : Fin n, chi (w (finRotate n i)) = chi (w i) + 1 := fun i => chi_step (hw.2.2.2 i)
-  have hone : ∀ i : Fin n, (chi (w (finRotate n i)) - chi (w i)) = 1 := fun i => by
+  have hstep : ∀ i : Fin n, (∑ k, (w (finRotate n i) k : ZMod 2)) = (∑ k, (w i k : ZMod 2)) + 1 := fun i => chi_step (hw.2.2.2 i)
+  have hone : ∀ i : Fin n, ((∑ k, (w (finRotate n i) k : ZMod 2)) - (∑ k, (w i k : ZMod 2))) = 1 := fun i => by
     rw [hstep i]; abel
-  have hsum1 : (∑ i : Fin n, (chi (w (finRotate n i)) - chi (w i))) = ∑ _i : Fin n, (1 : ZMod 2) :=
+  have hsum1 : (∑ i : Fin n, ((∑ k, (w (finRotate n i) k : ZMod 2)) - (∑ k, (w i k : ZMod 2)))) = ∑ _i : Fin n, (1 : ZMod 2) :=
     Finset.sum_congr rfl (fun i _ => hone i)
   have hsum2 : (∑ _i : Fin n, (1 : ZMod 2)) = ((n : ℕ) : ZMod 2) := by simp
-  have hzero : (∑ i : Fin n, (chi (w (finRotate n i)) - chi (w i))) = 0 := by
-    rw [Finset.sum_sub_distrib, Equiv.sum_comp (finRotate n) (fun i => chi (w i)), sub_self]
+  have hzero : (∑ i : Fin n, ((∑ k, (w (finRotate n i) k : ZMod 2)) - (∑ k, (w i k : ZMod 2)))) = 0 := by
+    rw [Finset.sum_sub_distrib, Equiv.sum_comp (finRotate n) (fun i => (∑ k, (w i k : ZMod 2))), sub_self]
   have hn0 : ((n : ℕ) : ZMod 2) = 0 := by
     rw [← hsum2, ← hsum1]
     exact hzero
