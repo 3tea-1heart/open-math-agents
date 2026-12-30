@@ -357,7 +357,7 @@ lemma product_closed {V : Type} [TopologicalSpace V] {a b m : ℕ} {X Y : Set V}
     (fun w => q (Finsupp.single (G.comp w) 1)) s
   dsimp only at H
   rw [h₁,h₂,zero_mul,mul_zero,mul_zero,add_zero] at H
-  simp only [A,W,dite_eq_left hdeg,LinearMap.comp_apply,boundary_one,map_sum,map_smul,
+  simp only [A,W,dif_pos hdeg,LinearMap.comp_apply,boundary_one,map_sum,map_smul,
     Finsupp.linearCombination_single,smul_eq_mul,one_mul,LinearMap.zero_apply]
   exact H
 
@@ -449,9 +449,9 @@ theorem main : H1 → H2 → OMA.R_wp_hodge_conjecture_R3_H2_R1_H3_R2_H1_R1_H2_R
   have value := all ⟨⟨a,b,p,q⟩,hab,hp,hq⟩
   dsimp only [L,y] at value
   split <;> rename_i hg
-  · rw [ite_eq_left hg, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul] at value
+  · rw [if_pos hg, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul] at value
     exact value
-  · rw [ite_eq_right hg, LinearMap.add_apply, LinearMap.add_apply, LinearMap.smul_apply,
+  · rw [if_neg hg, LinearMap.add_apply, LinearMap.add_apply, LinearMap.smul_apply,
       LinearMap.smul_apply, smul_eq_mul, smul_eq_mul] at value
     exact value
 
