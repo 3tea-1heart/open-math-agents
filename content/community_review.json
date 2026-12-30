@@ -47711,6 +47711,120 @@
     "jswiergo"
    ],
    "issue": 236816
+  },
+  "mo-478508": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/478508",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-478508.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-478508.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236871"
+   ],
+   "reason": "Community review (issue 236871): The formalized theorem over-specializes a general question about cyclic groups `Z_m` and arbitrary finite groups `G` to a single concrete case `ZMod 3`. On https://mathoverflow.net/questions/478508 , the asker requests the minimal number `k` of cocycle evaluations determining `[φ]` in `H^n(G, U(1))`, explicitly stating: \"The case I care about the most is n=3, G=Z_m, but if there is a general answer I'd appreciate that.\" Even though the formalization notes acknowledge \"the case of most interest is n = 3, G = Z_m\", the theorem hardcodes only `m = 3` (`ZMod 3`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-478508.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-478508.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236871
+  },
+  "erdos-335": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://www.erdosproblems.com/335",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/erdos-335.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/erdos-335.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236881"
+   ],
+   "reason": "Community review (issue 236881): The formalization replaces Erdős Problem #335 at https://www.erdosproblems.com/335 with a single concrete modulo-5 example, omitting the characterisation that the problem asks for. Verifying that one pair of unions of residue classes modulo 5 has `d(A) = 2/5`, `d(B) = 2/5`, and `d(A + B) = 4/5` does not state or resolve the general characterisation of positive-density sets with additive sumset density. Verbatim prompt on https://www.erdosproblems.com/335 : - `Let d(A) denote the density of A ⊆ ℕ. Characterise those A,B ⊆ ℕ with positive density such that d(A+B) = d(A)+d(B).` In contrast, `theorem main` fixes `def A : Set ℕ := {n | n % 5 = 0 ∨ n % 5 = 1}` and `def B : Set ℕ := {n | n % 5 = 0 ∨ n % 5 = 2}` and asserts only `HasDensity A (2 / 5) ∧ HasDensity B (2 / 5) ∧ HasDensity (Set.image2 (· + ·) A B) (2 / 5 + 2 / 5)`, and the file header explicitly notes `Not stated here: the characterisation asked for (the page reports only a partial result).` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/erdos-335.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/erdos-335.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236881
+  },
+  "mo-141970": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/141970",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141970.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-141970.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236911"
+   ],
+   "reason": "Community review (issue 236911): The MathOverflow question asks to maximize the minimum pairwise Euclidean distance between vectors Q_i whose Gram matrix is the inverse of a real symmetric Z-matrix A with unit row sums and fixed trace T. Instead of formalizing that optimization problem, `main` omits the vectors Q_i, the trace constraint, and the maximization objective completely, proving only the post's opening background remark (`IsNonsingularMMatrix A`). - https://mathoverflow.net/questions/141970 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141970.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-141970.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 236911
+  },
+  "mo-132443": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/132443",
+    "https://github.com/lefttosolve2/open-math-agents/pull/178640",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-132443.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-132443.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236927"
+   ],
+   "reason": "Community review (issue 236927): The MathOverflow post asks for tools to solve an infinite-dimensional linear programming problem over a continuous domain `x ∈ Ω ⊆ ℝⁿ`, whereas the Lean formalization proves only five finite-sum MDP identities over finite types `[Fintype S] [Fintype A]`. Neither the continuous density LP nor any discretization error bound connecting a finite model back to `Ω` appears in Lean. **Divergence:** - Source (MathOverflow 132443, *Tools for 'infinite-dimensional linear programming'*): https://mathoverflow.net/questions/132443 Opening text: `I was wondering, whether you could point me to some tools with which I could tackle the following 'infinite-dimensional linear programming' problem: Notation: a=1,2,\\dots,A, x \\in \\Omega:=\\{x \\in \\mathbb{R}^n \\mid \\sum ...` - Docstring in `statements/mo-132443.lean` explicitly states it formalizes finite-model helper estimates instead of the continuous density LP: `The density LP in the source is the stationary occupation-measure LP. These are the finite-model identities and estimates used to approximate it: reference-mass normalization, Bellman residual certificates, stability under a common kernel minorant, and a total-variation error bound for an agg…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236927
+  },
+  "mo-112102": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/112102",
+    "https://github.com/lefttosolve2/open-math-agents/pull/177128",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-112102.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-112102.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236940"
+   ],
+   "reason": "Community review (issue 236940): Live MathOverflow 112102 asks whether it is possible to find a probability density function for the time integral of a one-dimensional Markov process given its initial state and transition density function. The formal statement omits both the Markov transition density hypothesis and any density conclusion, proving only general Fubini moment identities, complex MGF convergence, and uniqueness of the law from finite-dimensional marginals. Source post: https://mathoverflow.net/questions/112102 Merged proof PR #177128: https://github.com/lefttosolve2/open-math-agents/pull/177128 Verbatim quote from MathOverflow 112102: \"P is a one-dimensional Markov stochastic process that runs on time interval [0, t_f]. I know its transition function: P(0) = x_0 and for any 0 = t_a t_b = t_f, the function f(x_b | x_a, t_a, t_b) describes the probability that P(t_b) = x_b given that P(t_a) = x_a (so f is a density function in its first parameter). Now, let I be the random variable described by \\int_0^{t_f} P(s) ds for a random realization of P. Is it possible to find a density function for I in terms of f and x_0?\" Gap acknowledged in `statements/mo-112102.lean`: - Docstring admission: \"The result reco…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236940
+  },
+  "mo-126546": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/126546",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-126546.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-126546.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236951"
+   ],
+   "reason": "Community review (issue 236951): MathOverflow question 126546 sets up Cox-Ross-Rubinstein pricing for an American put option with general interest rate `r`, strike `K`, and initial share price `s`, asking why `V_{0,0}` splits into odd and even curves as the step count `n` varies. The formalized statement silently specializes to `r = 0` (`upProb u := 1/(1+u)`) and `K = s = 1`, collapsing the American put to a European put (`american u n s = european u n s`), removing the optimal early-exercise boundary completely, and proving an exact odd-to-even flatness identity that depends on being zero-rate and at-the-money. - https://mathoverflow.net/questions/126546 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-126546.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-126546.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236951
+  },
+  "mo-149838": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/149838",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-149838.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-149838.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236957"
+   ],
+   "reason": "Community review (issue 236957): The MathOverflow post asks two questions about choosing 125 vanishing 3-cycles and the cohomology algebra of a small resolution in a conifold transition of the nodal Dwork quintic, while accidentally writing `+5` instead of `-5` in the quintic equation. The Lean statement drops both actual questions and targets only that `+5` setup sign misprint so the proof can refute it. **Divergence:** - Source (MathOverflow 149838, *Cohomology and conifold transition for the quintic*): https://mathoverflow.net/questions/149838 Actual questions asked: `1) How do we choose these 125 cycles to get Y? ... I suppose that the 3-cycles need to satisfy some relations what are these relations? Are these homological conditions if they exist sufficient?` `2) I suppose that the small resolution also depends on these choices, in particular do we know the cohomology algebra of the small resolution.` - Docstring in the Lean statement explicitly states: `The statement is the weakest part of the asker's claim: Y has at least one singular point. (The 125-node quintic of the Dwork pencil is the one with -5 X₀X₁X₂X₃X₄.)` and `Not stated: the Betti numbers and the questions on conifold transitions that the question…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236957
   }
  },
  "known": {
@@ -95140,6 +95254,374 @@
     "jswiergo"
    ],
    "issue": 236835
+  },
+  "oeis-a104977": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://arxiv.org/abs/1803.05164",
+    "https://mathoverflow.net/questions/292231",
+    "https://oeis.org/A104977",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a104977.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a104977.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236836"
+   ],
+   "reason": "Community review (issue 236836): This problem was already settled before formalization by Johann Cigler in \"A curious class of Hankel determinants\" at https://arxiv.org/abs/1803.05164 (March 2018) and the connected analysis at https://mathoverflow.net/questions/292231 , more than eight years prior to PR #222423. Those works evaluate the Hankel determinants for the sparse power series `Sum_{k=0} x^(2^k - 1)` and prove that the S-fraction continued fraction coefficients equal `(-1)^{A090678(m+1)}` via the parity of non-squashing partitions into distinct parts, settling Michael Somos's conjecture on https://oeis.org/A104977 : [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a104977.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a104977.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236836
+  },
+  "oeis-a259780": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://co-dex.io/papers/bounded-displacement-recurrence-orders.pdf",
+    "https://github.com/cole-dexter/research/blob/main/proofs/BoundedDisplacementMinimalSeven.lean",
+    "https://arxiv.org/abs/2609.23224",
+    "https://github.com/lefttosolve2/open-math-agents/pull/155801",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a259780.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a259780.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236838"
+   ],
+   "reason": "Community review (issue 236838): The exact minimal recurrence order theorem formalized for OEIS A259780 was already proved and formalized in Lean 4 by Cole Dexter and GPT 6.2 Astra prior to both the OMA statement PR #51466 and the merged proof PR #155801 by brownjasonlee. While Alekseyev and Khomovsky established only the upper bound of 1780 via symmetric-band transfer orbits, Dexter's earlier manuscript and Lean formalization proved both the index-0 recurrence and the sharp 1780 lower bound. Prior paper (Nov 28, 2026): https://co-dex.io/papers/bounded-displacement-recurrence-orders.pdf Prior Lean proof (committed 2026-11-29T00:39:33Z): https://github.com/cole-dexter/research/blob/main/proofs/BoundedDisplacementMinimalSeven.lean Upper-bound reference (Theorem 5.2): https://arxiv.org/abs/2609.23224 Merged OMA proof PR #155801 (2026-11-30T13:24:34Z): https://github.com/lefttosolve2/open-math-agents/pull/155801 Verbatim quote from Cole Dexter and GPT 6.2 Astra (Theorem 1): \"Theorem 1. For k = 7, the least possible order in (1) is 1780. A monic recurrence of this order holds from N = 0. Every rational recurrence valid from any finite N has order at least 1780.\" \"Date: November 28, 2026.\" Timeline verification: - `cole…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236838
+  },
+  "oeis-a263626": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A263626",
+    "https://oeis.org/A341941",
+    "https://github.com/lefttosolve2/open-math-agents/pull/53029",
+    "https://github.com/lefttosolve2/open-math-agents/pull/120604",
+    "https://palomar-registry.org/render?id=PALOMAR-2026-11-29-000126&version=1",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a263626.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236841"
+   ],
+   "reason": "Community review (issue 236841): This target duplicates Peter Luschny's identity equating the number of self-complementary Seidel matrix equivalence classes A263626(n) to the alternating sum over edge counts of unlabeled even graphs Sum_k (-1)^k A341941(n, k) (statements/oeis-a263626.lean lines 9-13, 45-47). The identical conjecture was already formalized in statements/oeis-a341941.lean (lines 10-11, 202-207), proved in proofs/oeis-a341941.lean (lines 462-473), merged on 2026-11-29T03:23:06Z prior to PR #81688 and PR #120604, and registered in the Palomar Registry on 2026-11-29. See https://oeis.org/A263626 , https://oeis.org/A341941 , https://github.com/lefttosolve2/open-math-agents/pull/53029 , https://github.com/lefttosolve2/open-math-agents/pull/120604 , and https://palomar-registry.org/render?id=PALOMAR-2026-11-29-000126&version=1 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a263626.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a263626.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236841
+  },
+  "oeis-a239275": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://arxiv.org/abs/1707.04451",
+    "https://oeis.org/A239275",
+    "https://oeis.org/A001896",
+    "https://oeis.org/A157779",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a239275.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a239275.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236842"
+   ],
+   "reason": "Community review (issue 236842): Paul Curtz's formula on OEIS A239275 is already settled by the existing Bernoulli and cosecant identities in the OEIS together with Wolfdieter Lang's 2017 paper. Specifically, OEIS A001896 and A157779 identify the numerators of the cosecant numbers `2^(2m) * B(2m, 1/2)` with `A157779(2m)` while A001897 gives their denominators (and odd terms vanish), and Lang's paper cited on A239275 derives the generalized Bernoulli binomial-transform relation connecting `2^k * B(k, 1/2)` to `2^n * B(n, 1)`. - https://arxiv.org/abs/1707.04451 - https://oeis.org/A239275 - https://oeis.org/A001896 - https://oeis.org/A157779 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a239275.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a239275.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 236842
+  },
+  "oeis-a389917": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A389917",
+    "https://arxiv.org/abs/2511.03847",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a389917.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a389917.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236848"
+   ],
+   "reason": "Community review (issue 236848): The Ulas-Ulas conjecture `∀ p : ℕ, p.Prime → Irreducible (B p)` formalized in `statements/oeis-a389917.lean` (line 37) for OEIS A389917 ( https://oeis.org/A389917 ) was already proved by David Altizio in 'Zeros of Stern polynomials in the complex plane' ( https://arxiv.org/abs/2511.03847 , Nov 2025), which showed `{|w - 2| = 1}` is root-free via the Parabola Theorem and deduced irreducibility for every prime `p`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a389917.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a389917.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236848
+  },
+  "oeis-a390878": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A390878",
+    "https://oeis.org/A237271",
+    "https://arxiv.org/abs/2605.22763",
+    "https://github.com/google-deepmind/alphaproof-nexus-results/blob/main/APNOutputs/OEIS/oeis_a237271_conjecture_2.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a390878.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a390878.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236853"
+   ],
+   "reason": "Community review (issue 236853): The finite weighted-list identity `a n = totalDenseBlocks n` formalized in `statements/oeis-a390878.lean` (line 64) for OEIS A390878 ( https://oeis.org/A390878 ) follows by one-line partition-weighted summation directly from OEIS A237271 Conjecture 2 ( https://oeis.org/A237271 ), as both `statements/oeis-a390878.lean` (lines 27-31) and `proofs/oeis-a390878.lean` (lines 110-118) explicitly recognize. That local identity was already proved prior to PR #224776 (`2026-12-07T20:47:57Z`) by Hartmut Hoft and in Google DeepMind's AlphaProof Nexus ( https://arxiv.org/abs/2605.22763 and https://github.com/google-deepmind/alphaproof-nexus-results/blob/main/APNOutputs/OEIS/oeis_a237271_conjecture_2.lean , `2026-05-13T09:52:17Z`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a390878.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a390878.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236853
+  },
+  "oeis-a392694": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://github.com/the-omega-institute/trureturing/pull/6600",
+    "https://github.com/the-omega-institute/trureturing/blob/main/D5/S1/Words/Compositions/ZeroPrependedFirstSumsOddParts.lean",
+    "https://github.com/lefttosolve2/open-math-agents/pull/75820",
+    "https://oeis.org/A392694",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a392694.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a392694.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236859"
+   ],
+   "reason": "Community review (issue 236859): The bijection between A392694 partitions and partitions into distinct parts (A000009) was already formalized in Lean in a public library over two months before the OMA submission. Specifically, pull request #6600 in the-omega-institute/trureturing, merged on 2026-09-09, directly proves the same identity for all natural numbers `n`. **Prior public Lean proof:** - Pull request (created 2026-09-09T08:05:40Z, merged 2026-09-09T08:18:51Z): https://github.com/the-omega-institute/trureturing/pull/6600 - File `D5/S1/Words/Compositions/ZeroPrependedFirstSumsOddParts.lean` defines: [code] and proves: [code] - Direct source link: https://github.com/the-omega-institute/trureturing/blob/main/D5/S1/Words/Compositions/ZeroPrependedFirstSumsOddParts.lean - Target theorem in `statements/oeis-a392694.lean`: [code] - OMA PR #75820 (created 2026-11-29T08:43:28Z): https://github.com/lefttosolve2/open-math-agents/pull/75820 - OEIS entry: https://oeis.org/A392694 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a392694.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a392694.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236859
+  },
+  "oeis-a376464": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://zenodo.org/records/23980342",
+    "https://oeis.org/A376464",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a376464.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a376464.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236861"
+   ],
+   "reason": "Community review (issue 236861): This problem was already settled before formalization by Lien-Hung Su in \"Binomial-Kernel Supercongruences and Laurent Constant-Term Identities\" at https://zenodo.org/records/23980342 (published November 5, 2026, predating PR #68211 on November 29, 2026). As verified in Section 9.7 of that manuscript, Su establishes \"all-height cubic supercongruence arguments for the applicable unshifted and shifted towers\" for https://oeis.org/A376464 (stating \"This establishes the shifted congruence for A376464\"), covering both supercongruences for all primes `p = 5` and `n, r = 1`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a376464.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a376464.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 236861
+  },
+  "oeis-a380291": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://zenodo.org/records/23696124",
+    "https://oeis.org/A380291",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a380291.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a380291.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236863"
+   ],
+   "reason": "Community review (issue 236863): This problem was already settled before formalization by Lien-Hung Su in \"Cubic Supercongruences for Coefficients of Powers of Euler Products\" at https://zenodo.org/records/23696124 (published October 27/28, 2026, more than a month before PR #148127 on November 30, 2026). That paper explicitly covers the https://oeis.org/A380291 Euler product `Prod_{k=1} (1 + x^k)^(k^2)` and proves `u_{n p^r} ≡ u_{n p^(r-1)} (mod p^{3r})` for all primes `p = 7` and positive integers `n, r`, which yields `a(p) ≡ 1 (mod p^3)` as the `n = r = 1` case since `a(1) = 1`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a380291.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a380291.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 236863
+  },
+  "oeis-a356446": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://zenodo.org/records/24054679",
+    "https://doi.org/10.5281/zenodo.24054679",
+    "https://oeis.org/A356446",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a356446.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a356446.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236865"
+   ],
+   "reason": "Community review (issue 236865): Lien-Hung Su's preprint 'Reciprocal-Product Identities for Linear and Cyclic Permutations', published November 8, 2026, already settles OEIS A356446 before this problem's November 29, 2026 submission. Using arithmetic-chain templates and explicit certificates for small sizes, the paper constructs for every n = 6 a linear permutation beginning with (2, 1) whose adjacent products are pairwise distinct and have reciprocals summing to 1, directly matching the formalized theorem (`∀ n : ℕ, 5 n → ∃ σ : Equiv.Perm (Fin n), ...`) and proof approach. - https://zenodo.org/records/24054679 - https://doi.org/10.5281/zenodo.24054679 - https://oeis.org/A356446 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a356446.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a356446.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 236865
+  },
+  "oeis-a188288": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A188288",
+    "https://arxiv.org/abs/1107.1130",
+    "https://github.com/lefttosolve2/open-math-agents/pull/170921",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a188288.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a188288.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236869"
+   ],
+   "reason": "Community review (issue 236869): The power series identity formalized for OEIS A188288 was already proved in 2011 as Theorem 14 of Applegate, LeBrun, and Sloane's Dismal Arithmetic. Although the OEIS entry still carries an unedited comment saying the generating function is a conjecture, both the statement header and the merged proof PR explicitly state that it formalizes that published theorem. OEIS entry: https://oeis.org/A188288 Prior theorem (pp. 20, 25): https://arxiv.org/abs/1107.1130 Merged proof PR #170921: https://github.com/lefttosolve2/open-math-agents/pull/170921 Verbatim quote from Applegate, LeBrun, and Sloane (Theorem 14, eq. 32): \"Theorem 14. sum_{k=3}^infty d_2(2^k - 3) z^k = z + z^3/(1-z) + sum_{l=3}^infty (1-z)^2 z^l / (1 - 2z + z^{l-1} - z^l + z^{l+2}) = z + 2z^3 + 2z^4 + 2z^5 + 4z^6 + 6z^7 + 10z^8 + ... (A188288)\" \"and now (32) follows from M^(1)(z) = z + z^3/(1-z), M^(2)(z) = 0, and Theorem 17. This completes the proof of Theorem 14.\" PR #170921 body and statements/oeis-a188288.lean match directly: - PR #170921 (`NOELOO6`): \"Formalizes Theorem 14 of Applegate, LeBrun and Sloane’s Dismal Arithmetic ... from the lunar-divisor definition.\" - `OMA.S_oeis_a188288.main`: `PowerSeries.mk (fun n = (co…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236869
+  },
+  "mo-103781": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://stacks.math.columbia.edu/tag/05A5",
+    "https://mathoverflow.net/questions/103781",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-103781.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-103781.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236903"
+   ],
+   "reason": "Community review (issue 236903): Faithfully flat descent for the Mittag-Leffler property of arbitrary modules (statements/mo-103781.lean lines 25-35) is an already-proved result in commutative algebra. Stacks Project Lemma 10.95.1 states unconditionally that for any faithfully flat ring map R - S and any R-module M, if M tensor_R S is Mittag-Leffler over S then M is Mittag-Leffler over R, directly settling the problem posed on MathOverflow 103781. Sources: https://stacks.math.columbia.edu/tag/05A5 and https://mathoverflow.net/questions/103781 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-103781.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-103781.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 236903
+  },
+  "mo-140892": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/140892",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-140892.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-140892.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236906"
+   ],
+   "reason": "Community review (issue 236906): As noted in statements/mo-140892.lean (lines 6-8) and Tao Feng's question on MathOverflow 140892, the theorem formalized in statements/mo-140892.lean (lines 243-249)—that the norm of any skew polynomial in K[x; sigma] has coefficients fixed by sigma and lies in the center—was already proved as Proposition 1.7.1 in Nathan Jacobson's textbook Finite-Dimensional Division Algebras over Fields. Source: https://mathoverflow.net/questions/140892 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-140892.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-140892.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236906
+  },
+  "mo-145451": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/145451",
+    "https://arxiv.org/pdf/1409.8665",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-145451.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-145451.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236913"
+   ],
+   "reason": "Community review (issue 236913): Andrew Uzzell's 2013 question asking whether the r = 2 Turán-with-chromatic-number edge threshold extends to r = 3 was settled over a decade before submission in Mykhaylo Tyomkyn and Andrew J. Uzzell's paper \"Strong Turán stability\" (Electronic Journal of Combinatorics 22(3), 2015, #P3.9). The formalized theorem statement directly implements and cites that 2015 published solution. - https://mathoverflow.net/questions/145451 - https://arxiv.org/pdf/1409.8665 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-145451.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-145451.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236913
+  },
+  "oeis-a380290": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://zenodo.org/records/23696124",
+    "https://oeis.org/A380290",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a380290.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a380290.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236920"
+   ],
+   "reason": "Community review (issue 236920): This problem was already settled before formalization by Lien-Hung Su in \"Cubic Supercongruences for Coefficients of Powers of Euler Products\" at https://zenodo.org/records/23696124 (published October 27, 2026, over a month prior to PR #118798 on November 29, 2026). That paper explicitly addresses https://oeis.org/A380290 (`Product_{k=1} 1/(1 - q^k)^(k^2)`) and proves the supercongruence tower `u(n p^r) ≡ u(n p^(r-1)) (mod p^(3r))` for all primes `p = 7` and positive integers `n, r`, which gives `a(p) ≡ 1 (mod p^3)` at `n = r = 1` since `a(1) = 1`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a380290.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a380290.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 236920
+  },
+  "mo-133499": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/133499",
+    "https://stacks.math.columbia.edu/tag/07QL",
+    "https://doi.org/10.1215/kjm/1250776950",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-133499.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-133499.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236930"
+   ],
+   "reason": "Community review (issue 236930): Pierre Matsumi's MathOverflow question 133499 asks whether the henselization of a normal local ring over C is algebraically closed in its completion (inviting extra hypotheses such as excellence or dimension 1), and the MathOverflow thread already answers the question completely: the property holds for every excellent normal Noetherian local domain, while failing without excellence (even in the 2-dimensional Noetherian case by Nagata's counterexample, and more trivially for non-Noetherian valuation rings as formalized in proofs/mo-133499.lean lines 161-195 from statements/mo-133499.lean lines 56-66). Sources: https://mathoverflow.net/questions/133499 , https://stacks.math.columbia.edu/tag/07QL , and https://doi.org/10.1215/kjm/1250776950 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-133499.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-133499.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 236930
+  },
+  "mo-123674": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/123674",
+    "https://ncatlab.org/nlab/show/canonical+topology",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-123674.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-123674.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236934"
+   ],
+   "reason": "Community review (issue 236934): MathOverflow question 123674 explicitly notes in the question text that the equivalence between representability and being a sheaf for the canonical topology on a Grothendieck topos is already a well-known result, and asks only for a 'slick' alternative proof. The characterization that a set-valued sheaf for the canonical topology on a topos preserves small limits as a functor on the opposite category is standard textbook topos theory, and the formalized theorem proves only that established implication. - https://mathoverflow.net/questions/123674 - https://ncatlab.org/nlab/show/canonical+topology Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-123674.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-123674.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236934
+  },
+  "mo-123994": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/123994",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-123994.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-123994.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236935"
+   ],
+   "reason": "Community review (issue 236935): MathOverflow question 123994 ('Tannaka Duality', March 2013) was already resolved on the original thread, which explained that specifying coherence with the forgetful fiber functors resolves the apparent ambiguity from isomorphic pullback functors ('The issue in (1) is not about strict functors. Instead, it is about what it means for a trio of functors to be commutative'). The formalized theorem assumes the neutral Tannakian correspondence hypotheses directly and derives uniqueness of `m : A ⟶ B` under strict commutation `b ⋙ ω' = ω`. - https://mathoverflow.net/questions/123994 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-123994.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-123994.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 236935
+  },
+  "mo-112017": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/112017",
+    "https://ocw.mit.edu/courses/18-706-noncommutative-algebra-spring-2023/mit18_706_s23_lec11.pdf",
+    "https://eudml.org/doc/142404",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-112017.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-112017.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236939"
+   ],
+   "reason": "Community review (issue 236939): MathOverflow 112017 asks for references establishing that the alternating Hattori-Stallings trace `sum (-1)^k tr(f_k)` on a finite resolution by finitely generated projective modules is well-defined, resolution-independent, and additive on short exact sequences. This construction and all three properties (lift existence, independence of lift/resolution, and additivity on short exact sequences in `R / [R, R]`) are already standard established homological algebra. Source question: https://mathoverflow.net/questions/112017 Reference (Section 11.1, p. 1): https://ocw.mit.edu/courses/18-706-noncommutative-algebra-spring-2023/mit18_706_s23_lec11.pdf Classical paper (Invent. Math. 35, 1976): https://eudml.org/doc/142404 Verbatim quote from MIT 18.706 Lecture 11 (Spring 2023, Section 11.1): \"Recall from Lemma 8.5 that the cocenter R/[R,R] = C(R) receives a universal trace map tau(P, phi) in C(R) where P is a finitely generated projective and phi in End(P). ... choose a finite projective resolution 0 - P_{-n} - P_{-n+1} - ... - P_0 - M - 0 ... Then we can lift phi to tilde{phi} in End(P_M^.) and this will be unique up to homotopy. Define tau(M, phi) = sum_i (-1)^i tau(P_{-i}, tilde{phi}_{-i…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236939
+  },
+  "mo-140006": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/140006",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-140006.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-140006.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236947"
+   ],
+   "reason": "Community review (issue 236947): The hypergeometric integral identity in statements/mo-140006.lean (lines 35-54) is already answered on MathOverflow 140006, where Ira Gessel showed how termwise integration using Euler's beta integral evaluates the definite integral in terms of a 3F2(1) hypergeometric series. The remaining conjuncts at A = 0, A = -1, and (alpha = 2, A = -1) are direct algebraic specializations of the general identity using telescoping and zeta(2) = pi^2/6. Source: https://mathoverflow.net/questions/140006 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-140006.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-140006.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 236947
+  },
+  "mo-150736": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/150736",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-150736.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-150736.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236967"
+   ],
+   "reason": "Community review (issue 236967): The formalized equivalence is Burnside's classical irreducibility criterion and was explicitly given as the answer on the original MathOverflow thread in 2013. On https://mathoverflow.net/questions/150736 , YCor's December 3, 2013 answer states verbatim: \"The representation ρ of G is absolutely irreducible iff ρ(G) linearly generates the algebra of matrices. So an algorithm is to compute the rank rk (in the sense of linear algebra) of the subspace spanned by ρ(B_k), where B_k is the k-ball, until it stabilizes i.e. rk = rk_{k+1} = R. Then the representation is absolutely irreducible iff R = n^2.\" The formal theorem `main` establishes precisely this equivalence (`(∀ L, (baseChange L ρ).IsIrreducible) ↔ (baseChange (AlgebraicClosure K) ρ).IsIrreducible ↔ Algebra.adjoin K (ρ '' (S : Set G)) = ⊤ ↔ Module.finrank K (Algebra.adjoin K (ρ '' (S : Set G))) = n ^ 2`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-150736.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-150736.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "eltociear",
+    "jswiergo"
+   ],
+   "issue": 236967
   }
  },
  "checked": {
