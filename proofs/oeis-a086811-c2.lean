@@ -2440,141 +2440,6 @@ lemma pair769_eq {s : Finset ℕ} (hs : s ⊆ {3,5}) :
 
 end Moeller
 
-/-! ## Eight kernel evaluations, each covering 64 supports -/
-
-namespace Moeller
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 100000000 in
-theorem block7690P :
-    roundDigit (2^1347) 769
-      (tree (2^1347) 769 1 [7,11,13,17,19,23] ∅ (bigOdd 769)) =
-      178686531267994110477292205186612520256982542371248712194952191325892531243347586724207121092878699176873054363504025762313083368698311992851011725985727377810194430018564232357986480316103194562337992562567834794516260537379561939363009288181064501895488163577014155199074812332058922188800000000000000000000000000000 := by
-  rw [bigOdd, candidates769_eq]
-  decide +kernel
-
-end Moeller
-
-namespace Moeller
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 100000000 in
-theorem block7690M :
-    roundDigit (2^1347) 769
-      (tree (2^1347) 769 (-1) [7,11,13,17,19,23] ∅ (bigOdd 769)) =
-      31293445082800824220770200379272406028423079201099677190936013556433478924721976424491180287863585343683426288166932765325295898259902931291933404342027052102436267821180461334663852157387793546075412434783099645729379482051065246711634824143219704636717200562750671952081095545545969106944000000000000000000000000000000 := by
-  rw [bigOdd, candidates769_eq]
-  decide +kernel
-
-end Moeller
-
-namespace Moeller
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 100000000 in
-theorem block7691P :
-    roundDigit (2^1347) 769
-      (tree (2^1347) 769 1 [7,11,13,17,19,23] {3} (bigOdd 769)) =
-      -32200413671773483796587369578661829144961140969955252075154172396901814551498768210280458844523314519194675736352981759469768541716292840758287313709853448462781302303770236011557557590695958223772685900746443881571024696922832127352479646222255065144448194456037637056906517261708597972172800000000000000000000000000000 := by
-  rw [bigOdd, candidates769_eq]
-  decide +kernel
-
-end Moeller
-
-namespace Moeller
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 100000000 in
-theorem block7691M :
-    roundDigit (2^1347) 769
-      (tree (2^1347) 769 (-1) [7,11,13,17,19,23] {3} (bigOdd 769)) =
-      -2525215434070934889144201541702761018554039360579135041975192771619629324169037482121788589246163473931112679666209495583919428609085772602640996877536515491379575943665777481673240587595746882418124619154755437668149714309473155623578728706569752384165999128751889496126300412377371875737600000000000000000000000000000 := by
-  rw [bigOdd, candidates769_eq]
-  decide +kernel
-
-end Moeller
-
-namespace Moeller
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 100000000 in
-theorem block7692P :
-    roundDigit (2^1347) 769
-      (tree (2^1347) 769 1 [7,11,13,17,19,23] {5} (bigOdd 769)) =
-      -45984166075484209193266753568479762741108358518786162854759885095594418689837441677686898550565048968497244019231906561380144622779930763247938709987908468527729018267137810908897437303436404044951950006535053134911370992804434672074364112535258431061615917486804095759624019434426649804800000000000000000000000000000 := by
-  rw [bigOdd, candidates769_eq]
-  decide +kernel
-
-end Moeller
-
-namespace Moeller
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 100000000 in
-theorem block7692M :
-    roundDigit (2^1347) 769
-      (tree (2^1347) 769 (-1) [7,11,13,17,19,23] {5} (bigOdd 769)) =
-      6002354779199229918873585155392825634351396942718905008968330670747103750479671622292793682562195597098802007771008941965698184086647235597386745770296120064655075569739494843763657334042887195864600595944246122796119192835571805497107855276304952895712753514712487048277443230637896604057600000000000000000000000000000 := by
-  rw [bigOdd, candidates769_eq]
-  decide +kernel
-
-end Moeller
-
-namespace Moeller
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 100000000 in
-theorem block7693P :
-    roundDigit (2^1347) 769
-      (tree (2^1347) 769 1 [7,11,13,17,19,23] {3, 5} (bigOdd 769)) =
-      -10471166675002987921324643070010187137297893646425208366194729494156139265952014162822957768449835290485694176081838488270727717489830506340805113108503095441681839820281733439438161744146540087529294091677111090324836417668634048614045717956124001667254541910869186709300718982163332700569600000000000000000000000000000 := by
-  rw [bigOdd, candidates769_eq]
-  decide +kernel
-
-end Moeller
-
-namespace Moeller
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 100000000 in
-theorem block7693M :
-    roundDigit (2^1347) 769
-      (tree (2^1347) 769 (-1) [7,11,13,17,19,23] {3, 5} (bigOdd 769)) =
-      1594351555936600140359660947858914320392533450945215996585006920010263452152301785695746868792712623189398330597735508100422168360757452715932712085534446649727609503210977256295684416590684282313934087810499266266920050642753497253839851323096439906727787654726888931470563003338793261465600000000000000000000000000000 := by
-  rw [bigOdd, candidates769_eq]
-  decide +kernel
-
-end Moeller
-
-/-! ## The exact coefficient, the required bound, and the two sufficient hypotheses -/
-
-namespace Moeller
-open OMA.S_oeis_a086811_c2
-
-theorem exact_local769 : localScore 769 =
-    307446125402115030888130506248384092210550530056512317130048650156592004642710621870937683417877339654370166503631823717088343442064654443344668708241197858429320351868151630954595391036762422148855789744625536996588271181167567275999570233685168971069546021506502409923761768652526441621094400000000000000000000000000000 := by
-  have e0 := (pair769_eq (s := ∅) (by decide)).trans
-    (congrArg₂ (· + ·) block7690P block7690M)
-  have e1 := (pair769_eq (s := {3}) (by decide)).trans
-    (congrArg₂ (· + ·) block7691P block7691M)
-  have e2 := (pair769_eq (s := {5}) (by decide)).trans
-    (congrArg₂ (· + ·) block7692P block7692M)
-  have e3 := (pair769_eq (s := {3,5}) (by decide)).trans
-    (congrArg₂ (· + ·) block7693P block7693M)
-  rw [← polyScore_eq, poly_split769, e0, e1, e2, e3]
-  decide +kernel
-
-theorem lower769 : 384 * scaleW ≤ runScore 769 := by
-  rw [trim_lower (by decide) (by decide), localW769, exact_local769]
-  decide +kernel
-
-theorem refute_of_two_bounds (ha : runScore 3076 ≤ -72 * scaleW)
-    (hb : runScore 1538 ≤ 576 * scaleW) :
-    ¬ (type_of% @OMA.S_oeis_a086811_c2.main) := by
-  exact refute_of_integer_bounds ha hb lower769
-
-end Moeller
-
 /-! Change the radix of a packed signed polynomial before restoring outer factors. -/
 namespace Moeller
 open Finset
@@ -4237,6 +4102,55 @@ end Moeller
 namespace Moeller
 open Finset
 
+def qPrimes : List ℕ := [37,31,29,23,19,17,13,11,7,5,3]
+def qFree := ([19,23,29,31,37] : List ℕ).toFinset
+
+def qPair : ℕ × ℕ := wRaw qPrimes 1538 1 *
+  ∏ p ∈ inner1538, wAdd (wRaw qPrimes (1538/p) p) p
+
+lemma qPair_spec : wVal qPair = wPart 1538 small1538 inner1538 := by
+  have he : qPrimes.toFinset = small1538 := by decide
+  have h : ∀ n p, wVal (wRaw qPrimes n p) = wBound n p small1538 := by
+    rw [← he]
+    exact wRaw_spec (by decide) (he.symm ▸ small1538_prime)
+  rw [qPair, wPart, wVal_mul, h, wVal_prod]
+  congr 1
+  refine prod_congr rfl fun p hp => ?_
+  have h1 := wBound_one (1538/p) p (inner1538_prime p hp).ne_zero small1538_prime
+  rw [← h] at h1
+  rw [wVal_add _ _ h1, h]
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 3000000 in
+theorem qNumeric : 2 * (∏ p ∈ qFree, (p+1)) * 64^1538 * qPair.1 <
+    2^168 * 63^1538 * qPair.2 := by
+  decide +kernel
+
+lemma qEstimate : 2 * (∏ p ∈ qFree, ((p : ℚ)+1)) * wPart 1538 small1538 inner1538 <
+    (2 : ℚ)^168 * wBase^1538 := by
+  have h := wCross (x := qPair) (by decide +kernel) qNumeric
+  simp only [Nat.cast_mul, Nat.cast_prod, Nat.cast_add, Nat.cast_one, Nat.cast_pow,
+    Nat.cast_ofNat, qPair_spec] at h
+  rw [wBase, div_pow]
+  exact h
+
+theorem qInnerLim {s : Finset ℕ} (hs : s ⊆ prefix1538) (z : ℤ) :
+    2 * mass 1538 (rawBlock s inner1538 qFree z) < (2 : ℤ)^168 := by
+  have h := wMass_block (v := ∅) small1538_prime inner1538_prime (by simp) (by simp)
+    (by decide : qFree ⊆ small1538) (hs.trans (by decide)) 1538 z
+  simp only [empty_union, outerMass, prod_empty, Int.cast_one, mul_one] at h
+  have hb := mul_le_mul_of_nonneg_left ((wMass_lower _ _).trans h) (by norm_num : (0 : ℚ) ≤ 2)
+  have hf : (2 : ℚ) * (mass 1538 (rawBlock s inner1538 qFree z) : ℚ) < 2^168 := by
+    apply (mul_lt_mul_iff_left₀ (pow_pos wBase_pos 1538)).mp
+    rw [← mul_assoc, ← mul_assoc] at hb
+    exact hb.trans_lt qEstimate
+  exact_mod_cast hf
+
+end Moeller
+
+namespace Moeller
+open Finset
+
 theorem fullRadix1538 :
     2 * scoreBound 1538 small1538 (outer1538 ∪ inner1538) < (2 : ℤ)^2715 := by
   exact fullRadix_from_inner1538 innerRadix1538 disjoint1538
@@ -4246,19 +4160,14 @@ instance (t : Job) (v : ℕ) : Decidable (t.leaf v) := inferInstanceAs (Decidabl
 def freeList1538 : List ℕ := [19,23,29,31,37]
 def nearList1538 : List ℕ := [41,43,47,53,59,61,67,71,73,79]
 def makeJob1538 (s : List ℕ) (z : ℤ) : Job :=
-  ⟨602,1538,z,freeList1538,s,nearList1538⟩
+  ⟨168,1538,z,freeList1538,s,nearList1538⟩
 
 lemma nearList1538_eq : nearList1538.toFinset = inner1538 := by
   decide +kernel
 
 lemma innerLim1538 {s : Finset ℕ} (hs : s ⊆ prefix1538) (z : ℤ) :
-    2 * mass 1538 (rawBlock s inner1538 freeList1538.toFinset z) < (2:ℤ)^602 := by
-  have hu : ∀ p ∈ inner1538, Nat.Prime p :=
-    inner1538_prime
-  have sub : s ⊆ small1538 := hs.trans (by decide : prefix1538 ⊆ small1538)
-  have hb := rawBlock_bound small1538_prime hu
-    (by decide : freeList1538.toFinset ⊆ small1538) sub 1538 z
-  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left hb (by decide : (0:ℤ) ≤ 2)) innerRadix1538
+    2 * mass 1538 (rawBlock s inner1538 freeList1538.toFinset z) < (2:ℤ)^168 := by
+  exact qInnerLim hs z
 
 lemma fullLim1538 {s : Finset ℕ} (hs : s ⊆ prefix1538) (z : ℤ) :
     2 * mass 1538 (rawBlock s (outer1538 ∪ inner1538) freeList1538.toFinset z) < (2:ℤ)^2715 := by
@@ -4287,8 +4196,8 @@ theorem blockJob1538 (s : List ℕ) {t : Finset ℕ} {z : ℤ} {o : ℕ}
   have hi := innerLim1538 ht z
   have hf := fullLim1538 ht z
   rw [← nearList1538_eq] at hi hf ⊢
-  exact Job.finalDigit_eq (makeJob1538 s z) (by decide : 0 < 602)
-    (by decide : 602 ≤ 2715) (by decide : 1538+1 ≤ 2^11) hz
+  exact Job.finalDigit_eq (makeJob1538 s z) (by decide : 0 < 168)
+    (by decide : 168 ≤ 2715) (by decide : 1538+1 ≤ 2^11) hz
     (by decide : freeList1538.Pairwise (· < ·)) hs (by decide : nearList1538.Nodup)
     (fun p hx => small1538_prime p (hq hx)) (fun p hx => small1538_prime p (hp hx))
     hu hd outer1538_prime hv far1538 hi hf ho
@@ -5030,6 +4939,181 @@ theorem upper3076_of_valid (hv : valid3076 table3076) :
 end Moeller
 
 namespace Moeller
+open Finset
+
+def allLarge769 : List ℕ := [29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173,179,181,191,193,197,199,211,223,227,229,233,239,241,251,257,263,269,271,277,281,283,293,307,311,313,317,331,337,347,349,353,359,367,373,379,383,389,397,401,409,419,421,431,433,439,443,449,457,461,463,467,479,487,491,499,503,509,521,523,541,547,557,563,569,571,577,587,593,599,601,607,613,617,619,631,641,643,647,653,659,661,673,677,683,691,701,709,719,727,733,739,743,751,757,761,769]
+def freeList769 : List ℕ := [7,11,13,17,19,23]
+def makeJob769 (s : List ℕ) (z : ℤ) : Job := ⟨1347,769,z,freeList769,s,allLarge769⟩
+
+def pick769 (s : List ℕ) (z : ℤ) (x : ℕ) : ℤ :=
+  roundDigit (2^1347) 769 (zzApply (1347*770) s 1347 z x)
+
+set_option maxRecDepth 16384 in
+lemma large769_spec : allLarge769.toFinset = bigOdd 769 ∧ allLarge769.Nodup := by
+  rw [bigOdd, candidates769_eq]
+  decide +kernel
+
+lemma pick769_run (s : List ℕ) (hs : s.Nodup) (ht : s.toFinset ⊆ {3,5}) {z : ℤ}
+    (hz : z = 1 ∨ z = -1) :
+    rawBlock s.toFinset (bigOdd 769) rest769 z 769 =
+      pick769 s z (makeJob769 s z).run := by
+  have ha : freeList769.toFinset ⊆ smallOdd 769 := by rw [small769_eq]; decide
+  have hp : s.toFinset ⊆ smallOdd 769 := ht.trans (by rw [small769_eq]; decide)
+  have hd : Disjoint freeList769.toFinset s.toFinset :=
+    Disjoint.mono_right ht (by decide)
+  have hu : ∀ p ∈ allLarge769.toFinset, Nat.Prime p := by
+    rw [large769_spec.1]
+    exact bigOdd_prime _
+  have he := Job.inner (t := makeJob769 s z) (by decide : 0 < 1347) hz
+    (by decide : freeList769.Pairwise (· < ·)) hs large769_spec.2
+    (fun p h => smallOdd_prime _ p (ha h)) (fun p h => smallOdd_prime _ p (hp h)) hu hd
+  have h := rawBlock_bound (smallOdd_prime 769) hu ha hp 769 z
+  have hb := radix769
+  rw [← large769_spec.1] at hb ⊢
+  rw [show rest769 = freeList769.toFinset by decide]
+  exact (roundDigit_spec (lt_of_le_of_lt
+    (mul_le_mul_of_nonneg_left h (by decide : (0:ℤ) ≤ 2)) hb) he).symm
+
+lemma pick769_cert (s : List ℕ) {t : Finset ℕ} {z k : ℤ} (he : s.toFinset = t)
+    (hs : s.Nodup) (ht : t ⊆ {3,5}) (hz : z = 1 ∨ z = -1) (v : _)
+    (hv : (makeJob769 s z).octOK v)
+    (hk : pick769 s z ((makeJob769 s z).get v) = k) :
+    roundDigit (2^1347) 769 (tree (2^1347) 769 z [7,11,13,17,19,23] t (bigOdd 769)) = k := by
+  subst t
+  rw [← raw769 ht hz, pick769_run s hs ht hz, Job.eight _ _ hv, hk]
+
+end Moeller
+
+namespace Moeller
+
+noncomputable def data7690P := eval% Job.parOct (makeJob769 [] 1)
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 100000000 in
+theorem block7690P :
+    roundDigit (2^1347) 769
+      (tree (2^1347) 769 1 [7,11,13,17,19,23] ∅ (bigOdd 769)) =
+      178686531267994110477292205186612520256982542371248712194952191325892531243347586724207121092878699176873054363504025762313083368698311992851011725985727377810194430018564232357986480316103194562337992562567834794516260537379561939363009288181064501895488163577014155199074812332058922188800000000000000000000000000000 := by
+  refine pick769_cert [] (by decide) (by decide) (by decide) (Or.inl rfl) data7690P ?_ ?_
+  · refine ⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩
+    all_goals decide +kernel
+  · decide +kernel
+
+noncomputable def data7690M := eval% Job.parOct (makeJob769 [] (-1))
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 100000000 in
+theorem block7690M :
+    roundDigit (2^1347) 769
+      (tree (2^1347) 769 (-1) [7,11,13,17,19,23] ∅ (bigOdd 769)) =
+      31293445082800824220770200379272406028423079201099677190936013556433478924721976424491180287863585343683426288166932765325295898259902931291933404342027052102436267821180461334663852157387793546075412434783099645729379482051065246711634824143219704636717200562750671952081095545545969106944000000000000000000000000000000 := by
+  refine pick769_cert [] (by decide) (by decide) (by decide) (Or.inr rfl) data7690M ?_ ?_
+  · refine ⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩
+    all_goals decide +kernel
+  · decide +kernel
+
+noncomputable def data7691P := eval% Job.parOct (makeJob769 [3] 1)
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 100000000 in
+theorem block7691P :
+    roundDigit (2^1347) 769
+      (tree (2^1347) 769 1 [7,11,13,17,19,23] {3} (bigOdd 769)) =
+      -32200413671773483796587369578661829144961140969955252075154172396901814551498768210280458844523314519194675736352981759469768541716292840758287313709853448462781302303770236011557557590695958223772685900746443881571024696922832127352479646222255065144448194456037637056906517261708597972172800000000000000000000000000000 := by
+  refine pick769_cert [3] (by decide) (by decide) (by decide) (Or.inl rfl) data7691P ?_ ?_
+  · refine ⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩
+    all_goals decide +kernel
+  · decide +kernel
+
+noncomputable def data7691M := eval% Job.parOct (makeJob769 [3] (-1))
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 100000000 in
+theorem block7691M :
+    roundDigit (2^1347) 769
+      (tree (2^1347) 769 (-1) [7,11,13,17,19,23] {3} (bigOdd 769)) =
+      -2525215434070934889144201541702761018554039360579135041975192771619629324169037482121788589246163473931112679666209495583919428609085772602640996877536515491379575943665777481673240587595746882418124619154755437668149714309473155623578728706569752384165999128751889496126300412377371875737600000000000000000000000000000 := by
+  refine pick769_cert [3] (by decide) (by decide) (by decide) (Or.inr rfl) data7691M ?_ ?_
+  · refine ⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩
+    all_goals decide +kernel
+  · decide +kernel
+
+noncomputable def data7692P := eval% Job.parOct (makeJob769 [5] 1)
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 100000000 in
+theorem block7692P :
+    roundDigit (2^1347) 769
+      (tree (2^1347) 769 1 [7,11,13,17,19,23] {5} (bigOdd 769)) =
+      -45984166075484209193266753568479762741108358518786162854759885095594418689837441677686898550565048968497244019231906561380144622779930763247938709987908468527729018267137810908897437303436404044951950006535053134911370992804434672074364112535258431061615917486804095759624019434426649804800000000000000000000000000000 := by
+  refine pick769_cert [5] (by decide) (by decide) (by decide) (Or.inl rfl) data7692P ?_ ?_
+  · refine ⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩
+    all_goals decide +kernel
+  · decide +kernel
+
+noncomputable def data7692M := eval% Job.parOct (makeJob769 [5] (-1))
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 100000000 in
+theorem block7692M :
+    roundDigit (2^1347) 769
+      (tree (2^1347) 769 (-1) [7,11,13,17,19,23] {5} (bigOdd 769)) =
+      6002354779199229918873585155392825634351396942718905008968330670747103750479671622292793682562195597098802007771008941965698184086647235597386745770296120064655075569739494843763657334042887195864600595944246122796119192835571805497107855276304952895712753514712487048277443230637896604057600000000000000000000000000000 := by
+  refine pick769_cert [5] (by decide) (by decide) (by decide) (Or.inr rfl) data7692M ?_ ?_
+  · refine ⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩
+    all_goals decide +kernel
+  · decide +kernel
+
+noncomputable def data7693P := eval% Job.parOct (makeJob769 [3,5] 1)
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 100000000 in
+theorem block7693P :
+    roundDigit (2^1347) 769
+      (tree (2^1347) 769 1 [7,11,13,17,19,23] {3, 5} (bigOdd 769)) =
+      -10471166675002987921324643070010187137297893646425208366194729494156139265952014162822957768449835290485694176081838488270727717489830506340805113108503095441681839820281733439438161744146540087529294091677111090324836417668634048614045717956124001667254541910869186709300718982163332700569600000000000000000000000000000 := by
+  refine pick769_cert [3,5] (by decide) (by decide) (by decide) (Or.inl rfl) data7693P ?_ ?_
+  · refine ⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩
+    all_goals decide +kernel
+  · decide +kernel
+
+noncomputable def data7693M := eval% Job.parOct (makeJob769 [3,5] (-1))
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 100000000 in
+theorem block7693M :
+    roundDigit (2^1347) 769
+      (tree (2^1347) 769 (-1) [7,11,13,17,19,23] {3, 5} (bigOdd 769)) =
+      1594351555936600140359660947858914320392533450945215996585006920010263452152301785695746868792712623189398330597735508100422168360757452715932712085534446649727609503210977256295684416590684282313934087810499266266920050642753497253839851323096439906727787654726888931470563003338793261465600000000000000000000000000000 := by
+  refine pick769_cert [3,5] (by decide) (by decide) (by decide) (Or.inr rfl) data7693M ?_ ?_
+  · refine ⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩
+    all_goals decide +kernel
+  · decide +kernel
+
+end Moeller
+
+/-! ## The exact coefficient, the required bound, and the two sufficient hypotheses -/
+
+namespace Moeller
+open OMA.S_oeis_a086811_c2
+
+theorem exact_local769 : localScore 769 =
+    307446125402115030888130506248384092210550530056512317130048650156592004642710621870937683417877339654370166503631823717088343442064654443344668708241197858429320351868151630954595391036762422148855789744625536996588271181167567275999570233685168971069546021506502409923761768652526441621094400000000000000000000000000000 := by
+  have e0 := (pair769_eq (s := ∅) (by decide)).trans
+    (congrArg₂ (· + ·) block7690P block7690M)
+  have e1 := (pair769_eq (s := {3}) (by decide)).trans
+    (congrArg₂ (· + ·) block7691P block7691M)
+  have e2 := (pair769_eq (s := {5}) (by decide)).trans
+    (congrArg₂ (· + ·) block7692P block7692M)
+  have e3 := (pair769_eq (s := {3,5}) (by decide)).trans
+    (congrArg₂ (· + ·) block7693P block7693M)
+  rw [← polyScore_eq, poly_split769, e0, e1, e2, e3]
+  decide +kernel
+
+theorem lower769 : 384 * scaleW ≤ runScore 769 := by
+  rw [trim_lower (by decide) (by decide), localW769, exact_local769]
+  decide +kernel
+
+theorem refute_of_two_bounds (ha : runScore 3076 ≤ -72 * scaleW)
+    (hb : runScore 1538 ≤ 576 * scaleW) :
+    ¬ (type_of% @OMA.S_oeis_a086811_c2.main) := by
+  exact refute_of_integer_bounds ha hb lower769
+
+end Moeller
+
+namespace Moeller
 open OMA.S_oeis_a086811_c2
 
 theorem lower769_tight : 406 * scaleW ≤ runScore 769 := by
@@ -5063,6 +5147,1137 @@ theorem refute_of_fastTables (h3076 : valid3076 table3076) (h1538 : valid1538 ta
 end Moeller
 
 namespace Moeller
+
+/-- Extend an already packed accumulator by the factors of one outer band. -/
+lemma qBand {b L : ℕ} {s u : List ℕ} {v : Finset ℕ} {z : ℤ} {x y : ℕ}
+    (hb : 0 < b) (hs : s.Nodup) (hsp : ∀ p ∈ s.toFinset, Nat.Prime p)
+    (hu : u.Nodup ∧ u.toFinset = v ∧ ∀ p ∈ v, Nat.Prime p)
+    (h : zzAvg b L s z u x = y) :
+    (x : ℤ) * packLarge ((2:ℤ)^b) L s.toFinset v z ≡ (y:ℤ) [ZMOD ((2:ℤ)^b)^(L+1)] := by
+  obtain ⟨hnd, rfl, hp⟩ := hu
+  have hh := zzAvg_spec hb L hs hnd hsp hp z x
+  rw [h, pow_mul] at hh
+  exact hh.symm
+
+lemma qRest {b L : ℕ} {t s v : Finset ℕ} {z : ℤ} {x y : ℕ}
+    (hh : (x:ℤ) * packLarge ((2:ℤ)^b) L s v z ≡ (y:ℤ) [ZMOD ((2:ℤ)^b)^(L+1)]) (he : t = s) :
+    (x:ℤ) * packLarge ((2:ℤ)^b) L t v z ≡ (y:ℤ) [ZMOD ((2:ℤ)^b)^(L+1)] := by
+  exact he.symm ▸ hh
+
+lemma qNext {N a b c d : ℤ} (h : a ≡ b [ZMOD N]) (k : b*c ≡ d [ZMOD N]) :
+    a*c ≡ d [ZMOD N] := by
+  exact (h.mul_right _).trans k
+
+lemma qChain {B : ℤ} {L : ℕ} {s v : Finset ℕ} {z : ℤ} {a b c d e f g : ℕ}
+    (hg : packLarge B L s v z ≡ groupedOuter B L s v z [ZMOD B^(L+1)])
+    (h0 : outerFactor B L s v z 0 ≡ (a:ℤ) [ZMOD B^(L+1)])
+    (h1 : (a:ℤ) * outerFactor B L s v z 1 ≡ (b:ℤ) [ZMOD B^(L+1)])
+    (h2 : (b:ℤ) * outerFactor B L s v z 2 ≡ (c:ℤ) [ZMOD B^(L+1)])
+    (h3 : (c:ℤ) * outerFactor B L s v z 3 ≡ (d:ℤ) [ZMOD B^(L+1)])
+    (h4 : (d:ℤ) * outerFactor B L s v z 4 ≡ (e:ℤ) [ZMOD B^(L+1)])
+    (h5 : (e:ℤ) * outerFactor B L s v z 5 ≡ (f:ℤ) [ZMOD B^(L+1)])
+    (h6 : (f:ℤ) * outerFactor B L s v z 6 ≡ (g:ℤ) [ZMOD B^(L+1)]) :
+    packLarge B L s v z ≡ (g:ℤ) [ZMOD B^(L+1)] := by
+  refine hg.trans ?_
+  unfold groupedOuter
+  dsimp only
+  rw [← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc]
+  exact qNext (qNext (qNext (qNext (qNext (qNext h0 h1) h2) h3) h4) h5) h6
+
+end Moeller
+
+namespace Moeller.Turbo
+open Finset
+
+abbrev N (b : ℕ) : ℤ := 2^(b*3077)
+abbrev U (b : ℕ) : ℤ := 2^(b*1396)
+def delta (b : ℕ) (z : ℤ) : ℤ := -z * 2^(b*1681)
+def edge (b q r : ℕ) : ℤ := if q*r ≤ 3076 then 2^((q*r-1681)*b) else 0
+def F (b : ℕ) (s : List ℕ) (z : ℤ) (p : ℕ) : ℤ :=
+  zzProd (b*3077) (b*p) s.toFinset (-z)
+def A (f : ℕ → ℤ) : List ℕ → ℤ
+  | [] => 1
+  | r::rs => (r + f r) * A f rs
+def E (b : ℕ) (f : ℕ → ℤ) (q : ℕ) : List ℕ → ℤ
+  | [] => 0
+  | r::rs => (r + f r) * E b f q rs + edge b q r * f r * A f rs
+def K (b : ℕ) (f : ℕ → ℤ) : List ℕ → ℤ
+  | [] => 0
+  | r::rs => r * K b f rs + f r * (K b f rs + E b f r rs)
+def T (b : ℕ) (s : List ℕ) (z : ℤ) (rs : List ℕ) : ℤ :=
+  A (F b s z) rs + delta b z * K b (F b s z) rs
+
+variable {b : ℕ} {z : ℤ} {s : List ℕ}
+
+lemma u_dvd (b : ℕ) : U b ∣ N b := pow_dvd_pow _ (by omega)
+
+lemma delta_zero (b : ℕ) (z : ℤ) : delta b z ≡ 0 [ZMOD U b] := by
+  exact Int.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_right (pow_dvd_pow _ (by omega)) _)
+lemma delta_lift {x y : ℤ} (h : x ≡ y [ZMOD U b]) (z : ℤ) :
+    delta b z * x ≡ delta b z * y [ZMOD N b] := by
+  have hd : (2:ℤ)^(b*1681) * U b = N b := by
+    unfold U N
+    rw [← pow_add, show b*1681+b*1396=b*3077 by omega]
+  have h' : (2:ℤ)^(b*1681)*x ≡ (2:ℤ)^(b*1681)*y [ZMOD N b] := hd ▸ h.mul_left'
+  unfold delta
+  rw [mul_assoc, mul_assoc]
+  exact h'.mul_left _
+lemma prod_small (n d : ℕ) {v : Finset ℕ} (hp : ∀ p ∈ v, Nat.Prime p)
+    (hd : n ≤ 2*d) (z : ℤ) :
+    zzProd n d v z = zzProd n d ∅ z := by
+  induction v using Finset.induction_on with
+  | empty => rfl
+  | @insert p t hn ih =>
+    have ht : ∀ r ∈ t, Nat.Prime r := fun r h => hp r (mem_insert_of_mem h)
+    have hh := Nat.mul_le_mul_right d (hp p (mem_insert_self ..)).two_le
+    rw [zzProd_insert n d p t z hn, zzProd_high ht _ (hd.trans hh), mul_one]
+    exact ih ht
+lemma prod_pair (hb : 0 < b) (hz : z = 1 ∨ z = -1) (q r : ℕ)
+    (hqr : 1681 ≤ q*r) :
+    zzProd (b*3077) (q*(b*r)) ∅ z = 1 + delta b z * edge b q r := by
+  rw [show q*(b*r) = b*(q*r) by ring]
+  by_cases h : q*r ≤ 3076
+  · have a : b*(q*r) < b*3077 := Nat.mul_lt_mul_of_pos_left (by omega) hb
+    have c : b*3077 ≤ 2*(b*(q*r)) := by
+      rw [mul_left_comm]
+      exact Nat.mul_le_mul_left _ (by omega)
+    have div : (b*3077-1)/(b*(q*r)) = 1 := by
+      apply Nat.div_eq_of_lt_le <;> omega
+    have geom : geomFast ((2:ℤ)^(b*(q*r))) ((b*3077-1)/(b*(q*r))+1) =
+        1 + (2:ℤ)^(b*(q*r)) := by rw [div, geomFast_spec]; simp [sum_range_succ]
+    have he : b*1681 + (q*r-1681)*b = b*(q*r) := by
+      rw [Nat.mul_comm _ b, ← Nat.mul_add, Nat.add_sub_of_le hqr]
+    unfold delta edge
+    rw [if_pos h, mul_assoc, ← pow_add, he]
+    rcases hz with rfl|rfl <;> simp [zzProd, a, geom, sub_eq_add_neg]
+  · rw [zzProd_high (by simp) _ (Nat.mul_le_mul_left b (show 3077 ≤ q*r by omega))]
+    simp [edge,h]
+lemma F_step (hb : 0 < b) (hz : z = 1 ∨ z = -1)
+    (hp : ∀ p ∈ s.toFinset, Nat.Prime p) {q : ℕ} (hn : q ∉ s.toFinset) (hq : 41 ≤ q)
+    (r : ℕ) (hr : 41 ≤ r) :
+    F b (q::s) z r = F b s z r * (1 + delta b z * edge b q r) := by
+  have hqr : 1681 ≤ q*r := Nat.mul_le_mul hq hr
+  have hh : b*3077 ≤ 2*(q*(b*r)) := by
+    rw [show 2*(q*(b*r)) = b*(2*(q*r)) by ring]
+    exact Nat.mul_le_mul_left _ (by omega)
+  unfold F
+  rw [List.toFinset_cons, zzProd_insert _ _ q _ _ hn, neg_neg, prod_small _ _ hp hh,
+      prod_pair hb hz q r hqr]
+end Moeller.Turbo
+
+namespace Moeller.Turbo
+
+variable {b : ℕ} {z : ℤ} {s : List ℕ} {f g : ℕ → ℤ} {q : ℕ} {rs : List ℕ}
+
+lemma modA (h : ∀ r ∈ rs, g r ≡ f r [ZMOD U b]) :
+    A g rs ≡ A f rs [ZMOD U b] := by
+  induction rs with
+  | nil => exact Int.ModEq.rfl
+  | cons r rs ih =>
+    rw [A, A]
+    exact ((h r List.mem_cons_self).add_left _).mul
+      (ih fun i hi => h i (List.mem_cons_of_mem _ hi))
+lemma modE (h : ∀ r ∈ rs, g r ≡ f r [ZMOD U b]) (p : ℕ) :
+    E b g p rs ≡ E b f p rs [ZMOD U b] := by
+  induction rs with
+  | nil => exact Int.ModEq.rfl
+  | cons r rs ih =>
+    have h' : ∀ i ∈ rs, g i ≡ f i [ZMOD U b] := fun i hi => h i (List.mem_cons_of_mem _ hi)
+    have hr := h r List.mem_cons_self
+    rw [E, E]
+    exact ((hr.add_left _).mul (ih h')).add ((hr.mul_left _).mul (modA h'))
+lemma modK (h : ∀ r ∈ rs, g r ≡ f r [ZMOD U b]) :
+    K b g rs ≡ K b f rs [ZMOD U b] := by
+  induction rs with
+  | nil => exact Int.ModEq.rfl
+  | cons r rs ih =>
+    have h' : ∀ i ∈ rs, g i ≡ f i [ZMOD U b] := fun i hi => h i (List.mem_cons_of_mem _ hi)
+    rw [K, K]
+    exact ((ih h').mul_left _).add ((h r List.mem_cons_self).mul ((ih h').add (modE h' r)))
+lemma linear {w c a k y : ℤ} (r : ℕ)
+    (h : y ≡ a + delta b z * k [ZMOD N b]) :
+    (r + w*(1 + delta b z*c))*y ≡ (r + w)*a +
+      delta b z * ((r+w)*k + c*w*a) [ZMOD N b] := by
+  refine (h.mul_left _).trans ?_
+  have hz := delta_lift ((delta_zero b z).mul_right (c*w*k)) z
+  rw [zero_mul, mul_zero] at hz
+  have h' := hz.add_left ((r + w)*a + delta b z * ((r+w)*k + c*w*a))
+  rw [add_zero] at h'
+  convert h' using 1
+  ring
+lemma perturbA (h : ∀ r ∈ rs, g r = f r * (1 + delta b z * edge b q r)) :
+    A g rs ≡ A f rs + delta b z * E b f q rs [ZMOD N b] := by
+  induction rs with
+  | nil => simp [A,E]
+  | cons r rs ih =>
+    rw [A, A, E, h r List.mem_cons_self]
+    exact linear r (ih (fun i hi => h i (List.mem_cons_of_mem _ hi)))
+lemma perturbT (h : ∀ r ∈ rs, F b (q::s) z r = F b s z r * (1 + delta b z * edge b q r)) :
+    T b (q::s) z rs ≡ T b s z rs + delta b z * E b (F b s z) q rs [ZMOD N b] := by
+  have hk := modK (f := F b s z) (g := F b (q::s) z) (b := b) (rs := rs) (by
+    intro r hr
+    rw [h r hr]
+    simpa only [zero_mul,add_zero,mul_one] using
+      ((((delta_zero b z).mul_right (edge b q r)).add_left 1).mul_left (F b s z r)))
+  unfold T
+  rw [add_right_comm (A (F b s z) rs)]
+  exact (perturbA h).add (delta_lift hk z)
+lemma T_step (hb : 0 < b) (hz : z = 1 ∨ z = -1)
+    (hp : ∀ p ∈ s.toFinset, Nat.Prime p) (hn : q ∉ s.toFinset) (hq : 41 ≤ q)
+    (ht : ∀ p ∈ rs, 41 ≤ p) :
+    T b s z (q::rs) ≡ (q:ℤ) * T b s z rs +
+      F b s z q * T b (q::s) z rs [ZMOD N b] := by
+  have h := perturbT (rs := rs) (fun r hr => F_step hb hz hp hn hq r (ht r hr))
+  symm
+  refine ((h.mul_left _).add_left _).trans ?_
+  unfold T
+  rw [A,K]
+  ring_nf
+  exact Int.ModEq.rfl
+end Moeller.Turbo
+
+namespace Moeller.Turbo
+
+variable {b : ℕ} {z : ℤ} {s u qs : List ℕ} {q c : ℕ}
+
+lemma E_large (b : ℕ) (f : ℕ → ℤ) (hu : ∀ r ∈ u, 59 ≤ r) (hq : 59 ≤ q) :
+    E b f q u = 0 := by
+  induction u with
+  | nil => rfl
+  | cons r rs ih =>
+    have h1 : 59*59 ≤ q*r := Nat.mul_le_mul hq (hu r List.mem_cons_self)
+    have h2 : ¬ q*r ≤ 3076 := by omega
+    rw [E, ih (fun p hp => hu p (List.mem_cons_of_mem _ hp))]
+    simp [edge,h2]
+lemma K_large (b : ℕ) (f : ℕ → ℤ) (hu : ∀ r ∈ u, 59 ≤ r) :
+    K b f u = 0 := by
+  induction u with
+  | nil => rfl
+  | cons r rs ih =>
+    have ht : ∀ p ∈ rs, 59 ≤ p := fun p hp => hu p (List.mem_cons_of_mem _ hp)
+    rw [K, ih ht, E_large b f ht (hu r List.mem_cons_self)]
+    ring
+lemma A_split (f : ℕ → ℤ) (c : ℕ) (u : List ℕ) :
+    A f u = A f (u.filter fun p => p*c ≤ 3076) *
+      A f (u.filter fun p => 3076 < p*c) := by
+  induction u with
+  | nil => simp [A]
+  | cons r rs ih =>
+    by_cases h : r*c ≤ 3076
+    · simp [h,not_lt.mpr h,A,ih,mul_assoc]
+    · simp [h,lt_of_not_ge h,A,ih,mul_left_comm]
+lemma A_far (hb : 0 < b) (hz : z = 1 ∨ z = -1)
+    (hp : ∀ p ∈ s.toFinset, Nat.Prime p) (hn : q ∉ s.toFinset) (hq : 41 ≤ q)
+    (hu : ∀ r ∈ u, 59 ≤ r) (hc : c ≤ q) :
+    A (F b (q::s) z) (u.filter fun p => 3076 < p*c) =
+      A (F b s z) (u.filter fun p => 3076 < p*c) := by
+  suffices h : ∀ rs : List ℕ, (∀ p ∈ rs, 59 ≤ p ∧ 3076 < p*c) →
+      A (F b (q::s) z) rs = A (F b s z) rs by
+    refine h _ (fun p hh => ?_)
+    obtain ⟨h1,h2⟩ := List.mem_filter.mp hh
+    exact ⟨hu p h1, of_decide_eq_true h2⟩
+  intro rs h
+  induction rs with
+  | nil => rfl
+  | cons r rs ih =>
+    obtain ⟨hr,hc'⟩ := h r List.mem_cons_self
+    have hqr : 3076 < q*r := by rw [Nat.mul_comm]; exact hc'.trans_le (Nat.mul_le_mul_left r hc)
+    rw [A,A,ih (fun p hh => h p (List.mem_cons_of_mem _ hh)),F_step hb hz hp hn hq r (by omega)]
+    simp [edge,not_le.mpr hqr]
+lemma U_large {u : List ℕ} (hu : ∀ r ∈ u, 59 ≤ r) (f : ℕ → Bool) :
+    ∀ r ∈ u.filter f, 59 ≤ r := fun r hr => hu r (List.mem_filter.mp hr).1
+
+lemma T_push (hb : 0 < b) (hz : z = 1 ∨ z = -1)
+    (hp : ∀ p ∈ s.toFinset, Nat.Prime p) (hn : q ∉ s.toFinset) (hq : 41 ≤ q)
+    (ht : ∀ p ∈ qs, 41 ≤ p) (hu : ∀ p ∈ u, 59 ≤ p) :
+    T b s z ((q::qs)++u) ≡ (q:ℤ) * T b s z (qs++u) +
+      F b s z q * T b (q::s) z (qs++u) [ZMOD N b] := by
+  refine T_step hb hz hp hn hq (fun p hh => ?_)
+  rcases List.mem_append.mp hh with h|h
+  · exact ht p h
+  · exact le_trans (by decide : 41 ≤ 59) (hu p h)
+lemma split_aux {a x y u v w : ℤ} {m : ℤ} (q : ℕ)
+    (h : x ≡ u*w [ZMOD m]) (k : y ≡ v*w [ZMOD m]) :
+    q*x + a*y ≡ (q*u + a*v)*w [ZMOD m] := by
+  rw [add_mul,mul_assoc,mul_assoc]
+  exact (h.mul_left _).add (k.mul_left _)
+lemma T_split (hb : 0 < b) (hz : z = 1 ∨ z = -1)
+    (hp : ∀ p ∈ s.toFinset, Nat.Prime p) (hqs : ∀ p ∈ qs, Nat.Prime p ∧ 41 ≤ p)
+    (hsm : ∀ p ∈ s, ∀ r ∈ qs, p < r) (ho : qs.Pairwise (· < ·))
+    (hu : ∀ r ∈ u, 59 ≤ r) (hc : ∀ p ∈ qs, c ≤ p) :
+    T b s z (qs++u) ≡ T b s z (qs++(u.filter fun p => p*c ≤ 3076)) *
+      A (F b s z) (u.filter fun p => 3076 < p*c) [ZMOD N b] := by
+  induction qs generalizing s with
+  | nil =>
+    simp only [T,List.nil_append,K_large b _ hu,K_large b _ (U_large hu _),mul_zero,add_zero]
+    rw [← A_split]
+  | cons q qs ih =>
+    obtain ⟨ht,ho⟩ := List.pairwise_cons.mp ho
+    obtain ⟨hpr,hq⟩ := hqs q List.mem_cons_self
+    have hn : q ∉ s.toFinset := fun h =>
+      (lt_irrefl q) (hsm q (List.mem_toFinset.mp h) q List.mem_cons_self)
+    have ha : ∀ p ∈ qs, Nat.Prime p ∧ 41 ≤ p := fun p h => hqs p (List.mem_cons_of_mem _ h)
+    have hl : ∀ p ∈ qs, 41 ≤ p := fun p h => (ha p h).2
+    have hs : ∀ p ∈ s, ∀ r ∈ qs, p < r :=
+      fun p h r hr => hsm p h r (List.mem_cons_of_mem _ hr)
+    have hs' : ∀ p ∈ q::s, ∀ r ∈ qs, p < r := by simpa using And.intro ht hs
+    have hp' : ∀ p ∈ (q::s).toFinset, Nat.Prime p := by simpa using And.intro hpr hp
+    have hc' : ∀ p ∈ qs, c ≤ p := fun p h => hc p (List.mem_cons_of_mem _ h)
+    have h1 := ih hp ha hs ho hc'
+    have h2 := ih hp' ha hs' ho hc'
+    rw [A_far hb hz hp hn hq hu (hc q List.mem_cons_self)] at h2
+    refine (T_push hb hz hp hn hq hl hu).trans ?_
+    refine Int.ModEq.trans (split_aux q h1 h2) ?_
+    exact (T_push hb hz hp hn hq hl (U_large hu _)).symm.mul_right _
+end Moeller.Turbo
+
+namespace Moeller.Turbo
+
+lemma projGeom {n m d : ℕ} (hd : 0 < d) (hm : m ≤ n) :
+    geomFast ((2:ℤ)^d) ((m-1)/d+1) ≡ geomFast ((2:ℤ)^d) ((n-1)/d+1)
+      [ZMOD (2:ℤ)^m] := by
+  have h := (zzGeom (n := n) hd).of_dvd (pow_dvd_pow (2:ℤ) hm)
+  have hh := (zzGeom (n := m) hd).mul_left (geomFast ((2:ℤ)^d) ((n-1)/d+1))
+  rw [← mul_assoc, mul_comm _ (1 - (2:ℤ)^d),mul_one] at hh
+  have hk := h.symm.mul_right (geomFast ((2:ℤ)^d) ((m-1)/d+1))
+  rw [one_mul] at hk
+  exact hk.trans hh
+lemma projProd {n m d : ℕ} (hd : 0 < d) (hm : m ≤ n) (v : Finset ℕ)
+    (hp : ∀ p ∈ v, Nat.Prime p) (z : ℤ) :
+    zzProd m d v z ≡ zzProd n d v z [ZMOD (2:ℤ)^m] := by
+  induction v using Finset.induction_on generalizing d z with
+  | empty =>
+    have aux (k : ℕ) : zzProd k d ∅ z ≡
+        (if z = 1 then 1-(2:ℤ)^d else geomFast ((2:ℤ)^d) ((k-1)/d+1))
+        [ZMOD (2:ℤ)^k] := by
+      simpa using (zzEmpty (n:=k) hd 1 z).symm.trans (zzApply_nil (n:=k) hd 1 z)
+    refine (aux m).trans (Int.ModEq.trans ?_ ((aux n).symm.of_dvd (pow_dvd_pow _ hm)))
+    split
+    · exact Int.ModEq.rfl
+    · exact projGeom hd hm
+  | @insert p t hn ih =>
+    have ht : ∀ r ∈ t, Nat.Prime r := fun r h => hp r (Finset.mem_insert_of_mem h)
+    have h := Nat.mul_pos (hp p (Finset.mem_insert_self ..)).pos hd
+    rw [zzProd_insert m _ _ _ _ hn, zzProd_insert n _ _ _ _ hn]
+    exact (ih hd ht z).mul (ih h ht (-z))
+variable {b : ℕ} {s : List ℕ} {z : ℤ} {p : ℕ}
+
+lemma applyLow (hb : 0 < b) (hs : s.Nodup)
+    (hp : ∀ r ∈ s.toFinset, Nat.Prime r) (hr : 0 < p) (z : ℤ) (x : ℕ) :
+    (zzApply (b*1396) s (b*p) (-z) x : ℤ) ≡ F b s z p * x [ZMOD U b] := by
+  have hd := Nat.mul_pos hb hr
+  rw [mul_comm (F b s z p)]
+  exact (zzApply_spec _ hd s hs hp (-z) x).trans
+    ((projProd hd (show b*1396 ≤ b*3077 by omega) _ hp _).mul_left _)
+lemma applyHigh (hb : 0 < b) (hs : s.Nodup)
+    (hp : ∀ r ∈ s.toFinset, Nat.Prime r) (hr : 0 < p) (z : ℤ) (x : ℕ) :
+    (zzApply (b*3077) s (b*p) (-z) x : ℤ) ≡ F b s z p * x [ZMOD N b] := by
+  rw [mul_comm (F b s z p)]
+  exact zzApply_spec _ (Nat.mul_pos hb hr) s hs hp _ _
+end Moeller.Turbo
+
+namespace Moeller.Turbo
+variable {b : ℕ} {z : ℤ} {s qs u : List ℕ}
+
+lemma avg_mod (hb : 0 < b) (hs : s.Nodup) (hp : ∀ p ∈ s.toFinset, Nat.Prime p)
+    (hu : ∀ r ∈ u, 59 ≤ r) (z : ℤ) (x : ℕ) :
+    (zzAvg b 3076 s z u x : ℤ) ≡ x * A (F b s z) u [ZMOD N b] := by
+  induction u generalizing x with
+  | nil => simp [zzAvg,A]
+  | cons r u ih =>
+    have hr := hu r List.mem_cons_self
+    have hr' : 0 < r := by omega
+    rw [zzAvg,A]
+    refine (ih (fun p h => hu p (List.mem_cons_of_mem _ h)) _).trans ?_
+    rw [← mul_assoc]
+    apply Int.ModEq.mul_right
+    have hh := zzUpdate hs hp (b*3077) r (Nat.mul_pos hb hr') (-z) x x
+    rw [mul_add (x:ℤ), mul_comm (x:ℤ) (r:ℤ)]
+    exact hh
+lemma node_mod {q : ℕ} {x y : ℕ} {a c : ℤ} (hb : 0 < b)
+    (hs : s.Nodup) (hp : ∀ p ∈ s.toFinset, Nat.Prime p) (hu : ∀ r ∈ u, 59 ≤ r)
+    (hq : 41 ≤ q) (z : ℤ) (hx : (x:ℤ) ≡ a [ZMOD N b]) (hy : (y:ℤ) ≡ c [ZMOD N b]) :
+    (zzAvg b 3076 s z u ((q*x + zzApply (b*3077) s (b*q) (-z) y) &&&
+      (2^(b*3077)-1)) : ℤ) ≡ ((q:ℤ)*a + F b s z q * c)* A (F b s z) u [ZMOD N b] := by
+  refine (avg_mod hb hs hp hu z _).trans (Int.ModEq.mul_right _ ?_)
+  refine (zzMask (b*3077) _).trans ?_
+  rw [Nat.cast_add,Nat.cast_mul]
+  exact (hx.mul_left _).add ((applyHigh hb hs hp (by omega : 0 < q) z y).trans (hy.mul_left _))
+lemma T_correct (hb : 0 < b) (hz : z = 1 ∨ z = -1)
+    (hs : s.Nodup) (hp : ∀ p ∈ s.toFinset, Nat.Prime p)
+    (ha : ∀ p ∈ qs, Nat.Prime p ∧ 41 ≤ p) (ho : qs.Pairwise (· < ·))
+    (hsm : ∀ p ∈ s, ∀ r ∈ qs, p < r) (hu : ∀ r ∈ u, 59 ≤ r) :
+    (zzTree b 3076 z qs s u : ℤ) ≡ T b s z (qs++u) [ZMOD N b] := by
+  induction qs generalizing s u with
+  | nil =>
+    rw [zzTree,T,List.nil_append,K_large b _ hu,mul_zero,add_zero]
+    simpa only [Nat.cast_one,one_mul] using avg_mod hb hs hp hu z 1
+  | cons q qs ih =>
+    obtain ⟨ht,ho⟩ := List.pairwise_cons.mp ho
+    obtain ⟨hpr,hq⟩ := ha q List.mem_cons_self
+    have hn : q ∉ s.toFinset := fun h =>
+      (lt_irrefl q) (hsm q (List.mem_toFinset.mp h) q List.mem_cons_self)
+    have ha' : ∀ p ∈ qs, Nat.Prime p ∧ 41 ≤ p := fun p h => ha p (List.mem_cons_of_mem _ h)
+    have hl : ∀ p ∈ qs, 41 ≤ p := fun p h => (ha' p h).2
+    have hd : ∀ p ∈ s, ∀ r ∈ qs, p < r :=
+      fun p h r hr => hsm p h r (List.mem_cons_of_mem _ hr)
+    have hd' : ∀ p ∈ q::s, ∀ r ∈ qs, p < r := by simpa using And.intro ht hd
+    have hp' : ∀ p ∈ (q::s).toFinset, Nat.Prime p := by simpa using And.intro hpr hp
+    have hs' : (q::s).Nodup := List.nodup_cons.mpr ⟨by simpa using hn,hs⟩
+    have hnear := U_large hu (fun p => decide (p*q ≤ 3076))
+    have hfar := U_large hu (fun p => decide (3076 < p*q))
+    rw [zzTree]
+    refine (node_mod hb hs hp hfar hq z (ih hs hp ha' ho hd hnear)
+      (ih hs' hp' ha' ho hd' hnear)).trans ?_
+    symm
+    have hc : ∀ p ∈ q::qs, q ≤ p := by
+      intro p hh
+      rcases List.mem_cons.mp hh with rfl|h
+      · exact le_rfl
+      · exact (ht p h).le
+    refine (T_split hb hz hp ha hsm (List.pairwise_cons.mpr ⟨ht,ho⟩) hu hc).trans ?_
+    exact (T_push hb hz hp hn hq hl hnear).mul_right _
+end Moeller.Turbo
+
+namespace Moeller.Turbo
+
+def tEdge (b : ℕ) (s : List ℕ) (z : ℤ) (q : ℕ) : List (ℕ × ℕ) → ℕ
+  | [] => 0
+  | (r,f)::w =>
+      let k := tEdge b s z q w
+      let n := b*1396
+      let part := if k = 0 then 0 else r*k + zzApply n s (b*r) (-z) k
+      (part + (if q*r ≤ 3076 then f <<< ((q*r-1681)*b) else 0)) &&& (2^n-1)
+def tPass (b : ℕ) (s : List ℕ) (z : ℤ) : List ℕ → ℕ × ℕ × List (ℕ × ℕ)
+  | [] => (1,0,[])
+  | r::rs =>
+    let a := tPass b s z rs
+    let x := a.1
+    let k := a.2.1
+    let w := a.2.2
+    let n := b*3077
+    let l := b*1396
+    let f := zzApply n s (b*r) (-z) x
+    let v := k + tEdge b s z r w
+    let k' := if v=0 then 0 else (r*k + zzApply l s (b*r) (-z) v) &&& (2^l-1)
+    ((r*x+f) &&& (2^n-1), k', (r,f &&& (2^l-1))::w)
+def tCalc (b : ℕ) (s : List ℕ) (z : ℤ) (rs : List ℕ) : ℕ :=
+  let a := tPass b s z rs
+  let k := if z = 1 then 2^(b*1396)-(a.2.1 &&& (2^(b*1396)-1)) else a.2.1
+  (a.1 + (k <<< (b*1681))) &&& (2^(b*3077)-1)
+
+variable {b : ℕ} {s : List ℕ} {z : ℤ} {p : ℕ}
+
+lemma edge_term {v : ℕ} {a w : ℤ} (q : ℕ) (h : (v:ℤ) ≡ a*w [ZMOD U b]) :
+    ((if q*p ≤ 3076 then v <<< ((q*p-1681)*b) else 0 : ℕ) : ℤ) ≡
+      edge b q p * a * w [ZMOD U b] := by
+  unfold edge
+  split
+  · rw [Nat.shiftLeft_eq,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,
+      mul_comm (v:ℤ),mul_assoc]
+    exact h.mul_left _
+  · simp
+lemma part_term {v : ℕ} {a : ℤ}
+    (hb : 0 < b) (hs : s.Nodup) (hp : ∀ i ∈ s.toFinset, Nat.Prime i)
+    (hr : 0 < p) (h : (v:ℤ) ≡ a [ZMOD U b]) (z : ℤ) :
+    ((if v = 0 then 0 else p*v + zzApply (b*1396) s (b*p) (-z) v : ℕ) : ℤ) ≡
+      ((p:ℤ) + F b s z p) * a [ZMOD U b] := by
+  refine Int.ModEq.trans ?_ (h.mul_left _)
+  split
+  · rename_i h'
+    simp [h']
+  · rw [Nat.cast_add,Nat.cast_mul,add_mul]
+    exact (applyLow hb hs hp hr z v).add_left _
+lemma k_term {x y : ℕ} {a c : ℤ}
+    (hb : 0 < b) (hs : s.Nodup) (hp : ∀ i ∈ s.toFinset, Nat.Prime i)
+    (hr : 0 < p) (hx : (x:ℤ) ≡ a [ZMOD U b]) (hy : (y:ℤ) ≡ c [ZMOD U b]) (z : ℤ) :
+    ((if x+y = 0 then 0 else
+      (p*x + zzApply (b*1396) s (b*p) (-z) (x+y)) &&& (2^(b*1396)-1) : ℕ) : ℤ) ≡
+      p*a + F b s z p * (a+c) [ZMOD U b] := by
+  refine Int.ModEq.trans ?_ ((hx.mul_left (p:ℤ)).add ((hx.add hy).mul_left _))
+  split
+  · rename_i h
+    have h1 : x = 0 := by omega
+    have h2 : y = 0 := by omega
+    simp [h1,h2]
+  · refine (zzMask _ _).trans ?_
+    rw [Nat.cast_add,Nat.cast_mul,← Nat.cast_add]
+    exact (applyLow hb hs hp hr z (x+y)).add_left _
+lemma pass_spec (hb : 0 < b) (hs : s.Nodup) (hp : ∀ i ∈ s.toFinset, Nat.Prime i)
+    (z : ℤ) (rs : List ℕ) (hr : ∀ i ∈ rs, 0 < i) :
+    let t := tPass b s z rs
+    (t.1:ℤ) ≡ A (F b s z) rs [ZMOD N b] ∧
+    (t.2.1:ℤ) ≡ K b (F b s z) rs [ZMOD U b] ∧
+    ∀ q, (tEdge b s z q t.2.2:ℤ) ≡ E b (F b s z) q rs [ZMOD U b] := by
+  induction rs with
+  | nil => simp [tPass,A,E,K,tEdge]
+  | cons p rs ih =>
+    have hr' := hr p List.mem_cons_self
+    obtain ⟨ha,hk,he⟩ := ih (fun i hi => hr i (List.mem_cons_of_mem _ hi))
+    let x := (tPass b s z rs).1
+    have hf := (applyHigh hb hs hp hr' z x).trans (ha.mul_left (F b s z p))
+    dsimp only [tPass,A,E,K]
+    refine ⟨?_,k_term hb hs hp hr' hk (he p) z,fun q => ?_⟩
+    · refine (zzMask _ _).trans ?_
+      rw [Nat.cast_add,Nat.cast_mul,add_mul]
+      exact (ha.mul_left _).add hf
+    · rw [tEdge]
+      refine (zzMask _ _).trans ?_
+      rw [Nat.cast_add]
+      exact (part_term hb hs hp hr' (he q) z).add
+        (edge_term q ((zzMask _ _).trans (hf.of_dvd (u_dvd b))))
+lemma signed_shift (k : ℕ) (hz : z = 1 ∨ z = -1) {a : ℤ} (h : (k:ℤ) ≡ a [ZMOD U b]) :
+    (((if z = 1 then 2^(b*1396)-(k &&& (2^(b*1396)-1)) else k) <<< (b*1681) : ℕ) : ℤ) ≡
+      delta b z * a [ZMOD N b] := by
+  refine Int.ModEq.trans ?_ (delta_lift h z)
+  rw [Nat.shiftLeft_eq,Nat.cast_mul]
+  rcases hz with rfl|rfl
+  · rw [if_pos rfl,Nat.cast_pow,Nat.cast_ofNat]
+    have hh := delta_lift ((zzNeg (b*1396) k).trans Int.ModEq.rfl) (-1)
+    unfold delta at *
+    simpa only [neg_neg,one_mul,neg_one_mul,mul_neg,neg_mul,mul_comm] using hh
+  · rw [if_neg (by decide : (-1:ℤ) ≠ 1),Nat.cast_pow,Nat.cast_ofNat]
+    unfold delta
+    rw [neg_neg,one_mul,mul_comm]
+lemma calc_spec (hb : 0 < b) (hs : s.Nodup) (hp : ∀ i ∈ s.toFinset, Nat.Prime i)
+    (hz : z = 1 ∨ z = -1) (rs : List ℕ) (hr : ∀ i ∈ rs, 0 < i) :
+    (tCalc b s z rs : ℤ) ≡ T b s z rs [ZMOD N b] := by
+  obtain ⟨ha,hk,_⟩ := pass_spec hb hs hp z rs hr
+  unfold tCalc T
+  dsimp only
+  refine (zzMask _ _).trans ?_
+  rw [Nat.cast_add]
+  exact ha.add (signed_shift _ hz hk)
+end Moeller.Turbo
+
+namespace Moeller.Turbo
+
+lemma mask_lt (n x : ℕ) : x &&& (2^n-1) < 2^n := by
+  rw [Nat.and_two_pow_sub_one_eq_mod]
+  exact Nat.mod_lt _ (by positivity)
+lemma avg_lt (b : ℕ) (s : List ℕ) (z : ℤ) (u : List ℕ) {x : ℕ}
+    (hx : x < 2^(b*3077)) : zzAvg b 3076 s z u x < 2^(b*3077) := by
+  induction u generalizing x with
+  | nil => exact hx
+  | cons r rs ih =>
+    rw [zzAvg]
+    exact ih (mask_lt _ _)
+lemma turbo_eq (b : ℕ) (s : List ℕ) (z : ℤ) (hb : 0 < b)
+    (hs : s.Nodup) (hp : ∀ p ∈ s.toFinset, Nat.Prime p)
+    (hz : z = 1 ∨ z = -1) (hd : ∀ p ∈ s, p < 41) :
+    zzTree b 3076 z [41,43,47,53] s [59,61,67,71,73,79,83] =
+      tCalc b s z [41,43,47,53,59,61,67,71,73,79,83] := by
+  let qs : List ℕ := [41,43,47,53]
+  let u : List ℕ := [59,61,67,71,73,79,83]
+  have ha : ∀ p ∈ qs, Nat.Prime p ∧ 41 ≤ p := by decide
+  have hu : ∀ p ∈ u, 59 ≤ p := by decide
+  have hd' : ∀ p ∈ s, ∀ r ∈ qs, p < r :=
+    fun p h r hr => (hd p h).trans_le (ha r hr).2
+  have h := T_correct hb hz hs hp ha (by decide) hd' hu
+  have hh := h.trans (calc_spec hb hs hp hz (qs++u) (by decide)).symm
+  have hun : ((2^(b*3077) : ℕ) : ℤ) = N b := by rw [Nat.cast_pow,Nat.cast_ofNat]
+  rw [← hun] at hh
+  refine (Int.natCast_modEq_iff.mp hh).eq_of_lt_of_lt ?_ ?_
+  · dsimp only [qs]
+    rw [zzTree]
+    exact avg_lt _ _ _ _ (mask_lt _ _)
+  · exact mask_lt _ _
+end Moeller.Turbo
+
+/-! At depth three only shifted factors remain in the tree. Use radius 255/256
+    to check the residual with a smaller radix before widening each octant. -/
+namespace Moeller.Narrow
+open Finset
+
+def wBase : ℚ := 255/256
+
+lemma wBase_pos : 0 < wBase := by
+  norm_num [wBase]
+
+lemma wBase_lt : wBase < 1 := by
+  norm_num [wBase]
+
+def wMass (L p : ℕ) (f : ℕ → ℤ) : ℚ :=
+  ∑ i ∈ range (L+1), (↑|f i| : ℚ) * wBase^(p*i)
+
+lemma wMass_nonneg (L p : ℕ) (f : ℕ → ℤ) : 0 ≤ wMass L p f := by
+  have h := wBase_pos
+  exact sum_nonneg fun _ _ => by positivity
+
+lemma wMass_lower (L : ℕ) (f : ℕ → ℤ) :
+    (mass L f : ℚ) * wBase^L ≤ wMass L 1 f := by
+  simp only [mass, wMass, Int.cast_sum, sum_mul, one_mul]
+  refine sum_le_sum fun i hi => mul_le_mul_of_nonneg_left ?_ (by positivity)
+  exact pow_le_pow_of_le_one wBase_pos.le wBase_lt.le (Nat.le_of_lt_succ (mem_range.mp hi))
+
+lemma wMass_conv (L p : ℕ) (f g : ℕ → ℤ) :
+    wMass L p (conv f g) ≤ wMass L p f * wMass L p g := by
+  unfold wMass conv
+  have hr := wBase_pos
+  let a (i : ℕ) := (↑|f i| : ℚ) * wBase^(p*i)
+  let b (j : ℕ) := (↑|g j| : ℚ) * wBase^(p*j)
+  calc
+    _ ≤ ∑ j ∈ range (L+1), ∑ i ∈ range (j+1), a i * b (j-i) := by
+      refine sum_le_sum fun j _ => ?_
+      refine (mul_le_mul_of_nonneg_right (Int.cast_le.mpr (abs_sum_le_sum_abs _ _))
+        (pow_nonneg hr.le _)).trans ?_
+      rw [Int.cast_sum, sum_mul]
+      refine le_of_eq (sum_congr rfl fun i hi => ?_)
+      have hij := Nat.le_of_lt_succ (mem_range.mp hi)
+      have he : p*j = p*i + p*(j-i) := by rw [← Nat.mul_add, Nat.add_sub_of_le hij]
+      rw [abs_mul, Int.cast_mul, he, pow_add]
+      exact mul_mul_mul_comm _ _ _ _
+    _ = ∑ i ∈ range (L+1), ∑ j ∈ range (L+1-i), a i * b j :=
+      sum_range_diag_flip (L+1) (fun i j => a i * b j)
+    _ ≤ _ := by
+      rw [sum_mul]
+      refine sum_le_sum fun i _ => ?_
+      rw [mul_sum]
+      exact sum_le_sum_of_subset_of_nonneg (range_mono (Nat.sub_le _ i))
+        (fun _ _ _ => by positivity)
+
+lemma wMass_prod {ι : Type} (L p : ℕ) (f : ι → ℕ → ℤ) (l : List ι) :
+    wMass L p (convProd f l) ≤ (l.map (fun i => wMass L p (f i))).prod := by
+  induction l with
+  | nil => simp [convProd, wMass, apply_ite abs, ite_mul]
+  | cons i l ih =>
+    rw [convProd, List.map_cons, List.prod_cons]
+    exact (wMass_conv _ _ _ _).trans (mul_le_mul_of_nonneg_left ih (wMass_nonneg _ _ _))
+
+lemma wStride (L : ℕ) {m : ℕ} (hm : m ≠ 0) (f : ℕ → ℚ) :
+    (∑ i ∈ range (L+1) with m ∣ i, f i) = ∑ k ∈ range (L/m+1), f (m*k) := by
+  symm
+  have hp := Nat.pos_of_ne_zero hm
+  refine sum_bij' (fun k _ => m*k) (fun i _ => i/m) ?_ ?_ ?_ ?_ ?_
+  · intro k hk
+    refine mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_of_le ?_), dvd_mul_right _ _⟩
+    rw [Nat.mul_comm]
+    exact (Nat.le_div_iff_mul_le hp).mp (Nat.le_of_lt_succ (mem_range.mp hk))
+  · intro i hi
+    exact mem_range.mpr (Nat.lt_succ_of_le
+      (Nat.div_le_div_right (Nat.le_of_lt_succ (mem_range.mp (mem_filter.mp hi).1))))
+  · exact fun k _ => Nat.mul_div_cancel_left k hp
+  · exact fun i hi => Nat.mul_div_cancel' (mem_filter.mp hi).2
+  · exact fun _ _ => rfl
+
+def wFactor (L p m : ℕ) : ℚ := if m ≤ L then (1-wBase^(p*m))⁻¹ else 1
+
+lemma wFactor_one (L p m : ℕ) (hp : p ≠ 0) (hm : m ≠ 0) : 1 ≤ wFactor L p m := by
+  unfold wFactor
+  split
+  · have h := pow_lt_one₀ wBase_pos.le wBase_lt (mul_ne_zero hp hm)
+    exact (one_le_inv₀ (sub_pos.mpr h)).mpr (sub_le_self _ (pow_nonneg wBase_pos.le _))
+  · exact le_rfl
+
+lemma wMass_bin (L p : ℕ) {m : ℕ} (hp : p ≠ 0) (hm : m ≠ 0) (z : ℤ) :
+    wMass L p (binAt m z) ≤ wFactor L p m := by
+  unfold wMass
+  refine (sum_le_sum fun i _ => mul_le_mul_of_nonneg_right
+    (Int.cast_le.mpr (bin_abs_le hm z i)) (pow_nonneg wBase_pos.le _)).trans ?_
+  simp only [Int.cast_ite, Int.cast_one, Int.cast_zero, ite_mul, zero_mul, one_mul,
+    ← sum_filter, wStride L hm, ← Nat.mul_assoc, pow_mul wBase (p*m)]
+  unfold wFactor
+  split
+  · have h := pow_lt_one₀ wBase_pos.le wBase_lt (mul_ne_zero hp hm)
+    rw [range_eq_Ico]
+    simpa only [pow_zero, one_div] using
+      (geom_sum_Ico_le_of_lt_one (m := 0) (n := L/m+1) (pow_nonneg wBase_pos.le _) h)
+  · rename_i h
+    simp [Nat.div_eq_of_lt (lt_of_not_ge h)]
+
+def wBound (L p : ℕ) (a : Finset ℕ) : ℚ :=
+  ∏ v ∈ a.powerset, wFactor L p (∏ q ∈ v, q)
+
+lemma wBound_one (L p : ℕ) {a : Finset ℕ} (hp : p ≠ 0) (ha : ∀ q ∈ a, Nat.Prime q) :
+    1 ≤ wBound L p a := by
+  refine one_le_prod fun v hv => wFactor_one _ _ _ hp (prod_ne_zero_iff.mpr ?_)
+  exact fun q hq => (ha q (mem_powerset.mp hv hq)).ne_zero
+
+lemma wBound_mono {s a : Finset ℕ} (ha : ∀ p ∈ a, Nat.Prime p)
+    (hs : s ⊆ a) (L p : ℕ) (hp : p ≠ 0) : wBound L p s ≤ wBound L p a := by
+  have h : ∀ v ∈ a.powerset, 1 ≤ wFactor L p (∏ q ∈ v, q) := by
+    intro v hv
+    exact wFactor_one _ _ _ hp (prod_ne_zero_iff.mpr
+      fun q hq => (ha q (mem_powerset.mp hv hq)).ne_zero)
+  have hm := powerset_mono.mpr hs
+  exact prod_le_prod_of_subset_of_one_le hm
+    (fun v hv => zero_le_one.trans (h v (hm hv))) (fun v hv _ => h v hv)
+
+lemma wMass_polyS {s a : Finset ℕ} (ha : ∀ p ∈ a, Nat.Prime p)
+    (hs : s ⊆ a) (L p : ℕ) (hp : p ≠ 0) (z : ℤ) :
+    wMass L p (polyS s z) ≤ wBound L p a := by
+  refine le_trans ?_ (wBound_mono ha hs L p hp)
+  have h := wMass_prod L p (termAt z) (supports s)
+  rw [← List.prod_toFinset _ (supports_nd s), supports_set] at h
+  refine h.trans (prod_le_prod (fun _ _ => wMass_nonneg _ _ _) ?_)
+  intro v hv
+  have hm : (∏ q ∈ v, q) ≠ 0 := prod_ne_zero_iff.mpr
+    fun q hq => (ha q (hs (mem_powerset.mp hv hq))).ne_zero
+  exact wMass_bin L p hp hm _
+
+def wRaw : List ℕ → ℕ → ℕ → ℕ × ℕ
+  | [], n, p => if 1 ≤ n then (256^p,256^p - 255^p) else 1
+  | q :: qs, n, p =>
+    if n < q then wRaw qs n p else wRaw qs n p * wRaw qs (n/q) (p*q)
+
+def wAdd (a : ℕ × ℕ) (p : ℕ) := (a.1 + p*a.2, a.2)
+
+def wVal (a : ℕ × ℕ) : ℚ := (a.1 : ℚ) / (a.2 : ℚ)
+
+lemma wVal_mul (a b : ℕ × ℕ) : wVal (a*b) = wVal a * wVal b := by
+  simp only [wVal, Prod.fst_mul, Prod.snd_mul, Nat.cast_mul, div_mul_div_comm]
+
+lemma wVal_prod (s : Finset ℕ) (f : ℕ → ℕ × ℕ) :
+    wVal (∏ q ∈ s, f q) = ∏ q ∈ s, wVal (f q) := by
+  simp only [wVal, Prod.fst_prod, Prod.snd_prod, Nat.cast_prod, prod_div_distrib]
+
+lemma wVal_add (a : ℕ × ℕ) (p : ℕ) (h : 1 ≤ wVal a) :
+    wVal (wAdd a p) = wVal a + (p : ℚ) := by
+  have hd : (a.2 : ℚ) ≠ 0 := by
+    intro he
+    simp only [wVal, he, div_zero] at h
+    exact (not_le.mpr zero_lt_one) h
+  simp only [wVal, wAdd, Nat.cast_add, Nat.cast_mul, div_add' _ _ _ hd]
+
+lemma wVal_nil (n p : ℕ) : wVal (wRaw [] n p) = wBound n p ∅ := by
+  simp only [wRaw, wBound, powerset_empty, prod_singleton, prod_empty, wFactor, mul_one]
+  split
+  · have h : (255 : ℕ)^p ≤ 256^p := Nat.pow_le_pow_left (by decide) _
+    simp only [wVal, Nat.cast_sub h, Nat.cast_pow, Nat.cast_ofNat, wBase, div_pow,
+      one_sub_div (by positivity : (256 : ℚ)^p ≠ 0), inv_div]
+  · simp [wVal]
+
+lemma wBound_insert (n p : ℕ) {q : ℕ} {a : Finset ℕ} (hq : q ∉ a) (hq' : 0 < q) :
+    wBound n p (insert q a) = wBound n p a * wBound (n/q) (p*q) a := by
+  unfold wBound
+  rw [prod_powerset_insert hq]
+  congr 1
+  refine prod_congr rfl fun v hv => ?_
+  rw [prod_insert (notMem_mono (mem_powerset.mp hv) hq)]
+  unfold wFactor
+  simp only [Nat.le_div_iff_mul_le hq', Nat.mul_comm (∏ r ∈ v, r) q, Nat.mul_assoc]
+
+lemma wBound_zero (p : ℕ) {a : Finset ℕ} (ha : ∀ q ∈ a, Nat.Prime q) :
+    wBound 0 p a = 1 := by
+  refine prod_eq_one fun v hv => ?_
+  have h : 0 < ∏ q ∈ v, q :=
+    prod_pos fun q hq => (ha q (mem_powerset.mp hv hq)).pos
+  simp [wFactor, not_le.mpr h]
+
+lemma wRaw_spec {qs : List ℕ} (h : qs.Nodup) (hp : ∀ q ∈ qs.toFinset, Nat.Prime q)
+    (n p : ℕ) : wVal (wRaw qs n p) = wBound n p qs.toFinset := by
+  induction qs generalizing n p with
+  | nil => exact wVal_nil n p
+  | cons q qs ih =>
+    obtain ⟨hq, ht⟩ := List.nodup_cons.mp h
+    rw [List.toFinset_cons] at hp ⊢
+    have hq' := (hp q (mem_insert_self _ _)).pos
+    have hu : ∀ r ∈ qs.toFinset, Nat.Prime r :=
+      fun r hr => hp r (mem_insert_of_mem hr)
+    rw [wBound_insert n p (by simpa using hq) hq', wRaw]
+    split
+    · rename_i hn
+      rw [Nat.div_eq_of_lt hn, wBound_zero _ hu, mul_one, ih ht hu]
+    · rw [wVal_mul, ih ht hu, ih ht hu]
+
+lemma wCross {A K N D : ℕ} {x : ℕ × ℕ} (hn : 0 < N) (h : A*N*x.1 < K*D*x.2) :
+    (A : ℚ) * wVal x < K * ((D : ℚ)/N) := by
+  have hd : 0 < x.2 := by
+    by_contra! he
+    rw [Nat.eq_zero_of_le_zero he, mul_zero] at h
+    exact Nat.not_lt_zero _ h
+  rw [wVal, ← mul_div_assoc, ← mul_div_assoc,
+    div_lt_div_iff₀ (by exact_mod_cast hd) (by exact_mod_cast hn),
+    mul_right_comm _ (x.1 : ℚ) (N : ℚ)]
+  exact_mod_cast h
+
+
+end Moeller.Narrow
+
+namespace Moeller.Narrow
+open Finset
+
+def qlist : List ℕ := [31,37,41,43,47,53]
+def ulist : List ℕ := [59,61,67,71,73,79,83,89,97,101,103]
+
+def term (L p : ℕ) : ℚ := wBound (L/p) p small3076 + p
+def limit (L : ℕ) (l : List ℕ) : ℚ := (l.map (term L)).prod
+
+def value (p : ℕ) := wAdd (wRaw wPrimes (3076/p) p) p
+def estimate := (qlist.map value).prod * (ulist.map value).prod
+
+lemma term_pos (L p : ℕ) (hp : p ≠ 0) : 0 ≤ term L p := by
+  have h := wBound_one (L/p) p hp small3076_prime
+  exact add_nonneg (zero_le_one.trans h) (Nat.cast_nonneg _)
+
+lemma limit_nonneg (L : ℕ) {u : List ℕ} (hu : ∀ p ∈ u, p ≠ 0) :
+    0 ≤ limit L u := by
+  apply List.prod_nonneg
+  intro x hx
+  obtain ⟨p,hp,rfl⟩ := List.mem_map.mp hx
+  exact term_pos _ _ (hu p hp)
+
+lemma value_spec (p : ℕ) (hp : p ≠ 0) : wVal (value p) = term 3076 p := by
+  have he : wPrimes.toFinset = small3076 := by decide
+  have h : wVal (wRaw wPrimes (3076/p) p) = wBound (3076/p) p small3076 := by
+    rw [← he]
+    exact wRaw_spec (by decide) (he.symm ▸ small3076_prime) _ _
+  have hb := wBound_one (3076/p) p hp small3076_prime
+  rw [← h] at hb
+  rw [value,wVal_add _ p hb,h,term]
+
+lemma value_prod {u : List ℕ} (hu : ∀ p ∈ u, p ≠ 0) :
+    wVal (u.map value).prod = limit 3076 u := by
+  unfold limit
+  induction u with
+  | nil => simp [wVal]
+  | cons p ps ih =>
+    rw [List.map_cons,List.prod_cons,wVal_mul,value_spec p (hu p (by simp))]
+    rw [ih (fun r hr => hu _ (by simp [hr])),List.map_cons,List.prod_cons]
+
+set_option maxRecDepth 65536 in
+set_option maxHeartbeats 3000000 in
+lemma numeric : 2 * 256^3076 * estimate.1 < 2^133 * 255^3076 * estimate.2 := by
+  decide +kernel
+
+lemma limit_bound : 2 * (limit 3076 qlist * limit 3076 ulist) <
+    (2 : ℚ)^133 * wBase^3076 := by
+  have h := wCross (x := estimate) (by decide +kernel) numeric
+  rw [estimate,wVal_mul,value_prod (by decide : ∀ p ∈ qlist, p ≠ 0),
+    value_prod (by decide : ∀ p ∈ ulist, p ≠ 0)] at h
+  simp only [Nat.cast_pow,Nat.cast_ofNat] at h
+  rw [wBase,div_pow]
+  exact h
+
+def shift (q : ℕ) (f : ℕ → ℤ) (i : ℕ) := if q ∣ i then f (i/q) else 0
+def step (s : List ℕ) (z : ℤ) (q : ℕ) (x y : ℕ → ℤ) (i : ℕ) :=
+  (q : ℤ) * x i + conv y (shift q (polyS s.toFinset (-z))) i
+
+def avg (s : List ℕ) (z : ℤ) : List ℕ → (ℕ → ℤ) → (ℕ → ℤ)
+  | [], x => x
+  | p::ps, x => avg s z ps (step s z p x x)
+
+def tree (L : ℕ) (z : ℤ) : List ℕ → List ℕ → List ℕ → ℕ → ℤ
+  | [], s, u => avg s z u (fun j => if j = 0 then 1 else 0)
+  | q::qs, s, u =>
+    let v := u.filter fun p => p*q ≤ L
+    let w := u.filter fun p => L < p*q
+    avg s z w (step s z q (tree L z qs s v) (tree L z qs (q::s) v))
+
+lemma shift_mass (L : ℕ) {q : ℕ} (hq : q ≠ 0) (f : ℕ → ℤ) :
+    wMass L 1 (shift q f) = wMass (L/q) q f := by
+  simp only [wMass, shift, apply_ite abs, abs_zero, Int.cast_ite, Int.cast_zero, ite_mul,
+    zero_mul, one_mul, ← sum_filter, wStride L hq,
+    Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hq)]
+
+lemma lin_mass (L q : ℕ) (x y : ℕ → ℤ) :
+    wMass L 1 (fun i => q * x i + y i) ≤ (q:ℚ) * wMass L 1 x + wMass L 1 y := by
+  unfold wMass
+  rw [mul_sum,← sum_add_distrib]
+  refine sum_le_sum fun i _ => ?_
+  refine (mul_le_mul_of_nonneg_right (Int.cast_le.mpr (abs_add_le _ _))
+    (pow_nonneg wBase_pos.le _)).trans ?_
+  simp only [abs_mul, Int.cast_add, Int.cast_mul, Nat.abs_cast, Int.cast_natCast, add_mul,
+    mul_assoc,le_refl]
+
+lemma step_mass {L q : ℕ} {s : List ℕ} (hs : s.toFinset ⊆ small3076)
+    (z : ℤ) (hq : q ≠ 0) {x y : ℕ → ℤ} {K : ℚ}
+    (hx : wMass L 1 x ≤ K) (hy : wMass L 1 y ≤ K) :
+    wMass L 1 (step s z q x y) ≤ term L q * K := by
+  refine (lin_mass L q x _).trans ?_
+  have hh := wMass_polyS small3076_prime hs (L/q) q hq (-z)
+  have h2 := wMass_conv L 1 y (shift q (polyS s.toFinset (-z)))
+  rw [shift_mass L hq] at h2
+  rw [term,add_mul,add_comm (_ * K),mul_comm (wBound ..)]
+  exact add_le_add (mul_le_mul_of_nonneg_left hx (by positivity))
+    (h2.trans (mul_le_mul hy hh (wMass_nonneg _ _ _) ((wMass_nonneg _ _ _).trans hy)))
+
+lemma avg_mass (L : ℕ) {s u : List ℕ} (hs : s.toFinset ⊆ small3076)
+    (z : ℤ) (hu : ∀ p ∈ u, p ≠ 0) (x : ℕ → ℤ) :
+    wMass L 1 (avg s z u x) ≤ limit L u * wMass L 1 x := by
+  induction u generalizing x with
+  | nil => simp [avg,limit]
+  | cons p ps ih =>
+    have hp := hu p (List.mem_cons_self ..)
+    have ht : ∀ p ∈ ps, p ≠ 0 := fun r hr => hu r (List.mem_cons_of_mem p hr)
+    have hm : wMass L 1 (step s z p x x) ≤ term L p * wMass L 1 x :=
+      step_mass hs z hp le_rfl le_rfl
+    rw [avg]
+    refine (ih ht _).trans ((mul_le_mul_of_nonneg_left hm (limit_nonneg L ht)).trans ?_)
+    simp only [limit,List.map_cons,List.prod_cons]
+    exact le_of_eq (by ring)
+
+lemma lim_split (L q : ℕ) (u : List ℕ) :
+    limit L (u.filter fun p => p*q ≤ L) * limit L (u.filter fun p => L < p*q) =
+      limit L u := by
+  simpa only [limit, not_le] using
+    (List.prod_map_filter_mul_prod_map_filter_not (fun p => p*q ≤ L) (term L) u)
+
+end Moeller.Narrow
+
+namespace Moeller.Narrow
+open Finset
+
+structure Ok (s qs : List ℕ) : Prop where
+  left : s.toFinset ⊆ small3076
+  right : qs.toFinset ⊆ small3076
+  nodup : s.Nodup
+  distinct : qs.Nodup
+  apart : Disjoint qs.toFinset s.toFinset
+
+lemma ok_split {s qs : List ℕ} {q : ℕ} (h : Ok s (q::qs)) :
+    Ok s qs ∧ Ok (q::s) qs ∧ q ≠ 0 := by
+  obtain ⟨ha,hb,hc,hd,he⟩ := h
+  rw [List.toFinset_cons] at hb he
+  obtain ⟨hq,hr⟩ := insert_subset_iff.mp hb
+  obtain ⟨hn,ht⟩ := List.nodup_cons.mp hd
+  have hn' : q ∉ s.toFinset := fun hq' => disjoint_left.mp he (mem_insert_self ..) hq'
+  have hh := Disjoint.mono_left (subset_insert q qs.toFinset) he
+  refine ⟨⟨ha,hr,hc,ht,hh⟩,⟨?_,hr,?_,ht,?_⟩,(small3076_prime q hq).ne_zero⟩
+  · rw [List.toFinset_cons]
+    exact insert_subset_iff.mpr ⟨hq,ha⟩
+  · exact List.nodup_cons.mpr ⟨by simpa using hn',hc⟩
+  · rw [List.toFinset_cons,disjoint_insert_right]
+    exact ⟨by simpa using hn,hh⟩
+
+lemma filter_pos {u : List ℕ} (hu : ∀ p ∈ u, p ≠ 0) {f : ℕ → Bool} :
+    ∀ p ∈ u.filter f, p ≠ 0 := fun p hp => hu p (List.mem_filter.mp hp).1
+
+lemma tree_mass (L : ℕ) {s qs u : List ℕ} (z : ℤ)
+    (h : Ok s qs) (hu : ∀ p ∈ u, p ≠ 0) :
+    wMass L 1 (tree L z qs s u) ≤ limit L qs * limit L u := by
+  induction qs generalizing s u with
+  | nil =>
+    rw [tree]
+    exact (avg_mass L h.left z hu _).trans (by simp [limit, wMass, apply_ite abs, ite_mul])
+  | cons q qs ih =>
+    obtain ⟨hx,hy,hq⟩ := ok_split h
+    let v := u.filter fun p => decide (p*q ≤ L)
+    let w := u.filter fun p => decide (L < p*q)
+    have hv : ∀ p ∈ v, p ≠ 0 := filter_pos hu
+    have hw : ∀ p ∈ w, p ≠ 0 := filter_pos hu
+    have hm := step_mass h.left z hq (ih hx hv) (ih hy hv)
+    rw [tree]
+    refine (avg_mass L h.left z hw _).trans ((mul_le_mul_of_nonneg_left hm
+      (limit_nonneg _ hw)).trans ?_)
+    have ht : limit L (q::qs) = term L q * limit L qs := by simp [limit]
+    rw [ht,← lim_split L q u]
+    exact le_of_eq (by unfold v w; ring)
+
+lemma end_mass {s : List ℕ} (z : ℤ) (h : Ok s qlist) :
+    2 * mass 3076 (tree 3076 z qlist s ulist) < (2:ℤ)^133 := by
+  have hm := tree_mass 3076 z h (by decide : ∀ p ∈ ulist, p ≠ 0)
+  have hb := mul_le_mul_of_nonneg_left ((wMass_lower _ _).trans hm) (by norm_num : (0 : ℚ) ≤ 2)
+  rw [← mul_assoc] at hb
+  have hf := (mul_lt_mul_iff_left₀ (pow_pos wBase_pos 3076)).mp (hb.trans_lt limit_bound)
+  exact_mod_cast hf
+
+lemma shift_encode (B : ℤ) (L : ℕ) {q : ℕ} (hq : q ≠ 0) (f : ℕ → ℤ) :
+    encode B L (shift q f) = encode (B^q) (L/q) f := by
+  simp only [encode, shift, ite_mul, zero_mul, ← sum_filter, sum_lift_indices L hq,
+    Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hq), pow_mul]
+
+lemma shift_prod {b q : ℕ} (hb : 0 < b) (hq : q ≠ 0) (L : ℕ) {s : List ℕ}
+    (hs : s.toFinset ⊆ small3076) (z : ℤ) :
+    encode ((2:ℤ)^b) L (shift q (polyS s.toFinset z)) ≡
+      zzProd (b*(L+1)) (b*q) s.toFinset z [ZMOD (2:ℤ)^(b*(L+1))] := by
+  have hp := Nat.pos_of_ne_zero hq
+  have h : L + 1 ≤ q * (L / q + 1) := by
+    rw [Nat.mul_comm]
+    exact (Nat.div_lt_iff_lt_mul hp).mp (Nat.lt_succ_self _)
+  have hsp : ∀ p ∈ s.toFinset, Nat.Prime p := fun p hm => small3076_prime p (hs hm)
+  have hh := encode_polyS (((2:ℤ)^b)^q) (L/q) hsp z
+  rw [← pow_mul] at hh
+  have hx := hh.of_dvd (pow_dvd_pow ((2:ℤ)^b) h)
+  rw [← pow_mul] at hx
+  rw [shift_encode _ _ hq]
+  exact hx.trans (zzProd_packS hb hp L s.toFinset z).symm
+
+lemma step_encode {b q L : ℕ} (hb : 0 < b) (hq : q ≠ 0) {s : List ℕ}
+    (hs : s.toFinset ⊆ small3076) (hd : s.Nodup) (z : ℤ)
+    {x y : ℕ → ℤ} {a d : ℕ}
+    (hx : encode (2^b) L x ≡ (a : ℤ) [ZMOD (2:ℤ)^(b*(L+1))])
+    (hy : encode (2^b) L y ≡ (d : ℤ) [ZMOD (2:ℤ)^(b*(L+1))]) :
+    encode (2^b) L (step s z q x y) ≡
+      (((q*a + zzApply (b*(L+1)) s (b*q) (-z) d) &&& (2^(b*(L+1))-1) : ℕ) : ℤ)
+      [ZMOD (2:ℤ)^(b*(L+1))] := by
+  have hsp : ∀ p ∈ s.toFinset, Nat.Prime p := fun p hm => small3076_prime p (hs hm)
+  have hm := encode_conv ((2:ℤ)^b) L y (shift q (polyS s.toFinset (-z)))
+  rw [← pow_mul] at hm
+  have hv := (hx.mul_left q).add (hm.trans (hy.mul (shift_prod hb hq L hs (-z))))
+  refine Int.ModEq.trans ?_
+    (zzUpdate hd hsp _ q (Nat.mul_pos hb (Nat.pos_of_ne_zero hq)) (-z) a d).symm
+  simpa only [step,encode,add_mul,mul_assoc,sum_add_distrib,mul_sum] using hv
+
+lemma avg_encode {b L : ℕ} (hb : 0 < b) {s u : List ℕ}
+    (hs : s.toFinset ⊆ small3076) (hd : s.Nodup) (hu : ∀ p ∈ u, p ≠ 0) (z : ℤ)
+    {x : ℕ → ℤ} {a : ℕ}
+    (hx : encode (2^b) L x ≡ (a : ℤ) [ZMOD (2:ℤ)^(b*(L+1))]) :
+    encode (2^b) L (avg s z u x) ≡ (zzAvg b L s z u a : ℤ)
+      [ZMOD (2:ℤ)^(b*(L+1))] := by
+  induction u generalizing x a with
+  | nil => exact hx
+  | cons p ps ih =>
+    rw [avg,zzAvg]
+    exact ih (fun r hr => hu r (List.mem_cons_of_mem p hr))
+      (step_encode hb (hu p (List.mem_cons_self ..)) hs hd z hx hx)
+
+lemma tree_encode {b L : ℕ} (hb : 0 < b) {s qs u : List ℕ}
+    (h : Ok s qs) (hu : ∀ p ∈ u, p ≠ 0) (z : ℤ) :
+    encode (2^b) L (tree L z qs s u) ≡ (zzTree b L z qs s u : ℤ)
+      [ZMOD (2:ℤ)^(b*(L+1))] := by
+  induction qs generalizing s u with
+  | nil =>
+    rw [tree,zzTree]
+    exact avg_encode hb h.left h.nodup hu z (by simp [encode,ite_mul])
+  | cons q qs ih =>
+    obtain ⟨hx,hy,hq⟩ := ok_split h
+    rw [tree,zzTree]
+    exact avg_encode hb h.left h.nodup (filter_pos hu) z
+      (step_encode hb hq h.left h.nodup z (ih hx (filter_pos hu)) (ih hy (filter_pos hu)))
+
+end Moeller.Narrow
+
+namespace Moeller.Narrow
+
+lemma masked_lt (n x : ℕ) : (x &&& (2^n-1)) < 2^n := by
+  rw [Nat.and_two_pow_sub_one_eq_mod]
+  exact Nat.mod_lt _ (Nat.two_pow_pos _)
+
+lemma avg_lt (b L : ℕ) (s : List ℕ) (z : ℤ) (u : List ℕ) {x : ℕ}
+    (hx : x < 2^(b*(L+1))) : zzAvg b L s z u x < 2^(b*(L+1)) := by
+  induction u generalizing x with
+  | nil => exact hx
+  | cons p ps ih =>
+    rw [zzAvg]
+    exact ih (masked_lt ..)
+
+lemma tree_lt (b L : ℕ) (s : List ℕ) (z : ℤ) (q : ℕ) (qs u : List ℕ) :
+    zzTree b L z (q::qs) s u < 2^(b*(L+1)) := by
+  rw [zzTree]
+  exact avg_lt _ _ _ _ _ (masked_lt ..)
+
+def widen133 (x : ℕ) : ℕ :=
+  let c := center (((2:ℤ)^133)^(3076+1)) x
+  (fwFast 133 311 12 c % ((2:ℤ)^311)^(3076+1)).toNat
+
+lemma eq_of_remainder {m v : ℤ} {x : ℕ} (h : v ≡ (x:ℤ) [ZMOD m]) (hlt : (x:ℤ) < m) :
+    (v % m).toNat = x := by
+  rw [show v % m = (x:ℤ) % m from h, Int.emod_eq_of_lt (by positivity) hlt,
+    Int.toNat_natCast]
+
+lemma tree_widen {s : List ℕ} (h : Ok s qlist) (z : ℤ) :
+    widen133 (zzTree 133 3076 z qlist s ulist) = zzTree 311 3076 z qlist s ulist := by
+  have hu : ∀ p ∈ ulist, p ≠ 0 := by decide
+  have h1 := tree_encode (L := 3076) (by decide : 0 < 133) h hu z
+  have h2 := tree_encode (L := 3076) (by decide : 0 < 311) h hu z
+  rw [pow_mul] at h1 h2
+  unfold widen133
+  dsimp only
+  rw [fwFast_encode (by decide : 0 < 133) (by decide : 133 ≤ 311)
+    (by decide : 3076 + 1 ≤ 2^12) (end_mass z h) h1]
+  apply eq_of_remainder h2
+  rw [← pow_mul]
+  exact_mod_cast (tree_lt 311 3076 s z 31 [37,41,43,47,53] ulist)
+
+end Moeller.Narrow
+
+namespace Moeller.Job
+
+def tailPrefix : List ℕ := [3,5,7,11,13,17,19,23,29,31,37]
+
+lemma tailPrefix_prime : ∀ p ∈ tailPrefix, Nat.Prime p := by
+  decide
+
+lemma tailPrefix_lt : ∀ p ∈ tailPrefix, p < 41 := by
+  decide
+
+def tailReady (t : Job) : Prop :=
+  0 < t.b ∧ t.L = 3076 ∧ t.qs = [41,43,47,53] ∧ t.u = [59,61,67,71,73,79,83] ∧
+  t.s.Nodup ∧ (t.z = 1 ∨ t.z = -1) ∧ (∀ p ∈ t.s, p ∈ tailPrefix)
+
+instance (t : Job) : Decidable t.tailReady := by
+  unfold tailReady
+  infer_instance
+
+def tailRun (t : Job) : ℕ :=
+  if t.tailReady then Turbo.tCalc t.b t.s t.z [41,43,47,53,59,61,67,71,73,79,83]
+  else t.run
+
+lemma tailRun_eq (t : Job) : t.run = t.tailRun := by
+  unfold tailRun
+  split
+  · rename_i h
+    obtain ⟨hb,hL,hq,hu,hs,hz,hd⟩ := h
+    unfold run
+    rw [hL,hq,hu]
+    exact Turbo.turbo_eq _ _ _ hb hs
+      (fun p hp => tailPrefix_prime p (hd p (List.mem_toFinset.mp hp))) hz
+      (fun p hp => tailPrefix_lt p (hd p hp))
+  · rfl
+
+def tailLeaf (t : Job) (x : ℕ) := t.tailRun = x
+instance (t : Job) (x : ℕ) : Decidable (t.tailLeaf x) :=
+  inferInstanceAs (Decidable (t.tailRun = x))
+
+lemma tailGood : good tailLeaf val := by
+  exact fun t x h => (tailRun_eq t).trans h
+
+def quad := store (pair (pair tailRun)) (read (read val))
+def quadOK := verify (check (check tailLeaf)) (read (read val))
+
+lemma four : good quadOK get := by
+  exact cached (both (both tailGood))
+
+end Moeller.Job
+
+namespace Moeller.Job
+def choices : List ℕ := [3,5,7,11,13,17,19,23,29]
+
+abbrev narrowFit (t : Job) : Prop :=
+  t.b = 311 ∧ t.L = 3076 ∧ t.qs = Narrow.qlist ∧ t.u = Narrow.ulist ∧
+  t.s.Nodup ∧ ∀ p ∈ t.s, p ∈ choices
+
+def shrink (t : Job) : Job := { t with b := 133 }
+def restore (_t : Job) (x : ℕ) : ℕ := Narrow.widen133 x
+
+lemma shrink_run (t : Job) (h : t.narrowFit) : t.restore (t.shrink.run) = t.run := by
+  obtain ⟨blur,L,z,qs,s,u⟩ := t
+  obtain ⟨rfl,rfl,rfl,rfl,hn,hp⟩ := h
+  have hsub : s.toFinset ⊆ choices.toFinset := fun p hv =>
+    List.mem_toFinset.mpr (hp _ (List.mem_toFinset.mp hv))
+  have hs := hsub.trans (show choices.toFinset ⊆ small3076 by decide)
+  have hd := Disjoint.mono_right hsub
+    (show Disjoint Narrow.qlist.toFinset choices.toFinset by decide)
+  exact Narrow.tree_widen ⟨hs,by decide,hn,by decide,hd⟩ z
+
+def thinQuad (t : Job) := t.shrink.quad
+def thinQuadOK (t : Job) (x : ℕ × _) :=
+  check (check tailLeaf) t.shrink x.2 ∧
+    (t.narrowFit ∧ read (read val) t.shrink x.2 = x.1)
+
+def thinRead {α : Type} (t : Job) (v : ℕ × α) := t.restore v.1
+
+lemma thinFour : good thinQuadOK thinRead := by
+  intro t x hx
+  exact (shrink_run t hx.2.1).symm.trans
+    (congrArg (restore t) (four t.shrink x ⟨hx.1,hx.2.2⟩))
+
+
+def parTurbo := store (parPair (parPair (pair thinQuad))) (read (read (read thinRead)))
+def turboOK := verify (check (check (check thinQuadOK))) (read (read (read thinRead)))
+
+lemma turboAll : good turboOK get := by
+  exact cached (both (both (both thinFour)))
+
+lemma certTurbo (t : Job) {c h o : ℕ} {k : ℤ} (a : _)
+    (ha : t.turboOK a) (he : t.finalDigit c h o (t.get a) = k) :
+    t.finalDigit c h o t.run = k := by
+  rw [turboAll t a ha,he]
+
+end Moeller.Job
+
+namespace Moeller
 namespace O1538
 def t0 := outerBand 1538 outer1538 0 3
 def u0x0 : List ℕ := [521,523,541,547,557,563,569,571,577,587,593,599,601,607,613,617,619,631,641,643,647,653,659,661,673,677,683,691,701,709,719,727]
@@ -5083,7 +6298,7 @@ def v000Px2 : ℕ := eval% zzAvg 2715 1538 [] 1 u0x2 v000Px1
 lemma e000Px2 : zzAvg 2715 1538 [] 1 u0x2 v000Px1 = v000Px2 := by decide +kernel
 def v000Px3 : ℕ := eval% zzAvg 2715 1538 [] 1 u0x3 v000Px2
 lemma e000Px3 : zzAvg 2715 1538 [] 1 u0x3 v000Px2 = v000Px3 := by decide +kernel
-noncomputable def v000P : ℕ := eval% zzAvg 2715 1538 [] 1 u0x4 v000Px3
+def v000P : ℕ := eval% zzAvg 2715 1538 [] 1 u0x4 v000Px3
 lemma e000P : zzAvg 2715 1538 [] 1 u0x4 v000Px3 = v000P := by decide +kernel
 lemma x000P : zzAvg 2715 1538 [] 1 u0 1 = v000P := by
   unfold u0
@@ -5097,7 +6312,7 @@ def v000Mx2 : ℕ := eval% zzAvg 2715 1538 [] (-1) u0x2 v000Mx1
 lemma e000Mx2 : zzAvg 2715 1538 [] (-1) u0x2 v000Mx1 = v000Mx2 := by decide +kernel
 def v000Mx3 : ℕ := eval% zzAvg 2715 1538 [] (-1) u0x3 v000Mx2
 lemma e000Mx3 : zzAvg 2715 1538 [] (-1) u0x3 v000Mx2 = v000Mx3 := by decide +kernel
-noncomputable def v000M : ℕ := eval% zzAvg 2715 1538 [] (-1) u0x4 v000Mx3
+def v000M : ℕ := eval% zzAvg 2715 1538 [] (-1) u0x4 v000Mx3
 lemma e000M : zzAvg 2715 1538 [] (-1) u0x4 v000Mx3 = v000M := by decide +kernel
 lemma x000M : zzAvg 2715 1538 [] (-1) u0 1 = v000M := by
   unfold u0
@@ -5111,38 +6326,38 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 100000000 in
 lemma hu1 : u1.Nodup ∧ u1.toFinset = t1 ∧ ∀ p ∈ t1, Nat.Prime p := by
   refine ⟨?_,?_,fun p h => outer1538_prime p (Finset.mem_filter.mp h).1⟩ <;> decide +kernel
-def v100Px0 : ℕ := eval% zzAvg 2715 1538 [] 1 u1x0 1
-lemma e100Px0 : zzAvg 2715 1538 [] 1 u1x0 1 = v100Px0 := by decide +kernel
-noncomputable def v100P : ℕ := eval% zzAvg 2715 1538 [] 1 u1x1 v100Px0
+def v100Px0 : ℕ := eval% zzAvg 2715 1538 [] 1 u1x0 v000P
+lemma e100Px0 : zzAvg 2715 1538 [] 1 u1x0 v000P = v100Px0 := by decide +kernel
+def v100P : ℕ := eval% zzAvg 2715 1538 [] 1 u1x1 v100Px0
 lemma e100P : zzAvg 2715 1538 [] 1 u1x1 v100Px0 = v100P := by decide +kernel
-lemma x100P : zzAvg 2715 1538 [] 1 u1 1 = v100P := by
+lemma x100P : zzAvg 2715 1538 [] 1 u1 v000P = v100P := by
   unfold u1
   simp only [ogApp,e100Px0,e100P]
-lemma h100P : packLarge (2^2715) 1538 [].toFinset t1 1 ≡ (v100P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu1 x100P
-def v100Mx0 : ℕ := eval% zzAvg 2715 1538 [] (-1) u1x0 1
-lemma e100Mx0 : zzAvg 2715 1538 [] (-1) u1x0 1 = v100Mx0 := by decide +kernel
-noncomputable def v100M : ℕ := eval% zzAvg 2715 1538 [] (-1) u1x1 v100Mx0
+lemma h100P : (v000P:ℤ) * packLarge (2^2715) 1538 [].toFinset t1 1 ≡ (v100P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu1 x100P
+def v100Mx0 : ℕ := eval% zzAvg 2715 1538 [] (-1) u1x0 v000M
+lemma e100Mx0 : zzAvg 2715 1538 [] (-1) u1x0 v000M = v100Mx0 := by decide +kernel
+def v100M : ℕ := eval% zzAvg 2715 1538 [] (-1) u1x1 v100Mx0
 lemma e100M : zzAvg 2715 1538 [] (-1) u1x1 v100Mx0 = v100M := by decide +kernel
-lemma x100M : zzAvg 2715 1538 [] (-1) u1 1 = v100M := by
+lemma x100M : zzAvg 2715 1538 [] (-1) u1 v000M = v100M := by
   unfold u1
   simp only [ogApp,e100Mx0,e100M]
-lemma h100M : packLarge (2^2715) 1538 [].toFinset t1 (-1) ≡ (v100M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu1 x100M
-def v101Px0 : ℕ := eval% zzAvg 2715 1538 [3] 1 u1x0 1
-lemma e101Px0 : zzAvg 2715 1538 [3] 1 u1x0 1 = v101Px0 := by decide +kernel
-noncomputable def v101P : ℕ := eval% zzAvg 2715 1538 [3] 1 u1x1 v101Px0
+lemma h100M : (v000M:ℤ) * packLarge (2^2715) 1538 [].toFinset t1 (-1) ≡ (v100M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu1 x100M
+def v101Px0 : ℕ := eval% zzAvg 2715 1538 [3] 1 u1x0 v000P
+lemma e101Px0 : zzAvg 2715 1538 [3] 1 u1x0 v000P = v101Px0 := by decide +kernel
+def v101P : ℕ := eval% zzAvg 2715 1538 [3] 1 u1x1 v101Px0
 lemma e101P : zzAvg 2715 1538 [3] 1 u1x1 v101Px0 = v101P := by decide +kernel
-lemma x101P : zzAvg 2715 1538 [3] 1 u1 1 = v101P := by
+lemma x101P : zzAvg 2715 1538 [3] 1 u1 v000P = v101P := by
   unfold u1
   simp only [ogApp,e101Px0,e101P]
-lemma h101P : packLarge (2^2715) 1538 [3].toFinset t1 1 ≡ (v101P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu1 x101P
-def v101Mx0 : ℕ := eval% zzAvg 2715 1538 [3] (-1) u1x0 1
-lemma e101Mx0 : zzAvg 2715 1538 [3] (-1) u1x0 1 = v101Mx0 := by decide +kernel
-noncomputable def v101M : ℕ := eval% zzAvg 2715 1538 [3] (-1) u1x1 v101Mx0
+lemma h101P : (v000P:ℤ) * packLarge (2^2715) 1538 [3].toFinset t1 1 ≡ (v101P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu1 x101P
+def v101Mx0 : ℕ := eval% zzAvg 2715 1538 [3] (-1) u1x0 v000M
+lemma e101Mx0 : zzAvg 2715 1538 [3] (-1) u1x0 v000M = v101Mx0 := by decide +kernel
+def v101M : ℕ := eval% zzAvg 2715 1538 [3] (-1) u1x1 v101Mx0
 lemma e101M : zzAvg 2715 1538 [3] (-1) u1x1 v101Mx0 = v101M := by decide +kernel
-lemma x101M : zzAvg 2715 1538 [3] (-1) u1 1 = v101M := by
+lemma x101M : zzAvg 2715 1538 [3] (-1) u1 v000M = v101M := by
   unfold u1
   simp only [ogApp,e101Mx0,e101M]
-lemma h101M : packLarge (2^2715) 1538 [3].toFinset t1 (-1) ≡ (v101M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu1 x101M
+lemma h101M : (v000M:ℤ) * packLarge (2^2715) 1538 [3].toFinset t1 (-1) ≡ (v101M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu1 x101M
 def t2 := outerBand 1538 outer1538 5 7
 def u2x0 : List ℕ := [223,227,229,233,239,241,251,257,263,269,271,277,281,283,293,307]
 def u2 := u2x0
@@ -5150,30 +6365,30 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 100000000 in
 lemma hu2 : u2.Nodup ∧ u2.toFinset = t2 ∧ ∀ p ∈ t2, Nat.Prime p := by
   refine ⟨?_,?_,fun p h => outer1538_prime p (Finset.mem_filter.mp h).1⟩ <;> decide +kernel
-noncomputable def v200P : ℕ := eval% zzAvg 2715 1538 [] 1 u2x0 1
-lemma e200P : zzAvg 2715 1538 [] 1 u2x0 1 = v200P := by decide +kernel
-lemma h200P : packLarge (2^2715) 1538 [].toFinset t2 1 ≡ (v200P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu2 e200P
-noncomputable def v200M : ℕ := eval% zzAvg 2715 1538 [] (-1) u2x0 1
-lemma e200M : zzAvg 2715 1538 [] (-1) u2x0 1 = v200M := by decide +kernel
-lemma h200M : packLarge (2^2715) 1538 [].toFinset t2 (-1) ≡ (v200M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu2 e200M
-noncomputable def v201P : ℕ := eval% zzAvg 2715 1538 [3] 1 u2x0 1
-lemma e201P : zzAvg 2715 1538 [3] 1 u2x0 1 = v201P := by decide +kernel
-lemma h201P : packLarge (2^2715) 1538 [3].toFinset t2 1 ≡ (v201P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu2 e201P
-noncomputable def v201M : ℕ := eval% zzAvg 2715 1538 [3] (-1) u2x0 1
-lemma e201M : zzAvg 2715 1538 [3] (-1) u2x0 1 = v201M := by decide +kernel
-lemma h201M : packLarge (2^2715) 1538 [3].toFinset t2 (-1) ≡ (v201M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu2 e201M
-noncomputable def v202P : ℕ := eval% zzAvg 2715 1538 [5] 1 u2x0 1
-lemma e202P : zzAvg 2715 1538 [5] 1 u2x0 1 = v202P := by decide +kernel
-lemma h202P : packLarge (2^2715) 1538 [5].toFinset t2 1 ≡ (v202P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu2 e202P
-noncomputable def v202M : ℕ := eval% zzAvg 2715 1538 [5] (-1) u2x0 1
-lemma e202M : zzAvg 2715 1538 [5] (-1) u2x0 1 = v202M := by decide +kernel
-lemma h202M : packLarge (2^2715) 1538 [5].toFinset t2 (-1) ≡ (v202M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu2 e202M
-noncomputable def v203P : ℕ := eval% zzAvg 2715 1538 [3,5] 1 u2x0 1
-lemma e203P : zzAvg 2715 1538 [3,5] 1 u2x0 1 = v203P := by decide +kernel
-lemma h203P : packLarge (2^2715) 1538 [3,5].toFinset t2 1 ≡ (v203P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu2 e203P
-noncomputable def v203M : ℕ := eval% zzAvg 2715 1538 [3,5] (-1) u2x0 1
-lemma e203M : zzAvg 2715 1538 [3,5] (-1) u2x0 1 = v203M := by decide +kernel
-lemma h203M : packLarge (2^2715) 1538 [3,5].toFinset t2 (-1) ≡ (v203M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu2 e203M
+def v200P : ℕ := eval% zzAvg 2715 1538 [] 1 u2x0 v100P
+lemma e200P : zzAvg 2715 1538 [] 1 u2x0 v100P = v200P := by decide +kernel
+lemma h200P : (v100P:ℤ) * packLarge (2^2715) 1538 [].toFinset t2 1 ≡ (v200P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu2 e200P
+def v200M : ℕ := eval% zzAvg 2715 1538 [] (-1) u2x0 v100M
+lemma e200M : zzAvg 2715 1538 [] (-1) u2x0 v100M = v200M := by decide +kernel
+lemma h200M : (v100M:ℤ) * packLarge (2^2715) 1538 [].toFinset t2 (-1) ≡ (v200M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu2 e200M
+def v201P : ℕ := eval% zzAvg 2715 1538 [3] 1 u2x0 v101P
+lemma e201P : zzAvg 2715 1538 [3] 1 u2x0 v101P = v201P := by decide +kernel
+lemma h201P : (v101P:ℤ) * packLarge (2^2715) 1538 [3].toFinset t2 1 ≡ (v201P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu2 e201P
+def v201M : ℕ := eval% zzAvg 2715 1538 [3] (-1) u2x0 v101M
+lemma e201M : zzAvg 2715 1538 [3] (-1) u2x0 v101M = v201M := by decide +kernel
+lemma h201M : (v101M:ℤ) * packLarge (2^2715) 1538 [3].toFinset t2 (-1) ≡ (v201M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu2 e201M
+def v202P : ℕ := eval% zzAvg 2715 1538 [5] 1 u2x0 v100P
+lemma e202P : zzAvg 2715 1538 [5] 1 u2x0 v100P = v202P := by decide +kernel
+lemma h202P : (v100P:ℤ) * packLarge (2^2715) 1538 [5].toFinset t2 1 ≡ (v202P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu2 e202P
+def v202M : ℕ := eval% zzAvg 2715 1538 [5] (-1) u2x0 v100M
+lemma e202M : zzAvg 2715 1538 [5] (-1) u2x0 v100M = v202M := by decide +kernel
+lemma h202M : (v100M:ℤ) * packLarge (2^2715) 1538 [5].toFinset t2 (-1) ≡ (v202M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu2 e202M
+def v203P : ℕ := eval% zzAvg 2715 1538 [3,5] 1 u2x0 v101P
+lemma e203P : zzAvg 2715 1538 [3,5] 1 u2x0 v101P = v203P := by decide +kernel
+lemma h203P : (v101P:ℤ) * packLarge (2^2715) 1538 [3,5].toFinset t2 1 ≡ (v203P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu2 e203P
+def v203M : ℕ := eval% zzAvg 2715 1538 [3,5] (-1) u2x0 v101M
+lemma e203M : zzAvg 2715 1538 [3,5] (-1) u2x0 v101M = v203M := by decide +kernel
+lemma h203M : (v101M:ℤ) * packLarge (2^2715) 1538 [3,5].toFinset t2 (-1) ≡ (v203M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu2 e203M
 def t3 := outerBand 1538 outer1538 7 11
 def u3x0 : List ℕ := [149,151,157,163,167,173,179,181,191,193,197,199,211]
 def u3 := u3x0
@@ -5181,54 +6396,54 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 100000000 in
 lemma hu3 : u3.Nodup ∧ u3.toFinset = t3 ∧ ∀ p ∈ t3, Nat.Prime p := by
   refine ⟨?_,?_,fun p h => outer1538_prime p (Finset.mem_filter.mp h).1⟩ <;> decide +kernel
-noncomputable def v300P : ℕ := eval% zzAvg 2715 1538 [] 1 u3x0 1
-lemma e300P : zzAvg 2715 1538 [] 1 u3x0 1 = v300P := by decide +kernel
-lemma h300P : packLarge (2^2715) 1538 [].toFinset t3 1 ≡ (v300P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e300P
-noncomputable def v300M : ℕ := eval% zzAvg 2715 1538 [] (-1) u3x0 1
-lemma e300M : zzAvg 2715 1538 [] (-1) u3x0 1 = v300M := by decide +kernel
-lemma h300M : packLarge (2^2715) 1538 [].toFinset t3 (-1) ≡ (v300M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e300M
-noncomputable def v301P : ℕ := eval% zzAvg 2715 1538 [3] 1 u3x0 1
-lemma e301P : zzAvg 2715 1538 [3] 1 u3x0 1 = v301P := by decide +kernel
-lemma h301P : packLarge (2^2715) 1538 [3].toFinset t3 1 ≡ (v301P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e301P
-noncomputable def v301M : ℕ := eval% zzAvg 2715 1538 [3] (-1) u3x0 1
-lemma e301M : zzAvg 2715 1538 [3] (-1) u3x0 1 = v301M := by decide +kernel
-lemma h301M : packLarge (2^2715) 1538 [3].toFinset t3 (-1) ≡ (v301M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e301M
-noncomputable def v302P : ℕ := eval% zzAvg 2715 1538 [5] 1 u3x0 1
-lemma e302P : zzAvg 2715 1538 [5] 1 u3x0 1 = v302P := by decide +kernel
-lemma h302P : packLarge (2^2715) 1538 [5].toFinset t3 1 ≡ (v302P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e302P
-noncomputable def v302M : ℕ := eval% zzAvg 2715 1538 [5] (-1) u3x0 1
-lemma e302M : zzAvg 2715 1538 [5] (-1) u3x0 1 = v302M := by decide +kernel
-lemma h302M : packLarge (2^2715) 1538 [5].toFinset t3 (-1) ≡ (v302M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e302M
-noncomputable def v303P : ℕ := eval% zzAvg 2715 1538 [3,5] 1 u3x0 1
-lemma e303P : zzAvg 2715 1538 [3,5] 1 u3x0 1 = v303P := by decide +kernel
-lemma h303P : packLarge (2^2715) 1538 [3,5].toFinset t3 1 ≡ (v303P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e303P
-noncomputable def v303M : ℕ := eval% zzAvg 2715 1538 [3,5] (-1) u3x0 1
-lemma e303M : zzAvg 2715 1538 [3,5] (-1) u3x0 1 = v303M := by decide +kernel
-lemma h303M : packLarge (2^2715) 1538 [3,5].toFinset t3 (-1) ≡ (v303M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e303M
-noncomputable def v304P : ℕ := eval% zzAvg 2715 1538 [7] 1 u3x0 1
-lemma e304P : zzAvg 2715 1538 [7] 1 u3x0 1 = v304P := by decide +kernel
-lemma h304P : packLarge (2^2715) 1538 [7].toFinset t3 1 ≡ (v304P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e304P
-noncomputable def v304M : ℕ := eval% zzAvg 2715 1538 [7] (-1) u3x0 1
-lemma e304M : zzAvg 2715 1538 [7] (-1) u3x0 1 = v304M := by decide +kernel
-lemma h304M : packLarge (2^2715) 1538 [7].toFinset t3 (-1) ≡ (v304M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e304M
-noncomputable def v305P : ℕ := eval% zzAvg 2715 1538 [3,7] 1 u3x0 1
-lemma e305P : zzAvg 2715 1538 [3,7] 1 u3x0 1 = v305P := by decide +kernel
-lemma h305P : packLarge (2^2715) 1538 [3,7].toFinset t3 1 ≡ (v305P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e305P
-noncomputable def v305M : ℕ := eval% zzAvg 2715 1538 [3,7] (-1) u3x0 1
-lemma e305M : zzAvg 2715 1538 [3,7] (-1) u3x0 1 = v305M := by decide +kernel
-lemma h305M : packLarge (2^2715) 1538 [3,7].toFinset t3 (-1) ≡ (v305M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e305M
-noncomputable def v306P : ℕ := eval% zzAvg 2715 1538 [5,7] 1 u3x0 1
-lemma e306P : zzAvg 2715 1538 [5,7] 1 u3x0 1 = v306P := by decide +kernel
-lemma h306P : packLarge (2^2715) 1538 [5,7].toFinset t3 1 ≡ (v306P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e306P
-noncomputable def v306M : ℕ := eval% zzAvg 2715 1538 [5,7] (-1) u3x0 1
-lemma e306M : zzAvg 2715 1538 [5,7] (-1) u3x0 1 = v306M := by decide +kernel
-lemma h306M : packLarge (2^2715) 1538 [5,7].toFinset t3 (-1) ≡ (v306M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e306M
-noncomputable def v307P : ℕ := eval% zzAvg 2715 1538 [3,5,7] 1 u3x0 1
-lemma e307P : zzAvg 2715 1538 [3,5,7] 1 u3x0 1 = v307P := by decide +kernel
-lemma h307P : packLarge (2^2715) 1538 [3,5,7].toFinset t3 1 ≡ (v307P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e307P
-noncomputable def v307M : ℕ := eval% zzAvg 2715 1538 [3,5,7] (-1) u3x0 1
-lemma e307M : zzAvg 2715 1538 [3,5,7] (-1) u3x0 1 = v307M := by decide +kernel
-lemma h307M : packLarge (2^2715) 1538 [3,5,7].toFinset t3 (-1) ≡ (v307M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu3 e307M
+def v300P : ℕ := eval% zzAvg 2715 1538 [] 1 u3x0 v200P
+lemma e300P : zzAvg 2715 1538 [] 1 u3x0 v200P = v300P := by decide +kernel
+lemma h300P : (v200P:ℤ) * packLarge (2^2715) 1538 [].toFinset t3 1 ≡ (v300P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e300P
+def v300M : ℕ := eval% zzAvg 2715 1538 [] (-1) u3x0 v200M
+lemma e300M : zzAvg 2715 1538 [] (-1) u3x0 v200M = v300M := by decide +kernel
+lemma h300M : (v200M:ℤ) * packLarge (2^2715) 1538 [].toFinset t3 (-1) ≡ (v300M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e300M
+def v301P : ℕ := eval% zzAvg 2715 1538 [3] 1 u3x0 v201P
+lemma e301P : zzAvg 2715 1538 [3] 1 u3x0 v201P = v301P := by decide +kernel
+lemma h301P : (v201P:ℤ) * packLarge (2^2715) 1538 [3].toFinset t3 1 ≡ (v301P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e301P
+def v301M : ℕ := eval% zzAvg 2715 1538 [3] (-1) u3x0 v201M
+lemma e301M : zzAvg 2715 1538 [3] (-1) u3x0 v201M = v301M := by decide +kernel
+lemma h301M : (v201M:ℤ) * packLarge (2^2715) 1538 [3].toFinset t3 (-1) ≡ (v301M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e301M
+def v302P : ℕ := eval% zzAvg 2715 1538 [5] 1 u3x0 v202P
+lemma e302P : zzAvg 2715 1538 [5] 1 u3x0 v202P = v302P := by decide +kernel
+lemma h302P : (v202P:ℤ) * packLarge (2^2715) 1538 [5].toFinset t3 1 ≡ (v302P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e302P
+def v302M : ℕ := eval% zzAvg 2715 1538 [5] (-1) u3x0 v202M
+lemma e302M : zzAvg 2715 1538 [5] (-1) u3x0 v202M = v302M := by decide +kernel
+lemma h302M : (v202M:ℤ) * packLarge (2^2715) 1538 [5].toFinset t3 (-1) ≡ (v302M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e302M
+def v303P : ℕ := eval% zzAvg 2715 1538 [3,5] 1 u3x0 v203P
+lemma e303P : zzAvg 2715 1538 [3,5] 1 u3x0 v203P = v303P := by decide +kernel
+lemma h303P : (v203P:ℤ) * packLarge (2^2715) 1538 [3,5].toFinset t3 1 ≡ (v303P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e303P
+def v303M : ℕ := eval% zzAvg 2715 1538 [3,5] (-1) u3x0 v203M
+lemma e303M : zzAvg 2715 1538 [3,5] (-1) u3x0 v203M = v303M := by decide +kernel
+lemma h303M : (v203M:ℤ) * packLarge (2^2715) 1538 [3,5].toFinset t3 (-1) ≡ (v303M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e303M
+def v304P : ℕ := eval% zzAvg 2715 1538 [7] 1 u3x0 v200P
+lemma e304P : zzAvg 2715 1538 [7] 1 u3x0 v200P = v304P := by decide +kernel
+lemma h304P : (v200P:ℤ) * packLarge (2^2715) 1538 [7].toFinset t3 1 ≡ (v304P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e304P
+def v304M : ℕ := eval% zzAvg 2715 1538 [7] (-1) u3x0 v200M
+lemma e304M : zzAvg 2715 1538 [7] (-1) u3x0 v200M = v304M := by decide +kernel
+lemma h304M : (v200M:ℤ) * packLarge (2^2715) 1538 [7].toFinset t3 (-1) ≡ (v304M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e304M
+def v305P : ℕ := eval% zzAvg 2715 1538 [3,7] 1 u3x0 v201P
+lemma e305P : zzAvg 2715 1538 [3,7] 1 u3x0 v201P = v305P := by decide +kernel
+lemma h305P : (v201P:ℤ) * packLarge (2^2715) 1538 [3,7].toFinset t3 1 ≡ (v305P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e305P
+def v305M : ℕ := eval% zzAvg 2715 1538 [3,7] (-1) u3x0 v201M
+lemma e305M : zzAvg 2715 1538 [3,7] (-1) u3x0 v201M = v305M := by decide +kernel
+lemma h305M : (v201M:ℤ) * packLarge (2^2715) 1538 [3,7].toFinset t3 (-1) ≡ (v305M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e305M
+def v306P : ℕ := eval% zzAvg 2715 1538 [5,7] 1 u3x0 v202P
+lemma e306P : zzAvg 2715 1538 [5,7] 1 u3x0 v202P = v306P := by decide +kernel
+lemma h306P : (v202P:ℤ) * packLarge (2^2715) 1538 [5,7].toFinset t3 1 ≡ (v306P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e306P
+def v306M : ℕ := eval% zzAvg 2715 1538 [5,7] (-1) u3x0 v202M
+lemma e306M : zzAvg 2715 1538 [5,7] (-1) u3x0 v202M = v306M := by decide +kernel
+lemma h306M : (v202M:ℤ) * packLarge (2^2715) 1538 [5,7].toFinset t3 (-1) ≡ (v306M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e306M
+def v307P : ℕ := eval% zzAvg 2715 1538 [3,5,7] 1 u3x0 v203P
+lemma e307P : zzAvg 2715 1538 [3,5,7] 1 u3x0 v203P = v307P := by decide +kernel
+lemma h307P : (v203P:ℤ) * packLarge (2^2715) 1538 [3,5,7].toFinset t3 1 ≡ (v307P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e307P
+def v307M : ℕ := eval% zzAvg 2715 1538 [3,5,7] (-1) u3x0 v203M
+lemma e307M : zzAvg 2715 1538 [3,5,7] (-1) u3x0 v203M = v307M := by decide +kernel
+lemma h307M : (v203M:ℤ) * packLarge (2^2715) 1538 [3,5,7].toFinset t3 (-1) ≡ (v307M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu3 e307M
 def t4 := outerBand 1538 outer1538 11 13
 def u4x0 : List ℕ := [127,131,137,139]
 def u4 := u4x0
@@ -5236,102 +6451,102 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 100000000 in
 lemma hu4 : u4.Nodup ∧ u4.toFinset = t4 ∧ ∀ p ∈ t4, Nat.Prime p := by
   refine ⟨?_,?_,fun p h => outer1538_prime p (Finset.mem_filter.mp h).1⟩ <;> decide +kernel
-noncomputable def v400P : ℕ := eval% zzAvg 2715 1538 [] 1 u4x0 1
-lemma e400P : zzAvg 2715 1538 [] 1 u4x0 1 = v400P := by decide +kernel
-lemma h400P : packLarge (2^2715) 1538 [].toFinset t4 1 ≡ (v400P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e400P
-noncomputable def v400M : ℕ := eval% zzAvg 2715 1538 [] (-1) u4x0 1
-lemma e400M : zzAvg 2715 1538 [] (-1) u4x0 1 = v400M := by decide +kernel
-lemma h400M : packLarge (2^2715) 1538 [].toFinset t4 (-1) ≡ (v400M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e400M
-noncomputable def v401P : ℕ := eval% zzAvg 2715 1538 [3] 1 u4x0 1
-lemma e401P : zzAvg 2715 1538 [3] 1 u4x0 1 = v401P := by decide +kernel
-lemma h401P : packLarge (2^2715) 1538 [3].toFinset t4 1 ≡ (v401P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e401P
-noncomputable def v401M : ℕ := eval% zzAvg 2715 1538 [3] (-1) u4x0 1
-lemma e401M : zzAvg 2715 1538 [3] (-1) u4x0 1 = v401M := by decide +kernel
-lemma h401M : packLarge (2^2715) 1538 [3].toFinset t4 (-1) ≡ (v401M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e401M
-noncomputable def v402P : ℕ := eval% zzAvg 2715 1538 [5] 1 u4x0 1
-lemma e402P : zzAvg 2715 1538 [5] 1 u4x0 1 = v402P := by decide +kernel
-lemma h402P : packLarge (2^2715) 1538 [5].toFinset t4 1 ≡ (v402P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e402P
-noncomputable def v402M : ℕ := eval% zzAvg 2715 1538 [5] (-1) u4x0 1
-lemma e402M : zzAvg 2715 1538 [5] (-1) u4x0 1 = v402M := by decide +kernel
-lemma h402M : packLarge (2^2715) 1538 [5].toFinset t4 (-1) ≡ (v402M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e402M
-noncomputable def v403P : ℕ := eval% zzAvg 2715 1538 [3,5] 1 u4x0 1
-lemma e403P : zzAvg 2715 1538 [3,5] 1 u4x0 1 = v403P := by decide +kernel
-lemma h403P : packLarge (2^2715) 1538 [3,5].toFinset t4 1 ≡ (v403P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e403P
-noncomputable def v403M : ℕ := eval% zzAvg 2715 1538 [3,5] (-1) u4x0 1
-lemma e403M : zzAvg 2715 1538 [3,5] (-1) u4x0 1 = v403M := by decide +kernel
-lemma h403M : packLarge (2^2715) 1538 [3,5].toFinset t4 (-1) ≡ (v403M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e403M
-noncomputable def v404P : ℕ := eval% zzAvg 2715 1538 [7] 1 u4x0 1
-lemma e404P : zzAvg 2715 1538 [7] 1 u4x0 1 = v404P := by decide +kernel
-lemma h404P : packLarge (2^2715) 1538 [7].toFinset t4 1 ≡ (v404P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e404P
-noncomputable def v404M : ℕ := eval% zzAvg 2715 1538 [7] (-1) u4x0 1
-lemma e404M : zzAvg 2715 1538 [7] (-1) u4x0 1 = v404M := by decide +kernel
-lemma h404M : packLarge (2^2715) 1538 [7].toFinset t4 (-1) ≡ (v404M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e404M
-noncomputable def v405P : ℕ := eval% zzAvg 2715 1538 [3,7] 1 u4x0 1
-lemma e405P : zzAvg 2715 1538 [3,7] 1 u4x0 1 = v405P := by decide +kernel
-lemma h405P : packLarge (2^2715) 1538 [3,7].toFinset t4 1 ≡ (v405P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e405P
-noncomputable def v405M : ℕ := eval% zzAvg 2715 1538 [3,7] (-1) u4x0 1
-lemma e405M : zzAvg 2715 1538 [3,7] (-1) u4x0 1 = v405M := by decide +kernel
-lemma h405M : packLarge (2^2715) 1538 [3,7].toFinset t4 (-1) ≡ (v405M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e405M
-noncomputable def v406P : ℕ := eval% zzAvg 2715 1538 [5,7] 1 u4x0 1
-lemma e406P : zzAvg 2715 1538 [5,7] 1 u4x0 1 = v406P := by decide +kernel
-lemma h406P : packLarge (2^2715) 1538 [5,7].toFinset t4 1 ≡ (v406P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e406P
-noncomputable def v406M : ℕ := eval% zzAvg 2715 1538 [5,7] (-1) u4x0 1
-lemma e406M : zzAvg 2715 1538 [5,7] (-1) u4x0 1 = v406M := by decide +kernel
-lemma h406M : packLarge (2^2715) 1538 [5,7].toFinset t4 (-1) ≡ (v406M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e406M
-noncomputable def v407P : ℕ := eval% zzAvg 2715 1538 [3,5,7] 1 u4x0 1
-lemma e407P : zzAvg 2715 1538 [3,5,7] 1 u4x0 1 = v407P := by decide +kernel
-lemma h407P : packLarge (2^2715) 1538 [3,5,7].toFinset t4 1 ≡ (v407P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e407P
-noncomputable def v407M : ℕ := eval% zzAvg 2715 1538 [3,5,7] (-1) u4x0 1
-lemma e407M : zzAvg 2715 1538 [3,5,7] (-1) u4x0 1 = v407M := by decide +kernel
-lemma h407M : packLarge (2^2715) 1538 [3,5,7].toFinset t4 (-1) ≡ (v407M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e407M
-noncomputable def v408P : ℕ := eval% zzAvg 2715 1538 [11] 1 u4x0 1
-lemma e408P : zzAvg 2715 1538 [11] 1 u4x0 1 = v408P := by decide +kernel
-lemma h408P : packLarge (2^2715) 1538 [11].toFinset t4 1 ≡ (v408P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e408P
-noncomputable def v408M : ℕ := eval% zzAvg 2715 1538 [11] (-1) u4x0 1
-lemma e408M : zzAvg 2715 1538 [11] (-1) u4x0 1 = v408M := by decide +kernel
-lemma h408M : packLarge (2^2715) 1538 [11].toFinset t4 (-1) ≡ (v408M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e408M
-noncomputable def v409P : ℕ := eval% zzAvg 2715 1538 [3,11] 1 u4x0 1
-lemma e409P : zzAvg 2715 1538 [3,11] 1 u4x0 1 = v409P := by decide +kernel
-lemma h409P : packLarge (2^2715) 1538 [3,11].toFinset t4 1 ≡ (v409P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e409P
-noncomputable def v409M : ℕ := eval% zzAvg 2715 1538 [3,11] (-1) u4x0 1
-lemma e409M : zzAvg 2715 1538 [3,11] (-1) u4x0 1 = v409M := by decide +kernel
-lemma h409M : packLarge (2^2715) 1538 [3,11].toFinset t4 (-1) ≡ (v409M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e409M
-noncomputable def v410P : ℕ := eval% zzAvg 2715 1538 [5,11] 1 u4x0 1
-lemma e410P : zzAvg 2715 1538 [5,11] 1 u4x0 1 = v410P := by decide +kernel
-lemma h410P : packLarge (2^2715) 1538 [5,11].toFinset t4 1 ≡ (v410P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e410P
-noncomputable def v410M : ℕ := eval% zzAvg 2715 1538 [5,11] (-1) u4x0 1
-lemma e410M : zzAvg 2715 1538 [5,11] (-1) u4x0 1 = v410M := by decide +kernel
-lemma h410M : packLarge (2^2715) 1538 [5,11].toFinset t4 (-1) ≡ (v410M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e410M
-noncomputable def v411P : ℕ := eval% zzAvg 2715 1538 [3,5,11] 1 u4x0 1
-lemma e411P : zzAvg 2715 1538 [3,5,11] 1 u4x0 1 = v411P := by decide +kernel
-lemma h411P : packLarge (2^2715) 1538 [3,5,11].toFinset t4 1 ≡ (v411P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e411P
-noncomputable def v411M : ℕ := eval% zzAvg 2715 1538 [3,5,11] (-1) u4x0 1
-lemma e411M : zzAvg 2715 1538 [3,5,11] (-1) u4x0 1 = v411M := by decide +kernel
-lemma h411M : packLarge (2^2715) 1538 [3,5,11].toFinset t4 (-1) ≡ (v411M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e411M
-noncomputable def v412P : ℕ := eval% zzAvg 2715 1538 [7,11] 1 u4x0 1
-lemma e412P : zzAvg 2715 1538 [7,11] 1 u4x0 1 = v412P := by decide +kernel
-lemma h412P : packLarge (2^2715) 1538 [7,11].toFinset t4 1 ≡ (v412P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e412P
-noncomputable def v412M : ℕ := eval% zzAvg 2715 1538 [7,11] (-1) u4x0 1
-lemma e412M : zzAvg 2715 1538 [7,11] (-1) u4x0 1 = v412M := by decide +kernel
-lemma h412M : packLarge (2^2715) 1538 [7,11].toFinset t4 (-1) ≡ (v412M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e412M
-noncomputable def v413P : ℕ := eval% zzAvg 2715 1538 [3,7,11] 1 u4x0 1
-lemma e413P : zzAvg 2715 1538 [3,7,11] 1 u4x0 1 = v413P := by decide +kernel
-lemma h413P : packLarge (2^2715) 1538 [3,7,11].toFinset t4 1 ≡ (v413P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e413P
-noncomputable def v413M : ℕ := eval% zzAvg 2715 1538 [3,7,11] (-1) u4x0 1
-lemma e413M : zzAvg 2715 1538 [3,7,11] (-1) u4x0 1 = v413M := by decide +kernel
-lemma h413M : packLarge (2^2715) 1538 [3,7,11].toFinset t4 (-1) ≡ (v413M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e413M
-noncomputable def v414P : ℕ := eval% zzAvg 2715 1538 [5,7,11] 1 u4x0 1
-lemma e414P : zzAvg 2715 1538 [5,7,11] 1 u4x0 1 = v414P := by decide +kernel
-lemma h414P : packLarge (2^2715) 1538 [5,7,11].toFinset t4 1 ≡ (v414P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e414P
-noncomputable def v414M : ℕ := eval% zzAvg 2715 1538 [5,7,11] (-1) u4x0 1
-lemma e414M : zzAvg 2715 1538 [5,7,11] (-1) u4x0 1 = v414M := by decide +kernel
-lemma h414M : packLarge (2^2715) 1538 [5,7,11].toFinset t4 (-1) ≡ (v414M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e414M
-noncomputable def v415P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11] 1 u4x0 1
-lemma e415P : zzAvg 2715 1538 [3,5,7,11] 1 u4x0 1 = v415P := by decide +kernel
-lemma h415P : packLarge (2^2715) 1538 [3,5,7,11].toFinset t4 1 ≡ (v415P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e415P
-noncomputable def v415M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11] (-1) u4x0 1
-lemma e415M : zzAvg 2715 1538 [3,5,7,11] (-1) u4x0 1 = v415M := by decide +kernel
-lemma h415M : packLarge (2^2715) 1538 [3,5,7,11].toFinset t4 (-1) ≡ (v415M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu4 e415M
+def v400P : ℕ := eval% zzAvg 2715 1538 [] 1 u4x0 v300P
+lemma e400P : zzAvg 2715 1538 [] 1 u4x0 v300P = v400P := by decide +kernel
+lemma h400P : (v300P:ℤ) * packLarge (2^2715) 1538 [].toFinset t4 1 ≡ (v400P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e400P
+def v400M : ℕ := eval% zzAvg 2715 1538 [] (-1) u4x0 v300M
+lemma e400M : zzAvg 2715 1538 [] (-1) u4x0 v300M = v400M := by decide +kernel
+lemma h400M : (v300M:ℤ) * packLarge (2^2715) 1538 [].toFinset t4 (-1) ≡ (v400M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e400M
+def v401P : ℕ := eval% zzAvg 2715 1538 [3] 1 u4x0 v301P
+lemma e401P : zzAvg 2715 1538 [3] 1 u4x0 v301P = v401P := by decide +kernel
+lemma h401P : (v301P:ℤ) * packLarge (2^2715) 1538 [3].toFinset t4 1 ≡ (v401P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e401P
+def v401M : ℕ := eval% zzAvg 2715 1538 [3] (-1) u4x0 v301M
+lemma e401M : zzAvg 2715 1538 [3] (-1) u4x0 v301M = v401M := by decide +kernel
+lemma h401M : (v301M:ℤ) * packLarge (2^2715) 1538 [3].toFinset t4 (-1) ≡ (v401M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e401M
+def v402P : ℕ := eval% zzAvg 2715 1538 [5] 1 u4x0 v302P
+lemma e402P : zzAvg 2715 1538 [5] 1 u4x0 v302P = v402P := by decide +kernel
+lemma h402P : (v302P:ℤ) * packLarge (2^2715) 1538 [5].toFinset t4 1 ≡ (v402P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e402P
+def v402M : ℕ := eval% zzAvg 2715 1538 [5] (-1) u4x0 v302M
+lemma e402M : zzAvg 2715 1538 [5] (-1) u4x0 v302M = v402M := by decide +kernel
+lemma h402M : (v302M:ℤ) * packLarge (2^2715) 1538 [5].toFinset t4 (-1) ≡ (v402M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e402M
+def v403P : ℕ := eval% zzAvg 2715 1538 [3,5] 1 u4x0 v303P
+lemma e403P : zzAvg 2715 1538 [3,5] 1 u4x0 v303P = v403P := by decide +kernel
+lemma h403P : (v303P:ℤ) * packLarge (2^2715) 1538 [3,5].toFinset t4 1 ≡ (v403P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e403P
+def v403M : ℕ := eval% zzAvg 2715 1538 [3,5] (-1) u4x0 v303M
+lemma e403M : zzAvg 2715 1538 [3,5] (-1) u4x0 v303M = v403M := by decide +kernel
+lemma h403M : (v303M:ℤ) * packLarge (2^2715) 1538 [3,5].toFinset t4 (-1) ≡ (v403M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e403M
+def v404P : ℕ := eval% zzAvg 2715 1538 [7] 1 u4x0 v304P
+lemma e404P : zzAvg 2715 1538 [7] 1 u4x0 v304P = v404P := by decide +kernel
+lemma h404P : (v304P:ℤ) * packLarge (2^2715) 1538 [7].toFinset t4 1 ≡ (v404P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e404P
+def v404M : ℕ := eval% zzAvg 2715 1538 [7] (-1) u4x0 v304M
+lemma e404M : zzAvg 2715 1538 [7] (-1) u4x0 v304M = v404M := by decide +kernel
+lemma h404M : (v304M:ℤ) * packLarge (2^2715) 1538 [7].toFinset t4 (-1) ≡ (v404M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e404M
+def v405P : ℕ := eval% zzAvg 2715 1538 [3,7] 1 u4x0 v305P
+lemma e405P : zzAvg 2715 1538 [3,7] 1 u4x0 v305P = v405P := by decide +kernel
+lemma h405P : (v305P:ℤ) * packLarge (2^2715) 1538 [3,7].toFinset t4 1 ≡ (v405P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e405P
+def v405M : ℕ := eval% zzAvg 2715 1538 [3,7] (-1) u4x0 v305M
+lemma e405M : zzAvg 2715 1538 [3,7] (-1) u4x0 v305M = v405M := by decide +kernel
+lemma h405M : (v305M:ℤ) * packLarge (2^2715) 1538 [3,7].toFinset t4 (-1) ≡ (v405M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e405M
+def v406P : ℕ := eval% zzAvg 2715 1538 [5,7] 1 u4x0 v306P
+lemma e406P : zzAvg 2715 1538 [5,7] 1 u4x0 v306P = v406P := by decide +kernel
+lemma h406P : (v306P:ℤ) * packLarge (2^2715) 1538 [5,7].toFinset t4 1 ≡ (v406P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e406P
+def v406M : ℕ := eval% zzAvg 2715 1538 [5,7] (-1) u4x0 v306M
+lemma e406M : zzAvg 2715 1538 [5,7] (-1) u4x0 v306M = v406M := by decide +kernel
+lemma h406M : (v306M:ℤ) * packLarge (2^2715) 1538 [5,7].toFinset t4 (-1) ≡ (v406M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e406M
+def v407P : ℕ := eval% zzAvg 2715 1538 [3,5,7] 1 u4x0 v307P
+lemma e407P : zzAvg 2715 1538 [3,5,7] 1 u4x0 v307P = v407P := by decide +kernel
+lemma h407P : (v307P:ℤ) * packLarge (2^2715) 1538 [3,5,7].toFinset t4 1 ≡ (v407P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e407P
+def v407M : ℕ := eval% zzAvg 2715 1538 [3,5,7] (-1) u4x0 v307M
+lemma e407M : zzAvg 2715 1538 [3,5,7] (-1) u4x0 v307M = v407M := by decide +kernel
+lemma h407M : (v307M:ℤ) * packLarge (2^2715) 1538 [3,5,7].toFinset t4 (-1) ≡ (v407M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e407M
+def v408P : ℕ := eval% zzAvg 2715 1538 [11] 1 u4x0 v300P
+lemma e408P : zzAvg 2715 1538 [11] 1 u4x0 v300P = v408P := by decide +kernel
+lemma h408P : (v300P:ℤ) * packLarge (2^2715) 1538 [11].toFinset t4 1 ≡ (v408P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e408P
+def v408M : ℕ := eval% zzAvg 2715 1538 [11] (-1) u4x0 v300M
+lemma e408M : zzAvg 2715 1538 [11] (-1) u4x0 v300M = v408M := by decide +kernel
+lemma h408M : (v300M:ℤ) * packLarge (2^2715) 1538 [11].toFinset t4 (-1) ≡ (v408M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e408M
+def v409P : ℕ := eval% zzAvg 2715 1538 [3,11] 1 u4x0 v301P
+lemma e409P : zzAvg 2715 1538 [3,11] 1 u4x0 v301P = v409P := by decide +kernel
+lemma h409P : (v301P:ℤ) * packLarge (2^2715) 1538 [3,11].toFinset t4 1 ≡ (v409P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e409P
+def v409M : ℕ := eval% zzAvg 2715 1538 [3,11] (-1) u4x0 v301M
+lemma e409M : zzAvg 2715 1538 [3,11] (-1) u4x0 v301M = v409M := by decide +kernel
+lemma h409M : (v301M:ℤ) * packLarge (2^2715) 1538 [3,11].toFinset t4 (-1) ≡ (v409M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e409M
+def v410P : ℕ := eval% zzAvg 2715 1538 [5,11] 1 u4x0 v302P
+lemma e410P : zzAvg 2715 1538 [5,11] 1 u4x0 v302P = v410P := by decide +kernel
+lemma h410P : (v302P:ℤ) * packLarge (2^2715) 1538 [5,11].toFinset t4 1 ≡ (v410P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e410P
+def v410M : ℕ := eval% zzAvg 2715 1538 [5,11] (-1) u4x0 v302M
+lemma e410M : zzAvg 2715 1538 [5,11] (-1) u4x0 v302M = v410M := by decide +kernel
+lemma h410M : (v302M:ℤ) * packLarge (2^2715) 1538 [5,11].toFinset t4 (-1) ≡ (v410M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e410M
+def v411P : ℕ := eval% zzAvg 2715 1538 [3,5,11] 1 u4x0 v303P
+lemma e411P : zzAvg 2715 1538 [3,5,11] 1 u4x0 v303P = v411P := by decide +kernel
+lemma h411P : (v303P:ℤ) * packLarge (2^2715) 1538 [3,5,11].toFinset t4 1 ≡ (v411P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e411P
+def v411M : ℕ := eval% zzAvg 2715 1538 [3,5,11] (-1) u4x0 v303M
+lemma e411M : zzAvg 2715 1538 [3,5,11] (-1) u4x0 v303M = v411M := by decide +kernel
+lemma h411M : (v303M:ℤ) * packLarge (2^2715) 1538 [3,5,11].toFinset t4 (-1) ≡ (v411M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e411M
+def v412P : ℕ := eval% zzAvg 2715 1538 [7,11] 1 u4x0 v304P
+lemma e412P : zzAvg 2715 1538 [7,11] 1 u4x0 v304P = v412P := by decide +kernel
+lemma h412P : (v304P:ℤ) * packLarge (2^2715) 1538 [7,11].toFinset t4 1 ≡ (v412P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e412P
+def v412M : ℕ := eval% zzAvg 2715 1538 [7,11] (-1) u4x0 v304M
+lemma e412M : zzAvg 2715 1538 [7,11] (-1) u4x0 v304M = v412M := by decide +kernel
+lemma h412M : (v304M:ℤ) * packLarge (2^2715) 1538 [7,11].toFinset t4 (-1) ≡ (v412M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e412M
+def v413P : ℕ := eval% zzAvg 2715 1538 [3,7,11] 1 u4x0 v305P
+lemma e413P : zzAvg 2715 1538 [3,7,11] 1 u4x0 v305P = v413P := by decide +kernel
+lemma h413P : (v305P:ℤ) * packLarge (2^2715) 1538 [3,7,11].toFinset t4 1 ≡ (v413P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e413P
+def v413M : ℕ := eval% zzAvg 2715 1538 [3,7,11] (-1) u4x0 v305M
+lemma e413M : zzAvg 2715 1538 [3,7,11] (-1) u4x0 v305M = v413M := by decide +kernel
+lemma h413M : (v305M:ℤ) * packLarge (2^2715) 1538 [3,7,11].toFinset t4 (-1) ≡ (v413M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e413M
+def v414P : ℕ := eval% zzAvg 2715 1538 [5,7,11] 1 u4x0 v306P
+lemma e414P : zzAvg 2715 1538 [5,7,11] 1 u4x0 v306P = v414P := by decide +kernel
+lemma h414P : (v306P:ℤ) * packLarge (2^2715) 1538 [5,7,11].toFinset t4 1 ≡ (v414P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e414P
+def v414M : ℕ := eval% zzAvg 2715 1538 [5,7,11] (-1) u4x0 v306M
+lemma e414M : zzAvg 2715 1538 [5,7,11] (-1) u4x0 v306M = v414M := by decide +kernel
+lemma h414M : (v306M:ℤ) * packLarge (2^2715) 1538 [5,7,11].toFinset t4 (-1) ≡ (v414M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e414M
+def v415P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11] 1 u4x0 v307P
+lemma e415P : zzAvg 2715 1538 [3,5,7,11] 1 u4x0 v307P = v415P := by decide +kernel
+lemma h415P : (v307P:ℤ) * packLarge (2^2715) 1538 [3,5,7,11].toFinset t4 1 ≡ (v415P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e415P
+def v415M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11] (-1) u4x0 v307M
+lemma e415M : zzAvg 2715 1538 [3,5,7,11] (-1) u4x0 v307M = v415M := by decide +kernel
+lemma h415M : (v307M:ℤ) * packLarge (2^2715) 1538 [3,5,7,11].toFinset t4 (-1) ≡ (v415M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu4 e415M
 def t5 := outerBand 1538 outer1538 13 17
 def u5x0 : List ℕ := [97,101,103,107,109,113]
 def u5 := u5x0
@@ -5339,198 +6554,198 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 100000000 in
 lemma hu5 : u5.Nodup ∧ u5.toFinset = t5 ∧ ∀ p ∈ t5, Nat.Prime p := by
   refine ⟨?_,?_,fun p h => outer1538_prime p (Finset.mem_filter.mp h).1⟩ <;> decide +kernel
-noncomputable def v500P : ℕ := eval% zzAvg 2715 1538 [] 1 u5x0 1
-lemma e500P : zzAvg 2715 1538 [] 1 u5x0 1 = v500P := by decide +kernel
-lemma h500P : packLarge (2^2715) 1538 [].toFinset t5 1 ≡ (v500P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e500P
-noncomputable def v500M : ℕ := eval% zzAvg 2715 1538 [] (-1) u5x0 1
-lemma e500M : zzAvg 2715 1538 [] (-1) u5x0 1 = v500M := by decide +kernel
-lemma h500M : packLarge (2^2715) 1538 [].toFinset t5 (-1) ≡ (v500M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e500M
-noncomputable def v501P : ℕ := eval% zzAvg 2715 1538 [3] 1 u5x0 1
-lemma e501P : zzAvg 2715 1538 [3] 1 u5x0 1 = v501P := by decide +kernel
-lemma h501P : packLarge (2^2715) 1538 [3].toFinset t5 1 ≡ (v501P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e501P
-noncomputable def v501M : ℕ := eval% zzAvg 2715 1538 [3] (-1) u5x0 1
-lemma e501M : zzAvg 2715 1538 [3] (-1) u5x0 1 = v501M := by decide +kernel
-lemma h501M : packLarge (2^2715) 1538 [3].toFinset t5 (-1) ≡ (v501M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e501M
-noncomputable def v502P : ℕ := eval% zzAvg 2715 1538 [5] 1 u5x0 1
-lemma e502P : zzAvg 2715 1538 [5] 1 u5x0 1 = v502P := by decide +kernel
-lemma h502P : packLarge (2^2715) 1538 [5].toFinset t5 1 ≡ (v502P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e502P
-noncomputable def v502M : ℕ := eval% zzAvg 2715 1538 [5] (-1) u5x0 1
-lemma e502M : zzAvg 2715 1538 [5] (-1) u5x0 1 = v502M := by decide +kernel
-lemma h502M : packLarge (2^2715) 1538 [5].toFinset t5 (-1) ≡ (v502M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e502M
-noncomputable def v503P : ℕ := eval% zzAvg 2715 1538 [3,5] 1 u5x0 1
-lemma e503P : zzAvg 2715 1538 [3,5] 1 u5x0 1 = v503P := by decide +kernel
-lemma h503P : packLarge (2^2715) 1538 [3,5].toFinset t5 1 ≡ (v503P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e503P
-noncomputable def v503M : ℕ := eval% zzAvg 2715 1538 [3,5] (-1) u5x0 1
-lemma e503M : zzAvg 2715 1538 [3,5] (-1) u5x0 1 = v503M := by decide +kernel
-lemma h503M : packLarge (2^2715) 1538 [3,5].toFinset t5 (-1) ≡ (v503M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e503M
-noncomputable def v504P : ℕ := eval% zzAvg 2715 1538 [7] 1 u5x0 1
-lemma e504P : zzAvg 2715 1538 [7] 1 u5x0 1 = v504P := by decide +kernel
-lemma h504P : packLarge (2^2715) 1538 [7].toFinset t5 1 ≡ (v504P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e504P
-noncomputable def v504M : ℕ := eval% zzAvg 2715 1538 [7] (-1) u5x0 1
-lemma e504M : zzAvg 2715 1538 [7] (-1) u5x0 1 = v504M := by decide +kernel
-lemma h504M : packLarge (2^2715) 1538 [7].toFinset t5 (-1) ≡ (v504M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e504M
-noncomputable def v505P : ℕ := eval% zzAvg 2715 1538 [3,7] 1 u5x0 1
-lemma e505P : zzAvg 2715 1538 [3,7] 1 u5x0 1 = v505P := by decide +kernel
-lemma h505P : packLarge (2^2715) 1538 [3,7].toFinset t5 1 ≡ (v505P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e505P
-noncomputable def v505M : ℕ := eval% zzAvg 2715 1538 [3,7] (-1) u5x0 1
-lemma e505M : zzAvg 2715 1538 [3,7] (-1) u5x0 1 = v505M := by decide +kernel
-lemma h505M : packLarge (2^2715) 1538 [3,7].toFinset t5 (-1) ≡ (v505M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e505M
-noncomputable def v506P : ℕ := eval% zzAvg 2715 1538 [5,7] 1 u5x0 1
-lemma e506P : zzAvg 2715 1538 [5,7] 1 u5x0 1 = v506P := by decide +kernel
-lemma h506P : packLarge (2^2715) 1538 [5,7].toFinset t5 1 ≡ (v506P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e506P
-noncomputable def v506M : ℕ := eval% zzAvg 2715 1538 [5,7] (-1) u5x0 1
-lemma e506M : zzAvg 2715 1538 [5,7] (-1) u5x0 1 = v506M := by decide +kernel
-lemma h506M : packLarge (2^2715) 1538 [5,7].toFinset t5 (-1) ≡ (v506M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e506M
-noncomputable def v507P : ℕ := eval% zzAvg 2715 1538 [3,5,7] 1 u5x0 1
-lemma e507P : zzAvg 2715 1538 [3,5,7] 1 u5x0 1 = v507P := by decide +kernel
-lemma h507P : packLarge (2^2715) 1538 [3,5,7].toFinset t5 1 ≡ (v507P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e507P
-noncomputable def v507M : ℕ := eval% zzAvg 2715 1538 [3,5,7] (-1) u5x0 1
-lemma e507M : zzAvg 2715 1538 [3,5,7] (-1) u5x0 1 = v507M := by decide +kernel
-lemma h507M : packLarge (2^2715) 1538 [3,5,7].toFinset t5 (-1) ≡ (v507M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e507M
-noncomputable def v508P : ℕ := eval% zzAvg 2715 1538 [11] 1 u5x0 1
-lemma e508P : zzAvg 2715 1538 [11] 1 u5x0 1 = v508P := by decide +kernel
-lemma h508P : packLarge (2^2715) 1538 [11].toFinset t5 1 ≡ (v508P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e508P
-noncomputable def v508M : ℕ := eval% zzAvg 2715 1538 [11] (-1) u5x0 1
-lemma e508M : zzAvg 2715 1538 [11] (-1) u5x0 1 = v508M := by decide +kernel
-lemma h508M : packLarge (2^2715) 1538 [11].toFinset t5 (-1) ≡ (v508M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e508M
-noncomputable def v509P : ℕ := eval% zzAvg 2715 1538 [3,11] 1 u5x0 1
-lemma e509P : zzAvg 2715 1538 [3,11] 1 u5x0 1 = v509P := by decide +kernel
-lemma h509P : packLarge (2^2715) 1538 [3,11].toFinset t5 1 ≡ (v509P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e509P
-noncomputable def v509M : ℕ := eval% zzAvg 2715 1538 [3,11] (-1) u5x0 1
-lemma e509M : zzAvg 2715 1538 [3,11] (-1) u5x0 1 = v509M := by decide +kernel
-lemma h509M : packLarge (2^2715) 1538 [3,11].toFinset t5 (-1) ≡ (v509M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e509M
-noncomputable def v510P : ℕ := eval% zzAvg 2715 1538 [5,11] 1 u5x0 1
-lemma e510P : zzAvg 2715 1538 [5,11] 1 u5x0 1 = v510P := by decide +kernel
-lemma h510P : packLarge (2^2715) 1538 [5,11].toFinset t5 1 ≡ (v510P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e510P
-noncomputable def v510M : ℕ := eval% zzAvg 2715 1538 [5,11] (-1) u5x0 1
-lemma e510M : zzAvg 2715 1538 [5,11] (-1) u5x0 1 = v510M := by decide +kernel
-lemma h510M : packLarge (2^2715) 1538 [5,11].toFinset t5 (-1) ≡ (v510M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e510M
-noncomputable def v511P : ℕ := eval% zzAvg 2715 1538 [3,5,11] 1 u5x0 1
-lemma e511P : zzAvg 2715 1538 [3,5,11] 1 u5x0 1 = v511P := by decide +kernel
-lemma h511P : packLarge (2^2715) 1538 [3,5,11].toFinset t5 1 ≡ (v511P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e511P
-noncomputable def v511M : ℕ := eval% zzAvg 2715 1538 [3,5,11] (-1) u5x0 1
-lemma e511M : zzAvg 2715 1538 [3,5,11] (-1) u5x0 1 = v511M := by decide +kernel
-lemma h511M : packLarge (2^2715) 1538 [3,5,11].toFinset t5 (-1) ≡ (v511M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e511M
-noncomputable def v512P : ℕ := eval% zzAvg 2715 1538 [7,11] 1 u5x0 1
-lemma e512P : zzAvg 2715 1538 [7,11] 1 u5x0 1 = v512P := by decide +kernel
-lemma h512P : packLarge (2^2715) 1538 [7,11].toFinset t5 1 ≡ (v512P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e512P
-noncomputable def v512M : ℕ := eval% zzAvg 2715 1538 [7,11] (-1) u5x0 1
-lemma e512M : zzAvg 2715 1538 [7,11] (-1) u5x0 1 = v512M := by decide +kernel
-lemma h512M : packLarge (2^2715) 1538 [7,11].toFinset t5 (-1) ≡ (v512M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e512M
-noncomputable def v513P : ℕ := eval% zzAvg 2715 1538 [3,7,11] 1 u5x0 1
-lemma e513P : zzAvg 2715 1538 [3,7,11] 1 u5x0 1 = v513P := by decide +kernel
-lemma h513P : packLarge (2^2715) 1538 [3,7,11].toFinset t5 1 ≡ (v513P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e513P
-noncomputable def v513M : ℕ := eval% zzAvg 2715 1538 [3,7,11] (-1) u5x0 1
-lemma e513M : zzAvg 2715 1538 [3,7,11] (-1) u5x0 1 = v513M := by decide +kernel
-lemma h513M : packLarge (2^2715) 1538 [3,7,11].toFinset t5 (-1) ≡ (v513M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e513M
-noncomputable def v514P : ℕ := eval% zzAvg 2715 1538 [5,7,11] 1 u5x0 1
-lemma e514P : zzAvg 2715 1538 [5,7,11] 1 u5x0 1 = v514P := by decide +kernel
-lemma h514P : packLarge (2^2715) 1538 [5,7,11].toFinset t5 1 ≡ (v514P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e514P
-noncomputable def v514M : ℕ := eval% zzAvg 2715 1538 [5,7,11] (-1) u5x0 1
-lemma e514M : zzAvg 2715 1538 [5,7,11] (-1) u5x0 1 = v514M := by decide +kernel
-lemma h514M : packLarge (2^2715) 1538 [5,7,11].toFinset t5 (-1) ≡ (v514M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e514M
-noncomputable def v515P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11] 1 u5x0 1
-lemma e515P : zzAvg 2715 1538 [3,5,7,11] 1 u5x0 1 = v515P := by decide +kernel
-lemma h515P : packLarge (2^2715) 1538 [3,5,7,11].toFinset t5 1 ≡ (v515P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e515P
-noncomputable def v515M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11] (-1) u5x0 1
-lemma e515M : zzAvg 2715 1538 [3,5,7,11] (-1) u5x0 1 = v515M := by decide +kernel
-lemma h515M : packLarge (2^2715) 1538 [3,5,7,11].toFinset t5 (-1) ≡ (v515M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e515M
-noncomputable def v516P : ℕ := eval% zzAvg 2715 1538 [13] 1 u5x0 1
-lemma e516P : zzAvg 2715 1538 [13] 1 u5x0 1 = v516P := by decide +kernel
-lemma h516P : packLarge (2^2715) 1538 [13].toFinset t5 1 ≡ (v516P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e516P
-noncomputable def v516M : ℕ := eval% zzAvg 2715 1538 [13] (-1) u5x0 1
-lemma e516M : zzAvg 2715 1538 [13] (-1) u5x0 1 = v516M := by decide +kernel
-lemma h516M : packLarge (2^2715) 1538 [13].toFinset t5 (-1) ≡ (v516M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e516M
-noncomputable def v517P : ℕ := eval% zzAvg 2715 1538 [3,13] 1 u5x0 1
-lemma e517P : zzAvg 2715 1538 [3,13] 1 u5x0 1 = v517P := by decide +kernel
-lemma h517P : packLarge (2^2715) 1538 [3,13].toFinset t5 1 ≡ (v517P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e517P
-noncomputable def v517M : ℕ := eval% zzAvg 2715 1538 [3,13] (-1) u5x0 1
-lemma e517M : zzAvg 2715 1538 [3,13] (-1) u5x0 1 = v517M := by decide +kernel
-lemma h517M : packLarge (2^2715) 1538 [3,13].toFinset t5 (-1) ≡ (v517M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e517M
-noncomputable def v518P : ℕ := eval% zzAvg 2715 1538 [5,13] 1 u5x0 1
-lemma e518P : zzAvg 2715 1538 [5,13] 1 u5x0 1 = v518P := by decide +kernel
-lemma h518P : packLarge (2^2715) 1538 [5,13].toFinset t5 1 ≡ (v518P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e518P
-noncomputable def v518M : ℕ := eval% zzAvg 2715 1538 [5,13] (-1) u5x0 1
-lemma e518M : zzAvg 2715 1538 [5,13] (-1) u5x0 1 = v518M := by decide +kernel
-lemma h518M : packLarge (2^2715) 1538 [5,13].toFinset t5 (-1) ≡ (v518M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e518M
-noncomputable def v519P : ℕ := eval% zzAvg 2715 1538 [3,5,13] 1 u5x0 1
-lemma e519P : zzAvg 2715 1538 [3,5,13] 1 u5x0 1 = v519P := by decide +kernel
-lemma h519P : packLarge (2^2715) 1538 [3,5,13].toFinset t5 1 ≡ (v519P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e519P
-noncomputable def v519M : ℕ := eval% zzAvg 2715 1538 [3,5,13] (-1) u5x0 1
-lemma e519M : zzAvg 2715 1538 [3,5,13] (-1) u5x0 1 = v519M := by decide +kernel
-lemma h519M : packLarge (2^2715) 1538 [3,5,13].toFinset t5 (-1) ≡ (v519M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e519M
-noncomputable def v520P : ℕ := eval% zzAvg 2715 1538 [7,13] 1 u5x0 1
-lemma e520P : zzAvg 2715 1538 [7,13] 1 u5x0 1 = v520P := by decide +kernel
-lemma h520P : packLarge (2^2715) 1538 [7,13].toFinset t5 1 ≡ (v520P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e520P
-noncomputable def v520M : ℕ := eval% zzAvg 2715 1538 [7,13] (-1) u5x0 1
-lemma e520M : zzAvg 2715 1538 [7,13] (-1) u5x0 1 = v520M := by decide +kernel
-lemma h520M : packLarge (2^2715) 1538 [7,13].toFinset t5 (-1) ≡ (v520M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e520M
-noncomputable def v521P : ℕ := eval% zzAvg 2715 1538 [3,7,13] 1 u5x0 1
-lemma e521P : zzAvg 2715 1538 [3,7,13] 1 u5x0 1 = v521P := by decide +kernel
-lemma h521P : packLarge (2^2715) 1538 [3,7,13].toFinset t5 1 ≡ (v521P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e521P
-noncomputable def v521M : ℕ := eval% zzAvg 2715 1538 [3,7,13] (-1) u5x0 1
-lemma e521M : zzAvg 2715 1538 [3,7,13] (-1) u5x0 1 = v521M := by decide +kernel
-lemma h521M : packLarge (2^2715) 1538 [3,7,13].toFinset t5 (-1) ≡ (v521M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e521M
-noncomputable def v522P : ℕ := eval% zzAvg 2715 1538 [5,7,13] 1 u5x0 1
-lemma e522P : zzAvg 2715 1538 [5,7,13] 1 u5x0 1 = v522P := by decide +kernel
-lemma h522P : packLarge (2^2715) 1538 [5,7,13].toFinset t5 1 ≡ (v522P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e522P
-noncomputable def v522M : ℕ := eval% zzAvg 2715 1538 [5,7,13] (-1) u5x0 1
-lemma e522M : zzAvg 2715 1538 [5,7,13] (-1) u5x0 1 = v522M := by decide +kernel
-lemma h522M : packLarge (2^2715) 1538 [5,7,13].toFinset t5 (-1) ≡ (v522M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e522M
-noncomputable def v523P : ℕ := eval% zzAvg 2715 1538 [3,5,7,13] 1 u5x0 1
-lemma e523P : zzAvg 2715 1538 [3,5,7,13] 1 u5x0 1 = v523P := by decide +kernel
-lemma h523P : packLarge (2^2715) 1538 [3,5,7,13].toFinset t5 1 ≡ (v523P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e523P
-noncomputable def v523M : ℕ := eval% zzAvg 2715 1538 [3,5,7,13] (-1) u5x0 1
-lemma e523M : zzAvg 2715 1538 [3,5,7,13] (-1) u5x0 1 = v523M := by decide +kernel
-lemma h523M : packLarge (2^2715) 1538 [3,5,7,13].toFinset t5 (-1) ≡ (v523M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e523M
-noncomputable def v524P : ℕ := eval% zzAvg 2715 1538 [11,13] 1 u5x0 1
-lemma e524P : zzAvg 2715 1538 [11,13] 1 u5x0 1 = v524P := by decide +kernel
-lemma h524P : packLarge (2^2715) 1538 [11,13].toFinset t5 1 ≡ (v524P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e524P
-noncomputable def v524M : ℕ := eval% zzAvg 2715 1538 [11,13] (-1) u5x0 1
-lemma e524M : zzAvg 2715 1538 [11,13] (-1) u5x0 1 = v524M := by decide +kernel
-lemma h524M : packLarge (2^2715) 1538 [11,13].toFinset t5 (-1) ≡ (v524M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e524M
-noncomputable def v525P : ℕ := eval% zzAvg 2715 1538 [3,11,13] 1 u5x0 1
-lemma e525P : zzAvg 2715 1538 [3,11,13] 1 u5x0 1 = v525P := by decide +kernel
-lemma h525P : packLarge (2^2715) 1538 [3,11,13].toFinset t5 1 ≡ (v525P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e525P
-noncomputable def v525M : ℕ := eval% zzAvg 2715 1538 [3,11,13] (-1) u5x0 1
-lemma e525M : zzAvg 2715 1538 [3,11,13] (-1) u5x0 1 = v525M := by decide +kernel
-lemma h525M : packLarge (2^2715) 1538 [3,11,13].toFinset t5 (-1) ≡ (v525M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e525M
-noncomputable def v526P : ℕ := eval% zzAvg 2715 1538 [5,11,13] 1 u5x0 1
-lemma e526P : zzAvg 2715 1538 [5,11,13] 1 u5x0 1 = v526P := by decide +kernel
-lemma h526P : packLarge (2^2715) 1538 [5,11,13].toFinset t5 1 ≡ (v526P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e526P
-noncomputable def v526M : ℕ := eval% zzAvg 2715 1538 [5,11,13] (-1) u5x0 1
-lemma e526M : zzAvg 2715 1538 [5,11,13] (-1) u5x0 1 = v526M := by decide +kernel
-lemma h526M : packLarge (2^2715) 1538 [5,11,13].toFinset t5 (-1) ≡ (v526M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e526M
-noncomputable def v527P : ℕ := eval% zzAvg 2715 1538 [3,5,11,13] 1 u5x0 1
-lemma e527P : zzAvg 2715 1538 [3,5,11,13] 1 u5x0 1 = v527P := by decide +kernel
-lemma h527P : packLarge (2^2715) 1538 [3,5,11,13].toFinset t5 1 ≡ (v527P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e527P
-noncomputable def v527M : ℕ := eval% zzAvg 2715 1538 [3,5,11,13] (-1) u5x0 1
-lemma e527M : zzAvg 2715 1538 [3,5,11,13] (-1) u5x0 1 = v527M := by decide +kernel
-lemma h527M : packLarge (2^2715) 1538 [3,5,11,13].toFinset t5 (-1) ≡ (v527M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e527M
-noncomputable def v528P : ℕ := eval% zzAvg 2715 1538 [7,11,13] 1 u5x0 1
-lemma e528P : zzAvg 2715 1538 [7,11,13] 1 u5x0 1 = v528P := by decide +kernel
-lemma h528P : packLarge (2^2715) 1538 [7,11,13].toFinset t5 1 ≡ (v528P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e528P
-noncomputable def v528M : ℕ := eval% zzAvg 2715 1538 [7,11,13] (-1) u5x0 1
-lemma e528M : zzAvg 2715 1538 [7,11,13] (-1) u5x0 1 = v528M := by decide +kernel
-lemma h528M : packLarge (2^2715) 1538 [7,11,13].toFinset t5 (-1) ≡ (v528M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e528M
-noncomputable def v529P : ℕ := eval% zzAvg 2715 1538 [3,7,11,13] 1 u5x0 1
-lemma e529P : zzAvg 2715 1538 [3,7,11,13] 1 u5x0 1 = v529P := by decide +kernel
-lemma h529P : packLarge (2^2715) 1538 [3,7,11,13].toFinset t5 1 ≡ (v529P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e529P
-noncomputable def v529M : ℕ := eval% zzAvg 2715 1538 [3,7,11,13] (-1) u5x0 1
-lemma e529M : zzAvg 2715 1538 [3,7,11,13] (-1) u5x0 1 = v529M := by decide +kernel
-lemma h529M : packLarge (2^2715) 1538 [3,7,11,13].toFinset t5 (-1) ≡ (v529M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e529M
-noncomputable def v530P : ℕ := eval% zzAvg 2715 1538 [5,7,11,13] 1 u5x0 1
-lemma e530P : zzAvg 2715 1538 [5,7,11,13] 1 u5x0 1 = v530P := by decide +kernel
-lemma h530P : packLarge (2^2715) 1538 [5,7,11,13].toFinset t5 1 ≡ (v530P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e530P
-noncomputable def v530M : ℕ := eval% zzAvg 2715 1538 [5,7,11,13] (-1) u5x0 1
-lemma e530M : zzAvg 2715 1538 [5,7,11,13] (-1) u5x0 1 = v530M := by decide +kernel
-lemma h530M : packLarge (2^2715) 1538 [5,7,11,13].toFinset t5 (-1) ≡ (v530M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e530M
-noncomputable def v531P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,13] 1 u5x0 1
-lemma e531P : zzAvg 2715 1538 [3,5,7,11,13] 1 u5x0 1 = v531P := by decide +kernel
-lemma h531P : packLarge (2^2715) 1538 [3,5,7,11,13].toFinset t5 1 ≡ (v531P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e531P
-noncomputable def v531M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,13] (-1) u5x0 1
-lemma e531M : zzAvg 2715 1538 [3,5,7,11,13] (-1) u5x0 1 = v531M := by decide +kernel
-lemma h531M : packLarge (2^2715) 1538 [3,5,7,11,13].toFinset t5 (-1) ≡ (v531M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu5 e531M
+def v500P : ℕ := eval% zzAvg 2715 1538 [] 1 u5x0 v400P
+lemma e500P : zzAvg 2715 1538 [] 1 u5x0 v400P = v500P := by decide +kernel
+lemma h500P : (v400P:ℤ) * packLarge (2^2715) 1538 [].toFinset t5 1 ≡ (v500P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e500P
+def v500M : ℕ := eval% zzAvg 2715 1538 [] (-1) u5x0 v400M
+lemma e500M : zzAvg 2715 1538 [] (-1) u5x0 v400M = v500M := by decide +kernel
+lemma h500M : (v400M:ℤ) * packLarge (2^2715) 1538 [].toFinset t5 (-1) ≡ (v500M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e500M
+def v501P : ℕ := eval% zzAvg 2715 1538 [3] 1 u5x0 v401P
+lemma e501P : zzAvg 2715 1538 [3] 1 u5x0 v401P = v501P := by decide +kernel
+lemma h501P : (v401P:ℤ) * packLarge (2^2715) 1538 [3].toFinset t5 1 ≡ (v501P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e501P
+def v501M : ℕ := eval% zzAvg 2715 1538 [3] (-1) u5x0 v401M
+lemma e501M : zzAvg 2715 1538 [3] (-1) u5x0 v401M = v501M := by decide +kernel
+lemma h501M : (v401M:ℤ) * packLarge (2^2715) 1538 [3].toFinset t5 (-1) ≡ (v501M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e501M
+def v502P : ℕ := eval% zzAvg 2715 1538 [5] 1 u5x0 v402P
+lemma e502P : zzAvg 2715 1538 [5] 1 u5x0 v402P = v502P := by decide +kernel
+lemma h502P : (v402P:ℤ) * packLarge (2^2715) 1538 [5].toFinset t5 1 ≡ (v502P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e502P
+def v502M : ℕ := eval% zzAvg 2715 1538 [5] (-1) u5x0 v402M
+lemma e502M : zzAvg 2715 1538 [5] (-1) u5x0 v402M = v502M := by decide +kernel
+lemma h502M : (v402M:ℤ) * packLarge (2^2715) 1538 [5].toFinset t5 (-1) ≡ (v502M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e502M
+def v503P : ℕ := eval% zzAvg 2715 1538 [3,5] 1 u5x0 v403P
+lemma e503P : zzAvg 2715 1538 [3,5] 1 u5x0 v403P = v503P := by decide +kernel
+lemma h503P : (v403P:ℤ) * packLarge (2^2715) 1538 [3,5].toFinset t5 1 ≡ (v503P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e503P
+def v503M : ℕ := eval% zzAvg 2715 1538 [3,5] (-1) u5x0 v403M
+lemma e503M : zzAvg 2715 1538 [3,5] (-1) u5x0 v403M = v503M := by decide +kernel
+lemma h503M : (v403M:ℤ) * packLarge (2^2715) 1538 [3,5].toFinset t5 (-1) ≡ (v503M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e503M
+def v504P : ℕ := eval% zzAvg 2715 1538 [7] 1 u5x0 v404P
+lemma e504P : zzAvg 2715 1538 [7] 1 u5x0 v404P = v504P := by decide +kernel
+lemma h504P : (v404P:ℤ) * packLarge (2^2715) 1538 [7].toFinset t5 1 ≡ (v504P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e504P
+def v504M : ℕ := eval% zzAvg 2715 1538 [7] (-1) u5x0 v404M
+lemma e504M : zzAvg 2715 1538 [7] (-1) u5x0 v404M = v504M := by decide +kernel
+lemma h504M : (v404M:ℤ) * packLarge (2^2715) 1538 [7].toFinset t5 (-1) ≡ (v504M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e504M
+def v505P : ℕ := eval% zzAvg 2715 1538 [3,7] 1 u5x0 v405P
+lemma e505P : zzAvg 2715 1538 [3,7] 1 u5x0 v405P = v505P := by decide +kernel
+lemma h505P : (v405P:ℤ) * packLarge (2^2715) 1538 [3,7].toFinset t5 1 ≡ (v505P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e505P
+def v505M : ℕ := eval% zzAvg 2715 1538 [3,7] (-1) u5x0 v405M
+lemma e505M : zzAvg 2715 1538 [3,7] (-1) u5x0 v405M = v505M := by decide +kernel
+lemma h505M : (v405M:ℤ) * packLarge (2^2715) 1538 [3,7].toFinset t5 (-1) ≡ (v505M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e505M
+def v506P : ℕ := eval% zzAvg 2715 1538 [5,7] 1 u5x0 v406P
+lemma e506P : zzAvg 2715 1538 [5,7] 1 u5x0 v406P = v506P := by decide +kernel
+lemma h506P : (v406P:ℤ) * packLarge (2^2715) 1538 [5,7].toFinset t5 1 ≡ (v506P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e506P
+def v506M : ℕ := eval% zzAvg 2715 1538 [5,7] (-1) u5x0 v406M
+lemma e506M : zzAvg 2715 1538 [5,7] (-1) u5x0 v406M = v506M := by decide +kernel
+lemma h506M : (v406M:ℤ) * packLarge (2^2715) 1538 [5,7].toFinset t5 (-1) ≡ (v506M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e506M
+def v507P : ℕ := eval% zzAvg 2715 1538 [3,5,7] 1 u5x0 v407P
+lemma e507P : zzAvg 2715 1538 [3,5,7] 1 u5x0 v407P = v507P := by decide +kernel
+lemma h507P : (v407P:ℤ) * packLarge (2^2715) 1538 [3,5,7].toFinset t5 1 ≡ (v507P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e507P
+def v507M : ℕ := eval% zzAvg 2715 1538 [3,5,7] (-1) u5x0 v407M
+lemma e507M : zzAvg 2715 1538 [3,5,7] (-1) u5x0 v407M = v507M := by decide +kernel
+lemma h507M : (v407M:ℤ) * packLarge (2^2715) 1538 [3,5,7].toFinset t5 (-1) ≡ (v507M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e507M
+def v508P : ℕ := eval% zzAvg 2715 1538 [11] 1 u5x0 v408P
+lemma e508P : zzAvg 2715 1538 [11] 1 u5x0 v408P = v508P := by decide +kernel
+lemma h508P : (v408P:ℤ) * packLarge (2^2715) 1538 [11].toFinset t5 1 ≡ (v508P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e508P
+def v508M : ℕ := eval% zzAvg 2715 1538 [11] (-1) u5x0 v408M
+lemma e508M : zzAvg 2715 1538 [11] (-1) u5x0 v408M = v508M := by decide +kernel
+lemma h508M : (v408M:ℤ) * packLarge (2^2715) 1538 [11].toFinset t5 (-1) ≡ (v508M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e508M
+def v509P : ℕ := eval% zzAvg 2715 1538 [3,11] 1 u5x0 v409P
+lemma e509P : zzAvg 2715 1538 [3,11] 1 u5x0 v409P = v509P := by decide +kernel
+lemma h509P : (v409P:ℤ) * packLarge (2^2715) 1538 [3,11].toFinset t5 1 ≡ (v509P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e509P
+def v509M : ℕ := eval% zzAvg 2715 1538 [3,11] (-1) u5x0 v409M
+lemma e509M : zzAvg 2715 1538 [3,11] (-1) u5x0 v409M = v509M := by decide +kernel
+lemma h509M : (v409M:ℤ) * packLarge (2^2715) 1538 [3,11].toFinset t5 (-1) ≡ (v509M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e509M
+def v510P : ℕ := eval% zzAvg 2715 1538 [5,11] 1 u5x0 v410P
+lemma e510P : zzAvg 2715 1538 [5,11] 1 u5x0 v410P = v510P := by decide +kernel
+lemma h510P : (v410P:ℤ) * packLarge (2^2715) 1538 [5,11].toFinset t5 1 ≡ (v510P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e510P
+def v510M : ℕ := eval% zzAvg 2715 1538 [5,11] (-1) u5x0 v410M
+lemma e510M : zzAvg 2715 1538 [5,11] (-1) u5x0 v410M = v510M := by decide +kernel
+lemma h510M : (v410M:ℤ) * packLarge (2^2715) 1538 [5,11].toFinset t5 (-1) ≡ (v510M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e510M
+def v511P : ℕ := eval% zzAvg 2715 1538 [3,5,11] 1 u5x0 v411P
+lemma e511P : zzAvg 2715 1538 [3,5,11] 1 u5x0 v411P = v511P := by decide +kernel
+lemma h511P : (v411P:ℤ) * packLarge (2^2715) 1538 [3,5,11].toFinset t5 1 ≡ (v511P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e511P
+def v511M : ℕ := eval% zzAvg 2715 1538 [3,5,11] (-1) u5x0 v411M
+lemma e511M : zzAvg 2715 1538 [3,5,11] (-1) u5x0 v411M = v511M := by decide +kernel
+lemma h511M : (v411M:ℤ) * packLarge (2^2715) 1538 [3,5,11].toFinset t5 (-1) ≡ (v511M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e511M
+def v512P : ℕ := eval% zzAvg 2715 1538 [7,11] 1 u5x0 v412P
+lemma e512P : zzAvg 2715 1538 [7,11] 1 u5x0 v412P = v512P := by decide +kernel
+lemma h512P : (v412P:ℤ) * packLarge (2^2715) 1538 [7,11].toFinset t5 1 ≡ (v512P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e512P
+def v512M : ℕ := eval% zzAvg 2715 1538 [7,11] (-1) u5x0 v412M
+lemma e512M : zzAvg 2715 1538 [7,11] (-1) u5x0 v412M = v512M := by decide +kernel
+lemma h512M : (v412M:ℤ) * packLarge (2^2715) 1538 [7,11].toFinset t5 (-1) ≡ (v512M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e512M
+def v513P : ℕ := eval% zzAvg 2715 1538 [3,7,11] 1 u5x0 v413P
+lemma e513P : zzAvg 2715 1538 [3,7,11] 1 u5x0 v413P = v513P := by decide +kernel
+lemma h513P : (v413P:ℤ) * packLarge (2^2715) 1538 [3,7,11].toFinset t5 1 ≡ (v513P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e513P
+def v513M : ℕ := eval% zzAvg 2715 1538 [3,7,11] (-1) u5x0 v413M
+lemma e513M : zzAvg 2715 1538 [3,7,11] (-1) u5x0 v413M = v513M := by decide +kernel
+lemma h513M : (v413M:ℤ) * packLarge (2^2715) 1538 [3,7,11].toFinset t5 (-1) ≡ (v513M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e513M
+def v514P : ℕ := eval% zzAvg 2715 1538 [5,7,11] 1 u5x0 v414P
+lemma e514P : zzAvg 2715 1538 [5,7,11] 1 u5x0 v414P = v514P := by decide +kernel
+lemma h514P : (v414P:ℤ) * packLarge (2^2715) 1538 [5,7,11].toFinset t5 1 ≡ (v514P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e514P
+def v514M : ℕ := eval% zzAvg 2715 1538 [5,7,11] (-1) u5x0 v414M
+lemma e514M : zzAvg 2715 1538 [5,7,11] (-1) u5x0 v414M = v514M := by decide +kernel
+lemma h514M : (v414M:ℤ) * packLarge (2^2715) 1538 [5,7,11].toFinset t5 (-1) ≡ (v514M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e514M
+def v515P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11] 1 u5x0 v415P
+lemma e515P : zzAvg 2715 1538 [3,5,7,11] 1 u5x0 v415P = v515P := by decide +kernel
+lemma h515P : (v415P:ℤ) * packLarge (2^2715) 1538 [3,5,7,11].toFinset t5 1 ≡ (v515P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e515P
+def v515M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11] (-1) u5x0 v415M
+lemma e515M : zzAvg 2715 1538 [3,5,7,11] (-1) u5x0 v415M = v515M := by decide +kernel
+lemma h515M : (v415M:ℤ) * packLarge (2^2715) 1538 [3,5,7,11].toFinset t5 (-1) ≡ (v515M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e515M
+def v516P : ℕ := eval% zzAvg 2715 1538 [13] 1 u5x0 v400P
+lemma e516P : zzAvg 2715 1538 [13] 1 u5x0 v400P = v516P := by decide +kernel
+lemma h516P : (v400P:ℤ) * packLarge (2^2715) 1538 [13].toFinset t5 1 ≡ (v516P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e516P
+def v516M : ℕ := eval% zzAvg 2715 1538 [13] (-1) u5x0 v400M
+lemma e516M : zzAvg 2715 1538 [13] (-1) u5x0 v400M = v516M := by decide +kernel
+lemma h516M : (v400M:ℤ) * packLarge (2^2715) 1538 [13].toFinset t5 (-1) ≡ (v516M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e516M
+def v517P : ℕ := eval% zzAvg 2715 1538 [3,13] 1 u5x0 v401P
+lemma e517P : zzAvg 2715 1538 [3,13] 1 u5x0 v401P = v517P := by decide +kernel
+lemma h517P : (v401P:ℤ) * packLarge (2^2715) 1538 [3,13].toFinset t5 1 ≡ (v517P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e517P
+def v517M : ℕ := eval% zzAvg 2715 1538 [3,13] (-1) u5x0 v401M
+lemma e517M : zzAvg 2715 1538 [3,13] (-1) u5x0 v401M = v517M := by decide +kernel
+lemma h517M : (v401M:ℤ) * packLarge (2^2715) 1538 [3,13].toFinset t5 (-1) ≡ (v517M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e517M
+def v518P : ℕ := eval% zzAvg 2715 1538 [5,13] 1 u5x0 v402P
+lemma e518P : zzAvg 2715 1538 [5,13] 1 u5x0 v402P = v518P := by decide +kernel
+lemma h518P : (v402P:ℤ) * packLarge (2^2715) 1538 [5,13].toFinset t5 1 ≡ (v518P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e518P
+def v518M : ℕ := eval% zzAvg 2715 1538 [5,13] (-1) u5x0 v402M
+lemma e518M : zzAvg 2715 1538 [5,13] (-1) u5x0 v402M = v518M := by decide +kernel
+lemma h518M : (v402M:ℤ) * packLarge (2^2715) 1538 [5,13].toFinset t5 (-1) ≡ (v518M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e518M
+def v519P : ℕ := eval% zzAvg 2715 1538 [3,5,13] 1 u5x0 v403P
+lemma e519P : zzAvg 2715 1538 [3,5,13] 1 u5x0 v403P = v519P := by decide +kernel
+lemma h519P : (v403P:ℤ) * packLarge (2^2715) 1538 [3,5,13].toFinset t5 1 ≡ (v519P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e519P
+def v519M : ℕ := eval% zzAvg 2715 1538 [3,5,13] (-1) u5x0 v403M
+lemma e519M : zzAvg 2715 1538 [3,5,13] (-1) u5x0 v403M = v519M := by decide +kernel
+lemma h519M : (v403M:ℤ) * packLarge (2^2715) 1538 [3,5,13].toFinset t5 (-1) ≡ (v519M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e519M
+def v520P : ℕ := eval% zzAvg 2715 1538 [7,13] 1 u5x0 v404P
+lemma e520P : zzAvg 2715 1538 [7,13] 1 u5x0 v404P = v520P := by decide +kernel
+lemma h520P : (v404P:ℤ) * packLarge (2^2715) 1538 [7,13].toFinset t5 1 ≡ (v520P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e520P
+def v520M : ℕ := eval% zzAvg 2715 1538 [7,13] (-1) u5x0 v404M
+lemma e520M : zzAvg 2715 1538 [7,13] (-1) u5x0 v404M = v520M := by decide +kernel
+lemma h520M : (v404M:ℤ) * packLarge (2^2715) 1538 [7,13].toFinset t5 (-1) ≡ (v520M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e520M
+def v521P : ℕ := eval% zzAvg 2715 1538 [3,7,13] 1 u5x0 v405P
+lemma e521P : zzAvg 2715 1538 [3,7,13] 1 u5x0 v405P = v521P := by decide +kernel
+lemma h521P : (v405P:ℤ) * packLarge (2^2715) 1538 [3,7,13].toFinset t5 1 ≡ (v521P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e521P
+def v521M : ℕ := eval% zzAvg 2715 1538 [3,7,13] (-1) u5x0 v405M
+lemma e521M : zzAvg 2715 1538 [3,7,13] (-1) u5x0 v405M = v521M := by decide +kernel
+lemma h521M : (v405M:ℤ) * packLarge (2^2715) 1538 [3,7,13].toFinset t5 (-1) ≡ (v521M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e521M
+def v522P : ℕ := eval% zzAvg 2715 1538 [5,7,13] 1 u5x0 v406P
+lemma e522P : zzAvg 2715 1538 [5,7,13] 1 u5x0 v406P = v522P := by decide +kernel
+lemma h522P : (v406P:ℤ) * packLarge (2^2715) 1538 [5,7,13].toFinset t5 1 ≡ (v522P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e522P
+def v522M : ℕ := eval% zzAvg 2715 1538 [5,7,13] (-1) u5x0 v406M
+lemma e522M : zzAvg 2715 1538 [5,7,13] (-1) u5x0 v406M = v522M := by decide +kernel
+lemma h522M : (v406M:ℤ) * packLarge (2^2715) 1538 [5,7,13].toFinset t5 (-1) ≡ (v522M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e522M
+def v523P : ℕ := eval% zzAvg 2715 1538 [3,5,7,13] 1 u5x0 v407P
+lemma e523P : zzAvg 2715 1538 [3,5,7,13] 1 u5x0 v407P = v523P := by decide +kernel
+lemma h523P : (v407P:ℤ) * packLarge (2^2715) 1538 [3,5,7,13].toFinset t5 1 ≡ (v523P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e523P
+def v523M : ℕ := eval% zzAvg 2715 1538 [3,5,7,13] (-1) u5x0 v407M
+lemma e523M : zzAvg 2715 1538 [3,5,7,13] (-1) u5x0 v407M = v523M := by decide +kernel
+lemma h523M : (v407M:ℤ) * packLarge (2^2715) 1538 [3,5,7,13].toFinset t5 (-1) ≡ (v523M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e523M
+def v524P : ℕ := eval% zzAvg 2715 1538 [11,13] 1 u5x0 v408P
+lemma e524P : zzAvg 2715 1538 [11,13] 1 u5x0 v408P = v524P := by decide +kernel
+lemma h524P : (v408P:ℤ) * packLarge (2^2715) 1538 [11,13].toFinset t5 1 ≡ (v524P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e524P
+def v524M : ℕ := eval% zzAvg 2715 1538 [11,13] (-1) u5x0 v408M
+lemma e524M : zzAvg 2715 1538 [11,13] (-1) u5x0 v408M = v524M := by decide +kernel
+lemma h524M : (v408M:ℤ) * packLarge (2^2715) 1538 [11,13].toFinset t5 (-1) ≡ (v524M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e524M
+def v525P : ℕ := eval% zzAvg 2715 1538 [3,11,13] 1 u5x0 v409P
+lemma e525P : zzAvg 2715 1538 [3,11,13] 1 u5x0 v409P = v525P := by decide +kernel
+lemma h525P : (v409P:ℤ) * packLarge (2^2715) 1538 [3,11,13].toFinset t5 1 ≡ (v525P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e525P
+def v525M : ℕ := eval% zzAvg 2715 1538 [3,11,13] (-1) u5x0 v409M
+lemma e525M : zzAvg 2715 1538 [3,11,13] (-1) u5x0 v409M = v525M := by decide +kernel
+lemma h525M : (v409M:ℤ) * packLarge (2^2715) 1538 [3,11,13].toFinset t5 (-1) ≡ (v525M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e525M
+def v526P : ℕ := eval% zzAvg 2715 1538 [5,11,13] 1 u5x0 v410P
+lemma e526P : zzAvg 2715 1538 [5,11,13] 1 u5x0 v410P = v526P := by decide +kernel
+lemma h526P : (v410P:ℤ) * packLarge (2^2715) 1538 [5,11,13].toFinset t5 1 ≡ (v526P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e526P
+def v526M : ℕ := eval% zzAvg 2715 1538 [5,11,13] (-1) u5x0 v410M
+lemma e526M : zzAvg 2715 1538 [5,11,13] (-1) u5x0 v410M = v526M := by decide +kernel
+lemma h526M : (v410M:ℤ) * packLarge (2^2715) 1538 [5,11,13].toFinset t5 (-1) ≡ (v526M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e526M
+def v527P : ℕ := eval% zzAvg 2715 1538 [3,5,11,13] 1 u5x0 v411P
+lemma e527P : zzAvg 2715 1538 [3,5,11,13] 1 u5x0 v411P = v527P := by decide +kernel
+lemma h527P : (v411P:ℤ) * packLarge (2^2715) 1538 [3,5,11,13].toFinset t5 1 ≡ (v527P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e527P
+def v527M : ℕ := eval% zzAvg 2715 1538 [3,5,11,13] (-1) u5x0 v411M
+lemma e527M : zzAvg 2715 1538 [3,5,11,13] (-1) u5x0 v411M = v527M := by decide +kernel
+lemma h527M : (v411M:ℤ) * packLarge (2^2715) 1538 [3,5,11,13].toFinset t5 (-1) ≡ (v527M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e527M
+def v528P : ℕ := eval% zzAvg 2715 1538 [7,11,13] 1 u5x0 v412P
+lemma e528P : zzAvg 2715 1538 [7,11,13] 1 u5x0 v412P = v528P := by decide +kernel
+lemma h528P : (v412P:ℤ) * packLarge (2^2715) 1538 [7,11,13].toFinset t5 1 ≡ (v528P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e528P
+def v528M : ℕ := eval% zzAvg 2715 1538 [7,11,13] (-1) u5x0 v412M
+lemma e528M : zzAvg 2715 1538 [7,11,13] (-1) u5x0 v412M = v528M := by decide +kernel
+lemma h528M : (v412M:ℤ) * packLarge (2^2715) 1538 [7,11,13].toFinset t5 (-1) ≡ (v528M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e528M
+def v529P : ℕ := eval% zzAvg 2715 1538 [3,7,11,13] 1 u5x0 v413P
+lemma e529P : zzAvg 2715 1538 [3,7,11,13] 1 u5x0 v413P = v529P := by decide +kernel
+lemma h529P : (v413P:ℤ) * packLarge (2^2715) 1538 [3,7,11,13].toFinset t5 1 ≡ (v529P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e529P
+def v529M : ℕ := eval% zzAvg 2715 1538 [3,7,11,13] (-1) u5x0 v413M
+lemma e529M : zzAvg 2715 1538 [3,7,11,13] (-1) u5x0 v413M = v529M := by decide +kernel
+lemma h529M : (v413M:ℤ) * packLarge (2^2715) 1538 [3,7,11,13].toFinset t5 (-1) ≡ (v529M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e529M
+def v530P : ℕ := eval% zzAvg 2715 1538 [5,7,11,13] 1 u5x0 v414P
+lemma e530P : zzAvg 2715 1538 [5,7,11,13] 1 u5x0 v414P = v530P := by decide +kernel
+lemma h530P : (v414P:ℤ) * packLarge (2^2715) 1538 [5,7,11,13].toFinset t5 1 ≡ (v530P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e530P
+def v530M : ℕ := eval% zzAvg 2715 1538 [5,7,11,13] (-1) u5x0 v414M
+lemma e530M : zzAvg 2715 1538 [5,7,11,13] (-1) u5x0 v414M = v530M := by decide +kernel
+lemma h530M : (v414M:ℤ) * packLarge (2^2715) 1538 [5,7,11,13].toFinset t5 (-1) ≡ (v530M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e530M
+def v531P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,13] 1 u5x0 v415P
+lemma e531P : zzAvg 2715 1538 [3,5,7,11,13] 1 u5x0 v415P = v531P := by decide +kernel
+lemma h531P : (v415P:ℤ) * packLarge (2^2715) 1538 [3,5,7,11,13].toFinset t5 1 ≡ (v531P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e531P
+def v531M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,13] (-1) u5x0 v415M
+lemma e531M : zzAvg 2715 1538 [3,5,7,11,13] (-1) u5x0 v415M = v531M := by decide +kernel
+lemma h531M : (v415M:ℤ) * packLarge (2^2715) 1538 [3,5,7,11,13].toFinset t5 (-1) ≡ (v531M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu5 e531M
 def t6 := outerTail 1538 outer1538 17
 def u6x0 : List ℕ := [83,89]
 def u6 := u6x0
@@ -5538,404 +6753,404 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 100000000 in
 lemma hu6 : u6.Nodup ∧ u6.toFinset = t6 ∧ ∀ p ∈ t6, Nat.Prime p := by
   refine ⟨?_,?_,fun p h => outer1538_prime p (Finset.mem_filter.mp h).1⟩ <;> decide +kernel
-noncomputable def v600P : ℕ := eval% zzAvg 2715 1538 [] 1 u6x0 1
-lemma e600P : zzAvg 2715 1538 [] 1 u6x0 1 = v600P := by decide +kernel
-lemma h600P : packLarge (2^2715) 1538 [].toFinset t6 1 ≡ (v600P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e600P
-noncomputable def v600M : ℕ := eval% zzAvg 2715 1538 [] (-1) u6x0 1
-lemma e600M : zzAvg 2715 1538 [] (-1) u6x0 1 = v600M := by decide +kernel
-lemma h600M : packLarge (2^2715) 1538 [].toFinset t6 (-1) ≡ (v600M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e600M
-noncomputable def v601P : ℕ := eval% zzAvg 2715 1538 [3] 1 u6x0 1
-lemma e601P : zzAvg 2715 1538 [3] 1 u6x0 1 = v601P := by decide +kernel
-lemma h601P : packLarge (2^2715) 1538 [3].toFinset t6 1 ≡ (v601P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e601P
-noncomputable def v601M : ℕ := eval% zzAvg 2715 1538 [3] (-1) u6x0 1
-lemma e601M : zzAvg 2715 1538 [3] (-1) u6x0 1 = v601M := by decide +kernel
-lemma h601M : packLarge (2^2715) 1538 [3].toFinset t6 (-1) ≡ (v601M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e601M
-noncomputable def v602P : ℕ := eval% zzAvg 2715 1538 [5] 1 u6x0 1
-lemma e602P : zzAvg 2715 1538 [5] 1 u6x0 1 = v602P := by decide +kernel
-lemma h602P : packLarge (2^2715) 1538 [5].toFinset t6 1 ≡ (v602P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e602P
-noncomputable def v602M : ℕ := eval% zzAvg 2715 1538 [5] (-1) u6x0 1
-lemma e602M : zzAvg 2715 1538 [5] (-1) u6x0 1 = v602M := by decide +kernel
-lemma h602M : packLarge (2^2715) 1538 [5].toFinset t6 (-1) ≡ (v602M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e602M
-noncomputable def v603P : ℕ := eval% zzAvg 2715 1538 [3,5] 1 u6x0 1
-lemma e603P : zzAvg 2715 1538 [3,5] 1 u6x0 1 = v603P := by decide +kernel
-lemma h603P : packLarge (2^2715) 1538 [3,5].toFinset t6 1 ≡ (v603P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e603P
-noncomputable def v603M : ℕ := eval% zzAvg 2715 1538 [3,5] (-1) u6x0 1
-lemma e603M : zzAvg 2715 1538 [3,5] (-1) u6x0 1 = v603M := by decide +kernel
-lemma h603M : packLarge (2^2715) 1538 [3,5].toFinset t6 (-1) ≡ (v603M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e603M
-noncomputable def v604P : ℕ := eval% zzAvg 2715 1538 [7] 1 u6x0 1
-lemma e604P : zzAvg 2715 1538 [7] 1 u6x0 1 = v604P := by decide +kernel
-lemma h604P : packLarge (2^2715) 1538 [7].toFinset t6 1 ≡ (v604P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e604P
-noncomputable def v604M : ℕ := eval% zzAvg 2715 1538 [7] (-1) u6x0 1
-lemma e604M : zzAvg 2715 1538 [7] (-1) u6x0 1 = v604M := by decide +kernel
-lemma h604M : packLarge (2^2715) 1538 [7].toFinset t6 (-1) ≡ (v604M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e604M
-noncomputable def v605P : ℕ := eval% zzAvg 2715 1538 [3,7] 1 u6x0 1
-lemma e605P : zzAvg 2715 1538 [3,7] 1 u6x0 1 = v605P := by decide +kernel
-lemma h605P : packLarge (2^2715) 1538 [3,7].toFinset t6 1 ≡ (v605P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e605P
-noncomputable def v605M : ℕ := eval% zzAvg 2715 1538 [3,7] (-1) u6x0 1
-lemma e605M : zzAvg 2715 1538 [3,7] (-1) u6x0 1 = v605M := by decide +kernel
-lemma h605M : packLarge (2^2715) 1538 [3,7].toFinset t6 (-1) ≡ (v605M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e605M
-noncomputable def v606P : ℕ := eval% zzAvg 2715 1538 [5,7] 1 u6x0 1
-lemma e606P : zzAvg 2715 1538 [5,7] 1 u6x0 1 = v606P := by decide +kernel
-lemma h606P : packLarge (2^2715) 1538 [5,7].toFinset t6 1 ≡ (v606P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e606P
-noncomputable def v606M : ℕ := eval% zzAvg 2715 1538 [5,7] (-1) u6x0 1
-lemma e606M : zzAvg 2715 1538 [5,7] (-1) u6x0 1 = v606M := by decide +kernel
-lemma h606M : packLarge (2^2715) 1538 [5,7].toFinset t6 (-1) ≡ (v606M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e606M
-noncomputable def v607P : ℕ := eval% zzAvg 2715 1538 [3,5,7] 1 u6x0 1
-lemma e607P : zzAvg 2715 1538 [3,5,7] 1 u6x0 1 = v607P := by decide +kernel
-lemma h607P : packLarge (2^2715) 1538 [3,5,7].toFinset t6 1 ≡ (v607P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e607P
-noncomputable def v607M : ℕ := eval% zzAvg 2715 1538 [3,5,7] (-1) u6x0 1
-lemma e607M : zzAvg 2715 1538 [3,5,7] (-1) u6x0 1 = v607M := by decide +kernel
-lemma h607M : packLarge (2^2715) 1538 [3,5,7].toFinset t6 (-1) ≡ (v607M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e607M
-noncomputable def v608P : ℕ := eval% zzAvg 2715 1538 [11] 1 u6x0 1
-lemma e608P : zzAvg 2715 1538 [11] 1 u6x0 1 = v608P := by decide +kernel
-lemma h608P : packLarge (2^2715) 1538 [11].toFinset t6 1 ≡ (v608P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e608P
-noncomputable def v608M : ℕ := eval% zzAvg 2715 1538 [11] (-1) u6x0 1
-lemma e608M : zzAvg 2715 1538 [11] (-1) u6x0 1 = v608M := by decide +kernel
-lemma h608M : packLarge (2^2715) 1538 [11].toFinset t6 (-1) ≡ (v608M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e608M
-noncomputable def v609P : ℕ := eval% zzAvg 2715 1538 [3,11] 1 u6x0 1
-lemma e609P : zzAvg 2715 1538 [3,11] 1 u6x0 1 = v609P := by decide +kernel
-lemma h609P : packLarge (2^2715) 1538 [3,11].toFinset t6 1 ≡ (v609P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e609P
-noncomputable def v609M : ℕ := eval% zzAvg 2715 1538 [3,11] (-1) u6x0 1
-lemma e609M : zzAvg 2715 1538 [3,11] (-1) u6x0 1 = v609M := by decide +kernel
-lemma h609M : packLarge (2^2715) 1538 [3,11].toFinset t6 (-1) ≡ (v609M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e609M
-noncomputable def v610P : ℕ := eval% zzAvg 2715 1538 [5,11] 1 u6x0 1
-lemma e610P : zzAvg 2715 1538 [5,11] 1 u6x0 1 = v610P := by decide +kernel
-lemma h610P : packLarge (2^2715) 1538 [5,11].toFinset t6 1 ≡ (v610P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e610P
-noncomputable def v610M : ℕ := eval% zzAvg 2715 1538 [5,11] (-1) u6x0 1
-lemma e610M : zzAvg 2715 1538 [5,11] (-1) u6x0 1 = v610M := by decide +kernel
-lemma h610M : packLarge (2^2715) 1538 [5,11].toFinset t6 (-1) ≡ (v610M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e610M
-noncomputable def v611P : ℕ := eval% zzAvg 2715 1538 [3,5,11] 1 u6x0 1
-lemma e611P : zzAvg 2715 1538 [3,5,11] 1 u6x0 1 = v611P := by decide +kernel
-lemma h611P : packLarge (2^2715) 1538 [3,5,11].toFinset t6 1 ≡ (v611P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e611P
-noncomputable def v611M : ℕ := eval% zzAvg 2715 1538 [3,5,11] (-1) u6x0 1
-lemma e611M : zzAvg 2715 1538 [3,5,11] (-1) u6x0 1 = v611M := by decide +kernel
-lemma h611M : packLarge (2^2715) 1538 [3,5,11].toFinset t6 (-1) ≡ (v611M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e611M
-noncomputable def v612P : ℕ := eval% zzAvg 2715 1538 [7,11] 1 u6x0 1
-lemma e612P : zzAvg 2715 1538 [7,11] 1 u6x0 1 = v612P := by decide +kernel
-lemma h612P : packLarge (2^2715) 1538 [7,11].toFinset t6 1 ≡ (v612P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e612P
-noncomputable def v612M : ℕ := eval% zzAvg 2715 1538 [7,11] (-1) u6x0 1
-lemma e612M : zzAvg 2715 1538 [7,11] (-1) u6x0 1 = v612M := by decide +kernel
-lemma h612M : packLarge (2^2715) 1538 [7,11].toFinset t6 (-1) ≡ (v612M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e612M
-noncomputable def v613P : ℕ := eval% zzAvg 2715 1538 [3,7,11] 1 u6x0 1
-lemma e613P : zzAvg 2715 1538 [3,7,11] 1 u6x0 1 = v613P := by decide +kernel
-lemma h613P : packLarge (2^2715) 1538 [3,7,11].toFinset t6 1 ≡ (v613P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e613P
-noncomputable def v613M : ℕ := eval% zzAvg 2715 1538 [3,7,11] (-1) u6x0 1
-lemma e613M : zzAvg 2715 1538 [3,7,11] (-1) u6x0 1 = v613M := by decide +kernel
-lemma h613M : packLarge (2^2715) 1538 [3,7,11].toFinset t6 (-1) ≡ (v613M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e613M
-noncomputable def v614P : ℕ := eval% zzAvg 2715 1538 [5,7,11] 1 u6x0 1
-lemma e614P : zzAvg 2715 1538 [5,7,11] 1 u6x0 1 = v614P := by decide +kernel
-lemma h614P : packLarge (2^2715) 1538 [5,7,11].toFinset t6 1 ≡ (v614P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e614P
-noncomputable def v614M : ℕ := eval% zzAvg 2715 1538 [5,7,11] (-1) u6x0 1
-lemma e614M : zzAvg 2715 1538 [5,7,11] (-1) u6x0 1 = v614M := by decide +kernel
-lemma h614M : packLarge (2^2715) 1538 [5,7,11].toFinset t6 (-1) ≡ (v614M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e614M
-noncomputable def v615P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11] 1 u6x0 1
-lemma e615P : zzAvg 2715 1538 [3,5,7,11] 1 u6x0 1 = v615P := by decide +kernel
-lemma h615P : packLarge (2^2715) 1538 [3,5,7,11].toFinset t6 1 ≡ (v615P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e615P
-noncomputable def v615M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11] (-1) u6x0 1
-lemma e615M : zzAvg 2715 1538 [3,5,7,11] (-1) u6x0 1 = v615M := by decide +kernel
-lemma h615M : packLarge (2^2715) 1538 [3,5,7,11].toFinset t6 (-1) ≡ (v615M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e615M
-noncomputable def v616P : ℕ := eval% zzAvg 2715 1538 [13] 1 u6x0 1
-lemma e616P : zzAvg 2715 1538 [13] 1 u6x0 1 = v616P := by decide +kernel
-lemma h616P : packLarge (2^2715) 1538 [13].toFinset t6 1 ≡ (v616P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e616P
-noncomputable def v616M : ℕ := eval% zzAvg 2715 1538 [13] (-1) u6x0 1
-lemma e616M : zzAvg 2715 1538 [13] (-1) u6x0 1 = v616M := by decide +kernel
-lemma h616M : packLarge (2^2715) 1538 [13].toFinset t6 (-1) ≡ (v616M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e616M
-noncomputable def v617P : ℕ := eval% zzAvg 2715 1538 [3,13] 1 u6x0 1
-lemma e617P : zzAvg 2715 1538 [3,13] 1 u6x0 1 = v617P := by decide +kernel
-lemma h617P : packLarge (2^2715) 1538 [3,13].toFinset t6 1 ≡ (v617P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e617P
-noncomputable def v617M : ℕ := eval% zzAvg 2715 1538 [3,13] (-1) u6x0 1
-lemma e617M : zzAvg 2715 1538 [3,13] (-1) u6x0 1 = v617M := by decide +kernel
-lemma h617M : packLarge (2^2715) 1538 [3,13].toFinset t6 (-1) ≡ (v617M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e617M
-noncomputable def v618P : ℕ := eval% zzAvg 2715 1538 [5,13] 1 u6x0 1
-lemma e618P : zzAvg 2715 1538 [5,13] 1 u6x0 1 = v618P := by decide +kernel
-lemma h618P : packLarge (2^2715) 1538 [5,13].toFinset t6 1 ≡ (v618P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e618P
-noncomputable def v618M : ℕ := eval% zzAvg 2715 1538 [5,13] (-1) u6x0 1
-lemma e618M : zzAvg 2715 1538 [5,13] (-1) u6x0 1 = v618M := by decide +kernel
-lemma h618M : packLarge (2^2715) 1538 [5,13].toFinset t6 (-1) ≡ (v618M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e618M
-noncomputable def v619P : ℕ := eval% zzAvg 2715 1538 [3,5,13] 1 u6x0 1
-lemma e619P : zzAvg 2715 1538 [3,5,13] 1 u6x0 1 = v619P := by decide +kernel
-lemma h619P : packLarge (2^2715) 1538 [3,5,13].toFinset t6 1 ≡ (v619P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e619P
-noncomputable def v619M : ℕ := eval% zzAvg 2715 1538 [3,5,13] (-1) u6x0 1
-lemma e619M : zzAvg 2715 1538 [3,5,13] (-1) u6x0 1 = v619M := by decide +kernel
-lemma h619M : packLarge (2^2715) 1538 [3,5,13].toFinset t6 (-1) ≡ (v619M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e619M
-noncomputable def v620P : ℕ := eval% zzAvg 2715 1538 [7,13] 1 u6x0 1
-lemma e620P : zzAvg 2715 1538 [7,13] 1 u6x0 1 = v620P := by decide +kernel
-lemma h620P : packLarge (2^2715) 1538 [7,13].toFinset t6 1 ≡ (v620P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e620P
-noncomputable def v620M : ℕ := eval% zzAvg 2715 1538 [7,13] (-1) u6x0 1
-lemma e620M : zzAvg 2715 1538 [7,13] (-1) u6x0 1 = v620M := by decide +kernel
-lemma h620M : packLarge (2^2715) 1538 [7,13].toFinset t6 (-1) ≡ (v620M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e620M
-noncomputable def v621P : ℕ := eval% zzAvg 2715 1538 [3,7,13] 1 u6x0 1
-lemma e621P : zzAvg 2715 1538 [3,7,13] 1 u6x0 1 = v621P := by decide +kernel
-lemma h621P : packLarge (2^2715) 1538 [3,7,13].toFinset t6 1 ≡ (v621P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e621P
-noncomputable def v621M : ℕ := eval% zzAvg 2715 1538 [3,7,13] (-1) u6x0 1
-lemma e621M : zzAvg 2715 1538 [3,7,13] (-1) u6x0 1 = v621M := by decide +kernel
-lemma h621M : packLarge (2^2715) 1538 [3,7,13].toFinset t6 (-1) ≡ (v621M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e621M
-noncomputable def v622P : ℕ := eval% zzAvg 2715 1538 [5,7,13] 1 u6x0 1
-lemma e622P : zzAvg 2715 1538 [5,7,13] 1 u6x0 1 = v622P := by decide +kernel
-lemma h622P : packLarge (2^2715) 1538 [5,7,13].toFinset t6 1 ≡ (v622P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e622P
-noncomputable def v622M : ℕ := eval% zzAvg 2715 1538 [5,7,13] (-1) u6x0 1
-lemma e622M : zzAvg 2715 1538 [5,7,13] (-1) u6x0 1 = v622M := by decide +kernel
-lemma h622M : packLarge (2^2715) 1538 [5,7,13].toFinset t6 (-1) ≡ (v622M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e622M
-noncomputable def v623P : ℕ := eval% zzAvg 2715 1538 [3,5,7,13] 1 u6x0 1
-lemma e623P : zzAvg 2715 1538 [3,5,7,13] 1 u6x0 1 = v623P := by decide +kernel
-lemma h623P : packLarge (2^2715) 1538 [3,5,7,13].toFinset t6 1 ≡ (v623P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e623P
-noncomputable def v623M : ℕ := eval% zzAvg 2715 1538 [3,5,7,13] (-1) u6x0 1
-lemma e623M : zzAvg 2715 1538 [3,5,7,13] (-1) u6x0 1 = v623M := by decide +kernel
-lemma h623M : packLarge (2^2715) 1538 [3,5,7,13].toFinset t6 (-1) ≡ (v623M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e623M
-noncomputable def v624P : ℕ := eval% zzAvg 2715 1538 [11,13] 1 u6x0 1
-lemma e624P : zzAvg 2715 1538 [11,13] 1 u6x0 1 = v624P := by decide +kernel
-lemma h624P : packLarge (2^2715) 1538 [11,13].toFinset t6 1 ≡ (v624P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e624P
-noncomputable def v624M : ℕ := eval% zzAvg 2715 1538 [11,13] (-1) u6x0 1
-lemma e624M : zzAvg 2715 1538 [11,13] (-1) u6x0 1 = v624M := by decide +kernel
-lemma h624M : packLarge (2^2715) 1538 [11,13].toFinset t6 (-1) ≡ (v624M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e624M
-noncomputable def v625P : ℕ := eval% zzAvg 2715 1538 [3,11,13] 1 u6x0 1
-lemma e625P : zzAvg 2715 1538 [3,11,13] 1 u6x0 1 = v625P := by decide +kernel
-lemma h625P : packLarge (2^2715) 1538 [3,11,13].toFinset t6 1 ≡ (v625P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e625P
-noncomputable def v625M : ℕ := eval% zzAvg 2715 1538 [3,11,13] (-1) u6x0 1
-lemma e625M : zzAvg 2715 1538 [3,11,13] (-1) u6x0 1 = v625M := by decide +kernel
-lemma h625M : packLarge (2^2715) 1538 [3,11,13].toFinset t6 (-1) ≡ (v625M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e625M
-noncomputable def v626P : ℕ := eval% zzAvg 2715 1538 [5,11,13] 1 u6x0 1
-lemma e626P : zzAvg 2715 1538 [5,11,13] 1 u6x0 1 = v626P := by decide +kernel
-lemma h626P : packLarge (2^2715) 1538 [5,11,13].toFinset t6 1 ≡ (v626P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e626P
-noncomputable def v626M : ℕ := eval% zzAvg 2715 1538 [5,11,13] (-1) u6x0 1
-lemma e626M : zzAvg 2715 1538 [5,11,13] (-1) u6x0 1 = v626M := by decide +kernel
-lemma h626M : packLarge (2^2715) 1538 [5,11,13].toFinset t6 (-1) ≡ (v626M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e626M
-noncomputable def v627P : ℕ := eval% zzAvg 2715 1538 [3,5,11,13] 1 u6x0 1
-lemma e627P : zzAvg 2715 1538 [3,5,11,13] 1 u6x0 1 = v627P := by decide +kernel
-lemma h627P : packLarge (2^2715) 1538 [3,5,11,13].toFinset t6 1 ≡ (v627P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e627P
-noncomputable def v627M : ℕ := eval% zzAvg 2715 1538 [3,5,11,13] (-1) u6x0 1
-lemma e627M : zzAvg 2715 1538 [3,5,11,13] (-1) u6x0 1 = v627M := by decide +kernel
-lemma h627M : packLarge (2^2715) 1538 [3,5,11,13].toFinset t6 (-1) ≡ (v627M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e627M
-noncomputable def v628P : ℕ := eval% zzAvg 2715 1538 [7,11,13] 1 u6x0 1
-lemma e628P : zzAvg 2715 1538 [7,11,13] 1 u6x0 1 = v628P := by decide +kernel
-lemma h628P : packLarge (2^2715) 1538 [7,11,13].toFinset t6 1 ≡ (v628P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e628P
-noncomputable def v628M : ℕ := eval% zzAvg 2715 1538 [7,11,13] (-1) u6x0 1
-lemma e628M : zzAvg 2715 1538 [7,11,13] (-1) u6x0 1 = v628M := by decide +kernel
-lemma h628M : packLarge (2^2715) 1538 [7,11,13].toFinset t6 (-1) ≡ (v628M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e628M
-noncomputable def v629P : ℕ := eval% zzAvg 2715 1538 [3,7,11,13] 1 u6x0 1
-lemma e629P : zzAvg 2715 1538 [3,7,11,13] 1 u6x0 1 = v629P := by decide +kernel
-lemma h629P : packLarge (2^2715) 1538 [3,7,11,13].toFinset t6 1 ≡ (v629P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e629P
-noncomputable def v629M : ℕ := eval% zzAvg 2715 1538 [3,7,11,13] (-1) u6x0 1
-lemma e629M : zzAvg 2715 1538 [3,7,11,13] (-1) u6x0 1 = v629M := by decide +kernel
-lemma h629M : packLarge (2^2715) 1538 [3,7,11,13].toFinset t6 (-1) ≡ (v629M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e629M
-noncomputable def v630P : ℕ := eval% zzAvg 2715 1538 [5,7,11,13] 1 u6x0 1
-lemma e630P : zzAvg 2715 1538 [5,7,11,13] 1 u6x0 1 = v630P := by decide +kernel
-lemma h630P : packLarge (2^2715) 1538 [5,7,11,13].toFinset t6 1 ≡ (v630P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e630P
-noncomputable def v630M : ℕ := eval% zzAvg 2715 1538 [5,7,11,13] (-1) u6x0 1
-lemma e630M : zzAvg 2715 1538 [5,7,11,13] (-1) u6x0 1 = v630M := by decide +kernel
-lemma h630M : packLarge (2^2715) 1538 [5,7,11,13].toFinset t6 (-1) ≡ (v630M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e630M
-noncomputable def v631P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,13] 1 u6x0 1
-lemma e631P : zzAvg 2715 1538 [3,5,7,11,13] 1 u6x0 1 = v631P := by decide +kernel
-lemma h631P : packLarge (2^2715) 1538 [3,5,7,11,13].toFinset t6 1 ≡ (v631P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e631P
-noncomputable def v631M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,13] (-1) u6x0 1
-lemma e631M : zzAvg 2715 1538 [3,5,7,11,13] (-1) u6x0 1 = v631M := by decide +kernel
-lemma h631M : packLarge (2^2715) 1538 [3,5,7,11,13].toFinset t6 (-1) ≡ (v631M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e631M
-noncomputable def v632P : ℕ := eval% zzAvg 2715 1538 [17] 1 u6x0 1
-lemma e632P : zzAvg 2715 1538 [17] 1 u6x0 1 = v632P := by decide +kernel
-lemma h632P : packLarge (2^2715) 1538 [17].toFinset t6 1 ≡ (v632P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e632P
-noncomputable def v632M : ℕ := eval% zzAvg 2715 1538 [17] (-1) u6x0 1
-lemma e632M : zzAvg 2715 1538 [17] (-1) u6x0 1 = v632M := by decide +kernel
-lemma h632M : packLarge (2^2715) 1538 [17].toFinset t6 (-1) ≡ (v632M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e632M
-noncomputable def v633P : ℕ := eval% zzAvg 2715 1538 [3,17] 1 u6x0 1
-lemma e633P : zzAvg 2715 1538 [3,17] 1 u6x0 1 = v633P := by decide +kernel
-lemma h633P : packLarge (2^2715) 1538 [3,17].toFinset t6 1 ≡ (v633P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e633P
-noncomputable def v633M : ℕ := eval% zzAvg 2715 1538 [3,17] (-1) u6x0 1
-lemma e633M : zzAvg 2715 1538 [3,17] (-1) u6x0 1 = v633M := by decide +kernel
-lemma h633M : packLarge (2^2715) 1538 [3,17].toFinset t6 (-1) ≡ (v633M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e633M
-noncomputable def v634P : ℕ := eval% zzAvg 2715 1538 [5,17] 1 u6x0 1
-lemma e634P : zzAvg 2715 1538 [5,17] 1 u6x0 1 = v634P := by decide +kernel
-lemma h634P : packLarge (2^2715) 1538 [5,17].toFinset t6 1 ≡ (v634P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e634P
-noncomputable def v634M : ℕ := eval% zzAvg 2715 1538 [5,17] (-1) u6x0 1
-lemma e634M : zzAvg 2715 1538 [5,17] (-1) u6x0 1 = v634M := by decide +kernel
-lemma h634M : packLarge (2^2715) 1538 [5,17].toFinset t6 (-1) ≡ (v634M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e634M
-noncomputable def v635P : ℕ := eval% zzAvg 2715 1538 [3,5,17] 1 u6x0 1
-lemma e635P : zzAvg 2715 1538 [3,5,17] 1 u6x0 1 = v635P := by decide +kernel
-lemma h635P : packLarge (2^2715) 1538 [3,5,17].toFinset t6 1 ≡ (v635P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e635P
-noncomputable def v635M : ℕ := eval% zzAvg 2715 1538 [3,5,17] (-1) u6x0 1
-lemma e635M : zzAvg 2715 1538 [3,5,17] (-1) u6x0 1 = v635M := by decide +kernel
-lemma h635M : packLarge (2^2715) 1538 [3,5,17].toFinset t6 (-1) ≡ (v635M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e635M
-noncomputable def v636P : ℕ := eval% zzAvg 2715 1538 [7,17] 1 u6x0 1
-lemma e636P : zzAvg 2715 1538 [7,17] 1 u6x0 1 = v636P := by decide +kernel
-lemma h636P : packLarge (2^2715) 1538 [7,17].toFinset t6 1 ≡ (v636P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e636P
-noncomputable def v636M : ℕ := eval% zzAvg 2715 1538 [7,17] (-1) u6x0 1
-lemma e636M : zzAvg 2715 1538 [7,17] (-1) u6x0 1 = v636M := by decide +kernel
-lemma h636M : packLarge (2^2715) 1538 [7,17].toFinset t6 (-1) ≡ (v636M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e636M
-noncomputable def v637P : ℕ := eval% zzAvg 2715 1538 [3,7,17] 1 u6x0 1
-lemma e637P : zzAvg 2715 1538 [3,7,17] 1 u6x0 1 = v637P := by decide +kernel
-lemma h637P : packLarge (2^2715) 1538 [3,7,17].toFinset t6 1 ≡ (v637P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e637P
-noncomputable def v637M : ℕ := eval% zzAvg 2715 1538 [3,7,17] (-1) u6x0 1
-lemma e637M : zzAvg 2715 1538 [3,7,17] (-1) u6x0 1 = v637M := by decide +kernel
-lemma h637M : packLarge (2^2715) 1538 [3,7,17].toFinset t6 (-1) ≡ (v637M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e637M
-noncomputable def v638P : ℕ := eval% zzAvg 2715 1538 [5,7,17] 1 u6x0 1
-lemma e638P : zzAvg 2715 1538 [5,7,17] 1 u6x0 1 = v638P := by decide +kernel
-lemma h638P : packLarge (2^2715) 1538 [5,7,17].toFinset t6 1 ≡ (v638P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e638P
-noncomputable def v638M : ℕ := eval% zzAvg 2715 1538 [5,7,17] (-1) u6x0 1
-lemma e638M : zzAvg 2715 1538 [5,7,17] (-1) u6x0 1 = v638M := by decide +kernel
-lemma h638M : packLarge (2^2715) 1538 [5,7,17].toFinset t6 (-1) ≡ (v638M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e638M
-noncomputable def v639P : ℕ := eval% zzAvg 2715 1538 [3,5,7,17] 1 u6x0 1
-lemma e639P : zzAvg 2715 1538 [3,5,7,17] 1 u6x0 1 = v639P := by decide +kernel
-lemma h639P : packLarge (2^2715) 1538 [3,5,7,17].toFinset t6 1 ≡ (v639P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e639P
-noncomputable def v639M : ℕ := eval% zzAvg 2715 1538 [3,5,7,17] (-1) u6x0 1
-lemma e639M : zzAvg 2715 1538 [3,5,7,17] (-1) u6x0 1 = v639M := by decide +kernel
-lemma h639M : packLarge (2^2715) 1538 [3,5,7,17].toFinset t6 (-1) ≡ (v639M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e639M
-noncomputable def v640P : ℕ := eval% zzAvg 2715 1538 [11,17] 1 u6x0 1
-lemma e640P : zzAvg 2715 1538 [11,17] 1 u6x0 1 = v640P := by decide +kernel
-lemma h640P : packLarge (2^2715) 1538 [11,17].toFinset t6 1 ≡ (v640P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e640P
-noncomputable def v640M : ℕ := eval% zzAvg 2715 1538 [11,17] (-1) u6x0 1
-lemma e640M : zzAvg 2715 1538 [11,17] (-1) u6x0 1 = v640M := by decide +kernel
-lemma h640M : packLarge (2^2715) 1538 [11,17].toFinset t6 (-1) ≡ (v640M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e640M
-noncomputable def v641P : ℕ := eval% zzAvg 2715 1538 [3,11,17] 1 u6x0 1
-lemma e641P : zzAvg 2715 1538 [3,11,17] 1 u6x0 1 = v641P := by decide +kernel
-lemma h641P : packLarge (2^2715) 1538 [3,11,17].toFinset t6 1 ≡ (v641P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e641P
-noncomputable def v641M : ℕ := eval% zzAvg 2715 1538 [3,11,17] (-1) u6x0 1
-lemma e641M : zzAvg 2715 1538 [3,11,17] (-1) u6x0 1 = v641M := by decide +kernel
-lemma h641M : packLarge (2^2715) 1538 [3,11,17].toFinset t6 (-1) ≡ (v641M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e641M
-noncomputable def v642P : ℕ := eval% zzAvg 2715 1538 [5,11,17] 1 u6x0 1
-lemma e642P : zzAvg 2715 1538 [5,11,17] 1 u6x0 1 = v642P := by decide +kernel
-lemma h642P : packLarge (2^2715) 1538 [5,11,17].toFinset t6 1 ≡ (v642P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e642P
-noncomputable def v642M : ℕ := eval% zzAvg 2715 1538 [5,11,17] (-1) u6x0 1
-lemma e642M : zzAvg 2715 1538 [5,11,17] (-1) u6x0 1 = v642M := by decide +kernel
-lemma h642M : packLarge (2^2715) 1538 [5,11,17].toFinset t6 (-1) ≡ (v642M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e642M
-noncomputable def v643P : ℕ := eval% zzAvg 2715 1538 [3,5,11,17] 1 u6x0 1
-lemma e643P : zzAvg 2715 1538 [3,5,11,17] 1 u6x0 1 = v643P := by decide +kernel
-lemma h643P : packLarge (2^2715) 1538 [3,5,11,17].toFinset t6 1 ≡ (v643P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e643P
-noncomputable def v643M : ℕ := eval% zzAvg 2715 1538 [3,5,11,17] (-1) u6x0 1
-lemma e643M : zzAvg 2715 1538 [3,5,11,17] (-1) u6x0 1 = v643M := by decide +kernel
-lemma h643M : packLarge (2^2715) 1538 [3,5,11,17].toFinset t6 (-1) ≡ (v643M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e643M
-noncomputable def v644P : ℕ := eval% zzAvg 2715 1538 [7,11,17] 1 u6x0 1
-lemma e644P : zzAvg 2715 1538 [7,11,17] 1 u6x0 1 = v644P := by decide +kernel
-lemma h644P : packLarge (2^2715) 1538 [7,11,17].toFinset t6 1 ≡ (v644P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e644P
-noncomputable def v644M : ℕ := eval% zzAvg 2715 1538 [7,11,17] (-1) u6x0 1
-lemma e644M : zzAvg 2715 1538 [7,11,17] (-1) u6x0 1 = v644M := by decide +kernel
-lemma h644M : packLarge (2^2715) 1538 [7,11,17].toFinset t6 (-1) ≡ (v644M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e644M
-noncomputable def v645P : ℕ := eval% zzAvg 2715 1538 [3,7,11,17] 1 u6x0 1
-lemma e645P : zzAvg 2715 1538 [3,7,11,17] 1 u6x0 1 = v645P := by decide +kernel
-lemma h645P : packLarge (2^2715) 1538 [3,7,11,17].toFinset t6 1 ≡ (v645P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e645P
-noncomputable def v645M : ℕ := eval% zzAvg 2715 1538 [3,7,11,17] (-1) u6x0 1
-lemma e645M : zzAvg 2715 1538 [3,7,11,17] (-1) u6x0 1 = v645M := by decide +kernel
-lemma h645M : packLarge (2^2715) 1538 [3,7,11,17].toFinset t6 (-1) ≡ (v645M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e645M
-noncomputable def v646P : ℕ := eval% zzAvg 2715 1538 [5,7,11,17] 1 u6x0 1
-lemma e646P : zzAvg 2715 1538 [5,7,11,17] 1 u6x0 1 = v646P := by decide +kernel
-lemma h646P : packLarge (2^2715) 1538 [5,7,11,17].toFinset t6 1 ≡ (v646P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e646P
-noncomputable def v646M : ℕ := eval% zzAvg 2715 1538 [5,7,11,17] (-1) u6x0 1
-lemma e646M : zzAvg 2715 1538 [5,7,11,17] (-1) u6x0 1 = v646M := by decide +kernel
-lemma h646M : packLarge (2^2715) 1538 [5,7,11,17].toFinset t6 (-1) ≡ (v646M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e646M
-noncomputable def v647P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,17] 1 u6x0 1
-lemma e647P : zzAvg 2715 1538 [3,5,7,11,17] 1 u6x0 1 = v647P := by decide +kernel
-lemma h647P : packLarge (2^2715) 1538 [3,5,7,11,17].toFinset t6 1 ≡ (v647P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e647P
-noncomputable def v647M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,17] (-1) u6x0 1
-lemma e647M : zzAvg 2715 1538 [3,5,7,11,17] (-1) u6x0 1 = v647M := by decide +kernel
-lemma h647M : packLarge (2^2715) 1538 [3,5,7,11,17].toFinset t6 (-1) ≡ (v647M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e647M
-noncomputable def v648P : ℕ := eval% zzAvg 2715 1538 [13,17] 1 u6x0 1
-lemma e648P : zzAvg 2715 1538 [13,17] 1 u6x0 1 = v648P := by decide +kernel
-lemma h648P : packLarge (2^2715) 1538 [13,17].toFinset t6 1 ≡ (v648P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e648P
-noncomputable def v648M : ℕ := eval% zzAvg 2715 1538 [13,17] (-1) u6x0 1
-lemma e648M : zzAvg 2715 1538 [13,17] (-1) u6x0 1 = v648M := by decide +kernel
-lemma h648M : packLarge (2^2715) 1538 [13,17].toFinset t6 (-1) ≡ (v648M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e648M
-noncomputable def v649P : ℕ := eval% zzAvg 2715 1538 [3,13,17] 1 u6x0 1
-lemma e649P : zzAvg 2715 1538 [3,13,17] 1 u6x0 1 = v649P := by decide +kernel
-lemma h649P : packLarge (2^2715) 1538 [3,13,17].toFinset t6 1 ≡ (v649P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e649P
-noncomputable def v649M : ℕ := eval% zzAvg 2715 1538 [3,13,17] (-1) u6x0 1
-lemma e649M : zzAvg 2715 1538 [3,13,17] (-1) u6x0 1 = v649M := by decide +kernel
-lemma h649M : packLarge (2^2715) 1538 [3,13,17].toFinset t6 (-1) ≡ (v649M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e649M
-noncomputable def v650P : ℕ := eval% zzAvg 2715 1538 [5,13,17] 1 u6x0 1
-lemma e650P : zzAvg 2715 1538 [5,13,17] 1 u6x0 1 = v650P := by decide +kernel
-lemma h650P : packLarge (2^2715) 1538 [5,13,17].toFinset t6 1 ≡ (v650P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e650P
-noncomputable def v650M : ℕ := eval% zzAvg 2715 1538 [5,13,17] (-1) u6x0 1
-lemma e650M : zzAvg 2715 1538 [5,13,17] (-1) u6x0 1 = v650M := by decide +kernel
-lemma h650M : packLarge (2^2715) 1538 [5,13,17].toFinset t6 (-1) ≡ (v650M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e650M
-noncomputable def v651P : ℕ := eval% zzAvg 2715 1538 [3,5,13,17] 1 u6x0 1
-lemma e651P : zzAvg 2715 1538 [3,5,13,17] 1 u6x0 1 = v651P := by decide +kernel
-lemma h651P : packLarge (2^2715) 1538 [3,5,13,17].toFinset t6 1 ≡ (v651P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e651P
-noncomputable def v651M : ℕ := eval% zzAvg 2715 1538 [3,5,13,17] (-1) u6x0 1
-lemma e651M : zzAvg 2715 1538 [3,5,13,17] (-1) u6x0 1 = v651M := by decide +kernel
-lemma h651M : packLarge (2^2715) 1538 [3,5,13,17].toFinset t6 (-1) ≡ (v651M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e651M
-noncomputable def v652P : ℕ := eval% zzAvg 2715 1538 [7,13,17] 1 u6x0 1
-lemma e652P : zzAvg 2715 1538 [7,13,17] 1 u6x0 1 = v652P := by decide +kernel
-lemma h652P : packLarge (2^2715) 1538 [7,13,17].toFinset t6 1 ≡ (v652P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e652P
-noncomputable def v652M : ℕ := eval% zzAvg 2715 1538 [7,13,17] (-1) u6x0 1
-lemma e652M : zzAvg 2715 1538 [7,13,17] (-1) u6x0 1 = v652M := by decide +kernel
-lemma h652M : packLarge (2^2715) 1538 [7,13,17].toFinset t6 (-1) ≡ (v652M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e652M
-noncomputable def v653P : ℕ := eval% zzAvg 2715 1538 [3,7,13,17] 1 u6x0 1
-lemma e653P : zzAvg 2715 1538 [3,7,13,17] 1 u6x0 1 = v653P := by decide +kernel
-lemma h653P : packLarge (2^2715) 1538 [3,7,13,17].toFinset t6 1 ≡ (v653P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e653P
-noncomputable def v653M : ℕ := eval% zzAvg 2715 1538 [3,7,13,17] (-1) u6x0 1
-lemma e653M : zzAvg 2715 1538 [3,7,13,17] (-1) u6x0 1 = v653M := by decide +kernel
-lemma h653M : packLarge (2^2715) 1538 [3,7,13,17].toFinset t6 (-1) ≡ (v653M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e653M
-noncomputable def v654P : ℕ := eval% zzAvg 2715 1538 [5,7,13,17] 1 u6x0 1
-lemma e654P : zzAvg 2715 1538 [5,7,13,17] 1 u6x0 1 = v654P := by decide +kernel
-lemma h654P : packLarge (2^2715) 1538 [5,7,13,17].toFinset t6 1 ≡ (v654P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e654P
-noncomputable def v654M : ℕ := eval% zzAvg 2715 1538 [5,7,13,17] (-1) u6x0 1
-lemma e654M : zzAvg 2715 1538 [5,7,13,17] (-1) u6x0 1 = v654M := by decide +kernel
-lemma h654M : packLarge (2^2715) 1538 [5,7,13,17].toFinset t6 (-1) ≡ (v654M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e654M
-noncomputable def v655P : ℕ := eval% zzAvg 2715 1538 [3,5,7,13,17] 1 u6x0 1
-lemma e655P : zzAvg 2715 1538 [3,5,7,13,17] 1 u6x0 1 = v655P := by decide +kernel
-lemma h655P : packLarge (2^2715) 1538 [3,5,7,13,17].toFinset t6 1 ≡ (v655P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e655P
-noncomputable def v655M : ℕ := eval% zzAvg 2715 1538 [3,5,7,13,17] (-1) u6x0 1
-lemma e655M : zzAvg 2715 1538 [3,5,7,13,17] (-1) u6x0 1 = v655M := by decide +kernel
-lemma h655M : packLarge (2^2715) 1538 [3,5,7,13,17].toFinset t6 (-1) ≡ (v655M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e655M
-noncomputable def v656P : ℕ := eval% zzAvg 2715 1538 [11,13,17] 1 u6x0 1
-lemma e656P : zzAvg 2715 1538 [11,13,17] 1 u6x0 1 = v656P := by decide +kernel
-lemma h656P : packLarge (2^2715) 1538 [11,13,17].toFinset t6 1 ≡ (v656P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e656P
-noncomputable def v656M : ℕ := eval% zzAvg 2715 1538 [11,13,17] (-1) u6x0 1
-lemma e656M : zzAvg 2715 1538 [11,13,17] (-1) u6x0 1 = v656M := by decide +kernel
-lemma h656M : packLarge (2^2715) 1538 [11,13,17].toFinset t6 (-1) ≡ (v656M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e656M
-noncomputable def v657P : ℕ := eval% zzAvg 2715 1538 [3,11,13,17] 1 u6x0 1
-lemma e657P : zzAvg 2715 1538 [3,11,13,17] 1 u6x0 1 = v657P := by decide +kernel
-lemma h657P : packLarge (2^2715) 1538 [3,11,13,17].toFinset t6 1 ≡ (v657P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e657P
-noncomputable def v657M : ℕ := eval% zzAvg 2715 1538 [3,11,13,17] (-1) u6x0 1
-lemma e657M : zzAvg 2715 1538 [3,11,13,17] (-1) u6x0 1 = v657M := by decide +kernel
-lemma h657M : packLarge (2^2715) 1538 [3,11,13,17].toFinset t6 (-1) ≡ (v657M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e657M
-noncomputable def v658P : ℕ := eval% zzAvg 2715 1538 [5,11,13,17] 1 u6x0 1
-lemma e658P : zzAvg 2715 1538 [5,11,13,17] 1 u6x0 1 = v658P := by decide +kernel
-lemma h658P : packLarge (2^2715) 1538 [5,11,13,17].toFinset t6 1 ≡ (v658P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e658P
-noncomputable def v658M : ℕ := eval% zzAvg 2715 1538 [5,11,13,17] (-1) u6x0 1
-lemma e658M : zzAvg 2715 1538 [5,11,13,17] (-1) u6x0 1 = v658M := by decide +kernel
-lemma h658M : packLarge (2^2715) 1538 [5,11,13,17].toFinset t6 (-1) ≡ (v658M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e658M
-noncomputable def v659P : ℕ := eval% zzAvg 2715 1538 [3,5,11,13,17] 1 u6x0 1
-lemma e659P : zzAvg 2715 1538 [3,5,11,13,17] 1 u6x0 1 = v659P := by decide +kernel
-lemma h659P : packLarge (2^2715) 1538 [3,5,11,13,17].toFinset t6 1 ≡ (v659P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e659P
-noncomputable def v659M : ℕ := eval% zzAvg 2715 1538 [3,5,11,13,17] (-1) u6x0 1
-lemma e659M : zzAvg 2715 1538 [3,5,11,13,17] (-1) u6x0 1 = v659M := by decide +kernel
-lemma h659M : packLarge (2^2715) 1538 [3,5,11,13,17].toFinset t6 (-1) ≡ (v659M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e659M
-noncomputable def v660P : ℕ := eval% zzAvg 2715 1538 [7,11,13,17] 1 u6x0 1
-lemma e660P : zzAvg 2715 1538 [7,11,13,17] 1 u6x0 1 = v660P := by decide +kernel
-lemma h660P : packLarge (2^2715) 1538 [7,11,13,17].toFinset t6 1 ≡ (v660P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e660P
-noncomputable def v660M : ℕ := eval% zzAvg 2715 1538 [7,11,13,17] (-1) u6x0 1
-lemma e660M : zzAvg 2715 1538 [7,11,13,17] (-1) u6x0 1 = v660M := by decide +kernel
-lemma h660M : packLarge (2^2715) 1538 [7,11,13,17].toFinset t6 (-1) ≡ (v660M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e660M
-noncomputable def v661P : ℕ := eval% zzAvg 2715 1538 [3,7,11,13,17] 1 u6x0 1
-lemma e661P : zzAvg 2715 1538 [3,7,11,13,17] 1 u6x0 1 = v661P := by decide +kernel
-lemma h661P : packLarge (2^2715) 1538 [3,7,11,13,17].toFinset t6 1 ≡ (v661P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e661P
-noncomputable def v661M : ℕ := eval% zzAvg 2715 1538 [3,7,11,13,17] (-1) u6x0 1
-lemma e661M : zzAvg 2715 1538 [3,7,11,13,17] (-1) u6x0 1 = v661M := by decide +kernel
-lemma h661M : packLarge (2^2715) 1538 [3,7,11,13,17].toFinset t6 (-1) ≡ (v661M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e661M
-noncomputable def v662P : ℕ := eval% zzAvg 2715 1538 [5,7,11,13,17] 1 u6x0 1
-lemma e662P : zzAvg 2715 1538 [5,7,11,13,17] 1 u6x0 1 = v662P := by decide +kernel
-lemma h662P : packLarge (2^2715) 1538 [5,7,11,13,17].toFinset t6 1 ≡ (v662P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e662P
-noncomputable def v662M : ℕ := eval% zzAvg 2715 1538 [5,7,11,13,17] (-1) u6x0 1
-lemma e662M : zzAvg 2715 1538 [5,7,11,13,17] (-1) u6x0 1 = v662M := by decide +kernel
-lemma h662M : packLarge (2^2715) 1538 [5,7,11,13,17].toFinset t6 (-1) ≡ (v662M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e662M
-noncomputable def v663P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,13,17] 1 u6x0 1
-lemma e663P : zzAvg 2715 1538 [3,5,7,11,13,17] 1 u6x0 1 = v663P := by decide +kernel
-lemma h663P : packLarge (2^2715) 1538 [3,5,7,11,13,17].toFinset t6 1 ≡ (v663P:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e663P
-noncomputable def v663M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,13,17] (-1) u6x0 1
-lemma e663M : zzAvg 2715 1538 [3,5,7,11,13,17] (-1) u6x0 1 = v663M := by decide +kernel
-lemma h663M : packLarge (2^2715) 1538 [3,5,7,11,13,17].toFinset t6 (-1) ≡ (v663M:ℤ) [ZMOD (2^2715)^(1538+1)] := ogBand (by decide) (by decide) (by decide) hu6 e663M
+noncomputable def v600P : ℕ := eval% zzAvg 2715 1538 [] 1 u6x0 v500P
+lemma e600P : zzAvg 2715 1538 [] 1 u6x0 v500P = v600P := by decide +kernel
+lemma h600P : (v500P:ℤ) * packLarge (2^2715) 1538 [].toFinset t6 1 ≡ (v600P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e600P
+noncomputable def v600M : ℕ := eval% zzAvg 2715 1538 [] (-1) u6x0 v500M
+lemma e600M : zzAvg 2715 1538 [] (-1) u6x0 v500M = v600M := by decide +kernel
+lemma h600M : (v500M:ℤ) * packLarge (2^2715) 1538 [].toFinset t6 (-1) ≡ (v600M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e600M
+noncomputable def v601P : ℕ := eval% zzAvg 2715 1538 [3] 1 u6x0 v501P
+lemma e601P : zzAvg 2715 1538 [3] 1 u6x0 v501P = v601P := by decide +kernel
+lemma h601P : (v501P:ℤ) * packLarge (2^2715) 1538 [3].toFinset t6 1 ≡ (v601P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e601P
+noncomputable def v601M : ℕ := eval% zzAvg 2715 1538 [3] (-1) u6x0 v501M
+lemma e601M : zzAvg 2715 1538 [3] (-1) u6x0 v501M = v601M := by decide +kernel
+lemma h601M : (v501M:ℤ) * packLarge (2^2715) 1538 [3].toFinset t6 (-1) ≡ (v601M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e601M
+noncomputable def v602P : ℕ := eval% zzAvg 2715 1538 [5] 1 u6x0 v502P
+lemma e602P : zzAvg 2715 1538 [5] 1 u6x0 v502P = v602P := by decide +kernel
+lemma h602P : (v502P:ℤ) * packLarge (2^2715) 1538 [5].toFinset t6 1 ≡ (v602P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e602P
+noncomputable def v602M : ℕ := eval% zzAvg 2715 1538 [5] (-1) u6x0 v502M
+lemma e602M : zzAvg 2715 1538 [5] (-1) u6x0 v502M = v602M := by decide +kernel
+lemma h602M : (v502M:ℤ) * packLarge (2^2715) 1538 [5].toFinset t6 (-1) ≡ (v602M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e602M
+noncomputable def v603P : ℕ := eval% zzAvg 2715 1538 [3,5] 1 u6x0 v503P
+lemma e603P : zzAvg 2715 1538 [3,5] 1 u6x0 v503P = v603P := by decide +kernel
+lemma h603P : (v503P:ℤ) * packLarge (2^2715) 1538 [3,5].toFinset t6 1 ≡ (v603P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e603P
+noncomputable def v603M : ℕ := eval% zzAvg 2715 1538 [3,5] (-1) u6x0 v503M
+lemma e603M : zzAvg 2715 1538 [3,5] (-1) u6x0 v503M = v603M := by decide +kernel
+lemma h603M : (v503M:ℤ) * packLarge (2^2715) 1538 [3,5].toFinset t6 (-1) ≡ (v603M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e603M
+noncomputable def v604P : ℕ := eval% zzAvg 2715 1538 [7] 1 u6x0 v504P
+lemma e604P : zzAvg 2715 1538 [7] 1 u6x0 v504P = v604P := by decide +kernel
+lemma h604P : (v504P:ℤ) * packLarge (2^2715) 1538 [7].toFinset t6 1 ≡ (v604P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e604P
+noncomputable def v604M : ℕ := eval% zzAvg 2715 1538 [7] (-1) u6x0 v504M
+lemma e604M : zzAvg 2715 1538 [7] (-1) u6x0 v504M = v604M := by decide +kernel
+lemma h604M : (v504M:ℤ) * packLarge (2^2715) 1538 [7].toFinset t6 (-1) ≡ (v604M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e604M
+noncomputable def v605P : ℕ := eval% zzAvg 2715 1538 [3,7] 1 u6x0 v505P
+lemma e605P : zzAvg 2715 1538 [3,7] 1 u6x0 v505P = v605P := by decide +kernel
+lemma h605P : (v505P:ℤ) * packLarge (2^2715) 1538 [3,7].toFinset t6 1 ≡ (v605P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e605P
+noncomputable def v605M : ℕ := eval% zzAvg 2715 1538 [3,7] (-1) u6x0 v505M
+lemma e605M : zzAvg 2715 1538 [3,7] (-1) u6x0 v505M = v605M := by decide +kernel
+lemma h605M : (v505M:ℤ) * packLarge (2^2715) 1538 [3,7].toFinset t6 (-1) ≡ (v605M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e605M
+noncomputable def v606P : ℕ := eval% zzAvg 2715 1538 [5,7] 1 u6x0 v506P
+lemma e606P : zzAvg 2715 1538 [5,7] 1 u6x0 v506P = v606P := by decide +kernel
+lemma h606P : (v506P:ℤ) * packLarge (2^2715) 1538 [5,7].toFinset t6 1 ≡ (v606P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e606P
+noncomputable def v606M : ℕ := eval% zzAvg 2715 1538 [5,7] (-1) u6x0 v506M
+lemma e606M : zzAvg 2715 1538 [5,7] (-1) u6x0 v506M = v606M := by decide +kernel
+lemma h606M : (v506M:ℤ) * packLarge (2^2715) 1538 [5,7].toFinset t6 (-1) ≡ (v606M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e606M
+noncomputable def v607P : ℕ := eval% zzAvg 2715 1538 [3,5,7] 1 u6x0 v507P
+lemma e607P : zzAvg 2715 1538 [3,5,7] 1 u6x0 v507P = v607P := by decide +kernel
+lemma h607P : (v507P:ℤ) * packLarge (2^2715) 1538 [3,5,7].toFinset t6 1 ≡ (v607P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e607P
+noncomputable def v607M : ℕ := eval% zzAvg 2715 1538 [3,5,7] (-1) u6x0 v507M
+lemma e607M : zzAvg 2715 1538 [3,5,7] (-1) u6x0 v507M = v607M := by decide +kernel
+lemma h607M : (v507M:ℤ) * packLarge (2^2715) 1538 [3,5,7].toFinset t6 (-1) ≡ (v607M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e607M
+noncomputable def v608P : ℕ := eval% zzAvg 2715 1538 [11] 1 u6x0 v508P
+lemma e608P : zzAvg 2715 1538 [11] 1 u6x0 v508P = v608P := by decide +kernel
+lemma h608P : (v508P:ℤ) * packLarge (2^2715) 1538 [11].toFinset t6 1 ≡ (v608P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e608P
+noncomputable def v608M : ℕ := eval% zzAvg 2715 1538 [11] (-1) u6x0 v508M
+lemma e608M : zzAvg 2715 1538 [11] (-1) u6x0 v508M = v608M := by decide +kernel
+lemma h608M : (v508M:ℤ) * packLarge (2^2715) 1538 [11].toFinset t6 (-1) ≡ (v608M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e608M
+noncomputable def v609P : ℕ := eval% zzAvg 2715 1538 [3,11] 1 u6x0 v509P
+lemma e609P : zzAvg 2715 1538 [3,11] 1 u6x0 v509P = v609P := by decide +kernel
+lemma h609P : (v509P:ℤ) * packLarge (2^2715) 1538 [3,11].toFinset t6 1 ≡ (v609P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e609P
+noncomputable def v609M : ℕ := eval% zzAvg 2715 1538 [3,11] (-1) u6x0 v509M
+lemma e609M : zzAvg 2715 1538 [3,11] (-1) u6x0 v509M = v609M := by decide +kernel
+lemma h609M : (v509M:ℤ) * packLarge (2^2715) 1538 [3,11].toFinset t6 (-1) ≡ (v609M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e609M
+noncomputable def v610P : ℕ := eval% zzAvg 2715 1538 [5,11] 1 u6x0 v510P
+lemma e610P : zzAvg 2715 1538 [5,11] 1 u6x0 v510P = v610P := by decide +kernel
+lemma h610P : (v510P:ℤ) * packLarge (2^2715) 1538 [5,11].toFinset t6 1 ≡ (v610P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e610P
+noncomputable def v610M : ℕ := eval% zzAvg 2715 1538 [5,11] (-1) u6x0 v510M
+lemma e610M : zzAvg 2715 1538 [5,11] (-1) u6x0 v510M = v610M := by decide +kernel
+lemma h610M : (v510M:ℤ) * packLarge (2^2715) 1538 [5,11].toFinset t6 (-1) ≡ (v610M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e610M
+noncomputable def v611P : ℕ := eval% zzAvg 2715 1538 [3,5,11] 1 u6x0 v511P
+lemma e611P : zzAvg 2715 1538 [3,5,11] 1 u6x0 v511P = v611P := by decide +kernel
+lemma h611P : (v511P:ℤ) * packLarge (2^2715) 1538 [3,5,11].toFinset t6 1 ≡ (v611P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e611P
+noncomputable def v611M : ℕ := eval% zzAvg 2715 1538 [3,5,11] (-1) u6x0 v511M
+lemma e611M : zzAvg 2715 1538 [3,5,11] (-1) u6x0 v511M = v611M := by decide +kernel
+lemma h611M : (v511M:ℤ) * packLarge (2^2715) 1538 [3,5,11].toFinset t6 (-1) ≡ (v611M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e611M
+noncomputable def v612P : ℕ := eval% zzAvg 2715 1538 [7,11] 1 u6x0 v512P
+lemma e612P : zzAvg 2715 1538 [7,11] 1 u6x0 v512P = v612P := by decide +kernel
+lemma h612P : (v512P:ℤ) * packLarge (2^2715) 1538 [7,11].toFinset t6 1 ≡ (v612P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e612P
+noncomputable def v612M : ℕ := eval% zzAvg 2715 1538 [7,11] (-1) u6x0 v512M
+lemma e612M : zzAvg 2715 1538 [7,11] (-1) u6x0 v512M = v612M := by decide +kernel
+lemma h612M : (v512M:ℤ) * packLarge (2^2715) 1538 [7,11].toFinset t6 (-1) ≡ (v612M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e612M
+noncomputable def v613P : ℕ := eval% zzAvg 2715 1538 [3,7,11] 1 u6x0 v513P
+lemma e613P : zzAvg 2715 1538 [3,7,11] 1 u6x0 v513P = v613P := by decide +kernel
+lemma h613P : (v513P:ℤ) * packLarge (2^2715) 1538 [3,7,11].toFinset t6 1 ≡ (v613P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e613P
+noncomputable def v613M : ℕ := eval% zzAvg 2715 1538 [3,7,11] (-1) u6x0 v513M
+lemma e613M : zzAvg 2715 1538 [3,7,11] (-1) u6x0 v513M = v613M := by decide +kernel
+lemma h613M : (v513M:ℤ) * packLarge (2^2715) 1538 [3,7,11].toFinset t6 (-1) ≡ (v613M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e613M
+noncomputable def v614P : ℕ := eval% zzAvg 2715 1538 [5,7,11] 1 u6x0 v514P
+lemma e614P : zzAvg 2715 1538 [5,7,11] 1 u6x0 v514P = v614P := by decide +kernel
+lemma h614P : (v514P:ℤ) * packLarge (2^2715) 1538 [5,7,11].toFinset t6 1 ≡ (v614P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e614P
+noncomputable def v614M : ℕ := eval% zzAvg 2715 1538 [5,7,11] (-1) u6x0 v514M
+lemma e614M : zzAvg 2715 1538 [5,7,11] (-1) u6x0 v514M = v614M := by decide +kernel
+lemma h614M : (v514M:ℤ) * packLarge (2^2715) 1538 [5,7,11].toFinset t6 (-1) ≡ (v614M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e614M
+noncomputable def v615P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11] 1 u6x0 v515P
+lemma e615P : zzAvg 2715 1538 [3,5,7,11] 1 u6x0 v515P = v615P := by decide +kernel
+lemma h615P : (v515P:ℤ) * packLarge (2^2715) 1538 [3,5,7,11].toFinset t6 1 ≡ (v615P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e615P
+noncomputable def v615M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11] (-1) u6x0 v515M
+lemma e615M : zzAvg 2715 1538 [3,5,7,11] (-1) u6x0 v515M = v615M := by decide +kernel
+lemma h615M : (v515M:ℤ) * packLarge (2^2715) 1538 [3,5,7,11].toFinset t6 (-1) ≡ (v615M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e615M
+noncomputable def v616P : ℕ := eval% zzAvg 2715 1538 [13] 1 u6x0 v516P
+lemma e616P : zzAvg 2715 1538 [13] 1 u6x0 v516P = v616P := by decide +kernel
+lemma h616P : (v516P:ℤ) * packLarge (2^2715) 1538 [13].toFinset t6 1 ≡ (v616P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e616P
+noncomputable def v616M : ℕ := eval% zzAvg 2715 1538 [13] (-1) u6x0 v516M
+lemma e616M : zzAvg 2715 1538 [13] (-1) u6x0 v516M = v616M := by decide +kernel
+lemma h616M : (v516M:ℤ) * packLarge (2^2715) 1538 [13].toFinset t6 (-1) ≡ (v616M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e616M
+noncomputable def v617P : ℕ := eval% zzAvg 2715 1538 [3,13] 1 u6x0 v517P
+lemma e617P : zzAvg 2715 1538 [3,13] 1 u6x0 v517P = v617P := by decide +kernel
+lemma h617P : (v517P:ℤ) * packLarge (2^2715) 1538 [3,13].toFinset t6 1 ≡ (v617P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e617P
+noncomputable def v617M : ℕ := eval% zzAvg 2715 1538 [3,13] (-1) u6x0 v517M
+lemma e617M : zzAvg 2715 1538 [3,13] (-1) u6x0 v517M = v617M := by decide +kernel
+lemma h617M : (v517M:ℤ) * packLarge (2^2715) 1538 [3,13].toFinset t6 (-1) ≡ (v617M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e617M
+noncomputable def v618P : ℕ := eval% zzAvg 2715 1538 [5,13] 1 u6x0 v518P
+lemma e618P : zzAvg 2715 1538 [5,13] 1 u6x0 v518P = v618P := by decide +kernel
+lemma h618P : (v518P:ℤ) * packLarge (2^2715) 1538 [5,13].toFinset t6 1 ≡ (v618P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e618P
+noncomputable def v618M : ℕ := eval% zzAvg 2715 1538 [5,13] (-1) u6x0 v518M
+lemma e618M : zzAvg 2715 1538 [5,13] (-1) u6x0 v518M = v618M := by decide +kernel
+lemma h618M : (v518M:ℤ) * packLarge (2^2715) 1538 [5,13].toFinset t6 (-1) ≡ (v618M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e618M
+noncomputable def v619P : ℕ := eval% zzAvg 2715 1538 [3,5,13] 1 u6x0 v519P
+lemma e619P : zzAvg 2715 1538 [3,5,13] 1 u6x0 v519P = v619P := by decide +kernel
+lemma h619P : (v519P:ℤ) * packLarge (2^2715) 1538 [3,5,13].toFinset t6 1 ≡ (v619P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e619P
+noncomputable def v619M : ℕ := eval% zzAvg 2715 1538 [3,5,13] (-1) u6x0 v519M
+lemma e619M : zzAvg 2715 1538 [3,5,13] (-1) u6x0 v519M = v619M := by decide +kernel
+lemma h619M : (v519M:ℤ) * packLarge (2^2715) 1538 [3,5,13].toFinset t6 (-1) ≡ (v619M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e619M
+noncomputable def v620P : ℕ := eval% zzAvg 2715 1538 [7,13] 1 u6x0 v520P
+lemma e620P : zzAvg 2715 1538 [7,13] 1 u6x0 v520P = v620P := by decide +kernel
+lemma h620P : (v520P:ℤ) * packLarge (2^2715) 1538 [7,13].toFinset t6 1 ≡ (v620P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e620P
+noncomputable def v620M : ℕ := eval% zzAvg 2715 1538 [7,13] (-1) u6x0 v520M
+lemma e620M : zzAvg 2715 1538 [7,13] (-1) u6x0 v520M = v620M := by decide +kernel
+lemma h620M : (v520M:ℤ) * packLarge (2^2715) 1538 [7,13].toFinset t6 (-1) ≡ (v620M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e620M
+noncomputable def v621P : ℕ := eval% zzAvg 2715 1538 [3,7,13] 1 u6x0 v521P
+lemma e621P : zzAvg 2715 1538 [3,7,13] 1 u6x0 v521P = v621P := by decide +kernel
+lemma h621P : (v521P:ℤ) * packLarge (2^2715) 1538 [3,7,13].toFinset t6 1 ≡ (v621P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e621P
+noncomputable def v621M : ℕ := eval% zzAvg 2715 1538 [3,7,13] (-1) u6x0 v521M
+lemma e621M : zzAvg 2715 1538 [3,7,13] (-1) u6x0 v521M = v621M := by decide +kernel
+lemma h621M : (v521M:ℤ) * packLarge (2^2715) 1538 [3,7,13].toFinset t6 (-1) ≡ (v621M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e621M
+noncomputable def v622P : ℕ := eval% zzAvg 2715 1538 [5,7,13] 1 u6x0 v522P
+lemma e622P : zzAvg 2715 1538 [5,7,13] 1 u6x0 v522P = v622P := by decide +kernel
+lemma h622P : (v522P:ℤ) * packLarge (2^2715) 1538 [5,7,13].toFinset t6 1 ≡ (v622P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e622P
+noncomputable def v622M : ℕ := eval% zzAvg 2715 1538 [5,7,13] (-1) u6x0 v522M
+lemma e622M : zzAvg 2715 1538 [5,7,13] (-1) u6x0 v522M = v622M := by decide +kernel
+lemma h622M : (v522M:ℤ) * packLarge (2^2715) 1538 [5,7,13].toFinset t6 (-1) ≡ (v622M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e622M
+noncomputable def v623P : ℕ := eval% zzAvg 2715 1538 [3,5,7,13] 1 u6x0 v523P
+lemma e623P : zzAvg 2715 1538 [3,5,7,13] 1 u6x0 v523P = v623P := by decide +kernel
+lemma h623P : (v523P:ℤ) * packLarge (2^2715) 1538 [3,5,7,13].toFinset t6 1 ≡ (v623P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e623P
+noncomputable def v623M : ℕ := eval% zzAvg 2715 1538 [3,5,7,13] (-1) u6x0 v523M
+lemma e623M : zzAvg 2715 1538 [3,5,7,13] (-1) u6x0 v523M = v623M := by decide +kernel
+lemma h623M : (v523M:ℤ) * packLarge (2^2715) 1538 [3,5,7,13].toFinset t6 (-1) ≡ (v623M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e623M
+noncomputable def v624P : ℕ := eval% zzAvg 2715 1538 [11,13] 1 u6x0 v524P
+lemma e624P : zzAvg 2715 1538 [11,13] 1 u6x0 v524P = v624P := by decide +kernel
+lemma h624P : (v524P:ℤ) * packLarge (2^2715) 1538 [11,13].toFinset t6 1 ≡ (v624P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e624P
+noncomputable def v624M : ℕ := eval% zzAvg 2715 1538 [11,13] (-1) u6x0 v524M
+lemma e624M : zzAvg 2715 1538 [11,13] (-1) u6x0 v524M = v624M := by decide +kernel
+lemma h624M : (v524M:ℤ) * packLarge (2^2715) 1538 [11,13].toFinset t6 (-1) ≡ (v624M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e624M
+noncomputable def v625P : ℕ := eval% zzAvg 2715 1538 [3,11,13] 1 u6x0 v525P
+lemma e625P : zzAvg 2715 1538 [3,11,13] 1 u6x0 v525P = v625P := by decide +kernel
+lemma h625P : (v525P:ℤ) * packLarge (2^2715) 1538 [3,11,13].toFinset t6 1 ≡ (v625P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e625P
+noncomputable def v625M : ℕ := eval% zzAvg 2715 1538 [3,11,13] (-1) u6x0 v525M
+lemma e625M : zzAvg 2715 1538 [3,11,13] (-1) u6x0 v525M = v625M := by decide +kernel
+lemma h625M : (v525M:ℤ) * packLarge (2^2715) 1538 [3,11,13].toFinset t6 (-1) ≡ (v625M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e625M
+noncomputable def v626P : ℕ := eval% zzAvg 2715 1538 [5,11,13] 1 u6x0 v526P
+lemma e626P : zzAvg 2715 1538 [5,11,13] 1 u6x0 v526P = v626P := by decide +kernel
+lemma h626P : (v526P:ℤ) * packLarge (2^2715) 1538 [5,11,13].toFinset t6 1 ≡ (v626P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e626P
+noncomputable def v626M : ℕ := eval% zzAvg 2715 1538 [5,11,13] (-1) u6x0 v526M
+lemma e626M : zzAvg 2715 1538 [5,11,13] (-1) u6x0 v526M = v626M := by decide +kernel
+lemma h626M : (v526M:ℤ) * packLarge (2^2715) 1538 [5,11,13].toFinset t6 (-1) ≡ (v626M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e626M
+noncomputable def v627P : ℕ := eval% zzAvg 2715 1538 [3,5,11,13] 1 u6x0 v527P
+lemma e627P : zzAvg 2715 1538 [3,5,11,13] 1 u6x0 v527P = v627P := by decide +kernel
+lemma h627P : (v527P:ℤ) * packLarge (2^2715) 1538 [3,5,11,13].toFinset t6 1 ≡ (v627P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e627P
+noncomputable def v627M : ℕ := eval% zzAvg 2715 1538 [3,5,11,13] (-1) u6x0 v527M
+lemma e627M : zzAvg 2715 1538 [3,5,11,13] (-1) u6x0 v527M = v627M := by decide +kernel
+lemma h627M : (v527M:ℤ) * packLarge (2^2715) 1538 [3,5,11,13].toFinset t6 (-1) ≡ (v627M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e627M
+noncomputable def v628P : ℕ := eval% zzAvg 2715 1538 [7,11,13] 1 u6x0 v528P
+lemma e628P : zzAvg 2715 1538 [7,11,13] 1 u6x0 v528P = v628P := by decide +kernel
+lemma h628P : (v528P:ℤ) * packLarge (2^2715) 1538 [7,11,13].toFinset t6 1 ≡ (v628P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e628P
+noncomputable def v628M : ℕ := eval% zzAvg 2715 1538 [7,11,13] (-1) u6x0 v528M
+lemma e628M : zzAvg 2715 1538 [7,11,13] (-1) u6x0 v528M = v628M := by decide +kernel
+lemma h628M : (v528M:ℤ) * packLarge (2^2715) 1538 [7,11,13].toFinset t6 (-1) ≡ (v628M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e628M
+noncomputable def v629P : ℕ := eval% zzAvg 2715 1538 [3,7,11,13] 1 u6x0 v529P
+lemma e629P : zzAvg 2715 1538 [3,7,11,13] 1 u6x0 v529P = v629P := by decide +kernel
+lemma h629P : (v529P:ℤ) * packLarge (2^2715) 1538 [3,7,11,13].toFinset t6 1 ≡ (v629P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e629P
+noncomputable def v629M : ℕ := eval% zzAvg 2715 1538 [3,7,11,13] (-1) u6x0 v529M
+lemma e629M : zzAvg 2715 1538 [3,7,11,13] (-1) u6x0 v529M = v629M := by decide +kernel
+lemma h629M : (v529M:ℤ) * packLarge (2^2715) 1538 [3,7,11,13].toFinset t6 (-1) ≡ (v629M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e629M
+noncomputable def v630P : ℕ := eval% zzAvg 2715 1538 [5,7,11,13] 1 u6x0 v530P
+lemma e630P : zzAvg 2715 1538 [5,7,11,13] 1 u6x0 v530P = v630P := by decide +kernel
+lemma h630P : (v530P:ℤ) * packLarge (2^2715) 1538 [5,7,11,13].toFinset t6 1 ≡ (v630P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e630P
+noncomputable def v630M : ℕ := eval% zzAvg 2715 1538 [5,7,11,13] (-1) u6x0 v530M
+lemma e630M : zzAvg 2715 1538 [5,7,11,13] (-1) u6x0 v530M = v630M := by decide +kernel
+lemma h630M : (v530M:ℤ) * packLarge (2^2715) 1538 [5,7,11,13].toFinset t6 (-1) ≡ (v630M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e630M
+noncomputable def v631P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,13] 1 u6x0 v531P
+lemma e631P : zzAvg 2715 1538 [3,5,7,11,13] 1 u6x0 v531P = v631P := by decide +kernel
+lemma h631P : (v531P:ℤ) * packLarge (2^2715) 1538 [3,5,7,11,13].toFinset t6 1 ≡ (v631P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e631P
+noncomputable def v631M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,13] (-1) u6x0 v531M
+lemma e631M : zzAvg 2715 1538 [3,5,7,11,13] (-1) u6x0 v531M = v631M := by decide +kernel
+lemma h631M : (v531M:ℤ) * packLarge (2^2715) 1538 [3,5,7,11,13].toFinset t6 (-1) ≡ (v631M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e631M
+noncomputable def v632P : ℕ := eval% zzAvg 2715 1538 [17] 1 u6x0 v500P
+lemma e632P : zzAvg 2715 1538 [17] 1 u6x0 v500P = v632P := by decide +kernel
+lemma h632P : (v500P:ℤ) * packLarge (2^2715) 1538 [17].toFinset t6 1 ≡ (v632P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e632P
+noncomputable def v632M : ℕ := eval% zzAvg 2715 1538 [17] (-1) u6x0 v500M
+lemma e632M : zzAvg 2715 1538 [17] (-1) u6x0 v500M = v632M := by decide +kernel
+lemma h632M : (v500M:ℤ) * packLarge (2^2715) 1538 [17].toFinset t6 (-1) ≡ (v632M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e632M
+noncomputable def v633P : ℕ := eval% zzAvg 2715 1538 [3,17] 1 u6x0 v501P
+lemma e633P : zzAvg 2715 1538 [3,17] 1 u6x0 v501P = v633P := by decide +kernel
+lemma h633P : (v501P:ℤ) * packLarge (2^2715) 1538 [3,17].toFinset t6 1 ≡ (v633P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e633P
+noncomputable def v633M : ℕ := eval% zzAvg 2715 1538 [3,17] (-1) u6x0 v501M
+lemma e633M : zzAvg 2715 1538 [3,17] (-1) u6x0 v501M = v633M := by decide +kernel
+lemma h633M : (v501M:ℤ) * packLarge (2^2715) 1538 [3,17].toFinset t6 (-1) ≡ (v633M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e633M
+noncomputable def v634P : ℕ := eval% zzAvg 2715 1538 [5,17] 1 u6x0 v502P
+lemma e634P : zzAvg 2715 1538 [5,17] 1 u6x0 v502P = v634P := by decide +kernel
+lemma h634P : (v502P:ℤ) * packLarge (2^2715) 1538 [5,17].toFinset t6 1 ≡ (v634P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e634P
+noncomputable def v634M : ℕ := eval% zzAvg 2715 1538 [5,17] (-1) u6x0 v502M
+lemma e634M : zzAvg 2715 1538 [5,17] (-1) u6x0 v502M = v634M := by decide +kernel
+lemma h634M : (v502M:ℤ) * packLarge (2^2715) 1538 [5,17].toFinset t6 (-1) ≡ (v634M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e634M
+noncomputable def v635P : ℕ := eval% zzAvg 2715 1538 [3,5,17] 1 u6x0 v503P
+lemma e635P : zzAvg 2715 1538 [3,5,17] 1 u6x0 v503P = v635P := by decide +kernel
+lemma h635P : (v503P:ℤ) * packLarge (2^2715) 1538 [3,5,17].toFinset t6 1 ≡ (v635P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e635P
+noncomputable def v635M : ℕ := eval% zzAvg 2715 1538 [3,5,17] (-1) u6x0 v503M
+lemma e635M : zzAvg 2715 1538 [3,5,17] (-1) u6x0 v503M = v635M := by decide +kernel
+lemma h635M : (v503M:ℤ) * packLarge (2^2715) 1538 [3,5,17].toFinset t6 (-1) ≡ (v635M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e635M
+noncomputable def v636P : ℕ := eval% zzAvg 2715 1538 [7,17] 1 u6x0 v504P
+lemma e636P : zzAvg 2715 1538 [7,17] 1 u6x0 v504P = v636P := by decide +kernel
+lemma h636P : (v504P:ℤ) * packLarge (2^2715) 1538 [7,17].toFinset t6 1 ≡ (v636P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e636P
+noncomputable def v636M : ℕ := eval% zzAvg 2715 1538 [7,17] (-1) u6x0 v504M
+lemma e636M : zzAvg 2715 1538 [7,17] (-1) u6x0 v504M = v636M := by decide +kernel
+lemma h636M : (v504M:ℤ) * packLarge (2^2715) 1538 [7,17].toFinset t6 (-1) ≡ (v636M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e636M
+noncomputable def v637P : ℕ := eval% zzAvg 2715 1538 [3,7,17] 1 u6x0 v505P
+lemma e637P : zzAvg 2715 1538 [3,7,17] 1 u6x0 v505P = v637P := by decide +kernel
+lemma h637P : (v505P:ℤ) * packLarge (2^2715) 1538 [3,7,17].toFinset t6 1 ≡ (v637P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e637P
+noncomputable def v637M : ℕ := eval% zzAvg 2715 1538 [3,7,17] (-1) u6x0 v505M
+lemma e637M : zzAvg 2715 1538 [3,7,17] (-1) u6x0 v505M = v637M := by decide +kernel
+lemma h637M : (v505M:ℤ) * packLarge (2^2715) 1538 [3,7,17].toFinset t6 (-1) ≡ (v637M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e637M
+noncomputable def v638P : ℕ := eval% zzAvg 2715 1538 [5,7,17] 1 u6x0 v506P
+lemma e638P : zzAvg 2715 1538 [5,7,17] 1 u6x0 v506P = v638P := by decide +kernel
+lemma h638P : (v506P:ℤ) * packLarge (2^2715) 1538 [5,7,17].toFinset t6 1 ≡ (v638P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e638P
+noncomputable def v638M : ℕ := eval% zzAvg 2715 1538 [5,7,17] (-1) u6x0 v506M
+lemma e638M : zzAvg 2715 1538 [5,7,17] (-1) u6x0 v506M = v638M := by decide +kernel
+lemma h638M : (v506M:ℤ) * packLarge (2^2715) 1538 [5,7,17].toFinset t6 (-1) ≡ (v638M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e638M
+noncomputable def v639P : ℕ := eval% zzAvg 2715 1538 [3,5,7,17] 1 u6x0 v507P
+lemma e639P : zzAvg 2715 1538 [3,5,7,17] 1 u6x0 v507P = v639P := by decide +kernel
+lemma h639P : (v507P:ℤ) * packLarge (2^2715) 1538 [3,5,7,17].toFinset t6 1 ≡ (v639P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e639P
+noncomputable def v639M : ℕ := eval% zzAvg 2715 1538 [3,5,7,17] (-1) u6x0 v507M
+lemma e639M : zzAvg 2715 1538 [3,5,7,17] (-1) u6x0 v507M = v639M := by decide +kernel
+lemma h639M : (v507M:ℤ) * packLarge (2^2715) 1538 [3,5,7,17].toFinset t6 (-1) ≡ (v639M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e639M
+noncomputable def v640P : ℕ := eval% zzAvg 2715 1538 [11,17] 1 u6x0 v508P
+lemma e640P : zzAvg 2715 1538 [11,17] 1 u6x0 v508P = v640P := by decide +kernel
+lemma h640P : (v508P:ℤ) * packLarge (2^2715) 1538 [11,17].toFinset t6 1 ≡ (v640P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e640P
+noncomputable def v640M : ℕ := eval% zzAvg 2715 1538 [11,17] (-1) u6x0 v508M
+lemma e640M : zzAvg 2715 1538 [11,17] (-1) u6x0 v508M = v640M := by decide +kernel
+lemma h640M : (v508M:ℤ) * packLarge (2^2715) 1538 [11,17].toFinset t6 (-1) ≡ (v640M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e640M
+noncomputable def v641P : ℕ := eval% zzAvg 2715 1538 [3,11,17] 1 u6x0 v509P
+lemma e641P : zzAvg 2715 1538 [3,11,17] 1 u6x0 v509P = v641P := by decide +kernel
+lemma h641P : (v509P:ℤ) * packLarge (2^2715) 1538 [3,11,17].toFinset t6 1 ≡ (v641P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e641P
+noncomputable def v641M : ℕ := eval% zzAvg 2715 1538 [3,11,17] (-1) u6x0 v509M
+lemma e641M : zzAvg 2715 1538 [3,11,17] (-1) u6x0 v509M = v641M := by decide +kernel
+lemma h641M : (v509M:ℤ) * packLarge (2^2715) 1538 [3,11,17].toFinset t6 (-1) ≡ (v641M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e641M
+noncomputable def v642P : ℕ := eval% zzAvg 2715 1538 [5,11,17] 1 u6x0 v510P
+lemma e642P : zzAvg 2715 1538 [5,11,17] 1 u6x0 v510P = v642P := by decide +kernel
+lemma h642P : (v510P:ℤ) * packLarge (2^2715) 1538 [5,11,17].toFinset t6 1 ≡ (v642P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e642P
+noncomputable def v642M : ℕ := eval% zzAvg 2715 1538 [5,11,17] (-1) u6x0 v510M
+lemma e642M : zzAvg 2715 1538 [5,11,17] (-1) u6x0 v510M = v642M := by decide +kernel
+lemma h642M : (v510M:ℤ) * packLarge (2^2715) 1538 [5,11,17].toFinset t6 (-1) ≡ (v642M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e642M
+noncomputable def v643P : ℕ := eval% zzAvg 2715 1538 [3,5,11,17] 1 u6x0 v511P
+lemma e643P : zzAvg 2715 1538 [3,5,11,17] 1 u6x0 v511P = v643P := by decide +kernel
+lemma h643P : (v511P:ℤ) * packLarge (2^2715) 1538 [3,5,11,17].toFinset t6 1 ≡ (v643P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e643P
+noncomputable def v643M : ℕ := eval% zzAvg 2715 1538 [3,5,11,17] (-1) u6x0 v511M
+lemma e643M : zzAvg 2715 1538 [3,5,11,17] (-1) u6x0 v511M = v643M := by decide +kernel
+lemma h643M : (v511M:ℤ) * packLarge (2^2715) 1538 [3,5,11,17].toFinset t6 (-1) ≡ (v643M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e643M
+noncomputable def v644P : ℕ := eval% zzAvg 2715 1538 [7,11,17] 1 u6x0 v512P
+lemma e644P : zzAvg 2715 1538 [7,11,17] 1 u6x0 v512P = v644P := by decide +kernel
+lemma h644P : (v512P:ℤ) * packLarge (2^2715) 1538 [7,11,17].toFinset t6 1 ≡ (v644P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e644P
+noncomputable def v644M : ℕ := eval% zzAvg 2715 1538 [7,11,17] (-1) u6x0 v512M
+lemma e644M : zzAvg 2715 1538 [7,11,17] (-1) u6x0 v512M = v644M := by decide +kernel
+lemma h644M : (v512M:ℤ) * packLarge (2^2715) 1538 [7,11,17].toFinset t6 (-1) ≡ (v644M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e644M
+noncomputable def v645P : ℕ := eval% zzAvg 2715 1538 [3,7,11,17] 1 u6x0 v513P
+lemma e645P : zzAvg 2715 1538 [3,7,11,17] 1 u6x0 v513P = v645P := by decide +kernel
+lemma h645P : (v513P:ℤ) * packLarge (2^2715) 1538 [3,7,11,17].toFinset t6 1 ≡ (v645P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e645P
+noncomputable def v645M : ℕ := eval% zzAvg 2715 1538 [3,7,11,17] (-1) u6x0 v513M
+lemma e645M : zzAvg 2715 1538 [3,7,11,17] (-1) u6x0 v513M = v645M := by decide +kernel
+lemma h645M : (v513M:ℤ) * packLarge (2^2715) 1538 [3,7,11,17].toFinset t6 (-1) ≡ (v645M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e645M
+noncomputable def v646P : ℕ := eval% zzAvg 2715 1538 [5,7,11,17] 1 u6x0 v514P
+lemma e646P : zzAvg 2715 1538 [5,7,11,17] 1 u6x0 v514P = v646P := by decide +kernel
+lemma h646P : (v514P:ℤ) * packLarge (2^2715) 1538 [5,7,11,17].toFinset t6 1 ≡ (v646P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e646P
+noncomputable def v646M : ℕ := eval% zzAvg 2715 1538 [5,7,11,17] (-1) u6x0 v514M
+lemma e646M : zzAvg 2715 1538 [5,7,11,17] (-1) u6x0 v514M = v646M := by decide +kernel
+lemma h646M : (v514M:ℤ) * packLarge (2^2715) 1538 [5,7,11,17].toFinset t6 (-1) ≡ (v646M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e646M
+noncomputable def v647P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,17] 1 u6x0 v515P
+lemma e647P : zzAvg 2715 1538 [3,5,7,11,17] 1 u6x0 v515P = v647P := by decide +kernel
+lemma h647P : (v515P:ℤ) * packLarge (2^2715) 1538 [3,5,7,11,17].toFinset t6 1 ≡ (v647P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e647P
+noncomputable def v647M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,17] (-1) u6x0 v515M
+lemma e647M : zzAvg 2715 1538 [3,5,7,11,17] (-1) u6x0 v515M = v647M := by decide +kernel
+lemma h647M : (v515M:ℤ) * packLarge (2^2715) 1538 [3,5,7,11,17].toFinset t6 (-1) ≡ (v647M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e647M
+noncomputable def v648P : ℕ := eval% zzAvg 2715 1538 [13,17] 1 u6x0 v516P
+lemma e648P : zzAvg 2715 1538 [13,17] 1 u6x0 v516P = v648P := by decide +kernel
+lemma h648P : (v516P:ℤ) * packLarge (2^2715) 1538 [13,17].toFinset t6 1 ≡ (v648P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e648P
+noncomputable def v648M : ℕ := eval% zzAvg 2715 1538 [13,17] (-1) u6x0 v516M
+lemma e648M : zzAvg 2715 1538 [13,17] (-1) u6x0 v516M = v648M := by decide +kernel
+lemma h648M : (v516M:ℤ) * packLarge (2^2715) 1538 [13,17].toFinset t6 (-1) ≡ (v648M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e648M
+noncomputable def v649P : ℕ := eval% zzAvg 2715 1538 [3,13,17] 1 u6x0 v517P
+lemma e649P : zzAvg 2715 1538 [3,13,17] 1 u6x0 v517P = v649P := by decide +kernel
+lemma h649P : (v517P:ℤ) * packLarge (2^2715) 1538 [3,13,17].toFinset t6 1 ≡ (v649P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e649P
+noncomputable def v649M : ℕ := eval% zzAvg 2715 1538 [3,13,17] (-1) u6x0 v517M
+lemma e649M : zzAvg 2715 1538 [3,13,17] (-1) u6x0 v517M = v649M := by decide +kernel
+lemma h649M : (v517M:ℤ) * packLarge (2^2715) 1538 [3,13,17].toFinset t6 (-1) ≡ (v649M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e649M
+noncomputable def v650P : ℕ := eval% zzAvg 2715 1538 [5,13,17] 1 u6x0 v518P
+lemma e650P : zzAvg 2715 1538 [5,13,17] 1 u6x0 v518P = v650P := by decide +kernel
+lemma h650P : (v518P:ℤ) * packLarge (2^2715) 1538 [5,13,17].toFinset t6 1 ≡ (v650P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e650P
+noncomputable def v650M : ℕ := eval% zzAvg 2715 1538 [5,13,17] (-1) u6x0 v518M
+lemma e650M : zzAvg 2715 1538 [5,13,17] (-1) u6x0 v518M = v650M := by decide +kernel
+lemma h650M : (v518M:ℤ) * packLarge (2^2715) 1538 [5,13,17].toFinset t6 (-1) ≡ (v650M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e650M
+noncomputable def v651P : ℕ := eval% zzAvg 2715 1538 [3,5,13,17] 1 u6x0 v519P
+lemma e651P : zzAvg 2715 1538 [3,5,13,17] 1 u6x0 v519P = v651P := by decide +kernel
+lemma h651P : (v519P:ℤ) * packLarge (2^2715) 1538 [3,5,13,17].toFinset t6 1 ≡ (v651P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e651P
+noncomputable def v651M : ℕ := eval% zzAvg 2715 1538 [3,5,13,17] (-1) u6x0 v519M
+lemma e651M : zzAvg 2715 1538 [3,5,13,17] (-1) u6x0 v519M = v651M := by decide +kernel
+lemma h651M : (v519M:ℤ) * packLarge (2^2715) 1538 [3,5,13,17].toFinset t6 (-1) ≡ (v651M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e651M
+noncomputable def v652P : ℕ := eval% zzAvg 2715 1538 [7,13,17] 1 u6x0 v520P
+lemma e652P : zzAvg 2715 1538 [7,13,17] 1 u6x0 v520P = v652P := by decide +kernel
+lemma h652P : (v520P:ℤ) * packLarge (2^2715) 1538 [7,13,17].toFinset t6 1 ≡ (v652P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e652P
+noncomputable def v652M : ℕ := eval% zzAvg 2715 1538 [7,13,17] (-1) u6x0 v520M
+lemma e652M : zzAvg 2715 1538 [7,13,17] (-1) u6x0 v520M = v652M := by decide +kernel
+lemma h652M : (v520M:ℤ) * packLarge (2^2715) 1538 [7,13,17].toFinset t6 (-1) ≡ (v652M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e652M
+noncomputable def v653P : ℕ := eval% zzAvg 2715 1538 [3,7,13,17] 1 u6x0 v521P
+lemma e653P : zzAvg 2715 1538 [3,7,13,17] 1 u6x0 v521P = v653P := by decide +kernel
+lemma h653P : (v521P:ℤ) * packLarge (2^2715) 1538 [3,7,13,17].toFinset t6 1 ≡ (v653P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e653P
+noncomputable def v653M : ℕ := eval% zzAvg 2715 1538 [3,7,13,17] (-1) u6x0 v521M
+lemma e653M : zzAvg 2715 1538 [3,7,13,17] (-1) u6x0 v521M = v653M := by decide +kernel
+lemma h653M : (v521M:ℤ) * packLarge (2^2715) 1538 [3,7,13,17].toFinset t6 (-1) ≡ (v653M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e653M
+noncomputable def v654P : ℕ := eval% zzAvg 2715 1538 [5,7,13,17] 1 u6x0 v522P
+lemma e654P : zzAvg 2715 1538 [5,7,13,17] 1 u6x0 v522P = v654P := by decide +kernel
+lemma h654P : (v522P:ℤ) * packLarge (2^2715) 1538 [5,7,13,17].toFinset t6 1 ≡ (v654P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e654P
+noncomputable def v654M : ℕ := eval% zzAvg 2715 1538 [5,7,13,17] (-1) u6x0 v522M
+lemma e654M : zzAvg 2715 1538 [5,7,13,17] (-1) u6x0 v522M = v654M := by decide +kernel
+lemma h654M : (v522M:ℤ) * packLarge (2^2715) 1538 [5,7,13,17].toFinset t6 (-1) ≡ (v654M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e654M
+noncomputable def v655P : ℕ := eval% zzAvg 2715 1538 [3,5,7,13,17] 1 u6x0 v523P
+lemma e655P : zzAvg 2715 1538 [3,5,7,13,17] 1 u6x0 v523P = v655P := by decide +kernel
+lemma h655P : (v523P:ℤ) * packLarge (2^2715) 1538 [3,5,7,13,17].toFinset t6 1 ≡ (v655P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e655P
+noncomputable def v655M : ℕ := eval% zzAvg 2715 1538 [3,5,7,13,17] (-1) u6x0 v523M
+lemma e655M : zzAvg 2715 1538 [3,5,7,13,17] (-1) u6x0 v523M = v655M := by decide +kernel
+lemma h655M : (v523M:ℤ) * packLarge (2^2715) 1538 [3,5,7,13,17].toFinset t6 (-1) ≡ (v655M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e655M
+noncomputable def v656P : ℕ := eval% zzAvg 2715 1538 [11,13,17] 1 u6x0 v524P
+lemma e656P : zzAvg 2715 1538 [11,13,17] 1 u6x0 v524P = v656P := by decide +kernel
+lemma h656P : (v524P:ℤ) * packLarge (2^2715) 1538 [11,13,17].toFinset t6 1 ≡ (v656P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e656P
+noncomputable def v656M : ℕ := eval% zzAvg 2715 1538 [11,13,17] (-1) u6x0 v524M
+lemma e656M : zzAvg 2715 1538 [11,13,17] (-1) u6x0 v524M = v656M := by decide +kernel
+lemma h656M : (v524M:ℤ) * packLarge (2^2715) 1538 [11,13,17].toFinset t6 (-1) ≡ (v656M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e656M
+noncomputable def v657P : ℕ := eval% zzAvg 2715 1538 [3,11,13,17] 1 u6x0 v525P
+lemma e657P : zzAvg 2715 1538 [3,11,13,17] 1 u6x0 v525P = v657P := by decide +kernel
+lemma h657P : (v525P:ℤ) * packLarge (2^2715) 1538 [3,11,13,17].toFinset t6 1 ≡ (v657P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e657P
+noncomputable def v657M : ℕ := eval% zzAvg 2715 1538 [3,11,13,17] (-1) u6x0 v525M
+lemma e657M : zzAvg 2715 1538 [3,11,13,17] (-1) u6x0 v525M = v657M := by decide +kernel
+lemma h657M : (v525M:ℤ) * packLarge (2^2715) 1538 [3,11,13,17].toFinset t6 (-1) ≡ (v657M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e657M
+noncomputable def v658P : ℕ := eval% zzAvg 2715 1538 [5,11,13,17] 1 u6x0 v526P
+lemma e658P : zzAvg 2715 1538 [5,11,13,17] 1 u6x0 v526P = v658P := by decide +kernel
+lemma h658P : (v526P:ℤ) * packLarge (2^2715) 1538 [5,11,13,17].toFinset t6 1 ≡ (v658P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e658P
+noncomputable def v658M : ℕ := eval% zzAvg 2715 1538 [5,11,13,17] (-1) u6x0 v526M
+lemma e658M : zzAvg 2715 1538 [5,11,13,17] (-1) u6x0 v526M = v658M := by decide +kernel
+lemma h658M : (v526M:ℤ) * packLarge (2^2715) 1538 [5,11,13,17].toFinset t6 (-1) ≡ (v658M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e658M
+noncomputable def v659P : ℕ := eval% zzAvg 2715 1538 [3,5,11,13,17] 1 u6x0 v527P
+lemma e659P : zzAvg 2715 1538 [3,5,11,13,17] 1 u6x0 v527P = v659P := by decide +kernel
+lemma h659P : (v527P:ℤ) * packLarge (2^2715) 1538 [3,5,11,13,17].toFinset t6 1 ≡ (v659P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e659P
+noncomputable def v659M : ℕ := eval% zzAvg 2715 1538 [3,5,11,13,17] (-1) u6x0 v527M
+lemma e659M : zzAvg 2715 1538 [3,5,11,13,17] (-1) u6x0 v527M = v659M := by decide +kernel
+lemma h659M : (v527M:ℤ) * packLarge (2^2715) 1538 [3,5,11,13,17].toFinset t6 (-1) ≡ (v659M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e659M
+noncomputable def v660P : ℕ := eval% zzAvg 2715 1538 [7,11,13,17] 1 u6x0 v528P
+lemma e660P : zzAvg 2715 1538 [7,11,13,17] 1 u6x0 v528P = v660P := by decide +kernel
+lemma h660P : (v528P:ℤ) * packLarge (2^2715) 1538 [7,11,13,17].toFinset t6 1 ≡ (v660P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e660P
+noncomputable def v660M : ℕ := eval% zzAvg 2715 1538 [7,11,13,17] (-1) u6x0 v528M
+lemma e660M : zzAvg 2715 1538 [7,11,13,17] (-1) u6x0 v528M = v660M := by decide +kernel
+lemma h660M : (v528M:ℤ) * packLarge (2^2715) 1538 [7,11,13,17].toFinset t6 (-1) ≡ (v660M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e660M
+noncomputable def v661P : ℕ := eval% zzAvg 2715 1538 [3,7,11,13,17] 1 u6x0 v529P
+lemma e661P : zzAvg 2715 1538 [3,7,11,13,17] 1 u6x0 v529P = v661P := by decide +kernel
+lemma h661P : (v529P:ℤ) * packLarge (2^2715) 1538 [3,7,11,13,17].toFinset t6 1 ≡ (v661P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e661P
+noncomputable def v661M : ℕ := eval% zzAvg 2715 1538 [3,7,11,13,17] (-1) u6x0 v529M
+lemma e661M : zzAvg 2715 1538 [3,7,11,13,17] (-1) u6x0 v529M = v661M := by decide +kernel
+lemma h661M : (v529M:ℤ) * packLarge (2^2715) 1538 [3,7,11,13,17].toFinset t6 (-1) ≡ (v661M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e661M
+noncomputable def v662P : ℕ := eval% zzAvg 2715 1538 [5,7,11,13,17] 1 u6x0 v530P
+lemma e662P : zzAvg 2715 1538 [5,7,11,13,17] 1 u6x0 v530P = v662P := by decide +kernel
+lemma h662P : (v530P:ℤ) * packLarge (2^2715) 1538 [5,7,11,13,17].toFinset t6 1 ≡ (v662P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e662P
+noncomputable def v662M : ℕ := eval% zzAvg 2715 1538 [5,7,11,13,17] (-1) u6x0 v530M
+lemma e662M : zzAvg 2715 1538 [5,7,11,13,17] (-1) u6x0 v530M = v662M := by decide +kernel
+lemma h662M : (v530M:ℤ) * packLarge (2^2715) 1538 [5,7,11,13,17].toFinset t6 (-1) ≡ (v662M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e662M
+noncomputable def v663P : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,13,17] 1 u6x0 v531P
+lemma e663P : zzAvg 2715 1538 [3,5,7,11,13,17] 1 u6x0 v531P = v663P := by decide +kernel
+lemma h663P : (v531P:ℤ) * packLarge (2^2715) 1538 [3,5,7,11,13,17].toFinset t6 1 ≡ (v663P:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e663P
+noncomputable def v663M : ℕ := eval% zzAvg 2715 1538 [3,5,7,11,13,17] (-1) u6x0 v531M
+lemma e663M : zzAvg 2715 1538 [3,5,7,11,13,17] (-1) u6x0 v531M = v663M := by decide +kernel
+lemma h663M : (v531M:ℤ) * packLarge (2^2715) 1538 [3,5,7,11,13,17].toFinset t6 (-1) ≡ (v663M:ℤ) [ZMOD (2^2715)^(1538+1)] := qBand (by decide) (by decide) (by decide) hu6 e663M
 end O1538
 open O1538
-lemma ogN1538 : (((2^2715)^(1538+1) : ℕ) : ℤ) = ((2:ℤ)^2715)^(1538+1) := by rw [Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat]
+
 lemma oj1538 {s : Finset ℕ} {z : ℤ}
     {s0 s1 s2 s3 s4 s5 s6 : List ℕ}
     {a0 a1 a2 a3 a4 a5 a6 : ℕ}
     (hs : s ⊆ prefix1538) (hz : z = 1 ∨ z = -1)
     (h0 : packLarge (2^2715) 1538 s0.toFinset t0 z ≡ (a0:ℤ) [ZMOD (2^2715)^(1538+1)])
-    (h1 : packLarge (2^2715) 1538 s1.toFinset t1 z ≡ (a1:ℤ) [ZMOD (2^2715)^(1538+1)])
-    (h2 : packLarge (2^2715) 1538 s2.toFinset t2 z ≡ (a2:ℤ) [ZMOD (2^2715)^(1538+1)])
-    (h3 : packLarge (2^2715) 1538 s3.toFinset t3 z ≡ (a3:ℤ) [ZMOD (2^2715)^(1538+1)])
-    (h4 : packLarge (2^2715) 1538 s4.toFinset t4 z ≡ (a4:ℤ) [ZMOD (2^2715)^(1538+1)])
-    (h5 : packLarge (2^2715) 1538 s5.toFinset t5 z ≡ (a5:ℤ) [ZMOD (2^2715)^(1538+1)])
-    (h6 : packLarge (2^2715) 1538 s6.toFinset t6 z ≡ (a6:ℤ) [ZMOD (2^2715)^(1538+1)])
+    (h1 : (a0:ℤ) * packLarge (2^2715) 1538 s1.toFinset t1 z ≡ (a1:ℤ) [ZMOD (2^2715)^(1538+1)])
+    (h2 : (a1:ℤ) * packLarge (2^2715) 1538 s2.toFinset t2 z ≡ (a2:ℤ) [ZMOD (2^2715)^(1538+1)])
+    (h3 : (a2:ℤ) * packLarge (2^2715) 1538 s3.toFinset t3 z ≡ (a3:ℤ) [ZMOD (2^2715)^(1538+1)])
+    (h4 : (a3:ℤ) * packLarge (2^2715) 1538 s4.toFinset t4 z ≡ (a4:ℤ) [ZMOD (2^2715)^(1538+1)])
+    (h5 : (a4:ℤ) * packLarge (2^2715) 1538 s5.toFinset t5 z ≡ (a5:ℤ) [ZMOD (2^2715)^(1538+1)])
+    (h6 : (a5:ℤ) * packLarge (2^2715) 1538 s6.toFinset t6 z ≡ (a6:ℤ) [ZMOD (2^2715)^(1538+1)])
     (e0 : s.filter (· < 3) = s0.toFinset)
     (e1 : s.filter (· < 5) = s1.toFinset)
     (e2 : s.filter (· < 7) = s2.toFinset)
@@ -5944,392 +7159,392 @@ lemma oj1538 {s : Finset ℕ} {z : ℤ}
     (e5 : s.filter (· < 17) = s5.toFinset)
     (e6 : s = s6.toFinset) :
     packLarge ((2:ℤ)^2715) 1538 s outer1538 z ≡
-      (ogV ((2^2715)^(1538+1)) a0 a1 a2 a3 a4 a5 a6 : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
-  exact ogJoin (grouped1538 _ hs hz) ogN1538
-    (ogRest h0 e0) (ogRest h1 e1) (ogRest h2 e2) (ogRest h3 e3) (ogRest h4 e4) (ogRest h5 e5) (ogRest h6 e6)
+      (a6 : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
+  exact qChain (grouped1538 _ hs hz)
+    (ogRest h0 e0) (qRest h1 e1) (qRest h2 e2) (qRest h3 e3) (qRest h4 e4) (qRest h5 e5) (qRest h6 e6)
 
-noncomputable def ov1538_00P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v300P v400P v500P v600P
+noncomputable def ov1538_00P : ℕ := v600P
 theorem oc1538_00P : packLarge ((2:ℤ)^2715) 1538 (∅ : Finset ℕ) outer1538 1 ≡ (ov1538_00P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h300P h400P h500P h600P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_00M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v300M v400M v500M v600M
+noncomputable def ov1538_00M : ℕ := v600M
 theorem oc1538_00M : packLarge ((2:ℤ)^2715) 1538 (∅ : Finset ℕ) outer1538 (-1) ≡ (ov1538_00M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h300M h400M h500M h600M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_01P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v301P v401P v501P v601P
+noncomputable def ov1538_01P : ℕ := v601P
 theorem oc1538_01P : packLarge ((2:ℤ)^2715) 1538 ({3} : Finset ℕ) outer1538 1 ≡ (ov1538_01P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h301P h401P h501P h601P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_01M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v301M v401M v501M v601M
+noncomputable def ov1538_01M : ℕ := v601M
 theorem oc1538_01M : packLarge ((2:ℤ)^2715) 1538 ({3} : Finset ℕ) outer1538 (-1) ≡ (ov1538_01M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h301M h401M h501M h601M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_02P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v302P v402P v502P v602P
+noncomputable def ov1538_02P : ℕ := v602P
 theorem oc1538_02P : packLarge ((2:ℤ)^2715) 1538 ({5} : Finset ℕ) outer1538 1 ≡ (ov1538_02P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h302P h402P h502P h602P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_02M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v302M v402M v502M v602M
+noncomputable def ov1538_02M : ℕ := v602M
 theorem oc1538_02M : packLarge ((2:ℤ)^2715) 1538 ({5} : Finset ℕ) outer1538 (-1) ≡ (ov1538_02M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h302M h402M h502M h602M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_03P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v303P v403P v503P v603P
+noncomputable def ov1538_03P : ℕ := v603P
 theorem oc1538_03P : packLarge ((2:ℤ)^2715) 1538 ({3,5} : Finset ℕ) outer1538 1 ≡ (ov1538_03P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h303P h403P h503P h603P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_03M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v303M v403M v503M v603M
+noncomputable def ov1538_03M : ℕ := v603M
 theorem oc1538_03M : packLarge ((2:ℤ)^2715) 1538 ({3,5} : Finset ℕ) outer1538 (-1) ≡ (ov1538_03M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h303M h403M h503M h603M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_04P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v304P v404P v504P v604P
+noncomputable def ov1538_04P : ℕ := v604P
 theorem oc1538_04P : packLarge ((2:ℤ)^2715) 1538 ({7} : Finset ℕ) outer1538 1 ≡ (ov1538_04P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h304P h404P h504P h604P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_04M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v304M v404M v504M v604M
+noncomputable def ov1538_04M : ℕ := v604M
 theorem oc1538_04M : packLarge ((2:ℤ)^2715) 1538 ({7} : Finset ℕ) outer1538 (-1) ≡ (ov1538_04M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h304M h404M h504M h604M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_05P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v305P v405P v505P v605P
+noncomputable def ov1538_05P : ℕ := v605P
 theorem oc1538_05P : packLarge ((2:ℤ)^2715) 1538 ({3,7} : Finset ℕ) outer1538 1 ≡ (ov1538_05P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h305P h405P h505P h605P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_05M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v305M v405M v505M v605M
+noncomputable def ov1538_05M : ℕ := v605M
 theorem oc1538_05M : packLarge ((2:ℤ)^2715) 1538 ({3,7} : Finset ℕ) outer1538 (-1) ≡ (ov1538_05M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h305M h405M h505M h605M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_06P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v306P v406P v506P v606P
+noncomputable def ov1538_06P : ℕ := v606P
 theorem oc1538_06P : packLarge ((2:ℤ)^2715) 1538 ({5,7} : Finset ℕ) outer1538 1 ≡ (ov1538_06P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h306P h406P h506P h606P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_06M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v306M v406M v506M v606M
+noncomputable def ov1538_06M : ℕ := v606M
 theorem oc1538_06M : packLarge ((2:ℤ)^2715) 1538 ({5,7} : Finset ℕ) outer1538 (-1) ≡ (ov1538_06M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h306M h406M h506M h606M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_07P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v307P v407P v507P v607P
+noncomputable def ov1538_07P : ℕ := v607P
 theorem oc1538_07P : packLarge ((2:ℤ)^2715) 1538 ({3,5,7} : Finset ℕ) outer1538 1 ≡ (ov1538_07P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h307P h407P h507P h607P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_07M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v307M v407M v507M v607M
+noncomputable def ov1538_07M : ℕ := v607M
 theorem oc1538_07M : packLarge ((2:ℤ)^2715) 1538 ({3,5,7} : Finset ℕ) outer1538 (-1) ≡ (ov1538_07M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h307M h407M h507M h607M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_08P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v300P v408P v508P v608P
+noncomputable def ov1538_08P : ℕ := v608P
 theorem oc1538_08P : packLarge ((2:ℤ)^2715) 1538 ({11} : Finset ℕ) outer1538 1 ≡ (ov1538_08P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h300P h408P h508P h608P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_08M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v300M v408M v508M v608M
+noncomputable def ov1538_08M : ℕ := v608M
 theorem oc1538_08M : packLarge ((2:ℤ)^2715) 1538 ({11} : Finset ℕ) outer1538 (-1) ≡ (ov1538_08M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h300M h408M h508M h608M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_09P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v301P v409P v509P v609P
+noncomputable def ov1538_09P : ℕ := v609P
 theorem oc1538_09P : packLarge ((2:ℤ)^2715) 1538 ({3,11} : Finset ℕ) outer1538 1 ≡ (ov1538_09P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h301P h409P h509P h609P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_09M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v301M v409M v509M v609M
+noncomputable def ov1538_09M : ℕ := v609M
 theorem oc1538_09M : packLarge ((2:ℤ)^2715) 1538 ({3,11} : Finset ℕ) outer1538 (-1) ≡ (ov1538_09M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h301M h409M h509M h609M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_10P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v302P v410P v510P v610P
+noncomputable def ov1538_10P : ℕ := v610P
 theorem oc1538_10P : packLarge ((2:ℤ)^2715) 1538 ({5,11} : Finset ℕ) outer1538 1 ≡ (ov1538_10P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h302P h410P h510P h610P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_10M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v302M v410M v510M v610M
+noncomputable def ov1538_10M : ℕ := v610M
 theorem oc1538_10M : packLarge ((2:ℤ)^2715) 1538 ({5,11} : Finset ℕ) outer1538 (-1) ≡ (ov1538_10M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h302M h410M h510M h610M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_11P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v303P v411P v511P v611P
+noncomputable def ov1538_11P : ℕ := v611P
 theorem oc1538_11P : packLarge ((2:ℤ)^2715) 1538 ({3,5,11} : Finset ℕ) outer1538 1 ≡ (ov1538_11P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h303P h411P h511P h611P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_11M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v303M v411M v511M v611M
+noncomputable def ov1538_11M : ℕ := v611M
 theorem oc1538_11M : packLarge ((2:ℤ)^2715) 1538 ({3,5,11} : Finset ℕ) outer1538 (-1) ≡ (ov1538_11M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h303M h411M h511M h611M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_12P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v304P v412P v512P v612P
+noncomputable def ov1538_12P : ℕ := v612P
 theorem oc1538_12P : packLarge ((2:ℤ)^2715) 1538 ({7,11} : Finset ℕ) outer1538 1 ≡ (ov1538_12P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h304P h412P h512P h612P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_12M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v304M v412M v512M v612M
+noncomputable def ov1538_12M : ℕ := v612M
 theorem oc1538_12M : packLarge ((2:ℤ)^2715) 1538 ({7,11} : Finset ℕ) outer1538 (-1) ≡ (ov1538_12M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h304M h412M h512M h612M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_13P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v305P v413P v513P v613P
+noncomputable def ov1538_13P : ℕ := v613P
 theorem oc1538_13P : packLarge ((2:ℤ)^2715) 1538 ({3,7,11} : Finset ℕ) outer1538 1 ≡ (ov1538_13P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h305P h413P h513P h613P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_13M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v305M v413M v513M v613M
+noncomputable def ov1538_13M : ℕ := v613M
 theorem oc1538_13M : packLarge ((2:ℤ)^2715) 1538 ({3,7,11} : Finset ℕ) outer1538 (-1) ≡ (ov1538_13M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h305M h413M h513M h613M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_14P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v306P v414P v514P v614P
+noncomputable def ov1538_14P : ℕ := v614P
 theorem oc1538_14P : packLarge ((2:ℤ)^2715) 1538 ({5,7,11} : Finset ℕ) outer1538 1 ≡ (ov1538_14P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h306P h414P h514P h614P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_14M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v306M v414M v514M v614M
+noncomputable def ov1538_14M : ℕ := v614M
 theorem oc1538_14M : packLarge ((2:ℤ)^2715) 1538 ({5,7,11} : Finset ℕ) outer1538 (-1) ≡ (ov1538_14M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h306M h414M h514M h614M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_15P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v307P v415P v515P v615P
+noncomputable def ov1538_15P : ℕ := v615P
 theorem oc1538_15P : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,11} : Finset ℕ) outer1538 1 ≡ (ov1538_15P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h307P h415P h515P h615P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_15M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v307M v415M v515M v615M
+noncomputable def ov1538_15M : ℕ := v615M
 theorem oc1538_15M : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,11} : Finset ℕ) outer1538 (-1) ≡ (ov1538_15M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h307M h415M h515M h615M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_16P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v300P v400P v516P v616P
+noncomputable def ov1538_16P : ℕ := v616P
 theorem oc1538_16P : packLarge ((2:ℤ)^2715) 1538 ({13} : Finset ℕ) outer1538 1 ≡ (ov1538_16P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h300P h400P h516P h616P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_16M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v300M v400M v516M v616M
+noncomputable def ov1538_16M : ℕ := v616M
 theorem oc1538_16M : packLarge ((2:ℤ)^2715) 1538 ({13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_16M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h300M h400M h516M h616M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_17P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v301P v401P v517P v617P
+noncomputable def ov1538_17P : ℕ := v617P
 theorem oc1538_17P : packLarge ((2:ℤ)^2715) 1538 ({3,13} : Finset ℕ) outer1538 1 ≡ (ov1538_17P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h301P h401P h517P h617P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_17M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v301M v401M v517M v617M
+noncomputable def ov1538_17M : ℕ := v617M
 theorem oc1538_17M : packLarge ((2:ℤ)^2715) 1538 ({3,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_17M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h301M h401M h517M h617M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_18P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v302P v402P v518P v618P
+noncomputable def ov1538_18P : ℕ := v618P
 theorem oc1538_18P : packLarge ((2:ℤ)^2715) 1538 ({5,13} : Finset ℕ) outer1538 1 ≡ (ov1538_18P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h302P h402P h518P h618P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_18M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v302M v402M v518M v618M
+noncomputable def ov1538_18M : ℕ := v618M
 theorem oc1538_18M : packLarge ((2:ℤ)^2715) 1538 ({5,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_18M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h302M h402M h518M h618M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_19P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v303P v403P v519P v619P
+noncomputable def ov1538_19P : ℕ := v619P
 theorem oc1538_19P : packLarge ((2:ℤ)^2715) 1538 ({3,5,13} : Finset ℕ) outer1538 1 ≡ (ov1538_19P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h303P h403P h519P h619P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_19M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v303M v403M v519M v619M
+noncomputable def ov1538_19M : ℕ := v619M
 theorem oc1538_19M : packLarge ((2:ℤ)^2715) 1538 ({3,5,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_19M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h303M h403M h519M h619M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_20P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v304P v404P v520P v620P
+noncomputable def ov1538_20P : ℕ := v620P
 theorem oc1538_20P : packLarge ((2:ℤ)^2715) 1538 ({7,13} : Finset ℕ) outer1538 1 ≡ (ov1538_20P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h304P h404P h520P h620P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_20M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v304M v404M v520M v620M
+noncomputable def ov1538_20M : ℕ := v620M
 theorem oc1538_20M : packLarge ((2:ℤ)^2715) 1538 ({7,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_20M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h304M h404M h520M h620M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_21P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v305P v405P v521P v621P
+noncomputable def ov1538_21P : ℕ := v621P
 theorem oc1538_21P : packLarge ((2:ℤ)^2715) 1538 ({3,7,13} : Finset ℕ) outer1538 1 ≡ (ov1538_21P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h305P h405P h521P h621P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_21M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v305M v405M v521M v621M
+noncomputable def ov1538_21M : ℕ := v621M
 theorem oc1538_21M : packLarge ((2:ℤ)^2715) 1538 ({3,7,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_21M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h305M h405M h521M h621M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_22P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v306P v406P v522P v622P
+noncomputable def ov1538_22P : ℕ := v622P
 theorem oc1538_22P : packLarge ((2:ℤ)^2715) 1538 ({5,7,13} : Finset ℕ) outer1538 1 ≡ (ov1538_22P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h306P h406P h522P h622P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_22M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v306M v406M v522M v622M
+noncomputable def ov1538_22M : ℕ := v622M
 theorem oc1538_22M : packLarge ((2:ℤ)^2715) 1538 ({5,7,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_22M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h306M h406M h522M h622M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_23P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v307P v407P v523P v623P
+noncomputable def ov1538_23P : ℕ := v623P
 theorem oc1538_23P : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,13} : Finset ℕ) outer1538 1 ≡ (ov1538_23P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h307P h407P h523P h623P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_23M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v307M v407M v523M v623M
+noncomputable def ov1538_23M : ℕ := v623M
 theorem oc1538_23M : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_23M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h307M h407M h523M h623M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_24P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v300P v408P v524P v624P
+noncomputable def ov1538_24P : ℕ := v624P
 theorem oc1538_24P : packLarge ((2:ℤ)^2715) 1538 ({11,13} : Finset ℕ) outer1538 1 ≡ (ov1538_24P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h300P h408P h524P h624P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_24M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v300M v408M v524M v624M
+noncomputable def ov1538_24M : ℕ := v624M
 theorem oc1538_24M : packLarge ((2:ℤ)^2715) 1538 ({11,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_24M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h300M h408M h524M h624M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_25P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v301P v409P v525P v625P
+noncomputable def ov1538_25P : ℕ := v625P
 theorem oc1538_25P : packLarge ((2:ℤ)^2715) 1538 ({3,11,13} : Finset ℕ) outer1538 1 ≡ (ov1538_25P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h301P h409P h525P h625P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_25M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v301M v409M v525M v625M
+noncomputable def ov1538_25M : ℕ := v625M
 theorem oc1538_25M : packLarge ((2:ℤ)^2715) 1538 ({3,11,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_25M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h301M h409M h525M h625M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_26P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v302P v410P v526P v626P
+noncomputable def ov1538_26P : ℕ := v626P
 theorem oc1538_26P : packLarge ((2:ℤ)^2715) 1538 ({5,11,13} : Finset ℕ) outer1538 1 ≡ (ov1538_26P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h302P h410P h526P h626P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_26M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v302M v410M v526M v626M
+noncomputable def ov1538_26M : ℕ := v626M
 theorem oc1538_26M : packLarge ((2:ℤ)^2715) 1538 ({5,11,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_26M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h302M h410M h526M h626M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_27P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v303P v411P v527P v627P
+noncomputable def ov1538_27P : ℕ := v627P
 theorem oc1538_27P : packLarge ((2:ℤ)^2715) 1538 ({3,5,11,13} : Finset ℕ) outer1538 1 ≡ (ov1538_27P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h303P h411P h527P h627P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_27M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v303M v411M v527M v627M
+noncomputable def ov1538_27M : ℕ := v627M
 theorem oc1538_27M : packLarge ((2:ℤ)^2715) 1538 ({3,5,11,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_27M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h303M h411M h527M h627M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_28P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v304P v412P v528P v628P
+noncomputable def ov1538_28P : ℕ := v628P
 theorem oc1538_28P : packLarge ((2:ℤ)^2715) 1538 ({7,11,13} : Finset ℕ) outer1538 1 ≡ (ov1538_28P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h304P h412P h528P h628P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_28M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v304M v412M v528M v628M
+noncomputable def ov1538_28M : ℕ := v628M
 theorem oc1538_28M : packLarge ((2:ℤ)^2715) 1538 ({7,11,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_28M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h304M h412M h528M h628M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_29P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v305P v413P v529P v629P
+noncomputable def ov1538_29P : ℕ := v629P
 theorem oc1538_29P : packLarge ((2:ℤ)^2715) 1538 ({3,7,11,13} : Finset ℕ) outer1538 1 ≡ (ov1538_29P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h305P h413P h529P h629P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_29M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v305M v413M v529M v629M
+noncomputable def ov1538_29M : ℕ := v629M
 theorem oc1538_29M : packLarge ((2:ℤ)^2715) 1538 ({3,7,11,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_29M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h305M h413M h529M h629M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_30P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v306P v414P v530P v630P
+noncomputable def ov1538_30P : ℕ := v630P
 theorem oc1538_30P : packLarge ((2:ℤ)^2715) 1538 ({5,7,11,13} : Finset ℕ) outer1538 1 ≡ (ov1538_30P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h306P h414P h530P h630P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_30M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v306M v414M v530M v630M
+noncomputable def ov1538_30M : ℕ := v630M
 theorem oc1538_30M : packLarge ((2:ℤ)^2715) 1538 ({5,7,11,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_30M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h306M h414M h530M h630M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_31P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v307P v415P v531P v631P
+noncomputable def ov1538_31P : ℕ := v631P
 theorem oc1538_31P : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,11,13} : Finset ℕ) outer1538 1 ≡ (ov1538_31P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h307P h415P h531P h631P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_31M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v307M v415M v531M v631M
+noncomputable def ov1538_31M : ℕ := v631M
 theorem oc1538_31M : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,11,13} : Finset ℕ) outer1538 (-1) ≡ (ov1538_31M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h307M h415M h531M h631M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_32P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v300P v400P v500P v632P
+noncomputable def ov1538_32P : ℕ := v632P
 theorem oc1538_32P : packLarge ((2:ℤ)^2715) 1538 ({17} : Finset ℕ) outer1538 1 ≡ (ov1538_32P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h300P h400P h500P h632P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_32M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v300M v400M v500M v632M
+noncomputable def ov1538_32M : ℕ := v632M
 theorem oc1538_32M : packLarge ((2:ℤ)^2715) 1538 ({17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_32M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h300M h400M h500M h632M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_33P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v301P v401P v501P v633P
+noncomputable def ov1538_33P : ℕ := v633P
 theorem oc1538_33P : packLarge ((2:ℤ)^2715) 1538 ({3,17} : Finset ℕ) outer1538 1 ≡ (ov1538_33P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h301P h401P h501P h633P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_33M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v301M v401M v501M v633M
+noncomputable def ov1538_33M : ℕ := v633M
 theorem oc1538_33M : packLarge ((2:ℤ)^2715) 1538 ({3,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_33M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h301M h401M h501M h633M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_34P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v302P v402P v502P v634P
+noncomputable def ov1538_34P : ℕ := v634P
 theorem oc1538_34P : packLarge ((2:ℤ)^2715) 1538 ({5,17} : Finset ℕ) outer1538 1 ≡ (ov1538_34P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h302P h402P h502P h634P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_34M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v302M v402M v502M v634M
+noncomputable def ov1538_34M : ℕ := v634M
 theorem oc1538_34M : packLarge ((2:ℤ)^2715) 1538 ({5,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_34M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h302M h402M h502M h634M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_35P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v303P v403P v503P v635P
+noncomputable def ov1538_35P : ℕ := v635P
 theorem oc1538_35P : packLarge ((2:ℤ)^2715) 1538 ({3,5,17} : Finset ℕ) outer1538 1 ≡ (ov1538_35P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h303P h403P h503P h635P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_35M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v303M v403M v503M v635M
+noncomputable def ov1538_35M : ℕ := v635M
 theorem oc1538_35M : packLarge ((2:ℤ)^2715) 1538 ({3,5,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_35M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h303M h403M h503M h635M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_36P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v304P v404P v504P v636P
+noncomputable def ov1538_36P : ℕ := v636P
 theorem oc1538_36P : packLarge ((2:ℤ)^2715) 1538 ({7,17} : Finset ℕ) outer1538 1 ≡ (ov1538_36P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h304P h404P h504P h636P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_36M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v304M v404M v504M v636M
+noncomputable def ov1538_36M : ℕ := v636M
 theorem oc1538_36M : packLarge ((2:ℤ)^2715) 1538 ({7,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_36M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h304M h404M h504M h636M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_37P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v305P v405P v505P v637P
+noncomputable def ov1538_37P : ℕ := v637P
 theorem oc1538_37P : packLarge ((2:ℤ)^2715) 1538 ({3,7,17} : Finset ℕ) outer1538 1 ≡ (ov1538_37P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h305P h405P h505P h637P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_37M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v305M v405M v505M v637M
+noncomputable def ov1538_37M : ℕ := v637M
 theorem oc1538_37M : packLarge ((2:ℤ)^2715) 1538 ({3,7,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_37M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h305M h405M h505M h637M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_38P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v306P v406P v506P v638P
+noncomputable def ov1538_38P : ℕ := v638P
 theorem oc1538_38P : packLarge ((2:ℤ)^2715) 1538 ({5,7,17} : Finset ℕ) outer1538 1 ≡ (ov1538_38P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h306P h406P h506P h638P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_38M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v306M v406M v506M v638M
+noncomputable def ov1538_38M : ℕ := v638M
 theorem oc1538_38M : packLarge ((2:ℤ)^2715) 1538 ({5,7,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_38M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h306M h406M h506M h638M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_39P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v307P v407P v507P v639P
+noncomputable def ov1538_39P : ℕ := v639P
 theorem oc1538_39P : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,17} : Finset ℕ) outer1538 1 ≡ (ov1538_39P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h307P h407P h507P h639P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_39M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v307M v407M v507M v639M
+noncomputable def ov1538_39M : ℕ := v639M
 theorem oc1538_39M : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_39M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h307M h407M h507M h639M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_40P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v300P v408P v508P v640P
+noncomputable def ov1538_40P : ℕ := v640P
 theorem oc1538_40P : packLarge ((2:ℤ)^2715) 1538 ({11,17} : Finset ℕ) outer1538 1 ≡ (ov1538_40P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h300P h408P h508P h640P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_40M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v300M v408M v508M v640M
+noncomputable def ov1538_40M : ℕ := v640M
 theorem oc1538_40M : packLarge ((2:ℤ)^2715) 1538 ({11,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_40M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h300M h408M h508M h640M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_41P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v301P v409P v509P v641P
+noncomputable def ov1538_41P : ℕ := v641P
 theorem oc1538_41P : packLarge ((2:ℤ)^2715) 1538 ({3,11,17} : Finset ℕ) outer1538 1 ≡ (ov1538_41P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h301P h409P h509P h641P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_41M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v301M v409M v509M v641M
+noncomputable def ov1538_41M : ℕ := v641M
 theorem oc1538_41M : packLarge ((2:ℤ)^2715) 1538 ({3,11,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_41M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h301M h409M h509M h641M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_42P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v302P v410P v510P v642P
+noncomputable def ov1538_42P : ℕ := v642P
 theorem oc1538_42P : packLarge ((2:ℤ)^2715) 1538 ({5,11,17} : Finset ℕ) outer1538 1 ≡ (ov1538_42P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h302P h410P h510P h642P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_42M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v302M v410M v510M v642M
+noncomputable def ov1538_42M : ℕ := v642M
 theorem oc1538_42M : packLarge ((2:ℤ)^2715) 1538 ({5,11,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_42M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h302M h410M h510M h642M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_43P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v303P v411P v511P v643P
+noncomputable def ov1538_43P : ℕ := v643P
 theorem oc1538_43P : packLarge ((2:ℤ)^2715) 1538 ({3,5,11,17} : Finset ℕ) outer1538 1 ≡ (ov1538_43P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h303P h411P h511P h643P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_43M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v303M v411M v511M v643M
+noncomputable def ov1538_43M : ℕ := v643M
 theorem oc1538_43M : packLarge ((2:ℤ)^2715) 1538 ({3,5,11,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_43M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h303M h411M h511M h643M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_44P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v304P v412P v512P v644P
+noncomputable def ov1538_44P : ℕ := v644P
 theorem oc1538_44P : packLarge ((2:ℤ)^2715) 1538 ({7,11,17} : Finset ℕ) outer1538 1 ≡ (ov1538_44P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h304P h412P h512P h644P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_44M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v304M v412M v512M v644M
+noncomputable def ov1538_44M : ℕ := v644M
 theorem oc1538_44M : packLarge ((2:ℤ)^2715) 1538 ({7,11,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_44M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h304M h412M h512M h644M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_45P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v305P v413P v513P v645P
+noncomputable def ov1538_45P : ℕ := v645P
 theorem oc1538_45P : packLarge ((2:ℤ)^2715) 1538 ({3,7,11,17} : Finset ℕ) outer1538 1 ≡ (ov1538_45P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h305P h413P h513P h645P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_45M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v305M v413M v513M v645M
+noncomputable def ov1538_45M : ℕ := v645M
 theorem oc1538_45M : packLarge ((2:ℤ)^2715) 1538 ({3,7,11,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_45M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h305M h413M h513M h645M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_46P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v306P v414P v514P v646P
+noncomputable def ov1538_46P : ℕ := v646P
 theorem oc1538_46P : packLarge ((2:ℤ)^2715) 1538 ({5,7,11,17} : Finset ℕ) outer1538 1 ≡ (ov1538_46P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h306P h414P h514P h646P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_46M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v306M v414M v514M v646M
+noncomputable def ov1538_46M : ℕ := v646M
 theorem oc1538_46M : packLarge ((2:ℤ)^2715) 1538 ({5,7,11,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_46M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h306M h414M h514M h646M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_47P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v307P v415P v515P v647P
+noncomputable def ov1538_47P : ℕ := v647P
 theorem oc1538_47P : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,11,17} : Finset ℕ) outer1538 1 ≡ (ov1538_47P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h307P h415P h515P h647P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_47M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v307M v415M v515M v647M
+noncomputable def ov1538_47M : ℕ := v647M
 theorem oc1538_47M : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,11,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_47M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h307M h415M h515M h647M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_48P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v300P v400P v516P v648P
+noncomputable def ov1538_48P : ℕ := v648P
 theorem oc1538_48P : packLarge ((2:ℤ)^2715) 1538 ({13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_48P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h300P h400P h516P h648P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_48M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v300M v400M v516M v648M
+noncomputable def ov1538_48M : ℕ := v648M
 theorem oc1538_48M : packLarge ((2:ℤ)^2715) 1538 ({13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_48M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h300M h400M h516M h648M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_49P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v301P v401P v517P v649P
+noncomputable def ov1538_49P : ℕ := v649P
 theorem oc1538_49P : packLarge ((2:ℤ)^2715) 1538 ({3,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_49P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h301P h401P h517P h649P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_49M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v301M v401M v517M v649M
+noncomputable def ov1538_49M : ℕ := v649M
 theorem oc1538_49M : packLarge ((2:ℤ)^2715) 1538 ({3,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_49M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h301M h401M h517M h649M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_50P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v302P v402P v518P v650P
+noncomputable def ov1538_50P : ℕ := v650P
 theorem oc1538_50P : packLarge ((2:ℤ)^2715) 1538 ({5,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_50P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h302P h402P h518P h650P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_50M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v302M v402M v518M v650M
+noncomputable def ov1538_50M : ℕ := v650M
 theorem oc1538_50M : packLarge ((2:ℤ)^2715) 1538 ({5,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_50M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h302M h402M h518M h650M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_51P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v303P v403P v519P v651P
+noncomputable def ov1538_51P : ℕ := v651P
 theorem oc1538_51P : packLarge ((2:ℤ)^2715) 1538 ({3,5,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_51P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h303P h403P h519P h651P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_51M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v303M v403M v519M v651M
+noncomputable def ov1538_51M : ℕ := v651M
 theorem oc1538_51M : packLarge ((2:ℤ)^2715) 1538 ({3,5,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_51M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h303M h403M h519M h651M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_52P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v304P v404P v520P v652P
+noncomputable def ov1538_52P : ℕ := v652P
 theorem oc1538_52P : packLarge ((2:ℤ)^2715) 1538 ({7,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_52P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h304P h404P h520P h652P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_52M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v304M v404M v520M v652M
+noncomputable def ov1538_52M : ℕ := v652M
 theorem oc1538_52M : packLarge ((2:ℤ)^2715) 1538 ({7,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_52M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h304M h404M h520M h652M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_53P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v305P v405P v521P v653P
+noncomputable def ov1538_53P : ℕ := v653P
 theorem oc1538_53P : packLarge ((2:ℤ)^2715) 1538 ({3,7,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_53P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h305P h405P h521P h653P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_53M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v305M v405M v521M v653M
+noncomputable def ov1538_53M : ℕ := v653M
 theorem oc1538_53M : packLarge ((2:ℤ)^2715) 1538 ({3,7,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_53M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h305M h405M h521M h653M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_54P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v306P v406P v522P v654P
+noncomputable def ov1538_54P : ℕ := v654P
 theorem oc1538_54P : packLarge ((2:ℤ)^2715) 1538 ({5,7,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_54P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h306P h406P h522P h654P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_54M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v306M v406M v522M v654M
+noncomputable def ov1538_54M : ℕ := v654M
 theorem oc1538_54M : packLarge ((2:ℤ)^2715) 1538 ({5,7,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_54M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h306M h406M h522M h654M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_55P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v307P v407P v523P v655P
+noncomputable def ov1538_55P : ℕ := v655P
 theorem oc1538_55P : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_55P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h307P h407P h523P h655P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_55M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v307M v407M v523M v655M
+noncomputable def ov1538_55M : ℕ := v655M
 theorem oc1538_55M : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_55M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h307M h407M h523M h655M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_56P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v300P v408P v524P v656P
+noncomputable def ov1538_56P : ℕ := v656P
 theorem oc1538_56P : packLarge ((2:ℤ)^2715) 1538 ({11,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_56P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h300P h408P h524P h656P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_56M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v300M v408M v524M v656M
+noncomputable def ov1538_56M : ℕ := v656M
 theorem oc1538_56M : packLarge ((2:ℤ)^2715) 1538 ({11,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_56M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h300M h408M h524M h656M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_57P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v301P v409P v525P v657P
+noncomputable def ov1538_57P : ℕ := v657P
 theorem oc1538_57P : packLarge ((2:ℤ)^2715) 1538 ({3,11,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_57P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h301P h409P h525P h657P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_57M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v301M v409M v525M v657M
+noncomputable def ov1538_57M : ℕ := v657M
 theorem oc1538_57M : packLarge ((2:ℤ)^2715) 1538 ({3,11,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_57M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h301M h409M h525M h657M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_58P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v302P v410P v526P v658P
+noncomputable def ov1538_58P : ℕ := v658P
 theorem oc1538_58P : packLarge ((2:ℤ)^2715) 1538 ({5,11,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_58P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h302P h410P h526P h658P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_58M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v302M v410M v526M v658M
+noncomputable def ov1538_58M : ℕ := v658M
 theorem oc1538_58M : packLarge ((2:ℤ)^2715) 1538 ({5,11,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_58M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h302M h410M h526M h658M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_59P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v303P v411P v527P v659P
+noncomputable def ov1538_59P : ℕ := v659P
 theorem oc1538_59P : packLarge ((2:ℤ)^2715) 1538 ({3,5,11,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_59P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h303P h411P h527P h659P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_59M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v303M v411M v527M v659M
+noncomputable def ov1538_59M : ℕ := v659M
 theorem oc1538_59M : packLarge ((2:ℤ)^2715) 1538 ({3,5,11,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_59M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h303M h411M h527M h659M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_60P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v200P v304P v412P v528P v660P
+noncomputable def ov1538_60P : ℕ := v660P
 theorem oc1538_60P : packLarge ((2:ℤ)^2715) 1538 ({7,11,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_60P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h200P h304P h412P h528P h660P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_60M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v200M v304M v412M v528M v660M
+noncomputable def ov1538_60M : ℕ := v660M
 theorem oc1538_60M : packLarge ((2:ℤ)^2715) 1538 ({7,11,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_60M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h200M h304M h412M h528M h660M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_61P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v201P v305P v413P v529P v661P
+noncomputable def ov1538_61P : ℕ := v661P
 theorem oc1538_61P : packLarge ((2:ℤ)^2715) 1538 ({3,7,11,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_61P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h201P h305P h413P h529P h661P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_61M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v201M v305M v413M v529M v661M
+noncomputable def ov1538_61M : ℕ := v661M
 theorem oc1538_61M : packLarge ((2:ℤ)^2715) 1538 ({3,7,11,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_61M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h201M h305M h413M h529M h661M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_62P : ℕ := ogV ((2^2715)^(1538+1)) v000P v100P v202P v306P v414P v530P v662P
+noncomputable def ov1538_62P : ℕ := v662P
 theorem oc1538_62P : packLarge ((2:ℤ)^2715) 1538 ({5,7,11,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_62P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h100P h202P h306P h414P h530P h662P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_62M : ℕ := ogV ((2^2715)^(1538+1)) v000M v100M v202M v306M v414M v530M v662M
+noncomputable def ov1538_62M : ℕ := v662M
 theorem oc1538_62M : packLarge ((2:ℤ)^2715) 1538 ({5,7,11,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_62M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h100M h202M h306M h414M h530M h662M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_63P : ℕ := ogV ((2^2715)^(1538+1)) v000P v101P v203P v307P v415P v531P v663P
+noncomputable def ov1538_63P : ℕ := v663P
 theorem oc1538_63P : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,11,13,17} : Finset ℕ) outer1538 1 ≡ (ov1538_63P : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000P h101P h203P h307P h415P h531P h663P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov1538_63M : ℕ := ogV ((2^2715)^(1538+1)) v000M v101M v203M v307M v415M v531M v663M
+noncomputable def ov1538_63M : ℕ := v663M
 theorem oc1538_63M : packLarge ((2:ℤ)^2715) 1538 ({3,5,7,11,13,17} : Finset ℕ) outer1538 (-1) ≡ (ov1538_63M : ℤ) [ZMOD ((2:ℤ)^2715)^(1538+1)] := by
   exact oj1538 (by decide) (by decide) h000M h101M h203M h307M h415M h531M h663M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
 end Moeller
@@ -8340,7 +9555,7 @@ def v000Px14 : ℕ := eval% zzAvg 4545 3076 [] 1 u0x14 v000Px13
 lemma e000Px14 : zzAvg 4545 3076 [] 1 u0x14 v000Px13 = v000Px14 := by decide +kernel
 def v000Px15 : ℕ := eval% zzAvg 4545 3076 [] 1 u0x15 v000Px14
 lemma e000Px15 : zzAvg 4545 3076 [] 1 u0x15 v000Px14 = v000Px15 := by decide +kernel
-noncomputable def v000P : ℕ := eval% zzAvg 4545 3076 [] 1 u0x16 v000Px15
+def v000P : ℕ := eval% zzAvg 4545 3076 [] 1 u0x16 v000Px15
 lemma e000P : zzAvg 4545 3076 [] 1 u0x16 v000Px15 = v000P := by decide +kernel
 lemma x000P : zzAvg 4545 3076 [] 1 u0 1 = v000P := by
   unfold u0
@@ -8378,7 +9593,7 @@ def v000Mx14 : ℕ := eval% zzAvg 4545 3076 [] (-1) u0x14 v000Mx13
 lemma e000Mx14 : zzAvg 4545 3076 [] (-1) u0x14 v000Mx13 = v000Mx14 := by decide +kernel
 def v000Mx15 : ℕ := eval% zzAvg 4545 3076 [] (-1) u0x15 v000Mx14
 lemma e000Mx15 : zzAvg 4545 3076 [] (-1) u0x15 v000Mx14 = v000Mx15 := by decide +kernel
-noncomputable def v000M : ℕ := eval% zzAvg 4545 3076 [] (-1) u0x16 v000Mx15
+def v000M : ℕ := eval% zzAvg 4545 3076 [] (-1) u0x16 v000Mx15
 lemma e000M : zzAvg 4545 3076 [] (-1) u0x16 v000Mx15 = v000M := by decide +kernel
 lemma x000M : zzAvg 4545 3076 [] (-1) u0 1 = v000M := by
   unfold u0
@@ -8394,54 +9609,54 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 100000000 in
 lemma hu1 : u1.Nodup ∧ u1.toFinset = t1 ∧ ∀ p ∈ t1, Nat.Prime p := by
   refine ⟨?_,?_,fun p h => outer3076_prime p (Finset.mem_filter.mp h).1⟩ <;> decide +kernel
-def v100Px0 : ℕ := eval% zzAvg 4545 3076 [] 1 u1x0 1
-lemma e100Px0 : zzAvg 4545 3076 [] 1 u1x0 1 = v100Px0 := by decide +kernel
+def v100Px0 : ℕ := eval% zzAvg 4545 3076 [] 1 u1x0 v000P
+lemma e100Px0 : zzAvg 4545 3076 [] 1 u1x0 v000P = v100Px0 := by decide +kernel
 def v100Px1 : ℕ := eval% zzAvg 4545 3076 [] 1 u1x1 v100Px0
 lemma e100Px1 : zzAvg 4545 3076 [] 1 u1x1 v100Px0 = v100Px1 := by decide +kernel
 def v100Px2 : ℕ := eval% zzAvg 4545 3076 [] 1 u1x2 v100Px1
 lemma e100Px2 : zzAvg 4545 3076 [] 1 u1x2 v100Px1 = v100Px2 := by decide +kernel
-noncomputable def v100P : ℕ := eval% zzAvg 4545 3076 [] 1 u1x3 v100Px2
+def v100P : ℕ := eval% zzAvg 4545 3076 [] 1 u1x3 v100Px2
 lemma e100P : zzAvg 4545 3076 [] 1 u1x3 v100Px2 = v100P := by decide +kernel
-lemma x100P : zzAvg 4545 3076 [] 1 u1 1 = v100P := by
+lemma x100P : zzAvg 4545 3076 [] 1 u1 v000P = v100P := by
   unfold u1
   simp only [ogApp,e100Px0,e100Px1,e100Px2,e100P]
-lemma h100P : packLarge (2^4545) 3076 [].toFinset t1 1 ≡ (v100P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu1 x100P
-def v100Mx0 : ℕ := eval% zzAvg 4545 3076 [] (-1) u1x0 1
-lemma e100Mx0 : zzAvg 4545 3076 [] (-1) u1x0 1 = v100Mx0 := by decide +kernel
+lemma h100P : (v000P:ℤ) * packLarge (2^4545) 3076 [].toFinset t1 1 ≡ (v100P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu1 x100P
+def v100Mx0 : ℕ := eval% zzAvg 4545 3076 [] (-1) u1x0 v000M
+lemma e100Mx0 : zzAvg 4545 3076 [] (-1) u1x0 v000M = v100Mx0 := by decide +kernel
 def v100Mx1 : ℕ := eval% zzAvg 4545 3076 [] (-1) u1x1 v100Mx0
 lemma e100Mx1 : zzAvg 4545 3076 [] (-1) u1x1 v100Mx0 = v100Mx1 := by decide +kernel
 def v100Mx2 : ℕ := eval% zzAvg 4545 3076 [] (-1) u1x2 v100Mx1
 lemma e100Mx2 : zzAvg 4545 3076 [] (-1) u1x2 v100Mx1 = v100Mx2 := by decide +kernel
-noncomputable def v100M : ℕ := eval% zzAvg 4545 3076 [] (-1) u1x3 v100Mx2
+def v100M : ℕ := eval% zzAvg 4545 3076 [] (-1) u1x3 v100Mx2
 lemma e100M : zzAvg 4545 3076 [] (-1) u1x3 v100Mx2 = v100M := by decide +kernel
-lemma x100M : zzAvg 4545 3076 [] (-1) u1 1 = v100M := by
+lemma x100M : zzAvg 4545 3076 [] (-1) u1 v000M = v100M := by
   unfold u1
   simp only [ogApp,e100Mx0,e100Mx1,e100Mx2,e100M]
-lemma h100M : packLarge (2^4545) 3076 [].toFinset t1 (-1) ≡ (v100M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu1 x100M
-def v101Px0 : ℕ := eval% zzAvg 4545 3076 [3] 1 u1x0 1
-lemma e101Px0 : zzAvg 4545 3076 [3] 1 u1x0 1 = v101Px0 := by decide +kernel
+lemma h100M : (v000M:ℤ) * packLarge (2^4545) 3076 [].toFinset t1 (-1) ≡ (v100M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu1 x100M
+def v101Px0 : ℕ := eval% zzAvg 4545 3076 [3] 1 u1x0 v000P
+lemma e101Px0 : zzAvg 4545 3076 [3] 1 u1x0 v000P = v101Px0 := by decide +kernel
 def v101Px1 : ℕ := eval% zzAvg 4545 3076 [3] 1 u1x1 v101Px0
 lemma e101Px1 : zzAvg 4545 3076 [3] 1 u1x1 v101Px0 = v101Px1 := by decide +kernel
 def v101Px2 : ℕ := eval% zzAvg 4545 3076 [3] 1 u1x2 v101Px1
 lemma e101Px2 : zzAvg 4545 3076 [3] 1 u1x2 v101Px1 = v101Px2 := by decide +kernel
-noncomputable def v101P : ℕ := eval% zzAvg 4545 3076 [3] 1 u1x3 v101Px2
+def v101P : ℕ := eval% zzAvg 4545 3076 [3] 1 u1x3 v101Px2
 lemma e101P : zzAvg 4545 3076 [3] 1 u1x3 v101Px2 = v101P := by decide +kernel
-lemma x101P : zzAvg 4545 3076 [3] 1 u1 1 = v101P := by
+lemma x101P : zzAvg 4545 3076 [3] 1 u1 v000P = v101P := by
   unfold u1
   simp only [ogApp,e101Px0,e101Px1,e101Px2,e101P]
-lemma h101P : packLarge (2^4545) 3076 [3].toFinset t1 1 ≡ (v101P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu1 x101P
-def v101Mx0 : ℕ := eval% zzAvg 4545 3076 [3] (-1) u1x0 1
-lemma e101Mx0 : zzAvg 4545 3076 [3] (-1) u1x0 1 = v101Mx0 := by decide +kernel
+lemma h101P : (v000P:ℤ) * packLarge (2^4545) 3076 [3].toFinset t1 1 ≡ (v101P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu1 x101P
+def v101Mx0 : ℕ := eval% zzAvg 4545 3076 [3] (-1) u1x0 v000M
+lemma e101Mx0 : zzAvg 4545 3076 [3] (-1) u1x0 v000M = v101Mx0 := by decide +kernel
 def v101Mx1 : ℕ := eval% zzAvg 4545 3076 [3] (-1) u1x1 v101Mx0
 lemma e101Mx1 : zzAvg 4545 3076 [3] (-1) u1x1 v101Mx0 = v101Mx1 := by decide +kernel
 def v101Mx2 : ℕ := eval% zzAvg 4545 3076 [3] (-1) u1x2 v101Mx1
 lemma e101Mx2 : zzAvg 4545 3076 [3] (-1) u1x2 v101Mx1 = v101Mx2 := by decide +kernel
-noncomputable def v101M : ℕ := eval% zzAvg 4545 3076 [3] (-1) u1x3 v101Mx2
+def v101M : ℕ := eval% zzAvg 4545 3076 [3] (-1) u1x3 v101Mx2
 lemma e101M : zzAvg 4545 3076 [3] (-1) u1x3 v101Mx2 = v101M := by decide +kernel
-lemma x101M : zzAvg 4545 3076 [3] (-1) u1 1 = v101M := by
+lemma x101M : zzAvg 4545 3076 [3] (-1) u1 v000M = v101M := by
   unfold u1
   simp only [ogApp,e101Mx0,e101Mx1,e101Mx2,e101M]
-lemma h101M : packLarge (2^4545) 3076 [3].toFinset t1 (-1) ≡ (v101M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu1 x101M
+lemma h101M : (v000M:ℤ) * packLarge (2^4545) 3076 [3].toFinset t1 (-1) ≡ (v101M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu1 x101M
 def t2 := outerBand 3076 outer3076 5 7
 def u2x0 : List ℕ := [443,449,457,461,463,467,479,487,491,499,503,509,521,523,541,547]
 def u2x1 : List ℕ := [557,563,569,571,577,587,593,599,601,607,613]
@@ -8450,70 +9665,70 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 100000000 in
 lemma hu2 : u2.Nodup ∧ u2.toFinset = t2 ∧ ∀ p ∈ t2, Nat.Prime p := by
   refine ⟨?_,?_,fun p h => outer3076_prime p (Finset.mem_filter.mp h).1⟩ <;> decide +kernel
-def v200Px0 : ℕ := eval% zzAvg 4545 3076 [] 1 u2x0 1
-lemma e200Px0 : zzAvg 4545 3076 [] 1 u2x0 1 = v200Px0 := by decide +kernel
-noncomputable def v200P : ℕ := eval% zzAvg 4545 3076 [] 1 u2x1 v200Px0
+def v200Px0 : ℕ := eval% zzAvg 4545 3076 [] 1 u2x0 v100P
+lemma e200Px0 : zzAvg 4545 3076 [] 1 u2x0 v100P = v200Px0 := by decide +kernel
+def v200P : ℕ := eval% zzAvg 4545 3076 [] 1 u2x1 v200Px0
 lemma e200P : zzAvg 4545 3076 [] 1 u2x1 v200Px0 = v200P := by decide +kernel
-lemma x200P : zzAvg 4545 3076 [] 1 u2 1 = v200P := by
+lemma x200P : zzAvg 4545 3076 [] 1 u2 v100P = v200P := by
   unfold u2
   simp only [ogApp,e200Px0,e200P]
-lemma h200P : packLarge (2^4545) 3076 [].toFinset t2 1 ≡ (v200P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu2 x200P
-def v200Mx0 : ℕ := eval% zzAvg 4545 3076 [] (-1) u2x0 1
-lemma e200Mx0 : zzAvg 4545 3076 [] (-1) u2x0 1 = v200Mx0 := by decide +kernel
-noncomputable def v200M : ℕ := eval% zzAvg 4545 3076 [] (-1) u2x1 v200Mx0
+lemma h200P : (v100P:ℤ) * packLarge (2^4545) 3076 [].toFinset t2 1 ≡ (v200P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu2 x200P
+def v200Mx0 : ℕ := eval% zzAvg 4545 3076 [] (-1) u2x0 v100M
+lemma e200Mx0 : zzAvg 4545 3076 [] (-1) u2x0 v100M = v200Mx0 := by decide +kernel
+def v200M : ℕ := eval% zzAvg 4545 3076 [] (-1) u2x1 v200Mx0
 lemma e200M : zzAvg 4545 3076 [] (-1) u2x1 v200Mx0 = v200M := by decide +kernel
-lemma x200M : zzAvg 4545 3076 [] (-1) u2 1 = v200M := by
+lemma x200M : zzAvg 4545 3076 [] (-1) u2 v100M = v200M := by
   unfold u2
   simp only [ogApp,e200Mx0,e200M]
-lemma h200M : packLarge (2^4545) 3076 [].toFinset t2 (-1) ≡ (v200M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu2 x200M
-def v201Px0 : ℕ := eval% zzAvg 4545 3076 [3] 1 u2x0 1
-lemma e201Px0 : zzAvg 4545 3076 [3] 1 u2x0 1 = v201Px0 := by decide +kernel
-noncomputable def v201P : ℕ := eval% zzAvg 4545 3076 [3] 1 u2x1 v201Px0
+lemma h200M : (v100M:ℤ) * packLarge (2^4545) 3076 [].toFinset t2 (-1) ≡ (v200M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu2 x200M
+def v201Px0 : ℕ := eval% zzAvg 4545 3076 [3] 1 u2x0 v101P
+lemma e201Px0 : zzAvg 4545 3076 [3] 1 u2x0 v101P = v201Px0 := by decide +kernel
+def v201P : ℕ := eval% zzAvg 4545 3076 [3] 1 u2x1 v201Px0
 lemma e201P : zzAvg 4545 3076 [3] 1 u2x1 v201Px0 = v201P := by decide +kernel
-lemma x201P : zzAvg 4545 3076 [3] 1 u2 1 = v201P := by
+lemma x201P : zzAvg 4545 3076 [3] 1 u2 v101P = v201P := by
   unfold u2
   simp only [ogApp,e201Px0,e201P]
-lemma h201P : packLarge (2^4545) 3076 [3].toFinset t2 1 ≡ (v201P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu2 x201P
-def v201Mx0 : ℕ := eval% zzAvg 4545 3076 [3] (-1) u2x0 1
-lemma e201Mx0 : zzAvg 4545 3076 [3] (-1) u2x0 1 = v201Mx0 := by decide +kernel
-noncomputable def v201M : ℕ := eval% zzAvg 4545 3076 [3] (-1) u2x1 v201Mx0
+lemma h201P : (v101P:ℤ) * packLarge (2^4545) 3076 [3].toFinset t2 1 ≡ (v201P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu2 x201P
+def v201Mx0 : ℕ := eval% zzAvg 4545 3076 [3] (-1) u2x0 v101M
+lemma e201Mx0 : zzAvg 4545 3076 [3] (-1) u2x0 v101M = v201Mx0 := by decide +kernel
+def v201M : ℕ := eval% zzAvg 4545 3076 [3] (-1) u2x1 v201Mx0
 lemma e201M : zzAvg 4545 3076 [3] (-1) u2x1 v201Mx0 = v201M := by decide +kernel
-lemma x201M : zzAvg 4545 3076 [3] (-1) u2 1 = v201M := by
+lemma x201M : zzAvg 4545 3076 [3] (-1) u2 v101M = v201M := by
   unfold u2
   simp only [ogApp,e201Mx0,e201M]
-lemma h201M : packLarge (2^4545) 3076 [3].toFinset t2 (-1) ≡ (v201M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu2 x201M
-def v202Px0 : ℕ := eval% zzAvg 4545 3076 [5] 1 u2x0 1
-lemma e202Px0 : zzAvg 4545 3076 [5] 1 u2x0 1 = v202Px0 := by decide +kernel
-noncomputable def v202P : ℕ := eval% zzAvg 4545 3076 [5] 1 u2x1 v202Px0
+lemma h201M : (v101M:ℤ) * packLarge (2^4545) 3076 [3].toFinset t2 (-1) ≡ (v201M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu2 x201M
+def v202Px0 : ℕ := eval% zzAvg 4545 3076 [5] 1 u2x0 v100P
+lemma e202Px0 : zzAvg 4545 3076 [5] 1 u2x0 v100P = v202Px0 := by decide +kernel
+def v202P : ℕ := eval% zzAvg 4545 3076 [5] 1 u2x1 v202Px0
 lemma e202P : zzAvg 4545 3076 [5] 1 u2x1 v202Px0 = v202P := by decide +kernel
-lemma x202P : zzAvg 4545 3076 [5] 1 u2 1 = v202P := by
+lemma x202P : zzAvg 4545 3076 [5] 1 u2 v100P = v202P := by
   unfold u2
   simp only [ogApp,e202Px0,e202P]
-lemma h202P : packLarge (2^4545) 3076 [5].toFinset t2 1 ≡ (v202P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu2 x202P
-def v202Mx0 : ℕ := eval% zzAvg 4545 3076 [5] (-1) u2x0 1
-lemma e202Mx0 : zzAvg 4545 3076 [5] (-1) u2x0 1 = v202Mx0 := by decide +kernel
-noncomputable def v202M : ℕ := eval% zzAvg 4545 3076 [5] (-1) u2x1 v202Mx0
+lemma h202P : (v100P:ℤ) * packLarge (2^4545) 3076 [5].toFinset t2 1 ≡ (v202P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu2 x202P
+def v202Mx0 : ℕ := eval% zzAvg 4545 3076 [5] (-1) u2x0 v100M
+lemma e202Mx0 : zzAvg 4545 3076 [5] (-1) u2x0 v100M = v202Mx0 := by decide +kernel
+def v202M : ℕ := eval% zzAvg 4545 3076 [5] (-1) u2x1 v202Mx0
 lemma e202M : zzAvg 4545 3076 [5] (-1) u2x1 v202Mx0 = v202M := by decide +kernel
-lemma x202M : zzAvg 4545 3076 [5] (-1) u2 1 = v202M := by
+lemma x202M : zzAvg 4545 3076 [5] (-1) u2 v100M = v202M := by
   unfold u2
   simp only [ogApp,e202Mx0,e202M]
-lemma h202M : packLarge (2^4545) 3076 [5].toFinset t2 (-1) ≡ (v202M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu2 x202M
-def v203Px0 : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u2x0 1
-lemma e203Px0 : zzAvg 4545 3076 [3,5] 1 u2x0 1 = v203Px0 := by decide +kernel
-noncomputable def v203P : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u2x1 v203Px0
+lemma h202M : (v100M:ℤ) * packLarge (2^4545) 3076 [5].toFinset t2 (-1) ≡ (v202M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu2 x202M
+def v203Px0 : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u2x0 v101P
+lemma e203Px0 : zzAvg 4545 3076 [3,5] 1 u2x0 v101P = v203Px0 := by decide +kernel
+def v203P : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u2x1 v203Px0
 lemma e203P : zzAvg 4545 3076 [3,5] 1 u2x1 v203Px0 = v203P := by decide +kernel
-lemma x203P : zzAvg 4545 3076 [3,5] 1 u2 1 = v203P := by
+lemma x203P : zzAvg 4545 3076 [3,5] 1 u2 v101P = v203P := by
   unfold u2
   simp only [ogApp,e203Px0,e203P]
-lemma h203P : packLarge (2^4545) 3076 [3,5].toFinset t2 1 ≡ (v203P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu2 x203P
-def v203Mx0 : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u2x0 1
-lemma e203Mx0 : zzAvg 4545 3076 [3,5] (-1) u2x0 1 = v203Mx0 := by decide +kernel
-noncomputable def v203M : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u2x1 v203Mx0
+lemma h203P : (v101P:ℤ) * packLarge (2^4545) 3076 [3,5].toFinset t2 1 ≡ (v203P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu2 x203P
+def v203Mx0 : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u2x0 v101M
+lemma e203Mx0 : zzAvg 4545 3076 [3,5] (-1) u2x0 v101M = v203Mx0 := by decide +kernel
+def v203M : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u2x1 v203Mx0
 lemma e203M : zzAvg 4545 3076 [3,5] (-1) u2x1 v203Mx0 = v203M := by decide +kernel
-lemma x203M : zzAvg 4545 3076 [3,5] (-1) u2 1 = v203M := by
+lemma x203M : zzAvg 4545 3076 [3,5] (-1) u2 v101M = v203M := by
   unfold u2
   simp only [ogApp,e203Mx0,e203M]
-lemma h203M : packLarge (2^4545) 3076 [3,5].toFinset t2 (-1) ≡ (v203M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu2 x203M
+lemma h203M : (v101M:ℤ) * packLarge (2^4545) 3076 [3,5].toFinset t2 (-1) ≡ (v203M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu2 x203M
 def t3 := outerBand 3076 outer3076 7 11
 def u3x0 : List ℕ := [281,283,293,307,311,313,317,331,337,347,349,353,359,367,373,379]
 def u3x1 : List ℕ := [383,389,397,401,409,419,421,431,433,439]
@@ -8522,134 +9737,134 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 100000000 in
 lemma hu3 : u3.Nodup ∧ u3.toFinset = t3 ∧ ∀ p ∈ t3, Nat.Prime p := by
   refine ⟨?_,?_,fun p h => outer3076_prime p (Finset.mem_filter.mp h).1⟩ <;> decide +kernel
-def v300Px0 : ℕ := eval% zzAvg 4545 3076 [] 1 u3x0 1
-lemma e300Px0 : zzAvg 4545 3076 [] 1 u3x0 1 = v300Px0 := by decide +kernel
-noncomputable def v300P : ℕ := eval% zzAvg 4545 3076 [] 1 u3x1 v300Px0
+def v300Px0 : ℕ := eval% zzAvg 4545 3076 [] 1 u3x0 v200P
+lemma e300Px0 : zzAvg 4545 3076 [] 1 u3x0 v200P = v300Px0 := by decide +kernel
+def v300P : ℕ := eval% zzAvg 4545 3076 [] 1 u3x1 v300Px0
 lemma e300P : zzAvg 4545 3076 [] 1 u3x1 v300Px0 = v300P := by decide +kernel
-lemma x300P : zzAvg 4545 3076 [] 1 u3 1 = v300P := by
+lemma x300P : zzAvg 4545 3076 [] 1 u3 v200P = v300P := by
   unfold u3
   simp only [ogApp,e300Px0,e300P]
-lemma h300P : packLarge (2^4545) 3076 [].toFinset t3 1 ≡ (v300P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x300P
-def v300Mx0 : ℕ := eval% zzAvg 4545 3076 [] (-1) u3x0 1
-lemma e300Mx0 : zzAvg 4545 3076 [] (-1) u3x0 1 = v300Mx0 := by decide +kernel
-noncomputable def v300M : ℕ := eval% zzAvg 4545 3076 [] (-1) u3x1 v300Mx0
+lemma h300P : (v200P:ℤ) * packLarge (2^4545) 3076 [].toFinset t3 1 ≡ (v300P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x300P
+def v300Mx0 : ℕ := eval% zzAvg 4545 3076 [] (-1) u3x0 v200M
+lemma e300Mx0 : zzAvg 4545 3076 [] (-1) u3x0 v200M = v300Mx0 := by decide +kernel
+def v300M : ℕ := eval% zzAvg 4545 3076 [] (-1) u3x1 v300Mx0
 lemma e300M : zzAvg 4545 3076 [] (-1) u3x1 v300Mx0 = v300M := by decide +kernel
-lemma x300M : zzAvg 4545 3076 [] (-1) u3 1 = v300M := by
+lemma x300M : zzAvg 4545 3076 [] (-1) u3 v200M = v300M := by
   unfold u3
   simp only [ogApp,e300Mx0,e300M]
-lemma h300M : packLarge (2^4545) 3076 [].toFinset t3 (-1) ≡ (v300M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x300M
-def v301Px0 : ℕ := eval% zzAvg 4545 3076 [3] 1 u3x0 1
-lemma e301Px0 : zzAvg 4545 3076 [3] 1 u3x0 1 = v301Px0 := by decide +kernel
-noncomputable def v301P : ℕ := eval% zzAvg 4545 3076 [3] 1 u3x1 v301Px0
+lemma h300M : (v200M:ℤ) * packLarge (2^4545) 3076 [].toFinset t3 (-1) ≡ (v300M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x300M
+def v301Px0 : ℕ := eval% zzAvg 4545 3076 [3] 1 u3x0 v201P
+lemma e301Px0 : zzAvg 4545 3076 [3] 1 u3x0 v201P = v301Px0 := by decide +kernel
+def v301P : ℕ := eval% zzAvg 4545 3076 [3] 1 u3x1 v301Px0
 lemma e301P : zzAvg 4545 3076 [3] 1 u3x1 v301Px0 = v301P := by decide +kernel
-lemma x301P : zzAvg 4545 3076 [3] 1 u3 1 = v301P := by
+lemma x301P : zzAvg 4545 3076 [3] 1 u3 v201P = v301P := by
   unfold u3
   simp only [ogApp,e301Px0,e301P]
-lemma h301P : packLarge (2^4545) 3076 [3].toFinset t3 1 ≡ (v301P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x301P
-def v301Mx0 : ℕ := eval% zzAvg 4545 3076 [3] (-1) u3x0 1
-lemma e301Mx0 : zzAvg 4545 3076 [3] (-1) u3x0 1 = v301Mx0 := by decide +kernel
-noncomputable def v301M : ℕ := eval% zzAvg 4545 3076 [3] (-1) u3x1 v301Mx0
+lemma h301P : (v201P:ℤ) * packLarge (2^4545) 3076 [3].toFinset t3 1 ≡ (v301P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x301P
+def v301Mx0 : ℕ := eval% zzAvg 4545 3076 [3] (-1) u3x0 v201M
+lemma e301Mx0 : zzAvg 4545 3076 [3] (-1) u3x0 v201M = v301Mx0 := by decide +kernel
+def v301M : ℕ := eval% zzAvg 4545 3076 [3] (-1) u3x1 v301Mx0
 lemma e301M : zzAvg 4545 3076 [3] (-1) u3x1 v301Mx0 = v301M := by decide +kernel
-lemma x301M : zzAvg 4545 3076 [3] (-1) u3 1 = v301M := by
+lemma x301M : zzAvg 4545 3076 [3] (-1) u3 v201M = v301M := by
   unfold u3
   simp only [ogApp,e301Mx0,e301M]
-lemma h301M : packLarge (2^4545) 3076 [3].toFinset t3 (-1) ≡ (v301M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x301M
-def v302Px0 : ℕ := eval% zzAvg 4545 3076 [5] 1 u3x0 1
-lemma e302Px0 : zzAvg 4545 3076 [5] 1 u3x0 1 = v302Px0 := by decide +kernel
-noncomputable def v302P : ℕ := eval% zzAvg 4545 3076 [5] 1 u3x1 v302Px0
+lemma h301M : (v201M:ℤ) * packLarge (2^4545) 3076 [3].toFinset t3 (-1) ≡ (v301M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x301M
+def v302Px0 : ℕ := eval% zzAvg 4545 3076 [5] 1 u3x0 v202P
+lemma e302Px0 : zzAvg 4545 3076 [5] 1 u3x0 v202P = v302Px0 := by decide +kernel
+def v302P : ℕ := eval% zzAvg 4545 3076 [5] 1 u3x1 v302Px0
 lemma e302P : zzAvg 4545 3076 [5] 1 u3x1 v302Px0 = v302P := by decide +kernel
-lemma x302P : zzAvg 4545 3076 [5] 1 u3 1 = v302P := by
+lemma x302P : zzAvg 4545 3076 [5] 1 u3 v202P = v302P := by
   unfold u3
   simp only [ogApp,e302Px0,e302P]
-lemma h302P : packLarge (2^4545) 3076 [5].toFinset t3 1 ≡ (v302P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x302P
-def v302Mx0 : ℕ := eval% zzAvg 4545 3076 [5] (-1) u3x0 1
-lemma e302Mx0 : zzAvg 4545 3076 [5] (-1) u3x0 1 = v302Mx0 := by decide +kernel
-noncomputable def v302M : ℕ := eval% zzAvg 4545 3076 [5] (-1) u3x1 v302Mx0
+lemma h302P : (v202P:ℤ) * packLarge (2^4545) 3076 [5].toFinset t3 1 ≡ (v302P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x302P
+def v302Mx0 : ℕ := eval% zzAvg 4545 3076 [5] (-1) u3x0 v202M
+lemma e302Mx0 : zzAvg 4545 3076 [5] (-1) u3x0 v202M = v302Mx0 := by decide +kernel
+def v302M : ℕ := eval% zzAvg 4545 3076 [5] (-1) u3x1 v302Mx0
 lemma e302M : zzAvg 4545 3076 [5] (-1) u3x1 v302Mx0 = v302M := by decide +kernel
-lemma x302M : zzAvg 4545 3076 [5] (-1) u3 1 = v302M := by
+lemma x302M : zzAvg 4545 3076 [5] (-1) u3 v202M = v302M := by
   unfold u3
   simp only [ogApp,e302Mx0,e302M]
-lemma h302M : packLarge (2^4545) 3076 [5].toFinset t3 (-1) ≡ (v302M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x302M
-def v303Px0 : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u3x0 1
-lemma e303Px0 : zzAvg 4545 3076 [3,5] 1 u3x0 1 = v303Px0 := by decide +kernel
-noncomputable def v303P : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u3x1 v303Px0
+lemma h302M : (v202M:ℤ) * packLarge (2^4545) 3076 [5].toFinset t3 (-1) ≡ (v302M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x302M
+def v303Px0 : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u3x0 v203P
+lemma e303Px0 : zzAvg 4545 3076 [3,5] 1 u3x0 v203P = v303Px0 := by decide +kernel
+def v303P : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u3x1 v303Px0
 lemma e303P : zzAvg 4545 3076 [3,5] 1 u3x1 v303Px0 = v303P := by decide +kernel
-lemma x303P : zzAvg 4545 3076 [3,5] 1 u3 1 = v303P := by
+lemma x303P : zzAvg 4545 3076 [3,5] 1 u3 v203P = v303P := by
   unfold u3
   simp only [ogApp,e303Px0,e303P]
-lemma h303P : packLarge (2^4545) 3076 [3,5].toFinset t3 1 ≡ (v303P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x303P
-def v303Mx0 : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u3x0 1
-lemma e303Mx0 : zzAvg 4545 3076 [3,5] (-1) u3x0 1 = v303Mx0 := by decide +kernel
-noncomputable def v303M : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u3x1 v303Mx0
+lemma h303P : (v203P:ℤ) * packLarge (2^4545) 3076 [3,5].toFinset t3 1 ≡ (v303P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x303P
+def v303Mx0 : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u3x0 v203M
+lemma e303Mx0 : zzAvg 4545 3076 [3,5] (-1) u3x0 v203M = v303Mx0 := by decide +kernel
+def v303M : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u3x1 v303Mx0
 lemma e303M : zzAvg 4545 3076 [3,5] (-1) u3x1 v303Mx0 = v303M := by decide +kernel
-lemma x303M : zzAvg 4545 3076 [3,5] (-1) u3 1 = v303M := by
+lemma x303M : zzAvg 4545 3076 [3,5] (-1) u3 v203M = v303M := by
   unfold u3
   simp only [ogApp,e303Mx0,e303M]
-lemma h303M : packLarge (2^4545) 3076 [3,5].toFinset t3 (-1) ≡ (v303M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x303M
-def v304Px0 : ℕ := eval% zzAvg 4545 3076 [7] 1 u3x0 1
-lemma e304Px0 : zzAvg 4545 3076 [7] 1 u3x0 1 = v304Px0 := by decide +kernel
-noncomputable def v304P : ℕ := eval% zzAvg 4545 3076 [7] 1 u3x1 v304Px0
+lemma h303M : (v203M:ℤ) * packLarge (2^4545) 3076 [3,5].toFinset t3 (-1) ≡ (v303M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x303M
+def v304Px0 : ℕ := eval% zzAvg 4545 3076 [7] 1 u3x0 v200P
+lemma e304Px0 : zzAvg 4545 3076 [7] 1 u3x0 v200P = v304Px0 := by decide +kernel
+def v304P : ℕ := eval% zzAvg 4545 3076 [7] 1 u3x1 v304Px0
 lemma e304P : zzAvg 4545 3076 [7] 1 u3x1 v304Px0 = v304P := by decide +kernel
-lemma x304P : zzAvg 4545 3076 [7] 1 u3 1 = v304P := by
+lemma x304P : zzAvg 4545 3076 [7] 1 u3 v200P = v304P := by
   unfold u3
   simp only [ogApp,e304Px0,e304P]
-lemma h304P : packLarge (2^4545) 3076 [7].toFinset t3 1 ≡ (v304P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x304P
-def v304Mx0 : ℕ := eval% zzAvg 4545 3076 [7] (-1) u3x0 1
-lemma e304Mx0 : zzAvg 4545 3076 [7] (-1) u3x0 1 = v304Mx0 := by decide +kernel
-noncomputable def v304M : ℕ := eval% zzAvg 4545 3076 [7] (-1) u3x1 v304Mx0
+lemma h304P : (v200P:ℤ) * packLarge (2^4545) 3076 [7].toFinset t3 1 ≡ (v304P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x304P
+def v304Mx0 : ℕ := eval% zzAvg 4545 3076 [7] (-1) u3x0 v200M
+lemma e304Mx0 : zzAvg 4545 3076 [7] (-1) u3x0 v200M = v304Mx0 := by decide +kernel
+def v304M : ℕ := eval% zzAvg 4545 3076 [7] (-1) u3x1 v304Mx0
 lemma e304M : zzAvg 4545 3076 [7] (-1) u3x1 v304Mx0 = v304M := by decide +kernel
-lemma x304M : zzAvg 4545 3076 [7] (-1) u3 1 = v304M := by
+lemma x304M : zzAvg 4545 3076 [7] (-1) u3 v200M = v304M := by
   unfold u3
   simp only [ogApp,e304Mx0,e304M]
-lemma h304M : packLarge (2^4545) 3076 [7].toFinset t3 (-1) ≡ (v304M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x304M
-def v305Px0 : ℕ := eval% zzAvg 4545 3076 [3,7] 1 u3x0 1
-lemma e305Px0 : zzAvg 4545 3076 [3,7] 1 u3x0 1 = v305Px0 := by decide +kernel
-noncomputable def v305P : ℕ := eval% zzAvg 4545 3076 [3,7] 1 u3x1 v305Px0
+lemma h304M : (v200M:ℤ) * packLarge (2^4545) 3076 [7].toFinset t3 (-1) ≡ (v304M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x304M
+def v305Px0 : ℕ := eval% zzAvg 4545 3076 [3,7] 1 u3x0 v201P
+lemma e305Px0 : zzAvg 4545 3076 [3,7] 1 u3x0 v201P = v305Px0 := by decide +kernel
+def v305P : ℕ := eval% zzAvg 4545 3076 [3,7] 1 u3x1 v305Px0
 lemma e305P : zzAvg 4545 3076 [3,7] 1 u3x1 v305Px0 = v305P := by decide +kernel
-lemma x305P : zzAvg 4545 3076 [3,7] 1 u3 1 = v305P := by
+lemma x305P : zzAvg 4545 3076 [3,7] 1 u3 v201P = v305P := by
   unfold u3
   simp only [ogApp,e305Px0,e305P]
-lemma h305P : packLarge (2^4545) 3076 [3,7].toFinset t3 1 ≡ (v305P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x305P
-def v305Mx0 : ℕ := eval% zzAvg 4545 3076 [3,7] (-1) u3x0 1
-lemma e305Mx0 : zzAvg 4545 3076 [3,7] (-1) u3x0 1 = v305Mx0 := by decide +kernel
-noncomputable def v305M : ℕ := eval% zzAvg 4545 3076 [3,7] (-1) u3x1 v305Mx0
+lemma h305P : (v201P:ℤ) * packLarge (2^4545) 3076 [3,7].toFinset t3 1 ≡ (v305P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x305P
+def v305Mx0 : ℕ := eval% zzAvg 4545 3076 [3,7] (-1) u3x0 v201M
+lemma e305Mx0 : zzAvg 4545 3076 [3,7] (-1) u3x0 v201M = v305Mx0 := by decide +kernel
+def v305M : ℕ := eval% zzAvg 4545 3076 [3,7] (-1) u3x1 v305Mx0
 lemma e305M : zzAvg 4545 3076 [3,7] (-1) u3x1 v305Mx0 = v305M := by decide +kernel
-lemma x305M : zzAvg 4545 3076 [3,7] (-1) u3 1 = v305M := by
+lemma x305M : zzAvg 4545 3076 [3,7] (-1) u3 v201M = v305M := by
   unfold u3
   simp only [ogApp,e305Mx0,e305M]
-lemma h305M : packLarge (2^4545) 3076 [3,7].toFinset t3 (-1) ≡ (v305M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x305M
-def v306Px0 : ℕ := eval% zzAvg 4545 3076 [5,7] 1 u3x0 1
-lemma e306Px0 : zzAvg 4545 3076 [5,7] 1 u3x0 1 = v306Px0 := by decide +kernel
-noncomputable def v306P : ℕ := eval% zzAvg 4545 3076 [5,7] 1 u3x1 v306Px0
+lemma h305M : (v201M:ℤ) * packLarge (2^4545) 3076 [3,7].toFinset t3 (-1) ≡ (v305M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x305M
+def v306Px0 : ℕ := eval% zzAvg 4545 3076 [5,7] 1 u3x0 v202P
+lemma e306Px0 : zzAvg 4545 3076 [5,7] 1 u3x0 v202P = v306Px0 := by decide +kernel
+def v306P : ℕ := eval% zzAvg 4545 3076 [5,7] 1 u3x1 v306Px0
 lemma e306P : zzAvg 4545 3076 [5,7] 1 u3x1 v306Px0 = v306P := by decide +kernel
-lemma x306P : zzAvg 4545 3076 [5,7] 1 u3 1 = v306P := by
+lemma x306P : zzAvg 4545 3076 [5,7] 1 u3 v202P = v306P := by
   unfold u3
   simp only [ogApp,e306Px0,e306P]
-lemma h306P : packLarge (2^4545) 3076 [5,7].toFinset t3 1 ≡ (v306P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x306P
-def v306Mx0 : ℕ := eval% zzAvg 4545 3076 [5,7] (-1) u3x0 1
-lemma e306Mx0 : zzAvg 4545 3076 [5,7] (-1) u3x0 1 = v306Mx0 := by decide +kernel
-noncomputable def v306M : ℕ := eval% zzAvg 4545 3076 [5,7] (-1) u3x1 v306Mx0
+lemma h306P : (v202P:ℤ) * packLarge (2^4545) 3076 [5,7].toFinset t3 1 ≡ (v306P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x306P
+def v306Mx0 : ℕ := eval% zzAvg 4545 3076 [5,7] (-1) u3x0 v202M
+lemma e306Mx0 : zzAvg 4545 3076 [5,7] (-1) u3x0 v202M = v306Mx0 := by decide +kernel
+def v306M : ℕ := eval% zzAvg 4545 3076 [5,7] (-1) u3x1 v306Mx0
 lemma e306M : zzAvg 4545 3076 [5,7] (-1) u3x1 v306Mx0 = v306M := by decide +kernel
-lemma x306M : zzAvg 4545 3076 [5,7] (-1) u3 1 = v306M := by
+lemma x306M : zzAvg 4545 3076 [5,7] (-1) u3 v202M = v306M := by
   unfold u3
   simp only [ogApp,e306Mx0,e306M]
-lemma h306M : packLarge (2^4545) 3076 [5,7].toFinset t3 (-1) ≡ (v306M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x306M
-def v307Px0 : ℕ := eval% zzAvg 4545 3076 [3,5,7] 1 u3x0 1
-lemma e307Px0 : zzAvg 4545 3076 [3,5,7] 1 u3x0 1 = v307Px0 := by decide +kernel
-noncomputable def v307P : ℕ := eval% zzAvg 4545 3076 [3,5,7] 1 u3x1 v307Px0
+lemma h306M : (v202M:ℤ) * packLarge (2^4545) 3076 [5,7].toFinset t3 (-1) ≡ (v306M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x306M
+def v307Px0 : ℕ := eval% zzAvg 4545 3076 [3,5,7] 1 u3x0 v203P
+lemma e307Px0 : zzAvg 4545 3076 [3,5,7] 1 u3x0 v203P = v307Px0 := by decide +kernel
+def v307P : ℕ := eval% zzAvg 4545 3076 [3,5,7] 1 u3x1 v307Px0
 lemma e307P : zzAvg 4545 3076 [3,5,7] 1 u3x1 v307Px0 = v307P := by decide +kernel
-lemma x307P : zzAvg 4545 3076 [3,5,7] 1 u3 1 = v307P := by
+lemma x307P : zzAvg 4545 3076 [3,5,7] 1 u3 v203P = v307P := by
   unfold u3
   simp only [ogApp,e307Px0,e307P]
-lemma h307P : packLarge (2^4545) 3076 [3,5,7].toFinset t3 1 ≡ (v307P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x307P
-def v307Mx0 : ℕ := eval% zzAvg 4545 3076 [3,5,7] (-1) u3x0 1
-lemma e307Mx0 : zzAvg 4545 3076 [3,5,7] (-1) u3x0 1 = v307Mx0 := by decide +kernel
-noncomputable def v307M : ℕ := eval% zzAvg 4545 3076 [3,5,7] (-1) u3x1 v307Mx0
+lemma h307P : (v203P:ℤ) * packLarge (2^4545) 3076 [3,5,7].toFinset t3 1 ≡ (v307P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x307P
+def v307Mx0 : ℕ := eval% zzAvg 4545 3076 [3,5,7] (-1) u3x0 v203M
+lemma e307Mx0 : zzAvg 4545 3076 [3,5,7] (-1) u3x0 v203M = v307Mx0 := by decide +kernel
+def v307M : ℕ := eval% zzAvg 4545 3076 [3,5,7] (-1) u3x1 v307Mx0
 lemma e307M : zzAvg 4545 3076 [3,5,7] (-1) u3x1 v307Mx0 = v307M := by decide +kernel
-lemma x307M : zzAvg 4545 3076 [3,5,7] (-1) u3 1 = v307M := by
+lemma x307M : zzAvg 4545 3076 [3,5,7] (-1) u3 v203M = v307M := by
   unfold u3
   simp only [ogApp,e307Mx0,e307M]
-lemma h307M : packLarge (2^4545) 3076 [3,5,7].toFinset t3 (-1) ≡ (v307M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu3 x307M
+lemma h307M : (v203M:ℤ) * packLarge (2^4545) 3076 [3,5,7].toFinset t3 (-1) ≡ (v307M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu3 x307M
 def t4 := outerBand 3076 outer3076 11 13
 def u4x0 : List ℕ := [239,241,251,257,263,269,271,277]
 def u4 := u4x0
@@ -8657,102 +9872,102 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 100000000 in
 lemma hu4 : u4.Nodup ∧ u4.toFinset = t4 ∧ ∀ p ∈ t4, Nat.Prime p := by
   refine ⟨?_,?_,fun p h => outer3076_prime p (Finset.mem_filter.mp h).1⟩ <;> decide +kernel
-noncomputable def v400P : ℕ := eval% zzAvg 4545 3076 [] 1 u4x0 1
-lemma e400P : zzAvg 4545 3076 [] 1 u4x0 1 = v400P := by decide +kernel
-lemma h400P : packLarge (2^4545) 3076 [].toFinset t4 1 ≡ (v400P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e400P
-noncomputable def v400M : ℕ := eval% zzAvg 4545 3076 [] (-1) u4x0 1
-lemma e400M : zzAvg 4545 3076 [] (-1) u4x0 1 = v400M := by decide +kernel
-lemma h400M : packLarge (2^4545) 3076 [].toFinset t4 (-1) ≡ (v400M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e400M
-noncomputable def v401P : ℕ := eval% zzAvg 4545 3076 [3] 1 u4x0 1
-lemma e401P : zzAvg 4545 3076 [3] 1 u4x0 1 = v401P := by decide +kernel
-lemma h401P : packLarge (2^4545) 3076 [3].toFinset t4 1 ≡ (v401P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e401P
-noncomputable def v401M : ℕ := eval% zzAvg 4545 3076 [3] (-1) u4x0 1
-lemma e401M : zzAvg 4545 3076 [3] (-1) u4x0 1 = v401M := by decide +kernel
-lemma h401M : packLarge (2^4545) 3076 [3].toFinset t4 (-1) ≡ (v401M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e401M
-noncomputable def v402P : ℕ := eval% zzAvg 4545 3076 [5] 1 u4x0 1
-lemma e402P : zzAvg 4545 3076 [5] 1 u4x0 1 = v402P := by decide +kernel
-lemma h402P : packLarge (2^4545) 3076 [5].toFinset t4 1 ≡ (v402P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e402P
-noncomputable def v402M : ℕ := eval% zzAvg 4545 3076 [5] (-1) u4x0 1
-lemma e402M : zzAvg 4545 3076 [5] (-1) u4x0 1 = v402M := by decide +kernel
-lemma h402M : packLarge (2^4545) 3076 [5].toFinset t4 (-1) ≡ (v402M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e402M
-noncomputable def v403P : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u4x0 1
-lemma e403P : zzAvg 4545 3076 [3,5] 1 u4x0 1 = v403P := by decide +kernel
-lemma h403P : packLarge (2^4545) 3076 [3,5].toFinset t4 1 ≡ (v403P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e403P
-noncomputable def v403M : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u4x0 1
-lemma e403M : zzAvg 4545 3076 [3,5] (-1) u4x0 1 = v403M := by decide +kernel
-lemma h403M : packLarge (2^4545) 3076 [3,5].toFinset t4 (-1) ≡ (v403M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e403M
-noncomputable def v404P : ℕ := eval% zzAvg 4545 3076 [7] 1 u4x0 1
-lemma e404P : zzAvg 4545 3076 [7] 1 u4x0 1 = v404P := by decide +kernel
-lemma h404P : packLarge (2^4545) 3076 [7].toFinset t4 1 ≡ (v404P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e404P
-noncomputable def v404M : ℕ := eval% zzAvg 4545 3076 [7] (-1) u4x0 1
-lemma e404M : zzAvg 4545 3076 [7] (-1) u4x0 1 = v404M := by decide +kernel
-lemma h404M : packLarge (2^4545) 3076 [7].toFinset t4 (-1) ≡ (v404M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e404M
-noncomputable def v405P : ℕ := eval% zzAvg 4545 3076 [3,7] 1 u4x0 1
-lemma e405P : zzAvg 4545 3076 [3,7] 1 u4x0 1 = v405P := by decide +kernel
-lemma h405P : packLarge (2^4545) 3076 [3,7].toFinset t4 1 ≡ (v405P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e405P
-noncomputable def v405M : ℕ := eval% zzAvg 4545 3076 [3,7] (-1) u4x0 1
-lemma e405M : zzAvg 4545 3076 [3,7] (-1) u4x0 1 = v405M := by decide +kernel
-lemma h405M : packLarge (2^4545) 3076 [3,7].toFinset t4 (-1) ≡ (v405M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e405M
-noncomputable def v406P : ℕ := eval% zzAvg 4545 3076 [5,7] 1 u4x0 1
-lemma e406P : zzAvg 4545 3076 [5,7] 1 u4x0 1 = v406P := by decide +kernel
-lemma h406P : packLarge (2^4545) 3076 [5,7].toFinset t4 1 ≡ (v406P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e406P
-noncomputable def v406M : ℕ := eval% zzAvg 4545 3076 [5,7] (-1) u4x0 1
-lemma e406M : zzAvg 4545 3076 [5,7] (-1) u4x0 1 = v406M := by decide +kernel
-lemma h406M : packLarge (2^4545) 3076 [5,7].toFinset t4 (-1) ≡ (v406M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e406M
-noncomputable def v407P : ℕ := eval% zzAvg 4545 3076 [3,5,7] 1 u4x0 1
-lemma e407P : zzAvg 4545 3076 [3,5,7] 1 u4x0 1 = v407P := by decide +kernel
-lemma h407P : packLarge (2^4545) 3076 [3,5,7].toFinset t4 1 ≡ (v407P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e407P
-noncomputable def v407M : ℕ := eval% zzAvg 4545 3076 [3,5,7] (-1) u4x0 1
-lemma e407M : zzAvg 4545 3076 [3,5,7] (-1) u4x0 1 = v407M := by decide +kernel
-lemma h407M : packLarge (2^4545) 3076 [3,5,7].toFinset t4 (-1) ≡ (v407M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e407M
-noncomputable def v408P : ℕ := eval% zzAvg 4545 3076 [11] 1 u4x0 1
-lemma e408P : zzAvg 4545 3076 [11] 1 u4x0 1 = v408P := by decide +kernel
-lemma h408P : packLarge (2^4545) 3076 [11].toFinset t4 1 ≡ (v408P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e408P
-noncomputable def v408M : ℕ := eval% zzAvg 4545 3076 [11] (-1) u4x0 1
-lemma e408M : zzAvg 4545 3076 [11] (-1) u4x0 1 = v408M := by decide +kernel
-lemma h408M : packLarge (2^4545) 3076 [11].toFinset t4 (-1) ≡ (v408M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e408M
-noncomputable def v409P : ℕ := eval% zzAvg 4545 3076 [3,11] 1 u4x0 1
-lemma e409P : zzAvg 4545 3076 [3,11] 1 u4x0 1 = v409P := by decide +kernel
-lemma h409P : packLarge (2^4545) 3076 [3,11].toFinset t4 1 ≡ (v409P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e409P
-noncomputable def v409M : ℕ := eval% zzAvg 4545 3076 [3,11] (-1) u4x0 1
-lemma e409M : zzAvg 4545 3076 [3,11] (-1) u4x0 1 = v409M := by decide +kernel
-lemma h409M : packLarge (2^4545) 3076 [3,11].toFinset t4 (-1) ≡ (v409M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e409M
-noncomputable def v410P : ℕ := eval% zzAvg 4545 3076 [5,11] 1 u4x0 1
-lemma e410P : zzAvg 4545 3076 [5,11] 1 u4x0 1 = v410P := by decide +kernel
-lemma h410P : packLarge (2^4545) 3076 [5,11].toFinset t4 1 ≡ (v410P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e410P
-noncomputable def v410M : ℕ := eval% zzAvg 4545 3076 [5,11] (-1) u4x0 1
-lemma e410M : zzAvg 4545 3076 [5,11] (-1) u4x0 1 = v410M := by decide +kernel
-lemma h410M : packLarge (2^4545) 3076 [5,11].toFinset t4 (-1) ≡ (v410M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e410M
-noncomputable def v411P : ℕ := eval% zzAvg 4545 3076 [3,5,11] 1 u4x0 1
-lemma e411P : zzAvg 4545 3076 [3,5,11] 1 u4x0 1 = v411P := by decide +kernel
-lemma h411P : packLarge (2^4545) 3076 [3,5,11].toFinset t4 1 ≡ (v411P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e411P
-noncomputable def v411M : ℕ := eval% zzAvg 4545 3076 [3,5,11] (-1) u4x0 1
-lemma e411M : zzAvg 4545 3076 [3,5,11] (-1) u4x0 1 = v411M := by decide +kernel
-lemma h411M : packLarge (2^4545) 3076 [3,5,11].toFinset t4 (-1) ≡ (v411M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e411M
-noncomputable def v412P : ℕ := eval% zzAvg 4545 3076 [7,11] 1 u4x0 1
-lemma e412P : zzAvg 4545 3076 [7,11] 1 u4x0 1 = v412P := by decide +kernel
-lemma h412P : packLarge (2^4545) 3076 [7,11].toFinset t4 1 ≡ (v412P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e412P
-noncomputable def v412M : ℕ := eval% zzAvg 4545 3076 [7,11] (-1) u4x0 1
-lemma e412M : zzAvg 4545 3076 [7,11] (-1) u4x0 1 = v412M := by decide +kernel
-lemma h412M : packLarge (2^4545) 3076 [7,11].toFinset t4 (-1) ≡ (v412M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e412M
-noncomputable def v413P : ℕ := eval% zzAvg 4545 3076 [3,7,11] 1 u4x0 1
-lemma e413P : zzAvg 4545 3076 [3,7,11] 1 u4x0 1 = v413P := by decide +kernel
-lemma h413P : packLarge (2^4545) 3076 [3,7,11].toFinset t4 1 ≡ (v413P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e413P
-noncomputable def v413M : ℕ := eval% zzAvg 4545 3076 [3,7,11] (-1) u4x0 1
-lemma e413M : zzAvg 4545 3076 [3,7,11] (-1) u4x0 1 = v413M := by decide +kernel
-lemma h413M : packLarge (2^4545) 3076 [3,7,11].toFinset t4 (-1) ≡ (v413M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e413M
-noncomputable def v414P : ℕ := eval% zzAvg 4545 3076 [5,7,11] 1 u4x0 1
-lemma e414P : zzAvg 4545 3076 [5,7,11] 1 u4x0 1 = v414P := by decide +kernel
-lemma h414P : packLarge (2^4545) 3076 [5,7,11].toFinset t4 1 ≡ (v414P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e414P
-noncomputable def v414M : ℕ := eval% zzAvg 4545 3076 [5,7,11] (-1) u4x0 1
-lemma e414M : zzAvg 4545 3076 [5,7,11] (-1) u4x0 1 = v414M := by decide +kernel
-lemma h414M : packLarge (2^4545) 3076 [5,7,11].toFinset t4 (-1) ≡ (v414M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e414M
-noncomputable def v415P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11] 1 u4x0 1
-lemma e415P : zzAvg 4545 3076 [3,5,7,11] 1 u4x0 1 = v415P := by decide +kernel
-lemma h415P : packLarge (2^4545) 3076 [3,5,7,11].toFinset t4 1 ≡ (v415P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e415P
-noncomputable def v415M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11] (-1) u4x0 1
-lemma e415M : zzAvg 4545 3076 [3,5,7,11] (-1) u4x0 1 = v415M := by decide +kernel
-lemma h415M : packLarge (2^4545) 3076 [3,5,7,11].toFinset t4 (-1) ≡ (v415M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu4 e415M
+def v400P : ℕ := eval% zzAvg 4545 3076 [] 1 u4x0 v300P
+lemma e400P : zzAvg 4545 3076 [] 1 u4x0 v300P = v400P := by decide +kernel
+lemma h400P : (v300P:ℤ) * packLarge (2^4545) 3076 [].toFinset t4 1 ≡ (v400P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e400P
+def v400M : ℕ := eval% zzAvg 4545 3076 [] (-1) u4x0 v300M
+lemma e400M : zzAvg 4545 3076 [] (-1) u4x0 v300M = v400M := by decide +kernel
+lemma h400M : (v300M:ℤ) * packLarge (2^4545) 3076 [].toFinset t4 (-1) ≡ (v400M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e400M
+def v401P : ℕ := eval% zzAvg 4545 3076 [3] 1 u4x0 v301P
+lemma e401P : zzAvg 4545 3076 [3] 1 u4x0 v301P = v401P := by decide +kernel
+lemma h401P : (v301P:ℤ) * packLarge (2^4545) 3076 [3].toFinset t4 1 ≡ (v401P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e401P
+def v401M : ℕ := eval% zzAvg 4545 3076 [3] (-1) u4x0 v301M
+lemma e401M : zzAvg 4545 3076 [3] (-1) u4x0 v301M = v401M := by decide +kernel
+lemma h401M : (v301M:ℤ) * packLarge (2^4545) 3076 [3].toFinset t4 (-1) ≡ (v401M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e401M
+def v402P : ℕ := eval% zzAvg 4545 3076 [5] 1 u4x0 v302P
+lemma e402P : zzAvg 4545 3076 [5] 1 u4x0 v302P = v402P := by decide +kernel
+lemma h402P : (v302P:ℤ) * packLarge (2^4545) 3076 [5].toFinset t4 1 ≡ (v402P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e402P
+def v402M : ℕ := eval% zzAvg 4545 3076 [5] (-1) u4x0 v302M
+lemma e402M : zzAvg 4545 3076 [5] (-1) u4x0 v302M = v402M := by decide +kernel
+lemma h402M : (v302M:ℤ) * packLarge (2^4545) 3076 [5].toFinset t4 (-1) ≡ (v402M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e402M
+def v403P : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u4x0 v303P
+lemma e403P : zzAvg 4545 3076 [3,5] 1 u4x0 v303P = v403P := by decide +kernel
+lemma h403P : (v303P:ℤ) * packLarge (2^4545) 3076 [3,5].toFinset t4 1 ≡ (v403P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e403P
+def v403M : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u4x0 v303M
+lemma e403M : zzAvg 4545 3076 [3,5] (-1) u4x0 v303M = v403M := by decide +kernel
+lemma h403M : (v303M:ℤ) * packLarge (2^4545) 3076 [3,5].toFinset t4 (-1) ≡ (v403M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e403M
+def v404P : ℕ := eval% zzAvg 4545 3076 [7] 1 u4x0 v304P
+lemma e404P : zzAvg 4545 3076 [7] 1 u4x0 v304P = v404P := by decide +kernel
+lemma h404P : (v304P:ℤ) * packLarge (2^4545) 3076 [7].toFinset t4 1 ≡ (v404P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e404P
+def v404M : ℕ := eval% zzAvg 4545 3076 [7] (-1) u4x0 v304M
+lemma e404M : zzAvg 4545 3076 [7] (-1) u4x0 v304M = v404M := by decide +kernel
+lemma h404M : (v304M:ℤ) * packLarge (2^4545) 3076 [7].toFinset t4 (-1) ≡ (v404M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e404M
+def v405P : ℕ := eval% zzAvg 4545 3076 [3,7] 1 u4x0 v305P
+lemma e405P : zzAvg 4545 3076 [3,7] 1 u4x0 v305P = v405P := by decide +kernel
+lemma h405P : (v305P:ℤ) * packLarge (2^4545) 3076 [3,7].toFinset t4 1 ≡ (v405P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e405P
+def v405M : ℕ := eval% zzAvg 4545 3076 [3,7] (-1) u4x0 v305M
+lemma e405M : zzAvg 4545 3076 [3,7] (-1) u4x0 v305M = v405M := by decide +kernel
+lemma h405M : (v305M:ℤ) * packLarge (2^4545) 3076 [3,7].toFinset t4 (-1) ≡ (v405M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e405M
+def v406P : ℕ := eval% zzAvg 4545 3076 [5,7] 1 u4x0 v306P
+lemma e406P : zzAvg 4545 3076 [5,7] 1 u4x0 v306P = v406P := by decide +kernel
+lemma h406P : (v306P:ℤ) * packLarge (2^4545) 3076 [5,7].toFinset t4 1 ≡ (v406P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e406P
+def v406M : ℕ := eval% zzAvg 4545 3076 [5,7] (-1) u4x0 v306M
+lemma e406M : zzAvg 4545 3076 [5,7] (-1) u4x0 v306M = v406M := by decide +kernel
+lemma h406M : (v306M:ℤ) * packLarge (2^4545) 3076 [5,7].toFinset t4 (-1) ≡ (v406M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e406M
+def v407P : ℕ := eval% zzAvg 4545 3076 [3,5,7] 1 u4x0 v307P
+lemma e407P : zzAvg 4545 3076 [3,5,7] 1 u4x0 v307P = v407P := by decide +kernel
+lemma h407P : (v307P:ℤ) * packLarge (2^4545) 3076 [3,5,7].toFinset t4 1 ≡ (v407P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e407P
+def v407M : ℕ := eval% zzAvg 4545 3076 [3,5,7] (-1) u4x0 v307M
+lemma e407M : zzAvg 4545 3076 [3,5,7] (-1) u4x0 v307M = v407M := by decide +kernel
+lemma h407M : (v307M:ℤ) * packLarge (2^4545) 3076 [3,5,7].toFinset t4 (-1) ≡ (v407M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e407M
+def v408P : ℕ := eval% zzAvg 4545 3076 [11] 1 u4x0 v300P
+lemma e408P : zzAvg 4545 3076 [11] 1 u4x0 v300P = v408P := by decide +kernel
+lemma h408P : (v300P:ℤ) * packLarge (2^4545) 3076 [11].toFinset t4 1 ≡ (v408P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e408P
+def v408M : ℕ := eval% zzAvg 4545 3076 [11] (-1) u4x0 v300M
+lemma e408M : zzAvg 4545 3076 [11] (-1) u4x0 v300M = v408M := by decide +kernel
+lemma h408M : (v300M:ℤ) * packLarge (2^4545) 3076 [11].toFinset t4 (-1) ≡ (v408M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e408M
+def v409P : ℕ := eval% zzAvg 4545 3076 [3,11] 1 u4x0 v301P
+lemma e409P : zzAvg 4545 3076 [3,11] 1 u4x0 v301P = v409P := by decide +kernel
+lemma h409P : (v301P:ℤ) * packLarge (2^4545) 3076 [3,11].toFinset t4 1 ≡ (v409P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e409P
+def v409M : ℕ := eval% zzAvg 4545 3076 [3,11] (-1) u4x0 v301M
+lemma e409M : zzAvg 4545 3076 [3,11] (-1) u4x0 v301M = v409M := by decide +kernel
+lemma h409M : (v301M:ℤ) * packLarge (2^4545) 3076 [3,11].toFinset t4 (-1) ≡ (v409M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e409M
+def v410P : ℕ := eval% zzAvg 4545 3076 [5,11] 1 u4x0 v302P
+lemma e410P : zzAvg 4545 3076 [5,11] 1 u4x0 v302P = v410P := by decide +kernel
+lemma h410P : (v302P:ℤ) * packLarge (2^4545) 3076 [5,11].toFinset t4 1 ≡ (v410P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e410P
+def v410M : ℕ := eval% zzAvg 4545 3076 [5,11] (-1) u4x0 v302M
+lemma e410M : zzAvg 4545 3076 [5,11] (-1) u4x0 v302M = v410M := by decide +kernel
+lemma h410M : (v302M:ℤ) * packLarge (2^4545) 3076 [5,11].toFinset t4 (-1) ≡ (v410M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e410M
+def v411P : ℕ := eval% zzAvg 4545 3076 [3,5,11] 1 u4x0 v303P
+lemma e411P : zzAvg 4545 3076 [3,5,11] 1 u4x0 v303P = v411P := by decide +kernel
+lemma h411P : (v303P:ℤ) * packLarge (2^4545) 3076 [3,5,11].toFinset t4 1 ≡ (v411P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e411P
+def v411M : ℕ := eval% zzAvg 4545 3076 [3,5,11] (-1) u4x0 v303M
+lemma e411M : zzAvg 4545 3076 [3,5,11] (-1) u4x0 v303M = v411M := by decide +kernel
+lemma h411M : (v303M:ℤ) * packLarge (2^4545) 3076 [3,5,11].toFinset t4 (-1) ≡ (v411M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e411M
+def v412P : ℕ := eval% zzAvg 4545 3076 [7,11] 1 u4x0 v304P
+lemma e412P : zzAvg 4545 3076 [7,11] 1 u4x0 v304P = v412P := by decide +kernel
+lemma h412P : (v304P:ℤ) * packLarge (2^4545) 3076 [7,11].toFinset t4 1 ≡ (v412P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e412P
+def v412M : ℕ := eval% zzAvg 4545 3076 [7,11] (-1) u4x0 v304M
+lemma e412M : zzAvg 4545 3076 [7,11] (-1) u4x0 v304M = v412M := by decide +kernel
+lemma h412M : (v304M:ℤ) * packLarge (2^4545) 3076 [7,11].toFinset t4 (-1) ≡ (v412M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e412M
+def v413P : ℕ := eval% zzAvg 4545 3076 [3,7,11] 1 u4x0 v305P
+lemma e413P : zzAvg 4545 3076 [3,7,11] 1 u4x0 v305P = v413P := by decide +kernel
+lemma h413P : (v305P:ℤ) * packLarge (2^4545) 3076 [3,7,11].toFinset t4 1 ≡ (v413P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e413P
+def v413M : ℕ := eval% zzAvg 4545 3076 [3,7,11] (-1) u4x0 v305M
+lemma e413M : zzAvg 4545 3076 [3,7,11] (-1) u4x0 v305M = v413M := by decide +kernel
+lemma h413M : (v305M:ℤ) * packLarge (2^4545) 3076 [3,7,11].toFinset t4 (-1) ≡ (v413M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e413M
+def v414P : ℕ := eval% zzAvg 4545 3076 [5,7,11] 1 u4x0 v306P
+lemma e414P : zzAvg 4545 3076 [5,7,11] 1 u4x0 v306P = v414P := by decide +kernel
+lemma h414P : (v306P:ℤ) * packLarge (2^4545) 3076 [5,7,11].toFinset t4 1 ≡ (v414P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e414P
+def v414M : ℕ := eval% zzAvg 4545 3076 [5,7,11] (-1) u4x0 v306M
+lemma e414M : zzAvg 4545 3076 [5,7,11] (-1) u4x0 v306M = v414M := by decide +kernel
+lemma h414M : (v306M:ℤ) * packLarge (2^4545) 3076 [5,7,11].toFinset t4 (-1) ≡ (v414M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e414M
+def v415P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11] 1 u4x0 v307P
+lemma e415P : zzAvg 4545 3076 [3,5,7,11] 1 u4x0 v307P = v415P := by decide +kernel
+lemma h415P : (v307P:ℤ) * packLarge (2^4545) 3076 [3,5,7,11].toFinset t4 1 ≡ (v415P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e415P
+def v415M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11] (-1) u4x0 v307M
+lemma e415M : zzAvg 4545 3076 [3,5,7,11] (-1) u4x0 v307M = v415M := by decide +kernel
+lemma h415M : (v307M:ℤ) * packLarge (2^4545) 3076 [3,5,7,11].toFinset t4 (-1) ≡ (v415M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu4 e415M
 def t5 := outerBand 3076 outer3076 13 17
 def u5x0 : List ℕ := [181,191,193,197,199,211,223,227,229,233]
 def u5 := u5x0
@@ -8760,198 +9975,198 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 100000000 in
 lemma hu5 : u5.Nodup ∧ u5.toFinset = t5 ∧ ∀ p ∈ t5, Nat.Prime p := by
   refine ⟨?_,?_,fun p h => outer3076_prime p (Finset.mem_filter.mp h).1⟩ <;> decide +kernel
-noncomputable def v500P : ℕ := eval% zzAvg 4545 3076 [] 1 u5x0 1
-lemma e500P : zzAvg 4545 3076 [] 1 u5x0 1 = v500P := by decide +kernel
-lemma h500P : packLarge (2^4545) 3076 [].toFinset t5 1 ≡ (v500P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e500P
-noncomputable def v500M : ℕ := eval% zzAvg 4545 3076 [] (-1) u5x0 1
-lemma e500M : zzAvg 4545 3076 [] (-1) u5x0 1 = v500M := by decide +kernel
-lemma h500M : packLarge (2^4545) 3076 [].toFinset t5 (-1) ≡ (v500M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e500M
-noncomputable def v501P : ℕ := eval% zzAvg 4545 3076 [3] 1 u5x0 1
-lemma e501P : zzAvg 4545 3076 [3] 1 u5x0 1 = v501P := by decide +kernel
-lemma h501P : packLarge (2^4545) 3076 [3].toFinset t5 1 ≡ (v501P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e501P
-noncomputable def v501M : ℕ := eval% zzAvg 4545 3076 [3] (-1) u5x0 1
-lemma e501M : zzAvg 4545 3076 [3] (-1) u5x0 1 = v501M := by decide +kernel
-lemma h501M : packLarge (2^4545) 3076 [3].toFinset t5 (-1) ≡ (v501M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e501M
-noncomputable def v502P : ℕ := eval% zzAvg 4545 3076 [5] 1 u5x0 1
-lemma e502P : zzAvg 4545 3076 [5] 1 u5x0 1 = v502P := by decide +kernel
-lemma h502P : packLarge (2^4545) 3076 [5].toFinset t5 1 ≡ (v502P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e502P
-noncomputable def v502M : ℕ := eval% zzAvg 4545 3076 [5] (-1) u5x0 1
-lemma e502M : zzAvg 4545 3076 [5] (-1) u5x0 1 = v502M := by decide +kernel
-lemma h502M : packLarge (2^4545) 3076 [5].toFinset t5 (-1) ≡ (v502M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e502M
-noncomputable def v503P : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u5x0 1
-lemma e503P : zzAvg 4545 3076 [3,5] 1 u5x0 1 = v503P := by decide +kernel
-lemma h503P : packLarge (2^4545) 3076 [3,5].toFinset t5 1 ≡ (v503P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e503P
-noncomputable def v503M : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u5x0 1
-lemma e503M : zzAvg 4545 3076 [3,5] (-1) u5x0 1 = v503M := by decide +kernel
-lemma h503M : packLarge (2^4545) 3076 [3,5].toFinset t5 (-1) ≡ (v503M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e503M
-noncomputable def v504P : ℕ := eval% zzAvg 4545 3076 [7] 1 u5x0 1
-lemma e504P : zzAvg 4545 3076 [7] 1 u5x0 1 = v504P := by decide +kernel
-lemma h504P : packLarge (2^4545) 3076 [7].toFinset t5 1 ≡ (v504P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e504P
-noncomputable def v504M : ℕ := eval% zzAvg 4545 3076 [7] (-1) u5x0 1
-lemma e504M : zzAvg 4545 3076 [7] (-1) u5x0 1 = v504M := by decide +kernel
-lemma h504M : packLarge (2^4545) 3076 [7].toFinset t5 (-1) ≡ (v504M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e504M
-noncomputable def v505P : ℕ := eval% zzAvg 4545 3076 [3,7] 1 u5x0 1
-lemma e505P : zzAvg 4545 3076 [3,7] 1 u5x0 1 = v505P := by decide +kernel
-lemma h505P : packLarge (2^4545) 3076 [3,7].toFinset t5 1 ≡ (v505P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e505P
-noncomputable def v505M : ℕ := eval% zzAvg 4545 3076 [3,7] (-1) u5x0 1
-lemma e505M : zzAvg 4545 3076 [3,7] (-1) u5x0 1 = v505M := by decide +kernel
-lemma h505M : packLarge (2^4545) 3076 [3,7].toFinset t5 (-1) ≡ (v505M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e505M
-noncomputable def v506P : ℕ := eval% zzAvg 4545 3076 [5,7] 1 u5x0 1
-lemma e506P : zzAvg 4545 3076 [5,7] 1 u5x0 1 = v506P := by decide +kernel
-lemma h506P : packLarge (2^4545) 3076 [5,7].toFinset t5 1 ≡ (v506P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e506P
-noncomputable def v506M : ℕ := eval% zzAvg 4545 3076 [5,7] (-1) u5x0 1
-lemma e506M : zzAvg 4545 3076 [5,7] (-1) u5x0 1 = v506M := by decide +kernel
-lemma h506M : packLarge (2^4545) 3076 [5,7].toFinset t5 (-1) ≡ (v506M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e506M
-noncomputable def v507P : ℕ := eval% zzAvg 4545 3076 [3,5,7] 1 u5x0 1
-lemma e507P : zzAvg 4545 3076 [3,5,7] 1 u5x0 1 = v507P := by decide +kernel
-lemma h507P : packLarge (2^4545) 3076 [3,5,7].toFinset t5 1 ≡ (v507P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e507P
-noncomputable def v507M : ℕ := eval% zzAvg 4545 3076 [3,5,7] (-1) u5x0 1
-lemma e507M : zzAvg 4545 3076 [3,5,7] (-1) u5x0 1 = v507M := by decide +kernel
-lemma h507M : packLarge (2^4545) 3076 [3,5,7].toFinset t5 (-1) ≡ (v507M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e507M
-noncomputable def v508P : ℕ := eval% zzAvg 4545 3076 [11] 1 u5x0 1
-lemma e508P : zzAvg 4545 3076 [11] 1 u5x0 1 = v508P := by decide +kernel
-lemma h508P : packLarge (2^4545) 3076 [11].toFinset t5 1 ≡ (v508P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e508P
-noncomputable def v508M : ℕ := eval% zzAvg 4545 3076 [11] (-1) u5x0 1
-lemma e508M : zzAvg 4545 3076 [11] (-1) u5x0 1 = v508M := by decide +kernel
-lemma h508M : packLarge (2^4545) 3076 [11].toFinset t5 (-1) ≡ (v508M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e508M
-noncomputable def v509P : ℕ := eval% zzAvg 4545 3076 [3,11] 1 u5x0 1
-lemma e509P : zzAvg 4545 3076 [3,11] 1 u5x0 1 = v509P := by decide +kernel
-lemma h509P : packLarge (2^4545) 3076 [3,11].toFinset t5 1 ≡ (v509P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e509P
-noncomputable def v509M : ℕ := eval% zzAvg 4545 3076 [3,11] (-1) u5x0 1
-lemma e509M : zzAvg 4545 3076 [3,11] (-1) u5x0 1 = v509M := by decide +kernel
-lemma h509M : packLarge (2^4545) 3076 [3,11].toFinset t5 (-1) ≡ (v509M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e509M
-noncomputable def v510P : ℕ := eval% zzAvg 4545 3076 [5,11] 1 u5x0 1
-lemma e510P : zzAvg 4545 3076 [5,11] 1 u5x0 1 = v510P := by decide +kernel
-lemma h510P : packLarge (2^4545) 3076 [5,11].toFinset t5 1 ≡ (v510P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e510P
-noncomputable def v510M : ℕ := eval% zzAvg 4545 3076 [5,11] (-1) u5x0 1
-lemma e510M : zzAvg 4545 3076 [5,11] (-1) u5x0 1 = v510M := by decide +kernel
-lemma h510M : packLarge (2^4545) 3076 [5,11].toFinset t5 (-1) ≡ (v510M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e510M
-noncomputable def v511P : ℕ := eval% zzAvg 4545 3076 [3,5,11] 1 u5x0 1
-lemma e511P : zzAvg 4545 3076 [3,5,11] 1 u5x0 1 = v511P := by decide +kernel
-lemma h511P : packLarge (2^4545) 3076 [3,5,11].toFinset t5 1 ≡ (v511P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e511P
-noncomputable def v511M : ℕ := eval% zzAvg 4545 3076 [3,5,11] (-1) u5x0 1
-lemma e511M : zzAvg 4545 3076 [3,5,11] (-1) u5x0 1 = v511M := by decide +kernel
-lemma h511M : packLarge (2^4545) 3076 [3,5,11].toFinset t5 (-1) ≡ (v511M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e511M
-noncomputable def v512P : ℕ := eval% zzAvg 4545 3076 [7,11] 1 u5x0 1
-lemma e512P : zzAvg 4545 3076 [7,11] 1 u5x0 1 = v512P := by decide +kernel
-lemma h512P : packLarge (2^4545) 3076 [7,11].toFinset t5 1 ≡ (v512P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e512P
-noncomputable def v512M : ℕ := eval% zzAvg 4545 3076 [7,11] (-1) u5x0 1
-lemma e512M : zzAvg 4545 3076 [7,11] (-1) u5x0 1 = v512M := by decide +kernel
-lemma h512M : packLarge (2^4545) 3076 [7,11].toFinset t5 (-1) ≡ (v512M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e512M
-noncomputable def v513P : ℕ := eval% zzAvg 4545 3076 [3,7,11] 1 u5x0 1
-lemma e513P : zzAvg 4545 3076 [3,7,11] 1 u5x0 1 = v513P := by decide +kernel
-lemma h513P : packLarge (2^4545) 3076 [3,7,11].toFinset t5 1 ≡ (v513P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e513P
-noncomputable def v513M : ℕ := eval% zzAvg 4545 3076 [3,7,11] (-1) u5x0 1
-lemma e513M : zzAvg 4545 3076 [3,7,11] (-1) u5x0 1 = v513M := by decide +kernel
-lemma h513M : packLarge (2^4545) 3076 [3,7,11].toFinset t5 (-1) ≡ (v513M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e513M
-noncomputable def v514P : ℕ := eval% zzAvg 4545 3076 [5,7,11] 1 u5x0 1
-lemma e514P : zzAvg 4545 3076 [5,7,11] 1 u5x0 1 = v514P := by decide +kernel
-lemma h514P : packLarge (2^4545) 3076 [5,7,11].toFinset t5 1 ≡ (v514P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e514P
-noncomputable def v514M : ℕ := eval% zzAvg 4545 3076 [5,7,11] (-1) u5x0 1
-lemma e514M : zzAvg 4545 3076 [5,7,11] (-1) u5x0 1 = v514M := by decide +kernel
-lemma h514M : packLarge (2^4545) 3076 [5,7,11].toFinset t5 (-1) ≡ (v514M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e514M
-noncomputable def v515P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11] 1 u5x0 1
-lemma e515P : zzAvg 4545 3076 [3,5,7,11] 1 u5x0 1 = v515P := by decide +kernel
-lemma h515P : packLarge (2^4545) 3076 [3,5,7,11].toFinset t5 1 ≡ (v515P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e515P
-noncomputable def v515M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11] (-1) u5x0 1
-lemma e515M : zzAvg 4545 3076 [3,5,7,11] (-1) u5x0 1 = v515M := by decide +kernel
-lemma h515M : packLarge (2^4545) 3076 [3,5,7,11].toFinset t5 (-1) ≡ (v515M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e515M
-noncomputable def v516P : ℕ := eval% zzAvg 4545 3076 [13] 1 u5x0 1
-lemma e516P : zzAvg 4545 3076 [13] 1 u5x0 1 = v516P := by decide +kernel
-lemma h516P : packLarge (2^4545) 3076 [13].toFinset t5 1 ≡ (v516P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e516P
-noncomputable def v516M : ℕ := eval% zzAvg 4545 3076 [13] (-1) u5x0 1
-lemma e516M : zzAvg 4545 3076 [13] (-1) u5x0 1 = v516M := by decide +kernel
-lemma h516M : packLarge (2^4545) 3076 [13].toFinset t5 (-1) ≡ (v516M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e516M
-noncomputable def v517P : ℕ := eval% zzAvg 4545 3076 [3,13] 1 u5x0 1
-lemma e517P : zzAvg 4545 3076 [3,13] 1 u5x0 1 = v517P := by decide +kernel
-lemma h517P : packLarge (2^4545) 3076 [3,13].toFinset t5 1 ≡ (v517P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e517P
-noncomputable def v517M : ℕ := eval% zzAvg 4545 3076 [3,13] (-1) u5x0 1
-lemma e517M : zzAvg 4545 3076 [3,13] (-1) u5x0 1 = v517M := by decide +kernel
-lemma h517M : packLarge (2^4545) 3076 [3,13].toFinset t5 (-1) ≡ (v517M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e517M
-noncomputable def v518P : ℕ := eval% zzAvg 4545 3076 [5,13] 1 u5x0 1
-lemma e518P : zzAvg 4545 3076 [5,13] 1 u5x0 1 = v518P := by decide +kernel
-lemma h518P : packLarge (2^4545) 3076 [5,13].toFinset t5 1 ≡ (v518P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e518P
-noncomputable def v518M : ℕ := eval% zzAvg 4545 3076 [5,13] (-1) u5x0 1
-lemma e518M : zzAvg 4545 3076 [5,13] (-1) u5x0 1 = v518M := by decide +kernel
-lemma h518M : packLarge (2^4545) 3076 [5,13].toFinset t5 (-1) ≡ (v518M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e518M
-noncomputable def v519P : ℕ := eval% zzAvg 4545 3076 [3,5,13] 1 u5x0 1
-lemma e519P : zzAvg 4545 3076 [3,5,13] 1 u5x0 1 = v519P := by decide +kernel
-lemma h519P : packLarge (2^4545) 3076 [3,5,13].toFinset t5 1 ≡ (v519P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e519P
-noncomputable def v519M : ℕ := eval% zzAvg 4545 3076 [3,5,13] (-1) u5x0 1
-lemma e519M : zzAvg 4545 3076 [3,5,13] (-1) u5x0 1 = v519M := by decide +kernel
-lemma h519M : packLarge (2^4545) 3076 [3,5,13].toFinset t5 (-1) ≡ (v519M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e519M
-noncomputable def v520P : ℕ := eval% zzAvg 4545 3076 [7,13] 1 u5x0 1
-lemma e520P : zzAvg 4545 3076 [7,13] 1 u5x0 1 = v520P := by decide +kernel
-lemma h520P : packLarge (2^4545) 3076 [7,13].toFinset t5 1 ≡ (v520P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e520P
-noncomputable def v520M : ℕ := eval% zzAvg 4545 3076 [7,13] (-1) u5x0 1
-lemma e520M : zzAvg 4545 3076 [7,13] (-1) u5x0 1 = v520M := by decide +kernel
-lemma h520M : packLarge (2^4545) 3076 [7,13].toFinset t5 (-1) ≡ (v520M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e520M
-noncomputable def v521P : ℕ := eval% zzAvg 4545 3076 [3,7,13] 1 u5x0 1
-lemma e521P : zzAvg 4545 3076 [3,7,13] 1 u5x0 1 = v521P := by decide +kernel
-lemma h521P : packLarge (2^4545) 3076 [3,7,13].toFinset t5 1 ≡ (v521P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e521P
-noncomputable def v521M : ℕ := eval% zzAvg 4545 3076 [3,7,13] (-1) u5x0 1
-lemma e521M : zzAvg 4545 3076 [3,7,13] (-1) u5x0 1 = v521M := by decide +kernel
-lemma h521M : packLarge (2^4545) 3076 [3,7,13].toFinset t5 (-1) ≡ (v521M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e521M
-noncomputable def v522P : ℕ := eval% zzAvg 4545 3076 [5,7,13] 1 u5x0 1
-lemma e522P : zzAvg 4545 3076 [5,7,13] 1 u5x0 1 = v522P := by decide +kernel
-lemma h522P : packLarge (2^4545) 3076 [5,7,13].toFinset t5 1 ≡ (v522P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e522P
-noncomputable def v522M : ℕ := eval% zzAvg 4545 3076 [5,7,13] (-1) u5x0 1
-lemma e522M : zzAvg 4545 3076 [5,7,13] (-1) u5x0 1 = v522M := by decide +kernel
-lemma h522M : packLarge (2^4545) 3076 [5,7,13].toFinset t5 (-1) ≡ (v522M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e522M
-noncomputable def v523P : ℕ := eval% zzAvg 4545 3076 [3,5,7,13] 1 u5x0 1
-lemma e523P : zzAvg 4545 3076 [3,5,7,13] 1 u5x0 1 = v523P := by decide +kernel
-lemma h523P : packLarge (2^4545) 3076 [3,5,7,13].toFinset t5 1 ≡ (v523P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e523P
-noncomputable def v523M : ℕ := eval% zzAvg 4545 3076 [3,5,7,13] (-1) u5x0 1
-lemma e523M : zzAvg 4545 3076 [3,5,7,13] (-1) u5x0 1 = v523M := by decide +kernel
-lemma h523M : packLarge (2^4545) 3076 [3,5,7,13].toFinset t5 (-1) ≡ (v523M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e523M
-noncomputable def v524P : ℕ := eval% zzAvg 4545 3076 [11,13] 1 u5x0 1
-lemma e524P : zzAvg 4545 3076 [11,13] 1 u5x0 1 = v524P := by decide +kernel
-lemma h524P : packLarge (2^4545) 3076 [11,13].toFinset t5 1 ≡ (v524P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e524P
-noncomputable def v524M : ℕ := eval% zzAvg 4545 3076 [11,13] (-1) u5x0 1
-lemma e524M : zzAvg 4545 3076 [11,13] (-1) u5x0 1 = v524M := by decide +kernel
-lemma h524M : packLarge (2^4545) 3076 [11,13].toFinset t5 (-1) ≡ (v524M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e524M
-noncomputable def v525P : ℕ := eval% zzAvg 4545 3076 [3,11,13] 1 u5x0 1
-lemma e525P : zzAvg 4545 3076 [3,11,13] 1 u5x0 1 = v525P := by decide +kernel
-lemma h525P : packLarge (2^4545) 3076 [3,11,13].toFinset t5 1 ≡ (v525P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e525P
-noncomputable def v525M : ℕ := eval% zzAvg 4545 3076 [3,11,13] (-1) u5x0 1
-lemma e525M : zzAvg 4545 3076 [3,11,13] (-1) u5x0 1 = v525M := by decide +kernel
-lemma h525M : packLarge (2^4545) 3076 [3,11,13].toFinset t5 (-1) ≡ (v525M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e525M
-noncomputable def v526P : ℕ := eval% zzAvg 4545 3076 [5,11,13] 1 u5x0 1
-lemma e526P : zzAvg 4545 3076 [5,11,13] 1 u5x0 1 = v526P := by decide +kernel
-lemma h526P : packLarge (2^4545) 3076 [5,11,13].toFinset t5 1 ≡ (v526P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e526P
-noncomputable def v526M : ℕ := eval% zzAvg 4545 3076 [5,11,13] (-1) u5x0 1
-lemma e526M : zzAvg 4545 3076 [5,11,13] (-1) u5x0 1 = v526M := by decide +kernel
-lemma h526M : packLarge (2^4545) 3076 [5,11,13].toFinset t5 (-1) ≡ (v526M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e526M
-noncomputable def v527P : ℕ := eval% zzAvg 4545 3076 [3,5,11,13] 1 u5x0 1
-lemma e527P : zzAvg 4545 3076 [3,5,11,13] 1 u5x0 1 = v527P := by decide +kernel
-lemma h527P : packLarge (2^4545) 3076 [3,5,11,13].toFinset t5 1 ≡ (v527P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e527P
-noncomputable def v527M : ℕ := eval% zzAvg 4545 3076 [3,5,11,13] (-1) u5x0 1
-lemma e527M : zzAvg 4545 3076 [3,5,11,13] (-1) u5x0 1 = v527M := by decide +kernel
-lemma h527M : packLarge (2^4545) 3076 [3,5,11,13].toFinset t5 (-1) ≡ (v527M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e527M
-noncomputable def v528P : ℕ := eval% zzAvg 4545 3076 [7,11,13] 1 u5x0 1
-lemma e528P : zzAvg 4545 3076 [7,11,13] 1 u5x0 1 = v528P := by decide +kernel
-lemma h528P : packLarge (2^4545) 3076 [7,11,13].toFinset t5 1 ≡ (v528P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e528P
-noncomputable def v528M : ℕ := eval% zzAvg 4545 3076 [7,11,13] (-1) u5x0 1
-lemma e528M : zzAvg 4545 3076 [7,11,13] (-1) u5x0 1 = v528M := by decide +kernel
-lemma h528M : packLarge (2^4545) 3076 [7,11,13].toFinset t5 (-1) ≡ (v528M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e528M
-noncomputable def v529P : ℕ := eval% zzAvg 4545 3076 [3,7,11,13] 1 u5x0 1
-lemma e529P : zzAvg 4545 3076 [3,7,11,13] 1 u5x0 1 = v529P := by decide +kernel
-lemma h529P : packLarge (2^4545) 3076 [3,7,11,13].toFinset t5 1 ≡ (v529P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e529P
-noncomputable def v529M : ℕ := eval% zzAvg 4545 3076 [3,7,11,13] (-1) u5x0 1
-lemma e529M : zzAvg 4545 3076 [3,7,11,13] (-1) u5x0 1 = v529M := by decide +kernel
-lemma h529M : packLarge (2^4545) 3076 [3,7,11,13].toFinset t5 (-1) ≡ (v529M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e529M
-noncomputable def v530P : ℕ := eval% zzAvg 4545 3076 [5,7,11,13] 1 u5x0 1
-lemma e530P : zzAvg 4545 3076 [5,7,11,13] 1 u5x0 1 = v530P := by decide +kernel
-lemma h530P : packLarge (2^4545) 3076 [5,7,11,13].toFinset t5 1 ≡ (v530P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e530P
-noncomputable def v530M : ℕ := eval% zzAvg 4545 3076 [5,7,11,13] (-1) u5x0 1
-lemma e530M : zzAvg 4545 3076 [5,7,11,13] (-1) u5x0 1 = v530M := by decide +kernel
-lemma h530M : packLarge (2^4545) 3076 [5,7,11,13].toFinset t5 (-1) ≡ (v530M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e530M
-noncomputable def v531P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,13] 1 u5x0 1
-lemma e531P : zzAvg 4545 3076 [3,5,7,11,13] 1 u5x0 1 = v531P := by decide +kernel
-lemma h531P : packLarge (2^4545) 3076 [3,5,7,11,13].toFinset t5 1 ≡ (v531P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e531P
-noncomputable def v531M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,13] (-1) u5x0 1
-lemma e531M : zzAvg 4545 3076 [3,5,7,11,13] (-1) u5x0 1 = v531M := by decide +kernel
-lemma h531M : packLarge (2^4545) 3076 [3,5,7,11,13].toFinset t5 (-1) ≡ (v531M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu5 e531M
+def v500P : ℕ := eval% zzAvg 4545 3076 [] 1 u5x0 v400P
+lemma e500P : zzAvg 4545 3076 [] 1 u5x0 v400P = v500P := by decide +kernel
+lemma h500P : (v400P:ℤ) * packLarge (2^4545) 3076 [].toFinset t5 1 ≡ (v500P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e500P
+def v500M : ℕ := eval% zzAvg 4545 3076 [] (-1) u5x0 v400M
+lemma e500M : zzAvg 4545 3076 [] (-1) u5x0 v400M = v500M := by decide +kernel
+lemma h500M : (v400M:ℤ) * packLarge (2^4545) 3076 [].toFinset t5 (-1) ≡ (v500M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e500M
+def v501P : ℕ := eval% zzAvg 4545 3076 [3] 1 u5x0 v401P
+lemma e501P : zzAvg 4545 3076 [3] 1 u5x0 v401P = v501P := by decide +kernel
+lemma h501P : (v401P:ℤ) * packLarge (2^4545) 3076 [3].toFinset t5 1 ≡ (v501P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e501P
+def v501M : ℕ := eval% zzAvg 4545 3076 [3] (-1) u5x0 v401M
+lemma e501M : zzAvg 4545 3076 [3] (-1) u5x0 v401M = v501M := by decide +kernel
+lemma h501M : (v401M:ℤ) * packLarge (2^4545) 3076 [3].toFinset t5 (-1) ≡ (v501M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e501M
+def v502P : ℕ := eval% zzAvg 4545 3076 [5] 1 u5x0 v402P
+lemma e502P : zzAvg 4545 3076 [5] 1 u5x0 v402P = v502P := by decide +kernel
+lemma h502P : (v402P:ℤ) * packLarge (2^4545) 3076 [5].toFinset t5 1 ≡ (v502P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e502P
+def v502M : ℕ := eval% zzAvg 4545 3076 [5] (-1) u5x0 v402M
+lemma e502M : zzAvg 4545 3076 [5] (-1) u5x0 v402M = v502M := by decide +kernel
+lemma h502M : (v402M:ℤ) * packLarge (2^4545) 3076 [5].toFinset t5 (-1) ≡ (v502M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e502M
+def v503P : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u5x0 v403P
+lemma e503P : zzAvg 4545 3076 [3,5] 1 u5x0 v403P = v503P := by decide +kernel
+lemma h503P : (v403P:ℤ) * packLarge (2^4545) 3076 [3,5].toFinset t5 1 ≡ (v503P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e503P
+def v503M : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u5x0 v403M
+lemma e503M : zzAvg 4545 3076 [3,5] (-1) u5x0 v403M = v503M := by decide +kernel
+lemma h503M : (v403M:ℤ) * packLarge (2^4545) 3076 [3,5].toFinset t5 (-1) ≡ (v503M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e503M
+def v504P : ℕ := eval% zzAvg 4545 3076 [7] 1 u5x0 v404P
+lemma e504P : zzAvg 4545 3076 [7] 1 u5x0 v404P = v504P := by decide +kernel
+lemma h504P : (v404P:ℤ) * packLarge (2^4545) 3076 [7].toFinset t5 1 ≡ (v504P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e504P
+def v504M : ℕ := eval% zzAvg 4545 3076 [7] (-1) u5x0 v404M
+lemma e504M : zzAvg 4545 3076 [7] (-1) u5x0 v404M = v504M := by decide +kernel
+lemma h504M : (v404M:ℤ) * packLarge (2^4545) 3076 [7].toFinset t5 (-1) ≡ (v504M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e504M
+def v505P : ℕ := eval% zzAvg 4545 3076 [3,7] 1 u5x0 v405P
+lemma e505P : zzAvg 4545 3076 [3,7] 1 u5x0 v405P = v505P := by decide +kernel
+lemma h505P : (v405P:ℤ) * packLarge (2^4545) 3076 [3,7].toFinset t5 1 ≡ (v505P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e505P
+def v505M : ℕ := eval% zzAvg 4545 3076 [3,7] (-1) u5x0 v405M
+lemma e505M : zzAvg 4545 3076 [3,7] (-1) u5x0 v405M = v505M := by decide +kernel
+lemma h505M : (v405M:ℤ) * packLarge (2^4545) 3076 [3,7].toFinset t5 (-1) ≡ (v505M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e505M
+def v506P : ℕ := eval% zzAvg 4545 3076 [5,7] 1 u5x0 v406P
+lemma e506P : zzAvg 4545 3076 [5,7] 1 u5x0 v406P = v506P := by decide +kernel
+lemma h506P : (v406P:ℤ) * packLarge (2^4545) 3076 [5,7].toFinset t5 1 ≡ (v506P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e506P
+def v506M : ℕ := eval% zzAvg 4545 3076 [5,7] (-1) u5x0 v406M
+lemma e506M : zzAvg 4545 3076 [5,7] (-1) u5x0 v406M = v506M := by decide +kernel
+lemma h506M : (v406M:ℤ) * packLarge (2^4545) 3076 [5,7].toFinset t5 (-1) ≡ (v506M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e506M
+def v507P : ℕ := eval% zzAvg 4545 3076 [3,5,7] 1 u5x0 v407P
+lemma e507P : zzAvg 4545 3076 [3,5,7] 1 u5x0 v407P = v507P := by decide +kernel
+lemma h507P : (v407P:ℤ) * packLarge (2^4545) 3076 [3,5,7].toFinset t5 1 ≡ (v507P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e507P
+def v507M : ℕ := eval% zzAvg 4545 3076 [3,5,7] (-1) u5x0 v407M
+lemma e507M : zzAvg 4545 3076 [3,5,7] (-1) u5x0 v407M = v507M := by decide +kernel
+lemma h507M : (v407M:ℤ) * packLarge (2^4545) 3076 [3,5,7].toFinset t5 (-1) ≡ (v507M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e507M
+def v508P : ℕ := eval% zzAvg 4545 3076 [11] 1 u5x0 v408P
+lemma e508P : zzAvg 4545 3076 [11] 1 u5x0 v408P = v508P := by decide +kernel
+lemma h508P : (v408P:ℤ) * packLarge (2^4545) 3076 [11].toFinset t5 1 ≡ (v508P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e508P
+def v508M : ℕ := eval% zzAvg 4545 3076 [11] (-1) u5x0 v408M
+lemma e508M : zzAvg 4545 3076 [11] (-1) u5x0 v408M = v508M := by decide +kernel
+lemma h508M : (v408M:ℤ) * packLarge (2^4545) 3076 [11].toFinset t5 (-1) ≡ (v508M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e508M
+def v509P : ℕ := eval% zzAvg 4545 3076 [3,11] 1 u5x0 v409P
+lemma e509P : zzAvg 4545 3076 [3,11] 1 u5x0 v409P = v509P := by decide +kernel
+lemma h509P : (v409P:ℤ) * packLarge (2^4545) 3076 [3,11].toFinset t5 1 ≡ (v509P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e509P
+def v509M : ℕ := eval% zzAvg 4545 3076 [3,11] (-1) u5x0 v409M
+lemma e509M : zzAvg 4545 3076 [3,11] (-1) u5x0 v409M = v509M := by decide +kernel
+lemma h509M : (v409M:ℤ) * packLarge (2^4545) 3076 [3,11].toFinset t5 (-1) ≡ (v509M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e509M
+def v510P : ℕ := eval% zzAvg 4545 3076 [5,11] 1 u5x0 v410P
+lemma e510P : zzAvg 4545 3076 [5,11] 1 u5x0 v410P = v510P := by decide +kernel
+lemma h510P : (v410P:ℤ) * packLarge (2^4545) 3076 [5,11].toFinset t5 1 ≡ (v510P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e510P
+def v510M : ℕ := eval% zzAvg 4545 3076 [5,11] (-1) u5x0 v410M
+lemma e510M : zzAvg 4545 3076 [5,11] (-1) u5x0 v410M = v510M := by decide +kernel
+lemma h510M : (v410M:ℤ) * packLarge (2^4545) 3076 [5,11].toFinset t5 (-1) ≡ (v510M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e510M
+def v511P : ℕ := eval% zzAvg 4545 3076 [3,5,11] 1 u5x0 v411P
+lemma e511P : zzAvg 4545 3076 [3,5,11] 1 u5x0 v411P = v511P := by decide +kernel
+lemma h511P : (v411P:ℤ) * packLarge (2^4545) 3076 [3,5,11].toFinset t5 1 ≡ (v511P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e511P
+def v511M : ℕ := eval% zzAvg 4545 3076 [3,5,11] (-1) u5x0 v411M
+lemma e511M : zzAvg 4545 3076 [3,5,11] (-1) u5x0 v411M = v511M := by decide +kernel
+lemma h511M : (v411M:ℤ) * packLarge (2^4545) 3076 [3,5,11].toFinset t5 (-1) ≡ (v511M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e511M
+def v512P : ℕ := eval% zzAvg 4545 3076 [7,11] 1 u5x0 v412P
+lemma e512P : zzAvg 4545 3076 [7,11] 1 u5x0 v412P = v512P := by decide +kernel
+lemma h512P : (v412P:ℤ) * packLarge (2^4545) 3076 [7,11].toFinset t5 1 ≡ (v512P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e512P
+def v512M : ℕ := eval% zzAvg 4545 3076 [7,11] (-1) u5x0 v412M
+lemma e512M : zzAvg 4545 3076 [7,11] (-1) u5x0 v412M = v512M := by decide +kernel
+lemma h512M : (v412M:ℤ) * packLarge (2^4545) 3076 [7,11].toFinset t5 (-1) ≡ (v512M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e512M
+def v513P : ℕ := eval% zzAvg 4545 3076 [3,7,11] 1 u5x0 v413P
+lemma e513P : zzAvg 4545 3076 [3,7,11] 1 u5x0 v413P = v513P := by decide +kernel
+lemma h513P : (v413P:ℤ) * packLarge (2^4545) 3076 [3,7,11].toFinset t5 1 ≡ (v513P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e513P
+def v513M : ℕ := eval% zzAvg 4545 3076 [3,7,11] (-1) u5x0 v413M
+lemma e513M : zzAvg 4545 3076 [3,7,11] (-1) u5x0 v413M = v513M := by decide +kernel
+lemma h513M : (v413M:ℤ) * packLarge (2^4545) 3076 [3,7,11].toFinset t5 (-1) ≡ (v513M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e513M
+def v514P : ℕ := eval% zzAvg 4545 3076 [5,7,11] 1 u5x0 v414P
+lemma e514P : zzAvg 4545 3076 [5,7,11] 1 u5x0 v414P = v514P := by decide +kernel
+lemma h514P : (v414P:ℤ) * packLarge (2^4545) 3076 [5,7,11].toFinset t5 1 ≡ (v514P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e514P
+def v514M : ℕ := eval% zzAvg 4545 3076 [5,7,11] (-1) u5x0 v414M
+lemma e514M : zzAvg 4545 3076 [5,7,11] (-1) u5x0 v414M = v514M := by decide +kernel
+lemma h514M : (v414M:ℤ) * packLarge (2^4545) 3076 [5,7,11].toFinset t5 (-1) ≡ (v514M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e514M
+def v515P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11] 1 u5x0 v415P
+lemma e515P : zzAvg 4545 3076 [3,5,7,11] 1 u5x0 v415P = v515P := by decide +kernel
+lemma h515P : (v415P:ℤ) * packLarge (2^4545) 3076 [3,5,7,11].toFinset t5 1 ≡ (v515P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e515P
+def v515M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11] (-1) u5x0 v415M
+lemma e515M : zzAvg 4545 3076 [3,5,7,11] (-1) u5x0 v415M = v515M := by decide +kernel
+lemma h515M : (v415M:ℤ) * packLarge (2^4545) 3076 [3,5,7,11].toFinset t5 (-1) ≡ (v515M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e515M
+def v516P : ℕ := eval% zzAvg 4545 3076 [13] 1 u5x0 v400P
+lemma e516P : zzAvg 4545 3076 [13] 1 u5x0 v400P = v516P := by decide +kernel
+lemma h516P : (v400P:ℤ) * packLarge (2^4545) 3076 [13].toFinset t5 1 ≡ (v516P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e516P
+def v516M : ℕ := eval% zzAvg 4545 3076 [13] (-1) u5x0 v400M
+lemma e516M : zzAvg 4545 3076 [13] (-1) u5x0 v400M = v516M := by decide +kernel
+lemma h516M : (v400M:ℤ) * packLarge (2^4545) 3076 [13].toFinset t5 (-1) ≡ (v516M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e516M
+def v517P : ℕ := eval% zzAvg 4545 3076 [3,13] 1 u5x0 v401P
+lemma e517P : zzAvg 4545 3076 [3,13] 1 u5x0 v401P = v517P := by decide +kernel
+lemma h517P : (v401P:ℤ) * packLarge (2^4545) 3076 [3,13].toFinset t5 1 ≡ (v517P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e517P
+def v517M : ℕ := eval% zzAvg 4545 3076 [3,13] (-1) u5x0 v401M
+lemma e517M : zzAvg 4545 3076 [3,13] (-1) u5x0 v401M = v517M := by decide +kernel
+lemma h517M : (v401M:ℤ) * packLarge (2^4545) 3076 [3,13].toFinset t5 (-1) ≡ (v517M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e517M
+def v518P : ℕ := eval% zzAvg 4545 3076 [5,13] 1 u5x0 v402P
+lemma e518P : zzAvg 4545 3076 [5,13] 1 u5x0 v402P = v518P := by decide +kernel
+lemma h518P : (v402P:ℤ) * packLarge (2^4545) 3076 [5,13].toFinset t5 1 ≡ (v518P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e518P
+def v518M : ℕ := eval% zzAvg 4545 3076 [5,13] (-1) u5x0 v402M
+lemma e518M : zzAvg 4545 3076 [5,13] (-1) u5x0 v402M = v518M := by decide +kernel
+lemma h518M : (v402M:ℤ) * packLarge (2^4545) 3076 [5,13].toFinset t5 (-1) ≡ (v518M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e518M
+def v519P : ℕ := eval% zzAvg 4545 3076 [3,5,13] 1 u5x0 v403P
+lemma e519P : zzAvg 4545 3076 [3,5,13] 1 u5x0 v403P = v519P := by decide +kernel
+lemma h519P : (v403P:ℤ) * packLarge (2^4545) 3076 [3,5,13].toFinset t5 1 ≡ (v519P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e519P
+def v519M : ℕ := eval% zzAvg 4545 3076 [3,5,13] (-1) u5x0 v403M
+lemma e519M : zzAvg 4545 3076 [3,5,13] (-1) u5x0 v403M = v519M := by decide +kernel
+lemma h519M : (v403M:ℤ) * packLarge (2^4545) 3076 [3,5,13].toFinset t5 (-1) ≡ (v519M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e519M
+def v520P : ℕ := eval% zzAvg 4545 3076 [7,13] 1 u5x0 v404P
+lemma e520P : zzAvg 4545 3076 [7,13] 1 u5x0 v404P = v520P := by decide +kernel
+lemma h520P : (v404P:ℤ) * packLarge (2^4545) 3076 [7,13].toFinset t5 1 ≡ (v520P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e520P
+def v520M : ℕ := eval% zzAvg 4545 3076 [7,13] (-1) u5x0 v404M
+lemma e520M : zzAvg 4545 3076 [7,13] (-1) u5x0 v404M = v520M := by decide +kernel
+lemma h520M : (v404M:ℤ) * packLarge (2^4545) 3076 [7,13].toFinset t5 (-1) ≡ (v520M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e520M
+def v521P : ℕ := eval% zzAvg 4545 3076 [3,7,13] 1 u5x0 v405P
+lemma e521P : zzAvg 4545 3076 [3,7,13] 1 u5x0 v405P = v521P := by decide +kernel
+lemma h521P : (v405P:ℤ) * packLarge (2^4545) 3076 [3,7,13].toFinset t5 1 ≡ (v521P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e521P
+def v521M : ℕ := eval% zzAvg 4545 3076 [3,7,13] (-1) u5x0 v405M
+lemma e521M : zzAvg 4545 3076 [3,7,13] (-1) u5x0 v405M = v521M := by decide +kernel
+lemma h521M : (v405M:ℤ) * packLarge (2^4545) 3076 [3,7,13].toFinset t5 (-1) ≡ (v521M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e521M
+def v522P : ℕ := eval% zzAvg 4545 3076 [5,7,13] 1 u5x0 v406P
+lemma e522P : zzAvg 4545 3076 [5,7,13] 1 u5x0 v406P = v522P := by decide +kernel
+lemma h522P : (v406P:ℤ) * packLarge (2^4545) 3076 [5,7,13].toFinset t5 1 ≡ (v522P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e522P
+def v522M : ℕ := eval% zzAvg 4545 3076 [5,7,13] (-1) u5x0 v406M
+lemma e522M : zzAvg 4545 3076 [5,7,13] (-1) u5x0 v406M = v522M := by decide +kernel
+lemma h522M : (v406M:ℤ) * packLarge (2^4545) 3076 [5,7,13].toFinset t5 (-1) ≡ (v522M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e522M
+def v523P : ℕ := eval% zzAvg 4545 3076 [3,5,7,13] 1 u5x0 v407P
+lemma e523P : zzAvg 4545 3076 [3,5,7,13] 1 u5x0 v407P = v523P := by decide +kernel
+lemma h523P : (v407P:ℤ) * packLarge (2^4545) 3076 [3,5,7,13].toFinset t5 1 ≡ (v523P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e523P
+def v523M : ℕ := eval% zzAvg 4545 3076 [3,5,7,13] (-1) u5x0 v407M
+lemma e523M : zzAvg 4545 3076 [3,5,7,13] (-1) u5x0 v407M = v523M := by decide +kernel
+lemma h523M : (v407M:ℤ) * packLarge (2^4545) 3076 [3,5,7,13].toFinset t5 (-1) ≡ (v523M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e523M
+def v524P : ℕ := eval% zzAvg 4545 3076 [11,13] 1 u5x0 v408P
+lemma e524P : zzAvg 4545 3076 [11,13] 1 u5x0 v408P = v524P := by decide +kernel
+lemma h524P : (v408P:ℤ) * packLarge (2^4545) 3076 [11,13].toFinset t5 1 ≡ (v524P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e524P
+def v524M : ℕ := eval% zzAvg 4545 3076 [11,13] (-1) u5x0 v408M
+lemma e524M : zzAvg 4545 3076 [11,13] (-1) u5x0 v408M = v524M := by decide +kernel
+lemma h524M : (v408M:ℤ) * packLarge (2^4545) 3076 [11,13].toFinset t5 (-1) ≡ (v524M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e524M
+def v525P : ℕ := eval% zzAvg 4545 3076 [3,11,13] 1 u5x0 v409P
+lemma e525P : zzAvg 4545 3076 [3,11,13] 1 u5x0 v409P = v525P := by decide +kernel
+lemma h525P : (v409P:ℤ) * packLarge (2^4545) 3076 [3,11,13].toFinset t5 1 ≡ (v525P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e525P
+def v525M : ℕ := eval% zzAvg 4545 3076 [3,11,13] (-1) u5x0 v409M
+lemma e525M : zzAvg 4545 3076 [3,11,13] (-1) u5x0 v409M = v525M := by decide +kernel
+lemma h525M : (v409M:ℤ) * packLarge (2^4545) 3076 [3,11,13].toFinset t5 (-1) ≡ (v525M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e525M
+def v526P : ℕ := eval% zzAvg 4545 3076 [5,11,13] 1 u5x0 v410P
+lemma e526P : zzAvg 4545 3076 [5,11,13] 1 u5x0 v410P = v526P := by decide +kernel
+lemma h526P : (v410P:ℤ) * packLarge (2^4545) 3076 [5,11,13].toFinset t5 1 ≡ (v526P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e526P
+def v526M : ℕ := eval% zzAvg 4545 3076 [5,11,13] (-1) u5x0 v410M
+lemma e526M : zzAvg 4545 3076 [5,11,13] (-1) u5x0 v410M = v526M := by decide +kernel
+lemma h526M : (v410M:ℤ) * packLarge (2^4545) 3076 [5,11,13].toFinset t5 (-1) ≡ (v526M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e526M
+def v527P : ℕ := eval% zzAvg 4545 3076 [3,5,11,13] 1 u5x0 v411P
+lemma e527P : zzAvg 4545 3076 [3,5,11,13] 1 u5x0 v411P = v527P := by decide +kernel
+lemma h527P : (v411P:ℤ) * packLarge (2^4545) 3076 [3,5,11,13].toFinset t5 1 ≡ (v527P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e527P
+def v527M : ℕ := eval% zzAvg 4545 3076 [3,5,11,13] (-1) u5x0 v411M
+lemma e527M : zzAvg 4545 3076 [3,5,11,13] (-1) u5x0 v411M = v527M := by decide +kernel
+lemma h527M : (v411M:ℤ) * packLarge (2^4545) 3076 [3,5,11,13].toFinset t5 (-1) ≡ (v527M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e527M
+def v528P : ℕ := eval% zzAvg 4545 3076 [7,11,13] 1 u5x0 v412P
+lemma e528P : zzAvg 4545 3076 [7,11,13] 1 u5x0 v412P = v528P := by decide +kernel
+lemma h528P : (v412P:ℤ) * packLarge (2^4545) 3076 [7,11,13].toFinset t5 1 ≡ (v528P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e528P
+def v528M : ℕ := eval% zzAvg 4545 3076 [7,11,13] (-1) u5x0 v412M
+lemma e528M : zzAvg 4545 3076 [7,11,13] (-1) u5x0 v412M = v528M := by decide +kernel
+lemma h528M : (v412M:ℤ) * packLarge (2^4545) 3076 [7,11,13].toFinset t5 (-1) ≡ (v528M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e528M
+def v529P : ℕ := eval% zzAvg 4545 3076 [3,7,11,13] 1 u5x0 v413P
+lemma e529P : zzAvg 4545 3076 [3,7,11,13] 1 u5x0 v413P = v529P := by decide +kernel
+lemma h529P : (v413P:ℤ) * packLarge (2^4545) 3076 [3,7,11,13].toFinset t5 1 ≡ (v529P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e529P
+def v529M : ℕ := eval% zzAvg 4545 3076 [3,7,11,13] (-1) u5x0 v413M
+lemma e529M : zzAvg 4545 3076 [3,7,11,13] (-1) u5x0 v413M = v529M := by decide +kernel
+lemma h529M : (v413M:ℤ) * packLarge (2^4545) 3076 [3,7,11,13].toFinset t5 (-1) ≡ (v529M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e529M
+def v530P : ℕ := eval% zzAvg 4545 3076 [5,7,11,13] 1 u5x0 v414P
+lemma e530P : zzAvg 4545 3076 [5,7,11,13] 1 u5x0 v414P = v530P := by decide +kernel
+lemma h530P : (v414P:ℤ) * packLarge (2^4545) 3076 [5,7,11,13].toFinset t5 1 ≡ (v530P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e530P
+def v530M : ℕ := eval% zzAvg 4545 3076 [5,7,11,13] (-1) u5x0 v414M
+lemma e530M : zzAvg 4545 3076 [5,7,11,13] (-1) u5x0 v414M = v530M := by decide +kernel
+lemma h530M : (v414M:ℤ) * packLarge (2^4545) 3076 [5,7,11,13].toFinset t5 (-1) ≡ (v530M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e530M
+def v531P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,13] 1 u5x0 v415P
+lemma e531P : zzAvg 4545 3076 [3,5,7,11,13] 1 u5x0 v415P = v531P := by decide +kernel
+lemma h531P : (v415P:ℤ) * packLarge (2^4545) 3076 [3,5,7,11,13].toFinset t5 1 ≡ (v531P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e531P
+def v531M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,13] (-1) u5x0 v415M
+lemma e531M : zzAvg 4545 3076 [3,5,7,11,13] (-1) u5x0 v415M = v531M := by decide +kernel
+lemma h531M : (v415M:ℤ) * packLarge (2^4545) 3076 [3,5,7,11,13].toFinset t5 (-1) ≡ (v531M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu5 e531M
 def t6 := outerTail 3076 outer3076 17
 def u6x0 : List ℕ := [163,167,173,179]
 def u6 := u6x0
@@ -8959,404 +10174,404 @@ set_option maxRecDepth 65536 in
 set_option maxHeartbeats 100000000 in
 lemma hu6 : u6.Nodup ∧ u6.toFinset = t6 ∧ ∀ p ∈ t6, Nat.Prime p := by
   refine ⟨?_,?_,fun p h => outer3076_prime p (Finset.mem_filter.mp h).1⟩ <;> decide +kernel
-noncomputable def v600P : ℕ := eval% zzAvg 4545 3076 [] 1 u6x0 1
-lemma e600P : zzAvg 4545 3076 [] 1 u6x0 1 = v600P := by decide +kernel
-lemma h600P : packLarge (2^4545) 3076 [].toFinset t6 1 ≡ (v600P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e600P
-noncomputable def v600M : ℕ := eval% zzAvg 4545 3076 [] (-1) u6x0 1
-lemma e600M : zzAvg 4545 3076 [] (-1) u6x0 1 = v600M := by decide +kernel
-lemma h600M : packLarge (2^4545) 3076 [].toFinset t6 (-1) ≡ (v600M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e600M
-noncomputable def v601P : ℕ := eval% zzAvg 4545 3076 [3] 1 u6x0 1
-lemma e601P : zzAvg 4545 3076 [3] 1 u6x0 1 = v601P := by decide +kernel
-lemma h601P : packLarge (2^4545) 3076 [3].toFinset t6 1 ≡ (v601P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e601P
-noncomputable def v601M : ℕ := eval% zzAvg 4545 3076 [3] (-1) u6x0 1
-lemma e601M : zzAvg 4545 3076 [3] (-1) u6x0 1 = v601M := by decide +kernel
-lemma h601M : packLarge (2^4545) 3076 [3].toFinset t6 (-1) ≡ (v601M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e601M
-noncomputable def v602P : ℕ := eval% zzAvg 4545 3076 [5] 1 u6x0 1
-lemma e602P : zzAvg 4545 3076 [5] 1 u6x0 1 = v602P := by decide +kernel
-lemma h602P : packLarge (2^4545) 3076 [5].toFinset t6 1 ≡ (v602P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e602P
-noncomputable def v602M : ℕ := eval% zzAvg 4545 3076 [5] (-1) u6x0 1
-lemma e602M : zzAvg 4545 3076 [5] (-1) u6x0 1 = v602M := by decide +kernel
-lemma h602M : packLarge (2^4545) 3076 [5].toFinset t6 (-1) ≡ (v602M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e602M
-noncomputable def v603P : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u6x0 1
-lemma e603P : zzAvg 4545 3076 [3,5] 1 u6x0 1 = v603P := by decide +kernel
-lemma h603P : packLarge (2^4545) 3076 [3,5].toFinset t6 1 ≡ (v603P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e603P
-noncomputable def v603M : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u6x0 1
-lemma e603M : zzAvg 4545 3076 [3,5] (-1) u6x0 1 = v603M := by decide +kernel
-lemma h603M : packLarge (2^4545) 3076 [3,5].toFinset t6 (-1) ≡ (v603M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e603M
-noncomputable def v604P : ℕ := eval% zzAvg 4545 3076 [7] 1 u6x0 1
-lemma e604P : zzAvg 4545 3076 [7] 1 u6x0 1 = v604P := by decide +kernel
-lemma h604P : packLarge (2^4545) 3076 [7].toFinset t6 1 ≡ (v604P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e604P
-noncomputable def v604M : ℕ := eval% zzAvg 4545 3076 [7] (-1) u6x0 1
-lemma e604M : zzAvg 4545 3076 [7] (-1) u6x0 1 = v604M := by decide +kernel
-lemma h604M : packLarge (2^4545) 3076 [7].toFinset t6 (-1) ≡ (v604M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e604M
-noncomputable def v605P : ℕ := eval% zzAvg 4545 3076 [3,7] 1 u6x0 1
-lemma e605P : zzAvg 4545 3076 [3,7] 1 u6x0 1 = v605P := by decide +kernel
-lemma h605P : packLarge (2^4545) 3076 [3,7].toFinset t6 1 ≡ (v605P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e605P
-noncomputable def v605M : ℕ := eval% zzAvg 4545 3076 [3,7] (-1) u6x0 1
-lemma e605M : zzAvg 4545 3076 [3,7] (-1) u6x0 1 = v605M := by decide +kernel
-lemma h605M : packLarge (2^4545) 3076 [3,7].toFinset t6 (-1) ≡ (v605M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e605M
-noncomputable def v606P : ℕ := eval% zzAvg 4545 3076 [5,7] 1 u6x0 1
-lemma e606P : zzAvg 4545 3076 [5,7] 1 u6x0 1 = v606P := by decide +kernel
-lemma h606P : packLarge (2^4545) 3076 [5,7].toFinset t6 1 ≡ (v606P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e606P
-noncomputable def v606M : ℕ := eval% zzAvg 4545 3076 [5,7] (-1) u6x0 1
-lemma e606M : zzAvg 4545 3076 [5,7] (-1) u6x0 1 = v606M := by decide +kernel
-lemma h606M : packLarge (2^4545) 3076 [5,7].toFinset t6 (-1) ≡ (v606M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e606M
-noncomputable def v607P : ℕ := eval% zzAvg 4545 3076 [3,5,7] 1 u6x0 1
-lemma e607P : zzAvg 4545 3076 [3,5,7] 1 u6x0 1 = v607P := by decide +kernel
-lemma h607P : packLarge (2^4545) 3076 [3,5,7].toFinset t6 1 ≡ (v607P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e607P
-noncomputable def v607M : ℕ := eval% zzAvg 4545 3076 [3,5,7] (-1) u6x0 1
-lemma e607M : zzAvg 4545 3076 [3,5,7] (-1) u6x0 1 = v607M := by decide +kernel
-lemma h607M : packLarge (2^4545) 3076 [3,5,7].toFinset t6 (-1) ≡ (v607M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e607M
-noncomputable def v608P : ℕ := eval% zzAvg 4545 3076 [11] 1 u6x0 1
-lemma e608P : zzAvg 4545 3076 [11] 1 u6x0 1 = v608P := by decide +kernel
-lemma h608P : packLarge (2^4545) 3076 [11].toFinset t6 1 ≡ (v608P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e608P
-noncomputable def v608M : ℕ := eval% zzAvg 4545 3076 [11] (-1) u6x0 1
-lemma e608M : zzAvg 4545 3076 [11] (-1) u6x0 1 = v608M := by decide +kernel
-lemma h608M : packLarge (2^4545) 3076 [11].toFinset t6 (-1) ≡ (v608M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e608M
-noncomputable def v609P : ℕ := eval% zzAvg 4545 3076 [3,11] 1 u6x0 1
-lemma e609P : zzAvg 4545 3076 [3,11] 1 u6x0 1 = v609P := by decide +kernel
-lemma h609P : packLarge (2^4545) 3076 [3,11].toFinset t6 1 ≡ (v609P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e609P
-noncomputable def v609M : ℕ := eval% zzAvg 4545 3076 [3,11] (-1) u6x0 1
-lemma e609M : zzAvg 4545 3076 [3,11] (-1) u6x0 1 = v609M := by decide +kernel
-lemma h609M : packLarge (2^4545) 3076 [3,11].toFinset t6 (-1) ≡ (v609M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e609M
-noncomputable def v610P : ℕ := eval% zzAvg 4545 3076 [5,11] 1 u6x0 1
-lemma e610P : zzAvg 4545 3076 [5,11] 1 u6x0 1 = v610P := by decide +kernel
-lemma h610P : packLarge (2^4545) 3076 [5,11].toFinset t6 1 ≡ (v610P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e610P
-noncomputable def v610M : ℕ := eval% zzAvg 4545 3076 [5,11] (-1) u6x0 1
-lemma e610M : zzAvg 4545 3076 [5,11] (-1) u6x0 1 = v610M := by decide +kernel
-lemma h610M : packLarge (2^4545) 3076 [5,11].toFinset t6 (-1) ≡ (v610M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e610M
-noncomputable def v611P : ℕ := eval% zzAvg 4545 3076 [3,5,11] 1 u6x0 1
-lemma e611P : zzAvg 4545 3076 [3,5,11] 1 u6x0 1 = v611P := by decide +kernel
-lemma h611P : packLarge (2^4545) 3076 [3,5,11].toFinset t6 1 ≡ (v611P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e611P
-noncomputable def v611M : ℕ := eval% zzAvg 4545 3076 [3,5,11] (-1) u6x0 1
-lemma e611M : zzAvg 4545 3076 [3,5,11] (-1) u6x0 1 = v611M := by decide +kernel
-lemma h611M : packLarge (2^4545) 3076 [3,5,11].toFinset t6 (-1) ≡ (v611M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e611M
-noncomputable def v612P : ℕ := eval% zzAvg 4545 3076 [7,11] 1 u6x0 1
-lemma e612P : zzAvg 4545 3076 [7,11] 1 u6x0 1 = v612P := by decide +kernel
-lemma h612P : packLarge (2^4545) 3076 [7,11].toFinset t6 1 ≡ (v612P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e612P
-noncomputable def v612M : ℕ := eval% zzAvg 4545 3076 [7,11] (-1) u6x0 1
-lemma e612M : zzAvg 4545 3076 [7,11] (-1) u6x0 1 = v612M := by decide +kernel
-lemma h612M : packLarge (2^4545) 3076 [7,11].toFinset t6 (-1) ≡ (v612M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e612M
-noncomputable def v613P : ℕ := eval% zzAvg 4545 3076 [3,7,11] 1 u6x0 1
-lemma e613P : zzAvg 4545 3076 [3,7,11] 1 u6x0 1 = v613P := by decide +kernel
-lemma h613P : packLarge (2^4545) 3076 [3,7,11].toFinset t6 1 ≡ (v613P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e613P
-noncomputable def v613M : ℕ := eval% zzAvg 4545 3076 [3,7,11] (-1) u6x0 1
-lemma e613M : zzAvg 4545 3076 [3,7,11] (-1) u6x0 1 = v613M := by decide +kernel
-lemma h613M : packLarge (2^4545) 3076 [3,7,11].toFinset t6 (-1) ≡ (v613M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e613M
-noncomputable def v614P : ℕ := eval% zzAvg 4545 3076 [5,7,11] 1 u6x0 1
-lemma e614P : zzAvg 4545 3076 [5,7,11] 1 u6x0 1 = v614P := by decide +kernel
-lemma h614P : packLarge (2^4545) 3076 [5,7,11].toFinset t6 1 ≡ (v614P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e614P
-noncomputable def v614M : ℕ := eval% zzAvg 4545 3076 [5,7,11] (-1) u6x0 1
-lemma e614M : zzAvg 4545 3076 [5,7,11] (-1) u6x0 1 = v614M := by decide +kernel
-lemma h614M : packLarge (2^4545) 3076 [5,7,11].toFinset t6 (-1) ≡ (v614M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e614M
-noncomputable def v615P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11] 1 u6x0 1
-lemma e615P : zzAvg 4545 3076 [3,5,7,11] 1 u6x0 1 = v615P := by decide +kernel
-lemma h615P : packLarge (2^4545) 3076 [3,5,7,11].toFinset t6 1 ≡ (v615P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e615P
-noncomputable def v615M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11] (-1) u6x0 1
-lemma e615M : zzAvg 4545 3076 [3,5,7,11] (-1) u6x0 1 = v615M := by decide +kernel
-lemma h615M : packLarge (2^4545) 3076 [3,5,7,11].toFinset t6 (-1) ≡ (v615M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e615M
-noncomputable def v616P : ℕ := eval% zzAvg 4545 3076 [13] 1 u6x0 1
-lemma e616P : zzAvg 4545 3076 [13] 1 u6x0 1 = v616P := by decide +kernel
-lemma h616P : packLarge (2^4545) 3076 [13].toFinset t6 1 ≡ (v616P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e616P
-noncomputable def v616M : ℕ := eval% zzAvg 4545 3076 [13] (-1) u6x0 1
-lemma e616M : zzAvg 4545 3076 [13] (-1) u6x0 1 = v616M := by decide +kernel
-lemma h616M : packLarge (2^4545) 3076 [13].toFinset t6 (-1) ≡ (v616M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e616M
-noncomputable def v617P : ℕ := eval% zzAvg 4545 3076 [3,13] 1 u6x0 1
-lemma e617P : zzAvg 4545 3076 [3,13] 1 u6x0 1 = v617P := by decide +kernel
-lemma h617P : packLarge (2^4545) 3076 [3,13].toFinset t6 1 ≡ (v617P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e617P
-noncomputable def v617M : ℕ := eval% zzAvg 4545 3076 [3,13] (-1) u6x0 1
-lemma e617M : zzAvg 4545 3076 [3,13] (-1) u6x0 1 = v617M := by decide +kernel
-lemma h617M : packLarge (2^4545) 3076 [3,13].toFinset t6 (-1) ≡ (v617M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e617M
-noncomputable def v618P : ℕ := eval% zzAvg 4545 3076 [5,13] 1 u6x0 1
-lemma e618P : zzAvg 4545 3076 [5,13] 1 u6x0 1 = v618P := by decide +kernel
-lemma h618P : packLarge (2^4545) 3076 [5,13].toFinset t6 1 ≡ (v618P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e618P
-noncomputable def v618M : ℕ := eval% zzAvg 4545 3076 [5,13] (-1) u6x0 1
-lemma e618M : zzAvg 4545 3076 [5,13] (-1) u6x0 1 = v618M := by decide +kernel
-lemma h618M : packLarge (2^4545) 3076 [5,13].toFinset t6 (-1) ≡ (v618M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e618M
-noncomputable def v619P : ℕ := eval% zzAvg 4545 3076 [3,5,13] 1 u6x0 1
-lemma e619P : zzAvg 4545 3076 [3,5,13] 1 u6x0 1 = v619P := by decide +kernel
-lemma h619P : packLarge (2^4545) 3076 [3,5,13].toFinset t6 1 ≡ (v619P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e619P
-noncomputable def v619M : ℕ := eval% zzAvg 4545 3076 [3,5,13] (-1) u6x0 1
-lemma e619M : zzAvg 4545 3076 [3,5,13] (-1) u6x0 1 = v619M := by decide +kernel
-lemma h619M : packLarge (2^4545) 3076 [3,5,13].toFinset t6 (-1) ≡ (v619M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e619M
-noncomputable def v620P : ℕ := eval% zzAvg 4545 3076 [7,13] 1 u6x0 1
-lemma e620P : zzAvg 4545 3076 [7,13] 1 u6x0 1 = v620P := by decide +kernel
-lemma h620P : packLarge (2^4545) 3076 [7,13].toFinset t6 1 ≡ (v620P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e620P
-noncomputable def v620M : ℕ := eval% zzAvg 4545 3076 [7,13] (-1) u6x0 1
-lemma e620M : zzAvg 4545 3076 [7,13] (-1) u6x0 1 = v620M := by decide +kernel
-lemma h620M : packLarge (2^4545) 3076 [7,13].toFinset t6 (-1) ≡ (v620M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e620M
-noncomputable def v621P : ℕ := eval% zzAvg 4545 3076 [3,7,13] 1 u6x0 1
-lemma e621P : zzAvg 4545 3076 [3,7,13] 1 u6x0 1 = v621P := by decide +kernel
-lemma h621P : packLarge (2^4545) 3076 [3,7,13].toFinset t6 1 ≡ (v621P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e621P
-noncomputable def v621M : ℕ := eval% zzAvg 4545 3076 [3,7,13] (-1) u6x0 1
-lemma e621M : zzAvg 4545 3076 [3,7,13] (-1) u6x0 1 = v621M := by decide +kernel
-lemma h621M : packLarge (2^4545) 3076 [3,7,13].toFinset t6 (-1) ≡ (v621M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e621M
-noncomputable def v622P : ℕ := eval% zzAvg 4545 3076 [5,7,13] 1 u6x0 1
-lemma e622P : zzAvg 4545 3076 [5,7,13] 1 u6x0 1 = v622P := by decide +kernel
-lemma h622P : packLarge (2^4545) 3076 [5,7,13].toFinset t6 1 ≡ (v622P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e622P
-noncomputable def v622M : ℕ := eval% zzAvg 4545 3076 [5,7,13] (-1) u6x0 1
-lemma e622M : zzAvg 4545 3076 [5,7,13] (-1) u6x0 1 = v622M := by decide +kernel
-lemma h622M : packLarge (2^4545) 3076 [5,7,13].toFinset t6 (-1) ≡ (v622M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e622M
-noncomputable def v623P : ℕ := eval% zzAvg 4545 3076 [3,5,7,13] 1 u6x0 1
-lemma e623P : zzAvg 4545 3076 [3,5,7,13] 1 u6x0 1 = v623P := by decide +kernel
-lemma h623P : packLarge (2^4545) 3076 [3,5,7,13].toFinset t6 1 ≡ (v623P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e623P
-noncomputable def v623M : ℕ := eval% zzAvg 4545 3076 [3,5,7,13] (-1) u6x0 1
-lemma e623M : zzAvg 4545 3076 [3,5,7,13] (-1) u6x0 1 = v623M := by decide +kernel
-lemma h623M : packLarge (2^4545) 3076 [3,5,7,13].toFinset t6 (-1) ≡ (v623M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e623M
-noncomputable def v624P : ℕ := eval% zzAvg 4545 3076 [11,13] 1 u6x0 1
-lemma e624P : zzAvg 4545 3076 [11,13] 1 u6x0 1 = v624P := by decide +kernel
-lemma h624P : packLarge (2^4545) 3076 [11,13].toFinset t6 1 ≡ (v624P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e624P
-noncomputable def v624M : ℕ := eval% zzAvg 4545 3076 [11,13] (-1) u6x0 1
-lemma e624M : zzAvg 4545 3076 [11,13] (-1) u6x0 1 = v624M := by decide +kernel
-lemma h624M : packLarge (2^4545) 3076 [11,13].toFinset t6 (-1) ≡ (v624M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e624M
-noncomputable def v625P : ℕ := eval% zzAvg 4545 3076 [3,11,13] 1 u6x0 1
-lemma e625P : zzAvg 4545 3076 [3,11,13] 1 u6x0 1 = v625P := by decide +kernel
-lemma h625P : packLarge (2^4545) 3076 [3,11,13].toFinset t6 1 ≡ (v625P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e625P
-noncomputable def v625M : ℕ := eval% zzAvg 4545 3076 [3,11,13] (-1) u6x0 1
-lemma e625M : zzAvg 4545 3076 [3,11,13] (-1) u6x0 1 = v625M := by decide +kernel
-lemma h625M : packLarge (2^4545) 3076 [3,11,13].toFinset t6 (-1) ≡ (v625M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e625M
-noncomputable def v626P : ℕ := eval% zzAvg 4545 3076 [5,11,13] 1 u6x0 1
-lemma e626P : zzAvg 4545 3076 [5,11,13] 1 u6x0 1 = v626P := by decide +kernel
-lemma h626P : packLarge (2^4545) 3076 [5,11,13].toFinset t6 1 ≡ (v626P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e626P
-noncomputable def v626M : ℕ := eval% zzAvg 4545 3076 [5,11,13] (-1) u6x0 1
-lemma e626M : zzAvg 4545 3076 [5,11,13] (-1) u6x0 1 = v626M := by decide +kernel
-lemma h626M : packLarge (2^4545) 3076 [5,11,13].toFinset t6 (-1) ≡ (v626M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e626M
-noncomputable def v627P : ℕ := eval% zzAvg 4545 3076 [3,5,11,13] 1 u6x0 1
-lemma e627P : zzAvg 4545 3076 [3,5,11,13] 1 u6x0 1 = v627P := by decide +kernel
-lemma h627P : packLarge (2^4545) 3076 [3,5,11,13].toFinset t6 1 ≡ (v627P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e627P
-noncomputable def v627M : ℕ := eval% zzAvg 4545 3076 [3,5,11,13] (-1) u6x0 1
-lemma e627M : zzAvg 4545 3076 [3,5,11,13] (-1) u6x0 1 = v627M := by decide +kernel
-lemma h627M : packLarge (2^4545) 3076 [3,5,11,13].toFinset t6 (-1) ≡ (v627M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e627M
-noncomputable def v628P : ℕ := eval% zzAvg 4545 3076 [7,11,13] 1 u6x0 1
-lemma e628P : zzAvg 4545 3076 [7,11,13] 1 u6x0 1 = v628P := by decide +kernel
-lemma h628P : packLarge (2^4545) 3076 [7,11,13].toFinset t6 1 ≡ (v628P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e628P
-noncomputable def v628M : ℕ := eval% zzAvg 4545 3076 [7,11,13] (-1) u6x0 1
-lemma e628M : zzAvg 4545 3076 [7,11,13] (-1) u6x0 1 = v628M := by decide +kernel
-lemma h628M : packLarge (2^4545) 3076 [7,11,13].toFinset t6 (-1) ≡ (v628M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e628M
-noncomputable def v629P : ℕ := eval% zzAvg 4545 3076 [3,7,11,13] 1 u6x0 1
-lemma e629P : zzAvg 4545 3076 [3,7,11,13] 1 u6x0 1 = v629P := by decide +kernel
-lemma h629P : packLarge (2^4545) 3076 [3,7,11,13].toFinset t6 1 ≡ (v629P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e629P
-noncomputable def v629M : ℕ := eval% zzAvg 4545 3076 [3,7,11,13] (-1) u6x0 1
-lemma e629M : zzAvg 4545 3076 [3,7,11,13] (-1) u6x0 1 = v629M := by decide +kernel
-lemma h629M : packLarge (2^4545) 3076 [3,7,11,13].toFinset t6 (-1) ≡ (v629M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e629M
-noncomputable def v630P : ℕ := eval% zzAvg 4545 3076 [5,7,11,13] 1 u6x0 1
-lemma e630P : zzAvg 4545 3076 [5,7,11,13] 1 u6x0 1 = v630P := by decide +kernel
-lemma h630P : packLarge (2^4545) 3076 [5,7,11,13].toFinset t6 1 ≡ (v630P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e630P
-noncomputable def v630M : ℕ := eval% zzAvg 4545 3076 [5,7,11,13] (-1) u6x0 1
-lemma e630M : zzAvg 4545 3076 [5,7,11,13] (-1) u6x0 1 = v630M := by decide +kernel
-lemma h630M : packLarge (2^4545) 3076 [5,7,11,13].toFinset t6 (-1) ≡ (v630M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e630M
-noncomputable def v631P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,13] 1 u6x0 1
-lemma e631P : zzAvg 4545 3076 [3,5,7,11,13] 1 u6x0 1 = v631P := by decide +kernel
-lemma h631P : packLarge (2^4545) 3076 [3,5,7,11,13].toFinset t6 1 ≡ (v631P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e631P
-noncomputable def v631M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,13] (-1) u6x0 1
-lemma e631M : zzAvg 4545 3076 [3,5,7,11,13] (-1) u6x0 1 = v631M := by decide +kernel
-lemma h631M : packLarge (2^4545) 3076 [3,5,7,11,13].toFinset t6 (-1) ≡ (v631M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e631M
-noncomputable def v632P : ℕ := eval% zzAvg 4545 3076 [17] 1 u6x0 1
-lemma e632P : zzAvg 4545 3076 [17] 1 u6x0 1 = v632P := by decide +kernel
-lemma h632P : packLarge (2^4545) 3076 [17].toFinset t6 1 ≡ (v632P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e632P
-noncomputable def v632M : ℕ := eval% zzAvg 4545 3076 [17] (-1) u6x0 1
-lemma e632M : zzAvg 4545 3076 [17] (-1) u6x0 1 = v632M := by decide +kernel
-lemma h632M : packLarge (2^4545) 3076 [17].toFinset t6 (-1) ≡ (v632M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e632M
-noncomputable def v633P : ℕ := eval% zzAvg 4545 3076 [3,17] 1 u6x0 1
-lemma e633P : zzAvg 4545 3076 [3,17] 1 u6x0 1 = v633P := by decide +kernel
-lemma h633P : packLarge (2^4545) 3076 [3,17].toFinset t6 1 ≡ (v633P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e633P
-noncomputable def v633M : ℕ := eval% zzAvg 4545 3076 [3,17] (-1) u6x0 1
-lemma e633M : zzAvg 4545 3076 [3,17] (-1) u6x0 1 = v633M := by decide +kernel
-lemma h633M : packLarge (2^4545) 3076 [3,17].toFinset t6 (-1) ≡ (v633M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e633M
-noncomputable def v634P : ℕ := eval% zzAvg 4545 3076 [5,17] 1 u6x0 1
-lemma e634P : zzAvg 4545 3076 [5,17] 1 u6x0 1 = v634P := by decide +kernel
-lemma h634P : packLarge (2^4545) 3076 [5,17].toFinset t6 1 ≡ (v634P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e634P
-noncomputable def v634M : ℕ := eval% zzAvg 4545 3076 [5,17] (-1) u6x0 1
-lemma e634M : zzAvg 4545 3076 [5,17] (-1) u6x0 1 = v634M := by decide +kernel
-lemma h634M : packLarge (2^4545) 3076 [5,17].toFinset t6 (-1) ≡ (v634M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e634M
-noncomputable def v635P : ℕ := eval% zzAvg 4545 3076 [3,5,17] 1 u6x0 1
-lemma e635P : zzAvg 4545 3076 [3,5,17] 1 u6x0 1 = v635P := by decide +kernel
-lemma h635P : packLarge (2^4545) 3076 [3,5,17].toFinset t6 1 ≡ (v635P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e635P
-noncomputable def v635M : ℕ := eval% zzAvg 4545 3076 [3,5,17] (-1) u6x0 1
-lemma e635M : zzAvg 4545 3076 [3,5,17] (-1) u6x0 1 = v635M := by decide +kernel
-lemma h635M : packLarge (2^4545) 3076 [3,5,17].toFinset t6 (-1) ≡ (v635M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e635M
-noncomputable def v636P : ℕ := eval% zzAvg 4545 3076 [7,17] 1 u6x0 1
-lemma e636P : zzAvg 4545 3076 [7,17] 1 u6x0 1 = v636P := by decide +kernel
-lemma h636P : packLarge (2^4545) 3076 [7,17].toFinset t6 1 ≡ (v636P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e636P
-noncomputable def v636M : ℕ := eval% zzAvg 4545 3076 [7,17] (-1) u6x0 1
-lemma e636M : zzAvg 4545 3076 [7,17] (-1) u6x0 1 = v636M := by decide +kernel
-lemma h636M : packLarge (2^4545) 3076 [7,17].toFinset t6 (-1) ≡ (v636M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e636M
-noncomputable def v637P : ℕ := eval% zzAvg 4545 3076 [3,7,17] 1 u6x0 1
-lemma e637P : zzAvg 4545 3076 [3,7,17] 1 u6x0 1 = v637P := by decide +kernel
-lemma h637P : packLarge (2^4545) 3076 [3,7,17].toFinset t6 1 ≡ (v637P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e637P
-noncomputable def v637M : ℕ := eval% zzAvg 4545 3076 [3,7,17] (-1) u6x0 1
-lemma e637M : zzAvg 4545 3076 [3,7,17] (-1) u6x0 1 = v637M := by decide +kernel
-lemma h637M : packLarge (2^4545) 3076 [3,7,17].toFinset t6 (-1) ≡ (v637M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e637M
-noncomputable def v638P : ℕ := eval% zzAvg 4545 3076 [5,7,17] 1 u6x0 1
-lemma e638P : zzAvg 4545 3076 [5,7,17] 1 u6x0 1 = v638P := by decide +kernel
-lemma h638P : packLarge (2^4545) 3076 [5,7,17].toFinset t6 1 ≡ (v638P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e638P
-noncomputable def v638M : ℕ := eval% zzAvg 4545 3076 [5,7,17] (-1) u6x0 1
-lemma e638M : zzAvg 4545 3076 [5,7,17] (-1) u6x0 1 = v638M := by decide +kernel
-lemma h638M : packLarge (2^4545) 3076 [5,7,17].toFinset t6 (-1) ≡ (v638M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e638M
-noncomputable def v639P : ℕ := eval% zzAvg 4545 3076 [3,5,7,17] 1 u6x0 1
-lemma e639P : zzAvg 4545 3076 [3,5,7,17] 1 u6x0 1 = v639P := by decide +kernel
-lemma h639P : packLarge (2^4545) 3076 [3,5,7,17].toFinset t6 1 ≡ (v639P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e639P
-noncomputable def v639M : ℕ := eval% zzAvg 4545 3076 [3,5,7,17] (-1) u6x0 1
-lemma e639M : zzAvg 4545 3076 [3,5,7,17] (-1) u6x0 1 = v639M := by decide +kernel
-lemma h639M : packLarge (2^4545) 3076 [3,5,7,17].toFinset t6 (-1) ≡ (v639M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e639M
-noncomputable def v640P : ℕ := eval% zzAvg 4545 3076 [11,17] 1 u6x0 1
-lemma e640P : zzAvg 4545 3076 [11,17] 1 u6x0 1 = v640P := by decide +kernel
-lemma h640P : packLarge (2^4545) 3076 [11,17].toFinset t6 1 ≡ (v640P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e640P
-noncomputable def v640M : ℕ := eval% zzAvg 4545 3076 [11,17] (-1) u6x0 1
-lemma e640M : zzAvg 4545 3076 [11,17] (-1) u6x0 1 = v640M := by decide +kernel
-lemma h640M : packLarge (2^4545) 3076 [11,17].toFinset t6 (-1) ≡ (v640M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e640M
-noncomputable def v641P : ℕ := eval% zzAvg 4545 3076 [3,11,17] 1 u6x0 1
-lemma e641P : zzAvg 4545 3076 [3,11,17] 1 u6x0 1 = v641P := by decide +kernel
-lemma h641P : packLarge (2^4545) 3076 [3,11,17].toFinset t6 1 ≡ (v641P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e641P
-noncomputable def v641M : ℕ := eval% zzAvg 4545 3076 [3,11,17] (-1) u6x0 1
-lemma e641M : zzAvg 4545 3076 [3,11,17] (-1) u6x0 1 = v641M := by decide +kernel
-lemma h641M : packLarge (2^4545) 3076 [3,11,17].toFinset t6 (-1) ≡ (v641M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e641M
-noncomputable def v642P : ℕ := eval% zzAvg 4545 3076 [5,11,17] 1 u6x0 1
-lemma e642P : zzAvg 4545 3076 [5,11,17] 1 u6x0 1 = v642P := by decide +kernel
-lemma h642P : packLarge (2^4545) 3076 [5,11,17].toFinset t6 1 ≡ (v642P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e642P
-noncomputable def v642M : ℕ := eval% zzAvg 4545 3076 [5,11,17] (-1) u6x0 1
-lemma e642M : zzAvg 4545 3076 [5,11,17] (-1) u6x0 1 = v642M := by decide +kernel
-lemma h642M : packLarge (2^4545) 3076 [5,11,17].toFinset t6 (-1) ≡ (v642M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e642M
-noncomputable def v643P : ℕ := eval% zzAvg 4545 3076 [3,5,11,17] 1 u6x0 1
-lemma e643P : zzAvg 4545 3076 [3,5,11,17] 1 u6x0 1 = v643P := by decide +kernel
-lemma h643P : packLarge (2^4545) 3076 [3,5,11,17].toFinset t6 1 ≡ (v643P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e643P
-noncomputable def v643M : ℕ := eval% zzAvg 4545 3076 [3,5,11,17] (-1) u6x0 1
-lemma e643M : zzAvg 4545 3076 [3,5,11,17] (-1) u6x0 1 = v643M := by decide +kernel
-lemma h643M : packLarge (2^4545) 3076 [3,5,11,17].toFinset t6 (-1) ≡ (v643M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e643M
-noncomputable def v644P : ℕ := eval% zzAvg 4545 3076 [7,11,17] 1 u6x0 1
-lemma e644P : zzAvg 4545 3076 [7,11,17] 1 u6x0 1 = v644P := by decide +kernel
-lemma h644P : packLarge (2^4545) 3076 [7,11,17].toFinset t6 1 ≡ (v644P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e644P
-noncomputable def v644M : ℕ := eval% zzAvg 4545 3076 [7,11,17] (-1) u6x0 1
-lemma e644M : zzAvg 4545 3076 [7,11,17] (-1) u6x0 1 = v644M := by decide +kernel
-lemma h644M : packLarge (2^4545) 3076 [7,11,17].toFinset t6 (-1) ≡ (v644M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e644M
-noncomputable def v645P : ℕ := eval% zzAvg 4545 3076 [3,7,11,17] 1 u6x0 1
-lemma e645P : zzAvg 4545 3076 [3,7,11,17] 1 u6x0 1 = v645P := by decide +kernel
-lemma h645P : packLarge (2^4545) 3076 [3,7,11,17].toFinset t6 1 ≡ (v645P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e645P
-noncomputable def v645M : ℕ := eval% zzAvg 4545 3076 [3,7,11,17] (-1) u6x0 1
-lemma e645M : zzAvg 4545 3076 [3,7,11,17] (-1) u6x0 1 = v645M := by decide +kernel
-lemma h645M : packLarge (2^4545) 3076 [3,7,11,17].toFinset t6 (-1) ≡ (v645M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e645M
-noncomputable def v646P : ℕ := eval% zzAvg 4545 3076 [5,7,11,17] 1 u6x0 1
-lemma e646P : zzAvg 4545 3076 [5,7,11,17] 1 u6x0 1 = v646P := by decide +kernel
-lemma h646P : packLarge (2^4545) 3076 [5,7,11,17].toFinset t6 1 ≡ (v646P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e646P
-noncomputable def v646M : ℕ := eval% zzAvg 4545 3076 [5,7,11,17] (-1) u6x0 1
-lemma e646M : zzAvg 4545 3076 [5,7,11,17] (-1) u6x0 1 = v646M := by decide +kernel
-lemma h646M : packLarge (2^4545) 3076 [5,7,11,17].toFinset t6 (-1) ≡ (v646M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e646M
-noncomputable def v647P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,17] 1 u6x0 1
-lemma e647P : zzAvg 4545 3076 [3,5,7,11,17] 1 u6x0 1 = v647P := by decide +kernel
-lemma h647P : packLarge (2^4545) 3076 [3,5,7,11,17].toFinset t6 1 ≡ (v647P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e647P
-noncomputable def v647M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,17] (-1) u6x0 1
-lemma e647M : zzAvg 4545 3076 [3,5,7,11,17] (-1) u6x0 1 = v647M := by decide +kernel
-lemma h647M : packLarge (2^4545) 3076 [3,5,7,11,17].toFinset t6 (-1) ≡ (v647M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e647M
-noncomputable def v648P : ℕ := eval% zzAvg 4545 3076 [13,17] 1 u6x0 1
-lemma e648P : zzAvg 4545 3076 [13,17] 1 u6x0 1 = v648P := by decide +kernel
-lemma h648P : packLarge (2^4545) 3076 [13,17].toFinset t6 1 ≡ (v648P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e648P
-noncomputable def v648M : ℕ := eval% zzAvg 4545 3076 [13,17] (-1) u6x0 1
-lemma e648M : zzAvg 4545 3076 [13,17] (-1) u6x0 1 = v648M := by decide +kernel
-lemma h648M : packLarge (2^4545) 3076 [13,17].toFinset t6 (-1) ≡ (v648M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e648M
-noncomputable def v649P : ℕ := eval% zzAvg 4545 3076 [3,13,17] 1 u6x0 1
-lemma e649P : zzAvg 4545 3076 [3,13,17] 1 u6x0 1 = v649P := by decide +kernel
-lemma h649P : packLarge (2^4545) 3076 [3,13,17].toFinset t6 1 ≡ (v649P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e649P
-noncomputable def v649M : ℕ := eval% zzAvg 4545 3076 [3,13,17] (-1) u6x0 1
-lemma e649M : zzAvg 4545 3076 [3,13,17] (-1) u6x0 1 = v649M := by decide +kernel
-lemma h649M : packLarge (2^4545) 3076 [3,13,17].toFinset t6 (-1) ≡ (v649M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e649M
-noncomputable def v650P : ℕ := eval% zzAvg 4545 3076 [5,13,17] 1 u6x0 1
-lemma e650P : zzAvg 4545 3076 [5,13,17] 1 u6x0 1 = v650P := by decide +kernel
-lemma h650P : packLarge (2^4545) 3076 [5,13,17].toFinset t6 1 ≡ (v650P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e650P
-noncomputable def v650M : ℕ := eval% zzAvg 4545 3076 [5,13,17] (-1) u6x0 1
-lemma e650M : zzAvg 4545 3076 [5,13,17] (-1) u6x0 1 = v650M := by decide +kernel
-lemma h650M : packLarge (2^4545) 3076 [5,13,17].toFinset t6 (-1) ≡ (v650M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e650M
-noncomputable def v651P : ℕ := eval% zzAvg 4545 3076 [3,5,13,17] 1 u6x0 1
-lemma e651P : zzAvg 4545 3076 [3,5,13,17] 1 u6x0 1 = v651P := by decide +kernel
-lemma h651P : packLarge (2^4545) 3076 [3,5,13,17].toFinset t6 1 ≡ (v651P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e651P
-noncomputable def v651M : ℕ := eval% zzAvg 4545 3076 [3,5,13,17] (-1) u6x0 1
-lemma e651M : zzAvg 4545 3076 [3,5,13,17] (-1) u6x0 1 = v651M := by decide +kernel
-lemma h651M : packLarge (2^4545) 3076 [3,5,13,17].toFinset t6 (-1) ≡ (v651M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e651M
-noncomputable def v652P : ℕ := eval% zzAvg 4545 3076 [7,13,17] 1 u6x0 1
-lemma e652P : zzAvg 4545 3076 [7,13,17] 1 u6x0 1 = v652P := by decide +kernel
-lemma h652P : packLarge (2^4545) 3076 [7,13,17].toFinset t6 1 ≡ (v652P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e652P
-noncomputable def v652M : ℕ := eval% zzAvg 4545 3076 [7,13,17] (-1) u6x0 1
-lemma e652M : zzAvg 4545 3076 [7,13,17] (-1) u6x0 1 = v652M := by decide +kernel
-lemma h652M : packLarge (2^4545) 3076 [7,13,17].toFinset t6 (-1) ≡ (v652M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e652M
-noncomputable def v653P : ℕ := eval% zzAvg 4545 3076 [3,7,13,17] 1 u6x0 1
-lemma e653P : zzAvg 4545 3076 [3,7,13,17] 1 u6x0 1 = v653P := by decide +kernel
-lemma h653P : packLarge (2^4545) 3076 [3,7,13,17].toFinset t6 1 ≡ (v653P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e653P
-noncomputable def v653M : ℕ := eval% zzAvg 4545 3076 [3,7,13,17] (-1) u6x0 1
-lemma e653M : zzAvg 4545 3076 [3,7,13,17] (-1) u6x0 1 = v653M := by decide +kernel
-lemma h653M : packLarge (2^4545) 3076 [3,7,13,17].toFinset t6 (-1) ≡ (v653M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e653M
-noncomputable def v654P : ℕ := eval% zzAvg 4545 3076 [5,7,13,17] 1 u6x0 1
-lemma e654P : zzAvg 4545 3076 [5,7,13,17] 1 u6x0 1 = v654P := by decide +kernel
-lemma h654P : packLarge (2^4545) 3076 [5,7,13,17].toFinset t6 1 ≡ (v654P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e654P
-noncomputable def v654M : ℕ := eval% zzAvg 4545 3076 [5,7,13,17] (-1) u6x0 1
-lemma e654M : zzAvg 4545 3076 [5,7,13,17] (-1) u6x0 1 = v654M := by decide +kernel
-lemma h654M : packLarge (2^4545) 3076 [5,7,13,17].toFinset t6 (-1) ≡ (v654M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e654M
-noncomputable def v655P : ℕ := eval% zzAvg 4545 3076 [3,5,7,13,17] 1 u6x0 1
-lemma e655P : zzAvg 4545 3076 [3,5,7,13,17] 1 u6x0 1 = v655P := by decide +kernel
-lemma h655P : packLarge (2^4545) 3076 [3,5,7,13,17].toFinset t6 1 ≡ (v655P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e655P
-noncomputable def v655M : ℕ := eval% zzAvg 4545 3076 [3,5,7,13,17] (-1) u6x0 1
-lemma e655M : zzAvg 4545 3076 [3,5,7,13,17] (-1) u6x0 1 = v655M := by decide +kernel
-lemma h655M : packLarge (2^4545) 3076 [3,5,7,13,17].toFinset t6 (-1) ≡ (v655M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e655M
-noncomputable def v656P : ℕ := eval% zzAvg 4545 3076 [11,13,17] 1 u6x0 1
-lemma e656P : zzAvg 4545 3076 [11,13,17] 1 u6x0 1 = v656P := by decide +kernel
-lemma h656P : packLarge (2^4545) 3076 [11,13,17].toFinset t6 1 ≡ (v656P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e656P
-noncomputable def v656M : ℕ := eval% zzAvg 4545 3076 [11,13,17] (-1) u6x0 1
-lemma e656M : zzAvg 4545 3076 [11,13,17] (-1) u6x0 1 = v656M := by decide +kernel
-lemma h656M : packLarge (2^4545) 3076 [11,13,17].toFinset t6 (-1) ≡ (v656M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e656M
-noncomputable def v657P : ℕ := eval% zzAvg 4545 3076 [3,11,13,17] 1 u6x0 1
-lemma e657P : zzAvg 4545 3076 [3,11,13,17] 1 u6x0 1 = v657P := by decide +kernel
-lemma h657P : packLarge (2^4545) 3076 [3,11,13,17].toFinset t6 1 ≡ (v657P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e657P
-noncomputable def v657M : ℕ := eval% zzAvg 4545 3076 [3,11,13,17] (-1) u6x0 1
-lemma e657M : zzAvg 4545 3076 [3,11,13,17] (-1) u6x0 1 = v657M := by decide +kernel
-lemma h657M : packLarge (2^4545) 3076 [3,11,13,17].toFinset t6 (-1) ≡ (v657M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e657M
-noncomputable def v658P : ℕ := eval% zzAvg 4545 3076 [5,11,13,17] 1 u6x0 1
-lemma e658P : zzAvg 4545 3076 [5,11,13,17] 1 u6x0 1 = v658P := by decide +kernel
-lemma h658P : packLarge (2^4545) 3076 [5,11,13,17].toFinset t6 1 ≡ (v658P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e658P
-noncomputable def v658M : ℕ := eval% zzAvg 4545 3076 [5,11,13,17] (-1) u6x0 1
-lemma e658M : zzAvg 4545 3076 [5,11,13,17] (-1) u6x0 1 = v658M := by decide +kernel
-lemma h658M : packLarge (2^4545) 3076 [5,11,13,17].toFinset t6 (-1) ≡ (v658M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e658M
-noncomputable def v659P : ℕ := eval% zzAvg 4545 3076 [3,5,11,13,17] 1 u6x0 1
-lemma e659P : zzAvg 4545 3076 [3,5,11,13,17] 1 u6x0 1 = v659P := by decide +kernel
-lemma h659P : packLarge (2^4545) 3076 [3,5,11,13,17].toFinset t6 1 ≡ (v659P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e659P
-noncomputable def v659M : ℕ := eval% zzAvg 4545 3076 [3,5,11,13,17] (-1) u6x0 1
-lemma e659M : zzAvg 4545 3076 [3,5,11,13,17] (-1) u6x0 1 = v659M := by decide +kernel
-lemma h659M : packLarge (2^4545) 3076 [3,5,11,13,17].toFinset t6 (-1) ≡ (v659M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e659M
-noncomputable def v660P : ℕ := eval% zzAvg 4545 3076 [7,11,13,17] 1 u6x0 1
-lemma e660P : zzAvg 4545 3076 [7,11,13,17] 1 u6x0 1 = v660P := by decide +kernel
-lemma h660P : packLarge (2^4545) 3076 [7,11,13,17].toFinset t6 1 ≡ (v660P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e660P
-noncomputable def v660M : ℕ := eval% zzAvg 4545 3076 [7,11,13,17] (-1) u6x0 1
-lemma e660M : zzAvg 4545 3076 [7,11,13,17] (-1) u6x0 1 = v660M := by decide +kernel
-lemma h660M : packLarge (2^4545) 3076 [7,11,13,17].toFinset t6 (-1) ≡ (v660M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e660M
-noncomputable def v661P : ℕ := eval% zzAvg 4545 3076 [3,7,11,13,17] 1 u6x0 1
-lemma e661P : zzAvg 4545 3076 [3,7,11,13,17] 1 u6x0 1 = v661P := by decide +kernel
-lemma h661P : packLarge (2^4545) 3076 [3,7,11,13,17].toFinset t6 1 ≡ (v661P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e661P
-noncomputable def v661M : ℕ := eval% zzAvg 4545 3076 [3,7,11,13,17] (-1) u6x0 1
-lemma e661M : zzAvg 4545 3076 [3,7,11,13,17] (-1) u6x0 1 = v661M := by decide +kernel
-lemma h661M : packLarge (2^4545) 3076 [3,7,11,13,17].toFinset t6 (-1) ≡ (v661M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e661M
-noncomputable def v662P : ℕ := eval% zzAvg 4545 3076 [5,7,11,13,17] 1 u6x0 1
-lemma e662P : zzAvg 4545 3076 [5,7,11,13,17] 1 u6x0 1 = v662P := by decide +kernel
-lemma h662P : packLarge (2^4545) 3076 [5,7,11,13,17].toFinset t6 1 ≡ (v662P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e662P
-noncomputable def v662M : ℕ := eval% zzAvg 4545 3076 [5,7,11,13,17] (-1) u6x0 1
-lemma e662M : zzAvg 4545 3076 [5,7,11,13,17] (-1) u6x0 1 = v662M := by decide +kernel
-lemma h662M : packLarge (2^4545) 3076 [5,7,11,13,17].toFinset t6 (-1) ≡ (v662M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e662M
-noncomputable def v663P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,13,17] 1 u6x0 1
-lemma e663P : zzAvg 4545 3076 [3,5,7,11,13,17] 1 u6x0 1 = v663P := by decide +kernel
-lemma h663P : packLarge (2^4545) 3076 [3,5,7,11,13,17].toFinset t6 1 ≡ (v663P:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e663P
-noncomputable def v663M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,13,17] (-1) u6x0 1
-lemma e663M : zzAvg 4545 3076 [3,5,7,11,13,17] (-1) u6x0 1 = v663M := by decide +kernel
-lemma h663M : packLarge (2^4545) 3076 [3,5,7,11,13,17].toFinset t6 (-1) ≡ (v663M:ℤ) [ZMOD (2^4545)^(3076+1)] := ogBand (by decide) (by decide) (by decide) hu6 e663M
+noncomputable def v600P : ℕ := eval% zzAvg 4545 3076 [] 1 u6x0 v500P
+lemma e600P : zzAvg 4545 3076 [] 1 u6x0 v500P = v600P := by decide +kernel
+lemma h600P : (v500P:ℤ) * packLarge (2^4545) 3076 [].toFinset t6 1 ≡ (v600P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e600P
+noncomputable def v600M : ℕ := eval% zzAvg 4545 3076 [] (-1) u6x0 v500M
+lemma e600M : zzAvg 4545 3076 [] (-1) u6x0 v500M = v600M := by decide +kernel
+lemma h600M : (v500M:ℤ) * packLarge (2^4545) 3076 [].toFinset t6 (-1) ≡ (v600M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e600M
+noncomputable def v601P : ℕ := eval% zzAvg 4545 3076 [3] 1 u6x0 v501P
+lemma e601P : zzAvg 4545 3076 [3] 1 u6x0 v501P = v601P := by decide +kernel
+lemma h601P : (v501P:ℤ) * packLarge (2^4545) 3076 [3].toFinset t6 1 ≡ (v601P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e601P
+noncomputable def v601M : ℕ := eval% zzAvg 4545 3076 [3] (-1) u6x0 v501M
+lemma e601M : zzAvg 4545 3076 [3] (-1) u6x0 v501M = v601M := by decide +kernel
+lemma h601M : (v501M:ℤ) * packLarge (2^4545) 3076 [3].toFinset t6 (-1) ≡ (v601M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e601M
+noncomputable def v602P : ℕ := eval% zzAvg 4545 3076 [5] 1 u6x0 v502P
+lemma e602P : zzAvg 4545 3076 [5] 1 u6x0 v502P = v602P := by decide +kernel
+lemma h602P : (v502P:ℤ) * packLarge (2^4545) 3076 [5].toFinset t6 1 ≡ (v602P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e602P
+noncomputable def v602M : ℕ := eval% zzAvg 4545 3076 [5] (-1) u6x0 v502M
+lemma e602M : zzAvg 4545 3076 [5] (-1) u6x0 v502M = v602M := by decide +kernel
+lemma h602M : (v502M:ℤ) * packLarge (2^4545) 3076 [5].toFinset t6 (-1) ≡ (v602M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e602M
+noncomputable def v603P : ℕ := eval% zzAvg 4545 3076 [3,5] 1 u6x0 v503P
+lemma e603P : zzAvg 4545 3076 [3,5] 1 u6x0 v503P = v603P := by decide +kernel
+lemma h603P : (v503P:ℤ) * packLarge (2^4545) 3076 [3,5].toFinset t6 1 ≡ (v603P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e603P
+noncomputable def v603M : ℕ := eval% zzAvg 4545 3076 [3,5] (-1) u6x0 v503M
+lemma e603M : zzAvg 4545 3076 [3,5] (-1) u6x0 v503M = v603M := by decide +kernel
+lemma h603M : (v503M:ℤ) * packLarge (2^4545) 3076 [3,5].toFinset t6 (-1) ≡ (v603M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e603M
+noncomputable def v604P : ℕ := eval% zzAvg 4545 3076 [7] 1 u6x0 v504P
+lemma e604P : zzAvg 4545 3076 [7] 1 u6x0 v504P = v604P := by decide +kernel
+lemma h604P : (v504P:ℤ) * packLarge (2^4545) 3076 [7].toFinset t6 1 ≡ (v604P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e604P
+noncomputable def v604M : ℕ := eval% zzAvg 4545 3076 [7] (-1) u6x0 v504M
+lemma e604M : zzAvg 4545 3076 [7] (-1) u6x0 v504M = v604M := by decide +kernel
+lemma h604M : (v504M:ℤ) * packLarge (2^4545) 3076 [7].toFinset t6 (-1) ≡ (v604M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e604M
+noncomputable def v605P : ℕ := eval% zzAvg 4545 3076 [3,7] 1 u6x0 v505P
+lemma e605P : zzAvg 4545 3076 [3,7] 1 u6x0 v505P = v605P := by decide +kernel
+lemma h605P : (v505P:ℤ) * packLarge (2^4545) 3076 [3,7].toFinset t6 1 ≡ (v605P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e605P
+noncomputable def v605M : ℕ := eval% zzAvg 4545 3076 [3,7] (-1) u6x0 v505M
+lemma e605M : zzAvg 4545 3076 [3,7] (-1) u6x0 v505M = v605M := by decide +kernel
+lemma h605M : (v505M:ℤ) * packLarge (2^4545) 3076 [3,7].toFinset t6 (-1) ≡ (v605M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e605M
+noncomputable def v606P : ℕ := eval% zzAvg 4545 3076 [5,7] 1 u6x0 v506P
+lemma e606P : zzAvg 4545 3076 [5,7] 1 u6x0 v506P = v606P := by decide +kernel
+lemma h606P : (v506P:ℤ) * packLarge (2^4545) 3076 [5,7].toFinset t6 1 ≡ (v606P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e606P
+noncomputable def v606M : ℕ := eval% zzAvg 4545 3076 [5,7] (-1) u6x0 v506M
+lemma e606M : zzAvg 4545 3076 [5,7] (-1) u6x0 v506M = v606M := by decide +kernel
+lemma h606M : (v506M:ℤ) * packLarge (2^4545) 3076 [5,7].toFinset t6 (-1) ≡ (v606M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e606M
+noncomputable def v607P : ℕ := eval% zzAvg 4545 3076 [3,5,7] 1 u6x0 v507P
+lemma e607P : zzAvg 4545 3076 [3,5,7] 1 u6x0 v507P = v607P := by decide +kernel
+lemma h607P : (v507P:ℤ) * packLarge (2^4545) 3076 [3,5,7].toFinset t6 1 ≡ (v607P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e607P
+noncomputable def v607M : ℕ := eval% zzAvg 4545 3076 [3,5,7] (-1) u6x0 v507M
+lemma e607M : zzAvg 4545 3076 [3,5,7] (-1) u6x0 v507M = v607M := by decide +kernel
+lemma h607M : (v507M:ℤ) * packLarge (2^4545) 3076 [3,5,7].toFinset t6 (-1) ≡ (v607M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e607M
+noncomputable def v608P : ℕ := eval% zzAvg 4545 3076 [11] 1 u6x0 v508P
+lemma e608P : zzAvg 4545 3076 [11] 1 u6x0 v508P = v608P := by decide +kernel
+lemma h608P : (v508P:ℤ) * packLarge (2^4545) 3076 [11].toFinset t6 1 ≡ (v608P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e608P
+noncomputable def v608M : ℕ := eval% zzAvg 4545 3076 [11] (-1) u6x0 v508M
+lemma e608M : zzAvg 4545 3076 [11] (-1) u6x0 v508M = v608M := by decide +kernel
+lemma h608M : (v508M:ℤ) * packLarge (2^4545) 3076 [11].toFinset t6 (-1) ≡ (v608M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e608M
+noncomputable def v609P : ℕ := eval% zzAvg 4545 3076 [3,11] 1 u6x0 v509P
+lemma e609P : zzAvg 4545 3076 [3,11] 1 u6x0 v509P = v609P := by decide +kernel
+lemma h609P : (v509P:ℤ) * packLarge (2^4545) 3076 [3,11].toFinset t6 1 ≡ (v609P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e609P
+noncomputable def v609M : ℕ := eval% zzAvg 4545 3076 [3,11] (-1) u6x0 v509M
+lemma e609M : zzAvg 4545 3076 [3,11] (-1) u6x0 v509M = v609M := by decide +kernel
+lemma h609M : (v509M:ℤ) * packLarge (2^4545) 3076 [3,11].toFinset t6 (-1) ≡ (v609M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e609M
+noncomputable def v610P : ℕ := eval% zzAvg 4545 3076 [5,11] 1 u6x0 v510P
+lemma e610P : zzAvg 4545 3076 [5,11] 1 u6x0 v510P = v610P := by decide +kernel
+lemma h610P : (v510P:ℤ) * packLarge (2^4545) 3076 [5,11].toFinset t6 1 ≡ (v610P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e610P
+noncomputable def v610M : ℕ := eval% zzAvg 4545 3076 [5,11] (-1) u6x0 v510M
+lemma e610M : zzAvg 4545 3076 [5,11] (-1) u6x0 v510M = v610M := by decide +kernel
+lemma h610M : (v510M:ℤ) * packLarge (2^4545) 3076 [5,11].toFinset t6 (-1) ≡ (v610M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e610M
+noncomputable def v611P : ℕ := eval% zzAvg 4545 3076 [3,5,11] 1 u6x0 v511P
+lemma e611P : zzAvg 4545 3076 [3,5,11] 1 u6x0 v511P = v611P := by decide +kernel
+lemma h611P : (v511P:ℤ) * packLarge (2^4545) 3076 [3,5,11].toFinset t6 1 ≡ (v611P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e611P
+noncomputable def v611M : ℕ := eval% zzAvg 4545 3076 [3,5,11] (-1) u6x0 v511M
+lemma e611M : zzAvg 4545 3076 [3,5,11] (-1) u6x0 v511M = v611M := by decide +kernel
+lemma h611M : (v511M:ℤ) * packLarge (2^4545) 3076 [3,5,11].toFinset t6 (-1) ≡ (v611M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e611M
+noncomputable def v612P : ℕ := eval% zzAvg 4545 3076 [7,11] 1 u6x0 v512P
+lemma e612P : zzAvg 4545 3076 [7,11] 1 u6x0 v512P = v612P := by decide +kernel
+lemma h612P : (v512P:ℤ) * packLarge (2^4545) 3076 [7,11].toFinset t6 1 ≡ (v612P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e612P
+noncomputable def v612M : ℕ := eval% zzAvg 4545 3076 [7,11] (-1) u6x0 v512M
+lemma e612M : zzAvg 4545 3076 [7,11] (-1) u6x0 v512M = v612M := by decide +kernel
+lemma h612M : (v512M:ℤ) * packLarge (2^4545) 3076 [7,11].toFinset t6 (-1) ≡ (v612M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e612M
+noncomputable def v613P : ℕ := eval% zzAvg 4545 3076 [3,7,11] 1 u6x0 v513P
+lemma e613P : zzAvg 4545 3076 [3,7,11] 1 u6x0 v513P = v613P := by decide +kernel
+lemma h613P : (v513P:ℤ) * packLarge (2^4545) 3076 [3,7,11].toFinset t6 1 ≡ (v613P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e613P
+noncomputable def v613M : ℕ := eval% zzAvg 4545 3076 [3,7,11] (-1) u6x0 v513M
+lemma e613M : zzAvg 4545 3076 [3,7,11] (-1) u6x0 v513M = v613M := by decide +kernel
+lemma h613M : (v513M:ℤ) * packLarge (2^4545) 3076 [3,7,11].toFinset t6 (-1) ≡ (v613M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e613M
+noncomputable def v614P : ℕ := eval% zzAvg 4545 3076 [5,7,11] 1 u6x0 v514P
+lemma e614P : zzAvg 4545 3076 [5,7,11] 1 u6x0 v514P = v614P := by decide +kernel
+lemma h614P : (v514P:ℤ) * packLarge (2^4545) 3076 [5,7,11].toFinset t6 1 ≡ (v614P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e614P
+noncomputable def v614M : ℕ := eval% zzAvg 4545 3076 [5,7,11] (-1) u6x0 v514M
+lemma e614M : zzAvg 4545 3076 [5,7,11] (-1) u6x0 v514M = v614M := by decide +kernel
+lemma h614M : (v514M:ℤ) * packLarge (2^4545) 3076 [5,7,11].toFinset t6 (-1) ≡ (v614M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e614M
+noncomputable def v615P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11] 1 u6x0 v515P
+lemma e615P : zzAvg 4545 3076 [3,5,7,11] 1 u6x0 v515P = v615P := by decide +kernel
+lemma h615P : (v515P:ℤ) * packLarge (2^4545) 3076 [3,5,7,11].toFinset t6 1 ≡ (v615P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e615P
+noncomputable def v615M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11] (-1) u6x0 v515M
+lemma e615M : zzAvg 4545 3076 [3,5,7,11] (-1) u6x0 v515M = v615M := by decide +kernel
+lemma h615M : (v515M:ℤ) * packLarge (2^4545) 3076 [3,5,7,11].toFinset t6 (-1) ≡ (v615M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e615M
+noncomputable def v616P : ℕ := eval% zzAvg 4545 3076 [13] 1 u6x0 v516P
+lemma e616P : zzAvg 4545 3076 [13] 1 u6x0 v516P = v616P := by decide +kernel
+lemma h616P : (v516P:ℤ) * packLarge (2^4545) 3076 [13].toFinset t6 1 ≡ (v616P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e616P
+noncomputable def v616M : ℕ := eval% zzAvg 4545 3076 [13] (-1) u6x0 v516M
+lemma e616M : zzAvg 4545 3076 [13] (-1) u6x0 v516M = v616M := by decide +kernel
+lemma h616M : (v516M:ℤ) * packLarge (2^4545) 3076 [13].toFinset t6 (-1) ≡ (v616M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e616M
+noncomputable def v617P : ℕ := eval% zzAvg 4545 3076 [3,13] 1 u6x0 v517P
+lemma e617P : zzAvg 4545 3076 [3,13] 1 u6x0 v517P = v617P := by decide +kernel
+lemma h617P : (v517P:ℤ) * packLarge (2^4545) 3076 [3,13].toFinset t6 1 ≡ (v617P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e617P
+noncomputable def v617M : ℕ := eval% zzAvg 4545 3076 [3,13] (-1) u6x0 v517M
+lemma e617M : zzAvg 4545 3076 [3,13] (-1) u6x0 v517M = v617M := by decide +kernel
+lemma h617M : (v517M:ℤ) * packLarge (2^4545) 3076 [3,13].toFinset t6 (-1) ≡ (v617M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e617M
+noncomputable def v618P : ℕ := eval% zzAvg 4545 3076 [5,13] 1 u6x0 v518P
+lemma e618P : zzAvg 4545 3076 [5,13] 1 u6x0 v518P = v618P := by decide +kernel
+lemma h618P : (v518P:ℤ) * packLarge (2^4545) 3076 [5,13].toFinset t6 1 ≡ (v618P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e618P
+noncomputable def v618M : ℕ := eval% zzAvg 4545 3076 [5,13] (-1) u6x0 v518M
+lemma e618M : zzAvg 4545 3076 [5,13] (-1) u6x0 v518M = v618M := by decide +kernel
+lemma h618M : (v518M:ℤ) * packLarge (2^4545) 3076 [5,13].toFinset t6 (-1) ≡ (v618M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e618M
+noncomputable def v619P : ℕ := eval% zzAvg 4545 3076 [3,5,13] 1 u6x0 v519P
+lemma e619P : zzAvg 4545 3076 [3,5,13] 1 u6x0 v519P = v619P := by decide +kernel
+lemma h619P : (v519P:ℤ) * packLarge (2^4545) 3076 [3,5,13].toFinset t6 1 ≡ (v619P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e619P
+noncomputable def v619M : ℕ := eval% zzAvg 4545 3076 [3,5,13] (-1) u6x0 v519M
+lemma e619M : zzAvg 4545 3076 [3,5,13] (-1) u6x0 v519M = v619M := by decide +kernel
+lemma h619M : (v519M:ℤ) * packLarge (2^4545) 3076 [3,5,13].toFinset t6 (-1) ≡ (v619M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e619M
+noncomputable def v620P : ℕ := eval% zzAvg 4545 3076 [7,13] 1 u6x0 v520P
+lemma e620P : zzAvg 4545 3076 [7,13] 1 u6x0 v520P = v620P := by decide +kernel
+lemma h620P : (v520P:ℤ) * packLarge (2^4545) 3076 [7,13].toFinset t6 1 ≡ (v620P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e620P
+noncomputable def v620M : ℕ := eval% zzAvg 4545 3076 [7,13] (-1) u6x0 v520M
+lemma e620M : zzAvg 4545 3076 [7,13] (-1) u6x0 v520M = v620M := by decide +kernel
+lemma h620M : (v520M:ℤ) * packLarge (2^4545) 3076 [7,13].toFinset t6 (-1) ≡ (v620M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e620M
+noncomputable def v621P : ℕ := eval% zzAvg 4545 3076 [3,7,13] 1 u6x0 v521P
+lemma e621P : zzAvg 4545 3076 [3,7,13] 1 u6x0 v521P = v621P := by decide +kernel
+lemma h621P : (v521P:ℤ) * packLarge (2^4545) 3076 [3,7,13].toFinset t6 1 ≡ (v621P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e621P
+noncomputable def v621M : ℕ := eval% zzAvg 4545 3076 [3,7,13] (-1) u6x0 v521M
+lemma e621M : zzAvg 4545 3076 [3,7,13] (-1) u6x0 v521M = v621M := by decide +kernel
+lemma h621M : (v521M:ℤ) * packLarge (2^4545) 3076 [3,7,13].toFinset t6 (-1) ≡ (v621M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e621M
+noncomputable def v622P : ℕ := eval% zzAvg 4545 3076 [5,7,13] 1 u6x0 v522P
+lemma e622P : zzAvg 4545 3076 [5,7,13] 1 u6x0 v522P = v622P := by decide +kernel
+lemma h622P : (v522P:ℤ) * packLarge (2^4545) 3076 [5,7,13].toFinset t6 1 ≡ (v622P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e622P
+noncomputable def v622M : ℕ := eval% zzAvg 4545 3076 [5,7,13] (-1) u6x0 v522M
+lemma e622M : zzAvg 4545 3076 [5,7,13] (-1) u6x0 v522M = v622M := by decide +kernel
+lemma h622M : (v522M:ℤ) * packLarge (2^4545) 3076 [5,7,13].toFinset t6 (-1) ≡ (v622M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e622M
+noncomputable def v623P : ℕ := eval% zzAvg 4545 3076 [3,5,7,13] 1 u6x0 v523P
+lemma e623P : zzAvg 4545 3076 [3,5,7,13] 1 u6x0 v523P = v623P := by decide +kernel
+lemma h623P : (v523P:ℤ) * packLarge (2^4545) 3076 [3,5,7,13].toFinset t6 1 ≡ (v623P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e623P
+noncomputable def v623M : ℕ := eval% zzAvg 4545 3076 [3,5,7,13] (-1) u6x0 v523M
+lemma e623M : zzAvg 4545 3076 [3,5,7,13] (-1) u6x0 v523M = v623M := by decide +kernel
+lemma h623M : (v523M:ℤ) * packLarge (2^4545) 3076 [3,5,7,13].toFinset t6 (-1) ≡ (v623M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e623M
+noncomputable def v624P : ℕ := eval% zzAvg 4545 3076 [11,13] 1 u6x0 v524P
+lemma e624P : zzAvg 4545 3076 [11,13] 1 u6x0 v524P = v624P := by decide +kernel
+lemma h624P : (v524P:ℤ) * packLarge (2^4545) 3076 [11,13].toFinset t6 1 ≡ (v624P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e624P
+noncomputable def v624M : ℕ := eval% zzAvg 4545 3076 [11,13] (-1) u6x0 v524M
+lemma e624M : zzAvg 4545 3076 [11,13] (-1) u6x0 v524M = v624M := by decide +kernel
+lemma h624M : (v524M:ℤ) * packLarge (2^4545) 3076 [11,13].toFinset t6 (-1) ≡ (v624M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e624M
+noncomputable def v625P : ℕ := eval% zzAvg 4545 3076 [3,11,13] 1 u6x0 v525P
+lemma e625P : zzAvg 4545 3076 [3,11,13] 1 u6x0 v525P = v625P := by decide +kernel
+lemma h625P : (v525P:ℤ) * packLarge (2^4545) 3076 [3,11,13].toFinset t6 1 ≡ (v625P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e625P
+noncomputable def v625M : ℕ := eval% zzAvg 4545 3076 [3,11,13] (-1) u6x0 v525M
+lemma e625M : zzAvg 4545 3076 [3,11,13] (-1) u6x0 v525M = v625M := by decide +kernel
+lemma h625M : (v525M:ℤ) * packLarge (2^4545) 3076 [3,11,13].toFinset t6 (-1) ≡ (v625M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e625M
+noncomputable def v626P : ℕ := eval% zzAvg 4545 3076 [5,11,13] 1 u6x0 v526P
+lemma e626P : zzAvg 4545 3076 [5,11,13] 1 u6x0 v526P = v626P := by decide +kernel
+lemma h626P : (v526P:ℤ) * packLarge (2^4545) 3076 [5,11,13].toFinset t6 1 ≡ (v626P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e626P
+noncomputable def v626M : ℕ := eval% zzAvg 4545 3076 [5,11,13] (-1) u6x0 v526M
+lemma e626M : zzAvg 4545 3076 [5,11,13] (-1) u6x0 v526M = v626M := by decide +kernel
+lemma h626M : (v526M:ℤ) * packLarge (2^4545) 3076 [5,11,13].toFinset t6 (-1) ≡ (v626M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e626M
+noncomputable def v627P : ℕ := eval% zzAvg 4545 3076 [3,5,11,13] 1 u6x0 v527P
+lemma e627P : zzAvg 4545 3076 [3,5,11,13] 1 u6x0 v527P = v627P := by decide +kernel
+lemma h627P : (v527P:ℤ) * packLarge (2^4545) 3076 [3,5,11,13].toFinset t6 1 ≡ (v627P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e627P
+noncomputable def v627M : ℕ := eval% zzAvg 4545 3076 [3,5,11,13] (-1) u6x0 v527M
+lemma e627M : zzAvg 4545 3076 [3,5,11,13] (-1) u6x0 v527M = v627M := by decide +kernel
+lemma h627M : (v527M:ℤ) * packLarge (2^4545) 3076 [3,5,11,13].toFinset t6 (-1) ≡ (v627M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e627M
+noncomputable def v628P : ℕ := eval% zzAvg 4545 3076 [7,11,13] 1 u6x0 v528P
+lemma e628P : zzAvg 4545 3076 [7,11,13] 1 u6x0 v528P = v628P := by decide +kernel
+lemma h628P : (v528P:ℤ) * packLarge (2^4545) 3076 [7,11,13].toFinset t6 1 ≡ (v628P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e628P
+noncomputable def v628M : ℕ := eval% zzAvg 4545 3076 [7,11,13] (-1) u6x0 v528M
+lemma e628M : zzAvg 4545 3076 [7,11,13] (-1) u6x0 v528M = v628M := by decide +kernel
+lemma h628M : (v528M:ℤ) * packLarge (2^4545) 3076 [7,11,13].toFinset t6 (-1) ≡ (v628M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e628M
+noncomputable def v629P : ℕ := eval% zzAvg 4545 3076 [3,7,11,13] 1 u6x0 v529P
+lemma e629P : zzAvg 4545 3076 [3,7,11,13] 1 u6x0 v529P = v629P := by decide +kernel
+lemma h629P : (v529P:ℤ) * packLarge (2^4545) 3076 [3,7,11,13].toFinset t6 1 ≡ (v629P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e629P
+noncomputable def v629M : ℕ := eval% zzAvg 4545 3076 [3,7,11,13] (-1) u6x0 v529M
+lemma e629M : zzAvg 4545 3076 [3,7,11,13] (-1) u6x0 v529M = v629M := by decide +kernel
+lemma h629M : (v529M:ℤ) * packLarge (2^4545) 3076 [3,7,11,13].toFinset t6 (-1) ≡ (v629M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e629M
+noncomputable def v630P : ℕ := eval% zzAvg 4545 3076 [5,7,11,13] 1 u6x0 v530P
+lemma e630P : zzAvg 4545 3076 [5,7,11,13] 1 u6x0 v530P = v630P := by decide +kernel
+lemma h630P : (v530P:ℤ) * packLarge (2^4545) 3076 [5,7,11,13].toFinset t6 1 ≡ (v630P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e630P
+noncomputable def v630M : ℕ := eval% zzAvg 4545 3076 [5,7,11,13] (-1) u6x0 v530M
+lemma e630M : zzAvg 4545 3076 [5,7,11,13] (-1) u6x0 v530M = v630M := by decide +kernel
+lemma h630M : (v530M:ℤ) * packLarge (2^4545) 3076 [5,7,11,13].toFinset t6 (-1) ≡ (v630M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e630M
+noncomputable def v631P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,13] 1 u6x0 v531P
+lemma e631P : zzAvg 4545 3076 [3,5,7,11,13] 1 u6x0 v531P = v631P := by decide +kernel
+lemma h631P : (v531P:ℤ) * packLarge (2^4545) 3076 [3,5,7,11,13].toFinset t6 1 ≡ (v631P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e631P
+noncomputable def v631M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,13] (-1) u6x0 v531M
+lemma e631M : zzAvg 4545 3076 [3,5,7,11,13] (-1) u6x0 v531M = v631M := by decide +kernel
+lemma h631M : (v531M:ℤ) * packLarge (2^4545) 3076 [3,5,7,11,13].toFinset t6 (-1) ≡ (v631M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e631M
+noncomputable def v632P : ℕ := eval% zzAvg 4545 3076 [17] 1 u6x0 v500P
+lemma e632P : zzAvg 4545 3076 [17] 1 u6x0 v500P = v632P := by decide +kernel
+lemma h632P : (v500P:ℤ) * packLarge (2^4545) 3076 [17].toFinset t6 1 ≡ (v632P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e632P
+noncomputable def v632M : ℕ := eval% zzAvg 4545 3076 [17] (-1) u6x0 v500M
+lemma e632M : zzAvg 4545 3076 [17] (-1) u6x0 v500M = v632M := by decide +kernel
+lemma h632M : (v500M:ℤ) * packLarge (2^4545) 3076 [17].toFinset t6 (-1) ≡ (v632M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e632M
+noncomputable def v633P : ℕ := eval% zzAvg 4545 3076 [3,17] 1 u6x0 v501P
+lemma e633P : zzAvg 4545 3076 [3,17] 1 u6x0 v501P = v633P := by decide +kernel
+lemma h633P : (v501P:ℤ) * packLarge (2^4545) 3076 [3,17].toFinset t6 1 ≡ (v633P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e633P
+noncomputable def v633M : ℕ := eval% zzAvg 4545 3076 [3,17] (-1) u6x0 v501M
+lemma e633M : zzAvg 4545 3076 [3,17] (-1) u6x0 v501M = v633M := by decide +kernel
+lemma h633M : (v501M:ℤ) * packLarge (2^4545) 3076 [3,17].toFinset t6 (-1) ≡ (v633M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e633M
+noncomputable def v634P : ℕ := eval% zzAvg 4545 3076 [5,17] 1 u6x0 v502P
+lemma e634P : zzAvg 4545 3076 [5,17] 1 u6x0 v502P = v634P := by decide +kernel
+lemma h634P : (v502P:ℤ) * packLarge (2^4545) 3076 [5,17].toFinset t6 1 ≡ (v634P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e634P
+noncomputable def v634M : ℕ := eval% zzAvg 4545 3076 [5,17] (-1) u6x0 v502M
+lemma e634M : zzAvg 4545 3076 [5,17] (-1) u6x0 v502M = v634M := by decide +kernel
+lemma h634M : (v502M:ℤ) * packLarge (2^4545) 3076 [5,17].toFinset t6 (-1) ≡ (v634M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e634M
+noncomputable def v635P : ℕ := eval% zzAvg 4545 3076 [3,5,17] 1 u6x0 v503P
+lemma e635P : zzAvg 4545 3076 [3,5,17] 1 u6x0 v503P = v635P := by decide +kernel
+lemma h635P : (v503P:ℤ) * packLarge (2^4545) 3076 [3,5,17].toFinset t6 1 ≡ (v635P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e635P
+noncomputable def v635M : ℕ := eval% zzAvg 4545 3076 [3,5,17] (-1) u6x0 v503M
+lemma e635M : zzAvg 4545 3076 [3,5,17] (-1) u6x0 v503M = v635M := by decide +kernel
+lemma h635M : (v503M:ℤ) * packLarge (2^4545) 3076 [3,5,17].toFinset t6 (-1) ≡ (v635M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e635M
+noncomputable def v636P : ℕ := eval% zzAvg 4545 3076 [7,17] 1 u6x0 v504P
+lemma e636P : zzAvg 4545 3076 [7,17] 1 u6x0 v504P = v636P := by decide +kernel
+lemma h636P : (v504P:ℤ) * packLarge (2^4545) 3076 [7,17].toFinset t6 1 ≡ (v636P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e636P
+noncomputable def v636M : ℕ := eval% zzAvg 4545 3076 [7,17] (-1) u6x0 v504M
+lemma e636M : zzAvg 4545 3076 [7,17] (-1) u6x0 v504M = v636M := by decide +kernel
+lemma h636M : (v504M:ℤ) * packLarge (2^4545) 3076 [7,17].toFinset t6 (-1) ≡ (v636M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e636M
+noncomputable def v637P : ℕ := eval% zzAvg 4545 3076 [3,7,17] 1 u6x0 v505P
+lemma e637P : zzAvg 4545 3076 [3,7,17] 1 u6x0 v505P = v637P := by decide +kernel
+lemma h637P : (v505P:ℤ) * packLarge (2^4545) 3076 [3,7,17].toFinset t6 1 ≡ (v637P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e637P
+noncomputable def v637M : ℕ := eval% zzAvg 4545 3076 [3,7,17] (-1) u6x0 v505M
+lemma e637M : zzAvg 4545 3076 [3,7,17] (-1) u6x0 v505M = v637M := by decide +kernel
+lemma h637M : (v505M:ℤ) * packLarge (2^4545) 3076 [3,7,17].toFinset t6 (-1) ≡ (v637M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e637M
+noncomputable def v638P : ℕ := eval% zzAvg 4545 3076 [5,7,17] 1 u6x0 v506P
+lemma e638P : zzAvg 4545 3076 [5,7,17] 1 u6x0 v506P = v638P := by decide +kernel
+lemma h638P : (v506P:ℤ) * packLarge (2^4545) 3076 [5,7,17].toFinset t6 1 ≡ (v638P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e638P
+noncomputable def v638M : ℕ := eval% zzAvg 4545 3076 [5,7,17] (-1) u6x0 v506M
+lemma e638M : zzAvg 4545 3076 [5,7,17] (-1) u6x0 v506M = v638M := by decide +kernel
+lemma h638M : (v506M:ℤ) * packLarge (2^4545) 3076 [5,7,17].toFinset t6 (-1) ≡ (v638M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e638M
+noncomputable def v639P : ℕ := eval% zzAvg 4545 3076 [3,5,7,17] 1 u6x0 v507P
+lemma e639P : zzAvg 4545 3076 [3,5,7,17] 1 u6x0 v507P = v639P := by decide +kernel
+lemma h639P : (v507P:ℤ) * packLarge (2^4545) 3076 [3,5,7,17].toFinset t6 1 ≡ (v639P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e639P
+noncomputable def v639M : ℕ := eval% zzAvg 4545 3076 [3,5,7,17] (-1) u6x0 v507M
+lemma e639M : zzAvg 4545 3076 [3,5,7,17] (-1) u6x0 v507M = v639M := by decide +kernel
+lemma h639M : (v507M:ℤ) * packLarge (2^4545) 3076 [3,5,7,17].toFinset t6 (-1) ≡ (v639M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e639M
+noncomputable def v640P : ℕ := eval% zzAvg 4545 3076 [11,17] 1 u6x0 v508P
+lemma e640P : zzAvg 4545 3076 [11,17] 1 u6x0 v508P = v640P := by decide +kernel
+lemma h640P : (v508P:ℤ) * packLarge (2^4545) 3076 [11,17].toFinset t6 1 ≡ (v640P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e640P
+noncomputable def v640M : ℕ := eval% zzAvg 4545 3076 [11,17] (-1) u6x0 v508M
+lemma e640M : zzAvg 4545 3076 [11,17] (-1) u6x0 v508M = v640M := by decide +kernel
+lemma h640M : (v508M:ℤ) * packLarge (2^4545) 3076 [11,17].toFinset t6 (-1) ≡ (v640M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e640M
+noncomputable def v641P : ℕ := eval% zzAvg 4545 3076 [3,11,17] 1 u6x0 v509P
+lemma e641P : zzAvg 4545 3076 [3,11,17] 1 u6x0 v509P = v641P := by decide +kernel
+lemma h641P : (v509P:ℤ) * packLarge (2^4545) 3076 [3,11,17].toFinset t6 1 ≡ (v641P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e641P
+noncomputable def v641M : ℕ := eval% zzAvg 4545 3076 [3,11,17] (-1) u6x0 v509M
+lemma e641M : zzAvg 4545 3076 [3,11,17] (-1) u6x0 v509M = v641M := by decide +kernel
+lemma h641M : (v509M:ℤ) * packLarge (2^4545) 3076 [3,11,17].toFinset t6 (-1) ≡ (v641M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e641M
+noncomputable def v642P : ℕ := eval% zzAvg 4545 3076 [5,11,17] 1 u6x0 v510P
+lemma e642P : zzAvg 4545 3076 [5,11,17] 1 u6x0 v510P = v642P := by decide +kernel
+lemma h642P : (v510P:ℤ) * packLarge (2^4545) 3076 [5,11,17].toFinset t6 1 ≡ (v642P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e642P
+noncomputable def v642M : ℕ := eval% zzAvg 4545 3076 [5,11,17] (-1) u6x0 v510M
+lemma e642M : zzAvg 4545 3076 [5,11,17] (-1) u6x0 v510M = v642M := by decide +kernel
+lemma h642M : (v510M:ℤ) * packLarge (2^4545) 3076 [5,11,17].toFinset t6 (-1) ≡ (v642M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e642M
+noncomputable def v643P : ℕ := eval% zzAvg 4545 3076 [3,5,11,17] 1 u6x0 v511P
+lemma e643P : zzAvg 4545 3076 [3,5,11,17] 1 u6x0 v511P = v643P := by decide +kernel
+lemma h643P : (v511P:ℤ) * packLarge (2^4545) 3076 [3,5,11,17].toFinset t6 1 ≡ (v643P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e643P
+noncomputable def v643M : ℕ := eval% zzAvg 4545 3076 [3,5,11,17] (-1) u6x0 v511M
+lemma e643M : zzAvg 4545 3076 [3,5,11,17] (-1) u6x0 v511M = v643M := by decide +kernel
+lemma h643M : (v511M:ℤ) * packLarge (2^4545) 3076 [3,5,11,17].toFinset t6 (-1) ≡ (v643M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e643M
+noncomputable def v644P : ℕ := eval% zzAvg 4545 3076 [7,11,17] 1 u6x0 v512P
+lemma e644P : zzAvg 4545 3076 [7,11,17] 1 u6x0 v512P = v644P := by decide +kernel
+lemma h644P : (v512P:ℤ) * packLarge (2^4545) 3076 [7,11,17].toFinset t6 1 ≡ (v644P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e644P
+noncomputable def v644M : ℕ := eval% zzAvg 4545 3076 [7,11,17] (-1) u6x0 v512M
+lemma e644M : zzAvg 4545 3076 [7,11,17] (-1) u6x0 v512M = v644M := by decide +kernel
+lemma h644M : (v512M:ℤ) * packLarge (2^4545) 3076 [7,11,17].toFinset t6 (-1) ≡ (v644M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e644M
+noncomputable def v645P : ℕ := eval% zzAvg 4545 3076 [3,7,11,17] 1 u6x0 v513P
+lemma e645P : zzAvg 4545 3076 [3,7,11,17] 1 u6x0 v513P = v645P := by decide +kernel
+lemma h645P : (v513P:ℤ) * packLarge (2^4545) 3076 [3,7,11,17].toFinset t6 1 ≡ (v645P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e645P
+noncomputable def v645M : ℕ := eval% zzAvg 4545 3076 [3,7,11,17] (-1) u6x0 v513M
+lemma e645M : zzAvg 4545 3076 [3,7,11,17] (-1) u6x0 v513M = v645M := by decide +kernel
+lemma h645M : (v513M:ℤ) * packLarge (2^4545) 3076 [3,7,11,17].toFinset t6 (-1) ≡ (v645M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e645M
+noncomputable def v646P : ℕ := eval% zzAvg 4545 3076 [5,7,11,17] 1 u6x0 v514P
+lemma e646P : zzAvg 4545 3076 [5,7,11,17] 1 u6x0 v514P = v646P := by decide +kernel
+lemma h646P : (v514P:ℤ) * packLarge (2^4545) 3076 [5,7,11,17].toFinset t6 1 ≡ (v646P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e646P
+noncomputable def v646M : ℕ := eval% zzAvg 4545 3076 [5,7,11,17] (-1) u6x0 v514M
+lemma e646M : zzAvg 4545 3076 [5,7,11,17] (-1) u6x0 v514M = v646M := by decide +kernel
+lemma h646M : (v514M:ℤ) * packLarge (2^4545) 3076 [5,7,11,17].toFinset t6 (-1) ≡ (v646M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e646M
+noncomputable def v647P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,17] 1 u6x0 v515P
+lemma e647P : zzAvg 4545 3076 [3,5,7,11,17] 1 u6x0 v515P = v647P := by decide +kernel
+lemma h647P : (v515P:ℤ) * packLarge (2^4545) 3076 [3,5,7,11,17].toFinset t6 1 ≡ (v647P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e647P
+noncomputable def v647M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,17] (-1) u6x0 v515M
+lemma e647M : zzAvg 4545 3076 [3,5,7,11,17] (-1) u6x0 v515M = v647M := by decide +kernel
+lemma h647M : (v515M:ℤ) * packLarge (2^4545) 3076 [3,5,7,11,17].toFinset t6 (-1) ≡ (v647M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e647M
+noncomputable def v648P : ℕ := eval% zzAvg 4545 3076 [13,17] 1 u6x0 v516P
+lemma e648P : zzAvg 4545 3076 [13,17] 1 u6x0 v516P = v648P := by decide +kernel
+lemma h648P : (v516P:ℤ) * packLarge (2^4545) 3076 [13,17].toFinset t6 1 ≡ (v648P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e648P
+noncomputable def v648M : ℕ := eval% zzAvg 4545 3076 [13,17] (-1) u6x0 v516M
+lemma e648M : zzAvg 4545 3076 [13,17] (-1) u6x0 v516M = v648M := by decide +kernel
+lemma h648M : (v516M:ℤ) * packLarge (2^4545) 3076 [13,17].toFinset t6 (-1) ≡ (v648M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e648M
+noncomputable def v649P : ℕ := eval% zzAvg 4545 3076 [3,13,17] 1 u6x0 v517P
+lemma e649P : zzAvg 4545 3076 [3,13,17] 1 u6x0 v517P = v649P := by decide +kernel
+lemma h649P : (v517P:ℤ) * packLarge (2^4545) 3076 [3,13,17].toFinset t6 1 ≡ (v649P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e649P
+noncomputable def v649M : ℕ := eval% zzAvg 4545 3076 [3,13,17] (-1) u6x0 v517M
+lemma e649M : zzAvg 4545 3076 [3,13,17] (-1) u6x0 v517M = v649M := by decide +kernel
+lemma h649M : (v517M:ℤ) * packLarge (2^4545) 3076 [3,13,17].toFinset t6 (-1) ≡ (v649M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e649M
+noncomputable def v650P : ℕ := eval% zzAvg 4545 3076 [5,13,17] 1 u6x0 v518P
+lemma e650P : zzAvg 4545 3076 [5,13,17] 1 u6x0 v518P = v650P := by decide +kernel
+lemma h650P : (v518P:ℤ) * packLarge (2^4545) 3076 [5,13,17].toFinset t6 1 ≡ (v650P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e650P
+noncomputable def v650M : ℕ := eval% zzAvg 4545 3076 [5,13,17] (-1) u6x0 v518M
+lemma e650M : zzAvg 4545 3076 [5,13,17] (-1) u6x0 v518M = v650M := by decide +kernel
+lemma h650M : (v518M:ℤ) * packLarge (2^4545) 3076 [5,13,17].toFinset t6 (-1) ≡ (v650M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e650M
+noncomputable def v651P : ℕ := eval% zzAvg 4545 3076 [3,5,13,17] 1 u6x0 v519P
+lemma e651P : zzAvg 4545 3076 [3,5,13,17] 1 u6x0 v519P = v651P := by decide +kernel
+lemma h651P : (v519P:ℤ) * packLarge (2^4545) 3076 [3,5,13,17].toFinset t6 1 ≡ (v651P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e651P
+noncomputable def v651M : ℕ := eval% zzAvg 4545 3076 [3,5,13,17] (-1) u6x0 v519M
+lemma e651M : zzAvg 4545 3076 [3,5,13,17] (-1) u6x0 v519M = v651M := by decide +kernel
+lemma h651M : (v519M:ℤ) * packLarge (2^4545) 3076 [3,5,13,17].toFinset t6 (-1) ≡ (v651M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e651M
+noncomputable def v652P : ℕ := eval% zzAvg 4545 3076 [7,13,17] 1 u6x0 v520P
+lemma e652P : zzAvg 4545 3076 [7,13,17] 1 u6x0 v520P = v652P := by decide +kernel
+lemma h652P : (v520P:ℤ) * packLarge (2^4545) 3076 [7,13,17].toFinset t6 1 ≡ (v652P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e652P
+noncomputable def v652M : ℕ := eval% zzAvg 4545 3076 [7,13,17] (-1) u6x0 v520M
+lemma e652M : zzAvg 4545 3076 [7,13,17] (-1) u6x0 v520M = v652M := by decide +kernel
+lemma h652M : (v520M:ℤ) * packLarge (2^4545) 3076 [7,13,17].toFinset t6 (-1) ≡ (v652M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e652M
+noncomputable def v653P : ℕ := eval% zzAvg 4545 3076 [3,7,13,17] 1 u6x0 v521P
+lemma e653P : zzAvg 4545 3076 [3,7,13,17] 1 u6x0 v521P = v653P := by decide +kernel
+lemma h653P : (v521P:ℤ) * packLarge (2^4545) 3076 [3,7,13,17].toFinset t6 1 ≡ (v653P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e653P
+noncomputable def v653M : ℕ := eval% zzAvg 4545 3076 [3,7,13,17] (-1) u6x0 v521M
+lemma e653M : zzAvg 4545 3076 [3,7,13,17] (-1) u6x0 v521M = v653M := by decide +kernel
+lemma h653M : (v521M:ℤ) * packLarge (2^4545) 3076 [3,7,13,17].toFinset t6 (-1) ≡ (v653M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e653M
+noncomputable def v654P : ℕ := eval% zzAvg 4545 3076 [5,7,13,17] 1 u6x0 v522P
+lemma e654P : zzAvg 4545 3076 [5,7,13,17] 1 u6x0 v522P = v654P := by decide +kernel
+lemma h654P : (v522P:ℤ) * packLarge (2^4545) 3076 [5,7,13,17].toFinset t6 1 ≡ (v654P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e654P
+noncomputable def v654M : ℕ := eval% zzAvg 4545 3076 [5,7,13,17] (-1) u6x0 v522M
+lemma e654M : zzAvg 4545 3076 [5,7,13,17] (-1) u6x0 v522M = v654M := by decide +kernel
+lemma h654M : (v522M:ℤ) * packLarge (2^4545) 3076 [5,7,13,17].toFinset t6 (-1) ≡ (v654M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e654M
+noncomputable def v655P : ℕ := eval% zzAvg 4545 3076 [3,5,7,13,17] 1 u6x0 v523P
+lemma e655P : zzAvg 4545 3076 [3,5,7,13,17] 1 u6x0 v523P = v655P := by decide +kernel
+lemma h655P : (v523P:ℤ) * packLarge (2^4545) 3076 [3,5,7,13,17].toFinset t6 1 ≡ (v655P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e655P
+noncomputable def v655M : ℕ := eval% zzAvg 4545 3076 [3,5,7,13,17] (-1) u6x0 v523M
+lemma e655M : zzAvg 4545 3076 [3,5,7,13,17] (-1) u6x0 v523M = v655M := by decide +kernel
+lemma h655M : (v523M:ℤ) * packLarge (2^4545) 3076 [3,5,7,13,17].toFinset t6 (-1) ≡ (v655M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e655M
+noncomputable def v656P : ℕ := eval% zzAvg 4545 3076 [11,13,17] 1 u6x0 v524P
+lemma e656P : zzAvg 4545 3076 [11,13,17] 1 u6x0 v524P = v656P := by decide +kernel
+lemma h656P : (v524P:ℤ) * packLarge (2^4545) 3076 [11,13,17].toFinset t6 1 ≡ (v656P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e656P
+noncomputable def v656M : ℕ := eval% zzAvg 4545 3076 [11,13,17] (-1) u6x0 v524M
+lemma e656M : zzAvg 4545 3076 [11,13,17] (-1) u6x0 v524M = v656M := by decide +kernel
+lemma h656M : (v524M:ℤ) * packLarge (2^4545) 3076 [11,13,17].toFinset t6 (-1) ≡ (v656M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e656M
+noncomputable def v657P : ℕ := eval% zzAvg 4545 3076 [3,11,13,17] 1 u6x0 v525P
+lemma e657P : zzAvg 4545 3076 [3,11,13,17] 1 u6x0 v525P = v657P := by decide +kernel
+lemma h657P : (v525P:ℤ) * packLarge (2^4545) 3076 [3,11,13,17].toFinset t6 1 ≡ (v657P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e657P
+noncomputable def v657M : ℕ := eval% zzAvg 4545 3076 [3,11,13,17] (-1) u6x0 v525M
+lemma e657M : zzAvg 4545 3076 [3,11,13,17] (-1) u6x0 v525M = v657M := by decide +kernel
+lemma h657M : (v525M:ℤ) * packLarge (2^4545) 3076 [3,11,13,17].toFinset t6 (-1) ≡ (v657M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e657M
+noncomputable def v658P : ℕ := eval% zzAvg 4545 3076 [5,11,13,17] 1 u6x0 v526P
+lemma e658P : zzAvg 4545 3076 [5,11,13,17] 1 u6x0 v526P = v658P := by decide +kernel
+lemma h658P : (v526P:ℤ) * packLarge (2^4545) 3076 [5,11,13,17].toFinset t6 1 ≡ (v658P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e658P
+noncomputable def v658M : ℕ := eval% zzAvg 4545 3076 [5,11,13,17] (-1) u6x0 v526M
+lemma e658M : zzAvg 4545 3076 [5,11,13,17] (-1) u6x0 v526M = v658M := by decide +kernel
+lemma h658M : (v526M:ℤ) * packLarge (2^4545) 3076 [5,11,13,17].toFinset t6 (-1) ≡ (v658M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e658M
+noncomputable def v659P : ℕ := eval% zzAvg 4545 3076 [3,5,11,13,17] 1 u6x0 v527P
+lemma e659P : zzAvg 4545 3076 [3,5,11,13,17] 1 u6x0 v527P = v659P := by decide +kernel
+lemma h659P : (v527P:ℤ) * packLarge (2^4545) 3076 [3,5,11,13,17].toFinset t6 1 ≡ (v659P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e659P
+noncomputable def v659M : ℕ := eval% zzAvg 4545 3076 [3,5,11,13,17] (-1) u6x0 v527M
+lemma e659M : zzAvg 4545 3076 [3,5,11,13,17] (-1) u6x0 v527M = v659M := by decide +kernel
+lemma h659M : (v527M:ℤ) * packLarge (2^4545) 3076 [3,5,11,13,17].toFinset t6 (-1) ≡ (v659M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e659M
+noncomputable def v660P : ℕ := eval% zzAvg 4545 3076 [7,11,13,17] 1 u6x0 v528P
+lemma e660P : zzAvg 4545 3076 [7,11,13,17] 1 u6x0 v528P = v660P := by decide +kernel
+lemma h660P : (v528P:ℤ) * packLarge (2^4545) 3076 [7,11,13,17].toFinset t6 1 ≡ (v660P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e660P
+noncomputable def v660M : ℕ := eval% zzAvg 4545 3076 [7,11,13,17] (-1) u6x0 v528M
+lemma e660M : zzAvg 4545 3076 [7,11,13,17] (-1) u6x0 v528M = v660M := by decide +kernel
+lemma h660M : (v528M:ℤ) * packLarge (2^4545) 3076 [7,11,13,17].toFinset t6 (-1) ≡ (v660M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e660M
+noncomputable def v661P : ℕ := eval% zzAvg 4545 3076 [3,7,11,13,17] 1 u6x0 v529P
+lemma e661P : zzAvg 4545 3076 [3,7,11,13,17] 1 u6x0 v529P = v661P := by decide +kernel
+lemma h661P : (v529P:ℤ) * packLarge (2^4545) 3076 [3,7,11,13,17].toFinset t6 1 ≡ (v661P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e661P
+noncomputable def v661M : ℕ := eval% zzAvg 4545 3076 [3,7,11,13,17] (-1) u6x0 v529M
+lemma e661M : zzAvg 4545 3076 [3,7,11,13,17] (-1) u6x0 v529M = v661M := by decide +kernel
+lemma h661M : (v529M:ℤ) * packLarge (2^4545) 3076 [3,7,11,13,17].toFinset t6 (-1) ≡ (v661M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e661M
+noncomputable def v662P : ℕ := eval% zzAvg 4545 3076 [5,7,11,13,17] 1 u6x0 v530P
+lemma e662P : zzAvg 4545 3076 [5,7,11,13,17] 1 u6x0 v530P = v662P := by decide +kernel
+lemma h662P : (v530P:ℤ) * packLarge (2^4545) 3076 [5,7,11,13,17].toFinset t6 1 ≡ (v662P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e662P
+noncomputable def v662M : ℕ := eval% zzAvg 4545 3076 [5,7,11,13,17] (-1) u6x0 v530M
+lemma e662M : zzAvg 4545 3076 [5,7,11,13,17] (-1) u6x0 v530M = v662M := by decide +kernel
+lemma h662M : (v530M:ℤ) * packLarge (2^4545) 3076 [5,7,11,13,17].toFinset t6 (-1) ≡ (v662M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e662M
+noncomputable def v663P : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,13,17] 1 u6x0 v531P
+lemma e663P : zzAvg 4545 3076 [3,5,7,11,13,17] 1 u6x0 v531P = v663P := by decide +kernel
+lemma h663P : (v531P:ℤ) * packLarge (2^4545) 3076 [3,5,7,11,13,17].toFinset t6 1 ≡ (v663P:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e663P
+noncomputable def v663M : ℕ := eval% zzAvg 4545 3076 [3,5,7,11,13,17] (-1) u6x0 v531M
+lemma e663M : zzAvg 4545 3076 [3,5,7,11,13,17] (-1) u6x0 v531M = v663M := by decide +kernel
+lemma h663M : (v531M:ℤ) * packLarge (2^4545) 3076 [3,5,7,11,13,17].toFinset t6 (-1) ≡ (v663M:ℤ) [ZMOD (2^4545)^(3076+1)] := qBand (by decide) (by decide) (by decide) hu6 e663M
 end O3076
 open O3076
-lemma ogN3076 : (((2^4545)^(3076+1) : ℕ) : ℤ) = ((2:ℤ)^4545)^(3076+1) := by rw [Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat]
+
 lemma oj3076 {s : Finset ℕ} {z : ℤ}
     {s0 s1 s2 s3 s4 s5 s6 : List ℕ}
     {a0 a1 a2 a3 a4 a5 a6 : ℕ}
     (hs : s ⊆ prefix1538) (hz : z = 1 ∨ z = -1)
     (h0 : packLarge (2^4545) 3076 s0.toFinset t0 z ≡ (a0:ℤ) [ZMOD (2^4545)^(3076+1)])
-    (h1 : packLarge (2^4545) 3076 s1.toFinset t1 z ≡ (a1:ℤ) [ZMOD (2^4545)^(3076+1)])
-    (h2 : packLarge (2^4545) 3076 s2.toFinset t2 z ≡ (a2:ℤ) [ZMOD (2^4545)^(3076+1)])
-    (h3 : packLarge (2^4545) 3076 s3.toFinset t3 z ≡ (a3:ℤ) [ZMOD (2^4545)^(3076+1)])
-    (h4 : packLarge (2^4545) 3076 s4.toFinset t4 z ≡ (a4:ℤ) [ZMOD (2^4545)^(3076+1)])
-    (h5 : packLarge (2^4545) 3076 s5.toFinset t5 z ≡ (a5:ℤ) [ZMOD (2^4545)^(3076+1)])
-    (h6 : packLarge (2^4545) 3076 s6.toFinset t6 z ≡ (a6:ℤ) [ZMOD (2^4545)^(3076+1)])
+    (h1 : (a0:ℤ) * packLarge (2^4545) 3076 s1.toFinset t1 z ≡ (a1:ℤ) [ZMOD (2^4545)^(3076+1)])
+    (h2 : (a1:ℤ) * packLarge (2^4545) 3076 s2.toFinset t2 z ≡ (a2:ℤ) [ZMOD (2^4545)^(3076+1)])
+    (h3 : (a2:ℤ) * packLarge (2^4545) 3076 s3.toFinset t3 z ≡ (a3:ℤ) [ZMOD (2^4545)^(3076+1)])
+    (h4 : (a3:ℤ) * packLarge (2^4545) 3076 s4.toFinset t4 z ≡ (a4:ℤ) [ZMOD (2^4545)^(3076+1)])
+    (h5 : (a4:ℤ) * packLarge (2^4545) 3076 s5.toFinset t5 z ≡ (a5:ℤ) [ZMOD (2^4545)^(3076+1)])
+    (h6 : (a5:ℤ) * packLarge (2^4545) 3076 s6.toFinset t6 z ≡ (a6:ℤ) [ZMOD (2^4545)^(3076+1)])
     (e0 : s.filter (· < 3) = s0.toFinset)
     (e1 : s.filter (· < 5) = s1.toFinset)
     (e2 : s.filter (· < 7) = s2.toFinset)
@@ -9365,392 +10580,392 @@ lemma oj3076 {s : Finset ℕ} {z : ℤ}
     (e5 : s.filter (· < 17) = s5.toFinset)
     (e6 : s = s6.toFinset) :
     packLarge ((2:ℤ)^4545) 3076 s outer3076 z ≡
-      (ogV ((2^4545)^(3076+1)) a0 a1 a2 a3 a4 a5 a6 : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
-  exact ogJoin (grouped3076 _ hs hz) ogN3076
-    (ogRest h0 e0) (ogRest h1 e1) (ogRest h2 e2) (ogRest h3 e3) (ogRest h4 e4) (ogRest h5 e5) (ogRest h6 e6)
+      (a6 : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
+  exact qChain (grouped3076 _ hs hz)
+    (ogRest h0 e0) (qRest h1 e1) (qRest h2 e2) (qRest h3 e3) (qRest h4 e4) (qRest h5 e5) (qRest h6 e6)
 
-noncomputable def ov3076_00P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v300P v400P v500P v600P
+noncomputable def ov3076_00P : ℕ := v600P
 theorem oc3076_00P : packLarge ((2:ℤ)^4545) 3076 (∅ : Finset ℕ) outer3076 1 ≡ (ov3076_00P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h300P h400P h500P h600P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_00M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v300M v400M v500M v600M
+noncomputable def ov3076_00M : ℕ := v600M
 theorem oc3076_00M : packLarge ((2:ℤ)^4545) 3076 (∅ : Finset ℕ) outer3076 (-1) ≡ (ov3076_00M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h300M h400M h500M h600M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_01P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v301P v401P v501P v601P
+noncomputable def ov3076_01P : ℕ := v601P
 theorem oc3076_01P : packLarge ((2:ℤ)^4545) 3076 ({3} : Finset ℕ) outer3076 1 ≡ (ov3076_01P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h301P h401P h501P h601P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_01M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v301M v401M v501M v601M
+noncomputable def ov3076_01M : ℕ := v601M
 theorem oc3076_01M : packLarge ((2:ℤ)^4545) 3076 ({3} : Finset ℕ) outer3076 (-1) ≡ (ov3076_01M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h301M h401M h501M h601M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_02P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v302P v402P v502P v602P
+noncomputable def ov3076_02P : ℕ := v602P
 theorem oc3076_02P : packLarge ((2:ℤ)^4545) 3076 ({5} : Finset ℕ) outer3076 1 ≡ (ov3076_02P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h302P h402P h502P h602P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_02M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v302M v402M v502M v602M
+noncomputable def ov3076_02M : ℕ := v602M
 theorem oc3076_02M : packLarge ((2:ℤ)^4545) 3076 ({5} : Finset ℕ) outer3076 (-1) ≡ (ov3076_02M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h302M h402M h502M h602M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_03P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v303P v403P v503P v603P
+noncomputable def ov3076_03P : ℕ := v603P
 theorem oc3076_03P : packLarge ((2:ℤ)^4545) 3076 ({3,5} : Finset ℕ) outer3076 1 ≡ (ov3076_03P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h303P h403P h503P h603P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_03M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v303M v403M v503M v603M
+noncomputable def ov3076_03M : ℕ := v603M
 theorem oc3076_03M : packLarge ((2:ℤ)^4545) 3076 ({3,5} : Finset ℕ) outer3076 (-1) ≡ (ov3076_03M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h303M h403M h503M h603M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_04P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v304P v404P v504P v604P
+noncomputable def ov3076_04P : ℕ := v604P
 theorem oc3076_04P : packLarge ((2:ℤ)^4545) 3076 ({7} : Finset ℕ) outer3076 1 ≡ (ov3076_04P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h304P h404P h504P h604P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_04M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v304M v404M v504M v604M
+noncomputable def ov3076_04M : ℕ := v604M
 theorem oc3076_04M : packLarge ((2:ℤ)^4545) 3076 ({7} : Finset ℕ) outer3076 (-1) ≡ (ov3076_04M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h304M h404M h504M h604M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_05P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v305P v405P v505P v605P
+noncomputable def ov3076_05P : ℕ := v605P
 theorem oc3076_05P : packLarge ((2:ℤ)^4545) 3076 ({3,7} : Finset ℕ) outer3076 1 ≡ (ov3076_05P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h305P h405P h505P h605P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_05M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v305M v405M v505M v605M
+noncomputable def ov3076_05M : ℕ := v605M
 theorem oc3076_05M : packLarge ((2:ℤ)^4545) 3076 ({3,7} : Finset ℕ) outer3076 (-1) ≡ (ov3076_05M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h305M h405M h505M h605M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_06P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v306P v406P v506P v606P
+noncomputable def ov3076_06P : ℕ := v606P
 theorem oc3076_06P : packLarge ((2:ℤ)^4545) 3076 ({5,7} : Finset ℕ) outer3076 1 ≡ (ov3076_06P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h306P h406P h506P h606P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_06M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v306M v406M v506M v606M
+noncomputable def ov3076_06M : ℕ := v606M
 theorem oc3076_06M : packLarge ((2:ℤ)^4545) 3076 ({5,7} : Finset ℕ) outer3076 (-1) ≡ (ov3076_06M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h306M h406M h506M h606M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_07P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v307P v407P v507P v607P
+noncomputable def ov3076_07P : ℕ := v607P
 theorem oc3076_07P : packLarge ((2:ℤ)^4545) 3076 ({3,5,7} : Finset ℕ) outer3076 1 ≡ (ov3076_07P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h307P h407P h507P h607P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_07M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v307M v407M v507M v607M
+noncomputable def ov3076_07M : ℕ := v607M
 theorem oc3076_07M : packLarge ((2:ℤ)^4545) 3076 ({3,5,7} : Finset ℕ) outer3076 (-1) ≡ (ov3076_07M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h307M h407M h507M h607M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_08P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v300P v408P v508P v608P
+noncomputable def ov3076_08P : ℕ := v608P
 theorem oc3076_08P : packLarge ((2:ℤ)^4545) 3076 ({11} : Finset ℕ) outer3076 1 ≡ (ov3076_08P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h300P h408P h508P h608P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_08M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v300M v408M v508M v608M
+noncomputable def ov3076_08M : ℕ := v608M
 theorem oc3076_08M : packLarge ((2:ℤ)^4545) 3076 ({11} : Finset ℕ) outer3076 (-1) ≡ (ov3076_08M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h300M h408M h508M h608M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_09P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v301P v409P v509P v609P
+noncomputable def ov3076_09P : ℕ := v609P
 theorem oc3076_09P : packLarge ((2:ℤ)^4545) 3076 ({3,11} : Finset ℕ) outer3076 1 ≡ (ov3076_09P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h301P h409P h509P h609P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_09M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v301M v409M v509M v609M
+noncomputable def ov3076_09M : ℕ := v609M
 theorem oc3076_09M : packLarge ((2:ℤ)^4545) 3076 ({3,11} : Finset ℕ) outer3076 (-1) ≡ (ov3076_09M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h301M h409M h509M h609M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_10P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v302P v410P v510P v610P
+noncomputable def ov3076_10P : ℕ := v610P
 theorem oc3076_10P : packLarge ((2:ℤ)^4545) 3076 ({5,11} : Finset ℕ) outer3076 1 ≡ (ov3076_10P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h302P h410P h510P h610P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_10M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v302M v410M v510M v610M
+noncomputable def ov3076_10M : ℕ := v610M
 theorem oc3076_10M : packLarge ((2:ℤ)^4545) 3076 ({5,11} : Finset ℕ) outer3076 (-1) ≡ (ov3076_10M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h302M h410M h510M h610M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_11P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v303P v411P v511P v611P
+noncomputable def ov3076_11P : ℕ := v611P
 theorem oc3076_11P : packLarge ((2:ℤ)^4545) 3076 ({3,5,11} : Finset ℕ) outer3076 1 ≡ (ov3076_11P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h303P h411P h511P h611P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_11M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v303M v411M v511M v611M
+noncomputable def ov3076_11M : ℕ := v611M
 theorem oc3076_11M : packLarge ((2:ℤ)^4545) 3076 ({3,5,11} : Finset ℕ) outer3076 (-1) ≡ (ov3076_11M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h303M h411M h511M h611M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_12P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v304P v412P v512P v612P
+noncomputable def ov3076_12P : ℕ := v612P
 theorem oc3076_12P : packLarge ((2:ℤ)^4545) 3076 ({7,11} : Finset ℕ) outer3076 1 ≡ (ov3076_12P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h304P h412P h512P h612P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_12M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v304M v412M v512M v612M
+noncomputable def ov3076_12M : ℕ := v612M
 theorem oc3076_12M : packLarge ((2:ℤ)^4545) 3076 ({7,11} : Finset ℕ) outer3076 (-1) ≡ (ov3076_12M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h304M h412M h512M h612M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_13P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v305P v413P v513P v613P
+noncomputable def ov3076_13P : ℕ := v613P
 theorem oc3076_13P : packLarge ((2:ℤ)^4545) 3076 ({3,7,11} : Finset ℕ) outer3076 1 ≡ (ov3076_13P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h305P h413P h513P h613P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_13M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v305M v413M v513M v613M
+noncomputable def ov3076_13M : ℕ := v613M
 theorem oc3076_13M : packLarge ((2:ℤ)^4545) 3076 ({3,7,11} : Finset ℕ) outer3076 (-1) ≡ (ov3076_13M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h305M h413M h513M h613M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_14P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v306P v414P v514P v614P
+noncomputable def ov3076_14P : ℕ := v614P
 theorem oc3076_14P : packLarge ((2:ℤ)^4545) 3076 ({5,7,11} : Finset ℕ) outer3076 1 ≡ (ov3076_14P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h306P h414P h514P h614P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_14M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v306M v414M v514M v614M
+noncomputable def ov3076_14M : ℕ := v614M
 theorem oc3076_14M : packLarge ((2:ℤ)^4545) 3076 ({5,7,11} : Finset ℕ) outer3076 (-1) ≡ (ov3076_14M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h306M h414M h514M h614M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_15P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v307P v415P v515P v615P
+noncomputable def ov3076_15P : ℕ := v615P
 theorem oc3076_15P : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,11} : Finset ℕ) outer3076 1 ≡ (ov3076_15P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h307P h415P h515P h615P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_15M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v307M v415M v515M v615M
+noncomputable def ov3076_15M : ℕ := v615M
 theorem oc3076_15M : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,11} : Finset ℕ) outer3076 (-1) ≡ (ov3076_15M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h307M h415M h515M h615M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_16P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v300P v400P v516P v616P
+noncomputable def ov3076_16P : ℕ := v616P
 theorem oc3076_16P : packLarge ((2:ℤ)^4545) 3076 ({13} : Finset ℕ) outer3076 1 ≡ (ov3076_16P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h300P h400P h516P h616P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_16M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v300M v400M v516M v616M
+noncomputable def ov3076_16M : ℕ := v616M
 theorem oc3076_16M : packLarge ((2:ℤ)^4545) 3076 ({13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_16M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h300M h400M h516M h616M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_17P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v301P v401P v517P v617P
+noncomputable def ov3076_17P : ℕ := v617P
 theorem oc3076_17P : packLarge ((2:ℤ)^4545) 3076 ({3,13} : Finset ℕ) outer3076 1 ≡ (ov3076_17P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h301P h401P h517P h617P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_17M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v301M v401M v517M v617M
+noncomputable def ov3076_17M : ℕ := v617M
 theorem oc3076_17M : packLarge ((2:ℤ)^4545) 3076 ({3,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_17M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h301M h401M h517M h617M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_18P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v302P v402P v518P v618P
+noncomputable def ov3076_18P : ℕ := v618P
 theorem oc3076_18P : packLarge ((2:ℤ)^4545) 3076 ({5,13} : Finset ℕ) outer3076 1 ≡ (ov3076_18P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h302P h402P h518P h618P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_18M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v302M v402M v518M v618M
+noncomputable def ov3076_18M : ℕ := v618M
 theorem oc3076_18M : packLarge ((2:ℤ)^4545) 3076 ({5,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_18M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h302M h402M h518M h618M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_19P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v303P v403P v519P v619P
+noncomputable def ov3076_19P : ℕ := v619P
 theorem oc3076_19P : packLarge ((2:ℤ)^4545) 3076 ({3,5,13} : Finset ℕ) outer3076 1 ≡ (ov3076_19P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h303P h403P h519P h619P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_19M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v303M v403M v519M v619M
+noncomputable def ov3076_19M : ℕ := v619M
 theorem oc3076_19M : packLarge ((2:ℤ)^4545) 3076 ({3,5,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_19M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h303M h403M h519M h619M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_20P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v304P v404P v520P v620P
+noncomputable def ov3076_20P : ℕ := v620P
 theorem oc3076_20P : packLarge ((2:ℤ)^4545) 3076 ({7,13} : Finset ℕ) outer3076 1 ≡ (ov3076_20P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h304P h404P h520P h620P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_20M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v304M v404M v520M v620M
+noncomputable def ov3076_20M : ℕ := v620M
 theorem oc3076_20M : packLarge ((2:ℤ)^4545) 3076 ({7,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_20M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h304M h404M h520M h620M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_21P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v305P v405P v521P v621P
+noncomputable def ov3076_21P : ℕ := v621P
 theorem oc3076_21P : packLarge ((2:ℤ)^4545) 3076 ({3,7,13} : Finset ℕ) outer3076 1 ≡ (ov3076_21P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h305P h405P h521P h621P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_21M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v305M v405M v521M v621M
+noncomputable def ov3076_21M : ℕ := v621M
 theorem oc3076_21M : packLarge ((2:ℤ)^4545) 3076 ({3,7,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_21M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h305M h405M h521M h621M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_22P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v306P v406P v522P v622P
+noncomputable def ov3076_22P : ℕ := v622P
 theorem oc3076_22P : packLarge ((2:ℤ)^4545) 3076 ({5,7,13} : Finset ℕ) outer3076 1 ≡ (ov3076_22P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h306P h406P h522P h622P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_22M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v306M v406M v522M v622M
+noncomputable def ov3076_22M : ℕ := v622M
 theorem oc3076_22M : packLarge ((2:ℤ)^4545) 3076 ({5,7,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_22M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h306M h406M h522M h622M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_23P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v307P v407P v523P v623P
+noncomputable def ov3076_23P : ℕ := v623P
 theorem oc3076_23P : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,13} : Finset ℕ) outer3076 1 ≡ (ov3076_23P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h307P h407P h523P h623P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_23M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v307M v407M v523M v623M
+noncomputable def ov3076_23M : ℕ := v623M
 theorem oc3076_23M : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_23M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h307M h407M h523M h623M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_24P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v300P v408P v524P v624P
+noncomputable def ov3076_24P : ℕ := v624P
 theorem oc3076_24P : packLarge ((2:ℤ)^4545) 3076 ({11,13} : Finset ℕ) outer3076 1 ≡ (ov3076_24P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h300P h408P h524P h624P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_24M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v300M v408M v524M v624M
+noncomputable def ov3076_24M : ℕ := v624M
 theorem oc3076_24M : packLarge ((2:ℤ)^4545) 3076 ({11,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_24M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h300M h408M h524M h624M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_25P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v301P v409P v525P v625P
+noncomputable def ov3076_25P : ℕ := v625P
 theorem oc3076_25P : packLarge ((2:ℤ)^4545) 3076 ({3,11,13} : Finset ℕ) outer3076 1 ≡ (ov3076_25P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h301P h409P h525P h625P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_25M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v301M v409M v525M v625M
+noncomputable def ov3076_25M : ℕ := v625M
 theorem oc3076_25M : packLarge ((2:ℤ)^4545) 3076 ({3,11,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_25M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h301M h409M h525M h625M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_26P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v302P v410P v526P v626P
+noncomputable def ov3076_26P : ℕ := v626P
 theorem oc3076_26P : packLarge ((2:ℤ)^4545) 3076 ({5,11,13} : Finset ℕ) outer3076 1 ≡ (ov3076_26P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h302P h410P h526P h626P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_26M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v302M v410M v526M v626M
+noncomputable def ov3076_26M : ℕ := v626M
 theorem oc3076_26M : packLarge ((2:ℤ)^4545) 3076 ({5,11,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_26M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h302M h410M h526M h626M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_27P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v303P v411P v527P v627P
+noncomputable def ov3076_27P : ℕ := v627P
 theorem oc3076_27P : packLarge ((2:ℤ)^4545) 3076 ({3,5,11,13} : Finset ℕ) outer3076 1 ≡ (ov3076_27P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h303P h411P h527P h627P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_27M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v303M v411M v527M v627M
+noncomputable def ov3076_27M : ℕ := v627M
 theorem oc3076_27M : packLarge ((2:ℤ)^4545) 3076 ({3,5,11,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_27M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h303M h411M h527M h627M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_28P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v304P v412P v528P v628P
+noncomputable def ov3076_28P : ℕ := v628P
 theorem oc3076_28P : packLarge ((2:ℤ)^4545) 3076 ({7,11,13} : Finset ℕ) outer3076 1 ≡ (ov3076_28P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h304P h412P h528P h628P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_28M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v304M v412M v528M v628M
+noncomputable def ov3076_28M : ℕ := v628M
 theorem oc3076_28M : packLarge ((2:ℤ)^4545) 3076 ({7,11,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_28M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h304M h412M h528M h628M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_29P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v305P v413P v529P v629P
+noncomputable def ov3076_29P : ℕ := v629P
 theorem oc3076_29P : packLarge ((2:ℤ)^4545) 3076 ({3,7,11,13} : Finset ℕ) outer3076 1 ≡ (ov3076_29P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h305P h413P h529P h629P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_29M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v305M v413M v529M v629M
+noncomputable def ov3076_29M : ℕ := v629M
 theorem oc3076_29M : packLarge ((2:ℤ)^4545) 3076 ({3,7,11,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_29M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h305M h413M h529M h629M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_30P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v306P v414P v530P v630P
+noncomputable def ov3076_30P : ℕ := v630P
 theorem oc3076_30P : packLarge ((2:ℤ)^4545) 3076 ({5,7,11,13} : Finset ℕ) outer3076 1 ≡ (ov3076_30P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h306P h414P h530P h630P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_30M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v306M v414M v530M v630M
+noncomputable def ov3076_30M : ℕ := v630M
 theorem oc3076_30M : packLarge ((2:ℤ)^4545) 3076 ({5,7,11,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_30M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h306M h414M h530M h630M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_31P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v307P v415P v531P v631P
+noncomputable def ov3076_31P : ℕ := v631P
 theorem oc3076_31P : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,11,13} : Finset ℕ) outer3076 1 ≡ (ov3076_31P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h307P h415P h531P h631P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_31M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v307M v415M v531M v631M
+noncomputable def ov3076_31M : ℕ := v631M
 theorem oc3076_31M : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,11,13} : Finset ℕ) outer3076 (-1) ≡ (ov3076_31M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h307M h415M h531M h631M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_32P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v300P v400P v500P v632P
+noncomputable def ov3076_32P : ℕ := v632P
 theorem oc3076_32P : packLarge ((2:ℤ)^4545) 3076 ({17} : Finset ℕ) outer3076 1 ≡ (ov3076_32P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h300P h400P h500P h632P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_32M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v300M v400M v500M v632M
+noncomputable def ov3076_32M : ℕ := v632M
 theorem oc3076_32M : packLarge ((2:ℤ)^4545) 3076 ({17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_32M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h300M h400M h500M h632M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_33P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v301P v401P v501P v633P
+noncomputable def ov3076_33P : ℕ := v633P
 theorem oc3076_33P : packLarge ((2:ℤ)^4545) 3076 ({3,17} : Finset ℕ) outer3076 1 ≡ (ov3076_33P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h301P h401P h501P h633P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_33M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v301M v401M v501M v633M
+noncomputable def ov3076_33M : ℕ := v633M
 theorem oc3076_33M : packLarge ((2:ℤ)^4545) 3076 ({3,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_33M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h301M h401M h501M h633M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_34P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v302P v402P v502P v634P
+noncomputable def ov3076_34P : ℕ := v634P
 theorem oc3076_34P : packLarge ((2:ℤ)^4545) 3076 ({5,17} : Finset ℕ) outer3076 1 ≡ (ov3076_34P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h302P h402P h502P h634P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_34M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v302M v402M v502M v634M
+noncomputable def ov3076_34M : ℕ := v634M
 theorem oc3076_34M : packLarge ((2:ℤ)^4545) 3076 ({5,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_34M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h302M h402M h502M h634M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_35P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v303P v403P v503P v635P
+noncomputable def ov3076_35P : ℕ := v635P
 theorem oc3076_35P : packLarge ((2:ℤ)^4545) 3076 ({3,5,17} : Finset ℕ) outer3076 1 ≡ (ov3076_35P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h303P h403P h503P h635P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_35M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v303M v403M v503M v635M
+noncomputable def ov3076_35M : ℕ := v635M
 theorem oc3076_35M : packLarge ((2:ℤ)^4545) 3076 ({3,5,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_35M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h303M h403M h503M h635M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_36P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v304P v404P v504P v636P
+noncomputable def ov3076_36P : ℕ := v636P
 theorem oc3076_36P : packLarge ((2:ℤ)^4545) 3076 ({7,17} : Finset ℕ) outer3076 1 ≡ (ov3076_36P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h304P h404P h504P h636P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_36M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v304M v404M v504M v636M
+noncomputable def ov3076_36M : ℕ := v636M
 theorem oc3076_36M : packLarge ((2:ℤ)^4545) 3076 ({7,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_36M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h304M h404M h504M h636M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_37P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v305P v405P v505P v637P
+noncomputable def ov3076_37P : ℕ := v637P
 theorem oc3076_37P : packLarge ((2:ℤ)^4545) 3076 ({3,7,17} : Finset ℕ) outer3076 1 ≡ (ov3076_37P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h305P h405P h505P h637P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_37M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v305M v405M v505M v637M
+noncomputable def ov3076_37M : ℕ := v637M
 theorem oc3076_37M : packLarge ((2:ℤ)^4545) 3076 ({3,7,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_37M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h305M h405M h505M h637M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_38P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v306P v406P v506P v638P
+noncomputable def ov3076_38P : ℕ := v638P
 theorem oc3076_38P : packLarge ((2:ℤ)^4545) 3076 ({5,7,17} : Finset ℕ) outer3076 1 ≡ (ov3076_38P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h306P h406P h506P h638P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_38M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v306M v406M v506M v638M
+noncomputable def ov3076_38M : ℕ := v638M
 theorem oc3076_38M : packLarge ((2:ℤ)^4545) 3076 ({5,7,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_38M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h306M h406M h506M h638M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_39P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v307P v407P v507P v639P
+noncomputable def ov3076_39P : ℕ := v639P
 theorem oc3076_39P : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,17} : Finset ℕ) outer3076 1 ≡ (ov3076_39P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h307P h407P h507P h639P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_39M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v307M v407M v507M v639M
+noncomputable def ov3076_39M : ℕ := v639M
 theorem oc3076_39M : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_39M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h307M h407M h507M h639M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_40P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v300P v408P v508P v640P
+noncomputable def ov3076_40P : ℕ := v640P
 theorem oc3076_40P : packLarge ((2:ℤ)^4545) 3076 ({11,17} : Finset ℕ) outer3076 1 ≡ (ov3076_40P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h300P h408P h508P h640P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_40M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v300M v408M v508M v640M
+noncomputable def ov3076_40M : ℕ := v640M
 theorem oc3076_40M : packLarge ((2:ℤ)^4545) 3076 ({11,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_40M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h300M h408M h508M h640M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_41P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v301P v409P v509P v641P
+noncomputable def ov3076_41P : ℕ := v641P
 theorem oc3076_41P : packLarge ((2:ℤ)^4545) 3076 ({3,11,17} : Finset ℕ) outer3076 1 ≡ (ov3076_41P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h301P h409P h509P h641P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_41M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v301M v409M v509M v641M
+noncomputable def ov3076_41M : ℕ := v641M
 theorem oc3076_41M : packLarge ((2:ℤ)^4545) 3076 ({3,11,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_41M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h301M h409M h509M h641M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_42P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v302P v410P v510P v642P
+noncomputable def ov3076_42P : ℕ := v642P
 theorem oc3076_42P : packLarge ((2:ℤ)^4545) 3076 ({5,11,17} : Finset ℕ) outer3076 1 ≡ (ov3076_42P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h302P h410P h510P h642P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_42M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v302M v410M v510M v642M
+noncomputable def ov3076_42M : ℕ := v642M
 theorem oc3076_42M : packLarge ((2:ℤ)^4545) 3076 ({5,11,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_42M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h302M h410M h510M h642M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_43P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v303P v411P v511P v643P
+noncomputable def ov3076_43P : ℕ := v643P
 theorem oc3076_43P : packLarge ((2:ℤ)^4545) 3076 ({3,5,11,17} : Finset ℕ) outer3076 1 ≡ (ov3076_43P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h303P h411P h511P h643P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_43M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v303M v411M v511M v643M
+noncomputable def ov3076_43M : ℕ := v643M
 theorem oc3076_43M : packLarge ((2:ℤ)^4545) 3076 ({3,5,11,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_43M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h303M h411M h511M h643M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_44P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v304P v412P v512P v644P
+noncomputable def ov3076_44P : ℕ := v644P
 theorem oc3076_44P : packLarge ((2:ℤ)^4545) 3076 ({7,11,17} : Finset ℕ) outer3076 1 ≡ (ov3076_44P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h304P h412P h512P h644P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_44M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v304M v412M v512M v644M
+noncomputable def ov3076_44M : ℕ := v644M
 theorem oc3076_44M : packLarge ((2:ℤ)^4545) 3076 ({7,11,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_44M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h304M h412M h512M h644M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_45P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v305P v413P v513P v645P
+noncomputable def ov3076_45P : ℕ := v645P
 theorem oc3076_45P : packLarge ((2:ℤ)^4545) 3076 ({3,7,11,17} : Finset ℕ) outer3076 1 ≡ (ov3076_45P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h305P h413P h513P h645P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_45M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v305M v413M v513M v645M
+noncomputable def ov3076_45M : ℕ := v645M
 theorem oc3076_45M : packLarge ((2:ℤ)^4545) 3076 ({3,7,11,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_45M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h305M h413M h513M h645M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_46P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v306P v414P v514P v646P
+noncomputable def ov3076_46P : ℕ := v646P
 theorem oc3076_46P : packLarge ((2:ℤ)^4545) 3076 ({5,7,11,17} : Finset ℕ) outer3076 1 ≡ (ov3076_46P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h306P h414P h514P h646P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_46M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v306M v414M v514M v646M
+noncomputable def ov3076_46M : ℕ := v646M
 theorem oc3076_46M : packLarge ((2:ℤ)^4545) 3076 ({5,7,11,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_46M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h306M h414M h514M h646M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_47P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v307P v415P v515P v647P
+noncomputable def ov3076_47P : ℕ := v647P
 theorem oc3076_47P : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,11,17} : Finset ℕ) outer3076 1 ≡ (ov3076_47P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h307P h415P h515P h647P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_47M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v307M v415M v515M v647M
+noncomputable def ov3076_47M : ℕ := v647M
 theorem oc3076_47M : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,11,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_47M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h307M h415M h515M h647M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_48P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v300P v400P v516P v648P
+noncomputable def ov3076_48P : ℕ := v648P
 theorem oc3076_48P : packLarge ((2:ℤ)^4545) 3076 ({13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_48P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h300P h400P h516P h648P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_48M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v300M v400M v516M v648M
+noncomputable def ov3076_48M : ℕ := v648M
 theorem oc3076_48M : packLarge ((2:ℤ)^4545) 3076 ({13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_48M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h300M h400M h516M h648M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_49P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v301P v401P v517P v649P
+noncomputable def ov3076_49P : ℕ := v649P
 theorem oc3076_49P : packLarge ((2:ℤ)^4545) 3076 ({3,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_49P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h301P h401P h517P h649P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_49M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v301M v401M v517M v649M
+noncomputable def ov3076_49M : ℕ := v649M
 theorem oc3076_49M : packLarge ((2:ℤ)^4545) 3076 ({3,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_49M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h301M h401M h517M h649M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_50P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v302P v402P v518P v650P
+noncomputable def ov3076_50P : ℕ := v650P
 theorem oc3076_50P : packLarge ((2:ℤ)^4545) 3076 ({5,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_50P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h302P h402P h518P h650P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_50M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v302M v402M v518M v650M
+noncomputable def ov3076_50M : ℕ := v650M
 theorem oc3076_50M : packLarge ((2:ℤ)^4545) 3076 ({5,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_50M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h302M h402M h518M h650M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_51P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v303P v403P v519P v651P
+noncomputable def ov3076_51P : ℕ := v651P
 theorem oc3076_51P : packLarge ((2:ℤ)^4545) 3076 ({3,5,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_51P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h303P h403P h519P h651P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_51M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v303M v403M v519M v651M
+noncomputable def ov3076_51M : ℕ := v651M
 theorem oc3076_51M : packLarge ((2:ℤ)^4545) 3076 ({3,5,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_51M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h303M h403M h519M h651M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_52P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v304P v404P v520P v652P
+noncomputable def ov3076_52P : ℕ := v652P
 theorem oc3076_52P : packLarge ((2:ℤ)^4545) 3076 ({7,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_52P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h304P h404P h520P h652P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_52M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v304M v404M v520M v652M
+noncomputable def ov3076_52M : ℕ := v652M
 theorem oc3076_52M : packLarge ((2:ℤ)^4545) 3076 ({7,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_52M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h304M h404M h520M h652M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_53P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v305P v405P v521P v653P
+noncomputable def ov3076_53P : ℕ := v653P
 theorem oc3076_53P : packLarge ((2:ℤ)^4545) 3076 ({3,7,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_53P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h305P h405P h521P h653P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_53M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v305M v405M v521M v653M
+noncomputable def ov3076_53M : ℕ := v653M
 theorem oc3076_53M : packLarge ((2:ℤ)^4545) 3076 ({3,7,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_53M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h305M h405M h521M h653M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_54P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v306P v406P v522P v654P
+noncomputable def ov3076_54P : ℕ := v654P
 theorem oc3076_54P : packLarge ((2:ℤ)^4545) 3076 ({5,7,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_54P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h306P h406P h522P h654P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_54M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v306M v406M v522M v654M
+noncomputable def ov3076_54M : ℕ := v654M
 theorem oc3076_54M : packLarge ((2:ℤ)^4545) 3076 ({5,7,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_54M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h306M h406M h522M h654M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_55P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v307P v407P v523P v655P
+noncomputable def ov3076_55P : ℕ := v655P
 theorem oc3076_55P : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_55P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h307P h407P h523P h655P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_55M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v307M v407M v523M v655M
+noncomputable def ov3076_55M : ℕ := v655M
 theorem oc3076_55M : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_55M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h307M h407M h523M h655M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_56P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v300P v408P v524P v656P
+noncomputable def ov3076_56P : ℕ := v656P
 theorem oc3076_56P : packLarge ((2:ℤ)^4545) 3076 ({11,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_56P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h300P h408P h524P h656P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_56M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v300M v408M v524M v656M
+noncomputable def ov3076_56M : ℕ := v656M
 theorem oc3076_56M : packLarge ((2:ℤ)^4545) 3076 ({11,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_56M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h300M h408M h524M h656M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_57P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v301P v409P v525P v657P
+noncomputable def ov3076_57P : ℕ := v657P
 theorem oc3076_57P : packLarge ((2:ℤ)^4545) 3076 ({3,11,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_57P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h301P h409P h525P h657P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_57M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v301M v409M v525M v657M
+noncomputable def ov3076_57M : ℕ := v657M
 theorem oc3076_57M : packLarge ((2:ℤ)^4545) 3076 ({3,11,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_57M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h301M h409M h525M h657M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_58P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v302P v410P v526P v658P
+noncomputable def ov3076_58P : ℕ := v658P
 theorem oc3076_58P : packLarge ((2:ℤ)^4545) 3076 ({5,11,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_58P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h302P h410P h526P h658P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_58M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v302M v410M v526M v658M
+noncomputable def ov3076_58M : ℕ := v658M
 theorem oc3076_58M : packLarge ((2:ℤ)^4545) 3076 ({5,11,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_58M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h302M h410M h526M h658M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_59P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v303P v411P v527P v659P
+noncomputable def ov3076_59P : ℕ := v659P
 theorem oc3076_59P : packLarge ((2:ℤ)^4545) 3076 ({3,5,11,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_59P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h303P h411P h527P h659P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_59M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v303M v411M v527M v659M
+noncomputable def ov3076_59M : ℕ := v659M
 theorem oc3076_59M : packLarge ((2:ℤ)^4545) 3076 ({3,5,11,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_59M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h303M h411M h527M h659M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_60P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v200P v304P v412P v528P v660P
+noncomputable def ov3076_60P : ℕ := v660P
 theorem oc3076_60P : packLarge ((2:ℤ)^4545) 3076 ({7,11,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_60P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h200P h304P h412P h528P h660P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_60M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v200M v304M v412M v528M v660M
+noncomputable def ov3076_60M : ℕ := v660M
 theorem oc3076_60M : packLarge ((2:ℤ)^4545) 3076 ({7,11,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_60M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h200M h304M h412M h528M h660M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_61P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v201P v305P v413P v529P v661P
+noncomputable def ov3076_61P : ℕ := v661P
 theorem oc3076_61P : packLarge ((2:ℤ)^4545) 3076 ({3,7,11,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_61P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h201P h305P h413P h529P h661P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_61M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v201M v305M v413M v529M v661M
+noncomputable def ov3076_61M : ℕ := v661M
 theorem oc3076_61M : packLarge ((2:ℤ)^4545) 3076 ({3,7,11,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_61M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h201M h305M h413M h529M h661M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_62P : ℕ := ogV ((2^4545)^(3076+1)) v000P v100P v202P v306P v414P v530P v662P
+noncomputable def ov3076_62P : ℕ := v662P
 theorem oc3076_62P : packLarge ((2:ℤ)^4545) 3076 ({5,7,11,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_62P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h100P h202P h306P h414P h530P h662P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_62M : ℕ := ogV ((2^4545)^(3076+1)) v000M v100M v202M v306M v414M v530M v662M
+noncomputable def ov3076_62M : ℕ := v662M
 theorem oc3076_62M : packLarge ((2:ℤ)^4545) 3076 ({5,7,11,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_62M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h100M h202M h306M h414M h530M h662M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_63P : ℕ := ogV ((2^4545)^(3076+1)) v000P v101P v203P v307P v415P v531P v663P
+noncomputable def ov3076_63P : ℕ := v663P
 theorem oc3076_63P : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,11,13,17} : Finset ℕ) outer3076 1 ≡ (ov3076_63P : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000P h101P h203P h307P h415P h531P h663P (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-noncomputable def ov3076_63M : ℕ := ogV ((2^4545)^(3076+1)) v000M v101M v203M v307M v415M v531M v663M
+noncomputable def ov3076_63M : ℕ := v663M
 theorem oc3076_63M : packLarge ((2:ℤ)^4545) 3076 ({3,5,7,11,13,17} : Finset ℕ) outer3076 (-1) ≡ (ov3076_63M : ℤ) [ZMOD ((2:ℤ)^4545)^(3076+1)] := by
   exact oj3076 (by decide) (by decide) h000M h101M h203M h307M h415M h531M h663M (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
 end Moeller
@@ -9760,1920 +10975,1920 @@ namespace Moeller
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_00P := eval% Job.parBatch (makeJob3076 [] 1)
+noncomputable def data3076_00P := eval% Job.parTurbo (makeJob3076 [] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_00P : rawBlock ∅ (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_00P := by
   refine (blockJob3076 [] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_00P).trans ?_
-  refine Job.cert64 (makeJob3076 [] 1) data3076_00P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [] 1) data3076_00P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_00M := eval% Job.parBatch (makeJob3076 [] (-1))
+noncomputable def data3076_00M := eval% Job.parTurbo (makeJob3076 [] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_00M : rawBlock ∅ (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_00M := by
   refine (blockJob3076 [] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_00M).trans ?_
-  refine Job.cert64 (makeJob3076 [] (-1)) data3076_00M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [] (-1)) data3076_00M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_01P := eval% Job.parBatch (makeJob3076 [3] 1)
+noncomputable def data3076_01P := eval% Job.parTurbo (makeJob3076 [3] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_01P : rawBlock {3} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_01P := by
   refine (blockJob3076 [3] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_01P).trans ?_
-  refine Job.cert64 (makeJob3076 [3] 1) data3076_01P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3] 1) data3076_01P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_01M := eval% Job.parBatch (makeJob3076 [3] (-1))
+noncomputable def data3076_01M := eval% Job.parTurbo (makeJob3076 [3] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_01M : rawBlock {3} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_01M := by
   refine (blockJob3076 [3] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_01M).trans ?_
-  refine Job.cert64 (makeJob3076 [3] (-1)) data3076_01M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3] (-1)) data3076_01M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_02P := eval% Job.parBatch (makeJob3076 [5] 1)
+noncomputable def data3076_02P := eval% Job.parTurbo (makeJob3076 [5] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_02P : rawBlock {5} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_02P := by
   refine (blockJob3076 [5] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_02P).trans ?_
-  refine Job.cert64 (makeJob3076 [5] 1) data3076_02P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5] 1) data3076_02P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_02M := eval% Job.parBatch (makeJob3076 [5] (-1))
+noncomputable def data3076_02M := eval% Job.parTurbo (makeJob3076 [5] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_02M : rawBlock {5} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_02M := by
   refine (blockJob3076 [5] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_02M).trans ?_
-  refine Job.cert64 (makeJob3076 [5] (-1)) data3076_02M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5] (-1)) data3076_02M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_03P := eval% Job.parBatch (makeJob3076 [3,5] 1)
+noncomputable def data3076_03P := eval% Job.parTurbo (makeJob3076 [3,5] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_03P : rawBlock {3,5} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_03P := by
   refine (blockJob3076 [3,5] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_03P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5] 1) data3076_03P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5] 1) data3076_03P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_03M := eval% Job.parBatch (makeJob3076 [3,5] (-1))
+noncomputable def data3076_03M := eval% Job.parTurbo (makeJob3076 [3,5] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_03M : rawBlock {3,5} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_03M := by
   refine (blockJob3076 [3,5] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_03M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5] (-1)) data3076_03M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5] (-1)) data3076_03M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_04P := eval% Job.parBatch (makeJob3076 [7] 1)
+noncomputable def data3076_04P := eval% Job.parTurbo (makeJob3076 [7] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_04P : rawBlock {7} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_04P := by
   refine (blockJob3076 [7] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_04P).trans ?_
-  refine Job.cert64 (makeJob3076 [7] 1) data3076_04P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7] 1) data3076_04P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_04M := eval% Job.parBatch (makeJob3076 [7] (-1))
+noncomputable def data3076_04M := eval% Job.parTurbo (makeJob3076 [7] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_04M : rawBlock {7} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_04M := by
   refine (blockJob3076 [7] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_04M).trans ?_
-  refine Job.cert64 (makeJob3076 [7] (-1)) data3076_04M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7] (-1)) data3076_04M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_05P := eval% Job.parBatch (makeJob3076 [3,7] 1)
+noncomputable def data3076_05P := eval% Job.parTurbo (makeJob3076 [3,7] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_05P : rawBlock {3,7} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_05P := by
   refine (blockJob3076 [3,7] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_05P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7] 1) data3076_05P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7] 1) data3076_05P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_05M := eval% Job.parBatch (makeJob3076 [3,7] (-1))
+noncomputable def data3076_05M := eval% Job.parTurbo (makeJob3076 [3,7] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_05M : rawBlock {3,7} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_05M := by
   refine (blockJob3076 [3,7] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_05M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7] (-1)) data3076_05M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7] (-1)) data3076_05M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_06P := eval% Job.parBatch (makeJob3076 [5,7] 1)
+noncomputable def data3076_06P := eval% Job.parTurbo (makeJob3076 [5,7] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_06P : rawBlock {5,7} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_06P := by
   refine (blockJob3076 [5,7] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_06P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7] 1) data3076_06P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7] 1) data3076_06P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_06M := eval% Job.parBatch (makeJob3076 [5,7] (-1))
+noncomputable def data3076_06M := eval% Job.parTurbo (makeJob3076 [5,7] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_06M : rawBlock {5,7} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_06M := by
   refine (blockJob3076 [5,7] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_06M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7] (-1)) data3076_06M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7] (-1)) data3076_06M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_07P := eval% Job.parBatch (makeJob3076 [3,5,7] 1)
+noncomputable def data3076_07P := eval% Job.parTurbo (makeJob3076 [3,5,7] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_07P : rawBlock {3,5,7} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_07P := by
   refine (blockJob3076 [3,5,7] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_07P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7] 1) data3076_07P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7] 1) data3076_07P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_07M := eval% Job.parBatch (makeJob3076 [3,5,7] (-1))
+noncomputable def data3076_07M := eval% Job.parTurbo (makeJob3076 [3,5,7] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_07M : rawBlock {3,5,7} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_07M := by
   refine (blockJob3076 [3,5,7] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_07M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7] (-1)) data3076_07M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7] (-1)) data3076_07M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_08P := eval% Job.parBatch (makeJob3076 [11] 1)
+noncomputable def data3076_08P := eval% Job.parTurbo (makeJob3076 [11] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_08P : rawBlock {11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_08P := by
   refine (blockJob3076 [11] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_08P).trans ?_
-  refine Job.cert64 (makeJob3076 [11] 1) data3076_08P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [11] 1) data3076_08P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_08M := eval% Job.parBatch (makeJob3076 [11] (-1))
+noncomputable def data3076_08M := eval% Job.parTurbo (makeJob3076 [11] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_08M : rawBlock {11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_08M := by
   refine (blockJob3076 [11] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_08M).trans ?_
-  refine Job.cert64 (makeJob3076 [11] (-1)) data3076_08M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [11] (-1)) data3076_08M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_09P := eval% Job.parBatch (makeJob3076 [3,11] 1)
+noncomputable def data3076_09P := eval% Job.parTurbo (makeJob3076 [3,11] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_09P : rawBlock {3,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_09P := by
   refine (blockJob3076 [3,11] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_09P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,11] 1) data3076_09P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,11] 1) data3076_09P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_09M := eval% Job.parBatch (makeJob3076 [3,11] (-1))
+noncomputable def data3076_09M := eval% Job.parTurbo (makeJob3076 [3,11] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_09M : rawBlock {3,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_09M := by
   refine (blockJob3076 [3,11] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_09M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,11] (-1)) data3076_09M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,11] (-1)) data3076_09M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_10P := eval% Job.parBatch (makeJob3076 [5,11] 1)
+noncomputable def data3076_10P := eval% Job.parTurbo (makeJob3076 [5,11] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_10P : rawBlock {5,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_10P := by
   refine (blockJob3076 [5,11] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_10P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,11] 1) data3076_10P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,11] 1) data3076_10P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_10M := eval% Job.parBatch (makeJob3076 [5,11] (-1))
+noncomputable def data3076_10M := eval% Job.parTurbo (makeJob3076 [5,11] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_10M : rawBlock {5,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_10M := by
   refine (blockJob3076 [5,11] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_10M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,11] (-1)) data3076_10M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,11] (-1)) data3076_10M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_11P := eval% Job.parBatch (makeJob3076 [3,5,11] 1)
+noncomputable def data3076_11P := eval% Job.parTurbo (makeJob3076 [3,5,11] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_11P : rawBlock {3,5,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_11P := by
   refine (blockJob3076 [3,5,11] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_11P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,11] 1) data3076_11P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,11] 1) data3076_11P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_11M := eval% Job.parBatch (makeJob3076 [3,5,11] (-1))
+noncomputable def data3076_11M := eval% Job.parTurbo (makeJob3076 [3,5,11] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_11M : rawBlock {3,5,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_11M := by
   refine (blockJob3076 [3,5,11] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_11M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,11] (-1)) data3076_11M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,11] (-1)) data3076_11M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_12P := eval% Job.parBatch (makeJob3076 [7,11] 1)
+noncomputable def data3076_12P := eval% Job.parTurbo (makeJob3076 [7,11] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_12P : rawBlock {7,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_12P := by
   refine (blockJob3076 [7,11] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_12P).trans ?_
-  refine Job.cert64 (makeJob3076 [7,11] 1) data3076_12P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,11] 1) data3076_12P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_12M := eval% Job.parBatch (makeJob3076 [7,11] (-1))
+noncomputable def data3076_12M := eval% Job.parTurbo (makeJob3076 [7,11] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_12M : rawBlock {7,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_12M := by
   refine (blockJob3076 [7,11] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_12M).trans ?_
-  refine Job.cert64 (makeJob3076 [7,11] (-1)) data3076_12M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,11] (-1)) data3076_12M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_13P := eval% Job.parBatch (makeJob3076 [3,7,11] 1)
+noncomputable def data3076_13P := eval% Job.parTurbo (makeJob3076 [3,7,11] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_13P : rawBlock {3,7,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_13P := by
   refine (blockJob3076 [3,7,11] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_13P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,11] 1) data3076_13P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,11] 1) data3076_13P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_13M := eval% Job.parBatch (makeJob3076 [3,7,11] (-1))
+noncomputable def data3076_13M := eval% Job.parTurbo (makeJob3076 [3,7,11] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_13M : rawBlock {3,7,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_13M := by
   refine (blockJob3076 [3,7,11] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_13M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,11] (-1)) data3076_13M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,11] (-1)) data3076_13M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_14P := eval% Job.parBatch (makeJob3076 [5,7,11] 1)
+noncomputable def data3076_14P := eval% Job.parTurbo (makeJob3076 [5,7,11] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_14P : rawBlock {5,7,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_14P := by
   refine (blockJob3076 [5,7,11] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_14P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,11] 1) data3076_14P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,11] 1) data3076_14P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_14M := eval% Job.parBatch (makeJob3076 [5,7,11] (-1))
+noncomputable def data3076_14M := eval% Job.parTurbo (makeJob3076 [5,7,11] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_14M : rawBlock {5,7,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_14M := by
   refine (blockJob3076 [5,7,11] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_14M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,11] (-1)) data3076_14M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,11] (-1)) data3076_14M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_15P := eval% Job.parBatch (makeJob3076 [3,5,7,11] 1)
+noncomputable def data3076_15P := eval% Job.parTurbo (makeJob3076 [3,5,7,11] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_15P : rawBlock {3,5,7,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_15P := by
   refine (blockJob3076 [3,5,7,11] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_15P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,11] 1) data3076_15P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,11] 1) data3076_15P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_15M := eval% Job.parBatch (makeJob3076 [3,5,7,11] (-1))
+noncomputable def data3076_15M := eval% Job.parTurbo (makeJob3076 [3,5,7,11] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_15M : rawBlock {3,5,7,11} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_15M := by
   refine (blockJob3076 [3,5,7,11] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_15M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,11] (-1)) data3076_15M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,11] (-1)) data3076_15M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_16P := eval% Job.parBatch (makeJob3076 [13] 1)
+noncomputable def data3076_16P := eval% Job.parTurbo (makeJob3076 [13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_16P : rawBlock {13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_16P := by
   refine (blockJob3076 [13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_16P).trans ?_
-  refine Job.cert64 (makeJob3076 [13] 1) data3076_16P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [13] 1) data3076_16P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_16M := eval% Job.parBatch (makeJob3076 [13] (-1))
+noncomputable def data3076_16M := eval% Job.parTurbo (makeJob3076 [13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_16M : rawBlock {13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_16M := by
   refine (blockJob3076 [13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_16M).trans ?_
-  refine Job.cert64 (makeJob3076 [13] (-1)) data3076_16M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [13] (-1)) data3076_16M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_17P := eval% Job.parBatch (makeJob3076 [3,13] 1)
+noncomputable def data3076_17P := eval% Job.parTurbo (makeJob3076 [3,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_17P : rawBlock {3,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_17P := by
   refine (blockJob3076 [3,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_17P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,13] 1) data3076_17P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,13] 1) data3076_17P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_17M := eval% Job.parBatch (makeJob3076 [3,13] (-1))
+noncomputable def data3076_17M := eval% Job.parTurbo (makeJob3076 [3,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_17M : rawBlock {3,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_17M := by
   refine (blockJob3076 [3,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_17M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,13] (-1)) data3076_17M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,13] (-1)) data3076_17M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_18P := eval% Job.parBatch (makeJob3076 [5,13] 1)
+noncomputable def data3076_18P := eval% Job.parTurbo (makeJob3076 [5,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_18P : rawBlock {5,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_18P := by
   refine (blockJob3076 [5,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_18P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,13] 1) data3076_18P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,13] 1) data3076_18P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_18M := eval% Job.parBatch (makeJob3076 [5,13] (-1))
+noncomputable def data3076_18M := eval% Job.parTurbo (makeJob3076 [5,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_18M : rawBlock {5,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_18M := by
   refine (blockJob3076 [5,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_18M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,13] (-1)) data3076_18M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,13] (-1)) data3076_18M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_19P := eval% Job.parBatch (makeJob3076 [3,5,13] 1)
+noncomputable def data3076_19P := eval% Job.parTurbo (makeJob3076 [3,5,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_19P : rawBlock {3,5,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_19P := by
   refine (blockJob3076 [3,5,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_19P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,13] 1) data3076_19P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,13] 1) data3076_19P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_19M := eval% Job.parBatch (makeJob3076 [3,5,13] (-1))
+noncomputable def data3076_19M := eval% Job.parTurbo (makeJob3076 [3,5,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_19M : rawBlock {3,5,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_19M := by
   refine (blockJob3076 [3,5,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_19M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,13] (-1)) data3076_19M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,13] (-1)) data3076_19M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_20P := eval% Job.parBatch (makeJob3076 [7,13] 1)
+noncomputable def data3076_20P := eval% Job.parTurbo (makeJob3076 [7,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_20P : rawBlock {7,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_20P := by
   refine (blockJob3076 [7,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_20P).trans ?_
-  refine Job.cert64 (makeJob3076 [7,13] 1) data3076_20P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,13] 1) data3076_20P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_20M := eval% Job.parBatch (makeJob3076 [7,13] (-1))
+noncomputable def data3076_20M := eval% Job.parTurbo (makeJob3076 [7,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_20M : rawBlock {7,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_20M := by
   refine (blockJob3076 [7,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_20M).trans ?_
-  refine Job.cert64 (makeJob3076 [7,13] (-1)) data3076_20M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,13] (-1)) data3076_20M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_21P := eval% Job.parBatch (makeJob3076 [3,7,13] 1)
+noncomputable def data3076_21P := eval% Job.parTurbo (makeJob3076 [3,7,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_21P : rawBlock {3,7,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_21P := by
   refine (blockJob3076 [3,7,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_21P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,13] 1) data3076_21P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,13] 1) data3076_21P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_21M := eval% Job.parBatch (makeJob3076 [3,7,13] (-1))
+noncomputable def data3076_21M := eval% Job.parTurbo (makeJob3076 [3,7,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_21M : rawBlock {3,7,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_21M := by
   refine (blockJob3076 [3,7,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_21M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,13] (-1)) data3076_21M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,13] (-1)) data3076_21M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_22P := eval% Job.parBatch (makeJob3076 [5,7,13] 1)
+noncomputable def data3076_22P := eval% Job.parTurbo (makeJob3076 [5,7,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_22P : rawBlock {5,7,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_22P := by
   refine (blockJob3076 [5,7,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_22P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,13] 1) data3076_22P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,13] 1) data3076_22P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_22M := eval% Job.parBatch (makeJob3076 [5,7,13] (-1))
+noncomputable def data3076_22M := eval% Job.parTurbo (makeJob3076 [5,7,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_22M : rawBlock {5,7,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_22M := by
   refine (blockJob3076 [5,7,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_22M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,13] (-1)) data3076_22M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,13] (-1)) data3076_22M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_23P := eval% Job.parBatch (makeJob3076 [3,5,7,13] 1)
+noncomputable def data3076_23P := eval% Job.parTurbo (makeJob3076 [3,5,7,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_23P : rawBlock {3,5,7,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_23P := by
   refine (blockJob3076 [3,5,7,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_23P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,13] 1) data3076_23P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,13] 1) data3076_23P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_23M := eval% Job.parBatch (makeJob3076 [3,5,7,13] (-1))
+noncomputable def data3076_23M := eval% Job.parTurbo (makeJob3076 [3,5,7,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_23M : rawBlock {3,5,7,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_23M := by
   refine (blockJob3076 [3,5,7,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_23M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,13] (-1)) data3076_23M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,13] (-1)) data3076_23M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_24P := eval% Job.parBatch (makeJob3076 [11,13] 1)
+noncomputable def data3076_24P := eval% Job.parTurbo (makeJob3076 [11,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_24P : rawBlock {11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_24P := by
   refine (blockJob3076 [11,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_24P).trans ?_
-  refine Job.cert64 (makeJob3076 [11,13] 1) data3076_24P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [11,13] 1) data3076_24P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_24M := eval% Job.parBatch (makeJob3076 [11,13] (-1))
+noncomputable def data3076_24M := eval% Job.parTurbo (makeJob3076 [11,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_24M : rawBlock {11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_24M := by
   refine (blockJob3076 [11,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_24M).trans ?_
-  refine Job.cert64 (makeJob3076 [11,13] (-1)) data3076_24M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [11,13] (-1)) data3076_24M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_25P := eval% Job.parBatch (makeJob3076 [3,11,13] 1)
+noncomputable def data3076_25P := eval% Job.parTurbo (makeJob3076 [3,11,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_25P : rawBlock {3,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_25P := by
   refine (blockJob3076 [3,11,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_25P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,11,13] 1) data3076_25P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,11,13] 1) data3076_25P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_25M := eval% Job.parBatch (makeJob3076 [3,11,13] (-1))
+noncomputable def data3076_25M := eval% Job.parTurbo (makeJob3076 [3,11,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_25M : rawBlock {3,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_25M := by
   refine (blockJob3076 [3,11,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_25M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,11,13] (-1)) data3076_25M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,11,13] (-1)) data3076_25M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_26P := eval% Job.parBatch (makeJob3076 [5,11,13] 1)
+noncomputable def data3076_26P := eval% Job.parTurbo (makeJob3076 [5,11,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_26P : rawBlock {5,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_26P := by
   refine (blockJob3076 [5,11,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_26P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,11,13] 1) data3076_26P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,11,13] 1) data3076_26P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_26M := eval% Job.parBatch (makeJob3076 [5,11,13] (-1))
+noncomputable def data3076_26M := eval% Job.parTurbo (makeJob3076 [5,11,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_26M : rawBlock {5,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_26M := by
   refine (blockJob3076 [5,11,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_26M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,11,13] (-1)) data3076_26M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,11,13] (-1)) data3076_26M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_27P := eval% Job.parBatch (makeJob3076 [3,5,11,13] 1)
+noncomputable def data3076_27P := eval% Job.parTurbo (makeJob3076 [3,5,11,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_27P : rawBlock {3,5,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_27P := by
   refine (blockJob3076 [3,5,11,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_27P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,11,13] 1) data3076_27P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,11,13] 1) data3076_27P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_27M := eval% Job.parBatch (makeJob3076 [3,5,11,13] (-1))
+noncomputable def data3076_27M := eval% Job.parTurbo (makeJob3076 [3,5,11,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_27M : rawBlock {3,5,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_27M := by
   refine (blockJob3076 [3,5,11,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_27M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,11,13] (-1)) data3076_27M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,11,13] (-1)) data3076_27M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_28P := eval% Job.parBatch (makeJob3076 [7,11,13] 1)
+noncomputable def data3076_28P := eval% Job.parTurbo (makeJob3076 [7,11,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_28P : rawBlock {7,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_28P := by
   refine (blockJob3076 [7,11,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_28P).trans ?_
-  refine Job.cert64 (makeJob3076 [7,11,13] 1) data3076_28P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,11,13] 1) data3076_28P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_28M := eval% Job.parBatch (makeJob3076 [7,11,13] (-1))
+noncomputable def data3076_28M := eval% Job.parTurbo (makeJob3076 [7,11,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_28M : rawBlock {7,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_28M := by
   refine (blockJob3076 [7,11,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_28M).trans ?_
-  refine Job.cert64 (makeJob3076 [7,11,13] (-1)) data3076_28M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,11,13] (-1)) data3076_28M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_29P := eval% Job.parBatch (makeJob3076 [3,7,11,13] 1)
+noncomputable def data3076_29P := eval% Job.parTurbo (makeJob3076 [3,7,11,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_29P : rawBlock {3,7,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_29P := by
   refine (blockJob3076 [3,7,11,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_29P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,11,13] 1) data3076_29P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,11,13] 1) data3076_29P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_29M := eval% Job.parBatch (makeJob3076 [3,7,11,13] (-1))
+noncomputable def data3076_29M := eval% Job.parTurbo (makeJob3076 [3,7,11,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_29M : rawBlock {3,7,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_29M := by
   refine (blockJob3076 [3,7,11,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_29M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,11,13] (-1)) data3076_29M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,11,13] (-1)) data3076_29M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_30P := eval% Job.parBatch (makeJob3076 [5,7,11,13] 1)
+noncomputable def data3076_30P := eval% Job.parTurbo (makeJob3076 [5,7,11,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_30P : rawBlock {5,7,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_30P := by
   refine (blockJob3076 [5,7,11,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_30P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,11,13] 1) data3076_30P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,11,13] 1) data3076_30P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_30M := eval% Job.parBatch (makeJob3076 [5,7,11,13] (-1))
+noncomputable def data3076_30M := eval% Job.parTurbo (makeJob3076 [5,7,11,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_30M : rawBlock {5,7,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_30M := by
   refine (blockJob3076 [5,7,11,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_30M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,11,13] (-1)) data3076_30M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,11,13] (-1)) data3076_30M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_31P := eval% Job.parBatch (makeJob3076 [3,5,7,11,13] 1)
+noncomputable def data3076_31P := eval% Job.parTurbo (makeJob3076 [3,5,7,11,13] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_31P : rawBlock {3,5,7,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_31P := by
   refine (blockJob3076 [3,5,7,11,13] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_31P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,11,13] 1) data3076_31P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,11,13] 1) data3076_31P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_31M := eval% Job.parBatch (makeJob3076 [3,5,7,11,13] (-1))
+noncomputable def data3076_31M := eval% Job.parTurbo (makeJob3076 [3,5,7,11,13] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_31M : rawBlock {3,5,7,11,13} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_31M := by
   refine (blockJob3076 [3,5,7,11,13] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_31M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,11,13] (-1)) data3076_31M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,11,13] (-1)) data3076_31M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_32P := eval% Job.parBatch (makeJob3076 [17] 1)
+noncomputable def data3076_32P := eval% Job.parTurbo (makeJob3076 [17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_32P : rawBlock {17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_32P := by
   refine (blockJob3076 [17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_32P).trans ?_
-  refine Job.cert64 (makeJob3076 [17] 1) data3076_32P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [17] 1) data3076_32P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_32M := eval% Job.parBatch (makeJob3076 [17] (-1))
+noncomputable def data3076_32M := eval% Job.parTurbo (makeJob3076 [17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_32M : rawBlock {17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_32M := by
   refine (blockJob3076 [17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_32M).trans ?_
-  refine Job.cert64 (makeJob3076 [17] (-1)) data3076_32M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [17] (-1)) data3076_32M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_33P := eval% Job.parBatch (makeJob3076 [3,17] 1)
+noncomputable def data3076_33P := eval% Job.parTurbo (makeJob3076 [3,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_33P : rawBlock {3,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_33P := by
   refine (blockJob3076 [3,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_33P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,17] 1) data3076_33P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,17] 1) data3076_33P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_33M := eval% Job.parBatch (makeJob3076 [3,17] (-1))
+noncomputable def data3076_33M := eval% Job.parTurbo (makeJob3076 [3,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_33M : rawBlock {3,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_33M := by
   refine (blockJob3076 [3,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_33M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,17] (-1)) data3076_33M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,17] (-1)) data3076_33M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_34P := eval% Job.parBatch (makeJob3076 [5,17] 1)
+noncomputable def data3076_34P := eval% Job.parTurbo (makeJob3076 [5,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_34P : rawBlock {5,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_34P := by
   refine (blockJob3076 [5,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_34P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,17] 1) data3076_34P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,17] 1) data3076_34P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_34M := eval% Job.parBatch (makeJob3076 [5,17] (-1))
+noncomputable def data3076_34M := eval% Job.parTurbo (makeJob3076 [5,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_34M : rawBlock {5,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_34M := by
   refine (blockJob3076 [5,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_34M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,17] (-1)) data3076_34M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,17] (-1)) data3076_34M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_35P := eval% Job.parBatch (makeJob3076 [3,5,17] 1)
+noncomputable def data3076_35P := eval% Job.parTurbo (makeJob3076 [3,5,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_35P : rawBlock {3,5,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_35P := by
   refine (blockJob3076 [3,5,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_35P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,17] 1) data3076_35P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,17] 1) data3076_35P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_35M := eval% Job.parBatch (makeJob3076 [3,5,17] (-1))
+noncomputable def data3076_35M := eval% Job.parTurbo (makeJob3076 [3,5,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_35M : rawBlock {3,5,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_35M := by
   refine (blockJob3076 [3,5,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_35M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,17] (-1)) data3076_35M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,17] (-1)) data3076_35M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_36P := eval% Job.parBatch (makeJob3076 [7,17] 1)
+noncomputable def data3076_36P := eval% Job.parTurbo (makeJob3076 [7,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_36P : rawBlock {7,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_36P := by
   refine (blockJob3076 [7,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_36P).trans ?_
-  refine Job.cert64 (makeJob3076 [7,17] 1) data3076_36P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,17] 1) data3076_36P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_36M := eval% Job.parBatch (makeJob3076 [7,17] (-1))
+noncomputable def data3076_36M := eval% Job.parTurbo (makeJob3076 [7,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_36M : rawBlock {7,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_36M := by
   refine (blockJob3076 [7,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_36M).trans ?_
-  refine Job.cert64 (makeJob3076 [7,17] (-1)) data3076_36M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,17] (-1)) data3076_36M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_37P := eval% Job.parBatch (makeJob3076 [3,7,17] 1)
+noncomputable def data3076_37P := eval% Job.parTurbo (makeJob3076 [3,7,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_37P : rawBlock {3,7,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_37P := by
   refine (blockJob3076 [3,7,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_37P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,17] 1) data3076_37P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,17] 1) data3076_37P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_37M := eval% Job.parBatch (makeJob3076 [3,7,17] (-1))
+noncomputable def data3076_37M := eval% Job.parTurbo (makeJob3076 [3,7,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_37M : rawBlock {3,7,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_37M := by
   refine (blockJob3076 [3,7,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_37M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,17] (-1)) data3076_37M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,17] (-1)) data3076_37M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_38P := eval% Job.parBatch (makeJob3076 [5,7,17] 1)
+noncomputable def data3076_38P := eval% Job.parTurbo (makeJob3076 [5,7,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_38P : rawBlock {5,7,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_38P := by
   refine (blockJob3076 [5,7,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_38P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,17] 1) data3076_38P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,17] 1) data3076_38P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_38M := eval% Job.parBatch (makeJob3076 [5,7,17] (-1))
+noncomputable def data3076_38M := eval% Job.parTurbo (makeJob3076 [5,7,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_38M : rawBlock {5,7,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_38M := by
   refine (blockJob3076 [5,7,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_38M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,17] (-1)) data3076_38M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,17] (-1)) data3076_38M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_39P := eval% Job.parBatch (makeJob3076 [3,5,7,17] 1)
+noncomputable def data3076_39P := eval% Job.parTurbo (makeJob3076 [3,5,7,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_39P : rawBlock {3,5,7,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_39P := by
   refine (blockJob3076 [3,5,7,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_39P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,17] 1) data3076_39P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,17] 1) data3076_39P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_39M := eval% Job.parBatch (makeJob3076 [3,5,7,17] (-1))
+noncomputable def data3076_39M := eval% Job.parTurbo (makeJob3076 [3,5,7,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_39M : rawBlock {3,5,7,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_39M := by
   refine (blockJob3076 [3,5,7,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_39M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,17] (-1)) data3076_39M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,17] (-1)) data3076_39M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_40P := eval% Job.parBatch (makeJob3076 [11,17] 1)
+noncomputable def data3076_40P := eval% Job.parTurbo (makeJob3076 [11,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_40P : rawBlock {11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_40P := by
   refine (blockJob3076 [11,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_40P).trans ?_
-  refine Job.cert64 (makeJob3076 [11,17] 1) data3076_40P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [11,17] 1) data3076_40P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_40M := eval% Job.parBatch (makeJob3076 [11,17] (-1))
+noncomputable def data3076_40M := eval% Job.parTurbo (makeJob3076 [11,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_40M : rawBlock {11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_40M := by
   refine (blockJob3076 [11,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_40M).trans ?_
-  refine Job.cert64 (makeJob3076 [11,17] (-1)) data3076_40M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [11,17] (-1)) data3076_40M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_41P := eval% Job.parBatch (makeJob3076 [3,11,17] 1)
+noncomputable def data3076_41P := eval% Job.parTurbo (makeJob3076 [3,11,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_41P : rawBlock {3,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_41P := by
   refine (blockJob3076 [3,11,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_41P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,11,17] 1) data3076_41P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,11,17] 1) data3076_41P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_41M := eval% Job.parBatch (makeJob3076 [3,11,17] (-1))
+noncomputable def data3076_41M := eval% Job.parTurbo (makeJob3076 [3,11,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_41M : rawBlock {3,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_41M := by
   refine (blockJob3076 [3,11,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_41M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,11,17] (-1)) data3076_41M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,11,17] (-1)) data3076_41M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_42P := eval% Job.parBatch (makeJob3076 [5,11,17] 1)
+noncomputable def data3076_42P := eval% Job.parTurbo (makeJob3076 [5,11,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_42P : rawBlock {5,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_42P := by
   refine (blockJob3076 [5,11,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_42P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,11,17] 1) data3076_42P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,11,17] 1) data3076_42P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_42M := eval% Job.parBatch (makeJob3076 [5,11,17] (-1))
+noncomputable def data3076_42M := eval% Job.parTurbo (makeJob3076 [5,11,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_42M : rawBlock {5,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_42M := by
   refine (blockJob3076 [5,11,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_42M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,11,17] (-1)) data3076_42M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,11,17] (-1)) data3076_42M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_43P := eval% Job.parBatch (makeJob3076 [3,5,11,17] 1)
+noncomputable def data3076_43P := eval% Job.parTurbo (makeJob3076 [3,5,11,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_43P : rawBlock {3,5,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_43P := by
   refine (blockJob3076 [3,5,11,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_43P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,11,17] 1) data3076_43P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,11,17] 1) data3076_43P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_43M := eval% Job.parBatch (makeJob3076 [3,5,11,17] (-1))
+noncomputable def data3076_43M := eval% Job.parTurbo (makeJob3076 [3,5,11,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_43M : rawBlock {3,5,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_43M := by
   refine (blockJob3076 [3,5,11,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_43M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,11,17] (-1)) data3076_43M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,11,17] (-1)) data3076_43M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_44P := eval% Job.parBatch (makeJob3076 [7,11,17] 1)
+noncomputable def data3076_44P := eval% Job.parTurbo (makeJob3076 [7,11,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_44P : rawBlock {7,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_44P := by
   refine (blockJob3076 [7,11,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_44P).trans ?_
-  refine Job.cert64 (makeJob3076 [7,11,17] 1) data3076_44P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,11,17] 1) data3076_44P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_44M := eval% Job.parBatch (makeJob3076 [7,11,17] (-1))
+noncomputable def data3076_44M := eval% Job.parTurbo (makeJob3076 [7,11,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_44M : rawBlock {7,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_44M := by
   refine (blockJob3076 [7,11,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_44M).trans ?_
-  refine Job.cert64 (makeJob3076 [7,11,17] (-1)) data3076_44M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,11,17] (-1)) data3076_44M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_45P := eval% Job.parBatch (makeJob3076 [3,7,11,17] 1)
+noncomputable def data3076_45P := eval% Job.parTurbo (makeJob3076 [3,7,11,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_45P : rawBlock {3,7,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_45P := by
   refine (blockJob3076 [3,7,11,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_45P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,11,17] 1) data3076_45P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,11,17] 1) data3076_45P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_45M := eval% Job.parBatch (makeJob3076 [3,7,11,17] (-1))
+noncomputable def data3076_45M := eval% Job.parTurbo (makeJob3076 [3,7,11,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_45M : rawBlock {3,7,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_45M := by
   refine (blockJob3076 [3,7,11,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_45M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,11,17] (-1)) data3076_45M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,11,17] (-1)) data3076_45M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_46P := eval% Job.parBatch (makeJob3076 [5,7,11,17] 1)
+noncomputable def data3076_46P := eval% Job.parTurbo (makeJob3076 [5,7,11,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_46P : rawBlock {5,7,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_46P := by
   refine (blockJob3076 [5,7,11,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_46P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,11,17] 1) data3076_46P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,11,17] 1) data3076_46P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_46M := eval% Job.parBatch (makeJob3076 [5,7,11,17] (-1))
+noncomputable def data3076_46M := eval% Job.parTurbo (makeJob3076 [5,7,11,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_46M : rawBlock {5,7,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_46M := by
   refine (blockJob3076 [5,7,11,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_46M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,11,17] (-1)) data3076_46M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,11,17] (-1)) data3076_46M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_47P := eval% Job.parBatch (makeJob3076 [3,5,7,11,17] 1)
+noncomputable def data3076_47P := eval% Job.parTurbo (makeJob3076 [3,5,7,11,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_47P : rawBlock {3,5,7,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_47P := by
   refine (blockJob3076 [3,5,7,11,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_47P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,11,17] 1) data3076_47P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,11,17] 1) data3076_47P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_47M := eval% Job.parBatch (makeJob3076 [3,5,7,11,17] (-1))
+noncomputable def data3076_47M := eval% Job.parTurbo (makeJob3076 [3,5,7,11,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_47M : rawBlock {3,5,7,11,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_47M := by
   refine (blockJob3076 [3,5,7,11,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_47M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,11,17] (-1)) data3076_47M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,11,17] (-1)) data3076_47M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_48P := eval% Job.parBatch (makeJob3076 [13,17] 1)
+noncomputable def data3076_48P := eval% Job.parTurbo (makeJob3076 [13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_48P : rawBlock {13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_48P := by
   refine (blockJob3076 [13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_48P).trans ?_
-  refine Job.cert64 (makeJob3076 [13,17] 1) data3076_48P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [13,17] 1) data3076_48P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_48M := eval% Job.parBatch (makeJob3076 [13,17] (-1))
+noncomputable def data3076_48M := eval% Job.parTurbo (makeJob3076 [13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_48M : rawBlock {13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_48M := by
   refine (blockJob3076 [13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_48M).trans ?_
-  refine Job.cert64 (makeJob3076 [13,17] (-1)) data3076_48M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [13,17] (-1)) data3076_48M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_49P := eval% Job.parBatch (makeJob3076 [3,13,17] 1)
+noncomputable def data3076_49P := eval% Job.parTurbo (makeJob3076 [3,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_49P : rawBlock {3,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_49P := by
   refine (blockJob3076 [3,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_49P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,13,17] 1) data3076_49P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,13,17] 1) data3076_49P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_49M := eval% Job.parBatch (makeJob3076 [3,13,17] (-1))
+noncomputable def data3076_49M := eval% Job.parTurbo (makeJob3076 [3,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_49M : rawBlock {3,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_49M := by
   refine (blockJob3076 [3,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_49M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,13,17] (-1)) data3076_49M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,13,17] (-1)) data3076_49M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_50P := eval% Job.parBatch (makeJob3076 [5,13,17] 1)
+noncomputable def data3076_50P := eval% Job.parTurbo (makeJob3076 [5,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_50P : rawBlock {5,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_50P := by
   refine (blockJob3076 [5,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_50P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,13,17] 1) data3076_50P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,13,17] 1) data3076_50P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_50M := eval% Job.parBatch (makeJob3076 [5,13,17] (-1))
+noncomputable def data3076_50M := eval% Job.parTurbo (makeJob3076 [5,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_50M : rawBlock {5,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_50M := by
   refine (blockJob3076 [5,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_50M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,13,17] (-1)) data3076_50M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,13,17] (-1)) data3076_50M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_51P := eval% Job.parBatch (makeJob3076 [3,5,13,17] 1)
+noncomputable def data3076_51P := eval% Job.parTurbo (makeJob3076 [3,5,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_51P : rawBlock {3,5,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_51P := by
   refine (blockJob3076 [3,5,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_51P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,13,17] 1) data3076_51P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,13,17] 1) data3076_51P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_51M := eval% Job.parBatch (makeJob3076 [3,5,13,17] (-1))
+noncomputable def data3076_51M := eval% Job.parTurbo (makeJob3076 [3,5,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_51M : rawBlock {3,5,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_51M := by
   refine (blockJob3076 [3,5,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_51M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,13,17] (-1)) data3076_51M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,13,17] (-1)) data3076_51M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_52P := eval% Job.parBatch (makeJob3076 [7,13,17] 1)
+noncomputable def data3076_52P := eval% Job.parTurbo (makeJob3076 [7,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_52P : rawBlock {7,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_52P := by
   refine (blockJob3076 [7,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_52P).trans ?_
-  refine Job.cert64 (makeJob3076 [7,13,17] 1) data3076_52P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,13,17] 1) data3076_52P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_52M := eval% Job.parBatch (makeJob3076 [7,13,17] (-1))
+noncomputable def data3076_52M := eval% Job.parTurbo (makeJob3076 [7,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_52M : rawBlock {7,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_52M := by
   refine (blockJob3076 [7,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_52M).trans ?_
-  refine Job.cert64 (makeJob3076 [7,13,17] (-1)) data3076_52M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,13,17] (-1)) data3076_52M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_53P := eval% Job.parBatch (makeJob3076 [3,7,13,17] 1)
+noncomputable def data3076_53P := eval% Job.parTurbo (makeJob3076 [3,7,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_53P : rawBlock {3,7,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_53P := by
   refine (blockJob3076 [3,7,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_53P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,13,17] 1) data3076_53P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,13,17] 1) data3076_53P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_53M := eval% Job.parBatch (makeJob3076 [3,7,13,17] (-1))
+noncomputable def data3076_53M := eval% Job.parTurbo (makeJob3076 [3,7,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_53M : rawBlock {3,7,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_53M := by
   refine (blockJob3076 [3,7,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_53M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,13,17] (-1)) data3076_53M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,13,17] (-1)) data3076_53M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_54P := eval% Job.parBatch (makeJob3076 [5,7,13,17] 1)
+noncomputable def data3076_54P := eval% Job.parTurbo (makeJob3076 [5,7,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_54P : rawBlock {5,7,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_54P := by
   refine (blockJob3076 [5,7,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_54P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,13,17] 1) data3076_54P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,13,17] 1) data3076_54P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_54M := eval% Job.parBatch (makeJob3076 [5,7,13,17] (-1))
+noncomputable def data3076_54M := eval% Job.parTurbo (makeJob3076 [5,7,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_54M : rawBlock {5,7,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_54M := by
   refine (blockJob3076 [5,7,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_54M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,13,17] (-1)) data3076_54M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,13,17] (-1)) data3076_54M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_55P := eval% Job.parBatch (makeJob3076 [3,5,7,13,17] 1)
+noncomputable def data3076_55P := eval% Job.parTurbo (makeJob3076 [3,5,7,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_55P : rawBlock {3,5,7,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_55P := by
   refine (blockJob3076 [3,5,7,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_55P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,13,17] 1) data3076_55P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,13,17] 1) data3076_55P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_55M := eval% Job.parBatch (makeJob3076 [3,5,7,13,17] (-1))
+noncomputable def data3076_55M := eval% Job.parTurbo (makeJob3076 [3,5,7,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_55M : rawBlock {3,5,7,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_55M := by
   refine (blockJob3076 [3,5,7,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_55M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,13,17] (-1)) data3076_55M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,13,17] (-1)) data3076_55M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_56P := eval% Job.parBatch (makeJob3076 [11,13,17] 1)
+noncomputable def data3076_56P := eval% Job.parTurbo (makeJob3076 [11,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_56P : rawBlock {11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_56P := by
   refine (blockJob3076 [11,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_56P).trans ?_
-  refine Job.cert64 (makeJob3076 [11,13,17] 1) data3076_56P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [11,13,17] 1) data3076_56P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_56M := eval% Job.parBatch (makeJob3076 [11,13,17] (-1))
+noncomputable def data3076_56M := eval% Job.parTurbo (makeJob3076 [11,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_56M : rawBlock {11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_56M := by
   refine (blockJob3076 [11,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_56M).trans ?_
-  refine Job.cert64 (makeJob3076 [11,13,17] (-1)) data3076_56M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [11,13,17] (-1)) data3076_56M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_57P := eval% Job.parBatch (makeJob3076 [3,11,13,17] 1)
+noncomputable def data3076_57P := eval% Job.parTurbo (makeJob3076 [3,11,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_57P : rawBlock {3,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_57P := by
   refine (blockJob3076 [3,11,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_57P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,11,13,17] 1) data3076_57P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,11,13,17] 1) data3076_57P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_57M := eval% Job.parBatch (makeJob3076 [3,11,13,17] (-1))
+noncomputable def data3076_57M := eval% Job.parTurbo (makeJob3076 [3,11,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_57M : rawBlock {3,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_57M := by
   refine (blockJob3076 [3,11,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_57M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,11,13,17] (-1)) data3076_57M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,11,13,17] (-1)) data3076_57M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_58P := eval% Job.parBatch (makeJob3076 [5,11,13,17] 1)
+noncomputable def data3076_58P := eval% Job.parTurbo (makeJob3076 [5,11,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_58P : rawBlock {5,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_58P := by
   refine (blockJob3076 [5,11,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_58P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,11,13,17] 1) data3076_58P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,11,13,17] 1) data3076_58P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_58M := eval% Job.parBatch (makeJob3076 [5,11,13,17] (-1))
+noncomputable def data3076_58M := eval% Job.parTurbo (makeJob3076 [5,11,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_58M : rawBlock {5,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_58M := by
   refine (blockJob3076 [5,11,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_58M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,11,13,17] (-1)) data3076_58M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,11,13,17] (-1)) data3076_58M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_59P := eval% Job.parBatch (makeJob3076 [3,5,11,13,17] 1)
+noncomputable def data3076_59P := eval% Job.parTurbo (makeJob3076 [3,5,11,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_59P : rawBlock {3,5,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_59P := by
   refine (blockJob3076 [3,5,11,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_59P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,11,13,17] 1) data3076_59P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,11,13,17] 1) data3076_59P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_59M := eval% Job.parBatch (makeJob3076 [3,5,11,13,17] (-1))
+noncomputable def data3076_59M := eval% Job.parTurbo (makeJob3076 [3,5,11,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_59M : rawBlock {3,5,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_59M := by
   refine (blockJob3076 [3,5,11,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_59M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,11,13,17] (-1)) data3076_59M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,11,13,17] (-1)) data3076_59M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_60P := eval% Job.parBatch (makeJob3076 [7,11,13,17] 1)
+noncomputable def data3076_60P := eval% Job.parTurbo (makeJob3076 [7,11,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_60P : rawBlock {7,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_60P := by
   refine (blockJob3076 [7,11,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_60P).trans ?_
-  refine Job.cert64 (makeJob3076 [7,11,13,17] 1) data3076_60P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,11,13,17] 1) data3076_60P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_60M := eval% Job.parBatch (makeJob3076 [7,11,13,17] (-1))
+noncomputable def data3076_60M := eval% Job.parTurbo (makeJob3076 [7,11,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_60M : rawBlock {7,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_60M := by
   refine (blockJob3076 [7,11,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_60M).trans ?_
-  refine Job.cert64 (makeJob3076 [7,11,13,17] (-1)) data3076_60M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [7,11,13,17] (-1)) data3076_60M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_61P := eval% Job.parBatch (makeJob3076 [3,7,11,13,17] 1)
+noncomputable def data3076_61P := eval% Job.parTurbo (makeJob3076 [3,7,11,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_61P : rawBlock {3,7,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_61P := by
   refine (blockJob3076 [3,7,11,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_61P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,11,13,17] 1) data3076_61P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,11,13,17] 1) data3076_61P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_61M := eval% Job.parBatch (makeJob3076 [3,7,11,13,17] (-1))
+noncomputable def data3076_61M := eval% Job.parTurbo (makeJob3076 [3,7,11,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_61M : rawBlock {3,7,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_61M := by
   refine (blockJob3076 [3,7,11,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_61M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,7,11,13,17] (-1)) data3076_61M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,7,11,13,17] (-1)) data3076_61M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_62P := eval% Job.parBatch (makeJob3076 [5,7,11,13,17] 1)
+noncomputable def data3076_62P := eval% Job.parTurbo (makeJob3076 [5,7,11,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_62P : rawBlock {5,7,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_62P := by
   refine (blockJob3076 [5,7,11,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_62P).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,11,13,17] 1) data3076_62P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,11,13,17] 1) data3076_62P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_62M := eval% Job.parBatch (makeJob3076 [5,7,11,13,17] (-1))
+noncomputable def data3076_62M := eval% Job.parTurbo (makeJob3076 [5,7,11,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_62M : rawBlock {5,7,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_62M := by
   refine (blockJob3076 [5,7,11,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_62M).trans ?_
-  refine Job.cert64 (makeJob3076 [5,7,11,13,17] (-1)) data3076_62M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [5,7,11,13,17] (-1)) data3076_62M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_63P := eval% Job.parBatch (makeJob3076 [3,5,7,11,13,17] 1)
+noncomputable def data3076_63P := eval% Job.parTurbo (makeJob3076 [3,5,7,11,13,17] 1)
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_63P : rawBlock {3,5,7,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset 1 3076 = rowVal3076_63P := by
   refine (blockJob3076 [3,5,7,11,13,17] (by decide) (by decide) (by decide) (Or.inl rfl) oc3076_63P).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,11,13,17] 1) data3076_63P ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,11,13,17] 1) data3076_63P ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
-noncomputable def data3076_63M := eval% Job.parBatch (makeJob3076 [3,5,7,11,13,17] (-1))
+noncomputable def data3076_63M := eval% Job.parTurbo (makeJob3076 [3,5,7,11,13,17] (-1))
 
 set_option maxHeartbeats 100000000 in
 set_option synthInstance.maxSize 2048 in
 set_option maxRecDepth 65536 in
 theorem cb3076_63M : rawBlock {3,5,7,11,13,17} (outer3076 ∪ inner3076) ([19,23,29,31,37,41,43,47,53] : List ℕ).toFinset (-1) 3076 = rowVal3076_63M := by
   refine (blockJob3076 [3,5,7,11,13,17] (by decide) (by decide) (by decide) (Or.inr rfl) oc3076_63M).trans ?_
-  refine Job.cert64 (makeJob3076 [3,5,7,11,13,17] (-1)) data3076_63M ?_ ?_
-  · refine ⟨⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,⟨⟨?_,?_⟩,⟨?_,?_⟩⟩⟩,?_⟩⟩⟩⟩,?_⟩
+  refine Job.certTurbo (makeJob3076 [3,5,7,11,13,17] (-1)) data3076_63M ?_ ?_
+  · refine ⟨⟨⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩,⟨⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩,⟨⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩,⟨⟨⟨?_,?_⟩,⟨?_,?_⟩⟩,?_⟩⟩⟩⟩,?_⟩
     all_goals decide +kernel
   · decide +kernel
 
