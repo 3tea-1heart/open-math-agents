@@ -1,130 +1,74 @@
 import OMAStatements.S_mo_383908
 import Mathlib
 
+section
 open OMA.S_mo_383908 LieAlgebra.SpecialLinear
 namespace Help
-noncomputable section
 variable {K L : Type} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [LieRing L] [LieAlgebra K L]
 
-omit [LinearOrder K] [IsStrictOrderedRing K] in
-lemma autExt {a b : LieAut K L} (h : ∀ x, a.toEquiv x = b.toEquiv x) : a = b := by
-  apply congrArg LieAut.mk
-  ext x
-  exact h x
-
-lemma invol {a : LieAut K L} (h : IsCartanInvolution K L a) (x : L) :
-    a.toEquiv (a.toEquiv x) = x :=
-  congrArg (fun t : LieAut K L => t.toEquiv x) h.1
+lemma autExt {a b : LieAut K L} (h : ∀ x, a.toEquiv x = b.toEquiv x) : a = b :=
+  congrArg LieAut.mk (LieEquiv.ext h)
 
 lemma uniq {a b : LieAut K L} (ha : IsCartanInvolution K L a)
     (hb : IsCartanInvolution K L b) (hp : ∀ x, x ∈ cartanP K L a ↔ x ∈ cartanP K L b) :
     a = b := by
-  apply autExt
-  intro x
-  let d := a.toEquiv x - b.toEquiv x
+  refine autExt fun x => sub_eq_zero.mp ?_
+  have i {c : LieAut K L} (hc : IsCartanInvolution K L c) y : c.toEquiv (c.toEquiv y) = y :=
+    congrArg (fun t : LieAut K L => t.toEquiv y) hc.1
+  have hh : a.toEquiv (x - b.toEquiv x) = -(x - b.toEquiv x) :=
+    (hp _).mpr (show b.toEquiv _ = _ by rw [map_sub, i hb, neg_sub])
+  set d := a.toEquiv x - b.toEquiv x with e
   have hd : a.toEquiv d = -d := by
-    have hh : a.toEquiv (b.toEquiv x - x) = -(b.toEquiv x - x) :=
-      (hp _).mpr (by change b.toEquiv (b.toEquiv x - x) = _; rw [map_sub, invol hb, neg_sub])
-    unfold d
     rw [map_sub] at hh
-    rw [map_sub, invol ha]
-    rw [sub_eq_iff_eq_add.mp hh]
-    abel
+    rw [e, map_sub, i ha]
+    linear_combination (norm := abel) hh
   have he : b.toEquiv d = -d := (hp d).mp hd
-  apply sub_eq_zero.mp
-  change d = 0
   by_contra hn
   have h := ha.2 d hn
   have u := LieAlgebra.killingForm_of_equiv_apply a.toEquiv x d
   have v := LieAlgebra.killingForm_of_equiv_apply b.toEquiv x d
-  rw [hd, map_neg] at u
+  have w := (killingForm K L).map_sub₂ (a.toEquiv x) (b.toEquiv x) d
+  rw [hd, map_neg] at u h
   rw [he, map_neg] at v
-  rw [hd, map_neg, neg_neg] at h
-  have w : killingForm K L d d = 0 := by
-    rw [show killingForm K L d = killingForm K L (a.toEquiv x) - killingForm K L (b.toEquiv x) from map_sub _ _ _, LinearMap.sub_apply]
-    exact sub_eq_zero.mpr (neg_injective (u.trans v.symm))
-  exact (ne_of_gt h) w
+  rw [neg_neg] at h
+  rw [← e] at w
+  exact h.ne' (by linear_combination w + v - u)
 
 lemma general (a f : LieAut K L) (ha : IsCartanInvolution K L a) :
     IsCartanInvolution K L (f * a * f⁻¹) ∧
     (∀ x y, cartanMetric K L (f * a * f⁻¹) (f.toEquiv x) (f.toEquiv y) =
       cartanMetric K L a x y) ∧
     ((∀ x, x ∈ cartanP K L a ↔ f.toEquiv x ∈ cartanP K L a) ↔ f * a * f⁻¹ = a) := by
-  let b := f * a * f⁻¹
-  have act (x : L) : b.toEquiv (f.toEquiv x) = f.toEquiv (a.toEquiv x) := by
-    change f.toEquiv (a.toEquiv (f.toEquiv.symm (f.toEquiv x))) = _
-    rw [LieEquiv.symm_apply_apply]
-  have met (x y : L) : cartanMetric K L b (f.toEquiv x) (f.toEquiv y) =
+  have act x : (f * a * f⁻¹).toEquiv (f.toEquiv x) = f.toEquiv (a.toEquiv x) :=
+    congrArg (fun y => f.toEquiv (a.toEquiv y)) (f.toEquiv.symm_apply_apply x)
+  have met x y : cartanMetric K L (f * a * f⁻¹) (f.toEquiv x) (f.toEquiv y) =
       cartanMetric K L a x y := by
-    unfold cartanMetric
-    rw [act, LieAlgebra.killingForm_of_equiv_apply]
-  have hb : IsCartanInvolution K L b := by
-    constructor
-    · unfold b
-      calc
-        _ = f * (a * a) * f⁻¹ := by group
-        _ = 1 := by rw [ha.1, mul_one, mul_inv_cancel]
-    · intro z hz
-      obtain ⟨x, rfl⟩ := f.toEquiv.surjective z
-      change 0 < cartanMetric K L b (f.toEquiv x) (f.toEquiv x)
-      rw [met]
-      exact ha.2 x (by rintro rfl; simp at hz)
-  have p (x : L) : x ∈ cartanP K L a ↔ f.toEquiv x ∈ cartanP K L b := by
-    change a.toEquiv x = -x ↔ b.toEquiv _ = _
-    rw [act, ← map_neg]
-    exact f.toEquiv.injective.eq_iff.symm
-  refine ⟨hb, met, ?_, ?_⟩
-  · intro h
-    apply uniq hb ha
-    intro z
+    simp only [cartanMetric, act, LieAlgebra.killingForm_of_equiv_apply]
+  have hb : IsCartanInvolution K L (f * a * f⁻¹) := by
+    refine ⟨by simpa using congrArg (MulAut.conj f) ha.1, fun z hz => ?_⟩
     obtain ⟨x, rfl⟩ := f.toEquiv.surjective z
-    exact (p x).symm.trans (h x)
-  · intro h
-    change b = a at h
-    rwa [h] at p
-
-lemma quotient {G H : Type} [Group G] [Group H] (N : Subgroup G) [N.Normal]
-    (f : G →* H) (h : Function.Surjective f) (e : N = f.ker) :
-    Nonempty ((G ⧸ N) ≃* H) :=
-  ⟨(QuotientGroup.quotientMulEquivOfEq e).trans
-    (QuotientGroup.quotientKerEquivOfSurjective f h)⟩
-
-lemma component {G : Type} [Group G] (N : Subgroup G) [N.Normal] (S : Subgroup G)
-    (h : ∀ g : G, ∃ n ∈ N, ∃ k ∈ S, g = n * k) :
-    Nonempty ((S ⧸ N.subgroupOf S) ≃* (G ⧸ N)) := by
-  apply quotient _ ((QuotientGroup.mk' N).comp S.subtype)
-  · intro y
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective y
-    obtain ⟨n, hn, k, hk, rfl⟩ := h g
-    refine ⟨⟨k, hk⟩, ?_⟩
-    change (QuotientGroup.mk' N) k = (QuotientGroup.mk' N) (n * k)
-    rw [map_mul, show (QuotientGroup.mk' N) n = 1 from (QuotientGroup.eq_one_iff n).mpr hn, one_mul]
-  · ext x
-    exact (QuotientGroup.eq_one_iff (x : G)).symm
+    exact (ha.2 x (by simpa using hz)).trans_eq (met x x).symm
+  have p x : x ∈ cartanP K L a ↔ f.toEquiv x ∈ cartanP K L (f * a * f⁻¹) := by
+    simp [cartanP, act, ← map_neg]
+  exact ⟨hb, met, fun h => uniq hb ha (f.toEquiv.surjective.forall.2 fun x =>
+    (p x).symm.trans (h x)), fun h => by rwa [h] at p⟩
 
 abbrev M (k : Type) := Matrix (Fin 2) (Fin 2) k
 abbrev S (k : Type) [Field k] := sl (Fin 2) k
 abbrev A (k : Type) [Field k] := LieAut k (S k)
 
 def X (a b c : K) : S K :=
-  ⟨!![a,b;c,-a], by change Matrix.trace !![a,b;c,-a] = (0 : K); simp [Matrix.trace, Fin.sum_univ_two]⟩
+  ⟨!![a,b;c,-a], (Matrix.trace_fin_two_of ..).trans (add_neg_cancel a)⟩
 
-omit [LinearOrder K] [IsStrictOrderedRing K] in
-lemma diag (x : S K) : x.val 1 1 = -x.val 0 0 := by
-  have h : x.val.trace = 0 := x.property
-  simp [Matrix.trace, Fin.sum_univ_two] at h
-  exact eq_neg_of_add_eq_zero_right h
-
-lemma expand (x : S K) : X (x.val 0 0) (x.val 0 1) (x.val 1 0) = x := by
-  apply Subtype.ext
-  ext i j
-  fin_cases i <;> fin_cases j <;> first | rfl | exact (diag x).symm
+lemma diag (x : S K) : x.val 1 1 = -x.val 0 0 :=
+  eq_neg_of_add_eq_zero_right ((Matrix.trace_fin_two _).symm.trans x.2)
 
 def coord : S K ≃ₗ[K] (Fin 3 → K) where
   toFun x := ![x.val 0 0, x.val 0 1, x.val 1 0]
   invFun v := X (v 0) (v 1) (v 2)
-  left_inv := expand
+  left_inv x := Subtype.ext <| by
+    simpa [X, ← diag x] using x.val.eta_fin_two.symm
   right_inv v := by funext i; fin_cases i <;> rfl
   map_add' x y := by funext i; fin_cases i <;> rfl
   map_smul' c x := by funext i; fin_cases i <;> rfl
@@ -142,269 +86,141 @@ def E (k : Type) [Field k] : S k := X 0 1 0
 def F (k : Type) [Field k] : S k := X 0 0 1
 
 lemma theta : IsCartanInvolution K (S K) (sl2CartanTheta K) := by
-  constructor
-  · apply autExt
-    intro x
-    apply Subtype.ext
-    change -(-x.val.transpose).transpose = x.val
-    simp
-  intro x hx
+  refine ⟨autExt (sl2CartanTheta K).toEquiv.left_inv, fun x hx => ?_⟩
   rw [kill]
   change 0 < -(4 * (x.val * -x.val.transpose).trace)
-  simp [Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two, diag x]
-  by_contra! h
-  have ha := sq_nonneg (x.val 0 0)
-  have hb := sq_nonneg (x.val 0 1)
-  have hc := sq_nonneg (x.val 1 0)
-  apply hx
-  apply Subtype.ext
-  ext i j
-  change x.val i j = 0
-  fin_cases i <;> fin_cases j <;> simp [diag x] <;> nlinarith
-
-lemma witness : ∃ f : A K, ∃ x ∈ cartanP K (S K) (sl2CartanTheta K),
-    f.toEquiv x ∉ cartanP K (S K) (sl2CartanTheta K) := by
-  let g : M K := !![1,1;0,1]
-  have hg : g.det ≠ 0 := by simp [g, Matrix.det_fin_two]
-  refine ⟨sl2Ad K g hg, X 1 0 0, ?_, ?_⟩
-  · apply Subtype.ext
-    change -(X (1 : K) 0 0).val.transpose = -(X (1 : K) 0 0).val
-    ext i j
-    fin_cases i <;> fin_cases j <;> rfl
-  · intro h
-    let m := g * (X (1 : K) 0 0).val * g⁻¹
-    have e : -m.transpose = -m := congrArg Subtype.val h
-    have t := congrArg (fun z : M K => z 0 1) (neg_injective e)
-    norm_num [m, g, Matrix.inv_def, Matrix.adjugate_fin_two, Matrix.det_fin_two,
-      Matrix.mul_apply, Fin.sum_univ_two, X] at t
+  contrapose! hx
+  simp [Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two, diag x] at hx
+  refine Subtype.ext (Matrix.ext fun i j => ?_)
+  fin_cases i <;> fin_cases j <;> simp [diag x] <;>
+    nlinarith [sq_nonneg (x.val 0 0), sq_nonneg (x.val 0 1), sq_nonneg (x.val 1 0)]
 
 lemma trinv (f : A K) (x y : S K) :
-    ((f.toEquiv x).val * (f.toEquiv y).val).trace = (x.val * y.val).trace := by
-  have h := LieAlgebra.killingForm_of_equiv_apply f.toEquiv x y
-  rw [kill, kill] at h
-  exact mul_left_cancel₀ (by norm_num : (4 : K) ≠ 0) h
+    ((f.toEquiv x).val * (f.toEquiv y).val).trace = (x.val * y.val).trace :=
+  mul_left_cancel₀ four_ne_zero <| by
+    simpa only [kill] using LieAlgebra.killingForm_of_equiv_apply f.toEquiv x y
+
+lemma pair (x y : S K) : x.val * y.val + y.val * x.val = (x.val * y.val).trace • 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two, diag x, diag y] <;> ring
 
 lemma square (x : S K) (h : (x.val * x.val).trace = 0) : x.val * x.val = 0 := by
-  simp [Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two, diag x] at h
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, diag x] <;> nlinarith
+  have := pair x x
+  rw [h, zero_smul, ← two_smul K] at this
+  exact (smul_eq_zero.1 this).resolve_left two_ne_zero
 
-lemma pair (x y : S K) (h : (x.val * y.val).trace = 1) :
-    x.val * y.val + y.val * x.val = 1 := by
-  simp [Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two, diag x, diag y] at h
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, diag x, diag y] <;> nlinarith
-
-def frame (x y : M K) (j : Fin 2) : M K :=
-  Matrix.of fun i => ![x i j, (y * x) i j]
-
-lemma frameDet (x y : S K) (hx : x.val * x.val = 0)
-    (ht : (x.val * y.val).trace = 1) :
-    ∃ j, (frame x.val y.val j).det ≠ 0 := by
-  have h := congrArg (fun m : M K => m 0 0) hx
-  simp [Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two, diag x, diag y] at h ht
-  have u : (frame x.val y.val 1).det = x.val 0 1 := by
-    simp [frame, Matrix.det_fin_two, Matrix.mul_apply, Fin.sum_univ_two, diag x, diag y]
-    linear_combination x.val 0 1 * ht - y.val 0 1 * h
-  have v : (frame x.val y.val 0).det = -x.val 1 0 := by
-    simp [frame, Matrix.det_fin_two, Matrix.mul_apply, Fin.sum_univ_two, diag y]
-    linear_combination -x.val 1 0 * ht + y.val 1 0 * h
-  by_contra! hn
-  rw [hn] at u v
-  have w : x.val 1 0 = 0 := by simpa using v.symm
-  rw [← u, w] at h ht
-  have z : x.val 0 0 = 0 := by nlinarith
-  rw [z] at ht
-  simp at ht
-
-omit [LinearOrder K] [IsStrictOrderedRing K] in
-lemma frameAct (x y : M K) (hx : x * x = 0) (hy : y * y = 0)
-    (ht : x * y + y * x = 1) (j : Fin 2) :
-    x * frame x y j = frame x y j * (E K).val ∧
-    y * frame x y j = frame x y j * (F K).val := by
-  have hu : x * (y * x) = x := by
+lemma frame (x y : S K) (hx : x.val * x.val = 0) (hy : y.val * y.val = 0)
+    (ht : x.val * y.val + y.val * x.val = 1) :
+    ∃ g : M K, g.det ≠ 0 ∧ x.val * g = g * (E K).val ∧ y.val * g = g * (F K).val := by
+  let g (j : Fin 2) : M K := .of fun i => ![x.val i j, (y.val * x.val) i j]
+  obtain ⟨j, hj⟩ : ∃ j, (g j).det ≠ 0 := by
+    by_contra! hn
+    have h := congrFun₂ hx 0 0
+    have t := congrFun₂ ht 0 0
+    simp [Matrix.mul_apply, Fin.sum_univ_two] at h t
+    have u : (g 1).det = x.val 0 1 := by
+      simp [g, Matrix.det_fin_two, Matrix.mul_apply, Fin.sum_univ_two, diag x, diag y]
+      linear_combination x.val 0 1 * t - y.val 0 1 * h
+    have v : (g 0).det = -x.val 1 0 := by
+      simp [g, Matrix.det_fin_two, Matrix.mul_apply, Fin.sum_univ_two, diag y]
+      linear_combination -x.val 1 0 * t + y.val 1 0 * h
+    rw [hn] at u v
+    have w : x.val 1 0 = 0 := by simpa using v.symm
+    simp [← u, w] at h t
+    simp [h] at t
+  have hu : x.val * (y.val * x.val) = x.val := by
     rw [← mul_assoc, eq_sub_of_add_eq ht, sub_mul, one_mul, mul_assoc, hx, mul_zero, sub_zero]
-  have hv : y * (y * x) = 0 := by rw [← mul_assoc, hy, zero_mul]
-  constructor
-  · ext i k
-    fin_cases k
-    · simpa [frame, E, X, Matrix.mul_apply, Fin.sum_univ_two] using
-        congrArg (fun m : M K => m i j) hx
-    · simpa [frame, E, X, Matrix.mul_apply, Fin.sum_univ_two] using
-        congrArg (fun m : M K => m i j) hu
-  · ext i k
-    fin_cases k
-    · simp [frame, F, X, Matrix.mul_apply, Fin.sum_univ_two]
-    · simpa [frame, F, X, Matrix.mul_apply, Fin.sum_univ_two] using
-        congrArg (fun m : M K => m i j) hv
+  have hv : y.val * (y.val * x.val) = 0 := by rw [← mul_assoc, hy, zero_mul]
+  have r (m : M K) : m * (E K).val = .of (fun i => ![0, m i 0]) ∧
+      m * (F K).val = .of (fun i => ![m i 1, 0]) := by
+    constructor <;> ext i k <;> fin_cases k <;> simp [E, F, X, Matrix.mul_apply]
+  refine ⟨g j, hj, ?_, ?_⟩
+  · rw [(r _).1]; ext i k; fin_cases k; exacts [congrFun₂ hx i j, congrFun₂ hu i j]
+  · rw [(r _).2]; ext i k; fin_cases k; exacts [rfl, congrFun₂ hv i j]
 
-lemma generators {a b : A K} (e : a.toEquiv (E K) = b.toEquiv (E K))
-    (f : a.toEquiv (F K) = b.toEquiv (F K)) : a = b := by
-  apply autExt
-  intro x
-  have h : x = x.val 0 0 • ⁅E K, F K⁆ + x.val 0 1 • E K + x.val 1 0 • F K := by
+lemma conj {a : A K} {g : M K} (hg : g.det ≠ 0) {z : S K}
+    (u : (a.toEquiv z).val * g = g * z.val) : a.toEquiv z = (sl2Ad K g hg).toEquiv z :=
+  Subtype.ext <| show _ = g * z.val * g⁻¹ by simp [← u, hg]
+
+lemma classify (a : A K) : ∃ (g : M K) (hg : g.det ≠ 0), a = sl2Ad K g hg := by
+  obtain ⟨g, hg, u, v⟩ := frame (a.toEquiv (E K)) (a.toEquiv (F K))
+    (square _ (by rw [trinv]; simp [E, X, Matrix.trace_fin_two]))
+    (square _ (by rw [trinv]; simp [F, X, Matrix.trace_fin_two]))
+    (by rw [pair, trinv]; simp [E, F, X, Matrix.trace_fin_two])
+  refine ⟨g, hg, autExt fun z => ?_⟩
+  have h : z = z.val 0 0 • ⁅E K, F K⁆ + z.val 0 1 • E K + z.val 1 0 • F K := by
     apply Subtype.ext
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [E, F, X, LieSubalgebra.coe_bracket, Ring.lie_def, diag x]
+      simp [E, F, X, LieSubalgebra.coe_bracket, Ring.lie_def, diag z]
   rw [h]
-  simp only [map_add, map_smul, LieEquiv.map_lie, e, f]
-
-lemma classify (a : A K) : ∃ (g : M K) (hg : g.det ≠ 0), a = sl2Ad K g hg := by
-  let x := a.toEquiv (E K)
-  let y := a.toEquiv (F K)
-  have hx : x.val * x.val = 0 := square x (by
-    unfold x
-    rw [trinv]
-    simp [E, X, Matrix.trace, Fin.sum_univ_two])
-  have hy : y.val * y.val = 0 := square y (by
-    unfold y
-    rw [trinv]
-    simp [F, X, Matrix.trace, Fin.sum_univ_two])
-  have ht : (x.val * y.val).trace = 1 := by
-    unfold x y
-    rw [trinv]
-    simp [E, F, X, Matrix.trace, Fin.sum_univ_two]
-  obtain ⟨j, hj⟩ := frameDet x y hx ht
-  let g := frame x.val y.val j
-  obtain ⟨u,v⟩ := frameAct x.val y.val hx hy (pair x y ht) j
-  have inv : g * g⁻¹ = 1 := Matrix.mul_nonsing_inv g (isUnit_iff_ne_zero.mpr hj)
-  refine ⟨g, hj, generators (Subtype.ext ?_) (Subtype.ext ?_)⟩
-  · change x.val = g * (E K).val * g⁻¹
-    change x.val * g = g * _ at u
-    rw [← u, mul_assoc, inv, mul_one]
-  · change y.val = g * (F K).val * g⁻¹
-    change y.val * g = g * _ at v
-    rw [← v, mul_assoc, inv, mul_one]
+  simp only [map_add, map_smul, LieEquiv.map_lie, conj hg u, conj hg v]
 
 lemma adMul (g h : M K) (u : g.det ≠ 0) (v : h.det ≠ 0) :
-    sl2Ad K g u * sl2Ad K h v =
-      sl2Ad K (g * h) (by rw [Matrix.det_mul]; exact mul_ne_zero u v) := by
-  apply autExt
-  intro x
-  apply Subtype.ext
-  change g * (h * x.val * h⁻¹) * g⁻¹ = (g * h) * x.val * (g * h)⁻¹
-  rw [Matrix.mul_inv_rev]
-  simp only [mul_assoc]
+    sl2Ad K g u * sl2Ad K h v = sl2Ad K (g * h) (by simp [u, v]) :=
+  autExt fun x => Subtype.ext <| by
+    change g * (h * x.val * h⁻¹) * g⁻¹ = (g * h) * x.val * (g * h)⁻¹
+    simp only [Matrix.mul_inv_rev, mul_assoc]
 
 lemma adScale (g : M K) (u : g.det ≠ 0) (s : K) (v : (s • g).det ≠ 0) :
-    sl2Ad K g u = sl2Ad K (s • g) v := by
-  apply autExt
-  intro x
-  apply Subtype.ext
-  let m := g * x.val * g⁻¹
-  have e : m * (s • g) = (s • g) * x.val := by
-    unfold m
-    rw [Matrix.mul_smul, Matrix.smul_mul, mul_assoc,
-      Matrix.nonsing_inv_mul g (isUnit_iff_ne_zero.mpr u), mul_one]
-  change m = (s • g) * x.val * (s • g)⁻¹
-  rw [← e, mul_assoc, Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr v), mul_one]
+    sl2Ad K g u = sl2Ad K (s • g) v :=
+  autExt fun z => conj v <| by
+    change g * z.val * g⁻¹ * (s • g) = (s • g) * z.val
+    simp [u]
 
-lemma central (m : M K) (h : ∀ x : S K, m * x.val = x.val * m) :
-    0 ≤ m.det := by
-  have a := congrArg (fun z : M K => z 0 0) (h (E K))
-  have b := congrArg (fun z : M K => z 0 1) (h (E K))
-  simp [E, X, Matrix.mul_apply, Fin.sum_univ_two] at a b
+lemma central (m : M K) (h : m * (E K).val = (E K).val * m) : 0 ≤ m.det := by
+  have a := congrFun₂ h 0 0
+  have b := congrFun₂ h 0 1
+  simp [E, X, Matrix.mul_apply] at a b
   rw [Matrix.det_fin_two, ← a, b, mul_zero, sub_zero]
   exact mul_self_nonneg _
 
-lemma same {g h : M K} {u : g.det ≠ 0} {v : h.det ≠ 0}
-    (e : sl2Ad K g u = sl2Ad K h v) : 0 < g.det ↔ 0 < h.det := by
-  have pos : 0 ≤ (h⁻¹ * g).det := by
-    apply central
-    intro x
-    have q : g * x.val * g⁻¹ = h * x.val * h⁻¹ :=
-      congrArg (fun a : A K => (a.toEquiv x).val) e
-    calc
-      _ = h⁻¹ * (g * x.val * g⁻¹) * g := by
-        rw [mul_assoc h⁻¹ _ g, mul_assoc (g * x.val),
-          Matrix.nonsing_inv_mul g (isUnit_iff_ne_zero.mpr u), mul_one, mul_assoc]
-      _ = _ := by
-        rw [q, ← mul_assoc h⁻¹ (h * x.val), ← mul_assoc h⁻¹ h,
-          Matrix.nonsing_inv_mul h (isUnit_iff_ne_zero.mpr v), one_mul, mul_assoc]
-  rw [Matrix.det_mul, Matrix.det_nonsing_inv, Ring.inverse_eq_inv] at pos
-  rcases lt_or_gt_of_ne v with hn | hp
-  · exact iff_of_false (fun p => (not_lt_of_ge pos) (mul_neg_of_neg_of_pos
-      (inv_lt_zero.mpr hn) p)) (not_lt_of_ge hn.le)
-  · exact iff_of_true (lt_of_le_of_ne (nonneg_of_mul_nonneg_right pos (inv_pos.mpr hp))
-      u.symm) hp
+lemma same {g h : M K} (u : g.det ≠ 0) {v : h.det ≠ 0} (w : h.det = 1)
+    (e : sl2Ad K g u = sl2Ad K h v) : 0 < g.det := by
+  have q : g * (E K).val * g⁻¹ = h * (E K).val * h⁻¹ :=
+    congrArg (fun a : A K => (a.toEquiv (E K)).val) e
+  have c := central (h⁻¹ * g) (by simpa [mul_assoc, u, w] using congrArg (h⁻¹ * · * g) q)
+  simp [w] at c
+  exact c.lt_of_ne' u
 
-def rep (a : A K) : M K := (classify a).choose
-lemma repUnit (a : A K) : (rep a).det ≠ 0 := (classify a).choose_spec.choose
-lemma repEq (a : A K) : a = sl2Ad K (rep a) (repUnit a) :=
-  (classify a).choose_spec.choose_spec
-
-def sg (a : A K) : ℤˣ := if 0 < (rep a).det then 1 else -1
-
-lemma sgAd (g : M K) (h : g.det ≠ 0) :
-    sg (sl2Ad K g h) = if 0 < g.det then 1 else -1 := by
-  unfold sg
-  simp only [same (repEq (sl2Ad K g h)).symm]
-
-lemma sgMul (a b : A K) : sg (a * b) = sg a * sg b := by
-  obtain ⟨g,u,rfl⟩ := classify a
-  obtain ⟨h,v,rfl⟩ := classify b
-  rw [adMul, sgAd, sgAd, sgAd]
-  simp only [Matrix.det_mul]
-  rcases lt_or_gt_of_ne u with p|p <;> rcases lt_or_gt_of_ne v with q|q <;>
-    simp [p, q, not_lt.mpr p.le, not_lt.mpr q.le, mul_pos_iff]
-
-def signHom : A K →* ℤˣ where
-  toFun := sg
-  map_mul' := sgMul
-  map_one' := by
-    have e := sgMul (1 : A K) 1
-    rw [one_mul] at e
-    exact mul_left_cancel (e.symm.trans (mul_one _).symm)
-
-lemma onto : Function.Surjective (signHom (K := K)) := by
-  intro z
-  rcases Int.units_eq_one_or z with rfl | rfl
-  · exact ⟨1, map_one _⟩
-  let g : M K := !![1,0;0,-1]
-  have h : g.det < 0 := by simp [g, Matrix.det_fin_two]
-  refine ⟨sl2Ad K g h.ne, ?_⟩
-  change sg _ = _
-  rw [sgAd, if_neg (not_lt.mpr h.le)]
-
-lemma kernelEq (sq : ∀ r : K, 0 < r → ∃ s : K, s * s = r) :
-    sl2InnerAut K = (signHom (K := K)).ker := by
-  ext a
-  change _ ↔ sg a = 1
-  constructor
-  · rintro ⟨g,h,rfl⟩
-    rw [sgAd, if_pos (by rw [h]; exact zero_lt_one)]
-  · obtain ⟨g,u,rfl⟩ := classify a
-    rw [sgAd]
-    intro h
-    have p : 0 < g.det := by
-      by_contra hn
-      rw [if_neg hn] at h
-      have t := congrArg (fun z : ℤˣ => (z : ℤ)) h
-      norm_num at t
-    obtain ⟨s,hs⟩ := sq _ (inv_pos.mpr p)
-    have v : (s • g).det = 1 := by
-      rw [Matrix.det_smul, Fintype.card_fin, pow_two, hs, inv_mul_cancel₀ u]
-    exact ⟨s • g, v, adScale g u s _⟩
-
-end
 end Help
 
 open Help
 
 theorem OMA.solution : type_of% @OMA.S_mo_383908.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro K L _ _ _ _ _ a f ha
-    exact general a f ha
+  refine ⟨general, ?_, ?_, ?_⟩
   · intro K _ _ _
-    obtain ⟨f,h⟩ := witness (K := K)
-    have t := general (sl2CartanTheta K) f theta
-    exact ⟨theta, f, h, t.1, t.2.1⟩
-  · intro G _ N _ S h
-    exact component N S h
+    let g : M K := !![1,1;0,1]
+    have hg : g.det ≠ 0 := by simp [g, Matrix.det_fin_two]
+    have t := general (sl2CartanTheta K) (sl2Ad K g hg) theta
+    refine ⟨theta, _, ⟨X 1 0 0, ?_, fun h => ?_⟩, t.1, t.2.1⟩
+    · exact Subtype.ext (by ext i j; fin_cases i <;> fin_cases j <;> rfl)
+    · let m := g * (X (1 : K) 0 0).val * g⁻¹
+      have e := congrFun₂ (neg_injective (show -m.transpose = -m from congrArg Subtype.val h)) 0 1
+      norm_num [m, g, Matrix.inv_def, Matrix.adjugate_fin_two, Matrix.det_fin_two,
+        Matrix.mul_apply, X] at e
+  · intro G _ N _ T h
+    refine ⟨(QuotientGroup.quotientMulEquivOfEq ?_).trans
+      (QuotientGroup.quotientKerEquivOfSurjective ((QuotientGroup.mk' N).comp T.subtype) ?_)⟩
+    · rw [← MonoidHom.comap_ker, QuotientGroup.ker_mk']; rfl
+    · intro y
+      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective y
+      obtain ⟨n, hn, k, hk, rfl⟩ := h g
+      exact ⟨⟨k, hk⟩, by simp [(QuotientGroup.eq_one_iff n).mpr hn]⟩
   · intro K _ _ _ sq
-    have e := kernelEq sq
-    letI n : (sl2InnerAut K).Normal := by rw [e]; infer_instance
-    exact ⟨n, classify, quotient _ signHom onto e⟩
+    have key (g : M K) (u : g.det ≠ 0) : sl2Ad K g u ∈ sl2InnerAut K ↔ 0 < g.det := by
+      refine ⟨fun ⟨h, w, e⟩ => same u w e, fun p => ?_⟩
+      obtain ⟨s, hs⟩ := sq _ (inv_pos.mpr p)
+      have v : (s • g).det = 1 := by
+        rw [Matrix.det_smul, Fintype.card_fin, pow_two, hs, inv_mul_cancel₀ u]
+      exact ⟨_, v, adScale g u s _⟩
+    have i : (sl2InnerAut K).index = 2 := by
+      have d : (!![1,0;0,-1] : M K).det = -1 := by simp [Matrix.det_fin_two]
+      refine Subgroup.index_eq_two_iff.2 ⟨sl2Ad K !![1,0;0,-1] (by simp [d]), fun b => ?_⟩
+      obtain ⟨g, u, rfl⟩ := classify b
+      rw [adMul, key, key, Matrix.det_mul, d, mul_neg_one, neg_pos]
+      exact u.lt_or_gt.imp (fun p => ⟨p, p.not_gt⟩) fun p => ⟨p, p.not_gt⟩
+    have n := Subgroup.normal_of_index_eq_two i
+    exact ⟨n, classify, ⟨mulEquivOfPrimeCardEq (p := 2) i (by simp)⟩⟩
+end

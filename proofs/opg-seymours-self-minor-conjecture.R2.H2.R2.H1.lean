@@ -1,3 +1,5 @@
+-- Credit: @SeokhunEom
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/opg-seymours-self-minor-conjecture.R2.H2.R2.H1.lean
 import OMAReductions.R_opg_seymours_self_minor_conjecture_R2_H2_R2
 
 open OMA.S_opg_seymours_self_minor_conjecture
@@ -5,7 +7,7 @@ open OMA.S_opg_seymours_self_minor_conjecture
 namespace SeymourFinitePieces
 
 /-- Infinitely many disjoint finite pieces of the same positive size attached through a common
-finite boundary admit an injective edge-preserving shift that omits a vertex. -/
+finite boundary allow an injective edge-preserving shift that omits a vertex. -/
 theorem finitePieces {V : Type*} (G : SimpleGraph V) (F : Finset V) (k : ℕ)
     (p : ℕ × Fin (k+1) ↪ V)
     (outside : ∀ i a, p (i,a) ∉ F)
@@ -34,9 +36,8 @@ theorem finitePieces {V : Type*} (G : SimpleGraph V) (F : Finset V) (k : ℕ)
       · obtain ⟨j, rfl⟩ := hy
         rw [onPiece, onPiece] at h
         have eq := q.injective h
-        have hfst : i.1 + 1 = j.1 + 1 := congrArg Prod.fst eq
         have hsnd : (next i).2 = (next j).2 := congrArg Prod.snd eq
-        exact congrArg q (Prod.ext (Nat.succ.inj hfst) hsnd)
+        exact congrArg q (Prod.ext (Nat.succ.inj (congrArg Prod.fst eq)) hsnd)
       · rw [onPiece, offPiece _ hy] at h
         exact (hy ⟨_, h⟩).elim
     · by_cases hy : y ∈ Set.range q
@@ -53,14 +54,10 @@ theorem finitePieces {V : Type*} (G : SimpleGraph V) (F : Finset V) (k : ℕ)
     have same := (hcol i).trans (hcol (i+1)).symm
     rcases sealedPiece (t i) a y h with hy | ⟨b, rfl⟩
     · rw [onPiece, boundaryFixed y hy]
-      have eq := congrArg (fun u => u.2 a ⟨y, hy⟩) same
-      change decide (G.Adj (q (i,a)) y) = decide (G.Adj (q (i+1,a)) y) at eq
-      exact of_decide_eq_true (eq.symm.trans (decide_eq_true h))
+      exact of_decide_eq_true ((congrArg (fun u => u.2 a ⟨y, hy⟩) same).symm.trans (decide_eq_true h))
     · change G.Adj (f (q (i,a))) (f (q (i,b)))
       rw [onPiece, onPiece]
-      have eq := congrArg (fun u => u.1 a b) same
-      change decide (G.Adj (q (i,a)) (q (i,b))) = decide (G.Adj (q (i+1,a)) (q (i+1,b))) at eq
-      exact of_decide_eq_true (eq.symm.trans (decide_eq_true h))
+      exact of_decide_eq_true ((congrArg (fun u => u.1 a b) same).symm.trans (decide_eq_true h))
   refine ⟨⟨f, inj⟩, ?_, ?_⟩
   · intro x y h
     by_cases hx : x ∈ Set.range q
@@ -96,10 +93,9 @@ theorem OMA.solution : OMA.R_opg_seymours_self_minor_conjecture_R2_H2_R2.H1 := b
     obtain ⟨i,a⟩ := x
     obtain ⟨j,b⟩ := y
     have eq : (label i a).val = (label j b).val := Subtype.ext h
-    have ci := ((comp i).mem_supp_iff _).1 (label i a).property
-    have cj := ((comp j).mem_supp_iff _).1 (label j b).property
-    have cij : comp i = comp j := ci.symm.trans ((congrArg D.connectedComponentMk eq).trans cj)
-    have ij : i = j := seq.injective (Subtype.ext cij)
+    have ij : i = j := seq.injective (Subtype.ext
+      ((((comp i).mem_supp_iff _).1 (label i a).property).symm.trans
+        ((congrArg D.connectedComponentMk eq).trans (((comp j).mem_supp_iff _).1 (label j b).property))))
     subst j
     exact Prod.ext rfl ((label i).injective (Subtype.ext eq))
   let p : ℕ × Fin (k+1) ↪ V := ⟨fun w => vert w.1 w.2, fun {x y} h => disjointLabels x y h⟩

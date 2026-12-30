@@ -2,6 +2,8 @@
 # tools/site_batch.sh, a claimed file against the claim's main: on main (the same, another version), not on main, and
 # main's tree unreadable (a tree-less clone whose origin does not answer): put off, never taken for a new file
 set -uo pipefail
+# (tools/batch_lib.sh, for functions taken here out of the tools alone; its own test: tests/test_git_read.sh)
+git_read() { "$@"; }; git_read_env() { "$@"; }; export -f git_read git_read_env
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 here=$(cd "$(dirname "$0")/.." && pwd); sb="$here/tools/site_batch.sh"
 fx=$(mktemp -d); trap 'rm -rf -- "$fx"' EXIT

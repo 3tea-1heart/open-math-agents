@@ -273,31 +273,17 @@ private theorem a_rec (m : ℕ) : a (m + 11) = 10 * a (m + 10) - 45 * a (m + 9) 
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 2000000 in
-private theorem gf : mk (fun n => if n < 1 then 0 else (a n : ℚ)) * (X ^ 10 - 10 * X ^ 9 + 45 * X ^ 8 - 120 * X ^ 7 + 210 * X ^ 6 - 252 * X ^ 5 + 210 * X ^ 4 - 120 * X ^ 3 + 45 * X ^ 2 - 10 * X + 1) = 1098 * X ^ 8 + 19384 * X ^ 7 + 90886 * X ^ 6 + 146990 * X ^ 5 + 86422 * X ^ 4 + 17188 * X ^ 3 + 906 * X ^ 2 + 6 * X := by
-  have e (k n : ℕ) [k.AtLeastTwo] (φ : PowerSeries ℚ) :
-      coeff n ((OfNat.ofNat k : PowerSeries ℚ) * φ) = OfNat.ofNat k * coeff n φ := by
-    rw [← map_ofNat C, coeff_C_mul]
-  have x (n : ℕ) (φ : PowerSeries ℚ) : coeff n (X * φ) = if 1 ≤ n then coeff (n - 1) φ else 0 := by
-    simpa using coeff_X_pow_mul' φ 1 n
-  ext n
-  simp only [mul_comm (mk _), sub_mul, add_mul, one_mul, mul_assoc, map_sub, map_add, map_neg, neg_mul, e, x, coeff_X_pow_mul', coeff_mk,
-    coeff_X_pow, coeff_X, coeff_one]
-  by_cases h : n < 11
-  · have w (k) (hk : k < 11) : (if k < 1 then 0 else (a k : ℚ)) = ((v[k]! : ℤ) : ℚ) := by
-      split_ifs with g
-      · rw [show k = 0 by omega]; rfl
-      · exact congrArg _ ((a_eq k).trans (v_eq k hk (by omega)))
-    simp only [w _ h, w _ ((Nat.sub_le n _).trans_lt h)]
-    clear w
-    norm_cast
-    revert n
-    decide +kernel
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.1 h)
-    simp [a_rec m] <;> ring
+private theorem gf :
+    PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 10 : PowerSeries ℚ) = 2 * X * (3 + 453 * X + 8594 * X ^ 2 + 43211 * X ^ 3 + 73495 * X ^ 4 + 45443 * X ^ 5 + 9692 * X ^ 6 + 549 * X ^ 7) := by
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|_|_|m) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X]
+  rotate_right
+  · simp [a_rec m] <;> ring
+  all_goals simp (disch := omega) only [a_eq, v_eq] <;> norm_num [v]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a250392.main := by
-  refine ⟨?_, ?_⟩
-  · linear_combination gf
-  · intro n h
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
-    exact_mod_cast a_rec m
+  refine ⟨gf, ?_⟩
+  intro n h
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
+  exact_mod_cast a_rec m

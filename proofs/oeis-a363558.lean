@@ -1,128 +1,89 @@
 import OMAStatements.S_oeis_a363558
-import Mathlib
+import Mathlib.NumberTheory.Divisors
+import Mathlib.RingTheory.PowerSeries.Expand
+import Mathlib.RingTheory.PowerSeries.WellKnown
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
-open OMA.S_oeis_a363558 PowerSeries
+open OMA.S_oeis_a363558 PowerSeries Finset
+noncomputable section
 
-private lemma coeff_pos (c : ℤ) (n N : ℕ) (hn : 1 ≤ n) :
-    coeff N (posTerm c n) = if n ∣ N ∧ 1 ≤ N / n ∧ N / n - 1 ≤ 2 * n then
-      c ^ (2 * n - (N / n - 1)) * ((2 * n).choose (N / n - 1) : ℤ) else 0 := by
-  have hexp : posTerm c n = (X * (X + C c) ^ (2 * n)).expand n (by omega) := by
-    simp [posTerm, map_mul, map_pow, map_add, expand_X, add_comm]
-  rw [hexp, coeff_expand]
-  by_cases hd : n ∣ N
-  · rw [if_pos hd]
-    rcases hq : N / n with _ | q
-    · simp [hd]
-    · simp only [hd, show 1 ≤ q + 1 by omega, Nat.add_sub_cancel, true_and, coeff_succ_X_mul, add_pow, map_sum]
-      have hterm : ∀ k ∈ Finset.range (2 * n + 1),
-          coeff q (X ^ k * C c ^ (2 * n - k) * (((2 * n).choose k : ℕ) : PowerSeries ℤ)) =
-          if q = k then c ^ (2 * n - k) * ((2 * n).choose k : ℤ) else 0 := fun k _ => by
-        rw [show X ^ k * C c ^ (2 * n - k) * (((2 * n).choose k : ℕ) : PowerSeries ℤ) =
-          C (c ^ (2 * n - k) * ((2 * n).choose k : ℤ)) * X ^ k by rw [map_mul, map_pow, map_natCast]; ring,
-          coeff_C_mul, coeff_X_pow]
-        split_ifs <;> simp
-      rw [Finset.sum_congr rfl hterm]
-      by_cases hle : q ≤ 2 * n
-      · rw [if_pos hle, Finset.sum_eq_single q]
-        · simp
-        · intro k _ hne; simp [hne.symm]
-        · intro h; exact absurd (Finset.mem_range.mpr (by omega)) h
-      · rw [if_neg hle]; exact Finset.sum_eq_zero fun k hk => if_neg (by have := Finset.mem_range.mp hk; omega)
-  · simp [hd]
+def T (c : ℤ) (a b : ℕ) := c^(a-b)*(a.choose b : ℤ)
 
-private lemma coeff_neg (c : ℤ) (j N : ℕ) (hj : 1 ≤ j) :
-    coeff N (negTerm c j) = if j ∣ N ∧ 2 * j - 1 ≤ N / j then
-      (-c) ^ (N / j - (2 * j - 1)) * ((N / j).choose (2 * j - 1) : ℤ) else 0 := by
-  have hbase : ∀ d s : ℕ, coeff s ((mk fun k => (-c) ^ k) ^ (d + 1)) =
-      (-c) ^ s * ((s + d).choose s : ℤ) := fun d s => by
-    rw [show (mk fun k => (-c) ^ k : PowerSeries ℤ) = rescale (-c) (mk 1) by simp [rescale_mk], ← map_pow,
-      mk_one_pow_eq_mk_choose_add, coeff_rescale, coeff_mk, add_comm, Nat.choose_symm_add]
-  have hexp : negTerm c j = (X ^ (2 * j - 1) * (mk fun k => (-c) ^ k) ^ (2 * j)).expand j (by omega) := by
-    have hi : invGeom c j = (mk fun k => (-c) ^ k).expand j (by omega) := by
-      ext k; rw [invGeom, coeff_mk, coeff_expand]; simp
-    simp only [negTerm, hi, map_mul, map_pow, expand_X, ← pow_mul]
-    rw [show 2 * j ^ 2 - j = j * (2 * j - 1) by rw [show 2 * j ^ 2 = j * (2 * j) by ring, Nat.mul_sub_left_distrib, mul_one]]
-  rw [hexp, coeff_expand]
-  by_cases hd : j ∣ N
-  · rw [if_pos hd, coeff_X_pow_mul']
-    by_cases hle : 2 * j - 1 ≤ N / j
-    · rw [if_pos hle, if_pos ⟨hd, hle⟩]
-      conv_lhs => arg 2; rw [show 2 * j = (2 * j - 1) + 1 by omega]
-      rw [hbase, show N / j - (2 * j - 1) + (2 * j - 1) = N / j by omega, Nat.choose_symm hle]
-    · simp [hd, hle]
-  · simp [hd]
+-- Clearing the stride j leaves an ordinary binomial coefficient and
+-- a negative-binomial coefficient with transposed parameters.
+lemma pair (c : ℤ) {j N : ℕ} (p : 0 < j) (q : 0 < N) :
+    coeff N (posTerm c j) + coeff N (negTerm c j) = if j ∣ N then
+      T c (2*j) (N/j-1) + T (-c) (N/j) (2*j-1) else 0 := by
+  let G := (mk fun k => (-c)^k : PowerSeries ℤ)
+  have a : posTerm c j = expand j p.ne' (X*(X+C c)^(2*j)) := by
+    simp [posTerm,expand_X,add_comm]
+  have b : negTerm c j = expand j p.ne' (X^(2*j-1)*G^(2*j)) := by
+    have e : invGeom c j = expand j p.ne' G := by
+      ext i; simp [invGeom,coeff_expand,G]
+    rw [negTerm,e,map_mul,map_pow,map_pow,expand_X,← pow_mul,
+      Nat.mul_sub_left_distrib,mul_one,show 2*j^2=j*(2*j) by ring]
+  rw [a,b,coeff_expand,coeff_expand]
+  split
+  next h =>
+    have v := Nat.div_pos (Nat.le_of_dvd q h) p
+    have d (n) : coeff n ((X+C c)^(2*j)) = T c (2*j) n := by
+      rw [← Polynomial.coe_X,← Polynomial.coe_C,← Polynomial.coe_add,
+        ← Polynomial.coe_pow,Polynomial.coeff_coe,Polynomial.coeff_X_add_C_pow]; rfl
+    rw [← pow_one (X:PowerSeries ℤ),coeff_X_pow_mul',if_pos (show 1≤N/j from v),pow_one,d,coeff_X_pow_mul']
+    congr 1
+    split
+    next l =>
+      have r : G = rescale (-c) (mk 1) := by simp [G,rescale_mk]
+      rw [r,← map_pow,coeff_rescale]
+      conv_lhs => rhs; arg 2; rw [show 2*j=(2*j-1)+1 by omega]
+      rw [mk_one_pow_eq_mk_choose_add,coeff_mk,Nat.add_sub_of_le l]; rfl
+    next l => simp [T,Nat.choose_eq_zero_of_lt (by omega : N/j < 2*j-1)]
+  next => simp
 
-private lemma sum_Icc_pow2 (m : ℕ) (f : ℕ → ℤ) (hf : ∀ n ∈ Finset.Icc 1 (2 ^ m), ¬ n ∣ 2 ^ m → f n = 0) :
-    ∑ n ∈ Finset.Icc 1 (2 ^ m), f n = ∑ a ∈ Finset.range (m + 1), f (2 ^ a) := by
-  have hsub : ∑ n ∈ Finset.Icc 1 (2 ^ m), f n = ∑ n ∈ (Finset.range (m + 1)).image (2 ^ ·), f n := by
-    symm; refine Finset.sum_subset (fun n hn => ?_) (fun n hn hnot => ?_)
-    · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hn
-      exact Finset.mem_Icc.mpr ⟨Nat.one_le_pow a 2 (by decide), Nat.pow_le_pow_right (by decide) (by have := Finset.mem_range.mp ha; omega)⟩
-    · refine hf n hn fun hdvd => ?_
-      obtain ⟨a, ha, rfl⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdvd
-      exact hnot (Finset.mem_image.mpr ⟨a, Finset.mem_range.mpr (by omega), rfl⟩)
-  rw [hsub, Finset.sum_image fun _ _ _ _ h => Nat.pow_right_injective (by decide : 2 ≤ 2) h]
+def c : ℤ := 2
+
+lemma formula (N : ℕ) (q : 0 < N) :
+    coeff N A = ∑ j ∈ N.divisors, (T c (2*j) (N/j-1) + T (-c) (N/j) (2*j-1)) := by
+  rw [A,coeff_mk,if_neg q.ne',zero_add]
+  have e : N.divisors = (Icc 1 N).filter (· ∣ N) := by
+    ext j
+    simp only [Nat.mem_divisors,q.ne',ne_eq,not_false_eq_true,and_true,mem_filter,mem_Icc]
+    exact ⟨fun h => ⟨⟨Nat.pos_of_dvd_of_pos h q,Nat.le_of_dvd q h⟩,h⟩,And.right⟩
+  rw [e,sum_filter]
+  exact sum_congr rfl fun j hj => pair c (mem_Icc.mp hj).1 q
+
+lemma lastTerm {N : ℕ} (h : 1 < N) :
+    T c (2*N) (N/N-1) + T (-c) (N/N) (2*N-1) = (c^2)^N := by
+  simp [T,Nat.div_self (by omega : 0<N),Nat.choose_eq_zero_of_lt (by omega : 1 < 2*N-1),pow_mul]
+
+lemma binary (m : ℕ) (hm : 0 < m) : coeff (2^m) A = (c^2)^(2^m) := by
+  have t : 1 < 2^m := one_lt_pow₀ (by decide) hm.ne'
+  rw [formula _ (by omega),Nat.divisors_prime_pow Nat.prime_two,sum_map,sum_range_succ]
+  simp only [Function.Embedding.coeFn_mk,lastTerm t,add_eq_right]
+  rw [sum_add_distrib,← sum_range_reflect (fun j => T (-c) (2^m/2^j) (2*2^j-1)) m,
+    ← sum_add_distrib]
+  refine sum_eq_zero fun i hi => ?_
+  rw [mem_range] at hi
+  let j := m-1-i
+  have d (a b : ℕ) (h : a+b+1=m) : 2^m/2^a = 2*2^b := by
+    rw [← h,add_assoc,pow_add,Nat.mul_div_cancel_left _ (by positivity),pow_succ']
+  rw [d i j (by unfold j;omega),d j i (by unfold j;omega)]
+  change T c (2*2^i) (2*2^j-1) + T (-c) (2*2^i) (2*2^j-1) = 0
+  by_cases k : 2^i < 2^j
+  · simp [T,Nat.choose_eq_zero_of_lt (by omega : 2*2^i < 2*2^j-1)]
+  have g : Odd (2*2^i-(2*2^j-1)) := ⟨2^i-2^j,by have := Nat.two_pow_pos j;omega⟩
+  simp [T,g.neg_pow]
+
+lemma prime (p : ℕ) (hp : p.Prime) (l : 3 < p) :
+    coeff p A = p*c^(p-1) + (c^2)^p := by
+  rw [formula _ hp.pos,hp.divisors,sum_pair hp.ne_one.symm,lastTerm (by omega)]
+  have t : Even (p-1) := by
+    have := Nat.odd_iff.mp (hp.odd_of_ne_two (by omega))
+    exact ⟨(p-1)/2,by omega⟩
+  simp [T,Nat.choose_eq_zero_of_lt (by omega : 2 < p-1),t.neg_pow,mul_comm]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a363558.main := by
-  refine ⟨fun m hm => ?_, fun p hp hp3 => ?_⟩
-  · have h2m : 0 < 2 ^ m := by positivity
-    rw [A, coeff_mk, if_neg (by omega), zero_add, Finset.sum_add_distrib,
-      sum_Icc_pow2 m _ (fun n hn hnd => by rw [coeff_pos _ _ _ (Finset.mem_Icc.mp hn).1, if_neg (by tauto)]),
-      sum_Icc_pow2 m _ (fun n hn hnd => by rw [coeff_neg _ _ _ (Finset.mem_Icc.mp hn).1, if_neg (by tauto)]),
-      Finset.sum_range_succ, Finset.sum_range_succ]
-    have htp : coeff (2 ^ m) (posTerm 2 (2 ^ m)) = 4 ^ (2 ^ m) := by
-      rw [coeff_pos _ _ _ (by omega), if_pos ⟨dvd_refl _, by simp [Nat.div_self h2m], by simp [Nat.div_self h2m]⟩]
-      simp [Nat.div_self h2m, pow_mul]
-    have htn : coeff (2 ^ m) (negTerm 2 (2 ^ m)) = 0 := by
-      rw [coeff_neg _ _ _ (by omega), if_neg]; rintro ⟨_, hle⟩
-      rw [Nat.div_self h2m] at hle
-      have : 2 ≤ 2 ^ m := le_trans (by norm_num : 2 ≤ 2 ^ 1) (Nat.pow_le_pow_right (by decide) hm); omega
-    have hcan : ∑ a ∈ Finset.range m, coeff (2 ^ m) (posTerm 2 (2 ^ a)) +
-        ∑ u ∈ Finset.range m, coeff (2 ^ m) (negTerm 2 (2 ^ u)) = 0 := by
-      rw [← Finset.sum_range_reflect (fun u => coeff (2 ^ m) (negTerm 2 (2 ^ u))) m, ← Finset.sum_add_distrib]
-      refine Finset.sum_eq_zero fun a ha => ?_
-      have ham := Finset.mem_range.mp ha; set u := m - 1 - a
-      have hda : 2 ^ a ∣ 2 ^ m := Nat.pow_dvd_pow 2 (by omega)
-      have hdu : 2 ^ u ∣ 2 ^ m := Nat.pow_dvd_pow 2 (by omega)
-      have hqa : 2 ^ m / 2 ^ a = 2 ^ (m - a) := by
-        conv_lhs => rw [show m = a + (m - a) by omega, pow_add]
-        rw [Nat.mul_div_cancel_left _ (by positivity)]
-      have hqu : 2 ^ m / 2 ^ u = 2 ^ (m - u) := by
-        conv_lhs => rw [show m = u + (m - u) by omega, pow_add]
-        rw [Nat.mul_div_cancel_left _ (by positivity)]
-      rw [coeff_pos _ _ _ (Nat.one_le_pow a 2 (by decide)), coeff_neg _ _ _ (Nat.one_le_pow u 2 (by decide)),
-        hqa, hqu, show 2 * 2 ^ a = 2 ^ (m - u) by rw [← pow_succ', show a + 1 = m - u by omega],
-        show 2 * 2 ^ u = 2 ^ (m - a) by rw [← pow_succ', show u + 1 = m - a by omega]]
-      have h1a : 1 ≤ 2 ^ (m - a) := Nat.one_le_pow _ 2 (by decide)
-      by_cases hle : 2 ^ (m - a) - 1 ≤ 2 ^ (m - u)
-      · rw [if_pos ⟨hda, h1a, hle⟩, if_pos ⟨hdu, hle⟩]
-        have hodd : Odd (2 ^ (m - u) - (2 ^ (m - a) - 1)) := by
-          obtain ⟨q1, hq1⟩ := dvd_pow_self 2 (show m - u ≠ 0 by omega)
-          obtain ⟨q2, hq2⟩ := dvd_pow_self 2 (show m - a ≠ 0 by omega)
-          exact ⟨q1 - q2, by omega⟩
-        rw [neg_eq_neg_one_mul (2 : ℤ), mul_pow, hodd.neg_one_pow]; ring
-      · rw [if_neg (by tauto), if_neg (by tauto), add_zero]
-    rw [htp, htn, add_zero]; linarith
-  · rw [A, coeff_mk, if_neg (by omega), zero_add, Finset.sum_add_distrib]
-    have hpos : ∑ n ∈ Finset.Icc 1 p, coeff p (posTerm 2 n) = 4 ^ p := by
-      rw [Finset.sum_eq_single p]
-      · rw [coeff_pos _ _ _ (by omega), if_pos ⟨dvd_refl p, by simp [Nat.div_self hp.pos], by simp [Nat.div_self hp.pos]⟩]
-        simp [Nat.div_self hp.pos, pow_mul]
-      · intro n hn hne; rw [coeff_pos _ _ _ (Finset.mem_Icc.mp hn).1, if_neg]
-        rintro ⟨hd, _, hle⟩; rcases (Nat.dvd_prime hp).mp hd with rfl | rfl
-        · simp at hle; omega
-        · exact hne rfl
-      · intro h; exact absurd (Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩) h
-    have hneg : ∑ j ∈ Finset.Icc 1 p, coeff p (negTerm 2 j) = p * 2 ^ (p - 1) := by
-      rw [Finset.sum_eq_single 1]
-      · rw [coeff_neg _ _ _ le_rfl, if_pos ⟨one_dvd p, by simp; omega⟩]
-        simp only [Nat.div_one, show 2 * 1 - 1 = 1 by decide, Nat.choose_one_right]
-        have hodd := Nat.odd_iff.mp (hp.odd_of_ne_two (by omega))
-        rw [show (-2 : ℤ) ^ (p - 1) = (2 : ℤ) ^ (p - 1) by
-          rw [show p - 1 = 2 * ((p - 1) / 2) by omega, pow_mul, neg_sq, ← pow_mul], mul_comm]
-      · intro j hj hne; rw [coeff_neg _ _ _ (Finset.mem_Icc.mp hj).1, if_neg]
-        rintro ⟨hd, hle⟩; rcases (Nat.dvd_prime hp).mp hd with rfl | rfl
-        · exact hne rfl
-        · rw [Nat.div_self hp.pos] at hle; omega
-      · intro h; exact absurd (Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩) h
-    rw [hpos, hneg, add_comm]
+  exact ⟨fun m h => by simpa [c,show (2:ℤ)^2=4 by norm_num] using binary m h,
+    fun p h t => by simpa [c,show (2:ℤ)^2=4 by norm_num] using prime p h t⟩

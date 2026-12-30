@@ -3,7 +3,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
 open OMA.S_mo_108146
-open Filter MeasureTheory Metric Set Topology
+open Filter MeasureTheory Metric Set Topology ContinuousLinearMap
 open scoped ContDiff RealInnerProductSpace Pointwise
 
 namespace OMA.P_mo_108146
@@ -22,7 +22,9 @@ lemma expandsAt_of_zero {n : ℕ} (f : E n → E 0) (x : E n) : ExpandsAt f x :=
     exact ⟨x, mem_ball_self hr, Subsingleton.elim (f x) y⟩
   rw [hball, himg]
 
-lemma normalQuadrature_eq_volume {n k : ℕ} (hk : k ≠ 0)
+variable {n k : ℕ} {A : E n →L[ℝ] E k}
+
+lemma normalQuadrature_eq_volume (hk : k ≠ 0)
     (z : E k → E n) (x : E n) (y₀ : E k) (η r : ℝ) :
     normalQuadrature z x y₀ η r = volume {y : E k | y ∈ ball y₀ η ∧ z y ∈ ball x r} := by
   haveI : Nonempty (Fin k) := ⟨⟨0, Nat.pos_of_ne_zero hk⟩⟩
@@ -73,7 +75,7 @@ lemma normalQuadrature_eq_volume {n k : ℕ} (hk : k ≠ 0)
     simp [mem_ball, dist_eq_norm]
   rw [hpre, measure_preimage_add]
 
-lemma expandsAt_of_normalCriterionAt {n k : ℕ} (hk : k ≠ 0)
+lemma expandsAt_of_normalCriterionAt (hk : k ≠ 0)
     {f : E n → E k} {x : E n} (h : NormalCriterionAt f x) : ExpandsAt f x := by
   rcases h with ⟨_, z, mult, η, _, _, _, _, _, hfz, r₀, hr₀, hvol⟩
   refine ⟨r₀, hr₀, fun r hr hrr₀ => ?_⟩
@@ -83,7 +85,7 @@ lemma expandsAt_of_normalCriterionAt {n k : ℕ} (hk : k ≠ 0)
   intro y hy
   exact ⟨z y, hy.2, (hfz y hy.1).1⟩
 
-lemma surjective_fderiv_of_expandsAt {n k : ℕ} (hk : k ≠ 0)
+lemma surjective_fderiv_of_expandsAt (hk : k ≠ 0)
     {f : E n → E k} (hf : ContDiff ℝ ∞ f) {x : E n} (hexp : ExpandsAt f x) :
     Function.Surjective (fderiv ℝ f x) := by
   by_contra hnsurj
@@ -233,7 +235,7 @@ lemma surjective_fderiv_of_expandsAt {n k : ℕ} (hk : k ≠ 0)
     exact ENNReal.mul_lt_mul_right hpow_pos.ne' hpow_ne_top hm
   exact hstrict.not_ge (hexp_r r hr_pos hr_le)
 
-lemma injective_adjoint_of_surjective {n k : ℕ} {A : E n →L[ℝ] E k}
+lemma injective_adjoint_of_surjective
     (hsurj : Function.Surjective A) : Function.Injective A.adjoint := by
   rw [injective_iff_map_eq_zero]
   intro y hy
@@ -244,7 +246,7 @@ lemma injective_adjoint_of_surjective {n k : ℕ} {A : E n →L[ℝ] E k}
       _ = 0 := by rw [hy, inner_zero_right]
   exact inner_self_eq_zero.mp h0
 
-lemma surjective_of_injective_adjoint {n k : ℕ} {A : E n →L[ℝ] E k}
+lemma surjective_of_injective_adjoint
     (hinj : Function.Injective A.adjoint) : Function.Surjective A := by
   have hker : A.adjoint.ker = ⊥ := by
     ext y
@@ -259,45 +261,35 @@ lemma surjective_of_injective_adjoint {n k : ℕ} {A : E n →L[ℝ] E k}
   have hy : y ∈ A.range := by rw [hrange]; trivial
   exact hy
 
-lemma comp_adjoint_equiv {n k : ℕ} {A : E n →L[ℝ] E k}
+lemma comp_adjoint_equiv
     (hsurj : Function.Surjective A) :
     ∃ e : E k ≃L[ℝ] E k, (e : E k →L[ℝ] E k) = A.comp A.adjoint := by
-  have hinj : Function.Injective (A.comp A.adjoint) := by
-    rw [injective_iff_map_eq_zero]
-    intro y hy
-    have h0 : ‖A.adjoint y‖ ^ 2 = 0 := by
-      rw [← real_inner_self_eq_norm_sq, ContinuousLinearMap.adjoint_inner_left A (A.adjoint y) y]
-      have hy' : A (A.adjoint y) = 0 := hy
-      rw [hy', inner_zero_right]
-    have hadj0 : A.adjoint y = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp h0)
-    exact injective_adjoint_of_surjective hsurj (by simpa using hadj0)
+  have hinj : Function.Injective (A.comp A.adjoint) :=
+    A.self_comp_adjoint_injective_iff.mpr (injective_adjoint_of_surjective hsurj)
   let leq : E k ≃ₗ[ℝ] E k := LinearEquiv.ofInjectiveEndo (A.comp A.adjoint).toLinearMap hinj
   refine ⟨leq.toContinuousLinearEquiv, ContinuousLinearMap.ext fun y => rfl⟩
 
-lemma normalMap_deriv_equiv {n k : ℕ} {A : E n →L[ℝ] E k}
+lemma normalMap_deriv_equiv
     (hsurj : Function.Surjective A) :
     ∃ e : (E n × E k) ≃L[ℝ] (E n × E k),
       ∀ p : E n × E k, e p = (p.1 - A.adjoint p.2, A p.1) := by
   let L : (E n × E k) →L[ℝ] (E n × E k) :=
-    (ContinuousLinearMap.fst ℝ (E n) (E k) - A.adjoint.comp (ContinuousLinearMap.snd ℝ (E n) (E k))).prod
-      (A.comp (ContinuousLinearMap.fst ℝ (E n) (E k)))
+    (fst ℝ (E n) (E k) - A.adjoint.comp (snd ℝ (E n) (E k))).prod
+      (A.comp (fst ℝ (E n) (E k)))
   have hinj : Function.Injective L := by
     rw [injective_iff_map_eq_zero]
     rintro ⟨dz, dμ⟩ h
     have h1 : dz - A.adjoint dμ = 0 := congrArg Prod.fst h
     have h2 : A dz = 0 := congrArg Prod.snd h
     have hdz : dz = A.adjoint dμ := sub_eq_zero.mp h1
-    have hcomp : A (A.adjoint dμ) = 0 := by rw [← hdz, h2]
-    have h0 : ‖A.adjoint dμ‖ ^ 2 = 0 := by
-      rw [← real_inner_self_eq_norm_sq, ContinuousLinearMap.adjoint_inner_left A (A.adjoint dμ) dμ,
-        hcomp, inner_zero_right]
-    have hadj0 : A.adjoint dμ = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp h0)
-    have hdμ : dμ = 0 := injective_adjoint_of_surjective hsurj (by simpa using hadj0)
-    exact Prod.ext (by simp [hdz, hadj0]) hdμ
+    have hdμ : dμ = 0 := by
+      apply A.self_comp_adjoint_injective_iff.mpr (injective_adjoint_of_surjective hsurj)
+      simp only [Function.comp_apply, ← hdz, h2, map_zero]
+    exact Prod.ext (by simp [hdz, hdμ]) hdμ
   let leq : (E n × E k) ≃ₗ[ℝ] (E n × E k) := LinearEquiv.ofInjectiveEndo L.toLinearMap hinj
   refine ⟨leq.toContinuousLinearEquiv, fun p => rfl⟩
 
-lemma lagrange_orth_ker {n k : ℕ} {f : E n → E k} (hf : ContDiff ℝ ∞ f)
+lemma lagrange_orth_ker {f : E n → E k} (hf : ContDiff ℝ ∞ f)
     {x w : E n} {r : ℝ} (hw_ball : w ∈ ball x r)
     (hsurj : Function.Surjective (fderiv ℝ f w))
     (hmin : IsMinOn (fun u => ‖u - x‖ ^ 2) (closedBall x r ∩ f ⁻¹' {f w}) w) :
@@ -316,20 +308,20 @@ lemma lagrange_orth_ker {n k : ℕ} {f : E n → E k} (hf : ContDiff ℝ ∞ f)
     exact A.adjoint.contDiff.comp contDiff_snd
   have hΨ_deriv : HasFDerivAt Ψ (LΨ : (ℝ × E k) →L[ℝ] (ℝ × E k)) (0, 0) := by
     have hinner : HasFDerivAt (fun p : ℝ × E k => w + p.1 • v + A.adjoint p.2)
-        (((ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) v).comp
-          (ContinuousLinearMap.fst ℝ ℝ (E k))) +
-          A.adjoint.comp (ContinuousLinearMap.snd ℝ ℝ (E k))) (0, 0) := by
+        (((smulRight (1 : ℝ →L[ℝ] ℝ) v).comp
+          (fst ℝ ℝ (E k))) +
+          A.adjoint.comp (snd ℝ ℝ (E k))) (0, 0) := by
       have h1 : HasFDerivAt (fun p : ℝ × E k => p.1 • v)
-          ((ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) v).comp
-            (ContinuousLinearMap.fst ℝ ℝ (E k))) ((0 : ℝ), (0 : E k)) := by
+          ((smulRight (1 : ℝ →L[ℝ] ℝ) v).comp
+            (fst ℝ ℝ (E k))) ((0 : ℝ), (0 : E k)) := by
         exact ((hasFDerivAt_id (0 : ℝ)).smul_const v).comp ((0 : ℝ), (0 : E k))
           (hasFDerivAt_fst (𝕜 := ℝ) (p := ((0 : ℝ), (0 : E k))))
       have h2 : HasFDerivAt (fun p : ℝ × E k => w + p.1 • v)
-          ((ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) v).comp
-            (ContinuousLinearMap.fst ℝ ℝ (E k))) ((0 : ℝ), (0 : E k)) :=
+          ((smulRight (1 : ℝ →L[ℝ] ℝ) v).comp
+            (fst ℝ ℝ (E k))) ((0 : ℝ), (0 : E k)) :=
         h1.const_add w
       have h3 : HasFDerivAt (fun p : ℝ × E k => A.adjoint p.2)
-          (A.adjoint.comp (ContinuousLinearMap.snd ℝ ℝ (E k))) ((0 : ℝ), (0 : E k)) :=
+          (A.adjoint.comp (snd ℝ ℝ (E k))) ((0 : ℝ), (0 : E k)) :=
         A.adjoint.hasFDerivAt.comp ((0 : ℝ), (0 : E k))
           (hasFDerivAt_snd (𝕜 := ℝ) (p := ((0 : ℝ), (0 : E k))))
       exact h2.add h3
@@ -338,11 +330,11 @@ lemma lagrange_orth_ker {n k : ℕ} {f : E n → E k} (hf : ContDiff ℝ ∞ f)
     have hcomp := hf_at.comp ((0 : ℝ), (0 : E k)) hinner
     have hprod := (hasFDerivAt_fst (𝕜 := ℝ) (p := ((0 : ℝ), (0 : E k)))).prodMk hcomp
     have hder_eq :
-        (ContinuousLinearMap.fst ℝ ℝ (E k)).prod
+        (fst ℝ ℝ (E k)).prod
           (A.comp
-            (((ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) v).comp
-              (ContinuousLinearMap.fst ℝ ℝ (E k))) +
-              A.adjoint.comp (ContinuousLinearMap.snd ℝ ℝ (E k)))) =
+            (((smulRight (1 : ℝ →L[ℝ] ℝ) v).comp
+              (fst ℝ ℝ (E k))) +
+              A.adjoint.comp (snd ℝ ℝ (E k)))) =
         (LΨ : (ℝ × E k) →L[ℝ] (ℝ × E k)) := by
       refine ContinuousLinearMap.ext fun ⟨dt, dμ⟩ => Prod.ext ?_ ?_
       · simp [LΨ]
@@ -373,7 +365,7 @@ lemma lagrange_orth_ker {n k : ℕ} {f : E n → E k} (hf : ContDiff ℝ ∞ f)
       simp [LΨ]
     rwa [hval] at h2
   have hμ_deriv : HasDerivAt (fun t : ℝ => (φ.symm (t, f w)).2) (0 : E k) 0 := by
-    have h := (ContinuousLinearMap.snd ℝ ℝ (E k)).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hpath_deriv
+    have h := (snd ℝ ℝ (E k)).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hpath_deriv
     exact h
   have hγ_deriv : HasDerivAt γ v 0 := by
     have h1 : HasDerivAt (fun t : ℝ => w + t • v) v 0 := by
@@ -420,7 +412,7 @@ lemma lagrange_orth_ker {n k : ℕ} {f : E n → E k} (hf : ContDiff ℝ ∞ f)
   linarith
 
 set_option maxHeartbeats 800000 in
-lemma normalCriterionAt_of_expandsAt {n k : ℕ} (hk : k ≠ 0)
+lemma normalCriterionAt_of_expandsAt (hk : k ≠ 0)
     {f : E n → E k} (hf : ContDiff ℝ ∞ f) {x : E n} (hexp : ExpandsAt f x) :
     NormalCriterionAt f x := by
   have hsurj : Function.Surjective (fderiv ℝ f x) := surjective_fderiv_of_expandsAt hk hf hexp
@@ -435,29 +427,29 @@ lemma normalCriterionAt_of_expandsAt {n k : ℕ} (hk : k ≠ 0)
   rcases normalMap_deriv_equiv hsurj with ⟨eG, heG⟩
   have hG_deriv : HasFDerivAt G (eG : (E n × E k) →L[ℝ] (E n × E k)) (x, 0) := by
     have h1 : HasFDerivAt (fun p : E n × E k => p.1 - x)
-        (ContinuousLinearMap.fst ℝ (E n) (E k)) (x, 0) :=
+        (fst ℝ (E n) (E k)) (x, 0) :=
       (hasFDerivAt_fst (𝕜 := ℝ) (p := (x, (0 : E k)))).sub_const x
     have hA : HasFDerivAt (fun p : E n × E k => (fderiv ℝ f p.1).adjoint)
         (fderiv ℝ (fun p : E n × E k => (fderiv ℝ f p.1).adjoint) (x, 0)) (x, 0) :=
       ((hadj_cd.comp contDiff_fst).differentiable (by simp) (x, 0)).hasFDerivAt
     have h2 : HasFDerivAt (fun p : E n × E k => (fderiv ℝ f p.1).adjoint p.2)
-        ((fderiv ℝ f x).adjoint.comp (ContinuousLinearMap.snd ℝ (E n) (E k))) (x, 0) := by
+        ((fderiv ℝ f x).adjoint.comp (snd ℝ (E n) (E k))) (x, 0) := by
       have hclm := hA.clm_apply (hasFDerivAt_snd (𝕜 := ℝ) (p := (x, (0 : E k))))
       have hclm_eq :
-          (fderiv ℝ f (x, (0 : E k)).1).adjoint.comp (ContinuousLinearMap.snd ℝ (E n) (E k)) +
+          (fderiv ℝ f (x, (0 : E k)).1).adjoint.comp (snd ℝ (E n) (E k)) +
             (fderiv ℝ (fun p : E n × E k => (fderiv ℝ f p.1).adjoint) (x, (0 : E k))).flip
               (x, (0 : E k)).2 =
-          (fderiv ℝ f x).adjoint.comp (ContinuousLinearMap.snd ℝ (E n) (E k)) :=
+          (fderiv ℝ f x).adjoint.comp (snd ℝ (E n) (E k)) :=
         ContinuousLinearMap.ext fun p => by simp
       rwa [hclm_eq] at hclm
     have h3 : HasFDerivAt (fun p : E n × E k => f p.1)
-        ((fderiv ℝ f x).comp (ContinuousLinearMap.fst ℝ (E n) (E k))) (x, 0) :=
+        ((fderiv ℝ f x).comp (fst ℝ (E n) (E k))) (x, 0) :=
       (hf.differentiable (by simp) x).hasFDerivAt.comp (x, 0) hasFDerivAt_fst
     have hprod := (h1.sub h2).prodMk h3
     have hder_eq :
-        ((ContinuousLinearMap.fst ℝ (E n) (E k) -
-            (fderiv ℝ f x).adjoint.comp (ContinuousLinearMap.snd ℝ (E n) (E k))).prod
-          ((fderiv ℝ f x).comp (ContinuousLinearMap.fst ℝ (E n) (E k)))) =
+        ((fst ℝ (E n) (E k) -
+            (fderiv ℝ f x).adjoint.comp (snd ℝ (E n) (E k))).prod
+          ((fderiv ℝ f x).comp (fst ℝ (E n) (E k)))) =
         (eG : (E n × E k) →L[ℝ] (E n × E k)) :=
       ContinuousLinearMap.ext fun p => (heG p).symm
     rwa [hder_eq] at hprod
@@ -496,30 +488,12 @@ lemma normalCriterionAt_of_expandsAt {n k : ℕ} (hk : k ≠ 0)
   have hf_cont : ContinuousAt f x := (hf.continuous).continuousAt
   rcases Metric.continuousAt_iff.mp hf_cont η hη with ⟨δ₁, hδ₁, hδ₁_map⟩
   -- Uniform lower bound on (fderiv ℝ f w).adjoint near x
-  rcases comp_adjoint_equiv hsurj with ⟨eAA, heAA⟩
-  set C₀ : ℝ := ‖(eAA.symm : E k →L[ℝ] E k)‖ * ‖fderiv ℝ f x‖ + 1
-  have hC₀_pos : 0 < C₀ := by positivity
-  set c : ℝ := C₀⁻¹
-  have hc_pos : 0 < c := inv_pos.mpr hC₀_pos
-  have hbound_x : ∀ μ : E k, c * ‖μ‖ ≤ ‖(fderiv ℝ f x).adjoint μ‖ := by
-    intro μ
-    have h1 : ‖μ‖ ≤ C₀ * ‖(fderiv ℝ f x).adjoint μ‖ := by
-      have heq : μ = eAA.symm ((fderiv ℝ f x) ((fderiv ℝ f x).adjoint μ)) := by
-        have : (eAA : E k →L[ℝ] E k) μ = (fderiv ℝ f x) ((fderiv ℝ f x).adjoint μ) := by
-          rw [heAA]; rfl
-        rw [← this]
-        exact (eAA.symm_apply_apply μ).symm
-      calc ‖μ‖ = ‖eAA.symm ((fderiv ℝ f x) ((fderiv ℝ f x).adjoint μ))‖ := congrArg norm heq
-        _ ≤ ‖(eAA.symm : E k →L[ℝ] E k)‖ * ‖(fderiv ℝ f x) ((fderiv ℝ f x).adjoint μ)‖ :=
-            (eAA.symm : E k →L[ℝ] E k).le_opNorm _
-        _ ≤ ‖(eAA.symm : E k →L[ℝ] E k)‖ * (‖fderiv ℝ f x‖ * ‖(fderiv ℝ f x).adjoint μ‖) := by
-            gcongr
-            exact (fderiv ℝ f x).le_opNorm _
-        _ ≤ C₀ * ‖(fderiv ℝ f x).adjoint μ‖ := by
-            rw [← mul_assoc]
-            refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-            simp only [C₀, le_add_iff_nonneg_right, zero_le_one]
-    exact (inv_mul_le_iff₀ hC₀_pos).mpr h1
+  obtain ⟨K, hK, hanti⟩ := (fderiv ℝ f x).adjoint.toLinearMap.injective_iff_antilipschitz.mp
+    (injective_adjoint_of_surjective hsurj)
+  let c := (K : ℝ)⁻¹
+  have hc_pos : 0 < c := inv_pos.mpr (by exact_mod_cast hK)
+  have hbound_x (μ : E k) : c * ‖μ‖ ≤ ‖(fderiv ℝ f x).adjoint μ‖ := by
+    simpa [c] using hanti.mul_le_dist μ 0
   have hadj_cont : ContinuousAt (fun u : E n => (fderiv ℝ f u).adjoint) x :=
     hadj_cd.continuous.continuousAt
   rcases Metric.continuousAt_iff.mp hadj_cont (c / 2) (half_pos hc_pos) with ⟨δ₂, hδ₂, hδ₂_map⟩
@@ -571,15 +545,11 @@ lemma normalCriterionAt_of_expandsAt {n k : ℕ} (hk : k ≠ 0)
     simpa [mem_ball, dist_eq_norm] using hdist_le.trans_lt hu₀_lt
   have hw_δ₂ : w ∈ ball x δ₂ := lt_of_lt_of_le hw_ball hr_δ₂
   have hw_adj_inj : Function.Injective (fderiv ℝ f w).adjoint := by
-    intro μ₁ μ₂ hμ
-    have hsub : (fderiv ℝ f w).adjoint (μ₁ - μ₂) = 0 := by
-      rw [map_sub, hμ, sub_self]
-    have hle : (c / 2) * ‖μ₁ - μ₂‖ ≤ 0 := by
-      have := hbound_w w hw_δ₂ (μ₁ - μ₂)
-      rwa [hsub, norm_zero] at this
-    have hnorm0 : ‖μ₁ - μ₂‖ = 0 :=
-      le_antisymm (nonpos_of_mul_nonpos_right hle (half_pos hc_pos)) (norm_nonneg _)
-    exact sub_eq_zero.mp (norm_eq_zero.mp hnorm0)
+    rw [injective_iff_map_eq_zero]
+    intro μ hμ
+    have hle := hbound_w w hw_δ₂ μ
+    rw [hμ, norm_zero] at hle
+    exact norm_le_zero_iff.mp (nonpos_of_mul_nonpos_right hle (half_pos hc_pos))
   have hw_surj : Function.Surjective (fderiv ℝ f w) := surjective_of_injective_adjoint hw_adj_inj
   have hw_orth : w - x ∈ (LinearMap.ker (fderiv ℝ f w).toLinearMap)ᗮ := by
     refine lagrange_orth_ker hf hw_ball hw_surj ?_

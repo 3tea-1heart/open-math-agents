@@ -11,6 +11,7 @@ Modified by @science-prince. Use one tuple sum for the coefficients and
 all boundary boards, then reuse the third difference in the series proof.
 -/
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/58afff8e7c1a4b34aecef17aefbbfba5ddf060a5/proofs/oeis-a186864.lean
 namespace OMA.S_oeis_a186864
 
 def hi (u : Fin 5 → ℤ) := max (max (max (max (u 0) (u 1)) (u 2)) (u 3)) (u 4)
@@ -83,16 +84,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a186864.main := by
     simp (disch := omega) only [p, Nat.cast_sub, Nat.cast_ofNat, Nat.cast_one]
     ring
   refine ⟨p, r, ?_⟩
-  rw [show gf * (1-X)^3 = gf - C 3 * (gf * X^1) + C 3 * (gf * X^2) - gf * X^3 by
-        simp only [map_ofNat]; ring,
-      show 8*(X : PowerSeries ℤ)^3*(151+386*X+96*X^2-49*X^3) =
-        C 1208 * X^3 + C 3088 * X^4 + C 768 * X^5 - C 392 * X^6 by
-        simp only [map_ofNat]; ring]
+  ring_nf
+  nth_rw 1 [← pow_one (X : ℤ⟦X⟧)]
   ext n
-  simp only [gf, map_sub, map_add, coeff_C_mul, coeff_X_pow]
-  simp only [coeff_mul_X_pow', coeff_mk]
+  simp only [← map_ofNat C, gf, map_sub, map_add, map_neg, coeff_mul_C, coeff_C_mul,
+    coeff_X, coeff_X_pow, coeff_mul_X_pow',coeff_mk]
   by_cases hn : 6 < n
-  · simp (disch := omega) only [if_pos, if_neg]
-    linear_combination r n hn
+  · simp (disch := omega) only [if_pos,if_neg]
+    linarith [r n hn]
   · generalize OMA.S_oeis_a186864.a = f at h0 h1 h2 h3 p ⊢
-    interval_cases n <;> simp (disch := omega) only [h0, h1, h2, h3, p] <;> norm_num
+    interval_cases n <;> simp (disch := omega) only [h0,h1,h2,h3,p] <;> norm_num <;> omega

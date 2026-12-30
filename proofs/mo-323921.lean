@@ -15,95 +15,96 @@ lemma sg (n : ℕ) : inSemigroup n ↔ (n = 0 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ 
   · rintro ⟨a,b,c,d,rfl⟩
     by_cases ha : a = 0 <;> by_cases hb : b = 0 <;> by_cases hc : c = 0 <;> by_cases hd : d = 0 <;> omega
   · intro h
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      by_cases hn : 15 ≤ n
-      · obtain ⟨a,b,c,d,he⟩ := ih (n-5) (by omega) (by omega)
-        exact ⟨a+1,b,c,d,by omega⟩
-      have : n = 0 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 10 ∨ n = 11 ∨ n = 12 ∨ n = 13 ∨ n = 14 := by omega
-      rcases this with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ⟨0,0,0,0,rfl⟩
-      · exact ⟨1,0,0,0,rfl⟩
-      · exact ⟨0,1,0,0,rfl⟩
-      · exact ⟨0,0,1,0,rfl⟩
-      · exact ⟨0,0,0,1,rfl⟩
-      · exact ⟨2,0,0,0,rfl⟩
-      · exact ⟨1,1,0,0,rfl⟩
-      · exact ⟨0,2,0,0,rfl⟩
-      · exact ⟨1,0,0,1,rfl⟩
-      · exact ⟨0,0,2,0,rfl⟩
+    obtain h | h | h | h | h : n % 5 = 0 ∨ n % 5 = 1 ∨ n % 5 = 2 ∨ n % 5 = 3 ∨ n % 5 = 4 := by omega
+    exacts [⟨n/5,0,0,0,by omega⟩, ⟨n/5-1,1,0,0,by omega⟩, ⟨n/5-1,0,1,0,by omega⟩,
+      ⟨n/5-1,0,0,1,by omega⟩, ⟨n/5-2,0,2,0,by omega⟩]
 
 lemma si (z : ℤ) : inSemigroupInt z ↔ z = 0 ∨ (5 ≤ z ∧ z ≤ 8) ∨ 10 ≤ z := by
   simp only [inSemigroupInt, sg]
-  constructor
-  · rintro ⟨n,h,g⟩
-    omega
-  · intro h
-    exact ⟨z.toNat,by omega,by omega⟩
+  exact ⟨fun ⟨n,h,g⟩ => by omega, fun h => ⟨z.toNat,by omega,by omega⟩⟩
+
+instance : DecidablePred inSemigroupInt := fun z => decidable_of_iff _ (si z).symm
 
 lemma hom (d : ℤ) (v : Fin 5 → ℚ) : v ∈ HomSub d ↔
     (∀ i, ¬ inSemigroupInt (genWeight i + d) → v i = 0) ∧
     v 1 = v 0 + v 2 ∧ v 4 = v 1 + v 3 := by
   change (_ ∧ syzMat.mulVec v = 0) ↔ _
-  apply and_congr_right
-  intro _
+  refine and_congr_right fun _ => ?_
   simp [funext_iff, Fin.forall_fin_succ, Matrix.mulVec, dotProduct, Fin.sum_univ_succ, syzMat]
-  constructor
-  · rintro ⟨a,b,c⟩
-    constructor <;> linarith
-  · rintro ⟨a,b⟩
-    refine ⟨?_,?_,?_⟩ <;> linarith
+  exact ⟨fun ⟨a,b,c⟩ => by constructor <;> linarith, fun ⟨a,b⟩ => by refine ⟨?_,?_,?_⟩ <;> linarith⟩
 
-lemma jac (c : Fin 4 → ℚ) : jacMat.mulVecLin c =
-    ![-c 0 + 2*c 1 - c 2, -c 0 + c 1 + c 2 - c 3, -c 1 + 2*c 2 - c 3,
-      3*c 0 - c 2 - c 3, 2*c 0 + c 1 - 2*c 3] := by
-  change jacMat.mulVec c = _
-  ext i
-  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, jacMat] <;> ring
-
-lemma der (d : ℤ) (c : Fin 4 → ℚ) : c ∈ DerSub d ↔
-    ∀ j, ¬ inSemigroupInt (varWeight j + d) → c j = 0 := Iff.rfl
+lemma hsj : syzMat * jacMat = 0 := by
+  ext i j
+  rw [Matrix.mul_apply]
+  fin_cases i <;> fin_cases j <;> simp [syzMat, jacMat, Fin.sum_univ_succ] <;> norm_num
 
 lemma incl (d : ℤ) : JacSub d ≤ HomSub d := by
   rintro _ ⟨c,hc,rfl⟩
-  rw [hom,jac]
-  change c ∈ DerSub d at hc
-  simp [der, Fin.forall_fin_succ, varWeight, si] at hc
-  rcases hc with ⟨a,b,e,f⟩
-  refine ⟨?_, by simp; ring, by simp; ring⟩
-  intro i hi
-  fin_cases i <;> simp [genWeight,si] at hi ⊢
-  · rw [a (by omega) (by omega) (by omega), b (by omega) (by omega) (by omega), e (by omega) (by omega) (by omega)]
-    norm_num
-  · rw [a (by omega) (by omega) (by omega), b (by omega) (by omega) (by omega), e (by omega) (by omega) (by omega), f (by omega) (by omega) (by omega)]
-    norm_num
-  · rw [b (by omega) (by omega) (by omega), e (by omega) (by omega) (by omega), f (by omega) (by omega) (by omega)]
-    norm_num
-  · rw [a (by omega) (by omega) (by omega), e (by omega) (by omega) (by omega), f (by omega) (by omega) (by omega)]
-    norm_num
-  · rw [a (by omega) (by omega) (by omega), b (by omega) (by omega) (by omega), f (by omega) (by omega) (by omega)]
-    norm_num
+  refine ⟨fun i hi => show ∑ k, jacMat i k * c k = 0 from Finset.sum_eq_zero fun k _ => ?_,
+    (Matrix.mulVec_mulVec c _ _).trans (by rw [hsj, Matrix.zero_mulVec])⟩
+  by_cases h : jacMat i k = 0
+  · rw [h, zero_mul]
+  have g : inSemigroupInt (genWeight i - varWeight k) := by
+    revert h
+    fin_cases i <;> fin_cases k <;> decide
+  refine mul_eq_zero_of_right _ (hc k fun g' => hi ?_)
+  rw [si] at g g' ⊢
+  omega
 
-lemma dim {n : ℕ} (S : Submodule ℚ (Fin 5 → ℚ)) (p : Fin n → Fin 5)
+lemma dim {n : ℕ} {ι : Type} [Fintype ι] (S : Submodule ℚ (Fin n → ℚ)) (p : ι → Fin n)
     (inj : ∀ v ∈ S, (∀ i, v (p i) = 0) → v = 0)
-    (sur : ∀ x : Fin n → ℚ, ∃ v ∈ S, ∀ i, v (p i) = x i) :
-    finrank ℚ S = n := by
-  let f : S →ₗ[ℚ] (Fin n → ℚ) :=
-    { toFun := fun v i => v.val (p i)
-      map_add' := by intros; rfl
-      map_smul' := by intros; rfl }
-  have hf : Function.Bijective f := by
-    constructor
-    · intro v w h
-      apply sub_eq_zero.mp
-      apply Subtype.ext
-      apply inj _ (v-w).property
-      intro i
-      exact sub_eq_zero.mpr (congrFun h i)
-    · intro x
-      obtain ⟨v,hv,h⟩ := sur x
-      exact ⟨⟨v,hv⟩,funext h⟩
-  simpa using (LinearEquiv.ofBijective f hf).finrank_eq
+    (sur : ∀ x : ι → ℚ, ∃ v ∈ S, ∀ i, v (p i) = x i) : finrank ℚ S = Fintype.card ι := by
+  rw [← finrank_fintype_fun_eq_card ℚ]
+  refine (LinearEquiv.ofBijective ((LinearMap.funLeft ℚ ℚ p).domRestrict S) ⟨?_, fun x => ?_⟩).finrank_eq
+  · exact LinearMap.ker_eq_bot.1 (LinearMap.ker_eq_bot'.2 fun v h => Subtype.ext (inj v v.2 (congrFun h)))
+  · obtain ⟨v,hv,h⟩ := sur x
+    exact ⟨⟨v,hv⟩,funext h⟩
+
+lemma supp {n : ℕ} (S : Submodule ℚ (Fin n → ℚ)) (P : Fin n → Prop) [DecidablePred P]
+    (h : ∀ v, v ∈ S ↔ ∀ i, ¬ P i → v i = 0) : finrank ℚ S = (Finset.univ.filter P).card := by
+  rw [← Fintype.card_subtype]
+  refine dim S Subtype.val (fun v hv g => funext fun i => ?_) fun x =>
+    ⟨fun i => if hi : P i then x ⟨i,hi⟩ else 0, (h _).2 fun i hi => dif_neg hi, fun i => dif_pos i.2⟩
+  by_cases hi : P i
+  exacts [g ⟨i,hi⟩, (h v).1 hv i hi]
+
+lemma jdim (d : ℤ) (j : Fin 4) (hj : ¬ inSemigroupInt (varWeight j + d)) :
+    finrank ℚ (JacSub d) = (Finset.univ.filter fun j => inSemigroupInt (varWeight j + d)).card := by
+  rw [← supp (DerSub d) _ fun _ => Iff.rfl, JacSub, ← LinearMap.range_domRestrict]
+  refine LinearMap.finrank_range_of_inj (LinearMap.ker_eq_bot.1 (LinearMap.ker_eq_bot'.2 fun c h => ?_))
+  have := c.2 j hj
+  change jacMat.mulVec c.1 = 0 at h
+  simp [jacMat, Matrix.mulVec, dotProduct, Fin.sum_univ_succ, funext_iff, Fin.forall_fin_succ] at h
+  obtain ⟨_,_,_,_,_⟩ := h
+  ext i
+  fin_cases j <;> fin_cases i <;> simp at this ⊢ <;> linarith
+
+lemma hdim (d : ℤ) (h1 : -9 ≤ d) (h2 : d ≤ -2) : finrank ℚ (HomSub d) + 2 =
+    (Finset.univ.filter fun i => inSemigroupInt (genWeight i + d)).card := by
+  let V : Submodule ℚ (Fin 5 → ℚ) := Submodule.pi {i | ¬ inSemigroupInt (genWeight i + d)} fun _ => ⊥
+  let f := (Matrix.mulVecLin !![(-1 : ℚ),1,-1,0,0; 0,-1,0,-1,1]).domRestrict V
+  have m : ∀ j a, inSemigroupInt (genWeight j + d) → Pi.single j a ∈ V :=
+    fun j a hj i hi => by
+      have : i ≠ j := fun h => hi (h ▸ hj)
+      simp [this]
+  have hf : Function.Surjective f := by
+    intro x
+    obtain ⟨j,hj⟩ : ∃ j : Fin 2, inSemigroupInt (genWeight (![0,2] j) + d) := by
+      interval_cases d <;> decide
+    obtain ⟨k,hk⟩ : ∃ k : Fin 2, inSemigroupInt (genWeight (![3,4] k) + d) := by
+      interval_cases d <;> decide
+    refine ⟨⟨_, V.add_mem (m _ (-x 0) hj) (m _ (![-x 1, x 1] k) hk)⟩, ?_⟩
+    ext i
+    fin_cases j <;> fin_cases k <;> fin_cases i <;> simp [f, Matrix.mulVec_add, Matrix.mulVec_single]
+  have hk : LinearMap.ker f = (HomSub d).comap V.subtype := by
+    ext v
+    have : v.1 ∈ HomSub d ↔ v.1 1 = v.1 0 + v.1 2 ∧ v.1 4 = v.1 1 + v.1 3 :=
+      (hom d v.1).trans (and_iff_right v.2)
+    simp [f, this, funext_iff, Fin.forall_fin_two, dotProduct, Fin.sum_univ_succ]
+    constructor <;> rintro ⟨a,b⟩ <;> constructor <;> linarith
+  rw [← supp V (fun i => inSemigroupInt (genWeight i + d)) fun _ => Iff.rfl,
+    ← f.finrank_range_add_finrank_ker, LinearMap.range_eq_top.2 hf, finrank_top, finrank_fin_fun, hk,
+    (Submodule.comapSubtypeEquivOfLe (show HomSub d ≤ V from fun v hv => hv.1)).finrank_eq, add_comm]
 
 lemma rankEq (d : ℤ) : finrank ℚ (T1Space d) + finrank ℚ (JacSub d) =
     finrank ℚ (HomSub d) := by
@@ -112,438 +113,77 @@ lemma rankEq (d : ℤ) : finrank ℚ (T1Space d) + finrank ℚ (JacSub d) =
 
 lemma low (d : ℤ) (hd : d < -10) : finrank ℚ (T1Space d) = 0 := by
   have hz : HomSub d = ⊥ := by
-    apply eq_bot_iff.mpr
-    intro v hv
-    obtain ⟨h,a,b⟩ := (hom d v).mp hv
-    simp [Fin.forall_fin_succ, genWeight, si] at h
-    obtain ⟨h0,h1,h2,h3,h4⟩ := h
-    change v = 0
-    by_cases g : d = -11
-    · specialize h0 (by omega) (by omega) (by omega)
-      specialize h1 (by omega) (by omega) (by omega)
-      specialize h2 (by omega) (by omega) (by omega)
-      specialize h3 (by omega) (by omega) (by omega)
-      ext i
-      fin_cases i <;> simp <;> linarith
-    have hh : d = -12 ∨ d = -13 ∨ d = -14 ∨ d = -15 ∨ d = -16 ∨ d < -16 := by omega
-    rcases hh with rfl|rfl|rfl|rfl|rfl|hh
-    · specialize h1 (by omega) (by omega) (by omega)
-      specialize h2 (by omega) (by omega) (by omega)
-      specialize h3 (by omega) (by omega) (by omega)
-      specialize h4 (by omega) (by omega) (by omega)
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · specialize h0 (by omega) (by omega) (by omega)
-      specialize h2 (by omega) (by omega) (by omega)
-      specialize h3 (by omega) (by omega) (by omega)
-      specialize h4 (by omega) (by omega) (by omega)
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · specialize h0 (by omega) (by omega) (by omega)
-      specialize h1 (by omega) (by omega) (by omega)
-      specialize h3 (by omega) (by omega) (by omega)
-      specialize h4 (by omega) (by omega) (by omega)
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · specialize h0 (by omega) (by omega) (by omega)
-      specialize h1 (by omega) (by omega) (by omega)
-      specialize h2 (by omega) (by omega) (by omega)
-      specialize h4 (by omega) (by omega) (by omega)
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · specialize h0 (by omega) (by omega) (by omega)
-      specialize h1 (by omega) (by omega) (by omega)
-      specialize h2 (by omega) (by omega) (by omega)
-      specialize h3 (by omega) (by omega) (by omega)
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · specialize h0 (by omega) (by omega) (by omega)
-      specialize h1 (by omega) (by omega) (by omega)
-      specialize h2 (by omega) (by omega) (by omega)
-      specialize h3 (by omega) (by omega) (by omega)
-      specialize h4 (by omega) (by omega) (by omega)
-      ext i
-      fin_cases i <;> simp <;> linarith
-  have h := rankEq d
-  have hdim : finrank ℚ (HomSub d) = 0 := by simp [hz]
-  rw [hdim] at h
-  simp at h
-  exact h.1
-
-lemma degree0 : finrank ℚ (T1Space (-10)) = 1 := by
-  have hh : finrank ℚ (HomSub (-10)) = 1 := by
-    apply dim _ ![3]
-    · intro v hv h
-      simp [hom, Fin.forall_fin_succ, genWeight, si] at hv
-      simp at h
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      refine ⟨![0, 0, 0, x 0, x 0], ?_, ?_⟩
-      · simp [hom, Fin.forall_fin_succ, genWeight, si]
-      · simp [Fin.forall_fin_succ]
-  have hj : finrank ℚ (JacSub (-10)) = 0 := by
-    have hz : DerSub (-10) = ⊥ := by
-      apply eq_bot_iff.mpr
-      intro c hc
-      simp [der, Fin.forall_fin_succ, varWeight, si] at hc
-      change c = 0
-      ext i
-      fin_cases i <;> simp <;> linarith
-    unfold JacSub
-    rw [hz, Submodule.map_bot]
-    simp
-  have he := rankEq (-10)
+    refine (Submodule.eq_bot_iff _).2 fun v hv => ?_
+    obtain ⟨h,a,b⟩ := (hom d v).1 hv
+    ext i
+    by_contra hi
+    have e : ∀ j, j ≠ i → v j = 0 := fun j hj => h j fun hs => hj (by
+      have := not_imp_comm.1 (h i) hi
+      rw [si] at this hs
+      fin_cases i <;> fin_cases j <;> simp [genWeight] at this hs ⊢ <;> omega)
+    fin_cases i <;> simp_all
+  have := Submodule.finrank_eq_zero.2 hz
+  have := rankEq d
   omega
 
-lemma degree1 : finrank ℚ (T1Space (-9)) = 1 := by
-  have hh : finrank ℚ (HomSub (-9)) = 1 := by
-    apply dim _ ![3]
-    · intro v hv h
-      simp [hom, Fin.forall_fin_succ, genWeight, si] at hv
-      simp at h
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      refine ⟨![0, 0, 0, x 0, x 0], ?_, ?_⟩
-      · simp [hom, Fin.forall_fin_succ, genWeight, si]
-      · simp [Fin.forall_fin_succ]
-  have hj : finrank ℚ (JacSub (-9)) = 0 := by
-    have hz : DerSub (-9) = ⊥ := by
-      apply eq_bot_iff.mpr
-      intro c hc
-      simp [der, Fin.forall_fin_succ, varWeight, si] at hc
-      change c = 0
-      ext i
-      fin_cases i <;> simp <;> linarith
-    unfold JacSub
-    rw [hz, Submodule.map_bot]
-    simp
-  have he := rankEq (-9)
-  omega
-
-lemma degree2 : finrank ℚ (T1Space (-8)) = 1 := by
-  have hh : finrank ℚ (HomSub (-8)) = 2 := by
-    apply dim _ ![2, 3]
-    · intro v hv h
-      simp [hom, Fin.forall_fin_succ, genWeight, si] at hv
-      simp [Fin.forall_fin_succ] at h
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      refine ⟨![0, x 0, x 0, x 1, x 0 + x 1], ?_, ?_⟩
-      · simp [hom, Fin.forall_fin_succ, genWeight, si]
-      · simp [Fin.forall_fin_succ]
-  have hj : finrank ℚ (JacSub (-8)) = 1 := by
-    apply dim _ ![1]
-    · rintro _ ⟨c,hc,rfl⟩ h
-      change c ∈ DerSub (-8) at hc
-      simp [der, Fin.forall_fin_succ, varWeight, si] at hc
-      rw [jac] at h
-      simp at h
-      rw [jac]
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      let c : Fin 4 → ℚ := ![0, 0, 0, (-1) * x 0]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · change c ∈ DerSub (-8)
-        simp [der, Fin.forall_fin_succ, varWeight, si, c]
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]
-  have he := rankEq (-8)
-  omega
-
-lemma degree3 : finrank ℚ (T1Space (-7)) = 1 := by
-  have hh : finrank ℚ (HomSub (-7)) = 2 := by
-    apply dim _ ![0, 2]
-    · intro v hv h
-      simp [hom, Fin.forall_fin_succ, genWeight, si] at hv
-      simp [Fin.forall_fin_succ] at h
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      refine ⟨![x 0, x 0 + x 1, x 1, -(x 0 + x 1), 0], ?_, ?_⟩
-      · simp [hom, Fin.forall_fin_succ, genWeight, si]
-      · simp [Fin.forall_fin_succ]
-  have hj : finrank ℚ (JacSub (-7)) = 1 := by
-    apply dim _ ![0]
-    · rintro _ ⟨c,hc,rfl⟩ h
-      change c ∈ DerSub (-7) at hc
-      simp [der, Fin.forall_fin_succ, varWeight, si] at hc
-      rw [jac] at h
-      simp at h
-      rw [jac]
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      let c : Fin 4 → ℚ := ![0, 0, (-1) * x 0, 0]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · change c ∈ DerSub (-7)
-        simp [der, Fin.forall_fin_succ, varWeight, si, c]
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]
-  have he := rankEq (-7)
-  omega
-
-lemma degree4 : finrank ℚ (T1Space (-6)) = 1 := by
-  have hh : finrank ℚ (HomSub (-6)) = 2 := by
-    apply dim _ ![0, 2]
-    · intro v hv h
-      simp [hom, Fin.forall_fin_succ, genWeight, si] at hv
-      simp [Fin.forall_fin_succ] at h
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      refine ⟨![x 0, x 0 + x 1, x 1, 0, x 0 + x 1], ?_, ?_⟩
-      · simp [hom, Fin.forall_fin_succ, genWeight, si]
-      · simp [Fin.forall_fin_succ]
-  have hj : finrank ℚ (JacSub (-6)) = 1 := by
-    apply dim _ ![0]
-    · rintro _ ⟨c,hc,rfl⟩ h
-      change c ∈ DerSub (-6) at hc
-      simp [der, Fin.forall_fin_succ, varWeight, si] at hc
-      rw [jac] at h
-      simp at h
-      rw [jac]
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      let c : Fin 4 → ℚ := ![0, (1/2) * x 0, 0, 0]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · change c ∈ DerSub (-6)
-        simp [der, Fin.forall_fin_succ, varWeight, si, c]
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]
-  have he := rankEq (-6)
-  omega
-
-lemma degree5 : finrank ℚ (T1Space (-5)) = 1 := by
-  have hh : finrank ℚ (HomSub (-5)) = 2 := by
-    apply dim _ ![0, 3]
-    · intro v hv h
-      simp [hom, Fin.forall_fin_succ, genWeight, si] at hv
-      simp [Fin.forall_fin_succ] at h
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      refine ⟨![x 0, x 0, 0, x 1, x 0 + x 1], ?_, ?_⟩
-      · simp [hom, Fin.forall_fin_succ, genWeight, si]
-      · simp [Fin.forall_fin_succ]
-  have hj : finrank ℚ (JacSub (-5)) = 1 := by
-    apply dim _ ![0]
-    · rintro _ ⟨c,hc,rfl⟩ h
-      change c ∈ DerSub (-5) at hc
-      simp [der, Fin.forall_fin_succ, varWeight, si] at hc
-      rw [jac] at h
-      simp at h
-      rw [jac]
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      let c : Fin 4 → ℚ := ![(-1) * x 0, 0, 0, 0]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · change c ∈ DerSub (-5)
-        simp [der, Fin.forall_fin_succ, varWeight, si, c]
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]
-  have he := rankEq (-5)
-  omega
-
-lemma degree6 : finrank ℚ (T1Space (-4)) = 2 := by
-  have hh : finrank ℚ (HomSub (-4)) = 2 := by
-    apply dim _ ![0, 3]
-    · intro v hv h
-      simp [hom, Fin.forall_fin_succ, genWeight, si] at hv
-      simp [Fin.forall_fin_succ] at h
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      refine ⟨![x 0, 0, -x 0, x 1, x 1], ?_, ?_⟩
-      · simp [hom, Fin.forall_fin_succ, genWeight, si]
-      · simp [Fin.forall_fin_succ]
-  have hj : finrank ℚ (JacSub (-4)) = 0 := by
-    have hz : DerSub (-4) = ⊥ := by
-      apply eq_bot_iff.mpr
-      intro c hc
-      simp [der, Fin.forall_fin_succ, varWeight, si] at hc
-      change c = 0
-      ext i
-      fin_cases i <;> simp <;> linarith
-    unfold JacSub
-    rw [hz, Submodule.map_bot]
-    simp
-  have he := rankEq (-4)
-  omega
-
-lemma degree7 : finrank ℚ (T1Space (-3)) = 1 := by
-  have hh : finrank ℚ (HomSub (-3)) = 2 := by
-    apply dim _ ![2, 3]
-    · intro v hv h
-      simp [hom, Fin.forall_fin_succ, genWeight, si] at hv
-      simp [Fin.forall_fin_succ] at h
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      refine ⟨![0, x 0, x 0, x 1, x 0 + x 1], ?_, ?_⟩
-      · simp [hom, Fin.forall_fin_succ, genWeight, si]
-      · simp [Fin.forall_fin_succ]
-  have hj : finrank ℚ (JacSub (-3)) = 1 := by
-    apply dim _ ![1]
-    · rintro _ ⟨c,hc,rfl⟩ h
-      change c ∈ DerSub (-3) at hc
-      simp [der, Fin.forall_fin_succ, varWeight, si] at hc
-      rw [jac] at h
-      simp at h
-      rw [jac]
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      let c : Fin 4 → ℚ := ![0, 0, 0, (-1) * x 0]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · change c ∈ DerSub (-3)
-        simp [der, Fin.forall_fin_succ, varWeight, si, c]
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]
-  have he := rankEq (-3)
-  omega
-
-lemma degree8 : finrank ℚ (T1Space (-2)) = 1 := by
-  have hh : finrank ℚ (HomSub (-2)) = 3 := by
-    apply dim _ ![0, 2, 3]
-    · intro v hv h
-      simp [hom, Fin.forall_fin_succ, genWeight, si] at hv
-      simp [Fin.forall_fin_succ] at h
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      refine ⟨![x 0, x 0 + x 1, x 1, x 2, x 0 + x 1 + x 2], ?_, ?_⟩
-      · simp [hom, Fin.forall_fin_succ, genWeight, si]
-      · simp [Fin.forall_fin_succ]
-  have hj : finrank ℚ (JacSub (-2)) = 2 := by
-    apply dim _ ![0, 1]
-    · rintro _ ⟨c,hc,rfl⟩ h
-      change c ∈ DerSub (-2) at hc
-      simp [der, Fin.forall_fin_succ, varWeight, si] at hc
-      rw [jac] at h
-      simp [Fin.forall_fin_succ] at h
-      rw [jac]
-      ext i
-      fin_cases i <;> simp <;> linarith
-    · intro x
-      let c : Fin 4 → ℚ := ![0, 0, (-1) * x 0, (-1) * x 0 + (-1) * x 1]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · change c ∈ DerSub (-2)
-        simp [der, Fin.forall_fin_succ, varWeight, si, c]
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]
-  have he := rankEq (-2)
+lemma mid (d : ℤ) (h1 : -9 ≤ d) (h2 : d ≤ -2) : finrank ℚ (T1Space d) =
+    (Finset.univ.filter fun i => inSemigroupInt (genWeight i + d)).card - 2 -
+    (Finset.univ.filter fun j => inSemigroupInt (varWeight j + d)).card := by
+  obtain ⟨j,hj⟩ : ∃ j, ¬ inSemigroupInt (varWeight j + d) := by interval_cases d <;> decide
+  rw [← hdim d h1 h2, ← jdim d j hj, ← rankEq d]
   omega
 
 lemma high (d : ℤ) (hd : -1 ≤ d) : finrank ℚ (T1Space d) = 0 := by
-  have sur : ∀ x : Fin 3 → ℚ, ∃ v ∈ JacSub d, ∀ i, v (![0,2,3] i) = x i := by
-    intro x
-    have hh : d = -1 ∨ d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 4 ∨ d = 0 ∨ 5 ≤ d := by omega
-    rcases hh with h|h|h|h|h|h|h
-    · let c : Fin 4 → ℚ := ![0, (3/5) * x 0 + (1/5) * x 1 + (-1/5) * x 2, (1/5) * x 0 + (2/5) * x 1 + (-2/5) * x 2, (-1/5) * x 0 + (-2/5) * x 1 + (-3/5) * x 2]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · intro i hi
-        fin_cases i <;> simp [varWeight, si] at hi <;> first | omega | rfl
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]; (repeat' first | apply And.intro | ring1)
-    · let c : Fin 4 → ℚ := ![(1/8) * x 0 + (1/4) * x 1 + (3/8) * x 2, (3/4) * x 0 + (1/2) * x 1 + (1/4) * x 2, (3/8) * x 0 + (3/4) * x 1 + (1/8) * x 2, 0]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · intro i hi
-        fin_cases i <;> simp [varWeight, si] at hi <;> first | omega | rfl
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]; (repeat' first | apply And.intro | ring1)
-    · let c : Fin 4 → ℚ := ![(-1/7) * x 0 + (-2/7) * x 1 + (2/7) * x 2, (3/7) * x 0 + (-1/7) * x 1 + (1/7) * x 2, 0, (-3/7) * x 0 + (-6/7) * x 1 + (-1/7) * x 2]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · intro i hi
-        fin_cases i <;> simp [varWeight, si] at hi <;> first | omega | rfl
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]; (repeat' first | apply And.intro | ring1)
-    · let c : Fin 4 → ℚ := ![(-1/2) * x 0 + (-1/6) * x 1 + (1/6) * x 2, 0, (-1/2) * x 0 + (1/6) * x 1 + (-1/6) * x 2, (-1) * x 0 + (-2/3) * x 1 + (-1/3) * x 2]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · intro i hi
-        fin_cases i <;> simp [varWeight, si] at hi <;> first | omega | rfl
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]; (repeat' first | apply And.intro | ring1)
-    · let c : Fin 4 → ℚ := ![0, (3/5) * x 0 + (1/5) * x 1 + (-1/5) * x 2, (1/5) * x 0 + (2/5) * x 1 + (-2/5) * x 2, (-1/5) * x 0 + (-2/5) * x 1 + (-3/5) * x 2]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · intro i hi
-        fin_cases i <;> simp [varWeight, si] at hi <;> first | omega | rfl
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]; (repeat' first | apply And.intro | ring1)
-    · let c : Fin 4 → ℚ := ![0, (3/5) * x 0 + (1/5) * x 1 + (-1/5) * x 2, (1/5) * x 0 + (2/5) * x 1 + (-2/5) * x 2, (-1/5) * x 0 + (-2/5) * x 1 + (-3/5) * x 2]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · intro i hi
-        fin_cases i <;> simp [varWeight, si] at hi <;> omega
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]; (repeat' first | apply And.intro | ring1)
-    · let c : Fin 4 → ℚ := ![0, (3/5) * x 0 + (1/5) * x 1 + (-1/5) * x 2, (1/5) * x 0 + (2/5) * x 1 + (-2/5) * x 2, (-1/5) * x 0 + (-2/5) * x 1 + (-3/5) * x 2]
-      refine ⟨jacMat.mulVecLin c, ⟨c, ?_, rfl⟩, ?_⟩
-      · intro i hi
-        fin_cases i <;> simp [varWeight, si] at hi <;> omega
-      · rw [jac]
-        simp [c, Fin.forall_fin_succ]; (repeat' first | apply And.intro | ring1)
-  have inj : ∀ v ∈ HomSub d, (∀ i, v (![0,2,3] i) = 0) → v = 0 := by
-    intro v hv h
-    obtain ⟨_,a,b⟩ := (hom d v).mp hv
-    simp [Fin.forall_fin_succ] at h
-    ext i
-    fin_cases i <;> simp <;> linarith
-  have hj := dim (JacSub d) ![0,2,3] (fun v hv => inj v (incl d hv)) sur
-  have hh := dim (HomSub d) ![0,2,3] inj (by
-    intro x
-    obtain ⟨v,hv,h⟩ := sur x
-    exact ⟨v,incl d hv,h⟩)
-  have he := rankEq d
+  have : HomSub d ≤ JacSub d := by
+    intro v hv
+    obtain ⟨_,a,b⟩ := (hom d v).1 hv
+    obtain ⟨j,hj⟩ : ∃ j : Fin 4, ∀ i, ¬ inSemigroupInt (varWeight i + d) → i = j :=
+      ⟨if d = 1 then 3 else if d = 2 then 2 else if d = 3 then 1 else 0, fun i hi => by
+        rw [si] at hi
+        fin_cases i <;> simp [varWeight] at hi ⊢ <;> split_ifs <;> omega⟩
+    let c : Fin 4 → ℚ := ![0, (3*v 0+v 2-v 3)/5, (v 0+2*v 2-2*v 3)/5, -(v 0+2*v 2+3*v 3)/5]
+    let w : Fin 4 → ℚ := ![5,6,7,8]
+    refine ⟨c - (c j / w j) • w, fun i hi => ?_, ?_⟩
+    · rw [← hj i hi]
+      fin_cases i <;> simp [c,w]
+    · rw [Matrix.mulVecLin_apply]
+      ext i
+      fin_cases i <;> simp [c, w, jacMat, Matrix.mulVec, dotProduct, Fin.sum_univ_succ] <;> linarith
+  have := Submodule.finrank_mono this
+  have := rankEq d
   omega
 
 lemma total : (∑ k ∈ Finset.range 9, finrank ℚ (T1Space ((k : ℤ) - 10))) = 10 := by
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-  change 0 + finrank ℚ (T1Space (-10)) +
-    finrank ℚ (T1Space (-9)) +
-    finrank ℚ (T1Space (-8)) +
-    finrank ℚ (T1Space (-7)) +
-    finrank ℚ (T1Space (-6)) +
-    finrank ℚ (T1Space (-5)) +
-    finrank ℚ (T1Space (-4)) +
-    finrank ℚ (T1Space (-3)) +
-    finrank ℚ (T1Space (-2)) = 10
-  rw [degree0, degree1, degree2, degree3, degree4, degree5, degree6, degree7, degree8]
-
+  have h10 : finrank ℚ (T1Space ((0 : ℕ) - 10)) = 1 := by
+    have h : finrank ℚ (HomSub (-10)) = 1 := by
+      refine dim (HomSub (-10)) ![(3 : Fin 5)] (fun v hv g => ?_) fun x =>
+        ⟨![0,0,0,x 0,x 0], by simp [hom, Fin.forall_fin_succ, genWeight, si], Fin.forall_fin_one.2 rfl⟩
+      obtain ⟨h,a,b⟩ := (hom _ v).1 hv
+      have := h 0 (by decide)
+      have := h 1 (by decide)
+      have := h 2 (by decide)
+      have : v 3 = 0 := g 0
+      ext i
+      fin_cases i <;> simp <;> linarith
+    have := rankEq (-10)
+    rw [h, jdim (-10) 0 (by decide)] at this
+    exact this
+  rw [Finset.sum_range_succ', h10, Finset.sum_congr rfl fun k (hk : k ∈ Finset.range 8) =>
+    mid ((k+1 : ℕ) - 10) (by simp at hk; omega) (by simp at hk; omega)]
+  decide
 
 end OMA.Aux_mo_323921
 
-open OMA.S_mo_323921 OMA.Aux_mo_323921
-
+open OMA.S_mo_323921 OMA.Aux_mo_323921 in
 theorem OMA.solution : type_of% @OMA.S_mo_323921.main := by
-  refine ⟨⟨sg, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, incl, ?_, total⟩, ?_⟩
-  · intro n hn
-    rw [sg, sg]
-    omega
-  · refine ⟨{1,2,3,4,9}, by decide, ?_⟩
-    intro n
-    simp [sg]
-    omega
-  · apply Matrix.ext
-    intro i j
+  refine ⟨⟨sg, fun n hn => by rw [sg, sg]; omega, {1,2,3,4,9}, by decide, fun n => by simp [sg]; omega⟩,
+    ⟨?_, ?_, hsj⟩, ⟨⟨{0,2,3,4,5}, by decide, fun k => by simp [sg, Fin.forall_fin_succ]; omega⟩, incl,
+    fun d hd => hd.elim (low d) (high d), total⟩, ?_⟩
+  · ext i j
     rw [Matrix.transpose_apply, Matrix.neg_apply]
     fin_cases i <;> fin_cases j <;> simp [beMatrix]
   · ext i : 1
     fin_cases i <;> simp [beMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_succ, curveGens] <;> ring
-  · apply Matrix.ext
-    intro i j
-    rw [Matrix.mul_apply, Matrix.zero_apply]
-    fin_cases i <;> fin_cases j <;> simp [syzMat, jacMat, Fin.sum_univ_succ] <;> norm_num
-  · refine ⟨{0,2,3,4,5}, by decide, ?_⟩
-    intro k
-    simp [sg, Fin.forall_fin_succ]
-    omega
-  · intro d hd
-    exact hd.elim (low d) (high d)
-  · intro n p t l g hg ht hl he
-    rw [total] at hl
+  · intros
+    rw [total] at *
     omega

@@ -18,437 +18,145 @@ Formalization: @thomasharvey94.
 
 section
 
-namespace HolderMoment
-open Set Filter
-open scoped Topology
+open OMA.S_mo_95656 MeasureTheory Set Filter
+open scoped ENNReal
+variable {Ω E:Type*} [MeasurableSpace Ω] [PseudoMetricSpace E]
 
-noncomputable def grid (n k:ℕ) : ℝ := (k:ℝ)/(2:ℝ)^n
-noncomputable def ix (n:ℕ) (t:ℝ) : ℕ := ⌊t*(2:ℝ)^n⌋₊
-noncomputable def snap (n:ℕ) (t:ℝ) : ℝ := grid n (ix n t)
-def I := Icc (0:ℝ) 1
+noncomputable def grid (n k:ℕ) : ℝ := k/2^n
 
-theorem ix_bounds {t:ℝ} (ht:0 ≤ t) (n:ℕ) :
-    (ix n t:ℝ) ≤ t*(2:ℝ)^n ∧ t*(2:ℝ)^n < (ix n t:ℝ)+1 :=
-  ⟨Nat.floor_le (mul_nonneg ht (by positivity)),Nat.lt_floor_add_one _⟩
-theorem ix_le {t:ℝ} (ht:t ≤ 1) (n:ℕ) : ix n t ≤ 2^n := by
-  apply Nat.floor_le_of_le
-  push_cast
-  exact mul_le_of_le_one_left (by positivity) ht
-theorem ix_step {t:ℝ} (ht:0 ≤ t) (n:ℕ) : ix (n+1) t=2*ix n t ∨ ix (n+1) t=2*ix n t+1 := by
-  obtain ⟨h1,h2⟩:=ix_bounds ht n
-  obtain ⟨h3,h4⟩:=ix_bounds ht (n+1)
-  rw [pow_succ] at h3 h4
-  have hlo : (2*(ix n t):ℕ) ≤ ix (n+1) t := by
-    by_contra! hh
-    have h : ((ix (n+1) t:ℝ)+1) ≤ 2*(ix n t:ℝ) := by exact_mod_cast (show ix (n+1) t+1 ≤ 2*ix n t by omega)
-    linarith
-  have hhi : ix (n+1) t ≤ 2*ix n t+1 := by
-    by_contra! hh
-    have h : 2*(ix n t:ℝ)+2 ≤ (ix (n+1) t:ℝ) := by exact_mod_cast (show 2*ix n t+2 ≤ ix (n+1) t by omega)
-    linarith
-  omega
-theorem grid_double (n k:ℕ) : grid (n+1) (2*k)=grid n k := by
-  simp [grid,pow_succ]
-  ring
-theorem grid_add (n k:ℕ) : grid n (k+1)-grid n k=(1/2:ℝ)^n := by
-  unfold grid
-  push_cast
-  rw [div_pow,one_pow]
-  ring
-theorem snap_mem {t:ℝ} (ht:t∈I) (n:ℕ) : snap n t∈I := by
-  constructor
-  · dsimp [snap,grid];positivity
-  · dsimp [snap,grid]
-    rw [div_le_one (by positivity)]
-    exact_mod_cast ix_le ht.2 n
-theorem snap_bounds {t:ℝ} (ht:0 ≤ t) (n:ℕ) : snap n t ≤ t ∧ t-snap n t ≤ (1/2:ℝ)^n := by
-  obtain ⟨h1,h2⟩:=ix_bounds ht n
-  unfold snap grid
-  constructor
-  · exact (div_le_iff₀ (by positivity)).mpr h1
-  · rw [div_pow,one_pow]
-    apply (le_div_iff₀ (by positivity)).mpr
-    rw [sub_mul,div_mul_cancel₀ _ (by positivity)]
-    linarith
-theorem snap_tendsto {t:ℝ} (ht:0 ≤ t) : Tendsto (fun n=> snap n t) atTop (𝓝 t) := by
-  apply tendsto_iff_dist_tendsto_zero.mpr
-  apply squeeze_zero (fun _=> dist_nonneg) _ (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num : (1/2:ℝ) < 1))
-  intro n
-  rw [Real.dist_eq,abs_of_nonpos (sub_nonpos.mpr (snap_bounds ht n).1)]
-  linarith [(snap_bounds ht n).2]
-theorem ix_close {s t:ℝ} (hs:0 ≤ s) (hst:s ≤ t) {n:ℕ} (hd:t-s ≤ (1/2:ℝ)^n) :
-    ix n t=ix n s ∨ ix n t=ix n s+1 := by
-  have hmn : ix n s ≤ ix n t := Nat.floor_le_floor (mul_le_mul_of_nonneg_right hst (by positivity))
-  have hmul : (t-s)*(2:ℝ)^n ≤ 1 := by
-    rw [div_pow,one_pow] at hd
-    exact (le_div_iff₀ (by positivity)).mp hd
-  have hhi : ix n t ≤ ix n s+1 := by
-    by_contra! h
-    have h' : (ix n s:ℝ)+2 ≤ (ix n t:ℝ) := by exact_mod_cast (show ix n s+2 ≤ ix n t by omega)
-    linarith [(ix_bounds hs n).2,(ix_bounds (hs.trans hst) n).1]
-  omega
+theorem grid_mem {n k:ℕ} (hk:k ≤ 2^n) : grid n k ∈ I :=
+  ⟨div_nonneg k.cast_nonneg (by positivity),div_le_one_of_le₀ (mod_cast hk) (by positivity)⟩
 
-end HolderMoment
-end
-
-section
-
-namespace HolderMoment
-open Set Filter
-open scoped Topology
-
-noncomputable def ratio (γ:ℝ) : ℝ := (1/2:ℝ)^γ
-noncomputable def chainConstant (γ:ℝ) : ℝ := (1+2/(1-ratio γ))/ratio γ
 theorem ratio_pos (γ:ℝ) : 0 < ratio γ := Real.rpow_pos_of_pos (by norm_num) _
-theorem ratio_lt_one {γ:ℝ} (hγ:0 < γ) : ratio γ < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) hγ
-theorem pow_ratio (γ:ℝ) (n:ℕ) : ((1/2:ℝ)^n)^γ=(ratio γ)^n := by
-  unfold ratio
-  rw [←Real.rpow_natCast_mul (by norm_num),←Real.rpow_mul_natCast (by norm_num),mul_comm]
-theorem constant_pos {γ:ℝ} (hγ:0 < γ) : 0 < chainConstant γ :=
-  div_pos (add_pos zero_lt_one (div_pos (by norm_num) (sub_pos.mpr (ratio_lt_one hγ)))) (ratio_pos _)
 
-variable {E:Type*} [PseudoMetricSpace E]
+theorem ratio_lt_one {γ:ℝ} (hγ:0<γ) : ratio γ < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) hγ
 
-def EdgeBounds (f:ℝ→E) (A r:ℝ) : Prop :=
-  ∀ n k:ℕ, k < 2^n → dist (f (grid n k)) (f (grid n (k+1))) ≤ A*r^n
-
-theorem grid_step_bound {f:ℝ→E} {A r:ℝ} (hA:0 ≤ A) (hr:0 ≤ r) (h1:r ≤ 1) (hf:EdgeBounds f A r)
-    {t:ℝ} (ht:t∈I) (n:ℕ) : dist (f (snap n t)) (f (snap (n+1) t)) ≤ A*r^n := by
-  rcases ix_step ht.1 n with h|h
-  · simp [snap,h,grid_double,mul_nonneg hA (pow_nonneg hr _)]
-  · have hk : 2*ix n t < 2^(n+1) := by have hh:=ix_le ht.2 (n+1);omega
-    have hh:=hf (n+1) (2*ix n t) hk
-    rw [grid_double] at hh
-    simp only [snap,h]
-    exact hh.trans (by rw [pow_succ];exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (pow_nonneg hr n) h1) hA)
-
-theorem snap_error {f:ℝ→E} (hc:ContinuousOn f I) {A r:ℝ} (hA:0 ≤ A) (hr:0 ≤ r) (h1:r < 1)
-    (hf:EdgeBounds f A r) {t:ℝ} (ht:t∈I) (n:ℕ) : dist (f (snap n t)) (f t) ≤ A*r^n/(1-r) := by
-  have hlim : Tendsto (fun n=> f (snap n t)) atTop (𝓝 (f t)) :=
-    (hc t ht).tendsto.comp ((tendsto_nhdsWithin_iff.mpr ⟨snap_tendsto ht.1,Eventually.of_forall (snap_mem ht)⟩))
-  exact dist_le_of_le_geometric_of_tendsto r A h1 (grid_step_bound hA hr h1.le hf ht) hlim n
-
-theorem holder_chain_le {f:ℝ→E} (hc:ContinuousOn f I) {γ A:ℝ} (hγ:0 < γ) (hA:0 ≤ A)
-    (hf:EdgeBounds f A (ratio γ)) {s t:ℝ} (hs:s∈I) (ht:t∈I) (hst:s ≤ t) :
-    dist (f s) (f t) ≤ chainConstant γ*A*(t-s)^γ := by
-  rcases hst.eq_or_lt with rfl|hd
-  · simp [Real.zero_rpow hγ.ne']
-  let r:=ratio γ
-  have hr:0 < r := ratio_pos _
-  have h1:r < 1 := ratio_lt_one hγ
-  obtain ⟨n,hsmall,hlarge⟩ := exists_nat_pow_near_of_lt_one (sub_pos.mpr hd)
-    (show t-s ≤ 1 by linarith [hs.1,ht.2]) (by norm_num : (0:ℝ) < 1/2) (by norm_num)
-  have hsn:=snap_error hc hA hr.le h1 hf hs n
-  have htn:=snap_error hc hA hr.le h1 hf ht n
-  have hmiddle : dist (f (snap n s)) (f (snap n t)) ≤ A*r^n := by
-    rcases ix_close hs.1 hd.le hlarge with h|h
-    · simp [snap,h,mul_nonneg hA (pow_nonneg hr.le _)]
-    · have hk : ix n s < 2^n := by have hh:=ix_le ht.2 n;omega
-      simpa [snap,h] using hf n (ix n s) hk
-  have htri : dist (f s) (f t) ≤ (1+2/(1-r))*A*r^n := by
-    have htri := dist_triangle4 (f s) (f (snap n s)) (f (snap n t)) (f t)
-    rw [dist_comm (f (snap n s)) (f s)] at hsn
-    calc _ ≤ _ := htri
-         _ ≤ A*r^n/(1-r)+A*r^n+A*r^n/(1-r) := by linarith
-         _ = _ := by ring
-  have hpow := Real.rpow_le_rpow (by positivity : (0:ℝ) ≤ (1/2:ℝ)^(n+1)) hsmall.le hγ.le
-  rw [pow_ratio,pow_succ] at hpow
-  have he : r^n ≤ (t-s)^γ/r := (le_div_iff₀ hr).mpr hpow
-  calc _ ≤ _ := htri
-       _ ≤ (1+2/(1-r))*A*((t-s)^γ/r) := mul_le_mul_of_nonneg_left he (mul_nonneg (add_nonneg zero_le_one (div_nonneg (by norm_num) (sub_nonneg.mpr h1.le))) hA)
-       _ = _ := by unfold chainConstant;dsimp [r];ring
-
-theorem holder_chain {f:ℝ→E} (hc:ContinuousOn f I) {γ A:ℝ} (hγ:0 < γ) (hA:0 ≤ A)
-    (hf:EdgeBounds f A (ratio γ)) {s t:ℝ} (hs:s∈I) (ht:t∈I) :
-    dist (f s) (f t) ≤ chainConstant γ*A*(dist s t)^γ := by
-  rcases le_total s t with h|h
-  · simpa [Real.dist_eq,abs_of_nonpos (sub_nonpos.mpr h),neg_sub] using holder_chain_le hc hγ hA hf hs ht h
+theorem chain {f:ℝ→E} (hc:ContinuousOn f I) {γ A:ℝ} (hγ:0<γ) (hA:0≤A)
+    (hf:∀ n k:ℕ,k<2^n → dist (f (grid n k)) (f (grid n (k+1))) ≤ A*ratio γ^n) {s t:ℝ} (hs:s∈I) (ht:t∈I) :
+    dist (f s) (f t) ≤ chainConstant γ*A*dist s t^γ := by
+  wlog hst : s ≤ t generalizing s t
   · rw [dist_comm (f s),dist_comm s]
-    simpa [Real.dist_eq,abs_of_nonpos (sub_nonpos.mpr h),neg_sub] using holder_chain_le hc hγ hA hf ht hs h
+    exact this ht hs (le_of_not_ge hst)
+  rw [dist_comm s,Real.dist_eq,abs_of_nonneg (sub_nonneg.2 hst)]
+  obtain rfl|hd := hst.eq_or_lt
+  · simp [Real.zero_rpow hγ.ne']
+  let r := ratio γ
+  have hr : 0 < r := ratio_pos γ
+  have h1 : r < 1 := ratio_lt_one hγ
+  have adj (n k l:ℕ) (hk:k ≤ l) (hl:l ≤ k+1) (hn:l ≤ 2^n) : dist (f (grid n k)) (f (grid n l)) ≤ A*r^n := by
+    obtain rfl|rfl : l = k ∨ l = k+1 := by omega
+    · rw [dist_self]; positivity
+    · exact hf n k (by omega)
+  have ixle (u) (hu:u∈I) (n:ℕ) : ⌊u*2^n⌋₊ ≤ 2^n :=
+    Nat.floor_le_of_le (by simpa using mul_le_of_le_one_left (pow_nonneg zero_le_two n) hu.2)
+  have err (u) (hu:u∈I) (n) : dist (f (grid n ⌊u*2^n⌋₊)) (f u) ≤ A*r^n/(1-r) := by
+    refine dist_le_of_le_geometric_of_tendsto (f := fun n => f (grid n ⌊u*2^n⌋₊)) r A h1 (fun m => ?_) ?_ n
+    · have e : ⌊u*2^(m+1)⌋₊/2 = ⌊u*2^m⌋₊ := by
+        rw [← Nat.floor_div_ofNat,pow_succ,← mul_assoc,mul_div_cancel_right₀ _ two_ne_zero]
+      have := adj (m+1) (2*⌊u*2^m⌋₊) ⌊u*2^(m+1)⌋₊ (by omega) (by omega) (ixle u hu _)
+      rw [show grid (m+1) (2*⌊u*2^m⌋₊) = grid m ⌊u*2^m⌋₊ by simp [grid,pow_succ',mul_div_mul_left]] at this
+      exact this.trans (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hr.le h1.le m.le_succ) hA)
+    · exact (hc u hu).tendsto.comp (tendsto_nhdsWithin_iff.2
+        ⟨(tendsto_nat_floor_mul_div_atTop hu.1).comp (tendsto_pow_atTop_atTop_of_one_lt one_lt_two),
+          .of_forall fun n => grid_mem (ixle u hu n)⟩)
+  obtain ⟨n,hsmall,hlarge⟩ := exists_nat_pow_near_of_lt_one (sub_pos.2 hd)
+    (show t-s ≤ 1 by linarith [hs.1,ht.2]) (by norm_num : (0:ℝ) < 1/2) (by norm_num)
+  rw [one_div_pow,le_div_iff₀ (by positivity)] at hlarge
+  have he : r^n ≤ (t-s)^γ/r := (le_div_iff₀ hr).2 <| (pow_succ r n).symm.trans_le <|
+    (Real.rpow_pow_comm (by norm_num) γ (n+1)).trans_le (Real.rpow_le_rpow (by positivity) hsmall.le hγ.le)
+  refine (dist_triangle4_left (f (grid n ⌊s*2^n⌋₊)) (f (grid n ⌊t*2^n⌋₊)) _ _).trans ?_
+  have mid := adj n ⌊s*2^n⌋₊ ⌊t*2^n⌋₊ (Nat.floor_mono (by gcongr))
+    ((Nat.floor_mono (by linarith : t*2^n ≤ s*2^n+1)).trans_eq (Nat.floor_add_one (mul_nonneg hs.1 (by positivity))))
+    (ixle t ht n)
+  have := mul_le_mul_of_nonneg_left he (show 0 ≤ (1+2/(1-r))*A by have := sub_pos.2 h1; positivity)
+  unfold chainConstant
+  linear_combination mid+err s hs n+err t ht n+this
 
-end HolderMoment
-end
-
-section
-
-namespace HolderMoment
-open MeasureTheory Set Filter
-open scoped ENNReal NNReal Topology
-variable {Ω E:Type*} [MeasurableSpace Ω] [PseudoMetricSpace E]
-
-noncomputable def jump (X:ℝ→Ω→E) (n k:ℕ) (ω:Ω) := dist (X (grid n k) ω) (X (grid n (k+1)) ω)
-noncomputable def weightedJump (X:ℝ→Ω→E) (p γ:ℝ) (n k:ℕ) (ω:Ω) :=
-  ENNReal.ofReal (((ratio γ)^(-p))^n)*ENNReal.ofReal ((jump X n k ω)^p)
-noncomputable def budget (X:ℝ→Ω→E) (p γ:ℝ) (ω:Ω) :=
-  ∑' n:ℕ,∑ k∈Finset.range (2^n),weightedJump X p γ n k ω
-noncomputable def seriesRatio (p γ R:ℝ) := 2*(ratio γ)^(-p)*R
-def IncrementMeasurable (X:ℝ→Ω→E) := ∀ s t:ℝ, Measurable (fun ω=>dist (X s ω) (X t ω))
-
-theorem measurable_jump {X:ℝ→Ω→E} (hm:IncrementMeasurable X) (p γ:ℝ) (n k:ℕ) :
-    Measurable (weightedJump X p γ n k) :=
-  measurable_const.mul (ENNReal.measurable_ofReal.comp ((hm _ _).pow_const _))
-theorem measurable_budget {X:ℝ→Ω→E} (hm:IncrementMeasurable X) (p γ:ℝ) :
-    Measurable (budget X p γ) := Measurable.tsum (fun n=>Finset.measurable_sum _ (fun k _=>measurable_jump hm p γ n k))
-
-theorem budget_expectation (μ:Measure Ω) {X:ℝ→Ω→E} (hm:IncrementMeasurable X)
-    {p γ K R:ℝ} (hK:0≤ K) (hR:0≤ R) (hsmall:seriesRatio p γ R<1)
-    (hinc:∀ n k:ℕ, k<2^n → (∫⁻ ω,ENNReal.ofReal ((jump X n k ω)^p) ∂μ)≤ ENNReal.ofReal (K*R^n)) :
-    (∫⁻ ω,budget X p γ ω ∂μ) ≤ ENNReal.ofReal (K/(1-seriesRatio p γ R)) := by
-  let A:ℝ := (ratio γ)^(-p)
-  let q:=seriesRatio p γ R
-  have hA : 0≤ A := (Real.rpow_pos_of_pos (ratio_pos _) _).le
-  have hq : 0≤ q := mul_nonneg (mul_nonneg (by norm_num) hA) hR
-  have hterm (n k:ℕ) (hk:k<2^n) :
-      (∫⁻ ω,weightedJump X p γ n k ω ∂μ) ≤ ENNReal.ofReal ((A^n)*(K*R^n)) := by
-    unfold weightedJump
-    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,ENNReal.ofReal_mul (pow_nonneg hA n)]
-    gcongr;exact hinc n k hk
-  have hrow (n:ℕ) : (∫⁻ ω,∑ k∈Finset.range (2^n),weightedJump X p γ n k ω ∂μ) ≤ ENNReal.ofReal (K*q^n) := by
-    rw [lintegral_finsetSum _ (fun k _=>measurable_jump hm p γ n k)]
-    calc _ ≤ ∑ _k∈Finset.range (2^n),ENNReal.ofReal ((A^n)*(K*R^n)) :=
-             Finset.sum_le_sum (fun k hk=>hterm n k (Finset.mem_range.mp hk))
-         _ = _ := by
-           rw [←ENNReal.ofReal_sum_of_nonneg (fun _ _=>mul_nonneg (pow_nonneg hA _) (mul_nonneg hK (pow_nonneg hR _)))]
-           congr 1
-           simp only [Finset.sum_const,Finset.card_range,nsmul_eq_mul,Nat.cast_pow,Nat.cast_ofNat]
-           change _=K*(2*A*R)^n
-           rw [mul_pow,mul_pow]
-           ring
-  unfold budget
-  rw [lintegral_tsum (fun n=>(Finset.measurable_sum _ (fun k _=>measurable_jump hm p γ n k)).aemeasurable)]
-  calc _ ≤ ∑' n:ℕ,ENNReal.ofReal (K*q^n) := ENNReal.tsum_le_tsum hrow
-       _ = _ := by
-         rw [←ENNReal.ofReal_tsum_of_nonneg (fun n=>mul_nonneg hK (pow_nonneg hq _)) ((summable_geometric_of_lt_one hq hsmall).mul_left K),
-           tsum_mul_left,tsum_geometric_of_lt_one hq hsmall,div_eq_mul_inv]
-
-omit [MeasurableSpace Ω] in
-theorem budget_edges (X:ℝ→Ω→E) {γ p:ℝ} (hp:0< p) (ω:Ω) (hfin:budget X p γ ω≠∞) :
-    EdgeBounds (fun t=>X t ω) ((budget X p γ ω).toReal^(p⁻¹)) (ratio γ) := by
-  intro n k hk
-  have h : weightedJump X p γ n k ω ≤ budget X p γ ω :=
-    (Finset.single_le_sum (f:=fun j=>weightedJump X p γ n j ω) (fun _ _=>zero_le) (Finset.mem_range.mpr hk)).trans (ENNReal.le_tsum (f:=fun m=>∑ j∈Finset.range (2^m),weightedJump X p γ m j ω) n)
-  have hj : 0 ≤ jump X n k ω := dist_nonneg
-  have hr : 0 ≤ ratio γ := (ratio_pos _).le
-  have he : weightedJump X p γ n k ω = ENNReal.ofReal ((jump X n k ω/(ratio γ)^n)^p) := by
-    rw [weightedJump,←ENNReal.ofReal_mul (pow_nonneg (Real.rpow_pos_of_pos (ratio_pos _) _).le _),Real.div_rpow hj (pow_nonneg hr n)]
-    congr 1
-    rw [Real.rpow_neg hr,inv_pow,←Real.rpow_natCast_mul hr,←Real.rpow_mul_natCast hr,mul_comm (n:ℝ) p]
-    ring
-  rw [he] at h
-  have hv := (ENNReal.toReal_mono hfin h)
-  rw [ENNReal.toReal_ofReal (Real.rpow_nonneg (div_nonneg hj (pow_nonneg hr n)) _)] at hv
-  have hpow := Real.rpow_le_rpow (Real.rpow_nonneg (div_nonneg hj (pow_nonneg hr n)) _) hv (inv_nonneg.mpr hp.le)
-  rw [←Real.rpow_mul (div_nonneg hj (pow_nonneg hr n)),mul_inv_cancel₀ hp.ne',Real.rpow_one] at hpow
-  exact (div_le_iff₀ (pow_pos (ratio_pos _) n)).mp hpow
-
-end HolderMoment
-end
-
-section
-
-namespace HolderMoment
-open MeasureTheory Set Filter
-open scoped ENNReal NNReal Topology
-variable {Ω E:Type*} [MeasurableSpace Ω] [PseudoMetricSpace E]
-
-noncomputable def quotient (f:ℝ→E) (γ s t:ℝ) : ℝ≥0∞ :=
-  ENNReal.ofReal (dist (f s) (f t)/(dist s t)^γ)
-noncomputable def seminorm (f:ℝ→E) (γ:ℝ) : ℝ≥0∞ := ⨆ (s:I) (t:I),quotient f γ s t
-noncomputable def dyadicSemi (f:ℝ→E) (γ:ℝ) : ℝ≥0∞ :=
-  ⨆ (n:ℕ) (k:Fin (2^n+1)) (j:Fin (2^n+1)),quotient f γ (grid n k) (grid n j)
-
-theorem grid_mem (n k:ℕ) (hk:k≤2^n) : grid n k∈I := by
-  constructor
-  · dsimp [grid];positivity
-  · rw [grid,div_le_one (by positivity)];exact_mod_cast hk
-
-theorem seminorm_dyadic {f:ℝ→E} {γ:ℝ} (hγ:0<γ) (hf:ContinuousOn f I) :
-    seminorm f γ=dyadicSemi f γ := by
-  apply le_antisymm
-  · apply iSup_le;intro s
-    apply iSup_le;intro t
-    by_cases hst:s=t
-    · subst t;simp [quotient,Real.zero_rpow hγ.ne']
-    have hs := (tendsto_nhdsWithin_iff.mpr ⟨snap_tendsto s.2.1,Eventually.of_forall (snap_mem s.2)⟩)
-    have ht := (tendsto_nhdsWithin_iff.mpr ⟨snap_tendsto t.2.1,Eventually.of_forall (snap_mem t.2)⟩)
-    have hnum := ((hf s s.2).tendsto.comp hs).dist ((hf t t.2).tendsto.comp ht)
-    have hdist := (snap_tendsto s.2.1).dist (snap_tendsto t.2.1)
-    have hpos : 0<dist (s:ℝ) t := dist_pos.mpr (fun he=>hst (Subtype.ext he))
-    have hden := hdist.rpow_const (p:=γ) (Or.inl hpos.ne')
-    have hlim := ENNReal.continuous_ofReal.continuousAt.tendsto.comp (hnum.div hden (Real.rpow_pos_of_pos hpos γ).ne')
-    apply le_of_tendsto' hlim
-    intro n
-    let k : Fin (2^n+1) := ⟨ix n s,Nat.lt_succ_of_le (ix_le s.2.2 n)⟩
-    let j : Fin (2^n+1) := ⟨ix n t,Nat.lt_succ_of_le (ix_le t.2.2 n)⟩
-    exact le_iSup_of_le n (le_iSup_of_le k (le_iSup_of_le j le_rfl))
-  · apply iSup_le;intro n
-    apply iSup_le;intro k
-    apply iSup_le;intro j
-    exact le_iSup_of_le (⟨_,grid_mem n k (Nat.le_of_lt_succ k.isLt)⟩:I)
-      (le_iSup_of_le (⟨_,grid_mem n j (Nat.le_of_lt_succ j.isLt)⟩:I) le_rfl)
-
-theorem seminorm_meas (μ:Measure Ω) {X:ℝ→Ω→E} (hm:IncrementMeasurable X) {γ:ℝ} (hγ:0<γ)
-    (hc:∀ᵐ ω ∂μ,ContinuousOn (fun t=>X t ω) I) :
-    AEMeasurable (fun ω=>seminorm (fun t=>X t ω) γ) μ := by
-  have hdy : Measurable (fun ω=>dyadicSemi (fun t=>X t ω) γ) :=
-    Measurable.iSup (fun n=>Measurable.iSup (fun k=>Measurable.iSup (fun j=>ENNReal.measurable_ofReal.comp ((hm _ _).div_const _))))
-  exact hdy.aemeasurable.congr (hc.mono (fun _ h=>(seminorm_dyadic hγ h).symm))
-
-omit [MeasurableSpace Ω] in
-theorem semi_le_budget {X:ℝ→Ω→E} {γ p:ℝ} (hγ:0<γ) (hp:0<p) {ω:Ω}
-    (hc:ContinuousOn (fun t=>X t ω) I) :
-    (seminorm (fun t=>X t ω) γ)^p ≤ ENNReal.ofReal ((chainConstant γ)^p)*budget X p γ ω := by
-  have hC:=constant_pos hγ
-  by_cases hfin:budget X p γ ω=∞
-  · simp [hfin,(ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos hC p)).ne']
-  let D:=budget X p γ ω
-  let A:=D.toReal^(p⁻¹)
-  have hA:0≤A := Real.rpow_nonneg ENNReal.toReal_nonneg _
-  have hs : seminorm (fun t=>X t ω) γ ≤ ENNReal.ofReal (chainConstant γ*A) := by
-    apply iSup_le;intro s
-    apply iSup_le;intro t
-    apply ENNReal.ofReal_le_ofReal
-    by_cases he:s=t
-    · subst t;simp [mul_nonneg hC.le hA]
-    have hd : 0<dist (s:ℝ) t := dist_pos.mpr (fun h=>he (Subtype.ext h))
-    exact (div_le_iff₀ (Real.rpow_pos_of_pos hd γ)).mpr <| holder_chain hc hγ hA (budget_edges X hp ω hfin) s.2 t.2
-  apply (ENNReal.rpow_le_rpow hs hp.le).trans_eq
-  rw [ENNReal.ofReal_rpow_of_nonneg (mul_nonneg hC.le hA) hp.le,Real.mul_rpow hC.le hA,ENNReal.ofReal_mul (Real.rpow_nonneg hC.le _)]
-  dsimp [A]
-  rw [←Real.rpow_mul ENNReal.toReal_nonneg,inv_mul_cancel₀ hp.ne',Real.rpow_one,ENNReal.ofReal_toReal hfin]
-
-theorem seminorm_moment (μ:Measure Ω) {X:ℝ→Ω→E} (hm:IncrementMeasurable X) {p γ K R:ℝ}
-    (hp:0<p) (hγ:0<γ) (hK:0≤K) (hR:0≤R) (hsmall:seriesRatio p γ R<1)
-    (hc:∀ᵐ ω ∂μ,ContinuousOn (fun t=>X t ω) I)
-    (hinc:∀ n k:ℕ,k<2^n → (∫⁻ ω,ENNReal.ofReal ((jump X n k ω)^p) ∂μ)≤ENNReal.ofReal (K*R^n)) :
-    (∫⁻ ω,(seminorm (fun t=>X t ω) γ)^p ∂μ) ≤ ENNReal.ofReal ((chainConstant γ)^p*(K/(1-seriesRatio p γ R))) := by
-  apply (lintegral_mono_ae (hc.mono fun _ h=>semi_le_budget hγ hp h)).trans
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,ENNReal.ofReal_mul (Real.rpow_nonneg (constant_pos hγ).le _)]
-  gcongr;exact budget_expectation μ hm hK hR hsmall hinc
-
-end HolderMoment
-end
-
-section
-
-namespace HolderMoment
-open MeasureTheory Set Filter
-open scoped ENNReal NNReal Topology
-variable {Ω E:Type*} [MeasurableSpace Ω] [PseudoMetricSpace E]
-
-theorem seriesRatio_eq (p γ β:ℝ) : seriesRatio p γ (ratio (1+β))=ratio (β-γ*p) := by
-  unfold seriesRatio ratio
-  rw [←Real.rpow_mul (by norm_num : (0:ℝ) ≤ 1/2)]
-  calc
-    _ = (1/2:ℝ)^(-1:ℝ)*(1/2:ℝ)^(γ*(-p))*(1/2:ℝ)^(1+β) := by norm_num
-    _ = _ := by rw [←Real.rpow_add (by norm_num),←Real.rpow_add (by norm_num)];congr 1;ring
-
-theorem holder_seminorm_moment (μ:Measure Ω) {X:ℝ→Ω→E} (hm:IncrementMeasurable X)
-    {p γ β K:ℝ} (hp:0 < p) (hγ:0 < γ) (hgap:γ*p < β) (hK:0 ≤ K)
-    (hc:∀ᵐ ω ∂μ,ContinuousOn (fun t=>X t ω) I)
-    (hinc:∀ s∈I,∀ t∈I,(∫⁻ ω,ENNReal.ofReal ((dist (X s ω) (X t ω))^p) ∂μ) ≤
-      ENNReal.ofReal (K*(dist s t)^(1+β))) :
-    (∫⁻ ω,(seminorm (fun t=>X t ω) γ)^p ∂μ) ≤
-      ENNReal.ofReal ((chainConstant γ)^p*(K/(1-ratio (β-γ*p)))) := by
-  rw [←seriesRatio_eq p γ β]
-  apply seminorm_moment μ hm hp hγ hK (ratio_pos _).le
-    (by rw [seriesRatio_eq];exact ratio_lt_one (sub_pos.mpr hgap)) hc
-  intro n k hk
-  have h := hinc _ (grid_mem n k hk.le) _ (grid_mem n (k+1) hk)
-  rw [Real.dist_eq,abs_sub_comm,grid_add,abs_of_nonneg (by positivity),pow_ratio] at h
-  exact h
-
-end HolderMoment
-end
-
-section
-
-namespace HolderMoment
-open MeasureTheory Set Filter
-open scoped ENNReal NNReal Topology
-variable {Ω E:Type*} [MeasurableSpace Ω] [PseudoMetricSpace E]
-
-noncomputable def radius (f:ℝ→E) (y:E) : ℝ≥0∞ := ⨆ t:I,ENNReal.ofReal (dist (f t) y)
-noncomputable def fullNorm (f:ℝ→E) (γ:ℝ) (y:E) := radius f y + seminorm f γ
-
-theorem radius_dyadic {f:ℝ→E} (hf:ContinuousOn f I) (y:E) :
-    radius f y = ⨆ (n:ℕ) (k:Fin (2^n+1)),ENNReal.ofReal (dist (f (grid n k)) y) := by
-  apply le_antisymm
-  · apply iSup_le;intro t
-    have ht := (tendsto_nhdsWithin_iff.mpr ⟨snap_tendsto t.2.1,Eventually.of_forall (snap_mem t.2)⟩)
-    have hd := ((hf t t.2).tendsto.comp ht).dist (tendsto_const_nhds (x:=y))
-    apply le_of_tendsto' (ENNReal.continuous_ofReal.continuousAt.tendsto.comp hd)
-    intro n
-    let k : Fin (2^n+1) := ⟨ix n t,Nat.lt_succ_of_le (ix_le t.2.2 n)⟩
-    exact le_iSup_of_le n (le_iSup_of_le k le_rfl)
-  · apply iSup_le;intro n
-    apply iSup_le;intro k
-    exact le_iSup_of_le (⟨_,grid_mem n k (Nat.le_of_lt_succ k.isLt)⟩:I) le_rfl
-
-theorem fullNorm_meas (μ:Measure Ω) {X:ℝ→Ω→E} {y:E} (hm:IncrementMeasurable X)
-    (hy:∀ t:ℝ,Measurable (fun ω=>dist (X t ω) y)) {γ:ℝ} (hγ:0 < γ)
-    (hc:∀ᵐ ω ∂μ,ContinuousOn (fun t=>X t ω) I) :
-    AEMeasurable (fun ω=>fullNorm (fun t=>X t ω) γ y) μ := by
-  have hdy : Measurable (fun ω=>⨆ (n:ℕ) (k:Fin (2^n+1)),ENNReal.ofReal (dist (X (grid n k) ω) y)) :=
-    Measurable.iSup (fun n=>Measurable.iSup (fun k=>ENNReal.measurable_ofReal.comp (hy _)))
-  have hrad : AEMeasurable (fun ω=>radius (fun t=>X t ω) y) μ :=
-    hdy.aemeasurable.congr (hc.mono fun _ h=>(radius_dyadic h y).symm)
-  exact hrad.add (seminorm_meas μ hm hγ hc)
-
-theorem radius_le (f:ℝ→E) {γ:ℝ} (hγ:0 < γ) (y:E) :
-    radius f y ≤ ENNReal.ofReal (dist (f 0) y)+seminorm f γ := by
-  apply iSup_le;intro t
-  have htri := ENNReal.ofReal_le_ofReal (dist_triangle (f t) (f 0) y)
-  rw [ENNReal.ofReal_add dist_nonneg dist_nonneg,add_comm] at htri
-  apply htri.trans
-  gcongr
-  have hright : quotient f γ t 0 ≤ seminorm f γ :=
-    le_iSup_of_le t (le_iSup_of_le (⟨0,by constructor <;> norm_num⟩:I) le_rfl)
-  apply LE.le.trans _ hright
-  apply ENNReal.ofReal_le_ofReal
-  by_cases h:(t:ℝ)=0
-  · simp [h]
-  have hd : 0 < dist (t:ℝ) 0 := dist_pos.mpr h
-  have hle : dist (t:ℝ) 0 ≤ 1 := by simpa [Real.dist_eq,abs_of_nonneg t.2.1] using t.2.2
-  exact (le_div_iff₀ (Real.rpow_pos_of_pos hd γ)).mpr
-    (mul_le_of_le_one_right dist_nonneg (Real.rpow_le_one hd.le hle hγ.le))
-
-theorem fullNorm_pow_le (f:ℝ→E) {p γ:ℝ} (hp:0 < p) (hγ:0 < γ) (y:E) :
-    (fullNorm f γ y)^p ≤ (3:ℝ≥0∞)^p*((ENNReal.ofReal (dist (f 0) y))^p+(seminorm f γ)^p) := by
-  let a:=ENNReal.ofReal (dist (f 0) y)
-  let s:=seminorm f γ
-  have hnorm : fullNorm f γ y ≤ (3:ℝ≥0∞)*max a s := by
-    calc
-      _ ≤ (a+s)+s := add_le_add_left (radius_le f hγ y) s
-      _ ≤ (max a s+max a s)+max a s := add_le_add (add_le_add (le_max_left ..) (le_max_right ..)) (le_max_right ..)
-      _ = _ := by ring
-  apply (ENNReal.rpow_le_rpow hnorm hp.le).trans
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le]
-  gcongr
-  rcases le_total a s with h|h
-  · rw [max_eq_right h];exact le_add_self
-  · rw [max_eq_left h];exact le_self_add
-
-theorem holder_full_moment (μ:Measure Ω) {X:ℝ→Ω→E} {y:E} (hm:IncrementMeasurable X)
-    (hy:∀ t:ℝ,Measurable (fun ω=>dist (X t ω) y)) {p γ β K M:ℝ}
-    (hp:0 < p) (hγ:0 < γ) (hgap:γ*p < β) (hK:0 ≤ K)
-    (hc:∀ᵐ ω ∂μ,ContinuousOn (fun t=>X t ω) I)
-    (hinc:∀ s∈I,∀ t∈I,(∫⁻ ω,ENNReal.ofReal ((dist (X s ω) (X t ω))^p) ∂μ) ≤
-      ENNReal.ofReal (K*(dist s t)^(1+β)))
-    (hinit:(∫⁻ ω,(ENNReal.ofReal (dist (X 0 ω) y))^p ∂μ) ≤ ENNReal.ofReal M) :
-    (∫⁻ ω,(fullNorm (fun t=>X t ω) γ y)^p ∂μ) ≤ (3:ℝ≥0∞)^p*
-      (ENNReal.ofReal M+ENNReal.ofReal ((chainConstant γ)^p*(K/(1-ratio (β-γ*p))))) := by
-  apply (lintegral_mono (fun ω=>fullNorm_pow_le (fun t=>X t ω) hp hγ y)).trans
-  rw [lintegral_const_mul' _ _ (by finiteness),lintegral_add_left]
-  · gcongr
-    exact holder_seminorm_moment μ hm hp hγ hgap hK hc hinc
-  · exact (ENNReal.measurable_ofReal.comp (hy 0)).pow_const _
-
-end HolderMoment
-end
+theorem meas_sup (μ:Measure Ω) {α} [TopologicalSpace α] [TopologicalSpace.SeparableSpace α] {g:α→Ω→ℝ≥0∞}
+    (hg:∀ a,Measurable (g a)) (h:∀ᵐ ω ∂μ,LowerSemicontinuous (g · ω)) : AEMeasurable (fun ω=>⨆ a,g a ω) μ := by
+  obtain ⟨S,hS,hd⟩ := TopologicalSpace.exists_countable_dense α
+  refine (Measurable.biSup S hS fun a _ => hg a).aemeasurable.congr (h.mono fun ω h => le_antisymm
+    (iSup₂_le fun a _ => le_iSup (g · ω) a) (iSup_le fun a => ?_))
+  exact closure_minimal (fun x hx => le_biSup (g · ω) hx) (h.isClosed_preimage _) (hd a)
 
 theorem OMA.solution : type_of% @OMA.S_mo_95656.main := by
   intro Ω E instΩ instE μ X y hm hy p γ β K hp hγ hgap hK hc hinc
-  exact ⟨HolderMoment.seminorm_meas μ hm hγ hc, HolderMoment.fullNorm_meas μ hm hy hγ hc,
-    HolderMoment.holder_seminorm_moment μ hm hp hγ hgap hK hc hinc,
-    fun M hi=>HolderMoment.holder_full_moment μ hm hy hp hγ hgap hK hc hinc hi⟩
+  have hs : AEMeasurable (fun ω=>seminorm (fun t=>X t ω) γ) μ := by
+    simp only [seminorm,iSup_prod']
+    refine meas_sup μ (fun a => ((hm _ _).div_const _).ennreal_ofReal) (hc.mono fun ω h x z hz => ?_)
+    have hx : (x.1:ℝ) ≠ x.2 := fun he => by simp [he,Real.zero_rpow hγ.ne'] at hz
+    have : Continuous fun u:I => X u ω := h.domRestrict
+    exact (ENNReal.continuous_ofReal.continuousAt.comp (ContinuousAt.div ((this.comp continuous_fst).dist (this.comp continuous_snd)).continuousAt
+      ((by fun_prop : Continuous fun a:I×I => dist (a.1:ℝ) a.2).continuousAt.rpow_const (.inr hγ.le))
+      (Real.rpow_pos_of_pos (dist_pos.2 hx) _).ne')).eventually_const_lt hz
+  have hr := ratio_pos γ
+  have hC : 0 < chainConstant γ := div_pos (by have := sub_pos.2 (ratio_lt_one hγ); positivity) hr
+  let T := fun (n k:ℕ) ω => ENNReal.ofReal ((dist (X (grid n k) ω) (X (grid n (k+1)) ω)/ratio γ^n)^p)
+  have hT (n k) : Measurable (T n k) := (((hm _ _).div_const _).pow_const _).ennreal_ofReal
+  have hb : (∫⁻ ω,seminorm (fun t=>X t ω) γ^p ∂μ) ≤ ENNReal.ofReal (chainConstant γ^p*(K/(1-ratio (β-γ*p)))) := by
+    refine (lintegral_mono_ae (g := fun ω => ENNReal.ofReal (chainConstant γ^p)*∑' n,∑ k∈Finset.range (2^n),T n k ω)
+      (hc.mono fun ω h => ?_)).trans ?_
+    · set D := ∑' n,∑ k∈Finset.range (2^n),T n k ω
+      obtain hfin|hfin := eq_or_ne D ∞
+      · simp [hfin,ENNReal.mul_top,Real.rpow_pos_of_pos hC]
+      have hs : seminorm (fun t=>X t ω) γ ≤ ENNReal.ofReal (chainConstant γ*D.toReal^p⁻¹) := by
+        refine iSup₂_le fun s t => ENNReal.ofReal_le_ofReal (div_le_of_le_mul₀ (by positivity) (by positivity)
+          (chain h hγ (by positivity) (fun n k hk => ?_) s.2 t.2))
+        have := ENNReal.toReal_mono hfin <| (Finset.single_le_sum (f := (T n · ω)) (fun _ _ => zero_le)
+          (Finset.mem_range.2 hk)).trans (ENNReal.le_tsum n)
+        rw [ENNReal.toReal_ofReal (by positivity),← Real.le_rpow_inv_iff_of_pos (by positivity) ENNReal.toReal_nonneg hp] at this
+        exact (div_le_iff₀ (by positivity)).1 this
+      refine (ENNReal.rpow_le_rpow hs hp.le).trans_eq ?_
+      rw [ENNReal.ofReal_mul hC.le,ENNReal.mul_rpow_of_nonneg _ _ hp.le,ENNReal.ofReal_rpow_of_pos hC,
+        ← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (inv_nonneg.2 hp.le),ENNReal.ofReal_toReal hfin,
+        ENNReal.rpow_inv_rpow hp.ne']
+    have hq0 := ratio_pos (β-γ*p)
+    have hq1 := ratio_lt_one (sub_pos.2 hgap)
+    have e : ratio (β-γ*p) = 2*(ratio γ^p)⁻¹*ratio (1+β) := by
+      have h : (0:ℝ) < 1/2 := by norm_num
+      unfold ratio
+      rw [Real.rpow_add h,Real.rpow_sub h,Real.rpow_mul h.le,Real.rpow_one]
+      ring
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,ENNReal.ofReal_mul (by positivity),
+      lintegral_tsum fun n => (Finset.measurable_sum _ fun k _ => hT n k).aemeasurable]
+    gcongr
+    refine (ENNReal.tsum_le_tsum (g := fun n => ENNReal.ofReal (K*ratio (β-γ*p)^n)) fun n => ?_).trans_eq ?_
+    · rw [lintegral_finsetSum _ fun k _ => hT n k]
+      refine (Finset.sum_le_card_nsmul _ _ (ENNReal.ofReal (((ratio γ^n)^p)⁻¹*(K*ratio (1+β)^n))) fun k hk => ?_).trans_eq ?_
+      · have hk := Finset.mem_range.1 hk
+        simp only [T,Real.div_rpow dist_nonneg (pow_nonneg hr.le n)]
+        simp_rw [div_eq_inv_mul,ENNReal.ofReal_mul (inv_nonneg.2 (Real.rpow_nonneg (pow_nonneg hr.le n) p))]
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        gcongr
+        refine (hinc _ (grid_mem hk.le) _ (grid_mem hk)).trans_eq ?_
+        rw [show dist (grid n k) (grid n (k+1)) = (1/2)^n by simp [grid,add_div],← Real.rpow_pow_comm (by norm_num)]
+        rfl
+      · rw [Finset.card_range,← ENNReal.ofReal_nsmul,e,← Real.rpow_pow_comm hr.le,nsmul_eq_mul,mul_pow,mul_pow,inv_pow]
+        push_cast
+        ring_nf
+    · rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => by positivity) ((summable_geometric_of_lt_one hq0.le hq1).mul_left K),
+        tsum_mul_left,tsum_geometric_of_lt_one hq0.le hq1,div_eq_mul_inv]
+  refine ⟨hs,?_,hb,fun M hi => ?_⟩
+  · refine (meas_sup μ (fun t:I => (hy t).ennreal_ofReal) (hc.mono fun ω h => ?_)).add hs
+    have : Continuous fun u:I => X u ω := h.domRestrict
+    exact (ENNReal.continuous_ofReal.comp (this.dist continuous_const)).lowerSemicontinuous
+  refine le_trans ?_ (mul_le_mul_right (add_le_add hi hb) _)
+  rw [← lintegral_add_left ((hy 0).ennreal_ofReal.pow_const _),← lintegral_const_mul' _ _ (by finiteness)]
+  refine lintegral_mono fun ω => ?_
+  set a := ENNReal.ofReal (dist (X 0 ω) y)
+  set b := seminorm (fun t=>X t ω) γ
+  have h : fullNorm (fun t=>X t ω) γ y ≤ 3*max a b := by
+    refine (add_le_add (iSup_le fun t => ?_) (le_max_right a b)).trans_eq (show max a b+max a b+max a b = 3*max a b by ring)
+    refine (ENNReal.ofReal_le_ofReal (dist_triangle (X t ω) (X 0 ω) y)).trans
+      (ENNReal.ofReal_add_le.trans (add_le_add (le_trans ?_ (le_max_right a b)) (le_max_left a b)))
+    refine le_iSup₂_of_le t ⟨0,le_rfl,zero_le_one⟩ (ENNReal.ofReal_le_ofReal ?_)
+    by_cases h:(t:ℝ)=0
+    · simp [h]
+    exact le_div_self dist_nonneg (Real.rpow_pos_of_pos (dist_pos.2 h) γ)
+      (Real.rpow_le_one dist_nonneg (by simpa [abs_of_nonneg t.2.1] using t.2.2) hγ.le)
+  refine (ENNReal.rpow_le_rpow h hp.le).trans ?_
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le,(ENNReal.monotone_rpow_of_nonneg hp.le).map_max]
+  gcongr
+  exact max_le le_self_add le_add_self
+
+end

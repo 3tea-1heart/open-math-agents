@@ -3,7 +3,11 @@ import Mathlib.Tactic
 import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
-/-!
+-- Credit: @Stefano299, @cenyejinxi
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/338471
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/87908
+
+/-
 Proof of step SumnerUniversalTournamentConjecture.sumner_conjecture.R4.H2.R1.H1.R1.H1.
 Credit: @Stefano299. The rooted greedy embedding `emb` and the leaf matching below follow the
 merged proof of this step (itself adapted from the merged proof of R1.H2, near-regular tournaments).
@@ -121,34 +125,33 @@ theorem OMA.solution : OMA.R_SumnerUniversalTournamentConjecture_sumner_conjectu
     rcases h1 with h1 | h1 <;> rw [h1] at h3
     · exact h2.2 ((hpar l hl _).1 h3)
     · exact h2.1 (((hpar _ hp _).1 h3).trans ((hpar _ hp l).1 ((hpar l hl _).2 rfl).symm).symm)
-  obtain ⟨l0, hl0, hJ⟩ : ∃ l0 ∈ L, (∃ l2 ∈ L, par l0 = par l2 ∧
-      (D.Adj (par l0) l0 ↔ D.Adj (par l2) l2) ∧ l0 ≠ l2) ∨
-      ∀ l1 ∈ L, ∀ l2 ∈ L, par l1 = par l2 → (D.Adj (par l1) l1 ↔ D.Adj (par l2) l2) → l1 = l2 := by
-    by_cases h : ∀ l1 ∈ L, ∀ l2 ∈ L, par l1 = par l2 → (D.Adj (par l1) l1 ↔ D.Adj (par l2) l2) → l1 = l2
-    · obtain ⟨l0, h0⟩ := card_pos.1 (by omega : 0 < #L)
-      exact ⟨l0, h0, .inr h⟩
-    · push Not at h
-      obtain ⟨l0, h0, h⟩ := h
-      exact ⟨l0, h0, .inl h⟩
+  -- Leaves in the same slot have identical candidate sets. If a slot is
+  -- repeated, anchor the embedding there, gaining two exclusions at once.
+  let P (l : L) : (Lᶜ : Finset W) := ⟨par l, mem_compl.2 (hpL l l.2)⟩
+  let slot := fun l : L => (P l, decide (D.Adj (par l) l))
+  obtain ⟨l0, hJ⟩ : ∃ l0 : L, (∃ l, slot l = slot l0 ∧ l ≠ l0) ∨ Function.Injective slot := by
+    by_cases h : Function.Injective slot
+    · obtain ⟨l, hl⟩ := card_pos.1 (by omega : 0 < #L)
+      exact ⟨⟨l, hl⟩, .inr h⟩
+    · obtain ⟨l, l0, he, hn⟩ := Function.not_injective_iff.mp h
+      exact ⟨l0, .inl ⟨l, he, hn⟩⟩
   obtain ⟨x, hx⟩ := exv (Fintype.card_pos_iff.1 (by omega))
     (fun u v => if D.Adj (par l0) l0 then G.Adj u v else G.Adj v u) (n - 2)
     fun x => by have := hio x; by_cases o : D.Adj (par l0) l0 <;> simp [o] <;> omega
-  have hc : ∀ l : L, par l ∈ Lᶜ := fun l => mem_compl.2 (hpL l l.2)
-  have : Nonempty (Lᶜ : Finset W) := ⟨⟨_, hc ⟨l0, hl0⟩⟩⟩
+  have : Nonempty (Lᶜ : Finset W) := ⟨P l0⟩
   obtain ⟨DA, hle, hDA⟩ :=
     OMA.R_SumnerUniversalTournamentConjecture_sumner_conjecture_R4.exists_orientedTree_of_acyclic
     (⟨fun a b => D.Adj a.1 b.1⟩ : Digraph (Lᶜ : Finset W)) (hT.isAcyclic.induce (Lᶜ : Finset W))
     ⟨fun a b => hO.1 a b, fun a b => hO.2 a b⟩
   obtain ⟨f, hf, hfx⟩ := emb hG.1 hdeg (#Lᶜ - 1) (by rw [card_compl, hW]; omega) DA
-    (by rw [Fintype.card_coe, card_compl, hW]; omega) hDA ⟨par l0, hc ⟨l0, hl0⟩⟩ x
-  let t : L → Finset V := fun l => {y | (∀ a, f a ≠ y) ∧
-    if D.Adj (par l) l then G.Adj (f ⟨par l, hc l⟩) y else G.Adj y (f ⟨par l, hc l⟩)}
-  have hK : ∀ l : L, ∀ S : Finset (Lᶜ : Finset W), (∀ b ∈ S, ¬(if D.Adj (par l) l then G.Adj (f ⟨par l, hc l⟩) (f b)
-      else G.Adj (f b) (f ⟨par l, hc l⟩))) → #{y | if D.Adj (par l) l then G.Adj (f ⟨par l, hc l⟩) y
-      else G.Adj y (f ⟨par l, hc l⟩)} + #S ≤ #(t l) + (n - #L) := by
-    intro l S hS
-    have h1 := card_le_card (s := {y | if D.Adj (par l) l then G.Adj (f ⟨par l, hc l⟩) y
-      else G.Adj y (f ⟨par l, hc l⟩)}) (t := t l ∪ Sᶜ.image f) fun y hy => by
+    (by rw [Fintype.card_coe, card_compl, hW]; omega) hDA (P l0) x
+  let N (l : L) (y : V) := if D.Adj (par l) l then G.Adj (f (P l)) y else G.Adj y (f (P l))
+  let t : L → Finset V := fun l => {y | (∀ a, f a ≠ y) ∧ N l y}
+  -- Every core vertex outside the required neighborhood saves one unit
+  -- in the bound on the number of occupied neighbors.
+  have hK (l : L) (S : Finset (Lᶜ : Finset W)) (hS : ∀ b ∈ S, ¬N l (f b)) :
+      #{y | N l y} + #S ≤ #(t l) + (n - #L) := by
+    have h1 := card_le_card (s := {y | N l y}) (t := t l ∪ Sᶜ.image f) fun y hy => by
       simp only [t, mem_union, mem_filter, mem_univ, true_and, mem_image, mem_compl] at hy ⊢
       by_cases h : ∀ a, f a ≠ y
       · exact .inl ⟨h, hy⟩
@@ -160,53 +163,51 @@ theorem OMA.solution : OMA.R_SumnerUniversalTournamentConjecture_sumner_conjectu
     have h4 := card_le_univ S
     simp only [card_compl, Fintype.card_coe, hW] at h3 h4
     omega
-  have hR : ∀ l : L, n - 3 ≤ #{y | if D.Adj (par l) l then G.Adj (f ⟨par l, hc l⟩) y
-      else G.Adj y (f ⟨par l, hc l⟩)} := fun l => by
-    have := hdeg (f ⟨par l, hc l⟩); by_cases o : D.Adj (par l) l <;> simp [o] <;> omega
-  have hgd : ∀ l : L, par l = par l0 → (D.Adj (par l) l ↔ D.Adj (par l0) l0) → #L ≤ #(t l) := by
-    intro l hp ho
-    have e : ∀ h, f ⟨par l, h⟩ = x := hp ▸ fun _ => hfx
-    have := hK l {⟨par l, hc l⟩} (by simp [hG.1])
-    rw [e, card_singleton] at this
-    by_cases o : D.Adj (par l0) l0 <;> simp [o, ho] at this hx <;> omega
+  have hR (l : L) : n - 3 ≤ #{y | N l y} := by
+    have := hdeg (f (P l))
+    by_cases o : D.Adj (par l) l <;> simp [N, o] <;> omega
+  have hself (l : L) : #{y | N l y} + 1 ≤ #(t l) + (n - #L) := by
+    simpa only [card_singleton] using hK l {P l} (by simp [N, hG.1])
   obtain ⟨g, hg, hgt⟩ := (all_card_le_biUnion_card_iff_exists_injective t).1 fun s => by
     rcases s.eq_empty_or_nonempty with rfl | ⟨l, hl⟩
     · simp
-    have hsL : #s ≤ #L := by simpa using card_le_univ s
-    by_cases hgood : ∃ l ∈ s, par l = par l0 ∧ (D.Adj (par l) l ↔ D.Adj (par l0) l0)
-    · obtain ⟨l, hl, hp, ho⟩ := hgood
-      exact hsL.trans ((hgd l hp ho).trans (card_le_card (subset_biUnion_of_mem t hl)))
-    have hl0s : (⟨l0, hl0⟩ : L) ∉ s := fun h => hgood ⟨_, h, rfl, Iff.rfl⟩
-    have hs1 : #s < #L := by simpa using card_lt_univ_of_notMem hl0s
-    by_cases hsmall : #s + 2 ≤ #L
-    · have h1 := hK l {⟨par l, hc l⟩} (by simp [hG.1])
-      rw [card_singleton] at h1
-      have := card_le_card (subset_biUnion_of_mem t hl)
+    by_contra! hlt
+    have upper (i : L) (hi : i ∈ s) : #(t i) < #s :=
+      lt_of_le_of_lt (card_le_card (subset_biUnion_of_mem t hi)) hlt
+    have avoid (i : L) (he : slot i = slot l0) : i ∉ s := by
+      intro hi
+      have e : f (P i) = x := (congrArg f (show P i = P l0 from congrArg Prod.fst he)).trans hfx
+      have ho : D.Adj (par i) i ↔ D.Adj (par l0) l0 := by simpa [slot] using congrArg Prod.snd he
+      have h := hself i
+      have := upper i hi
+      have hsL : #s ≤ #L := by simpa using card_le_univ s
+      by_cases o : D.Adj (par l0) l0 <;> simp [N, e, ho, o] at h hx <;> omega
+    have h0 := avoid l0 rfl
+    have hs1 : #s < #L := by simpa using card_lt_univ_of_notMem h0
+    have hs2 : #s + 1 = #L := by
+      have := hself l
       have := hR l
+      have := upper l hl
       omega
-    rcases hJ with ⟨l2, h2, hp, ho, hne⟩ | hJ
-    · have h3 : (⟨l2, h2⟩ : L) ∉ s := fun h => hgood ⟨_, h, hp.symm, ho.symm⟩
-      have h4 : (⟨l0, hl0⟩ : L) ∉ insert ⟨l2, h2⟩ s := by simp [hne, hl0s]
-      have := card_le_univ (insert (⟨l0, hl0⟩ : L) (insert ⟨l2, h2⟩ s))
-      rw [card_insert_of_notMem h4, card_insert_of_notMem h3, Fintype.card_coe] at this
+    rcases hJ with ⟨i, e, hn⟩ | hJ
+    · have hi : i ∉ insert l0 s := by simp [hn, avoid i e]
+      have := card_lt_univ_of_notMem hi
+      rw [card_insert_of_notMem h0, Fintype.card_coe] at this
       omega
-    by_contra hlt
-    push Not at hlt
-    have key : ∀ l ∈ s, ∀ l' : L, par l ≠ par l' → if D.Adj (par l) l then
-        G.Adj (f ⟨par l, hc l⟩) (f ⟨par l', hc l'⟩) else G.Adj (f ⟨par l', hc l'⟩) (f ⟨par l, hc l⟩) := by
-      intro l hl l' hp
+    have key (i : L) (hi : i ∈ s) (j : L) (hp : P i ≠ P j) : N i (f (P j)) := by
       by_contra h
-      have h1 := hK l {⟨par l, hc l⟩, ⟨par l', hc l'⟩} (by simpa [hG.1] using h)
-      rw [card_pair (show (⟨par l, hc l⟩ : (Lᶜ : Finset W)) ≠ ⟨par l', hc l'⟩ by simpa using hp)] at h1
-      have := card_le_card (subset_biUnion_of_mem t hl)
-      have := hR l
+      have h1 := hK i {P i, P j} (by simpa [N, hG.1] using h)
+      rw [card_pair hp] at h1
+      have := upper i hi
+      have := hR i
       omega
     obtain ⟨l1, h1, l2, h2, hne, e⟩ := exists_ne_map_eq_of_card_lt_of_maps_to (s := s)
       (t := (univ : Finset Bool)) (f := fun l : L => decide (D.Adj (par l) l)) (by simp; omega) fun _ _ => mem_univ _
-    have hp : par l1 ≠ par l2 := fun h => hne (Subtype.ext (hJ _ l1.2 _ l2.2 h (by simpa using e)))
+    have hp : P l1 ≠ P l2 := fun h => hne (hJ (Prod.ext h e))
     have k1 := key l1 h1 l2 hp
     have k2 := key l2 h2 l1 hp.symm
-    have := hasG (f ⟨par l1, hc l1⟩) (f ⟨par l2, hc l2⟩)
+    have := hasG (f (P l1)) (f (P l2))
+    unfold N at k1 k2
     simp only [decide_eq_decide] at e
     split_ifs at k1 k2 <;> tauto
   have hP : ∀ l a, f a ≠ g l := fun l => (mem_filter.1 (hgt l)).2.1
@@ -214,10 +215,10 @@ theorem OMA.solution : OMA.R_SumnerUniversalTournamentConjecture_sumner_conjectu
     fun u v e => ?_⟩
   · by_cases hu : u ∈ L
     · obtain rfl := (hpar u hu v).1 (.inl e)
-      simpa [hu, hpL u hu, hasD _ _ e] using (mem_filter.1 (hgt ⟨u, hu⟩)).2.2
+      simpa [N, P, hu, hpL u hu, hasD _ _ e] using (mem_filter.1 (hgt ⟨u, hu⟩)).2.2
     by_cases hv : v ∈ L
     · obtain rfl := (hpar v hv u).1 (.inr e)
-      simpa [hu, hv, e] using (mem_filter.1 (hgt ⟨v, hv⟩)).2.2
+      simpa [N, P, hu, hv, e] using (mem_filter.1 (hgt ⟨v, hv⟩)).2.2
     simpa [hu, hv] using f.map_adj' (hle ⟨u, mem_compl.2 hu⟩ ⟨v, mem_compl.2 hv⟩ e)
   · by_cases hu : u ∈ L <;> by_cases hv : v ∈ L <;> simp [hu, hv] at e
     exacts [congrArg Subtype.val (hg e), (hP _ _ e.symm).elim, (hP _ _ e).elim,

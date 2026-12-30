@@ -201,28 +201,13 @@ theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = (105 + 18 * 7 ^ n + 5 * 
 /-- Barker's g.f., as A(x) (1 - x)(1 - 7x)(1 - 21x) = x(2 - 7x)(1 - 16x) in Z[[x]]. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * ((1 - X) * (1 - 7 * X) * (1 - 21 * X)) =
     X * (2 - 7 * X) * (1 - 16 * X) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * ((1 - X) * (1 - 7 * X) * (1 - 21 * X)) =
-      A - C 29 * (A * X ^ 1) + C 175 * (A * X ^ 2) - C 147 * (A * X ^ 3) := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (2 - 7 * X) * (1 - 16 * X) : ℤ⟦X⟧) = X ^ 1 * C 2 - X ^ 2 * C 39 + X ^ 3 * C 112 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := values
-  rcases Nat.lt_or_ge n 4 with hn | hn
-  · interval_cases n <;> simp_all
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have h := a_rec m
-    simp only [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-      show m + 4 - 3 = m + 1 by omega, show ¬ m + 4 = 0 by omega, show ¬ m + 3 = 0 by omega,
-      show ¬ m + 2 = 0 by omega, show ¬ m + 1 = 0 by omega, show 1 ≤ m + 4 by omega,
-      show 2 ≤ m + 4 by omega, show 3 ≤ m + 4 by omega, show ¬ m + 4 = 1 by omega,
-      show ¬ m + 4 = 2 by omega, show ¬ m + 4 = 3 by omega, if_true, if_false]
-    rw [h]
-    ring
+  obtain ⟨a1, a2, a3⟩ := values
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X,
+      Nat.add_assoc, a1, a2, a3] <;> norm_num
+  have h := a_rec m
+  omega
 
 /-- Controls: the entry's data a(1..13). -/
 theorem controls :

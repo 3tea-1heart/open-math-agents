@@ -3,10 +3,11 @@
 # partial clones of a local origin (its URL set to https://github.com/o/r, as in tests/test_ws_cache_fetch.sh), Git never over
 # the network; gh and Git's refusals stubbed; the workflow's own bash blocks run.
 # Checks: a clone checked, packed, taken and gone on with by tools/ws_cache_fetch.sh; one that does not hold main's tip,
-# holds a credential or a hook, is damaged or has too many packs: not given out; many small packs folded, nothing lost; an
+# holds a credential or a hook, is damaged or has too many packs: not given out; many small packs folded, nothing lost,
+# main's history not read again for it, and nothing written when there is nothing to fold; an
 # artifact of another workflow, branch, event, repository, of a run that failed or still runs, expired: never downloaded;
 # cut short, not a zip, damaged, no room, GitHub silent: refused, $WS untouched, exit 0; a whole fetch refused: in steps, each
-# kept; older artifacts dropped only once the new one is listed, never the last usable one, never another workflow's; the
+# kept, the packs folded, and what they reached given out when it is an hour nearer to main; older artifacts dropped only once the new one is listed, never the last usable one, never another workflow's; the
 # wait, never ended by a scheduled run; the second artifact when the first is bad; a take stopped as GitHub stops a step, in
 # the middle of a download and of an unpacking: all its processes ended, nothing of it left; the caches' save of the day: when,
 # with what room, what is dropped for it. Run: bash tests/test_main_clone.sh
@@ -18,7 +19,7 @@ fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 REAL=$(command -v git); SLEEP=$(command -v sleep); ZSTD=$(command -v zstd)
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_NOSYSTEM=1 HOME="$T/home"
 mkdir -p "$T/bin" "$T/home" "$T/rt" "$T/art"
-# git: fetches written down; $T/refuse "main": those of main refused (HTTP 429), "all": every one; $T/clone-fails: no clone
+# git: fetches written down, and what a fold is given (and each object it reads, GIT_TRACE_PACK_ACCESS); $T/refuse "main": those of main refused (HTTP 429), "all": every one; $T/clone-fails: no clone
 cat > "$T/bin/git" <<STUB
 #!/usr/bin/env bash
 export GIT_ALLOW_PROTOCOL=file
@@ -29,6 +30,7 @@ for a in "\$@"; do
     if [[ \$r == all || ( \$r == main && "\$*" == *+refs/heads/main:* ) ]]; then echo "fatal: The requested URL returned error: 429" >&2; exit 128; fi
     exec \$L "\$@"
   fi
+  if [[ \$a == pack-objects ]]; then tee "$T/fold.in" | GIT_TRACE_PACK_ACCESS="$T/fold.reads" "$REAL" "\$@"; exit "\${PIPESTATUS[1]}"; fi
   if [[ \$a == clone ]]; then echo "\$*" >> "$T/clones"; [[ ! -e $T/clone-fails ]] || exit 128; exec \$L "\$@"; fi
 done
 exec "$REAL" "\$@"
@@ -113,9 +115,32 @@ job c fresh; find "$T/c/.git/objects/pack" -name '*.pack' -exec chmod u+w {} + -
 # 3. many refreshes, many packs: folded into one beside the biggest, nothing lost, nothing asked of GitHub
 job d; for i in 11 12 13 14 15; do commit "$i" 0; env_ git -C "$T/d" -c fetch.unpackLimit=1 fetch -q --no-tags origin +refs/heads/main:refs/remotes/origin/main; done
 refresh; TIP=$(tip); G -C "$T/d" rev-list --objects --missing=allow-any "$TIP" | sort > "$T/before"; : > "$T/fetches"; n=$(find "$T/d" -name '*.pack' | wc -l)
-run check TIP="$TIP" FOLD_OVER=3; G -C "$T/d" rev-list --objects --missing=allow-any "$TIP" | sort > "$T/after"
+cp -a "$T/d" "$T/k"; J=k; run check TIP="$TIP" FOLD_OVER=3 FOLD_KEEP=3; (( RC == 0 )) && [[ $(find "$T/k" -name '*.pack' | wc -l) == 4 ]] || fail "3: the biggest three kept ($RC $(cat "$T/out"))"
+G -C "$T/k" rev-list --objects --missing=allow-any "$TIP" | sort | cmp -s "$T/before" - || fail "3: the biggest three kept: something lost"; J=d
+run check TIP="$TIP" FOLD_OVER=3 FOLD_KEEP=1; G -C "$T/d" rev-list --objects --missing=allow-any "$TIP" | sort > "$T/after"
 (( RC == 0 && n >= 5 )) && [[ $(find "$T/d" -name '*.pack' | wc -l) == 2 && $(find "$T/d" -name '*.promisor' | wc -l) == 2 && ! -s $T/fetches ]] && cmp -s "$T/before" "$T/after" || fail "3: fold ($n packs, $RC $(cat "$T/out"))"
 GIT_NO_LAZY_FETCH=1 G -C "$T/d" fsck --connectivity-only > "$T/fsck" 2>&1 || fail "3: fsck: $(cat "$T/fsck")"
+# (the packs that stay are named to Git as such: their objects are not written again, and no root tree of their commits is read.
+# Main's whole history was, 27 Dec: over 900 s, whatever the packs to fold)
+packs() { find "$T/$J/.git/objects/pack" -maxdepth 1 -name "*.${1:-pack}" -printf '%f\n' | sort; }
+objs() { local f; for f in "$@"; do G -C "$T/$J" show-index < "$T/$J/.git/objects/pack/${f%.pack}.idx" | cut -d' ' -f2; done | sort; }
+job m; for i in 21 22 23 24 25 26 27; do commit "$i" 0; env_ git -C "$T/m" -c fetch.unpackLimit=1 fetch -q --no-tags origin +refs/heads/main:refs/remotes/origin/main; done
+refresh; TIP=$(tip); packs > "$T/p0"; objs $(cat "$T/p0") | uniq > "$T/o0"; cp -a "$T/m" "$T/n"; rm -f "$T/fold.in" "$T/fold.reads"; : > "$T/fetches"
+run check TIP="$TIP" FOLD_OVER=3 FOLD_KEEP=4; packs > "$T/p1"; comm -12 "$T/p0" "$T/p1" > "$T/kept"; new=$(comm -13 "$T/p0" "$T/p1")
+(( RC == 0 )) && [[ $(wc -l < "$T/kept") == 4 && $(wc -w <<< "$new") == 1 && $(packs promisor | sed 's/promisor$/pack/') == "$(cat "$T/p1")" && ! -s $T/fetches ]] || fail "3: four packs kept, one new, each a promisor's ($RC $(cat "$T/out"))"
+{ sed 's/^/^/' "$T/kept"; comm -23 "$T/p0" "$T/p1"; } | sort | cmp -s - <(sort "$T/fold.in") || fail "3: the packs kept are not named to Git as such: $(cat "$T/fold.in")"
+objs $(cat "$T/p1") | uniq | cmp -s "$T/o0" - || fail "3: an object of the folded packs lost"
+[[ -z $(comm -12 <(objs "$new") <(objs $(cat "$T/kept") | uniq)) ]] || fail "3: objects of the packs kept written again"
+while read -r f; do   # (<pack> <offset> of the root tree of each commit of a pack that stays)
+  G -C "$T/m" cat-file --batch-check='%(objecttype) %(objectname)' < <(objs "$f") | sed -n 's/^commit \(.*\)/\1^{tree}/p' | G -C "$T/m" cat-file --batch-check='%(objectname)'
+done < "$T/kept" | sort -u > "$T/roots"
+while read -r f; do G -C "$T/$J" show-index < "$T/m/.git/objects/pack/${f%.pack}.idx" | awk -v f="$f" 'NR == FNR { r[$1]; next } $2 in r { print f, $1 }' "$T/roots" -; done < "$T/kept" | sort > "$T/roots.at"
+[[ -s $T/roots.at && -s $T/fold.reads ]] && [[ -z $(sed 's|.*/\(pack-[0-9a-f]*\.pack\) |\1 |' "$T/fold.reads" | sort -u | comm -12 - "$T/roots.at") ]] || fail "3: the history of the packs kept read again for the fold"
+# (nothing beside the packs that stay, or one alone: no pack written, none removed, the clone given out)
+J=n; for k in $(( $(wc -l < "$T/p0") )) $(( $(wc -l < "$T/p0") - 1 )); do
+  rm -f "$T/fold.in"; run check TIP="$TIP" FOLD_OVER=3 FOLD_KEEP="$k"
+  (( RC == 0 )) && [[ $(val ok) == 1 && ! -e $T/fold.in ]] && ! grep -q 'could not be folded' "$T/out" && packs | cmp -s "$T/p0" - || fail "3: nothing to fold beside $k packs ($RC $(cat "$T/out"))"
+done
 
 # 4. artifacts that are not to be used
 untouched() { # <what> <0: never downloaded>
@@ -148,6 +173,9 @@ job f none; run take; [[ $(val ok) == 1 ]] && ! grep -q 'artifacts/9/zip' "$T/gh
 { artifact 8 80 "$NOW"; cat "$T/list.good"; } > "$T/list"; good_run 80; echo "not a zip" > "$T/art/8.zip"
 job f none; run take; [[ $(val ok) == 1 && $(at) == "$(G -C "$T/b" rev-parse refs/remotes/origin/main)" ]] && grep -q '::warning.*artifact 8 not used' "$T/out" && grep -q 'from artifact 7' "$T/out" || fail "4: the second artifact not taken: $(cat "$T/out")"
 grep -q -- '--paginate.*actions/artifacts?' "$T/gh.calls" || fail "4: only the first page of artifacts read"
+# (13 GB and more: the download has 1,300 s of the step's budget, the digest and the unpacking the rest)
+printf '#!/usr/bin/env bash\n[[ "$*" != *"/zip"* ]] || echo "$3" >> "%s"\nexec "%s" "$@"\n' "$T/limits" "$(command -v timeout)" > "$T/bin/timeout"; chmod +x "$T/bin/timeout"
+job f none; run take; rm "$T/bin/timeout"; [[ $(head -n 1 "$T/limits") == 1300 ]] || fail "4: the download's time: $(cat "$T/limits")"
 job f none; run take TAKE_BUDGET=990; [[ -z $(val ok) && $(grep -c '/zip' "$T/gh.calls") == 1 ]] || fail "4: a second one with no time for it: $(cat "$T/out")"
 cp "$T/art/8.zip" "$T/art/9.zip"; good_run 90; { artifact 9 90 "$NOW"; cat "$T/list"; } > "$T/x"; cp "$T/x" "$T/list"
 job f none; run take; [[ -z $(val ok) && $(grep -c '/zip' "$T/gh.calls") == 2 ]] || fail "4: a third one: $(cat "$T/out")"
@@ -191,11 +219,25 @@ text = open(f"{here}/.github/workflows/main-clone.yml").read() + open(f"{here}/.
 assert "(vars.MAIN_CLONE_ARTIFACT || '1') != '0'" in j["if"]   # (unset is null, and null != '0' is false)
 saves = [x for x in j["steps"] if "cache/save" in x.get("uses", "")]; assert len(saves) == 1 and text.count("actions/caches/") == 1
 names = [x.get("name") for x in j["steps"]]; k = j["steps"].index(saves[0]); assert names.index("The next one") < names.index("Is a save of the day due?") == k - 1   # (nothing waits for it)
-assert saves[0]["if"] == "${{ steps.day.outputs.key != '' }}" and saves[0]["continue-on-error"] is True and j["steps"][k - 1]["continue-on-error"] is True and j["steps"][k - 1]["if"] == "${{ steps.check.outcome == 'success' }}"
+assert saves[0]["if"] == "${{ steps.day.outputs.key != '' }}" and saves[0]["continue-on-error"] is True and j["steps"][k - 1]["continue-on-error"] is True and j["steps"][k - 1]["if"] == "${{ steps.check.outcome == 'success' && steps.ws_reuse.outputs.tip == '' }}"
 ups = [s for s in j["steps"] if "upload-artifact" in s.get("uses", "")]
 assert len(ups) == 2 and all(u["with"]["name"] == "oma-ws-clone" and u["with"]["compression-level"] == 0 and u["with"]["retention-days"] == 2 and u["with"]["path"] == j["env"]["OUT"] for u in ups)
 assert ups[0]["if"] == "${{ steps.check.outcome == 'success' }}" and "continue-on-error" not in by["Fit to be given out?"] and "continue-on-error" not in ups[1]
-assert j["steps"][0]["with"]["persist-credentials"] is False and sum(s.get("timeout-minutes", 2) for s in j["steps"]) - 20 < 10 * 60
+assert "START" not in by["This run's time"]["env"]   # (the wait is the first step's alone: a second one would fail under 10 min)
+w = j["steps"][0]; assert w["name"] == "Wait for this run's start" and "uses" not in w and "boot/" not in w["run"] and "git " not in w["run"] and w["env"]["START"] == "${{ inputs.start }}" and w["timeout-minutes"] >= 180   # (before any read of main)
+open(f"{T}/wait.sh", "w").write(w["run"])
+boot = j["steps"][1]; assert "uses" not in boot and "git " not in boot["run"] and "contents/$f?ref=$main" in boot["run"] and "vnd.github.raw" in boot["run"]   # (no Git read: REST)
+assert not any("actions/checkout" in x.get("uses", "") for x in j["steps"])
+assert "Authorization: Bearer $GH_TOKEN" in boot["run"] and "-K -" in boot["run"] and "$GH_TOKEN\" " not in boot["run"].split("<<<")[0]   # (the token on stdin, never argv)
+import re
+for f in re.search(r"for f in ([^;]+);", boot["run"]).group(1).split():   # (each file it reads is one the job runs, and every one it runs is read)
+    assert f"boot/{f}" in text or f == "tools/batch_lib.sh", f
+assert sorted(set(re.findall(r"boot/([\w./-]+\.sh)", open(f"{here}/.github/workflows/main-clone.yml").read()))) == [".github/main_clone.sh", "tools/ws_cache_fetch.sh"]
+assert 'source "${BASH_SOURCE[0]%/*}/batch_lib.sh"' in open(f"{here}/tools/ws_cache_fetch.sh").read() and "source " not in open(f"{here}/tools/batch_lib.sh").read().replace("# source", "")
+assert "export WS_FETCH_TIP=$TIP" in by["Main's new commits"]["run"] and by["Or a whole clone"]["env"]["TIP"] == "${{ steps.goal.outputs.tip }}"
+assert by["Fit to be given out?"]["env"]["TIP"] == "${{ steps.ws_reuse.outputs.tip || steps.goal.outputs.tip }}" and by["The next one"]["env"]["NEARER"] == "${{ steps.ws_reuse.outputs.tip }}"
+assert sum(s.get("timeout-minutes", 2) for s in j["steps"]) - 20 < 10 * 60
+open(f"{T}/boot.sh", "w").write(boot["run"])
 for n, f in (("Main's new commits", "new"), ("Or a whole clone", "whole"), ("The next one", "next")):
     open(f"{T}/{f}.sh", "w").write(by[n]["run"])
 steps = yaml.safe_load(open(f"{here}/.github/workflows/batch-pr.yml"))["jobs"]["batch"]["steps"]; ids = [s.get("id") for s in steps]; s = dict(zip(ids, steps))
@@ -207,7 +249,7 @@ for x in (s["ws_art"], by["The last clone given out"]):   # (its own budget, the
 assert s["ws_art"]["continue-on-error"] is True and "(vars.MAIN_CLONE_ARTIFACT || '1') != '0'" in s["ws_art"]["if"] and s["ws_art"]["run"].split("  #")[0].rstrip() == "exec bash .github/main_clone.sh take"
 assert s["ws_cache"]["if"] == "${{ steps.stagger.outputs.past != '1' && steps.ws_art.outputs.ok != '1' && env.OMA_MIRROR_URL == '' }}"
 assert "(env.OMA_MIRROR_URL == '' || steps.co3.outcome != 'failure')" in s["ws_art"]["if"]   # no take without a successful checkout
-assert ids.index("co1") < i and "if" not in s["co1"]
+assert ids.index("co1") < i and s["co1"].get("if") == "${{ steps.co_rest.outcome != 'success' }}" and ids.index("co_rest") == ids.index("co1") - 1   # (main_clone.sh from REST, else the checkout)
 assert s["co3"]["continue-on-error"] == "${{ env.OMA_MIRROR_URL != '' }}"
 assert ids.index("co3") < ids.index("co_mirror") < ids.index("co_ready") < ids.index("stagger") < i
 assert all("steps.ws_reuse.outputs.ok != '1'" in s[k]["if"] for k in ("mirror", "mirror_cache", "mirror_cache_use"))
@@ -221,16 +263,66 @@ J=g; TIP=$(tip); job g; block new; (( RC == 0 )) && [[ $(val ok) == 1 && -z $(va
 [[ -z $(find "$T/g/.git/objects" -path '*/??/*' -type f) ]] || fail "5: loose objects"
 C=(); while read -r c; do C+=("$c"); done < <(G -C "$T/seed" rev-list --reverse main)
 printf '%s %s\n' $(( NOW - 20 * 3600 )) "${C[3]}" $(( NOW - 12 * 3600 )) "${C[4]}" $(( NOW - 7 * 3600 )) "${C[5]}" > "$T/pushes"
-echo main > "$T/refuse"; job g; block new; run check TIP="$TIP"
+echo main > "$T/refuse"; job g; block new
+[[ $(val ok) == 1 && $(val stale) == 0 && $(val tip) == "${C[5]}" && $(at refs/heads/main) == "${C[5]}" ]] || fail "5: its steps got hours nearer to main: a whole clone asked for ($(cat "$T/out" "$T/out.gh"))"
+run check TIP="${C[5]}"; (( RC == 0 )) && [[ $(val ok) == 1 ]] || fail "5: hours nearer to main, not given out ($(cat "$T/out"))"
+run check TIP="$TIP"
 [[ $(at) == "${C[5]}" && $(grep -c 'origin [0-9a-f]*:refs/remotes/origin/main' "$T/fetches") == 3 ]] && (( RC != 0 )) || fail "5: main refused: its steps, and still not given out ($(cat "$T/out"))"
 echo all > "$T/refuse"; job g; block new; (( RC == 0 )) && [[ $(val stale) == 1 && $(at) == "$B" && $(grep -c 'origin [0-9a-f]*:refs/remotes/origin/main' "$T/fetches") == 6 ]] || fail "5: all refused ($RC $(cat "$T/out"))"
+[[ -z $(val tip) ]] || fail "5: no step got through, and a tip of its own"
+# (more packs than ws_cache_fetch.sh takes after the steps, 28 Dec: folded, not thrown away)
+echo main > "$T/refuse"; job g; for i in $(seq 29); do echo "p$i" | G -C "$T/g" hash-object -w --stdin | G -C "$T/g" pack-objects -q "$T/g/.git/objects/pack/pack" > /dev/null; done; G -C "$T/g" prune-packed
+n=$(find "$T/g/.git/objects/pack" -name '*.pack' | wc -l); block new; (( n == 30 )) && [[ $(val ok) == 1 && $(val tip) == "${C[5]}" ]] && grep -q 'packs folded into one' "$T/out" && ! grep -q 'ws-cache=unusable' "$T/out" && (( $(find "$T/g/.git/objects/pack" -name '*.pack' | wc -l) <= 16 )) || fail "5: too many packs after the steps ($n $(cat "$T/out"))"
+# (what is not kept: under an hour nearer, not on main as GitHub has it, a credential in it, no commit to start from)
+job g; run nearer FROM="$B"; [[ -z $(val tip) ]] && grep -q 'not an hour nearer' "$T/out" || fail "5: no nearer, and kept ($(cat "$T/out"))"
+G -C "$T/g" fetch -q "file://$T/origin.git" "${C[5]}:refs/remotes/origin/main"; cp -a "$T/g" "$T/near"
+echo diverged > "$T/compare"; run nearer FROM="$B"; [[ -z $(cat "$T/out.gh") && $(at refs/heads/main) == "$B" ]] || fail "5: a commit not on main kept"; rm "$T/compare"
+run nearer FROM=; [[ -z $(cat "$T/out.gh") ]] || fail "5: kept, from nowhere"
+G -C "$T/g" config http.https://github.com/.extraheader "AUTHORIZATION: basic x"; run nearer FROM="$B"; [[ -z $(cat "$T/out.gh") ]] || fail "5: a credential in it, and kept"
+job g near; run nearer FROM="$B"; [[ $(val tip) == "${C[5]}" && $(val ok) == 1 ]] && grep -qE 'main of [0-9TZ:-]+, [0-9]+ min old' "$T/out" || fail "5: hours nearer, not kept ($(cat "$T/out"))"
 ! grep -qi 'extraheader\|secret-token' "$T/g/.git/config" || fail "5: the token written into the clone"
 echo "$NOW $TIP" >> "$T/pushes"; echo main > "$T/refuse"; job g; block new TIP="$TIP"; cp "$T/out" "$T/out.new"; [[ $(val ok) == 1 && $(val stale) == 0 ]] || fail "5: its steps reached main, a whole clone asked for ($(cat "$T/out"))"
 run check TIP="$TIP"; (( RC == 0 )) || fail "5: its steps reached main, not given out ($(cat "$T/out.new" "$T/out"))"
 rm "$T/refuse"; job g none; block whole; run check TIP="$TIP"; (( RC == 0 )) || fail "5: a whole clone ($(cat "$T/out"))"
+# the wait for this run's start comes first, with no read of main: until START, or until another run waits behind it
+printf '%s\n' '{"workflow_runs": []}' > "$T/runs.json"; : > "$T/slept"; RC=0; env_ START=$(( $(date +%s) + 500 )) timeout 3 bash -e "$T/wait.sh" > "$T/out" 2>&1 || RC=$?
+(( RC == 124 )) && [[ $(head -1 "$T/slept") == 180 ]] || fail "5: the wait for this run's start: still waiting, 180 s at a time ($RC $(head -3 "$T/slept"))"
+: > "$T/slept"; env_ START=$(( NOW - 5 )) bash -e "$T/wait.sh" > "$T/out" 2>&1; [[ ! -s $T/slept ]] || fail "5: a start already past: no wait"
+printf '%s\n' '{"workflow_runs": [{"id": 7, "event": "workflow_dispatch", "status": "queued"}]}' > "$T/runs.json"; : > "$T/slept"; env_ START=$(( NOW + 500 )) bash -e "$T/wait.sh" > "$T/out" 2>&1
+[[ ! -s $T/slept ]] && grep -q 'another run waits' "$T/out" || fail "5: another run waits behind it: no more waiting ($(cat "$T/out"))"
+printf '%s\n' '{"workflow_runs": []}' > "$T/runs.json"
+# the boot step (REST): all three files or none, each an HTTP 200 bash can parse (a cut-off or redirected answer never left)
+mkdir -p "$T/bb/bin"; printf '#!/usr/bin/env bash\necho %s\n' "$TIP" > "$T/bb/bin/gh"
+cat > "$T/bb/bin/curl" <<STUB
+#!/usr/bin/env bash
+cat > /dev/null; o=""; u=""; while (( \$# )); do [[ \$1 == -o ]] && { o=\$2; shift; }; u=\$1; shift; done
+f=\${u#*/contents/}; f=\${f%%\\?*}; m=\$(sed -n "s|^\$f ||p" "$T/bb/mode")
+case \$m in
+  302) echo '<html>moved</html>' > "\$o"; printf 302 ;;
+  cut) echo 'if true; then echo x' > "\$o"; printf 200 ;;
+  fail) echo partial > "\$o"; printf 000; exit 28 ;;
+  *) cp "$here/\$f" "\$o"; printf 200 ;;
+esac
+STUB
+chmod +x "$T/bb/bin/"*
+bootrun() { rm -rf "$T/bb/w"; mkdir -p "$T/bb/w"; printf '%s\n' "$@" > "$T/bb/mode"; RC=0; (cd "$T/bb/w" && PATH="$T/bb/bin:$PATH" GH_TOKEN=secret-token GITHUB_API_URL=https://api.github.com GITHUB_REPOSITORY=o/r bash -e "$T/boot.sh") > "$T/out" 2>&1 || RC=$?; }
+bootrun ok; (( RC == 0 )) && cmp -s "$T/bb/w/boot/.github/main_clone.sh" "$S" && cmp -s "$T/bb/w/boot/tools/batch_lib.sh" "$here/tools/batch_lib.sh" && [[ ! -e $T/bb/w/boot.tmp ]] || fail "5: the boot step ($RC $(cat "$T/out"))"
+for m in "tools/ws_cache_fetch.sh 302" "tools/batch_lib.sh cut" ".github/main_clone.sh fail"; do
+  bootrun "$m"; (( RC != 0 )) && [[ ! -e $T/bb/w/boot && ! -e $T/bb/w/boot.tmp ]] || fail "5: boot step, $m: a file left for a later step ($RC $(ls -R "$T/bb/w"))"
+done
+! grep -q secret-token "$T/out" || fail "5: the token in the boot step's log"
+# by main's id, no listing of the refs (27 Dec: listings refused with a 429): a refresh and a whole clone get through
+echo main > "$T/refuse"; job g; block new TIP="$TIP"; [[ $(val ok) == 1 && $(val stale) == 0 && $(at) == "$TIP" ]] && grep -q "origin +$TIP:refs/remotes/origin/main" "$T/fetches" || fail "5: main's id fetched ($(cat "$T/out"))"
+job g none; block whole TIP="$TIP"; run check TIP="$TIP"; (( RC == 0 )) && [[ ! -s $T/clones && $(G -C "$T/g" symbolic-ref HEAD) == refs/heads/main && ! -e $T/g/.git/index && $(G -C "$T/g" rev-parse --is-shallow-repository) == false ]] || fail "5: a whole clone by main's id ($RC $(cat "$T/out"))"
+(cd "$here" && env_ RESTORED="oma-ws-v1-$TODAY" TODAY="$TODAY" WS_FETCH_TIP="$TIP" bash tools/ws_cache_fetch.sh) > "$T/out" 2>&1; grep -q 'ws-cache=fetch-ok' "$T/out" || fail "5: the clone by main's id is not one ws_cache_fetch.sh takes: $(cat "$T/out")"
+! grep -rqiE 'secret-token|extraheader' "$T/g/.git" || fail "5: a credential in the clone by main's id"
+echo all > "$T/refuse"; job g none; block whole TIP="$TIP"; (( RC != 0 )) && [[ $(grep -c "origin +$TIP:refs/remotes/origin/main" "$T/fetches") == 3 ]] || fail "5: a whole clone by main's id refused: three tries, then red ($RC)"
+rm "$T/refuse"
 touch "$T/clone-fails"; job g none; block whole; (( RC != 0 )) && [[ $(wc -l < "$T/clones") == 3 ]] || fail "5: a clone that fails"; rm "$T/clone-fails"
 echo $(( NOW - 600 )) > "$T/rt/began"; block next JOB=success; grep -qx "workflow run main-clone.yml -R o/r --ref main -f start=$(( NOW + 6600 ))" "$T/gh.calls" || fail "5: the next one: $(cat "$T/gh.calls")"
-block next JOB=failure; s=$(sed -n 's/.*start=//p' "$T/gh.calls"); (( s >= NOW + 1200 && s < NOW + 1400 )) || fail "5: after a failure: $s"; rm "$T/rt/began"
+block next JOB=failure; s=$(sed -n 's/.*start=//p' "$T/gh.calls"); (( s >= NOW + 1200 && s < NOW + 1400 )) || fail "5: after a failure: $s"
+block next JOB=success NEARER="$TIP"; s=$(sed -n 's/.*start=//p' "$T/gh.calls"); (( s >= NOW + 300 && s < NOW + 1100 )) || fail "5: after a clone that did not reach main's tip: $s"
+block next JOB=failure NEARER="$TIP"; s=$(sed -n 's/.*start=//p' "$T/gh.calls"); (( s >= NOW + 1200 )) || fail "5: after a failure of such a one: $s"; rm "$T/rt/began"
 
 # 6. the wait, and what is dropped
 J=h; run pause EVENT=workflow_dispatch START=; [[ $(val due) == 1 && ! -s $T/slept ]] || fail "6: by hand: waits"

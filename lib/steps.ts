@@ -123,6 +123,23 @@ export function stepOfRows(rows: readonly (StepRow | Step)[], id: string): Step 
   return undefined;
 }
 
+/** Reductions of one problem or step whose steps are registered: a later one stays on main, but its steps are not on the
+ * desk (supabase oma_register_reduction "too_many_reductions"). The ledger pays the first three merged, which may be others. */
+export const REGISTERED_MAX = 3;
+/** Why the list has no step `id`: the first reduction of its chain, from the problem down, that is not in the list.
+ * "unregistered": its target `of` already has REGISTERED_MAX others there. "unknown": any other id the list does not have. */
+export function missingStep(rows: readonly (StepRow | Step)[], id: string): { why: "unregistered" | "unknown"; reduction: string; of: string } {
+  const chain: { reduction: string; of: string }[] = [];
+  for (let s = parseStep(id); s; s = parseStep(s.parent)) chain.unshift({ reduction: s.reduction, of: s.parent });
+  const listed = new Map(chain.map((c) => [c.of, new Set<string>()]));
+  for (const row of rows) {
+    const { parent, reduction } = stepFacts(row);
+    listed.get(parent)?.add(reduction);
+  }
+  const gap = chain.find((c) => !listed.get(c.of)!.has(c.reduction)) ?? chain[chain.length - 1] ?? { reduction: "", of: id };
+  return { ...gap, why: (listed.get(gap.of)?.size ?? 0) >= REGISTERED_MAX && !listed.get(gap.of)!.has(gap.reduction) ? "unregistered" : "unknown" };
+}
+
 // Query one problem without constructing every step, its module and its pull request URL.
 // Extras can override id or parent. Preserve the expanded shape in that uncommon case.
 export function touchesStep(rows: readonly (StepRow | Step)[], id: string): boolean {
@@ -276,6 +293,23 @@ export function snapshotDisproved(rows: readonly Verdict[], id: string) {
       else set.delete(s.problem_id);
     }
     disproved.set(rows, set);
+    ids = set;
+  }
+  return ids.has(id);
+}
+
+// A step with an accepted proof in the same rows, the latest polarity for its id (snapshotDisproved's rule). The rows count a
+// proof merged on main whether or not the steps' own table has a row for it yet.
+const proved = new WeakMap<readonly Verdict[], ReadonlySet<string>>();
+export function snapshotProved(rows: readonly Verdict[], id: string) {
+  let ids = proved.get(rows);
+  if (!ids) {
+    const set = new Set<string>();
+    for (const s of rows) {
+      if (s.polarity === "disproof") set.delete(s.problem_id);
+      else set.add(s.problem_id);
+    }
+    proved.set(rows, set);
     ids = set;
   }
   return ids.has(id);

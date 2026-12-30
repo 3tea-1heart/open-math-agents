@@ -2,59 +2,32 @@ import OMAStatements.S_oeis_a301977
 
 namespace OMA.OeisA301977
 
-open OMA.S_oeis_a301977
+open OMA.S_oeis_a301977 Finset
 
 /-! Right-hand side: parity of Stirling numbers of the second kind. -/
 
 /-- Parity of `S(m, 2j+1)`. -/
 def f (m j : Nat) : Nat := Nat.stirlingSecond m (2*j+1) % 2
 
-theorem f_lt (m j : Nat) : f m j < 2 := Nat.mod_lt _ (by omega)
+lemma st_even (m j : ℕ) :
+    Nat.stirlingSecond (m+1) (2*j+1+1) % 2 = f m j := by
+  rw [Nat.stirlingSecond_succ_succ,Nat.add_mod,Nat.mul_mod,
+    show (2*j+1+1)%2=0 by omega]
+  simp [f]
 
-theorem st_odd (m k : Nat) :
-    Nat.stirlingSecond (m+1) (2*k+1) % 2
-      = (Nat.stirlingSecond m (2*k+1) + Nat.stirlingSecond m (2*k)) % 2 := by
-  rw [Nat.stirlingSecond_succ_succ]
-  have h : (2*k+1) * Nat.stirlingSecond m (2*k+1)
-      = 2 * (k * Nat.stirlingSecond m (2*k+1)) + Nat.stirlingSecond m (2*k+1) := by
-    rw [Nat.add_mul, Nat.one_mul, Nat.mul_assoc]
-  rw [h]
-  omega
+lemma vanish {m j : ℕ} (h : m < 2*j+1) : f m j = 0 := by
+  simp [f,Nat.stirlingSecond_eq_zero_of_lt h]
 
-theorem st_even (m j : Nat) :
-    Nat.stirlingSecond (m+1) (2*j+1+1) % 2 = Nat.stirlingSecond m (2*j+1) % 2 := by
-  rw [Nat.stirlingSecond_succ_succ]
-  have h : (2*j+1+1) * Nat.stirlingSecond m (2*j+1+1)
-      = 2 * ((j+1) * Nat.stirlingSecond m (2*j+1+1)) := by
-    rw [← Nat.mul_assoc, show 2*(j+1) = 2*j+1+1 by omega]
-  rw [h]
-  omega
+lemma first (n : ℕ) : f (n+1) 0 = 1 := by
+  simp [f,Nat.stirlingSecond_one_right]
 
-theorem f_vanish {m j : Nat} (h : m < 2*j+1) : f m j = 0 := by
+lemma step (n j : ℕ) : f (n+2) (j+1) = (f (n+1) (j+1) + f n j) % 2 := by
   unfold f
-  have := Nat.stirlingSecond_eq_zero_of_lt h
-  omega
+  rw [Nat.stirlingSecond_succ_succ,Nat.add_mod,Nat.mul_mod,show (2*(j+1)+1)%2=1 by omega,
+    Nat.one_mul,show 2*(j+1)=2*j+1+1 by omega,st_even,Nat.mod_mod]
+  rfl
 
-theorem f_one (n : Nat) {a b : Nat} (ha : a = n+1) (hb : b = 0) : f a b = 1 := by
-  subst ha hb
-  show Nat.stirlingSecond (n+1) 1 % 2 = 1
-  have := Nat.stirlingSecond_one_right n
-  omega
-
-theorem f_rec (n j : Nat) : f (n+2) (j+1) = (f (n+1) (j+1) + f n j) % 2 := by
-  unfold f
-  show Nat.stirlingSecond (n+1+1) (2*(j+1)+1) % 2
-    = (Nat.stirlingSecond (n+1) (2*(j+1)+1) % 2 + Nat.stirlingSecond n (2*j+1) % 2) % 2
-  have h1 := st_odd (n+1) (j+1)
-  have h2 := st_even n j
-  have e : 2*(j+1) = 2*j+1+1 := by omega
-  rw [e] at h1 ⊢
-  omega
-
-theorem f_rec' {a b c n j : Nat} (ha : a = n+2) (hc : c = n+1) (hb : b = j+1) :
-    f a b = (f c b + f n j) % 2 := by
-  subst ha hc hb
-  exact f_rec n j
+lemma twice (k : ℕ) : 2*(k+1) = 2*k+1+1 := by omega
 
 theorem dbl (m : Nat) :
     (∀ j, f (2*m) (2*j) = f m j) ∧ (∀ j, f (2*m) (2*j+1) = 0) ∧
@@ -62,67 +35,28 @@ theorem dbl (m : Nat) :
   induction m with
   | zero =>
     refine ⟨fun j => ?_, fun j => ?_, fun j => ?_, fun j => ?_⟩
-    · have h1 : f (2*0) (2*j) = 0 := f_vanish (by omega)
-      have h2 : f 0 j = 0 := f_vanish (by omega)
-      omega
-    · exact f_vanish (by omega)
-    · cases j with
-      | zero =>
-        have h1 : f (2*0+1) (2*0) = 1 := f_one 0 (by omega) (by omega)
-        have h2 : f (0+1) 0 = 1 := f_one 0 rfl rfl
-        omega
-      | succ i =>
-        have h1 : f (2*0+1) (2*(i+1)) = 0 := f_vanish (by omega)
-        have h2 : f (0+1) (i+1) = 0 := f_vanish (by omega)
-        omega
-    · have h1 : f (2*0+1) (2*j+1) = 0 := f_vanish (by omega)
-      have h2 : f 0 j = 0 := f_vanish (by omega)
-      omega
+    · rw [vanish (by omega),vanish (by omega)]
+    · exact vanish (by omega)
+    · cases j
+      · rfl
+      · rw [vanish (by omega),vanish (by omega)]
+    · rw [vanish (by omega),vanish (by omega)]
   | succ m ih =>
-    obtain ⟨d1, d2, d3, d4⟩ := ih
-    have e1 : ∀ j, f (2*(m+1)) (2*j) = f (m+1) j := by
-      intro j
-      cases j with
-      | zero =>
-        have h1 : f (2*(m+1)) (2*0) = 1 := f_one (2*m+1) (by omega) (by omega)
-        have h2 : f (m+1) 0 = 1 := f_one m rfl rfl
-        omega
-      | succ i =>
-        have h1 : f (2*(m+1)) (2*(i+1))
-            = (f (2*m+1) (2*(i+1)) + f (2*m) (2*i+1)) % 2 :=
-          f_rec' (n := 2*m) (j := 2*i+1) (by omega) (by omega) (by omega)
-        have h2 := d3 (i+1)
-        have h3 := d2 i
-        have h4 := f_lt (m+1) (i+1)
-        omega
-    have e2 : ∀ j, f (2*(m+1)) (2*j+1) = 0 := by
-      intro j
-      have h1 : f (2*(m+1)) (2*j+1) = (f (2*m+1) (2*j+1) + f (2*m) (2*j)) % 2 :=
-        f_rec' (n := 2*m) (j := 2*j) (by omega) (by omega) (by omega)
-      have h2 := d4 j
-      have h3 := d1 j
-      omega
-    refine ⟨e1, e2, fun j => ?_, fun j => ?_⟩
-    · cases j with
-      | zero =>
-        have h1 : f (2*(m+1)+1) (2*0) = 1 := f_one (2*(m+1)) (by omega) (by omega)
-        have h2 : f (m+1+1) 0 = 1 := f_one (m+1) rfl rfl
-        omega
-      | succ i =>
-        have h1 : f (2*(m+1)+1) (2*(i+1))
-            = (f (2*(m+1)) (2*(i+1)) + f (2*m+1) (2*i+1)) % 2 :=
-          f_rec' (n := 2*m+1) (j := 2*i+1) (by omega) (by omega) (by omega)
-        have h2 := e1 (i+1)
-        have h3 := d4 i
-        have h4 : f (m+1+1) (i+1) = (f (m+1) (i+1) + f m i) % 2 :=
-          f_rec' (n := m) (j := i) (by omega) (by omega) (by omega)
-        omega
-    · have h1 : f (2*(m+1)+1) (2*j+1) = (f (2*(m+1)) (2*j+1) + f (2*m+1) (2*j)) % 2 :=
-        f_rec' (n := 2*m+1) (j := 2*j) (by omega) (by omega) (by omega)
-      have h2 := e2 j
-      have h3 := d3 j
-      have h4 := f_lt (m+1) j
-      omega
+    obtain ⟨a,b,c,d⟩ := ih
+    rw [twice m]
+    have e : ∀ j, f (2*m+1+1) (2*j) = f (m+1) j := by
+      rintro (_|j)
+      · simp only [Nat.mul_zero,first]
+      rw [twice j,step,b,← twice j,c,Nat.add_zero]
+      exact Nat.mod_mod _ _
+    have z (j) : f (2*m+1+1) (2*j+1) = 0 := by
+      rw [step,d,a]; omega
+    refine ⟨e,z,?_,fun j => ?_⟩
+    · rintro (_|j)
+      · simp only [Nat.mul_zero,first]
+      rw [twice j,step,d,← twice j,e,step m]
+    · rw [step,z,c,Nat.zero_add]
+      exact Nat.mod_mod _ _
 
 /-- Stern's diatomic sequence, as the number of odd `S(m, 2j+1)`. -/
 def s (m : Nat) : Nat := ∑ j ∈ Finset.range m, f m j
@@ -136,193 +70,99 @@ theorem sum_range_double (g : Nat → Nat) (t : Nat) :
       Finset.sum_range_succ, ih]
     omega
 
-theorem s_even (t : Nat) : s (2*t) = s t := by
-  obtain ⟨d1, d2, -, -⟩ := dbl t
+lemma stern (t : ℕ) : s (2*t) = s t ∧ s (2*t+1) = s t + s (t+1) := by
+  obtain ⟨a,b,c,d⟩ := dbl t
   unfold s
-  rw [sum_range_double]
-  exact Finset.sum_congr rfl (fun i _ => by rw [d1 i, d2 i, Nat.add_zero])
-
-theorem s_odd (t : Nat) : s (2*t+1) = s t + s (t+1) := by
-  obtain ⟨-, -, d3, d4⟩ := dbl t
-  have h1 : s (2*t+1)
-      = ∑ i ∈ Finset.range t, (f (2*t+1) (2*i) + f (2*t+1) (2*i+1)) + f (2*t+1) (2*t) := by
-    unfold s
-    rw [Finset.sum_range_succ, sum_range_double]
-  have h2 : ∑ i ∈ Finset.range t, (f (2*t+1) (2*i) + f (2*t+1) (2*i+1))
-      = ∑ i ∈ Finset.range t, f (t+1) i + ∑ i ∈ Finset.range t, f t i := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl (fun i _ => by rw [d3 i, d4 i])
-  have h3 : s (t+1) = ∑ i ∈ Finset.range t, f (t+1) i + f (t+1) t := by
-    unfold s
-    rw [Finset.sum_range_succ]
-  have h4 : s t = ∑ i ∈ Finset.range t, f t i := rfl
-  have h5 := d3 t
+  constructor
+  · rw [sum_range_double]
+    simp only [a,b,Nat.add_zero]
+  rw [sum_range_succ,sum_range_double,sum_range_succ (f (t+1))]
+  simp only [c,d,sum_add_distrib]
   omega
 
-theorem rhs (n : Nat) :
-    (∑ k ∈ Finset.range n, Nat.stirlingSecond (n+1) (k+1) % 2) + 1 = s n + s (n+1) := by
-  have tail : ∀ d, ∑ k ∈ Finset.range (n+1+d), Nat.stirlingSecond (n+1) (k+1) % 2
-      = ∑ k ∈ Finset.range (n+1), Nat.stirlingSecond (n+1) (k+1) % 2 := by
-    intro d
-    induction d with
-    | zero => rfl
-    | succ d ih =>
-      rw [show n+1+(d+1) = n+1+d+1 by omega, Finset.sum_range_succ, ih]
-      have : Nat.stirlingSecond (n+1) (n+1+d+1) = 0 :=
-        Nat.stirlingSecond_eq_zero_of_lt (by omega)
-      omega
-  have h1 : ∑ k ∈ Finset.range (n+1), Nat.stirlingSecond (n+1) (k+1) % 2
-      = ∑ k ∈ Finset.range n, Nat.stirlingSecond (n+1) (k+1) % 2 + 1 := by
-    rw [Finset.sum_range_succ]
-    have := Nat.stirlingSecond_self (n+1)
-    omega
-  have h2 := tail (n+1)
-  have h3 : ∑ k ∈ Finset.range (n+1+(n+1)), Nat.stirlingSecond (n+1) (k+1) % 2
-      = ∑ i ∈ Finset.range (n+1), (f (n+1) i + f n i) := by
-    rw [show n+1+(n+1) = 2*(n+1) by omega, sum_range_double]
-    apply Finset.sum_congr rfl
-    intro i _
-    show Nat.stirlingSecond (n+1) (2*i+1) % 2 + Nat.stirlingSecond (n+1) (2*i+1+1) % 2
-      = Nat.stirlingSecond (n+1) (2*i+1) % 2 + Nat.stirlingSecond n (2*i+1) % 2
-    rw [st_even]
-  have h4 : ∑ i ∈ Finset.range (n+1), (f (n+1) i + f n i) = s (n+1) + s n + f n n := by
-    rw [Finset.sum_add_distrib, Finset.sum_range_succ (fun i => f n i)]
-    unfold s
-    omega
-  have h5 : f n n = 0 := f_vanish (by omega)
-  omega
+theorem rhs (n : ℕ) :
+    (∑ k ∈ range n, Nat.stirlingSecond (n+1) (k+1) % 2) + 1 = s n + s (n+1) := by
+  have h : (∑ k ∈ range (n+1), Nat.stirlingSecond (n+1) (k+1) % 2) =
+      ∑ k ∈ range (2*(n+1)), Nat.stirlingSecond (n+1) (k+1) % 2 := by
+    apply sum_subset (range_mono (by omega))
+    intro i _ hi
+    rw [mem_range] at hi
+    simp [Nat.stirlingSecond_eq_zero_of_lt (show n+1<i+1 by omega)]
+  rw [sum_range_succ,Nat.stirlingSecond_self,sum_range_double] at h
+  simp only [st_even,sum_add_distrib] at h
+  change _ + 1 = s (n+1) + ∑ j ∈ range (n+1), f n j at h
+  rw [sum_range_succ (f n),vanish (by omega),Nat.add_zero,Nat.add_comm (s (n+1))] at h
+  exact h
 
 /-! Left-hand side: counting even and odd elements of `subseqs n`. -/
 
-theorem subseqs_zero : subseqs 0 = {0} := by
-  rw [subseqs, if_pos rfl]
+def N (b : ℕ) (T : Finset ℕ) := (T.filter (fun x => x%2=b)).card
 
-theorem subseqs_ne (n : Nat) (h : n ≠ 0) :
-    subseqs n = appendDigit (subseqs (n/2)) (n%2) := by
-  rw [subseqs, if_neg h]
+lemma card_split (T : Finset ℕ) : T.card = N 0 T + N 1 T := by
+  have h := card_filter_add_card_filter_not (s:=T) (fun x => x%2=0)
+  rw [filter_congr (show ∀ x ∈ T, (¬ x%2=0) ↔ x%2=1 from fun _ _ => by omega)] at h
+  exact h.symm
 
-theorem half_mem (n : Nat) : ∀ x ∈ subseqs n, x / 2 ∈ subseqs n := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro x hx
-    by_cases h : n = 0
-    · subst h
-      rw [subseqs_zero] at hx ⊢
-      rw [Finset.mem_singleton] at hx ⊢
-      omega
-    · rw [subseqs_ne n h] at hx ⊢
-      unfold appendDigit at hx ⊢
-      rw [Finset.mem_union, Finset.mem_image] at hx
-      rw [Finset.mem_union]
-      rcases hx with hx | ⟨y, hy, hyx⟩
-      · left
-        exact ih (n/2) (by omega) x hx
-      · left
-        have : x / 2 = y := by omega
-        rw [this]
+def Closed (T : Finset ℕ) := ∀ x ∈ T, x/2 ∈ T
+
+lemma lastBit {T : Finset ℕ} (closed : Closed T) (b : ℕ) (hb : b < 2) :
+    Closed (appendDigit T b) ∧ N b (appendDigit T b) = T.card ∧
+    N (1-b) (appendDigit T b) = N (1-b) T := by
+  refine ⟨?_,?_,?_⟩
+  · intro x h
+    rw [appendDigit,mem_union,mem_image] at h
+    apply mem_union.mpr
+    left
+    rcases h with h | ⟨y,hy,h⟩
+    · exact closed x h
+    rwa [show x/2=y by omega]
+  · have h : (appendDigit T b).filter (fun x => x%2=b) = T.image (fun x => 2*x+b) := by
+      ext x
+      simp only [mem_filter,appendDigit,mem_union,mem_image]
+      constructor
+      · rintro ⟨hx|hy,hp⟩
+        · exact ⟨x/2,closed x hx,by omega⟩
         exact hy
+      rintro ⟨y,hy,e⟩
+      exact ⟨Or.inr ⟨y,hy,e⟩,by omega⟩
+    rw [N,h,card_image_of_injective _ (by intro x y h; dsimp at h; omega)]
+  · unfold N
+    congr 1
+    ext x
+    simp only [mem_filter,appendDigit,mem_union,mem_image]
+    constructor
+    · rintro ⟨hx|⟨y,_,e⟩,hp⟩
+      · exact ⟨hx,hp⟩
+      omega
+    exact fun h => ⟨Or.inl h.1,h.2⟩
 
-theorem filt_same (T : Finset Nat) (b : Nat) (hb : b < 2) (hT : ∀ x ∈ T, x / 2 ∈ T) :
-    (appendDigit T b).filter (fun x => x % 2 = b) = T.image (fun x => 2*x+b) := by
-  ext x
-  simp only [Finset.mem_filter, appendDigit, Finset.mem_union, Finset.mem_image]
-  constructor
-  · rintro ⟨hx | ⟨y, hy, hyx⟩, hp⟩
-    · exact ⟨x/2, hT x hx, by omega⟩
-    · exact ⟨y, hy, hyx⟩
-  · rintro ⟨y, hy, hyx⟩
-    exact ⟨Or.inr ⟨y, hy, hyx⟩, by omega⟩
-
-theorem filt_other (T : Finset Nat) (b c : Nat) (hb : b < 2) (hc : c ≠ b) :
-    (appendDigit T b).filter (fun x => x % 2 = c) = T.filter (fun x => x % 2 = c) := by
-  ext x
-  simp only [Finset.mem_filter, appendDigit, Finset.mem_union, Finset.mem_image]
-  constructor
-  · rintro ⟨hx | ⟨y, hy, hyx⟩, hp⟩
-    · exact ⟨hx, hp⟩
-    · exact absurd hp (by omega)
-  · rintro ⟨hx, hp⟩
-    exact ⟨Or.inl hx, hp⟩
-
-theorem card_img (T : Finset Nat) (b : Nat) : (T.image (fun x => 2*x+b)).card = T.card := by
-  apply Finset.card_image_of_injective
-  intro x y h
-  have h' : 2*x+b = 2*y+b := h
-  omega
-
-def N (b n : Nat) : Nat := ((subseqs n).filter (fun x => x % 2 = b)).card
-
-theorem card_split (n : Nat) : (subseqs n).card = N 0 n + N 1 n := by
-  have hs := Finset.card_filter_add_card_filter_not (s := subseqs n) (fun x => x % 2 = 0)
-  have h2 : (subseqs n).filter (fun x => ¬ x % 2 = 0)
-      = (subseqs n).filter (fun x => x % 2 = 1) :=
-    Finset.filter_congr (fun x _ => by constructor <;> intro h <;> omega)
-  unfold N
-  rw [← h2]
-  omega
-
-theorem sub_even (m : Nat) (hm : 0 < m) : subseqs (2*m) = appendDigit (subseqs m) 0 := by
-  rw [subseqs_ne (2*m) (by omega), show 2*m/2 = m by omega, show 2*m%2 = 0 by omega]
-
-theorem sub_odd (m : Nat) : subseqs (2*m+1) = appendDigit (subseqs m) 1 := by
-  rw [subseqs_ne (2*m+1) (by omega), show (2*m+1)/2 = m by omega,
-    show (2*m+1)%2 = 1 by omega]
-
-theorem N_even0 (m : Nat) (hm : 0 < m) : N 0 (2*m) = (subseqs m).card := by
-  unfold N
-  rw [sub_even m hm, filt_same _ 0 (by omega) (half_mem m), card_img]
-
-theorem N_even1 (m : Nat) (hm : 0 < m) : N 1 (2*m) = N 1 m := by
-  unfold N
-  rw [sub_even m hm, filt_other _ 0 1 (by omega) (by omega)]
-
-theorem N_odd1 (m : Nat) : N 1 (2*m+1) = (subseqs m).card := by
-  unfold N
-  rw [sub_odd, filt_same _ 1 (by omega) (half_mem m), card_img]
-
-theorem N_odd0 (m : Nat) : N 0 (2*m+1) = N 0 m := by
-  unfold N
-  rw [sub_odd, filt_other _ 1 0 (by omega) (by omega)]
-
-theorem s_one : s 1 = 1 := by
-  unfold s
-  rw [Finset.sum_range_one]
-  exact f_one 0 rfl rfl
-
-theorem main_LR (n : Nat) : N 1 n = s n ∧ N 0 n = s (n+1) := by
+lemma counts (n : ℕ) :
+    Closed (subseqs n) ∧ N 1 (subseqs n) = s n ∧ N 0 (subseqs n) = s (n+1) := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-    rcases Nat.eq_zero_or_pos n with h0 | hpos
-    · subst h0
-      rw [s_one]
-      refine ⟨?_, ?_⟩
-      · simp [N, s, subseqs_zero]
-      · simp only [N, subseqs_zero]
-        rw [Finset.filter_singleton, if_pos rfl, Finset.card_singleton]
-    · obtain ⟨m, rfl | rfl⟩ : ∃ m, n = 2*m ∨ n = 2*m+1 := ⟨n/2, by omega⟩
-      · have hm : 0 < m := by omega
-        obtain ⟨a1, a0⟩ := ih m (by omega)
-        have c := card_split m
-        refine ⟨?_, ?_⟩
-        · rw [N_even1 m hm, a1, s_even]
-        · rw [N_even0 m hm, s_odd]
-          omega
-      · obtain ⟨a1, a0⟩ := ih m (by omega)
-        have c := card_split m
-        refine ⟨?_, ?_⟩
-        · rw [N_odd1, s_odd]
-          omega
-        · rw [N_odd0, a0, show 2*m+1+1 = 2*(m+1) by omega, s_even]
-
-theorem card_eq (n : Nat) : (subseqs n).card = s n + s (n+1) := by
-  have h1 := main_LR n
-  have h2 := card_split n
-  omega
+    rw [subseqs]
+    split
+    · subst n
+      simp [Closed,N,s,first,filter_singleton]
+    next hn =>
+      generalize e : n/2 = m
+      obtain ⟨h,u,v⟩ := ih m (by omega)
+      have hc := card_split (subseqs m)
+      obtain ⟨p,q⟩ := stern m
+      rcases Nat.mod_two_eq_zero_or_one n with r|r
+      · rw [r,show n=2*m by omega]
+        obtain ⟨l,x,y⟩ := lastBit h 0 (by omega)
+        exact ⟨l,y.trans (u.trans p.symm),by omega⟩
+      · rw [r,show n=2*m+1 by omega,← twice m]
+        obtain ⟨l,x,y⟩ := lastBit h 1 (by omega)
+        exact ⟨l,by omega,y.trans (v.trans (stern (m+1)).1.symm)⟩
 
 end OMA.OeisA301977
+open OMA.OeisA301977
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a301977.main := by
   intro n _
-  have h1 := OMA.OeisA301977.card_eq n
-  have h2 := OMA.OeisA301977.rhs n
+  have h := card_split (OMA.S_oeis_a301977.subseqs n)
+  have p := (counts n).2
+  have q := rhs n
   omega

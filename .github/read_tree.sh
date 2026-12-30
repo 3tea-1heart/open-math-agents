@@ -4,15 +4,17 @@
 # writes, which is repeated once at most: about half of our test runs failed on 22 Dec, most of those we read there. Here each
 # read is named, and repeated after random waits for up to READ_PATIENCE seconds; Git never fetches a missing file by
 # itself (GIT_NO_LAZY_FETCH=1).
-#   read_tree.sh share OUT       one read: the commit under test and all its files. First from the REST API: the commit, and
-#                                GitHub's archive of it, no Git read. The files must give the commit's own Git tree id, and
-#                                the commit its own id, or they are not used. Every third try, or when the archive is not the
-#                                commit, a Git read instead. Writes OUT/tree.tar (a repository without the Lean files), and
-#                                its SHA-256 in $GITHUB_OUTPUT (tree=). The run's other jobs open it (test.yml) and read
-#                                nothing from GitHub.
+#   read_tree.sh share OUT       the commit under test, every folder, and its files outside proofs/, statements/ and
+#                                reductions/: two small Git reads (29 Dec: 3,700 of 263,700 files, 65 MB in 12 s; the archive of
+#                                all the files took 10 minutes, to leave the Lean ones out). Every fourth try: all the files, as
+#                                "whole". Writes OUT/tree.tar (a repository without the Lean files), and its SHA-256 in
+#                                $GITHUB_OUTPUT (tree=). The run's other jobs open it (test.yml) and read nothing from GitHub.
 #                                PARENTS=true adds the commit's parents and the folders that differ from the first one's.
-#   read_tree.sh whole          the same read, for a job that needs every file, with the Lean ones (1.8 GB, too large to pass
-#                                from job to job): the repository and its files are written to the current directory.
+#   read_tree.sh whole          one read: the commit under test and all its files, with the Lean ones, for a job that needs every
+#                                file: the repository and its files are written to the current directory. First from the REST
+#                                API: the commit, and GitHub's archive of it, no Git read. The files must give the commit's own
+#                                Git tree id, and the commit its own id, or they are not used. Every third try, or when the
+#                                archive is not the commit, a Git read instead.
 #   read_tree.sh fill REPOSITORY  one try, from GitHub's archive alone: every file of GITHUB_SHA into a repository that has this
 #                                commit and its folders already. Nothing else of the repository changes. Exit 1: not read.
 #   read_tree.sh part REPOSITORY  one try, from GitHub's archive alone: into a repository made as a partial clone (batch-check.yml's
@@ -166,6 +168,25 @@ share_read() { # <dir>: one try, in a new repository
   git update-ref --no-deref HEAD "$sha" && echo "The files of $sha, from GitHub's $how."
 }
 
+no_lean() { # the ids of the contents of $sha, in the current repository, outside the three folders of Lean files
+  git -c core.quotePath=false ls-tree -r "$sha" | grep -vE $'\t(proofs|statements|reductions)/' | awk '$2 == "blob" { print $3 }'
+}
+from_github() { # the current, new repository: a partial clone of GitHub's, nothing read yet
+  git remote add origin "${GITHUB_SERVER_URL%/}/$GITHUB_REPOSITORY" && git config remote.origin.promisor true && git config remote.origin.partialclonefilter blob:none
+}
+small_read() { # <dir>: one try of share: the commit and its folders (kept for the next try), then the files without the Lean ones
+  local want="$1.want"
+  if (( try % 4 == 0 )); then share_read "$1"; return; fi
+  if [[ $(git -C "$1" rev-parse -q --verify HEAD 2> /dev/null) != "$sha" ]]; then
+    cd / && rm -rf "${1:?}" && git init -q "$1" && cd "$1" && from_github || return 1
+    git_read /dev/null --depth=1 --filter=blob:none origin "$sha" || return 1
+    rm -f .git/FETCH_HEAD; git update-ref --no-deref HEAD "$sha" || return 1
+  fi
+  cd "$1" && no_lean > "$want" && [[ -s $want ]] || return 1
+  git_read "$want" --filter=blob:none --no-write-fetch-head --stdin origin || return 1
+  rm -f "$want"; echo "The files of $sha without the Lean ones, from GitHub's Git."
+}
+
 folders=0
 differing() { # <the first parent's folder> [the commit's]: every folder that differs, at most 12 reads
   local mode kind id name here
@@ -190,13 +211,13 @@ share() {
   mkdir -p "$out"; out=$(cd "$out" && pwd)
   full=$(mktemp -d) small=$(mktemp -d) list=$(mktemp)
   sign_in
-  patiently share_read "$full"
+  patiently small_read "$full"
   cd "$full"
   [[ $(git rev-parse HEAD) == "$sha" ]] || die "not the commit under test"
   if [[ ${PARENTS:-} == true ]]; then parents || echo "The commit's parents were not read: every test runs."; fi
   # Without the Lean files: every commit and folder, and the contents of the other files of the commit under test
   git rev-list --objects --no-object-names --missing=allow-any --filter=blob:none "$sha" > "$list"
-  git -c core.quotePath=false ls-tree -r "$sha" | grep -vE $'\t(proofs|statements|reductions)/' | awk '$2 == "blob" { print $3 }' >> "$list"
+  no_lean >> "$list"
   git init -q "$small"
   sort -u "$list" | git pack-objects -q --stdout | git -C "$small" index-pack --stdin > /dev/null
   cp .git/shallow "$small/.git/shallow"
@@ -206,7 +227,7 @@ share() {
   cd "$out"
   echo "tree=$(sha256sum tree.tar | cut -d' ' -f1)" | tee -a "${GITHUB_OUTPUT:-/dev/null}"
   du -m tree.tar
-  rm -rf "$full" "$small" "$list"
+  rm -rf "$full" "$full.want" "$small" "$list"
 }
 
 whole() {
@@ -256,9 +277,7 @@ case ${1:-} in
   sparse)
     sign_in
     git init -q .
-    git remote add origin "${GITHUB_SERVER_URL%/}/$GITHUB_REPOSITORY"
-    git config remote.origin.promisor true
-    git config remote.origin.partialclonefilter blob:none
+    from_github
     patiently git_read /dev/null --depth="$depth" --filter=blob:none origin "$sha"
     git update-ref --no-deref HEAD "$sha"
     list=$(mktemp)

@@ -1,16 +1,17 @@
 import OMAReductions.R_mo_179898_R1
+
 open OMA.S_mo_179898
-/-! Previous proof credited @moopmopper (#226063); shortened by @cgaray using Claude Code.
-Stereographic charts from p and from -p cover the sphere: a point outside both sources would
-satisfy x = p = -p, so 2 * x = 0, impossible on the unit sphere. -/
+
+/-- Stereographic charts from opposite poles omit distinct singletons. -/
 theorem OMA.solution : OMA.R_mo_179898_R1.H1 := by
-  have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 5)) = 4 + 1) := ⟨by simp⟩
-  obtain ⟨p, hp⟩ : (Metric.sphere (0 : EuclideanSpace ℝ (Fin 5)) 1).Nonempty :=
-    NormedSpace.sphere_nonempty.mpr zero_le_one
-  refine ⟨stereographic' 4 ⟨p, hp⟩, stereographic' 4 ⟨-p, by simpa using hp⟩, fun x => ?_⟩
-  by_contra h
-  simp_all [stereographic'_source, Subtype.ext_iff]
-  obtain ⟨rfl, h⟩ := h
-  rw [eq_neg_iff_add_eq_zero, ← two_smul ℝ, smul_eq_zero] at h
-  rw [h.resolve_left two_ne_zero] at hp
-  simp at hp
+  let _ : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 5)) = 4 + 1) :=
+    ⟨by simp⟩
+  obtain ⟨v, hv⟩ := (NormedSpace.sphere_nonempty
+    (x := (0 : EuclideanSpace ℝ (Fin 5))) (r := 1)).mpr zero_le_one
+  let a : FourSphere := ⟨v, hv⟩
+  refine ⟨stereographic' 4 a, stereographic' 4 (-a), fun x => ?_⟩
+  rw [stereographic'_source, stereographic'_source]
+  change x ≠ a ∨ x ≠ -a
+  by_cases h : x = a
+  · subst x; exact Or.inr (ne_neg_of_mem_unit_sphere ℝ a)
+  · exact Or.inl h

@@ -1,4 +1,8 @@
 import OMAReductions.R_arxiv_1804_10336_R1
+open Subtype (val)
+open SimpleGraph (IsRegularOfDegree)
+open Int (cast_mul cast_sub)
+open Set (Ioo)
 
 -- Credit: @mattdax (AI-assisted).
 -- Straight-line data adapted from Clancy et al., arXiv:1804.10336v2, Figure 5.
@@ -22,26 +26,16 @@ def crosses (i j : E) : Prop :=
  interior (det x (dir j)) d ∧ interior (det x (dir i)) d
 instance (i j : E) : Decidable (crosses i j) := inferInstanceAs (Decidable (_ ∧ _))
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 4000000 in
+section
 theorem crossTable : ∀ i j : E, i < j → (crosses i j ↔ (i,j) ∈ pairs) := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem transv : ∀ i j : E, i < j → det (dir i) (dir j) ≠ 0 := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem clearVertex : ∀ i : E, ∀ v : V, v ≠ (edge i).1 → v ≠ (edge i).2 →
  det (dir i) (point v - src i) ≠ 0 := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem nonzero : ∀ i : E, dir i ≠ (0,0) := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem uniquePts : ∀ i j : V, point i = point j → i = j := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem uniqueEdges : ∀ i j : E, edge i = edge j → i = j := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem edgeOrder : ∀ i : E, (edge i).1 < (edge i).2 := by decide +kernel
 theorem pairCount : pairs.length = 12 := by rfl
 def G : SimpleGraph V where
@@ -49,13 +43,9 @@ def G : SimpleGraph V where
   symm := ⟨fun u v h => ⟨Ne.symm h.1, by simpa [min_comm v u, max_comm v u] using h.2⟩⟩
   loopless := ⟨fun _ h => h.1 rfl⟩
 instance : DecidableRel G.Adj := fun u v => inferInstanceAs (Decidable (u ≠ v ∧ ∃ i : E, edge i = (min u v, max u v)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem reg : G.IsRegularOfDegree 3 := by
   change ∀ v : V, G.degree v = 3
   decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 theorem conn : G.Connected := by
   rw [SimpleGraph.connected_iff_exists_forall_reachable]
   refine ⟨0, ?_⟩
@@ -91,6 +81,8 @@ theorem conn : G.Connected := by
   have h22 : G.Reachable 0 22 := h15.trans (SimpleGraph.Adj.reachable (show G.Adj 15 22 by decide +kernel))
   intro v
   fin_cases v <;> assumption
+end
+end
 end CubicCert
 namespace CubicGeometry
 abbrev P := ℤ × ℤ
@@ -114,9 +106,9 @@ theorem cramer (p v q w : P) (t u : ℝ) (h : run p v t = run q w u) :
   have hy := congrArg Prod.snd h
   dsimp [run] at hx hy
   constructor
-  · simp only [det,subfst,subsnd,Int.cast_sub,Int.cast_mul]
+  · simp only [det,subfst,subsnd,cast_sub,cast_mul]
     linear_combination (w.2 : ℝ) * hx - (w.1 : ℝ) * hy
-  · simp only [det,subfst,subsnd,Int.cast_sub,Int.cast_mul]
+  · simp only [det,subfst,subsnd,cast_sub,cast_mul]
     linear_combination (v.2 : ℝ) * hx - (v.1 : ℝ) * hy
 
 theorem avoids (p v q : P) (h : det v (q-p) ≠ 0) (t : ℝ) : run p v t ≠ pos q := by
@@ -126,20 +118,20 @@ theorem avoids (p v q : P) (h : det v (q-p) ≠ 0) (t : ℝ) : run p v t ≠ pos
   dsimp [pos,run] at hx hy
   apply h
   apply Int.cast_injective (α := ℝ)
-  simp only [det,subfst,subsnd,Int.cast_sub,Int.cast_mul,Int.cast_zero]
+  simp only [det,subfst,subsnd,cast_sub,cast_mul,Int.cast_zero]
   linear_combination (v.2 : ℝ) * hx - (v.1 : ℝ) * hy
 
 theorem strictNum {t : ℝ} {n d : ℤ} (h0 : 0 < t) (h1 : t < 1) (hd : d ≠ 0)
     (h : t*(d:ℝ) = n) : (0 < n ∧ n < d) ∨ (d < n ∧ n < 0) := by
   rcases lt_or_gt_of_ne hd with hdn | hdp
   · right
-    have hd' : (d:ℝ) < 0 := by exact_mod_cast hdn
+    have hd' : (d:ℝ) < 0 := mod_cast hdn
     have hlt := mul_lt_mul_of_neg_right h1 hd'
     have hgt := mul_lt_mul_of_neg_right h0 hd'
     rw [h,one_mul] at hlt; rw [h,zero_mul] at hgt
     exact ⟨by exact_mod_cast hlt, by exact_mod_cast hgt⟩
   · left
-    have hd' : 0 < (d:ℝ) := by exact_mod_cast hdp
+    have hd' : 0 < (d:ℝ) := mod_cast hdp
     have hlt := mul_lt_mul_of_pos_right h1 hd'
     have hgt := mul_lt_mul_of_pos_right h0 hd'
     rw [h,one_mul] at hlt; rw [h,zero_mul] at hgt
@@ -156,7 +148,7 @@ private theorem edgeOnto (e : DrawingEdge G) : ∃ i, edgeOf i = e := by
   simpa [edgeOf,min_eq_left e.2.1.le, max_eq_right e.2.1.le] using hi
 private theorem edgeInj : Function.Injective edgeOf := by
   intro i j h
-  exact uniqueEdges i j (congrArg Subtype.val h)
+  exact uniqueEdges i j (congrArg val h)
 private noncomputable def ei : E ≃ DrawingEdge G := Equiv.ofBijective edgeOf ⟨edgeInj,edgeOnto⟩
 private noncomputable def vpos : V ↪ ℝ × ℝ where
   toFun v := CubicGeometry.pos (point v)
@@ -178,7 +170,7 @@ private noncomputable def label (ij : E × E) : Set (DrawingEdge G) × (ℝ × �
 private noncomputable def ints : Finset (Set (DrawingEdge G) × (ℝ × ℝ)) :=
   by classical exact pairs.toFinset.image label
 private theorem pairHit {i j : E} (hij : i<j) {t u : unitInterval}
-    (ht : t ∈ Set.Ioo (0 : unitInterval) 1) (hu : u ∈ Set.Ioo (0 : unitInterval) 1)
+    (ht : t ∈ Ioo (0 : unitInterval) 1) (hu : u ∈ Ioo (0 : unitInterval) 1)
     (h : arc (ei i) t = arc (ei j) u) : (({ei i,ei j} : Set (DrawingEdge G)),arc (ei i) t) ∈ ints := by
   classical
   rw [arcVal,arcVal] at h
@@ -186,10 +178,10 @@ private theorem pairHit {i j : E} (hij : i<j) {t u : unitInterval}
   have hD := transv i j hij
   have mem := (crossTable i j hij).1 ⟨CubicGeometry.strictNum ht.1 ht.2 hD hh.1,
                                          CubicGeometry.strictNum hu.1 hu.2 hD hh.2⟩
-  have hD' : (det (dir i) (dir j) : ℝ) ≠ 0 := by exact_mod_cast hD
+  have hD' : (det (dir i) (dir j) : ℝ) ≠ 0 := mod_cast hD
   have hval : (t:ℝ) = ot i j := (eq_div_iff hD').2 hh.1
-  apply Finset.mem_image.mpr
-  refine ⟨(i,j),List.mem_toFinset.mpr mem,?_⟩
+  apply Finset.mem_image.2
+  refine ⟨(i,j),List.mem_toFinset.2 mem,?_⟩
   simp only [label,arcVal,hval]
 private theorem drawing : drawsWithAtMost G 12 := by
   classical
@@ -216,8 +208,8 @@ private theorem drawing : drawsWithAtMost G 12 := by
     · exact pairHit hij ht hu heq
     · simpa only [Set.pair_comm (ei j) (ei i), ← heq] using pairHit hji hu ht heq.symm
 private theorem reg_any (F F' : ∀ v : V, Fintype (G.neighborSet v))
-    (h : @SimpleGraph.IsRegularOfDegree V G F 3) :
-    @SimpleGraph.IsRegularOfDegree V G F' 3 := by
+    (h : @IsRegularOfDegree V G F 3) :
+    @IsRegularOfDegree V G F' 3 := by
   have heq : F = F' := Subsingleton.elim F F'
   cases heq
   exact h

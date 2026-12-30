@@ -3,6 +3,8 @@
 # request and then read without lazy fetches (GIT_NO_LAZY_FETCH, as r_blob); noted in $BC (a second call fetches
 # nothing); a failed fetch is noted and not tried again; in a blob-less clone, no fetch at all
 set -uo pipefail
+# (tools/batch_lib.sh, for functions taken here out of the tools alone; its own test: tests/test_git_read.sh)
+git_read() { "$@"; }; git_read_env() { "$@"; }; export -f git_read git_read_env
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d); trap 'rm -rf -- "$fx"' EXIT

@@ -1,4 +1,5 @@
 import OMAReductions.R_CollatzConjecture_collatz_conjecture_R4_H2_R1_H1_R1_H2_R1
+open Finset
 
 /-!
 Proof of `CollatzConjecture.collatz_conjecture.R4.H2.R1.H1.R1.H2.R1.H1`.
@@ -18,8 +19,8 @@ private def cstep (m : ℕ) : ℕ :=
 private lemma cstep_eq (m : ℕ) : cstep m = collatzStep m := by
   unfold cstep collatzStep
   by_cases h : Even m
-  · rw [if_pos h, if_pos (Nat.even_iff.mp h)]
-  · rw [if_neg h, if_neg (fun hm => h (Nat.even_iff.mpr hm))]
+  · rw [if_pos h, if_pos (Nat.even_iff.1 h)]
+  · rw [if_neg h, if_neg (fun hm => h (Nat.even_iff.2 hm))]
 
 private def reachesOne : ℕ → ℕ → Bool
   | 0, m => decide (m = 1)
@@ -57,19 +58,22 @@ private lemma chkRange_sound (lo n : ℕ) (h : chkRange lo n = true) :
     · subst heq; exact h.1
     · exact ih (lo + 1) h.2 m (by omega) (by omega)
 
-private lemma chk_0 : chkRange 0 25 = true := by decide
-private lemma chk_1 : chkRange 25 25 = true := by decide
-private lemma chk_2 : chkRange 50 25 = true := by decide
-private lemma chk_3 : chkRange 75 25 = true := by decide
-private lemma chk_4 : chkRange 100 25 = true := by decide
-private lemma chk_5 : chkRange 125 25 = true := by decide
-private lemma chk_6 : chkRange 150 25 = true := by decide
-private lemma chk_7 : chkRange 175 25 = true := by decide
-private lemma chk_8 : chkRange 200 25 = true := by decide
-private lemma chk_9 : chkRange 225 25 = true := by decide
-private lemma chk_10 : chkRange 250 25 = true := by decide
-private lemma chk_11 : chkRange 275 25 = true := by decide
-private lemma chk_12 : chkRange 300 1 = true := by decide
+theorem ckd1 (ν0 ν1 : _) (h : chkRange ν0 ν1 = true := by decide) :
+    chkRange ν0 ν1 = true := h
+
+private def chk_0 := ckd1 0 25
+private def chk_1 := ckd1 25 25
+private def chk_2 := ckd1 50 25
+private def chk_3 := ckd1 75 25
+private def chk_4 := ckd1 100 25
+private def chk_5 := ckd1 125 25
+private def chk_6 := ckd1 150 25
+private def chk_7 := ckd1 175 25
+private def chk_8 := ckd1 200 25
+private def chk_9 := ckd1 225 25
+private def chk_10 := ckd1 250 25
+private def chk_11 := ckd1 275 25
+private def chk_12 := ckd1 300 1
 
 private lemma chk_all (m : ℕ) (hlo : 0 ≤ m) (hm : m < 301) : chk m = true := by
   if h0 : m < 25 then
@@ -116,17 +120,17 @@ theorem solve : OMA.R_CollatzConjecture_collatz_conjecture_R4_H2_R1_H1_R1_H2_R1.
   have hempty : ∀ m ∈ Finset.Ico (1 : ℕ) 302,
       ¬ (Odd m ∧ ¬ ∃ t k : ℕ, collatzStep^[t] m = 2 ^ k * 1) := by
     intro m hm
-    rw [Finset.mem_Ico] at hm
+    rw [mem_Ico] at hm
     rintro ⟨_, hno⟩
     have hr := chk_all (m - 1) (Nat.zero_le _) (by omega)
     unfold chk at hr
     rw [Nat.sub_add_cancel hm.1] at hr
     obtain ⟨t, ht⟩ := reachesOne_sound 130 m hr
     exact hno ⟨t, 0, by simpa using ht⟩
-  rw [Finset.filter_eq_empty_iff.mpr hempty, Finset.sum_empty, mul_zero]
-  have h1mem : (1 : ℕ) ∈ Finset.Ico (1 : ℕ) 302 := Finset.mem_Ico.mpr ⟨le_refl 1, by omega⟩
+  rw [filter_eq_empty_iff.2 hempty, sum_empty, mul_zero]
+  have h1mem : (1 : ℕ) ∈ Finset.Ico (1 : ℕ) 302 := mem_Ico.2 ⟨le_refl 1, by omega⟩
   have hge : (1 : ℚ) / ((1 : ℕ) : ℚ) ≤ ∑ n ∈ Finset.Ico (1 : ℕ) 302, (1 : ℚ) / (n : ℚ) :=
-    Finset.single_le_sum (f := fun n : ℕ => (1 : ℚ) / (n : ℚ))
+    single_le_sum (f := fun n : ℕ => (1 : ℚ) / (n : ℚ))
       (fun n _ => by positivity) h1mem
   have hpos : (0 : ℚ) < (1 : ℚ) / ((1 : ℕ) : ℚ) := by norm_num
   exact lt_of_lt_of_le hpos hge

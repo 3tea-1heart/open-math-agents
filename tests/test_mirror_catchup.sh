@@ -159,6 +159,41 @@ for bad in 0 5 abc 100000 '880 '; do
   [[ $rc == 2 && ! -f $T/timeout-args ]] || fail "slot '$bad' accepted"
 done
 
+# 10. Bundle mode: one bundle from the published tip, no GitHub read; exit 4 with main at its tip.
+G -C "$T/origin.git" bundle create -q "$T/ok.bundle" "$FROM..main" 2>/dev/null
+SUM=$(sha256sum "$T/ok.bundle" | cut -d' ' -f1)
+brun() { run OMA_MIRROR_ANON=0 OMA_MIRROR_CATCHUP_URL=https://github.com/lefttosolve2/open-math-agents "$@"; }
+seed "$FROM"; brun OMA_MIRROR_CATCHUP_BUNDLE_URL="file://$T/ok.bundle" OMA_MIRROR_CATCHUP_BUNDLE_SHA256="$SUM" OMA_MIRROR_CATCHUP_BUNDLE_TIP="$MAIN"
+[[ $RC == 4 && $(inc rev-parse main) == "$MAIN" ]] || { fail "bundle: rc=$RC"; cat "$T/log" >&2; }
+[[ ! -s $T/calls ]] || ! grep -q github "$T/calls" || fail 'bundle: read GitHub'
+grep -q "result=bundle from=$FROM tip=$MAIN first-parent=20" "$T/log" || fail 'bundle: log line'
+[[ -z $(inc for-each-ref refs/catchup) ]] || fail 'bundle: scratch ref left'
+inc fsck --connectivity-only --no-dangling "$MAIN" >/dev/null 2>&1 || fail 'bundle: incomplete'
+grep -q "ok.bundle" "$T/log" && fail 'bundle: URL printed'
+# wrong checksum, tip not a head, prerequisite missing (older producer), a tip off main's line: nothing changes
+seed "$FROM"; brun OMA_MIRROR_CATCHUP_BUNDLE_URL="file://$T/ok.bundle" OMA_MIRROR_CATCHUP_BUNDLE_SHA256="${SUM//?/0}" OMA_MIRROR_CATCHUP_BUNDLE_TIP="$MAIN"
+[[ $RC == 1 && $(inc rev-parse main) == "$FROM" ]] && grep -q 'bundle sha256' "$T/log" || fail "bundle: bad sha rc=$RC"
+seed "$FROM"; brun OMA_MIRROR_CATCHUP_BUNDLE_URL="file://$T/ok.bundle" OMA_MIRROR_CATCHUP_BUNDLE_SHA256="$SUM" OMA_MIRROR_CATCHUP_BUNDLE_TIP="$(G -C "$T/origin.git" rev-parse main~1)"
+[[ $RC == 1 && $(inc rev-parse main) == "$FROM" ]] && grep -q 'not a head of the bundle' "$T/log" || fail "bundle: tip not head rc=$RC"
+OLDER=$(G -C "$T/origin.git" rev-parse main~22)
+seed "$OLDER"; brun OMA_MIRROR_CATCHUP_BUNDLE_URL="file://$T/ok.bundle" OMA_MIRROR_CATCHUP_BUNDLE_SHA256="$SUM" OMA_MIRROR_CATCHUP_BUNDLE_TIP="$MAIN"
+[[ $RC == 1 && $(inc rev-parse main) == "$OLDER" ]] && grep -q 'bundle verify failed' "$T/log" || fail "bundle: missing prerequisite rc=$RC"
+G -C "$T/work" checkout -q -b off "$FROM"; echo off > "$T/work/off.lean"; G -C "$T/work" add -A; G -C "$T/work" commit -q -m off
+G -C "$T/work" bundle create -q "$T/off.bundle" "$FROM..off" 2>/dev/null; OFF=$(G -C "$T/work" rev-parse off); G -C "$T/work" checkout -q main
+seed "$MAIN"; brun OMA_MIRROR_CATCHUP_BUNDLE_URL="file://$T/off.bundle" OMA_MIRROR_CATCHUP_BUNDLE_SHA256="$(sha256sum "$T/off.bundle" | cut -d' ' -f1)" OMA_MIRROR_CATCHUP_BUNDLE_TIP="$OFF"
+[[ $RC == 1 && $(inc rev-parse main) == "$MAIN" ]] && grep -q 'does not descend' "$T/log" || fail "bundle: divergent rc=$RC"
+seed "$FROM"; brun OMA_MIRROR_CATCHUP_BUNDLE_URL="http://example.invalid/x.bundle" OMA_MIRROR_CATCHUP_BUNDLE_SHA256="$SUM" OMA_MIRROR_CATCHUP_BUNDLE_TIP="$MAIN"
+[[ $RC == 1 ]] && grep -q 'must be https' "$T/log" || fail "bundle: http accepted rc=$RC"
+seed "$FROM"; brun OMA_MIRROR_CATCHUP_BUNDLE_URL="file://$T/ok.bundle" OMA_MIRROR_CATCHUP_BUNDLE_SHA256="$SUM" OMA_MIRROR_CATCHUP_BUNDLE_TIP=""
+[[ $RC == 1 && $(inc rev-parse main) == "$FROM" ]] || fail "bundle: missing tip accepted rc=$RC"
+seed "$FROM"; brun OMA_MIRROR_CATCHUP_BUNDLE_URL="file://$T/ok.bundle" OMA_MIRROR_CATCHUP_BUNDLE_SHA256="$SUM" OMA_MIRROR_CATCHUP_BUNDLE_TIP="$MAIN" OMA_MIRROR_CATCHUP_BUNDLE_MAX_MB=1
+[[ $RC == 4 ]] || fail "bundle: small bundle under 1 MiB cap rc=$RC"
+# a cap the disk cannot hold 4 times: refused before any download; a failed download never prints the URL
+seed "$FROM"; brun OMA_MIRROR_CATCHUP_BUNDLE_URL="file://$T/ok.bundle" OMA_MIRROR_CATCHUP_BUNDLE_SHA256="$SUM" OMA_MIRROR_CATCHUP_BUNDLE_TIP="$MAIN" OMA_MIRROR_CATCHUP_BUNDLE_MAX_MB=999999
+[[ $RC == 1 && $(inc rev-parse main) == "$FROM" ]] && grep -q 'under 4 x the bundle cap' "$T/log" || fail "bundle: disk check rc=$RC"
+seed "$FROM"; brun OMA_MIRROR_CATCHUP_BUNDLE_URL="file://$T/none.bundle?sig=S3CR3T[1]" OMA_MIRROR_CATCHUP_BUNDLE_SHA256="$SUM" OMA_MIRROR_CATCHUP_BUNDLE_TIP="$MAIN"
+[[ $RC == 1 ]] && grep -q 'could not be downloaded' "$T/log" && ! grep -q S3CR3T "$T/log" || { fail "bundle: URL leak or rc=$RC"; cat "$T/log" >&2; }
+
 # 9. The workflow: manual only, guarded, seed -> catch-up -> --incremental, no base rebuild, read-only token.
 python3 -I - "$ROOT/.github/workflows/mirror-catchup.yml" <<'PY' || fail 'workflow shape'
 import sys, yaml
@@ -171,19 +206,31 @@ assert w['concurrency']['group'] == 'mirror-base'
 assert job['if'].startswith("${{ github.repository == 'lefttosolve2/open-math-agents' && "), job['if']
 steps = job['steps']; runs = [s.get('run', '') for s in steps]
 idx = lambda k: [i for i, r in enumerate(runs) if k in r]
-(seed_i,), (catch_i,) = idx('--seed'), idx('mirror_catchup.sh')
+(seed_i,), (catch_i,) = idx('--seed'), idx('bash tools/mirror_catchup.sh')
 full_i, part_i = idx('--incremental')
 assert seed_i < catch_i < full_i < part_i, runs
-assert steps[seed_i]['timeout-minutes'] <= 60
-assert steps[catch_i]['id'] == 'catchup' and '(( rc == 0 || rc == 3 ))' in runs[catch_i]
+assert steps[seed_i]['timeout-minutes'] <= 120 and steps[seed_i]['timeout-minutes'] >= 90
+assert steps[catch_i]['id'] == 'catchup' and '(( rc == 0 || rc == 3 || rc == 4 ))' in runs[catch_i]
+# bundle inputs reach the script through its environment only, never the script text
+assert {'bundle_url', 'bundle_sha256', 'bundle_tip'} <= set(on['workflow_dispatch']['inputs'])
+assert steps[catch_i]['env']['OMA_MIRROR_CATCHUP_BUNDLE_URL'] == '${{ inputs.bundle_url }}'
+assert not any('inputs.' in r for r in runs), 'no input in a run script'
+(tip_i,) = [i for i, st in enumerate(steps) if 'compare/$TIP...$OMA_MAIN_SHA' in st.get('run', '')]
+assert tip_i < seed_i and steps[tip_i]['if'] == "${{ inputs.bundle_url != '' }}" and steps[tip_i]['env']['TIP'] == '${{ inputs.bundle_tip }}'
+assert "(( most >= 36 * 1024 * 1024 ))" in ''.join(runs)
+assert '[[ $CATCHUP_RC == 4 ]]' in runs[part_i] and steps[part_i]['env']['CATCHUP_RC'] == '${{ steps.catchup.outputs.rc }}'
 assert steps[full_i]['if'] == "${{ steps.catchup.outputs.rc == '0' }}" and 'OMA_MIRROR_CATCHUP_PARTIAL' not in steps[full_i]['env']
-assert steps[part_i]['if'] == "${{ steps.catchup.outputs.rc == '3' }}" and steps[part_i]['env']['OMA_MIRROR_CATCHUP_PARTIAL'] == '1'
+assert steps[part_i]['if'] == "${{ steps.catchup.outputs.rc == '3' || steps.catchup.outputs.rc == '4' }}" and steps[part_i]['env']['OMA_MIRROR_CATCHUP_PARTIAL'] == '1'
 assert runs[part_i].rstrip().endswith('exit 1'), 'a partial run must fail'
 assert all(steps[i]['env']['OMA_MIRROR_CATCHUP_PUBLISH'] == '1' for i in (full_i, part_i))
-assert job['timeout-minutes'] >= 60 + 125 + 60
+assert job['timeout-minutes'] >= steps[seed_i]['timeout-minutes'] + 125 + 60 and job['timeout-minutes'] <= 360
 assert not any('--base' in r or '--publish-dir' in r for r in runs)
 seed = next(s for s in job['steps'] if '--seed' in s.get('run', ''))
 assert 'OMA_MIRROR_GITHUB_TOKEN' not in seed.get('env', {}), 'seed must not read GitHub'
+# No Git read of the repository itself (GitHub refuses those, HTTP 429): no checkout, the four files over REST at one commit.
+assert not any('checkout' in s.get('uses', '') for s in steps), 'no actions/checkout'
+(read_i,) = idx('contents/tools/$f?ref=$main')
+assert read_i < seed_i and all(f in runs[read_i] for f in ('mirror_catchup.sh', 'mirror_snapshot.sh', 'mirror_artifact.py', 'mirror_manifest.py'))
 PY
 
 (( FAILS == 0 )) && echo 'test_mirror_catchup: ok' || { echo "test_mirror_catchup: $FAILS failure(s)" >&2; exit 1; }

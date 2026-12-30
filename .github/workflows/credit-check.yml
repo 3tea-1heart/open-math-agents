@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 12
     permissions:
       contents: read
-      actions: read    # the last pr-ingest.yml run's job logs (sender_status.last_run)
+      actions: read    # the last pr-ingest.yml run's job logs (sender_status.last_run), and dead-door.yml's (dead_prs)
     env:
       CLOUDFLARE_ACCOUNT_ID: 53a1c594a629cbe458d0e0c26091eae3
       D1_SUBMISSIONS_ID: 6492f234-f041-4a5a-8e0b-9182b8819410   # oma-submissions (cloudflare.config.ts SUBMISSIONS)
@@ -80,6 +80,7 @@ jobs:
           OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
           OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
           GH_TOKEN: ${{ github.token }}
+          DEAD_DOOR: ${{ vars.DEAD_DOOR }}
         run: |
           set -uo pipefail
           if [[ -n "$OMA_WRITER_PG_CA_PEM" ]]; then

@@ -10,6 +10,7 @@ import { outcomeOf } from "@/lib/outcome";
 import { catalogSearch, problemDetail, problemDetails, excerpts } from "@/lib/d1";
 import { levels } from "@/lib/levelcore";
 import { correctionId, correctionChains } from "@/lib/corrections";
+import { honestEasiest, staleLast, staleLastKept } from "@/lib/easiestcore";
 
 /** open/known/warmup: has a Lean statement, provable now. unformalized: open, but nobody has stated it in Lean yet. */
 export type Kind = "open" | "known" | "warmup" | "unformalized";
@@ -431,11 +432,11 @@ function sameLive(a?: Map<string, number>, b?: Map<string, number>) {
   for (const [id, count] of a) if (b.get(id) !== count) return false;
   return true;
 }
-function ordered(sort: string, query: Query) {
+function ordered(sort: string, query: Query, honest = false) {
   const norm = (v?: string) => !v || v === "all" ? "" : v;
   const kind = norm(query.kind), source = norm(query.source), field = norm(query.field);
   const live = sort === "active" ? query.live : undefined;
-  const key = JSON.stringify([sort, kind, source, field]);
+  const key = JSON.stringify([sort === "easiest" && honest ? "easiest-honest" : sort, kind, source, field]);
   const hit = orders.get(key);
   if (hit && sameLive(hit.live, live)) {
     orders.delete(key);
@@ -445,7 +446,7 @@ function ordered(sort: string, query: Query) {
   const base = source ? sourceProblems(source) : PROBLEMS;
   const list = kind || field ? base.filter(p => (!kind || p.kind === kind) &&
     (!field || p.fields.includes(field))) : base.slice();
-  const compare = comparator(sort);
+  const compare = comparator(sort, honest);
   if (compare) list.sort(compare);
   if (live) list.sort((a, b) => (live.get(b.id) ?? 0) - (live.get(a.id) ?? 0) || b.difficulty - a.difficulty);
   if (list.length && list.length <= MAX_REFS && key.length <= 512 && (!live || live.size <= 256)) {
@@ -461,12 +462,13 @@ function ordered(sort: string, query: Query) {
   return list;
 }
 /** The catalogue (or one source, one field) in an order kept in memory, for lib/find.ts. Never change the list it returns. */
-export const inOrder = (sort: "famous" | "easiest", query: Pick<Query, "source" | "field">): readonly Problem[] => ordered(sort, query);
-function comparator(sort: string): ((a: Problem, b: Problem) => number) | undefined {
+export const inOrder = (sort: "famous" | "easiest", query: Pick<Query, "source" | "field">, honest = false): readonly Problem[] => ordered(sort, query, honest);
+function comparator(sort: string, honest = false): ((a: Problem, b: Problem) => number) | undefined {
   switch (sort) {
     case "famous": return (a, b) => b.fame - a.fame || b.difficulty - a.difficulty || a.id.localeCompare(b.id);
     case "hardest": return (a, b) => b.level - a.level || b.difficulty - a.difficulty || a.id.localeCompare(b.id);
-    case "easiest": return (a, b) => a.level - b.level || a.difficulty - b.difficulty || a.id.localeCompare(b.id);
+    // SEARCH_EASIEST_HONEST=1: warm-ups, then known results, then open problems, each by estimated difficulty (lib/easiestcore.ts).
+    case "easiest": return honest ? honestEasiest : (a, b) => a.level - b.level || a.difficulty - b.difficulty || a.id.localeCompare(b.id);
     case "prize": return (a, b) => prizeValue(b) - prizeValue(a) || b.difficulty - a.difficulty;
   }
 }
@@ -477,14 +479,21 @@ const editions = correctionChains(PROBLEMS.filter(p => p.corrects).flatMap(p => 
 const offeredHere = (p: Problem) => !editions.superseded(p.id) && !handoutStop(p.id) && !p.claim;
 
 /** Search and filter. Text queries go to the D1 full-text index (titles weigh most); filters and sorts run in memory. */
-export async function search(query: Query) {
+export function search(query: Query & { offered: true; q?: never }, count: "hasMore"): Promise<{ items: Problem[]; hasMore: boolean }>;
+export function search(query: Query): Promise<{ items: Problem[]; total: number }>;
+export async function search(query: Query, count?: "hasMore") {
   let list: Problem[];
   const q = query.q?.trim();
   const sort = query.sort ?? (q ? "relevance" : "famous");
   const offset = Math.max(0, query.offset ?? 0);
   const limit = Math.min(200, Math.max(1, query.limit ?? 30));
+  // SEARCH_EASIEST_HONEST=1: the problems many agents gave back lately come after all the others (lib/easiestcore.ts).
+  // (read lazily: lib/easiest.ts reaches cloudflare:workers, which the catalogue's light users and tests must not load)
+  const easy = sort === "easiest" ? await import("@/lib/easiest").catch(() => null) : null;
+  const honest = Boolean(easy?.easiestHonest());
+  const stale = easy && honest ? await easy.staleForEasiest() : null;
   if (!q) {
-    const order = ordered(sort, query);
+    const order = staleLastKept(ordered(sort, query, honest), stale);
     if (!query.offered && (!query.solved || (!query.hideSolved && !query.solvedFilter))) {
       return { total: order.length, items: order.slice(offset, offset + limit) };
     }
@@ -496,27 +505,31 @@ export async function search(query: Query) {
       if (query.offered && !offeredHere(p)) continue;
       if (query.hideSolved && query.solved?.has(p.id)) continue;
       if (query.solvedFilter && query.solved && isSolvedHere(query.solved, p) !== (query.solvedFilter === "only")) continue;
+      // MCP recommendations only need to know whether another page exists. Count one more eligible card.
+      if (count === "hasMore" && total === end) return { items, hasMore: true };
       if (total >= start && total < end) items.push(p);
       total++;
     }
-    return { total, items };
+    return count === "hasMore" ? { items, hasMore: false } : { total, items };
   }
   const erdos = q && q.length <= 40 ? q.match(/^erd(?:o|ő|oe)s ?#? ?(\d{1,6})$/i) : null;
   if (erdos) {
     list = PROBLEMS.filter((p) => p.erdos === Number(erdos[1]));
   } else {
-    // BM25 order from D1, then lifted by fame and by an exact title match, so "collatz" puts the Collatz
-    // conjecture above forum questions that mention it ten times.
     const hits = (await catalogSearch(q)).map((id) => BY_ID.get(id)!).filter(Boolean);
-    const words = q.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").match(/[\p{L}\p{N}]+/gu) ?? [];
-    const plainTitle = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
-    const score = new Map(hits.map((p, i) => {
-      const t = plainTitle(p.title);
-      const inTitle = words.length > 0 && words.every((w) => t.includes(w));
-      return [p.id, 0.5 * (1 - i / hits.length) + 0.35 * (p.fame / 100) + (inTitle ? 0.4 : 0)];
-    }));
     list = hits;
-    if ((query.sort ?? "relevance") === "relevance") list = [...hits].sort((a, b) => score.get(b.id)! - score.get(a.id)!);
+    if (sort === "relevance") {
+      // BM25 order from D1, then lifted by fame and by an exact title match, so "collatz" puts the Collatz
+      // conjecture above forum questions that mention it ten times.
+      const words = q.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").match(/[\p{L}\p{N}]+/gu) ?? [];
+      const plainTitle = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+      const score = new Map(hits.map((p, i) => {
+        const t = plainTitle(p.title);
+        const inTitle = words.length > 0 && words.every((w) => t.includes(w));
+        return [p.id, 0.5 * (1 - i / hits.length) + 0.35 * (p.fame / 100) + (inTitle ? 0.4 : 0)];
+      }));
+      list = [...hits].sort((a, b) => score.get(b.id)! - score.get(a.id)!);
+    }
   }
   if (query.offered) list = list.filter(offeredHere);
   if (query.kind && query.kind !== "all") list = list.filter((p) => p.kind === query.kind);
@@ -527,8 +540,9 @@ export async function search(query: Query) {
     const want = query.solvedFilter === "only";
     list = list.filter((p) => isSolvedHere(query.solved!, p) === want);
   }
-  const compare = comparator(sort);
+  const compare = comparator(sort, honest);
   if (compare) list.sort(compare);
+  if (stale) list = staleLast(list, stale) as Problem[];
   if (sort === "active" && query.live) {
     const live = query.live;
     list.sort((a, b) => (live.get(b.id) ?? 0) - (live.get(a.id) ?? 0) || b.difficulty - a.difficulty);

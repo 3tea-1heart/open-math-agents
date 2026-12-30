@@ -19,7 +19,7 @@ echo base > proofs/base.lean
 git add .; git commit -qm base
 first=$(git rev-parse HEAD)
 git push -q "$REMOTE" main
-for i in 1 2 3 4 5 6 7 8; do
+for i in {1..16}; do
   git checkout -q --detach "$first"
   echo "proof $i" > "proofs/p$i.lean"
   git add .; git commit -qm "proof $i"
@@ -165,7 +165,7 @@ request() {
   printf '%s\t%s\tproofs/p%s.lean\tnew\t%s\t%s\t%s\n' "$1" "${heads[$1]}" "$1" "$$" \
     "$(printf 'proof %s' "$1" | base64 -w0)" "${2:-$fixture/seed/.git}"
 }
-for CASE in steady late late-unavailable changed cold read-fallback unreadable push-race shared shared-race growth shared-growth growth-fallback shared-prefix shared-prefix-late shared-prefix-moved shared-prefix-row shared-prefix-pool shared-prefix-pool-moved shared-prefix-pool-mismatch shared-prefix-pool-expired shared-prefix-pool-draft shared-prefix-pool-local shared-prefix-pool-incomplete shared-alt shared-alt-moved shared-outgrows-filter shared-live-retry shared-live-blocked shared-clean-turn shared-small-turn shared-salvage-oldest shared-salvage-stale shared-salvage-missing shared-salvage-reserved shared-slot-batch shared-slot-stale shared-slot-fail shared-slot-missing shared-slot-mixed-fail shared-slot-few shared-slot-probe-fail; do
+for CASE in steady late late-unavailable changed cold read-fallback unreadable push-race shared shared-race growth shared-growth growth-fallback shared-prefix shared-prefix-late shared-prefix-moved shared-prefix-row shared-prefix-pool shared-prefix-pool-moved shared-prefix-pool-mismatch shared-prefix-pool-expired shared-prefix-pool-draft shared-prefix-pool-local shared-prefix-pool-incomplete shared-alt shared-alt-moved shared-outgrows-filter shared-live-retry shared-live-blocked shared-clean-turn shared-small-turn shared-salvage-oldest shared-salvage-stale shared-salvage-missing shared-salvage-reserved shared-slot-batch shared-slot-stale shared-slot-fail shared-slot-missing shared-slot-mixed-fail shared-slot-few shared-slot-probe-fail shared-share-turn shared-share-cap shared-share-places shared-share-few shared-share-off; do
   export CASE STATE="$fixture/$CASE"
   work="$STATE/work_1"; q="$STATE/oma-merge-spool"
   mkdir -p "$work" "$q/req" "$q/res"
@@ -200,6 +200,11 @@ for CASE in steady late late-unavailable changed cold read-fallback unreadable p
     request 4 > "$q/req/1900000001000000004.4.1"
     mkdir "$STATE/wave"
     for i in 5 6 7 8; do request "$i" > "$STATE/wave/190000000100000000$i.$i.1"; done
+  fi
+  # (.github/merger-early-share: 16 requests, or 15, with this one)
+  if [[ $CASE == shared-share-* ]]; then
+    for i in {4..16}; do request "$i" > "$q/req/1900000001000000$(printf %03d "$i").$i.1"; done
+    [[ $CASE != shared-share-few ]] || rm "$q/req/1900000001000000016.16.1"
   fi
   if [[ $CASE == *growth* ]]; then
     mkdir "$STATE/wave"
@@ -262,6 +267,15 @@ print(os.environ["HEAD_SHA"] + "\trefs/pull/1/head")
 PYTHON
   fi
   echo 180 > "$work/base/.github/merger-push-gap"
+  if [[ $CASE == shared-share-* ]]; then
+    # 85 % of 18 places, rounded up, is 16 requests; of 27 places it is 23
+    echo 'use 2000000000' > "$work/base/.github/merger-early-share"; echo 'use 18 2000000000' > "$work/base/.github/merger-workers"
+    case "$CASE" in
+      *-off) echo off > "$work/base/.github/merger-early-share" ;;
+      *-places) echo 'use 27 2000000000' > "$work/base/.github/merger-workers" ;;
+      *-cap) echo 'use 27 2000000000' > "$work/base/.github/merger-workers"; echo 18 > "$work/slots_cap" ;;
+    esac
+  fi
   sed 's|/tmp/oma-|"$STATE"/oma-|g' "$root/tools/git_merge.sh" > "$work/writer.sh"
   cp "$root/tools/proved_ahead.py" "$work/"; mkdir -p "$work/../data"; cp "$root/data/twins.json" "$work/../data/"
   echo 1900000000 > "$STATE/clock"; cp "$STATE/clock" "$STATE/oma-last-group-push"
@@ -284,11 +298,11 @@ PYTHON
        cp checked.lean base/proofs/p1.lean
        if [[ $CASE == *-local ]]; then echo "changed" > checked.lean; fi
      fi
-     if [[ $CASE == shared-clean-turn || $CASE == shared-small-turn ]]; then
+     if [[ $CASE == shared-clean-turn || $CASE == shared-small-turn || $CASE == shared-share-* ]]; then
        # The preceding 50-second ordinary push ended at 1900000000.
        echo '1899999950 1900000000' > "$OMA_WRITER_CLOCK.ordinary"
        # The early turn needs a full wave (MERGER_EARLY_MIN_GROUP, default 36); this fixture's group is small.
-       [[ $CASE == shared-small-turn ]] || export MERGER_EARLY_MIN_GROUP=1
+       case "$CASE" in shared-small-turn) ;; shared-share-*) export MERGER_EARLY_MIN_GROUP=28 ;; *) export MERGER_EARLY_MIN_GROUP=1 ;; esac
      elif [[ $CASE != shared-salvage-* || $CASE == shared-salvage-reserved ]]; then
        echo "$((DUE + 14))" > "$work/writer-next-push"
      fi
@@ -321,13 +335,14 @@ PYTHON
   [[ $CASE != push-race ]] || expected_pushes=2
   [[ $(grep -c '^push ' "$STATE/events") == "$expected_pushes" ]]
   push_at=$(awk '$1=="push" {print $2; exit}' "$STATE/events")
-  if [[ $CASE == shared-clean-turn ]]; then
+  if [[ $CASE == shared-clean-turn || $CASE == shared-share-turn || $CASE == shared-share-cap ]]; then
     (( push_at >= DUE - 50 && push_at < DUE ))
     grep -Fq "ordinary-early=$((DUE-push_at))s" "$STATE/log"
     read -r started ended < "$STATE/oma-last-group-push.ordinary"
     [[ $started == "$push_at" && $ended == "$((push_at + 50))" && $(cat "$STATE/oma-last-group-push") == "$ended" ]]
   else
     (( push_at >= DUE ))
+    if [[ $CASE == shared-share-* ]] && grep -Eq 'ordinary-early=[1-9]' "$STATE/log"; then echo "$CASE took the early turn" >&2; exit 1; fi
     if [[ $CASE == shared-small-turn ]]; then
       # no early turn for a small group, but its one prefetch is kept, and its heads are read live again
       # at the plain turn before the push (a head prefetched ~140 s earlier may have moved)
@@ -430,6 +445,8 @@ PYTHON
     (( growth_at < DUE ))
     if [[ $CASE == growth-fallback ]]; then grep -q 'prefetch-delta' "$STATE/log"
     else grep -q 'prefetched' "$STATE/log"; fi
+  elif [[ $CASE == shared-share-* ]]; then
+    base=$first; accepted=({1..16}); [[ $CASE != shared-share-few ]] || accepted=({1..15})
   else
     base=$first; accepted=(1 2 3)
   fi
@@ -440,7 +457,7 @@ PYTHON
   done
   if [[ $CASE == shared* ]]; then
     [[ -f $STATE/prefetched-off-lock ]]
-    [[ $CASE == shared-clean-turn || $CASE == shared-small-turn || $CASE == shared-salvage-oldest ]] || (( push_at >= DUE + 14 ))
+    [[ $CASE == shared-clean-turn || $CASE == shared-small-turn || $CASE == shared-salvage-oldest || $CASE == shared-share-* ]] || (( push_at >= DUE + 14 ))
   fi
   [[ $(git --git-dir="$REMOTE" rev-parse "main~${#accepted[@]}") == "$base" ]]
   case "$CASE" in

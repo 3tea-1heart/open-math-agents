@@ -15,15 +15,12 @@ lemma rf {S : Type} [CommSemiring S] (w : ℕ → S) (m : ℕ) : ∀ p, recursio
   | succ m ih =>
     intro p
     rw [recursion, ih (p + 1), ih 0]
-    have hA : ∀ k, ∑ i ∈ range (m + 1 + 1), convolution w k i * w (m + 1 + p + 1 - i) =
-        (∑ i ∈ range (m + 1), convolution w k i * w (m + (p + 1) + 1 - i)) + convolution w k (m + 1) * w (p + 1) := by
-      intro k
-      rw [sum_range_succ]
-      congr 1
-      · exact sum_congr rfl fun i _ => by congr 2; omega
-      · congr 2; omega
+    conv_rhs =>
+      arg 2; ext k; lhs
+      rw [sum_range_succ, show m+1+p+1-(m+1) = p+1 by omega,
+        show m+1+p = m+(p+1) by omega]
     have hB : ∀ k, ∑ i ∈ range (m + 1), convolution w k i * w (m + 0 + 1 - i) = convolution w (k + 1) (m + 1) := fun k => rfl
-    simp only [hA, hB, map_add, add_mul, sum_add_distrib]
+    simp only [hB, map_add, add_mul, sum_add_distrib]
     congr 1
     · simp +contextual [sum_range_succ _ (m + 1), cz]
     · rw [sum_range_succ' _ (m + 1)]

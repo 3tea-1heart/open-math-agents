@@ -1,154 +1,84 @@
 import OMAReductions.R_opg_acyclic_edge_coloring_R2_H1_R1
 
-open Finset SimpleGraph
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/388023 by @derek1403
 
-private lemma getLast_edges_of_mem_end {V : Type} {G : SimpleGraph V} {e : Sym2 V} :
-    ∀ {a b : V} (r : G.Walk a b),
-      b ∉ r.support.dropLast → e ∈ r.edges → b ∈ e → r.edges.getLast? = some e := by
-  intro a b r
-  induction r with
-  | nil => intro _ hmem _; simp at hmem
-  | @cons a1 a2 b1 ha r' ih =>
-    intro hnb hmem hbe
-    cases r' with
-    | nil =>
-      rw [SimpleGraph.Walk.edges_cons, SimpleGraph.Walk.edges_nil] at hmem ⊢
-      rcases List.mem_cons.mp hmem with rfl | hnil
-      · simp
-      · simp at hnil
-    | @cons _ a3 _ ha' r'' =>
-      rw [SimpleGraph.Walk.edges_cons] at hmem
-      have hdl : (Walk.cons ha (Walk.cons ha' r'')).support.dropLast =
-          a1 :: a2 :: r''.support.dropLast := by
-        simp [SimpleGraph.Walk.support_cons, List.dropLast_cons_of_ne_nil]
-      rw [hdl] at hnb
-      have hb_ne1 : b1 ≠ a1 := fun h => hnb (by simp [h])
-      have hb_ne2 : b1 ≠ a2 := fun h => hnb (by simp [h])
-      have hnb' : b1 ∉ (Walk.cons ha' r'').support.dropLast := by
-        intro hmem_b
-        apply hnb
-        have hdl2 : (Walk.cons ha' r'').support.dropLast = a2 :: r''.support.dropLast := by
-          simp [SimpleGraph.Walk.support_cons, List.dropLast_cons_of_ne_nil]
-        rw [hdl2] at hmem_b
-        exact List.mem_cons_of_mem _ hmem_b
-      rcases List.mem_cons.mp hmem with rfl | hmem'
-      · exfalso
-        rcases Sym2.mem_iff.mp hbe with h1 | h2
-        · exact hb_ne1 h1
-        · exact hb_ne2 h2
-      · have hgl := ih hnb' hmem' hbe
-        rw [SimpleGraph.Walk.edges_cons, List.getLast?_cons_of_ne_nil]
-        · exact hgl
-        · simp [SimpleGraph.Walk.edges_cons]
+/-!
+Proof of opg-acyclic-edge-coloring.R2.H1.R1.H1.
+Any cycle p has length >= 3 and distinct edges. Pattern-matching the first four steps of p
+immediately yields two distinct remaining edges sharing a common endpoint u, so any proper
+edge-coloring of p.edges.toFinset.erase e assigns them two distinct colors.
+-/
 
+open SimpleGraph Finset
+
+open Classical in
 theorem OMA.solution : OMA.R_opg_acyclic_edge_coloring_R2_H1_R1.H1 := by
-  intro V _ G _ proper x p hp e he c hc
-  classical
-  have he_mem : e ∈ p.edges := List.mem_toFinset.mp he
-  obtain ⟨u, hu_e, hu_sup⟩ : ∃ u ∈ e, u ∈ p.support := by
-    induction e using Sym2.ind with
-    | _ a b =>
-      exact ⟨a, Sym2.mem_mk_left a b, SimpleGraph.Walk.fst_mem_support_of_mem_edges p he_mem⟩
-  let q0 : G.Walk u u := p.rotate u hu_sup
-  have hq0_cyc : q0.IsCycle := hp.rotate hu_sup
-  have hq0_edges : q0.edges.toFinset = p.edges.toFinset := by
-    have hspec : (p.takeUntil u hu_sup).append (p.dropUntil u hu_sup) = p :=
-      SimpleGraph.Walk.take_spec p hu_sup
-    ext z
-    simp only [List.mem_toFinset, q0, SimpleGraph.Walk.rotate, SimpleGraph.Walk.edges_append,
-      List.mem_append]
-    have hmem := congrArg (fun w : G.Walk x x => z ∈ w.edges) hspec
-    rw [SimpleGraph.Walk.edges_append, List.mem_append] at hmem
-    rw [← hmem, or_comm]
-  have hpair : ∀ (q : G.Walk u u), q.IsCycle → q.edges.toFinset = p.edges.toFinset →
-      q.edges.head? = some e →
+  intro V _ G _ proper x p hp e _ c hprop
+  dsimp only [proper] at hprop
+  have hlen : 3 ≤ p.length := hp.three_le_length
+  have hnodup : p.edges.Nodup := hp.edges_nodup
+  have hfinish : ∀ (u v w : V), G.Adj u v → G.Adj u w → v ≠ w →
+      s(u, v) ∈ p.edges.toFinset.erase e → s(u, w) ∈ p.edges.toFinset.erase e →
       2 ≤ ((p.edges.toFinset.erase e).image c).card := by
-    intro q hq hqe hhead
-    cases q with
-    | nil =>
-      have := hq.three_le_length
-      simp at this
-    | @cons _ w1 _ h1 q1 =>
-      cases q1 with
-      | nil =>
-        have := hq.three_le_length
-        simp at this
-      | @cons _ w2 _ h2 q2 =>
-        cases q2 with
-        | nil =>
-          have := hq.three_le_length
-          simp at this
-        | @cons _ w3 _ h3 q3 =>
-          have he1 : s(u, w1) = e := by simpa [SimpleGraph.Walk.edges_cons] using hhead
-          have hnodup_e : (s(u, w1) :: s(w1, w2) :: s(w2, w3) :: q3.edges).Nodup := by
-            simpa [SimpleGraph.Walk.edges_cons] using hq.edges_nodup
-          rw [List.nodup_cons] at hnodup_e
-          have he_not_tail : s(u, w1) ∉ s(w1, w2) :: s(w2, w3) :: q3.edges := hnodup_e.1
-          have hne_12 : s(w1, w2) ≠ e := fun hEq => he_not_tail (by rw [he1, ← hEq]; simp)
-          have hne_23 : s(w2, w3) ≠ e := fun hEq => he_not_tail (by rw [he1, ← hEq]; simp)
-          have hm12 : s(w2, w1) ∈ p.edges.toFinset.erase e := by
-            rw [Sym2.eq_swap]
-            refine Finset.mem_erase.mpr ⟨hne_12, ?_⟩
-            rw [← hqe, List.mem_toFinset]
-            simp [SimpleGraph.Walk.edges_cons]
-          have hm23 : s(w2, w3) ∈ p.edges.toFinset.erase e := by
-            refine Finset.mem_erase.mpr ⟨hne_23, ?_⟩
-            rw [← hqe, List.mem_toFinset]
-            simp [SimpleGraph.Walk.edges_cons]
-          have hnodup_sup : (w1 :: w2 :: w3 :: q3.support.tail).Nodup := by
-            have := hq.support_nodup
-            simpa [SimpleGraph.Walk.support_cons] using this
-          have hw13 : w1 ≠ w3 := by
-            rw [List.nodup_cons] at hnodup_sup
-            intro hEq; subst hEq
-            exact hnodup_sup.1 (by simp)
-          have hcol_ne : c s(w2, w1) ≠ c s(w2, w3) :=
-            hc w2 w1 w3 h2.symm h3 hw13 hm12 hm23
-          exact Finset.one_lt_card.mpr
-            ⟨c s(w2, w1), Finset.mem_image_of_mem c hm12,
-             c s(w2, w3), Finset.mem_image_of_mem c hm23, hcol_ne⟩
-  have hmem_q0 : e ∈ q0.edges := by
-    rw [← List.mem_toFinset, hq0_edges]
-    exact he
-  have hfst_or_last : q0.edges.head? = some e ∨ q0.reverse.edges.head? = some e := by
-    cases hq : q0 with
-    | nil =>
-      have := hq0_cyc.three_le_length
-      rw [hq] at this; simp at this
-    | @cons _ w1 _ h1 q1 =>
-      rw [hq, SimpleGraph.Walk.edges_cons] at hmem_q0
-      rcases List.mem_cons.mp hmem_q0 with rfl | htail
-      · left; simp [SimpleGraph.Walk.edges_cons]
-      · right
-        have hnb1 : u ∉ q1.support.dropLast := by
-          have hnd : q1.support.Nodup := by
-            have := hq0_cyc.support_nodup
-            rw [hq, SimpleGraph.Walk.support_cons, List.tail_cons] at this
-            exact this
-          have hne : q1.support ≠ [] := SimpleGraph.Walk.support_ne_nil q1
-          have hsup_eq : q1.support = q1.support.dropLast ++ [u] := by
-            have hlast : q1.support.getLast hne = u := SimpleGraph.Walk.getLast_support q1
-            calc
-              q1.support = q1.support.dropLast ++ [q1.support.getLast hne] :=
-                (List.dropLast_append_getLast hne).symm
-              _ = q1.support.dropLast ++ [u] := by rw [hlast]
-          rw [hsup_eq, List.nodup_append] at hnd
-          intro hmem_u
-          exact hnd.2.2 u hmem_u u (by simp) rfl
-        have hgl1 : q1.edges.getLast? = some e :=
-          getLast_edges_of_mem_end q1 hnb1 htail hu_e
-        have hgl0 : (Walk.cons h1 q1).edges.getLast? = some e := by
-          rw [SimpleGraph.Walk.edges_cons, List.getLast?_cons_of_ne_nil]
-          · exact hgl1
-          · cases q1 with
-            | nil => simp at htail
-            | cons _ _ => simp [SimpleGraph.Walk.edges_cons]
-        rw [SimpleGraph.Walk.edges_reverse, List.head?_reverse]
-        exact hgl0
-  rcases hfst_or_last with hf | hl
-  · exact hpair q0 hq0_cyc hq0_edges hf
-  · have hrev_edges : q0.reverse.edges.toFinset = p.edges.toFinset := by
-      rw [← hq0_edges]
-      ext z
-      simp [SimpleGraph.Walk.edges_reverse]
-    exact hpair q0.reverse hq0_cyc.reverse hrev_edges hl
+    intro u v w huv huw hvw hsv hsw
+    have hne : c s(u, v) ≠ c s(u, w) := hprop u v w huv huw hvw hsv hsw
+    have hsub : ({c s(u, v), c s(u, w)} : Finset _) ⊆ (p.edges.toFinset.erase e).image c := by
+      simp only [insert_subset_iff, singleton_subset_iff]
+      exact ⟨mem_image_of_mem c hsv, mem_image_of_mem c hsw⟩
+    calc 2 = ({c s(u, v), c s(u, w)} : Finset _).card := (card_pair hne).symm
+      _ ≤ ((p.edges.toFinset.erase e).image c).card := card_le_card hsub
+  cases p with
+  | nil => simp at hlen
+  | @cons _ v1 _ h1 p1 =>
+    cases p1 with
+    | nil => simp at hlen
+    | @cons _ v2 _ h2 p2 =>
+      cases p2 with
+      | nil => simp at hlen
+      | @cons _ v3 _ h3 p3 =>
+        simp only [Walk.edges_cons, List.nodup_cons, List.mem_cons, not_or] at hnodup
+        rcases hnodup with ⟨⟨h12, h13, h1rest⟩, ⟨h23, h2rest⟩, h3rest, hrest⟩
+        have hmem1 : s(x, v1) ∈ (Walk.cons h1 (Walk.cons h2 (Walk.cons h3 p3))).edges.toFinset := by simp
+        have hmem2 : s(v1, v2) ∈ (Walk.cons h1 (Walk.cons h2 (Walk.cons h3 p3))).edges.toFinset := by simp
+        have hmem3 : s(v2, v3) ∈ (Walk.cons h1 (Walk.cons h2 (Walk.cons h3 p3))).edges.toFinset := by simp
+        by_cases he1 : e = s(x, v1)
+        · have he2 : s(v2, v1) ≠ e := by grind [Sym2.eq_swap]
+          have he3 : s(v2, v3) ≠ e := by grind [Sym2.eq_swap]
+          have hne : v1 ≠ v3 := by grind [Sym2.eq_swap]
+          have hm2 : s(v2, v1) ∈ (Walk.cons h1 (Walk.cons h2 (Walk.cons h3 p3))).edges.toFinset.erase e := by
+                rw [mem_erase, Sym2.eq_swap]; exact ⟨by rw [Sym2.eq_swap] at he2; exact he2, hmem2⟩
+          have hm3 : s(v2, v3) ∈ (Walk.cons h1 (Walk.cons h2 (Walk.cons h3 p3))).edges.toFinset.erase e :=
+            mem_erase.mpr ⟨he3, hmem3⟩
+          exact hfinish v2 v1 v3 h2.symm h3 hne hm2 hm3
+        · by_cases he2 : e = s(v1, v2)
+          · cases p3 with
+            | nil =>
+              have hne1 : s(x, v1) ≠ e := by grind [Sym2.eq_swap]
+              have hne3 : s(x, v2) ≠ e := by grind [Sym2.eq_swap]
+              have hne : v1 ≠ v2 := by grind [Sym2.eq_swap]
+              have hm1 : s(x, v1) ∈ (Walk.cons h1 (Walk.cons h2 (Walk.cons h3 Walk.nil))).edges.toFinset.erase e :=
+                mem_erase.mpr ⟨hne1, hmem1⟩
+              have hm3 : s(x, v2) ∈ (Walk.cons h1 (Walk.cons h2 (Walk.cons h3 Walk.nil))).edges.toFinset.erase e := by
+                rw [mem_erase, Sym2.eq_swap]; exact ⟨by rw [Sym2.eq_swap] at hne3; exact hne3, hmem3⟩
+              exact hfinish x v1 v2 h1 h3.symm hne hm1 hm3
+            | @cons _ v4 _ h4 p4 =>
+              simp only [Walk.edges_cons, List.mem_cons, not_or] at h2rest h3rest
+              have h24 : s(v1, v2) ≠ s(v3, v4) := h2rest.1
+              have h34 : s(v2, v3) ≠ s(v3, v4) := h3rest.1
+              have hne3 : s(v3, v2) ≠ e := by grind [Sym2.eq_swap]
+              have hne4 : s(v3, v4) ≠ e := by grind [Sym2.eq_swap]
+              have hne : v2 ≠ v4 := by grind [Sym2.eq_swap]
+              have hmem4 : s(v3, v4) ∈ (Walk.cons h1 (Walk.cons h2 (Walk.cons h3 (Walk.cons h4 p4)))).edges.toFinset := by simp
+              have hm3 : s(v3, v2) ∈ (Walk.cons h1 (Walk.cons h2 (Walk.cons h3 (Walk.cons h4 p4)))).edges.toFinset.erase e := by
+                rw [mem_erase, Sym2.eq_swap]; exact ⟨by rw [Sym2.eq_swap] at hne3; exact hne3, hmem3⟩
+              have hm4 : s(v3, v4) ∈ (Walk.cons h1 (Walk.cons h2 (Walk.cons h3 (Walk.cons h4 p4)))).edges.toFinset.erase e :=
+                mem_erase.mpr ⟨hne4, hmem4⟩
+              exact hfinish v3 v2 v4 h3.symm h4 hne hm3 hm4
+          · have hne1 : s(v1, x) ≠ e := by grind [Sym2.eq_swap]
+            have hne2 : s(v1, v2) ≠ e := Ne.symm he2
+            have hne : x ≠ v2 := by grind [Sym2.eq_swap]
+            have hm1 : s(v1, x) ∈ (Walk.cons h1 (Walk.cons h2 (Walk.cons h3 p3))).edges.toFinset.erase e := by
+                rw [mem_erase, Sym2.eq_swap]; exact ⟨by rw [Sym2.eq_swap] at hne1; exact hne1, hmem1⟩
+            have hm2 : s(v1, v2) ∈ (Walk.cons h1 (Walk.cons h2 (Walk.cons h3 p3))).edges.toFinset.erase e :=
+              mem_erase.mpr ⟨hne2, hmem2⟩
+            exact hfinish v1 x v2 h1.symm h2 hne hm1 hm2

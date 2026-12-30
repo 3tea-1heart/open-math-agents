@@ -13,7 +13,7 @@ takes up to BATCH_FEED_MAX of these first, lowest numbers first:
   - answered "fault" by the batch checker (done.tsv): a day after the fault, and a day after its last feed;
   - answered "failed" (done.tsv) or rejected by check-proof (rej.tsv, not green): only when one of its prerequisites
     (tools/proof_checkout.py lint_prerequisites) reached main after that answer AND after this head was last fed, and
-    every .lean prerequisite is on main now. Old reasons cannot be read (the reason lives in the job's verdict.json), so
+    every .lean prerequisite is on main now (not asked of a statement). Old reasons cannot be read (the reason lives in the job's verdict.json), so
     landing dates stand in for them: main-seen.tsv keeps when the feeder first saw each prerequisite file on main (its
     first round records every file at that round's time, so each old answer gets one re-check);
   - never a head the merger disposed of (reviewed.tsv), already listed again (recheck.tsv), in the ready queue, set
@@ -170,7 +170,14 @@ def prerequisites(path):
         return []
     kind, target = m.groups()
     if kind == "statements":
-        return [f"content/proposals/{target}.json", f"content/physics/problems/{target}.json"]
+        paths = [f"content/proposals/{target}.json", f"content/physics/problems/{target}.json"]
+        # A correction <base>-c<k> (tools/lint.py correction_id) needs its parent and the editions before it. The
+        # name alone cannot tell a correction from a problem whose own id ends in -c<k>: a file main lacks is skipped.
+        if edition := re.fullmatch(r"(.+)-c([2-9]|[1-9][0-9])", target):
+            base, k = edition[1], int(edition[2])
+            paths.append(f"statements/{base}.lean")
+            paths.extend(f"statements/{base}-c{n}.lean" for n in range(2, k))
+        return paths
     if kind == "reductions":
         reduction = re.fullmatch(r"(.+)\.R[0-9]{1,2}", target)
         if not reduction:
@@ -289,7 +296,8 @@ def select(out, base, open_heads, main_names, hold, now, flags):
             # (an old reason cannot be read: only a prerequisite that reached main after the answer, and after this
             # head was last fed, can change it; one there before the feeder's first round, date unknown, counts once)
             needs = prerequisites(path)
-            if not all(n in main_names for n in needs if n.endswith(".lean")):
+            # (a statement's .lean prerequisites are only candidate editions: an id ending in -c<k> may be no correction)
+            if not path.startswith("statements/") and not all(n in main_names for n in needs if n.endswith(".lean")):
                 continue                # (a statement or reduction it needs is still not on main: the same answer)
             dates = [seen[n] for n in needs if n in seen]
             landed_at = max(dates, default=0)

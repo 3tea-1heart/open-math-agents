@@ -4,40 +4,41 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 
-open MeasureTheory Set Filter Topology
+open MeasureTheory Set Filter Topology OMA.S_mo_421444
 
 namespace OMA.P_mo_421444
 
-lemma exists_norm_bound_of_isCompact {d : ℕ} {K : Set (EuclideanSpace ℝ (Fin d))}
-    (hK_comp : IsCompact K) : ∃ R : ℝ, 0 ≤ R ∧ ∀ y ∈ K, ‖y‖ ≤ R := by
-  obtain ⟨R, hR⟩ := hK_comp.isBounded.subset_closedBall (0 : EuclideanSpace ℝ (Fin d))
-  refine ⟨max R 0, le_max_right _ _, fun y hy => ?_⟩
-  have h1 : dist y 0 ≤ R := Metric.mem_closedBall.mp (hR hy)
-  rw [dist_zero_right] at h1
-  exact h1.trans (le_max_left _ _)
+abbrev E (d : ℕ) := EuclideanSpace ℝ (Fin d)
+variable {X : Type*} [MeasurableSpace X]
 
-lemma aestronglyMeasurable_clm_apply {X : Type*} [MeasurableSpace X] {P : Measure X}
+lemma exists_norm_bound_of_isCompact {d : ℕ} {K : Set (E d)}
+    (hK_comp : IsCompact K) : ∃ R : ℝ, 0 ≤ R ∧ ∀ y ∈ K, ‖y‖ ≤ R := by
+  obtain ⟨R, hR⟩ := hK_comp.isBounded.subset_closedBall (0 : E d)
+  refine ⟨max R 0, le_max_right _ _, fun y hy => ?_⟩
+  simpa using (Metric.mem_closedBall.mp (hR hy)).trans (le_max_left R 0)
+
+lemma aestronglyMeasurable_clm_apply {P : Measure X}
     {d n : ℕ}
-    {M : X → (EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin n))}
-    {f : X → EuclideanSpace ℝ (Fin d)}
+    {M : X → (E d →L[ℝ] E n)}
+    {f : X → E d}
     (hM : StronglyMeasurable M) (hf : AEStronglyMeasurable f P) :
     AEStronglyMeasurable (fun x => M x (f x)) P :=
   isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable
     (hM.aestronglyMeasurable.prodMk hf)
 
-lemma stronglyMeasurable_clm_apply {X : Type*} [MeasurableSpace X]
+lemma stronglyMeasurable_clm_apply
     {d n : ℕ}
-    {M : X → (EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin n))}
-    {f : X → EuclideanSpace ℝ (Fin d)}
+    {M : X → (E d →L[ℝ] E n)}
+    {f : X → E d}
     (hM : StronglyMeasurable M) (hf : StronglyMeasurable f) :
     StronglyMeasurable (fun x => M x (f x)) :=
   isBoundedBilinearMap_apply.continuous.comp_stronglyMeasurable (hM.prodMk hf)
 
-lemma integrable_clm_apply {X : Type*} [MeasurableSpace X] {P : Measure X}
+lemma integrable_clm_apply {P : Measure X}
     {d n : ℕ}
-    {M : X → (EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin n))}
-    {K : Set (EuclideanSpace ℝ (Fin d))}
-    {f : X → EuclideanSpace ℝ (Fin d)}
+    {M : X → (E d →L[ℝ] E n)}
+    {K : Set (E d)}
+    {f : X → E d}
     (hM : StronglyMeasurable M)
     (hM_int : Integrable (fun x => ‖M x‖) P)
     (hK_comp : IsCompact K)
@@ -50,25 +51,25 @@ lemma integrable_clm_apply {X : Type*} [MeasurableSpace X] {P : Measure X}
   calc ‖M x (f x)‖ ≤ ‖M x‖ * ‖f x‖ := ContinuousLinearMap.le_opNorm (M x) (f x)
     _ ≤ ‖M x‖ * R := mul_le_mul_of_nonneg_left (hKR (f x) hx) (norm_nonneg _)
 
-lemma aumann_nonempty {X : Type*} [MeasurableSpace X] (P : Measure X)
+lemma aumann_nonempty (P : Measure X)
     {d n : ℕ}
-    (M : X → (EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin n)))
-    {K : Set (EuclideanSpace ℝ (Fin d))}
+    (M : X → (E d →L[ℝ] E n))
+    {K : Set (E d)}
     (hK_ne : K.Nonempty) :
-    (OMA.S_mo_421444.aumannIntegral P M K).Nonempty := by
+    (aumannIntegral P M K).Nonempty := by
   obtain ⟨y₀, hy₀⟩ := hK_ne
   exact ⟨∫ x, M x y₀ ∂P, fun _ => y₀, aestronglyMeasurable_const,
     Eventually.of_forall (fun _ => hy₀), rfl⟩
 
-lemma aumann_convex {X : Type*} [MeasurableSpace X] (P : Measure X)
+lemma aumann_convex (P : Measure X)
     {d n : ℕ}
-    (M : X → (EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin n)))
-    {K : Set (EuclideanSpace ℝ (Fin d))}
+    (M : X → (E d →L[ℝ] E n))
+    {K : Set (E d)}
     (hM : StronglyMeasurable M)
     (hM_int : Integrable (fun x => ‖M x‖) P)
     (hK_comp : IsCompact K)
     (hK_conv : Convex ℝ K) :
-    Convex ℝ (OMA.S_mo_421444.aumannIntegral P M K) := by
+    Convex ℝ (aumannIntegral P M K) := by
   rintro z₁ ⟨f₁, hf₁m, hf₁K, rfl⟩ z₂ ⟨f₂, hf₂m, hf₂K, rfl⟩ a b ha hb hab
   have hint₁ := integrable_clm_apply hM hM_int hK_comp hf₁m hf₁K
   have hint₂ := integrable_clm_apply hM hM_int hK_comp hf₂m hf₂K
@@ -84,16 +85,16 @@ lemma aumann_convex {X : Type*} [MeasurableSpace X] (P : Measure X)
     have h2 : Integrable (fun x => b • M x (f₂ x)) P := hint₂.smul b
     rw [hlin, integral_add h1 h2, integral_smul, integral_smul]
 
-lemma aumann_diam {X : Type*} [MeasurableSpace X] (P : Measure X)
+lemma aumann_diam (P : Measure X)
     {d n : ℕ}
-    (M : X → (EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin n)))
-    {K : Set (EuclideanSpace ℝ (Fin d))}
+    (M : X → (E d →L[ℝ] E n))
+    {K : Set (E d)}
     (hM : StronglyMeasurable M)
     (hM_int : Integrable (fun x => ‖M x‖) P)
     (hK_comp : IsCompact K)
     {R : ℝ} (hR : 0 ≤ R) (hKR : ∀ y ∈ K, ‖y‖ ≤ R) :
-    ∀ z₁ ∈ OMA.S_mo_421444.aumannIntegral P M K,
-    ∀ z₂ ∈ OMA.S_mo_421444.aumannIntegral P M K,
+    ∀ z₁ ∈ aumannIntegral P M K,
+    ∀ z₂ ∈ aumannIntegral P M K,
       ‖z₁ - z₂‖ ≤ 2 * R * ∫ x, ‖M x‖ ∂P := by
   rintro z₁ ⟨f₁, hf₁m, hf₁K, rfl⟩ z₂ ⟨f₂, hf₂m, hf₂K, rfl⟩
   have hint₁ := integrable_clm_apply hM hM_int hK_comp hf₁m hf₁K
@@ -121,9 +122,9 @@ lemma aumann_diam {X : Type*} [MeasurableSpace X] (P : Measure X)
     _ = 2 * R * ∫ x, ‖M x‖ ∂P := integral_const_mul _ _
 
 lemma sInf_inner_eq_min {d n : ℕ}
-    (L : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin n))
-    (w : EuclideanSpace ℝ (Fin n))
-    {K : Set (EuclideanSpace ℝ (Fin d))}
+    (L : E d →L[ℝ] E n)
+    (w : E n)
+    {K : Set (E d)}
     (hK_ne : K.Nonempty) (hK_comp : IsCompact K) :
     ∃ y₀ ∈ K,
       (∀ y ∈ K, inner ℝ w (L y₀) ≤ inner ℝ w (L y)) ∧
@@ -140,14 +141,14 @@ lemma sInf_inner_eq_min {d n : ℕ}
     rintro _ ⟨y, hy, rfl⟩
     exact hy₀_min hy
 
-lemma exists_measurableArgmin {X : Type*} [MeasurableSpace X] {d n : ℕ}
-    (M : X → (EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+lemma exists_measurableArgmin {d n : ℕ}
+    (M : X → (E d →L[ℝ] E n))
     (hM : StronglyMeasurable M)
-    (w : EuclideanSpace ℝ (Fin n))
-    {K : Set (EuclideanSpace ℝ (Fin d))}
-    {y₀ : EuclideanSpace ℝ (Fin d)} (hy₀ : y₀ ∈ K)
-    (ys : List (EuclideanSpace ℝ (Fin d))) (hys : ∀ y ∈ ys, y ∈ K) :
-    ∃ f : X → EuclideanSpace ℝ (Fin d),
+    (w : E n)
+    {K : Set (E d)}
+    {y₀ : E d} (hy₀ : y₀ ∈ K)
+    (ys : List (E d)) (hys : ∀ y ∈ ys, y ∈ K) :
+    ∃ f : X → E d,
       StronglyMeasurable f ∧
       (∀ x, f x ∈ K) ∧
       (∀ x, inner ℝ w (M x (f x)) ≤ inner ℝ w (M x y₀) ∧
@@ -157,7 +158,7 @@ lemma exists_measurableArgmin {X : Type*} [MeasurableSpace X] {d n : ℕ}
     refine ⟨fun _ => y₀, stronglyMeasurable_const, fun _ => hy₀, fun x => ⟨le_rfl, fun _ h => nomatch h⟩⟩
   | cons y ys ih =>
     obtain ⟨prev, hprev_m, hprev_K, hprev_le⟩ := ih (fun z hz => hys z (List.mem_cons_of_mem y hz))
-    let f : X → EuclideanSpace ℝ (Fin d) :=
+    let f : X → E d :=
       fun x => if inner ℝ w (M x y) < inner ℝ w (M x (prev x)) then y else prev x
     have h1 : Measurable (fun x => inner ℝ w (M x y)) :=
       (((innerSL ℝ w).continuous.comp_stronglyMeasurable
@@ -184,14 +185,14 @@ lemma exists_measurableArgmin {X : Type*} [MeasurableSpace X] {d n : ℕ}
         · exact le_of_not_gt hlt
         · exact ihs z hmem
 
-lemma exists_pointwise_eps_selection {X : Type*} [MeasurableSpace X] {d n : ℕ}
-    (M : X → (EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+lemma exists_pointwise_eps_selection {d n : ℕ}
+    (M : X → (E d →L[ℝ] E n))
     (hM : StronglyMeasurable M)
-    (w : EuclideanSpace ℝ (Fin n))
-    {K : Set (EuclideanSpace ℝ (Fin d))}
+    (w : E n)
+    {K : Set (E d)}
     (hK_ne : K.Nonempty) (hK_comp : IsCompact K)
     {δ : ℝ} (hδ : 0 < δ) :
-    ∃ f : X → EuclideanSpace ℝ (Fin d),
+    ∃ f : X → E d,
       StronglyMeasurable f ∧
       (∀ x, f x ∈ K) ∧
       (∀ x, sInf ((fun y => inner ℝ w (M x y)) '' K) ≤ inner ℝ w (M x (f x))) ∧
@@ -199,7 +200,7 @@ lemma exists_pointwise_eps_selection {X : Type*} [MeasurableSpace X] {d n : ℕ}
         sInf ((fun y => inner ℝ w (M x y)) '' K) + ‖w‖ * δ * ‖M x‖) := by
   obtain ⟨t, htK, ht_fin, hcover⟩ := hK_comp.finite_cover_balls hδ
   have ⟨y_init, hy_init⟩ := hK_ne
-  let ys : List (EuclideanSpace ℝ (Fin d)) := ht_fin.toFinset.toList
+  let ys : List (E d) := ht_fin.toFinset.toList
   have hys_K : ∀ y ∈ ys, y ∈ K := by
     intro y hy
     exact htK (ht_fin.mem_toFinset.mp (Finset.mem_toList.mp hy))
@@ -234,18 +235,18 @@ lemma exists_pointwise_eps_selection {X : Type*} [MeasurableSpace X] {d n : ℕ}
         _ = ‖w‖ * δ * ‖M x‖ := by ring
     linarith
 
-lemma integrable_sInf_inner {X : Type*} [MeasurableSpace X] (P : Measure X)
+lemma integrable_sInf_inner (P : Measure X)
     {d n : ℕ}
-    (M : X → (EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+    (M : X → (E d →L[ℝ] E n))
     (hM : StronglyMeasurable M)
     (hM_int : Integrable (fun x => ‖M x‖) P)
-    (w : EuclideanSpace ℝ (Fin n))
-    {K : Set (EuclideanSpace ℝ (Fin d))}
+    (w : E n)
+    {K : Set (E d)}
     (hK_ne : K.Nonempty) (hK_comp : IsCompact K) :
     Integrable (fun x => sInf ((fun y => inner ℝ w (M x y)) '' K)) P := by
   let h : X → ℝ := fun x => sInf ((fun y => inner ℝ w (M x y)) '' K)
   have hmeas_h : Measurable h := by
-    have hex : ∀ k : ℕ, ∃ f : X → EuclideanSpace ℝ (Fin d),
+    have hex : ∀ k : ℕ, ∃ f : X → E d,
         StronglyMeasurable f ∧
         (∀ x, h x ≤ inner ℝ w (M x (f x))) ∧
         (∀ x, inner ℝ w (M x (f x)) ≤ h x + ‖w‖ * (1 / ((k : ℝ) + 1)) * ‖M x‖) := by
@@ -281,21 +282,21 @@ lemma integrable_sInf_inner {X : Type*} [MeasurableSpace X] (P : Measure X)
           (mul_le_mul_of_nonneg_left (hKR _ hy_minK) (norm_nonneg _)) (norm_nonneg _)
     _ = ‖w‖ * R * ‖M x‖ := by ring
 
-lemma inner_integral_eq {X : Type*} [MeasurableSpace X] (P : Measure X)
-    {n : ℕ} (w : EuclideanSpace ℝ (Fin n))
-    {g : X → EuclideanSpace ℝ (Fin n)} (hg : Integrable g P) :
+lemma inner_integral_eq (P : Measure X)
+    {n : ℕ} (w : E n)
+    {g : X → E n} (hg : Integrable g P) :
     inner ℝ w (∫ x, g x ∂P) = ∫ x, inner ℝ w (g x) ∂P := by
   exact ((innerSL ℝ w).integral_comp_comm hg).symm
 
-lemma aumann_inner_ge_integral_sInf {X : Type*} [MeasurableSpace X] (P : Measure X)
+lemma aumann_inner_ge_integral_sInf (P : Measure X)
     {d n : ℕ}
-    (M : X → (EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+    (M : X → (E d →L[ℝ] E n))
     (hM : StronglyMeasurable M)
     (hM_int : Integrable (fun x => ‖M x‖) P)
-    {K : Set (EuclideanSpace ℝ (Fin d))}
+    {K : Set (E d)}
     (hK_ne : K.Nonempty) (hK_comp : IsCompact K)
-    (w : EuclideanSpace ℝ (Fin n))
-    {z : EuclideanSpace ℝ (Fin n)} (hz : z ∈ OMA.S_mo_421444.aumannIntegral P M K) :
+    (w : E n)
+    {z : E n} (hz : z ∈ aumannIntegral P M K) :
     ∫ x, sInf ((fun y => inner ℝ w (M x y)) '' K) ∂P ≤ inner ℝ w z := by
   obtain ⟨f, hfm, hfK, rfl⟩ := hz
   have hh_int : Integrable (fun x => sInf ((fun y => inner ℝ w (M x y)) '' K)) P :=
@@ -311,30 +312,30 @@ lemma aumann_inner_ge_integral_sInf {X : Type*} [MeasurableSpace X] (P : Measure
   rw [hmin_eq]
   exact hy_min_le (f x) hx
 
-lemma aumann_lmo_duality {X : Type*} [MeasurableSpace X] (P : Measure X)
+lemma aumann_lmo_duality (P : Measure X)
     {d n : ℕ}
-    (M : X → (EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+    (M : X → (E d →L[ℝ] E n))
     (hM : StronglyMeasurable M)
     (hM_int : Integrable (fun x => ‖M x‖) P)
-    {K : Set (EuclideanSpace ℝ (Fin d))}
+    {K : Set (E d)}
     (hK_ne : K.Nonempty) (hK_comp : IsCompact K)
-    (w : EuclideanSpace ℝ (Fin n)) :
+    (w : E n) :
     Integrable (fun x => sInf ((fun y => inner ℝ w (M x y)) '' K)) P ∧
-    sInf ((fun z => inner ℝ w z) '' OMA.S_mo_421444.aumannIntegral P M K) =
+    sInf ((fun z => inner ℝ w z) '' aumannIntegral P M K) =
       ∫ x, sInf ((fun y => inner ℝ w (M x y)) '' K) ∂P ∧
     (∀ ε : ℝ, 0 < ε →
-      ∃ f : X → EuclideanSpace ℝ (Fin d),
+      ∃ f : X → E d,
         StronglyMeasurable f ∧ (∀ x, f x ∈ K) ∧
-        (∫ x, M x (f x) ∂P) ∈ OMA.S_mo_421444.aumannIntegral P M K ∧
+        (∫ x, M x (f x) ∂P) ∈ aumannIntegral P M K ∧
         inner ℝ w (∫ x, M x (f x) ∂P) ≤
           (∫ x, sInf ((fun y => inner ℝ w (M x y)) '' K) ∂P) + ε) := by
   have hh_int : Integrable (fun x => sInf ((fun y => inner ℝ w (M x y)) '' K)) P :=
     integrable_sInf_inner P M hM hM_int w hK_ne hK_comp
   have hI_nonneg : 0 ≤ ∫ x, ‖M x‖ ∂P := integral_nonneg (fun _ => norm_nonneg _)
   have heps : ∀ ε : ℝ, 0 < ε →
-      ∃ f : X → EuclideanSpace ℝ (Fin d),
+      ∃ f : X → E d,
         StronglyMeasurable f ∧ (∀ x, f x ∈ K) ∧
-        (∫ x, M x (f x) ∂P) ∈ OMA.S_mo_421444.aumannIntegral P M K ∧
+        (∫ x, M x (f x) ∂P) ∈ aumannIntegral P M K ∧
         inner ℝ w (∫ x, M x (f x) ∂P) ≤
           (∫ x, sInf ((fun y => inner ℝ w (M x y)) '' K) ∂P) + ε := by
     intro ε hε
@@ -346,7 +347,7 @@ lemma aumann_lmo_duality {X : Type*} [MeasurableSpace X] (P : Measure X)
       exists_pointwise_eps_selection M hM w hK_ne hK_comp hδ
     have hf_int : Integrable (fun x => M x (f x)) P :=
       integrable_clm_apply hM hM_int hK_comp hfm.aestronglyMeasurable (Eventually.of_forall hfK)
-    have hmem : (∫ x, M x (f x) ∂P) ∈ OMA.S_mo_421444.aumannIntegral P M K :=
+    have hmem : (∫ x, M x (f x) ∂P) ∈ aumannIntegral P M K :=
       ⟨f, hfm.aestronglyMeasurable, Eventually.of_forall hfK, rfl⟩
     refine ⟨f, hfm, hfK, hmem, ?_⟩
     rw [inner_integral_eq P w hf_int]
@@ -368,10 +369,10 @@ lemma aumann_lmo_duality {X : Type*} [MeasurableSpace X] (P : Measure X)
               linarith
             nlinarith
           linarith
-  have hlb : ∀ z ∈ OMA.S_mo_421444.aumannIntegral P M K,
+  have hlb : ∀ z ∈ aumannIntegral P M K,
       ∫ x, sInf ((fun y => inner ℝ w (M x y)) '' K) ∂P ≤ inner ℝ w z :=
     fun z hz => aumann_inner_ge_integral_sInf P M hM hM_int hK_ne hK_comp w hz
-  have hbdd : BddBelow ((fun z => inner ℝ w z) '' OMA.S_mo_421444.aumannIntegral P M K) := by
+  have hbdd : BddBelow ((fun z => inner ℝ w z) '' aumannIntegral P M K) := by
     refine ⟨∫ x, sInf ((fun y => inner ℝ w (M x y)) '' K) ∂P, ?_⟩
     rintro _ ⟨z, hz, rfl⟩
     exact hlb z hz
@@ -385,10 +386,10 @@ lemma aumann_lmo_duality {X : Type*} [MeasurableSpace X] (P : Measure X)
     exact hlb z hz
 
 lemma hasDerivAt_line {n : ℕ}
-    {φ : EuclideanSpace ℝ (Fin n) → ℝ}
-    {g : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {φ : E n → ℝ}
+    {g : E n → E n}
     (hφ_grad : ∀ x, HasGradientAt φ (g x) x)
-    (x y : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
+    (x y : E n) (t : ℝ) :
     HasDerivAt (fun s : ℝ => φ (x + s • (y - x)))
       (inner ℝ (g (x + t • (y - x))) (y - x)) t := by
   have hline : HasDerivAt (fun s : ℝ => x + s • (y - x)) (y - x) t := by
@@ -402,11 +403,11 @@ lemma hasDerivAt_line {n : ℕ}
   exact (hφ_grad (x + t • (y - x))).hasFDerivAt.comp_hasDerivAt t hline
 
 lemma convex_first_order {n : ℕ}
-    {φ : EuclideanSpace ℝ (Fin n) → ℝ}
-    {g : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {φ : E n → ℝ}
+    {g : E n → E n}
     (hφ_conv : ConvexOn ℝ Set.univ φ)
     (hφ_grad : ∀ x, HasGradientAt φ (g x) x)
-    (x y : EuclideanSpace ℝ (Fin n)) :
+    (x y : E n) :
     φ x + inner ℝ (g x) (y - x) ≤ φ y := by
   have hd : HasDerivAt (fun s : ℝ => φ (x + s • (y - x))) (inner ℝ (g x) (y - x)) 0 := by
     simpa using hasDerivAt_line hφ_grad x y 0
@@ -433,12 +434,12 @@ lemma convex_first_order {n : ℕ}
   linarith
 
 lemma descent_lemma {n : ℕ}
-    {φ : EuclideanSpace ℝ (Fin n) → ℝ}
-    {g : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {φ : E n → ℝ}
+    {g : E n → E n}
     {L : NNReal}
     (hφ_grad : ∀ x, HasGradientAt φ (g x) x)
     (hg_lip : LipschitzWith L g)
-    (x y : EuclideanSpace ℝ (Fin n)) :
+    (x y : E n) :
     φ y ≤ φ x + inner ℝ (g x) (y - x) + ((L : ℝ) / 2) * ‖y - x‖ ^ 2 := by
   have hcont_line : Continuous (fun t : ℝ => x + t • (y - x)) :=
     continuous_const.add (continuous_id.smul continuous_const)
@@ -502,9 +503,9 @@ lemma descent_lemma {n : ℕ}
     ring
   linarith
 
-lemma fw_step_mem {n : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))}
+lemma fw_step_mem {n : ℕ} {A : Set (E n)}
     (hA_conv : Convex ℝ A)
-    {z s : ℕ → EuclideanSpace ℝ (Fin n)}
+    {z s : ℕ → E n}
     (hz0 : z 0 ∈ A) (hs : ∀ k, s k ∈ A)
     (hrec : ∀ k, z (k + 1) = (1 - 2 / ((k : ℝ) + 2)) • z k + (2 / ((k : ℝ) + 2)) • s k) :
     ∀ k, z k ∈ A := by
@@ -521,16 +522,16 @@ lemma fw_step_mem {n : ℕ} {A : Set (EuclideanSpace ℝ (Fin n))}
     exact hA_conv ih (hs k) (by linarith) hγ0 (by ring)
 
 lemma fw_convergence_rate {n : ℕ}
-    {A : Set (EuclideanSpace ℝ (Fin n))}
-    {φ : EuclideanSpace ℝ (Fin n) → ℝ}
-    {g : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {A : Set (E n)}
+    {φ : E n → ℝ}
+    {g : E n → E n}
     {L : NNReal} {D δ : ℝ}
     (hD : 0 ≤ D) (hδ : 0 ≤ δ)
     (hdiam : ∀ z₁ ∈ A, ∀ z₂ ∈ A, ‖z₁ - z₂‖ ≤ D)
     (hφ_conv : ConvexOn ℝ Set.univ φ)
     (hφ_grad : ∀ x, HasGradientAt φ (g x) x)
     (hg_lip : LipschitzWith L g)
-    {z s : ℕ → EuclideanSpace ℝ (Fin n)}
+    {z s : ℕ → E n}
     (hz : ∀ k, z k ∈ A) (hs : ∀ k, s k ∈ A)
     (hrec : ∀ k, z (k + 1) = (1 - 2 / ((k : ℝ) + 2)) • z k + (2 / ((k : ℝ) + 2)) • s k)
     (hlmo : ∀ k, ∀ zStar ∈ A,
@@ -628,7 +629,7 @@ lemma fw_convergence_rate {n : ℕ}
 
 end OMA.P_mo_421444
 
-open OMA.S_mo_421444 OMA.P_mo_421444
+open OMA.P_mo_421444
 
 theorem OMA.solution : type_of% @OMA.S_mo_421444.main := by
   intro X _ P _ d n M K hM hM_int hK_ne hK_comp hK_conv
@@ -646,8 +647,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_421444.main := by
     aumann_diam P M hM hM_int hK_comp hR hKR
   constructor
   · intro δ hδ
-    have hsel : ∀ (k : ℕ) (z_curr : EuclideanSpace ℝ (Fin n)),
-        ∃ f : X → EuclideanSpace ℝ (Fin d),
+    have hsel : ∀ (k : ℕ) (z_curr : E n),
+        ∃ f : X → E d,
           StronglyMeasurable f ∧ (∀ x, f x ∈ K) ∧
           (∫ x, M x (f x) ∂P) ∈ aumannIntegral P M K ∧
           inner ℝ (g z_curr) (∫ x, M x (f x) ∂P) ≤
@@ -656,13 +657,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_421444.main := by
       intro k z_curr
       exact (hduality (g z_curr)).2.2 (δ / (2 * ((k : ℝ) + 2))) (by positivity)
     choose f_of hf_meas hf_K hs_mem hs_opt using hsel
-    let s_of : ℕ → EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) :=
+    let s_of : ℕ → E n → E n :=
       fun k z_curr => ∫ x, M x (f_of k z_curr x) ∂P
     obtain ⟨z₀, hz₀⟩ := hA_ne
-    let z : ℕ → EuclideanSpace ℝ (Fin n) :=
+    let z : ℕ → E n :=
       Nat.rec z₀ (fun k z_k =>
         (1 - 2 / ((k : ℝ) + 2)) • z_k + (2 / ((k : ℝ) + 2)) • s_of k z_k)
-    let s : ℕ → EuclideanSpace ℝ (Fin n) := fun k => s_of k (z k)
+    let s : ℕ → E n := fun k => s_of k (z k)
     have hrec : ∀ k, z (k + 1) =
         (1 - 2 / ((k : ℝ) + 2)) • z k + (2 / ((k : ℝ) + 2)) • s k := fun _ => rfl
     have hsA : ∀ k, s k ∈ aumannIntegral P M K := fun k => hs_mem k (z k)
@@ -671,13 +672,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_421444.main := by
         inner ℝ (g (z k)) (s k) ≤
           inner ℝ (g (z k)) zStar + δ / (2 * ((k : ℝ) + 2)) := by
       intro k zStar hzStar
-      have h1 : inner ℝ (g (z k)) (s k) ≤
-          (∫ x, sInf ((fun y => inner ℝ (g (z k)) (M x y)) '' K) ∂P) +
-          δ / (2 * ((k : ℝ) + 2)) := hs_opt k (z k)
-      have h2 : ∫ x, sInf ((fun y => inner ℝ (g (z k)) (M x y)) '' K) ∂P ≤
-          inner ℝ (g (z k)) zStar :=
-        aumann_inner_ge_integral_sInf P M hM hM_int hK_ne hK_comp (g (z k)) hzStar
-      linarith
+      exact (hs_opt k (z k)).trans (add_le_add
+        (aumann_inner_ge_integral_sInf P M hM hM_int hK_ne hK_comp (g (z k)) hzStar)
+        le_rfl)
     refine ⟨z, s, hzA, fun k => ⟨f_of k (z k), hf_meas k (z k), hf_K k (z k), rfl⟩,
       hrec, fw_convergence_rate hD hδ.le hdiam hφ_conv hφ_grad hg_lip hzA hsA hrec hlmo⟩
   · intro z s hz0 hsA hlmo hrec

@@ -2766,7 +2766,7 @@ J = yaml.safe_load(open(sys.argv[1]))["jobs"]["accept_mirror"]
 print([s for s in J["steps"] if s.get("name", "").startswith(sys.argv[2])][0]["run"].replace("${{ github.repository }}", "o/r"))
 PY
 }
-wf=$fx/wf; rm -rf "$wf"; mkdir -p "$wf/tools" "$wf/bin"
+wf=$fx/wf; rm -rf "$wf"; mkdir -p "$wf/tools" "$wf/bin"; cp "$here/tools/batch_lib.sh" "$wf/tools/"
 printf '%s\n' 'echo call >> "$WFLOG"; exit "${STUB_RC:-0}"' > "$wf/tools/accept_mirror.sh"
 { echo 'clock=1000000000; date() { echo "$clock"; }; sleep() { echo "sleep $1" >> "$WFLOG"; clock=$(( clock + $1 )); }'; step "Mirror the accepted files"; } > "$wf/loop.sh"
 for rc in 0 3 5 1; do
