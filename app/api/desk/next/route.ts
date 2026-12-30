@@ -97,7 +97,22 @@ const underReviewError = (id: string) => {
   const w = withdrawnFrom(id);
   return w ? { error: "withdrawn", id, hint: `${w.id} was withdrawn: ${w.why} Pick another problem (${SITE}/${w.list}).` } : { error: "statement_under_review", id, hint: UNDER_REVIEW_HINT };
 };
-const stepUnderReview = (s: { id: string; parent: string }) => underReview(s.id) || underReview(s.parent);
+// Avoid allocating an ancestor array for every step in a draw.
+function flaggedAbove(id: string) {
+  for (let m; (m = STEP_RE.exec(id)); ) {
+    id = m[1];
+    if (statementUnderReview(id)) return true;
+  }
+  return false;
+}
+function stepUnderReview({ id, parent, solved }: StepPick) {
+  if (statementUnderReview(id) || underReview(parent)) return true;
+  // Withdrawals cover the root. Only a stored parent override can give the ID a different chain.
+  const overridden = STEP_RE.exec(id)?.[1] !== parent;
+  if (overridden && withdrawnFrom(id)) return true;
+  if (solved) return false; // keep the existing already_solved answer
+  return flaggedAbove(parent) || (overridden && flaggedAbove(id));
+}
 /** DESK_STATEMENT_NOTICE (lib/handoutstop.ts statementNotice): the lease answer says when the statement waits for a reading or a
  * fix, before the work starts (a forced or unpaused handout of an unread statement, a step under a doubted problem). The
  * review flag is checked along the whole lineage, as lib/deskflag.ts reviewFlag. */
@@ -964,7 +979,7 @@ async function handle(req: Request, trace: Trace) {
   // In rollback mode (DESK_FORCE_SKIPS_ON_MAIN=1) force=1 steers as before, without that read.
   if (wanted && !late() && get("shorter") !== "1" && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED
     && (skipOnMain || (!solved.has(wanted) && (await namedOnMain(wanted))?.has(wanted) === false))) {
-    const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id) && lineageOk(s.id));
+    const open = stepPicks(await getStepRows(60), (s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id) && !stepUnderReview(s) && lineageOk(s.id));
     // never one on main, nor one a proof waiting in the site's queue keeps from this asker (B(2): one rule for every pick)
     const st = await pickOffMain(exDrawer(open, crowd, (s) => s.points, undefined, await rankOf()), stepsOnMain,
       undefined, undefined, siteHeldIds(handleName, qb), stepKnownHeld(handleName), heldUntil(qb), !deskFailOpen(), lineageMode !== "on");
