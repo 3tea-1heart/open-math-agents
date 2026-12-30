@@ -121,6 +121,8 @@ jobs:
         run: bash tests/test_merger_checkpoint.sh
       - name: Merger restart drain (bounded, stubborn workers killed, rows kept)
         run: bash tests/test_merger_restart.sh && bash tests/test_merger_backlog_restart.sh && bash tests/test_merger_backlog_drop.sh && bash tests/test_merger_restart_owner_save.sh && bash tests/test_merger_late_restart.sh && bash tests/test_merger_final_save_early.sh && bash tests/test_merger_warm_restore.sh
+      - name: Group merge reads main and heads through REST when Git reads fail
+        run: bash tests/test_api_objects.sh
       - name: Report which step failed
         if: failure()
         run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }}"
@@ -154,7 +156,6 @@ jobs:
           bash tests/test_git_merge_intake.sh
           bash tests/test_git_merge_negotiate.sh
           bash tests/test_thin_heads.sh
-          bash tests/test_api_objects.sh
   # (apart from merger_core, as above)
   merger_queue:
     name: test (merger queue and reviews)
@@ -540,8 +541,6 @@ jobs:
         run: bash tests/test_accept_mirror.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
-      - name: The site's credit sweep, call after call over one scan of main (.github/site-credit-sweep)
-        run: bash tests/test_site_credit_sweep.sh && bash tests/test_credit_wait.sh
   site:
     name: test (site, build, browser, sweep)
     # (after batch_scope: a skipped, failed or inconclusive batch_scope runs it, as before; and so does a source that failed)
@@ -774,3 +773,5 @@ jobs:
       - *open-tree
       - name: The site lane split (tools/site_split.sh; the rented runner's result never taken on its word)
         run: bash tests/test_tree_ready.sh && bash tests/test_site_lane_split.sh
+      - name: The site's credit sweep, call after call over one scan of main (.github/site-credit-sweep)
+        run: bash tests/test_site_credit_sweep.sh && bash tests/test_credit_wait.sh
