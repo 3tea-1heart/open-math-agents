@@ -1,36 +1,33 @@
 import OMAReductions.R_mse_1697145_c2_R1
+import Mathlib
 
 -- Credit: @GusEllerm
 
+-- Credit: @bigdegenenergy
+
 namespace OMA.P_mse_1697145_c2_R1_H2
 
-private lemma finite_mod_three (a : ℕ) (ha : 2 ≤ a) (_he : Even a) (ha3 : a % 3 = 1)
-    (k : ℕ) (hk : Odd k) (hk3 : k % 3 = 2) :
-    Set.Finite {n : ℕ | (k * a ^ n + 1).Prime} := by
-  have hemp : {n : ℕ | (k * a ^ n + 1).Prime} = ∅ := by
-    ext n
-    simp only [Set.mem_empty_iff_false, iff_false]
-    intro hp
-    have hapow : a ^ n % 3 = 1 := by
-      rw [Nat.pow_mod, ha3, one_pow]
-      rfl
-    have h3dvd : 3 ∣ k * a ^ n + 1 := by
-      rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, Nat.mul_mod, hk3, hapow]
-    have hk5 : 5 ≤ k := by
-      obtain ⟨m, rfl⟩ := hk
-      omega
-    have hapos : 1 ≤ a ^ n := Nat.one_le_pow n a (by omega)
-    have hgt : 3 < k * a ^ n + 1 := by
-      have : 5 ≤ k * a ^ n := by
-        calc 5 = 5 * 1 := by omega
-          _ ≤ k * a ^ n := Nat.mul_le_mul hk5 hapos
-      omega
-    have heq : 3 = k * a ^ n + 1 := (Nat.prime_dvd_prime_iff_eq Nat.prime_three hp).mp h3dvd
-    omega
-  rw [hemp]
-  exact Set.finite_empty
+lemma pow_mod_three_eq_one (a n : ℕ) (ha3 : a % 3 = 1) : a ^ n % 3 = 1 := by
+  induction n with
+  | zero => rfl
+  | succ m ih =>
+    rw [pow_succ, Nat.mul_mod, ih, ha3]
 
 end OMA.P_mse_1697145_c2_R1_H2
 
-theorem OMA.solution : OMA.R_mse_1697145_c2_R1.H2 :=
-  OMA.P_mse_1697145_c2_R1_H2.finite_mod_three
+theorem OMA.solution : OMA.R_mse_1697145_c2_R1.H2 := by
+  intro a _ha _he ha3 k hk_odd hk3
+  refine Set.Finite.subset Set.finite_empty ?_
+  intro n hn
+  change (k * a ^ n + 1).Prime at hn
+  change False
+  have hpow : a ^ n % 3 = 1 := OMA.P_mse_1697145_c2_R1_H2.pow_mod_three_eq_one a n ha3
+  have hpos : 1 ≤ a ^ n := by omega
+  rcases hk_odd with ⟨j, rfl⟩
+  have hk5 : 5 ≤ 2 * j + 1 := by omega
+  have hmul3 : ((2 * j + 1) * a ^ n) % 3 = 2 := by
+    rw [Nat.mul_mod, hk3, hpow]
+  have hdvd : 3 ∣ (2 * j + 1) * a ^ n + 1 := by omega
+  have hge : 5 * 1 ≤ (2 * j + 1) * a ^ n := Nat.mul_le_mul hk5 hpos
+  have hor : 3 = 1 ∨ 3 = (2 * j + 1) * a ^ n + 1 := hn.eq_one_or_self_of_dvd 3 hdvd
+  omega
