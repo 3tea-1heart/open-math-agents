@@ -1,129 +1,71 @@
 import OMAReductions.R_oeis_a092193_R1
-import Mathlib
 
-namespace OMA.P_oeis_a092193_R1_H2
+/-!
+Multiplying H_k by p and removing H_{k/p} leaves precisely the
+terms p/i with p ∤ i. Keep an explicit denominator prime to p
+throughout the induction, then clear it at the end.
+-/
 
-lemma not_dvd_den_add {p : ℕ} (hp : Nat.Prime p) {a b : ℚ}
-    (ha : ¬ p ∣ a.den) (hb : ¬ p ∣ b.den) : ¬ p ∣ (a + b).den := by
-  intro h
-  have hdvd : p ∣ a.den * b.den := dvd_trans h (Rat.add_den_dvd a b)
-  rcases hp.dvd_mul.mp hdvd with h1 | h2
-  · exact ha h1
-  · exact hb h2
+open Finset
 
-lemma not_dvd_den_sub {p : ℕ} (hp : Nat.Prime p) {a b : ℚ}
-    (ha : ¬ p ∣ a.den) (hb : ¬ p ∣ b.den) : ¬ p ∣ (a - b).den := by
-  rw [sub_eq_add_neg]
-  apply not_dvd_den_add hp ha
-  simpa using hb
+private theorem harmonic_step (k : ℕ) :
+    OMA.S_oeis_a092193.harmonic (k+1) = OMA.S_oeis_a092193.harmonic k + 1 / ((k+1 : ℕ) : ℚ) := by
+  unfold OMA.S_oeis_a092193.harmonic
+  rw [show Icc 1 (k+1) = insert (k+1) (Icc 1 k) by
+    ext i; simp only [mem_Icc,mem_insert]; omega,
+    sum_insert (by simp),add_comm]
 
-lemma not_dvd_den_sum {ι : Type*} [DecidableEq ι] {p : ℕ} (hp : Nat.Prime p)
-    (s : Finset ι) (f : ι → ℚ) (hf : ∀ i ∈ s, ¬ p ∣ (f i).den) :
-    ¬ p ∣ (∑ i ∈ s, f i).den := by
-  induction s using Finset.induction_on with
-  | empty =>
-    simpa using hp.not_dvd_one
-  | @insert a s has ih =>
-    rw [Finset.sum_insert has]
-    exact not_dvd_den_add hp (hf a (Finset.mem_insert_self a s))
-      (ih (fun i hi => hf i (Finset.mem_insert_of_mem hi)))
+private theorem clear (p k : ℕ) (hp : p.Prime) :
+    ∃ b : ℕ, ¬ p ∣ b ∧ ∃ a : ℤ,
+      ((p : ℚ)*OMA.S_oeis_a092193.harmonic k - OMA.S_oeis_a092193.harmonic (k/p))*b = p*(a : ℚ) := by
+  induction k with
+  | zero => exact ⟨1,hp.not_dvd_one,0,by simp [OMA.S_oeis_a092193.harmonic]⟩
+  | succ k ih =>
+    obtain ⟨b,hb,a,h⟩ := ih
+    rw [harmonic_step k, Nat.succ_div]
+    by_cases d : p ∣ k+1
+    · simp only [if_pos d]
+      refine ⟨b,hb,a,?_⟩
+      have eq : k+1 = p*(k/p+1) := by
+        have ht := Nat.mul_div_cancel' d
+        rw [Nat.succ_div, if_pos d] at ht
+        exact ht.symm
+      have cancel : (p : ℚ) * (1 / ((k+1 : ℕ) : ℚ)) = 1 / ((k/p+1 : ℕ) : ℚ) := by
+        rw [eq,Nat.cast_mul]
+        have pn := hp.pos
+        field_simp
+      rw [harmonic_step (k/p),mul_add,cancel,add_sub_add_right_eq_sub]
+      exact h
+    · simp only [if_neg d,add_zero]
+      refine ⟨b*(k+1),fun dv => (hp.dvd_mul.mp dv).elim hb d,
+        a*((k+1 : ℕ) : ℤ) + b,?_⟩
+      rw [Nat.cast_mul,Int.cast_add,Int.cast_mul,Int.cast_natCast,Int.cast_natCast]
+      have nz : ((k+1 : ℕ) : ℚ) ≠ 0 := by positivity
+      linear_combination ((k+1 : ℕ) : ℚ) * h +
+        (p : ℚ) * b * (one_div_mul_cancel nz)
 
-lemma inv_natCast_den_dvd (i : ℕ) (hi : i ≠ 0) : ((1 : ℚ) / (i : ℚ)).den ∣ i := by
-  set q : ℚ := (1 : ℚ) / (i : ℚ)
-  have hq : (q.num : ℚ) / (q.den : ℚ) = 1 / (i : ℚ) := by
-    rw [Rat.num_div_den]
-  have hden : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_nz
-  have hiq : (i : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hi
-  have hmul : (q.num : ℚ) * (i : ℚ) = (q.den : ℚ) := by
-    have := congrArg (fun x => x * (q.den : ℚ) * (i : ℚ)) hq
-    field_simp at this
-    linarith
-  have hmulZ : q.num * (i : ℤ) = (q.den : ℤ) := by
-    exact_mod_cast hmul
-  have hdvd : (q.den : ℤ) ∣ q.num * (i : ℤ) := by
-    rw [hmulZ]
-  have hdvdN : q.den ∣ q.num.natAbs * i := by
-    have := Int.natAbs_dvd_natAbs.mpr hdvd
-    simpa [Int.natAbs_mul] using this
-  exact (q.reduced.symm).dvd_of_dvd_mul_left hdvdN
-
-lemma harmonic_split (p : ℕ) (hp : Nat.Prime p) (k : ℕ) :
-    OMA.S_oeis_a092193.harmonic k =
-      (1 / (p : ℚ)) * OMA.S_oeis_a092193.harmonic (k / p) +
-        ∑ i ∈ (Finset.Icc 1 k).filter (fun i => ¬ p ∣ i), (1 : ℚ) / (i : ℚ) := by
-  dsimp [OMA.S_oeis_a092193.harmonic]
-  rw [← Finset.sum_filter_add_sum_filter_not (Finset.Icc 1 k) (fun i => p ∣ i)]
-  congr 1
-  rw [Finset.mul_sum]
-  symm
-  refine Finset.sum_nbij (fun j => p * j) ?_ ?_ ?_ ?_
-  · intro j hj
-    simp only [Finset.mem_Icc, Finset.mem_filter] at hj ⊢
-    refine ⟨⟨?_, ?_⟩, dvd_mul_right p j⟩
-    · exact le_trans hj.1 (Nat.le_mul_of_pos_left j hp.pos)
-    · exact le_trans (Nat.mul_le_mul_left p hj.2) (Nat.mul_div_le k p)
-  · intro j1 _ j2 _ h
-    exact Nat.eq_of_mul_eq_mul_left hp.pos h
-  · intro i hi
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc] at hi
-    rcases hi.2 with ⟨j, rfl⟩
-    refine ⟨j, ?_, rfl⟩
-    simp only [Finset.mem_coe, Finset.mem_Icc]
-    refine ⟨?_, ?_⟩
-    · by_contra hj
-      have hj0 : j = 0 := by omega
-      subst hj0
-      omega
-    · exact (Nat.le_div_iff_mul_le hp.pos).mpr (by linarith [hi.1.2])
-  · intro j _
-    push_cast
-    ring
-
-end OMA.P_oeis_a092193_R1_H2
-
-open OMA.P_oeis_a092193_R1_H2 in
 theorem OMA.solution : OMA.R_oeis_a092193_R1.H2 := by
-  intro p hp k _ hdvd
-  set Hk := OMA.S_oeis_a092193.harmonic k
-  set Hkp := OMA.S_oeis_a092193.harmonic (k / p)
-  set R := ∑ i ∈ (Finset.Icc 1 k).filter (fun i => ¬ p ∣ i), (1 : ℚ) / (i : ℚ)
-  have hHk_den : ¬ p ∣ Hk.den := by
-    intro hden
-    have hnum : p ∣ Hk.num.natAbs := by
-      have := Int.natAbs_dvd_natAbs.mpr hdvd
-      simpa using this
-    have hgcd : p ∣ Nat.gcd Hk.num.natAbs Hk.den := Nat.dvd_gcd hnum hden
-    rw [Hk.reduced.gcd_eq_one] at hgcd
-    exact hp.not_dvd_one hgcd
-  have hR_den : ¬ p ∣ R.den := by
-    apply not_dvd_den_sum hp
-    intro i hi
-    simp only [Finset.mem_filter, Finset.mem_Icc] at hi
-    intro hdiv
-    exact hi.2 (dvd_trans hdiv (inv_natCast_den_dvd i (by omega)))
-  have hc_den : ¬ p ∣ (Hk - R).den := not_dvd_den_sub hp hHk_den hR_den
-  have hsplit : Hk = (1 / (p : ℚ)) * Hkp + R := harmonic_split p hp k
-  have hqp : Hkp = (p : ℚ) * (Hk - R) := by
-    have hpq : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
-    field_simp at hsplit ⊢
-    linarith
-  set c := Hk - R
-  have hrat : (Hkp.num : ℚ) / (Hkp.den : ℚ) = (p : ℚ) * ((c.num : ℚ) / (c.den : ℚ)) := by
-    rw [Rat.num_div_den, Rat.num_div_den]
-    exact hqp
-  have hmul : (Hkp.num : ℚ) * (c.den : ℚ) = (p : ℚ) * (c.num : ℚ) * (Hkp.den : ℚ) := by
-    have h1 : (Hkp.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr Hkp.den_nz
-    have h2 : (c.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr c.den_nz
-    have := congrArg (fun x => x * (Hkp.den : ℚ) * (c.den : ℚ)) hrat
-    field_simp at this
-    linarith
-  have hmulZ : Hkp.num * (c.den : ℤ) = (p : ℤ) * c.num * (Hkp.den : ℤ) := by
-    exact_mod_cast hmul
-  have hpZ : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
-  have hdvd_prod : (p : ℤ) ∣ Hkp.num * (c.den : ℤ) := by
-    refine ⟨c.num * (Hkp.den : ℤ), ?_⟩
-    linarith
-  rcases hpZ.dvd_or_dvd hdvd_prod with h1 | h2
-  · exact h1
-  · exfalso
-    exact hc_den (Int.ofNat_dvd.mp h2)
+  intro p hp k _ hd
+  obtain ⟨b,hb,a,h⟩ := clear p k hp
+  let x := OMA.S_oeis_a092193.harmonic k
+  let y := OMA.S_oeis_a092193.harmonic (k/p)
+  have dn : ¬ p ∣ x.den := by
+    intro dv
+    have num : p ∣ x.num.natAbs := by
+      simpa using Int.natAbs_dvd_natAbs.mpr hd
+    exact hp.not_dvd_one (x.reduced.gcd_eq_one ▸ Nat.dvd_gcd num dv)
+  have eq : (y.num : ℚ) * (x.den * (b : ℚ)) =
+      p * ((x.num : ℚ)*b - (a : ℚ)*x.den) * y.den := by
+    change ((p : ℚ)*x-y)*b = p*(a : ℚ) at h
+    have hx : (x.num : ℚ) = x*x.den := (div_eq_iff (by exact_mod_cast x.den_ne_zero)).mp (Rat.num_div_den x)
+    have hy : (y.num : ℚ) = y*y.den := (div_eq_iff (by exact_mod_cast y.den_ne_zero)).mp (Rat.num_div_den y)
+    rw [hx,hy]
+    linear_combination -(x.den : ℚ) * y.den * h
+  have eqZ : y.num * ((x.den : ℤ) * b) =
+      (p : ℤ) * ((x.num*b-a*x.den)*y.den) := by
+    rw [← mul_assoc (p : ℤ)]
+    exact_mod_cast eq
+  have prime : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
+  exact (prime.dvd_mul.mp ⟨_,eqZ⟩).resolve_right
+    (fun dv => (hp.dvd_mul.mp (by exact_mod_cast dv : p ∣ x.den*b)).elim dn hb)
+
