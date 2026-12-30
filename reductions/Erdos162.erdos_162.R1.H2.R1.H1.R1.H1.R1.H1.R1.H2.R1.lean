@@ -10,12 +10,12 @@ open Filter Topology SimpleGraph Finset
 
 /-- First half. -/
 def H1 : Prop :=
-  ∀ (b : ℕ), b % 2 = 0 → b % 2 ≠ 0 → b ≤ 300 → ∃ l : ℝ, Tendsto (fun a : ℕ =>
+  ∀ (b : ℕ), b % 2 = 0 → 150 < b → b ≤ 300 → ∃ l : ℝ, Tendsto (fun a : ℕ =>
     Real.log (diagonalRamsey (3^b * 2^a)) / ((3:ℝ)^b * 2^a)) atTop (𝓝 l)
 
 /-- Second half. -/
 def H2 : Prop :=
-  ∀ (b : ℕ), b % 2 ≠ 0 → b % 2 ≠ 0 → b ≤ 300 → ∃ l : ℝ, Tendsto (fun a : ℕ =>
+  ∀ (b : ℕ), b % 2 ≠ 0 → 150 < b → b ≤ 300 → ∃ l : ℝ, Tendsto (fun a : ℕ =>
     Real.log (diagonalRamsey (3^b * 2^a)) / ((3:ℝ)^b * 2^a)) atTop (𝓝 l)
 
 theorem main : H1 → H2 →
