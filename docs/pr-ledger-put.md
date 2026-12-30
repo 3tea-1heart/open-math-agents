@@ -889,6 +889,9 @@ while an invalidate is owed: the next cycle posts that first, as before.
   needs an epoch greater than any this sender has seen (r15: a doubt that lasts, posts again only when a probe shows
   the site could have been seeded since, section 2.2); a refusal (also an answer that is not `contract: 12`) makes the run
   exit 7 (section 2.2).
+- **Spacing of site requests (30 Dec 2026)**: the site's address rule (Cloudflare: 20 requests in 10 s to `/api/queue`,
+  then 10 s blocked; docs/site-submissions.md) counts the sender like anyone else. Every request to the site starts at
+  least `SITE_EVERY` (0.75 s) after the last one, so a seed of 65 chunks takes 49 s or more.
 - **Request rates (sweep speed on r14)**: caps, never targets. Every GitHub request and every site exchange (probe,
   invalidate, chunk) is reserved in the store before it is made (`pr_ingest_ledger.pace_hour`, `pace_github`,
   `pace_site`: one atomic UPDATE shared by every runner, kept across crashes); past 1,500 GitHub requests or 3,000

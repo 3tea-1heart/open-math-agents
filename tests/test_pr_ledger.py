@@ -1773,6 +1773,28 @@ class SenderTest(unittest.TestCase):
             self.assertEqual(bool(s.stopped), stops)
             self.assertFalse(s.full_sent)
 
+    def test_site_requests_stay_under_the_rate_rule(self):
+        # 30 Dec: a seed's 65 chunks without a pause: HTTP 429 from Cloudflare (20 requests in 10 s an address)
+        now, starts = [100.0], []
+
+        def sleep(seconds):
+            now[0] += seconds
+        with patch.object(ledger, 'SITE_NEXT', [0.0]):
+            for i in range(65):
+                ledger.site_turn(lambda: now[0], sleep)
+                starts.append(now[0])
+                now[0] += 0.01 if i % 7 else 2.0   # (the site's answer, fast or slow)
+            self.assertLessEqual(max(sum(s <= t < s + 10 for t in starts) for s in starts), 14)
+            now[0] += 60
+            before = now[0]
+            ledger.site_turn(lambda: now[0], sleep)
+            self.assertEqual(now[0], before)   # after a pause: at once
+        with patch.object(ledger, 'site_turn') as turn, patch.object(
+                ledger.urllib.request, 'urlopen', side_effect=OSError('down')):
+            with self.assertRaises(ledger.SiteBusy):
+                ledger.site_post(dict(probe=True), site='https://s', token=lambda: 'jwt')
+            turn.assert_called_once_with()
+
     def test_site_post_contract(self):
         sent = {}
 

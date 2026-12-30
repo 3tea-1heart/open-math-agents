@@ -284,6 +284,9 @@ BOOTSTRAP_PAGE_EVERY = PAGE_EVERY   # (the sweep-speed r14 name)
 GITHUB_EVERY = 5.0      # seconds between GitHub request STARTS on average (wall clock, a token bucket of GITHUB_BURST):
 GITHUB_BURST = 3        # at most 3600 / 5 + 3 = 723 requests an hour, whatever the responses' speed (r10: 730 at 59k)
 GITHUB_BACKOFF = 300    # the spacing doubles after each failed GitHub read (a 429, a timeout), up to this; halves back
+SITE_EVERY = 0.75       # seconds from one site request's start to the next (site_post). Cloudflare blocks an address for 10 s
+                        # past 20 requests in 10 s to /api/queue (docs/site-submissions.md): 30 Dec 2026, three seeds of
+                        # 65 chunks sent without a pause got HTTP 429, each after a catch-up of 6 to 18 min
 SITE_BACKOFF = (30, 900)   # seconds a non-urgent site exchange waits after a busy one (429, 5xx, no answer): doubles
                            # up to the second; an invalidate (and its probe) never waits
 URGENT_SITE_CAP = 2 * HOURLY_SITE   # an invalidate (and its probe) is reserved against this, not HOURLY_SITE: counted,
@@ -1931,6 +1934,17 @@ def site_url(site=None):
     return f'{site}/api/queue'
 
 
+SITE_NEXT = [0.0]   # no site request starts before this (monotonic): one process, one address
+
+
+def site_turn(monotonic=time.monotonic, sleep=time.sleep):
+    """Wait until SITE_EVERY after the last site request's start: chunks, probes and invalidates alike."""
+    rest = SITE_NEXT[0] - monotonic()
+    if rest > 0:
+        sleep(rest)
+    SITE_NEXT[0] = monotonic() + SITE_EVERY
+
+
 def site_post(body, site=None, token=oidc_token):
     """POST {action: pr_ledger_put, oidc, ...body} to /api/queue; the answer's JSON, or SiteOff / SiteRefused /
     SiteConflict / SiteBusy (docs/pr-ledger-put.md section 5)."""
@@ -1940,6 +1954,7 @@ def site_post(body, site=None, token=oidc_token):
     except (OSError, ValueError, KeyError) as error:
         raise SiteBusy(f'OIDC token: {type(error).__name__}') from None
     req = urllib.request.Request(url, data=data, method='POST', headers={'Content-Type': 'application/json'})
+    site_turn()
     try:
         with urllib.request.urlopen(req, timeout=60) as answer:
             got = json.load(answer)
