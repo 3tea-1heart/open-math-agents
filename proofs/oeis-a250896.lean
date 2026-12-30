@@ -1,338 +1,248 @@
 import OMAStatements.S_oeis_a250896
 
-/-!
-Transfer matrix over the rows. A row is r : Fin 7 → Fin 3 and `N k r` counts good arrays of k + 1 rows
-starting with r. The kernel computes the vectors N 0, ..., N 10 as ternary tries (`V`), with successors
-enumerated column by column (`H`), checks a(1..9) and the vector identity
-N(k+10) - 12 N(k+9) + 60 N(k+8) - ... - 24 N(k+3) = 0 at k = 0; it propagates to every k by linearity.
--/
+namespace OMAA250896Helpers
+open OMA.S_oeis_a250896 Finset
+abbrev R := Fin 7 → Fin 3
+abbrev cell (a b c e : Fin 3) : Prop := Blk a c b e
+instance (a b c e : Fin 3) : Decidable (cell a b c e) := by unfold cell Blk; infer_instance
 
-namespace A250896
-open OMA.S_oeis_a250896 Finset PowerSeries
+abbrev Edge (u v : R) : Prop := ∀ i : Fin 6, cell (u i.castSucc) (v i.castSucc) (u i.succ) (v i.succ)
+instance (u v : R) : Decidable (Edge u v) := by unfold Edge; infer_instance
+abbrev Walk {n : ℕ} (x : Fin (n+1) → R) : Prop := ∀ i : Fin n, Edge (x i.castSucc) (x i.succ)
 
-def T : ℕ → Type
-  | 0 => ℕ
-  | m + 1 => T m × T m × T m
+-- Count walks with a weight at the first column.
+def count (n : ℕ) (f : R → ℕ) :=
+  ∑ x : Fin (n+1) → R, if Walk x then f (x 0) else 0
 
-def ch {m : ℕ} (t : T (m + 1)) : Fin 3 → T m
-  | 0 => t.1
-  | 1 => t.2.1
-  | 2 => t.2.2
+def push (f : R → ℕ) (v : R) := ∑ u, if Edge u v then f u else 0
 
-def bldI (f : ℕ → ℕ) : (m : ℕ) → ℕ → T m
-  | 0, i => f i
-  | m + 1, i => (bldI f m (3 * i), bldI f m (3 * i + 1), bldI f m (3 * i + 2))
+lemma count_succ (n : ℕ) (f : R → ℕ) : count (n+1) f = count n (push f) := by
+  unfold count
+  rw [← (Fin.consEquiv (fun _ : Fin (n+2) => R)).sum_comp, Fintype.sum_prod_type, sum_comm]
+  refine sum_congr rfl (fun x _ => ?_)
+  unfold push
+  change (∑ r : R, if Walk (Fin.cons r x : Fin (n+2) → R) then f r else 0) = _
+  have e (r : R) : Walk (Fin.cons r x : Fin (n+2) → R) ↔ Edge r (x 0) ∧ Walk x := by
+    simp only [Walk, Fin.forall_fin_succ (n := n), Fin.cons_zero, Fin.castSucc_zero,
+      ← Fin.succ_castSucc, Fin.cons_succ]
+  by_cases h : Walk x
+  · simp only [e, iff_true_intro h, and_true, if_true]
+  · simp only [e, h, and_false, if_false, sum_const_zero]
 
-def mapT (f : ℕ → ℕ) : (m : ℕ) → T m → T m
-  | 0, v => f v
-  | m + 1, t => (mapT f m t.1, mapT f m t.2.1, mapT f m t.2.2)
-
-def get : (m : ℕ) → T m → List (Fin 3) → ℕ
-  | 0, v, _ => v
-  | m + 1, t, x :: l => get m (ch t x) l
-  | _ + 1, _, [] => 0
-
-def tsum : (m : ℕ) → T m → ℕ
-  | 0, v => v
-  | m + 1, t => tsum m t.1 + tsum m t.2.1 + tsum m t.2.2
-
-def allT : (m : ℕ) → (List (Fin 3) → Bool) → Bool
-  | 0, f => f []
-  | m + 1, f => allT m (fun l => f (0 :: l)) && allT m (fun l => f (1 :: l)) && allT m (fun l => f (2 :: l))
-
-def bB (p q r s : Fin 3) : Bool := Nat.testBit 1293125767983857140780343 (27 * p + 9 * q + 3 * r + s)
-
-def H : (m : ℕ) → T m → Fin 3 → Fin 3 → List (Fin 3) → ℕ
-  | 0, t, _, _, _ => t
-  | m + 1, t, p, q, a :: u =>
-    (if bB p a q 0 then H m t.1 a 0 u else 0) + (if bB p a q 1 then H m t.2.1 a 1 u else 0) +
-    (if bB p a q 2 then H m t.2.2 a 2 u else 0)
-  | _ + 1, _, _, _, [] => 0
-
-def Gt (t : T 7) : List (Fin 3) → ℕ
-  | a :: u => H 6 t.1 a 0 u + H 6 t.2.1 a 1 u + H 6 t.2.2 a 2 u
-  | [] => 0
-
-def C : T 7 := bldI (fun i => 144932445901637739883634596561840221990786518212008324847796255328708982336687158530288599472022357246822407934011569729131845629770016916185706146462470152121799823776118480902924254641361006778365211452345934597810108382351416161901721915950732719817875435306630204980366861267837228426095729786668332445605762092481980257202719091316582378062270447868215858854082630458498509160107448583512555084030602470254208362053163917779697298304278731494528563598161882439931565404645327679592149241822959610133141705281562559439164885490058528494889371660083677472623507243031987143083130443350847131792620652413088730935123006921944150326842673496205428042756546360993033200134379277203980311634394105768670956920829611503040479079865654509702183309724945073485552437773719648500132480189050345145914371801720524425696625501486668000327967929602374465071328985561160798824210078898064288718958251329101272954417009492158974928201238903812011775853956819160321221858878432489051289888568468922865911174808254385337425561686245292850196419297580388336963876001073408776329391518964967032575470367208833306335828153746287933639269035261870993673950039107216578690196866927154687219310114628189055103424805348734204408349128656313660724926410325987300449754109166545346153381509722750157607485164292483372869867919447965819033325542290917608166232240335262297566579084946098925416748595990469535092324397157461679755341692766840904273514947525114828549394447288346850714247986412901731349015649107241569227955896783391945484152629565595716870887868532726826375753815681039441905701423063780504731249224519190946572747004040678213407247175146530697481805962687073639034141649905945820052624540323173605949803446968453694490859192480842210360426211135723603916017186442825685737525187033845961860643104968373718414899759957102550910961321671352173505678632217211901278239943068623668358103506514585165740758967913404086557475430221962754307477759875020003814436503873659279792619078817374897340724252259175299287424724343098658951548613058334450533944719944054783338824942985699693397544741491050919064983606995398231775388168453926796219452704713351633983352728180161400536897951674368970052162703595522162460891491584647262767925246991965915363185469883521578925775971985115206243822292787527977730756899154467568103901288747665735244620512524360850604102326551606467578802162566892330338666514050263740005461973853136718250674023416573711349454194975937285989333915451713198670903035211083991153983883453186640556586110326697458277116855801358438390127087639407573573619148354675527234238488775698642873991624843658924389540006291491444112105843626707267732219414923696751865949400334265797643836984501608519624811239929466108947041699128946545246559628740526715189469606134815857273174141225537388903603664967629156523079560392624136814809943960802911870516058407132398032957819980416782503470437714560214644040508096021606210418833048697708762201698932907960472780649213203927607390739385913768764226679994048487736129251789131261432289660405744437986637063887639382455534556714488742197836534350748692795700218496853011770582339048083398574829338555902829317928321826314373327033966886763213548732801674533277026377479489438218409740632442382582727445397360537952707092927027717925047785143157063522713271934705427578004683238193833627962920582329621255766085104018014335023518470014948982422461494613204727287372613811352729428726405848724066261522752876320957312959516336253673606539975013966071086083874464572105449275617289383215755674490358526346123462615464611997717627903623838930935157177651213847021653776536155154792298274813316417097384545176074266742801194462266719516302735334844927972548786469222298297841127076353444050843810788586357933698485804735772954421554914153531216882641653564296537066876241552371523901047026433217841050249109545385480995095994214242082710808069987820439027228657354119796590346880666279753896170302463753831258463608486630093845425410555508780201227078658374465230212692694100006510834965531058648612220823866445640483386479542818229008026473166098971395599827994947632573878745442003147592003662562332821227150635190166143644097035243189303977610547273342681557507459332666730665789769989176636166860355698709218122479394854069336896322715648234374698877578195973813490332745503396679603576518835505451522905742761660740742703495998588567952711392166120154305772141939416883285747782606920088853822052712061830306632027383613697909171531194374670991885610704094213202920399605015898981876450701110726628761665784029411897073528411391997440322538523057858490298460310590827258467837006690338883555963767075457230943611595899757378891944798347821417774929393781225678735507120523320687226687028154516538166788138063257743506695017461938444627621750801476472220434277799967155198006618896851945062395901193154186130604004357926689680774176997995174256440994890377180180958953952814218768235876309057644882787584469375041878229010276704859058604174305439645532736445105573729867182615005641606527930033721402155175724 / 204 ^ i % 204) 7 0
-
-def P : ℕ → ℕ × ℕ
-  | 0 => (25711008708143844408671393477458601640355247900524685364822015, 1)
-  | 1 => (13829918788667031292875548594140125105731635548316567388744964425280984890516153446847453474964977752973928559964279602615033147693422934421895875597910017053001572593088018552834575629633661032012660923365877783358642727988574694004687370616769145975246597746453560120010557115248860310997460155162163868764881456324939274413611207876475239446208000232511953514009124, 6)
-  | 2 => (40386854047113048269648534102860257823240963050336074049247243796732488558826062436471542949824128082136182916057638529221583258777431527978213561327051732017426957886890951814124303019326420269442838187217011060435816074823676499252344867414222155143114779487508283848728096287114039141229056473882575673292240959863688107887798525383609388372278054890071563817663256326814130429488348528915424681939457239468286554258710559656941420856352459398889846402543394749704345259334622142290530439, 8)
-  | 3 => (32200678201270056765038164791319344830752386511893950430923783545500592707771021459758114002232935818847296154360918501249747119375489970450238707915706005835446065461691613854465638207403775425065413884611221549765083606769209341097861416582561178073691924269995333267040688117089373643366673596387658112984449451021402346154591676892850672057530234801100843039638765110636720803936365945707266418771709242548625262897202040277651397147807452222032257393613950398394646879421471837167141919164461933066433660774890795477744282136281275029313246232538582114023959583053855482539604219850400992718424058870325346742, 10)
-  | 4 => (20908199771480196999313999950104779153352950596918649596642310286474139233606646137453230542634430748007689617442035493367436348130260155951266831040992569439708976610270269995324399901001651358826927310602282430031464458762333441935870422759203743119394701855319507193715399121221935978657900801174112223945502495249337649979164362390390868511693021765599346355726385199882076361675659068073387185311586363949883243126150584377355075889541655497630733276656442992509709917074565273394963533194618573646244361531196662455181483109067063442732643920230539283082289532941927770229318555730261540131098098442566326345309619658606748689522270728771190103560742448831651640354440474651025520658295766150107830541410991316273113813578059875699, 12)
-  | 5 => (12152436455457602036075899472014443158270609662972411480035349108609012449543931579756423566305075649136560414517209095354981725066215866426534081412383294265676474625879097682170654714371164603155385943034800018848986873400584782336062219057270368474722785405198087882140693151334378559153340831232509304160908572452105868656841807097589911089660351210437695354527087607958913337111177016854934593998921863858934518359716979743623264220476758031740241644130997539457397651996648952146072281220173075294683342090520017908221372376863286207891624773071091909863202291819695494328052311130132634243673484090694544194507929201385760386437063673562824129312662075077248614049872479092937243042502033363190137450031802770878628386683081777528964052138899041813673278747782849431781291245721973226314222859005256732410758880496106691880515997616486274025767619793162, 14)
-  | 6 => (6640791699839651237584363703157662574533061814464521947945294461257403574671831332651942464321608506644158380148648510076229986507660819315109517069938671822027189071645993476899731418415665621029243879645174475190907985999183430729226413176079187831465523568705551792671525040972827913333514283011530730549530954146451098029069510698518111294616726158461270379515565658028290592192745653481487699909624744903887298633238647935774913696851715036440983293798143712826790501193586583880006088350142760388986514276415811608178343696487111200426000356481909817566353267387287463686826532685440896155816690275506102945006608486409828758130360241442939818381930054798930471635851867355026627577294531574029253875963606440986909902613737945538194776734704328848944051916394220291061091032874083115364017864574145627145573905127811397437007010735629517678242837775615853505173243855889669809195035724697197126269397832102776273574530286137668743525960980557595624589086553363270730273272975, 16)
-  | 7 => (272269770142166871829166752191379562952513064284098867062276657592389068111753419294656537954970511016852456022911417392758698750746758556838828892067073783272932114188474715605796292317908449509758980813858564384606376863204588498148486005135443879917992726549395412387430954815389621234610861426492813585568640520890069648871486415266112543567843394423568384565437079681975256299788585576141875089746828233110088570969207217128701065209185517479231087114007515844522724908122752288968230170599841454783709971606869252375425877617782235513677852554605613177204136891826265356239644062850526923402673863603765023196974639467335896476275084415492837798546448060972326812443689496256787586854448004474531208319647651940425537671574005079061734309680798515122252366929595475614010864614215012014179960715204934658795962650149791687056075682915973669252113254708460230949807056653645921566619048028892872667586359218854545550446781949340816854229690065099217619372275430333983350873178689165492865439588448714665461150855522404634229077799478534302, 17)
-  | 8 => (140382622644941996102819532127725521303947028215831776615046163732230136666236792596970424236941510359375910941513308872319386913961612012514495037373520365165608699638179426443544921898892323185124776114377531717001193025656050957854355325609090975142563475290311105538360935983525294578996100445463514197409063157985303872497487965149630659642934052925796598526300742871759120327390467565065909856972284584646461016248498980727890768298958446239195207511202271395795989529756721506705284475948601892778172759998767235578911846700921588322682364044678419567850937111962616917700648913462852250709804445133293266596961289461994107453514584807912566442594269755252804710813188762925986466688451132123414980301752680042394003210066184459894802326283161295835649019395903686289188254893463367991470192531578200185631913252769448324295879242707382097995429541505955784809581406046864969862888962111762083066381880702060886812046130936430174144769659220791214159376674114987104340973884713814541555866263703745005815993222753473755208007341604687945722165348981001686032211228889496145548944244021082910989891058828469141762433266073518731683336495161401733019750648375243, 19)
-  | 9 => (5553441355997185162246630197476959354695081031267694659963338999241115442092257281935097029542506991847368648050490859245788251821931891319630051519975807097941667408979486685034929505790576845203039871455173578308081501945372734696577987583615813583290661328780203932532247472569515092767229118814097420737591311293534407742941262843171597022280052284948413787107691516964452345163924563682484432883809846585520028247689613025389835336679909943885204281686079585967958339765605071764941521579311120115598532649960801959429442917066600460725668388597439749485563227471026731556207879809008210356515515609662371449302830349492621635045241817806446004727277367769533958311324180579808474572867173355824047753892712346306455398982161183036663131833615564758322943527551648009653330123577407346302385976621776499976132537967750558642714715238028095371912462175649861977279840845691883630430755133373498475659979943949234907453861557753327931150512583788304144719612719516951167300349810943344391560483804615025491935863798586445954888104854993869024477247736124943242598966977244705289690900466757791432701231080193529809505022906755060430467610179818728089774198609474461628671815215963793809034879309018730570678359007068451881810, 20)
-  | 10 => (2799530924095803543074744256354795023056061711503427848518697631888905854581455704216579742736984525424105205014842550498234843149801486664675864547967735096513272532422531912493489750804167478079214214238646346133627486595752331601421685892628038597367864361541527418703520407568578505348159780215195358215164986359178352422645935707995611446046218738793480995302617582597915403887956029477922654059623829703091708389755150850377063714493856303244185291093537571348542121256164109095764928317366032843462070434079760090642295219079504614731718642551708709718304042685618344394193978288189630223471704121361263886553008376413291621340752103254774061567997524827609402320974163107936635729160879434342120939826715339197254997682349949430537781230131600787252569127846954676322132991709185516567424207138407575762391645195002792719327533874563432341929062415425043265483885516882307070009238052914577494079236022111205885970930587110769314556033966589937671572570426592128219639907821843334685879855060297798884230000936980886406784445932961622289843273949708029880505561144313242575583838056271693521694519156409343852726010006011326311819704068790251963767360246548012735145551758522896197999282932171525058002639341320429735595735598897647790833274287307927529230380353492109449930367255273142794405722741700570856242792873425730090119809112940306919, 22)
-  | _ => (0, 1)
-
-def M (k c : ℕ) : ℕ := (P k).1 / 2 ^ ((P k).2 * c) % 2 ^ (P k).2
-
-def St (k : ℕ) : T 7 := mapT (M k) 7 C
-
-def rowOK (l : List (Fin 3)) : Bool :=
-  M 0 (get 7 C l) == 1 && (List.range 10).all fun k => Gt (St k) l == M (k + 1) (get 7 C l)
-
-def R (p q r s : Fin 3) : Prop := ((q : ℕ) : ℤ) - (p : ℕ) ≤ ((s : ℕ) : ℤ) - (r : ℕ) ∧ |((r : ℕ) : ℤ) - (p : ℕ)| ≤ |((s : ℕ) : ℤ) - (q : ℕ)|
-
-instance : ∀ p q r s, Decidable (R p q r s) := fun p q r s => by unfold R; infer_instance
-
-def D {m : ℕ} (U W : Fin (m + 1) → Fin 3) : Prop :=
-  ∀ j : Fin m, R (U j.castSucc) (U j.succ) (W j.castSucc) (W j.succ)
-
-instance {m : ℕ} (U W : Fin (m + 1) → Fin 3) : Decidable (D U W) := by unfold D; infer_instance
-
-def good {k : ℕ} (x : Fin (k + 1) → Fin 7 → Fin 3) : Prop := ∀ i : Fin k, D (x i.castSucc) (x i.succ)
-
-instance {k : ℕ} : DecidablePred (@good k) := fun x => by unfold good; infer_instance
-
-def N : ℕ → (Fin 7 → Fin 3) → ℕ
-  | 0, _ => 1
-  | k + 1, r => ∑ s, if D r s then N k s else 0
-
-theorem bB_iff (p q r s : Fin 3) : bB p q r s = true ↔ R p q r s := by
-  revert p q r s; decide
-
-theorem sum_cons {β : Type} [AddCommMonoid β] {m : ℕ} (g : (Fin (m + 1) → Fin 3) → β) :
-    ∑ v, g v = ∑ x, ∑ v, g (Fin.cons x v) := by
-  rw [← (Fin.consEquiv fun _ => Fin 3).sum_comp, Fintype.sum_prod_type]; rfl
-
-theorem D_cons {m : ℕ} (a b : Fin 3) (U W : Fin (m + 1) → Fin 3) :
-    D (Fin.cons a U : Fin (m + 2) → Fin 3) (Fin.cons b W) ↔ R a (U 0) b (W 0) ∧ D U W := by
-  simp [D, Fin.forall_fin_succ]
-
-theorem get_mapT (f : ℕ → ℕ) : ∀ (m : ℕ) (t : T m) (l : List (Fin 3)), l.length = m →
-    get m (mapT f m t) l = f (get m t l)
-  | 0, _, [], _ => rfl
-  | m + 1, t, x :: l, h => by
-    fin_cases x <;> exact get_mapT f m _ l (by simpa using h)
-
-theorem tsum_spec : ∀ (m : ℕ) (t : T m), tsum m t = ∑ s : Fin m → Fin 3, get m t (List.ofFn s)
-  | 0, t => (Finset.sum_singleton (fun _ => (show ℕ from t)) _).symm
-  | m + 1, t => by
-    simp only [sum_cons, Fin.sum_univ_three, List.ofFn_cons, get, ch, tsum, tsum_spec m]
-
-theorem allT_spec : ∀ (m : ℕ) (f : List (Fin 3) → Bool), allT m f = true →
-    ∀ s : Fin m → Fin 3, f (List.ofFn s) = true
-  | 0, f, h, s => by rw [List.ofFn_zero]; exact h
-  | m + 1, f, h, s => by
-    simp only [allT, Bool.and_eq_true] at h
-    obtain ⟨x, v, rfl⟩ : ∃ x v, s = Fin.cons x v := ⟨s 0, Fin.tail s, (Fin.cons_self_tail s).symm⟩
-    rw [List.ofFn_cons]
-    fin_cases x
-    exacts [allT_spec m _ h.1.1 v, allT_spec m _ h.1.2 v, allT_spec m _ h.2 v]
-
-theorem H_spec : ∀ (m : ℕ) (t : T m) (p q : Fin 3) (u : Fin m → Fin 3),
-    H m t p q (List.ofFn u) = ∑ v : Fin m → Fin 3,
-      if D (Fin.cons p u : Fin (m + 1) → Fin 3) (Fin.cons q v) then get m t (List.ofFn v) else 0
-  | 0, t, p, q, u => by
-    simp only [List.ofFn_zero, H]
-    exact (Finset.sum_singleton (fun _ => (show ℕ from t)) _).symm.trans
-      (sum_congr rfl fun v _ => by rw [if_pos (show D _ _ from fun j => j.elim0)]; rfl)
-  | m + 1, t, p, q, u => by
-    obtain ⟨a, u, rfl⟩ : ∃ a u', u = Fin.cons a u' := ⟨u 0, Fin.tail u, (Fin.cons_self_tail u).symm⟩
-    simp only [List.ofFn_cons, Fin.cons_zero, sum_cons, D_cons, Fin.sum_univ_three,
-      ite_and, Finset.sum_ite_irrel, Finset.sum_const_zero, H, H_spec m, bB_iff, get, ch]
-
-theorem G_spec (t : T 7) (r : Fin 7 → Fin 3) :
-    Gt t (List.ofFn r) = ∑ s, if D r s then get 7 t (List.ofFn s) else 0 := by
-  obtain ⟨a, r, rfl⟩ : ∃ a u', r = Fin.cons a u' := ⟨r 0, Fin.tail r, (Fin.cons_self_tail r).symm⟩
-  rw [List.ofFn_cons, sum_cons, Fin.sum_univ_three]
-  simp only [Gt, H_spec, List.ofFn_cons, get, ch]
-
-set_option maxRecDepth 100000 in
-theorem c00 : allT 5 (fun l => rowOK (0 :: 0 :: l)) = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem c01 : allT 5 (fun l => rowOK (0 :: 1 :: l)) = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem c02 : allT 5 (fun l => rowOK (0 :: 2 :: l)) = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem c10 : allT 5 (fun l => rowOK (1 :: 0 :: l)) = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem c11 : allT 5 (fun l => rowOK (1 :: 1 :: l)) = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem c12 : allT 5 (fun l => rowOK (1 :: 2 :: l)) = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem c20 : allT 5 (fun l => rowOK (2 :: 0 :: l)) = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem c21 : allT 5 (fun l => rowOK (2 :: 1 :: l)) = true := by decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem c22 : allT 5 (fun l => rowOK (2 :: 2 :: l)) = true := by decide +kernel
-
-theorem rowAll (r : Fin 7 → Fin 3) : rowOK (List.ofFn r) = true := by
-  obtain ⟨x0, r, rfl⟩ : ∃ a r', r = Fin.cons a r' := ⟨_, _, (Fin.cons_self_tail r).symm⟩
-  obtain ⟨x1, r, rfl⟩ : ∃ a r', r = Fin.cons a r' := ⟨_, _, (Fin.cons_self_tail r).symm⟩
-  simp only [List.ofFn_cons]
-  fin_cases x0 <;> fin_cases x1
-  exacts [allT_spec 5 _ c00 r, allT_spec 5 _ c01 r, allT_spec 5 _ c02 r, allT_spec 5 _ c10 r, allT_spec 5 _ c11 r, allT_spec 5 _ c12 r, allT_spec 5 _ c20 r, allT_spec 5 _ c21 r, allT_spec 5 _ c22 r]
-
-theorem N_M : ∀ k, k ≤ 10 → ∀ r, N k r = M k (get 7 C (List.ofFn r)) := by
-  intro k
-  induction k with
-  | zero =>
-    intro _ r
-    have h := rowAll r
-    simp only [rowOK, Bool.and_eq_true, beq_iff_eq] at h
-    exact h.1.symm
-  | succ k ih =>
-    intro hk r
-    have h := rowAll r
-    simp only [rowOK, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq] at h
-    rw [← h.2 k (by omega), G_spec]
-    exact sum_congr rfl fun s _ => by rw [ih (by omega), St, get_mapT _ _ _ _ (by simp)]
-
-theorem good_cons {k : ℕ} (r : Fin 7 → Fin 3) (y : Fin (k + 1) → Fin 7 → Fin 3) :
-    good (Fin.cons r y : Fin (k + 2) → Fin 7 → Fin 3) ↔ D r (y 0) ∧ good y := by
-  show (∀ i : Fin (k + 1), D _ _) ↔ D r (y 0) ∧ ∀ i : Fin k, D _ _
-  simp [Fin.forall_fin_succ]
-
-theorem card_chain (k : ℕ) (r : Fin 7 → Fin 3) :
-    #{x : Fin (k + 1) → Fin 7 → Fin 3 | good x ∧ x 0 = r} = N k r := by
-  induction k generalizing r with
-  | zero =>
-    show _ = 1
-    rw [Finset.card_eq_one]
-    exact ⟨fun _ => r, by ext x; simp [good, funext_iff, Fin.forall_fin_one]⟩
-  | succ k ih =>
-    rw [N]
-    calc #{x : Fin (k + 2) → Fin 7 → Fin 3 | good x ∧ x 0 = r}
-        = #{y : Fin (k + 1) → Fin 7 → Fin 3 | good y ∧ D r (y 0)} := by
-          refine Finset.card_bij' (fun x _ => Fin.tail x) (fun y _ => Fin.cons r y) ?_ ?_ ?_ ?_
-          · intro x hx
-            simp only [mem_filter, mem_univ, true_and] at hx ⊢
-            have hg := hx.1
-            rw [← Fin.cons_self_tail x, good_cons, hx.2] at hg
-            exact ⟨hg.2, hg.1⟩
-          · intro y hy
-            simp only [mem_filter, mem_univ, true_and] at hy ⊢
-            exact ⟨(good_cons r y).2 ⟨hy.2, hy.1⟩, rfl⟩
-          · intro x hx
-            simp only [mem_filter, mem_univ, true_and] at hx
-            rw [← hx.2]; exact Fin.cons_self_tail x
-          · intro y _; simp
-      _ = ∑ s, #{y ∈ {y : Fin (k + 1) → Fin 7 → Fin 3 | good y ∧ D r (y 0)} | y 0 = s} :=
-          card_eq_sum_card_fiberwise (by simp)
-      _ = _ := sum_congr rfl fun s _ => by
-          rw [filter_filter]
-          split_ifs with h
-          · rw [← ih s]
-            exact congrArg _ (filter_congr fun y _ =>
-              ⟨fun ⟨⟨g, _⟩, e⟩ => ⟨g, e⟩, fun ⟨g, e⟩ => ⟨⟨g, e ▸ h⟩, e⟩⟩)
-          · rw [card_eq_zero, filter_eq_empty_iff]
-            rintro y - ⟨⟨-, hd⟩, rfl⟩
-            exact h hd
-
-theorem a_eq (n : ℕ) : a n = ∑ r, N n r := by
-  change Nat.card {x // good x} = _
+lemma start (n : ℕ) : a n = count n (fun _ => 1) := by
+  unfold a count
+  change Nat.card {x : Fin (n+1) → R // Walk x} = _
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rw [card_eq_sum_card_fiberwise (f := fun x => x 0) (t := univ) (by simp)]
-  exact sum_congr rfl fun r _ => by rw [← card_chain, filter_filter]
+  simp
 
-theorem a_tsum (n : ℕ) (h : n ≤ 10) : a n = tsum 7 (St n) := by
-  rw [a_eq, tsum_spec]
-  exact sum_congr rfl fun r _ => by rw [N_M n h, St, get_mapT _ _ _ _ (by simp)]
+lemma sumCons {m : ℕ} (f : (Fin (m+1) → Fin 3) → ℕ) :
+    ∑ v, f v = ∑ x : Fin 3, ∑ w : Fin m → Fin 3, f (Fin.cons x w) := by
+  rw [← Fintype.sum_prod_type']
+  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => Fin 3) _ _ (fun p => rfl)).symm
 
-set_option maxRecDepth 100000 in
-theorem comp : tsum 7 (St 1) = 10875 ∧ tsum 7 (St 2) = 31215 ∧ tsum 7 (St 3) = 91030 ∧ tsum 7 (St 4) = 265546 ∧ tsum 7 (St 5) = 764315 ∧ tsum 7 (St 6) = 2168405 ∧ tsum 7 (St 7) = 6060594 ∧ tsum 7 (St 8) = 16732140 ∧ tsum 7 (St 9) = 45832201 ∧
-    allT 7 (fun l => M 10 (get 7 C l) + 60 * M 8 (get 7 C l) + 255 * M 6 (get 7 C l) + 116 * M 4 (get 7 C l) == 12 * M 9 (get 7 C l) + 162 * M 7 (get 7 C l) + 234 * M 5 (get 7 C l) + 24 * M 3 (get 7 C l)) = true := by
-  decide +kernel
+lemma allRows (f : R → ℕ) : ∑ r, f r = ∑ x0 : Fin 3, ∑ x1 : Fin 3, ∑ x2 : Fin 3, ∑ x3 : Fin 3, ∑ x4 : Fin 3, ∑ x5 : Fin 3, ∑ x6 : Fin 3, f ![x0, x1, x2, x3, x4, x5, x6] := by
+  have last (g : (Fin 0 → Fin 3) → ℕ) : ∑ x, g x = g ![] := by
+    rw [Fintype.sum_unique]
+    exact congrArg g (Subsingleton.elim _ _)
+  simp only [sumCons, last]
+  rfl
 
-theorem rec_N (k : ℕ) (r : Fin 7 → Fin 3) :
-    N (k + 10) r + 60 * N (k + 8) r + 255 * N (k + 6) r + 116 * N (k + 4) r =
-      12 * N (k + 9) r + 162 * N (k + 7) r + 234 * N (k + 5) r + 24 * N (k + 3) r := by
-  induction k generalizing r with
-  | zero =>
-    have := allT_spec 7 _ comp.2.2.2.2.2.2.2.2.2 r
-    simp only [beq_iff_eq] at this
-    simp only [Nat.zero_add]
-    rwa [N_M 10 (by norm_num), N_M 9 (by norm_num), N_M 8 (by norm_num), N_M 7 (by norm_num),
-      N_M 6 (by norm_num), N_M 5 (by norm_num), N_M 4 (by norm_num), N_M 3 (by norm_num)]
-  | succ k ih =>
-    have hs : ∀ j, N (j + 1) r = ∑ s, if D r s then N j s else 0 := fun _ => rfl
-    rw [show k + 1 + 10 = k + 10 + 1 from rfl, show k + 1 + 9 = k + 9 + 1 from rfl,
-      show k + 1 + 8 = k + 8 + 1 from rfl, show k + 1 + 7 = k + 7 + 1 from rfl,
-      show k + 1 + 6 = k + 6 + 1 from rfl, show k + 1 + 5 = k + 5 + 1 from rfl,
-      show k + 1 + 4 = k + 4 + 1 from rfl, show k + 1 + 3 = k + 3 + 1 from rfl]
-    simp only [hs, mul_sum, mul_ite, mul_zero, ← sum_add_distrib]
-    exact sum_congr rfl fun s _ => by split_ifs <;> simp [ih s]
+lemma eta (r : R) : r = ![r 0, r 1, r 2, r 3, r 4, r 5, r 6] := by
+  funext i
+  fin_cases i <;> rfl
 
-theorem rec_a (k : ℕ) : (a (k + 10) : ℚ) = 12 * a (k + 9) - 60 * a (k + 8) + 162 * a (k + 7) -
-    255 * a (k + 6) + 234 * a (k + 5) - 116 * a (k + 4) + 24 * a (k + 3) := by
-  have h : a (k + 10) + 60 * a (k + 8) + 255 * a (k + 6) + 116 * a (k + 4) =
-      12 * a (k + 9) + 162 * a (k + 7) + 234 * a (k + 5) + 24 * a (k + 3) := by
-    simp only [a_eq, mul_sum, ← sum_add_distrib]
-    exact sum_congr rfl fun r _ => rec_N k r
-  have := congrArg (Nat.cast : ℕ → ℚ) h
-  push_cast at this
-  linarith
+-- Sum over valid prefixes only. Consecutive positions are tested as soon as possible.
+def tot (f : Fin 3 → ℕ) := f 0 + f 1 + f 2
 
-def Pc : ℕ → ℤ
-  | 0 => 1 | 1 => -12 | 2 => 60 | 3 => -162 | 4 => 255 | 5 => -234 | 6 => 116 | 7 => -24 | _ => 0
-def Mc : ℕ → ℤ
-  | 0 => 10875 | 1 => -99285 | 2 => 368950 | 3 => -715664 | 4 => 755858 | 5 => -402400 | 6 => 50022 | 7 => 63432 | 8 => -26568 | _ => 0
+lemma tot_eq (f : Fin 3 → ℕ) : tot f = ∑ x, f x := (Fin.sum_univ_three f).symm
 
-end A250896
+def transfer (f : R → ℕ) (r : R) := tot (fun x0 =>
+  tot (fun x1 => if cell x0 (r 0) x1 (r 1) then
+  tot (fun x2 => if cell x1 (r 1) x2 (r 2) then
+  tot (fun x3 => if cell x2 (r 2) x3 (r 3) then
+  tot (fun x4 => if cell x3 (r 3) x4 (r 4) then
+  tot (fun x5 => if cell x4 (r 4) x5 (r 5) then
+  tot (fun x6 => if cell x5 (r 5) x6 (r 6) then
+  f ![x0, x1, x2, x3, x4, x5, x6] else 0) else 0) else 0) else 0) else 0) else 0))
 
-set_option maxRecDepth 20000 in
-open OMA.S_oeis_a250896 A250896 Finset PowerSeries in
+lemma eval_push (f : R → ℕ) (r : R) : push f r = transfer f r := by
+  unfold push transfer
+  simp only [tot_eq]
+  rw [allRows]
+  simp only [Edge, Fin.forall_fin_succ, Fin.forall_fin_zero, and_true]
+  change (∑ x0 : Fin 3, ∑ x1 : Fin 3, ∑ x2 : Fin 3, ∑ x3 : Fin 3, ∑ x4 : Fin 3, ∑ x5 : Fin 3, ∑ x6 : Fin 3, if cell x0 (r 0) x1 (r 1) ∧ cell x1 (r 1) x2 (r 2) ∧ cell x2 (r 2) x3 (r 3) ∧ cell x3 (r 3) x4 (r 4) ∧ cell x4 (r 4) x5 (r 5) ∧ cell x5 (r 5) x6 (r 6) then f ![x0, x1, x2, x3, x4, x5, x6] else 0) = _
+  simp only [ite_and, sum_ite_irrel, sum_const_zero]
+
+-- Source: the digit extraction lemma in proofs/oeis-a250819.lean.
+theorem digit_sum (B : ℕ) (hB : 0 < B) : ∀ (L : ℕ) (f : Fin L → ℕ), (∀ q, f q < B) →
+    ∀ q : Fin L, (∑ i, f i * B ^ (i : ℕ)) / B ^ (q : ℕ) % B = f q
+  | 0, _, _, q => q.elim0
+  | L + 1, f, hf, q => by
+    rw [Fin.sum_univ_succ]
+    have hs : ∑ i : Fin L, f i.succ * B ^ ((i.succ : Fin (L + 1)) : ℕ) =
+        B * ∑ i : Fin L, f i.succ * B ^ (i : ℕ) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl (fun i _ => ?_)
+      rw [Fin.val_succ, pow_succ]
+      ring
+    rw [hs]
+    simp only [Fin.val_zero, pow_zero, mul_one]
+    refine Fin.cases ?_ (fun q => ?_) q
+    · simp only [Fin.val_zero, pow_zero, Nat.div_one]
+      rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (hf 0)]
+    · rw [Fin.val_succ, pow_succ', ← Nat.div_div_eq_div_mul]
+      rw [show (f 0 + B * ∑ i : Fin L, f i.succ * B ^ (i : ℕ)) / B = ∑ i : Fin L, f i.succ * B ^ (i : ℕ) by
+        rw [Nat.add_mul_div_left _ _ hB, Nat.div_eq_of_lt (hf 0), zero_add]]
+      exact digit_sum B hB L (fun i => f i.succ) (fun i => hf i.succ) q
+
+
+-- Equal vectors of path counts share an index. Each step looks up the
+-- remaining possibilities after reading a coordinate.
+def index (r : R) :=
+  let i0 := (0x52469c8d1819ee335895a928398a418820 >>> (5*(((r 0).val*3+(r 1).val)*3+(r 2).val))) % 32
+  let i1 := (0x29986a261a79869631a48c68a01a18067de19d7156da1996155d65544864d21914063ce18d3092ca2481c61440c2040 >>> (6*(i0*3+(r 3).val))) % 64
+  let i2 := (0x25c70d2a386931c3488e1a3430d16186890c3427e1a0bf0d01f867cf033d7819dba0ce5c2a6ed43366a19a330cc98aa60bc32e5aa962b54a530650983274c192a30c9118644803214018f9e0c74e1536683193054b962a509062648311201878e0c3460916284880e182840608080 >>> (7*(i1*3+(r 4).val))) % 128
+  let i3 := (0xfde437df21be790defc86f5e4378e81bbf40ddba06ebd0373de1b96f0dc7786e1bc36ed61b6eb0db3586d5a0369d01b3e60d9724bc780362c01b0e00d7ee86bd7435cb61ad599762b06af58355a81a9d297468069f3a5cd992e5460d2630691183478c1a2c20d1210687083417c1a03e0cfdf067aec33c7619d390ce1baa6cd033568199a60cc98aa60bc32e5aa962b54a530650983274c192a30c9118644803214018f9e0c74e1536683193054b962a509062648311201878e0c3460916284880e182840608080 >>> (7*(i2*3+(r 5).val))) % 128
+  (0xbf3600bb3600b23600a936009436007736009322009022008b22007622005f2200c54100be4100b34100a64100844100c75400bd5400ac54008e5400c85d00b45d00955d00c66300a56300c16800ae8302ab3100a031008c3100693100b63700963700783700b84200854200af55009966029123007a2300602300a232006a32009b3900885a027218004718007e25006d3d024b0c004d2c021d1102c03800b53800aa3800973800793800761700711700651700451700c34300b74300a74300864300c45600ad56008f5600c25e00985e00bc6400a875039224007b2400612400a333009c3a00895b037319004819007f26006e3e034c0d004f2d031e1203b13300a133008d33006b3300580b00460b00350b00b93b009a3b007c3b00ba4400874400b057009d6704741a00491a008028006f3f044e0e00512e041f13049e27007d27006227002a08001c0800a434006c34009f3c008a5c05500f00522f05201405811b004a1b000901008229007040062115065910005330072b160a >>> (8*(i3*3+(r 6).val))) % 256
+
+-- Store one row from each class, in base three. Regenerate the ten
+-- counts and validate them on every row in checks below.
+def rep (j : ℕ) : R :=
+  let x := (0x46d4be4525b11941e51794492d888a5604a31707970860a135f1ca37a2874645457460f207d35644618b49a3cb26c72b16d1c153c44f03512830e0d73b002c05007a11f3050983531762633714617226a41433296531884970ce3a763802911c3020831be35c53944501101a0621042ea04709513a32026036e71f23616c06b10d2f321b00e05f1012e70320cb30b3a444807935221216f44e04413731d62c17546002811b3010080bc07c1873554960050200560230f80592de0fb2e101706810a2f00b320f0821bd35b53800d05e1002e602b09411e30425f36d71e0b00310ca30a3a300401f0550f72dd00203e0100610431032e913631c62b00b01d0530f52db03b0160671092ef20e00100a01c0520f42da0070220580fa2e00af00001403a00300901b0510f32d9013006 >>> (12*j)) % 4096
+  fun k => ⟨(x / 3^(6-k.val)) % 3, Nat.mod_lt _ (by decide)⟩
+
+def getCount (f : ℕ → ℕ) (r : R) : ℕ :=
+  (index r).casesOn (motive := fun _ => ℕ) (f 0) (fun j => f (j+1))
+
+def table (i : ℕ) : ℕ → ℕ :=
+  i.rec (motive := fun _ => ℕ → ℕ) (fun _ => 1)
+    (fun _ f j => transfer (getCount f) (rep j))
+
+def tab (i : ℕ) (r : R) :=
+  if i = 0 then 1 else getCount (table i) r % 4194304
+
+abbrev B : ℕ := 9172942849
+def pack (f : ℕ → R → ℕ) (r : R) := ∑ i : Fin 10, f i r * B ^ (i : ℕ)
+
+lemma bound (i : ℕ) (r : R) : tab i r < 4194304 := by
+  unfold tab
+  split
+  · decide
+  · exact Nat.mod_lt _ (by decide)
+
+lemma upper (i : ℕ) (r : R) : push (tab i) r < B := by
+  calc
+    _ ≤ ∑ _ : R, 4194304 := by
+      apply sum_le_sum
+      intro t _
+      split
+      · exact (bound _ _).le
+      · simp
+    _ < B := by simp [B, R]
+
+lemma pack_push (r : R) : push (pack tab) r = pack (fun i => push (tab i)) r := by
+  unfold push pack
+  simp only [sum_mul, ite_mul, zero_mul]
+  rw [sum_comm]
+  simp only [sum_ite_irrel, sum_const_zero]
+
+-- One weighted sum checks all 10 lengths. The bounds prevent carries.
+set_option maxHeartbeats 3200000 in
+lemma checks : ∀ x0 x1 x2 x3 x4 x5 x6 : Fin 3,
+    transfer (pack tab) ![x0, x1, x2, x3, x4, x5, x6] = pack (fun i => tab (i+1)) ![x0, x1, x2, x3, x4, x5, x6] := by
+  intro x0
+  fin_cases x0 <;> decide +kernel
+
+lemma step (i : ℕ) (hi : i < 10) : push (tab i) = tab (i+1) := by
+  funext r
+  have e : push (pack tab) r = pack (fun j => tab (j+1)) r := by
+    rw [eval_push, eta r]
+    exact checks (r 0) (r 1) (r 2) (r 3) (r 4) (r 5) (r 6)
+  rw [pack_push] at e
+  let coeff (m : ℕ) := m / B ^ i % B
+  calc
+    _ = coeff (pack (fun j => push (tab j)) r) :=
+      (digit_sum B (by decide) 10 (fun j => push (tab j) r) (fun _ => upper _ _) ⟨i,hi⟩).symm
+    _ = coeff (pack (fun j => tab (j+1)) r) := congrArg coeff e
+    _ = _ := digit_sum B (by decide) 10 (fun j => tab (j+1) r)
+      (fun _ => lt_trans (bound _ _) (by decide : 4194304 < B)) ⟨i,hi⟩
+
+lemma tally (i : ℕ) (hi : i ≤ 10) (n : ℕ) : a (n+i) = count n (tab i) := by
+  induction i generalizing n with
+  | zero => exact start n
+  | succ i ih =>
+    rw [show n+i.succ = n+1+i by omega, ih (by omega), count_succ, step i hi]
+
+lemma small (i : ℕ) (hi : i ≤ 10) : a i = ∑ x0 : Fin 3, ∑ x1 : Fin 3, ∑ x2 : Fin 3, ∑ x3 : Fin 3, ∑ x4 : Fin 3, ∑ x5 : Fin 3, ∑ x6 : Fin 3, tab i ![x0, x1, x2, x3, x4, x5, x6] := by
+  have h := tally i hi 0
+  rw [Nat.zero_add] at h
+  rw [h, count, ← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
+  simp only [Walk, IsEmpty.forall_iff, if_true, Equiv.funUnique_symm_apply, allRows]
+  rfl
+
+lemma rel (r : R) : tab 10 r + 60 * tab 8 r + 255 * tab 6 r + 116 * tab 4 r = 12 * tab 9 r + 162 * tab 7 r + 234 * tab 5 r + 24 * tab 3 r := by
+  have h : ∀ x0 x1 x2 x3 x4 x5 x6 : Fin 3,
+      let r : R := ![x0, x1, x2, x3, x4, x5, x6]
+      tab 10 r + 60 * tab 8 r + 255 * tab 6 r + 116 * tab 4 r = 12 * tab 9 r + 162 * tab 7 r + 234 * tab 5 r + 24 * tab 3 r := by decide +kernel
+  rw [eta r]
+  exact h (r 0) (r 1) (r 2) (r 3) (r 4) (r 5) (r 6)
+
+lemma recN (n : ℕ) : a (n + 10) + 60 * a (n + 8) + 255 * a (n + 6) + 116 * a (n + 4) = 12 * a (n + 9) + 162 * a (n + 7) + 234 * a (n + 5) + 24 * a (n + 3) := by
+  rw [tally 10 (by decide), tally 9 (by decide), tally 8 (by decide), tally 7 (by decide), tally 6 (by decide), tally 5 (by decide), tally 4 (by decide), tally 3 (by decide)]
+  simp only [count, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl (fun x _ => ?_)
+  split_ifs
+  · exact rel _
+  · simp
+
+lemma v1 : a 1 = 10875 := (small 1 (by decide)).trans (by decide +kernel)
+lemma v2 : a 2 = 31215 := (small 2 (by decide)).trans (by decide +kernel)
+lemma v3 : a 3 = 91030 := (small 3 (by decide)).trans (by decide +kernel)
+lemma v4 : a 4 = 265546 := (small 4 (by decide)).trans (by decide +kernel)
+lemma v5 : a 5 = 764315 := (small 5 (by decide)).trans (by decide +kernel)
+lemma v6 : a 6 = 2168405 := (small 6 (by decide)).trans (by decide +kernel)
+lemma v7 : a 7 = 6060594 := (small 7 (by decide)).trans (by decide +kernel)
+lemma v8 : a 8 = 16732140 := (small 8 (by decide)).trans (by decide +kernel)
+lemma v9 : a 9 = 45832201 := (small 9 (by decide)).trans (by decide +kernel)
+
+theorem rec0 : ∀ n : ℕ, 9 < n → (a n : ℤ) = 12 * a (n - 1) - 60 * a (n - 2) + 162 * a (n - 3) - 255 * a (n - 4) + 234 * a (n - 5) - 116 * a (n - 6) + 24 * a (n - 7) := by
+  rintro (_|_|_|_|_|_|_|_|_|_|n) h <;> try omega
+  have h := recN n
+  simp [Nat.add_assoc] at h ⊢
+  omega
+
+set_option maxHeartbeats 3000000 in
+theorem closed : ∀ n : ℕ, 2 < n → (a n : ℚ) = (-8787 + 3389 * 2 ^ n + 169 * 3 ^ (3 + n) + (14186 - 99 * 2 ^ (4 + n)) * (n : ℚ) + 36 * (145 + 33 * 2 ^ (1 + n)) * (n : ℚ) ^ 2) / 4 := by
+  intro n hn
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    by_cases hs : n < 10
+    · interval_cases n <;> norm_num [v3, v4, v5, v6, v7, v8, v9]
+    · obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.mp hs)
+      have h := rec0 (n+10) (by omega)
+      simp at h
+      qify at h
+      rw [h, ih (n+9) (by omega) (by omega), ih (n+8) (by omega) (by omega), ih (n+7) (by omega) (by omega), ih (n+6) (by omega) (by omega), ih (n+5) (by omega) (by omega), ih (n+4) (by omega) (by omega), ih (n+3) (by omega) (by omega)]
+      push_cast
+      ring
+
+set_option maxHeartbeats 3200000 in
+open PowerSeries in
+theorem gen : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
+  have den : (1-X : PowerSeries ℚ) ^ 3 * (1 - 2*X)^3 * (1-3*X) =
+       1 - 12*X + 60*X^2 - 162*X^3 + 255*X^4 - 234*X^5 + 116*X^6 - 24*X^7 := by ring
+  rw [G, eq_mul_inv_iff_mul_eq (by simp), den]
+  ext (_|_|_|_|_|_|_|_|_|_|n) <;>
+    simp [v1, v2, v3, v4, v5, v6, v7, v8, v9, pow_succ,mul_add,mul_sub,
+        ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)] <;> try norm_num
+  have h := rec0 (n+10) (by omega)
+  simp at h
+  qify at h
+  linear_combination h
+
+end OMAA250896Helpers
+
+open OMA.S_oeis_a250896 OMAA250896Helpers
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a250896.main := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -⟩ := comp
-  rw [← a_tsum 1 (by norm_num)] at h1
-  rw [← a_tsum 2 (by norm_num)] at h2
-  rw [← a_tsum 3 (by norm_num)] at h3
-  rw [← a_tsum 4 (by norm_num)] at h4
-  rw [← a_tsum 5 (by norm_num)] at h5
-  rw [← a_tsum 6 (by norm_num)] at h6
-  rw [← a_tsum 7 (by norm_num)] at h7
-  rw [← a_tsum 8 (by norm_num)] at h8
-  rw [← a_tsum 9 (by norm_num)] at h9
-  have hprod : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * ((1 - X) ^ 3 * (1 - 2 * X) ^ 3 * (1 - 3 * X)) = X * (10875 - 99285 * X + 368950 * X ^ 2 - 715664 * X ^ 3 + 755858 * X ^ 4 - 402400 * X ^ 5 + 50022 * X ^ 6 + 63432 * X ^ 7 - 26568 * X ^ 8) := by
-    have hQ : ((1 - X) ^ 3 * (1 - 2 * X) ^ 3 * (1 - 3 * X) : ℚ⟦X⟧) = ∑ i ∈ range 8, C (Pc i : ℚ) * X ^ i := by
-      simp [sum_range_succ, Pc, map_intCast]; ring
-    have hM : (X * (10875 - 99285 * X + 368950 * X ^ 2 - 715664 * X ^ 3 + 755858 * X ^ 4 - 402400 * X ^ 5 + 50022 * X ^ 6 + 63432 * X ^ 7 - 26568 * X ^ 8) : ℚ⟦X⟧) = ∑ i ∈ range 9, C (Mc i : ℚ) * X ^ (i + 1) := by
-      simp [sum_range_succ, Mc, map_intCast]; ring
-    rw [hQ, hM]
-    ext n
-    simp only [mul_sum, map_sum, coeff_C_mul_X_pow]
-    simp only [mul_left_comm _ (C _), coeff_C_mul, coeff_mul_X_pow', coeff_mk]
-    by_cases hn : n ≤ 9
-    · interval_cases n
-      all_goals simp only [sum_range_succ, sum_range_zero, Pc, Mc]
-      all_goals norm_num only [h1, h2, h3, h4, h5, h6, h7, h8, h9, if_true, if_false]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 10 := ⟨n - 10, by omega⟩
-      simp only [sum_range_succ, sum_range_zero, Pc, Mc, show k + 10 - 0 = k + 10 by omega, show k + 10 - 1 = k + 9 by omega, show k + 10 - 2 = k + 8 by omega, show k + 10 - 3 = k + 7 by omega, show k + 10 - 4 = k + 6 by omega, show k + 10 - 5 = k + 5 by omega, show k + 10 - 6 = k + 4 by omega, show k + 10 - 7 = k + 3 by omega, show k + 10 ≠ 1 by omega, show k + 10 ≠ 2 by omega, show k + 10 ≠ 3 by omega, show k + 10 ≠ 4 by omega, show k + 10 ≠ 5 by omega, show k + 10 ≠ 6 by omega, show k + 10 ≠ 7 by omega, show k + 10 ≠ 8 by omega, show k + 10 ≠ 9 by omega, show k + 10 ≠ 0 by omega, show k + 9 ≠ 0 by omega, show k + 8 ≠ 0 by omega, show k + 7 ≠ 0 by omega, show k + 6 ≠ 0 by omega, show k + 5 ≠ 0 by omega, show k + 4 ≠ 0 by omega, show k + 3 ≠ 0 by omega, if_true, if_false, le_add_iff_nonneg_left, zero_le]
-      norm_num
-      linarith [rec_a k]
-  have F : ∀ m : ℕ, (a (m + 3) : ℚ) = (-8787 + 3389 * 2 ^ (m + 3) + 169 * 3 ^ (3 + (m + 3)) + (14186 - 99 * 2 ^ (4 + (m + 3))) * (m + 3) + 36 * (145 + 33 * 2 ^ (1 + (m + 3))) * (m + 3) ^ 2) / 4 := by
-    intro m
-    induction m using Nat.strong_induction_on with
-    | _ m ih =>
-      by_cases hm : m ≤ 6
-      · interval_cases m <;> norm_num [h3, h4, h5, h6, h7, h8, h9]
-      · obtain ⟨j, rfl⟩ : ∃ j, m = j + 7 := ⟨m - 7, by omega⟩
-        have hr : (a (j + 7 + 3) : ℚ) = 12 * a (j + 6 + 3) - 60 * a (j + 5 + 3) + 162 * a (j + 4 + 3) -
-            255 * a (j + 3 + 3) + 234 * a (j + 2 + 3) - 116 * a (j + 1 + 3) + 24 * a (j + 3) := rec_a j
-        rw [hr, ih j (by omega), ih (j + 1) (by omega), ih (j + 2) (by omega), ih (j + 3) (by omega),
-          ih (j + 4) (by omega), ih (j + 5) (by omega), ih (j + 6) (by omega)]
-        push_cast; ring
-  refine ⟨fun n hn => ?_, ?_, fun n hn => ?_⟩
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 10 := ⟨n - 10, by omega⟩
-    have h := rec_a k
-    rw [show k + 10 - 1 = k + 9 by omega, show k + 10 - 2 = k + 8 by omega, show k + 10 - 3 = k + 7 by omega,
-      show k + 10 - 4 = k + 6 by omega, show k + 10 - 5 = k + 5 by omega, show k + 10 - 6 = k + 4 by omega,
-      show k + 10 - 7 = k + 3 by omega]
-    exact_mod_cast h
-  · rw [G, ← hprod, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp), mul_one]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-    rw [F m]; push_cast; ring
+  exact ⟨rec0, gen, closed⟩

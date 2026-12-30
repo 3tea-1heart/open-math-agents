@@ -1,136 +1,53 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R4_H2_R2_H1_R3
 
-open Finset
+-- Shorter proof sent by @s618392, adapted from the merged proof of the same statement at Erdos1052.erdos_1052.R1.H2.R1.H1.R2.H1.R1.H1.R1.H2.R3.H2.
 
-lemma od_ppe {n : ℕ} (hn : n ≠ 0) : ∏ p ∈ n.primeFactors, p ^ n.factorization p = n :=
-  Nat.prod_factorization_pow_eq_self hn
+-- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R2.H1.R1.H1.R1.H2.R3.H2
+-- σ*(n) = ∏ (1 + p^e) = 2n で、因子 1 + 2^a は奇数なので、2n = 2^(a+1) · (n / 2^a) の奇数部分 n / 2^a を割る。
 
-lemma od_g_pf (e : ℕ → ℕ) (T : Finset ℕ) : (∀ p ∈ T, p.Prime ∧ e p ≠ 0) →
-    (∏ p ∈ T, p ^ e p).primeFactors = T := by
-  induction T using Finset.induction_on with
-  | empty => simp
-  | @insert a T ha ih =>
-    intro hT
-    have ⟨hap, he⟩ := hT a (mem_insert_self a T)
-    rw [prod_insert ha, Nat.primeFactors_mul (pow_ne_zero _ hap.ne_zero)
-      (prod_ne_zero_iff.mpr fun p hp => pow_ne_zero _ (hT p (mem_insert_of_mem hp)).1.ne_zero),
-      Nat.primeFactors_pow _ he, hap.primeFactors, ih fun p hp => hT p (mem_insert_of_mem hp)]
-    rfl
+open OMA.R_Erdos1052_erdos_1052_R1
 
-lemma od_usum (n : ℕ) (hn : 0 < n) :
-    ∑ d ∈ Erdos1052.properUnitaryDivisors n, d + n =
-      ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
-  have hP : ∀ p ∈ n.primeFactors, p.Prime ∧ n.factorization p ≠ 0 := fun p hp =>
-    ⟨Nat.prime_of_mem_primeFactors hp, Finsupp.mem_support_iff.mp (by simpa using hp)⟩
-  have hins : {d ∈ Icc 1 n | d ∣ n ∧ d.Coprime (n / d)} =
-      insert n (Erdos1052.properUnitaryDivisors n) := by
-    rw [Erdos1052.properUnitaryDivisors, ← Ico_insert_right hn, filter_insert,
-      if_pos ⟨dvd_rfl, by simp [Nat.div_self hn]⟩]
-  rw [prod_one_add, add_comm, ← show ∑ d ∈ insert n (Erdos1052.properUnitaryDivisors n), d = _ from
-    sum_insert (by simp [Erdos1052.properUnitaryDivisors]), ← hins]
-  refine (sum_nbij' (fun T => ∏ p ∈ T, p ^ n.factorization p) (fun d => d.primeFactors)
-    ?_ ?_ ?_ ?_ fun _ _ => rfl).symm
-  · intro T hT
-    simp only [mem_powerset] at hT ⊢
-    have hsd := prod_sdiff (f := fun p => p ^ n.factorization p) hT
-    rw [od_ppe hn.ne'] at hsd
-    have hapos : 0 < ∏ p ∈ T, p ^ n.factorization p :=
-      prod_pos fun p hp => pow_pos (hP p (hT hp)).1.pos _
-    have hdvd : (∏ p ∈ T, p ^ n.factorization p) ∣ n := Dvd.intro_left _ hsd
-    refine mem_filter.mpr ⟨mem_Icc.mpr ⟨hapos, Nat.le_of_dvd hn hdvd⟩, hdvd, ?_⟩
-    rw [Nat.div_eq_of_eq_mul_left hapos hsd.symm]
-    refine Nat.Coprime.prod_left fun p hp => Nat.Coprime.prod_right fun q hq => ?_
-    have hq' := mem_sdiff.mp hq
-    exact Nat.coprime_pow_primes _ _ (hP p (hT hp)).1 (hP q hq'.1).1 fun h => hq'.2 (h ▸ hp)
-  · intro d hd
-    simp only [mem_filter] at hd
-    exact mem_powerset.mpr (Nat.primeFactors_mono hd.2.1 hn.ne')
-  · intro T hT
-    simp only [mem_powerset] at hT
-    exact od_g_pf _ T fun p hp => hP p (hT hp)
-  · intro d hd
-    simp only [mem_filter, mem_Icc] at hd
-    obtain ⟨⟨hd1, -⟩, hdn, hcop⟩ := hd
-    conv_rhs => rw [← od_ppe (n := d) (by omega)]
-    refine prod_congr rfl fun p hp => ?_
-    conv_lhs => rw [← Nat.mul_div_cancel' hdn]
-    rw [Nat.factorization_mul (by omega) (Nat.div_pos (Nat.le_of_dvd hn hdn) hd1).ne',
-      Finsupp.add_apply, Nat.factorization_eq_zero_of_not_dvd (n := n / d) fun h => ?_, add_zero]
-    have := Nat.dvd_gcd (Nat.dvd_of_mem_primeFactors hp) h
-    rw [hcop.gcd_eq_one] at this
-    exact (Nat.prime_of_mem_primeFactors hp).one_lt.ne' (Nat.dvd_one.mp this)
-
-lemma unitary_product_eq {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
-    0 < n ∧
-    ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n ∧
-    ∏ p ∈ n.primeFactors, p ^ n.factorization p = n :=
-  ⟨hn.2, by rw [← od_usum n hn.2, hn.1, two_mul], od_ppe hn.2.ne'⟩
-
-lemma two_mem_primeFactors_of_up {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
-    2 ∈ n.primeFactors := by
-  obtain ⟨hpos, hprod, hself⟩ := unitary_product_eq hn
-  by_contra h2
-  have hfac2 : n.factorization 2 = 0 := by
-    by_contra hne
-    exact h2 (Nat.support_factorization n ▸ Finsupp.mem_support_iff.mpr hne)
-  have h2n_fac : (2 * n).factorization 2 = 1 := by
-    rw [Nat.factorization_mul (by norm_num) hpos.ne', Finsupp.add_apply,
-      Nat.Prime.factorization_self Nat.prime_two, hfac2]
-  have hcard_le : n.primeFactors.card ≤ 1 := by
-    have hfac_eq := congrArg (fun m => m.factorization 2) hprod
-    have hne : ∀ p ∈ n.primeFactors, 1 + p ^ n.factorization p ≠ 0 := fun _ _ => by omega
-    rw [Nat.factorization_prod hne, Finsupp.finsetSum_apply, h2n_fac] at hfac_eq
-    have hge : n.primeFactors.card ≤
-        ∑ p ∈ n.primeFactors, (1 + p ^ n.factorization p).factorization 2 := by
-      calc n.primeFactors.card = ∑ _p ∈ n.primeFactors, 1 := by simp
-        _ ≤ ∑ p ∈ n.primeFactors, (1 + p ^ n.factorization p).factorization 2 := by
-          refine Finset.sum_le_sum fun p hp => ?_
-          have hpp := Nat.prime_of_mem_primeFactors hp
-          have hp2 : p ≠ 2 := fun heq => h2 (heq ▸ hp)
-          have hodd : p % 2 = 1 := hpp.eq_two_or_odd.resolve_left hp2
-          have hpow : p ^ n.factorization p % 2 = 1 := by rw [Nat.pow_mod, hodd]; norm_num
-          have h2d : 2 ∣ 1 + p ^ n.factorization p := Nat.dvd_of_mod_eq_zero (by omega)
-          exact (Nat.prime_two.dvd_iff_one_le_factorization (by omega)).1 h2d
-    omega
-  have hcases : n.primeFactors.card = 0 ∨ n.primeFactors.card = 1 := by omega
-  rcases hcases with hc0 | hc1
-  · have hemp : n.primeFactors = ∅ := Finset.card_eq_zero.mp hc0
-    rw [hemp, Finset.prod_empty] at hprod hself
-    omega
-  · obtain ⟨p, hp_eq⟩ := Finset.card_eq_one.mp hc1
-    rw [hp_eq, Finset.prod_singleton] at hprod hself
-    have hmem : p ∈ n.primeFactors := by rw [hp_eq]; exact Finset.mem_singleton_self p
-    have hpp := Nat.prime_of_mem_primeFactors hmem
-    have he1 : 1 ≤ n.factorization p := by
-      have : n.factorization p ≠ 0 := Finsupp.mem_support_iff.mp (Nat.support_factorization n ▸ hmem)
-      omega
-    have hge2 : 2 ≤ p ^ n.factorization p := by
-      calc 2 ≤ p := hpp.two_le
-        _ = p ^ 1 := (pow_one p).symm
-        _ ≤ p ^ n.factorization p := Nat.pow_le_pow_right hpp.pos he1
-    omega
-
+-- 奇数の unitary perfect number は存在しない：奇素因数の個数が 1 以下になり、n = q^e で 1 + q^e = 2 q^e となって矛盾。
+private lemma even_up {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) : 1 ≤ padicValNat 2 n := by
+  have hpos := hn.2
+  by_contra h0
+  have h2 : ¬ 2 ∣ n := fun hd => by
+    have := (Nat.prime_two.dvd_iff_one_le_factorization hpos.ne').mp hd
+    rw [Nat.factorization_def n Nat.prime_two] at this; omega
+  have hflt : n.primeFactors.filter (· ≠ 2) = n.primeFactors :=
+    Finset.filter_eq_self.mpr fun p hp hp2 => absurd (hp2 ▸ Nat.dvd_of_mem_primeFactors hp) h2
+  have hc := card_odd_primeFactors_le hn
+  rw [hflt, Nat.eq_zero_of_not_pos h0] at hc
+  have hne1 : n ≠ 1 := by
+    rintro rfl; simp [Erdos1052.IsUnitaryPerfect, Erdos1052.properUnitaryDivisors] at hn
+  have hc1 : n.primeFactors.card = 1 :=
+    le_antisymm hc (Finset.card_pos.mpr (Nat.nonempty_primeFactors.mpr (by omega)))
+  obtain ⟨q, hq⟩ := Finset.card_eq_one.mp hc1
+  have hbal := prod_eq_two_mul hn
+  have hself := prod_primeFactors_pow_self hpos.ne'
+  rw [hq, Finset.prod_singleton] at hbal hself; omega
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R4_H2_R2_H1_R3.H2 := by
   intro n hn
-  obtain ⟨hpos, hprod, -⟩ := unitary_product_eq hn
-  have h2mem := two_mem_primeFactors_of_up hn
-  have h2dvd : 2 ∣ n := Nat.dvd_of_mem_primeFactors h2mem
-  have hv_pos : 0 < n.factorization 2 :=
-    (Nat.prime_two.dvd_iff_one_le_factorization hpos.ne').mp h2dvd
-  refine ⟨hv_pos, ?_⟩
-  have hfactor : 1 + 2 ^ n.factorization 2 ∣ 2 * n := by
-    rw [← hprod]
-    exact Finset.dvd_prod_of_mem (fun p => 1 + p ^ n.factorization p) h2mem
-  have hpow_dvd : 2 ^ n.factorization 2 ∣ n := Nat.ordProj_dvd n 2
-  have h2n : 2 * n = 2 ^ (n.factorization 2 + 1) * (n / 2 ^ n.factorization 2) := by
-    rw [pow_succ', mul_assoc, Nat.mul_div_cancel' hpow_dvd]
-  have hodd : Odd (2 ^ n.factorization 2 + 1) := by
-    obtain ⟨k, hk⟩ := dvd_pow_self (2 : ℕ) hv_pos.ne'
-    exact ⟨k, by omega⟩
-  have hcop : Nat.Coprime (2 ^ n.factorization 2 + 1) (2 ^ (n.factorization 2 + 1)) :=
-    (Nat.coprime_two_right.mpr hodd).pow_right _
-  have hfactor' : 2 ^ n.factorization 2 + 1 ∣ 2 ^ (n.factorization 2 + 1) * (n / 2 ^ n.factorization 2) := by
-    rw [← h2n, add_comm]
-    exact hfactor
-  exact hcop.dvd_of_dvd_mul_left hfactor'
+  have hpos : 0 < n := hn.2
+  have hfa : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
+  have ha := even_up hn
+  set a := n.factorization 2 with ha_def
+  refine ⟨by omega, ?_⟩
+  have h2m : 2 ∈ n.primeFactors := by
+    rw [← Nat.support_factorization, Finsupp.mem_support_iff]; omega
+  -- 1 + 2^a は積 ∏ (1 + p^e) = 2n の因子
+  have hdvd2n : 2 ^ a + 1 ∣ 2 * n := by
+    rw [← prod_eq_two_mul hn, ← Finset.mul_prod_erase _ _ h2m, add_comm]
+    exact dvd_mul_right _ _
+  -- n = 2^a · (n / 2^a)
+  have hsplit : 2 * n = 2 ^ (a + 1) * (n / 2 ^ a) := by
+    rw [pow_succ, mul_comm (2 ^ a) 2, mul_assoc, Nat.mul_div_cancel' (Nat.ordProj_dvd n 2)]
+  rw [hsplit] at hdvd2n
+  -- 1 + 2^a は奇数なので 2^(a+1) と互いに素
+  have hodd : Odd (2 ^ a + 1) := by
+    have : Even (2 ^ a) := (Nat.even_pow.mpr ⟨even_two, by omega⟩)
+    exact this.add_one
+  have hcop : Nat.Coprime (2 ^ a + 1) (2 ^ (a + 1)) :=
+    Nat.Coprime.pow_right _ (Nat.coprime_two_right.mpr hodd)
+  exact hcop.dvd_of_dvd_mul_left hdvd2n

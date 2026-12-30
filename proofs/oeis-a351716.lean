@@ -26,21 +26,16 @@ private theorem weightInBlock {j n : ℕ} (lo : lucasTail j ≤ n)
   have greatest : Nat.findGreatest (fun k => lucasTail k ≤ n) n = j := by
     apply Nat.findGreatest_eq_iff.mpr
     refine ⟨by omega, fun _ => lo, ?_⟩
-    intro k hjk _ hk
-    have := lucasIncreasing.monotone (show j+1 ≤ k by omega)
-    omega
+    exact fun k hjk _ hk => hi.not_ge ((lucasIncreasing.monotone hjk).trans hk)
   rw [greedyWeight, dif_neg (by omega), largestLucas, if_neg (by omega), greatest]
 
 private theorem blockAt {n : ℕ} (hn : 3 ≤ n) :
     ∃ j, lucasTail j ≤ n ∧ n < lucasTail (j+1) := by
-  let j := Nat.findGreatest (fun k => lucasTail k ≤ n) n
-  have lo : lucasTail j ≤ n :=
-    Nat.findGreatest_spec (P := fun k => lucasTail k ≤ n) (m := 0) (Nat.zero_le n) (show lucasTail 0 ≤ n from hn)
-  refine ⟨j, lo, ?_⟩
-  by_contra! bad
-  have := lucasBound (j+1)
-  have hj : j+1 ≤ j := Nat.le_findGreatest (by omega : j+1 ≤ n) bad
-  omega
+  have h : ∃ j, n < lucasTail (j+1) := ⟨n, by have := lucasBound (n+1); omega⟩
+  refine ⟨Nat.find h, ?_, Nat.find_spec h⟩
+  cases hj : Nat.find h with
+  | zero => exact hn
+  | succ k => exact not_lt.mp (Nat.find_min h (show k < Nat.find h by omega))
 
 -- In block coordinates the greedy operation removes the leading denomination exactly.
 private theorem shiftWeight (j k : ℕ) (h : lucasTail j + k < lucasTail (j+1)) :
@@ -120,18 +115,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a351716.main := by
       have left := both t lo (by omega)
       have right := both (t+1) (by omega) (by omega)
       rw [← eq] at right
-      have one : greedyWeight t ∣ 1 := by simpa using Nat.dvd_sub right left
-      have := Nat.le_of_dvd (by decide : 0 < 1) one
+      have one : greedyWeight t = 1 := Nat.dvd_one.mp (by simpa using Nat.dvd_sub right left)
       have := lower big
       omega
-    · have empty : ¬ IsLucasNiven 0 := by simp [IsLucasNiven]
-      have five : ¬ IsLucasNiven 5 := by unfold IsLucasNiven; decide +kernel
-      interval_cases n
-      · exact (empty (run 0)).elim
-      · rfl
-      · exact (five (run 3)).elim
-      · exact (five (run 2)).elim
-      · exact (five (run 1)).elim
+    · revert run
+      interval_cases n <;> unfold IsLucasNiven <;> decide +kernel
   · rintro rfl
     unfold IsLucasNiven
     decide +kernel

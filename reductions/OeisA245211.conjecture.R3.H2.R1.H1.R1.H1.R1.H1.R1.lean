@@ -1,0 +1,192 @@
+import OMAReductions.R_OeisA245211_conjecture_R3_H2_R1_H1_R1_H1_R1
+import Mathlib
+
+/-! Step OeisA245211.conjecture.R3.H2.R1.H1.R1.H1.R1.H1 (`ω(n) = 3`, least prime `p₀ > 433`,
+`τ(n) ≤ 2(p₀ - 1)`, `n ≤ p₀^(τ(n)-1)`, `τ(n) < p₀ < 3 τ(n) + 4`). Removes every `n` whose
+exponents have the wrong parity pattern; the children split on the parity of `τ(n)`.
+
+Write `F(x) = ∑_{d ∣ x} d τ(d)` (multiplicative); a fixed point has `F(n) = (τ + 1) n`.
+`n` is odd, and for odd `p`, `F(p^e) = ∑_{j ≤ e} (j+1) p^j ≡ (e+1)(e+2)/2 (mod 2)`. So `F(n)` is
+odd iff every exponent is `≡ 0, 1 (mod 4)`, and `(τ+1) n` is odd iff `τ` is even. Hence either
+`τ(n)` is even and every exponent is `≡ 0, 1 (mod 4)` (H1), or `τ(n)` is odd, every exponent is
+even and one is `≡ 2 (mod 4)` (H2). Every `n` with an exponent `≡ 3 (mod 4)`, or with all
+exponents `≡ 0 (mod 4)`, or with an exponent `≡ 2 (mod 4)` next to an odd one, is removed.
+-/
+
+namespace OMA.R_OeisA245211_conjecture_R3_H2_R1_H1_R1_H1_R1_H1_R1
+
+open Finset
+open OeisA245211
+
+theorem moment_eq {x : ℕ} (hx : x ≠ 0) :
+    (∑ d ∈ x.divisors, d * d.divisors.card) = a x + x * x.divisors.card := by
+  conv_lhs => rw [← Nat.insert_self_properDivisors hx, sum_insert Nat.self_notMem_properDivisors]
+  simp [a, add_comm]
+
+theorem full_mul {m n : ℕ} (h : m.Coprime n) :
+    (∑ d ∈ (m * n).divisors, d * d.divisors.card) =
+    (∑ d ∈ m.divisors, d * d.divisors.card) * ∑ d ∈ n.divisors, d * d.divisors.card := by
+  rw [h.divisors_mul, sum_map]
+  change (∑ x ∈ (m.divisors ×ˢ n.divisors).attach,
+    x.val.1 * x.val.2 * (x.val.1 * x.val.2).divisors.card) = _
+  rw [sum_attach (f := fun x : ℕ × ℕ => x.1 * x.2 * (x.1 * x.2).divisors.card)]
+  rw [sum_product, sum_mul]
+  apply sum_congr rfl
+  intro i hi
+  rw [mul_sum]
+  apply sum_congr rfl
+  intro j hj
+  rw [((h.coprime_dvd_left (Nat.dvd_of_mem_divisors hi)).coprime_dvd_right
+    (Nat.dvd_of_mem_divisors hj)).card_divisors_mul]
+  ring
+
+theorem card_pow {p : ℕ} (hp : p.Prime) (e : ℕ) : (p ^ e).divisors.card = e + 1 := by
+  rw [Nat.divisors_prime_pow hp, Finset.card_map, Finset.card_range]
+
+theorem full_prime_pow {r e : ℕ} (hr : r.Prime) :
+    (∑ d ∈ (r ^ e).divisors, d * d.divisors.card) =
+    ∑ j ∈ Finset.range (e + 1), (j + 1) * r ^ j := by
+  rw [Nat.divisors_prime_pow hr, Finset.sum_map]
+  apply Finset.sum_congr rfl
+  intro j _
+  simp [card_pow hr j, mul_comm]
+
+theorem full_prod (s : Finset ℕ) (f : ℕ → ℕ) (hs : ∀ p ∈ s, p.Prime) :
+    (∑ d ∈ (∏ p ∈ s, p ^ f p).divisors, d * d.divisors.card) =
+      ∏ p ∈ s, ∑ d ∈ (p ^ f p).divisors, d * d.divisors.card := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    have hjp : j.Prime := hs j (Finset.mem_insert_self j s)
+    have hs' : ∀ p ∈ s, p.Prime := fun p hp => hs p (Finset.mem_insert_of_mem hp)
+    have hcop : (j ^ f j).Coprime (∏ p ∈ s, p ^ f p) := by
+      apply Nat.Coprime.prod_right
+      intro p hp
+      exact Nat.coprime_pow_primes _ _ hjp (hs' p hp) (fun h => hj (h ▸ hp))
+    rw [Finset.prod_insert hj, Finset.prod_insert hj, full_mul hcop, ih hs']
+
+theorem gauss_mod (e : ℕ) :
+    (∑ j ∈ Finset.range (e + 1), (j + 1)) % 2 = if e % 4 < 2 then 1 else 0 := by
+  induction e using Nat.strong_induction_on with
+  | _ e ih =>
+    rcases Nat.lt_or_ge e 4 with h | h
+    · interval_cases e <;> simp [Finset.sum_range_succ]
+    · obtain ⟨f, rfl⟩ : ∃ f, e = f + 4 := ⟨e - 4, by omega⟩
+      have hf := ih f (by omega)
+      rw [show f + 4 + 1 = f + 1 + 1 + 1 + 1 + 1 by ring, Finset.sum_range_succ,
+        Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ]
+      generalize (∑ j ∈ Finset.range (f + 1), (j + 1)) = A at hf ⊢
+      split_ifs at hf ⊢ <;> omega
+
+theorem odd_sum_mod {p : ℕ} (hp : p % 2 = 1) (e : ℕ) :
+    (∑ j ∈ Finset.range (e + 1), (j + 1) * p ^ j) % 2 =
+      (∑ j ∈ Finset.range (e + 1), (j + 1)) % 2 := by
+  induction e with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.sum_range_succ, Finset.sum_range_succ (fun j => j + 1)]
+    have hpow : p ^ (k + 1) % 2 = 1 := by rw [Nat.pow_mod, hp]; simp
+    have hterm : ((k + 1 + 1) * p ^ (k + 1)) % 2 = (k + 1 + 1) % 2 := by
+      rw [Nat.mul_mod, hpow, mul_one, Nat.mod_mod]
+    generalize (∑ j ∈ Finset.range (k + 1), (j + 1) * p ^ j) = A at ih ⊢
+    generalize (∑ j ∈ Finset.range (k + 1), (j + 1)) = B at ih ⊢
+    generalize ((k + 1 + 1) * p ^ (k + 1)) = C at hterm ⊢
+    omega
+
+theorem sum_parity {p : ℕ} (hp : p % 2 = 1) (e : ℕ) :
+    Even (∑ j ∈ Finset.range (e + 1), (j + 1) * p ^ j) ↔ 2 ≤ e % 4 := by
+  rw [Nat.even_iff, odd_sum_mod hp, gauss_mod]
+  by_cases h : e % 4 < 2
+  · rw [if_pos h]
+    constructor <;> intro hh <;> omega
+  · rw [if_neg h]
+    constructor <;> intro hh <;> omega
+
+theorem even_prod_iff (s : Finset ℕ) (f : ℕ → ℕ) :
+    Even (∏ i ∈ s, f i) ↔ ∃ i ∈ s, Even (f i) := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    simp only [Finset.prod_insert hj, Nat.even_mul, ih, Finset.mem_insert, exists_eq_or_imp]
+
+/-- Parity of a fixed point: for odd `n`, `τ(n)` is odd iff some exponent is `≡ 2, 3 (mod 4)`. -/
+theorem parity_fix {n : ℕ} (hn : 1 < n) (hodd : n % 2 = 1) (hfix : a n = n) :
+    (n.divisors.card % 2 = 1 ↔ ∃ p ∈ n.primeFactors, 2 ≤ n.factorization p % 4) := by
+  have hn0 : n ≠ 0 := by omega
+  obtain ⟨s, hs⟩ : ∃ s, s = n.primeFactors := ⟨_, rfl⟩
+  obtain ⟨v, hv⟩ : ∃ v, v = n.factorization := ⟨_, rfl⟩
+  have hsP : ∀ p ∈ s, p.Prime := fun p hp => Nat.prime_of_mem_primeFactors (hs ▸ hp)
+  have hsO : ∀ p ∈ s, p % 2 = 1 := by
+    intro p hp
+    have hpd : p ∣ n := Nat.dvd_of_mem_primeFactors (hs ▸ hp)
+    rcases (hsP p hp).eq_two_or_odd with h2 | h2
+    · subst h2; omega
+    · exact h2
+  have hrep : n = ∏ p ∈ s, p ^ v p := by
+    conv_lhs => rw [← Nat.prod_factorization_pow_eq_self hn0]
+    rw [Finsupp.prod, Nat.support_factorization, hs, hv]
+  have hm := moment_eq hn0
+  rw [hfix] at hm
+  have hG : (∑ d ∈ n.divisors, d * d.divisors.card) =
+      ∏ p ∈ s, ∑ j ∈ Finset.range (v p + 1), (j + 1) * p ^ j := by
+    conv_lhs => rw [hrep]
+    rw [full_prod s v hsP]
+    exact Finset.prod_congr rfl (fun p hp => full_prime_pow (hsP p hp))
+  have key : (∑ d ∈ n.divisors, d * d.divisors.card) % 2 = 0 ↔ ∃ p ∈ s, 2 ≤ v p % 4 := by
+    rw [hG, ← Nat.even_iff, even_prod_iff]
+    exact exists_congr (fun p => and_congr_right (fun hp => sum_parity (hsO p hp) (v p)))
+  have hpar : (∑ d ∈ n.divisors, d * d.divisors.card) % 2 = 0 ↔
+      n.divisors.card % 2 = 1 := by
+    rw [hm, show n + n * n.divisors.card = n * (1 + n.divisors.card) by ring, Nat.mul_mod, hodd,
+      one_mul, Nat.mod_mod]
+    omega
+  rw [← hs, ← hv, ← hpar, key]
+
+theorem odd_of_minFac {n : ℕ} (hmin : 2 < n.minFac) : n % 2 = 1 := by
+  by_contra h
+  have h2 : 2 ∣ n := by omega
+  have := Nat.minFac_le_of_dvd (le_refl 2) h2
+  omega
+
+theorem all_even_of_odd {n : ℕ} (hn0 : n ≠ 0) (h : n.divisors.card % 2 = 1) :
+    ∀ p ∈ n.primeFactors, n.factorization p % 2 = 0 := by
+  intro p hp
+  rw [Nat.card_divisors hn0] at h
+  by_contra hc
+  have he : Even (∏ q ∈ n.primeFactors, (n.factorization q + 1)) :=
+    (even_prod_iff _ _).2 ⟨p, hp, by rw [Nat.even_iff]; omega⟩
+  rw [Nat.even_iff] at he
+  omega
+
+/-- `ω(n) = 3`, `τ(n) < p₀ < 3 τ(n) + 4`; `τ(n)` even and every exponent `≡ 0, 1 (mod 4)`. -/
+def H1 : Prop := ∀ n : ℕ, 1 < n → 433 < n.minFac →
+  n.divisors.card ≤ 2 * (n.minFac - 1) → n ≤ n.minFac ^ (n.divisors.card - 1) →
+  n.primeFactors.card = 3 → n.minFac < 3 * n.divisors.card + 4 → n.divisors.card < n.minFac →
+  n.divisors.card % 2 = 0 → (∀ p ∈ n.primeFactors, n.factorization p % 4 < 2) →
+  (a n ≠ n ∨ ¬ (∀ x y : ℕ, 1 < x → 1 < y → x.Coprime y → x*y = n →
+    x.divisors.card < Nat.gcd y (∑ d ∈ x.divisors, d * d.divisors.card)))
+
+/-- `ω(n) = 3`, `τ(n) < p₀ < 3 τ(n) + 4`; `τ(n)` odd, every exponent even and one
+`≡ 2 (mod 4)`. -/
+def H2 : Prop := ∀ n : ℕ, 1 < n → 433 < n.minFac →
+  n.divisors.card ≤ 2 * (n.minFac - 1) → n ≤ n.minFac ^ (n.divisors.card - 1) →
+  n.primeFactors.card = 3 → n.minFac < 3 * n.divisors.card + 4 → n.divisors.card < n.minFac →
+  n.divisors.card % 2 = 1 → (∀ p ∈ n.primeFactors, n.factorization p % 2 = 0) →
+  (∃ p ∈ n.primeFactors, n.factorization p % 4 = 2) →
+  (a n ≠ n ∨ ¬ (∀ x y : ℕ, 1 < x → 1 < y → x.Coprime y → x*y = n →
+    x.divisors.card < Nat.gcd y (∑ d ∈ x.divisors, d * d.divisors.card)))
+
+theorem main : H1 → H2 → OMA.R_OeisA245211_conjecture_R3_H2_R1_H1_R1_H1_R1.H1 := by
+  intro h1 h2 n hn hmin hd hle h3 hs ht
+  by_cases hfix : a n = n
+  · have hpar := parity_fix hn (odd_of_minFac (by omega)) hfix
+    by_cases ho : n.divisors.card % 2 = 1
+    · obtain ⟨p, hp, hp2⟩ := hpar.1 ho
+      have hev := all_even_of_odd (by omega) ho
+      exact h2 n hn hmin hd hle h3 hs ht ho hev ⟨p, hp, by have := hev p hp; omega⟩
+    · exact h1 n hn hmin hd hle h3 hs ht (by omega) (fun p hp => by
+        by_contra hc
+        exact ho (hpar.2 ⟨p, hp, by omega⟩))
+  · exact Or.inl hfix
+
+end OMA.R_OeisA245211_conjecture_R3_H2_R1_H1_R1_H1_R1_H1_R1

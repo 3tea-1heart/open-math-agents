@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_335694
-import Mathlib
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Algebra.Polynomial.Degree.SmallDegree
+import Mathlib.Algebra.Polynomial.Degree.Lemmas
 
 /-! The final two derivative orders force an affine first-order relation. Its
 highest coefficient, first for f and then for its difference from a shifted
@@ -75,19 +78,12 @@ lemma Q1 {a b z : K} {f : K[X]} {m : ℕ}
   have hn : (r.natDegree:K) = (f.natDegree:K) := mul_left_cancel₀ hb same
   exact dr.ne (by exact_mod_cast hn)
 
-end
-end N0
-
-open Polynomial
-namespace N0
-variable {K : Type*} [Field K] [CharZero K]
-noncomputable section
-
 lemma Q4 (g : K[X]) (k : ℕ) : (derivative^[k] g).natDegree = g.natDegree-k := by
   induction k with
   | zero => simp
   | succ k ih => rw [Function.iterate_succ_apply',natDegree_derivative,ih]; omega
 
+omit [CharZero K] in
 lemma Q0 {D f P R : K[X]} {m : ℕ} (fn : f ≠ 0) (fd : m ≤ f.natDegree)
     (dd : m ≤ D.natDegree) (eqn : D = P*f+R) (hr : R.natDegree < m) :
     D.natDegree = P.natDegree + f.natDegree := by
@@ -127,8 +123,7 @@ lemma Q7 {f Q : K[X]} {m : ℕ} (hm : 0 < m) (fd : m ≤ f.natDegree)
     dsimp [a]; field_simp
   have pf : P = C b * (X - C a) := by rw [mul_sub,bv,sub_neg_eq_add,pform]
   have dp : derivative P = C b := by simp [pform,derivative_mul]
-  have E := congrArg (fun p : K[X] => derivative p) e
-  change derivative (derivative^[s] (Q*f)) = derivative (P*f+R) at E
+  have E := congrArg derivative e
   rw [Function.iterate_succ_apply'] at e'
   rw [e',map_add,derivative_mul,dp,pf,
     eq_C_of_natDegree_eq_zero pd'] at E
@@ -138,14 +133,6 @@ lemma Q7 {f Q : K[X]} {m : ℕ} (hm : 0 < m) (fd : m ≤ f.natDegree)
   rw [iden]
   apply lt_of_le_of_lt (natDegree_sub_le _ _)
   exact max_lt r' ((natDegree_derivative_le _).trans_lt (by omega))
-
-end
-end N0
-
-open Polynomial
-namespace N0
-variable {K : Type*} [Field K] [CharZero K]
-noncomputable section
 
 lemma Q6 {f r : K[X]} {m : ℕ} (a c : K) (d : ℕ) (hm : 2 ≤ m)
     (hr : r.natDegree < m) (hf : f = C c * (X-C a)^d + r) :
@@ -168,27 +155,15 @@ lemma Q6 {f r : K[X]} {m : ℕ} (a c : K) (d : ℕ) (hm : 2 ≤ m)
     rw [natDegree_X_sub_C,natDegree_derivative]
     omega
 
-lemma Q8 (f : K[X]) (m : ℕ) (hm : 2 ≤ m) (hd : 2*m ≤ f.natDegree) :
-    ((∃ Q : K[X], 0 < Q.natDegree ∧ ∀ k : ℕ, 1 ≤ k → k ≤ Q.natDegree →
-      ∃ P R : K[X], (derivative^[k]) (Q*f) = P*f+R ∧ R.natDegree < m) ↔
-    ∃ (a c : K) (r : K[X]), c ≠ 0 ∧ r.natDegree < m ∧
-      f = C c * (X-C a)^f.natDegree + r) := by
+end
+end N0
+
+open N0 in
+theorem OMA.solution : type_of% @OMA.S_mo_335694.main := by
+  intro K _ _ f m hm hd
   constructor
   · rintro ⟨Q,hq,h⟩
     obtain ⟨a,b,z,hb,hr⟩ := Q7 (by omega) (by omega) hq h
-    exact ⟨a,Q1 (a:=a) (b:=b) (z:=z) (f:=f) (by omega) (by omega) hb hr⟩
+    exact ⟨a,Q1 (a:=a) (f:=f) (by omega) (by omega) hb hr⟩
   · rintro ⟨a,c,r,_,hr,hf⟩
     exact Q6 a c _ hm hr hf
-
-end
-end N0
-
-open Polynomial
-namespace N0
-variable {K : Type*} [Field K] [CharZero K]
-noncomputable section
-
-end
-end N0
-
-theorem OMA.solution : type_of% @OMA.S_mo_335694.main := @N0.Q8

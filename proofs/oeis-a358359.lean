@@ -25,10 +25,8 @@ theorem r_bounds : (8:ℝ)/5 < r ∧ r < 5/3 := by
 
 theorem rq : r*q=1 := by unfold q; nlinarith [r_sq]
 theorem q_bounds : (3:ℝ)/5 < q ∧ q < 5/8 := by
-  constructor
-  · unfold q; linarith [r_bounds.1]
-  · nlinarith [rq, r_bounds.1, show 0<q by unfold q; linarith [r_bounds.1],
-      mul_pos (sub_pos.mpr r_bounds.1) (show 0<q by unfold q; linarith [r_bounds.1])]
+  unfold q r
+  constructor <;> nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5), Real.sqrt_nonneg 5]
 theorem qpos : 0 < q := by linarith [q_bounds.1]
 theorem qlt : q < 1 := by linarith [q_bounds.2]
 theorem q_sq : q^2+q=1 := by unfold q; nlinarith [r_sq]
@@ -38,24 +36,9 @@ theorem rq_pow (n : ℕ) : r^n*q^n=1 := by rw [← mul_pow, rq, one_pow]
 theorem qmono {i j : ℕ} (h : i ≤ j) : q^j ≤ q^i :=
   pow_le_pow_of_le_one (le_of_lt qpos) (le_of_lt qlt) h
 
-theorem qb1 {n : ℕ} (h : 1≤n) : q^n < 5/8 :=
-  (qmono h).trans_lt (by simpa using q_bounds.2)
-theorem qb2 {n : ℕ} (h : 2≤n) : q^n < 2/5 := by
-  have hu := pow_le_pow_left₀ qpos.le q_bounds.2.le 2
-  have := qmono h
-  linarith
-theorem qb3 {n : ℕ} (h : 3≤n) : q^n < 1/4 := by
-  have hu := pow_le_pow_left₀ qpos.le q_bounds.2.le 3
-  have := qmono h
-  linarith
-theorem qb4 {n : ℕ} (h : 4≤n) : q^n < 4/25 := by
-  have hu := pow_le_pow_left₀ qpos.le q_bounds.2.le 4
-  have := qmono h
-  linarith
-theorem qb9 {n : ℕ} (h : 9≤n) : q^n < 1/64 := by
-  have hu := pow_le_pow_left₀ qpos.le q_bounds.2.le 9
-  have := qmono h
-  linarith
+-- A common geometric bound supplies all the numerical width estimates.
+theorem qb (k : ℕ) {n : ℕ} (h : k+1 ≤ n) : q^n < (5/8)^(k+1) :=
+  (qmono h).trans_lt (pow_lt_pow_left₀ q_bounds.2 qpos.le (by omega))
 
 /-- Lucas numbers, starting with 2 and 1. -/
 def luc : ℕ → ℕ
@@ -106,21 +89,6 @@ theorem only_integer {v x : ℝ} {K k : ℕ} (a : (K:ℝ)-1<v)
   · have h' : (K:ℝ)+1≤k := by exact_mod_cast Nat.succ_le_of_lt h
     linarith
 
-theorem qb5 {n : ℕ} (h : 5 ≤ n) : q^n < 1/10 := by
-  have hu := pow_le_pow_left₀ qpos.le q_bounds.2.le 5
-  have := qmono h
-  linarith
-
-theorem qb7 {n : ℕ} (h : 7 ≤ n) : q^n < 1/25 := by
-  have hu := pow_le_pow_left₀ qpos.le q_bounds.2.le 7
-  have := qmono h
-  linarith
-
-theorem qb11 {n : ℕ} (h : 11 ≤ n) : q^n < 1/128 := by
-  have hu := pow_le_pow_left₀ qpos.le q_bounds.2.le 11
-  have := qmono h
-  linarith
-
 theorem luc_pos : ∀ n : ℕ, 0 < luc n
   | 0 => by decide
   | 1 => by decide
@@ -139,14 +107,8 @@ theorem scaled_bounds {u m : ℕ} (hu : Even u) (hm : m ≤ u) :
     (luc (u-m) : ℝ)+q^(u+m)-q^(u-m) ≤ (luc u : ℝ)*q^m ∧
     (luc u : ℝ)*q^m ≤ luc (u-m)+q^(u+m)+q^(u-m) := by
   rcases Nat.even_or_odd m with e | e
-  · rw [scaled_even hu hm e]
-    constructor
-    · rfl
-    · linarith [pow_pos qpos (u-m)]
-  · rw [scaled_odd hu hm e]
-    constructor
-    · linarith [pow_pos qpos (u-m)]
-    · rfl
+  · rw [scaled_even hu hm e]; exact ⟨le_rfl, by linarith [pow_pos qpos (u-m)]⟩
+  · rw [scaled_odd hu hm e]; exact ⟨by linarith [pow_pos qpos (u-m)], le_rfl⟩
 
 theorem gain {i j : ℕ} (h : i < j) : r*q^j ≤ q^i := by
   have hr : 0≤r := by linarith [r_bounds.1]
@@ -184,19 +146,19 @@ theorem empty_gap {n m K : ℕ} (hl : (K:ℝ) < (n:ℝ)*q^m)
 theorem small_width {s t m : ℕ} (hs : 4 ≤ s) (ht : 4*s+16 ≤ t)
     (hm : 0 < m) (hms : m < s) :
     q^(s+m)+q^(t+m)+(q^(s-m)+q^(t-m))+q^m < 1 := by
-  have h1 := qb5 (n:=s+m) (by omega)
-  have h2 := qb11 (n:=t+m) (by omega)
-  have h3 := qb11 (n:=t-m) (by omega)
+  have h1 := qb (n:=s+m) 4 (by omega)
+  have h2 := qb (n:=t+m) 10 (by omega)
+  have h3 := qb (n:=t-m) 10 (by omega)
   by_cases ha : m=1
-  · have h4 := qb3 (n:=s-m) (by omega)
-    have h5 := qb1 (n:=m) (by omega)
+  · have h4 := qb (n:=s-m) 2 (by omega)
+    have h5 := qb (n:=m) 0 (by omega)
     linarith
   · by_cases hb : s-m=1
-    · have h4 := qb1 (n:=s-m) (by omega)
-      have h5 := qb3 (n:=m) (by omega)
+    · have h4 := qb (n:=s-m) 0 (by omega)
+      have h5 := qb (n:=m) 2 (by omega)
       linarith
-    · have h4 := qb2 (n:=s-m) (by omega)
-      have h5 := qb2 (n:=m) (by omega)
+    · have h4 := qb (n:=s-m) 1 (by omega)
+      have h5 := qb (n:=m) 1 (by omega)
       linarith
 
 /-- Below the smaller Lucas index, only even exponents up to half that index contribute. -/
@@ -226,7 +188,7 @@ theorem low_hits {s t m : ℕ} (es : Even s) (et : Even t) (hs : 4 ≤ s)
       have hgain := gain (i:=s-m) (j:=m) (by omega)
       have hmul : (1+q^s+q^t)*q^m < r*q^m := by
         apply mul_lt_mul_of_pos_right _ hq
-        linarith [qb4 (n:=s) hs, qb9 (n:=t) (by omega), r_bounds.1]
+        linarith [qb (n:=s) 3 hs, qb (n:=t) 8 (by omega), r_bounds.1]
       dsimp [U,V] at h
       rw [pow_add, pow_add] at h
       linarith [pow_pos qpos (t-m), show (1+q^s+q^t)*q^m=q^m+q^s*q^m+q^t*q^m by ring]
@@ -261,10 +223,10 @@ theorem middle_empty {s t m : ℕ} (es : Even s) (et : Even t) (hs : 4 ≤ s)
       (luc t:ℝ)*q^m + (q^(m-s)+q^(s+m)) := by
     push_cast
     rw [add_mul, after_scale es hsm]
-  have ht1 := qb11 (n:=t+m) (by omega)
-  have ht2 := qb11 (n:=t-m) (by omega)
-  have h1 := qb5 (n:=s+m) (by omega)
-  have h2 := qb4 (n:=m) (by omega)
+  have ht1 := qb (n:=t+m) 10 (by omega)
+  have ht2 := qb (n:=t-m) 10 (by omega)
+  have h1 := qb (n:=s+m) 4 (by omega)
+  have h2 := qb (n:=m) 3 (by omega)
   by_cases h : m=s
   · subst m
     simp only [Nat.sub_self, pow_zero] at val
@@ -279,7 +241,7 @@ theorem middle_empty {s t m : ℕ} (es : Even s) (et : Even t) (hs : 4 ≤ s)
     · have hcmp := qmono (show m-s ≤ t-m by omega)
       linarith [he.1, pow_pos qpos (s+m), pow_pos qpos (t+m)]
     · rw [add_mul, one_mul]
-      have h3 := qb1 (n:=m-s) (by omega)
+      have h3 := qb (n:=m-s) 0 (by omega)
       linarith [he.2]
 
 /-- Beyond the three transition exponents, compare the two dominant inverse powers. -/
@@ -293,8 +255,8 @@ theorem far_empty {s t m : ℕ} (es : Even s) (et : Even t) (hs : 4 ≤ s)
   have hq := pow_pos qpos m
   have hw : U+V+q^m < 1 := by
     dsimp [U,V]
-    linarith [qb3 (n:=m-s) (by omega),qb11 (n:=s+m) (by omega),
-      qb11 (n:=t+m) (by omega),qb1 (n:=t-m) (by omega),qb7 (n:=m) (by omega)]
+    linarith [qb (n:=m-s) 2 (by omega),qb (n:=s+m) 10 (by omega),
+      qb (n:=t+m) 10 (by omega),qb (n:=t-m) 0 (by omega),qb (n:=m) 6 (by omega)]
   have hscl := after_scale es (show s ≤ m by omega)
   by_cases hp : Even m
   · have val : ((luc t+luc s:ℕ):ℝ)*q^m=K+(U-V) := by
@@ -311,7 +273,7 @@ theorem far_empty {s t m : ℕ} (es : Even s) (et : Even t) (hs : 4 ≤ s)
     · have hcmp := gain (i:=t-m) (j:=m-s) (by omega)
       have hfac : (1+q^(s+s)+q^(t+s)+q^s)*q^(m-s) < r*q^(m-s) := by
         apply mul_lt_mul_of_pos_right _ (pow_pos qpos _)
-        linarith [qb4 (n:=s+s) (by omega), qb9 (n:=t+s) (by omega), qb4 hs, r_bounds.1]
+        linarith [qb (n:=s+s) 3 (by omega), qb (n:=t+s) 8 (by omega), qb 3 hs, r_bounds.1]
       have hex : (1+q^(s+s)+q^(t+s)+q^s)*q^(m-s) = U+q^m := by
         dsimp [U]
         rw [add_mul, add_mul, add_mul, one_mul, ← pow_add, ← pow_add, ← pow_add,
@@ -335,17 +297,17 @@ theorem last_empty {s t m : ℕ} (es : Even s) (et : Even t) (hs : 4 ≤ s)
     push_cast
     rw [add_mul, after_scale et hm, after_scale es (by omega)]
     ring
-  have h1 := qb11 (n:=t+m) (by omega)
-  have h2 := qb11 (n:=m-s) (by omega)
-  have h3 := qb11 (n:=s+m) (by omega)
-  have h4 := qb11 (n:=m) (by omega)
+  have h1 := qb (n:=t+m) 10 (by omega)
+  have h2 := qb (n:=m-s) 10 (by omega)
+  have h3 := qb (n:=s+m) 10 (by omega)
+  have h4 := qb (n:=m) 10 (by omega)
   by_cases h : m=t
   · subst m
     simp only [Nat.sub_self,pow_zero] at val
     apply empty_gap (K:=1)
     · push_cast at val ⊢; linarith [pow_pos qpos (t+t),pow_pos qpos (t-s),pow_pos qpos (s+t)]
     · rw [add_mul, one_mul]; push_cast at val ⊢; linarith
-  · have h5 := qb1 (n:=m-t) (by omega)
+  · have h5 := qb (n:=m-t) 0 (by omega)
     rintro ⟨k,hk,_,hu⟩
     rw [add_mul, one_mul] at hu
     have hk' : (1:ℝ) ≤ k := by exact_mod_cast hk
@@ -400,7 +362,7 @@ theorem unique_column {n m k l : ℕ} (hm : 0 < m)
   obtain ⟨ak,bk⟩ := (floor_interval n m k).1 hk
   obtain ⟨al,bl⟩ := (floor_interval n m l).1 hl
   rw [add_mul,one_mul] at bk bl
-  have hq := qb1 (n:=m) hm
+  have hq := qb (n:=m) 0 hm
   by_contra h
   rcases lt_or_gt_of_ne h with e | e
   · have e' : (k:ℝ)+1 ≤ l := by exact_mod_cast Nat.succ_le_of_lt e

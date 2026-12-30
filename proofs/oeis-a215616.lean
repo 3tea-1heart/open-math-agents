@@ -1,3 +1,5 @@
+-- Source: https://oeis.org/A215616
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/52048
 import OMAStatements.S_oeis_a215616
 import Mathlib
 
@@ -5,35 +7,79 @@ namespace OMA.A215616Proof
 
 open OMA.S_oeis_a215616
 
-/-- Helper: `ζ ^ (x.val)` respects addition in `ZMod m` when `ζ ^ m = 1`. -/
 private lemma pow_zmod_add {K : Type*} [CommRing K] {m : ℕ} [NeZero m] {ζ : K}
     (hζ : ζ ^ m = 1) (a b : ZMod m) :
     ζ ^ (a + b).val = ζ ^ a.val * ζ ^ b.val := by
-  rw [← pow_add]
-  have hm : 0 < m := NeZero.pos m
-  have hval : (a + b).val = (a.val + b.val) % m := ZMod.val_add a b
-  rw [hval]
-  have hdecomp : a.val + b.val = m * ((a.val + b.val) / m) + (a.val + b.val) % m :=
-    (Nat.div_add_mod (a.val + b.val) m).symm
-  conv_rhs => rw [hdecomp, pow_add, pow_mul, hζ, one_pow, one_mul]
+  rw [ZMod.val_add, ← pow_add]
+  exact (pow_eq_pow_mod _ hζ).symm
 
-/-- Helper: `ζ ^ ((a * b).val) = (ζ ^ a.val) ^ b.val` when `ζ ^ m = 1`. -/
-private lemma pow_zmod_mul {K : Type*} [CommRing K] {m : ℕ} [NeZero m] {ζ : K}
-    (hζ : ζ ^ m = 1) (a b : ZMod m) :
-    ζ ^ (a * b).val = ζ ^ (a.val * b.val) := by
-  have hval : (a * b).val = (a.val * b.val) % m := ZMod.val_mul a b
-  rw [hval]
-  have hdecomp : a.val * b.val = m * ((a.val * b.val) / m) + (a.val * b.val) % m :=
-    (Nat.div_add_mod (a.val * b.val) m).symm
-  conv_rhs => rw [hdecomp, pow_add, pow_mul, hζ, one_pow, one_mul]
-
-/-- Helper: `ζ ^ (a.val)` for `a = (k : ZMod m)` equals `ζ ^ k` when `ζ ^ m = 1`. -/
 private lemma pow_zmod_natCast {K : Type*} [CommRing K] {m : ℕ} [NeZero m] {ζ : K}
     (hζ : ζ ^ m = 1) (k : ℕ) :
     ζ ^ ((k : ZMod m).val) = ζ ^ k := by
   rw [ZMod.val_natCast]
-  have hdecomp : k = m * (k / m) + k % m := (Nat.div_add_mod k m).symm
-  conv_rhs => rw [hdecomp, pow_add, pow_mul, hζ, one_pow, one_mul]
+  exact (pow_eq_pow_mod _ hζ).symm
+
+/-- Diagonalization for any right-shift circulant. The eigenvector
+matrix is a transposed Vandermonde matrix on distinct points. -/
+lemma circulant_product {K : Type*} [Field K] {m : ℕ} [NeZero m]
+    {ζ : K} (h : IsPrimitiveRoot ζ m) (a : Fin m → K) :
+    (Matrix.of fun i j : Fin m => a (j - i)).det =
+      ∏ k : Fin m, ∑ t : Fin m, a t * (ζ ^ k.val) ^ t.val := by
+  let z (k : Fin m) := ζ ^ k.val
+  let V := (Matrix.vandermonde z).transpose
+  let A := Matrix.of fun i j : Fin m => a (j - i)
+  let L (k : Fin m) := ∑ t : Fin m, a t * (z k) ^ t.val
+  have hv : V.det ≠ 0 := by
+    unfold V
+    rw [Matrix.det_transpose]
+    exact Matrix.det_vandermonde_ne_zero_iff.mpr
+      (fun i j e => Fin.ext (h.pow_inj i.isLt j.isLt e))
+  have diag : A * V = V * Matrix.diagonal L := by
+    ext i k
+    rw [Matrix.mul_diagonal]
+    simp only [A, V, Matrix.mul_apply, Matrix.of_apply,
+      Matrix.transpose_apply, Matrix.vandermonde_apply, L, Finset.mul_sum]
+    refine Fintype.sum_equiv (Equiv.subRight i) _ _ ?_
+    intro j
+    have hm : z k ^ m = 1 := by
+      rw [show z k = ζ ^ k.val from rfl, ← pow_mul, mul_comm, pow_mul, h.pow_eq_one, one_pow]
+    have e : z k ^ j.val = z k ^ i.val * z k ^ (j - i).val := by
+      rw [← pow_add, pow_eq_pow_mod (i.val + (j - i).val) hm, ← Fin.val_add, add_sub_cancel]
+    change a (j - i) * z k ^ j.val = z k ^ i.val * (a (j - i) * z k ^ (j - i).val)
+    rw [e, mul_left_comm]
+  have det := congrArg Matrix.det diag
+  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, mul_comm V.det] at det
+  exact mul_right_cancel₀ hv det
+
+private lemma wendtDet_eq_prod {K : Type*} [Field K] [CharZero K] {m : ℕ} [NeZero m]
+    {ζ : K} (hprim : IsPrimitiveRoot ζ m) :
+    (wendtDet m : K) = ∏ k : ZMod m, ((1 + ζ ^ k.val) ^ m - 1) := by
+  let a (i : Fin m) := (Nat.choose m i.val : K)
+  have e : (wendtDet m : K) = (Matrix.of fun i j : Fin m => a (j - i)).det := by
+    unfold wendtDet
+    change (Int.castRingHom K)
+      (Matrix.of fun i j : Fin m => (Nat.choose m ((j.val + m - i.val) % m) : ℤ)).det = _
+    rw [RingHom.map_det]
+    congr 1
+    ext i j
+    simp [a, Fin.val_sub, show j.val + m - i.val = m - i.val + j.val by omega, Nat.add_comm (m - i.val) j.val]
+  rw [e, circulant_product hprim]
+  refine Fintype.prod_equiv (ZMod.finEquiv m) _ _ ?_
+  intro k
+  have val : (ZMod.finEquiv m k).val = k.val := by
+    cases m with
+    | zero => exact Fin.elim0 k
+    | succ m => rfl
+  erw [val]
+  have h := add_pow (ζ ^ k.val) (1 : K) m
+  rw [add_comm, Finset.sum_range_succ] at h
+  have last : (ζ ^ k.val) ^ m = 1 := by
+    rw [← pow_mul, mul_comm, pow_mul, hprim.pow_eq_one, one_pow]
+  simp only [one_pow, mul_one, Nat.choose_self, Nat.cast_one, last] at h
+  simp only [a]
+  simp_rw [mul_comm (↑(m.choose _) : K)]
+  rw [Fin.sum_univ_eq_sum_range (fun t => (ζ ^ k.val) ^ t * (m.choose t : K)) m]
+  linear_combination -h
 
 /-- Helper: `∏ x ∈ s, ζ ^ (g x).val = ζ ^ (∑ x ∈ s, g x).val` when `ζ ^ m = 1`. -/
 private lemma prod_pow_zmod {ι K : Type*} [CommRing K] {m : ℕ} [NeZero m] {ζ : K}
@@ -44,137 +90,6 @@ private lemma prod_pow_zmod {ι K : Type*} [CommRing K] {m : ℕ} [NeZero m] {ζ
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, ← pow_zmod_add hζ]
-
-/-- Circulant determinant via DFT matrix over any field `K` containing a primitive `m`-th root `ζ`
-with `(m : K) ≠ 0`: `(wendtDet m : K) = ∏ k : ZMod m, ((1 + ζ ^ k.val) ^ m - 1)`. -/
-private lemma wendtDet_eq_prod {K : Type*} [Field K] [CharZero K] {m : ℕ} [NeZero m]
-    {ζ : K} (hprim : IsPrimitiveRoot ζ m) :
-    (wendtDet m : K) = ∏ k : ZMod m, ((1 + ζ ^ k.val) ^ m - 1) := by
-  have hm : 0 < m := NeZero.pos m
-  have hζm : ζ ^ m = 1 := hprim.pow_eq_one
-  -- Reindex Fin m to ZMod m
-  let e : Fin m ≃ ZMod m := ZMod.finEquiv m
-  let C : Matrix (ZMod m) (ZMod m) K :=
-    Matrix.of fun i j => (Nat.choose m (j - i).val : K)
-  have hdet_eq : (wendtDet m : K) = C.det := by
-    unfold wendtDet
-    change (Int.castRingHom K)
-      (Matrix.of fun i j : Fin m => (Nat.choose m ((j.1 + m - i.1) % m) : ℤ)).det = C.det
-    rw [RingHom.map_det]
-    have hsub : Matrix.of (fun i j : Fin m => ((Nat.choose m ((j.1 + m - i.1) % m) : ℤ) : K)) =
-        C.submatrix e e := by
-      ext i j
-      simp only [Matrix.of_apply, Matrix.submatrix_apply, C, Int.cast_natCast]
-      congr 2
-      have hi : (e i).val = i.1 := by cases m with | zero => omega | succ m' => rfl
-      have hj : (e j).val = j.1 := by cases m with | zero => omega | succ m' => rfl
-      have hsub_val : (e j - e i).val = (j.1 + m - i.1) % m := by
-        have h1 : e j - e i = ((j.1 + m - i.1 : ℕ) : ZMod m) := by
-          have hnat : (j.1 + m - i.1 : ℕ) + i.1 = j.1 + m := by omega
-          have hcast : (((j.1 + m - i.1 : ℕ) + i.1 : ℕ) : ZMod m) = ((j.1 + m : ℕ) : ZMod m) := by
-            rw [hnat]
-          push_cast at hcast
-          rw [ZMod.natCast_self, add_zero] at hcast
-          have hei : (i.1 : ZMod m) = e i := by rw [← hi, ZMod.natCast_zmod_val]
-          have hej : (j.1 : ZMod m) = e j := by rw [← hj, ZMod.natCast_zmod_val]
-          rw [hei, hej] at hcast
-          exact (eq_sub_of_add_eq hcast).symm
-        rw [h1, ZMod.val_natCast]
-      exact hsub_val.symm
-    have hmap : (Int.castRingHom K).mapMatrix
-        (Matrix.of fun i j : Fin m => (Nat.choose m ((j.1 + m - i.1) % m) : ℤ)) =
-        C.submatrix e e := by
-      rw [← hsub]; ext i j; simp
-    rw [hmap, Matrix.det_submatrix_equiv_self]
-  rw [hdet_eq]
-  -- DFT matrix V and its inverse-up-to-m Vinv
-  let V : Matrix (ZMod m) (ZMod m) K := Matrix.of fun i j => ζ ^ (i * j).val
-  let Vinv : Matrix (ZMod m) (ZMod m) K := Matrix.of fun i j => ζ ^ (-(i * j)).val
-  let lam : ZMod m → K := fun k => (1 + ζ ^ k.val) ^ m - 1
-  -- 1. Show C * V = V * Matrix.diagonal lam
-  have hlam : ∀ k : ZMod m, ∑ r : ZMod m, (Nat.choose m r.val : K) * ζ ^ (r * k).val = lam k := by
-    intro k
-    dsimp only [lam]
-    have hbin := add_pow (ζ ^ k.val) (1 : K) m
-    rw [add_comm] at hbin
-    rw [Finset.sum_range_succ] at hbin
-    simp only [one_pow, mul_one, Nat.choose_self, Nat.cast_one] at hbin
-    have hzk : (ζ ^ k.val) ^ m = 1 := by rw [← pow_mul, mul_comm, pow_mul, hζm, one_pow]
-    rw [hzk] at hbin
-    have hsum_eq : ∑ r : ZMod m, (Nat.choose m r.val : K) * ζ ^ (r * k).val =
-        ∑ r ∈ Finset.range m, (ζ ^ k.val) ^ r * (Nat.choose m r : K) := by
-      refine Finset.sum_bij (fun r _ => r.val) ?_ ?_ ?_ ?_
-      · intro r _; exact Finset.mem_range.mpr r.val_lt
-      · intro a _ b _ h; exact ZMod.val_injective m h
-      · intro r hr; refine ⟨(r : ZMod m), Finset.mem_univ _, ?_⟩
-        rw [ZMod.val_natCast, Nat.mod_eq_of_lt (Finset.mem_range.mp hr)]
-      · intro r _
-        rw [pow_zmod_mul hζm, mul_comm r.val k.val, pow_mul, mul_comm]
-    rw [hsum_eq]
-    linear_combination -hbin
-  have hCV : C * V = V * Matrix.diagonal lam := by
-    ext i k
-    rw [Matrix.mul_diagonal]
-    simp only [Matrix.mul_apply, Matrix.of_apply, C, V]
-    have hreidx : ∑ j : ZMod m, (Nat.choose m (j - i).val : K) * ζ ^ (j * k).val =
-        ∑ r : ZMod m, (Nat.choose m r.val : K) * ζ ^ ((i + r) * k).val := by
-      refine Finset.sum_bij (fun j _ => j - i) (fun _ _ => Finset.mem_univ _)
-        (fun a _ b _ h => by linear_combination h)
-        (fun r _ => ⟨i + r, Finset.mem_univ _, by ring⟩)
-        (fun j _ => by congr 2; ring)
-    rw [hreidx]
-    have hfac : ∑ r : ZMod m, (Nat.choose m r.val : K) * ζ ^ ((i + r) * k).val =
-        ζ ^ (i * k).val * ∑ r : ZMod m, (Nat.choose m r.val : K) * ζ ^ (r * k).val := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun r _ => ?_
-      rw [add_mul, pow_zmod_add hζm]; ring
-    rw [hfac, hlam k]
-  -- 2. Show V.det ≠ 0 via V * Vinv = (m : K) • 1
-  have hVV : V * Vinv = (m : K) • (1 : Matrix (ZMod m) (ZMod m) K) := by
-    ext i k
-    simp only [Matrix.mul_apply, Matrix.of_apply, Matrix.smul_apply, Matrix.one_apply,
-      smul_eq_mul, mul_ite, mul_one, mul_zero, V, Vinv]
-    have hrew : ∑ j : ZMod m, ζ ^ (i * j).val * ζ ^ (-(j * k)).val =
-        ∑ j : ZMod m, (ζ ^ (i - k).val) ^ j.val := by
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [← pow_zmod_add hζm, show i * j + -(j * k) = (i - k) * j by ring,
-          pow_zmod_mul hζm, pow_mul]
-    rw [hrew]
-    by_cases hik : i = k
-    · subst hik
-      simp only [sub_self, ZMod.val_zero, pow_zero, one_pow, Finset.sum_const, Finset.card_univ,
-        ZMod.card, nsmul_eq_mul, mul_one, ↓reduceIte]
-    · rw [if_neg hik]
-      have hne1 : ζ ^ (i - k).val ≠ 1 := by
-        intro h1
-        have hdvd := hprim.dvd_of_pow_eq_one (i - k).val h1
-        have hlt := (i - k).val_lt
-        have h0 : (i - k).val = 0 := Nat.eq_zero_of_dvd_of_lt hdvd hlt
-        exact hik (sub_eq_zero.mp ((ZMod.val_eq_zero (i - k)).mp h0))
-      have hgeom : (ζ ^ (i - k).val - 1) * ∑ j : ZMod m, (ζ ^ (i - k).val) ^ j.val = 0 := by
-        have hsum_range : ∑ j : ZMod m, (ζ ^ (i - k).val) ^ j.val =
-            ∑ j ∈ Finset.range m, (ζ ^ (i - k).val) ^ j := by
-          refine Finset.sum_bij (fun j _ => j.val)
-            (fun j _ => Finset.mem_range.mpr j.val_lt)
-            (fun a _ b _ h => ZMod.val_injective m h)
-            (fun r hr => ⟨(r : ZMod m), Finset.mem_univ _, by
-              rw [ZMod.val_natCast, Nat.mod_eq_of_lt (Finset.mem_range.mp hr)]⟩)
-            (fun _ _ => rfl)
-        rw [hsum_range, mul_comm, geom_sum_mul]
-        have hm1 : (ζ ^ (i - k).val) ^ m = 1 := by
-          rw [← pow_mul, mul_comm, pow_mul, hζm, one_pow]
-        rw [hm1, sub_self]
-      exact (mul_eq_zero.mp hgeom).resolve_left (sub_ne_zero.mpr hne1)
-  have hV_det_ne : V.det ≠ 0 := by
-    intro h0
-    have hd := congrArg Matrix.det hVV
-    rw [Matrix.det_mul, h0, zero_mul, Matrix.det_smul, Matrix.det_one, mul_one,
-        Fintype.card_eq_nat_card, Nat.card_zmod] at hd
-    have hmK : (m : K) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne m)
-    exact pow_ne_zero m hmK hd.symm
-  have hdet_mul := congrArg Matrix.det hCV
-  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal] at hdet_mul
-  exact mul_right_cancel₀ hV_det_ne (by linear_combination hdet_mul)
 
 /-- Factorization `X^m - 1 = ∏ b : ZMod m, (X - ζ^b)` evaluated at any `y : K`. -/
 private lemma pow_sub_one_eq_prod {K : Type*} [Field K] {m : ℕ} [NeZero m]
@@ -224,9 +139,9 @@ private lemma pow_sub_one_eq_prod {K : Type*} [Field K] {m : ℕ} [NeZero m]
 private lemma wendtDet_eq_zero_of_three_dvd {n : ℕ} (hn : 1 ≤ n) (h3 : 3 ∣ n) :
     wendtDet (2 * n) = 0 := by
   let m := 2 * n
-  haveI : NeZero m := ⟨by omega⟩
-  haveI : NeZero (m : ℚ) := ⟨Nat.cast_ne_zero.mpr (by omega)⟩
-  haveI : IsCyclotomicExtension {m} ℚ (CyclotomicField m ℚ) :=
+  have : NeZero m := ⟨by omega⟩
+  have : NeZero (m : ℚ) := ⟨Nat.cast_ne_zero.mpr (by omega)⟩
+  have : IsCyclotomicExtension {m} ℚ (CyclotomicField m ℚ) :=
     CyclotomicField.isCyclotomicExtension m ℚ
   let ζ : CyclotomicField m ℚ := IsCyclotomicExtension.zeta m ℚ (CyclotomicField m ℚ)
   have hprim : IsPrimitiveRoot ζ m := IsCyclotomicExtension.zeta_spec m ℚ (CyclotomicField m ℚ)
@@ -270,9 +185,9 @@ for some `c : ℤ`. -/
 private lemma wendtDet_eq_three_mul_cube {n : ℕ} (hn : 1 ≤ n) (h3 : ¬ 3 ∣ n) :
     ∃ c : ℤ, wendtDet (2 * n) = 3 * c ^ 3 := by
   let m := 2 * n
-  haveI : NeZero m := ⟨by omega⟩
-  haveI : NeZero (m : ℚ) := ⟨Nat.cast_ne_zero.mpr (by omega)⟩
-  haveI : IsCyclotomicExtension {m} ℚ (CyclotomicField m ℚ) :=
+  have : NeZero m := ⟨by omega⟩
+  have : NeZero (m : ℚ) := ⟨Nat.cast_ne_zero.mpr (by omega)⟩
+  have : IsCyclotomicExtension {m} ℚ (CyclotomicField m ℚ) :=
     CyclotomicField.isCyclotomicExtension m ℚ
   let ζ : CyclotomicField m ℚ := IsCyclotomicExtension.zeta m ℚ (CyclotomicField m ℚ)
   have hprim : IsPrimitiveRoot ζ m := IsCyclotomicExtension.zeta_spec m ℚ (CyclotomicField m ℚ)
@@ -414,7 +329,7 @@ private lemma wendtDet_eq_three_mul_cube {n : ℕ} (hn : 1 ≤ n) (h3 : ¬ 3 ∣
       · exact Or.inr (Or.inr rfl)
       · exact Or.inl (hσ0_3 x)
       · exact Or.inr (Or.inl (by rw [hσ0_3 x]))
-  letI setoidP0 : Setoid P0 := ⟨R, hR_equiv⟩
+  let setoidP0 : Setoid P0 := ⟨R, hR_equiv⟩
   let Q := Quotient setoidP0
   classical
   let fq : Q → CyclotomicField m ℚ := Quotient.lift (fun x : P0 => f x.1) (by

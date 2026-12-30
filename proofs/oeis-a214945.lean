@@ -299,52 +299,21 @@ theorem poly (n : ℕ) : (a n : ℚ) = (n : ℚ) ^ 6 + (n : ℚ) ^ 5 - 3 * (n : 
   push_cast
   ring
 
-/-- The values a(0..T), from the explicit sum. -/
-theorem small : a 0 = 0 ∧ a 1 = 0 ∧ a 2 = 42 ∧ a 3 = 696 ∧ a 4 = 4260 ∧ a 5 = 16680 ∧ a 6 = 50190 ∧ a 7 = 126672 ∧ a 8 = 281736 ∧ a 9 = 569520 ∧ a 10 = 1068210 ∧ a 11 = 1886280 ∧ a 12 = 3169452 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (rw [a_expand]; decide +kernel)
-
-/-- Barker's recurrence, for n > 7. -/
-theorem recurrence (n : ℕ) (hn : 7 < n) : (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
-  obtain ⟨p, rfl⟩ : ∃ p, n = 7 + p := ⟨n - 7, by omega⟩
-  rw [show 7 + p - 1 = 6 + p by omega, show 7 + p - 2 = 5 + p by omega, show 7 + p - 3 = 4 + p by omega, show 7 + p - 4 = 3 + p by omega, show 7 + p - 5 = 2 + p by omega, show 7 + p - 6 = 1 + p by omega, show 7 + p - 7 = 0 + p by omega]
-  have hq : (a (7 + p) : ℚ) = 7 * (a (6 + p) : ℚ) - 21 * (a (5 + p) : ℚ) + 35 * (a (4 + p) : ℚ) - 35 * (a (3 + p) : ℚ) + 21 * (a (2 + p) : ℚ) - 7 * (a (1 + p) : ℚ) + (a (0 + p) : ℚ) := by
-    rw [poly (7 + p), poly (6 + p), poly (5 + p), poly (4 + p), poly (3 + p), poly (2 + p), poly (1 + p), poly (0 + p)]
-    push_cast
-    ring
-  exact_mod_cast hq
-
-open PowerSeries in
-/-- Barker's g.f., with a(0) = 0. -/
-theorem gf : mk (fun n => (a n : ℤ)) * (1 - X) ^ 7 = 6 * X ^ 2 * (7 + 67 * X + 45 * X ^ 2 + X ^ 3) := by
-  obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12⟩ := small
-  set A : PowerSeries ℤ := mk (fun n => (a n : ℤ)) with hA
-  have hD : A * (1 - X) ^ 7 = A - C 7 * (A * X ^ 1) + C 21 * (A * X ^ 2) - C 35 * (A * X ^ 3) + C 35 * (A * X ^ 4) - C 21 * (A * X ^ 5) + C 7 * (A * X ^ 6) - A * X ^ 7 := by
-    simp only [map_ofNat]; ring
-  have hN : (6 * X ^ 2 * (7 + 67 * X + 45 * X ^ 2 + X ^ 3) : PowerSeries ℤ) =
-      C 42 * X ^ 2 + C 402 * X ^ 3 + C 270 * X ^ 4 + C 6 * X ^ 5 := by
-    simp only [map_ofNat]; ring
-  rw [hD, hN]
-  ext n
-  simp only [map_sub, map_add, map_neg, coeff_C_mul, coeff_mul_X_pow', hA, coeff_mk, coeff_X_pow]
-  rcases Nat.lt_or_ge n 13 with h | h
-  · interval_cases n <;>
-      simp only [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, coeff_C, pow_zero, Nat.zero_le, Nat.sub_zero, Nat.sub_self, if_true, if_false] <;> norm_num
-  · have hq := recurrence n (by omega)
-    simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, show 4 ≤ n by omega, show 5 ≤ n by omega, show 6 ≤ n by omega, show 7 ≤ n by omega, show n ≠ 2 by omega, show n - 2 ≠ 0 by omega, show n ≠ 3 by omega, show n - 3 ≠ 0 by omega, show n ≠ 4 by omega, show n - 4 ≠ 0 by omega, show n ≠ 5 by omega, show n - 5 ≠ 0 by omega, coeff_C, if_true, if_false, ite_self]
-    linear_combination hq
-
-/-- Controls: the entry's terms a(1..12). -/
-theorem controls : a 1 = 0 ∧ a 2 = 42 ∧ a 3 = 696 ∧ a 4 = 4260 ∧ a 5 = 16680 ∧ a 6 = 50190 ∧ a 7 = 126672 ∧ a 8 = 281736 ∧ a 9 = 569520 ∧ a 10 = 1068210 ∧ a 11 = 1886280 ∧ a 12 = 3169452 := by
-  obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12⟩ := small
-  exact ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12⟩
-
-/-- The problem as the site states it. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => (a n : ℤ)) * (1 - PowerSeries.X) ^ 7 = 6 * PowerSeries.X ^ 2 * (7 + 67 * PowerSeries.X + 45 * PowerSeries.X ^ 2 + PowerSeries.X ^ 3) ∧
-    (∀ n : ℕ, 7 < n → (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7)) :=
-  ⟨gf, recurrence⟩
-
 end OMA.S_oeis_a214945
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a214945.main :=
-  OMA.S_oeis_a214945.conjecture
+open PowerSeries OMA.S_oeis_a214945 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a214945.main := by
+  have recn (n : ℕ) (hn : 7 < n) : (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
+    qify
+    simp (disch := omega) only [poly, Nat.cast_sub,Nat.cast_ofNat]
+    ring
+  refine ⟨?_, recn⟩
+  ring_nf
+  ext n
+  simp only [map_add,map_sub,← map_ofNat C,coeff_mul_C,coeff_mul_X_pow',coeff_X_pow,coeff_mk]
+  rcases Nat.lt_or_ge n 8 with h|h
+  · interval_cases n <;> norm_num <;> qify <;> norm_num [poly]
+  · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' h
+    simp (disch := omega) only [coeff_succ_mul_X,coeff_mk,if_neg,if_pos]
+    rw [← show m+8-1=m+7 by rfl]
+    linear_combination recn (m+8) (by omega)

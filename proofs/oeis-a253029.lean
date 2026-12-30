@@ -254,20 +254,13 @@ private theorem a_rec (m : ℕ) : a (m + 2) = 5 * a (m + 1) + 3 * a m := by
 private theorem gf :
     (1 - 5 * X - 3 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (27 * X * (11 + 6 * X) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 5 * X - 3 * X ^ 2) * s =
-      s - (s * C (5 : ℤ)) * X ^ 1 - (s * C (3 : ℤ)) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (27 * X * (11 + 6 * X) : PowerSeries ℤ) = C (297 : ℤ) * X ^ 1 + C (162 : ℤ) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  match n with
-  | 0 | 1 | 2 => simp [a1, a2]
-  | m + 3 => have := a_rec (m + 1); simp [add_assoc] at *; omega
+  rw [mul_comm]
+  ring_nf
+  ext (_|_|_|k) <;>
+    simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X, a1, a2]
+  have := a_rec (k + 1)
+  simp [Nat.add_assoc] at *
+  omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   27 / Real.sqrt 37 * (((5 - Real.sqrt 37) / 2) ^ n * (-6 + Real.sqrt 37) +
@@ -277,25 +270,22 @@ private theorem R_rec (j : ℕ) : R (j + 2) = 5 * R (j + 1) + 3 * R j := by
   unfold R
   linear_combination (27 / √37 * (((5 - √37) / 2) ^ j * (-6 + √37) + ((5 + √37) / 2) ^ j * (6 + √37)) / 4) * Real.sq_sqrt (show (0:ℝ) ≤ 37 by norm_num)
 
-private theorem closed (m : ℕ) : (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) := by
-  have hne : Real.sqrt 37 ≠ 0 := Real.sqrt_ne_zero'.2 (by norm_num)
-  have hs : Real.sqrt 37 ^ 2 = 37 := Real.sq_sqrt (by norm_num)
-  induction m with
-  | zero =>
-    refine ⟨?_, ?_⟩
-    · rw [a1, R]; field_simp; ring
-    · rw [a2, R]; field_simp; linear_combination (-27 / 2 * √37) * hs
-  | succ m ih =>
-    obtain ⟨h1, h2⟩ := ih
-    refine ⟨h2, ?_⟩
-    have hr : (a (m + 3) : ℝ) = 5 * a (m + 2) + 3 * a (m + 1) := by exact_mod_cast a_rec (m + 1)
-    have hR := R_rec (m + 1)
-    rw [show m + 1 + 2 = m + 3 from rfl, hr, h1, h2, hR]
+private theorem closed (m : ℕ) : (a (m + 1) : ℝ) = R (m + 1) := by
+  have hne : Real.sqrt 37 ≠ 0 := by positivity
+  induction m using Nat.twoStepInduction with
+  | zero => rw [a1, R]; field_simp; ring
+  | one =>
+    rw [a2, R]
+    field_simp
+    linear_combination (-27 / 2 * √37) * Real.sq_sqrt (show (0:ℝ) ≤ 37 by norm_num)
+  | more m h₁ h₂ =>
+    rw [R_rec (m + 1), ← h₁, ← h₂]
+    exact_mod_cast a_rec (m + 1)
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a253029.main := by
   refine ⟨gf, fun n hn => ?_⟩
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   have hne : Real.sqrt 37 ≠ 0 := Real.sqrt_ne_zero'.2 (by norm_num)
-  rw [(closed m).1, R, zpow_neg, zpow_natCast, div_pow, div_pow]
+  rw [closed m, R, zpow_neg, zpow_natCast, div_pow, div_pow]
   field_simp
 

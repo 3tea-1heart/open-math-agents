@@ -1,162 +1,80 @@
 import OMAStatements.S_oeis_a269684
-
--- Problem: A269684: Number of length-n 0..2 arrays with no repeated value differing from the previous repeated value by plus or minus one modulo 2+1.
--- Upstream: formal-conjectures statements/oeis-a269684.lean:0 (declaration OMA.S_oeis_a269684.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Proof idea: let V(m, p, v) count the admissible arrays of length m+1 that start with v when p
--- is the latest repeated value before them. Splitting off the second entry u (Fin.consEquiv):
--- V(m+1, p, v) = [compat p v] V(m, v, v) + Sum_{u != v} V(m, p, u). On 0..2 a repeated value is
--- compatible with r iff it equals r. With F = Sum_v V(., none, v), G = Sum_r V(., r, r) and
--- T = Sum_r Sum_v V(., r, v) this gives F' = 2F + G, G' = T, T' = G + 2T, so a(n+1) = F(n)
--- satisfies a(n+3) = 4a(n+2) - 3a(n+1) - 2a(n), with a(1), a(2), a(3) = 3, 9, 27. The closed form
--- follows by induction (2 and 1 +- sqrt 2 are the roots of x^3 - 4x^2 + 3x + 2), and the g.f. by
--- comparing coefficients.
 
-namespace P1A269684
+-- Based on the recurrence for A269684. The same relation holds
+-- in every possible state of the last digit and last repetition.
+open OMA.S_oeis_a269684 PowerSeries Finset
+abbrev D := Fin 3
 
-open OMA.S_oeis_a269684
+-- Count suffixes, keeping only the most recent repeated digit and the last digit.
+def W : ℕ → Option D → D → ℕ
+  | 0,_,_ => 1
+  | n+1,p,x => ∑ y : D,
+    if x = y then (if compat (p.map Fin.val) x then W n (some x) y else 0)
+    else W n p y
 
-theorem ok_cc (p : Option ℕ) (x y : ℕ) (t : List ℕ) :
-    ok p (x :: y :: t) = if x = y then compat p x && ok (some x) (y :: t) else ok p (y :: t) := by
-  rw [ok.eq_1]
+lemma count (n : ℕ) (p : Option D) (x : D) :
+    (∑ t : Fin n → D, if ok (p.map Fin.val) (x.val :: List.ofFn fun i => (t i).val)
+      then 1 else 0) = W n p x := by
+  induction n generalizing p x with
+  | zero => simp [W,ok]
+  | succ n ih =>
+    rw [← (Fin.consEquiv fun _ => D).sum_comp,Fintype.sum_prod_type,W]
+    refine sum_congr rfl fun y _ => ?_
+    by_cases e : x = y
+    · subst y
+      cases h : compat (p.map Fin.val) x <;>
+        simp [Fin.consEquiv,List.ofFn_succ,ok,h,← ih]
+    · simp [Fin.consEquiv,List.ofFn_succ,ok,e,mt Fin.ext e,← ih]
 
-theorem ok_one (p : Option ℕ) (x : ℕ) : ok p [x] = true := by
-  simp [ok]
+def F (n : ℕ) := ∑ x : D, W n none x
 
-theorem hL (m : ℕ) (x : Fin (m + 1) → Fin 3) :
-    List.ofFn (fun i => ((x i : Fin 3) : ℕ)) =
-      ((x 0 : Fin 3) : ℕ) :: List.ofFn (fun i => ((Fin.tail x i : Fin 3) : ℕ)) :=
-  List.ofFn_succ
+lemma hAa (n : ℕ) : a (n+1) = F n := by
+  rw [a,card_filter,← (Fin.consEquiv fun _ => D).sum_comp,Fintype.sum_prod_type]
+  refine sum_congr rfl fun x _ => ?_
+  simp [Fin.consEquiv,List.ofFn_succ,← count]
 
-theorem consSplit (m : ℕ) (P : List ℕ → Bool) :
-    (∑ x : Fin (m + 1) → Fin 3,
-        if P (List.ofFn (fun i => ((x i : Fin 3) : ℕ))) = true then (1 : ℕ) else 0) =
-      ∑ v : Fin 3, ∑ t : Fin m → Fin 3,
-        if P ((v : ℕ) :: List.ofFn (fun i => ((t i : Fin 3) : ℕ))) = true then (1 : ℕ) else 0 := by
-  have h1 := Fintype.sum_equiv (Fin.consEquiv (fun _ : Fin (m + 1) => Fin 3)).symm
-    (fun x : Fin (m + 1) → Fin 3 =>
-      if P (List.ofFn (fun i => ((x i : Fin 3) : ℕ))) = true then (1 : ℕ) else 0)
-    (fun p : Fin 3 × (Fin m → Fin 3) =>
-      if P ((p.1 : ℕ) :: List.ofFn (fun i => ((p.2 i : Fin 3) : ℕ))) = true then (1 : ℕ) else 0)
-    (fun x => congrArg (fun l => if P l = true then (1 : ℕ) else 0) (hL m x))
-  exact h1.trans (Fintype.sum_prod_type _)
+private lemma recur (n : ℕ) (p : Option D) (x : D) :
+    W (n+3) p x + 3*W (n+1) p x + 2*W n p x = 4*W (n+2) p x := by
+  induction n generalizing p x with
+  | zero => revert p x; decide +kernel
+  | succ n ih =>
+    rw [W,W.eq_2 p x (n+1),W.eq_2 p x n,W.eq_2 p x (n+2),
+      mul_sum,mul_sum,mul_sum,← sum_add_distrib,← sum_add_distrib]
+    refine sum_congr rfl fun y _ => ?_
+    split_ifs <;> simp [ih]
 
-end P1A269684
-
-open OMA.S_oeis_a269684 P1A269684 in
+set_option maxHeartbeats 1200000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269684.main := by
-  obtain ⟨V, hVd⟩ : ∃ V : ℕ → Option ℕ → Fin 3 → ℕ, ∀ m p v, V m p v =
-      ∑ t : Fin m → Fin 3,
-        (if ok p ((v : ℕ) :: List.ofFn (fun i => ((t i : Fin 3) : ℕ))) = true then (1 : ℕ)
-          else 0) :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have hV0 : ∀ p v, V 0 p v = 1 := by
-    intro p v
-    rw [hVd, Fintype.sum_unique, List.ofFn_zero, if_pos (ok_one p (v : ℕ))]
-  have hV1 : ∀ m p v, V (m + 1) p v = ∑ u : Fin 3,
-      (if v = u then (if compat p (v : ℕ) = true then V m (some (v : ℕ)) u else 0)
-        else V m p u) := by
-    intro m p v
-    rw [hVd, consSplit m (fun l => ok p ((v : ℕ) :: l))]
-    refine Finset.sum_congr rfl (fun u _ => ?_)
-    by_cases h : v = u
-    · have hvu : (v : ℕ) = (u : ℕ) := congrArg Fin.val h
-      rw [if_pos h, hVd]
-      cases hc : compat p (v : ℕ)
-      · rw [if_neg (show ¬ (false = true) by decide)]
-        refine Finset.sum_eq_zero (fun t _ => ?_)
-        rw [ok_cc, if_pos hvu, hc, Bool.false_and, if_neg (show ¬ (false = true) by decide)]
-      · rw [if_pos rfl]
-        refine Finset.sum_congr rfl (fun t _ => ?_)
-        rw [ok_cc, if_pos hvu, hc, Bool.true_and]
-    · rw [if_neg h, hVd]
-      refine Finset.sum_congr rfl (fun t _ => ?_)
-      rw [ok_cc, if_neg (show ¬ ((v : ℕ) = (u : ℕ)) from fun h' => h (Fin.ext h'))]
-  obtain ⟨F, hF⟩ : ∃ F : ℕ → ℕ, ∀ m, F m = ∑ v : Fin 3, V m none v := ⟨_, fun _ => rfl⟩
-  obtain ⟨G, hG⟩ : ∃ G : ℕ → ℕ, ∀ m, G m = ∑ r : Fin 3, V m (some (r : ℕ)) r :=
-    ⟨_, fun _ => rfl⟩
-  obtain ⟨T, hT⟩ : ∃ T : ℕ → ℕ, ∀ m, T m = ∑ r : Fin 3, ∑ v : Fin 3, V m (some (r : ℕ)) v :=
-    ⟨_, fun _ => rfl⟩
-  have e : ∀ m, F (m + 1) = 2 * F m + G m ∧ G (m + 1) = T m ∧ T (m + 1) = G m + 2 * T m := by
-    intro m
-    simp [hF, hG, hT, Fin.sum_univ_three, hV1, compat, pm]
-    omega
-  have hAa : ∀ m, a (m + 1) = F m := by
-    intro m
-    rw [hF]
-    unfold a
-    rw [Finset.card_filter, consSplit m (ok none)]
-    exact Finset.sum_congr rfl (fun v _ => (hVd m none v).symm)
-  have hF0 : F 0 = 3 ∧ F 1 = 9 ∧ F 2 = 27 := by
-    have := e 0
-    have := e 1
-    simp only [zero_add, Nat.reduceAdd] at *
-    simp [hF, hG, hT, hV0] at *
-    omega
-  have hrecF : ∀ k, F (k + 3) + 3 * F (k + 1) + 2 * F k = 4 * F (k + 2) := by
-    intro k
-    have h1 := e k
-    have h2 := e (k + 1)
-    have h3 := e (k + 2)
-    simp only [add_assoc, Nat.reduceAdd] at h2 h3
-    omega
-  refine ⟨?_, ?_⟩
-  · obtain ⟨b, hb⟩ : ∃ b : ℕ → ℚ, ∀ n, b n = F n := ⟨_, fun _ => rfl⟩
-    simp only [hAa, ← hb]
-    have gfb : PowerSeries.mk b *
-        ((1 - 2 * PowerSeries.X) * (1 - 2 * PowerSeries.X - PowerSeries.X ^ 2)) =
-        3 * (1 - PowerSeries.X) := by
-      have e : PowerSeries.mk b *
-          ((1 - 2 * PowerSeries.X) * (1 - 2 * PowerSeries.X - PowerSeries.X ^ 2)) =
-          PowerSeries.mk b
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 * (PowerSeries.mk b * PowerSeries.X ^ 1)
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 * (PowerSeries.mk b * PowerSeries.X ^ 2)
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 *
-              (PowerSeries.mk b * PowerSeries.X ^ 3) := by
-        rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
-        ring
-      have e2 : (3 * (1 - PowerSeries.X) : PowerSeries ℚ) =
-          (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 * PowerSeries.X ^ 0
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3 * PowerSeries.X ^ 1 := by
-        rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 3]
-        ring
-      rw [e, e2]
-      ext m
-      simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-        PowerSeries.coeff_mk, PowerSeries.coeff_C]
-      rcases Nat.lt_or_ge m 3 with hm | hm
-      · interval_cases m <;> norm_num [hb, hF0]
-      · obtain ⟨k, rfl⟩ : ∃ k, m = k + 3 := ⟨m - 3, by omega⟩
-        simp (disch := omega) only [if_pos, if_neg]
-        have := hrecF k
-        qify at this
-        simp [hb, show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega]
-        linarith
-    rw [mul_assoc, gfb]
-    ring
-  · have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    obtain ⟨c, hc⟩ : ∃ c : ℕ → ℝ, ∀ x, c x = 3 * (-2 ^ (1 + x) + (1 - Real.sqrt 2) ^ (1 + x) +
-        (1 + Real.sqrt 2) ^ (1 + x)) / 2 := ⟨_, fun _ => rfl⟩
-    have trip : ∀ m, (F m : ℝ) = c (m + 1) ∧ (F (m + 1) : ℝ) = c (m + 2) ∧
-        (F (m + 2) : ℝ) = c (m + 3) := by
-      intro m
-      induction m with
-      | zero =>
-        simp only [hc, hF0, zero_add]
-        norm_num
-        refine ⟨?_, ?_, ?_⟩ <;> nlinarith [hsq]
-      | succ k ih =>
-        obtain ⟨i1, i2, i3⟩ := ih
-        refine ⟨i2, i3, ?_⟩
-        rw [hc] at i1 i2 i3 ⊢
-        have h := hrecF k
-        rify at h
-        linear_combination h + 4 * i3 - 3 * i2 - 2 * i1 -
-          (3 / 2) * ((1 + Real.sqrt 2) ^ (k + 2) * (Real.sqrt 2 - 1) -
-            (1 - Real.sqrt 2) ^ (k + 2) * (1 + Real.sqrt 2)) * hsq
-    intro n hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    rw [hAa m, (trip m).1, hc]
+  have init : F 0 = 3 ∧ F 1 = 9 ∧ F 2 = 27 := by decide +kernel
+  have r (m : ℕ) : F (m+3)+3*F (m+1)+2*F m = 4*F (m+2) := by
+    simp only [F,mul_sum,← sum_add_distrib,recur]
+  have e := hAa
+  generalize F = f at e init r
+  constructor
+  · ext (_|_|_|_|m) <;>
+      simp [e,init,coeff_succ_X_mul,pow_succ,mul_sub,sub_mul,
+        ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)]
+    all_goals try (norm_num; done)
+    have h := r m
+    qify at h
+    linear_combination h
+  · rintro (_|m) hm
+    · omega
+    rw [e]
+    clear e hm
+    have hs : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    rw [eq_div_iff (by norm_num)]
+    induction m using Nat.strong_induction_on with
+    | h m ih =>
+      rcases m with _|_|_|n
+      · rw [init.1]; push_cast; grind
+      · rw [init.2.1]; push_cast; grind
+      · rw [init.2.2]; push_cast; grind
+      have h := r n
+      rify at h
+      have u := ih n (by omega)
+      have v := ih (n+1) (by omega)
+      have w := ih (n+2) (by omega)
+      simp only [← Nat.add_assoc,pow_succ] at u v w ⊢
+      grind

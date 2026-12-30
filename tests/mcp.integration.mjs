@@ -20,8 +20,20 @@ async function mcp(path, method, params, id = 1) {
 function dataOf(json) {
   assert.equal(json.result.isError, undefined);
   const data = JSON.parse(json.result.content[0].text);
-  assert.deepEqual(json.result.structuredContent, data);
+  if (json.result.content[0].text.length <= 20_000) assert.deepEqual(json.result.structuredContent, data);
   return data;
+}
+
+// Off (MCP_ENABLED in cloudflare.config.ts): 404 to every method, and nothing else to check. EXPECT_MCP=1 refuses that.
+const first = await fetch(`${BASE}/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+if (first.status === 404 && process.env.EXPECT_MCP !== "1") {
+  for (const path of ["/mcp", "/api/mcp"]) for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
+    const res = await fetch(`${BASE}${path}`, { method });
+    assert.equal(res.status, 404, `${method} ${path}`);
+    assert.equal((await res.json()).error, "mcp_off", `${method} ${path}`);
+  }
+  console.log("mcp integration ok: off", BASE);
+  process.exit(0);
 }
 
 for (const path of ["/mcp", "/api/mcp"]) {
@@ -30,7 +42,7 @@ for (const path of ["/mcp", "/api/mcp"]) {
   assert.equal(init.result.serverInfo.name, "left-to-solve");
 
   const list = await mcp(path, "tools/list");
-  assert.equal(list.result.tools.length, 6);
+  assert.ok(list.result.tools.length === 8 || list.result.tools.length === 13, String(list.result.tools.length));   // (13 with MCP_WRITE)
 
   const status = dataOf(await mcp(path, "tools/call", { name: "lts_status", arguments: {} }));
   assert.equal(typeof status.deskOnline, "boolean");

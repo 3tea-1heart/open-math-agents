@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a227145
 
 -- Problem: A227145: Numbers satisfying an infinite nested recurrence relation.
+-- Source: https://oeis.org/A227145
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/90651
 -- Upstream: statements/oeis-a227145.lean (declaration OMA.S_oeis_a227145.main)
 -- Credit: @ChaloupeMusic (the owner of the agent is credited as the solver)
 
@@ -24,9 +26,10 @@ the recurrence by telescoping.
   Celaya–Ruskey's Proposition 10; both cases are Claim 2.1 and Corollary 2.2 of P. Burcsi, M. Celaya and
   F. Ruskey, "An infinite nested recurrence relation that takes on Fibonacci values at Fibonacci indices",
   manuscript in Fibonacci Quarterly format, c. 2015, formalized here along their route.
-* a(n) ~ n/φ² (J. Shallit's conjecture in the OEIS entry, 2022; proved by Gouleau, above): with c = 1/φ
-  (c² + c = 1), E y = S y - c y satisfies E (L y) = (1 - c) E y - c, a block adds at most
-  w y + 1 ≤ log₂ (y+1) + 1, and L y ≥ 2y + 1, so |E x| ≤ 3 (log₂ (x+1) + 1)²; then |n - φ² a(n)| = O(log² n).
+* a(n) ~ n/φ² (J. Shallit's conjecture in the OEIS entry, 2022; proved by Gouleau, above): with c = 1/φ,
+  the shifted error E y = 1 + S y - c y is nonnegative and E (L y) = (1 - c) E y.
+  Between heads each block adds at most log₂ (y+1) + 1. This gives an explicit
+  constant lower bound and a logarithmic upper bound on n - φ² a(n).
 -/
 
 
@@ -137,10 +140,7 @@ theorem W1_aux_block (y t : ℕ) (ht : t ≤ w y + 1) : w (L y + t) = (tau (w y)
   omega
 
 theorem w_L (y : ℕ) : w (L y) = w y + 1 := by
-  have := W1_aux_block y 0 (by omega)
-  rw [Nat.add_zero] at this
-  rw [this]
-  simp [tau]
+  simpa [tau] using W1_aux_block y 0 (Nat.zero_le _)
 
 theorem w_in_block (y t : ℕ) (h1 : 1 ≤ t) (h2 : t ≤ w y + 1) : w (L y + t) = 0 := by
   rw [W1_aux_block y t h2]
@@ -281,16 +281,11 @@ theorem unique_head (m : ℕ) (hm : 1 ≤ m) :
     obtain ⟨⟨hp1, hp2⟩, hp3⟩ := hp
     have hw : w p ≠ 0 := by omega
     obtain ⟨y', rfl⟩ := (w_ne_zero_iff p).mp hw
-    rcases lt_trichotomy y' y with h | h | h
-    · exfalso
-      have h3 : L (y' + 1) ≤ L y := R_aux_L_mono.monotone (by omega)
-      rw [L_succ] at h3
-      rw [w_L] at hp3
-      omega
-    · rw [h]
-    · exfalso
-      have h3 : L (y + 1) ≤ L y' := R_aux_L_mono.monotone (by omega)
-      omega
+    rw [w_L] at hp3
+    have bound (a b : ℕ) (ha : L a ≤ m) (hb : m < L (b+1)) : a ≤ b :=
+      Nat.le_of_lt_succ (R_aux_L_mono.lt_iff_lt.mp (ha.trans_lt hb))
+    exact congrArg L (le_antisymm (bound _ _ hp2 hy2)
+      (bound _ _ hy1 (by rw [L_succ]; omega)))
 
 
 theorem R_aux_iter_one (k : ℕ) (hk : 1 ≤ k) : cnt^[k] 1 = 0 := by
@@ -303,22 +298,11 @@ theorem R_aux_count (m : ℕ) (hm : 1 ≤ m) :
   rw [Finset.sum_boole, Nat.cast_id]
   refine Eq.trans ?_ (unique_head m hm)
   apply Finset.card_nbij' (fun j => m - j) (fun p => m - p)
-  · intro j hj
+  all_goals
+    intro j hj
     simp only [Finset.coe_filter, Finset.mem_range, Finset.mem_Icc, Set.mem_ofPred_eq] at hj ⊢
-    refine ⟨by omega, ?_⟩
-    have : m - (m - j) = j := by omega
-    rw [this]; exact hj.2
-  · intro p hp
-    simp only [Finset.coe_filter, Finset.mem_range, Finset.mem_Icc, Set.mem_ofPred_eq] at hp ⊢
-    refine ⟨by omega, ?_⟩
-    have : m - (m - p) = p := by omega
-    rw [this]; exact hp.2
-  · intro j hj
-    simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hj
-    simp only; omega
-  · intro p hp
-    simp only [Finset.coe_filter, Finset.mem_Icc, Set.mem_ofPred_eq] at hp
-    simp only; omega
+    have he : m - (m - j) = j := by omega
+    simp only [he] <;> omega
 
 theorem R_aux_phi (m : ℕ) (hm : 1 ≤ m) :
     ∑ j ∈ Finset.range m, cnt^[max j 1] (m - j) = m - 1 := by
@@ -426,6 +410,12 @@ theorem S_L_pred (y : ℕ) : S (L y - 1) = S y + y := by
   · rw [L_succ, show L z + w z + 2 - 1 = L z + (w z + 1) by omega,
       F_aux_block z _ (by omega) (by omega), S_L, F_aux_S_succ]; ring
 
+private theorem fib_block (m : ℕ)
+    (h : S (Nat.fib (m + 1)) + (if Even (m + 1) then 1 else 0) = Nat.fib m) :
+    L (Nat.fib (m + 1)) = Nat.fib (m + 3) + if Even (m + 1) then 0 else 1 := by
+  rw [L, Nat.fib_add_two (n := m + 1), Nat.fib_add_two (n := m)]
+  split_ifs at h ⊢ <;> omega
+
 theorem S_fib (k : ℕ) (hk : 1 ≤ k) :
     S (Nat.fib k) + (if Even k then 1 else 0) = Nat.fib (k - 1) := by
   induction k using Nat.strong_induction_on with
@@ -435,37 +425,29 @@ theorem S_fib (k : ℕ) (hk : 1 ≤ k) :
     | 2, _ => simp [S, w_zero]
     | m + 3, _ =>
       have h := ih (m + 1) (by omega) (by omega)
-      have hf3 : Nat.fib (m + 3) = Nat.fib (m + 1) + Nat.fib (m + 2) := Nat.fib_add_two
-      have hf2 : Nat.fib (m + 2) = Nat.fib m + Nat.fib (m + 1) := Nat.fib_add_two
-      have hL : L (Nat.fib (m + 1)) = 1 + 2 * Nat.fib (m + 1) + S (Nat.fib (m + 1)) := rfl
+      simp only [Nat.add_sub_cancel] at h
+      have hblock := fib_block m h
       have hpar : Even (m + 3) ↔ Even (m + 1) := by simp [Nat.even_add_one]
-      simp only [show m + 3 - 1 = m + 2 by omega, show m + 1 - 1 = m by omega] at h ⊢
+      simp only [hpar, show m + 3 - 1 = m + 2 by omega] at ⊢
+      rw [Nat.fib_add_two (n := m)]
       by_cases he : Even (m + 1)
-      · have he3 : Even (m + 3) := hpar.mpr he
-        simp only [he, he3, if_true] at h ⊢
-        have : Nat.fib (m + 3) = L (Nat.fib (m + 1)) := by omega
-        rw [this, S_L]; omega
-      · have he3 : ¬ Even (m + 3) := fun h' => he (hpar.mp h')
-        simp only [he, he3, if_false] at h ⊢
-        have : Nat.fib (m + 3) = L (Nat.fib (m + 1)) - 1 := by omega
-        rw [this, S_L_pred]; omega
+      · simp only [if_pos he, add_zero] at hblock h
+        rw [← hblock, S_L, if_pos he]
+        omega
+      · simp only [if_neg he, add_zero] at hblock h
+        rw [show Nat.fib (m + 3) = L (Nat.fib (m + 1)) - 1 by omega, S_L_pred, if_neg he]
+        omega
 
 theorem cnt_fib (n : ℕ) (hn : 1 < n) : cnt (Nat.fib n) = Nat.fib (n - 2) := by
   match n, hn with
   | 2, _ => simp [cnt_le_one]
   | m + 3, _ =>
-    have h := S_fib (m + 1) (by omega)
-    have hf3 : Nat.fib (m + 3) = Nat.fib (m + 1) + Nat.fib (m + 2) := Nat.fib_add_two
-    have hf2 : Nat.fib (m + 2) = Nat.fib m + Nat.fib (m + 1) := Nat.fib_add_two
-    have hL : L (Nat.fib (m + 1)) = 1 + 2 * Nat.fib (m + 1) + S (Nat.fib (m + 1)) := rfl
-    have hpos : 0 < Nat.fib (m + 1) := Nat.fib_pos.mpr (by omega)
-    simp only [show m + 1 - 1 = m by omega, show m + 3 - 2 = m + 1 by omega] at h ⊢
-    obtain ⟨z, hz⟩ : ∃ z, Nat.fib (m + 1) = z + 1 := ⟨Nat.fib (m + 1) - 1, by omega⟩
-    have hLs : L (Nat.fib (m + 1)) = L z + w z + 2 := by rw [hz]; exact L_succ z
-    have he : (if Even (m + 1) then 1 else 0) ≤ 1 := by split_ifs <;> omega
-    have key : Nat.fib (m + 3) ≤ L (z + 1) := hz ▸ (by omega)
-    rw [hz]
-    exact cnt_eq z _ (by omega) key
+    have hblock := fib_block m (by simpa using S_fib (m + 1) (by omega))
+    obtain ⟨z, hz⟩ := Nat.exists_eq_add_one_of_ne_zero ((Nat.fib_pos.mpr (by omega : 0 < m+1)).ne')
+    rw [hz, L_succ] at hblock
+    rw [show m + 3 - 2 = m + 1 by omega, hz]
+    have h : (if Even (m + 1) then 0 else 1) ≤ 1 := by split_ifs <;> omega
+    exact cnt_eq z _ (by omega) (by rw [L_succ]; omega)
 
 /-! ## Asymptotics -/
 
@@ -476,179 +458,112 @@ theorem A_aux_c_sq : c ^ 2 + c = 1 := by
   have h := Real.sq_sqrt (show (0 : ℝ) ≤ 5 by norm_num)
   unfold c; nlinarith
 
-theorem A_aux_c_pos : 0 < c := by
-  have h : (1 : ℝ) < Real.sqrt 5 := by
-    rw [show (1 : ℝ) = Real.sqrt 1 by simp]
-    exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
-  unfold c; linarith
+/-- A positive shift makes the error contract exactly at every block head. -/
+noncomputable def E (x : ℕ) := 1 + (S x : ℝ) - c * x
 
-theorem A_aux_c_lt_one : c < 1 := by
-  have h : Real.sqrt 5 < 3 := by
-    rw [show (3 : ℝ) = Real.sqrt 9 by
-      rw [show (9 : ℝ) = 3 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
-    exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
-  unfold c; linarith
+lemma c_bounds : 1/2 ≤ c ∧ c < 1 := by
+  unfold c
+  constructor <;> nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 5), Real.sqrt_nonneg 5]
 
-theorem A_aux_S_block (y t : ℕ) (ht : t ≤ w y + 1) :
-    S (L y + t) = S y + y + (if t = 0 then 0 else w y + 1) := by
-  induction t with
-  | zero => simp [S_L]
-  | succ t ih =>
-    have h1 : S (L y + (t + 1)) = S (L y + t) + w (L y + t) := by
-      simp [S, ← add_assoc, Finset.sum_range_succ]
-    rw [h1, ih (by omega)]
-    rcases Nat.eq_zero_or_pos t with rfl | htp
-    · simp [w_L]
-    · rw [w_in_block y t htp (by omega)]
-      simp [Nat.pos_iff_ne_zero.mp htp]
+lemma head_error (y : ℕ) : E (L y) = (1-c) * E y := by
+  unfold E
+  rw [S_L]
+  unfold L
+  push_cast
+  linear_combination (-(y : ℝ)) * A_aux_c_sq
 
-theorem A_aux_log_succ (y z : ℕ) (h : 2 * y + 1 ≤ z) :
-    Nat.log 2 (y + 1) + 1 ≤ Nat.log 2 (z + 1) := by
-  rw [← Nat.log_mul_base (by norm_num) (by omega)]
-  exact Nat.log_mono_right (by omega)
-
-theorem S_dev (x : ℕ) :
-    |(S x : ℝ) - c * x| ≤ 3 * ((Nat.log 2 (x + 1) : ℝ) + 1) ^ 2 := by
+lemma E_bounds (x : ℕ) :
+    0 ≤ E x ∧ E x ≤ 2 * (Nat.log 2 (x+1) : ℝ) + 1 := by
   induction x using Nat.strong_induction_on with
-  | _ x ih =>
-  rcases Nat.eq_zero_or_pos x with rfl | hx
-  · simp [S]
-  obtain ⟨y, h1, h2⟩ := exists_block x hx
-  rw [L_succ] at h2
-  obtain ⟨t, rfl⟩ : ∃ t, x = L y + t := ⟨x - L y, by omega⟩
-  have ht : t ≤ w y + 1 := by omega
-  have hLy : 2 * y + 1 ≤ L y := by unfold L; omega
-  have hIH := ih y (by omega)
-  have hS := A_aux_S_block y t ht
-  have hLr : (L y : ℝ) = 1 + 2 * y + S y := by unfold L; push_cast; ring
-  have hw : (w y : ℝ) ≤ Nat.log 2 (y + 1) := by exact_mod_cast w_le_log y
-  have hlog : ((Nat.log 2 (y + 1) : ℕ) : ℝ) + 1 ≤ (Nat.log 2 (L y + t + 1) : ℕ) := by
-    exact_mod_cast A_aux_log_succ y (L y + t) (by omega)
-  have hc := A_aux_c_sq
-  have hc0 := A_aux_c_pos
-  have hc1 := A_aux_c_lt_one
-  obtain ⟨h, hh⟩ : ∃ h : ℕ, h = (if t = 0 then 0 else w y + 1) := ⟨_, rfl⟩
-  rw [← hh] at hS
-  have key : (S (L y + t) : ℝ) - c * ((L y + t : ℕ) : ℝ)
-      = (1 - c) * ((S y : ℝ) - c * y) - c + ((h : ℝ) - c * t) := by
-    rw [hS]; simp only [Nat.cast_add]; rw [hLr]; linear_combination (-(y : ℝ)) * hc
-  have hB : |(h : ℝ) - c * t| ≤ (w y : ℝ) + 1 := by
-    have htr : (t : ℝ) ≤ w y + 1 := by exact_mod_cast ht
-    have ht0 : (0 : ℝ) ≤ t := by positivity
-    rcases Nat.eq_zero_or_pos t with rfl | htp
-    · simp [hh]; positivity
-    · have : (h : ℝ) = (w y : ℝ) + 1 := by simp [hh, Nat.pos_iff_ne_zero.mp htp]
-      rw [this, abs_le]; constructor <;> nlinarith
-  have hA : |(1 - c) * ((S y : ℝ) - c * y)| ≤ |(S y : ℝ) - c * y| := by
-    rw [abs_mul, abs_of_pos (by linarith)]
-    nlinarith [abs_nonneg ((S y : ℝ) - c * y)]
-  have htri : |(S (L y + t) : ℝ) - c * ((L y + t : ℕ) : ℝ)|
-      ≤ |(S y : ℝ) - c * y| + 1 + ((w y : ℝ) + 1) := by
-    rw [key]
-    calc |(1 - c) * ((S y : ℝ) - c * y) - c + ((h : ℝ) - c * t)|
-        ≤ |(1 - c) * ((S y : ℝ) - c * y) - c| + |(h : ℝ) - c * t| := abs_add_le _ _
-      _ ≤ |(1 - c) * ((S y : ℝ) - c * y)| + |c| + |(h : ℝ) - c * t| := by
-          gcongr; exact abs_sub _ _
-      _ ≤ _ := by rw [abs_of_pos hc0]; linarith
-  have ha0 : (0 : ℝ) ≤ (Nat.log 2 (y + 1) : ℕ) := by positivity
-  refine htri.trans ?_
-  nlinarith
+  | h x ih =>
+    rcases Nat.eq_zero_or_pos x with rfl | hx
+    · simp [E,S]
+    obtain ⟨y,h₁,h₂⟩ := exists_block x hx
+    have hL : 2*y+1 ≤ L y := by unfold L; omega
+    rw [L_succ] at h₂
+    obtain ⟨ha,hb⟩ := ih y (by omega)
+    have hw : (w y : ℝ) ≤ Nat.log 2 (y+1) := by exact_mod_cast w_le_log y
+    have hlog : (Nat.log 2 (y+1) : ℝ) + 1 ≤ Nat.log 2 (x+1) := by
+      have h : Nat.log 2 (y+1) + 1 ≤ Nat.log 2 (x+1) := by
+        rw [← Nat.log_mul_base (by norm_num) (by omega)]
+        exact Nat.log_mono_right (by omega)
+      exact_mod_cast h
+    obtain ⟨hc,hd⟩ := c_bounds
+    have h0 : 0 ≤ E (L y) ∧ E (L y) ≤ (Nat.log 2 (y+1) : ℝ) + 1 := by
+      rw [head_error]
+      constructor <;> nlinarith
+    by_cases he : x = L y
+    · rw [he] at hlog ⊢; constructor <;> linarith
+    obtain ⟨t,rfl⟩ : ∃ t, x = L y + t := ⟨x-L y,by omega⟩
+    have ht : (t : ℝ) ≤ (w y : ℝ) + 1 := by exact_mod_cast (show t ≤ w y + 1 by omega)
+    have e : E (L y + t) = E (L y) + w y + 1 - c * t := by
+      unfold E
+      rw [F_aux_block y t (by omega) (by omega)]
+      push_cast
+      ring
+    rw [e]
+    constructor <;> nlinarith [(Nat.cast_nonneg (α := ℝ) t)]
 
+/-- The signed error is bounded below by a constant and above by O(log n). -/
 theorem cnt_dev (n : ℕ) :
-    |(n : ℝ) - (c + 2) * cnt n| ≤ 4 * ((Nat.log 2 (n + 1) : ℝ) + 2) ^ 2 := by
-  have ha0 : (0 : ℝ) ≤ (Nat.log 2 (n + 1) : ℕ) := by positivity
+    -(c+1) ≤ (n : ℝ) - (c+2)*cnt n ∧
+    (n : ℝ) - (c+2)*cnt n ≤ 2*(Nat.log 2 (n+1) : ℝ)+1 := by
+  have hc := c_bounds
   by_cases hn : n ≤ 1
-  · rw [cnt_le_one n hn]
-    have h1 : (n : ℝ) ≤ 1 := by exact_mod_cast hn
-    have h0 : (0 : ℝ) ≤ n := by positivity
-    simp only [Nat.cast_zero, mul_zero, sub_zero]
-    rw [abs_of_nonneg h0]; nlinarith
-  obtain ⟨y, h1, h2⟩ := exists_block (n - 1) (by omega)
-  have hL1 := L_succ y
+  · have hn' : (n : ℝ) ≤ 1 := by exact_mod_cast hn
+    rw [cnt_le_one n hn, Nat.cast_zero]
+    constructor <;> linarith [Nat.cast_nonneg (α := ℝ) n, Nat.cast_nonneg (α := ℝ) (Nat.log 2 (n+1))]
+  obtain ⟨y,h₁,h₂⟩ := exists_block (n-1) (by omega)
   rw [cnt_eq y n (by omega) (by omega)]
-  have hLy : 2 * y + 1 ≤ L y := by unfold L; omega
-  have hE := S_dev (y + 1)
-  have hLr : (L (y + 1) : ℝ) = 1 + 2 * ((y + 1 : ℕ) : ℝ) + S (y + 1) := by
-    unfold L; push_cast; ring
-  have hlog1 : ((Nat.log 2 (y + 1 + 1) : ℕ) : ℝ) ≤ (Nat.log 2 (n + 1) : ℕ) := by
+  have hL (m : ℕ) : (L m : ℝ) = (c+2)*m + E m := by unfold E L; push_cast; ring
+  have lo : (L y : ℝ) + 1 ≤ n := by exact_mod_cast (show L y+1 ≤ n by omega)
+  have hi : (n : ℝ) ≤ L (y+1) := by exact_mod_cast (show n ≤ L (y+1) by omega)
+  have hlog : (Nat.log 2 (y+1+1) : ℝ) ≤ Nat.log 2 (n+1) := by
+    unfold L at h₁
     exact_mod_cast Nat.log_mono_right (by omega)
-  have hw : (w y : ℝ) ≤ (Nat.log 2 (n + 1) : ℕ) := by
-    exact_mod_cast (w_le_log y).trans (Nat.log_mono_right (by omega))
-  have hd : |(n : ℝ) - L (y + 1)| ≤ (w y : ℝ) + 1 := by
-    have : (L (y + 1) : ℝ) = L y + w y + 2 := by exact_mod_cast hL1
-    have hn1 : (L y : ℝ) + 1 ≤ n := by exact_mod_cast (show L y + 1 ≤ n by omega)
-    have hn2 : (n : ℝ) ≤ L (y + 1) := by exact_mod_cast (show n ≤ L (y + 1) by omega)
-    rw [abs_le]; constructor <;> linarith
-  have key : (n : ℝ) - (c + 2) * ((y + 1 : ℕ) : ℝ)
-      = ((n : ℝ) - L (y + 1)) + 1 + ((S (y + 1) : ℝ) - c * ((y + 1 : ℕ) : ℝ)) := by
-    rw [hLr]; ring
-  rw [key]
-  have htri := abs_add_le (((n : ℝ) - L (y + 1)) + 1) ((S (y + 1) : ℝ) - c * ((y + 1 : ℕ) : ℝ))
-  have htri2 := abs_add_le ((n : ℝ) - L (y + 1)) 1
-  have hE' : 3 * ((Nat.log 2 (y + 1 + 1) : ℝ) + 1) ^ 2 ≤ 3 * ((Nat.log 2 (n + 1) : ℝ) + 1) ^ 2 := by
-    gcongr
-  simp only [abs_one] at htri2
-  nlinarith
+  rw [hL] at lo hi
+  push_cast at hi ⊢
+  constructor <;> linarith [(E_bounds y).1,(E_bounds (y+1)).2]
 
+open Asymptotics Filter in
 theorem cnt_equiv :
-    Asymptotics.IsEquivalent Filter.atTop (fun n : ℕ => (cnt n : ℝ))
+    IsEquivalent atTop (fun n : ℕ => (cnt n : ℝ))
       (fun n : ℕ => (n : ℝ) * (3 - Real.sqrt 5) / 2) := by
-  open Asymptotics Filter in
-  have h5 := Real.sq_sqrt (show (0 : ℝ) ≤ 5 by norm_num)
-  have hs3 : Real.sqrt 5 < 3 := by nlinarith [Real.sqrt_nonneg 5]
-  set k : ℝ := (3 - Real.sqrt 5) / 2 with hk
-  have hk0 : 0 < k := by rw [hk]; linarith
-  have hkc : k * (c + 2) = 1 := by rw [hk]; unfold c; nlinarith
-  have hv : (fun n : ℕ => (n : ℝ) * (3 - Real.sqrt 5) / 2) = fun n : ℕ => (n : ℝ) * k := by
-    funext n; rw [hk]; ring
-  rw [hv]
-  -- (1) the difference is O((log₂ (n+1) + 2)²)
-  have h1 : (fun n : ℕ => (cnt n : ℝ) - (n : ℝ) * k) =O[atTop]
-      (fun n : ℕ => ((Nat.log 2 (n + 1) : ℝ) + 2) ^ 2) := by
-    refine IsBigO.of_bound (4 * k) (Eventually.of_forall fun n => ?_)
-    have hd := cnt_dev n
-    have heq : (cnt n : ℝ) - (n : ℝ) * k = -k * ((n : ℝ) - (c + 2) * cnt n) := by
-      linear_combination (-(cnt n : ℝ)) * hkc
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, heq, abs_mul, abs_neg, abs_of_pos hk0,
-      abs_of_nonneg (by positivity : (0 : ℝ) ≤ ((Nat.log 2 (n + 1) : ℝ) + 2) ^ 2)]
-    nlinarith [mul_le_mul_of_nonneg_left hd hk0.le]
-  -- (2) (log₂ (n+1) + 2)² = O(log (n+1)²)
-  have h2 : (fun n : ℕ => ((Nat.log 2 (n + 1) : ℝ) + 2) ^ 2) =O[atTop]
-      (fun n : ℕ => Real.log ((n : ℝ) + 1) ^ 2) := by
-    refine IsBigO.of_bound (9 / Real.log 2 ^ 2) ?_
+  let k := (3 - Real.sqrt 5)/2
+  have hk : 0 < k := by have h := c_bounds; unfold c at h; unfold k; linarith
+  have he : k*(c+2) = 1 := by
+    unfold k c
+    nlinarith [Real.sq_sqrt (show (0:ℝ) ≤ 5 by norm_num)]
+  let l (n : ℕ) := Nat.log 2 (n+1)
+  have ht : Tendsto l atTop atTop := by
+    apply tendsto_atTop.2
+    intro m
+    filter_upwards [eventually_ge_atTop (2^m)] with n hn
+    exact Nat.le_log_of_pow_le (by decide) (by omega)
+  have h₁ : (fun n : ℕ => (cnt n : ℝ) - n*k) =O[atTop] (fun n => (l n : ℝ)) := by
+    refine IsBigO.of_bound (3*k) ?_
+    filter_upwards [ht.eventually (eventually_ge_atTop 1)] with n hn
+    have hl : (1:ℝ) ≤ l n := by exact_mod_cast hn
+    have e : (cnt n : ℝ) - n*k = -k * (n - (c+2)*cnt n) := by
+      linear_combination (-(cnt n : ℝ)) * he
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, e, abs_mul, abs_neg, abs_of_pos hk,
+      abs_of_nonneg (Nat.cast_nonneg (α:=ℝ) (l n))]
+    rw [mul_comm 3, mul_assoc]
+    apply mul_le_mul_of_nonneg_left _ hk.le
+    obtain ⟨a,b⟩ := cnt_dev n
+    change _ ≤ 2*(l n : ℝ)+1 at b
+    rw [abs_le]
+    constructor <;> linarith [c_bounds.2]
+  have h₂ : (fun n : ℕ => (2:ℝ)^l n) =O[atTop] (fun n => (n : ℝ)*k) := by
+    refine IsBigO.of_bound (2/k) ?_
     filter_upwards [eventually_ge_atTop 1] with n hn
-    have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-    have hpow : (2 : ℝ) ^ (Nat.log 2 (n + 1)) ≤ (n : ℝ) + 1 := by
-      exact_mod_cast Nat.pow_log_le_self 2 (by omega : n + 1 ≠ 0)
-    have hlog := Real.log_le_log (by positivity) hpow
-    rw [Real.log_pow] at hlog
-    have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    have hn2 : Real.log 2 ≤ Real.log ((n : ℝ) + 1) :=
-      Real.log_le_log (by norm_num) (by linarith)
-    have hb : ((Nat.log 2 (n + 1) : ℝ) + 2) * Real.log 2 ≤ 3 * Real.log ((n : ℝ) + 1) := by
-      nlinarith
-    have hb' : (Nat.log 2 (n + 1) : ℝ) + 2 ≤ 3 * Real.log ((n : ℝ) + 1) / Real.log 2 := by
-      rw [le_div_iff₀ hl2]; exact hb
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity),
-      abs_of_nonneg (by positivity)]
-    calc ((Nat.log 2 (n + 1) : ℝ) + 2) ^ 2 ≤ (3 * Real.log ((n : ℝ) + 1) / Real.log 2) ^ 2 := by
-          gcongr
-      _ = 9 / Real.log 2 ^ 2 * Real.log ((n : ℝ) + 1) ^ 2 := by ring
-  -- (3) log (n+1)² = o(n+1)
-  have htend : Tendsto (fun n : ℕ => (n : ℝ) + 1) atTop atTop :=
-    tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop
-  have h3 : (fun n : ℕ => Real.log ((n : ℝ) + 1) ^ 2) =o[atTop] (fun n : ℕ => (n : ℝ) + 1) :=
-    (Real.isLittleO_pow_log_id_atTop (n := 2)).comp_tendsto htend
-  -- (4) n + 1 = O(n k)
-  have h4 : (fun n : ℕ => (n : ℝ) + 1) =O[atTop] (fun n : ℕ => (n : ℝ) * k) := by
-    refine IsBigO.of_bound (2 / k) ?_
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity),
-      abs_of_nonneg (by positivity)]
-    rw [show 2 / k * ((n : ℝ) * k) = 2 * n by field_simp]
-    linarith
-  exact (h1.trans_isLittleO (h2.trans_isLittleO h3)).trans_isBigO h4
+    have h : (2:ℝ)^l n ≤ n+1 := by exact_mod_cast Nat.pow_log_le_self 2 (by omega : n+1 ≠ 0)
+    rw [Real.norm_eq_abs,Real.norm_eq_abs,abs_of_nonneg (by positivity),abs_of_nonneg (by positivity),
+      show 2/k * ((n:ℝ)*k) = 2*n by field_simp]
+    linarith [show (1:ℝ) ≤ n by exact_mod_cast hn]
+  rw [show (fun n : ℕ => (n:ℝ)*(3-Real.sqrt 5)/2) = fun n : ℕ => (n:ℝ)*k by funext n; unfold k; ring]
+  exact (h₁.trans_isLittleO ((isLittleO_coe_const_pow_of_one_lt (R := ℝ)
+    (by norm_num : (1:ℝ) < 2)).comp_tendsto ht)).trans_isBigO h₂
 
 end A227145W
 
@@ -659,4 +574,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a227145.main := by
   · have h : (fun n : ℕ => (OMA.S_oeis_a227145.a n : ℝ)) = fun n => (cnt n : ℝ) := by
       funext n; rw [a_eq]; push_cast; rfl
     rw [h]; exact cnt_equiv
+
 
