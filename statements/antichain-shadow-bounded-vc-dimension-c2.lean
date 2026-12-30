@@ -1,6 +1,7 @@
+-- corrects: antichain-shadow-bounded-vc-dimension
 import Mathlib
 
-namespace OMA.S_antichain_shadow_bounded_vc_dimension
+namespace OMA.S_antichain_shadow_bounded_vc_dimension_c2
 
 /-- The `d`-shadow `∂_d 𝒜` of a family `𝒜` of subsets of `[n]`: the `d`-element
 subsets of `[n]` contained in some member of `𝒜` (source: arXiv:2611.24505, §1). -/
@@ -44,4 +45,4 @@ theorem main :
             d < r ∧ r + d = n) := by
   sorry
 
-end OMA.S_antichain_shadow_bounded_vc_dimension
+end OMA.S_antichain_shadow_bounded_vc_dimension_c2
