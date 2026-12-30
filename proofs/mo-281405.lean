@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_281405
-import Mathlib
 
 open OMA.S_mo_281405
 
@@ -7,7 +6,7 @@ open OMA.S_mo_281405
 
 theorem OMA.solution : type_of% @OMA.S_mo_281405.main := by
   intro n v
-  have hinc (u : Equiv.Perm (Fin (n + 1))) (i : Fin n) (h : u⁻¹ i.castSucc < u⁻¹ i.succ) :
+  have hinc (u : type_of% v) (i : Fin n) (h : u⁻¹ i.castSucc < u⁻¹ i.succ) :
       length (s i * u) = length u + 1 := by
     unfold length
     rw [← Finset.card_insert_of_notMem (a := (u⁻¹ i.castSucc, u⁻¹ i.succ)) (by simp [Fin.le_def])]
@@ -18,10 +17,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_281405.main := by
     simp [s, Equiv.swap_apply_def] at *
     grind
   have hiff i : length (s i * v) = length v + 1 ↔ v⁻¹ i.castSucc < v⁻¹ i.succ := by
-    refine ⟨fun h => ?_, hinc v i⟩
+    refine ⟨λ h ↦ ?_, hinc v i⟩
     have := hinc (s i * v) i
     simp [s, ← mul_assoc] at *
-    grind [v.symm.injective.ne (Fin.castSucc_lt_succ (i := i)).ne]
+    grind [v.symm.injective.eq_iff]
   simp [hiff, Finset.card_le_one]
   constructor
   · intro ⟨w, hw⟩ i hi j hj
@@ -31,5 +30,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_281405.main := by
   · intro h
     by_contra! H
     have ⟨i, hi, _⟩ := H 1
-    have ⟨j, hj, k⟩ := H (s i * v)
-    exact k (by rw [h i hi j hj])
+    specialize H (s i * v)
+    grind
