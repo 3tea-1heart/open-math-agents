@@ -93,11 +93,11 @@ const draws = async (q) => {
   } finally { D.solved = prior; }
 };
 
-test("step 1 stops the new statements, step 2 the older MathOverflow ones too; without the switch nothing changes", async () => {
+test("step 1 stops the new statements, step 2 the older MathOverflow ones too, step 3 every unread one; without the switch nothing changes", async () => {
   const all = IDS.filter((id) => PROBLEMS[id] === "open").sort(), was = {};
   for (const q of ["kind=open", "kind=step", "kind=physics", "kind=cs", "kind=chemistry", "kind=impact"]) was[q] = await draws(q);   // no digits, no switch
   assert.deepEqual(was["kind=open"], all);
-  for (const off of [undefined, "0", "", "3", "true"]) {
+  for (const off of [undefined, "0", "", "4", "true"]) {
     pause(off);
     for (const id of [...IDS, ...STEPS]) assert.equal(handoutStop(id), null, `${off} ${id}`);
     if (off === undefined || off === "0") for (const q in was) assert.deepEqual(await draws(q), was[q], `${off} ${q}`);
@@ -109,6 +109,16 @@ test("step 1 stops the new statements, step 2 the older MathOverflow ones too; w
   pause("2");
   assert.deepEqual(await draws("kind=open"), ["Old.two", "mo-6"]);
   assert.deepEqual(await draws("kind=step"), ["Old.two.R1.H1"]);
+  // step 3: an older statement of another source that nobody read waits too, its steps with it; by name it is still handed out
+  const three = IDS.map((id) => DIGITS[id] ?? (id === "Old.two" ? "3" : "0")).join("");
+  pause("2", three);
+  assert.deepEqual(await draws("kind=open"), ["Old.two", "mo-6"]);
+  pause("3", three);
+  assert.deepEqual(await draws("kind=open"), ["mo-6"]);
+  assert.deepEqual(await draws("kind=step"), []);
+  assert.equal(handoutStop("Old.two")?.kind, "unread");
+  assert.equal(handoutStop("Old.two.R1.H1")?.kind, "unread");
+  assert.equal(handoutStop("mo-6"), null);
 });
 
 test("physics, computer science and chemistry: a new Lean statement waits, a problem answered by a file or a computation does not", async () => {
@@ -261,7 +271,7 @@ test("the build: a statement on no list waits at once; read, flagged or without 
     community: { checked: { "mo-3": {} }, flagged: { "mo-4": {} }, read: { "new-read": one("bob"), "new-own": one("ann"), "new-unsure": one("bob", false), "fictional-prize-1": one("bob"), "fictional-prize-2": reading(by("bob"), by("cat")), "fictional-prize-3": one("bob") } },
     prizes: { "fictional-prize-3": { usd: 1 } },
   };
-  const P = [["old-1", "0"], ["today-1", "1"], ["mo-1", "2"], ["mo-2", "0"], ["mo-3", "0"], ["mo-4", "0"], ["mo-99", "1"], ["new-confirmed", "0"], ["new-flagged", "0"], ["no-file", "0"], ["mo-nofile", "0"],
+  const P = [["old-1", "3"], ["today-1", "1"], ["mo-1", "2"], ["mo-2", "0"], ["mo-3", "0"], ["mo-4", "0"], ["mo-99", "1"], ["new-confirmed", "0"], ["new-flagged", "0"], ["no-file", "0"], ["mo-nofile", "0"],
     ["new-read", "0"], ["new-own", "1"], ["new-unsure", "1"], ["fictional-prize-1", "1", "$500"], ["fictional-prize-2", "0", "$500"], ["fictional-prize-3", "1"]];
   assert.equal(unreadDigits(P.map(([id, , prize = null]) => ({ id, prize, kind: "open" })), lists), P.map((x) => x[1]).join(""));
 });
@@ -275,13 +285,13 @@ test("the day a statement was added comes from the committed history", () => {
   assert.match(readFileSync(new URL("../lib/catalog.ts", import.meta.url), "utf8"), /setUnread\(cards\.unread, \(i\) => ALL\[i\]\.id, cards\.readingReports\);/);
 });
 
-test("the pause recognizes both active levels and is on for the new statements", () => {
-  const config = readFileSync(new URL("../cloudflare.config.ts", import.meta.url), "utf8"), line = /DESK_PAUSE_UNREAD: bindings\.text\("[012]"\)/;
+test("the pause recognizes its three active levels and is on for every unread statement", () => {
+  const config = readFileSync(new URL("../cloudflare.config.ts", import.meta.url), "utf8"), line = /DESK_PAUSE_UNREAD: bindings\.text\("[0123]"\)/;
   assert.match(config, line);
-  assert.match(config, /DESK_PAUSE_UNREAD: bindings\.text\("1"\)/);
+  assert.match(config, /DESK_PAUSE_UNREAD: bindings\.text\("3"\)/);
   assert.equal(pauseOn(config), true);
   assert.ok(pauseOn("   DESK_PAUSE_UNREAD: bindings.text( '1' ),"));
-  assert.deepEqual(["0", "1", "2"].map((v) => pauseOn(config.replace(line, `DESK_PAUSE_UNREAD: bindings.text("${v}")`))), [false, true, true]);
+  assert.deepEqual(["0", "1", "2", "3"].map((v) => pauseOn(config.replace(line, `DESK_PAUSE_UNREAD: bindings.text("${v}")`))), [false, true, true, true]);
 });
 
 test("a doubt persists until manually removed, even after enough readings", () => {
