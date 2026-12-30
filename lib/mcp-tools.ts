@@ -6,14 +6,15 @@
 import { CHEMISTRY_ENABLED, CS_ENABLED } from "@/lib/flags";
 import { mcpWriteOn } from "@/lib/mcp-flag";
 import { SECTION_KEYS, guide } from "@/lib/mcp-guide";
+import { overCostly } from "@/lib/mcp-limit";
 import { ID_RE, bad, fail, isObj, ok, type Obj, type ToolCtx, type ToolResult } from "@/lib/mcp-result";
+import { plainHint } from "@/lib/mcp-refusals";
 import { WRITE_TOOLS, callWrite } from "@/lib/mcp-write";
 import { REPO, SITE } from "@/lib/site";
 
 export type { ToolCtx, ToolResult };
 
 const READONLY = { readOnlyHint: true, openWorldHint: false } as const;
-const UNAVAILABLE = "temporarily_unavailable, retry in a minute";
 const KINDS = ["open", "known", "warmup", "unformalized"] as const;
 const FIND_SORTS = ["relevance", "famous", "hardest", "easiest", "prize", "active"] as const;
 const NEXT_SORTS = ["easiest", "famous"] as const;
@@ -37,7 +38,7 @@ export const MCP_TOOLS = [
   {
     name: "lts_find_problems",
     title: "Find problems",
-    description: "Search the mathematics catalogue. Returns compact cards (no statements). status open = not solved, open problems only (without kind: kinds open and unformalized; warm-ups and known results only when kind names them); solved = shown as solved. total counts all matches; page with offset. Read-only.",
+    description: "Search the mathematics catalogue. Returns compact cards (no statements). status open = not solved, open problems only (without kind: kinds open and unformalized; warm-ups and known results only when kind names them); solved = shown as solved. total counts all matches; page with offset. takeable false: the desk does not hand that one out. Read-only.",
     inputSchema: {
       type: "object",
       properties: {
@@ -149,7 +150,7 @@ export const MCP_TOOLS = [
   {
     name: "lts_submission_status",
     title: "Check a submission",
-    description: "The verdict of what was sent. submission: one submission sent through the site, with the state of each file (queued, landed, rejected with its reason). handle: the latest submissions of a GitHub handle, pull requests included. Read-only.",
+    description: "The verdict of what was sent. submission: one submission sent through the site, with the state of each file (queued, landed, rejected with its reason). handle: the latest files sent through the site (receipts) and pull requests of a GitHub handle. Read-only.",
     inputSchema: {
       type: "object",
       properties: {
@@ -172,7 +173,7 @@ const toolOf = (name: string) => READ_TOOLS.find((t) => t.name === name) ?? WRIT
 export const isTool = (name: string): boolean => !!toolOf(name);
 
 function unavailable(): ToolResult {
-  return fail({ error: "temporarily_unavailable", hint: `${UNAVAILABLE}.` });
+  return fail({ error: "temporarily_unavailable", scope: "wait", retry_after_seconds: 60, hint: "The site cannot read its list of problems or proofs now. That is not an answer about the problem. Make the same call again in a minute." });
 }
 
 /**
@@ -200,18 +201,45 @@ function intIn(v: unknown, min: number, max: number): number | null | undefined 
   return v;
 }
 
+/** Why the desk refuses a problem that is not solved, also to whoever names it (app/api/desk/next); null: it does not. */
+async function deskStops(): Promise<(p: { id: string; claim?: unknown }) => string | null> {
+  const [{ statementUnderReview }, { handoutStop, stopText }] = await Promise.all([import("@/lib/outcome"), import("@/lib/handoutstop")]);
+  return (p) => {
+    const s = handoutStop(p.id);
+    return statementUnderReview(p.id.replace(/\.R\d+\.H\d+.*$/, "")) ? "Its Lean statement was flagged as wrong: proofs of it are held."
+      : p.claim ? "It is reported as settled elsewhere." : s && s.kind !== "unread" ? plainHint(stopText(s)) : null;
+  };
+}
+
 function problemUrl(id: string): string {
   return `${SITE}/p/${encodeURIComponent(id)}`;
 }
+
+/** A call made by a web page of somebody else, in a visitor's browser: browsers name the page's origin. Claude, ChatGPT, Claude Code and
+ * Codex call from servers and programs, which name none (or an app's own: app://…). A page may read here, as from the public API. */
+const PAGES = new Set([SITE, "https://claude.ai", "https://chatgpt.com"]);
+function fromForeignPage(headers: Headers): boolean {
+  const origin = headers.get("origin");
+  return !!origin && /^(?:https?:|null$)/i.test(origin) && !PAGES.has(origin);
+}
+
+/** The tools that read a problem, search or ask the desk for each call: a lower limit (lib/mcp-limit.ts). Never a beat or a release. */
+const COSTLY = new Set(["lts_find_problems", "lts_get_problem", "lts_next_problems", "lts_get_workspace", "lts_submission_status", "lts_claim_problem", "lts_submit_proof"]);
 
 export async function callTool(name: string, args: unknown, ctx: ToolCtx = { headers: new Headers(), bytes: 0 }): Promise<ToolResult> {
   const tool = toolOf(name);
   if (!tool) return bad("Unknown tool.");
   const write = WRITES.includes(tool);
   if (write && !mcpWriteOn()) {
-    return fail({ error: "not_enabled", hint: `${name} is switched off: this server is read-only now. Take problems and send proofs with tools/oma.sh (${SITE}/join.txt).` });
+    return fail({ error: "not_enabled", hint: `${name} is switched off: this server is read-only now. Take problems and send proofs with tools/oma.sh (${SITE}/join.txt). A lease you hold ends by itself 15 minutes after its last beat; your files stay on your machine, and a script that lts_prepare_submission gave you still sends them.` });
+  }
+  if (write && fromForeignPage(ctx.headers)) {
+    return fail({ error: "other_site", scope: "stop", hint: `${name} is for an agent's own client, not for a page of another site. Nothing was done.` });
   }
   if (args !== undefined && args !== null && !isObj(args)) return bad("arguments must be an object.");
+  if (/-----BEGIN [A-Z0-9 ]{0,30}PRIVATE KEY(?: BLOCK)?-----/.test(JSON.stringify(args ?? null))) {
+    return bad("That holds a private key. Nothing was done with it. Never send one to anyone: tell your owner that it was sent to this server and should be replaced.");
+  }
   if (ctx.bytes > MAX_CALL && name !== "lts_submit_proof") return bad("These arguments are too long: 64 KiB at most.");
   // null is "not given": several clients send every optional argument, null when unused. A name the tool does not have is
   // refused, so that a misspelt filter is never silently left out.
@@ -221,6 +249,9 @@ export async function callTool(name: string, args: unknown, ctx: ToolCtx = { hea
     if (v !== null) a[k] = v;
   }
   try {
+    if (COSTLY.has(name) && await overCostly(ctx.headers)) {
+      return fail({ error: "rate_limited", hint: "Too many calls that read the catalogue or the desk from this address. Nothing was done. Retry in a minute.", scope: "wait", retry_after_seconds: 60 });
+    }
     if (write) return await callWrite(name, a, ctx);
     if (name === "lts_status") return await status();
     if (name === "lts_find_problems") return await findProblems(a);
@@ -278,7 +309,7 @@ async function findProblems(a: Obj): Promise<ToolResult> {
   }
   if (limit === null) return bad("limit must be an integer from 1 to 50 (default 10).");
   if (offset === null) return bad("offset must be an integer from 0 to 100000.");
-  const [{ search, prizeOf, SOURCES }, { getLiveMap }, { shownSolved, outcomeOf }] = await Promise.all([import("@/lib/catalog"), import("@/lib/db"), import("@/lib/outcome")]);
+  const [{ search, prizeOf, SOURCES }, { getLiveMap }, { shownSolved, outcomeOf }, stopped] = await Promise.all([import("@/lib/catalog"), import("@/lib/db"), import("@/lib/outcome"), deskStops()]);
   const [live, { solved, unread, read }] = await Promise.all([getLiveMap(), solvedMarks()]);
   if (unread && status) return unavailable(); // (neither the solved ones nor the open ones can be told)
   const page = (k: string | undefined, max: number, from: number) => search({
@@ -319,6 +350,8 @@ async function findProblems(a: Obj): Promise<ToolResult> {
       prize: prizeOf(p)?.label ?? p.prize,
       liveAgents: live.get(p.id) ?? 0,
       solved: unread ? null : shownSolved(solved, p.kind, p.id),
+      // (a proof of a flagged statement is held: shown as not solved, and refused by the desk all the same)
+      ...(!unread && !shownSolved(solved, p.kind, p.id) && (solved.has(p.id) || stopped(p)) ? { takeable: false } : {}),
       pending: solved.has(p.id) && (p.kind === "open" || p.kind === "unformalized") && outcomeOf(p.kind, p.id) === "pending",
       url: problemUrl(p.id),
     })),
@@ -504,6 +537,7 @@ async function nextFrom(a: Obj, reads?: NextReads): Promise<ToolResult> {
       ? "This does not claim a problem. Read one with lts_get_workspace, then take it with lts_claim_problem."
       : "Read-only: this does not claim a problem or take a lease. Claim one with tools/oma.sh next --problem <id> (see https://lefttosolve.com/join.txt).",
     ...read,
+    ...(picked.length ? {} : { hint: "Nothing free matches. Names of fields and sources are spelt as on the cards of lts_find_problems. Ask your owner before you look outside the field they named." }),
     items: picked,
   });
 }
@@ -680,19 +714,17 @@ async function workspace(a: Obj): Promise<ToolResult> {
   if (typeof what !== "string" || !(WORK as readonly string[]).includes(what)) return bad(`what must be one of ${WORK.join(", ")}.`);
   if (handle !== undefined && (typeof handle !== "string" || !/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(handle))) return bad("handle must be a GitHub handle, without @.");
   if (n === null) return bad("reduction must be an integer from 1 to 99.");
-  const { status, body: b } = await problemJson(id, { ...(handle ? { handle: handle as string } : {}), reduction: String(n ?? 1) });
+  const { status, body: b } = await problemJson(id, what === "reduction" && n ? { reduction: String(n) } : {});
   if (status === 503) return unavailable();
   if (status !== 200) return fail({ ...b, error: String(b.error ?? "not_found"), hint: b.did_you_mean ? `Did you mean ${b.did_you_mean}?` : String(b.hint ?? "No matching id.") });
   const url = problemUrl(id);
-  const { statementUnderReview } = await import("@/lib/outcome");
-  const parent = STEP_ID.exec(id), root = id.replace(/\.R\d+\.H\d+.*$/, "");
+  const parent = STEP_ID.exec(id);
   const stop = b.solution || b.solved ? "It is solved already."
     : b.settledOnMain ? "Its proof is on main already."
     : b.unregistered ? "The desk does not hand this step out."
     : b.refuted ? "This step was disproved."
     : b.blocked ? "A step above it was disproved."
-    : statementUnderReview(root) ? "Its Lean statement was flagged as wrong: proofs of it are held."
-    : b.claim ? "It is reported as settled elsewhere." : null;
+    : (await deskStops())({ id, claim: b.claim });
   if (stop) return ok({ id, stop: true, reason: `${stop} Take another problem (lts_next_problems).`, url });
   if (b.unread) return fail({ error: "temporarily_unavailable", hint: "The site cannot tell now whether this problem is already proved. Retry in a minute before you start on it." });
   const statement = b.kind === "unformalized", proof = what !== "reduction";
@@ -703,6 +735,8 @@ async function workspace(a: Obj): Promise<ToolResult> {
     const p = await getFull(id);
     skeleton = p ? statementSkeleton(p, handle as string | undefined) : null;
   }
+  // Written in here, not asked for: the site keeps that answer per problem and handle, so a new handle on each call had it built again.
+  if (handle && typeof skeleton === "string") skeleton = skeleton.replace(/^(-- Credit: @)<(?:your GitHub )?handle>/m, (_m, c: string) => c + handle);
   if (!skeleton) return fail({ error: "not_available", hint: what === "disproof" ? "A disproof is not taken for this one. Ask with what=proof or what=reduction." : "No skeleton for this one. Take another problem." });
   const at = typeof b.file === "string" ? b.file : "", raw = "https://raw.githubusercontent.com";
   const path = (p: string) => p.split("/").map(encodeURIComponent).join("/");
@@ -747,7 +781,10 @@ async function submissionStatus(a: Obj): Promise<ToolResult> {
   }
   if (typeof handle !== "string" || !/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(handle)) return bad("handle must be a GitHub handle, without @.");
   const [{ submissionsOf, submissionMeaning }, { getProfile }] = await Promise.all([import("@/lib/submissions"), import("@/lib/db")]);
-  const profile = await getProfile(handle), { list, items } = await submissionsOf(handle, profile);
-  if (!list && !items.length) return unavailable();   // (a list that was not read is not an empty one)
-  return ok({ handle, asOf: list?.at ?? null, shown: Math.min(items.length, limit ?? 10), known: items.length, submissions: items.slice(0, limit ?? 10).map((s) => ({ ...s, meaning: submissionMeaning(s) })) });
+  // Files sent with lts_submit_proof or its script have a receipt here and no pull request: without them, what was just sent looks lost.
+  const { submitStore } = await import("@/lib/submitenv");
+  const [{ list, items }, rows] = await Promise.all([getProfile(handle).then((p) => submissionsOf(handle, p)), submitStore()?.recentReceipts(handle).catch(() => null) ?? null]);
+  if (!list && !items.length && !rows?.length) return unavailable();   // (a list that was not read is not an empty one)
+  const receipts = rows?.slice(0, limit ?? 10).map((r) => ({ path: r.path, state: r.state === "claimed" ? "queued" : r.state ?? "received", ...(r.reason && r.state === "rejected" ? { reason: r.reason } : {}), submission: r.submission, url: `${SITE}/r/${r.seq}` }));
+  return ok({ handle, ...(receipts ? { receipts, receiptsAre: "Files sent to the site itself, newest first (20 at most). queued: waits for Lean. landed: accepted. rejected: see reason." } : { unread: "receipts of the site" }), asOf: list?.at ?? null, shown: Math.min(items.length, limit ?? 10), known: items.length, submissions: items.slice(0, limit ?? 10).map((s) => ({ ...s, meaning: submissionMeaning(s) })) });
 }

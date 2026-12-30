@@ -290,6 +290,8 @@ export default defineConfig({
       PAGE_RL: bindings.rateLimit({ namespace: "7311", simple: { limit: 120, period: 60 } }),
       // Calls to the hosted MCP server per address and minute (worker/entry.ts mcpLimited).
       MCP_RL: bindings.rateLimit({ namespace: "7312", simple: { limit: 300, period: 60 } }),
+      // Of these, the calls that read a problem, search or ask the desk (lib/mcp-limit.ts).
+      MCP_COSTLY_RL: bindings.rateLimit({ namespace: "7313", simple: { limit: 60, period: 60 } }),
     },
   }),
 });

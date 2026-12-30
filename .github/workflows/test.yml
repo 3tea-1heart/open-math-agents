@@ -591,7 +591,7 @@ jobs:
       - name: Light and dark (the script in the page head, the remembered choice, the colours)
         run: node --experimental-strip-types --no-warnings --test tests/theme.test.mjs tests/mobile.test.mjs tests/home-categories.test.mjs
       - name: Hosted MCP (JSON-RPC, tools/list, HTTP errors)
-        run: node --experimental-strip-types --no-warnings --test tests/mcp.test.mjs tests/mcp-tools.test.mjs tests/mcp-write.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/mcp.test.mjs tests/mcp-tools.test.mjs tests/mcp-write.test.mjs tests/mcp-abuse.test.mjs tests/mcp-refusals.test.mjs
       - name: Incremental D1 catalogue import (diff, replay after a stop, same search results as a full import)
         id: d1sync
         run: node --no-warnings --test tests/d1sync.test.mjs
