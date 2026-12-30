@@ -1410,7 +1410,7 @@ r_poll() {
 r_drain() { (( $(r_inflight) > 0 )) || return 0; r_poll drain; }
 r_wave() {
   log "wave: landing $(r_unlanded) accepted files"
-  WAVE_SKIPPED=0; land_accepted; report_wave; defer_dependents; r_last_wave=$(date +%s); r_wave_unl=$(r_unlanded)
+  WAVE_SKIPPED=0; land_accepted; lmr_off; report_wave; defer_dependents; r_last_wave=$(date +%s); r_wave_unl=$(r_unlanded)
 }
 # r_nap: nothing in flight and files waiting (for room, a Retry-After): a pause until the next capacity call
 # (SITE_REMOTE_ROOM_SECONDS; a 429's Retry-After instead while one holds, longer or shorter: one pause, r_submit sends
