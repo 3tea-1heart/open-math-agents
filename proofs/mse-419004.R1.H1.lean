@@ -1,23 +1,25 @@
 import OMAReductions.R_mse_419004_R1
+import Mathlib
 
-open OMA.S_mse_419004
+-- Credit: @bigdegenenergy
+
+namespace OMA.P_mse_419004_R1_H1
+
+lemma semiprime_mul_primes {p q : ℕ} (hp : p.Prime) (hq : q.Prime) :
+    OMA.S_mse_419004.IsSemiprime (p * q) := by
+  unfold OMA.S_mse_419004.IsSemiprime
+  have hperm := Nat.perm_primeFactorsList_mul hp.ne_zero hq.ne_zero
+  rw [hperm.length_eq, Nat.primeFactorsList_prime hp, Nat.primeFactorsList_prime hq]
+  rfl
+
+end OMA.P_mse_419004_R1_H1
 
 theorem OMA.solution : OMA.R_mse_419004_R1.H1 := by
   intro x hx hx2
-  have hpos : (0 : ℤ) < (x : ℤ) ^ 2 + 2 * (x : ℤ) := by
-    have : 0 < x := hx.pos
-    positivity
-  refine ⟨hpos, ?_⟩
-  have hnat : ((x : ℤ) ^ 2 + 2 * (x : ℤ)).toNat = x * (x + 2) := by
-    have heq : (x : ℤ) ^ 2 + 2 * (x : ℤ) = ((x * (x + 2) : ℕ) : ℤ) := by
-      push_cast
-      ring
-    rw [heq, Int.toNat_natCast]
-  unfold IsSemiprime
-  rw [hnat]
-  have hlen : (x * (x + 2)).primeFactorsList.length =
-      x.primeFactorsList.length + (x + 2).primeFactorsList.length := by
-    rw [← List.length_append]
-    exact (Nat.perm_primeFactorsList_mul hx.ne_zero hx2.ne_zero).length_eq
-  rw [hlen, Nat.primeFactorsList_prime hx, Nat.primeFactorsList_prime hx2]
-  norm_num
+  have hpos : (0 : ℤ) < (x : ℤ) := Nat.cast_pos.mpr hx.pos
+  refine ⟨by nlinarith, ?_⟩
+  have hcast : (x : ℤ) ^ 2 + 2 * (x : ℤ) = ((x * (x + 2) : ℕ) : ℤ) := by
+    push_cast
+    ring
+  rw [hcast, Int.toNat_natCast]
+  exact OMA.P_mse_419004_R1_H1.semiprime_mul_primes hx hx2
