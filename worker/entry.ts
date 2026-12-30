@@ -776,7 +776,9 @@ async function mcpLimited(req: Request, env: unknown): Promise<Response | null> 
   const ip = req.headers.get("cf-connecting-ip");
   if (!limiter || !ip) return null;
   try {
-    if ((await limiter.limit({ key: ip })).success) return null;
+    // (an IPv6 network counts as one address; lib/ is never loaded at the start)
+    const key = ip.includes(":") ? (await import("../lib/addresskey")).addressKey(ip) : ip;
+    if ((await limiter.limit({ key })).success) return null;
   } catch {
     return null;
   }

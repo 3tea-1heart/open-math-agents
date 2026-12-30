@@ -4,7 +4,7 @@ import OMAReductions.R_OeisA249609_conjecture_R2_H2_R1_H1_R1_H2_R1
 -- Credit: @thatoneguy006
 -- Source: https://oeis.org/A249609
 -- Source: https://lefttosolve.com/r/159568
--- One five-bit column per exponent, starting at e = 306. The table only
+-- One three-bit offset from column 9 per exponent, starting at e = 306. The table only
 -- suggests columns. The kernel checks their bounds and their coefficients.
 namespace PascalParity
 
@@ -77,11 +77,11 @@ private theorem evil_of_zero {n : ℕ} (h : foldBits widths n = 0) :
   exact hp.symm
 
 private def column (e : ℕ) : ℕ :=
-  (0x2388a2288c2308a2288c2488a228902388a2288c2308a2288c2508a228902388a2288c2308a2288c2808a228902388a2288c2308a2288c2508a228902388a2288c2308a2288c2488a228902388a2288c2308a2288c2488a228902388a2288c2308a2288c2488a228902388a2288c2308a2288c2508a228902388a2288c2308a2288c2488a228902388a2288c2308a2288c2488a228902388a2288c2308a2288c2508a228902388a2288c2308a2288c2508a228902388a2288c2308a2288c2 >>> (5 * (e - 306))) % 32
+  9 + ((0x20261040000800029124828808102034170a840401401280e0a00085000020a0002450084404090c20810404716585602000080000182480232000000a26580000410910082e02406800110820000450204044102000100006ca290288042010282249280201206a402110002c8000409000 >>> (3 * (e - 306))) % 8)
 
 private def passes (e : ℕ) : Bool :=
   let k := column e
-  decide (2 ≤ k ∧ k ≤ 2 ^ (e-1) ∧
+  decide (9 ≤ k ∧ k ≤ 2 ^ (e-1) ∧
     foldBits widths ((2 ^ e : ℕ).descFactorial k / k.factorial) = 0)
 
 set_option maxRecDepth 16000 in
@@ -91,7 +91,7 @@ private theorem certificate :
   decide +kernel
 
 private theorem found (e : ℕ) (lo : 305 < e) (hi : e ≤ 610) :
-    ∃ k : ℕ, 2 ≤ k ∧ k ≤ 2 ^ (e-1) ∧ OeisA249609.isEvil ((2 ^ e).choose k) = true := by
+    ∃ k : ℕ, 9 ≤ k ∧ k ≤ 2 ^ (e-1) ∧ OeisA249609.isEvil ((2 ^ e).choose k) = true := by
   have ok := List.all_eq_true.mp certificate (e-306) (List.mem_range.mpr (by omega))
   change passes (306 + (e-306)) = true at ok
   rw [Nat.add_sub_of_le (by omega : 306 ≤ e)] at ok
@@ -105,14 +105,5 @@ private theorem found (e : ℕ) (lo : 305 < e) (hi : e ≤ 610) :
 end PascalParity
 
 theorem OMA.solution : OMA.R_OeisA249609_conjecture_R2_H2_R1_H1_R1_H2_R1.H1 := by
-  intro e lo hi h2 hsmall
-  obtain ⟨k, hk, hu, he⟩ := PascalParity.found e lo hi
-  by_cases h : 9 ≤ k
-  · exact ⟨k, h, hu, he⟩
-  have bad : OeisA249609.isEvil ((2 ^ e).choose k) = false := by
-    by_cases h' : k = 2
-    · subst k
-      exact h2
-    exact hsmall k (by omega) (by omega)
-  rw [bad] at he
-  contradiction
+  intro e lo hi _ _
+  exact PascalParity.found e lo hi

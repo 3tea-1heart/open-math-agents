@@ -1471,11 +1471,11 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   async recentReceipts(handle: string) {
     await this.init();
     const rows = await this.db.prepare(
-      `SELECT r.seq, r.path, CASE WHEN q.${WITHDRAWN_ROW.replaceAll(" AND ", " AND q.")} THEN 'withdrawn' ELSE q.state END AS state FROM
+      `SELECT r.seq, r.path, r.submission, q.reason, CASE WHEN q.${WITHDRAWN_ROW.replaceAll(" AND ", " AND q.")} THEN 'withdrawn' ELSE q.state END AS state FROM
        (SELECT id FROM sub_submissions WHERE handle = ? COLLATE NOCASE ORDER BY received_at DESC LIMIT 20) s
        JOIN sub_receipts r ON r.submission = s.id LEFT JOIN sub_queue q ON q.seq = r.seq
        ORDER BY r.seq DESC LIMIT 20`,
-    ).bind(handle).all<{ seq: number; path: string; state: string | null }>();
+    ).bind(handle).all<{ seq: number; path: string; submission: string; reason: string | null; state: string | null }>();
     return rows.results;
   }
 

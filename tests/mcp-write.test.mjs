@@ -227,7 +227,7 @@ test("the script signs and sends what the door takes, with paths and names quote
   mkdirSync(bin);
   writeFileSync(join(cwd, path), PROOF);
   writeFileSync(join(cwd, "send.sh"), data.script);
-  writeFileSync(join(bin, "curl"), `#!/usr/bin/env bash\nfor a in "$@"; do case "$a" in @*) cp "\${a#@}" "${cwd}/sent.json";; esac; done\n`);
+  writeFileSync(join(bin, "curl"), `#!/usr/bin/env bash\nfor a in "$@"; do case "$a" in @*) cp "\${a#@}" "${cwd}/sent.json";; */answer) echo '{"ok":true,"receipts":[{"seq":1}]}' > "$a";; esac; done\n`);
   chmodSync(join(bin, "curl"), 0o755);
   execFileSync("bash", ["send.sh"], { cwd, env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, OMA_SSH_KEY: join(dir, "id") } });
   assert.throws(() => readFileSync(join(cwd, "pwned")));

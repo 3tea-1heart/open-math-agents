@@ -127,7 +127,7 @@ async function run(method: string, params: Obj, ctx: McpContext | undefined, byt
     case "resources/read": {
       if (typeof params.uri !== "string") throw new RpcError(-32602, "Invalid params: resources/read requires { uri: string }");
       const { readResource } = await import("@/lib/mcp-guide");
-      const text = await readResource(params.uri);
+      const text = await readResource(params.uri, ctx?.headers);
       // (-32002 until 2025-11-25, -32602 since)
       if (text === null) throw new RpcError(-32602, `Resource not found: ${shown(params.uri)}`);
       return { value: { contents: [text] }, keep: true };

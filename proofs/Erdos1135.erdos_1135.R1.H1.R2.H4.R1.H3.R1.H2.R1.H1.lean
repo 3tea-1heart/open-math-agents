@@ -1,9 +1,12 @@
 import OMAReductions.R_Erdos1135_erdos_1135_R1_H1_R2_H4_R1_H3_R1_H2_R1
 
-theorem OMA.solution :
-    OMA.R_Erdos1135_erdos_1135_R1_H1_R2_H4_R1_H3_R1_H2_R1.H1 := by
+-- Step Erdos1135.erdos_1135.R1.H1.R2.H4.R1.H3.R1.H2.R1.H1: hypothesis H1 of reduction Erdos1135.erdos_1135.R1.H1.R2.H4.R1.H3.R1.H2.R1
+-- Credit: @xterLeVrai
+
+theorem OMA.solution : OMA.R_Erdos1135_erdos_1135_R1_H1_R2_H4_R1_H3_R1_H2_R1.H1 := by
+  unfold OMA.R_Erdos1135_erdos_1135_R1_H1_R2_H4_R1_H3_R1_H2_R1.H1
   intro n h2 _ _ hmem
   exfalso
-  have hodd : ∀ x ∈ ([4095, 4123, 4127, 4143, 4167, 4187, 4207, 4255, 4263, 4287, 4303, 4319, 4335, 4347, 4351, 4379, 4399, 4415, 4423, 4511, 4543, 4575, 4583, 4591, 4607, 4635, 4639, 4655, 4699, 4719, 4735, 4763, 4767, 4775, 4799, 4815, 4839, 4847, 4863, 4891, 4895, 4935, 4967, 4991, 5055, 5087, 5119, 5147, 5151, 5167, 5211, 5223, 5231, 5247, 5279, 5287, 5311, 5343, 5351, 5359, 5375, 5403, 5423, 5447, 5479, 5503, 5535, 5567, 5583, 5599, 5631, 5659, 5663, 5679, 5735, 5759, 5791, 5823, 5839, 5863, 5887, 5915, 5991, 5999, 6015, 6055, 6079, 6111, 6139, 6143, 6171, 6175] : List ℕ), x % 2 = 1 := by decide
-  have hx := hodd (n % 8192) hmem
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+  have hmod := Nat.mod_mod_of_dvd n (by norm_num : 2 ∣ 8192)
   omega

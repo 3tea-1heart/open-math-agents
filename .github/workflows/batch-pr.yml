@@ -1425,7 +1425,7 @@ jobs:
           BATCH_READ_LOCAL: ${{ vars.BATCH_READ_LOCAL || '0' }}   # (1: a batch's read negotiates from main alone and skips a head already here, tools/lane_rest.sh lane_take)
           # (1: a shard's small batches that can land something now go first, after the blockers, one per author per pass; at
           # most BATCH_READY_FILES files each, begun in the first BATCH_READY_SHARE percent of a pass: tools/batch_pr.sh)
-          BATCH_READY_FIRST: ${{ vars.BATCH_READY_FIRST || '0' }}
+          BATCH_READY_FIRST: ${{ vars.BATCH_READY_FIRST || '1' }}
           BATCH_READY_FILES: ${{ vars.BATCH_READY_FILES || '2' }}
           BATCH_READY_SHARE: ${{ vars.BATCH_READY_SHARE || '70' }}
           LANE_CHECKOUT_DIRECT: ${{ vars.LANE_CHECKOUT_DIRECT || '1' }}   # (0: as before 29 Dec, tools/lane_rest.sh lane_checkout)

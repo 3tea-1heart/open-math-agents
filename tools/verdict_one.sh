@@ -2592,6 +2592,9 @@ case "$VERDICT" in
           GMRC=2; echo "already on main ($FPATH listed at $lint_main)" > git_merge.log; echo "git merge (2): already on main, seen before the group turn"
         elif GM="$(gitmerge)"; then MERGED=1; MERGE_SHA="$GM"; echo "merged by git: $GM"; else GMRC=$?; echo "git merge ($GMRC): $(tail -c 300 git_merge.log)"; fi
         gm_ticks_merge
+        # Parked (tools/merger_park.sh): base is the dispatcher's checkout now; the credit takes the file kept at that time.
+        if [[ -e parked ]]; then export GIT_NO_LAZY_FETCH=1; fi
+        if [[ $MERGED == 1 && -s parked.blob ]]; then INTAKE_BLOB=$(< parked.blob); export CREDIT_SOURCE_FILE="$PWD/parked.lean"; fi
       fi
       # git_merge.sh could not confirm the head it deferred (moved, or its pull ref missing: the alternate read needs
       # today's per-review check): the retry takes today's path.

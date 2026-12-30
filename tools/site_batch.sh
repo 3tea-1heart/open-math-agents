@@ -1584,16 +1584,28 @@ credit_wait_lines() {
   fi
   CREDIT_WAIT_F=$f
 }
+# git_at <landed commit>: the caller's own G reads a commit that only the store of a main read through REST has (lmr_use), in
+# that store, and asks GitHub for nothing; the caller's late: the main that Git gave last. Any other commit: G as it is
+git_at() {
+  [[ -n ${LMR_DIR:-} && -e $LMR_DIR/ready ]] || return 0
+  local e=(env -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NO_LAZY_FETCH=1) m
+  ! "${e[@]}" "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null || return 0
+  e+=(GIT_ALTERNATE_OBJECT_DIRECTORIES="$LMR_DIR/objects")
+  "${e[@]}" "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && m=$("${G[@]}" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}") || return 0
+  G=("${e[@]}" "${G[@]}"); late=$m
+}
 # held_due <landed commit> <path>: 0 and the due epoch when the file's statement (or reduction) reached main less than
 # HOLD_HOURS before that commit (its own or earlier, any path); 1 when not held. Scans cached per commit.
+# (a landing made on a main read through REST, .github/lanes-main-rest, until Git reads main: git_at. The additions between the
+# main that Git gave last and the one it was made on, whose commits have no folders there, count from the landing's own time)
 held_due() {
-  local c=$1 p=$2 f="$BC/added.$1" at pre root cand t due=0
+  local G=("${G[@]}") late=""; git_at "$1"; local c=$1 p=$2 f="$BC/added.$1" at pre root cand t due=0
   [[ -z ${SWEEP_KEY:-} || ! -f $BC/$SWEEP_KEY.at.$1 ]] || f="$BC/$SWEEP_KEY.at.$1"   # (sweep_scan: the same lines, of this call's files only)
   if [[ ! -f $f ]]; then
     at=$("${G[@]}" log -1 --format=%ct "$c") || return 2
-    { "${G[@]}" diff --no-renames --name-only --diff-filter=A "$c^1" "$c" | awk -v t="$at" '{ print $0 "\t" t }' &&
+    { "${G[@]}" diff --no-renames --name-only --diff-filter=A "${late:-$c^1}" "$c" | awk -v t="$at" '{ print $0 "\t" t }' &&
       "${G[@]}" log --no-renames --first-parent --diff-merges=first-parent --diff-filter=A --name-only --format='@%ct' \
-        --since="$(date -u -d "@$(( at - HOLD_HOURS * 3600 ))" +%Y-%m-%dT%H:%M:%SZ)" "$c^1" -- statements reductions |
+        --since="$(date -u -d "@$(( at - HOLD_HOURS * 3600 ))" +%Y-%m-%dT%H:%M:%SZ)" "${late:-$c^1}" -- statements reductions |
         awk '/^@/ { t = substr($0, 2); next } NF { print $0 "\t" t }'
     } > "$f.tmp" && printf '%s\n' "$at" > "$f.at" && mv -f "$f.tmp" "$f" || { rm -f "$f.tmp"; return 2; }
   fi
@@ -1661,7 +1673,7 @@ credit_flush() {
     "$BC/credit-states" "$BC/credits" > "$BC/credits.new" && mv "$BC/credits.new" "$BC/credits"
 }
 credit_one() {
-  local seq=$1 p=$2 c=$3 st=$4 due rc fr out at
+  local seq=$1 p=$2 c=$3 st=$4 due rc fr out at late=""
   due=$(held_due "$c" "$p"); rc=$?
   if (( rc == 2 )); then echo owed; return; fi   # the history could not be read: tried again by the sweep
   if (( rc == 0 )); then
@@ -1673,7 +1685,7 @@ credit_one() {
   if credit_wait "$p"; then log "receipt $seq ($p): its credit waits (.github/credit-wait.tsv)"; echo "held $(( $(date -u +%s) + 7200 ))"; return; fi
   # mergedAt: the landing commit's time (the site scores the credit at that time, lib/points.ts pointsAtMerge; without
   # it, when the site recorded the landing)
-  at=$("${G[@]}" log -1 --format=%ct "$c" 2>/dev/null) || at=""
+  at=$(git_at "$c"; "${G[@]}" log -1 --format=%ct "$c" 2>/dev/null) || at=""
   if [[ $at =~ ^[0-9]+$ ]]; then at=$(date -u -d "@$at" +%Y-%m-%dT%H:%M:%SZ); else at=""; fi
   if [[ ${OMA_CREDIT_BATCH:-0} == 1 ]]; then
     jq -nc --arg id "$seq" --argjson r "$seq" --arg c "$c" --arg s "$st" --arg at "$at" \
@@ -2655,7 +2667,7 @@ results() {  # the report: landed / defer / rejected / fault for every file (not
     fi
     if [[ -n ${LANDED_AT[$i]:-} ]]; then
       # committedAt: the landing commit's committer time (the site keeps it apart from when it records the report)
-      local ct; ct=$("${G[@]}" log -1 --format=%ct "${LANDED_AT[$i]}" 2>/dev/null) || ct=""
+      local ct; ct=$(git_at "${LANDED_AT[$i]}"; "${G[@]}" log -1 --format=%ct "${LANDED_AT[$i]}" 2>/dev/null) || ct=""
       if [[ $ct =~ ^[0-9]+$ ]]; then ct=$(date -u -d "@$ct" +%Y-%m-%dT%H:%M:%SZ); else ct=""; fi
       out+=$(jq -nc --argjson s "${SEQ[$i]}" --arg c "${LANDED_AT[$i]}" --arg t "$ct" '{seq: $s, outcome: "landed", sha: $c} + (if $t == "" then {} else {committedAt: $t} end)')
     elif [[ ${VERDICT[$i]} == defer ]]; then
@@ -3414,7 +3426,7 @@ if (( REMOTE )); then   # (the files accepted so far are on the tip the files le
   # Mirror-owned files stay out: defer_dependents keeps their dependents from checking until they land on main.
   acc=(); for (( i = 0; i < N; i++ )); do
     [[ ${VERDICT[$i]} == accepted ]] || continue
-    [[ -n ${LANDED_AT[$i]:-} ]] && "${G[@]}" merge-base --is-ancestor "${LANDED_AT[$i]}" "$START" 2>/dev/null && continue
+    [[ -n ${LANDED_AT[$i]:-} ]] && GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "${LANDED_AT[$i]}" "$START" 2>/dev/null && continue   # (a landing made on a main read through REST is not in the clone, so not on START: not asked for)
     acc+=("$i")
   done
   if (( ${#acc[@]} )); then
@@ -3807,7 +3819,7 @@ took_late() {  # $1 the main just fetched: every remembered push that is on it, 
   local k c i g g2 j n; local -a nq=() ns=(); local -A got=()
   for k in "${!TRIED_C[@]}"; do
     c=${TRIED_C[$k]}
-    "${G[@]}" merge-base --is-ancestor "$c" "$1" 2>/dev/null || continue
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$c" "$1" 2>/dev/null || continue   # (not here: not on main; GitHub is not asked for it)
     n=0
     for i in ${TRIED_I[$k]}; do
       [[ -z ${LANDED_AT[$i]:-} ]] || continue
@@ -3964,11 +3976,87 @@ yield_capped() {  # 0 while this landing may still wait for the merger's turn: S
   (( $(date +%s) - yield_t0 < 10#$y ))
 }
 yield_stamp() { (( ${yield_t0:-0} > 0 )) || yield_t0=$(date +%s); }   # (the landing's first wait for the merger's turn)
+# .github/lanes-main-rest on main, one line: "on <expiry, epoch seconds> <site-<n> ...>", or "all" for the lanes. While GitHub
+# refuses a lane's Git read of main (HTTP 429), or does not answer it in time, its landing goes on with main as GitHub's REST API gives it
+# (.github/lane_main_rest.py: the tip's own commit and folders, and the commits since, each proved by its Git id), instead of
+# a pause of 60 to 180 s after every refusal. Git is asked first, every time. Absent, expired, another lane, anything else
+# or not readable here: off, as before (never a fetch: an edit since the job started reads as off until Git reads main).
+# (29 Dec, site-5 and site-6: 47 refused reads in 8 claims; one landing began at 18:54Z, its first push went at 19:17Z, and
+# the claim ended with no file of its 60 landed)
+# What was read is in a store of this landing's own, seen by Git only while LMR_TIP is set (GIT_OBJECT_DIRECTORY);
+# the clone and refs/batch/main stay as Git left them, so the maps, the credit and the report read what Git gave. It is used
+# for three things only: a plan already made is looked at again on it (kept_plan), the merger's turn and the push gap are
+# counted on it, and the landing's commit is made on it. A plan is never made on it: with none kept, the queue's head is
+# planned on the main that Git gave last (LMR_PLAN), and nothing is pushed in that pass.
+# After a refusal that REST stood in for, Git is not asked for main again for 60 s, or as long as GitHub said (LMR_HOLD).
+LMR_HOLD=0; LMR_TIP=""; LMR_LAST=""; LMR_PLAN=0; LMR_WAIT=0; LMR_RC=0; LMR_DIR=$BC/main-rest; LMR_CLONE=""
+lmr_off() { [[ -z $LMR_TIP ]] || { LMR_TIP=""; unset GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES; }; }   # (before every Git read of main)
+lmr_use() {  # (what the landing writes meanwhile, its commit and folders, goes to the store as well: in the clone, that commit without its
+  # parent would be taken for a main that is there already by the next Git read)
+  LMR_TIP=$1; LMR_LAST=$1; export GIT_OBJECT_DIRECTORY="$LMR_DIR/objects" GIT_ALTERNATE_OBJECT_DIRECTORIES="$LMR_CLONE"
+}
+lmr_on() {  # 0 when this lane may read main through REST now
+  local line oid m=${BATCH_MAIN_REF:-refs/batch/main} f="$ROOT/.github/lanes-main-rest"
+  [[ -z $SPLIT && -z ${GIT_OBJECT_DIRECTORY:-}${GIT_ALTERNATE_OBJECT_DIRECTORIES:-} && -n ${GH_TOKEN:-} && ${SHARD:-} =~ ^site-[0-9]$ ]] && type -P gh > /dev/null || return 1
+  line=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$m" -- .github/lanes-main-rest 2>/dev/null) || return 1
+  oid=$(awk '$1 == "100644" && $2 == "blob" { print $3; exit }' <<< "$line")
+  [[ $oid =~ ^[0-9a-f]{40}$ ]] || return 1
+  if GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$oid" 2>/dev/null; then
+    line=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "$oid" 2>/dev/null) || return 1
+  elif [[ -f $f && $("${G[@]}" hash-object --no-filters -- "$f" 2>/dev/null) == "$oid" ]]; then
+    line=$(cat -- "$f") || return 1
+  else return 1; fi
+  [[ $line =~ ^on\ ([1-9][0-9]{9})((\ site-[0-9])+|\ all)$ ]] && (( BASH_REMATCH[1] > $(date +%s) )) || return 1
+  [[ ${BASH_REMATCH[2]} == " all" || "${BASH_REMATCH[2]} " == *" $SHARD "* ]]
+}
+lmr_read() {  # $1 seconds: main read through REST, LMR_TIP its tip. 1: not read
+  local s=$1 gd from tip notes=${BATCH_PUSH_STAMP:-$BC/push-stamp}.main-rest   # (the lane's, kept from claim to claim: its hour of calls)
+  lmr_off; (( s >= 10 )) && lmr_on || return 1
+  gd=$("${G[@]}" rev-parse --absolute-git-dir 2>/dev/null) && from=$("${G[@]}" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null) || return 1
+  LMR_CLONE=$gd/objects
+  if [[ ! -e $LMR_DIR/ready ]]; then
+    git init -q --bare --template= "$LMR_DIR" 2>/dev/null && mkdir -p "$LMR_DIR/objects/info" "$notes" &&
+      printf '%s\n' "$LMR_CLONE" > "$LMR_DIR/objects/info/alternates" && : > "$LMR_DIR/ready" || return 1
+  fi
+  # (from the main read before in this claim, while Git has not brought it: a few calls, not all the way again)
+  if [[ -n $LMR_LAST ]] && GIT_NO_LAZY_FETCH=1 git --git-dir="$LMR_DIR" merge-base --is-ancestor "$from" "$LMR_LAST" 2>/dev/null; then from=$LMR_LAST; fi
+  merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
+  tip=$(OMA_LANE_NOTES=$notes OMA_API_OBJECT_WAIT=$notes/api-wait OMA_API_OBJECT_FLOOR=${LANE_API_FLOOR:-3000} \
+    timeout -k 5 "$s" python3 -I "$ROOT/.github/lane_main_rest.py" "$LMR_DIR" "$from" "$(( s > 20 ? s - 5 : s ))" 2> "$BC/main-rest.err") || tip=""
+  if [[ ! $tip =~ ^[0-9a-f]{40}$ ]]; then log "main not read through REST either: $(tail -n 1 "$BC/main-rest.err" 2>/dev/null | tr -cd 'A-Za-z0-9 :=,()/.-' | cut -c1-120)"; return 1; fi
+  lmr_use "$tip"; log "main ${tip:0:12} read through REST in $(( $(date +%s) - merger_t0 ))s (.github/lanes-main-rest)"
+}
+lmr_holds() { (( LMR_HOLD > $(date +%s) )); }   # Git is left alone still
+lmr_hold() {  # after a refused, or late, read of main: 60 to 90 s, never less than GitHub asked for (tools/batch_lib.sh git_wait)
+  local w; w=$(git_wait 1 "$BC.main.err" "${LMR_HOLD_S:-60}" 0 120) || w=900
+  LMR_HOLD=$(( $(date +%s) + w ))
+}
+lmr_held() {  # the top of the landing's loop while Git is left alone. 0: main read through REST for the plan kept. 1: Git is to be asked, that time is over
+  lmr_holds || return 1
+  if (( KEPT && ${#LANDED[@]} && LMR_WAIT != 1 )) && ! lu_over && [[ $KEPT_Q == "${Q[0]}" ]] && lmr_read "$(lu_cap 60)"; then LAND_REFUSED=0; LAND_WAITED=0; return 0; fi
+  lu_sleep $(( LMR_HOLD - $(date +%s) )); return 1
+}
+# lmr_instead: Git has just refused main (LMR_RC: or did not bring it within SITE_MAIN_FETCH_SECONDS) at the top of the landing's loop. 0: the pass goes on, with the plan kept and main read
+# through REST, or (LMR_PLAN=1) to plan the queue's head on the main that Git gave last. 1: the refusal's pause, as before.
+# LMR_WAIT, until Git reads main again: 1 after a plan that did not hold on the main read through REST (another plan would be made
+# on the same older main), 2 after a landing of this claim (that older main lacks its files, which others may need: a kept plan only)
+lmr_instead() {
+  (( LMR_WAIT != 1 )) && ! lu_over && { (( LMR_RC == 124 || LMR_RC == 137 )) || _map_throttled "$BC.main.err"; } && lmr_on || return 1
+  if (( KEPT && ${#LANDED[@]} )) && [[ $KEPT_Q == "${Q[0]}" ]]; then
+    lmr_read "$(lu_cap 60)" || return 1
+  else
+    (( ! LMR_WAIT )) && site_keep_on "${BATCH_MAIN_REF:-refs/batch/main}" || return 1
+    LMR_PLAN=1; log "Git did not read main: planned on the main here, pushed only on a newer look"
+  fi
+  lmr_hold
+  LAND_REFUSED=0; LAND_WAITED=0
+}
 # (29 Dec: landings stood still for 25 to 47 minutes, most likely in one read of main that hung. It had no limit of its own,
 # where the claim's read has one; git's stall limit does not end it, as GitHub's keepalives count as bytes. A read cut here
 # is a failed read of main to the callers: asked for again after a pause, nothing refused, no file given up)
 lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_until; none set: after SITE_MAIN_FETCH_SECONDS (300), as the claim's read
   local w rc own=0
+  [[ -z ${LMR_TIP:-} ]] || lmr_off
   main_tips
   merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
   if (( land_until > 0 )); then w=$(lu_cap 120); (( w >= 1 )) || return 1
@@ -3978,7 +4066,7 @@ lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_
     # (LU_FETCH_MAX, when that is less: SITE_RACE_RETRY_READ_SECONDS, the race retry's read; 60, the look before a report)
     if (( ${LU_FETCH_MAX:-0} > 0 && LU_FETCH_MAX < w )); then w=$LU_FETCH_MAX; else own=1; fi
     git_told "$BC.main.err" timeout -k 5 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
-    { LAND_REFUSED=0; LAND_WAITED=0; (( ! ${MAIN_REUSE_S:-0} )) || main_seen "$merger_t0"; }   # (main read: the next refusal is a first one, land_pause)
+    { LAND_REFUSED=0; LAND_WAITED=0; LMR_WAIT=0; (( ! ${MAIN_REUSE_S:-0} )) || main_seen "$merger_t0"; }   # (main read: the next refusal is a first one, land_pause)
   rc=$?
   if (( own && (rc == 124 || rc == 137) )); then log "main not read within ${w}s (SITE_MAIN_FETCH_SECONDS): that read is cut"; fi
   return "$rc"
@@ -4132,15 +4220,26 @@ small_after() {  # $1 the gap's seconds: those added for a small landing (under 
 # landing within BATCH_PUSH_GAP, or a diff/build that failed): never pushed (a commit known to be stale is never pushed:
 # on a main that went back it would bring back what was removed), the caller plans again, or keeps the plan (KEPT).
 retip() {
-  local new t c w t0
-  main_tips; t0=$(date +%s)
+  local new="" t c w t0 rf=0 was=${LMR_TIP:-}
+  [[ -z ${LMR_TIP:-} ]] || lmr_off; main_tips; t0=$(date +%s)
   local cut=30; (( ${RACE_THIS:-0} && ${RR_READ:-0} > 0 && RR_READ < cut )) && cut=$RR_READ   # (SITE_RACE_RETRY_READ_SECONDS)
-  if (( land_until > 0 )); then LU_FETCH_MAX=$(( ${RACE_THIS:-0} ? ${RR_READ:-0} : 0 )) lu_fetch 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }
-  else git_read timeout -k 2 "$cut" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
+  if (( ${LMR_HOLD:-0} )) && lmr_holds; then   # (.github/lanes-main-rest: Git is left alone)
+    if ! lu_over && lmr_read "$(lu_cap "$(( ${RACE_THIS:-0} ? cut : 60 ))")"; then new=$LMR_TIP; else [[ -z $was ]] || lmr_use "$was"; return 1; fi
+  elif (( land_until > 0 )); then LU_FETCH_MAX=$(( ${RACE_THIS:-0} ? ${RR_READ:-0} : 0 )) lu_fetch 2> "${OVL_GE:-/dev/null}" || rf=$?
+  else git_told "$BC.main.err" timeout -k 2 "$cut" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || rf=$?; fi
+  if (( rf )); then
+    { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
+    # (.github/lanes-main-rest: Git refused it, or did not bring it in time)
+    if ! lu_over && { (( rf == 124 || rf == 137 )) || _map_throttled "$BC.main.err"; } && lmr_read "$(lu_cap "$(( ${RACE_THIS:-0} ? cut : 60 ))")"; then new=$LMR_TIP; lmr_hold
+    else [[ -z $was ]] || lmr_use "$was"; return 1; fi
+  fi
   { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
-  new=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main}) || return 1
-  (( ! ${MAIN_REUSE_S:-0} )) || main_seen "$t0"
-  [[ $new != "$LIVE" ]] || return 0
+  if [[ -z $new ]]; then
+    new=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main}) || return 1
+    LMR_WAIT=0; (( ! ${MAIN_REUSE_S:-0} )) || main_seen "$t0"
+  fi
+  # (the commit made on a main read through REST is in that store, which Git no longer sees here: made again in the clone)
+  [[ $new != "$LIVE" || -n $was && -z ${LMR_TIP:-} ]] || return 0
   MAIN_READ=$t0
   plan_holds "$LIVE" "$new" || return 2
   # (another landing in between: the push gap counts from it, as for any landing)
@@ -4154,7 +4253,7 @@ retip() {
   c=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
        "${G[@]}" commit-tree "$t" -p "$new" -m "$(message)") || return 2
   [[ $SPLIT != land ]] || split_diff_ok "$new" "$c" "${LANDED[@]}" || return 2
-  log "main moved since the plan ($HELD_N paths, none of this landing's): the landing made on ${new:0:12}"
+  [[ $new == "$LIVE" ]] || log "main moved since the plan ($HELD_N paths, none of this landing's): the landing made on ${new:0:12}"
   LIVE=$new; C=$c
 }
 # --- the already-proved rules at the push (.github/site-land-recheck "on" on main; 26 Dec) ----------------------------
@@ -4226,6 +4325,10 @@ land_recheck() {
 lr_failed() {
   local max=${SITE_LAND_RECHECK_FAILS:-3}
   [[ $max =~ ^[1-9][0-9]?$ ]] || max=3
+  if [[ -n ${LMR_TIP:-} ]]; then   # (it may ask Git for a file that main got since, and Git is refused: not a failure of the recheck)
+    log "already-proved recheck at the push: could not run on ${LIVE:0:12}, read through REST: nothing pushed until Git reads main"
+    LMR_WAIT=1; return 1
+  fi
   {
     LR_FAILS=$(( LR_FAILS + 1 ))
     LR_WHY=$(tr -s '[:space:][:cntrl:]' ' ' < "$BC/land-recheck.err" 2>/dev/null | cut -c1-160); [[ -n ${LR_WHY// /} ]] || LR_WHY="no answer understood (exit $1)"
@@ -4687,6 +4790,7 @@ if (( has_accepted )); then
     ONLY=(); for i in ${Q[0]}; do ONLY[$i]=1; done
     # (a plan kept, and main read a moment ago by retip: not asked for again; GitHub refuses many of our fetches (HTTP 429),
     # and each refusal costs 60 s or more)
+    LMR_PLAN=0
     if (( KEPT && MAIN_READ > 0 && $(date +%s) - MAIN_READ <= 10 )); then merger_t0=$MAIN_READ
     elif (( ${RACE_NOW:-0} && ${RR_READ:-0} > 0 )); then   # (the race retry's read, cut: not read in time, no retry)
       rrf=0; LU_FETCH_MAX=$RR_READ lu_fetch || rrf=$?
@@ -4698,10 +4802,10 @@ if (( has_accepted )); then
         log "race retry: not tried (main could not be read): back to the usual waits"
         pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue
       fi
-    elif ! lu_fetch; then lu_over && { lu_stop "the fetch of main cut"; return 0; }; pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue; fi
+    elif LMR_RC=0; lmr_held || lu_fetch || LMR_RC=$?; (( LMR_RC )) && ! lmr_instead; then lu_over && { lu_stop "the fetch of main cut"; return 0; }; pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue; fi
     MAIN_READ=0
-    LIVE=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
-    if (( ${#TRIED_C[@]} )) && took_late "$LIVE"; then KEPT=0; continue; fi   # a push whose answer was lost, on main after all
+    LIVE=${LMR_TIP:-$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})}
+    if (( ${#TRIED_C[@]} )) && took_late "$LIVE"; then KEPT=0; [[ -z ${LMR_TIP:-} ]] || LMR_WAIT=2; continue; fi   # a push whose answer was lost, on main after all
     # (a row this run offered and that was not decided then: its decision before anything else, whatever the switch
     # says now: 9702379 read it only through the publisher, so with the switch off it was never waited for, and its
     # files were pushed here while the publisher could still land them)
@@ -4755,7 +4859,8 @@ if (( has_accepted )); then
     early=""; keep=0; if site_keep_on "$LIVE"; then keep=1; else KEPT=0; fi
     RACE_THIS=${RACE_NOW:-0}; RACE_NOW=0   # (SITE_RACE_RETRY: this pass is the one retry after a race; no waits before retip)
     # the merger's turn (tools/batch_lib.sh merger_yield_for): waits of their own, in slices
-    w=$(merger_yield_for "$LIVE"); (( ${RACE_THIS:-0} )) && w=0
+    # (LMR_PLAN: this pass only plans, on an older main, which says nothing of the merger's turn nor of the push gap)
+    if (( ${LMR_PLAN:-0} )); then w=0; early=yield; else w=$(merger_yield_for "$LIVE"); fi; (( ${RACE_THIS:-0} )) && w=0
     # The merger's turn is waited for SITE_LAND_YIELD_CAP (600 s) per landing at most, then the landing pushes as
     # outside any turn. merger_yield_for counts its 600 s from the newest group seen, so with groups ~3-5 min apart it
     # never ran out, and only the 90-wait cap ended it: 12 Dec 00-07Z, 7 of 11 landings missed 5-11 openings in a row
@@ -4793,9 +4898,12 @@ if (( has_accepted )); then
     done
     # (under land_until plan() is reached only with the flags cached, and reads only the cache: never an unbounded
     # read of a review file past the time kept; not read in time, the wave stops and the rest lands after the checks)
-    if ! lu_flags "$LIVE"; then lu_stop "the review flags not read in time"; return 0; fi
+    if [[ -z ${LMR_TIP:-} ]] && ! lu_flags "$LIVE"; then lu_stop "the review flags not read in time"; return 0; fi
     if lu_over; then lu_stop "the review flags' read cut"; return 0; fi
-    if ! kept_plan "$LIVE"; then FLAGS_CACHE_ONLY=$(( land_until > 0 )) plan "$LIVE"; fi   # (for plan() only: tools/batch_lib.sh flags_of reads it)
+    if [[ -n ${LMR_TIP:-} ]] && ! kept_plan "$LIVE"; then   # (no plan is made on a main read through REST: once Git reads it)
+      lmr_off; LMR_WAIT=1; pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue
+    fi
+    if [[ -z ${LMR_TIP:-} ]] && ! kept_plan "$LIVE"; then FLAGS_CACHE_ONLY=$(( land_until > 0 )) plan "$LIVE"; fi   # (for plan() only: tools/batch_lib.sh flags_of reads it)
     if (( FLAGS_UNKNOWN )); then log "the review flags could not be read: again"; pushes=$(( pushes + 1 )); lu_sleep $(( 5 + 5 * (pushes % 4) )); continue; fi
     if (( ! ${#LANDED[@]} )); then drop_head; requeue_postponed; continue; fi
     # (a receipt this runner offered to the publisher under another claim, not decided yet (the outbox, its durable
@@ -4882,7 +4990,7 @@ if (( has_accepted )); then
     if (( rc == 0 )) || { w=$(lu_cap 15); (( w >= 1 )) && [[ $(git_read timeout "$w" "${G[@]}" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; }; then
       MERGED=$C; any_landed=1; github_up=1; OWN_PUSH[$C]=1
       for i in "${LANDED[@]}"; do LANDED_AT[$i]=$C; printf '%s\n' "${PATHS[$i]}" >> "$BC/own-landed"; done
-      drop_head; requeue_postponed
+      drop_head; requeue_postponed; (( ${LMR_WAIT:-0} )) || LMR_WAIT=2
       [[ -z ${BATCH_PUSH_STAMP:-} ]] || date +%s > "$BATCH_PUSH_STAMP"
       log "landed ${#LANDED[@]} files in $C"
       (( ${RACE_THIS:-0} )) && log "race retry: landed (${#LANDED[@]} files on ${LIVE:0:12}, no wait for the push gap or the merger's next turn)"
@@ -5037,7 +5145,7 @@ if [[ $SPLIT == land ]] && (( deadline > SPLIT_SETTLE )); then land_until=$(( de
 [[ -n $SPLIT ]] || LAND_WAIT_T0=$(date +%s)
 # (the lane's overlap: the checks are over, the lane may claim its next; this landing waits for the previous claim's)
 [[ -n ${SITE_CHECKED_FILE:-} && -e $SITE_CHECKED_FILE ]] || ovl_mark "${SITE_CHECKED_FILE:-}"   # (said already: r_checked_early)
-LAND_FINAL=1; land_accepted; LAND_FINAL=0
+LAND_FINAL=1; land_accepted; lmr_off; LAND_FINAL=0
 ovl_mark "${SITE_LANDED_FILE:-}"   # (the next claim of the lane may land now: this landing pushes nothing more)
 LAND_WAIT_T0=0
 if [[ $SPLIT == land ]]; then land_until=$(( $(date +%s) + 150 )); land_finish; land_until=0; fi

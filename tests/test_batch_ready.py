@@ -34,7 +34,7 @@ class Ready(unittest.TestCase):
     def test_a_file_that_waits_for_another(self):
         self.assertEqual(run([(7, "x", ["proofs/a.R2.H1.lean"])]), [])                                # its reduction is nowhere
         self.assertEqual(run([(7, "x", ["reductions/a.R2.lean", "proofs/a.R2.H1.lean"])]), [7])       # it travels with it
-        self.assertEqual(run([(7, "x", ["proofs/new.lean"]), (8, "y", ["statements/new.lean"])]), [8])  # another batch has the statement
+        self.assertEqual(run([(7, "x", ["proofs/new.lean"]), (8, "y", ["statements/new.lean"])]), [])   # another batch has the statement, filed later: its place kept
         self.assertEqual(run([(7, "x", ["proofs/Erdos1.erdos_1.lean"])]), [7])                        # of the catalogue: no file
 
     def test_filing_order(self):
@@ -49,7 +49,15 @@ class Ready(unittest.TestCase):
                               (9, "z", ["reductions/a.R1.H1.R1.lean"])]), [9])
 
     def test_two_of_one_problem(self):
-        self.assertEqual(run([(n, f"u{n}", [f"proofs/a.R1.H{n}.lean"]) for n in (1, 2, 3)] + [(9, "z", ["proofs/b.lean"])]), [1, 2, 9])
+        self.assertEqual(run([(n, f"u{n}", [f"proofs/a.R1.H{n}.lean"]) for n in (1, 2, 3)] + [(9, "z", ["proofs/b.lean"])]), [1, 9])
+
+    def test_no_earlier_author_is_overtaken_in_a_tree(self):
+        old = (7, "x", ["reductions/a.R2.lean", "proofs/a.R2.H1.lean", "proofs/a.R2.H2.lean"])      # too large to go first
+        self.assertEqual(run([old, (8, "y", ["proofs/a.lean"]), (9, "z", ["proofs/b.lean"])]), [9])
+        self.assertEqual(run([old, (8, "X", ["proofs/a.lean"])]), [8])                                # the same author's
+        self.assertEqual(run([(7, "x", ["statements/a.lean"]), (8, "y", ["proofs/a.lean"])]), [8])     # nothing new there
+        twins = {"statements/oeis-a338059.lean", "statements/oeis-a338060.lean"}                      # (data/twins.json)
+        self.assertEqual(run([(7, "x", ["proofs/oeis-a338060.lean"]), (8, "y", ["proofs/oeis-a338059.lean"])], main=twins), [7])
 
     def test_shards_blockers_dead(self):
         rows = [(n, f"u{n}", [f"proofs/E{n}.lean"]) for n in range(1, 11)]

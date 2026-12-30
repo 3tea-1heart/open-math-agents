@@ -507,6 +507,16 @@ export async function keptCopy<T>(key: string, maxMs: number, as: "text" | "valu
   return p;
 }
 
+/** When the copy that keptCopy would give was made, from its first bytes: nothing is read whole or parsed. 0 without one. */
+export async function keptCopyAt(key: string, maxMs: number): Promise<number> {
+  const mine = Math.max(0, ...[key, textKey(key), oldKey(key)].map((k) => recall<unknown>(k)?.at ?? 0));
+  const fresh = (at: number) => Date.now() - at < FRESH_MS;
+  if (fresh(mine)) return mine;
+  const near = await edgeCache()?.match(jsonCacheRequest(key)).then((r) => (r?.body ? copyMadeAt(r.body) : 0)).catch(() => 0) ?? 0;
+  const at = Math.max(mine, near, fresh(near) ? 0 : await globalCopyAt(key));
+  return Date.now() - at < maxMs ? at : 0;
+}
+
 /** A computed value cachedIfOk may not share: carried through cachedJSON as a rejection, so nothing stores it. */
 class Unshared extends Error {
   value: unknown;
