@@ -1417,6 +1417,30 @@ purge_bounded() {
   wait "$pid"
   rm -rf "${PG_DIR:?}" "${MS_DIR:?}"; return 0
 }
+# .github/lanes-main-rest (its rules are with the landing's lmr_*, below): lmr_on, and what runs beside the claims under it
+lmr_on() {  # 0 when this lane may read main through REST now
+  local line oid m=${BATCH_MAIN_REF:-refs/batch/main} f="$ROOT/.github/lanes-main-rest"
+  [[ -z $SPLIT && -z ${GIT_OBJECT_DIRECTORY:-}${GIT_ALTERNATE_OBJECT_DIRECTORIES:-} && -n ${GH_TOKEN:-} && ${SHARD:-} =~ ^site-[0-9]$ ]] && type -P gh > /dev/null || return 1
+  line=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$m" -- .github/lanes-main-rest 2>/dev/null) || return 1
+  oid=$(awk '$1 == "100644" && $2 == "blob" { print $3; exit }' <<< "$line")
+  [[ $oid =~ ^[0-9a-f]{40}$ ]] || return 1
+  if GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$oid" 2>/dev/null; then
+    line=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "$oid" 2>/dev/null) || return 1
+  elif [[ -f $f && $("${G[@]}" hash-object --no-filters -- "$f" 2>/dev/null) == "$oid" ]]; then
+    line=$(cat -- "$f") || return 1
+  else return 1; fi
+  [[ $line =~ ^on\ ([1-9][0-9]{9})((\ site-[0-9])+|\ all)$ ]] && (( BASH_REMATCH[1] > $(date +%s) )) || return 1
+  [[ ${BASH_REMATCH[2]} == " all" || "${BASH_REMATCH[2]} " == *" $SHARD "* ]]
+}
+lmr_bg() {  # 0 when it is on, read on the newest main that the claims' reads left here (what runs beside them has none of its own)
+  local r G=(git -C "$WS")
+  r=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" for-each-ref --sort=-committerdate --count=1 --format='%(refname)' refs/batch/main refs/batch/main-s{0..9} refs/remotes/origin/main 2>/dev/null) && [[ -n $r ]] || return 1
+  BATCH_MAIN_REF=$r lmr_on
+}
+lmr_again() {  # $1 Git's error output, $2 the time (epoch) by which the next try has begun (0: none). 0: GitHub had refused (HTTP 429), the wait it asks for is over (git_wait: 60 s at least), ask once more
+  local w; _map_throttled "$1" && lmr_bg && w=$(git_wait 1 "$1" "${LMR_HOLD_S:-60}" "$2" 120) || return 1
+  log "GitHub refused a Git read: asked once more after ${w}s (.github/lanes-main-rest)"; sleep "$w" 9>&-
+}
 # --- the site's main observed (--main-observe) --------------------------------------------------------------------------
 # The site's main is usable for the PR ledger (docs/pr-ledger-put.md section 7) and its index for the door only while
 # main was observed at the site's commit within 30 minutes (main_sync's observed_at). Claim runs observe it before each
@@ -1440,14 +1464,18 @@ purge_bounded() {
 # --main-sync running, or another observation's delta, leaves it to that one). Within SITE_MAIN_OBSERVE_SECONDS (180)
 # and before SITE_DEADLINE. SITE_MAIN_SYNC=0: nothing.
 ms_observe() {  # $1: its budget (s)
-  local b=$1 end T st R P sid ans res t wsg m
+  local b=$1 end T st R P sid ans res t wsg m via=ls-remote err="$BC.main.err"
   end=$(( $(date +%s) + b )); ms_end=$(( end - 6 ))
   rm -rf "${MS_DIR:?}"; mkdir -p "$MS_DIR" || return 1
   t=$(ms_secs 20) || { log "main observe: no time left"; return 1; }
   MAIN_OBSERVED=$(date -u +%s)
   # (the checkout's remote, read only: ls-remote takes no lock and writes nothing in it)
-  T=$(git_read run_grp "$t" 2 "${G[@]}" -c protocol.version=2 ls-remote origin refs/heads/main 2> /dev/null | awk '$2 == "refs/heads/main" { print $1 }') &&
-    [[ $T =~ ^[0-9a-f]{40}$ ]] || { log "main observe: main's tip could not be read (ls-remote): nothing sent"; return 1; }
+  T=$(git_read run_grp "$t" 2 "${G[@]}" -c protocol.version=2 ls-remote origin refs/heads/main 2> "$err" | awk '$2 == "refs/heads/main" { print $1 }') || T=""
+  # (.github/lanes-main-rest: the tip from REST, one call; dated a minute back, as that answer may be some seconds old)
+  if [[ ! $T =~ ^[0-9a-f]{40}$ ]] && lmr_bg; then
+    via=REST; MAIN_OBSERVED=$(( $(date -u +%s) - 60 )); T=$(timeout -k 2 20 gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha 2> /dev/null) || T=""
+  fi
+  [[ $T =~ ^[0-9a-f]{40}$ ]] || { log "main observe: main's tip could not be read (ls-remote): nothing sent"; return 1; }
   printf '{"action":"main_state"}' > "$MS_DIR/state.json"
   st=$(main_api "$MS_DIR/state.json") && jq -e '.ok == true and (.state | type == "object")' <<< "$st" > /dev/null 2>&1 ||
     { log "main observe: the site's record could not be read: nothing sent"; return 1; }
@@ -1464,7 +1492,7 @@ ms_observe() {  # $1: its budget (s)
     ans=$(main_api "$MS_DIR/confirm.json") || { log "main observe: the confirmation of ${R:0:12} was not answered"; return 1; }
     res=$(jq -r '.result // ""' <<< "$ans" 2> /dev/null)
     if [[ $res == ok ]]; then
-      log "main observe: main is the site's ${R:0:12} (ls-remote): confirmed, observed $(date -u -d "@$MAIN_OBSERVED" +%H:%M:%SZ)"; return 0
+      log "main observe: main is the site's ${R:0:12} ($via): confirmed, observed $(date -u -d "@$MAIN_OBSERVED" +%H:%M:%SZ)"; return 0
     fi
     log "main observe: the confirmation of ${R:0:12} answered ${res:-nothing} (the record moved meanwhile)"; return 1
   fi
@@ -1475,6 +1503,10 @@ ms_observe() {  # $1: its budget (s)
   [[ $(cat "$MS_LEFT_FILE" 2> /dev/null) != "$R $T $m" ]] || return 0
   rm -f "$MS_LEFT_FILE"
   wsg=$("${G[@]}" rev-parse --absolute-git-dir 2> /dev/null) || { log "main observe: no git dir"; return 1; }
+  # (Git refused a moment ago: not asked again before the wait that it wants; --main-sync's lock is not held meanwhile)
+  if [[ $via == REST ]] && _map_throttled "$err" && ! lmr_again "$err" "$(( ms_end - 45 ))"; then
+    log "main observe: main moved (${R:0:12} -> ${T:0:12}), Git refused and no time left to ask it again: nothing sent"; return 1
+  fi
   exec 9> "$wsg/oma-main-sync.flock" || { log "main observe: cannot open --main-sync's lock"; return 1; }
   flock -n 9 || { log "main observe: main moved (${R:0:12} -> ${T:0:12}); a --main-sync (or another observation) runs on this checkout: left to it"; return 0; }
   t=$(( ms_end - $(date +%s) )); (( t <= 30 )) || t=30
@@ -1482,8 +1514,8 @@ ms_observe() {  # $1: its budget (s)
   GD="$wsg/oma-main-sync"; G=(git -C "$GD")
   t=$(( ms_end - $(date +%s) - 40 )); (( t <= 60 )) || t=60
   (( t >= 5 )) || { log "main observe: main moved (${R:0:12} -> ${T:0:12}), no time left to fetch it"; return 0; }
-  MAIN_OBSERVED=$(date -u +%s)
-  git_read run_grp "$t" 5 "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" ||
+  ms_main() { MAIN_OBSERVED=$(date -u +%s); local rc=0; git_read run_grp "$t" 5 "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" 2> "$err" || rc=$?; cat -- "$err" >&2; return "$rc"; }
+  ms_main || { lmr_again "$err" "$(( ms_end - 45 ))" && { t=$(( ms_end - $(date +%s) - 40 )); (( t <= 60 )) || t=60; (( t >= 5 )); } && ms_main; } ||
     { log "main observe: main moved (${R:0:12} -> ${T:0:12}) and could not be fetched: nothing sent"; return 1; }
   t=$(( end - $(date +%s) ))
   (( t >= 30 )) || { log "main observe: main moved (${R:0:12} -> ${T:0:12}), no time left for a delta"; return 0; }
@@ -1520,8 +1552,8 @@ if [[ ${1:-} == --main-sync ]]; then
       q=${SITE_PURGE_RESYNC_SECONDS:-90}; [[ $q =~ ^[0-9]+$ ]] || q=90; q=$(( 10#$q ))
       (( d == 0 || d >= $(date +%s) + q )) || q=$(( d - $(date +%s) ))
       if (( q >= 30 )); then
-        t0=$(date +%s); MAIN_OBSERVED=$(date -u +%s)
-        if git_read run_grp $(( q / 3 )) 3 "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF"; then
+        ms_main() { t0=$(date +%s); MAIN_OBSERVED=$(date -u +%s); local rc=0; git_read run_grp $(( q / 3 )) 3 "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" 2> "$BC.main.err" || rc=$?; cat -- "$BC.main.err" >&2; return "$rc"; }
+        if ms_main || { lmr_again "$BC.main.err" "$(( d == 0 ? 0 : d - q ))" && ms_main; }; then
           q=$(( q - ($(date +%s) - t0) ))
           if (( q >= 20 )); then MS_MAX_CALLS=1 ms_bounded delta "$q"; else log "main index: no time left to confirm the index before the purge"; fi
         else
@@ -3275,7 +3307,7 @@ with_files() {  # a tree of commit $1 plus the files whose indexes follow
 # checkout, and a claim whose tip cannot be checked out ends, its accepted files with it: tried again as with_files does.
 checkout_tip() {
   # (each try is cut after SITE_CHECKOUT_SECONDS (600), as a lane's first work tree is: tools/lane_rest.sh lane_tree)
-  local k=1 tries p s
+  local k=1 tries p s w
   tries=${SITE_TREE_TRIES:-3}; [[ $tries =~ ^[1-9]$ ]] || tries=3
   p=${SITE_TREE_RETRY_SECONDS:-10}; [[ $p =~ ^[0-9]{1,3}$ ]] || p=10
   s=${SITE_CHECKOUT_SECONDS:-600}; [[ $s =~ ^[1-9][0-9]{0,3}$ ]] || s=600
@@ -3283,11 +3315,15 @@ checkout_tip() {
   # site-0 and site-1: the checkouts that worked took under a minute, the ones that failed hung until the 600 s cut, three
   # times: 20 to 31 minutes at the end of a claim, the next claim waiting. A failure then gives the files back: below)
   if (( ${GIVE_BACK:-0} > 0 && ${GIVE_BACK:-0} < s )); then s=$GIVE_BACK; fi
-  until git_read timeout -k 5 "$s" "${G[@]}" checkout -q -f --detach "$TIP"; do
+  co_try() { local rc=0; git_read timeout -k 5 "$s" "${G[@]}" checkout -q -f --detach "$TIP" 2> "$BC.co.err" || rc=$?; cat -- "$BC.co.err" >&2; return "$rc"; }
+  until co_try; do
     (( ${GIVE_BACK:-0} > 0 )) && co_clear
     (( k < tries )) || return 1
-    log "${TIP:0:12} could not be checked out: try $(( k + 1 )) of $tries in $(( 10#$p * k )) s"
-    sleep $(( 10#$p * k )); k=$(( k + 1 ))
+    w=$(( 10#$p * k ))
+    # (.github/lanes-main-rest: after a refusal, HTTP 429, the wait that GitHub asks for, 60 s at least, as before any read again)
+    if (( w > 0 )) && _map_throttled "$BC.co.err" && lmr_on; then w=$(git_wait "$k" "$BC.co.err" "${LMR_HOLD_S:-60}" "${deadline:-0}" 120) || return 1; fi
+    log "${TIP:0:12} could not be checked out: try $(( k + 1 )) of $tries in $w s"
+    sleep "$w"; k=$(( k + 1 ))
   done
 }
 # co_clear (SITE_CHECKOUT_GIVE_BACK only): after a checkout try that failed or was cut (timeout -k: git killed while it
@@ -3989,25 +4025,17 @@ yield_stamp() { (( ${yield_t0:-0} > 0 )) || yield_t0=$(date +%s); }   # (the lan
 # counted on it, and the landing's commit is made on it. A plan is never made on it: with none kept, the queue's head is
 # planned on the main that Git gave last (LMR_PLAN), and nothing is pushed in that pass.
 # After a refusal that REST stood in for, Git is not asked for main again for 60 s, or as long as GitHub said (LMR_HOLD).
+# LMR_S: the seconds of the read at the top of the loop. An hour of main is 23 calls one after the other, 76 s (30 Dec, 1,000
+# commits): with 60 s that read never came to its end, try after try. Those after it start from there: 2 or 3 calls.
+# lmr_cut: a Git read that hangs is cut after 90 s, not 300, while REST can stand in for it (42 reads that worked, 29-30 Dec:
+# 28 s at most); LMR_MISS, REST gave nothing the last time: Git has its whole time again.
+LMR_S=${LMR_READ_S:-150}; LMR_MISS=0   # (LMR_READ_S, LMR_CUT_S, LMR_HOLD_S: the tests')
+lmr_cut() { lmr_off; if (( ! LMR_WAIT && ! LMR_MISS )) && lmr_on; then echo "${LMR_CUT_S:-90}"; else echo 0; fi; }   # (asked in a subshell: the caller's store is left as it is)
 LMR_HOLD=0; LMR_TIP=""; LMR_LAST=""; LMR_PLAN=0; LMR_WAIT=0; LMR_RC=0; LMR_DIR=$BC/main-rest; LMR_CLONE=""
 lmr_off() { [[ -z $LMR_TIP ]] || { LMR_TIP=""; unset GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES; }; }   # (before every Git read of main)
 lmr_use() {  # (what the landing writes meanwhile, its commit and folders, goes to the store as well: in the clone, that commit without its
   # parent would be taken for a main that is there already by the next Git read)
-  LMR_TIP=$1; LMR_LAST=$1; export GIT_OBJECT_DIRECTORY="$LMR_DIR/objects" GIT_ALTERNATE_OBJECT_DIRECTORIES="$LMR_CLONE"
-}
-lmr_on() {  # 0 when this lane may read main through REST now
-  local line oid m=${BATCH_MAIN_REF:-refs/batch/main} f="$ROOT/.github/lanes-main-rest"
-  [[ -z $SPLIT && -z ${GIT_OBJECT_DIRECTORY:-}${GIT_ALTERNATE_OBJECT_DIRECTORIES:-} && -n ${GH_TOKEN:-} && ${SHARD:-} =~ ^site-[0-9]$ ]] && type -P gh > /dev/null || return 1
-  line=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$m" -- .github/lanes-main-rest 2>/dev/null) || return 1
-  oid=$(awk '$1 == "100644" && $2 == "blob" { print $3; exit }' <<< "$line")
-  [[ $oid =~ ^[0-9a-f]{40}$ ]] || return 1
-  if GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$oid" 2>/dev/null; then
-    line=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "$oid" 2>/dev/null) || return 1
-  elif [[ -f $f && $("${G[@]}" hash-object --no-filters -- "$f" 2>/dev/null) == "$oid" ]]; then
-    line=$(cat -- "$f") || return 1
-  else return 1; fi
-  [[ $line =~ ^on\ ([1-9][0-9]{9})((\ site-[0-9])+|\ all)$ ]] && (( BASH_REMATCH[1] > $(date +%s) )) || return 1
-  [[ ${BASH_REMATCH[2]} == " all" || "${BASH_REMATCH[2]} " == *" $SHARD "* ]]
+  LMR_TIP=$1; LMR_LAST=$1; LMR_MISS=0; export GIT_OBJECT_DIRECTORY="$LMR_DIR/objects" GIT_ALTERNATE_OBJECT_DIRECTORIES="$LMR_CLONE"
 }
 lmr_read() {  # $1 seconds: main read through REST, LMR_TIP its tip. 1: not read
   local s=$1 gd from tip notes=${BATCH_PUSH_STAMP:-$BC/push-stamp}.main-rest   # (the lane's, kept from claim to claim: its hour of calls)
@@ -4023,7 +4051,7 @@ lmr_read() {  # $1 seconds: main read through REST, LMR_TIP its tip. 1: not read
   merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
   tip=$(OMA_LANE_NOTES=$notes OMA_API_OBJECT_WAIT=$notes/api-wait OMA_API_OBJECT_FLOOR=${LANE_API_FLOOR:-3000} \
     timeout -k 5 "$s" python3 -I "$ROOT/.github/lane_main_rest.py" "$LMR_DIR" "$from" "$(( s > 20 ? s - 5 : s ))" 2> "$BC/main-rest.err") || tip=""
-  if [[ ! $tip =~ ^[0-9a-f]{40}$ ]]; then log "main not read through REST either: $(tail -n 1 "$BC/main-rest.err" 2>/dev/null | tr -cd 'A-Za-z0-9 :=,()/.-' | cut -c1-120)"; return 1; fi
+  if [[ ! $tip =~ ^[0-9a-f]{40}$ ]]; then LMR_MISS=1; log "main not read through REST either: $(tail -n 1 "$BC/main-rest.err" 2>/dev/null | tr -cd 'A-Za-z0-9 :=,()/.-' | cut -c1-120)"; return 1; fi
   lmr_use "$tip"; log "main ${tip:0:12} read through REST in $(( $(date +%s) - merger_t0 ))s (.github/lanes-main-rest)"
 }
 lmr_holds() { (( LMR_HOLD > $(date +%s) )); }   # Git is left alone still
@@ -4033,7 +4061,7 @@ lmr_hold() {  # after a refused, or late, read of main: 60 to 90 s, never less t
 }
 lmr_held() {  # the top of the landing's loop while Git is left alone. 0: main read through REST for the plan kept. 1: Git is to be asked, that time is over
   lmr_holds || return 1
-  if (( KEPT && ${#LANDED[@]} && LMR_WAIT != 1 )) && ! lu_over && [[ $KEPT_Q == "${Q[0]}" ]] && lmr_read "$(lu_cap 60)"; then LAND_REFUSED=0; LAND_WAITED=0; return 0; fi
+  if (( KEPT && ${#LANDED[@]} && LMR_WAIT != 1 )) && ! lu_over && [[ $KEPT_Q == "${Q[0]}" ]] && lmr_read "$(lu_cap "$LMR_S")"; then LAND_REFUSED=0; LAND_WAITED=0; return 0; fi
   lu_sleep $(( LMR_HOLD - $(date +%s) )); return 1
 }
 # lmr_instead: Git has just refused main (LMR_RC: or did not bring it within SITE_MAIN_FETCH_SECONDS) at the top of the landing's loop. 0: the pass goes on, with the plan kept and main read
@@ -4043,7 +4071,7 @@ lmr_held() {  # the top of the landing's loop while Git is left alone. 0: main r
 lmr_instead() {
   (( LMR_WAIT != 1 )) && ! lu_over && { (( LMR_RC == 124 || LMR_RC == 137 )) || _map_throttled "$BC.main.err"; } && lmr_on || return 1
   if (( KEPT && ${#LANDED[@]} )) && [[ $KEPT_Q == "${Q[0]}" ]]; then
-    lmr_read "$(lu_cap 60)" || return 1
+    lmr_read "$(lu_cap "$LMR_S")" || return 1
   else
     (( ! LMR_WAIT )) && site_keep_on "${BATCH_MAIN_REF:-refs/batch/main}" || return 1
     LMR_PLAN=1; log "Git did not read main: planned on the main here, pushed only on a newer look"
@@ -4066,7 +4094,7 @@ lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_
     # (LU_FETCH_MAX, when that is less: SITE_RACE_RETRY_READ_SECONDS, the race retry's read; 60, the look before a report)
     if (( ${LU_FETCH_MAX:-0} > 0 && LU_FETCH_MAX < w )); then w=$LU_FETCH_MAX; else own=1; fi
     git_told "$BC.main.err" timeout -k 5 "$w" "${G[@]}" fetch -q --no-tags --refmap= "${MAIN_TIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi &&
-    { LAND_REFUSED=0; LAND_WAITED=0; LMR_WAIT=0; (( ! ${MAIN_REUSE_S:-0} )) || main_seen "$merger_t0"; }   # (main read: the next refusal is a first one, land_pause)
+    { LAND_REFUSED=0; LAND_WAITED=0; LMR_WAIT=0; LMR_MISS=0; (( ! ${MAIN_REUSE_S:-0} )) || main_seen "$merger_t0"; }   # (main read: the next refusal is a first one, land_pause)
   rc=$?
   if (( own && (rc == 124 || rc == 137) )); then log "main not read within ${w}s (SITE_MAIN_FETCH_SECONDS): that read is cut"; fi
   return "$rc"
@@ -4802,7 +4830,7 @@ if (( has_accepted )); then
         log "race retry: not tried (main could not be read): back to the usual waits"
         pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue
       fi
-    elif LMR_RC=0; lmr_held || lu_fetch || LMR_RC=$?; (( LMR_RC )) && ! lmr_instead; then lu_over && { lu_stop "the fetch of main cut"; return 0; }; pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue; fi
+    elif LMR_RC=0; lmr_held || LU_FETCH_MAX=$(lmr_cut) lu_fetch || LMR_RC=$?; (( LMR_RC )) && ! lmr_instead; then LMR_MISS=1; lu_over && { lu_stop "the fetch of main cut"; return 0; }; pushes=$(( pushes + 1 )); land_pause "$BC.main.err" || :; lu_sleep "$LAND_PAUSE"; continue; fi
     MAIN_READ=0
     LIVE=${LMR_TIP:-$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})}
     if (( ${#TRIED_C[@]} )) && took_late "$LIVE"; then KEPT=0; [[ -z ${LMR_TIP:-} ]] || LMR_WAIT=2; continue; fi   # a push whose answer was lost, on main after all

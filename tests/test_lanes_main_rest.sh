@@ -161,6 +161,10 @@ what="and again right before the push"; start "on $far all\n" 50
 before 50 <<<'merged 71 proofs/a.lean pa 1790000000'; before 48 <<<'merged 72 statements/b.lean sb 1790000001'; go; all_landed
 [[ $(site) == 1 && $(o show main:proofs/a.lean) == pa && $(o show main:statements/b.lean) == sb ]] || fail "$what"
 what="Git hangs instead of refusing"; start "on $far all\n" 50; : > "$fx/hangs"; SITE_MAIN_FETCH_SECONDS=2 go; all_landed; [[ $(pushed) == 1 && $(rest) -ge 1 ]] || fail "$what: $(rest) reads"
+what="Git hangs: cut sooner than its own limit"; start "on $far all\n" 50; : > "$fx/hangs"; SITE_MAIN_FETCH_SECONDS=25 LMR_CUT_S=2 LMR_HOLD_S=60 go; all_landed
+[[ $(pushed) == 1 && $(rest) -ge 1 && $(grep -c 'SITE_MAIN_FETCH_SECONDS): that read is cut' "$fx/err") == 0 ]] || fail "$what: $(rest) reads: $(tail -5 "$fx/err")"
+what="REST slower than its limit"; start "on $far all\n" 4; before 4 <<<'merged 71 proofs/a.lean pa 1790000000'; LMR_READ_S=5 go; all_landed   # (under 10 s: not tried)
+[[ $(site) == 1 ]] || fail "$what: $(site)"
 echo "ok 1 Git refused: planned on the main here, landed on main as REST gives it, once, every receipt credited once"
 
 what="a new group of the merger's: its turn is kept"; start "on $far all\n" 8
