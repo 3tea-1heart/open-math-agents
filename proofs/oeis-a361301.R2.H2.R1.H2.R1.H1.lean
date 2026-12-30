@@ -356,7 +356,7 @@ private lemma chk_5 : ∀ k : ℕ, k < 47 →
       isPrimeB (2 * n + 1 - 2 ^ ar.1 * ar.2) = true := by
   decide
 
-theorem main : OMA.R_oeis_a361301_R2_H2_R1_H2_R1.H1 := by
+theorem main_proof : OMA.R_oeis_a361301_R2_H2_R1_H2_R1.H1 := by
   intro n hlo hhi
   have hrun : ∀ (lo : ℕ) (w : List ℕ),
       (∀ k : ℕ, k < w.length →
