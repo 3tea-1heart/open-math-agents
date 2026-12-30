@@ -346,38 +346,6 @@ theorem initial : a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 5 ∧ a 3 = 16 := by
   simp only [a_eq]
   decide +kernel
 
-theorem gf :
-    mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-        ((1 - X) * (1 + X) * (1 - 4 * X + X ^ 2)) =
-      X * (1 + X - 4 * X ^ 2 + X ^ 3) := by
-  set s : PowerSeries ℚ := mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hs
-  have hd : s * ((1 - X) * (1 + X) * (1 - 4 * X + X ^ 2)) =
-      s - (s * C (4 : ℚ)) * X ^ 1 + (s * C (4 : ℚ)) * X ^ 3 - s * X ^ 4 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (X * (1 + X - 4 * X ^ 2 + X ^ 3) : PowerSeries ℚ) =
-      C (1 : ℚ) * X ^ 1 + C (1 : ℚ) * X ^ 2 - C (4 : ℚ) * X ^ 3 + C (1 : ℚ) * X ^ 4 := by
-    simp only [pow_one, map_ofNat, map_one]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  by_cases h : 4 < n
-  · have hr := a_rec (n - 4)
-    rw [show n - 4 + 4 = n by omega, show n - 4 + 3 = n - 1 by omega,
-      show n - 4 + 1 = n - 3 by omega] at hr
-    have eq : (a n : ℚ) = 4 * a (n - 1) - 4 * a (n - 3) + a (n - 4) := by exact_mod_cast hr
-    simp (disch := omega) only [if_pos, if_neg]
-    rw [eq]
-    ring
-  · obtain ⟨a0, a1, a2, a3⟩ := initial
-    have a4 : a 4 = 61 := by
-      have hr := a_rec 0
-      norm_num [a0, a1, a3] at hr
-      omega
-    have : n ≤ 4 := by omega
-    interval_cases n <;> norm_num [a1, a2, a3, a4]
-
 /-- The second-order residual of a is two-periodic. Removing this part
 leaves a sequence with characteristic polynomial X² - 4X + 1. -/
 noncomputable def b (n : ℕ) : ℝ := 12 * a n - 3 - 5 * (-1) ^ n
@@ -410,7 +378,17 @@ end A189450Proof
 
 open A189450Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a189450.main := by
-  refine ⟨gf, fun n _ hn => ?_, fun n _ hn => ?_⟩
+  refine ⟨?_, fun n _ hn => ?_, fun n _ hn => ?_⟩
+  · obtain ⟨a0,a1,a2,a3⟩ := initial
+    have a4 := a_rec 0
+    norm_num [a0,a1,a3] at a4
+    have v : a 4=61 := by omega
+    ring_nf
+    ext (_|_|_|_|_|k) <;> simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X] <;>
+      try norm_num [a1,a2,a3,v]
+    have h := a_rec (k+1)
+    qify at h
+    linear_combination h
   · have h := closed n
     rw [b, hn.neg_one_pow] at h
     linear_combination h / 12
