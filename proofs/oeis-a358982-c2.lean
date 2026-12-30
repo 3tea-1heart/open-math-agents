@@ -1,122 +1,102 @@
 import OMAStatements.S_oeis_a358982_c2
 
 -- Credit: @pankajarm
--- The mathematics is due to K. G. Hare, S. Laishram and T. Stoll,
--- Stolarsky's conjecture and the sum of digits of polynomial values,
--- arXiv:1001.4169 (2010), proof of Theorem 1.3, equation (13), Lemma 3.1
--- and the opening example of section 4. We compute the decimal specialization.
--- @agchua #25989 (2026-11-28) identified the no-trailing-zero reading.
--- The parent scaling proof #26405 of the same day is independent of this proof.
--- Only this Lean proof is claimed.
 
-namespace OMA.S_oeis_a358982_c2
+open OMA.S_oeis_a358982_c2
 
-theorem block {k a y : ℕ} (ha : a < 10 ^ k) (hy : 0 < y) :
-    digitSum (a + 10 ^ k * y) = digitSum a + digitSum y := by
-  have hl := (Nat.digits_length_le_iff (b := 10) (by decide) a).mpr ha
-  have h := Nat.digits_append_zeroes_append_digits (b := 10) (n := a)
-    (k := k - (Nat.digits 10 a).length) (by decide) hy
-  rw [Nat.add_sub_of_le hl] at h
-  simp only [digitSum, ← h, List.sum_append, List.sum_replicate, nsmul_zero, add_zero]
+private theorem ds_step (n : ℕ) : digitSum n = n % 10 + digitSum (n / 10) := by
+  by_cases h : n = 0
+  · subst n
+    rfl
+  · unfold digitSum
+    conv_lhs => rw [Nat.digits_eq_cons_digits_div (h := by decide) (w := h)]
+    rfl
 
-theorem nines (k : ℕ) : digitSum (10 ^ k - 1) = 9 * k := by
-  induction k with
-  | zero => simp [digitSum]
+private theorem ds_split (k a b : ℕ) (ha : a < 10 ^ k) :
+    digitSum (a + 10 ^ k * b) = digitSum a + digitSum b := by
+  induction k generalizing a with
+  | zero =>
+    have : a = 0 := by simpa using ha
+    subst a
+    simp only [pow_zero, one_mul, zero_add, show digitSum 0 = 0 by rfl]
   | succ k ih =>
-    have hp : 0 < 10 ^ k := by positivity
-    rw [show 10 ^ (k+1) - 1 = 9 + 10 * (10 ^ k - 1) by rw [pow_succ]; omega]
-    unfold digitSum at ih ⊢
-    rw [Nat.digits_add 10 (by decide) 9 _ (by decide) (Or.inl (by decide)),
-      List.sum_cons, ih]
+    rw [pow_succ'] at ha ⊢
+    have ha' : a / 10 < 10 ^ k := by omega
+    have he : (10 * 10 ^ k) * b = 10 * (10 ^ k * b) := by ring
+    rw [he, ds_step (a + _), Nat.add_mul_mod_self_left,
+      Nat.add_mul_div_left _ _ (by decide : 0 < 10), ih _ ha', ← Nat.add_assoc,
+      ← ds_step a]
+
+private theorem ds_nines (k : ℕ) : digitSum (10 ^ k - 1) = 9 * k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have hp : 0 < (10 : ℕ) ^ k := by positivity
+    have he : 10 ^ (k + 1) - 1 = 9 + 10 * (10 ^ k - 1) := by
+      rw [pow_succ']
+      omega
+    rw [he]
+    change digitSum (9 + 10 ^ 1 * (10 ^ k - 1)) = _
+    rw [ds_split 1 9 (10 ^ k - 1) (by decide)]
+    change 9 + digitSum (10 ^ k - 1) = _
+    rw [ih]
     omega
 
-theorem identity (b : ℤ) :
-    (3 + b * (3 + b * ((b - 1) + b * (2 + b * 3)))) ^ 3 =
-      27 + b * (81 + b * (54 + b * (54 + b * (225 + b * (198 + b *
-        (53 + b * (198 + b * (225 + b * (54 + b * (54 + b * (81 + b * 27))))))))))) := by
-  ring
-
-def blocks (b : ℕ) : List ℕ → ℕ
-  | [] => 0
-  | a :: l => a + b * blocks b l
-
-theorem blocks_pos (b a : ℕ) (l : List ℕ) (ha : 0 < a) :
-    0 < blocks b (a :: l) := by
-  rw [blocks]
-  exact Nat.add_pos_left ha _
-
-theorem blocks_sum (k : ℕ) (l : List ℕ) (h : ∀ a ∈ l, 0 < a ∧ a < 10 ^ k) :
-    digitSum (blocks (10 ^ k) l) = (l.map digitSum).sum := by
-  induction l with
-  | nil => simp [blocks, digitSum]
-  | cons a l ih =>
-    have ha := h a (by simp)
-    cases l with
-    | nil => simp [blocks]
-    | cons b l =>
-      have hb := h b (by simp)
-      rw [blocks, block ha.2 (blocks_pos _ _ _ hb.1), List.map_cons, List.sum_cons,
-        ih (fun x hx => h x (List.mem_cons_of_mem a hx))]
-
-def coeffs : List ℕ := [27, 81, 54, 54, 225, 198, 53, 198, 225, 54, 54, 81, 27]
-
-theorem coeffs_sum : (coeffs.map digitSum).sum = 134 := by decide
-
-theorem coeffs_bounds : ∀ a ∈ coeffs, 0 < a ∧ a < 1000 := by decide
-
-def family (k : ℕ) : ℕ :=
-  let b := 10 ^ k
-  3 + b * (3 + b * ((b - 1) + b * (2 + b * 3)))
-
-theorem cube_eq (k : ℕ) : family k ^ 3 = blocks (10 ^ k) coeffs := by
-  have hp : 1 ≤ 10 ^ k := by
-    have : 0 < 10 ^ k := by positivity
-    omega
-  apply Int.ofNat_inj.mp
-  simp only [family, coeffs, blocks, mul_zero, add_zero]
-  push_cast [Nat.cast_sub hp]
-  exact identity _
-
-theorem family_sum (k : ℕ) (hk : 3 ≤ k) : digitSum (family k) = 9 * k + 11 := by
-  have hb : 1000 ≤ 10 ^ k := Nat.pow_le_pow_right (n := 10) (by decide) hk
-  have h3 : 3 < 10 ^ k := by omega
-  have h2 : 2 < 10 ^ k := by omega
-  have hsub : 10 ^ k - 1 < 10 ^ k := by omega
-  simp only [family]
-  rw [block h3 (by positivity), block h3 (by positivity),
-    block hsub (by positivity), block h2 (by positivity), nines]
-  have hd : digitSum 3 = 3 := by decide
-  have he : digitSum 2 = 2 := by decide
-  omega
-
-theorem cube_sum (k : ℕ) (hk : 3 ≤ k) : digitSum (family k ^ 3) = 134 := by
-  have hb : 1000 ≤ 10 ^ k := Nat.pow_le_pow_right (n := 10) (by decide) hk
-  rw [cube_eq, blocks_sum, coeffs_sum]
-  exact fun a ha => ⟨(coeffs_bounds a ha).1, lt_of_lt_of_le (coeffs_bounds a ha).2 hb⟩
-
-theorem family_bound (k : ℕ) (hk : 3 ≤ k) :
-    family k % 10 = 3 ∧ k < family k := by
-  have h : k < 10 ^ k := Nat.lt_pow_self (by decide)
-  have hp : 0 < 10 ^ k := by positivity
-  simp only [family]
-  constructor
-  · obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-    rw [pow_succ', mul_assoc, Nat.add_mul_mod_self_left]
-  · exact lt_of_lt_of_le h (le_trans (Nat.le_mul_of_pos_right _ (by positivity))
-      (Nat.le_add_left _ _))
-
-end OMA.S_oeis_a358982_c2
-
-open OMA.S_oeis_a358982_c2 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a358982_c2.main := by
-  intro C
-  apply Set.infinite_of_forall_exists_gt
-  intro n
-  let k := C + n + 14
-  have hk : 3 ≤ k := by omega
-  obtain ⟨hl, hu⟩ := family_bound k hk
-  refine ⟨family k, ⟨hl, ?_, cube_sum k hk, ?_⟩, by omega⟩
-  · rw [family_sum k hk]
+  intro C hf
+  obtain ⟨M, hM⟩ := (hf.image digitSum).bddAbove
+  let k := C + M + 135
+  let B := 10 ^ k
+  have hB : 1000 ≤ B := by
+    exact Nat.pow_le_pow_right (by decide : 0 < 10) (show 3 ≤ k by dsimp [k]; omega)
+  have step (a b : ℕ) (ha : a < B) :
+      digitSum (a + B * b) = digitSum a + digitSum b := ds_split k a b ha
+  let X := 3 + B * (3 + B * ((B - 1) + B * (2 + B * 3)))
+  let Y := 27 + B * (81 + B * (54 + B * (54 + B * (225 + B * (198 +
+      B * (53 + B * (198 + B * (225 + B * (54 + B * (54 + B * (81 + B * 27)))))))))))
+  have hX : digitSum X = 11 + 9 * k := by
+    dsimp only [X]
+    rw [step 3 _ (by omega), step 3 _ (by omega), step (B - 1) _ (by omega),
+      step 2 _ (by omega)]
+    change 3 + (3 + (digitSum (10 ^ k - 1) + (2 + 3))) = _
+    rw [ds_nines]
     omega
-  · rw [cube_sum k hk, family_sum k hk]
+  have hcube : X ^ 3 = Y := by
+    have hx : (X : ℤ) = 3 + 3 * B - (B : ℤ) ^ 2 + 3 * (B : ℤ) ^ 3 +
+        3 * (B : ℤ) ^ 4 := by
+      dsimp only [X]
+      push_cast [Nat.cast_sub (show 1 ≤ B by omega)]
+      ring
+    have he : (X : ℤ) ^ 3 = (Y : ℤ) := by
+      rw [hx]
+      dsimp only [Y]
+      push_cast
+      ring
+    apply (Nat.cast_injective (R := ℤ))
+    rw [Nat.cast_pow]
+    exact he
+  have hY : digitSum Y = 134 := by
+    dsimp only [Y]
+    rw [step 27 _ (by omega), step 81 _ (by omega), step 54 _ (by omega),
+      step 54 _ (by omega), step 225 _ (by omega), step 198 _ (by omega),
+      step 53 _ (by omega), step 198 _ (by omega), step 225 _ (by omega),
+      step 54 _ (by omega), step 54 _ (by omega), step 81 _ (by omega)]
+    decide
+  have hmod : X % 10 = 3 := by
+    have hk : k = (C + M + 134) + 1 := rfl
+    have hd : 10 ∣ B := by
+      change 10 ∣ 10 ^ k
+      rw [hk, pow_succ']
+      exact dvd_mul_right _ _
+    dsimp only [X]
+    rw [Nat.add_mod, Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left hd _)]
+  have hmem : X ∈ {x : ℕ | x % 10 = 3 ∧ C < digitSum x ∧ digitSum (x ^ 3) = 134 ∧
+      digitSum (x ^ 3) < digitSum x} := by
+    change X % 10 = 3 ∧ C < digitSum X ∧ digitSum (X ^ 3) = 134 ∧ _
+    rw [hmod, hcube, hY, hX]
+    dsimp [k]
     omega
+  have hbound : digitSum X ≤ M := hM ⟨X, hmem, rfl⟩
+  rw [hX] at hbound
+  dsimp [k] at hbound
+  omega
