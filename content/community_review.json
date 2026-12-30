@@ -46640,6 +46640,89 @@
     "mradon1337"
    ],
    "issue": 235814
+  },
+  "mo-330905": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/330905",
+    "https://mathoverflow.net/q/329598",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-330905.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-330905.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235857"
+   ],
+   "reason": "Community review (issue 235857): In MathOverflow's question on integrals of complex rational functions in several variables, Ehud Meir already notes that repeatedly applying the single-variable residue theorem variable by variable works and asks for a more direct higher-dimensional residue formula or evaluation. However, `statements/mo-330905.lean` states only existential rationality (`∃ P Q : Polynomial ℂ, ... doubleIntegral x = P.eval x / Q.eval x`) for the edit's single example on `‖x‖ 1 / 10`, omitting both any general theorem and explicit formulas for `P` and `Q`. Sources: https://mathoverflow.net/questions/330905 and https://mathoverflow.net/q/329598 Lean theorem (`statements/mo-330905.lean`, lines 24–26): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-330905.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-330905.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 235857
+  },
+  "mo-332434": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/332434",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-332434.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-332434.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235859"
+   ],
+   "reason": "Community review (issue 235859): Stefan Mesken's MathOverflow question \"Explicit, small resolving sets for Hamming graphs\" states that the asymptotic metric dimension of `H(d, q)` is `(2 + o(1)) * d / log_q d` and asks for explicit resolving sets (such as for `d ~ 1000`) substantially smaller than the trivial size-`d` basis and approaching that sublinear bound. Source: https://mathoverflow.net/questions/332434 Instead, `main` hardcodes a 4-bit block construction `landmark` of linear size `3m + 1` (`751` landmarks in dimension `1000`, vs `~200` for `(2 + o(1)) * d / log_2 d`) and asks only to verify `Function.Injective (fun x : Word m = fun a : Option (Fin m × Fin 3) = distance x (landmark a))`, substituting an elementary linear-size family for the requested sublinear metric-dimension problem. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-332434.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-332434.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235859
+  },
+  "mo-325829": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/325829",
+    "https://mathoverflow.net/questions/325251",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-325829.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-325829.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235865"
+   ],
+   "reason": "Community review (issue 235865): This formalization replaces a general polygon-classification problem with an elementary subdivision fact for triangles alone. The MathOverflow question asks which polygons P can have an n-fold magnification covered without overlap by n^2 copies of P, whereas statements/mo-325829.lean drops general polygons and the classification question entirely. Source: https://mathoverflow.net/questions/325829 Related MathOverflow entry: https://mathoverflow.net/questions/325251 Concrete defect in statements/mo-325829.lean: - Lines 10-23 define only the single right triangle tri n x y := 0 = y /\\ y = x /\\ x = n and its unit subtriangles tile a b, stating only that tri n is covered by n^2 interior-disjoint tiles rather than characterizing rep-(n^2) polygons. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-325829.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-325829.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235865
+  },
+  "mo-315917": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/315917",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-315917.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-315917.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235900"
+   ],
+   "reason": "Community review (issue 235900): The formalized theorem replaces an algorithmic graph-orbit enumeration problem with a trivial 14-line adjacency restriction lemma; see https://mathoverflow.net/questions/315917 for the source question. The MathOverflow post asks how to efficiently generate all connected non-isomorphic graphs on `n` vertices modulo local complementation. However, `OMA.S_mo_315917.main` only asserts `restrictAdj e (applyLC g (vs.map e)) = applyLC (restrictAdj e g) vs` for an embedding `e : U ↪ V`, omitting connectedness, graph isomorphism, canonical labeling, and enumeration altogether. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-315917.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-315917.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235900
+  },
+  "mo-303158": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/303158",
+    "https://arxiv.org/abs/2609.19172",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-303158.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-303158.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235917"
+   ],
+   "reason": "Community review (issue 235917): MathOverflow 303158 asks whether the First Tachikawa Conjecture implies the Nakayama Conjecture globally across finite-dimensional algebras, an implication later proved equivalent for Artin algebras by Enomoto and Marczinzik. Instead, `statements/mo-303158.lean` moves `∀ K A` outside the implication and tests `∃ j ≥ 1, Ext^j(A / AfA, A) ≠ 0` for `domdim ≥ 1`, allowing `T_2(ℚ)` (which has finite dominant dimension `1` and projective `A/AfA`) to refute the formalized statement. Source: https://mathoverflow.net/questions/303158 and https://arxiv.org/abs/2609.19172 Lean theorem (`statements/mo-303158.lean`, lines 71–81): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-303158.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-303158.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235917
   }
  },
  "known": {
@@ -91776,6 +91859,220 @@
     "jswiergo"
    ],
    "issue": 235826
+  },
+  "mo-311436": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/311436",
+    "https://mathoverflow.net/a/195194/6249",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-311436.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-311436.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231218"
+   ],
+   "reason": "Community review (issue 231218): MathOverflow thread https://mathoverflow.net/questions/311436 already contains the negative resolution in its comments: Pavel Safronov notes that DGA^- is not even closed monoidal, and Bruno Stonek links Fernando Muro's proof at https://mathoverflow.net/a/195194/6249 showing that k[x] is cofibrant while k[x] tensor k[y] = k[x, y] cannot be cofibrant against a free non-commutative resolution kx, y. This directly refutes the pushout-product axiom formalized in the Lean claim. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-311436.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-311436.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 231218
+  },
+  "mo-301200": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/301200",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301200.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301200.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235830"
+   ],
+   "reason": "Community review (issue 235830): MathOverflow 301200 asks whether a 2-dimensional Riemannian metric admitting a locally transverse isocline geodesic for every geodesic foliation around any point must be flat. Robert Bryant already settled this on MathOverflow by showing via radial lines that even the flat Euclidean metric violates the premise and explaining that \"no metric could have this property\", matching `proofs/mo-301200.lean` which closes the implication vacuously from the contradiction of `HasLocalIsoclines U g`. Source: https://mathoverflow.net/questions/301200 Lean theorem (`statements/mo-301200.lean`, lines 100–102): [code] Vacuous closure (`proofs/mo-301200.lean`, lines 1035–1039): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301200.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301200.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 235830
+  },
+  "mo-286432": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/286432",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-286432.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-286432.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235836"
+   ],
+   "reason": "Community review (issue 235836): The question formalized from https://mathoverflow.net/questions/286432 was already resolved negatively in MathOverflow discussions of \"A criterion for second countability\". In those MathOverflow threads, counterexamples already exist even among locally convex topological vector spaces: any non-second-countable hereditarily Lindelöf locally convex space (such as an infinite-dimensional separable Banach space with its weak topology, or `ℝ^∞`) has the property that every open set is a countable union of sets from any arbitrary base, forcing `MeasurableSpace.generateFrom B = borel E` for every base `B` despite failing `SecondCountableTopology E`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-286432.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-286432.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235836
+  },
+  "mo-320592": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/320592",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-320592.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-320592.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235839"
+   ],
+   "reason": "Community review (issue 235839): The question posed at https://mathoverflow.net/questions/320592 was already resolved directly in the MathOverflow thread by Christian Wuthrich and J. Felipe Voloch. While Wuthrich addressed the case where the quotient map itself is defined over `F`, Voloch verbatim settled the exact interpretation formalized in `OMA.S_mo_320592.main`: \"If only the curves are defined over F, one can have an isogeny between them not defined over F so the kernel is not Galois invariant. This happens, e.g., by taking both curves to be the same supersingular elliptic curve over F_p. So, most endomorphisms are only defined over F_{p^2}. But if both curves and the isogeny are defined over F, then clearly the kernel is also.\" The submitted disproof over `ℝ` (`y^2 = x^3 - x` with `1 + 2i`) uses the same non-`F`-rational endomorphism mechanism. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-320592.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-320592.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235839
+  },
+  "mo-323186": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/323186",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-323186.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-323186.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235855"
+   ],
+   "reason": "Community review (issue 235855): MathOverflow question 323186 asks whether Zariski's Main Theorem factorization of a finitely presented separated etale morphism can always be chosen with the finite morphism flat. A live comment by Jason Starr on the MathOverflow thread already answers this negatively via the quotient of affine space of dimension at least 2 by a finite group acting without pseudo-reflections, which is the exact quadratic cone counterexample formalized in the proof. https://mathoverflow.net/questions/323186 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-323186.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-323186.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235855
+  },
+  "mo-324647": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/324647",
+    "https://mathoverflow.net/questions/324647#comment810419_324647",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-324647.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-324647.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235861"
+   ],
+   "reason": "Community review (issue 235861): Both the formal statement's docstring and its submitting pull request explicitly acknowledge that this result formalizes Mateusz Kwasnicki's 2019 comment on MathOverflow question 324647 explaining the standard spectral coefficient estimate for approximate eigenvectors of compact self-adjoint operators, noting that it is a formalization of a known observation rather than a new result. https://mathoverflow.net/questions/324647 https://mathoverflow.net/questions/324647#comment810419_324647 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-324647.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-324647.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235861
+  },
+  "mo-263086": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/263086",
+    "https://arxiv.org/abs/hep-th/9404046",
+    "https://mathoverflow.net/questions/263086#comment649155_263086",
+    "https://arxiv.org/pdf/hep-th/9404046#page=12",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263086.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-263086.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235875"
+   ],
+   "reason": "Community review (issue 235875): The negative answer to this question was already directly pointed out on the MathOverflow thread with a citation to Kontsevich and Vishik's classic paper on the multiplicative anomaly of zeta-regularized determinants. The statement file itself explicitly cites both that MathOverflow comment and Section 2 (page 12) of Kontsevich and Vishik's paper. Source: https://mathoverflow.net/questions/263086 Prior art paper: https://arxiv.org/abs/hep-th/9404046 Verbatim evidence: - Comment #comment649155_263086 on https://mathoverflow.net/questions/263086#comment649155_263086 by user1688 states: \"No. There's a paper on this by Kontsevich and Vishik, called Determinants of elliptic pseudo-differential operators.\" - Section 2 (beginning on page 12) of https://arxiv.org/abs/hep-th/9404046 formalizes the zeta-regularized determinant and its multiplicative anomaly F(A, B) = det(AB)/(det(A)det(B)) != 1, and lines 26-31 of statements/mo-263086.lean cite both https://mathoverflow.net/questions/263086#comment649155_263086 and https://arxiv.org/pdf/hep-th/9404046#page=12 directly. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263086.lean Proof: https://github.com/le…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235875
+  },
+  "mo-263445": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/263445",
+    "https://doi.org/10.1214/aop/1176989534",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263445.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-263445.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235876"
+   ],
+   "reason": "Community review (issue 235876): The inequality formalized in `statements/mo-263445.lean` bounds the Lebesgue integral over `ℝ^d` of a product over all `k`-element subsets of `{1, ..., d}` by the product of `L^q(ℝ^k)` norms with `q = C(d - 1, k - 1)`. This is a direct special case of Theorem 2.1 in Helmut Finner (1992), *A Generalization of Hölder's Inequality and Some Probability Inequalities* (*The Annals of Probability*, Vol. 20, No. 4, pp. 1893–1901), with uniform exponents `p_T = C(d - 1, k - 1)` satisfying `∑_{T ∋ i} 1/p_T = 1` for every coordinate `i`, and `proofs/mo-263445.lean` proves it via the general `finner_ineq` lemma. Source: https://mathoverflow.net/questions/263445 and https://doi.org/10.1214/aop/1176989534 Lean theorem (`statements/mo-263445.lean`, lines 37–44): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263445.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-263445.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235876
+  },
+  "mo-330700": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/330700",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-330700.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-330700.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235881"
+   ],
+   "reason": "Community review (issue 235881): The equivalence `HasCompactSobolevEmbedding p ↔ 2 p` for `W^{2,p}(U) → W^{1,∞}(U)` on the 2-dimensional open unit disk `U` (`1 ≤ p ≤ ∞`) is classical Sobolev embedding theory combining Morrey's inequality (`W^{1,p}(U) ↪ C^{0, 1 - 2/p}` for `p 2`, compactly into `C^0` / `L^∞` by Arzelà–Ascoli, together with `W^{2,∞} → W^{1,∞}`) and standard scaling/logarithmic failure for `p ≤ 2`, as also referenced in `statements/mo-330700.lean` citing Pietro Majer's comments on MathOverflow. Source: https://mathoverflow.net/questions/330700 Lean theorem (`statements/mo-330700.lean`, lines 84–86): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-330700.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-330700.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235881
+  },
+  "mo-316051": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/316051",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-316051.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-316051.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235908"
+   ],
+   "reason": "Community review (issue 235908): This formalization proves an elementary character-idempotent identity from Francisco Thaine's 1988 paper that was already directly resolved in the MathOverflow discussion at https://mathoverflow.net/questions/316051 . In the MathOverflow thread, `reuns` explained why every `η` in the `χ`-component `e_χ(E/E^{p^k})` satisfies `σ(η) ≡ η^{χ(σ)} mod E^{p^k}` via the group-ring action `σ(φ(e_χ(a))) = (φ(e_χ(a)))^{χ(σ)}`. The Lean theorem `OMA.S_mo_316051.main` proves that exact congruence from `InChiPart K p χ d k η` by shifting the product index `τ ↦ τ * σ`, reproducing standard algebraic number theory already settled on MathOverflow. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-316051.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-316051.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235908
+  },
+  "mo-336558": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/336558",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-336558.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-336558.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235911"
+   ],
+   "reason": "Community review (issue 235911): This entry formalizes a problem already answered on MathOverflow 336558 and standard in characteristic-2 algebra, where the map P is simply a quadratic form over Z_2 associated to the alternating polar bilinear form B, with all solutions forming a torsor under the dual space V*. Both the existence criterion and the cardinality count replicate the community resolution and classical theory. Source at https://mathoverflow.net/questions/336558 - Answered on MO and classical theory: responders (including Martin Seysen) explained that `P` is a standard `Z_2` quadratic form with alternating polar form `B` and that choices of `P` differ by linear functionals in `V*` (accepted by the OP: `Thanks for the answers, I agree that this is just a quadratic form`), matching `statements/mo-336558.lean` line 17 and `proofs/mo-336558.lean` lines 70-104. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-336558.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-336558.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235911
+  },
+  "mo-336959": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/336959",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-336959.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-336959.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235915"
+   ],
+   "reason": "Community review (issue 235915): The formalization directly encodes an observation already posted in a comment on MathOverflow 336959 by Gerhard Paseman, dropping the original poster's proposed -log(n) scale and textbook-reference request. Both divergence of partial sums (from unit-modulus terms) and the n exp(i pi log log n) + o(n) asymptotic follow directly from that comment by elementary calculus. Source at https://mathoverflow.net/questions/336959 - Formalized directly from MO comment (statements/mo-336959.lean lines 17-25; proofs/mo-336959.lean lines 7, 46, 61): the statement header itself states `as observed in a comment, the sum is n exp(i pi log log n) + o(n)`, matching Gerhard Paseman's MO comment (`The limit will not exist. log log n grows so slowly that the sum will be overwhelmingly close to n(-1)^{log log n}`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-336959.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-336959.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235915
+  },
+  "mo-334030": {
+   "date": "2026-12-29",
+   "evidence": [
+    "https://mathoverflow.net/questions/334030",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-334030.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-334030.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235924"
+   ],
+   "reason": "Community review (issue 235924): MathOverflow 334030 (\"Arithmetic structure of non-zero cumulants\") asks whether the indices of non-zero cumulants of a non-Gaussian random variable satisfy a uniform positive density lower bound `c 0`. Source: https://mathoverflow.net/questions/334030 The question was already answered negatively on MathOverflow by Kazufumi Yamana citing A. E. Fryntov (1988, Theorem 2), constructing `φ(t) = (1 - t^(4n+2)) e^(-At^2)` with suitable `A 0` so the density of non-zero cumulants is `1/(4n+2) ε`. The Lean disproof implements this same sparse-cumulant Gaussian-times-Hermite construction (`law d e` with `mgf id (law d e) t = (1 + e * t ^ d) * Real.exp (t ^ 2 / 2)` and non-zero cumulants restricted to `{2} ∪ dℤ`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-334030.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-334030.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 235924
   }
  },
  "checked": {
