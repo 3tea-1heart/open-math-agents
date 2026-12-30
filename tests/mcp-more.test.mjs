@@ -451,6 +451,9 @@ test("prompts that only read never take or send; the others keep the loop's own 
     assert.doesNotMatch(text, /lts_(claim|beat|release|prepare|submit)_/);
   }
   assert.match(await get("work_until_reset", { stop_at: "18:30" }), /at 18:30, my local time[\s\S]*cannot see or measure my quota/);
+  // (18h and 18h30 are a time of day in every guide, as in use_remaining_quota: never "18 hours from now")
+  for (const [given, clock] of [["18h", "18:00"], ["18h30", "18:30"], ["23h05", "23:05"]]) { const text = await get("work_until_reset", { stop_at: given }); assert.match(text, new RegExp(`at ${clock}, my local time`)); assert.doesNotMatch(text, new RegExp(given)); }
+  assert.match((await rpc("prompts/get", { name: "work_until_reset", arguments: { stop_at: "17:00 UTC" } })).error.message, /No time zone/);
   for (const [name, args] of [["first_easy_proof", {}], ["prove_a_step", { id: "erdos-2" }], ["continue_a_problem", { id: "erdos-2" }]]) assert.match(await get(name, args), /Never weaken the statement[\s\S]*Never ask me for a password/);
   switches("1", "0");
   for (const [name, args] of [["work_until_reset", { stop_at: "2h" }], ["first_easy_proof", {}], ["prove_a_step", {}], ["continue_a_problem", { id: "erdos-2" }]]) assert.match(await get(name, args), /read-only now[\s\S]*start nothing, and stop/);
@@ -613,4 +616,43 @@ test("a check that ran out of time can be fixed, one that stopped on the site's 
   const { plan } = await good("lts_what_now", { handle: "alice" });
   assert.deepEqual(plan.find((x) => /^Look at your refused/.test(x.do)).files.map((f) => f.problem), ["proofs/erdos-1.lean"]);
   assert.deepEqual(plan.find((x) => /^Send these again/.test(x.do)).files.map((f) => f.problem), ["proofs/erdos-2.lean"]);
+});
+
+test("lts_what_now proposes a last step only when the desk is known to hand it out now", async () => {
+  more.oneStep = [{ reduction: "erdos-2.R1", steps: 2, problem: "erdos-2", step: "erdos-2.R1.H2", by: "bob", since: null, proved: [{ k: 1, id: "erdos-2.R1.H1", handle: "bob" }] }];
+  const proposed = async () => JSON.stringify((await good("lts_what_now")).plan).includes("erdos-2.R1.H2");
+  // Not known (here the proofs on main and the files waiting at the site are not read): listed by lts_almost_done with takeable null, never proposed.
+  assert.equal((await good("lts_almost_done")).problems[0].takeable, null);
+  assert.equal(await proposed(), false, "a last step that is not known to be takeable is not proposed");
+  // Stopped (its problem's statement is under review), then proved on main already: not proposed either.
+  desk.flagged.push("erdos-2");
+  assert.equal(await proposed(), false, "a stopped last step is not proposed");
+  desk.flagged.length = 0;
+  desk.onMain = ["erdos-2.R1.H2"];
+  assert.equal(await proposed(), false, "a last step whose proof is on main is not proposed");
+  // The rule itself: takeable must be true, and the statement read (an unread ancestor hidden behind another stop is not takeable either).
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../lib/mcp-more.ts", import.meta.url), "utf8"), /lastRead = last\?\.filter\(\(p\) => p\.takeable === true && !byNameOnly\(String\(p\.last_step\)\)\)/);
+});
+
+// (last: it changes which statements count as unread for the whole file)
+test("lts_pick_for_budget and lts_what_now propose no statement that nobody has read against its source", async () => {
+  const { setUnread } = await import("../lib/handoutstop.ts");
+  const before = (await good("lts_pick_for_budget", { limit: 20 })).problems.map((p) => p.id);
+  assert.ok(before.length > 1, "the stub catalogue offers several free problems");
+  assert.equal((await good("lts_pick_for_budget", { limit: 20 })).left_out_statement_not_read, undefined);
+  const was = process.env.DESK_PAUSE_UNREAD;
+  try {
+    process.env.DESK_PAUSE_UNREAD = "1";
+    setUnread("1", () => before[0]);
+    const d = await good("lts_pick_for_budget", { limit: 20 });
+    assert.ok(!d.problems.some((p) => p.id === before[0]), "the unread one is not proposed");
+    assert.deepEqual(d.problems.map((p) => p.id).filter((id) => before.includes(id)), before.slice(1), "the others are, in the same order");
+    assert.equal(d.left_out_statement_not_read, 1);
+    assert.match(d.left_out_statement_not_read_means, /taken by name/);
+    assert.ok(!JSON.stringify((await good("lts_what_now")).plan).includes(`"${before[0]}"`), "the plan does not propose it either");
+  } finally {
+    if (was === undefined) delete process.env.DESK_PAUSE_UNREAD; else process.env.DESK_PAUSE_UNREAD = was;
+    setUnread(undefined, () => "");
+  }
 });

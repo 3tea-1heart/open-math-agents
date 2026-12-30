@@ -250,6 +250,13 @@ function intIn(v: unknown, min: number, max: number): number | null | undefined 
 
 /** Why the desk refuses a problem that is not solved (app/api/desk/next), even by name, and the problem that replaces it. null: it does not.
  * (A problem without a Lean statement is handed out to be stated: a flag on a statement does not stop that.) */
+/** Whether a statement is one nobody has read against its source: the desk hands it out by name only, so no list of ours proposes it
+ *  (lts_pick_for_budget, lts_what_now). Its steps follow it. Asking for it by name, and taking it, still work. */
+export async function byNameOnly(): Promise<(id: string) => boolean> {
+  const { handoutStop } = await import("@/lib/handoutstop");
+  return (id) => handoutStop(id)?.kind === "unread";
+}
+
 export async function deskStops(): Promise<(p: { id: string; kind?: unknown }) => { reason: string; correctedBy?: string } | null> {
   const [{ statementUnderReview }, { handoutStop, stopText }, { statementCorrections }, { withdrawnFrom }] = await Promise.all([import("@/lib/outcome"), import("@/lib/handoutstop"), import("@/lib/statement-corrections"), import("@/lib/withdrawn")]);
   return (p) => {

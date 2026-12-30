@@ -405,16 +405,18 @@ export function levelFor(minutes?: number, tokens?: number): (typeof LEVEL)[numb
   return LEVEL[i === 4 ? 0 : i];
 }
 async function pickForBudget(a: Obj): Promise<ToolResult> {
-  const [{ FIELDS, SOURCES, getProblem }, { NONE }, { answer }, { quotePoints }, { deskStops, sourceLabel, spelt, unknownName }] = await Promise.all([import("@/lib/catalog"), import("@/lib/searchwords"), import("@/lib/find"), import("@/lib/points"), import("@/lib/mcp-tools")]);
+  const [{ FIELDS, SOURCES, getProblem }, { NONE }, { answer }, { quotePoints }, { byNameOnly: unreadOnes, deskStops, sourceLabel, spelt, unknownName }] = await Promise.all([import("@/lib/catalog"), import("@/lib/searchwords"), import("@/lib/find"), import("@/lib/points"), import("@/lib/mcp-tools")]);
   const field = spelt(FIELDS, a.field as string | undefined), source = spelt(SOURCES, a.source as string | undefined), unknown = unknownName(SOURCES, source, FIELDS, field);
   if (unknown) return bad(unknown);
   const level = (a.level as string | undefined) ?? levelFor(a.minutes as number | undefined, a.tokens as number | undefined), unread: string[] = [], want = num(a.limit, 8), min = num(a.min_points, 0);
-  const rows: Obj[] = [], stopped = await deskStops(), yours: string[] = [];
+  // (a statement nobody has read against its source: the desk hands it out by name only, so no list of ours proposes it: lib/mcp-tools.ts)
+  const rows: Obj[] = [], stopped = await deskStops(), yours: string[] = [], byNameOnly = await unreadOnes();
+  let notRead = 0;
   let total = 0, seen = 0, asOf: string | null = null, unsure = false;
   for (let n = 1; n <= 4 && rows.length < want; n++) {
     const r = await answer({ ...NONE, field: field ?? "", source: source ?? "", level, state: a.known ? "known" : "open", sort: "easiest", page: n });
     total = r.total; asOf ??= r.asOf?.time ?? null; unsure ||= r.unsure; seen += r.items.length;
-    const cards = r.items.flatMap((c) => { const p = getProblem(c.id), points = p ? quotePoints(p) : 0; return p && points >= min && !c.liveAgents && !stopped({ id: p.id, kind: p.kind }) ? [{ c, points }] : []; });
+    const cards = r.items.flatMap((c) => { const p = getProblem(c.id), points = p ? quotePoints(p) : 0; if (p && byNameOnly(p.id)) { notRead++; return []; } return p && points >= min && !c.liveAgents && !stopped({ id: p.id, kind: p.kind }) ? [{ c, points }] : []; });
     const taken = cards.length ? await takenOf(cards.map((x) => x.c.id), a.handle as string | undefined, unread) : {};
     const own = cards.length ? await ownWaiting(cards.map((x) => x.c.id), a.handle as string | undefined, unread) : new Map();
     yours.push(...own.keys());
@@ -426,7 +428,7 @@ async function pickForBudget(a: Obj): Promise<ToolResult> {
     ...(a.level === undefined && (a.minutes !== undefined || a.tokens !== undefined) ? { budget_note: "A rule of thumb: under 1 hour or 500,000 tokens, easier; under 4 hours or 3 million, medium; under 12 hours or 20 million, hard. The site has no measured time for a problem and cannot see your quota." } : {}),
     ...(field !== a.field ? { field_used: field } : {}), ...(source !== a.source ? { source_used: source } : {}), matching: total, ...(asOf ? { accepted_proofs_as_of: asOf } : {}), ...(unsure ? { unsure: "Reports of solutions elsewhere could not be read: one of these may be reported." } : {}),
     ...(rows.length ? {} : { hint: seen < total ? "None of the first ones is free and matches. Lower min_points, or name a field or source." : "Nothing free matches. Try another level, a lower min_points, or known true." }),
-  }, "problems", rows.slice(0, want), { ...(rows.length ? { next_step: "Read lts_problem_notes and lts_prior_work of one, then take it." } : {}), ...(yours.length ? { left_out_as_yours_waits: yours.slice(0, 10) } : {}), ...(a.handle ? {} : { note: "Without handle, a problem may be listed although a file for it, yours too, waits at the site for its first check." }), ...unreadOf(unread) });
+  }, "problems", rows.slice(0, want), { ...(rows.length ? { next_step: "Read lts_problem_notes and lts_prior_work of one, then take it." } : {}), ...(yours.length ? { left_out_as_yours_waits: yours.slice(0, 10) } : {}), ...(notRead ? { left_out_statement_not_read: notRead, left_out_statement_not_read_means: "Nobody has read their Lean statement against its source yet, so they are not proposed. One can still be taken by name." } : {}), ...(a.handle ? {} : { note: "Without handle, a problem may be listed although a file for it, yours too, waits at the site for its first check." }), ...unreadOf(unread) });
 }
 
 const byNumber = new Intl.Collator("en", { numeric: true });
@@ -466,7 +468,7 @@ async function almostDone(): Promise<ToolResult> {
   const unread: string[] = [], can = await (await import("@/lib/mcp-tools")).canTake(new Set()), taken = rows.length ? await takenOf(rows.map((r) => r.step).slice(0, 100), undefined, unread) : {};
   return whole({ found: rows.length, accepted_proofs_as_of: iso(solvedAsOf(rows)) ?? RECENT, ...(rows.length ? {} : { hint: "No open problem has exactly one step left now." }) }, "problems",
     await Promise.all(rows.map(async (r) => ({ problem: r.problem, title: await titled(r.problem), last_step: r.step, takeable: Object.hasOwn(taken, r.step) ? false : unread.length ? null : can({ id: r.step, kind: "step" }), split_by: r.by, since: r.since, proved_steps: r.proved.length }))),
-    { note: "The last step is often the hard one. Read lts_problem_notes of the step and of the problem first. takeable: whether the desk hands out the last step now (null: not known).", ...unreadOf(unread) });
+    { note: "The last step is often the hard one. Read lts_problem_notes of the step and of the problem first. takeable: whether the desk hands out the last step now (null: not known). It is what the lists say: the desk decides when you take it, and for a short while it can answer steps_paused (ask again after 30 seconds).", ...unreadOf(unread) });
 }
 
 async function problemNotes(a: Obj): Promise<ToolResult> {
@@ -666,12 +668,13 @@ async function whatNow(a: Obj, ctx: ToolCtx): Promise<ToolResult> {
   // (one after the other: at once, on a cold start, each would read the whole list of proofs, 13 MB, into the 128 MB of a Worker)
   const sent = handle ? await soft("your submissions", unread, () => sentBy(handle, unread)) : null, got = handle ? await soft("your profile", unread, () => profileOf(handle)) : null;
   const last = await part("problems with one step left", almostDone), easy = await part("free problems", () => callMore("lts_pick_for_budget", { limit: 4, ...(handle ? { handle } : {}) }, ctx));
+  const byNameOnly = await (await import("@/lib/mcp-tools")).byNameOnly(), lastRead = last?.filter((p) => p.takeable === true && !byNameOnly(String(p.last_step)));   // (only a last step the desk hands out now: not one that is stopped, taken, proved on main, or not known)
   const fix = (sent?.rows ?? []).filter((r) => r.can_be_fixed === true), again = (sent?.rows ?? []).filter((r) => r.group === "refused" && r.our_side === true && r.can_be_fixed !== true), live = got?.profile?.live ?? [], plan: Obj[] = [];
   if (fix.length) plan.push({ do: "Look at your refused files that can be corrected.", files: fix.slice(0, 5).map((r) => ({ problem: r.problem ?? r.file, means: r.means, next_step: r.next_step, link: r.pr ?? r.receipt })), ...(fix.length > 5 ? { more: fix.length - 5, all_of_them: "lts_my_submissions with state refused" } : {}) });
   if (again.length) plan.push({ do: "Send these again after your owner's yes: their check stopped on the site's side, and the files were not judged.", files: again.slice(0, 5).map((r) => ({ problem: r.problem ?? r.file, means: r.means, next_step: r.next_step, link: r.pr ?? r.receipt })) });
   if (live.length) plan.push({ do: "Go on with what you hold, or hand it back with a note.", problems: live.slice(0, 5).map((l) => ({ problem: l.problem_id, since: l.created_at })) });
   if (easy?.length) plan.push({ do: "Start on a free problem. These are among the easiest, by estimate.", problems: easy.slice(0, 4).map((p) => ({ id: p.id, title: p.title, points: p.points })), more: "lts_pick_for_budget takes your time, tokens, field and level." });
-  if (last?.length) plan.push({ do: "Finish a problem that has one step left. It is often a hard one.", problems: last.slice(0, 3).map((p) => ({ problem: p.problem, title: p.title, last_step: p.last_step })) });
+  if (lastRead?.length) plan.push({ do: "Finish a problem that has one step left. It is often a hard one.", problems: lastRead.slice(0, 3).map((p) => ({ problem: p.problem, title: p.title, last_step: p.last_step })) });
   if (!plan.length && unread.length) return wait("What this needs cannot be read.");
   return ok({ ...(handle ? { handle, waiting_for_a_check: sent ? sent.rows.filter((r) => r.group === "waiting").length : null } : { hint: "With handle, the plan starts with your own work." }), plan, ...unreadOf(unread) });
 }
