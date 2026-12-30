@@ -24,8 +24,37 @@ private def exclude (m n R : ℕ) : Bool :=
   let u := Nat.mul m R
   !(Nat.beq (Nat.mod u t) 0 && (let x := u / t + 1; Nat.beq (Nat.sqrt x ^ 2) x))
 
+-- Most triples fail divisibility. In that case return the rest of the scan
+-- directly, without constructing the square test or a chain of Boolean operators.
+private noncomputable def scan (m n j count : ℕ) : Bool :=
+  Nat.rec (motive := fun _ => Bool) true (fun k prev =>
+    let r := Nat.mul 2 (Nat.add j k)
+    let R := Nat.sub (Nat.mul r r) 1
+    let t := Nat.sub m (Nat.mul n R)
+    let u := Nat.mul m R
+    Bool.rec (motive := fun _ => Bool) prev
+      (let x := u / t + 1; (!Nat.beq (Nat.sqrt x ^ 2) x) && prev)
+      (Nat.beq (Nat.mod u t) 0)) count
+
+private theorem scan_eq (m n j count : ℕ) :
+    scan m n j count = allBelow count (fun k => exclude m n (den (2 * (j + k)))) := by
+  induction count with
+  | zero => rfl
+  | succ k ih =>
+    let R := den (2 * (j + k))
+    let t := Nat.sub m (Nat.mul n R)
+    let u := Nat.mul m R
+    let x := u / t + 1
+    change Bool.rec (motive := fun _ => Bool) (scan m n j k)
+      ((!Nat.beq (Nat.sqrt x ^ 2) x) && scan m n j k)
+      (Nat.beq (Nat.mod u t) 0) =
+      ((!(Nat.beq (Nat.mod u t) 0 && Nat.beq (Nat.sqrt x ^ 2) x)) &&
+        allBelow k (fun a => exclude m n (den (2 * (j + a)))))
+    rw [ih]
+    cases Nat.beq (Nat.mod u t) 0 <;> rfl
+
 -- The indices i, j, j + k are half of p, q, r. The case k = 0 includes q = r.
-private def row (i : ℕ) : Bool :=
+private noncomputable def row (i : ℕ) : Bool :=
   let P := den (2 * i)
   allBelow (849 - i) fun h =>
     let j := i + 1 + h
@@ -33,10 +62,9 @@ private def row (i : ℕ) : Bool :=
     let m := P * Q
     let n := Q - P
     Nat.ble (2 * P) Q ||
-      allBelow (Nat.sqrt (m / n + 1) / 2 + 1 - j) fun k =>
-        exclude m n (den (2 * (j + k)))
+      scan m n j (Nat.sqrt (m / n + 1) / 2 + 1 - j)
 
-private def block (lo len : ℕ) : Bool :=
+private noncomputable def block (lo len : ℕ) : Bool :=
   allBelow len fun k => row (lo + k)
 
 private theorem allBelow_spec {n : ℕ} {f : ℕ → Bool} (h : allBelow n f = true)
@@ -82,6 +110,7 @@ private theorem row_spec {i j k : ℕ} (hi : row i = true) (hij : i < j) (hj : j
   have hroot := Nat.le_sqrt.mpr (show 2*k * (2*k) ≤
       den (2*i) * den (2*j) / (den (2*j) - den (2*i)) + 1 from
     le_trans (b := den (2*k) + 1) (by unfold den; omega) (Nat.add_le_add_right hdiv 1))
+  rw [scan_eq] at h
   have hx := allBelow_spec h (i := k - j) (by omega)
   simpa only [Nat.add_sub_of_le hjk] using hx
 
