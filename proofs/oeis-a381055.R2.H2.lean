@@ -1,5 +1,8 @@
 import OMAReductions.R_oeis_a381055_R2
 
+-- Credit: @retiredrats
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/701b27453b86ff2d20823f045c0f8b1854c2a030/proofs/oeis-a381055.R2.H2.lean
+
 /-!
 # A381055: the initial signed interval
 
@@ -31,8 +34,8 @@ theorem sound (n : ℕ) (x : ℤ) (h : hit n x = true) : ∃ j : ℕ, a^[j] x = 
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 5000000 in
-theorem full : ∀ i j : Fin 32, 32*i.val+j.val ≠ 512 →
-    hit 200 ((32:ℤ)*i.val+j.val-512) = true := by decide +kernel
+theorem full : ∀ i : Fin 1024, i.val ≠ 512 →
+    hit 200 ((i.val : ℤ) - 512) = true := by decide +kernel
 
 end Small381
 
@@ -40,11 +43,8 @@ open Small381
 
 theorem OMA.solution : OMA.R_oeis_a381055_R2.H2 := by
   intro x hx h
-  let m := (x+512).toNat
-  have hm : (m:ℤ) = x+512 := Int.toNat_of_nonneg (by omega)
-  let i : Fin 32 := ⟨m/32,by omega⟩
-  let j : Fin 32 := ⟨m%32,by omega⟩
-  have e : 32*i.val+j.val=m := by dsimp [i,j]; omega
-  have he := full i j (by omega)
-  rw [show (32:ℤ)*i.val+j.val-512=x by omega] at he
-  exact sound _ x he
+  let i : Fin 1024 := ⟨(x+512).toNat, by omega⟩
+  have hi : (i.val : ℤ) = x+512 := Int.toNat_of_nonneg (by omega)
+  have cert := full i (by omega)
+  rw [show (i.val : ℤ) - 512 = x by omega] at cert
+  exact sound _ x cert
