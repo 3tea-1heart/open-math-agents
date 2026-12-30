@@ -1667,7 +1667,10 @@ export async function renewLedgerMerges(): Promise<string[]> {
     CRON.merges = 0;
   }
 }
-const STATS_LATE_MS = 240_000, BOARD_LATE_MS = 600_000, BOARD_LIST_MS = 300_000;
+// (60 s, not 240: the desk reads the age of the solved list from this copy, and past 5 minutes (lib/deskclosed.ts LATE_MS) it hands out no step
+// and no problem that has steps. At 240 s the copy was 5 to 9 minutes old for a part of every round: 30 Dec 2026, 55 to 80 % of the desk's
+// answers were 503 steps_paused with the list itself renewed in time.)
+const STATS_LATE_MS = 60_000, BOARD_LATE_MS = 600_000, BOARD_LIST_MS = 300_000;
 /** (LIVE_COPY) The statistics without the ledger, for when no run that holds it gets as far as them (30 Dec 2026: none for over an hour and a
  * half, while the solved list was renewed): the database's, with what they lack of the network's copy of the merged solved list, whose rows
  * are read a few at a time (lib/tablesmake.ts). As lib/ledgercore.ts mergeStats, except that who has joined by the ledger alone is taken
