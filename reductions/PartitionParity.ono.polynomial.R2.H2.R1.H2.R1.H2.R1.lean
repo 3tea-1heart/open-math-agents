@@ -10,13 +10,13 @@ open Filter Polynomial Nat
 
 /-- First half. -/
 def H1 : Prop :=
-  ∀ (b d : ℕ), b % 2 = 0 → b % 2 ≠ 0 → 300 < b → 0 < b → 0 < d → ∀ c : ℕ → ℕ, (∀ i ∈ Finset.range d, 0 < c i) →
+  ∀ (b d : ℕ), b % 2 = 0 → 600 < b → 0 < b → 0 < d → ∀ c : ℕ → ℕ, (∀ i ∈ Finset.range d, 0 < c i) →
     ∃ n : ℕ, partitionNumber (b * (1 + ∑ i ∈ Finset.range d, c i * n ^ (i + 1))) % 2 ≠
       partitionNumber b % 2
 
 /-- Second half. -/
 def H2 : Prop :=
-  ∀ (b d : ℕ), b % 2 ≠ 0 → b % 2 ≠ 0 → 300 < b → 0 < b → 0 < d → ∀ c : ℕ → ℕ, (∀ i ∈ Finset.range d, 0 < c i) →
+  ∀ (b d : ℕ), b % 2 ≠ 0 → 600 < b → 0 < b → 0 < d → ∀ c : ℕ → ℕ, (∀ i ∈ Finset.range d, 0 < c i) →
     ∃ n : ℕ, partitionNumber (b * (1 + ∑ i ∈ Finset.range d, c i * n ^ (i + 1))) % 2 ≠
       partitionNumber b % 2
 
