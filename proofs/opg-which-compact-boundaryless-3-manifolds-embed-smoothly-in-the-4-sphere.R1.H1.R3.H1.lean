@@ -22,15 +22,10 @@ Evaluating its coboundary at a singleton yields the contradiction.
 -/
 
 namespace LocalParity
-open Set Filter Topology Metric
-open OMA.S_opg_which_compact_boundaryless_3_manifolds_embed_smoothly_in_the_4_sphere
+open Set Filter Topology Metric OMA.S_opg_which_compact_boundaryless_3_manifolds_embed_smoothly_in_the_4_sphere
 
 noncomputable section
-abbrev Bit := ZMod 2
-abbrev Co (X : Type) := List X → Bit
-
-private lemma twice (a : Bit) : a + a = 0 := by
-  rw [← two_mul, show (2 : Bit) = 0 by decide, zero_mul]
+abbrev Co (X : Type) := List X → ZMod 2
 
 variable {X : Type}
 
@@ -41,220 +36,146 @@ def D (F : Co X) : Co X
 
 def pull (f : X → X) (F : Co X) : Co X := fun l => F (l.map f)
 
-lemma Dadd (F G : Co X) (l : List X) : D (F + G) l = D F l + D G l := by
-  induction l generalizing F G with
-  | nil => simp [D]
-  | cons x l ih =>
-    rw [D, D, D]
-    rw [show (fun r => (F + G) (x :: r)) =
-      (fun r => F (x :: r)) + (fun r => G (x :: r)) from rfl, ih]
-    simp only [Pi.add_apply]
-    ac_rfl
+lemma Dadd : ∀ (F G : Co X) l, D (F + G) l = D F l + D G l
+  | _, _, [] => rfl
+  | F, G, x :: l => (congrArg (_ + ·) (Dadd (fun r => F (x :: r)) (fun r => G (x :: r)) l)).trans
+      (add_add_add_comm ..)
 
-lemma DD (F : Co X) (l : List X) : D (D F) l = 0 := by
-  induction l generalizing F with
-  | nil => rfl
-  | cons x l ih =>
-    rw [D, show (fun r => D F (x :: r)) = F + D (fun r => F (x :: r)) by
-      funext r; rw [D]; rfl, Dadd, ih, add_zero, twice]
+lemma DD : ∀ (F : Co X) l, D (D F) l = 0
+  | _, [] => rfl
+  | F, x :: l => by
+    change _ + D (F + D _) l = 0
+    rw [Dadd, CharTwo.add_cancel_left, DD _ l]
 
-lemma Dpull (f : X → X) (F : Co X) (l : List X) :
-    D (pull f F) l = D F (l.map f) := by
-  induction l generalizing F with
-  | nil => rfl
-  | cons x l ih =>
-    rw [List.map_cons, D, D]
-    exact congrArg (F (l.map f) + ·) (ih (fun r => F (f x :: r)))
+lemma Dpull (f : X → X) : ∀ (F : Co X) l, D (pull f F) l = D F (l.map f)
+  | _, [] => rfl
+  | F, x :: l => congrArg (F (l.map f) + ·) (Dpull f (fun r => F (f x :: r)) l)
 
 /-- Each summand repeats one vertex, mapped first by f and then by g. -/
 def prism (f g : X → X) (F : Co X) : Co X
   | [] => 0
   | x :: l => F (f x :: g x :: l.map g) + prism f g (fun r => F (f x :: r)) l
 
-lemma prism_add (f g : X → X) (F G : Co X) (l : List X) :
-    prism f g (F + G) l = prism f g F l + prism f g G l := by
-  induction l generalizing F G with
-  | nil => simp [prism]
-  | cons x l ih =>
-    rw [prism, prism, prism, show (fun r => (F + G) (f x :: r)) =
-      (fun r => F (f x :: r)) + (fun r => G (f x :: r)) from rfl, ih]
-    simp only [Pi.add_apply]
-    ac_rfl
+lemma prism_add (f g : X → X) : ∀ (F G : Co X) l,
+    prism f g (F + G) l = prism f g F l + prism f g G l
+  | _, _, [] => rfl
+  | F, G, x :: l =>
+    (congrArg (_ + ·) (prism_add f g (fun r => F (f x :: r)) (fun r => G (f x :: r)) l)).trans
+      (add_add_add_comm ..)
 
-lemma prism_identity (f g : X → X) (F : Co X) (l : List X) :
-    D (prism f g F) l + prism f g (D F) l = F (l.map f) + F (l.map g) := by
-  induction l generalizing F with
-  | nil => simp [D, prism, twice]
-  | cons x l ih =>
+lemma prism_identity (f g : X → X) : ∀ (F : Co X) l,
+    D (prism f g F) l + prism f g (D F) l = F (l.map f) + F (l.map g)
+  | F, [] => (CharTwo.add_self_eq_zero _).symm
+  | F, x :: l => by
     let A : Co X := fun r => F (f x :: r)
-    have he : (fun r => prism f g F (x :: r)) =
-        pull g (fun r => A (g x :: r)) + prism f g A := by
-      funext r
-      rw [prism]
-      rfl
-    have hd : (fun r => D F (f x :: r)) = F + D A := by
-      funext r
-      rw [D]
-      rfl
-    rw [D, he, Dadd, Dpull, prism, hd, prism_add, D, D, List.map_cons, List.map_cons]
-    change prism f g F l + (D (fun r => A (g x :: r)) (l.map g) + D (prism f g A) l) +
-      (F (g x :: l.map g) + (A (l.map g) + D (fun r => A (g x :: r)) (l.map g)) +
-        (prism f g F l + prism f g (D A) l)) = A (l.map f) + F (g x :: l.map g)
-    rw [show A (l.map f) = D (prism f g A) l + prism f g (D A) l + A (l.map g) by
-      rw [ih, add_assoc, twice, add_zero]]
-    ring_nf
-    simp [show (2 : Bit) = 0 by decide]
-
+    let B : Co X := fun r => A (g x :: r)
+    have := prism_identity f g A l
+    change prism f g F l + D (pull g B + prism f g A) l +
+      (F (g x :: l.map g) + (A (l.map g) + D B (l.map g)) + prism f g (F + D A) l) =
+      A (l.map f) + F (g x :: l.map g)
+    rw [Dadd, Dpull, prism_add]
+    grind
 
 def inside (s : Set X) (l : List X) := ∀ y ∈ l, y ∈ s
 
-lemma icons {s : Set X} {x : X} {l : List X} :
-    inside s (x :: l) ↔ x ∈ s ∧ inside s l := by simp [inside]
+lemma prism_zero (f g : X → X) {s : Set X} : ∀ (F : Co X), (∀ l, inside s l → F l = 0) →
+    ∀ l, (∀ y ∈ l, f y ∈ s ∧ g y ∈ s) → prism f g F l = 0
+  | _, _, [], _ => rfl
+  | F, hz, x :: l, h => by
+    have ⟨⟨hf, hg⟩, h⟩ := List.forall_mem_cons.1 h
+    rw [prism, hz _ (List.forall_mem_cons.2 ⟨hf, List.forall_mem_cons.2
+        ⟨hg, List.forall_mem_map.2 fun y hy => (h y hy).2⟩⟩),
+      prism_zero f g _ (fun r hr => hz _ (List.forall_mem_cons.2 ⟨hf, hr⟩)) l h, add_zero]
 
-lemma imap {s : Set X} {l : List X} {f : X → X} (h : ∀ y ∈ l, f y ∈ s) :
-    inside s (l.map f) := by
-  intro z hz
-  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hz
-  exact h y hy
-
-lemma prism_zero (f g : X → X) (F : Co X) {s : Set X}
-    (hz : ∀ l, inside s l → F l = 0) (l : List X)
-    (hf : ∀ y ∈ l, f y ∈ s) (hg : ∀ y ∈ l, g y ∈ s) : prism f g F l = 0 := by
-  induction l generalizing F with
-  | nil => rfl
-  | cons x l ih =>
-    have hx := hf x (by simp)
-    have hg' : ∀ y ∈ l, g y ∈ s := fun y hy => hg y (List.mem_cons_of_mem _ hy)
-    rw [prism, hz _ (icons.mpr ⟨hx, icons.mpr ⟨hg x (by simp), imap hg'⟩⟩),
-      ih _ (fun r hr => hz _ (icons.mpr ⟨hx, hr⟩))
-        (fun y hy => hf y (List.mem_cons_of_mem _ hy)) hg', add_zero]
-
-lemma Dlocal {s : Set X} (F G : Co X) (h : ∀ l, inside s l → F l = G l)
-    (l : List X) (hl : inside s l) : D F l = D G l := by
-  induction l generalizing F G with
-  | nil => rfl
-  | cons x l ih =>
-    obtain ⟨hx, ht⟩ := icons.mp hl
-    rw [D, D, h _ ht, ih _ (fun r => G (x :: r)) (fun r hr =>
-      h _ (icons.mpr ⟨hx, hr⟩)) ht]
-
-lemma Dzero (l : List X) : D (0 : Co X) l = 0 := by
-  induction l with
-  | nil => rfl
-  | cons x l ih => rw [D]; exact (zero_add _).trans ih
+lemma Dlocal {s : Set X} : ∀ (F G : Co X), (∀ l, inside s l → F l = G l) →
+    ∀ l, inside s l → D F l = D G l
+  | _, _, _, [], _ => rfl
+  | F, G, h, x :: l, hl => by
+    have ⟨hx, ht⟩ := List.forall_mem_cons.1 hl
+    rw [D, D, h _ ht, Dlocal _ (fun r => G (x :: r))
+      (fun r hr => h _ (List.forall_mem_cons.2 ⟨hx, hr⟩)) l ht]
 
 variable [MetricSpace X]
 
 def nearList (S : Set X) (x : X) (p : List X → Prop) : Prop :=
   ∃ U : Set X, IsOpen U ∧ x ∈ U ∧ ∀ l, inside (U ∩ S) l → p l
 
-lemma nearList.combine {S : Set X} {x : X} {p q r : List X → Prop}
-    (hp : nearList S x p) (hq : nearList S x q)
-    (h : ∀ l, p l → q l → r l) : nearList S x r := by
-  obtain ⟨U, hu, hx, a⟩ := hp
-  obtain ⟨V, hv, hy, b⟩ := hq
-  exact ⟨U ∩ V, hu.inter hv, ⟨hx, hy⟩, fun l hl => h l
-    (a l fun y m => ⟨(hl y m).1.1, (hl y m).2⟩)
-    (b l fun y m => ⟨(hl y m).1.2, (hl y m).2⟩)⟩
+def closedAt (S : Set X) (x : X) (F : Co X) := nearList S x (fun l => D F l = 0)
 
-def closedAt (S : Set X) (x : X) (F : Co X) :=
-  nearList S x (fun l => D F l = 0)
+lemma exact_closed {S : Set X} {x : X} {F G : Co X} (h : nearList S x fun l => F l = D G l) :
+    closedAt S x F :=
+  have ⟨U,hu,hx,h⟩ := h
+  ⟨U,hu,hx,fun l hl => (Dlocal _ _ h l hl).trans (DD _ _)⟩
 
 lemma deformation (S T : Set X) (hs : IsCompact S) (F : Co X)
     (H : ℝ → X → X) (hc : Continuous (Function.uncurry H))
     (hm : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∈ S, H t x ∈ T ∧ closedAt T (H t x) F) :
     ∃ P : Co X, ∀ x ∈ S, nearList S x (fun l =>
       D P l = F (l.map (H 0)) + F (l.map (H 1))) := by
-  let I := Icc (0 : ℝ) 1
-  let W := {U : Set X // IsOpen U ∧ ∀ l, inside (U ∩ T) l → D F l = 0}
-  let C (u : W) := Function.uncurry H ⁻¹' u.val
-  have cov : I ×ˢ S ⊆ ⋃ u, C u := by
-    rintro ⟨t,x⟩ ⟨ht,hx⟩
-    obtain ⟨U,ho,hu,hz⟩ := (hm t ht x hx).2
-    exact mem_iUnion.mpr ⟨⟨U,ho,hz⟩, hu⟩
+  choose U ho hu hz using fun p : Icc (0:ℝ) 1 ×ˢ S => (hm _ p.2.1 _ p.2.2).2
   obtain ⟨δ, hd, hδ⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc.prod hs)
-    (fun u : W => (u.property.1.preimage hc : IsOpen (C u))) cov
-  let R (a b : ℝ) := ∃ P : Co X, ∀ x ∈ S, nearList S x (fun l =>
-    D P l = F (l.map (H a)) + F (l.map (H b)))
-  change R 0 1
-  apply isPreconnected_Icc.induction₂ R _ _ _ (left_mem_Icc.mpr zero_le_one)
-    (right_mem_Icc.mpr zero_le_one)
-  · intro a ha
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (ball_mem_nhds a hd)]
+    (fun p => (ho p).preimage hc) fun p hp => mem_iUnion.2 ⟨⟨p, hp⟩, hu _⟩
+  refine isPreconnected_Icc.induction₂ (fun a b => ∃ P : Co X, ∀ x ∈ S, nearList S x fun l =>
+    D P l = F (l.map (H a)) + F (l.map (H b))) (fun a ha => ?_) ?_ ?_ ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
+  · filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (ball_mem_nhds a hd)]
       with b hb hb'
-    refine ⟨prism (H a) (H b) F, fun x hx => ?_⟩
-    obtain ⟨u, hu⟩ := hδ (a,x) ⟨ha,hx⟩
-    refine ⟨ball x δ, isOpen_ball, mem_ball_self hd, fun l hl => ?_⟩
-    have hp := prism_identity (H a) (H b) F l
-    rw [prism_zero _ _ _ u.property.2 l, add_zero] at hp
-    · exact hp
-    · exact fun y hy => ⟨hu (show (a,y) ∈ ball (a,x) δ by
-        rw [mem_ball, Prod.dist_eq, max_lt_iff, dist_self]
-        exact ⟨hd,(hl y hy).1⟩), (hm a ha y (hl y hy).2).1⟩
-    · exact fun y hy => ⟨hu (show (b,y) ∈ ball (a,x) δ by
-        rw [mem_ball, Prod.dist_eq, max_lt_iff]
-        exact ⟨hb',(hl y hy).1⟩), (hm b hb y (hl y hy).2).1⟩
+    refine ⟨prism (H a) (H b) F, fun x hx => ⟨ball x δ, isOpen_ball, mem_ball_self hd, fun l hl => ?_⟩⟩
+    obtain ⟨p, hp⟩ := hδ (a,x) ⟨ha,hx⟩
+    have key (t) (ht : t ∈ Icc (0:ℝ) 1) (ht' : t ∈ ball a δ) (y) (hy : y ∈ l) : H t y ∈ U p ∩ T :=
+      ⟨@hp (t,y) ((ball_prod_same a x δ).le ⟨ht', (hl y hy).1⟩), (hm t ht y (hl y hy).2).1⟩
+    have h := prism_identity (H a) (H b) F l
+    rwa [prism_zero _ _ _ (hz p) l
+      (fun y hy => ⟨key a ha (mem_ball_self hd) y hy, key b hb hb' y hy⟩), add_zero] at h
   · rintro a b c _ _ _ ⟨P,hp⟩ ⟨Q,hq⟩
-    refine ⟨P + Q, fun x hx => (hp x hx).combine (hq x hx) ?_⟩
-    intro l h₁ h₂
-    rw [Dadd, h₁, h₂, add_assoc, ← add_assoc (F (l.map (H b))), twice, zero_add]
-  · rintro a b _ _ ⟨P,hp⟩
-    exact ⟨P, fun x hx => by simpa only [add_comm] using hp x hx⟩
+    refine ⟨P + Q, fun x hx => ?_⟩
+    obtain ⟨U,hu,hx1,hp⟩ := hp x hx
+    obtain ⟨V,hv,hx2,hq⟩ := hq x hx
+    refine ⟨U ∩ V, hu.inter hv, ⟨hx1,hx2⟩, fun l hl => ?_⟩
+    simp only [Dadd, hp l fun y hy => ⟨(hl y hy).1.1, (hl y hy).2⟩,
+      hq l fun y hy => ⟨(hl y hy).1.2, (hl y hy).2⟩, add_assoc, CharTwo.add_cancel_left]
+  · exact fun a b _ _ ⟨P,hp⟩ => ⟨P, by simpa only [add_comm] using hp⟩
 
 open scoped Classical
 
-def cut (p : X → Prop) (F : Co X) : Co X
-  | [] => 0
-  | x :: l => if p x then D F (x :: l) else 0
-
 def tower (p : ℕ → X → Prop) : ℕ → Co X
-  | 0 => fun _ => 1
-  | k + 1 => cut (p k) (tower p k)
+  | 0, _ => 1
+  | _+1, [] => 0
+  | k+1, x :: l => if p k x then D (tower p k) (x :: l) else 0
 
-omit [MetricSpace X] in
 lemma tower_pair (p : ℕ → X → Prop) (S : Set X) (a : X → X)
     (hp : ∀ i, ∀ x ∈ S, p i (a x) ↔ ¬ p i x) (k : ℕ) (l : List X) (hl : inside S l) :
     tower p (k+1) l + tower p (k+1) (l.map a) = D (tower p k) l := by
-  induction k generalizing l with
-  | zero =>
-    cases l with
-    | nil => simp [tower, cut, D]
-    | cons x l =>
-      have he := Dpull a (tower p 0) (x :: l)
-      have h : pull a (tower p 0) = tower p 0 := rfl
-      rw [h, List.map_cons] at he
-      rw [List.map_cons, tower.eq_2, cut, cut, ← he, hp 0 x (icons.mp hl).1]
-      by_cases h0 : p 0 x <;> simp [h0]
-  | succ k ih =>
-    have he : D (tower p (k+1)) (l.map a) = D (tower p (k+1)) l := by
-      have e := Dlocal (tower p (k+1) + pull a (tower p (k+1))) (D (tower p k))
-        (fun r hr => ih r hr) l hl
+  have he : D (tower p k) (l.map a) = D (tower p k) l := by
+    cases k with
+    | zero => exact (Dpull a _ l).symm
+    | succ k =>
+      have e := Dlocal (tower p (k+1) + pull a (tower p (k+1))) _ (tower_pair p S a hp k) l hl
       rw [Dadd, Dpull, DD] at e
-      exact add_left_cancel (e.trans (twice _).symm)
-    cases l with
-    | nil => simp only [List.map_nil, tower, cut, D, add_zero]
-    | cons x l =>
-      rw [List.map_cons] at he
-      rw [List.map_cons, tower, cut, cut, he, hp _ x (icons.mp hl).1]
-      by_cases h : p (k+1) x <;> simp only [h, not_true_eq_false, not_false_eq_true, if_true,
-        if_false, add_zero, zero_add]
+      exact (CharTwo.add_eq_zero.1 e).symm
+  cases l with
+  | nil => rfl
+  | cons x l =>
+    rw [List.map_cons] at he ⊢
+    by_cases h : p k x <;> simp [tower, h, he, hp k x (hl x (.head _))]
 
-lemma cut_closed {T : Set X} {x : X} {p : X → Prop} {F : Co X}
-    (h : closedAt T x F ∨ nearList T x (fun l => ∀ y ∈ l, p y) ∨
-      nearList T x (fun l => ∀ y ∈ l, ¬ p y)) : closedAt T x (cut p F) := by
-  rcases h with ⟨U,hu,hx,h⟩ | ⟨U,hu,hx,h⟩ | ⟨U,hu,hx,h⟩
-  · refine ⟨U,hu,hx,fun l hl => (Dlocal _ 0 ?_ l hl).trans (Dzero _)⟩
-    rintro (_ | ⟨y,r⟩) hr
-    · rfl
-    · simp [cut, h _ hr]
-  · refine ⟨U,hu,hx,fun l hl => (Dlocal _ (D F) ?_ l hl).trans (DD _ _)⟩
-    rintro (_ | ⟨y,r⟩) hr
-    · rfl
-    · simp [cut, h _ hr y (by simp)]
-  · refine ⟨U,hu,hx,fun l hl => (Dlocal _ 0 ?_ l hl).trans (Dzero _)⟩
-    rintro (_ | ⟨y,r⟩) hr
-    · rfl
-    · simp [cut, h _ hr y (by simp)]
+lemma tower_closed {S : Set X} {x : X} {p : ℕ → X → Prop} {i : ℕ} {q : Prop}
+    (h : ∀ᶠ y in 𝓝[S] x, (p i y ↔ q)) (k : ℕ) (hi : i < k) : closedAt S x (tower p k) := by
+  induction k with
+  | zero => omega
+  | succ k ih =>
+    obtain hk | hk := Nat.lt_succ_iff_lt_or_eq.mp hi
+    · obtain ⟨U,hu,hx,hz⟩ := ih hk
+      exact exact_closed (G := tower p k) ⟨U,hu,hx,fun l hl => by cases l <;> simp [tower, hz _ hl]⟩
+    rw [hk] at h
+    obtain ⟨U,hu,hx,hU⟩ := mem_nhdsWithin.1 h
+    refine exact_closed (G := if q then tower p k else D (tower p k)) ⟨U,hu,hx,fun l hl => ?_⟩
+    cases l with
+    | nil => rfl
+    | cons y r =>
+      have hy : p k y ↔ q := hU (hl y (.head _))
+      simp only [tower, hy]
+      split_ifs
+      exacts [rfl, (DD _ _).symm]
 
 variable {n : ℕ}
 
@@ -263,94 +184,34 @@ def sphereAt (n k : ℕ) : Set (Euclidean n) :=
 
 def disk (n : ℕ) := closedBall (0 : Euclidean n) 1
 
-lemma onDisk {x : Euclidean n} : x ∈ disk n ↔ ‖x‖ ≤ 1 := by
-  simp [disk]
+lemma onDisk {x : Euclidean n} : x ∈ disk n ↔ ‖x‖ ≤ 1 := mem_closedBall_zero_iff
 
-lemma sphere_disk (k : ℕ) : sphereAt n k ⊆ disk n :=
-  fun _ h => onDisk.mpr h.1.le
-
-lemma sphere_neg (k : ℕ) : MapsTo Neg.neg (sphereAt n k) (sphereAt n k) := by
-  intro x hx
-  exact ⟨by rw [norm_neg, hx.1], fun i hi => by simp [hx.2 i hi]⟩
+lemma sphere_neg (k : ℕ) : MapsTo Neg.neg (sphereAt n k) (sphereAt n k) :=
+  fun x hx => ⟨(norm_neg x).trans hx.1, fun i hi => by simp [hx.2 i hi]⟩
 
 lemma compactSphere (k : ℕ) : IsCompact (sphereAt n k) := by
-  have he : sphereAt n k = sphere (0 : Euclidean n) 1 ∩
-      ⋂ i : Fin n, ⋂ (_ : k ≤ i.val), {x : Euclidean n | x i = 0} := by
-    ext x
-    simp [sphereAt]
-  rw [he]
-  exact (isCompact_sphere _ _).inter_right (isClosed_iInter fun i =>
-    isClosed_iInter fun _ => isClosed_eq (PiLp.continuous_apply _ _ _) continuous_const)
-
-/-- The tie breaker depends only on the support, so opposite points use the same index. -/
-def pick (s : Set (Fin n)) (h : s.Nonempty) : Fin n := h.choose
+  refine (isCompact_sphere (0 : Euclidean n) 1).of_isClosed_subset
+    ((isClosed_eq continuous_norm continuous_const).and ?_) fun x hx => by simpa using hx.1
+  simp only [ofPred_forall]
+  exact isClosed_iInter fun i => isClosed_iInter fun _ =>
+    isClosed_eq (PiLp.continuous_apply _ _ _) continuous_const
 
 def positive (i : ℕ) (v : Euclidean n) : Prop :=
-  let z := if h : i < n then v ⟨i,h⟩ else 0
-  0 < z ∨ (z = 0 ∧ ∃ h : {j | v j ≠ 0}.Nonempty, 0 < v (pick _ h))
+  0 < toLex (if h : i < n then v ⟨i,h⟩ else 0, toLex ⇑v)
 
 lemma sign_flip (i : ℕ) (v : Euclidean n) (hv : v ≠ 0) :
     positive i (-v) ↔ ¬ positive i v := by
-  have hs : {j | v j ≠ 0}.Nonempty := by
-    by_contra h
-    apply hv
-    ext j
-    exact by_contra fun hj => h ⟨j,hj⟩
-  have hn : v (pick _ hs) ≠ 0 := hs.choose_spec
   unfold positive
-  simp only [PiLp.neg_apply, neg_ne_zero]
-  have hp (q : Fin n → Prop) :
-      (∃ h : {j | v j ≠ 0}.Nonempty, q (pick _ h)) ↔ q (pick _ hs) :=
-    ⟨fun ⟨_,h⟩ => h, fun h => ⟨hs,h⟩⟩
-  rw [hp (fun j => 0 < -v j), hp (fun j => 0 < v j)]
-  have aux (a b : ℝ) (hb : b ≠ 0) :
-      (0 < -a ∨ -a = 0 ∧ 0 < -b) ↔ ¬ (0 < a ∨ a = 0 ∧ 0 < b) := by
-    grind
-  by_cases hi : i < n
-  · simp only [dif_pos hi]
-    exact aux _ _ hn
-  · simp only [dif_neg hi]
-    simpa only [neg_zero] using aux 0 _ hn
-
-lemma near_forall {S : Set X} {x : X} {p : X → Prop} (h : ∀ᶠ y in 𝓝[S] x, p y) :
-    nearList S x (fun l => ∀ y ∈ l, p y) := by
-  obtain ⟨U,hu,hU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp h
-  obtain ⟨V,hv,ho,hx⟩ := _root_.mem_nhds_iff.mp hu
-  exact ⟨V,ho,hx,fun _ hl y hy => hU ⟨hv (hl y hy).1,(hl y hy).2⟩⟩
-
-lemma tower_closed (g : Euclidean n → Euclidean n) (hg : ContinuousOn g (disk n))
-    (x : Euclidean n) (hx : x ∈ disk n) (k : ℕ) (i : Fin n) (hi : i.val < k)
-    (hn : g x i ≠ 0) : closedAt (disk n) x (tower (fun j y => positive j (g y)) k) := by
-  induction k with
-  | zero => omega
-  | succ k ih =>
-    rw [tower]
-    apply cut_closed
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | rfl
-    · exact Or.inl (ih h)
-    have hc : ContinuousWithinAt (fun y => g y i) (disk n) x :=
-      (PiLp.continuous_apply 2 (fun _ : Fin n => ℝ) i).continuousAt.comp_continuousWithinAt (hg x hx)
-    right
-    rcases hn.lt_or_gt with h | h
-    · right
-      apply near_forall
-      filter_upwards [hc.eventually (gt_mem_nhds h)] with y hy
-      change g y i < 0 at hy
-      simp [positive, i.isLt, hy.ne, hy.not_gt]
-    · left
-      apply near_forall
-      filter_upwards [hc.eventually (lt_mem_nhds h)] with y hy
-      change 0 < g y i at hy
-      simp [positive, i.isLt, hy]
+  rw [show (if h : i < n then (-v) ⟨i,h⟩ else 0) = -(if h : i < n then v ⟨i,h⟩ else 0) by
+    split_ifs <;> simp]
+  generalize (if h : i < n then v ⟨i,h⟩ else 0) = c
+  have h : toLex (c, toLex ⇑v) ≠ 0 := fun h => hv (by
+    ext j; exact congrFun (congrArg (fun x => ofLex (ofLex x).2) h) j)
+  show 0 < -toLex (c, toLex ⇑v) ↔ _
+  rw [neg_pos]
+  exact ⟨fun h' => h'.asymm, h.lt_or_gt.resolve_right⟩
 
 def paired (P : Co (Euclidean n)) := P + pull Neg.neg P
-
-lemma pair_sum (P : Co (Euclidean n)) (l : List (Euclidean n)) :
-    paired P l + paired P (l.map Neg.neg) = 0 := by
-  have e : Neg.neg ∘ Neg.neg = (id : Euclidean n → Euclidean n) := by
-    funext x; simp
-  simp only [paired, Pi.add_apply, pull, List.map_map, e, List.map_id]
-  rw [add_comm (P (l.map Neg.neg)) (P l), twice]
 
 /-- Pass local closedness down one dimension, allowing a symmetric correction. -/
 lemma descend (k : ℕ) (p : ℕ → Euclidean n → Prop)
@@ -362,55 +223,35 @@ lemma descend (k : ℕ) (p : ℕ → Euclidean n → Prop)
     (h₀ : ∀ x, H 0 (-x) = H 0 x) (h₁ : H 1 = id) :
     ∃ Q : Co (Euclidean n), ∀ x ∈ sphereAt n (k+1),
       closedAt (sphereAt n (k+1)) x (tower p k + paired Q) := by
-  let S := sphereAt n (k+1)
-  let F := tower p (k+1) + paired P
-  obtain ⟨Q,hq⟩ := deformation S T (compactSphere _) F H hH
-    (fun t ht _ hx => ⟨hm t ht hx,hc _ (hm t ht hx)⟩)
+  obtain ⟨Q,hq⟩ := deformation _ T (compactSphere _) _ H hH
+    fun t ht x hx => ⟨hm t ht hx, hc _ (hm t ht hx)⟩
   refine ⟨Q, fun x hx => ?_⟩
   obtain ⟨U,hu,hxU,hu'⟩ := hq x hx
   obtain ⟨V,hv,hxV,hv'⟩ := hq (-x) (sphere_neg _ hx)
-  refine ⟨U ∩ Neg.neg ⁻¹' V, hu.inter (hv.preimage continuous_neg), ⟨hxU,hxV⟩,
-    fun l hl => ?_⟩
-  have hlS : inside S l := fun y hy => (hl y hy).2
-  have ha := hu' l (fun y hy => ⟨(hl y hy).1.1, hlS y hy⟩)
-  have hb := hv' (l.map Neg.neg) (imap fun y hy => ⟨(hl y hy).1.2, sphere_neg _ (hlS y hy)⟩)
-  rw [h₁, List.map_id] at ha hb
-  have e : (l.map Neg.neg).map (H 0) = l.map (H 0) := by
-    rw [List.map_map, show H 0 ∘ Neg.neg = H 0 from funext h₀]
-  rw [e] at hb
-  have hsum : F l + F (l.map Neg.neg) = D (tower p k) l := by
-    simp only [F, Pi.add_apply]
-    rw [add_add_add_comm, pair_sum, add_zero]
-    exact tower_pair p S Neg.neg hp k l hlS
-  change D (tower p k + (Q + pull Neg.neg Q)) l = 0
-  rw [Dadd, Dadd, Dpull, ha, hb, add_add_add_comm (F (l.map (H 0))), twice, zero_add,
-    hsum, twice]
+  refine ⟨U ∩ Neg.neg ⁻¹' V, hu.inter (hv.preimage continuous_neg), ⟨hxU,hxV⟩, fun l hl => ?_⟩
+  have hlS : inside (sphereAt n (k+1)) l := fun y hy => (hl y hy).2
+  have ha := hu' l fun y hy => ⟨(hl y hy).1.1, hlS y hy⟩
+  have hb := hv' (l.map Neg.neg)
+    (List.forall_mem_map.2 fun y hy => ⟨(hl y hy).1.2, sphere_neg _ (hlS y hy)⟩)
+  simp only [h₁, List.map_id, List.map_map, Function.id_comp,
+    show H 0 ∘ Neg.neg = H 0 from funext h₀] at ha hb
+  simp only [Dadd, ← tower_pair p _ _ hp k l hlS, paired, Dpull, ha, hb]
+  simp [pull, Function.comp_def]
+  grind
 
 lemma sphere_step (k : ℕ) (hk : k < n) :
     ∃ H : ℝ → Euclidean n → Euclidean n, Continuous (Function.uncurry H) ∧
       (∀ t ∈ Icc (0 : ℝ) 1, MapsTo (H t) (sphereAt n k) (sphereAt n (k+1))) ∧
       (∀ x, H 0 (-x) = H 0 x) ∧ H 1 = id := by
-  let i : Fin n := ⟨k,hk⟩
-  let e : Euclidean n := EuclideanSpace.single i 1
-  let H (t : ℝ) (x : Euclidean n) := t • x + Real.sqrt (1 - t^2) • e
-  refine ⟨H, by unfold H Function.uncurry; fun_prop, ?_, by simp [H], by ext; simp [H]⟩
-  intro t ht x hx
-  have he : ‖e‖ = 1 := by simp [e]
-  have hxe : inner ℝ x e = 0 := by
-    simp [e, EuclideanSpace.inner_single_right, hx.2 i le_rfl]
-  constructor
+  let e : Euclidean n := EuclideanSpace.single ⟨k,hk⟩ 1
+  refine ⟨fun t x => t • x + Real.sqrt (1 - t^2) • e, by unfold Function.uncurry; fun_prop,
+    fun t ht x hx => ⟨?_, fun j hj => ?_⟩, by simp, by ext; simp⟩
   · have ht2 : 0 ≤ 1 - t^2 := by nlinarith [ht.1,ht.2]
-    have h : ‖H t x‖ ^ 2 = 1 := by
-      unfold H
-      rw [norm_add_sq_real, real_inner_smul_left,
-        real_inner_smul_right, hxe, norm_smul, norm_smul, hx.1, he,
-        Real.norm_eq_abs, Real.norm_eq_abs, mul_one, mul_one, sq_abs, sq_abs,
-        Real.sq_sqrt ht2]
-      ring
-    nlinarith [norm_nonneg (H t x)]
-  · intro j hj
-    have hji : j ≠ i := by intro h; subst j; exact (Nat.not_succ_le_self k) hj
-    simp [H, e, hji, hx.2 j (by omega)]
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by
+      simp [e, norm_add_sq_real, real_inner_smul_right,
+        EuclideanSpace.inner_single_right, norm_smul, hx.1, hx.2 ⟨k,hk⟩ le_rfl,
+        Real.sq_sqrt ht2])
+  · simp [e, hx.2 j (by omega), show j ≠ ⟨k,hk⟩ from Fin.ne_of_gt hj]
 
 lemma obstruction (p : ℕ → Euclidean n → Prop)
     (hp : ∀ i x, ‖x‖ = 1 → (p i (-x) ↔ ¬ p i x))
@@ -419,15 +260,12 @@ lemma obstruction (p : ℕ → Euclidean n → Prop)
       closedAt (sphereAt n (k+1)) x (tower p k + paired P)) : False := by
   induction k generalizing P with
   | zero =>
-    let i : Fin n := ⟨0,hk⟩
-    let e : Euclidean n := EuclideanSpace.single i 1
-    have he : e ∈ sphereAt n 1 := by
-      refine ⟨by simp [e], fun j hj => ?_⟩
-      have hji : j ≠ i := by intro h; subst j; exact (Nat.not_succ_le_self 0) hj
-      simp [e, hji]
+    let e : Euclidean n := EuclideanSpace.single ⟨0,hk⟩ 1
+    have he : e ∈ sphereAt n 1 :=
+      ⟨by simp [e], fun j hj => by simp [e, show j ≠ ⟨0,hk⟩ from Fin.ne_of_gt hj]⟩
     obtain ⟨U,_,hu,hz⟩ := hc e he
     have h := hz [e] (by simp [inside,hu,he])
-    simp [D, tower, paired, pull, twice] at h
+    simp [D, tower, paired, pull, CharTwo.add_self_eq_zero] at h
   | succ k ih =>
     obtain ⟨H,hh,hm,h₀,h₁⟩ := sphere_step (k+1) hk
     obtain ⟨Q,hq⟩ := descend k p (fun i x hx => hp i x hx.1) _ P hc H hh hm h₀ h₁
@@ -438,28 +276,23 @@ theorem boundary_zero (g : Euclidean n → Euclidean n) (hg : ContinuousOn g (di
   by_contra! hn
   let p (j : ℕ) (y : Euclidean n) := positive j (g y)
   have hp (i : ℕ) (x : Euclidean n) (hx : ‖x‖ = 1) : p i (-x) ↔ ¬ p i x := by
-    unfold p
-    rw [ho _ hx]
-    exact sign_flip _ _ (hn x (onDisk.mpr hx.le))
-  have hc (x : Euclidean n) (hx : x ∈ disk n) : closedAt (disk n) x (tower p n) := by
-    have : ∃ i : Fin n, g x i ≠ 0 := by
-      by_contra! h
-      exact hn x hx (PiLp.ext h)
-    obtain ⟨i,hi⟩ := this
-    exact tower_closed g hg x hx n i i.isLt hi
+    simp only [p, ho x hx]
+    exact sign_flip _ _ (hn x (onDisk.2 hx.le))
+  have hc (x) (hx : x ∈ disk n) : closedAt (disk n) x (tower p n) := by
+    obtain ⟨i,hi⟩ : ∃ i, g x i ≠ 0 := not_forall.1 fun h => hn x hx (PiLp.ext h)
+    have := hg x hx
+    refine tower_closed (i := i) (q := 0 < g x i) ?_ n i.isLt
+    filter_upwards [((show ContinuousWithinAt (fun y => g y i) (disk n) x by fun_prop).const_mul
+      (g x i)).eventually (lt_mem_nhds (mul_self_pos.2 hi))] with y hy
+    simp [p, positive, Prod.Lex.lt_iff, (right_ne_zero_of_mul hy.ne').symm, pos_iff_pos_of_mul_pos hy]
   cases n with
-  | zero =>
-    exact hn 0 (by simp [onDisk]) (PiLp.ext fun i => Fin.elim0 i)
+  | zero => exact hn 0 (by simp [disk]) (Subsingleton.elim _ _)
   | succ k =>
-    let H (t : ℝ) (x : Euclidean (k+1)) := t • x
-    have hm : ∀ t ∈ Icc (0 : ℝ) 1, MapsTo (H t) (sphereAt (k+1) (k+1)) (disk (k+1)) := by
-      intro t ht x hx
-      rw [onDisk]
-      simpa [H, norm_smul, hx.1, abs_of_nonneg ht.1] using ht.2
-    have hP : paired (0 : Co (Euclidean (k+1))) = 0 := by ext; simp [paired,pull]
     obtain ⟨Q,hq⟩ := descend k p (fun i x hx => hp i x hx.1) (disk (k+1)) 0
-      (by rw [hP, add_zero]; exact hc) H (by unfold H Function.uncurry; fun_prop)
-      hm (by simp [H]) (by ext; simp [H])
+      (by rw [show paired (0 : Co (Euclidean (k+1))) = 0 from add_zero 0, add_zero]; exact hc)
+      (fun t x => t • x) continuous_smul
+      (fun t ht x hx => onDisk.2 (by simpa [norm_smul, hx.1, abs_of_nonneg ht.1] using ht.2))
+      (by simp) (funext (one_smul ℝ))
     exact obstruction p hp k (by omega) Q hq
 
 /-- For an injection on the unit ball, move the second point of a chord
@@ -470,86 +303,52 @@ lemma open_centre (f : Euclidean n → Euclidean n) (hf : ContinuousOn f (disk n
   let a (x : Euclidean n) := max 0 (2 * ‖x‖ - 1)
   let b (x : Euclidean n) := -(a x • x)
   have ha (x) (hx : x ∈ disk n) : a x ∈ Icc (0 : ℝ) 1 :=
-    ⟨le_max_left _ _, max_le zero_le_one (by linarith [onDisk.mp hx])⟩
-  have hb : MapsTo b (disk n) (disk n) := by
-    intro x hx
-    unfold b
-    rw [onDisk, norm_neg, norm_smul, Real.norm_of_nonneg (ha x hx).1]
-    exact mul_le_one₀ (ha x hx).2 (norm_nonneg _) (onDisk.mp hx)
-  have hbc : Continuous b := by unfold b a; fun_prop
+    ⟨le_max_left _ _, max_le zero_le_one (by linarith [onDisk.1 hx])⟩
+  have hb : MapsTo b (disk n) (disk n) := fun x hx => onDisk.2 (by
+    simpa [b, norm_smul, abs_of_nonneg (ha x hx).1] using
+      mul_le_one₀ (ha x hx).2 (norm_nonneg _) (onDisk.1 hx))
   let d (x : Euclidean n) := f x - f (b x)
-  have hd : ContinuousOn d (disk n) := hf.sub (hf.comp hbc.continuousOn hb)
+  have hd : ContinuousOn d (disk n) := hf.sub (hf.comp (by unfold b a; fun_prop) hb)
   let w (x : Euclidean n) := ‖d x‖ + max 0 (1 / 2 - ‖x‖)
-  have hw : ContinuousOn w (disk n) :=
-    hd.norm.add (show ContinuousOn (fun x : Euclidean n => max 0 (1/2 - ‖x‖)) (disk n) by fun_prop)
   obtain ⟨z,hz,hmin⟩ := (isCompact_closedBall (0 : Euclidean n) 1).exists_isMinOn
-    ⟨0, by simp⟩ hw
+    ⟨0, by simp⟩ (show ContinuousOn w (disk n) from hd.norm.add (by fun_prop))
   have hpos : 0 < w z := by
     by_cases h : d z = 0
-    · have he : z = b z := hi hz (hb hz) (sub_eq_zero.mp h)
-      have hzero : (1 + a z) • z = 0 := by
-        rw [add_smul, one_smul]
-        exact add_eq_zero_iff_eq_neg.mpr he
-      have hzz : z = 0 := (smul_eq_zero.mp hzero).resolve_left (by linarith [(ha z hz).1])
-      unfold w
-      rw [hzz]
-      simp
-      positivity
-    · exact add_pos_of_pos_of_nonneg (norm_pos_iff.mpr h) (le_max_left _ _)
-  refine Metric.mem_nhds_iff.mpr ⟨w z,hpos,?_⟩
-  intro y hy
-  let g (x : Euclidean n) := d x - (1 - a x) • (y - f 0)
-  have hg : ContinuousOn g (disk n) :=
-    hd.sub (Continuous.continuousOn (by unfold a; fun_prop :
-      Continuous (fun x => (1 - a x) • (y - f 0))))
-  have ho (x : Euclidean n) (hx : ‖x‖ = 1) : g (-x) = -g x := by
-    have h : a x = 1 := by norm_num [a, hx]
-    have h' : a (-x) = 1 := by simpa only [a,norm_neg] using h
-    simp [g, d, b, h, h', neg_sub]
-  obtain ⟨x,hx,he⟩ := boundary_zero g hg ho
-  have he' : d x = (1 - a x) • (y - f 0) := sub_eq_zero.mp he
+    · have he : z = -(a z • z) := hi hz (hb hz) (sub_eq_zero.1 h)
+      have hzz : z = 0 := (smul_eq_zero.1 (show (1 + a z) • z = 0 by
+        rw [add_smul, one_smul]; exact add_eq_zero_iff_eq_neg.2 he)).resolve_left
+          (by linarith [(ha z hz).1])
+      exact add_pos_of_nonneg_of_pos (norm_nonneg _) (by norm_num [hzz])
+    · exact add_pos_of_pos_of_nonneg (norm_pos_iff.2 h) (le_max_left _ _)
+  refine Metric.mem_nhds_iff.2 ⟨w z,hpos,fun y hy => ?_⟩
+  obtain ⟨x,hx,he⟩ := boundary_zero (fun x => d x - (1 - a x) • (y - f 0))
+    (hd.sub (by unfold a; fun_prop)) fun x hx => by norm_num [d, b, a, hx]
+  have he' : d x = (1 - a x) • (y - f 0) := sub_eq_zero.1 he
   have hsmall : ‖x‖ < 1 / 2 := by
     by_contra! h
-    have hm : w z ≤ w x := hmin hx
-    unfold w at hm
-    rw [max_eq_left (by linarith : 1 / 2 - ‖x‖ ≤ 0), add_zero, he', norm_smul,
-      Real.norm_of_nonneg (sub_nonneg.mpr (ha x hx).2)] at hm
-    rw [mem_ball, dist_eq_norm] at hy
-    change ‖d z‖ + max 0 (1 / 2 - ‖z‖) > ‖y - f 0‖ at hy
-    nlinarith [mul_nonneg (ha x hx).1 (norm_nonneg (y - f 0))]
+    have hm : w x ≤ ‖y - f 0‖ := by
+      simp only [w, max_eq_left (show 1 / 2 - ‖x‖ ≤ 0 by linarith), add_zero, he', norm_smul,
+        Real.norm_of_nonneg (sub_nonneg.2 (ha x hx).2)]
+      exact mul_le_of_le_one_left (norm_nonneg _) (by linarith [(ha x hx).1])
+    exact ((hmin hx).trans hm).not_gt (mem_ball_iff_norm.1 hy)
   have hax : a x = 0 := max_eq_left (by linarith)
-  refine ⟨x,hx,?_⟩
-  simpa [d, b, hax] using he'
+  exact ⟨x,hx, by simpa [d, b, hax] using he'⟩
+
+lemma invariance (n : ℕ) (U : Set (Euclidean n)) (f : Euclidean n → Euclidean n) (hU : IsOpen U)
+    (hf : ContinuousOn f U) (hi : InjOn f U) : IsOpen (f '' U) := by
+  refine isOpen_iff_mem_nhds.2 ?_
+  rintro _ ⟨a,ha,rfl⟩
+  obtain ⟨r,hr,hu⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (hU.mem_nhds ha)
+  let e (x : Euclidean n) := a + r • x
+  have he : MapsTo e (disk n) U := fun x hx => hu (by
+    simpa [e, norm_smul, abs_of_pos hr] using mul_le_of_le_one_right hr.le (onDisk.1 hx))
+  have h := open_centre (f ∘ e) (hf.comp (by unfold e; fun_prop) he) fun x hx y hy h =>
+    smul_right_injective _ hr.ne' (add_left_cancel (hi (he hx) (he hy) h))
+  rw [show (f ∘ e) 0 = f a by simp [e]] at h
+  exact mem_of_superset h (image_comp f e _ ▸ image_mono he.image_subset)
 
 end
 end LocalParity
 
-open LocalParity Set Metric
-open OMA.S_opg_which_compact_boundaryless_3_manifolds_embed_smoothly_in_the_4_sphere
-
 theorem OMA.solution : OMA.R_opg_which_compact_boundaryless_3_manifolds_embed_smoothly_in_the_4_sphere_R1_H1_R3.H1 := by
-  intro n U f hU hf hi
-  apply Metric.isOpen_iff.mpr
-  rintro _ ⟨a,ha,rfl⟩
-  obtain ⟨r,hr,hu⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (hU.mem_nhds ha)
-  let e (x : Euclidean n) := a + r • x
-  have he : MapsTo e (disk n) U := by
-    intro x hx
-    apply hu
-    unfold e
-    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hr.le]
-    exact mul_le_of_le_one_right hr.le (onDisk.mp hx)
-  have hinj : InjOn (f ∘ e) (disk n) := by
-    intro x hx y hy h
-    have eq : a + r • x = a + r • y := hi (he hx) (he hy) h
-    have hzero : r • (x - y) = 0 := by
-      rw [smul_sub, sub_eq_zero]
-      exact add_left_cancel eq
-    exact sub_eq_zero.mp ((smul_eq_zero.mp hzero).resolve_left hr.ne')
-  have h := open_centre (f ∘ e) (hf.comp (by unfold e; fun_prop) he) hinj
-  rw [Function.comp_apply, show e 0 = a by simp [e]] at h
-  exact Metric.mem_nhds_iff.mp (Filter.mem_of_superset h (by
-    rintro _ ⟨x,hx,rfl⟩
-    exact ⟨e x,he hx,rfl⟩))
-
-
+  exact LocalParity.invariance

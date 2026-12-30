@@ -1,5 +1,8 @@
 import OMAStatements.S_opg_book_thickness_of_subdivisions
 
+-- Based on @rodolfoquint and @hafidh561, following Dujmović, Eppstein,
+-- Hickingbotham, Morin and Wood (arXiv:2011.04195).
+
 namespace SubBookDisproof
 
 open OMA.S_opg_book_thickness_of_subdivisions
@@ -1050,166 +1053,6 @@ lemma e6 {n : ℕ} {p q : Fin n × Fin n} (h : (a5 n).Adj p q) :
     q.2.val ≤ p.2.val + 1 ∧ p.2.val ≤ q.2.val + 1 := by
   rcases h with h | h <;> rcases h with ⟨_, h2⟩ | ⟨_, h2⟩ | ⟨_, h2⟩ <;> simp only [h2] <;> omega
 
-lemma f4 {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
-    ∀ {u v : {p : a6 n // a2 c p = false}}
-      (_W : (c8 (a2 c) false).Walk u v),
-      v.val.1.val = n + 1 →
-      (u.val.1.val = 0 →
-        ∃ a b : {p : Fin n × Fin n // c p = false},
-          a.val.1.val = 0 ∧ b.val.1.val = n - 1 ∧ (b0 c false).Reachable a b) ∧
-      (∀ (hx1 : 1 ≤ u.val.1.val) (hxn : u.val.1.val ≤ n),
-        have hy := c5 c u.prop hx1 hxn
-        let u' : {p : Fin n × Fin n // c p = false} :=
-          ⟨(⟨u.val.1.val - 1, by omega⟩, ⟨u.val.2.val - 1, by omega⟩), by
-            rw [← b8 c hx1 hxn hy.1 hy.2]; exact u.prop⟩
-        (∃ b : {p : Fin n × Fin n // c p = false},
-          b.val.1.val = n - 1 ∧ (b0 c false).Reachable u' b) ∨
-        (∃ a b : {p : Fin n × Fin n // c p = false},
-          a.val.1.val = 0 ∧ b.val.1.val = n - 1 ∧ (b0 c false).Reachable a b)) := by
-  intro u v W hv
-  induction W with
-  | nil =>
-    refine ⟨fun hu0 => by omega, fun _ hxn => by omega⟩
-  | @cons u w v hadj W' ih =>
-    rcases ih hv with ⟨ih0, ihInt⟩
-    have hstep := e5 hadj
-    constructor
-    · intro hu0
-      by_cases hw0 : w.val.1.val = 0
-      · exact ih0 hw0
-      · have hw1 : w.val.1.val = 1 := by omega
-        rcases ihInt (by omega) (by omega) with ⟨b, hb, hreach⟩ | h2
-        · refine ⟨_, b, ?_, hb, hreach⟩
-          simp [hw1]
-        · exact h2
-    · intro hx1 hxn
-      by_cases hwn : w.val.1.val = n + 1
-      · left
-        refine ⟨_, ?_, SimpleGraph.Reachable.refl _⟩
-        have hun : u.val.1.val = n := by omega
-        simp [hun]
-      · by_cases hw0 : w.val.1.val = 0
-        · right
-          exact ih0 hw0
-        · have hwx1 : 1 ≤ w.val.1.val := by omega
-          have hwxn : w.val.1.val ≤ n := by omega
-          rcases ihInt hwx1 hwxn with ⟨b, hb, hreach⟩ | h2
-          · left
-            have hyu := c5 c u.prop hx1 hxn
-            have hyw := c5 c w.prop hwx1 hwxn
-            have hadj_int : (b0 c false).Adj
-                ⟨(⟨u.val.1.val - 1, by omega⟩, ⟨u.val.2.val - 1, by omega⟩), by
-                  rw [← b8 c hx1 hxn hyu.1 hyu.2]; exact u.prop⟩
-                ⟨(⟨w.val.1.val - 1, by omega⟩, ⟨w.val.2.val - 1, by omega⟩), by
-                  rw [← b8 c hwx1 hwxn hyw.1 hyw.2]; exact w.prop⟩ := by
-              change (a5 n).Adj _ _
-              dsimp only [a5, d8]
-              rcases hadj with h | h
-              · left
-                rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-                · left; refine ⟨by omega, Fin.ext ?_⟩; have := congrArg Fin.val h2; dsimp; omega
-                · right; left; refine ⟨Fin.ext ?_, by omega⟩; have := congrArg Fin.val h1; dsimp; omega
-                · right; right; exact ⟨by omega, by omega⟩
-              · right
-                rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-                · left; refine ⟨by omega, Fin.ext ?_⟩; have := congrArg Fin.val h2; dsimp; omega
-                · right; left; refine ⟨Fin.ext ?_, by omega⟩; have := congrArg Fin.val h1; dsimp; omega
-                · right; right; exact ⟨by omega, by omega⟩
-            exact ⟨b, hb, (SimpleGraph.Adj.reachable hadj_int).trans hreach⟩
-          · right
-            exact h2
-
-lemma d5 {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
-    ∀ {u v : {p : a6 n // a2 c p = true}}
-      (_W : (c8 (a2 c) true).Walk u v),
-      v.val.2.val = n + 1 →
-      (u.val.2.val = 0 →
-        ∃ a b : {p : Fin n × Fin n // c p = true},
-          a.val.2.val = 0 ∧ b.val.2.val = n - 1 ∧ (b0 c true).Reachable a b) ∧
-      (∀ (hy1 : 1 ≤ u.val.2.val) (hyn : u.val.2.val ≤ n),
-        have hx := c7 c u.prop hy1 hyn
-        let u' : {p : Fin n × Fin n // c p = true} :=
-          ⟨(⟨u.val.1.val - 1, by omega⟩, ⟨u.val.2.val - 1, by omega⟩), by
-            rw [← b8 c hx.1 hx.2 hy1 hyn]; exact u.prop⟩
-        (∃ b : {p : Fin n × Fin n // c p = true},
-          b.val.2.val = n - 1 ∧ (b0 c true).Reachable u' b) ∨
-        (∃ a b : {p : Fin n × Fin n // c p = true},
-          a.val.2.val = 0 ∧ b.val.2.val = n - 1 ∧ (b0 c true).Reachable a b)) := by
-  intro u v W hv
-  induction W with
-  | nil =>
-    refine ⟨fun hu0 => by omega, fun _ hyn => by omega⟩
-  | @cons u w v hadj W' ih =>
-    rcases ih hv with ⟨ih0, ihInt⟩
-    have hstep := e6 hadj
-    constructor
-    · intro hu0
-      by_cases hw0 : w.val.2.val = 0
-      · exact ih0 hw0
-      · have hw1 : w.val.2.val = 1 := by omega
-        rcases ihInt (by omega) (by omega) with ⟨b, hb, hreach⟩ | h2
-        · refine ⟨_, b, ?_, hb, hreach⟩
-          simp [hw1]
-        · exact h2
-    · intro hy1 hyn
-      by_cases hwn : w.val.2.val = n + 1
-      · left
-        refine ⟨_, ?_, SimpleGraph.Reachable.refl _⟩
-        have hun : u.val.2.val = n := by omega
-        simp [hun]
-      · by_cases hw0 : w.val.2.val = 0
-        · right
-          exact ih0 hw0
-        · have hwy1 : 1 ≤ w.val.2.val := by omega
-          have hwyn : w.val.2.val ≤ n := by omega
-          rcases ihInt hwy1 hwyn with ⟨b, hb, hreach⟩ | h2
-          · left
-            have hxu := c7 c u.prop hy1 hyn
-            have hxw := c7 c w.prop hwy1 hwyn
-            have hadj_int : (b0 c true).Adj
-                ⟨(⟨u.val.1.val - 1, by omega⟩, ⟨u.val.2.val - 1, by omega⟩), by
-                  rw [← b8 c hxu.1 hxu.2 hy1 hyn]; exact u.prop⟩
-                ⟨(⟨w.val.1.val - 1, by omega⟩, ⟨w.val.2.val - 1, by omega⟩), by
-                  rw [← b8 c hxw.1 hxw.2 hwy1 hwyn]; exact w.prop⟩ := by
-              change (a5 n).Adj _ _
-              dsimp only [a5, d8]
-              rcases hadj with h | h
-              · left
-                rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-                · left; refine ⟨by omega, Fin.ext ?_⟩; have := congrArg Fin.val h2; dsimp; omega
-                · right; left; refine ⟨Fin.ext ?_, by omega⟩; have := congrArg Fin.val h1; dsimp; omega
-                · right; right; exact ⟨by omega, by omega⟩
-              · right
-                rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-                · left; refine ⟨by omega, Fin.ext ?_⟩; have := congrArg Fin.val h2; dsimp; omega
-                · right; left; refine ⟨Fin.ext ?_, by omega⟩; have := congrArg Fin.val h1; dsimp; omega
-                · right; right; exact ⟨by omega, by omega⟩
-            exact ⟨b, hb, (SimpleGraph.Adj.reachable hadj_int).trans hreach⟩
-          · right
-            exact h2
-
-lemma f8 {n : ℕ} {c : Fin n × Fin n → Bool} {cval : Bool}
-    {u v : {p : Fin n × Fin n // c p = cval}}
-    (W : (b0 c cval).Walk u v) :
-    v.val.1.val ≤ u.val.1.val + W.length := by
-  induction W with
-  | nil => simp
-  | cons hadj W' ih =>
-    have h := (e5 hadj).1
-    simp only [SimpleGraph.Walk.length_cons]
-    omega
-
-lemma d7 {n : ℕ} {c : Fin n × Fin n → Bool} {cval : Bool}
-    {u v : {p : Fin n × Fin n // c p = cval}}
-    (W : (b0 c cval).Walk u v) :
-    v.val.2.val ≤ u.val.2.val + W.length := by
-  induction W with
-  | nil => simp
-  | cons hadj W' ih =>
-    have h := (e6 hadj).1
-    simp only [SimpleGraph.Walk.length_cons]
-    omega
-
 lemma c9 {n : ℕ} (c : Fin n × Fin n → Bool) (cval : Bool)
     {u v : {p : Fin n × Fin n // c p = cval}}
     (P : (b0 c cval).Path u v) (hlen : n - 1 ≤ P.1.length) :
@@ -1235,6 +1078,90 @@ lemma c9 {n : ℕ} (c : Fin n × Fin n → Bool) (cval : Bool)
   · intro i
     exact (P.1.getVert i.val).prop
 
+section
+/- The crossing coordinate depends only on the color. Peel the padded
+boundary from a monochromatic walk before taking a simple path. -/
+def axis {m : ℕ} (t : Bool) (p : Fin m × Fin m) : ℕ :=
+  if t then p.2.val else p.1.val
+
+lemma step {m : ℕ} (t : Bool) {p q : Fin m × Fin m} (h : (a5 m).Adj p q) :
+    axis t q ≤ axis t p + 1 := by
+  cases t
+  · exact (e5 h).1
+  · exact (e6 h).1
+
+variable {n : ℕ} {c : Fin n × Fin n → Bool} {t : Bool}
+
+abbrev Pad (c : Fin n × Fin n → Bool) (t : Bool) := {p : a6 n // a2 c p = t}
+
+def trim (u : Pad c t) (h : 1 ≤ axis t u.val ∧ axis t u.val ≤ n) :
+    {p : Fin n × Fin n // c p = t} := by
+  have bounds : (1 ≤ u.val.1.val ∧ u.val.1.val ≤ n) ∧
+      (1 ≤ u.val.2.val ∧ u.val.2.val ≤ n) := by
+    cases t
+    · exact ⟨h, c5 c u.prop h.1 h.2⟩
+    · exact ⟨c7 c u.prop h.1 h.2, h⟩
+  exact ⟨_, (b8 c bounds.1.1 bounds.1.2 bounds.2.1 bounds.2.2).symm.trans u.prop⟩
+
+lemma coord (u : Pad c t) (h) :
+    axis t (trim u h).val = axis t u.val - 1 := by cases t <;> rfl
+
+lemma trim_adj {u v : Pad c t} (hu hv) (h : (c8 (a2 c) t).Adj u v) :
+    (b0 c t).Adj (trim u hu) (trim v hv) := by
+  have pos (w : Pad c t) (hw : 1 ≤ axis t w.val ∧ axis t w.val ≤ n) :
+      1 ≤ w.val.1.val ∧ 1 ≤ w.val.2.val := by
+    cases t
+    · exact ⟨hw.1, (c5 c w.prop hw.1 hw.2).1⟩
+    · exact ⟨(c7 c w.prop hw.1 hw.2).1, hw.1⟩
+  have := pos u hu
+  have hv' := pos v hv
+  change (a5 n).Adj _ _
+  simp only [a5, d8, trim, Fin.ext_iff]
+  change d8 _ u.val v.val ∨ d8 _ v.val u.val at h
+  simp only [d8, Fin.ext_iff] at h
+  omega
+
+lemma crossing (hn : 1 ≤ n) {u v : Pad c t} (r : (c8 (a2 c) t).Reachable u v)
+    (hu : axis t u.val = 0) (hv : axis t v.val = n + 1) :
+    ∃ p : Fin n → Fin n × Fin n, Function.Injective p ∧
+      (∀ i : Fin n, ∀ h : i.val + 1 < n, (a5 n).Adj (p i) (p ⟨i.val + 1, h⟩)) ∧
+      (∀ i : Fin n, c (p i) = t) := by
+  classical
+  let V := {p : Fin n × Fin n // c p = t}
+  have dist (a b : V) (W : (b0 c t).Walk a b) :
+      axis t b.val ≤ axis t a.val + W.length := by
+    induction W with
+    | nil => simp
+    | cons h _ ih =>
+      have := step t h
+      rw [SimpleGraph.Walk.length_cons]
+      omega
+  by_contra bad
+  have inv (x y : Pad c t) (W : (c8 (a2 c) t).Walk x y) (hy : axis t y.val = n+1) :
+      1 ≤ axis t x.val ∧ ∀ hx : 1 ≤ axis t x.val ∧ axis t x.val ≤ n,
+        ∃ b : V, axis t b.val = n-1 ∧ (b0 c t).Reachable (trim x hx) b := by
+    induction W with
+    | nil => exact ⟨by omega, fun _ => by omega⟩
+    | @cons x z y h _ ih =>
+      obtain ⟨hz, tail⟩ := ih hy
+      have hs := step t h
+      constructor
+      · by_contra! hzero
+        obtain ⟨b, hb, ⟨w⟩⟩ := tail ⟨hz, by omega⟩
+        apply bad
+        apply c9 c t w.toPath
+        have := dist _ _ w.toPath.1
+        rw [coord] at this
+        omega
+      · intro hx
+        by_cases hzn : axis t z.val ≤ n
+        · obtain ⟨b, hb, path⟩ := tail ⟨hz, hzn⟩
+          exact ⟨b, hb, (trim_adj hx ⟨hz, hzn⟩ h).reachable.trans path⟩
+        · exact ⟨_, by rw [coord]; omega, SimpleGraph.Reachable.refl (trim x hx)⟩
+  obtain ⟨w⟩ := r
+  exact (inv u v w hv).1.not_gt (by omega)
+
+end
 lemma f0 {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
     ∃ (cval : Bool) (p : Fin n → Fin n × Fin n), Function.Injective p ∧
       (∀ i : Fin n, ∀ h : i.val + 1 < n, (a5 n).Adj (p i) (p ⟨i.val + 1, h⟩)) ∧
@@ -1265,15 +1192,7 @@ lemma f0 {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
     have hp₁c : a2 c p₁ = false := c3 c rfl (by simp [p₁])
     have hreach := c4 (a2 c) false w hadj (by omega) p₀ hp₀v hp₀c
       (w.length - 1) (by omega) p₁ hp₁v hp₁c
-    obtain ⟨W⟩ := hreach
-    obtain ⟨a, b, ha0, hbn, hab⟩ := (f4 hn c W rfl).1 rfl
-    obtain ⟨Wab⟩ := hab
-    let P := Wab.toPath
-    have hlen : n - 1 ≤ P.1.length := by
-      have hx := f8 P.1
-      omega
-    obtain ⟨p, hp_inj, hp_adj, hp_col⟩ := c9 c false P hlen
-    exact ⟨false, p, hp_inj, hp_adj, hp_col⟩
+    exact ⟨false, crossing hn hreach rfl rfl⟩
   · -- Red path from (0, 0) in t₀ to (1, n+1) in (0, n, true)
     let p₀ : a6 n := (⟨0, by omega⟩, ⟨0, by omega⟩)
     let p₁ : a6 n := (⟨1, by omega⟩, ⟨n + 1, by omega⟩)
@@ -1286,15 +1205,7 @@ lemma f0 {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
       b5 c (by simp [p₁]) (by simp [p₁]; omega) (by simp [p₁])
     have hreach := c4 (a2 c) true w hadj (by omega) p₀ hp₀v hp₀c
       (w.length - 1) (by omega) p₁ hp₁v hp₁c
-    obtain ⟨W⟩ := hreach
-    obtain ⟨a, b, ha0, hbn, hab⟩ := (d5 hn c W rfl).1 rfl
-    obtain ⟨Wab⟩ := hab
-    let P := Wab.toPath
-    have hlen : n - 1 ≤ P.1.length := by
-      have hy := d7 P.1
-      omega
-    obtain ⟨p, hp_inj, hp_adj, hp_col⟩ := c9 c true P hlen
-    exact ⟨true, p, hp_inj, hp_adj, hp_col⟩
+    exact ⟨true, crossing hn hreach rfl rfl⟩
   · -- Red path from (0, 0) in t₀ to (n, n+1) in (n, n, true)
     let p₀ : a6 n := (⟨0, by omega⟩, ⟨0, by omega⟩)
     let p₁ : a6 n := (⟨n, by omega⟩, ⟨n + 1, by omega⟩)
@@ -1307,15 +1218,7 @@ lemma f0 {n : ℕ} (hn : 1 ≤ n) (c : Fin n × Fin n → Bool) :
       b5 c (by simp [p₁]; omega) (by simp [p₁]) (by simp [p₁])
     have hreach := c4 (a2 c) true w hadj (by omega) p₀ hp₀v hp₀c
       (w.length - 1) (by omega) p₁ hp₁v hp₁c
-    obtain ⟨W⟩ := hreach
-    obtain ⟨a, b, ha0, hbn, hab⟩ := (d5 hn c W rfl).1 rfl
-    obtain ⟨Wab⟩ := hab
-    let P := Wab.toPath
-    have hlen : n - 1 ≤ P.1.length := by
-      have hy := d7 P.1
-      omega
-    obtain ⟨p, hp_inj, hp_adj, hp_col⟩ := c9 c true P hlen
-    exact ⟨true, p, hp_inj, hp_adj, hp_col⟩
+    exact ⟨true, crossing hn hreach rfl rfl⟩
 
 /-! ### Section 5: Interleaving, Separation, Twister Contradiction, and Lower Bound -/
 

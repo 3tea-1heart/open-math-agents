@@ -154,13 +154,10 @@ lemma win_le (b0 b1 b2 b3 : Bool) :
   decide
 
 /-- The 1-set of row a lies in that of row b. -/
-def subT (a b : Fin 9) : Bool := (([[true, true, true, true, true, true, true, true, true], [false, true, false, true, false, true, false, true, true], [false, false, true, true, false, false, true, true, true], [false, false, false, true, false, false, false, true, true], [false, false, false, false, true, true, true, true, true], [false, false, false, false, false, true, false, true, true], [false, false, false, false, false, false, true, true, true], [false, false, false, false, false, false, false, true, true], [false, false, false, false, false, false, false, false, true]] : List (List Bool)).getD a.val []).getD b.val false
-
-lemma subT_eq : ∀ a b : Fin 9, subT a b = decide (∀ j, R a j = true → R b j = true) := by
-  decide +kernel
+def subT (a b : Fin 9) : Bool := decide (∀ j, R a j = true → R b j = true)
 
 lemma step4C_eq (a b c d : Fin 9) : step4C a b c d = (subT a b && subT a c && subT a d) := by
-  rw [subT_eq, subT_eq, subT_eq]
+  unfold subT
   unfold step4C step4
   simp only [win_le]
   rw [Bool.eq_iff_iff]
@@ -171,90 +168,27 @@ lemma step4C_eq (a b c d : Fin 9) : step4C a b c d = (subT a b && subT a c && su
   · rintro ⟨⟨h1, h2⟩, h3⟩ j hj
     exact ⟨h1 j hj, h2 j hj, h3 j hj⟩
 
-/-- The row weights, and the diagonal values of G at depths 2 to 8. -/
-def wt : Fin 9 → ℕ := ![9, 5, 5, 3, 5, 3, 3, 2, 1]
+/-- Count continuations by keeping just the three rows in the active window. -/
+def walk : ℕ → Fin 9 → Fin 9 → Fin 9 → ℕ
+  | 0, _, _, _ => 1
+  | m+1, a, b, c =>
+    if subT a b && subT a c then
+      ∑ d, if subT a d then walk m b c d else 0
+    else 0
 
-def v2 : Fin 9 → ℕ := ![81, 25, 25, 9, 25, 9, 9, 4, 1]
+lemma walk_eq (m : ℕ) (a b c : Fin 9) : G a b c m = walk m a b c := by
+  induction m generalizing a b c with
+  | zero => exact G_zero a b c
+  | succ m ih =>
+    rw [G_succ, walk]
+    by_cases h : (subT a b && subT a c) = true <;> simp [step4C_eq,h,ih]
 
-def v3 : Fin 9 → ℕ := ![729, 125, 125, 27, 125, 27, 27, 8, 1]
-
-def v4 : Fin 9 → ℕ := ![1194, 188, 188, 36, 188, 36, 36, 9, 1]
-
-def v5 : Fin 9 → ℕ := ![1876, 270, 270, 46, 270, 46, 46, 10, 1]
-
-def v6 : Fin 9 → ℕ := ![2835, 373, 373, 57, 373, 57, 57, 11, 1]
-
-def v7 : Fin 9 → ℕ := ![4137, 499, 499, 69, 499, 69, 69, 12, 1]
-
-def v8 : Fin 9 → ℕ := ![5854, 650, 650, 82, 650, 82, 82, 13, 1]
-
-/-- The table of G_1: it only depends on the first row. -/
-def tab1 (a b c : Fin 9) : ℕ := if subT a b && subT a c then wt a else 0
-
-/-- The table of G_2: it only depends on the middle row. -/
-def tab2 (a b c : Fin 9) : ℕ :=
-  if subT a b && subT a c && subT b c then wt b * wt b else 0
-
-/-- The tables of G_m, m ≥ 3, read off the last row on the support. -/
-def tab (u : Fin 9 → ℕ) (a b c : Fin 9) : ℕ :=
-  if subT a b && subT a c && subT b c then u c else 0
-
-lemma G1 (a b c : Fin 9) : G a b c 1 = tab1 a b c := by
-  rw [G_succ]
-  simp only [G_zero, step4C_eq]
-  revert a b c
-  decide +kernel
-
-lemma G2 (a b c : Fin 9) : G a b c 2 = tab2 a b c := by
-  rw [G_succ]
-  simp only [G1, step4C_eq]
-  revert a b c
-  decide +kernel
-
-lemma G3 (a b c : Fin 9) : G a b c 3 = tab v3 a b c := by
-  rw [G_succ]
-  simp only [G2, step4C_eq]
-  revert a b c
-  decide +kernel
-
-lemma G4 (a b c : Fin 9) : G a b c 4 = tab v4 a b c := by
-  rw [G_succ]
-  simp only [G3, step4C_eq]
-  revert a b c
-  decide +kernel
-
-lemma G5 (a b c : Fin 9) : G a b c 5 = tab v5 a b c := by
-  rw [G_succ]
-  simp only [G4, step4C_eq]
-  revert a b c
-  decide +kernel
-
-lemma G6 (a b c : Fin 9) : G a b c 6 = tab v6 a b c := by
-  rw [G_succ]
-  simp only [G5, step4C_eq]
-  revert a b c
-  decide +kernel
-
-lemma G7 (a b c : Fin 9) : G a b c 7 = tab v7 a b c := by
-  rw [G_succ]
-  simp only [G6, step4C_eq]
-  revert a b c
-  decide +kernel
-
-lemma G8 (a b c : Fin 9) : G a b c 8 = tab v8 a b c := by
-  rw [G_succ]
-  simp only [G7, step4C_eq]
-  revert a b c
-  decide +kernel
-
-/-- (E - 1)^5 G = 0 from m = 3 on, on every state. -/
+set_option maxHeartbeats 2500000 in
 theorem G_rec (m : ℕ) : ∀ a b c : Fin 9, (G a b c (m + 8) : ℤ) = 5 * G a b c (m + 7) - 10 * G a b c
     (m + 6) + 10 * G a b c (m + 5) - 5 * G a b c (m + 4) + G a b c (m + 3) := by
   induction m with
   | zero =>
-    intro a b c
-    rw [G8, G7, G6, G5, G4, G3]
-    revert a b c
+    simp only [walk_eq]
     decide +kernel
   | succ m ih =>
     intro a b c
@@ -267,10 +201,10 @@ theorem G_rec (m : ℕ) : ∀ a b c : Fin 9, (G a b c (m + 8) : ℤ) = 5 * G a b
     · exact ih _ _ _
     · simp
 
+set_option maxHeartbeats 2500000 in
 lemma T_vals : T 0 = 729 ∧ T 1 = 1194 ∧ T 2 = 1876 ∧ T 3 = 2835 ∧ T 4 = 4137 ∧ T 5 = 5854 ∧ T 6 =
     8064 ∧ T 7 = 10851 := by
-  unfold T
-  simp only [G_zero, G1, G2, G3, G4, G5, G6, G7]
+  simp only [T,walk_eq]
   decide +kernel
 
 /-- The order-5 recurrence of T, for all m. -/
@@ -290,59 +224,23 @@ theorem T_rec (m : ℕ) : (T (m + 5) : ℤ) = 5 * T (m + 4) - 10 * T (m + 3) + 1
       omega, show k + 3 + 2 = k + 5 by omega, show k + 3 + 1 = k + 4 by omega]
     linarith
 
-/-- Barker's recurrence, for n > 5. -/
-theorem recurrence (n : ℕ) (hn : 5 < n) : (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n -
-    3) - 5 * a (n - 4) + a (n - 5) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
-  rw [show k + 6 = (k + 5) + 1 from rfl, show k + 5 + 1 - 1 = (k + 4) + 1 by omega, show k + 5 + 1 -
-    2 = (k + 3) + 1 by omega, show k + 5 + 1 - 3 = (k + 2) + 1 by omega, show k + 5 + 1 - 4 = (k +
-    1) + 1 by omega, show k + 5 + 1 - 5 = k + 1 by omega]
-  simp only [a_T]
-  exact T_rec k
-
-lemma values : a 1 = 729 ∧ a 2 = 1194 ∧ a 3 = 1876 ∧ a 4 = 2835 ∧ a 5 = 4137 := by
-  obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7⟩ := T_vals
-  exact ⟨by rw [a_T, v0], by rw [a_T, v1], by rw [a_T, v2], by rw [a_T, v3], by rw [a_T, v4]⟩
-
-/-- Barker's g.f., as A(x) (1 - x)^5 = N(x) in Z[[x]]. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 5 =
-    X * (729 - 2451 * X + 3196 * X ^ 2 - 1895 * X ^ 3 + 427 * X ^ 4) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 5 =
-      A - C 5 * (A * X ^ 1) + C 10 * (A * X ^ 2) - C 10 * (A * X ^ 3) + C 5 * (A * X ^ 4) - A * X ^
-        5 := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (729 - 2451 * X + 3196 * X ^ 2 - 1895 * X ^ 3 + 427 * X ^ 4) : ℤ⟦X⟧) =
-      X ^ 1 * C 729 - X ^ 2 * C 2451 + X ^ 3 * C 3196 - X ^ 4 * C 1895 + X ^ 5 * C 427 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := values
-  rcases Nat.lt_or_ge n 6 with hn | hn
-  · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 6 := ⟨n - 6, by omega⟩
-    have h := recurrence (q + 6) (by omega)
-    simp only [show q + 6 - 1 = q + 5 by omega, show q + 6 - 2 = q + 4 by omega, show q + 6 - 3 =
-      q + 3 by omega, show q + 6 - 4 = q + 2 by omega, show q + 6 - 5 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega, show
-      ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0 by omega, show 1 ≤ q + 6 by
-      omega, show 2 ≤ q + 6 by omega, show 3 ≤ q + 6 by omega, show 4 ≤ q + 6 by omega, show 5 ≤ q +
-      6 by omega, show ¬ q + 6 = 1 by omega, show ¬ q + 6 = 2 by omega, show ¬ q + 6 = 3 by omega,
-      show ¬ q + 6 = 4 by omega, show ¬ q + 6 = 5 by omega, if_true, if_false]
-    rw [h]
-    ring
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 5 < n → (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) +
-      a (n - 5)) ∧
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 5 =
-      X * (729 - 2451 * X + 3196 * X ^ 2 - 1895 * X ^ 3 + 427 * X ^ 4) :=
-  ⟨recurrence, gf⟩
-
 end OMA.S_oeis_a202455
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a202455.main :=
-  OMA.S_oeis_a202455.conjecture
+open PowerSeries OMA.S_oeis_a202455 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a202455.main := by
+  have recn (n : ℕ) (hn : 5 < n) : (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n -
+    3) - 5 * a (n - 4) + a (n - 5) := by
+    obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    have e := T_rec m
+    simp only [← a_T] at e
+    exact e
+  refine ⟨recn, ?_⟩
+  ring_nf
+  ext n
+  simp only [map_add,map_sub,← map_ofNat C,coeff_mul_C,coeff_mul_X_pow',coeff_X_pow,coeff_X,coeff_mk]
+  rcases Nat.lt_or_ge n 6 with h|h
+  · interval_cases n <;> norm_num [a_T,T_vals]
+  · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' h
+    simp (disch := omega) only [coeff_succ_mul_X,coeff_mk,if_neg,if_pos]
+    rw [← show m+6-1=m+5 by rfl]
+    linear_combination recn (m+6) (by omega)

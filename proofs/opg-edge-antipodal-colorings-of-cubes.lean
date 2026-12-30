@@ -57,26 +57,6 @@ def ConsecShare {K m : ℕ} (p : Fin m → Fin K × Fin K) : Prop :=
   ∀ (j : ℕ) (h : j + 1 < m), (p ⟨j, by omega⟩).1 = (p ⟨j + 1, h⟩).1 ∨
     (p ⟨j, by omega⟩).2 = (p ⟨j + 1, h⟩).2
 
-lemma rd_image_card {α : Type*} [DecidableEq α] (g : ℕ → α) (n : ℕ) :
-    ((range (n + 1)).image g).card ≤ 1 + ((range n).filter fun j => g (j + 1) ≠ g j).card := by
-  have hsub : (range (n + 1)).image g ⊆
-      insert (g 0) (((range n).filter fun j => g (j + 1) ≠ g j).image fun j => g (j + 1)) := by
-    intro x hx
-    simp only [mem_image, mem_range] at hx
-    obtain ⟨k, hk, rfl⟩ := hx
-    induction k with
-    | zero => exact mem_insert_self _ _
-    | succ k ih =>
-      by_cases h : g (k + 1) = g k
-      · rw [h]; exact ih (by omega)
-      · apply mem_insert_of_mem
-        exact mem_image.2 ⟨k, mem_filter.2 ⟨mem_range.2 (by omega), h⟩, rfl⟩
-  calc _ ≤ _ := card_le_card hsub
-    _ ≤ _ := card_insert_le _ _
-    _ ≤ _ := by
-      have := card_image_le (s := (range n).filter fun j => g (j + 1) ≠ g j) (f := fun j => g (j + 1))
-      omega
-
 lemma rd_vec_apply {K : ℕ} (p : Fin K × Fin K) (c : Fin K) :
     vec p c = (if p.1 = c then 1 else 0) - (if p.2 = c then 1 else 0) := by
   simp [vec, Pi.single_apply, eq_comm]
@@ -135,14 +115,6 @@ theorem rank_drop {K m : ℕ} (p : Fin m → Fin K × Fin K) (hne : ∀ j, (p j)
     mem_image.2 ⟨j, mem_range.2 j.2, hg1 j⟩
   have hB : ∀ j : Fin (n + 1), (p j).2 ∈ B := fun j =>
     mem_image.2 ⟨j, mem_range.2 j.2, hg2 j⟩
-  have hAmem : ∀ x ∈ A, ∃ j : Fin (n + 1), (p j).1 = x := by
-    intro x hx
-    obtain ⟨k, hk, rfl⟩ := mem_image.1 hx
-    exact ⟨_, rfl⟩
-  have hBmem : ∀ x ∈ B, ∃ j : Fin (n + 1), (p j).2 = x := by
-    intro x hx
-    obtain ⟨k, hk, rfl⟩ := mem_image.1 hx
-    exact ⟨_, rfl⟩
   have hcoord : ∀ c, ∑ i ∈ s, w i * vec (p i) c = 0 := by
     intro c
     have := congrFun hcomb c
@@ -179,30 +151,28 @@ theorem rank_drop {K m : ℕ} (p : Fin m → Fin K × Fin K) (hne : ∀ j, (p j)
       · exact mem_inter.2 ⟨hbA, hB h⟩
     have := card_le_card hsub
     rwa [card_pair (hne h)] at this
-  -- counting
-  set cA := (range n).filter fun j => g1 (j + 1) ≠ g1 j
-  set cB := (range n).filter fun j => g2 (j + 1) ≠ g2 j
-  have hcardA : A.card ≤ 1 + cA.card := rd_image_card g1 n
-  have hcardB : B.card ≤ 1 + cB.card := rd_image_card g2 n
-  have hdisj : cA ∩ cB = ∅ := by
-    ext j
-    simp only [cA, cB, mem_inter, mem_filter, mem_range, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨hj, h1⟩, -, h2⟩
-    have hj1 := hg1 ⟨j, by omega⟩
-    have hj1' := hg1 ⟨j + 1, by omega⟩
-    have hj2 := hg2 ⟨j, by omega⟩
-    have hj2' := hg2 ⟨j + 1, by omega⟩
-    simp only at hj1 hj1' hj2 hj2'
-    rcases hcons j (by omega) with e | e
-    · exact h1 (by rw [hj1, hj1', e])
-    · exact h2 (by rw [hj2, hj2', e])
-  have hcAB : cA.card + cB.card ≤ n := by
-    have e := card_union_add_card_inter cA cB
-    rw [hdisj, card_empty] at e
-    have : cA ∪ cB ⊆ range n := union_subset (filter_subset _ _) (filter_subset _ _)
-    have := card_le_card this
-    rw [card_range] at this
-    omega
+  -- Each step introduces at most one new entry across the two projections.
+  have count (t : ℕ) (ht : t ≤ n) :
+      ((range (t+1)).image g1).card + ((range (t+1)).image g2).card ≤ t + 2 := by
+    induction t with
+    | zero => simp
+    | succ t ih =>
+      have old := ih (by omega)
+      have add (g : ℕ → Fin K) :
+          ((range (t+1+1)).image g).card ≤ ((range (t+1)).image g).card + 1 := by
+        rw [range_add_one, image_insert]
+        exact card_insert_le _ _
+      have keep (g : ℕ → Fin K) (e : g t = g (t+1)) :
+          (range (t+1+1)).image g = (range (t+1)).image g := by
+        rw [range_add_one, image_insert, ← e, insert_eq_of_mem (mem_image_of_mem _ (mem_range.mpr (by omega : t < t+1)))]
+      rcases hcons t (by omega) with e | e
+      · rw [keep g1 (by simpa [g1, min_eq_left (show t ≤ n by omega), min_eq_left ht] using e)]
+        have := add g2
+        omega
+      · rw [keep g2 (by simpa [g2, min_eq_left (show t ≤ n by omega), min_eq_left ht] using e)]
+        have := add g1
+        omega
+  have hab : A.card + B.card ≤ n + 2 := count n le_rfl
   have hU := card_union_add_card_inter A B
   have hfr := rd_finrank (S p) (A ∪ B) (p h).1 (mem_union_left _ (hA h)) (by
     rintro x ⟨j, rfl⟩
@@ -213,26 +183,15 @@ theorem rank_drop {K m : ℕ} (p : Fin m → Fin K × Fin K) (hne : ∀ j, (p j)
 
 lemma gram_det_ne_zero {s K : ℕ} (u : Fin s → Fin K → ℝ) (hu : LinearIndependent ℝ u) :
     (Matrix.of fun a b : Fin s => u a ⬝ᵥ u b).det ≠ 0 := by
-  intro h
-  obtain ⟨v, hv0, hv⟩ := (Matrix.exists_mulVec_eq_zero_iff).2 h
-  set w : Fin K → ℝ := ∑ b, v b • u b with hw
-  have h1 : ∀ a, u a ⬝ᵥ w = 0 := by
-    intro a
-    have := congrFun hv a
-    simp only [mulVec, dotProduct, of_apply, Pi.zero_apply] at this
-    rw [hw, dotProduct_sum]
-    simp only [dotProduct_smul, smul_eq_mul]
-    simpa [dotProduct, mul_comm] using this
-  have h2 : w ⬝ᵥ w = 0 := by
-    have : w ⬝ᵥ w = ∑ b, v b * (u b ⬝ᵥ w) := by
-      conv_lhs => rw [hw]
-      rw [sum_dotProduct]
-      simp [smul_dotProduct]; rfl
-    rw [this]; simp [h1]
-  have h3 : w = 0 := dotProduct_self_eq_zero.1 h2
-  apply hv0
-  funext b
-  exact (Fintype.linearIndependent_iff.1 hu) v (by rw [← hw]; exact h3) b
+  let e : (Fin K → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin K) :=
+    (WithLp.linearEquiv 2 ℝ _).symm
+  have he : (Matrix.of fun a b : Fin s => u a ⬝ᵥ u b) = Matrix.gram ℝ (e ∘ u) := by
+    ext i j
+    rw [Matrix.of_apply, Matrix.gram_apply, EuclideanSpace.inner_eq_star_dotProduct]
+    change u i ⬝ᵥ u j = u j ⬝ᵥ star (u i)
+    rw [star_trivial, dotProduct_comm]
+  rw [he, Matrix.det_gram_ne_zero_iff_linearIndependent]
+  exact hu.map' e.toLinearMap e.ker
 
 noncomputable def Dpoly {K s : ℕ} (p : Fin s → Fin K × Fin K) : MvPolynomial (ℕ × Fin K) ℝ :=
   (Matrix.of fun a b : Fin s => ∑ c, MvPolynomial.X ((a : ℕ), c) * MvPolynomial.C (vec (p b) c)).det
@@ -1628,152 +1587,66 @@ theorem core' (K : ℕ) (hK : 2 ≤ K) (q : V K → Fin K × Fin K)
 
 end NorineB
 
-namespace Norine
-
-/-- Vertices of the `n`-cube. -/
-abbrev V (n : ℕ) := Fin n → Bool
-
-/-- The hypercube graph `Q_n`: adjacent iff the vertices differ in exactly one coordinate. -/
-def cube (n : ℕ) : SimpleGraph (V n) :=
-  SimpleGraph.fromRel fun x y => hammingDist x y = 1
-
-/-- The antipode: flip every bit. -/
-def anti {n : ℕ} (x : V n) : V n := fun i => !x i
-
-@[simp] lemma anti_anti {n : ℕ} (x : V n) : anti (anti x) = x := by
-  funext i; simp [anti]
-
-/-- An edge colouring (`true` = red) is antipodal if antipodal edges get opposite colours. -/
-def IsAntipodal {n : ℕ} (c : Sym2 (V n) → Bool) : Prop :=
-  ∀ x y, (cube n).Adj x y → c s(anti x, anti y) = !c s(x, y)
-
-/-- The red spanning subgraph. -/
-def red {n : ℕ} (c : Sym2 (V n) → Bool) : SimpleGraph (V n) :=
-  SimpleGraph.fromRel fun x y => (cube n).Adj x y ∧ c s(x, y) = true
-
-lemma red_adj {n : ℕ} {c : Sym2 (V n) → Bool} {x y : V n} :
-    (red c).Adj x y ↔ (cube n).Adj x y ∧ c s(x, y) = true := by
-  simp only [red, SimpleGraph.fromRel_adj]
-  constructor
-  · rintro ⟨-, h | h⟩
-    · exact h
-    · exact ⟨h.1.symm, by rw [Sym2.eq_swap]; exact h.2⟩
-  · intro h; exact ⟨h.1.ne, Or.inl h⟩
-
-lemma adj_iff {n : ℕ} {x y : V n} :
-    (cube n).Adj x y ↔ ∃ j, x j ≠ y j ∧ ∀ i, i ≠ j → x i = y i := by
-  constructor
-  · rintro ⟨-, h | h⟩
-    · obtain ⟨j, hj⟩ := Finset.card_eq_one.1 h
-      refine ⟨j, ?_, fun i hi => ?_⟩
-      · have : j ∈ Finset.univ.filter (fun i => x i ≠ y i) := hj ▸ Finset.mem_singleton_self j
-        simpa using this
-      · by_contra hne
-        have : i ∈ Finset.univ.filter (fun i => x i ≠ y i) := by simpa using hne
-        rw [hj] at this; exact hi (Finset.mem_singleton.1 this)
-    · obtain ⟨j, hj⟩ := Finset.card_eq_one.1 h
-      refine ⟨j, ?_, fun i hi => ?_⟩
-      · have : j ∈ Finset.univ.filter (fun i => y i ≠ x i) := hj ▸ Finset.mem_singleton_self j
-        simpa [eq_comm] using this
-      · by_contra hne
-        have : i ∈ Finset.univ.filter (fun i => y i ≠ x i) := by simpa [eq_comm] using hne
-        rw [hj] at this; exact hi (Finset.mem_singleton.1 this)
-  · rintro ⟨j, hj, h⟩
-    refine ⟨fun hxy => hj (hxy ▸ rfl), Or.inl (Finset.card_eq_one.2 ⟨j, ?_⟩)⟩
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    exact ⟨fun hi => by_contra fun hij => hi (h i hij), fun hi => hi ▸ hj⟩
-
-lemma adj_anti {n : ℕ} {x y : V n} (h : (cube n).Adj x y) : (cube n).Adj (anti x) (anti y) := by
-  obtain ⟨j, hj, hi⟩ := adj_iff.1 h
-  exact adj_iff.2 ⟨j, by simpa [anti] using hj, fun i hij => by simp [anti, hi i hij]⟩
-
-/-- **Part B (core lemma).** There is no labelling of `Q_K` by ordered pairs of distinct labels
-from `Fin K` that is antipodally swapped and in which adjacent vertices share an entry. -/
-theorem core (K : ℕ) (hK : 2 ≤ K) (q : V K → Fin K × Fin K)
-    (h1 : ∀ x, (q x).1 ≠ (q x).2) (h2 : ∀ x, q (anti x) = (q x).swap)
-    (h3 : ∀ x y, (cube K).Adj x y → (q x).1 = (q y).1 ∨ (q x).2 = (q y).2) : False := by
-  refine NorineB.core' K hK q h1 h2 (fun x c => h3 x (NorineB.flip x c) ?_)
-  refine adj_iff.2 ⟨c, by simp [NorineB.flip], fun i hi => ?_⟩
-  simp [NorineB.flip, Function.update_of_ne hi]
-
-/-- **Norine's theorem** (reduced to `core`): every antipodal colouring of `Q_n`, `n ≥ 2`, has a
-vertex joined to its antipode by a red path. -/
-theorem norine (n : ℕ) (_hn : 2 ≤ n) (c : Sym2 (V n) → Bool) (hc : IsAntipodal c) :
-    ∃ x, (red c).Reachable x (anti x) := by
-  classical
-  by_contra hno
-  push Not at hno
-  set G := red c
-  set r := Fintype.card G.ConnectedComponent
-  set K := max (max n r) 2
-  have hnK : n ≤ K := le_trans (le_max_left _ _) (le_max_left _ _)
-  have hrK : r ≤ K := le_trans (le_max_right _ _) (le_max_left _ _)
-  -- component index, as an element of `Fin K`
-  let idx : V n → Fin K := fun y => Fin.castLE hrK (Fintype.equivFin _ (G.connectedComponentMk y))
-  have idx_eq : ∀ y z, idx y = idx z → G.Reachable y z := by
-    intro y z h
-    have := (Fintype.equivFin _).injective (Fin.castLE_injective hrK h)
-    exact SimpleGraph.ConnectedComponent.eq.1 this
-  -- projection onto the first `n` coordinates
-  let π : V K → V n := fun x i => x (Fin.castLE hnK i)
-  have π_anti : ∀ x, π (anti x) = anti (π x) := fun x => rfl
-  let q : V K → Fin K × Fin K := fun x => (idx (π x), idx (anti (π x)))
-  refine core K (le_max_right _ _) q ?_ ?_ ?_
-  · intro x h
-    exact hno (π x) (idx_eq _ _ h)
-  · intro x
-    simp [q, π_anti]
-  · intro x y hxy
-    obtain ⟨j, hj, hi⟩ := adj_iff.1 hxy
-    by_cases hjn : ∃ i : Fin n, Fin.castLE hnK i = j
-    · obtain ⟨i0, rfl⟩ := hjn
-      have hadj : (cube n).Adj (π x) (π y) := by
-        refine adj_iff.2 ⟨i0, hj, fun i hi0 => hi _ ?_⟩
-        exact fun h => hi0 (Fin.castLE_injective hnK h)
-      cases hcol : c s(π x, π y)
-      · -- blue edge: its antipodal edge is red, so the second entries agree
-        right
-        have hred : G.Adj (anti (π x)) (anti (π y)) :=
-          red_adj.2 ⟨adj_anti hadj, by rw [hc _ _ hadj, hcol]; rfl⟩
-        show idx (anti (π x)) = idx (anti (π y))
-        simp only [idx, SimpleGraph.ConnectedComponent.eq.2 hred.reachable]
-      · -- red edge: the first entries agree
-        left
-        have hred : G.Adj (π x) (π y) := red_adj.2 ⟨hadj, hcol⟩
-        show idx (π x) = idx (π y)
-        simp only [idx, SimpleGraph.ConnectedComponent.eq.2 hred.reachable]
-    · push Not at hjn
-      have : π x = π y := funext fun i => hi _ (hjn i)
-      left
-      show idx (π x) = idx (π y)
-      rw [this]
-
-
-
-end Norine
-
-open Norine in
+open OMA.S_opg_edge_antipodal_colorings_of_cubes in
 theorem OMA.solution : type_of% @OMA.S_opg_edge_antipodal_colorings_of_cubes.main := by
+  classical
   intro d hd φ hφ
-  have hcube : OMA.S_opg_edge_antipodal_colorings_of_cubes.cube d = Norine.cube d := by
-    ext x y; simp [OMA.S_opg_edge_antipodal_colorings_of_cubes.cube, Norine.cube, hammingDist]
-  have hc : IsAntipodal φ := by
-    intro x y hxy
-    have h := hφ s(x, y) (by rw [hcube]; exact hxy)
-    simp only [Sym2.map_mk] at h
-    change φ s(anti x, anti y) ≠ φ s(x, y) at h
-    cases hx : φ s(x, y) <;> cases ha : φ s(anti x, anti y) <;> simp_all
-  obtain ⟨v, hv⟩ := norine d hd φ hc
-  obtain ⟨w⟩ := hv
-  let w' := w.toPath
-  have hle : red φ ≤ OMA.S_opg_edge_antipodal_colorings_of_cubes.cube d := fun x y h => by
-    rw [hcube]; exact (red_adj.1 h).1
-  refine ⟨v, (w'.1).mapLe hle, true, ?_, ?_⟩
-  · exact (SimpleGraph.Walk.isPath_mapLe hle).2 w'.2
-  · intro e he
+  let G : SimpleGraph (Fin d → Bool) :=
+    SimpleGraph.fromRel fun x y => (cube d).Adj x y ∧ φ s(x,y) = true
+  have red {x y} : G.Adj x y ↔ (cube d).Adj x y ∧ φ s(x,y) = true := by
+    constructor
+    · rintro ⟨_, h | h⟩
+      · exact h
+      · exact ⟨h.1.symm, by rw [Sym2.eq_swap]; exact h.2⟩
+    · exact fun h => ⟨h.1.ne, Or.inl h⟩
+  suffices ∃ x, G.Reachable x (antipode x) by
+    obtain ⟨v, ⟨w⟩⟩ := this
+    have hle : G ≤ cube d := fun _ _ h => (red.mp h).1
+    refine ⟨v, w.toPath.val.mapLe hle, true, (SimpleGraph.Walk.isPath_mapLe hle).2 w.toPath.property, ?_⟩
+    intro e he
     erw [SimpleGraph.Walk.edges_map, List.mem_map] at he
     obtain ⟨e', he', rfl⟩ := he
-    have := (w'.1).edges_subset_edgeSet he'
+    have hh := w.toPath.val.edges_subset_edgeSet he'
     induction e' using Sym2.ind with
-    | h a b => simpa using (red_adj.1 this).2
+    | h a b => simpa using (red.mp hh).2
+  by_contra hno
+  push Not at hno
+  let K := max d (Fintype.card G.ConnectedComponent)
+  have hdK : d ≤ K := le_max_left _ _
+  let index := (Fintype.equivFin G.ConnectedComponent).toEmbedding.trans
+    (Fin.castLEEmb (le_max_right d (Fintype.card G.ConnectedComponent)))
+  let label x : Fin K := index (G.connectedComponentMk x)
+  have same {x y} (h : G.Adj x y) : label x = label y :=
+    congrArg index (SimpleGraph.ConnectedComponent.eq.mpr h.reachable)
+  let π (x : NorineB.V K) (i : Fin d) := x (Fin.castLE hdK i)
+  let q (x : NorineB.V K) := (label (π x), label (antipode (π x)))
+  refine NorineB.core' K (hd.trans hdK) q ?_ ?_ ?_
+  · exact fun x e => hno (π x) (SimpleGraph.ConnectedComponent.eq.mp (index.injective e))
+  · intro x
+    have inv : antipode (antipode (π x)) = π x := by funext i; simp [antipode]
+    exact Prod.ext rfl (congrArg label inv)
+  · intro x j
+    let y := NorineB.flip x j
+    -- A flip outside the projection changes neither component label.
+    by_cases h : ∃ i, Fin.castLE hdK i = j
+    · obtain ⟨i, rfl⟩ := h
+      have diff (l : Fin d) : π x l ≠ π y l ↔ l = i := by
+        by_cases e : l = i
+        · subst l; simp [π, y, NorineB.flip]
+        · have ne := (Fin.castLE_injective hdK).ne e
+          simp [π, y, NorineB.flip, Function.update_of_ne ne, e]
+      have edge {u v : Fin d → Bool} (h : ∀ l, u l ≠ v l ↔ l = i) : (cube d).Adj u v := by
+        refine ⟨fun e => (h i).mpr rfl (congrFun e i), Or.inl (Finset.card_eq_one.mpr ⟨i, ?_⟩)⟩
+        ext l
+        simp [h]
+      have adj := edge diff
+      cases col : φ s(π x, π y)
+      · right
+        refine same (x := antipode (π x)) (y := antipode (π y)) ?_
+        refine red.mpr ⟨edge (fun l => by simpa [antipode] using diff l), ?_⟩
+        have hc := hφ s(π x, π y) adj
+        simpa [Sym2.map_mk, col] using hc
+      · exact Or.inl (same (red.mpr ⟨adj, col⟩))
+    · push Not at h
+      exact Or.inl (congrArg label (show π x = π y by
+        funext i; simp [π, y, NorineB.flip, Function.update_of_ne (h i)]))

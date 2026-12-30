@@ -1,425 +1,120 @@
 import OMAStatements.S_oeis_a262332
-import Mathlib
 
-namespace OMA.P_oeis_a262332
 open OMA.S_oeis_a262332 Finset
+private abbrev Row (k : ℕ) := Fin (k+1) → Bool
+private abbrev State (k : ℕ) := Fin (k+1) → Fin 3
+private def rows (k : ℕ) := univ.filter fun r : Row k => rowVal k r % 3 = 0
+private def advance {k : ℕ} (d : State k) (r : Row k) : State k :=
+  fun j => ⟨(2*(d j).val + if r j then 1 else 0)%3,by omega⟩
 
-def cs {m w : ℕ} (A : Fin m → Fin w → Bool) (j : Fin w) : ℕ :=
-  ∑ i : Fin m, if A i j then 2 ^ (m - 1 - i.val) else 0
+-- Keep only the residues of the column prefixes. The same transfer acts
+-- at every height, so a linear identity of vectors propagates by summation.
+private def ways (k : ℕ) : ℕ → State k → ℤ
+  | 0,d => if ∀ j, d j = 0 then 1 else 0
+  | m+1,d => ∑ r ∈ rows k, ways k m (advance d r)
 
-def Hc (k m : ℕ) (d : Fin (k + 1) → ℕ) : ℕ :=
-  (univ.filter (fun A : Fin m → Fin (k + 1) → Bool =>
-    (∀ i, rowVal k (A i) % 3 = 0) ∧ ∀ j, (d j * 2 ^ m + cs A j) % 3 = 0)).card
+private def col {m k : ℕ} (A : Fin m → Row k) (j : Fin (k+1)) :=
+  ∑ i : Fin m, if A i j then 2^(m-1-i.val) else 0
 
-theorem cs_cons {m w : ℕ} (r : Fin w → Bool) (A : Fin m → Fin w → Bool) (j : Fin w) :
-    cs (Fin.cons r A : Fin (m + 1) → Fin w → Bool) j = (if r j then 2 ^ m else 0) + cs A j := by
-  unfold cs
+private lemma colCons {m k : ℕ} (r : Row k) (A : Fin m → Row k) (j : Fin (k+1)) :
+    col (Fin.cons r A : Fin (m+1) → Row k) j = (if r j then 2^m else 0) + col A j := by
+  unfold col
   rw [Fin.sum_univ_succ]
-  simp only [Fin.cons_zero, Fin.cons_succ, Fin.val_zero, Fin.val_succ]
+  simp only [Fin.cons_zero,Fin.cons_succ,Fin.val_zero,Fin.val_succ]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
-  split_ifs
-  · congr 1; omega
-  · rfl
+  rw [show m+1-1-(i.val+1) = m-1-i.val by omega]
 
-theorem Hc_succ (k m : ℕ) (d : Fin (k + 1) → ℕ) :
-    Hc k (m + 1) d = ∑ r : Fin (k + 1) → Bool,
-      if rowVal k r % 3 = 0 then Hc k m (fun j => 2 * d j + if r j then 1 else 0) else 0 := by
-  unfold Hc
-  rw [Finset.card_filter, ← (Fin.consEquiv (fun _ : Fin (m + 1) => Fin (k + 1) → Bool)).sum_comp,
-    Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl
-  intro r _
-  rw [Finset.card_filter]
-  have key : ∀ A : Fin m → Fin (k + 1) → Bool,
-      ((∀ i, rowVal k ((Fin.consEquiv (fun _ : Fin (m + 1) => Fin (k + 1) → Bool)) (r, A) i) % 3 = 0) ∧
-        ∀ j, (d j * 2 ^ (m + 1) + cs ((Fin.consEquiv (fun _ : Fin (m + 1) => Fin (k + 1) → Bool)) (r, A)) j) % 3 = 0) ↔
-      rowVal k r % 3 = 0 ∧ ((∀ i, rowVal k (A i) % 3 = 0) ∧
-        ∀ j, ((2 * d j + if r j then 1 else 0) * 2 ^ m + cs A j) % 3 = 0) := by
-    intro A
-    simp only [Fin.consEquiv, Equiv.coe_fn_mk, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ,
-      cs_cons]
-    have e : ∀ j, d j * 2 ^ (m + 1) + ((if r j then 2 ^ m else 0) + cs A j) =
-        (2 * d j + if r j then 1 else 0) * 2 ^ m + cs A j := by
-      intro j; split_ifs <;> ring
-    simp only [e]
-    tauto
-  split_ifs with hr
-  · apply Finset.sum_congr rfl
-    intro A _
-    rw [if_congr (key A) rfl rfl]
-    simp only [hr, true_and]
-  · apply Finset.sum_eq_zero
-    intro A _
-    rw [if_congr (key A) rfl rfl]
-    simp [hr]
-
-theorem Hc_mod (k m : ℕ) (d d' : Fin (k + 1) → ℕ) (h : ∀ j, d j % 3 = d' j % 3) :
-    Hc k m d = Hc k m d' := by
-  unfold Hc
-  congr 1
-  apply Finset.filter_congr
-  intro A _
-  have e : ∀ j, (d j * 2 ^ m + cs A j) % 3 = (d' j * 2 ^ m + cs A j) % 3 := by
-    intro j
-    rw [Nat.add_mod, Nat.mul_mod, h j, ← Nat.mul_mod, ← Nat.add_mod]
-  simp only [e]
-
-theorem Hc_zero (k : ℕ) (d : Fin (k + 1) → ℕ) :
-    Hc k 0 d = if ∀ j, d j % 3 = 0 then 1 else 0 := by
-  unfold Hc
-  simp only [cs, Finset.univ_eq_empty, Finset.sum_empty, add_zero, pow_zero, mul_one,
-    IsEmpty.forall_iff, true_and]
-  split_ifs with h
-  · rw [Finset.filter_true_of_mem (fun _ _ => h)]; rfl
-  · rw [Finset.filter_false_of_mem (fun _ _ => h)]; rfl
-
-theorem T_eq (n k : ℕ) : T n k = Hc k (n + 1) (fun _ => 0) := by
-  unfold T Hc
-  congr 1
-  apply Finset.filter_congr
-  intro A _
-  simp only [zero_mul, zero_add, colVal, cs, show n + 1 - 1 = n by omega]
-
-end OMA.P_oeis_a262332
-
-namespace OMA.P_oeis_a262332
-open OMA.S_oeis_a262332 Finset
-
-def RL1 : List (Fin 2 → Bool) := [![false, false], ![true, true]]
-
-theorem filt1 : (univ.filter (fun r : Fin 2 → Bool => rowVal 1 r % 3 = 0)) = RL1.toFinset := by
-  decide
-
-theorem nodup1 : RL1.Nodup := by decide
-
-def dec1 (c : ℕ) : Fin 2 → ℕ := fun j => c / 3 ^ j.val % 3
-
-def enc1 (c : ℕ) (r : Fin 2 → Bool) : ℕ :=
-  ∑ j : Fin 2, ((2 * (c / 3 ^ j.val % 3) + if r j then 1 else 0) % 3) * 3 ^ j.val
-
-theorem enc_lt1 (c : ℕ) (r : Fin 2 → Bool) : enc1 c r < 9 := by
-  unfold enc1
-  rw [Fin.sum_univ_two]
-  simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one]
-  norm_num
-  omega
-
-theorem dec_enc1 (c : ℕ) (r : Fin 2 → Bool) (j : Fin 2) :
-    dec1 (enc1 c r) j % 3 = (2 * dec1 c j + if r j then 1 else 0) % 3 := by
-  unfold dec1 enc1
-  rw [Fin.sum_univ_two]
-  fin_cases j <;> simp <;> omega
-
-def F1 (m c : ℕ) : ℕ := Hc 1 m (dec1 c)
-
-theorem F_succ1 (m c : ℕ) :
-    (F1 (m + 1) c : ℤ) = (RL1.map (fun r => (F1 m (enc1 c r) : ℤ))).sum := by
-  unfold F1
-  rw [Hc_succ, ← Finset.sum_filter, filt1, List.sum_toFinset _ nodup1]
-  push_cast
-  congr 1
-  rw [List.map_map]
-  apply List.map_congr_left
-  intro r _
-  simp only [Function.comp_apply, Nat.cast_inj]
-  apply Hc_mod
-  intro j
-  rw [dec_enc1]
-
-theorem F_zero1 (c : ℕ) (hc : c < 9) : (F1 0 c : ℤ) = if c = 0 then 1 else 0 := by
-  unfold F1
-  rw [Hc_zero]
-  have e : (∀ j, dec1 c j % 3 = 0) ↔ c = 0 := by
-    constructor
-    · intro h; have h0 := h 0; have h1 := h 1; simp only [dec1] at *; norm_num at *; omega
-    · rintro rfl j; simp [dec1]
-  by_cases h : c = 0
-  · rw [if_pos (e.mpr h), if_pos h]; rfl
-  · rw [if_neg (fun h2 => h (e.mp h2)), if_neg h]; rfl
-
-def tb1 : ℕ → List ℤ
-  | 0 => [1, 0, 0, 0, 0, 0, 0, 0, 0]
-  | 1 => [1, 0, 0, 0, 1, 0, 0, 0, 0]
-  | 2 => [2, 0, 0, 0, 1, 0, 0, 0, 1]
-  | 3 => [3, 0, 0, 0, 3, 0, 0, 0, 2]
-  | _ => [6, 0, 0, 0, 5, 0, 0, 0, 5]
-
-theorem tb_step1 : ∀ m < 4, ∀ c < 9, (tb1 (m + 1)).getD c 0 =
-    (RL1.map (fun r => (tb1 m).getD (enc1 c r) 0)).sum := by
-  decide +kernel
-
-theorem tb_zero1 : ∀ c < 9, (tb1 0).getD c 0 = if c = 0 then 1 else 0 := by
-  decide +kernel
-
-theorem tb_rec1 : ∀ c < 9, (tb1 4).getD c 0 =
-    2 * (tb1 3).getD c 0 + 1 * (tb1 2).getD c 0 + (-2) * (tb1 1).getD c 0 := by
-  decide +kernel
-
-theorem F_tb1 : ∀ m, m ≤ 4 → ∀ c < 9, (F1 m c : ℤ) = (tb1 m).getD c 0 := by
-  intro m
-  induction m with
-  | zero => intro _ c hc; rw [F_zero1 c hc, tb_zero1 c hc]
-  | succ m ih =>
-    intro hm c hc
-    rw [F_succ1, tb_step1 m (by omega) c hc]
-    congr 1
-    apply List.map_congr_left
-    intro r _
-    exact ih (by omega) _ (enc_lt1 c r)
-
-theorem F_rec1 (m : ℕ) : ∀ c < 9, (F1 (m + 4) c : ℤ) =
-    2 * F1 (m + 3) c + 1 * F1 (m + 2) c + (-2) * F1 (m + 1) c := by
-  induction m with
+private lemma count (k m : ℕ) (d : State k) : ways k m d =
+    ((univ.filter fun A : Fin m → Row k =>
+      (∀ i, rowVal k (A i) % 3 = 0) ∧
+      ∀ j, ((d j).val * 2^m + col A j) % 3 = 0).card : ℤ) := by
+  induction m generalizing d with
   | zero =>
-    intro c hc
-    rw [F_tb1 4 le_rfl c hc, F_tb1 3 (by norm_num) c hc, F_tb1 2 (by norm_num) c hc,
-      F_tb1 1 (by norm_num) c hc]
-    exact tb_rec1 c hc
+    have q (j) : (d j).val % 3 = 0 ↔ d j = 0 := by rw [Nat.mod_eq_of_lt (d j).isLt]; simp
+    simp [ways,col,q]; split <;> simp
   | succ m ih =>
-    intro c hc
-    rw [show m + 1 + 4 = (m + 4) + 1 by omega, show m + 1 + 3 = (m + 3) + 1 by omega,
-      show m + 1 + 2 = (m + 2) + 1 by omega, show m + 1 + 1 = (m + 1) + 1 by omega,
-      F_succ1 (m + 4), F_succ1 (m + 3), F_succ1 (m + 2), F_succ1 (m + 1)]
-    have h := fun r => ih (enc1 c r) (enc_lt1 c r)
-    simp only [RL1, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h]
-    ring
+    rw [ways,rows,sum_filter,card_filter,
+      ← (Fin.consEquiv (fun _ : Fin (m+1) => Row k)).sum_comp,Fintype.sum_prod_type,Nat.cast_sum]
+    refine sum_congr rfl fun r _ => ?_
+    by_cases h : rowVal k r % 3 = 0
+    · rw [if_pos h,ih,card_filter,Nat.cast_sum,Nat.cast_sum]
+      refine sum_congr rfl fun A _ => ?_
+      have e (j : Fin (k+1)) :
+          ((advance d r j).val*2^m + col A j)%3 =
+          ((d j).val*2^(m+1) + ((if r j then 2^m else 0) + col A j))%3 := by
+        simp only [advance]
+        rw [Nat.add_mod,Nat.mul_mod,Nat.mod_mod,← Nat.mul_mod,← Nat.add_mod]
+        split <;> ring_nf
+      simp only [Fin.consEquiv,Equiv.coe_fn_mk,Fin.forall_fin_succ,Fin.cons_zero,Fin.cons_succ,
+        colCons,e,h,true_and]
+    · simp [h,Fin.consEquiv,Fin.forall_fin_succ]
 
-theorem T_F1 (n : ℕ) : (T n 1 : ℤ) = F1 (n + 1) 0 := by
-  rw [T_eq, F1]
-  congr 2
-  funext j
-  simp [dec1]
-
-def RL2 : List (Fin 3 → Bool) := [![false, false, false], ![false, true, true], ![true, true, false]]
-
-theorem filt2 : (univ.filter (fun r : Fin 3 → Bool => rowVal 2 r % 3 = 0)) = RL2.toFinset := by
-  decide
-
-theorem nodup2 : RL2.Nodup := by decide
-
-def dec2 (c : ℕ) : Fin 3 → ℕ := fun j => c / 3 ^ j.val % 3
-
-def enc2 (c : ℕ) (r : Fin 3 → Bool) : ℕ :=
-  ∑ j : Fin 3, ((2 * (c / 3 ^ j.val % 3) + if r j then 1 else 0) % 3) * 3 ^ j.val
-
-theorem enc_lt2 (c : ℕ) (r : Fin 3 → Bool) : enc2 c r < 27 := by
-  unfold enc2
-  rw [Fin.sum_univ_three]
-  simp only [Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one]
-  norm_num
-  omega
-
-theorem dec_enc2 (c : ℕ) (r : Fin 3 → Bool) (j : Fin 3) :
-    dec2 (enc2 c r) j % 3 = (2 * dec2 c j + if r j then 1 else 0) % 3 := by
-  unfold dec2 enc2
-  rw [Fin.sum_univ_three]
-  fin_cases j <;> simp <;> omega
-
-def F2 (m c : ℕ) : ℕ := Hc 2 m (dec2 c)
-
-theorem F_succ2 (m c : ℕ) :
-    (F2 (m + 1) c : ℤ) = (RL2.map (fun r => (F2 m (enc2 c r) : ℤ))).sum := by
-  unfold F2
-  rw [Hc_succ, ← Finset.sum_filter, filt2, List.sum_toFinset _ nodup2]
-  push_cast
-  congr 1
-  rw [List.map_map]
-  apply List.map_congr_left
-  intro r _
-  simp only [Function.comp_apply, Nat.cast_inj]
-  apply Hc_mod
-  intro j
-  rw [dec_enc2]
-
-theorem F_zero2 (c : ℕ) (hc : c < 27) : (F2 0 c : ℤ) = if c = 0 then 1 else 0 := by
-  unfold F2
-  rw [Hc_zero]
-  have e : (∀ j, dec2 c j % 3 = 0) ↔ c = 0 := by
-    constructor
-    · intro h; have h0 := h 0; have h1 := h 1; have h2 := h 2; simp only [dec2] at *; norm_num at *; omega
-    · rintro rfl j; simp [dec2]
-  by_cases h : c = 0
-  · rw [if_pos (e.mpr h), if_pos h]; rfl
-  · rw [if_neg (fun h2 => h (e.mp h2)), if_neg h]; rfl
-
-def tb2 : ℕ → List ℤ
-  | 0 => [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  | 1 => [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  | 2 => [3, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0]
-  | 3 => [5, 0, 0, 0, 5, 0, 0, 0, 2, 0, 0, 2, 5, 0, 0, 0, 2, 0, 0, 2, 0, 0, 0, 2, 2, 0, 0]
-  | _ => [15, 0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 9, 9, 0, 0, 0, 6, 0, 0, 9, 0, 0, 0, 6, 9, 0, 0]
-
-theorem tb_step2 : ∀ m < 4, ∀ c < 27, (tb2 (m + 1)).getD c 0 =
-    (RL2.map (fun r => (tb2 m).getD (enc2 c r) 0)).sum := by
-  decide +kernel
-
-theorem tb_zero2 : ∀ c < 27, (tb2 0).getD c 0 = if c = 0 then 1 else 0 := by
-  decide +kernel
-
-theorem tb_rec2 : ∀ c < 27, (tb2 4).getD c 0 =
-    3 * (tb2 3).getD c 0 + 3 * (tb2 2).getD c 0 + (-9) * (tb2 1).getD c 0 := by
-  decide +kernel
-
-theorem F_tb2 : ∀ m, m ≤ 4 → ∀ c < 27, (F2 m c : ℤ) = (tb2 m).getD c 0 := by
-  intro m
-  induction m with
-  | zero => intro _ c hc; rw [F_zero2 c hc, tb_zero2 c hc]
-  | succ m ih =>
-    intro hm c hc
-    rw [F_succ2, tb_step2 m (by omega) c hc]
+private lemma transfer (k : ℕ) (b c : ℤ)
+    (base : ∀ d, ways k 4 d = b*ways k 3 d + c*ways k 2 d - b*c*ways k 1 d)
+    (n : ℕ) (hn : 4 ≤ n) : (T n k : ℤ) =
+    b*T (n-1) k + c*T (n-2) k - b*c*T (n-3) k := by
+  have go (m : ℕ) (d : State k) : ways k (m+4) d =
+      b*ways k (m+3) d + c*ways k (m+2) d - b*c*ways k (m+1) d := by
+    induction m generalizing d with
+    | zero => exact base d
+    | succ m ih =>
+      have eq (i) := ways.eq_2 k d i
+      rw [eq (m+4),eq (m+3),eq (m+2),eq (m+1)]
+      simp only [mul_sum,← sum_add_distrib,← sum_sub_distrib]
+      exact sum_congr rfl fun r _ => ih _
+  have read (m : ℕ) : (T m k : ℤ) = ways k (m+1) (fun _ => 0) := by
+    simp [count,T,col,colVal,Row]
     congr 1
-    apply List.map_congr_left
-    intro r _
-    exact ih (by omega) _ (enc_lt2 c r)
+  obtain ⟨m,rfl⟩ : ∃ m, n=m+4 := ⟨n-4,by omega⟩
+  simp only [Nat.reduceSubDiff,read]
+  exact go (m+1) _
 
-theorem F_rec2 (m : ℕ) : ∀ c < 27, (F2 (m + 4) c : ℤ) =
-    3 * F2 (m + 3) c + 3 * F2 (m + 2) c + (-9) * F2 (m + 1) c := by
-  induction m with
-  | zero =>
-    intro c hc
-    rw [F_tb2 4 le_rfl c hc, F_tb2 3 (by norm_num) c hc, F_tb2 2 (by norm_num) c hc,
-      F_tb2 1 (by norm_num) c hc]
-    exact tb_rec2 c hc
-  | succ m ih =>
-    intro c hc
-    rw [show m + 1 + 4 = (m + 4) + 1 by omega, show m + 1 + 3 = (m + 3) + 1 by omega,
-      show m + 1 + 2 = (m + 2) + 1 by omega, show m + 1 + 1 = (m + 1) + 1 by omega,
-      F_succ2 (m + 4), F_succ2 (m + 3), F_succ2 (m + 2), F_succ2 (m + 1)]
-    have h := fun r => ih (enc2 c r) (enc_lt2 c r)
-    simp only [RL2, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h]
-    ring
+-- Store the first three nonempty layers with ternary column indexing.
+-- Each layer is checked from its predecessor so no large sum is unrolled.
+private def layer {k : ℕ} (t : Array ℤ) (d : State k) : ℤ :=
+  t[∑ j, (d j).val*3^j.val]!
 
-theorem T_F2 (n : ℕ) : (T n 2 : ℤ) = F2 (n + 1) 0 := by
-  rw [T_eq, F2]
-  congr 2
-  funext j
-  simp [dec2]
+private def addRow {k : ℕ} (f : State k → ℤ) (d : State k) :=
+  ∑ r ∈ rows k, f (advance d r)
 
-def RL3 : List (Fin 4 → Bool) := [![false, false, false, false], ![false, false, true, true], ![false, true, true, false], ![true, false, false, true], ![true, true, false, false], ![true, true, true, true]]
+private lemma initialRows (k : ℕ) (b c : ℤ) (u v w : State k → ℤ)
+    (h : ∀ d, ways k 1 d = u d ∧ addRow u d = v d ∧ addRow v d = w d ∧
+      addRow w d = b*w d + c*v d - b*c*u d) :
+    ∀ d, ways k 4 d = b*ways k 3 d + c*ways k 2 d - b*c*ways k 1 d := by
+  have p : ways k 1 = u := funext fun d => (h d).1
+  have q : ways k 2 = v := by
+    change addRow (ways k 1) = v
+    rw [p]
+    exact funext fun d => (h d).2.1
+  have r : ways k 3 = w := by
+    change addRow (ways k 2) = w
+    rw [q]
+    exact funext fun d => (h d).2.2.1
+  intro d
+  change addRow (ways k 3) d = _
+  rw [p,q,r]
+  exact (h d).2.2.2
 
-theorem filt3 : (univ.filter (fun r : Fin 4 → Bool => rowVal 3 r % 3 = 0)) = RL3.toFinset := by
-  decide
-
-theorem nodup3 : RL3.Nodup := by decide
-
-def dec3 (c : ℕ) : Fin 4 → ℕ := fun j => c / 3 ^ j.val % 3
-
-def enc3 (c : ℕ) (r : Fin 4 → Bool) : ℕ :=
-  ∑ j : Fin 4, ((2 * (c / 3 ^ j.val % 3) + if r j then 1 else 0) % 3) * 3 ^ j.val
-
-theorem enc_lt3 (c : ℕ) (r : Fin 4 → Bool) : enc3 c r < 81 := by
-  unfold enc3
-  rw [Fin.sum_univ_four]
-  simp only [Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one]
-  norm_num
-  omega
-
-theorem dec_enc3 (c : ℕ) (r : Fin 4 → Bool) (j : Fin 4) :
-    dec3 (enc3 c r) j % 3 = (2 * dec3 c j + if r j then 1 else 0) % 3 := by
-  unfold dec3 enc3
-  rw [Fin.sum_univ_four]
-  fin_cases j <;> simp <;> omega
-
-def F3 (m c : ℕ) : ℕ := Hc 3 m (dec3 c)
-
-theorem F_succ3 (m c : ℕ) :
-    (F3 (m + 1) c : ℤ) = (RL3.map (fun r => (F3 m (enc3 c r) : ℤ))).sum := by
-  unfold F3
-  rw [Hc_succ, ← Finset.sum_filter, filt3, List.sum_toFinset _ nodup3]
-  push_cast
-  congr 1
-  rw [List.map_map]
-  apply List.map_congr_left
-  intro r _
-  simp only [Function.comp_apply, Nat.cast_inj]
-  apply Hc_mod
-  intro j
-  rw [dec_enc3]
-
-theorem F_zero3 (c : ℕ) (hc : c < 81) : (F3 0 c : ℤ) = if c = 0 then 1 else 0 := by
-  unfold F3
-  rw [Hc_zero]
-  have e : (∀ j, dec3 c j % 3 = 0) ↔ c = 0 := by
-    constructor
-    · intro h; have h0 := h 0; have h1 := h 1; have h2 := h 2; have h3 := h 3; simp only [dec3] at *; norm_num at *; omega
-    · rintro rfl j; simp [dec3]
-  by_cases h : c = 0
-  · rw [if_pos (e.mpr h), if_pos h]; rfl
-  · rw [if_neg (fun h2 => h (e.mp h2)), if_neg h]; rfl
-
-def tb3 : ℕ → List ℤ
-  | 0 => [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  | 1 => [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  | 2 => [6, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1]
-  | 3 => [15, 0, 0, 0, 15, 0, 0, 0, 6, 0, 0, 6, 15, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 6, 6, 0, 0, 0, 15, 0, 0, 0, 6, 6, 0, 0, 15, 0, 0, 0, 15, 0, 0, 0, 6, 0, 0, 6, 6, 0, 0, 0, 6, 0, 0, 0, 6, 6, 0, 0, 0, 6, 0, 0, 6, 0, 0, 0, 6, 6, 0, 0, 6, 0, 0, 0, 6, 0, 0, 0, 6]
-  | _ => [90, 0, 0, 0, 54, 0, 0, 0, 54, 0, 0, 54, 54, 0, 0, 0, 36, 0, 0, 54, 0, 0, 0, 36, 54, 0, 0, 0, 54, 0, 0, 0, 36, 54, 0, 0, 54, 0, 0, 0, 45, 0, 0, 0, 45, 0, 0, 36, 36, 0, 0, 0, 45, 0, 0, 0, 54, 54, 0, 0, 0, 36, 0, 0, 36, 0, 0, 0, 45, 36, 0, 0, 54, 0, 0, 0, 45, 0, 0, 0, 45]
-
-theorem tb_step3 : ∀ m < 4, ∀ c < 81, (tb3 (m + 1)).getD c 0 =
-    (RL3.map (fun r => (tb3 m).getD (enc3 c r) 0)).sum := by
-  decide +kernel
-
-theorem tb_zero3 : ∀ c < 81, (tb3 0).getD c 0 = if c = 0 then 1 else 0 := by
-  decide +kernel
-
-theorem tb_rec3 : ∀ c < 81, (tb3 4).getD c 0 =
-    6 * (tb3 3).getD c 0 + 9 * (tb3 2).getD c 0 + (-54) * (tb3 1).getD c 0 := by
-  decide +kernel
-
-theorem F_tb3 : ∀ m, m ≤ 4 → ∀ c < 81, (F3 m c : ℤ) = (tb3 m).getD c 0 := by
-  intro m
-  induction m with
-  | zero => intro _ c hc; rw [F_zero3 c hc, tb_zero3 c hc]
-  | succ m ih =>
-    intro hm c hc
-    rw [F_succ3, tb_step3 m (by omega) c hc]
-    congr 1
-    apply List.map_congr_left
-    intro r _
-    exact ih (by omega) _ (enc_lt3 c r)
-
-theorem F_rec3 (m : ℕ) : ∀ c < 81, (F3 (m + 4) c : ℤ) =
-    6 * F3 (m + 3) c + 9 * F3 (m + 2) c + (-54) * F3 (m + 1) c := by
-  induction m with
-  | zero =>
-    intro c hc
-    rw [F_tb3 4 le_rfl c hc, F_tb3 3 (by norm_num) c hc, F_tb3 2 (by norm_num) c hc,
-      F_tb3 1 (by norm_num) c hc]
-    exact tb_rec3 c hc
-  | succ m ih =>
-    intro c hc
-    rw [show m + 1 + 4 = (m + 4) + 1 by omega, show m + 1 + 3 = (m + 3) + 1 by omega,
-      show m + 1 + 2 = (m + 2) + 1 by omega, show m + 1 + 1 = (m + 1) + 1 by omega,
-      F_succ3 (m + 4), F_succ3 (m + 3), F_succ3 (m + 2), F_succ3 (m + 1)]
-    have h := fun r => ih (enc3 c r) (enc_lt3 c r)
-    simp only [RL3, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h]
-    ring
-
-theorem T_F3 (n : ℕ) : (T n 3 : ℤ) = F3 (n + 1) 0 := by
-  rw [T_eq, F3]
-  congr 2
-  funext j
-  simp [dec3]
-
-end OMA.P_oeis_a262332
-
-open OMA.P_oeis_a262332 in
+set_option maxHeartbeats 3000000 in
+set_option maxRecDepth 8000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a262332.main := by
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-  rw [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega, show m + 4 - 3 = m + 1 by omega]
-  simp only [T_F1, T_F2, T_F3]
-  refine ⟨?_, ?_, ?_⟩
-  · have := F_rec1 (m + 1) 0 (by norm_num)
-    rw [show m + 1 + 4 = m + 4 + 1 by omega, show m + 1 + 3 = m + 3 + 1 by omega,
-      show m + 1 + 2 = m + 2 + 1 by omega, show m + 1 + 1 = m + 1 + 1 by omega] at this
-    linarith
-  · have := F_rec2 (m + 1) 0 (by norm_num)
-    rw [show m + 1 + 4 = m + 4 + 1 by omega, show m + 1 + 3 = m + 3 + 1 by omega,
-      show m + 1 + 2 = m + 2 + 1 by omega, show m + 1 + 1 = m + 1 + 1 by omega] at this
-    linarith
-  · have := F_rec3 (m + 1) 0 (by norm_num)
-    rw [show m + 1 + 4 = m + 4 + 1 by omega, show m + 1 + 3 = m + 3 + 1 by omega,
-      show m + 1 + 2 = m + 2 + 1 by omega, show m + 1 + 1 = m + 1 + 1 by omega] at this
-    linarith
+  intro n h
+  have a := transfer 1 2 1 (initialRows 1 2 1
+    (layer #[1,0,0,0,1,0,0,0,0])
+    (layer #[2,0,0,0,1,0,0,0,1])
+    (layer #[3,0,0,0,3,0,0,0,2])
+    (by decide +kernel)) n h
+  have b := transfer 2 3 3 (initialRows 2 3 3
+    (layer #[1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0])
+    (layer #[3,0,0,0,1,0,0,0,1,0,0,1,1,0,0,0,0,0,0,1,0,0,0,0,1,0,0])
+    (layer #[5,0,0,0,5,0,0,0,2,0,0,2,5,0,0,0,2,0,0,2,0,0,0,2,2,0,0])
+    (by decide +kernel)) n h
+  have c := transfer 3 6 9 (initialRows 3 6 9
+    (layer #[1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0])
+    (layer #[6,0,0,0,2,0,0,0,2,0,0,2,2,0,0,0,0,0,0,2,0,0,0,0,2,0,0,0,2,0,0,0,0,2,0,0,2,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,2,2,0,0,0,0,0,0,0,0,0,0,1,0,0,0,2,0,0,0,1,0,0,0,1])
+    (layer #[15,0,0,0,15,0,0,0,6,0,0,6,15,0,0,0,6,0,0,6,0,0,0,6,6,0,0,0,15,0,0,0,6,6,0,0,15,0,0,0,15,0,0,0,6,0,0,6,6,0,0,0,6,0,0,0,6,6,0,0,0,6,0,0,6,0,0,0,6,6,0,0,6,0,0,0,6,0,0,0,6])
+    (by decide +kernel)) n h
+  norm_num at a b c
+  exact ⟨a,b,c⟩

@@ -1,0 +1,41 @@
+/-
+DRAFT. It compiles with Lean 4.33.1 and Mathlib 0df444a360 (checked with the imports narrowed to the modules it uses);
+that it says exactly what the problem says still has to be reviewed. It is a working text for whoever sends
+statements/neural-code-decomposable-convexity.lean, not a statement of the site.
+
+Problem: is a decomposable code convex whenever its two parts are, on any number of neurons?
+Source: A. Ruys de Perez, L. F. Matusevich and A. Shiu, "Wheels: A new criterion for non-convexity of neural codes",
+arXiv:2108.04995 (v2, 14 February 2023), Definition 6.4, Theorem 6.6 and the sentence before it.
+
+Choices made here:
+  * the source knows that the two parts of a convex code are convex, so only the other implication is asked;
+  * a restricted code stays a code on the same n neurons: those outside the subset are in no codeword (their set is empty),
+    which changes nothing to convexity (Proposition 6.3 of the source).
+-/
+import Mathlib
+
+namespace OMA.S_neural_code_decomposable_convexity
+
+/-- The open sets `U 0, …, U (n-1)` of `ℝ^d` realize the code `C`: a set `σ` of neurons is a codeword exactly when some
+point lies in `U i` for every `i ∈ σ` and in no other `U j`. -/
+def Realizes {n d : ℕ} (C : Set (Finset (Fin n))) (U : Fin n → Set (EuclideanSpace ℝ (Fin d))) : Prop :=
+  (∀ i, IsOpen (U i)) ∧
+    ∀ σ : Finset (Fin n), σ ∈ C ↔ ∃ x : EuclideanSpace ℝ (Fin d), ∀ i, x ∈ U i ↔ i ∈ σ
+
+/-- The code is convex: some dimension has convex open sets that realize it. -/
+def IsConvexCode {n : ℕ} (C : Set (Finset (Fin n))) : Prop :=
+  ∃ (d : ℕ) (U : Fin n → Set (EuclideanSpace ℝ (Fin d))), Realizes C U ∧ ∀ i, Convex ℝ (U i)
+
+/-- The restricted code: the codewords of `C` cut down to the neurons of `χ`. -/
+def restrict {n : ℕ} (C : Set (Finset (Fin n))) (χ : Finset (Fin n)) : Set (Finset (Fin n)) :=
+  {σ | ∃ c ∈ C, σ = c ∩ χ}
+
+/-- A code decomposable by `φ` and the ambient codeword `ψ` is convex when its embedded and ambient codes are. -/
+theorem main (n : ℕ) (C : Set (Finset (Fin n))) (h0 : ∅ ∈ C) (φ ψ : Finset (Fin n))
+    (hdisj : Disjoint φ ψ) (hφ : φ.Nonempty) (hφ' : φ ≠ Finset.univ) (hψ' : ψ ≠ Finset.univ) (hψ : ψ ∈ C)
+    (hdec : ∀ c ∈ C, (c ∩ φ).Nonempty → ∃ e ⊆ φ, c = e ∪ ψ)
+    (hemb : IsConvexCode (restrict C φ)) (hamb : IsConvexCode (restrict C φᶜ)) :
+    IsConvexCode C := by
+  sorry
+
+end OMA.S_neural_code_decomposable_convexity

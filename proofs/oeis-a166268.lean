@@ -6,37 +6,22 @@ open Finset
 
 def f (N i : ℕ) : ℤ := jacobiSym i (12 * N + 7)
 
-def A0 (N : ℕ) : ℤ := ∑ i ∈ range (2 * N + 2), f N i
-def A1 (N : ℕ) : ℤ := ∑ t ∈ range (2 * N + 1), f N (2 * N + 2 + t)
-def A2 (N : ℕ) : ℤ := ∑ t ∈ range (2 * N + 1), f N (4 * N + 3 + t)
-def S4 (N : ℕ) : ℤ := ∑ i ∈ range (4 * N + 3), f N i
-def S6 (N : ℕ) : ℤ := ∑ i ∈ range (6 * N + 4), f N i
+def J (n r : ℕ) : ℤ := ∑ i ∈ range (r+1), f n i
 
-theorem split2 (g : ℕ → ℤ) (k : ℕ) :
-    ∑ i ∈ range (2 * k + 1), g i =
-      ∑ t ∈ range (k + 1), g (2 * t) + ∑ t ∈ range k, g (2 * t + 1) := by
+-- Split the same number of blocks into pairs and triples.
+theorem slices (g : ℕ → ℤ) (k : ℕ) :
+    (∑ i ∈ range (2*k+1), g i) =
+      (∑ t ∈ range (k+1), g (2*t)) + ∑ t ∈ range k, g (2*t+1) ∧
+    (∑ i ∈ range (3*k+1), g i) =
+      (∑ t ∈ range (k+1), g (3*t)) + (∑ t ∈ range k, g (3*t+1)) +
+      ∑ t ∈ range k, g (3*t+2) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [show 2 * (k + 1) + 1 = 2 * k + 1 + 1 + 1 by ring, Finset.sum_range_succ g (2 * k + 1 + 1),
-      Finset.sum_range_succ g (2 * k + 1), ih, Finset.sum_range_succ (fun t => g (2 * t)) (k + 1),
-      Finset.sum_range_succ (fun t => g (2 * t + 1)) k, show 2 * (k + 1) = 2 * k + 1 + 1 by ring]
-    ring
-
-theorem split3 (g : ℕ → ℤ) (k : ℕ) :
-    ∑ i ∈ range (3 * k + 1), g i =
-      ∑ t ∈ range (k + 1), g (3 * t) + ∑ t ∈ range k, g (3 * t + 1) +
-        ∑ t ∈ range k, g (3 * t + 2) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [show 3 * (k + 1) + 1 = 3 * k + 1 + 1 + 1 + 1 by ring,
-      Finset.sum_range_succ g (3 * k + 1 + 1 + 1), Finset.sum_range_succ g (3 * k + 1 + 1),
-      Finset.sum_range_succ g (3 * k + 1), ih, Finset.sum_range_succ (fun t => g (3 * t)) (k + 1),
-      Finset.sum_range_succ (fun t => g (3 * t + 1)) k,
-      Finset.sum_range_succ (fun t => g (3 * t + 2)) k,
-      show 3 * (k + 1) = 3 * k + 1 + 1 + 1 by ring, show 3 * k + 2 = 3 * k + 1 + 1 by ring]
-    ring
+    have a (m : ℕ) : m+2=m+1+1 := rfl
+    have b (m : ℕ) : m+3=m+1+1+1 := rfl
+    simp only [Nat.mul_succ,b,a,sum_range_succ] at ih ⊢
+    constructor <;> omega
 
 theorem f2 (N t : ℕ) : f N (2 * t) = jacobiSym 2 (12 * N + 7) * f N t := by
   unfold f; push_cast; exact jacobiSym.mul_left _ _ _
@@ -64,53 +49,41 @@ theorem c2 (N : ℕ) : jacobiSym 2 (12 * N + 7) = if N % 2 = 0 then 1 else -1 :=
   rw [jacobiSym.at_two (b := 12 * N + 7) ⟨6 * N + 3, by ring⟩, ZMod.χ₈_nat_eq_if_mod_eight]
   split_ifs <;> omega
 
-theorem core (N : ℕ) : S4 N = A0 N + A1 N ∧ S6 N = S4 N + A2 N ∧
-    S4 N = jacobiSym 2 (12 * N + 7) * (A0 N - A2 N) ∧
-    S6 N = -(A0 N - A1 N + A2 N) := by
-  have h2 := split2 (f N) (2 * N + 1)
-  have h3 := split3 (f N) (2 * N + 1)
-  rw [show 2 * (2 * N + 1) + 1 = 4 * N + 3 by ring, show 2 * N + 1 + 1 = 2 * N + 2 by ring] at h2
-  rw [show 3 * (2 * N + 1) + 1 = 6 * N + 4 by ring, show 2 * N + 1 + 1 = 2 * N + 2 by ring] at h3
-  unfold S4 S6 A0 A1 A2
-  refine ⟨by rw [show 4 * N + 3 = (2 * N + 2) + (2 * N + 1) by ring, Finset.sum_range_add],
-    by rw [show 6 * N + 4 = (4 * N + 3) + (2 * N + 1) by ring, Finset.sum_range_add], ?_, ?_⟩
-  · rw [h2, mul_sub, Finset.mul_sum, Finset.mul_sum, sub_eq_add_neg,
-      ← Finset.sum_range_reflect (fun t => f N (2 * t + 1)) (2 * N + 1)]
-    congr 1
-    · exact Finset.sum_congr rfl fun t _ => f2 N t
-    · rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun t ht => ?_
-      rw [Finset.mem_range] at ht
-      show f N (2 * (2 * N + 1 - 1 - t) + 1) = _
-      rw [f_neg N (2 * (2 * N + 1 - 1 - t) + 1) (2 * (4 * N + 3 + t)) (by omega), f2]
-  · have e1 : ∀ t ∈ range (2 * N + 1), f N (3 * (2 * N + 1 - 1 - t) + 1) = f N (2 * N + 2 + t) :=
-      fun t ht => by
-        rw [Finset.mem_range] at ht
-        rw [f_neg N (3 * (2 * N + 1 - 1 - t) + 1) (3 * (2 * N + 2 + t)) (by omega), f3, neg_neg]
-    have e2 : ∀ t, f N (3 * t + 2) = -f N (4 * N + 3 + t) := fun t => by
-      rw [← f_per N (3 * t + 2) (3 * (4 * N + 3 + t)) (by omega), f3]
-    rw [h3, ← Finset.sum_range_reflect (fun t => f N (3 * t + 1)) (2 * N + 1),
-      Finset.sum_congr rfl e1]
-    simp only [f3, e2, Finset.sum_neg_distrib]
-    ring
+theorem bridge (n : ℕ) :
+    (n%2 = 0 → J n (4*n+2) = 2*J n (2*n+1) ∧ J n (6*n+3) = J n (2*n+1)) ∧
+    (n%2 = 1 → J n (4*n+2) = -2*J n (2*n+1) ∧ J n (6*n+3) = -3*J n (2*n+1)) := by
+  rw [show 4*n+2=2*(2*n+1) by omega, show 6*n+3=3*(2*n+1) by omega]
+  generalize hk : 2*n+1 = k
+  have ab := sum_range_add (f n) (k+1) k
+  have bc := sum_range_add (f n) (2*k+1) k
+  rw [show k+1+k=2*k+1 by omega] at ab
+  rw [show 2*k+1+k=3*k+1 by omega] at bc
+  -- In the odd and 1 mod 3 classes reflect the index, then use antisymmetry.
+  have a : ∀ t ∈ range k, f n (2*(k-1-t)+1) = -f n (2*(2*k+1+t)) := by
+    intro t ht
+    rw [mem_range] at ht
+    exact f_neg _ _ _ (by omega)
+  have b : ∀ t ∈ range k, f n (3*(k-1-t)+1) = -f n (3*(k+1+t)) := by
+    intro t ht
+    rw [mem_range] at ht
+    exact f_neg _ _ _ (by omega)
+  have c (t : ℕ) : f n (3*t+2) = f n (3*(2*k+1+t)) := (f_per _ _ _ (by omega)).symm
+  obtain ⟨u,v⟩ := slices (f n) k
+  rw [← sum_range_reflect (fun t => f n (2*t+1)) k,sum_congr rfl a] at u
+  rw [← sum_range_reflect (fun t => f n (3*t+1)) k,sum_congr rfl b] at v
+  simp only [f2,c2,sum_neg_distrib,← mul_sum] at u
+  simp only [c,f3,neg_neg,sum_neg_distrib] at v
+  unfold J
+  constructor <;> intro h
+  · rw [if_pos h,one_mul,one_mul] at u
+    omega
+  · rw [if_neg (by omega),neg_one_mul,neg_one_mul] at u
+    omega
 
-theorem ev (N : ℕ) (h : N % 2 = 0) : S4 N = 2 * A0 N ∧ S6 N = A0 N := by
-  obtain ⟨a, b, c, d⟩ := core N
-  rw [c2, if_pos h] at c
-  constructor <;> linarith
-
-theorem od (N : ℕ) (h : N % 2 = 1) : S4 N = -2 * A0 N ∧ S6 N = -3 * A0 N := by
-  obtain ⟨a, b, c, d⟩ := core N
-  rw [c2, if_neg (by omega)] at c
-  constructor <;> linarith
-
-theorem zi (n : ℕ) : S4 n = 0 ↔ S6 n = 0 := by
-  rcases Nat.mod_two_eq_zero_or_one n with h | h
-  · obtain ⟨a, b⟩ := ev n h; constructor <;> intro <;> linarith
-  · obtain ⟨a, b⟩ := od n h; constructor <;> intro <;> linarith
+theorem ev (N : ℕ) (h : N % 2 = 0) : J N (4*N+2) = 2 * J N (2*N+1) ∧ J N (6*N+3) = J N (2*N+1) := (bridge N).1 h
 
 theorem e6 (n : ℕ) :
-    ∑ i ∈ range (2 * (3 * n + 1) + 2), jacobiSym i (4 * (3 * n + 1) + 3) = S6 n := by
+    ∑ i ∈ range (2 * (3 * n + 1) + 2), jacobiSym i (4 * (3 * n + 1) + 3) = J n (6*n+3) := by
   rw [show 2 * (3 * n + 1) + 2 = 6 * n + 4 by ring, show 4 * (3 * n + 1) + 3 = 12 * n + 7 by ring]
   rfl
 
@@ -118,7 +91,7 @@ end R
 
 open OMA.S_oeis_a166268 R in
 theorem OMA.solution : type_of% @OMA.S_oeis_a166268.main := fun n => by
-  rw [show a165605 (2 * n) = S6 (2 * n) from e6 _, show a166268 n = A0 (2 * n) from rfl,
-    show a166270 n = S4 (2 * n) from rfl]
+  rw [show a165605 (2 * n) = J (2*n) (6*(2*n)+3) from e6 _, show a166268 n = J (2*n) (2*(2*n)+1) from rfl,
+    show a166270 n = J (2*n) (4*(2*n)+2) from rfl]
   obtain ⟨a, b⟩ := ev (2 * n) (by omega)
-  exact ⟨by linarith, by linarith⟩
+  exact ⟨by omega, by omega⟩

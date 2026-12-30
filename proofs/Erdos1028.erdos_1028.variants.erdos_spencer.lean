@@ -1,44 +1,49 @@
 import FormalConjectures.ErdosProblems.«1028»
 
-/-! Erdős–Spencer lower bound H(n) ≫ n^(3/2) (https://users.renyi.hu/~p_erdos/1971-05.pdf).
-Argument reused from the incumbent proof: second and fourth moments of k random signs, a
-pointwise inequality giving E|S| ≥ √k/8, a sign flip showing every column score has the same
-distribution, an averaging choice of signs, the signed cut of {1..k} ∪ {k+1..n} into four
-unions, and the admissible-set witness f = 1. Shortened here: the pointwise moment inequality
-via an explicit sum of squares, the Fin.consEquiv recursion, averaging via exists_le_of_sum_le,
-a direct proof of signed_union, one final linarith, and a shorter witness bound. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/60665484bc192436a91dd85aa4a9d32f23a261c2/proofs/Erdos1028.erdos_1028.variants.erdos_spencer.lean (via LTS Wiki)
+-- Source: https://users.renyi.hu/~p_erdos/1971-05.pdf
+
+/-!
+Erdős–Spencer. Keep the four separated cuts from the previous proof,
+but take moments of the actual weighted score for each column. The
+last coefficient just permutes the two summands in the recursion.
+For u=|t| and r=√k, the estimate with 4 instead of 8 follows from
+u⁴ − 4r²u² + 4r³u = (u(u−2r))² + 4ur(u−r)².
+-/
 
 open Filter Finset
 open scoped BigOperators Asymptotics
 
-private def OMA.realSign (b : Bool) : ℝ := if b then 1 else -1
+private def OMA.signScore {k : ℕ} (f : ℕ → ℕ → ℝ) (s : Fin k → Bool) (y : ℕ) : ℝ :=
+  ∑ i, if s i then f (i.val+1) y else -f (i.val+1) y
 
-private def OMA.signSum {k : ℕ} (s : Fin k → Bool) : ℝ := ∑ i, OMA.realSign (s i)
-
-private lemma OMA.sumSignSumSucc (k : ℕ) (F : ℝ → ℝ) :
-    (∑ s : Fin (k + 1) → Bool, F (OMA.signSum s)) =
-      ∑ s : Fin k → Bool, (F (OMA.signSum s + 1) + F (OMA.signSum s - 1)) := by
-  rw [← (Fin.consEquiv fun _ => Bool).sum_comp, Fintype.sum_prod_type, sum_comm]
+private lemma OMA.sumSignSumSucc (k : ℕ) (f : ℕ → ℕ → ℝ)
+    (hf : ∀ x y, f x y = 1 ∨ f x y = -1) (y : ℕ) (F : ℝ → ℝ) :
+    (∑ s : Fin (k + 1) → Bool, F (OMA.signScore f s y)) =
+      ∑ s : Fin k → Bool, (F (OMA.signScore f s y + 1) + F (OMA.signScore f s y - 1)) := by
+  rw [← (Fin.snocEquiv fun _ => Bool).sum_comp, Fintype.sum_prod_type, sum_comm]
   refine sum_congr rfl fun s _ => ?_
-  simp [Fin.consEquiv, OMA.signSum, OMA.realSign, Fin.sum_univ_succ, sub_eq_add_neg, add_comm]
+  rcases hf (k+1) y with h | h <;>
+    simp [Fin.snocEquiv, OMA.signScore, Fin.sum_univ_castSucc, h, sub_eq_add_neg, add_comm]
 
-private lemma OMA.signSumMoments (k : ℕ) :
-    (∑ s : Fin k → Bool, (OMA.signSum s) ^ 2) = (2 : ℝ) ^ k * k ∧
-      (∑ s : Fin k → Bool, (OMA.signSum s) ^ 4) ≤ 3 * (2 : ℝ) ^ k * (k : ℝ) ^ 2 := by
+private lemma OMA.signSumMoments (k : ℕ) (f : ℕ → ℕ → ℝ)
+    (hf : ∀ x y, f x y = 1 ∨ f x y = -1) (y : ℕ) :
+    (∑ s : Fin k → Bool, (OMA.signScore f s y) ^ 2) = (2 : ℝ) ^ k * k ∧
+      (∑ s : Fin k → Bool, (OMA.signScore f s y) ^ 4) ≤ 3 * (2 : ℝ) ^ k * (k : ℝ) ^ 2 := by
   induction k with
   | zero =>
-    simp [OMA.signSum]
+    simp [OMA.signScore]
   | succ k ih =>
     have hcard (a : ℝ) : (∑ _ : Fin k → Bool, a) = (2 : ℝ) ^ k * a := by
       simp
     constructor
-    · rw [OMA.sumSignSumSucc k (fun t => t ^ 2)]
+    · rw [OMA.sumSignSumSucc k f hf y (fun t => t ^ 2)]
       simp_rw [show ∀ t : ℝ, (t + 1) ^ 2 + (t - 1) ^ 2 = 2 * t ^ 2 + 2 by
         intro t; ring]
       rw [sum_add_distrib, ← mul_sum, ih.1, hcard, pow_succ]
       push_cast
       ring
-    · rw [OMA.sumSignSumSucc k (fun t => t ^ 4)]
+    · rw [OMA.sumSignSumSucc k f hf y (fun t => t ^ 4)]
       simp_rw [show ∀ t : ℝ, (t + 1) ^ 4 + (t - 1) ^ 4 = 2 * t ^ 4 + 12 * t ^ 2 + 2 by
         intro t; ring]
       rw [sum_add_distrib, sum_add_distrib, ← mul_sum, ← mul_sum,
@@ -48,55 +53,34 @@ private lemma OMA.signSumMoments (k : ℕ) :
       have hk : (0 : ℝ) ≤ k := by positivity
       nlinarith [mul_nonneg hp hk]
 
-private lemma OMA.signSumAbsolute (k : ℕ) (hk : 0 < k) :
-    (2 : ℝ) ^ k * Real.sqrt k ≤ 8 * ∑ s : Fin k → Bool, |OMA.signSum s| := by
+private lemma OMA.signSumAbsolute (k : ℕ) (hk : 0 < k) (f : ℕ → ℕ → ℝ)
+    (hf : ∀ x y, f x y = 1 ∨ f x y = -1) (y : ℕ) :
+    (2 : ℝ) ^ k * Real.sqrt k ≤ 4 * ∑ s : Fin k → Bool, |OMA.signScore f s y| := by
   have hkr : (0 : ℝ) < k := by exact_mod_cast hk
   have hr := Real.sqrt_pos.2 hkr
   have hrsq := Real.sq_sqrt hkr.le
   set r := Real.sqrt k
-  have hpoint (t : ℝ) : 4 * (k : ℝ) * t ^ 2 ≤ 8 * k * r * |t| + t ^ 4 := by
+  have hpoint (t : ℝ) : 4 * (k : ℝ) * t ^ 2 ≤ 4 * k * r * |t| + t ^ 4 := by
     have ha := abs_nonneg t
     rw [← hrsq, show t ^ 4 = (t ^ 2) ^ 2 by ring, ← sq_abs t]
-    nlinarith [mul_nonneg (mul_nonneg ha hr.le) (sq_nonneg (|t| - r)), sq_nonneg (|t| * (|t| - 2 * r)),
-      mul_nonneg (mul_nonneg ha hr.le) (sq_nonneg r)]
-  have hs := sum_le_sum (s := univ) (fun s _ => hpoint (OMA.signSum (k := k) s))
+    nlinarith [mul_nonneg (mul_nonneg ha hr.le) (sq_nonneg (|t| - r)), sq_nonneg (|t| * (|t| - 2 * r))]
+  have hs := sum_le_sum (s := univ) (fun s _ => hpoint (OMA.signScore (k := k) f s y))
   rw [sum_add_distrib, ← mul_sum, ← mul_sum] at hs
-  obtain ⟨h2, h4⟩ := OMA.signSumMoments k
+  obtain ⟨h2, h4⟩ := OMA.signSumMoments k f hf y
   rw [h2] at hs
   apply (mul_le_mul_iff_right₀ (mul_pos hkr hr)).mp
   rw [show (k : ℝ) * r * (2 ^ k * r) = 2 ^ k * k * r ^ 2 by ring, hrsq]
   linarith
 
-open scoped Classical in
-private def OMA.signScore {k : ℕ} (f : ℕ → ℕ → ℝ) (s : Fin k → Bool) (y : ℕ) : ℝ :=
-  ∑ i, OMA.realSign (s i) * f (i.val + 1) y
-
-private lemma OMA.sumAbsSignScore (k : ℕ) (f : ℕ → ℕ → ℝ)
-    (hf : ∀ x y, f x y = 1 ∨ f x y = -1) (y : ℕ) :
-    (∑ s : Fin k → Bool, |OMA.signScore f s y|) = ∑ s : Fin k → Bool, |OMA.signSum s| := by
-  classical
-  let flip (s : Fin k → Bool) (i : Fin k) :=
-    if f (i.val + 1) y = 1 then s i else !(s i)
-  have hflip : Function.Involutive flip := by
-    intro s
-    funext i
-    by_cases h : f (i.val + 1) y = 1 <;> simp [flip, h]
-  apply Fintype.sum_equiv (hflip.toPerm _)
-  intro s
-  congr 1
-  unfold OMA.signScore OMA.signSum
-  refine sum_congr rfl fun i _ => ?_
-  change OMA.realSign (s i) * f (i.val + 1) y = OMA.realSign (flip s i)
-  rcases hf (i.val + 1) y with h | h <;> cases hsi : s i <;> norm_num [flip, OMA.realSign, h, hsi]
-
 private lemma OMA.existsLargeScore (k : ℕ) (hk : 0 < k) (f : ℕ → ℕ → ℝ)
     (hf : ∀ x y, f x y = 1 ∨ f x y = -1) (B : Finset ℕ) :
-    ∃ s : Fin k → Bool, (B.card : ℝ) * Real.sqrt k ≤ 8 * ∑ y ∈ B, |OMA.signScore f s y| := by
+    ∃ s : Fin k → Bool, (B.card : ℝ) * Real.sqrt k ≤ 4 * ∑ y ∈ B, |OMA.signScore f s y| := by
   obtain ⟨s, -, h⟩ := exists_le_of_sum_le univ_nonempty (show ∑ _ : Fin k → Bool, (B.card : ℝ) * √k ≤
-      ∑ s, 8 * ∑ y ∈ B, |OMA.signScore f s y| by
+      ∑ s, 4 * ∑ y ∈ B, |OMA.signScore f s y| by
       rw [← mul_sum, ← mul_sum, sum_comm]
-      simp [OMA.sumAbsSignScore k f hf]
-      nlinarith [OMA.signSumAbsolute k hk, (B.card.cast_nonneg : (0 : ℝ) ≤ B.card)])
+      have hb := sum_le_sum (s := B) fun y _ => OMA.signSumAbsolute k hk f hf y
+      simp only [← mul_sum, sum_const, nsmul_eq_mul] at hb
+      simpa [mul_left_comm, mul_assoc] using hb)
   exact ⟨s, h⟩
 
 namespace DiscrepancySpencer
@@ -122,7 +106,7 @@ private lemma largeDiscrepancy (f : ℕ → ℕ → ℝ)
     (hf : ∀ x y, f x y = 1 ∨ f x y = -1)
     (n : ℕ) (hn : 2 ≤ n) (m : ℝ)
     (hm : ∀ X ⊆ Icc 1 n, |signed f X| ≤ m) :
-    (n : ℝ) * Real.sqrt n ≤ 128 * m := by
+    (n : ℝ) * Real.sqrt n ≤ 64 * m := by
   classical
   let k := n / 2
   let B := Icc (k + 1) n
@@ -157,8 +141,8 @@ private lemma largeDiscrepancy (f : ℕ → ℕ → ℝ)
       OMA.signScore]
     refine sum_congr rfl fun i _ => ?_
     change ((if s i then f (i.val + 1) y else 0) -
-      (if ¬s i then f (i.val + 1) y else 0)) = OMA.realSign (s i) * f (i.val + 1) y
-    cases s i <;> simp [OMA.realSign]
+      (if ¬s i then f (i.val + 1) y else 0)) = if s i then f (i.val+1) y else -f (i.val+1) y
+    cases s i <;> simp
   have hcols :
       (∑ y ∈ Bp, OMA.signScore f s y) - (∑ y ∈ Bn, OMA.signScore f s y) =
         ∑ y ∈ B, |OMA.signScore f s y| := by
@@ -190,7 +174,7 @@ end DiscrepancySpencer
 
 open DiscrepancySpencer in
 theorem OMA.solution : type_of% @Erdos1028.erdos_1028.variants.erdos_spencer := by
-  apply Asymptotics.IsBigO.of_bound 128
+  apply Asymptotics.IsBigO.of_bound 64
   filter_upwards [Filter.eventually_ge_atTop (2 : ℕ)] with n hn
   obtain ⟨f, hf, hm⟩ := Nat.sInf_mem (admissible_nonempty n)
   have hlarge := largeDiscrepancy (fun x y => (f x y : ℝ)) (fun x y => by rcases hf x y with h | h <;> simp [h]) n hn

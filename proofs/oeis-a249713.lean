@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a249713
-import Mathlib
 
 namespace OMA.Ties249713
 open OMA.S_oeis_a249713 Finset PowerSeries
@@ -232,21 +231,63 @@ private theorem q27 (n : ℕ) : (a n : ℚ) =
   simp only [Fintype.card_sigma,Fintype.card_pi,q25,total]
 
 
-private def q8 : (m : ℕ) → List (Fin m → Tag)
-  | 0 => [Fin.elim0]
-  | m+1 => (q8 m).map (Fin.cons 0) ++ (q8 m).map (Fin.cons 1) ++
-      (q8 m).map (Fin.cons 2)
+/-- Only extend words whose shorter suffix already meets every window test. -/
+private def cut {m : ℕ} (c : Fin m → Tag) (i : ℕ) (hi : i+4 ≤ m) : Prop :=
+  let y (t : Fin 4) := c ⟨i+t.val,by omega⟩
+  (∑ t, if y t = 0 then 1 else 0 : ℕ) < 2 ∧ 2 < (∑ t, if y t ≠ 2 then 1 else 0 : ℕ)
 
-private theorem q20 (m : ℕ) (f : (Fin m → Tag) → ℕ) :
-    ∑ c, f c = ((q8 m).map f).sum := by
+private def valid {m : ℕ} (c : Fin m → Tag) := ∀ i h, cut c i h
+private def front {m : ℕ} (c : Fin m → Tag) : Prop :=
+  if h : 0+4 ≤ m then cut c 0 h else True
+private instance {m : ℕ} (c : Fin m → Tag) : Decidable (front c) := by
+  unfold front cut; split <;> infer_instance
+
+private lemma vc {m : ℕ} (a : Tag) (c : Fin m → Tag) :
+    valid (Fin.cons a c : Fin (m+1) → Tag) ↔
+    valid c ∧ front (Fin.cons a c : Fin (m+1) → Tag) := by
+  have e (i : ℕ) (h : i+4 ≤ m) :
+      cut (Fin.cons a c : Fin (m+1) → Tag) (i+1) (by omega) ↔ cut c i h := by
+    have v (t : Fin 4) :
+        (Fin.cons a c : Fin (m+1) → Tag) ⟨i+1+t.val,by omega⟩ =
+          c ⟨i+t.val,by omega⟩ := by
+      rw [show (⟨i+1+t.val,by omega⟩ : Fin (m+1)) =
+        (⟨i+t.val,by omega⟩ : Fin m).succ by apply Fin.ext; simp; omega,Fin.cons_succ]
+    simp only [cut,v]
+  constructor
+  · intro b
+    refine ⟨fun i h => (e i h).mp (b _ _),?_⟩
+    unfold front
+    split
+    · exact b _ _
+    · trivial
+  · rintro ⟨b,f⟩ (_|i) hi
+    · simpa only [front,dif_pos hi] using f
+    · exact (e i (by omega)).mpr (b i (by omega))
+
+private def gen : (m : ℕ) → List (Fin m → Tag)
+  | 0 => [Fin.elim0]
+  | m+1 => ((gen m).map (Fin.cons 0) ++ (gen m).map (Fin.cons 1) ++
+      (gen m).map (Fin.cons 2)).filter (fun c => decide (front c))
+
+private theorem filt {m : ℕ} (f : (Fin m → Tag) → ℕ) (xs : List (Fin m → Tag)) :
+    ((xs.filter (fun c => decide (front c))).map f).sum =
+      (xs.map fun c => if front c then f c else 0).sum := by
+  induction xs with
+  | nil => rfl
+  | cons x xs h => by_cases e : front x <;> simp [e,h]
+
+open scoped Classical in
+private theorem weighted (m : ℕ) (f : (Fin m → Tag) → ℕ) :
+    (∑ c, if valid c then f c else 0) = ((gen m).map f).sum := by
   induction m with
-  | zero => simp [q8,Unique.eq_default (Fin.elim0 : Fin 0 → Tag)]
+  | zero =>
+    have v (c : Fin 0 → Tag) : valid c := by intro i h; omega
+    simp [gen,v,Unique.eq_default (Fin.elim0 : Fin 0 → Tag)]
   | succ m ih =>
-    rw [← (Fin.consEquiv (fun _ : Fin (m+1) => Tag)).sum_comp f,Fintype.sum_prod_type]
-    simp only [Fin.sum_univ_succ,Finset.univ_eq_empty,Finset.sum_empty,add_zero,
-      q8,List.map_append,List.sum_append,List.map_map]
-    rw [← ih,← ih,← ih,add_assoc]
-    rfl
+    rw [← (Fin.consEquiv (fun _ : Fin (m+1) => Tag)).sum_comp,Fintype.sum_prod_type]
+    simp only [Fin.sum_univ_three,gen,filt,List.map_append,List.sum_append,List.map_map]
+    rw [← ih,← ih,← ih]
+    simp only [Fin.consEquiv,Equiv.coe_fn_mk,Function.comp_apply,vc,← ite_and]
 
 private def cnt (c : Fin 10 → Tag) (x : Tag) : ℕ := ∑ i, if c i = x then 1 else 0
 private def exps (c : Fin 10 → Tag) : ℕ × ℕ := (cnt c 0,cnt c 2)
@@ -289,325 +330,30 @@ private theorem q21 (l h : ℕ) (xs : List (ℕ × ℕ)) :
     rw [q28,ih,List.map_cons,List.sum_cons]
 
 
-private def q7 (c : Fin 10 → Tag) : Prop :=
-  ((((if c 0 = 0 then 1 else 0 : ℕ) + ((if c 1 = 0 then 1 else 0 : ℕ) + ((if c 2 = 0 then 1 else 0 : ℕ) + (if c 3 = 0 then 1 else 0 : ℕ)))) < 2 ∧ 2 < ((if c 0 ≠ 2 then 1 else 0 : ℕ) + ((if c 1 ≠ 2 then 1 else 0 : ℕ) + ((if c 2 ≠ 2 then 1 else 0 : ℕ) + (if c 3 ≠ 2 then 1 else 0 : ℕ))))) ∧ ((((if c 1 = 0 then 1 else 0 : ℕ) + ((if c 2 = 0 then 1 else 0 : ℕ) + ((if c 3 = 0 then 1 else 0 : ℕ) + (if c 4 = 0 then 1 else 0 : ℕ)))) < 2 ∧ 2 < ((if c 1 ≠ 2 then 1 else 0 : ℕ) + ((if c 2 ≠ 2 then 1 else 0 : ℕ) + ((if c 3 ≠ 2 then 1 else 0 : ℕ) + (if c 4 ≠ 2 then 1 else 0 : ℕ))))) ∧ ((((if c 2 = 0 then 1 else 0 : ℕ) + ((if c 3 = 0 then 1 else 0 : ℕ) + ((if c 4 = 0 then 1 else 0 : ℕ) + (if c 5 = 0 then 1 else 0 : ℕ)))) < 2 ∧ 2 < ((if c 2 ≠ 2 then 1 else 0 : ℕ) + ((if c 3 ≠ 2 then 1 else 0 : ℕ) + ((if c 4 ≠ 2 then 1 else 0 : ℕ) + (if c 5 ≠ 2 then 1 else 0 : ℕ))))) ∧ ((((if c 3 = 0 then 1 else 0 : ℕ) + ((if c 4 = 0 then 1 else 0 : ℕ) + ((if c 5 = 0 then 1 else 0 : ℕ) + (if c 6 = 0 then 1 else 0 : ℕ)))) < 2 ∧ 2 < ((if c 3 ≠ 2 then 1 else 0 : ℕ) + ((if c 4 ≠ 2 then 1 else 0 : ℕ) + ((if c 5 ≠ 2 then 1 else 0 : ℕ) + (if c 6 ≠ 2 then 1 else 0 : ℕ))))) ∧ ((((if c 4 = 0 then 1 else 0 : ℕ) + ((if c 5 = 0 then 1 else 0 : ℕ) + ((if c 6 = 0 then 1 else 0 : ℕ) + (if c 7 = 0 then 1 else 0 : ℕ)))) < 2 ∧ 2 < ((if c 4 ≠ 2 then 1 else 0 : ℕ) + ((if c 5 ≠ 2 then 1 else 0 : ℕ) + ((if c 6 ≠ 2 then 1 else 0 : ℕ) + (if c 7 ≠ 2 then 1 else 0 : ℕ))))) ∧ ((((if c 5 = 0 then 1 else 0 : ℕ) + ((if c 6 = 0 then 1 else 0 : ℕ) + ((if c 7 = 0 then 1 else 0 : ℕ) + (if c 8 = 0 then 1 else 0 : ℕ)))) < 2 ∧ 2 < ((if c 5 ≠ 2 then 1 else 0 : ℕ) + ((if c 6 ≠ 2 then 1 else 0 : ℕ) + ((if c 7 ≠ 2 then 1 else 0 : ℕ) + (if c 8 ≠ 2 then 1 else 0 : ℕ))))) ∧ (((if c 6 = 0 then 1 else 0 : ℕ) + ((if c 7 = 0 then 1 else 0 : ℕ) + ((if c 8 = 0 then 1 else 0 : ℕ) + (if c 9 = 0 then 1 else 0 : ℕ)))) < 2 ∧ 2 < ((if c 6 ≠ 2 then 1 else 0 : ℕ) + ((if c 7 ≠ 2 then 1 else 0 : ℕ) + ((if c 8 ≠ 2 then 1 else 0 : ℕ) + (if c 9 ≠ 2 then 1 else 0 : ℕ)))))))))))
-
-private instance (c : Fin 10 → Tag) : Decidable (q7 c) := by unfold q7; infer_instance
-
-private theorem q1 (c : Fin 10 → Tag) : q4 c ↔ q7 c := by
-  simp only [q4,q24,q7,Fin.forall_fin_succ,Fin.sum_univ_succ,
-    Finset.univ_eq_empty,Finset.sum_empty,add_zero,Fin.forall_fin_zero,and_true]
-  rfl
-
-private def q14 (c : Fin 10 → Tag) : ℕ × ℕ :=
-  (((if c 0 = 0 then 1 else 0 : ℕ) + ((if c 1 = 0 then 1 else 0 : ℕ) + ((if c 2 = 0 then 1 else 0 : ℕ) + ((if c 3 = 0 then 1 else 0 : ℕ) + ((if c 4 = 0 then 1 else 0 : ℕ) + ((if c 5 = 0 then 1 else 0 : ℕ) + ((if c 6 = 0 then 1 else 0 : ℕ) + ((if c 7 = 0 then 1 else 0 : ℕ) + ((if c 8 = 0 then 1 else 0 : ℕ) + (if c 9 = 0 then 1 else 0 : ℕ)))))))))), ((if c 0 = 2 then 1 else 0 : ℕ) + ((if c 1 = 2 then 1 else 0 : ℕ) + ((if c 2 = 2 then 1 else 0 : ℕ) + ((if c 3 = 2 then 1 else 0 : ℕ) + ((if c 4 = 2 then 1 else 0 : ℕ) + ((if c 5 = 2 then 1 else 0 : ℕ) + ((if c 6 = 2 then 1 else 0 : ℕ) + ((if c 7 = 2 then 1 else 0 : ℕ) + ((if c 8 = 2 then 1 else 0 : ℕ) + (if c 9 = 2 then 1 else 0 : ℕ)))))))))))
-
-private theorem q22 (c : Fin 10 → Tag) : exps c = q14 c := by
-  simp only [exps,cnt,q14,Fin.sum_univ_succ,Finset.univ_eq_empty,Finset.sum_empty,add_zero]
-  rfl
-private def q2 {m : ℕ} (e : (Fin m → Tag) → (Fin 10 → Tag)) :=
-  ((q8 m).filter (fun c => decide (q7 (e c)))).map (fun c => q14 (e c))
-
-private def part {m : ℕ} (e : (Fin m → Tag) → (Fin 10 → Tag)) (l h : ℕ) :=
-  ∑ c, if q4 (e c) then eval l h (exps (e c)) else 0
-
-private theorem q35 (l h : ℕ) : total l h = part id l h := by
-  unfold part total
-  rw [← Finset.sum_subtype (univ.filter q4) (by simp) (fun c : Fin 10 → Tag => ∏ i, q19 l h (c i))]
-  simp only [Finset.sum_filter,q50,id_eq]
-
-private theorem q5 {m : ℕ} (e : (Fin (m+1) → Tag) → (Fin 10 → Tag)) (l h : ℕ) :
-    part e l h = part (fun c => e (Fin.cons 0 c)) l h +
-      (part (fun c => e (Fin.cons 1 c)) l h + part (fun c => e (Fin.cons 2 c)) l h) := by
-  unfold part
-  rw [← (Fin.consEquiv (fun _ : Fin (m+1) => Tag)).sum_comp,Fintype.sum_prod_type]
-  simp only [Fin.sum_univ_succ,Finset.univ_eq_empty,Finset.sum_empty,add_zero]
-  rfl
-
-private theorem q6 {m : ℕ} (e : (Fin m → Tag) → (Fin 10 → Tag)) (l h : ℕ) :
-    part e l h = q3 l h (tally (q2 e)) := by
-  rw [part,q20,q21]
-  unfold q2
-  simp only [← q1,← q22]
-  simp only [List.map_map,Function.comp_def]
-  generalize q8 m = xs
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => by_cases h : q4 (e x) <;> simp [h,ih]
-
-section
-
-private theorem q73 (l h : ℕ) : part (fun c : Fin 8 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 0 c)))) l h = 0 := by
-  have forbid (c : Fin 8 → Tag) : ¬ q4 ((fun c : Fin 8 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 0 c)))) c) := by
-    intro hc
-    have fast := (q1 _).mp hc
-    have hw : (1 + (1 + ((if c 0 = 0 then 1 else 0 : ℕ) + (if c 1 = 0 then 1 else 0 : ℕ)))) < 2 := fast.1.1
-
-    omega
-  simp [part,forbid]
-
-private theorem q51 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 1 (Fin.cons 0 c))))) l h = 0 := by
-  have forbid (c : Fin 7 → Tag) : ¬ q4 ((fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 1 (Fin.cons 0 c))))) c) := by
-    intro hc
-    have fast := (q1 _).mp hc
-    have hw : (1 + (0 + (1 + (if c 0 = 0 then 1 else 0 : ℕ)))) < 2 := fast.1.1
-
-    omega
-  simp [part,forbid]
-
-private theorem q36 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 1 (Fin.cons 1 c)))))) =
-    [((1,2),6), ((2,2),27), ((1,1),7), ((2,1),36), ((3,2),8), ((3,1),15), ((1,0),1), ((2,0),6), ((3,0),3)] := by decide +kernel
-
-private theorem q52 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 1 (Fin.cons 1 c))))) l h =
-    l + 7*l*h + 6*l*h^2 + 6*l^2 + 36*l^2*h + 27*l^2*h^2 + 3*l^3 + 15*l^3*h + 8*l^3*h^2 := by
-  rw [q6,q36]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q37 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 1 (Fin.cons 2 c)))))) =
-    [((1,2),4), ((2,2),20), ((1,1),1), ((2,1),6), ((3,2),9), ((3,1),3)] := by decide +kernel
-
-private theorem q53 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 1 (Fin.cons 2 c))))) l h =
-    l*h + 4*l*h^2 + 6*l^2*h + 20*l^2*h^2 + 3*l^3*h + 9*l^3*h^2 := by
-  rw [q6,q37]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q74 (l h : ℕ) : part (fun c : Fin 8 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 1 c)))) l h =
-    l + 8*l*h + 10*l*h^2 + 6*l^2 + 42*l^2*h + 47*l^2*h^2 + 3*l^3 + 18*l^3*h + 17*l^3*h^2 := by
-  rw [q5,q51,q52,q53]
-  ring
-
-private theorem q54 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 2 (Fin.cons 0 c))))) l h = 0 := by
-  have forbid (c : Fin 7 → Tag) : ¬ q4 ((fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 2 (Fin.cons 0 c))))) c) := by
-    intro hc
-    have fast := (q1 _).mp hc
-    have hw : (1 + (0 + (1 + (if c 0 = 0 then 1 else 0 : ℕ)))) < 2 := fast.1.1
-
-    omega
-  simp [part,forbid]
-
-private theorem q38 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 2 (Fin.cons 1 c)))))) =
-    [((1,3),1), ((1,2),5), ((2,2),25), ((2,3),4), ((1,1),1), ((2,1),6), ((3,2),11), ((3,1),3), ((3,3),1)] := by decide +kernel
-
-private theorem q55 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 2 (Fin.cons 1 c))))) l h =
-    l*h + 5*l*h^2 + l*h^3 + 6*l^2*h + 25*l^2*h^2 + 4*l^2*h^3 + 3*l^3*h + 11*l^3*h^2 + l^3*h^3 := by
-  rw [q6,q38]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q56 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 2 (Fin.cons 2 c))))) l h = 0 := by
-  have forbid (c : Fin 7 → Tag) : ¬ q4 ((fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 2 (Fin.cons 2 c))))) c) := by
-    intro hc
-    have fast := (q1 _).mp hc
-    have hw : 2 < (1 + (0 + (0 + (if c 0 ≠ 2 then 1 else 0 : ℕ)))) := fast.1.2
-    have b0 : (if c 0 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
-    omega
-  simp [part,forbid]
-
-private theorem q75 (l h : ℕ) : part (fun c : Fin 8 → Tag => (show Fin 10 → Tag from (Fin.cons 0 (Fin.cons 2 c)))) l h =
-    l*h + 5*l*h^2 + l*h^3 + 6*l^2*h + 25*l^2*h^2 + 4*l^2*h^3 + 3*l^3*h + 11*l^3*h^2 + l^3*h^3 := by
-  rw [q5,q54,q55,q56]
-  ring
-
-private theorem part0 (l h : ℕ) : part (fun c : Fin 9 → Tag => (show Fin 10 → Tag from (Fin.cons 0 c))) l h =
-    l + 9*l*h + 15*l*h^2 + l*h^3 + 6*l^2 + 48*l^2*h + 72*l^2*h^2 + 4*l^2*h^3 + 3*l^3 + 21*l^3*h + 28*l^3*h^2 + l^3*h^3 := by
-  rw [q5,q73,q74,q75]
-  ring
-
-private theorem q57 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 0 (Fin.cons 0 c))))) l h = 0 := by
-  have forbid (c : Fin 7 → Tag) : ¬ q4 ((fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 0 (Fin.cons 0 c))))) c) := by
-    intro hc
-    have fast := (q1 _).mp hc
-    have hw : (0 + (1 + (1 + (if c 0 = 0 then 1 else 0 : ℕ)))) < 2 := fast.1.1
-
-    omega
-  simp [part,forbid]
-
-private theorem q39 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 0 (Fin.cons 1 c)))))) =
-    [((1,2),6), ((2,2),23), ((1,1),7), ((2,1),30), ((3,2),3), ((3,1),5), ((1,0),1), ((2,0),5), ((3,0),1)] := by decide +kernel
-
-private theorem q58 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 0 (Fin.cons 1 c))))) l h =
-    l + 7*l*h + 6*l*h^2 + 5*l^2 + 30*l^2*h + 23*l^2*h^2 + l^3 + 5*l^3*h + 3*l^3*h^2 := by
-  rw [q6,q39]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q40 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 0 (Fin.cons 2 c)))))) =
-    [((1,2),4), ((2,2),16), ((1,1),1), ((2,1),5), ((3,2),3), ((3,1),1)] := by decide +kernel
-
-private theorem q59 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 0 (Fin.cons 2 c))))) l h =
-    l*h + 4*l*h^2 + 5*l^2*h + 16*l^2*h^2 + l^3*h + 3*l^3*h^2 := by
-  rw [q6,q40]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q76 (l h : ℕ) : part (fun c : Fin 8 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 0 c)))) l h =
-    l + 8*l*h + 10*l*h^2 + 5*l^2 + 35*l^2*h + 39*l^2*h^2 + l^3 + 6*l^3*h + 6*l^3*h^2 := by
-  rw [q5,q57,q58,q59]
-  ring
-
-private theorem q41 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 1 (Fin.cons 0 c)))))) =
-    [((1,2),6), ((2,2),18), ((1,1),7), ((2,1),24), ((1,0),1), ((2,0),4)] := by decide +kernel
-
-private theorem q60 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 1 (Fin.cons 0 c))))) l h =
-    l + 7*l*h + 6*l*h^2 + 4*l^2 + 24*l^2*h + 18*l^2*h^2 := by
-  rw [q6,q41]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q42 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 1 (Fin.cons 1 c)))))) =
-    [((0,2),6), ((1,2),30), ((0,1),7), ((1,1),42), ((2,2),14), ((2,1),30), ((0,0),1), ((1,0),7), ((2,0),6)] := by decide +kernel
-
-private theorem q61 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 1 (Fin.cons 1 c))))) l h =
-    1 + 7*h + 6*h^2 + 7*l + 42*l*h + 30*l*h^2 + 6*l^2 + 30*l^2*h + 14*l^2*h^2 := by
-  rw [q6,q42]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q43 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 1 (Fin.cons 2 c)))))) =
-    [((0,2),4), ((1,2),24), ((0,1),1), ((1,1),7), ((2,2),18), ((2,1),6)] := by decide +kernel
-
-private theorem q62 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 1 (Fin.cons 2 c))))) l h =
-    h + 4*h^2 + 7*l*h + 24*l*h^2 + 6*l^2*h + 18*l^2*h^2 := by
-  rw [q6,q43]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q77 (l h : ℕ) : part (fun c : Fin 8 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 1 c)))) l h =
-    1 + 8*h + 10*h^2 + 8*l + 56*l*h + 60*l*h^2 + 10*l^2 + 60*l^2*h + 50*l^2*h^2 := by
-  rw [q5,q60,q61,q62]
-  ring
-
-private theorem q44 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 2 (Fin.cons 0 c)))))) =
-    [((1,3),1), ((1,2),5), ((2,2),16), ((2,3),3), ((1,1),1), ((2,1),4)] := by decide +kernel
-
-private theorem q63 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 2 (Fin.cons 0 c))))) l h =
-    l*h + 5*l*h^2 + l*h^3 + 4*l^2*h + 16*l^2*h^2 + 3*l^2*h^3 := by
-  rw [q6,q44]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q45 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 2 (Fin.cons 1 c)))))) =
-    [((0,3),1), ((0,2),5), ((1,2),30), ((1,3),5), ((0,1),1), ((1,1),7), ((2,2),23), ((2,1),6), ((2,3),3)] := by decide +kernel
-
-private theorem q64 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 2 (Fin.cons 1 c))))) l h =
-    h + 5*h^2 + h^3 + 7*l*h + 30*l*h^2 + 5*l*h^3 + 6*l^2*h + 23*l^2*h^2 + 3*l^2*h^3 := by
-  rw [q6,q45]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q65 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 2 (Fin.cons 2 c))))) l h = 0 := by
-  have forbid (c : Fin 7 → Tag) : ¬ q4 ((fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 2 (Fin.cons 2 c))))) c) := by
-    intro hc
-    have fast := (q1 _).mp hc
-    have hw : 2 < (1 + (0 + (0 + (if c 0 ≠ 2 then 1 else 0 : ℕ)))) := fast.1.2
-    have b0 : (if c 0 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
-    omega
-  simp [part,forbid]
-
-private theorem q78 (l h : ℕ) : part (fun c : Fin 8 → Tag => (show Fin 10 → Tag from (Fin.cons 1 (Fin.cons 2 c)))) l h =
-    h + 5*h^2 + h^3 + 8*l*h + 35*l*h^2 + 6*l*h^3 + 10*l^2*h + 39*l^2*h^2 + 6*l^2*h^3 := by
-  rw [q5,q63,q64,q65]
-  ring
-
-private theorem part1 (l h : ℕ) : part (fun c : Fin 9 → Tag => (show Fin 10 → Tag from (Fin.cons 1 c))) l h =
-    1 + 9*h + 15*h^2 + h^3 + 9*l + 72*l*h + 105*l*h^2 + 6*l*h^3 + 15*l^2 + 105*l^2*h + 128*l^2*h^2 + 6*l^2*h^3 + l^3 + 6*l^3*h + 6*l^3*h^2 := by
-  rw [q5,q76,q77,q78]
-  ring
-
-private theorem q66 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 0 (Fin.cons 0 c))))) l h = 0 := by
-  have forbid (c : Fin 7 → Tag) : ¬ q4 ((fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 0 (Fin.cons 0 c))))) c) := by
-    intro hc
-    have fast := (q1 _).mp hc
-    have hw : (0 + (1 + (1 + (if c 0 = 0 then 1 else 0 : ℕ)))) < 2 := fast.1.1
-
-    omega
-  simp [part,forbid]
-
-private theorem q46 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 0 (Fin.cons 1 c)))))) =
-    [((1,3),3), ((2,3),11), ((1,2),6), ((2,2),25), ((3,3),1), ((3,2),4), ((1,1),1), ((2,1),5), ((3,1),1)] := by decide +kernel
-
-private theorem q67 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 0 (Fin.cons 1 c))))) l h =
-    l*h + 6*l*h^2 + 3*l*h^3 + 5*l^2*h + 25*l^2*h^2 + 11*l^2*h^3 + l^3*h + 4*l^3*h^2 + l^3*h^3 := by
-  rw [q6,q46]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q68 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 0 (Fin.cons 2 c))))) l h = 0 := by
-  have forbid (c : Fin 7 → Tag) : ¬ q4 ((fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 0 (Fin.cons 2 c))))) c) := by
-    intro hc
-    have fast := (q1 _).mp hc
-    have hw : 2 < (0 + (1 + (0 + (if c 0 ≠ 2 then 1 else 0 : ℕ)))) := fast.1.2
-    have b0 : (if c 0 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
-    omega
-  simp [part,forbid]
-
-private theorem q79 (l h : ℕ) : part (fun c : Fin 8 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 0 c)))) l h =
-    l*h + 6*l*h^2 + 3*l*h^3 + 5*l^2*h + 25*l^2*h^2 + 11*l^2*h^3 + l^3*h + 4*l^3*h^2 + l^3*h^3 := by
-  rw [q5,q66,q67,q68]
-  ring
-
-private theorem q47 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 1 (Fin.cons 0 c)))))) =
-    [((1,3),3), ((2,3),9), ((1,2),6), ((2,2),20), ((1,1),1), ((2,1),4)] := by decide +kernel
-
-private theorem q69 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 1 (Fin.cons 0 c))))) l h =
-    l*h + 6*l*h^2 + 3*l*h^3 + 4*l^2*h + 20*l^2*h^2 + 9*l^2*h^3 := by
-  rw [q6,q47]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q48 : tally (q2 (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 1 (Fin.cons 1 c)))))) =
-    [((0,3),3), ((1,3),15), ((0,2),6), ((1,2),36), ((2,3),8), ((2,2),27), ((0,1),1), ((1,1),7), ((2,1),6)] := by decide +kernel
-
-private theorem q70 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 1 (Fin.cons 1 c))))) l h =
-    h + 6*h^2 + 3*h^3 + 7*l*h + 36*l*h^2 + 15*l*h^3 + 6*l^2*h + 27*l^2*h^2 + 8*l^2*h^3 := by
-  rw [q6,q48]
-  simp only [q3,eval,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
-  ring
-
-private theorem q71 (l h : ℕ) : part (fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 1 (Fin.cons 2 c))))) l h = 0 := by
-  have forbid (c : Fin 7 → Tag) : ¬ q4 ((fun c : Fin 7 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 1 (Fin.cons 2 c))))) c) := by
-    intro hc
-    have fast := (q1 _).mp hc
-    have hw : 2 < (0 + (1 + (0 + (if c 0 ≠ 2 then 1 else 0 : ℕ)))) := fast.1.2
-    have b0 : (if c 0 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
-    omega
-  simp [part,forbid]
-
-private theorem q80 (l h : ℕ) : part (fun c : Fin 8 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 1 c)))) l h =
-    h + 6*h^2 + 3*h^3 + 8*l*h + 42*l*h^2 + 18*l*h^3 + 10*l^2*h + 47*l^2*h^2 + 17*l^2*h^3 := by
-  rw [q5,q69,q70,q71]
-  ring
-
-private theorem q81 (l h : ℕ) : part (fun c : Fin 8 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 2 c)))) l h = 0 := by
-  have forbid (c : Fin 8 → Tag) : ¬ q4 ((fun c : Fin 8 → Tag => (show Fin 10 → Tag from (Fin.cons 2 (Fin.cons 2 c)))) c) := by
-    intro hc
-    have fast := (q1 _).mp hc
-    have hw : 2 < (0 + (0 + ((if c 0 ≠ 2 then 1 else 0 : ℕ) + (if c 1 ≠ 2 then 1 else 0 : ℕ)))) := fast.1.2
-    have b0 : (if c 0 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
-    have b1 : (if c 1 ≠ 2 then 1 else 0 : ℕ) ≤ 1 := by split <;> decide
-    omega
-  simp [part,forbid]
-
-private theorem part2 (l h : ℕ) : part (fun c : Fin 9 → Tag => (show Fin 10 → Tag from (Fin.cons 2 c))) l h =
-    h + 6*h^2 + 3*h^3 + 9*l*h + 48*l*h^2 + 21*l*h^3 + 15*l^2*h + 72*l^2*h^2 + 28*l^2*h^3 + l^3*h + 4*l^3*h^2 + l^3*h^3 := by
-  rw [q5,q79,q80,q81]
-  ring
-
-private theorem q72 (l h : ℕ) : part (fun c : Fin 10 → Tag => (show Fin 10 → Tag from c)) l h =
-    1 + 10*h + 21*h^2 + 4*h^3 + 10*l + 90*l*h + 168*l*h^2 + 28*l*h^3 + 21*l^2 + 168*l^2*h + 272*l^2*h^2 + 38*l^2*h^3 + 4*l^3 + 28*l^3*h + 38*l^3*h^2 + 2*l^3*h^3 := by
-  rw [q5,part0,part1,part2]
-  ring
-
-end
-
 private def q12 (l h : ℕ) : ℕ :=
   2*h^3*l^3 + 38*h^3*l^2 + 28*h^3*l + 4*h^3 + 38*h^2*l^3 + 272*h^2*l^2 + 168*h^2*l + 21*h^2 + 28*h*l^3 + 168*h*l^2 + 90*h*l + 10*h + 4*l^3 + 21*l^2 + 10*l + 1
 
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2400000 in
 private theorem q29 (l h : ℕ) : total l h = q12 l h := by
-  rw [q35]
-  exact (q72 l h).trans (by unfold q12; ring)
+  classical
+  have e (c : Fin 10 → Tag) : q4 c ↔ valid c := by
+    constructor
+    · intro g i hi
+      exact g ⟨i,by omega⟩
+    · intro g i
+      exact g i (by omega)
+  unfold total
+  rw [← Finset.sum_subtype (univ.filter q4) (by simp)
+    (fun c : Fin 10 → Tag => ∏ i, q19 l h (c i))]
+  simp only [Finset.sum_filter,q50,e]
+  rw [weighted]
+  change ((gen 10).map (eval l h ∘ exps)).sum = _
+  rw [← List.map_map,← q21]
+  have eq : tally ((gen 10).map exps) = [((0,3),4),((1,3),28),((0,2),21),((1,2),168),((2,3),38),((2,2),272),((0,1),10),((1,1),90),((2,1),168),((3,3),2),((3,2),38),((3,1),28),((0,0),1),((1,0),10),((2,0),21),((3,0),4)] := by decide +kernel
+  rw [eq]
+  simp [q3,eval,q12]
+  ring
 
 private def H (n t : ℚ) : ℚ :=
   (t*(n*(n*(-770*n - 5348) - 8666) + t*(n*(n*(-945*n - 7350) - 1365) + t*(n*(n*(2450*n + 20720) + 37100) + t*(n*(n*(105*n - 3360) - 26145) + t*(n*(966 - 252*n) + t*(210*n - 60*t + 210) + 8862) - 22680) + 11830) + 5040) - 2992))/210
@@ -633,50 +379,19 @@ private theorem value (n : ℕ) : (a n : ℚ) = P n := by
 
 private theorem q13 (n : ℕ) (hn : 9 ≤ n) :
     (a n : ℚ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
-  obtain ⟨m,rfl⟩ : ∃ m, n=m+9 := ⟨n-9,by omega⟩
-  simp only [show m+9-1 = m+8 by omega,show m+9-2 = m+7 by omega,show m+9-3 = m+6 by omega,show m+9-4 = m+5 by omega,show m+9-5 = m+4 by omega,show m+9-6 = m+3 by omega,show m+9-7 = m+2 by omega,show m+9-8 = m+1 by omega,value,P]
-  push_cast
+  simp (disch := omega) [value,P,Nat.cast_sub]
   ring
 
+set_option maxHeartbeats 1200000 in
 private theorem q31 :
     PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 8 : PowerSeries ℚ) = X * (72 + 601 * X - 344 * X ^ 2 - 411 * X ^ 3 + 152 * X ^ 4 - 5 * X ^ 5 + 8 * X ^ 6 - X ^ 7) := by
-  let S := mk (fun n => if n < 1 then 0 else (a n : ℚ))
-  change S * _ = _
-  have lhs : S*(1-X)^8 = S - (8:ℕ) • (S*X^1) + (28:ℕ) • (S*X^2) - (56:ℕ) • (S*X^3) + (70:ℕ) • (S*X^4) - (56:ℕ) • (S*X^5) + (28:ℕ) • (S*X^6) - (8:ℕ) • (S*X^7) + (S*X^8) := by simp only [nsmul_eq_mul]; ring
-  have rhs : (X * (72 + 601 * X - 344 * X ^ 2 - 411 * X ^ 3 + 152 * X ^ 4 - 5 * X ^ 5 + 8 * X ^ 6 - X ^ 7) : PowerSeries ℚ) = (72:ℕ) • X^1 + (601:ℕ) • X^2 - (344:ℕ) • X^3 - (411:ℕ) • X^4 + (152:ℕ) • X^5 - (5:ℕ) • X^6 + (8:ℕ) • X^7 - X^8 := by simp only [nsmul_eq_mul]; ring
-  rw [lhs,rhs]
-  ext n
-  simp only [map_add,map_sub,map_nsmul,coeff_mul_X_pow',coeff_X_pow,S,coeff_mk]
-  by_cases h : 9 ≤ n
-  · have recn := q13 n h
-    simp only [nsmul_eq_mul,if_pos (show 1 ≤ n by omega),
-      if_pos (show 2 ≤ n by omega),
-      if_pos (show 3 ≤ n by omega),
-      if_pos (show 4 ≤ n by omega),
-      if_pos (show 5 ≤ n by omega),
-      if_pos (show 6 ≤ n by omega),
-      if_pos (show 7 ≤ n by omega),
-      if_pos (show 8 ≤ n by omega),
-      if_neg (show ¬ n < 1 by omega),
-      if_neg (show ¬ n-1 < 1 by omega),
-      if_neg (show ¬ n-2 < 1 by omega),
-      if_neg (show ¬ n-3 < 1 by omega),
-      if_neg (show ¬ n-4 < 1 by omega),
-      if_neg (show ¬ n-5 < 1 by omega),
-      if_neg (show ¬ n-6 < 1 by omega),
-      if_neg (show ¬ n-7 < 1 by omega),
-      if_neg (show ¬ n-8 < 1 by omega),
-      if_neg (show n ≠ 1 by omega),
-      if_neg (show n ≠ 2 by omega),
-      if_neg (show n ≠ 3 by omega),
-      if_neg (show n ≠ 4 by omega),
-      if_neg (show n ≠ 5 by omega),
-      if_neg (show n ≠ 6 by omega),
-      if_neg (show n ≠ 7 by omega),
-      if_neg (show n ≠ 8 by omega)]
-    norm_num
-    linarith
-  · interval_cases n <;> norm_num [value,P]
+  ext (_|_|_|_|_|_|_|_|_|m) <;>
+    simp [pow_succ,mul_add,mul_sub,sub_mul,← mul_assoc,coeff_succ_mul_X,
+      coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)]
+  all_goals try (norm_num [value,P]; done)
+  have h := q13 (m+9) (by omega)
+  simp only [Nat.reduceSubDiff] at h
+  linear_combination h
 
 theorem result : type_of% @OMA.S_oeis_a249713.main := ⟨q31,q13⟩
 

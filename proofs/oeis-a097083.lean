@@ -12,7 +12,7 @@ open Finset Nat Real
 --   Hence p preserves {1..a(n)} and is the reflection i -> F - i above it.
 -- * Converse: if two Fibonacci numbers lie in (k, 2k], two reflections give two permutations;
 --   otherwise uniqueness descends to F - 1 - k, and arithmetic leaves a(n), 6 or 10; the last
---   two have two explicit permutations.
+--   two have explicit involutions, certified below by checking their squares.
 -- * a(n) = floor(F(n+4)/sqrt 5) follows from 5 a(n) + r = L(n+4) with 1 <= r <= 4 and Cassini.
 
 namespace A097083
@@ -46,21 +46,15 @@ lemma Val.surj {k : ℕ} {f : ℕ → ℕ} (h : Val k f) (j : ℕ) (h1 : 1 ≤ j
 
 lemma fib_between {t r : ℕ} (h1 : fib t < fib r) (h2 : fib r < fib (t + 2)) :
     r = t + 1 := by
-  by_contra hne
-  rcases lt_or_ge r (t + 1) with h | h
-  · have := fib_mono (show r ≤ t by omega)
-    omega
-  · have := fib_mono (show t + 2 ≤ r by omega)
-    omega
+  have := fib_mono.reflect_lt h1
+  have := fib_mono.reflect_lt h2
+  omega
 
 lemma fib_between2 {t r : ℕ} (h1 : fib t < fib r) (h2 : fib r < fib (t + 3)) :
     r = t + 1 ∨ r = t + 2 := by
-  by_contra hne
-  rcases lt_or_ge r (t + 1) with h | h
-  · have := fib_mono (show r ≤ t by omega)
-    omega
-  · have := fib_mono (show t + 3 ≤ r by omega)
-    omega
+  have := fib_mono.reflect_lt h1
+  have := fib_mono.reflect_lt h2
+  omega
 
 /-- The core forcing step. -/
 lemma step (t k K : ℕ) (p : ℕ → ℕ)
@@ -411,14 +405,11 @@ lemma ext_top (k F : ℕ) (q : ℕ → ℕ) (hk : 1 ≤ k) (h2 : F ≤ 2 * k) :
   have hc : ¬ k ≤ F - 1 - k := by omega
   simp only [if_neg hc, if_pos le_rfl]
 
-lemma ext_inj (k F : ℕ) (q q' : ℕ → ℕ) (h1 : k < F)
+lemma ext_inj (k F : ℕ) (q q' : ℕ → ℕ)
     (hq : Val (F - 1 - k) q) (hq' : Val (F - 1 - k) q') (h : Ext k F q = Ext k F q') : q = q' := by
   funext i
   by_cases hc : i ≤ F - 1 - k
-  · have := congr_fun h i
-    unfold Ext at this
-    simp only [if_pos hc] at this
-    exact this
+  · simpa only [Ext,if_pos hc] using congr_fun h i
   · rw [hq.2.2 i (Or.inr (by omega)), hq'.2.2 i (Or.inr (by omega))]
 
 lemma lt_fib (k : ℕ) : k < fib (k + 2) := by
@@ -463,71 +454,36 @@ lemma exists_val : ∀ k, ∃ f, Val k f := by
       obtain ⟨q, hq⟩ := ih (fib (s + 3) - 1 - k) (by omega)
       exact ⟨_, ext_val k _ q ⟨s + 3, rfl⟩ hs1 hs2 hq⟩
 
-def g6a : ℕ → ℕ := fun i =>
-  if i = 1 then 1 else if i = 2 then 6 else if i = 3 then 5 else if i = 4 then 4
-  else if i = 5 then 3 else if i = 6 then 2 else 0
+/-- An involution on the interval is injective without testing every pair.
+Index zero is a sentinel. Each nonzero entry supplies a small Fibonacci witness. -/
+def chart (L : List ℕ) (k i : ℕ) := if 0 < i ∧ i ≤ k then L[i]?.getD 0 else 0
 
-def g6b : ℕ → ℕ := fun i =>
-  if i = 1 then 4 else if i = 2 then 6 else if i = 3 then 5 else if i = 4 then 1
-  else if i = 5 then 3 else if i = 6 then 2 else 0
-
-def g10a : ℕ → ℕ := fun i =>
-  if i = 1 then 2 else if i = 2 then 1 else if i = 3 then 10 else if i = 4 then 9
-  else if i = 5 then 8 else if i = 6 then 7 else if i = 7 then 6 else if i = 8 then 5
-  else if i = 9 then 4 else if i = 10 then 3 else 0
-
-def g10b : ℕ → ℕ := fun i =>
-  if i = 1 then 7 else if i = 2 then 6 else if i = 3 then 10 else if i = 4 then 9
-  else if i = 5 then 8 else if i = 6 then 2 else if i = 7 then 1 else if i = 8 then 5
-  else if i = 9 then 4 else if i = 10 then 3 else 0
-
-lemma isFib_small (m : ℕ) (h : m = 2 ∨ m = 3 ∨ m = 5 ∨ m = 8 ∨ m = 13) : IsFib m := by
-  rcases h with h | h | h | h | h <;> subst h
-  · exact ⟨3, by decide⟩
-  · exact ⟨4, by decide⟩
-  · exact ⟨5, by decide⟩
-  · exact ⟨6, by decide⟩
-  · exact ⟨7, by decide⟩
-
-lemma val_g6a : Val 6 g6a := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro i h1 h2
-    interval_cases i <;> exact ⟨by decide, by decide, isFib_small _ (by decide)⟩
-  · intro i j hi1 hi2 hj1 hj2 h
-    interval_cases i <;> interval_cases j <;> first | rfl | exact absurd h (by decide)
+lemma involution_table (L : List ℕ) (k : ℕ)
+    (h : ∀ i : Fin k, let j := i.val + 1
+      let u := chart L k j
+      1 ≤ u ∧ u ≤ k ∧ chart L k u = j ∧ ∃ t : Fin 8, fib t.val = j + u) :
+    Val k (chart L k) := by
+  have good (i : ℕ) (lo : 1 ≤ i) (hi : i ≤ k) :
+      1 ≤ chart L k i ∧ chart L k i ≤ k ∧ chart L k (chart L k i) = i ∧
+        ∃ t : Fin 8, fib t.val = i + chart L k i := by
+    cases i with
+    | zero => omega
+    | succ i => exact h ⟨i,by omega⟩
+  refine ⟨?_,?_,?_⟩
+  · intro i lo hi
+    obtain ⟨a,b,_,t,e⟩ := good i lo hi
+    exact ⟨a,b,t.val,e⟩
+  · intro i j a b c d e
+    exact (good i a b).2.2.1.symm.trans
+      ((congrArg (chart L k) e).trans (good j c d).2.2.1)
   · intro i hi
-    unfold g6a
-    split_ifs <;> omega
+    exact if_neg (by omega)
 
-lemma val_g6b : Val 6 g6b := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro i h1 h2
-    interval_cases i <;> exact ⟨by decide, by decide, isFib_small _ (by decide)⟩
-  · intro i j hi1 hi2 hj1 hj2 h
-    interval_cases i <;> interval_cases j <;> first | rfl | exact absurd h (by decide)
-  · intro i hi
-    unfold g6b
-    split_ifs <;> omega
+lemma val_g6a : Val 6 (chart [0,1,6,5,4,3,2] 6) := involution_table _ _ (by decide)
+lemma val_g6b : Val 6 (chart [0,4,6,5,1,3,2] 6) := involution_table _ _ (by decide)
+lemma val_g10a : Val 10 (chart [0,2,1,10,9,8,7,6,5,4,3] 10) := involution_table _ _ (by decide)
+lemma val_g10b : Val 10 (chart [0,7,6,10,9,8,2,1,5,4,3] 10) := involution_table _ _ (by decide)
 
-lemma val_g10a : Val 10 g10a := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro i h1 h2
-    interval_cases i <;> exact ⟨by decide, by decide, isFib_small _ (by decide)⟩
-  · intro i j hi1 hi2 hj1 hj2 h
-    interval_cases i <;> interval_cases j <;> first | rfl | exact absurd h (by decide)
-  · intro i hi
-    unfold g10a
-    split_ifs <;> omega
-
-lemma val_g10b : Val 10 g10b := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro i h1 h2
-    interval_cases i <;> exact ⟨by decide, by decide, isFib_small _ (by decide)⟩
-  · intro i j hi1 hi2 hj1 hj2 h
-    interval_cases i <;> interval_cases j <;> first | rfl | exact absurd h (by decide)
-  · intro i hi
-    unfold g10b
-    split_ifs <;> omega
 
 lemma A_bound2 (n : ℕ) : 2 * A (n + 2) + 2 ≤ fib (n + 6) := by
   obtain ⟨b1, b2, b3, b4⟩ := A_bounds n
@@ -601,7 +557,7 @@ lemma converse : ∀ k, 1 ≤ k → (∀ f g, Val k f → Val k g → f = g) →
       omega
     · have hU' : ∀ f g, Val (fib (s + 3) - 1 - k) f → Val (fib (s + 3) - 1 - k) g → f = g := by
         intro f g hf hg
-        exact ext_inj k _ f g hs1 hf hg
+        exact ext_inj k _ f g hf hg
           (hU _ _ (ext_val k _ f ⟨s + 3, rfl⟩ hs1 hs2 hf) (ext_val k _ g ⟨s + 3, rfl⟩ hs1 hs2 hg))
       rcases Nat.eq_zero_or_pos (Nat.fib (s + 3) - 1 - k) with h0 | hpos
       · -- k = fib (s+3) - 1
@@ -708,27 +664,14 @@ lemma sq_bounds (n : ℕ) : 5 * (A n) ^ 2 < (fib (n + 4)) ^ 2 ∧
 lemma floor_eq (n : ℕ) : Nat.floor ((Nat.fib (n + 4) : ℝ) / Real.sqrt 5) = A n := by
   obtain ⟨h1, h2⟩ := sq_bounds n
   have s5 : (0 : ℝ) < Real.sqrt 5 := Real.sqrt_pos.2 (by norm_num)
-  have s5sq : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have h1' : (5 : ℝ) * (A n : ℝ) ^ 2 < (fib (n + 4) : ℝ) ^ 2 := by exact_mod_cast h1
-  have h2' : (fib (n + 4) : ℝ) ^ 2 < 5 * ((A n : ℝ) + 1) ^ 2 := by exact_mod_cast h2
-  have hA0 : (0 : ℝ) ≤ A n := by positivity
-  have hF0 : (0 : ℝ) ≤ fib (n + 4) := by positivity
-  rw [floor_eq_iff (by positivity)]
+  rw [floor_eq_iff (by positivity), le_div_iff₀ s5, div_lt_iff₀ s5]
   constructor
-  · rw [le_div_iff₀ s5]
-    by_contra hlt
-    push Not at hlt
-    have : (Nat.fib (n + 4) : ℝ) ^ 2 < ((A n : ℝ) * Real.sqrt 5) ^ 2 :=
-      pow_lt_pow_left₀ hlt hF0 (by norm_num)
-    rw [mul_pow, s5sq] at this
-    linarith
-  · rw [div_lt_iff₀ s5]
-    by_contra hge
-    push Not at hge
-    have : (((A n : ℝ) + 1) * Real.sqrt 5) ^ 2 ≤ (Nat.fib (n + 4) : ℝ) ^ 2 :=
-      pow_le_pow_left₀ (by positivity) hge 2
-    rw [mul_pow, s5sq] at this
-    linarith
+  · apply (sq_le_sq₀ (by positivity) (by positivity)).mp
+    rw [mul_pow, Real.sq_sqrt (by norm_num), mul_comm]
+    exact_mod_cast h1.le
+  · apply (sq_lt_sq₀ (by positivity) (by positivity)).mp
+    rw [mul_pow, Real.sq_sqrt (by norm_num), mul_comm]
+    exact_mod_cast h2
 
 /-! ### Bridge to `Equiv.Perm (Fin k)` -/
 

@@ -179,36 +179,6 @@ private theorem det_eq_perm_sum {ι R : Type*} [Fintype ι] [DecidableEq ι]
   rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;>
     simp [h, CharTwo.neg_eq]
 
-private theorem sum_image_fiber {ι κ R : Type*} [Fintype ι] [Fintype κ]
-    [DecidableEq ι] [DecidableEq κ] [AddCommMonoid R] (P : (ι → κ) → R) (s : Finset κ)
-    (v : ι → κ) (hv : Function.Injective v) (hs : Finset.univ.image v = s) :
-    (∑ u ∈ (Finset.univ.filter Function.Injective).filter (fun u => Finset.univ.image u = s),
-        P u) = ∑ τ : Equiv.Perm ι, P (v ∘ τ) := by
-  classical
-  symm
-  refine Finset.sum_nbij (fun τ : Equiv.Perm ι => v ∘ τ) ?_ ?_ ?_ (fun _ _ => rfl)
-  · intro τ _
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨hv.comp τ.injective, by rw [Finset.image_comp,
-      Finset.image_univ_of_surjective τ.surjective, hs]⟩
-  · intro τ _ ρ _ he
-    exact Equiv.ext fun i => hv (congrFun he i)
-  · intro u hu
-    change u ∈ (Finset.univ.filter Function.Injective).filter
-      (fun u : ι → κ => Finset.univ.image u = s) at hu
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
-    have h (i : ι) : ∃ j, v j = u i := by
-      have hi : u i ∈ Finset.univ.image v := by
-        rw [hs, ← hu.2]
-        exact Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩
-      obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hi
-      exact ⟨j, hj⟩
-    have hi : Function.Injective (fun i => (h i).choose) := by
-      intro i j hij
-      exact hu.1 ((h i).choose_spec.symm.trans ((congrArg v hij).trans (h j).choose_spec))
-    let τ := Equiv.ofBijective _ (Finite.injective_iff_bijective.mp hi)
-    exact ⟨τ, Finset.mem_univ _, funext fun i => (h i).choose_spec⟩
-
 private theorem det_zero_of_collisions {ι κ G R : Type*} [Fintype ι] [Fintype κ]
     [AddCommGroup G] [CommRing R] [CharP R 2] [DecidableEq ι]
     (a b : ι → G) (φ : G → R) (χ : κ → AddChar G R) (w : κ → R)
@@ -237,28 +207,35 @@ private theorem det_zero_of_collisions {ι κ G R : Type*} [Fintype ι] [Fintype
       symm
       refine Finset.sum_subset (Finset.filter_subset _ _) fun u _ hu => ?_
       exact hrepeat u (by simpa [S] using hu)
-    _ = ∑ s : Finset κ, ∑ u ∈ S.filter (fun u => Finset.univ.image u = s), ∑ σ, P u σ :=
-      (Finset.sum_fiberwise S (fun u => Finset.univ.image u) (fun u => ∑ σ, P u σ)).symm
     _ = 0 := by
+      rw [Finset.sum_comm]
       apply Finset.sum_eq_zero
-      intro s _
-      let T := S.filter (fun u => Finset.univ.image u = s)
-      change (∑ u ∈ T, ∑ σ, P u σ) = 0
-      rcases T.eq_empty_or_nonempty with ht | ⟨v, hv⟩
-      · simp [ht]
-      · have hv' : Function.Injective v ∧ Finset.univ.image v = s := by
-          simpa [T, S] using hv
-        rw [Finset.sum_comm]
-        apply Finset.sum_eq_zero
-        intro σ _
-        obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.mp (h σ)
-        rw [show T = (Finset.univ.filter Function.Injective).filter
-          (fun u : ι → κ => Finset.univ.image u = s) by rfl]
-        rw [sum_image_fiber (fun u => P u σ) s v hv'.1 hv'.2]
-        let N : Matrix ι ι R := Matrix.of fun k l => w (v k) * χ (v k) (a l + b (σ l))
-        have hN : N.det = 0 :=
-          Matrix.det_zero_of_column_eq hne (fun k => by simp [N, hij])
-        simpa only [det_eq_perm_sum, Matrix.of_apply, N, P, Function.comp_apply] using hN
+      intro σ _
+      obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.mp (h σ)
+      -- Swapping the labels at a collision preserves the product.
+      -- Injectivity makes the swap fixed-point-free, so each pair cancels.
+      have same (l : ι) : a (Equiv.swap i j l) + b (σ (Equiv.swap i j l)) = a l + b (σ l) := by
+        by_cases hi : l = i
+        · subst l; simpa using hij.symm
+        by_cases hj : l = j
+        · subst l; simpa using hij
+        rw [Equiv.swap_apply_of_ne_of_ne hi hj]
+      refine Finset.sum_involution (fun u _ => u ∘ Equiv.swap i j) ?_ ?_ ?_ ?_
+      · intro u _
+        have he : P (u ∘ Equiv.swap i j) σ = P u σ := by
+          apply Fintype.prod_equiv (Equiv.swap i j)
+          intro l
+          simp only [Function.comp_apply, same]
+        rw [he, CharTwo.add_self_eq_zero]
+      · intro u hu _ he
+        have hu' : Function.Injective u := (Finset.mem_filter.mp hu).2
+        exact hne (hu' (by simpa using (congrFun he i).symm))
+      · intro u hu
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          (show Function.Injective u from (Finset.mem_filter.mp hu).2).comp (Equiv.swap i j).injective⟩
+      · intro u _
+        funext l
+        simp
 
 private theorem sum_matrix_det_ne_zero {ι G F : Type}
     [Fintype ι] [DecidableEq ι] [AddCommGroup G] [CommRing F] [CharP F 2] [Nontrivial F]

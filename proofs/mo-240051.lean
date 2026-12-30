@@ -1,86 +1,69 @@
 import OMAStatements.S_mo_240051
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_240051
-
-namespace OMA.P_mo_240051
+namespace OMA.S_mo_240051
 
 open MeasureTheory
 
-lemma fin (A : Set (Set.Icc (0:ℝ) 1)) :
-    volume ((fun x : Set.Icc (0 : ℝ) 1 => (x : ℝ)) '' A) ≠ ⊤ := by
-  refine ne_top_of_le_ne_top (measure_Icc_lt_top (a := (0:ℝ)) (b := 1)).ne (measure_mono ?_)
-  rintro _ ⟨x, -, rfl⟩
-  exact x.2
+abbrev Hm := Set.Icc (0 : ℝ) 1 ≃ₜ Set.Icc (0 : ℝ) 1
 
-lemma sub (f g h : Set.Icc (0 : ℝ) 1 ≃ₜ Set.Icc (0 : ℝ) 1) :
-    ((fun x : Set.Icc (0 : ℝ) 1 => (x : ℝ)) '' {x | f x ≠ h x}) ⊆
-    ((fun x : Set.Icc (0 : ℝ) 1 => (x : ℝ)) '' {x | f x ≠ g x}) ∪
-    ((fun x : Set.Icc (0 : ℝ) 1 => (x : ℝ)) '' {x | g x ≠ h x}) := by
+noncomputable def E (f g : Hm) : Set ℝ :=
+  (fun x : Set.Icc (0 : ℝ) 1 => (x : ℝ)) '' {x : Set.Icc (0 : ℝ) 1 | f x ≠ g x}
+
+theorem E_sub_aux (f g : Hm) : E f g ⊆ Set.Icc 0 1 := by
+  rintro _ ⟨x, -, rfl⟩; exact x.2
+
+theorem E_fin_aux (f g : Hm) : volume (E f g) ≠ ⊤ :=
+  ne_top_of_le_ne_top (by simp) (measure_mono (E_sub_aux f g))
+
+theorem d_eq_aux (f g : Hm) : d f g = (volume (E f g)).toReal := rfl
+
+theorem E_symm_aux (f g : Hm) : E f g = E g f := by
+  unfold E; congr 1; ext x; exact ne_comm
+
+theorem E_tri_aux (f g h : Hm) : E f h ⊆ E f g ∪ E g h := by
   rintro _ ⟨x, hx, rfl⟩
-  by_cases h1 : f x = g x
-  · right
-    refine ⟨x, ?_, rfl⟩
-    simp only [Set.mem_ofPred_eq] at hx ⊢
-    rw [← h1]
-    exact hx
-  · left
-    exact ⟨x, h1, rfl⟩
+  by_cases hfg : f x = g x
+  · right; exact ⟨x, by simp only [Set.mem_ofPred_eq] at hx ⊢; rwa [← hfg], rfl⟩
+  · left; exact ⟨x, hfg, rfl⟩
 
-lemma pos (f g : Set.Icc (0 : ℝ) 1 ≃ₜ Set.Icc (0 : ℝ) 1) (x : Set.Icc (0:ℝ) 1)
-    (hx : f x ≠ g x) :
-    0 < volume ((fun x : Set.Icc (0 : ℝ) 1 => (x : ℝ)) '' {x | f x ≠ g x}) := by
-  have hU : IsOpen {x | f x ≠ g x} := isOpen_ne_fun f.continuous g.continuous
-  obtain ⟨V, hV, hVU⟩ := isOpen_induced_iff.mp hU
-  have hxV : (x:ℝ) ∈ V := by
-    have : x ∈ (Subtype.val ⁻¹' V : Set (Set.Icc (0:ℝ) 1)) := by rw [hVU]; exact hx
+theorem E_pos_aux (f g : Hm) (hne : f ≠ g) : 0 < volume (E f g) := by
+  obtain ⟨x, hx⟩ : ∃ x, f x ≠ g x := by
+    by_contra hc; push Not at hc; exact hne (Homeomorph.ext hc)
+  have hS : IsOpen {x : Set.Icc (0 : ℝ) 1 | f x ≠ g x} :=
+    isOpen_ne_fun f.continuous g.continuous
+  obtain ⟨V, hV, hVS⟩ := isOpen_induced_iff.1 hS
+  have hxV : (x : ℝ) ∈ V := by
+    have : x ∈ (Subtype.val ⁻¹' V : Set (Set.Icc (0 : ℝ) 1)) := by rw [hVS]; exact hx
     exact this
-  obtain ⟨ε, εpos, hε⟩ := Metric.isOpen_iff.mp hV _ hxV
-  have hsub : Set.Ioo (max ((x:ℝ) - ε) 0) (min ((x:ℝ) + ε) 1) ⊆
-      ((fun x : Set.Icc (0 : ℝ) 1 => (x : ℝ)) '' {x | f x ≠ g x}) := by
-    intro y hy
-    obtain ⟨h1, h2⟩ := hy
-    rw [max_lt_iff] at h1
-    rw [lt_min_iff] at h2
-    have hyI : y ∈ Set.Icc (0:ℝ) 1 := ⟨h1.2.le, h2.2.le⟩
-    refine ⟨⟨y, hyI⟩, ?_, rfl⟩
-    have : (⟨y, hyI⟩ : Set.Icc (0:ℝ) 1) ∈ (Subtype.val ⁻¹' V : Set (Set.Icc (0:ℝ) 1)) := by
-      show y ∈ V
-      apply hε
-      rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-      constructor <;> linarith [h1.1, h2.1]
-    rw [hVU] at this
-    exact this
-  refine lt_of_lt_of_le ?_ (measure_mono hsub)
-  rw [Real.volume_Ioo, ENNReal.ofReal_pos, sub_pos]
-  have h0 := x.2.1
-  have h1 := x.2.2
-  simp only [max_lt_iff, lt_min_iff]
-  refine ⟨⟨by linarith, by linarith⟩, by linarith, by norm_num⟩
+  have hcl : (x : ℝ) ∈ closure (Set.Ioo (0 : ℝ) 1) := by
+    rw [closure_Ioo zero_ne_one]; exact x.2
+  have hne' : (V ∩ Set.Ioo (0 : ℝ) 1).Nonempty := mem_closure_iff.1 hcl V hV hxV
+  have hsub : V ∩ Set.Ioo (0 : ℝ) 1 ⊆ E f g := by
+    rintro y ⟨hyV, hy⟩
+    refine ⟨⟨y, Set.Ioo_subset_Icc_self hy⟩, ?_, rfl⟩
+    rw [← hVS]; exact hyV
+  exact lt_of_lt_of_le ((hV.inter isOpen_Ioo).measure_pos volume hne') (measure_mono hsub)
 
-end OMA.P_mo_240051
+end OMA.S_mo_240051
 
+open OMA.S_mo_240051 in
 theorem OMA.solution : type_of% @OMA.S_mo_240051.main := by
   refine ⟨fun f g => ENNReal.toReal_nonneg, fun f g => ?_, fun f g => ?_, fun f g h => ?_⟩
   · constructor
     · intro h0
       by_contra hne
-      obtain ⟨x, hx⟩ : ∃ x, f x ≠ g x := by
-        by_contra hc
-        push Not at hc
-        exact hne (Homeomorph.ext hc)
-      have := OMA.P_mo_240051.pos f g x hx
-      unfold d at h0
-      rw [ENNReal.toReal_eq_zero_iff] at h0
+      rw [d_eq_aux, ENNReal.toReal_eq_zero_iff] at h0
       rcases h0 with h0 | h0
-      · rw [h0] at this
-        exact lt_irrefl _ this
-      · exact OMA.P_mo_240051.fin _ h0
+      · exact (E_pos_aux f g hne).ne' h0
+      · exact E_fin_aux f g h0
     · rintro rfl
-      simp [d]
-  · unfold d
-    rw [show {x | f x ≠ g x} = {x | g x ≠ f x} from Set.ext fun x => ne_comm]
-  · unfold d
-    rw [← ENNReal.toReal_add (OMA.P_mo_240051.fin _) (OMA.P_mo_240051.fin _)]
-    exact ENNReal.toReal_mono
-      (ENNReal.add_ne_top.mpr ⟨OMA.P_mo_240051.fin _, OMA.P_mo_240051.fin _⟩)
-      ((MeasureTheory.measure_mono (OMA.P_mo_240051.sub f g h)).trans (MeasureTheory.measure_union_le _ _))
+      rw [d_eq_aux]
+      have : E f f = ∅ := by
+        unfold E; simp
+      rw [this]; simp
+  · rw [d_eq_aux, d_eq_aux, E_symm_aux]
+  · rw [d_eq_aux, d_eq_aux, d_eq_aux, ← ENNReal.toReal_add (E_fin_aux f g) (E_fin_aux g h)]
+    refine ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨E_fin_aux f g, E_fin_aux g h⟩) ?_
+    exact (MeasureTheory.measure_mono (E_tri_aux f g h)).trans (MeasureTheory.measure_union_le _ _)
