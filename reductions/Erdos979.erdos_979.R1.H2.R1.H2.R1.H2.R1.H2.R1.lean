@@ -10,13 +10,13 @@ open Erdos979
 
 /-- First half. -/
 def H1 : Prop :=
-  ∀ (M N : ℕ), M % 2 = 0 → M % 2 ≠ 0 → 300 < M → ∃ n : ℕ, N ≤ n ∧
+  ∀ (M N : ℕ), M % 2 = 0 → 600 < M → ∃ n : ℕ, N ≤ n ∧
     ∃ T : Finset (Multiset ℕ), M ≤ T.card ∧
       ∀ P ∈ T, P.card = 3 ∧ (∀ p ∈ P, p.Prime) ∧ n = (P.map (· ^ 3)).sum
 
 /-- Second half. -/
 def H2 : Prop :=
-  ∀ (M N : ℕ), M % 2 ≠ 0 → M % 2 ≠ 0 → 300 < M → ∃ n : ℕ, N ≤ n ∧
+  ∀ (M N : ℕ), M % 2 ≠ 0 → 600 < M → ∃ n : ℕ, N ≤ n ∧
     ∃ T : Finset (Multiset ℕ), M ≤ T.card ∧
       ∀ P ∈ T, P.card = 3 ∧ (∀ p ∈ P, p.Prime) ∧ n = (P.map (· ^ 3)).sum
 
