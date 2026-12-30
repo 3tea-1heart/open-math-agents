@@ -20,8 +20,8 @@ concurrency:
 jobs:
   # The shared read of the repository. GitHub limits the Git reads of a whole repository (HTTP 429): with a checkout in
   # each job, about half of the runs failed on 22 Dec. This job reads the commit under test once, patiently (.github/read_tree.sh:
-  # GitHub's archive of the commit, checked against the commit's id, or else Git), and the others open its files, checked
-  # by SHA-256. Only the site job, which needs the Lean files too (1.8 GB), reads the commit itself, in the same way.
+  # two small Git reads without the Lean files, or else GitHub's archive of the commit), and the others open its files, checked
+  # by SHA-256. Only the site job, which needs the statements too, reads the commit itself (sparse, two small Git reads).
   # Like this workflow file, the script comes from the commit under test; nothing else of that commit runs here.
   # (In a fork, a push of main is a copy of this repository's main, tested here already: nothing is read or run there.
   # A fork's other branches and its own pull requests are tested as before.)
@@ -546,15 +546,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60   # (14 to 20 of its own; the last 17-minute read can start near the end of the 15-minute retry window)
     steps:
-      # All the files here: build_statements.mjs and build_data.mjs read proofs/, statements/, and reductions/.
-      - name: The repository's files, with the Lean ones
+      # build_statements.mjs reads the files of statements/. build_data.mjs asks only which files proofs/ has, and nothing here reads
+      # reductions/: these two folders, nearly all of the bytes, have their files' names, each an empty file that cannot be opened, so a
+      # step that begins to read one fails here and does not pass on an empty file. It then needs "whole" (.github/read_tree.sh).
+      - name: The repository's files, with the Lean statements
         env:
           GH_TOKEN: ${{ github.token }}
+          PATTERNS: |
+            /*
+            !/proofs/
+            !/reductions/
         run: |
           curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
-          READ_MAX=1000 bash "$RUNNER_TEMP/read_tree.sh" whole
+          bash "$RUNNER_TEMP/read_tree.sh" sparse
+          mkdir -p proofs reductions
+          git ls-tree -r -d -z --name-only HEAD -- proofs/ reductions/ | xargs -0r mkdir -p --
+          (umask 777; git ls-tree -r -z --name-only HEAD -- proofs/ reductions/ | xargs -0r touch --)
       - uses: actions/setup-node@v4
         with:
           node-version: 22

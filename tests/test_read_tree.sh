@@ -35,6 +35,7 @@ if [[ " \$* " == *" fetch "* ]]; then
   if (( \$(wc -l < "$T/fetches") <= \${REFUSE:-0} )); then
     echo "\${REFUSAL:-error: RPC failed; HTTP 429 curl 22 The requested URL returned error: 429}" >&2; exit 128
   fi
+  if [[ " \$* " == *" --stdin "* ]]; then tee "$T/wants" | "$real" "\$@"; exit "\${PIPESTATUS[1]}"; fi
 fi
 exec "$real" "\$@"
 EOF
@@ -138,15 +139,16 @@ for j, job in J.items():
     else: scope = op["run"]
 assert len(runs) == 1, "the jobs open the files in different ways"
 open(out + "/open.sh", "w").write(runs.pop()); open(out + "/scope.sh", "w").write(scope)
-# The site job needs every file: it reads the same commit by itself, in the same way, and waits for batch_scope only, which
+# The site job needs the statements too, and the names of the other Lean files: it reads the same commit by itself, and waits for batch_scope only, which
 # skips it for a pull request of physics or computer-science results alone (skip_site), and for nothing else.
 site = J["site"]
 nosite = "!(needs.batch_scope.result == 'success' && needs.batch_scope.outputs.skip_site == 'true')"
 assert site["needs"] == "batch_scope" and site.get("if") == "${{ " + here + " && !cancelled() && " + nosite + " }}", site.get("if")
 assert site["timeout-minutes"] >= 50, site.get("timeout-minutes")
 assert {j for j in J if "skip_site" in str(J[j].get("if"))} == {"site"}
-assert site["steps"][0]["env"] == {"GH_TOKEN": "${{ github.token }}"} and "continue-on-error" not in site["steps"][0], site["steps"][0]
-assert site["steps"][0]["run"] == src["steps"][0]["run"].replace('share "$RUNNER_TEMP/source"', "whole"), site["steps"][0]["run"]
+assert site["steps"][0]["env"] == {"GH_TOKEN": "${{ github.token }}", "PATTERNS": "/*\n!/proofs/\n!/reductions/\n"} and "continue-on-error" not in site["steps"][0], site["steps"][0]
+script, names = site["steps"][0]["run"].split('bash "$RUNNER_TEMP/read_tree.sh" sparse\n')
+assert script == src["steps"][0]["run"].partition("READ_MAX=")[0] and "umask 777" in names and "|| " not in names, site["steps"][0]["run"]
 m = J["merger"]
 assert m["needs"] == ["merger_core", "merger_groups", "merger_queue", "writer_database", "client_batch", "batch_maps", "batch_scope"] and m["if"] == "${{ " + here + " && !cancelled() }}", m["if"]
 assert m["steps"][0]["env"]["SCOPE"] == "${{ needs.batch_scope.result }} ${{ needs.batch_scope.outputs.skip_infra }}", m["steps"][0]["env"]
@@ -162,7 +164,7 @@ assert J["batch_scope"]["steps"][1]["continue-on-error"] is True and J["batch_sc
 open(out + "/merger.sh", "w").write(m["steps"][0]["run"])
 PY
 
-# 1. share: GitHub's archive, with no Git read, then the archive for the other jobs and its checksum.
+# 1. share: two small Git reads and no archive of all the files, then the archive for the other jobs and its checksum.
 share() { # <what the archive has> <fetches refused> <fetches expected> <waits expected>
   rm -rf "${T:?}/share" "$T/w1"; : > "$T/gho"
   ARCHIVE=$1 REFUSE=$2 PARENTS=${PARENTS-true} GITHUB_OUTPUT=$T/gho run "$T/w1" share "$T/share" || fail "share, archive '$1'"
@@ -185,9 +187,11 @@ whole() { # <what the archive has> <fetches refused> <fetches expected> <waits e
   exact "whole, archive '$1'" "$T/w2" '^$'
   ! grep -rqaF -e "$GH_TOKEN" -e "$basic" "$T/w2/.git" || fail "whole: the token is in the repository"
 }
-share "" 0 0 0
-# (a silence as long as a whole read took on 22 Dec, 262 s, is not a failure)
-(( $(grep tarball "$T/calls" | sed -nE 's/.*--speed-time ([0-9]+).*/\1/p') > 262 )) || fail "1: the archive's silence"
+share "" 0 2 0
+! grep -q tarball "$T/calls" || fail "1: all the files were read"
+grep -q -e '--depth=1 --filter=blob:none origin '"$merge"'$' "$T/fetches" && ! grep -qv -e '--filter=blob:none' "$T/fetches" || fail "1: $(cat "$T/fetches")"
+# (what is asked for by id: the contents of every file outside the three folders, and of no Lean file)
+diff <("$real" -C "$T/seed" ls-tree -r "$merge" | grep -vP '\t"?(proofs|statements|reductions)/' | awk '{ print $3 }' | sort) <(sort "$T/wants") > "$T/out" || fail "1: the contents asked for"
 [[ $(ls "$T/share") == tree.tar && $(cat "$T/gho") == "tree=$(sha256sum "$T/share/tree.tar" | cut -d' ' -f1)" ]] || fail "1: the checksum"
 ! grep -qaF -e "$GH_TOKEN" -e "$basic" "$T/share/tree.tar" || fail "1: the token is in the archive"
 grep -v '^::add-mask::' "$T/out" | grep -qF "$basic" && fail "1: the token is in the log"
@@ -201,23 +205,32 @@ list() { (cd "$1" && find . -path ./.git -prune -o \( -type f -o -type l \) -pri
 same 2
 opened "$T/bad" "$(printf '%064d' 0)" && fail "2: an archive with another checksum opened"
 [[ -z $(ls -A "$T/bad") ]] || fail "2: files of a refused archive"
-# The archive refused, and Git once: every third try is Git's, after random waits that grow; the same files in the end.
-share 429 1 2 5
+# The second read refused, not the first: the commit and its folders are not read again.
+cp "$T/bin/git" "$T/bin/git1"; sed 's/<= ${REFUSE:-0}/== ${REFUSE:-0}/' "$T/bin/git1" > "$T/bin/git"
+share "" 2 3 1; [[ $(grep -c -e '--depth=1' "$T/fetches") == 1 ]] || fail "2: the commit read again"; same "2: the second read refused"
+mv "$T/bin/git1" "$T/bin/git"
+# Git refused: every fourth try is the archive of all the files, after random waits that grow; the same files in the end.
+share "" 1 3 1; same "2: refused once"
+share "" 3 3 3; grep -q "from GitHub's archive" "$T/out" && [[ $(grep -c tarball "$T/calls") == 1 ]] || fail "2: the fourth try"
+# (a silence as long as a whole read took on 22 Dec, 262 s, is not a failure)
+(( $(grep tarball "$T/calls" | sed -nE 's/.*--speed-time ([0-9]+).*/\1/p') > 262 )) || fail "2: the archive's silence"
+same "2: from the archive"
+share 429 4 6 5
 awk 'BEGIN { split("60 120 240 240 240", lo); split("90 180 360 360 360", hi) } $1 < lo[NR] || $1 > hi[NR] { exit 1 }' "$T/waits" || fail "2: waits $(xargs < "$T/waits")"
 (( $(sed -nE 's/.*http\.lowSpeedTime=([0-9]+).*/\1/p' "$T/fetches" | sort -n | head -n 1) > 262 )) || fail "2: Git's silence"
 same "2: from Git"
 # An archive cut short is a refused read. One that is not the commit (a file's contents, mode, absence or presence) is
-# never used and not asked for again: Git's read is next.
-share cut 0 1 2; same "2: cut"
-share header 0 1 2; same "2: cut at a header"
+# never used and not asked for again: Git's reads are next.
+share cut 3 5 4; same "2: cut"
+share header 3 5 4; same "2: cut at a header"
 for wrong in content mode missing extra; do
-  share "$wrong" 0 1 1; grep -q "archive is not the commit $merge" "$T/out" || fail "2: $wrong: no reason given"
+  share "$wrong" 3 5 4; grep -q "archive is not the commit $merge" "$T/out" || fail "2: $wrong: no reason given"
   same "2: $wrong"
 done
-share commit 0 1 1; grep -q "cannot be made again" "$T/out" || fail "2: another commit: no reason given"; same "2: another commit"
+share commit 3 5 4; grep -q "cannot be made again" "$T/out" || fail "2: another commit: no reason given"; same "2: another commit"
 # The site job's read: every file, from the same archive, or from Git.
-whole "" 0 0 0; whole 429 1 2 5; whole content 0 1 1
-share "" 0 0 0
+whole "" 0 0 0; whole 429 1 2 5; whole content 0 1 1; whole cut 0 1 2
+share "" 0 2 0
 
 # 3. batch_scope from the shared files: a proposal's one added file skips; without the parents' folders nothing does.
 decide() { # <the archive's SHA-256> [the pull request's head]: is skip_infra=true the answer for the archive in $T/temp/source?
@@ -234,10 +247,10 @@ scope || fail "3: a proposal does not skip"; sited && fail "3: a proposal skips 
 scope "$base" && fail "3: another head skips"
 BASE_REF=Main scope && fail "3: another base branch skips"
 cp "$T/share/tree.tar" "$T/temp/source/"; decide "$(printf '%064d' 0)" && fail "3: another archive skips"
-# (read by Git, the same; without the parents or the folders that differ, nothing is skipped)
-share 429 0 1 2; scope || fail "3: a proposal read by Git does not skip"
-TREES=429 share "" 0 0 0; scope && fail "3: skips without the first parent's folders"; same "3: without them"
-PARENTS=false share "" 0 0 0; scope && fail "3: skips without the parents"
+# (read from the archive, the same; without the parents or the folders that differ, nothing is skipped)
+share "" 3 3 3; scope || fail "3: a proposal read from the archive does not skip"
+TREES=429 share "" 0 2 0; scope && fail "3: skips without the first parent's folders"; same "3: without them"
+PARENTS=false share "" 0 2 0; scope && fail "3: skips without the parents"
 
 # 3b. The decision, for one pull request each: only additions of proposals and physics results, research/ and documents that
 # no test or tool names skip. Each case starts from this main, and main has moved since the pull request's branch began.

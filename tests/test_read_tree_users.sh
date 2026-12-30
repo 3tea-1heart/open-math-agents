@@ -120,38 +120,45 @@ assert 2 * (int(env["READ_PATIENCE"]) + int(env["READ_MAX"])) + 600 < 60 * job["
 open(out + "/lfs", "w").write(str(env["GIT_LFS_SKIP_SMUDGE"]))
 t = load("test.yml")["jobs"]
 for name, step in {"physics": job["steps"][0], "source": t["source"]["steps"][0], "site": t["site"]["steps"][0], "open": t["merger_core"]["steps"][1]}.items():
-    open("%s/%s.sh" % (out, name), "w").write(step["run"])
+    open("%s/%s.sh" % (out, name), "w").write((step["env"]["PATTERNS"].join(["export PATTERNS='", "'\n"]) if name == "site" else "") + step["run"])
 PY
 step() { # <step> <dir> <commit>: the step in a new folder
   rm -rf "${2:?}" "$T/temp"; mkdir -p "$2" "$T/temp"; : > "$T/fetches"; : > "$T/log"; : > "$T/gho"
   ( cd "$2" && PATH="$T/bin:$PATH" GITHUB_SHA=$3 GITHUB_OUTPUT=$T/gho bash -e "$T/$1.sh" ) > "$T/out" 2>&1
 }
 list() { (cd "$1" && find . -path ./.git -prune -o -type f -printf '%m %P\n' | sort); }
-whole() { # <case> <commit>: the site job's files are those of an ordinary checkout, contents and modes
+whole() { # <case> <commit>: the site job's files are those of an ordinary checkout, contents and modes; those of proofs/ and
+  # reductions/ have their names alone, and cannot be opened (mode 0: a step that begins to read one fails)
   step site "$T/site" "$2" || fail "$1: site"
   rm -rf "$T/plain"; "$real" clone -q "$T/srv/o/r" "$T/plain"; "$real" -C "$T/plain" checkout -q --detach "$2"
-  [[ $("$real" -C "$T/site" rev-parse HEAD) == "$2" && -z $("$real" -C "$T/site" status --porcelain) ]] || fail "$1: the site job's repository"
-  diff <(list "$T/plain") <(list "$T/site") > "$T/out" && diff -r -x .git "$T/plain" "$T/site" > "$T/out" || fail "$1: the site job's files"
+  [[ $("$real" -C "$T/site" rev-parse HEAD) == "$2" && $("$real" -C "$T/site" ls-tree -r HEAD | sha1sum) == "$("$real" -C "$T/plain" ls-tree -r HEAD | sha1sum)" ]] || fail "$1: the site job's repository"
+  diff <(list "$T/plain" | sed -E 's#^[0-7]+ (proofs|reductions)/#0 \1/#' | sort) <(list "$T/site") > "$T/out" || fail "$1: the site job's files"
+  [[ -n $(ls "$T/site/proofs") && -z $(find "$T/site/proofs" "$T/site/reductions" -type f -size +0) ]] || fail "$1: the names of the proofs"
+  diff -r -x .git -x proofs -x reductions "$T/plain" "$T/site" > "$T/out" || fail "$1: the site job's contents"
 }
 
-# 1. The archive is on another host: the token goes to the API, and is not sent on by the redirect. No Git read.
+# 1. Both reads ask Git twice and the API for the script only. The archive is on another host (the shared read's fourth try): the token goes to the API, and is not sent on by the redirect. No Git read then.
 for s in source site; do
   step "$s" "$T/$s" "$merge" || fail "1: $s"
-  [[ $(fetches) == 0 ]] && grep -q "from GitHub's archive" "$T/out" || fail "1: $s: not the archive"
+  [[ $(fetches) == 2 && $(grep -c '^api ' "$T/log") == 1 ]] && ! grep -q '^archives ' "$T/log" || fail "1: $s: $(fetches) Git reads, $(cat "$T/log")"
+done
+for s in source; do
+  REFUSE=3 step "$s" "$T/$s" "$merge" || fail "1: $s"
+  [[ $(fetches) == 3 ]] && grep -q "from GitHub's archive" "$T/out" || fail "1: $s: not the archive"
   [[ $(grep -c '^archives ' "$T/log") == 1 && $(grep '^archives ' "$T/log") == "archives /$merge -" ]] || fail "1: $s: the archive's host was sent: $(grep '^archives ' "$T/log")"
   [[ $(grep -c '^api ' "$T/log") == 3 && -z $(grep '^api ' "$T/log" | grep -v " Bearer $GH_TOKEN\$") ]] || fail "1: $s: $(cat "$T/log")"
 done
 whole 1 "$merge"
 
 # 2. An archive leaves out a file marked export-ignore, writes in one marked export-subst, and has only an empty folder for a
-# submodule. None is the commit: Git reads it, once, and both jobs get the commit's own files.
+# submodule. None is the commit: Git reads it, and both jobs get the commit's own files.
 for c in ignore subst module; do
-  step source "$T/source" "${!c}" || fail "2: $c: source"
-  grep -q "archive is not the commit ${!c}" "$T/out" && [[ $(fetches) == 1 ]] || fail "2: $c: the archive was taken"
+  REFUSE=3 step source "$T/source" "${!c}" || fail "2: $c: source"
+  grep -q "archive is not the commit ${!c}" "$T/out" && [[ $(fetches) == 5 ]] || fail "2: $c: the archive was taken"
   rm -rf "$T/tree"; mkdir "$T/tree"; tar -xf "$T/temp/source/tree.tar" -C "$T/tree"
   diff <("$real" -C "$T/seed" ls-tree -r "${!c}") <("$real" -C "$T/tree" ls-tree -r HEAD) > "$T/out" || fail "2: $c: the shared files"
   for f in lib/l.ts tools/id; do [[ $("$real" -C "$T/tree" cat-file -p "HEAD:$f") == "$("$real" -C "$T/seed" cat-file -p "$merge:$f")" ]] || fail "2: $c: $f"; done
-  whole "2: $c" "${!c}"; [[ $(fetches) == 1 ]] || fail "2: $c: $(fetches) Git reads by the site job"
+  whole "2: $c" "${!c}"; [[ $(fetches) == 2 ]] || fail "2: $c: $(fetches) Git reads by the site job"
 done
 
 # 3. physics-check's own step, refused twice: main's checks and the pull request's files, the folders its checkouts took, and its own diff.
