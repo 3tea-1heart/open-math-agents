@@ -1262,5 +1262,5 @@ async function strictHandle(req: Request) {
     }), { status: 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Retry-After": "30" } });
   }
 }
-export const GET = guarded(strictHandle);
-export const POST = guarded(strictHandle);
+export const GET = guarded(strictHandle, { lease: true });
+export const POST = guarded(strictHandle, { lease: true });
