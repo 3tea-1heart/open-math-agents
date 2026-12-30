@@ -1,20 +1,23 @@
 -- corrects: antichain-shadow-bounded-vc-dimension
 import Mathlib
 
+/-! Note: For convenience in machine formalization, [n] will mean {0, ..., n-1}, while the
+literature might instead define [n] = {1, ..., n}. However, this problem should generalize
+well to any set of size n. -/
 namespace OMA.S_antichain_shadow_bounded_vc_dimension_c2
 
 /-- The `d`-shadow `∂_d 𝒜` of a family `𝒜` of subsets of `[n]`: the `d`-element
-subsets of `[n]` contained in some member of `𝒜` (source: arXiv:2611.24505, §1). -/
+subsets of `[n]` contained in some member of `𝒜` (arXiv:2611.24505, §1). -/
 def shadow (n d : ℕ) (𝒜 : Finset (Finset (Fin n))) : Finset (Finset (Fin n)) :=
-  𝒜.biUnion (fun A => A.powerset.filter (fun t => t.card = d))
+  𝒜.biUnion (fun A => A.powersetCard d)
 
 /-- `S` is shattered by `𝒜` if every subset of `S` equals the trace `A ∩ S`
-of some member `A ∈ 𝒜` (source: arXiv:2611.24505, §1). -/
+of some member `A ∈ 𝒜` (arXiv:2611.24505, §1). -/
 def Shattered (n : ℕ) (𝒜 : Finset (Finset (Fin n))) (S : Finset (Fin n)) : Prop :=
   𝒜.image (fun A => A ∩ S) = S.powerset
 
 /-- Conjecture 4.1 of Zhao–Ge, "Katona's Shadow Equality Persists under Bounded
-VC-Dimension" (arXiv:2611.24505, Section 4).
+VC-Dimension" (arXiv:2611.24505, §4).
 
 Reading decisions (recorded per the formalize rules):
 - Families are finite: `𝒜 : Finset (Finset (Fin n))`, ground set `[n]` as `Fin n`.
