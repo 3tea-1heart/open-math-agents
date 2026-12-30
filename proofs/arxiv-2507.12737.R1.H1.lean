@@ -2,9 +2,9 @@ import OMAReductions.R_arxiv_2507_12737_R1
 -- Credit: @Qwert-ly
 import Mathlib
 
-open Classical Finset OMA.S_arxiv_2507_12737
-noncomputable section
 namespace GridProof
+noncomputable section
+open Classical Finset OMA.S_arxiv_2507_12737
 
 private abbrev K := ZMod 2
 
@@ -788,10 +788,10 @@ private lemma edgeCount {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     · exact ⟨⟨(i,j),h,he⟩,mem_univ _,rfl⟩
     exact ⟨⟨(j,i),h,he.symm⟩,mem_univ _,Sym2.eq_swap⟩
 
+end
 end GridProof
 
-open GridProof
-
+open Classical GridProof OMA.S_arxiv_2507_12737 in
 theorem OMA.solution : OMA.R_arxiv_2507_12737_R1.H1 := by
   intro n G inst hP hn
   obtain ⟨pos,hp,arc,ha,hv,hd⟩ := hP
