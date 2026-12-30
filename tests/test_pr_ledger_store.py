@@ -1000,6 +1000,16 @@ class LedgerStoreTest(unittest.TestCase):
         self.assertEqual(json.loads(store(ledger.BIG_OPEN_SQL)), [3])
         self.cycle(full=True)   # read (still over the cap here): not again before the next hour
         self.assertEqual(json.loads(store(ledger.BIG_OPEN_SQL)), [])
+        # 30 Dec, #402983: GitHub could not work out its diff once, and lists its files now
+        ledger.BIG_TRIED.clear()
+        self.gh.add(3, now - 2 * H, [('proofs/c.lean', 'ADDED')])
+        # (PR 1 as it was read: a file counts only at its PR's own observed_at)
+        store("UPDATE merger_handoff.pr_ingest_pr SET observed_at = observed_at + interval '2 hours' WHERE pr = 1;")
+        store("UPDATE merger_handoff.pr_ingest_pr SET reason = 'diff-unavailable', "
+              "observed_at = observed_at - interval '2 hours' WHERE pr = 3;")
+        self.assertEqual(json.loads(store(ledger.BIG_OPEN_SQL)), [3])
+        self.cycle(full=True)
+        self.assertEqual(ledger.store_view(store)['hidden'], [])
 
     def test_r10_p1_9_a_seed_carries_only_held_paths(self):
         # r9's seeds carried a null row for every path ever recorded (they grew without bound); contract 10's seed

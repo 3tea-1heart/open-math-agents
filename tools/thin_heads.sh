@@ -531,6 +531,10 @@ build_ahead_pass() {  # $1 seconds; REQS: the requests that wait
   try_group_build 1 "$(( left < 30 ? left : 30 ))" "$PWD/gm_early.rows" || return 1
   if (( ${#early_names[@]} )); then cat gm_results >> gm_early.results; else mv -f gm_results gm_early.results; fi || { early_drop; return 1; }
   early_names+=("${REQS[@]}") early_tip=$TIP ahead_chain=1
+  # Their heads and files are here now: those reviews may give their copy back (tools/merger_park.sh).
+  if [[ -f $GITHUB_WORKSPACE/park-open ]]; then
+    for R in "${REQS[@]}"; do printf '%s\n' "$$" > "$Q/req/.ah.$R" || :; done
+  fi
 }
 # Under the lock, MAIN and REQS confirmed live: the group's chain (gm_results, TIP) with what was built ahead as its start.
 use_built_ahead() {
