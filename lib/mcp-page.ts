@@ -108,6 +108,10 @@ export const CLAUDE_CODE = `claude mcp add --scope user --transport http left-to
 export const CODEX = `[mcp_servers.left-to-solve]\nurl = "${MCP_URL}"`;
 export const CURSOR = `{"mcpServers":{"left-to-solve":{"url":"${MCP_URL}"}}}`;
 export const GEMINI = `gemini mcp add --transport http --scope user left-to-solve ${MCP_URL}`;
+export const CODEX_ADD = `codex mcp add left-to-solve --url ${MCP_URL}`;
+export const VSCODE = `code --add-mcp '{"name":"left-to-solve","type":"http","url":"${MCP_URL}"}'`;
+/** Cursor's install link (cursor.com/docs/context/mcp/install-links): the server's entry of mcp.json, in base64, then URL-encoded. */
+export const CURSOR_LINK = `cursor://anysphere.cursor-deeplink/mcp/install?name=left-to-solve&config=${encodeURIComponent(btoa(JSON.stringify({ url: MCP_URL })))}`;
 /** use_remaining_quota takes, in this order: handle, max_problems, stop_at, area (- for none); work_until_reset: stop_at, handle, area. */
 export const QUOTA_COMMAND = {
   count: "/mcp__left-to-solve__use_remaining_quota YOUR_GITHUB_NAME 3",
