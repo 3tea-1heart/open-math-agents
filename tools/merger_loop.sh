@@ -658,6 +658,20 @@ publisher_requested() {
   [[ -r "$ROOT/base/tools/merger_spacing.sh" ]] || return 1
   GITHUB_WORKSPACE="$ROOT" bash -c 'cd "$GITHUB_WORKSPACE" && source base/tools/merger_spacing.sh && merger_publisher_use' _
 }
+# Reuse the writer's switch readers at the retry sweep. A routing hint only.
+# Disable expired mirror cleanup when reading the publisher switch here.
+review_retry_route() (
+  [[ ${OMA_ORDER_MODE:-} == use &&
+     -f $ROOT/base/tools/merge_by_git && -f $ROOT/base/tools/git_merge.sh ]] || return 1
+  OMA_PUBLISHER_MIRROR=0
+  source "$ROOT/base/tools/merger_spacing.sh" && source "$ROOT/base/tools/rest_merge.sh" || return 1
+  publisher_owns_main() { merger_publisher_use; }
+  # A five-minute REST pause stops the writer, but does not make a noted review worth retrying.
+  if api_land_first; then echo group
+  elif rest_merge_configured && git_push_refused_recently; then echo single
+  fi
+)
+
 # A worker that failed on its own account counts towards its row's retry back-off (tools/merger_turn.py recover):
 # "<count> <epoch>" in review-rows/.fails/<row>. Waiting for the filing order or an older writer, and a group push
 # deferred for everyone, are not the row's failures and do not count.
@@ -2558,7 +2572,9 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
   if (( NOW - LAST_ORDER_RETRY >= 60 )) && [[ ! -e "$ROOT/budget_low" ]]; then
     LAST_ORDER_RETRY=$NOW
     if compgen -G "$ORDER_ROWS/[!.]*" >/dev/null; then
-      python3 -I "$ROOT/base/tools/merger_turn.py" recover "$ROOT" "$NOW" "${SLOT_ROW[@]}"
+      RETRY_ROUTE=""
+      if [[ -f $ROOT/git-push-refused-at ]]; then RETRY_ROUTE=$(review_retry_route) || RETRY_ROUTE=""; fi
+      OMA_RETRY_ROUTE=$RETRY_ROUTE python3 -I "$ROOT/base/tools/merger_turn.py" recover "$ROOT" "$NOW" "${SLOT_ROW[@]}"
     fi
   fi
   review_worker_target "$NOW"
