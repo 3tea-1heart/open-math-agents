@@ -624,8 +624,8 @@ async function handle(req: Request, trace: Trace) {
       if (!now) throw new DeskUnknown("solved");
       if (now === "settled") return { error: "already_solved", boardOn: false };
       if (now === "split") { if (redraws) return { error: "has_reduction", boardOn: false }; throw new DeskUnknown("steps"); }
-      if (Date.now() >= trace.until) throw new DeskUnknown("time");
     }
+    if (Date.now() >= trace.until) throw new DeskUnknown("time");
     trace.claims++;
     try {
       const r = await claimTeam(id, handleName, agent, hashIp(clientIp(req)), points);

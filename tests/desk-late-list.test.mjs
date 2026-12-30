@@ -173,6 +173,20 @@ test("listed twice: proved under the other listing, in the list or only on main,
   for (const min of [1, 11]) { fresh(); copy(min); const r = await ask(await isolate(), `problem=${a}`); assert.equal(r.status, 200, JSON.stringify(r.body)); }
 });
 
+test("a fresh list still respects the request deadline after checking the twin on main", (t) => quiet(async () => {
+  const id = "oeis-a338060";
+  t.after(() => { g.__reading = undefined; });
+  for (const elapsed of [19_999, 20_000, 20_001]) {
+    fresh(); copy(1);
+    let reads = 0;
+    g.__reading = () => { if (++reads === 2) now += elapsed; }; // named problem first, then its twin
+    const r = await ask(await isolate(), `problem=${id}&exact=1`);
+    assert.equal(reads, 2);
+    if (elapsed < 20_000) assert.deepEqual([r.status, claims()], [200, [id]]);
+    else assert.deepEqual([r.status, r.body.error, r.retry, r.body.lease, claims()], [503, "desk_out_of_time", "30", undefined, []]);
+  }
+}));
+
 test("a reduction only on main, only in the database, or of the twin listing: not handed out; the draw leaves out those on main by one read", async () => {
   const a = "oeis-a338060", b = twinOf(a); // (data/twins.json; a is only asked for by name here)
   assert.equal(b, "oeis-a338059");
