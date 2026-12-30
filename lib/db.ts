@@ -1653,7 +1653,9 @@ export async function renewLedgerMerges(): Promise<string[]> {
   // (LIVE_COPY with PROFILE_COPIES) The boards alone, every third minute, when the list is renewed and they are not: no run got as far as
   // them (30 Dec 2026: none for six hours, the time their copies are kept, and the home page, /contributors and the profiles had no board).
   // Without the list and the statistics, the run holds the ledger and little else.
-  const boardsOnly = liveCopyOn() && profileCopiesOn() && Math.floor(Date.now() / 60_000) % 3 === 0 && Date.now() - listAt < BOARD_LIST_MS
+  // (BOARDS_ALONE "1" only: 30 Dec 2026, 13:18 to 13:48 UTC, nine of its ten runs ended exceededMemory and none stored a board, so it only
+  // took every third minute from the list and the statistics. Off until the boards can be made without the whole ledger.)
+  const boardsOnly = boardsAloneOn() && liveCopyOn() && profileCopiesOn() && Math.floor(Date.now() / 60_000) % 3 === 0 && Date.now() - listAt < BOARD_LIST_MS
     && Date.now() - await globalCopyAt(LB_KEY) >= BOARD_LATE_MS;
   if (!due && !boardsOnly) return [];
   CRON.merges = Date.now();
@@ -1671,6 +1673,9 @@ export async function renewLedgerMerges(): Promise<string[]> {
 // and no problem that has steps. At 240 s the copy was 5 to 9 minutes old for a part of every round: 30 Dec 2026, 55 to 80 % of the desk's
 // answers were 503 steps_paused with the list itself renewed in time.)
 const STATS_LATE_MS = 60_000, BOARD_LATE_MS = 600_000, BOARD_LIST_MS = 300_000;
+const boardsAloneOn = () => {
+  try { return (cfEnv as unknown as { BOARDS_ALONE?: unknown }).BOARDS_ALONE === "1"; } catch { return false; }
+};
 /** (LIVE_COPY) The statistics without the ledger, for when no run that holds it gets as far as them (30 Dec 2026: none for over an hour and a
  * half, while the solved list was renewed): the database's, with what they lack of the network's copy of the merged solved list, whose rows
  * are read a few at a time (lib/tablesmake.ts). As lib/ledgercore.ts mergeStats, except that who has joined by the ledger alone is taken

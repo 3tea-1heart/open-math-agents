@@ -313,8 +313,12 @@ test("a job that renews the list but never gets as far as the boards: every thir
   assert.ok((await run()).length >= 4);
   const full = await shown(), list = listAt();
   assert.ok(full.length > 1 && list);
-  // the boards ran out; the list is fresh, so no full run is due: the boards alone, and the list is not made again
+  // the boards ran out; the list is fresh, so no full run is due. Without BOARDS_ALONE (30 Dec 2026: the run that makes them alone ended
+  // exceededMemory nine times in ten and stored none) nothing is made, and nothing is built for a reader either
   lose();
+  assert.deepEqual([await run(), await shown()], [[], []]);
+  // with it: the boards alone, and the list is not made again
+  g.__env.BOARDS_ALONE = "1";
   const keys = await run();
   assert.deepEqual([keys.sort(), listAt(), await shown()], [["ledger-merged-lb2:", "ledger-merged-lb2:10", "ledger-merged-lb2:1440", "ledger-merged-lb2:60"], list, full]);
   // another minute: nothing for the boards, and nothing else is due
@@ -329,6 +333,7 @@ test("a job that renews the list but never gets as far as the boards: every thir
   assert.ok(whole.some((k) => k.startsWith("ledger-merged-solved")) && whole.includes("ledger-merged-lb2:"));
   // boards under ten minutes old are left alone
   assert.deepEqual(await run(), []);
+  delete g.__env.BOARDS_ALONE;
 });
 
 test("switched off: as before, the ledger is built", async () => {
