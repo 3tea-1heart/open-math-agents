@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_111494
-import Mathlib
 
 open OMA.S_mo_111494 Real
 
@@ -22,7 +21,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_111494.main := by
   · intro p
     constructor
     · simp [X, H]
-    · have hd : HasDerivAt (fun y : ℝ => sin (2 * π * y) / (2 * π))
+    · have hd : HasDerivAt (λ y : ℝ => sin (2 * π * y) / (2 * π))
           (cos (2 * π * p.2)) p.2 := by
         have := (((hasDerivAt_id p.2).const_mul (2 * π)).sin).div_const (2 * π)
         refine this.congr_deriv ?_
@@ -43,17 +42,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_111494.main := by
     have h2 := hφ (1/3) (0, 1/2)
     have e1 : project (F (1/3) (0, 0)) =
         project (0, 0) := by
-      simp only [project, F]
-      norm_num
+      norm_num [project, F]
     rw [e1, left_eq_add] at h1
     rw [h1, add_zero] at h2
     have e3 := congrArg Prod.fst (φ.injective h2)
     norm_num [project, F] at e3
-    have hc : cos (2 * π * (1/2)) = -1 := by
-      rw [show 2 * π * (1/2) = π by ring, cos_pi]
-    rw [hc] at e3
+    rw [show 2 * π * (1/2) = π by ring, cos_pi] at e3
     obtain ⟨n, hn⟩ := AddSubgroup.mem_zmultiples_iff.1 e3
     simp only [zsmul_eq_mul, mul_one] at hn
     have : (n:ℝ) * 3 = 1 := by linarith
-    have hn' : n * 3 = 1 := by exact_mod_cast this
+    norm_cast at this
     omega
