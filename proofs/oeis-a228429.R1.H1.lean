@@ -1,85 +1,25 @@
 import OMAReductions.R_oeis_a228429_R1
 import Mathlib
 
-/-!
-# oeis-a228429.R1.H1: the finite range n ≤ 300
-
-For every 1 < n ≤ 300 some 0 < x < n makes p 39 x + p 40 (n - x) prime: a Boolean search with a
-trial-division primality test proved equal to Nat.Prime, checked by the kernel.
--/
-
-namespace A228429F
-
-def go (n : ℕ) : ℕ → ℕ → Bool
-  | _, 0 => true
-  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
-
-lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
-    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
-  intro f
-  induction f with
-  | zero =>
-    intro d hd h
-    simp only [Nat.add_zero] at h
-    simp only [go, true_iff]
-    intro m hm hmm
-    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-    omega
-  | succ f ih =>
-    intro d hd h
-    simp only [go]
-    by_cases h1 : n < d*d
-    · simp only [h1, if_true, true_iff]
-      intro m hm hmm
-      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-      omega
-    · simp only [h1, if_false]
-      by_cases h2 : n % d = 0
-      · simp only [h2, if_true]
-        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
-        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
-      · simp only [h2, if_false]
-        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
-        constructor
-        · intro H m hm hmm
-          rcases Nat.eq_or_lt_of_le hm with e | e
-          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
-          · exact H m e hmm
-        · intro H m hm hmm
-          exact H m (by omega) hmm
-
-def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
-
-lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
-  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
-    go_spec n n 2 (by norm_num) (by nlinarith)]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
+def pr (x : ℕ) : Bool := Nat.ble 2 x && (List.range' 2 (x.sqrt - 1)).all fun m => Nat.blt 0 (x % m)
+theorem pr_prime (x : ℕ) (h : pr x = true) : x.Prime := by
+  simp only [pr, Bool.and_eq_true, Nat.ble_eq, List.all_eq_true, List.mem_range'_1, Nat.blt_eq] at h
+  exact Nat.prime_def_le_sqrt.2 ⟨h.1, fun m a b d => (h.2 m ⟨a, by omega⟩).ne' (Nat.mod_eq_zero_of_dvd d)⟩
 
 
-def good (n : ℕ) : Bool :=
-  (List.range n).any fun x => decide (0 < x) &&
-    ptest (OMA.S_oeis_a228429.p 39 x + OMA.S_oeis_a228429.p 40 (n - x))
 
-def allok : Bool := (List.range 301).all fun n => decide (n ≤ 1) || good n
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-lemma allok_true : allok = true := by decide +kernel
+set_option maxHeartbeats 4000000 in
+theorem T : ∀ n ≤ 300, n ≤ 1 ∨ ∃ x < 100, 0 < x ∧ x < n ∧ pr (OMA.S_oeis_a228429.p 39 x +
+  OMA.S_oeis_a228429.p 40 (n - x)) = true := by
+  have h : ∀ c < 13, ∀ n : ℕ, n < 25 * c + 25 → n < 25 * c ∨ 300 < n ∨
+      (n ≤ 1 ∨ ∃ x < 100, 0 < x ∧ x < n ∧ pr (OMA.S_oeis_a228429.p 39 x + OMA.S_oeis_a228429.p 40
+        (n - x)) = true) := by
+    intro c hc
+    interval_cases c <;> decide +kernel
+  exact fun n hn => ((h (n / 25) (by omega) n (by omega)).resolve_left (by omega)).resolve_left
+    (by omega)
 
-end A228429F
-
-theorem OMA.solution : OMA.R_oeis_a228429_R1.H1 := by
-  intro n h1 hn
-  have h := A228429F.allok_true
-  simp only [A228429F.allok, List.all_eq_true, List.mem_range, Bool.or_eq_true,
-    decide_eq_true_eq] at h
-  rcases h n (by omega) with h | h
-  · omega
-  · simp only [A228429F.good, List.any_eq_true, List.mem_range, Bool.and_eq_true,
-      decide_eq_true_eq] at h
-    obtain ⟨x, hx, hx0, hp⟩ := h
-    exact ⟨x, n - x, hx0, by omega, by omega, (A228429F.ptest_iff _).mp hp⟩
+theorem OMA.solution : OMA.R_oeis_a228429_R1.H1 := fun n h1 h2 => by
+  obtain ⟨x, -, a, b, c⟩ := (T n h2).resolve_left (by omega)
+  exact ⟨x, n - x, a, by omega, by omega, pr_prime _ c⟩

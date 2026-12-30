@@ -1,5 +1,11 @@
 import OMAStatements.S_oeis_a000531
 
+-- Credit: @MattGaiser (suffix criterion, reflection count and binomial evaluation)
+-- Credit: @StarrySky123123 (explicit suffix lift)
+-- Source: https://oeis.org/A000531 (Simon Norton’s signed-sum formulation)
+-- Source: https://arxiv.org/abs/0902.2329 (Section 5)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/38952
+
 
 open Finset
 open scoped BigOperators
@@ -57,80 +63,45 @@ private lemma bound_of_attains {m : ℕ} (s a : Fin m → ℝ) (T : ℝ)
     rw [he] at h
     nlinarith [mul_pos (sub_pos.mpr hC.2) hT]
 
+/-- Raise the entire chosen suffix by the same amount. Starting with
+weights 1,...,m preserves strict order. One rescaling then gives T. -/
 private lemma attainable {m : ℕ} (s : Fin m → ℝ) (k : ℕ) (T : ℝ) (hT : 0 < T)
     (hk : T < suffix s k) :
     ∃ a : Fin m → ℝ, StrictMono a ∧ (∀ i, 0 < a i ∧ a i < 1) ∧ score s a = T := by
-  let b (i : Fin m) : ℝ := (i.val + 1) / (m + 1)
-  let v (i : Fin m) : ℝ := if k ≤ i.val then 1 else 0
-  let B := score s b
-  let M := suffix s k
-  have hb (i : Fin m) : 0 < b i ∧ b i < 1 := by
-    unfold b
-    have hi : (i.val : ℝ) < m := by exact_mod_cast i.isLt
-    constructor
-    · positivity
-    · rw [div_lt_one (by positivity)]
-      linarith
-  have hbm : StrictMono b := by
-    intro i j hij
-    have h : (i.val : ℝ) < j.val := by exact_mod_cast hij
-    apply div_lt_div_of_pos_right (by linarith) (by positivity)
-  have hvm : Monotone v := by
-    intro i j hij
-    by_cases hi : k ≤ i.val
-    · have hj : k ≤ j.val := hi.trans hij
-      simp [v, hi, hj]
-    · simp only [v, hi, if_false]
-      split <;> norm_num
-  have hv (i : Fin m) : 0 ≤ v i ∧ v i ≤ 1 := by unfold v; split <;> norm_num
-  have hM : score s v = M := by
-    unfold M score suffix
+  let b (i : Fin m) : ℝ := i.val + 1
+  let c := (T*m + |score s b| + 1) / (suffix s k - T)
+  let w (i : Fin m) := b i + if k ≤ i.val then c else 0
+  have gap := sub_pos.mpr hk
+  have hp : 0 < c := div_pos (by positivity) gap
+  have mono : StrictMono w := by
+    intro i j lt
+    have hij : (i.val : ℝ) < j.val := by exact_mod_cast (show i.val < j.val from lt)
+    unfold w b
+    split_ifs <;> first | omega | linarith
+  have eq : score s w = score s b + suffix s k * c := by
+    simp only [score, w, mul_add, sum_add_distrib, suffix, sum_mul]
+    congr 1
     apply sum_congr rfl
     intro i _
-    by_cases hi : k ≤ i.val <;> simp [v, hi]
-  have hopen : IsOpen {d : ℝ | d < 1 ∧ d * B < T ∧ T < d * B + (1 - d) * M} := by
-    exact (isOpen_lt continuous_id continuous_const).inter
-      ((isOpen_lt (continuous_id.mul continuous_const) continuous_const).inter
-       (isOpen_lt continuous_const ((continuous_id.mul continuous_const).add
-          ((continuous_const.sub continuous_id).mul continuous_const))))
-  have hin : (0 : ℝ) ∈ {d : ℝ | d < 1 ∧ d * B < T ∧ T < d * B + (1 - d) * M} := by
-    simp [M, hT, hk]
-  obtain ⟨r, hr, hrball⟩ := Metric.isOpen_iff.mp hopen 0 hin
-  let d := r / 2
-  have hd : 0 < d := by dsimp [d]; positivity
-  have hdb : d ∈ Metric.ball (0 : ℝ) r := by
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos hd]
-    dsimp [d]
-    linarith
-  obtain ⟨hd1, hlow, hhigh⟩ := hrball hdb
-  have hMp : 0 < M := lt_trans hT hk
-  let e := (T - d * B) / M
-  have he : 0 < e := div_pos (sub_pos.mpr hlow) hMp
-  have he1 : e < 1 - d := by
-    unfold e
-    rw [div_lt_iff₀ hMp]
-    linarith
-  let a (i : Fin m) := d * b i + e * v i
-  refine ⟨a, ?_, ?_, ?_⟩
-  · intro i j hij
-    exact add_lt_add_of_lt_of_le (mul_lt_mul_of_pos_left (hbm hij) hd)
-      (mul_le_mul_of_nonneg_left (hvm hij.le) he.le)
+    split <;> simp
+  have high : T * (m+c) < score s w := by
+    rw [eq]
+    have e : c * (suffix s k - T) = T*m + |score s b| + 1 := div_mul_cancel₀ _ gap.ne'
+    linarith [neg_le_abs (score s b)]
+  have hpos : 0 < score s w := lt_trans (by positivity) high
+  refine ⟨fun i => T * w i / score s w, fun i j h =>
+    div_lt_div_of_pos_right (mul_lt_mul_of_pos_left (mono h) hT) hpos, ?_, ?_⟩
   · intro i
-    refine ⟨add_pos_of_pos_of_nonneg (mul_pos hd (hb i).1) (mul_nonneg he.le (hv i).1), ?_⟩
-    have h1 := mul_lt_mul_of_pos_left (hb i).2 hd
-    have h2 := mul_le_mul_of_nonneg_left (hv i).2 he.le
-    dsimp only [a]
-    linarith
-  · have hscore : score s a = d * B + e * M := by
-      unfold score a B
-      rw [← hM]
-      unfold score
-      simp only [mul_add, sum_add_distrib, mul_sum]
-      congr 1 <;> apply sum_congr rfl <;> intro i _ <;> ring
-    rw [hscore]
-    dsimp only [e]
-    rw [div_mul_cancel₀ _ hMp.ne']
-    ring
+    have b1 : 0 < b i := by unfold b; positivity
+    have b2 : b i ≤ m := by unfold b; exact_mod_cast (Nat.succ_le_of_lt i.isLt)
+    have lo : 0 < w i := by unfold w; split <;> linarith
+    have hi : w i ≤ (m:ℝ)+c := by unfold w; split <;> linarith
+    exact ⟨by positivity,(div_lt_one hpos).mpr
+      ((mul_le_mul_of_nonneg_left hi hT.le).trans_lt high)⟩
+  change (∑ i, s i * (T * w i / score s w)) = T
+  have term (i : Fin m) : s i * (T*w i/score s w) = T/score s w * (s i*w i) := by ring
+  simp only [term, ← mul_sum]
+  exact div_mul_cancel₀ _ hpos.ne'
 
 def realSigns (n : ℕ) (s : Fin (2 * n) → Bool) (i : Fin (2 * n)) : ℝ :=
   if s i then 1 else -1
@@ -309,15 +280,6 @@ private lemma heads_snoc {m : ℕ} (s : Fin m → Bool) (b : Bool) :
   rw [Fin.sum_univ_castSucc]
   simp
 
-private lemma heads_le {m : ℕ} (s : Fin m → Bool) : heads s ≤ m := by
-  unfold heads
-  calc
-    _ ≤ ∑ _ : Fin m, (1 : ℕ) := by
-      apply sum_le_sum
-      intro i _
-      split <;> decide
-    _ = _ := by simp
-
 private lemma endpoint_heads {m : ℕ} (s : Fin m → Bool) :
     endpoint s = 2 * (heads s : ℤ) - m := by
   unfold endpoint heads
@@ -326,45 +288,23 @@ private lemma endpoint_heads {m : ℕ} (s : Fin m → Bool) :
     cases ho : s i <;> norm_num [step, ho]
   simp only [h, sum_sub_distrib, ← mul_sum, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
 
-private def exactHeads (m k : ℕ) : ℕ :=
-  ∑ s : Fin m → Bool, if heads s = k then 1 else 0
-
-private lemma exactHeads_choose (m k : ℕ) : exactHeads m k = m.choose k := by
-  induction m generalizing k with
-  | zero =>
-    cases k <;> simp [exactHeads, heads, Nat.choose_zero_succ]
-  | succ m ih =>
-    unfold exactHeads
-    rw [sum_snoc]
-    simp only [heads_snoc, Bool.false_eq_true, if_false, add_zero, if_true]
-    cases k with
-    | zero =>
-      change exactHeads m 0 + (∑ s : Fin m → Bool, if heads s + 1 = 0 then 1 else 0) = _
-      rw [ih]
-      simp
-    | succ k =>
-      simp only [Nat.succ.injEq, ← Nat.succ_eq_add_one]
-      change exactHeads m k.succ + exactHeads m k = _
-      rw [ih, ih, Nat.choose_succ_succ]
-      ac_rfl
-
+/-- Count weighted sign words for all functions of the number of plus
+signs at once. Appending the last sign is Pascal's rule. -/
 private lemma sum_heads (m : ℕ) (f : ℕ → ℕ) :
     ∑ s : Fin m → Bool, f (heads s) = ∑ k ∈ range (m+1), m.choose k * f k := by
-  have hmem (s : Fin m → Bool) (_ : s ∈ (univ : Finset (Fin m → Bool))) :
-      heads s ∈ range (m+1) := mem_range.mpr (Nat.lt_succ_of_le (heads_le s))
-  rw [← sum_fiberwise_of_maps_to hmem (fun s => f (heads s))]
-  apply sum_congr rfl
-  intro k _
-  calc
-    _ = ∑ s ∈ univ.filter (fun s : Fin m → Bool => heads s = k), f k := by
-      apply sum_congr rfl
-      intro s hs
-      rw [(mem_filter.mp hs).2]
-    _ = _ := by
-      rw [sum_const, nsmul_eq_mul, ← exactHeads_choose]
-      unfold exactHeads
-      simp only [sum_boole, Nat.cast_id]
-
+  induction m generalizing f with
+  | zero => simp [heads]
+  | succ m ih =>
+    rw [sum_snoc]
+    simp only [heads_snoc, Bool.false_eq_true, if_false, add_zero, if_true]
+    rw [ih f, ih (fun j => f (j+1))]
+    have shift := Finset.sum_range_succ' (fun k => m.choose k * f k) (m+1)
+    rw [Finset.sum_range_succ (fun k => m.choose k * f k) (m+1)] at shift
+    simp only [Nat.choose_eq_zero_of_lt (Nat.lt_succ_self m),zero_mul,add_zero,
+      Nat.choose_zero_right,one_mul] at shift
+    rw [shift, Finset.sum_range_succ' (fun k => (m+1).choose k * f k) (m+1)]
+    simp only [Nat.choose_succ_succ,Nat.choose_zero_right,one_mul,add_mul,sum_add_distrib]
+    ac_rfl
 theorem above_distribution (m : ℕ) (t : ℤ) :
     above m t = ∑ k ∈ range (m+1), if t ≤ 2*(k : ℤ)-m then m.choose k else 0 := by
   unfold above

@@ -1,57 +1,63 @@
 import OMAStatements.S_mo_204379
-import Mathlib
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 namespace JensenGap
 open Set Finset OMA.S_mo_204379
 
 noncomputable section
 
-private def G (b a : ℝ) := a*b/(a+b)
-private def slope (m b a : ℝ) := (2*m*b + m*a - a^2)/(a+b)^2
-private def F {n : ℕ} (b : Fin n → ℝ) (m a : ℝ) := ∑ i, (G m a - G (b i) a)
-private def H {n : ℕ} (b : Fin n → ℝ) (m a : ℝ) := ∑ i, (b i-m)^2*slope m (b i) a
+def G (b a : ℝ) := a*b/(a+b)
+def slope (m b a : ℝ) := (2*m*b + m*a - a^2)/(a+b)^2
+def F {n : ℕ} (b : Fin n → ℝ) (m a : ℝ) := ∑ i, (G m a - G (b i) a)
+def H {n : ℕ} (b : Fin n → ℝ) (m a : ℝ) := ∑ i, (b i-m)^2*slope m (b i) a
 
-private lemma G_deriv {b a : ℝ} (h : a+b ≠ 0) :
+lemma G_deriv {b a : ℝ} (h : a+b ≠ 0) :
     HasDerivAt (G b) (b^2/(a+b)^2) a := by
-  convert (((hasDerivAt_id a).mul_const b).div ((hasDerivAt_id a).add_const b) h) using 1
+  convert! (((hasDerivAt_id a).mul_const b).div ((hasDerivAt_id a).add_const b) h) using 1
   all_goals first | rfl | (dsimp; ring)
 
-private lemma slope_deriv {m b a : ℝ} (h : a+b ≠ 0) :
+lemma slope_deriv {m b a : ℝ} (h : a+b ≠ 0) :
     HasDerivAt (slope m b) (-(m*a+2*a*b+3*m*b)/(a+b)^3) a := by
   have ha := hasDerivAt_id a
   have top := (((ha.const_mul m).const_add (2*m*b)).sub (ha.pow 2))
   have bot := ((ha.add_const b).pow 2)
-  convert (top.div bot (pow_ne_zero 2 h)) using 1
-  all_goals first | rfl | (dsimp; field_simp [h]; ring)
+  convert! (top.div bot (pow_ne_zero 2 h)) using 1
+  all_goals first | rfl | (dsimp; field_simp; ring)
 
-private lemma slope_anti {m b : ℝ} (hm : 0 < m) (hb : 0 < b) :
+lemma slope_anti {m b : ℝ} (hm : 0 < m) (hb : 0 < b) :
     StrictAntiOn (slope m b) (Ici 0) := by
   apply strictAntiOn_of_deriv_neg (convex_Ici _) (fun a ha =>
     (slope_deriv (m := m) (show a+b ≠ 0 by have := ha.out; positivity)).continuousAt.continuousWithinAt)
   intro a ha
   have ha' : 0 ≤ a := interior_subset ha
   rw [(slope_deriv (m := m) (show a+b ≠ 0 by positivity)).deriv]
-  exact div_neg_of_neg_of_pos (neg_neg_of_pos (by positivity)) (by positivity)
+  rw [neg_div]; exact neg_neg_of_pos (by positivity)
 
-private lemma F_deriv {n : ℕ} {b : Fin n → ℝ} {m a : ℝ} (hm : 0 < m)
+lemma F_deriv {n : ℕ} {b : Fin n → ℝ} {m a : ℝ} (hm : 0 < m)
     (hb : ∀ i, 0<b i) (ha : 0≤a) (hmean : ∑ i, (b i-m) = 0) :
     HasDerivAt (F b m) (a/(a+m)^3 * H b m a) a := by
-  have d (i : Fin n) : HasDerivAt (fun x => G m x-G (b i) x)
-      (m^2/(a+m)^2 - (b i)^2/(a+b i)^2) a :=
-    (G_deriv (by positivity)).sub (G_deriv (by have := hb i; positivity))
   have hterm (i : Fin n) : m^2/(a+m)^2 - (b i)^2/(a+b i)^2 =
       a/(a+m)^3 * ((b i-m)^2*slope m (b i) a) - 2*m*a/(a+m)^3*(b i-m) := by
     unfold slope
     have := hb i
     field_simp
     ring
-  convert (HasDerivAt.fun_sum (u := univ) (fun i _ => d i)) using 1
+  convert! (HasDerivAt.fun_sum (u := univ) (fun i _ =>
+    (G_deriv (b := m) (a := a) (by positivity)).sub (G_deriv (b := b i) (by have := hb i; positivity)))) using 1
   all_goals first | rfl | simp only [hterm, sum_sub_distrib, ← mul_sum, hmean, mul_zero, sub_zero, H]
 
-private theorem solve {n : ℕ} (hn : 0<n) (b : Fin n → ℝ) (hb : ∀ i, 0<b i)
-    (hd : ∃ i j, b i ≠ b j) :
-    ∃! a : ℝ, 0<a ∧ ∀ x : ℝ, 0<x → D b x ≤ D b a := by
-  have hn' : 0 < (n:ℝ) := by exact_mod_cast hn
+end
+end JensenGap
+
+open JensenGap Set Finset OMA.S_mo_204379
+
+/-- The derivative of the gap has the sign of a strictly decreasing sum H.
+Each summand is a squared deviation from the mean times slope, whose derivative
+is negative. The signs of H at zero and at a finite upper cutoff give one peak. -/
+theorem OMA.solution : type_of% @OMA.S_mo_204379.main := by
+  intro n hn b hb hd
+  have hn' : 0 < (n:ℝ) := by positivity
   let m := (∑ i, b i)/(n:ℝ)
   have hsum : 0 < ∑ i, b i := sum_pos' (fun i _ => (hb i).le)
     ⟨⟨0, hn⟩, mem_univ _, hb _⟩
@@ -60,8 +66,7 @@ private theorem solve {n : ℕ} (hn : 0<n) (b : Fin n → ℝ) (hb : ∀ i, 0<b 
   have hcenter : ∑ i, (b i-m) = 0 := by simp [sum_sub_distrib, hmean]
   obtain ⟨j, hj⟩ : ∃ j, b j ≠ m := by
     by_contra! hall
-    obtain ⟨i,j,hd⟩ := hd
-    exact hd ((hall i).trans (hall j).symm)
+    simp [hall] at hd
   have eqD (a : ℝ) (ha : 0<a) : D b a = F b m a := by
     simp only [D,F,sum_sub_distrib,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,G]
     congr 1
@@ -77,13 +82,13 @@ private theorem solve {n : ℕ} (hn : 0<n) (b : Fin n → ℝ) (hb : ∀ i, 0<b 
   have h0 : 0 < H b m 0 := by
     have pos (i) : 0 < slope m (b i) 0 := by
       have := hb i
-      simp [slope]
+      simp [JensenGap.slope]
       positivity
     simpa [H] using weighted pos
   let U := 2*((∑ i, b i)+m)
-  have hU : 0 < U := by dsimp [U]; positivity
+  have hU : 0 < U := by unfold U; positivity
   have hright (i : Fin n) : slope m (b i) U < 0 := by
-    have hle : b i ≤ ∑ j, b j := single_le_sum (fun k _ => (hb k).le) (mem_univ i)
+    have hle := single_le_sum (fun k _ => (hb k).le) (mem_univ i)
     apply div_neg_of_neg_of_pos _ (by have := hb i; positivity)
     dsimp [U]
     nlinarith [mul_le_mul_of_nonneg_left hle hm.le, mul_pos hsum hm, sq_nonneg m, sq_nonneg (∑ i,b i)]
@@ -94,7 +99,7 @@ private theorem solve {n : ℕ} (hn : 0<n) (b : Fin n → ℝ) (hb : ∀ i, 0<b 
     exact (continuousAt_const.mul (slope_deriv (m := m) (show a+b i ≠ 0 by
       have := ha.1; have := hb i; positivity)).continuousAt).continuousWithinAt
   obtain ⟨r,hr,hr0⟩ := intermediate_value_Icc' hU.le hc (show 0 ∈ Icc (H b m U) (H b m 0) from ⟨hUneg.le,h0.le⟩)
-  have hrpos : 0<r := lt_of_le_of_ne hr.1 (by intro e; subst r; linarith)
+  have hrpos := hr.1.lt_of_ne (by rintro rfl; linarith)
   -- The mean value theorem compares each point directly to the zero of H.
   have meanValue {u v : ℝ} (hu : 0 < u) (huv : u < v) :=
     exists_hasDerivAt_eq_slope (F b m) (fun a => a/(a+m)^3 * H b m a) huv
@@ -104,14 +109,14 @@ private theorem solve {n : ℕ} (hn : 0<n) (b : Fin n → ℝ) (hb : ∀ i, 0<b 
     rcases lt_or_gt_of_ne hne with lt|lt
     · obtain ⟨a,ha,eq⟩ := meanValue hx lt
       have hap := hx.trans ha.1
-      have sign := anti (show a ∈ Ici (0:ℝ) from hap.le) hr.1 ha.2
+      have sign := anti (hap.le) hr.1 ha.2
       rw [hr0] at sign
       apply sub_pos.mp
       rw [← (eq_div_iff (sub_ne_zero.mpr lt.ne')).mp eq]
       positivity
     · obtain ⟨a,ha,eq⟩ := meanValue hrpos lt
       have hap := hrpos.trans ha.1
-      have sign := anti hr.1 (show a ∈ Ici (0:ℝ) from hap.le) ha.1
+      have sign := anti hr.1 (hap.le) ha.1
       rw [hr0] at sign
       apply sub_neg.mp
       rw [← (eq_div_iff (sub_ne_zero.mpr lt.ne')).mp eq]
@@ -120,16 +125,6 @@ private theorem solve {n : ℕ} (hn : 0<n) (b : Fin n → ℝ) (hb : ∀ i, 0<b 
   · rw [eqD x hx,eqD r hrpos]
     by_cases e : x=r
     · rw [e]
-    · exact (peak _ hx e).le
+    exact (peak x hx e).le
   · by_contra hne
-    have h := hy.2 r hrpos
-    rw [eqD r hrpos, eqD y hy.1] at h
-    exact (peak y hy.1 hne).not_ge h
-
-end
-end JensenGap
-
-/-- The derivative of the gap has the sign of a strictly decreasing sum H.
-Each summand is a squared deviation from the mean times slope, whose derivative
-is negative. The signs of H at zero and at a finite upper cutoff give one peak. -/
-theorem OMA.solution : type_of% @OMA.S_mo_204379.main := fun _ hn b hb hd => JensenGap.solve hn b hb hd
+    exact (peak y hy.1 hne).not_ge (by rw [← eqD y hy.1,← eqD r hrpos]; exact hy.2 r hrpos)

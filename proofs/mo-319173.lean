@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_319173
-import Mathlib
 
 -- Disproof with K_3 and k = 1: the three blocks are 0, the star at vertex 0 and the edge {1, 2},
 -- with top eigenpairs (0, (1,0,0)), (sqrt 2, (sqrt 2/2, 1/2, 1/2)) and (1, (0, sqrt 2/2, sqrt 2/2)).
@@ -7,156 +6,84 @@ import Mathlib
 -- Credit: @t1c1
 -- Author: Thomas Ciszek
 
-namespace OMA.P_mo_319173
 open OMA.S_mo_319173 Matrix
 
-/-- The adjacency matrix of the complete graph on three vertices. -/
-abbrev K3 : Matrix (Fin 3) (Fin 3) ℝ := (⊤ : SimpleGraph (Fin 3)).adjMatrix ℝ
+namespace OMA.P_mo_319173
 
-lemma mulVec_three (P : Matrix (Fin 3) (Fin 3) ℝ) (w : Fin 3 → ℝ) (i : Fin 3) :
-    (P *ᵥ w) i = P i 0 * w 0 + P i 1 * w 1 + P i 2 * w 2 := by
-  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+private abbrev K3 : Matrix (Fin 3) (Fin 3) ℝ := (⊤ : SimpleGraph (Fin 3)).adjMatrix ℝ
+private lemma s2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
 
-lemma vec_eq_zero (w : Fin 3 → ℝ) (h0 : w 0 = 0) (h1 : w 1 = 0) (h2 : w 2 = 0) : w = 0 := by
-  funext i; fin_cases i <;> simp [h0, h1, h2]
+private lemma hnz {w : Fin 3 → ℝ} (hw : w ≠ 0) : 0 < w 0 ^ 2 + w 1 ^ 2 + w 2 ^ 2 := by
+  by_contra hle; apply hw; funext i
+  have h : w 0 = 0 ∧ w 1 = 0 ∧ w 2 = 0 :=
+    ⟨by nlinarith only [hle, sq_nonneg (w 0), sq_nonneg (w 1), sq_nonneg (w 2)],
+     by nlinarith only [hle, sq_nonneg (w 0), sq_nonneg (w 1), sq_nonneg (w 2)],
+     by nlinarith only [hle, sq_nonneg (w 0), sq_nonneg (w 1), sq_nonneg (w 2)]⟩
+  fin_cases i <;> simp [h]
 
-lemma eqs {P : Matrix (Fin 3) (Fin 3) ℝ} {μ : ℝ} {w : Fin 3 → ℝ} (h : P *ᵥ w = μ • w) :
+private lemma ev {P : Matrix (Fin 3) (Fin 3) ℝ} {μ : ℝ} {w : Fin 3 → ℝ} (he : P *ᵥ w = μ • w) :
     P 0 0 * w 0 + P 0 1 * w 1 + P 0 2 * w 2 = μ * w 0 ∧
     P 1 0 * w 0 + P 1 1 * w 1 + P 1 2 * w 2 = μ * w 1 ∧
-    P 2 0 * w 0 + P 2 1 * w 1 + P 2 2 * w 2 = μ * w 2 := by
-  refine ⟨?_, ?_, ?_⟩
-  · have := congrFun h 0; rw [mulVec_three] at this; simpa using this
-  · have := congrFun h 1; rw [mulVec_three] at this; simpa using this
-  · have := congrFun h 2; rw [mulVec_three] at this; simpa using this
+    P 2 0 * w 0 + P 2 1 * w 1 + P 2 2 * w 2 = μ * w 2 :=
+  ⟨by simpa [mulVec, dotProduct, Fin.sum_univ_three] using congrFun he 0,
+   by simpa [mulVec, dotProduct, Fin.sum_univ_three] using congrFun he 1,
+   by simpa [mulVec, dotProduct, Fin.sum_univ_three] using congrFun he 2⟩
 
-lemma s2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+private lemma tm : IsTopEigvec K3 2 ![1 / Real.sqrt 3, 1 / Real.sqrt 3, 1 / Real.sqrt 3] :=
+  ⟨by funext i; fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_three, K3] <;> ring,
+   fun i => by fin_cases i <;> simp,
+   by simp [Fin.sum_univ_three, Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)]; norm_num,
+   fun μ w hw he => by
+     obtain ⟨a, b, c⟩ := ev he; simp [K3] at a b c
+     have hid : (2 - μ) * (w 0 ^ 2 + w 1 ^ 2 + w 2 ^ 2) =
+         (w 0 - w 1) ^ 2 + (w 0 - w 2) ^ 2 + (w 1 - w 2) ^ 2 := by
+       linear_combination w 0 * a + w 1 * b + w 2 * c
+     by_contra hlt
+     nlinarith only [hid, mul_neg_of_neg_of_pos (show 2 - μ < 0 by linarith) (hnz hw),
+       sq_nonneg (w 0 - w 1), sq_nonneg (w 0 - w 2), sq_nonneg (w 1 - w 2)]⟩
 
-/-- Top eigenvector of `K3`: eigenvalue 2, vector `(1,1,1)/sqrt 3`. -/
-lemma topM : IsTopEigvec K3 2 ![1 / Real.sqrt 3, 1 / Real.sqrt 3, 1 / Real.sqrt 3] := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · funext i
-    rw [mulVec_three]
-    fin_cases i <;> simp [K3, SimpleGraph.adjMatrix_apply] <;> ring
-  · intro i; fin_cases i <;> simp
-  · simp [Fin.sum_univ_three, Real.sq_sqrt (show (0:ℝ) ≤ 3 by norm_num)]
-    norm_num
-  · intro μ w hw h
-    obtain ⟨e0, e1, e2⟩ := eqs h
-    simp [K3, SimpleGraph.adjMatrix_apply] at e0 e1 e2
-    by_contra hμ
-    rw [not_le] at hμ
-    have hS : w 0 + w 1 + w 2 = 0 := by
-      have : (μ - 2) * (w 0 + w 1 + w 2) = 0 := by linarith
-      rcases mul_eq_zero.mp this with h' | h'
-      · linarith
-      · exact h'
-    have hpos : 0 < μ + 1 := by linarith
-    have w0 : w 0 = 0 := by
-      have : (μ + 1) * w 0 = 0 := by linarith
-      rcases mul_eq_zero.mp this with h' | h' <;> [linarith; exact h']
-    have w1 : w 1 = 0 := by
-      have : (μ + 1) * w 1 = 0 := by linarith
-      rcases mul_eq_zero.mp this with h' | h' <;> [linarith; exact h']
-    have w2 : w 2 = 0 := by
-      have : (μ + 1) * w 2 = 0 := by linarith
-      rcases mul_eq_zero.mp this with h' | h' <;> [linarith; exact h']
-    exact hw (vec_eq_zero w w0 w1 w2)
+private lemma ta : IsTopEigvec (blockA 1 K3) 0 ![1, 0, 0] :=
+  ⟨by funext i; fin_cases i <;> simp [mulVec, dotProduct, K3, blockA],
+   fun i => by fin_cases i <;> simp,
+   by simp [Fin.sum_univ_three],
+   fun μ w hw he => by
+     obtain ⟨a, b, c⟩ := ev he; simp [K3, blockA] at a b c
+     by_contra hlt; apply hw; funext i; fin_cases i <;> simp_all [ne_of_gt (not_le.mp hlt)]⟩
 
-/-- With `k = 1` the block `[A 0; 0 0]` is zero: eigenvalue 0, vector `(1,0,0)`. -/
-lemma topA : IsTopEigvec (blockA 1 K3) 0 ![1, 0, 0] := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · funext i
-    rw [mulVec_three]
-    fin_cases i <;> simp [K3, blockA, SimpleGraph.adjMatrix_apply]
-  · intro i; fin_cases i <;> simp
-  · simp [Fin.sum_univ_three]
-  · intro μ w hw h
-    obtain ⟨e0, e1, e2⟩ := eqs h
-    simp [K3, blockA, SimpleGraph.adjMatrix_apply] at e0 e1 e2
-    by_contra hμ
-    rw [not_le] at hμ
-    have hμ0 : μ ≠ 0 := ne_of_gt hμ
-    have w0 : w 0 = 0 := by
-      rcases e0 with h' | h' <;> [exact absurd h' hμ0; exact h']
-    have w1 : w 1 = 0 := by
-      rcases e1 with h' | h' <;> [exact absurd h' hμ0; exact h']
-    have w2 : w 2 = 0 := by
-      rcases e2 with h' | h' <;> [exact absurd h' hμ0; exact h']
-    exact hw (vec_eq_zero w w0 w1 w2)
+private lemma tb : IsTopEigvec (blockB 1 K3) (Real.sqrt 2) ![Real.sqrt 2 / 2, 1 / 2, 1 / 2] :=
+  ⟨by funext i; fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_three, K3, blockB] <;> nlinarith only [s2],
+   fun i => by fin_cases i <;> (simp; try positivity),
+   by simp [Fin.sum_univ_three, div_pow]; norm_num,
+   fun μ w hw he => by
+     obtain ⟨a, b, c⟩ := ev he; simp [K3, blockB] at a b c
+     have h2p : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+     have hid : Real.sqrt 2 * (Real.sqrt 2 - μ) * (w 0 ^ 2 + w 1 ^ 2 + w 2 ^ 2) =
+         (w 0 - Real.sqrt 2 * w 1) ^ 2 + (w 0 - Real.sqrt 2 * w 2) ^ 2 := by
+       linear_combination Real.sqrt 2 * (w 0 * a + w 1 * b + w 2 * c) + w 0 ^ 2 * s2
+     by_contra hlt
+     nlinarith only [hid, mul_neg_of_neg_of_pos (mul_neg_of_pos_of_neg h2p (show Real.sqrt 2 - μ < 0 by linarith)) (hnz hw),
+       sq_nonneg (w 0 - Real.sqrt 2 * w 1), sq_nonneg (w 0 - Real.sqrt 2 * w 2)]⟩
 
-/-- The block `[0 B; B^T 0]` is the star with centre 0: eigenvalue `sqrt 2`,
-vector `(sqrt 2 / 2, 1/2, 1/2)`. -/
-lemma topB : IsTopEigvec (blockB 1 K3) (Real.sqrt 2) ![Real.sqrt 2 / 2, 1 / 2, 1 / 2] := by
-  have h2 : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · funext i
-    rw [mulVec_three]
-    fin_cases i <;> simp [K3, blockB, SimpleGraph.adjMatrix_apply] <;> nlinarith [s2]
-  · intro i; fin_cases i <;> simp <;> positivity
-  · simp [Fin.sum_univ_three, div_pow, Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)]
-    norm_num
-  · intro μ w hw h
-    obtain ⟨e0, e1, e2⟩ := eqs h
-    simp [K3, blockB, SimpleGraph.adjMatrix_apply] at e0 e1 e2
-    by_contra hμ
-    rw [not_le] at hμ
-    have hμp : 0 < μ := lt_trans h2 hμ
-    have hsq : 2 < μ * μ := by nlinarith [s2]
-    have w0 : w 0 = 0 := by
-      have : (μ * μ - 2) * w 0 = 0 := by
-        have : μ * (w 1 + w 2) = μ * μ * w 0 := by rw [e0]; ring
-        nlinarith
-      rcases mul_eq_zero.mp this with h' | h' <;> [linarith; exact h']
-    have w1 : w 1 = 0 := by
-      have : μ * w 1 = 0 := by linarith
-      rcases mul_eq_zero.mp this with h' | h' <;> [linarith; exact h']
-    have w2 : w 2 = 0 := by
-      have : μ * w 2 = 0 := by linarith
-      rcases mul_eq_zero.mp this with h' | h' <;> [linarith; exact h']
-    exact hw (vec_eq_zero w w0 w1 w2)
-
-/-- The block `[0 0; 0 C]` is one edge on the vertices 1, 2: eigenvalue 1,
-vector `(0, sqrt 2 / 2, sqrt 2 / 2)`. -/
-lemma topC : IsTopEigvec (blockC 1 K3) 1 ![0, Real.sqrt 2 / 2, Real.sqrt 2 / 2] := by
-  have h2 : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · funext i
-    rw [mulVec_three]
-    fin_cases i <;> simp [K3, blockC, SimpleGraph.adjMatrix_apply]
-  · intro i; fin_cases i <;> simp <;> positivity
-  · simp [Fin.sum_univ_three, div_pow, Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)]
-    norm_num
-  · intro μ w hw h
-    obtain ⟨e0, e1, e2⟩ := eqs h
-    simp [K3, blockC, SimpleGraph.adjMatrix_apply] at e0 e1 e2
-    by_contra hμ
-    rw [not_le] at hμ
-    have hμp : 0 < μ := by linarith
-    have w1 : w 1 = 0 := by
-      have : (μ * μ - 1) * w 1 = 0 := by
-        have : μ * w 2 = μ * μ * w 1 := by rw [e1]; ring
-        nlinarith
-      rcases mul_eq_zero.mp this with h' | h' <;> [nlinarith; exact h']
-    have w2 : w 2 = 0 := by
-      have : μ * w 2 = 0 := by linarith
-      rcases mul_eq_zero.mp this with h' | h' <;> [linarith; exact h']
-    have w0 : w 0 = 0 := by
-      rcases e0 with h' | h' <;> [linarith; exact h']
-    exact hw (vec_eq_zero w w0 w1 w2)
-
-theorem solution : ¬ (type_of% @OMA.S_mo_319173.main) := by
-  intro h
-  obtain ⟨t, ht⟩ := h 3 1 (by norm_num) (by norm_num) 2 0 (Real.sqrt 2) 1 _ _ _ _ topM topA
-    (by intro i hi; fin_cases i <;> simp_all) topB topC
-    (by intro i hi; fin_cases i <;> simp_all)
-  have h0 := congrFun ht 0
-  have h1 := congrFun ht 1
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero,
-    Matrix.cons_val_one] at h0 h1
-  have hx : Real.sqrt 2 * (Real.sqrt 2 / 2) = Real.sqrt 2 * (1 / 2) + Real.sqrt 2 / 2 := by
-    linarith
-  nlinarith [s2]
+private lemma tc : IsTopEigvec (blockC 1 K3) 1 ![0, Real.sqrt 2 / 2, Real.sqrt 2 / 2] :=
+  ⟨by funext i; fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_three, K3, blockC],
+   fun i => by fin_cases i <;> (simp; try positivity),
+   by simp [Fin.sum_univ_three, div_pow]; norm_num,
+   fun μ w hw he => by
+     obtain ⟨a, b, c⟩ := ev he; simp [K3, blockC] at a b c
+     by_contra hlt
+     have h0 : w 0 = 0 := a.resolve_left (by linarith)
+     have hid : (1 - μ) * (w 1 ^ 2 + w 2 ^ 2) = (w 1 - w 2) ^ 2 := by
+       linear_combination w 1 * b + w 2 * c
+     have hp : 0 < w 1 ^ 2 + w 2 ^ 2 := by have := hnz hw; rw [h0] at this; linarith
+     nlinarith only [hid, mul_neg_of_neg_of_pos (show 1 - μ < 0 by linarith) hp, sq_nonneg (w 1 - w 2)]⟩
 
 end OMA.P_mo_319173
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_319173.main) := OMA.P_mo_319173.solution
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_319173.main) := by
+  intro h
+  obtain ⟨_, ht⟩ := h 3 1 (by norm_num) (by norm_num) 2 0 (Real.sqrt 2) 1 _ _ _ _
+    OMA.P_mo_319173.tm OMA.P_mo_319173.ta (fun i hi => by fin_cases i <;> simp_all)
+    OMA.P_mo_319173.tb OMA.P_mo_319173.tc (fun i hi => by fin_cases i <;> simp_all)
+  have h0 := congrFun ht 0; have h1 := congrFun ht 1
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one] at h0 h1
+  nlinarith only [OMA.P_mo_319173.s2, h0, h1]

@@ -1,375 +1,119 @@
 import OMAStatements.S_oeis_a372527
-import Mathlib.RingTheory.PowerSeries.Derivative
-import Mathlib.RingTheory.PowerSeries.Substitution
-import Mathlib.Tactic
-import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.PowerSeries.Expand
-import Mathlib.Data.ZMod.Basic
+import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
+import Mathlib.Tactic.LinearCombination
+open OMA.S_oeis_a372527 PowerSeries
+open scoped Classical
 
-/-! # Coefficientwise continuity of normalized substitution
-
-Agreement in degrees below n is divisibility of the difference by xⁿ.
-Composition preserves this agreement when the inner series have
-constant term zero. Multiplying two such series improves the agreement
-by one degree when both factors vary.
--/
-
-namespace Conjectures.Reversion
-open PowerSeries Finset
-open scoped PowerSeries
-noncomputable section
-variable {R : Type*} [CommRing R]
-abbrev PS (R : Type*) [CommRing R] := PowerSeries R
-abbrev Vanish (a : PS R) := constantCoeff a=0
-abbrev Close (n : ℕ) (a b : PS R) := X^n ∣ a-b
-
-theorem close_iff (n : ℕ) (a b : PS R) :
-    Close n a b ↔ ∀ i<n,coeff i a=coeff i b := by simp only [Close,X_pow_dvd_iff,map_sub,sub_eq_zero]
-
-theorem close_refl (n : ℕ) (a : PS R) : Close n a a := by simp [Close]
-theorem close_pow {n : ℕ} {a b : PS R} (h : Close n a b) (k : ℕ) : Close n (a^k) (b^k) :=
-  h.trans (sub_dvd_pow_sub_pow a b k)
-
-theorem coeff_comp (a f : PS R) (ha : Vanish a) (n : ℕ) :
-    coeff n (subst a f)=∑ j∈range (n+1),coeff j f*coeff n (a^j) := by
-  rw [coeff_subst' (HasSubst.of_constantCoeff_zero' ha)]
-  have hb : Function.support (fun j => coeff j f • coeff n (a^j)) ⊆ (range (n+1) : Set ℕ) := by
-    intro j hj
-    by_contra h
-    have lt : n<j := by change j∉range (n+1) at h; simp only [mem_range] at h; omega
-    apply hj
-    obtain ⟨p,ep⟩ := X_dvd_iff.mpr ha
-    change coeff j f • coeff n (a^j)=0
-    rw [ep,mul_pow,coeff_X_pow_mul',if_neg (by omega)]
-    exact smul_zero _
-  rw [finsum_eq_sum_of_support_subset _ hb]
+-- A zero constant term lets us truncate substitution to a finite sum.
+lemma comp {R : Type*} [CommRing R] {g : PowerSeries R}
+    (h : constantCoeff g = 0) (f : PowerSeries R) (n : ℕ) :
+    coeff n (subst g f) = ∑ k ∈ Finset.range (n+1), coeff k f * coeff n (g^k) := by
+  rw [coeff_subst' (HasSubst.of_constantCoeff_zero' h)]
   simp only [smul_eq_mul]
-
-theorem comp_constant {a : PS R} (ha : Vanish a) (f : PS R) :
-    constantCoeff (subst a f)=constantCoeff f := by
-  rw [← coeff_zero_eq_constantCoeff_apply,coeff_comp _ _ ha]
-  simp [coeff_zero_eq_constantCoeff_apply]
-
-theorem close_comp {n : ℕ} {a b f g : PS R} (ha : Vanish a) (hb : Vanish b)
-    (ab : Close n a b) (fg : Close n f g) : Close n (subst a f) (subst b g) := by
-  apply (close_iff ..).mpr
+  apply finsum_eq_sum_of_support_subset
   intro k hk
-  rw [coeff_comp _ _ ha,coeff_comp _ _ hb]
-  apply sum_congr rfl
-  intro j hj
-  rw [(close_iff ..).mp fg j (by simp only [mem_range] at hj; omega),
-    (close_iff ..).mp (close_pow ab j) k hk]
+  rw [Function.mem_support] at hk
+  rw [Finset.coe_range,Set.mem_Iio]
+  by_contra p
+  exact hk (by rw [X_pow_dvd_iff.mp (pow_dvd_pow_of_dvd (X_dvd_iff.mpr h) k) n (by omega),mul_zero])
 
-end
-end Conjectures.Reversion
+abbrev R := PowerSeries (ZMod 4)
+noncomputable def S (f : R) := subst ((X*f)^2) f
 
-/-!
-# Fixed points of coefficientwise contracting maps
-
-If agreement through degree n−1 implies that the next iterates agree through
-degree n, iteration starting at zero determines a unique formal power series.
--/
-
-namespace Conjectures.SeriesFixedPoint
-open PowerSeries
-open scoped PowerSeries
-noncomputable section
-variable {R : Type*} [CommRing R]
-
-abbrev Agree (n : ℕ) (a b : R⟦X⟧) := X^n ∣ a-b
-
-theorem coefficients (n : ℕ) (a b : R⟦X⟧) :
-    Agree n a b ↔ ∀ i<n, coeff i a=coeff i b := by
-  simp only [Agree,X_pow_dvd_iff,map_sub,sub_eq_zero]
-
-def approximant (f : R⟦X⟧ → R⟦X⟧) : ℕ → R⟦X⟧
-  | 0 => 0
-  | n+1 => f (approximant f n)
-
-def limit (f : R⟦X⟧ → R⟦X⟧) : R⟦X⟧ := mk fun n => coeff n (approximant f (n+1))
-
-def Contracting (f : R⟦X⟧ → R⟦X⟧) := ∀ n a b, Agree n a b → Agree (n+1) (f a) (f b)
-
-private theorem consecutive {f : R⟦X⟧ → R⟦X⟧} (hf : Contracting f) (n : ℕ) :
-    Agree n (approximant f n) (approximant f (n+1)) := by
-  induction n with
-  | zero => simp [Agree]
-  | succ n h => exact hf n _ _ h
-
-private theorem close {f : R⟦X⟧ → R⟦X⟧} (hf : Contracting f) (n : ℕ) :
-    Agree n (approximant f n) (limit f) := by
-  apply (coefficients ..).mpr
+-- As the argument has order at least two, agreement below degree n
+-- gives agreement through degree n after substitution.
+lemma improve {n : ℕ} (p : 0<n) {f g : R} (h : X^n ∣ f-g) :
+    X^(n+1) ∣ S f - S g := by
+  have t : X^(n+1) ∣ (X*f)^2 - (X*g)^2 := by
+    apply dvd_trans _ (sub_dvd_pow_sub_pow _ _ 2)
+    rw [← mul_sub,pow_succ']
+    exact mul_dvd_mul (dvd_refl _) h
+  rw [X_pow_dvd_iff]
   intro i hi
-  rw [limit,coeff_mk]
-  induction n,hi using Nat.le_induction with
-  | base => rfl
-  | succ n hn ih => exact (((coefficients ..).mp (consecutive hf n)) i hn).symm.trans ih
+  rw [map_sub,sub_eq_zero,S,S,comp (by simp),comp (by simp)]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have a := X_pow_dvd_iff.mp (t.trans (sub_dvd_pow_sub_pow _ _ j)) i hi
+  rw [map_sub,sub_eq_zero] at a
+  rw [a]
+  by_cases b : j<n
+  · rw [sub_eq_zero.mp (by rw [← map_sub]; exact X_pow_dvd_iff.mp h j b : coeff j f - coeff j g = 0)]
+  rw [← pow_mul,mul_pow,coeff_X_pow_mul',if_neg (by omega),mul_zero,mul_zero]
 
-theorem fixed {f : R⟦X⟧ → R⟦X⟧} (hf : Contracting f) : limit f=f (limit f) := by
-  ext n
-  change coeff n (mk _) = _
-  rw [coeff_mk]
-  exact (coefficients ..).mp (hf n _ _ (close hf n)) n (by omega)
-
-theorem unique {f : R⟦X⟧ → R⟦X⟧} (hf : Contracting f) {a : R⟦X⟧} (ha : a=f a) :
-    a=limit f := by
-  have h (n : ℕ) : Agree n a (limit f) := by
+lemma unique {f g : R} (a : constantCoeff f = 1) (b : constantCoeff g = 1)
+    (e : f*(S f-2*X)=1) (r : g*(S g-2*X)=1) : f=g := by
+  have d (n : ℕ) : X^(n+1) ∣ f-g := by
     induction n with
-    | zero => simp [Agree]
-    | succ n ih => simpa only [← ha, ← fixed hf] using hf n _ _ ih
+    | zero => rw [pow_one,X_dvd_iff,map_sub,a,b,sub_self]
+    | succ n ih =>
+      rw [show f-g = -(f*g)*(S f-S g) by linear_combination g*e - f*r]
+      exact dvd_mul_of_dvd_right (improve (by omega) ih) _
   ext n
-  exact (coefficients ..).mp (h (n+1)) n (by omega)
+  exact sub_eq_zero.mp (by rw [← map_sub]; exact X_pow_dvd_iff.mp (d n) n (by omega))
 
-end
-end Conjectures.SeriesFixedPoint
-
-/-! # Fixed points of Hanna's squared-substitution equation
-
-After A=xU, the normalized equation becomes
-U(x) U(x²U(x)²)(1−2xU(x)) = 1. Updating U by its residual improves
-agreement by one power of x. The outer substitution samples the old
-coefficients only in degrees at least twice their index.
--/
-
-namespace Conjectures.SquaredSubstitution
-open PowerSeries Finset Reversion
-open scoped PowerSeries
-noncomputable section
-variable {R : Type*} [CommRing R]
-abbrev S (R : Type*) [CommRing R] := R⟦X⟧
-def normal (u : S R) := 1+u-C (constantCoeff u)
-def inner (u : S R) := (X:S R)^2*u^2
-def factor (u : S R) := subst (inner u) u*(1-2*X*u)
-def update (u : S R) := normal u+1-normal u*factor (normal u)
-
-theorem norm_one (u : S R) : constantCoeff (normal u)=1 := by simp [normal]
-theorem norm_of_one {u : S R} (h : constantCoeff u=1) : normal u=u := by simp [normal,h]
-theorem inner_zero (u : S R) : Vanish (inner u) := by simp [Vanish,inner]
-theorem factor_one {u : S R} (h : constantCoeff u=1) : constantCoeff (factor u)=1 := by
-  simp [factor,comp_constant (inner_zero u),h]
-theorem update_one (u : S R) : constantCoeff (update u)=1 := by
-  simp [update,factor_one (norm_one u),norm_one]
-
-theorem normal_close {n : ℕ} (hn : 0<n) {u v : S R} (h : Close n u v) :
-    Close n (normal u) (normal v) := by
-  have eq:= (close_iff ..).mp h 0 hn
-  rw [coeff_zero_eq_constantCoeff_apply,coeff_zero_eq_constantCoeff_apply] at eq
-  simpa only [normal,eq,Close,sub_sub_sub_cancel_right,add_sub_add_left_eq_sub] using h
-
-theorem sub_improves {n : ℕ} (hn : 0<n) {u v : S R} (h : Close n u v) :
-    Close (n+1) (subst (inner u) u) (subst (inner v) v) := by
-  have iu:=inner_zero u
-  have iv:=inner_zero v
-  have inside : Close (n+1) (inner u) (inner v) := by
-    have p := mul_dvd_mul (dvd_refl (X:S R)) (close_pow h 2)
-    rw [← pow_succ'] at p
-    exact p.trans ⟨X,by unfold inner;ring⟩
-  have first:=close_comp iu iv inside (close_refl (n+1) u)
-  have second : Close (n+1) (subst (inner v) u) (subst (inner v) v) := by
-    let hs:=HasSubst.of_constantCoeff_zero' iv
-    change X^(n+1)∣subst (inner v) u-subst (inner v) v
-    rw [← subst_sub hs]
-    obtain ⟨w,hw⟩:=h
-    rw [hw,subst_mul hs,subst_pow hs,subst_X hs,inner,mul_pow,← pow_mul]
-    exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (pow_dvd_pow _ (by omega : n+1≤2*n)) _) _
-  change X^(n+1)∣_
-  convert dvd_add first second using 1 <;> ring
-
-theorem factor_close {n : ℕ} (hn : 0<n) {u v : S R} (h : Close n u v) :
-    Close (n+1) (factor u) (factor v) := by
-  have p:=mul_dvd_mul (dvd_refl (X:S R)) h
-  rw [← pow_succ'] at p
-  have other : Close (n+1) (1-2*X*u) (1-2*X*v) := by
-    convert dvd_mul_of_dvd_right p (-2) using 1 <;> ring
-  have a:=dvd_mul_of_dvd_left (sub_improves hn h) (1-2*X*u)
-  have b:=dvd_mul_of_dvd_right other (subst (inner v) v)
-  convert dvd_add a b using 1 <;> unfold factor <;> ring
-
-theorem contracting : SeriesFixedPoint.Contracting (update (R:=R)) := by
-  intro n u v h
-  by_cases hn : n=0
-  · subst n;apply (close_iff ..).mpr;intro i hi
-    rw [show i=0 by omega,coeff_zero_eq_constantCoeff_apply,coeff_zero_eq_constantCoeff_apply,update_one,update_one]
-  · have npos : 0<n := by omega
-    have uv:=normal_close npos h
-    have vanish : X∣1-factor (normal u) := X_dvd_iff.mpr (by simp [factor_one (norm_one u)])
-    have a:=mul_dvd_mul uv vanish
-    rw [← pow_succ] at a
-    have b:=dvd_mul_of_dvd_right (factor_close npos uv) (-normal v)
-    convert dvd_add a b using 1 <;> unfold update <;> ring
-
-def solution (R : Type*) [CommRing R] : S R := SeriesFixedPoint.limit update
-theorem solution_one : constantCoeff (solution R)=1 := by
-  have h:=SeriesFixedPoint.fixed (R:=R) contracting
-  exact (congrArg constantCoeff h).trans (update_one _)
-
-theorem solution_eq : solution R*factor (solution R)=1 := by
-  have h:=SeriesFixedPoint.fixed (R:=R) contracting
-  change solution R=update (solution R) at h
-  rw [update,norm_of_one solution_one] at h
-  linear_combination h
-
-theorem solution_unique {u : S R} (h : constantCoeff u=1) (e : u*factor u=1) : u=solution R := by
-  apply SeriesFixedPoint.unique contracting
-  simp [update,norm_of_one h,e]
-
-end
-end Conjectures.SquaredSubstitution
-
-/-! # Normalizing the original composition equation and changing coefficients -/
-
-namespace Conjectures.SquaredSubstitution
-open PowerSeries Reversion
-open scoped PowerSeries
-noncomputable section
-variable {R : Type*} [CommRing R]
-
-def defines (A : PS R) := constantCoeff A=0 ∧ coeff 1 A=1 ∧
-  subst (A^2) A*(1-2*A)=X*A
-
-theorem series_to_unit {A : PS ℤ} (h : defines A) : ∃ u : PS ℤ,
-    A=X*u ∧ constantCoeff u=1 ∧ u*factor u=1 := by
-  obtain ⟨zero,one,e⟩:=h
-  obtain ⟨u,hu⟩:=X_dvd_iff.mpr zero
-  have init : constantCoeff u=1 := by
-    rw [hu,show 1=0+1 by decide,coeff_succ_X_mul,coeff_zero_eq_constantCoeff_apply] at one
-    exact one
-  refine ⟨u,hu,init,?_⟩
-  have x : (X:PS ℤ)≠0 := X_ne_zero
-  have un : u≠0 := by intro he;rw [he,map_zero] at init;norm_num at init
-  rw [hu] at e
-  have hx : Vanish ((X*u)^2) := by simp [Vanish]
-  let hs:=HasSubst.of_constantCoeff_zero' hx
-  rw [subst_mul hs,subst_X hs,show (X*u)^2=inner u by simp [inner,mul_pow]] at e
-  apply mul_left_cancel₀ (mul_ne_zero (pow_ne_zero 2 x) un : X^2*u≠0)
-  calc
-    X^2*u*(u*factor u)=inner u*subst (inner u) u*(1-2*(X*u)) := by simp only [factor,inner];ring
-    _ = X*(X*u) := e
-    _ = X^2*u*1 := by ring
-
-theorem map_solution {S : Type*} [CommRing S] (φ : R →+* S) :
-    map φ (solution R)=solution S := by
-  let u:=solution R
-  have init : constantCoeff (map φ u)=1 := by
-    rw [← coeff_zero_eq_constantCoeff_apply,coeff_map,coeff_zero_eq_constantCoeff_apply,solution_one,map_one]
-  apply solution_unique init
-  have e:=congrArg (map φ) (solution_eq (R:=R))
-  have vs:=HasSubst.of_constantCoeff_zero' (inner_zero u)
-  change map φ (u*factor u)=map φ 1 at e
-  simp only [factor,map_mul,map_sub,map_one,map_ofNat,map_X] at e ⊢
-  have comp : map φ (subst (inner u) u)=subst (map φ (inner u)) (map φ u) := map_subst vs u
-  rw [comp] at e
-  simpa only [inner,map_mul,map_pow,map_X] using e
-
-end
-end Conjectures.SquaredSubstitution
-
-/-! # The coefficients of Hanna's squared-substitution series modulo four
-
-The normalized solution over ℤ/4ℤ is 1 + 2 times the indicator series
-of powers of two. The constant and linear terms of the original series
-are treated separately.
--/
-
-namespace Conjectures.SquaredSubstitution
-open PowerSeries Reversion
-open scoped PowerSeries
-noncomputable section
-open Classical
-
-abbrev ModFour := S (ZMod 4)
 def dyadic (n : ℕ) := ∃ k : ℕ, n=2^k
-def indicator : ModFour := mk fun n => if dyadic n then 1 else 0
-abbrev doubleArg := expand (R:=ZMod 4) 2 (by decide)
-
-theorem dyadic_double (m : ℕ) : dyadic (2*m) ↔ dyadic m := by
-  constructor
-  · rintro ⟨k,h⟩;cases k with
-    | zero => simp at h
-    | succ k => use k;rw [pow_succ] at h;omega
-  · rintro ⟨k,rfl⟩;exact ⟨k+1,by ring⟩
-
-theorem dyadic_odd {n : ℕ} (h : ¬2∣n) : dyadic n ↔ n=1 := by
-  constructor
-  · rintro ⟨k,rfl⟩
-    cases k with
-    | zero => simp
-    | succ k => rw [pow_succ] at h;exact (h (dvd_mul_left _ _)).elim
-  · rintro rfl;exact ⟨0,rfl⟩
-
-theorem indicator_eq : indicator=X+doubleArg indicator := by
+noncomputable def D : R := mk fun n => if dyadic n then 1 else 0
+noncomputable abbrev E := expand (R:=ZMod 4) 2 (by decide)
+lemma recur : D = X + E D := by
   ext n
-  rw [map_add,coeff_X]
-  by_cases h : 2∣n
-  · obtain ⟨m,rfl⟩:=h
-    rw [coeff_expand_mul]
-    simp only [indicator,coeff_mk,dyadic_double,show 2*m≠1 by omega,if_false,zero_add]
-  · rw [coeff_expand_of_not_dvd _ _ _ h]
-    simp only [indicator,coeff_mk,dyadic_odd h,add_zero]
+  rw [map_add,coeff_X,E,coeff_expand,D,coeff_mk,coeff_mk]
+  have h : dyadic n ↔ n=1 ∨ 2∣n ∧ dyadic (n/2) := by
+    constructor
+    · rintro ⟨_|k,e⟩
+      · exact .inl e
+      rw [pow_succ] at e
+      exact .inr ⟨by omega,k,by omega⟩
+    rintro (e|⟨a,k,e⟩)
+    · exact ⟨0,e⟩
+    exact ⟨k+1,by rw [pow_succ]; omega⟩
+  by_cases e : n = 1
+  · subst n; simp [h]
+  by_cases p : 2∣n <;> simp [h,e,p]
 
-def candidate : ModFour := 1+2*indicator
+lemma four : (4:R) = 0 := by
+  rw [show (4:R)=C 4 from rfl,show (4:ZMod 4)=0 by decide,map_zero]
 
-theorem four_zero : (4:ModFour)=0 := by
-  simpa only [map_ofNat,map_zero] using congrArg (C (R:=ZMod 4)) (show (4:ZMod 4)=0 by decide)
-
-theorem candidate_square : candidate^2=1 := by
-  unfold candidate
-  linear_combination (indicator+indicator^2)*four_zero
-
-theorem candidate_one : constantCoeff candidate=1 := by
-  have nz : ¬dyadic 0 := by rintro ⟨k,h⟩;have := Nat.two_pow_pos k;omega
-  have z : constantCoeff indicator=0 := by rw [← coeff_zero_eq_constantCoeff_apply,indicator,coeff_mk,if_neg nz]
-  simp [candidate,z]
-
-theorem candidate_solves : candidate*factor candidate=1 := by
-  have xi : inner candidate=X^2 := by rw [inner,candidate_square,mul_one]
-  have hs : HasSubst ((X:ModFour)^2) := HasSubst.of_constantCoeff_zero' (by simp)
-  have comp : subst ((X:ModFour)^2) candidate=1+2*doubleArg indicator := by
-    rw [← expand_apply 2 (by decide)]
-    simp only [candidate,map_add,map_one,map_mul,map_ofNat]
-  rw [factor,xi,comp]
-  unfold candidate
-  let d:=doubleArg indicator
-  have h : indicator=X+d := indicator_eq
-  change (1+2*indicator)*((1+2*d)*(1-2*X*(1+2*indicator)))=1
-  rw [h]
-  ring_nf
-  all_goals simp [show (4:ModFour)=0 from four_zero,
-    show (8:ModFour)=0 by linear_combination 2*four_zero,
-    show (16:ModFour)=0 by linear_combination 4*four_zero,
-    show (24:ModFour)=0 by linear_combination 6*four_zero,
-    show (32:ModFour)=0 by linear_combination 8*four_zero]
-
-theorem residue {A : PS ℤ} (ha : defines A) (n : ℕ) (hn : 2≤n) :
-    ((coeff n A : ℤ) : ZMod 4)=if ∃k : ℕ,n=2^k+1 then 2 else 0 := by
-  obtain ⟨u,rfl,hu,he⟩:=series_to_unit ha
-  rw [solution_unique hu he]
-  obtain ⟨m,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (show n≠0 by omega)
-  have pos : m≠0 := by omega
-  rw [coeff_succ_X_mul]
-  let φ : ℤ →+* ZMod 4 := Int.castRingHom _
-  change φ (coeff m (solution ℤ))=_
-  rw [← coeff_map,map_solution,←solution_unique candidate_one candidate_solves]
-  have twice : (2:ModFour)*indicator=indicator+indicator := by ring
-  rw [candidate,twice]
-  simp only [map_add,coeff_one,if_neg pos,zero_add,indicator,coeff_mk]
-  by_cases h : dyadic m
-  · obtain ⟨k,hk⟩:=h
-    have a : dyadic m := ⟨k,hk⟩
-    have b : ∃ k : ℕ,m.succ=2^k+1 := ⟨k,by omega⟩
-    simp only [if_pos a,if_pos b]
-    norm_num
-  · rw [if_neg h,if_neg (by rintro ⟨k,hk⟩;exact h ⟨k,by omega⟩),add_zero]
-
-end
-end Conjectures.SquaredSubstitution
+lemma model : (1+2*D)*(S (1+2*D)-2*X)=1 := by
+  have s : (1+2*D)^2=1 := by linear_combination (D+D^2)*four
+  have u : S (1+2*D) = 1+2*E D := by
+    rw [S,mul_pow,s,mul_one,← expand_apply 2 (by decide),map_add,map_one,map_mul,map_ofNat]
+  rw [u]
+  linear_combination 2*recur + (E D + D*(E D-X))*four
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a372527.main := by
-  intro A hzero hone heq n hn
-  have hz : Conjectures.Reversion.Vanish (A^2) := by simp [Conjectures.Reversion.Vanish,hzero]
-  have eq : OMA.S_oeis_a372527.compPS A (A^2)=PowerSeries.subst (A^2) A := by
+  intro A z o e n hn
+  have c : compPS A (A^2) = subst (A^2) A := by
     ext i
-    rw [OMA.S_oeis_a372527.compPS,PowerSeries.coeff_mk,Conjectures.Reversion.coeff_comp _ _ hz]
-  rw [eq] at heq
-  exact Conjectures.SquaredSubstitution.residue ⟨hzero,hone,heq⟩ n hn
+    rw [compPS,coeff_mk,comp (by simp [z])]
+  rw [c] at e
+  obtain ⟨u,rfl⟩ := X_dvd_iff.mpr z
+  rw [coeff_succ_X_mul,coeff_zero_eq_constantCoeff] at o
+  have h := HasSubst.of_constantCoeff_zero' (by simp : constantCoeff ((X*u)^2)=0)
+  rw [subst_mul h,subst_X h] at e
+  have eq : u * subst ((X*u)^2) u * (1-2*(X*u))=1 := by
+    have un : u≠0 := by intro p; rw [p,map_zero] at o; exact zero_ne_one o
+    apply mul_left_cancel₀ (mul_ne_zero (pow_ne_zero 2 X_ne_zero) un : X^2*u≠0)
+    linear_combination e
+  let φ := Int.castRingHom (ZMod 4)
+  let f := PowerSeries.map φ u
+  have k : f*S f*(1-2*(X*f))=1 := by
+    have v := congrArg (PowerSeries.map φ) eq
+    have m : PowerSeries.map φ (subst ((X*u)^2) u) =
+        subst (PowerSeries.map φ ((X*u)^2)) f := map_subst h u
+    simpa only [map_mul,map_one,map_sub,map_ofNat,map_X,map_pow,m,f,S] using v
+  have y : f = 1+2*D := by
+    apply unique _ _ _ model
+    · rw [← coeff_zero_eq_constantCoeff_apply]; simp [f,coeff_map,o]
+    · have d : constantCoeff D = 0 := by
+        have p : ¬ dyadic 0 := by rintro ⟨i,h⟩; have := Nat.two_pow_pos i; omega
+        rw [D,constantCoeff_mk,if_neg p]
+      simp [d]
+    linear_combination (1+2*(X*f))*k + (X^2*f^3*S f)*four
+  obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n≠0)
+  rw [coeff_succ_X_mul]
+  change coeff m f = _
+  rw [y,show (2:R)=C 2 from rfl,map_add,coeff_one,if_neg (by omega),zero_add,coeff_C_mul,D,coeff_mk]
+  have q : (∃ i : ℕ, m+1=2^i+1) ↔ dyadic m := by simp [dyadic]
+  by_cases h : dyadic m
+  · rw [if_pos h,if_pos (q.mpr h),mul_one]
+  rw [if_neg h,if_neg (mt q.mp h),mul_zero]

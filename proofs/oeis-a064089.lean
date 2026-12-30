@@ -22,8 +22,9 @@ lemma As (N : ℕ) : a (N + 1) = ∑ m ∈ range (N + 1), t N m * 6 ^ m := by
   exact sum_congr rfl fun _ _ => by ring
 
 lemma tr (K m : ℕ) : t (K + 1) (m + 1) - t (K + 1) m = t K (m + 1) := by
-  have h : ((K + 1 + m).choose (m + 1) : ℚ) * (m + 1) = (K + 1 + m).choose m * (K + 1) := by
-    exact_mod_cast (Nat.choose_succ_right_eq _ m).trans (by rw [show K + 1 + m - m = K + 1 by omega])
+  have h := Nat.choose_succ_right_eq (K + 1 + m) m
+  rw [Nat.add_sub_cancel] at h
+  qify at h
   simp only [t, show K + 1 + (m + 1) = K + 1 + m + 1 by ring, show K + (m + 1) = K + 1 + m by ring,
     Nat.choose_succ_succ]
   push_cast
@@ -52,15 +53,13 @@ end OMA
 open OMA S_oeis_a064089 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a064089.main := by
   intro n hn
-  obtain ⟨N, rfl⟩ : ∃ N, n = N + 2 := ⟨n - 2, by omega⟩
+  obtain ⟨N,rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have h := e (N+1)
   have hc : ((N + 1).centralBinom : ℚ) = 2 * (2 * N + 1) * N.centralBinom / (N + 1) := by
     rw [eq_div_iff (by positivity)]
     exact_mod_cast (mul_comm _ _).trans N.succ_mul_centralBinom_succ
-  have key : (N + 2) * ((1 - 6) * a (N + 2) - a (N + 1)) = 6 * (4 * N + 2) * ((1 - 6) * a (N + 1) - a N) := by
-    rw [e (N + 1), e N, hc]
-    push_cast
-    field_simp
-    ring
-  rw [show N + 2 - 1 = N + 1 from rfl, show N + 2 - 2 = N from rfl]
-  push_cast
-  linear_combination -key
+  rw [hc] at h
+  simp only [Nat.reduceSubDiff]
+  push_cast at h ⊢
+  linear_combination (norm := (field_simp; ring))
+    -((N : ℚ)+2)*h + 6*(4*(N : ℚ)+2)*e N

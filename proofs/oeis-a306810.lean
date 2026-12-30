@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a306810
-import Mathlib
+-- Credit: @caa1982 (related positive transform A306809)
+-- Source: https://oeis.org/A306809
 open Finset
 
 open OMA.S_oeis_a306810
@@ -9,16 +10,7 @@ namespace P306810
 def T (f : ℕ → ℤ) (n : ℕ) : ℤ := ∑ k ∈ range (n + 1), (n.choose k : ℤ) * f k
 
 lemma pascal (f : ℕ → ℤ) (n : ℕ) : T f (n + 1) = T f n + T (fun k => f (k + 1)) n := by
-  simp only [T]
-  rw [sum_range_succ' _ (n + 1)]
-  simp only [Nat.choose_succ_succ, Nat.cast_add, add_mul, sum_add_distrib]
-  have h : ∑ x ∈ range (n + 1), (n.choose x.succ : ℤ) * f (x + 1) + f 0 =
-      ∑ k ∈ range (n + 1), (n.choose k : ℤ) * f k := by
-    rw [sum_range_succ, sum_range_succ' (fun k => (n.choose k : ℤ) * f k)]
-    simp
-  rw [← h]
-  simp only [Nat.choose_zero_right, Nat.cast_one, one_mul]
-  ring
+  simpa [T] using sum_choose_succ_mul (fun i _ => f i) n
 
 lemma T_neg (f : ℕ → ℤ) (n : ℕ) : T (fun k => -f k) n = -T f n := by
   simp [T, sum_neg_distrib]
@@ -41,42 +33,13 @@ lemma A_eq : ∀ j n, A j n = (-1) ^ n * T (fun k => (-1) ^ k * (b (k + j) : ℤ
     rw [this, T_neg, pow_succ]
     ring
 
-lemma bd (k : ℕ) : (b (k + 6) : ℤ) - 2 * b (k + 3) + b k = if k = 0 then 1 else 0 := by
-  rcases k with _ | j
-  · simp [b]
-  · have : b (j + 1 + 6) + b (j + 1) = 2 * b (j + 1 + 3) := by
-      simp only [b]
-      split_ifs <;> omega
-    simp only [Nat.add_one_ne_zero, if_false]
-    have h2 := congrArg (fun x : ℕ => (x : ℤ)) this
-    push_cast at h2
-    linear_combination h2
-
-lemma key (n : ℕ) : A 6 n - 2 * A 3 n + A 0 n = (-1) ^ n := by
-  rw [A_eq, A_eq, A_eq]
-  simp only [T, add_zero]
-  rw [← mul_assoc, mul_comm 2 ((-1 : ℤ) ^ n), mul_assoc, ← mul_sub, ← mul_add, mul_sum,
-    ← sum_sub_distrib, ← sum_add_distrib]
-  have : ∀ k ∈ range (n + 1),
-      (n.choose k : ℤ) * ((-1) ^ k * (b (k + 6) : ℤ)) - 2 * ((n.choose k : ℤ) * ((-1) ^ k * (b (k + 3) : ℤ)))
-        + (n.choose k : ℤ) * ((-1) ^ k * (b k : ℤ)) = if k = 0 then 1 else 0 := by
-    intro k _
-    have h := bd k
-    split_ifs at h ⊢ with hk
-    · subst hk; simp only [Nat.choose_zero_right, Nat.cast_one, pow_zero]; linear_combination h
-    · linear_combination (n.choose k : ℤ) * (-1) ^ k * h
-  rw [sum_congr rfl this, sum_ite_eq']
-  simp
-
 end P306810
 
 open P306810 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a306810.main := by
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-  have h0 := key m
-  have h1 := key (m + 1)
-  simp only [A] at h0 h1
-  simp only [Nat.reduceSubDiff, pow_succ] at *
-  ring_nf at *
-  linear_combination h1 + h0
+  rintro (_|_|_|_|_|_|_|m) h <;> try omega
+  have e k : (b (k + 7) : ℤ) = 2 * b (k + 4) - b (k + 1) := by grind [b]
+  have q : A 7 m = 2 * A 4 m - A 1 m := by
+    simp [A_eq,T,e,mul_sub,mul_sum,mul_left_comm]
+  simp [A,Nat.add_assoc,Nat.reduceSubDiff] at q ⊢
+  linear_combination q

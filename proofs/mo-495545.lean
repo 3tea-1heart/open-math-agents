@@ -1,22 +1,27 @@
 import OMAStatements.S_mo_495545
-import Mathlib
+import Mathlib.LinearAlgebra.Matrix.ToLin
+import Mathlib.Tactic.Ring
 
 namespace Mo495545Proof
 
 open Finset Matrix
 
-private def mat (T : ℕ → ℕ → ℤ) (N k : ℕ) : Matrix (Fin N) (Fin N) ℤ :=
+def mat (T : ℕ → ℕ → ℤ) (N k : ℕ) : Matrix (Fin N) (Fin N) ℤ :=
   Matrix.of fun i j => T (i + k) (j + k)
 
-private def D (N : ℕ) : Matrix (Fin N) (Fin N) ℤ :=
+def D (N : ℕ) : Matrix (Fin N) (Fin N) ℤ :=
   Matrix.diagonal fun i => (-1 : ℤ) ^ (i : ℕ)
 
-private lemma D_mul_D (N : ℕ) : D N * D N = 1 := by
+lemma D_mul_D (N : ℕ) : D N * D N = 1 := by
   rw [D, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
   congr 1; funext i; rw [← pow_add, ← two_mul, pow_mul]; norm_num
 
-private lemma mat_succ {T : ℕ → ℕ → ℤ} (hlt : ∀ n k, n < k → T n k = 0)
-    (hrec : ∀ n k, T (n + 1) (k + 1) = ∑ i ∈ range (n + 1), T n i * T i k) (N k : ℕ) :
+variable {T : ℕ → ℕ → ℤ} (h0 : ∀ n, T n 0 = 1)
+    (hlt : ∀ n k, n < k → T n k = 0)
+    (hrec : ∀ n k, T (n + 1) (k + 1) = ∑ i ∈ range (n + 1), T n i * T i k)
+
+include hlt hrec in
+lemma mat_succ (N k : ℕ) :
     mat T N (k + 1) = mat T N k * mat T N k := by
   ext i j
   simp only [mat, of_apply, mul_apply]
@@ -26,24 +31,20 @@ private lemma mat_succ {T : ℕ → ℕ → ℤ} (hlt : ∀ n k, n < k → T n k
   have hz : ∑ r ∈ range k, T (i + k) r * T r (j + k) = 0 :=
     sum_eq_zero fun r hr => by rw [hlt r (j + k) (by have := mem_range.mp hr; omega), mul_zero]
   rw [hz, zero_add, Fin.sum_univ_eq_sum_range (fun r => T (i + k) (r + k) * T (r + k) (j + k))]
-  have hcomm : ∑ r ∈ range (i + 1), T (i + k) (k + r) * T (k + r) (j + k) =
-      ∑ r ∈ range (i + 1), T (i + k) (r + k) * T (r + k) (j + k) :=
-    sum_congr rfl fun r _ => by rw [add_comm k r]
-  rw [hcomm]
+  simp_rw [add_comm k]
   refine sum_subset (range_mono (by omega)) fun r hr hnr => ?_
   rw [mem_range] at hr hnr
   rw [hlt (i + k) (r + k) (by omega), zero_mul]
 
-private lemma mat_eq_pow {T : ℕ → ℕ → ℤ} (hlt : ∀ n k, n < k → T n k = 0)
-    (hrec : ∀ n k, T (n + 1) (k + 1) = ∑ i ∈ range (n + 1), T n i * T i k) (N k : ℕ) :
+include hlt hrec in
+lemma mat_eq_pow (N k : ℕ) :
     mat T N k = (mat T N 0) ^ (2 ^ k) := by
   induction k with
   | zero => simp
   | succ k ih => rw [mat_succ hlt hrec, ih, pow_succ, pow_mul, sq]
 
-private lemma mat_mul_conj {T : ℕ → ℕ → ℤ} (h0 : ∀ n, T n 0 = 1)
-    (hlt : ∀ n k, n < k → T n k = 0)
-    (hrec : ∀ n k, T (n + 1) (k + 1) = ∑ i ∈ range (n + 1), T n i * T i k) :
+include h0 hlt hrec in
+lemma mat_mul_conj :
     ∀ N, mat T N 0 * (D N * mat T N 0 * D N) = 1 := by
   intro N
   induction N with
@@ -61,12 +62,8 @@ private lemma mat_mul_conj {T : ℕ → ℕ → ℤ} (h0 : ∀ n, T n 0 = 1)
     simp_rw [hent (N + 1)]
     refine Fin.cases ?_ (fun i' => ?_) i <;> refine Fin.cases ?_ (fun j' => ?_) j
     · rw [Fin.sum_univ_succ]
-      simp only [Fin.val_zero]
-      have hz : ∑ r : Fin N, mat T (N + 1) 0 0 r.succ *
-          ((-1 : ℤ) ^ ((r.succ : ℕ) + 0) * T r.succ 0) = 0 :=
-        sum_eq_zero fun r _ => by simp [mat, hlt 0 (r + 1) (by omega)]
-      rw [hz, add_zero]
-      simp [mat, h0]
+      have h : ∀ r, T 0 (r+1) = 0 := fun r => hlt _ _ (by omega)
+      simp [mat,h,h0]
     · simp only [Matrix.one_apply, (Fin.succ_ne_zero j').symm, ↓reduceIte]
       refine sum_eq_zero fun r _ => ?_
       refine Fin.cases ?_ (fun r' => ?_) r
@@ -90,10 +87,7 @@ private lemma mat_mul_conj {T : ℕ → ℕ → ℤ} (h0 : ∀ n, T n 0 = 1)
       rw [hsum, Matrix.mul_assoc, hAS, Matrix.mul_one]
       simp [A, mat, z, h0]
     · rw [Fin.sum_univ_succ]
-      have hz : mat T (N + 1) 0 i'.succ 0 *
-          ((-1 : ℤ) ^ (((0 : Fin (N + 1)) : ℕ) + (j'.succ : ℕ)) * T ((0 : Fin (N + 1)) : ℕ) j'.succ) = 0 := by
-        simp [hlt 0 (j' + 1) (by omega)]
-      rw [hz, zero_add]
+      simp only [mat,of_apply,Fin.val_zero,Fin.val_succ,hlt 0 (j'+1) (by omega), mul_zero,zero_add]
       have hsq : (A * A) * (D N * (A * A) * D N) = 1 := by
         calc (A * A) * (D N * (A * A) * D N)
             = A * (A * (D N * A * (D N * D N) * A * D N)) := by
@@ -105,27 +99,25 @@ private lemma mat_mul_conj {T : ℕ → ℕ → ℤ} (h0 : ∀ n, T n 0 = 1)
       simp only [Matrix.one_apply, Fin.succ_inj] at hval ⊢
       rw [← hval]
       refine sum_congr rfl fun r _ => ?_
-      simp only [mat, of_apply, D, Matrix.mul_diagonal, Matrix.diagonal_mul, Fin.val_succ,
+      simp only [mat, of_apply, D, Matrix.mul_diagonal, Matrix.diagonal_mul,
         add_zero]
       have hpow : (-1 : ℤ) ^ ((r : ℕ) + 1 + (j' + 1)) = (-1 : ℤ) ^ (r : ℕ) * (-1 : ℤ) ^ (j' : ℕ) := by
         rw [← pow_add, show (r : ℕ) + 1 + (j' + 1) = ((r : ℕ) + j') + 2 by omega, pow_add]; norm_num
       rw [hpow]; ring
 
-private lemma pow_zero_zero {T : ℕ → ℕ → ℤ} (h0 : ∀ n, T n 0 = 1)
-    (hlt : ∀ n k, n < k → T n k = 0) (N p : ℕ) :
+include h0 hlt in
+lemma pow_zero_zero (N p : ℕ) :
     ((mat T (N + 1) 0) ^ p) 0 0 = 1 := by
   induction p with
   | zero => simp
   | succ p ih =>
     rw [pow_succ', Matrix.mul_apply, Fin.sum_univ_succ]
-    have hz : ∑ r : Fin N, mat T (N + 1) 0 0 r.succ * ((mat T (N + 1) 0) ^ p) r.succ 0 = 0 :=
-      sum_eq_zero fun r _ => by simp [mat, hlt 0 (r + 1) (by omega)]
-    rw [hz, add_zero, ih]
-    simp [mat, h0]
+    have h : ∀ r, T 0 (r+1) = 0 := fun r => hlt _ _ (by omega)
+    simp [mat,h,h0] at ih ⊢
+    exact ih
 
-private lemma diff_mulVec_shift {T : ℕ → ℕ → ℤ} (h0 : ∀ n, T n 0 = 1)
-    (hlt : ∀ n k, n < k → T n k = 0)
-    (hrec : ∀ n k, T (n + 1) (k + 1) = ∑ i ∈ range (n + 1), T n i * T i k) (m p : ℕ) :
+include h0 hlt hrec in
+lemma diff_mulVec_shift (m p : ℕ) :
     let N := m + 1
     let A := mat T N 0
     let S := D N * A * D N
@@ -195,7 +187,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_495545.main := by
     simp only [Matrix.sub_apply, D, Matrix.mul_diagonal, Matrix.diagonal_mul, Fin.val_last]
     have h1 : (-1 : ℤ) ^ m * (-1 : ℤ) ^ m = 1 := by
       rw [← pow_add, ← two_mul, pow_mul]; norm_num
-    linear_combination -mat T N 0 (Fin.last m) (Fin.last m) * h1
+    rw [mul_right_comm,h1,one_mul,sub_self]
   rw [hlast, zero_mul, add_zero]
   rw [show ∑ i ∈ range (n - k), T (n - k) i * T (k + i) (k - 1) * (1 + (-1 : ℤ) ^ (n + k + i + 1)) =
       ∑ i : Fin m, T m i * T (k + i) (k - 1) * (1 + (-1 : ℤ) ^ (n + k + i + 1)) from

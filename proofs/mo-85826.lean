@@ -1,62 +1,63 @@
 import OMAStatements.S_mo_85826
-import Mathlib
 
 namespace OMA.P_mo_85826
 
-def R (n k : ℕ) : ZMod n ⊕ ZMod n → ZMod n ⊕ ZMod n → Prop
-  | .inl i, .inr j => (j - i).val < k
-  | .inr j, .inl i => (j - i).val < k
-  | _, _ => False
+def circ (n d : ℕ) : SimpleGraph (Sum (ZMod n) (ZMod n)) :=
+  SimpleGraph.fromRel fun x y => match x, y with
+    | Sum.inl i, Sum.inr j => (j - i).val < d
+    | _, _ => False
 
-def Gk (n k : ℕ) : SimpleGraph (ZMod n ⊕ ZMod n) where
-  Adj := R n k
-  symm := ⟨by rintro (a|a) (b|b) h <;> simp_all [R]⟩
-  loopless := ⟨by rintro (a|a) h <;> simp [R] at h⟩
-
-theorem nb_inl (n k : ℕ) (i : ZMod n) :
-    (Gk n k).neighborSet (.inl i) = Sum.inr '' {j | (j - i).val < k} := by
-  ext w; rcases w with w|w <;> simp [Gk, R, SimpleGraph.mem_neighborSet]
-
-theorem nb_inr (n k : ℕ) (j : ZMod n) :
-    (Gk n k).neighborSet (.inr j) = Sum.inl '' {i | (j - i).val < k} := by
-  ext w; rcases w with w|w <;> simp [Gk, R, SimpleGraph.mem_neighborSet]
-
-theorem card1 (n k : ℕ) [NeZero n] (hk : k ≤ n) (i : ZMod n) :
-    Nat.card {j : ZMod n | (j - i).val < k} = k := by
-  have e : {j : ZMod n | (j - i).val < k} ≃ Fin k :=
-    { toFun := fun j => ⟨(j.1 - i).val, j.2⟩
-      invFun := fun m => ⟨(m.val : ZMod n) + i, by
-        show ((m.val : ZMod n) + i - i).val < k
-        rw [add_sub_cancel_right, ZMod.val_cast_of_lt (by omega)]; exact m.2⟩
-      left_inv := fun j => by ext; simp [ZMod.natCast_zmod_val]
-      right_inv := fun m => by ext; simp [ZMod.val_cast_of_lt (show m.val < n by omega)] }
+lemma card_lt (n : ℕ) [NeZero n] (d : ℕ) (hd : d ≤ n) :
+    Nat.card {k : ZMod n // k.val < d} = d := by
+  have e : {k : ZMod n // k.val < d} ≃ Fin d :=
+    { toFun := fun k => ⟨k.1.val, k.2⟩
+      invFun := fun m => ⟨(m.1 : ZMod n), by
+        rw [ZMod.val_cast_of_lt (lt_of_lt_of_le m.2 hd)]; exact m.2⟩
+      left_inv := fun k => by
+        apply Subtype.ext; simp
+      right_inv := fun m => by
+        apply Fin.ext; simp [ZMod.val_cast_of_lt (lt_of_lt_of_le m.2 hd)] }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fin]
 
-theorem card2 (n k : ℕ) [NeZero n] (hk : k ≤ n) (j : ZMod n) :
-    Nat.card {i : ZMod n | (j - i).val < k} = k := by
-  have e : {i : ZMod n | (j - i).val < k} ≃ Fin k :=
-    { toFun := fun i => ⟨(j - i.1).val, i.2⟩
-      invFun := fun m => ⟨j - (m.val : ZMod n), by
-        show (j - (j - (m.val : ZMod n))).val < k
-        rw [sub_sub_cancel, ZMod.val_cast_of_lt (by omega)]; exact m.2⟩
-      left_inv := fun i => by ext; simp [ZMod.natCast_zmod_val]
-      right_inv := fun m => by ext; simp [ZMod.val_cast_of_lt (show m.val < n by omega)] }
-  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fin]
-
-theorem deg (n k : ℕ) [NeZero n] (hk : k ≤ n) (v : ZMod n ⊕ ZMod n) :
-    OMA.S_mo_85826.degreeOf (Gk n k) v = k := by
+lemma deg_circ (n : ℕ) [NeZero n] (d : ℕ) (hd : d ≤ n) (v : Sum (ZMod n) (ZMod n)) :
+    OMA.S_mo_85826.degreeOf (circ n d) v = d := by
   unfold OMA.S_mo_85826.degreeOf
-  rcases v with i|j
-  · rw [nb_inl, Nat.card_image_of_injective Sum.inr_injective, card1 n k hk]
-  · rw [nb_inr, Nat.card_image_of_injective Sum.inl_injective, card2 n k hk]
+  refine Eq.trans ?_ (card_lt n d hd)
+  rcases v with i | j
+  · apply Nat.card_congr
+    exact
+      { toFun := fun w => match w with
+          | ⟨Sum.inl _, h⟩ => absurd h (by simp [circ, SimpleGraph.fromRel_adj])
+          | ⟨Sum.inr j, h⟩ => ⟨j - i, by simpa [circ, SimpleGraph.fromRel_adj] using h⟩
+        invFun := fun k => ⟨Sum.inr (k.1 + i), by simpa [circ, SimpleGraph.fromRel_adj] using k.2⟩
+        left_inv := by
+          rintro ⟨w | w, h⟩
+          · exact absurd h (by simp [circ, SimpleGraph.fromRel_adj])
+          · simp
+        right_inv := by
+          rintro ⟨k, hk⟩
+          simp }
+  · apply Nat.card_congr
+    exact
+      { toFun := fun w => match w with
+          | ⟨Sum.inr _, h⟩ => absurd h (by simp [circ, SimpleGraph.fromRel_adj])
+          | ⟨Sum.inl i, h⟩ => ⟨j - i, by simpa [circ, SimpleGraph.fromRel_adj] using h⟩
+        invFun := fun k => ⟨Sum.inl (j - k.1), by simpa [circ, SimpleGraph.fromRel_adj] using k.2⟩
+        left_inv := by
+          rintro ⟨w | w, h⟩
+          · simp
+          · exact absurd h (by simp [circ, SimpleGraph.fromRel_adj])
+        right_inv := by
+          rintro ⟨k, hk⟩
+          simp }
 
 end OMA.P_mo_85826
 
-open OMA.P_mo_85826 in
 theorem OMA.solution : type_of% @OMA.S_mo_85826.main := by
   intro n _ p
-  refine ⟨p.map (fun k => Gk n k.val), fun v => ?_⟩
-  rw [PMF.map_comp]
+  refine ⟨p.bind fun d => PMF.pure (OMA.P_mo_85826.circ n d.val), fun v => ?_⟩
+  rw [PMF.map_bind, ← PMF.bind_pure_comp]
   congr 1
-  funext k
-  exact deg n k.val (by omega) v
+  funext d
+  rw [PMF.pure_map, Function.comp_apply,
+    OMA.P_mo_85826.deg_circ n d.val (Nat.lt_succ_iff.mp d.2) v]

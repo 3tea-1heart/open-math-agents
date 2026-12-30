@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_403038
-import Mathlib
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Tactic.ComputeDegree
+import Mathlib.Tactic.FinCases
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 -- Problem: mo-403038, is there a member of the family
 --   x^2 + (x^2 + 1)(a x^8 + b x^6 + c x^5 + d x^4 + e x^3 + f x^2 + g),  a < 0 < g,
@@ -26,24 +30,11 @@ lemma n : Continuous F := by
   fun_prop
 
 lemma k (u v : ℝ) (B : u < v) (h : F u * F v < 0) : ∃ x, u < x ∧ x < v ∧ F x = 0 := by
-  have I : F u ≠ 0 := fun h0 => by
-    rw [h0, zero_mul] at h
-    exact lt_irrefl _ h
-  rcases lt_or_gt_of_ne I with hu | hu
-  · have hv : 0 < F v := by
-      by_contra hneg
-      have h1 : F v ≤ 0 := not_lt.mp hneg
-      have h2 := mul_nonneg_of_nonpos_of_nonpos hu.le h1
-      linarith
-    obtain ⟨x, hx, z⟩ := intermediate_value_Ioo B.le n.continuousOn ⟨hu, hv⟩
-    exact ⟨x, hx.1, hx.2, z⟩
-  · have hv : F v < 0 := by
-      by_contra hneg
-      have h1 : 0 ≤ F v := not_lt.mp hneg
-      have h2 := mul_nonneg hu.le h1
-      linarith
-    obtain ⟨x, hx, z⟩ := intermediate_value_Ioo' B.le n.continuousOn ⟨hv, hu⟩
-    exact ⟨x, hx.1, hx.2, z⟩
+  rcases mul_neg_iff.mp h with ⟨hu,hv⟩|⟨hu,hv⟩
+  · obtain ⟨x,hx,z⟩ := intermediate_value_Ioo' B.le n.continuousOn ⟨hv,hu⟩
+    exact ⟨x,hx.1,hx.2,z⟩
+  · obtain ⟨x,hx,z⟩ := intermediate_value_Ioo B.le n.continuousOn ⟨hu,hv⟩
+    exact ⟨x,hx.1,hx.2,z⟩
 
 noncomputable def p : ℝ[X] :=
   X ^ 2 + (X ^ 2 + 1) * (C (-1 / 25000) * X ^ 8 + C (1 / 64) * X ^ 6 + C (-4 / 25) * X ^ 5 +
@@ -63,27 +54,15 @@ lemma q : p ≠ 0 := by
   simp [F] at h0
 
 lemma E : ∃ r : Fin 10 → ℝ, Function.Injective r ∧ ∀ x : ℝ, F x = 0 ↔ ∃ j, r j = x := by
-  obtain ⟨x0, l0, u0, h0⟩ := k (-100) (-1) (by norm_num) (by unfold F; norm_num)
-  obtain ⟨x1, l1, u1, h1⟩ := k (-1) (-3 / 10) (by norm_num) (by unfold F; norm_num)
-  obtain ⟨x2, l2, u2, h2⟩ := k (-3 / 10) (-1 / 5) (by norm_num) (by unfold F; norm_num)
-  obtain ⟨x3, l3, u3, h3⟩ := k (-1 / 5) (-1 / 10) (by norm_num) (by unfold F; norm_num)
-  obtain ⟨x4, l4, u4, h4⟩ := k (-1 / 10) 0 (by norm_num) (by unfold F; norm_num)
-  obtain ⟨x5, l5, u5, h5⟩ := k 0 1 (by norm_num) (by unfold F; norm_num)
-  obtain ⟨x6, l6, u6, h6⟩ := k 1 (33 / 10) (by norm_num) (by unfold F; norm_num)
-  obtain ⟨x7, l7, u7, h7⟩ := k (33 / 10) 5 (by norm_num) (by unfold F; norm_num)
-  obtain ⟨x8, l8, u8, h8⟩ := k 5 10 (by norm_num) (by unfold F; norm_num)
-  obtain ⟨x9, l9, u9, h9⟩ := k 10 100 (by norm_num) (by unfold F; norm_num)
-  obtain ⟨r, hr⟩ : ∃ r : Fin 10 → ℝ, r = ![x0, x1, x2, x3, x4, x5, x6, x7, x8, x9] := ⟨_, rfl⟩
-  have w : StrictMono r := by
-    intro i j G
-    rw [hr]
-    fin_cases i <;> fin_cases j <;> simp at G ⊢ <;> linarith
-  have s : Function.Injective r := w.injective
-  have o : ∀ j, F (r j) = 0 := by
-    intro j
-    rw [hr]
-    fin_cases j
-    exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
+  let b (i : Fin 11) : ℝ := match i.val with
+    | 0 => -100 | 1 => -1 | 2 => -3/10 | 3 => -1/5 | 4 => -1/10 | 5 => 0
+    | 6 => 1 | 7 => 33/10 | 8 => 5 | 9 => 10 | _ => 100
+  have h (i : Fin 10) := k (b i.castSucc) (b i.succ) (by fin_cases i <;> norm_num [b]) (by
+    fin_cases i <;> norm_num [b,F])
+  choose r lo hi o using h
+  have w : StrictMono r := Fin.strictMono_iff_lt_succ.mpr fun i =>
+    (hi i.castSucc).trans (lo i.succ)
+  have s := w.injective
   have D : ∀ j, r j ∈ p.roots := by
     intro j
     rw [Polynomial.mem_roots q, Polynomial.IsRoot, m]
@@ -99,15 +78,9 @@ lemma E : ∃ r : Fin 10 → ℝ, Function.Injective r ∧ ∀ x : ℝ, F x = 0 
     (Multiset.toFinset_card_le _).trans ((Polynomial.card_roots' p).trans t)
   have J : Finset.univ.image r = p.roots.toFinset :=
     Finset.eq_of_subset_of_card_le A (by rw [y]; exact H)
-  refine ⟨r, s, fun x => ⟨fun hx => ?_, ?_⟩⟩
-  · have hx' : x ∈ p.roots.toFinset := by
-      rw [Multiset.mem_toFinset, Polynomial.mem_roots q, Polynomial.IsRoot, m]
-      exact hx
-    rw [← J] at hx'
-    obtain ⟨j, -, hj⟩ := Finset.mem_image.mp hx'
-    exact ⟨j, hj⟩
-  · rintro ⟨j, rfl⟩
-    exact o j
+  refine ⟨r,s,fun x => ?_⟩
+  have h := Finset.ext_iff.mp J x
+  simpa [Polynomial.mem_roots q,Polynomial.IsRoot,m] using h.symm
 
 end l
 

@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a152009
-import Mathlib
+import Mathlib.Tactic.Linarith
+import Mathlib.Data.Finset.Card
 
 namespace OMA.S_oeis_a152009
 open Classical Finset
@@ -26,15 +27,15 @@ theorem sc (f) (hi : (Set.range f)ᶜ.Infinite) : (Set.range (sieve f))ᶜ.Infin
 theorem rp (f : ℕ → ℕ) (x) : #{n ∈ range x | n ∈ Set.range f} + Nat.count (· ∉ Set.range f) x = x := by
   simpa [Nat.count_eq_card_filter_range] using card_filter_add_card_filter_not (s := range x) (· ∈ Set.range f)
 
-theorem rl (f) (hf : StrictMono f) (hi : (Set.range f)ᶜ.Infinite) (k) (hp : ∀ i ≤ k, f i = tri i) :
+theorem rl (f) (hf : StrictMono f) (hi : (Set.range f)ᶜ.Infinite) (k) (hp : f k = tri k) :
     tri (k+1) ≤ Nat.nth (· ∉ Set.range f) (tri k) + 1 := by
   have := card_le_card (show (range (k+1)).image f ⊆ {n ∈ range (tri k + k + 1) | n ∈ Set.range f} by
-    intro z; simp; rintro i hi rfl; exact ⟨by have := hf.monotone hi; have := hp k le_rfl; omega, i, rfl⟩)
+    intro z; simp; rintro i hi rfl; exact ⟨by have := hf.monotone hi; omega, i, rfl⟩)
   rw [card_image_of_injective _ hf.injective, card_range] at this
   have := (Nat.count_le_iff_le_nth hi).1 (show Nat.count _ (tri k + k + 1) ≤ tri k by have := rp f (tri k + k + 1); omega)
   change _ + 2 ≤ _; omega
 
-theorem re (f) (hf : StrictMono f) (hi : (Set.range f)ᶜ.Infinite) (k) (hp : ∀ i ≤ k, f i = tri i)
+theorem re (f) (hf : StrictMono f) (hi : (Set.range f)ᶜ.Infinite) (k) (hp : f k = tri k)
     (hn : tri (k+1) ≤ f (k+1)) : Nat.nth (· ∉ Set.range f) (tri k) + 1 = tri (k+1) := by
   have := card_le_card (show {n ∈ range (tri (k+1)) | n ∈ Set.range f} ⊆ (range (k+1)).image f by
     intro z; simp; rintro h i rfl; exact ⟨i, Nat.lt_succ_iff.1 (hf.lt_iff_lt.1 (h.trans_le hn)), rfl⟩)
@@ -43,53 +44,38 @@ theorem re (f) (hf : StrictMono f) (hi : (Set.range f)ᶜ.Infinite) (k) (hp : �
   have : tri (k+1) = tri k + k + 2 := rfl
   exact le_antisymm (Nat.nth_lt_of_lt_count (by omega)) (rl f hf hi k hp)
 
-theorem pp {f} (hf : StrictMono f) (hc : (Set.range f)ᶜ.Infinite) {k} (h : ∀ i ≤ k, f i = tri i) :
-    ∀ i ≤ k, sieve f i = tri i := by
-  intro i hi
-  induction i with
-  | zero => rfl
-  | succ i ih =>
-    change Nat.nth _ (sieve f i) + 1 = _
-    rw [ih (by omega)]
-    exact re f hf hc i (fun j hj => h j (by omega)) (h (i+1) hi).ge
+theorem regular (f) (hc : (Set.range f)ᶜ.Infinite) (r : ℕ) :
+    StrictMono (sieve^[r+1] f) ∧ (Set.range (sieve^[r+1] f))ᶜ.Infinite := by
+  induction r with
+  | zero => exact ⟨ss _ hc,sc _ hc⟩
+  | succ r ih => rw [Function.iterate_succ_apply']; exact ⟨ss _ ih.2,sc _ ih.2⟩
 
-theorem sp (f) (hc : (Set.range f)ᶜ.Infinite) (k m) (hm : 2*k+1 ≤ m) : ∀ i ≤ k, (sieve^[m] f) i = tri i := by
+theorem sp (f) (hc : (Set.range f)ᶜ.Infinite) (k m) (hm : 2*k+1 ≤ m) :
+    (sieve^[m] f) k = tri k := by
   induction k generalizing m with
   | zero =>
-    obtain ⟨q, rfl⟩ : ∃ q, m = q+1 := ⟨m-1, by omega⟩
+    obtain ⟨q,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show m ≠ 0 by omega)
     rw [Function.iterate_succ_apply']
-    intro i hi
-    obtain rfl : i = 0 := by omega
     rfl
   | succ k ih =>
-    obtain ⟨q, rfl⟩ : ∃ q, m = q+2 := ⟨m-2, by omega⟩
-    have h := ih q (by omega)
-    have v : StrictMono (sieve^[q] f) ∧ (Set.range (sieve^[q] f))ᶜ.Infinite := by
-      obtain ⟨q, rfl⟩ : ∃ r, q = r+1 := ⟨q-1, by omega⟩
-      rw [Function.iterate_succ_apply']
-      clear h ih hm
-      induction q with
-      | zero => exact ⟨ss _ hc, sc _ hc⟩
-      | succ q ih => rw [Function.iterate_succ_apply']; exact ⟨ss _ ih.2, sc _ ih.2⟩
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-    obtain ⟨hf, hc⟩ := v
-    have a := pp hf hc h
-    have b := pp (ss _ hc) (sc _ hc) a
-    intro i hle
-    rcases hle.lt_or_eq with hlt | rfl
-    · exact b i (by omega)
-    · change Nat.nth _ (sieve _ k) + 1 = _
-      rw [b k le_rfl]
-      refine re _ (ss _ hc) (sc _ hc) k a ?_
-      change _ ≤ Nat.nth _ (sieve (sieve^[q] f) k) + 1
-      rw [a k le_rfl]
-      exact rl _ hf hc k h
+    have move (q : ℕ) (hq : 2*k+1 ≤ q) :
+        (sieve^[q+1] f) (k+1) = step (sieve^[q] f) (tri k) := by
+      have e := ih (q+1) (by omega)
+      rw [Function.iterate_succ_apply'] at e ⊢
+      rw [sieve,e]
+    obtain ⟨q,rfl⟩ : ∃ q, m = q+3 := ⟨m-3,by omega⟩
+    rw [move (q+2) (by omega)]
+    obtain ⟨a,b⟩ := regular f hc (q+1)
+    refine re _ a b k (ih _ (by omega)) ?_
+    rw [move (q+1) (by omega)]
+    obtain ⟨c,d⟩ := regular f hc q
+    exact rl _ c d k (ih _ (by omega))
 
 end OMA.S_oeis_a152009
 
 open OMA.S_oeis_a152009 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a152009.main := fun f hc k => ⟨2*k+1, fun m hm => by
-  rw [sp f hc k m hm k le_rfl]
+  rw [sp f hc k m hm]
   have : ∀ k, (tri k + 1)*2 = (k+1)*(k+2) := fun k => by induction k <;> simp [tri] <;> linarith
   have := this k
   omega⟩

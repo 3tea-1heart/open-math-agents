@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a384184
-import Mathlib
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Data.List.FinRange
 
 /-!
 # The order of the A384184 shuffle
@@ -25,35 +29,23 @@ def step (N i x : ℕ) : ℕ := if x = i then (i+i)%N else if x = (i+i)%N then i
 
 def run (N k len x : ℕ) : ℕ := (List.range' k len).foldl (fun x i => step N i x) x
 
-lemma fold_apply {N : ℕ} (l : List (Fin N)) (p : Equiv.Perm (Fin N)) (x : Fin N) :
-    (l.foldl (fun p i => p.trans (Equiv.swap i (i+i))) p) x =
-      l.foldl (fun x i => Equiv.swap i (i+i) x) (p x) := by
-  induction l generalizing p x with
-  | nil => rfl
-  | cons i l ih => simpa only [List.foldl_cons, Equiv.trans_apply] using ih (p.trans (Equiv.swap i (i+i))) x
-
 lemma swap_val {N : ℕ} (i x : Fin N) :
     (Equiv.swap i (i+i) x).val = step N i.val x.val := by
   simp only [step, Equiv.swap_apply_def, Fin.ext_iff, Fin.val_add]
   split_ifs <;> rfl
 
-lemma fold_val {N : ℕ} (l : List (Fin N)) (x : Fin N) :
-    (l.foldl (fun x i => Equiv.swap i (i+i) x) x).val =
-      (l.map Fin.val).foldl (fun x i => step N i x) x.val := by
-  induction l generalizing x with
-  | nil => rfl
-  | cons i l ih => simpa only [List.foldl_cons, List.map_cons, swap_val] using ih (Equiv.swap i (i+i) x)
-
-
-lemma finRange_vals (N : ℕ) : (List.finRange N).map Fin.val = List.range N := by
-  ext i
-  simp
-
 lemma shuffle_val (N : ℕ) (x : Fin N) : (shuffle N x).val = run N 0 N x.val := by
-  rw [shuffle, OMA.S_oeis_a384184.shuffle, fold_apply, fold_val, finRange_vals]
-  simp [run, List.range_eq_range']
+  have fold (l : List (Fin N)) (p : Equiv.Perm (Fin N)) :
+      ((l.foldl (fun q i => q.trans (Equiv.swap i (i+i))) p) x).val =
+        (l.map Fin.val).foldl (fun y i => step N i y) (p x).val := by
+    induction l generalizing p with
+    | nil => rfl
+    | cons i l ih =>
+      rw [List.foldl_cons,ih,List.map_cons,List.foldl_cons,Equiv.trans_apply,swap_val]
+  have h : (List.finRange N).map Fin.val = List.range N := by ext; simp
+  rw [shuffle,OMA.S_oeis_a384184.shuffle,fold,h]
+  simp [run,List.range_eq_range']
 
-lemma run_zero (N k x : ℕ) : run N k 0 x = x := rfl
 lemma run_succ (N k l x : ℕ) : run N k (l+1) x = run N (k+1) l (step N k x) := by
   simp [run, List.range'_succ]
 
@@ -210,29 +202,12 @@ end ShuffleProof
 
 namespace ShuffleProof
 
-lemma strip_pos (t : ℕ) (ht : 0<t) : 0<strip t := by
+lemma strip_spec (t : ℕ) (ht : 0<t) : 0<strip t ∧ strip t ≤ t ∧ strip t%2=1 := by
   rw [strip]
-  simp only [Nat.ne_of_gt ht, ↓reduceIte]
-  split_ifs with h
-  · exact strip_pos (t/2) (by omega)
-  · exact ht
-termination_by t
-decreasing_by omega
-
-lemma strip_le (t : ℕ) : strip t ≤ t := by
-  rw [strip]
-  split_ifs with hz he
-  · omega
-  · exact (strip_le (t/2)).trans (Nat.div_le_self _ _)
-  · exact le_rfl
-termination_by t
-decreasing_by omega
-
-lemma strip_odd (t : ℕ) (ht : 0<t) : strip t % 2 = 1 := by
-  rw [strip]
-  simp only [Nat.ne_of_gt ht, ↓reduceIte]
-  split_ifs with h
-  · exact strip_odd (t/2) (by omega)
+  simp only [Nat.ne_of_gt ht,↓reduceIte]
+  split_ifs
+  · have := strip_spec (t/2) (by omega)
+    omega
   · omega
 termination_by t
 decreasing_by omega
@@ -299,8 +274,7 @@ lemma shuffle_parity (M : ℕ) (x : Fin (M+M)) :
     have hh : (⟨x.val/2+x.val/2,by omega⟩ : Fin (M+M))=x := by ext; exact hx.symm
     rw [hh] at h
     rw [h]
-    have hs := strip_odd (M+M-x.val/2) (by have:=x.isLt; omega)
-    have hl := strip_le (M+M-x.val/2)
+    have := strip_spec (M+M-x.val/2) (by omega)
     omega
   · have ho : x.val%2=1 := by omega
     rw [shuffle_odd_val (M+M) x ho, up_parity (M+M) x.val (by omega) x.isLt]
@@ -310,16 +284,14 @@ lemma shuffle_twice_even (M j : ℕ) (hj : j<M) :
     (shuffle (M+M) (shuffle (M+M) ⟨j+j,by omega⟩)).val =
       (shuffle M ⟨j,hj⟩).val + (shuffle M ⟨j,hj⟩).val := by
   have hfirst := shuffle_even_val (M+M) j (by omega)
-  have hsodd := strip_odd (M+M-j) (by omega)
-  have hsle := strip_le (M+M-j)
+  have := strip_spec (M+M-j) (by omega)
   have hp : (shuffle (M+M) ⟨j+j,by omega⟩).val % 2 = 1 := by rw [hfirst]; omega
   rw [shuffle_odd_val _ _ hp, hfirst]
   by_cases he : j%2=0
   · obtain ⟨k,hk⟩ : ∃ k, j=k+k := ⟨j/2, by omega⟩
     have hdiff : M+M-j=(M-k)+(M-k) := by omega
     rw [hdiff, strip_twice (M-k) (by omega)]
-    have hlt := strip_le (M-k)
-    have hpos := strip_pos (M-k) (by omega)
+    have := strip_spec (M-k) (by omega)
     have hright := shuffle_even_val M k (by omega)
     have hfin : (⟨k+k,by omega⟩ : Fin M)=⟨j,hj⟩ := by apply Fin.ext; exact hk.symm
     rw [hfin] at hright
@@ -362,11 +334,13 @@ lemma trace_pos (N x t : ℕ) (hN : N%2=1) (hx : 0<x) (hlt : x<N) :
     rw [trace_next]
     exact ⟨double_pos N _ hN ih.1 ih.2, Nat.mod_lt _ (by omega)⟩
 
+lemma deck_odd (d : ℕ) (hd : 0<d) : (2^d+1)%2=1 := by
+  have := dvd_pow_self 2 hd.ne'
+  omega
+
 lemma trace_half (d x t : ℕ) (hd : 0<d) (hx : 0<x) (hlt : x<2^d+1) :
     trace (2^d+1) x (d+t) = (2^d+1)-trace (2^d+1) x t := by
-  have hodd : (2^d+1)%2=1 := by
-    have he : 2∣2^d := dvd_pow_self 2 (by omega : d≠0)
-    omega
+  have hodd := deck_odd d hd
   have hp := trace_pos (2^d+1) x t hodd hx hlt
   have he : 2^d * trace (2^d+1) x t =
       (2^d+1)*(trace (2^d+1) x t-1)+((2^d+1)-trace (2^d+1) x t) := by
@@ -402,9 +376,7 @@ lemma visits_succ (N x t : ℕ) : visits N x (t+1) =
 
 lemma visits_full (d x : ℕ) (hd : 0<d) (hx : 0<x) (hlt : x<2^d+1) :
     visits (2^d+1) x (d+d) = d := by
-  have hodd : (2^d+1)%2=1 := by
-    have he : 2∣2^d := dvd_pow_self 2 (by omega : d≠0)
-    omega
+  have hodd := deck_odd d hd
   rw [visits, Finset.sum_range_add, ← Finset.sum_add_distrib]
   calc
     _ = ∑ i ∈ Finset.range d, 1 := by
@@ -445,9 +417,7 @@ lemma visits_apply (N x t : ℕ) (hN : N%2=1) (hx : 0<x) (hlt : x<N) :
 
 lemma odd_power (d : ℕ) (hd : 0<d) (z : Fin (2^d+1)) (hz : z.val%2=1) :
     (shuffle (2^d+1)^d) z=z := by
-  have hN : (2^d+1)%2=1 := by
-    have he : 2∣2^d := dvd_pow_self 2 (by omega : d≠0)
-    omega
+  have hN := deck_odd d hd
   have hx : 0<z.val := by omega
   have h := visits_apply (2^d+1) z.val (d+d) hN hx z.isLt
   rw [visits_full d z.val hd hx z.isLt] at h
@@ -522,19 +492,12 @@ lemma shuffle_pow_odd_parity (N : ℕ) (hN : N%2=1) (x : Fin N) (hx : x.val%2=1)
 
 lemma shuffle_neg_iterate (N : ℕ) (hN : N%2=1) (x : Fin N) (hx : x.val%2=1) (k : ℕ) :
     (shuffle N^k) (flip N ((shuffle N^k) x))=flip N x := by
-  induction k with
+  induction k generalizing x with
   | zero => rfl
   | succ k ih =>
-    have hp := shuffle_pow_odd_parity N hN x hx k
-    have hs := shuffle_neg_pair N hN ((shuffle N^k) x) hp
-    calc
-      (shuffle N^(k+1)) (flip N ((shuffle N^(k+1)) x)) =
-          (shuffle N^k) (shuffle N (flip N (shuffle N ((shuffle N^k) x)))) := by
-            conv_lhs => arg 1; rw [pow_succ]
-            simp only [Equiv.Perm.mul_apply]
-            rw [pow_succ', Equiv.Perm.mul_apply]
-      _ = (shuffle N^k) (flip N ((shuffle N^k) x)) := by rw [hs]
-      _ = flip N x := ih
+    conv_lhs => arg 1; rw [pow_succ']
+    rw [Equiv.Perm.mul_apply,pow_succ,Equiv.Perm.mul_apply,
+      ih _ (shuffle_odd_parity N hN _ hx),shuffle_neg_pair N hN _ hx]
 
 lemma shuffle_zero (N : ℕ) (hN : N%2=1) :
     shuffle N ⟨0,by omega⟩=⟨0,by omega⟩ := by
@@ -543,21 +506,14 @@ lemma shuffle_zero (N : ℕ) (hN : N%2=1) :
   simpa [strip_of_odd N hN] using h
 
 lemma full_odd_power (d : ℕ) (hd : 0<d) : shuffle (2^d+1)^d=1 := by
-  have hN : (2^d+1)%2=1 := by
-    have he : 2∣2^d := dvd_pow_self 2 (by omega : d≠0)
-    omega
+  have hN := deck_odd d hd
   ext x
   by_cases hx : x.val%2=1
   · exact congrArg Fin.val (odd_power d hd x hx)
   · by_cases hz : x.val=0
-    · have hzero := shuffle_zero (2^d+1) hN
-      have hp : ∀ k, (shuffle (2^d+1)^k) ⟨0,by omega⟩=⟨0,by omega⟩ := by
-        intro k; induction k with
-        | zero => rfl
-        | succ k ih => rw [pow_succ', Equiv.Perm.mul_apply, ih, hzero]
-      have he : x=(⟨0,by omega⟩ : Fin (2^d+1)) := by apply Fin.ext; exact hz
-      rw [he]
-      exact congrArg Fin.val (hp d)
+    · have he : x=(⟨0,by omega⟩ : Fin (2^d+1)) := Fin.ext hz
+      rw [he,Equiv.Perm.coe_pow]
+      exact congrArg Fin.val (Function.iterate_fixed (shuffle_zero _ hN) d)
     · have hv := x.isLt
       have hf := flip_val (2^d+1) x (by omega)
       have ho : (flip (2^d+1) x).val%2=1 := by rw [hf]; omega
@@ -638,17 +594,14 @@ lemma power_commute_apply {α : Type*} (p : Equiv.Perm α) (t : ℕ) (x : α) :
 lemma even_iterate (M j t : ℕ) (hj : j<M) :
     ((shuffle (M+M)^(t+t)) ⟨j+j,by omega⟩).val =
       ((shuffle M^t) ⟨j,hj⟩).val + ((shuffle M^t) ⟨j,hj⟩).val := by
-  induction t with
-  | zero => rfl
-  | succ t ih =>
-    have he : t+1+(t+1)=2+(t+t) := by omega
-    rw [he, pow_add, Equiv.Perm.mul_apply]
-    let y : Fin M := (shuffle M^t) ⟨j,hj⟩
-    have hid : (shuffle (M+M)^(t+t)) ⟨j+j,by omega⟩ =
-        (⟨y.val+y.val,by have:=y.isLt; omega⟩ : Fin (M+M)) := by
-      apply Fin.ext; exact ih
-    rw [hid, pow_two, Equiv.Perm.mul_apply, shuffle_twice_even M y.val y.isLt]
-    rw [pow_succ', Equiv.Perm.mul_apply]
+  let dbl (x : Fin M) : Fin (M+M) := ⟨x.val+x.val,by omega⟩
+  have h : Function.Semiconj dbl (shuffle M) (shuffle (M+M)^2 : Equiv.Perm (Fin (M+M))) := by
+    intro x
+    rw [pow_two,Equiv.Perm.mul_apply]
+    exact Fin.ext (shuffle_twice_even M x.val x.isLt).symm
+  have e := h.iterate_right t ⟨j,hj⟩
+  rw [← Equiv.Perm.coe_pow,← Equiv.Perm.coe_pow,← pow_mul,two_mul] at e
+  exact congrArg Fin.val e.symm
 
 lemma even_pow_eq_iff (M t : ℕ) : shuffle (M+M)^(t+t)=1 ↔ shuffle M^t=1 := by
   constructor
@@ -688,21 +641,16 @@ lemma even_power_parity (M t : ℕ) (hM : 0<M) :
     omega
 
 lemma even_order (M : ℕ) (hM : 0<M) : orderOf (shuffle (M+M))=2*orderOf (shuffle M) := by
-  have hq := orderOf_pos (shuffle M)
-  apply (orderOf_eq_iff (by omega : 0<2*orderOf (shuffle M))).2
-  constructor
-  · have h := (even_pow_eq_iff M (orderOf (shuffle M))).2 (pow_orderOf_eq_one _)
-    simpa [two_mul] using h
-  · intro k hk hkp h
-    have he := even_power_parity M k hM
-    rw [h] at he
-    have hke : k%2=0 := by simpa using he.symm
-    have hhalf : k=k/2+k/2 := by omega
-    rw [hhalf] at h
-    have hqpow := (even_pow_eq_iff M (k/2)).1 h
-    have hd := orderOf_dvd_of_pow_eq_one hqpow
-    have hle := Nat.le_of_dvd (show 0<k/2 by omega) hd
-    omega
+  apply Nat.dvd_antisymm
+  · apply orderOf_dvd_of_pow_eq_one
+    rw [two_mul,even_pow_eq_iff,pow_orderOf_eq_one]
+  · have h := even_power_parity M (orderOf (shuffle (M+M))) hM
+    rw [pow_orderOf_eq_one] at h
+    obtain ⟨k,hk⟩ := Nat.dvd_of_mod_eq_zero (show orderOf (shuffle (M+M))%2=0 from h.symm)
+    have e := pow_orderOf_eq_one (shuffle (M+M))
+    rw [hk,two_mul,even_pow_eq_iff] at e
+    rw [hk]
+    exact Nat.mul_dvd_mul_left _ (orderOf_dvd_of_pow_eq_one e)
 
 end ShuffleProof
 
@@ -722,11 +670,8 @@ lemma scaled_order (n d : ℕ) (hd : 0<d) :
 
 lemma complete (n x : ℕ) (h : n<x) :
     orderOf (shuffle (2^n+2^x))=2^n*(x-n) := by
-  have he : 2^n+2^x=2^n*(2^(x-n)+1) := by
-    have hx : x=n+(x-n) := by omega
-    conv_lhs => arg 2; rw [hx, pow_add]
-    ring
-  rw [he]
+  have hpow : 2^x=2^n*2^(x-n) := by rw [← pow_add,Nat.add_sub_of_le h.le]
+  rw [hpow,add_comm (2^n),← mul_add_one]
   exact scaled_order n (x-n) (by omega)
 
 end ShuffleProof
