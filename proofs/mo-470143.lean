@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_470143
 import Mathlib
+open OMA.S_mo_470143
 
 open MeasureTheory Set Filter
 open scoped ENNReal Topology
@@ -27,12 +28,8 @@ lemma map_neg' : Measure.map (fun x : ℝ => -x) μ0 = μ0 := by
   abel
 
 lemma ae_mem : ∀ᵐ x ∂μ0, x = 1 ∨ x = -1 ∨ x = 0 := by
-  have hS : MeasurableSet {x : ℝ | x = 1 ∨ x = -1 ∨ x = 0} := by
-    have : {x : ℝ | x = 1 ∨ x = -1 ∨ x = 0} = {1, -1, 0} := by ext x; simp
-    rw [this]; exact (Set.toFinite _).measurableSet
   refine Measure.ae_smul_measure ?_ _
-  simp only [ν, ae_add_measure_iff, ae_dirac_iff hS]
-  norm_num
+  simp [ν, ae_add_measure_iff, ae_dirac_eq]
 
 lemma ae_bound : ∀ᵐ x ∂μ0, |x| ≤ 1 := by
   filter_upwards [ae_mem] with x hx
@@ -61,14 +58,14 @@ lemma ae_pi (n : ℕ) :
     ae_mem
 
 lemma pos_int {n : ℕ} (w : Fin n → ℝ) (hw : ∀ i, w i = 1 ∨ w i = -1 ∨ w i = 0) (k : ℕ) :
-    ∃ z : ℤ, OMA.S_mo_470143.position w k = z := by
+    ∃ z : ℤ, position w k = z := by
   induction k with
-  | zero => exact ⟨0, by simp [OMA.S_mo_470143.position]⟩
+  | zero => exact ⟨0, by simp [position]⟩
   | succ k ih =>
     obtain ⟨z, hz⟩ := ih
-    have hs : OMA.S_mo_470143.position w (k+1) =
-        OMA.S_mo_470143.position w k + (if h : k < n then w ⟨k, h⟩ else 0) := by
-      simp only [OMA.S_mo_470143.position, Finset.sum_range_succ]
+    have hs : position w (k+1) =
+        position w k + (if h : k < n then w ⟨k, h⟩ else 0) := by
+      simp only [position, Finset.sum_range_succ]
     rw [hs, hz]
     by_cases h : k < n
     · rw [dif_pos h]
@@ -80,50 +77,31 @@ lemma pos_int {n : ℕ} (w : Fin n → ℝ) (hw : ∀ i, w i = 1 ∨ w i = -1 �
 
 lemma key (m a : ℕ) (hma : m + 1 = a ^ 2) (w : Fin (m+1) → ℝ)
     (hw : ∀ i, w i = 1 ∨ w i = -1 ∨ w i = 0)
-    (hs : w ∈ OMA.S_mo_470143.survives (n := m+1) m) :
-    w ∈ OMA.S_mo_470143.survives (n := m+1) (m+1) := by
+    (hs : w ∈ survives (n := m+1) m) :
+    w ∈ survives (n := m+1) (m+1) := by
   intro j hj0 hjle
   rcases Nat.lt_or_ge j (m+1) with hlt | hge
   · exact hs j hj0 (by omega)
   · have hj : j = m + 1 := le_antisymm hjle hge
     subst hj
     obtain ⟨z, hz⟩ := pos_int w hw m
-    have hsplit : OMA.S_mo_470143.position w (m+1) =
-        OMA.S_mo_470143.position w m + w ⟨m, by omega⟩ := by
-      simp only [OMA.S_mo_470143.position, Finset.sum_range_succ, dif_pos (show m < m + 1 by omega)]
+    have hsplit : position w (m+1) =
+        position w m + w ⟨m, by omega⟩ := by
+      simp only [position, Finset.sum_range_succ, dif_pos (show m < m + 1 by omega)]
     have hzm : (z : ℝ) ^ 2 ≤ m := by
       rcases Nat.eq_zero_or_pos m with h0 | h0
       · subst h0
-        have : OMA.S_mo_470143.position w 0 = 0 := by simp [OMA.S_mo_470143.position]
-        rw [this] at hz
-        have : (z : ℝ) = 0 := hz.symm
-        rw [this]; norm_num
+        simp [position] at hz
+        simp [← hz]
       · have hb := hs m h0 le_rfl
         rw [hz] at hb
-        have h2 : |(z : ℝ)| ^ 2 ≤ (m : ℝ) := by
-          have := (Real.le_sqrt (abs_nonneg _) (Nat.cast_nonneg _)).1 hb
-          exact this
-        simpa [sq_abs] using h2
-    have hzi : z ^ 2 < (a : ℤ) ^ 2 := by
-      have h3 : ((z ^ 2 : ℤ) : ℝ) < ((a : ℤ) ^ 2 : ℤ) := by
-        push_cast
-        have : ((m : ℝ) + 1) = (a : ℝ) ^ 2 := by exact_mod_cast hma
-        linarith
-      exact_mod_cast h3
-    have hza : |z| ≤ (a : ℤ) - 1 := by
-      have : |z| < a := by
-        by_contra hc
-        push Not at hc
-        have : (a : ℤ) ^ 2 ≤ |z| ^ 2 := by
-          have ha0 : (0 : ℤ) ≤ a := by positivity
-          nlinarith
-        rw [sq_abs] at this
-        omega
-      omega
+        simpa using (Real.le_sqrt (abs_nonneg _) (Nat.cast_nonneg _)).1 hb
+    have ha : (m : ℝ) + 1 = (a : ℝ) ^ 2 := by exact_mod_cast hma
+    have hy : (z : ℝ) ^ 2 < (a : ℝ) ^ 2 := by linarith
+    have hza : |z| < (a : ℤ) := by
+      simpa using sq_lt_sq.mp (by exact_mod_cast hy : z ^ 2 < (a : ℤ) ^ 2)
     have hzaR : |(z : ℝ)| ≤ (a : ℝ) - 1 := by
-      have : ((|z| : ℤ) : ℝ) ≤ (((a : ℤ) - 1 : ℤ) : ℝ) := by exact_mod_cast hza
-      push_cast at this
-      exact this
+      exact_mod_cast (by omega : |z| ≤ (a : ℤ) - 1)
     have he : |w ⟨m, by omega⟩| ≤ 1 := by
       rcases hw ⟨m, by omega⟩ with h1 | h1 | h1 <;> rw [h1] <;> norm_num
     rw [hsplit, hz]
@@ -135,13 +113,13 @@ lemma key (m a : ℕ) (hma : m + 1 = a ^ 2) (w : Fin (m+1) → ℝ)
       _ ≤ ((a : ℝ) - 1) + 1 := add_le_add hzaR he
       _ = a := by ring
 
-lemma loss_zero (a : ℕ) (ha : 1 ≤ a) : OMA.S_mo_470143.loss μ0 (a ^ 2) = 0 := by
+lemma loss_zero (a : ℕ) (ha : 1 ≤ a) : loss μ0 (a ^ 2) = 0 := by
   obtain ⟨m, hm⟩ : ∃ m, a ^ 2 = m + 1 := ⟨a ^ 2 - 1, by have := Nat.one_le_pow 2 a ha; omega⟩
   rw [hm]
-  unfold OMA.S_mo_470143.loss
+  unfold loss
   simp only [Nat.add_sub_cancel]
-  have h : (Measure.pi (fun _ : Fin (m+1) => μ0)) (OMA.S_mo_470143.survives m) =
-      (Measure.pi (fun _ : Fin (m+1) => μ0)) (OMA.S_mo_470143.survives (m+1)) := by
+  have h : (Measure.pi (fun _ : Fin (m+1) => μ0)) (survives m) =
+      (Measure.pi (fun _ : Fin (m+1) => μ0)) (survives (m+1)) := by
     apply measure_congr
     rw [Filter.eventuallyEq_set]
     filter_upwards [ae_pi (m+1)] with w hw
