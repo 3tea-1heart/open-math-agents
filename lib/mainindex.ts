@@ -100,6 +100,8 @@ export interface MainIndexReader {
    * keeps the answer a few minutes for the pages and lists). Null when there is no index usable now or on ANY error. Never throws.
    */
   mainProofIds?(now: Date, maxAgeMs?: number): Promise<string[] | null>;
+  /** Which of these problems have a reduction in the index, whatever its number. Null when there is no index usable now or on ANY error. */
+  mainSplit?(ids: string[], now: Date, maxAgeMs?: number): Promise<string[] | null>;
 }
 /** One chunk of a sync (POST /api/queue main_sync, validated by parseMainSync). */
 export type MainSyncRequest = {

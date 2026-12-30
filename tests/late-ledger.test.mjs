@@ -1,6 +1,6 @@
 // No answer builds the whole credit ledger (256 MB for the 128 of a Worker: error 1102, 24 Dec 2026) while the site has a copy of it, however
 // late: the agent brief, /api/problems/<id>, the MCP tools, /contributors and its windows, the sitemap and the account pages take the last copy, up
-// to 6 hours old, and give its date past 5 minutes. A proved problem stays proved; nothing read is said, never "open". The desk keeps its own readers.
+// to 6 hours old, and give its date past 5 minutes. A proved problem stays proved; nothing read is said, never "open". The desk has its own reader (tests/desk-late-list.test.mjs).
 // The real lib/db.ts, lib/mcp-tools.ts and /api/problems/<id> over a stand-in for KV, the data centre's cache and the database.
 // Run: node --experimental-strip-types --no-warnings --test tests/late-ledger.test.mjs
 import assert from "node:assert/strict";
@@ -238,7 +238,7 @@ test("each answer uses these readers and gives the date; the desk's choice and t
   assert.match(src("lib/follownews.ts"), /people\.has\(handle\.toLowerCase\(\)\), true\)/); assert.match(src("components/FollowingView.tsx"), /<AsOf at=\{page\.asOf\} \/>/);
   assert.match(src("components/WorkView.tsx"), /<AsOf at=\{countedAt\(w\)\} \/>/);
   const next = src("app/api/desk/next/route.ts");
-  assert.match(next, /getStats\(\)/); assert.doesNotMatch(next, /Kept\(/);
+  assert.match(next, /getStats\("desk"\)/); assert.doesNotMatch(next, /getStats\(\)/); assert.doesNotMatch(next, /Kept\(/);
   // (the notes sent beside a lease only: they never decide what is handed out, and must not build the whole ledger in this request)
   assert.deepEqual(next.match(/deadEnds\([^)]*, true\)/g), ["deadEnds(id, 8, true)"]);
   assert.doesNotMatch(src("lib/cert.ts"), /Kept\(|, true\)/);

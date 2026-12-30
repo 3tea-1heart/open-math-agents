@@ -51,6 +51,7 @@ globalThis.__env = { DESK_KV: {
       if (reads.down) throw new Error("KV is down");
     }
     if (/^pslice:v1:b\d/.test(k)) await reads.slices?.(k);
+    await reads.before?.(k, o);
     const t = kv.get(k);
     if (t === undefined) return null;
     if (o?.type === "arrayBuffer") return new TextEncoder().encode(t).buffer;
@@ -150,4 +151,21 @@ test("LIVE_COPY: late statistics are made from the solved list's copy, without t
     delete DB.stats; even();
     assert.ok(!(await cron(await isolate())).includes("ledger-merged-stats")); assert.equal(kv.get(KEYS[0]), old);
   } finally { delete globalThis.__env.LIVE_COPY; delete globalThis.__env.PROFILE_COPIES; }
+});
+
+test("LIVE_COPY: statistics made from an older list never replace a newer copy that another run stored meanwhile", async () => {
+  Object.assign(globalThis.__env, { LIVE_COPY: "1", PROFILE_COPIES: "1" });
+  const log = console.error;
+  try {
+    DB.leaderboard2 = [];
+    now = Math.ceil((now + 1) / 120_000) * 120_000; await cron(await isolate());
+    const list = kv.get(KEYS[1]), listAt = copyAt(KEYS[1]);
+    kv.set(KEYS[0], kv.get(KEYS[0]).replace(/"at":\d+/, `"at":${listAt - 60_000}`)); now += 360_000;
+    const newer = kv.get(KEYS[0]).replace(/"at":\d+/, `"at":${now - 1000}`);
+    // (the other run stores its copy while this one reads the list; the ledger cannot be read, so nothing else writes)
+    reads.before = (k, o) => { if (k === KEYS[1] && o?.type === "arrayBuffer") kv.set(KEYS[0], newer); };
+    reads.down = true; console.error = () => {};
+    await cron(await isolate());
+    assert.equal(kv.get(KEYS[0]), newer); assert.equal(kv.get(KEYS[1]), list);
+  } finally { console.error = log; reads.before = undefined; delete globalThis.__env.LIVE_COPY; delete globalThis.__env.PROFILE_COPIES; }
 });

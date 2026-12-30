@@ -1,6 +1,6 @@
 // What a page made for the first time holds in memory (24 Dec 2026: 503, error 1102, on /search 20 minutes after a deploy). A visitor's
 // page never builds the ledger (256 MB for the 128 of a Worker) while there is a copy of any age up to 6 hours: it shows the copy, with
-// its date past 5 minutes. The desk and certificates still never take one over 5 minutes old. The big texts of the build are held at one byte a letter.
+// its date past 5 minutes. Certificates still never take one over 5 minutes old (the desk: tests/desk-late-list.test.mjs). The big texts of the build are held at one byte a letter.
 // Run: node --experimental-strip-types --no-warnings --test tests/cold-memory.test.mjs
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -111,7 +111,7 @@ test("LIVE_COPY off: as before, built past 5 minutes and no date", async () => {
   assert.deepEqual([r.built, ids(r.value), r.db.solvedAsOf(r.value)], [true, ["mo-1"], null]);
 });
 
-test("the readers of the desk and certificates never take a copy over 5 minutes old", async () => {
+test("the readers of the APIs and certificates never take a copy over 5 minutes old", async () => {
   const made = await minute(), kept = [...kv], until = [...ends];
   for (const read of [(db) => db.getStats(), (db) => db.getSolved(), (db) => db.getSolvedNear("Demo1.demo_1"), (db) => db.isActive("Demo1.demo_1"), (db) => db.getSolvedWhere(() => true)]) {
     now = made + 10 * MIN;
@@ -166,7 +166,7 @@ test("a page does not show a proof from this isolate's own ledger that the share
   colo = new Map(); // (the minute job's data centre is another one)
   now = made + 10 * MIN;
   const db = await isolate();
-  await db.getStats(); // (the desk builds the ledger here)
+  await db.getStats(); // (an API that builds the ledger here)
   assert.equal((await db.getSolved()).length, 4);
   for (const read of [(x) => x.getSolvedWhere(() => true, true), (x) => x.getSolvedForPage(), (x) => x.getSolvedNear("Demo3.demo_3", true)]) {
     const here = await read(db), there = (await cold(read)).value;

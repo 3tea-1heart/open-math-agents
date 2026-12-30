@@ -17,6 +17,7 @@ import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditba
 import { biologyProblem } from "@/lib/biology";
 import { LIST_KEY as ELSEWHERE_KEY, addReport, saveReport, type Cleared, type ElsewhereReport, type Report, type ReportKV } from "@/lib/elsewherestore";
 import { globalCopyAt, renewGlobal } from "@/lib/edgecache";
+import { solvedIds } from "@/lib/solved-index";
 import type { SolvedVersion } from "@/lib/solvedview";
 import { idSet, NOREPEAT_DAYS, NOREPEAT_OFF_KEY, noRepeatOn, RELEASED_MAX, STALE, type NoRepeat } from "@/lib/norepeat";
 
@@ -1112,11 +1113,84 @@ const statsMerged = (opts: { staleFor?: number; keepFor?: number }) =>
  * date that is gone after 20 minutes. */
 const statsOut = (s: Stats): Stats => (liveCopyOn() ? { ...s, countedAt: Date.now() } : s);
 // How long past its 5 minutes the merged stats may still be shown by getStatsForPage while they are redone in the
-// background (the colo keeps every copy that long). getStats itself (the desk, which skips solved problems with it, the
-// APIs and the other pages) stays at most 5 minutes old, as before.
+// background (the colo keeps every copy that long). getStats itself stays at most 5 minutes old, as before (the desk: deskSolved).
 const STATS_PAGE_STALE = 900;
-/** The site's counters merged with the ledger (one read, shared by the desk, the APIs and the pages): 5 minutes. */
-export const getStats = () => withLiveCounts(statsMerged({ keepFor: STATS_PAGE_STALE }));
+/** The site's counters merged with the ledger (one read, shared by the APIs and the pages): 5 minutes. "desk": what it skips (deskSolved). */
+export function getStats(): Promise<Stats>;
+export function getStats(reader: "desk"): Promise<DeskSolved | null>;
+export function getStats(reader?: "desk"): Promise<Stats | DeskSolved | null> {
+  return reader === "desk" && liveCopyOn() ? deskSolved() : withLiveCounts(statsMerged({ keepFor: STATS_PAGE_STALE }));
+}
+type DeskSolved = Pick<Stats, "solved"> & { at?: number };
+/** A copy of the statistics' last copy, kept two days: what is solved stays solved, so the desk skips it however long no newer one is made. */
+const FLOOR_KEY = "desk-solved-floor", FLOOR_MS = 48 * 3_600_000;
+let DESK_UNION: { base: Stats["solved"]; other: number; solved: Stats["solved"] } | null = null;
+/**
+ * (LIVE_COPY) The desk's solved list, never from the ledger (30 Dec 2026: nearly every /api/desk/next answered 503, error 1102: the copy was over
+ * 5 minutes old and the request built the ledger): the newer of the two copies, whatever its age up to two days, with what only the older one
+ * has. at: the newer one's date, for the desk to judge its age when it matters (lib/deskclosed.ts). Null without any: nothing is handed out.
+ */
+async function deskSolved(): Promise<DeskSolved | null> {
+  const of = async (key: string) => {
+    const copy = await keptCopy<Stats>(key, FLOOR_MS, "value").catch(() => null);
+    return copy && Array.isArray(copy.value?.solved) && copy.value.solved.length ? { at: copy.at, solved: copy.value.solved } : null;
+  };
+  const [stats, floorAt] = await Promise.all([of(STATS_KEY), floorDate()]);
+  const floor = floorAt > (stats?.at ?? 0) ? await of(FLOOR_KEY) : null;
+  if (!floor && floorAt > (stats?.at ?? 0) && Date.now() - floorAt < FLOOR_MS) return null; // (the newer one is there and cannot be read)
+  const newest = floor ?? stats;
+  if (!newest) return null;
+  const base = newest.solved, other = floor ? stats?.at ?? 0 : floorAt === newest.at ? 0 : floorAt;
+  if (other && (DESK_UNION?.base !== base || DESK_UNION.other !== other)) {
+    const have = solvedIds(base), more = floor ? stats!.solved.filter((s) => !have.has(s.problem_id)) : await floorRows((id) => !have.has(id));
+    if (more) DESK_UNION = { base, other, solved: more.length ? [...base, ...more] : base };
+    else FLOOR_SEEN.at = 0; // (tried again in a minute)
+  }
+  return { solved: other && DESK_UNION?.base === base ? DESK_UNION.solved : base, at: newest.at };
+}
+/** The second copy's date, looked at once a minute by an isolate. */
+let FLOOR_SEEN = { at: 0, read: 0 };
+async function floorDate(): Promise<number> {
+  if (Date.now() - FLOOR_SEEN.read >= 60_000) FLOOR_SEEN = { at: Math.max(FLOOR_SEEN.at, await globalCopyAt(FLOOR_KEY)), read: Date.now() };
+  return FLOOR_SEEN.at;
+}
+/** The rows of the second copy that `keep` wants, read a few thousand at a time and never parsed whole beside the other copy; null when unread. */
+const FLOOR_FLIGHT = new Map<string, Flight>();
+function floorRows(keep: (id: string) => boolean): Promise<Stats["solved"] | null> {
+  const running = joinFlight(FLOOR_FLIGHT, "floor", () => floorRows(keep));
+  if (running) return running;
+  const p = readFloorRows(keep).finally(() => { if (FLOOR_FLIGHT.get("floor")?.p === p) FLOOR_FLIGHT.delete("floor"); });
+  FLOOR_FLIGHT.set("floor", { p, at: Date.now() });
+  return p;
+}
+async function readFloorRows(keep: (id: string) => boolean): Promise<Stats["solved"] | null> {
+  try {
+    const bytes = await (cfEnv as unknown as { DESK_KV?: { get(k: string, o: { type: "arrayBuffer"; cacheTtl: number }): Promise<unknown> } }).DESK_KV
+      ?.get(kvJsonKey(FLOOR_KEY), { type: "arrayBuffer", cacheTtl: 30 });
+    if (!(bytes instanceof ArrayBuffer)) return null;
+    const all = new Uint8Array(bytes), text = new TextDecoder(), rows: Stats["solved"] = [];
+    let seen = 0;
+    for (let from = 0; from < all.length;) {
+      let to = Math.min(all.length, from + 262_144);
+      while (to < all.length && all[to - 1] !== 125) to++; // (to the end of a row: "}")
+      for (const m of text.decode(all.subarray(from, to)).matchAll(/\{"problem_id":"([^"\\]+)","polarity":"(\w+)"\}/g)) {
+        seen++;
+        if (keep(m[1])) rows.push({ problem_id: m[1], polarity: m[2] });
+      }
+      from = to;
+    }
+    return seen ? rows : null;
+  } catch (e) { console.error("desk floor", e); return null; }
+}
+/** (the minute job, before anything that may not fit in memory) That copy, as it is and with its date: hourly, or once the statistics are late. */
+async function keepFloor(statsAt: number): Promise<void> {
+  const floorAt = await globalCopyAt(FLOOR_KEY), now = Date.now();
+  if (!statsAt || floorAt >= statsAt || (now - statsAt < 600_000 && now - floorAt < 3_600_000)) return;
+  const store = (cfEnv as unknown as { DESK_KV?: { get(k: string, o: { type: "arrayBuffer"; cacheTtl: number }): Promise<unknown>; put(k: string, v: ArrayBuffer, o: { expirationTtl: number }): Promise<void> } }).DESK_KV;
+  const bytes = await store?.get(kvJsonKey(STATS_KEY), { type: "arrayBuffer", cacheTtl: 30 });
+  // (125: "}", the end of a copy that was not cut)
+  if (bytes instanceof ArrayBuffer && new Uint8Array(bytes).at(-1) === 125) await store!.put(kvJsonKey(FLOOR_KEY), bytes, { expirationTtl: FLOOR_MS / 1000 });
+}
 /** getStats for display where a figure a few minutes old is harmless (/contributors shows only its "ever joined"
  * count): past 5 minutes the last copy is shown at once (up to STATS_PAGE_STALE) and the merge is redone in the
  * background. 9 Dec: without it a tab click on /contributors waited for the whole ledger merge whenever the stats were
@@ -1185,7 +1259,7 @@ function solvedFromBase(): Solved[] | null {
 }
 // How long past its 5 minutes the merged solved list may still be shown by getSolvedForPage while it is redone in the
 // background. The colo keeps its copy that long for every reader, but only getSolvedForPage is ever served one past
-// 5 minutes: getSolved (agents' briefs, /api/problems/[id], certificates) and getStats (which the desk
+// 5 minutes: getSolved (agents' briefs, /api/problems/[id], certificates) and getStats (which the APIs
 // uses to skip solved problems) stay at most 5 minutes old.
 const SOLVED_PAGE_STALE = 1800;
 /** How long its shared copies stay: with LIVE_COPY as long as the statistics (KEPT_FOR), for the pages that date them. */
@@ -1570,6 +1644,7 @@ export const laterProofsDb = async (): Promise<Solved[] | null> => {
 export async function renewLedgerMerges(): Promise<string[]> {
   if (!deskOnline || recent(CRON.tables) || recent(CRON.slices)) return [];
   const { due, listAt, statsAt } = await mergesDue();
+  if (liveCopyOn()) await keepFloor(statsAt).catch((e) => console.error("desk floor", e));
   if (!due) return [];
   CRON.merges = Date.now();
   try {
@@ -1611,7 +1686,8 @@ async function statsFromList(after: number): Promise<boolean> {
     }
     return { add, today, at: list.at };
   })();
-  if (!extra) return false;
+  // (never over a newer copy that another run stored meanwhile, as far as KV shows it here: a write is seen up to about a minute late)
+  if (!extra || await globalCopyAt(STATS_KEY) >= extra.at) return false;
   const value: Stats = { ...s, solved: [...s.solved, ...extra.add], solvedToday: s.solvedToday + extra.today, contributors: Math.max(s.contributors, joined), countedAt: extra.at };
   const writes: Promise<boolean>[] = [];
   return await renewGlobal(STATS_KEY, 300, KEPT_FOR, async () => ({ value, ok: true }), writes, extra.at) && (await Promise.all(writes)).every(Boolean);
@@ -1817,7 +1893,8 @@ export async function isActive(id: string, old = false): Promise<boolean> {
   if (ACTIVE && Date.now() - ACTIVE.at < MERGE_TTL) return holds(ACTIVE.set);
   const t = await sharedCopy<string[]>(ACTIVE_KEY, 300);
   const held = t && !("value" in t) ? holdsId(t, id) : null;
-  return held ?? (old && !t && liveCopyOn() ? true : holds(await getActiveIds()));
+  if (held === null && old && liveCopyOn()) return !t || !("value" in t) || !t.value.length || t.value.includes(id);
+  return held ?? holds(await getActiveIds());
 }
 
 /** The desk's own calls, for lib/team.ts (the team board of supabase/pending-review/022_swarm.sql): the cached read or

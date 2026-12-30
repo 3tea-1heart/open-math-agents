@@ -3435,6 +3435,28 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     }
   }
   /**
+   * lib/mainindex.ts MainIndexReader.mainSplit: which of these problems have a reductions/<id>.R<n>.lean, one path range of the primary key per
+   * id (":" follows "9"), 500 ids a statement, in one transaction with the record as mainSnapshot.
+   */
+  async mainSplit(ids: string[], now: Date, maxAgeMs: number = MAIN_MAX_AGE_MS): Promise<string[] | null> {
+    try {
+      await this.init();
+      const stmts = [this.db.prepare("SELECT commit_sha, observed_at, pending FROM main_sync WHERE k = 1")];
+      for (let i = 0; i < ids.length; i += 500) {
+        stmts.push(this.db.prepare(
+          `SELECT j.value AS id FROM json_each(?) j WHERE EXISTS (SELECT 1 FROM main_files WHERE path >= 'reductions/' || j.value || '.R0'
+             AND path < 'reductions/' || j.value || '.R:' AND load_gen = (SELECT load_gen FROM main_sync WHERE k = 1))`,
+        ).bind(JSON.stringify(ids.slice(i, i + 500))));
+      }
+      const res = (await this.db.batch(stmts)) as { results?: Record<string, unknown>[] }[];
+      if (!Array.isArray(res) || res.length !== stmts.length || !res.every((r) => Array.isArray(r?.results))) return null;
+      const m = res[0].results![0] as { commit_sha: string; observed_at: string | null; pending: string | null } | undefined;
+      return m && mainUsable(m, now, maxAgeMs) ? res.slice(1).flatMap((r) => r.results!.map((x) => String(x.id))) : null;
+    } catch {
+      return null;
+    }
+  }
+  /**
    * lib/mainindex.ts MainIndexReader.mainProofIds: the ids of every proofs/<id>.lean of the usable index, read by path in pages of
    * MAIN_PROOF_IDS_PAGE (only the path column: about 114,000 rows in Dec 2026), all at the index's load generation as read first.
    * Null when the index cannot be used now, when it changed generation during the read, or on any error.
