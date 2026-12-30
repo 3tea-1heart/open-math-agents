@@ -9,9 +9,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a089640.main := by
     simp [a, ways]
     ring
   rw [key]
-  ext n
-  rcases lt_or_ge n 6 with h | h
-  · interval_cases n <;> simp [coeff_X_pow_mul', coeff_X_pow, coeff_X, a, ways]
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
+  ext (_ | _ | _ | _ | _ | _ | n) <;>
     simp [coeff_X_pow_mul', coeff_X_pow, coeff_X, a, ways]
-    ring
+  all_goals ring
