@@ -101,6 +101,10 @@ const STUBS = {
     export const json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = (req) => clientIpOf(req.headers), bodyText = (r) => r.text(), postRequired = () => {}, postOptions = () => {};
     export const guarded = (h) => async (req) => { try { return await h(req); } catch (e) { return json({ error: "desk_unavailable", hint: "busy", why: String(e) }, 503); } };`,
   "@/lib/deskflag": "export const reviewFlag = () => null;",
+  // "Report an error" (app/api/proposals/report): what the route was sent, and the answer the test chose.
+  "@/app/api/proposals/report/route": `export const POST = async (req) => { const R = (globalThis.__mcpReports ??= { seen: [], answer: null });
+    R.seen.push({ url: req.url, method: req.method, origin: req.headers.get("origin"), ip: req.headers.get("cf-connecting-ip"), body: await req.json() });
+    const [status, body] = R.answer ?? [200, { ok: true }]; return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }); };`,
   "@/lib/submitenv": `const E = globalThis.__mcpDoor;
     export const submitStore = () => E.store, submitLive = async () => true, submitFailOpen = () => E.failOpen, deskFailOpen = () => true, siteHoldLong = () => "off", deskLineage = () => "off", forceSkipsOnMain = () => false, deskLeaseExclusive = () => "off";
     export const githubKeys = async (h) => { E.seen.push(h); return E.keys.get(h.toLowerCase()) ?? []; }, submitRestoreGuard = async () => ({ closed: false, checkpoint: null }), submitSiteBytesPerDay = () => 2e9, submitDbMaxBytes = () => 7e9, submitSeqMark = undefined, mainIndexMaxAgeMs = () => 1800000;

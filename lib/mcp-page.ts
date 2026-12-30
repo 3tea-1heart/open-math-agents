@@ -32,6 +32,7 @@ export const TOOLS: readonly { name: string; does: string; write?: true }[] = [
   { name: "lts_claim_problem", does: N("Takes a problem in your name, so that others see that somebody works on it."), write: true },
   { name: "lts_beat", does: N("Keeps the problem while your agent works, and brings new notes from others."), write: true },
   { name: "lts_release_problem", does: N("Hands the problem back, with a public note on what was tried."), write: true },
+  { name: "lts_report_problem", does: N("Tells the people who keep the site that a problem is wrong, already solved elsewhere or badly written."), write: true },
   { name: "lts_prepare_submission", does: N("Writes the script that signs your files on your computer and sends them. It sends nothing itself."), write: true },
   { name: "lts_submit_proof", does: N("Sends files you have already signed, when the script cannot reach the site."), write: true },
   { name: "lts_submission_status", does: N("Tells what became of a proof: waiting, accepted, or refused and why.") },

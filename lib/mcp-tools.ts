@@ -306,7 +306,7 @@ function fromForeignPage(headers: Headers): boolean {
 }
 
 /** The tools that read a problem, search or ask the desk for each call: a lower limit (lib/mcp-limit.ts). Never a beat or a release. */
-const COSTLY = new Set(["lts_find_problems", "lts_get_problem", "lts_next_problems", "lts_get_workspace", "lts_submission_status", "lts_claim_problem", "lts_submit_proof"]);
+const COSTLY = new Set(["lts_find_problems", "lts_get_problem", "lts_next_problems", "lts_get_workspace", "lts_submission_status", "lts_claim_problem", "lts_submit_proof", "lts_report_problem"]);
 
 export async function callTool(name: string, args: unknown, ctx: ToolCtx = { headers: new Headers(), bytes: 0 }): Promise<ToolResult> {
   const tool = toolOf(name);
