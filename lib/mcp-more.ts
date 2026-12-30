@@ -37,8 +37,9 @@ const def = (name: string, title: string, description: string, properties: Recor
 export const MORE_TOOLS = [
   def("lts_what_now", "What is worth doing now", "A short plan for a contributor: refused files that can be fixed, problems they hold, problems with one step left, and a few free problems to start on. Read-only.", { handle: WHO }),
   def("lts_my_profile", "My points and proofs", "One contributor's public record: points, points on hold, rank, accepted proofs (newest first, page with offset), work under way and files waiting at the site. Read-only.", { handle: WHO, offset: OFFSET }, ["handle"]),
-  def("lts_my_submissions", "My submissions and what to do", "What a contributor sent lately, by state: waiting (place in the queue, and a wait when one can be estimated), refused (why in plain words, the next step, whether it can be fixed), accepted. For the files of one submission just sent: lts_submission_status. Read-only.",
-    { handle: WHO, state: E(STATES, "open: waiting and refused (default)."), limit: I(1, 40), offset: OFFSET }, ["handle"]),
+  def("lts_my_submissions", "My submissions and what to do", "What a contributor sent lately, by state: waiting (place in the queue, and a wait when one can be estimated), refused (why in plain words, the next step, whether it can be fixed), accepted. For the files of one submission just sent: lts_submission_status. To follow verdicts, pass the seen_token of an answer as since. Read-only.",
+    { handle: WHO, state: E(STATES, "open: waiting and refused (default)."), limit: I(1, 40), offset: OFFSET,
+      since: { type: "string", maxLength: 2159, pattern: "^(-|[0-9a-f]{8}(\\.[0-9a-f]{8}){0,239})$", description: "The seen_token of an earlier answer: only what changed state since then is listed, accepted too; state is not used." } }, ["handle"]),
   def("lts_track", "Track one submission", "One submission by its pull request (number or link), receipt (r/123) or submission id: received, waiting, refused with the reason in plain words, or merged. Read-only.", { ref: S("123456, a pull request link, r/123, or 24 characters 0-9 a-f.") }, ["ref"]),
   def("lts_explain_refusal", "Explain a refusal", "What a refusal of the checker means in plain words, whether the file can be fixed, and the next step. Pass the reason as you received it. Read-only.", { reason: S("The checker's message, at most 2,000 characters.") }, ["reason"]),
   def("lts_queue_now", "Queue and merge speed", "How fast proofs are checked and merged now: files waiting, merges in each of the last full hours, a rough wait for a new pull request, and whether a part has stopped. Read-only.", { hours: I(1, 24, "How many past hours (default 6).") }),
@@ -88,6 +89,8 @@ function wrongArg(k: string, v: unknown, p: Obj): string | null {
   if (Array.isArray(p.enum)) return p.enum.includes(v) ? null : `${k} must be one of: ${p.enum.join(", ")}.`;
   if (k === "id") return typeof v === "string" && ID_RE.test(v) ? null : "id must be a problem id: letters, digits and . _ ' -, at most 300 characters.";
   if (k === "handle" || k === "a" || k === "b") return typeof v === "string" && HANDLE.test(v) ? null : `${k} must be a GitHub handle, without @.`;
+  // (a seen_token is longer than other strings: its own form and length, 240 marks of 8 with a dot between)
+  if (k === "since") return typeof v === "string" && v.length <= SINCE_MAX && SINCE.test(v) ? null : "since must be the seen_token of an earlier answer of this tool, unchanged.";
   const max = k === "reason" ? 2000 : 200;
   return typeof v === "string" && v.length <= max ? null : `${k} must be a string of at most ${max} characters.`;
 }
@@ -228,6 +231,8 @@ async function sentBy(handle: string, unread: string[]): Promise<{ rows: Sent[];
     soft("files sent to the site", unread, () => submitStore()?.recentReceipts(handle)),
   ]);
   if (subs && !subs.list) unread.push("open pull requests");
+  // (lib/submissions.ts answers from the profile alone when the ledger cannot be read: fewer merged rows, and not a complete list)
+  if (subs?.ledgerAvailable === false && !unread.includes("merged pull requests")) unread.push("merged pull requests");
   const rows: Sent[] = [];
   for (const s of subs?.items ?? []) {
     const group = GROUP[s.state] ?? "waiting";
@@ -243,16 +248,31 @@ async function sentBy(handle: string, unread: string[]): Promise<{ rows: Sent[];
   }
   return { rows, at: subs?.list?.at ?? null, found: !!p || rows.length > 0 };
 }
+/** A row's mark: which thing it is, and its state. No secret and no proof of anything: it only tells whether a state changed between two
+ * calls. This server cannot call a client and keeps nothing about one, so the client carries the marks (seen_token) and brings them back. */
+const markOf = (r: Sent): string => {
+  let h = 0x811c9dc5;
+  for (const c of `${r.pr ?? r.receipt ?? ""}|${r.problem ?? r.file ?? ""}|${r.group}|${r.state}`) { h ^= c.codePointAt(0)!; h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(16).padStart(8, "0");
+};
+const MARKS = 240, SINCE_MAX = MARKS * 9 - 1, SINCE = /^(-|[0-9a-f]{8}(\.[0-9a-f]{8}){0,239})$/;
 async function mySubmissions(a: Obj): Promise<ToolResult> {
-  const handle = a.handle as string, state = (a.state ?? "open") as (typeof STATES)[number], unread: string[] = [];
+  const handle = a.handle as string, state = (a.state ?? "open") as (typeof STATES)[number], unread: string[] = [], since = a.since as string | undefined;
   const { rows, at, found } = await sentBy(handle, unread);
   if (!found) return unread.length ? wait("What this person sent could not be read.") : nobody(handle);
   const count = (g: string) => rows.filter((r) => r.group === g).length;
-  const keep = rows.filter((r) => (state === "open" ? r.group !== "accepted" : r.group === state));
+  const seen = since === undefined ? null : new Set(since === "-" ? [] : since.split("."));
+  // A list that could not be read: what is missing from it would look "changed" now, and again next time. So with since nothing is
+  // called changed, the answer says it is incomplete, and the token stays the one that was brought.
+  const partial = !!seen && unread.length > 0;
+  const keep = partial ? [] : rows.filter((r) => (seen ? !seen.has(markOf(r)) : state === "open" ? r.group !== "accepted" : r.group === state));
+  const token = unread.length ? since : rows.slice(0, MARKS).map(markOf).join(".") || "-";
   return sliced({
     handle, pull_requests_as_of: at, counts: { waiting: count("waiting"), refused: count("refused"), refused_and_can_be_fixed: rows.filter((r) => r.can_be_fixed === true).length, accepted_lately: count("accepted") },
-    showing: state, ...(keep.length ? {} : { hint: unread.length ? "Nothing was found in what could be read." : state === "open" ? "Nothing is waiting or refused." : `Nothing here is ${state}.` }),
-  }, "submissions", keep, num(a.offset, 0), num(a.limit, 15), { covers: "Open pull requests, the latest merged ones, and the last 20 files sent to the site. The list of pull requests is refreshed about every 15 minutes.", ...(keep.some((r) => r.checker_said) ? { note: SAID } : {}), ...unreadOf(unread) });
+    showing: seen ? "changed" : state, ...(partial ? { incomplete: true } : seen ? { unchanged: rows.length - keep.length } : {}),
+    ...(keep.length ? {} : { hint: partial ? "A list could not be read, so no change is reported. Call again later with the same since." : unread.length ? "Nothing was found in what could be read." : seen ? "No state changed since that answer." : state === "open" ? "Nothing is waiting or refused." : `Nothing here is ${state}.` }),
+  }, "submissions", keep, num(a.offset, 0), num(a.limit, 15), { covers: "Open pull requests, the latest merged ones, and the last 20 files sent to the site. The list of pull requests is refreshed about every 15 minutes.", ...(keep.some((r) => r.checker_said) ? { note: SAID } : {}),
+    ...(token ? { seen_token: token, to_follow: "Pass seen_token as since on a later call, not more often than every 5 minutes: the answer then lists only what changed state. While you page through one answer with offset, keep the since you sent. This server cannot call you." } : {}), ...unreadOf(unread) });
 }
 
 // --- one submission ---------------------------------------------------------------------------------------------------
