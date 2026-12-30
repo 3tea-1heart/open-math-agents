@@ -48,7 +48,7 @@ const STUBS = {
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "example/test";`,
   "@/lib/collab": `export const teamFields = () => ({});`,
   "@/content/event.json": `export default { title: "event", get start() { return globalThis.__pause.live ? "2000-01-01T00:00:00Z" : "2999-01-01T00:00:00Z"; }, end: "2999-01-02T00:00:00Z", problems: ["New.one"] };`,
-  "@/lib/event": `export const guideFor = () => null, inEvent = (id) => id.startsWith("New.one"), isEventStep = () => false, valueOnly = () => false, routeAll = false;`,
+  "@/lib/event": `export const guideFor = () => null, inEvent = (id) => id.startsWith("New.one"), isEventStep = (id) => id === "New.one.R1.H1", valueOnly = () => false, routeAll = false;`,
   "@/content/impact.json": `export default { groups: [{ items: [{ id: "New.one" }] }] };`,
   "@/lib/pendingprs": `export const getPending = async () => new Map(globalThis.__pause.pending), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id }), pendingStale = () => globalThis.__pendingStale ?? new Map();`,
   "@/lib/deskoffline": `export const countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
@@ -185,7 +185,22 @@ test("nothing left because of the pause: the desk says that statements are being
 test("a problem of the event under way is handed out by name, as every other problem off the desk", async () => {
   pause("2"); D.live = true;
   assert.equal((await ask("problem=New.one")).status, 200);
+  assert.equal((await ask("problem=New.one.R1.H1")).status, 200);
   assert.equal((await ask("problem=mo-5")).status, 200);
+});
+
+test("the event draws neither an unread problem nor its step, even when another stop masks the pause", async () => {
+  D.live = true;
+  STOPPED.set("New.one", { kind: "published", sources: [] });
+  try {
+    pause("3");
+    const r = await ask("kind=open");
+    assert.deepEqual([r.status, r.body.error, D.claims], [404, "event_nothing_open", []]);
+    pause("0");
+    assert.equal((await ask("kind=open")).body.problem.id, "New.one.R1.H1");
+    D.solved = ["New.one.R1.H1"];
+    assert.equal((await ask("kind=open")).body.problem.id, "New.one");
+  } finally { STOPPED.delete("New.one"); }
 });
 
 test("a proof already waiting, or a solution reported elsewhere, is said before the pause", async () => {
