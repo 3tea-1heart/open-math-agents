@@ -506,6 +506,8 @@ jobs:
         run: bash tests/test_read_tree.sh
       - name: The other readers (CodeQL, physics-check), and GitHub's archive over HTTP (redirect, export attributes, submodules)
         run: bash tests/test_read_tree_users.sh
+      - name: The folders from the list of main's files, no Git read (READ_LIST, a local REST API)
+        run: bash tests/test_read_tree_list.sh
       - name: Mirror base artifacts (offline build, publication, disk and fetch retries)
         run: bash tests/test_mirror.sh --artifact-only
       - name: Mirror base GitHub fetch (stub git - 429, no-progress kill, wall cap, backoff budget)

@@ -23,6 +23,10 @@
 #   read_tree.sh sparse [COMMIT [DEPTH]]
 #                                two Git reads: the commit and its folders, then the files that $PATTERNS (sparse-checkout
 #                                lines) selects, all at once. The files are written to the current directory.
+#                                With READ_LIST=1, one commit alone (DEPTH 1): without the first of the two, and without both when at most
+#                                READ_LIST_MOST files are left to read: the folders are made again from the list of main's files in the
+#                                artifact check-source and GitHub's comparison with it (REST, as check-proof does; the job needs
+#                                "actions: read"), and must give the commit's own tree id. Anything else: the Git reads.
 #   read_tree.sh rest            in the repository that share wrote (its tree.tar opened in the current directory): one Git read, the
 #                                files that $PATTERNS selects and share left out (the site job: the statements). None is left: no read.
 # In: GITHUB_SHA (the commit under test, the default COMMIT), GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_API_URL (share, whole, fill, part),
@@ -252,6 +256,60 @@ chosen() { # <file>: the ids of the contents of $sha, the current repository's H
   git ls-files -s -t | awk '$1 != "S" && $2 != "160000" { print $3 }' | sort -u > "$1"
 }
 
+read -r -d '' LIST <<'EOF' || true
+import concurrent.futures, importlib.util, os, pathlib, subprocess, sys
+sys.dont_write_bytecode = True
+what, state, sha, most = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("check_source", state + "/check_source.py")
+cs = importlib.util.module_from_spec(spec); spec.loader.exec_module(cs)
+cs.STATE, cs.PATIENCE = pathlib.Path(state), 60   # (its waits in all: Git is there)
+git = lambda *a, data=None: subprocess.run(["git", *a], input=data, check=True, stdout=subprocess.PIPE).stdout
+def folders():
+    """Every folder of the commit, from the saved list of main's files and what differs. Prints the id of the whole."""
+    copy = cs.saved_copy() or sys.exit("no saved list of main's files")
+    base, files = cs.read_index(copy)
+    cs.apply(files, cs.changes(base, sha, [0] * 6)[0])
+    git("update-index", "-z", "--index-info", data=b"".join(b"%s %s\t%s\0" % (m.encode(), i.encode(), os.fsencode(p)) for p, (m, i) in files.items()))
+    sys.stdout.buffer.write(git("write-tree", "--missing-ok"))
+def files():
+    """The contents whose ids are on the standard input: those the artifact holds, then the others from GitHub's raw host, each checked."""
+    want, got = set(sys.stdin.read().split()), {}
+    with cs.archive((cs.STATE / "copy.zip").read_bytes()) as inner:
+        for m in inner:
+            if m.isreg() and m.name != "index.json":
+                data = inner.extractfile(m).read(); i = cs.object_id("blob", data)
+                if i in want: got[i] = data
+    paths = {i: p for e in git("ls-tree", "-r", "-z", sha).split(b"\0") if e for h, p in [e.split(b"\t", 1)] for i in [h.split()[2].decode()] if i in want and i not in got}
+    if len(paths) <= int(most):
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            for i, data in zip(paths, pool.map(lambda i: cs.raw(sha, os.fsdecode(paths[i]), i), paths)):
+                if data is not None: got[i] = data
+    git("fast-import", "--quiet", "--done", data=b"".join(b"blob\ndata %d\n%s\n" % (len(d), d) for d in got.values()) + b"done\n")
+    print("\n".join(got))
+{"folders": folders, "files": files}[what]()
+EOF
+
+listed() ( # <repository>: one try, no Git read: the commit, its folders and the selected files that are few enough
+  [[ $depth == 1 && ${READ_LIST:-0} == 1 ]] || exit 1
+  to=$(git -C "$1" rev-parse --absolute-git-dir) && tmp=$(mktemp -d) || exit 1
+  trap 'rm -rf "$tmp"' EXIT
+  # (main's script, whatever the commit is: a pull request's own is never run)
+  api "contents/.github/check_source.py?ref=main" "${few[@]}" -H "Accept: application/vnd.github.raw+json" > "$tmp/check_source.py" &&
+    git init -q "$tmp/full" && cd "$tmp/full" && put commit "$sha" && echo "$sha" > .git/shallow || exit 1
+  got=$(timeout 240 python3 -I -c "$LIST" folders "$tmp" "$sha" 0) && [[ -n $got && $got == "$(folder_of "$sha")" ]] || exit 1
+  # (elsewhere first, then into the repository as what a partial clone holds: .promisor, as in part)
+  git update-ref --no-deref HEAD "$sha" && chosen "$tmp/want" &&
+    timeout 240 python3 -I -c "$LIST" files "$tmp" "$sha" "${READ_LIST_MOST:-600}" < "$tmp/want" > "$tmp/have" &&
+    git rev-list --objects --no-object-names --filter=blob:none "$sha" >> "$tmp/have" &&
+    sort -u "$tmp/have" | sed '/^$/d' | git pack-objects -q --stdout | git --git-dir="$to" index-pack --stdin --promisor > /dev/null &&
+    echo "$sha" > "$to/shallow"
+)
+
+not_here() { # <file of ids>: without those the repository has (its own objects alone: nothing is asked of GitHub)
+  git cat-file --batch-all-objects --batch-check='%(objectname)' | LC_ALL=C sort -u > "$1.here" &&
+    LC_ALL=C sort -u "$1" | LC_ALL=C comm -23 - "$1.here" > "$1.left" && mv "$1.left" "$1" && rm -f "$1.here"
+}
+
 part() { # <repository>: one try. The archive is opened elsewhere: only what a partial clone would hold goes into the repository.
   local to full list rc=0
   to=$(git -C "$1" rev-parse --absolute-git-dir) || return 1
@@ -280,12 +338,14 @@ case ${1:-} in
     sign_in
     git init -q .
     from_github
-    patiently git_read /dev/null --depth="$depth" --filter=blob:none origin "$sha"
+    if listed .; then echo "The folders of $sha, from the list of main's files, no Git read (${SECONDS}s)."
+    else patiently git_read /dev/null --depth="$depth" --filter=blob:none origin "$sha"; fi
     git update-ref --no-deref HEAD "$sha"
     list=$(mktemp)
     chosen "$list" || die "the files that the patterns select cannot be listed"
     [[ -s $list ]] || die "no file matches the patterns"
-    patiently git_read "$list" --filter=blob:none --no-write-fetch-head --stdin origin
+    not_here "$list"
+    if [[ -s $list ]]; then patiently git_read "$list" --filter=blob:none --no-write-fetch-head --stdin origin; fi
     rm -f "$list"
     git checkout -q --force --detach "$sha"   # (a file still missing is an error here, never a read)
     [[ $(git rev-parse HEAD) == "$sha" ]] || die "not the commit under test" ;;
