@@ -1,66 +1,61 @@
 import OMAReductions.R_mo_428490_c2_R1
+import Mathlib
 
 -- Credit: @GusEllerm
 
+-- Credit: @bigdegenenergy
+
+namespace OMA.P_mo_428490_c2_R1_H1
+
 open OMA.S_mo_428490_c2
 
-namespace MO428490C2R1H1Proof
+def SMod (a s0 m : ℤ) : ℕ → ℤ
+  | 0 => s0 % m
+  | i + 1 => V a.natAbs (SMod a s0 m i) % m
 
-private def sMod (m : ℤ) : ℕ → ℤ
-  | 0 => 7 % m
-  | i + 1 => ((sMod m i) ^ 2 - 2) % m
+lemma V_modEq_pair (m x y : ℤ) (h : x ≡ y [ZMOD m]) :
+    ∀ k : ℕ, V k x ≡ V k y [ZMOD m] ∧ V (k + 1) x ≡ V (k + 1) y [ZMOD m]
+  | 0 => ⟨Int.ModEq.rfl, h⟩
+  | k + 1 =>
+    let ⟨hk0, hk1⟩ := V_modEq_pair m x y h k
+    ⟨hk1, (h.mul hk1).sub hk0⟩
 
-private lemma S_modEq_sMod (a : ℤ) (ha : a.natAbs = 2) (m : ℤ) :
-    ∀ i, S a 7 i ≡ sMod m i [ZMOD m]
-  | 0 => (Int.mod_modEq 7 m).symm
-  | i + 1 => by
-    have ih := S_modEq_sMod a ha m i
-    simp only [S, ha, V, sMod]
-    have h1 : S a 7 i * S a 7 i - 2 ≡ sMod m i * sMod m i - 2 [ZMOD m] :=
-      (ih.mul ih).sub_right 2
-    exact h1.trans (by rw [sq]; exact (Int.mod_modEq _ m).symm)
+lemma S_modEq_SMod (a s0 m : ℤ) : ∀ i : ℕ, S a s0 i ≡ SMod a s0 m i [ZMOD m]
+  | 0 => (Int.mod_modEq s0 m).symm
+  | i + 1 =>
+    let hi := S_modEq_SMod a s0 m i
+    ((V_modEq_pair m _ _ hi a.natAbs).1).trans (Int.mod_modEq _ m).symm
 
-private lemma not_test_of_sMod_ne (a : ℤ) (ha : a.natAbs = 2) (p : ℕ) (m : ℤ)
-    (hm : N a p = m) (hne : sMod m (p - 1) % m ≠ V (idx a (p : ℤ)) 3 % m) :
-    ¬ test a 7 3 (p : ℤ) p := by
-  intro h
-  unfold test at h
-  rw [hm] at h
-  have h1 : sMod m (p - 1) ≡ V (idx a (p : ℤ)) 3 [ZMOD m] :=
-    (S_modEq_sMod a ha m (p - 1)).symm.trans h
-  exact hne h1
+lemma case_prime_eq (a : ℤ) (p q : ℕ) (heq : (N a p).natAbs = q) (hp : q.Prime) :
+    test a 7 3 (p : ℤ) p → (N a p).natAbs.Prime :=
+  fun _ => heq ▸ hp
 
-private lemma h1_proof :
-    ∀ p : ℕ, Odd p → 3 ≤ p → p ≤ 13 →
-      (test 2 7 3 (p : ℤ) p → (N 2 p).natAbs.Prime) ∧
-      (test (-2) 7 3 (p : ℤ) p → (N (-2) p).natAbs.Prime) := by
-  intro p hp h3 h13
-  have hp_cases : p = 3 ∨ p = 5 ∨ p = 7 ∨ p = 9 ∨ p = 11 ∨ p = 13 := by
-    rcases hp with ⟨k, rfl⟩; omega
-  rcases hp_cases with rfl | rfl | rfl | rfl | rfl | rfl
-  · constructor
-    · intro _; show Nat.Prime (N 2 3).natAbs; norm_num [N]
-    · intro _; show Nat.Prime (N (-2) 3).natAbs; norm_num [N]
-  · constructor
-    · intro _; show Nat.Prime (N 2 5).natAbs; norm_num [N]
-    · intro _; show Nat.Prime (N (-2) 5).natAbs; norm_num [N]
-  · constructor
-    · intro _; show Nat.Prime (N 2 7).natAbs; norm_num [N]
-    · intro _; show Nat.Prime (N (-2) 7).natAbs; norm_num [N]
-  · constructor
-    · intro h
-      exact absurd h (not_test_of_sMod_ne 2 rfl 9 171 (by decide) (by decide))
-    · intro h
-      exact absurd h (not_test_of_sMod_ne (-2) rfl 9 511 (by decide) (by decide))
-  · constructor
-    · intro _; show Nat.Prime (N 2 11).natAbs; norm_num [N]
-    · intro h
-      exact absurd h (not_test_of_sMod_ne (-2) rfl 11 2047 (by decide) (by decide))
-  · constructor
-    · intro _; show Nat.Prime (N 2 13).natAbs; norm_num [N]
-    · intro _; show Nat.Prime (N (-2) 13).natAbs; norm_num [N]
+lemma case_not_test (a : ℤ) (p : ℕ)
+    (hne : SMod a 7 (N a p) (p - 1) % N a p ≠ V (idx a (p : ℤ)) 3 % N a p) :
+    test a 7 3 (p : ℤ) p → (N a p).natAbs.Prime := by
+  intro htest
+  exfalso
+  exact hne ((S_modEq_SMod a 7 (N a p) (p - 1)).symm.trans htest)
 
-end MO428490C2R1H1Proof
+theorem sol : OMA.R_mo_428490_c2_R1.H1 := by
+  intro p hp hp3 hp13
+  rcases hp with ⟨k, rfl⟩
+  have hk : k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 := by omega
+  rcases hk with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ⟨case_prime_eq 2 3 3 (by decide +kernel) (by norm_num),
+           case_prime_eq (-2) 3 7 (by decide +kernel) (by norm_num)⟩
+  · exact ⟨case_prime_eq 2 5 11 (by decide +kernel) (by norm_num),
+           case_prime_eq (-2) 5 31 (by decide +kernel) (by norm_num)⟩
+  · exact ⟨case_prime_eq 2 7 43 (by decide +kernel) (by norm_num),
+           case_prime_eq (-2) 7 127 (by decide +kernel) (by norm_num)⟩
+  · exact ⟨case_not_test 2 9 (by decide +kernel),
+           case_not_test (-2) 9 (by decide +kernel)⟩
+  · exact ⟨case_prime_eq 2 11 683 (by decide +kernel) (by norm_num),
+           case_not_test (-2) 11 (by decide +kernel)⟩
+  · exact ⟨case_prime_eq 2 13 2731 (by decide +kernel) (by norm_num),
+           case_prime_eq (-2) 13 8191 (by decide +kernel) (by norm_num)⟩
 
-theorem OMA.solution : OMA.R_mo_428490_c2_R1.H1 :=
-  MO428490C2R1H1Proof.h1_proof
+end OMA.P_mo_428490_c2_R1_H1
+
+theorem OMA.solution : OMA.R_mo_428490_c2_R1.H1 := by
+  exact OMA.P_mo_428490_c2_R1_H1.sol

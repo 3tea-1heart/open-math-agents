@@ -1,1150 +1,1008 @@
 import OMAReductions.R_least_surface_cells_around_unit_spheres_fcc_R1
+import Mathlib
 
 -- Credit: @GusEllerm
-/-!
-# Reference perimeter bound for the FCC lattice (`H2`)
 
-We prove `leastArea fcc ≤ ENNReal.ofReal (12 * Real.sqrt 2)` using the closed rhombic dodecahedron
-`RD = {x : E3 | |x 0| + |x 1| ≤ √2 ∧ |x 0| + |x 2| ≤ √2 ∧ |x 1| + |x 2| ≤ √2}`:
-1. `Metric.ball 0 1 ⊆ RD` by Cauchy–Schwarz `(|x_i| + |x_j|)² ≤ 2 (x_i² + x_j²) < 2`.
-2. `IsAddFundamentalDomain (lattice fcc) RD volume` by integer rounding with parity flip on the
-   coordinate of largest rounding error, and disjointness of `RDint` from all nonzero FCC translates.
-3. `perimeter RD ≤ ENNReal.ofReal (12 * √2)` via Fubini + 1D FTC on each coordinate slice,
-   pairing the 24 boundary integrals into 12 rhombic faces via the measure-preserving involution
-   `(a, b) ↦ (√2 - a, b)` on `T = {(a, b) | |b| ≤ a ∧ a + |b| ≤ √2}` (area `1`), where each paired
-   face integrand satisfies `±φ_i ± φ_j ≤ √2 ‖φ‖ ≤ √2`.
--/
+-- Credit: @bigdegenenergy
 
-namespace FCC_H2
+namespace OMA.P_least_surface_cells_around_unit_spheres_fcc_R1_H2
 
 open OMA.S_least_surface_cells_around_unit_spheres_fcc
 open MeasureTheory Set Filter
-open scoped ENNReal Topology Pointwise
+open scoped ENNReal Topology Pointwise Matrix
 
--- ============================================================
--- Step 0: The rhombic dodecahedron RD
--- ============================================================
+abbrev R3 : Type := Fin 3 → ℝ
+abbrev R2 : Type := Fin 2 → ℝ
 
-noncomputable def r2 : ℝ := Real.sqrt 2
+def D : Set E3 :=
+  { x : E3 | |x 0| + |x 1| ≤ Real.sqrt 2 ∧ |x 0| + |x 2| ≤ Real.sqrt 2 ∧ |x 1| + |x 2| ≤ Real.sqrt 2 }
 
-lemma r2_pos : 0 < r2 := Real.sqrt_pos.mpr (by norm_num)
-lemma r2_sq : r2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-
-def RD : Set E3 :=
-  {x : E3 | |x 0| + |x 1| ≤ r2 ∧ |x 0| + |x 2| ≤ r2 ∧ |x 1| + |x 2| ≤ r2}
-
-def RDint : Set E3 :=
-  {x : E3 | |x 0| + |x 1| < r2 ∧ |x 0| + |x 2| < r2 ∧ |x 1| + |x 2| < r2}
-
-lemma isClosed_RD : IsClosed RD := by
+lemma D_isClosed : IsClosed D := by
   have hc (i : Fin 3) : Continuous (fun x : E3 => |x i|) :=
-    continuous_abs.comp (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) i)
-  refine ((isClosed_le ((hc 0).add (hc 1)) continuous_const).inter
-    ((isClosed_le ((hc 0).add (hc 2)) continuous_const).inter
-     (isClosed_le ((hc 1).add (hc 2)) continuous_const)))
+    (EuclideanSpace.proj i).continuous.abs
+  have h01 : IsClosed { x : E3 | |x 0| + |x 1| ≤ Real.sqrt 2 } :=
+    isClosed_le ((hc 0).add (hc 1)) continuous_const
+  have h02 : IsClosed { x : E3 | |x 0| + |x 2| ≤ Real.sqrt 2 } :=
+    isClosed_le ((hc 0).add (hc 2)) continuous_const
+  have h12 : IsClosed { x : E3 | |x 1| + |x 2| ≤ Real.sqrt 2 } :=
+    isClosed_le ((hc 1).add (hc 2)) continuous_const
+  exact h01.inter (h02.inter h12)
 
-lemma measurableSet_RD : MeasurableSet RD := isClosed_RD.measurableSet
+lemma D_isCompact : IsCompact D := by
+  refine Metric.isCompact_of_isClosed_isBounded D_isClosed ?_
+  rw [Metric.isBounded_iff_subset_closedBall (0 : E3)]
+  refine ⟨3 * Real.sqrt 2, fun x hx => ?_⟩
+  rw [Metric.mem_closedBall, dist_zero_right]
+  have h0 : |x 0| ≤ Real.sqrt 2 := by linarith [hx.1, abs_nonneg (x 1)]
+  have h1 : |x 1| ≤ Real.sqrt 2 := by linarith [hx.1, abs_nonneg (x 0)]
+  have h2 : |x 2| ≤ Real.sqrt 2 := by linarith [hx.2.1, abs_nonneg (x 0)]
+  have hsq : ‖x‖ ^ 2 ≤ (3 * Real.sqrt 2) ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq]
+    simp only [Fin.sum_univ_three, Real.norm_eq_abs]
+    have s2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    nlinarith [abs_nonneg (x 0), abs_nonneg (x 1), abs_nonneg (x 2), Real.sqrt_nonneg 2]
+  by_contra! hlt
+  nlinarith [Real.sqrt_nonneg 2]
 
--- ============================================================
--- Step 1: Metric.ball 0 1 ⊆ RD
--- ============================================================
+lemma pair_le_sqrt2_of_le {a b : ℝ} (h : a ^ 2 + b ^ 2 ≤ 1) :
+    |a| + |b| ≤ Real.sqrt 2 := by
+  have hsq : (|a| + |b|) ^ 2 ≤ (Real.sqrt 2) ^ 2 := by
+    rw [Real.sq_sqrt (by norm_num)]
+    nlinarith [sq_abs a, sq_abs b, sq_nonneg (|a| - |b|)]
+  by_contra! hlt
+  nlinarith [Real.sqrt_nonneg 2]
 
-lemma ball_subset_RD : Metric.ball (0 : E3) 1 ⊆ RD := by
+lemma ball_subset_D : Metric.ball (0 : E3) 1 ⊆ D := by
   intro x hx
   rw [Metric.mem_ball, dist_zero_right] at hx
-  have hnorm : (x 0) ^ 2 + (x 1) ^ 2 + (x 2) ^ 2 < 1 := by
-    have hsq : ‖x‖ ^ 2 < 1 := by nlinarith [norm_nonneg x]
-    rw [EuclideanSpace.norm_sq_eq] at hsq
-    simp only [Real.norm_eq_abs, sq_abs, Fin.sum_univ_three] at hsq
-    exact hsq
-  have pair : ∀ a b : ℝ, a ^ 2 + b ^ 2 < 1 → |a| + |b| ≤ r2 := by
-    intro a b hab
-    have h1 : (|a| + |b|) ^ 2 ≤ r2 ^ 2 := by
-      rw [r2_sq]
-      nlinarith [sq_nonneg (|a| - |b|), sq_abs a, sq_abs b]
-    nlinarith [r2_pos, abs_nonneg a, abs_nonneg b]
-  exact ⟨pair (x 0) (x 1) (by nlinarith [sq_nonneg (x 2)]),
-         pair (x 0) (x 2) (by nlinarith [sq_nonneg (x 1)]),
-         pair (x 1) (x 2) (by nlinarith [sq_nonneg (x 0)])⟩
+  have hsq : ‖x‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg x]
+  rw [EuclideanSpace.norm_sq_eq] at hsq
+  simp only [Fin.sum_univ_three, Real.norm_eq_abs, sq_abs] at hsq
+  exact ⟨pair_le_sqrt2_of_le (by nlinarith [sq_nonneg (x 2)]),
+    pair_le_sqrt2_of_le (by nlinarith [sq_nonneg (x 1)]),
+    pair_le_sqrt2_of_le (by nlinarith [sq_nonneg (x 0)])⟩
 
-lemma volume_ball_diff_RD : volume (Metric.ball (0 : E3) 1 \ RD) = 0 := by
-  rw [Set.sdiff_eq_empty.mpr ball_subset_RD, measure_empty]
+lemma D_ball_ae : volume (Metric.ball (0 : E3) 1 \ D) = 0 := by
+  rw [sdiff_eq_empty.mpr ball_subset_D, measure_empty]
 
--- ============================================================
--- Step 2: IsAddFundamentalDomain (lattice fcc) RD volume
--- ============================================================
+lemma round_step (y : ℝ) :
+    ∃ m m' : ℤ,
+      |y - (m : ℝ)| ≤ 1 / 2 ∧
+      |y - (m' : ℝ)| = 1 - |y - (m : ℝ)| ∧
+      (m' = m + 1 ∨ m' = m - 1) := by
+  let m : ℤ := ⌊y + 1 / 2⌋
+  have h1 : (m : ℝ) ≤ y + 1 / 2 := Int.floor_le (y + 1 / 2)
+  have h2 : y + 1 / 2 < (m : ℝ) + 1 := Int.lt_floor_add_one (y + 1 / 2)
+  have habs : |y - (m : ℝ)| ≤ 1 / 2 := abs_le.mpr ⟨by linarith, by linarith⟩
+  by_cases h : (m : ℝ) ≤ y
+  · refine ⟨m, m + 1, habs, ?_, Or.inl rfl⟩
+    push_cast
+    rw [abs_of_nonpos (by linarith), abs_of_nonneg (by linarith)]
+    ring
+  · have hlt : y < (m : ℝ) := lt_of_not_ge h
+    refine ⟨m, m - 1, habs, ?_, Or.inr rfl⟩
+    push_cast
+    rw [abs_of_nonneg (by linarith), abs_of_neg (by linarith)]
+    ring
 
-lemma mem_lattice_fcc (v : E3) :
-    v ∈ lattice fcc ↔ ∃ a b c : ℤ, Even (a + b + c) ∧
-      v 0 = (a : ℝ) * r2 ∧ v 1 = (b : ℝ) * r2 ∧ v 2 = (c : ℝ) * r2 := by
-  constructor
-  · intro hv
-    refine Submodule.span_induction ?_ ?_ ?_ ?_ hv
-    · rintro _ ⟨i, rfl⟩
-      fin_cases i
-      · exact ⟨1, 1, 0, ⟨1, by ring⟩, by simp [fcc, r2], by simp [fcc, r2], by simp [fcc, r2]⟩
-      · exact ⟨1, 0, 1, ⟨1, by ring⟩, by simp [fcc, r2], by simp [fcc, r2], by simp [fcc, r2]⟩
-      · exact ⟨0, 1, 1, ⟨1, by ring⟩, by simp [fcc, r2], by simp [fcc, r2], by simp [fcc, r2]⟩
-    · exact ⟨0, 0, 0, ⟨0, by ring⟩, by simp, by simp, by simp⟩
-    · rintro x y _ _ ⟨a₁, b₁, c₁, ⟨k₁, hk₁⟩, hx0, hx1, hx2⟩ ⟨a₂, b₂, c₂, ⟨k₂, hk₂⟩, hy0, hy1, hy2⟩
-      refine ⟨a₁ + a₂, b₁ + b₂, c₁ + c₂, ⟨k₁ + k₂, by omega⟩, ?_, ?_, ?_⟩
-      · simp [hx0, hy0]; ring
-      · simp [hx1, hy1]; ring
-      · simp [hx2, hy2]; ring
-    · rintro z x _ ⟨a, b, c, ⟨k, hk⟩, hx0, hx1, hx2⟩
-      refine ⟨z * a, z * b, z * c, ⟨z * k, by rw [← mul_add, ← mul_add, hk, mul_add]⟩, ?_, ?_, ?_⟩
-      · simp [hx0]; ring
-      · simp [hx1]; ring
-      · simp [hx2]; ring
-  · rintro ⟨a, b, c, ⟨k, hk⟩, hv0, hv1, hv2⟩
-    have h0 : fcc 0 ∈ lattice fcc := Submodule.subset_span ⟨0, rfl⟩
-    have h1 : fcc 1 ∈ lattice fcc := Submodule.subset_span ⟨1, rfl⟩
-    have h2 : fcc 2 ∈ lattice fcc := Submodule.subset_span ⟨2, rfl⟩
-    have heq : v = (k - c) • fcc 0 + (k - b) • fcc 1 + (k - a) • fcc 2 := by
-      ext i
-      fin_cases i
-      · simp [fcc, r2, hv0]
-        have : ((k : ℝ) - c) + ((k : ℝ) - b) = (a : ℝ) := by
-          exact_mod_cast (show (k - c) + (k - b) = a by omega)
-        rw [← add_mul, this]
-      · simp [fcc, r2, hv1]
-        have : ((k : ℝ) - c) + ((k : ℝ) - a) = (b : ℝ) := by
-          exact_mod_cast (show (k - c) + (k - a) = b by omega)
-        rw [← add_mul, this]
-      · simp [fcc, r2, hv2]
-        have : ((k : ℝ) - b) + ((k : ℝ) - a) = (c : ℝ) := by
-          exact_mod_cast (show (k - b) + (k - a) = c by omega)
-        rw [← add_mul, this]
-    rw [heq]
-    exact Submodule.add_mem _ (Submodule.add_mem _ (Submodule.smul_mem _ _ h0)
-      (Submodule.smul_mem _ _ h1)) (Submodule.smul_mem _ _ h2)
+lemma d3_round (y0 y1 y2 : ℝ) :
+    ∃ n0 n1 n2 S : ℤ,
+      n0 + n1 + n2 = 2 * S ∧
+      |y0 - (n0 : ℝ)| + |y1 - (n1 : ℝ)| ≤ 1 ∧
+      |y0 - (n0 : ℝ)| + |y2 - (n2 : ℝ)| ≤ 1 ∧
+      |y1 - (n1 : ℝ)| + |y2 - (n2 : ℝ)| ≤ 1 := by
+  obtain ⟨m0, m0', h0, h0', hp0⟩ := round_step y0
+  obtain ⟨m1, m1', h1, h1', hp1⟩ := round_step y1
+  obtain ⟨m2, m2', h2, h2', hp2⟩ := round_step y2
+  rcases Int.even_or_odd (m0 + m1 + m2) with ⟨S, hS⟩ | ⟨S, hS⟩
+  · exact ⟨m0, m1, m2, S, by omega, by linarith, by linarith, by linarith⟩
+  · by_cases c10 : |y1 - (m1 : ℝ)| ≤ |y0 - (m0 : ℝ)|
+    · by_cases c20 : |y2 - (m2 : ℝ)| ≤ |y0 - (m0 : ℝ)|
+      · rcases hp0 with rfl | rfl
+        · exact ⟨m0 + 1, m1, m2, S + 1, by omega, by linarith, by linarith, by linarith⟩
+        · exact ⟨m0 - 1, m1, m2, S, by omega, by linarith, by linarith, by linarith⟩
+      · rcases hp2 with rfl | rfl
+        · exact ⟨m0, m1, m2 + 1, S + 1, by omega, by linarith, by linarith, by linarith⟩
+        · exact ⟨m0, m1, m2 - 1, S, by omega, by linarith, by linarith, by linarith⟩
+    · by_cases c21 : |y2 - (m2 : ℝ)| ≤ |y1 - (m1 : ℝ)|
+      · rcases hp1 with rfl | rfl
+        · exact ⟨m0, m1 + 1, m2, S + 1, by omega, by linarith, by linarith, by linarith⟩
+        · exact ⟨m0, m1 - 1, m2, S, by omega, by linarith, by linarith, by linarith⟩
+      · rcases hp2 with rfl | rfl
+        · exact ⟨m0, m1, m2 + 1, S + 1, by omega, by linarith, by linarith, by linarith⟩
+        · exact ⟨m0, m1, m2 - 1, S, by omega, by linarith, by linarith, by linarith⟩
 
-lemma exists_translate_mem_RD (x : E3) : ∃ g : lattice fcc, (g : E3) + x ∈ RD := by
-  let u : Fin 3 → ℝ := fun i => x i / r2
-  let n : Fin 3 → ℤ := fun i => round (u i)
-  let e : Fin 3 → ℝ := fun i => u i - n i
-  have he : ∀ i, |e i| ≤ 1 / 2 := fun i => abs_sub_round (u i)
-  have hr2 : r2 ≠ 0 := r2_pos.ne'
-  by_cases hev : Even (n 0 + n 1 + n 2)
-  · let gvec : E3 := !₂[-(n 0 : ℝ) * r2, -(n 1 : ℝ) * r2, -(n 2 : ℝ) * r2]
-    have hg : gvec ∈ lattice fcc := by
-      rw [mem_lattice_fcc]
-      refine ⟨-n 0, -n 1, -n 2, ?_, ?_, ?_, ?_⟩
-      · obtain ⟨k, hk⟩ := hev; exact ⟨-k, by omega⟩
-      · simp [gvec]
-      · simp [gvec]
-      · simp [gvec]
-    refine ⟨⟨gvec, hg⟩, ?_⟩
-    have hcoord : ∀ i : Fin 3, (gvec + x) i = e i * r2 := by
-      intro i; fin_cases i <;>
-        simp [gvec, e, u, sub_mul, div_mul_cancel₀ _ hr2, neg_mul] <;> ring
-    have pair : ∀ i j : Fin 3, |(gvec + x) i| + |(gvec + x) j| ≤ r2 := by
-      intro i j
-      rw [hcoord i, hcoord j, abs_mul, abs_mul, abs_of_pos r2_pos]
-      nlinarith [he i, he j, r2_pos]
-    exact ⟨pair 0 1, pair 0 2, pair 1 2⟩
-  · -- Pick k maximizing |e k|
-    have hfin : (Finset.univ : Finset (Fin 3)).Nonempty := ⟨0, Finset.mem_univ 0⟩
-    obtain ⟨k, _, hkmax⟩ := Finset.exists_max_image Finset.univ (fun i => |e i|) hfin
-    let δ : ℤ := if 0 ≤ e k then 1 else -1
-    let n' : Fin 3 → ℤ := fun i => if i = k then n k + δ else n i
-    have hev' : Even (n' 0 + n' 1 + n' 2) := by
-      have hsum : n' 0 + n' 1 + n' 2 = n 0 + n 1 + n 2 + δ := by
-        fin_cases k <;> simp [n'] <;> ring
-      rw [hsum]
-      rw [Int.not_even_iff_odd] at hev
-      have hδ : Odd δ := by
-        unfold δ; split_ifs
-        · exact ⟨0, by ring⟩
-        · exact ⟨-1, by ring⟩
-      exact hev.add_odd hδ
-    let gvec : E3 := !₂[-(n' 0 : ℝ) * r2, -(n' 1 : ℝ) * r2, -(n' 2 : ℝ) * r2]
-    have hg : gvec ∈ lattice fcc := by
-      rw [mem_lattice_fcc]
-      refine ⟨-n' 0, -n' 1, -n' 2, ?_, ?_, ?_, ?_⟩
-      · obtain ⟨m, hm⟩ := hev'; exact ⟨-m, by omega⟩
-      · simp [gvec]
-      · simp [gvec]
-      · simp [gvec]
-    refine ⟨⟨gvec, hg⟩, ?_⟩
-    let e' : Fin 3 → ℝ := fun i => u i - n' i
-    have hcoord : ∀ i : Fin 3, (gvec + x) i = e' i * r2 := by
-      intro i; fin_cases i <;>
-        simp [gvec, e', u, sub_mul, div_mul_cancel₀ _ hr2, neg_mul] <;> ring
-    have he'k : |e' k| = 1 - |e k| := by
-      have h1 : e' k = e k - δ := by simp [e', e, n']; ring
-      rw [h1]
-      have hle := he k
-      unfold δ
-      split_ifs with h0
-      · rw [abs_of_nonneg h0, Int.cast_one, abs_of_nonpos (by linarith [abs_le.mp hle])]
-        ring
-      · have h0' : e k < 0 := lt_of_not_ge h0
-        rw [abs_of_neg h0', Int.cast_neg, Int.cast_one, abs_of_nonneg (by linarith [abs_le.mp hle])]
-        ring
-    have he'ne : ∀ i, i ≠ k → |e' i| = |e i| := by
-      intro i hi; simp [e', e, n', hi]
-    have pair : ∀ i j : Fin 3, i ≠ j → |(gvec + x) i| + |(gvec + x) j| ≤ r2 := by
-      intro i j hij
-      rw [hcoord i, hcoord j, abs_mul, abs_mul, abs_of_pos r2_pos]
-      have hsum1 : |e' i| + |e' j| ≤ 1 := by
-        by_cases hik : i = k
-        · subst hik
-          rw [he'k, he'ne j hij.symm]
-          linarith [hkmax j (Finset.mem_univ j)]
-        · by_cases hjk : j = k
-          · subst hjk
-            rw [he'k, he'ne i hik]
-            linarith [hkmax i (Finset.mem_univ i)]
-          · rw [he'ne i hik, he'ne j hjk]
-            linarith [he i, he j]
-      nlinarith [r2_pos]
-    exact ⟨pair 0 1 (by decide), pair 0 2 (by decide), pair 1 2 (by decide)⟩
+lemma fcc_combo_coords (z0 z1 z2 : ℤ) :
+    let v : E3 := z0 • fcc 0 + z1 • fcc 1 + z2 • fcc 2
+    v 0 = Real.sqrt 2 * ((z0 + z1 : ℤ) : ℝ) ∧
+    v 1 = Real.sqrt 2 * ((z0 + z2 : ℤ) : ℝ) ∧
+    v 2 = Real.sqrt 2 * ((z1 + z2 : ℤ) : ℝ) := by
+  refine ⟨?_, ?_, ?_⟩ <;> {
+    simp [fcc]
+    ring
+  }
 
-lemma hyperplane_measure_zero (i j : Fin 3) (hij : i ≠ j) (s₁ s₂ c : ℝ) (hs : s₁ ≠ 0) :
-    volume {x : E3 | s₁ * x i + s₂ * x j = c} = 0 := by
+lemma D_covers (x : E3) : ∃ g : lattice fcc, g +ᵥ x ∈ D := by
+  have hrho : 0 < Real.sqrt 2 := by positivity
+  obtain ⟨n0, n1, n2, S, hS, h01, h02, h12⟩ :=
+    d3_round (x 0 / Real.sqrt 2) (x 1 / Real.sqrt 2) (x 2 / Real.sqrt 2)
+  let z0 : ℤ := S - n2
+  let z1 : ℤ := S - n1
+  let z2 : ℤ := S - n0
+  let v : E3 := z0 • fcc 0 + z1 • fcc 1 + z2 • fcc 2
+  have hv_mem : -v ∈ lattice fcc := by
+    apply Submodule.neg_mem
+    refine Submodule.add_mem _ (Submodule.add_mem _ ?_ ?_) ?_
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self 0))
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self 1))
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self 2))
+  refine ⟨⟨-v, hv_mem⟩, ?_⟩
+  obtain ⟨hc0, hc1, hc2⟩ := fcc_combo_coords z0 z1 z2
+  have hz01 : z0 + z1 = n0 := by omega
+  have hz02 : z0 + z2 = n1 := by omega
+  have hz12 : z1 + z2 = n2 := by omega
+  rw [hz01] at hc0
+  rw [hz02] at hc1
+  rw [hz12] at hc2
+  have hx0 : (-v + x) 0 = Real.sqrt 2 * (x 0 / Real.sqrt 2 - (n0 : ℝ)) := by
+    change -v 0 + x 0 = _
+    rw [hc0]
+    field_simp [hrho.ne']
+    ring
+  have hx1 : (-v + x) 1 = Real.sqrt 2 * (x 1 / Real.sqrt 2 - (n1 : ℝ)) := by
+    change -v 1 + x 1 = _
+    rw [hc1]
+    field_simp [hrho.ne']
+    ring
+  have hx2 : (-v + x) 2 = Real.sqrt 2 * (x 2 / Real.sqrt 2 - (n2 : ℝ)) := by
+    change -v 2 + x 2 = _
+    rw [hc2]
+    field_simp [hrho.ne']
+    ring
+  change |(-v + x) 0| + |(-v + x) 1| ≤ Real.sqrt 2 ∧ |(-v + x) 0| + |(-v + x) 2| ≤ Real.sqrt 2 ∧ |(-v + x) 1| + |(-v + x) 2| ≤ Real.sqrt 2
+  simp only [hx0, hx1, hx2, abs_mul, abs_of_pos hrho]
+  refine ⟨?_, ?_, ?_⟩ <;> nlinarith
+
+lemma hyperplane_volume_zero (L : E3 →ₗ[ℝ] ℝ) (x₀ : E3) (d : ℝ) (hx_ne : L x₀ ≠ 0) :
+    volume { x : E3 | L x = d } = 0 := by
+  have h_ne_top : LinearMap.ker L ≠ ⊤ := by
+    intro h
+    have hx : x₀ ∈ LinearMap.ker L := by rw [h]; trivial
+    rw [LinearMap.mem_ker] at hx
+    exact hx_ne hx
+  have h_ker : volume (LinearMap.ker L : Set E3) = 0 :=
+    Measure.addHaar_submodule volume (LinearMap.ker L) h_ne_top
+  by_cases h_emp : ({ x : E3 | L x = d }).Nonempty
+  · obtain ⟨p, hp⟩ := h_emp
+    have h_sub : { x : E3 | L x = d } ⊆ (fun y => p + y) '' (LinearMap.ker L : Set E3) := by
+      intro x hx
+      refine ⟨x - p, ?_, by abel⟩
+      rw [SetLike.mem_coe, LinearMap.mem_ker, map_sub, hx, hp, sub_self]
+    have h_img : volume ((fun y => p + y) '' (LinearMap.ker L : Set E3)) = 0 := by
+      rw [image_add_left, measure_preimage_add, h_ker]
+    exact measure_mono_null h_sub h_img
+  · rw [not_nonempty_iff_eq_empty.mp h_emp, measure_empty]
+
+lemma pair_plane_volume_zero (i j : Fin 3) (hi : i ≠ j) (s1 s2 d : ℝ) (hs1 : s1 ≠ 0) :
+    volume { x : E3 | s1 * x i + s2 * x j = d } = 0 := by
   let L : E3 →ₗ[ℝ] ℝ :=
-    s₁ • EuclideanSpace.proj (𝕜 := ℝ) i + s₂ • EuclideanSpace.proj (𝕜 := ℝ) j
-  let K : Submodule ℝ E3 := LinearMap.ker L
-  have hK : K ≠ ⊤ := by
-    intro htop
-    have hmem : EuclideanSpace.single i (1 : ℝ) ∈ K := htop ▸ Submodule.mem_top
-    rw [LinearMap.mem_ker] at hmem
-    simp [L, EuclideanSpace.proj, hij.symm] at hmem
-    exact hs hmem
-  let p : E3 := (c / s₁) • EuclideanSpace.single i (1 : ℝ)
-  have hsub : {x : E3 | s₁ * x i + s₂ * x j = c} ⊆ (fun x => p + x) '' (K : Set E3) := by
+    s1 • (EuclideanSpace.proj i).toLinearMap + s2 • (EuclideanSpace.proj j).toLinearMap
+  let x₀ : E3 := EuclideanSpace.single i 1
+  have hx₀ : L x₀ ≠ 0 := by
+    simp [L, x₀, hi.symm, hs1]
+  exact hyperplane_volume_zero L x₀ d hx₀
+
+def D_int : Set E3 :=
+  { x : E3 | |x 0| + |x 1| < Real.sqrt 2 ∧ |x 0| + |x 2| < Real.sqrt 2 ∧ |x 1| + |x 2| < Real.sqrt 2 }
+
+lemma abs_add_eq_planes {a b d : ℝ} (h : |a| + |b| = d) :
+    (1 * a + 1 * b = d ∨ 1 * a + (-1) * b = d) ∨
+    ((-1) * a + 1 * b = d ∨ (-1) * a + (-1) * b = d) := by
+  rcases le_total 0 a with ha | ha <;> rcases le_total 0 b with hb | hb
+  · left; left; rw [abs_of_nonneg ha, abs_of_nonneg hb] at h; linarith
+  · left; right; rw [abs_of_nonneg ha, abs_of_nonpos hb] at h; linarith
+  · right; left; rw [abs_of_nonpos ha, abs_of_nonneg hb] at h; linarith
+  · right; right; rw [abs_of_nonpos ha, abs_of_nonpos hb] at h; linarith
+
+lemma pair_boundary_volume_zero (i j : Fin 3) (hi : i ≠ j) :
+    volume { x : E3 | |x i| + |x j| = Real.sqrt 2 } = 0 := by
+  let S (s1 s2 : ℝ) : Set E3 := { x : E3 | s1 * x i + s2 * x j = Real.sqrt 2 }
+  have hsub : { x : E3 | |x i| + |x j| = Real.sqrt 2 } ⊆
+      (S 1 1 ∪ S 1 (-1)) ∪ (S (-1) 1 ∪ S (-1) (-1)) := by
     intro x hx
-    refine ⟨x - p, ?_, add_sub_cancel p x⟩
-    rw [SetLike.mem_coe, LinearMap.mem_ker]
-    change s₁ * (x - p) i + s₂ * (x - p) j = 0
-    have hpi : p i = c / s₁ := by simp [p]
-    have hpj : p j = 0 := by simp [p, hij.symm]
-    simp only [PiLp.sub_apply, hpi, hpj, sub_zero]
-    have hmul : s₁ * (c / s₁) = c := mul_div_cancel₀ c hs
-    have hx' : s₁ * x i + s₂ * x j = c := hx
-    nlinarith
+    exact abs_add_eq_planes hx
   refine measure_mono_null hsub ?_
-  rw [show ((fun x => p + x) '' (K : Set E3)) = p +ᵥ (K : Set E3) from rfl]
-  rw [measure_vadd]
-  exact Measure.addHaar_submodule volume K hK
+  refine measure_union_null (measure_union_null ?_ ?_) (measure_union_null ?_ ?_)
+  · exact pair_plane_volume_zero i j hi 1 1 (Real.sqrt 2) (by norm_num)
+  · exact pair_plane_volume_zero i j hi 1 (-1) (Real.sqrt 2) (by norm_num)
+  · exact pair_plane_volume_zero i j hi (-1) 1 (Real.sqrt 2) (by norm_num)
+  · exact pair_plane_volume_zero i j hi (-1) (-1) (Real.sqrt 2) (by norm_num)
 
-lemma volume_RD_diff_RDint : volume (RD \ RDint) = 0 := by
-  have hsub : RD \ RDint ⊆
-      ({x : E3 | 1 * x 0 + 1 * x 1 = r2} ∪ {x : E3 | 1 * x 0 + (-1) * x 1 = r2} ∪
-       {x : E3 | (-1) * x 0 + 1 * x 1 = r2} ∪ {x : E3 | (-1) * x 0 + (-1) * x 1 = r2}) ∪
-      ({x : E3 | 1 * x 0 + 1 * x 2 = r2} ∪ {x : E3 | 1 * x 0 + (-1) * x 2 = r2} ∪
-       {x : E3 | (-1) * x 0 + 1 * x 2 = r2} ∪ {x : E3 | (-1) * x 0 + (-1) * x 2 = r2}) ∪
-      ({x : E3 | 1 * x 1 + 1 * x 2 = r2} ∪ {x : E3 | 1 * x 1 + (-1) * x 2 = r2} ∪
-       {x : E3 | (-1) * x 1 + 1 * x 2 = r2} ∪ {x : E3 | (-1) * x 1 + (-1) * x 2 = r2}) := by
-    intro x ⟨⟨h01, h02, h12⟩, hni⟩
-    have hcases : |x 0| + |x 1| = r2 ∨ |x 0| + |x 2| = r2 ∨ |x 1| + |x 2| = r2 := by
-      by_contra! h
-      exact hni ⟨lt_of_le_of_ne h01 h.1, lt_of_le_of_ne h02 h.2.1, lt_of_le_of_ne h12 h.2.2⟩
-    have abs_cases : ∀ a b : ℝ, |a| + |b| = r2 →
-        1 * a + 1 * b = r2 ∨ 1 * a + (-1) * b = r2 ∨
-        (-1) * a + 1 * b = r2 ∨ (-1) * a + (-1) * b = r2 := by
-      intro a b hab
-      rcases abs_cases a with ⟨ha, _⟩ | ⟨ha, _⟩ <;>
-      rcases abs_cases b with ⟨hb, _⟩ | ⟨hb, _⟩
-      · left; linarith
-      · right; left; linarith
-      · right; right; left; linarith
-      · right; right; right; linarith
-    rcases hcases with h | h | h
-    · left; left
-      rcases abs_cases (x 0) (x 1) h with h' | h' | h' | h'
-      · left; left; left; exact h'
-      · left; left; right; exact h'
-      · left; right; exact h'
-      · right; exact h'
-    · left; right
-      rcases abs_cases (x 0) (x 2) h with h' | h' | h' | h'
-      · left; left; left; exact h'
-      · left; left; right; exact h'
-      · left; right; exact h'
-      · right; exact h'
-    · right
-      rcases abs_cases (x 1) (x 2) h with h' | h' | h' | h'
-      · left; left; left; exact h'
-      · left; left; right; exact h'
-      · left; right; exact h'
-      · right; exact h'
+lemma D_diff_int_volume_zero : volume (D \ D_int) = 0 := by
+  have hsub : D \ D_int ⊆
+      { x : E3 | |x 0| + |x 1| = Real.sqrt 2 } ∪
+      ({ x : E3 | |x 0| + |x 2| = Real.sqrt 2 } ∪
+       { x : E3 | |x 1| + |x 2| = Real.sqrt 2 }) := by
+    rintro x ⟨⟨h01, h02, h12⟩, hnot⟩
+    unfold D_int at hnot
+    change ¬(|x 0| + |x 1| < Real.sqrt 2 ∧ |x 0| + |x 2| < Real.sqrt 2 ∧ |x 1| + |x 2| < Real.sqrt 2) at hnot
+    rw [not_and_or] at hnot
+    rcases hnot with h1 | hrest
+    · left; exact le_antisymm h01 (not_lt.mp h1)
+    · rw [not_and_or] at hrest
+      rcases hrest with h2 | h3
+      · right; left; exact le_antisymm h02 (not_lt.mp h2)
+      · right; right; exact le_antisymm h12 (not_lt.mp h3)
   refine measure_mono_null hsub ?_
-  repeat' apply measure_union_null
-  all_goals exact hyperplane_measure_zero _ _ (by decide) _ _ r2 (by norm_num)
+  refine measure_union_null (pair_boundary_volume_zero 0 1 (by decide))
+    (measure_union_null (pair_boundary_volume_zero 0 2 (by decide))
+      (pair_boundary_volume_zero 1 2 (by decide)))
 
-lemma RDint_disjoint_translate {v : E3} (hv : v ∈ lattice fcc) (hv0 : v ≠ 0) :
-    Disjoint RDint (v +ᵥ RD) := by
-  rw [Set.disjoint_left]
-  intro x hx hxv
-  obtain ⟨y, hy, rfl⟩ := Set.mem_vadd_set.mp hxv
-  obtain ⟨a, b, c, ⟨k, hk⟩, hv0', hv1', hv2'⟩ := (mem_lattice_fcc v).mp hv
-  have pair_lt : ∀ i j : Fin 3, |(v + y) i| + |(v + y) j| < r2 → |y i| + |y j| ≤ r2 →
-      |v i| + |v j| < 2 * r2 := by
-    intro i j h1 h2
-    have hti : |v i| ≤ |(v + y) i| + |y i| := by
-      have : v i = (v + y) i - y i := by simp [PiLp.add_apply]
-      rw [this]; exact abs_sub _ _
-    have htj : |v j| ≤ |(v + y) j| + |y j| := by
-      have : v j = (v + y) j - y j := by simp [PiLp.add_apply]
-      rw [this]; exact abs_sub _ _
-    linarith
-  have h01 : |v 0| + |v 1| < 2 * r2 := pair_lt 0 1 hx.1 hy.1
-  have h02 : |v 0| + |v 2| < 2 * r2 := pair_lt 0 2 hx.2.1 hy.2.1
-  have h12 : |v 1| + |v 2| < 2 * r2 := pair_lt 1 2 hx.2.2 hy.2.2
-  rw [hv0', hv1', abs_mul, abs_mul, abs_of_pos r2_pos] at h01
-  rw [hv0', hv2', abs_mul, abs_mul, abs_of_pos r2_pos] at h02
-  rw [hv1', hv2', abs_mul, abs_mul, abs_of_pos r2_pos] at h12
-  have hab : |(a : ℝ)| + |(b : ℝ)| < 2 := by nlinarith [r2_pos]
-  have hac : |(a : ℝ)| + |(c : ℝ)| < 2 := by nlinarith [r2_pos]
-  have hbc : |(b : ℝ)| + |(c : ℝ)| < 2 := by nlinarith [r2_pos]
-  have habZ : |a| + |b| < 2 := by exact_mod_cast hab
-  have hacZ : |a| + |c| < 2 := by exact_mod_cast hac
-  have hbcZ : |b| + |c| < 2 := by exact_mod_cast hbc
-  have hzero : a = 0 ∧ b = 0 ∧ c = 0 := by
-    rcases abs_cases a with ⟨ha, _⟩ | ⟨ha, _⟩ <;>
-    rcases abs_cases b with ⟨hb, _⟩ | ⟨hb, _⟩ <;>
-    rcases abs_cases c with ⟨hc, _⟩ | ⟨hc, _⟩ <;> omega
-  apply hv0
-  ext i
-  fin_cases i
-  · simp [hv0', hzero.1]
-  · simp [hv1', hzero.2.1]
-  · simp [hv2', hzero.2.2]
+lemma int_pair_bounds {a b : ℤ} (h : |(a : ℝ)| + |(b : ℝ)| < 2) :
+    a + b < 2 ∧ a - b < 2 ∧ -a + b < 2 ∧ -a - b < 2 := by
+  have ha1 : (a : ℝ) ≤ |(a : ℝ)| := le_abs_self (a : ℝ)
+  have ha2 : -(a : ℝ) ≤ |(a : ℝ)| := neg_le_abs (a : ℝ)
+  have hb1 : (b : ℝ) ≤ |(b : ℝ)| := le_abs_self (b : ℝ)
+  have hb2 : -(b : ℝ) ≤ |(b : ℝ)| := neg_le_abs (b : ℝ)
+  have c1 : ((a + b : ℤ) : ℝ) < 2 := by push_cast; linarith
+  have c2 : ((a - b : ℤ) : ℝ) < 2 := by push_cast; linarith
+  have c3 : ((-a + b : ℤ) : ℝ) < 2 := by push_cast; linarith
+  have c4 : ((-a - b : ℤ) : ℝ) < 2 := by push_cast; linarith
+  exact ⟨by exact_mod_cast c1, by exact_mod_cast c2, by exact_mod_cast c3, by exact_mod_cast c4⟩
 
-lemma isAddFundamentalDomain_RD : IsAddFundamentalDomain (lattice fcc) RD volume := by
-  refine ⟨measurableSet_RD.nullMeasurableSet, ?_, ?_⟩
-  · exact Filter.Eventually.of_forall exists_translate_mem_RD
-  · intro g₁ g₂ hne
-    change volume ((g₁ +ᵥ RD) ∩ (g₂ +ᵥ RD)) = 0
-    let v : E3 := (g₂ : E3) - (g₁ : E3)
-    have hv : v ∈ lattice fcc := Submodule.sub_mem _ g₂.2 g₁.2
-    have hv0 : v ≠ 0 := by
-      intro h; apply hne; apply Subtype.ext; exact (sub_eq_zero.mp h).symm
-    have hsub : ((g₁ : E3) +ᵥ RD) ∩ ((g₂ : E3) +ᵥ RD) ⊆ (g₁ : E3) +ᵥ (RD \ RDint) := by
-      intro x ⟨hx₁, hx₂⟩
-      obtain ⟨y₁, hy₁, rfl⟩ := Set.mem_vadd_set.mp hx₁
-      obtain ⟨y₂, hy₂, hy₂eq⟩ := Set.mem_vadd_set.mp hx₂
-      refine Set.mem_vadd_set.mpr ⟨y₁, ⟨hy₁, ?_⟩, rfl⟩
-      intro hy₁int
-      have hy₁mem : y₁ ∈ v +ᵥ RD := by
-        refine Set.mem_vadd_set.mpr ⟨y₂, hy₂, ?_⟩
-        change ((g₂ : E3) - (g₁ : E3)) + y₂ = y₁
-        change (g₂ : E3) + y₂ = (g₁ : E3) + y₁ at hy₂eq
-        calc (g₂ : E3) - (g₁ : E3) + y₂ = ((g₂ : E3) + y₂) - (g₁ : E3) := by abel
-          _ = ((g₁ : E3) + y₁) - (g₁ : E3) := by rw [hy₂eq]
-          _ = y₁ := by abel
-      exact Set.disjoint_left.mp (RDint_disjoint_translate hv hv0) hy₁int hy₁mem
-    refine measure_mono_null hsub ?_
-    rw [measure_vadd]
-    exact volume_RD_diff_RDint
+lemma D_aedisjoint (g : lattice fcc) (hg : g ≠ 0) : AEDisjoint volume (g +ᵥ D) D := by
+  change volume ((g +ᵥ D) ∩ D) = 0
+  refine measure_mono_null ?_ D_diff_int_volume_zero
+  rintro x ⟨hxg, hxD⟩
+  refine ⟨hxD, ?_⟩
+  intro hx_int
+  obtain ⟨w, hwD, hgw⟩ := mem_vadd_set.mp hxg
+  change (g : E3) + w = x at hgw
+  obtain ⟨z, hz⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp g.property
+  rw [Fin.sum_univ_three] at hz
+  have hgv : (g : E3) = z 0 • fcc 0 + z 1 • fcc 1 + z 2 • fcc 2 := hz.symm
+  obtain ⟨hc0, hc1, hc2⟩ := fcc_combo_coords (z 0) (z 1) (z 2)
+  rw [← hgv] at hc0 hc1 hc2
+  have hrho : 0 < Real.sqrt 2 := by positivity
+  have hw0 : (g : E3) 0 = x 0 - w 0 := by rw [← hgw, PiLp.add_apply]; ring
+  have hw1 : (g : E3) 1 = x 1 - w 1 := by rw [← hgw, PiLp.add_apply]; ring
+  have hw2 : (g : E3) 2 = x 2 - w 2 := by rw [← hgw, PiLp.add_apply]; ring
+  have hb01 : |(g : E3) 0| + |(g : E3) 1| < 2 * Real.sqrt 2 := by
+    rw [hw0, hw1]
+    have t0 : |x 0 - w 0| ≤ |x 0| + |w 0| := abs_sub (x 0) (w 0)
+    have t1 : |x 1 - w 1| ≤ |x 1| + |w 1| := abs_sub (x 1) (w 1)
+    linarith [hx_int.1, hwD.1]
+  have hb02 : |(g : E3) 0| + |(g : E3) 2| < 2 * Real.sqrt 2 := by
+    rw [hw0, hw2]
+    have t0 : |x 0 - w 0| ≤ |x 0| + |w 0| := abs_sub (x 0) (w 0)
+    have t2 : |x 2 - w 2| ≤ |x 2| + |w 2| := abs_sub (x 2) (w 2)
+    linarith [hx_int.2.1, hwD.2.1]
+  have hb12 : |(g : E3) 1| + |(g : E3) 2| < 2 * Real.sqrt 2 := by
+    rw [hw1, hw2]
+    have t1 : |x 1 - w 1| ≤ |x 1| + |w 1| := abs_sub (x 1) (w 1)
+    have t2 : |x 2 - w 2| ≤ |x 2| + |w 2| := abs_sub (x 2) (w 2)
+    linarith [hx_int.2.2, hwD.2.2]
+  rw [hc0, hc1, abs_mul, abs_mul, abs_of_pos hrho] at hb01
+  rw [hc0, hc2, abs_mul, abs_mul, abs_of_pos hrho] at hb02
+  rw [hc1, hc2, abs_mul, abs_mul, abs_of_pos hrho] at hb12
+  obtain ⟨p1, p2, p3, p4⟩ := int_pair_bounds (a := z 0 + z 1) (b := z 0 + z 2) (by nlinarith)
+  obtain ⟨q1, q2, q3, q4⟩ := int_pair_bounds (a := z 0 + z 1) (b := z 1 + z 2) (by nlinarith)
+  obtain ⟨r1, r2, r3, r4⟩ := int_pair_bounds (a := z 0 + z 2) (b := z 1 + z 2) (by nlinarith)
+  have hz0 : z 0 = 0 ∧ z 1 = 0 ∧ z 2 = 0 := by omega
+  have hg0 : (g : E3) = 0 := by
+    rw [hgv, hz0.1, hz0.2.1, hz0.2.2]
+    simp
+  exact hg (Subtype.ext hg0)
 
--- ============================================================
--- Step 3: perimeter RD ≤ ENNReal.ofReal (12 * Real.sqrt 2)
--- ============================================================
+lemma D_isAddFundamentalDomain : IsAddFundamentalDomain (lattice fcc) D volume := by
+  refine IsAddFundamentalDomain.mk'' D_isClosed.measurableSet.nullMeasurableSet
+    (Eventually.of_forall D_covers) D_aedisjoint ?_
+  intro g
+  exact (measurePreserving_add_left volume (g : E3)).quasiMeasurePreserving
 
-def Tset : Set (ℝ × ℝ) := {p : ℝ × ℝ | |p.2| ≤ p.1 ∧ p.1 + |p.2| ≤ r2}
-def Sset : Set (ℝ × ℝ) := {p : ℝ × ℝ | |p.1| + |p.2| ≤ r2}
+/-! ### Part C: Zonotope 4-rhombohedra decomposition and Divergence Theorem -/
 
-lemma isClosed_Tset : IsClosed Tset :=
-  (isClosed_le (continuous_abs.comp continuous_snd) continuous_fst).inter
-    (isClosed_le (continuous_fst.add (continuous_abs.comp continuous_snd)) continuous_const)
+def v4Signs : Fin 4 → Fin 3 → ℝ
+  | 0 => ![1, 1, 1]
+  | 1 => ![1, -1, -1]
+  | 2 => ![-1, 1, -1]
+  | 3 => ![-1, -1, 1]
 
-lemma measurableSet_Tset : MeasurableSet Tset := isClosed_Tset.measurableSet
+lemma v4Signs_sq (m : Fin 4) (i : Fin 3) : v4Signs m i * v4Signs m i = 1 := by
+  fin_cases m <;> fin_cases i <;> norm_num [v4Signs]
 
-lemma isClosed_Sset : IsClosed Sset :=
-  isClosed_le ((continuous_abs.comp continuous_fst).add (continuous_abs.comp continuous_snd))
-    continuous_const
-
-lemma measurableSet_Sset : MeasurableSet Sset := isClosed_Sset.measurableSet
-
-lemma Tset_subset_box : Tset ⊆ Set.Icc 0 r2 ×ˢ Set.Icc (-r2) r2 := by
-  intro ⟨a, b⟩ ⟨h1, h2⟩
-  have h1' : |b| ≤ a := h1
-  have h2' : a + |b| ≤ r2 := h2
-  refine ⟨⟨le_trans (abs_nonneg b) h1', by linarith [abs_nonneg b]⟩,
-    abs_le.mp (by linarith [abs_nonneg b])⟩
-
-lemma volume_Tset_ne_top : volume Tset ≠ ∞ := by
-  refine ne_top_of_le_ne_top ?_ (measure_mono Tset_subset_box)
-  rw [Measure.volume_eq_prod, Measure.prod_prod]
-  exact ENNReal.mul_ne_top (by simp [Real.volume_Icc]) (by simp [Real.volume_Icc])
-
-lemma Sset_subset_box : Sset ⊆ Set.Icc (-r2) r2 ×ˢ Set.Icc (-r2) r2 := by
-  intro ⟨a, b⟩ h
-  have h' : |a| + |b| ≤ r2 := h
-  exact ⟨abs_le.mp (by linarith [abs_nonneg b]), abs_le.mp (by linarith [abs_nonneg a])⟩
-
-lemma volume_Sset_ne_top : volume Sset ≠ ∞ := by
-  refine ne_top_of_le_ne_top ?_ (measure_mono Sset_subset_box)
-  rw [Measure.volume_eq_prod, Measure.prod_prod]
-  exact ENNReal.mul_ne_top (by simp [Real.volume_Icc]) (by simp [Real.volume_Icc])
-
-lemma volume_real_Tset : volume.real Tset = 1 := by
-  have hind : Integrable (Tset.indicator (fun _ : ℝ × ℝ => (1 : ℝ))) volume :=
-    (integrableOn_const volume_Tset_ne_top).integrable_indicator measurableSet_Tset
-  have h1 : volume.real Tset = ∫ p : ℝ × ℝ, Tset.indicator (fun _ => (1 : ℝ)) p := by
-    rw [integral_indicator measurableSet_Tset, setIntegral_const, smul_eq_mul, mul_one]
-  rw [h1, Measure.volume_eq_prod, integral_prod _ (by simpa [Measure.volume_eq_prod] using hind)]
-  have hslice : ∀ a : ℝ, (∫ b : ℝ, Tset.indicator (fun _ => (1 : ℝ)) (a, b)) =
-      (Set.Icc 0 (r2 / 2)).indicator (fun x => 2 * x) a +
-      (Set.Ioc (r2 / 2) r2).indicator (fun x => 2 * (r2 - x)) a := by
-    intro a
-    by_cases hlo : a < 0
-    · have h0 : ∀ b : ℝ, (a, b) ∉ Tset := fun b ⟨hb, _⟩ => by
-        have hb' : |b| ≤ a := hb; linarith [abs_nonneg b]
-      have hfn : ∀ b : ℝ, Tset.indicator (fun _ => (1 : ℝ)) (a, b) = 0 :=
-        fun b => Set.indicator_of_notMem (h0 b) _
-      simp_rw [hfn]
-      rw [integral_zero,
-        Set.indicator_of_notMem (show a ∉ Set.Icc 0 (r2 / 2) by intro h; linarith [h.1]),
-        Set.indicator_of_notMem (show a ∉ Set.Ioc (r2 / 2) r2 by intro h; linarith [h.1, r2_pos]),
-        add_zero]
-    · have hlo' : 0 ≤ a := le_of_not_gt hlo
-      by_cases hmid : a ≤ r2 / 2
-      · have hset : {b : ℝ | (a, b) ∈ Tset} = Set.Icc (-a) a := by
-          ext b
-          change (|b| ≤ a ∧ a + |b| ≤ r2) ↔ (-a ≤ b ∧ b ≤ a)
-          constructor
-          · intro ⟨h1, _⟩; exact abs_le.mp h1
-          · intro ⟨hb1, hb2⟩
-            have habs : |b| ≤ a := abs_le.mpr ⟨hb1, hb2⟩
-            exact ⟨habs, by linarith⟩
-        have hfn : (fun b => Tset.indicator (fun _ => (1 : ℝ)) (a, b)) =
-            (Set.Icc (-a) a).indicator (fun _ => (1 : ℝ)) := by
-          ext b; by_cases hb : (a, b) ∈ Tset
-          · have hb' : b ∈ Set.Icc (-a) a := by rw [← hset]; exact hb
-            rw [Set.indicator_of_mem hb, Set.indicator_of_mem hb']
-          · have hb' : b ∉ Set.Icc (-a) a := by rw [← hset]; exact hb
-            rw [Set.indicator_of_notMem hb, Set.indicator_of_notMem hb']
-        rw [hfn, integral_indicator measurableSet_Icc, setIntegral_const, smul_eq_mul, mul_one,
-          Measure.real_def, Real.volume_Icc, ENNReal.toReal_ofReal (by linarith)]
-        have hmem1 : a ∈ Set.Icc 0 (r2 / 2) := ⟨hlo', hmid⟩
-        have hmem2 : a ∉ Set.Ioc (r2 / 2) r2 := fun h => by linarith [h.1]
-        rw [Set.indicator_of_mem hmem1, Set.indicator_of_notMem hmem2]; ring
-      · have hmid' : r2 / 2 < a := lt_of_not_ge hmid
-        by_cases hhi : a ≤ r2
-        · have hset : {b : ℝ | (a, b) ∈ Tset} = Set.Icc (-(r2 - a)) (r2 - a) := by
-            ext b
-            change (|b| ≤ a ∧ a + |b| ≤ r2) ↔ (-(r2 - a) ≤ b ∧ b ≤ r2 - a)
-            constructor
-            · intro ⟨_, h2⟩; exact abs_le.mp (by linarith)
-            · intro ⟨hb1, hb2⟩
-              have habs : |b| ≤ r2 - a := abs_le.mpr ⟨hb1, hb2⟩
-              exact ⟨by linarith, by linarith⟩
-          have hfn : (fun b => Tset.indicator (fun _ => (1 : ℝ)) (a, b)) =
-              (Set.Icc (-(r2 - a)) (r2 - a)).indicator (fun _ => (1 : ℝ)) := by
-            ext b; by_cases hb : (a, b) ∈ Tset
-            · have hb' : b ∈ Set.Icc (-(r2 - a)) (r2 - a) := by rw [← hset]; exact hb
-              rw [Set.indicator_of_mem hb, Set.indicator_of_mem hb']
-            · have hb' : b ∉ Set.Icc (-(r2 - a)) (r2 - a) := by rw [← hset]; exact hb
-              rw [Set.indicator_of_notMem hb, Set.indicator_of_notMem hb']
-          rw [hfn, integral_indicator measurableSet_Icc, setIntegral_const, smul_eq_mul, mul_one,
-            Measure.real_def, Real.volume_Icc, ENNReal.toReal_ofReal (by linarith)]
-          have hmem1 : a ∉ Set.Icc 0 (r2 / 2) := fun h => by linarith [h.2]
-          have hmem2 : a ∈ Set.Ioc (r2 / 2) r2 := ⟨hmid', hhi⟩
-          rw [Set.indicator_of_notMem hmem1, Set.indicator_of_mem hmem2]; ring
-        · have hhi' : r2 < a := lt_of_not_ge hhi
-          have h0 : ∀ b : ℝ, (a, b) ∉ Tset := fun b ⟨_, hb⟩ => by
-            have hb' : a + |b| ≤ r2 := hb; linarith [abs_nonneg b]
-          have hfn : ∀ b : ℝ, Tset.indicator (fun _ => (1 : ℝ)) (a, b) = 0 :=
-            fun b => Set.indicator_of_notMem (h0 b) _
-          simp_rw [hfn]
-          rw [integral_zero,
-            Set.indicator_of_notMem (show a ∉ Set.Icc 0 (r2 / 2) by intro h; linarith [h.2, r2_pos]),
-            Set.indicator_of_notMem (show a ∉ Set.Ioc (r2 / 2) r2 by intro h; linarith [h.2]),
-            add_zero]
-  simp_rw [hslice]
-  have hint1 : Integrable ((Set.Icc 0 (r2 / 2)).indicator (fun x => 2 * x)) volume :=
-    ((continuous_const.mul continuous_id).continuousOn.integrableOn_Icc).integrable_indicator
-      measurableSet_Icc
-  have hint2 : Integrable ((Set.Ioc (r2 / 2) r2).indicator (fun x => 2 * (r2 - x))) volume :=
-    (((continuous_const.mul (continuous_const.sub continuous_id)).continuousOn.integrableOn_Icc).mono_set
-      Set.Ioc_subset_Icc_self).integrable_indicator measurableSet_Ioc
-  rw [integral_add hint1 hint2, integral_indicator measurableSet_Icc,
-    integral_indicator measurableSet_Ioc, MeasureTheory.integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le (by linarith [r2_pos]),
-    ← intervalIntegral.integral_of_le (by linarith [r2_pos])]
-  have hi1 : ∫ x in (0 : ℝ)..(r2 / 2), (2 * x) = (r2 / 2) ^ 2 - 0 ^ 2 := by
-    have hd : ∀ x : ℝ, HasDerivAt (fun t : ℝ => t ^ 2) (2 * x) x := fun x => by
-      simpa [pow_one] using hasDerivAt_pow 2 x
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
-      ((continuous_const.mul continuous_id).intervalIntegrable _ _)
-  have hi2 : ∫ x in (r2 / 2)..r2, (2 * (r2 - x)) = (2 * r2 * r2 - r2 ^ 2) -
-      (2 * r2 * (r2 / 2) - (r2 / 2) ^ 2) := by
-    have hd : ∀ x : ℝ, HasDerivAt (fun t : ℝ => 2 * r2 * t - t ^ 2) (2 * (r2 - x)) x := fun x => by
-      have h1 : HasDerivAt (fun t : ℝ => 2 * r2 * t) (2 * r2) x := by
-        simpa using (hasDerivAt_id x).const_mul (2 * r2)
-      have h2 : HasDerivAt (fun t : ℝ => t ^ 2) (2 * x) x := by
-        simpa [pow_one] using hasDerivAt_pow 2 x
-      have h3 : HasDerivAt (fun t : ℝ => 2 * r2 * t - t ^ 2) (2 * r2 - 2 * x) x := h1.sub h2
-      rw [show 2 * (r2 - x) = 2 * r2 - 2 * x by ring]
-      exact h3
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
-      ((continuous_const.mul (continuous_const.sub continuous_id)).intervalIntegrable _ _)
-  rw [hi1, hi2]
-  nlinarith [r2_sq]
-
-lemma integral_flipT (f : ℝ × ℝ → ℝ) :
-    ∫ p in Tset, f (r2 - p.1, p.2) = ∫ p in Tset, f p := by
-  let e : ℝ × ℝ ≃ᵐ ℝ × ℝ := (MeasurableEquiv.subLeft r2).prodCongr (MeasurableEquiv.refl ℝ)
-  have hmp : MeasurePreserving e volume volume := by
-    rw [Measure.volume_eq_prod]
-    exact (Measure.measurePreserving_sub_left volume r2).prod (MeasurePreserving.id volume)
-  have hpre : e ⁻¹' Tset = Tset := by
-    ext ⟨a, b⟩
-    change (|b| ≤ r2 - a ∧ (r2 - a) + |b| ≤ r2) ↔ (|b| ≤ a ∧ a + |b| ≤ r2)
-    constructor <;> intro ⟨h1, h2⟩ <;> exact ⟨by linarith, by linarith⟩
-  have h := hmp.setIntegral_preimage_emb e.measurableEmbedding f Tset
-  rw [hpre] at h
-  exact h
-
--- Measure-preserving equivalence E3 ≃ᵐ ℝ × (ℝ × ℝ) sending x ↦ (x 0, (x 1, x 2))
-noncomputable def e3ToProd : E3 ≃ᵐ ℝ × (ℝ × ℝ) :=
-  ((MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm.trans
-    (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => ℝ) 0)).trans
-    ((MeasurableEquiv.refl ℝ).prodCongr (MeasurableEquiv.finTwoArrow : (Fin 2 → ℝ) ≃ᵐ ℝ × ℝ))
-
-lemma e3ToProd_apply (x : E3) : e3ToProd x = (x 0, (x 1, x 2)) := rfl
-
-lemma e3ToProd_symm_apply (t y z : ℝ) : e3ToProd.symm (t, (y, z)) = !₂[t, y, z] := by
-  apply e3ToProd.injective
-  rw [e3ToProd.apply_symm_apply, e3ToProd_apply]
-  simp
-
-lemma mp_e3ToProd : MeasurePreserving e3ToProd volume volume := by
-  have h1 : MeasurePreserving (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm volume volume :=
-    EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 3)
-  have h2 : MeasurePreserving (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 3 => ℝ) 0) volume volume :=
-    volume_preserving_piFinSuccAbove (fun _ : Fin 3 => ℝ) 0
-  have h3 : MeasurePreserving ((MeasurableEquiv.refl ℝ).prodCongr
-      (MeasurableEquiv.finTwoArrow : (Fin 2 → ℝ) ≃ᵐ ℝ × ℝ)) volume volume := by
-    change MeasurePreserving (Prod.map id (MeasurableEquiv.finTwoArrow : (Fin 2 → ℝ) ≃ᵐ ℝ × ℝ))
-      (volume.prod volume) (volume.prod volume)
-    exact (MeasurePreserving.id volume).prod (volume_preserving_finTwoArrow ℝ)
-  exact h3.comp (h2.comp h1)
-
-lemma diag_measure_zero : volume ({p : ℝ × ℝ | p.1 = p.2} ∪ {p : ℝ × ℝ | p.1 = -p.2}) = 0 := by
-  refine measure_union_null ?_ ?_
-  · let K : Submodule ℝ (ℝ × ℝ) := LinearMap.ker (LinearMap.fst ℝ ℝ ℝ - LinearMap.snd ℝ ℝ ℝ)
-    have hK : K ≠ ⊤ := by
-      intro h; have : ((1 : ℝ), (0 : ℝ)) ∈ K := h ▸ Submodule.mem_top
-      rw [LinearMap.mem_ker] at this; norm_num at this
-    have hsub : {p : ℝ × ℝ | p.1 = p.2} ⊆ (K : Set (ℝ × ℝ)) := by
-      intro ⟨a, b⟩ hab
-      have h' : a = b := hab
-      rw [SetLike.mem_coe, LinearMap.mem_ker]; simp [h']
-    exact measure_mono_null hsub (Measure.addHaar_submodule volume K hK)
-  · let K : Submodule ℝ (ℝ × ℝ) := LinearMap.ker (LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ)
-    have hK : K ≠ ⊤ := by
-      intro h; have : ((1 : ℝ), (0 : ℝ)) ∈ K := h ▸ Submodule.mem_top
-      rw [LinearMap.mem_ker] at this; norm_num at this
-    have hsub : {p : ℝ × ℝ | p.1 = -p.2} ⊆ (K : Set (ℝ × ℝ)) := by
-      intro ⟨a, b⟩ hab
-      have h' : a = -b := hab
-      rw [SetLike.mem_coe, LinearMap.mem_ker]; simp [h']
-    exact measure_mono_null hsub (Measure.addHaar_submodule volume K hK)
-
-lemma integral_deriv0_RD {φ : E3 → E3} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
-    ∫ x in RD, (fderiv ℝ φ x (EuclideanSpace.single 0 1)) 0 =
-      (∫ p in Tset, ((φ !₂[r2 - p.1, p.1, p.2]) 0 - (φ !₂[-(r2 - p.1), p.1, p.2]) 0)) +
-      (∫ p in Tset, ((φ !₂[r2 - p.1, -p.1, p.2]) 0 - (φ !₂[-(r2 - p.1), -p.1, p.2]) 0)) +
-      (∫ p in Tset, ((φ !₂[r2 - p.1, p.2, p.1]) 0 - (φ !₂[-(r2 - p.1), p.2, p.1]) 0)) +
-      (∫ p in Tset, ((φ !₂[r2 - p.1, p.2, -p.1]) 0 - (φ !₂[-(r2 - p.1), p.2, -p.1]) 0)) := by
-  let F : E3 → ℝ := fun x => (fderiv ℝ φ x (EuclideanSpace.single 0 1)) 0
-  have hFcont : Continuous F := by
-    have h1 : Continuous (fun x => fderiv ℝ φ x) := hφ.continuous_fderiv (by norm_num)
-    have h2 : Continuous (fun x => fderiv ℝ φ x (EuclideanSpace.single 0 1)) :=
-      (ContinuousLinearMap.apply ℝ E3 (EuclideanSpace.single 0 1)).continuous.comp h1
-    exact (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) 0).comp h2
-  have hFsupp : HasCompactSupport F := by
-    have hsub : Function.support F ⊆ tsupport φ := by
-      intro x hx
-      by_contra hnx
-      have h0 : φ =ᶠ[𝓝 x] 0 := notMem_tsupport_iff_eventuallyEq.mp hnx
-      have hfd : fderiv ℝ φ x = 0 := by
-        rw [h0.fderiv_eq]; simp
-      exact hx (by simp [F, hfd])
-    exact HasCompactSupport.of_support_subset_isCompact hc hsub
-  have hFint : Integrable F volume := hFcont.integrable_of_hasCompactSupport hFsupp
-  -- Transfer integral over RD to ℝ × (ℝ × ℝ)
-  let G : ℝ × (ℝ × ℝ) → ℝ :=
-    (e3ToProd.symm ⁻¹' RD).indicator (fun q => F (e3ToProd.symm q))
-  have hGeq : ∫ x in RD, F x = ∫ q : ℝ × (ℝ × ℝ), G q := by
-    rw [← integral_indicator measurableSet_RD]
-    have h := mp_e3ToProd.symm.integral_comp e3ToProd.symm.measurableEmbedding
-      (RD.indicator F)
-    rw [← h]
-    congr 1
-  have hGint : Integrable G volume := by
-    have h1 : Integrable (RD.indicator F) volume := hFint.indicator measurableSet_RD
-    have h2 := (mp_e3ToProd.symm.integrable_comp_emb e3ToProd.symm.measurableEmbedding).mpr h1
-    refine h2.congr (Filter.Eventually.of_forall fun q => ?_)
-    change (RD.indicator F) (e3ToProd.symm q) = G q
-    dsimp only [G]
-    by_cases hq : e3ToProd.symm q ∈ RD
-    · rw [Set.indicator_of_mem hq, Set.indicator_of_mem (show q ∈ e3ToProd.symm ⁻¹' RD from hq)]
-    · rw [Set.indicator_of_notMem hq, Set.indicator_of_notMem (show q ∉ e3ToProd.symm ⁻¹' RD from hq)]
-  rw [hGeq, Measure.volume_eq_prod, integral_prod_symm _ (by simpa [Measure.volume_eq_prod] using hGint)]
-  -- Evaluate the inner 1D integral for each p = (y, z)
-  let hh : ℝ × ℝ → ℝ := fun p => min (r2 - |p.1|) (r2 - |p.2|)
-  let B : ℝ × ℝ → ℝ := fun p => (φ !₂[hh p, p.1, p.2]) 0 - (φ !₂[-hh p, p.1, p.2]) 0
-  have hinner : ∀ p : ℝ × ℝ, (∫ t : ℝ, G (t, p)) = Sset.indicator B p := by
-    intro ⟨y, z⟩
-    by_cases hp : (y, z) ∈ Sset
-    · have hhh : 0 ≤ hh (y, z) := by
-        simp only [hh, le_min_iff]
-        have : |y| + |z| ≤ r2 := hp
-        exact ⟨by linarith [abs_nonneg z], by linarith [abs_nonneg y]⟩
-      have hmem : ∀ t : ℝ, e3ToProd.symm (t, (y, z)) ∈ RD ↔ t ∈ Set.Icc (-hh (y, z)) (hh (y, z)) := by
-        intro t
-        rw [e3ToProd_symm_apply]
-        have hyz : |y| + |z| ≤ r2 := hp
-        change (|t| + |y| ≤ r2 ∧ |t| + |z| ≤ r2 ∧ |y| + |z| ≤ r2) ↔
-          (-min (r2 - |y|) (r2 - |z|) ≤ t ∧ t ≤ min (r2 - |y|) (r2 - |z|))
-        constructor
-        · intro ⟨h1, h2, _⟩
-          have ht1 := abs_le.mp (show |t| ≤ r2 - |y| by linarith)
-          have ht2 := abs_le.mp (show |t| ≤ r2 - |z| by linarith)
-          refine ⟨?_, le_min ht1.2 ht2.2⟩
-          rw [neg_le]
-          exact le_min (by linarith) (by linarith)
-        · intro ⟨hlo, hhi⟩
-          have hlo1 : -(r2 - |y|) ≤ t := le_trans (neg_le_neg (min_le_left _ _)) hlo
-          have hlo2 : -(r2 - |z|) ≤ t := le_trans (neg_le_neg (min_le_right _ _)) hlo
-          have hhi1 : t ≤ r2 - |y| := le_trans hhi (min_le_left _ _)
-          have hhi2 : t ≤ r2 - |z| := le_trans hhi (min_le_right _ _)
-          exact ⟨by linarith [abs_le.mpr ⟨hlo1, hhi1⟩],
-                 by linarith [abs_le.mpr ⟨hlo2, hhi2⟩], hyz⟩
-      have hfn : (fun t : ℝ => G (t, (y, z))) =
-          (Set.Icc (-hh (y, z)) (hh (y, z))).indicator (fun t => F !₂[t, y, z]) := by
-        ext t
-        dsimp only [G]
-        by_cases ht : t ∈ Set.Icc (-hh (y, z)) (hh (y, z))
-        · have ht' : (t, (y, z)) ∈ e3ToProd.symm ⁻¹' RD := (hmem t).mpr ht
-          rw [Set.indicator_of_mem ht', Set.indicator_of_mem ht, e3ToProd_symm_apply]
-        · have ht' : (t, (y, z)) ∉ e3ToProd.symm ⁻¹' RD := fun h => ht ((hmem t).mp h)
-          rw [Set.indicator_of_notMem ht', Set.indicator_of_notMem ht]
-      rw [hfn, integral_indicator measurableSet_Icc, MeasureTheory.integral_Icc_eq_integral_Ioc,
-        ← intervalIntegral.integral_of_le (by linarith), Set.indicator_of_mem hp]
-      -- Apply 1D FTC to g(t) = (φ !₂[t, y, z]) 0
-      let γ : ℝ → E3 := fun t => !₂[t, y, z]
-      have hγ : ∀ t : ℝ, HasDerivAt γ (EuclideanSpace.single (0 : Fin 3) (1 : ℝ)) t := by
-        intro t
-        have hlin : γ = fun s => !₂[(0 : ℝ), y, z] + s • EuclideanSpace.single (0 : Fin 3) (1 : ℝ) := by
-          ext s i; fin_cases i <;> simp [γ]
-        rw [hlin]
-        have h1 : HasDerivAt (fun s : ℝ => s • EuclideanSpace.single (0 : Fin 3) (1 : ℝ))
-            ((1 : ℝ) • EuclideanSpace.single (0 : Fin 3) (1 : ℝ)) t :=
-          (hasDerivAt_id t).smul_const (EuclideanSpace.single (0 : Fin 3) (1 : ℝ))
-        simpa using h1.const_add !₂[(0 : ℝ), y, z]
-      let g : ℝ → ℝ := fun t => (φ (γ t)) 0
-      have hg : ∀ t : ℝ, HasDerivAt g (F (γ t)) t := by
-        intro t
-        have hφd : HasFDerivAt φ (fderiv ℝ φ (γ t)) (γ t) :=
-          (hφ.differentiable (by norm_num) (γ t)).hasFDerivAt
-        have hcomp : HasDerivAt (φ ∘ γ) (fderiv ℝ φ (γ t) (EuclideanSpace.single 0 1)) t :=
-          hφd.comp_hasDerivAt t (hγ t)
-        exact (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 3)).hasFDerivAt.comp_hasDerivAt t hcomp
-      have hcontFγ : Continuous (fun t => F (γ t)) := by
-        have hγc : Continuous γ := by
-          have : γ = fun s => !₂[(0 : ℝ), y, z] + s • EuclideanSpace.single (0 : Fin 3) (1 : ℝ) := by
-            ext s i; fin_cases i <;> simp [γ]
-          rw [this]; fun_prop
-        exact hFcont.comp hγc
-      exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hg t)
-        (hcontFγ.intervalIntegrable _ _)
-    · have h0 : ∀ t : ℝ, e3ToProd.symm (t, (y, z)) ∉ RD := by
-        intro t ht
-        rw [e3ToProd_symm_apply] at ht
-        exact hp ht.2.2
-      have hfn : ∀ t : ℝ, G (t, (y, z)) = 0 := fun t => Set.indicator_of_notMem (h0 t) _
-      simp_rw [hfn]
-      rw [integral_zero, Set.indicator_of_notMem hp]
-  simp_rw [hinner]
-  rw [integral_indicator measurableSet_Sset]
-  -- Split Sset into 4 triangles T1, T2, T3, T4
-  let T1 : Set (ℝ × ℝ) := Tset
-  let T2 : Set (ℝ × ℝ) := {p : ℝ × ℝ | |p.2| ≤ -p.1 ∧ -p.1 + |p.2| ≤ r2}
-  let T3 : Set (ℝ × ℝ) := {p : ℝ × ℝ | |p.1| ≤ p.2 ∧ p.2 + |p.1| ≤ r2}
-  let T4 : Set (ℝ × ℝ) := {p : ℝ × ℝ | |p.1| ≤ -p.2 ∧ -p.2 + |p.1| ≤ r2}
-  have hT2m : MeasurableSet T2 :=
-    ((isClosed_le (continuous_abs.comp continuous_snd) continuous_fst.neg).inter
-      (isClosed_le (continuous_fst.neg.add (continuous_abs.comp continuous_snd)) continuous_const)).measurableSet
-  have hT3m : MeasurableSet T3 :=
-    ((isClosed_le (continuous_abs.comp continuous_fst) continuous_snd).inter
-      (isClosed_le (continuous_snd.add (continuous_abs.comp continuous_fst)) continuous_const)).measurableSet
-  have hT4m : MeasurableSet T4 :=
-    ((isClosed_le (continuous_abs.comp continuous_fst) continuous_snd.neg).inter
-      (isClosed_le (continuous_snd.neg.add (continuous_abs.comp continuous_fst)) continuous_const)).measurableSet
-  have hS_eq : Sset = ((T1 ∪ T2) ∪ T3) ∪ T4 := by
-    ext ⟨y, z⟩
-    simp only [Sset, T1, T2, T3, T4, Tset, Set.mem_ofPred_eq, Set.mem_union]
-    constructor
-    · intro h
-      rcases le_total |z| |y| with hle | hle
-      · rcases le_total 0 y with hy | hy
-        · left; left; left; rw [abs_of_nonneg hy] at h hle; exact ⟨hle, h⟩
-        · left; left; right; rw [abs_of_nonpos hy] at h hle; exact ⟨hle, h⟩
-      · rcases le_total 0 z with hz | hz
-        · left; right; rw [abs_of_nonneg hz] at h hle; exact ⟨hle, by linarith⟩
-        · right; rw [abs_of_nonpos hz] at h hle; exact ⟨hle, by linarith⟩
-    · rintro (((⟨h1, h2⟩ | ⟨h1, h2⟩) | ⟨h1, h2⟩) | ⟨h1, h2⟩)
-      · rw [abs_of_nonneg (le_trans (abs_nonneg z) h1)]; exact h2
-      · rw [abs_of_nonpos (show y ≤ 0 by linarith [abs_nonneg z])]; exact h2
-      · rw [abs_of_nonneg (le_trans (abs_nonneg y) h1)]; linarith
-      · rw [abs_of_nonpos (show z ≤ 0 by linarith [abs_nonneg y])]; linarith
-  have hBcont : Continuous B := by
-    have hhc : Continuous hh :=
-      (continuous_const.sub (continuous_abs.comp continuous_fst)).min
-        (continuous_const.sub (continuous_abs.comp continuous_snd))
-    have hc1 : Continuous (fun p : ℝ × ℝ => !₂[hh p, p.1, p.2] : ℝ × ℝ → E3) := by
-      have : (fun p : ℝ × ℝ => (!₂[hh p, p.1, p.2] : E3)) =
-          fun p => hh p • EuclideanSpace.single (0 : Fin 3) 1 +
-            p.1 • EuclideanSpace.single (1 : Fin 3) 1 +
-            p.2 • EuclideanSpace.single (2 : Fin 3) 1 := by
-        ext p i; fin_cases i <;> simp
-      rw [this]; fun_prop
-    have hc2 : Continuous (fun p : ℝ × ℝ => !₂[-hh p, p.1, p.2] : ℝ × ℝ → E3) := by
-      have : (fun p : ℝ × ℝ => (!₂[-hh p, p.1, p.2] : E3)) =
-          fun p => (-hh p) • EuclideanSpace.single (0 : Fin 3) 1 +
-            p.1 • EuclideanSpace.single (1 : Fin 3) 1 +
-            p.2 • EuclideanSpace.single (2 : Fin 3) 1 := by
-        ext p i; fin_cases i <;> simp
-      rw [this]; fun_prop
-    exact ((PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) 0).comp (hφ.continuous.comp hc1)).sub
-      ((PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) 0).comp (hφ.continuous.comp hc2))
-  have hBint : IntegrableOn B Sset volume :=
-    hBcont.continuousOn.integrableOn_compact
-      ((isCompact_Icc.prod isCompact_Icc).of_isClosed_subset isClosed_Sset Sset_subset_box)
-  have hsub1 : T1 ⊆ Sset := by rw [hS_eq]; intro p hp; exact Or.inl (Or.inl (Or.inl hp))
-  have hsub2 : T2 ⊆ Sset := by rw [hS_eq]; intro p hp; exact Or.inl (Or.inl (Or.inr hp))
-  have hsub3 : T3 ⊆ Sset := by rw [hS_eq]; intro p hp; exact Or.inl (Or.inr hp)
-  have hsub4 : T4 ⊆ Sset := by rw [hS_eq]; intro p hp; exact Or.inr hp
-  have hdisj12 : AEDisjoint volume T1 T2 := by
-    refine measure_mono_null ?_ diag_measure_zero
-    intro ⟨y, z⟩ ⟨⟨h1, _⟩, ⟨h2, _⟩⟩
-    left; have hy : y = 0 := by linarith [abs_nonneg z]
-    have hz : z = 0 := abs_eq_zero.mp (le_antisymm (by linarith) (abs_nonneg z))
-    simp [hy, hz]
-  have hdisj12_3 : AEDisjoint volume (T1 ∪ T2) T3 := by
-    refine measure_mono_null ?_ diag_measure_zero
-    intro ⟨y, z⟩ ⟨h12, ⟨h3, _⟩⟩
-    have hyz : |y| = |z| := by
-      rcases h12 with ⟨h1, _⟩ | ⟨h2, _⟩
-      · have hy : 0 ≤ y := le_trans (abs_nonneg z) h1
-        have hz : 0 ≤ z := le_trans (abs_nonneg y) h3
-        rw [abs_of_nonneg hy, abs_of_nonneg hz] at *; linarith
-      · have hy : y ≤ 0 := by linarith [abs_nonneg z]
-        have hz : 0 ≤ z := le_trans (abs_nonneg y) h3
-        rw [abs_of_nonpos hy, abs_of_nonneg hz] at *; linarith
-    rcases abs_eq_abs.mp hyz with h | h
-    · left; exact h
-    · right; exact h
-  have hdisj123_4 : AEDisjoint volume ((T1 ∪ T2) ∪ T3) T4 := by
-    refine measure_mono_null ?_ diag_measure_zero
-    intro ⟨y, z⟩ ⟨h123, ⟨h4, _⟩⟩
-    have hyz : |y| = |z| := by
-      rcases h123 with (⟨h1, _⟩ | ⟨h2, _⟩) | ⟨h3, _⟩
-      · have hy : 0 ≤ y := le_trans (abs_nonneg z) h1
-        have hz : z ≤ 0 := by linarith [abs_nonneg y]
-        rw [abs_of_nonneg hy, abs_of_nonpos hz] at *; linarith
-      · have hy : y ≤ 0 := by linarith [abs_nonneg z]
-        have hz : z ≤ 0 := by linarith [abs_nonneg y]
-        rw [abs_of_nonpos hy, abs_of_nonpos hz] at *; linarith
-      · have hz : z = 0 := by linarith [abs_nonneg y]
-        have hy : y = 0 := abs_eq_zero.mp (le_antisymm (by linarith) (abs_nonneg y))
-        simp [hy, hz]
-    rcases abs_eq_abs.mp hyz with h | h
-    · left; exact h
-    · right; exact h
-  rw [hS_eq,
-    setIntegral_union₀ hdisj123_4 hT4m.nullMeasurableSet
-      (hBint.mono_set (by intro p hp; rw [hS_eq]; exact Or.inl hp)) (hBint.mono_set hsub4),
-    setIntegral_union₀ hdisj12_3 hT3m.nullMeasurableSet
-      (hBint.mono_set (by intro p hp; rw [hS_eq]; exact Or.inl (Or.inl hp))) (hBint.mono_set hsub3),
-    setIntegral_union₀ hdisj12 hT2m.nullMeasurableSet
-      (hBint.mono_set hsub1) (hBint.mono_set hsub2)]
-  -- Simplify each of the 4 integrals to an integral over Tset
-  have hI1 : ∫ p in T1, B p =
-      ∫ p in Tset, ((φ !₂[r2 - p.1, p.1, p.2]) 0 - (φ !₂[-(r2 - p.1), p.1, p.2]) 0) := by
-    refine setIntegral_congr_fun measurableSet_Tset fun ⟨a, b⟩ ⟨h1, _⟩ => ?_
-    have hha : hh (a, b) = r2 - a := by
-      simp only [hh, abs_of_nonneg (le_trans (abs_nonneg b) h1)]
-      exact min_eq_left (by linarith)
-    simp [B, hha]
-  have hI2 : ∫ p in T2, B p =
-      ∫ p in Tset, ((φ !₂[r2 - p.1, -p.1, p.2]) 0 - (φ !₂[-(r2 - p.1), -p.1, p.2]) 0) := by
-    let e : ℝ × ℝ ≃ᵐ ℝ × ℝ := (MeasurableEquiv.neg ℝ).prodCongr (MeasurableEquiv.refl ℝ)
-    have hmp : MeasurePreserving e volume volume := by
-      rw [Measure.volume_eq_prod]
-      exact (Measure.measurePreserving_neg volume).prod (MeasurePreserving.id volume)
-    have hpre : e ⁻¹' T2 = Tset := by
-      ext ⟨a, b⟩
-      change (|b| ≤ -(-a) ∧ -(-a) + |b| ≤ r2) ↔ (|b| ≤ a ∧ a + |b| ≤ r2)
-      simp
-    rw [← hmp.setIntegral_preimage_emb e.measurableEmbedding B T2, hpre]
-    refine setIntegral_congr_fun measurableSet_Tset fun ⟨a, b⟩ ⟨h1, _⟩ => ?_
-    have hha : hh (-a, b) = r2 - a := by
-      simp only [hh, abs_neg, abs_of_nonneg (le_trans (abs_nonneg b) h1)]
-      exact min_eq_left (by linarith)
-    change B (-a, b) = _
-    simp [B, hha]
-  have hI3 : ∫ p in T3, B p =
-      ∫ p in Tset, ((φ !₂[r2 - p.1, p.2, p.1]) 0 - (φ !₂[-(r2 - p.1), p.2, p.1]) 0) := by
-    let e : ℝ × ℝ ≃ᵐ ℝ × ℝ := MeasurableEquiv.prodComm
-    have hmp : MeasurePreserving e volume volume := by
-      rw [Measure.volume_eq_prod]; exact Measure.measurePreserving_swap
-    have hpre : e ⁻¹' T3 = Tset := by
-      ext ⟨a, b⟩
-      change (|b| ≤ a ∧ a + |b| ≤ r2) ↔ (|b| ≤ a ∧ a + |b| ≤ r2)
-      rfl
-    rw [← hmp.setIntegral_preimage_emb e.measurableEmbedding B T3, hpre]
-    refine setIntegral_congr_fun measurableSet_Tset fun ⟨a, b⟩ ⟨h1, _⟩ => ?_
-    have hha : hh (b, a) = r2 - a := by
-      simp only [hh, abs_of_nonneg (le_trans (abs_nonneg b) h1)]
-      exact min_eq_right (by linarith)
-    change B (b, a) = _
-    simp [B, hha]
-  have hI4 : ∫ p in T4, B p =
-      ∫ p in Tset, ((φ !₂[r2 - p.1, p.2, -p.1]) 0 - (φ !₂[-(r2 - p.1), p.2, -p.1]) 0) := by
-    let e : ℝ × ℝ ≃ᵐ ℝ × ℝ :=
-      ((MeasurableEquiv.neg ℝ).prodCongr (MeasurableEquiv.refl ℝ)).trans MeasurableEquiv.prodComm
-    have hmp : MeasurePreserving e volume volume := by
-      rw [Measure.volume_eq_prod]
-      exact Measure.measurePreserving_swap.comp
-        ((Measure.measurePreserving_neg volume).prod (MeasurePreserving.id volume))
-    have hpre : e ⁻¹' T4 = Tset := by
-      ext ⟨a, b⟩
-      change (|b| ≤ -(-a) ∧ -(-a) + |b| ≤ r2) ↔ (|b| ≤ a ∧ a + |b| ≤ r2)
-      simp
-    rw [← hmp.setIntegral_preimage_emb e.measurableEmbedding B T4, hpre]
-    refine setIntegral_congr_fun measurableSet_Tset fun ⟨a, b⟩ ⟨h1, _⟩ => ?_
-    have hha : hh (b, -a) = r2 - a := by
-      simp only [hh, abs_neg, abs_of_nonneg (le_trans (abs_nonneg b) h1)]
-      exact min_eq_right (by linarith)
-    change B (b, -a) = _
-    simp [B, hha]
-  rw [hI1, hI2, hI3, hI4]
-
--- Coordinate swap linear isometries
-noncomputable def swapIso (σ : Equiv.Perm (Fin 3)) : E3 ≃ₗᵢ[ℝ] E3 :=
-  LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ
-
-lemma swapIso_apply (σ : Equiv.Perm (Fin 3)) (x : E3) (i : Fin 3) :
-    swapIso σ x i = x (σ.symm i) := by
-  simp [swapIso, LinearIsometryEquiv.piLpCongrLeft_apply]
-
-lemma swapIso_preimage_RD (σ : Equiv.Perm (Fin 3)) : swapIso σ ⁻¹' RD = RD := by
-  ext x
-  have hpair : ∀ y : E3, y ∈ RD → ∀ i j : Fin 3, i ≠ j → |y i| + |y j| ≤ r2 := by
-    intro y hy i j hij
-    fin_cases i <;> fin_cases j <;> simp at hij ⊢
-    · exact hy.1
-    · exact hy.2.1
-    · linarith [hy.1]
-    · exact hy.2.2
-    · linarith [hy.2.1]
-    · linarith [hy.2.2]
-  constructor
-  · intro hx
-    have hσ (i j : Fin 3) (hij : i ≠ j) : |x i| + |x j| ≤ r2 := by
-      have hne : σ i ≠ σ j := σ.injective.ne hij
-      have h1 := hpair (swapIso σ x) hx (σ i) (σ j) hne
-      simpa [swapIso_apply] using h1
-    exact ⟨hσ 0 1 (by decide), hσ 0 2 (by decide), hσ 1 2 (by decide)⟩
-  · intro hx
-    have hσ (i j : Fin 3) (hij : i ≠ j) : |swapIso σ x i| + |swapIso σ x j| ≤ r2 := by
-      rw [swapIso_apply, swapIso_apply]
-      exact hpair x hx (σ.symm i) (σ.symm j) (σ.symm.injective.ne hij)
-    exact ⟨hσ 0 1 (by decide), hσ 0 2 (by decide), hσ 1 2 (by decide)⟩
-
-lemma integral_deriv_conj (σ : Equiv.Perm (Fin 3)) (hσinv : σ.symm = σ)
-    {φ : E3 → E3} (hφ : ContDiff ℝ 1 φ) :
-    ∫ x in RD, (fderiv ℝ φ x (EuclideanSpace.single (σ 0) 1)) (σ 0) =
-      ∫ x in RD, (fderiv ℝ (fun y => swapIso σ (φ (swapIso σ y))) x
-        (EuclideanSpace.single 0 1)) 0 := by
-  let e := swapIso σ
-  let ψ : E3 → E3 := fun y => e (φ (e y))
-  have he_single : e (EuclideanSpace.single (0 : Fin 3) (1 : ℝ)) = EuclideanSpace.single (σ 0) 1 := by
+def rotEquiv (m : Fin 4) : E3 ≃ₗ[ℝ] E3 where
+  toFun x := (WithLp.equiv 2 R3).symm fun i => v4Signs m i * x i
+  map_add' x y := by
     ext i
-    rw [swapIso_apply, PiLp.single_apply, PiLp.single_apply]
-    have : σ.symm i = 0 ↔ i = σ 0 := by
-      constructor
-      · intro h; rw [← h, Equiv.apply_symm_apply]
-      · intro h; rw [h, Equiv.symm_apply_apply]
-    simp [this]
-  have hfd : ∀ y, (fderiv ℝ ψ y (EuclideanSpace.single 0 1)) 0 =
-      (fderiv ℝ φ (e y) (EuclideanSpace.single (σ 0) 1)) (σ 0) := by
-    intro y
-    have h1 : HasFDerivAt φ (fderiv ℝ φ (e y)) (e y) :=
-      (hφ.differentiable (by norm_num) (e y)).hasFDerivAt
-    have h2 : HasFDerivAt (fun z => φ (e z)) ((fderiv ℝ φ (e y)).comp e.toContinuousLinearMap) y :=
-      h1.comp y e.toContinuousLinearMap.hasFDerivAt
-    have h3 : HasFDerivAt ψ (e.toContinuousLinearMap.comp
-        ((fderiv ℝ φ (e y)).comp e.toContinuousLinearMap)) y :=
-      e.toContinuousLinearMap.hasFDerivAt.comp y h2
-    rw [h3.fderiv]
-    change (e (fderiv ℝ φ (e y) (e (EuclideanSpace.single (0 : Fin 3) (1 : ℝ))))) 0 = _
-    rw [he_single, swapIso_apply, hσinv]
-  change _ = ∫ y in RD, (fderiv ℝ ψ y (EuclideanSpace.single 0 1)) 0
-  simp_rw [hfd]
-  have hmp := e.measurePreserving.setIntegral_preimage_emb e.toMeasurableEquiv.measurableEmbedding
-    (fun x => (fderiv ℝ φ x (EuclideanSpace.single (σ 0) 1)) (σ 0)) RD
-  rw [swapIso_preimage_RD] at hmp
-  exact hmp.symm
+    simp [mul_add]
+  map_smul' c x := by
+    ext i
+    simp [mul_left_comm]
+  invFun x := (WithLp.equiv 2 R3).symm fun i => v4Signs m i * x i
+  left_inv x := by
+    ext i
+    change v4Signs m i * (v4Signs m i * x i) = x i
+    rw [← mul_assoc, v4Signs_sq, one_mul]
+  right_inv x := by
+    ext i
+    change v4Signs m i * (v4Signs m i * x i) = x i
+    rw [← mul_assoc, v4Signs_sq, one_mul]
 
-lemma abs_add_le_r2_of_norm_le_one {v : E3} (hv : ‖v‖ ≤ 1) {i j : Fin 3} (hij : i ≠ j) :
-    |v i| + |v j| ≤ r2 := by
-  have hsq : (v 0) ^ 2 + (v 1) ^ 2 + (v 2) ^ 2 ≤ 1 := by
-    have h1 : ‖v‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg v]
-    rw [EuclideanSpace.norm_sq_eq] at h1
-    simp only [Real.norm_eq_abs, sq_abs, Fin.sum_univ_three] at h1
-    exact h1
-  have hij2 : (v i) ^ 2 + (v j) ^ 2 ≤ 1 := by
-    fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> nlinarith [sq_nonneg (v 0), sq_nonneg (v 1), sq_nonneg (v 2)]
-  have h1 : (|v i| + |v j|) ^ 2 ≤ r2 ^ 2 := by
-    rw [r2_sq]
-    nlinarith [sq_nonneg (|v i| - |v j|), sq_abs (v i), sq_abs (v j)]
-  nlinarith [r2_pos, abs_nonneg (v i), abs_nonneg (v j)]
+noncomputable def rot (m : Fin 4) : E3 ≃ₗᵢ[ℝ] E3 :=
+  (rotEquiv m).isometryOfInner fun x y => by
+    rw [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct,
+      dotProduct, dotProduct]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    change v4Signs m i * y i * (v4Signs m i * x i) = y i * x i
+    have h := v4Signs_sq m i
+    linear_combination y i * x i * h
 
-lemma face_bound {φ : E3 → E3} (hφ : ContDiff ℝ 1 φ) (hb : ∀ x, ‖φ x‖ ≤ 1)
-    {i j : Fin 3} (hij : i ≠ j) (s₁ s₂ : ℝ) (hs₁ : |s₁| = 1) (hs₂ : |s₂| = 1)
-    (q : ℝ × ℝ → E3) (hq : Continuous q) :
-    ∫ p in Tset, (s₁ * (φ (q p)) i + s₂ * (φ (q p)) j) ≤ r2 := by
-  have hcont : Continuous (fun p : ℝ × ℝ => s₁ * (φ (q p)) i + s₂ * (φ (q p)) j) :=
-    (continuous_const.mul ((PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) i).comp
-      (hφ.continuous.comp hq))).add
-    (continuous_const.mul ((PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) j).comp
-      (hφ.continuous.comp hq)))
-  have hcompT : IsCompact Tset :=
-    (isCompact_Icc.prod isCompact_Icc).of_isClosed_subset isClosed_Tset Tset_subset_box
-  have hint : IntegrableOn (fun p => s₁ * (φ (q p)) i + s₂ * (φ (q p)) j) Tset volume :=
-    hcont.continuousOn.integrableOn_compact hcompT
-  have hle : ∀ p ∈ Tset, s₁ * (φ (q p)) i + s₂ * (φ (q p)) j ≤ r2 := by
-    intro p _
-    have h1 : s₁ * (φ (q p)) i ≤ |(φ (q p)) i| := by
-      calc s₁ * (φ (q p)) i ≤ |s₁ * (φ (q p)) i| := le_abs_self _
-        _ = |s₁| * |(φ (q p)) i| := abs_mul _ _
-        _ = |(φ (q p)) i| := by rw [hs₁, one_mul]
-    have h2 : s₂ * (φ (q p)) j ≤ |(φ (q p)) j| := by
-      calc s₂ * (φ (q p)) j ≤ |s₂ * (φ (q p)) j| := le_abs_self _
-        _ = |s₂| * |(φ (q p)) j| := abs_mul _ _
-        _ = |(φ (q p)) j| := by rw [hs₂, one_mul]
-    linarith [abs_add_le_r2_of_norm_le_one (hb (q p)) hij]
-  calc ∫ p in Tset, (s₁ * (φ (q p)) i + s₂ * (φ (q p)) j)
-      ≤ ∫ _ in Tset, r2 :=
-        setIntegral_mono_on hint (integrableOn_const volume_Tset_ne_top) measurableSet_Tset hle
-    _ = r2 := by rw [setIntegral_const, smul_eq_mul, volume_real_Tset, one_mul]
+@[simp]
+lemma rot_apply (m : Fin 4) (x : E3) (i : Fin 3) :
+    rot m x i = v4Signs m i * x i := rfl
 
-lemma integral_divergence_RD_le {φ : E3 → E3} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ)
-    (hb : ∀ x, ‖φ x‖ ≤ 1) :
-    ∫ x in RD, divergence φ x ≤ 12 * r2 := by
-  have hint_k : ∀ k : Fin 3, IntegrableOn (fun x => (fderiv ℝ φ x (EuclideanSpace.single k 1)) k)
-      RD volume := by
-    intro k
-    have hcont : Continuous (fun x => (fderiv ℝ φ x (EuclideanSpace.single k 1)) k) :=
-      (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) k).comp
-        ((ContinuousLinearMap.apply ℝ E3 (EuclideanSpace.single k 1)).continuous.comp
-          (hφ.continuous_fderiv (by norm_num)))
-    have hcompRD : IsCompact RD := by
-      refine (isCompact_closedBall (0 : E3) (3 * r2)).of_isClosed_subset isClosed_RD ?_
-      intro x hx
-      rw [Metric.mem_closedBall, dist_zero_right]
-      have hx0 : |x 0| ≤ r2 := by linarith [hx.1, abs_nonneg (x 1)]
-      have hx1 : |x 1| ≤ r2 := by linarith [hx.1, abs_nonneg (x 0)]
-      have hx2 : |x 2| ≤ r2 := by linarith [hx.2.1, abs_nonneg (x 0)]
-      have hsq : ‖x‖ ^ 2 ≤ (3 * r2) ^ 2 := by
-        rw [EuclideanSpace.norm_sq_eq]
-        simp only [Real.norm_eq_abs, Fin.sum_univ_three]
-        nlinarith [abs_nonneg (x 0), abs_nonneg (x 1), abs_nonneg (x 2), r2_pos]
-      nlinarith [norm_nonneg x, r2_pos]
-    exact hcont.continuousOn.integrableOn_compact hcompRD
+lemma rot_symm (m : Fin 4) : (rot m).symm = rot m := by
+  ext x i
+  rfl
+
+lemma rot_involutive (m : Fin 4) (x : E3) : rot m (rot m x) = x :=
+  (rot m).symm_apply_apply x
+
+def P0 : Set E3 :=
+  { x : E3 |
+    0 ≤ x 1 + x 2 ∧ x 1 + x 2 ≤ Real.sqrt 2 ∧
+    0 ≤ x 0 + x 2 ∧ x 0 + x 2 ≤ Real.sqrt 2 ∧
+    0 ≤ x 0 + x 1 ∧ x 0 + x 1 ≤ Real.sqrt 2 }
+
+lemma P0_isClosed : IsClosed P0 := by
+  have hc (i : Fin 3) : Continuous (fun x : E3 => x i) := (EuclideanSpace.proj i).continuous
+  have c12 := (hc 1).add (hc 2)
+  have c02 := (hc 0).add (hc 2)
+  have c01 := (hc 0).add (hc 1)
+  exact (isClosed_le continuous_const c12).inter <|
+    (isClosed_le c12 continuous_const).inter <|
+    (isClosed_le continuous_const c02).inter <|
+    (isClosed_le c02 continuous_const).inter <|
+    (isClosed_le continuous_const c01).inter (isClosed_le c01 continuous_const)
+
+lemma D_eq_iUnion_P0 : D = ⋃ m : Fin 4, rot m ⁻¹' P0 := by
+  ext x
+  simp only [mem_iUnion]
+  constructor
+  · intro ⟨h01, h02, h12⟩
+    obtain ⟨h01a, h01b⟩ := abs_le.mp (le_trans (abs_add_le _ _) h01)
+    have p01 : x 0 + x 1 ≤ Real.sqrt 2 ∧ -(x 0 + x 1) ≤ Real.sqrt 2 ∧
+        x 0 - x 1 ≤ Real.sqrt 2 ∧ x 1 - x 0 ≤ Real.sqrt 2 := by
+      rcases le_total 0 (x 0) with a0 | a0 <;> rcases le_total 0 (x 1) with a1 | a1
+      · rw [abs_of_nonneg a0, abs_of_nonneg a1] at h01; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+      · rw [abs_of_nonneg a0, abs_of_nonpos a1] at h01; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+      · rw [abs_of_nonpos a0, abs_of_nonneg a1] at h01; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+      · rw [abs_of_nonpos a0, abs_of_nonpos a1] at h01; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+    have p02 : x 0 + x 2 ≤ Real.sqrt 2 ∧ -(x 0 + x 2) ≤ Real.sqrt 2 ∧
+        x 0 - x 2 ≤ Real.sqrt 2 ∧ x 2 - x 0 ≤ Real.sqrt 2 := by
+      rcases le_total 0 (x 0) with a0 | a0 <;> rcases le_total 0 (x 2) with a2 | a2
+      · rw [abs_of_nonneg a0, abs_of_nonneg a2] at h02; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+      · rw [abs_of_nonneg a0, abs_of_nonpos a2] at h02; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+      · rw [abs_of_nonpos a0, abs_of_nonneg a2] at h02; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+      · rw [abs_of_nonpos a0, abs_of_nonpos a2] at h02; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+    have p12 : x 1 + x 2 ≤ Real.sqrt 2 ∧ -(x 1 + x 2) ≤ Real.sqrt 2 ∧
+        x 1 - x 2 ≤ Real.sqrt 2 ∧ x 2 - x 1 ≤ Real.sqrt 2 := by
+      rcases le_total 0 (x 1) with a1 | a1 <;> rcases le_total 0 (x 2) with a2 | a2
+      · rw [abs_of_nonneg a1, abs_of_nonneg a2] at h12; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+      · rw [abs_of_nonneg a1, abs_of_nonpos a2] at h12; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+      · rw [abs_of_nonpos a1, abs_of_nonneg a2] at h12; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+      · rw [abs_of_nonpos a1, abs_of_nonpos a2] at h12; exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+    let a0 : ℝ := 0
+    let a1 : ℝ := x 1 + x 2
+    let a2 : ℝ := x 0 + x 2
+    let a3 : ℝ := x 0 + x 1
+    by_cases hm0 : a0 ≤ a1 ∧ a0 ≤ a2 ∧ a0 ≤ a3
+    · refine ⟨0, ?_⟩
+      simp [P0, rot_apply, v4Signs]
+      exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+    · by_cases hm1 : a1 ≤ a0 ∧ a1 ≤ a2 ∧ a1 ≤ a3
+      · refine ⟨1, ?_⟩
+        simp [P0, rot_apply, v4Signs]
+        exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+      · by_cases hm2 : a2 ≤ a0 ∧ a2 ≤ a1 ∧ a2 ≤ a3
+        · refine ⟨2, ?_⟩
+          simp [P0, rot_apply, v4Signs]
+          exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+        · refine ⟨3, ?_⟩
+          have hm3 : a3 ≤ a0 ∧ a3 ≤ a1 ∧ a3 ≤ a2 := by
+            refine ⟨?_, ?_, ?_⟩ <;> by_contra! hc
+            · by_cases c1 : a0 ≤ a1
+              · by_cases c2 : a0 ≤ a2
+                · exact hm0 ⟨c1, c2, hc.le⟩
+                · exact hm2 ⟨by linarith, by linarith, by linarith⟩
+              · by_cases c2 : a1 ≤ a2
+                · exact hm1 ⟨by linarith, c2, by linarith⟩
+                · exact hm2 ⟨by linarith, by linarith, by linarith⟩
+            · by_cases c0 : a1 ≤ a0
+              · by_cases c2 : a1 ≤ a2
+                · exact hm1 ⟨c0, c2, hc.le⟩
+                · exact hm2 ⟨by linarith, by linarith, by linarith⟩
+              · by_cases c2 : a0 ≤ a2
+                · exact hm0 ⟨by linarith, c2, by linarith⟩
+                · exact hm2 ⟨by linarith, by linarith, by linarith⟩
+            · by_cases c0 : a2 ≤ a0
+              · by_cases c1 : a2 ≤ a1
+                · exact hm2 ⟨c0, c1, hc.le⟩
+                · exact hm1 ⟨by linarith, by linarith, by linarith⟩
+              · by_cases c1 : a0 ≤ a1
+                · exact hm0 ⟨c1, by linarith, by linarith⟩
+                · exact hm1 ⟨by linarith, by linarith, by linarith⟩
+          simp [P0, rot_apply, v4Signs]
+          exact ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
+  · rintro ⟨m, hm⟩
+    have abs_pair_of_bounds {u v : ℝ}
+        (h1 : u + v ≤ Real.sqrt 2) (h2 : -(u + v) ≤ Real.sqrt 2)
+        (h3 : u - v ≤ Real.sqrt 2) (h4 : v - u ≤ Real.sqrt 2) :
+        |u| + |v| ≤ Real.sqrt 2 := by
+      rcases le_total 0 u with hu | hu <;> rcases le_total 0 v with hv | hv
+      · rw [abs_of_nonneg hu, abs_of_nonneg hv]; linarith
+      · rw [abs_of_nonneg hu, abs_of_nonpos hv]; linarith
+      · rw [abs_of_nonpos hu, abs_of_nonneg hv]; linarith
+      · rw [abs_of_nonpos hu, abs_of_nonpos hv]; linarith
+    fin_cases m <;> {
+      simp [P0, rot_apply, v4Signs] at hm
+      obtain ⟨b1, b2, b3, b4, b5, b6⟩ := hm
+      exact ⟨abs_pair_of_bounds (by linarith) (by linarith) (by linarith) (by linarith),
+        abs_pair_of_bounds (by linarith) (by linarith) (by linarith) (by linarith),
+        abs_pair_of_bounds (by linarith) (by linarith) (by linarith) (by linarith)⟩
+    }
+
+lemma P0_pieces_aedisjoint :
+    Pairwise (Function.onFun (AEDisjoint volume) fun m : Fin 4 => rot m ⁻¹' P0) := by
+  intro m1 m2 hne
+  change volume ((rot m1 ⁻¹' P0) ∩ (rot m2 ⁻¹' P0)) = 0
+  fin_cases m1 <;> fin_cases m2 <;> try exact (hne rfl).elim
+  · refine measure_mono_null (t := { x : E3 | 1 * x 1 + 1 * x 2 = 0 }) ?_
+      (pair_plane_volume_zero 1 2 (by decide) 1 1 0 (by norm_num))
+    rintro x ⟨h1, h2⟩; simp [P0, rot_apply, v4Signs] at h1 h2 ⊢; linarith
+  · refine measure_mono_null (t := { x : E3 | 1 * x 0 + 1 * x 2 = 0 }) ?_
+      (pair_plane_volume_zero 0 2 (by decide) 1 1 0 (by norm_num))
+    rintro x ⟨h1, h2⟩; simp [P0, rot_apply, v4Signs] at h1 h2 ⊢; linarith
+  · refine measure_mono_null (t := { x : E3 | 1 * x 0 + 1 * x 1 = 0 }) ?_
+      (pair_plane_volume_zero 0 1 (by decide) 1 1 0 (by norm_num))
+    rintro x ⟨h1, h2⟩; simp [P0, rot_apply, v4Signs] at h1 h2 ⊢; linarith
+  · refine measure_mono_null (t := { x : E3 | 1 * x 1 + 1 * x 2 = 0 }) ?_
+      (pair_plane_volume_zero 1 2 (by decide) 1 1 0 (by norm_num))
+    rintro x ⟨h1, h2⟩; simp [P0, rot_apply, v4Signs] at h1 h2 ⊢; linarith
+  · refine measure_mono_null (t := { x : E3 | 1 * x 0 + (-1) * x 1 = 0 }) ?_
+      (pair_plane_volume_zero 0 1 (by decide) 1 (-1) 0 (by norm_num))
+    rintro x ⟨h1, h2⟩; simp [P0, rot_apply, v4Signs] at h1 h2 ⊢; linarith
+  · refine measure_mono_null (t := { x : E3 | 1 * x 0 + (-1) * x 2 = 0 }) ?_
+      (pair_plane_volume_zero 0 2 (by decide) 1 (-1) 0 (by norm_num))
+    rintro x ⟨h1, h2⟩; simp [P0, rot_apply, v4Signs] at h1 h2 ⊢; linarith
+  · refine measure_mono_null (t := { x : E3 | 1 * x 0 + 1 * x 2 = 0 }) ?_
+      (pair_plane_volume_zero 0 2 (by decide) 1 1 0 (by norm_num))
+    rintro x ⟨h1, h2⟩; simp [P0, rot_apply, v4Signs] at h1 h2 ⊢; linarith
+  · refine measure_mono_null (t := { x : E3 | 1 * x 0 + (-1) * x 1 = 0 }) ?_
+      (pair_plane_volume_zero 0 1 (by decide) 1 (-1) 0 (by norm_num))
+    rintro x ⟨h1, h2⟩; simp [P0, rot_apply, v4Signs] at h1 h2 ⊢; linarith
+  · refine measure_mono_null (t := { x : E3 | 1 * x 1 + (-1) * x 2 = 0 }) ?_
+      (pair_plane_volume_zero 1 2 (by decide) 1 (-1) 0 (by norm_num))
+    rintro x ⟨h1, h2⟩; simp [P0, rot_apply, v4Signs] at h1 h2 ⊢; linarith
+  · refine measure_mono_null (t := { x : E3 | 1 * x 0 + 1 * x 1 = 0 }) ?_
+      (pair_plane_volume_zero 0 1 (by decide) 1 1 0 (by norm_num))
+    rintro x ⟨h1, h2⟩; simp [P0, rot_apply, v4Signs] at h1 h2 ⊢; linarith
+  · refine measure_mono_null (t := { x : E3 | 1 * x 0 + (-1) * x 2 = 0 }) ?_
+      (pair_plane_volume_zero 0 2 (by decide) 1 (-1) 0 (by norm_num))
+    rintro x ⟨h1, h2⟩; simp [P0, rot_apply, v4Signs] at h1 h2 ⊢; linarith
+  · refine measure_mono_null (t := { x : E3 | 1 * x 1 + (-1) * x 2 = 0 }) ?_
+      (pair_plane_volume_zero 1 2 (by decide) 1 (-1) 0 (by norm_num))
+    rintro x ⟨h1, h2⟩; simp [P0, rot_apply, v4Signs] at h1 h2 ⊢; linarith
+
+lemma divergence_continuous {φ : E3 → E3} (hφ : ContDiff ℝ 1 φ) :
+    Continuous (divergence φ) := by
   unfold divergence
-  rw [integral_finsetSum _ (fun k _ => hint_k k), Fin.sum_univ_three]
-  -- Evaluate k = 0 directly
-  have hI0 := integral_deriv0_RD hφ hc
-  -- Evaluate k = 1 via swap (0, 1)
-  let σ1 : Equiv.Perm (Fin 3) := Equiv.swap 0 1
-  have hσ1_inv : σ1.symm = σ1 := Equiv.symm_swap 0 1
-  let ψ1 : E3 → E3 := fun y => swapIso σ1 (φ (swapIso σ1 y))
-  have hψ1_cd : ContDiff ℝ 1 ψ1 :=
-    (swapIso σ1).contDiff.comp (hφ.comp (swapIso σ1).contDiff)
-  have hψ1_cs : HasCompactSupport ψ1 :=
-    (hc.comp_homeomorph (swapIso σ1).toHomeomorph).comp_left (map_zero (swapIso σ1))
-  have hI1 : ∫ x in RD, (fderiv ℝ φ x (EuclideanSpace.single 1 1)) 1 =
-      (∫ p in Tset, ((φ !₂[p.1, r2 - p.1, p.2]) 1 - (φ !₂[p.1, -(r2 - p.1), p.2]) 1)) +
-      (∫ p in Tset, ((φ !₂[-p.1, r2 - p.1, p.2]) 1 - (φ !₂[-p.1, -(r2 - p.1), p.2]) 1)) +
-      (∫ p in Tset, ((φ !₂[p.2, r2 - p.1, p.1]) 1 - (φ !₂[p.2, -(r2 - p.1), p.1]) 1)) +
-      (∫ p in Tset, ((φ !₂[p.2, r2 - p.1, -p.1]) 1 - (φ !₂[p.2, -(r2 - p.1), -p.1]) 1)) := by
-    have h1 := integral_deriv_conj σ1 hσ1_inv hφ
-    have hσ1_0 : σ1 0 = 1 := Equiv.swap_apply_left 0 1
-    rw [hσ1_0] at h1
-    rw [h1, integral_deriv0_RD hψ1_cd hψ1_cs]
-    have hswap : ∀ a b c : ℝ, swapIso σ1 !₂[a, b, c] = !₂[b, a, c] := by
-      intro a b c; ext i; fin_cases i
-      · simp [swapIso_apply, σ1]
-      · simp [swapIso_apply, σ1]
-      · simp [swapIso_apply, σ1, show (Equiv.swap (0 : Fin 3) 1) 2 = 2 by decide]
-    have hψ1_val : ∀ a b c : ℝ, (ψ1 !₂[a, b, c]) 0 = (φ !₂[b, a, c]) 1 := by
-      intro a b c
-      change (swapIso σ1 (φ (swapIso σ1 !₂[a, b, c]))) 0 = (φ !₂[b, a, c]) 1
-      rw [hswap, swapIso_apply]
-      simp [σ1]
-    simp_rw [hψ1_val]
-  -- Evaluate k = 2 via swap (0, 2)
-  let σ2 : Equiv.Perm (Fin 3) := Equiv.swap 0 2
-  have hσ2_inv : σ2.symm = σ2 := Equiv.symm_swap 0 2
-  let ψ2 : E3 → E3 := fun y => swapIso σ2 (φ (swapIso σ2 y))
-  have hψ2_cd : ContDiff ℝ 1 ψ2 :=
-    (swapIso σ2).contDiff.comp (hφ.comp (swapIso σ2).contDiff)
-  have hψ2_cs : HasCompactSupport ψ2 :=
-    (hc.comp_homeomorph (swapIso σ2).toHomeomorph).comp_left (map_zero (swapIso σ2))
-  have hI2 : ∫ x in RD, (fderiv ℝ φ x (EuclideanSpace.single 2 1)) 2 =
-      (∫ p in Tset, ((φ !₂[p.2, p.1, r2 - p.1]) 2 - (φ !₂[p.2, p.1, -(r2 - p.1)]) 2)) +
-      (∫ p in Tset, ((φ !₂[p.2, -p.1, r2 - p.1]) 2 - (φ !₂[p.2, -p.1, -(r2 - p.1)]) 2)) +
-      (∫ p in Tset, ((φ !₂[p.1, p.2, r2 - p.1]) 2 - (φ !₂[p.1, p.2, -(r2 - p.1)]) 2)) +
-      (∫ p in Tset, ((φ !₂[-p.1, p.2, r2 - p.1]) 2 - (φ !₂[-p.1, p.2, -(r2 - p.1)]) 2)) := by
-    have h2 := integral_deriv_conj σ2 hσ2_inv hφ
-    have hσ2_0 : σ2 0 = 2 := Equiv.swap_apply_left 0 2
-    rw [hσ2_0] at h2
-    rw [h2, integral_deriv0_RD hψ2_cd hψ2_cs]
-    have hswap : ∀ a b c : ℝ, swapIso σ2 !₂[a, b, c] = !₂[c, b, a] := by
-      intro a b c; ext i; fin_cases i
-      · simp [swapIso_apply, σ2]
-      · simp [swapIso_apply, σ2, show (Equiv.swap (0 : Fin 3) 2) 1 = 1 by decide]
-      · simp [swapIso_apply, σ2]
-    have hψ2_val : ∀ a b c : ℝ, (ψ2 !₂[a, b, c]) 0 = (φ !₂[c, b, a]) 2 := by
-      intro a b c
-      change (swapIso σ2 (φ (swapIso σ2 !₂[a, b, c]))) 0 = (φ !₂[c, b, a]) 2
-      rw [hswap, swapIso_apply]
-      simp [σ2]
-    simp_rw [hψ2_val]
-  -- Helper: integrability on Tset of continuous functions
-  have hcompT : IsCompact Tset :=
-    (isCompact_Icc.prod isCompact_Icc).of_isClosed_subset isClosed_Tset Tset_subset_box
-  have hint_fn : ∀ (q : ℝ × ℝ → E3) (i : Fin 3), Continuous q →
-      IntegrableOn (fun p => (φ (q p)) i) Tset volume := fun q i hq =>
-    ((PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) i).comp
-      (hφ.continuous.comp hq)).continuousOn.integrableOn_compact hcompT
-  -- Helper: continuity of affine maps ℝ × ℝ → E3
-  have haff : ∀ (f0 f1 f2 : ℝ × ℝ → ℝ), Continuous f0 → Continuous f1 → Continuous f2 →
-      Continuous (fun p : ℝ × ℝ => (!₂[f0 p, f1 p, f2 p] : E3)) := by
-    intro f0 f1 f2 h0 h1 h2
-    have : (fun p : ℝ × ℝ => (!₂[f0 p, f1 p, f2 p] : E3)) =
-        fun p => f0 p • EuclideanSpace.single (0 : Fin 3) 1 +
-          f1 p • EuclideanSpace.single (1 : Fin 3) 1 +
-          f2 p • EuclideanSpace.single (2 : Fin 3) 1 := by
-      ext p i; fin_cases i <;> simp
-    rw [this]; fun_prop
-  -- Helper to split a difference integral
-  have split_sub : ∀ (q₁ q₂ : ℝ × ℝ → E3) (i : Fin 3), Continuous q₁ → Continuous q₂ →
-      ∫ p in Tset, ((φ (q₁ p)) i - (φ (q₂ p)) i) =
-      (∫ p in Tset, (φ (q₁ p)) i) - (∫ p in Tset, (φ (q₂ p)) i) :=
-    fun q₁ q₂ i h1 h2 => integral_sub (hint_fn q₁ i h1) (hint_fn q₂ i h2)
-  -- Helper to bound (∫_T s1 * φ(q p) i) + (∫_T s2 * φ(q p) j) ≤ r2
-  have pair_le : ∀ (q : ℝ × ℝ → E3) (i j : Fin 3) (hij : i ≠ j)
-      (s₁ s₂ : ℝ) (hs₁ : |s₁| = 1) (hs₂ : |s₂| = 1), Continuous q →
-      s₁ * (∫ p in Tset, (φ (q p)) i) + s₂ * (∫ p in Tset, (φ (q p)) j) ≤ r2 := by
-    intro q i j hij s₁ s₂ hs₁ hs₂ hq
-    rw [← integral_const_mul, ← integral_const_mul,
-      ← integral_add ((hint_fn q i hq).const_mul s₁) ((hint_fn q j hq).const_mul s₂)]
-    exact face_bound hφ hb hij s₁ s₂ hs₁ hs₂ q hq
-  -- Rewrite all 12 sub-integrals as differences of 24 integrals
-  rw [hI0, hI1, hI2]
-  rw [
-    split_sub (fun p => !₂[r2 - p.1, p.1, p.2]) (fun p => !₂[-(r2 - p.1), p.1, p.2]) 0
-      (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)),
-    split_sub (fun p => !₂[r2 - p.1, -p.1, p.2]) (fun p => !₂[-(r2 - p.1), -p.1, p.2]) 0
-      (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)),
-    split_sub (fun p => !₂[r2 - p.1, p.2, p.1]) (fun p => !₂[-(r2 - p.1), p.2, p.1]) 0
-      (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)),
-    split_sub (fun p => !₂[r2 - p.1, p.2, -p.1]) (fun p => !₂[-(r2 - p.1), p.2, -p.1]) 0
-      (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)),
-    split_sub (fun p => !₂[p.1, r2 - p.1, p.2]) (fun p => !₂[p.1, -(r2 - p.1), p.2]) 1
-      (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)),
-    split_sub (fun p => !₂[-p.1, r2 - p.1, p.2]) (fun p => !₂[-p.1, -(r2 - p.1), p.2]) 1
-      (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)),
-    split_sub (fun p => !₂[p.2, r2 - p.1, p.1]) (fun p => !₂[p.2, -(r2 - p.1), p.1]) 1
-      (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)),
-    split_sub (fun p => !₂[p.2, r2 - p.1, -p.1]) (fun p => !₂[p.2, -(r2 - p.1), -p.1]) 1
-      (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)),
-    split_sub (fun p => !₂[p.2, p.1, r2 - p.1]) (fun p => !₂[p.2, p.1, -(r2 - p.1)]) 2
-      (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)),
-    split_sub (fun p => !₂[p.2, -p.1, r2 - p.1]) (fun p => !₂[p.2, -p.1, -(r2 - p.1)]) 2
-      (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)),
-    split_sub (fun p => !₂[p.1, p.2, r2 - p.1]) (fun p => !₂[p.1, p.2, -(r2 - p.1)]) 2
-      (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)),
-    split_sub (fun p => !₂[-p.1, p.2, r2 - p.1]) (fun p => !₂[-p.1, p.2, -(r2 - p.1)]) 2
-      (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop)) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))]
-  -- Flip (a, b) ↦ (r2 - a, b) on the 12 matching partner integrals:
-  -- From I1: first 4 integrals (x = ±a, y = ±(r2-a), z = b) -> (x = ±(r2-a), y = ±a, z = b)
-  have hf1 : ∫ p in Tset, (φ !₂[p.1, r2 - p.1, p.2]) 1 =
-      ∫ p in Tset, (φ !₂[r2 - p.1, p.1, p.2]) 1 := by
-    simpa [sub_sub_cancel] using (integral_flipT (fun p => (φ !₂[p.1, r2 - p.1, p.2]) 1)).symm
-  have hf2 : ∫ p in Tset, (φ !₂[p.1, -(r2 - p.1), p.2]) 1 =
-      ∫ p in Tset, (φ !₂[r2 - p.1, -p.1, p.2]) 1 := by
-    simpa [sub_sub_cancel] using (integral_flipT (fun p => (φ !₂[p.1, -(r2 - p.1), p.2]) 1)).symm
-  have hf3 : ∫ p in Tset, (φ !₂[-p.1, r2 - p.1, p.2]) 1 =
-      ∫ p in Tset, (φ !₂[-(r2 - p.1), p.1, p.2]) 1 := by
-    simpa [sub_sub_cancel] using (integral_flipT (fun p => (φ !₂[-p.1, r2 - p.1, p.2]) 1)).symm
-  have hf4 : ∫ p in Tset, (φ !₂[-p.1, -(r2 - p.1), p.2]) 1 =
-      ∫ p in Tset, (φ !₂[-(r2 - p.1), -p.1, p.2]) 1 := by
-    simpa [sub_sub_cancel] using (integral_flipT (fun p => (φ !₂[-p.1, -(r2 - p.1), p.2]) 1)).symm
-  -- From I2: all 8 integrals!
-  -- First 4: (x = b, y = ±a, z = ±(r2-a)) -> (x = b, y = ±(r2-a), z = ±a) matching I1's last 4!
-  have hf5 : ∫ p in Tset, (φ !₂[p.2, p.1, r2 - p.1]) 2 =
-      ∫ p in Tset, (φ !₂[p.2, r2 - p.1, p.1]) 2 := by
-    simpa [sub_sub_cancel] using (integral_flipT (fun p => (φ !₂[p.2, p.1, r2 - p.1]) 2)).symm
-  have hf6 : ∫ p in Tset, (φ !₂[p.2, p.1, -(r2 - p.1)]) 2 =
-      ∫ p in Tset, (φ !₂[p.2, r2 - p.1, -p.1]) 2 := by
-    simpa [sub_sub_cancel] using (integral_flipT (fun p => (φ !₂[p.2, p.1, -(r2 - p.1)]) 2)).symm
-  have hf7 : ∫ p in Tset, (φ !₂[p.2, -p.1, r2 - p.1]) 2 =
-      ∫ p in Tset, (φ !₂[p.2, -(r2 - p.1), p.1]) 2 := by
-    simpa [sub_sub_cancel] using (integral_flipT (fun p => (φ !₂[p.2, -p.1, r2 - p.1]) 2)).symm
-  have hf8 : ∫ p in Tset, (φ !₂[p.2, -p.1, -(r2 - p.1)]) 2 =
-      ∫ p in Tset, (φ !₂[p.2, -(r2 - p.1), -p.1]) 2 := by
-    simpa [sub_sub_cancel] using (integral_flipT (fun p => (φ !₂[p.2, -p.1, -(r2 - p.1)]) 2)).symm
-  -- Last 4: (x = ±a, y = b, z = ±(r2-a)) -> (x = ±(r2-a), y = b, z = ±a) matching I0's last 4!
-  have hf9 : ∫ p in Tset, (φ !₂[p.1, p.2, r2 - p.1]) 2 =
-      ∫ p in Tset, (φ !₂[r2 - p.1, p.2, p.1]) 2 := by
-    simpa [sub_sub_cancel] using (integral_flipT (fun p => (φ !₂[p.1, p.2, r2 - p.1]) 2)).symm
-  have hf10 : ∫ p in Tset, (φ !₂[p.1, p.2, -(r2 - p.1)]) 2 =
-      ∫ p in Tset, (φ !₂[r2 - p.1, p.2, -p.1]) 2 := by
-    simpa [sub_sub_cancel] using (integral_flipT (fun p => (φ !₂[p.1, p.2, -(r2 - p.1)]) 2)).symm
-  have hf11 : ∫ p in Tset, (φ !₂[-p.1, p.2, r2 - p.1]) 2 =
-      ∫ p in Tset, (φ !₂[-(r2 - p.1), p.2, p.1]) 2 := by
-    simpa [sub_sub_cancel] using (integral_flipT (fun p => (φ !₂[-p.1, p.2, r2 - p.1]) 2)).symm
-  have hf12 : ∫ p in Tset, (φ !₂[-p.1, p.2, -(r2 - p.1)]) 2 =
-      ∫ p in Tset, (φ !₂[-(r2 - p.1), p.2, -p.1]) 2 := by
-    simpa [sub_sub_cancel] using (integral_flipT (fun p => (φ !₂[-p.1, p.2, -(r2 - p.1)]) 2)).symm
-  rw [hf1, hf2, hf3, hf4, hf5, hf6, hf7, hf8, hf9, hf10, hf11, hf12]
-  -- Now bound each of the 12 matched pairs by r2!
-  have hb1 := pair_le (fun p => !₂[r2 - p.1, p.1, p.2]) 0 1 (by decide) 1 1 (by norm_num) (by norm_num) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))
-  have hb2 := pair_le (fun p => !₂[r2 - p.1, -p.1, p.2]) 0 1 (by decide) 1 (-1) (by norm_num) (by norm_num) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))
-  have hb3 := pair_le (fun p => !₂[-(r2 - p.1), p.1, p.2]) 0 1 (by decide) (-1) 1 (by norm_num) (by norm_num) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))
-  have hb4 := pair_le (fun p => !₂[-(r2 - p.1), -p.1, p.2]) 0 1 (by decide) (-1) (-1) (by norm_num) (by norm_num) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))
-  have hb5 := pair_le (fun p => !₂[r2 - p.1, p.2, p.1]) 0 2 (by decide) 1 1 (by norm_num) (by norm_num) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))
-  have hb6 := pair_le (fun p => !₂[r2 - p.1, p.2, -p.1]) 0 2 (by decide) 1 (-1) (by norm_num) (by norm_num) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))
-  have hb7 := pair_le (fun p => !₂[-(r2 - p.1), p.2, p.1]) 0 2 (by decide) (-1) 1 (by norm_num) (by norm_num) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))
-  have hb8 := pair_le (fun p => !₂[-(r2 - p.1), p.2, -p.1]) 0 2 (by decide) (-1) (-1) (by norm_num) (by norm_num) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))
-  have hb9 := pair_le (fun p => !₂[p.2, r2 - p.1, p.1]) 1 2 (by decide) 1 1 (by norm_num) (by norm_num) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))
-  have hb10 := pair_le (fun p => !₂[p.2, r2 - p.1, -p.1]) 1 2 (by decide) 1 (-1) (by norm_num) (by norm_num) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))
-  have hb11 := pair_le (fun p => !₂[p.2, -(r2 - p.1), p.1]) 1 2 (by decide) (-1) 1 (by norm_num) (by norm_num) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))
-  have hb12 := pair_le (fun p => !₂[p.2, -(r2 - p.1), -p.1]) 1 2 (by decide) (-1) (-1) (by norm_num) (by norm_num) (haff _ _ _ (by fun_prop) (by fun_prop) (by fun_prop))
+  refine continuous_finsetSum _ fun k _ => ?_
+  exact (EuclideanSpace.proj k).continuous.comp
+    ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const)
+
+lemma divergence_turn (e : E3 ≃ₗᵢ[ℝ] E3) {φ : E3 → E3} (hφ : ContDiff ℝ 1 φ)
+    (x : E3) : divergence (e ∘ φ ∘ e.symm) (e x) = divergence φ x := by
+  have htrace (ψ : E3 → E3) (y : E3) :
+      divergence ψ y = LinearMap.trace ℝ E3 (fderiv ℝ ψ y).toLinearMap := by
+    let b := EuclideanSpace.basisFun (Fin 3) ℝ
+    rw [LinearMap.trace_eq_matrix_trace ℝ b.toBasis, Matrix.trace]
+    unfold divergence
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Matrix.diag_apply, LinearMap.toMatrix_apply]
+    simp [b]
+  have h := (hφ.differentiable one_ne_zero (e.symm (e x))).hasFDerivAt
+  have dh := e.hasFDerivAt.comp (e x) (h.comp (e x) e.symm.hasFDerivAt)
+  rw [htrace, htrace, dh.fderiv, e.symm_apply_apply]
+  exact LinearMap.trace_conj' (fderiv ℝ φ x).toLinearMap e.toLinearEquiv
+
+noncomputable def symmetrize (φ : E3 → E3) (y : E3) : E3 :=
+  ∑ m : Fin 4, (rot m ∘ φ ∘ (rot m).symm) y
+
+lemma symmetrize_contDiff {φ : E3 → E3} (hφ : ContDiff ℝ 1 φ) :
+    ContDiff ℝ 1 (symmetrize φ) := by
+  unfold symmetrize
+  refine ContDiff.sum fun m _ => ?_
+  exact (rot m).contDiff.comp (hφ.comp (rot m).symm.contDiff)
+
+lemma divergence_symmetrize {φ : E3 → E3} (hφ : ContDiff ℝ 1 φ) (y : E3) :
+    divergence (symmetrize φ) y = ∑ m : Fin 4, divergence (rot m ∘ φ ∘ (rot m).symm) y := by
+  unfold divergence symmetrize
+  have hd (m : Fin 4) : DifferentiableAt ℝ (fun z => (rot m ∘ φ ∘ (rot m).symm) z) y :=
+    ((rot m).contDiff.comp (hφ.comp (rot m).symm.contDiff)).differentiable one_ne_zero y
+  have hf : fderiv ℝ (fun z => ∑ m : Fin 4, (rot m ∘ φ ∘ (rot m).symm) z) y =
+      ∑ m : Fin 4, fderiv ℝ (fun z => (rot m ∘ φ ∘ (rot m).symm) z) y := by
+    have hsum : HasFDerivAt (fun z => ∑ m ∈ (Finset.univ : Finset (Fin 4)), (rot m ∘ φ ∘ (rot m).symm) z)
+        (∑ m ∈ (Finset.univ : Finset (Fin 4)), fderiv ℝ (fun z => (rot m ∘ φ ∘ (rot m).symm) z) y) y :=
+      HasFDerivAt.fun_sum fun m _ => (hd m).hasFDerivAt
+    exact hsum.fderiv
+  rw [hf]
+  have hproj (v : Fin 4 → E3) (k : Fin 3) : (∑ m : Fin 4, v m) k = ∑ m : Fin 4, v m k := by
+    simp [Fin.sum_univ_four]
+  simp_rw [FunLike.coe_sum, Finset.sum_apply, hproj]
+  rw [Finset.sum_comm]
+
+lemma symmetrize_equivariant (φ : E3 → E3) (k : Fin 4) (y : E3) :
+    symmetrize φ (rot k y) = rot k (symmetrize φ y) := by
+  unfold symmetrize
+  simp only [Function.comp_apply, rot_symm, Fin.sum_univ_four]
+  fin_cases k
+  · dsimp only
+    have h0 (z : E3) : rot 0 z = z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    simp only [Fin.zero_eta, h0]
+  · dsimp only
+    simp only [Fin.mk_one, map_add]
+    have r10 (z : E3) : rot 0 (rot 1 z) = rot 1 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have r11 (z : E3) : rot 1 (rot 1 z) = rot 0 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have r12 (z : E3) : rot 2 (rot 1 z) = rot 3 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have r13 (z : E3) : rot 3 (rot 1 z) = rot 2 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have l10 (z : E3) : rot 1 (rot 0 z) = rot 1 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have l12 (z : E3) : rot 1 (rot 2 z) = rot 3 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have l13 (z : E3) : rot 1 (rot 3 z) = rot 2 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    rw [r10, r11, r12, r13, l10, r11, l12, l13]
+    abel
+  · dsimp only
+    simp only [Fin.reduceFinMk, map_add]
+    have r20 (z : E3) : rot 0 (rot 2 z) = rot 2 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have r21 (z : E3) : rot 1 (rot 2 z) = rot 3 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have r22 (z : E3) : rot 2 (rot 2 z) = rot 0 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have r23 (z : E3) : rot 3 (rot 2 z) = rot 1 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have l20 (z : E3) : rot 2 (rot 0 z) = rot 2 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have l21 (z : E3) : rot 2 (rot 1 z) = rot 3 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have l23 (z : E3) : rot 2 (rot 3 z) = rot 1 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    rw [r20, r21, r22, r23, l20, l21, r22, l23]
+    abel
+  · dsimp only
+    simp only [Fin.reduceFinMk, map_add]
+    have r30 (z : E3) : rot 0 (rot 3 z) = rot 3 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have r31 (z : E3) : rot 1 (rot 3 z) = rot 2 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have r32 (z : E3) : rot 2 (rot 3 z) = rot 1 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have r33 (z : E3) : rot 3 (rot 3 z) = rot 0 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have l30 (z : E3) : rot 3 (rot 0 z) = rot 3 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have l31 (z : E3) : rot 3 (rot 1 z) = rot 2 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    have l32 (z : E3) : rot 3 (rot 2 z) = rot 1 z := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    rw [r30, r31, r32, r33, l30, l31, l32, r33]
+    abel
+
+lemma integral_D_eq_P0_symmetrize {φ : E3 → E3} (hφ : ContDiff ℝ 1 φ) :
+    ∫ x in D, divergence φ x = ∫ y in P0, divergence (symmetrize φ) y := by
+  have hP0_sub : P0 ⊆ D := by
+    rw [D_eq_iUnion_P0]
+    intro x hx
+    refine mem_iUnion.mpr ⟨0, ?_⟩
+    have h0 : rot 0 x = x := by ext i; fin_cases i <;> simp [rot_apply, v4Signs]
+    simpa [h0] using hx
+  have hP0_compact : IsCompact P0 := D_isCompact.of_isClosed_subset P0_isClosed hP0_sub
+  have hint_D : IntegrableOn (divergence φ) D volume :=
+    (divergence_continuous hφ).continuousOn.integrableOn_compact D_isCompact
+  have hm (m : Fin 4) : NullMeasurableSet (rot m ⁻¹' P0) volume :=
+    (P0_isClosed.preimage (rot m).continuous).measurableSet.nullMeasurableSet
+  rw [D_eq_iUnion_P0] at hint_D ⊢
+  rw [integral_iUnion_ae hm P0_pieces_aedisjoint hint_D, tsum_fintype]
+  have hpull (m : Fin 4) :
+      ∫ x in rot m ⁻¹' P0, divergence φ x =
+        ∫ y in P0, divergence (rot m ∘ φ ∘ (rot m).symm) y := by
+    have he : MeasurableEmbedding (rot m) := (rot m).toMeasurableEquiv.measurableEmbedding
+    have hi := ((rot m).measurePreserving.restrict_preimage_emb he P0).integral_comp he
+      (divergence (rot m ∘ φ ∘ (rot m).symm))
+    have hdiv (x : E3) : divergence (rot m ∘ φ ∘ (rot m).symm) (rot m x) = divergence φ x :=
+      divergence_turn (rot m) hφ x
+    simp_rw [hdiv] at hi
+    exact hi
+  simp_rw [hpull, divergence_symmetrize hφ]
+  refine (integral_finsetSum Finset.univ fun m _ => ?_).symm
+  have hψm : ContDiff ℝ 1 (rot m ∘ φ ∘ (rot m).symm) :=
+    (rot m).contDiff.comp (hφ.comp (rot m).symm.contDiff)
+  exact (divergence_continuous hψm).continuousOn.integrableOn_compact hP0_compact
+
+/-! ### Pullback from `P0` to `[0, 1]^3` and Divergence Theorem -/
+
+noncomputable def toE3 : R3 ≃L[ℝ] E3 :=
+  (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 3 => ℝ)).symm
+
+noncomputable def ofE3 : E3 ≃L[ℝ] R3 :=
+  PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 3 => ℝ)
+
+noncomputable def L0_mat : Matrix (Fin 3) (Fin 3) ℝ :=
+  (Real.sqrt 2 / 2) • !![(-1 : ℝ), 1, 1; 1, -1, 1; 1, 1, -1]
+
+noncomputable def L0 : R3 →L[ℝ] R3 :=
+  (Matrix.toLin' L0_mat).toContinuousLinearMap
+
+noncomputable def M_mat : Matrix (Fin 3) (Fin 3) ℝ :=
+  !![(0 : ℝ), 1, 1; 1, 0, 1; 1, 1, 0]
+
+noncomputable def M_piola : R3 →L[ℝ] R3 :=
+  (Matrix.toLin' M_mat).toContinuousLinearMap
+
+lemma L0_apply_coords (u : R3) :
+    L0 u 0 = (Real.sqrt 2 / 2) * (-u 0 + u 1 + u 2) ∧
+    L0 u 1 = (Real.sqrt 2 / 2) * (u 0 - u 1 + u 2) ∧
+    L0 u 2 = (Real.sqrt 2 / 2) * (u 0 + u 1 - u 2) := by
+  refine ⟨?_, ?_, ?_⟩ <;> {
+    simp [L0, L0_mat, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+    ring
+  }
+
+lemma M_piola_apply_coords (v : R3) :
+    M_piola v 0 = v 1 + v 2 ∧
+    M_piola v 1 = v 0 + v 2 ∧
+    M_piola v 2 = v 0 + v 1 := by
+  refine ⟨?_, ?_, ?_⟩ <;> {
+    simp [M_piola, M_mat, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  }
+
+lemma L0_det : L0.det = Real.sqrt 2 := by
+  change LinearMap.det (Matrix.toLin' L0_mat) = Real.sqrt 2
+  rw [LinearMap.det_toLin', Matrix.det_fin_three]
+  simp only [L0_mat, Matrix.smul_apply, Matrix.of_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, smul_eq_mul,
+    Matrix.tail_cons]
+  have hs : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  linear_combination (Real.sqrt 2 / 2) * hs
+
+noncomputable def L0_inv_fun (z : R3) : R3 :=
+  ![(z 1 + z 2) / Real.sqrt 2, (z 0 + z 2) / Real.sqrt 2, (z 0 + z 1) / Real.sqrt 2]
+
+lemma L0_left_inv (u : R3) : L0_inv_fun (L0 u) = u := by
+  obtain ⟨c0, c1, c2⟩ := L0_apply_coords u
+  have hrho : Real.sqrt 2 ≠ 0 := by positivity
+  ext i
+  fin_cases i <;> {
+    simp only [L0_inv_fun, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, c0, c1, c2]
+    field_simp [hrho]
+    ring
+  }
+
+lemma L0_right_inv (z : R3) : L0 (L0_inv_fun z) = z := by
+  obtain ⟨c0, c1, c2⟩ := L0_apply_coords (L0_inv_fun z)
+  have hrho : Real.sqrt 2 ≠ 0 := by positivity
+  ext i
+  fin_cases i <;> {
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] at c0 c1 c2 ⊢
+    try rw [c0]
+    try rw [c1]
+    try rw [c2]
+    simp only [L0_inv_fun, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons]
+    field_simp [hrho]
+    ring
+  }
+
+lemma L0_image_Icc : L0 '' Icc (0 : R3) 1 = WithLp.toLp 2 ⁻¹' P0 := by
+  have hrho : 0 < Real.sqrt 2 := by positivity
+  ext z
+  constructor
+  · rintro ⟨u, ⟨hu0, hu1⟩, rfl⟩
+    obtain ⟨c0, c1, c2⟩ := L0_apply_coords u
+    have u0a := hu0 0; have u1a := hu0 1; have u2a := hu0 2
+    have u0b := hu1 0; have u1b := hu1 1; have u2b := hu1 2
+    simp only [Pi.zero_apply, Pi.one_apply] at u0a u1a u2a u0b u1b u2b
+    change WithLp.toLp 2 (L0 u) ∈ P0
+    change 0 ≤ L0 u 1 + L0 u 2 ∧ L0 u 1 + L0 u 2 ≤ Real.sqrt 2 ∧
+      0 ≤ L0 u 0 + L0 u 2 ∧ L0 u 0 + L0 u 2 ≤ Real.sqrt 2 ∧
+      0 ≤ L0 u 0 + L0 u 1 ∧ L0 u 0 + L0 u 1 ≤ Real.sqrt 2
+    rw [c0, c1, c2]
+    refine ⟨by nlinarith, by nlinarith, by nlinarith, by nlinarith, by nlinarith, by nlinarith⟩
+  · intro hz
+    refine ⟨L0_inv_fun z, ⟨?_, ?_⟩, L0_right_inv z⟩
+    · intro i
+      change 0 ≤ L0_inv_fun z i
+      obtain ⟨b1, _, b3, _, b5, _⟩ := hz
+      fin_cases i <;> simp only [L0_inv_fun, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+        Matrix.tail_cons] <;> exact div_nonneg (by linarith) hrho.le
+    · intro i
+      change L0_inv_fun z i ≤ 1
+      obtain ⟨_, b2, _, b4, _, b6⟩ := hz
+      fin_cases i <;> simp only [L0_inv_fun, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+        Matrix.tail_cons] <;> exact (div_le_one hrho).mpr (by linarith)
+
+lemma integral_P0_eq_cube (Φ : E3 → E3) :
+    ∫ y in P0, divergence Φ y =
+      ∫ u in Icc (0 : R3) 1, Real.sqrt 2 * divergence Φ (toE3 (L0 u)) := by
+  let e : R3 ≃ᵐ E3 := (MeasurableEquiv.toLp 2 R3)
+  have hmp : MeasurePreserving (WithLp.toLp 2) (volume : Measure R3) (volume : Measure E3) :=
+    PiLp.volume_preserving_toLp (Fin 3)
+  have he : MeasurableEmbedding (WithLp.toLp 2 : R3 → E3) := e.measurableEmbedding
+  have hi := (hmp.restrict_preimage_emb he P0).integral_comp he (divergence Φ)
+  rw [← hi]
+  change ∫ z in WithLp.toLp 2 ⁻¹' P0, divergence Φ (toE3 z) = _
+  rw [← L0_image_Icc]
+  have hinj : InjOn L0 (Icc (0 : R3) 1) :=
+    (Function.LeftInverse.injective L0_left_inv).injOn
+  rw [integral_image_eq_integral_abs_det_fderiv_smul volume measurableSet_Icc
+    (fun u _ => L0.hasFDerivAt.hasFDerivWithinAt) hinj (fun z => divergence Φ (toE3 z))]
+  simp_rw [L0_det, abs_of_pos (by positivity : 0 < Real.sqrt 2), smul_eq_mul]
+
+noncomputable def piolaField (Φ : E3 → E3) (u : R3) : R3 :=
+  M_piola (ofE3 (Φ (toE3 (L0 u))))
+
+noncomputable def piolaDeriv (Φ : E3 → E3) (u : R3) : R3 →L[ℝ] R3 :=
+  (M_piola.comp ofE3.toContinuousLinearMap).comp
+    ((fderiv ℝ Φ (toE3 (L0 u))).comp (toE3.toContinuousLinearMap.comp L0))
+
+lemma piola_hasFDerivAt {Φ : E3 → E3} (hΦ : ContDiff ℝ 1 Φ) (u : R3) :
+    HasFDerivAt (piolaField Φ) (piolaDeriv Φ u) u := by
+  have h1 := (toE3.toContinuousLinearMap.comp L0).hasFDerivAt (x := u)
+  have h2 := (hΦ.differentiable one_ne_zero (toE3 (L0 u))).hasFDerivAt
+  have h3 := (M_piola.comp ofE3.toContinuousLinearMap).hasFDerivAt (x := Φ (toE3 (L0 u)))
+  exact h3.comp u (h2.comp u h1)
+
+lemma piola_trace_eq {Φ : E3 → E3} (u : R3) :
+    (∑ i : Fin 3, piolaDeriv Φ u (Pi.single i 1) i) =
+      Real.sqrt 2 * divergence Φ (toE3 (L0 u)) := by
+  let DΦ : E3 →L[ℝ] E3 := fderiv ℝ Φ (toE3 (L0 u))
+  let e0 : E3 := EuclideanSpace.single 0 1
+  let e1 : E3 := EuclideanSpace.single 1 1
+  let e2 : E3 := EuclideanSpace.single 2 1
+  have hvec (w : R3) : toE3 w = w 0 • e0 + w 1 • e1 + w 2 • e2 := by
+    ext k
+    fin_cases k <;> simp [toE3, e0, e1, e2]
+  have hlin (w : R3) (k : Fin 3) :
+      ofE3 (DΦ (toE3 w)) k = w 0 * (DΦ e0 k) + w 1 * (DΦ e1 k) + w 2 * (DΦ e2 k) := by
+    rw [hvec w]
+    simp only [map_add, map_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    rfl
+  obtain ⟨m0, _, _⟩ := M_piola_apply_coords (ofE3 (DΦ (toE3 (L0 (Pi.single 0 1)))))
+  obtain ⟨_, m1, _⟩ := M_piola_apply_coords (ofE3 (DΦ (toE3 (L0 (Pi.single 1 1)))))
+  obtain ⟨_, _, m2⟩ := M_piola_apply_coords (ofE3 (DΦ (toE3 (L0 (Pi.single 2 1)))))
+  obtain ⟨l00, l01, l02⟩ := L0_apply_coords (Pi.single 0 1)
+  obtain ⟨l10, l11, l12⟩ := L0_apply_coords (Pi.single 1 1)
+  obtain ⟨l20, l21, l22⟩ := L0_apply_coords (Pi.single 2 1)
+  unfold divergence
+  rw [Fin.sum_univ_three, Fin.sum_univ_three]
+  change M_piola (ofE3 (DΦ (toE3 (L0 (Pi.single 0 1))))) 0 +
+      M_piola (ofE3 (DΦ (toE3 (L0 (Pi.single 1 1))))) 1 +
+      M_piola (ofE3 (DΦ (toE3 (L0 (Pi.single 2 1))))) 2 =
+    Real.sqrt 2 * ((DΦ e0 0) + (DΦ e1 1) + (DΦ e2 2))
+  rw [m0, m1, m2]
+  simp only [hlin, l00, l01, l02, l10, l11, l12, l20, l21, l22,
+    Pi.single_eq_same, Pi.single_eq_of_ne (by decide : (1 : Fin 3) ≠ 0),
+    Pi.single_eq_of_ne (by decide : (2 : Fin 3) ≠ 0),
+    Pi.single_eq_of_ne (by decide : (0 : Fin 3) ≠ 1),
+    Pi.single_eq_of_ne (by decide : (2 : Fin 3) ≠ 1),
+    Pi.single_eq_of_ne (by decide : (0 : Fin 3) ≠ 2),
+    Pi.single_eq_of_ne (by decide : (1 : Fin 3) ≠ 2)]
+  ring
+
+lemma integral_swap_antisymm {g : R2 → ℝ}
+    (hanti : ∀ x : R2, g (x ∘ Equiv.swap 0 1) = -g x) :
+    ∫ x in Icc (0 : R2) 1, g x = 0 := by
+  let sw : R2 ≃ᵐ R2 := MeasurableEquiv.piCongrLeft (fun _ : Fin 2 => ℝ) (Equiv.swap 0 1)
+  have hmp : MeasurePreserving sw volume volume :=
+    volume_measurePreserving_piCongrLeft (fun _ : Fin 2 => ℝ) (Equiv.swap 0 1)
+  have hsw_apply (x : R2) : sw x = x ∘ Equiv.swap 0 1 := by
+    ext j
+    fin_cases j <;> rfl
+  have hpre : sw ⁻¹' Icc (0 : R2) 1 = Icc (0 : R2) 1 := by
+    ext x
+    simp only [mem_preimage, mem_Icc, hsw_apply]
+    constructor
+    · rintro ⟨h0, h1⟩
+      exact ⟨fun j => by fin_cases j <;> [exact h0 1; exact h0 0],
+        fun j => by fin_cases j <;> [exact h1 1; exact h1 0]⟩
+    · rintro ⟨h0, h1⟩
+      exact ⟨fun j => by fin_cases j <;> [exact h0 1; exact h0 0],
+        fun j => by fin_cases j <;> [exact h1 1; exact h1 0]⟩
+  have he : MeasurableEmbedding sw := sw.measurableEmbedding
+  have hi := (hmp.restrict_preimage_emb he (Icc (0 : R2) 1)).integral_comp he g
+  rw [hpre] at hi
+  simp_rw [hsw_apply, hanti] at hi
+  rw [integral_neg] at hi
   linarith
 
-lemma perimeter_RD_le : perimeter RD ≤ ENNReal.ofReal (12 * Real.sqrt 2) := by
-  unfold perimeter
-  refine iSup₂_le fun φ hφ => ?_
-  exact ENNReal.ofReal_le_ofReal (integral_divergence_RD_le hφ.1 hφ.2.1 hφ.2.2)
+lemma continuous_insertNth_const (i : Fin 3) (c : ℝ) :
+    Continuous (fun x : R2 => @Fin.insertNth 2 (fun _ => ℝ) i c x) := by
+  refine continuous_pi fun k => ?_
+  fin_cases i <;> fin_cases k
+  · exact continuous_const
+  · exact continuous_apply 0
+  · exact continuous_apply 1
+  · exact continuous_apply 0
+  · exact continuous_const
+  · exact continuous_apply 1
+  · exact continuous_apply 0
+  · exact continuous_apply 1
+  · exact continuous_const
 
-theorem H2_proof : leastArea fcc ≤ ENNReal.ofReal (12 * Real.sqrt 2) :=
-  iInf_le_of_le RD (iInf_le_of_le ⟨isAddFundamentalDomain_RD, 0, volume_ball_diff_RD⟩ perimeter_RD_le)
+lemma back_face_zero (φ : E3 → E3) (i : Fin 3) :
+    ∫ x in Icc (0 : R2) 1, piolaField (symmetrize φ) (@Fin.insertNth 2 (fun _ => ℝ) i 0 x) i = 0 := by
+  refine integral_swap_antisymm fun x => ?_
+  fin_cases i
+  · have hl : toE3 (L0 (Fin.insertNth 0 0 (x ∘ Equiv.swap 0 1))) =
+        rot 1 (toE3 (L0 (Fin.insertNth 0 0 x))) := by
+      obtain ⟨a0, a1, a2⟩ := L0_apply_coords (Fin.insertNth 0 0 (x ∘ Equiv.swap 0 1))
+      obtain ⟨b0, b1, b2⟩ := L0_apply_coords (Fin.insertNth 0 0 x)
+      ext k
+      fin_cases k
+      · change L0 (Fin.insertNth 0 0 (x ∘ Equiv.swap 0 1)) 0 = v4Signs 1 0 * L0 (Fin.insertNth 0 0 x) 0
+        rw [a0, b0]; change (Real.sqrt 2 / 2) * (-0 + x 1 + x 0) = 1 * ((Real.sqrt 2 / 2) * (-0 + x 0 + x 1)); ring
+      · change L0 (Fin.insertNth 0 0 (x ∘ Equiv.swap 0 1)) 1 = v4Signs 1 1 * L0 (Fin.insertNth 0 0 x) 1
+        rw [a1, b1]; change (Real.sqrt 2 / 2) * (0 - x 1 + x 0) = (-1) * ((Real.sqrt 2 / 2) * (0 - x 0 + x 1)); ring
+      · change L0 (Fin.insertNth 0 0 (x ∘ Equiv.swap 0 1)) 2 = v4Signs 1 2 * L0 (Fin.insertNth 0 0 x) 2
+        rw [a2, b2]; change (Real.sqrt 2 / 2) * (0 + x 1 - x 0) = (-1) * ((Real.sqrt 2 / 2) * (0 + x 0 - x 1)); ring
+    obtain ⟨m0a, _, _⟩ := M_piola_apply_coords (ofE3 (symmetrize φ (toE3 (L0 (Fin.insertNth 0 0 (x ∘ Equiv.swap 0 1))))))
+    obtain ⟨m0b, _, _⟩ := M_piola_apply_coords (ofE3 (symmetrize φ (toE3 (L0 (Fin.insertNth 0 0 x)))))
+    simp only [piolaField, Fin.zero_eta] at m0a m0b ⊢
+    rw [m0a, m0b, hl, symmetrize_equivariant φ 1]
+    change rot 1 (symmetrize φ (toE3 (L0 (Fin.insertNth 0 0 x)))) 1 +
+        rot 1 (symmetrize φ (toE3 (L0 (Fin.insertNth 0 0 x)))) 2 = _
+    simp [rot_apply, v4Signs, ofE3]
+    ring
+  · have hl : toE3 (L0 (Fin.insertNth 1 0 (x ∘ Equiv.swap 0 1))) =
+        rot 2 (toE3 (L0 (Fin.insertNth 1 0 x))) := by
+      obtain ⟨a0, a1, a2⟩ := L0_apply_coords (Fin.insertNth 1 0 (x ∘ Equiv.swap 0 1))
+      obtain ⟨b0, b1, b2⟩ := L0_apply_coords (Fin.insertNth 1 0 x)
+      ext k
+      fin_cases k
+      · change L0 (Fin.insertNth 1 0 (x ∘ Equiv.swap 0 1)) 0 = v4Signs 2 0 * L0 (Fin.insertNth 1 0 x) 0
+        rw [a0, b0]; change (Real.sqrt 2 / 2) * (-x 1 + 0 + x 0) = (-1) * ((Real.sqrt 2 / 2) * (-x 0 + 0 + x 1)); ring
+      · change L0 (Fin.insertNth 1 0 (x ∘ Equiv.swap 0 1)) 1 = v4Signs 2 1 * L0 (Fin.insertNth 1 0 x) 1
+        rw [a1, b1]; change (Real.sqrt 2 / 2) * (x 1 - 0 + x 0) = 1 * ((Real.sqrt 2 / 2) * (x 0 - 0 + x 1)); ring
+      · change L0 (Fin.insertNth 1 0 (x ∘ Equiv.swap 0 1)) 2 = v4Signs 2 2 * L0 (Fin.insertNth 1 0 x) 2
+        rw [a2, b2]; change (Real.sqrt 2 / 2) * (x 1 + 0 - x 0) = (-1) * ((Real.sqrt 2 / 2) * (x 0 + 0 - x 1)); ring
+    obtain ⟨_, m1a, _⟩ := M_piola_apply_coords (ofE3 (symmetrize φ (toE3 (L0 (Fin.insertNth 1 0 (x ∘ Equiv.swap 0 1))))))
+    obtain ⟨_, m1b, _⟩ := M_piola_apply_coords (ofE3 (symmetrize φ (toE3 (L0 (Fin.insertNth 1 0 x)))))
+    simp only [piolaField, Fin.mk_one] at m1a m1b ⊢
+    rw [m1a, m1b, hl, symmetrize_equivariant φ 2]
+    change rot 2 (symmetrize φ (toE3 (L0 (Fin.insertNth 1 0 x)))) 0 +
+        rot 2 (symmetrize φ (toE3 (L0 (Fin.insertNth 1 0 x)))) 2 = _
+    simp [rot_apply, v4Signs, ofE3]
+    ring
+  · have hl : toE3 (L0 (Fin.insertNth 2 0 (x ∘ Equiv.swap 0 1))) =
+        rot 3 (toE3 (L0 (Fin.insertNth 2 0 x))) := by
+      obtain ⟨a0, a1, a2⟩ := L0_apply_coords (Fin.insertNth 2 0 (x ∘ Equiv.swap 0 1))
+      obtain ⟨b0, b1, b2⟩ := L0_apply_coords (Fin.insertNth 2 0 x)
+      ext k
+      fin_cases k
+      · change L0 (Fin.insertNth 2 0 (x ∘ Equiv.swap 0 1)) 0 = v4Signs 3 0 * L0 (Fin.insertNth 2 0 x) 0
+        rw [a0, b0]; change (Real.sqrt 2 / 2) * (-x 1 + x 0 + 0) = (-1) * ((Real.sqrt 2 / 2) * (-x 0 + x 1 + 0)); ring
+      · change L0 (Fin.insertNth 2 0 (x ∘ Equiv.swap 0 1)) 1 = v4Signs 3 1 * L0 (Fin.insertNth 2 0 x) 1
+        rw [a1, b1]; change (Real.sqrt 2 / 2) * (x 1 - x 0 + 0) = (-1) * ((Real.sqrt 2 / 2) * (x 0 - x 1 + 0)); ring
+      · change L0 (Fin.insertNth 2 0 (x ∘ Equiv.swap 0 1)) 2 = v4Signs 3 2 * L0 (Fin.insertNth 2 0 x) 2
+        rw [a2, b2]; change (Real.sqrt 2 / 2) * (x 1 + x 0 - 0) = 1 * ((Real.sqrt 2 / 2) * (x 0 + x 1 - 0)); ring
+    obtain ⟨_, _, m2a⟩ := M_piola_apply_coords (ofE3 (symmetrize φ (toE3 (L0 (Fin.insertNth 2 0 (x ∘ Equiv.swap 0 1))))))
+    obtain ⟨_, _, m2b⟩ := M_piola_apply_coords (ofE3 (symmetrize φ (toE3 (L0 (Fin.insertNth 2 0 x)))))
+    simp only [piolaField, Fin.reduceFinMk] at m2a m2b ⊢
+    rw [m2a, m2b, hl, symmetrize_equivariant φ 3]
+    change rot 3 (symmetrize φ (toE3 (L0 (Fin.insertNth 2 0 x)))) 0 +
+        rot 3 (symmetrize φ (toE3 (L0 (Fin.insertNth 2 0 x)))) 1 = _
+    simp [rot_apply, v4Signs, ofE3]
+    ring
 
-end FCC_H2
+lemma norm_le_one_pair_sum {v : E3} (hv : ‖v‖ ≤ 1) :
+    v 1 + v 2 ≤ Real.sqrt 2 ∧ v 0 + v 2 ≤ Real.sqrt 2 ∧ v 0 + v 1 ≤ Real.sqrt 2 := by
+  have hsq : ‖v‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg v]
+  rw [EuclideanSpace.norm_sq_eq] at hsq
+  simp only [Fin.sum_univ_three, Real.norm_eq_abs, sq_abs] at hsq
+  have p12 := pair_le_sqrt2_of_le (a := v 1) (b := v 2) (by nlinarith [sq_nonneg (v 0)])
+  have p02 := pair_le_sqrt2_of_le (a := v 0) (b := v 2) (by nlinarith [sq_nonneg (v 1)])
+  have p01 := pair_le_sqrt2_of_le (a := v 0) (b := v 1) (by nlinarith [sq_nonneg (v 2)])
+  exact ⟨le_trans (add_le_add (le_abs_self _) (le_abs_self _)) p12,
+    le_trans (add_le_add (le_abs_self _) (le_abs_self _)) p02,
+    le_trans (add_le_add (le_abs_self _) (le_abs_self _)) p01⟩
 
+lemma piolaField_le {φ : E3 → E3} (hb : ∀ x, ‖φ x‖ ≤ 1) (u : R3) (i : Fin 3) :
+    piolaField (symmetrize φ) u i ≤ 4 * Real.sqrt 2 := by
+  let y := toE3 (L0 u)
+  have hm_bound (m : Fin 4) :
+      let vm := (rot m ∘ φ ∘ (rot m).symm) y
+      vm 1 + vm 2 ≤ Real.sqrt 2 ∧ vm 0 + vm 2 ≤ Real.sqrt 2 ∧ vm 0 + vm 1 ≤ Real.sqrt 2 := by
+    apply norm_le_one_pair_sum
+    simp only [Function.comp_apply, LinearIsometryEquiv.norm_map]
+    exact hb _
+  obtain ⟨b0a, b0b, b0c⟩ := hm_bound 0
+  obtain ⟨b1a, b1b, b1c⟩ := hm_bound 1
+  obtain ⟨b2a, b2b, b2c⟩ := hm_bound 2
+  obtain ⟨b3a, b3b, b3c⟩ := hm_bound 3
+  obtain ⟨m0, m1, m2⟩ := M_piola_apply_coords (ofE3 (symmetrize φ y))
+  have hc (k : Fin 3) : ofE3 (symmetrize φ y) k =
+      ∑ m : Fin 4, (rot m ∘ φ ∘ (rot m).symm) y k := by
+    unfold symmetrize
+    simp [ofE3]
+  fin_cases i
+  · change M_piola (ofE3 (symmetrize φ y)) 0 ≤ 4 * Real.sqrt 2
+    rw [m0, hc 1, hc 2, Fin.sum_univ_four, Fin.sum_univ_four]
+    linarith
+  · change M_piola (ofE3 (symmetrize φ y)) 1 ≤ 4 * Real.sqrt 2
+    rw [m1, hc 0, hc 2, Fin.sum_univ_four, Fin.sum_univ_four]
+    linarith
+  · change M_piola (ofE3 (symmetrize φ y)) 2 ≤ 4 * Real.sqrt 2
+    rw [m2, hc 0, hc 1, Fin.sum_univ_four, Fin.sum_univ_four]
+    linarith
+
+lemma front_face_le {φ : E3 → E3} (hφ : ContDiff ℝ 1 φ) (hb : ∀ x, ‖φ x‖ ≤ 1) (i : Fin 3) :
+    ∫ x in Icc (0 : R2) 1, piolaField (symmetrize φ) (@Fin.insertNth 2 (fun _ => ℝ) i 1 x) i ≤
+      4 * Real.sqrt 2 := by
+  let Φ := symmetrize φ
+  have hΦ : ContDiff ℝ 1 Φ := symmetrize_contDiff hφ
+  let g : R2 → ℝ := fun x => piolaField Φ (@Fin.insertNth 2 (fun _ => ℝ) i 1 x) i
+  have hcont : Continuous g :=
+    (continuous_apply i).comp <| M_piola.continuous.comp <| ofE3.continuous.comp <|
+      hΦ.continuous.comp <| toE3.continuous.comp <| L0.continuous.comp <|
+      continuous_insertNth_const i 1
+  have hint_g : IntegrableOn g (Icc (0 : R2) 1) volume :=
+    hcont.continuousOn.integrableOn_compact isCompact_Icc
+  have hint_c : IntegrableOn (fun _ : R2 => 4 * Real.sqrt 2) (Icc (0 : R2) 1) volume :=
+    continuous_const.continuousOn.integrableOn_compact isCompact_Icc
+  have hmono : ∫ x in Icc (0 : R2) 1, g x ≤ ∫ _ in Icc (0 : R2) 1, (4 * Real.sqrt 2) :=
+    setIntegral_mono_on hint_g hint_c measurableSet_Icc fun x _ => piolaField_le hb _ i
+  have hvol : volume.real (Icc (0 : R2) 1) = 1 := by
+    rw [measureReal_def, Real.volume_Icc_pi_toReal (a := (0 : R2)) (b := (1 : R2)) (fun _ => zero_le_one)]
+    simp
+  rw [setIntegral_const, hvol, smul_eq_mul, one_mul] at hmono
+  exact hmono
+
+lemma integral_divergence_D_le {φ : E3 → E3} (hφ : ContDiff ℝ 1 φ) (hb : ∀ x, ‖φ x‖ ≤ 1) :
+    ∫ x in D, divergence φ x ≤ 12 * Real.sqrt 2 := by
+  rw [integral_D_eq_P0_symmetrize hφ, integral_P0_eq_cube]
+  let Φ := symmetrize φ
+  have hΦ : ContDiff ℝ 1 Φ := symmetrize_contDiff hφ
+  have hle : (0 : R3) ≤ 1 := fun _ => zero_le_one
+  have Hc : ContinuousOn (piolaField Φ) (Icc (0 : R3) 1) := by
+    refine (M_piola.continuous.comp (ofE3.continuous.comp (hΦ.continuous.comp
+      (toE3.continuous.comp L0.continuous)))).continuousOn
+  have Hd : ∀ u ∈ (Set.pi univ fun j : Fin 3 => Ioo ((0 : R3) j) ((1 : R3) j)) \ (∅ : Set R3),
+      HasFDerivAt (piolaField Φ) (piolaDeriv Φ u) u :=
+    fun u _ => piola_hasFDerivAt hΦ u
+  have htrace_fun : (fun u => ∑ i : Fin 3, piolaDeriv Φ u (Pi.single i 1) i) =
+      fun u => Real.sqrt 2 * divergence Φ (toE3 (L0 u)) :=
+    funext fun u => piola_trace_eq u
+  have Hi : IntegrableOn (fun u => ∑ i : Fin 3, piolaDeriv Φ u (Pi.single i 1) i)
+      (Icc (0 : R3) 1) volume := by
+    rw [htrace_fun]
+    exact (continuous_const.mul ((divergence_continuous hΦ).comp
+      (toE3.continuous.comp L0.continuous))).continuousOn.integrableOn_compact isCompact_Icc
+  have hdiv := MeasureTheory.integral_divergence_of_hasFDerivAt_off_countable
+    (0 : R3) (1 : R3) hle (piolaField Φ) (piolaDeriv Φ) ∅ countable_empty Hc Hd Hi
+  rw [htrace_fun] at hdiv
+  rw [hdiv, Fin.sum_univ_three]
+  have b0 := back_face_zero φ 0
+  have b1 := back_face_zero φ 1
+  have b2 := back_face_zero φ 2
+  have f0 := front_face_le hφ hb 0
+  have f1 := front_face_le hφ hb 1
+  have f2 := front_face_le hφ hb 2
+  change ((∫ x in Icc (0 : R2) 1, piolaField Φ (@Fin.insertNth 2 (fun _ => ℝ) 0 1 x) 0) -
+          ∫ x in Icc (0 : R2) 1, piolaField Φ (@Fin.insertNth 2 (fun _ => ℝ) 0 0 x) 0) +
+         ((∫ x in Icc (0 : R2) 1, piolaField Φ (@Fin.insertNth 2 (fun _ => ℝ) 1 1 x) 1) -
+          ∫ x in Icc (0 : R2) 1, piolaField Φ (@Fin.insertNth 2 (fun _ => ℝ) 1 0 x) 1) +
+         ((∫ x in Icc (0 : R2) 1, piolaField Φ (@Fin.insertNth 2 (fun _ => ℝ) 2 1 x) 2) -
+          ∫ x in Icc (0 : R2) 1, piolaField Φ (@Fin.insertNth 2 (fun _ => ℝ) 2 0 x) 2) ≤ 12 * Real.sqrt 2
+  linarith
+
+lemma D_perimeter_le : perimeter D ≤ ENNReal.ofReal (12 * Real.sqrt 2) := by
+  refine iSup_le fun φ => iSup_le fun ⟨hφ, _, hb⟩ => ?_
+  exact ENNReal.ofReal_le_ofReal (integral_divergence_D_le hφ hb)
+
+theorem H2_proved : leastArea fcc ≤ ENNReal.ofReal (12 * Real.sqrt 2) :=
+  iInf_le_of_le D (iInf_le_of_le ⟨D_isAddFundamentalDomain, 0, D_ball_ae⟩ D_perimeter_le)
+
+end OMA.P_least_surface_cells_around_unit_spheres_fcc_R1_H2
 
 theorem OMA.solution : OMA.R_least_surface_cells_around_unit_spheres_fcc_R1.H2 :=
-  FCC_H2.H2_proof
+  OMA.P_least_surface_cells_around_unit_spheres_fcc_R1_H2.H2_proved
