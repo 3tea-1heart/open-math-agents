@@ -47561,6 +47561,106 @@
     "jswiergo"
    ],
    "issue": 236459
+  },
+  "oeis-a333828": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A333828",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a333828.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a333828.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236524"
+   ],
+   "reason": "Community review (issue 236524): The formal statement drops the second sentence of Patrick A. Thomas's two-sentence conjecture at https://oeis.org/A333828 because that second sentence fails at `n = 20`, leaving only the first sentence's existence equivalence. Dropping a failing conjunct from a two-sentence OEIS conjecture reduces it to a standard Chinese Remainder Theorem and Hensel's lemma existence statement rather than addressing the full claim. Verbatim source conjecture quoted in the statement docstring (Patrick A. Thomas, Apr 07 2020): \"Conjecture: There exists a nontrivial n-adic integer x satisfying x^5 = x, and x^2, x^3, and x^4 are not x, if and only if n has a prime factor of the form 4k+1. Further, there is one nontrivial pair (x and -x) for each different prime factor of the form 4k+1.\" Formal statement admission and Lean signature: - \"This file states the FIRST sentence (the if and only if), for every base n = 2. ... The SECOND sentence is deliberately omitted, because it is ambiguous. ... Reading (a), with nontrivial meaning what the first sentence spells out, fails at n = 20, the base of this very sequence... That is 3 pairs for one prime factor of the form 4k+1\" - `theorem main : ∀ n : ℕ, 2 ≤ n →…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 236524
+  },
+  "mse-4937560": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://math.stackexchange.com/questions/4937560/does-the-sequence-formed-by-intersecting-angle-bisector-in-a-pentagon-converges",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mse-4937560.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mse-4937560.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236577"
+   ],
+   "reason": "Community review (issue 236577): The Lean disproof relies on a loophole created by omitting the source post's explicit coincidence-termination exclusion while requiring all future iterates to have distinct vertices. Primary source: https://math.stackexchange.com/questions/4937560/does-the-sequence-formed-by-intersecting-angle-bisector-in-a-pentagon-converges Specifically: 1. The source post explicitly separates early termination (`Two or more points coincide, or two adjacent angles have a sum of 360 degrees ending the sequence`) from non-convergent outcomes. 2. `theorem main` uses `IsStrictlyConvexPentagon P₀` to exclude adjacent angles summing to 360 degrees, yet omits any condition excluding vertex coincidence and requires `(∀ n i, seq n i ≠ seq n (i + 1))` as part of the conclusion. 3. The disproof takes `pentagon := ![(6, 3), (2, 6), (-6, 6), (-6, -6), (6, -6)]`, a tangential pentagon circumscribing the circle of radius 6 centered at `(0, 0)` whose five internal angle bisectors concur at `(0, 0)` on the very first step (`seq 1 3 = (0, 0) = seq 1 4`), refuting `theorem main` solely via the omitted early-termination scenario. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mse-49…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 236577
+  },
+  "oeis-a034950": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A034950",
+    "https://github.com/lefttosolve2/open-math-agents/pull/15215#issuecomment-7267577959",
+    "https://github.com/lefttosolve2/open-math-agents/pull/146595",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a034950.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a034950.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236616"
+   ],
+   "reason": "Community review (issue 236616): On https://oeis.org/A034950 , Vaclav Kotesovec conjectures a specific leading constant: `Sum_{k=1..n} a(k)^2 ~ c * n^(3/2), where c = 0.787...`. However, `statements/oeis-a034950.lean` drops the numerical constant entirely and asks only for `∃ c : ℝ, 0 c ∧ Tendsto ... (nhds c)`, reducing the problem to generic existence. **Statement and proof details:** - Removing the numerical constraint leaves only the classical Rankin–Selberg positive mean-square limit for weight-`3/2` holomorphic cusp forms, avoiding any numerical enclosure of `0.787` (or its unshifted `q`-expansion counterpart computed earlier at https://github.com/lefttosolve2/open-math-agents/pull/15215#issuecomment-7267577959 ). - In `proofs/oeis-a034950.lean` (lines 3007–3039), `Tun.final` and `OMA.solution` construct an unspecified `c = K * Λ / Real.Gamma (3 / 2)` from `0 Λ` without any numerical estimate, as noted in the PR #146595 summary at https://github.com/lefttosolve2/open-math-agents/pull/146595 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a034950.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a034950.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236616
+  },
+  "oeis-a058249": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A058249",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a058249.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a058249.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236627"
+   ],
+   "reason": "Community review (issue 236627): OEIS A058249 defines the gap between the smallest prime at least 2^n and the largest prime at most 2^n, and its comments discuss average gaps and Cramer's conjecture. Rather than formalizing any conjecture about prime gap bounds, this statement asserts only that the gap exists and is unique for each n 0, a trivial sequence well-definedness property following immediately from Euclid's infinitude of primes. Source: https://oeis.org/A058249 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a058249.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a058249.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 236627
+  },
+  "oeis-a076072": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A076072",
+    "https://oeis.org/A053067",
+    "https://oeis.org/A080480",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a076072.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a076072.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236641"
+   ],
+   "reason": "Community review (issue 236641): In OEIS A076072 and its companion sequences A053067 and A080480, 'the next n numbers' denotes the n-th triangular block {n(n - 1)/2 + 1, ..., n(n + 1)/2} (such as {1}, {2, 3}, {4, 5, 6}, {7, 8, 9, 10}), rather than {n + 1, ..., 2n}. The Lean formalization defines the digit multiset over the interval [n + 1, 2n], which alters the sequence blocks for every n other than 3 and proves the conjecture for a different problem. Sources: - https://oeis.org/A076072 - https://oeis.org/A053067 - https://oeis.org/A080480 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a076072.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a076072.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236641
+  },
+  "oeis-a385156": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A385156",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a385156.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a385156.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236671"
+   ],
+   "reason": "Community review (issue 236671): The official entry for OEIS A385156 ( https://oeis.org/A385156 ) only defines the unlabeled graph count (`prime, not split, and do not contain a vertex of degree 1 in G or in the complement of G, and has no induced P_5 in G or in the complement of G`) and contains no formulas or conjectures. Yet `statements/oeis-a385156.lean` (lines 44-91) invents an ungrounded Burnside and inclusion-exclusion tautology `((n.factorial * a n : ℕ) : ℤ) = formula n` that merely re-encodes the defining graph obstructions into `formula n`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a385156.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a385156.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 236671
   }
  },
  "known": {
@@ -94011,6 +94111,492 @@
     "jswiergo"
    ],
    "issue": 236500
+  },
+  "oeis-a293982": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A293982",
+    "https://oeis.org/A293975",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a293982.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a293982.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236508"
+   ],
+   "reason": "Community review (issue 236508): The trajectory convergence conjecture on https://oeis.org/A293982 is already settled by Robert Israel's proof posted on Nov 08 2017 on the linked source entry https://oeis.org/A293975 . Both `theorem main : ∀ x : ℕ, 1 ≤ x → ∃ T : ℕ, ∀ j : ℕ, orbit x (T + j) = cycle j` and Robert Israel's comment prove that every positive orbit reaches `1` and enters `1 - 3 - 8 - 4 - 2 - 1` via midpoint descent within a prime gap and Bertrand's postulate. Verbatim comment on https://oeis.org/A293975 (Robert Israel, Nov 08 2017): \"It suffices to prove that if $n 1$ is odd, the trajectory $\\{x(i)\\}$ starting at $x(0)=n$ contains some number $ n$. Let $p = \\text{nextprime}(n)$. As long as $x(2k)$ is odd we have $x(2k+1) = x(2k)+p$ and $x(2k+2)=(x(2k)+p)/2$ with $n \\le x(2k) x(2k+2) p$. But this can only continue finitely many times: eventually $x(2k)$ must be even, and then $x(2k+1) p/2 n$ (by Bertrand's postulate).\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a293982.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a293982.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236508
+  },
+  "oeis-a278554": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://www.math.ias.edu/files/wam/2011/PSMobius.pdf",
+    "https://arxiv.org/abs/1112.1629",
+    "https://arxiv.org/abs/1402.2202",
+    "https://oeis.org/A278554",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a278554.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a278554.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236510"
+   ],
+   "reason": "Community review (issue 236510): Conjecture 1 of OEIS A278554 (that every binary block of length n not excluded by congruence conditions mod p^2 occurs in the squarefree indicator sequence, so the subword complexity equals the number of admissible blocks) was settled prior to PR #63330 (created 2026-11-29). The formal statement in `statements/oeis-a278554.lean` (lines 33-45, `Occurs`, `Admissible`, and `main`) asks for an occurrence at `m = 1` and restricts `Admissible` to primes with `p^2 = n`, which is strictly equivalent to checking all primes since any length-n block occupies at most `n p^2` residues modulo `p^2` when `p^2 n`. - Peter Sarnak, *Three Lectures on the Mobius Function, Randomness and Dynamics* (IAS, 2011), Definition of admissible subsets of N and Theorem 8 (`X_S = A`, proving the orbit closure of `(mu^2(n))_{n = 1}` equals all admissible binary configurations) and Theorem 9 (positive frequency `gamma(A; B) 0` for admissible finite patterns, following Mirsky 1949): https://www.math.ias.edu/files/wam/2011/PSMobius.pdf - Peter A. B. Pleasants and Christian Huck, *Entropy and diffraction of the k-free points in n-dimensional lattices*, Discrete Comput. Geom. 50 (2013), Theorem 2 and Theorem 6 (`X(V)…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236510
+  },
+  "oeis-a289411": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://github.com/google-deepmind/alphaproof-nexus-results/blob/main/APNOutputs/OEIS/oeis_289411_conjecture_0.lean",
+    "https://oeis.org/A289411",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a289411.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a289411.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236512"
+   ],
+   "reason": "Community review (issue 236512): The OEIS A289411 reflection symmetry conjecture `a(m_k - i) = a(m_k + i)` for `m_k = 10^k / 2 - 1` (`statements/oeis-a289411.lean`, lines 28-36) was already formalized and proved in Lean 4 without `sorry` or non-standard axioms by Google DeepMind's AlphaProof Nexus more than six months before OMA PR #57381 (created 2026-11-29). - In `google-deepmind/alphaproof-nexus-results` (`APNOutputs/OEIS/oeis_289411_conjecture_0.lean`, committed 2026-05-13), `f_symm` (lines 148-156), `sign_f_symm` (lines 160-165), `sum_symm_zero` (lines 167-185), and `target_theorem_0` (lines 189-209) prove the exact cancellation of signs around `10^k / 2` in `Int` before applying `.toNat`: https://github.com/google-deepmind/alphaproof-nexus-results/blob/main/APNOutputs/OEIS/oeis_289411_conjecture_0.lean - OEIS entry: https://oeis.org/A289411 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a289411.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a289411.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236512
+  },
+  "oeis-a244009": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A244009",
+    "https://oeis.org/A244009/a244009.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a244009.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a244009.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236519"
+   ],
+   "reason": "Community review (issue 236519): The continued fraction expansion for `1 - log(2)` formalized in `statements/oeis-a244009.lean` was already proved and published on the OEIS entry in Peter Bala's March 2024 note. Even lines 9-11 of `statements/oeis-a244009.lean` credit Bala's March 2024 continued fraction directly rather than an open conjecture, and `proofs/oeis-a244009.lean` follows Bala's exact `2^n * (n+1)!` recurrence proof. In https://oeis.org/A244009 : - Formula section cites \"Equals `1/(4 - 4/(7 - 12/(10 - ... - 2*n*(n-1)/((3*n+1) - ...))))` (an equivalent continued fraction for `1 - log(2)` was conjectured by the Ramanujan machine). - _Peter Bala_, Mar 04 2024\" alongside Amiram Eldar's Aug 07 2020 formula `1 - log(2) = Sum_{k=1} 1/(k*(k+1)*2^k)`. - Peter Bala's linked proof note https://oeis.org/A244009/a244009.pdf defines `A(n) = 2^n * (n+1)! * Sum_{k=1..n} 1/(k*(k+1)*2^k)` and `B(n) = 2^n * (n+1)!`, shows both satisfy `u(n) = (3*n+1)*u(n-1) - 2*n*(n-1)*u(n-2)`, and concludes `Limit_{n - oo} A(n)/B(n) = 1 - log(2)`. In `statements/oeis-a244009.lean` lines 39-41, `theorem main` proves convergence of those exact convergent sequences `p (N+1) / q (N+1)` to `1 - Real.log 2`. Statement: https://github.com/leftt…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236519
+  },
+  "oeis-a244241": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A244241",
+    "https://arxiv.org/abs/2507.19047",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a244241.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a244241.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236521"
+   ],
+   "reason": "Community review (issue 236521): Chai Wah Wu's April 2024 conjecture on OEIS A244241—the order-15 linear recurrence and rational generating function for partitions of n into 5 parts with every i-th smallest part different from i—was already proved in 2025 by N. Guru Sharan and Armin Straub. Source URL: https://oeis.org/A244241 Prior art paper: https://arxiv.org/abs/2507.19047 (N. Guru Sharan and Armin Straub, \"Partitions with Durfee triangles of fixed size\", J. Combin. Theory Ser. A 220 (2026), 106158), which establishes the rational generating functions `F_k(q)` and proves Chai Wah Wu's conjectured constant-recursive relations and generating functions for `k ∈ {4, 5, 6, 7}` (OEIS A244240–A244243, including A244241). Target statement (`OMA.S_oeis_a244241.main` in `statements/oeis-a244241.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a244241.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a244241.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236521
+  },
+  "oeis-a237593": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A071561/a071561.pdf",
+    "https://oeis.org/A280851/a280851.pdf",
+    "https://oeis.org/A264116/a264116_1.pdf",
+    "https://oeis.org/A236104",
+    "https://oeis.org/A237593",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a237593.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236530"
+   ],
+   "reason": "Community review (issue 236530): All three claims in `statements/oeis-a237593.lean`—total divisor area `A024916(n)`, non-crossing of adjacent symmetric Dyck paths, and incremental area `sigma(n+1)`—were already proved in public notes linked from OEIS by Hartmut F. W. Höft. Even line 18 of `statements/oeis-a237593.lean` notes that Höft previously proved the divisor-area result. In `statements/oeis-a237593.lean` lines 54-56, `theorem main` conjoins: - `∀ n, area2 n = 2 * ∑ m ∈ Icc 1 n, ∑ d ∈ m.divisors, (d : ℤ)` - `∀ (n : ℕ) (s : ℝ), |s| ≤ n → ordinate n s ≤ ordinate (n + 1) s` - `∀ n, area2 (n + 1) - area2 n = 2 * ∑ d ∈ (n + 1).divisors, (d : ℤ)` These are settled verbatim in Höft's OEIS-linked PDFs: - https://oeis.org/A071561/a071561.pdf (2015-09-09), Theorem 1 (p. 4): \"For all n ∈ ℕ, n ≥ 1, the symmetric Dyck path defined by the n-th row of triangle F always is outside the region of the symmetric Dyck path defined by the (n-1)-st row of triangle F. Two adjacent Dyck paths may touch or share parts of their edges, but they never cross each other.\" - https://oeis.org/A280851/a280851.pdf (2018-01-30), \"The area of the symmetric representation of σ(n), i.e. the area between the (n-1)-st and the n-th Dyck paths, equals…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236530
+  },
+  "oeis-a241855": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A241855",
+    "https://msp.org/pjm/2000/193-2/pjm-v193-n2-p01-p.pdf",
+    "https://doi.org/10.1017/S0305004198002564",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a241855.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a241855.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236533"
+   ],
+   "reason": "Community review (issue 236533): The conjecture from OEIS A241855 formalized in `statements/oeis-a241855.lean`—that `∑_{jk} p^(2j) = ((p^2)^k - 1)/(p^2 - 1)` is never a perfect square for prime `p` and `k ≥ 2`—is an immediate special case of classical theorems on the Nagell–Ljunggren equation. For `k = 2`, `p^2 1 + p^2 (p+1)^2`, and for `k ≥ 3` it asks for integer solutions to `(x^k - 1)/(x - 1) = y^2` with `x = p^2 1` a square. In https://oeis.org/A241855 , Jean-François Alcover (Apr 30 2014) gives `t(n,k) = ((prime(n)^2)^k-1)/(prime(n)^2-1)` and comments: \"Conjecture: any term, except 0 and 1, is never a square.\" `statements/oeis-a241855.lean` lines 25-26 state `∀ p : ℕ, p.Prime → ∀ k : ℕ, 2 ≤ k → ¬ IsSquare (∑ j ∈ Finset.range k, p ^ (2 * j))`. As documented verbatim in Yann Bugeaud, Maurice Mignotte, and Yves Roy, \"On the Diophantine equation `(x^n - 1)/(x - 1) = y^q`\", Pacific J. Math. 193(2) (2000), p. 257, https://msp.org/pjm/2000/193-2/pjm-v193-n2-p01-p.pdf : - \"Among the known results, let us mention that Ljunggren [11] solved (1) completely when `q = 2` ... they proved that in these cases there is no solution, except the previous ones [namely `(3^5-1)/(3-1) = 11^2` and `(7^4-1)/(7-1) = 20^2`, neither hav…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236533
+  },
+  "oeis-a346387": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A346387",
+    "https://mathoverflow.net/questions/396594",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a346387.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a346387.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236534"
+   ],
+   "reason": "Community review (issue 236534): Zhi-Wei Sun's conjecture on https://oeis.org/A346387 was already posted and solved on MathOverflow at https://mathoverflow.net/questions/396594 . On that thread, Sun asks whether for every prime `p 3` there exists a permutation `π ∈ S_{p-1}` with `π(p-1) = p-1` and `π(p-2) = p-2` such that `∑_{i=1}^{p-1} 1/(π(i)π(i+1)) ≡ 0 (mod p^2)`, which matches `theorem main` verbatim. An answer on https://mathoverflow.net/questions/396594 by user C. Wang constructs the explicit permutation `(π(1), π(2), ..., π(p-1)) = (2, 3, ..., p-3, 1, p-2, p-1)`, noting `π(p-2) = p-2`, `π(p-1) = p-1`, and that the telescoping cyclic sum evaluates to a multiple of `p^2` (matching the exact cycle `2, 3, ..., p-3, 1, p-2, p-1` formalized in the Lean proof). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a346387.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a346387.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236534
+  },
+  "oeis-a383440": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A383440",
+    "https://oeis.org/A383453",
+    "https://arxiv.org/abs/2506.17862",
+    "https://arxiv.org/abs/2507.04552",
+    "https://arxiv.org/abs/2507.09405",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a383440.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236538"
+   ],
+   "reason": "Community review (issue 236538): The formalized statement proves the existence of the Geode Bi-Tri array `G[m_2, m_3]` and identifies its main diagonal `G[n, n]` with `(5n + 3)! / ((8n^2 + 10n + 3)(n!)^2(3n + 2)!)`, which is Wildberger and Rubine's May 2025 Bi-Tri diagonal conjecture from https://oeis.org/A383440 All three Geode conjectures of Wildberger and Rubine were already proved in 2025 papers prior to this formalization, complementing the closed-form Bi-Tri array entry at https://oeis.org/A383453 - Tewodros Amdeberhan and Doron Zeilberger, *Proofs Of Three Geode Conjectures*, June 2025 (published in *Enumerative Combinatorics and Applications*, Vol. 6:1, 2026): https://arxiv.org/abs/2506.17862 - Dean Rubine, *Hyper-Catalan and Geode Recurrences and Three Conjectures of Wildberger*, July 2025: https://arxiv.org/abs/2507.04552 - Ira M. Gessel, *Lattice paths and the Geode*, July 2025: https://arxiv.org/abs/2507.09405 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a383440.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a383440.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236538
+  },
+  "oeis-a325458": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A325458",
+    "https://oeis.org/A049597",
+    "https://mathoverflow.net/questions/329864",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a325458.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a325458.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236543"
+   ],
+   "reason": "Community review (issue 236543): The identity equating A325458(n, k) (partitions of n with largest hook size k) to A049597(n - 1, k - 1) (coefficients of sums of Gaussian polynomials) for 1 = k = n was already proved in May 2019 on MathOverflow. In the thread 'Reading off top hook-lengths in partitions', the accepted answer decomposes each partition by removing its (1,1)-hook of size k with i + 1 rows, leaving a partition of n - k inside an i by (k - i - 1) box counted by the q-binomial coefficient [k - 1, i]_q, and Christian Stump explicitly notes the equivalence to A049597. Sources: - https://oeis.org/A325458 - https://oeis.org/A049597 - https://mathoverflow.net/questions/329864 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a325458.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a325458.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236543
+  },
+  "oeis-a360635": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://doi.org/10.54550/ECA2023V3S2R12",
+    "https://oeis.org/A053445",
+    "https://oeis.org/A360635",
+    "https://arxiv.org/abs/2203.11608",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a360635.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a360635.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236546"
+   ],
+   "reason": "Community review (issue 236546): The conjectured range of OEIS A360635 (every nonnegative integer except 2, 4, and 6) is an immediate consequence of published theorems showing that the second finite difference of the partition function is nonnegative for all n = 2 and zero exclusively at n in {3, 5, 7}. Primary sources: https://doi.org/10.54550/ECA2023V3S2R12 and https://oeis.org/A053445 and https://oeis.org/A360635 and https://arxiv.org/abs/2203.11608 Specifically: 1. Since `a(0) = 0` and `p(k+1) - p(k)` is nondecreasing for `k = 0`, an integer `m = 1` satisfies `∃ n : ℕ, IsLeast {k : ℕ | p k + n ≤ p (k + 1)} m` if and only if `p(m+1) - p(m) p(m) - p(m-1)`, i.e. `Δ_1^2(p(m+1)) 0`. 2. Koustav Banerjee proves in Enumerative Combinatorics and Applications 3:2 (2023) #S2R12 (linked from https://oeis.org/A053445 and verified verbatim in Chapter 9, Theorem 9.1.5 and Corollary 9.1.7 of his RISC/JKU thesis) that `|Xp2(n, 1)| = Δ_1^2(p(n)) = 0` for all `n = 2` (nonnegativity is also proved combinatorially in https://arxiv.org/abs/2203.11608 ), and explicitly characterizes `Δ_1^2(p(n)) = 0` at `n ∈ {3, 5, 7}` (`Xp2(n, 1) = ∅`) while exhibiting `Δ_1^2(p(2)) = 1`, `(k, k) ∈ Xp2(2k, 1)` for `k = 2`, and `(⌈(2k+1)/3⌉, ⌈(2k+1)/…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236546
+  },
+  "oeis-a069761": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A069761",
+    "https://arxiv.org/abs/1706.04378",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a069761.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a069761.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236566"
+   ],
+   "reason": "Community review (issue 236566): The generating function and order-25 recurrence formalized in `statements/oeis-a069761.lean` (lines 39-47) for OEIS A069761 ( https://oeis.org/A069761 ) were already settled by A. M. Robles-Perez and J. C. Rosales, 'The Frobenius number for sequences of triangular and tetrahedral numbers', J. Number Theory 186 (2018), 473-492 ( https://arxiv.org/abs/1706.04378 ). Section 3 Proposition 12 of that paper computes `F(TH_n, TH_{n+1}, TH_{n+2}, TH_{n+3})` explicitly for all `n = 1` across the six residue classes `n = 6k + r`, giving the exact quartic quasi-polynomial structure from which the generating function and recurrence immediately follow. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a069761.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a069761.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236566
+  },
+  "mse-4226512": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://math.stackexchange.com/questions/4226512",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mse-4226512.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mse-4226512.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236574"
+   ],
+   "reason": "Community review (issue 236574): The formalized theorem proves the classical equivalence between the Riemann Hypothesis and the inequality `Λ ≤ 0` for the de Bruijn–Newman constant, answering an expository question at https://math.stackexchange.com/questions/4226512 Rather than being an open conjecture, the equivalence `RH = Λ = 0` was established in foundational work by N. G. de Bruijn (1950) and C. M. Newman in *Fourier transforms with only real zeros*, *Proceedings of the American Mathematical Society* 61(2), December 1976, pp. 245–251, and is explained in the MSE thread itself (what remains open is determining whether `Λ = 0` holds, not its equivalence with RH). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mse-4226512.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mse-4226512.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236574
+  },
+  "oeis-a101229": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A101229",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a101229.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a101229.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236579"
+   ],
+   "reason": "Community review (issue 236579): The formalized theorem proves only that starting from `1` the sequence eventually reaches the geometric tail `3 * 2^k` and never satisfies `3 * 2^k = 3 * x + 1` thereafter, which is already explicitly recorded at https://oeis.org/A101229 Specifically, the OEIS entry lists `a(1..11) = 1, 2, 4, 1, 2, 4, 8, 16, 5, 10, 3` followed by `a(n) = 3 * 2^{n-11}` for all `n = 11`, because `3 * 2^k` is always divisible by `3` and can never equal `3x + 1` to trigger Rule 2 again. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a101229.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a101229.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236579
+  },
+  "oeis-a227845": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A227845",
+    "https://arxiv.org/abs/1012.3141",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a227845.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a227845.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236581"
+   ],
+   "reason": "Community review (issue 236581): This conjecture is already settled in the published literature prior to the formalization. On OEIS ( https://oeis.org/A227845 ), Peter Bala posed the conjecture `if p is a prime in A105874 then a(p-1) == 0 (mod p^2)`, and the formalized theorem proves `p^2 | a (p-1)` whenever `(-2 : ZMod p) != 0` has multiplicative order `p - 1` or `p % 8 = 5` or `p % 8 = 7`. Zhi-Wei Sun established this congruence in 'On sums of Apery polynomials and related congruences', Acta Arithmetica 156 (2012), available at https://arxiv.org/abs/1012.3141 : Eq. (1.2) gives `binom(n+k, 2k) == binom(2k, k) / (-16)^k (mod p^2)` for `p = 2n + 1`, and Theorem 1.3(i) Eq. (1.20) with `d = 0` proves for every prime `p 3` that `sum_{k=0}^{p-1} binom(2k, k)^2 binom(4k, 2k) / 256^k == 0 (mod p^2)` whenever `(-2/p) = -1` (i.e., `p == 5, 7 (mod 8)`). Applying Vandermonde's identity to `a(p-1)` transforms it directly to `sum_{j=0}^{m} binom(m+j, 2j)^2 binom(4j, 2j)` (`m = (p-1)/2`), and any prime `p` with `(-2 : ZMod p) != 0` and `orderOf (-2 : ZMod p) = p - 1` satisfies `p 3` (since `orderOf (1 : ZMod 3) = 1 != 2`) and `(-2/p) = -1` (`p == 5, 7 (mod 8)`). The formalization's own proof header acknowledges this: `Finite ap…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 236581
+  },
+  "oeis-a228320": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A228320",
+    "https://arxiv.org/abs/2503.03055",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a228320.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a228320.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236598"
+   ],
+   "reason": "Community review (issue 236598): The conjectured Hosoya-Wiener polynomial for Mycielskian cycle graphs on OEIS ( https://oeis.org/A228320 ) was already proved prior to this formalization. The entry states `The Hosoya-Wiener polynomial is conjectured to be 4nt +(1/2)n(n+9)t^2 + n(n-4)t^3 + (1/2)n(n-7)t^4`, and the formalized theorem proves that formula for `cycleGraph n` whenever `7 = n`. In Theorem 3.7 of 'Hosoya Polynomials of Mycielskian Graphs' (March 2025, https://arxiv.org/abs/2503.03055 ), Sanju Vaidya and Aihua Li prove that for any simple connected graph `G` with `n` vertices, `m` edges, and Hosoya polynomial `H(G, x) = sum a_k x^k`, the Mycielskian `mu(G)` has `H(mu(G), x) = (3m + n)x + ((n^2 + 3n)/2 + 3 a_2)x^2 + (n^2 - 2m - n + a_3 - 2 a_2)x^3 + (n(n - 1)/2 - m - a_2 - a_3)x^4`. For `G = C_n` with `n = 7`, `m = a_2 = a_3 = n`, immediately yielding the exact four coefficients formalized here. Lean statement excerpt: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a228320.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a228320.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236598
+  },
+  "oeis-a351008": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A351008",
+    "https://oeis.org/A122129",
+    "https://oeis.org/A122130",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a351008.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a351008.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236602"
+   ],
+   "reason": "Community review (issue 236602): Gus Wiseman's partition identity on https://oeis.org/A351008 is already settled by the linked entries https://oeis.org/A122129 and https://oeis.org/A122130 . In `theorem main : ∀ n : ℕ, (a (n + 1) : ℚ) = A122129 (n + 1) - A122130 n`, `A122129` and `A122130` are defined from their generating functions, and `a n` counts even-length alternately strict partitions of `n`. Verbatim comments by Peter Bala on https://oeis.org/A122129 and https://oeis.org/A122130 note that the partition interpretations equating those exact generating functions to all-length and shifted odd-length alternately strict partitions are already proved: \"Wiseman's first conjecture above was proved by Gordon, Theorem 7\" (A122129) and \"Wiseman's first conjecture above was proved by Connor, Proposition 2\" (A122130). Subtracting odd-length from all-length alternately strict partitions of `n + 1` yields the even-length count `A351008(n + 1)` directly, matching the generating function `∑_{n = 0} q^(n(n+2)) / ∏_{k=1..2n} (1 - q^k)` recorded on https://oeis.org/A351008 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a351008.lean Proof: https://github.com/lefttosolve2/open-math-agents…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236602
+  },
+  "oeis-a367342": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A367341",
+    "https://oeis.org/A367342",
+    "https://arxiv.org/abs/2401.14346",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a367342.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a367342.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236607"
+   ],
+   "reason": "Community review (issue 236607): This problem was already settled before formalization because the conjecture in OEIS A367342 was proved by N. J. A. Sloane in the theorem on OEIS A367341 and published in Angelini, Branicky, Resta, Sloane, and Wilson's 2024 Fibonacci Quarterly paper. On https://oeis.org/A367341 , Sloane's theorem explicitly concludes: \"This implies that the conjecture below is true, as well as the conjecture in A367342. All terms are multiples of 9, and A367342 gives a(n)/9.\" The formalization matches the 1-based recurrence `a(n)` in https://oeis.org/A367342 and asks directly for `9 * a n = A367341 n`, matching the published theorem in https://arxiv.org/abs/2401.14346 : [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a367342.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a367342.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236607
+  },
+  "mo-464808": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/464808/relations-in-a-certain-lie-algebra",
+    "https://hexagonmath.org/2611.00542v1",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-464808.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-464808.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236619"
+   ],
+   "reason": "Community review (issue 236619): Terence Tao's MathOverflow question asking whether the stated commutation, symmetry, and Jacobi relations generate all relations in the Lie subalgebra was already settled affirmatively by Qiyuan Ma in 'The relations of a Lie subalgebra considered by Tao: a complete presentation' (November 2026). The Lean submission explicitly cites Ma's 2026 preprint in its own references header and implements its filtration and normal-form argument. Sources: - https://mathoverflow.net/questions/464808/relations-in-a-certain-lie-algebra - https://hexagonmath.org/2611.00542v1 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-464808.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-464808.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236619
+  },
+  "oeis-a058213": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A058213",
+    "https://oeis.org/A004729",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a058213.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a058213.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236624"
+   ],
+   "reason": "Community review (issue 236624): This theorem assumes as a hypothesis the open conjecture that there are exactly five Fermat primes and proves only the classical deduction that the odd part of any solution to phi(x) = 2^n must then divide 2^32 - 1. That characterization of powers-of-two totients via distinct Fermat primes is textbook elementary number theory and is already stated as a known consequence on OEIS A058213. Sources: - https://oeis.org/A058213 - https://oeis.org/A004729 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a058213.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a058213.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 236624
+  },
+  "oeis-a060394": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A060394",
+    "https://oeis.org/A060392",
+    "https://www.primepuzzles.net/conjectures/conj_017.htm",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a060394.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a060394.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236634"
+   ],
+   "reason": "Community review (issue 236634): This theorem proves only that for every n = 1 there exists a unique minimal k for the n-th term of A060394, relying on the existence of some m whose positive values k^2 + k + m have the n-th prime as their smallest prime divisor. Chris Nash already proved this existence theorem in 2000 on Prime Puzzles (Conjecture 17) via the Chinese Remainder Theorem, and OEIS A060392 explicitly notes Nash's proof. Sources: - https://oeis.org/A060394 - https://oeis.org/A060392 - https://www.primepuzzles.net/conjectures/conj_017.htm Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a060394.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a060394.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236634
+  },
+  "oeis-a376463": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://zenodo.org/records/23980342",
+    "https://api.datacite.org/dois/10.5281/zenodo.23980342",
+    "https://oeis.org/A376463",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a376463.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a376463.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236638"
+   ],
+   "reason": "Community review (issue 236638): OEIS A376463 conjectures two all-height cubic supercongruences mod p^(3r) for all primes p = 5 and integers n, r = 1, and PR #67816 was created on 2026-11-29. Both congruences were already proved three weeks earlier in Lien-Hung Su's November 5, 2026 preprint, Binomial-Kernel Supercongruences and Laurent Constant-Term Identities, at https://zenodo.org/records/23980342 and DOI 10.5281/zenodo.23980342 . **Prior-art details:** - Preprint issuance (2026-11-05 via https://api.datacite.org/dois/10.5281/zenodo.23980342 ): \"We organize six integer sequences—A220119, A376460, A376461, A376463, A376464, and A376465—around the binomial kernel OEIS A108625. For A376460, A376461, A376463, A376464, and A376465 we present all-height cubic supercongruence arguments for the applicable unshifted and shifted towers.\" - Theorems 4.1 & 4.2 prove `F_{epsilon,P}(mp^r) == F_{epsilon,P}(mp^(r-1)) (mod p^(3r))` and `F_{+,P}(mp^r - 1) == F_{+,P}(mp^(r-1) - 1) (mod p^(3r))` for all primes `p = 5` and integers `m, r = 1`, concluding: \"The two cubic congruences of A376463 follow from the positive and shifted polynomial-weight specializations.\" - In `statements/oeis-a376463.lean`, `OMA.S_oeis_a376463.main` forma…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 236638
+  },
+  "oeis-a093585": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A093585",
+    "https://mathoverflow.net/questions/304970/moments-of-area-of-random-triangle-inscribed-in-a-circle",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a093585.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a093585.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236647"
+   ],
+   "reason": "Community review (issue 236647): Robert Israel's conjectured even-moment formula on OEIS ( https://oeis.org/A093585 ) was completely proved in 2018 on MathOverflow prior to this formalization. The OEIS entry states `Conjecture: the moments are sqrt(3)*Gamma(n+2/3)*Gamma(n+1/3)*(27/16)^n/(2*Pi*(n!)^2). - _Robert Israel_, Jan 01 2018` and the Lean theorem formalizes `moment (2 * n)` equal to that exact expression. In the July 2018 MathOverflow thread at https://mathoverflow.net/questions/304970/moments-of-area-of-random-triangle-inscribed-in-a-circle , answers by Dan Piponi (July 13, 2018) and Marty (July 14, 2018) prove that `E[A^(2n)] = (-16)^(-n) sum_{j=0}^{2n} (-1)^j binom(2n, j)^3 = (3n)! / (16^n (n!)^3)` via Dixon's 1891 identity and the `N = 3` case of Dyson's conjecture (`J. Math. Phys.` 3 (1962), p. 152). By Euler's reflection formula (`Gamma(1/3) Gamma(2/3) = 2 pi / sqrt(3)`) and the recurrence `Gamma(x+1) = x Gamma(x)`, `(3n)! / (16^n (n!)^3)` equals `sqrt(3) * Gamma(n + 2/3) * Gamma(n + 1/3) * (27/16)^n / (2 * pi * (n!)^2)` for all `n`. Lean statement excerpt: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a093585.lean Proof: https://github.com/lefttosolve2/o…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236647
+  },
+  "oeis-a141387": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A141387",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a141387.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a141387.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236651"
+   ],
+   "reason": "Community review (issue 236651): OEIS A141387 records the triangle T(n, m) = n + 2*m*(n - m) giving the diagonal entries of 4*J_1^2 and 4*J_2^2 in the Jordan-Schwinger representation of angular momentum, citing classical physics references by Schwinger (1952), Harter (1993), and Cahn (2006). The entry states no open conjecture, so this formalization establishes a known textbook matrix identity. Source: https://oeis.org/A141387 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a141387.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a141387.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236651
+  },
+  "oeis-a166245": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A166245",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a166245.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a166245.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236657"
+   ],
+   "reason": "Community review (issue 236657): OEIS A166245 does not pose an open problem in the formalized theorem; instead, its comments explicitly present these equivalences as known restatements of existing Collatz conjectures. In `statements/oeis-a166245.lean`, `OMA.S_oeis_a166245.main` formalizes only those elementary `↔` equivalences without proving any open claim about the Collatz map. **Source & Lean details:** - Verbatim comment on https://oeis.org/A166245 : \"Several conjectures relating to the 3x+1 problem can be restated in terms of this set. For example: - There are no nontrivial cycles iff the = can be replaced with in the definition of the sequence for x 2. - x has bounded trajectory iff T^k(x) is an element of the sequence for some k. These two statements together are equivalent to the Collatz conjecture.\" - `OMA.S_oeis_a166245.main` proves `(noNontrivialCycles ↔ strictAtMembers) ∧ (∀ x, 0 x → ((∃ b, ∀ k, step^[k] x ≤ b) ↔ reachesMember x)) ∧ (collatzConjecture ↔ strictAtMembers ∧ ∀ x, 0 x → reachesMember x)`, established in `proofs/oeis-a166245.lean` (`cyclesIff`, `boundedIff`, and `OMA.solution`) via routine orbit-maximum and strong-induction arguments. Statement: https://github.com/lefttosolve2/open-math-agen…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236657
+  },
+  "oeis-a213686": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A213686",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a213686.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a213686.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236663"
+   ],
+   "reason": "Community review (issue 236663): OEIS A213686 poses no open conjecture and already displays the explicit three-term unit-fraction decomposition for every term `p = 13 + 24*k + 20*t + 32*k*t`. Formalizing and proving that displayed identity reduces to a routine rational-polynomial verification via `field_simp; ring`. **Source & Lean details:** - On https://oeis.org/A213686 , the entry explicitly prints `4/p = 1/(6*k+8*k*t+4+6*t) + 1/(p*(5+8*k)*(3*k+4*k*t+2+3*t)) + 1/(2*(5+8*k)*(3*k+4*k*t+2+3*t))`. - In `statements/oeis-a213686.lean`, `OMA.S_oeis_a213686.main` formalizes only positivity of `esValue` and `firstDenominator` plus that exact equality over `ℚ` (explicitly noting the Erdős–Straus conjecture is not formalized), proved in `proofs/oeis-a213686.lean` (`OMA.A213686proof.thm` / `OMA.solution`) by `positivity`, `field_simp`, and `ring`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a213686.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a213686.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236663
+  },
+  "oeis-a010051": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A010051",
+    "https://oeis.org/A000254/a000254_1.pdf",
+    "https://oeis.org/A000254",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a010051.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a010051.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236669"
+   ],
+   "reason": "Community review (issue 236669): The congruence `a n = (H n * H (n + 1)) % n` in `statements/oeis-a010051.lean` (lines 25-26) for OEIS A010051 ( https://oeis.org/A010051 ) was already settled by published 2025 results before formalization. In 'Proof of several conjectures stated in A000254' ( https://oeis.org/A000254/a000254_1.pdf , linked on https://oeis.org/A000254 ), Sela Fried proved that `H(n) == 0 (mod n)` for composite `n = 6` and `H(n) == n - 1 (mod n)` for prime `n`, which together with `H(n+1) = (n+1)H(n) + n!` and Franz Vrabec's formula `a(n) = (n-1)!^2 mod n` on A010051 directly yields Detlefs's identity. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a010051.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a010051.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236669
+  },
+  "oeis-a186891": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://arxiv.org/abs/2511.03847",
+    "https://oeis.org/A186891",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a186891.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a186891.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236686"
+   ],
+   "reason": "Community review (issue 236686): This problem was already settled before formalization by David Altizio in his November 2025 paper \"Zeros of Stern polynomials in the complex plane\" at https://arxiv.org/abs/2511.03847 , more than a year prior to PR #218816. In that paper's abstract, Altizio defines the exact Stern polynomial recurrence `S_0(λ) = 0`, `S_1(λ) = 1`, `S_{2n}(λ) = λ S_n(λ)`, `S_{2n+1}(λ) = S_n(λ) + S_{n+1}(λ)` and writes: \"As a corollary, we establish a conjecture of Ulas and Ulas by showing that S_p(\\lambda) is irreducible in \\mathbb{Z}[\\lambda] whenever p is a positive prime.\" That matches the conjecture on https://oeis.org/A186891 and the Lean target verbatim: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a186891.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a186891.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236686
   }
  },
  "checked": {
