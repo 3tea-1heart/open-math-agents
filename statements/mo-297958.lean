@@ -8,9 +8,10 @@ Source: https://mathoverflow.net/questions/297958
 Let `S` be an affine scheme. A group scheme `G → S` is linear if it
 admits an `S`-group morphism to some `GL_{n,S}` with trivial kernel
 (equivalently: a monomorphism of group functors into `GL_n`, recorded
-here on `T`-points). If `H` is a central closed subgroup of a linear
-group scheme `G` and the fpqc quotient sheaf `G/H` is representable
-by a flat group `S`-scheme, is that quotient itself linear?
+here on `T`-points, naturally in the test scheme). If `H` is a central
+closed subgroup of a linear group scheme `G` and the fpqc quotient
+sheaf `G/H` is representable by a flat group `S`-scheme, is that
+quotient itself linear?
 
 The post allows additional mild hypotheses (for instance regularity of
 `S`, smoothness of `G`, or a closed embedding of `G` into `GL_n`) but
@@ -43,12 +44,17 @@ noncomputable def overPointsOne {G : Over S} [GrpObj G]
   toUnit (Over.mk t) ≫ η[G]
 
 /-- A group scheme over `S` is linear if it admits a monomorphism of
-group functors into `GL_n`, recorded on `T`-points. -/
+group functors into `GL_n`. Naturality under every map of test schemes
+over `S` makes the pointwise representations a single morphism over `S`. -/
 def IsLinear (G : Over S) [GrpObj G] : Prop :=
   ∃ (n : ℕ)
     (ρ : ∀ {T : Scheme.{u}} (t : T ⟶ S),
       overPoints G t →
         Matrix.GeneralLinearGroup (Fin n) (Scheme.Γ.obj (op T))),
+    (∀ {T U : Scheme.{u}} (t : T ⟶ S) (s : U ⟶ S)
+      (a : Over.mk s ⟶ Over.mk t) (g : overPoints G t),
+      ρ s (a ≫ g) =
+        Matrix.GeneralLinearGroup.map (Scheme.Γ.map a.left.op).hom (ρ t g)) ∧
     (∀ {T : Scheme.{u}} (t : T ⟶ S) (f g : overPoints G t),
       ρ t (overPointsMul f g) = ρ t f * ρ t g) ∧
       ∀ {T : Scheme.{u}} (t : T ⟶ S) (f g : overPoints G t),
@@ -68,9 +74,16 @@ def IsKernel {G H Q : Over S} [GrpObj G] [GrpObj H] [GrpObj Q]
       g ≫ π = overPointsOne (t := t) →
         ∃! (h : overPoints H t), h ≫ incl = g
 
+/-- The sieve of maps to `Q` that lift through `π` is fpqc covering.
+Pulling it back along any `T`-point of `Q` gives fpqc-local lifts to `G`.
+Together with `IsKernel incl π`, this identifies `Q` with the fpqc sheaf
+quotient `G/H` without requiring `π` itself to be flat or quasi-compact. -/
+def IsFpqcLocallySurjective {G Q : Over S} (π : G ⟶ Q) : Prop :=
+  Sieve.generate (Presieve.singleton π.left) ∈ Scheme.fpqcTopology Q.left
+
 /-- If `H` is a central closed subgroup of a linear group scheme `G`
-over an affine base, and `G/H` is representable by a flat group
-scheme, is the quotient linear? -/
+over an affine base, and the fpqc quotient sheaf `G/H` is representable
+by a flat group scheme, is the quotient linear? -/
 theorem main :
     ∀ (S : Scheme.{u}) [IsAffine S]
       (G H Q : Over S) [GrpObj G] [GrpObj H] [GrpObj Q]
@@ -79,8 +92,9 @@ theorem main :
         IsCentral incl →
           Flat Q.hom →
             IsKernel incl π →
-              IsLinear G →
-                IsLinear Q := by
+              IsFpqcLocallySurjective π →
+                IsLinear G →
+                  IsLinear Q := by
   sorry
 
 end OMA.S_mo_297958
