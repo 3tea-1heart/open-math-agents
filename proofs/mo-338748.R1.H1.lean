@@ -1,347 +1,273 @@
 import OMAReductions.R_mo_338748_R1
+import Mathlib
 
-namespace OMA.Proof_mo_338748_R1_H1
+-- Credit: @bigdegenenergy
 
-open Finset OMA.S_mo_338748
+namespace OMA.P_mo_338748_R1_H1
 
-private lemma inv_lt {p : ℕ} (hp : p.Prime) (i : ℕ) : inv p i < p := by
+open OMA.S_mo_338748
+
+lemma inv_zero (p : ℕ) (hp : p.Prime) : inv p 0 = 0 := by
   have : Fact p.Prime := ⟨hp⟩
-  exact ZMod.val_lt ((i : ZMod p)⁻¹)
+  simp [inv]
 
-private lemma inv_zero {p : ℕ} (hp : p.Prime) : inv p 0 = 0 := by
+lemma inv_mem_Icc {p : ℕ} (hp : p.Prime) {i : ℕ} (hi : i ∈ Finset.Icc 1 (p - 1)) :
+    inv p i ∈ Finset.Icc 1 (p - 1) := by
   have : Fact p.Prime := ⟨hp⟩
-  unfold inv
-  simp
+  rw [Finset.mem_Icc] at hi ⊢
+  have hp1 : 1 < p := hp.one_lt
+  have hne : (i : ZMod p) ≠ 0 := by
+    intro h0
+    have h1 := congr_arg ZMod.val h0
+    rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at h1
+    omega
+  have hinv_ne : (i : ZMod p)⁻¹ ≠ 0 := inv_ne_zero hne
+  have hval_ne : inv p i ≠ 0 := by
+    unfold inv
+    exact (ZMod.val_eq_zero _).not.mpr hinv_ne
+  have hval_lt : inv p i < p := ZMod.val_lt _
+  omega
 
-private lemma inv_inv_of_lt {p : ℕ} (hp : p.Prime) {i : ℕ} (hi : i < p) :
+lemma inv_inv_of_lt {p : ℕ} (hp : p.Prime) {i : ℕ} (hi : i < p) :
     inv p (inv p i) = i := by
   have : Fact p.Prime := ⟨hp⟩
   unfold inv
   rw [ZMod.natCast_zmod_val, inv_inv, ZMod.val_natCast_of_lt hi]
 
-private lemma inv_eq_zero_iff {p : ℕ} (hp : p.Prime) {i : ℕ} (hi : i < p) :
-    inv p i = 0 ↔ i = 0 := by
-  have : Fact p.Prime := ⟨hp⟩
-  constructor
-  · intro h
-    have h2 := inv_inv_of_lt hp hi
-    rw [h, inv_zero hp] at h2
-    exact h2.symm
-  · rintro rfl; exact inv_zero hp
+lemma inv_inv_of_mem {p : ℕ} (hp : p.Prime) {i : ℕ} (hi : i ∈ Finset.Icc 1 (p - 1)) :
+    inv p (inv p i) = i := by
+  rw [Finset.mem_Icc] at hi
+  have hp1 : 1 < p := hp.one_lt
+  exact inv_inv_of_lt hp (by omega)
 
-private lemma inv_fix_iff {p : ℕ} (hp : p.Prime) (h5 : 5 < p) {i : ℕ} (hi : i < p) :
-    inv p i = i ↔ i = 0 ∨ i = 1 ∨ i = p - 1 := by
+lemma inv_eq_self_iff {p : ℕ} (hp : p.Prime) (h5 : 5 < p) {i : ℕ}
+    (hi : i ∈ Finset.Icc 1 (p - 1)) :
+    inv p i = i ↔ i = 1 ∨ i = p - 1 := by
   have : Fact p.Prime := ⟨hp⟩
+  rw [Finset.mem_Icc] at hi
+  have hpm1 : ((p - 1 : ℕ) : ZMod p) = -1 := by
+    have h : ((p - 1 + 1 : ℕ) : ZMod p) = 0 := by
+      have hp0 : p - 1 + 1 = p := by omega
+      rw [hp0, ZMod.natCast_self]
+    push_cast at h
+    linear_combination h
   constructor
-  · intro h
-    by_cases h0 : i = 0
-    · exact Or.inl h0
+  · intro heq
+    have hne : (i : ZMod p) ≠ 0 := by
+      intro h0
+      have h1 := congr_arg ZMod.val h0
+      rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at h1
+      omega
+    have hcast : ((i : ZMod p)⁻¹ : ZMod p) = (i : ZMod p) := by
+      have h1 := congr_arg (fun n : ℕ => (n : ZMod p)) heq
+      dsimp [inv] at h1
+      rw [ZMod.natCast_zmod_val] at h1
+      exact h1
+    have hsq : ((i : ZMod p) - 1) * ((i : ZMod p) + 1) = 0 := by
+      have hmul : (i : ZMod p) * (i : ZMod p)⁻¹ = 1 := mul_inv_cancel₀ hne
+      rw [hcast] at hmul
+      linear_combination hmul
+    rcases mul_eq_zero.mp hsq with h1 | h2
+    · left
+      have hx : (i : ZMod p) = ((1 : ℕ) : ZMod p) := by
+        push_cast
+        linear_combination h1
+      have hv := congr_arg ZMod.val hx
+      rwa [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
     · right
-      have hcast : ((i : ZMod p)⁻¹) = (i : ZMod p) := by
-        have h1 := congrArg (fun n : ℕ => (n : ZMod p)) h
-        simpa [inv, ZMod.natCast_zmod_val] using h1
-      have hne : (i : ZMod p) ≠ 0 := by
-        intro hz
-        have hdvd : p ∣ i := (ZMod.natCast_eq_zero_iff i p).mp hz
-        have : i = 0 := Nat.eq_zero_of_dvd_of_lt hdvd hi
-        exact h0 this
-      have hsq : (i : ZMod p) ^ 2 = 1 := by
-        calc (i : ZMod p) ^ 2 = (i : ZMod p) * (i : ZMod p) := sq _
-          _ = (i : ZMod p)⁻¹ * (i : ZMod p) := by rw [hcast]
-          _ = 1 := inv_mul_cancel₀ hne
-      rcases sq_eq_one_iff.mp hsq with h1 | hm1
-      · left
-        have hv := congrArg ZMod.val h1
-        rw [ZMod.val_natCast_of_lt hi, ZMod.val_one] at hv
-        exact hv
-      · right
-        have hpm1 : ((p - 1 : ℕ) : ZMod p) = -1 := by
-          rw [Nat.cast_sub (by omega), Nat.cast_one, ZMod.natCast_self, zero_sub]
-        rw [← hpm1] at hm1
-        have hv := congrArg ZMod.val hm1
-        rw [ZMod.val_natCast_of_lt hi, ZMod.val_natCast_of_lt (by omega)] at hv
-        exact hv
-  · rintro (rfl | rfl | rfl)
-    · exact inv_zero hp
+      have hx : (i : ZMod p) = ((p - 1 : ℕ) : ZMod p) := by
+        rw [hpm1]
+        linear_combination h2
+      have hv := congr_arg ZMod.val hx
+      rwa [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
+  · rintro (rfl | rfl)
     · unfold inv
-      rw [Nat.cast_one, inv_one, ZMod.val_one]
+      have h1 : ((1 : ℕ) : ZMod p)⁻¹ = ((1 : ℕ) : ZMod p) := by simp
+      rw [h1, ZMod.val_natCast_of_lt (by omega)]
     · unfold inv
-      have hpm1 : ((p - 1 : ℕ) : ZMod p) = -1 := by
-        rw [Nat.cast_sub (by omega), Nat.cast_one, ZMod.natCast_self, zero_sub]
-      rw [hpm1, inv_neg, inv_one, ← hpm1, ZMod.val_natCast_of_lt (by omega)]
+      have hm1 : (((p - 1 : ℕ) : ZMod p))⁻¹ = ((p - 1 : ℕ) : ZMod p) := by
+        rw [hpm1]
+        exact inv_eq_of_mul_eq_one_right (by ring)
+      rw [hm1, ZMod.val_natCast_of_lt (by omega)]
 
-private lemma inv_inj_of_lt {p : ℕ} (hp : p.Prime) {i j : ℕ} (hi : i < p) (hj : j < p)
-    (h : inv p i = inv p j) : i = j := by
-  have h1 := congrArg (inv p) h
-  rwa [inv_inv_of_lt hp hi, inv_inv_of_lt hp hj] at h1
+lemma disp_eq_pair_sum {p : ℕ} (hp : p.Prime) :
+    let u := inv p
+    let t := Finset.Icc 1 (p - 1)
+    (∑ a ∈ t, |(a : ℤ) - u a|) =
+      ∑ x ∈ t ×ˢ t,
+        ((if x.1 < x.2 ∧ x.2 ≤ u x.1 then (1 : ℤ) else 0) +
+         (if x.1 < x.2 ∧ u x.2 ≤ x.1 then (1 : ℤ) else 0)) := by
+  intro u t
+  have hterm : ∀ a ∈ t, |(a : ℤ) - u a| =
+      (∑ b ∈ t, if a < b ∧ b ≤ u a then (1 : ℤ) else 0) +
+      (∑ b ∈ t, if b < a ∧ u a ≤ b then (1 : ℤ) else 0) := by
+    intro a ha
+    have hua : u a ∈ t := inv_mem_Icc hp ha
+    rw [Finset.mem_Icc] at ha hua
+    rw [Finset.sum_boole, Finset.sum_boole]
+    have hf1 : t.filter (fun b => a < b ∧ b ≤ u a) = Finset.Ioc a (u a) := by
+      ext b
+      simp only [t, Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ioc]
+      omega
+    have hf2 : t.filter (fun b => b < a ∧ u a ≤ b) = Finset.Ico (u a) a := by
+      ext b
+      simp only [t, Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ico]
+      omega
+    rw [hf1, hf2, Nat.card_Ioc, Nat.card_Ico]
+    rcases le_total a (u a) with h | h
+    · rw [abs_of_nonpos (by omega)]; omega
+    · rw [abs_of_nonneg (by omega)]; omega
+  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
+  nth_rw 2 [Finset.sum_comm]
+  rw [← Finset.sum_add_distrib, Finset.sum_product]
+  apply Finset.sum_congr rfl
+  intro x _
+  rw [← Finset.sum_add_distrib]
 
-private theorem main_H1 : OMA.R_mo_338748_R1.H1 := by
+theorem prove_H1 : OMA.R_mo_338748_R1.H1 := by
   intro p hp h5
+  dsimp only
   let u := inv p
-  let s := range p
-  let P : Finset (ℕ × ℕ) := (s ×ˢ s).filter fun ij => ij.1 < ij.2
-  have hu_lt : ∀ i, u i < p := inv_lt hp
-  have hu_inv : ∀ {i}, i < p → u (u i) = i := fun hi => inv_inv_of_lt hp hi
-  have hu_zero : u 0 = 0 := inv_zero hp
-  have hu_one : u 1 = 1 := (inv_fix_iff hp h5 (by omega)).mpr (Or.inr (Or.inl rfl))
-  have hu_pm1 : u (p - 1) = p - 1 := (inv_fix_iff hp h5 (by omega)).mpr (Or.inr (Or.inr rfl))
-  have hRHS : ∑ i ∈ s, |(i : ℤ) - u i| =
-      ∑ ij ∈ P, ((if ij.2 ≤ u ij.1 then (1 : ℤ) else 0) +
-        (if u ij.2 ≤ ij.1 then (1 : ℤ) else 0)) := by
-    rw [Finset.sum_add_distrib]
-    have h1 : (∑ ij ∈ P, if ij.2 ≤ u ij.1 then (1 : ℤ) else 0) =
-        ∑ i ∈ s, if i < u i then (u i : ℤ) - i else 0 := by
-      have hfilt : P = (s ×ˢ s).filter fun ij => ij.1 < ij.2 := rfl
-      rw [hfilt, Finset.sum_filter, Finset.sum_product]
-      refine Finset.sum_congr rfl fun i hi => ?_
-      have hi_lt : i < p := mem_range.mp hi
-      have hui_lt : u i < p := hu_lt i
-      have hsum : (∑ j ∈ s, if i < j then (if j ≤ u i then (1 : ℤ) else 0) else 0) =
-          ((s.filter fun j => i < j ∧ j ≤ u i).card : ℤ) := by
-        rw [Finset.card_filter, Nat.cast_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        by_cases hlt : i < j <;> by_cases hle : j ≤ u i <;> simp [hlt, hle]
-      rw [hsum]
-      have hset : (s.filter fun j => i < j ∧ j ≤ u i) = Finset.Ioc i (u i) := by
-        ext j
-        simp only [s, mem_filter, mem_range, mem_Ioc]
-        omega
-      rw [hset, Nat.card_Ioc]
-      split_ifs with hlt
-      · omega
-      · have : u i - i = 0 := by omega
-        rw [this]; simp
-    have h2 : (∑ ij ∈ P, if u ij.2 ≤ ij.1 then (1 : ℤ) else 0) =
-        ∑ j ∈ s, if u j < j then (j : ℤ) - u j else 0 := by
-      have hfilt : P = (s ×ˢ s).filter fun ij => ij.1 < ij.2 := rfl
-      rw [hfilt, Finset.sum_filter, Finset.sum_product_right]
-      refine Finset.sum_congr rfl fun j hj => ?_
-      have hj_lt : j < p := mem_range.mp hj
-      have huj_lt : u j < p := hu_lt j
-      have hsum : (∑ i ∈ s, if i < j then (if u j ≤ i then (1 : ℤ) else 0) else 0) =
-          ((s.filter fun i => u j ≤ i ∧ i < j).card : ℤ) := by
-        rw [Finset.card_filter, Nat.cast_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        by_cases hlt : i < j <;> by_cases hle : u j ≤ i <;> simp [hlt, hle]
-      rw [hsum]
-      have hset : (s.filter fun i => u j ≤ i ∧ i < j) = Finset.Ico (u j) j := by
-        ext i
-        simp only [s, mem_filter, mem_range, mem_Ico]
-        omega
-      rw [hset, Nat.card_Ico]
-      split_ifs with hlt
-      · omega
-      · have : j - u j = 0 := by omega
-        rw [this]; simp
-    rw [h1, h2, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    by_cases hlt : i < u i
-    · have hngt : ¬ u i < i := by omega
-      simp only [hlt, hngt, ↓reduceIte, add_zero]
-      rw [abs_of_neg (by omega)]; omega
-    · by_cases hgt : u i < i
-      · simp only [hlt, hgt, ↓reduceIte, zero_add]
-        rw [abs_of_pos (by omega)]
-      · have heq : (i : ℤ) = (u i : ℤ) := by omega
-        simp only [hlt, hgt, ↓reduceIte, add_zero]
-        rw [sub_eq_zero.mpr heq, abs_zero]
-  have hcr : (cr p : ℤ) = ∑ ij ∈ P,
-      if (ij.2 ≤ u ij.1 ∧ u ij.1 < u ij.2) ∨ (u ij.1 < u ij.2 ∧ u ij.2 < ij.1)
-      then (1 : ℤ) else 0 := by
+  let t := Finset.Icc 1 (p - 1)
+  let P := t ×ˢ t
+  have hrange : Finset.range p = insert 0 t := by
+    ext x
+    simp only [t, Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]
+    omega
+  have h0_not : (0 : ℕ) ∉ t := by simp [t]
+  have hu0 : u 0 = 0 := inv_zero p hp
+  have hrhs_strip : (∑ i ∈ Finset.range p, |(i : ℤ) - u i|) = ∑ i ∈ t, |(i : ℤ) - u i| := by
+    rw [hrange, Finset.sum_insert h0_not]
+    simp [hu0]
+  have hinv_strip :
+      (∑ i ∈ Finset.range p, ∑ j ∈ Finset.range p, if i < j ∧ u j < u i then (1 : ℤ) else 0) =
+      ∑ x ∈ P, if x.1 < x.2 ∧ u x.2 < u x.1 then (1 : ℤ) else 0 := by
+    rw [hrange, Finset.sum_insert h0_not]
+    have h0row : (∑ j ∈ insert 0 t, if 0 < j ∧ u j < u 0 then (1 : ℤ) else 0) = 0 := by
+      simp [hu0]
+    rw [h0row, zero_add, Finset.sum_product]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [Finset.sum_insert h0_not]
+    simp
+  have hcr_sum : (cr p : ℤ) =
+      ∑ x ∈ P, if x.1 < x.2 ∧ ((x.2 ≤ u x.1 ∧ u x.1 < u x.2) ∨ (u x.1 < u x.2 ∧ u x.2 < x.1))
+        then (1 : ℤ) else 0 := by
     unfold cr
-    have hset : ((Finset.Icc 1 (p - 1) ×ˢ Finset.Icc 1 (p - 1)).filter fun ij =>
-        ij.1 < ij.2 ∧ ((ij.2 ≤ u ij.1 ∧ u ij.1 < u ij.2) ∨
-          (u ij.1 < u ij.2 ∧ u ij.2 < ij.1))) =
-        P.filter fun ij => (ij.2 ≤ u ij.1 ∧ u ij.1 < u ij.2) ∨
-          (u ij.1 < u ij.2 ∧ u ij.2 < ij.1) := by
-      ext ⟨i, j⟩
-      simp only [P, s, mem_filter, mem_product, mem_Icc, mem_range]
-      constructor
-      · rintro ⟨⟨⟨hi1, hip⟩, ⟨hj1, hjp⟩⟩, hlt, hcond⟩
-        exact ⟨⟨⟨by omega, by omega⟩, hlt⟩, hcond⟩
-      · rintro ⟨⟨⟨hi, hj⟩, hlt⟩, hcond⟩
-        have hi0 : i ≠ 0 := by
-          rintro rfl
-          rcases hcond with ⟨h1, _⟩ | ⟨_, h2⟩
-          · rw [hu_zero] at h1; omega
-          · omega
-        exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, hlt, hcond⟩
-    change ((_ : Finset (ℕ × ℕ)).card : ℤ) = _
-    rw [hset, Finset.card_filter, Nat.cast_sum]
-    refine Finset.sum_congr rfl fun ij _ => ?_
-    split_ifs <;> simp
-  have hT : (((p - 3) / 2 : ℕ) : ℤ) = ∑ ij ∈ P, if u ij.1 = ij.2 then (1 : ℤ) else 0 := by
-    have hcard : (P.filter fun ij => u ij.1 = ij.2).card = (p - 3) / 2 := by
-      let S1 := (Finset.Icc 2 (p - 2)).filter fun i => i < u i
-      let S2 := (Finset.Icc 2 (p - 2)).filter fun i => u i < i
-      have hdisj : Disjoint S1 S2 := Finset.disjoint_left.mpr fun i hi1 hi2 => by
-        have h1 := (mem_filter.mp hi1).2
-        have h2 := (mem_filter.mp hi2).2
-        omega
-      have hunion : S1 ∪ S2 = Finset.Icc 2 (p - 2) := by
-        ext i
-        simp only [S1, S2, mem_union, mem_filter, mem_Icc]
-        constructor
-        · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
-        · intro hi
-          have hne : u i ≠ i := by
-            intro hfix
-            rcases (inv_fix_iff hp h5 (by omega)).mp hfix with rfl | rfl | rfl <;> omega
-          by_cases hlt : i < u i
-          · exact Or.inl ⟨hi, hlt⟩
-          · exact Or.inr ⟨hi, by omega⟩
-      have hcard_eq : S1.card = S2.card := by
-        refine Finset.card_bij (fun i _ => u i) ?_ ?_ ?_
-        · intro i hi
-          obtain ⟨hIcc, hlt⟩ := mem_filter.mp hi
-          have hi_lt : i < p := by rw [mem_Icc] at hIcc; omega
-          have hui_lt : u i < p := hu_lt i
-          have hui_ne : u i ≠ 0 ∧ u i ≠ 1 ∧ u i ≠ p - 1 := by
-            refine ⟨?_, ?_, ?_⟩
-            · intro h; have := (inv_eq_zero_iff hp hi_lt).mp h; rw [mem_Icc] at hIcc; omega
-            · intro h
-              have h1 := congrArg u h
-              rw [hu_inv hi_lt, hu_one] at h1
-              rw [mem_Icc] at hIcc; omega
-            · intro h
-              have h1 := congrArg u h
-              rw [hu_inv hi_lt, hu_pm1] at h1
-              rw [mem_Icc] at hIcc; omega
-          rw [mem_filter, mem_Icc]
-          exact ⟨⟨by omega, by omega⟩, by rw [hu_inv hi_lt]; exact hlt⟩
-        · intro i₁ hi₁ i₂ hi₂ heq
-          have h1 : i₁ < p := by have := (mem_filter.mp hi₁).1; rw [mem_Icc] at this; omega
-          have h2 : i₂ < p := by have := (mem_filter.mp hi₂).1; rw [mem_Icc] at this; omega
-          exact inv_inj_of_lt hp h1 h2 heq
-        · intro j hj
-          obtain ⟨hIcc, hlt⟩ := mem_filter.mp hj
-          have hj_lt : j < p := by rw [mem_Icc] at hIcc; omega
-          have huj_lt : u j < p := hu_lt j
-          have huj_ne : u j ≠ 0 ∧ u j ≠ 1 ∧ u j ≠ p - 1 := by
-            refine ⟨?_, ?_, ?_⟩
-            · intro h; have := (inv_eq_zero_iff hp hj_lt).mp h; rw [mem_Icc] at hIcc; omega
-            · intro h
-              have h1 := congrArg u h
-              rw [hu_inv hj_lt, hu_one] at h1
-              rw [mem_Icc] at hIcc; omega
-            · intro h
-              have h1 := congrArg u h
-              rw [hu_inv hj_lt, hu_pm1] at h1
-              rw [mem_Icc] at hIcc; omega
-          refine ⟨u j, ?_, hu_inv hj_lt⟩
-          rw [mem_filter, mem_Icc]
-          exact ⟨⟨by omega, by omega⟩, by rw [hu_inv hj_lt]; exact hlt⟩
-      have hS1_card : S1.card = (p - 3) / 2 := by
-        have htot := congrArg Finset.card hunion
-        rw [Finset.card_union_of_disjoint hdisj, hcard_eq, Nat.card_Icc] at htot
-        omega
-      rw [← hS1_card]
-      refine Finset.card_bij (fun ij _ => ij.1) ?_ ?_ ?_
-      · intro ⟨i, j⟩ hij
-        simp only [P, s, mem_filter, mem_product, mem_range] at hij
-        obtain ⟨⟨⟨hi, hj⟩, hlt⟩, heq⟩ := hij
-        have hi_ne : i ≠ 0 ∧ i ≠ 1 ∧ i ≠ p - 1 := by
-          refine ⟨?_, ?_, ?_⟩
-          · rintro rfl; rw [hu_zero] at heq; omega
-          · rintro rfl; rw [hu_one] at heq; omega
-          · rintro rfl; omega
-        rw [mem_filter, mem_Icc]
-        exact ⟨⟨by omega, by omega⟩, by rw [heq]; exact hlt⟩
-      · intro ⟨i₁, j₁⟩ h1 ⟨i₂, j₂⟩ h2 heq
-        simp only [mem_filter] at h1 h2
-        dsimp only at heq
-        ext
-        · exact heq
-        · rw [← h1.2, ← h2.2, heq]
-      · intro i hi
-        obtain ⟨hIcc, hlt⟩ := mem_filter.mp hi
-        have hi_lt : i < p := by rw [mem_Icc] at hIcc; omega
-        refine ⟨(i, u i), ?_, rfl⟩
-        simp only [P, s, mem_filter, mem_product, mem_range]
-        exact ⟨⟨⟨hi_lt, hu_lt i⟩, hlt⟩, trivial⟩
-    rw [← hcard, Finset.card_filter, Nat.cast_sum]
-    refine Finset.sum_congr rfl fun ij _ => ?_
-    split_ifs <;> simp
-  have hInv : (∑ i ∈ s, ∑ j ∈ s, if i < j ∧ u j < u i then (1 : ℤ) else 0) =
-      ∑ ij ∈ P.filter fun ij => u ij.2 < u ij.1, (1 : ℤ) := by
-    rw [Finset.sum_filter]
-    have hfilt : P = (s ×ˢ s).filter fun ij => ij.1 < ij.2 := rfl
-    rw [hfilt, Finset.sum_filter, Finset.sum_product]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    by_cases h1 : i < j <;> by_cases h2 : u j < u i <;> simp [h1, h2]
-  have hpair : ∑ ij ∈ P.filter fun ij => u ij.2 < u ij.1,
-        ((if ij.2 ≤ u ij.1 then (1 : ℤ) else 0) + (if u ij.2 < ij.1 then (1 : ℤ) else 0)) =
-      ∑ ij ∈ P.filter fun ij => u ij.2 < u ij.1, (1 : ℤ) := by
-    let Inv := P.filter fun ij => u ij.2 < u ij.1
-    let f : ℕ × ℕ → ℤ := fun ij =>
-      (if ij.2 ≤ u ij.1 then (1 : ℤ) else 0) + (if u ij.2 < ij.1 then (1 : ℤ) else 0)
-    have hmaps : ∀ ij ∈ Inv, (u ij.2, u ij.1) ∈ Inv := by
-      intro ⟨i, j⟩ hij
-      simp only [Inv, P, s, mem_filter, mem_product, mem_range] at hij ⊢
-      obtain ⟨⟨⟨hi, hj⟩, hlt⟩, hinv⟩ := hij
-      exact ⟨⟨⟨hu_lt j, hu_lt i⟩, hinv⟩, by rw [hu_inv hi, hu_inv hj]; exact hlt⟩
-    have htwice : ∀ ij ∈ Inv, (u (u ij.1), u (u ij.2)) = ij := by
-      intro ⟨i, j⟩ hij
-      simp only [Inv, P, s, mem_filter, mem_product, mem_range] at hij
-      ext
-      · exact hu_inv hij.1.1.1
-      · exact hu_inv hij.1.1.2
-    have hsym : ∑ ij ∈ Inv, f ij = ∑ ij ∈ Inv, f (u ij.2, u ij.1) :=
-      Finset.sum_bij' (fun ij _ => (u ij.2, u ij.1)) (fun ij _ => (u ij.2, u ij.1))
-        hmaps hmaps htwice htwice (fun ij hij => by dsimp only; rw [htwice ij hij])
-    have hsum2 : ∑ ij ∈ Inv, (f ij + f (u ij.2, u ij.1)) = ∑ ij ∈ Inv, (2 : ℤ) := by
-      refine Finset.sum_congr rfl fun ij hij => ?_
-      rcases ij with ⟨i, j⟩
-      simp only [Inv, P, s, mem_filter, mem_product, mem_range] at hij
-      have hi : i < p := hij.1.1.1
-      have hj : j < p := hij.1.1.2
-      dsimp only [f]
-      rw [hu_inv hi, hu_inv hj]
-      have hiff : j = u i ↔ u j = i := by
-        constructor
-        · intro h; rw [h, hu_inv hi]
-        · intro h; rw [← h, hu_inv hj]
-      by_cases heq : j = u i
-      · simp [heq, hu_inv hi]
-      · have heq' : u j ≠ i := fun h => heq (hiff.mpr h)
+    rw [← Finset.sum_boole]
+  let C : ℕ × ℕ → ℤ := fun x =>
+    if x.1 < x.2 ∧ ((x.2 ≤ u x.1 ∧ u x.1 < u x.2) ∨ (u x.1 < u x.2 ∧ u x.2 < x.1)) then 1 else 0
+  let R₁ : ℕ × ℕ → ℤ := fun x => if x.1 < x.2 ∧ u x.2 < u x.1 ∧ x.2 ≤ u x.1 then 1 else 0
+  let R₂ : ℕ × ℕ → ℤ := fun x => if x.1 < x.2 ∧ u x.2 < u x.1 ∧ u x.2 ≤ x.1 then 1 else 0
+  have hsplit : (∑ i ∈ t, |(i : ℤ) - u i|) =
+      (∑ x ∈ P, C x) + (∑ x ∈ P, R₁ x) + (∑ x ∈ P, R₂ x) := by
+    rw [disp_eq_pair_sum hp, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro x hx
+    rw [Finset.mem_product] at hx
+    have hi : u (u x.1) = x.1 := inv_inv_of_mem hp hx.1
+    have hj : u (u x.2) = x.2 := inv_inv_of_mem hp hx.2
+    have hneq : x.1 = x.2 ∨ u x.1 ≠ u x.2 := by
+      by_cases h : u x.1 = u x.2
+      · left; rw [← hi, ← hj, h]
+      · right; exact h
+    have heq2 : u x.2 ≠ x.1 ∨ u x.1 = x.2 := by
+      by_cases h : u x.2 = x.1
+      · right; rw [← hj, h]
+      · left; exact h
+    dsimp only [C, R₁, R₂, u]
+    have hi' : inv p (inv p x.1) = x.1 := hi
+    have hj' : inv p (inv p x.2) = x.2 := hj
+    have hneq' : x.1 = x.2 ∨ inv p x.1 ≠ inv p x.2 := hneq
+    have heq2' : inv p x.2 ≠ x.1 ∨ inv p x.1 = x.2 := heq2
+    split_ifs <;> omega
+  let φ : ℕ × ℕ → ℕ × ℕ := fun x => (u x.2, u x.1)
+  have hφ_mem : ∀ x ∈ P, φ x ∈ P := by
+    intro x hx
+    rw [Finset.mem_product] at hx ⊢
+    exact ⟨inv_mem_Icc hp hx.2, inv_mem_Icc hp hx.1⟩
+  have hφ_inv : ∀ x ∈ P, φ (φ x) = x := by
+    intro x hx
+    rw [Finset.mem_product] at hx
+    ext <;> dsimp [φ]
+    · exact inv_inv_of_mem hp hx.1
+    · exact inv_inv_of_mem hp hx.2
+  have hR₁_symm : (∑ x ∈ P, R₁ (φ x)) = ∑ x ∈ P, R₁ x :=
+    Finset.sum_bij' (fun x _ => φ x) (fun x _ => φ x) hφ_mem hφ_mem hφ_inv hφ_inv (fun _ _ => rfl)
+  have hR₂_symm : (∑ x ∈ P, R₂ (φ x)) = ∑ x ∈ P, R₂ x :=
+    Finset.sum_bij' (fun x _ => φ x) (fun x _ => φ x) hφ_mem hφ_mem hφ_inv hφ_inv (fun _ _ => rfl)
+  have hpair_R : 2 * ((∑ x ∈ P, R₁ x) + (∑ x ∈ P, R₂ x)) =
+      2 * (∑ x ∈ P, if x.1 < x.2 ∧ u x.2 < u x.1 then (1 : ℤ) else 0) +
+      2 * (∑ x ∈ P, if x.1 < x.2 ∧ u x.1 = x.2 then (1 : ℤ) else 0) := by
+    have hdouble : 2 * ((∑ x ∈ P, R₁ x) + (∑ x ∈ P, R₂ x)) =
+        ∑ x ∈ P, (R₁ x + R₁ (φ x) + R₂ x + R₂ (φ x)) := by
+      simp only [Finset.sum_add_distrib]
+      rw [hR₁_symm, hR₂_symm]
+      ring
+    rw [hdouble, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro x hx
+    rw [Finset.mem_product] at hx
+    have hi : u (u x.1) = x.1 := inv_inv_of_mem hp hx.1
+    have hj : u (u x.2) = x.2 := inv_inv_of_mem hp hx.2
+    have heq_iff : u x.2 = x.1 ↔ u x.1 = x.2 := by
+      constructor <;> intro h
+      · rw [← hj, h]
+      · rw [← hi, h]
+    dsimp only [R₁, R₂, φ]
+    rw [hi, hj]
+    split_ifs <;> omega
+  have htrans : 2 * (∑ x ∈ P, if x.1 < x.2 ∧ u x.1 = x.2 then (1 : ℤ) else 0) =
+      2 * (((p - 3) / 2 : ℕ) : ℤ) := by
+    have h1 : (∑ x ∈ P, if x.1 < x.2 ∧ u x.1 = x.2 then (1 : ℤ) else 0) =
+        ∑ i ∈ t, if i < u i then (1 : ℤ) else 0 := by
+      rw [Finset.sum_product]
+      apply Finset.sum_congr rfl
+      intro i hi
+      have hui : u i ∈ t := inv_mem_Icc hp hi
+      have hinner : ∀ j ∈ t, (if i < j ∧ u i = j then (1 : ℤ) else 0) =
+          if j = u i then (if i < u i then (1 : ℤ) else 0) else 0 := by
+        intro j _
         split_ifs <;> omega
-    have h2eq : (2 : ℤ) * ∑ ij ∈ Inv, f ij = (2 : ℤ) * ∑ ij ∈ Inv, (1 : ℤ) := by
-      calc (2 : ℤ) * ∑ ij ∈ Inv, f ij
-          = (∑ ij ∈ Inv, f ij) + (∑ ij ∈ Inv, f (u ij.2, u ij.1)) := by rw [← hsym]; ring
-        _ = ∑ ij ∈ Inv, (f ij + f (u ij.2, u ij.1)) := (Finset.sum_add_distrib).symm
-        _ = ∑ ij ∈ Inv, (2 : ℤ) := hsum2
-        _ = (2 : ℤ) * ∑ ij ∈ Inv, (1 : ℤ) := by rw [Finset.mul_sum]; simp
-    linarith
-  have hdiff : ∑ ij ∈ P,
-      (((if ij.2 ≤ u ij.1 then (1 : ℤ) else 0) + (if u ij.2 ≤ ij.1 then (1 : ℤ) else 0)) -
-        (if (ij.2 ≤ u ij.1 ∧ u ij.1 < u ij.2) ∨ (u ij.1 < u ij.2 ∧ u ij.2 < ij.1)
-          then (1 : ℤ) else 0) -
-        (if u ij.1 = ij.2 then (1 : ℤ) else 0)) =
-      ∑ ij ∈ P.filter fun ij => u ij.2 < u ij.1,
-        ((if ij.2 ≤ u ij.1 then (1 : ℤ) else 0) + (if u ij.2 < ij.1 then (1 : ℤ) else 0)) := by
-    conv_rhs => rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun ij hij => ?_
-    rcases ij with ⟨i, j⟩
-    simp only [P, s, mem_filter, mem_product, mem_range] at hij
-    obtain ⟨⟨hi, hj⟩, hlt⟩ := hij
-    dsimp only
-    have hune : u i ≠ u j := fun h => by have := inv_inj_of_lt hp hi hj h; omega
-    have hiff : u i = j ↔ u j = i := by
-      constructor
-      · intro h; rw [← h, hu_inv hi]
-      · intro h; rw [← h, hu_inv hj]
-    by_cases h3 : u j = i
-    · have h3' : u i = j := hiff.mpr h3
+      rw [Finset.sum_congr rfl hinner, Finset.sum_ite_eq' t (u i)]
+      simp [hui]
+    have hsymm_t : (∑ i ∈ t, if u i < i then (1 : ℤ) else 0) =
+        ∑ i ∈ t, if i < u i then (1 : ℤ) else 0 := by
+      refine Finset.sum_bij' (fun i _ => u i) (fun i _ => u i)
+        (fun i hi => inv_mem_Icc hp hi) (fun i hi => inv_mem_Icc hp hi)
+        (fun i hi => inv_inv_of_mem hp hi) (fun i hi => inv_inv_of_mem hp hi) ?_
+      intro i hi
+      simp only [u, inv_inv_of_mem hp hi]
+    have h2 : 2 * (∑ i ∈ t, if i < u i then (1 : ℤ) else 0) =
+        ∑ i ∈ t, (1 - (if i = 1 then (1 : ℤ) else 0) - (if i = p - 1 then (1 : ℤ) else 0)) := by
+      have htwo : 2 * (∑ i ∈ t, if i < u i then (1 : ℤ) else 0) =
+          ∑ i ∈ t, ((if i < u i then (1 : ℤ) else 0) + (if u i < i then (1 : ℤ) else 0)) := by
+        rw [Finset.sum_add_distrib, hsymm_t]
+        ring
+      rw [htwo]
+      apply Finset.sum_congr rfl
+      intro i hi
+      have hfix : u i = i ↔ i = 1 ∨ i = p - 1 := inv_eq_self_iff hp h5 hi
       split_ifs <;> omega
-    · have h3' : u i ≠ j := fun h => h3 (hiff.mp h)
-      split_ifs <;> omega
-  change (cr p : ℤ) + (∑ i ∈ s, ∑ j ∈ s, if i < j ∧ u j < u i then (1 : ℤ) else 0) +
-    (((p - 3) / 2 : ℕ) : ℤ) = ∑ i ∈ s, |(i : ℤ) - u i|
-  rw [hRHS, hcr, hT, hInv]
-  simp only [Finset.sum_sub_distrib] at hdiff
+    have h1_mem : 1 ∈ t := by simp [t]; omega
+    have hpm1_mem : p - 1 ∈ t := by simp [t]; omega
+    have hcard : t.card = p - 1 := by
+      dsimp [t]
+      rw [Nat.card_Icc]
+      omega
+    have h3 : (∑ i ∈ t, (1 - (if i = 1 then (1 : ℤ) else 0) -
+        (if i = p - 1 then (1 : ℤ) else 0))) = ((p - 1 : ℕ) : ℤ) - 1 - 1 := by
+      simp only [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one,
+        Finset.sum_ite_eq', h1_mem, hpm1_mem, ↓reduceIte, hcard]
+    have hp_odd : p % 2 = 1 := hp.eq_two_or_odd.resolve_left (by omega)
+    rw [h1, h2, h3]
+    omega
+  rw [hrhs_strip, hinv_strip, hcr_sum]
+  change (∑ x ∈ P, C x) + (∑ x ∈ P, if x.1 < x.2 ∧ u x.2 < u x.1 then (1 : ℤ) else 0) +
+      (((p - 3) / 2 : ℕ) : ℤ) = ∑ i ∈ t, |(i : ℤ) - u i|
   linarith
 
-end OMA.Proof_mo_338748_R1_H1
+end OMA.P_mo_338748_R1_H1
 
 theorem OMA.solution : OMA.R_mo_338748_R1.H1 :=
-  OMA.Proof_mo_338748_R1_H1.main_H1
+  OMA.P_mo_338748_R1_H1.prove_H1
