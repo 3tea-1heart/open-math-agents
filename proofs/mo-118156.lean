@@ -1,64 +1,39 @@
 import OMAStatements.S_mo_118156
 import Mathlib
 
-namespace OMA.MO118156
+-- Problem: mo-118156
+-- Upstream: https://mathoverflow.net/questions/118156
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-open OMA.S_mo_118156
 
-open OMA.S_mo_118156
 
-theorem par (x y z : ℤ) (h : x ^ 2 - x * y + y ^ 2 = 2 * z) : Even x ∧ Even y := by
-  have hev : Even (x ^ 2 - x * y + y ^ 2) := ⟨z, by rw [h]; ring⟩
-  have e2 : (2 : ℕ) ≠ 0 := by norm_num
-  simp only [Int.even_add, Int.even_sub, Int.even_mul, Int.even_pow] at hev
-  tauto
+namespace OMA.Aux_mo_118156
 
-theorem zf (c d : ℤ) (h : c ^ 2 - c * d + d ^ 2 = 0) : c = 0 ∧ d = 0 := by
-  have hd2 : d ^ 2 ≤ 0 := by nlinarith [sq_nonneg (2 * c - d)]
-  have hd : d = 0 := (pow_eq_zero_iff two_ne_zero).mp (le_antisymm hd2 (sq_nonneg d))
-  subst hd
-  have hc : c ^ 2 = 0 := by linarith
-  exact ⟨(pow_eq_zero_iff two_ne_zero).mp hc, rfl⟩
+lemma halves (a b k : ℤ) (h : a ^ 2 - a * b + b ^ 2 = 2 * k) :
+    ∃ x y : ℤ, a = 2 * x ∧ b = 2 * y := by
+  rcases Int.even_or_odd a with ⟨x, hx⟩ | ⟨x, hx⟩ <;>
+    rcases Int.even_or_odd b with ⟨y, hy⟩ | ⟨y, hy⟩
+  · exact ⟨x, y, by omega, by omega⟩
+  all_goals
+    rw [hx, hy] at h
+    ring_nf at h
+    omega
 
-theorem desc : ∀ n : ℕ, ∀ a b c d : ℤ, a.natAbs + b.natAbs ≤ n →
-    a ^ 2 - a * b + b ^ 2 = 2 * (c ^ 2 - c * d + d ^ 2) → a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 := by
-  intro n
-  induction n with
-  | zero =>
-    intro a b c d hn h
-    have ha : a = 0 := by omega
-    have hb : b = 0 := by omega
-    subst ha
-    subst hb
-    have hc := zf c d (by linarith)
-    exact ⟨rfl, rfl, hc.1, hc.2⟩
-  | succ n ih =>
-    intro a b c d hn h
-    obtain ⟨⟨a', ha⟩, ⟨b', hb⟩⟩ := par a b _ h
-    subst ha
-    subst hb
-    have h' : c ^ 2 - c * d + d ^ 2 = 2 * (a' ^ 2 - a' * b' + b' ^ 2) := by linarith
-    obtain ⟨⟨c', hc⟩, ⟨d', hd⟩⟩ := par c d _ h'
-    subst hc
-    subst hd
-    have h'' : a' ^ 2 - a' * b' + b' ^ 2 = 2 * (c' ^ 2 - c' * d' + d' ^ 2) := by linarith
-    by_cases hz : a' = 0 ∧ b' = 0
-    · obtain ⟨rfl, rfl⟩ := hz
-      obtain ⟨rfl, rfl⟩ := zf c' d' (by linarith)
-      simp
-    · have hm : a'.natAbs + b'.natAbs ≤ n := by omega
-      obtain ⟨rfl, rfl, rfl, rfl⟩ := ih a' b' c' d' hm h''
-      simp
+lemma descent (a b c d : ℤ)
+    (h : a ^ 2 - a * b + b ^ 2 = 2 * (c ^ 2 - c * d + d ^ 2)) :
+    a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 := by
+  by_cases hz : a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0
+  · exact hz
+  obtain ⟨x, y, rfl, rfl⟩ := halves a b _ h
+  have hc : c ^ 2 - c * d + d ^ 2 = 2 * (x ^ 2 - x * y + y ^ 2) := by
+    linarith
+  obtain ⟨u, v, rfl, rfl⟩ := halves c d _ hc
+  have small := descent x y u v (by linarith)
+  omega
+termination_by a.natAbs + b.natAbs + c.natAbs + d.natAbs
+decreasing_by omega
 
-theorem main' : 
-    ∀ a b c d : ℤ,
-      a ^ 2 - a * b + b ^ 2 = 2 * (c ^ 2 - c * d + d ^ 2) →
-      a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0
-    := by
-  intro a b c d h
-  exact desc (a.natAbs + b.natAbs) a b c d le_rfl h
-
-end OMA.MO118156
+end OMA.Aux_mo_118156
 
 theorem OMA.solution : type_of% @OMA.S_mo_118156.main := by
-  exact OMA.MO118156.main'
+  exact OMA.Aux_mo_118156.descent

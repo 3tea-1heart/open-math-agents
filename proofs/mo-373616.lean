@@ -61,31 +61,17 @@ lemma norm_transpose_le {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ)
   by_cases h0 : toEuclideanLin M.transpose u = 0
   · rw [h0, norm_zero]
     exact mul_nonneg (spectralNorm_nonneg M) (norm_nonneg u)
-  · have hpos : 0 < ‖toEuclideanLin M.transpose u‖ := norm_pos_iff.mpr h0
-    have hsq : ‖toEuclideanLin M.transpose u‖ ^ 2 ≤
-        spectralNorm M * ‖u‖ * ‖toEuclideanLin M.transpose u‖ := by
-      calc ‖toEuclideanLin M.transpose u‖ ^ 2
-          = inner ℝ (toEuclideanLin M.transpose u) (toEuclideanLin M.transpose u) :=
-            (real_inner_self_eq_norm_sq _).symm
-        _ = inner ℝ u (toEuclideanLin M (toEuclideanLin M.transpose u)) :=
-            (inner_toEuclideanLin M u _).symm
-        _ ≤ ‖u‖ * ‖toEuclideanLin M (toEuclideanLin M.transpose u)‖ :=
-            real_inner_le_norm _ _
-        _ ≤ ‖u‖ * (spectralNorm M * ‖toEuclideanLin M.transpose u‖) :=
-            mul_le_mul_of_nonneg_left (norm_toEuclideanLin_le M _) (norm_nonneg u)
-        _ = spectralNorm M * ‖u‖ * ‖toEuclideanLin M.transpose u‖ := by ring
-    nlinarith
+  · apply le_of_mul_le_mul_right _ (norm_pos_iff.mpr h0)
+    rw [← sq,← real_inner_self_eq_norm_sq,← inner_toEuclideanLin,
+      mul_comm (spectralNorm M) ‖u‖, mul_assoc]
+    exact (real_inner_le_norm _ _).trans
+      (mul_le_mul_of_nonneg_left (norm_toEuclideanLin_le M _) (norm_nonneg _))
 
 lemma norm_orthogonal_transpose_le {n : ℕ} {V : Matrix (Fin n) (Fin n) ℝ}
     (hV : V.transpose * V = 1) (v : EuclideanSpace ℝ (Fin n)) :
     ‖toEuclideanLin V.transpose v‖ ≤ ‖v‖ := by
-  have hspec : spectralNorm V ≤ 1 :=
-    spectralNorm_le_of_norm_le V zero_le_one fun x => by
-      rw [norm_orthogonal_mul hV, one_mul]
-  calc ‖toEuclideanLin V.transpose v‖
-      ≤ spectralNorm V * ‖v‖ := norm_transpose_le V v
-    _ ≤ 1 * ‖v‖ := mul_le_mul_of_nonneg_right hspec (norm_nonneg v)
-    _ = ‖v‖ := one_mul _
+  exact (norm_orthogonal_mul (Q := V.transpose)
+    (by rw [transpose_transpose,mul_eq_one_comm]; exact hV) v).le
 
 lemma spectralNorm_sub_le {m n : ℕ} (X Y : Matrix (Fin m) (Fin n) ℝ) :
     spectralNorm (X - Y) ≤ spectralNorm X + spectralNorm Y := by
@@ -96,11 +82,9 @@ lemma spectralNorm_sub_le {m n : ℕ} (X Y : Matrix (Fin m) (Fin n) ℝ) :
     ext i
     simp [Matrix.toLpLin_apply]
   rw [hsub]
-  calc ‖toEuclideanLin X v - toEuclideanLin Y v‖
-      ≤ ‖toEuclideanLin X v‖ + ‖toEuclideanLin Y v‖ := norm_sub_le _ _
-    _ ≤ spectralNorm X * ‖v‖ + spectralNorm Y * ‖v‖ :=
-        add_le_add (norm_toEuclideanLin_le X v) (norm_toEuclideanLin_le Y v)
-    _ = (spectralNorm X + spectralNorm Y) * ‖v‖ := by ring
+  rw [add_mul]
+  exact (norm_sub_le _ _).trans (add_le_add (norm_toEuclideanLin_le X v)
+    (norm_toEuclideanLin_le Y v))
 
 lemma rank_eq_finrank_range_toEuclideanLin {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ) :
     M.rank = Module.finrank ℝ (LinearMap.range (toEuclideanLin M)) := by
@@ -128,12 +112,8 @@ lemma rank_sub_le {m n : ℕ} (A B : Matrix (Fin m) (Fin n) ℝ) :
       simp [Matrix.mulVec_neg, sub_eq_add_neg]
     rw [hEq]
     exact Submodule.add_mem_sup ⟨x, rfl⟩ ⟨-x, rfl⟩
-  have h1 := Submodule.finrank_mono hle
-  have h2 := Submodule.finrank_sup_add_finrank_inf_eq
-    (LinearMap.range A.mulVecLin) (LinearMap.range B.mulVecLin)
-  change Module.finrank ℝ (LinearMap.range (A - B).mulVecLin) ≤
-    Module.finrank ℝ (LinearMap.range A.mulVecLin) + Module.finrank ℝ (LinearMap.range B.mulVecLin)
-  omega
+  exact (Submodule.finrank_mono hle).trans
+    (Submodule.finrank_add_le_finrank_add_finrank _ _)
 
 lemma rank_truncDiag_le (m n r : ℕ) (σ : Fin (min m n) → ℝ) :
     (truncDiag m n r σ).rank ≤ r := by
@@ -216,24 +196,12 @@ lemma frobeniusNorm_le_sqrt_rank_mul_spectralNorm {m n : ℕ}
       have hle := norm_transpose_le M ua
       have hua : ‖ua‖ = 1 := b.orthonormal.1 a
       rw [hua, mul_one] at hle
-      exact sq_le_sq' (by linarith [norm_nonneg (toEuclideanLin M.transpose ua),
-        spectralNorm_nonneg M]) hle
-    calc ∑ a : Fin (Module.finrank ℝ K), ∑ j : Fin n,
-          ‖inner ℝ (b a : EuclideanSpace ℝ (Fin m))
-            (toEuclideanLin M (EuclideanSpace.single j (1 : ℝ)))‖ ^ 2
-        ≤ ∑ _a : Fin (Module.finrank ℝ K), (spectralNorm M) ^ 2 :=
-          sum_le_sum fun a _ => hrow a
-      _ = (Module.finrank ℝ K : ℝ) * (spectralNorm M) ^ 2 := by
-          rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-      _ = (M.rank : ℝ) * (spectralNorm M) ^ 2 := by
-          rw [rank_eq_finrank_range_toEuclideanLin]
-  dsimp [frobeniusNorm]
-  calc Real.sqrt (∑ i : Fin m, ∑ j : Fin n, (M i j) ^ 2)
-      ≤ Real.sqrt ((M.rank : ℝ) * (spectralNorm M) ^ 2) := Real.sqrt_le_sqrt hsum_sq
-    _ = Real.sqrt (M.rank : ℝ) * Real.sqrt ((spectralNorm M) ^ 2) :=
-        Real.sqrt_mul (Nat.cast_nonneg _) _
-    _ = Real.sqrt (M.rank : ℝ) * spectralNorm M := by
-        rw [Real.sqrt_sq (spectralNorm_nonneg M)]
+      exact pow_le_pow_left₀ (norm_nonneg _) hle 2
+    refine (sum_le_sum (fun a _ => hrow a)).trans_eq ?_
+    rw [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,rank_eq_finrank_range_toEuclideanLin]
+  unfold frobeniusNorm
+  refine (Real.sqrt_le_sqrt hsum_sq).trans_eq ?_
+  rw [Real.sqrt_mul (Nat.cast_nonneg _),Real.sqrt_sq (spectralNorm_nonneg M)]
 
 lemma diagRect_mulVec_apply (m n : ℕ) (d : Fin (min m n) → ℝ)
     (y : Fin n → ℝ) (i : Fin m) :
@@ -444,16 +412,10 @@ lemma spectralNorm_svd_tail_le {m n r : ℕ}
             sq_le_sq' (by linarith [hσ_nonneg ⟨k.1, by omega⟩]) hle
           exact mul_le_mul_of_nonneg_right hsq (sq_nonneg _)
         linarith
-      have hEw_ub : ‖toEuclideanLin E w‖ ≤ spectralNorm E * ‖w‖ :=
-        norm_toEuclideanLin_le E w
-      have hEw_sq_ub : ‖toEuclideanLin E w‖ ^ 2 ≤ (spectralNorm E * ‖w‖) ^ 2 :=
-        sq_le_sq' (by
-          linarith [norm_nonneg (toEuclideanLin E w),
-            mul_nonneg (spectralNorm_nonneg E) (norm_nonneg w)]) hEw_ub
-      have hsq_le : (s * ‖w‖) ^ 2 ≤ (spectralNorm E * ‖w‖) ^ 2 := hEw_lb.trans hEw_sq_ub
-      have hmul_le : s * ‖w‖ ≤ spectralNorm E * ‖w‖ := by
-        nlinarith [mul_nonneg hs0 (norm_nonneg w), mul_nonneg (spectralNorm_nonneg E) (norm_nonneg w)]
-      exact le_of_mul_le_mul_right hmul_le hw_pos
+      apply le_of_mul_le_mul_right _ hw_pos
+      exact le_of_sq_le_sq (hEw_lb.trans
+        (pow_le_pow_left₀ (norm_nonneg _) (norm_toEuclideanLin_le E w) 2))
+        (mul_nonneg (spectralNorm_nonneg E) hw_pos.le)
     exact htail_ub.trans hs_le_E
   · have hzero : diagRect m n tail = 0 := by
       ext i j
@@ -467,7 +429,10 @@ lemma spectralNorm_svd_tail_le {m n r : ℕ}
     rw [h0]
     exact spectralNorm_nonneg E
 
-lemma solution_proof : type_of% @OMA.S_mo_373616.main := by
+end OMA.Proof_mo_373616
+
+open OMA.Proof_mo_373616 OMA.S_mo_373616 in
+theorem OMA.solution : type_of% @OMA.S_mo_373616.main := by
   intro m n r A E U V σ hA_rank hU hV hσ_nonneg hσ_anti hSVD
   let Ahat_r := U * truncDiag m n r σ * V.transpose
   have htail := spectralNorm_svd_tail_le A E U V σ hA_rank hU hV hσ_nonneg hσ_anti hSVD
@@ -476,11 +441,8 @@ lemma solution_proof : type_of% @OMA.S_mo_373616.main := by
     rw [hrewrite]
     linarith [spectralNorm_sub_le (A + E - Ahat_r) E]
   have hrank_Ahat_r : Ahat_r.rank ≤ r := by
-    calc Ahat_r.rank
-        = (U * truncDiag m n r σ * V.transpose).rank := rfl
-      _ ≤ (U * truncDiag m n r σ).rank := Matrix.rank_mul_le_left _ _
-      _ ≤ (truncDiag m n r σ).rank := Matrix.rank_mul_le_right _ _
-      _ ≤ r := rank_truncDiag_le m n r σ
+    exact (Matrix.rank_mul_le_left _ _).trans
+      ((Matrix.rank_mul_le_right _ _).trans (rank_truncDiag_le m n r σ))
   have hrank_diff : (A - Ahat_r).rank ≤ 2 * r := by
     have h := rank_sub_le A Ahat_r
     omega
@@ -491,9 +453,4 @@ lemma solution_proof : type_of% @OMA.S_mo_373616.main := by
         refine mul_le_mul (Real.sqrt_le_sqrt (by exact_mod_cast hrank_diff))
           hspec_diff (spectralNorm_nonneg _) (Real.sqrt_nonneg _)
     _ = 2 * Real.sqrt (2 * (r : ℝ)) * spectralNorm E := by ring
-
-end OMA.Proof_mo_373616
-
-theorem OMA.solution : type_of% @OMA.S_mo_373616.main :=
-  OMA.Proof_mo_373616.solution_proof
 

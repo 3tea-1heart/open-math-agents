@@ -374,44 +374,18 @@ theorem rec6 (q : ℕ) : (a (q + 6) : ℤ) =
 2x^2 (9 + 8x + 7x^2) in Q[[x]], with A(x) = Sum_{n >= 1} a(n) x^n. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * ((1 - X) ^ 5 * (1 + X)) =
     2 * X ^ 2 * (9 + 8 * X + 7 * X ^ 2) := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * ((1 - X) ^ 5 * (1 + X)) = A - C 4 * (A * X ^ 1) + C 5 * (A * X ^ 2) -
-      C 5 * (A * X ^ 4) + C 4 * (A * X ^ 5) - A * X ^ 6 := by
-    simp only [map_ofNat]; ring
-  have e2 : (2 * X ^ 2 * (9 + 8 * X + 7 * X ^ 2) : ℚ⟦X⟧) =
-      X ^ 2 * C 18 + X ^ 3 * C 16 + X ^ 4 * C 14 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = (a k : ℚ) := fun k => by
-    rw [hA, coeff_mk]
-    split_ifs with h
-    · subst h
-      rw [a_zero]
-      simp
-    · rfl
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v1 : a 1 = 0 := val 1 0 (by norm_num)
-  have v2 : a 2 = 18 := val 2 18 (by norm_num)
-  have v3 : a 3 = 88 := val 3 88 (by norm_num)
-  have v4 : a 4 = 276 := val 4 276 (by norm_num)
-  have v5 : a 5 = 664 := val 5 664 (by norm_num)
-  rcases Nat.lt_or_ge n 6 with hn | hn
-  · interval_cases n <;> simp [v1, v2, v3, v4, v5, a_zero] <;> norm_num
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 6 := ⟨n - 6, by omega⟩
-    have hq : (a (q + 6) : ℚ) =
-        4 * a (q + 5) - 5 * a (q + 4) + 5 * a (q + 2) - 4 * a (q + 1) + a q := by
-      have h := congrArg (Int.cast : ℤ → ℚ) (rec6 q)
-      push_cast at h
-      linarith
-    simp only [show q + 6 - 1 = q + 5 by omega, show q + 6 - 2 = q + 4 by omega,
-      show q + 6 - 4 = q + 2 by omega, show q + 6 - 5 = q + 1 by omega,
-      show q + 6 - 6 = q by omega, show 1 ≤ q + 6 by omega, show 2 ≤ q + 6 by omega,
-      show 4 ≤ q + 6 by omega, show 5 ≤ q + 6 by omega, show 6 ≤ q + 6 by omega,
-      show ¬ q + 6 = 2 by omega, show ¬ q + 6 = 3 by omega, show ¬ q + 6 = 4 by omega,
-      if_true, if_false]
-    rw [hq]
-    ring
+  have u1 := val 1 0 (by norm_num)
+  have u2 := val 2 18 (by norm_num)
+  have u3 := val 3 88 (by norm_num)
+  have u4 := val 4 276 (by norm_num)
+  have u5 := val 5 664 (by norm_num)
+  have u6 := val 6 1366 (by norm_num)
+  ext (_|_|_|_|_|_|_|m) <;>
+    simp [u1,u2,u3,u4,u5,u6,pow_succ,mul_add,mul_sub,sub_mul,← mul_assoc,
+      coeff_succ_mul_X,coeff_mul_C,coeff_X,← map_ofNat (C : ℚ →+* _)] <;> try norm_num
+  have h := congrArg (Int.cast : ℤ → ℚ) (rec6 (m+1))
+  push_cast at h
+  linear_combination h
 
 theorem even_form (n : ℕ) (hn : n % 2 = 0) : (a n : ℚ) = n * (3 * n ^ 3 + n ^ 2 - 1) / 3 := by
   have h := a_closed n
@@ -429,18 +403,6 @@ theorem odd_form (n : ℕ) (hn : n % 2 = 1) : (a n : ℚ) = (3 * n ^ 4 + n ^ 3 -
   rw [eq_div_iff (by norm_num : (3 : ℚ) ≠ 0)]
   linear_combination h'
 
-/-- Controls: the entry's data a(1..34). -/
-theorem controls : a 1 = 0 ∧ a 2 = 18 ∧ a 3 = 88 ∧ a 4 = 276 ∧ a 5 = 664 ∧ a 6 = 1366 ∧
-    a 7 = 2512 ∧ a 8 = 4264 ∧ a 9 = 6800 ∧ a 10 = 10330 ∧ a 11 = 15080 ∧ a 12 = 21308 ∧
-    a 13 = 29288 ∧ a 14 = 39326 ∧ a 15 = 51744 ∧ a 16 = 66896 ∧ a 17 = 85152 ∧ a 18 = 106914 ∧
-    a 19 = 132600 ∧ a 20 = 162660 ∧ a 21 = 197560 ∧ a 22 = 237798 ∧ a 23 = 283888 ∧
-    a 24 = 336376 ∧ a 25 = 395824 ∧ a 26 = 462826 ∧ a 27 = 537992 ∧ a 28 = 621964 ∧
-    a 29 = 715400 ∧ a 30 = 818990 ∧ a 31 = 933440 ∧ a 32 = 1059488 ∧ a 33 = 1197888 ∧
-    a 34 = 1349426 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact val _ _ (by norm_num)
-
-/-- Barker's three conjectures. -/
 theorem conjecture :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * ((1 - X) ^ 5 * (1 + X)) =
       2 * X ^ 2 * (9 + 8 * X + 7 * X ^ 2) ∧

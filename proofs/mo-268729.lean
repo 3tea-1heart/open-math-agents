@@ -1,5 +1,15 @@
 import OMAStatements.S_mo_268729
-import Mathlib
+import Mathlib.Analysis.Convex.Caratheodory
+import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Data.Finset.Sort
+import Mathlib.Data.Fintype.Perm
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Choose
+import Mathlib.Tactic.Linarith
 
 open MeasureTheory Set
 
@@ -20,15 +30,10 @@ theorem bary0 : ∀ (n : ℕ) (E : Type) [NormedAddCommGroup E] [NormedSpace ℝ
   by_contra hm
   have key : ∃ ℓ : E →L[ℝ] ℝ, ℓ ≠ 0 ∧ ∀ x, ℓ (f x) ≤ 0 := by
     by_cases hint : (interior (convexHull ℝ (range f))).Nonempty
-    · obtain ⟨ℓ, u, hne, h1, h2⟩ := geometric_hahn_banach_of_nonempty_interior
-        (convex_convexHull ℝ (range f)) (convex_singleton (0 : E))
-        (Set.disjoint_singleton_right.2 (fun h => hm (interior_subset h))) hint
-        (singleton_nonempty 0)
-      refine ⟨ℓ, hne, fun x => ?_⟩
-      have a1 := h1 (f x) (subset_convexHull ℝ _ (mem_range_self x))
-      have a2 := h2 0 rfl
-      simp only [map_zero] at a2
-      linarith
+    · obtain ⟨ℓ,hne,hℓ⟩ := geometric_hahn_banach_of_nonempty_interior_point
+        (convex_convexHull ℝ (range f)) (fun h => hm (interior_subset h)) hint
+      exact ⟨ℓ,hne,fun x => by
+        simpa using hℓ (f x) (subset_convexHull ℝ _ (mem_range_self x))⟩
     · have hspan : affineSpan ℝ (range f) ≠ ⊤ := fun h =>
         hint (interior_convexHull_nonempty_iff_affineSpan_eq_top.2 h)
       have hne' : ((affineSpan ℝ (range f) : AffineSubspace ℝ E) : Set E).Nonempty :=
@@ -41,12 +46,10 @@ theorem bary0 : ∀ (n : ℕ) (E : Type) [NormedAddCommGroup E] [NormedSpace ℝ
       let ℓ : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap ℓ0
       have hconst : ∀ x, ℓ (f x) = ℓ (f x0) := by
         intro x
-        have hv := hker (vsub_mem_vectorSpan ℝ (mem_range_self x) (mem_range_self x0))
-        rw [LinearMap.mem_ker] at hv
-        have : ℓ0 (f x) - ℓ0 (f x0) = 0 := by
-          rw [← map_sub]; exact hv
-        show ℓ0 (f x) = ℓ0 (f x0)
-        linarith
+        apply sub_eq_zero.mp
+        change ℓ0 (f x) - ℓ0 (f x0) = 0
+        rw [← map_sub]
+        exact hker (vsub_mem_vectorSpan ℝ (mem_range_self x) (mem_range_self x0))
       have hint0 : ℓ (f x0) = 0 := by
         have e1 : ∫ x, ℓ (f x) ∂μ = ℓ (∫ x, f x ∂μ) := ℓ.integral_comp_comm hf
         rw [h0, map_zero] at e1
@@ -95,29 +98,22 @@ theorem bary0 : ∀ (n : ℕ) (E : Type) [NormedAddCommGroup E] [NormedSpace ℝ
     simp only [P, LinearMap.coe_toContinuousLinearMap']
     rw [this]
   have hdim : Module.finrank ℝ K < n := by
-    have h1 := LinearMap.finrank_range_add_finrank_ker (ℓ : E →ₗ[ℝ] ℝ)
-    have hne2 : (ℓ : E →ₗ[ℝ] ℝ) ≠ 0 := by
-      intro h; apply hne; ext v; exact congrArg (fun L : E →ₗ[ℝ] ℝ => L v) h
-    have h2 : LinearMap.range (ℓ : E →ₗ[ℝ] ℝ) = ⊤ := Module.Dual.range_eq_top_of_ne_zero hne2
-    rw [h2, finrank_top, Module.finrank_self] at h1
-    have h3 : Module.finrank ℝ K = Module.finrank ℝ (LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) := rfl
-    omega
+    rw [← hn]
+    apply Submodule.finrank_lt
+    intro h
+    apply hne
+    ext v
+    exact congrArg (fun L : E →ₗ[ℝ] ℝ => L v) (LinearMap.ker_eq_top.mp h)
   have : CompleteSpace K := FiniteDimensional.complete ℝ K
   have hzero := ih _ hdim K rfl μ (fun x => P (g x)) (P.integrable_comp hg)
     (by rw [P.integral_comp_comm hg, hg0, map_zero])
   apply hm
-  have himg := LinearMap.image_convexHull (K.subtype) (range fun x => P (g x))
-  have h0mem : (0 : E) ∈ (K.subtype) '' convexHull ℝ (range fun x => P (g x)) :=
-    ⟨0, hzero, map_zero _⟩
-  rw [himg] at h0mem
-  have hr : (K.subtype) '' (range fun x => P (g x)) = range g := by
+  apply convexHull_mono hrange
+  have eq : K.subtype '' (range fun x => P (g x)) = range g := by
     rw [← range_comp]
-    congr 1
-    funext x
-    exact hP x
-  rw [hr] at h0mem
-  exact convexHull_mono hrange h0mem
-
+    exact congrArg range (funext hP)
+  rw [← eq,← LinearMap.image_convexHull]
+  exact ⟨0, hzero, map_zero _⟩
 
 theorem bary {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {α : Type} [MeasurableSpace α] (μ : Measure α) [IsProbabilityMeasure μ] (f : α → E)
@@ -339,42 +335,14 @@ theorem dir1 (p : Ranking → ℝ) (hp0 : ∀ π, 0 ≤ p π) (hr : realizable p
   obtain ⟨ι, hι, c, pos, hcard, hc, hs, he⟩ := discretize μ hμ
   let T : Finset ℝ := Finset.univ.image pos
   have hT : T.card ≤ 21 := Finset.card_image_le.trans (by simpa using hcard)
-  let r : ℝ → ℕ := fun x => (T.filter (· < x)).card
-  have hrT : ∀ x ∈ T, r x < T.card := fun x hx =>
-    Finset.card_lt_card (Finset.filter_ssubset.2 ⟨x, hx, lt_irrefl x⟩)
-  have hmono : ∀ x ∈ T, ∀ y, x < y → r x < r y := by
-    intro x hx y hxy
-    have hsub : T.filter (· < x) ⊆ T.filter (· < y) := by
-      intro z hz
-      simp only [Finset.mem_filter] at hz ⊢
-      exact ⟨hz.1, hz.2.trans hxy⟩
-    apply Finset.card_lt_card
-    refine (Finset.ssubset_iff_of_subset hsub).2 ⟨x, ?_, ?_⟩
-    · simp [hx, hxy]
-    · simp
-  have hmono' : ∀ x y, y ≤ x → r y ≤ r x := by
-    intro x y hyx
-    apply Finset.card_le_card
-    intro z hz
-    simp only [Finset.mem_filter] at hz ⊢
-    exact ⟨hz.1, lt_of_lt_of_le hz.2 hyx⟩
-  let rk : ℝ → Fin 21 := fun x => ⟨min (r x) 20, by omega⟩
-  have hrk : ∀ x ∈ T, ((rk x : Fin 21) : ℕ) = r x := by
-    intro x hx
-    have := hrT x hx
-    show min (r x) 20 = r x
-    omega
-  have hlt : ∀ x ∈ T, ∀ y ∈ T, (x < y ↔ rk x < rk y) := by
-    intro x hx y hy
-    rw [Fin.lt_def, hrk x hx, hrk y hy]
-    constructor
-    · exact hmono x hx y
-    · intro h
-      by_contra h'
-      have := hmono' x y (not_lt.1 h')
-      omega
-  have hpos : ∀ t, pos t ∈ T := fun t => Finset.mem_image_of_mem pos (Finset.mem_univ t)
-  let w : Fin 3 → Fin 21 → ℝ := fun j k => ∑ t, if rk (pos t) = k then c j t else 0
+  -- Use the increasing enumeration of the distinct atoms, padded into Fin 21.
+  let e := (T.orderIsoOfFin rfl).symm
+  let v : ι → T := fun t => ⟨pos t,Finset.mem_image_of_mem pos (Finset.mem_univ t)⟩
+  let rk (t : ι) := Fin.castLE hT (e (v t))
+  have hlt (x y : ι) : rk x < rk y ↔ pos x < pos y := by
+    change e (v x) < e (v y) ↔ v x < v y
+    exact e.lt_iff_lt
+  let w : Fin 3 → Fin 21 → ℝ := fun j k => ∑ t, if rk t = k then c j t else 0
   refine ⟨w, ?_, ?_, fun π => ?_⟩
   · intro j k
     exact Finset.sum_nonneg (fun t _ => by split_ifs; exacts [hc j t, le_rfl])
@@ -384,8 +352,8 @@ theorem dir1 (p : Ranking → ℝ) (hp0 : ∀ π, 0 ≤ p π) (hr : realizable p
     simp [hs j]
   · have h1 := hμp π
     rw [← he π, pi_discrete (ι := fun _ => ι) c (fun _ => pos) hc hs] at h1
-    have hprod : ∀ b : Fin 3 → Fin 21, ∏ j, (∑ t, if rk (pos t) = b j then c j t else 0) =
-        ∑ a : Fin 3 → ι, if (fun j => rk (pos (a j))) = b then ∏ j, c j (a j) else 0 := by
+    have hprod : ∀ b : Fin 3 → Fin 21, ∏ j, (∑ t, if rk t = b j then c j t else 0) =
+        ∑ a : Fin 3 → ι, if (fun j => rk (a j)) = b then ∏ j, c j (a j) else 0 := by
       intro b
       rw [Finset.prod_univ_sum, Fintype.piFinset_univ]
       refine Finset.sum_congr rfl (fun a _ => ?_)
@@ -393,19 +361,19 @@ theorem dir1 (p : Ranking → ℝ) (hp0 : ∀ π, 0 ≤ p π) (hr : realizable p
       congr 1
       simp [funext_iff]
     have hcond : ∀ a : Fin 3 → ι,
-        ((rk (pos (a (π 0))) < rk (pos (a (π 1))) ∧ rk (pos (a (π 1))) < rk (pos (a (π 2)))) ↔
+        ((rk (a (π 0)) < rk (a (π 1)) ∧ rk (a (π 1)) < rk (a (π 2))) ↔
           (fun j => pos (a j)) ∈ orderEvent π) := by
       intro a
       simp only [orderEvent, Set.mem_setOf_eq]
-      rw [← hlt _ (hpos _) _ (hpos _), ← hlt _ (hpos _) _ (hpos _)]
+      rw [hlt, hlt]
     have key : orderingPolynomial w π = ∑ a : Fin 3 → ι,
         if (fun j => pos (a j)) ∈ orderEvent π then ∏ j, c j (a j) else 0 := by
       simp only [orderingPolynomial, w]
       simp_rw [hprod]
       have step : ∀ b : Fin 3 → Fin 21,
           (if b (π 0) < b (π 1) ∧ b (π 1) < b (π 2) then
-            ∑ a : Fin 3 → ι, (if (fun j => rk (pos (a j))) = b then ∏ j, c j (a j) else 0) else 0) =
-          ∑ a : Fin 3 → ι, (if (fun j => rk (pos (a j))) = b then
+            ∑ a : Fin 3 → ι, (if (fun j => rk (a j)) = b then ∏ j, c j (a j) else 0) else 0) =
+          ∑ a : Fin 3 → ι, (if (fun j => rk (a j)) = b then
             (if b (π 0) < b (π 1) ∧ b (π 1) < b (π 2) then ∏ j, c j (a j) else 0) else 0) := by
         intro b
         split_ifs with hb

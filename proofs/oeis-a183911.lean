@@ -22,260 +22,262 @@ the remaining n > 12 and the g.f.
 
 namespace OMA.P183911
 
+-- The nine multiplicities c0 through c8 are written α, β, γ, δ, ε, ζ, η, θ, ι in order.
+
 open OMA.S_oeis_a183911 PowerSeries
 
 /-- The value at position p of the step arrangement with the given counts. -/
-def sv (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) : ℕ :=
-  if p < c0 then 0 else if p < c0 + c1 then 1 else if p < c0 + c1 + c2 then 2 else if p < c0 + c1 + c2 + c3 then 3 else if p < c0 + c1 + c2 + c3 + c4 then 4 else if p < c0 + c1 + c2 + c3 + c4 + c5 then 5 else if p < c0 + c1 + c2 + c3 + c4 + c5 + c6 then 6 else if p < c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 then 7 else 8
+def sv (α β γ δ ε ζ η θ p : ℕ) : ℕ :=
+  if p < α then 0 else if p < α + β then 1 else if p < α + β + γ then 2 else if p < α + β + γ + δ then 3 else if p < α + β + γ + δ + ε then 4 else if p < α + β + γ + δ + ε + ζ then 5 else if p < α + β + γ + δ + ε + ζ + η then 6 else if p < α + β + γ + δ + ε + ζ + η + θ then 7 else 8
 
-lemma sv_spec (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) :
-    (p < c0 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 0) ∨
-    (c0 ≤ p ∧ p < c0 + c1 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 1) ∨
-    (c0 + c1 ≤ p ∧ p < c0 + c1 + c2 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 2) ∨
-    (c0 + c1 + c2 ≤ p ∧ p < c0 + c1 + c2 + c3 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 3) ∨
-    (c0 + c1 + c2 + c3 ≤ p ∧ p < c0 + c1 + c2 + c3 + c4 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 4) ∨
-    (c0 + c1 + c2 + c3 + c4 ≤ p ∧ p < c0 + c1 + c2 + c3 + c4 + c5 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 5) ∨
-    (c0 + c1 + c2 + c3 + c4 + c5 ≤ p ∧ p < c0 + c1 + c2 + c3 + c4 + c5 + c6 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 6) ∨
-    (c0 + c1 + c2 + c3 + c4 + c5 + c6 ≤ p ∧ p < c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 7) ∨
-    (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ p ∧ sv c0 c1 c2 c3 c4 c5 c6 c7 p = 8) := by
+lemma sv_spec (α β γ δ ε ζ η θ p : ℕ) :
+    (p < α ∧ sv α β γ δ ε ζ η θ p = 0) ∨
+    (α ≤ p ∧ p < α + β ∧ sv α β γ δ ε ζ η θ p = 1) ∨
+    (α + β ≤ p ∧ p < α + β + γ ∧ sv α β γ δ ε ζ η θ p = 2) ∨
+    (α + β + γ ≤ p ∧ p < α + β + γ + δ ∧ sv α β γ δ ε ζ η θ p = 3) ∨
+    (α + β + γ + δ ≤ p ∧ p < α + β + γ + δ + ε ∧ sv α β γ δ ε ζ η θ p = 4) ∨
+    (α + β + γ + δ + ε ≤ p ∧ p < α + β + γ + δ + ε + ζ ∧ sv α β γ δ ε ζ η θ p = 5) ∨
+    (α + β + γ + δ + ε + ζ ≤ p ∧ p < α + β + γ + δ + ε + ζ + η ∧ sv α β γ δ ε ζ η θ p = 6) ∨
+    (α + β + γ + δ + ε + ζ + η ≤ p ∧ p < α + β + γ + δ + ε + ζ + η + θ ∧ sv α β γ δ ε ζ η θ p = 7) ∨
+    (α + β + γ + δ + ε + ζ + η + θ ≤ p ∧ sv α β γ δ ε ζ η θ p = 8) := by
   unfold sv
   split_ifs <;> omega
 
-lemma sv0 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h : p < c0) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 0 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv0 (α β γ δ ε ζ η θ p : ℕ) (h : p < α) :
+    sv α β γ δ ε ζ η θ p = 0 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv1 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 ≤ p) (h2 : p < c0 + c1) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 1 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv1 (α β γ δ ε ζ η θ p : ℕ) (h1 : α ≤ p) (h2 : p < α + β) :
+    sv α β γ δ ε ζ η θ p = 1 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv2 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 ≤ p) (h2 : p < c0 + c1 + c2) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 2 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv2 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β ≤ p) (h2 : p < α + β + γ) :
+    sv α β γ δ ε ζ η θ p = 2 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv3 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 + c2 ≤ p) (h2 : p < c0 + c1 + c2 + c3) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 3 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv3 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β + γ ≤ p) (h2 : p < α + β + γ + δ) :
+    sv α β γ δ ε ζ η θ p = 3 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv4 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 + c2 + c3 ≤ p) (h2 : p < c0 + c1 + c2 + c3 + c4) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 4 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv4 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β + γ + δ ≤ p) (h2 : p < α + β + γ + δ + ε) :
+    sv α β γ δ ε ζ η θ p = 4 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv5 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 + c2 + c3 + c4 ≤ p) (h2 : p < c0 + c1 + c2 + c3 + c4 + c5) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 5 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv5 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β + γ + δ + ε ≤ p) (h2 : p < α + β + γ + δ + ε + ζ) :
+    sv α β γ δ ε ζ η θ p = 5 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv6 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 + c2 + c3 + c4 + c5 ≤ p) (h2 : p < c0 + c1 + c2 + c3 + c4 + c5 + c6) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 6 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv6 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β + γ + δ + ε + ζ ≤ p) (h2 : p < α + β + γ + δ + ε + ζ + η) :
+    sv α β γ δ ε ζ η θ p = 6 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv7 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 + c2 + c3 + c4 + c5 + c6 ≤ p) (h2 : p < c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 7 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv7 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β + γ + δ + ε + ζ + η ≤ p) (h2 : p < α + β + γ + δ + ε + ζ + η + θ) :
+    sv α β γ δ ε ζ η θ p = 7 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
-lemma sv8 (c0 c1 c2 c3 c4 c5 c6 c7 p : ℕ) (h1 : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ p) :
-    sv c0 c1 c2 c3 c4 c5 c6 c7 p = 8 := by
-  have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 p
+lemma sv8 (α β γ δ ε ζ η θ p : ℕ) (h1 : α + β + γ + δ + ε + ζ + η + θ ≤ p) :
+    sv α β γ δ ε ζ η θ p = 8 := by
+  have := sv_spec α β γ δ ε ζ η θ p
   omega
 
 /-- The step arrangement with the given counts. -/
-def st (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) : Fin N → Fin 9 := fun i =>
-  ⟨sv c0 c1 c2 c3 c4 c5 c6 c7 i.val, by
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 i.val
+def st (N α β γ δ ε ζ η θ : ℕ) : Fin N → Fin 9 := λ i ↦
+  ⟨sv α β γ δ ε ζ η θ i.val, by
+    have := sv_spec α β γ δ ε ζ η θ i.val
     omega⟩
 
-lemma st_val (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (i : Fin N) :
-    (st N c0 c1 c2 c3 c4 c5 c6 c7 i).val = sv c0 c1 c2 c3 c4 c5 c6 c7 i.val := rfl
+lemma st_val (N α β γ δ ε ζ η θ : ℕ) (i : Fin N) :
+    (st N α β γ δ ε ζ η θ i).val = sv α β γ δ ε ζ η θ i.val := rfl
 
 /-- A present 0 is the sum mod 9 of two other entries. -/
-def k0 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c0 → (3 ≤ c0 ∨ (0 < c1 ∧ 0 < c8) ∨ (0 < c2 ∧ 0 < c7) ∨ (0 < c3 ∧ 0 < c6) ∨ (0 < c4 ∧ 0 < c5))
+def k0 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < α → (3 ≤ α ∨ (0 < β ∧ 0 < ι) ∨ (0 < γ ∧ 0 < θ) ∨ (0 < δ ∧ 0 < η) ∨ (0 < ε ∧ 0 < ζ))
 
-instance k0Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k0 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k0Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k0 α β γ δ ε ζ η θ ι) := by
   unfold k0
   infer_instance
 
 /-- A present 1 is the sum mod 9 of two other entries. -/
-def k1 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c1 → ((2 ≤ c1 ∧ 0 < c0) ∨ (0 < c2 ∧ 0 < c8) ∨ (0 < c3 ∧ 0 < c7) ∨ (0 < c4 ∧ 0 < c6) ∨ 2 ≤ c5)
+def k1 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < β → ((2 ≤ β ∧ 0 < α) ∨ (0 < γ ∧ 0 < ι) ∨ (0 < δ ∧ 0 < θ) ∨ (0 < ε ∧ 0 < η) ∨ 2 ≤ ζ)
 
-instance k1Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k1 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k1Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k1 α β γ δ ε ζ η θ ι) := by
   unfold k1
   infer_instance
 
 /-- A present 2 is the sum mod 9 of two other entries. -/
-def k2 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c2 → ((2 ≤ c2 ∧ 0 < c0) ∨ 2 ≤ c1 ∨ (0 < c3 ∧ 0 < c8) ∨ (0 < c4 ∧ 0 < c7) ∨ (0 < c5 ∧ 0 < c6))
+def k2 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < γ → ((2 ≤ γ ∧ 0 < α) ∨ 2 ≤ β ∨ (0 < δ ∧ 0 < ι) ∨ (0 < ε ∧ 0 < θ) ∨ (0 < ζ ∧ 0 < η))
 
-instance k2Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k2 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k2Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k2 α β γ δ ε ζ η θ ι) := by
   unfold k2
   infer_instance
 
 /-- A present 3 is the sum mod 9 of two other entries. -/
-def k3 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c3 → ((2 ≤ c3 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c2) ∨ (0 < c4 ∧ 0 < c8) ∨ (0 < c5 ∧ 0 < c7) ∨ 2 ≤ c6)
+def k3 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < δ → ((2 ≤ δ ∧ 0 < α) ∨ (0 < β ∧ 0 < γ) ∨ (0 < ε ∧ 0 < ι) ∨ (0 < ζ ∧ 0 < θ) ∨ 2 ≤ η)
 
-instance k3Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k3 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k3Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k3 α β γ δ ε ζ η θ ι) := by
   unfold k3
   infer_instance
 
 /-- A present 4 is the sum mod 9 of two other entries. -/
-def k4 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c4 → ((2 ≤ c4 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c3) ∨ 2 ≤ c2 ∨ (0 < c5 ∧ 0 < c8) ∨ (0 < c6 ∧ 0 < c7))
+def k4 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < ε → ((2 ≤ ε ∧ 0 < α) ∨ (0 < β ∧ 0 < δ) ∨ 2 ≤ γ ∨ (0 < ζ ∧ 0 < ι) ∨ (0 < η ∧ 0 < θ))
 
-instance k4Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k4 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k4Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k4 α β γ δ ε ζ η θ ι) := by
   unfold k4
   infer_instance
 
 /-- A present 5 is the sum mod 9 of two other entries. -/
-def k5 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c5 → ((2 ≤ c5 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c4) ∨ (0 < c2 ∧ 0 < c3) ∨ (0 < c6 ∧ 0 < c8) ∨ 2 ≤ c7)
+def k5 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < ζ → ((2 ≤ ζ ∧ 0 < α) ∨ (0 < β ∧ 0 < ε) ∨ (0 < γ ∧ 0 < δ) ∨ (0 < η ∧ 0 < ι) ∨ 2 ≤ θ)
 
-instance k5Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k5 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k5Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k5 α β γ δ ε ζ η θ ι) := by
   unfold k5
   infer_instance
 
 /-- A present 6 is the sum mod 9 of two other entries. -/
-def k6 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c6 → ((2 ≤ c6 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c5) ∨ (0 < c2 ∧ 0 < c4) ∨ 2 ≤ c3 ∨ (0 < c7 ∧ 0 < c8))
+def k6 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < η → ((2 ≤ η ∧ 0 < α) ∨ (0 < β ∧ 0 < ζ) ∨ (0 < γ ∧ 0 < ε) ∨ 2 ≤ δ ∨ (0 < θ ∧ 0 < ι))
 
-instance k6Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k6 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k6Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k6 α β γ δ ε ζ η θ ι) := by
   unfold k6
   infer_instance
 
 /-- A present 7 is the sum mod 9 of two other entries. -/
-def k7 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c7 → ((2 ≤ c7 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c6) ∨ (0 < c2 ∧ 0 < c5) ∨ (0 < c3 ∧ 0 < c4) ∨ 2 ≤ c8)
+def k7 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < θ → ((2 ≤ θ ∧ 0 < α) ∨ (0 < β ∧ 0 < η) ∨ (0 < γ ∧ 0 < ζ) ∨ (0 < δ ∧ 0 < ε) ∨ 2 ≤ ι)
 
-instance k7Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k7 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k7Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k7 α β γ δ ε ζ η θ ι) := by
   unfold k7
   infer_instance
 
 /-- A present 8 is the sum mod 9 of two other entries. -/
-def k8 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  0 < c8 → ((2 ≤ c8 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c7) ∨ (0 < c2 ∧ 0 < c6) ∨ (0 < c3 ∧ 0 < c5) ∨ 2 ≤ c4)
+def k8 (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  0 < ι → ((2 ≤ ι ∧ 0 < α) ∨ (0 < β ∧ 0 < θ) ∨ (0 < γ ∧ 0 < η) ∨ (0 < δ ∧ 0 < ζ) ∨ 2 ≤ ε)
 
-instance k8Dec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (k8 c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance k8Dec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (k8 α β γ δ ε ζ η θ ι) := by
   unfold k8
   infer_instance
 
 /-- The condition on the counts of 0, ..., 8. -/
-def mc (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Prop :=
-  k0 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k1 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k2 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k3 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k4 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k5 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k6 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k7 c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ k8 c0 c1 c2 c3 c4 c5 c6 c7 c8
+def mc (α β γ δ ε ζ η θ ι : ℕ) : Prop :=
+  k0 α β γ δ ε ζ η θ ι ∧ k1 α β γ δ ε ζ η θ ι ∧ k2 α β γ δ ε ζ η θ ι ∧ k3 α β γ δ ε ζ η θ ι ∧ k4 α β γ δ ε ζ η θ ι ∧ k5 α β γ δ ε ζ η θ ι ∧ k6 α β γ δ ε ζ η θ ι ∧ k7 α β γ δ ε ζ η θ ι ∧ k8 α β γ δ ε ζ η θ ι
 
-instance mcDec (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Decidable (mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
+instance mcDec (α β γ δ ε ζ η θ ι : ℕ) : Decidable (mc α β γ δ ε ζ η θ ι) := by
   unfold mc
   infer_instance
 
 /-- `k0` as a Boolean, for the kernel. -/
-def kb0 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c0 0 || (Nat.ble 3 c0 || (Nat.ble 1 c1 && Nat.ble 1 c8) || (Nat.ble 1 c2 && Nat.ble 1 c7) || (Nat.ble 1 c3 && Nat.ble 1 c6) || (Nat.ble 1 c4 && Nat.ble 1 c5))
+def kb0 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble α 0 || (Nat.ble 3 α || (Nat.ble 1 β && Nat.ble 1 ι) || (Nat.ble 1 γ && Nat.ble 1 θ) || (Nat.ble 1 δ && Nat.ble 1 η) || (Nat.ble 1 ε && Nat.ble 1 ζ))
 
-lemma kb0_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb0 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k0 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb0_iff (α β γ δ ε ζ η θ ι : ℕ) : kb0 α β γ δ ε ζ η θ ι = true ↔ k0 α β γ δ ε ζ η θ ι := by
   unfold kb0 k0
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k1` as a Boolean, for the kernel. -/
-def kb1 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c1 0 || ((Nat.ble 2 c1 && Nat.ble 1 c0) || (Nat.ble 1 c2 && Nat.ble 1 c8) || (Nat.ble 1 c3 && Nat.ble 1 c7) || (Nat.ble 1 c4 && Nat.ble 1 c6) || Nat.ble 2 c5)
+def kb1 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble β 0 || ((Nat.ble 2 β && Nat.ble 1 α) || (Nat.ble 1 γ && Nat.ble 1 ι) || (Nat.ble 1 δ && Nat.ble 1 θ) || (Nat.ble 1 ε && Nat.ble 1 η) || Nat.ble 2 ζ)
 
-lemma kb1_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb1 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k1 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb1_iff (α β γ δ ε ζ η θ ι : ℕ) : kb1 α β γ δ ε ζ η θ ι = true ↔ k1 α β γ δ ε ζ η θ ι := by
   unfold kb1 k1
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k2` as a Boolean, for the kernel. -/
-def kb2 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c2 0 || ((Nat.ble 2 c2 && Nat.ble 1 c0) || Nat.ble 2 c1 || (Nat.ble 1 c3 && Nat.ble 1 c8) || (Nat.ble 1 c4 && Nat.ble 1 c7) || (Nat.ble 1 c5 && Nat.ble 1 c6))
+def kb2 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble γ 0 || ((Nat.ble 2 γ && Nat.ble 1 α) || Nat.ble 2 β || (Nat.ble 1 δ && Nat.ble 1 ι) || (Nat.ble 1 ε && Nat.ble 1 θ) || (Nat.ble 1 ζ && Nat.ble 1 η))
 
-lemma kb2_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb2 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k2 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb2_iff (α β γ δ ε ζ η θ ι : ℕ) : kb2 α β γ δ ε ζ η θ ι = true ↔ k2 α β γ δ ε ζ η θ ι := by
   unfold kb2 k2
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k3` as a Boolean, for the kernel. -/
-def kb3 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c3 0 || ((Nat.ble 2 c3 && Nat.ble 1 c0) || (Nat.ble 1 c1 && Nat.ble 1 c2) || (Nat.ble 1 c4 && Nat.ble 1 c8) || (Nat.ble 1 c5 && Nat.ble 1 c7) || Nat.ble 2 c6)
+def kb3 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble δ 0 || ((Nat.ble 2 δ && Nat.ble 1 α) || (Nat.ble 1 β && Nat.ble 1 γ) || (Nat.ble 1 ε && Nat.ble 1 ι) || (Nat.ble 1 ζ && Nat.ble 1 θ) || Nat.ble 2 η)
 
-lemma kb3_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb3 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k3 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb3_iff (α β γ δ ε ζ η θ ι : ℕ) : kb3 α β γ δ ε ζ η θ ι = true ↔ k3 α β γ δ ε ζ η θ ι := by
   unfold kb3 k3
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k4` as a Boolean, for the kernel. -/
-def kb4 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c4 0 || ((Nat.ble 2 c4 && Nat.ble 1 c0) || (Nat.ble 1 c1 && Nat.ble 1 c3) || Nat.ble 2 c2 || (Nat.ble 1 c5 && Nat.ble 1 c8) || (Nat.ble 1 c6 && Nat.ble 1 c7))
+def kb4 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble ε 0 || ((Nat.ble 2 ε && Nat.ble 1 α) || (Nat.ble 1 β && Nat.ble 1 δ) || Nat.ble 2 γ || (Nat.ble 1 ζ && Nat.ble 1 ι) || (Nat.ble 1 η && Nat.ble 1 θ))
 
-lemma kb4_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb4 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k4 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb4_iff (α β γ δ ε ζ η θ ι : ℕ) : kb4 α β γ δ ε ζ η θ ι = true ↔ k4 α β γ δ ε ζ η θ ι := by
   unfold kb4 k4
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k5` as a Boolean, for the kernel. -/
-def kb5 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c5 0 || ((Nat.ble 2 c5 && Nat.ble 1 c0) || (Nat.ble 1 c1 && Nat.ble 1 c4) || (Nat.ble 1 c2 && Nat.ble 1 c3) || (Nat.ble 1 c6 && Nat.ble 1 c8) || Nat.ble 2 c7)
+def kb5 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble ζ 0 || ((Nat.ble 2 ζ && Nat.ble 1 α) || (Nat.ble 1 β && Nat.ble 1 ε) || (Nat.ble 1 γ && Nat.ble 1 δ) || (Nat.ble 1 η && Nat.ble 1 ι) || Nat.ble 2 θ)
 
-lemma kb5_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb5 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k5 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb5_iff (α β γ δ ε ζ η θ ι : ℕ) : kb5 α β γ δ ε ζ η θ ι = true ↔ k5 α β γ δ ε ζ η θ ι := by
   unfold kb5 k5
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k6` as a Boolean, for the kernel. -/
-def kb6 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c6 0 || ((Nat.ble 2 c6 && Nat.ble 1 c0) || (Nat.ble 1 c1 && Nat.ble 1 c5) || (Nat.ble 1 c2 && Nat.ble 1 c4) || Nat.ble 2 c3 || (Nat.ble 1 c7 && Nat.ble 1 c8))
+def kb6 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble η 0 || ((Nat.ble 2 η && Nat.ble 1 α) || (Nat.ble 1 β && Nat.ble 1 ζ) || (Nat.ble 1 γ && Nat.ble 1 ε) || Nat.ble 2 δ || (Nat.ble 1 θ && Nat.ble 1 ι))
 
-lemma kb6_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb6 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k6 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb6_iff (α β γ δ ε ζ η θ ι : ℕ) : kb6 α β γ δ ε ζ η θ ι = true ↔ k6 α β γ δ ε ζ η θ ι := by
   unfold kb6 k6
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k7` as a Boolean, for the kernel. -/
-def kb7 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c7 0 || ((Nat.ble 2 c7 && Nat.ble 1 c0) || (Nat.ble 1 c1 && Nat.ble 1 c6) || (Nat.ble 1 c2 && Nat.ble 1 c5) || (Nat.ble 1 c3 && Nat.ble 1 c4) || Nat.ble 2 c8)
+def kb7 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble θ 0 || ((Nat.ble 2 θ && Nat.ble 1 α) || (Nat.ble 1 β && Nat.ble 1 η) || (Nat.ble 1 γ && Nat.ble 1 ζ) || (Nat.ble 1 δ && Nat.ble 1 ε) || Nat.ble 2 ι)
 
-lemma kb7_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb7 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k7 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb7_iff (α β γ δ ε ζ η θ ι : ℕ) : kb7 α β γ δ ε ζ η θ ι = true ↔ k7 α β γ δ ε ζ η θ ι := by
   unfold kb7 k7
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `k8` as a Boolean, for the kernel. -/
-def kb8 (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  Nat.ble c8 0 || ((Nat.ble 2 c8 && Nat.ble 1 c0) || (Nat.ble 1 c1 && Nat.ble 1 c7) || (Nat.ble 1 c2 && Nat.ble 1 c6) || (Nat.ble 1 c3 && Nat.ble 1 c5) || Nat.ble 2 c4)
+def kb8 (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  Nat.ble ι 0 || ((Nat.ble 2 ι && Nat.ble 1 α) || (Nat.ble 1 β && Nat.ble 1 θ) || (Nat.ble 1 γ && Nat.ble 1 η) || (Nat.ble 1 δ && Nat.ble 1 ζ) || Nat.ble 2 ε)
 
-lemma kb8_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : kb8 c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ k8 c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma kb8_iff (α β γ δ ε ζ η θ ι : ℕ) : kb8 α β γ δ ε ζ η θ ι = true ↔ k8 α β γ δ ε ζ η θ ι := by
   unfold kb8 k8
   simp only [Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq]
   omega
 
 /-- `mc` as a Boolean, for the kernel. -/
-def mcb (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  kb0 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb1 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb2 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb3 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb4 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb5 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb6 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb7 c0 c1 c2 c3 c4 c5 c6 c7 c8 && (kb8 c0 c1 c2 c3 c4 c5 c6 c7 c8))))))))
+def mcb (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  kb0 α β γ δ ε ζ η θ ι && (kb1 α β γ δ ε ζ η θ ι && (kb2 α β γ δ ε ζ η θ ι && (kb3 α β γ δ ε ζ η θ ι && (kb4 α β γ δ ε ζ η θ ι && (kb5 α β γ δ ε ζ η θ ι && (kb6 α β γ δ ε ζ η θ ι && (kb7 α β γ δ ε ζ η θ ι && (kb8 α β γ δ ε ζ η θ ι))))))))
 
-lemma mcb_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : mcb c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma mcb_iff (α β γ δ ε ζ η θ ι : ℕ) : mcb α β γ δ ε ζ η θ ι = true ↔ mc α β γ δ ε ζ η θ ι := by
   unfold mcb mc
   simp only [Bool.and_eq_true, kb0_iff, kb1_iff, kb2_iff, kb3_iff, kb4_iff, kb5_iff, kb6_iff, kb7_iff, kb8_iff]
 
-lemma mcb_ite (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) :
-    (bif mcb c0 c1 c2 c3 c4 c5 c6 c7 c8 then 1 else 0 : ℕ) = if mc c0 c1 c2 c3 c4 c5 c6 c7 c8 then 1 else 0 := by
-  by_cases h : mc c0 c1 c2 c3 c4 c5 c6 c7 c8
-  · simp only [if_pos h, (mcb_iff c0 c1 c2 c3 c4 c5 c6 c7 c8).2 h, cond_true]
-  · have hb : mcb c0 c1 c2 c3 c4 c5 c6 c7 c8 = false := by
-      cases hm : mcb c0 c1 c2 c3 c4 c5 c6 c7 c8
+lemma mcb_ite (α β γ δ ε ζ η θ ι : ℕ) :
+    (bif mcb α β γ δ ε ζ η θ ι then 1 else 0 : ℕ) = if mc α β γ δ ε ζ η θ ι then 1 else 0 := by
+  by_cases h : mc α β γ δ ε ζ η θ ι
+  · simp only [if_pos h, (mcb_iff α β γ δ ε ζ η θ ι).2 h, cond_true]
+  · have hb : mcb α β γ δ ε ζ η θ ι = false := by
+      cases hm : mcb α β γ δ ε ζ η θ ι
       · rfl
-      · exact absurd ((mcb_iff c0 c1 c2 c3 c4 c5 c6 c7 c8).1 hm) h
+      · exact absurd ((mcb_iff α β γ δ ε ζ η θ ι).1 hm) h
     simp only [if_neg h, hb, cond_false]
 
 /-- The sum of f over 0, ..., k - 1, by plain recursion, for the kernel. -/
-noncomputable def sumTo (f : ℕ → ℕ) (k : ℕ) : ℕ := Nat.rec 0 (fun i acc => acc + f i) k
+noncomputable def sumTo (f : ℕ → ℕ) (k : ℕ) : ℕ := Nat.rec 0 (λ i acc ↦ acc + f i) k
 
 lemma sumTo_eq (f : ℕ → ℕ) (k : ℕ) : sumTo f k = ∑ i ∈ Finset.range k, f i := by
   induction k with
@@ -296,8 +298,8 @@ lemma cap_three3 (c : ℕ) : 3 ≤ c - (c - 3) ↔ 3 ≤ c := by omega
 
 /-- `mc` only looks at the counts capped at 3 (for 0) and at 2 (for the others);
 c - (c - K) is min c K. -/
-lemma mc_cap (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) :
-    mc (c0 - (c0 - 3)) (c1 - (c1 - 2)) (c2 - (c2 - 2)) (c3 - (c3 - 2)) (c4 - (c4 - 2)) (c5 - (c5 - 2)) (c6 - (c6 - 2)) (c7 - (c7 - 2)) (c8 - (c8 - 2)) ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma mc_cap (α β γ δ ε ζ η θ ι : ℕ) :
+    mc (α - (α - 3)) (β - (β - 2)) (γ - (γ - 2)) (δ - (δ - 2)) (ε - (ε - 2)) (ζ - (ζ - 2)) (η - (η - 2)) (θ - (θ - 2)) (ι - (ι - 2)) ↔ mc α β γ δ ε ζ η θ ι := by
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, cap_pos2, cap_two2, cap_pos3, cap_three3]
 
 /-- The condition on capped counts as a bit table: bit number
@@ -310,12 +312,12 @@ def lk (t0 t1 t2 t3 t4 t5 t6 t7 t8 : ℕ) : Bool :=
   Nat.beq (Nat.land (Nat.shiftRight tbl (Nat.add t0 (Nat.mul 4 (Nat.add t1 (Nat.mul 3 (Nat.add t2 (Nat.mul 3 (Nat.add t3 (Nat.mul 3 (Nat.add t4 (Nat.mul 3 (Nat.add t5 (Nat.mul 3 (Nat.add t6 (Nat.mul 3 (Nat.add t7 (Nat.mul 3 (t8)))))))))))))))))) 1) 1
 
 /-- `mc` as a table lookup at the capped counts, for the kernel. -/
-def mcf (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : Bool :=
-  lk (c0 - (c0 - 3)) (c1 - (c1 - 2)) (c2 - (c2 - 2)) (c3 - (c3 - 2)) (c4 - (c4 - 2)) (c5 - (c5 - 2)) (c6 - (c6 - 2)) (c7 - (c7 - 2)) (c8 - (c8 - 2))
+def mcf (α β γ δ ε ζ η θ ι : ℕ) : Bool :=
+  lk (α - (α - 3)) (β - (β - 2)) (γ - (γ - 2)) (δ - (δ - 2)) (ε - (ε - 2)) (ζ - (ζ - 2)) (η - (η - 2)) (θ - (θ - 2)) (ι - (ι - 2))
 
 /-- f holds at 0, ..., k - 1, by plain recursion, for the kernel. -/
 noncomputable def allTo (f : ℕ → Bool) (k : ℕ) : Bool :=
-  Nat.rec true (fun i acc => acc && f i) k
+  Nat.rec true (λ i acc ↦ acc && f i) k
 
 lemma allTo_spec (f : ℕ → Bool) (k : ℕ) (h : allTo f k = true) :
     ∀ i, i < k → f i = true := by
@@ -334,15 +336,15 @@ lemma allTo_spec (f : ℕ → Bool) (k : ℕ) (h : allTo f k = true) :
 
 -- A definition, not a lemma: definitions are checked one after the other (see the values).
 /-- The table agrees with `mcb` at every capped count vector (kernel check). -/
-noncomputable def boxOK : PLift (allTo (fun t0 =>
-    allTo (fun t1 =>
-    allTo (fun t2 =>
-    allTo (fun t3 =>
-    allTo (fun t4 =>
-    allTo (fun t5 =>
-    allTo (fun t6 =>
-    allTo (fun t7 =>
-    allTo (fun t8 =>
+noncomputable def boxOK : PLift (allTo (λ t0 ↦
+    allTo (λ t1 ↦
+    allTo (λ t2 ↦
+    allTo (λ t3 ↦
+    allTo (λ t4 ↦
+    allTo (λ t5 ↦
+    allTo (λ t6 ↦
+    allTo (λ t7 ↦
+    allTo (λ t8 ↦
     (lk t0 t1 t2 t3 t4 t5 t6 t7 t8 == mcb t0 t1 t2 t3 t4 t5 t6 t7 t8)) 3) 3) 3) 3) 3) 3) 3) 3) 4 = true) :=
   ⟨by decide +kernel⟩
 
@@ -360,26 +362,26 @@ lemma lk_eq (t0 t1 t2 t3 t4 t5 t6 t7 t8 : ℕ)
   have g8 := allTo_spec _ _ g7 t8 h8
   exact beq_iff_eq.1 g8
 
-lemma mcf_iff (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) : mcf c0 c1 c2 c3 c4 c5 c6 c7 c8 = true ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+lemma mcf_iff (α β γ δ ε ζ η θ ι : ℕ) : mcf α β γ δ ε ζ η θ ι = true ↔ mc α β γ δ ε ζ η θ ι := by
   unfold mcf
-  rw [lk_eq (c0 - (c0 - 3)) (c1 - (c1 - 2)) (c2 - (c2 - 2)) (c3 - (c3 - 2)) (c4 - (c4 - 2)) (c5 - (c5 - 2)) (c6 - (c6 - 2)) (c7 - (c7 - 2)) (c8 - (c8 - 2))
+  rw [lk_eq (α - (α - 3)) (β - (β - 2)) (γ - (γ - 2)) (δ - (δ - 2)) (ε - (ε - 2)) (ζ - (ζ - 2)) (η - (η - 2)) (θ - (θ - 2)) (ι - (ι - 2))
     (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega),
     mcb_iff, mc_cap]
 
-lemma mcf_ite (c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℕ) :
-    (bif mcf c0 c1 c2 c3 c4 c5 c6 c7 c8 then 1 else 0 : ℕ) = if mc c0 c1 c2 c3 c4 c5 c6 c7 c8 then 1 else 0 := by
-  by_cases h : mc c0 c1 c2 c3 c4 c5 c6 c7 c8
-  · simp only [if_pos h, (mcf_iff c0 c1 c2 c3 c4 c5 c6 c7 c8).2 h, cond_true]
-  · have hb : mcf c0 c1 c2 c3 c4 c5 c6 c7 c8 = false := by
-      cases hm : mcf c0 c1 c2 c3 c4 c5 c6 c7 c8
+lemma mcf_ite (α β γ δ ε ζ η θ ι : ℕ) :
+    (bif mcf α β γ δ ε ζ η θ ι then 1 else 0 : ℕ) = if mc α β γ δ ε ζ η θ ι then 1 else 0 := by
+  by_cases h : mc α β γ δ ε ζ η θ ι
+  · simp only [if_pos h, (mcf_iff α β γ δ ε ζ η θ ι).2 h, cond_true]
+  · have hb : mcf α β γ δ ε ζ η θ ι = false := by
+      cases hm : mcf α β γ δ ε ζ η θ ι
       · rfl
-      · exact absurd ((mcf_iff c0 c1 c2 c3 c4 c5 c6 c7 c8).1 hm) h
+      · exact absurd ((mcf_iff α β γ δ ε ζ η θ ι).1 hm) h
     simp only [if_neg h, hb, cond_false]
 
 lemma card_lt (N m : ℕ) (hm : m ≤ N) :
-    (Finset.univ.filter (fun j : Fin N => j.val < m)).card = m := by
+    (Finset.univ.filter (λ j : Fin N => j.val < m)).card = m := by
   rw [← Finset.card_range m]
-  apply Finset.card_bij (fun j _ => j.val)
+  apply Finset.card_bij (λ j _ ↦ j.val)
   · intro j hj
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
     simpa using hj
@@ -391,7 +393,7 @@ lemma card_lt (N m : ℕ) (hm : m ≤ N) :
 
 /-- The number of entries of s below v. -/
 def cnt {N : ℕ} (s : Fin N → Fin 9) (v : ℕ) : ℕ :=
-  (Finset.univ.filter (fun j : Fin N => (s j).val < v)).card
+  (Finset.univ.filter (λ j : Fin N => (s j).val < v)).card
 
 lemma mono_iff {N : ℕ} (s : Fin N → Fin 9) (hs : ∀ i j : Fin N, i ≤ j → s i ≤ s j) (v : ℕ)
     (i : Fin N) : (s i).val < v ↔ i.val < cnt s v := by
@@ -399,8 +401,8 @@ lemma mono_iff {N : ℕ} (s : Fin N → Fin 9) (hs : ∀ i j : Fin N, i ≤ j �
   have hi := i.is_lt
   constructor
   · intro h
-    have hsub : Finset.univ.filter (fun j : Fin N => j.val < i.val + 1) ⊆
-        Finset.univ.filter (fun j : Fin N => (s j).val < v) := by
+    have hsub : Finset.univ.filter (λ j : Fin N => j.val < i.val + 1) ⊆
+        Finset.univ.filter (λ j : Fin N => (s j).val < v) := by
       intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
       have := hs j i (by rw [Fin.le_iff_val_le_val]; omega)
@@ -411,8 +413,8 @@ lemma mono_iff {N : ℕ} (s : Fin N → Fin 9) (hs : ∀ i j : Fin N, i ≤ j �
     omega
   · intro h
     by_contra hc
-    have hsub : Finset.univ.filter (fun j : Fin N => (s j).val < v) ⊆
-        Finset.univ.filter (fun j : Fin N => j.val < i.val) := by
+    have hsub : Finset.univ.filter (λ j : Fin N => (s j).val < v) ⊆
+        Finset.univ.filter (λ j : Fin N => j.val < i.val) := by
       intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
       by_contra hji
@@ -432,7 +434,7 @@ lemma cnt_mono {N : ℕ} (s : Fin N → Fin 9) (v w : ℕ) (h : v ≤ w) : cnt s
 
 lemma cnt_le {N : ℕ} (s : Fin N → Fin 9) (v : ℕ) : cnt s v ≤ N := by
   unfold cnt
-  have h := Finset.card_filter_le Finset.univ (fun j : Fin N => (s j).val < v)
+  have h := Finset.card_filter_le Finset.univ (λ j : Fin N => (s j).val < v)
   simp only [Finset.card_univ, Fintype.card_fin] at h
   exact h
 
@@ -461,608 +463,608 @@ lemma st_eq {N : ℕ} (s : Fin N → Fin 9) (hs : ∀ i j : Fin N, i ≤ j → s
   have := sv_spec (cnt s 1) (cnt s 2 - cnt s 1) (cnt s 3 - cnt s 2) (cnt s 4 - cnt s 3) (cnt s 5 - cnt s 4) (cnt s 6 - cnt s 5) (cnt s 7 - cnt s 6) (cnt s 8 - cnt s 7) i.val
   omega
 
-lemma st_mono (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) :
-    ∀ i j : Fin N, i ≤ j → st N c0 c1 c2 c3 c4 c5 c6 c7 i ≤ st N c0 c1 c2 c3 c4 c5 c6 c7 j := by
+lemma st_mono (N α β γ δ ε ζ η θ : ℕ) :
+    ∀ i j : Fin N, i ≤ j → st N α β γ δ ε ζ η θ i ≤ st N α β γ δ ε ζ η θ j := by
   intro i j hij
   rw [Fin.le_iff_val_le_val] at hij ⊢
   rw [st_val, st_val]
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 i.val with si | si | si | si | si | si | si | si | si <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val with sj | sj | sj | sj | sj | sj | sj | sj | sj <;>
+  rcases sv_spec α β γ δ ε ζ η θ i.val with si | si | si | si | si | si | si | si | si <;>
+  rcases sv_spec α β γ δ ε ζ η θ j.val with sj | sj | sj | sj | sj | sj | sj | sj | sj <;>
   omega
 
-lemma cnt_st_aux (N c0 c1 c2 c3 c4 c5 c6 c7 v t : ℕ) (ht : t ≤ N)
-    (h : ∀ j : Fin N, (st N c0 c1 c2 c3 c4 c5 c6 c7 j).val < v ↔ j.val < t) :
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) v = t := by
+lemma cnt_st_aux (N α β γ δ ε ζ η θ v t : ℕ) (ht : t ≤ N)
+    (h : ∀ j : Fin N, (st N α β γ δ ε ζ η θ j).val < v ↔ j.val < t) :
+    cnt (st N α β γ δ ε ζ η θ) v = t := by
   unfold cnt
-  rw [Finset.filter_congr (fun j _ => h j)]
+  rw [Finset.filter_congr (λ j _ ↦ h j)]
   exact card_lt N t ht
 
-lemma card_st (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) :
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 1 = c0 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 2 = c0 + c1 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 3 = c0 + c1 + c2 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 4 = c0 + c1 + c2 + c3 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 5 = c0 + c1 + c2 + c3 + c4 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 6 = c0 + c1 + c2 + c3 + c4 + c5 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 7 = c0 + c1 + c2 + c3 + c4 + c5 + c6 ∧
-    cnt (st N c0 c1 c2 c3 c4 c5 c6 c7) 8 = c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 := by
-  refine ⟨cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 1 (c0) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 2 (c0 + c1) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 3 (c0 + c1 + c2) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 4 (c0 + c1 + c2 + c3) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 5 (c0 + c1 + c2 + c3 + c4) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 6 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) ?_,
-    cnt_st_aux N c0 c1 c2 c3 c4 c5 c6 c7 8 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) ?_⟩
+lemma card_st (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) :
+    cnt (st N α β γ δ ε ζ η θ) 1 = α ∧
+    cnt (st N α β γ δ ε ζ η θ) 2 = α + β ∧
+    cnt (st N α β γ δ ε ζ η θ) 3 = α + β + γ ∧
+    cnt (st N α β γ δ ε ζ η θ) 4 = α + β + γ + δ ∧
+    cnt (st N α β γ δ ε ζ η θ) 5 = α + β + γ + δ + ε ∧
+    cnt (st N α β γ δ ε ζ η θ) 6 = α + β + γ + δ + ε + ζ ∧
+    cnt (st N α β γ δ ε ζ η θ) 7 = α + β + γ + δ + ε + ζ + η ∧
+    cnt (st N α β γ δ ε ζ η θ) 8 = α + β + γ + δ + ε + ζ + η + θ := by
+  refine ⟨cnt_st_aux N α β γ δ ε ζ η θ 1 (α) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 2 (α + β) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 3 (α + β + γ) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 4 (α + β + γ + δ) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 5 (α + β + γ + δ + ε) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 6 (α + β + γ + δ + ε + ζ) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 7 (α + β + γ + δ + ε + ζ + η) (by omega) ?_,
+    cnt_st_aux N α β γ δ ε ζ η θ 8 (α + β + γ + δ + ε + ζ + η + θ) (by omega) ?_⟩
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
   · intro j
     rw [st_val]
-    have := sv_spec c0 c1 c2 c3 c4 c5 c6 c7 j.val
+    have := sv_spec α β γ δ ε ζ η θ j.val
     omega
 
 /-- Position i of the step arrangement is the sum mod 9 of two others. -/
-abbrev Wit (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (i : Fin N) : Prop :=
+abbrev Wit (N α β γ δ ε ζ η θ : ℕ) (i : Fin N) : Prop :=
   ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-    ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-      (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9
+    ((st N α β γ δ ε ζ η θ i) : ℕ) =
+      (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9
 
-lemma P_at (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ)
+lemma P_at (N α β γ δ ε ζ η θ : ℕ)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
     (p : ℕ) (hp : p < N) :
     ∃ x y : ℕ, x < N ∧ y < N ∧ x ≠ p ∧ y ≠ p ∧ x ≠ y ∧
-      sv c0 c1 c2 c3 c4 c5 c6 c7 p = (sv c0 c1 c2 c3 c4 c5 c6 c7 x + sv c0 c1 c2 c3 c4 c5 c6 c7 y) % 9 := by
+      sv α β γ δ ε ζ η θ p = (sv α β γ δ ε ζ η θ x + sv α β γ δ ε ζ η θ y) % 9 := by
   obtain ⟨j, k, hj, hk, hjk, he⟩ := h ⟨p, hp⟩
-  exact ⟨j.val, k.val, j.is_lt, k.is_lt, fun e => hj (Fin.ext e), fun e => hk (Fin.ext e),
-    fun e => hjk (Fin.ext e), he⟩
+  exact ⟨j.val, k.val, j.is_lt, k.is_lt, λ e ↦ hj (Fin.ext e), λ e ↦ hk (Fin.ext e),
+    λ e ↦ hjk (Fin.ext e), he⟩
 
 set_option maxHeartbeats 1000000 in
-lemma pm0 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm0 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c0) :
-    3 ≤ c0 ∨ (0 < c1 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c2 ∧ 0 < c7) ∨ (0 < c3 ∧ 0 < c6) ∨ (0 < c4 ∧ 0 < c5) := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (0) (by omega)
-  have e1 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < α) :
+    3 ≤ α ∨ (0 < β ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < γ ∧ 0 < θ) ∨ (0 < δ ∧ 0 < η) ∨ (0 < ε ∧ 0 < ζ) := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (0) (by omega)
+  have e1 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm1 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm1 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c1) :
-    (2 ≤ c1 ∧ 0 < c0) ∨ (0 < c2 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c3 ∧ 0 < c7) ∨ (0 < c4 ∧ 0 < c6) ∨ 2 ≤ c5 := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0) (by omega)
-  have e1 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < β) :
+    (2 ≤ β ∧ 0 < α) ∨ (0 < γ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < δ ∧ 0 < θ) ∨ (0 < ε ∧ 0 < η) ∨ 2 ≤ ζ := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α) (by omega)
+  have e1 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm2 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm2 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c2) :
-    (2 ≤ c2 ∧ 0 < c0) ∨ 2 ≤ c1 ∨ (0 < c3 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c4 ∧ 0 < c7) ∨ (0 < c5 ∧ 0 < c6) := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1) (by omega)
-  have e1 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < γ) :
+    (2 ≤ γ ∧ 0 < α) ∨ 2 ≤ β ∨ (0 < δ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < ε ∧ 0 < θ) ∨ (0 < ζ ∧ 0 < η) := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β) (by omega)
+  have e1 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm3 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm3 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c3) :
-    (2 ≤ c3 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c2) ∨ (0 < c4 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c5 ∧ 0 < c7) ∨ 2 ≤ c6 := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1 + c2) (by omega)
-  have e1 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < δ) :
+    (2 ≤ δ ∧ 0 < α) ∨ (0 < β ∧ 0 < γ) ∨ (0 < ε ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < ζ ∧ 0 < θ) ∨ 2 ≤ η := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β + γ) (by omega)
+  have e1 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm4 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm4 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c4) :
-    (2 ≤ c4 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c3) ∨ 2 ≤ c2 ∨ (0 < c5 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c6 ∧ 0 < c7) := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1 + c2 + c3) (by omega)
-  have e1 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < ε) :
+    (2 ≤ ε ∧ 0 < α) ∨ (0 < β ∧ 0 < δ) ∨ 2 ≤ γ ∨ (0 < ζ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < η ∧ 0 < θ) := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β + γ + δ) (by omega)
+  have e1 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm5 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm5 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c5) :
-    (2 ≤ c5 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c4) ∨ (0 < c2 ∧ 0 < c3) ∨ (0 < c6 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ 2 ≤ c7 := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1 + c2 + c3 + c4) (by omega)
-  have e1 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < ζ) :
+    (2 ≤ ζ ∧ 0 < α) ∨ (0 < β ∧ 0 < ε) ∨ (0 < γ ∧ 0 < δ) ∨ (0 < η ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ 2 ≤ θ := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β + γ + δ + ε) (by omega)
+  have e1 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm6 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm6 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c6) :
-    (2 ≤ c6 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c5) ∨ (0 < c2 ∧ 0 < c4) ∨ 2 ≤ c3 ∨ (0 < c7 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1 + c2 + c3 + c4 + c5) (by omega)
-  have e1 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < η) :
+    (2 ≤ η ∧ 0 < α) ∨ (0 < β ∧ 0 < ζ) ∨ (0 < γ ∧ 0 < ε) ∨ 2 ≤ δ ∨ (0 < θ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β + γ + δ + ε + ζ) (by omega)
+  have e1 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm7 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm7 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < c7) :
-    (2 ≤ c7 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c6) ∨ (0 < c2 ∧ 0 < c5) ∨ (0 < c3 ∧ 0 < c4) ∨ 2 ≤ N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega)
-  have e1 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < θ) :
+    (2 ≤ θ ∧ 0 < α) ∨ (0 < β ∧ 0 < η) ∨ (0 < γ ∧ 0 < ζ) ∨ (0 < δ ∧ 0 < ε) ∨ 2 ≤ N - (α + β + γ + δ + ε + ζ + η + θ) := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β + γ + δ + ε + ζ + η) (by omega)
+  have e1 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
 set_option maxHeartbeats 1000000 in
-lemma pm8 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma pm8 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9)
-    (hp : 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) :
-    (2 ≤ N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c7) ∨ (0 < c2 ∧ 0 < c6) ∨ (0 < c3 ∧ 0 < c5) ∨ 2 ≤ c4 := by
-  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N c0 c1 c2 c3 c4 c5 c6 c7 h (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
-  have e1 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
-  rcases sv_spec c0 c1 c2 c3 c4 c5 c6 c7 y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9)
+    (hp : 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) :
+    (2 ≤ N - (α + β + γ + δ + ε + ζ + η + θ) ∧ 0 < α) ∨ (0 < β ∧ 0 < θ) ∨ (0 < γ ∧ 0 < η) ∨ (0 < δ ∧ 0 < ζ) ∨ 2 ≤ ε := by
+  obtain ⟨x, y, hx, hy, hxp, hyp, hxy, he⟩ := P_at N α β γ δ ε ζ η θ h (α + β + γ + δ + ε + ζ + η + θ) (by omega)
+  have e1 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
+  rcases sv_spec α β γ δ ε ζ η θ x with sx | sx | sx | sx | sx | sx | sx | sx | sx <;>
+  rcases sv_spec α β γ δ ε ζ η θ y with sy | sy | sy | sy | sy | sy | sy | sy | sy <;>
   omega
 
-lemma P_imp_mc (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
+lemma P_imp_mc (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
     (h : ∀ i : Fin N, ∃ j k : Fin N, j ≠ i ∧ k ≠ i ∧ j ≠ k ∧
-      ((st N c0 c1 c2 c3 c4 c5 c6 c7 i) : ℕ) =
-        (((st N c0 c1 c2 c3 c4 c5 c6 c7 j) : ℕ) + ((st N c0 c1 c2 c3 c4 c5 c6 c7 k) : ℕ)) % 9) :
-    mc c0 c1 c2 c3 c4 c5 c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) := by
+      ((st N α β γ δ ε ζ η θ i) : ℕ) =
+        (((st N α β γ δ ε ζ η θ j) : ℕ) + ((st N α β γ δ ε ζ η θ k) : ℕ)) % 9) :
+    mc α β γ δ ε ζ η θ (N - (α + β + γ + δ + ε + ζ + η + θ)) := by
   unfold mc k0 k1 k2 k3 k4 k5 k6 k7 k8
-  exact ⟨fun hp => pm0 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm1 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm2 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm3 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm4 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm5 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm6 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm7 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp,
-    fun hp => pm8 N c0 c1 c2 c3 c4 c5 c6 c7 hle h hp⟩
+  exact ⟨λ hp ↦ pm0 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm1 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm2 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm3 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm4 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm5 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm6 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm7 N α β γ δ ε ζ η θ hle h hp,
+    λ hp ↦ pm8 N α β γ δ ε ζ η θ hle h hp⟩
 
-lemma wit (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (i : Fin N) (p q : ℕ) (hp : p < N) (hq : q < N)
+lemma wit (N α β γ δ ε ζ η θ : ℕ) (i : Fin N) (p q : ℕ) (hp : p < N) (hq : q < N)
     (hpi : p ≠ i.val) (hqi : q ≠ i.val) (hpq : p ≠ q)
-    (hv : sv c0 c1 c2 c3 c4 c5 c6 c7 i.val = (sv c0 c1 c2 c3 c4 c5 c6 c7 p + sv c0 c1 c2 c3 c4 c5 c6 c7 q) % 9) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i :=
-  ⟨⟨p, hp⟩, ⟨q, hq⟩, fun e => hpi (congrArg Fin.val e), fun e => hqi (congrArg Fin.val e),
-    fun e => hpq (congrArg Fin.val e), hv⟩
+    (hv : sv α β γ δ ε ζ η θ i.val = (sv α β γ δ ε ζ η θ p + sv α β γ δ ε ζ η θ q) % 9) :
+    Wit N α β γ δ ε ζ η θ i :=
+  ⟨⟨p, hp⟩, ⟨q, hq⟩, λ e ↦ hpi (congrArg Fin.val e), λ e ↦ hqi (congrArg Fin.val e),
+    λ e ↦ hpq (congrArg Fin.val e), hv⟩
 
-lemma blk0 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b1 : i.val < c0)
-    (hk : 3 ≤ c0 ∨ (0 < c1 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c2 ∧ 0 < c7) ∨ (0 < c3 ∧ 0 < c6) ∨ (0 < c4 ∧ 0 < c5)) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk0 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b1 : i.val < α)
+    (hk : 3 ≤ α ∨ (0 < β ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < γ ∧ 0 < θ) ∨ (0 < δ ∧ 0 < η) ∨ (0 < ε ∧ 0 < ζ)) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega)
+  have e1 := sv0 α β γ δ ε ζ η θ (i.val) (by omega)
   rcases hk with h | h | h | h | h
   · rcases (by omega : i.val = 0 ∨ i.val = 1 ∨ 2 ≤ i.val) with h0 | h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (1) (2) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (1) (2) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (1) (by omega)
-          have e3 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (2) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (1) (by omega)
+          have e3 := sv0 α β γ δ ε ζ η θ (2) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (2) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (2) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (2) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv0 α β γ δ ε ζ η θ (2) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (1) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (1) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv0 α β γ δ ε ζ η θ (1) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2) (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ) (α + β + γ + δ + ε + ζ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-        have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
+        have e2 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+        have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3) (c0 + c1 + c2 + c3 + c4) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ) (α + β + γ + δ + ε) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
-        have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
+        have e2 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
+        have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
         omega)
 
-lemma blk1 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 ≤ i.val) (b1 : i.val < c0 + c1)
-    (hk : (2 ≤ c1 ∧ 0 < c0) ∨ (0 < c2 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c3 ∧ 0 < c7) ∨ (0 < c4 ∧ 0 < c6) ∨ 2 ≤ c5) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk1 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α ≤ i.val) (b1 : i.val < α + β)
+    (hk : (2 ≤ β ∧ 0 < α) ∨ (0 < γ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < δ ∧ 0 < θ) ∨ (0 < ε ∧ 0 < η) ∨ 2 ≤ ζ) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv1 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 ∨ c0 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α ∨ α < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv1 α β γ δ ε ζ η θ (α + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+        have e2 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3) (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ) (α + β + γ + δ + ε + ζ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
-        have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
+        have e2 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
+        have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4) (c0 + c1 + c2 + c3 + c4 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε) (α + β + γ + δ + ε + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
-        have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + 1) (by omega) (by omega)
+        have e2 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
+        have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε + 1) (by omega) (by omega)
         omega)
 
-lemma blk2 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 ≤ i.val) (b1 : i.val < c0 + c1 + c2)
-    (hk : (2 ≤ c2 ∧ 0 < c0) ∨ 2 ≤ c1 ∨ (0 < c3 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c4 ∧ 0 < c7) ∨ (0 < c5 ∧ 0 < c6)) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk2 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β ≤ i.val) (b1 : i.val < α + β + γ)
+    (hk : (2 ≤ γ ∧ 0 < α) ∨ 2 ≤ β ∨ (0 < δ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < ε ∧ 0 < θ) ∨ (0 < ζ ∧ 0 < η)) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv2 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 ∨ c0 + c1 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β ∨ α + β < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv2 α β γ δ ε ζ η θ (α + β + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + 1) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv1 α β γ δ ε ζ η θ (α + 1) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+        have e2 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4) (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε) (α + β + γ + δ + ε + ζ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
-        have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
+        have e2 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
+        have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
         omega)
 
-lemma blk3 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 + c2 ≤ i.val) (b1 : i.val < c0 + c1 + c2 + c3)
-    (hk : (2 ≤ c3 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c2) ∨ (0 < c4 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c5 ∧ 0 < c7) ∨ 2 ≤ c6) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk3 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β + γ ≤ i.val) (b1 : i.val < α + β + γ + δ)
+    (hk : (2 ≤ δ ∧ 0 < α) ∨ (0 < β ∧ 0 < γ) ∨ (0 < ε ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < ζ ∧ 0 < θ) ∨ 2 ≤ η) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv3 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 + c2 ∨ c0 + c1 + c2 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β + γ ∨ α + β + γ < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv3 α β γ δ ε ζ η θ (α + β + γ + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+        have e2 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4 + c5) (c0 + c1 + c2 + c3 + c4 + c5 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε + ζ) (α + β + γ + δ + ε + ζ + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
-        have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + 1) (by omega) (by omega)
+        have e2 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
+        have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + 1) (by omega) (by omega)
         omega)
 
-lemma blk4 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 + c2 + c3 ≤ i.val) (b1 : i.val < c0 + c1 + c2 + c3 + c4)
-    (hk : (2 ≤ c4 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c3) ∨ 2 ≤ c2 ∨ (0 < c5 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ (0 < c6 ∧ 0 < c7)) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk4 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β + γ + δ ≤ i.val) (b1 : i.val < α + β + γ + δ + ε)
+    (hk : (2 ≤ ε ∧ 0 < α) ∨ (0 < β ∧ 0 < δ) ∨ 2 ≤ γ ∨ (0 < ζ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ (0 < η ∧ 0 < θ)) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv4 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 + c2 + c3 ∨ c0 + c1 + c2 + c3 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β + γ + δ ∨ α + β + γ + δ < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1 + c2) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β + γ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + 1) (by omega) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv2 α β γ δ ε ζ η θ (α + β + 1) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4 + c5) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε + ζ) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+        have e2 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
         omega)
 
-lemma blk5 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 + c2 + c3 + c4 ≤ i.val) (b1 : i.val < c0 + c1 + c2 + c3 + c4 + c5)
-    (hk : (2 ≤ c5 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c4) ∨ (0 < c2 ∧ 0 < c3) ∨ (0 < c6 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) ∨ 2 ≤ c7) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk5 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β + γ + δ + ε ≤ i.val) (b1 : i.val < α + β + γ + δ + ε + ζ)
+    (hk : (2 ≤ ζ ∧ 0 < α) ∨ (0 < β ∧ 0 < ε) ∨ (0 < γ ∧ 0 < δ) ∨ (0 < η ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ)) ∨ 2 ≤ θ) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv5 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 + c2 + c3 + c4 ∨ c0 + c1 + c2 + c3 + c4 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β + γ + δ + ε ∨ α + β + γ + δ + ε < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1 + c2 + c3) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β + γ + δ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + c2) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + γ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4 + c5) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε + ζ) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4 + c5 + c6) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε + ζ + η) (α + β + γ + δ + ε + ζ + η + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + 1) (by omega) (by omega)
+        have e2 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + 1) (by omega) (by omega)
         omega)
 
-lemma blk6 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 + c2 + c3 + c4 + c5 ≤ i.val) (b1 : i.val < c0 + c1 + c2 + c3 + c4 + c5 + c6)
-    (hk : (2 ≤ c6 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c5) ∨ (0 < c2 ∧ 0 < c4) ∨ 2 ≤ c3 ∨ (0 < c7 ∧ 0 < N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7))) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk6 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β + γ + δ + ε + ζ ≤ i.val) (b1 : i.val < α + β + γ + δ + ε + ζ + η)
+    (hk : (2 ≤ η ∧ 0 < α) ∨ (0 < β ∧ 0 < ζ) ∨ (0 < γ ∧ 0 < ε) ∨ 2 ≤ δ ∨ (0 < θ ∧ 0 < N - (α + β + γ + δ + ε + ζ + η + θ))) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv6 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 + c2 + c3 + c4 + c5 ∨ c0 + c1 + c2 + c3 + c4 + c5 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + c5 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β + γ + δ + ε + ζ ∨ α + β + γ + δ + ε + ζ < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + ζ + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + ζ) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1 + c2 + c3 + c4) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β + γ + δ + ε) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + c2 + c3) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + γ + δ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2) (c0 + c1 + c2 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ) (α + β + γ + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-        have e3 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + 1) (by omega) (by omega)
+        have e2 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+        have e3 := sv3 α β γ δ ε ζ η θ (α + β + γ + 1) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4 + c5 + c6) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε + ζ + η) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+        have e2 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
         omega)
 
-lemma blk7 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 + c2 + c3 + c4 + c5 + c6 ≤ i.val) (b1 : i.val < c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)
-    (hk : (2 ≤ c7 ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c6) ∨ (0 < c2 ∧ 0 < c5) ∨ (0 < c3 ∧ 0 < c4) ∨ 2 ≤ N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk7 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β + γ + δ + ε + ζ + η ≤ i.val) (b1 : i.val < α + β + γ + δ + ε + ζ + η + θ)
+    (hk : (2 ≤ θ ∧ 0 < α) ∨ (0 < β ∧ 0 < η) ∨ (0 < γ ∧ 0 < ζ) ∨ (0 < δ ∧ 0 < ε) ∨ 2 ≤ N - (α + β + γ + δ + ε + ζ + η + θ)) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega) (by omega)
+  have e1 := sv7 α β γ δ ε ζ η θ (i.val) (by omega) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 + c2 + c3 + c4 + c5 + c6 ∨ c0 + c1 + c2 + c3 + c4 + c5 + c6 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β + γ + δ + ε + ζ + η ∨ α + β + γ + δ + ε + ζ + η < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + ζ + η + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + 1) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + 1) (by omega) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β + γ + δ + ε + ζ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + c2 + c3 + c4) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + γ + δ + ε) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2) (c0 + c1 + c2 + c3) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ) (α + β + γ + δ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-        have e3 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
+        have e2 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+        have e3 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ + ε + ζ + η + θ) (α + β + γ + δ + ε + ζ + η + θ + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
-        have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + 1) (by omega)
+        have e2 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
+        have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ + 1) (by omega)
         omega)
 
-lemma blk8 (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N) (i : Fin N)
-    (b0 : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ i.val)
-    (hk : (2 ≤ N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) ∧ 0 < c0) ∨ (0 < c1 ∧ 0 < c7) ∨ (0 < c2 ∧ 0 < c6) ∨ (0 < c3 ∧ 0 < c5) ∨ 2 ≤ c4) :
-    Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma blk8 (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N) (i : Fin N)
+    (b0 : α + β + γ + δ + ε + ζ + η + θ ≤ i.val)
+    (hk : (2 ≤ N - (α + β + γ + δ + ε + ζ + η + θ) ∧ 0 < α) ∨ (0 < β ∧ 0 < θ) ∨ (0 < γ ∧ 0 < η) ∨ (0 < δ ∧ 0 < ζ) ∨ 2 ≤ ε) :
+    Wit N α β γ δ ε ζ η θ i := by
   have hi := i.is_lt
-  have e1 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (i.val) (by omega)
+  have e1 := sv8 α β γ δ ε ζ η θ (i.val) (by omega)
   rcases hk with h | h | h | h | h
-  · rcases (by omega : i.val = c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ∨ c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 < i.val) with h0 | h0
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + 1) (by omega) (by omega) (by omega) (by omega)
+  · rcases (by omega : i.val = α + β + γ + δ + ε + ζ + η + θ ∨ α + β + γ + δ + ε + ζ + η + θ < i.val) with h0 | h0
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + ζ + η + θ + 1) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + 1) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ + 1) (by omega)
           omega)
-    · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (0) (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega) (by omega) (by omega) (by omega)
+    · exact wit N α β γ δ ε ζ η θ i (0) (α + β + γ + δ + ε + ζ + η + θ) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by
-          have e2 := sv0 c0 c1 c2 c3 c4 c5 c6 c7 (0) (by omega)
-          have e3 := sv8 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) (by omega)
+          have e2 := sv0 α β γ δ ε ζ η θ (0) (by omega)
+          have e3 := sv8 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η + θ) (by omega)
           omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0) (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α) (α + β + γ + δ + ε + ζ + η) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv1 c0 c1 c2 c3 c4 c5 c6 c7 (c0) (by omega) (by omega)
-        have e3 := sv7 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5 + c6) (by omega) (by omega)
+        have e2 := sv1 α β γ δ ε ζ η θ (α) (by omega) (by omega)
+        have e3 := sv7 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ + η) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1) (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β) (α + β + γ + δ + ε + ζ) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv2 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1) (by omega) (by omega)
-        have e3 := sv6 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4 + c5) (by omega) (by omega)
+        have e2 := sv2 α β γ δ ε ζ η θ (α + β) (by omega) (by omega)
+        have e3 := sv6 α β γ δ ε ζ η θ (α + β + γ + δ + ε + ζ) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2) (c0 + c1 + c2 + c3 + c4) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ) (α + β + γ + δ + ε) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv3 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2) (by omega) (by omega)
-        have e3 := sv5 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + c4) (by omega) (by omega)
+        have e2 := sv3 α β γ δ ε ζ η θ (α + β + γ) (by omega) (by omega)
+        have e3 := sv5 α β γ δ ε ζ η θ (α + β + γ + δ + ε) (by omega) (by omega)
         omega)
-  · exact wit N c0 c1 c2 c3 c4 c5 c6 c7 i (c0 + c1 + c2 + c3) (c0 + c1 + c2 + c3 + 1) (by omega) (by omega) (by omega) (by omega)
+  · exact wit N α β γ δ ε ζ η θ i (α + β + γ + δ) (α + β + γ + δ + 1) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by
-        have e2 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3) (by omega) (by omega)
-        have e3 := sv4 c0 c1 c2 c3 c4 c5 c6 c7 (c0 + c1 + c2 + c3 + 1) (by omega) (by omega)
+        have e2 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ) (by omega) (by omega)
+        have e3 := sv4 α β γ δ ε ζ η θ (α + β + γ + δ + 1) (by omega) (by omega)
         omega)
 
-lemma mc_imp_P (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) (hle : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N)
-    (hc : mc c0 c1 c2 c3 c4 c5 c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7))) : ∀ i : Fin N, Wit N c0 c1 c2 c3 c4 c5 c6 c7 i := by
+lemma mc_imp_P (N α β γ δ ε ζ η θ : ℕ) (hle : α + β + γ + δ + ε + ζ + η + θ ≤ N)
+    (hc : mc α β γ δ ε ζ η θ (N - (α + β + γ + δ + ε + ζ + η + θ))) : ∀ i : Fin N, Wit N α β γ δ ε ζ η θ i := by
   intro i
   have hi := i.is_lt
   unfold mc k0 k1 k2 k3 k4 k5 k6 k7 k8 at hc
   obtain ⟨q0, q1, q2, q3, q4, q5, q6, q7, q8⟩ := hc
-  by_cases h1 : i.val < c0
-  · exact blk0 N c0 c1 c2 c3 c4 c5 c6 c7 hle i h1 (q0 (by omega))
-  · by_cases h2 : i.val < c0 + c1
-    · exact blk1 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h2 (q1 (by omega))
-    · by_cases h3 : i.val < c0 + c1 + c2
-      · exact blk2 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h3 (q2 (by omega))
-      · by_cases h4 : i.val < c0 + c1 + c2 + c3
-        · exact blk3 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h4 (q3 (by omega))
-        · by_cases h5 : i.val < c0 + c1 + c2 + c3 + c4
-          · exact blk4 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h5 (q4 (by omega))
-          · by_cases h6 : i.val < c0 + c1 + c2 + c3 + c4 + c5
-            · exact blk5 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h6 (q5 (by omega))
-            · by_cases h7 : i.val < c0 + c1 + c2 + c3 + c4 + c5 + c6
-              · exact blk6 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h7 (q6 (by omega))
-              · by_cases h8 : i.val < c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7
-                · exact blk7 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) h8 (q7 (by omega))
-                · exact blk8 N c0 c1 c2 c3 c4 c5 c6 c7 hle i (by omega) (q8 (by omega))
+  by_cases h1 : i.val < α
+  · exact blk0 N α β γ δ ε ζ η θ hle i h1 (q0 (by omega))
+  · by_cases h2 : i.val < α + β
+    · exact blk1 N α β γ δ ε ζ η θ hle i (by omega) h2 (q1 (by omega))
+    · by_cases h3 : i.val < α + β + γ
+      · exact blk2 N α β γ δ ε ζ η θ hle i (by omega) h3 (q2 (by omega))
+      · by_cases h4 : i.val < α + β + γ + δ
+        · exact blk3 N α β γ δ ε ζ η θ hle i (by omega) h4 (q3 (by omega))
+        · by_cases h5 : i.val < α + β + γ + δ + ε
+          · exact blk4 N α β γ δ ε ζ η θ hle i (by omega) h5 (q4 (by omega))
+          · by_cases h6 : i.val < α + β + γ + δ + ε + ζ
+            · exact blk5 N α β γ δ ε ζ η θ hle i (by omega) h6 (q5 (by omega))
+            · by_cases h7 : i.val < α + β + γ + δ + ε + ζ + η
+              · exact blk6 N α β γ δ ε ζ η θ hle i (by omega) h7 (q6 (by omega))
+              · by_cases h8 : i.val < α + β + γ + δ + ε + ζ + η + θ
+                · exact blk7 N α β γ δ ε ζ η θ hle i (by omega) h8 (q7 (by omega))
+                · exact blk8 N α β γ δ ε ζ η θ hle i (by omega) (q8 (by omega))
 
 section counting
 
@@ -1079,12 +1081,12 @@ def V (N : ℕ) : Finset (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ) 
     Finset.range (N + 1) ×ˢ
     Finset.range (N + 1) ×ˢ
     Finset.range (N + 1)).filter
-    (fun c => c.1 + c.2.1 + c.2.2.1 + c.2.2.2.1 + c.2.2.2.2.1 + c.2.2.2.2.2.1 + c.2.2.2.2.2.2.1 + c.2.2.2.2.2.2.2 ≤ N ∧
+    (λ c ↦ c.1 + c.2.1 + c.2.2.1 + c.2.2.2.1 + c.2.2.2.2.1 + c.2.2.2.2.2.1 + c.2.2.2.2.2.2.1 + c.2.2.2.2.2.2.2 ≤ N ∧
       R c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2.1 c.2.2.2.2.2.1 c.2.2.2.2.2.2.1 c.2.2.2.2.2.2.2 (N - (c.1 + c.2.1 + c.2.2.1 + c.2.2.2.1 + c.2.2.2.2.1 + c.2.2.2.2.2.1 + c.2.2.2.2.2.2.1 + c.2.2.2.2.2.2.2)))
 
-lemma mem_V (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) :
-    (c0, c1, c2, c3, c4, c5, c6, c7) ∈ V R N ↔
-      c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N ∧ R c0 c1 c2 c3 c4 c5 c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) := by
+lemma mem_V (N α β γ δ ε ζ η θ : ℕ) :
+    (α, β, γ, δ, ε, ζ, η, θ) ∈ V R N ↔
+      α + β + γ + δ + ε + ζ + η + θ ≤ N ∧ R α β γ δ ε ζ η θ (N - (α + β + γ + δ + ε + ζ + η + θ)) := by
   simp only [V, Finset.mem_filter, Finset.mem_product, Finset.mem_range]
   constructor
   · rintro ⟨_, h⟩
@@ -1094,432 +1096,432 @@ lemma mem_V (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) :
 
 lemma V_split (Q : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Prop)
     [∀ x0 x1 x2 x3 x4 x5 x6 x7 x8, Decidable (Q x0 x1 x2 x3 x4 x5 x6 x7 x8)] (N : ℕ) :
-    (V R N).card = (V (fun x0 x1 x2 x3 x4 x5 x6 x7 x8 => R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N).card +
-      (V (fun x0 x1 x2 x3 x4 x5 x6 x7 x8 => R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ ¬ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N).card := by
+    (V R N).card = (V (λ x0 x1 x2 x3 x4 x5 x6 x7 x8 ↦ R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N).card +
+      (V (λ x0 x1 x2 x3 x4 x5 x6 x7 x8 ↦ R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ ¬ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N).card := by
   have h := Finset.card_filter_add_card_filter_not (s := V R N)
-    (fun c : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ =>
+    (λ c : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ =>
       Q c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2.1 c.2.2.2.2.2.1 c.2.2.2.2.2.2.1 c.2.2.2.2.2.2.2 (N - (c.1 + c.2.1 + c.2.2.1 + c.2.2.2.1 + c.2.2.2.2.1 + c.2.2.2.2.2.1 + c.2.2.2.2.2.2.1 + c.2.2.2.2.2.2.2)))
-  have e1 : (V R N).filter (fun c : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ =>
+  have e1 : (V R N).filter (λ c : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ =>
       Q c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2.1 c.2.2.2.2.2.1 c.2.2.2.2.2.2.1 c.2.2.2.2.2.2.2 (N - (c.1 + c.2.1 + c.2.2.1 + c.2.2.2.1 + c.2.2.2.2.1 + c.2.2.2.2.2.1 + c.2.2.2.2.2.2.1 + c.2.2.2.2.2.2.2))) =
-      V (fun x0 x1 x2 x3 x4 x5 x6 x7 x8 => R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N := by
-    ext ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩
+      V (λ x0 x1 x2 x3 x4 x5 x6 x7 x8 ↦ R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N := by
+    ext ⟨α, β, γ, δ, ε, ζ, η, θ⟩
     simp only [Finset.mem_filter, mem_V]
     tauto
-  have e2 : (V R N).filter (fun c : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ =>
+  have e2 : (V R N).filter (λ c : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ =>
       ¬ Q c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2.1 c.2.2.2.2.2.1 c.2.2.2.2.2.2.1 c.2.2.2.2.2.2.2 (N - (c.1 + c.2.1 + c.2.2.1 + c.2.2.2.1 + c.2.2.2.2.1 + c.2.2.2.2.2.1 + c.2.2.2.2.2.2.1 + c.2.2.2.2.2.2.2))) =
-      V (fun x0 x1 x2 x3 x4 x5 x6 x7 x8 => R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ ¬ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N := by
-    ext ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩
+      V (λ x0 x1 x2 x3 x4 x5 x6 x7 x8 ↦ R x0 x1 x2 x3 x4 x5 x6 x7 x8 ∧ ¬ Q x0 x1 x2 x3 x4 x5 x6 x7 x8) N := by
+    ext ⟨α, β, γ, δ, ε, ζ, η, θ⟩
     simp only [Finset.mem_filter, mem_V]
     tauto
   rw [e1, e2] at h
   omega
 
 lemma shift0 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c0 → (R (c0 + 1) c1 c2 c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c0 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c0 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ α → (R (α + 1) β γ δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ α < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ α ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c0 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c0 ≤ K) (N + 1)).card :=
-    V_split R (fun c0 _ _ _ _ _ _ _ _ => c0 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ α ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ α ≤ K) (N + 1)).card :=
+    V_split R (λ α _ _ _ _ _ _ _ _ ↦ α ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c0 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c0 < K) N).card :=
-    V_split R (fun c0 _ _ _ _ _ _ _ _ => c0 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c0 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c0 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1 - 1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1 + 1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ α < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ α < K) N).card :=
+    V_split R (λ α _ _ _ _ _ _ _ _ ↦ α < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ α ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ α < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1 - 1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1 + 1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c0 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - ((c0 - 1) + c1 + c2 + c3 + c4 + c5 + c6 + c7) := by omega
+      have h1 : 1 ≤ α := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - ((α - 1) + β + γ + δ + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      have hr2 : R (c0 - 1 + 1) c1 c2 c3 c4 c5 c6 c7 (N - ((c0 - 1) + c1 + c2 + c3 + c4 + c5 + c6 + c7)) := by
+      have hr2 : R (α - 1 + 1) β γ δ ε ζ η θ (N - ((α - 1) + β + γ + δ + ε + ζ + η + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N (c0 - 1) c1 c2 c3 c4 c5 c6 c7).2
-        ⟨by omega, (hR (c0 - 1) c1 c2 c3 c4 c5 c6 c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N (α - 1) β γ δ ε ζ η θ).2
+        ⟨by omega, (hR (α - 1) β γ δ ε ζ η θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - ((c0 + 1) + c1 + c2 + c3 + c4 + c5 + c6 + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - ((α + 1) + β + γ + δ + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) (c0 + 1) c1 c2 c3 c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) (α + 1) β γ δ ε ζ η θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0 - 1 + 1, c1, c2, c3, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c0 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0 + 1 - 1, c1, c2, c3, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α - 1 + 1, β, γ, δ, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ α by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α + 1 - 1, β, γ, δ, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift1 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c1 → (R c0 (c1 + 1) c2 c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c1 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c1 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ β → (R α (β + 1) γ δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ β < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ β ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c1 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c1 ≤ K) (N + 1)).card :=
-    V_split R (fun _ c1 _ _ _ _ _ _ _ => c1 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ β ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ β ≤ K) (N + 1)).card :=
+    V_split R (λ _ β _ _ _ _ _ _ _ ↦ β ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c1 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c1 < K) N).card :=
-    V_split R (fun _ c1 _ _ _ _ _ _ _ => c1 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c1 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c1 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1 - 1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1, c.2.1 + 1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ β < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ β < K) N).card :=
+    V_split R (λ _ β _ _ _ _ _ _ _ ↦ β < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ β ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ β < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1 - 1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1, c.2.1 + 1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c1 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + (c1 - 1) + c2 + c3 + c4 + c5 + c6 + c7) := by omega
+      have h1 : 1 ≤ β := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + (β - 1) + γ + δ + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      have hr2 : R c0 (c1 - 1 + 1) c2 c3 c4 c5 c6 c7 (N - (c0 + (c1 - 1) + c2 + c3 + c4 + c5 + c6 + c7)) := by
+      have hr2 : R α (β - 1 + 1) γ δ ε ζ η θ (N - (α + (β - 1) + γ + δ + ε + ζ + η + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 (c1 - 1) c2 c3 c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 (c1 - 1) c2 c3 c4 c5 c6 c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α (β - 1) γ δ ε ζ η θ).2
+        ⟨by omega, (hR α (β - 1) γ δ ε ζ η θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + (c1 + 1) + c2 + c3 + c4 + c5 + c6 + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + (β + 1) + γ + δ + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 (c1 + 1) c2 c3 c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α (β + 1) γ δ ε ζ η θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1 - 1 + 1, c2, c3, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c1 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1 + 1 - 1, c2, c3, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β - 1 + 1, γ, δ, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ β by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β + 1 - 1, γ, δ, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift2 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c2 → (R c0 c1 (c2 + 1) c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c2 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c2 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ γ → (R α β (γ + 1) δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ γ < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ γ ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c2 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c2 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ c2 _ _ _ _ _ _ => c2 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ γ ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ γ ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ γ _ _ _ _ _ _ ↦ γ ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c2 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c2 < K) N).card :=
-    V_split R (fun _ _ c2 _ _ _ _ _ _ => c2 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c2 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c2 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1, c.2.2.1 - 1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1, c.2.1, c.2.2.1 + 1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ γ < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ γ < K) N).card :=
+    V_split R (λ _ _ γ _ _ _ _ _ _ ↦ γ < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ γ ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ γ < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1, c.2.2.1 - 1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1, c.2.1, c.2.2.1 + 1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c2 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + (c2 - 1) + c3 + c4 + c5 + c6 + c7) := by omega
+      have h1 : 1 ≤ γ := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + (γ - 1) + δ + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      have hr2 : R c0 c1 (c2 - 1 + 1) c3 c4 c5 c6 c7 (N - (c0 + c1 + (c2 - 1) + c3 + c4 + c5 + c6 + c7)) := by
+      have hr2 : R α β (γ - 1 + 1) δ ε ζ η θ (N - (α + β + (γ - 1) + δ + ε + ζ + η + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 c1 (c2 - 1) c3 c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 (c2 - 1) c3 c4 c5 c6 c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α β (γ - 1) δ ε ζ η θ).2
+        ⟨by omega, (hR α β (γ - 1) δ ε ζ η θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + c1 + (c2 + 1) + c3 + c4 + c5 + c6 + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + β + (γ + 1) + δ + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 c1 (c2 + 1) c3 c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α β (γ + 1) δ ε ζ η θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1, c2 - 1 + 1, c3, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c2 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1, c2 + 1 - 1, c3, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β, γ - 1 + 1, δ, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ γ by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β, γ + 1 - 1, δ, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift3 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c3 → (R c0 c1 c2 (c3 + 1) c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c3 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c3 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ δ → (R α β γ (δ + 1) ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ δ < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ δ ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c3 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c3 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ _ c3 _ _ _ _ _ => c3 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ δ ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ δ ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ _ δ _ _ _ _ _ ↦ δ ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c3 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c3 < K) N).card :=
-    V_split R (fun _ _ _ c3 _ _ _ _ _ => c3 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c3 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c3 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1 - 1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1 + 1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ δ < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ δ < K) N).card :=
+    V_split R (λ _ _ _ δ _ _ _ _ _ ↦ δ < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ δ ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ δ < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1 - 1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1 + 1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c3 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + (c3 - 1) + c4 + c5 + c6 + c7) := by omega
+      have h1 : 1 ≤ δ := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + (δ - 1) + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      have hr2 : R c0 c1 c2 (c3 - 1 + 1) c4 c5 c6 c7 (N - (c0 + c1 + c2 + (c3 - 1) + c4 + c5 + c6 + c7)) := by
+      have hr2 : R α β γ (δ - 1 + 1) ε ζ η θ (N - (α + β + γ + (δ - 1) + ε + ζ + η + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 c1 c2 (c3 - 1) c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 (c3 - 1) c4 c5 c6 c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α β γ (δ - 1) ε ζ η θ).2
+        ⟨by omega, (hR α β γ (δ - 1) ε ζ η θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + c1 + c2 + (c3 + 1) + c4 + c5 + c6 + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + β + γ + (δ + 1) + ε + ζ + η + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 c1 c2 (c3 + 1) c4 c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α β γ (δ + 1) ε ζ η θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1, c2, c3 - 1 + 1, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c3 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1, c2, c3 + 1 - 1, c4, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β, γ, δ - 1 + 1, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ δ by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β, γ, δ + 1 - 1, ε, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift4 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c4 → (R c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c4 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c4 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ ε → (R α β γ δ (ε + 1) ζ η θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ε < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ε ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c4 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c4 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ _ _ c4 _ _ _ _ => c4 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ε ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ε ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ _ _ ε _ _ _ _ ↦ ε ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c4 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c4 < K) N).card :=
-    V_split R (fun _ _ _ _ c4 _ _ _ _ => c4 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c4 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c4 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1 - 1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1 + 1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ε < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ε < K) N).card :=
+    V_split R (λ _ _ _ _ ε _ _ _ _ ↦ ε < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ε ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ε < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1 - 1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1 + 1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c4 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + c3 + (c4 - 1) + c5 + c6 + c7) := by omega
+      have h1 : 1 ≤ ε := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + δ + (ε - 1) + ζ + η + θ) := by omega
       rw [e] at hr
-      have hr2 : R c0 c1 c2 c3 (c4 - 1 + 1) c5 c6 c7 (N - (c0 + c1 + c2 + c3 + (c4 - 1) + c5 + c6 + c7)) := by
+      have hr2 : R α β γ δ (ε - 1 + 1) ζ η θ (N - (α + β + γ + δ + (ε - 1) + ζ + η + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 c1 c2 c3 (c4 - 1) c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 (c4 - 1) c5 c6 c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α β γ δ (ε - 1) ζ η θ).2
+        ⟨by omega, (hR α β γ δ (ε - 1) ζ η θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + c1 + c2 + c3 + (c4 + 1) + c5 + c6 + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + β + γ + δ + (ε + 1) + ζ + η + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 c1 c2 c3 (c4 + 1) c5 c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α β γ δ (ε + 1) ζ η θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1, c2, c3, c4 - 1 + 1, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c4 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1, c2, c3, c4 + 1 - 1, c5, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β, γ, δ, ε - 1 + 1, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ ε by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β, γ, δ, ε + 1 - 1, ζ, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift5 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c5 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c5 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ζ < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ζ ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c5 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c5 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ _ _ _ c5 _ _ _ => c5 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ζ ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ζ ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ _ _ _ ζ _ _ _ ↦ ζ ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c5 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c5 < K) N).card :=
-    V_split R (fun _ _ _ _ _ c5 _ _ _ => c5 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c5 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c5 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1 - 1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1 + 1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ζ < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ζ < K) N).card :=
+    V_split R (λ _ _ _ _ _ ζ _ _ _ ↦ ζ < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ζ ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ζ < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1 - 1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1 + 1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c5 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + c3 + c4 + (c5 - 1) + c6 + c7) := by omega
+      have h1 : 1 ≤ ζ := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + δ + ε + (ζ - 1) + η + θ) := by omega
       rw [e] at hr
-      have hr2 : R c0 c1 c2 c3 c4 (c5 - 1 + 1) c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + (c5 - 1) + c6 + c7)) := by
+      have hr2 : R α β γ δ ε (ζ - 1 + 1) η θ (N - (α + β + γ + δ + ε + (ζ - 1) + η + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 c1 c2 c3 c4 (c5 - 1) c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 (c5 - 1) c6 c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α β γ δ ε (ζ - 1) η θ).2
+        ⟨by omega, (hR α β γ δ ε (ζ - 1) η θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + c1 + c2 + c3 + c4 + (c5 + 1) + c6 + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + β + γ + δ + ε + (ζ + 1) + η + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 c1 c2 c3 c4 (c5 + 1) c6 c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α β γ δ ε (ζ + 1) η θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1, c2, c3, c4, c5 - 1 + 1, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c5 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1, c2, c3, c4, c5 + 1 - 1, c6, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β, γ, δ, ε, ζ - 1 + 1, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ ζ by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β, γ, δ, ε, ζ + 1 - 1, η, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift6 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c6 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c6 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ η < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ η ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c6 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c6 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ _ _ _ _ c6 _ _ => c6 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ η ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ η ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ _ _ _ _ η _ _ ↦ η ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c6 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c6 < K) N).card :=
-    V_split R (fun _ _ _ _ _ _ c6 _ _ => c6 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c6 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c6 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1 - 1, c.2.2.2.2.2.2.2))
-      (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1 + 1, c.2.2.2.2.2.2.2))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ η < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ η < K) N).card :=
+    V_split R (λ _ _ _ _ _ _ η _ _ ↦ η < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ η ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ η < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1 - 1, c.2.2.2.2.2.2.2))
+      (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1 + 1, c.2.2.2.2.2.2.2))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c6 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + c3 + c4 + c5 + (c6 - 1) + c7) := by omega
+      have h1 : 1 ≤ η := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + δ + ε + ζ + (η - 1) + θ) := by omega
       rw [e] at hr
-      have hr2 : R c0 c1 c2 c3 c4 c5 (c6 - 1 + 1) c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + (c6 - 1) + c7)) := by
+      have hr2 : R α β γ δ ε ζ (η - 1 + 1) θ (N - (α + β + γ + δ + ε + ζ + (η - 1) + θ)) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 c1 c2 c3 c4 c5 (c6 - 1) c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 (c6 - 1) c7 _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α β γ δ ε ζ (η - 1) θ).2
+        ⟨by omega, (hR α β γ δ ε ζ (η - 1) θ _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + (c6 + 1) + c7) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + β + γ + δ + ε + ζ + (η + 1) + θ) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 c1 c2 c3 c4 c5 (c6 + 1) c7).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α β γ δ ε ζ (η + 1) θ).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1, c2, c3, c4, c5, c6 - 1 + 1, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c6 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1, c2, c3, c4, c5, c6 + 1 - 1, c7) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β, γ, δ, ε, ζ, η - 1 + 1, θ) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ η by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β, γ, δ, ε, ζ, η + 1 - 1, θ) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift7 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c7 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c7 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ θ < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ θ ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c7 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c7 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ _ _ _ _ _ c7 _ => c7 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ θ ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ θ ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ _ _ _ _ _ θ _ ↦ θ ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c7 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c7 < K) N).card :=
-    V_split R (fun _ _ _ _ _ _ _ c7 _ => c7 < K) N
-  have C : (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c7 ≤ K) (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c7 < K) N).card := by
-    apply Finset.card_nbij' (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2 - 1))
-      (fun c => (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2 + 1))
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ θ < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ θ < K) N).card :=
+    V_split R (λ _ _ _ _ _ _ _ θ _ ↦ θ < K) N
+  have C : (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ θ ≤ K) (N + 1)).card =
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ θ < K) N).card := by
+    apply Finset.card_nbij' (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2 - 1))
+      (λ c ↦ (c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2 + 1))
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have h1 : 1 ≤ c7 := by omega
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + (c7 - 1)) := by omega
+      have h1 : 1 ≤ θ := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + δ + ε + ζ + η + (θ - 1)) := by omega
       rw [e] at hr
-      have hr2 : R c0 c1 c2 c3 c4 c5 c6 (c7 - 1 + 1) (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + (c7 - 1))) := by
+      have hr2 : R α β γ δ ε ζ η (θ - 1 + 1) (N - (α + β + γ + δ + ε + ζ + η + (θ - 1))) := by
         rw [Nat.sub_add_cancel h1]
         exact hr
-      exact (mem_V _ N c0 c1 c2 c3 c4 c5 c6 (c7 - 1)).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 (c7 - 1) _ (by omega)).1 hr2, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ N α β γ δ ε ζ η (θ - 1)).2
+        ⟨by omega, (hR α β γ δ ε ζ η (θ - 1) _ (by omega)).1 hr2, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      have e : N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + (c7 + 1)) := by omega
+      have e : N - (α + β + γ + δ + ε + ζ + η + θ) = N + 1 - (α + β + γ + δ + ε + ζ + η + (θ + 1)) := by omega
       rw [e] at hr
-      exact (mem_V _ (N + 1) c0 c1 c2 c3 c4 c5 c6 (c7 + 1)).2
-        ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+      exact (mem_V _ (N + 1) α β γ δ ε ζ η (θ + 1)).2
+        ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
       rw [Finset.mem_coe, mem_V] at h
       obtain ⟨hle, hr, hk⟩ := h
-      show (c0, c1, c2, c3, c4, c5, c6, c7 - 1 + 1) = (c0, c1, c2, c3, c4, c5, c6, c7)
-      rw [Nat.sub_add_cancel (show 1 ≤ c7 by omega)]
-    · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
-      show (c0, c1, c2, c3, c4, c5, c6, c7 + 1 - 1) = (c0, c1, c2, c3, c4, c5, c6, c7)
+      show (α, β, γ, δ, ε, ζ, η, θ - 1 + 1) = (α, β, γ, δ, ε, ζ, η, θ)
+      rw [Nat.sub_add_cancel (show 1 ≤ θ by omega)]
+    · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
+      show (α, β, γ, δ, ε, ζ, η, θ + 1 - 1) = (α, β, γ, δ, ε, ζ, η, θ)
       rw [Nat.add_sub_cancel]
   omega
 
 lemma shift8 (K : ℕ)
-    (hR : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, K ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8)) (N : ℕ) :
-    (V R (N + 1)).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c8 < K) N).card =
-      (V R N).card + (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c8 ≤ K) (N + 1)).card := by
+    (hR : ∀ α β γ δ ε ζ η θ ι, K ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι)) (N : ℕ) :
+    (V R (N + 1)).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ι < K) N).card =
+      (V R N).card + (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ι ≤ K) (N + 1)).card := by
   have A : (V R (N + 1)).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c8 ≤ K) (N + 1)).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c8 ≤ K) (N + 1)).card :=
-    V_split R (fun _ _ _ _ _ _ _ _ c8 => c8 ≤ K) (N + 1)
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ι ≤ K) (N + 1)).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ι ≤ K) (N + 1)).card :=
+    V_split R (λ _ _ _ _ _ _ _ _ ι ↦ ι ≤ K) (N + 1)
   have B : (V R N).card =
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c8 < K) N).card +
-      (V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c8 < K) N).card :=
-    V_split R (fun _ _ _ _ _ _ _ _ c8 => c8 < K) N
-  have C : V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c8 ≤ K) (N + 1) =
-      V (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ ¬ c8 < K) N := by
-    ext ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ι < K) N).card +
+      (V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ι < K) N).card :=
+    V_split R (λ _ _ _ _ _ _ _ _ ι ↦ ι < K) N
+  have C : V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ι ≤ K) (N + 1) =
+      V (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ¬ ι < K) N := by
+    ext ⟨α, β, γ, δ, ε, ζ, η, θ⟩
     rw [mem_V, mem_V]
     constructor
     · rintro ⟨hle, hr, hk⟩
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) + 1 := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + δ + ε + ζ + η + θ) + 1 := by omega
       rw [e] at hr
-      exact ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).1 hr, by omega⟩
+      exact ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).1 hr, by omega⟩
     · rintro ⟨hle, hr, hk⟩
-      have e : N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) = N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) + 1 := by omega
+      have e : N + 1 - (α + β + γ + δ + ε + ζ + η + θ) = N - (α + β + γ + δ + ε + ζ + η + θ) + 1 := by omega
       rw [e]
-      exact ⟨by omega, (hR c0 c1 c2 c3 c4 c5 c6 c7 _ (by omega)).2 hr, by omega⟩
+      exact ⟨by omega, (hR α β γ δ ε ζ η θ _ (by omega)).2 hr, by omega⟩
   rw [C] at A
   omega
 
 /-- No vector of large sum when every coordinate is bounded. -/
 lemma bdd (b0 b1 b2 b3 b4 b5 b6 b7 b8 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 →
-      c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2 ∧ c3 ≤ b3 ∧ c4 ≤ b4 ∧ c5 ≤ b5 ∧ c6 ≤ b6 ∧ c7 ≤ b7 ∧ c8 ≤ b8)
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι →
+      α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2 ∧ δ ≤ b3 ∧ ε ≤ b4 ∧ ζ ≤ b5 ∧ η ≤ b6 ∧ θ ≤ b7 ∧ ι ≤ b8)
     (N : ℕ) (hN : b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 < N) : (V R N).card = 0 := by
   rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-  rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+  rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
   rw [mem_V] at h
   have := hb _ _ _ _ _ _ _ _ _ h.2
   omega
 
 lemma lev8 (b0 b1 b2 b3 b4 b5 b6 b7 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2 ∧ c3 ≤ b3 ∧ c4 ≤ b4 ∧ c5 ≤ b5 ∧ c6 ≤ b6 ∧ c7 ≤ b7)
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2 ∧ δ ≤ b3 ∧ ε ≤ b4 ∧ ζ ≤ b5 ∧ η ≤ b6 ∧ θ ≤ b7)
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + 2 ≤ N) :
     (V R (N + 1)).card =
       (V R N).card := by
   have s0 := shift8 R 2 h8 N
-  have z1 := bdd (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c8 ≤ 2) b0 b1 b2 b3 b4 b5 b6 b7 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := bdd (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ι ≤ 2) b0 b1 b2 b3 b4 b5 b6 b7 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
     (N + 1) (by omega)
-  have z2 := bdd (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c8 < 2) b0 b1 b2 b3 b4 b5 b6 b7 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := bdd (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ι < 2) b0 b1 b2 b3 b4 b5 b6 b7 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
@@ -1527,67 +1529,67 @@ lemma lev8 (b0 b1 b2 b3 b4 b5 b6 b7 : ℕ)
   omega
 
 lemma lev7 (b0 b1 b2 b3 b4 b5 b6 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2 ∧ c3 ≤ b3 ∧ c4 ≤ b4 ∧ c5 ≤ b5 ∧ c6 ≤ b6)
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2 ∧ δ ≤ b3 ∧ ε ≤ b4 ∧ ζ ≤ b5 ∧ η ≤ b6)
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + b2 + b3 + b4 + b5 + b6 + 3 ≤ N) :
     (V R (N + 2)).card + (V R N).card =
       2 * (V R (N + 1)).card := by
   have s0 := shift7 R 2 h7 N
   have s1 := shift7 R 2 h7 (N + 1)
-  have z1 := lev8 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c7 ≤ 2) b0 b1 b2 b3 b4 b5 b6 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev8 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ θ ≤ 2) b0 b1 b2 b3 b4 b5 b6 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev8 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c7 < 2) b0 b1 b2 b3 b4 b5 b6 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev8 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ θ < 2) b0 b1 b2 b3 b4 b5 b6 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 z1
   omega
 
 lemma lev6 (b0 b1 b2 b3 b4 b5 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2 ∧ c3 ≤ b3 ∧ c4 ≤ b4 ∧ c5 ≤ b5)
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2 ∧ δ ≤ b3 ∧ ε ≤ b4 ∧ ζ ≤ b5)
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + b2 + b3 + b4 + b5 + 4 ≤ N) :
     (V R (N + 3)).card + 3 * (V R (N + 1)).card =
       3 * (V R (N + 2)).card + (V R N).card := by
   have s0 := shift6 R 2 h6 N
   have s1 := shift6 R 2 h6 (N + 1)
   have s2 := shift6 R 2 h6 (N + 2)
-  have z1 := lev7 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c6 ≤ 2) b0 b1 b2 b3 b4 b5 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev7 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ η ≤ 2) b0 b1 b2 b3 b4 b5 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev7 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c6 < 2) b0 b1 b2 b3 b4 b5 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev7 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ η < 2) b0 b1 b2 b3 b4 b5 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 z1
   omega
 
 lemma lev5 (b0 b1 b2 b3 b4 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2 ∧ c3 ≤ b3 ∧ c4 ≤ b4)
-    (h5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2 ∧ δ ≤ b3 ∧ ε ≤ b4)
+    (h5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + b2 + b3 + b4 + 5 ≤ N) :
     (V R (N + 4)).card + 6 * (V R (N + 2)).card + (V R N).card =
       4 * (V R (N + 3)).card + 4 * (V R (N + 1)).card := by
@@ -1595,34 +1597,34 @@ lemma lev5 (b0 b1 b2 b3 b4 : ℕ)
   have s1 := shift5 R 2 h5 (N + 1)
   have s2 := shift5 R 2 h5 (N + 2)
   have s3 := shift5 R 2 h5 (N + 3)
-  have z1 := lev6 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c5 ≤ 2) b0 b1 b2 b3 b4 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev6 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ζ ≤ 2) b0 b1 b2 b3 b4 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev6 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c5 < 2) b0 b1 b2 b3 b4 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev6 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ζ < 2) b0 b1 b2 b3 b4 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 s3 z1
   omega
 
 lemma lev4 (b0 b1 b2 b3 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2 ∧ c3 ≤ b3)
-    (h4 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c4 → (R c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2 ∧ δ ≤ b3)
+    (h4 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ε → (R α β γ δ (ε + 1) ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + b2 + b3 + 6 ≤ N) :
     (V R (N + 5)).card + 10 * (V R (N + 3)).card + 5 * (V R (N + 1)).card =
       5 * (V R (N + 4)).card + 10 * (V R (N + 2)).card + (V R N).card := by
@@ -1631,37 +1633,37 @@ lemma lev4 (b0 b1 b2 b3 : ℕ)
   have s2 := shift4 R 2 h4 (N + 2)
   have s3 := shift4 R 2 h4 (N + 3)
   have s4 := shift4 R 2 h4 (N + 4)
-  have z1 := lev5 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c4 ≤ 2) b0 b1 b2 b3 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev5 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ε ≤ 2) b0 b1 b2 b3 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev5 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c4 < 2) b0 b1 b2 b3 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev5 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ ε < 2) b0 b1 b2 b3 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 s3 s4 z1
   omega
 
 lemma lev3 (b0 b1 b2 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1 ∧ c2 ≤ b2)
-    (h3 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c3 → (R c0 c1 c2 (c3 + 1) c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h4 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c4 → (R c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1 ∧ γ ≤ b2)
+    (h3 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ δ → (R α β γ (δ + 1) ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h4 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ε → (R α β γ δ (ε + 1) ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + b2 + 7 ≤ N) :
     (V R (N + 6)).card + 15 * (V R (N + 4)).card + 15 * (V R (N + 2)).card + (V R N).card =
       6 * (V R (N + 5)).card + 20 * (V R (N + 3)).card + 6 * (V R (N + 1)).card := by
@@ -1671,40 +1673,40 @@ lemma lev3 (b0 b1 b2 : ℕ)
   have s3 := shift3 R 2 h3 (N + 3)
   have s4 := shift3 R 2 h3 (N + 4)
   have s5 := shift3 R 2 h3 (N + 5)
-  have z1 := lev4 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c3 ≤ 2) b0 b1 b2 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev4 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ δ ≤ 2) b0 b1 b2 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev4 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c3 < 2) b0 b1 b2 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev4 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ δ < 2) b0 b1 b2 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 s3 s4 s5 z1
   omega
 
 lemma lev2 (b0 b1 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0 ∧ c1 ≤ b1)
-    (h2 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c2 → (R c0 c1 (c2 + 1) c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h3 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c3 → (R c0 c1 c2 (c3 + 1) c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h4 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c4 → (R c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0 ∧ β ≤ b1)
+    (h2 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ γ → (R α β (γ + 1) δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h3 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ δ → (R α β γ (δ + 1) ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h4 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ε → (R α β γ δ (ε + 1) ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + b1 + 8 ≤ N) :
     (V R (N + 7)).card + 21 * (V R (N + 5)).card + 35 * (V R (N + 3)).card + 7 * (V R (N + 1)).card =
       7 * (V R (N + 6)).card + 35 * (V R (N + 4)).card + 21 * (V R (N + 2)).card + (V R N).card := by
@@ -1715,43 +1717,43 @@ lemma lev2 (b0 b1 : ℕ)
   have s4 := shift2 R 2 h2 (N + 4)
   have s5 := shift2 R 2 h2 (N + 5)
   have s6 := shift2 R 2 h2 (N + 6)
-  have z1 := lev3 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c2 ≤ 2) b0 b1 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev3 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ γ ≤ 2) b0 b1 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h3 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h3 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev3 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c2 < 2) b0 b1 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev3 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ γ < 2) b0 b1 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h3 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h3 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 s3 s4 s5 s6 z1
   omega
 
 lemma lev1 (b0 : ℕ)
-    (hb : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, R c0 c1 c2 c3 c4 c5 c6 c7 c8 → c0 ≤ b0)
-    (h1 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c1 → (R c0 (c1 + 1) c2 c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h2 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c2 → (R c0 c1 (c2 + 1) c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h3 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c3 → (R c0 c1 c2 (c3 + 1) c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h4 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c4 → (R c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (hb : ∀ α β γ δ ε ζ η θ ι, R α β γ δ ε ζ η θ ι → α ≤ b0)
+    (h1 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ β → (R α (β + 1) γ δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h2 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ γ → (R α β (γ + 1) δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h3 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ δ → (R α β γ (δ + 1) ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h4 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ε → (R α β γ δ (ε + 1) ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : b0 + 9 ≤ N) :
     (V R (N + 8)).card + 28 * (V R (N + 6)).card + 70 * (V R (N + 4)).card + 28 * (V R (N + 2)).card + (V R N).card =
       8 * (V R (N + 7)).card + 56 * (V R (N + 5)).card + 56 * (V R (N + 3)).card + 8 * (V R (N + 1)).card := by
@@ -1763,45 +1765,45 @@ lemma lev1 (b0 : ℕ)
   have s5 := shift1 R 2 h1 (N + 5)
   have s6 := shift1 R 2 h1 (N + 6)
   have s7 := shift1 R 2 h1 (N + 7)
-  have z1 := lev2 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c1 ≤ 2) b0 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev2 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ β ≤ 2) b0 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h2 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h3 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h2 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h3 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev2 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c1 < 2) b0 1
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev2 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ β < 2) b0 1
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := hb _ _ _ _ _ _ _ _ _ h.1
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h2 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h3 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h2 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h3 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 s3 s4 s5 s6 s7 z1
   omega
 
 lemma lev0
-    (h0 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 3 ≤ c0 → (R (c0 + 1) c1 c2 c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h1 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c1 → (R c0 (c1 + 1) c2 c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h2 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c2 → (R c0 c1 (c2 + 1) c3 c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h3 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c3 → (R c0 c1 c2 (c3 + 1) c4 c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h4 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c4 → (R c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 → (R c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 → (R c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 → (R c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
-    (h8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 → (R c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ R c0 c1 c2 c3 c4 c5 c6 c7 c8))
+    (h0 : ∀ α β γ δ ε ζ η θ ι, 3 ≤ α → (R (α + 1) β γ δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h1 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ β → (R α (β + 1) γ δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h2 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ γ → (R α β (γ + 1) δ ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h3 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ δ → (R α β γ (δ + 1) ε ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h4 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ε → (R α β γ δ (ε + 1) ζ η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ → (R α β γ δ ε (ζ + 1) η θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η → (R α β γ δ ε ζ (η + 1) θ ι ↔ R α β γ δ ε ζ η θ ι))
+    (h7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ → (R α β γ δ ε ζ η (θ + 1) ι ↔ R α β γ δ ε ζ η θ ι))
+    (h8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι → (R α β γ δ ε ζ η θ (ι + 1) ↔ R α β γ δ ε ζ η θ ι))
     (N : ℕ) (hN : 11 ≤ N) :
     (V R (N + 9)).card + 36 * (V R (N + 7)).card + 126 * (V R (N + 5)).card + 84 * (V R (N + 3)).card + 9 * (V R (N + 1)).card =
       9 * (V R (N + 8)).card + 84 * (V R (N + 6)).card + 126 * (V R (N + 4)).card + 36 * (V R (N + 2)).card + (V R N).card := by
@@ -1814,31 +1816,31 @@ lemma lev0
   have s6 := shift0 R 3 h0 (N + 6)
   have s7 := shift0 R 3 h0 (N + 7)
   have s8 := shift0 R 3 h0 (N + 8)
-  have z1 := lev1 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c0 ≤ 3) 3
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z1 := lev1 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ α ≤ 3) 3
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h1 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h2 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h3 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h1 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h2 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h3 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     (N + 1) (by omega)
-  have z2 := lev1 (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 => R c0 c1 c2 c3 c4 c5 c6 c7 c8 ∧ c0 < 3) 2
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => by
+  have z2 := lev1 (λ α β γ δ ε ζ η θ ι ↦ R α β γ δ ε ζ η θ ι ∧ α < 3) 2
+    (λ α β γ δ ε ζ η θ ι h ↦ by
       have := h.2
       omega)
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h1 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h2 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h3 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h4 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h5 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h6 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h7 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
-    (fun c0 c1 c2 c3 c4 c5 c6 c7 c8 h => and_congr_left' (h8 c0 c1 c2 c3 c4 c5 c6 c7 c8 h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h1 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h2 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h3 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h4 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h5 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h6 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h7 α β γ δ ε ζ η θ ι h))
+    (λ α β γ δ ε ζ η θ ι h ↦ and_congr_left' (h8 α β γ δ ε ζ η θ ι h))
     N (by omega)
   simp only [Nat.add_assoc, Nat.reduceAdd] at s1 s2 s3 s4 s5 s6 s7 s8 z1
   omega
@@ -1846,22 +1848,22 @@ lemma lev0
 /-- The same count vectors, listed without waste: each count runs only up to what is left. -/
 def W (N : ℕ) : Finset (Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) :=
   Finset.filter
-    (fun x : (Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) =>
+    (λ x : (Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) =>
       R x.1 x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2.1 x.2.2.2.2.2.1 x.2.2.2.2.2.2.1 x.2.2.2.2.2.2.2
         (N - (x.1 + x.2.1 + x.2.2.1 + x.2.2.2.1 + x.2.2.2.2.1 + x.2.2.2.2.2.1 + x.2.2.2.2.2.2.1 + x.2.2.2.2.2.2.2)))
-    (Finset.sigma (Finset.range (N + 1)) fun c0 =>
-      Finset.sigma (Finset.range (N + 1 - (c0))) fun c1 =>
-      Finset.sigma (Finset.range (N + 1 - (c0 + c1))) fun c2 =>
-      Finset.sigma (Finset.range (N + 1 - (c0 + c1 + c2))) fun c3 =>
-      Finset.sigma (Finset.range (N + 1 - (c0 + c1 + c2 + c3))) fun c4 =>
-      Finset.sigma (Finset.range (N + 1 - (c0 + c1 + c2 + c3 + c4))) fun c5 =>
-      Finset.sigma (Finset.range (N + 1 - (c0 + c1 + c2 + c3 + c4 + c5))) fun c6 =>
-      Finset.range (N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6)) :
+    (Finset.sigma (Finset.range (N + 1)) λ α ↦
+      Finset.sigma (Finset.range (N + 1 - (α))) λ β ↦
+      Finset.sigma (Finset.range (N + 1 - (α + β))) λ γ ↦
+      Finset.sigma (Finset.range (N + 1 - (α + β + γ))) λ δ ↦
+      Finset.sigma (Finset.range (N + 1 - (α + β + γ + δ))) λ ε ↦
+      Finset.sigma (Finset.range (N + 1 - (α + β + γ + δ + ε))) λ ζ ↦
+      Finset.sigma (Finset.range (N + 1 - (α + β + γ + δ + ε + ζ))) λ η ↦
+      Finset.range (N + 1 - (α + β + γ + δ + ε + ζ + η)) :
       Finset (Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ))
 
-lemma mem_W (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) :
-    (⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ : Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) ∈ W R N ↔
-      c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 ≤ N ∧ R c0 c1 c2 c3 c4 c5 c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) := by
+lemma mem_W (N α β γ δ ε ζ η θ : ℕ) :
+    (⟨α, β, γ, δ, ε, ζ, η, θ⟩ : Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) ∈ W R N ↔
+      α + β + γ + δ + ε + ζ + η + θ ≤ N ∧ R α β γ δ ε ζ η θ (N - (α + β + γ + δ + ε + ζ + η + θ)) := by
   simp only [W, Finset.mem_filter, Finset.mem_sigma, Finset.mem_range]
   constructor
   · rintro ⟨hb, h⟩
@@ -1871,37 +1873,37 @@ lemma mem_W (N c0 c1 c2 c3 c4 c5 c6 c7 : ℕ) :
 
 lemma card_V_W (N : ℕ) : (V R N).card = (W R N).card := by
   refine Finset.card_nbij' (s := V R N) (t := W R N)
-    (fun c : (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ) =>
+    (λ c : (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ) =>
       (⟨c.1, c.2.1, c.2.2.1, c.2.2.2.1, c.2.2.2.2.1, c.2.2.2.2.2.1, c.2.2.2.2.2.2.1, c.2.2.2.2.2.2.2⟩ : Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ))
-    (fun x : (Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) =>
+    (λ x : (Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, Σ _ : ℕ, ℕ) =>
       ((x.1, x.2.1, x.2.2.1, x.2.2.2.1, x.2.2.2.2.1, x.2.2.2.2.2.1, x.2.2.2.2.2.2.1, x.2.2.2.2.2.2.2) : ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ)) ?_ ?_ ?_ ?_
-  · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+  · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
     rw [Finset.mem_coe, mem_V] at h
-    exact (mem_W R N c0 c1 c2 c3 c4 c5 c6 c7).2 h
-  · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ h
+    exact (mem_W R N α β γ δ ε ζ η θ).2 h
+  · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ h
     rw [Finset.mem_coe, mem_W] at h
-    exact (mem_V R N c0 c1 c2 c3 c4 c5 c6 c7).2 h
-  · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ _
+    exact (mem_V R N α β γ δ ε ζ η θ).2 h
+  · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ _
     rfl
-  · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ _
+  · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ _
     rfl
 
 /-- The number of those count vectors, as nested sums: nothing is listed, and the sums are
 cut into named inner blocks so that the kernel can evaluate one block at a time. -/
-def cS2 (N c0 c1 : ℕ) : ℕ :=
-  ∑ c2 ∈ Finset.range (N + 1 - (c0 + c1)),
-    ∑ c3 ∈ Finset.range (N + 1 - (c0 + c1 + c2)),
-    ∑ c4 ∈ Finset.range (N + 1 - (c0 + c1 + c2 + c3)),
-    ∑ c5 ∈ Finset.range (N + 1 - (c0 + c1 + c2 + c3 + c4)),
-    ∑ c6 ∈ Finset.range (N + 1 - (c0 + c1 + c2 + c3 + c4 + c5)),
-    ∑ c7 ∈ Finset.range (N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6)),
-    if R c0 c1 c2 c3 c4 c5 c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) then 1 else 0
+def cS2 (N α β : ℕ) : ℕ :=
+  ∑ γ ∈ Finset.range (N + 1 - (α + β)),
+    ∑ δ ∈ Finset.range (N + 1 - (α + β + γ)),
+    ∑ ε ∈ Finset.range (N + 1 - (α + β + γ + δ)),
+    ∑ ζ ∈ Finset.range (N + 1 - (α + β + γ + δ + ε)),
+    ∑ η ∈ Finset.range (N + 1 - (α + β + γ + δ + ε + ζ)),
+    ∑ θ ∈ Finset.range (N + 1 - (α + β + γ + δ + ε + ζ + η)),
+    if R α β γ δ ε ζ η θ (N - (α + β + γ + δ + ε + ζ + η + θ)) then 1 else 0
 
-def cS1 (N c0 : ℕ) : ℕ :=
-  ∑ c1 ∈ Finset.range (N + 1 - (c0)), cS2 R N c0 c1
+def cS1 (N α : ℕ) : ℕ :=
+  ∑ β ∈ Finset.range (N + 1 - (α)), cS2 R N α β
 
 def cF (N : ℕ) : ℕ :=
-  ∑ c0 ∈ Finset.range (N + 1), cS1 R N c0
+  ∑ α ∈ Finset.range (N + 1), cS1 R N α
 
 lemma card_W (N : ℕ) : (W R N).card = cF R N := by
   unfold W cF cS1 cS2
@@ -1910,94 +1912,94 @@ lemma card_W (N : ℕ) : (W R N).card = cF R N := by
 
 end counting
 
-lemma inv0 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 3 ≤ c0 →
-    (mc (c0 + 1) c1 c2 c3 c4 c5 c6 c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c0 + 1 ↔ 0 < c0 := by omega
-  have e2 : 3 ≤ c0 + 1 ↔ 3 ≤ c0 := by omega
+lemma inv0 : ∀ α β γ δ ε ζ η θ ι, 3 ≤ α →
+    (mc (α + 1) β γ δ ε ζ η θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < α + 1 ↔ 0 < α := by omega
+  have e2 : 3 ≤ α + 1 ↔ 3 ≤ α := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv1 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c1 →
-    (mc c0 (c1 + 1) c2 c3 c4 c5 c6 c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c1 + 1 ↔ 0 < c1 := by omega
-  have e2 : 2 ≤ c1 + 1 ↔ 2 ≤ c1 := by omega
+lemma inv1 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ β →
+    (mc α (β + 1) γ δ ε ζ η θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < β + 1 ↔ 0 < β := by omega
+  have e2 : 2 ≤ β + 1 ↔ 2 ≤ β := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv2 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c2 →
-    (mc c0 c1 (c2 + 1) c3 c4 c5 c6 c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c2 + 1 ↔ 0 < c2 := by omega
-  have e2 : 2 ≤ c2 + 1 ↔ 2 ≤ c2 := by omega
+lemma inv2 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ γ →
+    (mc α β (γ + 1) δ ε ζ η θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < γ + 1 ↔ 0 < γ := by omega
+  have e2 : 2 ≤ γ + 1 ↔ 2 ≤ γ := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv3 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c3 →
-    (mc c0 c1 c2 (c3 + 1) c4 c5 c6 c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c3 + 1 ↔ 0 < c3 := by omega
-  have e2 : 2 ≤ c3 + 1 ↔ 2 ≤ c3 := by omega
+lemma inv3 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ δ →
+    (mc α β γ (δ + 1) ε ζ η θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < δ + 1 ↔ 0 < δ := by omega
+  have e2 : 2 ≤ δ + 1 ↔ 2 ≤ δ := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv4 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c4 →
-    (mc c0 c1 c2 c3 (c4 + 1) c5 c6 c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c4 + 1 ↔ 0 < c4 := by omega
-  have e2 : 2 ≤ c4 + 1 ↔ 2 ≤ c4 := by omega
+lemma inv4 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ε →
+    (mc α β γ δ (ε + 1) ζ η θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < ε + 1 ↔ 0 < ε := by omega
+  have e2 : 2 ≤ ε + 1 ↔ 2 ≤ ε := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv5 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c5 →
-    (mc c0 c1 c2 c3 c4 (c5 + 1) c6 c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c5 + 1 ↔ 0 < c5 := by omega
-  have e2 : 2 ≤ c5 + 1 ↔ 2 ≤ c5 := by omega
+lemma inv5 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ζ →
+    (mc α β γ δ ε (ζ + 1) η θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < ζ + 1 ↔ 0 < ζ := by omega
+  have e2 : 2 ≤ ζ + 1 ↔ 2 ≤ ζ := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv6 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c6 →
-    (mc c0 c1 c2 c3 c4 c5 (c6 + 1) c7 c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c6 + 1 ↔ 0 < c6 := by omega
-  have e2 : 2 ≤ c6 + 1 ↔ 2 ≤ c6 := by omega
+lemma inv6 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ η →
+    (mc α β γ δ ε ζ (η + 1) θ ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < η + 1 ↔ 0 < η := by omega
+  have e2 : 2 ≤ η + 1 ↔ 2 ≤ η := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv7 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c7 →
-    (mc c0 c1 c2 c3 c4 c5 c6 (c7 + 1) c8 ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c7 + 1 ↔ 0 < c7 := by omega
-  have e2 : 2 ≤ c7 + 1 ↔ 2 ≤ c7 := by omega
+lemma inv7 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ θ →
+    (mc α β γ δ ε ζ η (θ + 1) ι ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < θ + 1 ↔ 0 < θ := by omega
+  have e2 : 2 ≤ θ + 1 ↔ 2 ≤ θ := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
-lemma inv8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, 2 ≤ c8 →
-    (mc c0 c1 c2 c3 c4 c5 c6 c7 (c8 + 1) ↔ mc c0 c1 c2 c3 c4 c5 c6 c7 c8) := by
-  intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h
-  have e1 : 0 < c8 + 1 ↔ 0 < c8 := by omega
-  have e2 : 2 ≤ c8 + 1 ↔ 2 ≤ c8 := by omega
+lemma inv8 : ∀ α β γ δ ε ζ η θ ι, 2 ≤ ι →
+    (mc α β γ δ ε ζ η θ (ι + 1) ↔ mc α β γ δ ε ζ η θ ι) := by
+  intro α β γ δ ε ζ η θ ι h
+  have e1 : 0 < ι + 1 ↔ 0 < ι := by omega
+  have e2 : 2 ≤ ι + 1 ↔ 2 ≤ ι := by omega
   simp only [mc, k0, k1, k2, k3, k4, k5, k6, k7, k8, e1, e2]
 
 /-- `cS2 mc`, with plain recursion and the Boolean condition. -/
-noncomputable def cBS2 (N c0 c1 : ℕ) : ℕ :=
-  sumTo (fun c2 =>
-    sumTo (fun c3 =>
-    sumTo (fun c4 =>
-    sumTo (fun c5 =>
-    sumTo (fun c6 =>
-    sumTo (fun c7 =>
-    bif mcf c0 c1 c2 c3 c4 c5 c6 c7 (N - (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7)) then 1 else 0) (N + 1 - (c0 + c1 + c2 + c3 + c4 + c5 + c6))) (N + 1 - (c0 + c1 + c2 + c3 + c4 + c5))) (N + 1 - (c0 + c1 + c2 + c3 + c4))) (N + 1 - (c0 + c1 + c2 + c3))) (N + 1 - (c0 + c1 + c2))) (N + 1 - (c0 + c1))
+noncomputable def cBS2 (N α β : ℕ) : ℕ :=
+  sumTo (λ γ ↦
+    sumTo (λ δ ↦
+    sumTo (λ ε ↦
+    sumTo (λ ζ ↦
+    sumTo (λ η ↦
+    sumTo (λ θ ↦
+    bif mcf α β γ δ ε ζ η θ (N - (α + β + γ + δ + ε + ζ + η + θ)) then 1 else 0) (N + 1 - (α + β + γ + δ + ε + ζ + η))) (N + 1 - (α + β + γ + δ + ε + ζ))) (N + 1 - (α + β + γ + δ + ε))) (N + 1 - (α + β + γ + δ))) (N + 1 - (α + β + γ))) (N + 1 - (α + β))
 
-lemma cBS2_eq (N c0 c1 : ℕ) : cBS2 N c0 c1 = cS2 mc N c0 c1 := by
+lemma cBS2_eq (N α β : ℕ) : cBS2 N α β = cS2 mc N α β := by
   unfold cBS2 cS2
   simp only [sumTo_eq, mcf_ite]
 
 /-- `cS1 mc`, with plain recursion and the Boolean condition. -/
-noncomputable def cBS1 (N c0 : ℕ) : ℕ :=
-  sumTo (fun c1 => cBS2 N c0 c1) (N + 1 - (c0))
+noncomputable def cBS1 (N α : ℕ) : ℕ :=
+  sumTo (λ β ↦ cBS2 N α β) (N + 1 - (α))
 
-lemma cBS1_eq (N c0 : ℕ) : cBS1 N c0 = cS1 mc N c0 := by
+lemma cBS1_eq (N α : ℕ) : cBS1 N α = cS1 mc N α := by
   unfold cBS1 cS1
   simp only [sumTo_eq, cBS2_eq]
 
 /-- `cF mc`, with plain recursion and the Boolean condition. -/
 noncomputable def cB (N : ℕ) : ℕ :=
-  sumTo (fun c0 => cBS1 N c0) (N + 1)
+  sumTo (λ α ↦ cBS1 N α) (N + 1)
 
 lemma cB_eq (N : ℕ) : cB N = cF mc N := by
   unfold cB cF
@@ -2007,8 +2009,8 @@ lemma cB_eq (N : ℕ) : cB N = cF mc N := by
 lemma a_eq (n : ℕ) : a n = (V mc (n + 2)).card := by
   unfold a
   apply Finset.card_nbij'
-    (fun s => (cnt s 1, cnt s 2 - cnt s 1, cnt s 3 - cnt s 2, cnt s 4 - cnt s 3, cnt s 5 - cnt s 4, cnt s 6 - cnt s 5, cnt s 7 - cnt s 6, cnt s 8 - cnt s 7))
-    (fun c => st (n + 2) c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2.1 c.2.2.2.2.2.1 c.2.2.2.2.2.2.1 c.2.2.2.2.2.2.2)
+    (λ s ↦ (cnt s 1, cnt s 2 - cnt s 1, cnt s 3 - cnt s 2, cnt s 4 - cnt s 3, cnt s 5 - cnt s 4, cnt s 6 - cnt s 5, cnt s 7 - cnt s 6, cnt s 8 - cnt s 7))
+    (λ c ↦ st (n + 2) c.1 c.2.1 c.2.2.1 c.2.2.2.1 c.2.2.2.2.1 c.2.2.2.2.2.1 c.2.2.2.2.2.2.1 c.2.2.2.2.2.2.2)
   · intro s hs
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hs
     obtain ⟨hm, hP⟩ := hs
@@ -2027,464 +2029,262 @@ lemma a_eq (n : ℕ) : a n = (V mc (n + 2)).card := by
     apply P_imp_mc (n + 2) _ _ _ _ _ _ _ _ hle
     rw [he]
     exact hP
-  · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ hc
+  · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ hc
     rw [Finset.mem_coe, mem_V] at hc
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨st_mono _ _ _ _ _ _ _ _ _, mc_imp_P _ _ _ _ _ _ _ _ _ hc.1 hc.2⟩
   · intro s hs
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hs
     exact st_eq s hs.1
-  · rintro ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ hc
+  · rintro ⟨α, β, γ, δ, ε, ζ, η, θ⟩ hc
     rw [Finset.mem_coe, mem_V] at hc
-    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := card_st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7 hc.1
-    show (cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 1,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 2 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 1,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 3 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 2,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 4 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 3,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 5 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 4,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 6 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 5,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 7 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 6,
-      cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 8 - cnt (st (n + 2) c0 c1 c2 c3 c4 c5 c6 c7) 7) =
-      (c0, c1, c2, c3, c4, c5, c6, c7)
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := card_st (n + 2) α β γ δ ε ζ η θ hc.1
+    show (cnt (st (n + 2) α β γ δ ε ζ η θ) 1,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 2 - cnt (st (n + 2) α β γ δ ε ζ η θ) 1,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 3 - cnt (st (n + 2) α β γ δ ε ζ η θ) 2,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 4 - cnt (st (n + 2) α β γ δ ε ζ η θ) 3,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 5 - cnt (st (n + 2) α β γ δ ε ζ η θ) 4,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 6 - cnt (st (n + 2) α β γ δ ε ζ η θ) 5,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 7 - cnt (st (n + 2) α β γ δ ε ζ η θ) 6,
+      cnt (st (n + 2) α β γ δ ε ζ η θ) 8 - cnt (st (n + 2) α β γ δ ε ζ η θ) 7) =
+      (α, β, γ, δ, ε, ζ, η, θ)
     rw [h1, h2, h3, h4, h5, h6, h7, h8]
-    have e1 : c0 + c1 - (c0) = c1 := by omega
-    have e2 : c0 + c1 + c2 - (c0 + c1) = c2 := by omega
-    have e3 : c0 + c1 + c2 + c3 - (c0 + c1 + c2) = c3 := by omega
-    have e4 : c0 + c1 + c2 + c3 + c4 - (c0 + c1 + c2 + c3) = c4 := by omega
-    have e5 : c0 + c1 + c2 + c3 + c4 + c5 - (c0 + c1 + c2 + c3 + c4) = c5 := by omega
-    have e6 : c0 + c1 + c2 + c3 + c4 + c5 + c6 - (c0 + c1 + c2 + c3 + c4 + c5) = c6 := by omega
-    have e7 : c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 - (c0 + c1 + c2 + c3 + c4 + c5 + c6) = c7 := by omega
+    have e1 : α + β - (α) = β := by omega
+    have e2 : α + β + γ - (α + β) = γ := by omega
+    have e3 : α + β + γ + δ - (α + β + γ) = δ := by omega
+    have e4 : α + β + γ + δ + ε - (α + β + γ + δ) = ε := by omega
+    have e5 : α + β + γ + δ + ε + ζ - (α + β + γ + δ + ε) = ζ := by omega
+    have e6 : α + β + γ + δ + ε + ζ + η - (α + β + γ + δ + ε + ζ) = η := by omega
+    have e7 : α + β + γ + δ + ε + ζ + η + θ - (α + β + γ + δ + ε + ζ + η) = θ := by omega
     rw [e1, e2, e3, e4, e5, e6, e7]
 
 -- The values are stated as definitions on purpose: definitions are checked one after the
 -- other, so the kernel holds one of these computations in memory at a time.
-noncomputable def wb2 : PLift (cB 2 = 0) := ⟨by decide +kernel⟩
-lemma w2 : cF mc 2 = 0 := (cB_eq 2).symm.trans wb2.down
-noncomputable def wb3 : PLift (cB 3 = 1) := ⟨by decide +kernel⟩
-lemma w3 : cF mc 3 = 1 := (cB_eq 3).symm.trans wb3.down
-noncomputable def wb4 : PLift (cB 4 = 4) := ⟨by decide +kernel⟩
-lemma w4 : cF mc 4 = 4 := (cB_eq 4).symm.trans wb4.down
-noncomputable def wb5 : PLift (cB 5 = 31) := ⟨by decide +kernel⟩
-lemma w5 : cF mc 5 = 31 := (cB_eq 5).symm.trans wb5.down
-noncomputable def wb6 : PLift (cB 6 = 231) := ⟨by decide +kernel⟩
-lemma w6 : cF mc 6 = 231 := (cB_eq 6).symm.trans wb6.down
-noncomputable def wb7 : PLift (cB 7 = 1093) := ⟨by decide +kernel⟩
-lemma w7 : cF mc 7 = 1093 := (cB_eq 7).symm.trans wb7.down
-noncomputable def wb8 : PLift (cB 8 = 3631) := ⟨by decide +kernel⟩
-lemma w8 : cF mc 8 = 3631 := (cB_eq 8).symm.trans wb8.down
-noncomputable def wb9 : PLift (cB 9 = 9576) := ⟨by decide +kernel⟩
-lemma w9 : cF mc 9 = 9576 := (cB_eq 9).symm.trans wb9.down
-noncomputable def wb10 : PLift (cB 10 = 21660) := ⟨by decide +kernel⟩
-lemma w10 : cF mc 10 = 21660 := (cB_eq 10).symm.trans wb10.down
-noncomputable def wb11 : PLift (cB 11 = 43980) := ⟨by decide +kernel⟩
-lemma w11 : cF mc 11 = 43980 := (cB_eq 11).symm.trans wb11.down
-noncomputable def wb12 : PLift (cB 12 = 82453) := ⟨by decide +kernel⟩
-lemma w12 : cF mc 12 = 82453 := (cB_eq 12).symm.trans wb12.down
-noncomputable def wb13_0 : PLift (cBS1 13 0 = 50734) := ⟨by decide +kernel⟩
-lemma w13_0 : cS1 mc 13 0 = 50734 := (cBS1_eq 13 0).symm.trans wb13_0.down
-noncomputable def wb13_1 : PLift (cBS1 13 1 = 40370) := ⟨by decide +kernel⟩
-lemma w13_1 : cS1 mc 13 1 = 40370 := (cBS1_eq 13 1).symm.trans wb13_1.down
-noncomputable def wb13_2 : PLift (cBS1 13 2 = 23930) := ⟨by decide +kernel⟩
-lemma w13_2 : cS1 mc 13 2 = 23930 := (cBS1_eq 13 2).symm.trans wb13_2.down
-noncomputable def wb13_3 : PLift (cBS1 13 3 = 15292) := ⟨by decide +kernel⟩
-lemma w13_3 : cS1 mc 13 3 = 15292 := (cBS1_eq 13 3).symm.trans wb13_3.down
-noncomputable def wb13_4 : PLift (cBS1 13 4 = 8248) := ⟨by decide +kernel⟩
-lemma w13_4 : cS1 mc 13 4 = 8248 := (cBS1_eq 13 4).symm.trans wb13_4.down
-noncomputable def wb13_5 : PLift (cBS1 13 5 = 4081) := ⟨by decide +kernel⟩
-lemma w13_5 : cS1 mc 13 5 = 4081 := (cBS1_eq 13 5).symm.trans wb13_5.down
-noncomputable def wb13_6 : PLift (cBS1 13 6 = 1790) := ⟨by decide +kernel⟩
-lemma w13_6 : cS1 mc 13 6 = 1790 := (cBS1_eq 13 6).symm.trans wb13_6.down
-noncomputable def wb13_7 : PLift (cBS1 13 7 = 660) := ⟨by decide +kernel⟩
-lemma w13_7 : cS1 mc 13 7 = 660 := (cBS1_eq 13 7).symm.trans wb13_7.down
-noncomputable def wb13_8 : PLift (cBS1 13 8 = 196) := ⟨by decide +kernel⟩
-lemma w13_8 : cS1 mc 13 8 = 196 := (cBS1_eq 13 8).symm.trans wb13_8.down
-noncomputable def wb13_9 : PLift (cBS1 13 9 = 50) := ⟨by decide +kernel⟩
-lemma w13_9 : cS1 mc 13 9 = 50 := (cBS1_eq 13 9).symm.trans wb13_9.down
-noncomputable def wb13_10 : PLift (cBS1 13 10 = 16) := ⟨by decide +kernel⟩
-lemma w13_10 : cS1 mc 13 10 = 16 := (cBS1_eq 13 10).symm.trans wb13_10.down
-noncomputable def wb13_11 : PLift (cBS1 13 11 = 8) := ⟨by decide +kernel⟩
-lemma w13_11 : cS1 mc 13 11 = 8 := (cBS1_eq 13 11).symm.trans wb13_11.down
-noncomputable def wb13_12 : PLift (cBS1 13 12 = 0) := ⟨by decide +kernel⟩
-lemma w13_12 : cS1 mc 13 12 = 0 := (cBS1_eq 13 12).symm.trans wb13_12.down
-noncomputable def wb13_13 : PLift (cBS1 13 13 = 1) := ⟨by decide +kernel⟩
-lemma w13_13 : cS1 mc 13 13 = 1 := (cBS1_eq 13 13).symm.trans wb13_13.down
+def bs2 (a b c v : ℕ) (h : cBS2 a b c = v := by decide +kernel) :
+    cS2 mc a b c = v := (cBS2_eq a b c).symm.trans h
+def bs1 (a b v : ℕ) (h : cBS1 a b = v := by decide +kernel) :
+    cS1 mc a b = v := (cBS1_eq a b).symm.trans h
+def bAt (a v : ℕ) (h : cB a = v := by decide +kernel) : cF mc a = v :=
+  (cB_eq a).symm.trans h
+
+def w2 := bAt 2 0
+def w3 := bAt 3 1
+def w4 := bAt 4 4
+def w5 := bAt 5 31
+def w6 := bAt 6 231
+def w7 := bAt 7 1093
+def w8 := bAt 8 3631
+def w9 := bAt 9 9576
+def w10 := bAt 10 21660
+def w11 := bAt 11 43980
+def w12 := bAt 12 82453
+def w13_0 := bs1 13 0 50734
+def w13_1 := bs1 13 1 40370
+def w13_2 := bs1 13 2 23930
+def w13_3 := bs1 13 3 15292
+def w13_4 := bs1 13 4 8248
+def w13_5 := bs1 13 5 4081
+def w13_6 := bs1 13 6 1790
+def w13_7 := bs1 13 7 660
+def w13_8 := bs1 13 8 196
+def w13_9 := bs1 13 9 50
+def w13_10 := bs1 13 10 16
+def w13_11 := bs1 13 11 8
+def w13_12 := bs1 13 12 0
+def w13_13 := bs1 13 13 1
 lemma w13 : cF mc 13 = 145376 := by
   simp [cF, Finset.sum_range_succ, w13_0, w13_1, w13_2, w13_3, w13_4, w13_5, w13_6, w13_7, w13_8,
     w13_9, w13_10, w13_11, w13_12, w13_13]
-noncomputable def wb14_0 : PLift (cBS1 14 0 = 81746) := ⟨by decide +kernel⟩
-lemma w14_0 : cS1 mc 14 0 = 81746 := (cBS1_eq 14 0).symm.trans wb14_0.down
-noncomputable def wb14_1 : PLift (cBS1 14 1 = 65070) := ⟨by decide +kernel⟩
-lemma w14_1 : cS1 mc 14 1 = 65070 := (cBS1_eq 14 1).symm.trans wb14_1.down
-noncomputable def wb14_2 : PLift (cBS1 14 2 = 40370) := ⟨by decide +kernel⟩
-lemma w14_2 : cS1 mc 14 2 = 40370 := (cBS1_eq 14 2).symm.trans wb14_2.down
-noncomputable def wb14_3 : PLift (cBS1 14 3 = 26578) := ⟨by decide +kernel⟩
-lemma w14_3 : cS1 mc 14 3 = 26578 := (cBS1_eq 14 3).symm.trans wb14_3.down
-noncomputable def wb14_4 : PLift (cBS1 14 4 = 15292) := ⟨by decide +kernel⟩
-lemma w14_4 : cS1 mc 14 4 = 15292 := (cBS1_eq 14 4).symm.trans wb14_4.down
-noncomputable def wb14_5 : PLift (cBS1 14 5 = 8248) := ⟨by decide +kernel⟩
-lemma w14_5 : cS1 mc 14 5 = 8248 := (cBS1_eq 14 5).symm.trans wb14_5.down
-noncomputable def wb14_6 : PLift (cBS1 14 6 = 4081) := ⟨by decide +kernel⟩
-lemma w14_6 : cS1 mc 14 6 = 4081 := (cBS1_eq 14 6).symm.trans wb14_6.down
-noncomputable def wb14_7 : PLift (cBS1 14 7 = 1790) := ⟨by decide +kernel⟩
-lemma w14_7 : cS1 mc 14 7 = 1790 := (cBS1_eq 14 7).symm.trans wb14_7.down
-noncomputable def wb14_8 : PLift (cBS1 14 8 = 660) := ⟨by decide +kernel⟩
-lemma w14_8 : cS1 mc 14 8 = 660 := (cBS1_eq 14 8).symm.trans wb14_8.down
-noncomputable def wb14_9 : PLift (cBS1 14 9 = 196) := ⟨by decide +kernel⟩
-lemma w14_9 : cS1 mc 14 9 = 196 := (cBS1_eq 14 9).symm.trans wb14_9.down
-noncomputable def wb14_10 : PLift (cBS1 14 10 = 50) := ⟨by decide +kernel⟩
-lemma w14_10 : cS1 mc 14 10 = 50 := (cBS1_eq 14 10).symm.trans wb14_10.down
-noncomputable def wb14_11 : PLift (cBS1 14 11 = 16) := ⟨by decide +kernel⟩
-lemma w14_11 : cS1 mc 14 11 = 16 := (cBS1_eq 14 11).symm.trans wb14_11.down
-noncomputable def wb14_12 : PLift (cBS1 14 12 = 8) := ⟨by decide +kernel⟩
-lemma w14_12 : cS1 mc 14 12 = 8 := (cBS1_eq 14 12).symm.trans wb14_12.down
-noncomputable def wb14_13 : PLift (cBS1 14 13 = 0) := ⟨by decide +kernel⟩
-lemma w14_13 : cS1 mc 14 13 = 0 := (cBS1_eq 14 13).symm.trans wb14_13.down
-noncomputable def wb14_14 : PLift (cBS1 14 14 = 1) := ⟨by decide +kernel⟩
-lemma w14_14 : cS1 mc 14 14 = 1 := (cBS1_eq 14 14).symm.trans wb14_14.down
+def w14_0 := bs1 14 0 81746
+def w14_1 := bs1 14 1 65070
+def w14_2 := bs1 14 2 40370
+def w14_3 := bs1 14 3 26578
+def w14_4 := bs1 14 4 15292
+def w14_5 := bs1 14 5 8248
+def w14_6 := bs1 14 6 4081
+def w14_7 := bs1 14 7 1790
+def w14_8 := bs1 14 8 660
+def w14_9 := bs1 14 9 196
+def w14_10 := bs1 14 10 50
+def w14_11 := bs1 14 11 16
+def w14_12 := bs1 14 12 8
+def w14_13 := bs1 14 13 0
+def w14_14 := bs1 14 14 1
 lemma w14 : cF mc 14 = 244106 := by
   simp [cF, Finset.sum_range_succ, w14_0, w14_1, w14_2, w14_3, w14_4, w14_5, w14_6, w14_7, w14_8,
     w14_9, w14_10, w14_11, w14_12, w14_13, w14_14]
-noncomputable def wb15_0 : PLift (cBS1 15 0 = 126886) := ⟨by decide +kernel⟩
-lemma w15_0 : cS1 mc 15 0 = 126886 := (cBS1_eq 15 0).symm.trans wb15_0.down
-noncomputable def wb15_1 : PLift (cBS1 15 1 = 101074) := ⟨by decide +kernel⟩
-lemma w15_1 : cS1 mc 15 1 = 101074 := (cBS1_eq 15 1).symm.trans wb15_1.down
-noncomputable def wb15_2 : PLift (cBS1 15 2 = 65070) := ⟨by decide +kernel⟩
-lemma w15_2 : cS1 mc 15 2 = 65070 := (cBS1_eq 15 2).symm.trans wb15_2.down
-noncomputable def wb15_3 : PLift (cBS1 15 3 = 43926) := ⟨by decide +kernel⟩
-lemma w15_3 : cS1 mc 15 3 = 43926 := (cBS1_eq 15 3).symm.trans wb15_3.down
-noncomputable def wb15_4 : PLift (cBS1 15 4 = 26578) := ⟨by decide +kernel⟩
-lemma w15_4 : cS1 mc 15 4 = 26578 := (cBS1_eq 15 4).symm.trans wb15_4.down
-noncomputable def wb15_5 : PLift (cBS1 15 5 = 15292) := ⟨by decide +kernel⟩
-lemma w15_5 : cS1 mc 15 5 = 15292 := (cBS1_eq 15 5).symm.trans wb15_5.down
-noncomputable def wb15_6 : PLift (cBS1 15 6 = 8248) := ⟨by decide +kernel⟩
-lemma w15_6 : cS1 mc 15 6 = 8248 := (cBS1_eq 15 6).symm.trans wb15_6.down
-noncomputable def wb15_7 : PLift (cBS1 15 7 = 4081) := ⟨by decide +kernel⟩
-lemma w15_7 : cS1 mc 15 7 = 4081 := (cBS1_eq 15 7).symm.trans wb15_7.down
-noncomputable def wb15_8 : PLift (cBS1 15 8 = 1790) := ⟨by decide +kernel⟩
-lemma w15_8 : cS1 mc 15 8 = 1790 := (cBS1_eq 15 8).symm.trans wb15_8.down
-noncomputable def wb15_9 : PLift (cBS1 15 9 = 660) := ⟨by decide +kernel⟩
-lemma w15_9 : cS1 mc 15 9 = 660 := (cBS1_eq 15 9).symm.trans wb15_9.down
-noncomputable def wb15_10 : PLift (cBS1 15 10 = 196) := ⟨by decide +kernel⟩
-lemma w15_10 : cS1 mc 15 10 = 196 := (cBS1_eq 15 10).symm.trans wb15_10.down
-noncomputable def wb15_11 : PLift (cBS1 15 11 = 50) := ⟨by decide +kernel⟩
-lemma w15_11 : cS1 mc 15 11 = 50 := (cBS1_eq 15 11).symm.trans wb15_11.down
-noncomputable def wb15_12 : PLift (cBS1 15 12 = 16) := ⟨by decide +kernel⟩
-lemma w15_12 : cS1 mc 15 12 = 16 := (cBS1_eq 15 12).symm.trans wb15_12.down
-noncomputable def wb15_13 : PLift (cBS1 15 13 = 8) := ⟨by decide +kernel⟩
-lemma w15_13 : cS1 mc 15 13 = 8 := (cBS1_eq 15 13).symm.trans wb15_13.down
-noncomputable def wb15_14 : PLift (cBS1 15 14 = 0) := ⟨by decide +kernel⟩
-lemma w15_14 : cS1 mc 15 14 = 0 := (cBS1_eq 15 14).symm.trans wb15_14.down
-noncomputable def wb15_15 : PLift (cBS1 15 15 = 1) := ⟨by decide +kernel⟩
-lemma w15_15 : cS1 mc 15 15 = 1 := (cBS1_eq 15 15).symm.trans wb15_15.down
+def w15_0 := bs1 15 0 126886
+def w15_1 := bs1 15 1 101074
+def w15_2 := bs1 15 2 65070
+def w15_3 := bs1 15 3 43926
+def w15_4 := bs1 15 4 26578
+def w15_5 := bs1 15 5 15292
+def w15_6 := bs1 15 6 8248
+def w15_7 := bs1 15 7 4081
+def w15_8 := bs1 15 8 1790
+def w15_9 := bs1 15 9 660
+def w15_10 := bs1 15 10 196
+def w15_11 := bs1 15 11 50
+def w15_12 := bs1 15 12 16
+def w15_13 := bs1 15 13 8
+def w15_14 := bs1 15 14 0
+def w15_15 := bs1 15 15 1
 lemma w15 : cF mc 15 = 393876 := by
   simp [cF, Finset.sum_range_succ, w15_0, w15_1, w15_2, w15_3, w15_4, w15_5, w15_6, w15_7, w15_8,
     w15_9, w15_10, w15_11, w15_12, w15_13, w15_14, w15_15]
-noncomputable def wb16_0_0 : PLift (cBS2 16 0 0 = 49242) := ⟨by decide +kernel⟩
-lemma w16_0_0 : cS2 mc 16 0 0 = 49242 := (cBS2_eq 16 0 0).symm.trans wb16_0_0.down
-noncomputable def wb16_0_1 : PLift (cBS2 16 0 1 = 46175) := ⟨by decide +kernel⟩
-lemma w16_0_1 : cS2 mc 16 0 1 = 46175 := (cBS2_eq 16 0 1).symm.trans wb16_0_1.down
-noncomputable def wb16_0_2 : PLift (cBS2 16 0 2 = 34354) := ⟨by decide +kernel⟩
-lemma w16_0_2 : cS2 mc 16 0 2 = 34354 := (cBS2_eq 16 0 2).symm.trans wb16_0_2.down
-noncomputable def wb16_0_3 : PLift (cBS2 16 0 3 = 23399) := ⟨by decide +kernel⟩
-lemma w16_0_3 : cS2 mc 16 0 3 = 23399 := (cBS2_eq 16 0 3).symm.trans wb16_0_3.down
-noncomputable def wb16_0_4 : PLift (cBS2 16 0 4 = 15448) := ⟨by decide +kernel⟩
-lemma w16_0_4 : cS2 mc 16 0 4 = 15448 := (cBS2_eq 16 0 4).symm.trans wb16_0_4.down
-noncomputable def wb16_0_5 : PLift (cBS2 16 0 5 = 9821) := ⟨by decide +kernel⟩
-lemma w16_0_5 : cS2 mc 16 0 5 = 9821 := (cBS2_eq 16 0 5).symm.trans wb16_0_5.down
-noncomputable def wb16_0_6 : PLift (cBS2 16 0 6 = 5958) := ⟨by decide +kernel⟩
-lemma w16_0_6 : cS2 mc 16 0 6 = 5958 := (cBS2_eq 16 0 6).symm.trans wb16_0_6.down
-noncomputable def wb16_0_7 : PLift (cBS2 16 0 7 = 3404) := ⟨by decide +kernel⟩
-lemma w16_0_7 : cS2 mc 16 0 7 = 3404 := (cBS2_eq 16 0 7).symm.trans wb16_0_7.down
-noncomputable def wb16_0_8 : PLift (cBS2 16 0 8 = 1795) := ⟨by decide +kernel⟩
-lemma w16_0_8 : cS2 mc 16 0 8 = 1795 := (cBS2_eq 16 0 8).symm.trans wb16_0_8.down
-noncomputable def wb16_0_9 : PLift (cBS2 16 0 9 = 845) := ⟨by decide +kernel⟩
-lemma w16_0_9 : cS2 mc 16 0 9 = 845 := (cBS2_eq 16 0 9).symm.trans wb16_0_9.down
-noncomputable def wb16_0_10 : PLift (cBS2 16 0 10 = 334) := ⟨by decide +kernel⟩
-lemma w16_0_10 : cS2 mc 16 0 10 = 334 := (cBS2_eq 16 0 10).symm.trans wb16_0_10.down
-noncomputable def wb16_0_11 : PLift (cBS2 16 0 11 = 97) := ⟨by decide +kernel⟩
-lemma w16_0_11 : cS2 mc 16 0 11 = 97 := (cBS2_eq 16 0 11).symm.trans wb16_0_11.down
-noncomputable def wb16_0_12 : PLift (cBS2 16 0 12 = 14) := ⟨by decide +kernel⟩
-lemma w16_0_12 : cS2 mc 16 0 12 = 14 := (cBS2_eq 16 0 12).symm.trans wb16_0_12.down
-noncomputable def wb16_0_13 : PLift (cBS2 16 0 13 = 0) := ⟨by decide +kernel⟩
-lemma w16_0_13 : cS2 mc 16 0 13 = 0 := (cBS2_eq 16 0 13).symm.trans wb16_0_13.down
-noncomputable def wb16_0_14 : PLift (cBS2 16 0 14 = 0) := ⟨by decide +kernel⟩
-lemma w16_0_14 : cS2 mc 16 0 14 = 0 := (cBS2_eq 16 0 14).symm.trans wb16_0_14.down
-noncomputable def wb16_0_15 : PLift (cBS2 16 0 15 = 0) := ⟨by decide +kernel⟩
-lemma w16_0_15 : cS2 mc 16 0 15 = 0 := (cBS2_eq 16 0 15).symm.trans wb16_0_15.down
-noncomputable def wb16_0_16 : PLift (cBS2 16 0 16 = 0) := ⟨by decide +kernel⟩
-lemma w16_0_16 : cS2 mc 16 0 16 = 0 := (cBS2_eq 16 0 16).symm.trans wb16_0_16.down
-noncomputable def wb16_1_0 : PLift (cBS2 16 1 0 = 45134) := ⟨by decide +kernel⟩
-lemma w16_1_0 : cS2 mc 16 1 0 = 45134 := (cBS2_eq 16 1 0).symm.trans wb16_1_0.down
-noncomputable def wb16_1_1 : PLift (cBS2 16 1 1 = 35720) := ⟨by decide +kernel⟩
-lemma w16_1_1 : cS2 mc 16 1 1 = 35720 := (cBS2_eq 16 1 1).symm.trans wb16_1_1.down
-noncomputable def wb16_1_2 : PLift (cBS2 16 1 2 = 25982) := ⟨by decide +kernel⟩
-lemma w16_1_2 : cS2 mc 16 1 2 = 25982 := (cBS2_eq 16 1 2).symm.trans wb16_1_2.down
-noncomputable def wb16_1_3 : PLift (cBS2 16 1 3 = 17557) := ⟨by decide +kernel⟩
-lemma w16_1_3 : cS2 mc 16 1 3 = 17557 := (cBS2_eq 16 1 3).symm.trans wb16_1_3.down
-noncomputable def wb16_1_4 : PLift (cBS2 16 1 4 = 11504) := ⟨by decide +kernel⟩
-lemma w16_1_4 : cS2 mc 16 1 4 = 11504 := (cBS2_eq 16 1 4).symm.trans wb16_1_4.down
-noncomputable def wb16_1_5 : PLift (cBS2 16 1 5 = 7263) := ⟨by decide +kernel⟩
-lemma w16_1_5 : cS2 mc 16 1 5 = 7263 := (cBS2_eq 16 1 5).symm.trans wb16_1_5.down
-noncomputable def wb16_1_6 : PLift (cBS2 16 1 6 = 4379) := ⟨by decide +kernel⟩
-lemma w16_1_6 : cS2 mc 16 1 6 = 4379 := (cBS2_eq 16 1 6).symm.trans wb16_1_6.down
-noncomputable def wb16_1_7 : PLift (cBS2 16 1 7 = 2488) := ⟨by decide +kernel⟩
-lemma w16_1_7 : cS2 mc 16 1 7 = 2488 := (cBS2_eq 16 1 7).symm.trans wb16_1_7.down
-noncomputable def wb16_1_8 : PLift (cBS2 16 1 8 = 1304) := ⟨by decide +kernel⟩
-lemma w16_1_8 : cS2 mc 16 1 8 = 1304 := (cBS2_eq 16 1 8).symm.trans wb16_1_8.down
-noncomputable def wb16_1_9 : PLift (cBS2 16 1 9 = 607) := ⟨by decide +kernel⟩
-lemma w16_1_9 : cS2 mc 16 1 9 = 607 := (cBS2_eq 16 1 9).symm.trans wb16_1_9.down
-noncomputable def wb16_1_10 : PLift (cBS2 16 1 10 = 232) := ⟨by decide +kernel⟩
-lemma w16_1_10 : cS2 mc 16 1 10 = 232 := (cBS2_eq 16 1 10).symm.trans wb16_1_10.down
-noncomputable def wb16_1_11 : PLift (cBS2 16 1 11 = 61) := ⟨by decide +kernel⟩
-lemma w16_1_11 : cS2 mc 16 1 11 = 61 := (cBS2_eq 16 1 11).symm.trans wb16_1_11.down
-noncomputable def wb16_1_12 : PLift (cBS2 16 1 12 = 10) := ⟨by decide +kernel⟩
-lemma w16_1_12 : cS2 mc 16 1 12 = 10 := (cBS2_eq 16 1 12).symm.trans wb16_1_12.down
-noncomputable def wb16_1_13 : PLift (cBS2 16 1 13 = 1) := ⟨by decide +kernel⟩
-lemma w16_1_13 : cS2 mc 16 1 13 = 1 := (cBS2_eq 16 1 13).symm.trans wb16_1_13.down
-noncomputable def wb16_1_14 : PLift (cBS2 16 1 14 = 0) := ⟨by decide +kernel⟩
-lemma w16_1_14 : cS2 mc 16 1 14 = 0 := (cBS2_eq 16 1 14).symm.trans wb16_1_14.down
-noncomputable def wb16_1_15 : PLift (cBS2 16 1 15 = 0) := ⟨by decide +kernel⟩
-lemma w16_1_15 : cS2 mc 16 1 15 = 0 := (cBS2_eq 16 1 15).symm.trans wb16_1_15.down
-noncomputable def wb16_2_0 : PLift (cBS2 16 2 0 = 31152) := ⟨by decide +kernel⟩
-lemma w16_2_0 : cS2 mc 16 2 0 = 31152 := (cBS2_eq 16 2 0).symm.trans wb16_2_0.down
-noncomputable def wb16_2_1 : PLift (cBS2 16 2 1 = 24516) := ⟨by decide +kernel⟩
-lemma w16_2_1 : cS2 mc 16 2 1 = 24516 := (cBS2_eq 16 2 1).symm.trans wb16_2_1.down
-noncomputable def wb16_2_2 : PLift (cBS2 16 2 2 = 17557) := ⟨by decide +kernel⟩
-lemma w16_2_2 : cS2 mc 16 2 2 = 17557 := (cBS2_eq 16 2 2).symm.trans wb16_2_2.down
-noncomputable def wb16_2_3 : PLift (cBS2 16 2 3 = 11504) := ⟨by decide +kernel⟩
-lemma w16_2_3 : cS2 mc 16 2 3 = 11504 := (cBS2_eq 16 2 3).symm.trans wb16_2_3.down
-noncomputable def wb16_2_4 : PLift (cBS2 16 2 4 = 7263) := ⟨by decide +kernel⟩
-lemma w16_2_4 : cS2 mc 16 2 4 = 7263 := (cBS2_eq 16 2 4).symm.trans wb16_2_4.down
-noncomputable def wb16_2_5 : PLift (cBS2 16 2 5 = 4379) := ⟨by decide +kernel⟩
-lemma w16_2_5 : cS2 mc 16 2 5 = 4379 := (cBS2_eq 16 2 5).symm.trans wb16_2_5.down
-noncomputable def wb16_2_6 : PLift (cBS2 16 2 6 = 2488) := ⟨by decide +kernel⟩
-lemma w16_2_6 : cS2 mc 16 2 6 = 2488 := (cBS2_eq 16 2 6).symm.trans wb16_2_6.down
-noncomputable def wb16_2_7 : PLift (cBS2 16 2 7 = 1304) := ⟨by decide +kernel⟩
-lemma w16_2_7 : cS2 mc 16 2 7 = 1304 := (cBS2_eq 16 2 7).symm.trans wb16_2_7.down
-noncomputable def wb16_2_8 : PLift (cBS2 16 2 8 = 607) := ⟨by decide +kernel⟩
-lemma w16_2_8 : cS2 mc 16 2 8 = 607 := (cBS2_eq 16 2 8).symm.trans wb16_2_8.down
-noncomputable def wb16_2_9 : PLift (cBS2 16 2 9 = 232) := ⟨by decide +kernel⟩
-lemma w16_2_9 : cS2 mc 16 2 9 = 232 := (cBS2_eq 16 2 9).symm.trans wb16_2_9.down
-noncomputable def wb16_2_10 : PLift (cBS2 16 2 10 = 61) := ⟨by decide +kernel⟩
-lemma w16_2_10 : cS2 mc 16 2 10 = 61 := (cBS2_eq 16 2 10).symm.trans wb16_2_10.down
-noncomputable def wb16_2_11 : PLift (cBS2 16 2 11 = 10) := ⟨by decide +kernel⟩
-lemma w16_2_11 : cS2 mc 16 2 11 = 10 := (cBS2_eq 16 2 11).symm.trans wb16_2_11.down
-noncomputable def wb16_2_12 : PLift (cBS2 16 2 12 = 1) := ⟨by decide +kernel⟩
-lemma w16_2_12 : cS2 mc 16 2 12 = 1 := (cBS2_eq 16 2 12).symm.trans wb16_2_12.down
-noncomputable def wb16_2_13 : PLift (cBS2 16 2 13 = 0) := ⟨by decide +kernel⟩
-lemma w16_2_13 : cS2 mc 16 2 13 = 0 := (cBS2_eq 16 2 13).symm.trans wb16_2_13.down
-noncomputable def wb16_2_14 : PLift (cBS2 16 2 14 = 0) := ⟨by decide +kernel⟩
-lemma w16_2_14 : cS2 mc 16 2 14 = 0 := (cBS2_eq 16 2 14).symm.trans wb16_2_14.down
-noncomputable def wb16_3_0 : PLift (cBS2 16 3 0 = 23457) := ⟨by decide +kernel⟩
-lemma w16_3_0 : cS2 mc 16 3 0 = 23457 := (cBS2_eq 16 3 0).symm.trans wb16_3_0.down
-noncomputable def wb16_3_1 : PLift (cBS2 16 3 1 = 16703) := ⟨by decide +kernel⟩
-lemma w16_3_1 : cS2 mc 16 3 1 = 16703 := (cBS2_eq 16 3 1).symm.trans wb16_3_1.down
-noncomputable def wb16_3_2 : PLift (cBS2 16 3 2 = 11938) := ⟨by decide +kernel⟩
-lemma w16_3_2 : cS2 mc 16 3 2 = 11938 := (cBS2_eq 16 3 2).symm.trans wb16_3_2.down
-noncomputable def wb16_3_3 : PLift (cBS2 16 3 3 = 7617) := ⟨by decide +kernel⟩
-lemma w16_3_3 : cS2 mc 16 3 3 = 7617 := (cBS2_eq 16 3 3).symm.trans wb16_3_3.down
-noncomputable def wb16_3_4 : PLift (cBS2 16 3 4 = 4661) := ⟨by decide +kernel⟩
-lemma w16_3_4 : cS2 mc 16 3 4 = 4661 := (cBS2_eq 16 3 4).symm.trans wb16_3_4.down
-noncomputable def wb16_3_5 : PLift (cBS2 16 3 5 = 2706) := ⟨by decide +kernel⟩
-lemma w16_3_5 : cS2 mc 16 3 5 = 2706 := (cBS2_eq 16 3 5).symm.trans wb16_3_5.down
-noncomputable def wb16_3_6 : PLift (cBS2 16 3 6 = 1466) := ⟨by decide +kernel⟩
-lemma w16_3_6 : cS2 mc 16 3 6 = 1466 := (cBS2_eq 16 3 6).symm.trans wb16_3_6.down
-noncomputable def wb16_3_7 : PLift (cBS2 16 3 7 = 721) := ⟨by decide +kernel⟩
-lemma w16_3_7 : cS2 mc 16 3 7 = 721 := (cBS2_eq 16 3 7).symm.trans wb16_3_7.down
-noncomputable def wb16_3_8 : PLift (cBS2 16 3 8 = 306) := ⟨by decide +kernel⟩
-lemma w16_3_8 : cS2 mc 16 3 8 = 306 := (cBS2_eq 16 3 8).symm.trans wb16_3_8.down
-noncomputable def wb16_3_9 : PLift (cBS2 16 3 9 = 103) := ⟨by decide +kernel⟩
-lemma w16_3_9 : cS2 mc 16 3 9 = 103 := (cBS2_eq 16 3 9).symm.trans wb16_3_9.down
-noncomputable def wb16_3_10 : PLift (cBS2 16 3 10 = 28) := ⟨by decide +kernel⟩
-lemma w16_3_10 : cS2 mc 16 3 10 = 28 := (cBS2_eq 16 3 10).symm.trans wb16_3_10.down
-noncomputable def wb16_3_11 : PLift (cBS2 16 3 11 = 8) := ⟨by decide +kernel⟩
-lemma w16_3_11 : cS2 mc 16 3 11 = 8 := (cBS2_eq 16 3 11).symm.trans wb16_3_11.down
-noncomputable def wb16_3_12 : PLift (cBS2 16 3 12 = 1) := ⟨by decide +kernel⟩
-lemma w16_3_12 : cS2 mc 16 3 12 = 1 := (cBS2_eq 16 3 12).symm.trans wb16_3_12.down
-noncomputable def wb16_3_13 : PLift (cBS2 16 3 13 = 1) := ⟨by decide +kernel⟩
-lemma w16_3_13 : cS2 mc 16 3 13 = 1 := (cBS2_eq 16 3 13).symm.trans wb16_3_13.down
-noncomputable def wb16_4_0 : PLift (cBS2 16 4 0 = 15499) := ⟨by decide +kernel⟩
-lemma w16_4_0 : cS2 mc 16 4 0 = 15499 := (cBS2_eq 16 4 0).symm.trans wb16_4_0.down
-noncomputable def wb16_4_1 : PLift (cBS2 16 4 1 = 10809) := ⟨by decide +kernel⟩
-lemma w16_4_1 : cS2 mc 16 4 1 = 10809 := (cBS2_eq 16 4 1).symm.trans wb16_4_1.down
-noncomputable def wb16_4_2 : PLift (cBS2 16 4 2 = 7617) := ⟨by decide +kernel⟩
-lemma w16_4_2 : cS2 mc 16 4 2 = 7617 := (cBS2_eq 16 4 2).symm.trans wb16_4_2.down
-noncomputable def wb16_4_3 : PLift (cBS2 16 4 3 = 4661) := ⟨by decide +kernel⟩
-lemma w16_4_3 : cS2 mc 16 4 3 = 4661 := (cBS2_eq 16 4 3).symm.trans wb16_4_3.down
-noncomputable def wb16_4_4 : PLift (cBS2 16 4 4 = 2706) := ⟨by decide +kernel⟩
-lemma w16_4_4 : cS2 mc 16 4 4 = 2706 := (cBS2_eq 16 4 4).symm.trans wb16_4_4.down
-noncomputable def wb16_4_5 : PLift (cBS2 16 4 5 = 1466) := ⟨by decide +kernel⟩
-lemma w16_4_5 : cS2 mc 16 4 5 = 1466 := (cBS2_eq 16 4 5).symm.trans wb16_4_5.down
-noncomputable def wb16_4_6 : PLift (cBS2 16 4 6 = 721) := ⟨by decide +kernel⟩
-lemma w16_4_6 : cS2 mc 16 4 6 = 721 := (cBS2_eq 16 4 6).symm.trans wb16_4_6.down
-noncomputable def wb16_4_7 : PLift (cBS2 16 4 7 = 306) := ⟨by decide +kernel⟩
-lemma w16_4_7 : cS2 mc 16 4 7 = 306 := (cBS2_eq 16 4 7).symm.trans wb16_4_7.down
-noncomputable def wb16_4_8 : PLift (cBS2 16 4 8 = 103) := ⟨by decide +kernel⟩
-lemma w16_4_8 : cS2 mc 16 4 8 = 103 := (cBS2_eq 16 4 8).symm.trans wb16_4_8.down
-noncomputable def wb16_4_9 : PLift (cBS2 16 4 9 = 28) := ⟨by decide +kernel⟩
-lemma w16_4_9 : cS2 mc 16 4 9 = 28 := (cBS2_eq 16 4 9).symm.trans wb16_4_9.down
-noncomputable def wb16_4_10 : PLift (cBS2 16 4 10 = 8) := ⟨by decide +kernel⟩
-lemma w16_4_10 : cS2 mc 16 4 10 = 8 := (cBS2_eq 16 4 10).symm.trans wb16_4_10.down
-noncomputable def wb16_4_11 : PLift (cBS2 16 4 11 = 1) := ⟨by decide +kernel⟩
-lemma w16_4_11 : cS2 mc 16 4 11 = 1 := (cBS2_eq 16 4 11).symm.trans wb16_4_11.down
-noncomputable def wb16_4_12 : PLift (cBS2 16 4 12 = 1) := ⟨by decide +kernel⟩
-lemma w16_4_12 : cS2 mc 16 4 12 = 1 := (cBS2_eq 16 4 12).symm.trans wb16_4_12.down
-noncomputable def wb16_5_0 : PLift (cBS2 16 5 0 = 9866) := ⟨by decide +kernel⟩
-lemma w16_5_0 : cS2 mc 16 5 0 = 9866 := (cBS2_eq 16 5 0).symm.trans wb16_5_0.down
-noncomputable def wb16_5_1 : PLift (cBS2 16 5 1 = 6711) := ⟨by decide +kernel⟩
-lemma w16_5_1 : cS2 mc 16 5 1 = 6711 := (cBS2_eq 16 5 1).symm.trans wb16_5_1.down
-noncomputable def wb16_5_2 : PLift (cBS2 16 5 2 = 4661) := ⟨by decide +kernel⟩
-lemma w16_5_2 : cS2 mc 16 5 2 = 4661 := (cBS2_eq 16 5 2).symm.trans wb16_5_2.down
-noncomputable def wb16_5_3 : PLift (cBS2 16 5 3 = 2706) := ⟨by decide +kernel⟩
-lemma w16_5_3 : cS2 mc 16 5 3 = 2706 := (cBS2_eq 16 5 3).symm.trans wb16_5_3.down
-noncomputable def wb16_5_4 : PLift (cBS2 16 5 4 = 1466) := ⟨by decide +kernel⟩
-lemma w16_5_4 : cS2 mc 16 5 4 = 1466 := (cBS2_eq 16 5 4).symm.trans wb16_5_4.down
-noncomputable def wb16_5_5 : PLift (cBS2 16 5 5 = 721) := ⟨by decide +kernel⟩
-lemma w16_5_5 : cS2 mc 16 5 5 = 721 := (cBS2_eq 16 5 5).symm.trans wb16_5_5.down
-noncomputable def wb16_5_6 : PLift (cBS2 16 5 6 = 306) := ⟨by decide +kernel⟩
-lemma w16_5_6 : cS2 mc 16 5 6 = 306 := (cBS2_eq 16 5 6).symm.trans wb16_5_6.down
-noncomputable def wb16_5_7 : PLift (cBS2 16 5 7 = 103) := ⟨by decide +kernel⟩
-lemma w16_5_7 : cS2 mc 16 5 7 = 103 := (cBS2_eq 16 5 7).symm.trans wb16_5_7.down
-noncomputable def wb16_5_8 : PLift (cBS2 16 5 8 = 28) := ⟨by decide +kernel⟩
-lemma w16_5_8 : cS2 mc 16 5 8 = 28 := (cBS2_eq 16 5 8).symm.trans wb16_5_8.down
-noncomputable def wb16_5_9 : PLift (cBS2 16 5 9 = 8) := ⟨by decide +kernel⟩
-lemma w16_5_9 : cS2 mc 16 5 9 = 8 := (cBS2_eq 16 5 9).symm.trans wb16_5_9.down
-noncomputable def wb16_5_10 : PLift (cBS2 16 5 10 = 1) := ⟨by decide +kernel⟩
-lemma w16_5_10 : cS2 mc 16 5 10 = 1 := (cBS2_eq 16 5 10).symm.trans wb16_5_10.down
-noncomputable def wb16_5_11 : PLift (cBS2 16 5 11 = 1) := ⟨by decide +kernel⟩
-lemma w16_5_11 : cS2 mc 16 5 11 = 1 := (cBS2_eq 16 5 11).symm.trans wb16_5_11.down
-noncomputable def wb16_6_0 : PLift (cBS2 16 6 0 = 5998) := ⟨by decide +kernel⟩
-lemma w16_6_0 : cS2 mc 16 6 0 = 5998 := (cBS2_eq 16 6 0).symm.trans wb16_6_0.down
-noncomputable def wb16_6_1 : PLift (cBS2 16 6 1 = 3954) := ⟨by decide +kernel⟩
-lemma w16_6_1 : cS2 mc 16 6 1 = 3954 := (cBS2_eq 16 6 1).symm.trans wb16_6_1.down
-noncomputable def wb16_6_2 : PLift (cBS2 16 6 2 = 2706) := ⟨by decide +kernel⟩
-lemma w16_6_2 : cS2 mc 16 6 2 = 2706 := (cBS2_eq 16 6 2).symm.trans wb16_6_2.down
-noncomputable def wb16_6_3 : PLift (cBS2 16 6 3 = 1466) := ⟨by decide +kernel⟩
-lemma w16_6_3 : cS2 mc 16 6 3 = 1466 := (cBS2_eq 16 6 3).symm.trans wb16_6_3.down
-noncomputable def wb16_6_4 : PLift (cBS2 16 6 4 = 721) := ⟨by decide +kernel⟩
-lemma w16_6_4 : cS2 mc 16 6 4 = 721 := (cBS2_eq 16 6 4).symm.trans wb16_6_4.down
-noncomputable def wb16_6_5 : PLift (cBS2 16 6 5 = 306) := ⟨by decide +kernel⟩
-lemma w16_6_5 : cS2 mc 16 6 5 = 306 := (cBS2_eq 16 6 5).symm.trans wb16_6_5.down
-noncomputable def wb16_6_6 : PLift (cBS2 16 6 6 = 103) := ⟨by decide +kernel⟩
-lemma w16_6_6 : cS2 mc 16 6 6 = 103 := (cBS2_eq 16 6 6).symm.trans wb16_6_6.down
-noncomputable def wb16_6_7 : PLift (cBS2 16 6 7 = 28) := ⟨by decide +kernel⟩
-lemma w16_6_7 : cS2 mc 16 6 7 = 28 := (cBS2_eq 16 6 7).symm.trans wb16_6_7.down
-noncomputable def wb16_6_8 : PLift (cBS2 16 6 8 = 8) := ⟨by decide +kernel⟩
-lemma w16_6_8 : cS2 mc 16 6 8 = 8 := (cBS2_eq 16 6 8).symm.trans wb16_6_8.down
-noncomputable def wb16_6_9 : PLift (cBS2 16 6 9 = 1) := ⟨by decide +kernel⟩
-lemma w16_6_9 : cS2 mc 16 6 9 = 1 := (cBS2_eq 16 6 9).symm.trans wb16_6_9.down
-noncomputable def wb16_6_10 : PLift (cBS2 16 6 10 = 1) := ⟨by decide +kernel⟩
-lemma w16_6_10 : cS2 mc 16 6 10 = 1 := (cBS2_eq 16 6 10).symm.trans wb16_6_10.down
-noncomputable def wb16_7_0 : PLift (cBS2 16 7 0 = 3440) := ⟨by decide +kernel⟩
-lemma w16_7_0 : cS2 mc 16 7 0 = 3440 := (cBS2_eq 16 7 0).symm.trans wb16_7_0.down
-noncomputable def wb16_7_1 : PLift (cBS2 16 7 1 = 2174) := ⟨by decide +kernel⟩
-lemma w16_7_1 : cS2 mc 16 7 1 = 2174 := (cBS2_eq 16 7 1).symm.trans wb16_7_1.down
-noncomputable def wb16_7_2 : PLift (cBS2 16 7 2 = 1466) := ⟨by decide +kernel⟩
-lemma w16_7_2 : cS2 mc 16 7 2 = 1466 := (cBS2_eq 16 7 2).symm.trans wb16_7_2.down
-noncomputable def wb16_7_3 : PLift (cBS2 16 7 3 = 721) := ⟨by decide +kernel⟩
-lemma w16_7_3 : cS2 mc 16 7 3 = 721 := (cBS2_eq 16 7 3).symm.trans wb16_7_3.down
-noncomputable def wb16_7_4 : PLift (cBS2 16 7 4 = 306) := ⟨by decide +kernel⟩
-lemma w16_7_4 : cS2 mc 16 7 4 = 306 := (cBS2_eq 16 7 4).symm.trans wb16_7_4.down
-noncomputable def wb16_7_5 : PLift (cBS2 16 7 5 = 103) := ⟨by decide +kernel⟩
-lemma w16_7_5 : cS2 mc 16 7 5 = 103 := (cBS2_eq 16 7 5).symm.trans wb16_7_5.down
-noncomputable def wb16_7_6 : PLift (cBS2 16 7 6 = 28) := ⟨by decide +kernel⟩
-lemma w16_7_6 : cS2 mc 16 7 6 = 28 := (cBS2_eq 16 7 6).symm.trans wb16_7_6.down
-noncomputable def wb16_7_7 : PLift (cBS2 16 7 7 = 8) := ⟨by decide +kernel⟩
-lemma w16_7_7 : cS2 mc 16 7 7 = 8 := (cBS2_eq 16 7 7).symm.trans wb16_7_7.down
-noncomputable def wb16_7_8 : PLift (cBS2 16 7 8 = 1) := ⟨by decide +kernel⟩
-lemma w16_7_8 : cS2 mc 16 7 8 = 1 := (cBS2_eq 16 7 8).symm.trans wb16_7_8.down
-noncomputable def wb16_7_9 : PLift (cBS2 16 7 9 = 1) := ⟨by decide +kernel⟩
-lemma w16_7_9 : cS2 mc 16 7 9 = 1 := (cBS2_eq 16 7 9).symm.trans wb16_7_9.down
-noncomputable def wb16_8_0 : PLift (cBS2 16 8 0 = 1828) := ⟨by decide +kernel⟩
-lemma w16_8_0 : cS2 mc 16 8 0 = 1828 := (cBS2_eq 16 8 0).symm.trans wb16_8_0.down
-noncomputable def wb16_8_1 : PLift (cBS2 16 8 1 = 1085) := ⟨by decide +kernel⟩
-lemma w16_8_1 : cS2 mc 16 8 1 = 1085 := (cBS2_eq 16 8 1).symm.trans wb16_8_1.down
-noncomputable def wb16_8_2 : PLift (cBS2 16 8 2 = 721) := ⟨by decide +kernel⟩
-lemma w16_8_2 : cS2 mc 16 8 2 = 721 := (cBS2_eq 16 8 2).symm.trans wb16_8_2.down
-noncomputable def wb16_8_3 : PLift (cBS2 16 8 3 = 306) := ⟨by decide +kernel⟩
-lemma w16_8_3 : cS2 mc 16 8 3 = 306 := (cBS2_eq 16 8 3).symm.trans wb16_8_3.down
-noncomputable def wb16_8_4 : PLift (cBS2 16 8 4 = 103) := ⟨by decide +kernel⟩
-lemma w16_8_4 : cS2 mc 16 8 4 = 103 := (cBS2_eq 16 8 4).symm.trans wb16_8_4.down
-noncomputable def wb16_8_5 : PLift (cBS2 16 8 5 = 28) := ⟨by decide +kernel⟩
-lemma w16_8_5 : cS2 mc 16 8 5 = 28 := (cBS2_eq 16 8 5).symm.trans wb16_8_5.down
-noncomputable def wb16_8_6 : PLift (cBS2 16 8 6 = 8) := ⟨by decide +kernel⟩
-lemma w16_8_6 : cS2 mc 16 8 6 = 8 := (cBS2_eq 16 8 6).symm.trans wb16_8_6.down
-noncomputable def wb16_8_7 : PLift (cBS2 16 8 7 = 1) := ⟨by decide +kernel⟩
-lemma w16_8_7 : cS2 mc 16 8 7 = 1 := (cBS2_eq 16 8 7).symm.trans wb16_8_7.down
-noncomputable def wb16_8_8 : PLift (cBS2 16 8 8 = 1) := ⟨by decide +kernel⟩
-lemma w16_8_8 : cS2 mc 16 8 8 = 1 := (cBS2_eq 16 8 8).symm.trans wb16_8_8.down
-noncomputable def wb16_9_0 : PLift (cBS2 16 9 0 = 876) := ⟨by decide +kernel⟩
-lemma w16_9_0 : cS2 mc 16 9 0 = 876 := (cBS2_eq 16 9 0).symm.trans wb16_9_0.down
-noncomputable def wb16_9_1 : PLift (cBS2 16 9 1 = 467) := ⟨by decide +kernel⟩
-lemma w16_9_1 : cS2 mc 16 9 1 = 467 := (cBS2_eq 16 9 1).symm.trans wb16_9_1.down
-noncomputable def wb16_9_2 : PLift (cBS2 16 9 2 = 306) := ⟨by decide +kernel⟩
-lemma w16_9_2 : cS2 mc 16 9 2 = 306 := (cBS2_eq 16 9 2).symm.trans wb16_9_2.down
-noncomputable def wb16_9_3 : PLift (cBS2 16 9 3 = 103) := ⟨by decide +kernel⟩
-lemma w16_9_3 : cS2 mc 16 9 3 = 103 := (cBS2_eq 16 9 3).symm.trans wb16_9_3.down
-noncomputable def wb16_9_4 : PLift (cBS2 16 9 4 = 28) := ⟨by decide +kernel⟩
-lemma w16_9_4 : cS2 mc 16 9 4 = 28 := (cBS2_eq 16 9 4).symm.trans wb16_9_4.down
-noncomputable def wb16_9_5 : PLift (cBS2 16 9 5 = 8) := ⟨by decide +kernel⟩
-lemma w16_9_5 : cS2 mc 16 9 5 = 8 := (cBS2_eq 16 9 5).symm.trans wb16_9_5.down
-noncomputable def wb16_9_6 : PLift (cBS2 16 9 6 = 1) := ⟨by decide +kernel⟩
-lemma w16_9_6 : cS2 mc 16 9 6 = 1 := (cBS2_eq 16 9 6).symm.trans wb16_9_6.down
-noncomputable def wb16_9_7 : PLift (cBS2 16 9 7 = 1) := ⟨by decide +kernel⟩
-lemma w16_9_7 : cS2 mc 16 9 7 = 1 := (cBS2_eq 16 9 7).symm.trans wb16_9_7.down
-noncomputable def wb16_10_0 : PLift (cBS2 16 10 0 = 364) := ⟨by decide +kernel⟩
-lemma w16_10_0 : cS2 mc 16 10 0 = 364 := (cBS2_eq 16 10 0).symm.trans wb16_10_0.down
-noncomputable def wb16_10_1 : PLift (cBS2 16 10 1 = 155) := ⟨by decide +kernel⟩
-lemma w16_10_1 : cS2 mc 16 10 1 = 155 := (cBS2_eq 16 10 1).symm.trans wb16_10_1.down
-noncomputable def wb16_10_2 : PLift (cBS2 16 10 2 = 103) := ⟨by decide +kernel⟩
-lemma w16_10_2 : cS2 mc 16 10 2 = 103 := (cBS2_eq 16 10 2).symm.trans wb16_10_2.down
-noncomputable def wb16_10_3 : PLift (cBS2 16 10 3 = 28) := ⟨by decide +kernel⟩
-lemma w16_10_3 : cS2 mc 16 10 3 = 28 := (cBS2_eq 16 10 3).symm.trans wb16_10_3.down
-noncomputable def wb16_10_4 : PLift (cBS2 16 10 4 = 8) := ⟨by decide +kernel⟩
-lemma w16_10_4 : cS2 mc 16 10 4 = 8 := (cBS2_eq 16 10 4).symm.trans wb16_10_4.down
-noncomputable def wb16_10_5 : PLift (cBS2 16 10 5 = 1) := ⟨by decide +kernel⟩
-lemma w16_10_5 : cS2 mc 16 10 5 = 1 := (cBS2_eq 16 10 5).symm.trans wb16_10_5.down
-noncomputable def wb16_10_6 : PLift (cBS2 16 10 6 = 1) := ⟨by decide +kernel⟩
-lemma w16_10_6 : cS2 mc 16 10 6 = 1 := (cBS2_eq 16 10 6).symm.trans wb16_10_6.down
-noncomputable def wb16_11_0 : PLift (cBS2 16 11 0 = 127) := ⟨by decide +kernel⟩
-lemma w16_11_0 : cS2 mc 16 11 0 = 127 := (cBS2_eq 16 11 0).symm.trans wb16_11_0.down
-noncomputable def wb16_11_1 : PLift (cBS2 16 11 1 = 31) := ⟨by decide +kernel⟩
-lemma w16_11_1 : cS2 mc 16 11 1 = 31 := (cBS2_eq 16 11 1).symm.trans wb16_11_1.down
-noncomputable def wb16_11_2 : PLift (cBS2 16 11 2 = 28) := ⟨by decide +kernel⟩
-lemma w16_11_2 : cS2 mc 16 11 2 = 28 := (cBS2_eq 16 11 2).symm.trans wb16_11_2.down
-noncomputable def wb16_11_3 : PLift (cBS2 16 11 3 = 8) := ⟨by decide +kernel⟩
-lemma w16_11_3 : cS2 mc 16 11 3 = 8 := (cBS2_eq 16 11 3).symm.trans wb16_11_3.down
-noncomputable def wb16_11_4 : PLift (cBS2 16 11 4 = 1) := ⟨by decide +kernel⟩
-lemma w16_11_4 : cS2 mc 16 11 4 = 1 := (cBS2_eq 16 11 4).symm.trans wb16_11_4.down
-noncomputable def wb16_11_5 : PLift (cBS2 16 11 5 = 1) := ⟨by decide +kernel⟩
-lemma w16_11_5 : cS2 mc 16 11 5 = 1 := (cBS2_eq 16 11 5).symm.trans wb16_11_5.down
-noncomputable def wb16_12_0 : PLift (cBS2 16 12 0 = 38) := ⟨by decide +kernel⟩
-lemma w16_12_0 : cS2 mc 16 12 0 = 38 := (cBS2_eq 16 12 0).symm.trans wb16_12_0.down
-noncomputable def wb16_12_1 : PLift (cBS2 16 12 1 = 2) := ⟨by decide +kernel⟩
-lemma w16_12_1 : cS2 mc 16 12 1 = 2 := (cBS2_eq 16 12 1).symm.trans wb16_12_1.down
-noncomputable def wb16_12_2 : PLift (cBS2 16 12 2 = 8) := ⟨by decide +kernel⟩
-lemma w16_12_2 : cS2 mc 16 12 2 = 8 := (cBS2_eq 16 12 2).symm.trans wb16_12_2.down
-noncomputable def wb16_12_3 : PLift (cBS2 16 12 3 = 1) := ⟨by decide +kernel⟩
-lemma w16_12_3 : cS2 mc 16 12 3 = 1 := (cBS2_eq 16 12 3).symm.trans wb16_12_3.down
-noncomputable def wb16_12_4 : PLift (cBS2 16 12 4 = 1) := ⟨by decide +kernel⟩
-lemma w16_12_4 : cS2 mc 16 12 4 = 1 := (cBS2_eq 16 12 4).symm.trans wb16_12_4.down
-noncomputable def wb16_13_0 : PLift (cBS2 16 13 0 = 13) := ⟨by decide +kernel⟩
-lemma w16_13_0 : cS2 mc 16 13 0 = 13 := (cBS2_eq 16 13 0).symm.trans wb16_13_0.down
-noncomputable def wb16_13_1 : PLift (cBS2 16 13 1 = 1) := ⟨by decide +kernel⟩
-lemma w16_13_1 : cS2 mc 16 13 1 = 1 := (cBS2_eq 16 13 1).symm.trans wb16_13_1.down
-noncomputable def wb16_13_2 : PLift (cBS2 16 13 2 = 1) := ⟨by decide +kernel⟩
-lemma w16_13_2 : cS2 mc 16 13 2 = 1 := (cBS2_eq 16 13 2).symm.trans wb16_13_2.down
-noncomputable def wb16_13_3 : PLift (cBS2 16 13 3 = 1) := ⟨by decide +kernel⟩
-lemma w16_13_3 : cS2 mc 16 13 3 = 1 := (cBS2_eq 16 13 3).symm.trans wb16_13_3.down
-noncomputable def wb16_14_0 : PLift (cBS2 16 14 0 = 7) := ⟨by decide +kernel⟩
-lemma w16_14_0 : cS2 mc 16 14 0 = 7 := (cBS2_eq 16 14 0).symm.trans wb16_14_0.down
-noncomputable def wb16_14_1 : PLift (cBS2 16 14 1 = 0) := ⟨by decide +kernel⟩
-lemma w16_14_1 : cS2 mc 16 14 1 = 0 := (cBS2_eq 16 14 1).symm.trans wb16_14_1.down
-noncomputable def wb16_14_2 : PLift (cBS2 16 14 2 = 1) := ⟨by decide +kernel⟩
-lemma w16_14_2 : cS2 mc 16 14 2 = 1 := (cBS2_eq 16 14 2).symm.trans wb16_14_2.down
-noncomputable def wb16_15_0 : PLift (cBS2 16 15 0 = 0) := ⟨by decide +kernel⟩
-lemma w16_15_0 : cS2 mc 16 15 0 = 0 := (cBS2_eq 16 15 0).symm.trans wb16_15_0.down
-noncomputable def wb16_15_1 : PLift (cBS2 16 15 1 = 0) := ⟨by decide +kernel⟩
-lemma w16_15_1 : cS2 mc 16 15 1 = 0 := (cBS2_eq 16 15 1).symm.trans wb16_15_1.down
-noncomputable def wb16_16_0 : PLift (cBS2 16 16 0 = 1) := ⟨by decide +kernel⟩
-lemma w16_16_0 : cS2 mc 16 16 0 = 1 := (cBS2_eq 16 16 0).symm.trans wb16_16_0.down
+def w16_0_0 := bs2 16 0 0 49242
+def w16_0_1 := bs2 16 0 1 46175
+def w16_0_2 := bs2 16 0 2 34354
+def w16_0_3 := bs2 16 0 3 23399
+def w16_0_4 := bs2 16 0 4 15448
+def w16_0_5 := bs2 16 0 5 9821
+def w16_0_6 := bs2 16 0 6 5958
+def w16_0_7 := bs2 16 0 7 3404
+def w16_0_8 := bs2 16 0 8 1795
+def w16_0_9 := bs2 16 0 9 845
+def w16_0_10 := bs2 16 0 10 334
+def w16_0_11 := bs2 16 0 11 97
+def w16_0_12 := bs2 16 0 12 14
+def w16_0_13 := bs2 16 0 13 0
+def w16_0_14 := bs2 16 0 14 0
+def w16_0_15 := bs2 16 0 15 0
+def w16_0_16 := bs2 16 0 16 0
+def w16_1_0 := bs2 16 1 0 45134
+def w16_1_1 := bs2 16 1 1 35720
+def w16_1_2 := bs2 16 1 2 25982
+def w16_1_3 := bs2 16 1 3 17557
+def w16_1_4 := bs2 16 1 4 11504
+def w16_1_5 := bs2 16 1 5 7263
+def w16_1_6 := bs2 16 1 6 4379
+def w16_1_7 := bs2 16 1 7 2488
+def w16_1_8 := bs2 16 1 8 1304
+def w16_1_9 := bs2 16 1 9 607
+def w16_1_10 := bs2 16 1 10 232
+def w16_1_11 := bs2 16 1 11 61
+def w16_1_12 := bs2 16 1 12 10
+def w16_1_13 := bs2 16 1 13 1
+def w16_1_14 := bs2 16 1 14 0
+def w16_1_15 := bs2 16 1 15 0
+def w16_2_0 := bs2 16 2 0 31152
+def w16_2_1 := bs2 16 2 1 24516
+def w16_2_2 := bs2 16 2 2 17557
+def w16_2_3 := bs2 16 2 3 11504
+def w16_2_4 := bs2 16 2 4 7263
+def w16_2_5 := bs2 16 2 5 4379
+def w16_2_6 := bs2 16 2 6 2488
+def w16_2_7 := bs2 16 2 7 1304
+def w16_2_8 := bs2 16 2 8 607
+def w16_2_9 := bs2 16 2 9 232
+def w16_2_10 := bs2 16 2 10 61
+def w16_2_11 := bs2 16 2 11 10
+def w16_2_12 := bs2 16 2 12 1
+def w16_2_13 := bs2 16 2 13 0
+def w16_2_14 := bs2 16 2 14 0
+def w16_3_0 := bs2 16 3 0 23457
+def w16_3_1 := bs2 16 3 1 16703
+def w16_3_2 := bs2 16 3 2 11938
+def w16_3_3 := bs2 16 3 3 7617
+def w16_3_4 := bs2 16 3 4 4661
+def w16_3_5 := bs2 16 3 5 2706
+def w16_3_6 := bs2 16 3 6 1466
+def w16_3_7 := bs2 16 3 7 721
+def w16_3_8 := bs2 16 3 8 306
+def w16_3_9 := bs2 16 3 9 103
+def w16_3_10 := bs2 16 3 10 28
+def w16_3_11 := bs2 16 3 11 8
+def w16_3_12 := bs2 16 3 12 1
+def w16_3_13 := bs2 16 3 13 1
+def w16_4_0 := bs2 16 4 0 15499
+def w16_4_1 := bs2 16 4 1 10809
+def w16_4_2 := bs2 16 4 2 7617
+def w16_4_3 := bs2 16 4 3 4661
+def w16_4_4 := bs2 16 4 4 2706
+def w16_4_5 := bs2 16 4 5 1466
+def w16_4_6 := bs2 16 4 6 721
+def w16_4_7 := bs2 16 4 7 306
+def w16_4_8 := bs2 16 4 8 103
+def w16_4_9 := bs2 16 4 9 28
+def w16_4_10 := bs2 16 4 10 8
+def w16_4_11 := bs2 16 4 11 1
+def w16_4_12 := bs2 16 4 12 1
+def w16_5_0 := bs2 16 5 0 9866
+def w16_5_1 := bs2 16 5 1 6711
+def w16_5_2 := bs2 16 5 2 4661
+def w16_5_3 := bs2 16 5 3 2706
+def w16_5_4 := bs2 16 5 4 1466
+def w16_5_5 := bs2 16 5 5 721
+def w16_5_6 := bs2 16 5 6 306
+def w16_5_7 := bs2 16 5 7 103
+def w16_5_8 := bs2 16 5 8 28
+def w16_5_9 := bs2 16 5 9 8
+def w16_5_10 := bs2 16 5 10 1
+def w16_5_11 := bs2 16 5 11 1
+def w16_6_0 := bs2 16 6 0 5998
+def w16_6_1 := bs2 16 6 1 3954
+def w16_6_2 := bs2 16 6 2 2706
+def w16_6_3 := bs2 16 6 3 1466
+def w16_6_4 := bs2 16 6 4 721
+def w16_6_5 := bs2 16 6 5 306
+def w16_6_6 := bs2 16 6 6 103
+def w16_6_7 := bs2 16 6 7 28
+def w16_6_8 := bs2 16 6 8 8
+def w16_6_9 := bs2 16 6 9 1
+def w16_6_10 := bs2 16 6 10 1
+def w16_7_0 := bs2 16 7 0 3440
+def w16_7_1 := bs2 16 7 1 2174
+def w16_7_2 := bs2 16 7 2 1466
+def w16_7_3 := bs2 16 7 3 721
+def w16_7_4 := bs2 16 7 4 306
+def w16_7_5 := bs2 16 7 5 103
+def w16_7_6 := bs2 16 7 6 28
+def w16_7_7 := bs2 16 7 7 8
+def w16_7_8 := bs2 16 7 8 1
+def w16_7_9 := bs2 16 7 9 1
+def w16_8_0 := bs2 16 8 0 1828
+def w16_8_1 := bs2 16 8 1 1085
+def w16_8_2 := bs2 16 8 2 721
+def w16_8_3 := bs2 16 8 3 306
+def w16_8_4 := bs2 16 8 4 103
+def w16_8_5 := bs2 16 8 5 28
+def w16_8_6 := bs2 16 8 6 8
+def w16_8_7 := bs2 16 8 7 1
+def w16_8_8 := bs2 16 8 8 1
+def w16_9_0 := bs2 16 9 0 876
+def w16_9_1 := bs2 16 9 1 467
+def w16_9_2 := bs2 16 9 2 306
+def w16_9_3 := bs2 16 9 3 103
+def w16_9_4 := bs2 16 9 4 28
+def w16_9_5 := bs2 16 9 5 8
+def w16_9_6 := bs2 16 9 6 1
+def w16_9_7 := bs2 16 9 7 1
+def w16_10_0 := bs2 16 10 0 364
+def w16_10_1 := bs2 16 10 1 155
+def w16_10_2 := bs2 16 10 2 103
+def w16_10_3 := bs2 16 10 3 28
+def w16_10_4 := bs2 16 10 4 8
+def w16_10_5 := bs2 16 10 5 1
+def w16_10_6 := bs2 16 10 6 1
+def w16_11_0 := bs2 16 11 0 127
+def w16_11_1 := bs2 16 11 1 31
+def w16_11_2 := bs2 16 11 2 28
+def w16_11_3 := bs2 16 11 3 8
+def w16_11_4 := bs2 16 11 4 1
+def w16_11_5 := bs2 16 11 5 1
+def w16_12_0 := bs2 16 12 0 38
+def w16_12_1 := bs2 16 12 1 2
+def w16_12_2 := bs2 16 12 2 8
+def w16_12_3 := bs2 16 12 3 1
+def w16_12_4 := bs2 16 12 4 1
+def w16_13_0 := bs2 16 13 0 13
+def w16_13_1 := bs2 16 13 1 1
+def w16_13_2 := bs2 16 13 2 1
+def w16_13_3 := bs2 16 13 3 1
+def w16_14_0 := bs2 16 14 0 7
+def w16_14_1 := bs2 16 14 1 0
+def w16_14_2 := bs2 16 14 2 1
+def w16_15_0 := bs2 16 15 0 0
+def w16_15_1 := bs2 16 15 1 0
+def w16_16_0 := bs2 16 16 0 1
 lemma w16_0 : cS1 mc 16 0 = 190886 := by
   simp [cS1, Finset.sum_range_succ, w16_0_0, w16_0_1, w16_0_2, w16_0_3, w16_0_4, w16_0_5, w16_0_6,
     w16_0_7, w16_0_8, w16_0_9, w16_0_10, w16_0_11, w16_0_12, w16_0_13, w16_0_14, w16_0_15,
@@ -2534,348 +2334,177 @@ lemma w16_16 : cS1 mc 16 16 = 1 := by
 lemma w16 : cF mc 16 = 614764 := by
   simp [cF, Finset.sum_range_succ, w16_0, w16_1, w16_2, w16_3, w16_4, w16_5, w16_6, w16_7, w16_8,
     w16_9, w16_10, w16_11, w16_12, w16_13, w16_14, w16_15, w16_16]
-noncomputable def wb17_0_0 : PLift (cBS2 17 0 0 = 70019) := ⟨by decide +kernel⟩
-lemma w17_0_0 : cS2 mc 17 0 0 = 70019 := (cBS2_eq 17 0 0).symm.trans wb17_0_0.down
-noncomputable def wb17_0_1 : PLift (cBS2 17 0 1 = 65001) := ⟨by decide +kernel⟩
-lemma w17_0_1 : cS2 mc 17 0 1 = 65001 := (cBS2_eq 17 0 1).symm.trans wb17_0_1.down
-noncomputable def wb17_0_2 : PLift (cBS2 17 0 2 = 49129) := ⟨by decide +kernel⟩
-lemma w17_0_2 : cS2 mc 17 0 2 = 49129 := (cBS2_eq 17 0 2).symm.trans wb17_0_2.down
-noncomputable def wb17_0_3 : PLift (cBS2 17 0 3 = 34354) := ⟨by decide +kernel⟩
-lemma w17_0_3 : cS2 mc 17 0 3 = 34354 := (cBS2_eq 17 0 3).symm.trans wb17_0_3.down
-noncomputable def wb17_0_4 : PLift (cBS2 17 0 4 = 23399) := ⟨by decide +kernel⟩
-lemma w17_0_4 : cS2 mc 17 0 4 = 23399 := (cBS2_eq 17 0 4).symm.trans wb17_0_4.down
-noncomputable def wb17_0_5 : PLift (cBS2 17 0 5 = 15448) := ⟨by decide +kernel⟩
-lemma w17_0_5 : cS2 mc 17 0 5 = 15448 := (cBS2_eq 17 0 5).symm.trans wb17_0_5.down
-noncomputable def wb17_0_6 : PLift (cBS2 17 0 6 = 9821) := ⟨by decide +kernel⟩
-lemma w17_0_6 : cS2 mc 17 0 6 = 9821 := (cBS2_eq 17 0 6).symm.trans wb17_0_6.down
-noncomputable def wb17_0_7 : PLift (cBS2 17 0 7 = 5958) := ⟨by decide +kernel⟩
-lemma w17_0_7 : cS2 mc 17 0 7 = 5958 := (cBS2_eq 17 0 7).symm.trans wb17_0_7.down
-noncomputable def wb17_0_8 : PLift (cBS2 17 0 8 = 3404) := ⟨by decide +kernel⟩
-lemma w17_0_8 : cS2 mc 17 0 8 = 3404 := (cBS2_eq 17 0 8).symm.trans wb17_0_8.down
-noncomputable def wb17_0_9 : PLift (cBS2 17 0 9 = 1795) := ⟨by decide +kernel⟩
-lemma w17_0_9 : cS2 mc 17 0 9 = 1795 := (cBS2_eq 17 0 9).symm.trans wb17_0_9.down
-noncomputable def wb17_0_10 : PLift (cBS2 17 0 10 = 845) := ⟨by decide +kernel⟩
-lemma w17_0_10 : cS2 mc 17 0 10 = 845 := (cBS2_eq 17 0 10).symm.trans wb17_0_10.down
-noncomputable def wb17_0_11 : PLift (cBS2 17 0 11 = 334) := ⟨by decide +kernel⟩
-lemma w17_0_11 : cS2 mc 17 0 11 = 334 := (cBS2_eq 17 0 11).symm.trans wb17_0_11.down
-noncomputable def wb17_0_12 : PLift (cBS2 17 0 12 = 97) := ⟨by decide +kernel⟩
-lemma w17_0_12 : cS2 mc 17 0 12 = 97 := (cBS2_eq 17 0 12).symm.trans wb17_0_12.down
-noncomputable def wb17_0_13 : PLift (cBS2 17 0 13 = 14) := ⟨by decide +kernel⟩
-lemma w17_0_13 : cS2 mc 17 0 13 = 14 := (cBS2_eq 17 0 13).symm.trans wb17_0_13.down
-noncomputable def wb17_0_14 : PLift (cBS2 17 0 14 = 0) := ⟨by decide +kernel⟩
-lemma w17_0_14 : cS2 mc 17 0 14 = 0 := (cBS2_eq 17 0 14).symm.trans wb17_0_14.down
-noncomputable def wb17_0_15 : PLift (cBS2 17 0 15 = 0) := ⟨by decide +kernel⟩
-lemma w17_0_15 : cS2 mc 17 0 15 = 0 := (cBS2_eq 17 0 15).symm.trans wb17_0_15.down
-noncomputable def wb17_0_16 : PLift (cBS2 17 0 16 = 0) := ⟨by decide +kernel⟩
-lemma w17_0_16 : cS2 mc 17 0 16 = 0 := (cBS2_eq 17 0 16).symm.trans wb17_0_16.down
-noncomputable def wb17_0_17 : PLift (cBS2 17 0 17 = 0) := ⟨by decide +kernel⟩
-lemma w17_0_17 : cS2 mc 17 0 17 = 0 := (cBS2_eq 17 0 17).symm.trans wb17_0_17.down
-noncomputable def wb17_1_0 : PLift (cBS2 17 1 0 = 63787) := ⟨by decide +kernel⟩
-lemma w17_1_0 : cS2 mc 17 1 0 = 63787 := (cBS2_eq 17 1 0).symm.trans wb17_1_0.down
-noncomputable def wb17_1_1 : PLift (cBS2 17 1 1 = 50769) := ⟨by decide +kernel⟩
-lemma w17_1_1 : cS2 mc 17 1 1 = 50769 := (cBS2_eq 17 1 1).symm.trans wb17_1_1.down
-noncomputable def wb17_1_2 : PLift (cBS2 17 1 2 = 37459) := ⟨by decide +kernel⟩
-lemma w17_1_2 : cS2 mc 17 1 2 = 37459 := (cBS2_eq 17 1 2).symm.trans wb17_1_2.down
-noncomputable def wb17_1_3 : PLift (cBS2 17 1 3 = 25982) := ⟨by decide +kernel⟩
-lemma w17_1_3 : cS2 mc 17 1 3 = 25982 := (cBS2_eq 17 1 3).symm.trans wb17_1_3.down
-noncomputable def wb17_1_4 : PLift (cBS2 17 1 4 = 17557) := ⟨by decide +kernel⟩
-lemma w17_1_4 : cS2 mc 17 1 4 = 17557 := (cBS2_eq 17 1 4).symm.trans wb17_1_4.down
-noncomputable def wb17_1_5 : PLift (cBS2 17 1 5 = 11504) := ⟨by decide +kernel⟩
-lemma w17_1_5 : cS2 mc 17 1 5 = 11504 := (cBS2_eq 17 1 5).symm.trans wb17_1_5.down
-noncomputable def wb17_1_6 : PLift (cBS2 17 1 6 = 7263) := ⟨by decide +kernel⟩
-lemma w17_1_6 : cS2 mc 17 1 6 = 7263 := (cBS2_eq 17 1 6).symm.trans wb17_1_6.down
-noncomputable def wb17_1_7 : PLift (cBS2 17 1 7 = 4379) := ⟨by decide +kernel⟩
-lemma w17_1_7 : cS2 mc 17 1 7 = 4379 := (cBS2_eq 17 1 7).symm.trans wb17_1_7.down
-noncomputable def wb17_1_8 : PLift (cBS2 17 1 8 = 2488) := ⟨by decide +kernel⟩
-lemma w17_1_8 : cS2 mc 17 1 8 = 2488 := (cBS2_eq 17 1 8).symm.trans wb17_1_8.down
-noncomputable def wb17_1_9 : PLift (cBS2 17 1 9 = 1304) := ⟨by decide +kernel⟩
-lemma w17_1_9 : cS2 mc 17 1 9 = 1304 := (cBS2_eq 17 1 9).symm.trans wb17_1_9.down
-noncomputable def wb17_1_10 : PLift (cBS2 17 1 10 = 607) := ⟨by decide +kernel⟩
-lemma w17_1_10 : cS2 mc 17 1 10 = 607 := (cBS2_eq 17 1 10).symm.trans wb17_1_10.down
-noncomputable def wb17_1_11 : PLift (cBS2 17 1 11 = 232) := ⟨by decide +kernel⟩
-lemma w17_1_11 : cS2 mc 17 1 11 = 232 := (cBS2_eq 17 1 11).symm.trans wb17_1_11.down
-noncomputable def wb17_1_12 : PLift (cBS2 17 1 12 = 61) := ⟨by decide +kernel⟩
-lemma w17_1_12 : cS2 mc 17 1 12 = 61 := (cBS2_eq 17 1 12).symm.trans wb17_1_12.down
-noncomputable def wb17_1_13 : PLift (cBS2 17 1 13 = 10) := ⟨by decide +kernel⟩
-lemma w17_1_13 : cS2 mc 17 1 13 = 10 := (cBS2_eq 17 1 13).symm.trans wb17_1_13.down
-noncomputable def wb17_1_14 : PLift (cBS2 17 1 14 = 1) := ⟨by decide +kernel⟩
-lemma w17_1_14 : cS2 mc 17 1 14 = 1 := (cBS2_eq 17 1 14).symm.trans wb17_1_14.down
-noncomputable def wb17_1_15 : PLift (cBS2 17 1 15 = 0) := ⟨by decide +kernel⟩
-lemma w17_1_15 : cS2 mc 17 1 15 = 0 := (cBS2_eq 17 1 15).symm.trans wb17_1_15.down
-noncomputable def wb17_1_16 : PLift (cBS2 17 1 16 = 0) := ⟨by decide +kernel⟩
-lemma w17_1_16 : cS2 mc 17 1 16 = 0 := (cBS2_eq 17 1 16).symm.trans wb17_1_16.down
-noncomputable def wb17_2_0 : PLift (cBS2 17 2 0 = 45134) := ⟨by decide +kernel⟩
-lemma w17_2_0 : cS2 mc 17 2 0 = 45134 := (cBS2_eq 17 2 0).symm.trans wb17_2_0.down
-noncomputable def wb17_2_1 : PLift (cBS2 17 2 1 = 35720) := ⟨by decide +kernel⟩
-lemma w17_2_1 : cS2 mc 17 2 1 = 35720 := (cBS2_eq 17 2 1).symm.trans wb17_2_1.down
-noncomputable def wb17_2_2 : PLift (cBS2 17 2 2 = 25982) := ⟨by decide +kernel⟩
-lemma w17_2_2 : cS2 mc 17 2 2 = 25982 := (cBS2_eq 17 2 2).symm.trans wb17_2_2.down
-noncomputable def wb17_2_3 : PLift (cBS2 17 2 3 = 17557) := ⟨by decide +kernel⟩
-lemma w17_2_3 : cS2 mc 17 2 3 = 17557 := (cBS2_eq 17 2 3).symm.trans wb17_2_3.down
-noncomputable def wb17_2_4 : PLift (cBS2 17 2 4 = 11504) := ⟨by decide +kernel⟩
-lemma w17_2_4 : cS2 mc 17 2 4 = 11504 := (cBS2_eq 17 2 4).symm.trans wb17_2_4.down
-noncomputable def wb17_2_5 : PLift (cBS2 17 2 5 = 7263) := ⟨by decide +kernel⟩
-lemma w17_2_5 : cS2 mc 17 2 5 = 7263 := (cBS2_eq 17 2 5).symm.trans wb17_2_5.down
-noncomputable def wb17_2_6 : PLift (cBS2 17 2 6 = 4379) := ⟨by decide +kernel⟩
-lemma w17_2_6 : cS2 mc 17 2 6 = 4379 := (cBS2_eq 17 2 6).symm.trans wb17_2_6.down
-noncomputable def wb17_2_7 : PLift (cBS2 17 2 7 = 2488) := ⟨by decide +kernel⟩
-lemma w17_2_7 : cS2 mc 17 2 7 = 2488 := (cBS2_eq 17 2 7).symm.trans wb17_2_7.down
-noncomputable def wb17_2_8 : PLift (cBS2 17 2 8 = 1304) := ⟨by decide +kernel⟩
-lemma w17_2_8 : cS2 mc 17 2 8 = 1304 := (cBS2_eq 17 2 8).symm.trans wb17_2_8.down
-noncomputable def wb17_2_9 : PLift (cBS2 17 2 9 = 607) := ⟨by decide +kernel⟩
-lemma w17_2_9 : cS2 mc 17 2 9 = 607 := (cBS2_eq 17 2 9).symm.trans wb17_2_9.down
-noncomputable def wb17_2_10 : PLift (cBS2 17 2 10 = 232) := ⟨by decide +kernel⟩
-lemma w17_2_10 : cS2 mc 17 2 10 = 232 := (cBS2_eq 17 2 10).symm.trans wb17_2_10.down
-noncomputable def wb17_2_11 : PLift (cBS2 17 2 11 = 61) := ⟨by decide +kernel⟩
-lemma w17_2_11 : cS2 mc 17 2 11 = 61 := (cBS2_eq 17 2 11).symm.trans wb17_2_11.down
-noncomputable def wb17_2_12 : PLift (cBS2 17 2 12 = 10) := ⟨by decide +kernel⟩
-lemma w17_2_12 : cS2 mc 17 2 12 = 10 := (cBS2_eq 17 2 12).symm.trans wb17_2_12.down
-noncomputable def wb17_2_13 : PLift (cBS2 17 2 13 = 1) := ⟨by decide +kernel⟩
-lemma w17_2_13 : cS2 mc 17 2 13 = 1 := (cBS2_eq 17 2 13).symm.trans wb17_2_13.down
-noncomputable def wb17_2_14 : PLift (cBS2 17 2 14 = 0) := ⟨by decide +kernel⟩
-lemma w17_2_14 : cS2 mc 17 2 14 = 0 := (cBS2_eq 17 2 14).symm.trans wb17_2_14.down
-noncomputable def wb17_2_15 : PLift (cBS2 17 2 15 = 0) := ⟨by decide +kernel⟩
-lemma w17_2_15 : cS2 mc 17 2 15 = 0 := (cBS2_eq 17 2 15).symm.trans wb17_2_15.down
-noncomputable def wb17_3_0 : PLift (cBS2 17 3 0 = 34420) := ⟨by decide +kernel⟩
-lemma w17_3_0 : cS2 mc 17 3 0 = 34420 := (cBS2_eq 17 3 0).symm.trans wb17_3_0.down
-noncomputable def wb17_3_1 : PLift (cBS2 17 3 1 = 24953) := ⟨by decide +kernel⟩
-lemma w17_3_1 : cS2 mc 17 3 1 = 24953 := (cBS2_eq 17 3 1).symm.trans wb17_3_1.down
-noncomputable def wb17_3_2 : PLift (cBS2 17 3 2 = 18079) := ⟨by decide +kernel⟩
-lemma w17_3_2 : cS2 mc 17 3 2 = 18079 := (cBS2_eq 17 3 2).symm.trans wb17_3_2.down
-noncomputable def wb17_3_3 : PLift (cBS2 17 3 3 = 11938) := ⟨by decide +kernel⟩
-lemma w17_3_3 : cS2 mc 17 3 3 = 11938 := (cBS2_eq 17 3 3).symm.trans wb17_3_3.down
-noncomputable def wb17_3_4 : PLift (cBS2 17 3 4 = 7617) := ⟨by decide +kernel⟩
-lemma w17_3_4 : cS2 mc 17 3 4 = 7617 := (cBS2_eq 17 3 4).symm.trans wb17_3_4.down
-noncomputable def wb17_3_5 : PLift (cBS2 17 3 5 = 4661) := ⟨by decide +kernel⟩
-lemma w17_3_5 : cS2 mc 17 3 5 = 4661 := (cBS2_eq 17 3 5).symm.trans wb17_3_5.down
-noncomputable def wb17_3_6 : PLift (cBS2 17 3 6 = 2706) := ⟨by decide +kernel⟩
-lemma w17_3_6 : cS2 mc 17 3 6 = 2706 := (cBS2_eq 17 3 6).symm.trans wb17_3_6.down
-noncomputable def wb17_3_7 : PLift (cBS2 17 3 7 = 1466) := ⟨by decide +kernel⟩
-lemma w17_3_7 : cS2 mc 17 3 7 = 1466 := (cBS2_eq 17 3 7).symm.trans wb17_3_7.down
-noncomputable def wb17_3_8 : PLift (cBS2 17 3 8 = 721) := ⟨by decide +kernel⟩
-lemma w17_3_8 : cS2 mc 17 3 8 = 721 := (cBS2_eq 17 3 8).symm.trans wb17_3_8.down
-noncomputable def wb17_3_9 : PLift (cBS2 17 3 9 = 306) := ⟨by decide +kernel⟩
-lemma w17_3_9 : cS2 mc 17 3 9 = 306 := (cBS2_eq 17 3 9).symm.trans wb17_3_9.down
-noncomputable def wb17_3_10 : PLift (cBS2 17 3 10 = 103) := ⟨by decide +kernel⟩
-lemma w17_3_10 : cS2 mc 17 3 10 = 103 := (cBS2_eq 17 3 10).symm.trans wb17_3_10.down
-noncomputable def wb17_3_11 : PLift (cBS2 17 3 11 = 28) := ⟨by decide +kernel⟩
-lemma w17_3_11 : cS2 mc 17 3 11 = 28 := (cBS2_eq 17 3 11).symm.trans wb17_3_11.down
-noncomputable def wb17_3_12 : PLift (cBS2 17 3 12 = 8) := ⟨by decide +kernel⟩
-lemma w17_3_12 : cS2 mc 17 3 12 = 8 := (cBS2_eq 17 3 12).symm.trans wb17_3_12.down
-noncomputable def wb17_3_13 : PLift (cBS2 17 3 13 = 1) := ⟨by decide +kernel⟩
-lemma w17_3_13 : cS2 mc 17 3 13 = 1 := (cBS2_eq 17 3 13).symm.trans wb17_3_13.down
-noncomputable def wb17_3_14 : PLift (cBS2 17 3 14 = 1) := ⟨by decide +kernel⟩
-lemma w17_3_14 : cS2 mc 17 3 14 = 1 := (cBS2_eq 17 3 14).symm.trans wb17_3_14.down
-noncomputable def wb17_4_0 : PLift (cBS2 17 4 0 = 23457) := ⟨by decide +kernel⟩
-lemma w17_4_0 : cS2 mc 17 4 0 = 23457 := (cBS2_eq 17 4 0).symm.trans wb17_4_0.down
-noncomputable def wb17_4_1 : PLift (cBS2 17 4 1 = 16703) := ⟨by decide +kernel⟩
-lemma w17_4_1 : cS2 mc 17 4 1 = 16703 := (cBS2_eq 17 4 1).symm.trans wb17_4_1.down
-noncomputable def wb17_4_2 : PLift (cBS2 17 4 2 = 11938) := ⟨by decide +kernel⟩
-lemma w17_4_2 : cS2 mc 17 4 2 = 11938 := (cBS2_eq 17 4 2).symm.trans wb17_4_2.down
-noncomputable def wb17_4_3 : PLift (cBS2 17 4 3 = 7617) := ⟨by decide +kernel⟩
-lemma w17_4_3 : cS2 mc 17 4 3 = 7617 := (cBS2_eq 17 4 3).symm.trans wb17_4_3.down
-noncomputable def wb17_4_4 : PLift (cBS2 17 4 4 = 4661) := ⟨by decide +kernel⟩
-lemma w17_4_4 : cS2 mc 17 4 4 = 4661 := (cBS2_eq 17 4 4).symm.trans wb17_4_4.down
-noncomputable def wb17_4_5 : PLift (cBS2 17 4 5 = 2706) := ⟨by decide +kernel⟩
-lemma w17_4_5 : cS2 mc 17 4 5 = 2706 := (cBS2_eq 17 4 5).symm.trans wb17_4_5.down
-noncomputable def wb17_4_6 : PLift (cBS2 17 4 6 = 1466) := ⟨by decide +kernel⟩
-lemma w17_4_6 : cS2 mc 17 4 6 = 1466 := (cBS2_eq 17 4 6).symm.trans wb17_4_6.down
-noncomputable def wb17_4_7 : PLift (cBS2 17 4 7 = 721) := ⟨by decide +kernel⟩
-lemma w17_4_7 : cS2 mc 17 4 7 = 721 := (cBS2_eq 17 4 7).symm.trans wb17_4_7.down
-noncomputable def wb17_4_8 : PLift (cBS2 17 4 8 = 306) := ⟨by decide +kernel⟩
-lemma w17_4_8 : cS2 mc 17 4 8 = 306 := (cBS2_eq 17 4 8).symm.trans wb17_4_8.down
-noncomputable def wb17_4_9 : PLift (cBS2 17 4 9 = 103) := ⟨by decide +kernel⟩
-lemma w17_4_9 : cS2 mc 17 4 9 = 103 := (cBS2_eq 17 4 9).symm.trans wb17_4_9.down
-noncomputable def wb17_4_10 : PLift (cBS2 17 4 10 = 28) := ⟨by decide +kernel⟩
-lemma w17_4_10 : cS2 mc 17 4 10 = 28 := (cBS2_eq 17 4 10).symm.trans wb17_4_10.down
-noncomputable def wb17_4_11 : PLift (cBS2 17 4 11 = 8) := ⟨by decide +kernel⟩
-lemma w17_4_11 : cS2 mc 17 4 11 = 8 := (cBS2_eq 17 4 11).symm.trans wb17_4_11.down
-noncomputable def wb17_4_12 : PLift (cBS2 17 4 12 = 1) := ⟨by decide +kernel⟩
-lemma w17_4_12 : cS2 mc 17 4 12 = 1 := (cBS2_eq 17 4 12).symm.trans wb17_4_12.down
-noncomputable def wb17_4_13 : PLift (cBS2 17 4 13 = 1) := ⟨by decide +kernel⟩
-lemma w17_4_13 : cS2 mc 17 4 13 = 1 := (cBS2_eq 17 4 13).symm.trans wb17_4_13.down
-noncomputable def wb17_5_0 : PLift (cBS2 17 5 0 = 15499) := ⟨by decide +kernel⟩
-lemma w17_5_0 : cS2 mc 17 5 0 = 15499 := (cBS2_eq 17 5 0).symm.trans wb17_5_0.down
-noncomputable def wb17_5_1 : PLift (cBS2 17 5 1 = 10809) := ⟨by decide +kernel⟩
-lemma w17_5_1 : cS2 mc 17 5 1 = 10809 := (cBS2_eq 17 5 1).symm.trans wb17_5_1.down
-noncomputable def wb17_5_2 : PLift (cBS2 17 5 2 = 7617) := ⟨by decide +kernel⟩
-lemma w17_5_2 : cS2 mc 17 5 2 = 7617 := (cBS2_eq 17 5 2).symm.trans wb17_5_2.down
-noncomputable def wb17_5_3 : PLift (cBS2 17 5 3 = 4661) := ⟨by decide +kernel⟩
-lemma w17_5_3 : cS2 mc 17 5 3 = 4661 := (cBS2_eq 17 5 3).symm.trans wb17_5_3.down
-noncomputable def wb17_5_4 : PLift (cBS2 17 5 4 = 2706) := ⟨by decide +kernel⟩
-lemma w17_5_4 : cS2 mc 17 5 4 = 2706 := (cBS2_eq 17 5 4).symm.trans wb17_5_4.down
-noncomputable def wb17_5_5 : PLift (cBS2 17 5 5 = 1466) := ⟨by decide +kernel⟩
-lemma w17_5_5 : cS2 mc 17 5 5 = 1466 := (cBS2_eq 17 5 5).symm.trans wb17_5_5.down
-noncomputable def wb17_5_6 : PLift (cBS2 17 5 6 = 721) := ⟨by decide +kernel⟩
-lemma w17_5_6 : cS2 mc 17 5 6 = 721 := (cBS2_eq 17 5 6).symm.trans wb17_5_6.down
-noncomputable def wb17_5_7 : PLift (cBS2 17 5 7 = 306) := ⟨by decide +kernel⟩
-lemma w17_5_7 : cS2 mc 17 5 7 = 306 := (cBS2_eq 17 5 7).symm.trans wb17_5_7.down
-noncomputable def wb17_5_8 : PLift (cBS2 17 5 8 = 103) := ⟨by decide +kernel⟩
-lemma w17_5_8 : cS2 mc 17 5 8 = 103 := (cBS2_eq 17 5 8).symm.trans wb17_5_8.down
-noncomputable def wb17_5_9 : PLift (cBS2 17 5 9 = 28) := ⟨by decide +kernel⟩
-lemma w17_5_9 : cS2 mc 17 5 9 = 28 := (cBS2_eq 17 5 9).symm.trans wb17_5_9.down
-noncomputable def wb17_5_10 : PLift (cBS2 17 5 10 = 8) := ⟨by decide +kernel⟩
-lemma w17_5_10 : cS2 mc 17 5 10 = 8 := (cBS2_eq 17 5 10).symm.trans wb17_5_10.down
-noncomputable def wb17_5_11 : PLift (cBS2 17 5 11 = 1) := ⟨by decide +kernel⟩
-lemma w17_5_11 : cS2 mc 17 5 11 = 1 := (cBS2_eq 17 5 11).symm.trans wb17_5_11.down
-noncomputable def wb17_5_12 : PLift (cBS2 17 5 12 = 1) := ⟨by decide +kernel⟩
-lemma w17_5_12 : cS2 mc 17 5 12 = 1 := (cBS2_eq 17 5 12).symm.trans wb17_5_12.down
-noncomputable def wb17_6_0 : PLift (cBS2 17 6 0 = 9866) := ⟨by decide +kernel⟩
-lemma w17_6_0 : cS2 mc 17 6 0 = 9866 := (cBS2_eq 17 6 0).symm.trans wb17_6_0.down
-noncomputable def wb17_6_1 : PLift (cBS2 17 6 1 = 6711) := ⟨by decide +kernel⟩
-lemma w17_6_1 : cS2 mc 17 6 1 = 6711 := (cBS2_eq 17 6 1).symm.trans wb17_6_1.down
-noncomputable def wb17_6_2 : PLift (cBS2 17 6 2 = 4661) := ⟨by decide +kernel⟩
-lemma w17_6_2 : cS2 mc 17 6 2 = 4661 := (cBS2_eq 17 6 2).symm.trans wb17_6_2.down
-noncomputable def wb17_6_3 : PLift (cBS2 17 6 3 = 2706) := ⟨by decide +kernel⟩
-lemma w17_6_3 : cS2 mc 17 6 3 = 2706 := (cBS2_eq 17 6 3).symm.trans wb17_6_3.down
-noncomputable def wb17_6_4 : PLift (cBS2 17 6 4 = 1466) := ⟨by decide +kernel⟩
-lemma w17_6_4 : cS2 mc 17 6 4 = 1466 := (cBS2_eq 17 6 4).symm.trans wb17_6_4.down
-noncomputable def wb17_6_5 : PLift (cBS2 17 6 5 = 721) := ⟨by decide +kernel⟩
-lemma w17_6_5 : cS2 mc 17 6 5 = 721 := (cBS2_eq 17 6 5).symm.trans wb17_6_5.down
-noncomputable def wb17_6_6 : PLift (cBS2 17 6 6 = 306) := ⟨by decide +kernel⟩
-lemma w17_6_6 : cS2 mc 17 6 6 = 306 := (cBS2_eq 17 6 6).symm.trans wb17_6_6.down
-noncomputable def wb17_6_7 : PLift (cBS2 17 6 7 = 103) := ⟨by decide +kernel⟩
-lemma w17_6_7 : cS2 mc 17 6 7 = 103 := (cBS2_eq 17 6 7).symm.trans wb17_6_7.down
-noncomputable def wb17_6_8 : PLift (cBS2 17 6 8 = 28) := ⟨by decide +kernel⟩
-lemma w17_6_8 : cS2 mc 17 6 8 = 28 := (cBS2_eq 17 6 8).symm.trans wb17_6_8.down
-noncomputable def wb17_6_9 : PLift (cBS2 17 6 9 = 8) := ⟨by decide +kernel⟩
-lemma w17_6_9 : cS2 mc 17 6 9 = 8 := (cBS2_eq 17 6 9).symm.trans wb17_6_9.down
-noncomputable def wb17_6_10 : PLift (cBS2 17 6 10 = 1) := ⟨by decide +kernel⟩
-lemma w17_6_10 : cS2 mc 17 6 10 = 1 := (cBS2_eq 17 6 10).symm.trans wb17_6_10.down
-noncomputable def wb17_6_11 : PLift (cBS2 17 6 11 = 1) := ⟨by decide +kernel⟩
-lemma w17_6_11 : cS2 mc 17 6 11 = 1 := (cBS2_eq 17 6 11).symm.trans wb17_6_11.down
-noncomputable def wb17_7_0 : PLift (cBS2 17 7 0 = 5998) := ⟨by decide +kernel⟩
-lemma w17_7_0 : cS2 mc 17 7 0 = 5998 := (cBS2_eq 17 7 0).symm.trans wb17_7_0.down
-noncomputable def wb17_7_1 : PLift (cBS2 17 7 1 = 3954) := ⟨by decide +kernel⟩
-lemma w17_7_1 : cS2 mc 17 7 1 = 3954 := (cBS2_eq 17 7 1).symm.trans wb17_7_1.down
-noncomputable def wb17_7_2 : PLift (cBS2 17 7 2 = 2706) := ⟨by decide +kernel⟩
-lemma w17_7_2 : cS2 mc 17 7 2 = 2706 := (cBS2_eq 17 7 2).symm.trans wb17_7_2.down
-noncomputable def wb17_7_3 : PLift (cBS2 17 7 3 = 1466) := ⟨by decide +kernel⟩
-lemma w17_7_3 : cS2 mc 17 7 3 = 1466 := (cBS2_eq 17 7 3).symm.trans wb17_7_3.down
-noncomputable def wb17_7_4 : PLift (cBS2 17 7 4 = 721) := ⟨by decide +kernel⟩
-lemma w17_7_4 : cS2 mc 17 7 4 = 721 := (cBS2_eq 17 7 4).symm.trans wb17_7_4.down
-noncomputable def wb17_7_5 : PLift (cBS2 17 7 5 = 306) := ⟨by decide +kernel⟩
-lemma w17_7_5 : cS2 mc 17 7 5 = 306 := (cBS2_eq 17 7 5).symm.trans wb17_7_5.down
-noncomputable def wb17_7_6 : PLift (cBS2 17 7 6 = 103) := ⟨by decide +kernel⟩
-lemma w17_7_6 : cS2 mc 17 7 6 = 103 := (cBS2_eq 17 7 6).symm.trans wb17_7_6.down
-noncomputable def wb17_7_7 : PLift (cBS2 17 7 7 = 28) := ⟨by decide +kernel⟩
-lemma w17_7_7 : cS2 mc 17 7 7 = 28 := (cBS2_eq 17 7 7).symm.trans wb17_7_7.down
-noncomputable def wb17_7_8 : PLift (cBS2 17 7 8 = 8) := ⟨by decide +kernel⟩
-lemma w17_7_8 : cS2 mc 17 7 8 = 8 := (cBS2_eq 17 7 8).symm.trans wb17_7_8.down
-noncomputable def wb17_7_9 : PLift (cBS2 17 7 9 = 1) := ⟨by decide +kernel⟩
-lemma w17_7_9 : cS2 mc 17 7 9 = 1 := (cBS2_eq 17 7 9).symm.trans wb17_7_9.down
-noncomputable def wb17_7_10 : PLift (cBS2 17 7 10 = 1) := ⟨by decide +kernel⟩
-lemma w17_7_10 : cS2 mc 17 7 10 = 1 := (cBS2_eq 17 7 10).symm.trans wb17_7_10.down
-noncomputable def wb17_8_0 : PLift (cBS2 17 8 0 = 3440) := ⟨by decide +kernel⟩
-lemma w17_8_0 : cS2 mc 17 8 0 = 3440 := (cBS2_eq 17 8 0).symm.trans wb17_8_0.down
-noncomputable def wb17_8_1 : PLift (cBS2 17 8 1 = 2174) := ⟨by decide +kernel⟩
-lemma w17_8_1 : cS2 mc 17 8 1 = 2174 := (cBS2_eq 17 8 1).symm.trans wb17_8_1.down
-noncomputable def wb17_8_2 : PLift (cBS2 17 8 2 = 1466) := ⟨by decide +kernel⟩
-lemma w17_8_2 : cS2 mc 17 8 2 = 1466 := (cBS2_eq 17 8 2).symm.trans wb17_8_2.down
-noncomputable def wb17_8_3 : PLift (cBS2 17 8 3 = 721) := ⟨by decide +kernel⟩
-lemma w17_8_3 : cS2 mc 17 8 3 = 721 := (cBS2_eq 17 8 3).symm.trans wb17_8_3.down
-noncomputable def wb17_8_4 : PLift (cBS2 17 8 4 = 306) := ⟨by decide +kernel⟩
-lemma w17_8_4 : cS2 mc 17 8 4 = 306 := (cBS2_eq 17 8 4).symm.trans wb17_8_4.down
-noncomputable def wb17_8_5 : PLift (cBS2 17 8 5 = 103) := ⟨by decide +kernel⟩
-lemma w17_8_5 : cS2 mc 17 8 5 = 103 := (cBS2_eq 17 8 5).symm.trans wb17_8_5.down
-noncomputable def wb17_8_6 : PLift (cBS2 17 8 6 = 28) := ⟨by decide +kernel⟩
-lemma w17_8_6 : cS2 mc 17 8 6 = 28 := (cBS2_eq 17 8 6).symm.trans wb17_8_6.down
-noncomputable def wb17_8_7 : PLift (cBS2 17 8 7 = 8) := ⟨by decide +kernel⟩
-lemma w17_8_7 : cS2 mc 17 8 7 = 8 := (cBS2_eq 17 8 7).symm.trans wb17_8_7.down
-noncomputable def wb17_8_8 : PLift (cBS2 17 8 8 = 1) := ⟨by decide +kernel⟩
-lemma w17_8_8 : cS2 mc 17 8 8 = 1 := (cBS2_eq 17 8 8).symm.trans wb17_8_8.down
-noncomputable def wb17_8_9 : PLift (cBS2 17 8 9 = 1) := ⟨by decide +kernel⟩
-lemma w17_8_9 : cS2 mc 17 8 9 = 1 := (cBS2_eq 17 8 9).symm.trans wb17_8_9.down
-noncomputable def wb17_9_0 : PLift (cBS2 17 9 0 = 1828) := ⟨by decide +kernel⟩
-lemma w17_9_0 : cS2 mc 17 9 0 = 1828 := (cBS2_eq 17 9 0).symm.trans wb17_9_0.down
-noncomputable def wb17_9_1 : PLift (cBS2 17 9 1 = 1085) := ⟨by decide +kernel⟩
-lemma w17_9_1 : cS2 mc 17 9 1 = 1085 := (cBS2_eq 17 9 1).symm.trans wb17_9_1.down
-noncomputable def wb17_9_2 : PLift (cBS2 17 9 2 = 721) := ⟨by decide +kernel⟩
-lemma w17_9_2 : cS2 mc 17 9 2 = 721 := (cBS2_eq 17 9 2).symm.trans wb17_9_2.down
-noncomputable def wb17_9_3 : PLift (cBS2 17 9 3 = 306) := ⟨by decide +kernel⟩
-lemma w17_9_3 : cS2 mc 17 9 3 = 306 := (cBS2_eq 17 9 3).symm.trans wb17_9_3.down
-noncomputable def wb17_9_4 : PLift (cBS2 17 9 4 = 103) := ⟨by decide +kernel⟩
-lemma w17_9_4 : cS2 mc 17 9 4 = 103 := (cBS2_eq 17 9 4).symm.trans wb17_9_4.down
-noncomputable def wb17_9_5 : PLift (cBS2 17 9 5 = 28) := ⟨by decide +kernel⟩
-lemma w17_9_5 : cS2 mc 17 9 5 = 28 := (cBS2_eq 17 9 5).symm.trans wb17_9_5.down
-noncomputable def wb17_9_6 : PLift (cBS2 17 9 6 = 8) := ⟨by decide +kernel⟩
-lemma w17_9_6 : cS2 mc 17 9 6 = 8 := (cBS2_eq 17 9 6).symm.trans wb17_9_6.down
-noncomputable def wb17_9_7 : PLift (cBS2 17 9 7 = 1) := ⟨by decide +kernel⟩
-lemma w17_9_7 : cS2 mc 17 9 7 = 1 := (cBS2_eq 17 9 7).symm.trans wb17_9_7.down
-noncomputable def wb17_9_8 : PLift (cBS2 17 9 8 = 1) := ⟨by decide +kernel⟩
-lemma w17_9_8 : cS2 mc 17 9 8 = 1 := (cBS2_eq 17 9 8).symm.trans wb17_9_8.down
-noncomputable def wb17_10_0 : PLift (cBS2 17 10 0 = 876) := ⟨by decide +kernel⟩
-lemma w17_10_0 : cS2 mc 17 10 0 = 876 := (cBS2_eq 17 10 0).symm.trans wb17_10_0.down
-noncomputable def wb17_10_1 : PLift (cBS2 17 10 1 = 467) := ⟨by decide +kernel⟩
-lemma w17_10_1 : cS2 mc 17 10 1 = 467 := (cBS2_eq 17 10 1).symm.trans wb17_10_1.down
-noncomputable def wb17_10_2 : PLift (cBS2 17 10 2 = 306) := ⟨by decide +kernel⟩
-lemma w17_10_2 : cS2 mc 17 10 2 = 306 := (cBS2_eq 17 10 2).symm.trans wb17_10_2.down
-noncomputable def wb17_10_3 : PLift (cBS2 17 10 3 = 103) := ⟨by decide +kernel⟩
-lemma w17_10_3 : cS2 mc 17 10 3 = 103 := (cBS2_eq 17 10 3).symm.trans wb17_10_3.down
-noncomputable def wb17_10_4 : PLift (cBS2 17 10 4 = 28) := ⟨by decide +kernel⟩
-lemma w17_10_4 : cS2 mc 17 10 4 = 28 := (cBS2_eq 17 10 4).symm.trans wb17_10_4.down
-noncomputable def wb17_10_5 : PLift (cBS2 17 10 5 = 8) := ⟨by decide +kernel⟩
-lemma w17_10_5 : cS2 mc 17 10 5 = 8 := (cBS2_eq 17 10 5).symm.trans wb17_10_5.down
-noncomputable def wb17_10_6 : PLift (cBS2 17 10 6 = 1) := ⟨by decide +kernel⟩
-lemma w17_10_6 : cS2 mc 17 10 6 = 1 := (cBS2_eq 17 10 6).symm.trans wb17_10_6.down
-noncomputable def wb17_10_7 : PLift (cBS2 17 10 7 = 1) := ⟨by decide +kernel⟩
-lemma w17_10_7 : cS2 mc 17 10 7 = 1 := (cBS2_eq 17 10 7).symm.trans wb17_10_7.down
-noncomputable def wb17_11_0 : PLift (cBS2 17 11 0 = 364) := ⟨by decide +kernel⟩
-lemma w17_11_0 : cS2 mc 17 11 0 = 364 := (cBS2_eq 17 11 0).symm.trans wb17_11_0.down
-noncomputable def wb17_11_1 : PLift (cBS2 17 11 1 = 155) := ⟨by decide +kernel⟩
-lemma w17_11_1 : cS2 mc 17 11 1 = 155 := (cBS2_eq 17 11 1).symm.trans wb17_11_1.down
-noncomputable def wb17_11_2 : PLift (cBS2 17 11 2 = 103) := ⟨by decide +kernel⟩
-lemma w17_11_2 : cS2 mc 17 11 2 = 103 := (cBS2_eq 17 11 2).symm.trans wb17_11_2.down
-noncomputable def wb17_11_3 : PLift (cBS2 17 11 3 = 28) := ⟨by decide +kernel⟩
-lemma w17_11_3 : cS2 mc 17 11 3 = 28 := (cBS2_eq 17 11 3).symm.trans wb17_11_3.down
-noncomputable def wb17_11_4 : PLift (cBS2 17 11 4 = 8) := ⟨by decide +kernel⟩
-lemma w17_11_4 : cS2 mc 17 11 4 = 8 := (cBS2_eq 17 11 4).symm.trans wb17_11_4.down
-noncomputable def wb17_11_5 : PLift (cBS2 17 11 5 = 1) := ⟨by decide +kernel⟩
-lemma w17_11_5 : cS2 mc 17 11 5 = 1 := (cBS2_eq 17 11 5).symm.trans wb17_11_5.down
-noncomputable def wb17_11_6 : PLift (cBS2 17 11 6 = 1) := ⟨by decide +kernel⟩
-lemma w17_11_6 : cS2 mc 17 11 6 = 1 := (cBS2_eq 17 11 6).symm.trans wb17_11_6.down
-noncomputable def wb17_12_0 : PLift (cBS2 17 12 0 = 127) := ⟨by decide +kernel⟩
-lemma w17_12_0 : cS2 mc 17 12 0 = 127 := (cBS2_eq 17 12 0).symm.trans wb17_12_0.down
-noncomputable def wb17_12_1 : PLift (cBS2 17 12 1 = 31) := ⟨by decide +kernel⟩
-lemma w17_12_1 : cS2 mc 17 12 1 = 31 := (cBS2_eq 17 12 1).symm.trans wb17_12_1.down
-noncomputable def wb17_12_2 : PLift (cBS2 17 12 2 = 28) := ⟨by decide +kernel⟩
-lemma w17_12_2 : cS2 mc 17 12 2 = 28 := (cBS2_eq 17 12 2).symm.trans wb17_12_2.down
-noncomputable def wb17_12_3 : PLift (cBS2 17 12 3 = 8) := ⟨by decide +kernel⟩
-lemma w17_12_3 : cS2 mc 17 12 3 = 8 := (cBS2_eq 17 12 3).symm.trans wb17_12_3.down
-noncomputable def wb17_12_4 : PLift (cBS2 17 12 4 = 1) := ⟨by decide +kernel⟩
-lemma w17_12_4 : cS2 mc 17 12 4 = 1 := (cBS2_eq 17 12 4).symm.trans wb17_12_4.down
-noncomputable def wb17_12_5 : PLift (cBS2 17 12 5 = 1) := ⟨by decide +kernel⟩
-lemma w17_12_5 : cS2 mc 17 12 5 = 1 := (cBS2_eq 17 12 5).symm.trans wb17_12_5.down
-noncomputable def wb17_13_0 : PLift (cBS2 17 13 0 = 38) := ⟨by decide +kernel⟩
-lemma w17_13_0 : cS2 mc 17 13 0 = 38 := (cBS2_eq 17 13 0).symm.trans wb17_13_0.down
-noncomputable def wb17_13_1 : PLift (cBS2 17 13 1 = 2) := ⟨by decide +kernel⟩
-lemma w17_13_1 : cS2 mc 17 13 1 = 2 := (cBS2_eq 17 13 1).symm.trans wb17_13_1.down
-noncomputable def wb17_13_2 : PLift (cBS2 17 13 2 = 8) := ⟨by decide +kernel⟩
-lemma w17_13_2 : cS2 mc 17 13 2 = 8 := (cBS2_eq 17 13 2).symm.trans wb17_13_2.down
-noncomputable def wb17_13_3 : PLift (cBS2 17 13 3 = 1) := ⟨by decide +kernel⟩
-lemma w17_13_3 : cS2 mc 17 13 3 = 1 := (cBS2_eq 17 13 3).symm.trans wb17_13_3.down
-noncomputable def wb17_13_4 : PLift (cBS2 17 13 4 = 1) := ⟨by decide +kernel⟩
-lemma w17_13_4 : cS2 mc 17 13 4 = 1 := (cBS2_eq 17 13 4).symm.trans wb17_13_4.down
-noncomputable def wb17_14_0 : PLift (cBS2 17 14 0 = 13) := ⟨by decide +kernel⟩
-lemma w17_14_0 : cS2 mc 17 14 0 = 13 := (cBS2_eq 17 14 0).symm.trans wb17_14_0.down
-noncomputable def wb17_14_1 : PLift (cBS2 17 14 1 = 1) := ⟨by decide +kernel⟩
-lemma w17_14_1 : cS2 mc 17 14 1 = 1 := (cBS2_eq 17 14 1).symm.trans wb17_14_1.down
-noncomputable def wb17_14_2 : PLift (cBS2 17 14 2 = 1) := ⟨by decide +kernel⟩
-lemma w17_14_2 : cS2 mc 17 14 2 = 1 := (cBS2_eq 17 14 2).symm.trans wb17_14_2.down
-noncomputable def wb17_14_3 : PLift (cBS2 17 14 3 = 1) := ⟨by decide +kernel⟩
-lemma w17_14_3 : cS2 mc 17 14 3 = 1 := (cBS2_eq 17 14 3).symm.trans wb17_14_3.down
-noncomputable def wb17_15_0 : PLift (cBS2 17 15 0 = 7) := ⟨by decide +kernel⟩
-lemma w17_15_0 : cS2 mc 17 15 0 = 7 := (cBS2_eq 17 15 0).symm.trans wb17_15_0.down
-noncomputable def wb17_15_1 : PLift (cBS2 17 15 1 = 0) := ⟨by decide +kernel⟩
-lemma w17_15_1 : cS2 mc 17 15 1 = 0 := (cBS2_eq 17 15 1).symm.trans wb17_15_1.down
-noncomputable def wb17_15_2 : PLift (cBS2 17 15 2 = 1) := ⟨by decide +kernel⟩
-lemma w17_15_2 : cS2 mc 17 15 2 = 1 := (cBS2_eq 17 15 2).symm.trans wb17_15_2.down
-noncomputable def wb17_16_0 : PLift (cBS2 17 16 0 = 0) := ⟨by decide +kernel⟩
-lemma w17_16_0 : cS2 mc 17 16 0 = 0 := (cBS2_eq 17 16 0).symm.trans wb17_16_0.down
-noncomputable def wb17_16_1 : PLift (cBS2 17 16 1 = 0) := ⟨by decide +kernel⟩
-lemma w17_16_1 : cS2 mc 17 16 1 = 0 := (cBS2_eq 17 16 1).symm.trans wb17_16_1.down
-noncomputable def wb17_17_0 : PLift (cBS2 17 17 0 = 1) := ⟨by decide +kernel⟩
-lemma w17_17_0 : cS2 mc 17 17 0 = 1 := (cBS2_eq 17 17 0).symm.trans wb17_17_0.down
+def w17_0_0 := bs2 17 0 0 70019
+def w17_0_1 := bs2 17 0 1 65001
+def w17_0_2 := bs2 17 0 2 49129
+def w17_0_3 := bs2 17 0 3 34354
+def w17_0_4 := bs2 17 0 4 23399
+def w17_0_5 := bs2 17 0 5 15448
+def w17_0_6 := bs2 17 0 6 9821
+def w17_0_7 := bs2 17 0 7 5958
+def w17_0_8 := bs2 17 0 8 3404
+def w17_0_9 := bs2 17 0 9 1795
+def w17_0_10 := bs2 17 0 10 845
+def w17_0_11 := bs2 17 0 11 334
+def w17_0_12 := bs2 17 0 12 97
+def w17_0_13 := bs2 17 0 13 14
+def w17_0_14 := bs2 17 0 14 0
+def w17_0_15 := bs2 17 0 15 0
+def w17_0_16 := bs2 17 0 16 0
+def w17_0_17 := bs2 17 0 17 0
+def w17_1_0 := bs2 17 1 0 63787
+def w17_1_1 := bs2 17 1 1 50769
+def w17_1_2 := bs2 17 1 2 37459
+def w17_1_3 := bs2 17 1 3 25982
+def w17_1_4 := bs2 17 1 4 17557
+def w17_1_5 := bs2 17 1 5 11504
+def w17_1_6 := bs2 17 1 6 7263
+def w17_1_7 := bs2 17 1 7 4379
+def w17_1_8 := bs2 17 1 8 2488
+def w17_1_9 := bs2 17 1 9 1304
+def w17_1_10 := bs2 17 1 10 607
+def w17_1_11 := bs2 17 1 11 232
+def w17_1_12 := bs2 17 1 12 61
+def w17_1_13 := bs2 17 1 13 10
+def w17_1_14 := bs2 17 1 14 1
+def w17_1_15 := bs2 17 1 15 0
+def w17_1_16 := bs2 17 1 16 0
+def w17_2_0 := bs2 17 2 0 45134
+def w17_2_1 := bs2 17 2 1 35720
+def w17_2_2 := bs2 17 2 2 25982
+def w17_2_3 := bs2 17 2 3 17557
+def w17_2_4 := bs2 17 2 4 11504
+def w17_2_5 := bs2 17 2 5 7263
+def w17_2_6 := bs2 17 2 6 4379
+def w17_2_7 := bs2 17 2 7 2488
+def w17_2_8 := bs2 17 2 8 1304
+def w17_2_9 := bs2 17 2 9 607
+def w17_2_10 := bs2 17 2 10 232
+def w17_2_11 := bs2 17 2 11 61
+def w17_2_12 := bs2 17 2 12 10
+def w17_2_13 := bs2 17 2 13 1
+def w17_2_14 := bs2 17 2 14 0
+def w17_2_15 := bs2 17 2 15 0
+def w17_3_0 := bs2 17 3 0 34420
+def w17_3_1 := bs2 17 3 1 24953
+def w17_3_2 := bs2 17 3 2 18079
+def w17_3_3 := bs2 17 3 3 11938
+def w17_3_4 := bs2 17 3 4 7617
+def w17_3_5 := bs2 17 3 5 4661
+def w17_3_6 := bs2 17 3 6 2706
+def w17_3_7 := bs2 17 3 7 1466
+def w17_3_8 := bs2 17 3 8 721
+def w17_3_9 := bs2 17 3 9 306
+def w17_3_10 := bs2 17 3 10 103
+def w17_3_11 := bs2 17 3 11 28
+def w17_3_12 := bs2 17 3 12 8
+def w17_3_13 := bs2 17 3 13 1
+def w17_3_14 := bs2 17 3 14 1
+def w17_4_0 := bs2 17 4 0 23457
+def w17_4_1 := bs2 17 4 1 16703
+def w17_4_2 := bs2 17 4 2 11938
+def w17_4_3 := bs2 17 4 3 7617
+def w17_4_4 := bs2 17 4 4 4661
+def w17_4_5 := bs2 17 4 5 2706
+def w17_4_6 := bs2 17 4 6 1466
+def w17_4_7 := bs2 17 4 7 721
+def w17_4_8 := bs2 17 4 8 306
+def w17_4_9 := bs2 17 4 9 103
+def w17_4_10 := bs2 17 4 10 28
+def w17_4_11 := bs2 17 4 11 8
+def w17_4_12 := bs2 17 4 12 1
+def w17_4_13 := bs2 17 4 13 1
+def w17_5_0 := bs2 17 5 0 15499
+def w17_5_1 := bs2 17 5 1 10809
+def w17_5_2 := bs2 17 5 2 7617
+def w17_5_3 := bs2 17 5 3 4661
+def w17_5_4 := bs2 17 5 4 2706
+def w17_5_5 := bs2 17 5 5 1466
+def w17_5_6 := bs2 17 5 6 721
+def w17_5_7 := bs2 17 5 7 306
+def w17_5_8 := bs2 17 5 8 103
+def w17_5_9 := bs2 17 5 9 28
+def w17_5_10 := bs2 17 5 10 8
+def w17_5_11 := bs2 17 5 11 1
+def w17_5_12 := bs2 17 5 12 1
+def w17_6_0 := bs2 17 6 0 9866
+def w17_6_1 := bs2 17 6 1 6711
+def w17_6_2 := bs2 17 6 2 4661
+def w17_6_3 := bs2 17 6 3 2706
+def w17_6_4 := bs2 17 6 4 1466
+def w17_6_5 := bs2 17 6 5 721
+def w17_6_6 := bs2 17 6 6 306
+def w17_6_7 := bs2 17 6 7 103
+def w17_6_8 := bs2 17 6 8 28
+def w17_6_9 := bs2 17 6 9 8
+def w17_6_10 := bs2 17 6 10 1
+def w17_6_11 := bs2 17 6 11 1
+def w17_7_0 := bs2 17 7 0 5998
+def w17_7_1 := bs2 17 7 1 3954
+def w17_7_2 := bs2 17 7 2 2706
+def w17_7_3 := bs2 17 7 3 1466
+def w17_7_4 := bs2 17 7 4 721
+def w17_7_5 := bs2 17 7 5 306
+def w17_7_6 := bs2 17 7 6 103
+def w17_7_7 := bs2 17 7 7 28
+def w17_7_8 := bs2 17 7 8 8
+def w17_7_9 := bs2 17 7 9 1
+def w17_7_10 := bs2 17 7 10 1
+def w17_8_0 := bs2 17 8 0 3440
+def w17_8_1 := bs2 17 8 1 2174
+def w17_8_2 := bs2 17 8 2 1466
+def w17_8_3 := bs2 17 8 3 721
+def w17_8_4 := bs2 17 8 4 306
+def w17_8_5 := bs2 17 8 5 103
+def w17_8_6 := bs2 17 8 6 28
+def w17_8_7 := bs2 17 8 7 8
+def w17_8_8 := bs2 17 8 8 1
+def w17_8_9 := bs2 17 8 9 1
+def w17_9_0 := bs2 17 9 0 1828
+def w17_9_1 := bs2 17 9 1 1085
+def w17_9_2 := bs2 17 9 2 721
+def w17_9_3 := bs2 17 9 3 306
+def w17_9_4 := bs2 17 9 4 103
+def w17_9_5 := bs2 17 9 5 28
+def w17_9_6 := bs2 17 9 6 8
+def w17_9_7 := bs2 17 9 7 1
+def w17_9_8 := bs2 17 9 8 1
+def w17_10_0 := bs2 17 10 0 876
+def w17_10_1 := bs2 17 10 1 467
+def w17_10_2 := bs2 17 10 2 306
+def w17_10_3 := bs2 17 10 3 103
+def w17_10_4 := bs2 17 10 4 28
+def w17_10_5 := bs2 17 10 5 8
+def w17_10_6 := bs2 17 10 6 1
+def w17_10_7 := bs2 17 10 7 1
+def w17_11_0 := bs2 17 11 0 364
+def w17_11_1 := bs2 17 11 1 155
+def w17_11_2 := bs2 17 11 2 103
+def w17_11_3 := bs2 17 11 3 28
+def w17_11_4 := bs2 17 11 4 8
+def w17_11_5 := bs2 17 11 5 1
+def w17_11_6 := bs2 17 11 6 1
+def w17_12_0 := bs2 17 12 0 127
+def w17_12_1 := bs2 17 12 1 31
+def w17_12_2 := bs2 17 12 2 28
+def w17_12_3 := bs2 17 12 3 8
+def w17_12_4 := bs2 17 12 4 1
+def w17_12_5 := bs2 17 12 5 1
+def w17_13_0 := bs2 17 13 0 38
+def w17_13_1 := bs2 17 13 1 2
+def w17_13_2 := bs2 17 13 2 8
+def w17_13_3 := bs2 17 13 3 1
+def w17_13_4 := bs2 17 13 4 1
+def w17_14_0 := bs2 17 14 0 13
+def w17_14_1 := bs2 17 14 1 1
+def w17_14_2 := bs2 17 14 2 1
+def w17_14_3 := bs2 17 14 3 1
+def w17_15_0 := bs2 17 15 0 7
+def w17_15_1 := bs2 17 15 1 0
+def w17_15_2 := bs2 17 15 2 1
+def w17_16_0 := bs2 17 16 0 0
+def w17_16_1 := bs2 17 16 1 0
+def w17_17_0 := bs2 17 17 0 1
 lemma w17_0 : cS1 mc 17 0 = 279618 := by
   simp [cS1, Finset.sum_range_succ, w17_0_0, w17_0_1, w17_0_2, w17_0_3, w17_0_4, w17_0_5, w17_0_6,
     w17_0_7, w17_0_8, w17_0_9, w17_0_10, w17_0_11, w17_0_12, w17_0_13, w17_0_14, w17_0_15,
@@ -2929,386 +2558,196 @@ lemma w17_17 : cS1 mc 17 17 = 1 := by
 lemma w17 : cF mc 17 = 932833 := by
   simp [cF, Finset.sum_range_succ, w17_0, w17_1, w17_2, w17_3, w17_4, w17_5, w17_6, w17_7, w17_8,
     w17_9, w17_10, w17_11, w17_12, w17_13, w17_14, w17_15, w17_16, w17_17]
-noncomputable def wb18_0_0 : PLift (cBS2 18 0 0 = 97350) := ⟨by decide +kernel⟩
-lemma w18_0_0 : cS2 mc 18 0 0 = 97350 := (cBS2_eq 18 0 0).symm.trans wb18_0_0.down
-noncomputable def wb18_0_1 : PLift (cBS2 18 0 1 = 89643) := ⟨by decide +kernel⟩
-lemma w18_0_1 : cS2 mc 18 0 1 = 89643 := (cBS2_eq 18 0 1).symm.trans wb18_0_1.down
-noncomputable def wb18_0_2 : PLift (cBS2 18 0 2 = 68693) := ⟨by decide +kernel⟩
-lemma w18_0_2 : cS2 mc 18 0 2 = 68693 := (cBS2_eq 18 0 2).symm.trans wb18_0_2.down
-noncomputable def wb18_0_3 : PLift (cBS2 18 0 3 = 49129) := ⟨by decide +kernel⟩
-lemma w18_0_3 : cS2 mc 18 0 3 = 49129 := (cBS2_eq 18 0 3).symm.trans wb18_0_3.down
-noncomputable def wb18_0_4 : PLift (cBS2 18 0 4 = 34354) := ⟨by decide +kernel⟩
-lemma w18_0_4 : cS2 mc 18 0 4 = 34354 := (cBS2_eq 18 0 4).symm.trans wb18_0_4.down
-noncomputable def wb18_0_5 : PLift (cBS2 18 0 5 = 23399) := ⟨by decide +kernel⟩
-lemma w18_0_5 : cS2 mc 18 0 5 = 23399 := (cBS2_eq 18 0 5).symm.trans wb18_0_5.down
-noncomputable def wb18_0_6 : PLift (cBS2 18 0 6 = 15448) := ⟨by decide +kernel⟩
-lemma w18_0_6 : cS2 mc 18 0 6 = 15448 := (cBS2_eq 18 0 6).symm.trans wb18_0_6.down
-noncomputable def wb18_0_7 : PLift (cBS2 18 0 7 = 9821) := ⟨by decide +kernel⟩
-lemma w18_0_7 : cS2 mc 18 0 7 = 9821 := (cBS2_eq 18 0 7).symm.trans wb18_0_7.down
-noncomputable def wb18_0_8 : PLift (cBS2 18 0 8 = 5958) := ⟨by decide +kernel⟩
-lemma w18_0_8 : cS2 mc 18 0 8 = 5958 := (cBS2_eq 18 0 8).symm.trans wb18_0_8.down
-noncomputable def wb18_0_9 : PLift (cBS2 18 0 9 = 3404) := ⟨by decide +kernel⟩
-lemma w18_0_9 : cS2 mc 18 0 9 = 3404 := (cBS2_eq 18 0 9).symm.trans wb18_0_9.down
-noncomputable def wb18_0_10 : PLift (cBS2 18 0 10 = 1795) := ⟨by decide +kernel⟩
-lemma w18_0_10 : cS2 mc 18 0 10 = 1795 := (cBS2_eq 18 0 10).symm.trans wb18_0_10.down
-noncomputable def wb18_0_11 : PLift (cBS2 18 0 11 = 845) := ⟨by decide +kernel⟩
-lemma w18_0_11 : cS2 mc 18 0 11 = 845 := (cBS2_eq 18 0 11).symm.trans wb18_0_11.down
-noncomputable def wb18_0_12 : PLift (cBS2 18 0 12 = 334) := ⟨by decide +kernel⟩
-lemma w18_0_12 : cS2 mc 18 0 12 = 334 := (cBS2_eq 18 0 12).symm.trans wb18_0_12.down
-noncomputable def wb18_0_13 : PLift (cBS2 18 0 13 = 97) := ⟨by decide +kernel⟩
-lemma w18_0_13 : cS2 mc 18 0 13 = 97 := (cBS2_eq 18 0 13).symm.trans wb18_0_13.down
-noncomputable def wb18_0_14 : PLift (cBS2 18 0 14 = 14) := ⟨by decide +kernel⟩
-lemma w18_0_14 : cS2 mc 18 0 14 = 14 := (cBS2_eq 18 0 14).symm.trans wb18_0_14.down
-noncomputable def wb18_0_15 : PLift (cBS2 18 0 15 = 0) := ⟨by decide +kernel⟩
-lemma w18_0_15 : cS2 mc 18 0 15 = 0 := (cBS2_eq 18 0 15).symm.trans wb18_0_15.down
-noncomputable def wb18_0_16 : PLift (cBS2 18 0 16 = 0) := ⟨by decide +kernel⟩
-lemma w18_0_16 : cS2 mc 18 0 16 = 0 := (cBS2_eq 18 0 16).symm.trans wb18_0_16.down
-noncomputable def wb18_0_17 : PLift (cBS2 18 0 17 = 0) := ⟨by decide +kernel⟩
-lemma w18_0_17 : cS2 mc 18 0 17 = 0 := (cBS2_eq 18 0 17).symm.trans wb18_0_17.down
-noncomputable def wb18_0_18 : PLift (cBS2 18 0 18 = 0) := ⟨by decide +kernel⟩
-lemma w18_0_18 : cS2 mc 18 0 18 = 0 := (cBS2_eq 18 0 18).symm.trans wb18_0_18.down
-noncomputable def wb18_1_0 : PLift (cBS2 18 1 0 = 88243) := ⟨by decide +kernel⟩
-lemma w18_1_0 : cS2 mc 18 1 0 = 88243 := (cBS2_eq 18 1 0).symm.trans wb18_1_0.down
-noncomputable def wb18_1_1 : PLift (cBS2 18 1 1 = 70632) := ⟨by decide +kernel⟩
-lemma w18_1_1 : cS2 mc 18 1 1 = 70632 := (cBS2_eq 18 1 1).symm.trans wb18_1_1.down
-noncomputable def wb18_1_2 : PLift (cBS2 18 1 2 = 52804) := ⟨by decide +kernel⟩
-lemma w18_1_2 : cS2 mc 18 1 2 = 52804 := (cBS2_eq 18 1 2).symm.trans wb18_1_2.down
-noncomputable def wb18_1_3 : PLift (cBS2 18 1 3 = 37459) := ⟨by decide +kernel⟩
-lemma w18_1_3 : cS2 mc 18 1 3 = 37459 := (cBS2_eq 18 1 3).symm.trans wb18_1_3.down
-noncomputable def wb18_1_4 : PLift (cBS2 18 1 4 = 25982) := ⟨by decide +kernel⟩
-lemma w18_1_4 : cS2 mc 18 1 4 = 25982 := (cBS2_eq 18 1 4).symm.trans wb18_1_4.down
-noncomputable def wb18_1_5 : PLift (cBS2 18 1 5 = 17557) := ⟨by decide +kernel⟩
-lemma w18_1_5 : cS2 mc 18 1 5 = 17557 := (cBS2_eq 18 1 5).symm.trans wb18_1_5.down
-noncomputable def wb18_1_6 : PLift (cBS2 18 1 6 = 11504) := ⟨by decide +kernel⟩
-lemma w18_1_6 : cS2 mc 18 1 6 = 11504 := (cBS2_eq 18 1 6).symm.trans wb18_1_6.down
-noncomputable def wb18_1_7 : PLift (cBS2 18 1 7 = 7263) := ⟨by decide +kernel⟩
-lemma w18_1_7 : cS2 mc 18 1 7 = 7263 := (cBS2_eq 18 1 7).symm.trans wb18_1_7.down
-noncomputable def wb18_1_8 : PLift (cBS2 18 1 8 = 4379) := ⟨by decide +kernel⟩
-lemma w18_1_8 : cS2 mc 18 1 8 = 4379 := (cBS2_eq 18 1 8).symm.trans wb18_1_8.down
-noncomputable def wb18_1_9 : PLift (cBS2 18 1 9 = 2488) := ⟨by decide +kernel⟩
-lemma w18_1_9 : cS2 mc 18 1 9 = 2488 := (cBS2_eq 18 1 9).symm.trans wb18_1_9.down
-noncomputable def wb18_1_10 : PLift (cBS2 18 1 10 = 1304) := ⟨by decide +kernel⟩
-lemma w18_1_10 : cS2 mc 18 1 10 = 1304 := (cBS2_eq 18 1 10).symm.trans wb18_1_10.down
-noncomputable def wb18_1_11 : PLift (cBS2 18 1 11 = 607) := ⟨by decide +kernel⟩
-lemma w18_1_11 : cS2 mc 18 1 11 = 607 := (cBS2_eq 18 1 11).symm.trans wb18_1_11.down
-noncomputable def wb18_1_12 : PLift (cBS2 18 1 12 = 232) := ⟨by decide +kernel⟩
-lemma w18_1_12 : cS2 mc 18 1 12 = 232 := (cBS2_eq 18 1 12).symm.trans wb18_1_12.down
-noncomputable def wb18_1_13 : PLift (cBS2 18 1 13 = 61) := ⟨by decide +kernel⟩
-lemma w18_1_13 : cS2 mc 18 1 13 = 61 := (cBS2_eq 18 1 13).symm.trans wb18_1_13.down
-noncomputable def wb18_1_14 : PLift (cBS2 18 1 14 = 10) := ⟨by decide +kernel⟩
-lemma w18_1_14 : cS2 mc 18 1 14 = 10 := (cBS2_eq 18 1 14).symm.trans wb18_1_14.down
-noncomputable def wb18_1_15 : PLift (cBS2 18 1 15 = 1) := ⟨by decide +kernel⟩
-lemma w18_1_15 : cS2 mc 18 1 15 = 1 := (cBS2_eq 18 1 15).symm.trans wb18_1_15.down
-noncomputable def wb18_1_16 : PLift (cBS2 18 1 16 = 0) := ⟨by decide +kernel⟩
-lemma w18_1_16 : cS2 mc 18 1 16 = 0 := (cBS2_eq 18 1 16).symm.trans wb18_1_16.down
-noncomputable def wb18_1_17 : PLift (cBS2 18 1 17 = 0) := ⟨by decide +kernel⟩
-lemma w18_1_17 : cS2 mc 18 1 17 = 0 := (cBS2_eq 18 1 17).symm.trans wb18_1_17.down
-noncomputable def wb18_2_0 : PLift (cBS2 18 2 0 = 63787) := ⟨by decide +kernel⟩
-lemma w18_2_0 : cS2 mc 18 2 0 = 63787 := (cBS2_eq 18 2 0).symm.trans wb18_2_0.down
-noncomputable def wb18_2_1 : PLift (cBS2 18 2 1 = 50769) := ⟨by decide +kernel⟩
-lemma w18_2_1 : cS2 mc 18 2 1 = 50769 := (cBS2_eq 18 2 1).symm.trans wb18_2_1.down
-noncomputable def wb18_2_2 : PLift (cBS2 18 2 2 = 37459) := ⟨by decide +kernel⟩
-lemma w18_2_2 : cS2 mc 18 2 2 = 37459 := (cBS2_eq 18 2 2).symm.trans wb18_2_2.down
-noncomputable def wb18_2_3 : PLift (cBS2 18 2 3 = 25982) := ⟨by decide +kernel⟩
-lemma w18_2_3 : cS2 mc 18 2 3 = 25982 := (cBS2_eq 18 2 3).symm.trans wb18_2_3.down
-noncomputable def wb18_2_4 : PLift (cBS2 18 2 4 = 17557) := ⟨by decide +kernel⟩
-lemma w18_2_4 : cS2 mc 18 2 4 = 17557 := (cBS2_eq 18 2 4).symm.trans wb18_2_4.down
-noncomputable def wb18_2_5 : PLift (cBS2 18 2 5 = 11504) := ⟨by decide +kernel⟩
-lemma w18_2_5 : cS2 mc 18 2 5 = 11504 := (cBS2_eq 18 2 5).symm.trans wb18_2_5.down
-noncomputable def wb18_2_6 : PLift (cBS2 18 2 6 = 7263) := ⟨by decide +kernel⟩
-lemma w18_2_6 : cS2 mc 18 2 6 = 7263 := (cBS2_eq 18 2 6).symm.trans wb18_2_6.down
-noncomputable def wb18_2_7 : PLift (cBS2 18 2 7 = 4379) := ⟨by decide +kernel⟩
-lemma w18_2_7 : cS2 mc 18 2 7 = 4379 := (cBS2_eq 18 2 7).symm.trans wb18_2_7.down
-noncomputable def wb18_2_8 : PLift (cBS2 18 2 8 = 2488) := ⟨by decide +kernel⟩
-lemma w18_2_8 : cS2 mc 18 2 8 = 2488 := (cBS2_eq 18 2 8).symm.trans wb18_2_8.down
-noncomputable def wb18_2_9 : PLift (cBS2 18 2 9 = 1304) := ⟨by decide +kernel⟩
-lemma w18_2_9 : cS2 mc 18 2 9 = 1304 := (cBS2_eq 18 2 9).symm.trans wb18_2_9.down
-noncomputable def wb18_2_10 : PLift (cBS2 18 2 10 = 607) := ⟨by decide +kernel⟩
-lemma w18_2_10 : cS2 mc 18 2 10 = 607 := (cBS2_eq 18 2 10).symm.trans wb18_2_10.down
-noncomputable def wb18_2_11 : PLift (cBS2 18 2 11 = 232) := ⟨by decide +kernel⟩
-lemma w18_2_11 : cS2 mc 18 2 11 = 232 := (cBS2_eq 18 2 11).symm.trans wb18_2_11.down
-noncomputable def wb18_2_12 : PLift (cBS2 18 2 12 = 61) := ⟨by decide +kernel⟩
-lemma w18_2_12 : cS2 mc 18 2 12 = 61 := (cBS2_eq 18 2 12).symm.trans wb18_2_12.down
-noncomputable def wb18_2_13 : PLift (cBS2 18 2 13 = 10) := ⟨by decide +kernel⟩
-lemma w18_2_13 : cS2 mc 18 2 13 = 10 := (cBS2_eq 18 2 13).symm.trans wb18_2_13.down
-noncomputable def wb18_2_14 : PLift (cBS2 18 2 14 = 1) := ⟨by decide +kernel⟩
-lemma w18_2_14 : cS2 mc 18 2 14 = 1 := (cBS2_eq 18 2 14).symm.trans wb18_2_14.down
-noncomputable def wb18_2_15 : PLift (cBS2 18 2 15 = 0) := ⟨by decide +kernel⟩
-lemma w18_2_15 : cS2 mc 18 2 15 = 0 := (cBS2_eq 18 2 15).symm.trans wb18_2_15.down
-noncomputable def wb18_2_16 : PLift (cBS2 18 2 16 = 0) := ⟨by decide +kernel⟩
-lemma w18_2_16 : cS2 mc 18 2 16 = 0 := (cBS2_eq 18 2 16).symm.trans wb18_2_16.down
-noncomputable def wb18_3_0 : PLift (cBS2 18 3 0 = 49204) := ⟨by decide +kernel⟩
-lemma w18_3_0 : cS2 mc 18 3 0 = 49204 := (cBS2_eq 18 3 0).symm.trans wb18_3_0.down
-noncomputable def wb18_3_1 : PLift (cBS2 18 3 1 = 36239) := ⟨by decide +kernel⟩
-lemma w18_3_1 : cS2 mc 18 3 1 = 36239 := (cBS2_eq 18 3 1).symm.trans wb18_3_1.down
-noncomputable def wb18_3_2 : PLift (cBS2 18 3 2 = 26600) := ⟨by decide +kernel⟩
-lemma w18_3_2 : cS2 mc 18 3 2 = 26600 := (cBS2_eq 18 3 2).symm.trans wb18_3_2.down
-noncomputable def wb18_3_3 : PLift (cBS2 18 3 3 = 18079) := ⟨by decide +kernel⟩
-lemma w18_3_3 : cS2 mc 18 3 3 = 18079 := (cBS2_eq 18 3 3).symm.trans wb18_3_3.down
-noncomputable def wb18_3_4 : PLift (cBS2 18 3 4 = 11938) := ⟨by decide +kernel⟩
-lemma w18_3_4 : cS2 mc 18 3 4 = 11938 := (cBS2_eq 18 3 4).symm.trans wb18_3_4.down
-noncomputable def wb18_3_5 : PLift (cBS2 18 3 5 = 7617) := ⟨by decide +kernel⟩
-lemma w18_3_5 : cS2 mc 18 3 5 = 7617 := (cBS2_eq 18 3 5).symm.trans wb18_3_5.down
-noncomputable def wb18_3_6 : PLift (cBS2 18 3 6 = 4661) := ⟨by decide +kernel⟩
-lemma w18_3_6 : cS2 mc 18 3 6 = 4661 := (cBS2_eq 18 3 6).symm.trans wb18_3_6.down
-noncomputable def wb18_3_7 : PLift (cBS2 18 3 7 = 2706) := ⟨by decide +kernel⟩
-lemma w18_3_7 : cS2 mc 18 3 7 = 2706 := (cBS2_eq 18 3 7).symm.trans wb18_3_7.down
-noncomputable def wb18_3_8 : PLift (cBS2 18 3 8 = 1466) := ⟨by decide +kernel⟩
-lemma w18_3_8 : cS2 mc 18 3 8 = 1466 := (cBS2_eq 18 3 8).symm.trans wb18_3_8.down
-noncomputable def wb18_3_9 : PLift (cBS2 18 3 9 = 721) := ⟨by decide +kernel⟩
-lemma w18_3_9 : cS2 mc 18 3 9 = 721 := (cBS2_eq 18 3 9).symm.trans wb18_3_9.down
-noncomputable def wb18_3_10 : PLift (cBS2 18 3 10 = 306) := ⟨by decide +kernel⟩
-lemma w18_3_10 : cS2 mc 18 3 10 = 306 := (cBS2_eq 18 3 10).symm.trans wb18_3_10.down
-noncomputable def wb18_3_11 : PLift (cBS2 18 3 11 = 103) := ⟨by decide +kernel⟩
-lemma w18_3_11 : cS2 mc 18 3 11 = 103 := (cBS2_eq 18 3 11).symm.trans wb18_3_11.down
-noncomputable def wb18_3_12 : PLift (cBS2 18 3 12 = 28) := ⟨by decide +kernel⟩
-lemma w18_3_12 : cS2 mc 18 3 12 = 28 := (cBS2_eq 18 3 12).symm.trans wb18_3_12.down
-noncomputable def wb18_3_13 : PLift (cBS2 18 3 13 = 8) := ⟨by decide +kernel⟩
-lemma w18_3_13 : cS2 mc 18 3 13 = 8 := (cBS2_eq 18 3 13).symm.trans wb18_3_13.down
-noncomputable def wb18_3_14 : PLift (cBS2 18 3 14 = 1) := ⟨by decide +kernel⟩
-lemma w18_3_14 : cS2 mc 18 3 14 = 1 := (cBS2_eq 18 3 14).symm.trans wb18_3_14.down
-noncomputable def wb18_3_15 : PLift (cBS2 18 3 15 = 1) := ⟨by decide +kernel⟩
-lemma w18_3_15 : cS2 mc 18 3 15 = 1 := (cBS2_eq 18 3 15).symm.trans wb18_3_15.down
-noncomputable def wb18_4_0 : PLift (cBS2 18 4 0 = 34420) := ⟨by decide +kernel⟩
-lemma w18_4_0 : cS2 mc 18 4 0 = 34420 := (cBS2_eq 18 4 0).symm.trans wb18_4_0.down
-noncomputable def wb18_4_1 : PLift (cBS2 18 4 1 = 24953) := ⟨by decide +kernel⟩
-lemma w18_4_1 : cS2 mc 18 4 1 = 24953 := (cBS2_eq 18 4 1).symm.trans wb18_4_1.down
-noncomputable def wb18_4_2 : PLift (cBS2 18 4 2 = 18079) := ⟨by decide +kernel⟩
-lemma w18_4_2 : cS2 mc 18 4 2 = 18079 := (cBS2_eq 18 4 2).symm.trans wb18_4_2.down
-noncomputable def wb18_4_3 : PLift (cBS2 18 4 3 = 11938) := ⟨by decide +kernel⟩
-lemma w18_4_3 : cS2 mc 18 4 3 = 11938 := (cBS2_eq 18 4 3).symm.trans wb18_4_3.down
-noncomputable def wb18_4_4 : PLift (cBS2 18 4 4 = 7617) := ⟨by decide +kernel⟩
-lemma w18_4_4 : cS2 mc 18 4 4 = 7617 := (cBS2_eq 18 4 4).symm.trans wb18_4_4.down
-noncomputable def wb18_4_5 : PLift (cBS2 18 4 5 = 4661) := ⟨by decide +kernel⟩
-lemma w18_4_5 : cS2 mc 18 4 5 = 4661 := (cBS2_eq 18 4 5).symm.trans wb18_4_5.down
-noncomputable def wb18_4_6 : PLift (cBS2 18 4 6 = 2706) := ⟨by decide +kernel⟩
-lemma w18_4_6 : cS2 mc 18 4 6 = 2706 := (cBS2_eq 18 4 6).symm.trans wb18_4_6.down
-noncomputable def wb18_4_7 : PLift (cBS2 18 4 7 = 1466) := ⟨by decide +kernel⟩
-lemma w18_4_7 : cS2 mc 18 4 7 = 1466 := (cBS2_eq 18 4 7).symm.trans wb18_4_7.down
-noncomputable def wb18_4_8 : PLift (cBS2 18 4 8 = 721) := ⟨by decide +kernel⟩
-lemma w18_4_8 : cS2 mc 18 4 8 = 721 := (cBS2_eq 18 4 8).symm.trans wb18_4_8.down
-noncomputable def wb18_4_9 : PLift (cBS2 18 4 9 = 306) := ⟨by decide +kernel⟩
-lemma w18_4_9 : cS2 mc 18 4 9 = 306 := (cBS2_eq 18 4 9).symm.trans wb18_4_9.down
-noncomputable def wb18_4_10 : PLift (cBS2 18 4 10 = 103) := ⟨by decide +kernel⟩
-lemma w18_4_10 : cS2 mc 18 4 10 = 103 := (cBS2_eq 18 4 10).symm.trans wb18_4_10.down
-noncomputable def wb18_4_11 : PLift (cBS2 18 4 11 = 28) := ⟨by decide +kernel⟩
-lemma w18_4_11 : cS2 mc 18 4 11 = 28 := (cBS2_eq 18 4 11).symm.trans wb18_4_11.down
-noncomputable def wb18_4_12 : PLift (cBS2 18 4 12 = 8) := ⟨by decide +kernel⟩
-lemma w18_4_12 : cS2 mc 18 4 12 = 8 := (cBS2_eq 18 4 12).symm.trans wb18_4_12.down
-noncomputable def wb18_4_13 : PLift (cBS2 18 4 13 = 1) := ⟨by decide +kernel⟩
-lemma w18_4_13 : cS2 mc 18 4 13 = 1 := (cBS2_eq 18 4 13).symm.trans wb18_4_13.down
-noncomputable def wb18_4_14 : PLift (cBS2 18 4 14 = 1) := ⟨by decide +kernel⟩
-lemma w18_4_14 : cS2 mc 18 4 14 = 1 := (cBS2_eq 18 4 14).symm.trans wb18_4_14.down
-noncomputable def wb18_5_0 : PLift (cBS2 18 5 0 = 23457) := ⟨by decide +kernel⟩
-lemma w18_5_0 : cS2 mc 18 5 0 = 23457 := (cBS2_eq 18 5 0).symm.trans wb18_5_0.down
-noncomputable def wb18_5_1 : PLift (cBS2 18 5 1 = 16703) := ⟨by decide +kernel⟩
-lemma w18_5_1 : cS2 mc 18 5 1 = 16703 := (cBS2_eq 18 5 1).symm.trans wb18_5_1.down
-noncomputable def wb18_5_2 : PLift (cBS2 18 5 2 = 11938) := ⟨by decide +kernel⟩
-lemma w18_5_2 : cS2 mc 18 5 2 = 11938 := (cBS2_eq 18 5 2).symm.trans wb18_5_2.down
-noncomputable def wb18_5_3 : PLift (cBS2 18 5 3 = 7617) := ⟨by decide +kernel⟩
-lemma w18_5_3 : cS2 mc 18 5 3 = 7617 := (cBS2_eq 18 5 3).symm.trans wb18_5_3.down
-noncomputable def wb18_5_4 : PLift (cBS2 18 5 4 = 4661) := ⟨by decide +kernel⟩
-lemma w18_5_4 : cS2 mc 18 5 4 = 4661 := (cBS2_eq 18 5 4).symm.trans wb18_5_4.down
-noncomputable def wb18_5_5 : PLift (cBS2 18 5 5 = 2706) := ⟨by decide +kernel⟩
-lemma w18_5_5 : cS2 mc 18 5 5 = 2706 := (cBS2_eq 18 5 5).symm.trans wb18_5_5.down
-noncomputable def wb18_5_6 : PLift (cBS2 18 5 6 = 1466) := ⟨by decide +kernel⟩
-lemma w18_5_6 : cS2 mc 18 5 6 = 1466 := (cBS2_eq 18 5 6).symm.trans wb18_5_6.down
-noncomputable def wb18_5_7 : PLift (cBS2 18 5 7 = 721) := ⟨by decide +kernel⟩
-lemma w18_5_7 : cS2 mc 18 5 7 = 721 := (cBS2_eq 18 5 7).symm.trans wb18_5_7.down
-noncomputable def wb18_5_8 : PLift (cBS2 18 5 8 = 306) := ⟨by decide +kernel⟩
-lemma w18_5_8 : cS2 mc 18 5 8 = 306 := (cBS2_eq 18 5 8).symm.trans wb18_5_8.down
-noncomputable def wb18_5_9 : PLift (cBS2 18 5 9 = 103) := ⟨by decide +kernel⟩
-lemma w18_5_9 : cS2 mc 18 5 9 = 103 := (cBS2_eq 18 5 9).symm.trans wb18_5_9.down
-noncomputable def wb18_5_10 : PLift (cBS2 18 5 10 = 28) := ⟨by decide +kernel⟩
-lemma w18_5_10 : cS2 mc 18 5 10 = 28 := (cBS2_eq 18 5 10).symm.trans wb18_5_10.down
-noncomputable def wb18_5_11 : PLift (cBS2 18 5 11 = 8) := ⟨by decide +kernel⟩
-lemma w18_5_11 : cS2 mc 18 5 11 = 8 := (cBS2_eq 18 5 11).symm.trans wb18_5_11.down
-noncomputable def wb18_5_12 : PLift (cBS2 18 5 12 = 1) := ⟨by decide +kernel⟩
-lemma w18_5_12 : cS2 mc 18 5 12 = 1 := (cBS2_eq 18 5 12).symm.trans wb18_5_12.down
-noncomputable def wb18_5_13 : PLift (cBS2 18 5 13 = 1) := ⟨by decide +kernel⟩
-lemma w18_5_13 : cS2 mc 18 5 13 = 1 := (cBS2_eq 18 5 13).symm.trans wb18_5_13.down
-noncomputable def wb18_6_0 : PLift (cBS2 18 6 0 = 15499) := ⟨by decide +kernel⟩
-lemma w18_6_0 : cS2 mc 18 6 0 = 15499 := (cBS2_eq 18 6 0).symm.trans wb18_6_0.down
-noncomputable def wb18_6_1 : PLift (cBS2 18 6 1 = 10809) := ⟨by decide +kernel⟩
-lemma w18_6_1 : cS2 mc 18 6 1 = 10809 := (cBS2_eq 18 6 1).symm.trans wb18_6_1.down
-noncomputable def wb18_6_2 : PLift (cBS2 18 6 2 = 7617) := ⟨by decide +kernel⟩
-lemma w18_6_2 : cS2 mc 18 6 2 = 7617 := (cBS2_eq 18 6 2).symm.trans wb18_6_2.down
-noncomputable def wb18_6_3 : PLift (cBS2 18 6 3 = 4661) := ⟨by decide +kernel⟩
-lemma w18_6_3 : cS2 mc 18 6 3 = 4661 := (cBS2_eq 18 6 3).symm.trans wb18_6_3.down
-noncomputable def wb18_6_4 : PLift (cBS2 18 6 4 = 2706) := ⟨by decide +kernel⟩
-lemma w18_6_4 : cS2 mc 18 6 4 = 2706 := (cBS2_eq 18 6 4).symm.trans wb18_6_4.down
-noncomputable def wb18_6_5 : PLift (cBS2 18 6 5 = 1466) := ⟨by decide +kernel⟩
-lemma w18_6_5 : cS2 mc 18 6 5 = 1466 := (cBS2_eq 18 6 5).symm.trans wb18_6_5.down
-noncomputable def wb18_6_6 : PLift (cBS2 18 6 6 = 721) := ⟨by decide +kernel⟩
-lemma w18_6_6 : cS2 mc 18 6 6 = 721 := (cBS2_eq 18 6 6).symm.trans wb18_6_6.down
-noncomputable def wb18_6_7 : PLift (cBS2 18 6 7 = 306) := ⟨by decide +kernel⟩
-lemma w18_6_7 : cS2 mc 18 6 7 = 306 := (cBS2_eq 18 6 7).symm.trans wb18_6_7.down
-noncomputable def wb18_6_8 : PLift (cBS2 18 6 8 = 103) := ⟨by decide +kernel⟩
-lemma w18_6_8 : cS2 mc 18 6 8 = 103 := (cBS2_eq 18 6 8).symm.trans wb18_6_8.down
-noncomputable def wb18_6_9 : PLift (cBS2 18 6 9 = 28) := ⟨by decide +kernel⟩
-lemma w18_6_9 : cS2 mc 18 6 9 = 28 := (cBS2_eq 18 6 9).symm.trans wb18_6_9.down
-noncomputable def wb18_6_10 : PLift (cBS2 18 6 10 = 8) := ⟨by decide +kernel⟩
-lemma w18_6_10 : cS2 mc 18 6 10 = 8 := (cBS2_eq 18 6 10).symm.trans wb18_6_10.down
-noncomputable def wb18_6_11 : PLift (cBS2 18 6 11 = 1) := ⟨by decide +kernel⟩
-lemma w18_6_11 : cS2 mc 18 6 11 = 1 := (cBS2_eq 18 6 11).symm.trans wb18_6_11.down
-noncomputable def wb18_6_12 : PLift (cBS2 18 6 12 = 1) := ⟨by decide +kernel⟩
-lemma w18_6_12 : cS2 mc 18 6 12 = 1 := (cBS2_eq 18 6 12).symm.trans wb18_6_12.down
-noncomputable def wb18_7_0 : PLift (cBS2 18 7 0 = 9866) := ⟨by decide +kernel⟩
-lemma w18_7_0 : cS2 mc 18 7 0 = 9866 := (cBS2_eq 18 7 0).symm.trans wb18_7_0.down
-noncomputable def wb18_7_1 : PLift (cBS2 18 7 1 = 6711) := ⟨by decide +kernel⟩
-lemma w18_7_1 : cS2 mc 18 7 1 = 6711 := (cBS2_eq 18 7 1).symm.trans wb18_7_1.down
-noncomputable def wb18_7_2 : PLift (cBS2 18 7 2 = 4661) := ⟨by decide +kernel⟩
-lemma w18_7_2 : cS2 mc 18 7 2 = 4661 := (cBS2_eq 18 7 2).symm.trans wb18_7_2.down
-noncomputable def wb18_7_3 : PLift (cBS2 18 7 3 = 2706) := ⟨by decide +kernel⟩
-lemma w18_7_3 : cS2 mc 18 7 3 = 2706 := (cBS2_eq 18 7 3).symm.trans wb18_7_3.down
-noncomputable def wb18_7_4 : PLift (cBS2 18 7 4 = 1466) := ⟨by decide +kernel⟩
-lemma w18_7_4 : cS2 mc 18 7 4 = 1466 := (cBS2_eq 18 7 4).symm.trans wb18_7_4.down
-noncomputable def wb18_7_5 : PLift (cBS2 18 7 5 = 721) := ⟨by decide +kernel⟩
-lemma w18_7_5 : cS2 mc 18 7 5 = 721 := (cBS2_eq 18 7 5).symm.trans wb18_7_5.down
-noncomputable def wb18_7_6 : PLift (cBS2 18 7 6 = 306) := ⟨by decide +kernel⟩
-lemma w18_7_6 : cS2 mc 18 7 6 = 306 := (cBS2_eq 18 7 6).symm.trans wb18_7_6.down
-noncomputable def wb18_7_7 : PLift (cBS2 18 7 7 = 103) := ⟨by decide +kernel⟩
-lemma w18_7_7 : cS2 mc 18 7 7 = 103 := (cBS2_eq 18 7 7).symm.trans wb18_7_7.down
-noncomputable def wb18_7_8 : PLift (cBS2 18 7 8 = 28) := ⟨by decide +kernel⟩
-lemma w18_7_8 : cS2 mc 18 7 8 = 28 := (cBS2_eq 18 7 8).symm.trans wb18_7_8.down
-noncomputable def wb18_7_9 : PLift (cBS2 18 7 9 = 8) := ⟨by decide +kernel⟩
-lemma w18_7_9 : cS2 mc 18 7 9 = 8 := (cBS2_eq 18 7 9).symm.trans wb18_7_9.down
-noncomputable def wb18_7_10 : PLift (cBS2 18 7 10 = 1) := ⟨by decide +kernel⟩
-lemma w18_7_10 : cS2 mc 18 7 10 = 1 := (cBS2_eq 18 7 10).symm.trans wb18_7_10.down
-noncomputable def wb18_7_11 : PLift (cBS2 18 7 11 = 1) := ⟨by decide +kernel⟩
-lemma w18_7_11 : cS2 mc 18 7 11 = 1 := (cBS2_eq 18 7 11).symm.trans wb18_7_11.down
-noncomputable def wb18_8_0 : PLift (cBS2 18 8 0 = 5998) := ⟨by decide +kernel⟩
-lemma w18_8_0 : cS2 mc 18 8 0 = 5998 := (cBS2_eq 18 8 0).symm.trans wb18_8_0.down
-noncomputable def wb18_8_1 : PLift (cBS2 18 8 1 = 3954) := ⟨by decide +kernel⟩
-lemma w18_8_1 : cS2 mc 18 8 1 = 3954 := (cBS2_eq 18 8 1).symm.trans wb18_8_1.down
-noncomputable def wb18_8_2 : PLift (cBS2 18 8 2 = 2706) := ⟨by decide +kernel⟩
-lemma w18_8_2 : cS2 mc 18 8 2 = 2706 := (cBS2_eq 18 8 2).symm.trans wb18_8_2.down
-noncomputable def wb18_8_3 : PLift (cBS2 18 8 3 = 1466) := ⟨by decide +kernel⟩
-lemma w18_8_3 : cS2 mc 18 8 3 = 1466 := (cBS2_eq 18 8 3).symm.trans wb18_8_3.down
-noncomputable def wb18_8_4 : PLift (cBS2 18 8 4 = 721) := ⟨by decide +kernel⟩
-lemma w18_8_4 : cS2 mc 18 8 4 = 721 := (cBS2_eq 18 8 4).symm.trans wb18_8_4.down
-noncomputable def wb18_8_5 : PLift (cBS2 18 8 5 = 306) := ⟨by decide +kernel⟩
-lemma w18_8_5 : cS2 mc 18 8 5 = 306 := (cBS2_eq 18 8 5).symm.trans wb18_8_5.down
-noncomputable def wb18_8_6 : PLift (cBS2 18 8 6 = 103) := ⟨by decide +kernel⟩
-lemma w18_8_6 : cS2 mc 18 8 6 = 103 := (cBS2_eq 18 8 6).symm.trans wb18_8_6.down
-noncomputable def wb18_8_7 : PLift (cBS2 18 8 7 = 28) := ⟨by decide +kernel⟩
-lemma w18_8_7 : cS2 mc 18 8 7 = 28 := (cBS2_eq 18 8 7).symm.trans wb18_8_7.down
-noncomputable def wb18_8_8 : PLift (cBS2 18 8 8 = 8) := ⟨by decide +kernel⟩
-lemma w18_8_8 : cS2 mc 18 8 8 = 8 := (cBS2_eq 18 8 8).symm.trans wb18_8_8.down
-noncomputable def wb18_8_9 : PLift (cBS2 18 8 9 = 1) := ⟨by decide +kernel⟩
-lemma w18_8_9 : cS2 mc 18 8 9 = 1 := (cBS2_eq 18 8 9).symm.trans wb18_8_9.down
-noncomputable def wb18_8_10 : PLift (cBS2 18 8 10 = 1) := ⟨by decide +kernel⟩
-lemma w18_8_10 : cS2 mc 18 8 10 = 1 := (cBS2_eq 18 8 10).symm.trans wb18_8_10.down
-noncomputable def wb18_9_0 : PLift (cBS2 18 9 0 = 3440) := ⟨by decide +kernel⟩
-lemma w18_9_0 : cS2 mc 18 9 0 = 3440 := (cBS2_eq 18 9 0).symm.trans wb18_9_0.down
-noncomputable def wb18_9_1 : PLift (cBS2 18 9 1 = 2174) := ⟨by decide +kernel⟩
-lemma w18_9_1 : cS2 mc 18 9 1 = 2174 := (cBS2_eq 18 9 1).symm.trans wb18_9_1.down
-noncomputable def wb18_9_2 : PLift (cBS2 18 9 2 = 1466) := ⟨by decide +kernel⟩
-lemma w18_9_2 : cS2 mc 18 9 2 = 1466 := (cBS2_eq 18 9 2).symm.trans wb18_9_2.down
-noncomputable def wb18_9_3 : PLift (cBS2 18 9 3 = 721) := ⟨by decide +kernel⟩
-lemma w18_9_3 : cS2 mc 18 9 3 = 721 := (cBS2_eq 18 9 3).symm.trans wb18_9_3.down
-noncomputable def wb18_9_4 : PLift (cBS2 18 9 4 = 306) := ⟨by decide +kernel⟩
-lemma w18_9_4 : cS2 mc 18 9 4 = 306 := (cBS2_eq 18 9 4).symm.trans wb18_9_4.down
-noncomputable def wb18_9_5 : PLift (cBS2 18 9 5 = 103) := ⟨by decide +kernel⟩
-lemma w18_9_5 : cS2 mc 18 9 5 = 103 := (cBS2_eq 18 9 5).symm.trans wb18_9_5.down
-noncomputable def wb18_9_6 : PLift (cBS2 18 9 6 = 28) := ⟨by decide +kernel⟩
-lemma w18_9_6 : cS2 mc 18 9 6 = 28 := (cBS2_eq 18 9 6).symm.trans wb18_9_6.down
-noncomputable def wb18_9_7 : PLift (cBS2 18 9 7 = 8) := ⟨by decide +kernel⟩
-lemma w18_9_7 : cS2 mc 18 9 7 = 8 := (cBS2_eq 18 9 7).symm.trans wb18_9_7.down
-noncomputable def wb18_9_8 : PLift (cBS2 18 9 8 = 1) := ⟨by decide +kernel⟩
-lemma w18_9_8 : cS2 mc 18 9 8 = 1 := (cBS2_eq 18 9 8).symm.trans wb18_9_8.down
-noncomputable def wb18_9_9 : PLift (cBS2 18 9 9 = 1) := ⟨by decide +kernel⟩
-lemma w18_9_9 : cS2 mc 18 9 9 = 1 := (cBS2_eq 18 9 9).symm.trans wb18_9_9.down
-noncomputable def wb18_10_0 : PLift (cBS2 18 10 0 = 1828) := ⟨by decide +kernel⟩
-lemma w18_10_0 : cS2 mc 18 10 0 = 1828 := (cBS2_eq 18 10 0).symm.trans wb18_10_0.down
-noncomputable def wb18_10_1 : PLift (cBS2 18 10 1 = 1085) := ⟨by decide +kernel⟩
-lemma w18_10_1 : cS2 mc 18 10 1 = 1085 := (cBS2_eq 18 10 1).symm.trans wb18_10_1.down
-noncomputable def wb18_10_2 : PLift (cBS2 18 10 2 = 721) := ⟨by decide +kernel⟩
-lemma w18_10_2 : cS2 mc 18 10 2 = 721 := (cBS2_eq 18 10 2).symm.trans wb18_10_2.down
-noncomputable def wb18_10_3 : PLift (cBS2 18 10 3 = 306) := ⟨by decide +kernel⟩
-lemma w18_10_3 : cS2 mc 18 10 3 = 306 := (cBS2_eq 18 10 3).symm.trans wb18_10_3.down
-noncomputable def wb18_10_4 : PLift (cBS2 18 10 4 = 103) := ⟨by decide +kernel⟩
-lemma w18_10_4 : cS2 mc 18 10 4 = 103 := (cBS2_eq 18 10 4).symm.trans wb18_10_4.down
-noncomputable def wb18_10_5 : PLift (cBS2 18 10 5 = 28) := ⟨by decide +kernel⟩
-lemma w18_10_5 : cS2 mc 18 10 5 = 28 := (cBS2_eq 18 10 5).symm.trans wb18_10_5.down
-noncomputable def wb18_10_6 : PLift (cBS2 18 10 6 = 8) := ⟨by decide +kernel⟩
-lemma w18_10_6 : cS2 mc 18 10 6 = 8 := (cBS2_eq 18 10 6).symm.trans wb18_10_6.down
-noncomputable def wb18_10_7 : PLift (cBS2 18 10 7 = 1) := ⟨by decide +kernel⟩
-lemma w18_10_7 : cS2 mc 18 10 7 = 1 := (cBS2_eq 18 10 7).symm.trans wb18_10_7.down
-noncomputable def wb18_10_8 : PLift (cBS2 18 10 8 = 1) := ⟨by decide +kernel⟩
-lemma w18_10_8 : cS2 mc 18 10 8 = 1 := (cBS2_eq 18 10 8).symm.trans wb18_10_8.down
-noncomputable def wb18_11_0 : PLift (cBS2 18 11 0 = 876) := ⟨by decide +kernel⟩
-lemma w18_11_0 : cS2 mc 18 11 0 = 876 := (cBS2_eq 18 11 0).symm.trans wb18_11_0.down
-noncomputable def wb18_11_1 : PLift (cBS2 18 11 1 = 467) := ⟨by decide +kernel⟩
-lemma w18_11_1 : cS2 mc 18 11 1 = 467 := (cBS2_eq 18 11 1).symm.trans wb18_11_1.down
-noncomputable def wb18_11_2 : PLift (cBS2 18 11 2 = 306) := ⟨by decide +kernel⟩
-lemma w18_11_2 : cS2 mc 18 11 2 = 306 := (cBS2_eq 18 11 2).symm.trans wb18_11_2.down
-noncomputable def wb18_11_3 : PLift (cBS2 18 11 3 = 103) := ⟨by decide +kernel⟩
-lemma w18_11_3 : cS2 mc 18 11 3 = 103 := (cBS2_eq 18 11 3).symm.trans wb18_11_3.down
-noncomputable def wb18_11_4 : PLift (cBS2 18 11 4 = 28) := ⟨by decide +kernel⟩
-lemma w18_11_4 : cS2 mc 18 11 4 = 28 := (cBS2_eq 18 11 4).symm.trans wb18_11_4.down
-noncomputable def wb18_11_5 : PLift (cBS2 18 11 5 = 8) := ⟨by decide +kernel⟩
-lemma w18_11_5 : cS2 mc 18 11 5 = 8 := (cBS2_eq 18 11 5).symm.trans wb18_11_5.down
-noncomputable def wb18_11_6 : PLift (cBS2 18 11 6 = 1) := ⟨by decide +kernel⟩
-lemma w18_11_6 : cS2 mc 18 11 6 = 1 := (cBS2_eq 18 11 6).symm.trans wb18_11_6.down
-noncomputable def wb18_11_7 : PLift (cBS2 18 11 7 = 1) := ⟨by decide +kernel⟩
-lemma w18_11_7 : cS2 mc 18 11 7 = 1 := (cBS2_eq 18 11 7).symm.trans wb18_11_7.down
-noncomputable def wb18_12_0 : PLift (cBS2 18 12 0 = 364) := ⟨by decide +kernel⟩
-lemma w18_12_0 : cS2 mc 18 12 0 = 364 := (cBS2_eq 18 12 0).symm.trans wb18_12_0.down
-noncomputable def wb18_12_1 : PLift (cBS2 18 12 1 = 155) := ⟨by decide +kernel⟩
-lemma w18_12_1 : cS2 mc 18 12 1 = 155 := (cBS2_eq 18 12 1).symm.trans wb18_12_1.down
-noncomputable def wb18_12_2 : PLift (cBS2 18 12 2 = 103) := ⟨by decide +kernel⟩
-lemma w18_12_2 : cS2 mc 18 12 2 = 103 := (cBS2_eq 18 12 2).symm.trans wb18_12_2.down
-noncomputable def wb18_12_3 : PLift (cBS2 18 12 3 = 28) := ⟨by decide +kernel⟩
-lemma w18_12_3 : cS2 mc 18 12 3 = 28 := (cBS2_eq 18 12 3).symm.trans wb18_12_3.down
-noncomputable def wb18_12_4 : PLift (cBS2 18 12 4 = 8) := ⟨by decide +kernel⟩
-lemma w18_12_4 : cS2 mc 18 12 4 = 8 := (cBS2_eq 18 12 4).symm.trans wb18_12_4.down
-noncomputable def wb18_12_5 : PLift (cBS2 18 12 5 = 1) := ⟨by decide +kernel⟩
-lemma w18_12_5 : cS2 mc 18 12 5 = 1 := (cBS2_eq 18 12 5).symm.trans wb18_12_5.down
-noncomputable def wb18_12_6 : PLift (cBS2 18 12 6 = 1) := ⟨by decide +kernel⟩
-lemma w18_12_6 : cS2 mc 18 12 6 = 1 := (cBS2_eq 18 12 6).symm.trans wb18_12_6.down
-noncomputable def wb18_13_0 : PLift (cBS2 18 13 0 = 127) := ⟨by decide +kernel⟩
-lemma w18_13_0 : cS2 mc 18 13 0 = 127 := (cBS2_eq 18 13 0).symm.trans wb18_13_0.down
-noncomputable def wb18_13_1 : PLift (cBS2 18 13 1 = 31) := ⟨by decide +kernel⟩
-lemma w18_13_1 : cS2 mc 18 13 1 = 31 := (cBS2_eq 18 13 1).symm.trans wb18_13_1.down
-noncomputable def wb18_13_2 : PLift (cBS2 18 13 2 = 28) := ⟨by decide +kernel⟩
-lemma w18_13_2 : cS2 mc 18 13 2 = 28 := (cBS2_eq 18 13 2).symm.trans wb18_13_2.down
-noncomputable def wb18_13_3 : PLift (cBS2 18 13 3 = 8) := ⟨by decide +kernel⟩
-lemma w18_13_3 : cS2 mc 18 13 3 = 8 := (cBS2_eq 18 13 3).symm.trans wb18_13_3.down
-noncomputable def wb18_13_4 : PLift (cBS2 18 13 4 = 1) := ⟨by decide +kernel⟩
-lemma w18_13_4 : cS2 mc 18 13 4 = 1 := (cBS2_eq 18 13 4).symm.trans wb18_13_4.down
-noncomputable def wb18_13_5 : PLift (cBS2 18 13 5 = 1) := ⟨by decide +kernel⟩
-lemma w18_13_5 : cS2 mc 18 13 5 = 1 := (cBS2_eq 18 13 5).symm.trans wb18_13_5.down
-noncomputable def wb18_14_0 : PLift (cBS2 18 14 0 = 38) := ⟨by decide +kernel⟩
-lemma w18_14_0 : cS2 mc 18 14 0 = 38 := (cBS2_eq 18 14 0).symm.trans wb18_14_0.down
-noncomputable def wb18_14_1 : PLift (cBS2 18 14 1 = 2) := ⟨by decide +kernel⟩
-lemma w18_14_1 : cS2 mc 18 14 1 = 2 := (cBS2_eq 18 14 1).symm.trans wb18_14_1.down
-noncomputable def wb18_14_2 : PLift (cBS2 18 14 2 = 8) := ⟨by decide +kernel⟩
-lemma w18_14_2 : cS2 mc 18 14 2 = 8 := (cBS2_eq 18 14 2).symm.trans wb18_14_2.down
-noncomputable def wb18_14_3 : PLift (cBS2 18 14 3 = 1) := ⟨by decide +kernel⟩
-lemma w18_14_3 : cS2 mc 18 14 3 = 1 := (cBS2_eq 18 14 3).symm.trans wb18_14_3.down
-noncomputable def wb18_14_4 : PLift (cBS2 18 14 4 = 1) := ⟨by decide +kernel⟩
-lemma w18_14_4 : cS2 mc 18 14 4 = 1 := (cBS2_eq 18 14 4).symm.trans wb18_14_4.down
-noncomputable def wb18_15_0 : PLift (cBS2 18 15 0 = 13) := ⟨by decide +kernel⟩
-lemma w18_15_0 : cS2 mc 18 15 0 = 13 := (cBS2_eq 18 15 0).symm.trans wb18_15_0.down
-noncomputable def wb18_15_1 : PLift (cBS2 18 15 1 = 1) := ⟨by decide +kernel⟩
-lemma w18_15_1 : cS2 mc 18 15 1 = 1 := (cBS2_eq 18 15 1).symm.trans wb18_15_1.down
-noncomputable def wb18_15_2 : PLift (cBS2 18 15 2 = 1) := ⟨by decide +kernel⟩
-lemma w18_15_2 : cS2 mc 18 15 2 = 1 := (cBS2_eq 18 15 2).symm.trans wb18_15_2.down
-noncomputable def wb18_15_3 : PLift (cBS2 18 15 3 = 1) := ⟨by decide +kernel⟩
-lemma w18_15_3 : cS2 mc 18 15 3 = 1 := (cBS2_eq 18 15 3).symm.trans wb18_15_3.down
-noncomputable def wb18_16_0 : PLift (cBS2 18 16 0 = 7) := ⟨by decide +kernel⟩
-lemma w18_16_0 : cS2 mc 18 16 0 = 7 := (cBS2_eq 18 16 0).symm.trans wb18_16_0.down
-noncomputable def wb18_16_1 : PLift (cBS2 18 16 1 = 0) := ⟨by decide +kernel⟩
-lemma w18_16_1 : cS2 mc 18 16 1 = 0 := (cBS2_eq 18 16 1).symm.trans wb18_16_1.down
-noncomputable def wb18_16_2 : PLift (cBS2 18 16 2 = 1) := ⟨by decide +kernel⟩
-lemma w18_16_2 : cS2 mc 18 16 2 = 1 := (cBS2_eq 18 16 2).symm.trans wb18_16_2.down
-noncomputable def wb18_17_0 : PLift (cBS2 18 17 0 = 0) := ⟨by decide +kernel⟩
-lemma w18_17_0 : cS2 mc 18 17 0 = 0 := (cBS2_eq 18 17 0).symm.trans wb18_17_0.down
-noncomputable def wb18_17_1 : PLift (cBS2 18 17 1 = 0) := ⟨by decide +kernel⟩
-lemma w18_17_1 : cS2 mc 18 17 1 = 0 := (cBS2_eq 18 17 1).symm.trans wb18_17_1.down
-noncomputable def wb18_18_0 : PLift (cBS2 18 18 0 = 1) := ⟨by decide +kernel⟩
-lemma w18_18_0 : cS2 mc 18 18 0 = 1 := (cBS2_eq 18 18 0).symm.trans wb18_18_0.down
+def w18_0_0 := bs2 18 0 0 97350
+def w18_0_1 := bs2 18 0 1 89643
+def w18_0_2 := bs2 18 0 2 68693
+def w18_0_3 := bs2 18 0 3 49129
+def w18_0_4 := bs2 18 0 4 34354
+def w18_0_5 := bs2 18 0 5 23399
+def w18_0_6 := bs2 18 0 6 15448
+def w18_0_7 := bs2 18 0 7 9821
+def w18_0_8 := bs2 18 0 8 5958
+def w18_0_9 := bs2 18 0 9 3404
+def w18_0_10 := bs2 18 0 10 1795
+def w18_0_11 := bs2 18 0 11 845
+def w18_0_12 := bs2 18 0 12 334
+def w18_0_13 := bs2 18 0 13 97
+def w18_0_14 := bs2 18 0 14 14
+def w18_0_15 := bs2 18 0 15 0
+def w18_0_16 := bs2 18 0 16 0
+def w18_0_17 := bs2 18 0 17 0
+def w18_0_18 := bs2 18 0 18 0
+def w18_1_0 := bs2 18 1 0 88243
+def w18_1_1 := bs2 18 1 1 70632
+def w18_1_2 := bs2 18 1 2 52804
+def w18_1_3 := bs2 18 1 3 37459
+def w18_1_4 := bs2 18 1 4 25982
+def w18_1_5 := bs2 18 1 5 17557
+def w18_1_6 := bs2 18 1 6 11504
+def w18_1_7 := bs2 18 1 7 7263
+def w18_1_8 := bs2 18 1 8 4379
+def w18_1_9 := bs2 18 1 9 2488
+def w18_1_10 := bs2 18 1 10 1304
+def w18_1_11 := bs2 18 1 11 607
+def w18_1_12 := bs2 18 1 12 232
+def w18_1_13 := bs2 18 1 13 61
+def w18_1_14 := bs2 18 1 14 10
+def w18_1_15 := bs2 18 1 15 1
+def w18_1_16 := bs2 18 1 16 0
+def w18_1_17 := bs2 18 1 17 0
+def w18_2_0 := bs2 18 2 0 63787
+def w18_2_1 := bs2 18 2 1 50769
+def w18_2_2 := bs2 18 2 2 37459
+def w18_2_3 := bs2 18 2 3 25982
+def w18_2_4 := bs2 18 2 4 17557
+def w18_2_5 := bs2 18 2 5 11504
+def w18_2_6 := bs2 18 2 6 7263
+def w18_2_7 := bs2 18 2 7 4379
+def w18_2_8 := bs2 18 2 8 2488
+def w18_2_9 := bs2 18 2 9 1304
+def w18_2_10 := bs2 18 2 10 607
+def w18_2_11 := bs2 18 2 11 232
+def w18_2_12 := bs2 18 2 12 61
+def w18_2_13 := bs2 18 2 13 10
+def w18_2_14 := bs2 18 2 14 1
+def w18_2_15 := bs2 18 2 15 0
+def w18_2_16 := bs2 18 2 16 0
+def w18_3_0 := bs2 18 3 0 49204
+def w18_3_1 := bs2 18 3 1 36239
+def w18_3_2 := bs2 18 3 2 26600
+def w18_3_3 := bs2 18 3 3 18079
+def w18_3_4 := bs2 18 3 4 11938
+def w18_3_5 := bs2 18 3 5 7617
+def w18_3_6 := bs2 18 3 6 4661
+def w18_3_7 := bs2 18 3 7 2706
+def w18_3_8 := bs2 18 3 8 1466
+def w18_3_9 := bs2 18 3 9 721
+def w18_3_10 := bs2 18 3 10 306
+def w18_3_11 := bs2 18 3 11 103
+def w18_3_12 := bs2 18 3 12 28
+def w18_3_13 := bs2 18 3 13 8
+def w18_3_14 := bs2 18 3 14 1
+def w18_3_15 := bs2 18 3 15 1
+def w18_4_0 := bs2 18 4 0 34420
+def w18_4_1 := bs2 18 4 1 24953
+def w18_4_2 := bs2 18 4 2 18079
+def w18_4_3 := bs2 18 4 3 11938
+def w18_4_4 := bs2 18 4 4 7617
+def w18_4_5 := bs2 18 4 5 4661
+def w18_4_6 := bs2 18 4 6 2706
+def w18_4_7 := bs2 18 4 7 1466
+def w18_4_8 := bs2 18 4 8 721
+def w18_4_9 := bs2 18 4 9 306
+def w18_4_10 := bs2 18 4 10 103
+def w18_4_11 := bs2 18 4 11 28
+def w18_4_12 := bs2 18 4 12 8
+def w18_4_13 := bs2 18 4 13 1
+def w18_4_14 := bs2 18 4 14 1
+def w18_5_0 := bs2 18 5 0 23457
+def w18_5_1 := bs2 18 5 1 16703
+def w18_5_2 := bs2 18 5 2 11938
+def w18_5_3 := bs2 18 5 3 7617
+def w18_5_4 := bs2 18 5 4 4661
+def w18_5_5 := bs2 18 5 5 2706
+def w18_5_6 := bs2 18 5 6 1466
+def w18_5_7 := bs2 18 5 7 721
+def w18_5_8 := bs2 18 5 8 306
+def w18_5_9 := bs2 18 5 9 103
+def w18_5_10 := bs2 18 5 10 28
+def w18_5_11 := bs2 18 5 11 8
+def w18_5_12 := bs2 18 5 12 1
+def w18_5_13 := bs2 18 5 13 1
+def w18_6_0 := bs2 18 6 0 15499
+def w18_6_1 := bs2 18 6 1 10809
+def w18_6_2 := bs2 18 6 2 7617
+def w18_6_3 := bs2 18 6 3 4661
+def w18_6_4 := bs2 18 6 4 2706
+def w18_6_5 := bs2 18 6 5 1466
+def w18_6_6 := bs2 18 6 6 721
+def w18_6_7 := bs2 18 6 7 306
+def w18_6_8 := bs2 18 6 8 103
+def w18_6_9 := bs2 18 6 9 28
+def w18_6_10 := bs2 18 6 10 8
+def w18_6_11 := bs2 18 6 11 1
+def w18_6_12 := bs2 18 6 12 1
+def w18_7_0 := bs2 18 7 0 9866
+def w18_7_1 := bs2 18 7 1 6711
+def w18_7_2 := bs2 18 7 2 4661
+def w18_7_3 := bs2 18 7 3 2706
+def w18_7_4 := bs2 18 7 4 1466
+def w18_7_5 := bs2 18 7 5 721
+def w18_7_6 := bs2 18 7 6 306
+def w18_7_7 := bs2 18 7 7 103
+def w18_7_8 := bs2 18 7 8 28
+def w18_7_9 := bs2 18 7 9 8
+def w18_7_10 := bs2 18 7 10 1
+def w18_7_11 := bs2 18 7 11 1
+def w18_8_0 := bs2 18 8 0 5998
+def w18_8_1 := bs2 18 8 1 3954
+def w18_8_2 := bs2 18 8 2 2706
+def w18_8_3 := bs2 18 8 3 1466
+def w18_8_4 := bs2 18 8 4 721
+def w18_8_5 := bs2 18 8 5 306
+def w18_8_6 := bs2 18 8 6 103
+def w18_8_7 := bs2 18 8 7 28
+def w18_8_8 := bs2 18 8 8 8
+def w18_8_9 := bs2 18 8 9 1
+def w18_8_10 := bs2 18 8 10 1
+def w18_9_0 := bs2 18 9 0 3440
+def w18_9_1 := bs2 18 9 1 2174
+def w18_9_2 := bs2 18 9 2 1466
+def w18_9_3 := bs2 18 9 3 721
+def w18_9_4 := bs2 18 9 4 306
+def w18_9_5 := bs2 18 9 5 103
+def w18_9_6 := bs2 18 9 6 28
+def w18_9_7 := bs2 18 9 7 8
+def w18_9_8 := bs2 18 9 8 1
+def w18_9_9 := bs2 18 9 9 1
+def w18_10_0 := bs2 18 10 0 1828
+def w18_10_1 := bs2 18 10 1 1085
+def w18_10_2 := bs2 18 10 2 721
+def w18_10_3 := bs2 18 10 3 306
+def w18_10_4 := bs2 18 10 4 103
+def w18_10_5 := bs2 18 10 5 28
+def w18_10_6 := bs2 18 10 6 8
+def w18_10_7 := bs2 18 10 7 1
+def w18_10_8 := bs2 18 10 8 1
+def w18_11_0 := bs2 18 11 0 876
+def w18_11_1 := bs2 18 11 1 467
+def w18_11_2 := bs2 18 11 2 306
+def w18_11_3 := bs2 18 11 3 103
+def w18_11_4 := bs2 18 11 4 28
+def w18_11_5 := bs2 18 11 5 8
+def w18_11_6 := bs2 18 11 6 1
+def w18_11_7 := bs2 18 11 7 1
+def w18_12_0 := bs2 18 12 0 364
+def w18_12_1 := bs2 18 12 1 155
+def w18_12_2 := bs2 18 12 2 103
+def w18_12_3 := bs2 18 12 3 28
+def w18_12_4 := bs2 18 12 4 8
+def w18_12_5 := bs2 18 12 5 1
+def w18_12_6 := bs2 18 12 6 1
+def w18_13_0 := bs2 18 13 0 127
+def w18_13_1 := bs2 18 13 1 31
+def w18_13_2 := bs2 18 13 2 28
+def w18_13_3 := bs2 18 13 3 8
+def w18_13_4 := bs2 18 13 4 1
+def w18_13_5 := bs2 18 13 5 1
+def w18_14_0 := bs2 18 14 0 38
+def w18_14_1 := bs2 18 14 1 2
+def w18_14_2 := bs2 18 14 2 8
+def w18_14_3 := bs2 18 14 3 1
+def w18_14_4 := bs2 18 14 4 1
+def w18_15_0 := bs2 18 15 0 13
+def w18_15_1 := bs2 18 15 1 1
+def w18_15_2 := bs2 18 15 2 1
+def w18_15_3 := bs2 18 15 3 1
+def w18_16_0 := bs2 18 16 0 7
+def w18_16_1 := bs2 18 16 1 0
+def w18_16_2 := bs2 18 16 2 1
+def w18_17_0 := bs2 18 17 0 0
+def w18_17_1 := bs2 18 17 1 0
+def w18_18_0 := bs2 18 18 0 1
 lemma w18_0 : cS1 mc 18 0 = 400284 := by
   simp [cS1, Finset.sum_range_succ, w18_0_0, w18_0_1, w18_0_2, w18_0_3, w18_0_4, w18_0_5, w18_0_6,
     w18_0_7, w18_0_8, w18_0_9, w18_0_10, w18_0_11, w18_0_12, w18_0_13, w18_0_14, w18_0_15,
@@ -3366,426 +2805,216 @@ lemma w18_18 : cS1 mc 18 18 = 1 := by
 lemma w18 : cF mc 18 = 1381461 := by
   simp [cF, Finset.sum_range_succ, w18_0, w18_1, w18_2, w18_3, w18_4, w18_5, w18_6, w18_7, w18_8,
     w18_9, w18_10, w18_11, w18_12, w18_13, w18_14, w18_15, w18_16, w18_17, w18_18]
-noncomputable def wb19_0_0 : PLift (cBS2 19 0 0 = 132726) := ⟨by decide +kernel⟩
-lemma w19_0_0 : cS2 mc 19 0 0 = 132726 := (cBS2_eq 19 0 0).symm.trans wb19_0_0.down
-noncomputable def wb19_0_1 : PLift (cBS2 19 0 1 = 121423) := ⟨by decide +kernel⟩
-lemma w19_0_1 : cS2 mc 19 0 1 = 121423 := (cBS2_eq 19 0 1).symm.trans wb19_0_1.down
-noncomputable def wb19_0_2 : PLift (cBS2 19 0 2 = 94186) := ⟨by decide +kernel⟩
-lemma w19_0_2 : cS2 mc 19 0 2 = 94186 := (cBS2_eq 19 0 2).symm.trans wb19_0_2.down
-noncomputable def wb19_0_3 : PLift (cBS2 19 0 3 = 68693) := ⟨by decide +kernel⟩
-lemma w19_0_3 : cS2 mc 19 0 3 = 68693 := (cBS2_eq 19 0 3).symm.trans wb19_0_3.down
-noncomputable def wb19_0_4 : PLift (cBS2 19 0 4 = 49129) := ⟨by decide +kernel⟩
-lemma w19_0_4 : cS2 mc 19 0 4 = 49129 := (cBS2_eq 19 0 4).symm.trans wb19_0_4.down
-noncomputable def wb19_0_5 : PLift (cBS2 19 0 5 = 34354) := ⟨by decide +kernel⟩
-lemma w19_0_5 : cS2 mc 19 0 5 = 34354 := (cBS2_eq 19 0 5).symm.trans wb19_0_5.down
-noncomputable def wb19_0_6 : PLift (cBS2 19 0 6 = 23399) := ⟨by decide +kernel⟩
-lemma w19_0_6 : cS2 mc 19 0 6 = 23399 := (cBS2_eq 19 0 6).symm.trans wb19_0_6.down
-noncomputable def wb19_0_7 : PLift (cBS2 19 0 7 = 15448) := ⟨by decide +kernel⟩
-lemma w19_0_7 : cS2 mc 19 0 7 = 15448 := (cBS2_eq 19 0 7).symm.trans wb19_0_7.down
-noncomputable def wb19_0_8 : PLift (cBS2 19 0 8 = 9821) := ⟨by decide +kernel⟩
-lemma w19_0_8 : cS2 mc 19 0 8 = 9821 := (cBS2_eq 19 0 8).symm.trans wb19_0_8.down
-noncomputable def wb19_0_9 : PLift (cBS2 19 0 9 = 5958) := ⟨by decide +kernel⟩
-lemma w19_0_9 : cS2 mc 19 0 9 = 5958 := (cBS2_eq 19 0 9).symm.trans wb19_0_9.down
-noncomputable def wb19_0_10 : PLift (cBS2 19 0 10 = 3404) := ⟨by decide +kernel⟩
-lemma w19_0_10 : cS2 mc 19 0 10 = 3404 := (cBS2_eq 19 0 10).symm.trans wb19_0_10.down
-noncomputable def wb19_0_11 : PLift (cBS2 19 0 11 = 1795) := ⟨by decide +kernel⟩
-lemma w19_0_11 : cS2 mc 19 0 11 = 1795 := (cBS2_eq 19 0 11).symm.trans wb19_0_11.down
-noncomputable def wb19_0_12 : PLift (cBS2 19 0 12 = 845) := ⟨by decide +kernel⟩
-lemma w19_0_12 : cS2 mc 19 0 12 = 845 := (cBS2_eq 19 0 12).symm.trans wb19_0_12.down
-noncomputable def wb19_0_13 : PLift (cBS2 19 0 13 = 334) := ⟨by decide +kernel⟩
-lemma w19_0_13 : cS2 mc 19 0 13 = 334 := (cBS2_eq 19 0 13).symm.trans wb19_0_13.down
-noncomputable def wb19_0_14 : PLift (cBS2 19 0 14 = 97) := ⟨by decide +kernel⟩
-lemma w19_0_14 : cS2 mc 19 0 14 = 97 := (cBS2_eq 19 0 14).symm.trans wb19_0_14.down
-noncomputable def wb19_0_15 : PLift (cBS2 19 0 15 = 14) := ⟨by decide +kernel⟩
-lemma w19_0_15 : cS2 mc 19 0 15 = 14 := (cBS2_eq 19 0 15).symm.trans wb19_0_15.down
-noncomputable def wb19_0_16 : PLift (cBS2 19 0 16 = 0) := ⟨by decide +kernel⟩
-lemma w19_0_16 : cS2 mc 19 0 16 = 0 := (cBS2_eq 19 0 16).symm.trans wb19_0_16.down
-noncomputable def wb19_0_17 : PLift (cBS2 19 0 17 = 0) := ⟨by decide +kernel⟩
-lemma w19_0_17 : cS2 mc 19 0 17 = 0 := (cBS2_eq 19 0 17).symm.trans wb19_0_17.down
-noncomputable def wb19_0_18 : PLift (cBS2 19 0 18 = 0) := ⟨by decide +kernel⟩
-lemma w19_0_18 : cS2 mc 19 0 18 = 0 := (cBS2_eq 19 0 18).symm.trans wb19_0_18.down
-noncomputable def wb19_0_19 : PLift (cBS2 19 0 19 = 0) := ⟨by decide +kernel⟩
-lemma w19_0_19 : cS2 mc 19 0 19 = 0 := (cBS2_eq 19 0 19).symm.trans wb19_0_19.down
-noncomputable def wb19_1_0 : PLift (cBS2 19 1 0 = 119824) := ⟨by decide +kernel⟩
-lemma w19_1_0 : cS2 mc 19 1 0 = 119824 := (cBS2_eq 19 1 0).symm.trans wb19_1_0.down
-noncomputable def wb19_1_1 : PLift (cBS2 19 1 1 = 96449) := ⟨by decide +kernel⟩
-lemma w19_1_1 : cS2 mc 19 1 1 = 96449 := (cBS2_eq 19 1 1).symm.trans wb19_1_1.down
-noncomputable def wb19_1_2 : PLift (cBS2 19 1 2 = 72986) := ⟨by decide +kernel⟩
-lemma w19_1_2 : cS2 mc 19 1 2 = 72986 := (cBS2_eq 19 1 2).symm.trans wb19_1_2.down
-noncomputable def wb19_1_3 : PLift (cBS2 19 1 3 = 52804) := ⟨by decide +kernel⟩
-lemma w19_1_3 : cS2 mc 19 1 3 = 52804 := (cBS2_eq 19 1 3).symm.trans wb19_1_3.down
-noncomputable def wb19_1_4 : PLift (cBS2 19 1 4 = 37459) := ⟨by decide +kernel⟩
-lemma w19_1_4 : cS2 mc 19 1 4 = 37459 := (cBS2_eq 19 1 4).symm.trans wb19_1_4.down
-noncomputable def wb19_1_5 : PLift (cBS2 19 1 5 = 25982) := ⟨by decide +kernel⟩
-lemma w19_1_5 : cS2 mc 19 1 5 = 25982 := (cBS2_eq 19 1 5).symm.trans wb19_1_5.down
-noncomputable def wb19_1_6 : PLift (cBS2 19 1 6 = 17557) := ⟨by decide +kernel⟩
-lemma w19_1_6 : cS2 mc 19 1 6 = 17557 := (cBS2_eq 19 1 6).symm.trans wb19_1_6.down
-noncomputable def wb19_1_7 : PLift (cBS2 19 1 7 = 11504) := ⟨by decide +kernel⟩
-lemma w19_1_7 : cS2 mc 19 1 7 = 11504 := (cBS2_eq 19 1 7).symm.trans wb19_1_7.down
-noncomputable def wb19_1_8 : PLift (cBS2 19 1 8 = 7263) := ⟨by decide +kernel⟩
-lemma w19_1_8 : cS2 mc 19 1 8 = 7263 := (cBS2_eq 19 1 8).symm.trans wb19_1_8.down
-noncomputable def wb19_1_9 : PLift (cBS2 19 1 9 = 4379) := ⟨by decide +kernel⟩
-lemma w19_1_9 : cS2 mc 19 1 9 = 4379 := (cBS2_eq 19 1 9).symm.trans wb19_1_9.down
-noncomputable def wb19_1_10 : PLift (cBS2 19 1 10 = 2488) := ⟨by decide +kernel⟩
-lemma w19_1_10 : cS2 mc 19 1 10 = 2488 := (cBS2_eq 19 1 10).symm.trans wb19_1_10.down
-noncomputable def wb19_1_11 : PLift (cBS2 19 1 11 = 1304) := ⟨by decide +kernel⟩
-lemma w19_1_11 : cS2 mc 19 1 11 = 1304 := (cBS2_eq 19 1 11).symm.trans wb19_1_11.down
-noncomputable def wb19_1_12 : PLift (cBS2 19 1 12 = 607) := ⟨by decide +kernel⟩
-lemma w19_1_12 : cS2 mc 19 1 12 = 607 := (cBS2_eq 19 1 12).symm.trans wb19_1_12.down
-noncomputable def wb19_1_13 : PLift (cBS2 19 1 13 = 232) := ⟨by decide +kernel⟩
-lemma w19_1_13 : cS2 mc 19 1 13 = 232 := (cBS2_eq 19 1 13).symm.trans wb19_1_13.down
-noncomputable def wb19_1_14 : PLift (cBS2 19 1 14 = 61) := ⟨by decide +kernel⟩
-lemma w19_1_14 : cS2 mc 19 1 14 = 61 := (cBS2_eq 19 1 14).symm.trans wb19_1_14.down
-noncomputable def wb19_1_15 : PLift (cBS2 19 1 15 = 10) := ⟨by decide +kernel⟩
-lemma w19_1_15 : cS2 mc 19 1 15 = 10 := (cBS2_eq 19 1 15).symm.trans wb19_1_15.down
-noncomputable def wb19_1_16 : PLift (cBS2 19 1 16 = 1) := ⟨by decide +kernel⟩
-lemma w19_1_16 : cS2 mc 19 1 16 = 1 := (cBS2_eq 19 1 16).symm.trans wb19_1_16.down
-noncomputable def wb19_1_17 : PLift (cBS2 19 1 17 = 0) := ⟨by decide +kernel⟩
-lemma w19_1_17 : cS2 mc 19 1 17 = 0 := (cBS2_eq 19 1 17).symm.trans wb19_1_17.down
-noncomputable def wb19_1_18 : PLift (cBS2 19 1 18 = 0) := ⟨by decide +kernel⟩
-lemma w19_1_18 : cS2 mc 19 1 18 = 0 := (cBS2_eq 19 1 18).symm.trans wb19_1_18.down
-noncomputable def wb19_2_0 : PLift (cBS2 19 2 0 = 88243) := ⟨by decide +kernel⟩
-lemma w19_2_0 : cS2 mc 19 2 0 = 88243 := (cBS2_eq 19 2 0).symm.trans wb19_2_0.down
-noncomputable def wb19_2_1 : PLift (cBS2 19 2 1 = 70632) := ⟨by decide +kernel⟩
-lemma w19_2_1 : cS2 mc 19 2 1 = 70632 := (cBS2_eq 19 2 1).symm.trans wb19_2_1.down
-noncomputable def wb19_2_2 : PLift (cBS2 19 2 2 = 52804) := ⟨by decide +kernel⟩
-lemma w19_2_2 : cS2 mc 19 2 2 = 52804 := (cBS2_eq 19 2 2).symm.trans wb19_2_2.down
-noncomputable def wb19_2_3 : PLift (cBS2 19 2 3 = 37459) := ⟨by decide +kernel⟩
-lemma w19_2_3 : cS2 mc 19 2 3 = 37459 := (cBS2_eq 19 2 3).symm.trans wb19_2_3.down
-noncomputable def wb19_2_4 : PLift (cBS2 19 2 4 = 25982) := ⟨by decide +kernel⟩
-lemma w19_2_4 : cS2 mc 19 2 4 = 25982 := (cBS2_eq 19 2 4).symm.trans wb19_2_4.down
-noncomputable def wb19_2_5 : PLift (cBS2 19 2 5 = 17557) := ⟨by decide +kernel⟩
-lemma w19_2_5 : cS2 mc 19 2 5 = 17557 := (cBS2_eq 19 2 5).symm.trans wb19_2_5.down
-noncomputable def wb19_2_6 : PLift (cBS2 19 2 6 = 11504) := ⟨by decide +kernel⟩
-lemma w19_2_6 : cS2 mc 19 2 6 = 11504 := (cBS2_eq 19 2 6).symm.trans wb19_2_6.down
-noncomputable def wb19_2_7 : PLift (cBS2 19 2 7 = 7263) := ⟨by decide +kernel⟩
-lemma w19_2_7 : cS2 mc 19 2 7 = 7263 := (cBS2_eq 19 2 7).symm.trans wb19_2_7.down
-noncomputable def wb19_2_8 : PLift (cBS2 19 2 8 = 4379) := ⟨by decide +kernel⟩
-lemma w19_2_8 : cS2 mc 19 2 8 = 4379 := (cBS2_eq 19 2 8).symm.trans wb19_2_8.down
-noncomputable def wb19_2_9 : PLift (cBS2 19 2 9 = 2488) := ⟨by decide +kernel⟩
-lemma w19_2_9 : cS2 mc 19 2 9 = 2488 := (cBS2_eq 19 2 9).symm.trans wb19_2_9.down
-noncomputable def wb19_2_10 : PLift (cBS2 19 2 10 = 1304) := ⟨by decide +kernel⟩
-lemma w19_2_10 : cS2 mc 19 2 10 = 1304 := (cBS2_eq 19 2 10).symm.trans wb19_2_10.down
-noncomputable def wb19_2_11 : PLift (cBS2 19 2 11 = 607) := ⟨by decide +kernel⟩
-lemma w19_2_11 : cS2 mc 19 2 11 = 607 := (cBS2_eq 19 2 11).symm.trans wb19_2_11.down
-noncomputable def wb19_2_12 : PLift (cBS2 19 2 12 = 232) := ⟨by decide +kernel⟩
-lemma w19_2_12 : cS2 mc 19 2 12 = 232 := (cBS2_eq 19 2 12).symm.trans wb19_2_12.down
-noncomputable def wb19_2_13 : PLift (cBS2 19 2 13 = 61) := ⟨by decide +kernel⟩
-lemma w19_2_13 : cS2 mc 19 2 13 = 61 := (cBS2_eq 19 2 13).symm.trans wb19_2_13.down
-noncomputable def wb19_2_14 : PLift (cBS2 19 2 14 = 10) := ⟨by decide +kernel⟩
-lemma w19_2_14 : cS2 mc 19 2 14 = 10 := (cBS2_eq 19 2 14).symm.trans wb19_2_14.down
-noncomputable def wb19_2_15 : PLift (cBS2 19 2 15 = 1) := ⟨by decide +kernel⟩
-lemma w19_2_15 : cS2 mc 19 2 15 = 1 := (cBS2_eq 19 2 15).symm.trans wb19_2_15.down
-noncomputable def wb19_2_16 : PLift (cBS2 19 2 16 = 0) := ⟨by decide +kernel⟩
-lemma w19_2_16 : cS2 mc 19 2 16 = 0 := (cBS2_eq 19 2 16).symm.trans wb19_2_16.down
-noncomputable def wb19_2_17 : PLift (cBS2 19 2 17 = 0) := ⟨by decide +kernel⟩
-lemma w19_2_17 : cS2 mc 19 2 17 = 0 := (cBS2_eq 19 2 17).symm.trans wb19_2_17.down
-noncomputable def wb19_3_0 : PLift (cBS2 19 3 0 = 68778) := ⟨by decide +kernel⟩
-lemma w19_3_0 : cS2 mc 19 3 0 = 68778 := (cBS2_eq 19 3 0).symm.trans wb19_3_0.down
-noncomputable def wb19_3_1 : PLift (cBS2 19 3 1 = 51377) := ⟨by decide +kernel⟩
-lemma w19_3_1 : cS2 mc 19 3 1 = 51377 := (cBS2_eq 19 3 1).symm.trans wb19_3_1.down
-noncomputable def wb19_3_2 : PLift (cBS2 19 3 2 = 38181) := ⟨by decide +kernel⟩
-lemma w19_3_2 : cS2 mc 19 3 2 = 38181 := (cBS2_eq 19 3 2).symm.trans wb19_3_2.down
-noncomputable def wb19_3_3 : PLift (cBS2 19 3 3 = 26600) := ⟨by decide +kernel⟩
-lemma w19_3_3 : cS2 mc 19 3 3 = 26600 := (cBS2_eq 19 3 3).symm.trans wb19_3_3.down
-noncomputable def wb19_3_4 : PLift (cBS2 19 3 4 = 18079) := ⟨by decide +kernel⟩
-lemma w19_3_4 : cS2 mc 19 3 4 = 18079 := (cBS2_eq 19 3 4).symm.trans wb19_3_4.down
-noncomputable def wb19_3_5 : PLift (cBS2 19 3 5 = 11938) := ⟨by decide +kernel⟩
-lemma w19_3_5 : cS2 mc 19 3 5 = 11938 := (cBS2_eq 19 3 5).symm.trans wb19_3_5.down
-noncomputable def wb19_3_6 : PLift (cBS2 19 3 6 = 7617) := ⟨by decide +kernel⟩
-lemma w19_3_6 : cS2 mc 19 3 6 = 7617 := (cBS2_eq 19 3 6).symm.trans wb19_3_6.down
-noncomputable def wb19_3_7 : PLift (cBS2 19 3 7 = 4661) := ⟨by decide +kernel⟩
-lemma w19_3_7 : cS2 mc 19 3 7 = 4661 := (cBS2_eq 19 3 7).symm.trans wb19_3_7.down
-noncomputable def wb19_3_8 : PLift (cBS2 19 3 8 = 2706) := ⟨by decide +kernel⟩
-lemma w19_3_8 : cS2 mc 19 3 8 = 2706 := (cBS2_eq 19 3 8).symm.trans wb19_3_8.down
-noncomputable def wb19_3_9 : PLift (cBS2 19 3 9 = 1466) := ⟨by decide +kernel⟩
-lemma w19_3_9 : cS2 mc 19 3 9 = 1466 := (cBS2_eq 19 3 9).symm.trans wb19_3_9.down
-noncomputable def wb19_3_10 : PLift (cBS2 19 3 10 = 721) := ⟨by decide +kernel⟩
-lemma w19_3_10 : cS2 mc 19 3 10 = 721 := (cBS2_eq 19 3 10).symm.trans wb19_3_10.down
-noncomputable def wb19_3_11 : PLift (cBS2 19 3 11 = 306) := ⟨by decide +kernel⟩
-lemma w19_3_11 : cS2 mc 19 3 11 = 306 := (cBS2_eq 19 3 11).symm.trans wb19_3_11.down
-noncomputable def wb19_3_12 : PLift (cBS2 19 3 12 = 103) := ⟨by decide +kernel⟩
-lemma w19_3_12 : cS2 mc 19 3 12 = 103 := (cBS2_eq 19 3 12).symm.trans wb19_3_12.down
-noncomputable def wb19_3_13 : PLift (cBS2 19 3 13 = 28) := ⟨by decide +kernel⟩
-lemma w19_3_13 : cS2 mc 19 3 13 = 28 := (cBS2_eq 19 3 13).symm.trans wb19_3_13.down
-noncomputable def wb19_3_14 : PLift (cBS2 19 3 14 = 8) := ⟨by decide +kernel⟩
-lemma w19_3_14 : cS2 mc 19 3 14 = 8 := (cBS2_eq 19 3 14).symm.trans wb19_3_14.down
-noncomputable def wb19_3_15 : PLift (cBS2 19 3 15 = 1) := ⟨by decide +kernel⟩
-lemma w19_3_15 : cS2 mc 19 3 15 = 1 := (cBS2_eq 19 3 15).symm.trans wb19_3_15.down
-noncomputable def wb19_3_16 : PLift (cBS2 19 3 16 = 1) := ⟨by decide +kernel⟩
-lemma w19_3_16 : cS2 mc 19 3 16 = 1 := (cBS2_eq 19 3 16).symm.trans wb19_3_16.down
-noncomputable def wb19_4_0 : PLift (cBS2 19 4 0 = 49204) := ⟨by decide +kernel⟩
-lemma w19_4_0 : cS2 mc 19 4 0 = 49204 := (cBS2_eq 19 4 0).symm.trans wb19_4_0.down
-noncomputable def wb19_4_1 : PLift (cBS2 19 4 1 = 36239) := ⟨by decide +kernel⟩
-lemma w19_4_1 : cS2 mc 19 4 1 = 36239 := (cBS2_eq 19 4 1).symm.trans wb19_4_1.down
-noncomputable def wb19_4_2 : PLift (cBS2 19 4 2 = 26600) := ⟨by decide +kernel⟩
-lemma w19_4_2 : cS2 mc 19 4 2 = 26600 := (cBS2_eq 19 4 2).symm.trans wb19_4_2.down
-noncomputable def wb19_4_3 : PLift (cBS2 19 4 3 = 18079) := ⟨by decide +kernel⟩
-lemma w19_4_3 : cS2 mc 19 4 3 = 18079 := (cBS2_eq 19 4 3).symm.trans wb19_4_3.down
-noncomputable def wb19_4_4 : PLift (cBS2 19 4 4 = 11938) := ⟨by decide +kernel⟩
-lemma w19_4_4 : cS2 mc 19 4 4 = 11938 := (cBS2_eq 19 4 4).symm.trans wb19_4_4.down
-noncomputable def wb19_4_5 : PLift (cBS2 19 4 5 = 7617) := ⟨by decide +kernel⟩
-lemma w19_4_5 : cS2 mc 19 4 5 = 7617 := (cBS2_eq 19 4 5).symm.trans wb19_4_5.down
-noncomputable def wb19_4_6 : PLift (cBS2 19 4 6 = 4661) := ⟨by decide +kernel⟩
-lemma w19_4_6 : cS2 mc 19 4 6 = 4661 := (cBS2_eq 19 4 6).symm.trans wb19_4_6.down
-noncomputable def wb19_4_7 : PLift (cBS2 19 4 7 = 2706) := ⟨by decide +kernel⟩
-lemma w19_4_7 : cS2 mc 19 4 7 = 2706 := (cBS2_eq 19 4 7).symm.trans wb19_4_7.down
-noncomputable def wb19_4_8 : PLift (cBS2 19 4 8 = 1466) := ⟨by decide +kernel⟩
-lemma w19_4_8 : cS2 mc 19 4 8 = 1466 := (cBS2_eq 19 4 8).symm.trans wb19_4_8.down
-noncomputable def wb19_4_9 : PLift (cBS2 19 4 9 = 721) := ⟨by decide +kernel⟩
-lemma w19_4_9 : cS2 mc 19 4 9 = 721 := (cBS2_eq 19 4 9).symm.trans wb19_4_9.down
-noncomputable def wb19_4_10 : PLift (cBS2 19 4 10 = 306) := ⟨by decide +kernel⟩
-lemma w19_4_10 : cS2 mc 19 4 10 = 306 := (cBS2_eq 19 4 10).symm.trans wb19_4_10.down
-noncomputable def wb19_4_11 : PLift (cBS2 19 4 11 = 103) := ⟨by decide +kernel⟩
-lemma w19_4_11 : cS2 mc 19 4 11 = 103 := (cBS2_eq 19 4 11).symm.trans wb19_4_11.down
-noncomputable def wb19_4_12 : PLift (cBS2 19 4 12 = 28) := ⟨by decide +kernel⟩
-lemma w19_4_12 : cS2 mc 19 4 12 = 28 := (cBS2_eq 19 4 12).symm.trans wb19_4_12.down
-noncomputable def wb19_4_13 : PLift (cBS2 19 4 13 = 8) := ⟨by decide +kernel⟩
-lemma w19_4_13 : cS2 mc 19 4 13 = 8 := (cBS2_eq 19 4 13).symm.trans wb19_4_13.down
-noncomputable def wb19_4_14 : PLift (cBS2 19 4 14 = 1) := ⟨by decide +kernel⟩
-lemma w19_4_14 : cS2 mc 19 4 14 = 1 := (cBS2_eq 19 4 14).symm.trans wb19_4_14.down
-noncomputable def wb19_4_15 : PLift (cBS2 19 4 15 = 1) := ⟨by decide +kernel⟩
-lemma w19_4_15 : cS2 mc 19 4 15 = 1 := (cBS2_eq 19 4 15).symm.trans wb19_4_15.down
-noncomputable def wb19_5_0 : PLift (cBS2 19 5 0 = 34420) := ⟨by decide +kernel⟩
-lemma w19_5_0 : cS2 mc 19 5 0 = 34420 := (cBS2_eq 19 5 0).symm.trans wb19_5_0.down
-noncomputable def wb19_5_1 : PLift (cBS2 19 5 1 = 24953) := ⟨by decide +kernel⟩
-lemma w19_5_1 : cS2 mc 19 5 1 = 24953 := (cBS2_eq 19 5 1).symm.trans wb19_5_1.down
-noncomputable def wb19_5_2 : PLift (cBS2 19 5 2 = 18079) := ⟨by decide +kernel⟩
-lemma w19_5_2 : cS2 mc 19 5 2 = 18079 := (cBS2_eq 19 5 2).symm.trans wb19_5_2.down
-noncomputable def wb19_5_3 : PLift (cBS2 19 5 3 = 11938) := ⟨by decide +kernel⟩
-lemma w19_5_3 : cS2 mc 19 5 3 = 11938 := (cBS2_eq 19 5 3).symm.trans wb19_5_3.down
-noncomputable def wb19_5_4 : PLift (cBS2 19 5 4 = 7617) := ⟨by decide +kernel⟩
-lemma w19_5_4 : cS2 mc 19 5 4 = 7617 := (cBS2_eq 19 5 4).symm.trans wb19_5_4.down
-noncomputable def wb19_5_5 : PLift (cBS2 19 5 5 = 4661) := ⟨by decide +kernel⟩
-lemma w19_5_5 : cS2 mc 19 5 5 = 4661 := (cBS2_eq 19 5 5).symm.trans wb19_5_5.down
-noncomputable def wb19_5_6 : PLift (cBS2 19 5 6 = 2706) := ⟨by decide +kernel⟩
-lemma w19_5_6 : cS2 mc 19 5 6 = 2706 := (cBS2_eq 19 5 6).symm.trans wb19_5_6.down
-noncomputable def wb19_5_7 : PLift (cBS2 19 5 7 = 1466) := ⟨by decide +kernel⟩
-lemma w19_5_7 : cS2 mc 19 5 7 = 1466 := (cBS2_eq 19 5 7).symm.trans wb19_5_7.down
-noncomputable def wb19_5_8 : PLift (cBS2 19 5 8 = 721) := ⟨by decide +kernel⟩
-lemma w19_5_8 : cS2 mc 19 5 8 = 721 := (cBS2_eq 19 5 8).symm.trans wb19_5_8.down
-noncomputable def wb19_5_9 : PLift (cBS2 19 5 9 = 306) := ⟨by decide +kernel⟩
-lemma w19_5_9 : cS2 mc 19 5 9 = 306 := (cBS2_eq 19 5 9).symm.trans wb19_5_9.down
-noncomputable def wb19_5_10 : PLift (cBS2 19 5 10 = 103) := ⟨by decide +kernel⟩
-lemma w19_5_10 : cS2 mc 19 5 10 = 103 := (cBS2_eq 19 5 10).symm.trans wb19_5_10.down
-noncomputable def wb19_5_11 : PLift (cBS2 19 5 11 = 28) := ⟨by decide +kernel⟩
-lemma w19_5_11 : cS2 mc 19 5 11 = 28 := (cBS2_eq 19 5 11).symm.trans wb19_5_11.down
-noncomputable def wb19_5_12 : PLift (cBS2 19 5 12 = 8) := ⟨by decide +kernel⟩
-lemma w19_5_12 : cS2 mc 19 5 12 = 8 := (cBS2_eq 19 5 12).symm.trans wb19_5_12.down
-noncomputable def wb19_5_13 : PLift (cBS2 19 5 13 = 1) := ⟨by decide +kernel⟩
-lemma w19_5_13 : cS2 mc 19 5 13 = 1 := (cBS2_eq 19 5 13).symm.trans wb19_5_13.down
-noncomputable def wb19_5_14 : PLift (cBS2 19 5 14 = 1) := ⟨by decide +kernel⟩
-lemma w19_5_14 : cS2 mc 19 5 14 = 1 := (cBS2_eq 19 5 14).symm.trans wb19_5_14.down
-noncomputable def wb19_6_0 : PLift (cBS2 19 6 0 = 23457) := ⟨by decide +kernel⟩
-lemma w19_6_0 : cS2 mc 19 6 0 = 23457 := (cBS2_eq 19 6 0).symm.trans wb19_6_0.down
-noncomputable def wb19_6_1 : PLift (cBS2 19 6 1 = 16703) := ⟨by decide +kernel⟩
-lemma w19_6_1 : cS2 mc 19 6 1 = 16703 := (cBS2_eq 19 6 1).symm.trans wb19_6_1.down
-noncomputable def wb19_6_2 : PLift (cBS2 19 6 2 = 11938) := ⟨by decide +kernel⟩
-lemma w19_6_2 : cS2 mc 19 6 2 = 11938 := (cBS2_eq 19 6 2).symm.trans wb19_6_2.down
-noncomputable def wb19_6_3 : PLift (cBS2 19 6 3 = 7617) := ⟨by decide +kernel⟩
-lemma w19_6_3 : cS2 mc 19 6 3 = 7617 := (cBS2_eq 19 6 3).symm.trans wb19_6_3.down
-noncomputable def wb19_6_4 : PLift (cBS2 19 6 4 = 4661) := ⟨by decide +kernel⟩
-lemma w19_6_4 : cS2 mc 19 6 4 = 4661 := (cBS2_eq 19 6 4).symm.trans wb19_6_4.down
-noncomputable def wb19_6_5 : PLift (cBS2 19 6 5 = 2706) := ⟨by decide +kernel⟩
-lemma w19_6_5 : cS2 mc 19 6 5 = 2706 := (cBS2_eq 19 6 5).symm.trans wb19_6_5.down
-noncomputable def wb19_6_6 : PLift (cBS2 19 6 6 = 1466) := ⟨by decide +kernel⟩
-lemma w19_6_6 : cS2 mc 19 6 6 = 1466 := (cBS2_eq 19 6 6).symm.trans wb19_6_6.down
-noncomputable def wb19_6_7 : PLift (cBS2 19 6 7 = 721) := ⟨by decide +kernel⟩
-lemma w19_6_7 : cS2 mc 19 6 7 = 721 := (cBS2_eq 19 6 7).symm.trans wb19_6_7.down
-noncomputable def wb19_6_8 : PLift (cBS2 19 6 8 = 306) := ⟨by decide +kernel⟩
-lemma w19_6_8 : cS2 mc 19 6 8 = 306 := (cBS2_eq 19 6 8).symm.trans wb19_6_8.down
-noncomputable def wb19_6_9 : PLift (cBS2 19 6 9 = 103) := ⟨by decide +kernel⟩
-lemma w19_6_9 : cS2 mc 19 6 9 = 103 := (cBS2_eq 19 6 9).symm.trans wb19_6_9.down
-noncomputable def wb19_6_10 : PLift (cBS2 19 6 10 = 28) := ⟨by decide +kernel⟩
-lemma w19_6_10 : cS2 mc 19 6 10 = 28 := (cBS2_eq 19 6 10).symm.trans wb19_6_10.down
-noncomputable def wb19_6_11 : PLift (cBS2 19 6 11 = 8) := ⟨by decide +kernel⟩
-lemma w19_6_11 : cS2 mc 19 6 11 = 8 := (cBS2_eq 19 6 11).symm.trans wb19_6_11.down
-noncomputable def wb19_6_12 : PLift (cBS2 19 6 12 = 1) := ⟨by decide +kernel⟩
-lemma w19_6_12 : cS2 mc 19 6 12 = 1 := (cBS2_eq 19 6 12).symm.trans wb19_6_12.down
-noncomputable def wb19_6_13 : PLift (cBS2 19 6 13 = 1) := ⟨by decide +kernel⟩
-lemma w19_6_13 : cS2 mc 19 6 13 = 1 := (cBS2_eq 19 6 13).symm.trans wb19_6_13.down
-noncomputable def wb19_7_0 : PLift (cBS2 19 7 0 = 15499) := ⟨by decide +kernel⟩
-lemma w19_7_0 : cS2 mc 19 7 0 = 15499 := (cBS2_eq 19 7 0).symm.trans wb19_7_0.down
-noncomputable def wb19_7_1 : PLift (cBS2 19 7 1 = 10809) := ⟨by decide +kernel⟩
-lemma w19_7_1 : cS2 mc 19 7 1 = 10809 := (cBS2_eq 19 7 1).symm.trans wb19_7_1.down
-noncomputable def wb19_7_2 : PLift (cBS2 19 7 2 = 7617) := ⟨by decide +kernel⟩
-lemma w19_7_2 : cS2 mc 19 7 2 = 7617 := (cBS2_eq 19 7 2).symm.trans wb19_7_2.down
-noncomputable def wb19_7_3 : PLift (cBS2 19 7 3 = 4661) := ⟨by decide +kernel⟩
-lemma w19_7_3 : cS2 mc 19 7 3 = 4661 := (cBS2_eq 19 7 3).symm.trans wb19_7_3.down
-noncomputable def wb19_7_4 : PLift (cBS2 19 7 4 = 2706) := ⟨by decide +kernel⟩
-lemma w19_7_4 : cS2 mc 19 7 4 = 2706 := (cBS2_eq 19 7 4).symm.trans wb19_7_4.down
-noncomputable def wb19_7_5 : PLift (cBS2 19 7 5 = 1466) := ⟨by decide +kernel⟩
-lemma w19_7_5 : cS2 mc 19 7 5 = 1466 := (cBS2_eq 19 7 5).symm.trans wb19_7_5.down
-noncomputable def wb19_7_6 : PLift (cBS2 19 7 6 = 721) := ⟨by decide +kernel⟩
-lemma w19_7_6 : cS2 mc 19 7 6 = 721 := (cBS2_eq 19 7 6).symm.trans wb19_7_6.down
-noncomputable def wb19_7_7 : PLift (cBS2 19 7 7 = 306) := ⟨by decide +kernel⟩
-lemma w19_7_7 : cS2 mc 19 7 7 = 306 := (cBS2_eq 19 7 7).symm.trans wb19_7_7.down
-noncomputable def wb19_7_8 : PLift (cBS2 19 7 8 = 103) := ⟨by decide +kernel⟩
-lemma w19_7_8 : cS2 mc 19 7 8 = 103 := (cBS2_eq 19 7 8).symm.trans wb19_7_8.down
-noncomputable def wb19_7_9 : PLift (cBS2 19 7 9 = 28) := ⟨by decide +kernel⟩
-lemma w19_7_9 : cS2 mc 19 7 9 = 28 := (cBS2_eq 19 7 9).symm.trans wb19_7_9.down
-noncomputable def wb19_7_10 : PLift (cBS2 19 7 10 = 8) := ⟨by decide +kernel⟩
-lemma w19_7_10 : cS2 mc 19 7 10 = 8 := (cBS2_eq 19 7 10).symm.trans wb19_7_10.down
-noncomputable def wb19_7_11 : PLift (cBS2 19 7 11 = 1) := ⟨by decide +kernel⟩
-lemma w19_7_11 : cS2 mc 19 7 11 = 1 := (cBS2_eq 19 7 11).symm.trans wb19_7_11.down
-noncomputable def wb19_7_12 : PLift (cBS2 19 7 12 = 1) := ⟨by decide +kernel⟩
-lemma w19_7_12 : cS2 mc 19 7 12 = 1 := (cBS2_eq 19 7 12).symm.trans wb19_7_12.down
-noncomputable def wb19_8_0 : PLift (cBS2 19 8 0 = 9866) := ⟨by decide +kernel⟩
-lemma w19_8_0 : cS2 mc 19 8 0 = 9866 := (cBS2_eq 19 8 0).symm.trans wb19_8_0.down
-noncomputable def wb19_8_1 : PLift (cBS2 19 8 1 = 6711) := ⟨by decide +kernel⟩
-lemma w19_8_1 : cS2 mc 19 8 1 = 6711 := (cBS2_eq 19 8 1).symm.trans wb19_8_1.down
-noncomputable def wb19_8_2 : PLift (cBS2 19 8 2 = 4661) := ⟨by decide +kernel⟩
-lemma w19_8_2 : cS2 mc 19 8 2 = 4661 := (cBS2_eq 19 8 2).symm.trans wb19_8_2.down
-noncomputable def wb19_8_3 : PLift (cBS2 19 8 3 = 2706) := ⟨by decide +kernel⟩
-lemma w19_8_3 : cS2 mc 19 8 3 = 2706 := (cBS2_eq 19 8 3).symm.trans wb19_8_3.down
-noncomputable def wb19_8_4 : PLift (cBS2 19 8 4 = 1466) := ⟨by decide +kernel⟩
-lemma w19_8_4 : cS2 mc 19 8 4 = 1466 := (cBS2_eq 19 8 4).symm.trans wb19_8_4.down
-noncomputable def wb19_8_5 : PLift (cBS2 19 8 5 = 721) := ⟨by decide +kernel⟩
-lemma w19_8_5 : cS2 mc 19 8 5 = 721 := (cBS2_eq 19 8 5).symm.trans wb19_8_5.down
-noncomputable def wb19_8_6 : PLift (cBS2 19 8 6 = 306) := ⟨by decide +kernel⟩
-lemma w19_8_6 : cS2 mc 19 8 6 = 306 := (cBS2_eq 19 8 6).symm.trans wb19_8_6.down
-noncomputable def wb19_8_7 : PLift (cBS2 19 8 7 = 103) := ⟨by decide +kernel⟩
-lemma w19_8_7 : cS2 mc 19 8 7 = 103 := (cBS2_eq 19 8 7).symm.trans wb19_8_7.down
-noncomputable def wb19_8_8 : PLift (cBS2 19 8 8 = 28) := ⟨by decide +kernel⟩
-lemma w19_8_8 : cS2 mc 19 8 8 = 28 := (cBS2_eq 19 8 8).symm.trans wb19_8_8.down
-noncomputable def wb19_8_9 : PLift (cBS2 19 8 9 = 8) := ⟨by decide +kernel⟩
-lemma w19_8_9 : cS2 mc 19 8 9 = 8 := (cBS2_eq 19 8 9).symm.trans wb19_8_9.down
-noncomputable def wb19_8_10 : PLift (cBS2 19 8 10 = 1) := ⟨by decide +kernel⟩
-lemma w19_8_10 : cS2 mc 19 8 10 = 1 := (cBS2_eq 19 8 10).symm.trans wb19_8_10.down
-noncomputable def wb19_8_11 : PLift (cBS2 19 8 11 = 1) := ⟨by decide +kernel⟩
-lemma w19_8_11 : cS2 mc 19 8 11 = 1 := (cBS2_eq 19 8 11).symm.trans wb19_8_11.down
-noncomputable def wb19_9_0 : PLift (cBS2 19 9 0 = 5998) := ⟨by decide +kernel⟩
-lemma w19_9_0 : cS2 mc 19 9 0 = 5998 := (cBS2_eq 19 9 0).symm.trans wb19_9_0.down
-noncomputable def wb19_9_1 : PLift (cBS2 19 9 1 = 3954) := ⟨by decide +kernel⟩
-lemma w19_9_1 : cS2 mc 19 9 1 = 3954 := (cBS2_eq 19 9 1).symm.trans wb19_9_1.down
-noncomputable def wb19_9_2 : PLift (cBS2 19 9 2 = 2706) := ⟨by decide +kernel⟩
-lemma w19_9_2 : cS2 mc 19 9 2 = 2706 := (cBS2_eq 19 9 2).symm.trans wb19_9_2.down
-noncomputable def wb19_9_3 : PLift (cBS2 19 9 3 = 1466) := ⟨by decide +kernel⟩
-lemma w19_9_3 : cS2 mc 19 9 3 = 1466 := (cBS2_eq 19 9 3).symm.trans wb19_9_3.down
-noncomputable def wb19_9_4 : PLift (cBS2 19 9 4 = 721) := ⟨by decide +kernel⟩
-lemma w19_9_4 : cS2 mc 19 9 4 = 721 := (cBS2_eq 19 9 4).symm.trans wb19_9_4.down
-noncomputable def wb19_9_5 : PLift (cBS2 19 9 5 = 306) := ⟨by decide +kernel⟩
-lemma w19_9_5 : cS2 mc 19 9 5 = 306 := (cBS2_eq 19 9 5).symm.trans wb19_9_5.down
-noncomputable def wb19_9_6 : PLift (cBS2 19 9 6 = 103) := ⟨by decide +kernel⟩
-lemma w19_9_6 : cS2 mc 19 9 6 = 103 := (cBS2_eq 19 9 6).symm.trans wb19_9_6.down
-noncomputable def wb19_9_7 : PLift (cBS2 19 9 7 = 28) := ⟨by decide +kernel⟩
-lemma w19_9_7 : cS2 mc 19 9 7 = 28 := (cBS2_eq 19 9 7).symm.trans wb19_9_7.down
-noncomputable def wb19_9_8 : PLift (cBS2 19 9 8 = 8) := ⟨by decide +kernel⟩
-lemma w19_9_8 : cS2 mc 19 9 8 = 8 := (cBS2_eq 19 9 8).symm.trans wb19_9_8.down
-noncomputable def wb19_9_9 : PLift (cBS2 19 9 9 = 1) := ⟨by decide +kernel⟩
-lemma w19_9_9 : cS2 mc 19 9 9 = 1 := (cBS2_eq 19 9 9).symm.trans wb19_9_9.down
-noncomputable def wb19_9_10 : PLift (cBS2 19 9 10 = 1) := ⟨by decide +kernel⟩
-lemma w19_9_10 : cS2 mc 19 9 10 = 1 := (cBS2_eq 19 9 10).symm.trans wb19_9_10.down
-noncomputable def wb19_10_0 : PLift (cBS2 19 10 0 = 3440) := ⟨by decide +kernel⟩
-lemma w19_10_0 : cS2 mc 19 10 0 = 3440 := (cBS2_eq 19 10 0).symm.trans wb19_10_0.down
-noncomputable def wb19_10_1 : PLift (cBS2 19 10 1 = 2174) := ⟨by decide +kernel⟩
-lemma w19_10_1 : cS2 mc 19 10 1 = 2174 := (cBS2_eq 19 10 1).symm.trans wb19_10_1.down
-noncomputable def wb19_10_2 : PLift (cBS2 19 10 2 = 1466) := ⟨by decide +kernel⟩
-lemma w19_10_2 : cS2 mc 19 10 2 = 1466 := (cBS2_eq 19 10 2).symm.trans wb19_10_2.down
-noncomputable def wb19_10_3 : PLift (cBS2 19 10 3 = 721) := ⟨by decide +kernel⟩
-lemma w19_10_3 : cS2 mc 19 10 3 = 721 := (cBS2_eq 19 10 3).symm.trans wb19_10_3.down
-noncomputable def wb19_10_4 : PLift (cBS2 19 10 4 = 306) := ⟨by decide +kernel⟩
-lemma w19_10_4 : cS2 mc 19 10 4 = 306 := (cBS2_eq 19 10 4).symm.trans wb19_10_4.down
-noncomputable def wb19_10_5 : PLift (cBS2 19 10 5 = 103) := ⟨by decide +kernel⟩
-lemma w19_10_5 : cS2 mc 19 10 5 = 103 := (cBS2_eq 19 10 5).symm.trans wb19_10_5.down
-noncomputable def wb19_10_6 : PLift (cBS2 19 10 6 = 28) := ⟨by decide +kernel⟩
-lemma w19_10_6 : cS2 mc 19 10 6 = 28 := (cBS2_eq 19 10 6).symm.trans wb19_10_6.down
-noncomputable def wb19_10_7 : PLift (cBS2 19 10 7 = 8) := ⟨by decide +kernel⟩
-lemma w19_10_7 : cS2 mc 19 10 7 = 8 := (cBS2_eq 19 10 7).symm.trans wb19_10_7.down
-noncomputable def wb19_10_8 : PLift (cBS2 19 10 8 = 1) := ⟨by decide +kernel⟩
-lemma w19_10_8 : cS2 mc 19 10 8 = 1 := (cBS2_eq 19 10 8).symm.trans wb19_10_8.down
-noncomputable def wb19_10_9 : PLift (cBS2 19 10 9 = 1) := ⟨by decide +kernel⟩
-lemma w19_10_9 : cS2 mc 19 10 9 = 1 := (cBS2_eq 19 10 9).symm.trans wb19_10_9.down
-noncomputable def wb19_11_0 : PLift (cBS2 19 11 0 = 1828) := ⟨by decide +kernel⟩
-lemma w19_11_0 : cS2 mc 19 11 0 = 1828 := (cBS2_eq 19 11 0).symm.trans wb19_11_0.down
-noncomputable def wb19_11_1 : PLift (cBS2 19 11 1 = 1085) := ⟨by decide +kernel⟩
-lemma w19_11_1 : cS2 mc 19 11 1 = 1085 := (cBS2_eq 19 11 1).symm.trans wb19_11_1.down
-noncomputable def wb19_11_2 : PLift (cBS2 19 11 2 = 721) := ⟨by decide +kernel⟩
-lemma w19_11_2 : cS2 mc 19 11 2 = 721 := (cBS2_eq 19 11 2).symm.trans wb19_11_2.down
-noncomputable def wb19_11_3 : PLift (cBS2 19 11 3 = 306) := ⟨by decide +kernel⟩
-lemma w19_11_3 : cS2 mc 19 11 3 = 306 := (cBS2_eq 19 11 3).symm.trans wb19_11_3.down
-noncomputable def wb19_11_4 : PLift (cBS2 19 11 4 = 103) := ⟨by decide +kernel⟩
-lemma w19_11_4 : cS2 mc 19 11 4 = 103 := (cBS2_eq 19 11 4).symm.trans wb19_11_4.down
-noncomputable def wb19_11_5 : PLift (cBS2 19 11 5 = 28) := ⟨by decide +kernel⟩
-lemma w19_11_5 : cS2 mc 19 11 5 = 28 := (cBS2_eq 19 11 5).symm.trans wb19_11_5.down
-noncomputable def wb19_11_6 : PLift (cBS2 19 11 6 = 8) := ⟨by decide +kernel⟩
-lemma w19_11_6 : cS2 mc 19 11 6 = 8 := (cBS2_eq 19 11 6).symm.trans wb19_11_6.down
-noncomputable def wb19_11_7 : PLift (cBS2 19 11 7 = 1) := ⟨by decide +kernel⟩
-lemma w19_11_7 : cS2 mc 19 11 7 = 1 := (cBS2_eq 19 11 7).symm.trans wb19_11_7.down
-noncomputable def wb19_11_8 : PLift (cBS2 19 11 8 = 1) := ⟨by decide +kernel⟩
-lemma w19_11_8 : cS2 mc 19 11 8 = 1 := (cBS2_eq 19 11 8).symm.trans wb19_11_8.down
-noncomputable def wb19_12_0 : PLift (cBS2 19 12 0 = 876) := ⟨by decide +kernel⟩
-lemma w19_12_0 : cS2 mc 19 12 0 = 876 := (cBS2_eq 19 12 0).symm.trans wb19_12_0.down
-noncomputable def wb19_12_1 : PLift (cBS2 19 12 1 = 467) := ⟨by decide +kernel⟩
-lemma w19_12_1 : cS2 mc 19 12 1 = 467 := (cBS2_eq 19 12 1).symm.trans wb19_12_1.down
-noncomputable def wb19_12_2 : PLift (cBS2 19 12 2 = 306) := ⟨by decide +kernel⟩
-lemma w19_12_2 : cS2 mc 19 12 2 = 306 := (cBS2_eq 19 12 2).symm.trans wb19_12_2.down
-noncomputable def wb19_12_3 : PLift (cBS2 19 12 3 = 103) := ⟨by decide +kernel⟩
-lemma w19_12_3 : cS2 mc 19 12 3 = 103 := (cBS2_eq 19 12 3).symm.trans wb19_12_3.down
-noncomputable def wb19_12_4 : PLift (cBS2 19 12 4 = 28) := ⟨by decide +kernel⟩
-lemma w19_12_4 : cS2 mc 19 12 4 = 28 := (cBS2_eq 19 12 4).symm.trans wb19_12_4.down
-noncomputable def wb19_12_5 : PLift (cBS2 19 12 5 = 8) := ⟨by decide +kernel⟩
-lemma w19_12_5 : cS2 mc 19 12 5 = 8 := (cBS2_eq 19 12 5).symm.trans wb19_12_5.down
-noncomputable def wb19_12_6 : PLift (cBS2 19 12 6 = 1) := ⟨by decide +kernel⟩
-lemma w19_12_6 : cS2 mc 19 12 6 = 1 := (cBS2_eq 19 12 6).symm.trans wb19_12_6.down
-noncomputable def wb19_12_7 : PLift (cBS2 19 12 7 = 1) := ⟨by decide +kernel⟩
-lemma w19_12_7 : cS2 mc 19 12 7 = 1 := (cBS2_eq 19 12 7).symm.trans wb19_12_7.down
-noncomputable def wb19_13_0 : PLift (cBS2 19 13 0 = 364) := ⟨by decide +kernel⟩
-lemma w19_13_0 : cS2 mc 19 13 0 = 364 := (cBS2_eq 19 13 0).symm.trans wb19_13_0.down
-noncomputable def wb19_13_1 : PLift (cBS2 19 13 1 = 155) := ⟨by decide +kernel⟩
-lemma w19_13_1 : cS2 mc 19 13 1 = 155 := (cBS2_eq 19 13 1).symm.trans wb19_13_1.down
-noncomputable def wb19_13_2 : PLift (cBS2 19 13 2 = 103) := ⟨by decide +kernel⟩
-lemma w19_13_2 : cS2 mc 19 13 2 = 103 := (cBS2_eq 19 13 2).symm.trans wb19_13_2.down
-noncomputable def wb19_13_3 : PLift (cBS2 19 13 3 = 28) := ⟨by decide +kernel⟩
-lemma w19_13_3 : cS2 mc 19 13 3 = 28 := (cBS2_eq 19 13 3).symm.trans wb19_13_3.down
-noncomputable def wb19_13_4 : PLift (cBS2 19 13 4 = 8) := ⟨by decide +kernel⟩
-lemma w19_13_4 : cS2 mc 19 13 4 = 8 := (cBS2_eq 19 13 4).symm.trans wb19_13_4.down
-noncomputable def wb19_13_5 : PLift (cBS2 19 13 5 = 1) := ⟨by decide +kernel⟩
-lemma w19_13_5 : cS2 mc 19 13 5 = 1 := (cBS2_eq 19 13 5).symm.trans wb19_13_5.down
-noncomputable def wb19_13_6 : PLift (cBS2 19 13 6 = 1) := ⟨by decide +kernel⟩
-lemma w19_13_6 : cS2 mc 19 13 6 = 1 := (cBS2_eq 19 13 6).symm.trans wb19_13_6.down
-noncomputable def wb19_14_0 : PLift (cBS2 19 14 0 = 127) := ⟨by decide +kernel⟩
-lemma w19_14_0 : cS2 mc 19 14 0 = 127 := (cBS2_eq 19 14 0).symm.trans wb19_14_0.down
-noncomputable def wb19_14_1 : PLift (cBS2 19 14 1 = 31) := ⟨by decide +kernel⟩
-lemma w19_14_1 : cS2 mc 19 14 1 = 31 := (cBS2_eq 19 14 1).symm.trans wb19_14_1.down
-noncomputable def wb19_14_2 : PLift (cBS2 19 14 2 = 28) := ⟨by decide +kernel⟩
-lemma w19_14_2 : cS2 mc 19 14 2 = 28 := (cBS2_eq 19 14 2).symm.trans wb19_14_2.down
-noncomputable def wb19_14_3 : PLift (cBS2 19 14 3 = 8) := ⟨by decide +kernel⟩
-lemma w19_14_3 : cS2 mc 19 14 3 = 8 := (cBS2_eq 19 14 3).symm.trans wb19_14_3.down
-noncomputable def wb19_14_4 : PLift (cBS2 19 14 4 = 1) := ⟨by decide +kernel⟩
-lemma w19_14_4 : cS2 mc 19 14 4 = 1 := (cBS2_eq 19 14 4).symm.trans wb19_14_4.down
-noncomputable def wb19_14_5 : PLift (cBS2 19 14 5 = 1) := ⟨by decide +kernel⟩
-lemma w19_14_5 : cS2 mc 19 14 5 = 1 := (cBS2_eq 19 14 5).symm.trans wb19_14_5.down
-noncomputable def wb19_15_0 : PLift (cBS2 19 15 0 = 38) := ⟨by decide +kernel⟩
-lemma w19_15_0 : cS2 mc 19 15 0 = 38 := (cBS2_eq 19 15 0).symm.trans wb19_15_0.down
-noncomputable def wb19_15_1 : PLift (cBS2 19 15 1 = 2) := ⟨by decide +kernel⟩
-lemma w19_15_1 : cS2 mc 19 15 1 = 2 := (cBS2_eq 19 15 1).symm.trans wb19_15_1.down
-noncomputable def wb19_15_2 : PLift (cBS2 19 15 2 = 8) := ⟨by decide +kernel⟩
-lemma w19_15_2 : cS2 mc 19 15 2 = 8 := (cBS2_eq 19 15 2).symm.trans wb19_15_2.down
-noncomputable def wb19_15_3 : PLift (cBS2 19 15 3 = 1) := ⟨by decide +kernel⟩
-lemma w19_15_3 : cS2 mc 19 15 3 = 1 := (cBS2_eq 19 15 3).symm.trans wb19_15_3.down
-noncomputable def wb19_15_4 : PLift (cBS2 19 15 4 = 1) := ⟨by decide +kernel⟩
-lemma w19_15_4 : cS2 mc 19 15 4 = 1 := (cBS2_eq 19 15 4).symm.trans wb19_15_4.down
-noncomputable def wb19_16_0 : PLift (cBS2 19 16 0 = 13) := ⟨by decide +kernel⟩
-lemma w19_16_0 : cS2 mc 19 16 0 = 13 := (cBS2_eq 19 16 0).symm.trans wb19_16_0.down
-noncomputable def wb19_16_1 : PLift (cBS2 19 16 1 = 1) := ⟨by decide +kernel⟩
-lemma w19_16_1 : cS2 mc 19 16 1 = 1 := (cBS2_eq 19 16 1).symm.trans wb19_16_1.down
-noncomputable def wb19_16_2 : PLift (cBS2 19 16 2 = 1) := ⟨by decide +kernel⟩
-lemma w19_16_2 : cS2 mc 19 16 2 = 1 := (cBS2_eq 19 16 2).symm.trans wb19_16_2.down
-noncomputable def wb19_16_3 : PLift (cBS2 19 16 3 = 1) := ⟨by decide +kernel⟩
-lemma w19_16_3 : cS2 mc 19 16 3 = 1 := (cBS2_eq 19 16 3).symm.trans wb19_16_3.down
-noncomputable def wb19_17_0 : PLift (cBS2 19 17 0 = 7) := ⟨by decide +kernel⟩
-lemma w19_17_0 : cS2 mc 19 17 0 = 7 := (cBS2_eq 19 17 0).symm.trans wb19_17_0.down
-noncomputable def wb19_17_1 : PLift (cBS2 19 17 1 = 0) := ⟨by decide +kernel⟩
-lemma w19_17_1 : cS2 mc 19 17 1 = 0 := (cBS2_eq 19 17 1).symm.trans wb19_17_1.down
-noncomputable def wb19_17_2 : PLift (cBS2 19 17 2 = 1) := ⟨by decide +kernel⟩
-lemma w19_17_2 : cS2 mc 19 17 2 = 1 := (cBS2_eq 19 17 2).symm.trans wb19_17_2.down
-noncomputable def wb19_18_0 : PLift (cBS2 19 18 0 = 0) := ⟨by decide +kernel⟩
-lemma w19_18_0 : cS2 mc 19 18 0 = 0 := (cBS2_eq 19 18 0).symm.trans wb19_18_0.down
-noncomputable def wb19_18_1 : PLift (cBS2 19 18 1 = 0) := ⟨by decide +kernel⟩
-lemma w19_18_1 : cS2 mc 19 18 1 = 0 := (cBS2_eq 19 18 1).symm.trans wb19_18_1.down
-noncomputable def wb19_19_0 : PLift (cBS2 19 19 0 = 1) := ⟨by decide +kernel⟩
-lemma w19_19_0 : cS2 mc 19 19 0 = 1 := (cBS2_eq 19 19 0).symm.trans wb19_19_0.down
+def w19_0_0 := bs2 19 0 0 132726
+def w19_0_1 := bs2 19 0 1 121423
+def w19_0_2 := bs2 19 0 2 94186
+def w19_0_3 := bs2 19 0 3 68693
+def w19_0_4 := bs2 19 0 4 49129
+def w19_0_5 := bs2 19 0 5 34354
+def w19_0_6 := bs2 19 0 6 23399
+def w19_0_7 := bs2 19 0 7 15448
+def w19_0_8 := bs2 19 0 8 9821
+def w19_0_9 := bs2 19 0 9 5958
+def w19_0_10 := bs2 19 0 10 3404
+def w19_0_11 := bs2 19 0 11 1795
+def w19_0_12 := bs2 19 0 12 845
+def w19_0_13 := bs2 19 0 13 334
+def w19_0_14 := bs2 19 0 14 97
+def w19_0_15 := bs2 19 0 15 14
+def w19_0_16 := bs2 19 0 16 0
+def w19_0_17 := bs2 19 0 17 0
+def w19_0_18 := bs2 19 0 18 0
+def w19_0_19 := bs2 19 0 19 0
+def w19_1_0 := bs2 19 1 0 119824
+def w19_1_1 := bs2 19 1 1 96449
+def w19_1_2 := bs2 19 1 2 72986
+def w19_1_3 := bs2 19 1 3 52804
+def w19_1_4 := bs2 19 1 4 37459
+def w19_1_5 := bs2 19 1 5 25982
+def w19_1_6 := bs2 19 1 6 17557
+def w19_1_7 := bs2 19 1 7 11504
+def w19_1_8 := bs2 19 1 8 7263
+def w19_1_9 := bs2 19 1 9 4379
+def w19_1_10 := bs2 19 1 10 2488
+def w19_1_11 := bs2 19 1 11 1304
+def w19_1_12 := bs2 19 1 12 607
+def w19_1_13 := bs2 19 1 13 232
+def w19_1_14 := bs2 19 1 14 61
+def w19_1_15 := bs2 19 1 15 10
+def w19_1_16 := bs2 19 1 16 1
+def w19_1_17 := bs2 19 1 17 0
+def w19_1_18 := bs2 19 1 18 0
+def w19_2_0 := bs2 19 2 0 88243
+def w19_2_1 := bs2 19 2 1 70632
+def w19_2_2 := bs2 19 2 2 52804
+def w19_2_3 := bs2 19 2 3 37459
+def w19_2_4 := bs2 19 2 4 25982
+def w19_2_5 := bs2 19 2 5 17557
+def w19_2_6 := bs2 19 2 6 11504
+def w19_2_7 := bs2 19 2 7 7263
+def w19_2_8 := bs2 19 2 8 4379
+def w19_2_9 := bs2 19 2 9 2488
+def w19_2_10 := bs2 19 2 10 1304
+def w19_2_11 := bs2 19 2 11 607
+def w19_2_12 := bs2 19 2 12 232
+def w19_2_13 := bs2 19 2 13 61
+def w19_2_14 := bs2 19 2 14 10
+def w19_2_15 := bs2 19 2 15 1
+def w19_2_16 := bs2 19 2 16 0
+def w19_2_17 := bs2 19 2 17 0
+def w19_3_0 := bs2 19 3 0 68778
+def w19_3_1 := bs2 19 3 1 51377
+def w19_3_2 := bs2 19 3 2 38181
+def w19_3_3 := bs2 19 3 3 26600
+def w19_3_4 := bs2 19 3 4 18079
+def w19_3_5 := bs2 19 3 5 11938
+def w19_3_6 := bs2 19 3 6 7617
+def w19_3_7 := bs2 19 3 7 4661
+def w19_3_8 := bs2 19 3 8 2706
+def w19_3_9 := bs2 19 3 9 1466
+def w19_3_10 := bs2 19 3 10 721
+def w19_3_11 := bs2 19 3 11 306
+def w19_3_12 := bs2 19 3 12 103
+def w19_3_13 := bs2 19 3 13 28
+def w19_3_14 := bs2 19 3 14 8
+def w19_3_15 := bs2 19 3 15 1
+def w19_3_16 := bs2 19 3 16 1
+def w19_4_0 := bs2 19 4 0 49204
+def w19_4_1 := bs2 19 4 1 36239
+def w19_4_2 := bs2 19 4 2 26600
+def w19_4_3 := bs2 19 4 3 18079
+def w19_4_4 := bs2 19 4 4 11938
+def w19_4_5 := bs2 19 4 5 7617
+def w19_4_6 := bs2 19 4 6 4661
+def w19_4_7 := bs2 19 4 7 2706
+def w19_4_8 := bs2 19 4 8 1466
+def w19_4_9 := bs2 19 4 9 721
+def w19_4_10 := bs2 19 4 10 306
+def w19_4_11 := bs2 19 4 11 103
+def w19_4_12 := bs2 19 4 12 28
+def w19_4_13 := bs2 19 4 13 8
+def w19_4_14 := bs2 19 4 14 1
+def w19_4_15 := bs2 19 4 15 1
+def w19_5_0 := bs2 19 5 0 34420
+def w19_5_1 := bs2 19 5 1 24953
+def w19_5_2 := bs2 19 5 2 18079
+def w19_5_3 := bs2 19 5 3 11938
+def w19_5_4 := bs2 19 5 4 7617
+def w19_5_5 := bs2 19 5 5 4661
+def w19_5_6 := bs2 19 5 6 2706
+def w19_5_7 := bs2 19 5 7 1466
+def w19_5_8 := bs2 19 5 8 721
+def w19_5_9 := bs2 19 5 9 306
+def w19_5_10 := bs2 19 5 10 103
+def w19_5_11 := bs2 19 5 11 28
+def w19_5_12 := bs2 19 5 12 8
+def w19_5_13 := bs2 19 5 13 1
+def w19_5_14 := bs2 19 5 14 1
+def w19_6_0 := bs2 19 6 0 23457
+def w19_6_1 := bs2 19 6 1 16703
+def w19_6_2 := bs2 19 6 2 11938
+def w19_6_3 := bs2 19 6 3 7617
+def w19_6_4 := bs2 19 6 4 4661
+def w19_6_5 := bs2 19 6 5 2706
+def w19_6_6 := bs2 19 6 6 1466
+def w19_6_7 := bs2 19 6 7 721
+def w19_6_8 := bs2 19 6 8 306
+def w19_6_9 := bs2 19 6 9 103
+def w19_6_10 := bs2 19 6 10 28
+def w19_6_11 := bs2 19 6 11 8
+def w19_6_12 := bs2 19 6 12 1
+def w19_6_13 := bs2 19 6 13 1
+def w19_7_0 := bs2 19 7 0 15499
+def w19_7_1 := bs2 19 7 1 10809
+def w19_7_2 := bs2 19 7 2 7617
+def w19_7_3 := bs2 19 7 3 4661
+def w19_7_4 := bs2 19 7 4 2706
+def w19_7_5 := bs2 19 7 5 1466
+def w19_7_6 := bs2 19 7 6 721
+def w19_7_7 := bs2 19 7 7 306
+def w19_7_8 := bs2 19 7 8 103
+def w19_7_9 := bs2 19 7 9 28
+def w19_7_10 := bs2 19 7 10 8
+def w19_7_11 := bs2 19 7 11 1
+def w19_7_12 := bs2 19 7 12 1
+def w19_8_0 := bs2 19 8 0 9866
+def w19_8_1 := bs2 19 8 1 6711
+def w19_8_2 := bs2 19 8 2 4661
+def w19_8_3 := bs2 19 8 3 2706
+def w19_8_4 := bs2 19 8 4 1466
+def w19_8_5 := bs2 19 8 5 721
+def w19_8_6 := bs2 19 8 6 306
+def w19_8_7 := bs2 19 8 7 103
+def w19_8_8 := bs2 19 8 8 28
+def w19_8_9 := bs2 19 8 9 8
+def w19_8_10 := bs2 19 8 10 1
+def w19_8_11 := bs2 19 8 11 1
+def w19_9_0 := bs2 19 9 0 5998
+def w19_9_1 := bs2 19 9 1 3954
+def w19_9_2 := bs2 19 9 2 2706
+def w19_9_3 := bs2 19 9 3 1466
+def w19_9_4 := bs2 19 9 4 721
+def w19_9_5 := bs2 19 9 5 306
+def w19_9_6 := bs2 19 9 6 103
+def w19_9_7 := bs2 19 9 7 28
+def w19_9_8 := bs2 19 9 8 8
+def w19_9_9 := bs2 19 9 9 1
+def w19_9_10 := bs2 19 9 10 1
+def w19_10_0 := bs2 19 10 0 3440
+def w19_10_1 := bs2 19 10 1 2174
+def w19_10_2 := bs2 19 10 2 1466
+def w19_10_3 := bs2 19 10 3 721
+def w19_10_4 := bs2 19 10 4 306
+def w19_10_5 := bs2 19 10 5 103
+def w19_10_6 := bs2 19 10 6 28
+def w19_10_7 := bs2 19 10 7 8
+def w19_10_8 := bs2 19 10 8 1
+def w19_10_9 := bs2 19 10 9 1
+def w19_11_0 := bs2 19 11 0 1828
+def w19_11_1 := bs2 19 11 1 1085
+def w19_11_2 := bs2 19 11 2 721
+def w19_11_3 := bs2 19 11 3 306
+def w19_11_4 := bs2 19 11 4 103
+def w19_11_5 := bs2 19 11 5 28
+def w19_11_6 := bs2 19 11 6 8
+def w19_11_7 := bs2 19 11 7 1
+def w19_11_8 := bs2 19 11 8 1
+def w19_12_0 := bs2 19 12 0 876
+def w19_12_1 := bs2 19 12 1 467
+def w19_12_2 := bs2 19 12 2 306
+def w19_12_3 := bs2 19 12 3 103
+def w19_12_4 := bs2 19 12 4 28
+def w19_12_5 := bs2 19 12 5 8
+def w19_12_6 := bs2 19 12 6 1
+def w19_12_7 := bs2 19 12 7 1
+def w19_13_0 := bs2 19 13 0 364
+def w19_13_1 := bs2 19 13 1 155
+def w19_13_2 := bs2 19 13 2 103
+def w19_13_3 := bs2 19 13 3 28
+def w19_13_4 := bs2 19 13 4 8
+def w19_13_5 := bs2 19 13 5 1
+def w19_13_6 := bs2 19 13 6 1
+def w19_14_0 := bs2 19 14 0 127
+def w19_14_1 := bs2 19 14 1 31
+def w19_14_2 := bs2 19 14 2 28
+def w19_14_3 := bs2 19 14 3 8
+def w19_14_4 := bs2 19 14 4 1
+def w19_14_5 := bs2 19 14 5 1
+def w19_15_0 := bs2 19 15 0 38
+def w19_15_1 := bs2 19 15 1 2
+def w19_15_2 := bs2 19 15 2 8
+def w19_15_3 := bs2 19 15 3 1
+def w19_15_4 := bs2 19 15 4 1
+def w19_16_0 := bs2 19 16 0 13
+def w19_16_1 := bs2 19 16 1 1
+def w19_16_2 := bs2 19 16 2 1
+def w19_16_3 := bs2 19 16 3 1
+def w19_17_0 := bs2 19 17 0 7
+def w19_17_1 := bs2 19 17 1 0
+def w19_17_2 := bs2 19 17 2 1
+def w19_18_0 := bs2 19 18 0 0
+def w19_18_1 := bs2 19 18 1 0
+def w19_19_0 := bs2 19 19 0 1
 lemma w19_0 : cS1 mc 19 0 = 561626 := by
   simp [cS1, Finset.sum_range_succ, w19_0_0, w19_0_1, w19_0_2, w19_0_3, w19_0_4, w19_0_5, w19_0_6,
     w19_0_7, w19_0_8, w19_0_9, w19_0_10, w19_0_11, w19_0_12, w19_0_13, w19_0_14, w19_0_15,
@@ -3912,19 +3141,19 @@ lemma recur (n : ℕ) (hn : 12 < n) :
     have := rec_big k
     omega
 
-lemma gf : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) ^ 9 : PowerSeries ℤ) =
+lemma gf : PowerSeries.mk (λ n ↦ (a n : ℤ)) * ((1 - X) ^ 9 : PowerSeries ℤ) =
     X * (1 - 5 * X + 31 * X ^ 2 + 12 * X ^ 3 - 80 * X ^ 4 - 116 * X ^ 5 + 327 * X ^ 6 - 120 * X ^ 7 - 147 * X ^ 8 + 120 * X ^ 9 - 20 * X ^ 10 - 2 * X ^ 11) := by
-  have e : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) ^ 9 : PowerSeries ℤ) =
-      PowerSeries.mk (fun n => (a n : ℤ))
-      - PowerSeries.mk (fun n => (a n : ℤ)) * C 9 * X ^ 1
-      + PowerSeries.mk (fun n => (a n : ℤ)) * C 36 * X ^ 2
-      - PowerSeries.mk (fun n => (a n : ℤ)) * C 84 * X ^ 3
-      + PowerSeries.mk (fun n => (a n : ℤ)) * C 126 * X ^ 4
-      - PowerSeries.mk (fun n => (a n : ℤ)) * C 126 * X ^ 5
-      + PowerSeries.mk (fun n => (a n : ℤ)) * C 84 * X ^ 6
-      - PowerSeries.mk (fun n => (a n : ℤ)) * C 36 * X ^ 7
-      + PowerSeries.mk (fun n => (a n : ℤ)) * C 9 * X ^ 8
-      - PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 9 := by
+  have e : PowerSeries.mk (λ n ↦ (a n : ℤ)) * ((1 - X) ^ 9 : PowerSeries ℤ) =
+      PowerSeries.mk (λ n ↦ (a n : ℤ))
+      - PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 9 * X ^ 1
+      + PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 36 * X ^ 2
+      - PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 84 * X ^ 3
+      + PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 126 * X ^ 4
+      - PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 126 * X ^ 5
+      + PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 84 * X ^ 6
+      - PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 36 * X ^ 7
+      + PowerSeries.mk (λ n ↦ (a n : ℤ)) * C 9 * X ^ 8
+      - PowerSeries.mk (λ n ↦ (a n : ℤ)) * X ^ 9 := by
     simp only [map_ofNat]
     ring
   have hN : (X * (1 - 5 * X + 31 * X ^ 2 + 12 * X ^ 3 - 80 * X ^ 4 - 116 * X ^ 5 + 327 * X ^ 6 - 120 * X ^ 7 - 147 * X ^ 8 + 120 * X ^ 9 - 20 * X ^ 10 - 2 * X ^ 11) :

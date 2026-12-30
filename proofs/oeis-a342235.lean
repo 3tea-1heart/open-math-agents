@@ -6,6 +6,7 @@ of its spheres. Source: https://oeis.org/A342235. -/
 
 namespace Tetrastix
 
+-- Credit: @NOELOO6
 open OMA.S_oeis_a342235
 
 def mag (t : ℤ) : ℤ := max t (-t)
@@ -22,16 +23,9 @@ lemma level_cast (p : Vertex) : (level p : ℤ) = height p.val.1 p.val.2.1 p.val
   Int.toNat_of_nonneg (height_nonneg _ _ _)
 
 lemma level_zero (p : Vertex) : level p = 0 ↔ p = center := by
-  rcases p with ⟨⟨x,y,z⟩, hp⟩
-  constructor
-  · intro h
-    have e := level_cast (⟨(x,y,z),hp⟩ : Vertex)
-    rw [h] at e
-    simp only [height, mag, Nat.cast_zero] at e
-    apply Subtype.ext
-    change (x,y,z) = (1,0,0)
-    simp only [Prod.mk.injEq]; split at e <;> omega
-  · intro h; rw [h]; rfl
+  rcases p with ⟨⟨x,y,z⟩,hp⟩
+  simp only [level,height,mag,center,Subtype.mk.injEq,Prod.mk.injEq]
+  split <;> omega
 
 set_option maxHeartbeats 1500000 in
 lemma level_step {p q : Vertex} (h : graph.Adj p q) : level p ≤ level q + 1 := by
@@ -74,39 +68,29 @@ lemma descend (p : Vertex) (hp : p ≠ center) :
     · exact Or.inr (Or.inl ⟨rfl, Or.inl rfl, rfl⟩)
     · dsimp [height, mag]; split_ifs <;> omega
   by_cases hx : x ≠ 1 ∧ y%2 ≠ z%2
-  · let d := direction (x-1)
-    have hd : d = 1 ∨ d = -1 := direction_unit _
-    apply use (x+d) y z
+  · have hd := direction_unit (x-1)
+    apply use (x+direction (x-1)) y z
     · dsimp [admissible]; omega
-    · exact Or.inl ⟨by unfold unitStep; omega,rfl,rfl⟩
+    · exact Or.inl ⟨by dsimp [unitStep]; omega,rfl,rfl⟩
     · have he := direction_down (t := x-1) (by omega)
-      change mag ((x-1)+d) + 1 = mag (x-1) at he
       unfold height
-      rw [show x+d-1 = x-1+d by omega]
-      simp only [if_neg (show ¬(x+d≠1 ∧ y=0 ∧ z=0) by omega),
-        if_neg (show ¬(x≠1 ∧ y=0 ∧ z=0) by omega)]; omega
+      rw [show x+direction (x-1)-1 = x-1+direction (x-1) by omega]
+      split_ifs <;> omega
   by_cases hy : y ≠ 0 ∧ x%2 ≠ z%2
-  · let d := direction y
-    have hd : d = 1 ∨ d = -1 := direction_unit _
-    have hn : ¬(x ≠ 1 ∧ y+d = 0 ∧ z=0) := by omega
-    apply use x (y+d) z
+  · have hd := direction_unit y
+    apply use x (y+direction y) z
     · dsimp [admissible]; omega
-    · exact Or.inr (Or.inl ⟨rfl, by dsimp [unitStep]; omega, rfl⟩)
-    · have he := direction_down hy.1
-      change mag (y+d) + 1 = mag y at he
-      simp only [height, if_neg hn, if_neg (show ¬(x≠1 ∧ y=0 ∧ z=0) by omega)]
-      omega
-  · have hz : z ≠ 0 ∧ x%2 ≠ y%2 := by omega
-    let d := direction z
-    have hd : d = 1 ∨ d = -1 := direction_unit _
-    have hn : ¬(x ≠ 1 ∧ y=0 ∧ z+d=0) := by omega
-    apply use x y (z+d)
+    · exact Or.inr (Or.inl ⟨rfl,by dsimp [unitStep]; omega,rfl⟩)
+    · have := direction_down hy.1
+      unfold height
+      split_ifs <;> omega
+  · have hd := direction_unit z
+    apply use x y (z+direction z)
     · dsimp [admissible]; omega
-    · exact Or.inr (Or.inr ⟨rfl, rfl, by dsimp [unitStep]; omega⟩)
-    · have he := direction_down hz.1
-      change mag (z+d) + 1 = mag z at he
-      simp only [height, if_neg hn, if_neg (show ¬(x≠1 ∧ y=0 ∧ z=0) by omega)]
-      omega
+    · exact Or.inr (Or.inr ⟨rfl,rfl,by dsimp [unitStep]; omega⟩)
+    · have := direction_down (t := z) (by omega)
+      unfold height
+      split_ifs <;> omega
 
 lemma shortest_walk (n : ℕ) (p : Vertex) (he : level p = n) :
     ∃ w : graph.Walk p center, w.length = n := by
@@ -186,50 +170,37 @@ lemma parameter_cover (x : ℤ) (m : ℕ) (t : ℤ) (h : 0 ≤ t ∧ t < (m:ℤ)
   · refine ⟨⟨(t/2).toNat,by simp [width,hm]; omega⟩,?_⟩
     simp only [parameter,if_neg hm]; omega
 
-def plane (x : ℤ) (m : ℕ) : Finset (ℤ × ℤ) :=
-  Finset.univ.image (fun p : Fin 4 × Fin (width m) => side p.1 m (parameter x m p.2))
+def slice (x : ℤ) (m : ℕ) : Finset Point :=
+  Finset.univ.image (fun p : Fin 4 × Fin (width m) => (x,side p.1 m (parameter x m p.2)))
 
-lemma plane_mem (x y z : ℤ) (m : ℕ) : (y,z) ∈ plane x m ↔
-    0 < m ∧ mag y + mag z = (m:ℤ) ∧ admissible (x,y,z) := by
-  simp only [plane, Finset.mem_image, Finset.mem_univ, true_and]
+lemma slice_mem (c x y z : ℤ) (m : ℕ) : (x,y,z) ∈ slice c m ↔
+    x=c ∧ 0 < m ∧ mag y + mag z = (m:ℤ) ∧ admissible (x,y,z) := by
+  simp only [slice,Finset.mem_image,Finset.mem_univ,true_and,Prod.mk.injEq]
   constructor
-  · rintro ⟨⟨i,j⟩,he⟩
+  · rintro ⟨⟨i,j⟩,hc,he⟩
+    subst c
     have ⟨hb,hp⟩ := parameter_spec x m j
     have hs := side_spec i x m _ hb.1 hb.2
     change side i m (parameter x m j) = (y,z) at he
     rw [he] at hs
-    exact ⟨by omega,hs.1,hs.2.mpr hp⟩
-  · rintro ⟨hm,he,hp⟩
+    exact ⟨rfl,by omega,hs.1,hs.2.mpr hp⟩
+  · rintro ⟨hc,hm,he,hp⟩
+    subst c
     obtain ⟨i,t,hb,hs⟩ := side_cover y z m (by exact_mod_cast hm) he
     have ha := (side_spec i x m t hb.1 hb.2).2
     rw [hs] at ha
     obtain ⟨j,hj⟩ := parameter_cover x m t hb (ha.mp hp)
-    exact ⟨(i,j),by simpa [hj] using hs⟩
+    exact ⟨(i,j),rfl,by simpa [hj] using hs⟩
 
 def sliceNumber (m : ℕ) : ℕ := 4 * width m
 
-lemma plane_card (x : ℤ) (m : ℕ) : (plane x m).card = sliceNumber m := by
-  unfold plane
+lemma slice_card (x : ℤ) (m : ℕ) : (slice x m).card = sliceNumber m := by
+  unfold slice
   rw [Finset.card_image_of_injective]
   · simp [sliceNumber]
   · rintro ⟨i,j⟩ ⟨k,l⟩ h
-    obtain ⟨hik,hjl⟩ := side_unique i k m _ _ (parameter_spec x m j).1 (parameter_spec x m l).1 h
+    obtain ⟨hik,hjl⟩ := side_unique i k m _ _ (parameter_spec x m j).1 (parameter_spec x m l).1 (congrArg Prod.snd h)
     exact Prod.ext hik (parameter_inj x m hjl)
-
-def slice (x : ℤ) (m : ℕ) : Finset Point := (plane x m).image (Prod.mk x)
-
-lemma slice_mem (c x y z : ℤ) (m : ℕ) : (x,y,z) ∈ slice c m ↔
-    x=c ∧ 0 < m ∧ mag y + mag z = (m:ℤ) ∧ admissible (x,y,z) := by
-  simp only [slice, Finset.mem_image, Prod.mk.injEq]
-  constructor
-  · rintro ⟨p,hp,rfl,rfl⟩
-    exact ⟨rfl,(plane_mem _ _ _ _).mp hp⟩
-  · rintro ⟨rfl,h⟩
-    exact ⟨(y,z),(plane_mem _ _ _ _).mpr h,rfl,rfl⟩
-
-lemma slice_card (x : ℤ) (m : ℕ) : (slice x m).card = sliceNumber m := by
-  unfold slice
-  rw [Finset.card_image_of_injective _ (by intro y z h; exact congrArg Prod.snd h), plane_card]
 
 def twins (n m : ℕ) : Finset Point :=
   slice (1 + ((n:ℤ)-m)) m ∪ slice (1 - ((n:ℤ)-m)) m
@@ -248,54 +219,36 @@ lemma twins_card (n m : ℕ) (hm : m < n) : (twins n m).card = 2 * sliceNumber m
     rw [slice_mem] at h₁ h₂; omega
   rw [twins, Finset.card_union_of_disjoint h, slice_card, slice_card]; omega
 
-def wings (n : ℕ) : Finset Point := (Finset.range n).biUnion (twins n)
-
-lemma wings_card (n : ℕ) : (wings n).card = 2 * ∑ m ∈ Finset.range n, sliceNumber m := by
-  unfold wings
-  rw [Finset.card_biUnion, Finset.mul_sum]
-  · exact Finset.sum_congr rfl (fun m hm => twins_card n m (Finset.mem_range.mp hm))
-  · intro i hi j hj hij
-    change Disjoint (twins n i) (twins n j)
-    rw [Finset.disjoint_left]
-    rintro ⟨x,y,z⟩ h₁ h₂
-    rw [twins_mem x y z n i (by simpa using (Finset.mem_range.mp hi).le)] at h₁
-    rw [twins_mem x y z n j (by simpa using (Finset.mem_range.mp hj).le)] at h₂
-    omega
-
-def body (n : ℕ) : Finset Point := slice 1 n ∪ wings n
+-- At transverse radius n, the two parallel slices coincide.
+def body (n : ℕ) := (Finset.range (n+1)).biUnion (twins n)
 
 lemma body_mem (x y z : ℤ) (n : ℕ) : (x,y,z) ∈ body n ↔
     admissible (x,y,z) ∧ ¬(y=0 ∧ z=0) ∧ mag (x-1) + mag y + mag z = (n:ℤ) := by
-  simp only [body, wings, Finset.mem_union, slice_mem, Finset.mem_biUnion, Finset.mem_range]
+  simp only [body,Finset.mem_biUnion,Finset.mem_range,Nat.lt_succ_iff]
   constructor
-  · rintro (⟨rfl,hn,he,ha⟩ | ⟨m,hm,h⟩)
-    · exact ⟨ha, by dsimp [mag] at he; omega, by simpa [mag] using he⟩
-    · obtain ⟨hd,hm',he,ha⟩ := (twins_mem _ _ _ _ _ hm.le).mp h
-      exact ⟨ha, by dsimp [mag] at he; omega, by omega⟩
+  · rintro ⟨m,hm,h⟩
+    obtain ⟨hd,hm',he,ha⟩ := (twins_mem _ _ _ _ _ hm).mp h
+    exact ⟨ha,by dsimp [mag] at he; omega,by omega⟩
   · rintro ⟨ha,hp,he⟩
     have hpos : 0 < mag y + mag z := by dsimp [mag]; omega
-    by_cases hx : x = 1
-    · left; subst x
-      have he' : mag y + mag z = (n:ℤ) := by simpa [mag] using he
-      exact ⟨rfl,by omega,he',ha⟩
-    · right
-      let m := (mag y + mag z).toNat
-      have hcast : (m : ℤ) = mag y + mag z := Int.toNat_of_nonneg hpos.le
-      have hxpos : 0 < mag (x-1) := by dsimp [mag]; omega
-      have hm : m < n := by omega
-      refine ⟨m,hm,(twins_mem _ _ _ _ _ hm.le).mpr ?_⟩
-      exact ⟨by omega,by omega,hcast.symm,ha⟩
+    let m := (mag y + mag z).toNat
+    have hcast : (m : ℤ) = mag y + mag z := Int.toNat_of_nonneg hpos.le
+    have : 0 ≤ mag (x-1) := by unfold mag; omega
+    have hm : m ≤ n := by omega
+    exact ⟨m,hm,(twins_mem _ _ _ _ _ hm).mpr ⟨by omega,by omega,hcast.symm,ha⟩⟩
 
 lemma body_card (n : ℕ) : (body n).card = sliceNumber n + 2 * ∑ m ∈ Finset.range n, sliceNumber m := by
-  unfold body
-  rw [Finset.card_union_of_disjoint, slice_card, wings_card]
-  rw [Finset.disjoint_left]
-  rintro ⟨x,y,z⟩ h₁ h₂
-  obtain ⟨_,_,he,_⟩ := (slice_mem _ _ _ _ _).mp h₁
-  obtain ⟨m,hm,h⟩ := Finset.mem_biUnion.mp h₂
-  have hlt := Finset.mem_range.mp hm
-  obtain ⟨_,_,he',_⟩ := (twins_mem _ _ _ _ _ hlt.le).mp h
-  omega
+  rw [body,Finset.card_biUnion]
+  · rw [Finset.sum_range_succ,show twins n n = slice 1 n by simp [twins],
+      slice_card,add_comm,Finset.mul_sum]
+    congr 1
+    exact Finset.sum_congr rfl fun m hm => twins_card n m (Finset.mem_range.mp hm)
+  · intro i hi j hj hij
+    apply Finset.disjoint_left.mpr
+    rintro ⟨x,y,z⟩ h₁ h₂
+    rw [twins_mem x y z n i (by simpa using hi)] at h₁
+    rw [twins_mem x y z n j (by simpa using hj)] at h₂
+    omega
 
 def axis (n : ℕ) : Finset Point :=
   if n=0 then {(1,0,0)} else if 4 ≤ n ∧ n%2=0 then
@@ -364,14 +317,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a342235.main := by
   · decide
   · decide
   · decide
-  · by_cases h : i%2=0
-    · have h₃ : (i+3)%2=1 := by omega
-      have h₄ : (i+4)%2=0 := by omega
-      have h₅ : (i+5)%2=1 := by omega
-      simp [Tetrastix.sliceNumber, Tetrastix.width, Tetrastix.axisNumber, Nat.add_assoc,h₃,h₄,h₅]
-      omega
-    · have h₃ : (i+3)%2=0 := by omega
-      have h₄ : (i+4)%2=1 := by omega
-      have h₅ : (i+5)%2=0 := by omega
-      simp [Tetrastix.sliceNumber, Tetrastix.width, Tetrastix.axisNumber, Nat.add_assoc,h₃,h₄,h₅]
-      omega
+  · have h₃ : (i+3)%2=1-i%2 := by omega
+    have h₄ : (i+4)%2=i%2 := by omega
+    have h₅ : (i+5)%2=1-i%2 := by omega
+    rcases Nat.mod_two_eq_zero_or_one i with h|h <;>
+      simp [Tetrastix.sliceNumber,Tetrastix.width,Tetrastix.axisNumber,
+        Nat.add_assoc,h₃,h₄,h₅,h] <;> omega

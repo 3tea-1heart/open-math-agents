@@ -155,24 +155,12 @@ theorem gf_gen (f : ℕ → ℚ) (q0 : f 0 = 0) (q1 : f 1 = 32) (q2 : f 2 = 68) 
     (q4 : f 4 = 268) (hrec : ∀ n, 5 ≤ n → f n = 5 * f (n - 2) - 4 * f (n - 4)) :
     PowerSeries.mk f * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X)) =
     4 * X * (8 + 17 * X - 8 * X ^ 2 - 18 * X ^ 3) := by
-  have hP : ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) : PowerSeries ℚ) = 1 - 5 • X ^ 2 + 4 • X ^ 4 := by
-    ring
-  have hQ : (4 * X * (8 + 17 * X - 8 * X ^ 2 - 18 * X ^ 3) : PowerSeries ℚ) =
-      32 • X + 68 • X ^ 2 - 32 • X ^ 3 - 72 • X ^ 4 := by ring
-  have e : PowerSeries.mk f * (1 - 5 • X ^ 2 + 4 • X ^ 4) =
-      PowerSeries.mk f - 5 • (X ^ 2 * PowerSeries.mk f)
-        + 4 • (X ^ 4 * PowerSeries.mk f) := by ring
-  rw [hP, hQ, e]
-  ext n
-  simp only [map_add, map_sub, map_nsmul, coeff_X_pow_mul', coeff_mk, coeff_X_pow, coeff_X]
-  rcases (by omega : n < 5 ∨ 5 ≤ n) with h | h
-  · interval_cases n <;> simp [q0, q1, q2, q3, q4] <;> norm_num
-  · have hq := hrec n h
-    have n1 : n ≠ 1 := by omega
-    have n2 : n ≠ 2 := by omega
-    have n3 : n ≠ 3 := by omega
-    have n4 : n ≠ 4 := by omega
-    simp [n1, n2, n3, n4, show 2 ≤ n by omega, show 4 ≤ n by omega, hq]
+  ext (_|_|_|_|_|m) <;>
+    simp [q0,q1,q2,q3,q4,pow_succ,mul_add,mul_sub,sub_mul,
+        ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)] <;> try norm_num
+  have h := hrec (m+5) (by omega)
+  simp at h
+  linear_combination h
 
 theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) *
     ((1 - PowerSeries.X) * (1 + PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 + 2 * PowerSeries.X)) =

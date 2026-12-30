@@ -28,36 +28,36 @@ open OMA.S_oeis_a290277
 section
 open Polynomial
 
-lemma centralTrinomial_cast (n : ℕ) :
+lemma cast_tri (n : ℕ) :
     (centralTrinomial n : ℚ) = ((1 + X + X^2 : ℚ[X])^n).coeff n := by
-  have h := Polynomial.coeff_map (p := (1 + X + X^2 : ℕ[X])^n) (Nat.castRingHom ℚ) n
+  have h := coeff_map (p := (1 + X + X^2 : ℕ[X])^n) (Nat.castRingHom ℚ) n
   simpa [centralTrinomial] using h.symm
 
 /-- The coefficient of degree n+2 in XQ' − (n+2)Q vanishes. Applying this to
 Q = (X²−1)(1+X+X²)^(n+1) gives the central trinomial recurrence. -/
-theorem centralTrinomial_recurrence (n : ℕ) :
+lemma tri_rec (n : ℕ) :
     (n+2:ℚ) * centralTrinomial (n+2) =
       (2*(n:ℚ)+3)*centralTrinomial (n+1)+3*(n+1:ℚ)*centralTrinomial n := by
   let P : ℚ[X] := 1 + X + X^2
   let Q : ℚ[X] := (X^2-1)*P^(n+1)
   have hp : derivative P = 1+2*X := by
     dsimp [P]
-    simp [Polynomial.derivative_pow_succ]
+    simp [derivative_pow_succ]
     ring
   have hq : X * derivative Q - C (n+2 : ℚ) * Q =
       C (n+2 : ℚ)*P^(n+2) - C (2*(n:ℚ)+3)*(X*P^(n+1)) - C (3*(n+1:ℚ))*(X^2*P^n) := by
     dsimp only [Q]
-    rw [Polynomial.derivative_mul, Polynomial.derivative_pow_succ, hp, Polynomial.derivative_sub,
-      Polynomial.derivative_X_pow, Polynomial.derivative_one]
+    rw [derivative_mul, derivative_pow_succ, hp, derivative_sub,
+      derivative_X_pow, derivative_one]
     simp only [map_add, map_mul, map_natCast, map_ofNat, map_one,
       Nat.reduceSub, pow_one, sub_zero, pow_succ P (n+1), pow_succ P n]
     dsimp only [P]
     ring
   have eq := congrArg (fun S : ℚ[X] => S.coeff (n+2)) hq
-  simp only [Polynomial.coeff_sub, Polynomial.coeff_X_mul, Polynomial.coeff_derivative,
-    Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul] at eq
+  simp only [coeff_sub, coeff_X_mul, coeff_derivative,
+    coeff_C_mul, coeff_X_pow_mul] at eq
   push_cast at eq
-  rw [centralTrinomial_cast, centralTrinomial_cast, centralTrinomial_cast]
+  rw [cast_tri, cast_tri, cast_tri]
   change (n+2:ℚ)*(P^(n+2)).coeff (n+2) = _
   linear_combination -eq
 
@@ -65,7 +65,7 @@ end
 
 open PowerSeries
 
-theorem motzkin_equation :
+lemma quadratic :
     motzkinSeries = 1 + X * motzkinSeries + X * (X * (motzkinSeries * motzkinSeries)) := by
   ext n
   cases n with
@@ -86,11 +86,11 @@ theorem motzkin_equation :
       exact congrArg ((motzkin (n+1) : ℚ) + ·)
         (Fin.sum_univ_eq_sum_range (fun i => (motzkin i : ℚ) * motzkin (n-i)) (n+1))
 
-noncomputable def normalized : ℚ⟦X⟧ := 1 + X * derivative ℚ motzkinSeries * motzkinSeries⁻¹
+noncomputable def series : ℚ⟦X⟧ := 1 + X * derivative ℚ motzkinSeries * motzkinSeries⁻¹
 
 /-- The differential equation characterizing the central trinomial generating function. -/
-theorem normalized_ode :
-    (1 - 2*X - 3*X^2) * derivative ℚ normalized = (1 + 3*X) * normalized := by
+lemma ode :
+    (1 - 2*X - 3*X^2) * derivative ℚ series = (1 + 3*X) * series := by
   let M := motzkinSeries
   let F := X * M
   let D := 1 - X - 2*X*F
@@ -100,7 +100,7 @@ theorem normalized_ode :
   have hm : M = 1 + F + F^2 := by
     dsimp only [F, M]
     calc
-      _ = _ := motzkin_equation
+      _ = _ := quadratic
       _ = _ := by ring
   have hf : F = X * (1 + F + F^2) := congrArg (fun z => X*z) hm
   have dsquare : D^2 = 1 - 2*X - 3*X^2 := by
@@ -111,39 +111,40 @@ theorem normalized_ode :
     simp only [map_add, sq, Derivation.leibniz, derivative_one, derivative_X, smul_eq_mul] at he
     dsimp only [D]
     linear_combination he - hm
-  have rm : normalized * M = derivative ℚ F := by
+  have rm : series * M = derivative ℚ F := by
     change (1 + X * derivative ℚ M * M⁻¹) * M = derivative ℚ (X*M)
     rw [Derivation.leibniz, derivative_X]
     simp only [smul_eq_mul, mul_one]
     rw [add_mul, one_mul, mul_assoc (X * derivative ℚ M), MvPowerSeries.inv_mul_cancel M hc,
       mul_one, add_comm]
-  have dr : D * normalized = 1 := by
+  have dr : D * series = 1 := by
     apply mul_right_cancel₀ hM
     rw [mul_assoc, rm, df, one_mul]
-  have hs := congrArg (derivative ℚ) dsquare
-  have d₂ : derivative ℚ (2 : ℚ⟦X⟧) = 0 := (derivative ℚ).map_natCast 2
-  have d₃ : derivative ℚ (3 : ℚ⟦X⟧) = 0 := (derivative ℚ).map_natCast 3
-  simp [sq, Derivation.leibniz, smul_eq_mul, d₂, d₃] at hs
+  -- Differentiating D directly avoids division by two.
+  have dd : D * derivative ℚ D = -(1+3*X) := by
+    have e : derivative ℚ D = -1-2*F-2*X*derivative ℚ F := by
+      dsimp only [D]
+      simp [two_mul,Derivation.leibniz,smul_eq_mul]
+      <;> ring
+    rw [e]
+    dsimp only [D] at df ⊢
+    dsimp only [F] at df hf ⊢
+    linear_combination -2*X*df - 4*hf
   have hp := congrArg (derivative ℚ) dr
   simp only [Derivation.leibniz, smul_eq_mul, derivative_one] at hp
   rw [← dsquare]
-  apply mul_left_cancel₀ (a := (2 : ℚ⟦X⟧))
-  · intro h
-    have e := congrArg (constantCoeff (R := ℚ)) h
-    rw [map_ofNat, map_zero] at e
-    norm_num at e
-  · linear_combination 2 * D * hp - normalized * hs
+  linear_combination D*hp - series*dd
 
-theorem coeff_normalized (n : ℕ) : coeff n normalized = centralTrinomial n := by
-  let R := normalized
+lemma coeff_series (n : ℕ) : coeff n series = centralTrinomial n := by
+  let R := series
   let V := derivative ℚ R
   have shifts : V = C 2*(X*V) + C 3*(X*(X*V)) + R + C 3*(X*R) := by
-    change derivative ℚ normalized = _
+    change derivative ℚ series = _
     dsimp only [R, V]
     rw [map_ofNat, map_ofNat]
-    linear_combination normalized_ode
+    linear_combination ode
   have rzero : coeff 0 R = 1 := by
-    simp [R, normalized, coeff_zero_eq_constantCoeff_apply]
+    simp [R, series, coeff_zero_eq_constantCoeff_apply]
   induction n using Nat.twoStepInduction with
   | zero => simpa [centralTrinomial] using rzero
   | one =>
@@ -158,32 +159,22 @@ theorem coeff_normalized (n : ℕ) : coeff n normalized = centralTrinomial n := 
     simp only [shift, V, coeff_derivative] at eq
     change coeff n R = _ at ih0
     change coeff (n+1) R = _ at ih1
-    have tri := centralTrinomial_recurrence n
+    have tri := tri_rec n
     rw [← ih0, ← ih1] at tri
     apply mul_right_cancel₀ (by positivity : (n : ℚ)+2 ≠ 0)
     push_cast at eq
     linear_combination eq - tri
 
-theorem logCoeffs_eq {n : ℕ} (hn : 0 < n) : logCoeffs n = centralTrinomial n := by
-  have h := coeff_normalized n
-  simpa [normalized, logCoeffs, coeff_one, hn.ne'] using h
-
-/-- Summing the recursively determined weights over all divisors recovers the input. -/
-theorem sum_eulerWeight (g : ℕ → ℚ) (n : ℕ) (hn : 0 < n) :
-    ∑ d ∈ n.divisors, eulerWeight g d = g n := by
-  rw [← Nat.insert_self_properDivisors hn.ne', Finset.sum_insert Nat.self_notMem_properDivisors]
-  rw [eulerWeight.eq_def g n, Finset.sum_attach]
-  ring
-
 end MotzkinEuler
 
-open OMA.S_oeis_a290277 MotzkinEuler in
+open OMA.S_oeis_a290277 MotzkinEuler PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a290277.main := by
   intro n hn
   have hd (m : ℕ) (hm : 0 < m) :
-      ∑ d ∈ m.divisors, eulerWeight logCoeffs d =
-        centralTrinomial m :=
-    (sum_eulerWeight _ m hm).trans (logCoeffs_eq hm)
+      ∑ d ∈ m.divisors, eulerWeight logCoeffs d = centralTrinomial m := by
+    rw [←Nat.insert_self_properDivisors hm.ne',Finset.sum_insert Nat.self_notMem_properDivisors,
+      eulerWeight.eq_def logCoeffs m,Finset.sum_attach,sub_add_cancel]
+    simpa [series,logCoeffs,coeff_one,hm.ne'] using coeff_series m
   have hi := ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq.mp hd n hn
   rw [Nat.sum_divisorsAntidiagonal (fun u v => (ArithmeticFunction.moebius u : ℚ) * centralTrinomial v)] at hi
   unfold a

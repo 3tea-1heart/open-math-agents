@@ -1,11 +1,11 @@
 import { reductionHypotheses } from "@/lib/auditstatic";
 import "server-only";
 import { getProblem } from "@/lib/catalog";
-import { getSteps, type Step } from "@/lib/db";
+import { getSteps, getStepsNearOrNull, type Step } from "@/lib/db";
 import { cachedJSON } from "@/lib/edgecache";
 import { points } from "@/lib/points";
 import { REPO, REPO_URL } from "@/lib/site";
-import { parseStep, reductionNamespace, reductionModule } from "@/lib/steps";
+import { missingStep, parseStep, reductionNamespace, reductionModule, REGISTERED_MAX } from "@/lib/steps";
 
 /**
  * A step of a reduction, found even when the database cannot say: its subtree read (statements included), else the
@@ -13,23 +13,35 @@ import { parseStep, reductionNamespace, reductionModule } from "@/lib/steps";
  * itself on GitHub, which is the source of truth (a merged reduction whose registration failed has no database row).
  * Returns null only when the reduction file is known not to exist or has no such hypothesis.
  */
-export type StepFound = { step: Step; subtree: Step[]; source: "db" | "list" | "file" };
+/** subtree null: neither the database nor the list could be read, so what stands below the step is not known. */
+/** unregistered: the step stands under a later split than the first REGISTERED_MAX of its target. Its file is on main, but the desk
+ * does not hand it out: said, no points shown, no invitation. Whether a proof earns points is not known here: the database keeps the first
+ * REGISTERED_MAX splits whose credit call arrived, the ledger pays the first REGISTERED_MAX merged (lib/ledgercore.ts). Only when the list of steps was read, has
+ * REGISTERED_MAX other splits of that target and not this one; a listed step never has it. */
+export type StepFound = { step: Step; subtree: Step[] | null; source: "db" | "list" | "file"; unregistered?: { reduction: string; of: string; text: string } };
 
 type RedFile = { ok: true; src: string } | { ok: false; missing: boolean };
 
 const MISSING = "reduction_file_missing";
 
-/** The merged reduction file on main: cached an hour when found; a 404 or an error is not cached (asked again next time). */
+/** How long a merged reduction file is used without asking GitHub again, and how long past that a copy still answers
+ * while it is asked again in the background. A reduction on main does not change (only proofs are replaced), and GitHub
+ * refuses many anonymous reads of a busy repository (429: 7,738 of a day's 34,303 on 22 Dec), which left the step's
+ * page and /api/problems/<step> without its statement. */
+const REDFILE_TTL = 6 * 3600;
+const REDFILE_STALE = 24 * 3600;
+
+/** The merged reduction file on main: kept when found (above); a 404 or an error is not cached (asked again next time). */
 export async function reductionFile(reductionId: string): Promise<RedFile> {
   try {
-    const src = await cachedJSON<string>(`redfile?${reductionId}`, 3600, async () => {
+    const src = await cachedJSON<string>(`redfile?${reductionId}`, REDFILE_TTL, async () => {
       const res = await fetch(`https://raw.githubusercontent.com/${REPO}/main/reductions/${encodeURIComponent(reductionId)}.lean`, {
         signal: AbortSignal.timeout(4000),
       });
       if (res.status === 404) throw new Error(MISSING);
       if (!res.ok) throw new Error(`github raw ${res.status}`);
       return res.text();
-    });
+    }, { staleFor: REDFILE_STALE });
     return { ok: true, src };
   } catch (e) {
     const missing = e instanceof Error && e.message === MISSING;
@@ -94,15 +106,22 @@ export function subtreeOf(all: Step[], id: string): { listed: Step | undefined; 
   return { listed: at === undefined ? undefined : all[at], tree: found.map((i) => all[i]) };
 }
 
+/** The statement of a step in its merged reduction file; "" when GitHub does not give it. */
+export async function fileStatement(st: { reduction: string; k: number }): Promise<string> {
+  const file = await reductionFile(st.reduction);
+  return (file.ok && reductionHypotheses(file.src, reductionNamespace(st.reduction))[st.k - 1]) || "";
+}
 export async function findStep(id: string): Promise<StepFound | null> {
   const st = parseStep(id);
   if (!st || !rootProblem(id)) return null;
   const subtree = await getSteps(id);
   const own = subtree.find((s) => s.id === id);
-  if (own) return { step: own, subtree, source: "db" };
+  if (own?.statement) return { step: own, subtree, source: "db" };
+  // Read from the shared list (lib/db.ts getStepTree): only its statement is missing, and the merged file has it.
+  if (own) return { step: { ...own, statement: await fileStatement(st) }, subtree, source: "list" };
 
-  // Every step, without statements (one shared read, kept in KV): the subtree below id comes from it too.
-  const all = await getSteps();
+  // The problem's steps, without statements (from the shared list, kept in KV): the subtree below id comes from it too.
+  const near = await getStepsNearOrNull(id), all = near ?? [];
   const { listed, tree } = subtreeOf(all, id);
 
   const file = await reductionFile(st.reduction);
@@ -110,11 +129,14 @@ export async function findStep(id: string): Promise<StepFound | null> {
   if (listed) return { step: { ...listed, statement: listed.statement || statement || "" }, subtree: [listed, ...tree], source: "list" };
   if (file.ok && statement === undefined) return null; // the reduction exists but has no such hypothesis
   if (!file.ok && file.missing) return null;
+  const gap = near ? missingStep(near, id) : null;
+  const unregistered = gap?.why === "unregistered" ? { reduction: gap.reduction, of: gap.of,
+    text: `The desk registers the first ${REGISTERED_MAX} splits of a problem or step, and ${gap.of} already has ${REGISTERED_MAX} others: the steps of ${gap.reduction} are not handed out, and a proof of one may earn no points.` } : undefined;
   // The merged file is the record (or GitHub could not be asked: show what the id alone says rather than a 404).
   const step: Step = {
     id, reduction: st.reduction, parent: st.parent, k: st.k, statement: statement ?? "", module: reductionModule(st.reduction),
     points: pointsOf(st.parent, all), created_at: "", solved: false,
     reduction_pr: `${REPO_URL}/blob/main/reductions/${encodeURIComponent(st.reduction)}.lean`, reduction_by: "",
   };
-  return { step, subtree: [step, ...tree], source: "file" };
+  return { step, subtree: near ? [step, ...tree] : null, source: "file", ...(unregistered ? { unregistered } : {}) };
 }

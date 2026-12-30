@@ -5,39 +5,36 @@ namespace MedianWindows
 open OMA.S_oeis_a229013 Finset PowerSeries
 
 def Good (n x y z : ℕ) : Prop := x ≤ n ∧ y ≤ n ∧ z ≤ n ∧
-  ¬(x = 0 ∧ y = 0) ∧ ¬(y = 0 ∧ z = 0) ∧ ¬(x = n ∧ y = n) ∧ ¬(y = n ∧ z = n) ∧ ¬(x = 0 ∧ z = n) ∧ ¬(x = n ∧ z = 0)
+  0 < x+y ∧ 0 < y+z ∧ x+y < 2*n ∧ y+z < 2*n ∧ z < n+x ∧ x < n+z
 
 lemma mem_outputs {n x y z : ℕ} (hn : 0 < n) :
     (x,y,z) ∈ (univ.filter (NoAdjEq (n := n))).image medians ↔ Good n x y z := by
   simp only [mem_image, mem_filter, mem_univ, true_and, medians, Prod.mk.injEq]
   constructor
   · rintro ⟨v, hv, rfl, rfl, rfl⟩
-    have := hv 0
-    have := hv 1
-    have := hv 2
-    have := hv 3
-    have := (v 0).2
-    have := (v 1).2
-    have := (v 2).2
-    have := (v 3).2
-    have := (v 4).2
-    simp [Fin.ext_iff] at *
+    simp [NoAdjEq,Fin.forall_fin_succ,Fin.ext_iff] at hv
     unfold Good med3
     omega
   · intro hg
-    have h : ∀ a b c d e : ℕ, a ≤ n → b ≤ n → c ≤ n → d ≤ n → e ≤ n → a ≠ b → b ≠ c → c ≠ d → d ≠ e →
-        med3 a b c = x → med3 b c d = y → med3 c d e = z → ∃ v : Fin 5 → Fin (n+1), NoAdjEq v ∧ med3 (v 0) (v 1) (v 2) = x ∧ med3 (v 1) (v 2) (v 3) = y ∧ med3 (v 2) (v 3) (v 4) = z := by
-      intro a b c d e _ _ _ _ _ _ _ _ _ _ _ _
-      refine ⟨![⟨a, by omega⟩, ⟨b, by omega⟩, ⟨c, by omega⟩, ⟨d, by omega⟩, ⟨e, by omega⟩], fun i => ?_, by simp_all⟩
-      fin_cases i <;> simp_all [Fin.ext_iff]
     unfold Good at hg
+    let X' : Fin (n+1) := ⟨x,by omega⟩
+    let Y : Fin (n+1) := ⟨y,by omega⟩
+    let Z : Fin (n+1) := ⟨z,by omega⟩
+    let N := Fin.last n
     rcases (by omega : (0 < x ∧ y < z) ∨ (x < n ∧ z < y) ∨ (0 < x ∧ 0 < y ∧ y < n ∧ z = y) ∨ (x = 0 ∧ 0 < y ∧ z < n) ∨ (x = n ∧ y < n ∧ 0 < z)) with h' | h' | h' | h' | h'
-    · apply h x 0 n y z <;> first | omega | (simp [med3]; omega)
-    · apply h x n 0 y z <;> first | omega | (simp [med3]; omega)
-    · apply h x 0 n y 0 <;> first | omega | (simp [med3]; omega)
-    · apply h 0 y 0 n z <;> first | omega | (simp [med3]; omega)
-    · apply h n y n 0 z <;> first | omega | (simp [med3]; omega)
-
+    refine ⟨![X',0,N,Y,Z],?_⟩
+    rotate_left
+    refine ⟨![X',N,0,Y,Z],?_⟩
+    rotate_left
+    refine ⟨![X',0,N,Y,0],?_⟩
+    rotate_left
+    refine ⟨![0,Y,0,N,Z],?_⟩
+    rotate_left
+    refine ⟨![N,Y,N,0,Z],?_⟩
+    all_goals
+      simp only [NoAdjEq,Fin.forall_fin_succ,Fin.forall_fin_zero,ne_eq,Fin.ext_iff,and_true]
+      dsimp [med3,X',Y,Z,N]
+      omega
 
 def pairs (n y : ℕ) : Finset (ℕ × ℕ) :=
   if y = 0 then Icc 1 n ×ˢ Icc 1 n
@@ -73,17 +70,12 @@ theorem backward (n : ℕ) (hn : 4 < n) : (a n : ℤ) = 4*a (n-1) - 6*a (n-2) + 
 
 theorem generating : mk (fun n => (a n : ℚ)) * (1-X)^4 = X*(2-X)*(1+4*X+X^2) := by
   have h (n) (h : 1 ≤ n) : (a n : ℚ) = n^3 + 3*n^2 - 3*n + 1 := by exact_mod_cast count h
-  rw [show ((1:ℚ⟦X⟧) - X)^4 = 1 - X^1*C 4 + X^2*C 6 - X^3*C 4 + X^4 by simp only [map_ofNat]; ring,
-    show (X*(2-X)*(1+4*X+X^2) : ℚ⟦X⟧) = X^1*C 2 + X^2*C 7 - X^3*C 2 - X^4 by simp only [map_ofNat]; ring]
-  ext n
-  simp only [mul_sub, mul_add, mul_one, ← mul_assoc, map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, coeff_mk]
-  have : a 0 = 0 := by decide
-  obtain hn | hn := le_or_gt n 4
-  · have v : (a 1 : ℚ) = 2 ∧ (a 2 : ℚ) = 15 ∧ (a 3 : ℚ) = 46 ∧ (a 4 : ℚ) = 101 := by refine ⟨?_,?_,?_,?_⟩ <;> rw [h _ (by norm_num)] <;> norm_num
-    interval_cases n <;> norm_num only [this, v] <;> norm_num
-  · obtain ⟨j,rfl⟩ : ∃ j, n = j+5 := ⟨n-5, by omega⟩
-    simp [h]
-    ring
+  have h0 : a 0 = 0 := by decide
+  generalize a = f at h h0 ⊢
+  ext (_|_|_|_|_|m) <;>
+    simp (disch := omega) [h0,h,pow_succ,mul_add,mul_sub,sub_mul,← mul_assoc,
+      coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat C] <;> norm_num
+  ring
 
 end MedianWindows
 

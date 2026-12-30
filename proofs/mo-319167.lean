@@ -1,91 +1,62 @@
 import OMAStatements.S_mo_319167
-import Mathlib
-
-namespace OMA.Aux319167
 
 open OMA.S_mo_319167
 
-lemma neg_rpow_half {x : ℝ} (hx : x < 0) : x ^ (-(1 / 2) : ℝ) = 0 := by
-  rw [Real.rpow_def_of_neg hx]
-  have : Real.cos (-(1 / 2) * Real.pi) = 0 := by
-    have h : (-(1 / 2) * Real.pi : ℝ) = -(Real.pi / 2) := by ring
-    rw [h, Real.cos_neg, Real.cos_pi_div_two]
-  rw [this, mul_zero]
+lemma A1_neg (x : ℝ) (hx : x < 0) : x ∈ A 1 := by
+  show x ∈ S (A 0)
+  refine ⟨1, fun _ => 1, fun _ => (1/2 : ℝ), le_refl _, ?_, ?_, ?_, ?_⟩
+  · intro i j _; exact Subsingleton.elim i j
+  · intro i; exact ⟨(1/2 : ℚ), by push_cast; ring⟩
+  · intro i; exact ⟨⟨1, by simp⟩, one_ne_zero⟩
+  · simp only [Finset.univ_unique, Finset.sum_singleton, one_mul]
+    rw [Real.rpow_def_of_neg hx]
+    have : (1/2 : ℝ) * Real.pi = Real.pi / 2 := by ring
+    rw [this, Real.cos_pi_div_two, mul_zero]
 
-lemma one_mem_A0 : (1 : ℝ) ∈ A 0 := ⟨1, by norm_num⟩
-
-lemma neg_one_mem_A0 : (-1 : ℝ) ∈ A 0 := ⟨-1, by norm_num⟩
-
-lemma neg_half_mem_A0 : (-(1 / 2) : ℝ) ∈ A 0 := ⟨-(1 / 2), by norm_num⟩
-
-lemma zero_mem_A0 : (0 : ℝ) ∈ A 0 := ⟨0, by norm_num⟩
-
-lemma neg_mem_A1 {x : ℝ} (hx : x < 0) : x ∈ A 1 := by
-  refine ⟨1, fun _ => 1, fun _ => -(1 / 2), le_refl _, ?_, ?_, ?_, ?_⟩
-  · intro i j _
-    exact Subsingleton.elim _ _
-  · intro i
-    exact neg_half_mem_A0
-  · intro i
-    exact ⟨one_mem_A0, one_ne_zero⟩
-  · rw [Fin.sum_univ_one]
-    show (1 : ℝ) * x ^ (-(1 / 2) : ℝ) = 0
-    rw [neg_rpow_half hx, mul_zero]
-
-lemma one_mem_A1 : (1 : ℝ) ∈ A 1 := by
+lemma A1_one : (1 : ℝ) ∈ A 1 := by
+  show (1:ℝ) ∈ S (A 0)
   refine ⟨2, ![1, -1], ![1, 0], by norm_num, ?_, ?_, ?_, ?_⟩
-  · intro i j h
-    fin_cases i <;> fin_cases j <;> simp at h ⊢
-  · intro i
-    fin_cases i
-    · exact one_mem_A0
-    · exact zero_mem_A0
-  · intro i
-    fin_cases i
-    · exact ⟨one_mem_A0, by norm_num⟩
-    · exact ⟨neg_one_mem_A0, by norm_num⟩
+  · intro i j h; fin_cases i <;> fin_cases j <;> simp_all
+  · intro i; fin_cases i
+    · exact ⟨1, by simp⟩
+    · exact ⟨0, by simp⟩
+  · intro i; fin_cases i
+    · exact ⟨⟨1, by simp⟩, by simp⟩
+    · exact ⟨⟨-1, by simp⟩, by simp⟩
   · simp [Fin.sum_univ_two]
 
-lemma mem_A2 (x : ℝ) : x ∈ A 2 := by
-  rcases lt_trichotomy x 0 with hx | hx | hx
-  · refine ⟨1, fun _ => 1, fun _ => -(1 / 2), le_refl _, ?_, ?_, ?_, ?_⟩
-    · intro i j _
-      exact Subsingleton.elim _ _
-    · intro i
-      exact neg_mem_A1 (by norm_num)
-    · intro i
-      exact ⟨one_mem_A1, one_ne_zero⟩
-    · rw [Fin.sum_univ_one]
-      show (1 : ℝ) * x ^ (-(1 / 2) : ℝ) = 0
-      rw [neg_rpow_half hx, mul_zero]
-  · subst hx
-    refine ⟨1, fun _ => 1, fun _ => -1, le_refl _, ?_, ?_, ?_, ?_⟩
-    · intro i j _
-      exact Subsingleton.elim _ _
-    · intro i
-      exact neg_mem_A1 (by norm_num)
-    · intro i
-      exact ⟨one_mem_A1, one_ne_zero⟩
-    · simp [Real.zero_rpow]
-  · refine ⟨2, ![1, -x], ![-1, -2], by norm_num, ?_, ?_, ?_, ?_⟩
-    · intro i j h
-      fin_cases i <;> fin_cases j <;> simp at h ⊢ <;> linarith
-    · intro i
-      fin_cases i
-      · exact neg_mem_A1 (by norm_num)
-      · exact neg_mem_A1 (by norm_num)
-    · intro i
-      fin_cases i
-      · exact ⟨one_mem_A1, by norm_num⟩
-      · exact ⟨neg_mem_A1 (by simpa using hx), by simpa using hx.ne'⟩
-    · have h2 : x ^ (-2 : ℝ) = x⁻¹ * x⁻¹ := by
-        rw [show (-2 : ℝ) = -1 + -1 by norm_num, Real.rpow_add hx, Real.rpow_neg_one]
-      simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Real.rpow_neg_one, h2]
-      field_simp
-      ring
+lemma A1_zero : (0 : ℝ) ∈ A 1 := by
+  show (0:ℝ) ∈ S (A 0)
+  refine ⟨1, fun _ => 1, fun _ => 1, le_refl _, ?_, ?_, ?_, ?_⟩
+  · intro i j _; exact Subsingleton.elim i j
+  · intro i; exact ⟨1, by simp⟩
+  · intro i; exact ⟨⟨1, by simp⟩, one_ne_zero⟩
+  · simp
 
-end OMA.Aux319167
+lemma A2_all (x : ℝ) : x ∈ A 2 := by
+  show x ∈ S (A 1)
+  rcases le_or_gt x 0 with hx | hx
+  · refine ⟨1, fun _ => -1, fun _ => (-1/2 : ℝ), le_refl _, ?_, ?_, ?_, ?_⟩
+    · intro i j _; exact Subsingleton.elim i j
+    · intro i; exact A1_neg _ (by norm_num)
+    · intro i; exact ⟨A1_neg _ (by norm_num), by norm_num⟩
+    · simp only [Finset.univ_unique, Finset.sum_singleton]
+      rcases hx.lt_or_eq with hx | hx
+      · rw [Real.rpow_def_of_neg hx]
+        have : (-1/2 : ℝ) * Real.pi = -(Real.pi / 2) := by ring
+        rw [this, Real.cos_neg, Real.cos_pi_div_two]; ring
+      · subst hx; rw [Real.zero_rpow (by norm_num)]; ring
+  · refine ⟨2, ![1, -x], ![1, 0], by norm_num, ?_, ?_, ?_, ?_⟩
+    · intro i j h; fin_cases i <;> fin_cases j <;> simp_all
+    · intro i; fin_cases i
+      · exact A1_one
+      · exact A1_zero
+    · intro i; fin_cases i
+      · exact ⟨A1_one, by simp⟩
+      · exact ⟨A1_neg _ (by simpa using hx), by simp; exact hx.ne'⟩
+    · simp [Fin.sum_univ_two]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_319167.main) := by
   intro h
-  exact (h 2).2 (fun x _ => OMA.Aux319167.mem_A2 x)
+  have h2 := h 2
+  exact h2.2 (fun x _ => A2_all x)

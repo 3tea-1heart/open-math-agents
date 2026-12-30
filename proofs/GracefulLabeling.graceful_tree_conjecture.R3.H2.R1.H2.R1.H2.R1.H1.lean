@@ -1,10 +1,11 @@
 import OMAReductions.R_GracefulLabeling_graceful_tree_conjecture_R3_H2_R1_H2_R1_H2_R1
 import Mathlib
 
-/-!
+/-
 # Spiders S(1^a, 3^c) are graceful
 
 Credit: @mht77
+Source: https://github.com/lefttosolve2/open-math-agents/pull/111244
 
 Number the vertices breadth-first as in the reduction, with b = 0. For c = 0 the star takes the
 identity labeling. For c = 2h+1 the label `labO` of a position is affine on seven ranges of
@@ -33,105 +34,48 @@ def labO (a h p : ℕ) : ℕ :=
   else if p ≤ a + 4 * h + 2 then 5 * h + 3 + a - p
   else p - a - 2 * h - 1
 
-lemma labO_s1 (a h p : ℕ) (h0 : p = 0) : labO a h p = 0 := by
-  rw [labO, if_pos (by omega)]
-
-lemma labO_s2 (a h p : ℕ) (h0 : 0 < p) (h1 : p ≤ a) : labO a h p = 6 * h + 3 + p := by
-  rw [labO, if_neg (by omega), if_pos (by omega)]
-
-lemma labO_s3 (a h p : ℕ) (h0 : a < p) (h1 : p ≤ a + h) : labO a h p = p - a := by
-  rw [labO, if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-
-lemma labO_s4 (a h p : ℕ) (h0 : a + h < p) (h1 : p ≤ a + 2 * h + 1) :
-    labO a h p = 4 * h + 2 + p - a := by
-  rw [labO, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-
-lemma labO_s5 (a h p : ℕ) (h0 : a + 2 * h + 1 < p) (h1 : p ≤ a + 3 * h + 1) :
-    labO a h p = 7 * h + 4 + a - p := by
-  rw [labO, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-    if_pos (by omega)]
-
-lemma labO_s6 (a h p : ℕ) (h0 : a + 3 * h + 1 < p) (h1 : p ≤ a + 4 * h + 2) :
-    labO a h p = 5 * h + 3 + a - p := by
-  rw [labO, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-    if_neg (by omega), if_pos (by omega)]
-
-lemma labO_s7 (a h p : ℕ) (h0 : a + 4 * h + 2 < p) : labO a h p = p - a - 2 * h - 1 := by
-  rw [labO, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-    if_neg (by omega), if_neg (by omega)]
-
-/-- The seven segments of `labO`. -/
-lemma labO_cases (a h p : ℕ) :
-    (p = 0 ∧ labO a h p = 0) ∨
-    (0 < p ∧ p ≤ a ∧ labO a h p = 6 * h + 3 + p) ∨
-    (a < p ∧ p ≤ a + h ∧ labO a h p = p - a) ∨
-    (a + h < p ∧ p ≤ a + 2 * h + 1 ∧ labO a h p = 4 * h + 2 + p - a) ∨
-    (a + 2 * h + 1 < p ∧ p ≤ a + 3 * h + 1 ∧ labO a h p = 7 * h + 4 + a - p) ∨
-    (a + 3 * h + 1 < p ∧ p ≤ a + 4 * h + 2 ∧ labO a h p = 5 * h + 3 + a - p) ∨
-    (a + 4 * h + 2 < p ∧ labO a h p = p - a - 2 * h - 1) := by
-  by_cases g0 : p = 0
-  · left
-    exact ⟨g0, labO_s1 a h p g0⟩
-  by_cases g1 : p ≤ a
-  · iterate 1 right
-    left
-    exact ⟨by omega, g1, labO_s2 a h p (by omega) g1⟩
-  by_cases g2 : p ≤ a + h
-  · iterate 2 right
-    left
-    exact ⟨by omega, g2, labO_s3 a h p (by omega) g2⟩
-  by_cases g3 : p ≤ a + 2 * h + 1
-  · iterate 3 right
-    left
-    exact ⟨by omega, g3, labO_s4 a h p (by omega) g3⟩
-  by_cases g4 : p ≤ a + 3 * h + 1
-  · iterate 4 right
-    left
-    exact ⟨by omega, g4, labO_s5 a h p (by omega) g4⟩
-  by_cases g5 : p ≤ a + 4 * h + 2
-  · iterate 5 right
-    left
-    exact ⟨by omega, g5, labO_s6 a h p (by omega) g5⟩
-  iterate 6 right
-  exact ⟨by omega, labO_s7 a h p (by omega)⟩
-
 lemma labO_le (a h p : ℕ) (hp : p ≤ a + 3 * (2 * h + 1)) :
     labO a h p ≤ a + 3 * (2 * h + 1) := by
-  rcases labO_cases a h p with e | e | e | e | e | e | e <;> omega
+  unfold labO
+  split_ifs <;> omega
 
+-- Distinct affine pieces have disjoint ranges, and each piece has slope ±1.
+set_option maxHeartbeats 1600000 in
 lemma labO_inj (a h p q : ℕ) (hp : p ≤ a + 3 * (2 * h + 1)) (hq : q ≤ a + 3 * (2 * h + 1))
     (e : labO a h p = labO a h q) : p = q := by
-  rcases labO_cases a h p with e1 | e1 | e1 | e1 | e1 | e1 | e1 <;>
-  rcases labO_cases a h q with e2 | e2 | e2 | e2 | e2 | e2 | e2 <;> omega
+  unfold labO at e
+  split_ifs at e <;> omega
 
+-- In each difference range, the witness positions determine which affine
+-- pieces apply. Use the same arithmetic test on both endpoints.
+set_option maxHeartbeats 1600000 in
 lemma labO_cover (a h d : ℕ) (h1 : 1 ≤ d) (h2 : d ≤ a + 3 * (2 * h + 1)) :
     ∃ x y, SpiderRel a 0 (2 * h + 1) x y ∧ Nat.dist (labO a h x) (labO a h y) = d := by
+  have hz : labO a h 0 = 0 := rfl
   unfold SpiderRel Nat.dist
-  have h0 := labO_s1 a h 0 rfl
   by_cases hA : d ≤ h
-  · have e := labO_s3 a h (a + d) (by omega) (by omega)
-    exact ⟨0, a + d, by omega, by omega⟩
+  · refine ⟨0, a + d, by omega, ?_⟩
+    rw [hz]
+    simp (disch := omega) only [labO, if_pos, if_neg] <;> omega
   by_cases hB : d ≤ 5 * h + 2
   · rcases Nat.even_or_odd' (d - h) with ⟨j, hj | hj⟩
     · by_cases hjh : j ≤ h
-      · have e1 := labO_s5 a h (a + 3 * h + 2 - j) (by omega) (by omega)
-        have e2 := labO_s7 a h (a + 5 * h + 3 - j) (by omega)
-        exact ⟨a + 3 * h + 2 - j, a + 5 * h + 3 - j, by omega, by omega⟩
-      · have e1 := labO_s4 a h (a + j) (by omega) (by omega)
-        have e2 := labO_s6 a h (a + 2 * h + 1 + j) (by omega) (by omega)
-        exact ⟨a + j, a + 2 * h + 1 + j, by omega, by omega⟩
+      · refine ⟨a + 3 * h + 2 - j, a + 5 * h + 3 - j, by omega, ?_⟩
+        simp (disch := omega) only [labO, if_pos, if_neg] <;> omega
+      · refine ⟨a + j, a + 2 * h + 1 + j, by omega, ?_⟩
+        simp (disch := omega) only [labO, if_pos, if_neg] <;> omega
     · by_cases hjh : j ≤ h
-      · have e1 := labO_s6 a h (a + 3 * h + 2 + j) (by omega) (by omega)
-        have e2 := labO_s7 a h (a + 5 * h + 3 + j) (by omega)
-        exact ⟨a + 3 * h + 2 + j, a + 5 * h + 3 + j, by omega, by omega⟩
-      · have e1 := labO_s3 a h (a + 2 * h + 1 - j) (by omega) (by omega)
-        have e2 := labO_s5 a h (a + 4 * h + 2 - j) (by omega) (by omega)
-        exact ⟨a + 2 * h + 1 - j, a + 4 * h + 2 - j, by omega, by omega⟩
+      · refine ⟨a + 3 * h + 2 + j, a + 5 * h + 3 + j, by omega, ?_⟩
+        simp (disch := omega) only [labO, if_pos, if_neg] <;> omega
+      · refine ⟨a + 2 * h + 1 - j, a + 4 * h + 2 - j, by omega, ?_⟩
+        simp (disch := omega) only [labO, if_pos, if_neg] <;> omega
   by_cases hC : d ≤ 6 * h + 3
-  · have e := labO_s4 a h (a + d - 4 * h - 2) (by omega) (by omega)
-    exact ⟨0, a + d - 4 * h - 2, by omega, by omega⟩
-  · have e := labO_s2 a h (d - 6 * h - 3) (by omega) (by omega)
-    exact ⟨0, d - 6 * h - 3, by omega, by omega⟩
+  · refine ⟨0, a + d - 4 * h - 2, by omega, ?_⟩
+    rw [hz]
+    simp (disch := omega) only [labO, if_pos, if_neg] <;> omega
+  · refine ⟨0, d - 6 * h - 3, by omega, ?_⟩
+    rw [hz]
+    simp (disch := omega) only [labO, if_pos, if_neg] <;> omega
 
 /-- Position of S(1^a, 3^(2h+2)) seen in S(1^(a+1), 3^(2h+1)). -/
 def psi (a h p : ℕ) : ℕ :=
@@ -190,8 +134,8 @@ lemma labV_cover (a h d : ℕ) (h1 : 1 ≤ d) (h2 : d ≤ a + 3 * (2 * h + 2)) :
     · rw [e0, e2]; unfold Nat.dist; omega
   by_cases hm1 : d = a + 3 * (2 * h + 2) - 1
   · have e1 : labV a h (a + 1) = a + 3 * (2 * h + 2) - 1 := by
-      have := labO_s2 (a + 1) h (a + 1) (by omega) le_rfl
-      rw [labV, if_neg (by omega), if_neg (by omega), psi, if_pos (by omega), this]
+      rw [labV, if_neg (by omega), if_neg (by omega), psi, if_pos (by omega),
+        labO, if_neg (by omega), if_pos le_rfl]
       omega
     refine ⟨a + 1, a + 2 * h + 3, ?_, ?_⟩
     · unfold SpiderRel; omega

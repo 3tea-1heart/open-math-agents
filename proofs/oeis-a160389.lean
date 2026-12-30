@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a160389
-import Mathlib.Tactic
 
 open OMA.S_oeis_a160389 Filter Topology
 
@@ -73,11 +72,9 @@ private lemma expansion (r s t : ℝ) (hr : P r=0) (hs : P s=0) (ht : P t=0)
     | 1 => simpa [a] using i₁.symm
     | 2 => simpa [a] using i₂.symm
     | n+3 =>
-      have eq : (a (n+3):ℝ)=(a (n+2):ℝ)+2*(a (n+1):ℝ)-(a n:ℝ) := by
-        change ((a (n+2)+2*a (n+1)-a n : ℤ):ℝ) = _
-        push_cast
-        rfl
-      rw [eq,ih (n+2) (by omega),ih (n+1) (by omega),ih n (by omega)]
+      rw [a]
+      push_cast
+      rw [ih (n+2) (by omega),ih (n+1) (by omega),ih n (by omega)]
       linear_combination -(weight r s t)*powerRec r hr n -
         (weight s t r)*powerRec s hs n - (weight t r s)*powerRec t ht n
 
@@ -131,38 +128,28 @@ private lemma doubleStep (n : ℕ) : a (n+6)=5*a (n+4)-6*a (n+2)+a n := by
   linarith only [step n,step (n+1),step (n+2),step (n+3)]
 
 private lemma samples (m : ℕ) : numerator m=a (2*m+1) ∧ denominator m=a (2*m) := by
+  unfold numerator denominator
   induction m using Nat.strong_induction_on with
   | h m ih =>
-    match m with
-    | 0 => decide
-    | 1 => decide
-    | 2 => decide
-    | n+3 =>
-      have odd := doubleStep (2*n+1)
-      have even := doubleStep (2*n)
-      obtain ⟨h₀,g₀⟩ := ih n (by omega)
-      obtain ⟨h₁,g₁⟩ := ih (n+1) (by omega)
-      obtain ⟨h₂,g₂⟩ := ih (n+2) (by omega)
-      change 5*numerator (n+2)-6*numerator (n+1)+numerator n=a (2*(n+3)+1) ∧
-        5*denominator (n+2)-6*denominator (n+1)+denominator n=a (2*(n+3))
-      rw [h₂,h₁,h₀,g₂,g₁,g₀]
-      simp only [Nat.mul_add,Nat.reduceMul,Nat.add_assoc,Nat.reduceAdd,Nat.mul_one] at *
-      exact ⟨odd.symm,even.symm⟩
+    obtain _|_|_|n := m <;> try decide
+    have odd := doubleStep (2*n+1)
+    have even := doubleStep (2*n)
+    rw [linearSequence,linearSequence]
+    simp only [ih n (by omega),ih (n+1) (by omega),ih (n+2) (by omega)]
+    simp only [Nat.mul_add,Nat.reduceMul,Nat.add_assoc,Nat.reduceAdd,Nat.mul_one] at odd even ⊢
+    exact ⟨odd.symm,even.symm⟩
 
 private lemma result :
     Tendsto (fun n : ℕ => (numerator n : ℝ)/(denominator n : ℝ)) atTop (𝓝 rho) := by
   have twice : Tendsto (fun n : ℕ => 2*n) atTop atTop :=
     tendsto_atTop.2 (fun b => (eventually_ge_atTop b).mono (fun n hn => by omega))
-  have L : Tendsto (fun n : ℕ => rho*((a (2*n+1):ℝ)/(rho*(a (2*n):ℝ)))) atTop (𝓝 (rho*1)) :=
-    tendsto_const_nhds.mul (ratio.comp twice)
+  have L := (ratio.comp twice).const_mul rho
   rw [mul_one] at L
   apply L.congr
   intro n
-  rw [(samples n).1,(samples n).2]
+  simp only [Function.comp_apply,(samples n).1,(samples n).2]
   have hr : rho ≠ 0 := by linarith [rho_large]
-  by_cases zero : (a (2*n):ℝ)=0
-  · simp [zero]
-  · field_simp [hr,zero]
+  simp [div_eq_mul_inv,hr,mul_assoc,mul_comm]
 
 end HeptagonQuotient
 

@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_445990
-import Mathlib
+import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.Tactic.LinearCombination
 
 /-!
 STATUS: NEW
@@ -36,10 +37,10 @@ def op (m k : ℤ) (f : P) : P := line m * f + line m * line k * derivative f
 
 lemma Q12 {ι : Type} (s : Finset ι) (f : ι → P) (m k : ℤ) :
     op m k (∑ j ∈ s, f j) = ∑ j ∈ s, op m k (f j) := by
-  simp [op, Finset.mul_sum, Finset.sum_add_distrib]
+  simp [op, mul_sum, sum_add_distrib]
 
 lemma Q3 (v m k : ℤ) (f : P) : op m k (C v * f) = C v * op m k f := by
-  simp only [op, derivative_C_mul]
+  simp [op]
   ring
 
 lemma dpow (p : P) (n : ℕ) : p * derivative (p^n) = (n : P) * derivative p * p^n := by
@@ -47,7 +48,7 @@ lemma dpow (p : P) (n : ℕ) : p * derivative (p^n) = (n : P) * derivative p * p
   | zero => simp
   | succ n =>
     rw [derivative_pow_succ, pow_succ]
-    simp only [map_add, map_one, map_natCast, Nat.cast_succ]
+    simp
     ring
 
 lemma Q7 (m k : ℤ) (u v : ℕ) :
@@ -64,29 +65,29 @@ lemma Q7 (m k : ℤ) (u v : ℕ) :
 lemma Q14 (m k : ℤ) (i : ℕ) : op m k (line m ^ i) =
     C (1 + k*i) * line m ^ (i+1) + C ((i:ℤ)*(m-k)) * line m ^ i := by
   have h := Q7 m k i 0
-  simp only [pow_zero, mul_one, Nat.cast_zero, mul_zero, zero_mul, add_zero] at h
-  rw [h, pow_succ]
+  simp only [pow_zero,mul_one,Nat.cast_zero,mul_zero,zero_mul,add_zero] at h
+  rw [h,pow_succ]
   simp only [line, map_add, map_sub, map_mul, map_one, map_natCast]
   ring
 
 lemma Q8 {A : Type} [AddCommMonoid A] (s : Finset ℕ) (f : Finset ℕ → A) :
     (∑ t ∈ s.powerset, ∑ j ∈ s \ t, f (insert j t)) =
        ∑ t ∈ s.powerset, t.card • f t := by
-  conv_rhs => enter [2,t]; rw [← Finset.sum_const]
-  rw [Finset.sum_sigma', Finset.sum_sigma']
-  apply Finset.sum_nbij' (fun z => ⟨insert z.2 z.1, z.2⟩) (fun z => ⟨z.1.erase z.2, z.2⟩)
+  conv_rhs => enter [2,t]; rw [← sum_const]
+  rw [sum_sigma', sum_sigma']
+  apply sum_nbij' (fun z => ⟨insert z.2 z.1, z.2⟩) (fun z => ⟨z.1.erase z.2, z.2⟩)
   · rintro ⟨t,j⟩ h
-    simp only [Finset.mem_sigma, Finset.mem_powerset, Finset.mem_sdiff] at h ⊢
-    exact ⟨Finset.insert_subset h.2.1 h.1, Finset.mem_insert_self ..⟩
+    simp only [mem_sigma, mem_powerset, mem_sdiff] at h ⊢
+    exact ⟨insert_subset h.2.1 h.1, mem_insert_self ..⟩
   · rintro ⟨t,j⟩ h
-    simp only [Finset.mem_sigma, Finset.mem_powerset, Finset.mem_sdiff] at h ⊢
-    exact ⟨(Finset.erase_subset ..).trans h.1, h.1 h.2, by simp⟩
+    simp only [mem_sigma, mem_powerset, mem_sdiff] at h ⊢
+    exact ⟨(erase_subset ..).trans h.1, h.1 h.2, by simp⟩
   · rintro ⟨t,j⟩ h
-    simp only [Finset.mem_sigma, Finset.mem_sdiff] at h
-    simp [Finset.erase_insert h.2.2]
+    simp only [mem_sigma, mem_sdiff] at h
+    simp [erase_insert h.2.2]
   · rintro ⟨t,j⟩ h
-    simp only [Finset.mem_sigma] at h
-    simp [Finset.insert_erase h.2]
+    simp only [mem_sigma] at h
+    simp [insert_erase h.2]
   · intros; rfl
 
 def wt (m k : ℤ) (n : ℕ) (s : Finset ℕ) : P :=
@@ -116,7 +117,6 @@ lemma Q10 (m k : ℤ) (b : Finset ℕ → ℤ)
       b (insert d s) = m * ((d+1-s.card : ℕ) : ℤ) * b s +
         ∑ j ∈ range d \ s, k * b (insert j s)) (n : ℕ) :
     Q1 m k b (n+1) = op m k (Q1 m k b n) := by
-  classical
   let left (s : Finset ℕ) := (line m + C m * ((n+1-s.card : ℕ) : P) * line k) *
     (C (b s) * wt m k n s)
   let addBit (t : Finset ℕ) := C k * C (b t) * (line m * wt m k n t)
@@ -127,7 +127,7 @@ lemma Q10 (m k : ℤ) (b : Finset ℕ → ℤ)
       C (b s) * wt m k (n+1) s + C (b (insert n s)) * wt m k (n+1) (insert n s) =
       left s + ∑ j ∈ range n \ s, addBit (insert j s) := by
     have hsub := mem_powerset.mp hs
-    have hout : n ∉ s := fun h => (Nat.lt_irrefl n) (mem_range.mp (hsub h))
+    have hout : n ∉ s := fun h => notMem_range_self (hsub h)
     rw [Q15 _ _ _ _ (card_le hs), Q9 _ _ _ _ _ hout, hb n s hsub]
     simp only [map_add, map_sum, map_mul, map_natCast, add_mul, sum_mul]
     unfold left
@@ -140,20 +140,12 @@ lemma Q10 (m k : ℤ) (b : Finset ℕ → ℤ)
       rw [← Q13 _ _ _ _ _ (card_le hs) (mem_sdiff.mp hj).2]
   unfold Q1
   rw [range_add_one, sum_powerset_insert (notMem_range_self), ← sum_add_distrib]
-  calc
-    _ = (∑ s ∈ domain, left s) +
-        ∑ s ∈ domain, ∑ j ∈ range n \ s, addBit (insert j s) := by
-      rw [← sum_add_distrib]
-      exact sum_congr rfl expand
-    _ = (∑ s ∈ domain, left s) + ∑ s ∈ domain, s.card • addBit s := by
-      rw [Q8]
-    _ = _ := by
-      rw [← sum_add_distrib, Q12]
-      apply sum_congr rfl
-      intro s _
-      rw [Q3]
-      simp only [left, addBit, wt, Q7, nsmul_eq_mul]
-      ring
+  rw [sum_congr rfl expand,sum_add_distrib,Q8,← sum_add_distrib,Q12]
+  apply sum_congr rfl
+  intro s _
+  rw [Q3]
+  simp only [left,addBit,wt,Q7,nsmul_eq_mul]
+  ring
 
 def Q2 (m k : ℤ) (n i : ℕ) : ℤ :=
   (Nat.stirlingSecond n i : ℤ) * (m-k)^(n-i) * ∏ j ∈ range i, (k*(j:ℤ)+1)
@@ -165,7 +157,7 @@ lemma Q4 (m k : ℤ) (n i : ℕ) (hi : i ≤ n) :
     Q2 m k (n+1) (i+1) =
       Q2 m k n i * (1+k*i) + Q2 m k n (i+1) * ((i+1:ℕ):ℤ) * (m-k) := by
   unfold Q2
-  rw [Nat.stirlingSecond_succ_succ, Finset.prod_range_succ]
+  rw [Nat.stirlingSecond_succ_succ, prod_range_succ]
   simp only [Nat.add_sub_add_right, Nat.cast_add, Nat.cast_mul, Nat.cast_one]
   by_cases h : i = n
   · subst i
@@ -185,10 +177,10 @@ lemma Q5 (m k : ℤ) (n : ℕ) :
   have edge : stay (n+1) = 0 := by simp [stay, Q2, Nat.stirlingSecond_eq_zero_of_lt (Nat.lt_succ_self n)]
   have zer : stay 0 = 0 := by simp [stay]
   have extend : ∑ i ∈ range (n+1), stay i = ∑ i ∈ range (n+1), stay (i+1) := by
-    have h := Finset.sum_range_succ' stay (n+1)
-    rwa [Finset.sum_range_succ, edge, zer, add_zero, add_zero] at h
+    have h := sum_range_succ' stay (n+1)
+    rwa [sum_range_succ, edge, zer, add_zero, add_zero] at h
   change _ + (∑ i ∈ range (n+1), stay i) = _
-  rw [extend, ← sum_add_distrib, Finset.sum_range_succ' (fun i => C (Q2 m k (n+1) i) * line m ^ i)]
+  rw [extend, ← sum_add_distrib, sum_range_succ' (fun i => C (Q2 m k (n+1) i) * line m ^ i)]
   have hz : Q2 m k (n+1) 0 = 0 := by simp [Q2]
   rw [hz, map_zero, zero_mul, add_zero]
   apply sum_congr rfl
@@ -196,14 +188,6 @@ lemma Q5 (m k : ℤ) (n : ℕ) :
   rw [Q4 m k n i (Nat.le_of_lt_succ (mem_range.mp hi))]
   simp only [stay, map_add, map_mul]
   ring
-
-lemma Q11 (m k : ℤ) (b : Finset ℕ → ℤ) (n : ℕ) :
-    (Q1 m k b n).eval 0 = ∑ s ∈ (range n).powerset, b s := by
-  simp [Q1, wt, line, eval_finsetSum]
-
-lemma Q6 (m k : ℤ) (n : ℕ) :
-    (Q0 m k n).eval 0 = OMA.S_mo_445990.closedForm n m k := by
-  simp [Q0, Q2, line, OMA.S_mo_445990.closedForm, eval_prod, eval_finsetSum]
 
 end N0
 open N0
@@ -213,6 +197,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_445990.main := by
   have identity (d : ℕ) : Q1 m k b d = Q0 m k (d+1) := by
     induction d with
     | zero =>
-      simp [Q1, hz, wt, Q0, N0.Q2, Finset.sum_range_succ, Nat.stirlingSecond]
+      simp [Q1, hz, wt, Q0, N0.Q2, sum_range_succ, Nat.stirlingSecond]
     | succ d ih => rw [Q10 m k b hb, ih, Q5]
-  simpa only [Q11, Q6] using congrArg (Polynomial.eval 0) (identity n)
+  simpa [Q1,wt,line,Q0,Q2,closedForm,eval_prod,eval_finsetSum] using congrArg (Polynomial.eval 0) (identity n)

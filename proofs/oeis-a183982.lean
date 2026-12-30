@@ -1,447 +1,322 @@
 import OMAStatements.S_oeis_a183982
-import Mathlib
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.Linarith
+import Mathlib.Algebra.Ring.Parity
+import Mathlib.Data.Fin.SuccPred
 
-/-!
-Proof of the conjectures of OEIS A183982 (1/4 of the number of (n+1) X 6 binary arrays with all
-2 X 2 subblock sums equal).
+open OMA.S_oeis_a183982 PowerSeries Finset
+open scoped Classical
 
-Read the array row by row (rows coded by 0..63, bit j = column j). For n >= 1 the common block
-sum s is determined by the first block, so the count is the sum over s = 0..4 of the number of
-row chains in which consecutive rows have all five block sums equal to s. With G s m u the number
-of ways to continue the row u by m rows (a transfer recursion on codes), the defect
-G(m+4) + 6 G(m+1) - 3 G(m+3) - 4 G(m) satisfies the same linear recursion, and it vanishes at
-m = 1 (a finite check), hence for all m >= 1. The totals T then satisfy that recurrence, and with
-T 1..4 = 100, 108, 120, 144 this gives the closed forms T(2k+1) = 8*2^k + 4*4^k + 88 and
-T(2k) = 6*2^k + 2*4^k + 88; dividing by 4 gives the stated formulas, and the generating function
-follows coefficientwise.
--/
+abbrev Grid (m n : ℕ) := Fin (m+2) × Fin (n+2) → Bool
+def bit (x : Bool) : ℕ := if x then 1 else 0
+def alt {α : Type} (a b : α) (k : ℕ) := if k%2=0 then a else b
 
-namespace OMA.Helpers
+theorem pair (a b k : ℕ) : alt a b k + alt a b (k+1) = a+b := by
+  unfold alt
+  split <;> split <;> omega
 
-open OMA.S_oeis_a183982 Finset
+variable {m n : ℕ}
+def D (A : Grid m n) (i : Fin (m+2)) (j : Fin (n+1)) :=
+  bit (A (i,j.castSucc)) + bit (A (i,j.succ))
 
-abbrev A183982Row := Fin 6 → Bool
+def Good (A : Grid m n) (s : ℕ) :=
+  ∀ i : Fin (m+1), ∀ j, D A i.castSucc j + D A i.succ j = s
 
-/-- All five 2 X 2 blocks formed by the row `r` and the row `q` below it sum to `s`. -/
-def a183982Compat (s : ℕ) (r q : A183982Row) : Prop :=
-  ∀ j : Fin 5, blockSum (r ⟨j.1, by omega⟩) (r ⟨j.1 + 1, by omega⟩)
-    (q ⟨j.1, by omega⟩) (q ⟨j.1 + 1, by omega⟩) = s
+def Side (A : Grid m n) := ∃ a b : Fin 3, ∀ i j, D A i j = alt a.val b.val i.val
+abbrev tr (A : Grid m n) : Grid n m := A ∘ Prod.swap
 
-instance a183982DecCompat (s : ℕ) (r q : A183982Row) : Decidable (a183982Compat s r q) := by
-  unfold a183982Compat
-  infer_instance
+theorem transposeGood {A : Grid m n} {s} (h : Good A s) : Good (tr A) s := by
+  intro j i
+  have t := h i j
+  unfold D at *
+  simp only [tr, Function.comp_apply, Prod.swap_prod_mk]
+  omega
 
-/-- Each row of `R` is compatible (block sum `s`) with the next one. -/
-def a183982Chain (s : ℕ) {m : ℕ} (R : Fin m → A183982Row) : Prop :=
-  ∀ (i : ℕ) (hi : i + 1 < m), a183982Compat s (R ⟨i, by omega⟩) (R ⟨i + 1, hi⟩)
+theorem good {A : Grid m n} (p : Side A) : ∃ s, Good A s := by
+  obtain ⟨a,b,h⟩ := p
+  exact ⟨a.val+b.val,fun i j => by rw [h,h]; exact pair _ _ _⟩
 
-theorem a183982_chain_one (s : ℕ) (R : Fin 1 → A183982Row) : a183982Chain s R :=
-  fun i hi => absurd hi (by omega)
+-- Along each column of adjacent sums, the first two values repeat.
+theorem profile {A : Grid m n} {s} (h : Good A s) (i j) :
+    D A i j = alt (D A 0 j) (D A 1 j) i.val := by
+  induction i using Fin.induction with
+  | zero => rfl
+  | succ k ih =>
+    have a := h k j
+    have b : D A 0 j + D A 1 j = s := h 0 j
+    rw [ih] at a
+    exact Nat.add_left_cancel (a.trans ((pair _ _ k.val).trans b).symm)
 
-theorem a183982_chain_cons (s : ℕ) {m : ℕ} (r : A183982Row) (R : Fin (m + 1) → A183982Row) :
-    a183982Chain s (Fin.cons r R : Fin (m + 2) → A183982Row) ↔
-      a183982Compat s r (R ⟨0, by omega⟩) ∧ a183982Chain s R := by
-  constructor
-  · intro h
-    have h0 := h 0 (by omega)
-    exact ⟨h0, fun i hi => h (i + 1) (by omega)⟩
-  · rintro ⟨h0, h⟩ i hi
-    cases i with
-    | zero => exact h0
-    | succ i => exact h i (by omega)
+theorem side {A : Grid m n} {s} (h : Good A s) (i)
+    (p : ∀ j, D A i j = D A i 0) : Side A := by
+  have bound (u) : D A u 0 < 3 := by
+    unfold D bit
+    split <;> split <;> decide
+  refine ⟨⟨_,bound 0⟩,⟨_,bound 1⟩,fun u j => ?_⟩
+  change D A u j = alt (D A 0 0) (D A 1 0) u.val
+  have a := p j
+  rw [profile h i j,profile h i 0] at a
+  have b : D A 0 j + D A 1 j = s := h 0 j
+  have c : D A 0 0 + D A 1 0 = s := h 0 0
+  rw [profile h]
+  unfold alt at *
+  split at a <;> split <;> omega
 
-/-- The number of ways to continue the row `r` by `m` more rows into a chain. -/
-noncomputable def a183982N (s m : ℕ) (r : A183982Row) : ℕ := by
-  classical
-  exact ∑ R : Fin m → A183982Row,
-    if a183982Chain s (Fin.cons r R : Fin (m + 1) → A183982Row) then 1 else 0
+-- If the top row has two different consecutive sums, the two outer
+-- columns have equal adjacent sums but different initial bits.
+-- They must both alternate, with adjacent sums identically one.
+theorem dichotomy {A : Grid m n} {s} (h : Good A s) : Side A ∨ Side (tr A) := by
+  by_cases e : ∀ j : Fin n, D A 0 j.castSucc = D A 0 j.succ
+  · refine .inl (side h 0 fun j => ?_)
+    induction j using Fin.induction with
+    | zero => rfl
+    | succ i ih => exact (e i).symm.trans ih
+  obtain ⟨j,r⟩ := not_forall.mp e
+  let x (i) := bit (A (i,j.castSucc.castSucc))
+  let y (i) := bit (A (i,j.succ.succ))
+  have t := transposeGood h
+  have eq (i : Fin (m+1)) : x i.castSucc+x i.succ = y i.castSucc+y i.succ := by
+    have a := t j.castSucc i
+    have b := t j.succ i
+    rw [Fin.succ_castSucc] at a
+    exact (Nat.add_right_cancel (a.trans ((add_comm _ _).trans b).symm))
+  have E (i : Fin (m+2)) : x i ≠ y i := by
+    induction i using Fin.induction with
+    | zero =>
+      unfold D at r
+      rw [Fin.succ_castSucc] at r
+      intro a
+      exact r ((congrArg (· + _) a).trans (add_comm _ _))
+    | succ k ih => have := eq k; omega
+  have u (i : Fin (m+1)) : D (tr A) j.castSucc.castSucc i = 1 := by
+    change x i.castSucc+x i.succ=1
+    have a := E i.castSucc
+    have b := eq i
+    have c (k) : x k ≤ 1 ∧ y k ≤ 1 := by simp [x,y,bit]; split_ifs <;> decide
+    have := c i.castSucc
+    have := c i.succ
+    omega
+  exact .inr (side t _ fun i => (u i).trans (u 0).symm)
 
-theorem a183982N_zero (s : ℕ) (r : A183982Row) : a183982N s 0 r = 1 := by
-  classical
-  unfold a183982N
-  rw [Fintype.sum_unique, if_pos (a183982_chain_one _ _)]
+-- A row of constant adjacent sum is determined by its first two bits.
+theorem periodic {f : Fin (n+2) → Bool} {a : ℕ}
+    (h : ∀ j : Fin (n+1), bit (f j.castSucc) + bit (f j.succ) = a) (j) :
+    f j = alt (f 0) (f 1) j.val := by
+  have eq (i : ℕ) : bit (alt (f 0) (f 1) i) + bit (alt (f 0) (f 1) (i+1)) = a := by
+    have b : bit (f 0) + bit (f 1) = a := h 0
+    unfold alt
+    split <;> split <;> omega
+  induction j using Fin.induction with
+  | zero => rfl
+  | succ i ih =>
+    have g := h i
+    rw [ih] at g
+    exact (show Function.Injective bit by intro x y; cases x <;> cases y <;> decide)
+      (Nat.add_left_cancel (g.trans (eq i.val).symm))
 
-theorem a183982N_succ (s m : ℕ) (r : A183982Row) :
-    a183982N s (m + 1) r = ∑ q : A183982Row, if a183982Compat s r q then a183982N s m q else 0 := by
-  classical
-  unfold a183982N
-  rw [Fintype.sum_equiv (Fin.consEquiv fun _ => A183982Row).symm _
-    (fun p => if a183982Chain s (Fin.cons r (Fin.cons p.1 p.2) : Fin (m + 2) → A183982Row)
-      then 1 else 0)
-    (fun R => by simp), Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun q _ => ?_
-  by_cases hc : a183982Compat s r q
-  · rw [if_pos hc]
-    refine Finset.sum_congr rfl fun R _ => if_congr ?_ rfl rfl
-    rw [a183982_chain_cons]
-    exact and_iff_right hc
-  · rw [if_neg hc]
-    refine Finset.sum_eq_zero fun R _ => if_neg ?_
-    rw [a183982_chain_cons]
-    exact fun h => hc h.1
+def rows (n a : ℕ) := univ.filter fun f : Fin (n+2) → Bool =>
+  ∀ j : Fin (n+1), bit (f j.castSucc) + bit (f j.succ) = a
 
-open scoped Classical in
-theorem a183982_chains_eq_N (s m : ℕ) :
-    (∑ R : Fin (m + 1) → A183982Row, if a183982Chain s R then 1 else 0) =
-      ∑ r : A183982Row, a183982N s m r := by
-  rw [Fintype.sum_equiv (Fin.consEquiv fun _ => A183982Row).symm _
-    (fun p => if a183982Chain s (Fin.cons p.1 p.2 : Fin (m + 1) → A183982Row) then 1 else 0)
-    (fun R => by simp), Fintype.sum_prod_type]
-  rfl
+def mult (a : ℕ) := if a = 1 then 2 else 1
 
-/-- The row with code `u`: the entry of column `j` is bit `j` of `u`. -/
-def a183982Row (u : Fin 64) : A183982Row := fun j => Nat.testBit u.val j.val
+theorem countRows (n : ℕ) (a : Fin 3) : (rows n a.val).card = mult a.val := by
+  have small : ∀ x : Fin 3, (univ.filter fun p : Bool × Bool =>
+      bit p.1+bit p.2=x.val).card = mult x.val := by decide
+  rw [← small a]
+  refine card_bij' (fun f _ => (f 0,f 1)) (fun p _ j => alt p.1 p.2 j.val) ?_ ?_ ?_ ?_
+  · simp only [rows,mem_filter,mem_univ,true_and]
+    exact fun f h => h 0
+  · simp only [rows,mem_filter,mem_univ,true_and]
+    intro p h j
+    simp only [Fin.val_castSucc,Fin.val_succ,alt]
+    split <;> split <;> omega
+  · exact fun f h => funext fun j => (periodic (mem_filter.mp h).2 j).symm
+  · exact fun p _ => rfl
 
-theorem a183982Row_injective : Function.Injective a183982Row := by
-  decide +kernel
+theorem weights (k a b : ℕ) : (∏ i : Fin k, mult (alt a b i.val)) =
+    mult a ^ ((k+1)/2) * mult b ^ (k/2) := by
+  induction k generalizing a b with
+  | zero => simp
+  | succ k ih =>
+    rw [Fin.prod_univ_succ]
+    have p (i : Fin k) : alt a b i.succ.val = alt b a i.val := by
+      simp only [Fin.val_succ,alt]
+      split <;> split <;> omega
+    simp_rw [p]
+    rw [ih,show (k+1+1)/2=k/2+1 by omega,pow_succ]
+    change mult a * _ = _
+    ring
 
-theorem a183982Row_bijective : Function.Bijective a183982Row := by
-  rw [Fintype.bijective_iff_injective_and_card]
-  exact ⟨a183982Row_injective, by simp⟩
+def total (k : ℕ) := (2 + 2^((k+1)/2)) * (2 + 2^(k/2))
 
-/-- Sum of the 2 X 2 block of the codes `u` (top) and `v` (bottom) at columns `j`, `j + 1`. -/
-def a183982Blk (u v j : ℕ) : ℕ :=
-  (u >>> j) % 2 + (u >>> (j + 1)) % 2 + (v >>> j) % 2 + (v >>> (j + 1)) % 2
-
-/-- `a183982Compat` on codes. -/
-def a183982Ok (s u v : ℕ) : Bool :=
-  a183982Blk u v 0 == s && a183982Blk u v 1 == s && a183982Blk u v 2 == s &&
-    a183982Blk u v 3 == s && a183982Blk u v 4 == s
-
-theorem a183982_ok_iff0 : ∀ u v : Fin 64,
-    a183982Compat 0 (a183982Row u) (a183982Row v) ↔ a183982Ok 0 u.val v.val = true := by
-  decide +kernel
-
-theorem a183982_ok_iff1 : ∀ u v : Fin 64,
-    a183982Compat 1 (a183982Row u) (a183982Row v) ↔ a183982Ok 1 u.val v.val = true := by
-  decide +kernel
-
-theorem a183982_ok_iff2 : ∀ u v : Fin 64,
-    a183982Compat 2 (a183982Row u) (a183982Row v) ↔ a183982Ok 2 u.val v.val = true := by
-  decide +kernel
-
-theorem a183982_ok_iff3 : ∀ u v : Fin 64,
-    a183982Compat 3 (a183982Row u) (a183982Row v) ↔ a183982Ok 3 u.val v.val = true := by
-  decide +kernel
-
-theorem a183982_ok_iff4 : ∀ u v : Fin 64,
-    a183982Compat 4 (a183982Row u) (a183982Row v) ↔ a183982Ok 4 u.val v.val = true := by
-  decide +kernel
-
-theorem a183982_ok_iff (s : ℕ) (hs : s < 5) : ∀ u v : Fin 64,
-    a183982Compat s (a183982Row u) (a183982Row v) ↔ a183982Ok s u.val v.val = true := by
-  interval_cases s
-  exacts [a183982_ok_iff0, a183982_ok_iff1, a183982_ok_iff2, a183982_ok_iff3, a183982_ok_iff4]
-
-/-- The transfer recursion on codes (block sum `s`). -/
-def a183982G (s : ℕ) : ℕ → Fin 64 → ℕ
-  | 0, _ => 1
-  | m + 1, u => ((List.finRange 64).map
-      (fun v => bif a183982Ok s u.val v.val then a183982G s m v else 0)).sum
-
-theorem a183982G_succ (s m : ℕ) (u : Fin 64) :
-    a183982G s (m + 1) u = ∑ v : Fin 64, if a183982Ok s u.val v.val then a183982G s m v else 0 := by
-  rw [Fin.sum_univ_def]
-  simp only [a183982G, cond_eq_ite]
-
-theorem a183982N_eq_G (s : ℕ) (hs : s < 5) (m : ℕ) :
-    ∀ u : Fin 64, a183982N s m (a183982Row u) = a183982G s m u := by
-  induction m with
-  | zero => intro u; rw [a183982N_zero]; rfl
-  | succ m ih =>
-    intro u
-    rw [a183982N_succ, ← a183982Row_bijective.sum_comp, a183982G_succ]
-    refine Finset.sum_congr rfl fun v _ => ?_
-    rw [ih v]
-    exact if_congr (a183982_ok_iff s hs u v) rfl rfl
-
-/-- Total number of chains of `m + 1` rows, over the block sums `0, ..., 4`. -/
-def a183982T (m : ℕ) : ℕ := ∑ s : Fin 5, ∑ u : Fin 64, a183982G s.val m u
-
-theorem a183982_blockSum_le (a b c d : Bool) : blockSum a b c d ≤ 4 := by
-  unfold blockSum
-  split_ifs <;> omega
-
-theorem a183982_chain_iff (s m : ℕ) (R : Fin (m + 2) → A183982Row) :
-    a183982Chain s R ↔ ∀ (i : Fin (m + 1)) (j : Fin 5),
-      blockSum (R ⟨i.1, by omega⟩ ⟨j.1, by omega⟩) (R ⟨i.1, by omega⟩ ⟨j.1 + 1, by omega⟩)
-        (R ⟨i.1 + 1, by omega⟩ ⟨j.1, by omega⟩) (R ⟨i.1 + 1, by omega⟩ ⟨j.1 + 1, by omega⟩) = s := by
-  constructor
-  · intro h i j
-    exact h i.1 (by omega) j
-  · intro h i hi j
-    exact h ⟨i, by omega⟩ j
-
-theorem a183982_chain_lt (s m : ℕ) (R : Fin (m + 2) → A183982Row) (h : a183982Chain s R) :
-    s < 5 := by
-  have h0 := h 0 (by omega) 0
-  rw [← h0]
-  exact Nat.lt_succ_of_le (a183982_blockSum_le _ _ _ _)
-
-theorem a183982_chain_unique (s t m : ℕ) (R : Fin (m + 2) → A183982Row) (h : a183982Chain s R)
-    (h' : a183982Chain t R) : s = t := by
-  have h0 := h 0 (by omega) 0
-  have h1 := h' 0 (by omega) 0
-  rw [← h0, ← h1]
-
-open scoped Classical in
-theorem a183982_card (m : ℕ) : A183982 (m + 1) = a183982T (m + 1) / 4 := by
-  unfold A183982
-  refine congrArg (fun x => x / 4) ?_
-  rw [Finset.card_filter]
-  rw [Fintype.sum_equiv (Equiv.curry (Fin (m + 2)) (Fin 6) Bool) _
-    (fun R => if (∃ s : ℕ, ∀ (i : Fin (m + 1)) (j : Fin 5),
-      blockSum (R ⟨i.1, by omega⟩ ⟨j.1, by omega⟩) (R ⟨i.1, by omega⟩ ⟨j.1 + 1, by omega⟩)
-        (R ⟨i.1 + 1, by omega⟩ ⟨j.1, by omega⟩) (R ⟨i.1 + 1, by omega⟩ ⟨j.1 + 1, by omega⟩) = s)
-      then 1 else 0) (fun A => by simp)]
-  have hpt : ∀ R : Fin (m + 2) → A183982Row,
-      (if (∃ s : ℕ, ∀ (i : Fin (m + 1)) (j : Fin 5),
-        blockSum (R ⟨i.1, by omega⟩ ⟨j.1, by omega⟩) (R ⟨i.1, by omega⟩ ⟨j.1 + 1, by omega⟩)
-          (R ⟨i.1 + 1, by omega⟩ ⟨j.1, by omega⟩) (R ⟨i.1 + 1, by omega⟩ ⟨j.1 + 1, by omega⟩) = s)
-        then 1 else 0) = ∑ s : Fin 5, if a183982Chain s.val R then 1 else 0 := by
-    intro R
-    split_ifs with h
-    · obtain ⟨s, hs⟩ := h
-      have hc : a183982Chain s R := (a183982_chain_iff s m R).2 hs
-      have h5 := a183982_chain_lt s m R hc
-      rw [Finset.sum_eq_single (⟨s, h5⟩ : Fin 5)]
-      · rw [if_pos hc]
-      · intro b _ hb
-        refine if_neg fun hb' => hb ?_
-        exact Fin.ext (a183982_chain_unique _ _ m R hb' hc)
-      · intro hn
-        exact absurd (Finset.mem_univ _) hn
-    · symm
-      refine Finset.sum_eq_zero fun t _ => if_neg fun ht => h ⟨t.val, ?_⟩
-      exact (a183982_chain_iff t.val m R).1 ht
-  rw [Finset.sum_congr rfl fun R _ => hpt R, Finset.sum_comm]
-  unfold a183982T
-  refine Finset.sum_congr rfl fun s _ => ?_
-  rw [a183982_chains_eq_N, ← a183982Row_bijective.sum_comp]
-  exact Finset.sum_congr rfl fun u _ => a183982N_eq_G s.val s.isLt (m + 1) u
-
-theorem a183982G_succ_int (s m : ℕ) (u : Fin 64) :
-    (a183982G s (m + 1) u : ℤ) =
-      ∑ v : Fin 64, if a183982Ok s u.val v.val then (a183982G s m v : ℤ) else 0 := by
-  rw [a183982G_succ]
-  push_cast
-  rfl
-
-/-- The defect of the recurrence `x(m+4) + 6 x(m+1) = 3 x(m+3) + 4 x(m)` at the code `u`. -/
-def a183982D (s m : ℕ) (u : Fin 64) : ℤ :=
-  (a183982G s (m + 4) u : ℤ) + 6 * a183982G s (m + 1) u - 3 * a183982G s (m + 3) u -
-    4 * a183982G s m u
-
-theorem a183982D_succ (s m : ℕ) (u : Fin 64) :
-    a183982D s (m + 1) u = ∑ v : Fin 64, if a183982Ok s u.val v.val then a183982D s m v else 0 := by
-  unfold a183982D
-  rw [show m + 1 + 4 = (m + 4) + 1 by ring, show m + 1 + 3 = (m + 3) + 1 by ring,
-    show m + 1 + 1 = (m + 1) + 1 by ring]
-  rw [a183982G_succ_int s (m + 4), a183982G_succ_int s (m + 1), a183982G_succ_int s (m + 3),
-    a183982G_succ_int s m]
-  simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  split_ifs <;> ring
-
-theorem a183982_base : ∀ s : Fin 5, ∀ u : Fin 64,
-    a183982G s.val 5 u + 6 * a183982G s.val 2 u = 3 * a183982G s.val 4 u + 4 * a183982G s.val 1 u := by
-  decide +kernel
-
-theorem a183982D_zero (s : ℕ) (hs : s < 5) (m : ℕ) (hm : 1 ≤ m) :
-    ∀ u : Fin 64, a183982D s m u = 0 := by
-  induction m, hm using Nat.le_induction with
-  | base =>
-    intro u
-    have h := a183982_base ⟨s, hs⟩ u
-    unfold a183982D
-    simp only at h
-    have h' : ((a183982G s 5 u + 6 * a183982G s 2 u : ℕ) : ℤ) =
-        ((3 * a183982G s 4 u + 4 * a183982G s 1 u : ℕ) : ℤ) := by rw [h]
-    push_cast at h'
-    linarith
-  | succ m hm ih =>
-    intro u
-    rw [a183982D_succ]
-    exact Finset.sum_eq_zero fun v _ => by rw [ih v]; simp
-
-theorem a183982T_rec (m : ℕ) (hm : 1 ≤ m) :
-    (a183982T (m + 4) : ℤ) + 6 * a183982T (m + 1) = 3 * a183982T (m + 3) + 4 * a183982T m := by
-  unfold a183982T
-  push_cast
-  have h : ∀ s : Fin 5, ∀ u : Fin 64,
-      (a183982G s.val (m + 4) u : ℤ) = 3 * a183982G s.val (m + 3) u + 4 * a183982G s.val m u -
-        6 * a183982G s.val (m + 1) u := by
-    intro s u
-    have := a183982D_zero s.val s.isLt m hm u
-    unfold a183982D at this
-    linarith
-  simp only [h, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+theorem countSide (m n : ℕ) :
+    (univ.filter (Side (m:=m) (n:=n))).card = total (m+2) := by
+  let W (p : Fin 3 × Fin 3) (i : Fin (m+2)) := alt p.1.val p.2.val i.val
+  have q (A : Grid m n) : (if Side A then 1 else 0) =
+      ∑ p : Fin 3 × Fin 3, if ∀ i j, D A i j = W p i then 1 else 0 := by
+    rw [sum_ite_zero]
+    · simp [Side,W]; congr 1
+    · intro p _ t _ h g
+      exact Prod.ext (Fin.ext ((h 0 0).symm.trans (g 0 0)))
+        (Fin.ext ((h 1 0).symm.trans (g 1 0)))
+  rw [card_filter]
+  simp_rw [q]
+  rw [sum_comm]
+  have c (p : Fin 3 × Fin 3) :
+      (∑ A : Grid m n, if ∀ i j, D A i j = W p i then 1 else 0) =
+        mult p.1.val ^ ((m+2+1)/2) * mult p.2.val ^ ((m+2)/2) := by
+    rw [← weights, ← Equiv.sum_comp (Equiv.curry _ _ _).symm]
+    have e (i) : (rows n (W p i)).card = mult (W p i) := by
+      unfold W alt
+      split <;> apply countRows
+    change _ = ∏ i, mult (W p i)
+    simp_rw [← e]
+    rw [← Fintype.card_piFinset,← card_filter]
+    congr 1
+    ext u
+    simp [Fintype.mem_piFinset,rows,D]
+  simp_rw [c]
+  rw [Fintype.sum_prod_type]
+  simp [Fin.sum_univ_succ,mult,total]
   ring
 
-/-- The closed form of `a183982T` for even arguments `2 k`. -/
-def a183982cE (k : ℕ) : ℤ := 6 * 2 ^ k + 2 * 4 ^ k + 88
+-- Both periods hold exactly for the 16 possible repeating tiles.
+def tile (f : Bool × Bool → Bool) : Grid m n := fun (i,j) =>
+  f (alt false true i.val,alt false true j.val)
 
-/-- The closed form of `a183982T` for odd arguments `2 k + 1`. -/
-def a183982cO (k : ℕ) : ℤ := 8 * 2 ^ k + 4 * 4 ^ k + 88
+theorem tiles (f : Bool × Bool → Bool) : Side (tile (m:=m) (n:=n) f) := by
+  let a (b : Bool) : Fin 3 := ⟨bit (f (b,false)) + bit (f (b,true)), by
+    unfold bit; split <;> split <;> decide⟩
+  refine ⟨a false,a true,fun i j => ?_⟩
+  simp only [D,tile,Fin.val_castSucc,Fin.val_succ,alt,a]
+  split_ifs <;> omega
 
-def a183982c (n : ℕ) : ℤ := if n % 2 = 0 then a183982cE (n / 2) else a183982cO (n / 2)
+theorem tile_eq {A : Grid m n} (r : Side A) (c : Side (tr A)) :
+    tile (fun q => A (if q.1 then 1 else 0,if q.2 then 1 else 0)) = A := by
+  obtain ⟨a,b,h⟩ := r
+  obtain ⟨u,v,g⟩ := c
+  funext ⟨i,j⟩
+  have p (k) := periodic (f:=fun l => A (k,l)) (h k) j
+  have q := periodic (f:=fun k => A (k,j)) (g j) i
+  rw [q,p,p]
+  simp only [tile,alt]
+  by_cases a : i.val%2=0 <;> by_cases b : j.val%2=0 <;> simp [a,b]
 
-theorem a183982c_rec (m : ℕ) :
-    a183982c (m + 4) + 6 * a183982c (m + 1) = 3 * a183982c (m + 3) + 4 * a183982c m := by
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' m
-  · simp only [a183982c, show (2 * k + 4) % 2 = 0 by omega, show (2 * k + 4) / 2 = k + 2 by omega,
-      show (2 * k + 1) % 2 = 1 by omega, show (2 * k + 1) / 2 = k by omega,
-      show (2 * k + 3) % 2 = 1 by omega, show (2 * k + 3) / 2 = k + 1 by omega,
-      show (2 * k) % 2 = 0 by omega, show (2 * k) / 2 = k by omega, if_true,
-      show ¬ (1 = 0) by omega, if_false, a183982cE, a183982cO, pow_succ]
+theorem allGrids (m n : ℕ) :
+    (univ.filter fun A : Grid m n => ∃ s, Good A s).card + 16 = total (m+2) + total (n+2) := by
+  let U : Finset (Grid m n) := univ.filter Side
+  let V : Finset (Grid m n) := univ.filter fun A => Side (tr A)
+  have e : (univ.filter fun A : Grid m n => ∃ s, Good A s) = U ∪ V := by
+    ext A
+    simp only [U,V,mem_union,mem_filter,mem_univ,true_and]
+    constructor
+    · exact fun ⟨s,h⟩ => dichotomy h
+    rintro (p|p)
+    · exact good p
+    obtain ⟨s,h⟩ := good p
+    exact ⟨s,transposeGood h⟩
+  have i : (U ∩ V).card = 16 := by
+    have z : (univ : Finset (Bool × Bool → Bool)).card = 16 := by decide
+    rw [← z]
+    symm
+    refine card_bij (fun f _ => tile f) ?_ ?_ ?_
+    · intro f _
+      exact mem_inter.mpr ⟨mem_filter.mpr ⟨mem_univ _,tiles f⟩,
+        mem_filter.mpr ⟨mem_univ _,tiles (f ∘ Prod.swap)⟩⟩
+    · intro f _ g _ h
+      funext ⟨x,y⟩
+      have p := congrFun h (if x then 1 else 0,if y then 1 else 0)
+      cases x <;> cases y <;> exact p
+    · intro A h
+      obtain ⟨r,c⟩ := mem_inter.mp h
+      exact ⟨_,mem_univ _,tile_eq (mem_filter.mp r).2 (mem_filter.mp c).2⟩
+  have v : V.card = total (n+2) := by
+    rw [← countSide n m]
+    refine card_bij' (fun A _ => tr A) (fun A _ => tr A) ?_ ?_ (fun _ _ => rfl) (fun _ _ => rfl)
+    · exact fun _ h => mem_filter.mpr ⟨mem_univ _,(mem_filter.mp h).2⟩
+    · exact fun _ h => mem_filter.mpr ⟨mem_univ _,(mem_filter.mp h).2⟩
+  rw [e,← i,card_union_add_card_inter,v,countSide m n]
+
+theorem jump (k : ℕ) : total (k+4) + 4 = 2 * total (k+2) + 8*2^k := by
+  have e : 2^((k+2+1)/2) * 2^((k+2)/2) = 4*2^k := by
+    rw [← pow_add,show (k+2+1)/2+(k+2)/2=k+2 by omega,pow_add]
     ring
-  · simp only [a183982c, show (2 * k + 1 + 4) % 2 = 1 by omega,
-      show (2 * k + 1 + 4) / 2 = k + 2 by omega,
-      show (2 * k + 1 + 1) % 2 = 0 by omega, show (2 * k + 1 + 1) / 2 = k + 1 by omega,
-      show (2 * k + 1 + 3) % 2 = 0 by omega, show (2 * k + 1 + 3) / 2 = k + 2 by omega,
-      show (2 * k + 1) % 2 = 1 by omega, show (2 * k + 1) / 2 = k by omega, if_true,
-      show ¬ (1 = 0) by omega, if_false, a183982cE, a183982cO, pow_succ]
-    ring
+  unfold total
+  rw [show (k+4+1)/2=(k+2+1)/2+1 by omega,show (k+4)/2=(k+2)/2+1 by omega,
+    pow_succ (2:ℕ) ((k+2+1)/2),pow_succ (2:ℕ) ((k+2)/2)]
+  linarith only [e]
 
-theorem a183982T_small : a183982T 1 = 100 ∧ a183982T 2 = 108 ∧ a183982T 3 = 120 ∧
-    a183982T 4 = 144 := by
-  decide +kernel
+noncomputable def F (m : ℕ) := (univ.filter fun A : Grid m 4 => ∃ s, Good A s).card
 
-theorem a183982T_closed (n : ℕ) (hn : 1 ≤ n) : (a183982T n : ℤ) = a183982c n := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    obtain ⟨h1, h2, h3, h4⟩ := a183982T_small
-    rcases Nat.lt_or_ge n 5 with h | h
-    · interval_cases n
-      · rw [h1]; norm_num [a183982c, a183982cO]
-      · rw [h2]; norm_num [a183982c, a183982cE]
-      · rw [h3]; norm_num [a183982c, a183982cO]
-      · rw [h4]; norm_num [a183982c, a183982cE]
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-      have r1 := a183982T_rec m (by omega)
-      have r2 := a183982c_rec m
-      have i1 := ih (m + 3) (by omega) (by omega)
-      have i2 := ih (m + 1) (by omega) (by omega)
-      have i3 := ih m (by omega) (by omega)
-      linarith
+theorem count (k) : A183982 (k+1) = F k / 4 := by
+  unfold A183982 F
+  congr 2
+  ext A
+  simp only [mem_filter,mem_univ,true_and,Good,D,blockSum,bit,add_assoc]
+  rfl
 
-/-- The closed form of the sequence (n ≥ 1). -/
-theorem a183982_odd (k : ℕ) : A183982 (2 * k + 1) = 2 * 2 ^ k + 4 ^ k + 22 := by
-  rw [a183982_card]
-  have h := a183982T_closed (2 * k + 1) (by omega)
-  simp only [a183982c, show (2 * k + 1) % 2 = 1 by omega, show (2 * k + 1) / 2 = k by omega,
-    show ¬ (1 = 0) by omega, if_false, a183982cO] at h
-  have h' : a183982T (2 * k + 1) = 4 * (2 * 2 ^ k + 4 ^ k + 22) := by
-    have : ((a183982T (2 * k + 1) : ℕ) : ℤ) = ((4 * (2 * 2 ^ k + 4 ^ k + 22) : ℕ) : ℤ) := by
-      push_cast
-      linarith
-    exact_mod_cast this
-  rw [h']
-  omega
+theorem value (k) : F k + 16 = total (k+2) + 100 := by
+  have h := allGrids k 4
+  rw [show total (4+2)=100 by rfl] at h
+  exact h
 
-theorem a183982_even (k : ℕ) : A183982 (2 * k + 2) = 3 * 2 ^ k + 2 * 4 ^ k + 22 := by
-  have e : 2 * k + 2 = (2 * k + 1) + 1 := by ring
-  rw [e, a183982_card, ← e]
-  have h := a183982T_closed (2 * k + 2) (by omega)
-  simp only [a183982c, show (2 * k + 2) % 2 = 0 by omega, show (2 * k + 2) / 2 = k + 1 by omega,
-    if_true, a183982cE, pow_succ] at h
-  have h' : a183982T (2 * k + 2) = 4 * (3 * 2 ^ k + 2 * 4 ^ k + 22) := by
-    have : ((a183982T (2 * k + 2) : ℕ) : ℤ) = ((4 * (3 * 2 ^ k + 2 * 4 ^ k + 22) : ℕ) : ℤ) := by
-      push_cast
-      linarith
-    exact_mod_cast this
-  rw [h']
-  omega
-
-theorem a183982_closed (n : ℕ) (hn : 1 ≤ n) :
-    if Even n then 2 * A183982 n = 3 * 2 ^ (n / 2) + 2 ^ n + 44
-    else A183982 n = 2 ^ ((n + 1) / 2) + 2 ^ (n - 1) + 22 := by
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    rw [if_pos (even_two_mul _), show 2 * (j + 1) = 2 * j + 2 by ring, a183982_even,
-      show (2 * j + 2) / 2 = j + 1 by omega, show 2 * j + 2 = 2 * (j + 1) by ring, pow_mul]
-    norm_num [pow_succ]
-    ring
-  · rw [if_neg (Nat.not_even_two_mul_add_one k), a183982_odd,
-      show (2 * k + 1 + 1) / 2 = k + 1 by omega, show 2 * k + 1 - 1 = 2 * k by omega, pow_mul]
-    norm_num [pow_succ]
-    ring
-
-theorem a183982_four (n : ℕ) (hn : 1 ≤ n) : 4 * (A183982 n : ℤ) = a183982c n := by
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    rw [show 2 * (j + 1) = 2 * j + 2 by ring, a183982_even]
-    simp only [a183982c, show (2 * j + 2) % 2 = 0 by omega, show (2 * j + 2) / 2 = j + 1 by omega,
-      if_true, a183982cE, pow_succ]
-    push_cast
-    ring
-  · rw [a183982_odd]
-    simp only [a183982c, show (2 * k + 1) % 2 = 1 by omega, show (2 * k + 1) / 2 = k by omega,
-      show ¬ (1 = 0) by omega, if_false, a183982cO]
-    push_cast
-    ring
-
-theorem a183982_rec (m : ℕ) (hm : 1 ≤ m) :
-    (A183982 (m + 4) : ℤ) + 6 * A183982 (m + 1) = 3 * A183982 (m + 3) + 4 * A183982 m := by
-  have h1 := a183982_four (m + 4) (by omega)
-  have h2 := a183982_four (m + 1) (by omega)
-  have h3 := a183982_four (m + 3) (by omega)
-  have h4 := a183982_four m hm
-  have := a183982c_rec m
-  linarith
-
-theorem a183982_vals : A183982 1 = 25 ∧ A183982 2 = 27 ∧ A183982 3 = 30 ∧ A183982 4 = 36 := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · have := a183982_odd 0
-    norm_num at this
-    exact this
-  · have := a183982_even 0
-    norm_num at this
-    exact this
-  · have := a183982_odd 1
-    norm_num at this
-    exact this
-  · have := a183982_even 1
-    norm_num at this
-    exact this
-
-open PowerSeries in
-theorem a183982_gf :
-    (1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 2 * PowerSeries.X ^ 2) *
-      PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (A183982 n : ℤ)) =
-      PowerSeries.X * (25 - 48 * PowerSeries.X - 51 * PowerSeries.X ^ 2 + 96 * PowerSeries.X ^ 3) := by
-  set b : ℕ → ℤ := fun n => if n = 0 then (0 : ℤ) else (A183982 n : ℤ) with hb
-  have key : (1 - X) * (1 - 2 * X) * (1 - 2 * X ^ 2) * PowerSeries.mk b =
-      C 1 * (PowerSeries.mk b * X ^ 0) - C 3 * (PowerSeries.mk b * X ^ 1) +
-        C 6 * (PowerSeries.mk b * X ^ 3) - C 4 * (PowerSeries.mk b * X ^ 4) := by
-    simp only [map_one, map_ofNat]
-    ring
-  have hrhs : (X : ℤ⟦X⟧) * (25 - 48 * X - 51 * X ^ 2 + 96 * X ^ 3) =
-      C 25 * X ^ 1 - C 48 * X ^ 2 - C 51 * X ^ 3 + C 96 * X ^ 4 := by
-    simp only [map_ofNat]
-    ring
-  rw [key, hrhs]
-  ext k
-  simp only [map_sub, map_add, coeff_C_mul_X_pow]
-  simp only [coeff_C_mul, coeff_mul_X_pow', coeff_mk]
-  obtain ⟨v1, v2, v3, v4⟩ := a183982_vals
-  by_cases hk : k < 5
-  · interval_cases k <;> norm_num [hb, v1, v2, v3, v4]
-  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 5 := ⟨k - 5, by omega⟩
-    have hr := a183982_rec (j + 1) (by omega)
-    simp only [show j + 1 + 4 = j + 5 by omega, show j + 1 + 3 = j + 4 by omega,
-      show j + 1 + 1 = j + 2 by omega] at hr
-    simp only [hb, show 0 ≤ j + 5 by omega, show 1 ≤ j + 5 by omega, show 3 ≤ j + 5 by omega,
-      show 4 ≤ j + 5 by omega,
-      show j + 5 - 0 = j + 5 by omega, show j + 5 - 1 = j + 4 by omega,
-      show j + 5 - 3 = j + 2 by omega, show j + 5 - 4 = j + 1 by omega,
-      show ¬ (j + 5 = 0) by omega, show ¬ (j + 4 = 0) by omega, show ¬ (j + 2 = 0) by omega,
-      show ¬ (j + 1 = 0) by omega,
-      show ¬ (j + 5 = 1) by omega, show ¬ (j + 5 = 2) by omega, show ¬ (j + 5 = 3) by omega,
-      show ¬ (j + 5 = 4) by omega, if_true, if_false]
-    linarith
-
-end OMA.Helpers
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a183982.main :=
-  ⟨OMA.Helpers.a183982_gf, OMA.Helpers.a183982_closed⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a183982.main := by
+  have raw (k) : F (k+2) + 88 = 2*F k + 8*2^k := by
+    have a := value (k+2)
+    have b := value k
+    have d := jump k
+    change total (k+2+2) + 4 = _ at d
+    omega
+  have a : F 0 = 100 := by
+    have h := value 0
+    rw [show total (0+2) = 16 by rfl] at h
+    omega
+  have b : F 1 = 108 := by
+    have h := value 1
+    rw [show total (1+2) = 24 by rfl] at h
+    omega
+  have z : A183982 1 = 25 := by rw [count 0, a]
+  have o : A183982 2 = 27 := by rw [count 1, b]
+  have step (n) : A183982 (n+3) + 22 = 2*A183982 (n+1) + 2*2^n := by
+    have d : F n % 4 = 0 := by
+      induction n using Nat.twoStepInduction with
+      | zero | one => norm_num [a,b]
+      | more k i j =>
+        have := raw k
+        omega
+    rw [count, count]
+    have := raw n
+    change F (n+2) / 4 + 22 = 2 * (F n / 4) + 2*2^n
+    omega
+  generalize A183982 = seq at z o step ⊢
+  constructor
+  · let f : PowerSeries ℤ := mk fun n => if n=0 then 0 else (seq n : ℤ)
+    rw [show (1-X)*(1-2*X)*(1-2*X^2)*f = f-C 3*(X*f)+C 6*(X^3*f)-C 4*(X^4*f) by
+          change _ = f-3*(X*f)+6*(X^3*f)-4*(X^4*f); ring,
+        show (X : PowerSeries ℤ)*(25-48*X-51*X^2+96*X^3) =
+          C 25*X-C 48*X^2-C 51*X^3+C 96*X^4 by
+          change _ = 25*X-48*X^2-51*X^3+96*X^4; ring]
+    have h := step 0
+    have g := step 1
+    norm_num [z,o] at h g
+    ext (_|_|_|_|_|k) <;>
+      simp only [map_add, map_sub, coeff_C_mul, coeff_succ_X_mul, coeff_X_pow_mul', coeff_X, coeff_X_pow] <;>
+      simp [f, o, z] <;> try omega
+    have p := step (k+1)
+    have q := step (k+2)
+    simp only [pow_add] at p q
+    have r : seq (k+5) + 6*seq (k+2) = 3*seq (k+4) + 4*seq (k+1) := by
+      linarith only [step k, p, q]
+    linarith only [r]
+  · intro n hn
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    clear hn
+    induction n using Nat.twoStepInduction with
+    | zero | one => norm_num [Nat.even_iff, z, o]
+    | more n i j =>
+      have h := step n
+      rw [show n+2+1 = n+3 by rfl, show (n+3)/2 = (n+1)/2+1 by omega,
+        show (n+3+1)/2 = (n+1+1)/2+1 by omega, show n+3-1 = n+2 by omega]
+      simp only [Nat.add_sub_cancel, Nat.even_iff, pow_succ] at i ⊢
+      split at i <;> split <;> omega

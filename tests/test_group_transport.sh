@@ -22,10 +22,68 @@ source <(sed -n '
   /^group_builder_enabled() {/,/^}/p
   /^slot_pin_matches() {/,/^}/p
   /^fetch_slot_batch() (/,/^)/p
+  /^late_refs_on() {/,/^}/p
+  /^late_refs() {/,/^}/p
   /^confirm_paced_refs() {/,/^}/p
   /^read_group() {/,/^}/p
   /^prefetch_growth_slots() {/,/^}/p
+  /^early_min_group() {/,/^}/p
   /^prefetch_paced_batch() {/,/^}/p' "$writer")
+# A missing helper in the late-ref process substitution looks like an empty reply.
+declare -F late_refs_on late_refs early_min_group >/dev/null
+
+# .github/merger-early-share: how many requests the early turn needs. MERGER_EARLY_MIN_GROUP | that file | merger-workers |
+# the merger's slots_cap ("-": no such file) | what is wanted. Only a whole, unexpired line lowers the number (a third
+# field there: the share of the places in per cent, 85 without it).
+share_file() { rm -f "$2"; if [[ $1 != - ]]; then printf '%b' "$1" > "$2"; fi; }
+while IFS='|' read -r number share workers cap want; do
+  share_file "$share" "$GITHUB_WORKSPACE/base/.github/merger-early-share"
+  share_file "$workers" "$GITHUB_WORKSPACE/base/.github/merger-workers"
+  share_file "$cap" "$GITHUB_WORKSPACE/slots_cap"
+  got=$( if [[ -n $number ]]; then MERGER_EARLY_MIN_GROUP=$number; else unset MERGER_EARLY_MIN_GROUP; fi; early_min_group; echo "$early_min" )
+  [[ $got == "$want" ]] || { echo "early turn: '$number|$share|$workers|$cap' gives $got, not $want" >&2; exit 1; }
+done <<'ROWS'
+28|use 2099999999|use 27 2099999999|-|23
+28|use 2099999999|use 27 2099999999|27|23
+28|use 2099999999|use 27 2099999999|48|23
+28|use 2099999999|use 27 2099999999\n|20\n|17
+28|use 2099999999|use 27 2099999999|16|16
+28|use 2099999999|use 27 2099999999|4|16
+28|use 2099999999|use 20 2099999999|-|17
+28|use 2099999999|use 12 2099999999|-|16
+28|use 2099999999|use 48 2099999999|-|28
+|use 2099999999|use 48 2099999999|-|36
+|use 2099999999|use 40 2099999999|-|34
+20|use 2099999999|use 27 2099999999|-|20
+1|use 2099999999|use 27 2099999999|-|1
+28|-|use 27 2099999999|-|28
+28||use 27 2099999999|-|28
+28|off|use 27 2099999999|-|28
+28|use|use 27 2099999999|-|28
+28|on 2099999999|use 27 2099999999|-|28
+28|use 1600000000|use 27 2099999999|-|28
+28|use 2099999999 x|use 27 2099999999|-|28
+28|use 2099999999 85|use 27 2099999999|-|23
+28|use 2099999999 80|use 27 2099999999|-|22
+28|use 2099999999 75\n|use 27 2099999999|-|21
+28|use 2099999999 99|use 27 2099999999|-|27
+28|use 2099999999 50|use 27 2099999999|-|16
+28|use 2099999999 49|use 27 2099999999|-|28
+28|use 2099999999 100|use 27 2099999999|-|28
+28|use 2099999999 080|use 27 2099999999|-|28
+28|use 2099999999 80 x|use 27 2099999999|-|28
+28|use 1600000000 80|use 27 2099999999|-|28
+28|use 2099999999|-|-|28
+28|use 2099999999|off|-|28
+28|use 2099999999|use 27 1600000000|-|28
+28|use 2099999999|use 27 2099999999 x|-|28
+28|use 2099999999|use many 2099999999|-|28
+28|use 2099999999|use 27 2099999999||28
+28|use 2099999999|use 27 2099999999|0|28
+28|use 2099999999|use 27 2099999999|x|28
+ROWS
+rm -f "$GITHUB_WORKSPACE"/base/.github/merger-{early-share,workers} "$GITHUB_WORKSPACE/slots_cap"
+THIN=0
 
 # The local origin advertises a changed head for request 2, even though its
 # original commit is pinned and available in the private worker.
@@ -39,7 +97,7 @@ for i in {1..9}; do
   heads[i]=$(git -C "$src" commit-tree "$tree" -m "trial $i")
   git -C "$src" update-ref "refs/oma/req/$i" "${heads[i]}"
   git -C "$origin" fetch -q "file://$src" "refs/oma/req/$i:refs/pull/$i/head"
-  printf '%s\t%s\tfile\tadd\t%s\tnote\t%s\n' "$i" "${heads[i]}" "$$" "$src" > "$Q/req/$i"
+  printf '%s\t%s\tfile\tadd\t%s\tnote\t%s\n' "$i" "${heads[i]}" "$$" "$src" > "$Q/req/$i.1.1"
 done
 git -C "$origin" update-ref refs/heads/main "${heads[1]}"
 git -C "$origin" update-ref refs/pull/2/head "${heads[1]}"
@@ -49,7 +107,7 @@ prepare_paced_prefix() { echo "${#REQS[@]}" >> prepared; }
 fetch_paced_refs() { echo "${2:-paced} ${group_refs[*]}" >> fetched; }
 timeout() { echo "$*" >> local_fetch; command timeout "$@"; }
 wave() {
-  local -a REQS=(1) group_refs=(refs/heads/main refs/pull/1/head)
+  local -a REQS=(1.1.1) group_refs=(refs/heads/main refs/pull/1/head)
   : > fetched; : > prepared; : > local_fetch
   prefetch_paced_batch "$(( $(date +%s) + $1 ))"
   [[ $(cat prepared) == $'1\n9' ]]
@@ -65,12 +123,16 @@ wave 60
 [[ $(wc -l < fetched) -eq 1 && $(cat local_fetch) == *'fetch.unpackLimit=1'* ]]
 for i in {2..9}; do $G --no-lazy-fetch cat-file -e "${heads[i]}^{commit}"; done
 [[ ! -e $MYREPO/objects/info/alternates && -z $($G show-ref || :) ]]
-[[ ! -e "$Q/res/2" && -e "$Q/req/2" ]]
+[[ ! -e "$Q/res/2.1.1" && -e "$Q/req/2.1.1" ]]
 python3() { return 1; }  # Require the real ls-remote fallback.
 finish_group() { echo "$*" > deferred; }
 read_group snapshot
 confirm_paced_refs
-[[ $MAIN == "${heads[1]}" && ${REQS[*]} == '1 3 4 5 6 7 8 9' && $(cat deferred) == 'DEFER 2' ]]
+[[ $MAIN == "${heads[1]}" && $(cat deferred) == 'DEFER 2.1.1' ]]
+# The push uses the confirmed heads by request ID, not by PR number.
+expected_requests=(1.1.1 {3..9}.1.1)
+[[ ${REQS[*]} == "${expected_requests[*]}" && ${#confirmed[@]} == ${#expected_requests[@]} ]]
+for i in 1 {3..9}; do [[ ${confirmed[$i.1.1]:-} == "${heads[i]}" ]]; done
 ( OMA_SLOT_BATCH_FASTPACK=0; wave 60; [[ $(cat local_fetch) == *'fetch.unpackLimit=8'* ]] )
 $G config pack.window 3
 wave 60
