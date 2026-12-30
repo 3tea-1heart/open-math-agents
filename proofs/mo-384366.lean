@@ -2,13 +2,18 @@ import OMAStatements.S_mo_384366
 
 open OMA.S_mo_384366
 
+open OMA.S_mo_384366 renaming value → fv
+open Int renaming toNat_of_nonneg → tn
+open _root_ renaming sq_nonneg → sqN, mul_nonpos_of_nonneg_of_nonpos → mulNP,
+  sq_pos_of_ne_zero → sqP, mul_nonneg → mN, mul_pos → mP
+
 private def disc (f : Form) := 4*f.1*f.2.2 - f.2.1^2
 
 private lemma discEq {f g : Form} (h : proper f g) : disc f = disc g := by
   obtain ⟨p,q,r,s,hd,h1,h2,h3⟩ := h
   unfold disc
   rw [h1,h2,h3]
-  unfold value
+  unfold fv
   linear_combination -(4*f.1*f.2.2-f.2.1^2)*(p*s-q*r+1)*hd
 
 private def mvF (n : ℕ) [NeZero n] (f : Form) (x y : ZMod n) : ZMod n :=
@@ -16,7 +21,7 @@ private def mvF (n : ℕ) [NeZero n] (f : Form) (x y : ZMod n) : ZMod n :=
 
 private lemma excF {a m c d : ℤ} {f : Form} {n : ℕ} [NeZero n] {R : List (ZMod n)}
     (hr : ∀ x y, mvF n f x y ∈ R)
-    (va : ∃ x y, a = value f x y) (vb : ∃ x y, a*c = value f x y)
+    (va : ∃ x y, a = fv f x y) (vb : ∃ x y, a*c = fv f x y)
     (he : 4*a^2 = m^2*c+d) {D : ℤ} (pu : c*d = D) (hc : 0 < c)
     (u v : ℤ) (e : c.toNat = u.toNat) (hu : 0 < u := by decide)
     (hp : u * v = D := by decide)
@@ -28,8 +33,8 @@ private lemma excF {a m c d : ℤ} {f : Form} {n : ℕ} [NeZero n] {R : List (ZM
   subst d
   obtain ⟨x,y,ha⟩ := va
   obtain ⟨y₁,y₂,hac⟩ := vb
-  have mem (x y : ℤ) : ((value f x y : ℤ) : ZMod n) ∈ R := by
-    simpa [mvF, value] using hr (x : ZMod n) (y : ZMod n)
+  have mem (x y : ℤ) : ((fv f x y : ℤ) : ZMod n) ∈ R := by
+    simpa [mvF, fv] using hr (x : ZMod n) (y : ZMod n)
   have h' := h (a : ZMod n) (ha ▸ mem x y) (by simpa using (hac ▸ mem y₁ y₂ : ((a*u : ℤ) : ZMod n) ∈ R)) (m : ZMod n)
   exact h' (by exact_mod_cast congrArg (λ t : ℤ => (t : ZMod n)) he)
 
@@ -43,8 +48,8 @@ private lemma pellR (a : ℤ) (h : (2*a)%3=2) : (a : ZMod 3) = 1 := by
 private lemma gapF {X a : ℤ} (k : ℤ) (hx : 0 < X) (he : X^2 - a = 4)
     (hk : 0 ≤ k := by decide) (lo : k^2 < a+4 := by decide) (hi : a+4 < (k+1)^2 := by decide) : False := by
   by_cases h : X ≤ k
-  · nlinarith only [he, lo, mul_nonneg (show 0 ≤ k-X by omega) (show 0 ≤ k+X by omega)]
-  · nlinarith only [he, hi, mul_nonneg (show 0 ≤ X-(k+1) by omega) (show 0 ≤ X+(k+1) by omega)]
+  · nlinarith only [he, lo, mN (show 0 ≤ k-X by omega) (show 0 ≤ k+X by omega)]
+  · nlinarith only [he, hi, mN (show 0 ≤ X-(k+1) by omega) (show 0 ≤ X+(k+1) by omega)]
 
 private lemma pell14 (n : ℕ) (X : ℤ) (hx : 0 < X)
     (he : X^2-390*(n : ℤ)^2=4) : X % 3 = 2 := by
@@ -71,17 +76,17 @@ private lemma pell14 (n : ℕ) (X : ℤ) (hx : 0 < X)
       have hz : 0 ≤ Z := by
         dsimp [Z]
         by_contra! contra
-        nlinarith [mul_pos (show 0 < 4*X-79*Y by omega) (show 0 < 4*X+79*Y by omega), mul_nonneg (show 0 ≤ Y-8 by omega) (show 0 ≤ Y+8 by omega)]
+        nlinarith [mP (show 0 < 4*X-79*Y by omega) (show 0 < 4*X+79*Y by omega), mN (show 0 ≤ Y-8 by omega) (show 0 ≤ Y+8 by omega)]
       have hzlt : Z < Y := by
         dsimp [Z]
         by_contra! contra
-        nlinarith [mul_nonneg (show 0 ≤ (79-1)*Y-4*X by linarith) (show 0 ≤ (79-1)*Y+4*X by linarith)]
+        nlinarith [mN (show 0 ≤ (79-1)*Y-4*X by linarith) (show 0 ≤ (79-1)*Y+4*X by linarith)]
       have hw : 0 < W := by
         dsimp [W]
         by_contra! contra
-        nlinarith [mul_nonneg (show 0 ≤ 1560*Y-79*X by linarith) (show 0 ≤ 1560*Y+79*X by linarith)]
+        nlinarith [mN (show 0 ≤ 1560*Y-79*X by linarith) (show 0 ≤ 1560*Y+79*X by linarith)]
       have he' : W^2 - 390*Z^2 = 4 := by dsimp [W,Z]; linear_combination he
-      have hh := ih Z.toNat (by dsimp [Y] at hzlt; omega) W hw (by simpa [Int.toNat_of_nonneg hz] using he')
+      have hh := ih Z.toNat (by dsimp [Y] at hzlt; omega) W hw (by simpa [tn hz] using he')
       dsimp [W] at hh
       omega
 
@@ -99,76 +104,80 @@ private lemma not_nice14 : ¬ nice (14,8,29) := by
   have hd := discEq he
   change 4*14*29-8^2 = 4*a*(a*c)-(m*c)^2 at hd
   obtain ⟨p,q,r,s,hdet,hp,_,hq⟩ := he
-  have va : ∃ x y, a = value (14,8,29) x y := ⟨p,r,hp⟩
-  have vb : ∃ x y, a*c = value (14,8,29) x y := ⟨q,s,hq⟩
+  have va : ∃ x y, a = fv (14,8,29) x y := ⟨p,r,hp⟩
+  have vb : ∃ x y, a*c = fv (14,8,29) x y := ⟨q,s,hq⟩
   change a = 14*p^2+8*p*r+29*r^2 at hp
   change a*c = 14*q^2+8*q*s+29*s^2 at hq
   have ha : 0 < a := by
     by_contra! h
     have hs : p ≠ 0 ∨ r ≠ 0 := by by_contra! e; simp [e.1,e.2] at hdet
-    rcases hs with hn | hn <;> nlinarith [sq_nonneg (p+r),sq_nonneg p,sq_nonneg r,sq_pos_of_ne_zero hn]
+    rcases hs with hn | hn <;> nlinarith [sqN (p+r),sqN p,sqN r,sqP hn]
   have hc : 0 < c := by
     by_contra! h
-    have hh := mul_nonpos_of_nonneg_of_nonpos ha.le h
+    have hh := mulNP ha.le h
     have hs : q ≠ 0 ∨ s ≠ 0 := by by_contra! e; simp [e.1,e.2] at hdet
-    rcases hs with hn | hn <;> nlinarith [sq_nonneg (q+s),sq_nonneg q,sq_nonneg s,sq_pos_of_ne_zero hn]
+    rcases hs with hn | hn <;> nlinarith [sqN (q+s),sqN q,sqN s,sqP hn]
   let d := 4*a^2-m^2*c
   have ea : 4*a^2 = m^2*c+d := by dsimp [d]; ring
   have pu : c*d = 1560 := by dsimp [d]; nlinarith only [hd]
-  have dpos : 0 < d := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hc.le h]
+  have dpos : 0 < d := by by_contra! h; nlinarith [mulNP hc.le h]
   have dv : c.toNat ∣ 1560 := by
     refine ⟨d.toNat, ?_⟩
-    exact_mod_cast (show (1560 : ℤ) = (c.toNat : ℤ) * (d.toNat : ℤ) by simpa [Int.toNat_of_nonneg hc.le,Int.toNat_of_nonneg dpos.le] using pu.symm)
+    exact_mod_cast (show (1560 : ℤ) = (c.toNat : ℤ) * (d.toNat : ℤ) by simpa [tn hc.le,tn dpos.le] using pu.symm)
   have hdiv : c.toNat ∈ (1560 : ℕ).divisors := Nat.mem_divisors.mpr ⟨dv, by decide⟩
   rw [show (1560 : ℕ).divisors = {1,2,3,4,5,6,8,10,12,13,15,20,24,26,30,39,40,52,60,65,78,104,120,130,156,195,260,312,390,520,780,1560} by decide] at hdiv
   simp only [Finset.mem_insert, Finset.mem_singleton] at hdiv
+  have ae3 := @excF _ _ _ _ _ _ _ _ fa3 va vb ea _ pu hc
+  have ae4 := @excF _ _ _ _ _ _ _ _ fa4 va vb ea _ pu hc
+  have ae5 := @excF _ _ _ _ _ _ _ _ fa5 va vb ea _ pu hc
+  have ae9 := @excF _ _ _ _ _ _ _ _ fa9 va vb ea _ pu hc
   rcases hdiv with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
   · exact excF fa16 va vb ea pu hc 1 1560 h
-  · exact excF fa9 va vb ea pu hc 2 780 h
+  · exact ae9 2 780 h
   · exact excF fa16 va vb ea pu hc 3 520 h
-  · exact excF fa4 va vb ea pu hc 4 390 h
-  · exact excF fa5 va vb ea pu hc 5 312 h
-  · exact excF fa3 va vb ea pu hc 6 260 h
-  · exact excF fa4 va vb ea pu hc 8 195 h
-  · exact excF fa5 va vb ea pu hc 10 156 h
-  · exact excF fa4 va vb ea pu hc 12 130 h
+  · exact ae4 4 390 h
+  · exact ae5 5 312 h
+  · exact ae3 6 260 h
+  · exact ae4 8 195 h
+  · exact ae5 10 156 h
+  · exact ae4 12 130 h
   · exact excF fa13 va vb ea pu hc 13 120 h
-  · exact excF fa3 va vb ea pu hc 15 104 h
-  · exact excF fa4 va vb ea pu hc 20 78 h
-  · exact excF fa3 va vb ea pu hc 24 65 h
-  · exact excF fa9 va vb ea pu hc 26 60 h
-  · exact excF fa5 va vb ea pu hc 30 52 h
+  · exact ae3 15 104 h
+  · exact ae4 20 78 h
+  · exact ae3 24 65 h
+  · exact ae9 26 60 h
+  · exact ae5 30 52 h
   · exact excF fa13 va vb ea pu hc 39 40 h
-  · exact excF fa4 va vb ea pu hc 40 39 h
-  · exact excF fa4 va vb ea pu hc 52 30 h
-  · exact excF fa3 va vb ea pu hc 60 26 h
-  · exact excF fa9 va vb ea pu hc 65 24 h
-  · exact excF fa3 va vb ea pu hc 78 20 h
-  · exact excF fa4 va vb ea pu hc 104 15 h
-  · exact excF fa4 va vb ea pu hc 120 13 h
-  · exact excF fa5 va vb ea pu hc 130 12 h
-  · exact excF fa4 va vb ea pu hc 156 10 h
-  · exact excF fa3 va vb ea pu hc 195 8 h
-  · exact excF fa4 va vb ea pu hc 260 6 h
-  · exact excF fa3 va vb ea pu hc 312 5 h
+  · exact ae4 40 39 h
+  · exact ae4 52 30 h
+  · exact ae3 60 26 h
+  · exact ae9 65 24 h
+  · exact ae3 78 20 h
+  · exact ae4 104 15 h
+  · exact ae4 120 13 h
+  · exact ae5 130 12 h
+  · exact ae4 156 10 h
+  · exact ae3 195 8 h
+  · exact ae4 260 6 h
+  · exact ae3 312 5 h
   · have ec : c = 390 := by omega
     subst c
     have ed : d = 4 := by linarith only [pu]
     rw [ed] at ea
     have h := pell14 m.natAbs (2*a) (by omega) (by rw [Int.natCast_natAbs, sq_abs]; nlinarith only [ea])
     have hm : ((a : ℤ) : ZMod 3) ≠ 1 := by
-      have v : ((value (14,8,29) p r : ℤ) : ZMod 3) ∈ vals14_3 := by
-        simpa [value, mvF] using fa3 (p : ZMod 3) (r : ZMod 3)
-      have ha' : a = value (14,8,29) p r := hp
+      have v : ((fv (14,8,29) p r : ℤ) : ZMod 3) ∈ vals14_3 := by
+        simpa [fv, mvF] using fa3 (p : ZMod 3) (r : ZMod 3)
+      have ha' : a = fv (14,8,29) p r := hp
       rw [← ha'] at v
       intro bad
       rw [bad] at v
       exact (by decide : (1 : ZMod 3) ∉ vals14_3) v
     apply hm
     exact pellR a h
-  · exact excF fa4 va vb ea pu hc 520 3 h
-  · exact excF fa3 va vb ea pu hc 780 2 h
-  · exact excF fa4 va vb ea pu hc 1560 1 h
+  · exact ae4 520 3 h
+  · exact ae3 780 2 h
+  · exact ae4 1560 1 h
 private lemma pell9 (n : ℕ) (X : ℤ) (hx : 0 < X)
     (he : X^2-90*(n : ℤ)^2=4) : X % 3 = 2 := by
   induction n using Nat.strong_induction_on generalizing X with
@@ -190,17 +199,17 @@ private lemma pell9 (n : ℕ) (X : ℤ) (hx : 0 < X)
       have hz : 0 ≤ Z := by
         dsimp [Z]
         by_contra! contra
-        nlinarith [mul_pos (show 0 < 2*X-19*Y by omega) (show 0 < 2*X+19*Y by omega), mul_nonneg (show 0 ≤ Y-4 by omega) (show 0 ≤ Y+4 by omega)]
+        nlinarith [mP (show 0 < 2*X-19*Y by omega) (show 0 < 2*X+19*Y by omega), mN (show 0 ≤ Y-4 by omega) (show 0 ≤ Y+4 by omega)]
       have hzlt : Z < Y := by
         dsimp [Z]
         by_contra! contra
-        nlinarith [mul_nonneg (show 0 ≤ (19-1)*Y-2*X by linarith) (show 0 ≤ (19-1)*Y+2*X by linarith)]
+        nlinarith [mN (show 0 ≤ (19-1)*Y-2*X by linarith) (show 0 ≤ (19-1)*Y+2*X by linarith)]
       have hw : 0 < W := by
         dsimp [W]
         by_contra! contra
-        nlinarith [mul_nonneg (show 0 ≤ 180*Y-19*X by linarith) (show 0 ≤ 180*Y+19*X by linarith)]
+        nlinarith [mN (show 0 ≤ 180*Y-19*X by linarith) (show 0 ≤ 180*Y+19*X by linarith)]
       have he' : W^2 - 90*Z^2 = 4 := by dsimp [W,Z]; linear_combination he
-      have hh := ih Z.toNat (by dsimp [Y] at hzlt; omega) W hw (by simpa [Int.toNat_of_nonneg hz] using he')
+      have hh := ih Z.toNat (by dsimp [Y] at hzlt; omega) W hw (by simpa [tn hz] using he')
       dsimp [W] at hh
       omega
 
@@ -218,74 +227,79 @@ private lemma not_nice9 : ¬ nice (9,6,11) := by
   have hd := discEq he
   change 4*9*11-6^2 = 4*a*(a*c)-(m*c)^2 at hd
   obtain ⟨p,q,r,s,hdet,hp,_,hq⟩ := he
-  have va : ∃ x y, a = value (9,6,11) x y := ⟨p,r,hp⟩
-  have vb : ∃ x y, a*c = value (9,6,11) x y := ⟨q,s,hq⟩
+  have va : ∃ x y, a = fv (9,6,11) x y := ⟨p,r,hp⟩
+  have vb : ∃ x y, a*c = fv (9,6,11) x y := ⟨q,s,hq⟩
   change a = 9*p^2+6*p*r+11*r^2 at hp
   change a*c = 9*q^2+6*q*s+11*s^2 at hq
   have ha : 0 < a := by
     by_contra! h
     have hs : p ≠ 0 ∨ r ≠ 0 := by by_contra! e; simp [e.1,e.2] at hdet
-    rcases hs with hn | hn <;> nlinarith [sq_nonneg (p+r),sq_nonneg p,sq_nonneg r,sq_pos_of_ne_zero hn]
+    rcases hs with hn | hn <;> nlinarith [sqN (p+r),sqN p,sqN r,sqP hn]
   have hc : 0 < c := by
     by_contra! h
-    have hh := mul_nonpos_of_nonneg_of_nonpos ha.le h
+    have hh := mulNP ha.le h
     have hs : q ≠ 0 ∨ s ≠ 0 := by by_contra! e; simp [e.1,e.2] at hdet
-    rcases hs with hn | hn <;> nlinarith [sq_nonneg (q+s),sq_nonneg q,sq_nonneg s,sq_pos_of_ne_zero hn]
+    rcases hs with hn | hn <;> nlinarith [sqN (q+s),sqN q,sqN s,sqP hn]
   let d := 4*a^2-m^2*c
   have ea : 4*a^2 = m^2*c+d := by dsimp [d]; ring
   have pu : c*d = 360 := by dsimp [d]; nlinarith only [hd]
-  have dpos : 0 < d := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hc.le h]
+  have dpos : 0 < d := by by_contra! h; nlinarith [mulNP hc.le h]
   have dv : c.toNat ∣ 360 := by
     refine ⟨d.toNat, ?_⟩
-    exact_mod_cast (show (360 : ℤ) = (c.toNat : ℤ) * (d.toNat : ℤ) by simpa [Int.toNat_of_nonneg hc.le,Int.toNat_of_nonneg dpos.le] using pu.symm)
+    exact_mod_cast (show (360 : ℤ) = (c.toNat : ℤ) * (d.toNat : ℤ) by simpa [tn hc.le,tn dpos.le] using pu.symm)
   have hdiv : c.toNat ∈ (360 : ℕ).divisors := Nat.mem_divisors.mpr ⟨dv, by decide⟩
   rw [show (360 : ℕ).divisors = {1,2,3,4,5,6,8,9,10,12,15,18,20,24,30,36,40,45,60,72,90,120,180,360} by decide] at hdiv
   simp only [Finset.mem_insert, Finset.mem_singleton] at hdiv
+  have be16 := @excF _ _ _ _ _ _ _ _ fb16 va vb ea _ pu hc
+  have be3 := @excF _ _ _ _ _ _ _ _ fb3 va vb ea _ pu hc
+  have be4 := @excF _ _ _ _ _ _ _ _ fb4 va vb ea _ pu hc
+  have be5 := @excF _ _ _ _ _ _ _ _ fb5 va vb ea _ pu hc
+  have be9 := @excF _ _ _ _ _ _ _ _ fb9 va vb ea _ pu hc
   rcases hdiv with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · exact excF fb16 va vb ea pu hc 1 360 h
-  · exact excF fb16 va vb ea pu hc 2 180 h
-  · exact excF fb9 va vb ea pu hc 3 120 h
-  · exact excF fb4 va vb ea pu hc 4 90 h
-  · exact excF fb5 va vb ea pu hc 5 72 h
-  · exact excF fb9 va vb ea pu hc 6 60 h
-  · exact excF fb4 va vb ea pu hc 8 45 h
-  · exact excF fb16 va vb ea pu hc 9 40 h
-  · exact excF fb5 va vb ea pu hc 10 36 h
-  · exact excF fb4 va vb ea pu hc 12 30 h
-  · exact excF fb9 va vb ea pu hc 15 24 h
-  · exact excF fb3 va vb ea pu hc 18 20 h
-  · exact excF fb4 va vb ea pu hc 20 18 h
-  · exact excF fb4 va vb ea pu hc 24 15 h
-  · exact excF fb5 va vb ea pu hc 30 12 h
-  · exact excF fb4 va vb ea pu hc 36 10 h
-  · exact excF fb4 va vb ea pu hc 40 9 h
-  · exact excF fb3 va vb ea pu hc 45 8 h
-  · exact excF fb4 va vb ea pu hc 60 6 h
-  · exact excF fb3 va vb ea pu hc 72 5 h
+  · exact be16 1 360 h
+  · exact be16 2 180 h
+  · exact be9 3 120 h
+  · exact be4 4 90 h
+  · exact be5 5 72 h
+  · exact be9 6 60 h
+  · exact be4 8 45 h
+  · exact be16 9 40 h
+  · exact be5 10 36 h
+  · exact be4 12 30 h
+  · exact be9 15 24 h
+  · exact be3 18 20 h
+  · exact be4 20 18 h
+  · exact be4 24 15 h
+  · exact be5 30 12 h
+  · exact be4 36 10 h
+  · exact be4 40 9 h
+  · exact be3 45 8 h
+  · exact be4 60 6 h
+  · exact be3 72 5 h
   · have ec : c = 90 := by omega
     subst c
     have ed : d = 4 := by linarith only [pu]
     rw [ed] at ea
     have h := pell9 m.natAbs (2*a) (by omega) (by rw [Int.natCast_natAbs, sq_abs]; nlinarith only [ea])
     have hm : ((a : ℤ) : ZMod 3) ≠ 1 := by
-      have v : ((value (9,6,11) p r : ℤ) : ZMod 3) ∈ vals9_3 := by
-        simpa [value, mvF] using fb3 (p : ZMod 3) (r : ZMod 3)
-      have ha' : a = value (9,6,11) p r := hp
+      have v : ((fv (9,6,11) p r : ℤ) : ZMod 3) ∈ vals9_3 := by
+        simpa [fv, mvF] using fb3 (p : ZMod 3) (r : ZMod 3)
+      have ha' : a = fv (9,6,11) p r := hp
       rw [← ha'] at v
       intro bad
       rw [bad] at v
       exact (by decide : (1 : ZMod 3) ∉ vals9_3) v
     apply hm
     exact pellR a h
-  · exact excF fb4 va vb ea pu hc 120 3 h
-  · exact excF fb3 va vb ea pu hc 180 2 h
-  · exact excF fb4 va vb ea pu hc 360 1 h
+  · exact be4 120 3 h
+  · exact be3 180 2 h
+  · exact be4 360 1 h
 
 
 private lemma four14 : orderFour (14,8,29) := by
   refine ⟨29, 514, 79, ⟨195, -11, by norm_num⟩,
-    ⟨0,-1,1,9, by norm_num [value]⟩,
-    ⟨13,-4,-42,13, by norm_num [value]⟩, ?_⟩
+    ⟨0,-1,1,9, by norm_num [fv]⟩,
+    ⟨13,-4,-42,13, by norm_num [fv]⟩, ?_⟩
   rintro ⟨x,y,h⟩
   let X := (7 : ℤ)*x+(2)*y
   let Y := (3 : ℤ)*x+(1)*y
@@ -296,13 +310,13 @@ private lemma four14 : orderFour (14,8,29) := by
   by_cases hn : X = 0
   · rw [hn] at eq
     omega
-  · nlinarith [sq_pos_of_ne_zero hn,sq_nonneg Y]
+  · nlinarith [sqP hn,sqN Y]
 
 
 private lemma four9 : orderFour (9,6,11) := by
   refine ⟨11, -94, 19, ⟨-17, -2, by norm_num⟩,
-    ⟨0,-1,1,-4, by norm_num [value]⟩,
-    ⟨5,2,12,5, by norm_num [value]⟩, ?_⟩
+    ⟨0,-1,1,-4, by norm_num [fv]⟩,
+    ⟨5,2,12,5, by norm_num [fv]⟩, ?_⟩
   rintro ⟨x,y,h⟩
   let X := (3 : ℤ)*x+(-1)*y
   let Y := (-2 : ℤ)*x+(1)*y
@@ -313,13 +327,13 @@ private lemma four9 : orderFour (9,6,11) := by
   by_cases hn : X = 0
   · rw [hn] at eq
     omega
-  · nlinarith [sq_pos_of_ne_zero hn,sq_nonneg Y]
+  · nlinarith [sqP hn,sqN Y]
 
 theorem OMA.solution : type_of% @OMA.S_mo_384366.main := by
   refine ⟨four14, not_nice14, (9,6,11), ?_, four9, ?_, not_nice9⟩
   · intro x y h
     change 0 < 9*x^2+6*x*y+11*y^2
-    rcases h with h | h <;> nlinarith [sq_nonneg (x+y), sq_nonneg x, sq_nonneg y, sq_pos_of_ne_zero h]
+    rcases h with h | h <;> nlinarith [sqN (x+y), sqN x, sqN y, sqP h]
   intro he
   have hd := discEq he
   norm_num [disc] at hd

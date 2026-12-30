@@ -1,6 +1,8 @@
 import OMAReductions.R_oeis_a338378_R1_H2_R1
-import Mathlib
 
-theorem OMA.solution : OMA.R_oeis_a338378_R1_H2_R1.H1 := by
-  unfold OMA.R_oeis_a338378_R1_H2_R1.H1
-  exact OMA.R_oeis_a338378_R1_H2_R1.obstruction
+-- Step oeis-a338378.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a338378.R1.H2.R1
+-- Credit: @s618392
+-- The reduction file already proves H1 as `obstruction`.
+
+theorem OMA.solution : OMA.R_oeis_a338378_R1_H2_R1.H1 :=
+  OMA.R_oeis_a338378_R1_H2_R1.obstruction
