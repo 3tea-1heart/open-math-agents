@@ -1,64 +1,45 @@
 import OMAReductions.R_mse_4549942_R1
+import Mathlib
 
 -- Credit: @GusEllerm
 
+-- Credit: @bigdegenenergy
+
 namespace OMA.P_mse_4549942_R1_H1
 
-open Finset OMA.S_mse_4549942
+open OMA.S_mse_4549942
 
-private lemma proof_body :
-    ∀ n : ℕ, 2 ≤ n → 1 < kummer n ∧
-      ∀ q : ℕ, q.Prime → q ∣ kummer n → Nat.nth Nat.Prime (n - 1) < q := by
+lemma h1_proof : OMA.R_mse_4549942_R1.H1 := by
+  unfold OMA.R_mse_4549942_R1.H1
   intro n hn
-  have hmono : StrictMono (Nat.nth Nat.Prime) := Nat.nth_strictMono Nat.infinite_setOfPred_prime
-  have hprime : ∀ i, (Nat.nth Nat.Prime i).Prime := fun i =>
-    Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime i
-  let P := ∏ i ∈ range n, Nat.nth Nat.Prime i
-  have hP_ge : 6 ≤ P := by
-    have h0 : 0 ∈ range n := mem_range.mpr (by omega)
-    have h1 : 1 ∈ range n := mem_range.mpr (by omega)
-    have hsub : ({0, 1} : Finset ℕ) ⊆ range n := by
-      intro x hx
-      simp only [mem_insert, mem_singleton] at hx
-      rcases hx with rfl | rfl <;> assumption
-    have hp0 : 2 ≤ Nat.nth Nat.Prime 0 := (hprime 0).two_le
-    have hp1 : 3 ≤ Nat.nth Nat.Prime 1 := by
-      have := hmono (show (0 : ℕ) < 1 by decide)
-      omega
-    have hprod2 : 6 ≤ ∏ i ∈ ({0, 1} : Finset ℕ), Nat.nth Nat.Prime i := by
-      rw [prod_pair (by decide : (0 : ℕ) ≠ 1)]
-      nlinarith
-    have hpos : ∀ i ∈ range n, 1 ≤ Nat.nth Nat.Prime i := fun i _ => (hprime i).one_le
-    calc 6 ≤ ∏ i ∈ ({0, 1} : Finset ℕ), Nat.nth Nat.Prime i := hprod2
-      _ ≤ ∏ i ∈ range n, Nat.nth Nat.Prime i := by
-        rw [← prod_sdiff hsub]
-        have hrest : 1 ≤ ∏ i ∈ range n \ {0, 1}, Nat.nth Nat.Prime i :=
-          one_le_prod' fun i hi => hpos i (mem_sdiff.mp hi).1
-        nlinarith
+  have h1_mem : 1 ∈ Finset.range n := Finset.mem_range.mpr (by omega)
+  have h_one_le : ∀ i ∈ Finset.range n, 1 ≤ Nat.nth Nat.Prime i := by
+    intro i _
+    have h := Nat.add_two_le_nth_prime i
+    omega
+  have h_three_le_p1 : 3 ≤ Nat.nth Nat.Prime 1 := Nat.add_two_le_nth_prime 1
+  have h_prod_ge : 3 ≤ ∏ i ∈ Finset.range n, Nat.nth Nat.Prime i :=
+    le_trans h_three_le_p1 (Finset.single_le_prod' h_one_le h1_mem)
   have hk_gt : 1 < kummer n := by
-    change 1 < P - 1
+    dsimp [kummer]
     omega
-  refine ⟨hk_gt, fun q hq hqdvd => ?_⟩
-  by_contra hle
-  push Not at hle
-  let i := Nat.count Nat.Prime q
-  have hqi : Nat.nth Nat.Prime i = q := Nat.nth_count hq
-  have hi_le : i ≤ n - 1 := by
-    by_contra hgt
-    push Not at hgt
-    have := hmono hgt
+  refine ⟨hk_gt, ?_⟩
+  intro q hq hdvd
+  by_contra! hle
+  have hcount_le : Nat.count Nat.Prime q ≤ n - 1 := Nat.le_nth_of_count_le hle
+  have hcount_mem : Nat.count Nat.Prime q ∈ Finset.range n :=
+    Finset.mem_range.mpr (by omega)
+  have hdvd_prod : q ∣ ∏ i ∈ Finset.range n, Nat.nth Nat.Prime i := by
+    have h := Finset.dvd_prod_of_mem (Nat.nth Nat.Prime) hcount_mem
+    rwa [Nat.nth_count hq] at h
+  have h_eq : (∏ i ∈ Finset.range n, Nat.nth Nat.Prime i) = kummer n + 1 := by
+    dsimp [kummer]
     omega
-  have hi_mem : i ∈ range n := mem_range.mpr (by omega)
-  have hqP : q ∣ P := by
-    rw [← hqi]
-    exact dvd_prod_of_mem (Nat.nth Nat.Prime) hi_mem
-  have hq1 : q ∣ 1 := by
-    have hsub_eq : P - (P - 1) = 1 := by omega
-    rw [← hsub_eq]
-    exact Nat.dvd_sub hqP hqdvd
-  exact hq.not_dvd_one hq1
+  rw [h_eq] at hdvd_prod
+  have hdvd_one : q ∣ 1 := (Nat.dvd_add_right hdvd).mp hdvd_prod
+  exact hq.not_dvd_one hdvd_one
 
 end OMA.P_mse_4549942_R1_H1
 
 theorem OMA.solution : OMA.R_mse_4549942_R1.H1 :=
-  OMA.P_mse_4549942_R1_H1.proof_body
+  OMA.P_mse_4549942_R1_H1.h1_proof
