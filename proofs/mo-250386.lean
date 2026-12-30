@@ -1,4111 +1,2656 @@
 import OMAStatements.S_mo_250386
-import Mathlib
 
-open OMA.S_mo_250386 Set Filter MeasureTheory Topology
-open scoped Manifold ContDiff
-noncomputable section
-namespace Counter
-variable {n : ℕ}
-abbrev E (n : ℕ) := EuclideanSpace ℝ (Fin n)
-abbrev B (n : ℕ) := (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
-def J (f : E n → E n) (x : E n) := (fderiv ℝ f x).toLinearMap.det
+-- Problem: Two ways a manifold can have little symmetry
+-- Upstream: formal-conjectures statements/mo-250386.lean:0 (declaration OMA.S_mo_250386.main)
+-- Credit: @magician-blue
+-- Source: proofs/mo-454133.lean (Piola identity and determinant derivative lemmas)
 
-lemma intD {f : E n → ℝ} (hf : ContDiff ℝ 1 f) (hc : HasCompactSupport f) (v : E n) :
-    Integrable (fun x ↦ fderiv ℝ f x v) ∧ (∫ x, fderiv ℝ f x v) = 0 := by
-  have hi : Integrable (fun x ↦ fderiv ℝ f x v) :=
-    ((hf.continuous_fderiv one_ne_zero).clm_apply continuous_const).integrable_of_hasCompactSupport
-      ((hc.fderiv ℝ).comp_left (g := fun L : E n →L[ℝ] ℝ ↦ L v) rfl)
-  refine ⟨hi, ?_⟩
-  have h := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
-    (μ := volume) (f := fun _ : E n ↦ (1:ℝ)) (g := f) (v := v)
-    (by simp) (by simpa using hi)
-    (by simpa using hf.continuous.integrable_of_hasCompactSupport (μ := volume) hc)
-    (fun _ _ ↦ differentiableAt_const _) (fun x _ ↦ hf.differentiable one_ne_zero x)
-  simpa using h
 
-abbrev Form (n : ℕ) := E (n+1) [⋀^Fin n]→L[ℝ] ℝ
-def weight (u : E (n+1) → ℝ) (w : Form n) (x : E (n+1)) :=
-  extDeriv (fun y ↦ u y • w) x (B (n+1))
-def term (u : E (n+1) → ℝ) (w : Form n) (f : E (n+1) → E (n+1))
-    (i : Fin (n+1)) (x : E (n+1)) :=
-  u (f x) * w (fun j ↦ fderiv ℝ f x (i.removeNth (B (n+1)) j))
+section -- P1
+namespace M250386
+open MeasureTheory Filter Topology Set
+open scoped ContDiff
 
-lemma cdTerm {u : E (n+1) → ℝ} (hu : ContDiff ℝ 1 u) (w : Form n)
-    {f : E (n+1) → E (n+1)} (hf : ContDiff ℝ 2 f) (i : Fin (n+1)) :
-    ContDiff ℝ 1 (term u w f i) := by
-  exact (hu.comp (hf.of_le (by norm_num))).mul
-    (w.toContinuousMultilinearMap.contDiff.comp
-      (contDiff_pi.mpr fun _ ↦ (hf.fderiv_right (by norm_num : (1 : ℕ∞ω) + 1 ≤ 2)).clm_apply
-        contDiff_const))
+/-! ### Part 0: Small utility lemmas -/
 
-lemma expansion {u : E (n+1) → ℝ} (hu : ContDiff ℝ 1 u) (w : Form n)
-    {f : E (n+1) → E (n+1)} (hf : ContDiff ℝ 2 f) (x : E (n+1)) :
-    weight u w (f x) * J f x =
-    ∑ i : Fin (n+1), (-1:ℝ)^i.val * fderiv ℝ (term u w f i) x (B (n+1) i) := by
-  let a := fun y ↦ u y • w
-  have ha : Differentiable ℝ a := (hu.differentiable one_ne_zero).smul_const w
-  have hp := extDeriv_pullback (ha (f x)) (hf.contDiffAt (x := x)) (by simp)
-  have hd := ((ha (f x)).comp x (hf.differentiable (by norm_num) x)).continuousAlternatingMapCompContinuousLinearMap
-    ((hf.fderiv_right (by norm_num : (1:ℕ∞ω) + 1 ≤ 2)).differentiable one_ne_zero x)
-  have H := congrArg (fun r ↦ r (B (n+1))) hp
-  simp only [Function.comp_apply] at hd
-  rw [extDeriv_apply hd] at H
-  let A := (extDeriv a (f x)).toAlternatingMap
-  have hdet : A ((fderiv ℝ f x).toLinearMap ∘ B (n+1)) = weight u w (f x) * J f x := by
-    conv_lhs => rw [AlternatingMap.eq_smul_basis_det (B (n+1)) A]
-    rw [AlternatingMap.smul_apply, Module.Basis.det_comp, Module.Basis.det_self, mul_one]
-    rfl
-  rw [← hdet]
-  simp only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one] at H
-  exact H.symm
+lemma contDiff_finsetProd {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {ι : Type} (s : Finset ι) {n : WithTop ℕ∞} (f : ι → E → ℝ)
+    (hf : ∀ i ∈ s, ContDiff ℝ n (f i)) :
+    ContDiff ℝ n (fun x => ∏ i ∈ s, f i x) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using contDiff_const
+  | insert a s ha ih =>
+    have heq : (fun x => ∏ i ∈ insert a s, f i x) = fun x => f a x * ∏ i ∈ s, f i x := by
+      ext x; exact Finset.prod_insert ha
+    rw [heq]
+    exact (hf a (Finset.mem_insert_self a s)).mul
+      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
 
-lemma localInv {u : E (n+1) → ℝ} (hu : ContDiff ℝ 1 u) (w : Form n)
-    {f g : E (n+1) → E (n+1)} (hf : ContDiff ℝ 2 f) (hg : ContDiff ℝ 2 g)
-    {K : Set (E (n+1))} (hK : IsCompact K) (he : EqOn f g Kᶜ) :
-    (∫ x, (weight u w (f x) * J f x - weight u w (g x) * J g x)) = 0 := by
-  let a := fun i x ↦ term u w f i x - term u w g i x
-  have h (i : Fin (n+1)) := intD (f := a i)
-    ((cdTerm hu w hf i).sub (cdTerm hu w hg i)) (by
-      apply HasCompactSupport.of_support_subset_isCompact hK
-      intro x hx
-      by_contra h
-      have h' : f =ᶠ[𝓝 x] g := Filter.mem_of_superset (hK.isClosed.isOpen_compl.mem_nhds h) fun y hy ↦ he hy
-      exact hx (by simp [a, term, h'.eq_of_nhds, h'.fderiv_eq])) (B (n+1) i)
-  simp_rw [expansion hu w hf, expansion hu w hg, ← Finset.sum_sub_distrib, ← mul_sub]
-  have ha (i : Fin (n+1)) (x : E (n+1)) : fderiv ℝ (term u w f i) x (B (n+1) i) -
-      fderiv ℝ (term u w g i) x (B (n+1) i) = fderiv ℝ (a i) x (B (n+1) i) := by
-    rw [show a i = term u w f i - term u w g i from rfl,
-      fderiv_sub ((cdTerm hu w hf i).differentiable one_ne_zero x)
-        ((cdTerm hu w hg i).differentiable one_ne_zero x)]
-    rfl
-  simp_rw [ha]
-  rw [integral_finsetSum _ (fun i _ ↦ (h i).1.const_mul _)]
-  exact Finset.sum_eq_zero fun i _ ↦ by rw [integral_const_mul, (h i).2, mul_zero]
+lemma differentiableAt_finsetProd {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {ι : Type} (s : Finset ι) (f : ι → E → ℝ) (x : E)
+    (hf : ∀ i ∈ s, DifferentiableAt ℝ (f i) x) :
+    DifferentiableAt ℝ (fun y => ∏ i ∈ s, f i y) x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [differentiableAt_const]
+  | insert a s ha ih =>
+    have heq : (fun y => ∏ i ∈ insert a s, f i y) = fun y => f a y * ∏ i ∈ s, f i y := by
+      ext y; exact Finset.prod_insert ha
+    rw [heq]
+    exact (hf a (Finset.mem_insert_self a s)).mul
+      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
 
-def vol (n : ℕ) : E n [⋀^Fin n]→L[ℝ] ℝ :=
-  (B n).det.mkContinuous 1 (by
-    intro v
-    let : Fact (Module.finrank ℝ (E n) = n) := ⟨by simp [E]⟩
-    have h := (B n).orientation.abs_volumeForm_apply_le v
-    rw [Orientation.volumeForm_robust (B n).orientation (EuclideanSpace.basisFun (Fin n) ℝ) rfl] at h
-    simpa [Real.norm_eq_abs] using h)
-def slice (n : ℕ) : Form n := (vol (n+1)).curryLeft (B (n+1) 0)
+lemma matrix_det_eq_sum_row {N : ℕ} (M : Matrix (Fin N) (Fin N) ℝ) :
+    M.det = ∑ σ : Equiv.Perm (Fin N), ((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ i : Fin N, M i (σ i) := by
+  rw [← Matrix.det_transpose , Matrix.det_apply ]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  rw [Units.smul_def, zsmul_eq_mul]
+  rfl
 
-lemma weight_slice {u : E (n+1) → ℝ} (hu : ContDiff ℝ 1 u) (x : E (n+1)) :
-    weight u (slice n) x = fderiv ℝ u x (B (n+1) 0) := by
-  unfold weight
-  rw [extDeriv_apply ((hu.differentiable one_ne_zero x).smul_const _),
-    Finset.sum_eq_single (0 : Fin (n+1))]
-  · have hv : slice n (Fin.removeNth 0 (B (n+1))) = 1 := by
-      rw [slice, ContinuousAlternatingMap.curryLeft_apply_apply, Fin.removeNth_zero]
-      change vol (n+1) (Fin.cons ((B (n+1)) 0) (Fin.tail (B (n+1)))) = 1
-      rw [Fin.cons_self_tail]
-      exact (B (n+1)).det_self
-    simp only [ContinuousAlternatingMap.smul_apply, hv, smul_eq_mul, mul_one]
+lemma matrix_adjugate_eq_sum {N : ℕ} (M : Matrix (Fin N) (Fin N) ℝ) (j i : Fin N) :
+    M.adjugate j i =
+      ∑ σ : Equiv.Perm (Fin N),
+        if σ i = j then ((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ r ∈ Finset.univ.erase           i, M r (σ r) else 0 := by
+  rw [Matrix.adjugate_apply , matrix_det_eq_sum_row]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
+  have hi_val : M.updateRow i (Pi.single j 1) i (σ i) = if σ i = j then 1 else 0 := by
+    simp [Matrix.updateRow_self , Pi.single_apply]
+  have hrest : ∏ r ∈ Finset.univ.erase           i, M.updateRow i (Pi.single j 1) r (σ r) =
+      ∏ r ∈ Finset.univ.erase           i, M r (σ r) :=
+    Finset.prod_congr rfl fun r hr => by rw [Matrix.updateRow_ne (Finset.ne_of_mem_erase hr)]
+  rw [hi_val, hrest]
+  split_ifs <;> ring
+
+lemma hasFDerivAt_prodMk_const {N : ℕ} (t : ℝ) (x : Fin N → ℝ) :
+    HasFDerivAt (fun y : Fin N → ℝ => (t, y)) (ContinuousLinearMap.inr ℝ ℝ (Fin N → ℝ)) x := by
+  have h1 : HasFDerivAt (fun _ : Fin N → ℝ => t) (0 : (Fin N → ℝ) →L[ℝ] ℝ) x :=
+    hasFDerivAt_const t x
+  have h2 : HasFDerivAt (fun y : Fin N → ℝ => y) (ContinuousLinearMap.id ℝ (Fin N → ℝ)) x :=
+    hasFDerivAt_id x
+  have hprod := h1.prodMk h2
+  have heq : (0 : (Fin N → ℝ) →L[ℝ] ℝ).prod (ContinuousLinearMap.id ℝ (Fin N → ℝ)) =
+      ContinuousLinearMap.inr ℝ ℝ (Fin N → ℝ) := by
+    ext v <;> simp
+  rwa [heq] at hprod
+
+
+/-! ### Part 3: Piola identity, Jacobi derivative formula, and homotopy invariance -/
+
+/-- Partial derivative of `f : (Fin N → ℝ) → ℝ` along coordinate `j`. -/
+noncomputable def partialDeriv {N : ℕ} (f : (Fin N → ℝ) → ℝ) (j : Fin N) (x : Fin N → ℝ) : ℝ :=
+  fderiv ℝ f x (Pi.single j 1)
+
+lemma hasDerivAt_update_coord {N : ℕ} (f : (Fin N → ℝ) → ℝ) (j : Fin N) (x : Fin N → ℝ)
+    (hf : DifferentiableAt ℝ f x) :
+    HasDerivAt (fun u => f (Function.update x j u)) (partialDeriv f j x) (x j) := by
+  have hupd : HasDerivAt (fun u : ℝ => Function.update x j u) (Pi.single j (1 : ℝ)) (x j) := by
+    have heq : (fun u : ℝ => Function.update x j u) =
+        fun u => x + (u - x j) • Pi.single j (1 : ℝ) := by
+      ext u i
+      by_cases hij : i = j
+      · subst hij; simp
+      · simp [Function.update_of_ne hij, Pi.single_eq_of_ne hij]
+    rw [heq]
+    have h1 : HasDerivAt (fun u : ℝ => (u - x j) • Pi.single (M := fun _ => ℝ) j (1 : ℝ))
+        ((1 : ℝ) • Pi.single (M := fun _ => ℝ) j (1 : ℝ)) (x j) :=
+      ((hasDerivAt_id' (x j)).sub_const (x j)).smul_const (Pi.single (M := fun _ => ℝ) j (1 : ℝ))
+    have h2 : HasDerivAt (fun u : ℝ => x + (u - x j) • Pi.single (M := fun _ => ℝ) j (1 : ℝ))
+        (0 + (1 : ℝ) • Pi.single (M := fun _ => ℝ) j (1 : ℝ)) (x j) :=
+      (hasDerivAt_const (x j) x).fun_add h1
+    simpa only [zero_add, one_smul] using h2
+  have hf' : HasFDerivAt f (fderiv ℝ f x) (Function.update x j (x j)) := by
+    simpa [Function.update_eq_self ] using hf.hasFDerivAt
+  exact hf'.comp_hasDerivAt (x j) hupd
+
+/-- Schwarz symmetry of mixed partial derivatives for `C^∞` functions on `E`. -/
+lemma fderiv_partial_comm {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {g : E → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g) (p v w : E) :
+    fderiv ℝ (fun q => fderiv ℝ g q v) p w = fderiv ℝ (fun q => fderiv ℝ g q w) p v := by
+  have hsymm : IsSymmSndFDerivAt ℝ g p :=
+    (hg.contDiffAt).isSymmSndFDerivAt (by
+      have h2 : minSmoothness ℝ 2 ≤ ((2 : ℕ) : WithTop ℕ∞) := by simp
+      exact h2.trans (WithTop.coe_le_coe.mpr le_top))
+  have hdiff : DifferentiableAt ℝ (fderiv ℝ g) p :=
+    ((hg.contDiffAt).fderiv_right (m := (1 : ℕ)) (by
+      have : ((1 : ℕ) : WithTop ℕ∞) + 1 = ((2 : ℕ) : WithTop ℕ∞) := by norm_cast
+      rw [this]; exact WithTop.coe_le_coe.mpr le_top)).differentiableAt (by simp)
+  have hv : fderiv ℝ (fun q => fderiv ℝ g q v) p =
+      (ContinuousLinearMap.apply ℝ ℝ v).comp (fderiv ℝ (fderiv ℝ g) p) :=
+    ((ContinuousLinearMap.apply ℝ ℝ v).hasFDerivAt.comp p hdiff.hasFDerivAt).fderiv
+  have hw : fderiv ℝ (fun q => fderiv ℝ g q w) p =
+      (ContinuousLinearMap.apply ℝ ℝ w).comp (fderiv ℝ (fderiv ℝ g) p) :=
+    ((ContinuousLinearMap.apply ℝ ℝ w).hasFDerivAt.comp p hdiff.hasFDerivAt).fderiv
+  rw [hv, hw]
+  exact hsymm.eq w v
+
+/-- **Piola identity**: for any `C^∞` map `h : (Fin N → ℝ) → (Fin N → ℝ)` with Jacobian matrix
+`J x i j = ∂_j h_i (x)`, for every row `i : Fin N`, `∑ j, ∂_j (adjugate (J x) j i) = 0`. -/
+lemma piola_identity {N : ℕ} (h : (Fin N → ℝ) → (Fin N → ℝ))
+    (hh : ContDiff ℝ (⊤ : ℕ∞) h) (x : Fin N → ℝ) (i : Fin N) :
+    ∑ j : Fin N, partialDeriv (fun y => (LinearMap.toMatrix' (fderiv ℝ h y).toLinearMap).adjugate j i) j x = 0 := by
+  let J : (Fin N → ℝ) → Matrix (Fin N) (Fin N) ℝ :=
+    fun y => LinearMap.toMatrix' (fderiv ℝ h y).toLinearMap
+  have hJ_entry : ∀ y r c, J y r c = partialDeriv (fun z => h z r) c y := by
+    intro y r c
+    dsimp only [J]
+    rw [LinearMap.toMatrix'_apply]
+    change fderiv ℝ h y (Pi.single c 1) r = fderiv ℝ (fun z => h z r) y (Pi.single c 1)
+    have hdiff : DifferentiableAt ℝ h y := (hh.differentiable (by simp)) y
+    have hproj : HasFDerivAt (fun z => h z r)
+        ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N => ℝ) r).comp (fderiv ℝ h y)) y :=
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N => ℝ) r).hasFDerivAt.comp y hdiff.hasFDerivAt
+    rw [hproj.fderiv]; rfl
+  have hJ_smooth : ∀ r c, ContDiff ℝ (⊤ : ℕ∞) (fun y => J y r c) := by
+    intro r c
+    let eval_rc : ((Fin N → ℝ) →L[ℝ] (Fin N → ℝ)) →L[ℝ] ℝ :=
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N => ℝ) r).comp
+        (ContinuousLinearMap.apply ℝ (Fin N → ℝ) (Pi.single c 1))
+    have h1 : ContDiff ℝ (⊤ : ℕ∞) (fun y => eval_rc (fderiv ℝ h y)) :=
+      eval_rc.contDiff.comp (hh.fderiv_right (m := (⊤ : ℕ∞)) (by norm_cast))
+    have heq : (fun y => J y r c) = fun y => eval_rc (fderiv ℝ h y) := by
+      ext y; simp [J, eval_rc, LinearMap.toMatrix'_apply]
+    rwa [heq]
+  have hJ_diff : ∀ y r c, DifferentiableAt ℝ (fun z => J z r c) y :=
+    fun y r c => (hJ_smooth r c).differentiable (by simp) y
+  have hderiv_adj : ∀ j : Fin N,
+      partialDeriv (fun y => (J y).adjugate j i) j x =
+      ∑ σ : Equiv.Perm (Fin N),
+        if σ i = j then
+          ((Equiv.Perm.sign σ : ℤ) : ℝ) *
+            ∑ s ∈ Finset.univ.erase           i,
+              partialDeriv (fun y => J y s (σ s)) j x *
+                ∏ r ∈ (Finset.univ.erase           i).erase s, J x r (σ r)
+        else 0 := by
+    intro j
+    have hfun : (fun y => (J y).adjugate j i) =
+        fun y => ∑ σ : Equiv.Perm (Fin N),
+          if σ i = j then ((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ r ∈ Finset.univ.erase           i, J y r (σ r) else 0 :=
+      funext fun y => matrix_adjugate_eq_sum (J y) j i
+    have hterm_deriv : ∀ σ : Equiv.Perm (Fin N),
+        HasDerivAt (fun u =>
+          if σ i = j then ((Equiv.Perm.sign σ : ℤ) : ℝ) *
+            ∏ r ∈ Finset.univ.erase           i, J (Function.update x j u) r (σ r) else 0)
+          (if σ i = j then ((Equiv.Perm.sign σ : ℤ) : ℝ) *
+            ∑ s ∈ Finset.univ.erase           i,
+              partialDeriv (fun y => J y s (σ s)) j x *
+                ∏ r ∈ (Finset.univ.erase           i).erase s, J x r (σ r) else 0) (x j) := by
+      intro σ
+      by_cases hσ : σ i = j
+      · simp only [hσ, ↓reduceIte]
+        have hprod := HasDerivAt.finsetProd (u := Finset.univ.erase           i)
+          (f := fun r u => J (Function.update x j u) r (σ r))
+          (f' := fun r => partialDeriv (fun y => J y r (σ r)) j x)
+          (fun r _ => hasDerivAt_update_coord (fun y => J y r (σ r)) j x (hJ_diff x r (σ r)))
+        simpa [Function.update_eq_self , mul_comm] using
+          (hprod.const_mul ((Equiv.Perm.sign σ : ℤ) : ℝ))
+      · simp only [hσ, ↓reduceIte]
+        exact hasDerivAt_const (x j) 0
+    have hsum_deriv : HasDerivAt (fun u => (J (Function.update x j u)).adjugate j i)
+        (∑ σ : Equiv.Perm (Fin N),
+          if σ i = j then
+            ((Equiv.Perm.sign σ : ℤ) : ℝ) *
+              ∑ s ∈ Finset.univ.erase           i,
+                partialDeriv (fun y => J y s (σ s)) j x *
+                  ∏ r ∈ (Finset.univ.erase           i).erase s, J x r (σ r)
+          else 0) (x j) := by
+      have h1 := HasDerivAt.fun_sum (u := Finset.univ ) fun σ _ => hterm_deriv σ
+      simpa [← matrix_adjugate_eq_sum] using h1
+    have hdiff_adj : DifferentiableAt ℝ (fun y => (J y).adjugate j i) x := by
+      rw [hfun]
+      refine DifferentiableAt.fun_sum fun σ _ => ?_
+      split_ifs
+      · exact (differentiableAt_finsetProd (Finset.univ.erase           i) (fun r y => J y r (σ r)) x
+          fun r _ => hJ_diff x r (σ r)).const_mul _
+      · exact differentiableAt_const 0
+    exact (hasDerivAt_update_coord _ j x hdiff_adj).unique hsum_deriv
+  change ∑ j : Fin N, partialDeriv (fun y => (J y).adjugate j i) j x = 0
+  simp_rw [hderiv_adj]
+  rw [Finset.sum_comm ]
+  have hcollapse : ∀ σ : Equiv.Perm (Fin N),
+      (∑ j : Fin N, if σ i = j then
+          ((Equiv.Perm.sign σ : ℤ) : ℝ) *
+            ∑ s ∈ Finset.univ.erase           i,
+              partialDeriv (fun y => J y s (σ s)) j x *
+                ∏ r ∈ (Finset.univ.erase           i).erase s, J x r (σ r)
+        else 0) =
+      ∑ s ∈ Finset.univ.erase           i,
+        ((Equiv.Perm.sign σ : ℤ) : ℝ) *
+          partialDeriv (fun y => J y s (σ s)) (σ i) x *
+            ∏ r ∈ (Finset.univ.erase           i).erase s, J x r (σ r) := by
+    intro σ
+    rw [Finset.sum_ite_eq Finset.univ (σ i), if_pos (Finset.mem_univ _), Finset.mul_sum ]
+    refine Finset.sum_congr rfl fun s _ => by ring
+  simp_rw [hcollapse]
+  rw [Finset.sum_comm ]
+  refine Finset.sum_eq_zero fun s hs => ?_
+  have hsi : s ≠ i := Finset.ne_of_mem_erase hs
+  let F : Equiv.Perm (Fin N) → ℝ := fun σ =>
+    ((Equiv.Perm.sign σ : ℤ) : ℝ) *
+      partialDeriv (fun y => J y s (σ s)) (σ i) x *
+        ∏ r ∈ (Finset.univ.erase           i).erase s, J x r (σ r)
+  have hF_swap : ∀ σ : Equiv.Perm (Fin N), F (σ * Equiv.swap i s) = -F σ := by
+    intro σ
+    have hsign : ((Equiv.Perm.sign (σ * Equiv.swap i s) : ℤ) : ℝ) = -((Equiv.Perm.sign σ : ℤ) : ℝ) := by
+      rw [map_mul, Equiv.Perm.sign_swap hsi.symm]
+      push_cast
+      ring
+    have hsw_i : (σ * Equiv.swap i s) i = σ s := by simp
+    have hsw_s : (σ * Equiv.swap i s) s = σ i := by simp
+    have hsw_r : ∀ r ∈ (Finset.univ.erase           i).erase s, (σ * Equiv.swap i s) r = σ r := by
+      intro r hr
+      have hrs : r ≠ s := Finset.ne_of_mem_erase hr
+      have hri : r ≠ i := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hr)
+      simp [Equiv.swap_apply_of_ne_of_ne hri hrs]
+    have hprod_eq : ∏ r ∈ (Finset.univ.erase           i).erase s, J x r ((σ * Equiv.swap i s) r) =
+        ∏ r ∈ (Finset.univ.erase           i).erase s, J x r (σ r) :=
+      Finset.prod_congr rfl fun r hr => by rw [hsw_r r hr]
+    have hcomm : partialDeriv (fun y => J y s (σ i)) (σ s) x =
+        partialDeriv (fun y => J y s (σ s)) (σ i) x := by
+      have hs_smooth : ContDiff ℝ (⊤ : ℕ∞) (fun y => h y s) :=
+        (contDiff_apply ℝ ℝ s).comp hh
+      have heq1 : (fun y => J y s (σ i)) = fun y => fderiv ℝ (fun z => h z s) y (Pi.single (σ i) 1) :=
+        funext fun y => hJ_entry y s (σ i)
+      have heq2 : (fun y => J y s (σ s)) = fun y => fderiv ℝ (fun z => h z s) y (Pi.single (σ s) 1) :=
+        funext fun y => hJ_entry y s (σ s)
+      dsimp only [partialDeriv]
+      rw [heq1, heq2]
+      exact fderiv_partial_comm hs_smooth x (Pi.single (σ i) 1) (Pi.single (σ s) 1)
+    dsimp only [F]
+    rw [hsign, hsw_i, hsw_s, hprod_eq, hcomm]
+    ring
+  have hsum_eq : ∑ σ : Equiv.Perm (Fin N), F σ = ∑ σ : Equiv.Perm (Fin N), F (σ * Equiv.swap i s) := by
+    refine Fintype.sum_equiv (Equiv.mulRight (Equiv.swap i s)) _ _ fun σ => ?_
     simp
-  · intro i _ hi
-    have hv : slice n (i.removeNth (B (n+1))) = 0 := by
-      rw [slice, ContinuousAlternatingMap.curryLeft_apply_apply]
-      obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq (Ne.symm hi)
-      apply ContinuousAlternatingMap.map_eq_zero_of_eq _ _ (i := 0) (j := j.succ) _ (Fin.succ_ne_zero j).symm
-      simp [Fin.removeNth, hj]
-    simp only [ContinuousAlternatingMap.smul_apply, hv, smul_eq_mul, mul_zero]
+  have hneg : ∑ σ : Equiv.Perm (Fin N), F σ = -(∑ σ : Equiv.Perm (Fin N), F σ) := by
+    calc ∑ σ : Equiv.Perm (Fin N), F σ
+        = ∑ σ : Equiv.Perm (Fin N), F (σ * Equiv.swap i s) := hsum_eq
+      _ = ∑ σ : Equiv.Perm (Fin N), -F σ := Finset.sum_congr rfl fun σ _ => hF_swap σ
+      _ = -(∑ σ : Equiv.Perm (Fin N), F σ) := Finset.sum_neg_distrib F
+  linarith
+
+/-- **Jacobi's derivative formula** for a smooth matrix family `M : ℝ → Matrix (Fin N) (Fin N) ℝ`:
+`HasDerivAt (fun s => (M s).det) (∑ i, ∑ j, (M t).adjugate j i * M' i j) t`. -/
+lemma hasDerivAt_det_matrix {N : ℕ} {M : ℝ → Matrix (Fin N) (Fin N) ℝ}
+    {M' : Matrix (Fin N) (Fin N) ℝ} {t : ℝ}
+    (hM : ∀ i j, HasDerivAt (fun s => M s i j) (M' i j) t) :
+    HasDerivAt (fun s => (M s).det) (∑ i : Fin N, ∑ j : Fin N, (M t).adjugate j i * M' i j) t := by
+  have hterm : ∀ σ : Equiv.Perm (Fin N),
+      HasDerivAt (fun s => ((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ i : Fin N, M s i (σ i))
+        (((Equiv.Perm.sign σ : ℤ) : ℝ) *
+          ∑ i : Fin N, M' i (σ i) * ∏ r ∈ Finset.univ.erase           i, M t r (σ r)) t := by
+    intro σ
+    have hprod := HasDerivAt.finsetProd (u := Finset.univ )
+      (f := fun i s => M s i (σ i)) (f' := fun i => M' i (σ i)) (fun i _ => hM i (σ i))
+    simpa [mul_comm] using hprod.const_mul ((Equiv.Perm.sign σ : ℤ) : ℝ)
+  have hsum := HasDerivAt.fun_sum (u := Finset.univ ) fun σ _ => hterm σ
+  refine (hsum.congr_of_eventuallyEq (Eventually.of_forall fun s => matrix_det_eq_sum_row (M s))).congr_deriv ?_
+  symm
+  calc ∑ i : Fin N, ∑ j : Fin N, (M t).adjugate j i * M' i j
+      = ∑ i : Fin N, ∑ j : Fin N,
+          (∑ σ : Equiv.Perm (Fin N),
+            if σ i = j then ((Equiv.Perm.sign σ : ℤ) : ℝ) *
+              (M' i j * ∏ r ∈ Finset.univ.erase           i, M t r (σ r)) else 0) := by
+        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+        rw [matrix_adjugate_eq_sum (M t) j i, Finset.sum_mul ]
+        refine Finset.sum_congr rfl fun σ _ => ?_
+        split_ifs <;> ring
+    _ = ∑ i : Fin N, ∑ σ : Equiv.Perm (Fin N),
+          ((Equiv.Perm.sign σ : ℤ) : ℝ) * (M' i (σ i) * ∏ r ∈ Finset.univ.erase           i, M t r (σ r)) := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Finset.sum_comm ]
+        refine Finset.sum_congr rfl fun σ _ => ?_
+        rw [Finset.sum_ite_eq Finset.univ (σ i), if_pos (Finset.mem_univ _)]
+    _ = ∑ σ : Equiv.Perm (Fin N), ((Equiv.Perm.sign σ : ℤ) : ℝ) *
+          ∑ i : Fin N, M' i (σ i) * ∏ r ∈ Finset.univ.erase           i, M t r (σ r) := by
+        rw [Finset.sum_comm ]
+        refine Finset.sum_congr rfl fun σ _ => by rw [Finset.mul_sum ]
+
+
+/-! ### Time derivative of the Jacobian determinant is a divergence -/
+
+/-- Jacobian matrix of `H (t, ·)`. -/
+noncomputable def Jm {N : ℕ} (H : ℝ × (Fin N → ℝ) → (Fin N → ℝ)) (t : ℝ) (x : Fin N → ℝ) :
+    Matrix (Fin N) (Fin N) ℝ := LinearMap.toMatrix' (fderiv ℝ (fun y => H (t, y)) x).toLinearMap
+
+/-- The vector field `adj(DH_t) ∂_t H`. -/
+noncomputable def Wf {N : ℕ} (H : ℝ × (Fin N → ℝ) → (Fin N → ℝ)) (t : ℝ) (x : Fin N → ℝ) :
+    Fin N → ℝ := fun j => ∑ i, (Jm H t x).adjugate j i * fderiv ℝ (fun p => H p i) (t, x) (1, 0)
+
+lemma Jm_det {N : ℕ} (H : ℝ × (Fin N → ℝ) → (Fin N → ℝ)) (t : ℝ) (x : Fin N → ℝ) :
+    (Jm H t x).det = (fderiv ℝ (fun y => H (t, y)) x).det := by
+  rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix']; rfl
+
+lemma Jm_eq {N : ℕ} {H : ℝ × (Fin N → ℝ) → (Fin N → ℝ)} (hH : ContDiff ℝ (⊤ : ℕ∞) H) (t x i j) :
+    Jm H t x i j = fderiv ℝ (fun p : ℝ × (Fin N → ℝ) => H p i) (t, x) (0, Pi.single j 1) := by
+  dsimp only [Jm]
+  rw [LinearMap.toMatrix'_apply]
+  change fderiv ℝ (fun y => H (t, y)) x (Pi.single j 1) i = _
+  have hHdiff : DifferentiableAt ℝ H (t, x) := hH.differentiable (by simp) (t, x)
+  have hcomp : HasFDerivAt (fun y => H (t, y))
+      ((fderiv ℝ H (t, x)).comp (ContinuousLinearMap.inr ℝ ℝ (Fin N → ℝ))) x :=
+    hHdiff.hasFDerivAt.comp x (hasFDerivAt_prodMk_const t x)
+  have hcomp_i : HasFDerivAt (fun p : ℝ × (Fin N → ℝ) => H p i)
+      ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N => ℝ) i).comp (fderiv ℝ H (t, x))) (t, x) :=
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N => ℝ) i).hasFDerivAt.comp (t, x) hHdiff.hasFDerivAt
+  rw [hcomp.fderiv, hcomp_i.fderiv]
+  rfl
+
+lemma contDiff_comp_i {N : ℕ} {H : ℝ × (Fin N → ℝ) → (Fin N → ℝ)} (hH : ContDiff ℝ (⊤ : ℕ∞) H) (i) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin N → ℝ) => H q i) := (contDiff_apply ℝ ℝ i).comp hH
+
+lemma contDiff_fderiv_app {N : ℕ} {H : ℝ × (Fin N → ℝ) → (Fin N → ℝ)} (hH : ContDiff ℝ (⊤ : ℕ∞) H) (i v) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun p => fderiv ℝ (fun q : ℝ × (Fin N → ℝ) => H q i) p v) :=
+  (ContinuousLinearMap.apply ℝ ℝ v).contDiff.comp
+    ((contDiff_comp_i hH i).fderiv_right (m := (⊤ : ℕ∞)) (by norm_cast))
+
+lemma contDiff_Jm {N : ℕ} {H : ℝ × (Fin N → ℝ) → (Fin N → ℝ)} (hH : ContDiff ℝ (⊤ : ℕ∞) H) (i j) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin N → ℝ) => Jm H p.1 p.2 i j) := by
+  rw [show (fun p : ℝ × (Fin N → ℝ) => Jm H p.1 p.2 i j) =
+    fun p => fderiv ℝ (fun q : ℝ × (Fin N → ℝ) => H q i) p (0, Pi.single j 1) from
+      funext fun p => Jm_eq hH p.1 p.2 i j]
+  exact contDiff_fderiv_app hH i _
+
+lemma contDiff_adj {N : ℕ} {H : ℝ × (Fin N → ℝ) → (Fin N → ℝ)} (hH : ContDiff ℝ (⊤ : ℕ∞) H) (j i) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin N → ℝ) => (Jm H p.1 p.2).adjugate j i) := by
+  rw [show (fun p : ℝ × (Fin N → ℝ) => (Jm H p.1 p.2).adjugate j i) =
+      fun p => ∑ σ : Equiv.Perm (Fin N), if σ i = j then ((Equiv.Perm.sign σ : ℤ) : ℝ) *
+          ∏ r ∈ Finset.univ.erase i, Jm H p.1 p.2 r (σ r) else 0 from
+    funext fun p => matrix_adjugate_eq_sum (Jm H p.1 p.2) j i]
+  refine ContDiff.sum fun σ _ => ?_
+  split_ifs
+  · exact contDiff_const.mul (contDiff_finsetProd (Finset.univ.erase i)
+      (fun r (p : ℝ × (Fin N → ℝ)) => Jm H p.1 p.2 r (σ r)) fun r _ => contDiff_Jm hH r (σ r))
+  · exact contDiff_const
+
+lemma contDiff_Wf {N : ℕ} {H : ℝ × (Fin N → ℝ) → (Fin N → ℝ)} (hH : ContDiff ℝ (⊤ : ℕ∞) H) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin N → ℝ) => Wf H p.1 p.2) :=
+  contDiff_pi.2 fun j => ContDiff.sum fun i _ => (contDiff_adj hH j i).mul (contDiff_fderiv_app hH i _)
+
+lemma contDiff_slice {N : ℕ} {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : ℝ × (Fin N → ℝ) → F} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (t : ℝ) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun y => f (t, y)) := hf.comp (contDiff_const.prodMk contDiff_id)
+
+/-- `∂_t det(DH_t) = div(adj(DH_t) ∂_t H)`. -/
+theorem hasDerivAt_det_Jm {N : ℕ} {H : ℝ × (Fin N → ℝ) → (Fin N → ℝ)} (hH : ContDiff ℝ (⊤ : ℕ∞) H)
+    (t : ℝ) (x : Fin N → ℝ) :
+    HasDerivAt (fun s => (Jm H s x).det) (∑ j, partialDeriv (fun y => Wf H t y j) j x) t := by
+  have hdtJ : ∀ i j, HasDerivAt (fun s => Jm H s x i j)
+      (partialDeriv (fun y => fderiv ℝ (fun p => H p i) (t, y) (1, 0)) j x) t := by
+    intro i j
+    have hdiff : DifferentiableAt ℝ (fun p : ℝ × (Fin N → ℝ) => Jm H p.1 p.2 i j) (t, x) :=
+      (contDiff_Jm hH i j).differentiable (by simp) (t, x)
+    have hins : HasDerivAt (fun s : ℝ => (s, x)) ((1 : ℝ), (0 : Fin N → ℝ)) t :=
+      (hasDerivAt_id t).prodMk (hasDerivAt_const t x)
+    refine (hdiff.hasFDerivAt.comp_hasDerivAt t hins).congr_deriv ?_
+    rw [show (fun p : ℝ × (Fin N → ℝ) => Jm H p.1 p.2 i j) =
+      fun p => fderiv ℝ (fun q : ℝ × (Fin N → ℝ) => H q i) p (0, Pi.single j 1) from
+        funext fun p => Jm_eq hH p.1 p.2 i j, fderiv_partial_comm (contDiff_comp_i hH i)]
+    have hd : DifferentiableAt ℝ (fun p => fderiv ℝ (fun q => H q i) p (1, 0)) (t, x) :=
+      (contDiff_fderiv_app hH i _).differentiable (by simp) (t, x)
+    have hcomp := hd.hasFDerivAt.comp x (hasFDerivAt_prodMk_const t x)
+    change _ = fderiv ℝ ((fun p => fderiv ℝ (fun q => H q i) p (1, 0)) ∘ fun y => (t, y)) x
+      (Pi.single j 1)
+    rw [hcomp.fderiv]
     simp
-  · simp
+  refine (hasDerivAt_det_matrix hdtJ).congr_deriv ?_
+  have hW : ∀ j, partialDeriv (fun y => Wf H t y j) j x =
+      ∑ i, (partialDeriv (fun y => (Jm H t y).adjugate j i) j x * fderiv ℝ (fun p => H p i) (t, x) (1, 0) +
+        (Jm H t x).adjugate j i * partialDeriv (fun y => fderiv ℝ (fun p => H p i) (t, y) (1, 0)) j x) := by
+    intro j
+    have h1 : ∀ i, HasFDerivAt (fun y => (Jm H t y).adjugate j i) _ x := fun i =>
+      ((contDiff_slice (contDiff_adj hH j i) t).differentiable (by simp) x).hasFDerivAt
+    have h2 : ∀ i, HasFDerivAt (fun y => fderiv ℝ (fun p => H p i) (t, y) (1, 0)) _ x := fun i =>
+      ((contDiff_slice (contDiff_fderiv_app hH i _) t).differentiable (by simp) x).hasFDerivAt
+    have h3 := HasFDerivAt.fun_sum (u := Finset.univ) fun i _ => (h1 i).fun_mul (h2 i)
+    unfold partialDeriv Wf
+    rw [h3.fderiv]
+    simp only [ContinuousLinearMap.sum_apply, ContinuousLinearMap.add_apply,
+      ContinuousLinearMap.smul_apply, smul_eq_mul]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  simp_rw [hW, Finset.sum_add_distrib]
+  rw [Finset.sum_comm (f := fun j i => partialDeriv (fun y => (Jm H t y).adjugate j i) j x * _)]
+  have h0 : ∑ i, ∑ j, partialDeriv (fun y => (Jm H t y).adjugate j i) j x *
+      fderiv ℝ (fun p => H p i) (t, x) (1, 0) = 0 := by
+    refine Finset.sum_eq_zero fun i _ => ?_
+    rw [← Finset.sum_mul]
+    have := piola_identity (fun y => H (t, y)) (contDiff_slice hH t) x i
+    unfold Jm
+    rw [this, zero_mul]
+  rw [h0, zero_add, Finset.sum_comm]
 
-open Metric
-lemma testFn (n : ℕ) : ∃ u : E (n+1) → ℝ, ContDiff ℝ 1 u ∧
-    (0 < ∫ x, weight u (slice n) x) ∧
-    ∀ x, 4 ≤ ‖x‖ → weight u (slice n) x = 0 := by
-  let b : ContDiffBump (0:ℝ) := ⟨1, 2, by norm_num, by norm_num⟩
-  let c : ContDiffBump (0:E (n+1)) := ⟨1, 2, by norm_num, by norm_num⟩
-  let p : E (n+1) →L[ℝ] ℝ := EuclideanSpace.proj 0
-  let e := B (n+1) 0
-  have pe : p e = 1 := by simp [e,p]
-  have en : ‖e‖ = 1 := by simp [e]
-  let q := ContinuousLinearMap.id ℝ (E (n+1)) - p.smulRight e
-  have qe : q e = 0 := by simp [q, pe]
-  let U := fun z : ℝ ↦ ∫ t in (0:ℝ)..z, b t
-  have dU (z) : HasDerivAt U (b z) z := intervalIntegral.integral_hasDerivAt_right
-    (b.continuous.intervalIntegrable _ _) b.continuous.stronglyMeasurable.stronglyMeasurableAtFilter
-    b.continuous.continuousAt
-  have hU : ContDiff ℝ 1 U := contDiff_one_iff_deriv.mpr
-    ⟨fun z ↦ (dU z).differentiableAt, by rw [show deriv U = b from funext fun z ↦ (dU z).deriv]; exact b.continuous⟩
-  let u := fun x ↦ U (p x) * c (q x)
-  have hu : ContDiff ℝ 1 u := (hU.comp p.contDiff).mul (c.contDiff.comp q.contDiff)
-  have hw (x) : weight u (slice n) x = b (p x) * c (q x) := by
-    rw [weight_slice hu]
-    have D := ((dU (p x)).comp_hasFDerivAt x p.hasFDerivAt).mul
-      (((c.contDiff (n := 1)).differentiable one_ne_zero (q x)).hasFDerivAt.comp x q.hasFDerivAt)
-    change fderiv ℝ ((U ∘ p) * (⇑c ∘ q)) x e = _
-    rw [D.fderiv]
-    simp [pe, qe, mul_comm]
-  have hz (x) (hx : 4 ≤ ‖x‖) : weight u (slice n) x = 0 := by
-    rw [hw]
-    by_cases hp : 2 ≤ ‖p x‖
-    · rw [b.zero_of_le_dist (by simpa [b] using hp), zero_mul]
-    have hq : 2 ≤ ‖q x‖ := by
-      have h := norm_add_le (q x) (p x • e)
-      rw [show q x + p x • e = x from sub_add_cancel _ _, norm_smul, en] at h
-      linarith
-    rw [c.zero_of_le_dist (by simpa [c] using hq), mul_zero]
-  refine ⟨u, hu, ?_, hz⟩
-  have hcont : Continuous (weight u (slice n)) := by
-    rw [funext hw]
-    exact (b.continuous.comp p.continuous).mul (c.continuous.comp q.continuous)
-  refine hcont.integral_pos_of_hasCompactSupport_nonneg_nonzero
-    (HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall 0 4) ?_) ?_ (x := 0) ?_
-  · intro x hx
-    rw [mem_closedBall, dist_zero_right]
-    exact le_of_not_ge fun h ↦ hx (hz x h)
-  · intro x
-    rw [Pi.zero_apply, hw]
-    exact mul_nonneg b.nonneg c.nonneg
-  · rw [hw, map_zero, map_zero, b.eventuallyEq_one.eq_of_nhds, c.eventuallyEq_one.eq_of_nhds]
-    norm_num
+end M250386
+end -- P1
 
-lemma fullRank {f : E (n+1) → E (n+1)} (hf : ContDiff ℝ 2 f)
-    {C : ℝ} (hc : ∀ x, ‖f x - x‖ ≤ C) : ∃ x, J f x ≠ 0 := by
-  obtain ⟨u, hu, hpos, hz⟩ := testFn n
-  by_contra! h
-  have c0 : 0 ≤ C := (norm_nonneg _).trans (hc 0)
-  let b : ContDiffBump (0:E (n+1)) := ⟨C+5,C+6, by linarith, by linarith⟩
-  let g := fun x ↦ x + b x • (f x - x)
-  have hg : ContDiff ℝ 2 g := contDiff_id.add (b.contDiff.smul (hf.sub contDiff_id))
-  have H := localInv hu (slice n) contDiff_id hg (isCompact_closedBall 0 b.rOut)
-    (by intro x hx; simp [g,b.zero_of_le_dist (le_of_not_ge hx)])
-  have eq (x) : weight u (slice n) (g x) * J g x = 0 := by
-    by_cases hx : x ∈ ball 0 b.rIn
-    · have he : g =ᶠ[𝓝 x] f := by
-        filter_upwards [b.eventuallyEq_one_of_mem_ball hx] with y hy
-        simp [g,hy]
-      rw [show J g x = J f x from congrArg (fun L : E (n+1) →L[ℝ] E (n+1) ↦ L.toLinearMap.det) he.fderiv_eq, h, mul_zero]
-    · rw [hz, zero_mul]
-      have hm := norm_sub_norm_le x (g x)
-      have hs : x - g x = -(b x • (f x - x)) := by simp [g]
-      rw [hs, norm_neg, norm_smul, Real.norm_eq_abs, abs_of_nonneg b.nonneg] at hm
-      simp [mem_ball,b] at hx
-      linarith [mul_le_of_le_one_left (norm_nonneg (f x - x)) (b.le_one (x := x)),hc x]
-  have ji (x : E (n+1)) : J id x = 1 := by
-    unfold J
-    rw [fderiv_id]
-    exact LinearMap.det_id
-  simp only [eq, ji, id_eq, mul_one, sub_zero] at H
-  exact hpos.ne' H
-section Average
-variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
-def avg (a : E n × ℝ → V) (x : E n) := ∫ t in Icc (0:ℝ) 1, a (x,t)
-def px (a : E n × ℝ → V) (z : E n × ℝ) :=
-  (fderiv ℝ a z).comp (ContinuousLinearMap.inl ℝ (E n) ℝ)
+section -- P2
+namespace M250386
+open MeasureTheory Filter Topology Set MulAction
+open scoped ContDiff Manifold
 
-lemma dAvg {a : E n × ℝ → V} (ha : ContDiff ℝ 1 a) (x : E n) :
-    HasFDerivAt (avg a) (avg (px a) x) x := by
-  have hp : Continuous (px a) := (ha.continuous_fderiv one_ne_zero).clm_comp continuous_const
-  obtain ⟨C,hC⟩ := ((isCompact_closedBall x 1).prod (isCompact_Icc (a := (0:ℝ)) (b := 1))).exists_bound_of_continuousOn hp.continuousOn
-  have hv (y : E n) : Continuous fun t ↦ a (y,t) := ha.continuous.comp (continuous_const.prodMk continuous_id)
-  refine hasFDerivAt_integral_of_dominated_of_fderiv_le
-    (μ := volume.restrict (Icc (0:ℝ) 1)) (F := fun y t ↦ a (y,t)) (F' := fun y t ↦ px a (y,t))
-    (bound := fun _ ↦ C) (closedBall_mem_nhds x zero_lt_one)
-    (.of_forall fun y ↦ (hv y).aestronglyMeasurable) ((hv x).integrableOn_Icc)
-    ((hp.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable)
-    ?_ (integrable_const _) (.of_forall fun t y _ ↦ ?_)
-  · filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht y hy
-    exact hC (y,t) ⟨hy,ht⟩
-  · exact (ha.differentiable one_ne_zero (y,t)).hasFDerivAt.comp y
-      ((hasFDerivAt_id y).prodMk (hasFDerivAt_const (𝕜 := ℝ) t y))
+/-! ### Quotients of `ℝⁿ` by a free, properly discontinuous, smooth, volume preserving action -/
 
-lemma avgTwo {a : E n × ℝ → V} (ha : ContDiff ℝ 2 a) : ContDiff ℝ 2 (avg a) := by
-  have ha1 := ha.of_le (by norm_num : (1:ℕ∞ω) ≤ 2)
-  have hp : ContDiff ℝ 1 (px a) :=
-    (ha.fderiv_right (by norm_num : (1:ℕ∞ω)+1 ≤ 2)).clm_comp contDiff_const
-  have hpp : Continuous (px (px a)) :=
-    (hp.continuous_fderiv one_ne_zero).clm_comp continuous_const
-  rw [show (2 : ℕ∞ω) = 1 + 1 by norm_num, contDiff_succ_iff_fderiv]
-  refine ⟨fun x ↦ (dAvg ha1 x).differentiableAt, by simp, ?_⟩
-  rw [show fderiv ℝ (avg a) = avg (px a) from funext fun x ↦ (dAvg ha1 x).fderiv,
-    contDiff_one_iff_fderiv]
-  refine ⟨fun x ↦ (dAvg hp x).differentiableAt, ?_⟩
-  rw [show fderiv ℝ (avg (px a)) = avg (px (px a)) from funext fun x ↦ (dAvg hp x).fderiv]
-  let : SecondCountableTopologyEither ℝ (E n →L[ℝ] E n →L[ℝ] V) := ⟨Or.inl inferInstance⟩
-  exact continuous_parametric_integral_of_continuous (f := fun x t ↦ px (px a) (x,t)) hpp isCompact_Icc
-end Average
+/-- The orbit space. -/
+abbrev Mq (n : ℕ) (Γ : Type) [Group Γ] [MulAction Γ (Fin n → ℝ)] : Type :=
+  Quotient (orbitRel Γ (Fin n → ℝ))
 
-lemma openReg {f : E n → E n} (hf : ContDiff ℝ 2 f) {x : E n} (hx : J f x ≠ 0) :
-    ∃ s : Set (E n), IsOpen s ∧ x ∈ s ∧ InjOn f s := by
-  let e := ((fderiv ℝ f x).toLinearMap.equivOfDetNeZero hx).toContinuousLinearEquiv
-  have h : HasFDerivAt f (e : E n →L[ℝ] E n) x := (hf.differentiable (by norm_num) x).hasFDerivAt
-  have hh := hf.contDiffAt (x := x)
-  let g := hh.toOpenPartialHomeomorph f h (by norm_num)
-  exact ⟨g.source, g.open_source, hh.mem_toOpenPartialHomeomorph_source h (by norm_num), g.injOn⟩
+/-- The projection. -/
+abbrev pr (n : ℕ) (Γ : Type) [Group Γ] [MulAction Γ (Fin n → ℝ)] : (Fin n → ℝ) → Mq n Γ :=
+  Quotient.mk _
 
-lemma rigidAvg {a : E (n+1) × ℝ → E (n+1)} (ha : ContDiff ℝ 2 a)
-    (h0 : ∀ x, a (x,0) = x) (h1 : ∀ x, a (x,1) = x)
-    (hm : ∀ x s t, a (x,s+t) = a (a (x,s),t))
-    (C : ℝ) (hc : ∀ x t, t ∈ Icc (0:ℝ) 1 → ‖a (x,t) - x‖ ≤ C) :
-    ∀ x t, a (x,t) = x := by
-  let f := avg a
-  have hf : ContDiff ℝ 2 f := avgTwo ha
-  have ac (x) : Continuous fun t : ℝ ↦ a (x,t) := ha.continuous.comp (continuous_const.prodMk continuous_id)
-  have fe (x) : f x = ∫ t in (0:ℝ)..1, a (x,t) := by
-    rw [intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc]
-    rfl
-  have bound (x) : ‖f x - x‖ ≤ C := by
-    have h := intervalIntegral.norm_integral_le_of_norm_le_const
-      (a := (0:ℝ)) (b := 1) (f := fun t ↦ a (x,t) - x) (C := C)
-      (fun t ht ↦ hc x t (Ioc_subset_Icc_self (by simpa [uIoc_of_le zero_le_one] using ht)))
-    rw [intervalIntegral.integral_sub ((ac x).intervalIntegrable _ _)
-      (continuous_const.intervalIntegrable _ _)] at h
-    simpa [fe] using h
-  have inv (x) (s : ℝ) : f (a (x,s)) = f x := by
-    have per : Function.Periodic (fun t ↦ a (x,t)) 1 := fun t ↦ by
-      dsimp
-      rw [hm, h1]
-    rw [fe, fe]
-    simp_rw [← hm x s]
-    rw [intervalIntegral.integral_comp_add_left (fun t ↦ a (x,t))]
-    simpa using per.intervalIntegral_add_eq s 0
-  let R := {x | J f x ≠ 0}
-  have fix : ∀ x ∈ R, ∀ t, a (x,t) = x := by
+/-- Smooth covering action with Jacobian one. -/
+class Deck (n : ℕ) (Γ : Type) [Group Γ] [MulAction Γ (Fin n → ℝ)] : Prop where
+  cov : IsQuotientCoveringMap (pr n Γ) Γ
+  smooth : ∀ γ : Γ, ContDiff ℝ ∞ (fun x : Fin n → ℝ => γ • x)
+  det : ∀ (γ : Γ) (x : Fin n → ℝ), (fderiv ℝ (fun x : Fin n → ℝ => γ • x) x).det = 1
+
+section
+variable {n : ℕ} {Γ : Type} [Group Γ] [MulAction Γ (Fin n → ℝ)]
+
+lemma pr_smul (γ : Γ) (x : Fin n → ℝ) : pr n Γ (γ • x) = pr n Γ x :=
+  Quotient.sound ⟨γ, rfl⟩
+
+lemma pr_eq {x y : Fin n → ℝ} (h : pr n Γ x = pr n Γ y) : ∃ γ : Γ, x = γ • y := by
+  obtain ⟨γ, h⟩ := Quotient.exact h
+  exact ⟨γ, h.symm⟩
+
+lemma pr_surj : Function.Surjective (pr n Γ) := Quotient.mk_surjective
+
+variable [Deck n Γ]
+
+lemma pr_cont : Continuous (pr n Γ) := continuous_quotient_mk'
+
+lemma smul_cont (γ : Γ) : Continuous (fun x : Fin n → ℝ => γ • x) := (Deck.smooth γ).continuous
+
+lemma pr_cover : IsCoveringMap (pr n Γ) := (Deck.cov (n := n) (Γ := Γ)).isCoveringMap
+
+/-- Two local lifts differ by one deck transformation. -/
+lemma local_deck {X : Type*} [TopologicalSpace X] {u v : X → Fin n → ℝ} {p : X}
+    (hu : ContinuousAt u p) (hv : ContinuousAt v p)
+    (h : ∀ᶠ q in 𝓝 p, pr n Γ (u q) = pr n Γ (v q)) :
+    ∃ γ : Γ, ∀ᶠ q in 𝓝 p, u q = γ • v q := by
+  obtain ⟨γ, hγ⟩ := pr_eq h.self_of_nhds
+  obtain ⟨U, hU, hd⟩ := (Deck.cov (n := n) (Γ := Γ)).disjoint (u p)
+  refine ⟨γ, ?_⟩
+  have h1 : ∀ᶠ q in 𝓝 p, u q ∈ U := hu hU
+  have h2 : ∀ᶠ q in 𝓝 p, γ • v q ∈ U :=
+    ((smul_cont γ).continuousAt.comp hv) (by simpa [← hγ] using hU)
+  filter_upwards [h, h1, h2] with q hq h1 h2
+  obtain ⟨g, hg⟩ := pr_eq (hq.trans (pr_smul γ (v q)).symm)
+  have := hd g ⟨u q, ⟨γ • v q, h2, hg.symm⟩, h1⟩
+  rw [hg, this, one_smul]
+
+/-- Local sections. -/
+def IsSec (s : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ)) : Prop := ∀ x, s x = pr n Γ x
+
+lemma exists_sec (x : Fin n → ℝ) :
+    ∃ s : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ), IsSec s ∧ x ∈ s.source := by
+  obtain ⟨e, he, h⟩ := (pr_cover (n := n) (Γ := Γ)).isLocalHomeomorph x
+  exact ⟨e, fun y => by rw [← h], he⟩
+
+lemma sec_symm {s : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ)} (hs : IsSec s) {m : Mq n Γ}
+    (hm : m ∈ s.target) : pr n Γ (s.symm m) = m := by rw [← hs, s.right_inv hm]
+
+/-- The linear identification. -/
+noncomputable def tE (n : ℕ) : (Fin n → ℝ) ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
+  (EuclideanSpace.equiv (Fin n) ℝ).symm
+
+/-- The chart of a section. -/
+noncomputable def ch (s : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ)) :
+    OpenPartialHomeomorph (Mq n Γ) (EuclideanSpace ℝ (Fin n)) :=
+  s.symm.trans (tE n).toHomeomorph.toOpenPartialHomeomorph
+
+omit [Deck n Γ] in
+lemma ch_apply (s : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ)) (m) : ch s m = tE n (s.symm m) := rfl
+omit [Deck n Γ] in
+lemma ch_symm_apply (s : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ)) (e) :
+    (ch s).symm e = s ((tE n).symm e) := rfl
+omit [Deck n Γ] in
+lemma ch_source (s : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ)) : (ch s).source = s.target := by
+  simp [ch]
+omit [Deck n Γ] in
+lemma ch_target (s : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ)) :
+    (ch s).target = (tE n).symm ⁻¹' s.source := by
+  ext; simp [ch]
+
+noncomputable instance instCS : ChartedSpace (EuclideanSpace ℝ (Fin n)) (Mq n Γ) where
+  atlas := {c | ∃ s, IsSec s ∧ c = ch s}
+  chartAt m := ch (exists_sec (Γ := Γ) (pr_surj m).choose).choose
+  mem_chart_source m := by
+    have h := (exists_sec (Γ := Γ) (pr_surj m).choose).choose_spec
+    rw [ch_source]
+    have := OpenPartialHomeomorph.map_source _ h.2
+    rwa [h.1, (pr_surj m).choose_spec] at this
+  chart_mem_atlas m := ⟨_, (exists_sec (Γ := Γ) (pr_surj m).choose).choose_spec.1, rfl⟩
+
+/-- Transition maps are deck transformations locally. -/
+lemma trans_local {s₁ s₂ : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ)} (h₁ : IsSec s₁) (h₂ : IsSec s₂)
+    {x : Fin n → ℝ} (hx : x ∈ s₁.source) (hx2 : s₁ x ∈ s₂.target) :
+    ∃ γ : Γ, ∀ᶠ y in 𝓝 x, s₂.symm (s₁ y) = γ • y := by
+  have hc : ContinuousAt s₁ x := s₁.continuousAt hx
+  refine local_deck (u := fun y => s₂.symm (s₁ y)) (v := fun y => y)
+    ((s₂.symm.continuousAt hx2).comp hc) continuousAt_id ?_
+  filter_upwards [hc (s₂.open_target.mem_nhds hx2)] with y hy
+  rw [sec_symm h₂ hy, h₁]
+
+lemma smooth_deckE (γ : Γ) : ContDiff ℝ ∞ (fun e => tE n (γ • (tE n).symm e)) :=
+  (tE n).contDiff.comp ((Deck.smooth γ).comp (tE n).symm.contDiff)
+
+lemma transE_local {s₁ s₂ : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ)} (h₁ : IsSec s₁) (h₂ : IsSec s₂)
+    {e : EuclideanSpace ℝ (Fin n)} (hx : (tE n).symm e ∈ s₁.source)
+    (hx2 : s₁ ((tE n).symm e) ∈ s₂.target) :
+    ∃ γ : Γ, (fun e => ch s₂ ((ch s₁).symm e)) =ᶠ[𝓝 e] fun e => tE n (γ • (tE n).symm e) := by
+  obtain ⟨γ, h⟩ := trans_local h₁ h₂ hx hx2
+  refine ⟨γ, ?_⟩
+  filter_upwards [(tE n).symm.continuous.continuousAt.eventually h] with e he
+  rw [ch_apply, ch_symm_apply, he]
+
+instance instMan : IsManifold (𝓡 n) ∞ (Mq n Γ) := by
+  refine isManifold_of_contDiffOn (𝓡 n) ∞ _ ?_
+  rintro _ _ ⟨s₁, h₁, rfl⟩ ⟨s₂, h₂, rfl⟩
+  intro e he
+  simp only [modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, mfld_simps] at he ⊢
+  have he1 : (tE n).symm e ∈ s₁.source := by
+    have := he.1; rwa [ch_target] at this
+  have he2 : s₁ ((tE n).symm e) ∈ s₂.target := by
+    have := he.2; rwa [ch_source, ch_symm_apply] at this
+  obtain ⟨γ, h⟩ := transE_local h₁ h₂ he1 he2
+  exact ((smooth_deckE γ).contDiffAt.congr_of_eventuallyEq h).contDiffWithinAt
+
+lemma ch_max {s : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ)} (hs : IsSec s) :
+    ch s ∈ IsManifold.maximalAtlas (𝓡 n) ∞ (Mq n Γ) :=
+  IsManifold.subset_maximalAtlas ⟨s, hs, rfl⟩
+
+lemma det_conjE (A : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ)) :
+    (((tE n : (Fin n → ℝ) →L[ℝ] _).comp (A.comp ((tE n).symm : _ →L[ℝ] (Fin n → ℝ))))
+      : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).toLinearMap.det = A.det :=
+  LinearMap.det_conj A.toLinearMap (tE n).toLinearEquiv
+
+lemma fderiv_conjE {F : (Fin n → ℝ) → (Fin n → ℝ)} {e : EuclideanSpace ℝ (Fin n)}
+    (hF : DifferentiableAt ℝ F ((tE n).symm e)) :
+    (fderiv ℝ (fun e => tE n (F ((tE n).symm e))) e).toLinearMap.det
+      = (fderiv ℝ F ((tE n).symm e)).det := by
+  have h := (tE n).hasFDerivAt.comp e (hF.hasFDerivAt.comp e (tE n).symm.hasFDerivAt)
+  rw [← det_conjE]
+  congr 2
+  exact h.fderiv
+
+/-- The oriented atlas. -/
+noncomputable def orA (n : ℕ) (Γ : Type) [Group Γ] [MulAction Γ (Fin n → ℝ)] [Deck n Γ] :
+    OMA.S_mo_250386.OrientedAtlas n (Mq n Γ) where
+  charts := {c | ∃ s, IsSec s ∧ c = ch s}
+  subset_maximalAtlas := by rintro _ ⟨s, hs, rfl⟩; exact ch_max hs
+  covers m := ⟨_, ⟨_, (exists_sec (Γ := Γ) (pr_surj m).choose).choose_spec.1, rfl⟩,
+    ChartedSpace.mem_chart_source m⟩
+  pos_det := by
+    rintro _ ⟨s₁, h₁, rfl⟩ _ ⟨s₂, h₂, rfl⟩ m ⟨hm1, hm2⟩
+    rw [ch_source] at hm1 hm2
+    have he : (tE n).symm (ch s₁ m) = s₁.symm m := by rw [ch_apply]; simp
+    obtain ⟨γ, h⟩ := transE_local h₁ h₂ (e := ch s₁ m) (by rw [he]; exact s₁.map_target hm1)
+      (by rw [he, s₁.right_inv hm1]; exact hm2)
+    change 0 < (fderiv ℝ (fun e => ch s₂ ((ch s₁).symm e)) (ch s₁ m)).toLinearMap.det
+    rw [h.fderiv_eq, fderiv_conjE ((Deck.smooth γ).differentiable (by simp) _), Deck.det]
+    exact one_pos
+
+/-- The Jacobian in charts is the Jacobian of a lift. -/
+lemma jac_lift {f : Mq n Γ → Mq n Γ} {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : ContDiff ℝ ∞ F)
+    (hf : ∀ x, f (pr n Γ x) = pr n Γ (F x)) {s₁ s₂ : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ)}
+    (h₁ : IsSec s₁) (h₂ : IsSec s₂) (x : Fin n → ℝ) (hm1 : pr n Γ x ∈ s₁.target)
+    (hm2 : f (pr n Γ x) ∈ s₂.target) :
+    (fderiv ℝ (ch s₂ ∘ f ∘ (ch s₁).symm) (ch s₁ (pr n Γ x))).toLinearMap.det
+      = (fderiv ℝ F x).det := by
+  set x₁ := s₁.symm (pr n Γ x) with hx₁
+  have hs : x₁ ∈ s₁.source := s₁.map_target hm1
+  have hpx : pr n Γ x₁ = pr n Γ x := sec_symm h₁ hm1
+  obtain ⟨g, hg⟩ := pr_eq hpx.symm
+  have hf1 : f (s₁ x₁) = f (pr n Γ x) := by rw [h₁, hpx]
+  have hcf : ContinuousAt (fun y => f (s₁ y)) x₁ := by
+    have : (fun y => f (s₁ y)) = fun y => pr n Γ (F y) := funext fun y => by rw [h₁, hf]
+    rw [this]; exact (pr_cont.comp hF.continuous).continuousAt
+  have hev : ∀ᶠ y in 𝓝 x₁, f (s₁ y) ∈ s₂.target :=
+    hcf (s₂.open_target.mem_nhds (by change f (s₁ x₁) ∈ _; rw [hf1]; exact hm2))
+  obtain ⟨δ, hδ⟩ := local_deck (n := n) (Γ := Γ) (p := x₁) (u := fun y => s₂.symm (f (s₁ y)))
+    (v := fun y => F (g • y))
+    ((s₂.symm.continuousAt (by change f (s₁ x₁) ∈ _; rw [hf1]; exact hm2)).comp hcf)
+    (hF.continuous.comp (smul_cont g)).continuousAt
+    (by filter_upwards [hev] with y hy
+        rw [sec_symm h₂ hy, h₁, ← hf, pr_smul])
+  have hd1 := ((Deck.smooth (n := n) δ).differentiable (by simp) (F (g • x₁))).hasFDerivAt
+  have hd2 := (hF.differentiable (by simp) (g • x₁)).hasFDerivAt
+  have hd3 := ((Deck.smooth (n := n) g).differentiable (by simp) x₁).hasFDerivAt
+  have hd := hd1.comp x₁ (hd2.comp x₁ hd3)
+  have hdK : HasFDerivAt (fun y => s₂.symm (f (s₁ y))) _ x₁ := hd.congr_of_eventuallyEq hδ
+  have he : (tE n).symm (ch s₁ (pr n Γ x)) = x₁ := by rw [ch_apply]; simp [hx₁]
+  refine (fderiv_conjE (F := fun y => s₂.symm (f (s₁ y))) (e := ch s₁ (pr n Γ x))
+    (by rw [he]; exact hdK.differentiableAt)).trans ?_
+  rw [he, hdK.fderiv]
+  have e1 := Deck.det (n := n) δ (F (g • x₁))
+  have e2 := Deck.det (n := n) g x₁
+  rw [ContinuousLinearMap.det] at e1 e2 ⊢
+  rw [ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp,
+    LinearMap.det_comp, e1, e2, ← hg, one_mul, mul_one]
+
+lemma exists_secs (f : Mq n Γ → Mq n Γ) (x : Fin n → ℝ) :
+    ∃ s₁ s₂ : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ), IsSec s₁ ∧ IsSec s₂ ∧
+      pr n Γ x ∈ s₁.target ∧ f (pr n Γ x) ∈ s₂.target := by
+  obtain ⟨s₁, h₁, hx⟩ := exists_sec (Γ := Γ) x
+  obtain ⟨y, hy⟩ := pr_surj (f (pr n Γ x))
+  obtain ⟨s₂, h₂, hx2⟩ := exists_sec (Γ := Γ) y
+  exact ⟨s₁, s₂, h₁, h₂, by rw [← h₁]; exact s₁.map_source hx,
+    by rw [← hy, ← h₂]; exact s₂.map_source hx2⟩
+
+lemma posJ_iff {f : Mq n Γ → Mq n Γ} {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : ContDiff ℝ ∞ F)
+    (hf : ∀ x, f (pr n Γ x) = pr n Γ (F x)) (x : Fin n → ℝ) :
+    OMA.S_mo_250386.HasPositiveJacobian n (Mq n Γ) (orA n Γ) f (pr n Γ x) ↔ 0 < (fderiv ℝ F x).det := by
+  constructor
+  · rintro ⟨_, ⟨s₁, h₁, rfl⟩, _, ⟨s₂, h₂, rfl⟩, hm1, hm2, h⟩
+    rw [ch_source] at hm1 hm2
+    rwa [jac_lift hF hf h₁ h₂ x hm1 hm2] at h
+  · intro h
+    obtain ⟨s₁, s₂, h₁, h₂, hm1, hm2⟩ := exists_secs f x
+    refine ⟨_, ⟨s₁, h₁, rfl⟩, _, ⟨s₂, h₂, rfl⟩, by rwa [ch_source], by rwa [ch_source], ?_⟩
+    rwa [jac_lift hF hf h₁ h₂ x hm1 hm2]
+
+lemma negJ_iff {f : Mq n Γ → Mq n Γ} {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : ContDiff ℝ ∞ F)
+    (hf : ∀ x, f (pr n Γ x) = pr n Γ (F x)) (x : Fin n → ℝ) :
+    OMA.S_mo_250386.HasNegativeJacobian n (Mq n Γ) (orA n Γ) f (pr n Γ x) ↔ (fderiv ℝ F x).det < 0 := by
+  constructor
+  · rintro ⟨_, ⟨s₁, h₁, rfl⟩, _, ⟨s₂, h₂, rfl⟩, hm1, hm2, h⟩
+    rw [ch_source] at hm1 hm2
+    rwa [jac_lift hF hf h₁ h₂ x hm1 hm2] at h
+  · intro h
+    obtain ⟨s₁, s₂, h₁, h₂, hm1, hm2⟩ := exists_secs f x
+    refine ⟨_, ⟨s₁, h₁, rfl⟩, _, ⟨s₂, h₂, rfl⟩, by rwa [ch_source], by rwa [ch_source], ?_⟩
+    rwa [jac_lift hF hf h₁ h₂ x hm1 hm2]
+
+/-! smoothness through the projection -/
+
+lemma sec_symm_smooth {s : OpenPartialHomeomorph (Fin n → ℝ) (Mq n Γ)} (hs : IsSec s) :
+    ContMDiffOn (𝓡 n) 𝓘(ℝ, Fin n → ℝ) ∞ s.symm s.target := by
+  have h := contMDiffOn_of_mem_maximalAtlas (ch_max hs)
+  rw [ch_source] at h
+  have h2 : ContMDiff (𝓡 n) 𝓘(ℝ, Fin n → ℝ) ∞ (tE n).symm := (tE n).symm.contDiff.contMDiff
+  exact (h2.comp_contMDiffOn h).congr fun m _ => by simp [ch_apply]
+
+lemma pr_smooth : ContMDiff 𝓘(ℝ, Fin n → ℝ) (𝓡 n) ∞ (pr n Γ) := by
+  intro x
+  obtain ⟨s, hs, hx⟩ := exists_sec (Γ := Γ) x
+  have h := contMDiffOn_symm_of_mem_maximalAtlas (ch_max hs)
+  have h2 : ContMDiff 𝓘(ℝ, Fin n → ℝ) (𝓡 n) ∞ (tE n) := (tE n).contDiff.contMDiff
+  have hm : tE n x ∈ (ch s).target := by rw [ch_target]; simpa using hx
+  have h3 := (h.contMDiffAt ((ch s).open_target.mem_nhds hm)).comp x h2.contMDiffAt
+  refine h3.congr_of_eventuallyEq (Eventually.of_forall fun y => ?_)
+  simp [ch_symm_apply, hs y]
+
+/-- A continuous lift of a smooth map is smooth. -/
+lemma lift_smooth {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+    {I : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N]
+    {G : N → Fin n → ℝ} (hG : Continuous G) (h : ContMDiff I (𝓡 n) ∞ (fun p => pr n Γ (G p))) :
+    ContMDiff I 𝓘(ℝ, Fin n → ℝ) ∞ G := by
+  intro p
+  obtain ⟨s, hs, hx⟩ := exists_sec (Γ := Γ) (G p)
+  have hm : pr n Γ (G p) ∈ s.target := by rw [← hs]; exact s.map_source hx
+  have h1 := ((sec_symm_smooth hs).contMDiffAt (s.open_target.mem_nhds hm)).comp p (h p)
+  refine h1.congr_of_eventuallyEq ?_
+  filter_upwards [hG.continuousAt (s.open_source.mem_nhds hx)] with q hq
+  change G q = s.symm (pr n Γ (G q))
+  rw [← hs, s.left_inv hq]
+
+/-- A map out of `P × M` is smooth if it is after pulling back to `P × ℝⁿ`. -/
+lemma smooth_of_pull {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+    {I : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
+    {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+    {I' : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N]
+    {f : P × Mq n Γ → N}
+    (h : ContMDiff (I.prod 𝓘(ℝ, Fin n → ℝ)) I' ∞ (fun p : P × (Fin n → ℝ) => f (p.1, pr n Γ p.2))) :
+    ContMDiff (I.prod (𝓡 n)) I' ∞ f := by
+  rintro ⟨p, m⟩
+  obtain ⟨x, rfl⟩ := pr_surj m
+  obtain ⟨s, hs, hx⟩ := exists_sec (Γ := Γ) x
+  have hm : pr n Γ x ∈ s.target := by rw [← hs]; exact s.map_source hx
+  have h1 : ContMDiffAt (I.prod (𝓡 n)) (I.prod 𝓘(ℝ, Fin n → ℝ)) ∞
+      (fun q : P × Mq n Γ => (q.1, s.symm q.2)) (p, pr n Γ x) :=
+    contMDiffAt_fst.prodMk
+      (((sec_symm_smooth hs).contMDiffAt (s.open_target.mem_nhds hm)).comp (p, pr n Γ x) contMDiffAt_snd)
+  refine ((h _).comp (p, pr n Γ x) h1).congr_of_eventuallyEq ?_
+  filter_upwards [continuousAt_snd (s.open_target.mem_nhds hm)] with q hq
+  change f q = f (q.1, pr n Γ (s.symm q.2))
+  rw [sec_symm hs hq]
+
+/-- A self-map with a smooth lift is smooth. -/
+lemma smooth_of_lift {f : Mq n Γ → Mq n Γ} {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : ContDiff ℝ ∞ F)
+    (hf : ∀ x, f (pr n Γ x) = pr n Γ (F x)) : ContMDiff (𝓡 n) (𝓡 n) ∞ f := by
+  intro m
+  obtain ⟨x, rfl⟩ := pr_surj m
+  obtain ⟨s, hs, hx⟩ := exists_sec (Γ := Γ) x
+  have hm : pr n Γ x ∈ s.target := by rw [← hs]; exact s.map_source hx
+  have h1 := ((pr_smooth (Γ := Γ)).comp hF.contMDiff).contMDiffAt.comp (pr n Γ x)
+    ((sec_symm_smooth hs).contMDiffAt (s.open_target.mem_nhds hm))
+  refine h1.congr_of_eventuallyEq ?_
+  filter_upwards [s.open_target.mem_nhds hm] with q hq
+  change f q = pr n Γ (F (s.symm q))
+  rw [← hf, sec_symm hs hq]
+
+/-- Every continuous self-map lifts, equivariantly for some endomorphism of the deck group. -/
+lemma exists_lift {f : Mq n Γ → Mq n Γ} (hf : Continuous f) :
+    ∃ F : (Fin n → ℝ) → (Fin n → ℝ), Continuous F ∧ ∀ x, f (pr n Γ x) = pr n Γ (F x) := by
+  obtain ⟨y, hy⟩ := pr_surj (f (pr n Γ 0))
+  obtain ⟨F, ⟨-, hF⟩, -⟩ := (pr_cover (n := n) (Γ := Γ)).existsUnique_continuousMap_lifts
+    ⟨fun x => f (pr n Γ x), hf.comp pr_cont⟩ 0 y hy
+  exact ⟨F, F.continuous, fun x => (congrFun hF x).symm⟩
+
+/-- Two lifts of the same map from a connected space differ by one deck transformation. -/
+lemma lifts_deck {X : Type*} [TopologicalSpace X] [PreconnectedSpace X] {u v : X → Fin n → ℝ}
+    (hu : Continuous u) (hv : Continuous v) (h : ∀ q, pr n Γ (u q) = pr n Γ (v q)) (p : X) :
+    ∃ γ : Γ, ∀ q, u q = γ • v q := by
+  obtain ⟨γ, hγ⟩ := pr_eq (h p)
+  refine ⟨γ, fun q => ?_⟩
+  exact congrFun ((pr_cover (n := n) (Γ := Γ)).eq_of_comp_eq hu ((smul_cont γ).comp hv)
+    (funext fun q => by simp [h q, pr_smul]) p hγ) q
+
+end
+
+end M250386
+end -- P2
+
+section -- P3
+namespace M250386
+open MeasureTheory Filter Topology Set MulAction
+open scoped ContDiff Manifold
+
+/-! ### Homotopy invariance of the Jacobian integral over a fundamental domain -/
+
+section
+variable {n : ℕ} {Γ : Type} [Group Γ] [MulAction Γ (Fin n → ℝ)] [Deck n Γ]
+
+instance : ContinuousConstSMul Γ (Fin n → ℝ) := ⟨smul_cont⟩
+
+lemma fderiv_smul_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {h : (Fin n → ℝ) → F}
+    (hh : ContDiff ℝ ∞ h) (γ : Γ) (x v : Fin n → ℝ) :
+    fderiv ℝ (fun x => h (γ • x)) x v = fderiv ℝ h (γ • x) (fderiv ℝ (fun x : Fin n → ℝ => γ • x) x v) := by
+  have h1 := (hh.differentiable (by simp) (γ • x)).hasFDerivAt.comp x
+    ((Deck.smooth (n := n) γ).differentiable (by simp) x).hasFDerivAt
+  exact congrArg (· v) h1.fderiv
+
+instance : SMulInvariantMeasure Γ (Fin n → ℝ) volume where
+  measure_preimage_smul γ s hs := by
+    have h := lintegral_image_eq_lintegral_abs_det_fderiv_mul (volume : Measure (Fin n → ℝ))
+      (s := (fun x => γ • x) ⁻¹' s) (f := fun x => γ • x)
+      (f' := fderiv ℝ (fun x : Fin n → ℝ => γ • x)) ((smul_cont γ).measurable hs)
+      (fun x _ => ((Deck.smooth γ).differentiable (by simp) x).hasFDerivAt.hasFDerivWithinAt)
+      (MulAction.injective γ).injOn (fun _ => 1)
+    rw [image_preimage_eq _ (MulAction.surjective γ)] at h
+    simpa [Deck.det] using h.symm
+
+variable [ProperlyDiscontinuousSMul Γ (Fin n → ℝ)]
+
+/-- Only finitely many translates of a compact set meet a compact set. -/
+lemma fin_meet {K L : Set (Fin n → ℝ)} (hK : IsCompact K) (hL : IsCompact L) :
+    {γ : Γ | ∃ x ∈ K, γ • x ∈ L}.Finite :=
+  (ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := Γ) hK hL).subset
+    fun γ ⟨x, hx, h⟩ => ⟨γ • x, ⟨x, hx, rfl⟩, h⟩
+
+/-- A smooth compactly supported function whose translates sum to one. -/
+lemma exists_chi {K : Set (Fin n → ℝ)} (hK : IsCompact K) (hcov : ∀ x, ∃ γ : Γ, γ • x ∈ K) :
+    ∃ χ : (Fin n → ℝ) → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧ ∀ x, ∑ᶠ γ : Γ, χ (γ • x) = 1 := by
+  obtain ⟨ψ, hψ, hψc, hψ0, hψ1⟩ : ∃ ψ : (Fin n → ℝ) → ℝ, ContDiff ℝ ∞ ψ ∧ HasCompactSupport ψ ∧
+      (∀ x, 0 ≤ ψ x) ∧ ∀ x ∈ K, 0 < ψ x := by
+    obtain ⟨R, hR⟩ := hK.isBounded.subset_ball (0 : Fin n → ℝ)
+    obtain ⟨f, hf, hr, hs, -⟩ := exists_contMDiff_support_eq_eq_one_iff 𝓘(ℝ, Fin n → ℝ) (n := ⊤)
+      (Metric.isOpen_ball (x := (0 : Fin n → ℝ)) (ε := R)) isClosed_empty (empty_subset _)
+    refine ⟨f, hf.contDiff, ?_, fun x => (hr ⟨x, rfl⟩).1, fun x hx => ?_⟩
+    · refine HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall (0 : Fin n → ℝ) R) ?_
+      rw [hs]; exact Metric.ball_subset_closedBall
+    · have : x ∈ Function.support f := by rw [hs]; exact hR hx
+      exact lt_of_le_of_ne (hr ⟨x, rfl⟩).1 (Ne.symm this)
+  have hlf : LocallyFinite fun γ : Γ => Function.support fun x => ψ (γ • x) := by
+    intro x
+    refine ⟨Metric.closedBall x 1, Metric.closedBall_mem_nhds x one_pos, ?_⟩
+    refine (fin_meet (Γ := Γ) (isCompact_closedBall x 1) hψc).subset ?_
+    rintro γ ⟨y, hy, hy2⟩
+    exact ⟨y, hy2, subset_tsupport _ hy⟩
+  set S : (Fin n → ℝ) → ℝ := fun x => ∑ᶠ γ : Γ, ψ (γ • x) with hS
+  have hSs : ContDiff ℝ ∞ S :=
+    (contMDiff_finsum (I' := 𝓘(ℝ, Fin n → ℝ)) (I := 𝓘(ℝ, ℝ))
+      (fun γ : Γ => (hψ.comp (Deck.smooth γ)).contMDiff) hlf).contDiff
+  have hSpos : ∀ x, 0 < S x := by
+    intro x
+    obtain ⟨γ, hγ⟩ := hcov x
+    exact finsum_pos' (fun γ => hψ0 _) ⟨γ, hψ1 _ hγ⟩ (hlf.point_finite x)
+  have hSinv : ∀ (γ : Γ) x, S (γ • x) = S x := by
+    intro γ x
+    rw [hS]
+    simp only [← mul_smul]
+    exact finsum_comp_equiv (Equiv.mulRight γ) (f := fun g : Γ => ψ (g • x))
+  refine ⟨fun x => ψ x * (S x)⁻¹, hψ.mul (hSs.inv fun x => (hSpos x).ne'), hψc.mul_right, fun x => ?_⟩
+  simp only [hSinv]
+  rw [← finsum_mul' _ _ (hlf.point_finite x)]
+  exact mul_inv_cancel₀ (hSpos x).ne'
+
+variable [Countable Γ]
+
+/-- Unfolding of an integral. -/
+lemma unfold {D L : Set (Fin n → ℝ)} (hD : IsFundamentalDomain Γ D volume) (hL : IsCompact L)
+    {g : (Fin n → ℝ) → ℝ} (hg : Continuous g) (hgL : ∀ x ∉ L, g x = 0) {T : Finset Γ}
+    (hT : ∀ γ : Γ, ∀ x ∈ D, γ • x ∈ L → γ ∈ T) :
+    ∫ x, g x = ∫ x in D, ∑ γ ∈ T, g (γ • x) := by
+  have hint : Integrable g := hg.integrable_of_hasCompactSupport
+    (HasCompactSupport.intro hL hgL)
+  rw [hD.integral_eq_tsum'' g hint, tsum_eq_sum (s := T), integral_finset_sum]
+  · intro γ _
+    have := (measurePreserving_smul γ (volume : Measure (Fin n → ℝ))).integrable_comp_of_integrable hint
+    exact this.integrableOn
+  · intro γ hγ
+    refine setIntegral_eq_zero_of_forall_eq_zero fun x hx => hgL _ fun h => hγ (hT γ x hx h)
+
+/-- The divergence of an invariant vector field has integral zero over a fundamental domain. -/
+lemma int_div_zero {D K : Set (Fin n → ℝ)} (hD : IsFundamentalDomain Γ D volume) (hDm : MeasurableSet D)
+    (hK : IsCompact K) (hDK : D ⊆ interior K) (hcov : ∀ x, ∃ γ : Γ, γ • x ∈ K)
+    {Y : (Fin n → ℝ) → Fin n → ℝ} (hY : ContDiff ℝ ∞ Y)
+    (hinv : ∀ (γ : Γ) x, Y (γ • x) = fderiv ℝ (fun x : Fin n → ℝ => γ • x) x (Y x))
+    (hdiv : ∀ (γ : Γ) x, ∑ j, partialDeriv (fun y => Y y j) j (γ • x) = ∑ j, partialDeriv (fun y => Y y j) j x) :
+    ∫ x in D, ∑ j, partialDeriv (fun y => Y y j) j x = 0 := by
+  obtain ⟨χ, hχ, hχc, hχ1⟩ := exists_chi (Γ := Γ) hK hcov
+  set T : Finset Γ := (fin_meet (Γ := Γ) hK hχc).toFinset with hTdef
+  have hT : ∀ γ : Γ, ∀ x ∈ K, γ • x ∈ tsupport χ → γ ∈ T := fun γ x hx h => by
+    rw [hTdef, Finite.mem_toFinset]; exact ⟨x, hx, h⟩
+  have hsum : ∀ x ∈ K, ∑ γ ∈ T, χ (γ • x) = 1 := by
     intro x hx
-    obtain ⟨s,ho,hs,hi⟩ := openReg hf hx
-    let T := {t : ℝ | a (x,t) = x}
-    have hT : T = (fun t : ℝ ↦ a (x,t)) ⁻¹' s := by
-      ext t
-      exact ⟨fun e ↦ show a (x,t) ∈ s from (show a (x,t) = x from e).symm ▸ hs,
-        fun h ↦ hi h hs (inv x t)⟩
-    have cl : IsClopen T := ⟨isClosed_eq (ac x) continuous_const, by rw [hT]; exact ho.preimage (ac x)⟩
-    intro t; change t ∈ T; rw [cl.eq_univ ⟨0,h0 x⟩]; trivial
-  have cont : Continuous (J f) := ContinuousLinearMap.continuous_det.comp (hf.continuous_fderiv (by norm_num))
-  have ho : IsOpen R := isOpen_ne_fun cont continuous_const
-  have hR : R = {x | J f x = 1} := by
+    rw [← hχ1 x]
+    symm
+    refine finsum_eq_sum_of_support_subset _ fun γ hγ => ?_
+    exact hT γ x hx (subset_tsupport _ hγ)
+  have hYj : ∀ j, ContDiff ℝ ∞ (fun y => Y y j) := fun j => (contDiff_apply ℝ ℝ j).comp hY
+  have hpd : ∀ (f : (Fin n → ℝ) → ℝ), ContDiff ℝ ∞ f → ∀ j, Continuous (partialDeriv f j) := fun f hf j =>
+    (hf.continuous_fderiv (by simp)).clm_apply continuous_const
+  have hχ0 : ∀ x ∉ tsupport χ, χ x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport hx
+  have hdχ0 : ∀ x ∉ tsupport χ, fderiv ℝ χ x = 0 := fun x hx =>
+    image_eq_zero_of_notMem_tsupport fun h => hx (tsupport_fderiv_subset ℝ h)
+  have hTD : ∀ γ : Γ, ∀ x ∈ D, γ • x ∈ tsupport χ → γ ∈ T := fun γ x hx => hT γ x (interior_subset (hDK hx))
+  -- first unfolding
+  have e1 : ∫ x in D, ∑ j, partialDeriv (fun y => Y y j) j x
+      = ∫ x, χ x * ∑ j, partialDeriv (fun y => Y y j) j x := by
+    rw [unfold (g := fun x => χ x * ∑ j, partialDeriv (fun y => Y y j) j x) hD hχc (hχ.continuous.mul (continuous_finsetSum _ fun j _ => hpd _ (hYj j) j))
+      (fun x hx => by simp [hχ0 x hx]) hTD]
+    refine setIntegral_congr_fun hDm fun x hx => ?_
+    simp only [hdiv]
+    rw [← Finset.sum_mul, hsum x (interior_subset (hDK hx)), one_mul]
+  -- second unfolding
+  have e2 : ∫ x, fderiv ℝ χ x (Y x) = 0 := by
+    have hc : Continuous fun x => fderiv ℝ χ x (Y x) :=
+      (hχ.continuous_fderiv (by simp)).clm_apply hY.continuous
+    rw [unfold hD hχc hc (fun x hx => by rw [hdχ0 x hx]; rfl) hTD]
+    refine setIntegral_eq_zero_of_forall_eq_zero fun x hx => ?_
+    simp only [hinv, ← fderiv_smul_comp hχ]
+    have hd : ∀ γ ∈ T, DifferentiableAt ℝ (fun x : Fin n → ℝ => χ (γ • x)) x := fun γ _ =>
+      (hχ.comp (Deck.smooth γ)).differentiable (by simp) x
+    have h1 : fderiv ℝ (fun x => ∑ γ ∈ T, χ (γ • x)) x = 0 := by
+      have : (fun x => ∑ γ ∈ T, χ (γ • x)) =ᶠ[𝓝 x] fun _ => 1 := by
+        filter_upwards [mem_interior_iff_mem_nhds.1 (hDK hx)] with y hy using hsum y hy
+      rw [this.fderiv_eq]; simp
+    rw [fderiv_fun_sum hd] at h1
+    simpa using congrArg (· (Y x)) h1
+  -- integration by parts
+  have e3 : ∀ j, ∫ x, χ x * partialDeriv (fun y => Y y j) j x = -∫ x, partialDeriv χ j x * Y x j := by
+    intro j
+    refine integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable ?_ ?_ ?_
+      (fun x _ => hχ.differentiable (by simp) x) (fun x _ => (hYj j).differentiable (by simp) x)
+    · exact ((hpd χ hχ j).mul (hYj j).continuous).integrable_of_hasCompactSupport
+        (HasCompactSupport.intro hχc fun x hx => by simp [partialDeriv, hdχ0 x hx])
+    · exact (hχ.continuous.mul (hpd _ (hYj j) j)).integrable_of_hasCompactSupport
+        (HasCompactSupport.intro hχc fun x hx => by simp [hχ0 x hx])
+    · exact (hχ.continuous.mul (hYj j).continuous).integrable_of_hasCompactSupport
+        (HasCompactSupport.intro hχc fun x hx => by simp [hχ0 x hx])
+  rw [e1]
+  simp_rw [Finset.mul_sum]
+  rw [integral_finset_sum]
+  · simp_rw [e3]
+    rw [Finset.sum_neg_distrib, ← integral_finset_sum, neg_eq_zero, ← e2]
+    · refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+      have hv : Y x = ∑ j, Y x j • Pi.single j (1 : ℝ) := by
+        ext r; simp [Finset.sum_apply, Pi.single_apply]
+      change ∑ j, partialDeriv χ j x * Y x j = fderiv ℝ χ x (Y x)
+      conv_rhs => rw [hv, map_sum]
+      exact Finset.sum_congr rfl fun j _ => by rw [map_smul, smul_eq_mul, mul_comm]; rfl
+    · intro j _
+      exact ((hpd χ hχ j).mul (hYj j).continuous).integrable_of_hasCompactSupport
+        (HasCompactSupport.intro hχc fun x hx => by simp [partialDeriv, hdχ0 x hx])
+  · intro j _
+    exact (hχ.continuous.mul (hpd _ (hYj j) j)).integrable_of_hasCompactSupport
+      (HasCompactSupport.intro hχc fun x hx => by simp [hχ0 x hx])
+
+/-- **Homotopy invariance**: for a smooth homotopy through maps equivariant for one endomorphism
+of the deck group, `∫_D det DH_t` does not depend on `t`. -/
+theorem jac_homotopy {D K : Set (Fin n → ℝ)} (hD : IsFundamentalDomain Γ D volume) (hDm : MeasurableSet D)
+    (hK : IsCompact K) (hDK : D ⊆ interior K) (hcov : ∀ x, ∃ γ : Γ, γ • x ∈ K)
+    {H : ℝ × (Fin n → ℝ) → Fin n → ℝ} (hH : ContDiff ℝ ∞ H) (φ : Γ → Γ)
+    (hφ : ∀ t (γ : Γ) x, H (t, γ • x) = φ γ • H (t, x)) (a b : ℝ) :
+    ∫ x in D, (fderiv ℝ (fun y => H (a, y)) x).det = ∫ x in D, (fderiv ℝ (fun y => H (b, y)) x).det := by
+  classical
+  simp_rw [← Jm_det]
+  let G : Γ → (Fin n → ℝ) → Matrix (Fin n) (Fin n) ℝ := fun γ x =>
+    LinearMap.toMatrix' (fderiv ℝ (fun x : Fin n → ℝ => γ • x) x).toLinearMap
+  have hGdet : ∀ γ x, (G γ x).det = 1 := fun γ x => by
+    have := Deck.det (n := n) γ x
+    rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix'] at this; exact this
+  have hHt : ∀ t, ContDiff ℝ ∞ (fun y => H (t, y)) := fun t => contDiff_slice hH t
+  -- chain rule in matrix form
+  have hchain : ∀ t (γ : Γ) x, Jm H t (γ • x) * G γ x = G (φ γ) (H (t, x)) * Jm H t x := by
+    intro t γ x
+    simp only [Jm, G, ← LinearMap.toMatrix'_comp, ← ContinuousLinearMap.toLinearMap_comp]
+    congr 2
+    have h1 := ((hHt t).differentiable (by simp) (γ • x)).hasFDerivAt.comp x
+      ((Deck.smooth (n := n) γ).differentiable (by simp) x).hasFDerivAt
+    have h2 := ((Deck.smooth (n := n) (φ γ)).differentiable (by simp) (H (t, x))).hasFDerivAt.comp x
+      ((hHt t).differentiable (by simp) x).hasFDerivAt
+    rw [← h1.fderiv, ← h2.fderiv]
+    congr 1
+    exact funext fun y => hφ t γ y
+  have hdetinv : ∀ t (γ : Γ) x, (Jm H t (γ • x)).det = (Jm H t x).det := by
+    intro t γ x
+    have := congrArg Matrix.det (hchain t γ x)
+    rwa [Matrix.det_mul, Matrix.det_mul, hGdet, hGdet, one_mul, mul_one] at this
+  let V : ℝ → (Fin n → ℝ) → Fin n → ℝ := fun t x => fderiv ℝ H (t, x) (1, 0)
+  have hVi : ∀ t x i, fderiv ℝ (fun p => H p i) (t, x) (1, 0) = V t x i := by
+    intro t x i
+    have := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n => ℝ) i).hasFDerivAt.comp (t, x)
+      (hH.differentiable (by simp) (t, x)).hasFDerivAt
+    exact congrArg (· ((1 : ℝ), (0 : Fin n → ℝ))) this.fderiv
+  have hWV : ∀ t x, Wf H t x = (Jm H t x).adjugate.mulVec (V t x) := by
+    intro t x; ext j
+    simp only [Wf, hVi, Matrix.mulVec, dotProduct]
+  have hVt : ∀ t x, HasDerivAt (fun s => H (s, x)) (V t x) t := fun t x =>
+    (hH.differentiable (by simp) (t, x)).hasFDerivAt.comp_hasDerivAt t
+      ((hasDerivAt_id t).prodMk (hasDerivAt_const t x))
+  have hVinv : ∀ t (γ : Γ) x, V t (γ • x) = (G (φ γ) (H (t, x))).mulVec (V t x) := by
+    intro t γ x
+    have h1 := ((Deck.smooth (n := n) (φ γ)).differentiable (by simp) (H (t, x))).hasFDerivAt.comp_hasDerivAt t
+      (hVt t x)
+    have h2 := (hVt t (γ • x)).unique (h1.congr_of_eventuallyEq (Eventually.of_forall fun s => hφ s γ x))
+    rw [h2]
+    simp only [G, ← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']
+    rfl
+  have hWinv : ∀ t (γ : Γ) x, Wf H t (γ • x) = fderiv ℝ (fun x : Fin n → ℝ => γ • x) x (Wf H t x) := by
+    intro t γ x
+    have hr : fderiv ℝ (fun x : Fin n → ℝ => γ • x) x (Wf H t x) = (G γ x).mulVec (Wf H t x) := by
+      simp only [G, ← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']; rfl
+    rw [hr, hWV, hWV, hVinv, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
+    congr 1
+    have h := congrArg Matrix.adjugate (hchain t γ x)
+    rw [Matrix.adjugate_mul_distrib, Matrix.adjugate_mul_distrib] at h
+    have hA : G γ x * (G γ x).adjugate = 1 := by rw [Matrix.mul_adjugate, hGdet, one_smul]
+    have hB : (G (φ γ) (H (t, x))).adjugate * G (φ γ) (H (t, x)) = 1 := by
+      rw [Matrix.adjugate_mul, hGdet, one_smul]
+    calc (Jm H t (γ • x)).adjugate * G (φ γ) (H (t, x))
+        = (G γ x * (G γ x).adjugate) * (Jm H t (γ • x)).adjugate * G (φ γ) (H (t, x)) := by rw [hA, one_mul]
+      _ = G γ x * ((G γ x).adjugate * (Jm H t (γ • x)).adjugate) * G (φ γ) (H (t, x)) := by
+          simp only [Matrix.mul_assoc]
+      _ = G γ x * (Jm H t x).adjugate * ((G (φ γ) (H (t, x))).adjugate * G (φ γ) (H (t, x))) := by
+          rw [h]; simp only [Matrix.mul_assoc]
+      _ = _ := by rw [hB, mul_one]
+  have hder := hasDerivAt_det_Jm hH
+  have hdivinv : ∀ t (γ : Γ) x, ∑ j, partialDeriv (fun y => Wf H t y j) j (γ • x)
+      = ∑ j, partialDeriv (fun y => Wf H t y j) j x := fun t γ x =>
+    (hder t (γ • x)).unique ((hder t x).congr_of_eventuallyEq (Eventually.of_forall fun s => hdetinv s γ x))
+  have hzero : ∀ t, ∫ x in D, ∑ j, partialDeriv (fun y => Wf H t y j) j x = 0 := fun t =>
+    int_div_zero hD hDm hK hDK hcov (contDiff_slice (contDiff_Wf hH) t) (hWinv t) (hdivinv t)
+  have hc : Continuous fun p : ℝ × (Fin n → ℝ) => ∑ j, partialDeriv (fun y => Wf H p.1 y j) j p.2 := by
+    refine continuous_finsetSum _ fun j _ => ?_
+    have hWj : ContDiff ℝ ∞ fun p : ℝ × (Fin n → ℝ) => Wf H p.1 p.2 j := (contDiff_apply ℝ ℝ j).comp (contDiff_Wf hH)
+    have : (fun p : ℝ × (Fin n → ℝ) => partialDeriv (fun y => Wf H p.1 y j) j p.2) =
+        fun p => fderiv ℝ (fun q : ℝ × (Fin n → ℝ) => Wf H q.1 q.2 j) p (0, Pi.single j 1) := by
+      ext p
+      have := (hWj.differentiable (by simp) (p.1, p.2)).hasFDerivAt.comp p.2 (hasFDerivAt_prodMk_const p.1 p.2)
+      exact congrArg (· (Pi.single j 1)) this.fderiv |>.trans rfl
+    rw [this]
+    exact (ContinuousLinearMap.apply ℝ ℝ _).continuous.comp (hWj.continuous_fderiv (by simp))
+  have hcJ : Continuous fun p : ℝ × (Fin n → ℝ) => (Jm H p.1 p.2).det :=
+    Continuous.matrix_det (continuous_matrix fun i j => (contDiff_Jm hH i j).continuous)
+  have hDf : volume D < ⊤ := (measure_mono (hDK.trans interior_subset)).trans_lt hK.measure_lt_top
+  have hI : ∀ t, HasDerivAt (fun s => ∫ x in D, (Jm H s x).det) 0 t := by
+    intro t
+    obtain ⟨B, hB⟩ := ((isCompact_Icc (a := t - 1) (b := t + 1)).prod hK).exists_bound_of_continuousOn
+      hc.continuousOn
+    have h1 := hasDerivAt_integral_of_dominated_loc_of_deriv_le
+      (μ := volume.restrict D) (F := fun s x => (Jm H s x).det)
+      (F' := fun s x => ∑ j, partialDeriv (fun y => Wf H s y j) j x) (bound := fun _ => B)
+      (s := Ioo (t - 1) (t + 1)) (x₀ := t) (Ioo_mem_nhds (by linarith) (by linarith))
+      (Eventually.of_forall fun s => (hcJ.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable)
+      (((hcJ.comp (continuous_const.prodMk continuous_id)).continuousOn.integrableOn_compact hK).mono_set
+        (hDK.trans interior_subset))
+      (hc.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable
+      ((ae_restrict_iff' hDm).2 (Eventually.of_forall fun x hx s hs =>
+        hB (s, x) ⟨Ioo_subset_Icc_self hs, interior_subset (hDK hx)⟩))
+      (integrableOn_const hDf.ne)
+      (Eventually.of_forall fun x s _ => hder s x)
+    simpa [hzero t] using h1.2
+  exact is_const_of_deriv_eq_zero (fun t => (hI t).differentiableAt) (fun t => (hI t).deriv) a b
+
+end
+
+end M250386
+end -- P3
+
+section -- P4
+namespace M250386
+open MeasureTheory Filter Topology Set MulAction
+open scoped ContDiff Manifold
+
+/-! ### Flat quotients with centreless deck group have no circle action -/
+
+/-- Integration over a parameter in `[0,1]` preserves smoothness. -/
+lemma contDiff_int01 {n : ℕ} (m : ℕ) : ∀ {G : Type} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    {h : ℝ × (Fin n → ℝ) → G}, ContDiff ℝ ∞ h →
+    ContDiff ℝ m (fun x => ∫ t in (0 : ℝ)..1, h (t, x)) := by
+  induction m with
+  | zero =>
+    intro G _ _ _ h hh
+    exact contDiff_zero.2 (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+      (f := fun x t => h (t, x)) (hh.continuous.comp continuous_swap) 0 1)
+  | succ m ih =>
+    intro G _ _ _ h hh
+    let h' : ℝ × (Fin n → ℝ) → (Fin n → ℝ) →L[ℝ] G := fun p =>
+      (fderiv ℝ h p).comp (ContinuousLinearMap.inr ℝ ℝ (Fin n → ℝ))
+    have hh' : ContDiff ℝ ∞ h' := (hh.fderiv_right (m := ∞) (by norm_cast)).clm_comp contDiff_const
+    have hd : ∀ x, HasFDerivAt (fun x => ∫ t in (0 : ℝ)..1, h (t, x)) (∫ t in (0 : ℝ)..1, h' (t, x)) x := by
+      intro x
+      obtain ⟨B, hB⟩ := ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod
+        (isCompact_closedBall x 1)).exists_bound_of_continuousOn hh'.continuous.continuousOn
+      have hsl : ∀ y, Continuous fun t : ℝ => h (t, y) := fun y =>
+        hh.continuous.comp (continuous_id.prodMk continuous_const)
+      refine intervalIntegral.hasFDerivAt_integral_of_dominated_of_fderiv_le (bound := fun _ => B)
+        (Metric.closedBall_mem_nhds x one_pos) (Eventually.of_forall fun y => (hsl y).aestronglyMeasurable)
+        ((hsl x).intervalIntegrable _ _)
+        (hh'.continuous.comp (continuous_id.prodMk continuous_const)).aestronglyMeasurable
+        (Eventually.of_forall fun t ht y hy => hB (t, y) ⟨?_, hy⟩)
+        intervalIntegrable_const (Eventually.of_forall fun t _ y _ => ?_)
+      · rw [uIoc_of_le zero_le_one] at ht; exact Ioc_subset_Icc_self ht
+      · exact (hh.differentiable (by simp) (t, y)).hasFDerivAt.comp y (hasFDerivAt_prodMk_const t y)
+    push_cast
+    rw [contDiff_succ_iff_fderiv]
+    refine ⟨fun x => (hd x).differentiableAt, by simp, ?_⟩
+    rw [show fderiv ℝ (fun x => ∫ t in (0 : ℝ)..1, h (t, x)) = fun x => ∫ t in (0 : ℝ)..1, h' (t, x) from
+      funext fun x => (hd x).fderiv]
+    exact ih hh'
+
+lemma loc_inj {n : ℕ} {F : (Fin n → ℝ) → Fin n → ℝ} (hF : ContDiff ℝ ∞ F) {x : Fin n → ℝ}
+    (h : (fderiv ℝ F x).det ≠ 0) : ∃ U ∈ 𝓝 x, InjOn F U := by
+  have hs : HasStrictFDerivAt F ((fderiv ℝ F x).toContinuousLinearEquivOfDetNeZero h :
+      (Fin n → ℝ) →L[ℝ] (Fin n → ℝ)) x := by
+    simpa using hF.contDiffAt.hasStrictFDerivAt (by simp)
+  exact ⟨_, (hs.toOpenPartialHomeomorph F).open_source.mem_nhds hs.mem_toOpenPartialHomeomorph_source,
+    (hs.toOpenPartialHomeomorph F).injOn⟩
+
+section
+variable {n : ℕ} {Γ : Type} [Group Γ] [MulAction Γ (Fin n → ℝ)] [Deck n Γ]
+
+lemma deck_free {γ : Γ} {x : Fin n → ℝ} (h : γ • x = x) : γ = 1 := by
+  obtain ⟨U, hU, hd⟩ := (Deck.cov (n := n) (Γ := Γ)).disjoint x
+  exact hd γ ⟨x, ⟨x, mem_of_mem_nhds hU, h⟩, mem_of_mem_nhds hU⟩
+
+lemma lifts_eq {X : Type*} [TopologicalSpace X] [PreconnectedSpace X] {u v : X → Fin n → ℝ}
+    (hu : Continuous u) (hv : Continuous v) (h : ∀ q, pr n Γ (u q) = pr n Γ (v q)) (p : X) (hp : u p = v p) :
+    u = v := (pr_cover (n := n) (Γ := Γ)).eq_of_comp_eq hu hv (funext h) p hp
+
+variable [ProperlyDiscontinuousSMul Γ (Fin n → ℝ)] [Countable Γ]
+
+/-- A periodic smooth flow on `ℝⁿ` commuting with an affine cocompact deck group is trivial. -/
+theorem flow_trivial {D K : Set (Fin n → ℝ)} (hD : IsFundamentalDomain Γ D volume) (hDm : MeasurableSet D)
+    (hK : IsCompact K) (hDK : D ⊆ interior K) (hcov : ∀ x, ∃ γ : Γ, γ • x ∈ K) (hD0 : volume D ≠ 0)
+    (haff : ∀ γ : Γ, ∃ (A : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ)) (b : Fin n → ℝ), ∀ x, γ • x = A x + b)
+    {H : ℝ × (Fin n → ℝ) → Fin n → ℝ} (hH : ContDiff ℝ ∞ H) (h0 : ∀ x, H (0, x) = x)
+    (hadd : ∀ s t x, H (s + t, x) = H (s, H (t, x))) (h1 : ∀ x, H (1, x) = x)
+    (hcomm : ∀ t (γ : Γ) x, H (t, γ • x) = γ • H (t, x)) (t : ℝ) (x : Fin n → ℝ) : H (t, x) = x := by
+  set F : (Fin n → ℝ) → Fin n → ℝ := fun x => ∫ t in (0 : ℝ)..1, H (t, x) with hFdef
+  have hF : ContDiff ℝ ∞ F := contDiff_infty.2 fun m => contDiff_int01 m hH
+  have hsl : ∀ y, Continuous fun t : ℝ => H (t, y) := fun y =>
+    hH.continuous.comp (continuous_id.prodMk continuous_const)
+  have hFinv : ∀ s x, F (H (s, x)) = F x := by
+    intro s x
+    have hp : Function.Periodic (fun t => H (t, x)) 1 := fun t => by
+      change H (t + 1, x) = _; rw [hadd, h1]
+    calc F (H (s, x)) = ∫ t in (0 : ℝ)..1, H (t + s, x) := by simp only [hFdef, hadd]
+      _ = ∫ t in (0 + s)..(1 + s), H (t, x) := intervalIntegral.integral_comp_add_right (fun t => H (t, x)) s
+      _ = ∫ t in s..(s + 1), H (t, x) := by rw [zero_add, add_comm 1 s]
+      _ = ∫ t in (0 : ℝ)..(0 + 1), H (t, x) := hp.intervalIntegral_add_eq s 0
+      _ = F x := by rw [zero_add]
+  have hFeq : ∀ (γ : Γ) x, F (γ • x) = γ • F x := by
+    intro γ x
+    obtain ⟨A, b, hA⟩ := haff γ
+    simp only [hFdef, hcomm]
+    simp only [hA]
+    rw [intervalIntegral.integral_add (f := fun t => A (H (t, x))) (g := fun _ => b) ((A.continuous.comp (hsl x)).intervalIntegrable _ _)
+      intervalIntegrable_const, A.intervalIntegral_comp_comm ((hsl x).intervalIntegrable _ _)]
+    simp
+  -- the average is locally injective somewhere
+  obtain ⟨x₀, hx₀⟩ : ∃ x, (fderiv ℝ F x).det ≠ 0 := by
+    by_contra hcon
+    push Not at hcon
+    have hG : ContDiff ℝ ∞ (fun p : ℝ × (Fin n → ℝ) => p.2 + p.1 • (F p.2 - p.2)) :=
+      contDiff_snd.add (contDiff_fst.smul ((hF.comp contDiff_snd).sub contDiff_snd))
+    have := jac_homotopy hD hDm hK hDK hcov hG (fun γ => γ) (fun s γ x => by
+      obtain ⟨A, b, hA⟩ := haff γ
+      simp only [hFeq]
+      simp only [hA, map_add, map_smul, map_sub]
+      module) 0 1
+    simp only [zero_smul, add_zero, one_smul, add_sub_cancel] at this
+    simp only [hcon, integral_zero] at this
+    have h2 : ∀ x : Fin n → ℝ, (fderiv ℝ (fun y : Fin n → ℝ => y) x).det = 1 := fun x => by
+      rw [fderiv_id']; exact LinearMap.det_id
+    simp only [h2, integral_const, smul_eq_mul, mul_one, measureReal_restrict_apply_univ] at this
+    have hDf : volume D < ⊤ := (measure_mono (hDK.trans interior_subset)).trans_lt hK.measure_lt_top
+    exact hD0 ((measureReal_eq_zero_iff hDf.ne).1 this)
+  let Z : Set (Fin n → ℝ) := {x | ∀ᶠ y in 𝓝 x, ∀ t, H (t, y) = y}
+  have hkey : ∀ x, (fderiv ℝ F x).det ≠ 0 → x ∈ Z := by
+    intro x hx
+    obtain ⟨U, hU, hinj⟩ := loc_inj hF hx
+    have hc : Tendsto H (𝓝 ((0 : ℝ), x)) (𝓝 x) := by
+      have := hH.continuous.tendsto ((0 : ℝ), x); rwa [h0] at this
+    have h2 : ∀ᶠ p in 𝓝 ((0 : ℝ), x), H p = p.2 := by
+      filter_upwards [hc hU, continuousAt_snd.preimage_mem_nhds hU] with p hp hp2
+      exact hinj hp hp2 (hFinv p.1 p.2)
+    rw [nhds_prod_eq] at h2
+    obtain ⟨pa, hpa, pb, hpb, hab⟩ := eventually_prod_iff.1 h2
+    filter_upwards [hpb] with y hy t
+    have hiter : ∀ s, H (s, y) = y → ∀ k : ℕ, H (k * s, y) = y := by
+      intro s hs k
+      induction k with
+      | zero => simp [h0]
+      | succ k ih => rw [show ((k + 1 : ℕ) : ℝ) * s = k * s + s by push_cast; ring, hadd, hs, ih]
+    have hlim : Tendsto (fun k : ℕ => t / (k : ℝ)) atTop (𝓝 0) := tendsto_const_div_atTop_nhds_zero_nat t
+    obtain ⟨k, hk, hk0⟩ := ((hlim.eventually hpa).and (eventually_gt_atTop 0)).exists
+    have := hiter _ (hab hk hy) k
+    rwa [mul_div_cancel₀ t (by positivity)] at this
+  have hZF : ∀ x ∈ Z, fderiv ℝ F x = ContinuousLinearMap.id ℝ _ := by
+    intro x hx
+    have : F =ᶠ[𝓝 x] fun y => y := by
+      filter_upwards [hx] with y hy
+      simp [hFdef, hy]
+    rw [this.fderiv_eq, fderiv_id']
+  have hZo : IsOpen Z := isOpen_iff_mem_nhds.2 fun x hx => eventually_eventually_nhds.2 hx
+  have hZc : IsClosed Z := by
+    refine isClosed_of_closure_subset fun x hx => hkey x ?_
+    have : fderiv ℝ F x = ContinuousLinearMap.id ℝ _ :=
+      (isClosed_eq (hF.continuous_fderiv (by simp)) continuous_const).closure_subset_iff.2
+        (fun y hy => hZF y hy) hx
+    rw [this]
+    have : (ContinuousLinearMap.id ℝ (Fin n → ℝ)).det = 1 := LinearMap.det_id
+    rw [this]; exact one_ne_zero
+  have hZu : Z = univ := IsClopen.eq_univ ⟨hZc, hZo⟩ ⟨x₀, hkey x₀ hx₀⟩
+  have hx : x ∈ Z := by rw [hZu]; trivial
+  exact hx.self_of_nhds t
+
+theorem no_action {D K : Set (Fin n → ℝ)} (hD : IsFundamentalDomain Γ D volume) (hDm : MeasurableSet D)
+    (hK : IsCompact K) (hDK : D ⊆ interior K) (hcov : ∀ x, ∃ γ : Γ, γ • x ∈ K) (hD0 : volume D ≠ 0)
+    (haff : ∀ γ : Γ, ∃ (A : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ)) (b : Fin n → ℝ), ∀ x, γ • x = A x + b)
+    (hcen : ∀ γ : Γ, (∀ g : Γ, γ * g = g * γ) → γ = 1) :
+    OMA.S_mo_250386.HasOnlyTrivialCircleAction n (Mq n Γ) := by
+  intro act hact hone hmul
+  let e : ℝ → Circle := fun t => Circle.exp (2 * Real.pi * t)
+  have he : ContMDiff 𝓘(ℝ, ℝ) (𝓡 1) ∞ e :=
+    contMDiff_circleExp.comp (contDiff_const.mul contDiff_id).contMDiff
+  have he0 : e 0 = 1 := by simp [e]
+  have he1 : e 1 = 1 := by simp [e]
+  have headd : ∀ s t, e (s + t) = e s * e t := fun s t => by simp only [e, mul_add, Circle.exp_add]
+  have hh : ContMDiff 𝓘(ℝ, ℝ × (Fin n → ℝ)) (𝓡 n) ∞ (fun p : ℝ × (Fin n → ℝ) => act (e p.1, pr n Γ p.2)) :=
+    hact.comp ((he.comp contDiff_fst.contMDiff).prodMk (pr_smooth.comp contDiff_snd.contMDiff))
+  obtain ⟨H, ⟨hH00, hHl⟩, -⟩ := (pr_cover (n := n) (Γ := Γ)).existsUnique_continuousMap_lifts
+    ⟨_, hh.continuous⟩ ((0 : ℝ), (0 : Fin n → ℝ)) 0 (by simp [he0, hone])
+  replace hHl : ∀ t x, pr n Γ (H (t, x)) = act (e t, pr n Γ x) := fun t x => congrFun hHl (t, x)
+  have hHs : ContDiff ℝ ∞ H := by
+    refine (lift_smooth (Γ := Γ) (I := 𝓘(ℝ, ℝ × (Fin n → ℝ))) H.continuous ?_).contDiff
+    exact hh.congr fun p => hHl p.1 p.2
+  have hHc := H.continuous
+  have h0 : ∀ x, H (0, x) = x := congrFun (lifts_eq (Γ := Γ) (u := fun x => H (0, x)) (v := fun x => x)
+    (by fun_prop) continuous_id (fun x => by rw [hHl, he0, hone]) 0 hH00)
+  have hadd : ∀ s t x, H (s + t, x) = H (s, H (t, x)) := by
+    intro s t x
+    exact congrFun (lifts_eq (Γ := Γ) (u := fun s : ℝ => H (s + t, x)) (v := fun s => H (s, H (t, x)))
+      (by fun_prop) (by fun_prop) (fun s => by rw [hHl, hHl, hHl, headd, hmul]) 0 (by simp [h0])) s
+  have hcomm : ∀ t (γ : Γ) x, H (t, γ • x) = γ • H (t, x) := by
+    intro t γ x
+    exact congrFun (lifts_eq (Γ := Γ) (u := fun t : ℝ => H (t, γ • x)) (v := fun t => γ • H (t, x))
+      (by fun_prop) ((smul_cont γ).comp (by fun_prop))
+      (fun s => by rw [hHl, pr_smul, pr_smul, hHl]) 0 (by simp [h0])) t
+  obtain ⟨γ, hγ⟩ := lifts_deck (Γ := Γ) (u := fun x => H (1, x)) (v := fun x => x) (by fun_prop)
+    continuous_id (fun x => by rw [hHl, he1, hone]) 0
+  have hγ1 : γ = 1 := by
+    refine hcen γ fun g => ?_
+    have h2 : (γ * g) • (0 : Fin n → ℝ) = (g * γ) • (0 : Fin n → ℝ) := by
+      rw [mul_smul, mul_smul, ← hγ, ← hγ, hcomm]
+    have h3 : ((g * γ)⁻¹ * (γ * g)) • (0 : Fin n → ℝ) = 0 := by rw [mul_smul, h2, inv_smul_smul]
+    exact (inv_mul_eq_one.1 (deck_free h3)).symm
+  have h1 : ∀ x, H (1, x) = x := fun x => by rw [hγ, hγ1, one_smul]
+  have hfin := flow_trivial hD hDm hK hDK hcov hD0 haff hHs h0 hadd h1 hcomm
+  intro z m
+  obtain ⟨x, rfl⟩ := pr_surj m
+  have hz : z = e (Complex.arg z / (2 * Real.pi)) := by
+    simp only [e]
+    rw [mul_div_cancel₀ _ (by positivity), Circle.exp_arg]
+  rw [hz, ← hHl, hfin]
+
+end
+
+end M250386
+end -- P4
+
+section -- P5
+namespace M250386
+open MeasureTheory Filter Topology Set MulAction
+open scoped ContDiff Manifold
+
+/-! ### The degree is the normalized Jacobian integral -/
+
+section
+variable {n : ℕ} {Γ : Type} [Group Γ] [MulAction Γ (Fin n → ℝ)] [Deck n Γ]
+variable [ProperlyDiscontinuousSMul Γ (Fin n → ℝ)] [Countable Γ]
+
+/-- A countable measurable partition of the regular set into pieces on which `F` is injective. -/
+lemma exists_partition {F : (Fin n → ℝ) → Fin n → ℝ} (hF : ContDiff ℝ ∞ F) :
+    ∃ P : ℕ → Set (Fin n → ℝ), (∀ i, MeasurableSet (P i)) ∧ Pairwise (Function.onFun Disjoint P) ∧
+      (∀ i, InjOn F (P i)) ∧ ⋃ i, P i = {x | (fderiv ℝ F x).det ≠ 0} := by
+  set R : Set (Fin n → ℝ) := {x | (fderiv ℝ F x).det ≠ 0} with hR
+  have hcd : Continuous fun x => (fderiv ℝ F x).det :=
+    ContinuousLinearMap.continuous_det.comp (hF.continuous_fderiv (by simp))
+  have hRo : IsOpen R := isOpen_ne_fun hcd continuous_const
+  have hloc : ∀ x : Fin n → ℝ, ∃ U : Set (Fin n → ℝ), IsOpen U ∧ (x ∈ R → x ∈ U) ∧ InjOn F U := by
+    intro x
+    by_cases hx : x ∈ R
+    · obtain ⟨U, hU, hi⟩ := loc_inj hF hx
+      obtain ⟨V, hV, hVo, hxV⟩ := mem_nhds_iff.1 hU
+      exact ⟨V, hVo, fun _ => hxV, hi.mono hV⟩
+    · exact ⟨∅, isOpen_empty, fun h => absurd h hx, injOn_empty _⟩
+  choose U hUo hxU hUi using hloc
+  obtain ⟨T, hT, hTU⟩ := TopologicalSpace.isOpen_iUnion_countable U hUo
+  obtain ⟨g, hg⟩ : ∃ g : ℕ → Fin n → ℝ, T ⊆ range g := by
+    rcases T.eq_empty_or_nonempty with rfl | hne
+    · exact ⟨fun _ => 0, empty_subset _⟩
+    · obtain ⟨g, hg⟩ := hT.exists_eq_range hne; exact ⟨g, hg.le⟩
+  have hdm : ∀ i, MeasurableSet (disjointed (fun i => U (g i) ∩ R) i) := fun i =>
+    MeasurableSet.disjointed (fun i => ((hUo _).inter hRo).measurableSet) i
+  refine ⟨disjointed fun i => U (g i) ∩ R, hdm, disjoint_disjointed _,
+    fun i => (hUi (g i)).mono ((disjointed_subset _ i).trans inter_subset_left), ?_⟩
+  rw [iUnion_disjointed]
+  refine subset_antisymm (iUnion_subset fun i => inter_subset_right) fun x hx => ?_
+  have : x ∈ ⋃ i ∈ T, U i := by rw [hTU]; exact mem_iUnion.2 ⟨x, hxU x hx⟩
+  obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 this
+  obtain ⟨i, rfl⟩ := hg hy
+  exact mem_iUnion.2 ⟨i, hxy, hx⟩
+
+/-- Exactly one point of each orbit lies in a strict fundamental domain. -/
+def Strict (Γ : Type) [Group Γ] [MulAction Γ (Fin n → ℝ)] (D : Set (Fin n → ℝ)) : Prop :=
+  ∀ x : Fin n → ℝ, ∃! γ : Γ, γ • x ∈ D
+
+omit [Deck n Γ] [ProperlyDiscontinuousSMul Γ (Fin n → ℝ)] in
+lemma Strict.fund {D : Set (Fin n → ℝ)} (h : Strict Γ D) (hDm : MeasurableSet D) :
+    IsFundamentalDomain Γ D volume := IsFundamentalDomain.mk' hDm.nullMeasurableSet h
+
+theorem degree_integral {D K : Set (Fin n → ℝ)} (hS : Strict Γ D) (hDm : MeasurableSet D)
+    (hK : IsCompact K) (hDK : D ⊆ interior K)
+    {f : Mq n Γ → Mq n Γ} {F : (Fin n → ℝ) → Fin n → ℝ} (hF : ContDiff ℝ ∞ F)
+    (hf : ∀ x, f (pr n Γ x) = pr n Γ (F x)) {d : ℤ}
+    (hd : OMA.S_mo_250386.HasSmoothDegree n (Mq n Γ) (orA n Γ) f d) :
+    ∫ x in D, (fderiv ℝ F x).det = d * volume.real D := by
+  classical
+  obtain ⟨P, hPm, hPd, hPi, hPU⟩ := exists_partition hF
+  set J : (Fin n → ℝ) → ℝ := fun x => (fderiv ℝ F x).det with hJ
+  have hJc : Continuous J := ContinuousLinearMap.continuous_det.comp (hF.continuous_fderiv (by simp))
+  have hDf : volume D < ⊤ := (measure_mono (hDK.trans interior_subset)).trans_lt hK.measure_lt_top
+  -- the pieces: index `(i, γ)`, points of `D ∩ P i` sent into `γ⁻¹ D`
+  let Q : ℕ × Γ → Set (Fin n → ℝ) := fun p => D ∩ P p.1 ∩ F ⁻¹' ((fun y => p.2 • y) ⁻¹' D)
+  have hQm : ∀ p, MeasurableSet (Q p) := fun p =>
+    (hDm.inter (hPm _)).inter (hF.continuous.measurable ((smul_cont p.2).measurable hDm))
+  have hQd : Pairwise (Function.onFun Disjoint Q) := by
+    rintro ⟨i, γ⟩ ⟨j, δ⟩ hne
+    refine Set.disjoint_left.2 fun x ⟨⟨_, h1⟩, h2⟩ ⟨⟨_, h3⟩, h4⟩ => hne ?_
+    have hij : i = j := by
+      by_contra h; exact Set.disjoint_left.1 (hPd h) h1 h3
+    have hgd : γ = δ := (hS (F x)).unique h2 h4
+    rw [hij, hgd]
+  have hQU : ⋃ p, Q p = D ∩ {x | J x ≠ 0} := by
     ext x
-    refine ⟨fun hx ↦ ?_, fun hx ↦ ne_zero_of_eq_one hx⟩
-    have he : f =ᶠ[𝓝 x] id := by
-      filter_upwards [ho.mem_nhds hx] with y hy
-      simp [fe, fix y hy]
-    change J f x = 1
-    unfold J
-    rw [he.fderiv_eq,fderiv_id]
-    exact LinearMap.det_id
-  have cl : IsClopen R := ⟨by rw [hR]; exact isClosed_eq cont continuous_const, ho⟩
-  exact fun x ↦ fix x (by rw [cl.eq_univ (fullRank hf bound)]; trivial)
+    simp only [mem_iUnion, Prod.exists]
+    constructor
+    · rintro ⟨i, γ, ⟨hxD, hx⟩, -⟩
+      exact ⟨hxD, by have := mem_iUnion.2 ⟨i, hx⟩; rwa [hPU] at this⟩
+    · rintro ⟨hxD, hx⟩
+      have : x ∈ ⋃ i, P i := by rw [hPU]; exact hx
+      obtain ⟨i, hi⟩ := mem_iUnion.1 this
+      obtain ⟨γ, hγ, -⟩ := hS (F x)
+      exact ⟨i, γ, ⟨hxD, hi⟩, hγ⟩
+  have hJint : IntegrableOn J D := (hJc.continuousOn.integrableOn_compact hK).mono_set (hDK.trans interior_subset)
+  -- signs
+  let σ : (Fin n → ℝ) → ℝ := fun x => SignType.sign (J x)
+  have hσJ : ∀ x, σ x * |J x| = J x := fun x => sign_mul_abs _
+  -- step 1: split the left side
+  have e1 : ∫ x in D, J x = ∑' p, ∫ x in Q p, J x := by
+    rw [← integral_iUnion hQm hQd (hJint.mono_set (by rw [hQU]; exact inter_subset_left)), hQU]
+    refine setIntegral_eq_of_subset_of_forall_diff_eq_zero hDm inter_subset_left fun x hx => ?_
+    by_contra h; exact hx.2 ⟨hx.1, h⟩
+  -- the inverse on each piece
+  let G : ℕ × Γ → (Fin n → ℝ) → Fin n → ℝ := fun p => fun x => p.2 • F x
+  have hGi : ∀ p, InjOn (G p) (Q p) := fun p x hx y hy h =>
+    hPi p.1 hx.1.2 hy.1.2 (MulAction.injective p.2 h)
+  have hGd : ∀ p x, HasFDerivAt (G p) ((fderiv ℝ (fun y : Fin n → ℝ => p.2 • y) (F x)).comp (fderiv ℝ F x)) x :=
+    fun p x => ((Deck.smooth (n := n) p.2).differentiable (by simp) (F x)).hasFDerivAt.comp x
+      (hF.differentiable (by simp) x).hasFDerivAt
+  have hGdet : ∀ (p : ℕ × Γ) (x : Fin n → ℝ), ((fderiv ℝ (fun y : Fin n → ℝ => p.2 • y) (F x)).comp (fderiv ℝ F x)).det = J x := by
+    intro p x
+    have := Deck.det (n := n) p.2 (F x)
+    rw [ContinuousLinearMap.det] at this ⊢
+    rw [ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp, this, one_mul]
+  -- signed count on the target
+  let s : ℕ × Γ → (Fin n → ℝ) → ℝ := fun p => (G p '' Q p).indicator
+    fun y => σ (Function.invFunOn (G p) (Q p) y)
+  have hinv : ∀ p, ∀ x ∈ Q p, Function.invFunOn (G p) (Q p) (G p x) = x := fun p x hx =>
+    (hGi p).leftInvOn_invFunOn hx
+  have hGm : ∀ p, MeasurableSet (G p '' Q p) := fun p =>
+    measurable_image_of_fderivWithin (hQm p) (fun x _ => (hGd p x).hasFDerivWithinAt) (hGi p)
+  have hGD : ∀ p, G p '' Q p ⊆ D := by rintro p _ ⟨x, hx, rfl⟩; exact hx.2
+  have e2' : ∀ (p) (τ : (Fin n → ℝ) → ℝ), ∫ y in D, (G p '' Q p).indicator
+      (fun y => τ (Function.invFunOn (G p) (Q p) y)) y = ∫ x in Q p, |J x| * τ x := by
+    intro p τ
+    rw [setIntegral_indicator (hGm p), inter_eq_self_of_subset_right (hGD p),
+      integral_image_eq_integral_abs_det_fderiv_smul volume (hQm p)
+        (fun x _ => (hGd p x).hasFDerivWithinAt) (hGi p)]
+    refine setIntegral_congr_fun (hQm p) fun x hx => ?_
+    simp only [hinv p x hx, hGdet, smul_eq_mul]
+  have e2 : ∀ p, ∫ y in D, s p y = ∫ x in Q p, J x := fun p => by
+    refine (e2' p σ).trans (setIntegral_congr_fun (hQm p) fun x _ => ?_)
+    exact (mul_comm _ _).trans (hσJ x)
+  have hQD : ∀ p, Q p ⊆ D := fun p x hx => hx.1.1
+  have hsint : ∀ p, IntegrableOn (s p) D := by
+    intro p
+    have h1 : IntegrableOn (fun y => σ (Function.invFunOn (G p) (Q p) y)) (G p '' Q p) := by
+      rw [integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume (hQm p)
+        (fun x _ => (hGd p x).hasFDerivWithinAt) (hGi p)]
+      refine (hJint.mono_set (hQD p)).congr_fun (fun x hx => ?_) (hQm p)
+      simp only [hinv p x hx, hGdet, smul_eq_mul]
+      rw [mul_comm, hσJ]
+    exact ((integrable_indicator_iff (hGm p)).2 h1).integrableOn
+  have hssum : Summable fun p => ∫ y in D, ‖s p y‖ := by
+    have h1 : ∀ p, ∫ y in D, ‖s p y‖ = ∫ x in Q p, |J x| := by
+      intro p
+      simp only [s, norm_indicator_eq_indicator_norm]
+      rw [e2' p fun x => ‖σ x‖]
+      refine setIntegral_congr_fun (hQm p) fun x _ => ?_
+      have := congrArg abs (hσJ x)
+      rw [abs_mul, abs_abs] at this
+      simp only [Real.norm_eq_abs]
+      rw [mul_comm]; exact this
+    simp only [h1]
+    exact (hasSum_integral_iUnion hQm hQd
+      ((hJint.mono_set (by rw [hQU]; exact inter_subset_left)).abs)).summable
+  -- the count is `d` almost everywhere
+  have hcrit : volume (F '' {x | J x = 0}) = 0 :=
+    addHaar_image_eq_zero_of_det_fderivWithin_eq_zero volume
+      (fun x _ => (hF.differentiable (by simp) x).hasFDerivAt.hasFDerivWithinAt) fun x hx => hx
+  have hbad : volume (⋃ γ : Γ, (fun y => γ • y) ⁻¹' (F '' {x | J x = 0})) = 0 :=
+    measure_iUnion_null fun γ => by rw [measure_preimage_smul]; exact hcrit
+  have hcount : ∀ y ∈ D, y ∉ (⋃ γ : Γ, (fun y => γ • y) ⁻¹' (F '' {x | J x = 0})) →
+      ∑' p, s p y = d := by
+    intro y hyD hy
+    have hy' : ∀ x (γ : Γ), F x = γ • y → J x ≠ 0 := fun x γ h h0 =>
+      hy (mem_iUnion.2 ⟨γ, ⟨x, h0, h⟩⟩)
+    have hreg : OMA.S_mo_250386.IsRegularValue n (Mq n Γ) (orA n Γ) f (pr n Γ y) := by
+      intro m hm
+      obtain ⟨x, rfl⟩ := pr_surj m
+      rw [hf] at hm
+      obtain ⟨γ, hγ⟩ := pr_eq hm
+      rcases lt_or_gt_of_ne (hy' x γ hγ) with h | h
+      · exact Or.inr ((negJ_iff hF hf x).2 h)
+      · exact Or.inl ((posJ_iff hF hf x).2 h)
+    obtain ⟨S, hSm, hSd⟩ := hd.2.2 _ hreg
+    have hex : ∀ m ∈ S, ∃ (x : Fin n → ℝ) (p : ℕ × Γ), x ∈ Q p ∧ G p x = y ∧ pr n Γ x = m := by
+      intro m hm
+      obtain ⟨x', rfl⟩ := pr_surj m
+      obtain ⟨g, hg, -⟩ := hS x'
+      have h1 : pr n Γ (F (g • x')) = pr n Γ y := by rw [← hf, pr_smul]; exact (hSm _).1 hm
+      obtain ⟨γ, hγ⟩ := pr_eq h1
+      have hx : g • x' ∈ ⋃ i, P i := by rw [hPU]; exact hy' _ γ hγ
+      obtain ⟨i, hi⟩ := mem_iUnion.1 hx
+      have h2 : γ⁻¹ • F (g • x') = y := by rw [hγ, inv_smul_smul]
+      exact ⟨g • x', (i, γ⁻¹), ⟨⟨hg, hi⟩, by change γ⁻¹ • F (g • x') ∈ D; rwa [h2]⟩, h2, pr_smul g x'⟩
+    choose! X Pm hXQ hXy hXm using hex
+    have hval : ∀ p, ∀ x ∈ Q p, G p x = y → s p y = σ x := by
+      intro p x hx hxy
+      have : y ∈ G p '' Q p := ⟨x, hx, hxy⟩
+      simp only [s, indicator_of_mem this]
+      rw [← hxy, hinv p x hx]
+    have hinjS : InjOn Pm S := by
+      intro m hm m' hm' h
+      have h1 := hXQ m hm
+      rw [h] at h1
+      have h2 := hXy m hm
+      rw [h] at h2
+      have := hGi _ h1 (hXQ m' hm') (h2.trans (hXy m' hm').symm)
+      rw [← hXm m hm, ← hXm m' hm', this]
+    rw [tsum_eq_sum (s := S.image Pm), Finset.sum_image hinjS, ← hSd]
+    · push_cast
+      refine Finset.sum_congr rfl fun m hm => ?_
+      rw [hval _ _ (hXQ m hm) (hXy m hm)]
+      have hp := posJ_iff hF hf (X m)
+      have hn := negJ_iff hF hf (X m)
+      rw [hXm m hm] at hp hn
+      have hne : J (X m) ≠ 0 := by
+        have h1 : X m ∈ D ∩ {x | J x ≠ 0} := by rw [← hQU]; exact mem_iUnion.2 ⟨_, hXQ m hm⟩
+        exact h1.2
+      unfold OMA.S_mo_250386.localSign
+      rcases lt_or_gt_of_ne hne with h | h
+      · rw [if_neg (fun h' => (lt_asymm h) (hp.1 h')), if_pos (hn.2 h)]
+        simp [σ, sign_neg h]
+      · rw [if_pos (hp.2 h)]
+        simp [σ, sign_pos h]
+    · intro p hp
+      refine indicator_of_notMem ?_ _
+      rintro ⟨x, hx, hxy⟩
+      have hm : pr n Γ x ∈ S := (hSm _).2 (by rw [hf, ← hxy]; exact (pr_smul p.2 (F x)).symm)
+      have hXx : X (pr n Γ x) = x := by
+        obtain ⟨g, hg⟩ := pr_eq (hXm _ hm)
+        have h1 : (1 : Γ) • x ∈ D := by rw [one_smul]; exact hx.1.1
+        have h2 : g • x ∈ D := by rw [← hg]; exact (hXQ _ hm).1.1
+        rw [hg, (hS x).unique h2 h1, one_smul]
+      have h3 := hXQ _ hm
+      rw [hXx] at h3
+      refine hp (Finset.mem_image.2 ⟨_, hm, ?_⟩)
+      by_contra hne
+      exact Set.disjoint_left.1 (hQd hne) h3 hx
+  rw [e1]
+  simp only [← e2]
+  rw [integral_tsum_of_summable_integral_norm hsint hssum]
+  have hae : ∀ᵐ y ∂(volume.restrict D), ∑' p, s p y = (d : ℝ) := by
+    rw [ae_restrict_iff' hDm]
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hbad] with y hy hyD using hcount y hyD hy
+  rw [integral_congr_ae hae, integral_const, smul_eq_mul, measureReal_restrict_apply_univ, mul_comm]
 
+end
 
-section Cover
-variable {M : Type} [TopologicalSpace M] {p : E n → M}
+end M250386
+end -- P5
 
-structure Deck (p : E n → M) : Prop where
-  cov : IsCoveringMap p
-  sur : Function.Surjective p
-  trans : ∀ x y, p x = p y → ∃ g : E n → E n, g x = y ∧ (∀ z, p (g z) = p z) ∧
-    ContDiff ℝ ∞ g ∧ ∀ z, 0 < J g z
+section -- P6
+namespace M250386
+open MeasureTheory Filter Topology Set MulAction
+open scoped ContDiff Manifold
 
-lemma Deck.chart (h : Deck p) (y : M) :
-    ∃ e : OpenPartialHomeomorph M (E n), y ∈ e.source ∧ ⇑e.symm = p := by
-  obtain ⟨x,rfl⟩ := h.sur y
-  obtain ⟨e,he,hp⟩ := h.cov.isLocalHomeomorph x
-  exact ⟨e.symm, hp.symm ▸ e.map_source he, hp.symm⟩
+/-! ### Generic facts for cocompact deck groups -/
 
-def Deck.cs (h : Deck p) : ChartedSpace (E n) M where
-  atlas := {e | ⇑e.symm = p}
-  chartAt y := (h.chart y).choose
-  mem_chart_source y := (h.chart y).choose_spec.1
-  chart_mem_atlas y := (h.chart y).choose_spec.2
+section
+variable {n : ℕ} {Γ : Type} [Group Γ] [MulAction Γ (Fin n → ℝ)]
 
-lemma Deck.coord (h : Deck p) (e : OpenPartialHomeomorph M (E n)) (he : ⇑e.symm = p)
-    {x : E n} (hx : p x ∈ e.source) :
-    ContDiffAt ℝ ∞ (e ∘ p) x ∧ 0 < J (e ∘ p) x := by
-  obtain ⟨g, hg, hp, hs, hj⟩ := h.trans x (e (p x)) (by simpa only [he] using (e.left_inv hx).symm)
-  have eq : e ∘ p =ᶠ[𝓝 x] g := by
-    filter_upwards [hs.continuous.continuousAt (e.open_target.mem_nhds (hg.symm ▸ e.map_source hx))] with y hy
-    change e (p y) = g y
-    rw [← hp y, ← he,e.right_inv hy]
-  refine ⟨hs.contDiffAt.congr_of_eventuallyEq eq, ?_⟩
-  unfold J
-  rw [eq.fderiv_eq]
-  exact hj x
+/-- Integer coordinates that are bounded on returns to compact sets give proper discontinuity. -/
+lemma pd_of_bound (ι : Γ → Fin n → ℤ) (hι : Function.Injective ι)
+    (hb : ∀ R : ℝ, ∃ B : ℤ, ∀ (γ : Γ) (x : Fin n → ℝ), (∀ i, |x i| ≤ R) → (∀ i, |(γ • x) i| ≤ R) →
+      ∀ i, |ι γ i| ≤ B) : ProperlyDiscontinuousSMul Γ (Fin n → ℝ) where
+  finite_disjoint_inter_image := by
+    intro K L hK hL
+    obtain ⟨R, hR⟩ := (hK.union hL).isBounded.subset_closedBall (0 : Fin n → ℝ)
+    obtain ⟨B, hB⟩ := hb R
+    have hc : ∀ x ∈ K ∪ L, ∀ i, |x i| ≤ R := fun x hx i => by
+      have := hR hx
+      rw [mem_closedBall_zero_iff] at this
+      exact (norm_le_pi_norm x i).trans this
+    refine ((finite_Icc (fun _ : Fin n => -B) (fun _ => B)).preimage hι.injOn).subset ?_
+    rintro γ ⟨_, ⟨x, hx, rfl⟩, hx2⟩
+    have := hB γ x (hc x (Or.inl hx)) (hc _ (Or.inr hx2))
+    exact ⟨fun i => (abs_le.1 (this i)).1, fun i => (abs_le.1 (this i)).2⟩
 
-lemma Deck.mani (h : Deck p) : letI := h.cs; IsManifold (𝓡 n) ∞ M := by
-  let := h.cs
-  apply isManifold_of_contDiffOn
-  intro e e' he he' x hx
-  change ⇑e.symm = p at he
-  have ht : e.symm x ∈ e'.source := hx.1.2
-  rw [he] at ht
-  change ContDiffWithinAt ℝ ∞ (e' ∘ e.symm) _ x
-  rw [he]
-  exact (h.coord e' he' ht).1.contDiffWithinAt
+lemma deck_mk [ProperlyDiscontinuousSMul Γ (Fin n → ℝ)]
+    (hfree : ∀ (γ : Γ) (x : Fin n → ℝ), γ • x = x → γ = 1)
+    (hs : ∀ γ : Γ, ContDiff ℝ ∞ (fun x : Fin n → ℝ => γ • x))
+    (hdet : ∀ (γ : Γ) (x : Fin n → ℝ), (fderiv ℝ (fun x : Fin n → ℝ => γ • x) x).det = 1) : Deck n Γ := by
+  haveI : ContinuousConstSMul Γ (Fin n → ℝ) := ⟨fun γ => (hs γ).continuous⟩
+  haveI : IsCancelSMul Γ (Fin n → ℝ) := ⟨fun g h x hx => by
+    have : (h⁻¹ * g) • x = x := by rw [mul_smul, hx, inv_smul_smul]
+    exact (inv_mul_eq_one.1 (hfree _ _ this)).symm⟩
+  exact ⟨isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul, hs, hdet⟩
 
-def Deck.orient (h : Deck p) : letI := h.cs; letI := h.mani; OrientedAtlas n M := by
-  let := h.cs
-  let := h.mani
-  refine ⟨atlas (E n) M, fun _ he ↦ IsManifold.subset_maximalAtlas he,
-    fun x ↦ ⟨chartAt (E n) x,chart_mem_atlas _ _,mem_chart_source _ _⟩, ?_⟩
-  intro e he e' he' x hx
-  change ⇑e.symm = p at he
-  rw [he]
-  exact (h.coord e' he' (by rw [← he,e.left_inv hx.1]; exact hx.2)).2
+variable [Deck n Γ] [ProperlyDiscontinuousSMul Γ (Fin n → ℝ)] [Countable Γ]
 
-lemma Deck.smooth (h : Deck p) : letI := h.cs; ContMDiff (𝓡 n) (𝓡 n) ∞ p := by
-  let := h.cs
-  let := h.mani
-  intro x
-  obtain ⟨e,he,hp⟩ := h.cov.isLocalHomeomorph x
-  have hm : e.symm ∈ IsManifold.maximalAtlas (𝓡 n) ∞ M :=
-    IsManifold.subset_maximalAtlas (show ⇑e.symm.symm = p from hp.symm)
-  exact (contMDiffAt_symm_of_mem_maximalAtlas hm he).congr_of_eventuallyEq (Filter.EventuallyEq.of_eq hp)
+instance : T2Space (Mq n Γ) := t2Space_of_properlyDiscontinuousSMul_of_t2Space
+instance : SecondCountableTopology (Mq n Γ) := ContinuousConstSMul.secondCountableTopology
 
-lemma Deck.up {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V] (h : Deck p)
-    {a : V → E n} (ha : Continuous a) (hs : letI := h.cs; ContMDiff 𝓘(ℝ,V) (𝓡 n) ∞ (p ∘ a)) :
-    ContDiff ℝ ∞ a := by
-  let := h.cs
-  let := h.mani
-  rw [contDiff_iff_contDiffAt]
-  intro x
-  obtain ⟨e,he,hp⟩ := h.cov.isLocalHomeomorph (a x)
-  have hm : e.symm ∈ IsManifold.maximalAtlas (𝓡 n) ∞ M :=
-    IsManifold.subset_maximalAtlas (show ⇑e.symm.symm = p from hp.symm)
-  have hx : (p ∘ a) x ∈ e.symm.source := by rw [hp]; exact e.map_source he
-  rw [← contMDiffAt_iff_contDiffAt]
-  apply ((contMDiffAt_of_mem_maximalAtlas hm hx).comp x (hs x)).congr_of_eventuallyEq
-  filter_upwards [ha.continuousAt (e.open_source.mem_nhds he)] with y hy
-  simp only [Function.comp_apply,hp,e.left_inv hy]
-end Cover
+omit [ProperlyDiscontinuousSMul Γ (Fin n → ℝ)] [Countable Γ] in
+lemma compact_quot {K : Set (Fin n → ℝ)} (hK : IsCompact K) (hcov : ∀ x, ∃ γ : Γ, γ • x ∈ K) :
+    CompactSpace (Mq n Γ) := by
+  refine ⟨?_⟩
+  have : (univ : Set (Mq n Γ)) = pr n Γ '' K := by
+    refine (eq_univ_of_forall fun m => ?_).symm
+    obtain ⟨x, rfl⟩ := pr_surj m
+    obtain ⟨γ, hγ⟩ := hcov x
+    exact ⟨_, hγ, pr_smul γ x⟩
+  rw [this]; exact hK.image pr_cont
 
+lemma exists_fund {K : Set (Fin n → ℝ)} (hK : IsCompact K) (hcov : ∀ x, ∃ γ : Γ, γ • x ∈ K) :
+    ∃ D K' : Set (Fin n → ℝ), Strict Γ D ∧ MeasurableSet D ∧ IsCompact K' ∧ D ⊆ interior K' ∧
+      ∀ x, ∃ γ : Γ, γ • x ∈ K' := by
+  have hU : ∀ x : Fin n → ℝ, ∃ U : Set (Fin n → ℝ), IsOpen U ∧ x ∈ U ∧ U ⊆ Metric.ball x 1 ∧
+      ∀ g : Γ, ∀ y ∈ U, g • y ∈ U → g = 1 := by
+    intro x
+    obtain ⟨U, hU, hd⟩ := (Deck.cov (n := n) (Γ := Γ)).disjoint x
+    obtain ⟨V, hV, hVo, hxV⟩ := mem_nhds_iff.1 (inter_mem hU (Metric.ball_mem_nhds x one_pos))
+    exact ⟨V, hVo, hxV, fun y hy => (hV hy).2, fun g y hy hgy =>
+      hd g ⟨g • y, ⟨y, (hV hy).1, rfl⟩, (hV hgy).1⟩⟩
+  choose U hUo hxU hUb hUd using hU
+  obtain ⟨t, htK, ht⟩ := hK.elim_nhds_subcover U fun x _ => (hUo x).mem_nhds (hxU x)
+  let c : ℕ → Set (Fin n → ℝ) := fun i => if h : i < t.toList.length then U t.toList[i] else ∅
+  have hco : ∀ i, IsOpen (c i) := fun i => by
+    by_cases h : i < t.toList.length
+    · simp only [c, dif_pos h]; exact hUo _
+    · simp only [c, dif_neg h]; exact isOpen_empty
+  have hcd : ∀ i, ∀ g : Γ, ∀ y ∈ c i, g • y ∈ c i → g = 1 := fun i => by
+    by_cases h : i < t.toList.length
+    · simp only [c, dif_pos h]; exact hUd _
+    · simp only [c, dif_neg h]; exact fun _ _ h => h.elim
+  have hcc : ∀ x, ∃ i, ∃ γ : Γ, γ • x ∈ c i := by
+    intro x
+    obtain ⟨γ, hγ⟩ := hcov x
+    obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (ht hγ)
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem (Finset.mem_toList.2 hy)
+    exact ⟨i, γ, by simp only [c, dif_pos hi]; exact hxy⟩
+  let W : ℕ → Set (Fin n → ℝ) := fun i => ⋃ γ : Γ, (fun x => γ • x) ⁻¹' c i
+  have hWm : ∀ i, MeasurableSet (W i) := fun i =>
+    (isOpen_iUnion fun γ => (hco i).preimage (smul_cont γ)).measurableSet
+  have hWs : ∀ i (g : Γ) x, g • x ∈ W i ↔ x ∈ W i := by
+    intro i g x
+    simp only [W, mem_iUnion, mem_preimage, ← mul_smul]
+    exact ⟨fun ⟨γ, h⟩ => ⟨_, h⟩, fun ⟨γ, h⟩ => ⟨γ * g⁻¹, by simpa using h⟩⟩
+  let D : Set (Fin n → ℝ) := ⋃ i, c i ∩ ⋂ j ∈ Iio i, (W j)ᶜ
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall (0 : Fin n → ℝ)
+  refine ⟨D, Metric.closedBall 0 (R + 1), ?_, ?_, isCompact_closedBall _ _, ?_, fun x => ?_⟩
+  · intro x
+    classical
+    have hex : ∃ i, x ∈ W i := by
+      obtain ⟨i, γ, h⟩ := hcc x; exact ⟨i, mem_iUnion.2 ⟨γ, h⟩⟩
+    obtain ⟨γ, hγ⟩ := mem_iUnion.1 (Nat.find_spec hex)
+    refine ⟨γ, mem_iUnion.2 ⟨Nat.find hex, hγ, ?_⟩, ?_⟩
+    · exact mem_iInter₂.2 fun j hj h => Nat.find_min hex hj ((hWs j γ x).1 h)
+    · intro g hg
+      obtain ⟨i, hi, hi2⟩ := mem_iUnion.1 hg
+      have h1 : x ∈ W i := mem_iUnion.2 ⟨g, hi⟩
+      have h2 : i = Nat.find hex := by
+        refine le_antisymm (not_lt.1 fun h => ?_) (Nat.find_min' hex h1)
+        exact mem_iInter₂.1 hi2 _ h ((hWs _ g x).2 (Nat.find_spec hex))
+      rw [h2] at hi
+      have := hcd _ (g * γ⁻¹) _ hγ (by rw [← mul_smul]; simpa using hi)
+      exact mul_inv_eq_one.1 this
+  · exact MeasurableSet.iUnion fun i => (hco i).measurableSet.inter
+      (MeasurableSet.biInter (to_countable _) fun j _ => (hWm j).compl)
+  · refine Subset.trans (fun x hx => ?_) (Metric.ball_subset_interior_closedBall)
+    obtain ⟨i, hi, -⟩ := mem_iUnion.1 hx
+    by_cases h : i < t.toList.length
+    · simp only [c, dif_pos h] at hi
+      have h1 := hUb _ hi
+      have h2 := hR (htK _ (Finset.mem_toList.1 (List.getElem_mem h)))
+      rw [Metric.mem_ball] at h1 ⊢
+      rw [Metric.mem_closedBall] at h2
+      linarith [dist_triangle x t.toList[i] 0]
+    · simp only [c, dif_neg h] at hi; exact hi.elim
+  · obtain ⟨γ, hγ⟩ := hcov x
+    exact ⟨γ, Metric.closedBall_subset_closedBall (by linarith) (hR hγ)⟩
 
-set_option maxHeartbeats 800000 in
-lemma noCircle {M : Type} [TopologicalSpace M] {p : E (n+1) → M} (h : Deck p)
-    (central : ∀ a : E (n+1) × ℝ → E (n+1), Continuous a → (∀ x, a (x,0) = x) →
-      (∀ x, p (a (x,1)) = p x) →
-      (∀ g : E (n+1) → E (n+1), Continuous g → (∀ x, p (g x) = p x) →
-        ∀ x t, a (g x,t) = g (a (x,t))) →
-      (∀ x, a (x,1) = x) ∧ ∃ C : ℝ, ∀ x t, t ∈ Icc (0:ℝ) 1 → ‖a (x,t) - x‖ ≤ C) :
-    let := h.cs; letI := h.mani; HasOnlyTrivialCircleAction (n+1) M := by
-  let := h.cs
-  let := h.mani
-  change HasOnlyTrivialCircleAction (n+1) M
-  intro act hs h0 hm z y
-  let b := fun t : ℝ ↦ Circle.exp (t * (2 * Real.pi))
-  have b0 : b 0 = 1 := by simp [b]
-  have b1 : b 1 = 1 := by simp [b]
-  let F := fun q : E (n+1) × ℝ ↦ act (b q.2,p q.1)
-  have cd : ContMDiff 𝓘(ℝ,E (n+1) × ℝ) (𝓡 (n+1)) ∞ F :=
-    hs.comp ((contMDiff_circleExp.comp (contDiff_snd.mul contDiff_const).contMDiff).prodMk
-      (h.smooth.comp contDiff_fst.contMDiff))
-  obtain ⟨a,⟨ha0,ha⟩,_⟩ := h.cov.existsUnique_continuousMap_lifts ⟨F,cd.continuous⟩
-    (0,0) 0 (by change p 0 = act (b 0,p 0); rw [b0,h0])
-  have ap (x t) : p (a (x,t)) = act (b t,p x) := congrFun ha (x,t)
-  have az : (fun x ↦ a (x,0)) = id := h.cov.eq_of_comp_eq
-    (a.continuous.comp (continuous_id.prodMk continuous_const)) continuous_id
-    (by funext x; simp [ap,b0,h0]) 0 ha0
-  have zero (x) : a (x,0) = x := congrFun az x
-  have comm (g : E (n+1) → E (n+1)) (cg : Continuous g) (hg : ∀ x, p (g x) = p x) (x t) :
-      a (g x,t) = g (a (x,t)) := by
-    exact congrFun (h.cov.eq_of_comp_eq
-      (g₁ := fun s : ℝ ↦ a (g x,s)) (g₂ := fun s ↦ g (a (x,s)))
-      (by fun_prop) (by fun_prop) (by funext s; simp [hg,ap]) 0 (by simp [zero])) t
-  obtain ⟨one,C,H⟩ := central a a.continuous zero (by intro x; rw [ap,b1,h0]) comm
-  have add (x) (s t : ℝ) : a (x,s+t) = a (a (x,s),t) := by
-    exact congrFun (h.cov.eq_of_comp_eq
-      (g₁ := fun r : ℝ ↦ a (x,s+r)) (g₂ := fun r ↦ a (a (x,s),r))
-      (by fun_prop) (by fun_prop) (by
-        funext r
-        simp only [Function.comp_apply,ap]
-        rw [← hm]
-        simp [b,add_mul,Circle.exp_add,mul_comm]) 0 (by simp [zero])) t
-  have cda : ContDiff ℝ ∞ (⇑a) := h.up a.continuous (by rw [ha]; exact cd)
-  obtain ⟨x,rfl⟩ := h.sur y
-  obtain ⟨t,rfl⟩ := Circle.exp_surjective z
-  have he : b (t / (2 * Real.pi)) = Circle.exp t := by
-    unfold b
-    rw [div_mul_cancel₀ t (by positivity)]
-  rw [← he, ← ap, rigidAvg (cda.of_le (WithTop.coe_le_coe.mpr (le_top : (2:ℕ∞) ≤ ⊤))) zero one add C H]
+omit [ProperlyDiscontinuousSMul Γ (Fin n → ℝ)] [Countable Γ] in
+/-- A diffeomorphism of `ℝⁿ` normalizing the deck group into itself has the index as degree. -/
+lemma covering_degree {Φ Ψ : (Fin n → ℝ) → Fin n → ℝ} (hΦ : ContDiff ℝ ∞ Φ) (h1 : ∀ x, Φ (Ψ x) = x)
+    (h2 : ∀ x, Ψ (Φ x) = x) (φ : Γ → Γ) (hφ : ∀ γ x, Φ (γ • x) = φ γ • Φ x)
+    (hdet : ∀ x, 0 < (fderiv ℝ Φ x).det) [Finite (Quot fun γ γ' : Γ => ∃ δ, γ' = φ δ * γ)]
+    {f : Mq n Γ → Mq n Γ} (hf : ∀ x, f (pr n Γ x) = pr n Γ (Φ x)) :
+    OMA.S_mo_250386.HasSmoothDegree n (Mq n Γ) (orA n Γ) f (Nat.card (Quot fun γ γ' : Γ => ∃ δ, γ' = φ δ * γ)) := by
+  classical
+  have hpos : ∀ m, OMA.S_mo_250386.HasPositiveJacobian n (Mq n Γ) (orA n Γ) f m := by
+    intro m
+    obtain ⟨x, rfl⟩ := pr_surj m
+    exact (posJ_iff hΦ hf x).2 (hdet x)
+  refine ⟨smooth_of_lift hΦ hf, ⟨pr n Γ 0, fun m _ => Or.inl (hpos m)⟩, fun m _ => ?_⟩
+  obtain ⟨y, rfl⟩ := pr_surj m
+  have hΨ : ∀ δ x, Ψ (φ δ • x) = δ • Ψ x := fun δ x => by
+    rw [← h2 (δ • Ψ x), hφ, h1]
+  let e : Quot (fun γ γ' : Γ => ∃ δ, γ' = φ δ * γ) → Mq n Γ :=
+    Quot.lift (fun γ => pr n Γ (Ψ (γ • y))) (by
+      rintro γ _ ⟨δ, rfl⟩
+      change _ = pr n Γ (Ψ ((φ δ * γ) • y))
+      rw [mul_smul, hΨ, pr_smul])
+  have he : Function.Injective e := by
+    rintro ⟨γ⟩ ⟨γ'⟩ h
+    obtain ⟨δ, hδ⟩ := pr_eq (h.symm : pr n Γ (Ψ (γ' • y)) = pr n Γ (Ψ (γ • y)))
+    refine Quot.sound ⟨δ, ?_⟩
+    have h3 := congrArg Φ hδ
+    rw [hφ, h1, h1, ← mul_smul] at h3
+    have h4 : ((φ δ * γ)⁻¹ * γ') • y = y := by rw [mul_smul, h3, inv_smul_smul]
+    exact (inv_mul_eq_one.1 (deck_free h4)).symm
+  haveI := Fintype.ofFinite (Quot fun γ γ' : Γ => ∃ δ, γ' = φ δ * γ)
+  refine ⟨Finset.univ.image e, fun m => ?_, ?_⟩
+  · simp only [Finset.mem_image, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨⟨γ⟩, rfl⟩
+      change f (pr n Γ (Ψ (γ • y))) = _
+      rw [hf, h1, pr_smul]
+    · obtain ⟨x, rfl⟩ := pr_surj m
+      intro h
+      rw [hf] at h
+      obtain ⟨γ, hγ⟩ := pr_eq h
+      exact ⟨Quot.mk _ γ, by change pr n Γ (Ψ (γ • y)) = _; rw [← hγ, h2]⟩
+  · rw [Finset.sum_congr rfl fun m _ => by
+      show OMA.S_mo_250386.localSign n (Mq n Γ) (orA n Γ) f m = 1
+      unfold OMA.S_mo_250386.localSign
+      rw [if_pos (hpos m)]]
+    simp [Finset.card_image_of_injective _ he, Nat.card_eq_fintype_card]
 
+end
+
+/-! ### The Hantzsche–Wendt manifold -/
+
+/-- The sign `(-1)^k`. -/
+def sg (k : ℤ) : ℤ := if k % 2 = 0 then 1 else -1
+
+lemma sg_cases (k : ℤ) : (sg k = 1 ∧ k % 2 = 0) ∨ (sg k = -1 ∧ k % 2 = 1) := by
+  unfold sg; split_ifs with h
+  · exact Or.inl ⟨rfl, h⟩
+  · exact Or.inr ⟨rfl, by omega⟩
+
+lemma sg_mul (a b c : ℤ) : sg (sg a * b + c) = sg b * sg c := by
+  rcases sg_cases a with ⟨ha, -⟩ | ⟨ha, -⟩ <;> rcases sg_cases b with ⟨hb, hb'⟩ | ⟨hb, hb'⟩ <;>
+    rcases sg_cases c with ⟨hc, hc'⟩ | ⟨hc, hc'⟩ <;> rw [ha, hb, hc] <;> unfold sg <;> split_ifs <;> omega
+
+lemma sg_sq (a : ℤ) : sg a * sg a = 1 := by
+  rcases sg_cases a with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;> rfl
+
+/-- The Hantzsche–Wendt group, by translation parts. -/
+structure HW where
+  a : ℤ
+  b : ℤ
+  c : ℤ
+  even : (a + b + c) % 2 = 0
 
 namespace HW
-abbrev V := E 3
-abbrev L := Fin 3 → ℤ
-def s (z : ℤ) : ℤ := if z%2 = 0 then 1 else -1
-lemma ss (z) : s z * s z = 1 := by unfold s; split <;> norm_num
-lemma sm (a b d : ℤ) : s (a + s d * b) = s a * s b := by
-  unfold s
-  split_ifs <;> omega
-lemma si (z d : ℤ) : s (-(s d * z)) = s z := by
-  unfold s
-  split_ifs <;> omega
 
-structure G where
-  v : L
-  even : (v 0 + v 1 + v 2)%2 = 0
+lemma ext {g h : HW} (ha : g.a = h.a) (hb : g.b = h.b) (hc : g.c = h.c) : g = h := by
+  cases g; cases h; simp_all
+lemma ext_iff {g h : HW} : g = h ↔ g.a = h.a ∧ g.b = h.b ∧ g.c = h.c :=
+  ⟨fun e => by rw [e]; exact ⟨rfl, rfl, rfl⟩, fun ⟨ha, hb, hc⟩ => HW.ext ha hb hc⟩
 
-lemma G.ext {a b : G} (h : a.v = b.v) : a = b := by
-  cases a; cases b; cases h; rfl
+instance : One HW := ⟨⟨0, 0, 0, rfl⟩⟩
+instance : Mul HW := ⟨fun g h => ⟨sg g.c * h.a + g.a, sg g.a * h.b + g.b, sg g.b * h.c + g.c, by
+  have h1 := g.even; have h2 := h.even
+  rcases sg_cases g.a with ⟨ha, -⟩ | ⟨ha, -⟩ <;> rcases sg_cases g.b with ⟨hb, -⟩ | ⟨hb, -⟩ <;>
+    rcases sg_cases g.c with ⟨hc, -⟩ | ⟨hc, -⟩ <;> rw [ha, hb, hc] <;> omega⟩⟩
+instance : Inv HW := ⟨fun g => ⟨-(sg g.c * g.a), -(sg g.a * g.b), -(sg g.b * g.c), by
+  have h1 := g.even
+  rcases sg_cases g.a with ⟨ha, -⟩ | ⟨ha, -⟩ <;> rcases sg_cases g.b with ⟨hb, -⟩ | ⟨hb, -⟩ <;>
+    rcases sg_cases g.c with ⟨hc, -⟩ | ⟨hc, -⟩ <;> rw [ha, hb, hc] <;> omega⟩⟩
 
-lemma G.ext_v {a b : G} (h : ∀ i, a.v i = b.v i) : a = b :=
-  G.ext (funext h)
+lemma one_a : (1 : HW).a = 0 := rfl
+lemma one_b : (1 : HW).b = 0 := rfl
+lemma one_c : (1 : HW).c = 0 := rfl
+lemma mul_a (g h : HW) : (g * h).a = sg g.c * h.a + g.a := rfl
+lemma mul_b (g h : HW) : (g * h).b = sg g.a * h.b + g.b := rfl
+lemma mul_c (g h : HW) : (g * h).c = sg g.b * h.c + g.c := rfl
+lemma inv_a (g : HW) : (g⁻¹).a = -(sg g.c * g.a) := rfl
+lemma inv_b (g : HW) : (g⁻¹).b = -(sg g.a * g.b) := rfl
+lemma inv_c (g : HW) : (g⁻¹).c = -(sg g.b * g.c) := rfl
+lemma sg_zero : sg 0 = 1 := rfl
+lemma sg_inv (a b : ℤ) : sg (-(sg a * b)) = sg b := by
+  have := sg_mul a (-b) 0
+  rw [sg_zero, mul_one, add_zero, mul_neg] at this
+  rw [this]
+  rcases sg_cases b with ⟨h, h'⟩ | ⟨h, h'⟩ <;> rw [h] <;> unfold sg <;> split_ifs <;> omega
 
-def S (g : G) (i : Fin 3) := s (g.v (i+1))
+instance : Group HW := Group.ofLeftAxioms
+  (fun g h k => by
+    refine HW.ext ?_ ?_ ?_ <;> simp only [mul_a, mul_b, mul_c, sg_mul] <;> ring)
+  (fun g => by refine HW.ext ?_ ?_ ?_ <;> simp [mul_a, mul_b, mul_c, one_a, one_b, one_c, sg_zero])
+  (fun g => by refine HW.ext ?_ ?_ ?_ <;> simp [mul_a, mul_b, mul_c, one_a, one_b, one_c, inv_a, inv_b, inv_c, sg_inv])
 
-instance : One G := ⟨⟨fun _ ↦ 0,by decide⟩⟩
-instance : Mul G := ⟨fun g h ↦ ⟨fun i ↦ g.v i + S g i * h.v i, by
-  have eg := g.even
-  have eh := h.even
-  dsimp [S,s]
-  split_ifs <;> omega⟩⟩
-instance : Inv G := ⟨fun g ↦ ⟨fun i ↦ -(S g i * g.v i), by
-  have eg := g.even
-  dsimp [S,s]
-  split_ifs <;> omega⟩⟩
-@[simp] lemma mval (g h : G) (i) : (g*h).v i = g.v i + S g i * h.v i := rfl
-@[simp] lemma sval (g h : G) (i) : S (g*h) i = S g i * S h i := sm .. 
-@[simp] lemma ival (g : G) (i) : (g⁻¹).v i = -(S g i * g.v i) := rfl
-@[simp] lemma sis (g : G) (i) : S g⁻¹ i = S g i := si ..
-@[simp] lemma ov (i) : (1:G).v i = 0 := rfl
-@[simp] lemma os (i) : S 1 i = 1 := rfl
+noncomputable instance : MulAction HW (Fin 3 → ℝ) where
+  smul g x := ![sg g.c * x 0 + g.a, sg g.a * x 1 + g.b, sg g.b * x 2 + g.c]
+  one_smul x := by
+    change ![((sg 0 : ℤ) : ℝ) * x 0 + ((0 : ℤ) : ℝ), ((sg 0 : ℤ) : ℝ) * x 1 + ((0 : ℤ) : ℝ),
+      ((sg 0 : ℤ) : ℝ) * x 2 + ((0 : ℤ) : ℝ)] = x
+    ext i; fin_cases i <;> simp [sg_zero]
+  mul_smul g h x := by
+    change ![((sg (g * h).c : ℤ) : ℝ) * x 0 + (g * h).a, ((sg (g * h).a : ℤ) : ℝ) * x 1 + (g * h).b,
+      ((sg (g * h).b : ℤ) : ℝ) * x 2 + (g * h).c] =
+      ![(sg g.c : ℝ) * (sg h.c * x 0 + h.a) + g.a, (sg g.a : ℝ) * (sg h.a * x 1 + h.b) + g.b,
+        (sg g.b : ℝ) * (sg h.b * x 2 + h.c) + g.c]
+    simp only [mul_a, mul_b, mul_c, sg_mul]
+    push_cast
+    congr 1
+    · ring
+    · congr 1
+      · ring
+      · congr 1; ring
 
-instance : Group G where
-  one_mul g := G.ext_v fun i ↦ by simp
-  mul_one g := G.ext_v fun i ↦ by simp
-  mul_assoc a b c := G.ext_v fun i ↦ by simp; ring
-  inv_mul_cancel g := G.ext_v fun i ↦ by simp
+lemma smul_def (g : HW) (x : Fin 3 → ℝ) :
+    g • x = ![sg g.c * x 0 + g.a, sg g.a * x 1 + g.b, sg g.b * x 2 + g.c] := rfl
 
-instance : SMul G V := ⟨fun g x ↦ WithLp.toLp 2 fun i ↦ (g.v i : ℝ) + S g i * x i⟩
-@[simp] lemma act (g : G) (x : V) (i) : (g • x) i = (g.v i : ℝ) + S g i * x i := rfl
+lemma eq_one_of_fix {g : HW} {x : Fin 3 → ℝ} (h : g • x = x) : g = 1 := by
+  rw [smul_def] at h
+  have h0 := congrFun h 0
+  have h1 := congrFun h 1
+  have h2 := congrFun h 2
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h0 h1 h2
+  have he := g.even
+  have k0 : sg g.c = 1 → g.a = 0 := fun h => by rw [h] at h0; push_cast at h0; exact_mod_cast (by linarith : (g.a : ℝ) = 0)
+  have k1 : sg g.a = 1 → g.b = 0 := fun h => by rw [h] at h1; push_cast at h1; exact_mod_cast (by linarith : (g.b : ℝ) = 0)
+  have k2 : sg g.b = 1 → g.c = 0 := fun h => by rw [h] at h2; push_cast at h2; exact_mod_cast (by linarith : (g.c : ℝ) = 0)
+  have key : g.a = 0 ∧ g.b = 0 ∧ g.c = 0 := by
+    rcases sg_cases g.a with ⟨ha, ha'⟩ | ⟨ha, ha'⟩ <;> rcases sg_cases g.b with ⟨hb, hb'⟩ | ⟨hb, hb'⟩ <;>
+      rcases sg_cases g.c with ⟨hc, hc'⟩ | ⟨hc, hc'⟩ <;> simp only [ha, hb, hc, forall_const] at k0 k1 k2 <;> omega
+  exact HW.ext key.1 key.2.1 key.2.2
 
-instance : MulAction G V where
-  one_smul x := by ext i; simp
-  mul_smul g h x := by ext i; simp; ring
+lemma abs_sg (k : ℤ) : |(sg k : ℝ)| = 1 := by
+  rcases sg_cases k with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;> simp
 
-lemma cd (g : G) : ContDiff ℝ ∞ (fun x : V ↦ g • x) := by
-  apply contDiff_euclidean.mpr
-  intro i
-  simp only [act]
-  exact contDiff_const.add (contDiff_const.mul (EuclideanSpace.proj i : V →L[ℝ] ℝ).contDiff)
-instance : ContinuousConstSMul G V := ⟨fun g ↦ (cd g).continuous⟩
+instance : Countable HW :=
+  Function.Injective.countable (f := fun g : HW => (g.a, g.b, g.c)) fun g h e => by
+    simp only [Prod.mk.injEq] at e; exact HW.ext e.1 e.2.1 e.2.2
 
-lemma fixed (g : G) (x : V) (h : g • x = x) : g = 1 := by
-  have aux (i : Fin 3) (hi : g.v (i+1)%2 = 0) : g.v i = 0 := by
-    have eq := congrArg (fun y : V ↦ y i) h
-    simpa [S,s,hi] using eq
-  have a := aux 0
-  have b := aux 1
-  have c := aux 2
-  change g.v 1 % 2 = 0 → g.v 0 = 0 at a
-  change g.v 2 % 2 = 0 → g.v 1 = 0 at b
-  change g.v 0 % 2 = 0 → g.v 2 = 0 at c
-  have e := g.even
-  apply G.ext_v; intro i
-  rw [ov]
-  fin_cases i
-  · change g.v 0 = 0; omega
-  · change g.v 1 = 0; omega
-  · change g.v 2 = 0; omega
+instance : ProperlyDiscontinuousSMul HW (Fin 3 → ℝ) := by
+  refine pd_of_bound (fun g => ![g.a, g.b, g.c]) (fun g h e => ?_) fun R => ⟨⌈2 * R⌉, fun g x hx hgx i => ?_⟩
+  · exact HW.ext (congrFun e 0) (congrFun e 1) (congrFun e 2)
+  · have key : ∀ (k m : ℤ) (u : ℝ), |u| ≤ R → |(sg k : ℝ) * u + m| ≤ R → |m| ≤ ⌈2 * R⌉ := by
+      intro k m u h1 h2
+      have h3 : |(m : ℝ)| ≤ 2 * R := by
+        have : (m : ℝ) = (sg k * u + m) - sg k * u := by ring
+        rw [this]
+        refine (abs_sub _ _).trans ?_
+        rw [abs_mul, abs_sg]; linarith
+      exact_mod_cast h3.trans (Int.le_ceil _)
+    rw [smul_def] at hgx
+    fin_cases i
+    · exact key _ _ _ (hx 0) (hgx 0)
+    · exact key _ _ _ (hx 1) (hgx 1)
+    · exact key _ _ _ (hx 2) (hgx 2)
 
-instance : IsCancelSMul G V := isCancelSMul_iff_eq_one_of_smul_eq.mpr fixed
+/-- Linear part. -/
+noncomputable def lin (g : HW) : (Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ) :=
+  LinearMap.toContinuousLinearMap (Matrix.toLin' (Matrix.diagonal ![(sg g.c : ℝ), sg g.a, sg g.b]))
 
-lemma Sabs (g : G) (i) : |(S g i:ℝ)| = 1 := by
-  unfold S s
-  split <;> norm_num
+lemma smul_lin (g : HW) (x : Fin 3 → ℝ) : g • x = lin g x + ![(g.a : ℝ), g.b, g.c] := by
+  rw [smul_def]
+  ext i; fin_cases i <;> simp [lin, Matrix.mulVec_diagonal]
 
-instance : ProperlyDiscontinuousSMul G V := by
-  rw [properlyDiscontinuousSMul_iff]
-  intro K L hK hL
-  obtain ⟨a,ha⟩ := hK.isBounded.exists_norm_le
-  obtain ⟨b,hb⟩ := hL.isBounded.exists_norm_le
-  obtain ⟨m,hm⟩ := exists_int_gt (a+b)
-  apply Set.Finite.of_finite_image (f := G.v) _ (fun _ _ _ _ e ↦ G.ext e)
-  apply (Set.finite_Icc (fun _ : Fin 3 ↦ -m) (fun _ ↦ m)).subset
-  rintro _ ⟨g,⟨_,⟨x,hx,rfl⟩,hy⟩,rfl⟩
-  have h (i : Fin 3) : -m ≤ g.v i ∧ g.v i ≤ m := by
-    have H := (PiLp.norm_apply_le (g • x) i).trans (hb _ hy)
-    have T := (PiLp.norm_apply_le x i).trans (ha x hx)
-    rw [Real.norm_eq_abs, act] at H
-    rw [Real.norm_eq_abs] at T
-    have z := abs_sub ((g.v i:ℝ) + S g i * x i) (S g i * x i)
-    rw [add_sub_cancel_right, abs_mul (S g i : ℝ), Sabs] at z
-    have zh : |(g.v i:ℝ)| ≤ m := by linarith
-    exact_mod_cast abs_le.mp zh
-  exact ⟨fun i ↦ (h i).1,fun i ↦ (h i).2⟩
+lemma det_lin (g : HW) : (lin g).det = 1 := by
+  change LinearMap.det (Matrix.toLin' (Matrix.diagonal ![(sg g.c : ℝ), sg g.a, sg g.b])) = 1
+  rw [LinearMap.det_toLin', Matrix.det_diagonal, Fin.prod_univ_three]
+  have he := g.even
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+  norm_cast
+  rcases sg_cases g.a with ⟨ha, ha'⟩ | ⟨ha, ha'⟩ <;> rcases sg_cases g.b with ⟨hb, hb'⟩ | ⟨hb, hb'⟩ <;>
+    rcases sg_cases g.c with ⟨hc, hc'⟩ | ⟨hc, hc'⟩ <;> rw [ha, hb, hc] <;> first | rfl | (exfalso; omega)
 
-abbrev M := Quotient (MulAction.orbitRel G V)
-def p : V → M := Quotient.mk _
-lemma same (x y : V) : p x = p y ↔ ∃ g : G, g • x = y :=
-  eq_comm.trans (Quotient.eq.trans (MulAction.orbitRel_apply.trans MulAction.mem_orbit_iff))
-lemma pg (g : G) (x : V) : p (g • x) = p x := ((same x _).mpr ⟨g,rfl⟩).symm
+lemma smul_fun (g : HW) : (fun x : Fin 3 → ℝ => g • x) = fun x => lin g x + ![(g.a : ℝ), g.b, g.c] :=
+  funext (smul_lin g)
 
+instance : Deck 3 HW := by
+  refine deck_mk (fun γ x h => eq_one_of_fix h) (fun g => ?_) fun g x => ?_
+  · rw [smul_fun]; exact (lin g).contDiff.add contDiff_const
+  · rw [smul_fun, fderiv_add_const, ContinuousLinearMap.fderiv, det_lin]
 
-lemma detpos (g : G) (x : V) : 0 < J (fun y ↦ g • y) x := by
-  let f := fun y : V ↦ g • y
-  let D := (fderiv ℝ f x).toLinearMap
-  have h (i j : Fin 3) : LinearMap.toMatrix (B 3) (B 3) D i j =
-      (S g i : ℝ) * (if i = j then 1 else 0) := by
-    let l : V →L[ℝ] ℝ := EuclideanSpace.proj i
-    have hf : HasFDerivAt f (fderiv ℝ f x) x := ((cd g).differentiable (by simp) x).hasFDerivAt
-    have he : l ∘ f = fun y ↦ (g.v i : ℝ) + (S g i : ℝ) * l y := rfl
-    have hD := l.hasFDerivAt.comp x hf
-    rw [he] at hD
-    have eq := hD.unique ((l.hasFDerivAt.const_mul (S g i : ℝ)).const_add (g.v i : ℝ))
-    rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr]
-    change l (fderiv ℝ f x (B 3 j)) = _
-    have hh := DFunLike.congr_fun eq (B 3 j)
-    simpa [l,PiLp.single_apply,eq_comm] using hh
-  change 0 < D.det
-  rw [← LinearMap.det_toMatrix (B 3),Matrix.det_fin_three]
-  have prod : S g 0 * S g 1 * S g 2 = 1 := by
-    change s (g.v 1) * s (g.v 2) * s (g.v 0) = 1
-    have he := g.even
-    unfold s
-    split_ifs <;> norm_num <;> omega
-  have pr : (S g 0:ℝ) * S g 1 * S g 2 = 1 := by exact_mod_cast prod
-  norm_num [h, pr,show (2:Fin 3) ≠ 0 by decide,show (2:Fin 3) ≠ 1 by decide]
+lemma cover (x : Fin 3 → ℝ) : ∃ g : HW, g • x ∈ Icc (fun _ => 0 : Fin 3 → ℝ) (fun _ => 2) := by
+  refine ⟨⟨-(2 * ⌊x 0 / 2⌋), -(2 * ⌊x 1 / 2⌋), -(2 * ⌊x 2 / 2⌋), by omega⟩, ?_⟩
+  have h : ∀ k : ℤ, sg (-(2 * k)) = 1 := fun k => by unfold sg; rw [if_pos (by omega)]
+  have key : ∀ u : ℝ, 0 ≤ u + -(2 * (⌊u / 2⌋ : ℝ)) ∧ u + -(2 * (⌊u / 2⌋ : ℝ)) ≤ 2 := fun u => by
+    constructor <;> linarith [Int.floor_le (u / 2), Int.lt_floor_add_one (u / 2)]
+  rw [smul_def]
+  simp only [h]
+  constructor <;> intro i <;> fin_cases i <;> simp <;> linarith [key (x 0), key (x 1), key (x 2)]
 
-lemma deck : Deck p where
-  cov := (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := G) (E := V)).isCoveringMap
-  sur := fun y ↦ Quotient.exists_rep y
-  trans x y e := by
-    obtain ⟨g,rfl⟩ := (same x y).mp e
-    exact ⟨_,rfl,pg g,cd g,detpos g⟩
+lemma centreless (γ : HW) (h : ∀ g : HW, γ * g = g * γ) : γ = 1 := by
+  have h1 := h ⟨1, 1, 0, rfl⟩
+  have h2 := h ⟨0, 1, 1, rfl⟩
+  have h3 := h ⟨2, 0, 0, rfl⟩
+  have h4 := h ⟨0, 2, 0, rfl⟩
+  rw [HW.ext_iff] at h1 h2 h3 h4
+  simp only [mul_a, mul_b, mul_c] at h1 h2 h3 h4
+  have s1 : sg 1 = -1 := rfl
+  have s2 : sg 2 = 1 := rfl
+  rw [sg_zero, s1] at h1 h2
+  rw [sg_zero, s2] at h3 h4
+  have key : γ.a = 0 ∧ γ.b = 0 ∧ γ.c = 0 := by
+    rcases sg_cases γ.a with ⟨ha, ha'⟩ | ⟨ha, ha'⟩ <;> rcases sg_cases γ.b with ⟨hb, hb'⟩ | ⟨hb, hb'⟩ <;>
+      rcases sg_cases γ.c with ⟨hc, hc'⟩ | ⟨hc, hc'⟩ <;> rw [ha, hb, hc] at h1 h2 h3 h4 <;> omega
+  exact HW.ext key.1 key.2.1 key.2.2
 
-def tr (k : L) : G := ⟨fun i ↦ 2*k i, by omega⟩
-@[simp] lemma St (k : L) (i) : S (tr k) i = 1 := by simp [S,s,tr]
-@[simp] lemma tv (k : L) (i) : (tr k).v i = 2*k i := rfl
+/-- Multiplication by three on the group. -/
+def tr (g : HW) : HW := ⟨3 * g.a, 3 * g.b, 3 * g.c, by have := g.even; omega⟩
 
-def box : Set V := (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 3 ↦ ℝ)).symm ''
-  Icc 0 (fun _ ↦ (2:ℝ))
-lemma boxComp : IsCompact box := isCompact_Icc.image (ContinuousLinearEquiv.continuous _)
-lemma reduce (x : V) : ∃ k, tr k • x ∈ box := by
-  let k : L := fun i ↦ -⌊x i / 2⌋
-  have h (i) : 0 ≤ (tr k • x) i ∧ (tr k • x) i ≤ 2 := by
-    simp [k]
-    constructor <;> linarith [Int.floor_le (x i / 2),Int.lt_floor_add_one (x i / 2)]
-  exact ⟨k, (tr k • x).ofLp, ⟨fun i ↦ (h i).1,fun i ↦ (h i).2⟩,rfl⟩
-instance : CompactSpace M := by
-  have H : p '' box = univ := by
-    apply eq_univ_of_forall
-    intro y
-    obtain ⟨x,rfl⟩ := deck.sur y
-    obtain ⟨k,hk⟩ := reduce x
-    exact ⟨_,hk,pg _ _⟩
-  exact ⟨H ▸ boxComp.image deck.cov.continuous⟩
+lemma sg_three (k : ℤ) : sg (3 * k) = sg k := by unfold sg; split_ifs <;> omega
 
-lemma center (g : G) (h : ∀ d : G, g*d = d*g) : g = 1 := by
-  have a (d : G) (i : Fin 3) := congrArg (fun e : G ↦ e.v i) (h d)
-  simp only [mval] at a
-  have b (i : Fin 3) : S g i = 1 := by
-    have u := a (tr fun _ ↦ 1) i
-    simp at u
-    omega
-  have c (d : G) (i : Fin 3) (hi : S d i = -1) : g.v i = 0 := by
-    have u := a d i
-    rw [b,hi] at u
-    omega
-  apply G.ext_v; intro i
-  rw [ov]
-  fin_cases i
-  · exact c ⟨![1,1,0],by decide⟩ 0 (by decide)
-  · exact c ⟨![1,0,1],by decide⟩ 1 (by decide)
-  · exact c ⟨![1,1,0],by decide⟩ 2 (by decide)
-
-lemma trivialAction : letI := deck.cs; letI := deck.mani; HasOnlyTrivialCircleAction 3 M := by
-  apply noCircle (n := 2) deck
-  intro a ha h0 h1 comm
-  change V × ℝ → V at a
-  have co (g : G) (x : V) t : a (g • x,t) = g • (show V from a (x,t)) :=
-    comm _ (cd g).continuous (pg g) x t
-  constructor
-  · obtain ⟨g,hg⟩ := (same 0 _).mp (h1 0).symm
-    have eq : (fun x : V ↦ a (x,1)) = fun x ↦ g • x :=
-      deck.cov.eq_of_comp_eq (by fun_prop) (cd g).continuous (by funext x; exact (h1 x).trans (pg g x).symm) 0 hg.symm
-    have e (x : V) : a (x,1) = g • x := congrFun eq x
-    have H : g = 1 := by
-      apply center
-      intro d
-      apply IsCancelSMul.right_cancel _ _ (0:V)
-      rw [mul_smul,mul_smul,← e,← e,co]
-    simp [e,H]
-  · have compact := boxComp.prod (isCompact_Icc (a := (0:ℝ)) (b := 1))
-    obtain ⟨C,hC⟩ := compact.exists_bound_of_continuousOn (ha.sub continuous_fst).continuousOn
-    refine ⟨C,fun x t ht ↦ ?_⟩
-    change V at x
-    obtain ⟨k,hk⟩ := reduce x
-    have e : a (tr k • x,t) - tr k • x = a (x,t) - x := by
-      rw [co]
-      ext i
-      simp
-    rw [← e]
-    exact hC (tr k • x,t) ⟨hk,ht⟩
-
-
-def triple (g : G) : G := ⟨fun i ↦ 3 * g.v i,by have := g.even; omega⟩
-@[simp] lemma tripleS (g : G) (i) : S (triple g) i = S g i := by
-  have p (z : ℤ) : s (3*z) = s z := by
-    have h : (3*z)%2 = z%2 := by omega
-    simp only [s,h]
-  exact p _
-@[simp] lemma tripleV (g : G) (i) : (triple g).v i = 3*g.v i := rfl
-
-def D : V → V := fun x ↦ (3:ℝ) • x
-lemma Dact (g : G) (x : V) : D (g • x) = triple g • D x := by
-  ext i
-  simp [D]
-  ring
-
-def F : M → M := Quotient.lift (fun x ↦ p (D x)) (by
-  intro x y h
-  obtain ⟨g,rfl⟩ := (same x y).mp (Quotient.sound h)
-  rw [Dact,pg])
-lemma Fp (x : V) : F (p x) = p (D x) := rfl
-
-def r (y : V) (k : L) := (3:ℝ)⁻¹ • (tr k • y)
-lemma Dr (y : V) (k : L) : D (r y k) = tr k • y := smul_inv_smul₀ (by norm_num : (3:ℝ) ≠ 0) _
-lemma Di : Function.Injective D := by
-  intro x y h
-  have he := congrArg (fun z : V ↦ (3:ℝ)⁻¹ • z) h
-  simpa [D, inv_smul_smul₀ (by norm_num : (3:ℝ) ≠ 0)] using he
-
-abbrev T := Fin 3 → Fin 3
-def num (k : T) : L := fun i ↦ (k i).val
-def pt (y : V) (k : T) := p (r y (num k))
-
-lemma pt_inj (y : V) : Function.Injective (pt y) := by
-  intro k l e
-  obtain ⟨g,hg⟩ := (same _ _).mp e
-  have he := congrArg D hg
-  rw [Dact, Dr, Dr, ← mul_smul] at he
-  have hh := IsCancelSMul.right_cancel _ _ y he
-  funext i
-  apply Fin.ext
-  have H := congrArg (fun a : G ↦ a.v i) hh
-  have hS := congrArg (fun a : G ↦ S a i) hh
-  simp only [sval,tripleS,St,mul_one] at hS
-  simp only [mval,tripleV,tripleS,hS,tv,num,one_mul] at H
-  omega
-
-lemma fiber (x y : V) : F (p x) = p y ↔ ∃ k, pt y k = p x := by
-  constructor
-  · intro h
-    obtain ⟨g,hg⟩ := (same y (D x)).mp h.symm
-    let m : L := fun i ↦ (g⁻¹).v i
-    have he : g⁻¹ • x = r y m := by
-      apply Di
-      rw [Dr,Dact,← hg,← mul_smul]
-      have e : triple g⁻¹ * g = tr m := by
-        apply G.ext_v; intro i
-        simp [m]
-        ring
-      rw [e]
-    let k : T := fun i ↦ ⟨(m i % 3).toNat,by omega⟩
-    let d : L := fun i ↦ m i / 3
-    have eq : tr d • r y (num k) = r y m := by
-      apply Di
-      rw [Dact,Dr,Dr,← mul_smul]
-      have eg : triple (tr d) * tr (num k) = tr m := by
-        apply G.ext_v; intro i
-        simp only [mval,tripleV,tv,tripleS,St,one_mul,num,k,d]
-        omega
-      rw [eg]
-    exact ⟨k,by unfold pt; rw [← pg (tr d) (r y (num k)),eq,← he,pg]⟩
-  · rintro ⟨k,hk⟩
-    rw [← hk]
-    unfold pt
-    rw [Fp,Dr,pg]
-
-lemma cdD : ContDiff ℝ ∞ D := ((3:ℝ) • ContinuousLinearMap.id ℝ V).contDiff
-lemma smoothF : letI := deck.cs; ContMDiff (𝓡 3) (𝓡 3) ∞ F := by
-  let := deck.cs
-  let := deck.mani
-  change ContMDiff (𝓡 3) (𝓡 3) ∞ F
-  intro x
-  obtain ⟨e,hx,he⟩ := deck.chart x
-  have hm : e ∈ IsManifold.maximalAtlas (𝓡 3) ∞ M := IsManifold.subset_maximalAtlas he
-  apply ((deck.smooth.comp cdD.contMDiff).contMDiffAt.comp x
-    (contMDiffAt_of_mem_maximalAtlas hm hx)).congr_of_eventuallyEq
-  filter_upwards [e.open_source.mem_nhds hx] with z hz
-  change F z = p (D (e z))
-  rw [← Fp, show p (e z) = z by simpa only [he] using e.left_inv hz]
-
-lemma positiveF (x : M) :
-    letI := deck.cs; letI := deck.mani; HasPositiveJacobian 3 M deck.orient F x := by
-  let := deck.cs
-  let := deck.mani
-  obtain ⟨e,hx,he⟩ := deck.chart x
-  obtain ⟨d,hy,hd⟩ := deck.chart (F x)
-  refine ⟨e,he,d,hd,hx,hy,?_⟩
-  have h : p (e x) = x := by simpa only [he] using e.left_inv hx
-  have hh : p (D (e x)) ∈ d.source := by rw [← Fp,h]; exact hy
-  obtain ⟨hc,hj⟩ := deck.coord d hd hh
-  rw [he]
-  change 0 < J ((d ∘ p) ∘ D) (e x)
-  unfold J
-  rw [fderiv_comp _ (hc.differentiableAt (by simp)) (cdD.differentiable (by simp) _),
-    ContinuousLinearMap.toLinearMap_comp,LinearMap.det_comp]
-  apply mul_pos hj
-  have hd' : HasFDerivAt D ((3:ℝ) • ContinuousLinearMap.id ℝ V) (e x) :=
-    (hasFDerivAt_id _).const_smul (3:ℝ)
-  rw [hd'.fderiv]
-  change 0 < LinearMap.det ((3:ℝ) • (LinearMap.id : V →ₗ[ℝ] V))
-  rw [LinearMap.det_smul, LinearMap.det_id]
-  positivity
-
-set_option maxHeartbeats 800000 in
-lemma flexible : letI := deck.cs; letI := deck.mani; ¬ IsInflexible 3 M deck.orient := by
-  classical
-  let := deck.cs
-  let := deck.mani
-  change ¬ IsInflexible 3 M deck.orient
-  intro hi
-  have hd : HasSmoothDegree 3 M deck.orient F 27 := by
-    refine ⟨smoothF,⟨p 0,fun x _ ↦ Or.inl (positiveF x)⟩,?_⟩
-    intro y _
-    obtain ⟨z,rfl⟩ := deck.sur y
-    refine ⟨Finset.univ.image (pt z),?_,?_⟩
-    · intro x
-      obtain ⟨x,rfl⟩ := deck.sur x
-      simp [fiber]
-    · have H (x) : localSign 3 M deck.orient F x = 1 := by
-        unfold localSign
-        rw [if_pos (positiveF x)]
-      simp only [H,Finset.sum_const, Finset.card_image_of_injective _ (pt_inj z)]
-      norm_num [T, Fintype.card_fun]
-  have := hi F smoothF 27 hd
-  omega
+instance : Finite (Quot fun γ γ' : HW => ∃ δ, γ' = tr δ * γ) := by
+  let q : HW → ZMod 6 × ZMod 6 × ZMod 6 := fun g => (g.a, g.b, g.c)
+  have hq : ∀ g h : HW, q g = q h →
+      (Quot.mk (fun γ γ' : HW => ∃ δ, γ' = tr δ * γ) g) = Quot.mk _ h := by
+    intro g h e
+    simp only [q, Prod.mk.injEq, ZMod.intCast_eq_intCast_iff_dvd_sub] at e
+    obtain ⟨⟨u, hu⟩, ⟨v, hv⟩, ⟨w, hw⟩⟩ := e
+    refine Quot.sound ⟨⟨2 * u, 2 * v, 2 * w, by omega⟩, ?_⟩
+    have h6 : ∀ k : ℤ, sg (3 * (2 * k)) = 1 := fun k => by unfold sg; rw [if_pos (by omega)]
+    push_cast at hu hv hw
+    refine HW.ext ?_ ?_ ?_ <;> simp only [mul_a, mul_b, mul_c, tr, h6] <;> omega
+  refine Finite.of_surjective (fun z : range q => Quot.mk _ z.2.choose) ?_
+  rintro ⟨g⟩
+  exact ⟨⟨q g, g, rfl⟩, hq _ _ (Exists.choose_spec (⟨g, rfl⟩ : ∃ y, q y = q g))⟩
 
 end HW
 
-lemma onlyFirst : (type_of% @OMA.S_mo_250386.main) ↔
-    (∀ (n : ℕ) (M : Type) [TopologicalSpace M] [T2Space M] [SecondCountableTopology M]
-        [CompactSpace M] [ConnectedSpace M]
-        [ChartedSpace (E n) M] [IsManifold (𝓡 n) ∞ M]
-        (A : OrientedAtlas n M), IsInflexible n M A → HasOnlyTrivialCircleAction n M) := by
-  let := HW.deck.cs
-  let := HW.deck.mani
-  let : SecondCountableTopology HW.M := (HW.deck.cov.isQuotientMap HW.deck.sur).secondCountableTopology HW.deck.cov.isOpenMap
-  refine ⟨?_,Or.inl⟩
-  rintro (h|h)
-  · exact h
-  · exact (HW.flexible (h 3 HW.M HW.deck.orient HW.trivialAction)).elim
+theorem hw_trivial : OMA.S_mo_250386.HasOnlyTrivialCircleAction 3 (Mq 3 HW) := by
+  obtain ⟨D, K, hS, hDm, hK, hDK, hcov⟩ := exists_fund (Γ := HW) isCompact_Icc HW.cover
+  have hf := hS.fund hDm
+  exact no_action hf hDm hK hDK hcov (hf.measure_ne_zero (NeZero.ne _))
+    (fun g => ⟨HW.lin g, _, HW.smul_lin g⟩) HW.centreless
 
-end Counter
+theorem hw_flexible : ¬ OMA.S_mo_250386.IsInflexible 3 (Mq 3 HW) (orA 3 HW) := by
+  intro h
+  have hsm : ContDiff ℝ ∞ (fun x : Fin 3 → ℝ => (3 : ℝ) • x) := by fun_prop
+  have hφ : ∀ (g : HW) (x : Fin 3 → ℝ), (3 : ℝ) • (g • x) = HW.tr g • ((3 : ℝ) • x) := by
+    intro g x
+    rw [HW.smul_def, HW.smul_def]
+    ext i; fin_cases i <;> simp [HW.tr, HW.sg_three] <;> ring
+  let f : Mq 3 HW → Mq 3 HW := Quotient.lift (fun x => pr 3 HW ((3 : ℝ) • x)) (by
+    rintro x y ⟨g, rfl⟩
+    change pr 3 HW ((3 : ℝ) • (g • y)) = _
+    rw [hφ, pr_smul])
+  have hdet : ∀ x, 0 < (fderiv ℝ (fun x : Fin 3 → ℝ => (3 : ℝ) • x) x).det := by
+    intro x
+    have h1 : HasFDerivAt (fun x : Fin 3 → ℝ => (3 : ℝ) • x) ((3 : ℝ) • ContinuousLinearMap.id ℝ _) x :=
+      (hasFDerivAt_id x).const_smul (3 : ℝ)
+    rw [h1.fderiv]
+    change 0 < LinearMap.det ((3 : ℝ) • (LinearMap.id : (Fin 3 → ℝ) →ₗ[ℝ] _))
+    rw [LinearMap.det_smul, LinearMap.det_id]; simp
+  have hdeg := covering_degree (Γ := HW) (Ψ := fun x => (3 : ℝ)⁻¹ • x) hsm (fun x => by simp [smul_smul])
+    (fun x => by simp [smul_smul]) HW.tr hφ hdet (f := f) (fun x => rfl)
+  haveI : Nontrivial (Quot fun γ γ' : HW => ∃ δ, γ' = HW.tr δ * γ) := by
+    refine ⟨Quot.mk _ 1, Quot.mk _ ⟨1, 1, 0, rfl⟩, fun e => ?_⟩
+    have hinv : ∀ γ γ' : HW, (∃ δ, γ' = HW.tr δ * γ) → (γ.a % 3 = 0 ↔ γ'.a % 3 = 0) := by
+      rintro γ _ ⟨δ, rfl⟩
+      simp only [HW.mul_a, HW.tr]
+      rcases sg_cases (3 * δ.c) with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;> omega
+    have := congrArg (Quot.lift (fun γ : HW => γ.a % 3 = 0) fun a b h => propext (hinv a b h)) e
+    have h2 : ((1 : HW).a % 3 = 0) = ((1 : ℤ) % 3 = 0) := this
+    simp [HW.one_a] at h2
+  have hcard := Finite.one_lt_card (α := Quot fun γ γ' : HW => ∃ δ, γ' = HW.tr δ * γ)
+  rcases h f (smooth_of_lift hsm fun x => rfl) _ hdeg with h | h | h <;> omega
 
+end M250386
+end -- P6
 
-namespace Counter
+section -- P7
+namespace M250386
+open MeasureTheory Filter Topology Set MulAction
+open scoped ContDiff Manifold
 
-open Real in
-lemma argument (z : Circle) :
-    ∃ l : Circle → ℝ, ContMDiffAt (𝓡 1) 𝓘(ℝ,ℝ) ∞ l z ∧ ∀ y, Circle.exp (l y) = y := by
-  let a : Circle → ℂ := fun y ↦ ↑(y * z⁻¹)
-  have ca : ContMDiff (𝓡 1) 𝓘(ℝ,ℂ) ∞ a :=
-    by
-      let : Fact (Module.finrank ℝ ℂ = 1 + 1) := finrank_real_complex_fact'
-      have H : ContMDiff (𝓡 1) 𝓘(ℝ,ℂ) ∞ (fun z : Circle ↦ (z : ℂ)) := contMDiff_coe_sphere (E := ℂ) (n := 1)
-      exact H.comp (contMDiff_mul_right (a := z⁻¹))
-  have la : ContDiffAt ℝ ∞ Complex.log (a z) :=
-    (Complex.contDiffAt_log (n := ∞) (by simp [a])).restrict_scalars ℝ
-  let l := fun y ↦ (Complex.log (a y)).im + Complex.arg (z : ℂ)
-  refine ⟨l, ?_, fun y ↦ ?_⟩
-  · have t := (contMDiffAt_iff_contDiffAt.mpr la).comp z (ca z)
-    exact (Complex.imCLM.contDiff.contMDiff.contMDiffAt.comp z t).add contMDiffAt_const
-  · simp only [l, a, Complex.log_im, Circle.exp_add, Circle.exp_arg]
-    group
+/-! ### The seven dimensional nilmanifold -/
 
-open Real in
-lemma centralTranslation {M : Type} [TopologicalSpace M] {p : E n → M}
-    (h : Deck p) (v : E n)
-    (well : ∀ x y, p x = p y → ∀ t : ℝ, p (x + t • v) = p (y + t • v))
-    (period : ∀ (x : E n) (m : ℤ), p (x + (m:ℝ) • v) = p x)
-    (moves : ∃ (x : E n) (t : ℝ), p (x + t • v) ≠ p x) :
-    letI := h.cs; letI := h.mani; ¬ HasOnlyTrivialCircleAction n M := by
-  let := h.cs
-  let := h.mani
-  change ¬ HasOnlyTrivialCircleAction n M
-  intro H
-  let q := Function.surjInv h.sur
-  have pq : ∀ x, p (q x) = x := Function.surjInv_eq h.sur
-  let A := fun z : Circle × M ↦ p (q z.2 + (Complex.arg (z.1 : ℂ) / (2 * π)) • v)
-  have ae (z : Circle) (t : ℝ) (ht : Circle.exp t = z) (x : E n) :
-      A (z,p x) = p (x + (t/(2*π)) • v) := by
-    obtain ⟨m,hm⟩ := Circle.exp_eq_exp.mp ((Circle.exp_arg z).trans ht.symm)
-    change p (q (p x) + (Complex.arg (z : ℂ) / (2 * π)) • v) = _
-    rw [well _ _ (pq (p x)),hm,add_div,mul_div_cancel_right₀ _ (by positivity),
-      add_smul,← add_assoc,period]
-  have smooth : ContMDiff ((𝓡 1).prod (𝓡 n)) (𝓡 n) ∞ A := by
-    rintro ⟨z,y⟩
-    obtain ⟨l,hl,hle⟩ := argument z
-    obtain ⟨e,hey,he⟩ := h.chart y
-    have hm : e ∈ IsManifold.maximalAtlas (𝓡 n) ∞ M := IsManifold.subset_maximalAtlas he
-    have ce := contMDiffAt_of_mem_maximalAtlas hm hey
-    have c1 : ContMDiffAt ((𝓡 1).prod (𝓡 n)) 𝓘(ℝ,ℝ) ∞ (fun w ↦ l w.1 / (2*π)) (z,y) :=
-      (contDiff_id.div_const (2*π)).contMDiff.contMDiffAt.comp (z,y) (hl.comp (z,y) contMDiffAt_fst)
-    have c2 : ContMDiffAt ((𝓡 1).prod (𝓡 n)) (𝓡 n) ∞ (fun w ↦ e w.2) (z,y) :=
-      ce.comp (z,y) contMDiffAt_snd
-    apply (h.smooth.contMDiffAt.comp (z,y)
-      (c2.add (c1.smul (contMDiffAt_const (c := v))))).congr_of_eventuallyEq
-    filter_upwards [continuous_snd.continuousAt (e.open_source.mem_nhds hey)] with w hw
-    have eq := ae w.1 (l w.1) (hle w.1) (e w.2)
-    rw [show p (e w.2) = w.2 by simpa only [he] using e.left_inv hw] at eq
-    exact eq
-  have iden (x) : A (1,x) = x := by
-    obtain ⟨x,rfl⟩ := h.sur x
-    simpa using ae 1 0 Circle.exp_zero x
-  have law (z w : Circle) (x : M) : A (z*w,x) = A (z,A (w,x)) := by
-    obtain ⟨x,rfl⟩ := h.sur x
-    obtain ⟨s,rfl⟩ := Circle.exp_surjective z
-    obtain ⟨t,rfl⟩ := Circle.exp_surjective w
-    rw [ae _ _ (Circle.exp_add s t), ae _ t rfl, ae _ s rfl,add_div,add_smul,add_assoc,add_comm ((s / (2*π)) • v)]
-  obtain ⟨x,t,ht⟩ := moves
-  have eq := H A smooth iden law (Circle.exp (t*(2*π))) (p x)
-  rw [ae _ _ rfl, mul_div_cancel_right₀ _ (by positivity)] at eq
-  exact ht eq
+section law
+variable {R : Type} [CommRing R]
 
+/-- The group law. -/
+def law (g x : Fin 7 → R) : Fin 7 → R :=
+  ![g 0 + x 0, g 1 + x 1, g 2 + (x 2 + g 0 * x 1), g 3 + (x 3 + 2 * g 0 * x 2 + g 0 ^ 2 * x 1),
+    g 4 + (x 4 + 3 * g 0 * x 3 + 3 * g 0 ^ 2 * x 2 + g 0 ^ 3 * x 1),
+    g 5 + (x 5 + 4 * g 0 * x 4 + 6 * g 0 ^ 2 * x 3 + 4 * g 0 ^ 3 * x 2 + g 0 ^ 4 * x 1)
+      + 2 * (g 1 * (x 2 + g 0 * x 1) - g 2 * x 1),
+    g 6 + (x 6 + 5 * g 0 * x 5 + 10 * g 0 ^ 2 * x 4 + 10 * g 0 ^ 3 * x 3 + 5 * g 0 ^ 4 * x 2 + g 0 ^ 5 * x 1)
+      + 5 * (g 1 * (x 3 + 2 * g 0 * x 2 + g 0 ^ 2 * x 1) - g 3 * x 1)
+      + (g 1 * (x 4 + 3 * g 0 * x 3 + 3 * g 0 ^ 2 * x 2 + g 0 ^ 3 * x 1) - g 4 * x 1)
+      - 3 * (g 2 * (x 3 + 2 * g 0 * x 2 + g 0 ^ 2 * x 1) - g 3 * (x 2 + g 0 * x 1))]
 
-lemma disproof_of_inflexible_cover {M : Type} [TopologicalSpace M] [T2Space M]
-    [CompactSpace M] {p : E n → M} (h : Deck p) (v : E n) (hv : v ≠ 0)
-    (well : ∀ x y, p x = p y → ∀ t : ℝ, p (x + t • v) = p (y + t • v))
-    (period : ∀ (x : E n) (m : ℤ), p (x + (m:ℝ) • v) = p x)
-    (hi : letI := h.cs; letI := h.mani; IsInflexible n M h.orient) :
-    ¬ (type_of% @OMA.S_mo_250386.main) := by
-  let := h.cs
-  let := h.mani
-  let : SecondCountableTopology M := (h.cov.isQuotientMap h.sur).secondCountableTopology h.cov.isOpenMap
-  let : PathConnectedSpace M := h.sur.pathConnectedSpace h.cov.continuous
-  intro main
-  have hc := onlyFirst.mp main n M h.orient hi
-  refine centralTranslation h v well period ?_ hc
-  obtain ⟨U,ho,hU,hin⟩ := h.cov.isLocalHomeomorph.isLocallyInjective 0
-  have H : Continuous (fun t : ℝ ↦ t • v) := continuous_id.smul continuous_const
-  have mem : ∀ᶠ t : ℝ in 𝓝[>] 0, t • v ∈ U :=
-    (H.continuousAt (x := 0)).continuousWithinAt (s := Ioi 0)
-      (ho.mem_nhds (by simpa using hU))
-  obtain ⟨t,ht,ht'⟩ := (mem.and self_mem_nhdsWithin).exists
-  refine ⟨0,t,?_⟩
-  rw [zero_add]
-  exact fun he ↦ smul_ne_zero (ne_of_gt (show (0:ℝ) < t from ht')) hv (hin ht hU he)
+/-- The inverse. -/
+def linv (x : Fin 7 → R) : Fin 7 → R :=
+  ![-x 0, -x 1, -x 2 + x 0 * x 1, -x 3 + 2 * x 0 * x 2 - x 0 ^ 2 * x 1,
+    -x 4 + 3 * x 0 * x 3 - 3 * x 0 ^ 2 * x 2 + x 0 ^ 3 * x 1,
+    -x 5 + 4 * x 0 * x 4 - 6 * x 0 ^ 2 * x 3 + 4 * x 0 ^ 3 * x 2 - x 0 ^ 4 * x 1,
+    -x 6 + 5 * x 0 * x 5 - 10 * x 0 ^ 2 * x 4 + 10 * x 0 ^ 3 * x 3 - 5 * x 0 ^ 4 * x 2 + x 0 ^ 5 * x 1]
 
-end Counter
+lemma law_assoc (g h x : Fin 7 → R) : law (law g h) x = law g (law h x) := by
+  ext i; fin_cases i <;> simp [law] <;> ring
 
+lemma zero_law (x : Fin 7 → R) : law 0 x = x := by
+  ext i; fin_cases i <;> simp [law]
 
-namespace Counter
-namespace Favre
+lemma linv_law (x : Fin 7 → R) : law (linv x) x = 0 := by
+  ext i; fin_cases i <;> simp [law, linv] <;> ring
 
-lemma basis_apply (i j : Fin 7) : B 7 i j = if i = j then 1 else 0 := by
-  change (EuclideanSpace.basisFun (Fin 7) ℝ i).ofLp j = _
-  simp [EuclideanSpace.basisFun_apply, eq_comm]
+end law
 
-/-! ## 1. Favre's 7-Dimensional Characteristically Nilpotent Lie Algebra -/
+/-- The nilpotent group over a ring. -/
+def NN (R : Type) : Type := Fin 7 → R
 
-def br (x y : E 7) : E 7 := WithLp.toLp 2 fun i : Fin 7 ↦
-  match i.val with
-  | 0 => 0
-  | 1 => 0
-  | 2 => x 0 * y 1 - x 1 * y 0
-  | 3 => x 0 * y 2 - x 2 * y 0
-  | 4 => x 0 * y 3 - x 3 * y 0
-  | 5 => x 0 * y 4 - x 4 * y 0 + x 1 * y 2 - x 2 * y 1
-  | 6 => x 0 * y 5 - x 5 * y 0 + x 1 * y 3 - x 3 * y 1 + x 1 * y 4 - x 4 * y 1
-          - (x 2 * y 3 - x 3 * y 2)
-  | _ => 0
+instance {R : Type} [CommRing R] : Group (NN R) :=
+  letI : Mul (NN R) := ⟨fun g h => law (R := R) g h⟩
+  letI : One (NN R) := ⟨(0 : Fin 7 → R)⟩
+  letI : Inv (NN R) := ⟨fun g => linv (R := R) g⟩
+  Group.ofLeftAxioms (fun g h k => law_assoc (R := R) g h k) (fun g => zero_law (R := R) g)
+    (fun g => linv_law (R := R) g)
 
-@[simp] lemma br_0 (x y : E 7) : br x y 0 = 0 := rfl
-@[simp] lemma br_1 (x y : E 7) : br x y 1 = 0 := rfl
-@[simp] lemma br_2 (x y : E 7) : br x y 2 = x 0 * y 1 - x 1 * y 0 := rfl
-@[simp] lemma br_3 (x y : E 7) : br x y 3 = x 0 * y 2 - x 2 * y 0 := rfl
-@[simp] lemma br_4 (x y : E 7) : br x y 4 = x 0 * y 3 - x 3 * y 0 := rfl
-@[simp] lemma br_5 (x y : E 7) :
-    br x y 5 = x 0 * y 4 - x 4 * y 0 + x 1 * y 2 - x 2 * y 1 := rfl
-@[simp] lemma br_6 (x y : E 7) :
-    br x y 6 = x 0 * y 5 - x 5 * y 0 + x 1 * y 3 - x 3 * y 1 + x 1 * y 4 - x 4 * y 1
-      - (x 2 * y 3 - x 3 * y 2) := rfl
+lemma law_linv (x : Fin 7 → ℝ) : law x (linv x) = 0 := mul_inv_cancel (G := NN ℝ) x
 
-lemma br_add_left (x y z : E 7) : br (x + y) z = br x z + br y z := by
-  ext i; fin_cases i <;> simp [br] <;> ring
+namespace NN
 
-lemma br_add_right (x y z : E 7) : br x (y + z) = br x y + br x z := by
-  ext i; fin_cases i <;> simp [br] <;> ring
+/-- The inclusion of the lattice. -/
+def c (g : NN ℤ) : Fin 7 → ℝ := fun i => ((g : Fin 7 → ℤ) i : ℝ)
 
-lemma br_smul_left (c : ℝ) (x y : E 7) : br (c • x) y = c • br x y := by
-  ext i; fin_cases i <;> simp [br] <;> ring
+lemma c_mul (g h : NN ℤ) : c (g * h) = law (c g) (c h) := by
+  change c (law (R := ℤ) g h) = _
+  ext i; fin_cases i <;> simp [c, law]
 
-lemma br_smul_right (c : ℝ) (x y : E 7) : br x (c • y) = c • br x y := by
-  ext i; fin_cases i <;> simp [br] <;> ring
+lemma c_inj : Function.Injective c := fun g h e => funext fun i =>
+  Int.cast_injective (α := ℝ) (congrFun e i)
 
-lemma br_zero_left (y : E 7) : br 0 y = 0 := by
-  ext i; fin_cases i <;> simp [br]
+noncomputable instance : MulAction (NN ℤ) (Fin 7 → ℝ) where
+  smul g x := law (c g) x
+  one_smul x := by
+    change law (c (0 : Fin 7 → ℤ)) x = x
+    rw [show c (0 : Fin 7 → ℤ) = 0 from funext fun i => by simp [c], zero_law]
+  mul_smul g h x := by
+    change law (c (g * h)) x = law (c g) (law (c h) x)
+    rw [c_mul, law_assoc]
 
-lemma br_zero_right (x : E 7) : br x 0 = 0 := by
-  ext i; fin_cases i <;> simp [br]
+lemma smul_def (g : NN ℤ) (x : Fin 7 → ℝ) : g • x = law (c g) x := rfl
 
-lemma br_neg_left (x y : E 7) : br (-x) y = -br x y := by
-  ext i; fin_cases i <;> simp [br] <;> ring
+/-- The linear part of a left translation. -/
+def lm (g : Fin 7 → ℝ) : Matrix (Fin 7) (Fin 7) ℝ :=
+  !![1, 0, 0, 0, 0, 0, 0;
+     0, 1, 0, 0, 0, 0, 0;
+     0, g 0, 1, 0, 0, 0, 0;
+     0, g 0 ^ 2, 2 * g 0, 1, 0, 0, 0;
+     0, g 0 ^ 3, 3 * g 0 ^ 2, 3 * g 0, 1, 0, 0;
+     0, g 0 ^ 4 + 2 * (g 1 * g 0 - g 2), 4 * g 0 ^ 3 + 2 * g 1, 6 * g 0 ^ 2, 4 * g 0, 1, 0;
+     0, g 0 ^ 5 + 5 * (g 1 * g 0 ^ 2 - g 3) + (g 1 * g 0 ^ 3 - g 4) - 3 * (g 2 * g 0 ^ 2 - g 3 * g 0),
+       5 * g 0 ^ 4 + 10 * g 1 * g 0 + 3 * g 1 * g 0 ^ 2 - 3 * (2 * g 2 * g 0 - g 3),
+       10 * g 0 ^ 3 + 5 * g 1 + 3 * g 1 * g 0 - 3 * g 2, 10 * g 0 ^ 2 + g 1, 5 * g 0, 1]
 
-lemma br_neg_right (x y : E 7) : br x (-y) = -br x y := by
-  ext i; fin_cases i <;> simp [br] <;> ring
+/-- The same as a continuous linear map. -/
+noncomputable def lin (g : Fin 7 → ℝ) : (Fin 7 → ℝ) →L[ℝ] (Fin 7 → ℝ) :=
+  LinearMap.toContinuousLinearMap (Matrix.toLin' (lm g))
 
-lemma br_self (x : E 7) : br x x = 0 := by
-  ext i; fin_cases i <;> simp [br] <;> ring
+lemma law_lin (g x : Fin 7 → ℝ) : law g x = lin g x + g := by
+  ext i
+  change _ = (lm g).mulVec x i + g i
+  fin_cases i <;> simp [law, lm, Matrix.mulVec, dotProduct, Fin.sum_univ_succ] <;> ring
 
-lemma br_skew (x y : E 7) : br y x = -br x y := by
-  ext i; fin_cases i <;> simp [br] <;> ring
+lemma det_lin (g : Fin 7 → ℝ) : (lin g).det = 1 := by
+  change LinearMap.det (Matrix.toLin' (lm g)) = 1
+  rw [LinearMap.det_toLin', Matrix.det_of_lowerTriangular]
+  · simp [lm, Fin.prod_univ_succ]
+  · intro i j hij
+    change i < j at hij
+    fin_cases i <;> fin_cases j <;> first | rfl | (exact absurd hij (by decide))
 
-lemma br_central_6 (x : E 7) (c : ℝ) : br x (c • B 7 6) = 0 := by
-  ext i; fin_cases i <;> simp [br, basis_apply]
+lemma law_smooth (g : Fin 7 → ℝ) : ContDiff ℝ ∞ (law g) := by
+  rw [show law g = fun x => lin g x + g from funext (law_lin g)]
+  exact (lin g).contDiff.add contDiff_const
 
-lemma br_central_6_left (x : E 7) (c : ℝ) : br (c • B 7 6) x = 0 := by
-  rw [br_skew, br_central_6, neg_zero]
+lemma fderiv_law (g x : Fin 7 → ℝ) : fderiv ℝ (law g) x = lin g := by
+  rw [show law g = fun x => lin g x + g from funext (law_lin g), fderiv_add_const,
+    ContinuousLinearMap.fderiv]
 
-lemma br_coord_indep {i : Fin 7} {x₁ x₂ y₁ y₂ : E 7}
-    (hx : ∀ j : Fin 7, j < i → x₁ j = x₂ j)
-    (hy : ∀ j : Fin 7, j < i → y₁ j = y₂ j) :
-    br x₁ y₁ i = br x₂ y₂ i := by
-  fin_cases i
-  · rfl
-  · rfl
-  · change x₁ 0 * y₁ 1 - x₁ 1 * y₁ 0 = x₂ 0 * y₂ 1 - x₂ 1 * y₂ 0
-    rw [hx 0 (by decide), hx 1 (by decide), hy 0 (by decide), hy 1 (by decide)]
-  · change x₁ 0 * y₁ 2 - x₁ 2 * y₁ 0 = x₂ 0 * y₂ 2 - x₂ 2 * y₂ 0
-    rw [hx 0 (by decide), hx 2 (by decide), hy 0 (by decide), hy 2 (by decide)]
-  · change x₁ 0 * y₁ 3 - x₁ 3 * y₁ 0 = x₂ 0 * y₂ 3 - x₂ 3 * y₂ 0
-    rw [hx 0 (by decide), hx 3 (by decide), hy 0 (by decide), hy 3 (by decide)]
-  · change x₁ 0 * y₁ 4 - x₁ 4 * y₁ 0 + x₁ 1 * y₁ 2 - x₁ 2 * y₁ 1 =
-      x₂ 0 * y₂ 4 - x₂ 4 * y₂ 0 + x₂ 1 * y₂ 2 - x₂ 2 * y₂ 1
-    rw [hx 0 (by decide), hx 1 (by decide), hx 2 (by decide), hx 4 (by decide),
-      hy 0 (by decide), hy 1 (by decide), hy 2 (by decide), hy 4 (by decide)]
-  · change x₁ 0 * y₁ 5 - x₁ 5 * y₁ 0 + x₁ 1 * y₁ 3 - x₁ 3 * y₁ 1 + x₁ 1 * y₁ 4 - x₁ 4 * y₁ 1
-      - (x₁ 2 * y₁ 3 - x₁ 3 * y₁ 2) =
-      x₂ 0 * y₂ 5 - x₂ 5 * y₂ 0 + x₂ 1 * y₂ 3 - x₂ 3 * y₂ 1 + x₂ 1 * y₂ 4 - x₂ 4 * y₂ 1
-      - (x₂ 2 * y₂ 3 - x₂ 3 * y₂ 2)
-    rw [hx 0 (by decide), hx 1 (by decide), hx 2 (by decide), hx 3 (by decide),
-      hx 4 (by decide), hx 5 (by decide), hy 0 (by decide), hy 1 (by decide), hy 2 (by decide),
-      hy 3 (by decide), hy 4 (by decide), hy 5 (by decide)]
+lemma law_smooth₂ : ContDiff ℝ ∞ (fun p : (Fin 7 → ℝ) × (Fin 7 → ℝ) => law p.1 p.2) := by
+  refine contDiff_pi.2 fun i => ?_
+  fin_cases i <;> simp only [law] <;> simp <;> fun_prop
 
-lemma contDiff_br : ContDiff ℝ ∞ (fun p : E 7 × E 7 ↦ br p.1 p.2) := by
-  apply contDiff_euclidean.mpr
-  intro i
-  have h1 (j : Fin 7) : ContDiff ℝ ∞ (fun p : E 7 × E 7 ↦ p.1 j) :=
-    (EuclideanSpace.proj j : E 7 →L[ℝ] ℝ).contDiff.comp contDiff_fst
-  have h2 (j : Fin 7) : ContDiff ℝ ∞ (fun p : E 7 × E 7 ↦ p.2 j) :=
-    (EuclideanSpace.proj j : E 7 →L[ℝ] ℝ).contDiff.comp contDiff_snd
-  fin_cases i
-  · exact contDiff_const
-  · exact contDiff_const
-  · change ContDiff ℝ ∞ fun p : E 7 × E 7 ↦ p.1 0 * p.2 1 - p.1 1 * p.2 0
-    exact ((h1 0).mul (h2 1)).sub ((h1 1).mul (h2 0))
-  · change ContDiff ℝ ∞ fun p : E 7 × E 7 ↦ p.1 0 * p.2 2 - p.1 2 * p.2 0
-    exact ((h1 0).mul (h2 2)).sub ((h1 2).mul (h2 0))
-  · change ContDiff ℝ ∞ fun p : E 7 × E 7 ↦ p.1 0 * p.2 3 - p.1 3 * p.2 0
-    exact ((h1 0).mul (h2 3)).sub ((h1 3).mul (h2 0))
-  · change ContDiff ℝ ∞ fun p : E 7 × E 7 ↦
-      p.1 0 * p.2 4 - p.1 4 * p.2 0 + p.1 1 * p.2 2 - p.1 2 * p.2 1
-    exact (((h1 0).mul (h2 4)).sub ((h1 4).mul (h2 0))).add ((h1 1).mul (h2 2)) |>.sub ((h1 2).mul (h2 1))
-  · change ContDiff ℝ ∞ fun p : E 7 × E 7 ↦
-      p.1 0 * p.2 5 - p.1 5 * p.2 0 + p.1 1 * p.2 3 - p.1 3 * p.2 1 + p.1 1 * p.2 4 - p.1 4 * p.2 1
-      - (p.1 2 * p.2 3 - p.1 3 * p.2 2)
-    exact ((((((h1 0).mul (h2 5)).sub ((h1 5).mul (h2 0))).add ((h1 1).mul (h2 3))).sub
-      ((h1 3).mul (h2 1))).add ((h1 1).mul (h2 4))).sub ((h1 4).mul (h2 1))
-      |>.sub (((h1 2).mul (h2 3)).sub ((h1 3).mul (h2 2)))
+lemma linv_smooth : ContDiff ℝ ∞ (linv : (Fin 7 → ℝ) → Fin 7 → ℝ) := by
+  refine contDiff_pi.2 fun i => ?_
+  fin_cases i <;> simp only [linv] <;> simp <;> fun_prop
 
-/-! ### Filtration `W k` -/
+instance : Countable (NN ℤ) := inferInstanceAs (Countable (Fin 7 → ℤ))
 
-def InW (k : ℕ) (x : E 7) : Prop :=
-  match k with
-  | 0 => True
-  | 1 => True
-  | m => ∀ i : Fin 7, i.val < m → x i = 0
+instance : ProperlyDiscontinuousSMul (NN ℤ) (Fin 7 → ℝ) := by
+  refine pd_of_bound (fun g => g) (fun g h e => e) fun R => ?_
+  have hc : Continuous fun p : (Fin 7 → ℝ) × (Fin 7 → ℝ) => law p.1 (linv p.2) :=
+    law_smooth₂.continuous.comp (continuous_fst.prodMk (linv_smooth.continuous.comp continuous_snd))
+  let Q : Set (Fin 7 → ℝ) := Icc (fun _ => -R) (fun _ => R)
+  obtain ⟨B, hB⟩ := ((isCompact_Icc : IsCompact Q).prod (isCompact_Icc : IsCompact Q)).exists_bound_of_continuousOn
+    hc.continuousOn
+  refine ⟨⌈B⌉, fun g x hx hgx i => ?_⟩
+  have hm : ∀ y : Fin 7 → ℝ, (∀ i, |y i| ≤ R) → y ∈ Q := fun y hy =>
+    ⟨fun i => (abs_le.1 (hy i)).1, fun i => (abs_le.1 (hy i)).2⟩
+  have h1 := hB (g • x, x) ⟨hm _ hgx, hm _ hx⟩
+  have h2 : law (g • x) (linv x) = c g := by
+    rw [smul_def, law_assoc, law_linv]
+    exact mul_one (M := NN ℝ) (c g)
+  rw [h2] at h1
+  have h3 : |((g : Fin 7 → ℤ) i : ℝ)| ≤ B := (norm_le_pi_norm (c g) i).trans h1
+  exact_mod_cast h3.trans (Int.le_ceil _)
 
-lemma inW_mono {k l : ℕ} (h : k ≤ l) {x : E 7} (hx : InW l x) : InW k x := by
-  cases k with
-  | zero => trivial
-  | succ k' =>
-    cases k' with
-    | zero => trivial
-    | succ k'' =>
-      cases l with
-      | zero => omega
-      | succ l' =>
-        cases l' with
-        | zero => omega
-        | succ l'' =>
-          intro i hi
-          exact hx i (by omega)
+lemma eq_one_of_fix (g : NN ℤ) (x : Fin 7 → ℝ) (h : g • x = x) : g = 1 := by
+  have h' : law (c g) x = x := h
+  have h2 : c g = 0 := by
+    have h3 := congrArg (fun y => law y (linv x)) h'
+    simp only [law_assoc, law_linv] at h3
+    rw [← h3]; exact (mul_one (M := NN ℝ) (c g)).symm
+  exact c_inj (h2.trans (funext fun i => (Int.cast_zero (R := ℝ)).symm))
 
-lemma inW_zero (k : ℕ) : InW k 0 := by
-  cases k with
-  | zero => trivial
-  | succ k' => cases k' with | zero => trivial | succ _ => intro i _; rfl
+instance : Deck 7 (NN ℤ) := by
+  refine deck_mk eq_one_of_fix (fun g => law_smooth (c g)) fun g x => ?_
+  change (fderiv ℝ (law (c g)) x).det = 1
+  rw [fderiv_law, det_lin]
 
-lemma inW_add {k : ℕ} {x y : E 7} (hx : InW k x) (hy : InW k y) : InW k (x + y) := by
-  cases k with
-  | zero => trivial
-  | succ k' => cases k' with
-    | zero => trivial
-    | succ k'' => intro i hi; simp [hx i hi, hy i hi]
+lemma fl (r : ℝ) : ∃ k : ℤ, 0 ≤ (k : ℝ) + r ∧ (k : ℝ) + r ≤ 1 :=
+  ⟨-⌊r⌋, by push_cast; linarith [Int.floor_le r], by push_cast; linarith [Int.lt_floor_add_one r]⟩
 
-lemma inW_smul {k : ℕ} (c : ℝ) {x : E 7} (hx : InW k x) : InW k (c • x) := by
-  cases k with
-  | zero => trivial
-  | succ k' => cases k' with
-    | zero => trivial
-    | succ k'' => intro i hi; simp [hx i hi]
+lemma cover (x : Fin 7 → ℝ) : ∃ g : NN ℤ, g • x ∈ Icc (fun _ => 0 : Fin 7 → ℝ) (fun _ => 1) := by
+  obtain ⟨g0, h0⟩ := fl (x 0)
+  obtain ⟨g1, h1⟩ := fl (x 1)
+  obtain ⟨g2, h2⟩ := fl (x 2 + g0 * x 1)
+  obtain ⟨g3, h3⟩ := fl (x 3 + 2 * g0 * x 2 + (g0 : ℝ) ^ 2 * x 1)
+  obtain ⟨g4, h4⟩ := fl (x 4 + 3 * g0 * x 3 + 3 * (g0 : ℝ) ^ 2 * x 2 + (g0 : ℝ) ^ 3 * x 1)
+  obtain ⟨g5, h5⟩ := fl ((x 5 + 4 * g0 * x 4 + 6 * (g0 : ℝ) ^ 2 * x 3 + 4 * (g0 : ℝ) ^ 3 * x 2 + (g0 : ℝ) ^ 4 * x 1)
+    + 2 * (g1 * (x 2 + g0 * x 1) - g2 * x 1))
+  obtain ⟨g6, h6⟩ := fl ((x 6 + 5 * g0 * x 5 + 10 * (g0 : ℝ) ^ 2 * x 4 + 10 * (g0 : ℝ) ^ 3 * x 3
+      + 5 * (g0 : ℝ) ^ 4 * x 2 + (g0 : ℝ) ^ 5 * x 1)
+    + 5 * (g1 * (x 3 + 2 * g0 * x 2 + (g0 : ℝ) ^ 2 * x 1) - g3 * x 1)
+    + (g1 * (x 4 + 3 * g0 * x 3 + 3 * (g0 : ℝ) ^ 2 * x 2 + (g0 : ℝ) ^ 3 * x 1) - g4 * x 1)
+    - 3 * (g2 * (x 3 + 2 * g0 * x 2 + (g0 : ℝ) ^ 2 * x 1) - g3 * (x 2 + g0 * x 1)))
+  refine ⟨(![g0, g1, g2, g3, g4, g5, g6] : Fin 7 → ℤ), ?_⟩
+  change law (c (![g0, g1, g2, g3, g4, g5, g6] : Fin 7 → ℤ)) x ∈ _
+  constructor <;> intro i <;> fin_cases i <;> simp [law, c] <;> linarith
 
-lemma inW_seven {x : E 7} (hx : InW 7 x) : x = 0 := by
-  ext i; exact hx i i.isLt
+/-- The central direction. -/
+def ez (t : ℝ) : Fin 7 → ℝ := ![0, 0, 0, 0, 0, 0, t]
 
-lemma br_inW {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) {x y : E 7}
-    (hx : InW a x) (hy : InW b y) : InW (a + b) (br x y) := by
-  have hab : 2 ≤ a + b := by omega
-  suffices h : ∀ i : Fin 7, i.val < a + b → br x y i = 0 by
-    rcases Nat.exists_eq_add_of_le hab with ⟨m, hm⟩
-    rw [show a + b = (m + 1) + 1 by omega] at h ⊢
+lemma law_ez (g x : Fin 7 → ℝ) (t : ℝ) : law g (x + ez t) = law g x + ez t := by
+  ext i; fin_cases i <;> simp [law, ez] <;> ring
+
+/-- Translation along the centre. -/
+noncomputable def shift (t : ℝ) : Mq 7 (NN ℤ) → Mq 7 (NN ℤ) :=
+  Quotient.lift (fun x => pr 7 (NN ℤ) (x + ez t)) (by
+    rintro x y ⟨g, rfl⟩
+    change pr 7 (NN ℤ) (law (c g) y + ez t) = _
+    rw [← law_ez]; exact pr_smul g _)
+
+lemma shift_pr (t : ℝ) (x : Fin 7 → ℝ) : shift t (pr 7 (NN ℤ) x) = pr 7 (NN ℤ) (x + ez t) := rfl
+
+lemma ez_add (s t : ℝ) : ez (s + t) = ez s + ez t := by
+  ext i; fin_cases i <;> simp [ez]
+
+lemma shift_shift (s t : ℝ) (m) : shift s (shift t m) = shift (s + t) m := by
+  obtain ⟨x, rfl⟩ := pr_surj m
+  rw [shift_pr, shift_pr, shift_pr, ez_add, add_assoc, add_comm (ez t)]
+
+lemma shift_int (k : ℤ) (m) : shift k m = m := by
+  obtain ⟨x, rfl⟩ := pr_surj m
+  let g : NN ℤ := (![0, 0, 0, 0, 0, 0, k] : Fin 7 → ℤ)
+  have hx : g • x = x + ez k := by
+    change law (c g) x = _
+    ext i; fin_cases i <;> simp [law, c, ez, g, add_comm]
+  rw [shift_pr, ← hx, pr_smul]
+
+lemma shift_exp {a b : ℝ} (h : Circle.exp (2 * Real.pi * a) = Circle.exp (2 * Real.pi * b)) (m) :
+    shift a m = shift b m := by
+  obtain ⟨k, hk⟩ := Circle.exp_eq_exp.1 h
+  have : a = b + k := by
+    have := Real.pi_pos
+    field_simp at hk
+    nlinarith
+  rw [this, ← shift_shift, shift_int]
+
+/-- Angle in turns. -/
+noncomputable def tau (z : Circle) : ℝ := Complex.arg z / (2 * Real.pi)
+
+lemma exp_tau (z : Circle) : Circle.exp (2 * Real.pi * tau z) = z := by
+  rw [tau, mul_div_cancel₀ _ (by positivity), Circle.exp_arg]
+
+lemma tau_smooth : ContMDiffAt (𝓡 1) 𝓘(ℝ, ℝ) ∞ tau 1 := by
+  haveI : Fact (Module.finrank ℝ ℂ = 1 + 1) := ⟨Complex.finrank_real_complex⟩
+  have h1 : ContMDiff (𝓡 1) 𝓘(ℝ, ℂ) ∞ (fun z : Circle => (z : ℂ)) := contMDiff_coe_sphere
+  have h2 : ContDiffAt ℝ ∞ (fun w : ℂ => (Complex.log w).im / (2 * Real.pi)) ((1 : Circle) : ℂ) := by
+    have h3 : ContDiffAt ℂ ∞ Complex.log ((1 : Circle) : ℂ) := Complex.contDiffAt_log (by simp)
+    exact (Complex.imCLM.contDiff.contDiffAt.comp _ (h3.restrict_scalars ℝ)).div_const _
+  exact (h2.contMDiffAt.comp (1 : Circle) h1.contMDiffAt).congr_of_eventuallyEq
+    (Eventually.of_forall fun z => by simp [tau, Complex.log_im]; rfl)
+
+end NN
+
+theorem nil_action : ¬ OMA.S_mo_250386.HasOnlyTrivialCircleAction 7 (Mq 7 (NN ℤ)) := by
+  intro h
+  let act : Circle × Mq 7 (NN ℤ) → Mq 7 (NN ℤ) := fun p => NN.shift (NN.tau p.1) p.2
+  have hloc : ∀ z₀ z m, act (z, m) = NN.shift (NN.tau z₀ + NN.tau (z * z₀⁻¹)) m := by
+    intro z₀ z m
+    refine NN.shift_exp ?_ m
+    rw [NN.exp_tau, mul_add, Circle.exp_add, NN.exp_tau, NN.exp_tau]
+    simp
+  have hsm : ContMDiff ((𝓡 1).prod (𝓡 7)) (𝓡 7) ∞ act := by
+    refine smooth_of_pull (Γ := NN ℤ) (I := 𝓡 1) ?_
+    rintro ⟨z₀, x₀⟩
+    have h1 : ContMDiffAt ((𝓡 1).prod 𝓘(ℝ, Fin 7 → ℝ)) 𝓘(ℝ, ℝ) ∞
+        (fun p : Circle × (Fin 7 → ℝ) => NN.tau (p.1 * z₀⁻¹)) (z₀, x₀) := by
+      have h2 : ContMDiffAt ((𝓡 1).prod 𝓘(ℝ, Fin 7 → ℝ)) (𝓡 1) ∞
+          (fun p : Circle × (Fin 7 → ℝ) => p.1 * z₀⁻¹) (z₀, x₀) := contMDiffAt_fst.mul contMDiffAt_const
+      refine ContMDiffAt.comp (z₀, x₀) (g := NN.tau) ?_ h2
+      simpa using NN.tau_smooth
+    have h3 : ContDiff ℝ ∞ (fun q : ℝ × (Fin 7 → ℝ) => q.2 + NN.ez (NN.tau z₀ + q.1)) := by
+      refine contDiff_snd.add (contDiff_pi.2 fun i => ?_)
+      fin_cases i <;> simp [NN.ez] <;> fun_prop
+    have h4 : ContMDiffAt ((𝓡 1).prod 𝓘(ℝ, Fin 7 → ℝ)) 𝓘(ℝ, ℝ × (Fin 7 → ℝ)) ∞
+        (fun p : Circle × (Fin 7 → ℝ) => (NN.tau (p.1 * z₀⁻¹), p.2)) (z₀, x₀) := by
+      rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
+      exact h1.prodMk contMDiffAt_snd
+    have h5 := (pr_smooth (Γ := NN ℤ) _).comp (z₀, x₀) (h3.contMDiff.contMDiffAt.comp (z₀, x₀) h4)
+    refine h5.congr_of_eventuallyEq (Eventually.of_forall fun p => ?_)
+    exact (hloc z₀ p.1 _).trans (NN.shift_pr _ _)
+  have h1 := h act hsm (fun m => by
+      change NN.shift (NN.tau 1) m = m
+      have : NN.tau 1 = ((0 : ℤ) : ℝ) := by simp [NN.tau]
+      rw [this, NN.shift_int])
+    (fun z₁ z₂ m => by
+      change NN.shift _ m = NN.shift _ (NN.shift _ m)
+      rw [NN.shift_shift]
+      refine NN.shift_exp ?_ m
+      rw [NN.exp_tau, mul_add, Circle.exp_add, NN.exp_tau, NN.exp_tau])
+    (Circle.exp (2 * Real.pi * (1 / 2))) (pr 7 (NN ℤ) 0)
+  have h2 : NN.shift (1 / 2) (pr 7 (NN ℤ) 0) = pr 7 (NN ℤ) 0 :=
+    (NN.shift_exp (NN.exp_tau _).symm _).trans h1
+  rw [NN.shift_pr, zero_add] at h2
+  obtain ⟨g, hg⟩ := pr_eq h2
+  have h3 := congrFun hg 6
+  rw [NN.smul_def, NN.law_lin, map_zero, zero_add] at h3
+  simp only [NN.ez, NN.c] at h3
+  have h4 : (1 : ℝ) = 2 * ((g : Fin 7 → ℤ) 6 : ℝ) := by
+    have : (1 / 2 : ℝ) = ((g : Fin 7 → ℤ) 6 : ℝ) := h3
+    linarith
+  have h5 : (1 : ℤ) = 2 * (g : Fin 7 → ℤ) 6 := by exact_mod_cast h4
+  omega
+
+end M250386
+end -- P7
+
+section -- P8
+namespace M250386
+
+/-! ### Endomorphisms of the Lie algebra have determinant zero or one -/
+
+/-- The Lie bracket of the nilpotent group. -/
+def br (x y : Fin 7 → ℝ) : Fin 7 → ℝ :=
+  ![0, 0, x 0 * y 1 - x 1 * y 0, 2 * (x 0 * y 2 - x 2 * y 0), 3 * (x 0 * y 3 - x 3 * y 0),
+    4 * (x 0 * y 4 - x 4 * y 0) + 4 * (x 1 * y 2 - x 2 * y 1),
+    5 * (x 0 * y 5 - x 5 * y 0) + 10 * (x 1 * y 3 - x 3 * y 1) + 2 * (x 1 * y 4 - x 4 * y 1)
+      - 6 * (x 2 * y 3 - x 3 * y 2)]
+
+/-- `A` is given by its columns `A.col j`; the hypotheses are the structure relations. -/
+lemma det_of_rel (A : Matrix (Fin 7) (Fin 7) ℝ)
+    (h2 : ∀ i, A i 2 = br (fun i => A i 0) (fun i => A i 1) i)
+    (h3 : ∀ i, 2 * A i 3 = br (fun i => A i 0) (fun i => A i 2) i)
+    (h4 : ∀ i, 3 * A i 4 = br (fun i => A i 0) (fun i => A i 3) i)
+    (h5 : ∀ i, 4 * A i 5 = br (fun i => A i 0) (fun i => A i 4) i)
+    (h6 : ∀ i, 5 * A i 6 = br (fun i => A i 0) (fun i => A i 5) i)
+    (k5 : ∀ i, 4 * A i 5 = br (fun i => A i 1) (fun i => A i 2) i)
+    (k6 : ∀ i, 2 * A i 6 = br (fun i => A i 1) (fun i => A i 4) i) : A.det = 0 ∨ A.det = 1 := by
+  have a02 : A 0 2 = 0 := by simpa [br] using h2 0
+  have a12 : A 1 2 = 0 := by simpa [br] using h2 1
+  have a22 : A 2 2 = A 0 0 * A 1 1 - A 1 0 * A 0 1 := by simpa [br] using h2 2
+  have a03 : A 0 3 = 0 := by simpa [br] using h3 0
+  have a13 : A 1 3 = 0 := by simpa [br] using h3 1
+  have a23 : A 2 3 = 0 := by simpa [br, a02, a12] using h3 2
+  have a33 : A 3 3 = A 0 0 * A 2 2 := by have := h3 3; simp [br, a02] at this; linarith
+  have a04 : A 0 4 = 0 := by simpa [br] using h4 0
+  have a14 : A 1 4 = 0 := by simpa [br] using h4 1
+  have a24 : A 2 4 = 0 := by simpa [br, a03, a13] using h4 2
+  have a34 : A 3 4 = 0 := by simpa [br, a03, a23] using h4 3
+  have a44 : A 4 4 = A 0 0 * A 3 3 := by have := h4 4; simp [br, a03] at this; linarith
+  have a05 : A 0 5 = 0 := by simpa [br] using h5 0
+  have a15 : A 1 5 = 0 := by simpa [br] using h5 1
+  have a25 : A 2 5 = 0 := by simpa [br, a04, a14] using h5 2
+  have a35 : A 3 5 = 0 := by simpa [br, a04, a24] using h5 3
+  have a45 : A 4 5 = 0 := by simpa [br, a04, a34] using h5 4
+  have a55 : A 5 5 = A 0 0 * A 4 4 := by have := h5 5; simp [br, a04, a24, a14] at this; linarith
+  have a06 : A 0 6 = 0 := by simpa [br] using h6 0
+  have a16 : A 1 6 = 0 := by simpa [br] using h6 1
+  have a26 : A 2 6 = 0 := by simpa [br, a05, a15] using h6 2
+  have a36 : A 3 6 = 0 := by simpa [br, a05, a25] using h6 3
+  have a46 : A 4 6 = 0 := by simpa [br, a05, a35] using h6 4
+  have a56 : A 5 6 = 0 := by simpa [br, a05, a45, a15, a25] using h6 5
+  have a66 : A 6 6 = A 0 0 * A 5 5 := by
+    have := h6 6; simp [br, a05, a15, a25, a35, a45] at this; linarith
+  have r3 : A 0 1 * A 2 2 = 0 := by have := k5 3; simp [br, a02, a35] at this; exact mul_eq_zero.2 this
+  have r5 : A 5 5 = A 0 1 * A 4 2 + A 1 1 * A 2 2 := by
+    have := k5 5; simp [br, a02, a12] at this; linarith
+  have r6 : A 6 6 = A 1 1 * A 4 4 + 5 / 2 * (A 0 1 * A 5 4) := by
+    have := k6 6; simp [br, a04, a14, a24, a34] at this; linarith
+  by_cases hD : A 2 2 = 0
+  · left
+    refine Matrix.det_eq_zero_of_column_eq_zero 6 fun i => ?_
+    have h66 : A 6 6 = 0 := by rw [a66, a55, a44, a33, hD]; ring
+    fin_cases i <;> assumption
+  · right
+    have a01 : A 0 1 = 0 := (mul_eq_zero.1 r3).resolve_right hD
+    rw [a01] at a22 r5 r6
+    have h0 : A 0 0 ≠ 0 := fun h => hD (by rw [a22, h]; ring)
+    have e1 : A 1 1 = A 0 0 ^ 3 := by
+      apply mul_right_cancel₀ hD
+      rw [a55, a44, a33] at r5; linarith
+    have e2 : A 1 1 = A 0 0 ^ 2 := by
+      have h4 : A 0 0 ^ 2 * A 2 2 ≠ 0 := mul_ne_zero (pow_ne_zero _ h0) hD
+      apply mul_right_cancel₀ h4
+      rw [a66, a55, a44, a33] at r6; linarith
+    have e3 : A 0 0 = 1 := by
+      apply mul_left_cancel₀ (pow_ne_zero 2 h0)
+      calc A 0 0 ^ 2 * A 0 0 = A 0 0 ^ 3 := by ring
+        _ = A 0 0 ^ 2 * 1 := by rw [← e1, e2, mul_one]
+    have e4 : A 1 1 = 1 := by rw [e2, e3]; norm_num
+    have e5 : A 2 2 = 1 := by rw [a22, e3, e4]; norm_num
+    have hT : A.BlockTriangular OrderDual.toDual := by
+      intro i j hij
+      change i < j at hij
+      fin_cases i <;> fin_cases j <;> first | assumption | (exact absurd hij (by decide))
+    rw [Matrix.det_of_lowerTriangular A hT]
+    simp [Fin.prod_univ_succ]
+    have f3 : A 3 3 = 1 := by rw [a33, e3, e5]; norm_num
+    have f4 : A 4 4 = 1 := by rw [a44, e3, f3]; norm_num
+    have f5 : A 5 5 = 1 := by rw [a55, e3, f4]; norm_num
+    have f6 : A 6 6 = 1 := by rw [a66, e3, f5]; norm_num
+    simp [Fin.succ, e3, e4, e5, f3, f4, f5, f6]
+
+end M250386
+end -- P8
+
+section -- P9
+namespace M250386
+open MeasureTheory Filter Topology Set MulAction
+open scoped ContDiff Manifold
+
+/-! ### Inflexibility of the nilmanifold, from two facts about endomorphisms -/
+
+/-- Fact 1: every endomorphism of the lattice extends to a smooth endomorphism of the group. -/
+def ExtFact : Prop := ∀ φ : NN ℤ →* NN ℤ, ∃ Φ : (Fin 7 → ℝ) → Fin 7 → ℝ, ContDiff ℝ ∞ Φ ∧
+  (∀ x y, Φ (law x y) = law (Φ x) (Φ y)) ∧ ∀ g, Φ (NN.c g) = NN.c (φ g)
+
+/-- Fact 2: a smooth endomorphism has constant Jacobian zero or one. -/
+def DetFact : Prop := ∀ Φ : (Fin 7 → ℝ) → Fin 7 → ℝ, ContDiff ℝ ∞ Φ →
+  (∀ x y, Φ (law x y) = law (Φ x) (Φ y)) →
+  (∀ x, (fderiv ℝ Φ x).det = 0) ∨ ∀ x, (fderiv ℝ Φ x).det = 1
+
+lemma NN.inv_mul_mul (g x y : NN ℝ) : (g * x)⁻¹ * (g * y) = x⁻¹ * y := by group
+
+theorem nil_inflexible (hext : ExtFact) (hdet : DetFact) :
+    OMA.S_mo_250386.IsInflexible 7 (Mq 7 (NN ℤ)) (orA 7 (NN ℤ)) := by
+  intro f hf d hd
+  obtain ⟨F, hFc, hFl⟩ := exists_lift (Γ := NN ℤ) hf.continuous
+  have hF : ContDiff ℝ ∞ F := by
+    refine (lift_smooth (Γ := NN ℤ) (I := 𝓘(ℝ, Fin 7 → ℝ)) hFc ?_).contDiff
+    exact (hf.comp pr_smooth).congr fun x => (hFl x).symm
+  have hφ : ∀ g : NN ℤ, ∃ γ : NN ℤ, ∀ x, F (g • x) = γ • F x := fun g =>
+    lifts_deck (Γ := NN ℤ) (u := fun x => F (g • x)) (v := F) (hFc.comp (smul_cont g)) hFc
+      (fun x => by rw [← hFl, ← hFl, pr_smul]) 0
+  choose φ hφ using hφ
+  have hmul : ∀ g h, φ (g * h) = φ g * φ h := by
+    intro g h
+    have h1 : φ (g * h) • F 0 = (φ g * φ h) • F 0 := by
+      rw [← hφ, mul_smul, hφ, hφ, mul_smul]
+    have h2 : ((φ g * φ h)⁻¹ * φ (g * h)) • F 0 = F 0 := by rw [mul_smul, h1, inv_smul_smul]
+    exact (inv_mul_eq_one.1 (deck_free h2)).symm
+  obtain ⟨Φ, hΦ, hΦm, hΦc⟩ := hext (MonoidHom.mk' φ hmul)
+  have hΦe : ∀ (g : NN ℤ) x, Φ (g • x) = φ g • Φ x := fun g x => by
+    rw [NN.smul_def, NN.smul_def, hΦm, hΦc]; rfl
+  -- the homotopy from `Φ` to `F`
+  let H : ℝ × (Fin 7 → ℝ) → Fin 7 → ℝ := fun p => law (Φ p.2) (p.1 • law (linv (Φ p.2)) (F p.2))
+  have hH : ContDiff ℝ ∞ H :=
+    NN.law_smooth₂.comp ((hΦ.comp contDiff_snd).prodMk (contDiff_fst.smul
+      (NN.law_smooth₂.comp ((NN.linv_smooth.comp (hΦ.comp contDiff_snd)).prodMk (hF.comp contDiff_snd)))))
+  have hinv : ∀ g x y : Fin 7 → ℝ, law (linv (law g x)) (law g y) = law (linv x) y := fun g x y =>
+    NN.inv_mul_mul g x y
+  have hHe : ∀ t (g : NN ℤ) x, H (t, g • x) = φ g • H (t, x) := by
+    intro t g x
+    simp only [H, hΦe, hφ]
+    simp only [NN.smul_def, hinv, law_assoc]
+  have hH0 : (fun y => H (0, y)) = Φ := funext fun y => by
+    simp only [H, zero_smul]; exact mul_one (M := NN ℝ) (Φ y)
+  have hH1 : (fun y => H (1, y)) = F := funext fun y => by
+    simp only [H, one_smul]; exact mul_inv_cancel_left (G := NN ℝ) (Φ y) (F y)
+  obtain ⟨D, K, hS, hDm, hK, hDK, hcov⟩ := exists_fund (Γ := NN ℤ) isCompact_Icc NN.cover
+  have hfd := hS.fund hDm
+  have hj := jac_homotopy hfd hDm hK hDK hcov hH φ hHe 0 1
+  rw [hH0, hH1, degree_integral hS hDm hK hDK hF hFl hd] at hj
+  have hDf : volume D < ⊤ := (measure_mono (hDK.trans interior_subset)).trans_lt hK.measure_lt_top
+  have hv : volume.real D ≠ 0 := fun h =>
+    hfd.measure_ne_zero (NeZero.ne _) ((measureReal_eq_zero_iff hDf.ne).1 h)
+  rcases hdet Φ hΦ hΦm with h | h
+  · left
+    simp only [h, integral_zero] at hj
+    exact_mod_cast (mul_eq_zero.1 hj.symm).resolve_right hv
+  · right; left
+    simp only [h, integral_const, smul_eq_mul, mul_one, measureReal_restrict_apply_univ] at hj
+    have : (d : ℝ) = 1 := mul_right_cancel₀ hv (by rw [one_mul]; exact hj.symm)
+    exact_mod_cast this
+
+theorem disproof_of_facts (hext : ExtFact) (hdet : DetFact) : ¬ (type_of% @OMA.S_mo_250386.main) := by
+  rintro (h | h)
+  · haveI := compact_quot (Γ := NN ℤ) isCompact_Icc NN.cover
+    exact nil_action (h 7 (Mq 7 (NN ℤ)) (orA 7 (NN ℤ)) (nil_inflexible hext hdet))
+  · haveI := compact_quot (Γ := HW) isCompact_Icc HW.cover
+    exact hw_flexible (h 3 (Mq 3 HW) (orA 3 HW) hw_trivial)
+
+end M250386
+end -- P9
+
+section -- P10
+namespace M250386
+open MeasureTheory Filter Topology Set MulAction
+open scoped ContDiff Manifold
+
+/-! ### Smooth endomorphisms have constant Jacobian zero or one -/
+
+/-- Derivative of `y ↦ law y x` at zero. -/
+def rgt (x w : Fin 7 → ℝ) : Fin 7 → ℝ :=
+  ![w 0, w 1, w 2 + w 0 * x 1, w 3 + 2 * w 0 * x 2, w 4 + 3 * w 0 * x 3,
+    w 5 + 4 * w 0 * x 4 + 2 * (w 1 * x 2 - w 2 * x 1),
+    w 6 + 5 * w 0 * x 5 + 5 * (w 1 * x 3 - w 3 * x 1) + (w 1 * x 4 - w 4 * x 1) - 3 * (w 2 * x 3 - w 3 * x 2)]
+
+/-- Higher order terms of `lin x w - rgt x w`, all divisible by `x 0`. -/
+def hot (x w : Fin 7 → ℝ) : Fin 7 → ℝ :=
+  ![0, 0, 0, x 0 * w 1, x 0 ^ 2 * w 1 + 3 * x 0 * w 2,
+    x 0 ^ 3 * w 1 + 2 * x 1 * w 1 + 4 * x 0 ^ 2 * w 2 + 6 * x 0 * w 3,
+    x 0 ^ 4 * w 1 + 5 * x 1 * x 0 * w 1 + x 1 * x 0 ^ 2 * w 1 - 3 * (x 2 * x 0 - x 3) * w 1
+      + 5 * x 0 ^ 3 * w 2 + 10 * x 1 * w 2 + 3 * x 1 * x 0 * w 2 - 6 * x 2 * w 2
+      + 10 * x 0 ^ 2 * w 3 + 3 * x 1 * w 3 + 10 * x 0 * w 4]
+
+lemma lin_sub_rgt (x w : Fin 7 → ℝ) : NN.lin x w - rgt x w = br x w + x 0 • hot x w := by
+  have h : ∀ i, NN.lin x w i = law x w i - x i := fun i => by rw [NN.law_lin]; simp
+  ext i
+  change NN.lin x w i - rgt x w i = br x w i + x 0 * hot x w i
+  rw [h]
+  fin_cases i <;> simp [law, rgt, br, hot] <;> ring
+
+lemma quad_deriv (a b : ℝ) {e : ℝ → ℝ} (he : DifferentiableAt ℝ e 0) :
+    HasDerivAt (fun t : ℝ => a + b * t + t ^ 2 * e t) b 0 := by
+  have h1 := ((hasDerivAt_id (0 : ℝ)).const_mul b).const_add a
+  have h2 := ((hasDerivAt_id (0 : ℝ)).fun_pow 2).fun_mul he.hasDerivAt
+  exact (h1.fun_add h2).congr_deriv (by simp)
+
+lemma rgt_deriv (x w : Fin 7 → ℝ) : HasDerivAt (fun t : ℝ => law (t • w) x) (rgt x w) 0 := by
+  refine hasDerivAt_pi.2 fun i => ?_
+  let e : Fin 7 → ℝ → ℝ := ![fun _ => 0, fun _ => 0, fun _ => 0, fun _ => w 0 ^ 2 * x 1,
+    fun t => 3 * w 0 ^ 2 * x 2 + t * w 0 ^ 3 * x 1,
+    fun t => 6 * w 0 ^ 2 * x 3 + 4 * t * w 0 ^ 3 * x 2 + t ^ 2 * w 0 ^ 4 * x 1 + 2 * w 1 * w 0 * x 1,
+    fun t => 10 * w 0 ^ 2 * x 4 + 10 * t * w 0 ^ 3 * x 3 + 5 * t ^ 2 * w 0 ^ 4 * x 2 + t ^ 3 * w 0 ^ 5 * x 1
+      + 5 * w 1 * (2 * w 0 * x 2 + t * w 0 ^ 2 * x 1)
+      + w 1 * (3 * w 0 * x 3 + 3 * t * w 0 ^ 2 * x 2 + t ^ 2 * w 0 ^ 3 * x 1)
+      - 3 * (w 2 * (2 * w 0 * x 2 + t * w 0 ^ 2 * x 1) - w 3 * w 0 * x 1)]
+  have he : DifferentiableAt ℝ (e i) 0 := by
+    fin_cases i <;> simp only [e] <;> simp <;> fun_prop
+  refine (quad_deriv (x i) (rgt x w i) he).congr_of_eventuallyEq (Eventually.of_forall fun t => ?_)
+  fin_cases i <;> simp [law, rgt, e] <;> ring
+
+lemma comp_curve {G : (Fin 7 → ℝ) → Fin 7 → ℝ} {L : (Fin 7 → ℝ) →L[ℝ] (Fin 7 → ℝ)} {γ : ℝ → Fin 7 → ℝ}
+    {w : Fin 7 → ℝ} (hG : HasFDerivAt G L (γ 0)) (h : HasDerivAt γ w 0) :
+    HasDerivAt (fun t => G (γ t)) (L w) 0 := hG.comp_hasDerivAt 0 h
+
+lemma rgt_curve (x : Fin 7 → ℝ) {γ : ℝ → Fin 7 → ℝ} {w : Fin 7 → ℝ} (h : HasDerivAt γ w 0) (h0 : γ 0 = 0) :
+    HasDerivAt (fun t : ℝ => law (γ t) x) (rgt x w) 0 := by
+  have hd : DifferentiableAt ℝ (fun y : Fin 7 → ℝ => law y x) 0 :=
+    (NN.law_smooth₂.comp (contDiff_id.prodMk contDiff_const)).differentiable (by simp) 0
+  have hl : HasDerivAt (fun t : ℝ => t • w) w 0 := by simpa using (hasDerivAt_id (0 : ℝ)).smul_const w
+  have q1 : HasFDerivAt (fun y : Fin 7 → ℝ => law y x) (fderiv ℝ (fun y : Fin 7 → ℝ => law y x) 0)
+      ((0 : ℝ) • w) := by rw [zero_smul]; exact hd.hasFDerivAt
+  have q2 : HasFDerivAt (fun y : Fin 7 → ℝ => law y x) (fderiv ℝ (fun y : Fin 7 → ℝ => law y x) 0)
+      (γ 0) := by rw [h0]; exact hd.hasFDerivAt
+  have e0 : HasDerivAt (fun t : ℝ => law (t • w) x) (fderiv ℝ (fun y : Fin 7 → ℝ => law y x) 0 w) 0 :=
+    comp_curve (G := fun y => law y x) (γ := fun t : ℝ => t • w) q1 hl
+  have e1 := e0.unique (rgt_deriv x w)
+  have e2 : HasDerivAt (fun t : ℝ => law (γ t) x) (fderiv ℝ (fun y : Fin 7 → ℝ => law y x) 0 w) 0 :=
+    q2.comp_hasDerivAt (0 : ℝ) h
+  rwa [e1] at e2
+
+lemma br_sum (x u : Fin 7 → ℝ) (i : Fin 7) : br x u i = ∑ j, x j * br (Pi.single j 1) u i := by
+  fin_cases i <;> simp [br, Fin.sum_univ_succ, Pi.single_apply, Fin.succ_ne_zero] <;> ring
+
+lemma M_deriv {γ : ℝ → Fin 7 → ℝ} {v : Fin 7 → ℝ} (h : HasDerivAt γ v 0) (h0 : γ 0 = 0) (u : Fin 7 → ℝ) :
+    HasDerivAt (fun t => NN.lin (γ t) u - rgt (γ t) u) (br v u) 0 := by
+  simp only [lin_sub_rgt]
+  have hc : ∀ i, HasDerivAt (fun t => γ t i) (v i) 0 := hasDerivAt_pi.1 h
+  have h1 : HasDerivAt (fun t => br (γ t) u) (br v u) 0 := by
+    refine hasDerivAt_pi.2 fun i => ?_
+    rw [br_sum v u i]
+    simp only [br_sum (γ _) u i]
+    exact HasDerivAt.fun_sum fun j _ => (hc j).mul_const _
+  have h2 : DifferentiableAt ℝ (fun t => hot (γ t) u) 0 := by
+    have hd := fun j => (hc j).differentiableAt
+    refine differentiableAt_pi.2 fun i => ?_
+    fin_cases i <;> simp only [hot] <;> simp <;> fun_prop
+  have h3 : hot 0 u = 0 := by ext i; fin_cases i <;> simp [hot]
+  exact (h1.fun_add ((hc 0).fun_smul h2.hasDerivAt)).congr_deriv (by simp [h0, h3])
+
+theorem detFact : DetFact := by
+  intro Φ hΦ hm
+  have hz : ∀ x : Fin 7 → ℝ, law x 0 = x := fun x => mul_one (M := NN ℝ) x
+  have hΦ0 : Φ 0 = 0 := by
+    have h := congrArg (law (linv (Φ 0))) (hm 0 0)
+    rw [zero_law, ← law_assoc, linv_law, zero_law] at h
+    exact h.symm
+  set A := fderiv ℝ Φ 0 with hA
+  have hd : ∀ x, HasFDerivAt Φ (fderiv ℝ Φ x) x := fun x => (hΦ.differentiable (by simp) x).hasFDerivAt
+  have hlaw : ∀ x y, HasFDerivAt (law x) (NN.lin x) y := fun x y => by
+    rw [← NN.fderiv_law x y]; exact ((NN.law_smooth x).differentiable (by simp) y).hasFDerivAt
+  have hline : ∀ w : Fin 7 → ℝ, HasDerivAt (fun t : ℝ => t • w) w 0 := fun w => by
+    simpa using (hasDerivAt_id (0 : ℝ)).smul_const w
+  have s1 : ∀ x, (fderiv ℝ Φ x).comp (NN.lin x) = (NN.lin (Φ x)).comp A := by
+    intro x
+    have h1 := (hd (law x 0)).comp 0 (hlaw x 0)
+    have h2 := (hlaw (Φ x) (Φ 0)).comp 0 (hd 0)
+    rw [hz] at h1
+    exact h1.unique (h2.congr_of_eventuallyEq (Eventually.of_forall fun y => hm x y))
+  have hcurve : ∀ w, HasDerivAt (fun t : ℝ => Φ (t • w)) (A w) 0 := fun w =>
+    HasFDerivAt.comp_hasDerivAt (0 : ℝ) (f := fun t : ℝ => t • w) (by simpa using hd 0) (hline w)
+  have s2 : ∀ x w, fderiv ℝ Φ x (rgt x w) = rgt (Φ x) (A w) := by
+    intro x w
+    have q : HasFDerivAt Φ (fderiv ℝ Φ x) (law ((0 : ℝ) • w) x) := by
+      rw [zero_smul, zero_law]; exact hd x
+    have h1 := q.comp_hasDerivAt (0 : ℝ) (rgt_deriv x w)
+    have h2 := rgt_curve (Φ x) (hcurve w) (by simpa using hΦ0)
+    exact h1.unique (h2.congr_of_eventuallyEq (Eventually.of_forall fun t => hm (t • w) x))
+  have s4 : ∀ v w, A (br v w) = br (A v) (A w) := by
+    intro v w
+    have hM := M_deriv (hline v) (by simp) w
+    have hM2 := M_deriv (hcurve v) (by simpa using hΦ0) (A w)
+    have hD : DifferentiableAt ℝ (fun t : ℝ => fderiv ℝ Φ (t • v)) 0 :=
+      (((hΦ.fderiv_right (m := ∞) (by norm_cast)).comp (contDiff_id.smul contDiff_const)).differentiable
+        (by simp) 0)
+    have h1 := hD.hasDerivAt.clm_apply hM
+    have hM0 : NN.lin (0 : Fin 7 → ℝ) w - rgt 0 w = 0 := by
+      rw [lin_sub_rgt]; ext i; fin_cases i <;> simp [br]
+    have h2 : (fun t : ℝ => fderiv ℝ Φ (t • v) (NN.lin (t • v) w - rgt (t • v) w)) =
+        fun t => NN.lin (Φ (t • v)) (A w) - rgt (Φ (t • v)) (A w) := funext fun t => by
+      rw [map_sub, s2]; exact congrArg (· - _) (congrArg (· w) (s1 (t • v)))
+    rw [h2] at h1
+    have h3 := h1.unique hM2
+    simpa [hM0] using h3
+  have hdet : ∀ x, (fderiv ℝ Φ x).det = A.det := by
+    intro x
+    have h := congrArg (fun L : (Fin 7 → ℝ) →L[ℝ] (Fin 7 → ℝ) => LinearMap.det L.toLinearMap) (s1 x)
+    simp only [ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp] at h
+    have e1 := NN.det_lin x
+    have e2 := NN.det_lin (Φ x)
+    rw [ContinuousLinearMap.det] at e1 e2 ⊢
+    rw [e1, e2, mul_one, one_mul] at h
     exact h
-  have hx0 : ∀ i : Fin 7, 2 ≤ a → i.val < a → x i = 0 := by
-    intro i ha2 hi
-    rcases Nat.exists_eq_add_of_le ha2 with ⟨m, hm⟩
-    rw [show a = (m + 1) + 1 by omega] at hx hi
-    exact hx i hi
-  have hy0 : ∀ i : Fin 7, 2 ≤ b → i.val < b → y i = 0 := by
-    intro i hb2 hi
-    rcases Nat.exists_eq_add_of_le hb2 with ⟨m, hm⟩
-    rw [show b = (m + 1) + 1 by omega] at hy hi
-    exact hy i hi
-  intro i hi
-  fin_cases i
-  · rfl
-  · rfl
-  · change x 0 * y 1 - x 1 * y 0 = 0
-    change (2 : ℕ) < a + b at hi
-    by_cases ha2 : 2 ≤ a
-    · rw [hx0 0 ha2 (by omega), hx0 1 ha2 (by omega)]; ring
-    · have hb2 : 2 ≤ b := by omega
-      rw [hy0 0 hb2 (by omega), hy0 1 hb2 (by omega)]; ring
-  · change x 0 * y 2 - x 2 * y 0 = 0
-    change (3 : ℕ) < a + b at hi
-    by_cases ha3 : 3 ≤ a
-    · rw [hx0 0 (by omega) (by omega), hx0 2 (by omega) (by omega)]; ring
-    · by_cases ha2 : 2 ≤ a
-      · have hb2 : 2 ≤ b := by omega
-        rw [hx0 0 ha2 (by omega), hy0 0 hb2 (by omega)]; ring
-      · have hb3 : 3 ≤ b := by omega
-        rw [hy0 0 (by omega) (by omega), hy0 2 (by omega) (by omega)]; ring
-  · change x 0 * y 3 - x 3 * y 0 = 0
-    change (4 : ℕ) < a + b at hi
-    by_cases ha4 : 4 ≤ a
-    · rw [hx0 0 (by omega) (by omega), hx0 3 (by omega) (by omega)]; ring
-    · by_cases ha2 : 2 ≤ a
-      · have hb2 : 2 ≤ b := by omega
-        rw [hx0 0 ha2 (by omega), hy0 0 hb2 (by omega)]; ring
-      · have hb4 : 4 ≤ b := by omega
-        rw [hy0 0 (by omega) (by omega), hy0 3 (by omega) (by omega)]; ring
-  · change x 0 * y 4 - x 4 * y 0 + x 1 * y 2 - x 2 * y 1 = 0
-    change (5 : ℕ) < a + b at hi
-    by_cases ha5 : 5 ≤ a
-    · rw [hx0 0 (by omega) (by omega), hx0 1 (by omega) (by omega),
-        hx0 2 (by omega) (by omega), hx0 4 (by omega) (by omega)]; ring
-    · by_cases ha3 : 3 ≤ a
-      · have hb2 : 2 ≤ b := by omega
-        rw [hx0 0 (by omega) (by omega), hx0 1 (by omega) (by omega),
-          hx0 2 (by omega) (by omega), hy0 0 hb2 (by omega), hy0 1 hb2 (by omega)]; ring
-      · by_cases ha2 : 2 ≤ a
-        · have hb3 : 3 ≤ b := by omega
-          rw [hx0 0 ha2 (by omega), hx0 1 ha2 (by omega), hy0 0 (by omega) (by omega),
-            hy0 1 (by omega) (by omega), hy0 2 (by omega) (by omega)]; ring
-        · have hb5 : 5 ≤ b := by omega
-          rw [hy0 0 (by omega) (by omega), hy0 1 (by omega) (by omega),
-            hy0 2 (by omega) (by omega), hy0 4 (by omega) (by omega)]; ring
-  · change x 0 * y 5 - x 5 * y 0 + x 1 * y 3 - x 3 * y 1 + x 1 * y 4 - x 4 * y 1
-      - (x 2 * y 3 - x 3 * y 2) = 0
-    change (6 : ℕ) < a + b at hi
-    by_cases ha6 : 6 ≤ a
-    · rw [hx0 0 (by omega) (by omega), hx0 1 (by omega) (by omega),
-        hx0 2 (by omega) (by omega), hx0 3 (by omega) (by omega),
-        hx0 4 (by omega) (by omega), hx0 5 (by omega) (by omega)]; ring
-    · by_cases ha4 : 4 ≤ a
-      · have hb2 : 2 ≤ b := by omega
-        rw [hx0 0 (by omega) (by omega), hx0 1 (by omega) (by omega),
-          hx0 2 (by omega) (by omega), hx0 3 (by omega) (by omega),
-          hy0 0 hb2 (by omega), hy0 1 hb2 (by omega)]; ring
-      · by_cases ha3 : 3 ≤ a
-        · have hb4 : 4 ≤ b := by omega
-          rw [hx0 0 (by omega) (by omega), hx0 1 (by omega) (by omega),
-            hx0 2 (by omega) (by omega), hy0 0 (by omega) (by omega),
-            hy0 1 (by omega) (by omega), hy0 2 (by omega) (by omega),
-            hy0 3 (by omega) (by omega)]; ring
-        · by_cases ha2 : 2 ≤ a
-          · have hb4 : 4 ≤ b := by omega
-            rw [hx0 0 ha2 (by omega), hx0 1 ha2 (by omega), hy0 0 (by omega) (by omega),
-              hy0 1 (by omega) (by omega), hy0 2 (by omega) (by omega),
-              hy0 3 (by omega) (by omega)]; ring
-          · have hb6 : 6 ≤ b := by omega
-            rw [hy0 0 (by omega) (by omega), hy0 1 (by omega) (by omega),
-              hy0 2 (by omega) (by omega), hy0 3 (by omega) (by omega),
-              hy0 4 (by omega) (by omega), hy0 5 (by omega) (by omega)]; ring
+  let B : Matrix (Fin 7) (Fin 7) ℝ := LinearMap.toMatrix' A.toLinearMap
+  have hB : ∀ i j, B i j = A (Pi.single j 1) i := fun i j => LinearMap.toMatrix'_apply _ _ _
+  have hBd : B.det = A.det := LinearMap.det_toMatrix' _
+  have key : ∀ (j k l : Fin 7) (r : ℝ), br (Pi.single j 1) (Pi.single k 1) = r • Pi.single l 1 →
+      ∀ i, r * B i l = br (fun i => B i j) (fun i => B i k) i := by
+    intro j k l r h i
+    have h1 := congrFun (s4 (Pi.single j 1) (Pi.single k 1)) i
+    rw [h, map_smul] at h1
+    simp only [hB]
+    exact h1
+  have hB01 : B.det = 0 ∨ B.det = 1 := by
+    refine det_of_rel B (fun i => ?_) (key 0 2 3 2 ?_) (key 0 3 4 3 ?_) (key 0 4 5 4 ?_) (key 0 5 6 5 ?_)
+      (key 1 2 5 4 ?_) (key 1 4 6 2 ?_)
+    · rw [← key 0 1 2 1 (by ext i; fin_cases i <;> simp [br, Pi.single_apply]) i, one_mul]
+    all_goals ext i; fin_cases i <;> simp [br, Pi.single_apply]
+  rw [hBd] at hB01
+  exact hB01.imp (fun h x => (hdet x).trans h) (fun h x => (hdet x).trans h)
 
-/-! ### Automorphism Determinant Theorem (`L.det = 0 ∨ L.det = 1`) -/
+end M250386
+end -- P10
 
-lemma br_basis_01 : br (B 7 0) (B 7 1) = B 7 2 := by
-  ext i; fin_cases i <;> simp [br, basis_apply]
-lemma br_basis_02 : br (B 7 0) (B 7 2) = B 7 3 := by
-  ext i; fin_cases i <;> simp [br, basis_apply]
-lemma br_basis_03 : br (B 7 0) (B 7 3) = B 7 4 := by
-  ext i; fin_cases i <;> simp [br, basis_apply]
-lemma br_basis_04 : br (B 7 0) (B 7 4) = B 7 5 := by
-  ext i; fin_cases i <;> simp [br, basis_apply]
-lemma br_basis_05 : br (B 7 0) (B 7 5) = B 7 6 := by
-  ext i; fin_cases i <;> simp [br, basis_apply]
-lemma br_basis_12 : br (B 7 1) (B 7 2) = B 7 5 := by
-  ext i; fin_cases i <;> simp [br, basis_apply]
-lemma br_basis_14 : br (B 7 1) (B 7 4) = B 7 6 := by
-  ext i; fin_cases i <;> simp [br, basis_apply]
-lemma br_basis_ge1_5 (j : Fin 7) (hj : 1 ≤ j.val) : br (B 7 j) (B 7 5) = 0 := by
-  fin_cases j
-  · exfalso; simp at hj
-  all_goals (ext i; fin_cases i <;> simp [br, basis_apply])
+section -- P11
+namespace M250386
+open MeasureTheory Filter Topology Set MulAction
+open scoped ContDiff Manifold
 
-set_option maxHeartbeats 800000 in
-lemma aut_det (L : E 7 →ₗ[ℝ] E 7) (hL : ∀ x y, L (br x y) = br (L x) (L y)) :
-    L.det = 0 ∨ L.det = 1 := by
-  by_cases hdet : L.det = 0
-  · exact Or.inl hdet
-  right
-  have hinj : Function.Injective L := (L.equivOfDetNeZero hdet).injective
-  have h2 : ∀ j : Fin 7, 2 ≤ j.val → InW 2 (L (B 7 j)) := by
-    intro j hj
-    have hbr : ∃ k : Fin 7, br (B 7 0) (B 7 k) = B 7 j := by
-      fin_cases j
-      · exfalso; simp at hj
-      · exfalso; simp at hj
-      · exact ⟨1, br_basis_01⟩
-      · exact ⟨2, br_basis_02⟩
-      · exact ⟨3, br_basis_03⟩
-      · exact ⟨4, br_basis_04⟩
-      · exact ⟨5, br_basis_05⟩
-    rcases hbr with ⟨k, hk⟩
-    rw [← hk, hL]
-    exact br_inW (a := 1) (b := 1) le_rfl le_rfl trivial trivial
-  have h3 : ∀ j : Fin 7, 3 ≤ j.val → InW 3 (L (B 7 j)) := by
-    intro j hj
-    have hbr : ∃ k : Fin 7, 2 ≤ k.val ∧ br (B 7 0) (B 7 k) = B 7 j := by
-      fin_cases j
-      · exfalso; simp at hj
-      · exfalso; simp at hj
-      · exfalso; simp at hj
-      · exact ⟨2, by decide, br_basis_02⟩
-      · exact ⟨3, by decide, br_basis_03⟩
-      · exact ⟨4, by decide, br_basis_04⟩
-      · exact ⟨5, by decide, br_basis_05⟩
-    rcases hbr with ⟨k, hk2, hk⟩
-    rw [← hk, hL]
-    exact br_inW (a := 1) (b := 2) le_rfl (by omega) trivial (h2 k hk2)
-  have h4 : ∀ j : Fin 7, 4 ≤ j.val → InW 4 (L (B 7 j)) := by
-    intro j hj
-    have hbr : ∃ k : Fin 7, 3 ≤ k.val ∧ br (B 7 0) (B 7 k) = B 7 j := by
-      fin_cases j
-      · exfalso; simp at hj
-      · exfalso; simp at hj
-      · exfalso; simp at hj
-      · exfalso; simp at hj
-      · exact ⟨3, by decide, br_basis_03⟩
-      · exact ⟨4, by decide, br_basis_04⟩
-      · exact ⟨5, by decide, br_basis_05⟩
-    rcases hbr with ⟨k, hk3, hk⟩
-    rw [← hk, hL]
-    exact br_inW (a := 1) (b := 3) le_rfl (by omega) trivial (h3 k hk3)
-  have h5 : ∀ j : Fin 7, 5 ≤ j.val → InW 5 (L (B 7 j)) := by
-    intro j hj
-    have hbr : ∃ k : Fin 7, 4 ≤ k.val ∧ br (B 7 0) (B 7 k) = B 7 j := by
-      fin_cases j
-      · exfalso; simp at hj
-      · exfalso; simp at hj
-      · exfalso; simp at hj
-      · exfalso; simp at hj
-      · exfalso; simp at hj
-      · exact ⟨4, by decide, br_basis_04⟩
-      · exact ⟨5, by decide, br_basis_05⟩
-    rcases hbr with ⟨k, hk4, hk⟩
-    rw [← hk, hL]
-    exact br_inW (a := 1) (b := 4) le_rfl (by omega) trivial (h4 k hk4)
-  have h6 : InW 6 (L (B 7 6)) := by
-    rw [← br_basis_05, hL]
-    exact br_inW (a := 1) (b := 5) le_rfl (by omega) trivial (h5 5 (by decide))
-  have h55 : L (B 7 5) 5 ≠ 0 := by
-    intro hz
-    set c5 := L (B 7 5) 6
-    set c6 := L (B 7 6) 6
-    have hL5 : L (B 7 5) = c5 • B 7 6 := by
-      ext i; fin_cases i
-      · change L (B 7 5) 0 = c5 * B 7 6 0
-        rw [h5 5 (by decide) 0 (by decide), basis_apply]; simp
-      · change L (B 7 5) 1 = c5 * B 7 6 1
-        rw [h5 5 (by decide) 1 (by decide), basis_apply]; simp
-      · change L (B 7 5) 2 = c5 * B 7 6 2
-        rw [h5 5 (by decide) 2 (by decide), basis_apply]; simp
-      · change L (B 7 5) 3 = c5 * B 7 6 3
-        rw [h5 5 (by decide) 3 (by decide), basis_apply]; simp
-      · change L (B 7 5) 4 = c5 * B 7 6 4
-        rw [h5 5 (by decide) 4 (by decide), basis_apply]; simp
-      · change L (B 7 5) 5 = c5 * B 7 6 5
-        rw [hz, basis_apply]; simp
-      · change c5 = c5 * B 7 6 6
-        rw [basis_apply]; simp
-    have hL6 : L (B 7 6) = c6 • B 7 6 := by
-      ext i; fin_cases i
-      · change L (B 7 6) 0 = c6 * B 7 6 0
-        rw [h6 0 (by decide), basis_apply]; simp
-      · change L (B 7 6) 1 = c6 * B 7 6 1
-        rw [h6 1 (by decide), basis_apply]; simp
-      · change L (B 7 6) 2 = c6 * B 7 6 2
-        rw [h6 2 (by decide), basis_apply]; simp
-      · change L (B 7 6) 3 = c6 * B 7 6 3
-        rw [h6 3 (by decide), basis_apply]; simp
-      · change L (B 7 6) 4 = c6 * B 7 6 4
-        rw [h6 4 (by decide), basis_apply]; simp
-      · change L (B 7 6) 5 = c6 * B 7 6 5
-        rw [h6 5 (by decide), basis_apply]; simp
-      · change c6 = c6 * B 7 6 6
-        rw [basis_apply]; simp
-    have hdep : L (c6 • B 7 5) = L (c5 • B 7 6) := by
-      rw [map_smul, map_smul, hL5, hL6, smul_smul, smul_smul, mul_comm]
-    have heq := hinj hdep
-    have h5eq : c6 * B 7 5 5 = c5 * B 7 6 5 := congrArg (fun v : E 7 ↦ v 5) heq
-    have h66 : c6 = 0 := by
-      rw [basis_apply, basis_apply] at h5eq
-      simp only [↓reduceIte, mul_one, show (6 : Fin 7) ≠ 5 by decide, mul_zero] at h5eq
-      exact h5eq
-    rw [h66, zero_smul] at hL6
-    have hb6 : B 7 6 = 0 := hinj (by rw [hL6, map_zero])
-    have h1 : B 7 6 6 = 0 := congrArg (fun v : E 7 ↦ v 6) hb6
-    rw [basis_apply] at h1; norm_num at h1
-  have h1 : ∀ j : Fin 7, 1 ≤ j.val → L (B 7 j) 0 = 0 := by
-    intro j hj
-    have hz : br (L (B 7 j)) (L (B 7 5)) 6 = 0 := by
-      rw [← hL, br_basis_ge1_5 j hj, map_zero]; rfl
-    simp only [br_6, h5 5 (by decide) 0 (by decide), h5 5 (by decide) 1 (by decide),
-      h5 5 (by decide) 2 (by decide), h5 5 (by decide) 3 (by decide),
-      h5 5 (by decide) 4 (by decide)] at hz
-    have hmul : L (B 7 j) 0 * L (B 7 5) 5 = 0 := by linarith
-    exact (mul_eq_zero.mp hmul).resolve_right h55
-  let A := LinearMap.toMatrix (B 7) (B 7) L
-  have hA (i j : Fin 7) : A i j = L (B 7 j) i := by
-    simp [A, LinearMap.toMatrix_apply, B, EuclideanSpace.basisFun_repr]
-  have hlow : A.BlockTriangular OrderDual.toDual := by
-    intro i j hij
-    have hij' : i < j := OrderDual.toDual_lt_toDual.mp hij
-    rw [hA]
-    fin_cases j
-    · exfalso; exact not_lt_of_ge (Nat.zero_le _) hij'
-    · have hi0 : i = 0 := by
-        have hlt : i.val < 1 := hij'
-        exact Fin.ext (by omega)
-      subst hi0; exact h1 1 (by decide)
-    · exact h2 2 (by decide) i hij'
-    · exact h3 3 (by decide) i hij'
-    · exact h4 4 (by decide) i hij'
-    · exact h5 5 (by decide) i hij'
-    · exact h6 i hij'
-  have hdetA : L.det = ∏ i : Fin 7, L (B 7 i) i := by
-    rw [← LinearMap.det_toMatrix (B 7), show LinearMap.toMatrix (B 7) (B 7) L = A from rfl,
-      Matrix.det_of_isLowerTriangular A hlow]
-    simp [hA]
-  let a : Fin 7 → ℝ := fun i ↦ L (B 7 i) i
-  have hanz : ∀ i : Fin 7, a i ≠ 0 := by
-    intro i hi
-    apply hdet
-    rw [hdetA]
-    exact Finset.prod_eq_zero (Finset.mem_univ i) hi
-  have hupper : ∀ i j : Fin 7, i < j → L (B 7 j) i = 0 := by
-    intro i j hij
-    rw [← hA]
-    exact hlow (OrderDual.toDual_lt_toDual.mpr hij)
-  have e2 : a 2 = a 0 * a 1 := by
-    have h := congrArg (fun v : E 7 ↦ v 2) (by rw [← br_basis_01, hL] : L (B 7 2) = br (L (B 7 0)) (L (B 7 1)))
-    dsimp only [a]; rw [br_2, hupper 0 1 (by decide)] at h; linarith
-  have e3 : a 3 = a 0 * a 2 := by
-    have h := congrArg (fun v : E 7 ↦ v 3) (by rw [← br_basis_02, hL] : L (B 7 3) = br (L (B 7 0)) (L (B 7 2)))
-    dsimp only [a]; rw [br_3, hupper 0 2 (by decide)] at h; linarith
-  have e4 : a 4 = a 0 * a 3 := by
-    have h := congrArg (fun v : E 7 ↦ v 4) (by rw [← br_basis_03, hL] : L (B 7 4) = br (L (B 7 0)) (L (B 7 3)))
-    dsimp only [a]; rw [br_4, hupper 0 3 (by decide)] at h; linarith
-  have e5 : a 5 = a 0 * a 4 := by
-    have h := congrArg (fun v : E 7 ↦ v 5) (by rw [← br_basis_04, hL] : L (B 7 5) = br (L (B 7 0)) (L (B 7 4)))
-    dsimp only [a]; rw [br_5, hupper 0 4 (by decide), hupper 1 4 (by decide), hupper 2 4 (by decide)] at h; linarith
-  have e6 : a 6 = a 0 * a 5 := by
-    have h := congrArg (fun v : E 7 ↦ v 6) (by rw [← br_basis_05, hL] : L (B 7 6) = br (L (B 7 0)) (L (B 7 5)))
-    dsimp only [a]; rw [br_6, hupper 0 5 (by decide), hupper 1 5 (by decide), hupper 2 5 (by decide),
-      hupper 3 5 (by decide), hupper 4 5 (by decide)] at h; linarith
-  have e12 : a 5 = a 1 * a 2 := by
-    have h := congrArg (fun v : E 7 ↦ v 5) (by rw [← br_basis_12, hL] : L (B 7 5) = br (L (B 7 1)) (L (B 7 2)))
-    dsimp only [a]; rw [br_5, hupper 0 1 (by decide), hupper 0 2 (by decide), hupper 1 2 (by decide)] at h; linarith
-  have e14 : a 6 = a 1 * a 4 := by
-    have h := congrArg (fun v : E 7 ↦ v 6) (by rw [← br_basis_14, hL] : L (B 7 6) = br (L (B 7 1)) (L (B 7 4)))
-    dsimp only [a]; rw [br_6, hupper 0 1 (by decide), hupper 0 4 (by decide), hupper 1 4 (by decide),
-      hupper 2 4 (by decide), hupper 3 4 (by decide)] at h; linarith
-  have ha1_sq : a 1 = a 0 ^ 2 := by
-    have h : (a 1 - a 0 ^ 2) * a 4 = 0 := by linear_combination e14.symm + e6 + a 0 * e5
-    exact sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_right (hanz 4))
-  have ha1_cube : a 1 = a 0 ^ 3 := by
-    have h : (a 1 - a 0 ^ 3) * (a 0 * a 1) = 0 := by
-      linear_combination e12.symm + e5 + a 0 * e4 + a 0 ^ 2 * e3 + (a 0 ^ 3 - a 1) * e2
-    exact sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_right (mul_ne_zero (hanz 0) (hanz 1)))
-  have ha0 : a 0 = 1 := by
-    have h : (a 0 - 1) * a 0 ^ 2 = 0 := by linear_combination ha1_cube.symm + ha1_sq
-    exact sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_right (pow_ne_zero 2 (hanz 0)))
-  have ha1 : a 1 = 1 := by rw [ha1_sq, ha0]; norm_num
-  have ha2 : a 2 = 1 := by rw [e2, ha0, ha1]; norm_num
-  have ha3 : a 3 = 1 := by rw [e3, ha0, ha2]; norm_num
-  have ha4 : a 4 = 1 := by rw [e4, ha0, ha3]; norm_num
-  have ha5 : a 5 = 1 := by rw [e5, ha0, ha4]; norm_num
-  have ha6 : a 6 = 1 := by rw [e6, ha0, ha5]; norm_num
-  rw [hdetA, Fin.prod_univ_seven]
-  change a 0 * a 1 * a 2 * a 3 * a 4 * a 5 * a 6 = 1
-  rw [ha0, ha1, ha2, ha3, ha4, ha5, ha6]
-  norm_num
+/-! ### Endomorphisms of the lattice are polynomial, so they extend -/
 
-/-! ## 2. Exact BCH Group Law & Faithful 8×8 Matrix Embedding -/
+lemma map_law {R S : Type} [CommRing R] [CommRing S] (f : R →+* S) (x y : Fin 7 → R) (i : Fin 7) :
+    f (law x y i) = law (fun j => f (x j)) (fun j => f (y j)) i := by
+  have h2 : f 2 = 2 := map_ofNat f 2
+  have h3 : f 3 = 3 := map_ofNat f 3
+  have h4 : f 4 = 4 := map_ofNat f 4
+  have h5 : f 5 = 5 := map_ofNat f 5
+  have h6 : f 6 = 6 := map_ofNat f 6
+  have h10 : f 10 = 10 := map_ofNat f 10
+  fin_cases i <;> simp [law, h2, h3, h4, h5, h6, h10]
 
-def bchRaw (x y : E 7) : E 7 :=
-  let b1 := br x y
-  let bx := br x b1
-  let by_ := br y b1
-  let bxx := br x bx
-  let byx := br y bx
-  let byy := br y by_
-  let bxxx := br x bxx
-  let byxx := br y bxx
-  let bxyx := br x byx
-  let byyx := br y byx
-  let bxyy := br x byy
-  let byyy := br y byy
-  x + y
-    + (1 / 2 : ℝ) • b1
-    + (1 / 12 : ℝ) • bx
-    - (1 / 12 : ℝ) • by_
-    - (1 / 24 : ℝ) • byx
-    - (1 / 720 : ℝ) • bxxx
-    + (1 / 360 : ℝ) • byxx
-    - (1 / 120 : ℝ) • bxyx
-    + (1 / 120 : ℝ) • byyx
-    - (1 / 360 : ℝ) • bxyy
-    + (1 / 720 : ℝ) • byyy
-    + (1 / 1440 : ℝ) • br y bxxx
-    + (1 / 360 : ℝ) • br y byxx
-    + (1 / 1440 : ℝ) • br y byyx
+lemma law_trunc {R : Type} [CommRing R] (g a : Fin 7 → R) (i : Fin 7) :
+    law g a i = g i + law (fun j => if j < i then g j else 0) a i := by
+  fin_cases i <;> simp [law] <;> ring
 
-def bch (x y : E 7) : E 7 :=
-  Classical.choose (⟨bchRaw x y, rfl⟩ : ∃ z : E 7, z = bchRaw x y)
+/-- Discrete antiderivatives of polynomials are polynomials. -/
+lemma antidiff (q : Polynomial ℝ) :
+    ∃ p : Polynomial ℝ, ∀ k : ℤ, p.eval ((k + 1 : ℤ) : ℝ) = p.eval (k : ℝ) + q.eval (k : ℝ) := by
+  induction q using Polynomial.induction_on' with
+  | add p q hp hq =>
+    obtain ⟨P, hP⟩ := hp
+    obtain ⟨Q, hQ⟩ := hq
+    exact ⟨P + Q, fun k => by simp only [Polynomial.eval_add, hP, hQ]; ring⟩
+  | monomial n a =>
+    refine ⟨Polynomial.C (a / (n + 1)) * (Polynomial.bernoulli (n + 1)).map (algebraMap ℚ ℝ), fun k => ?_⟩
+    have h := Polynomial.bernoulli_eval_one_add (n + 1) (k : ℚ)
+    have e : ∀ m : ℤ, ((Polynomial.bernoulli (n + 1)).map (algebraMap ℚ ℝ)).eval (m : ℝ)
+        = (((Polynomial.bernoulli (n + 1)).eval (m : ℚ) : ℚ) : ℝ) := fun m => by
+      have := Polynomial.eval_map_apply (algebraMap ℚ ℝ) (p := Polynomial.bernoulli (n + 1)) (m : ℚ)
+      simpa using this
+    have h' : (Polynomial.bernoulli (n + 1)).eval ((k + 1 : ℤ) : ℚ)
+        = (Polynomial.bernoulli (n + 1)).eval (k : ℚ) + (n + 1) * (k : ℚ) ^ n := by
+      rw [show ((k + 1 : ℤ) : ℚ) = 1 + k by push_cast; ring, h]; simp
+    have hn : (n + 1 : ℝ) ≠ 0 := by positivity
+    simp only [Polynomial.eval_mul, Polynomial.eval_C, e, h', Polynomial.eval_monomial]
+    push_cast
+    field_simp
 
-lemma bch_eq_raw (x y : E 7) : bch x y = bchRaw x y :=
-  Classical.choose_spec (⟨bchRaw x y, rfl⟩ : ∃ z : E 7, z = bchRaw x y)
-
-lemma bch_zero_left (y : E 7) : bch 0 y = y := by
-  rw [bch_eq_raw]
-  simp only [bchRaw, br_zero_left, br_zero_right, smul_zero, zero_add, add_zero, sub_zero]
-
-lemma bch_zero_right (x : E 7) : bch x 0 = x := by
-  rw [bch_eq_raw]
-  simp only [bchRaw, br_zero_right, smul_zero, add_zero, sub_zero]
-
-lemma bch_smul_self (a b : ℝ) (x : E 7) : bch (a • x) (b • x) = (a + b) • x := by
-  rw [bch_eq_raw]
-  have h : br (a • x) (b • x) = 0 := by rw [br_smul_left, br_smul_right, br_self, smul_zero, smul_zero]
-  simp only [bchRaw, h, br_zero_right, smul_zero, add_zero, sub_zero, add_smul]
-
-lemma bch_neg_self (x : E 7) : bch (-x) x = 0 := by
-  simpa using bch_smul_self (-1) 1 x
-
-lemma bch_self_neg (x : E 7) : bch x (-x) = 0 := by
-  simpa using bch_smul_self 1 (-1) x
-
-lemma bch_central_6_right (x : E 7) (c : ℝ) : bch x (c • B 7 6) = x + c • B 7 6 := by
-  rw [bch_eq_raw]
-  simp only [bchRaw, br_central_6, br_zero_right, smul_zero, add_zero, sub_zero]
-
-lemma bch_central_6_left (x : E 7) (c : ℝ) : bch (c • B 7 6) x = c • B 7 6 + x := by
-  rw [bch_eq_raw]
-  simp only [bchRaw, br_central_6_left, br_zero_right, smul_zero, add_zero, sub_zero]
-
-lemma map_bch (L : E 7 →ₗ[ℝ] E 7) (hL : ∀ x y, L (br x y) = br (L x) (L y)) (x y : E 7) :
-    L (bch x y) = bch (L x) (L y) := by
-  rw [bch_eq_raw, bch_eq_raw]
-  simp only [bchRaw, map_add, map_sub, map_smul, hL]
-
-lemma contDiff_bch : ContDiff ℝ ∞ (fun p : E 7 × E 7 ↦ bch p.1 p.2) := by
-  have hfn : (fun p : E 7 × E 7 ↦ bch p.1 p.2) = fun p ↦ bchRaw p.1 p.2 := funext fun p ↦ bch_eq_raw p.1 p.2
-  rw [hfn]
-  have hb {f g : E 7 × E 7 → E 7} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) :
-      ContDiff ℝ ∞ (fun p ↦ br (f p) (g p)) := contDiff_br.comp (hf.prodMk hg)
-  have h1 : ContDiff ℝ ∞ (Prod.fst : E 7 × E 7 → E 7) := contDiff_fst
-  have h2 : ContDiff ℝ ∞ (Prod.snd : E 7 × E 7 → E 7) := contDiff_snd
-  have hb1 := hb h1 h2
-  have hbx := hb h1 hb1
-  have hby := hb h2 hb1
-  have hbxx := hb h1 hbx
-  have hbyx := hb h2 hbx
-  have hbyy := hb h2 hby
-  have hbxxx := hb h1 hbxx
-  have hbyxx := hb h2 hbxx
-  have hbxyx := hb h1 hbyx
-  have hbyyx := hb h2 hbyx
-  have hbxyy := hb h1 hbyy
-  have hbyyy := hb h2 hbyy
-  unfold bchRaw
-  exact (((((((((((((h1.add h2).add (hb1.const_smul _)).add (hbx.const_smul _)).sub
-    (hby.const_smul _)).sub (hbyx.const_smul _)).sub (hbxxx.const_smul _)).add
-    (hbyxx.const_smul _)).sub (hbxyx.const_smul _)).add (hbyyx.const_smul _)).sub
-    (hbxyy.const_smul _)).add (hbyyy.const_smul _)).add ((hb h2 hbxxx).const_smul _)).add
-    ((hb h2 hbyxx).const_smul _)).add ((hb h2 hbyyx).const_smul _)
-
-lemma bch_coord_indep {i : Fin 7} {x₁ x₂ y₁ y₂ : E 7}
-    (hx : ∀ j : Fin 7, j < i → x₁ j = x₂ j)
-    (hy : ∀ j : Fin 7, j < i → y₁ j = y₂ j) :
-    bch x₁ y₁ i - x₁ i - y₁ i = bch x₂ y₂ i - x₂ i - y₂ i := by
-  have step : ∀ {u₁ u₂ v₁ v₂ : E 7},
-      (∀ j : Fin 7, j < i → u₁ j = u₂ j) →
-      (∀ j : Fin 7, j < i → v₁ j = v₂ j) →
-      ∀ j : Fin 7, j ≤ i → br u₁ v₁ j = br u₂ v₂ j := by
-    intro u₁ u₂ v₁ v₂ hu hv j hj
-    exact br_coord_indep (fun k hk ↦ hu k (lt_of_lt_of_le hk hj)) (fun k hk ↦ hv k (lt_of_lt_of_le hk hj))
-  have hb1 : ∀ j ≤ i, br x₁ y₁ j = br x₂ y₂ j := step hx hy
-  have hbx : ∀ j ≤ i, br x₁ (br x₁ y₁) j = br x₂ (br x₂ y₂) j :=
-    step hx (fun j hj ↦ hb1 j (le_of_lt hj))
-  have hby : ∀ j ≤ i, br y₁ (br x₁ y₁) j = br y₂ (br x₂ y₂) j :=
-    step hy (fun j hj ↦ hb1 j (le_of_lt hj))
-  have hbxx : ∀ j ≤ i, br x₁ (br x₁ (br x₁ y₁)) j = br x₂ (br x₂ (br x₂ y₂)) j :=
-    step hx (fun j hj ↦ hbx j (le_of_lt hj))
-  have hbyx : ∀ j ≤ i, br y₁ (br x₁ (br x₁ y₁)) j = br y₂ (br x₂ (br x₂ y₂)) j :=
-    step hy (fun j hj ↦ hbx j (le_of_lt hj))
-  have hbyy : ∀ j ≤ i, br y₁ (br y₁ (br x₁ y₁)) j = br y₂ (br y₂ (br x₂ y₂)) j :=
-    step hy (fun j hj ↦ hby j (le_of_lt hj))
-  have hbxxx : ∀ j ≤ i, br x₁ (br x₁ (br x₁ (br x₁ y₁))) j = br x₂ (br x₂ (br x₂ (br x₂ y₂))) j :=
-    step hx (fun j hj ↦ hbxx j (le_of_lt hj))
-  have hbyxx : ∀ j ≤ i, br y₁ (br x₁ (br x₁ (br x₁ y₁))) j = br y₂ (br x₂ (br x₂ (br x₂ y₂))) j :=
-    step hy (fun j hj ↦ hbxx j (le_of_lt hj))
-  have hbxyx : ∀ j ≤ i, br x₁ (br y₁ (br x₁ (br x₁ y₁))) j = br x₂ (br y₂ (br x₂ (br x₂ y₂))) j :=
-    step hx (fun j hj ↦ hbyx j (le_of_lt hj))
-  have hbyyx : ∀ j ≤ i, br y₁ (br y₁ (br x₁ (br x₁ y₁))) j = br y₂ (br y₂ (br x₂ (br x₂ y₂))) j :=
-    step hy (fun j hj ↦ hbyx j (le_of_lt hj))
-  have hbxyy : ∀ j ≤ i, br x₁ (br y₁ (br y₁ (br x₁ y₁))) j = br x₂ (br y₂ (br y₂ (br x₂ y₂))) j :=
-    step hx (fun j hj ↦ hbyy j (le_of_lt hj))
-  have hbyyy : ∀ j ≤ i, br y₁ (br y₁ (br y₁ (br x₁ y₁))) j = br y₂ (br y₂ (br y₂ (br x₂ y₂))) j :=
-    step hy (fun j hj ↦ hbyy j (le_of_lt hj))
-  have hyxxx : br y₁ (br x₁ (br x₁ (br x₁ (br x₁ y₁)))) i = br y₂ (br x₂ (br x₂ (br x₂ (br x₂ y₂)))) i :=
-    step hy (fun j hj ↦ hbxxx j (le_of_lt hj)) i le_rfl
-  have hyyxx : br y₁ (br y₁ (br x₁ (br x₁ (br x₁ y₁)))) i = br y₂ (br y₂ (br x₂ (br x₂ (br x₂ y₂)))) i :=
-    step hy (fun j hj ↦ hbyxx j (le_of_lt hj)) i le_rfl
-  have hyyyx : br y₁ (br y₁ (br y₁ (br x₁ (br x₁ y₁)))) i = br y₂ (br y₂ (br y₂ (br x₂ (br x₂ y₂)))) i :=
-    step hy (fun j hj ↦ hbyyx j (le_of_lt hj)) i le_rfl
-  rw [bch_eq_raw, bch_eq_raw]
-  simp only [bchRaw, PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
-  rw [hb1 i le_rfl, hbx i le_rfl, hby i le_rfl, hbyx i le_rfl, hbxxx i le_rfl, hbyxx i le_rfl,
-    hbxyx i le_rfl, hbyyx i le_rfl, hbxyy i le_rfl, hbyyy i le_rfl, hyxxx, hyyxx, hyyyx]
-  ring
-
-/-! ### Explicit 8×8 Matrix Representation -/
-
-def EmatVal (a0 a1 a2 a3 a4 a5 a6 : ℝ) : ℕ → ℕ → ℝ
-  | 0, 0 => 1
-  | 1, 1 => 1
-  | 2, 0 => -a1
-  | 2, 1 => a0
-  | 2, 2 => 1
-  | 3, 0 => -a0*a1/2 - a2
-  | 3, 1 => a0^2/2
-  | 3, 2 => a0
-  | 3, 3 => 1
-  | 4, 0 => -a0^2*a1/6 - a0*a2/2 - a3
-  | 4, 1 => a0^3/6
-  | 4, 2 => a0^2/2
-  | 4, 3 => a0
-  | 4, 4 => 1
-  | 5, 0 => -a0^3*a1/24 - a0^2*a2/6 - a0*a3/2 - a1^2/2 - a4
-  | 5, 1 => a0^4/24 + a0*a1/2 - a2
-  | 5, 2 => a0^3/6 + a1
-  | 5, 3 => a0^2/2
-  | 5, 4 => a0
-  | 5, 5 => 1
-  | 6, 0 => -a0^4*a1/120 - a0^3*a2/24 - a0^2*a1^2/24 - a0^2*a3/6
-      - a0*a1^2/3 - a0*a4/2 - a1*a2/2 - a1*a3 + a2^2/2 - a5
-  | 6, 1 => a0^5/120 + a0^3*a1/24 + a0^2*a1/3 - a0^2*a2/6
-      - a0*a2/2 + a0*a3/2 - a3 - a4
-  | 6, 2 => a0^4/24 + a0^2*a1/6 + a0*a1 - a0*a2/2 + a3
-  | 6, 3 => a0^3/6 + a0*a1/2 + a1 - a2
-  | 6, 4 => a0^2/2 + a1
-  | 6, 5 => a0
-  | 6, 6 => 1
-  | 7, 0 => a0^5*a1/720 + a0^4*a2/120 + a0^3*a1^2/40 + a0^3*a3/24
-      + a0^2*a1^2/12 + a0^2*a1*a2/24 + a0^2*a4/6 + a0*a1*a2/3
-      + 2*a0*a1*a3/3 - a0*a2^2/3 + a0*a5/2 + a1^3/3 - a1*a3/2
-      + 3*a1*a4/2 + a2^2/2 - a2*a3/2 + a6
-  | 7, 1 => -a0^6/720 - a0^4*a1/40 - a0^3*a1/12 + a0^3*a2/12
-      - a0^2*a3/6 - a0*a1^2/3 + a0*a3 + a1*a2 + 2*a5
-  | 7, 2 => -a0^5/120 - a0^3*a1/8 - a0^2*a1/3 + a0^2*a2/3
-      - a0*a2/2 - a0*a3/2 - a1^2 + a3 - a4
-  | 7, 3 => -a0^4/24 - a0^2*a1/2 - a0*a1/2 + a0*a2 - a2
-  | 7, 4 => -a0^3/6 - 3*a0*a1/2 + a2
-  | 7, 5 => -a0^2/2 - 2*a1
-  | 7, 6 => -a0
-  | 7, 7 => 1
-  | _, _ => 0
-
-def Emat (x : E 7) : Matrix (Fin 8) (Fin 8) ℝ := fun i j ↦
-  EmatVal (x 0) (x 1) (x 2) (x 3) (x 4) (x 5) (x 6) i.val j.val
-
-private lemma fin8_vals :
-    ((0 : Fin 8) : ℕ) = 0 ∧ ((1 : Fin 8) : ℕ) = 1 ∧ ((2 : Fin 8) : ℕ) = 2 ∧
-    ((3 : Fin 8) : ℕ) = 3 ∧ ((4 : Fin 8) : ℕ) = 4 ∧ ((5 : Fin 8) : ℕ) = 5 ∧
-    ((6 : Fin 8) : ℕ) = 6 ∧ ((7 : Fin 8) : ℕ) = 7 := by decide
-
-lemma Emat_inj : Function.Injective Emat := by
-  intro x y h
-  have h21 : Emat x 2 1 = Emat y 2 1 := congrFun (congrFun h 2) 1
-  have h20 : Emat x 2 0 = Emat y 2 0 := congrFun (congrFun h 2) 0
-  have h30 : Emat x 3 0 = Emat y 3 0 := congrFun (congrFun h 3) 0
-  have h40 : Emat x 4 0 = Emat y 4 0 := congrFun (congrFun h 4) 0
-  have h50 : Emat x 5 0 = Emat y 5 0 := congrFun (congrFun h 5) 0
-  have h60 : Emat x 6 0 = Emat y 6 0 := congrFun (congrFun h 6) 0
-  have h70 : Emat x 7 0 = Emat y 7 0 := congrFun (congrFun h 7) 0
-  simp only [Emat, fin8_vals, EmatVal] at h21 h20 h30 h40 h50 h60 h70
-  have e0 : x 0 = y 0 := h21
-  have e1 : x 1 = y 1 := by linarith
-  have e2 : x 2 = y 2 := by rw [e0, e1] at h30; linarith
-  have e3 : x 3 = y 3 := by rw [e0, e1, e2] at h40; linarith
-  have e4 : x 4 = y 4 := by rw [e0, e1, e2, e3] at h50; linarith
-  have e5 : x 5 = y 5 := by rw [e0, e1, e2, e3, e4] at h60; linarith
-  have e6 : x 6 = y 6 := by rw [e0, e1, e2, e3, e4, e5] at h70; linarith
-  ext i; fin_cases i <;> assumption
-
-lemma bch_0 (x y : E 7) : bch x y 0 = x 0 + y 0 := by
-  rw [bch_eq_raw]
-  simp only [bchRaw, PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, br_0,
-    mul_zero, add_zero, sub_zero]
-lemma bch_1 (x y : E 7) : bch x y 1 = x 1 + y 1 := by
-  rw [bch_eq_raw]
-  simp only [bchRaw, PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, br_1,
-    mul_zero, add_zero, sub_zero]
-lemma bch_2 (x y : E 7) : bch x y 2 = x 0 * y 1 / 2 - x 1 * y 0 / 2 + x 2 + y 2 := by
-  rw [bch_eq_raw]
-  simp only [bchRaw, PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, br_0, br_1, br_2,
-    mul_zero, add_zero, sub_zero]; ring
-lemma bch_3 (x y : E 7) :
-    bch x y 3 = x 0 ^ 2 * y 1 / 12 - x 0 * x 1 * y 0 / 12 - x 0 * y 0 * y 1 / 12
-      + x 0 * y 2 / 2 + x 1 * y 0 ^ 2 / 12 - x 2 * y 0 / 2 + x 3 + y 3 := by
-  rw [bch_eq_raw]
-  simp only [bchRaw, PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, br_0, br_1, br_2, br_3,
-    mul_zero, add_zero, sub_zero]; ring
-lemma bch_4 (x y : E 7) :
-    bch x y 4 = -x 0 ^ 2 * y 0 * y 1 / 24 + x 0 ^ 2 * y 2 / 12 + x 0 * x 1 * y 0 ^ 2 / 24
-      - x 0 * x 2 * y 0 / 12 - x 0 * y 0 * y 2 / 12 + x 0 * y 3 / 2 + x 2 * y 0 ^ 2 / 12
-      - x 3 * y 0 / 2 + x 4 + y 4 := by
-  rw [bch_eq_raw]
-  simp only [bchRaw, PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, br_0, br_1, br_2, br_3, br_4,
-    mul_zero, add_zero, sub_zero]; ring
-set_option maxHeartbeats 800000 in
-lemma bch_5 (x y : E 7) :
-    bch x y 5 = -x 0 ^ 4 * y 1 / 720 + x 0 ^ 3 * x 1 * y 0 / 720 - x 0 ^ 3 * y 0 * y 1 / 180
-      + x 0 ^ 2 * x 1 * y 0 ^ 2 / 180 + x 0 ^ 2 * y 0 ^ 2 * y 1 / 180 - x 0 ^ 2 * y 0 * y 2 / 24
-      + x 0 ^ 2 * y 3 / 12 - x 0 * x 1 * y 0 ^ 3 / 180 + x 0 * x 1 * y 1 / 12
-      + x 0 * x 2 * y 0 ^ 2 / 24 - x 0 * x 3 * y 0 / 12 + x 0 * y 0 ^ 3 * y 1 / 720
-      - x 0 * y 0 * y 3 / 12 - x 0 * y 1 ^ 2 / 12 + x 0 * y 4 / 2 - x 1 ^ 2 * y 0 / 12
-      - x 1 * y 0 ^ 4 / 720 + x 1 * y 0 * y 1 / 12 + x 1 * y 2 / 2 - x 2 * y 1 / 2
-      + x 3 * y 0 ^ 2 / 12 - x 4 * y 0 / 2 + x 5 + y 5 := by
-  rw [bch_eq_raw]
-  simp only [bchRaw, PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul,
-    br_0, br_1, br_2, br_3, br_4, br_5, mul_zero, add_zero, sub_zero]
-  set a0 := x 0; set a1 := x 1; set a2 := x 2; set a3 := x 3; set a4 := x 4; set a5 := x 5
-  set b0 := y 0; set b1 := y 1; set b2 := y 2; set b3 := y 3; set b4 := y 4; set b5 := y 5
-  ring
-set_option maxHeartbeats 1200000 in
-lemma bch_6 (x y : E 7) :
-    bch x y 6 = x 0 ^ 4 * y 0 * y 1 / 1440 - x 0 ^ 4 * y 2 / 720 - x 0 ^ 3 * x 1 * y 0 ^ 2 / 1440
-      - x 0 ^ 3 * x 1 * y 1 / 720 + x 0 ^ 3 * x 2 * y 0 / 720 + x 0 ^ 3 * y 0 ^ 2 * y 1 / 360
-      - x 0 ^ 3 * y 0 * y 2 / 180 + x 0 ^ 3 * y 1 ^ 2 / 360 + x 0 ^ 2 * x 1 ^ 2 * y 0 / 720
-      - x 0 ^ 2 * x 1 * y 0 ^ 3 / 360 - x 0 ^ 2 * x 1 * y 0 * y 1 / 90 + x 0 ^ 2 * x 2 * y 0 ^ 2 / 180
-      + x 0 ^ 2 * y 0 ^ 3 * y 1 / 1440 + x 0 ^ 2 * y 0 ^ 2 * y 2 / 180 + x 0 ^ 2 * y 0 * y 1 ^ 2 / 120
-      - x 0 ^ 2 * y 0 * y 3 / 24 - x 0 ^ 2 * y 1 ^ 2 / 24 + x 0 ^ 2 * y 4 / 12
-      + x 0 * x 1 ^ 2 * y 0 ^ 2 / 120 - x 0 * x 1 * y 0 ^ 4 / 1440 - x 0 * x 1 * y 0 ^ 2 * y 1 / 90
-      - x 0 * x 1 * y 0 * y 2 / 24 + x 0 * x 1 * y 2 / 6 + x 0 * x 1 * y 3 / 12
-      - x 0 * x 2 * y 0 ^ 3 / 180 + x 0 * x 2 * y 0 * y 1 / 24 - x 0 * x 2 * y 1 / 12
-      - x 0 * x 2 * y 2 / 12 + x 0 * x 3 * y 0 ^ 2 / 24 + x 0 * x 3 * y 1 / 12
-      - x 0 * x 4 * y 0 / 12 + x 0 * y 0 ^ 3 * y 2 / 720 + x 0 * y 0 ^ 2 * y 1 ^ 2 / 720
-      - x 0 * y 0 * y 4 / 12 - x 0 * y 1 * y 2 / 12 - x 0 * y 1 * y 3 / 6 + x 0 * y 2 ^ 2 / 12
-      + x 0 * y 5 / 2 + x 1 ^ 2 * y 0 ^ 3 / 360 + x 1 ^ 2 * y 0 ^ 2 / 24 - x 1 * x 2 * y 0 / 12
-      - x 1 * x 3 * y 0 / 6 - x 1 * y 0 ^ 3 * y 1 / 720 - x 1 * y 0 * y 2 / 12
-      + x 1 * y 0 * y 3 / 12 + x 1 * y 3 / 2 + x 1 * y 4 / 2 + x 2 ^ 2 * y 0 / 12
-      - x 2 * y 0 ^ 4 / 720 + x 2 * y 0 * y 1 / 6 - x 2 * y 0 * y 2 / 12 - x 2 * y 3 / 2
-      + x 3 * y 0 * y 1 / 12 - x 3 * y 1 / 2 + x 3 * y 2 / 2 + x 4 * y 0 ^ 2 / 12
-      - x 4 * y 1 / 2 - x 5 * y 0 / 2 + x 6 + y 6 := by
-  rw [bch_eq_raw]
-  simp only [bchRaw, PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul,
-    br_0, br_1, br_2, br_3, br_4, br_5, br_6, mul_zero, add_zero, sub_zero]
-  set a0 := x 0; set a1 := x 1; set a2 := x 2; set a3 := x 3; set a4 := x 4; set a5 := x 5; set a6 := x 6
-  set b0 := y 0; set b1 := y 1; set b2 := y 2; set b3 := y 3; set b4 := y 4; set b5 := y 5; set b6 := y 6
-  ring
-
-lemma Emat_lt (x : E 7) (i j : Fin 8) (h : i < j) : Emat x i j = 0 := by
-  fin_cases i <;> fin_cases j <;> first | exact absurd h (by decide) | rfl
-
-lemma Emat_diag (x : E 7) (i : Fin 8) : Emat x i i = 1 := by
-  fin_cases i <;> rfl
-
-lemma Emat_mul_lt (x y : E 7) (i j : Fin 8) (h : i < j) :
-    (Emat x * Emat y) i j = Emat (bch x y) i j := by
-  rw [Emat_lt _ i j h, Matrix.mul_apply]
-  apply Finset.sum_eq_zero
-  intro k _
-  by_cases hik : i < k
-  · rw [Emat_lt x i k hik, zero_mul]
-  · rw [Emat_lt y k j (lt_of_le_of_lt (not_lt.mp hik) h), mul_zero]
-
-lemma Emat_mul_diag (x y : E 7) (i : Fin 8) :
-    (Emat x * Emat y) i i = Emat (bch x y) i i := by
-  rw [Emat_diag _ i, Matrix.mul_apply, Finset.sum_eq_single i]
-  · rw [Emat_diag, Emat_diag, mul_one]
-  · intro k _ hki
-    rcases lt_or_gt_of_ne hki with hlt | hgt
-    · rw [Emat_lt y k i hlt, mul_zero]
-    · rw [Emat_lt x i k hgt, zero_mul]
-  · intro h; exact (h (Finset.mem_univ i)).elim
-
-set_option maxHeartbeats 1200000 in
-lemma Emat_mul_04 (x y : E 7) (i j : Fin 8) (hi : i.val ≤ 4) (hji : j < i) :
-    (Emat x * Emat y) i j = Emat (bch x y) i j := by
-  rw [Matrix.mul_apply, Fin.sum_univ_eight]
-  fin_cases i <;> fin_cases j <;>
-    first
-    | exact absurd hi (by decide)
-    | exact absurd hji (by decide)
-    | (simp only [Emat, fin8_vals, EmatVal, bch_0, bch_1, bch_2, bch_3, bch_4]; ring)
-
-set_option maxHeartbeats 1600000 in
-lemma Emat_mul_5 (x y : E 7) (j : Fin 8) (hj : j < 5) :
-    (Emat x * Emat y) 5 j = Emat (bch x y) 5 j := by
-  rw [Matrix.mul_apply, Fin.sum_univ_eight]
-  fin_cases j <;>
-    first
-    | exact absurd hj (by decide)
-    | (simp only [Emat, fin8_vals, EmatVal, bch_0, bch_1, bch_2, bch_3, bch_4, bch_5];
-       set a0 := x 0; set a1 := x 1; set a2 := x 2; set a3 := x 3; set a4 := x 4;
-       set b0 := y 0; set b1 := y 1; set b2 := y 2; set b3 := y 3; set b4 := y 4; ring)
-
-set_option maxHeartbeats 1600000 in
-lemma Emat_mul_6 (x y : E 7) (j : Fin 8) (hj : j < 6) :
-    (Emat x * Emat y) 6 j = Emat (bch x y) 6 j := by
-  rw [Matrix.mul_apply, Fin.sum_univ_eight]
-  fin_cases j <;>
-    first
-    | exact absurd hj (by decide)
-    | (simp only [Emat, fin8_vals, EmatVal, bch_0, bch_1, bch_2, bch_3, bch_4, bch_5];
-       set a0 := x 0; set a1 := x 1; set a2 := x 2; set a3 := x 3; set a4 := x 4; set a5 := x 5;
-       set b0 := y 0; set b1 := y 1; set b2 := y 2; set b3 := y 3; set b4 := y 4; set b5 := y 5; ring)
-
-set_option maxHeartbeats 1600000 in
-lemma Emat_mul_7_gt0 (x y : E 7) (j : Fin 8) (hj1 : 1 ≤ j.val) (hj7 : j < 7) :
-    (Emat x * Emat y) 7 j = Emat (bch x y) 7 j := by
-  rw [Matrix.mul_apply, Fin.sum_univ_eight]
-  fin_cases j <;>
-    first
-    | exact absurd hj1 (by decide)
-    | exact absurd hj7 (by decide)
-    | (simp only [Emat, fin8_vals, EmatVal, bch_0, bch_1, bch_2, bch_3, bch_4, bch_5];
-       set a0 := x 0; set a1 := x 1; set a2 := x 2; set a3 := x 3; set a4 := x 4; set a5 := x 5;
-       set b0 := y 0; set b1 := y 1; set b2 := y 2; set b3 := y 3; set b4 := y 4; set b5 := y 5; ring)
-
-set_option maxHeartbeats 2400000 in
-lemma Emat_mul_7_0 (x y : E 7) :
-    (Emat x * Emat y) 7 0 = Emat (bch x y) 7 0 := by
-  rw [Matrix.mul_apply, Fin.sum_univ_eight]
-  simp only [Emat, fin8_vals, EmatVal, bch_0, bch_1, bch_2, bch_3, bch_4, bch_5, bch_6]
-  set a0 := x 0; set a1 := x 1; set a2 := x 2; set a3 := x 3; set a4 := x 4; set a5 := x 5; set a6 := x 6
-  set b0 := y 0; set b1 := y 1; set b2 := y 2; set b3 := y 3; set b4 := y 4; set b5 := y 5; set b6 := y 6
-  ring
-
-lemma Emat_mul (x y : E 7) : Emat x * Emat y = Emat (bch x y) := by
-  ext i j
-  rcases lt_trichotomy i j with hij | rfl | hji
-  · exact Emat_mul_lt x y i j hij
-  · exact Emat_mul_diag x y i
-  · by_cases hi4 : i.val ≤ 4
-    · exact Emat_mul_04 x y i j hi4 hji
-    · by_cases hi5 : i.val = 5
-      · have hi : i = 5 := Fin.ext hi5; subst hi; exact Emat_mul_5 x y j hji
-      · by_cases hi6 : i.val = 6
-        · have hi : i = 6 := Fin.ext hi6; subst hi; exact Emat_mul_6 x y j hji
-        · have hi : i = 7 := Fin.ext (by omega); subst hi
-          by_cases hj0 : j.val = 0
-          · have hj : j = 0 := Fin.ext hj0; subst hj; exact Emat_mul_7_0 x y
-          · exact Emat_mul_7_gt0 x y j (by omega) hji
-
-lemma bch_assoc (x y z : E 7) : bch (bch x y) z = bch x (bch y z) := by
-  apply Emat_inj
-  rw [← Emat_mul, ← Emat_mul, ← Emat_mul, ← Emat_mul, Matrix.mul_assoc]
-
-/-! ## 3. Commutator-to-Bracket Recovery -/
-
-def comm (u v : E 7) : E 7 := bch (bch u v) (bch (-u) (-v))
-
-structure WPoly (f : ℝ → E 7) where
-  c1 : E 7
-  c2 : E 7
-  c3 : E 7
-  c4 : E 7
-  c5 : E 7
-  c6 : E 7
-  h2 : InW 2 c2
-  h3 : InW 3 c3
-  h4 : InW 4 c4
-  h5 : InW 5 c5
-  h6 : InW 6 c6
-  eq : ∀ t : ℝ, f t = t • c1 + t ^ 2 • c2 + t ^ 3 • c3 + t ^ 4 • c4 + t ^ 5 • c5 + t ^ 6 • c6
-
-def brWPoly {f g : ℝ → E 7} (hf : WPoly f) (hg : WPoly g) : WPoly (fun t ↦ br (f t) (g t)) := by
-  have z : ∀ (a b : ℕ), 1 ≤ a → 1 ≤ b → 7 ≤ a + b → ∀ {u v : E 7},
-      InW a u → InW b v → br u v = 0 := fun _ _ ha hb hab _ _ hu hv ↦
-    inW_seven (inW_mono hab (br_inW ha hb hu hv))
-  let c2 := br hf.c1 hg.c1
-  let c3 := br hf.c1 hg.c2 + br hf.c2 hg.c1
-  let c4 := br hf.c1 hg.c3 + br hf.c2 hg.c2 + br hf.c3 hg.c1
-  let c5 := br hf.c1 hg.c4 + br hf.c2 hg.c3 + br hf.c3 hg.c2 + br hf.c4 hg.c1
-  let c6 := br hf.c1 hg.c5 + br hf.c2 hg.c4 + br hf.c3 hg.c3 + br hf.c4 hg.c2 + br hf.c5 hg.c1
-  refine ⟨0, c2, c3, c4, c5, c6, ?_, ?_, ?_, ?_, ?_, fun t ↦ ?_⟩
-  · exact br_inW (a := 1) (b := 1) le_rfl le_rfl trivial trivial
-  · exact inW_add (br_inW (a := 1) (b := 2) le_rfl (by omega) trivial hg.h2)
-      (br_inW (a := 2) (b := 1) (by omega) le_rfl hf.h2 trivial)
-  · exact inW_add (inW_add (br_inW (a := 1) (b := 3) le_rfl (by omega) trivial hg.h3)
-      (br_inW (a := 2) (b := 2) (by omega) (by omega) hf.h2 hg.h2))
-      (br_inW (a := 3) (b := 1) (by omega) le_rfl hf.h3 trivial)
-  · exact inW_add (inW_add (inW_add
-      (br_inW (a := 1) (b := 4) le_rfl (by omega) trivial hg.h4)
-      (br_inW (a := 2) (b := 3) (by omega) (by omega) hf.h2 hg.h3))
-      (br_inW (a := 3) (b := 2) (by omega) (by omega) hf.h3 hg.h2))
-      (br_inW (a := 4) (b := 1) (by omega) le_rfl hf.h4 trivial)
-  · exact inW_add (inW_add (inW_add (inW_add
-      (br_inW (a := 1) (b := 5) le_rfl (by omega) trivial hg.h5)
-      (br_inW (a := 2) (b := 4) (by omega) (by omega) hf.h2 hg.h4))
-      (br_inW (a := 3) (b := 3) (by omega) (by omega) hf.h3 hg.h3))
-      (br_inW (a := 4) (b := 2) (by omega) (by omega) hf.h4 hg.h2))
-      (br_inW (a := 5) (b := 1) (by omega) le_rfl hf.h5 trivial)
-  · rw [hf.eq t, hg.eq t]
-    simp only [br_add_left, br_add_right, br_smul_left, br_smul_right, smul_smul,
-      z 1 6 le_rfl (by omega) (by omega) trivial hg.h6,
-      z 2 5 (by omega) (by omega) (by omega) hf.h2 hg.h5,
-      z 2 6 (by omega) (by omega) (by omega) hf.h2 hg.h6,
-      z 3 4 (by omega) (by omega) (by omega) hf.h3 hg.h4,
-      z 3 5 (by omega) (by omega) (by omega) hf.h3 hg.h5,
-      z 3 6 (by omega) (by omega) (by omega) hf.h3 hg.h6,
-      z 4 3 (by omega) (by omega) (by omega) hf.h4 hg.h3,
-      z 4 4 (by omega) (by omega) (by omega) hf.h4 hg.h4,
-      z 4 5 (by omega) (by omega) (by omega) hf.h4 hg.h5,
-      z 4 6 (by omega) (by omega) (by omega) hf.h4 hg.h6,
-      z 5 2 (by omega) (by omega) (by omega) hf.h5 hg.h2,
-      z 5 3 (by omega) (by omega) (by omega) hf.h5 hg.h3,
-      z 5 4 (by omega) (by omega) (by omega) hf.h5 hg.h4,
-      z 5 5 (by omega) (by omega) (by omega) hf.h5 hg.h5,
-      z 5 6 (by omega) (by omega) (by omega) hf.h5 hg.h6,
-      z 6 1 (by omega) le_rfl (by omega) hf.h6 trivial,
-      z 6 2 (by omega) (by omega) (by omega) hf.h6 hg.h2,
-      z 6 3 (by omega) (by omega) (by omega) hf.h6 hg.h3,
-      z 6 4 (by omega) (by omega) (by omega) hf.h6 hg.h4,
-      z 6 5 (by omega) (by omega) (by omega) hf.h6 hg.h5,
-      z 6 6 (by omega) (by omega) (by omega) hf.h6 hg.h6,
-      smul_zero, add_zero, zero_add]
-    ext i
-    simp only [c2, c3, c4, c5, c6, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+/-- One parameter subgroups of the lattice are polynomial. -/
+lemma pow_poly (ψ : ℤ → NN ℤ) (hψ : ∀ a b, ψ (a + b) = ψ a * ψ b) (i : Fin 7) :
+    ∃ p : Polynomial ℝ, ∀ k : ℤ, NN.c (ψ k) i = p.eval (k : ℝ) := by
+  induction i using WellFoundedLT.induction with
+  | ind i ih =>
+    have : ∀ j, ∃ p : Polynomial ℝ, j < i → ∀ k : ℤ, NN.c (ψ k) j = p.eval (k : ℝ) := fun j => by
+      by_cases h : j < i
+      · obtain ⟨p, hp⟩ := ih j h
+        exact ⟨p, fun _ => hp⟩
+      · exact ⟨0, fun h' => absurd h' h⟩
+    choose p hp using this
+    obtain ⟨P, hP⟩ := antidiff (law (fun j => if j < i then p j else 0)
+      (fun j => Polynomial.C (NN.c (ψ 1) j)) i)
+    have hs : ∀ k : ℤ, NN.c (ψ (k + 1)) i - P.eval ((k + 1 : ℤ) : ℝ) = NN.c (ψ k) i - P.eval (k : ℝ) := by
+      intro k
+      rw [hP, hψ, NN.c_mul, law_trunc, ← Polynomial.coe_evalRingHom, map_law]
+      have : (fun j => if j < i then NN.c (ψ k) j else 0) =
+          fun j => Polynomial.evalRingHom (k : ℝ) (if j < i then p j else 0) := funext fun j => by
+        split_ifs with h
+        · simp [hp j h k]
+        · simp
+      rw [this]
+      simp
+    refine ⟨P + Polynomial.C (NN.c (ψ 0) i - P.eval ((0 : ℤ) : ℝ)), fun k => ?_⟩
+    have : NN.c (ψ k) i - P.eval (k : ℝ) = NN.c (ψ 0) i - P.eval ((0 : ℤ) : ℝ) := by
+      induction k using Int.induction_on with
+      | zero => rfl
+      | succ m hm => rw [hs, hm]
+      | pred m hm => rw [← hm, ← hs (-m - 1), sub_add_cancel]
+    simp only [Polynomial.eval_add, Polynomial.eval_C, ← this]
     ring
 
-def addWPoly {f g : ℝ → E 7} (hf : WPoly f) (hg : WPoly g) : WPoly (fun t ↦ f t + g t) where
-  c1 := hf.c1 + hg.c1
-  c2 := hf.c2 + hg.c2
-  c3 := hf.c3 + hg.c3
-  c4 := hf.c4 + hg.c4
-  c5 := hf.c5 + hg.c5
-  c6 := hf.c6 + hg.c6
-  h2 := inW_add hf.h2 hg.h2
-  h3 := inW_add hf.h3 hg.h3
-  h4 := inW_add hf.h4 hg.h4
-  h5 := inW_add hf.h5 hg.h5
-  h6 := inW_add hf.h6 hg.h6
-  eq t := by rw [hf.eq t, hg.eq t]; simp only [smul_add]; abel
-
-def subWPoly {f g : ℝ → E 7} (hf : WPoly f) (hg : WPoly g) : WPoly (fun t ↦ f t - g t) where
-  c1 := hf.c1 - hg.c1
-  c2 := hf.c2 - hg.c2
-  c3 := hf.c3 - hg.c3
-  c4 := hf.c4 - hg.c4
-  c5 := hf.c5 - hg.c5
-  c6 := hf.c6 - hg.c6
-  h2 := by rw [sub_eq_add_neg]; exact inW_add hf.h2 (by simpa using inW_smul (-1) hg.h2)
-  h3 := by rw [sub_eq_add_neg]; exact inW_add hf.h3 (by simpa using inW_smul (-1) hg.h3)
-  h4 := by rw [sub_eq_add_neg]; exact inW_add hf.h4 (by simpa using inW_smul (-1) hg.h4)
-  h5 := by rw [sub_eq_add_neg]; exact inW_add hf.h5 (by simpa using inW_smul (-1) hg.h5)
-  h6 := by rw [sub_eq_add_neg]; exact inW_add hf.h6 (by simpa using inW_smul (-1) hg.h6)
-  eq t := by rw [hf.eq t, hg.eq t]; simp only [smul_sub]; abel
-
-def smulWPoly (c : ℝ) {f : ℝ → E 7} (hf : WPoly f) : WPoly (fun t ↦ c • f t) where
-  c1 := c • hf.c1
-  c2 := c • hf.c2
-  c3 := c • hf.c3
-  c4 := c • hf.c4
-  c5 := c • hf.c5
-  c6 := c • hf.c6
-  h2 := inW_smul c hf.h2
-  h3 := inW_smul c hf.h3
-  h4 := inW_smul c hf.h4
-  h5 := inW_smul c hf.h5
-  h6 := inW_smul c hf.h6
-  eq t := by rw [hf.eq t]; simp only [smul_add, smul_comm c]
-
-def bchWPoly {f g : ℝ → E 7} (hf : WPoly f) (hg : WPoly g) : WPoly (fun t ↦ bch (f t) (g t)) :=
-  let b1 := brWPoly hf hg
-  let bx := brWPoly hf b1
-  let by_ := brWPoly hg b1
-  let bxx := brWPoly hf bx
-  let byx := brWPoly hg bx
-  let byy := brWPoly hg by_
-  let bxxx := brWPoly hf bxx
-  let byxx := brWPoly hg bxx
-  let bxyx := brWPoly hf byx
-  let byyx := brWPoly hg byx
-  let bxyy := brWPoly hf byy
-  let byyy := brWPoly hg byy
-  let raw := addWPoly (addWPoly (addWPoly (addWPoly (subWPoly (addWPoly (subWPoly (addWPoly (subWPoly
-    (subWPoly (subWPoly (addWPoly (addWPoly (addWPoly hf hg) (smulWPoly (1 / 2) b1))
-      (smulWPoly (1 / 12) bx)) (smulWPoly (1 / 12) by_)) (smulWPoly (1 / 24) byx))
-      (smulWPoly (1 / 720) bxxx)) (smulWPoly (1 / 360) byxx)) (smulWPoly (1 / 120) bxyx))
-      (smulWPoly (1 / 120) byyx)) (smulWPoly (1 / 360) bxyy)) (smulWPoly (1 / 720) byyy))
-      (smulWPoly (1 / 1440) (brWPoly hg bxxx))) (smulWPoly (1 / 360) (brWPoly hg byxx)))
-      (smulWPoly (1 / 1440) (brWPoly hg byyx))
-  { c1 := raw.c1, c2 := raw.c2, c3 := raw.c3, c4 := raw.c4, c5 := raw.c5, c6 := raw.c6,
-    h2 := raw.h2, h3 := raw.h3, h4 := raw.h4, h5 := raw.h5, h6 := raw.h6,
-    eq := fun t ↦ (bch_eq_raw (f t) (g t)).trans (raw.eq t) }
-
-lemma bchWPoly_c1 {f g : ℝ → E 7} (hf : WPoly f) (hg : WPoly g) :
-    (bchWPoly hf hg).c1 = hf.c1 + hg.c1 := by
-  simp [bchWPoly, addWPoly, subWPoly, smulWPoly, brWPoly]
-
-lemma bchWPoly_c2 {f g : ℝ → E 7} (hf : WPoly f) (hg : WPoly g) :
-    (bchWPoly hf hg).c2 = hf.c2 + hg.c2 + (1 / 2 : ℝ) • br hf.c1 hg.c1 := by
-  simp [bchWPoly, addWPoly, subWPoly, smulWPoly, brWPoly, br_zero_right]
-
-lemma comm_recovery (u v : E 7) :
-    let s : ℝ → E 7 := fun m ↦ comm (m • u) (m • v) + comm ((-m) • u) ((-m) • v)
-    br u v = (3 / 4 : ℝ) • s 1 - (3 / 40 : ℝ) • s 2 + (1 / 180 : ℝ) • s 3 := by
-  let linW (x : E 7) : WPoly (fun t : ℝ ↦ t • x) :=
-    ⟨x, 0, 0, 0, 0, 0, inW_zero 2, inW_zero 3, inW_zero 4, inW_zero 5, inW_zero 6,
-      fun t ↦ by simp⟩
-  let p := bchWPoly (linW u) (linW v)
-  let q := bchWPoly (linW (-u)) (linW (-v))
-  let r := bchWPoly p q
-  have h1 : r.c1 = 0 := by
-    simp only [r, p, q, bchWPoly_c1, linW]; abel
-  have h2 : r.c2 = br u v := by
-    simp only [r, p, q, bchWPoly_c2, bchWPoly_c1, linW, add_zero, zero_add]
-    have hneg : br (-u) (-v) = br u v := by rw [br_neg_left, br_neg_right, neg_neg]
-    have hself : br (u + v) (-u + -v) = 0 := by
-      rw [show -u + -v = -(u + v) by abel, br_neg_right, br_self, neg_zero]
-    rw [hneg, hself, smul_zero, add_zero, ← add_smul]
-    norm_num
-  have hreq (t : ℝ) : comm (t • u) (t • v) =
-      t ^ 2 • br u v + t ^ 3 • r.c3 + t ^ 4 • r.c4 + t ^ 5 • r.c5 + t ^ 6 • r.c6 := by
-    have eq := r.eq t
-    rw [h1, h2, smul_zero, zero_add] at eq
-    simpa [comm, smul_neg] using eq
-  dsimp only
-  rw [hreq 1, hreq (-1), hreq 2, hreq (-2), hreq 3, hreq (-3)]
-  ext i
-  simp only [PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
-  ring
-
-/-! ## 4. Lattice `Γ`, Malcev Extension, Fundamental Domain `Q`, Jacobians = 1 -/
-
-def IsIntMult (m : ℕ) (x : E 7) : Prop :=
-  ∀ i : Fin 7, ∃ k : ℤ, x i = (m : ℝ) * (k : ℝ)
-
-lemma isIntMult_zero (m : ℕ) : IsIntMult m 0 :=
-  fun _ ↦ ⟨0, by simp⟩
-
-lemma isIntMult_neg {m : ℕ} {x : E 7} (hx : IsIntMult m x) : IsIntMult m (-x) := fun i ↦ by
-  obtain ⟨k, hk⟩ := hx i
-  exact ⟨-k, by simp [hk]⟩
-
-lemma isIntMult_add {m : ℕ} {x y : E 7} (hx : IsIntMult m x) (hy : IsIntMult m y) :
-    IsIntMult m (x + y) := fun i ↦ by
-  obtain ⟨k, hk⟩ := hx i
-  obtain ⟨l, hl⟩ := hy i
-  exact ⟨k + l, by simp [hk, hl]; ring⟩
-
-lemma isIntMult_sub {m : ℕ} {x y : E 7} (hx : IsIntMult m x) (hy : IsIntMult m y) :
-    IsIntMult m (x - y) := by
-  rw [sub_eq_add_neg]; exact isIntMult_add hx (isIntMult_neg hy)
-
-lemma isIntMult_br {m n : ℕ} {x y : E 7} (hx : IsIntMult m x) (hy : IsIntMult n y) :
-    IsIntMult (m * n) (br x y) := by
-  intro i
-  choose kx hkx using hx
-  choose ky hky using hy
-  fin_cases i
-  · exact ⟨0, by simp [br]⟩
-  · exact ⟨0, by simp [br]⟩
-  · exact ⟨kx 0 * ky 1 - kx 1 * ky 0, by change x 0 * y 1 - x 1 * y 0 = _; rw [hkx, hkx, hky, hky]; push_cast; ring⟩
-  · exact ⟨kx 0 * ky 2 - kx 2 * ky 0, by change x 0 * y 2 - x 2 * y 0 = _; rw [hkx, hkx, hky, hky]; push_cast; ring⟩
-  · exact ⟨kx 0 * ky 3 - kx 3 * ky 0, by change x 0 * y 3 - x 3 * y 0 = _; rw [hkx, hkx, hky, hky]; push_cast; ring⟩
-  · exact ⟨kx 0 * ky 4 - kx 4 * ky 0 + kx 1 * ky 2 - kx 2 * ky 1, by
-      change x 0 * y 4 - x 4 * y 0 + x 1 * y 2 - x 2 * y 1 = _
-      rw [hkx, hkx, hkx, hkx, hky, hky, hky, hky]; push_cast; ring⟩
-  · exact ⟨kx 0 * ky 5 - kx 5 * ky 0 + kx 1 * ky 3 - kx 3 * ky 1 + kx 1 * ky 4 - kx 4 * ky 1
-      - (kx 2 * ky 3 - kx 3 * ky 2), by
-      change x 0 * y 5 - x 5 * y 0 + x 1 * y 3 - x 3 * y 1 + x 1 * y 4 - x 4 * y 1
-        - (x 2 * y 3 - x 3 * y 2) = _
-      rw [hkx, hkx, hkx, hkx, hkx, hkx, hky, hky, hky, hky, hky, hky]; push_cast; ring⟩
-
-lemma isIntMult_div {m d q : ℕ} {x : E 7} (h : m = d * (30 * q)) (hd : d ≠ 0) (hx : IsIntMult m x) :
-    IsIntMult 30 ((1 / (d : ℝ)) • x) := fun i ↦ by
-  obtain ⟨k, hk⟩ := hx i
-  refine ⟨(q : ℤ) * k, ?_⟩
-  simp only [PiLp.smul_apply, smul_eq_mul, hk, h]
-  have hd' : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hd
-  push_cast
-  field_simp [hd']
-
-def IsLat (x : E 7) : Prop := IsIntMult 30 x
-
-lemma isLat_bch {x y : E 7} (hx : IsLat x) (hy : IsLat y) : IsLat (bch x y) := by
-  have hb1 : IsIntMult (30 * 30) (br x y) := isIntMult_br hx hy
-  have hbx : IsIntMult (30 * (30 * 30)) (br x (br x y)) := isIntMult_br hx hb1
-  have hby : IsIntMult (30 * (30 * 30)) (br y (br x y)) := isIntMult_br hy hb1
-  have hbxx : IsIntMult (30 * (30 * (30 * 30))) (br x (br x (br x y))) := isIntMult_br hx hbx
-  have hbyx : IsIntMult (30 * (30 * (30 * 30))) (br y (br x (br x y))) := isIntMult_br hy hbx
-  have hbyy : IsIntMult (30 * (30 * (30 * 30))) (br y (br y (br x y))) := isIntMult_br hy hby
-  have hbxxx := isIntMult_br hx hbxx
-  have hbyxx := isIntMult_br hy hbxx
-  have hbxyx := isIntMult_br hx hbyx
-  have hbyyx := isIntMult_br hy hbyx
-  have hbxyy := isIntMult_br hx hbyy
-  have hbyyy := isIntMult_br hy hbyy
-  have hyxxx := isIntMult_br hy hbxxx
-  have hyyxx := isIntMult_br hy hbyxx
-  have hyyyx := isIntMult_br hy hbyyx
-  rw [bch_eq_raw]; unfold bchRaw
-  exact isIntMult_add
-    (isIntMult_add
-      (isIntMult_add
-        (isIntMult_add
-          (isIntMult_sub
-            (isIntMult_add
-              (isIntMult_sub
-                (isIntMult_add
-                  (isIntMult_sub
-                    (isIntMult_sub
-                      (isIntMult_sub
-                        (isIntMult_add
-                          (isIntMult_add (isIntMult_add hx hy)
-                            (isIntMult_div (d := 2) (q := 15) (by norm_num) (by norm_num) hb1))
-                          (isIntMult_div (d := 12) (q := 75) (by norm_num) (by norm_num) hbx))
-                        (isIntMult_div (d := 12) (q := 75) (by norm_num) (by norm_num) hby))
-                      (isIntMult_div (d := 24) (q := 1125) (by norm_num) (by norm_num) hbyx))
-                    (isIntMult_div (d := 720) (q := 1125) (by norm_num) (by norm_num) hbxxx))
-                  (isIntMult_div (d := 360) (q := 2250) (by norm_num) (by norm_num) hbyxx))
-                (isIntMult_div (d := 120) (q := 6750) (by norm_num) (by norm_num) hbxyx))
-              (isIntMult_div (d := 120) (q := 6750) (by norm_num) (by norm_num) hbyyx))
-            (isIntMult_div (d := 360) (q := 2250) (by norm_num) (by norm_num) hbxyy))
-          (isIntMult_div (d := 720) (q := 1125) (by norm_num) (by norm_num) hbyyy))
-        (isIntMult_div (d := 1440) (q := 16875) (by norm_num) (by norm_num) hyxxx))
-      (isIntMult_div (d := 360) (q := 67500) (by norm_num) (by norm_num) hyyxx))
-    (isIntMult_div (d := 1440) (q := 16875) (by norm_num) (by norm_num) hyyyx)
-
-abbrev Γ := {x : E 7 // IsLat x}
-
-instance : One Γ := ⟨⟨0, isIntMult_zero 30⟩⟩
-instance : Mul Γ := ⟨fun a b ↦ ⟨bch a.1 b.1, isLat_bch a.2 b.2⟩⟩
-instance : Inv Γ := ⟨fun a ↦ ⟨-a.1, isIntMult_neg a.2⟩⟩
-
-@[simp] lemma gam_one_val : (1 : Γ).1 = 0 := rfl
-@[simp] lemma gam_mul_val (a b : Γ) : (a * b).1 = bch a.1 b.1 := rfl
-@[simp] lemma gam_inv_val (a : Γ) : a⁻¹.1 = -a.1 := rfl
-
-instance : Group Γ where
-  mul_assoc a b c := Subtype.ext (bch_assoc a.1 b.1 c.1)
-  one_mul a := Subtype.ext (bch_zero_left a.1)
-  mul_one a := Subtype.ext (bch_zero_right a.1)
-  inv_mul_cancel a := Subtype.ext (bch_neg_self a.1)
-
-lemma gam_zpow_val (a : Γ) (m : ℤ) : (a ^ m).1 = (m : ℝ) • a.1 := by
-  have hnat (n : ℕ) : (a ^ n).1 = (n : ℝ) • a.1 := by
-    induction n with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, gam_mul_val, ih]
-      have h := bch_smul_self (k : ℝ) 1 a.1
-      rw [one_smul] at h
-      rw [h]; push_cast; rfl
-  cases m with
-  | ofNat n => simpa using hnat n
-  | negSucc n =>
-    rw [zpow_negSucc, gam_inv_val, hnat (n + 1)]
-    push_cast; rw [← neg_smul]
-
-def gen (i : Fin 7) : Γ := ⟨(30 : ℝ) • B 7 i, fun j ↦ by
-  by_cases h : i = j
-  · subst h; exact ⟨1, by simp [basis_apply]⟩
-  · exact ⟨0, by simp [basis_apply, h]⟩⟩
-
-/-! ### Malcev Extension Theorem -/
-
-set_option maxHeartbeats 800000 in
-lemma malcev_ext (φ : Γ →* Γ) :
-    ∃ L : E 7 →ₗ[ℝ] E 7,
-      (∀ x y, L (br x y) = br (L x) (L y)) ∧
-      (∀ γ : Γ, L γ.1 = (φ γ).1) ∧
-      (L.det = 0 ∨ L.det = 1) ∧
-      (L.det = 1 → ∀ γ : Γ, ∃ δ : Γ, L δ.1 = γ.1) := by
-  let L : E 7 →ₗ[ℝ] E 7 := (B 7).constr ℝ (fun i ↦ (1 / 30 : ℝ) • (φ (gen i)).1)
-  have hLgen (i : Fin 7) : L (gen i).1 = (φ (gen i)).1 := by
-    change L ((30 : ℝ) • B 7 i) = (φ (gen i)).1
-    rw [map_smul, Module.Basis.constr_basis, smul_smul]
-    norm_num
-  let InV (k : ℕ) (x : E 7) : Prop := ∀ j : Fin 7, j.val < k → x j = 0
-  have hbrV {k : ℕ} {x y : E 7} (hx : InV k x) (hy : InV k y) : InV (k + 1) (br x y) := by
-    intro j hj
-    have hz : br x y j = br 0 0 j := by
-      apply br_coord_indep
-      · intro r hr; simp [hx r (by omega)]
-      · intro r hr; simp [hy r (by omega)]
-    rw [hz, br_zero_left]; rfl
-  have hbchV {k : ℕ} {x y : E 7} (hx : InV k x) (hy : InV k y) : InV k (bch x y) := by
-    intro j hj
-    have h := bch_coord_indep (i := j) (x₁ := x) (x₂ := 0) (y₁ := y) (y₂ := 0)
-      (fun r hr ↦ by simp [hx r (by omega)]) (fun r hr ↦ by simp [hy r (by omega)])
-    rw [bch_zero_left] at h
-    have hx0 := hx j hj
-    have hy0 := hy j hj
-    simp only [PiLp.zero_apply, sub_zero] at h
-    linarith
-  have hcommV {k : ℕ} {x y : E 7} (hx : InV k x) (hy : InV k y) : InV (k + 1) (comm x y) := by
-    intro j hj
-    by_cases hjk : j.val < k
-    · exact hbchV (hbchV hx hy) (hbchV (fun r hr ↦ by simp [hx r hr]) (fun r hr ↦ by simp [hy r hr])) j hjk
-    · have hjeq : j.val = k := by omega
-      have h1 := bch_coord_indep (i := j) (x₁ := x) (x₂ := 0) (y₁ := y) (y₂ := 0)
-        (fun r hr ↦ by simp [hx r (by omega)]) (fun r hr ↦ by simp [hy r (by omega)])
-      have h2 := bch_coord_indep (i := j) (x₁ := -x) (x₂ := 0) (y₁ := -y) (y₂ := 0)
-        (fun r hr ↦ by simp [hx r (by omega)]) (fun r hr ↦ by simp [hy r (by omega)])
-      have h3 := bch_coord_indep (i := j) (x₁ := bch x y) (x₂ := 0) (y₁ := bch (-x) (-y)) (y₂ := 0)
-        (fun r hr ↦ by
-          have hrk : r.val < k := by omega
-          exact hbchV hx hy r hrk)
-        (fun r hr ↦ by
-          have hrk : r.val < k := by omega
-          exact hbchV (fun s hs ↦ by simp [hx s hs]) (fun s hs ↦ by simp [hy s hs]) r hrk)
-      rw [bch_zero_left] at h1 h2 h3
-      simp only [PiLp.zero_apply, PiLp.neg_apply, sub_zero] at h1 h2 h3
-      change bch (bch x y) (bch (-x) (-y)) j = 0
-      linarith
-  have hind : ∀ d : ℕ, d ≤ 7 →
-      (∀ x y : E 7, InV (7 - d) x → InV (7 - d) y → L (br x y) = br (L x) (L y)) ∧
-      (∀ γ : Γ, InV (7 - d) γ.1 → L γ.1 = (φ γ).1) := by
-    intro d hd
-    induction d with
-    | zero =>
-      refine ⟨fun x y hx hy ↦ ?_, fun γ hγ ↦ ?_⟩
-      · have hx0 : x = 0 := by ext i; exact hx i i.isLt
-        have hy0 : y = 0 := by ext i; exact hy i i.isLt
-        simp [hx0, hy0, br_zero_left]
-      · have hγ0 : γ = 1 := Subtype.ext (by ext i; exact hγ i i.isLt)
-        simp [hγ0]
-    | succ d ih =>
-      obtain ⟨ih_br, ih_phi⟩ := ih (by omega)
-      set k : ℕ := 7 - (d + 1) with hk_def
-      have hk_lt : k < 7 := by omega
-      have hk_succ : 7 - d = k + 1 := by omega
-      rw [hk_succ] at ih_br ih_phi
-      let fk : Fin 7 := ⟨k, hk_lt⟩
-      have hfk_val : fk.val = k := rfl
-      have hbr_gen : ∀ fi : Fin 7, k < fi.val →
-          L (br (gen fk).1 (gen fi).1) = br (L (gen fk).1) (L (gen fi).1) := by
-        intro fi hfi
-        have hcomm_eq (m : ℤ) : L (comm ((m : ℝ) • (gen fk).1) ((m : ℝ) • (gen fi).1)) =
-            comm ((m : ℝ) • L (gen fk).1) ((m : ℝ) • L (gen fi).1) := by
-          let g1 : Γ := gen fk ^ m
-          let g2 : Γ := gen fi ^ m
-          let gc : Γ := (g1 * g2) * (g1⁻¹ * g2⁻¹)
-          have hgc_val : gc.1 = comm ((m : ℝ) • (gen fk).1) ((m : ℝ) • (gen fi).1) := by
-            simp only [gc, g1, g2, comm, gam_mul_val, gam_inv_val, gam_zpow_val]
-          have hgc_V : InV (k + 1) gc.1 := by
-            rw [hgc_val]
-            apply hcommV
-            · intro j hj
-              have hne : fk ≠ j := fun h ↦ by rw [← h, hfk_val] at hj; omega
-              simp [gen, basis_apply, hne]
-            · intro j hj
-              have hne : fi ≠ j := fun h ↦ by rw [← h] at hj; omega
-              simp [gen, basis_apply, hne]
-          rw [← hgc_val, ih_phi gc hgc_V]
-          have hφc : φ gc = (φ (gen fk) ^ m * φ (gen fi) ^ m) * ((φ (gen fk) ^ m)⁻¹ * (φ (gen fi) ^ m)⁻¹) := by
-            simp only [gc, g1, g2, map_mul, map_inv, map_zpow]
-          rw [hφc]
-          simp only [comm, gam_mul_val, gam_inv_val, gam_zpow_val, hLgen]
-        have hrec1 := comm_recovery (gen fk).1 (gen fi).1
-        have hrec2 := comm_recovery (L (gen fk).1) (L (gen fi).1)
-        dsimp only at hrec1 hrec2
-        rw [hrec1, hrec2]
-        simp only [map_add, map_sub, map_smul]
-        have heq1 := hcomm_eq 1
-        have heqm1 := hcomm_eq (-1)
-        have heq2 := hcomm_eq 2
-        have heqm2 := hcomm_eq (-2)
-        have heq3 := hcomm_eq 3
-        have heqm3 := hcomm_eq (-3)
-        push_cast at heq1 heqm1 heq2 heqm2 heq3 heqm3
-        rw [heq1, heqm1, heq2, heqm2, heq3, heqm3]
-      have hbr_k : ∀ x y : E 7, InV k x → InV k y → L (br x y) = br (L x) (L y) := by
-        have hdecomp (z : E 7) (hz : InV k z) :
-            z = (z fk / 30) • (gen fk).1 + (z - (z fk / 30) • (gen fk).1) ∧
-            InV (k + 1) (z - (z fk / 30) • (gen fk).1) := by
-          refine ⟨by abel, fun j hj ↦ ?_⟩
-          by_cases hjk : j.val < k
-          · have hne : fk ≠ j := fun h ↦ by rw [← h, hfk_val] at hjk; omega
-            simp [hz j hjk, gen, basis_apply, hne]
-          · have hjeq : j = fk := Fin.ext (by rw [hfk_val]; omega)
-            subst hjeq
-            simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, gen, basis_apply, ↓reduceIte]
-            ring
-        have hbr_fk_V (w : E 7) (hw : InV (k + 1) w) :
-            L (br (gen fk).1 w) = br (L (gen fk).1) (L w) := by
-          have hw_sum : w = ∑ i : Fin 7, (if k < i.val then (w i / 30) • (gen i).1 else 0) := by
-            ext j
-            rw [WithLp.ofLp_sum, Finset.sum_apply]
-            rw [Finset.sum_eq_single j]
-            · split_ifs with hkj
-              · simp only [PiLp.smul_apply, smul_eq_mul, gen, basis_apply, ↓reduceIte]; ring
-              · exact hw j (by omega)
-            · intro i _ hij
-              split_ifs
-              · simp only [PiLp.smul_apply, smul_eq_mul, gen, basis_apply, hij, ↓reduceIte]; ring
-              · rfl
-            · intro h; exact (h (Finset.mem_univ j)).elim
-          rw [hw_sum]
-          have hsum_br : ∀ s : Finset (Fin 7),
-              L (br (gen fk).1 (∑ i ∈ s, if k < i.val then (w i / 30) • (gen i).1 else 0)) =
-              br (L (gen fk).1) (L (∑ i ∈ s, if k < i.val then (w i / 30) • (gen i).1 else 0)) := by
-            intro s
-            induction s using Finset.cons_induction with
-            | empty => simp [br_zero_right]
-            | cons a s' ha ihs =>
-              simp only [Finset.sum_cons]
-              rw [br_add_right, map_add, map_add, br_add_right, ihs]
-              congr 1
-              split_ifs with hka
-              · rw [br_smul_right, map_smul, map_smul, br_smul_right, hbr_gen a hka]
-              · simp [br_zero_right]
-          exact hsum_br Finset.univ
-        intro x y hx hy
-        obtain ⟨hx_eq, hx'⟩ := hdecomp x hx
-        obtain ⟨hy_eq, hy'⟩ := hdecomp y hy
-        set x' := x - (x fk / 30) • (gen fk).1
-        set y' := y - (y fk / 30) • (gen fk).1
-        conv_lhs => rw [hx_eq, hy_eq]
-        conv_rhs => rw [hx_eq, hy_eq]
-        simp only [br_add_left, br_add_right, br_smul_left, br_smul_right, br_self,
-          map_add, map_smul, smul_zero, add_zero, zero_add]
-        rw [hbr_fk_V y' hy', br_skew (gen fk).1 x', br_skew (L (gen fk).1) (L x'),
-          map_neg, hbr_fk_V x' hx', ih_br x' y' hx' hy']
-      have hbch_k (x y : E 7) (hx : InV k x) (hy : InV k y) :
-          L (bch x y) = bch (L x) (L y) := by
-        have hstep {u v : E 7} (hu : InV k u) (hv : InV k v) :
-            InV k (br u v) ∧ L (br u v) = br (L u) (L v) :=
-          ⟨fun j hj ↦ hbrV hu hv j (by omega), hbr_k u v hu hv⟩
-        obtain ⟨hb1, lb1⟩ := hstep hx hy
-        obtain ⟨hbx, lbx⟩ := hstep hx hb1
-        obtain ⟨hby, lby⟩ := hstep hy hb1
-        obtain ⟨hbxx, lbxx⟩ := hstep hx hbx
-        obtain ⟨hbyx, lbyx⟩ := hstep hy hbx
-        obtain ⟨hbyy, lbyy⟩ := hstep hy hby
-        obtain ⟨hbxxx, lbxxx⟩ := hstep hx hbxx
-        obtain ⟨hbyxx, lbyxx⟩ := hstep hy hbxx
-        obtain ⟨_, lbxyx⟩ := hstep hx hbyx
-        obtain ⟨hbyyx, lbyyx⟩ := hstep hy hbyx
-        obtain ⟨_, lbxyy⟩ := hstep hx hbyy
-        obtain ⟨_, lbyyy⟩ := hstep hy hbyy
-        obtain ⟨_, lbyxxx⟩ := hstep hy hbxxx
-        obtain ⟨_, lbyyxx⟩ := hstep hy hbyxx
-        obtain ⟨_, lbyyyx⟩ := hstep hy hbyyx
-        rw [bch_eq_raw, bch_eq_raw]
-        simp only [bchRaw, map_add, map_sub, map_smul]
-        rw [lbyyyx, lbyyxx, lbyxxx, lbyyy, lbxyy, lbyyx, lbxyx, lbyxx, lbxxx, lbyy, lbyx, lbxx, lby, lbx, lb1]
-      refine ⟨hbr_k, fun γ hγ ↦ ?_⟩
-      obtain ⟨m, hm⟩ := γ.2 fk
-      let g0 : Γ := gen fk ^ m
-      let w : Γ := g0⁻¹ * γ
-      have hg0_V : InV k g0.1 := by
-        intro j hj
-        have hne : fk ≠ j := fun h ↦ by rw [← h, hfk_val] at hj; omega
-        simp [g0, gam_zpow_val, gen, basis_apply, hne]
-      have hw_V : InV (k + 1) w.1 := by
-        intro j hj
-        by_cases hjk : j.val < k
-        · exact hbchV (fun r hr ↦ by simp [hg0_V r hr]) hγ j hjk
-        · have hjeq : j = fk := Fin.ext (by rw [hfk_val]; omega)
-          subst hjeq
-          have h := bch_coord_indep (i := fk) (x₁ := -g0.1) (x₂ := 0) (y₁ := γ.1) (y₂ := 0)
-            (fun r hr ↦ by simp [hg0_V r (by rw [← hfk_val]; exact hr)])
-            (fun r hr ↦ by simp [hγ r (by rw [← hfk_val]; exact hr)])
-          rw [bch_zero_left] at h
-          simp only [PiLp.zero_apply, PiLp.neg_apply, sub_zero] at h
-          change bch (-g0.1) γ.1 fk = 0
-          have hg0k : g0.1 fk = 30 * (m : ℝ) := by
-            simp only [g0, gam_zpow_val, PiLp.smul_apply, smul_eq_mul, gen, basis_apply, ↓reduceIte]; ring
-          push_cast at hm
-          linarith
-      have hγ_eq : γ = g0 * w := by simp [w]
-      rw [hγ_eq, gam_mul_val, map_mul, gam_mul_val]
-      change L (bch g0.1 w.1) = bch (φ g0).1 (φ w).1
-      rw [hbch_k g0.1 w.1 hg0_V (fun j hj ↦ hw_V j (by omega))]
-      rw [ih_phi w hw_V]
-      congr 1
-      simp only [g0, map_zpow, gam_zpow_val, map_smul, hLgen]
-  obtain ⟨hbr_all, hphi_all⟩ := hind 7 le_rfl
-  have hLbr : ∀ x y, L (br x y) = br (L x) (L y) :=
-    fun x y ↦ hbr_all x y (fun j hj ↦ by omega) (fun j hj ↦ by omega)
-  have hLphi : ∀ γ : Γ, L γ.1 = (φ γ).1 :=
-    fun γ ↦ hphi_all γ (fun j hj ↦ by omega)
-  have hdet := aut_det L hLbr
-  refine ⟨L, hLbr, hLphi, hdet, fun hdet1 γ ↦ ?_⟩
-  have hAint (i j : Fin 7) : ∃ k : ℤ, L (B 7 j) i = (k : ℝ) := by
-    obtain ⟨k, hk⟩ := (φ (gen j)).2 i
-    refine ⟨k, ?_⟩
-    have h1 : L (B 7 j) = (1 / 30 : ℝ) • (φ (gen j)).1 := by
-      change ((B 7).constr ℝ fun t ↦ (1 / 30 : ℝ) • (φ (gen t)).1) (B 7 j) = _
-      rw [Module.Basis.constr_basis]
-    rw [h1]
-    simp only [PiLp.smul_apply, smul_eq_mul, hk]
-    push_cast; ring
-  choose Az hAz using hAint
-  let A : Matrix (Fin 7) (Fin 7) ℤ := fun i j ↦ Az i j
-  have hAcast : A.map (Int.cast : ℤ → ℝ) = LinearMap.toMatrix (B 7) (B 7) L := by
-    ext i j
-    change (Az i j : ℝ) = LinearMap.toMatrix (B 7) (B 7) L i j
-    rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr]
-    exact (hAz i j).symm
-  have hAdet : A.det = 1 := by
-    have h : ((Int.castRingHom ℝ) A.det) = 1 := by
-      rw [RingHom.map_det]
-      change (A.map (Int.cast : ℤ → ℝ)).det = 1
-      rw [hAcast, LinearMap.det_toMatrix, hdet1]
-    simpa using h
-  let Bz : Matrix (Fin 7) (Fin 7) ℤ := A.adjugate
-  have hAB : A * Bz = 1 := by
-    rw [Matrix.mul_adjugate, hAdet, one_smul]
-  choose γz hγz using γ.2
-  let δz : Fin 7 → ℤ := Bz.mulVec γz
-  let δv : E 7 := WithLp.toLp 2 fun i ↦ 30 * (δz i : ℝ)
-  have hδlat : IsLat δv := fun i ↦ ⟨δz i, rfl⟩
-  refine ⟨⟨δv, hδlat⟩, ?_⟩
-  change L δv = γ.1
-  have hδsum : δv = ∑ j : Fin 7, (30 * (δz j : ℝ)) • B 7 j := by
-    ext i
-    rw [WithLp.ofLp_sum, Finset.sum_apply]
-    rw [Finset.sum_eq_single i]
-    · simp [δv, basis_apply]
-    · intro j _ hji; simp [basis_apply, hji]
-    · intro h; exact (h (Finset.mem_univ i)).elim
-  rw [hδsum, map_sum]
-  ext i
-  rw [WithLp.ofLp_sum, Finset.sum_apply]
-  simp only [map_smul, PiLp.smul_apply, smul_eq_mul, hAz, hγz]
-  have hmul : ∑ j : Fin 7, (Az i j : ℝ) * (δz j : ℝ) = (γz i : ℝ) := by
-    have hZ : ∑ j : Fin 7, A i j * δz j = γz i := by
-      change (A.mulVec (Bz.mulVec γz)) i = γz i
-      rw [Matrix.mulVec_mulVec, hAB, Matrix.one_mulVec]
-    exact_mod_cast hZ
-  push_cast
-  calc
-    ∑ x : Fin 7, 30 * (δz x : ℝ) * (Az i x : ℝ)
-        = 30 * ∑ x : Fin 7, (Az i x : ℝ) * (δz x : ℝ) := by rw [Finset.mul_sum]; congr 1; ext x; ring
-    _ = 30 * (γz i : ℝ) := by rw [hmul]
-
-/-! ## 5. Fundamental Domain `Q`, Proper Discontinuity, Jacobians = 1 -/
-
-instance : SMul Γ (E 7) := ⟨fun γ x ↦ bch γ.1 x⟩
-@[simp] lemma gam_smul_def (γ : Γ) (x : E 7) : γ • x = bch γ.1 x := rfl
-
-instance : MulAction Γ (E 7) where
-  one_smul x := bch_zero_left x
-  mul_smul a b x := bch_assoc a.1 b.1 x
-
-lemma contDiff_leftMul (a : E 7) : ContDiff ℝ ∞ (fun x : E 7 ↦ bch a x) := by
-  have h : (fun x : E 7 ↦ bch a x) = (fun p : E 7 × E 7 ↦ bch p.1 p.2) ∘ (fun x : E 7 ↦ (a, x)) := rfl
-  rw [h]
-  exact contDiff_bch.comp (contDiff_const.prodMk contDiff_id)
-
-lemma contDiff_rightMul (b : E 7) : ContDiff ℝ ∞ (fun x : E 7 ↦ bch x b) := by
-  have h : (fun x : E 7 ↦ bch x b) = (fun p : E 7 × E 7 ↦ bch p.1 p.2) ∘ (fun x : E 7 ↦ (x, b)) := rfl
-  rw [h]
-  exact contDiff_bch.comp (contDiff_id.prodMk contDiff_const)
-
-instance : ContinuousConstSMul Γ (E 7) := ⟨fun γ ↦ (contDiff_leftMul γ.1).continuous⟩
-
-instance : IsCancelSMul Γ (E 7) := isCancelSMul_iff_eq_one_of_smul_eq.mpr fun γ x h ↦ by
-  apply Subtype.ext
-  have h1 := congrArg (fun z ↦ bch z (-x)) h
-  dsimp only [gam_smul_def] at h1
-  rw [bch_assoc, bch_self_neg, bch_zero_right] at h1
-  exact h1
-
-instance : ProperlyDiscontinuousSMul Γ (E 7) := by
-  rw [properlyDiscontinuousSMul_iff]
-  intro K L hK hL
-  have hF : Continuous (fun p : E 7 × E 7 ↦ bch p.1 (-p.2)) := by
-    have h : (fun p : E 7 × E 7 ↦ bch p.1 (-p.2)) =
-        (fun p : E 7 × E 7 ↦ bch p.1 p.2) ∘ (fun p : E 7 × E 7 ↦ (p.1, -p.2)) := rfl
-    rw [h]
-    exact contDiff_bch.continuous.comp (continuous_fst.prodMk continuous_snd.neg)
-  have hcomp : IsCompact ((fun p : E 7 × E 7 ↦ bch p.1 (-p.2)) '' (L ×ˢ K)) :=
-    (hL.prod hK).image hF
-  obtain ⟨R, hR⟩ := hcomp.isBounded.exists_norm_le
-  obtain ⟨m, hm⟩ := exists_int_gt (R / 30)
-  let coords : Γ → (Fin 7 → ℤ) := fun γ i ↦ (γ.2 i).choose
-  have hcinj : Function.Injective coords := by
-    intro a b hab
-    apply Subtype.ext; ext i
-    have ha := (a.2 i).choose_spec
-    have hb := (b.2 i).choose_spec
-    have hi : coords a i = coords b i := congrFun hab i
-    dsimp only [coords] at hi
-    rw [ha, hb, hi]
-  apply Set.Finite.of_finite_image (f := coords) _ (fun a _ b _ h ↦ hcinj h)
-  apply (Set.finite_Icc (fun _ : Fin 7 ↦ -m) (fun _ ↦ m)).subset
-  rintro _ ⟨γ, ⟨_, ⟨x, hx, rfl⟩, hy⟩, rfl⟩
-  have hγ_mem : γ.1 ∈ (fun p : E 7 × E 7 ↦ bch p.1 (-p.2)) '' (L ×ˢ K) := by
-    refine ⟨(γ • x, x), ⟨hy, hx⟩, ?_⟩
-    dsimp only [gam_smul_def]
-    rw [bch_assoc, bch_self_neg, bch_zero_right]
-  have hnorm : ‖γ.1‖ ≤ R := hR _ hγ_mem
-  have hcoord (i : Fin 7) : -m ≤ coords γ i ∧ coords γ i ≤ m := by
-    have h1 := (PiLp.norm_apply_le γ.1 i).trans hnorm
-    have hspec : γ.1 i = 30 * (coords γ i : ℝ) := by
-      have h := (γ.2 i).choose_spec; push_cast at h; exact h
-    rw [Real.norm_eq_abs, hspec, abs_mul, abs_of_pos (by norm_num : (0:ℝ) < 30)] at h1
-    have h2 : |(coords γ i : ℝ)| ≤ m := by linarith
-    exact_mod_cast abs_le.mp h2
-  exact ⟨fun i ↦ (hcoord i).1, fun i ↦ (hcoord i).2⟩
-
-lemma det_leftMul (a x : E 7) : J (fun y ↦ bch a y) x = 1 := by
-  let f := fun y : E 7 ↦ bch a y
-  let D := (fderiv ℝ f x).toLinearMap
-  have hcol (i j : Fin 7) (hij : i ≤ j) :
-      LinearMap.toMatrix (B 7) (B 7) D i j = if i = j then 1 else 0 := by
-    rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr]
-    let g : ℝ → ℝ := fun t ↦ bch a (x + t • B 7 j) i
-    let proj_i : E 7 →L[ℝ] ℝ := EuclideanSpace.proj i
-    have hA : HasFDerivAt g ((proj_i.comp (fderiv ℝ f x)).comp
-        (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) (B 7 j))) (0 : ℝ) := by
-      have h1 : HasFDerivAt (fun t : ℝ ↦ x + t • B 7 j)
-          (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) (B 7 j)) (0 : ℝ) :=
-        ((hasFDerivAt_id (0 : ℝ)).smul_const (B 7 j)).const_add x
-      have h2 : HasFDerivAt f (fderiv ℝ f x) (x + (0 : ℝ) • B 7 j) := by
-        simpa using ((contDiff_leftMul a).differentiable (by simp) x).hasFDerivAt
-      exact (proj_i.hasFDerivAt.comp _ h2).comp (0 : ℝ) h1
-    have hg : g = fun t : ℝ ↦ bch a x i + t * (if i = j then 1 else 0) := by
-      funext t
-      have hind := bch_coord_indep (i := i) (x₁ := a) (x₂ := a) (y₁ := x + t • B 7 j) (y₂ := x)
-        (fun _ _ ↦ rfl) (fun r hr ↦ by
-          have hrj : j ≠ r := fun h ↦ by subst h; exact not_lt_of_ge hij hr
-          simp [hrj])
-      have hadd : (x + t • B 7 j) i = x i + t * (if i = j then 1 else 0) := by
-        simp [basis_apply, eq_comm]
-      dsimp only [g]; linarith
-    set c : ℝ := if i = j then 1 else 0
-    have hB : HasFDerivAt g (c • ContinuousLinearMap.id ℝ ℝ) (0 : ℝ) := by
-      rw [hg]
-      have h := ((hasFDerivAt_id (𝕜 := ℝ) (0 : ℝ)).const_mul c).const_add (bch a x i)
-      have heq_f : (fun t : ℝ ↦ bch a x i + t * c) = fun t : ℝ ↦ bch a x i + c * t := by
-        funext t; ring
-      rw [heq_f]; exact h
-    have heq := congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L (1 : ℝ)) (hA.unique hB)
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply,
-      ContinuousLinearMap.id_apply, ContinuousLinearMap.smul_apply, smul_eq_mul,
-      one_smul, mul_one] at heq
-    exact heq
-  change D.det = 1
-  rw [← LinearMap.det_toMatrix (B 7)]
-  have hlow : (LinearMap.toMatrix (B 7) (B 7) D).BlockTriangular OrderDual.toDual := by
-    intro i j hij
-    have hij' : i < j := OrderDual.toDual_lt_toDual.mp hij
-    exact (hcol i j (le_of_lt hij')).trans (if_neg (ne_of_lt hij'))
-  rw [Matrix.det_of_isLowerTriangular _ hlow]
-  apply Finset.prod_eq_one
-  intro i _
-  exact (hcol i i le_rfl).trans (if_pos rfl)
-
-lemma det_rightMul (b x : E 7) : J (fun y ↦ bch y b) x = 1 := by
-  let f := fun y : E 7 ↦ bch y b
-  let D := (fderiv ℝ f x).toLinearMap
-  have hcol (i j : Fin 7) (hij : i ≤ j) :
-      LinearMap.toMatrix (B 7) (B 7) D i j = if i = j then 1 else 0 := by
-    rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr]
-    let g : ℝ → ℝ := fun t ↦ bch (x + t • B 7 j) b i
-    let proj_i : E 7 →L[ℝ] ℝ := EuclideanSpace.proj i
-    have hA : HasFDerivAt g ((proj_i.comp (fderiv ℝ f x)).comp
-        (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) (B 7 j))) (0 : ℝ) := by
-      have h1 : HasFDerivAt (fun t : ℝ ↦ x + t • B 7 j)
-          (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) (B 7 j)) (0 : ℝ) :=
-        ((hasFDerivAt_id (0 : ℝ)).smul_const (B 7 j)).const_add x
-      have h2 : HasFDerivAt f (fderiv ℝ f x) (x + (0 : ℝ) • B 7 j) := by
-        simpa using ((contDiff_rightMul b).differentiable (by simp) x).hasFDerivAt
-      exact (proj_i.hasFDerivAt.comp _ h2).comp (0 : ℝ) h1
-    have hg : g = fun t : ℝ ↦ bch x b i + t * (if i = j then 1 else 0) := by
-      funext t
-      have hind := bch_coord_indep (i := i) (x₁ := x + t • B 7 j) (x₂ := x) (y₁ := b) (y₂ := b)
-        (fun r hr ↦ by
-          have hrj : j ≠ r := fun h ↦ by subst h; exact not_lt_of_ge hij hr
-          simp [hrj]) (fun _ _ ↦ rfl)
-      have hadd : (x + t • B 7 j) i = x i + t * (if i = j then 1 else 0) := by
-        simp [basis_apply, eq_comm]
-      dsimp only [g]; linarith
-    set c : ℝ := if i = j then 1 else 0
-    have hB : HasFDerivAt g (c • ContinuousLinearMap.id ℝ ℝ) (0 : ℝ) := by
-      rw [hg]
-      have h := ((hasFDerivAt_id (𝕜 := ℝ) (0 : ℝ)).const_mul c).const_add (bch x b i)
-      have heq_f : (fun t : ℝ ↦ bch x b i + t * c) = fun t : ℝ ↦ bch x b i + c * t := by
-        funext t; ring
-      rw [heq_f]; exact h
-    have heq := congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L (1 : ℝ)) (hA.unique hB)
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.smulRight_apply,
-      ContinuousLinearMap.id_apply, ContinuousLinearMap.smul_apply, smul_eq_mul,
-      one_smul, mul_one] at heq
-    exact heq
-  change D.det = 1
-  rw [← LinearMap.det_toMatrix (B 7)]
-  have hlow : (LinearMap.toMatrix (B 7) (B 7) D).BlockTriangular OrderDual.toDual := by
-    intro i j hij
-    have hij' : i < j := OrderDual.toDual_lt_toDual.mp hij
-    exact (hcol i j (le_of_lt hij')).trans (if_neg (ne_of_lt hij'))
-  rw [Matrix.det_of_isLowerTriangular _ hlow]
-  apply Finset.prod_eq_one
-  intro i _
-  exact (hcol i i le_rfl).trans (if_pos rfl)
-
-def Q : Set (E 7) := {x : E 7 | ∀ i : Fin 7, x i ∈ Ico (0 : ℝ) 30}
-
-lemma existsUnique_in_Q (x : E 7) : ∃! γ : Γ, γ • x ∈ Q := by
-  have hstep : ∀ k : ℕ, k ≤ 7 →
-      ∃ γ : Γ, ∀ i : Fin 7, i.val < k → (γ • x) i ∈ Ico (0 : ℝ) 30 := by
-    intro k hk
-    induction k with
-    | zero => exact ⟨1, fun i hi ↦ by omega⟩
-    | succ k ih =>
-      obtain ⟨γ, hγ⟩ := ih (by omega)
-      let fk : Fin 7 := ⟨k, by omega⟩
-      have hfk_val : fk.val = k := rfl
-      let y := γ • x
-      let m : ℤ := -⌊y fk / 30⌋
-      let δ : Γ := gen fk ^ m
-      refine ⟨δ * γ, fun i hi ↦ ?_⟩
-      have hδ0 : ∀ r : Fin 7, r < fk → δ.1 r = 0 := fun r hr ↦ by
-        simp [δ, gam_zpow_val, gen, basis_apply, show fk ≠ r from ne_of_gt hr]
-      by_cases hik : i.val < k
-      · have hifk : i < fk := by show i.val < fk.val; rw [hfk_val]; exact hik
-        have hind := bch_coord_indep (i := i) (x₁ := δ.1) (x₂ := 0) (y₁ := y) (y₂ := y)
-          (fun r hr ↦ by simp [hδ0 r (lt_trans hr hifk)]) (fun _ _ ↦ rfl)
-        rw [bch_zero_left] at hind
-        have hδi : δ.1 i = 0 := hδ0 i hifk
-        have heq : ((δ * γ) • x) i = y i := by
-          rw [mul_smul, gam_smul_def]; change bch δ.1 y i = y i; simp only [PiLp.zero_apply, sub_zero] at hind; linarith
-        rw [heq]; exact hγ i hik
-      · have hifk : i = fk := Fin.ext (by rw [hfk_val]; omega)
-        subst hifk
-        have hind := bch_coord_indep (i := fk) (x₁ := δ.1) (x₂ := 0) (y₁ := y) (y₂ := y)
-          (fun r hr ↦ by simp [hδ0 r hr]) (fun _ _ ↦ rfl)
-        rw [bch_zero_left] at hind
-        have hδk : δ.1 fk = 30 * (m : ℝ) := by
-          simp only [δ, gam_zpow_val, PiLp.smul_apply, smul_eq_mul, gen, basis_apply, ↓reduceIte]; ring
-        have heq : ((δ * γ) • x) fk = y fk + 30 * (m : ℝ) := by
-          rw [mul_smul, gam_smul_def]; change bch δ.1 y fk = _; simp only [PiLp.zero_apply, sub_zero] at hind; linarith
-        rw [heq]
-        have hfl := Int.floor_le (y fk / 30)
-        have hlt := Int.lt_floor_add_one (y fk / 30)
-        simp only [m, Int.cast_neg]
-        exact ⟨by linarith, by linarith⟩
-  obtain ⟨γ, hγ⟩ := hstep 7 le_rfl
-  refine ⟨γ, fun i ↦ hγ i i.isLt, fun δ hδ ↦ ?_⟩
-  have huniq : ∀ k : ℕ, k ≤ 7 → ∀ i : Fin 7, i.val < k → δ.1 i = γ.1 i := by
-    intro k hk
-    induction k with
-    | zero => intro i hi; omega
-    | succ k ih =>
-      intro i hi
-      by_cases hik : i.val < k
-      · exact ih (by omega) i hik
-      · have hind := bch_coord_indep (i := i) (x₁ := δ.1) (x₂ := γ.1) (y₁ := x) (y₂ := x)
-          (fun r hr ↦ ih (by omega) r (by omega)) (fun _ _ ↦ rfl)
-        obtain ⟨a, ha⟩ := δ.2 i
-        obtain ⟨b, hb⟩ := γ.2 i
-        push_cast at ha hb
-        have h1 := hδ i
-        have h2 := hγ i i.isLt
-        dsimp only [gam_smul_def] at h1 h2
-        have hdiff : 30 * ((a : ℝ) - (b : ℝ)) = bch δ.1 x i - bch γ.1 x i := by linarith
-        have hlt1 : (a : ℝ) - (b : ℝ) < 1 := by linarith [h1.2, h2.1]
-        have hgt1 : (-1 : ℝ) < (a : ℝ) - (b : ℝ) := by linarith [h1.1, h2.2]
-        have hab : a = b := by
-          have hlt' : a - b < 1 := by exact_mod_cast hlt1
-          have hgt' : -1 < a - b := by exact_mod_cast hgt1
-          omega
-        rw [ha, hb, hab]
-  exact Subtype.ext (by ext i; exact huniq 7 le_rfl i i.isLt)
-
-
-/-! ## 6. Quotient Nilmanifold `M = Γ \ E 7` and Covering `Deck p` -/
-
-abbrev M := Quotient (MulAction.orbitRel Γ (E 7))
-def p : E 7 → M := Quotient.mk _
-
-lemma same (x y : E 7) : p x = p y ↔ ∃ γ : Γ, γ • x = y :=
-  eq_comm.trans (Quotient.eq.trans (MulAction.orbitRel_apply.trans MulAction.mem_orbit_iff))
-
-lemma pg (γ : Γ) (x : E 7) : p (γ • x) = p x := ((same x _).mpr ⟨γ, rfl⟩).symm
-
-def Qbar : Set (E 7) :=
-  (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 7 ↦ ℝ)).symm '' Icc 0 (fun _ ↦ (30 : ℝ))
-
-lemma Qbar_compact : IsCompact Qbar :=
-  isCompact_Icc.image (ContinuousLinearEquiv.continuous _)
-
-lemma mem_Qbar_iff (x : E 7) : x ∈ Qbar ↔ ∀ i : Fin 7, x i ∈ Icc (0 : ℝ) 30 := by
-  constructor
-  · rintro ⟨v, ⟨hv0, hv30⟩, rfl⟩ i
-    exact ⟨hv0 i, hv30 i⟩
-  · intro hx
-    exact ⟨x.ofLp, ⟨fun i ↦ (hx i).1, fun i ↦ (hx i).2⟩, rfl⟩
-
-lemma Q_subset_Qbar : Q ⊆ Qbar := fun x hx ↦
-  (mem_Qbar_iff x).mpr fun i ↦ Ico_subset_Icc_self (hx i)
-
-lemma Q_measurable : MeasurableSet Q := by
-  have h : Q = ⋂ i : Fin 7, (fun x : E 7 ↦ x i) ⁻¹' Ico (0 : ℝ) 30 := by
-    ext x; simp [Q]
-  rw [h]
-  exact MeasurableSet.iInter fun i ↦
-    measurableSet_Ico.preimage (EuclideanSpace.proj i : E 7 →L[ℝ] ℝ).continuous.measurable
-
-instance : CompactSpace M := by
-  have H : p '' Qbar = univ := by
-    apply eq_univ_of_forall
-    intro y
-    obtain ⟨x, rfl⟩ := Quotient.exists_rep y
-    obtain ⟨γ, hγ, _⟩ := existsUnique_in_Q x
-    exact ⟨γ • x, Q_subset_Qbar hγ, pg γ x⟩
-  exact ⟨H ▸ Qbar_compact.image (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ) (E := E 7)).isCoveringMap.continuous⟩
-
-lemma deck : Deck p where
-  cov := (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ) (E := E 7)).isCoveringMap
-  sur := fun y ↦ Quotient.exists_rep y
-  trans x y e := by
-    obtain ⟨γ, rfl⟩ := (same x y).mp e
-    exact ⟨fun z ↦ γ • z, rfl, pg γ, contDiff_leftMul γ.1, fun z ↦ by
-      change 0 < J (fun w ↦ bch γ.1 w) z
-      rw [det_leftMul]; norm_num⟩
-
-/-! ## 7. Fundamental Domain Integration Lemmas -/
-
-lemma integrableOn_Q_of_continuous {h : E 7 → ℝ} (hc : Continuous h) :
-    IntegrableOn h Q :=
-  (hc.continuousOn.integrableOn_compact Qbar_compact).mono_set Q_subset_Qbar
-
-lemma bch_neg_eq (x y : E 7) : -(bch x y) = bch (-y) (-x) := by
-  have h1 : bch (bch x y) (bch (-y) (-x)) = 0 := by
-    rw [bch_assoc, ← bch_assoc y (-y) (-x), bch_self_neg, bch_zero_left, bch_self_neg]
-  have h2 := congrArg (fun z ↦ bch (-(bch x y)) z) h1
-  rw [← bch_assoc, bch_neg_self, bch_zero_left, bch_zero_right] at h2
-  exact h2.symm
-
-lemma integral_Q_comp_eq (T : E 7 ≃ₜ E 7) (hT : ContDiff ℝ ∞ T)
-    (hJ : ∀ x, |J T x| = 1)
-    (σ : Γ ≃* Γ) (heq : ∀ (γ : Γ) (x : E 7), T (γ • x) = σ γ • T x)
-    {h : E 7 → ℝ} (hc : Continuous h) (hinv : ∀ (γ : Γ) (x : E 7), h (γ • x) = h x) :
-    (∫ x in Q, h (T x)) = ∫ x in Q, h x := by
-  have hsymm_eq (γ : Γ) (y : E 7) : T.symm (γ • y) = σ.symm γ • T.symm y := by
-    apply T.injective
-    rw [T.apply_symm_apply, heq, σ.apply_symm_apply, T.apply_symm_apply]
-  have hcompT : IsCompact (T '' Qbar) := Qbar_compact.image T.continuous
-  have hfin : {γ : Γ | ((fun x ↦ γ • x) '' (T '' Qbar) ∩ Qbar).Nonempty}.Finite :=
-    properlyDiscontinuousSMul_iff.mp inferInstance hcompT Qbar_compact
-  let F : Finset Γ := hfin.toFinset
-  let A : Γ → Set (E 7) := fun γ ↦ Q ∩ (fun x ↦ γ • T x) ⁻¹' Q
-  let Bset : Γ → Set (E 7) := fun γ ↦ Q ∩ (fun y ↦ (σ.symm γ)⁻¹ • T.symm y) ⁻¹' Q
-  have hA_meas (γ : Γ) : MeasurableSet (A γ) :=
-    Q_measurable.inter (Q_measurable.preimage ((contDiff_leftMul γ.1).continuous.comp T.continuous).measurable)
-  have hB_meas (γ : Γ) : MeasurableSet (Bset γ) :=
-    Q_measurable.inter (Q_measurable.preimage ((contDiff_leftMul ((σ.symm γ)⁻¹).1).continuous.comp T.symm.continuous).measurable)
-  have himg (γ : Γ) : (fun x ↦ γ • T x) '' A γ = Bset γ := by
-    ext y
-    constructor
-    · rintro ⟨x, ⟨hxQ, hγTx⟩, rfl⟩
-      refine ⟨hγTx, ?_⟩
-      change (σ.symm γ)⁻¹ • T.symm (γ • T x) ∈ Q
-      rw [hsymm_eq, T.symm_apply_apply, ← mul_smul, inv_mul_cancel, one_smul]
-      exact hxQ
-    · rintro ⟨hyQ, hxQ⟩
-      let x := (σ.symm γ)⁻¹ • T.symm y
-      refine ⟨x, ⟨hxQ, ?_⟩, ?_⟩
-      · change γ • T ((σ.symm γ)⁻¹ • T.symm y) ∈ Q
-        rw [heq, map_inv, σ.apply_symm_apply, T.apply_symm_apply, ← mul_smul, mul_inv_cancel, one_smul]
-        exact hyQ
-      · change γ • T ((σ.symm γ)⁻¹ • T.symm y) = y
-        rw [heq, map_inv, σ.apply_symm_apply, T.apply_symm_apply, ← mul_smul, mul_inv_cancel, one_smul]
-  have hA_disj : Set.PairwiseDisjoint (F : Set Γ) A := by
-    intro γ₁ _ γ₂ _ hne
-    dsimp only [Function.onFun]
-    rw [Set.disjoint_left]
-    intro x hx₁ hx₂
-    exact hne ((existsUnique_in_Q (T x)).unique hx₁.2 hx₂.2)
-  have hB_disj : Set.PairwiseDisjoint (F : Set Γ) Bset := by
-    intro γ₁ _ γ₂ _ hne
-    dsimp only [Function.onFun]
-    rw [Set.disjoint_left]
-    intro y hy₁ hy₂
-    have heq' : (σ.symm γ₁)⁻¹ = (σ.symm γ₂)⁻¹ :=
-      (existsUnique_in_Q (T.symm y)).unique hy₁.2 hy₂.2
-    exact hne (σ.symm.injective (inv_injective heq'))
-  have hA_union : (⋃ γ ∈ F, A γ) = Q := by
-    ext x
-    constructor
-    · rintro ⟨_, ⟨γ, rfl⟩, _, ⟨_, rfl⟩, hx⟩; exact hx.1
-    · intro hxQ
-      obtain ⟨γ, hγQ, _⟩ := existsUnique_in_Q (T x)
-      have hγF : γ ∈ F := by
-        rw [Set.Finite.mem_toFinset]
-        exact ⟨γ • T x, ⟨⟨T x, ⟨x, Q_subset_Qbar hxQ, rfl⟩, rfl⟩, Q_subset_Qbar hγQ⟩⟩
-      exact Set.mem_biUnion hγF ⟨hxQ, hγQ⟩
-  have hB_union : (⋃ γ ∈ F, Bset γ) = Q := by
-    ext y
-    constructor
-    · rintro ⟨_, ⟨γ, rfl⟩, _, ⟨_, rfl⟩, hy⟩; exact hy.1
-    · intro hyQ
-      obtain ⟨δ, hδQ, _⟩ := existsUnique_in_Q (T.symm y)
-      let γ : Γ := (σ δ)⁻¹
-      have hσγ : (σ.symm γ)⁻¹ = δ := by simp [γ]
-      have hγF : γ ∈ F := by
-        rw [Set.Finite.mem_toFinset]
-        refine ⟨y, ⟨⟨T (δ • T.symm y), ⟨δ • T.symm y, Q_subset_Qbar hδQ, rfl⟩, ?_⟩, Q_subset_Qbar hyQ⟩⟩
-        dsimp only
-        rw [heq, T.apply_symm_apply, ← mul_smul]
-        simp [γ]
-      exact Set.mem_biUnion hγF ⟨hyQ, by change (σ.symm γ)⁻¹ • T.symm y ∈ Q; rw [hσγ]; exact hδQ⟩
-  have hpiece (γ : Γ) : (∫ y in Bset γ, h y) = ∫ x in A γ, h (T x) := by
-    rw [← himg γ]
-    let Φ := fun x : E 7 ↦ γ • T x
-    have hΦ_diff : ∀ x ∈ A γ, HasFDerivWithinAt Φ (fderiv ℝ Φ x) (A γ) x := fun x _ ↦
-      (((contDiff_leftMul γ.1).comp hT).differentiable (by simp) x).hasFDerivAt.hasFDerivWithinAt
-    have hΦ_inj : Set.InjOn Φ (A γ) := fun x₁ _ x₂ _ h12 ↦
-      T.injective (IsCancelSMul.left_cancel γ (T x₁) (T x₂) h12)
-    rw [MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul volume (hA_meas γ) hΦ_diff hΦ_inj h]
-    apply MeasureTheory.setIntegral_congr_fun (hA_meas γ)
-    intro x _
-    have hdet : |(fderiv ℝ Φ x).det| = 1 := by
-      have hcomp : fderiv ℝ Φ x = (fderiv ℝ (fun w ↦ bch γ.1 w) (T x)).comp (fderiv ℝ T x) :=
-        fderiv_comp x ((contDiff_leftMul γ.1).differentiable (by simp) (T x))
-          (hT.differentiable (by simp) x)
-      rw [hcomp, ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp]
-      change |J (fun w ↦ bch γ.1 w) (T x) * J T x| = 1
-      rw [det_leftMul, one_mul, hJ x]
-    dsimp only
-    rw [hdet, one_smul]
-    exact hinv γ (T x)
-  calc
-    (∫ x in Q, h (T x)) = ∫ x in (⋃ γ ∈ F, A γ), h (T x) := by rw [hA_union]
-    _ = ∑ γ ∈ F, ∫ x in A γ, h (T x) :=
-      MeasureTheory.integral_biUnion_finset F (fun γ _ ↦ hA_meas γ) hA_disj
-        (fun γ _ ↦ (integrableOn_Q_of_continuous (hc.comp T.continuous)).mono_set Set.inter_subset_left)
-    _ = ∑ γ ∈ F, ∫ y in Bset γ, h y := Finset.sum_congr rfl fun γ _ ↦ (hpiece γ).symm
-    _ = ∫ y in (⋃ γ ∈ F, Bset γ), h y :=
-      (MeasureTheory.integral_biUnion_finset F (fun γ _ ↦ hB_meas γ) hB_disj
-        (fun γ _ ↦ (integrableOn_Q_of_continuous hc).mono_set Set.inter_subset_left)).symm
-    _ = ∫ y in Q, h y := by rw [hB_union]
-
-lemma integral_Q_sub_open {U : Set (E 7)} (hUo : IsOpen U) (hUb : Bornology.IsBounded U)
-    (hinj : Set.InjOn p U) {g : E 7 → ℝ} (hgc : Continuous g)
-    (hginv : ∀ (γ : Γ) (x : E 7), g (γ • x) = g x) :
-    (∫ x in Q ∩ p ⁻¹' (p '' U), g x) = ∫ x in U, g x := by
-  have hcompU : IsCompact (closure U) := hUb.isCompact_closure
-  have hfin : {γ : Γ | ((fun x ↦ γ • x) '' closure U ∩ Qbar).Nonempty}.Finite :=
-    properlyDiscontinuousSMul_iff.mp inferInstance hcompU Qbar_compact
-  let F : Finset Γ := hfin.toFinset
-  let A : Γ → Set (E 7) := fun γ ↦ U ∩ (fun x ↦ γ • x) ⁻¹' Q
-  let Bset : Γ → Set (E 7) := fun γ ↦ Q ∩ (fun y ↦ γ⁻¹ • y) ⁻¹' U
-  have hA_meas (γ : Γ) : MeasurableSet (A γ) :=
-    hUo.measurableSet.inter (Q_measurable.preimage (contDiff_leftMul γ.1).continuous.measurable)
-  have hB_meas (γ : Γ) : MeasurableSet (Bset γ) :=
-    Q_measurable.inter (hUo.measurableSet.preimage (contDiff_leftMul γ⁻¹.1).continuous.measurable)
-  have himg (γ : Γ) : (fun x ↦ γ • x) '' A γ = Bset γ := by
-    ext y
-    constructor
-    · rintro ⟨x, ⟨hxU, hγxQ⟩, rfl⟩
-      refine ⟨hγxQ, ?_⟩
-      change γ⁻¹ • (γ • x) ∈ U
-      rw [← mul_smul, inv_mul_cancel, one_smul]; exact hxU
-    · rintro ⟨hyQ, hU⟩
-      refine ⟨γ⁻¹ • y, ⟨hU, ?_⟩, ?_⟩
-      · change γ • (γ⁻¹ • y) ∈ Q
-        rw [← mul_smul, mul_inv_cancel, one_smul]; exact hyQ
-      · change γ • (γ⁻¹ • y) = y
-        rw [← mul_smul, mul_inv_cancel, one_smul]
-  have hA_disj : Set.PairwiseDisjoint (F : Set Γ) A := by
-    intro γ₁ _ γ₂ _ hne
-    dsimp only [Function.onFun]
-    rw [Set.disjoint_left]
-    intro x hx₁ hx₂
-    exact hne ((existsUnique_in_Q x).unique hx₁.2 hx₂.2)
-  have hB_disj : Set.PairwiseDisjoint (F : Set Γ) Bset := by
-    intro γ₁ _ γ₂ _ hne
-    dsimp only [Function.onFun]
-    rw [Set.disjoint_left]
-    intro y hy₁ hy₂
-    have hp : p (γ₁⁻¹ • y) = p (γ₂⁻¹ • y) := by rw [pg, pg]
-    have heq : γ₁⁻¹ • y = γ₂⁻¹ • y := hinj hy₁.2 hy₂.2 hp
-    exact hne (inv_injective (IsCancelSMul.right_cancel γ₁⁻¹ γ₂⁻¹ y heq))
-  have hA_union : (⋃ γ ∈ F, A γ) = U := by
-    ext x
-    constructor
-    · rintro ⟨_, ⟨γ, rfl⟩, _, ⟨_, rfl⟩, hx⟩; exact hx.1
-    · intro hxU
-      obtain ⟨γ, hγQ, _⟩ := existsUnique_in_Q x
-      have hγF : γ ∈ F := by
-        rw [Set.Finite.mem_toFinset]
-        exact ⟨γ • x, ⟨⟨x, subset_closure hxU, rfl⟩, Q_subset_Qbar hγQ⟩⟩
-      exact Set.mem_biUnion hγF ⟨hxU, hγQ⟩
-  have hB_union : (⋃ γ ∈ F, Bset γ) = Q ∩ p ⁻¹' (p '' U) := by
-    ext y
-    constructor
-    · rintro ⟨_, ⟨γ, rfl⟩, _, ⟨_, rfl⟩, hyQ, hyU⟩
-      exact ⟨hyQ, ⟨γ⁻¹ • y, hyU, pg γ⁻¹ y⟩⟩
-    · rintro ⟨hyQ, ⟨u, huU, hpu⟩⟩
-      obtain ⟨γ, hγ⟩ := (same u y).mp hpu
-      have hγinv : γ⁻¹ • y = u := by rw [← hγ, ← mul_smul, inv_mul_cancel, one_smul]
-      have hγF : γ ∈ F := by
-        rw [Set.Finite.mem_toFinset]
-        exact ⟨y, ⟨⟨u, subset_closure huU, hγ⟩, Q_subset_Qbar hyQ⟩⟩
-      exact Set.mem_biUnion hγF ⟨hyQ, by change γ⁻¹ • y ∈ U; rw [hγinv]; exact huU⟩
-  have hpiece (γ : Γ) : (∫ y in Bset γ, g y) = ∫ x in A γ, g x := by
-    rw [← himg γ]
-    have hdiff : ∀ x ∈ A γ, HasFDerivWithinAt (fun z ↦ γ • z) (fderiv ℝ (fun z ↦ γ • z) x) (A γ) x :=
-      fun x _ ↦ ((contDiff_leftMul γ.1).differentiable (by simp) x).hasFDerivAt.hasFDerivWithinAt
-    have hγinj : Set.InjOn (fun z : E 7 ↦ γ • z) (A γ) :=
-      fun x₁ _ x₂ _ h12 ↦ IsCancelSMul.left_cancel γ x₁ x₂ h12
-    rw [MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul volume (hA_meas γ) hdiff hγinj g]
-    apply MeasureTheory.setIntegral_congr_fun (hA_meas γ)
-    intro x _
-    have hdet : |(fderiv ℝ (fun z : E 7 ↦ γ • z) x).det| = 1 := by
-      change |J (fun z ↦ bch γ.1 z) x| = 1
-      rw [det_leftMul]; norm_num
-    dsimp only
-    rw [hdet, one_smul, hginv]
-  have hintU : IntegrableOn g U :=
-    (hgc.continuousOn.integrableOn_compact hcompU).mono_set subset_closure
-  calc
-    (∫ x in Q ∩ p ⁻¹' (p '' U), g x) = ∫ x in (⋃ γ ∈ F, Bset γ), g x := by rw [hB_union]
-    _ = ∑ γ ∈ F, ∫ x in Bset γ, g x :=
-      MeasureTheory.integral_biUnion_finset F (fun γ _ ↦ hB_meas γ) hB_disj
-        (fun γ _ ↦ (integrableOn_Q_of_continuous hgc).mono_set Set.inter_subset_left)
-    _ = ∑ γ ∈ F, ∫ x in A γ, g x := Finset.sum_congr rfl fun γ _ ↦ hpiece γ
-    _ = ∫ x in (⋃ γ ∈ F, A γ), g x :=
-      (MeasureTheory.integral_biUnion_finset F (fun γ _ ↦ hA_meas γ) hA_disj
-        (fun γ _ ↦ hintU.mono_set Set.inter_subset_left)).symm
-    _ = ∫ x in U, g x := by rw [hA_union]
-
-/-! ## 8. Left-Invariant Vector Fields `X j`, Divergence-Free Property, and Directional Integral = 0 -/
-
-def dL (x : E 7) : E 7 →L[ℝ] E 7 :=
-  (fderiv ℝ (fun q : E 7 × E 7 ↦ bch q.1 q.2) (x, 0)).comp (ContinuousLinearMap.inr ℝ (E 7) (E 7))
-
-def X (j : Fin 7) (x : E 7) : E 7 := dL x (B 7 j)
-
-lemma dL_eq_fderiv (x : E 7) : dL x = fderiv ℝ (fun y ↦ bch x y) 0 := by
-  have h1 : HasFDerivAt (fun y : E 7 ↦ (x, y)) (ContinuousLinearMap.inr ℝ (E 7) (E 7)) 0 :=
-    (hasFDerivAt_const x (0 : E 7)).prodMk (hasFDerivAt_id (0 : E 7))
-  have h2 : HasFDerivAt (fun q : E 7 × E 7 ↦ bch q.1 q.2)
-      (fderiv ℝ (fun q : E 7 × E 7 ↦ bch q.1 q.2) (x, 0)) (x, 0) :=
-    (contDiff_bch.differentiable (by simp) (x, 0)).hasFDerivAt
-  exact (h2.comp (0 : E 7) h1).fderiv.symm
-
-lemma contDiff_dL : ContDiff ℝ ∞ dL := by
-  have hfd : ContDiff ℝ ∞ (fderiv ℝ (fun q : E 7 × E 7 ↦ bch q.1 q.2)) :=
-    contDiff_bch.fderiv_right (by simp)
-  exact (hfd.comp (contDiff_id.prodMk contDiff_const)).clm_comp contDiff_const
-
-lemma contDiff_X (j : Fin 7) : ContDiff ℝ ∞ (X j) :=
-  contDiff_dL.clm_apply contDiff_const
-
-lemma dL_det (x : E 7) : (dL x).toLinearMap.det = 1 := by
-  rw [dL_eq_fderiv]; exact det_leftMul x 0
-
-lemma dL_gam (γ : Γ) (x : E 7) :
-    dL (γ • x) = (fderiv ℝ (fun z ↦ bch γ.1 z) x).comp (dL x) := by
-  rw [dL_eq_fderiv, dL_eq_fderiv]
-  have hfun : (fun y ↦ bch (γ • x) y) = (fun z ↦ bch γ.1 z) ∘ (fun y ↦ bch x y) := by
-    funext y; exact bch_assoc γ.1 x y
-  rw [hfun]
-  have h1 := ((contDiff_leftMul γ.1).differentiable (by simp) (bch x 0)).hasFDerivAt
-  have h2 := ((contDiff_leftMul x).differentiable (by simp) 0).hasFDerivAt
-  have h3 := (h1.comp 0 h2).fderiv
-  rw [bch_zero_right] at h3
-  exact h3
-
-lemma div_X_eq_zero (i j : Fin 7) (x : E 7) :
-    fderiv ℝ (fun z ↦ X j z i) x (B 7 i) = 0 := by
-  let proj_i : E 7 →L[ℝ] ℝ := EuclideanSpace.proj i
-  have hconst (t : ℝ) : X j (x + t • B 7 i) i = X j x i := by
-    have hD (z : E 7) : HasFDerivAt (fun s : ℝ ↦ proj_i (bch z (s • B 7 j)))
-        ((proj_i.comp (dL z)).comp (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) (B 7 j))) (0 : ℝ) := by
-      have h1 : HasFDerivAt (fun s : ℝ ↦ s • B 7 j)
-          (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) (B 7 j)) (0 : ℝ) :=
-        (hasFDerivAt_id (𝕜 := ℝ) (0 : ℝ)).smul_const (B 7 j)
-      have h2 : HasFDerivAt (fun y : E 7 ↦ bch z y) (dL z) ((0 : ℝ) • B 7 j) := by
-        rw [zero_smul, dL_eq_fderiv]
-        exact ((contDiff_leftMul z).differentiable (by simp) 0).hasFDerivAt
-      exact proj_i.hasFDerivAt.comp (0 : ℝ) (h2.comp (0 : ℝ) h1)
-    have hshift : (fun s : ℝ ↦ proj_i (bch (x + t • B 7 i) (s • B 7 j))) =
-        fun s : ℝ ↦ proj_i (bch x (s • B 7 j)) + t := by
-      funext s
-      have hind := bch_coord_indep (i := i) (x₁ := x + t • B 7 i) (x₂ := x)
-        (y₁ := s • B 7 j) (y₂ := s • B 7 j)
-        (fun r hr ↦ by simp [show i ≠ r from ne_of_gt hr]) (fun _ _ ↦ rfl)
-      have hadd : (x + t • B 7 i) i = x i + t := by simp [basis_apply]
-      change bch (x + t • B 7 i) (s • B 7 j) i = bch x (s • B 7 j) i + t
-      linarith
-    have hD1 := hD (x + t • B 7 i)
-    have hD2 := (hD x).add_const t
-    rw [← hshift] at hD2
-    have heq := congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L (1 : ℝ)) (hD1.unique hD2)
-    simpa [X, proj_i] using heq
-  have h1 : HasFDerivAt (fun t : ℝ ↦ x + t • B 7 i)
-      (ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) (B 7 i)) (0 : ℝ) :=
-    ((hasFDerivAt_id (𝕜 := ℝ) (0 : ℝ)).smul_const (B 7 i)).const_add x
-  have h2 : HasFDerivAt (fun z : E 7 ↦ proj_i (X j z))
-      (fderiv ℝ (fun z : E 7 ↦ proj_i (X j z)) x) (x + (0 : ℝ) • B 7 i) := by
-    rw [zero_smul, add_zero]
-    exact ((proj_i.contDiff.comp (contDiff_X j)).differentiable (by simp) x).hasFDerivAt
-  have hA := h2.comp (0 : ℝ) h1
-  have hB : HasFDerivAt (fun t : ℝ ↦ proj_i (X j (x + t • B 7 i))) (0 : ℝ →L[ℝ] ℝ) (0 : ℝ) := by
-    have : (fun t : ℝ ↦ proj_i (X j (x + t • B 7 i))) = fun _ ↦ proj_i (X j x) := funext hconst
-    rw [this]; exact hasFDerivAt_const _ _
-  have heq := congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L (1 : ℝ)) (hA.unique hB)
-  simpa [proj_i] using heq
-
-set_option maxHeartbeats 800000 in
-lemma integral_Q_deriv_X_eq_zero {h : E 7 → ℝ} (hh : ContDiff ℝ 1 h)
-    (hinv : ∀ (γ : Γ) (x : E 7), h (γ • x) = h x) (j : Fin 7) :
-    (∫ x in Q, fderiv ℝ h x (X j x)) = 0 := by
-  let F : ℝ → E 7 → ℝ := fun s x ↦ h (bch x (s • B 7 j))
-  let F' : ℝ → E 7 → ℝ := fun s x ↦
-    fderiv ℝ h (bch x (s • B 7 j)) (fderiv ℝ (fun t : ℝ ↦ bch x (t • B 7 j)) s 1)
-  have hconst (s : ℝ) : (∫ x in Q, F s x) = ∫ x in Q, h x := by
-    let T : E 7 ≃ₜ E 7 := {
-      toFun := fun x ↦ bch x (s • B 7 j)
-      invFun := fun x ↦ bch x ((-s) • B 7 j)
-      left_inv := fun x ↦ by dsimp only; rw [bch_assoc, bch_smul_self, add_neg_cancel, zero_smul, bch_zero_right]
-      right_inv := fun x ↦ by dsimp only; rw [bch_assoc, bch_smul_self, neg_add_cancel, zero_smul, bch_zero_right]
-      continuous_toFun := (contDiff_rightMul _).continuous
-      continuous_invFun := (contDiff_rightMul _).continuous
-    }
-    exact integral_Q_comp_eq T (contDiff_rightMul _)
-      (fun x ↦ by change |J (fun y ↦ bch y (s • B 7 j)) x| = 1; rw [det_rightMul]; norm_num)
-      (MulEquiv.refl Γ) (fun γ x ↦ by dsimp only [T]; exact bch_assoc γ.1 x (s • B 7 j)) hh.continuous hinv
-  have hF'_cont : Continuous (fun p : E 7 × ℝ ↦
-      fderiv ℝ h (bch p.1 (p.2 • B 7 j))
-        ((fderiv ℝ (fun q : E 7 × E 7 ↦ bch q.1 q.2) (p.1, p.2 • B 7 j)) (0, B 7 j))) := by
-    have h1 : Continuous (fun p : E 7 × ℝ ↦ bch p.1 (p.2 • B 7 j)) := by
-      have hpair : (fun p : E 7 × ℝ ↦ bch p.1 (p.2 • B 7 j)) =
-          (fun q : E 7 × E 7 ↦ bch q.1 q.2) ∘ fun p : E 7 × ℝ ↦ (p.1, p.2 • B 7 j) := rfl
-      rw [hpair]
-      exact contDiff_bch.continuous.comp (continuous_fst.prodMk (continuous_snd.smul continuous_const))
-    have h2 : Continuous (fun p : E 7 × ℝ ↦ fderiv ℝ h (bch p.1 (p.2 • B 7 j))) :=
-      (hh.continuous_fderiv one_ne_zero).comp h1
-    have h3 : Continuous (fun p : E 7 × ℝ ↦
-        (fderiv ℝ (fun q : E 7 × E 7 ↦ bch q.1 q.2) (p.1, p.2 • B 7 j)) (0, B 7 j)) := by
-      have hpair3 : (fun p : E 7 × ℝ ↦ fderiv ℝ (fun q : E 7 × E 7 ↦ bch q.1 q.2) (p.1, p.2 • B 7 j)) =
-          (fderiv ℝ (fun q : E 7 × E 7 ↦ bch q.1 q.2)) ∘ fun p : E 7 × ℝ ↦ (p.1, p.2 • B 7 j) := rfl
-      have hc3 : Continuous (fun p : E 7 × ℝ ↦ fderiv ℝ (fun q : E 7 × E 7 ↦ bch q.1 q.2) (p.1, p.2 • B 7 j)) := by
-        rw [hpair3]
-        exact (contDiff_bch.continuous_fderiv (by simp)).comp
-          (continuous_fst.prodMk (continuous_snd.smul continuous_const))
-      exact hc3.clm_apply continuous_const
-    exact h2.clm_apply h3
-  obtain ⟨C, hC⟩ := (Qbar_compact.prod (isCompact_Icc (a := (-1 : ℝ)) (b := 1))).exists_bound_of_continuousOn
-    hF'_cont.continuousOn
-  have hderiv_pt (x : E 7) (s : ℝ) :
-      HasDerivAt (fun t : ℝ ↦ F t x)
-        (fderiv ℝ h (bch x (s • B 7 j))
-          ((fderiv ℝ (fun q : E 7 × E 7 ↦ bch q.1 q.2) (x, s • B 7 j)) (0, B 7 j))) s := by
-    have h1 : HasDerivAt (fun t : ℝ ↦ (x, t • B 7 j)) (0, B 7 j) s :=
-      (hasDerivAt_const s x).prodMk (by simpa using (hasDerivAt_id s).smul_const (B 7 j))
-    have h2 : HasFDerivAt (fun q : E 7 × E 7 ↦ bch q.1 q.2)
-        (fderiv ℝ (fun q : E 7 × E 7 ↦ bch q.1 q.2) (x, s • B 7 j)) (x, s • B 7 j) :=
-      (contDiff_bch.differentiable (by simp) _).hasFDerivAt
-    have h3 : HasFDerivAt h (fderiv ℝ h (bch x (s • B 7 j))) (bch x (s • B 7 j)) :=
-      (hh.differentiable one_ne_zero _).hasFDerivAt
-    have h12 := h2.comp_hasDerivAt s h1
-    have h123 := h3.comp_hasDerivAt s h12
-    exact h123
-  let G' : ℝ → E 7 → ℝ := fun s x ↦
-    fderiv ℝ h (bch x (s • B 7 j))
-      ((fderiv ℝ (fun q : E 7 × E 7 ↦ bch q.1 q.2) (x, s • B 7 j)) (0, B 7 j))
-  have hvol : MeasureTheory.volume Q < ⊤ :=
-    (measure_mono Q_subset_Qbar).trans_lt Qbar_compact.measure_lt_top
-  have hD := hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (μ := volume.restrict Q) (F := F) (F' := G') (x₀ := (0 : ℝ)) (s := Ioo (-1 : ℝ) 1)
-    (bound := fun _ ↦ C)
-    (Ioo_mem_nhds (by norm_num) (by norm_num))
-    (.of_forall fun s ↦ (hh.continuous.comp (contDiff_rightMul _).continuous).aestronglyMeasurable)
-    (by
-      have h0 : F 0 = h := funext fun x ↦ by simp [F, bch_zero_right]
-      rw [h0]; exact integrableOn_Q_of_continuous hh.continuous)
-    ((hF'_cont.comp (continuous_id.prodMk continuous_const)).aestronglyMeasurable)
-    (by
-      filter_upwards [ae_restrict_mem Q_measurable] with x hx s hs
-      exact hC (x, s) ⟨Q_subset_Qbar hx, Ioo_subset_Icc_self hs⟩)
-    (integrableOn_const (hs := hvol.ne))
-    (by
-      filter_upwards [ae_restrict_mem Q_measurable] with x _ s _
-      exact hderiv_pt x s)
-  have hD0 : HasDerivAt (fun s : ℝ ↦ ∫ x in Q, F s x) 0 (0 : ℝ) := by
-    have : (fun s : ℝ ↦ ∫ x in Q, F s x) = fun _ ↦ ∫ x in Q, h x := funext hconst
-    rw [this]; exact hasDerivAt_const _ _
-  have heq := hD.2.unique hD0
-  have hG0 (x : E 7) : G' 0 x = fderiv ℝ h x (X j x) := by
-    simp only [G', zero_smul, bch_zero_right, X, dL]
-    rfl
-  simpa only [hG0] using heq
-
-/-! ## 9. Cartan Divergence & Homotopy Invariance of `∫_Q ρ̃(H_t) J H_t` -/
-
-lemma alt8_eq_zero (α : E 7 [⋀^Fin 8]→L[ℝ] ℝ) : α = 0 := by
-  ext v
-  change α v = 0
-  have hnd : ¬ LinearIndependent ℝ v := by
-    intro hli
-    have hcard := hli.fintype_card_le_finrank
-    simp [E] at hcard
-  rw [Fintype.not_linearIndependent_iff] at hnd
-  obtain ⟨c, hsum, i, hi⟩ := hnd
-  have hvi : v i = ∑ j ∈ Finset.univ.erase i, (-(c j / c i)) • v j := by
-    have h1 : c i • v i + ∑ j ∈ Finset.univ.erase i, c j • v j = 0 := by
-      rw [Finset.add_sum_erase Finset.univ (fun j ↦ c j • v j) (Finset.mem_univ i)]; exact hsum
-    have h2 : c i • v i = -(∑ j ∈ Finset.univ.erase i, c j • v j) := eq_neg_of_add_eq_zero_left h1
-    have h3 := congrArg (fun z : E 7 ↦ (c i)⁻¹ • z) h2
-    rw [inv_smul_smul₀ hi, smul_neg, Finset.smul_sum, ← Finset.sum_neg_distrib] at h3
-    rw [h3]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [smul_smul, ← neg_smul]; congr 1; ring
-  have hv_eq : v = Function.update v i (v i) := (Function.update_eq_self i v).symm
-  rw [hv_eq, hvi]
-  change α.toAlternatingMap (Function.update v i (∑ j ∈ Finset.univ.erase i, (-(c j / c i)) • v j)) = 0
-  rw [α.toAlternatingMap.map_update_sum]
-  apply Finset.sum_eq_zero
-  intro j hj
-  rw [α.toAlternatingMap.map_update_smul]
-  have hne : j ≠ i := (Finset.mem_erase.mp hj).1
-  have hz : α (Function.update v i (v j)) = 0 :=
-    α.map_eq_zero_of_eq _ (by simp [Function.update_of_ne hne]) hne.symm
-  change -(c j / c i) * α (Function.update v i (v j)) = 0
-  rw [hz, mul_zero]
-
-lemma contDiff_matrix_det {k : ℕ} {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    {M : Z → Matrix (Fin k) (Fin k) ℝ}
-    (hM : ∀ i j, ContDiff ℝ ∞ (fun z ↦ M z i j)) :
-    ContDiff ℝ ∞ (fun z ↦ (M z).det) := by
-  have h : (fun z ↦ (M z).det) = fun z ↦ ∑ σ : Equiv.Perm (Fin k),
-      ((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ i : Fin k, M z (σ i) i := by
-    funext z; rw [Matrix.det_apply]
-    apply Finset.sum_congr rfl; intro σ _
-    rw [Units.smul_def, zsmul_eq_mul]
-  rw [h]
-  refine ContDiff.sum fun σ _ ↦ contDiff_const.mul ?_
-  have hprod : ∀ s : Finset (Fin k), ContDiff ℝ ∞ (fun z ↦ ∏ i ∈ s, M z (σ i) i) := fun s ↦
-    Finset.induction_on s contDiff_const fun a t ha ih ↦ by
-      have heq : (fun z ↦ ∏ i ∈ insert a t, M z (σ i) i) = fun z ↦ M z (σ a) a * ∏ i ∈ t, M z (σ i) i := by
-        funext z; exact Finset.prod_insert ha
-      rw [heq]; exact (hM (σ a) a).mul ih
-  exact hprod Finset.univ
-
-lemma contDiff_matrix_adjugate {k : ℕ} {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    {M : Z → Matrix (Fin k) (Fin k) ℝ}
-    (hM : ∀ i j, ContDiff ℝ ∞ (fun z ↦ M z i j)) (i j : Fin k) :
-    ContDiff ℝ ∞ (fun z ↦ (M z).adjugate i j) := by
-  have h : (fun z ↦ (M z).adjugate i j) = fun z ↦ ((M z).updateRow j (Pi.single i (1 : ℝ))).det := by
-    funext z; exact Matrix.adjugate_apply (M z) i j
-  rw [h]
-  apply contDiff_matrix_det
-  intro r c
-  by_cases hr : r = j
-  · subst hr
-    have hconst : (fun z ↦ ((M z).updateRow r (Pi.single i (1 : ℝ))) r c) =
-        fun _ ↦ (Pi.single i (1 : ℝ) : Fin k → ℝ) c := by
-      funext z; simp [Matrix.updateRow_self]
-    rw [hconst]; exact contDiff_const
-  · have hsame : (fun z ↦ ((M z).updateRow j (Pi.single i (1 : ℝ))) r c) = fun z ↦ M z r c := by
-      funext z; simp [Matrix.updateRow_ne hr]
-    rw [hsame]; exact hM r c
-
-lemma vol7_removeNth_eq_adjugate (A : E 7 →ₗ[ℝ] E 7) (w : E 7) (i : Fin 7) :
-    (-1 : ℝ) ^ i.val * vol 7 (fun j : Fin 7 ↦
-      if h : j.val < 6 then A (B 7 (i.succAbove ⟨j.val, h⟩)) else w) =
-    ((LinearMap.toMatrix (B 7) (B 7) A).adjugate.mulVec (fun r ↦ w r)) i := by
-  let M : Matrix (Fin 7) (Fin 7) ℝ := LinearMap.toMatrix (B 7) (B 7) A
-  have hM (r c : Fin 7) : M r c = A (B 7 c) r := by
-    simp [M, LinearMap.toMatrix_apply, B, EuclideanSpace.basisFun_repr]
-  let σ : Equiv.Perm (Fin 7) := match i.val with
-    | 0 => Equiv.swap 0 1 * Equiv.swap 1 2 * Equiv.swap 2 3 * Equiv.swap 3 4 * Equiv.swap 4 5 * Equiv.swap 5 6
-    | 1 => Equiv.swap 1 2 * Equiv.swap 2 3 * Equiv.swap 3 4 * Equiv.swap 4 5 * Equiv.swap 5 6
-    | 2 => Equiv.swap 2 3 * Equiv.swap 3 4 * Equiv.swap 4 5 * Equiv.swap 5 6
-    | 3 => Equiv.swap 3 4 * Equiv.swap 4 5 * Equiv.swap 5 6
-    | 4 => Equiv.swap 4 5 * Equiv.swap 5 6
-    | 5 => Equiv.swap 5 6
-    | _ => 1
-  have hσ_app (j : Fin 7) : σ j = if h : j.val < 6 then i.succAbove ⟨j.val, h⟩ else i := by
-    fin_cases i <;> fin_cases j <;> decide
-  have hsign : ((Equiv.Perm.sign σ : ℤ) : ℝ) = (-1 : ℝ) ^ i.val := by
-    have sw : ∀ a b : Fin 7, a ≠ b → Equiv.Perm.sign (Equiv.swap a b) = -1 := fun _ _ h ↦ Equiv.Perm.sign_swap h
-    fin_cases i <;>
-      (simp [σ, map_mul, sw 0 1 (by decide), sw 1 2 (by decide), sw 2 3 (by decide),
-        sw 3 4 (by decide), sw 4 5 (by decide), sw 5 6 (by decide)] <;> norm_num)
-  let v : Fin 7 → E 7 := Function.update (fun c ↦ A (B 7 c)) i w
-  have hcomp : (fun j : Fin 7 ↦ if h : j.val < 6 then A (B 7 (i.succAbove ⟨j.val, h⟩)) else w) =
-      v ∘ σ := by
-    funext j
-    simp only [Function.comp_apply, hσ_app, v]
-    by_cases hj : j.val < 6
-    · simp only [hj, ↓reduceDIte]
-      rw [Function.update_of_ne (Fin.succAbove_ne i ⟨j.val, hj⟩)]
-    · simp only [hj, ↓reduceDIte, Function.update_self]
-  rw [hcomp]
-  have hperm : vol 7 (v ∘ σ) = ((Equiv.Perm.sign σ : ℤ) : ℝ) * vol 7 v := by
-    have h := (B 7).det.map_perm v σ
-    change (B 7).det (v ∘ σ) = _
-    rw [h, Units.smul_def, zsmul_eq_mul]; rfl
-  rw [hperm, hsign, ← mul_assoc, ← pow_add, show i.val + i.val = 2 * i.val by omega,
-    pow_mul, neg_one_sq, one_pow, one_mul]
-  -- Now vol 7 v = (M.updateCol i w).det = (M.adjugate.mulVec w) i!
-  have hvol_det : vol 7 v = (M.updateCol i (fun r ↦ w r)).det := by
-    change (B 7).det v = _
-    rw [Module.Basis.det_apply]
+/-- Polynomial maps from the lattice to itself. -/
+def Rep (u : NN ℤ → NN ℤ) : Prop :=
+  ∃ P : Fin 7 → MvPolynomial (Fin 7) ℝ, ∀ g i, NN.c (u g) i = MvPolynomial.eval (NN.c g) (P i)
+
+lemma Rep.mul {u v : NN ℤ → NN ℤ} (hu : Rep u) (hv : Rep v) : Rep fun g => u g * v g := by
+  obtain ⟨P, hP⟩ := hu
+  obtain ⟨Q, hQ⟩ := hv
+  refine ⟨law P Q, fun g i => ?_⟩
+  rw [NN.c_mul, map_law, ← funext (hP g), ← funext (hQ g)]
+
+lemma Rep.pow {ψ : ℤ → NN ℤ} (hψ : ∀ a b, ψ (a + b) = ψ a * ψ b) {q : NN ℤ → ℤ}
+    (Q : MvPolynomial (Fin 7) ℝ) (hq : ∀ g, (q g : ℝ) = MvPolynomial.eval (NN.c g) Q) :
+    Rep fun g => ψ (q g) := by
+  choose p hp using pow_poly ψ hψ
+  refine ⟨fun i => Polynomial.aeval Q (p i), fun g i => ?_⟩
+  change _ = MvPolynomial.eval (NN.c g) (Polynomial.aeval Q (p i))
+  rw [hp, hq, Polynomial.aeval_def, Polynomial.hom_eval₂, Polynomial.eval, Polynomial.eval₂_eq_sum,
+    Polynomial.eval₂_eq_sum]
+  simp
+
+/-- The coordinate subgroups. -/
+def e1 (i : Fin 7) (k : ℤ) : NN ℤ := (Pi.single i k : Fin 7 → ℤ)
+
+lemma e1_add (i : Fin 7) (a b : ℤ) : e1 i (a + b) = e1 i a * e1 i b := by
+  change (Pi.single i (a + b) : Fin 7 → ℤ) = law (Pi.single i a) (Pi.single i b)
+  ext j
+  fin_cases i <;> fin_cases j <;> simp [law]
+
+lemma normal_form (g : Fin 7 → ℤ) : (g : NN ℤ) = e1 1 (g 1) * e1 2 (g 2) * e1 3 (g 3) * e1 4 (g 4) *
+    e1 5 (g 5 - 2 * g 1 * g 2) * e1 6 (g 6 - 5 * g 1 * g 3 + 3 * g 2 * g 3 - g 1 * g 4) * e1 0 (g 0) := by
+  change g = law (law (law (law (law (law (Pi.single 1 (g 1)) (Pi.single 2 (g 2))) (Pi.single 3 (g 3)))
+    (Pi.single 4 (g 4))) (Pi.single 5 (g 5 - 2 * g 1 * g 2)))
+    (Pi.single 6 (g 6 - 5 * g 1 * g 3 + 3 * g 2 * g 3 - g 1 * g 4))) (Pi.single 0 (g 0))
+  ext j
+  fin_cases j <;> simp [law] <;> ring
+
+lemma rep_hom (φ : NN ℤ →* NN ℤ) : Rep φ := by
+  have hr : ∀ i (q : (Fin 7 → ℤ) → ℤ) (Q : MvPolynomial (Fin 7) ℝ),
+      (∀ g : NN ℤ, (q g : ℝ) = MvPolynomial.eval (NN.c g) Q) → Rep fun g => φ (e1 i (q g)) := fun i q Q h =>
+    Rep.pow (ψ := fun k => φ (e1 i k)) (fun a b => by rw [e1_add, map_mul]) Q h
+  have hX : ∀ i, Rep fun g => φ (e1 i ((g : Fin 7 → ℤ) i)) := fun i =>
+    hr i (fun g => g i) (MvPolynomial.X i) fun g => by simp [NN.c]
+  have h := (((((((hX 1).mul (hX 2)).mul (hX 3)).mul (hX 4)).mul
+    (hr 5 (fun g => g 5 - 2 * g 1 * g 2)
+      (MvPolynomial.X 5 - 2 * MvPolynomial.X 1 * MvPolynomial.X 2) fun g => by simp [NN.c])).mul
+    (hr 6 (fun g => g 6 - 5 * g 1 * g 3 + 3 * g 2 * g 3 - g 1 * g 4)
+      (MvPolynomial.X 6 - 5 * MvPolynomial.X 1 * MvPolynomial.X 3 + 3 * MvPolynomial.X 2 * MvPolynomial.X 3
+        - MvPolynomial.X 1 * MvPolynomial.X 4) fun g => by simp [NN.c])).mul (hX 0))
+  convert h using 1
+  ext1 g
+  conv_lhs => rw [normal_form g]
+  simp only [map_mul]
+
+theorem extFact : ExtFact := by
+  intro φ
+  obtain ⟨P, hP⟩ := rep_hom φ
+  refine ⟨fun x i => MvPolynomial.eval x (P i), ?_, fun x y => funext fun i => ?_,
+    fun g => funext fun i => (hP g i).symm⟩
+  · exact contDiff_pi.2 fun i => (AnalyticOnNhd.eval_mvPolynomial (P i)).contDiff
+  · let l : Fin 7 → MvPolynomial (Fin 7 ⊕ Fin 7) ℝ := fun j => MvPolynomial.X (Sum.inl j)
+    let r : Fin 7 → MvPolynomial (Fin 7 ⊕ Fin 7) ℝ := fun j => MvPolynomial.X (Sum.inr j)
+    have hA : ∀ u v : Fin 7 → ℝ, MvPolynomial.eval (Sum.elim u v) (MvPolynomial.aeval (law l r) (P i))
+        = MvPolynomial.eval (law u v) (P i) := fun u v => by
+      have h1 : (MvPolynomial.eval (Sum.elim u v)).comp (algebraMap ℝ (MvPolynomial (Fin 7 ⊕ Fin 7) ℝ))
+          = RingHom.id ℝ := by ext; simp
+      have h2 : (fun j => MvPolynomial.eval (Sum.elim u v) (law l r j)) = law u v := funext fun j => by
+        rw [map_law]; simp [l, r]
+      rw [MvPolynomial.map_aeval, h1, h2]; rfl
+    have hB : ∀ u v : Fin 7 → ℝ, MvPolynomial.eval (Sum.elim u v)
+        (law (fun j => MvPolynomial.rename Sum.inl (P j)) (fun j => MvPolynomial.rename Sum.inr (P j)) i)
+        = law (fun j => MvPolynomial.eval u (P j)) (fun j => MvPolynomial.eval v (P j)) i := fun u v => by
+      rw [map_law]
+      simp [MvPolynomial.eval_rename]
+    change MvPolynomial.eval (law x y) (P i)
+      = law (fun j => MvPolynomial.eval x (P j)) (fun j => MvPolynomial.eval y (P j)) i
+    rw [← hA, ← hB]
     congr 1
-    ext r c
-    change (v c) r = (M.updateCol i (fun r ↦ w r)) r c
-    by_cases hc : c = i
-    · subst hc; simp [v, Matrix.updateCol_self]
-    · simp [v, hc, Matrix.updateCol_ne, hM]
-  rw [hvol_det, ← Matrix.cramer_apply, Matrix.cramer_eq_adjugate_mulVec]
+    refine MvPolynomial.funext_set (fun _ => range ((↑) : ℤ → ℝ))
+      (fun _ => infinite_range_of_injective Int.cast_injective) fun z hz => ?_
+    choose w hw using fun j => hz j (mem_univ j)
+    obtain rfl : z = Sum.elim (NN.c fun j => w (Sum.inl j)) (NN.c fun j => w (Sum.inr j)) :=
+      funext fun j => by rcases j with j | j <;> simp [NN.c, hw]
+    have key : ∀ a b : NN ℤ, MvPolynomial.eval (law (NN.c a) (NN.c b)) (P i)
+        = law (fun j => MvPolynomial.eval (NN.c a) (P j)) (fun j => MvPolynomial.eval (NN.c b) (P j)) i :=
+      fun a b => by rw [← NN.c_mul, ← hP, map_mul, NN.c_mul, ← funext (hP a), ← funext (hP b)]
+    rw [hA, hB]
+    exact key _ _
 
-lemma toMatrix_mulVec_apply (T : E 7 →ₗ[ℝ] E 7) (v : E 7) (r : Fin 7) :
-    ((LinearMap.toMatrix (B 7) (B 7) T).mulVec (fun k ↦ v k)) r = (T v) r := by
-  have hrepr : (fun k ↦ v k) = ⇑((B 7).repr v) := by
-    funext k; simp [B, OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr]
-  rw [hrepr, LinearMap.toMatrix_mulVec_repr]
-  simp [B, OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr]
+end M250386
+end -- P11
 
-lemma div_frame_integral_zero {V : E 7 → E 7} (hV : ContDiff ℝ ∞ V)
-    (hVgam : ∀ (γ : Γ) (x : E 7), V (γ • x) = (fderiv ℝ (fun z ↦ bch γ.1 z) x) (V x)) :
-    (∫ x in Q, ∑ i : Fin 7, fderiv ℝ (fun y ↦ V y i) x (B 7 i)) = 0 := by
-  let Mmat : E 7 → Matrix (Fin 7) (Fin 7) ℝ := fun x ↦
-    LinearMap.toMatrix (B 7) (B 7) (dL x).toLinearMap
-  have hMmat_cd (r c : Fin 7) : ContDiff ℝ ∞ (fun x ↦ Mmat x r c) := by
-    have h : (fun x ↦ Mmat x r c) = fun x ↦ (EuclideanSpace.proj r : E 7 →L[ℝ] ℝ) (dL x (B 7 c)) := by
-      funext x; simp [Mmat, LinearMap.toMatrix_apply, B, EuclideanSpace.basisFun_repr]
-    rw [h]
-    exact (EuclideanSpace.proj r : E 7 →L[ℝ] ℝ).contDiff.comp (contDiff_dL.clm_apply contDiff_const)
-  have hMmat_det (x : E 7) : (Mmat x).det = 1 := by
-    rw [LinearMap.det_toMatrix]; exact dL_det x
-  let cf : E 7 → Fin 7 → ℝ := fun x ↦ (Mmat x).adjugate.mulVec (fun r ↦ V x r)
-  have hcf_cd (j : Fin 7) : ContDiff ℝ 1 (fun x ↦ cf x j) := by
-    have h : (fun x ↦ cf x j) = fun x ↦ ∑ r : Fin 7, (Mmat x).adjugate j r * V x r := by
-      funext x; rfl
-    rw [h]
-    exact (ContDiff.sum fun r _ ↦
-      (contDiff_matrix_adjugate hMmat_cd j r).mul
-        ((EuclideanSpace.proj r : E 7 →L[ℝ] ℝ).contDiff.comp hV)).of_le (by simp)
-  have hcf_inv (γ : Γ) (x : E 7) (j : Fin 7) : cf (γ • x) j = cf x j := by
-    let P : Matrix (Fin 7) (Fin 7) ℝ :=
-      LinearMap.toMatrix (B 7) (B 7) (fderiv ℝ (fun z ↦ bch γ.1 z) x).toLinearMap
-    have hPdet : P.det = 1 := by rw [LinearMap.det_toMatrix]; exact det_leftMul γ.1 x
-    have hMgam : Mmat (γ • x) = P * Mmat x := by
-      dsimp only [Mmat, P]
-      rw [← LinearMap.toMatrix_comp (B 7) (B 7) (B 7)]
-      congr 1
-      rw [← ContinuousLinearMap.toLinearMap_comp, dL_gam]
-    have hVvec : (fun r ↦ V (γ • x) r) = P.mulVec (fun r ↦ V x r) := by
-      funext r
-      rw [hVgam]
-      exact (toMatrix_mulVec_apply _ (V x) r).symm
-    change ((Mmat (γ • x)).adjugate.mulVec (fun r ↦ V (γ • x) r)) j = _
-    rw [hMgam, Matrix.adjugate_mul_distrib, hVvec, Matrix.mulVec_mulVec, Matrix.mul_assoc,
-      Matrix.adjugate_mul, hPdet, one_smul, Matrix.mul_one]
-  have hV_expand (x : E 7) (i : Fin 7) : V x i = ∑ j : Fin 7, cf x j * X j x i := by
-    have h1 : (Mmat x).mulVec (cf x) = fun r ↦ V x r := by
-      dsimp only [cf]
-      rw [Matrix.mulVec_mulVec, Matrix.mul_adjugate, hMmat_det, one_smul, Matrix.one_mulVec]
-    have h2 := congrFun h1 i
-    simp only [Matrix.mulVec, dotProduct] at h2
-    rw [← h2]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [mul_comm]
-    congr 1
-    simp [Mmat, X, LinearMap.toMatrix_apply, B, EuclideanSpace.basisFun_repr]
-  have hpoint (x : E 7) :
-      (∑ i : Fin 7, fderiv ℝ (fun y ↦ V y i) x (B 7 i)) =
-      ∑ j : Fin 7, fderiv ℝ (fun y ↦ cf y j) x (X j x) := by
-    have hdiv_i (i : Fin 7) :
-        fderiv ℝ (fun y ↦ V y i) x (B 7 i) =
-        ∑ j : Fin 7, fderiv ℝ (fun y ↦ cf y j) x (B 7 i) * X j x i := by
-      have hfun : (fun y ↦ V y i) = ∑ j : Fin 7, ((fun y : E 7 ↦ cf y j) * (fun y : E 7 ↦ X j y i)) := by
-        funext y; simp [hV_expand y i]
-      rw [hfun]
-      have hx (j : Fin 7) : DifferentiableAt ℝ (fun y : E 7 ↦ X j y i) x :=
-        ((EuclideanSpace.proj i : E 7 →L[ℝ] ℝ).contDiff.comp (contDiff_X j)).differentiable (by simp) x
-      have hterm_d (j : Fin 7) :=
-        (((hcf_cd j).differentiable one_ne_zero x).hasFDerivAt).mul (hx j).hasFDerivAt
-      have hsum_d := HasFDerivAt.sum fun j (_ : j ∈ Finset.univ) ↦ hterm_d j
-      rw [hsum_d.fderiv]
-      simp only [ContinuousLinearMap.coe_sum', Finset.sum_apply, ContinuousLinearMap.add_apply,
-        ContinuousLinearMap.smul_apply, smul_eq_mul, div_X_eq_zero, mul_zero, zero_add]
-      apply Finset.sum_congr rfl; intro j _; ring
-    simp_rw [hdiv_i]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro j _
-    have hXsum : X j x = ∑ i : Fin 7, (X j x i) • B 7 i := by
-      ext k
-      rw [WithLp.ofLp_sum, Finset.sum_apply]
-      rw [Finset.sum_eq_single k]
-      · simp [basis_apply]
-      · intro i _ hik; simp [basis_apply, hik]
-      · intro h; exact (h (Finset.mem_univ k)).elim
-    conv_rhs => rw [hXsum, map_sum]
-    apply Finset.sum_congr rfl
-    intro i _; rw [map_smul, smul_eq_mul, mul_comm]
-  simp_rw [hpoint]
-  rw [MeasureTheory.integral_finsetSum]
-  · exact Finset.sum_eq_zero fun j _ ↦ integral_Q_deriv_X_eq_zero (hcf_cd j) (fun γ y ↦ hcf_inv γ y j) j
-  · intro j _
-    apply integrableOn_Q_of_continuous
-    exact ((hcf_cd j).continuous_fderiv one_ne_zero).clm_apply (contDiff_X j).continuous
-
-def DxH (H : E 7 × ℝ → E 7) (z : E 7 × ℝ) : E 7 →L[ℝ] E 7 :=
-  (fderiv ℝ H z).comp (ContinuousLinearMap.inl ℝ (E 7) ℝ)
-
-def DtH (H : E 7 × ℝ → E 7) (z : E 7 × ℝ) : E 7 := fderiv ℝ H z (0, 1)
-
-def Amat (H : E 7 × ℝ → E 7) (z : E 7 × ℝ) : Matrix (Fin 7) (Fin 7) ℝ :=
-  LinearMap.toMatrix (B 7) (B 7) (DxH H z).toLinearMap
-
-def Vfield (H : E 7 × ℝ → E 7) (ρ : E 7 → ℝ) (t : ℝ) (x : E 7) : E 7 :=
-  ρ (H (x, t)) • WithLp.toLp 2 ((Amat H (x, t)).adjugate.mulVec (fun r ↦ DtH H (x, t) r))
-
-lemma DxH_eq {H : E 7 × ℝ → E 7} (hH : ContDiff ℝ ∞ H) (x : E 7) (t : ℝ) :
-    DxH H (x, t) = fderiv ℝ (fun y ↦ H (y, t)) x := by
-  have h1 : HasFDerivAt (fun y : E 7 ↦ (y, t)) (ContinuousLinearMap.inl ℝ (E 7) ℝ) x :=
-    (hasFDerivAt_id x).prodMk (hasFDerivAt_const t x)
-  have h2 := (hH.differentiable (by simp) (x, t)).hasFDerivAt
-  exact (h2.comp x h1).fderiv.symm
-
-lemma contDiff_Amat {H : E 7 × ℝ → E 7} (hH : ContDiff ℝ ∞ H) (r c : Fin 7) :
-    ContDiff ℝ ∞ (fun z ↦ Amat H z r c) := by
-  have hDx : ContDiff ℝ ∞ (DxH H) := (hH.fderiv_right (by simp)).clm_comp contDiff_const
-  have h : (fun z ↦ Amat H z r c) = fun z ↦ (EuclideanSpace.proj r : E 7 →L[ℝ] ℝ) (DxH H z (B 7 c)) := by
-    funext z; simp [Amat, LinearMap.toMatrix_apply, B, EuclideanSpace.basisFun_repr]
-  rw [h]
-  exact (EuclideanSpace.proj r : E 7 →L[ℝ] ℝ).contDiff.comp (hDx.clm_apply contDiff_const)
-
-lemma contDiff_Vfield_pair {H : E 7 × ℝ → E 7} (hH : ContDiff ℝ ∞ H)
-    {ρ : E 7 → ℝ} (hρ : ContDiff ℝ ∞ ρ) (i : Fin 7) :
-    ContDiff ℝ ∞ (fun z : E 7 × ℝ ↦ Vfield H ρ z.2 z.1 i) := by
-  have hDt : ContDiff ℝ ∞ (DtH H) := (hH.fderiv_right (by simp)).clm_apply contDiff_const
-  change ContDiff ℝ ∞ fun z : E 7 × ℝ ↦ ρ (H z) * ∑ k : Fin 7, (Amat H z).adjugate i k * DtH H z k
-  exact (hρ.comp hH).mul (ContDiff.sum fun k _ ↦
-    (contDiff_matrix_adjugate (contDiff_Amat hH) i k).mul
-      ((EuclideanSpace.proj k : E 7 →L[ℝ] ℝ).contDiff.comp hDt))
-
-lemma contDiff_Vfield {H : E 7 × ℝ → E 7} (hH : ContDiff ℝ ∞ H)
-    {ρ : E 7 → ℝ} (hρ : ContDiff ℝ ∞ ρ) (t : ℝ) :
-    ContDiff ℝ ∞ (Vfield H ρ t) := by
-  apply contDiff_euclidean.mpr
-  intro i
-  exact (contDiff_Vfield_pair hH hρ i).comp (contDiff_id.prodMk contDiff_const)
-
-lemma cartan_pointwise {H : E 7 × ℝ → E 7} (hH : ContDiff ℝ ∞ H)
-    {ρ : E 7 → ℝ} (hρ : ContDiff ℝ ∞ ρ) (x : E 7) (t : ℝ) :
-    fderiv ℝ (fun z : E 7 × ℝ ↦ ρ (H z) * (Amat H z).det) (x, t) (0, 1) =
-    ∑ i : Fin 7, fderiv ℝ (fun y ↦ Vfield H ρ t y i) x (B 7 i) := by
-  let Ψ : E 7 × ℝ → ℝ := fun z ↦ ρ (H z) * (Amat H z).det
-  let a : E 7 → (E 7 [⋀^Fin 7]→L[ℝ] ℝ) := fun y ↦ ρ y • vol 7
-  have ha : Differentiable ℝ a := (hρ.differentiable (by simp)).smul_const (vol 7)
-  have hpull := extDeriv_pullback (ha (H (x, t))) (hH.contDiffAt (x := (x, t)))
-    (by simp; exact WithTop.coe_le_coe.mpr le_top)
-  have ha0 : extDeriv a (H (x, t)) = 0 := alt8_eq_zero _
-  rw [ha0] at hpull
-  have hzero : extDeriv (fun z : E 7 × ℝ ↦ (a (H z)).compContinuousLinearMap (fderiv ℝ H z)) (x, t) = 0 := by
-    ext v; rw [hpull]; rfl
-  let W : Fin 8 → E 7 × ℝ := fun k ↦ if h : k.val < 7 then (B 7 ⟨k.val, h⟩, 0) else (0, 1)
-  have hd : DifferentiableAt ℝ (fun z : E 7 × ℝ ↦ (a (H z)).compContinuousLinearMap (fderiv ℝ H z)) (x, t) :=
-    ((ha (H (x, t))).comp (x, t) (hH.differentiable (by simp) (x, t))).continuousAlternatingMapCompContinuousLinearMap
-      ((hH.fderiv_right (by change ((1 + 1 : ℕ∞) : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞); exact WithTop.coe_le_coe.mpr le_top)).differentiable one_ne_zero (x, t))
-  have h0 := congrArg (fun α : (E 7 × ℝ) [⋀^Fin 8]→L[ℝ] ℝ ↦ α W) hzero
-  change extDeriv (fun z : E 7 × ℝ ↦ (a (H z)).compContinuousLinearMap (fderiv ℝ H z)) (x, t) W = 0 at h0
-  rw [extDeriv_apply hd, Fin.sum_univ_castSucc] at h0
-  have hlast : ((-1 : ℤ) ^ (Fin.last 7).val •
-      fderiv ℝ (fun z : E 7 × ℝ ↦ (a (H z)) (fun j : Fin 7 ↦ fderiv ℝ H z ((Fin.last 7).removeNth W j)))
-        (x, t) (W (Fin.last 7))) = -(fderiv ℝ Ψ (x, t) (0, 1)) := by
-    have hfun : (fun z : E 7 × ℝ ↦ (a (H z)) (fun j : Fin 7 ↦ fderiv ℝ H z ((Fin.last 7).removeNth W j))) = Ψ := by
-      funext z
-      have hlast_sa : ∀ j : Fin 7, (Fin.last 7).succAbove j = j.castSucc := by decide
-      have hrm (j : Fin 7) : (Fin.last 7).removeNth W j = W j.castSucc := by
-        simp only [Fin.removeNth, hlast_sa]
-      simp_rw [hrm]
-      change ρ (H z) * vol 7 (fun j : Fin 7 ↦ fderiv ℝ H z (W j.castSucc)) = ρ (H z) * (Amat H z).det
-      congr 1
-      have hW : (fun j : Fin 7 ↦ fderiv ℝ H z (W j.castSucc)) = fun j : Fin 7 ↦ DxH H z (B 7 j) := by
-        funext j; simp [W, DxH]
-      rw [hW]
-      change (B 7).det (⇑(DxH H z).toLinearMap ∘ ⇑(B 7)) = (Amat H z).det
-      rw [Module.Basis.det_comp, Module.Basis.det_self, mul_one]
-      dsimp only [Amat]
-      rw [LinearMap.det_toMatrix]
-    rw [hfun]
-    simp [W]
-  have hterm (i : Fin 7) :
-      ((-1 : ℤ) ^ (i.castSucc).val •
-        fderiv ℝ (fun z : E 7 × ℝ ↦ (a (H z)) (fun j : Fin 7 ↦ fderiv ℝ H z (i.castSucc.removeNth W j)))
-          (x, t) (W i.castSucc)) =
-      fderiv ℝ (fun y ↦ Vfield H ρ t y i) x (B 7 i) := by
-    have hfun : (fun z : E 7 × ℝ ↦ (-1 : ℝ) ^ i.val * (a (H z)) (fun j : Fin 7 ↦ fderiv ℝ H z (i.castSucc.removeNth W j))) =
-        fun z : E 7 × ℝ ↦ Vfield H ρ z.2 z.1 i := by
-      funext z
-      change (-1 : ℝ) ^ i.val * (ρ (H z) * vol 7 (fun j : Fin 7 ↦ fderiv ℝ H z (i.castSucc.removeNth W j))) =
-        ρ (H z) * ((Amat H z).adjugate.mulVec (fun r ↦ DtH H z r)) i
-      rw [mul_left_comm]
-      congr 1
-      have harg : (fun j : Fin 7 ↦ fderiv ℝ H z (i.castSucc.removeNth W j)) =
-          fun j : Fin 7 ↦ if h : j.val < 6 then (DxH H z).toLinearMap (B 7 (i.succAbove ⟨j.val, h⟩)) else DtH H z := by
-        funext j
-        by_cases hj : j.val < 6
-        · let j' : Fin 6 := ⟨j.val, hj⟩
-          have hj' : j = j'.castSucc := Fin.ext rfl
-          have hcomm : ∀ (a : Fin 7) (b : Fin 6),
-              a.castSucc.succAbove b.castSucc = (a.succAbove b).castSucc := by decide
-          have hlt : (i.castSucc.succAbove j).val < 7 := by
-            rw [hj', hcomm]; exact (i.succAbove j').isLt
-          have hidx : (⟨(i.castSucc.succAbove j).val, hlt⟩ : Fin 7) = i.succAbove j' := by
-            apply Fin.ext; simp [hj', hcomm]
-          simp only [Fin.removeNth, W, hlt, hj, ↓reduceDIte, hidx, DxH]; rfl
-        · have hj6 : j = Fin.last 6 := Fin.ext (by have := j.isLt; simp [Fin.last]; omega)
-          subst hj6
-          have hs : i.castSucc.succAbove (Fin.last 6) = Fin.last 7 := by fin_cases i <;> decide
-          simp only [hj, ↓reduceDIte, Fin.removeNth, hs]
-          simp [W, DtH]
-      rw [harg]
-      exact vol7_removeNth_eq_adjugate (DxH H z).toLinearMap (DtH H z) i
-    have hW_i : W i.castSucc = (B 7 i, 0) := by simp [W, i.isLt]
-    rw [hW_i]
-    have hcdV := contDiff_Vfield_pair hH hρ i
-    have hdiff_i : DifferentiableAt ℝ (fun z : E 7 × ℝ ↦ (a (H z)) (fun j : Fin 7 ↦ fderiv ℝ H z (i.castSucc.removeNth W j))) (x, t) := by
-      have hdiv : (fun z : E 7 × ℝ ↦ (a (H z)) (fun j : Fin 7 ↦ fderiv ℝ H z (i.castSucc.removeNth W j))) =
-          fun z ↦ (-1 : ℝ) ^ i.val * Vfield H ρ z.2 z.1 i := by
-        funext z
-        have hz := congrFun hfun z
-        have hsq : (-1 : ℝ) ^ i.val * (-1 : ℝ) ^ i.val = 1 := by
-          rw [← pow_add, show i.val + i.val = 2 * i.val by omega, pow_mul, neg_one_sq, one_pow]
-        calc
-          (a (H z)) (fun j : Fin 7 ↦ fderiv ℝ H z (i.castSucc.removeNth W j))
-              = ((-1 : ℝ) ^ i.val * (-1 : ℝ) ^ i.val) * _ := by rw [hsq, one_mul]
-          _ = (-1 : ℝ) ^ i.val * ((-1 : ℝ) ^ i.val * _) := by ring
-          _ = (-1 : ℝ) ^ i.val * Vfield H ρ z.2 z.1 i := by rw [hz]
-      rw [hdiv]
-      exact (contDiff_const.mul hcdV).differentiable (by simp) (x, t)
-    have hfd_mul : ((-1 : ℤ) ^ (i.castSucc).val •
-        fderiv ℝ (fun z : E 7 × ℝ ↦ (a (H z)) (fun j : Fin 7 ↦ fderiv ℝ H z (i.castSucc.removeNth W j)))
-          (x, t) (B 7 i, 0)) =
-        fderiv ℝ (fun z : E 7 × ℝ ↦ Vfield H ρ z.2 z.1 i) (x, t) (B 7 i, 0) := by
-      rw [← hfun]
-      have h := fderiv_const_mul hdiff_i ((-1 : ℝ) ^ i.val)
-      have h' := congrArg (fun M : (E 7 × ℝ) →L[ℝ] ℝ ↦ M (B 7 i, 0)) h
-      simpa [zsmul_eq_mul] using h'.symm
-    rw [hfd_mul]
-    have h1 : HasFDerivAt (fun y : E 7 ↦ (y, t)) (ContinuousLinearMap.inl ℝ (E 7) ℝ) x :=
-      (hasFDerivAt_id x).prodMk (hasFDerivAt_const t x)
-    have h2 := (hcdV.differentiable (by simp) (x, t)).hasFDerivAt
-    have hcomp : ((fun z : E 7 × ℝ ↦ Vfield H ρ z.2 z.1 i) ∘ fun y : E 7 ↦ (y, t)) =
-        fun y : E 7 ↦ Vfield H ρ t y i := by funext y; rfl
-    have h3 := (h2.comp x h1).fderiv
-    rw [hcomp] at h3
-    exact (congrArg (fun M : E 7 →L[ℝ] ℝ ↦ M (B 7 i)) h3).symm
-  change (∑ i : Fin 7, (-1 : ℤ) ^ (i.castSucc).val •
-      fderiv ℝ (fun z : E 7 × ℝ ↦ (a (H z)) (fun j : Fin 7 ↦ fderiv ℝ H z (i.castSucc.removeNth W j)))
-        (x, t) (W i.castSucc)) +
-    ((-1 : ℤ) ^ (Fin.last 7).val •
-      fderiv ℝ (fun z : E 7 × ℝ ↦ (a (H z)) (fun j : Fin 7 ↦ fderiv ℝ H z ((Fin.last 7).removeNth W j)))
-        (x, t) (W (Fin.last 7))) = 0 at h0
-  rw [hlast] at h0
-  simp_rw [hterm] at h0
-  linarith
-
-lemma Vfield_equivariant {H : E 7 × ℝ → E 7} (hH : ContDiff ℝ ∞ H)
-    {ρ : E 7 → ℝ} (hρinv : ∀ (γ : Γ) (y : E 7), ρ (γ • y) = ρ y)
-    {ψ : Γ → Γ} (hHgam : ∀ (γ : Γ) (x : E 7) (t : ℝ), H (γ • x, t) = ψ γ • H (x, t))
-    (t : ℝ) (γ : Γ) (x : E 7) :
-    Vfield H ρ t (γ • x) = (fderiv ℝ (fun z ↦ bch γ.1 z) x) (Vfield H ρ t x) := by
-  let P : Matrix (Fin 7) (Fin 7) ℝ :=
-    LinearMap.toMatrix (B 7) (B 7) (fderiv ℝ (fun z ↦ bch γ.1 z) x).toLinearMap
-  let Qm : Matrix (Fin 7) (Fin 7) ℝ :=
-    LinearMap.toMatrix (B 7) (B 7) (fderiv ℝ (fun z ↦ bch (ψ γ).1 z) (H (x, t))).toLinearMap
-  have hPdet : P.det = 1 := by rw [LinearMap.det_toMatrix]; exact det_leftMul γ.1 x
-  have hQdet : Qm.det = 1 := by rw [LinearMap.det_toMatrix]; exact det_leftMul (ψ γ).1 (H (x, t))
-  have hAP : Amat H (γ • x, t) * P = Qm * Amat H (x, t) := by
-    dsimp only [Amat, P, Qm]
-    rw [← LinearMap.toMatrix_comp (B 7) (B 7) (B 7), ← LinearMap.toMatrix_comp (B 7) (B 7) (B 7)]
-    congr 1
-    rw [← ContinuousLinearMap.toLinearMap_comp, ← ContinuousLinearMap.toLinearMap_comp]
-    congr 1
-    rw [DxH_eq hH, DxH_eq hH]
-    have hfun : (fun y ↦ H (γ • y, t)) = (fun z ↦ bch (ψ γ).1 z) ∘ (fun y ↦ H (y, t)) := by
-      funext y; exact hHgam γ y t
-    have hLHS : fderiv ℝ (fun y ↦ H (γ • y, t)) x =
-        (fderiv ℝ (fun y ↦ H (y, t)) (γ • x)).comp (fderiv ℝ (fun z ↦ bch γ.1 z) x) :=
-      fderiv_comp x ((hH.comp (contDiff_id.prodMk contDiff_const)).differentiable (by simp) (γ • x))
-        ((contDiff_leftMul γ.1).differentiable (by simp) x)
-    have hRHS : fderiv ℝ (fun y ↦ H (γ • y, t)) x =
-        (fderiv ℝ (fun z ↦ bch (ψ γ).1 z) (H (x, t))).comp (fderiv ℝ (fun y ↦ H (y, t)) x) := by
-      rw [hfun]
-      exact fderiv_comp x ((contDiff_leftMul (ψ γ).1).differentiable (by simp) (H (x, t)))
-        ((hH.comp (contDiff_id.prodMk contDiff_const)).differentiable (by simp) x)
-    exact hLHS.symm.trans hRHS
-  have hw_gam : (fun r ↦ DtH H (γ • x, t) r) = Qm.mulVec (fun r ↦ DtH H (x, t) r) := by
-    have h1 : DtH H (γ • x, t) = (fderiv ℝ (fun z ↦ bch (ψ γ).1 z) (H (x, t))) (DtH H (x, t)) := by
-      have hfun : (fun s : ℝ ↦ H (γ • x, s)) = (fun z ↦ bch (ψ γ).1 z) ∘ (fun s : ℝ ↦ H (x, s)) := by
-        funext s; exact hHgam γ x s
-      have hDt (y : E 7) : HasFDerivAt (fun s : ℝ ↦ H (y, s))
-          ((fderiv ℝ H (y, t)).comp (ContinuousLinearMap.inr ℝ (E 7) ℝ)) t := by
-        have ha : HasFDerivAt (fun s : ℝ ↦ (y, s)) (ContinuousLinearMap.inr ℝ (E 7) ℝ) t :=
-          (hasFDerivAt_const y t).prodMk (hasFDerivAt_id (𝕜 := ℝ) t)
-        have hb := (hH.differentiable (by simp) (y, t)).hasFDerivAt
-        exact hb.comp t ha
-      have hL1 := hDt (γ • x)
-      have hL2 := (((contDiff_leftMul (ψ γ).1).differentiable (by simp) (H (x, t))).hasFDerivAt).comp t (hDt x)
-      rw [← hfun] at hL2
-      have heq := congrArg (fun M : ℝ →L[ℝ] E 7 ↦ M (1 : ℝ)) (hL1.unique hL2)
-      simpa [DtH] using heq
-    funext r
-    rw [h1]
-    exact (toMatrix_mulVec_apply _ (DtH H (x, t)) r).symm
-  have hadj : (Amat H (γ • x, t)).adjugate * Qm = P * (Amat H (x, t)).adjugate := by
-    calc
-      (Amat H (γ • x, t)).adjugate * Qm
-          = (P * P.adjugate) * ((Amat H (γ • x, t)).adjugate * Qm) := by
-            rw [Matrix.mul_adjugate, hPdet, one_smul, Matrix.one_mul]
-      _ = P * ((P.adjugate * (Amat H (γ • x, t)).adjugate) * Qm) := by simp [Matrix.mul_assoc]
-      _ = P * (((Amat H (γ • x, t) * P).adjugate) * Qm) := by rw [Matrix.adjugate_mul_distrib]
-      _ = P * (((Qm * Amat H (x, t)).adjugate) * Qm) := by rw [hAP]
-      _ = P * ((Amat H (x, t)).adjugate * (Qm.adjugate * Qm)) := by rw [Matrix.adjugate_mul_distrib, Matrix.mul_assoc]
-      _ = P * (Amat H (x, t)).adjugate := by rw [Matrix.adjugate_mul, hQdet, one_smul, Matrix.mul_one]
-  have hρeq : ρ (H (γ • x, t)) = ρ (H (x, t)) := by
-    rw [hHgam]; exact hρinv (ψ γ) (H (x, t))
-  ext r
-  simp only [Vfield, hρeq, map_smul, PiLp.smul_apply, smul_eq_mul]
-  congr 1
-  rw [hw_gam, Matrix.mulVec_mulVec, hadj, ← Matrix.mulVec_mulVec]
-  exact toMatrix_mulVec_apply _
-    (WithLp.toLp 2 ((Amat H (x, t)).adjugate.mulVec (fun k ↦ DtH H (x, t) k))) r
-
-lemma homotopy_integral_eq {F : E 7 → E 7} (hF : ContDiff ℝ ∞ F)
-    {L : E 7 →ₗ[ℝ] E 7} (hLbr : ∀ x y, L (br x y) = br (L x) (L y))
-    (hFgam : ∀ (γ : Γ) (x : E 7), F (γ • x) = bch (L γ.1) (F x))
-    {ρ : E 7 → ℝ} (hρ : ContDiff ℝ ∞ ρ)
-    (hρinv : ∀ (γ : Γ) (y : E 7), ρ (γ • y) = ρ y)
-    (hLlat : ∀ γ : Γ, IsLat (L γ.1)) :
-    (∫ x in Q, ρ (F x) * J F x) = ∫ x in Q, ρ (L x) * L.det := by
-  let u : E 7 → E 7 := fun x ↦ bch (-(L x)) (F x)
-  let H : E 7 × ℝ → E 7 := fun z ↦ bch (L z.1) (z.2 • u z.1)
-  have hL_cd : ContDiff ℝ ∞ (fun x : E 7 ↦ L x) := L.toContinuousLinearMap.contDiff
-  have hu_cd : ContDiff ℝ ∞ u := by
-    have h : u = (fun q : E 7 × E 7 ↦ bch q.1 q.2) ∘ (fun x ↦ (-(L x), F x)) := rfl
-    rw [h]; exact contDiff_bch.comp (hL_cd.neg.prodMk hF)
-  have hH_cd : ContDiff ℝ ∞ H := by
-    have h : H = (fun q : E 7 × E 7 ↦ bch q.1 q.2) ∘ (fun z : E 7 × ℝ ↦ (L z.1, z.2 • u z.1)) := rfl
-    rw [h]
-    exact contDiff_bch.comp ((hL_cd.comp contDiff_fst).prodMk (contDiff_snd.smul (hu_cd.comp contDiff_fst)))
-  have hu_inv (γ : Γ) (x : E 7) : u (γ • x) = u x := by
-    dsimp only [u]
-    rw [hFgam, gam_smul_def, map_bch L hLbr, bch_neg_eq, bch_assoc,
-      ← bch_assoc (-(L γ.1)) (L γ.1) (F x), bch_neg_self, bch_zero_left]
-  let ψ : Γ → Γ := fun γ ↦ ⟨L γ.1, hLlat γ⟩
-  have hH_gam (γ : Γ) (x : E 7) (t : ℝ) : H (γ • x, t) = ψ γ • H (x, t) := by
-    dsimp only [H, ψ]
-    rw [hu_inv, gam_smul_def, gam_smul_def, map_bch L hLbr, bch_assoc]
-  have hH0 (x : E 7) : H (x, 0) = L x := by simp [H, bch_zero_right]
-  have hH1 (x : E 7) : H (x, 1) = F x := by
-    simp only [H, u, one_smul]
-    rw [← bch_assoc, bch_self_neg, bch_zero_left]
-  let Ψ : E 7 × ℝ → ℝ := fun z ↦ ρ (H z) * (Amat H z).det
-  have hΨ_cd : ContDiff ℝ ∞ Ψ := (hρ.comp hH_cd).mul (contDiff_matrix_det (contDiff_Amat hH_cd))
-  have hdt_int_zero (t : ℝ) : (∫ x in Q, fderiv ℝ Ψ (x, t) (0, 1)) = 0 := by
-    have hpt (x : E 7) : fderiv ℝ Ψ (x, t) (0, 1) = ∑ i : Fin 7, fderiv ℝ (fun y ↦ Vfield H ρ t y i) x (B 7 i) :=
-      cartan_pointwise hH_cd hρ x t
-    simp_rw [hpt]
-    exact div_frame_integral_zero (contDiff_Vfield hH_cd hρ t) (Vfield_equivariant hH_cd hρinv hH_gam t)
-  have hderiv_I (t : ℝ) :
-      HasDerivAt (fun s : ℝ ↦ ∫ x in Q, Ψ (x, s)) (∫ x in Q, fderiv ℝ Ψ (x, t) (0, 1)) t := by
-    have hcont : Continuous (fun z : E 7 × ℝ ↦ fderiv ℝ Ψ z (0, 1)) :=
-      (hΨ_cd.continuous_fderiv (by simp)).clm_apply continuous_const
-    obtain ⟨C, hC⟩ := (Qbar_compact.prod (isCompact_Icc (a := t - 1) (b := t + 1))).exists_bound_of_continuousOn
-      hcont.continuousOn
-    have hvol : MeasureTheory.volume Q < ⊤ :=
-      (measure_mono Q_subset_Qbar).trans_lt Qbar_compact.measure_lt_top
-    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
-      (μ := volume.restrict Q) (F := fun s x ↦ Ψ (x, s))
-      (F' := fun s x ↦ fderiv ℝ Ψ (x, s) (0, 1)) (x₀ := t) (s := Ioo (t - 1) (t + 1))
-      (bound := fun _ ↦ C)
-      (Ioo_mem_nhds (by linarith) (by linarith))
-      (.of_forall fun s ↦ (hΨ_cd.continuous.comp (continuous_id.prodMk continuous_const)).aestronglyMeasurable)
-      (integrableOn_Q_of_continuous (hΨ_cd.continuous.comp (continuous_id.prodMk continuous_const)))
-      ((hcont.comp (continuous_id.prodMk continuous_const)).aestronglyMeasurable)
-      (by
-        filter_upwards [ae_restrict_mem Q_measurable] with x hx s hs
-        exact hC (x, s) ⟨Q_subset_Qbar hx, Ioo_subset_Icc_self hs⟩)
-      (integrableOn_const (hs := hvol.ne))
-      (by
-        filter_upwards [ae_restrict_mem Q_measurable] with x _ s _
-        have h1 : HasDerivAt (fun r : ℝ ↦ (x, r)) (0, 1) s :=
-          (hasDerivAt_const s x).prodMk (hasDerivAt_id s)
-        exact ((hΨ_cd.differentiable (by simp) (x, s)).hasFDerivAt).comp_hasDerivAt s h1)).2
-  have hconst_I : (∫ x in Q, Ψ (x, 1)) = ∫ x in Q, Ψ (x, 0) := by
-    have h0 : ∀ t : ℝ, deriv (fun s : ℝ ↦ ∫ x in Q, Ψ (x, s)) t = 0 := fun t ↦ by
-      rw [(hderiv_I t).deriv, hdt_int_zero]
-    exact is_const_of_deriv_eq_zero (fun t ↦ (hderiv_I t).differentiableAt) h0 1 0
-  have hΨ1 (x : E 7) : Ψ (x, 1) = ρ (F x) * J F x := by
-    simp only [Ψ, hH1]
-    congr 1
-    rw [Amat, LinearMap.det_toMatrix, DxH_eq hH_cd]
-    have hfun : (fun y ↦ H (y, 1)) = F := funext hH1
-    rw [hfun]; rfl
-  have hΨ0 (x : E 7) : Ψ (x, 0) = ρ (L x) * L.det := by
-    simp only [Ψ, hH0]
-    congr 1
-    rw [Amat, LinearMap.det_toMatrix, DxH_eq hH_cd]
-    have hfun : (fun y ↦ H (y, 0)) = fun y ↦ L y := funext hH0
-    rw [hfun]
-    have hfd : fderiv ℝ (fun y ↦ L y) x = L.toContinuousLinearMap :=
-      L.toContinuousLinearMap.hasFDerivAt.fderiv
-    rw [hfd]; rfl
-  simpa only [hΨ1, hΨ0] using hconst_I
-
-/-! ## 10. Regular Value Degree = Integral, Inflexibility of `Favre.M`, and `OMA.disproof` -/
-
-lemma localSign_lift {f : M → M} {F : E 7 → E 7} (hF : ContDiff ℝ ∞ F)
-    (hpF : ∀ x, p (F x) = f (p x)) (x : E 7) :
-    letI := deck.cs; letI := deck.mani
-    (HasPositiveJacobian 7 M deck.orient f (p x) ↔ 0 < J F x) ∧
-    (HasNegativeJacobian 7 M deck.orient f (p x) ↔ J F x < 0) := by
-  let := deck.cs
-  let := deck.mani
-  have hchain (e₁ : OpenPartialHomeomorph M (E 7)) (he₁ : ⇑e₁.symm = p) (hx₁ : p x ∈ e₁.source)
-      (e₂ : OpenPartialHomeomorph M (E 7)) (he₂ : ⇑e₂.symm = p) (hx₂ : f (p x) ∈ e₂.source) :
-      ∃ c > 0, (fderiv ℝ (e₂ ∘ f ∘ e₁.symm) (e₁ (p x))).toLinearMap.det = c * J F x := by
-    obtain ⟨g, hgx, hgp, hgs, hgj⟩ := deck.trans (e₁ (p x)) x (by
-      have hleft := e₁.left_inv hx₁; rw [he₁] at hleft; exact hleft)
-    have hfg : ∀ z, p (F (g z)) = f (p z) := fun z ↦ by rw [hpF, hgp]
-    have hcoord2 : ContDiffAt ℝ ∞ (e₂ ∘ p) (F x) ∧ 0 < J (e₂ ∘ p) (F x) :=
-      deck.coord e₂ he₂ (by rw [hpF]; exact hx₂)
-    have hEq : e₂ ∘ f ∘ e₁.symm =ᶠ[𝓝 (e₁ (p x))] (e₂ ∘ p) ∘ F ∘ g := by
-      apply Filter.EventuallyEq.of_eq
-      funext z; simp only [Function.comp_apply, he₁, hfg]
-    rw [hEq.fderiv_eq]
-    have hd1 : DifferentiableAt ℝ (e₂ ∘ p) (F x) := hcoord2.1.differentiableAt (by simp)
-    have hd2 : DifferentiableAt ℝ F x := hF.differentiable (by simp) x
-    have hd3 : DifferentiableAt ℝ g (e₁ (p x)) := hgs.differentiable (by simp) (e₁ (p x))
-    have hfgx : (F ∘ g) (e₁ (p x)) = F x := by simp [hgx]
-    have hd23 : DifferentiableAt ℝ (F ∘ g) (e₁ (p x)) :=
-      (show DifferentiableAt ℝ F (g (e₁ (p x))) by rw [hgx]; exact hd2).comp (e₁ (p x)) hd3
-    have hcomp1 : fderiv ℝ ((e₂ ∘ p) ∘ (F ∘ g)) (e₁ (p x)) =
-        (fderiv ℝ (e₂ ∘ p) (F x)).comp (fderiv ℝ (F ∘ g) (e₁ (p x))) := by
-      have h := fderiv_comp (e₁ (p x)) (show DifferentiableAt ℝ (e₂ ∘ p) ((F ∘ g) (e₁ (p x))) by rw [hfgx]; exact hd1) hd23
-      rw [hfgx] at h; exact h
-    have hcomp2 : fderiv ℝ (F ∘ g) (e₁ (p x)) =
-        (fderiv ℝ F x).comp (fderiv ℝ g (e₁ (p x))) := by
-      have h := fderiv_comp (e₁ (p x)) (show DifferentiableAt ℝ F (g (e₁ (p x))) by rw [hgx]; exact hd2) hd3
-      rw [hgx] at h; exact h
-    rw [hcomp1, hcomp2, ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
-      LinearMap.det_comp, LinearMap.det_comp]
-    refine ⟨J (e₂ ∘ p) (F x) * J g (e₁ (p x)), mul_pos hcoord2.2 (hgj _), ?_⟩
-    unfold J; ring
-  constructor
-  · constructor
-    · rintro ⟨e₁, he₁, e₂, he₂, hx₁, hx₂, hpos⟩
-      obtain ⟨c, hc, heq⟩ := hchain e₁ he₁ hx₁ e₂ he₂ hx₂
-      rw [heq] at hpos
-      exact pos_of_mul_pos_right hpos hc.le
-    · intro hpos
-      obtain ⟨e₁, hx₁, he₁⟩ := deck.chart (p x)
-      obtain ⟨e₂, hx₂, he₂⟩ := deck.chart (f (p x))
-      obtain ⟨c, hc, heq⟩ := hchain e₁ he₁ hx₁ e₂ he₂ hx₂
-      exact ⟨e₁, he₁, e₂, he₂, hx₁, hx₂, by rw [heq]; exact mul_pos hc hpos⟩
-  · constructor
-    · rintro ⟨e₁, he₁, e₂, he₂, hx₁, hx₂, hneg⟩
-      obtain ⟨c, hc, heq⟩ := hchain e₁ he₁ hx₁ e₂ he₂ hx₂
-      rw [heq] at hneg
-      exact neg_of_mul_neg_right hneg hc.le
-    · intro hneg
-      obtain ⟨e₁, hx₁, he₁⟩ := deck.chart (p x)
-      obtain ⟨e₂, hx₂, he₂⟩ := deck.chart (f (p x))
-      obtain ⟨c, hc, heq⟩ := hchain e₁ he₁ hx₁ e₂ he₂ hx₂
-      exact ⟨e₁, he₁, e₂, he₂, hx₁, hx₂, by rw [heq]; exact mul_neg_of_pos_of_neg hc hneg⟩
-
-set_option maxHeartbeats 800000 in
-lemma inflexible : letI := deck.cs; letI := deck.mani; IsInflexible 7 M deck.orient := by
-  classical
-  let := deck.cs
-  let := deck.mani
-  change IsInflexible 7 M deck.orient
-  intro f hf d ⟨_, ⟨y₀, hy₀⟩, hdeg⟩
-  -- Step 1: Lift f to smooth F : E 7 → E 7
-  obtain ⟨z₀, hz₀⟩ := deck.sur y₀
-  obtain ⟨F₀, hF₀p⟩ := deck.sur (f (p 0))
-  obtain ⟨F_cm, ⟨_, hFp_fun⟩, _⟩ := deck.cov.existsUnique_continuousMap_lifts
-    ⟨f ∘ p, hf.continuous.comp deck.cov.continuous⟩ (0 : E 7) F₀ hF₀p
-  let F : E 7 → E 7 := F_cm
-  have hFp (x : E 7) : p (F x) = f (p x) := congrFun hFp_fun x
-  have hF_cd : ContDiff ℝ ∞ F := deck.up F_cm.continuous (by rw [hFp_fun]; exact hf.comp deck.smooth)
-  -- Step 2: Extract group homomorphism φ : Γ →* Γ
-  have hφ_ex (γ : Γ) : ∃ δ : Γ, ∀ x : E 7, F (γ • x) = δ • F x := by
-    obtain ⟨δ, hδ⟩ := (same (F 0) (F (γ • 0))).mp (by rw [hFp, hFp, pg])
-    refine ⟨δ, fun x ↦ ?_⟩
-    have hfun := deck.cov.eq_of_comp_eq
-      (g₁ := fun z : E 7 ↦ F (γ • z)) (g₂ := fun z : E 7 ↦ δ • F z)
-      (F_cm.continuous.comp (contDiff_leftMul γ.1).continuous)
-      ((contDiff_leftMul δ.1).continuous.comp F_cm.continuous)
-      (by funext z; simp only [Function.comp_apply, hFp, pg])
-      (0 : E 7) hδ.symm
-    exact congrFun hfun x
-  choose φ_fun hφ_fun using hφ_ex
-  let φ : Γ →* Γ := {
-    toFun := φ_fun
-    map_one' := IsCancelSMul.right_cancel (φ_fun 1) 1 (F 0) (by
-      have h := hφ_fun 1 0; rw [one_smul] at h; rw [one_smul]; exact h.symm)
-    map_mul' := fun a b ↦ IsCancelSMul.right_cancel (φ_fun (a * b)) (φ_fun a * φ_fun b) (F 0) (by
-      have h1 := hφ_fun (a * b) 0
-      have h2 := hφ_fun a (b • 0)
-      have h3 := hφ_fun b 0
-      rw [mul_smul, h2, h3, ← mul_smul] at h1
-      exact h1.symm)
-  }
-  -- Step 3: Malcev extension L : E 7 →ₗ[ℝ] E 7 with L.det = 0 ∨ L.det = 1
-  obtain ⟨L, hLbr, hLphi, hLdet, hLsurj⟩ := malcev_ext φ
-  have hFgam (γ : Γ) (x : E 7) : F (γ • x) = bch (L γ.1) (F x) := by
-    rw [hLphi]; exact hφ_fun γ x
-  have hLlat (γ : Γ) : IsLat (L γ.1) := by rw [hLphi]; exact (φ γ).2
-  -- Step 4: Construct regular-value bump ρ̃ with ∫_Q ρ̃ = 1 and ∫_Q ρ̃(F x) J F x = d
-  obtain ⟨s, hs_mem, hs_sum⟩ := hdeg y₀ hy₀
-  have hlift_w (w : M) : ∃ x : E 7, p x = w := deck.sur w
-  choose xw hxw using hlift_w
-  -- For each w ∈ s, get γw : Γ with γw • z₀ = F (xw w), and local diffeomorphism neighborhood W_w
-  have hW_ex : ∀ w : M, w ∈ s →
-      ∃ (γ : Γ) (W : Set (E 7)),
-        γ • z₀ = F (xw w) ∧ IsOpen W ∧ Bornology.IsBounded W ∧ xw w ∈ W ∧
-        Set.InjOn p W ∧ Set.InjOn F W ∧ IsOpen (F '' W) ∧ Set.InjOn p (F '' W) ∧
-        (∀ x ∈ W, 0 < J F x ↔ 0 < J F (xw w)) ∧
-        (∀ x ∈ W, J F x < 0 ↔ J F (xw w) < 0) := by
-    intro w hw
-    have hfw : f w = y₀ := (hs_mem w).mp hw
-    have hpF : p z₀ = p (F (xw w)) := by rw [hz₀, hFp, hxw, hfw]
-    obtain ⟨γ, hγ⟩ := (same z₀ (F (xw w))).mp hpF
-    have hreg : IsRegularPoint 7 M deck.orient f w := hy₀ w hfw
-    have hJne : J F (xw w) ≠ 0 := by
-      rw [← hxw w] at hreg
-      rcases hreg with hp | hn
-      · exact ne_of_gt ((localSign_lift hF_cd hFp (xw w)).1.mp hp)
-      · exact ne_of_lt ((localSign_lift hF_cd hFp (xw w)).2.mp hn)
-    -- Inverse function theorem at xw w!
-    let e := ((fderiv ℝ F (xw w)).toLinearMap.equivOfDetNeZero hJne).toContinuousLinearEquiv
-    have hfd : HasFDerivAt F (e : E 7 →L[ℝ] E 7) (xw w) :=
-      (hF_cd.differentiable (by simp) (xw w)).hasFDerivAt
-    have hca := hF_cd.contDiffAt (x := xw w)
-    let g := hca.toOpenPartialHomeomorph F hfd (by simp)
-    have hsrc : xw w ∈ g.source := hca.mem_toOpenPartialHomeomorph_source hfd (by simp)
-    obtain ⟨N₁, hN₁o, hN₁m, hN₁i⟩ := deck.cov.isLocalHomeomorph.isLocallyInjective (xw w)
-    obtain ⟨N₂, hN₂o, hN₂m, hN₂i⟩ := deck.cov.isLocalHomeomorph.isLocallyInjective (F (xw w))
-    have hJcont : Continuous (J F) :=
-      ContinuousLinearMap.continuous_det.comp (hF_cd.continuous_fderiv (by simp))
-    let Ssign : Set (E 7) := if 0 < J F (xw w) then {x | 0 < J F x} else {x | J F x < 0}
-    have hSsign_o : IsOpen Ssign := by
-      dsimp only [Ssign]; split_ifs
-      · exact isOpen_lt continuous_const hJcont
-      · exact isOpen_lt hJcont continuous_const
-    have hSsign_m : xw w ∈ Ssign := by
-      dsimp only [Ssign]; split_ifs with hpos
-      · exact hpos
-      · exact lt_of_le_of_ne (not_lt.mp hpos) hJne
-    let W := g.source ∩ N₁ ∩ (F ⁻¹' N₂) ∩ Ssign ∩ Metric.ball (xw w) 1
-    have hWo : IsOpen W :=
-      (((g.open_source.inter hN₁o).inter (hN₂o.preimage hF_cd.continuous)).inter hSsign_o).inter Metric.isOpen_ball
-    have hWm : xw w ∈ W := ⟨⟨⟨⟨hsrc, hN₁m⟩, hN₂m⟩, hSsign_m⟩, Metric.mem_ball_self zero_lt_one⟩
-    have hWg : W ⊆ g.source := fun x hx ↦ hx.1.1.1.1
-    have hFWo : IsOpen (F '' W) := by
-      have heq : F '' W = g.target ∩ g.symm ⁻¹' W := by
-        ext y
-        constructor
-        · rintro ⟨x, hxW, rfl⟩
-          have hxg : x ∈ g.source := hWg hxW
-          refine ⟨g.map_source hxg, ?_⟩
-          change g.symm (g x) ∈ W
-          rw [g.left_inv hxg]; exact hxW
-        · rintro ⟨hy, hyW⟩
-          exact ⟨g.symm y, hyW, g.right_inv hy⟩
-      rw [heq]
-      exact g.continuousOn_symm.isOpen_inter_preimage g.open_target hWo
-    refine ⟨γ, W, hγ, hWo, Metric.isBounded_ball.subset (fun x hx ↦ hx.2), hWm,
-      hN₁i.mono (fun x hx ↦ hx.1.1.1.2), g.injOn.mono hWg, hFWo,
-      hN₂i.mono (by rintro _ ⟨x, hx, rfl⟩; exact hx.1.1.2),
-      fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-    · have hxs : x ∈ Ssign := hx.1.2
-      dsimp only [Ssign] at hxs
-      split_ifs at hxs with hpos
-      · exact ⟨fun _ ↦ hpos, fun _ ↦ hxs⟩
-      · exact ⟨fun h ↦ (not_lt_of_gt hxs h).elim, fun h ↦ (hpos h).elim⟩
-    · have hxs : x ∈ Ssign := hx.1.2
-      dsimp only [Ssign] at hxs
-      split_ifs at hxs with hpos
-      · exact ⟨fun h ↦ (not_lt_of_gt hxs h).elim, fun h ↦ (not_lt_of_gt hpos h).elim⟩
-      · exact ⟨fun _ ↦ lt_of_le_of_ne (not_lt.mp hpos) hJne, fun _ ↦ hxs⟩
-  -- Find pairwise disjoint open neighborhoods of all w ∈ s in T2Space M!
-  have hdisj_M : ∃ D : M → Set M, (∀ w ∈ s, IsOpen (D w) ∧ w ∈ D w) ∧
-      Set.PairwiseDisjoint (s : Set M) D := by
-    clear hs_mem hs_sum hW_ex
-    induction s using Finset.cons_induction with
-    | empty => exact ⟨fun _ ↦ ∅, fun _ h ↦ by simp at h, by simp⟩
-    | cons a t ha ih =>
-      obtain ⟨D₀, hD₀, hdisj₀⟩ := ih
-      have hpair : ∀ b ∈ t, ∃ U V : Set M, IsOpen U ∧ IsOpen V ∧ a ∈ U ∧ b ∈ V ∧ Disjoint U V :=
-        fun b hb ↦ t2_separation (fun h ↦ ha (h ▸ hb))
-      choose U V hUo hVo haU hbV hUV using hpair
-      let Da := ⋂ (b : t), U b.1 b.2
-      let D : M → Set M := fun w ↦ if h : w = a then Da else if ht : w ∈ t then D₀ w ∩ V w ht else ∅
-      refine ⟨D, ?_, ?_⟩
-      · intro w hw
-        rw [Finset.mem_cons] at hw
-        rcases hw with rfl | hwt
-        · simp only [D, ↓reduceDIte]
-          exact ⟨isOpen_iInter_of_finite fun b ↦ hUo b.1 b.2, Set.mem_iInter.mpr fun b ↦ haU b.1 b.2⟩
-        · have hwa : w ≠ a := fun h ↦ ha (h ▸ hwt)
-          simp only [D, hwa, hwt, ↓reduceDIte]
-          exact ⟨(hD₀ w hwt).1.inter (hVo w hwt), ⟨(hD₀ w hwt).2, hbV w hwt⟩⟩
-      · intro w₁ hw₁ w₂ hw₂ hne
-        dsimp only [Function.onFun]
-        rw [Finset.mem_coe, Finset.mem_cons] at hw₁ hw₂
-        rcases hw₁ with h1a | hw₁t <;> rcases hw₂ with h2a | hw₂t
-        · exact (hne (h1a.trans h2a.symm)).elim
-        · have hne2 : w₂ ≠ a := fun h ↦ ha (h ▸ hw₂t)
-          simp only [D, h1a, ↓reduceDIte, hne2, hw₂t]
-          exact (hUV w₂ hw₂t).mono (Set.iInter_subset (fun b : t ↦ U b.1 b.2) ⟨w₂, hw₂t⟩) Set.inter_subset_right
-        · have hne1 : w₁ ≠ a := fun h ↦ ha (h ▸ hw₁t)
-          simp only [D, h2a, ↓reduceDIte, hne1, hw₁t]
-          exact (hUV w₁ hw₁t).symm.mono Set.inter_subset_right (Set.iInter_subset (fun b : t ↦ U b.1 b.2) ⟨w₁, hw₁t⟩)
-        · have hne1 : w₁ ≠ a := fun h ↦ ha (h ▸ hw₁t)
-          have hne2 : w₂ ≠ a := fun h ↦ ha (h ▸ hw₂t)
-          simp only [D, hne1, hne2, hw₁t, hw₂t, ↓reduceDIte]
-          exact (hdisj₀ hw₁t hw₂t hne).mono Set.inter_subset_left Set.inter_subset_left
-  obtain ⟨Dm, hDm, hDm_disj⟩ := hdisj_M
-  -- Intersect each W_w with p ⁻¹' (Dm w)
-  have hW_clean : ∀ w : M, w ∈ s →
-      ∃ (γ : Γ) (W : Set (E 7)),
-        γ • z₀ = F (xw w) ∧ IsOpen W ∧ Bornology.IsBounded W ∧ xw w ∈ W ∧
-        p '' W ⊆ Dm w ∧ Set.InjOn p W ∧ Set.InjOn F W ∧ IsOpen (F '' W) ∧ Set.InjOn p (F '' W) ∧
-        (∀ x ∈ W, 0 < J F x ↔ 0 < J F (xw w)) ∧
-        (∀ x ∈ W, J F x < 0 ↔ J F (xw w) < 0) := by
-    intro w hw
-    obtain ⟨γ, W₀, hγ, hW₀o, hW₀b, hW₀m, hW₀p, hW₀F, hFW₀o, hFW₀p, hpos, hneg⟩ := hW_ex w hw
-    -- Use inverse function homeomorphism on W₀ ∩ p ⁻¹' Dm w: F '' (W₀ ∩ p ⁻¹' Dm w) is open!
-    let W := W₀ ∩ p ⁻¹' (Dm w)
-    have hWo : IsOpen W := hW₀o.inter ((hDm w hw).1.preimage deck.cov.continuous)
-    have hWm : xw w ∈ W := ⟨hW₀m, by change p (xw w) ∈ Dm w; rw [hxw]; exact (hDm w hw).2⟩
-    -- Prove F '' W is open since F is a local diffeomorphism on W₀!
-    have hFWo : IsOpen (F '' W) := by
-      rw [isOpen_iff_mem_nhds]
-      rintro _ ⟨x, hxW, rfl⟩
-      have hJne : J F x ≠ 0 := by
-        have hJne0 : J F (xw w) ≠ 0 := by
-          have hreg := hy₀ w ((hs_mem w).mp hw)
-          rw [← hxw w] at hreg
-          rcases hreg with hp | hn
-          · exact ne_of_gt ((localSign_lift hF_cd hFp (xw w)).1.mp hp)
-          · exact ne_of_lt ((localSign_lift hF_cd hFp (xw w)).2.mp hn)
-        intro hz
-        rcases lt_or_gt_of_ne hJne0 with hn | hp
-        · have := (hneg x hxW.1).mpr hn; linarith
-        · have := (hpos x hxW.1).mpr hp; linarith
-      let e := ((fderiv ℝ F x).toLinearMap.equivOfDetNeZero hJne).toContinuousLinearEquiv
-      have hfd : HasFDerivAt F (e : E 7 →L[ℝ] E 7) x := (hF_cd.differentiable (by simp) x).hasFDerivAt
-      have hca := hF_cd.contDiffAt (x := x)
-      let g := hca.toOpenPartialHomeomorph F hfd (by simp)
-      have hxg : x ∈ g.source := hca.mem_toOpenPartialHomeomorph_source hfd (by simp)
-      have hopen : IsOpen (g.target ∩ g.symm ⁻¹' (g.source ∩ W)) :=
-        g.continuousOn_symm.isOpen_inter_preimage g.open_target (g.open_source.inter hWo)
-      refine Filter.mem_of_superset (hopen.mem_nhds ⟨g.map_source hxg, by
-        change g.symm (g x) ∈ g.source ∩ W; rw [g.left_inv hxg]; exact ⟨hxg, hxW⟩⟩) ?_
-      rintro y ⟨hy, hy'⟩
-      exact ⟨g.symm y, hy'.2, g.right_inv hy⟩
-    refine ⟨γ, W, hγ, hWo, hW₀b.subset Set.inter_subset_left, hWm,
-      by rintro _ ⟨x, hx, rfl⟩; exact hx.2,
-      hW₀p.mono Set.inter_subset_left, hW₀F.mono Set.inter_subset_left, hFWo,
-      hFW₀p.mono (Set.image_mono Set.inter_subset_left),
-      fun x hx ↦ hpos x hx.1, fun x hx ↦ hneg x hx.1⟩
-  choose γw Ww hγw hWwo hWwb hWwm hWwD hWwp hWwF hFWwo hFWwp hWwpos hWwneg using hW_clean
-  -- Choose open ball V = ball z₀ r around z₀!
-  obtain ⟨Nv, hNvo, hNvm, hNvi⟩ := deck.cov.isLocalHomeomorph.isLocallyInjective z₀
-  let Kset : Set M := (⋃ w : s, p '' Ww w.1 w.2)ᶜ
-  have hKopen : IsOpen (⋃ w : s, p '' Ww w.1 w.2) :=
-    isOpen_iUnion fun w ↦ deck.cov.isOpenMap _ (hWwo w.1 w.2)
-  have hKcomp : IsCompact Kset := hKopen.isClosed_compl.isCompact
-  have hfK_closed : IsClosed (f '' Kset) := (hKcomp.image hf.continuous).isClosed
-  have hy₀_not : y₀ ∉ f '' Kset := by
-    rintro ⟨w, hwK, hfw⟩
-    have hws : w ∈ s := (hs_mem w).mpr hfw
-    apply hwK
-    exact Set.mem_iUnion.mpr ⟨⟨w, hws⟩, ⟨xw w, hWwm w hws, hxw w⟩⟩
-  let O_z₀ : Set (E 7) :=
-    Nv ∩ (p ⁻¹' (f '' Kset)ᶜ) ∩ ⋂ (w : s), (fun z ↦ γw w.1 w.2 • z) ⁻¹' (F '' Ww w.1 w.2)
-  have hOz₀_open : IsOpen O_z₀ :=
-    (hNvo.inter (hfK_closed.isOpen_compl.preimage deck.cov.continuous)).inter
-      (isOpen_iInter_of_finite fun w ↦ (hFWwo w.1 w.2).preimage (contDiff_leftMul (γw w.1 w.2).1).continuous)
-  have hOz₀_mem : z₀ ∈ O_z₀ := by
-    refine ⟨⟨hNvm, by change p z₀ ∉ f '' Kset; rw [hz₀]; exact hy₀_not⟩, Set.mem_iInter.mpr fun w ↦ ?_⟩
-    change γw w.1 w.2 • z₀ ∈ F '' Ww w.1 w.2
-    rw [hγw w.1 w.2]
-    exact ⟨xw w.1, hWwm w.1 w.2, rfl⟩
-  obtain ⟨r, hrpos, hball⟩ := Metric.isOpen_iff.mp hOz₀_open z₀ hOz₀_mem
-  let V : Set (E 7) := Metric.ball z₀ r
-  have hV_inj : Set.InjOn p V := hNvi.mono fun x hx ↦ (hball hx).1.1
-  -- Build smooth bump ρ supported in closedBall z₀ (r/2) ⊂ V with ∫_V ρ = 1!
-  let b : ContDiffBump z₀ := ⟨r / 3, r / 2, by positivity, by linarith⟩
-  have hb_pos : 0 < ∫ y, b y := by
-    refine b.continuous.integral_pos_of_hasCompactSupport_nonneg_nonzero
-      b.hasCompactSupport (fun y ↦ b.nonneg) (x := z₀) ?_
-    rw [b.one_of_mem_closedBall (Metric.mem_closedBall_self (by positivity))]; norm_num
-  let ρ : E 7 → ℝ := fun y ↦ (∫ z, b z)⁻¹ * b y
-  have hρ_cd : ContDiff ℝ ∞ ρ := contDiff_const.mul b.contDiff
-  have hρ_zero (y : E 7) (hy : y ∉ Metric.ball z₀ (r / 2)) : ρ y = 0 := by
-    simp only [ρ, b.zero_of_le_dist (by simpa [Metric.mem_ball, b] using hy), mul_zero]
-  have hρ_intV : (∫ y in V, ρ y) = 1 := by
-    have hV_eq : (∫ y in V, ρ y) = ∫ y, ρ y := by
-      apply MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero
-      intro y hy
-      exact hρ_zero y fun h ↦ hy (Metric.ball_subset_ball (by linarith) h)
-    rw [hV_eq]
-    simp only [ρ, MeasureTheory.integral_const_mul]
-    exact inv_mul_cancel₀ hb_pos.ne'
-  -- Periodize ρ to Γ-invariant smooth ρ̃!
-  let ρtilde : E 7 → ℝ := fun y ↦
-    if h : ∃ γ : Γ, γ • y ∈ V then ρ (h.choose • y) else 0
-  have hρt_eq (γ : Γ) (y : E 7) (hy : γ • y ∈ V) : ρtilde y = ρ (γ • y) := by
-    have hex : ∃ δ : Γ, δ • y ∈ V := ⟨γ, hy⟩
-    simp only [ρtilde, hex, ↓reduceDIte]
-    have hsame : hex.choose • y = γ • y := hV_inj hex.choose_spec hy (by rw [pg, pg])
-    rw [hsame]
-  have hρt_zero (y : E 7) (hy : ∀ γ : Γ, γ • y ∉ V) : ρtilde y = 0 := by
-    have hnex : ¬ ∃ γ : Γ, γ • y ∈ V := fun ⟨γ, hγ⟩ ↦ hy γ hγ
-    simp only [ρtilde, hnex, ↓reduceDIte]
-  have hρt_inv (δ : Γ) (y : E 7) : ρtilde (δ • y) = ρtilde y := by
-    by_cases h : ∃ γ : Γ, γ • y ∈ V
-    · obtain ⟨γ, hγ⟩ := h
-      rw [hρt_eq γ y hγ, hρt_eq (γ * δ⁻¹) (δ • y) (by rw [← mul_smul, inv_mul_cancel_right]; exact hγ)]
-      rw [← mul_smul, inv_mul_cancel_right]
-    · push Not at h
-      rw [hρt_zero y h, hρt_zero (δ • y) (fun γ hγ ↦ h (γ * δ) (by rw [mul_smul]; exact hγ))]
-  have hρt_cd : ContDiff ℝ ∞ ρtilde := by
-    rw [contDiff_iff_contDiffAt]
-    intro y
-    by_cases h : ∃ γ : Γ, γ • y ∈ V
-    · obtain ⟨γ, hγ⟩ := h
-      have hopen : IsOpen ((fun z : E 7 ↦ γ • z) ⁻¹' V) :=
-        Metric.isOpen_ball.preimage (contDiff_leftMul γ.1).continuous
-      apply ((hρ_cd.comp (contDiff_leftMul γ.1)).contDiffAt (x := y)).congr_of_eventuallyEq
-      filter_upwards [hopen.mem_nhds hγ] with z hz
-      exact hρt_eq γ z hz
-    · push Not at h
-      -- Show there is an open neighborhood of y disjoint from Γ • closedBall z₀ (r/2)!
-      let Kball := Metric.closedBall z₀ (r / 2)
-      have hfin_y : {γ : Γ | ((fun z ↦ γ • z) '' Metric.closedBall y 1 ∩ Kball).Nonempty}.Finite :=
-        properlyDiscontinuousSMul_iff.mp inferInstance (isCompact_closedBall y 1) (isCompact_closedBall z₀ (r / 2))
-      let Ny : Set (E 7) := Metric.ball y 1 ∩ ⋂ (γ : hfin_y.toFinset), (fun z ↦ γ.1 • z) ⁻¹' Kballᶜ
-      have hNyo : IsOpen Ny :=
-        Metric.isOpen_ball.inter (isOpen_iInter_of_finite fun γ ↦
-          Metric.isClosed_closedBall.isOpen_compl.preimage (contDiff_leftMul γ.1.1).continuous)
-      have hNym : y ∈ Ny := by
-        refine ⟨Metric.mem_ball_self zero_lt_one, Set.mem_iInter.mpr fun γ hyk ↦ ?_⟩
-        exact h γ.1 (Metric.closedBall_subset_ball (by linarith) hyk)
-      apply (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
-      filter_upwards [hNyo.mem_nhds hNym] with z hz
-      by_cases hzV : ∃ γ : Γ, γ • z ∈ V
-      · obtain ⟨γ, hγz⟩ := hzV
-        rw [hρt_eq γ z hγz]
-        apply hρ_zero
-        intro hmem
-        have hmemK : γ • z ∈ Kball := Metric.ball_subset_closedBall hmem
-        have hγfin : γ ∈ hfin_y.toFinset := by
-          rw [Set.Finite.mem_toFinset]
-          exact ⟨γ • z, ⟨⟨z, Metric.ball_subset_closedBall hz.1, rfl⟩, hmemK⟩⟩
-        exact (Set.mem_iInter.mp hz.2 ⟨γ, hγfin⟩) hmemK
-      · push Not at hzV
-        exact hρt_zero z hzV
-  have hρt_intQ : (∫ y in Q, ρtilde y) = 1 := by
-    have hmeasPV : MeasurableSet (Q ∩ p ⁻¹' (p '' V)) :=
-      Q_measurable.inter ((deck.cov.isOpenMap V Metric.isOpen_ball).preimage deck.cov.continuous).measurableSet
-    have hsupp : (∫ y in Q, ρtilde y) = ∫ y in Q ∩ p ⁻¹' (p '' V), ρtilde y := by
-      rw [← MeasureTheory.integral_indicator Q_measurable, ← MeasureTheory.integral_indicator hmeasPV]
-      congr 1; funext y
-      by_cases hyPV : y ∈ Q ∩ p ⁻¹' (p '' V)
-      · rw [Set.indicator_of_mem hyPV.1, Set.indicator_of_mem hyPV]
-      · rw [Set.indicator_of_notMem hyPV]
-        by_cases hyQ : y ∈ Q
-        · rw [Set.indicator_of_mem hyQ]
-          apply hρt_zero
-          intro γ hγV
-          exact hyPV ⟨hyQ, ⟨γ • y, hγV, pg γ y⟩⟩
-        · rw [Set.indicator_of_notMem hyQ]
-    rw [hsupp, integral_Q_sub_open Metric.isOpen_ball Metric.isBounded_ball hV_inj hρt_cd.continuous hρt_inv]
-    have heqV : (∫ y in V, ρtilde y) = ∫ y in V, ρ y := by
-      apply MeasureTheory.setIntegral_congr_fun Metric.isOpen_ball.measurableSet
-      intro y hy
-      have h1y : (1 : Γ) • y ∈ V := by rw [one_smul]; exact hy
-      rw [hρt_eq 1 y h1y, one_smul]
-    rw [heqV, hρ_intV]
-  -- Step 5: Compute ∫_Q ρ̃(F x) J F x = (d : ℝ)!
-  let g : E 7 → ℝ := fun x ↦ ρtilde (F x) * J F x
-  have hg_cont : Continuous g :=
-    (hρt_cd.continuous.comp hF_cd.continuous).mul
-      (ContinuousLinearMap.continuous_det.comp (hF_cd.continuous_fderiv (by simp)))
-  have hg_inv (γ : Γ) (x : E 7) : g (γ • x) = g x := by
-    dsimp only [g]
-    have h1 : ρtilde (F (γ • x)) = ρtilde (F x) := by
-      rw [hφ_fun]; exact hρt_inv (φ γ) (F x)
-    have h2 : J F (γ • x) = J F x := by
-      have hfun : (fun z ↦ F (γ • z)) = (fun w ↦ bch (φ γ).1 w) ∘ F := by
-        funext z; exact hφ_fun γ z
-      have hLHS := fderiv_comp x (hF_cd.differentiable (by simp) (γ • x))
-        ((contDiff_leftMul γ.1).differentiable (by simp) x)
-      have hRHS : fderiv ℝ (fun z ↦ F (γ • z)) x =
-          (fderiv ℝ (fun w ↦ bch (φ γ).1 w) (F x)).comp (fderiv ℝ F x) := by
-        rw [hfun]
-        exact fderiv_comp x ((contDiff_leftMul (φ γ).1).differentiable (by simp) (F x))
-          (hF_cd.differentiable (by simp) x)
-      have heq := congrArg (fun M : E 7 →L[ℝ] E 7 ↦ M.toLinearMap.det) (hLHS.symm.trans hRHS)
-      simp only [ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp] at heq
-      change J F (γ • x) * J (fun z ↦ bch γ.1 z) x = J (fun w ↦ bch (φ γ).1 w) (F x) * J F x at heq
-      rw [det_leftMul, det_leftMul, mul_one, one_mul] at heq
-      exact heq
-    rw [h1, h2]
-  -- Define U_w = W_w ∩ F ⁻¹' (γ_w • V) for w ∈ s!
-  let Uw : (w : M) → w ∈ s → Set (E 7) := fun w hw ↦
-    Ww w hw ∩ F ⁻¹' ((fun z ↦ γw w hw • z) '' V)
-  have hUwo (w : M) (hw : w ∈ s) : IsOpen (Uw w hw) := by
-    have hγV : IsOpen ((fun z : E 7 ↦ γw w hw • z) '' V) := by
-      have heq : (fun z : E 7 ↦ γw w hw • z) '' V = (fun z : E 7 ↦ (γw w hw)⁻¹ • z) ⁻¹' V := by
-        ext y; constructor
-        · rintro ⟨z, hz, rfl⟩; change (γw w hw)⁻¹ • (γw w hw • z) ∈ V; rw [← mul_smul, inv_mul_cancel, one_smul]; exact hz
-        · intro hy; exact ⟨(γw w hw)⁻¹ • y, hy, by dsimp only; rw [← mul_smul, mul_inv_cancel, one_smul]⟩
-      rw [heq]; exact Metric.isOpen_ball.preimage (contDiff_leftMul (γw w hw)⁻¹.1).continuous
-    exact (hWwo w hw).inter (hγV.preimage hF_cd.continuous)
-  have hFUw (w : M) (hw : w ∈ s) : F '' Uw w hw = (fun z ↦ γw w hw • z) '' V := by
-    ext y
-    constructor
-    · rintro ⟨x, ⟨_, hxV⟩, rfl⟩; exact hxV
-    · rintro ⟨z, hzV, rfl⟩
-      have hmem : γw w hw • z ∈ F '' Ww w hw := Set.mem_iInter.mp (hball hzV).2 ⟨w, hw⟩
-      obtain ⟨x, hxW, hFx⟩ := hmem
-      exact ⟨x, ⟨hxW, by rw [Set.mem_preimage, hFx]; exact ⟨z, hzV, rfl⟩⟩, hFx⟩
-  have hU_int (w : M) (hw : w ∈ s) :
-      (∫ x in Uw w hw, g x) = (localSign 7 M deck.orient f w : ℝ) := by
-    have hdiff : ∀ x ∈ Uw w hw, HasFDerivWithinAt F (fderiv ℝ F x) (Uw w hw) x := fun x _ ↦
-      (hF_cd.differentiable (by simp) x).hasFDerivAt.hasFDerivWithinAt
-    have hinjF : Set.InjOn F (Uw w hw) := (hWwF w hw).mono Set.inter_subset_left
-    have hV_int : (∫ y in (fun z ↦ γw w hw • z) '' V, ρtilde y) = 1 := by
-      have hdL' : ∀ z ∈ V, HasFDerivWithinAt (fun u : E 7 ↦ γw w hw • u)
-          (fderiv ℝ (fun u : E 7 ↦ γw w hw • u) z) V z := fun z _ ↦
-        ((contDiff_leftMul (γw w hw).1).differentiable (by simp) z).hasFDerivAt.hasFDerivWithinAt
-      have hinjL : Set.InjOn (fun u : E 7 ↦ γw w hw • u) V :=
-        fun u₁ _ u₂ _ h12 ↦ IsCancelSMul.left_cancel (γw w hw) u₁ u₂ h12
-      rw [MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul volume
-        Metric.isOpen_ball.measurableSet hdL' hinjL ρtilde]
-      have heq : (∫ z in V, |(fderiv ℝ (fun u : E 7 ↦ γw w hw • u) z).det| • ρtilde (γw w hw • z)) =
-          ∫ z in V, ρ z := by
-        apply MeasureTheory.setIntegral_congr_fun Metric.isOpen_ball.measurableSet
-        intro z hz
-        have hdet : |(fderiv ℝ (fun u : E 7 ↦ γw w hw • u) z).det| = 1 := by
-          change |J (fun u ↦ bch (γw w hw).1 u) z| = 1; rw [det_leftMul]; norm_num
-        dsimp only
-        have h1z : (1 : Γ) • z ∈ V := by rw [one_smul]; exact hz
-        rw [hdet, one_smul, hρt_inv, hρt_eq 1 z h1z, one_smul]
-      rw [heq, hρ_intV]
-    have hreg := hy₀ w ((hs_mem w).mp hw)
-    rw [← hxw w] at hreg
-    rcases hreg with hpos | hneg
-    · have hJpos : 0 < J F (xw w) := (localSign_lift hF_cd hFp (xw w)).1.mp hpos
-      have hsign : localSign 7 M deck.orient f w = 1 := by
-        rw [← hxw w]; unfold localSign; rw [if_pos hpos]
-      rw [hsign, Int.cast_one]
-      have heq1 : (∫ x in Uw w hw, g x) = ∫ x in Uw w hw, |(fderiv ℝ F x).det| • ρtilde (F x) := by
-        apply MeasureTheory.setIntegral_congr_fun (hUwo w hw).measurableSet
-        intro x hx
-        have hpx : 0 < J F x := (hWwpos w hw x hx.1).mpr hJpos
-        change ρtilde (F x) * J F x = |J F x| * ρtilde (F x)
-        rw [abs_of_pos hpx, mul_comm]
-      rw [heq1, ← MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul volume
-        (hUwo w hw).measurableSet hdiff hinjF ρtilde, hFUw, hV_int]
-    · have hJneg : J F (xw w) < 0 := (localSign_lift hF_cd hFp (xw w)).2.mp hneg
-      have hnpos : ¬ HasPositiveJacobian 7 M deck.orient f (p (xw w)) := fun hp ↦
-        lt_asymm hJneg ((localSign_lift hF_cd hFp (xw w)).1.mp hp)
-      have hsign : localSign 7 M deck.orient f w = -1 := by
-        rw [← hxw w]; unfold localSign; rw [if_neg hnpos, if_pos hneg]
-      rw [hsign, Int.cast_neg, Int.cast_one]
-      have heq1 : (∫ x in Uw w hw, g x) = -(∫ x in Uw w hw, |(fderiv ℝ F x).det| • ρtilde (F x)) := by
-        rw [← MeasureTheory.integral_neg]
-        apply MeasureTheory.setIntegral_congr_fun (hUwo w hw).measurableSet
-        intro x hx
-        have hnx : J F x < 0 := (hWwneg w hw x hx.1).mpr hJneg
-        change ρtilde (F x) * J F x = -(|J F x| * ρtilde (F x))
-        rw [abs_of_neg hnx]; ring
-      rw [heq1, ← MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul volume
-        (hUwo w hw).measurableSet hdiff hinjF ρtilde, hFUw, hV_int]
-  -- Support of g is contained in ⋃ w ∈ s, p ⁻¹' (p '' Uw w)!
-  let Ssets : M → Set (E 7) := fun w ↦
-    if hw : w ∈ s then Q ∩ p ⁻¹' (p '' Uw w hw) else ∅
-  have hS_meas (w : M) : MeasurableSet (Ssets w) := by
-    dsimp only [Ssets]; split_ifs with hw
-    · exact Q_measurable.inter ((deck.cov.isOpenMap _ (hUwo w hw)).preimage deck.cov.continuous).measurableSet
-    · exact MeasurableSet.empty
-  have hS_disj : Set.PairwiseDisjoint (s : Set M) Ssets := by
-    intro w₁ hw₁ w₂ hw₂ hne
-    dsimp only [Function.onFun]
-    rw [Set.disjoint_left]
-    intro x hx₁ hx₂
-    simp only [Ssets, Finset.mem_coe.mp hw₁, Finset.mem_coe.mp hw₂, ↓reduceDIte] at hx₁ hx₂
-    have hm₁ : p x ∈ Dm w₁ := hWwD w₁ hw₁ (Set.image_mono Set.inter_subset_left hx₁.2)
-    have hm₂ : p x ∈ Dm w₂ := hWwD w₂ hw₂ (Set.image_mono Set.inter_subset_left hx₂.2)
-    exact Set.disjoint_left.mp (hDm_disj hw₁ hw₂ hne) hm₁ hm₂
-  have hQ_supp (x : E 7) (hxQ : x ∈ Q) (hxU : x ∉ ⋃ w ∈ s, Ssets w) : g x = 0 := by
-    dsimp only [g]
-    suffices h : ρtilde (F x) = 0 by rw [h, zero_mul]
-    apply hρt_zero
-    intro γ hγV
-    apply hxU
-    have hpx_notK : p x ∉ Kset := by
-      intro hmemK
-      have hfp : p (γ • F x) ∈ f '' Kset := by
-        rw [pg, hFp]; exact ⟨p x, hmemK, rfl⟩
-      exact (hball hγV).1.2 hfp
-    have hpx_in : p x ∈ ⋃ w : s, p '' Ww w.1 w.2 := by
-      by_contra hnot; exact hpx_notK hnot
-    obtain ⟨⟨w, hw⟩, ⟨u, huW, hpu⟩⟩ := Set.mem_iUnion.mp hpx_in
-    -- Show u ∈ Uw w hw using InjOn p (F '' Ww w hw)!
-    have hFu_in : F u ∈ (fun z ↦ γw w hw • z) '' V := by
-      have hzV : γ • F x ∈ V := hγV
-      have hγw_mem : γw w hw • (γ • F x) ∈ F '' Ww w hw := Set.mem_iInter.mp (hball hzV).2 ⟨w, hw⟩
-      have hp_eq : p (F u) = p (γw w hw • (γ • F x)) := by
-        rw [pg, pg, hFp, hFp, hpu]
-      have hFu_eq : F u = γw w hw • (γ • F x) :=
-        hFWwp w hw ⟨u, huW, rfl⟩ hγw_mem hp_eq
-      exact ⟨γ • F x, hzV, hFu_eq.symm⟩
-    have huU : u ∈ Uw w hw := ⟨huW, hFu_in⟩
-    refine Set.mem_biUnion hw ?_
-    simp only [Ssets, hw, ↓reduceDIte]
-    exact ⟨hxQ, ⟨u, huU, hpu⟩⟩
-  have hg_int_Q : (∫ x in Q, g x) = (d : ℝ) := by
-    have hsub : (⋃ w ∈ s, Ssets w) ⊆ Q := by
-      rintro x ⟨_, ⟨w, rfl⟩, _, ⟨hw, rfl⟩, hx⟩
-      simp only [Ssets, hw, ↓reduceDIte] at hx; exact hx.1
-    have hmeasU : MeasurableSet (⋃ w ∈ s, Ssets w) :=
-      Finset.measurableSet_biUnion s fun w _ ↦ hS_meas w
-    have hsplit : (∫ x in Q, g x) = ∫ x in (⋃ w ∈ s, Ssets w), g x := by
-      rw [← MeasureTheory.integral_indicator Q_measurable, ← MeasureTheory.integral_indicator hmeasU]
-      congr 1; funext x
-      by_cases hxU : x ∈ ⋃ w ∈ s, Ssets w
-      · rw [Set.indicator_of_mem (hsub hxU), Set.indicator_of_mem hxU]
-      · rw [Set.indicator_of_notMem hxU]
-        by_cases hxQ : x ∈ Q
-        · rw [Set.indicator_of_mem hxQ]; exact hQ_supp x hxQ hxU
-        · rw [Set.indicator_of_notMem hxQ]
-    rw [hsplit, MeasureTheory.integral_biUnion_finset s (fun w _ ↦ hS_meas w) hS_disj
-      (fun w _ ↦ (integrableOn_Q_of_continuous hg_cont).mono_set (by
-        dsimp only [Ssets]
-        by_cases hw : w ∈ s
-        · simp only [hw, ↓reduceDIte]; exact Set.inter_subset_left
-        · simp only [hw, ↓reduceDIte]; exact Set.empty_subset _))]
-    have hterm (w : M) (hw : w ∈ s) : (∫ x in Ssets w, g x) = (localSign 7 M deck.orient f w : ℝ) := by
-      simp only [Ssets, hw, ↓reduceDIte]
-      rw [integral_Q_sub_open (hUwo w hw) ((hWwb w hw).subset Set.inter_subset_left)
-        ((hWwp w hw).mono Set.inter_subset_left) hg_cont hg_inv]
-      exact hU_int w hw
-    rw [Finset.sum_congr rfl hterm, ← Int.cast_sum, hs_sum]
-  -- Step 6: Combine with homotopy_integral_eq!
-  have hd_eq : (d : ℝ) = (∫ x in Q, ρtilde (L x)) * L.det := by
-    rw [← hg_int_Q]
-    change (∫ x in Q, ρtilde (F x) * J F x) = _
-    rw [homotopy_integral_eq hF_cd hLbr hFgam hρt_cd hρt_inv hLlat,
-      MeasureTheory.integral_mul_const]
-  rcases hLdet with h0 | h1
-  · left
-    rw [h0, mul_zero] at hd_eq
-    exact_mod_cast hd_eq
-  · right; left
-    -- Build Homeomorph T = L and MulEquiv σ : Γ ≃* Γ!
-    let eL := (L.equivOfDetNeZero (by rw [h1]; norm_num)).toContinuousLinearEquiv
-    let σ_fun : Γ → Γ := fun γ ↦ ⟨L γ.1, hLlat γ⟩
-    have hσ_bi : Function.Bijective σ_fun := by
-      refine ⟨fun a b hab ↦ Subtype.ext (eL.injective (congrArg Subtype.val hab)), fun γ ↦ ?_⟩
-      obtain ⟨δ, hδ⟩ := hLsurj h1 γ
-      exact ⟨δ, Subtype.ext hδ⟩
-    let σ : Γ ≃* Γ := MulEquiv.ofBijective ({
-      toFun := σ_fun
-      map_one' := Subtype.ext (by simp [σ_fun])
-      map_mul' := fun a b ↦ Subtype.ext (map_bch L hLbr a.1 b.1)
-    } : Γ →* Γ) hσ_bi
-    have hJL (x : E 7) : |J (eL.toHomeomorph) x| = 1 := by
-      change |(fderiv ℝ (fun y ↦ eL y) x).toLinearMap.det| = 1
-      have hfd : fderiv ℝ (fun y ↦ eL y) x = eL.toContinuousLinearMap :=
-        eL.toContinuousLinearMap.hasFDerivAt.fderiv
-      rw [hfd]
-      change |L.det| = 1
-      rw [h1]; norm_num
-    have hintL : (∫ x in Q, ρtilde (L x)) = 1 := by
-      have h := integral_Q_comp_eq eL.toHomeomorph eL.toContinuousLinearMap.contDiff hJL σ
-        (fun γ x ↦ map_bch L hLbr γ.1 x) hρt_cd.continuous hρt_inv
-      simpa [eL, hρt_intQ] using h
-    rw [hintL, h1, one_mul] at hd_eq
-    exact_mod_cast hd_eq
-
-end Favre
-end Counter
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_250386.main) := by
-  let v : Counter.E 7 := (30 : ℝ) • Counter.B 7 6
-  have hv : v ≠ 0 := by
-    intro h
-    have h6 := congrArg (fun z : Counter.E 7 ↦ z 6) h
-    simp only [v, PiLp.smul_apply, smul_eq_mul, PiLp.zero_apply, Counter.Favre.basis_apply, ↓reduceIte] at h6
-    norm_num at h6
-  have hwell : ∀ x y : Counter.E 7, Counter.Favre.p x = Counter.Favre.p y →
-      ∀ t : ℝ, Counter.Favre.p (x + t • v) = Counter.Favre.p (y + t • v) := by
-    intro x y hxy t
-    obtain ⟨γ, rfl⟩ := (Counter.Favre.same x y).mp hxy
-    have hcomm : γ • x + t • v = γ • (x + t • v) := by
-      dsimp only [v]
-      rw [Counter.Favre.gam_smul_def, Counter.Favre.gam_smul_def, smul_smul,
-        ← Counter.Favre.bch_central_6_right, ← Counter.Favre.bch_central_6_right,
-        Counter.Favre.bch_assoc]
-    rw [hcomm, Counter.Favre.pg]
-  have hper : ∀ (x : Counter.E 7) (m : ℤ), Counter.Favre.p (x + (m : ℝ) • v) = Counter.Favre.p x := by
-    intro x m
-    have hmem : Counter.Favre.p (((Counter.Favre.gen 6 ^ m) • x)) = Counter.Favre.p x :=
-      Counter.Favre.pg _ x
-    have heq : (Counter.Favre.gen 6 ^ m) • x = x + (m : ℝ) • v := by
-      rw [Counter.Favre.gam_smul_def, Counter.Favre.gam_zpow_val]
-      change Counter.Favre.bch ((m : ℝ) • ((30 : ℝ) • Counter.B 7 6)) x =
-        x + (m : ℝ) • ((30 : ℝ) • Counter.B 7 6)
-      rw [smul_smul, Counter.Favre.bch_central_6_left, add_comm]
-    rw [← heq]; exact hmem
-  exact Counter.disproof_of_inflexible_cover Counter.Favre.deck v hv hwell hper Counter.Favre.inflexible
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_250386.main) :=
+  M250386.disproof_of_facts M250386.extFact M250386.detFact
