@@ -348,38 +348,6 @@ theorem card_ofFn {A : Type} (n : ℕ) (P : List A → Prop) :
 
 end ofn
 
-open PowerSeries in
-theorem gf_gen (b : ℕ → ℚ) (m q : ℕ) (d p : ℕ → ℚ) (D N : PowerSeries ℚ)
-    (hD : D = ∑ j ∈ Finset.range (m + 1), C (d j) * X ^ j)
-    (hN : N = ∑ j ∈ Finset.range (q + 1), C (p j) * X ^ j) (hD0 : d 0 ≠ 0) (hp : ∀ n, q < n → p n = 0)
-    (hb : ∀ n, ∑ j ∈ Finset.range (m + 1), d j * (if j ≤ n then b (n - j) else 0) =
-      if n ≤ q then p n else 0) :
-    mk b = N * D⁻¹ := by
-  have hc : constantCoeff D ≠ 0 := by
-    rw [hD]
-    simp only [map_sum, map_mul, map_pow, constantCoeff_C, constantCoeff_X]
-    rw [Finset.sum_eq_single 0]
-    · simpa using hD0
-    · intro j _ hj; simp [hj]
-    · intro h; exfalso; exact h (by simp)
-  rw [eq_mul_inv_iff_mul_eq hc, hD, hN]
-  ext n
-  simp only [Finset.mul_sum, map_sum]
-  have : ∀ j ∈ Finset.range (m + 1), coeff n (mk b * (C (d j) * X ^ j)) =
-      d j * (if j ≤ n then b (n - j) else 0) := by
-    intro j _
-    rw [mul_left_comm, coeff_C_mul, coeff_mul_X_pow']
-    simp
-  rw [Finset.sum_congr rfl this, hb n]
-  simp only [coeff_C_mul, coeff_X_pow]
-  rw [Finset.sum_eq_single n]
-  · by_cases h : n ≤ q
-    · simp [h]
-    · simp [h, hp n (by omega)]
-  · intro j _ hj; simp [Ne.symm hj]
-  · intro h; simp at h; simp [hp n (by omega)]
-
-
 def Mono3 (c : Col) : Prop := c 0 ≤ c 1 ∧ c 1 ≤ c 2
 
 instance : DecidablePred Mono3 := fun c => by unfold Mono3; infer_instance
@@ -500,36 +468,17 @@ theorem closed (n : ℕ) (hn : 0 < n) : (a n : ℚ) = Pq (n : ℚ) := by
       simp (disch := omega) only [Pq, Nat.cast_sub, Nat.cast_ofNat, Nat.cast_one]
       ring
 
-noncomputable def bq (n : ℕ) : ℚ := if n = 0 then 0 else (a n : ℚ)
-
-theorem hb_all (n : ℕ) :
-    ∑ j ∈ Finset.range 8, ([1, -7, 21, -35, 35, -21, 7, -1] : List ℚ).getD j 0 *
-      (if j ≤ n then bq (n - j) else 0) =
-        if n ≤ 7 then ([0, 4, -12, 21, -23, 16, -6, 1] : List ℚ).getD n 0 else 0 := by
-  by_cases hn : n ≤ 7
-  · interval_cases n <;> simp [Finset.sum_range_succ, bq, v1, v2, v3, v4, v5, v6, v7] <;> norm_num
-  · have h := congrArg (Int.cast : ℤ → ℚ) (recS n (by omega))
-    push_cast at h
-    simp (disch := omega) only [Finset.sum_range_succ, Finset.sum_range_zero, bq, if_pos, if_neg]
-    norm_num
-    linarith
-
+open PowerSeries in
 theorem gf_main : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - PowerSeries.X) ^ 7 =
     PowerSeries.X * (4 - 12 * PowerSeries.X + 21 * PowerSeries.X ^ 2 - 23 * PowerSeries.X ^ 3 + 16 * PowerSeries.X ^ 4 - 6 * PowerSeries.X ^ 5 + PowerSeries.X ^ 6) := by
-  have h : PowerSeries.mk bq = (PowerSeries.X * (4 - 12 * PowerSeries.X + 21 * PowerSeries.X ^ 2 - 23 * PowerSeries.X ^ 3 + 16 * PowerSeries.X ^ 4 - 6 * PowerSeries.X ^ 5 + PowerSeries.X ^ 6)) * ((1 - PowerSeries.X) ^ 7)⁻¹ := by
-    apply gf_gen bq 7 7 (fun j => [(1 : ℚ), -7, 21, -35, 35, -21, 7, -1].getD j 0) (fun j => [(0 : ℚ), 4, -12, 21, -23, 16, -6, 1].getD j 0)
-    · simp [Finset.sum_range_succ, map_ofNat PowerSeries.C]
-      ring
-    · simp [Finset.sum_range_succ, map_ofNat PowerSeries.C]
-      ring
-    · norm_num
-    · intro n hn
-      simp only [List.getD_eq_getElem?_getD]
-      rw [List.getElem?_eq_none (by simp; omega)]
-      rfl
-    · exact hb_all
-  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)] at h
-  exact h
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|k) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X,
+      v1, v2, v3, v4, v5, v6, v7] <;> norm_num
+  have h := recS (k + 8) (by omega)
+  qify at h
+  simp at h
+  linarith
 
 end OMA.S_oeis_a224147
 

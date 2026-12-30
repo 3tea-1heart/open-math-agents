@@ -86,21 +86,13 @@ private theorem a3 : a 3 = 210 := by rw [a_succ]; rfl
 private theorem gf :
     (1 - 5 * X) * (1 - 4 * X - 6 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (6 * X * (1 - 3 * X - 5 * X ^ 2) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 5 * X) * (1 - 4 * X - 6 * X ^ 2) * s =
-      s - (s * C (9 : ℤ)) * X ^ 1 + (s * C (14 : ℤ)) * X ^ 2 + (s * C (30 : ℤ)) * X ^ 3 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (6 * X * (1 - 3 * X - 5 * X ^ 2) : PowerSeries ℤ) =
-      C (6 : ℤ) * X ^ 1 - C (18 : ℤ) * X ^ 2 - C (30 : ℤ) * X ^ 3 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  match n with
-  | 0 | 1 | 2 | 3 => simp [a1, a2, a3]
-  | m + 4 => have := a_rec m; simp; omega
+  rw [mul_comm]
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [← map_ofNat (C : ℤ →+* PowerSeries ℤ), -eq_intCast,
+      coeff_mul_X_pow', coeff_X_pow, coeff_X, Nat.add_assoc, a1, a2, a3]
+  have := a_rec m
+  omega
 
 private noncomputable def S (n : ℕ) : ℝ :=
   -12 * 5 ^ (1 + n) + (35 - 11 * Real.sqrt 10) * (2 - Real.sqrt 10) ^ n +

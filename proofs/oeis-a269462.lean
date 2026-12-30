@@ -86,19 +86,11 @@ private theorem a3 : a 3 = 60 := by rw [a_succ]; rfl
 private theorem gf :
     (1 - 3 * X) * (1 - 2 * X - 6 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (4 * X * (1 - X - 5 * X ^ 2) : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 3 * X) * (1 - 2 * X - 6 * X ^ 2) * s =
-      s - (s * C (5 : ℤ)) * X ^ 1 + (s * C (18 : ℤ)) * X ^ 3 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (4 * X * (1 - X - 5 * X ^ 2) : PowerSeries ℤ) =
-      C (4 : ℤ) * X ^ 1 - C (4 : ℤ) * X ^ 2 - C (20 : ℤ) * X ^ 3 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases n with _ | _ | _ | _ | m <;> simp [a1, a2, a3, Nat.succ_sub_succ_eq_sub, Nat.add_assoc]
+  rw [mul_comm]
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [← map_ofNat (C : ℤ →+* PowerSeries ℤ), -eq_intCast,
+      coeff_mul_X_pow', coeff_X_pow, coeff_X, Nat.add_assoc, a1, a2, a3]
   have := a_rec m
   omega
 
