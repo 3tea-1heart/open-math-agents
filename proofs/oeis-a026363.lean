@@ -80,35 +80,16 @@ private theorem image_prefixes (c b : Bool) (u v : List Bool) (h : image c = u +
 
 private theorem image_preserves (c b : Bool) (u v : List Bool) (h : image c = u ++ b :: v)
     {z : ℝ} (hb : before c z) : before b (decay * z + score u) := by
-  have e0 : decay * (-(2 + r)) = 1 + r := by
-    unfold decay
-    nlinarith [r_sq]
-  have e1 : decay * (-(1 + r)) = 2 := by
-    unfold decay
-    nlinarith [r_sq]
-  have e2 : decay * (2 + r) = -(1 + r) := by
-    unfold decay
-    nlinarith [r_sq]
-  have e3 : decay = 1 - r := rfl
-  have hr₁ := r_gt_one
-  have hr₂ := r_lt_two
   rcases image_prefixes c b u v h with ⟨rfl, hs⟩ | ⟨rfl, rfl, hs⟩ |
     ⟨rfl, rfl, hs⟩ | ⟨rfl, rfl, hs⟩
-  · cases c <;> rw [hs] <;> simp only [before, Bool.false_eq_true, if_false] at hb ⊢
-    all_goals
-      have lower := mul_lt_mul_of_neg_left hb.2 decay_neg
-      have upper := mul_lt_mul_of_neg_left hb.1 decay_neg
-      simp only [mul_one, e0, e1, e2] at lower upper
-      rw [e3] at lower upper ⊢
-      constructor <;> linarith
+  cases c
   all_goals
     rw [hs]
     simp only [before, Bool.false_eq_true, if_false] at hb ⊢
     have lower := mul_lt_mul_of_neg_left hb.2 decay_neg
     have upper := mul_lt_mul_of_neg_left hb.1 decay_neg
-    simp only [mul_one, e0, e1, e2] at lower upper
-    rw [e3] at lower upper ⊢
-    constructor <;> linarith
+    unfold decay at lower upper ⊢
+    constructor <;> linarith [r_sq, r_gt_one, r_lt_two]
 
 /-- Locate a letter of the substituted word in the image of one source letter. -/
 private theorem split_image (w u v : List Bool) (b : Bool)
@@ -249,17 +230,8 @@ private theorem score_take (m k : ℕ) (hk : k ≤ (word m).length) :
         (List.getElem_eq_getD true).trans (word_agrees m k hlt)
       rw [List.take_succ_eq_append_getElem hlt, score_append, ih (by omega),
         hget, Nat.count_succ]
-      by_cases h : zeroAt k
-      · rw [if_pos h, show fixedPoint k = false from h]
-        simp [score, weight, Nat.cast_add]
-        ring
-      · have ht : fixedPoint k = true := by
-          cases he : fixedPoint k
-          · exact (h he).elim
-          · rfl
-        rw [if_neg h, ht]
-        simp [score, weight, Nat.cast_add]
-        ring
+      rcases Bool.eq_false_or_eq_true (fixedPoint k) with h | h <;>
+        simp [zeroAt, h, score, weight] <;> ring
 
 private theorem count_take (m k : ℕ) (b : Bool) (hk : k ≤ (word m).length) :
     ((word m).take k).count b = Nat.count (fun i => fixedPoint i = b) k := by
@@ -544,16 +516,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026363.main := by
     omega
   have hget : (word (k + 1))[k] = true := by
     exact (List.getElem_eq_getD true).trans ((word_agrees _ k hk).trans hkt)
-  have hsplit : word (k + 1) = (word (k + 1)).take k ++ true :: (word (k + 1)).drop (k + 1) := by
-    have h := (List.take_append_drop k (word (k + 1))).symm
-    rwa [List.drop_eq_getElem_cons hk, hget] at h
+  have hsplit := (List.take_append_drop k (word (k + 1))).symm
+  rw [List.drop_eq_getElem_cons hk, hget] at hsplit
   have hb := word_bounds (k + 1) _ _ true hsplit
   simp only [before, if_true] at hb
   rw [score_take (k + 1) k hk.le] at hb
   have hz : (Nat.count zeroAt k : ℝ) + (n : ℝ) - 1 = (k : ℝ) := by
     have h : Nat.count zeroAt k + n = k + 1 := by omega
-    have h' : ((Nat.count zeroAt k + n : ℕ) : ℝ) = ((k + 1 : ℕ) : ℝ) := by rw [h]
-    push_cast at h'
+    rify at h
     linarith
   rw [a_eq hn]
   push_cast
@@ -566,6 +536,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a026363.main := by
   have hkey : (1 + r) * D = 1 - (z * (2 + r) - k) := by
     rw [hD]
     linear_combination ((n : ℝ) / 2) * hr2 + (2 + r) * hz
-  constructor
-  · nlinarith [hb.1, hb.2]
-  · nlinarith [hb.1, hb.2]
+  constructor <;> nlinarith [hb.1, hb.2]
