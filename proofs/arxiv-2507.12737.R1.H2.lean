@@ -1,6 +1,7 @@
 import OMAReductions.R_arxiv_2507_12737_R1
 -- Credit: @Qwert-ly
 
+section
 open Finset SimpleGraph Classical
 namespace Eight
 
@@ -890,6 +891,7 @@ private lemma total (G : SimpleGraph V) [DecidableRel G.Adj] (conn : G.Connected
     · exact (ad _ _ (part v e he (by assumption))).2
 
 end Eight
+end
 
 theorem OMA.solution : OMA.R_arxiv_2507_12737_R1.H2 := by
   intro n G _ conn _ h _ _
