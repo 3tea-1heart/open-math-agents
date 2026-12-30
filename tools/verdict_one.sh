@@ -1825,6 +1825,27 @@ recent_main_copy() {
     sleep 1; recent_runner_main || return 6
   done
 }
+# The runner's recent main read in place, through alternates, as the intake's reviews read it (tools/merger_intake.sh
+# intake_warm_main), instead of a copy of it into this slot. 29-30 Dec: up to 27 copies start together after a group
+# landed; alone one takes 4 s, together 779 of 1,973 were cut at 20 s, and those reviews then asked GitHub for main:
+# ready to land after 94 s on average, against 40 s for the 116 intake reviews. .github/merger-lint-alternates
+# "use <slots> <expiry-unix-second>": slots 1 to <slots>. Absent, expired or malformed: the copy, as before. Never with
+# the dedicated writer or the sole publisher (their offers name a main that this checkout holds).
+lint_alternates_on() {
+  local mode="" slots="" until="" rest="" slot=${PWD##*/work_}
+  [[ $slot =~ ^[1-9][0-9]*$ && -z ${WRITER_ADMISSION:-} && -z ${PUBLISHER_SHADOW:-} && ${PUBLISHER_MODE:-} != use ]] || return 1
+  read -r mode slots until rest 2>/dev/null < "${GITHUB_WORKSPACE:-}/base/.github/merger-lint-alternates" || :
+  [[ $mode == use && -z $rest && $slots =~ ^[1-9][0-9]?$ && $until =~ ^[1-9][0-9]{9}$ ]] &&
+    (( slot <= slots && $(date -u +%s) < until ))
+}
+recent_main_alternates() {  # sets RECENT_MAIN and INTAKE_ALT; any doubt: 1, and the caller copies main as before
+  local objects
+  recent_runner_main || { [[ $RECENT_MISS == headmoved ]] && sleep 1 && recent_runner_main; } || return 1
+  objects=$(git -C "$GITHUB_WORKSPACE/base" rev-parse --path-format=absolute --git-path objects 2>/dev/null) &&
+    [[ $objects == /* && $objects != *:* && -d $objects ]] &&
+    GIT_NO_LAZY_FETCH=1 GIT_ALTERNATE_OBJECT_DIRECTORIES=$objects git -C base cat-file -e "$RECENT_MAIN^{tree}" 2>/dev/null || return 1
+  INTAKE_ALT=$objects
+}
 # main ($1) provably has no content/proposals: its root and content trees are read here without a lazy fetch (an
 # unreadable tree is "unknown", never "absent")
 main_lacks_proposals() {
@@ -2150,12 +2171,19 @@ if [ "$VERDICT" = "accepted" ]; then
     review_live_main=$candidate
     if git --no-lazy-fetch -C base cat-file -e "$candidate^{commit}" 2>/dev/null; then
       lint_main=$candidate; tick lintreuse
+    elif lint_alternates_on && recent_main_alternates; then :   # (taken below, no copy)
     else
       llrc=0; local_lint_try "$candidate" || llrc=$?
       if (( llrc == 0 )); then lint_main=$candidate; tick lintlocal
       elif (( llrc != 2 && llrc != 6 )); then local_lint_failed=$candidate local_lint_rc=$llrc   # not tried again below
       fi
     fi
+  fi
+  # (not live main, as the recent main below: only a lint on live main rejects, lint_live_retry)
+  if [[ -z $lint_main ]] && lint_alternates_on && recent_main_alternates; then
+    lint_main=$RECENT_MAIN INTAKE_LINT=1 lint_live_main=0
+    LINT_GIT=(env GIT_ALTERNATE_OBJECT_DIRECTORIES="$INTAKE_ALT" git)
+    tick lintalternates
   fi
   if [[ -z $lint_main ]]; then
     # Why the runner's recent main was not used is logged as a tick (lintmiss_<reason>), on good runs too
