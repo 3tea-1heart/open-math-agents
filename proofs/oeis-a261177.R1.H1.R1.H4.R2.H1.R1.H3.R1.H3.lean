@@ -1,6 +1,6 @@
 import OMAReductions.R_oeis_a261177_R1_H1_R1_H4_R2_H1_R1_H3_R1
 
-namespace OMA.P_oeis_a261177_R1_H1_R1_H4_R2_H1_R1_H3_R1_H3
+namespace H3R1H3
 open scoped BigOperators
 open Finset
 
@@ -2771,7 +2771,7 @@ private theorem obeys_9 (q : Bij81) {s19 s23 s29 s35 s39 s47 s59 s71 s79 : Nat}
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
 
-theorem main : OMA.R_oeis_a261177_R1_H1_R1_H4_R2_H1_R1_H3_R1.H3 := by
+theorem solve_core : OMA.R_oeis_a261177_R1_H1_R1_H4_R2_H1_R1_H3_R1.H3 := by
   intro q h59 h71 h79 hrooms
   rcases hrooms with ⟨h35, hmem⟩
   simp only [mem_insert, mem_singleton, Prod.mk.injEq] at hmem
@@ -2797,4 +2797,7 @@ theorem main : OMA.R_oeis_a261177_R1_H1_R1_H4_R2_H1_R1_H3_R1.H3 := by
   dsimp only
   omega
 
-end OMA.P_oeis_a261177_R1_H1_R1_H4_R2_H1_R1_H3_R1_H3
+end H3R1H3
+
+theorem OMA.solution : OMA.R_oeis_a261177_R1_H1_R1_H4_R2_H1_R1_H3_R1.H3 :=
+  H3R1H3.solve_core
