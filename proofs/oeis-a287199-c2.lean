@@ -1,282 +1,147 @@
 import OMAStatements.S_oeis_a287199_c2
-import Mathlib
-
-namespace OMA.OEISA287199C2
 
 open OMA.S_oeis_a287199_c2
-
-open OMA.S_oeis_a287199_c2
-
 open PowerSeries
 
-def tt (c l r d u : Bool) : Bool :=
-  Nat.testBit 259 (c.toNat + 2 * (l.toNat + r.toNat + d.toNat + u.toNat))
+private def bg : ℕ → Bool
+  | 0 => false
+  | n + 1 => !(bg n)
 
-theorem tt_eq : ∀ c l r d u : Bool,
-    tt c l r d u = ((!l && (!r && (!d && !u))) || (!c && (l && (r && (d && u))))) := by
-  intro c l r d u
-  cases c <;> cases l <;> cases r <;> cases d <;> cases u <;> rfl
-
-theorem tt_dec (A B C D E : Prop) [Decidable A] [Decidable B] [Decidable C] [Decidable D]
-    [Decidable E] :
-    tt (decide A) (decide B) (decide C) (decide D) (decide E)
-      = decide ((¬ B ∧ ¬ C ∧ ¬ D ∧ ¬ E) ∨ (¬ A ∧ B ∧ C ∧ D ∧ E)) := by
-  simp only [tt_eq, Bool.decide_or, Bool.decide_and, decide_not]
-
-theorem trans_rule (P Q : ℤ → ℤ → Prop) [∀ x y, Decidable (P x y)] [∀ x y, Decidable (Q x y)]
-    (h : ∀ x y : ℤ,
-      ((¬ P (x - 1) y ∧ ¬ P (x + 1) y ∧ ¬ P x (y - 1) ∧ ¬ P x (y + 1)) ∨
-        (¬ P x y ∧ P (x - 1) y ∧ P (x + 1) y ∧ P x (y - 1) ∧ P x (y + 1))) ↔ Q x y) :
-    step (fun x y => decide (P x y)) = fun x y => decide (Q x y) := by
-  funext x y
-  show tt (decide (P x y)) (decide (P (x - 1) y)) (decide (P (x + 1) y))
-    (decide (P x (y - 1))) (decide (P x (y + 1))) = decide (Q x y)
-  rw [tt_dec]
-  exact decide_eq_decide.mpr (h x y)
-
-theorem T01 : step (fun x y => decide (x = 0 ∧ y = 0))
-    = fun x y => decide (¬ x.natAbs + y.natAbs = 1) :=
-  trans_rule (fun x y => x = 0 ∧ y = 0) (fun x y => ¬ x.natAbs + y.natAbs = 1)
-    (by intro x y; omega)
-
-theorem T12 : step (fun x y => decide (¬ x.natAbs + y.natAbs = 1))
-    = fun x y => decide (x.natAbs + y.natAbs ≤ 1) :=
-  trans_rule (fun x y => ¬ x.natAbs + y.natAbs = 1) (fun x y => x.natAbs + y.natAbs ≤ 1)
-    (by intro x y; omega)
-
-theorem Teo : step (fun x y => decide (x.natAbs + y.natAbs ≤ 1))
-    = fun x y => decide (3 ≤ x.natAbs + y.natAbs) :=
-  trans_rule (fun x y => x.natAbs + y.natAbs ≤ 1) (fun x y => 3 ≤ x.natAbs + y.natAbs)
-    (by intro x y; omega)
-
-theorem Toe : step (fun x y => decide (3 ≤ x.natAbs + y.natAbs))
-    = fun x y => decide (x.natAbs + y.natAbs ≤ 1) :=
-  trans_rule (fun x y => 3 ≤ x.natAbs + y.natAbs) (fun x y => x.natAbs + y.natAbs ≤ 1)
-    (by intro x y; omega)
-
-theorem state_succ (n : ℕ) : state (n + 1) = step (state n) := rfl
-
-theorem s0 : state 0 = fun x y => decide (x = 0 ∧ y = 0) := rfl
-
-theorem s1 : state 1 = fun x y => decide (¬ x.natAbs + y.natAbs = 1) := by
-  show step (state 0) = _
-  rw [s0, T01]
-
-theorem s2 : state 2 = fun x y => decide (x.natAbs + y.natAbs ≤ 1) := by
-  show step (state 1) = _
-  rw [s1, T12]
-
-theorem st_gen (k : ℕ) :
-    state (2 * k + 2) = (fun x y => decide (x.natAbs + y.natAbs ≤ 1)) ∧
-    state (2 * k + 3) = (fun x y => decide (3 ≤ x.natAbs + y.natAbs)) := by
-  induction k with
+private theorem far (n : ℕ) (x y : ℤ)
+    (h : x < -(n : ℤ) ∨ (n : ℤ) < x ∨ y < -(n : ℤ) ∨ (n : ℤ) < y) :
+    state n x y = bg n := by
+  induction n generalizing x y with
   | zero =>
-    refine ⟨s2, ?_⟩
-    show step (state 2) = _
-    rw [s2, Teo]
-  | succ k ih =>
-    have h1 : state (2 * (k + 1) + 2) = (fun x y => decide (x.natAbs + y.natAbs ≤ 1)) := by
-      rw [show 2 * (k + 1) + 2 = (2 * k + 3) + 1 by omega, state_succ, ih.2, Toe]
-    refine ⟨h1, ?_⟩
-    rw [show 2 * (k + 1) + 3 = (2 * (k + 1) + 2) + 1 by omega, state_succ, h1, Teo]
-
-theorem toNat_decide_mul (P : Prop) [Decidable P] (c : ℕ) :
-    (decide P).toNat * c = if P then c else 0 := by
-  by_cases h : P <;> simp [h]
-
-theorem a_of_state (n : ℕ) (P : ℤ → ℤ → Prop) [∀ x y, Decidable (P x y)] (R : ℕ → Prop)
-    [DecidablePred R] (h : state n = fun x y => decide (P x y))
-    (hR : ∀ i : ℕ, P (i : ℤ) (i : ℤ) ↔ R i) :
-    a n = ∑ i ∈ Finset.range (n + 1), (if R i then 2 ^ (n - i) else 0) := by
-  unfold a
-  rw [h]
-  apply Finset.sum_congr rfl
-  intro i _
-  show (decide (P (i : ℤ) (i : ℤ))).toNat * 2 ^ (n - i) = _
-  rw [toNat_decide_mul]
-  exact if_congr (hR i) rfl rfl
-
-def TT (n j : ℕ) : ℕ := ∑ i ∈ Finset.range (n + 1), (if j ≤ i then 2 ^ (n - i) else 0)
-
-theorem TT_eq : ∀ n j : ℕ, j ≤ n + 1 → TT n j + 1 = 2 ^ (n + 1 - j) := by
-  intro n
-  induction n with
-  | zero =>
-    intro j hj
-    unfold TT
-    rw [Finset.sum_range_one]
-    rcases (by omega : j = 0 ∨ j = 1) with h | h <;> subst h <;> simp
+    rw [state, bg]
+    exact decide_eq_false (by omega)
   | succ n ih =>
-    intro j hj
-    by_cases hj' : j = n + 2
-    · subst hj'
-      have h0 : TT (n + 1) (n + 2) = 0 := by
-        unfold TT
-        apply Finset.sum_eq_zero
-        intro i hi
-        rw [Finset.mem_range] at hi
-        exact if_neg (by omega)
-      have e : 2 ^ (n + 1 + 1 - (n + 2)) = 1 := by
-        rw [show n + 1 + 1 - (n + 2) = 0 by omega, pow_zero]
-      omega
-    · have hstep : TT (n + 1) j = 2 * TT n j + 1 := by
-        unfold TT
-        rw [Finset.sum_range_succ, if_pos (show j ≤ n + 1 by omega), Nat.sub_self, pow_zero,
-          Finset.mul_sum]
-        congr 1
-        apply Finset.sum_congr rfl
-        intro i hi
-        rw [Finset.mem_range] at hi
-        by_cases h : j ≤ i
-        · rw [if_pos h, if_pos h, show n + 1 - i = (n - i) + 1 by omega, pow_succ]
-          ring
-        · simp [h]
-      have h1 := ih j (by omega)
-      have e : 2 ^ (n + 1 + 1 - j) = 2 ^ (n + 1 - j) * 2 := by
-        rw [show n + 1 + 1 - j = (n + 1 - j) + 1 by omega, pow_succ]
-      omega
+    push_cast at h
+    rw [state, step, bg, ih x y (by omega), ih (x-1) y (by omega),
+      ih (x+1) y (by omega), ih x (y-1) (by omega), ih x (y+1) (by omega)]
+    cases bg n <;> rfl
 
-theorem sum_lt (n j : ℕ) :
-    (∑ i ∈ Finset.range (n + 1), (if i < j then 2 ^ (n - i) else 0)) + TT n j = TT n 0 := by
-  unfold TT
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro i _
-  split_ifs <;> omega
+private theorem cycle : state 4 = state 2 := by
+  funext x y
+  by_cases hx : -4 ≤ x ∧ x ≤ 4
+  · by_cases hy : -4 ≤ y ∧ y ≤ 4
+    · obtain ⟨hx₁, hx₂⟩ := hx
+      obtain ⟨hy₁, hy₂⟩ := hy
+      interval_cases x <;> interval_cases y <;> decide
+    · rw [far 4 x y (by omega), far 2 x y (by omega)]
+      rfl
+  · rw [far 4 x y (by omega), far 2 x y (by omega)]
+    rfl
 
-theorem a_even (k : ℕ) : a (2 * k + 2) = 2 ^ (2 * k + 2) := by
-  have h : a (2 * k + 2)
-      = ∑ i ∈ Finset.range (2 * k + 2 + 1), (if i < 1 then 2 ^ (2 * k + 2 - i) else 0) :=
-    a_of_state (2 * k + 2) (fun x y => x.natAbs + y.natAbs ≤ 1) (fun i => i < 1) (st_gen k).1
-      (by intro i; omega)
-  have h1 := sum_lt (2 * k + 2) 1
-  have h2 := TT_eq (2 * k + 2) 1 (by omega)
-  have h0 := TT_eq (2 * k + 2) 0 (by omega)
-  rw [show 2 * k + 2 + 1 - 1 = 2 * k + 2 by omega] at h2
-  rw [show 2 * k + 2 + 1 - 0 = (2 * k + 2) + 1 by omega, pow_succ] at h0
-  omega
+private theorem periodic (n : ℕ) : state (n + 4) = state (n + 2) := by
+  induction n with
+  | zero => exact cycle
+  | succ n ih => change step (state (n + 4)) = step (state (n + 2)); rw [ih]
 
-theorem a_odd (k : ℕ) : a (2 * k + 3) + 1 = 2 ^ (2 * k + 2) := by
-  have h : a (2 * k + 3) = TT (2 * k + 3) 2 :=
-    a_of_state (2 * k + 3) (fun x y => 3 ≤ x.natAbs + y.natAbs) (fun i => 2 ≤ i) (st_gen k).2
-      (by intro i; omega)
-  have h2 := TT_eq (2 * k + 3) 2 (by omega)
-  rw [show 2 * k + 3 + 1 - 2 = 2 * k + 2 by omega] at h2
-  omega
+private theorem stage (n : ℕ) (hn : 2 ≤ n) :
+    state n = if n % 2 = 0 then state 2 else state 3 := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases hn' : n < 4
+    · interval_cases n <;> rfl
+    · have he : n - 4 + 4 = n := by omega
+      have hh : n - 4 + 2 < n := by omega
+      have hm : (n - 4 + 2) % 2 = n % 2 := by omega
+      calc
+        state n = state (n - 4 + 2) := he ▸ periodic (n - 4)
+        _ = _ := by rw [ih _ hh (by omega), hm]
 
-theorem a0 : a 0 = 1 := by
-  have h := a_of_state 0 (fun x y => x = 0 ∧ y = 0) (fun i => i = 0) s0
-    (by intro i; omega)
-  rw [h]
-  rfl
+private theorem even_cell (i : ℕ) : state 2 i i = decide (i = 0) := by
+  by_cases hi : i ≤ 2
+  · interval_cases i <;> decide
+  · rw [far 2 _ _ (by omega), decide_eq_false (by omega)]
+    rfl
 
-theorem a1 : a 1 = 3 := by
-  have h : a 1 = TT 1 0 :=
-    a_of_state 1 (fun x y => ¬ x.natAbs + y.natAbs = 1) (fun i => 0 ≤ i) s1
-      (by intro i; omega)
-  have h2 : TT 1 0 + 1 = 4 := TT_eq 1 0 (by omega)
-  omega
+private theorem odd_cell (i : ℕ) : state 3 i i = decide (2 ≤ i) := by
+  by_cases hi : i ≤ 3
+  · interval_cases i <;> decide
+  · rw [far 3 _ _ (by omega), decide_eq_true (by omega)]
+    rfl
 
-theorem a2 : a 2 = 4 := a_even 0
+private theorem even_a (n : ℕ) (hn : 1 < n) (hp : n % 2 = 0) : a n = 2^n := by
+  unfold a
+  rw [stage n hn, if_pos hp]
+  simp only [even_cell]
+  rw [Finset.sum_eq_single 0]
+  · simp
+  · intro i hi h
+    simp [h]
+  · simp
 
-theorem a3 : a 3 = 3 := by
-  have h : a 3 + 1 = 4 := a_odd 0
-  omega
-
-theorem a4 : a 4 = 16 := a_even 1
-
-theorem a5 : a 5 = 15 := by
-  have h : a 5 + 1 = 16 := a_odd 1
-  omega
-
-theorem rec_shift (k : ℕ) (hk : 2 ≤ k) : (a (k + 4) : ℤ) = 5 * a (k + 2) - 4 * a k := by
-  rcases Nat.even_or_odd' k with ⟨m, hm | hm⟩
-  · obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
-    have e0 : k = 2 * j + 2 := by omega
-    subst e0
-    have h0 := a_even j
-    have h2 := a_even (j + 1)
-    have h4 := a_even (j + 2)
-    rw [show 2 * (j + 1) + 2 = 2 * j + 2 + 2 by ring, pow_add] at h2
-    rw [show 2 * (j + 2) + 2 = 2 * j + 2 + 4 by ring, pow_add] at h4
-    omega
-  · obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
-    have e0 : k = 2 * j + 3 := by omega
-    subst e0
-    have h0 := a_odd j
-    have h2 := a_odd (j + 1)
-    have h4 := a_odd (j + 2)
-    rw [show 2 * (j + 1) + 3 = 2 * j + 3 + 2 by ring,
-      show 2 * (j + 1) + 2 = 2 * j + 2 + 2 by ring, pow_add] at h2
-    rw [show 2 * (j + 2) + 3 = 2 * j + 3 + 4 by ring,
-      show 2 * (j + 2) + 2 = 2 * j + 2 + 4 by ring, pow_add] at h4
+private theorem geometric (k : ℕ) :
+    ∑ i ∈ Finset.range k, 2 ^ (k - 1 - i) = 2 ^ k - 1 := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.sum_range_succ']
+    have he (i : ℕ) : k - (i + 1) = k - 1 - i := by omega
+    simp only [Nat.sub_zero, Nat.add_sub_cancel]
+    have hs : (∑ i ∈ Finset.range k, (2 : ℕ) ^ (k - (i + 1))) =
+        ∑ i ∈ Finset.range k, 2 ^ (k - 1 - i) :=
+      Finset.sum_congr rfl fun i _ => congrArg (fun t : ℕ => (2 : ℕ)^t) (he i)
+    rw [hs, ih, pow_succ]
+    have ht : 1 ≤ (2 : ℕ)^k := Nat.one_le_two_pow
     omega
 
-theorem rec6 (n : ℕ) (hn : 5 < n) : (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-  rw [show k + 4 - 2 = k + 2 by omega, show k + 4 - 4 = k by omega]
-  exact rec_shift k (by omega)
+private theorem odd_a (n : ℕ) (hn : 1 < n) (hp : n % 2 = 1) : a n = 2^(n-1)-1 := by
+  have h : n - 1 + 1 + 1 = n + 1 := by omega
+  unfold a
+  rw [stage n hn, if_neg (by omega), ← h, Finset.sum_range_succ', Finset.sum_range_succ']
+  simp only [odd_cell]
+  have he (i : ℕ) : n - (i + 1 + 1) = n - 1 - 1 - i := by omega
+  simpa [he] using geometric (n - 1)
 
-theorem gf_lemma
-    (h : ∀ n : ℕ, (a n : ℤ) - 5 * (if 2 ≤ n then (a (n - 2) : ℤ) else 0)
-        + 4 * (if 4 ≤ n then (a (n - 4) : ℤ) else 0)
-      = (if n = 0 then 1 else 0) + 3 * (if n = 1 then 1 else 0) - (if n = 2 then 1 else 0)
-        - 12 * (if n = 3 then 1 else 0) + 12 * (if n = 5 then 1 else 0)) :
-    PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X)) =
-      1 + 3 * X - X ^ 2 - 12 * X ^ 3 + 12 * X ^ 5 := by
-  have e1 : PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X))
-      = PowerSeries.mk (fun n => (a n : ℤ))
-        - (5 : ℕ) • (PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 2)
-        + (4 : ℕ) • (PowerSeries.mk (fun n => (a n : ℤ)) * X ^ 4) := by
-    simp only [nsmul_eq_mul, Nat.cast_ofNat]
+private theorem rec_a (n : ℕ) (hn : 5 < n) :
+    (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4) := by
+  have powers (m : ℕ) (hm : 4 ≤ m) :
+      (2 : ℤ)^m = 5 * 2^(m-2) - 4 * 2^(m-4) := by
+    have h₂ : m = m - 4 + 2 + 2 := by omega
+    have h₁ : m - 2 = m - 4 + 2 := by omega
+    conv_lhs => rw [h₂]
+    rw [h₁]
     ring
-  have e2 : (1 + 3 * X - X ^ 2 - 12 * X ^ 3 + 12 * X ^ 5 : ℤ⟦X⟧)
-      = 1 + (3 : ℕ) • X - X ^ 2 - (12 : ℕ) • X ^ 3 + (12 : ℕ) • X ^ 5 := by
-    simp only [nsmul_eq_mul, Nat.cast_ofNat]
-  rw [e1, e2]
-  ext n
-  simp only [map_add, map_sub, map_nsmul]
-  simp only [coeff_mul_X_pow', coeff_mk, coeff_one, coeff_X, coeff_X_pow, nsmul_eq_mul,
-    Nat.cast_ofNat]
-  linarith [h n]
+  by_cases hp : n % 2 = 0
+  · rw [even_a n (by omega) hp, even_a _ (by omega) (by omega),
+      even_a _ (by omega) (by omega)]
+    push_cast
+    exact powers n (by omega)
+  · rw [odd_a n (by omega) (by omega), odd_a _ (by omega) (by omega),
+      odd_a _ (by omega) (by omega)]
+    push_cast [Nat.cast_sub (Nat.one_le_two_pow)]
+    have h₂ : n - 2 - 1 = n - 1 - 2 := by omega
+    have h₄ : n - 4 - 1 = n - 1 - 4 := by omega
+    rw [h₂, h₄]
+    linarith [powers (n-1) (by omega)]
 
-theorem main' : 
-    PowerSeries.mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X)) =
-      1 + 3 * X - X ^ 2 - 12 * X ^ 3 + 12 * X ^ 5 ∧
-    (∀ n : ℕ, 1 < n → n % 2 = 0 → a n = 2 ^ n) ∧
-    (∀ n : ℕ, 1 < n → n % 2 = 1 → a n = 2 ^ (n - 1) - 1) ∧
-    (∀ n : ℕ, 5 < n → (a n : ℤ) = 5 * a (n - 2) - 4 * a (n - 4))
-    := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · apply gf_lemma
-    intro n
-    rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ 6 ≤ n) with
-      h | h | h | h | h | h | h
-    · subst h
-      norm_num [a0]
-    · subst h
-      norm_num [a1]
-    · subst h
-      norm_num [a0, a2]
-    · subst h
-      norm_num [a1, a3]
-    · subst h
-      norm_num [a0, a2, a4]
-    · subst h
-      norm_num [a1, a3, a5]
-    · have h6 := rec6 n (by omega)
-      split_ifs <;> omega
-  · intro n hn hpar
-    obtain ⟨k, rfl⟩ : ∃ k, n = 2 * k + 2 := ⟨(n - 2) / 2, by omega⟩
-    exact a_even k
-  · intro n hn hpar
-    obtain ⟨k, rfl⟩ : ∃ k, n = 2 * k + 3 := ⟨(n - 3) / 2, by omega⟩
-    have h := a_odd k
-    rw [show 2 * k + 3 - 1 = 2 * k + 2 by omega]
-    omega
-  · exact fun n hn => rec6 n hn
-
-end OMA.OEISA287199C2
+private theorem shift (F : PowerSeries ℤ) (n k : ℕ) :
+    coeff n (F * X ^ k) = if k ≤ n then coeff (n-k) F else 0 := by
+  exact coeff_mul_X_pow' F k n
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a287199_c2.main := by
-  exact OMA.OEISA287199C2.main'
+  refine ⟨?_, even_a, odd_a, rec_a⟩
+  let F := PowerSeries.mk (fun n => (a n : ℤ))
+  change F * _ = _
+  have hd : ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) : PowerSeries ℤ) =
+      1 - X^2 * C (5 : ℤ) + X^4 * C (4 : ℤ) := by norm_num <;> ring
+  have hnumer : (1 + 3 * X - X^2 - 12 * X^3 + 12 * X^5 : PowerSeries ℤ) =
+      1 + C (3 : ℤ) * X - X^2 - C (12 : ℤ) * X^3 + C (12 : ℤ) * X^5 := by
+    norm_num
+  have hc (n k : ℕ) (c : ℤ) :
+      coeff n (F * (X^k * C c)) = c * (if k ≤ n then (a (n-k) : ℤ) else 0) := by
+    rw [← mul_assoc, coeff_mul_C, shift, mul_comm]
+    simp [F]
+  rw [hd, hnumer, mul_add, mul_sub, mul_one]
+  ext n
+  simp only [map_add, map_sub, hc, coeff_C_mul, coeff_X_pow, coeff_X, coeff_one]
+  simp only [F, coeff_mk]
+  by_cases hn : n < 6
+  · interval_cases n <;> norm_num <;> decide
+  · have h := rec_a n (by omega)
+    have ne (k : ℕ) (hk : k < 6) : n ≠ k := by omega
+    simp [show 2 ≤ n by omega, show 4 ≤ n by omega, ne 0 (by decide),
+      ne 1 (by decide), ne 2 (by decide), ne 3 (by decide), ne 5 (by decide)]
+    linarith
