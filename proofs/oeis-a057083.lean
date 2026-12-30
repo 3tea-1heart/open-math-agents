@@ -8,18 +8,13 @@ private def b (n r : ℕ) : ℤ :=
 
 private theorem truncate_b (n r : ℕ) :
     (∑ j ∈ range (n/3+1), (-1)^j * (n.choose (3*j+r) : ℤ)) = b n r := by
-  apply sum_subset (range_mono (by omega))
-  intro j hj hj'
-  simp only [mem_range] at hj hj'
-  rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
+  refine sum_subset (range_mono (by omega)) fun j hj hj' => ?_
+  rw [Nat.choose_eq_zero_of_lt (by grind), Nat.cast_zero, mul_zero]
 
 private theorem b_next (n r : ℕ) : b (n+1) (r+1) = b n r + b n (r+1) := by
   unfold b
   rw [sum_range_succ, Nat.choose_eq_zero_of_lt (by omega : n+1 < 3*(n+1)+(r+1))]
-  simp only [Nat.cast_zero, mul_zero, add_zero, ← sum_add_distrib]
-  apply sum_congr rfl
-  intro j _
-  rw [← Nat.add_assoc, Nat.choose_succ_succ, Nat.cast_add, mul_add]
+  simp [← Nat.add_assoc, Nat.choose_succ_succ, mul_add, sum_add_distrib]
 
 private theorem b_wrap (n : ℕ) : b (n+1) 0 = b n 0 - b n 2 := by
   have hp : b n 0 = ∑ j ∈ range (n+2), (-1)^j * (n.choose (3*j) : ℤ) := by
@@ -41,10 +36,7 @@ private theorem b_two (n : ℕ) : b n 2 = z n := by
   match n with
   | 0 | 1 | 2 | 3 => decide
   | n+4 =>
-    change b (n+4) 2 = 3 * a (n+1) - 3 * a n
-    have h₁ : b (n+3) 2 = a (n+1) := b_two (n+3)
-    have h₀ : b (n+2) 2 = a n := b_two (n+2)
-    rw [← h₁, ← h₀]
+    rw [show z (n+4) = 3*z (n+3) - 3*z (n+2) from rfl, ← b_two (n+3), ← b_two (n+2)]
     simp only [b_next, b_wrap]
     ring
 
