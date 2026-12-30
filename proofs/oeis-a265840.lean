@@ -430,13 +430,16 @@ private lemma main_proof :
   set f : ℕ → ℝ := fun n => log (OMA.S_oeis_a265840.a n : ℝ)
   set h : ℕ → ℝ := fun n => 3 * sqrt ((n : ℝ) / 2) * log (n : ℝ)
   set g : ℕ → ℝ := fun n => 3 * sqrt ((n : ℝ) / 2) * (log (2 * (n : ℝ)) - 2)
-  have hh_ne : ∀ᶠ n : ℕ in atTop, h n ≠ 0 := by
+  have good : ∀ᶠ n : ℕ in atTop, 20 ≤ n ∧ 0 < (n : ℝ) ∧ 0 < log (n : ℝ) ∧
+      0 < sqrt ((n : ℝ) / 2) ∧ 0 < h n := by
     filter_upwards [Filter.eventually_ge_atTop 20] with n hn
-    have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-    have hlog_pos : 0 < log (n : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < n))
-    have hsq_pos : 0 < sqrt ((n : ℝ) / 2) := sqrt_pos.mpr (by positivity)
-    dsimp only [h]
-    exact ne_of_gt (by positivity)
+    have hl := log_pos (by exact_mod_cast (by omega : 1 < n) : (1 : ℝ) < n)
+    exact ⟨hn, by positivity, hl, by positivity, by dsimp [h]; positivity⟩
+  have hh_ne : ∀ᶠ n : ℕ in atTop, h n ≠ 0 :=
+    good.mono fun _ hn => hn.2.2.2.2.ne'
+  have one : Tendsto (fun _ : ℕ => (1 : ℝ)) atTop (𝓝 1) := tendsto_const_nhds
+  have hlog (c : ℝ) : Tendsto (fun n : ℕ => c / log (n : ℝ)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_log_nat
   have hfh : Asymptotics.IsEquivalent atTop f h := by
     rw [Asymptotics.isEquivalent_iff_tendsto_one hh_ne]
     set lo : ℕ → ℝ := fun n =>
@@ -444,27 +447,13 @@ private lemma main_proof :
         2 / log (n : ℝ)
     set hi : ℕ → ℝ := fun n => 1 + 2 * Real.sqrt 2 / (3 * Real.log (n : ℝ))
     have hlo_tend : Tendsto lo atTop (𝓝 1) := by
-      have h1 : Tendsto (fun n : ℕ => 3 / sqrt (2 * (n : ℝ))) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop tendsto_sqrt_two_nat
-      have h2 : Tendsto (fun n : ℕ => Real.log 2 / Real.log (n : ℝ)) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop tendsto_log_nat
-      have h3 : Tendsto (fun n : ℕ => 2 / log (n : ℝ)) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop tendsto_log_nat
-      have hlim := (((tendsto_const_nhds (x := (1 : ℝ))).sub h1).mul
-        ((tendsto_const_nhds (x := (1 : ℝ))).sub h2)).sub h3
-      simpa [lo] using hlim
+      have ht := (tendsto_const_nhds (x := (3 : ℝ))).div_atTop tendsto_sqrt_two_nat
+      simpa [lo] using ((one.sub ht).mul (one.sub (hlog (log 2)))).sub (hlog 2)
     have hhi_tend : Tendsto hi atTop (𝓝 1) := by
-      have h1 : Tendsto (fun n : ℕ => 2 * Real.sqrt 2 / (3 * Real.log (n : ℝ))) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop
-          (Filter.Tendsto.const_mul_atTop (by norm_num : (0 : ℝ) < 3) tendsto_log_nat)
-      have hlim := (tendsto_const_nhds (x := (1 : ℝ))).add h1
-      simpa [hi] using hlim
+      simpa [hi] using one.add ((tendsto_const_nhds (x := 2 * Real.sqrt 2)).div_atTop
+        (Filter.Tendsto.const_mul_atTop (by norm_num : (0 : ℝ) < 3) tendsto_log_nat))
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo_tend hhi_tend ?_ ?_
-    · filter_upwards [Filter.eventually_ge_atTop 20] with n hn
-      have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-      have hlog_pos : 0 < log (n : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < n))
-      have hsq_pos : 0 < sqrt ((n : ℝ) / 2) := sqrt_pos.mpr (by positivity)
-      have hh_pos : 0 < h n := by dsimp only [h]; positivity
+    · filter_upwards [good] with n ⟨hn, hn_pos, hlog_pos, hsq_pos, hh_pos⟩
       have hs2_eq : sqrt (2 * (n : ℝ)) = 2 * sqrt ((n : ℝ) / 2) := sqrt_two_mul_eq n
       have hlow := log_a_lower (by omega : 18 ≤ n)
       have hdiv := div_le_div_of_nonneg_right hlow (le_of_lt hh_pos)
@@ -475,11 +464,7 @@ private lemma main_proof :
         all_goals ring
       rw [heq] at hdiv
       exact hdiv
-    · filter_upwards [Filter.eventually_ge_atTop 20] with n hn
-      have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-      have hlog_pos : 0 < log (n : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < n))
-      have hsq_pos : 0 < sqrt ((n : ℝ) / 2) := sqrt_pos.mpr (by positivity)
-      have hh_pos : 0 < h n := by dsimp only [h]; positivity
+    · filter_upwards [good] with n ⟨hn, hn_pos, hlog_pos, hsq_pos, hh_pos⟩
       have hup := log_a_upper hn
       have hdiv := div_le_div_of_nonneg_right hup (le_of_lt hh_pos)
       have hsq_rel : Real.sqrt (n : ℝ) = Real.sqrt 2 * Real.sqrt ((n : ℝ) / 2) := by
@@ -496,14 +481,9 @@ private lemma main_proof :
   have hgh : Asymptotics.IsEquivalent atTop g h := by
     rw [Asymptotics.isEquivalent_iff_tendsto_one hh_ne]
     have h1 : Tendsto (fun n : ℕ => 1 + (Real.log 2 - 2) / Real.log (n : ℝ)) atTop (𝓝 1) := by
-      have h0 : Tendsto (fun n : ℕ => (Real.log 2 - 2) / Real.log (n : ℝ)) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop tendsto_log_nat
-      simpa using (tendsto_const_nhds (x := (1 : ℝ))).add h0
+      simpa using one.add (hlog (Real.log 2 - 2))
     refine h1.congr' ?_
-    filter_upwards [Filter.eventually_ge_atTop 20] with n hn
-    have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-    have hlog_pos : 0 < log (n : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < n))
-    have hsq_pos : 0 < sqrt ((n : ℝ) / 2) := sqrt_pos.mpr (by positivity)
+    filter_upwards [good] with n ⟨hn, hn_pos, hlog_pos, hsq_pos, hh_pos⟩
     simp only [Pi.div_apply, g, h]
     rw [log_mul (by norm_num) (ne_of_gt hn_pos)]
     field_simp

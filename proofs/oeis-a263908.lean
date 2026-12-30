@@ -279,26 +279,15 @@ theorem closed (n : ℕ) :
     81 * (a n : ℤ) = 5 * 2 ^ (1 + 2 * n) + 11 ^ (1 + 2 * n) + 31 * 13 ^ n + 29 * 31 ^ n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-    rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n) with h | h | h | h | h
-    · subst h; rw [a0]; norm_num
-    · subst h; rw [a1]; norm_num
-    · subst h; rw [a2]; norm_num
-    · subst h; rw [a3]; norm_num
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-      have h0 := ih m (by omega)
-      have h1 := ih (m + 1) (by omega)
-      have h2 := ih (m + 2) (by omega)
-      have h3 := ih (m + 3) (by omega)
-      rw [a_rec]
-      have f2 : ∀ i : ℕ, (2 : ℤ) ^ (1 + 2 * (m + i)) = 4 ^ i * 2 ^ (1 + 2 * m) := fun i => by
-        rw [show 1 + 2 * (m + i) = 2 * i + (1 + 2 * m) by ring, pow_add, pow_mul]; norm_num
-      have f11 : ∀ i : ℕ, (11 : ℤ) ^ (1 + 2 * (m + i)) = 121 ^ i * 11 ^ (1 + 2 * m) := fun i => by
-        rw [show 1 + 2 * (m + i) = 2 * i + (1 + 2 * m) by ring, pow_add, pow_mul]; norm_num
-      have f13 : ∀ i : ℕ, (13 : ℤ) ^ (m + i) = 13 ^ i * 13 ^ m := fun i => by ring
-      have f31 : ∀ i : ℕ, (31 : ℤ) ^ (m + i) = 31 ^ i * 31 ^ m := fun i => by ring
-      rw [f2, f11, f13, f31] at h1 h2 h3
-      rw [f2, f11, f13, f31]
-      linear_combination 169 * h3 - 6387 * h2 + 71671 * h1 - 195052 * h0
+    rcases n with _ | _ | _ | _ | m
+    all_goals try solve | norm_num [a0, a1, a2, a3]
+    rw [a_rec]
+    have h0 := ih m (by omega)
+    have h1 := ih (m + 1) (by omega)
+    have h2 := ih (m + 2) (by omega)
+    have h3 := ih (m + 3) (by omega)
+    simp only [mul_add, pow_add, pow_mul] at h0 h1 h2 h3 ⊢
+    linear_combination 169 * h3 - 6387 * h2 + 71671 * h1 - 195052 * h0
 
 theorem gf :
     (1 - 4 * X) * (1 - 13 * X) * (1 - 31 * X) * (1 - 121 * X) *
@@ -324,20 +313,12 @@ theorem gf :
   rw [hd, hn]
   ext n
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ 5 ≤ n) with h | h | h | h | h | h
-  · subst h; simp
-  · subst h; simp [a1]
-  · subst h; simp [a1, a2]
-  · subst h; simp [a1, a2, a3]
-  · subst h; simp [a1, a2, a3, a4]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    have key := a_rec (m + 1)
-    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
-      show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega]
-    simp
-    rw [show m + 1 + 4 = m + 5 by ring, show m + 1 + 3 = m + 4 by ring,
-      show m + 1 + 2 = m + 3 by ring] at key
-    linarith
+  rcases n with _ | _ | _ | _ | _ | m
+  all_goals try solve | norm_num [a1, a2, a3, a4]
+  simp
+  have h := a_rec (m+1)
+  simp only [Nat.add_assoc, Nat.reduceAdd] at h
+  linarith
 
 end A263908Proof
 

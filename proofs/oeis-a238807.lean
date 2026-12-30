@@ -383,70 +383,14 @@ theorem recur : ∀ n : ℕ, 9 < n → (a n : ℤ) = 7 * a (n - 1) - 21 * a (n -
 /-- Barker's g.f. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
       (1 - X) ^ 7 = X * (4 - 13 * X + 27 * X ^ 2 - 43 * X ^ 3 + 51 * X ^ 4 - 41 * X ^ 5 + 27 * X ^ 6 - 16 * X ^ 7 + 6 * X ^ 8) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - X) ^ 7 = A - A * X ^ 1 * C 7 + A * X ^ 2 * C 21 - A * X ^ 3 * C 35 + A * X ^ 4 * C 35 - A * X ^ 5 * C 21 + A * X ^ 6 * C 7 - A * X ^ 7 := by
-    rw [show (C (7 : ℚ) : ℚ⟦X⟧) = 7 from map_ofNat C 7, show (C (21 : ℚ) : ℚ⟦X⟧) = 21 from map_ofNat C 21, show (C (35 : ℚ) : ℚ⟦X⟧) = 35 from map_ofNat C 35]
-    ring
-  have e2 : (X * (4 - 13 * X + 27 * X ^ 2 - 43 * X ^ 3 + 51 * X ^ 4 - 41 * X ^ 5 + 27 * X ^ 6 - 16 * X ^ 7 + 6 * X ^ 8) : ℚ⟦X⟧) = X ^ 1 * C 4 - X ^ 2 * C 13 + X ^ 3 * C 27 - X ^ 4 * C 43 + X ^ 5 * C 51 - X ^ 6 * C 41 + X ^ 7 * C 27 - X ^ 8 * C 16 + X ^ 9 * C 6 := by
-    rw [show (C (4 : ℚ) : ℚ⟦X⟧) = 4 from map_ofNat C 4, show (C (6 : ℚ) : ℚ⟦X⟧) = 6 from map_ofNat C 6, show (C (13 : ℚ) : ℚ⟦X⟧) = 13 from map_ofNat C 13, show (C (16 : ℚ) : ℚ⟦X⟧) = 16 from map_ofNat C 16, show (C (27 : ℚ) : ℚ⟦X⟧) = 27 from map_ofNat C 27, show (C (41 : ℚ) : ℚ⟦X⟧) = 41 from map_ofNat C 41, show (C (43 : ℚ) : ℚ⟦X⟧) = 43 from map_ofNat C 43, show (C (51 : ℚ) : ℚ⟦X⟧) = 51 from map_ofNat C 51]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n
-  · simp
-  · simp [a_1] <;> norm_num
-  · simp [a_1, a_2] <;> norm_num
-  · simp [a_1, a_2, a_3] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8] <;> norm_num
-  · simp [a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9] <;> norm_num
-  · have hz := a_rec_z (n + 0)
-    have hq : (a (n + 0 + 10) : ℚ) + 7 * (a (n + 0 + 4) : ℚ) + 35 * (a (n + 0 + 6) : ℚ) + 21 * (a (n + 0 + 8) : ℚ) = (a (n + 0 + 3) : ℚ) + 21 * (a (n + 0 + 5) : ℚ) + 35 * (a (n + 0 + 7) : ℚ) + 7 * (a (n + 0 + 9) : ℚ) := by
-      exact_mod_cast hz
-    simp only [show n + 0 + 10 = n + 10 by omega, show n + 0 + 4 = n + 4 by omega, show n + 0 + 6 = n + 6 by omega, show n + 0 + 8 = n + 8 by omega, show n + 0 + 3 = n + 3 by omega, show n + 0 + 5 = n + 5 by omega, show n + 0 + 7 = n + 7 by omega, show n + 0 + 9 = n + 9 by omega] at hq
-    simp only [if_false, if_true, show ¬ (n + 10 = 0) by omega,
-      show 1 ≤ n + 10 by omega,
-      show ¬ (n + 10 - 1 = 0) by omega,
-      show n + 10 - 1 = n + 9 by omega,
-      show ¬ (n + 9 = 0) by omega,
-      show 2 ≤ n + 10 by omega,
-      show ¬ (n + 10 - 2 = 0) by omega,
-      show n + 10 - 2 = n + 8 by omega,
-      show ¬ (n + 8 = 0) by omega,
-      show 3 ≤ n + 10 by omega,
-      show ¬ (n + 10 - 3 = 0) by omega,
-      show n + 10 - 3 = n + 7 by omega,
-      show ¬ (n + 7 = 0) by omega,
-      show 4 ≤ n + 10 by omega,
-      show ¬ (n + 10 - 4 = 0) by omega,
-      show n + 10 - 4 = n + 6 by omega,
-      show ¬ (n + 6 = 0) by omega,
-      show 5 ≤ n + 10 by omega,
-      show ¬ (n + 10 - 5 = 0) by omega,
-      show n + 10 - 5 = n + 5 by omega,
-      show ¬ (n + 5 = 0) by omega,
-      show 6 ≤ n + 10 by omega,
-      show ¬ (n + 10 - 6 = 0) by omega,
-      show n + 10 - 6 = n + 4 by omega,
-      show ¬ (n + 4 = 0) by omega,
-      show 7 ≤ n + 10 by omega,
-      show ¬ (n + 10 - 7 = 0) by omega,
-      show n + 10 - 7 = n + 3 by omega,
-      show ¬ (n + 3 = 0) by omega,
-      show ¬ (n + 10 = 1) by omega,
-      show ¬ (n + 10 = 2) by omega,
-      show ¬ (n + 10 = 3) by omega,
-      show ¬ (n + 10 = 4) by omega,
-      show ¬ (n + 10 = 5) by omega,
-      show ¬ (n + 10 = 6) by omega,
-      show ¬ (n + 10 = 7) by omega,
-      show ¬ (n + 10 = 8) by omega,
-      show ¬ (n + 10 = 9) by omega]
-    linear_combination hq
+  ring_nf
+  ext (_ | _ | _ | _ | _ | _ | _ | _ | _ | _ | n) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9] <;> norm_num
+  have h := a_rec_z n
+  qify at h
+  linear_combination h
+
 
 /-- Barker's conjectures: the g.f. and the recurrence. -/
 theorem conjecture :

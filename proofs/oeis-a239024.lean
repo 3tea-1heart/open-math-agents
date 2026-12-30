@@ -240,35 +240,18 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n →
 /-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = x(1 + 3x - x^2 - 4x^3)/((1 - x)(1 + x)(1 - 2x)(1 + 2x)). -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
       ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X)) = X * (1 + 3 * X - X ^ 2 - 4 * X ^ 3) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X)) =
-      A - A * X ^ 2 * C 5 + A * X ^ 4 * C 4 := by
-    rw [show (C (5 : ℚ) : ℚ⟦X⟧) = 5 from map_ofNat C 5, show (C (4 : ℚ) : ℚ⟦X⟧) = 4 from map_ofNat C 4]
-    ring
-  have e2 : (X * (1 + 3 * X - X ^ 2 - 4 * X ^ 3) : ℚ⟦X⟧) =
-      X ^ 1 + X ^ 2 * C 3 - X ^ 3 - X ^ 4 * C 4 := by
-    rw [show (C (3 : ℚ) : ℚ⟦X⟧) = 3 from map_ofNat C 3, show (C (4 : ℚ) : ℚ⟦X⟧) = 4 from map_ofNat C 4]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | _ | n
-  · simp
-  · simp [a_one]
-  · simp [a_one, a_two]
-  · simp [a_one, a_two, a_three] <;> norm_num
-  · have h4 : a 4 = 11 := by
-      have := a_rec 0
-      simp only [Nat.zero_add, a_zero, a_two] at this
-      omega
-    simp [a_one, a_two, a_three, h4] <;> norm_num
-  · have hq := a_rec_q (n + 1)
-    simp only [if_false, if_true, show ¬ (n + 5 = 0) by omega, show 2 ≤ n + 5 by omega,
-      show 4 ≤ n + 5 by omega, show n + 5 - 2 = n + 3 by omega, show n + 5 - 4 = n + 1 by omega,
-      show ¬ (n + 3 = 0) by omega, show ¬ (n + 1 = 0) by omega, show ¬ (n + 5 = 1) by omega,
-      show ¬ (n + 5 = 2) by omega, show ¬ (n + 5 = 3) by omega, show ¬ (n + 5 = 4) by omega]
-    rw [show n + 1 + 4 = n + 5 by ring, show n + 1 + 2 = n + 3 by ring] at hq
-    linear_combination hq
+  have h4 : a 4 = 11 := by
+    have := a_rec 0
+    simp only [Nat.zero_add, a_zero, a_two] at this
+    omega
+  ring_nf
+  ext (_ | _ | _ | _ | _ | n) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, a_one, a_two, a_three, h4] <;> norm_num
+  have h := a_rec_q (n + 1)
+  norm_num [Nat.add_assoc] at h
+  linear_combination h
+
 
 theorem conjecture : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
       ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X)) = X * (1 + 3 * X - X ^ 2 - 4 * X ^ 3) ∧
