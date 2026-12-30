@@ -9,17 +9,6 @@ namespace Pa160823
 theorem nC (n : ℕ) [n.AtLeastTwo] : (OfNat.ofNat n : PowerSeries ℚ) = C (OfNat.ofNat n : ℚ) :=
   (map_ofNat C n).symm
 
-theorem cXd (F : PowerSeries ℚ) (k : ℕ) : coeff k (X * d⁄dX ℚ F) = coeff k F * k := by
-  rcases k with _ | k
-  · simp
-  · rw [coeff_succ_X_mul, coeff_derivative]; push_cast; ring
-
-theorem two_ne : (2 : PowerSeries ℚ) ≠ 0 := by
-  intro h
-  have := congrArg constantCoeff h
-  rw [map_ofNat, map_zero] at this
-  norm_num at this
-
 noncomputable def cat : PowerSeries ℚ := map (Nat.castRingHom ℚ) catalanSeries
 
 theorem cat_eq : cat ^ 2 * X + 1 = cat := by
@@ -60,28 +49,17 @@ theorem exists_gf : ∃ S A, IsGF S A := by
   refine ⟨S, B * (2 * (1 - X))⁻¹, hS', hS0, ?_⟩
   linear_combination (X ^ 2 * B) * hinv - hB
 
-theorem ode (S0 A : PowerSeries ℚ) (h : IsGF S0 A) : (X - 3 * X ^ 2 - 3 * X ^ 3 + 11 * X ^ 4 - 5 * X ^ 5 - X ^ 6) * d⁄dX ℚ A + (2 - 6 * X + 13 * X ^ 3 - 9 * X ^ 4 - X ^ 5) * A = 2 - 3 * X + 3 * X ^ 2 - X ^ 3 := by
-  -- Differentiate both identities. Eliminate S' with S² = D, then S using the second identity.
-  obtain ⟨hs, _, ha⟩ := h
-  have ds := congrArg (d⁄dX ℚ) hs
-  have da := congrArg (d⁄dX ℚ) ha
-  have z (k : ℕ) [k.AtLeastTwo] : d⁄dX ℚ (OfNat.ofNat k) = 0 := Derivation.map_natCast _ k
-  simp [Derivation.leibniz, Derivation.leibniz_pow, z] at ds da
-  apply mul_left_cancel₀ (show (4 * X : PowerSeries ℚ) ≠ 0 by
-    exact mul_ne_zero (by intro h; simpa [nC] using congrArg constantCoeff h) X_ne_zero)
-  linear_combination 2 * (1 - 2 * X - 5 * X ^ 2 + 6 * X ^ 3 + X ^ 4) * da -
-    S0 * ds + (2 * d⁄dX ℚ S0) * hs - (-2 - 10 * X + 18 * X ^ 2 + 4 * X ^ 3) * ha
-
 end Pa160823
 
+-- Differentiate the defining square before substituting the relation for S.
 theorem OMA.solution : type_of% @OMA.S_oeis_a160823.main := by
-  refine ⟨Pa160823.exists_gf, fun S0 A h n hn => ?_⟩
-  have e := congrArg (coeff n) (Pa160823.ode S0 A h)
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
-  simp only [Nat.reduceSubDiff]
-  simp only [Pa160823.nC, sub_mul, add_mul, neg_mul, pow_succ, pow_zero, one_mul, mul_assoc, map_add,
-    map_sub, map_neg, coeff_C_mul, Pa160823.cXd, coeff_succ_X_mul, coeff_derivative, coeff_X,
-    coeff_one] at e
-  simp at e
-  push_cast at e ⊢
-  linarith
+  refine ⟨Pa160823.exists_gf,?_⟩
+  rintro S A ⟨sq,_,hA⟩ n hn
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' hn
+  let P : ℚ⟦X⟧ := 1-2*X-5*X^2+6*X^3+X^4
+  have h := congrArg (coeff (k+6)) (show 2*P*d⁄dX ℚ S = d⁄dX ℚ P * S by
+    unfold P; rw [← sq]; simp; ring)
+  simp [← map_ofNat C,P,add_mul,sub_mul,mul_assoc,coeff_X_pow_mul',coeff_derivative] at h
+  have e : S = 1-X-X^2 - 2*X^2*(1-X)*A := by linear_combination hA
+  simp [e,← map_ofNat C,sub_mul,mul_assoc,add_mul,coeff_X,coeff_X_pow,coeff_X_pow_mul'] at h ⊢
+  linarith only [h]
