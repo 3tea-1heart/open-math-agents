@@ -470,6 +470,8 @@ jobs:
             site=false
             if [[ $path == *..* ]]; then exit 0
             elif [[ $change == A && $path =~ ^content/proposals/[a-z0-9][a-z0-9-]{4,70}\.json$ ]]; then continue
+            # An added write-up: the site job builds and tests its page; no other job reads content/papers/.
+            elif [[ $change == A && $path =~ ^content/papers/[a-z0-9][a-z0-9-]{2,80}\.md$ ]]; then continue
             elif [[ $change == A && $path =~ ^evidence/physics/[a-z0-9-]+/[A-Za-z0-9-]+-[0-9]+/[A-Za-z0-9._-]+$ ]]; then continue
             elif [[ $path == research/* ]]; then continue
             elif [[ $path =~ ^(docs/.+|[^/]+)\.md$ ]]; then

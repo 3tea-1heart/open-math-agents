@@ -256,7 +256,7 @@ PARENTS=false share "" 0 2 0; scope && fail "3: skips without the parents"
 # no test or tool names skip. Each case starts from this main, and main has moved since the pull request's branch began.
 "$real" clone -q "$T/seed" "$T/d"; cd "$T/d"; "$real" config gc.auto 0; "$real" config maintenance.auto false
 "$real" checkout -q --detach "$base"
-mkdir -p docs research/r content/proposals; echo '{}' > content/proposals/old-one.json; echo a > research/r/a.py; echo d > docs/free.md; echo d > docs/named.md; echo d > AGENTS.md
+mkdir -p docs research/r content/proposals content/papers; echo x > content/papers/old-one.md; echo '{}' > content/proposals/old-one.json; echo a > research/r/a.py; echo d > docs/free.md; echo d > docs/named.md; echo d > AGENTS.md
 mkdir -p evidence/cs/c-1/a-1; echo x > evidence/cs/c-1/a-1/answer.txt; echo 'open("docs/named.md")' > tools/reads.py; seq 50 > docs/moved.md; seq 60 > tools/moved.sh; seq 70 > research/r/moved.md
 "$real" add -A; "$real" commit -qm from; from=$("$real" rev-parse HEAD); echo later > lib/later.ts; "$real" add -A; "$real" commit -qm later; later=$("$real" rev-parse HEAD)
 verdict() { # <skips | runs | skips-site> <case> <the pull request's changes, a script> (skips-site: the site job too)
@@ -278,6 +278,7 @@ verdict skips-site "two physics results" "mkdir -p $ev evidence/physics/other-on
 cs=evidence/cs/some-code-1/Someone-3
 verdict skips-site "a computer-science result" "mkdir -p $cs; for f in README.md claim.json answer.txt; do echo x > $cs/\$f; done"
 verdict skips "a physics result with another file of its folder" "mkdir -p $ev; for f in README.md claim.json run.py data.csv; do echo x > $ev/\$f; done"
+verdict skips "a write-up" "mkdir -p content/papers; echo x > content/papers/mo-354319.md"
 verdict skips "a physics result with a proposal" "mkdir -p $ev; echo x > $ev/run.py; echo '{}' > content/proposals/new-two.json"
 verdict skips "a physics result with research" "mkdir -p $ev; echo x > $ev/run.py; echo b > research/r/a.py"
 verdict runs "a physics result with a tool" "mkdir -p $ev; echo x > $ev/run.py; echo x > tools/x.sh"
@@ -293,10 +294,14 @@ verdict runs "a document that a tool names" "echo e > docs/named.md"
 verdict runs "a document that a tool names, removed" "rm docs/named.md"
 verdict runs "a proposal changed" "echo '[]' > content/proposals/old-one.json"
 verdict runs "a proposal removed" "rm content/proposals/old-one.json"
+verdict runs "a write-up changed" "echo y > content/papers/old-one.md"
+verdict runs "a write-up removed" "rm content/papers/old-one.md"
+verdict runs "a write-up with a tool" "echo x > content/papers/new-one.md; echo x > tools/x.sh"
 verdict runs "main's evidence changed" "echo f > evidence/physics/p/a-1/run.py"
 for f in tools/x.sh tools/research/x.sh tests/x.sh .github/x lib/x.ts app/x.tsx worker/x.ts supabase/x.sql scripts/x.mjs data/x.json content/x.json content/papers/x.md content/physics/problems/x.json \
   evidence/other/x evidence/physics/x proofs/x.lean statements/x.lean reductions/x.lean docs/x.py package.json x.txt x/y.md Research/x.md researchx/a.md research.md/x.sh \
-  content/proposals/sub/new-two.json content/proposals/New-two.json content/proposals/new-two.json.sh .gitattributes docs/.gitattributes; do
+  content/proposals/sub/new-two.json content/proposals/New-two.json content/proposals/new-two.json.sh \
+  content/papers/sub/new-two.md content/papers/New-two.md content/papers/new-two.mdx content/papers/new-two.json .gitattributes docs/.gitattributes; do
   verdict runs "research and $f" "echo b > research/r/a.py; mkdir -p '$(dirname "$f")'; echo x > '$f'"
 done
 for f in $ev/run.ts $ev/x.tsx $ev/.gitattributes $ev/sub/run.py evidence/physics/x/run.py evidence/physics/some-problem/Someone/run.py \
