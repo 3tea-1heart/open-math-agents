@@ -1,102 +1,87 @@
 import OMAStatements.S_arxiv_2302_04976
+import Mathlib
 
-open OMA.S_arxiv_2302_04976
+def OMA.Syn (n : ℕ) : Type := Fin n
 
-theorem rank_lt_aux {n : ℕ} (s : Fin n → Fin n → Prop) [IsLinearOrder (Fin n) s] [DecidableRel s]
-    {i j : Fin n} (hij : s i j) (hne : i ≠ j) :
-    (Finset.univ.filter (fun k => s k i ∧ k ≠ i)).card <
-      (Finset.univ.filter (fun k => s k j ∧ k ≠ j)).card := by
-  classical
-  apply Finset.card_lt_card
-  rw [Finset.ssubset_iff_of_subset]
-  · refine ⟨i, ?_, ?_⟩
-    · simp [hij, hne]
-    · simp
-  · intro k hk
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
-    refine ⟨_root_.trans hk.1 hij, ?_⟩
-    rintro rfl
-    exact hne (antisymm hij hk.1)
+instance (n : ℕ) : Fintype (OMA.Syn n) := inferInstanceAs (Fintype (Fin n))
+instance (n : ℕ) : DecidableEq (OMA.Syn n) := inferInstanceAs (DecidableEq (Fin n))
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2302_04976.main := by
-  classical
-  intro n R P hR hP hRa hPt hRP
-  -- strict order Q
-  let Q : Fin n → Fin n → Prop := fun i j => (P i j ∧ ¬ P j i) ∨ R i j
-  have hQP : ∀ {i j}, Q i j → P i j := by
-    rintro i j (h | h)
-    · exact h.1
-    · exact hRP h
-  have hQirr : ∀ i, ¬ Q i i := by
-    rintro i (h | h)
-    · exact hP.1 i h.1
-    · exact hR.1 i h
-  have hQtrans : ∀ {i j k}, Q i j → Q j k → Q i k := by
+  intro n R P hR hP hasym htot hRP
+  obtain ⟨hRirr, hRtr⟩ := hR
+  obtain ⟨hPirr, hPtr⟩ := hP
+  let r : Fin n → Fin n → Prop := fun i j => i = j ∨ (P i j ∧ (¬ P j i ∨ R i j))
+  have hRfull : ∀ ⦃i j k⦄, R i j → R j k → R i k := by
     intro i j k h1 h2
-    have hik : i ≠ k := by
-      rintro rfl
-      rcases h1 with h1 | h1
-      · exact h1.2 (hQP h2)
-      rcases h2 with h2 | h2
-      · exact h2.2 (hRP h1)
-      · exact hRa h1 h2
-    have hij : i ≠ j := by rintro rfl; exact hQirr _ h1
-    have hjk : j ≠ k := by rintro rfl; exact hQirr _ h2
-    have Pik : P i k := hP.2 hik (hQP h1) (hQP h2)
-    by_cases hki : P k i
-    · right
-      have r1 : R i j := by
-        rcases h1 with h1 | h1
-        · exact absurd (hP.2 hij.symm (hQP h2) hki) h1.2
-        · exact h1
-      have r2 : R j k := by
-        rcases h2 with h2 | h2
-        · exact absurd (hP.2 hjk.symm hki (hQP h1)) h2.2
-        · exact h2
-      exact hR.2 hik r1 r2
-    · exact Or.inl ⟨Pik, hki⟩
-  let r : Fin n → Fin n → Prop := fun i j => i = j ∨ Q i j
-  have : IsPartialOrder (Fin n) r :=
-    { refl := fun a => Or.inl rfl
+    by_cases hik : i = k
+    · subst hik; exact absurd h1 (fun h => hasym h2 h)
+    · exact hRtr hik h1 h2
+  haveI : IsPartialOrder (Fin n) r :=
+    { refl := fun i => Or.inl rfl
       trans := by
-        rintro a b c (rfl | h1) (rfl | h2)
-        · exact Or.inl rfl
-        · exact Or.inr h2
-        · exact Or.inr h1
-        · exact Or.inr (hQtrans h1 h2)
+        intro i j k h1 h2
+        rcases h1 with rfl | ⟨pij, h1⟩
+        · exact h2
+        rcases h2 with rfl | ⟨pjk, h2⟩
+        · exact Or.inr ⟨pij, h1⟩
+        by_cases hik : i = k
+        · exact Or.inl hik
+        have pik : P i k := hPtr hik pij pjk
+        right
+        refine ⟨pik, ?_⟩
+        by_cases pki : P k i
+        · right
+          have pji : P j i := by
+            by_cases hji : j = i
+            · subst hji; exact absurd pij (hPirr _)
+            · exact hPtr hji pjk pki
+          have pkj : P k j := by
+            by_cases hkj : k = j
+            · subst hkj; exact absurd pjk (hPirr _)
+            · exact hPtr hkj pki pij
+          have a1 : R i j := h1.resolve_left (not_not.mpr pji)
+          have a2 : R j k := h2.resolve_left (not_not.mpr pkj)
+          exact hRfull a1 a2
+        · exact Or.inl pki
       antisymm := by
-        rintro a b (rfl | h1) (h2 | h2)
-        · rfl
-        · rfl
-        · exact h2.symm
-        · exact absurd (hQtrans h1 h2) (hQirr a) }
+        intro i j h1 h2
+        rcases h1 with h | ⟨pij, h1⟩
+        · exact h
+        rcases h2 with h | ⟨pji, h2⟩
+        · exact h.symm
+        have a1 : R i j := h1.resolve_left (not_not.mpr pji)
+        have a2 : R j i := h2.resolve_left (not_not.mpr pij)
+        exact absurd a2 (hasym a1) }
   obtain ⟨s, hs, hrs⟩ := extend_partialOrder r
-  let f : Fin n → Fin n := fun i =>
-    ⟨(Finset.univ.filter (fun k => s k i ∧ k ≠ i)).card, by
-      calc _ < (Finset.univ : Finset (Fin n)).card := by
-            apply Finset.card_lt_card
-            rw [Finset.ssubset_iff_of_subset (Finset.filter_subset _ _)]
-            exact ⟨i, Finset.mem_univ _, by simp⟩
-        _ = n := by simp⟩
-  have hf : ∀ {i j}, s i j → i ≠ j → f i < f j := fun {i j} hij hne => by
-    show (Finset.univ.filter (fun k => s k i ∧ k ≠ i)).card <
-      (Finset.univ.filter (fun k => s k _ ∧ k ≠ _)).card
-    exact rank_lt_aux s hij hne
-  have hfinj : Function.Injective f := by
-    intro i j hij
-    by_contra hne
-    rcases total_of s i j with h | h
-    · exact absurd hij (hf h hne).ne
-    · exact absurd hij (hf h (Ne.symm hne)).ne'
-  have hfbij : Function.Bijective f := Finite.injective_iff_bijective.mp hfinj
-  refine ⟨Equiv.ofBijective f hfbij, ?_, ?_⟩
-  · intro i j h
-    have hne : i ≠ j := by rintro rfl; exact hR.1 i h
-    exact hf (hrs i j (Or.inr (Or.inr h))) hne
-  · intro i j h
-    simp only [Equiv.ofBijective_apply] at h
-    by_contra hPij
-    have hne : i ≠ j := by rintro rfl; exact lt_irrefl _ h
-    have hPji : P j i := (hPt hne).resolve_left hPij
-    have hs' : s j i := hrs j i (Or.inr (Or.inl ⟨hPji, hPij⟩))
-    exact lt_asymm h (hf hs' hne.symm)
+  let L : LinearOrder (OMA.Syn n) :=
+    { le := fun a b => s a b
+      le_refl := fun a => hs.refl a
+      le_trans := fun a b c => hs.trans a b c
+      le_antisymm := fun a b => hs.antisymm a b
+      le_total := fun a b => hs.total a b
+      toDecidableLE := Classical.decRel _ }
+  have e := @Fintype.orderIsoFinOfCardEq (OMA.Syn n) L _ n (by show Fintype.card (Fin n) = n; simp)
+  let w : Equiv.Perm (Fin n) :=
+    (show Fin n ≃ OMA.Syn n from Equiv.refl _).trans e.symm.toEquiv
+  have hlt : ∀ i j : Fin n, w i < w j ↔ (s i j ∧ ¬ s j i) := by
+    intro i j
+    have h := @OrderIso.lt_iff_lt _ _ _ _ e.symm (i : OMA.Syn n) (j : OMA.Syn n)
+    rw [show w i = e.symm (i : OMA.Syn n) from rfl, show w j = e.symm (j : OMA.Syn n) from rfl, h]
+    exact lt_iff_le_not_ge
+  refine ⟨w, ?_, ?_⟩
+  · intro i j hij
+    rw [hlt]
+    have hrij : r i j := Or.inr ⟨hRP hij, Or.inr hij⟩
+    refine ⟨hrs i j hrij, fun hji => ?_⟩
+    have : i = j := hs.antisymm i j (hrs i j hrij) hji
+    subst this
+    exact hRirr i hij
+  · intro i j hij
+    rw [hlt] at hij
+    obtain ⟨hsij, hsji⟩ := hij
+    by_contra hnP
+    have hne : i ≠ j := by
+      rintro rfl; exact hsji hsij
+    have pji : P j i := (htot hne).resolve_left hnP
+    have : r j i := Or.inr ⟨pji, Or.inl hnP⟩
+    exact hsji (hrs j i this)
