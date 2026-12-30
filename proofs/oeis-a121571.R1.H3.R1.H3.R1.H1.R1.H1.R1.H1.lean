@@ -1972,3 +1972,4 @@ end PrimeWindows
 
 theorem OMA.solution : OMA.R_oeis_a121571_R1_H3_R1_H3_R1_H1_R1_H1_R1.H1 := by
   exact PrimeWindows.band8183
+
