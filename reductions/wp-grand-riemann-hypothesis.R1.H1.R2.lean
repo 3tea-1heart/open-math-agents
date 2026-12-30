@@ -5,9 +5,9 @@ import OMAReductions.R_wp_grand_riemann_hypothesis_R1
 /-!
 Rank one. Extract the unitary character, isolate every norm twist,
 and restore the finite set of omitted local factors explicitly.
-H1 gives the symmetric Dedekind completion, H2 treats the regular
-characters, and H3 supplies the prime-error transform. The proof
-derives the full Euler product and nonvanishing on the one-line,
+H1 gives the symmetric Dedekind completion and H2 treats the regular
+characters. H3 supplies the arithmetic weights and H4 treats the rational
+prime sum. The proof derives the full Euler product and nonvanishing on the one-line,
 then compares analytic orders in the strip and uses reflection.
 Adapted from constantterm/gln at 9924a353b78b2920c20fdf585ae0e302d6206451,
 ForMathlib/LFunction/{Hecke/Series,Hecke/GammaFactor,Dedekind/Completed,
@@ -59,10 +59,22 @@ def H2 : Prop :=
 
 def H3 : Prop :=
   forall (K : Type) [Field K] [NumberField K],
-    Exists fun q : Real => 1 < q /\
-    Exists fun f : Real -> Complex => Exists fun J : Complex -> Complex =>
-      (forall s : Complex, 1 / 2 < s.re ->
-        IntegrableOn (fun u : Real => f u * exp (-(s * u))) (Set.Ioi 0)) /\
+    Exists fun q : Real => 1 < q /\ Exists fun Q : Nat => (2 * q) ^ 2 <= Q /\
+    Exists fun m : Nat => 0 < m /\ Exists fun w : Fin m -> Complex =>
+    Exists fun e : Fin m -> Real -> Real => Exists fun C : Real => 0 <= C /\
+      (forall i u, 0 < u -> e i u <= C * u) /\
+      let t (x : Real) := 8 * volume.real
+        {l : Real | 1 < l /\ l <= 9 / 8 /\ l < x /\ x <= q * l}
+      let W (y : Real) := integral (volume.restrict (Set.Ioi (0 : Real)))
+        (fun x => t (y * x) * t x)
+      let g (u : Real) := (tsum fun n : Nat =>
+        (compl (Nat.smoothNumbers (Q + 1))).indicator ArithmeticFunction.vonMangoldt n *
+        W (n / Real.exp u)) - 17 / 16 * (q - 1) * Real.log q * (Real.exp u + 1)
+      let f (u : Real) := (Finset.univ.sum (fun i => w i * e i u)) /
+        (m : Complex) * (Real.exp (u / 2) : Complex)
+      (forall u, 0 < u -> Finset.univ.sum (fun i => e i u) / (m : Real) *
+        Real.exp (u / 2) = g u) /\
+      Measurable f /\ Exists fun J : Complex -> Complex =>
       AnalyticOnNhd Complex J {s : Complex | 0 < s.re} /\
       let T (s : Complex) :=
         8 * ((q : Complex) ^ s - 1) * (((9 / 8 : Real) : Complex) ^ (1 + s) - 1)
@@ -71,6 +83,24 @@ def H3 : Prop :=
         D s * D (1 - s) * (J s - integral (volume.restrict (Set.Ioi (0 : Real)))
           (fun u => f u * exp (-(s * u)))) =
         T s * T (1 - s) * logDeriv (fun z => (z - 1) * dedekindZeta K z) s
+
+def H4 : Prop :=
+  forall (q : Real), 1 < q -> forall Q : Nat, (2 * q) ^ 2 <= Q ->
+    forall C : Real, 0 <= C ->
+      let t (x : Real) := 8 * volume.real
+        {l : Real | 1 < l /\ l <= 9 / 8 /\ l < x /\ x <= q * l}
+      let W (y : Real) := integral (volume.restrict (Set.Ioi (0 : Real)))
+        (fun x => t (y * x) * t x)
+      let g (u : Real) := (tsum fun n : Nat =>
+        (compl (Nat.smoothNumbers (Q + 1))).indicator ArithmeticFunction.vonMangoldt n *
+        W (n / Real.exp u)) - 17 / 16 * (q - 1) * Real.log q * (Real.exp u + 1)
+      let h (u : Real) := 2 * C * u * Real.exp (u / 2) - g u
+      Exists fun M : Complex -> Complex =>
+        DifferentiableOn Complex M (Metric.ball (3 / 2 : Complex) 1) /\
+        forall s : Complex, 1 < s.re ->
+          IntegrableOn (fun u : Real => (h u : Complex) * exp (-(s * u))) (Set.Ioi 0) /\
+          integral (volume.restrict (Set.Ioi (0 : Real)))
+            (fun u => (h u : Complex) * exp (-(s * u))) = M s / ((s - 1) * riemannZeta s)
 
 theorem norm_gt_one {K : Type} [Field K] [NumberField K]
     (v : HeightOneSpectrum (RingOfIntegers K)) : 1 < Ideal.absNorm v.asIdeal := by
@@ -713,7 +743,539 @@ theorem strip (K : Type) [Field K] [NumberField K]
     z hz (mul_ne_zero (nt _ (lt_trans (by norm_num : (0 : Real) < 1 / 2) hz))
       (nt _ (by rw [sub_re, one_re]; exact sub_pos.mpr (lt_of_not_ge hright))))
 
-theorem dedekind_case (completed : H1) (laplace : H3) :
+/-!
+A zero-free disk for the pole-cleared Riemann zeta function. The
+fractional-part integral has norm at most 1 / Re(s). The open disk
+with center 3/2 and radius 1 is contained in |s - 1| < Re(s).
+-/
+
+namespace RationalDisk
+open Complex Filter MeasureTheory
+
+private theorem layer_sum (s : Complex) (hs : 1 < s.re) :
+    integral (volume.restrict (Set.Ioi (0 : Real))) (fun u =>
+      (Nat.floor (Real.exp u) : Complex) * exp (-(s * u))) = riemannZeta s / s := by
+  let mu := volume.restrict (Set.Ici (0 : Real))
+  let cut (n : Nat) := Real.log ((n + 1 : Nat) : Real)
+  let E (z : Complex) (u : Real) := exp (-(z * u))
+  let W (z : Complex) (n : Nat) :=
+    (Set.Ici (cut n)).indicator (E z)
+  have hi (z : Complex) (hz : 1 < z.re) (n : Nat) : Integrable (W z n) mu := by
+    have neg : (-z).re < 0 := by rw [neg_re]; linarith
+    have h : IntegrableOn (E z) (Set.Ici 0) := by
+      rw [integrableOn_Ici_iff_integrableOn_Ioi]
+      simpa only [E, neg_mul] using integrableOn_exp_mul_complex_Ioi neg 0
+    exact h.indicator measurableSet_Ici
+  have term (z : Complex) (hz : 1 < z.re) (n : Nat) :
+      integral mu (W z n) = 1 / (((n + 1 : Nat) : Complex) ^ z) / z := by
+    have pos : 0 < ((n + 1 : Nat) : Real) := by positivity
+    have nonneg : 0 <= cut n := Real.log_nonneg (by norm_cast; omega)
+    have sub : Set.Ici (cut n) <= Set.Ici (0 : Real) := Set.Ici_subset_Ici.mpr nonneg
+    have neg : (-z).re < 0 := by rw [neg_re]; linarith
+    have h0 : Not (((n + 1 : Nat) : Complex) = 0) := by exact_mod_cast (Nat.succ_ne_zero n)
+    unfold mu W
+    rw [setIntegral_indicator measurableSet_Ici, Set.inter_eq_right.mpr sub,
+      integral_Ici_eq_integral_Ioi]
+    have h := integral_exp_mul_complex_Ioi neg (cut n)
+    simp only [neg_mul] at h
+    rw [show integral (volume.restrict (Set.Ioi (cut n))) (E z) =
+        -exp (-(z * cut n)) / -z from h, neg_div_neg_eq]
+    unfold cut
+    rw [ofReal_log pos.le, ofReal_natCast, exp_neg, mul_comm z,
+      cpow_def_of_ne_zero h0, one_div]
+  have sum (z : Complex) (hz : 1 < z.re) :
+      HasSum (fun n => integral mu (W z n)) (riemannZeta z / z) := by
+    have hne : Not (z = 0) := fun e => by rw [e, zero_re] at hz; linarith
+    have h : HasSum (fun n : Nat => 1 / (((n + 1 : Nat) : Complex) ^ z)) (riemannZeta z) := by
+      apply (hasSum_nat_add_iff (f := fun n => 1 / ((n : Nat) : Complex) ^ z) 1).mpr
+      simpa [zeta_eq_tsum_one_div_nat_cpow hz, Complex.zero_cpow hne] using
+        (Complex.summable_one_div_nat_cpow.mpr hz).hasSum
+    simp_rw [term z hz]
+    exact h.div_const z
+  have normW (n : Nat) (u : Real) : Norm.norm (W s n u) = (W s.re n u).re := by
+    by_cases h : Membership.mem (Set.Ici (cut n)) u
+    . rw [show W s n u = E s u from Set.indicator_of_mem h _,
+          show W s.re n u = E s.re u from Set.indicator_of_mem h _]
+      simp [E, norm_exp, exp_re]
+    . simp [W, Set.indicator_of_notMem h]
+  have hn : Summable (fun n => integral mu (fun u => Norm.norm (W s n u))) := by
+    refine (hasSum_re (sum s.re hs)).summable.congr (fun n => ?_)
+    simp_rw [normW]
+    exact (integral_re (hi s.re hs n)).symm
+  have count (u : Real) : tsum (fun n => W s n u) =
+      (Nat.floor (Real.exp u) : Complex) * exp (-(s * u)) := by
+    let J := Finset.range (Nat.floor (Real.exp u))
+    have iff (n : Nat) : Membership.mem (Set.Ici (cut n)) u <-> Membership.mem J n := by
+      unfold cut J
+      rw [Set.mem_Ici, Finset.mem_range, Nat.lt_iff_add_one_le,
+        Nat.le_floor_iff (Real.exp_pos u).le, Real.log_le_iff_le_exp (by positivity)]
+    rw [tsum_eq_sum (s := J) (fun n h => Set.indicator_of_notMem (mt (iff n).mp h) _)]
+    calc
+      _ = J.sum (fun _ => E s u) :=
+        Finset.sum_congr rfl (fun n h => Set.indicator_of_mem ((iff n).mpr h) _)
+      _ = _ := by simp [J, E]
+  have h := (hasSum_integral_of_summable_integral_norm (hi s hs) hn).unique (sum s hs)
+  unfold mu at h
+  simp_rw [count] at h
+  rwa [integral_Ici_eq_integral_Ioi] at h
+
+private theorem disk_geometry (s : Complex)
+    (hs : Membership.mem (Metric.ball (3 / 2 : Complex) 1) s) :
+    1 / 2 < s.re /\ Norm.norm (s - 1) < s.re := by
+  rw [Metric.mem_ball, dist_eq_norm] at hs
+  have hsq : Norm.norm (s - 3 / 2) ^ 2 < 1 := by
+    nlinarith [norm_nonneg (s - 3 / 2)]
+  have hp : 1 / 2 < s.re := by
+    have l := (re_le_norm (3 / 2 - s)).trans_lt
+      (show Norm.norm (3 / 2 - s) < 1 from (norm_sub_rev _ _).trans_lt hs)
+    norm_num at l
+    linarith
+  have h : Norm.norm (s - 1) ^ 2 < s.re ^ 2 := by
+    rw [<- Complex.normSq_eq_norm_sq, Complex.normSq_apply] at hsq
+    rw [<- Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+    norm_num at hsq
+    norm_num
+    nlinarith [sq_nonneg (s.re - 1 / 2)]
+  exact And.intro hp (by nlinarith [norm_nonneg (s - 1)])
+
+private theorem exp_integral (z : Complex) (hz : 0 < z.re) :
+    IntegrableOn (fun u : Real => exp (-(z * u))) (Set.Ioi 0) /\
+    integral (volume.restrict (Set.Ioi (0 : Real))) (fun u => exp (-(z * u))) = 1 / z := by
+  have hneg : (-z).re < 0 := by rw [neg_re]; exact neg_lt_zero.mpr hz
+  exact And.intro (by simpa only [neg_mul] using integrableOn_exp_mul_complex_Ioi hneg 0)
+    (by simpa [neg_mul] using integral_exp_mul_complex_Ioi hneg 0)
+
+end RationalDisk
+
+open Complex Filter MeasureTheory RationalDisk
+
+theorem rational_disk :
+    Exists fun Z : Complex -> Complex =>
+    DifferentiableOn Complex Z (Metric.ball (3 / 2 : Complex) 1) /\
+    (forall z : Complex, Membership.mem (Metric.ball (3 / 2 : Complex) 1) z ->
+      Not (Z z = 0)) /\
+    forall s : Complex, 1 < s.re -> Z s = (s - 1) * riemannZeta s := by
+  let mu := volume.restrict (Set.Ioi (0 : Real))
+  let f (u : Real) : Complex := ((Real.exp u - Nat.floor (Real.exp u) : Real) : Complex)
+  let L (s : Complex) := integral mu (fun u => f u * exp (-(s * u)))
+  have bound (u : Real) : Norm.norm (f u) <= 1 := by
+    have lo := Nat.floor_le (Real.exp_pos u).le
+    unfold f
+    rw [Complex.norm_of_nonneg (sub_nonneg.mpr lo)]
+    linarith [Nat.lt_floor_add_one (Real.exp u)]
+  have est (s : Complex) (hs : 1 / 2 < s.re) :
+      IntegrableOn (fun u : Real => f u * exp (-(s * u))) (Set.Ioi 0) /\
+      Norm.norm (L s) <= 1 / s.re := by
+    have hpos : 0 < (s.re : Complex).re := by simpa using (by linarith : 0 < s.re)
+    let w (u : Real) := exp (-((s.re : Complex) * u))
+    have hw : Integrable w mu := (exp_integral _ hpos).1
+    have hn (u : Real) : Norm.norm (f u * exp (-(s * u))) <= (w u).re := by
+      rw [norm_mul]
+      apply (mul_le_of_le_one_left (norm_nonneg _) (bound u)).trans_eq
+      simp [w, norm_exp, exp_re]
+    have he : integral mu (fun u => (w u).re) = 1 / s.re := by
+      have value : integral mu w = 1 / (s.re : Complex) := (exp_integral _ hpos).2
+      refine (integral_re hw).trans ?_
+      rw [value]
+      simp
+    have meas : AEStronglyMeasurable (fun u : Real => f u * exp (-(s * u))) mu := by
+      have mono : Monotone (fun u : Real => (Nat.floor (Real.exp u) : Real)) :=
+        fun _ _ h => Nat.cast_le.mpr (Nat.floor_mono (Real.exp_le_exp.mpr h))
+      have mf : Measurable f := Complex.continuous_ofReal.measurable.comp
+        (Real.continuous_exp.measurable.sub mono.measurable)
+      exact (mf.mul (show Continuous (fun u : Real => exp (-(s * u))) by
+        fun_prop).measurable).aestronglyMeasurable
+    exact And.intro (hw.re.mono' meas (Filter.Eventually.of_forall hn))
+      ((norm_integral_le_of_norm_le hw.re (Filter.Eventually.of_forall hn)).trans_eq he)
+  have analytic : AnalyticOnNhd Complex L {s : Complex | 1 / 2 < s.re} :=
+    OMA.R_wp_grand_riemann_hypothesis_R1_H1_R2.analytic_laplace f
+      (fun s hs => (est s hs).1)
+  refine Exists.intro (fun z => z * (1 - (z - 1) * L z)) (And.intro ?_ (And.intro ?_ ?_))
+  . intro s hs
+    have d := (analytic s (disk_geometry s hs).1).differentiableAt
+    exact (show DifferentiableAt Complex (fun z => z * (1 - (z - 1) * L z)) s by
+      fun_prop).differentiableWithinAt
+  . intro s hs
+    have geo := disk_geometry s hs
+    have pos : 0 < s.re := (norm_nonneg _).trans_lt geo.2
+    have ne : Not (s = 0) := fun e => by rw [e, zero_re] at pos; exact lt_irrefl _ pos
+    have small : Norm.norm ((s - 1) * L s) < 1 := by
+      rw [norm_mul]
+      apply (mul_le_mul_of_nonneg_left (est s geo.1).2 (norm_nonneg _)).trans_lt
+      rw [mul_one_div]
+      exact (div_lt_one pos).mpr geo.2
+    apply mul_ne_zero ne
+    intro e
+    rw [<- sub_eq_zero.mp e, norm_one] at small
+    exact lt_irrefl _ small
+  . intro s hs
+    have hp : 1 / 2 < s.re := by linarith
+    have hm : 0 < (s - 1).re := by simpa
+    have split (u : Real) : (Nat.floor (Real.exp u) : Complex) * exp (-(s * u)) =
+        exp (-((s - 1) * u)) - f u * exp (-(s * u)) := by
+      have e : exp (-((s - 1) * u)) = (Real.exp u : Complex) * exp (-(s * u)) := by
+        rw [ofReal_exp, <- exp_add]
+        congr 1
+        ring
+      rw [e]
+      unfold f
+      push_cast
+      ring
+    have h := layer_sum s hs
+    simp_rw [split] at h
+    rw [integral_sub (exp_integral _ hm).1 (est s hp).1, (exp_integral _ hm).2] at h
+    change 1 / (s - 1) - L s = riemannZeta s / s at h
+    have sn : Not (s = 0) := by intro e; rw [e, zero_re] at hs; linarith
+    have sm : Not (s - 1 = 0) := by intro e; rw [e, zero_re] at hm; linarith
+    field_simp at h
+    linear_combination h
+
+/-! Landau's argument for the majorant of the prime-error transform.
+Adapted from ForMathlib/Analysis/Mellin/{Basic,Laplace}.lean and the signed estimate
+in ForMathlib/LFunction/{Artin/OneSidedBound,PrimeError}.lean in
+constantterm/gln at 9924a353b78b2920c20fdf585ae0e302d6206451. -/
+
+open Filter
+
+private theorem integral_derivative (f : Real -> Complex)
+    (conv : forall s : Complex, 1 < s.re ->
+      IntegrableOn (fun u : Real => f u * exp (-(s * u))) (Set.Ioi 0))
+    (s : Complex) (hs : 1 < s.re) :
+    IntegrableOn (fun u : Real => -(u : Complex) * f u * exp (-(s * u))) (Set.Ioi 0) /\
+    HasDerivAt (fun z : Complex => integral (volume.restrict (Set.Ioi (0 : Real)))
+        (fun u => f u * exp (-(z * u))))
+      (integral (volume.restrict (Set.Ioi (0 : Real)))
+        (fun u => -(u : Complex) * f u * exp (-(s * u)))) s := by
+  let mu := volume.restrict (Set.Ioi (0 : Real))
+  let F (z : Complex) (u : Real) := f u * exp (-(z * u))
+  let G (z : Complex) (u : Real) := F z u * (-(u : Complex))
+  let U := {s : Complex | 1 < s.re}
+  have ho : IsOpen U := isOpen_lt continuous_const continuous_re
+  let a := (s.re + 1) / 2
+  let d := (s.re - a) / 2
+  have ha : 1 < a := by unfold a; linarith
+  have hd : 0 < d := by unfold d a; linarith
+  let S := {z : Complex | a + d < z.re}
+  have hn : Membership.mem (nhds s) S :=
+    (isOpen_lt continuous_const continuous_re).mem_nhds
+      (show a + d < s.re by unfold d a; linarith)
+  have fa : Integrable (F a) mu := conv a ha
+  have fs : Integrable (F s) mu := conv s hs
+  have hm : Filter.Eventually (fun z => AEStronglyMeasurable (F z) mu) (nhds s) :=
+    eventually_of_mem (ho.mem_nhds hs) fun z hz => (conv z hz).1
+  have gm : AEStronglyMeasurable (G s) mu := fs.1.mul (by fun_prop)
+  have derivG (u : Real) (z : Complex) : HasDerivAt (fun w => F w u) (G z u) z := by
+    simpa only [F, G, Pi.neg_apply, mul_neg, mul_assoc] using!
+      ((hasDerivAt_mul_const (x := z) (u : Complex)).neg.cexp.const_mul (f u))
+  have domination (u : Real) (hu : 0 < u) (z : Complex) (hz : Membership.mem S z) :
+      Norm.norm (G z u) <= Norm.norm (F a u) / d := by
+    change a + d < z.re at hz
+    have e : u * d <= Real.exp ((z.re - a) * u) := by
+      have l : d <= z.re - a := by linarith
+      linarith only [mul_le_mul_of_nonneg_right l hu.le, Real.add_one_le_exp ((z.re - a) * u)]
+    have main : Real.exp (-(z.re * u)) * (u * d) <= Real.exp (-(a * u)) := by
+      apply (mul_le_mul_of_nonneg_left e (Real.exp_pos (-(z.re * u))).le).trans_eq
+      rw [<- Real.exp_add]
+      congr 1
+      ring
+    apply le_of_mul_le_mul_right _ hd
+    rw [show Norm.norm (F a u) / d * d = Norm.norm (F a u) by field_simp]
+    simp only [G, F, norm_mul, norm_neg, norm_exp, neg_re, mul_re, ofReal_re, ofReal_im,
+      mul_zero, sub_zero, norm_real, Real.norm_eq_abs, abs_of_pos hu, mul_assoc]
+    exact mul_le_mul_of_nonneg_left main (norm_nonneg _)
+  have hder := hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F := F) (F' := G) hn hm fs gm
+    (h_bound := (ae_restrict_mem measurableSet_Ioi).mono (fun u hu => domination u hu))
+    (fa.norm.div_const d) (Filter.Eventually.of_forall fun u z _ => derivG u z)
+  have geq : G s = fun u : Real => -(u : Complex) * f u * exp (-(s * u)) := by
+    funext u
+    unfold G F
+    ring
+  rw [geq] at hder
+  exact hder
+
+private theorem moments (f : Real -> Complex) (F : Complex -> Complex)
+    (eq : forall s : Complex, 1 < s.re ->
+      IntegrableOn (fun u : Real => f u * exp (-(s * u))) (Set.Ioi 0) /\
+      integral (volume.restrict (Set.Ioi (0 : Real)))
+        (fun u => f u * exp (-(s * u))) = F s)
+    (s : Complex) (hs : 1 < s.re) (n : Nat) :
+    IntegrableOn (fun u : Real => (-(u : Complex)) ^ n * f u * exp (-(s * u)))
+      (Set.Ioi 0) /\
+    integral (volume.restrict (Set.Ioi (0 : Real))) (fun u =>
+      (-(u : Complex)) ^ n * f u * exp (-(s * u))) = iteratedDeriv n F s := by
+  induction n generalizing s with
+  | zero => simpa using eq s hs
+  | succ n ih =>
+    let g (u : Real) := (-(u : Complex)) ^ n * f u
+    have hd := integral_derivative g (fun z h => (ih z h).1) s hs
+    have near : Filter.EventuallyEq (nhds s) (iteratedDeriv n F)
+        (fun z => integral (volume.restrict (Set.Ioi (0 : Real)))
+          (fun u => g u * exp (-(z * u)))) :=
+      eventually_of_mem ((isOpen_lt continuous_const continuous_re).mem_nhds hs)
+        fun z h => (ih z h).2.symm
+    rw [iteratedDeriv_succ, near.deriv_eq, hd.2.deriv]
+    exact And.intro (by simpa only [g, pow_succ', mul_assoc] using hd.1)
+      (by simp only [g, pow_succ', mul_assoc])
+
+private theorem exp_series (x : Complex) :
+    HasSum (fun n : Nat => x ^ n / (Nat.factorial n : Complex)) (exp x) := by
+  have h := NormedSpace.expSeries_div_hasSum_exp x
+  have e : Complex.exp x = NormedSpace.exp x := by
+    rw [Complex.exp]
+    exact tendsto_nhds_unique x.exp'.tendsto_limit h.tendsto_sum_nat
+  rw [e]
+  exact h
+
+private theorem integrable_sum (mu : Measure Real) (M : Nat -> Real -> Complex)
+    (hi : forall i, Integrable (M i) mu)
+    (hs : Summable fun i => integral mu (fun u => Norm.norm (M i u))) :
+    Integrable (fun u => tsum (fun i => M i u)) mu := by
+  refine And.intro (AEStronglyMeasurable.tsum fun i => (hi i).1) ?_
+  apply lt_of_le_of_lt (lintegral_mono fun u => enorm_tsum_le_tsum_enorm)
+  rw [lintegral_tsum fun i => (hi i).1.enorm]
+  simp_rw [<- ofReal_integral_norm_eq_lintegral_enorm (hi _)]
+  exact hs.tsum_ofReal_lt_top
+
+theorem positive_laplace (b : Real -> Real) (F : Complex -> Complex)
+    (nonneg : forall u : Real, 0 < u -> 0 <= b u)
+    (eq : forall s : Complex, 1 < s.re ->
+      IntegrableOn (fun u : Real => (b u : Complex) * exp (-(s * u))) (Set.Ioi 0) /\
+      integral (volume.restrict (Set.Ioi (0 : Real)))
+        (fun u => (b u : Complex) * exp (-(s * u))) = F s)
+    (reg : DifferentiableOn Complex F (Metric.ball (3 / 2 : Complex) 1))
+    (x : Real) (hx : 1 / 2 < x) :
+    IntegrableOn (fun u : Real => (b u : Complex) * exp (-((x : Complex) * u)))
+      (Set.Ioi 0) := by
+  let a : Real := 3 / 2
+  by_cases gt : 1 < x
+  . exact (eq x gt).1
+  have hxa : x <= a := by unfold a; linarith
+  let mu := volume.restrict (Set.Ioi (0 : Real))
+  let M (n : Nat) (u : Real) : Complex :=
+    (b u : Complex) * exp (-((a : Complex) * u)) *
+      ((((x : Complex) - a) * -(u : Complex)) ^ n / (Nat.factorial n : Complex))
+  have expand (u : Real) : (b u : Complex) * exp (-((x : Complex) * u)) =
+      tsum (fun n => M n u) := by
+    unfold M
+    rw [tsum_mul_left, (exp_series _).tsum_eq, mul_assoc, <- exp_add]
+    congr 2
+    ring
+  have pos (n : Nat) : Set.EqOn (fun u => Norm.norm (M n u))
+      (fun u => (M n u).re) (Set.Ioi 0) := by
+    intro u hu
+    have hn := nonneg u hu
+    have hp : 0 <= (x - a) * -u :=
+      mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr hxa)
+        (neg_nonpos.mpr (le_of_lt hu))
+    let y := b u * Real.exp (-(a * u)) *
+      (((x - a) * -u) ^ n / (Nat.factorial n : Real))
+    have hy : 0 <= y := by unfold y; positivity
+    have he : M n u = (y : Complex) := by simp [M, y, ofReal_exp]
+    change Norm.norm (M n u) = (M n u).re
+    rw [he, Complex.norm_of_nonneg hy, ofReal_re]
+  have scale (n : Nat) : M n = fun u : Real =>
+      Inv.inv (Nat.factorial n : Complex) * (((x : Complex) - a) ^ n *
+        ((-(u : Complex)) ^ n * (b u : Complex) * exp (-((a : Complex) * u)))) := by
+    funext u
+    unfold M
+    rw [mul_pow, div_eq_mul_inv]
+    ring
+  have ha : 1 < (a : Complex).re := by norm_num [a]
+  have hM := moments (fun u => (b u : Complex)) F eq a ha
+  have hi (n) : Integrable (M n) mu := by
+    rw [scale]
+    exact ((hM n).1.const_mul _).const_mul _
+  have inside : Membership.mem (Metric.ball (a : Complex) 1) (x : Complex) := by
+    rw [Metric.mem_ball, isometry_ofReal.dist_eq, Real.dist_eq]
+    unfold a
+    exact abs_lt.mpr (And.intro (by linarith) (by linarith))
+  have reg' : DifferentiableOn Complex F (Metric.ball (a : Complex) 1) := by
+    simpa [a] using reg
+  have taylor : HasSum (fun n => integral mu (M n)) (F x) := by
+    simpa only [scale, integral_const_mul, (hM _).2, smul_eq_mul, mu] using!
+      hasSum_taylorSeries_on_ball reg' inside
+  have mass : Summable (fun n => integral mu (fun u => Norm.norm (M n u))) := by
+    refine (hasSum_re taylor).summable.congr (fun n => ?_)
+    exact ((setIntegral_congr_fun measurableSet_Ioi (pos n)).trans (integral_re (hi n))).symm
+  have result := integrable_sum mu M hi mass
+  simp_rw [expand]
+  exact result
+
+theorem dominated_laplace (f : Real -> Complex) (b : Real -> Real) (F : Complex -> Complex)
+    (meas : Measurable f) (le : forall u : Real, 0 < u -> Norm.norm (f u) <= b u)
+    (eq : forall s : Complex, 1 < s.re ->
+      IntegrableOn (fun u : Real => (b u : Complex) * exp (-(s * u))) (Set.Ioi 0) /\
+      integral (volume.restrict (Set.Ioi (0 : Real)))
+        (fun u => (b u : Complex) * exp (-(s * u))) = F s)
+    (reg : DifferentiableOn Complex F (Metric.ball (3 / 2 : Complex) 1))
+    (s : Complex) (hs : 1 / 2 < s.re) :
+    IntegrableOn (fun u : Real => f u * exp (-(s * u))) (Set.Ioi 0) := by
+  have pos (u : Real) (hu : 0 < u) : 0 <= b u := (norm_nonneg _).trans (le u hu)
+  have h := positive_laplace b F pos eq reg s.re hs
+  apply h.norm.mono' (by fun_prop)
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+  simp only [norm_mul, norm_exp, neg_re, mul_re, ofReal_re, ofReal_im, mul_zero,
+    sub_zero, Complex.norm_of_nonneg (pos u hu)]
+  exact mul_le_mul_of_nonneg_right (le u hu) (Real.exp_pos _).le
+
+theorem average_bound (m : Nat) (hm : 0 < m)
+    (w : Fin m -> Complex) (e : Fin m -> Real)
+    (B x : Real) (hb : 0 <= B) (hw : forall i, Norm.norm (w i) <= B)
+    (hx : 0 <= x) (he : forall i, e i <= x) :
+    Norm.norm (Finset.univ.sum (fun i => w i * (e i : Complex)) / (m : Complex)) <=
+      B * (2 * x - Finset.univ.sum e / (m : Real)) := by
+  have each (i) : Norm.norm (w i * (e i : Complex)) <= B * (2 * x - e i) := by
+    rw [norm_mul, norm_real, Real.norm_eq_abs]
+    exact mul_le_mul (hw i) (abs_le.mpr
+      (And.intro (by linarith) (by linarith [he i]))) (abs_nonneg _) hb
+  have mp : 0 < (m : Real) := by exact_mod_cast hm
+  rw [norm_div, Complex.norm_natCast]
+  calc
+    _ <= Finset.univ.sum (fun i => B * (2 * x - e i)) / (m : Real) :=
+      div_le_div_of_nonneg_right ((norm_sum_le _ _).trans
+        (Finset.sum_le_sum (fun i _ => each i))) mp.le
+    _ = _ := by
+      rw [<- Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_const,
+        Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      field_simp
+
+theorem make_majorant (dataQ : H3) (scalar : H4) :
+    forall (K : Type) [Field K] [NumberField K],
+    Exists fun q : Real => 1 < q /\
+    Exists fun f : Real -> Complex => Exists fun J : Complex -> Complex =>
+    Exists fun b : Real -> Real => Exists fun M : Complex -> Complex =>
+      Measurable f /\
+      (forall u : Real, 0 < u -> Norm.norm (f u) <= b u) /\
+      DifferentiableOn Complex M (Metric.ball (3 / 2 : Complex) 1) /\
+      (forall s : Complex, 1 < s.re ->
+        IntegrableOn (fun u : Real => (b u : Complex) * exp (-(s * u))) (Set.Ioi 0) /\
+        integral (volume.restrict (Set.Ioi (0 : Real)))
+          (fun u => (b u : Complex) * exp (-(s * u))) = M s / ((s - 1) * riemannZeta s)) /\
+      AnalyticOnNhd Complex J {s : Complex | 0 < s.re} /\
+      let T (s : Complex) :=
+        8 * ((q : Complex) ^ s - 1) * (((9 / 8 : Real) : Complex) ^ (1 + s) - 1)
+      let D (s : Complex) := s * (1 + s)
+      forall s : Complex, 1 < s.re ->
+        D s * D (1 - s) * (J s - integral (volume.restrict (Set.Ioi (0 : Real)))
+          (fun u => f u * exp (-(s * u)))) =
+        T s * T (1 - s) * logDeriv (fun z => (z - 1) * dedekindZeta K z) s := by
+  intro K _ _
+  have hq := dataQ K
+  let q := hq.choose
+  have cut := hq.choose_spec.2
+  let Q := cut.choose
+  have size := cut.choose_spec.2
+  let m := size.choose
+  have weights := size.choose_spec.2
+  let w : Fin m -> Complex := weights.choose
+  have errors := weights.choose_spec
+  let e : Fin m -> Real -> Real := errors.choose
+  have upper := errors.choose_spec
+  let C := upper.choose
+  have specs := upper.choose_spec.2
+  let t (x : Real) := 8 * volume.real
+    {l : Real | 1 < l /\ l <= 9 / 8 /\ l < x /\ x <= q * l}
+  let W (y : Real) := integral (volume.restrict (Set.Ioi (0 : Real)))
+    (fun x => t (y * x) * t x)
+  let g (u : Real) := (tsum fun n : Nat =>
+    (compl (Nat.smoothNumbers (Q + 1))).indicator ArithmeticFunction.vonMangoldt n *
+    W (n / Real.exp u)) - 17 / 16 * (q - 1) * Real.log q * (Real.exp u + 1)
+  let f (u : Real) := (Finset.univ.sum (fun i => w i * (e i u : Complex))) /
+    (m : Complex) * (Real.exp (u / 2) : Complex)
+  let h (u : Real) := 2 * C * u * Real.exp (u / 2) - g u
+  have coef := Finite.exists_le (fun i => Norm.norm (w i))
+  let B := max 0 coef.choose
+  have hb : 0 <= B := le_max_left _ _
+  have hw (i) : Norm.norm (w i) <= B := (coef.choose_spec i).trans (le_max_right _ _)
+  have dom (u : Real) (hu : 0 < u) : Norm.norm (f u) <= B * h u := by
+    have cc : 0 <= C := upper.choose_spec.1
+    have ep := Real.exp_pos (u / 2)
+    have mean : Finset.univ.sum (fun i => e i u) / (m : Real) *
+        Real.exp (u / 2) = g u := specs.2.1 u hu
+    have le := average_bound m size.choose_spec.1 w (fun i => e i u) B (C * u) hb hw
+      (mul_nonneg cc hu.le) (fun i => specs.1 i u hu)
+    unfold f h
+    rw [norm_mul, Complex.norm_of_nonneg ep.le, <- mean]
+    apply (mul_le_mul_of_nonneg_right le ep.le).trans_eq
+    ring
+  have major := scalar q hq.choose_spec.1 Q cut.choose_spec.1 C upper.choose_spec.1
+  let M := major.choose
+  have der : DifferentiableOn Complex M (Metric.ball (3 / 2 : Complex) 1) := major.choose_spec.1
+  have hj := specs.2.2.2
+  refine Exists.intro q (And.intro hq.choose_spec.1 ?_)
+  refine Exists.intro f (Exists.intro hj.choose ?_)
+  refine Exists.intro (fun u => B * h u) (Exists.intro (fun s => (B : Complex) * M s) ?_)
+  refine And.intro specs.2.2.1 (And.intro dom (And.intro (der.const_mul _) ?_))
+  refine And.intro ?_ hj.choose_spec
+  intro s hs
+  have hM := major.choose_spec.2 s hs
+  let ker (u : Real) := (h u : Complex) * exp (-(s * u))
+  let mu := volume.restrict (Set.Ioi (0 : Real))
+  have hi : Integrable ker mu := hM.1
+  have he : integral mu ker = M s / ((s - 1) * riemannZeta s) := hM.2
+  have scaled : (fun u : Real => ((B * h u : Real) : Complex) * exp (-(s * u))) =
+      fun u => (B : Complex) * ker u := by
+    funext u
+    rw [ofReal_mul, mul_assoc]
+  rw [scaled]
+  exact And.intro (hi.const_mul _)
+    ((integral_const_mul _ ker).trans (by rw [he, mul_div_assoc]))
+
+theorem prime_transform (dataQ : H3) (scalar : H4) :
+    forall (K : Type) [Field K] [NumberField K],
+    Exists fun q : Real => 1 < q /\
+    Exists fun f : Real -> Complex => Exists fun J : Complex -> Complex =>
+      (forall s : Complex, 1 / 2 < s.re ->
+        IntegrableOn (fun u : Real => f u * exp (-(s * u))) (Set.Ioi 0)) /\
+      AnalyticOnNhd Complex J {s : Complex | 0 < s.re} /\
+      let T (s : Complex) :=
+        8 * ((q : Complex) ^ s - 1) * (((9 / 8 : Real) : Complex) ^ (1 + s) - 1)
+      let D (s : Complex) := s * (1 + s)
+      forall s : Complex, 1 < s.re ->
+        D s * D (1 - s) * (J s - integral (volume.restrict (Set.Ioi (0 : Real)))
+          (fun u => f u * exp (-(s * u)))) =
+        T s * T (1 - s) * logDeriv (fun z => (z - 1) * dedekindZeta K z) s := by
+  intro K _ _
+  have anchor := rational_disk
+  have prime := make_majorant dataQ scalar
+  let Z := anchor.choose
+  have specZ := anchor.choose_spec
+  have q := prime K
+  have f := q.choose_spec.2
+  have J := f.choose_spec
+  have b := J.choose_spec
+  have M := b.choose_spec
+  have spec := M.choose_spec
+  let F := fun z => M.choose z / Z z
+  have reg : DifferentiableOn Complex F (Metric.ball (3 / 2 : Complex) 1) :=
+    spec.2.2.1.div specZ.1 specZ.2.1
+  have eq (s : Complex) (hs : 1 < s.re) :
+      IntegrableOn (fun u : Real => (b.choose u : Complex) * exp (-(s * u))) (Set.Ioi 0) /\
+      integral (volume.restrict (Set.Ioi (0 : Real)))
+        (fun u => (b.choose u : Complex) * exp (-(s * u))) = F s := by
+    unfold F Z
+    rw [specZ.2.2 s hs]
+    exact spec.2.2.2.1 s hs
+  exact Exists.intro q.choose (And.intro q.choose_spec.1
+    (Exists.intro f.choose (Exists.intro J.choose
+      (And.intro (dominated_laplace f.choose b.choose F spec.1 spec.2.1 eq reg)
+        spec.2.2.2.2))))
+
+theorem dedekind_case (completed : H1) (laplace :
+    forall (K : Type) [Field K] [NumberField K],
+    Exists fun q : Real => 1 < q /\
+    Exists fun f : Real -> Complex => Exists fun J : Complex -> Complex =>
+      (forall s : Complex, 1 / 2 < s.re ->
+        IntegrableOn (fun u : Real => f u * exp (-(s * u))) (Set.Ioi 0)) /\
+      AnalyticOnNhd Complex J {s : Complex | 0 < s.re} /\
+      let T (s : Complex) :=
+        8 * ((q : Complex) ^ s - 1) * (((9 / 8 : Real) : Complex) ^ (1 + s) - 1)
+      let D (s : Complex) := s * (1 + s)
+      forall s : Complex, 1 < s.re ->
+        D s * D (1 - s) * (J s - integral (volume.restrict (Set.Ioi (0 : Real)))
+          (fun u => f u * exp (-(s * u)))) =
+        T s * T (1 - s) * logDeriv (fun z => (z - 1) * dedekindZeta K z) s) :
     forall (K : Type) [Field K] [NumberField K],
     Exists fun H : Complex -> Complex =>
       DifferentiableOn Complex H {z | 0 < z.re} /\
@@ -795,10 +1357,10 @@ theorem dedekind_case (completed : H1) (laplace : H3) :
     rw [h]
     exact dedekind_product K z hz
 
-theorem main : H1 → H2 → H3 → OMA.R_wp_grand_riemann_hypothesis_R1.H1 := by
+theorem main : H1 → H2 → H3 → H4 → OMA.R_wp_grand_riemann_hypothesis_R1.H1 := by
   classical
-  intro completion reg transform K _ _ f w hf S c hc norms F E hF hp s hsE hs hz _
-  have ded := dedekind_case completion transform
+  intro completion reg weights scalar K _ _ f w hf S c hc norms F E hF hp s hsE hs hz _
+  have ded := dedekind_case completion (prime_transform weights scalar)
   let V := HeightOneSpectrum (RingOfIntegers K)
   let q (v : V) := Ideal.absNorm v.asIdeal
   let b (v : V) := c v 1
