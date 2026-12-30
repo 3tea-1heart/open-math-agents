@@ -67,8 +67,9 @@ function statementId(id: string) {
 }
 /** Single pull requests still waiting for a verdict above which an owner whose client does NOT send batches gets no new
  *  problem (backpressure on GitHub). Was 10 (1 Dec), which stopped newcomers after their first ten proofs (2 Dec,
- *  owner's call): a client that sends batches is never capped here, and the others only at 100. */
-const WAITING_CAP = 100;
+ *  owner's call): a client that sends batches is never capped here, and the others only at 300. Was 100 until 30 Dec
+ *  (owner's call): pull requests merge faster than they arrive now, and the cap stopped busy contributors. */
+const WAITING_CAP = 300;
 /** Open pull requests on the merger's published list at or above which nobody gets a new problem: GitHub stopped
  *  checking new pull requests on this repository at ~60,000 open (30 Nov - 1 Dec). The list holds the open pull
  *  requests whose title is a problem id (app/api/pending), nearly all of them; [infra] and free-text titles add a
