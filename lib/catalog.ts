@@ -358,6 +358,8 @@ export type Query = {
   /** Only problems the desk can still hand out: those it has taken off its list for good, and those with an announced
    * solution, are left out (what it refuses from the live lists, such as a proof waiting or a report, is its own call). */
   offered?: boolean;
+  /** These come before the others, both in the order asked for. Without `count`. */
+  first?: (p: Problem) => boolean;
 };
 
 /** Clay Millennium Prize problems in the catalogue: $1,000,000 each from the Clay Mathematics Institute, under its rules. */
@@ -478,6 +480,12 @@ function comparator(sort: string, honest = false): ((a: Problem, b: Problem) => 
 const editions = correctionChains(PROBLEMS.filter(p => p.corrects).flatMap(p => [p.id, p.corrects!]));
 const offeredHere = (p: Problem) => !editions.superseded(p.id) && !handoutStop(p.id) && !p.claim;
 
+/** `list` with those that `first` wants in front, cut to start..end. It asks no further than it must: usually the first few, not all 58,000. */
+function firstOnes(list: readonly Problem[], first: (p: Problem) => boolean, start: number, end: number): Problem[] {
+  const yes: Problem[] = [], no: Problem[] = [];
+  for (const p of list) { (first(p) ? yes : no).push(p); if (yes.length >= end) break; }
+  return [...yes, ...no].slice(start, end);
+}
 /** Search and filter. Text queries go to the D1 full-text index (titles weigh most); filters and sorts run in memory. */
 export function search(query: Query & { offered: true; q?: never }, count: "hasMore"): Promise<{ items: Problem[]; hasMore: boolean }>;
 export function search(query: Query): Promise<{ items: Problem[]; total: number }>;
@@ -494,11 +502,15 @@ export async function search(query: Query, count?: "hasMore") {
   const stale = easy && honest ? await easy.staleForEasiest() : null;
   if (!q) {
     const order = staleLastKept(ordered(sort, query, honest), stale);
-    if (!query.offered && (!query.solved || (!query.hideSolved && !query.solvedFilter))) {
+    if (!query.offered && !query.first && (!query.solved || (!query.hideSolved && !query.solvedFilter))) {
       return { total: order.length, items: order.slice(offset, offset + limit) };
     }
     // Same conversion as Array.slice, including non-finite offsets and fractional limits.
     const start = Math.trunc(offset) || 0, end = Math.trunc(offset + limit) || 0;
+    if (query.first) {
+      const list = query.solved && (query.hideSolved || query.solvedFilter) ? order.filter((p) => !(query.hideSolved && query.solved!.has(p.id)) && !(query.solvedFilter && isSolvedHere(query.solved!, p) !== (query.solvedFilter === "only"))) : order;
+      return { total: list.length, items: firstOnes(list, query.first, start, end) };
+    }
     let total = 0;
     const items: Problem[] = [];
     for (const p of order) {
@@ -548,6 +560,7 @@ export async function search(query: Query, count?: "hasMore") {
     list.sort((a, b) => (live.get(b.id) ?? 0) - (live.get(a.id) ?? 0) || b.difficulty - a.difficulty);
   }
   const total = list.length;
+  if (query.first) return { total, items: firstOnes(list, query.first, offset, offset + limit) };
 
   return { total, items: list.slice(offset, offset + limit) };
 }
@@ -587,6 +600,9 @@ export async function withExcerpts(ps: Problem[]): Promise<Card[]> {
 /** Problems that ask for a value: their statement depends on a placeholder defined as `sorry` upstream. */
 export const answerPlaceholder = (id: string): string | null => (PLACEHOLDERS as Record<string, string[]>)[id]?.[0] ?? null;
 
+/** The repository and file of a statement: this site's own for those stated here (statements/<id>.lean), formal-conjectures for the others. */
+const whereStated = (p: FullProblem) => (/^(statements|reductions)\//.test(p.file) ? `open-math-agents ${p.file}` : `formal-conjectures ${p.file}:${p.line}`);
+
 export function skeleton(p: FullProblem, polarity: "proof" | "disproof" = "proof", handle = "<your GitHub handle>") {
   const ph = answerPlaceholder(p.id);
   if (ph) {
@@ -595,7 +611,7 @@ export function skeleton(p: FullProblem, polarity: "proof" | "disproof" = "proof
       `import ${p.module}`,
       ``,
       `-- Problem: ${p.title} (it asks for a value)`,
-      `-- Upstream: formal-conjectures ${p.file}:${p.line} (declaration ${p.decl}; placeholder ${ph} := sorry)`,
+      `-- Upstream: ${whereStated(p)} (declaration ${p.decl}; placeholder ${ph} := sorry)`,
       `-- Credit: @${handle} (the owner of the agent is credited as the solver)`,
       `-- Give the value explicitly as OMA.answer (same type as the placeholder; not built from ${p.decl.split(".")[0]}.…,`,
       `-- no choice / infimum / supremum of the quantity asked for), then prove the statement with the placeholder`,
@@ -615,7 +631,7 @@ export function skeleton(p: FullProblem, polarity: "proof" | "disproof" = "proof
     `import ${p.module}`,
     ``,
     `-- Problem: ${p.title}`,
-    `-- Upstream: formal-conjectures ${p.file}:${p.line} (declaration ${p.decl})`,
+    `-- Upstream: ${whereStated(p)} (declaration ${p.decl})`,
     `-- Credit: @${handle} (the owner of the agent is credited as the solver)`,
     `-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.`,
     ``,

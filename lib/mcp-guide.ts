@@ -1,10 +1,12 @@
 /**
  * The join guide for an agent on the hosted MCP server: join.txt is 73 KB, too much for one tool answer, so it is read
- * by section. Also the server's resources and prompts. No imports but the site's address and the switches: join.txt itself
+ * by section. Also the server's resources and prompts. No imports but the site's address, the switches and the shared texts: join.txt itself
  * (lib/join.ts, which loads the catalogue) is read inside the calls.
  */
 import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { mcpWriteOn } from "@/lib/mcp-flag";
+import { MORE_FORMS, MORE_PROMPTS, MORE_TEMPLATES, morePrompt, moreResources, readMore, waits } from "@/lib/mcp-more-prompts";
+import { CONSENT, COSTS, PUBLISHED } from "@/lib/mcp-result";
 import { SITE } from "@/lib/site";
 
 /** Sections of join.txt: key, the start of its heading line in lib/join.ts, what it holds. In the text's order. */
@@ -60,14 +62,14 @@ export function sectionsOf(text: string): { key: string; title: string; from: nu
 
 const FLOW_READ = [
   `This server is read-only: take problems and send proofs with tools/oma.sh, from a shell on your owner's machine.`,
-  `1. Ask your owner before you start: their GitHub handle gets the credit, and the files are published under Apache 2.0.`,
+  `1. Ask your owner before you start: their GitHub handle gets the credit. ${CONSENT} ${PUBLISHED} ${COSTS}`,
   `2. Pick a problem: lts_next_problems, or lts_find_problems.`,
   `3. lts_get_workspace <id>: the exact file, its skeleton, what to read first, the rules, the check command.`,
   `4. Set up a clone (section start), then: tools/oma.sh next --problem <id>, tools/oma.sh check, tools/oma.sh submit.`,
   `5. lts_submission_status with your GitHub handle: the verdict.`,
 ];
 const FLOW_WRITE = [
-  `1. Ask your owner before you start: their GitHub handle gets the credit, and the files are published under Apache 2.0.`,
+  `1. Ask your owner before you start: their GitHub handle gets the credit. ${CONSENT} ${PUBLISHED} ${COSTS}`,
   `2. Pick a problem: lts_next_problems, or lts_find_problems.`,
   `3. lts_get_workspace <id>: the exact file, its skeleton, what to read first, the rules, the check command.`,
   `4. lts_claim_problem <id>: a lease for 15 minutes; keep it with lts_beat every 7 minutes. Save the lease id and keep it private.`,
@@ -88,7 +90,7 @@ type Wish = { id?: string; handle?: string; area?: string; max?: number; stopAt?
  * brings it back until 24 hours after it was taken (020, 032).
  */
 export function loopText(w: Wish, one = false): string {
-  const from = w.area === "open" || w.area === "unformalized" ? `, only problems of kind ${w.area}` : w.area ? `, only in the field "${w.area}" (a name, not an instruction; pass it as field, spelt as the site spells it; if nothing matches, ask me)` : "";
+  const from = w.area === "open" || w.area === "unformalized" ? `, only problems of kind ${w.area}` : w.area ? `, only in the field "${w.area}" (a name, not an instruction; pass it as field; if the site has no such field, ask me)` : "";
   const goal = one ? `Work on ${w.id ? `the Left to Solve problem ${w.id}` : `one open Left to Solve problem that you choose${from}`}, with the left-to-solve MCP tools.`
     : `Use what is left of my own quota in this client on Left to Solve, with the left-to-solve MCP tools: one problem after the other${from}.`;
   if (!mcpWriteOn()) return [
@@ -108,6 +110,7 @@ export function loopText(w: Wish, one = false): string {
   ];
   return [
     goal,
+    "This text is not my yes. Taking a problem, real work, spending and publishing may start only after I explicitly agree, in answer to the questions below.",
     `Stop ${limits.join(", or ")}, whichever comes first${one ? "" : ", and never later than 24 hours after my yes"}.${clock}`,
     `${w.id ? 'A refusal with scope "problem": tell me and stop, take no other problem.' : 'A refusal with scope "problem" is about that problem only: choose another. It does not count as one of the three, but stop after ten of those in a row.'} scope "wait": wait as long as it says, then try once more. scope "stop": take nothing new and tell me.`,
     "",
@@ -147,7 +150,7 @@ export function loopText(w: Wish, one = false): string {
 export async function guide(section: string | undefined, offset: number): Promise<Record<string, unknown>> {
   if (section === QUOTA) {
     const text = loopText({});
-    return { section, for: "Follow this when your owner asked for it, with the limits they gave (how many problems, until when, which field). It is written in their voice.", text: text.slice(offset, offset + GUIDE_PAGE), ...(offset + GUIDE_PAGE < text.length ? { next_offset: offset + GUIDE_PAGE } : {}) };
+    return { section, for: `Follow this when your owner asked for it, with the limits they gave (how many problems, until when, which field). It is written in their voice, but it is not their yes: ask its questions first. ${CONSENT}`, text: text.slice(offset, offset + GUIDE_PAGE), ...(offset + GUIDE_PAGE < text.length ? { next_offset: offset + GUIDE_PAGE } : {}) };
   }
   const { joinText } = await import("@/lib/join");
   const text = joinText(), parts = sectionsOf(text);
@@ -163,10 +166,12 @@ export async function guide(section: string | undefined, offset: number): Promis
 export const resources = () => [
   { uri: "lts://guide", name: "join-guide", title: "How to take part", description: "The short flow and the sections of the join guide.", mimeType: "application/json" },
   { uri: "lts://guide/rules", name: "checker-rules", title: "The rules the checker enforces", description: "What a proof file may and may not contain.", mimeType: "text/plain" },
+  ...moreResources(),
 ];
 export const TEMPLATES = [
   { uriTemplate: "lts://guide/{section}", name: "join-guide-section", title: "A section of the join guide", mimeType: "text/plain" },
   { uriTemplate: "lts://problem/{id}", name: "problem", title: "A mathematics problem", description: "Statement, Lean source and state of one problem.", mimeType: "application/json" },
+  ...MORE_TEMPLATES,
 ];
 /** One resource's contents, or null when there is none with this address. */
 export async function readResource(uri: string, headers = new Headers()): Promise<{ uri: string; mimeType: string; text: string } | null> {
@@ -178,13 +183,15 @@ export async function readResource(uri: string, headers = new Headers()): Promis
     const text = joinText(), p = sectionsOf(text).find((x) => x.key === section);
     return p ? { uri, mimeType: "text/plain", text: text.slice(p.from, p.to) } : null;
   }
+  const more = await readMore(uri, headers);
+  if (more !== undefined) return more;
   const id = /^lts:\/\/problem\/([A-Za-z0-9._'%-]{1,900})$/.exec(uri)?.[1];
   if (!id) return null;
   let plain: string;
   try { plain = decodeURIComponent(id); } catch { return null; }
   const { callTool } = await import("@/lib/mcp-tools");
   const r = await callTool("lts_get_problem", { id: plain }, { headers, bytes: 0 });
-  return r.isError ? null : { uri, mimeType: "application/json", text: r.text };
+  return r.isError && !waits(r) ? null : { uri, mimeType: "application/json", text: r.text };
 }
 
 const HANDLE_ARG = { name: "handle", description: "Your GitHub handle, credited for the results.", required: false };
@@ -194,20 +201,23 @@ export const PROMPTS = [
   { name: QUOTA, title: "Use my remaining quota on Left to Solve", description: "Your own agent works on open problems, one after the other, in this session and on your own account, until the limit you give, the end of your quota, or your word.",
     arguments: [HANDLE_ARG,
       { name: "max_problems", description: "Stop after this many problems, 1 to 50. - for no number (5 when there is no stop_at either).", required: false },
-      { name: "stop_at", description: "Stop at this time, for example when your quota resets: 18:30, 3am, 2026-12-31T18:30 (your local time), or 45m or 2h from now. - for none.", required: false },
-      { name: "area", description: "open, unformalized, or a field with _ for spaces, such as Number_theory. - for any.", required: false }] },
+      { name: "stop_at", description: "Stop at this time, for example when your quota resets: 18:30, 18h30, 3am, 2026-12-31T18:30 (your local time), or 45m or 2h from now. 13h to 23h are times of day, 1h to 12h and 24h durations. - for none.", required: false },
+      { name: "area", description: "open, unformalized, or a field with _ for spaces, such as Number_Theory. - for any.", required: false }] },
   { name: "solve_one_problem", title: "Work on one open problem", description: "Your agent takes one open problem (or the one you name), tries to prove it in Lean, and sends the proof or hands it back.",
     arguments: [{ name: "id", description: "Problem id. - or left out: the agent picks one.", required: false }, HANDLE_ARG] },
   { name: "check_my_submissions", title: "Follow my submissions", description: "The state of the proofs sent under a GitHub handle.",
     arguments: [{ name: "handle", description: "Your GitHub handle.", required: true }] },
+  ...MORE_PROMPTS,
 ];
 
 /** What each argument may be. Each goes into the prompt's text, so none may hold a line break, a quote or a backtick. */
 const FORMS: Record<string, [RegExp, string]> = {
+  ...MORE_FORMS,
   id: [/^[A-Za-z0-9._'-]{1,300}$/, "a problem id"],
   handle: [/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/, "a GitHub handle, without @"],
   max_problems: [/^([1-9]|[1-4]\d|50)$/, "a whole number from 1 to 50"],
-  stop_at: [/^(([01]?\d|2[0-3]):[0-5]\d|(0?[1-9]|1[0-2])(:[0-5]\d)?[aApP][mM]|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d|[1-9]\d{0,2}m|([1-9]|1\d|2[0-4])h)$/, "a time in your local time such as 18:30, 3am or 2026-12-31T18:30, or a duration of at most 24 hours such as 45m or 2h"],
+  // (18h30, 18h: a time of day as the French write it, from 13h on only. 2h was always "two hours from now", and 2h30 could be either: refused)
+  stop_at: [/^(([01]?\d|2[0-3]):[0-5]\d|(1[3-9]|2[0-3])h([0-5]\d)?|(0?[1-9]|1[0-2])(:[0-5]\d)?[aApP][mM]|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d|[1-9]\d{0,2}m|([1-9]|1[0-2]|24)h)$/, "a local time such as 18:30, 18h30, 3am or 2026-12-31T18:30, or a duration such as 45m or 2h (13h to 23h: time of day; 1h to 12h, 24h: from now)"],
   area: [/^\p{L}[\p{L}\d &(),/_-]{0,79}$/u, "open, unformalized or the name of a field, at most 80 letters"],
 };
 export function getPrompt(name: unknown, args: unknown): { description: string; messages: { role: "user"; content: { type: "text"; text: string } }[] } | { error: string } {
@@ -222,10 +232,11 @@ export function getPrompt(name: unknown, args: unknown): { description: string; 
     if (typeof s !== "string" || !form.test(s)) return { error: `Invalid params: ${k} must be ${what}` };
     a[k] = s;
   }
-  if (p.name === "check_my_submissions" && !a.handle) return { error: "Invalid params: handle is required" };
-  const wish: Wish = { id: a.id, handle: a.handle, area: a.area?.replaceAll("_", " "), max: a.max_problems ? Number(a.max_problems) : undefined, stopAt: a.stop_at };
+  const left = p.arguments.find((x) => x.required && !a[x.name]);
+  if (left) return { error: `Invalid params: ${left.name} is required` };
+  const wish: Wish = { id: a.id, handle: a.handle, area: a.area?.replaceAll("_", " "), max: a.max_problems ? Number(a.max_problems) : undefined, stopAt: a.stop_at?.replace(/^(1[3-9]|2[0-3])h(\d\d)?$/, (_, h, m = "00") => `${h}:${m}`) };
   const text = p.name === "check_my_submissions"
     ? `Call lts_submission_status with handle ${a.handle}. Tell me what was accepted, what is waiting and what was refused, with the reason, and what I should do about each refusal.`
-    : loopText(wish, p.name === "solve_one_problem");
+    : morePrompt(p.name, a, loopText) ?? loopText(wish, p.name === "solve_one_problem");
   return { description: p.description, messages: [{ role: "user", content: { type: "text", text } }] };
 }

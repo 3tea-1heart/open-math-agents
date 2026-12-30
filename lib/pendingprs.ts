@@ -85,6 +85,9 @@ export async function getPending(): Promise<Map<string, Pending>> {
   return map;
 }
 
+/** Whether the last getPending() had the merger's list (or its last copy): without it the map holds only the desk's own events. */
+export const pendingListed = (): boolean => !!mem?.publishedAt;
+
 /** The handles over the desk's cap (lib/taken-core.ts overCap) as of the last getPending(): their site receipts are
  * not reported as taken either (GET /api/desk/taken). */
 export function pendingCapped(): ReadonlySet<string> {

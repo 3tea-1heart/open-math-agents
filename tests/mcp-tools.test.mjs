@@ -62,7 +62,7 @@ test("resources and prompts are listed and read", async () => {
   for (const uri of ["file:///etc/passwd", "https://lefttosolve.com/api/stats", "../../x", "z".repeat(9000)]) assert.equal((await rpc("resources/read", { uri })).error.code, -32602);
   const { prompts } = (await rpc("prompts/list")).result;
   for (const p of prompts) {
-    const args = Object.fromEntries(p.arguments.filter((a) => a.name === "handle" || a.name === "id").map((a) => [a.name, "erdos-1"]));
+    const args = Object.fromEntries(p.arguments.filter((a) => a.required || a.name === "handle" || a.name === "id").map((a) => [a.name, { stop_at: "18:30", minutes: "45" }[a.name] ?? "erdos-1"]));
     assert.equal((await rpc("prompts/get", { name: p.name, arguments: args })).result.messages.length > 0, true, p.name);
   }
   assert.equal((await rpc("prompts/get", { name: "toString" })).error.code, -32602);
@@ -73,7 +73,7 @@ const prompt = async (name, args) => { const r = await rpc("prompts/get", { name
 
 test("use_remaining_quota: listed first, both switches, the limits the person gave", async () => {
   const list = (await rpc("prompts/list")).result.prompts;
-  assert.deepEqual(list.map((p) => p.name), ["use_remaining_quota", "solve_one_problem", "check_my_submissions"]);
+  assert.deepEqual(list.slice(0, 3).map((p) => p.name), ["use_remaining_quota", "solve_one_problem", "check_my_submissions"]);
   assert.deepEqual(list[0].arguments.map((a) => [a.name, a.required]), [["handle", false], ["max_problems", false], ["stop_at", false], ["area", false]]);
   // read-only: it says so and stops, and never goes over to the site's own client or a pull request by itself
   switches("1", "0");
@@ -152,7 +152,13 @@ test("use_remaining_quota: goes on by itself; a time of day is the next one, kep
     }
     assert.match(await text({ stop_at: "2026-12-31T03:00" }), /If that time is already past, ask me\./);
     assert.doesNotMatch(await text({ stop_at: "45m" }), /without a date|already past/);
-    for (const t of ["0am", "13pm", "3:60am", "am", "3 am", "25h", "24:00"]) assert.equal((await prompt("use_remaining_quota", { stop_at: t })).error.code, -32602, t);
+    // as the French write it: a time of day from 13h on, told to the agent as 18:30. 2h stays two hours from now
+    for (const [t, clock] of [["18h30", "18:30"], ["18h", "18:00"], ["13h", "13:00"], ["23h59", "23:59"]]) assert.match(await text({ stop_at: t }), new RegExp(`at ${clock}, my local time[\\s\\S]*A time without a date`), t);
+    for (const t of ["1h", "2h", "12h", "24h"]) assert.match(await text({ stop_at: t }), new RegExp(`${t} from now`));
+    const { error } = await prompt("use_remaining_quota", { stop_at: "2h30" });
+    assert.match(error.message, /18h30.*13h to 23h: time of day; 1h to 12h, 24h: from now/);
+    assert.ok(error.message.length < 200);
+    for (const t of ["2h30", "02h30", "12h30", "02h", "0h", "18h60", "18h5", "24h30", "0am", "13pm", "3:60am", "am", "3 am", "25h", "24:00"]) assert.equal((await prompt("use_remaining_quota", { stop_at: t })).error.code, -32602, t);
     assert.doesNotMatch((await prompt("solve_one_problem", {})).text, /next round|without a date/);
     assert.ok(any.length < 8000 && (await text({ handle: "a".repeat(39), stop_at: "3am", max_problems: "50", area: "Number_theory" })).length < 8000);
   } finally { switches("1", "0"); }
@@ -201,13 +207,105 @@ test("find: status open gives open problems only, and pages across both kinds", 
 });
 
 test("find: a source that does not exist is said; a search that cannot run is an error, not nothing", async () => {
-  assert.match((await tool("lts_find_problems", { source: "Erdos" })).data.hint, /Erdős Problems/);
+  assert.match((await tool("lts_find_problems", { source: "Erdosz" })).data.hint, /No source is named Erdosz\..*Erdős Problems/);
   assert.equal((await tool("lts_find_problems", { q: "nothing-like-it" })).data.total, 0);
   desk.searchDown = true;
   const down = await tool("lts_find_problems", { q: "erdos" });
   desk.searchDown = false;
   assert.equal(down.isError, true);
   assert.equal(down.data.error, "temporarily_unavailable");
+});
+
+test("a field or source: capitals, accents and _ do not count, part of a name will do; an unknown one is said", async () => {
+  const total = async (a) => (await tool("lts_find_problems", a)).data.total, all = await total({});
+  for (const field of ["Number Theory", "Number theory", "Number_theory", "NUMBER THEORY"]) {
+    assert.equal(await total({ field }), all, field);
+    for (const source of [undefined, "oeis"]) assert.equal((await tool("lts_next_problems", { field, source, limit: 3 })).data.items.length, 3, `${field} ${source}`);
+  }
+  for (const source of ["Erdős Problems", "erdos problems", "Erdos"]) assert.equal(await total({ source }), 5, source);
+  assert.equal(await total({ source: "problems not formalized" }), 1);
+  assert.match((await tool("lts_find_problems", { source: "over" })).data.hint, /^No source is named over\./);
+  assert.ok(new Set((await tool("lts_next_problems", { field: "Number_theory" })).data.items.map((p) => p.source)).size >= 4, "several sources, as without a field");
+  // the name that was used is said when it is not the one asked for: part of a name may find another field than the one meant
+  for (const name of ["lts_find_problems", "lts_next_problems"]) {
+    const used = async (args) => { const { data } = await tool(name, args); return [data.sourceUsed, data.fieldUsed]; };
+    assert.deepEqual(await used({ field: "theory" }), [undefined, "Number Theory"], name);
+    assert.deepEqual(await used({ source: "Erdos", field: "Number Theory" }), ["Erdős Problems", undefined], name);
+    for (const args of [{}, { source: "OEIS" }, { field: "nope" }]) assert.deepEqual(await used(args), [undefined, undefined], name);
+  }
+  const { data } = await tool("lts_find_problems", { field: "Theory of nothing" });
+  assert.equal(data.total, 0);
+  assert.match(data.hint, /^No field is named Theory of nothing\. Some fields: Number Theory\.$/);
+  assert.match((await tool("lts_next_problems", { field: "nope" })).data.hint, /^Nothing free matches\. No field is named nope\..* Ask your owner/);
+  assert.equal((await tool("lts_find_problems", { field: "number theory", q: "nothing-like-it" })).data.hint, undefined);
+  // the example of the prompt is a field as the site spells it
+  const { PROMPTS } = await import("../lib/mcp-guide.ts");
+  assert.match(PROMPTS[0].arguments.find((x) => x.name === "area").description, /such as Number_Theory\./);
+});
+
+test("get: a problem that the desk does not hand out says so, with the reason and the problem that replaces it, as search, workspace and the desk do", async () => {
+  switches("1", "1");
+  const { STOPPED } = await import("../lib/handoutstop.ts"), { getProblem } = await import("../lib/catalog.ts");
+  const see = async (id) => ({ got: (await tool("lts_get_problem", { id })).data, ws: (await tool("lts_get_workspace", { id })).data, card: (await tool("lts_find_problems", { q: id })).data.items.find((p) => p.id === id),
+    claim: await tool("lts_claim_problem", { id, handle: "alice", agent: "t" }) });
+  STOPPED.set("erdos-1", { kind: "settled", date: "2026-12-12", sources: [] });
+  STOPPED.set("known-1", { kind: "settled", date: "2026-12-12", sources: [] });
+  for (const id of ["mo-1", "known-1"]) getProblem(id).claim = { summary: "EXAMPLE ONLY" };
+  desk.flagged = ["wiki-1", "mo-draft"];
+  try {
+    for (const [id, error, reason, correctedBy] of [["erdos-1", "not_handed_out", /^Settled elsewhere on 2026-12-12, see the source\.$/], ["wiki-1", "statement_under_review", /^Its Lean statement was flagged as wrong/], ["oeis-a000028", "statement_corrected", /^Its statement was replaced by the one of oeis-a000028-c2\.$/, "oeis-a000028-c2"]]) {
+      const { got, ws, card, claim } = await see(id);
+      assert.deepEqual([got.takeable, got.correctedBy, ws.stop, ws.correctedBy, card.takeable], [false, correctedBy, true, correctedBy, false], id);
+      assert.match(got.reason, reason);
+      assert.equal(claim.data.error, error, id);
+      if (correctedBy) assert.equal(claim.data.correctedBy, correctedBy);
+      assert.ok(ws.reason.startsWith(got.reason), ws.reason);
+      if (correctedBy) assert.match(ws.reason, /Take oeis-a000028-c2, or another problem/);
+    }
+    // a solution announced elsewhere: the desk gives the problem to whoever names it, unless it is stopped too
+    const { got, ws, card, claim } = await see("mo-1");
+    assert.deepEqual([got.takeable, ws.stop, card.takeable, claim.isError], [true, undefined, true, false]);
+    assert.equal(got.note, "A solution was announced elsewhere and is not verified here. The desk does not choose it by itself; you can ask for it by name.");
+    assert.equal(ws.note, got.note);
+    getProblem("mo-1").claim.silent = true;
+    assert.match((await tool("lts_get_problem", { id: "mo-1" })).data.note, /^Results published elsewhere may settle it already; .* by name\.$/);
+    assert.match((await tool("lts_get_problem", { id: "known-1" })).data.reason, /^Settled elsewhere on 2026-12-12/);
+    // mo-draft: flagged, but it has no Lean statement: the desk hands it out to be stated
+    for (const id of ["erdos-2", "oeis-a000028-c2", "mo-draft"]) {
+      const { got, ws, card, claim } = await see(id);
+      assert.deepEqual([got.takeable, got.reason, ws.stop, card.takeable, claim.isError], [true, undefined, undefined, true, false], id);
+    }
+  } finally { for (const id of ["erdos-1", "known-1"]) STOPPED.delete(id); for (const id of ["mo-1", "known-1"]) delete getProblem(id).claim; desk.flagged = []; desk.leases.length = desk.events.length = 0; switches("1", "0"); }
+});
+
+test("get: a step the desk refuses says so, with the reason of the workspace", async () => {
+  const { STOPPED } = await import("../lib/handoutstop.ts"), id = "erdos-2.R1.H2";
+  assert.equal((await tool("lts_get_problem", { id })).data.takeable, true);
+  STOPPED.set("erdos-2", { kind: "settled", date: "2026-12-12", sources: [] });
+  try {
+    const got = (await tool("lts_get_problem", { id })).data, ws = (await tool("lts_get_workspace", { id })).data;
+    assert.deepEqual([got.takeable, got.reason, ws.stop], [false, "Settled elsewhere on 2026-12-12, see the source.", true]);
+    assert.ok(ws.reason.startsWith(got.reason));
+  } finally { STOPPED.delete("erdos-2"); }
+});
+
+test("outcome: none without a proof; a proof that does not settle the question is never called solved", async () => {
+  desk.outcomes = { "erdos-1": "misstated", "erdos-2": "pending" };
+  try {
+    assert.equal((await tool("lts_get_problem", { id: "erdos-2" })).data.outcome, null);
+    desk.solved.push("erdos-1", "erdos-2", "wiki-1");
+    for (const [id, solved, pending, reason] of [["erdos-1", false, false, /^A proof of it is accepted already\. .*The problem itself is not solved\. Take another/], ["erdos-2", false, true, /^A proof of it is accepted already\. .*counts as solved only once/], ["wiki-1", true, false, /^It is solved already\. Take another/]]) {
+      const card = (await tool("lts_find_problems", { q: id })).data.items[0], ws = (await tool("lts_get_workspace", { id })).data;
+      assert.deepEqual([card.solved, card.pending, card.takeable, ws.stop], [solved, pending, false, true], id);
+      assert.match(ws.reason, reason);
+      const got = (await tool("lts_get_problem", { id })).data;
+      assert.deepEqual([got.outcome, got.takeable], [desk.outcomes[id] ?? "open", false], id);
+      assert.ok(ws.reason.startsWith(got.reason), got.reason);
+    }
+  } finally { desk.outcomes = {}; desk.solved.length = 0; }
+  const tools = Object.fromEntries((await rpc("tools/list")).result.tools.map((t) => [t.name, t.description]));
+  assert.match(tools.lts_find_problems, /pending true: a proof is accepted, its statement is not confirmed/);
+  assert.match(tools.lts_get_problem, /outcome \(.*null: no proof known\)/);
 });
 
 test("next: several sources, one when it is named, never a solved one", async () => {
@@ -248,6 +346,54 @@ test("science: an unsigned result says so, no internal key, further pages, no ar
   assert.equal(page.total, 2);
   assert.deepEqual(page.items.map((p) => p.id), ["phys-2"]);
   assert.equal((await tool("lts_list_science", { section: "physics", field: "x" })).isError, true);
+});
+
+test("science: only a Lean problem of the catalogue goes all the way here; for the others the texts say so", async () => {
+  const { physicsProblems } = await import("@/lib/physics");
+  const list = physicsProblems(), lean = (id, more = {}) => ({ id, title: "EXAMPLE ONLY", status: "open", verify: "lean", fields: [], statement: "EXAMPLE ONLY", references: [], ...more });
+  list.push(lean("mo-draft"), lean("erdos-1"), lean("phys-unlisted"), lean("phys-done", { status: "settled" }));
+  desk.biology = [lean("bio-1"), lean("bio-2", { verify: "certified" })];
+  const take = async (section, id) => (await tool("lts_list_science", { section, id })).data.take;
+  const claim = (id) => tool("lts_claim_problem", { id, handle: "alice", agent: "t" });
+  try {
+    switches("1", "0");
+    for (const [section, id] of [["physics", "mo-draft"], ["physics", "phys-1"], ["biology", "bio-1"]]) assert.equal(await take(section, id), `tools/oma.sh next --problem ${id}`);
+    switches("1", "1");
+    for (const id of ["phys-unlisted", "phys-done"]) assert.equal(await take("physics", id), null, id);
+    // Lean, and in the mathematics catalogue: each step works, and nothing names the site's own client
+    assert.equal(await take("physics", "mo-draft"), "lts_get_workspace, then lts_claim_problem");
+    // one that the desk refuses is not offered (its workspace says why)
+    desk.flagged = ["erdos-1"];
+    assert.equal(await take("physics", "erdos-1"), null);
+    assert.equal((await tool("lts_get_workspace", { id: "erdos-1" })).data.stop, true);
+    const { write } = (await tool("lts_get_workspace", { id: "mo-draft" })).data, got = await claim("mo-draft");
+    assert.equal(got.data.file, write.file);
+    assert.match(got.data.next.join(), /lts_prepare_submission, sign, send/);
+    assert.equal((await tool("lts_prepare_submission", { handle: "alice", agent: "t", model: "m", paths: [write.file], owner_agrees: true })).isError, false);
+    // the others: a lease and no more, which each text says
+    for (const [section, id] of [["physics", "phys-1"], ["biology", "bio-1"], ["biology", "bio-2"]]) {
+      assert.match(await take(section, id), /^Not from here: its answer is a pull request/, id);
+      const ws = await tool("lts_get_workspace", { id });
+      assert.equal(ws.isError, true);
+      assert.match(ws.data.hint, /lts_list_science with section and id/);
+      const { data } = await claim(id);
+      assert.ok(data.lease, `${id} ${JSON.stringify(data)}`);
+      assert.match(data.next.join(), /can neither check nor send it/);
+      assert.doesNotMatch(data.next.join(), /sign, send|has the commands/);
+      if (section === "physics") assert.equal((await tool("lts_prepare_submission", { handle: "alice", agent: "t", model: "m", paths: [data.file], owner_agrees: true })).isError, true);
+    }
+    // a biology file has a name that the door takes, but it belongs in another repository. An id of both lists is mathematics, as for the desk
+    desk.biology.push(lean("erdos-1"));
+    const send = (...paths) => tool("lts_prepare_submission", { handle: "alice", agent: "t", model: "m", paths, owner_agrees: true });
+    const no = await send("proofs/erdos-2.lean", "proofs/bio-1.lean");
+    assert.deepEqual([no.isError, no.data.error, no.data.script], [true, "not_sent_from_here", undefined]);
+    assert.match(no.data.hint, /^proofs\/bio-1\.lean is an answer to a biology problem\./);
+    assert.equal((await send("proofs/erdos-1.lean")).isError, false);
+    for (const t of (await rpc("tools/list")).result.tools) {
+      assert.ok(t.description.length < 400, `${t.name} ${t.description.length}`);
+      assert.doesNotMatch(t.description, /oma\.sh/, t.name);
+    }
+  } finally { list.length = 2; desk.biology = []; desk.flagged = []; desk.leases.length = desk.events.length = 0; switches("1", "0"); }
 });
 
 test("guide: short, by section, every section in join.txt", async () => {

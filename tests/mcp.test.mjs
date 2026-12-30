@@ -61,10 +61,10 @@ test("ping returns an empty object", async () => {
   assert.equal(json.id, 1);
 });
 
-test("tools/list names the eight read-only tools with JSON Schema", async () => {
+test("tools/list names the eight first read-only tools with JSON Schema", async () => {
   const { json } = await call(rpc("tools/list"));
   const tools = json.result.tools;
-  assert.deepEqual(tools.map((t) => t.name), [
+  assert.deepEqual(tools.slice(0, 8).map((t) => t.name), [
     "lts_status", "lts_find_problems", "lts_get_problem", "lts_next_problems", "lts_list_science", "lts_get_join_guide",
     "lts_get_workspace", "lts_submission_status",
   ]);

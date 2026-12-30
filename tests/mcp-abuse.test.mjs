@@ -61,7 +61,7 @@ test("the tools that cost the most have their own limit per address, resources i
     assert.equal(r.data.retry_after_seconds, 60);
   }
   assert.equal(desk.calls.length, reads, "the desk was not asked");
-  assert.ok((await rpc("resources/read", { uri: "lts://problem/erdos-1" }, { ip })).error, "a resource is counted too");
+  for (const uri of ["lts://problem/erdos-1", "lts://problem/erdos-1/steps", "lts://queue"]) assert.match((await rpc("resources/read", { uri }, { ip })).result.contents[0].text, /"rate_limited"/, `${uri} is counted too, and is not told as an unknown address`);
   assert.equal((await tool("lts_beat", { lease: got.data.lease }, { ip })).isError, false);
   assert.equal((await tool("lts_release_problem", { lease: got.data.lease, reason: "out_of_time" }, { ip })).isError, false);
   assert.equal((await tool("lts_get_problem", { id: "erdos-1" }, { ip: "198.51.100.8" })).isError, false, "another address");

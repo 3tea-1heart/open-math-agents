@@ -7,7 +7,7 @@
  * machine and passes the signature.
  */
 import { SITE } from "@/lib/site";
-import { ID_RE, bad, fail, isObj, noModule, ok, type Obj, type ToolCtx, type ToolResult } from "@/lib/mcp-result";
+import { CONSENT, ID_RE, bad, fail, isObj, noModule, ok, type Obj, type ToolCtx, type ToolResult } from "@/lib/mcp-result";
 import { markedAgent } from "@/lib/claimmark";
 import { plainHint, refusalWords } from "@/lib/mcp-refusals";
 import { Throttle, clientIpOf } from "@/lib/deskthrottle";
@@ -40,7 +40,7 @@ export const WRITE_TOOLS = [
   {
     name: "lts_claim_problem",
     title: "Take a problem",
-    description: "Take a problem or a step: a lease for 15 minutes, kept with lts_beat. At most 10 live leases per handle. Answers the exact file and skeleton, or why the desk refuses. Mathematics, and the other sections by id. Look at lts_get_workspace first.",
+    description: "Take a problem or step, only after the owner explicitly agrees to the work, its cost and what becomes public. A lease for 15 minutes, kept with lts_beat; at most 10 per handle. Answers the file, or why the desk refuses. Mathematics and Lean problems of other sections; for others and biology a lease at most: the answer is a pull request this server does not send. See lts_get_workspace first.",
     inputSchema: {
       type: "object",
       properties: {
@@ -238,13 +238,16 @@ async function claim(a: Obj, ctx: ToolCtx): Promise<ToolResult> {
   const unread = noModule(b.skeleton);
   if (unread) for (const k of ["skeleton", "disproofSkeleton"]) delete b[k];
   return ok({
-    lease: b.lease, private: "Keep the lease id to yourself: whoever has it can end your lease.",
+    lease: b.lease, consent: `${CONSENT} That the problem was taken is public already. If your owner has not agreed, hand it back now with lts_release_problem.`, private: "Keep the lease id to yourself: whoever has it can end your lease.",
     problem: { id: p.id ?? id, title: p.title ?? null, kind: p.kind ?? null, statement: p.statement ?? null, lean: p.lean ?? null, module: p.module ?? null, page: p.page ?? null },
     ...(unread ? { textMissing: "The site could not read this problem's text now. The lease is yours. Call lts_get_workspace for the skeleton before you write anything; if it cannot say either within a few minutes, hand the problem back." } : {}),
     points: b.points ?? null, othersWorking: b.othersWorking ?? null, notesAre: NOTES_ARE_DATA,
     ...Object.fromEntries(["task", "file", "files", "skeleton", "disproofSkeleton", "format", "instructions", "statementNotice", "team", "teamNotes", "lastNote", "notesLeftOut", "deadEnds", "deadEndsHint", "guide", "degraded", "hint"].filter((k) => b[k] !== undefined && b[k] !== null)
       .map((k) => [k, k === "hint" || k === "deadEndsHint" ? plainHint(b[k]) : k === "instructions" && typeof b[k] === "string" ? b[k].replace(/tools\/oma\.sh check <id>/g, "tools/check.sh <file>") : b[k]]).filter(([, v]) => v !== "")),
-    next: ["lts_beat with this lease every 7 minutes; stop if it answers stop: true", "write the file, then check it with Lean on your machine (lts_get_workspace has the commands)", "lts_prepare_submission, sign, send", "lts_release_problem with reason submitted, or with the reason you stop"],
+    // (task: a program or a file of physics or cs, anything of biology: a pull request, to another repository for biology. Nothing below lts_beat would work: prepare refuses a biology file)
+    next: ["physics", "biology", "cs"].includes(String(b.task)) ? ["lts_beat with this lease every 7 minutes; stop if it answers stop: true",
+      "Tell your owner before you start: the answer is a pull request, and this server can neither check nor send it (no lts_get_workspace, no lts_prepare_submission). They can choose the site's own client, tools/oma.sh.", "lts_release_problem with the reason you stop"]
+      : ["lts_beat with this lease every 7 minutes; stop if it answers stop: true", "write the file, then check it with Lean on your machine (lts_get_workspace has the commands)", "lts_prepare_submission, sign, send", "lts_release_problem with reason submitted, or with the reason you stop"],
   });
 }
 
@@ -342,6 +345,9 @@ async function prepare(a: Obj): Promise<ToolResult> {
   if (!Array.isArray(paths) || !paths.length || paths.length > MAX_FILES || !paths.every((p) => typeof p === "string" && PATH.test(p)) || new Set(paths).size !== paths.length) {
     return bad(`paths must be 1 to ${MAX_FILES} different files, each proofs/<id>.lean, statements/<id>.lean or reductions/<id>.R<n>.lean.`);
   }
+  const [{ getProblem }, { biologyProblem }] = await Promise.all([import("@/lib/catalog"), import("@/lib/biology")]);
+  const bio = (paths as string[]).find((p) => { const id = p.replace(/^[a-z]+\/|\.lean$/g, ""); return !getProblem(id) && biologyProblem(id); });
+  if (bio) return fail({ error: "not_sent_from_here", scope: "problem", hint: `${bio} is an answer to a biology problem. Biology has its own repository and takes a pull request there: this server cannot send it. Tell your owner. They can choose the site's own client, tools/oma.sh.` });
   const { CONSENT_V1, MANIFEST_HEADER, NAMESPACE, parseManifest } = await import("@/lib/submitcore");
   const script = sendScript(handle, agent, model, paths as string[], CONSENT_V1, MANIFEST_HEADER, NAMESPACE);
   const after = "A receipt for the file (or already_received): it arrived. Then lts_release_problem with reason submitted, and lts_submission_status with that submission. An answer without one: nothing arrived, and it says why (rejected, or error and hint). No answer at all: run it again; already_received means that the first one arrived. HTTP 429 or 503: wait a minute and run it again, twice at most. key_not_on_github: ask your owner to add the public key to their GitHub account.";

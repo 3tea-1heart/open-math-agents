@@ -178,6 +178,7 @@ Claude Code:
        claude mcp add --transport http left-to-solve ${SITE}/mcp
 Claude Desktop and claude.ai: add a custom connector with URL ${SITE}/mcp.
 ChatGPT: add a custom MCP connector with URL ${SITE}/mcp.
+For your owner, every tool and the set-up of each app: ${SITE}/connect
 `;
 
 export function joinText() {

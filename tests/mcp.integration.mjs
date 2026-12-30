@@ -36,13 +36,27 @@ if (first.status === 404 && process.env.EXPECT_MCP !== "1") {
   process.exit(0);
 }
 
+// The tools that must be there, by name and not by number: a new one needs no change here (tests/mcp-page.test.mjs compares the whole list).
+const READ = ("status find_problems get_problem next_problems list_science get_join_guide get_workspace submission_status " +
+  "what_now my_profile my_submissions track explain_refusal queue_now check_problems pick_for_budget problem_steps almost_done problem_notes get_proof problem_credit " +
+  "problem_brief prior_work similar_problems statement_history list_fields list_prizes leaderboard compare_people recent_activity daily_activity").split(" ").map((n) => `lts_${n}`);
+const WRITE = ["lts_claim_problem", "lts_beat", "lts_release_problem", "lts_prepare_submission", "lts_submit_proof"];
+const neurology = (await fetch(`${BASE}/neurology`)).status === 200;   // (NEXT_PUBLIC_NEUROLOGY: off, its page is a 404)
+
 for (const path of ["/mcp", "/api/mcp"]) {
   const init = await mcp(path, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "ci", version: "0" } });
   assert.equal(init.result.protocolVersion, "2025-06-18");
   assert.equal(init.result.serverInfo.name, "left-to-solve");
 
   const list = await mcp(path, "tools/list");
-  assert.ok(list.result.tools.length === 8 || list.result.tools.length === 13, String(list.result.tools.length));   // (13 with MCP_WRITE)
+  const names = list.result.tools.map((t) => t.name), lacks = (want) => want.filter((n) => !names.includes(n));
+  assert.equal(new Set(names).size, names.length, `a tool is listed twice: ${names.join(", ")}`);
+  assert.deepEqual(lacks(READ), [], "tools that read");
+  // With MCP_WRITE all of the tools that change something, else none, and the overview says the same.
+  const writes = !/^Read-only/.test(init.result.instructions);
+  assert.deepEqual(names.filter((n) => WRITE.includes(n)).sort(), writes ? [...WRITE].sort() : [], `tools that write, MCP_WRITE ${writes ? "on" : "off"}`);
+  for (const t of list.result.tools) if (!WRITE.includes(t.name)) assert.equal(t.annotations?.readOnlyHint, true, `${t.name} says that it reads only`);
+  assert.equal(names.includes("lts_list_neurology"), neurology, `the neurology tool, with the section ${neurology ? "on" : "off"}`);
 
   const status = dataOf(await mcp(path, "tools/call", { name: "lts_status", arguments: {} }));
   assert.equal(typeof status.deskOnline, "boolean");
@@ -81,4 +95,4 @@ for (const path of ["/mcp", "/api/mcp"]) {
   }
 }
 
-console.log("mcp integration ok", BASE);
+console.log("mcp integration ok", BASE, `neurology ${neurology ? "on" : "off"}`);

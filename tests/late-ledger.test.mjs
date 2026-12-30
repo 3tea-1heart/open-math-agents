@@ -16,11 +16,12 @@ const STUBS = {
   "@/lib/biology": "export const biologyProblem = () => null;",
   "@/lib/deskd1": "export const bioLeaseId = () => '', d1Api = null, d1CreditBatch = null, isBioLease = () => false; export class D1Refused extends Error {}",
   "@/lib/catalog": `const make = (id) => ({ id, title: id, kind: "open", difficulty: 30, fame: 1, fields: [], source: "demo", prize: 0, moduleDoc: "", file: "f" });
-    export const SETTLED = [], META = {}, IDS = ["Demo1.demo_1", "Demo2.demo_2", "mo-1", "mo-2"], getProblem = (id) => (id.includes(".R") ? undefined : make(id)), refById = getProblem, settledEntry = () => null,
+    export const SETTLED = [], PROBLEMS = [], SOURCES = ["demo"], FIELDS = [], META = {}, IDS = ["Demo1.demo_1", "Demo2.demo_2", "mo-1", "mo-2"], getProblem = (id) => (id.includes(".R") ? undefined : make(id)), refById = getProblem, settledEntry = () => null,
       getFull = async (id) => (IDS.includes(id) ? make(id) : null), inOrder = () => IDS.map(make), resolveId = () => null, prizeOf = () => null, skeleton = () => "", reductionSkeleton = () => "", proofPath = () => "";
     export const search = async ({ solved, solvedFilter, kind = "open", offset = 0 }) => { const items = IDS.filter((id) => (solvedFilter === "only" ? solved.has(id) : solvedFilter === "hide" ? !solved.has(id) : true)).map(make); return { total: items.length, items: offset || kind !== "open" ? [] : items }; };`,
   "@/lib/outcome": "export const outcomeOf = () => 'open', reviewOf = () => null, communityCheckOf = () => null, statementUnderReview = () => false, shownSolved = (solved, _k, id) => solved.has(id);",
-  "@/lib/pendingprs": "export const getPending = async () => new Map();",
+  "@/lib/withdrawn": "export const withdrawnFrom = () => null;",
+  "@/lib/pendingprs": "export const getPending = async () => new Map(), pendingListed = () => true;",
 };
 const query = (u) => { try { return new URL(u).search; } catch { return ""; } };
 registerHooks({
@@ -168,6 +169,7 @@ test("the MCP tools: no ledger, a proved problem said proved, never offered as o
       const { value, built } = await cold(tool(name, args), MCP);
       assert.deepEqual([built, value.asOf, value.unread], [false, asOf, undefined], `${name} ${min}`);
       assert.equal("asOfNote" in value, !!asOf);
+      if (asOf) assert.match(value.asOfNote, /The desk checks again before it hands a problem out\.$/);
       check(value);
     }
   }

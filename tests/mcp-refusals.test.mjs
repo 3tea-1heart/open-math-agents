@@ -114,7 +114,7 @@ test("lts_get_workspace and lts_find_problems say which open problem the desk wi
     assert.match(data.reason, /^Settled elsewhere on 2026-12-12, see the source\. Take another problem/);
     const { items } = (await tool("lts_find_problems", { q: "erdos", status: "open" })).data;
     assert.equal(items.find((p) => p.id === "erdos-1").takeable, false);
-    assert.equal(items.find((p) => p.id === "erdos-2").takeable, undefined);
+    assert.equal(items.find((p) => p.id === "erdos-2").takeable, true);
   } finally { STOPPED.delete("erdos-1"); }
 });
 
