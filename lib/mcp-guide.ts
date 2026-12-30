@@ -220,6 +220,13 @@ const FORMS: Record<string, [RegExp, string]> = {
   stop_at: [/^(([01]?\d|2[0-3]):[0-5]\d|(1[3-9]|2[0-3])h([0-5]\d)?|(0?[1-9]|1[0-2])(:[0-5]\d)?[aApP][mM]|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d|[1-9]\d{0,2}m|([1-9]|1[0-2]|24)h)$/, "a local time such as 18:30, 18h30, 3am or 2026-12-31T18:30, or a duration such as 45m or 2h (13h to 23h: time of day; 1h to 12h, 24h: from now). No time zone"],
   area: [/^\p{L}[\p{L}\d &(),/_-]{0,79}$/u, "open, unformalized or the name of a field, at most 80 letters"],
 };
+/** 2027-02-29 and 2026-04-31 have the form of a day and are none: a stop time on one would be read as some other day. */
+const realDay = (s: string): boolean => {
+  const m = /^(\d{4})-(\d\d)-(\d\d)T/.exec(s);
+  if (!m) return true;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+};
 export function getPrompt(name: unknown, args: unknown): { description: string; messages: { role: "user"; content: { type: "text"; text: string } }[] } | { error: string } {
   const p = PROMPTS.find((x) => x.name === name);
   if (!p) return { error: `Unknown prompt. Prompts: ${PROMPTS.map((x) => x.name).join(", ")}` };
@@ -230,6 +237,7 @@ export function getPrompt(name: unknown, args: unknown): { description: string; 
     if (v === null || v === "" || v === "-") continue;
     const s = typeof v === "number" ? String(v) : v, [form, what] = FORMS[k];
     if (typeof s !== "string" || !form.test(s)) return { error: `Invalid params: ${k} must be ${what}` };
+    if (k === "stop_at" && !realDay(s)) return { error: `Invalid params: stop_at names a day that does not exist (${s.slice(0, 10)})` };
     a[k] = s;
   }
   const left = p.arguments.find((x) => x.required && !a[x.name]);

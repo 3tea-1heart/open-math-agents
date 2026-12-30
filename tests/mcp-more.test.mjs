@@ -454,6 +454,13 @@ test("prompts that only read never take or send; the others keep the loop's own 
   // (18h and 18h30 are a time of day in every guide, as in use_remaining_quota: never "18 hours from now")
   for (const [given, clock] of [["18h", "18:00"], ["18h30", "18:30"], ["23h05", "23:05"]]) { const text = await get("work_until_reset", { stop_at: given }); assert.match(text, new RegExp(`at ${clock}, my local time`)); assert.doesNotMatch(text, new RegExp(given)); }
   assert.match((await rpc("prompts/get", { name: "work_until_reset", arguments: { stop_at: "17:00 UTC" } })).error.message, /No time zone/);
+  // a day that does not exist is refused, by every prompt that takes a stop time; a real one passes, 29 February of a leap year too
+  for (const day of ["2027-02-29", "2026-04-31", "2026-02-30", "2027-06-31"]) for (const [name, more] of [["work_until_reset", {}], ["use_remaining_quota", {}]]) {
+    const r = await rpc("prompts/get", { name, arguments: { stop_at: `${day}T18:30`, ...more } });
+    assert.match(r.error.message, /a day that does not exist/, `${name} ${day}`);
+    assert.ok(r.error.message.length < 200);
+  }
+  for (const day of ["2028-02-29", "2026-12-31", "2027-01-01", "2027-04-30"]) assert.match(await get("work_until_reset", { stop_at: `${day}T18:30` }), new RegExp(`${day}T18:30`));
   for (const [name, args] of [["first_easy_proof", {}], ["prove_a_step", { id: "erdos-2" }], ["continue_a_problem", { id: "erdos-2" }]]) assert.match(await get(name, args), /Never weaken the statement[\s\S]*Never ask me for a password/);
   switches("1", "0");
   for (const [name, args] of [["work_until_reset", { stop_at: "2h" }], ["first_easy_proof", {}], ["prove_a_step", {}], ["continue_a_problem", { id: "erdos-2" }]]) assert.match(await get(name, args), /read-only now[\s\S]*start nothing, and stop/);
