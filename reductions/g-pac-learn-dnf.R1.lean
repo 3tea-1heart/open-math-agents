@@ -102,12 +102,12 @@ theorem main : H1 → H2 → type_of% @OMA.S_g_pac_learn_dnf.main := by
   intro S _
   by_cases hg : error E D f (out S) ≤ 1 / (a:ℝ)
   · refine le_add_of_le_of_nonneg ?_ (Finset.sum_nonneg fun h _ => hhit h S)
-    have all (coins : Fin 0 → Bool) :
-        error E D f (L (learnerInput s a b f S coins)) ≤ 1 / (a:ℝ) := by
-      rw [Subsingleton.elim coins (fun _ : Fin 0 => false)]
-      exact hg
-    simp only [all]
-    simp [W]
+    apply le_mul_of_one_le_right (hw S)
+    apply Nat.one_le_cast.mpr
+    apply Nat.succ_le_of_lt
+    apply Finset.card_pos.mpr
+    refine ⟨fun _ => false, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+    exact hg
   · have hb' : out S ∈ B := Finset.mem_filter.mpr ⟨(hfit S).1,hg⟩
     have he : hit (out S) S = W S := if_pos (hfit S).2
     refine le_add_of_nonneg_of_le (mul_nonneg (hw S) (Nat.cast_nonneg _)) ?_
