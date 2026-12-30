@@ -1,39 +1,28 @@
 import OMAStatements.S_mo_139338
 
+open OMA.S_mo_139338
+
 theorem OMA.solution : type_of% @OMA.S_mo_139338.main := by
   intro R M _ _ _
   constructor
-  · rintro ⟨U, W, hU, hW, hUW⟩
-    refine ⟨U.projection W hUW, ?_, ?_, ?_⟩
-    · exact (U.isIdempotentElem_projection hUW).eq
-    · intro h0
-      have hr := U.range_projection hUW
-      rw [h0, LinearMap.range_zero] at hr
-      exact hU hr.symm
-    · intro h1
+  · rintro ⟨U, W, hU, hW, h⟩
+    refine ⟨U.projection W h, Submodule.isIdempotentElem_projection h, ?_, ?_⟩
+    · intro hz
+      apply hU
+      rw [← Submodule.range_projection h, hz, LinearMap.range_zero]
+    · intro ho
       apply hW
-      rw [eq_bot_iff]
-      intro w hw
-      have h0 : U.projection W hUW w = 0 :=
-        U.projection_apply_right hUW ⟨w, hw⟩
-      rw [h1] at h0
-      simpa using h0
-  · rintro ⟨e, he, he0, he1⟩
-    have hp := (LinearMap.isProj_range_iff_isIdempotentElem e).mpr he
-    refine ⟨LinearMap.range e, LinearMap.ker e, ?_, ?_, hp.isCompl⟩
-    · intro hr
-      apply he0
-      ext x
-      have hx : e x ∈ LinearMap.range e := LinearMap.mem_range_self e x
-      rw [hr] at hx
-      simpa using hx
-    · intro hk
-      apply he1
-      ext x
-      have hmem : x - e x ∈ LinearMap.ker e := by
-        rw [LinearMap.mem_ker, map_sub, sub_eq_zero]
-        change e x = (e * e) x
-        rw [he]
-      rw [hk] at hmem
-      simp only [Submodule.mem_bot, sub_eq_zero] at hmem
-      exact hmem.symm
+      rw [← Submodule.ker_projection h, ho]
+      exact LinearMap.ker_id
+  · rintro ⟨e, he, hz, ho⟩
+    have hi : IsIdempotentElem e := he
+    refine ⟨e.range, e.ker, fun h => hz (LinearMap.range_eq_bot.mp h), ?_, LinearMap.IsIdempotentElem.isCompl hi⟩
+    intro hk
+    apply ho
+    ext x
+    have hx : e (e x) = e x :=
+      congrArg (fun f : Module.End R M => f x) he
+    have hm : e x - x ∈ e.ker := by
+      rw [LinearMap.mem_ker, map_sub, hx, sub_self]
+    rw [hk, Submodule.mem_bot] at hm
+    exact sub_eq_zero.mp hm

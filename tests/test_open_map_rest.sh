@@ -21,6 +21,7 @@ mkdir -p "$T/bin" "$T/pages"; cat > "$T/bin/git" <<SH
 case " \$* " in *" ls-remote "*"refs/pull/*/head"*) [[ ! -e "$T/lsfail" ]] || { echo "fatal: Operation timed out" >&2; exit 128; } ;;
 *" fetch "*"refs/pull/"*) echo x >> "$T/fetches"
   if [[ -s "$T/bad" ]] && grep -qFf "$T/bad" <<< "\$*"; then echo "error: Server does not allow request for unadvertised object" >&2; exit 128; fi
+  [[ ! -s "$T/gitslow" ]] || sleep "\$(cat "$T/gitslow")"   # (3l: Git's reads use up a site claim's heads deadline)
   [[ ! -e "$T/refuse" ]] || { echo "fatal: unable to access 'x': The requested URL returned error: 429" >&2; exit 128; } ;;
 esac
 exec $REALGIT "\$@"
@@ -145,14 +146,32 @@ unset BATCH_MAP_REST_SECONDS
 BATCH_MAP_REST_CALLS=6 map r3g "$T/k3g"; [[ $(ncalls) == 6 && $(nums "$T/r3g.missing") == "17 18 19 " ]] || fail "3g: $(ncalls) calls, missing $(nums "$T/r3g.missing")"
 grep -q "no other REST call this map: the map's calls are spent" "$T/r3g.log" || fail "3g: not said: $(cat "$T/r3g.log")"
 BATCH_MAP_REST_HOUR=6 map r3h "$T/k3h"; [[ $(ncalls) == 6 && $(nums "$T/r3h.missing") == "17 18 19 " ]] || fail "3h: $(ncalls) calls, missing $(nums "$T/r3h.missing")"
-# (refused from the third head on: those under way with it are the last, none in the pause)
+# (refused from the third head on: those under way with it are the last, none in the pause. Six at most: the first alone,
+# four at once, and the one that starts when the second head is read before the first refusal is known)
 echo "429 ($(head_of 13)|$(head_of 14)|$(head_of 15)|$(head_of 16)|$(head_of 17)|$(head_of 18)|$(head_of 19))" > "$T/status"
-map r3i "$T/k3i"; [[ $(ncalls) -ge 3 && $(ncalls) -le 5 && $(nums "$T/r3i.missing") == "13 14 15 16 17 18 19 " && $(nums "$T/r3i.moved") == "13 14 15 16 17 18 19 " ]] || fail "3i: $(ncalls) calls, missing $(nums "$T/r3i.missing")"
+map r3i "$T/k3i"; [[ $(ncalls) -ge 3 && $(ncalls) -le 6 && $(nums "$T/r3i.missing") == "13 14 15 16 17 18 19 " && $(nums "$T/r3i.moved") == "13 14 15 16 17 18 19 " ]] || fail "3i: $(ncalls) calls, missing $(nums "$T/r3i.missing")"
 map r3j "$T/k3i"; [[ $(ncalls) == 0 ]] || fail "3j: asked again in the pause: $(calls)"
 # (an answer in doubt among those at once: that batch alone unread)
 rm "$T/status"; echo "if p.endswith(\"$(head_of 14)?per_page=100\"): a[\"files\"].pop()" > "$T/spoil"
 map r3k "$T/k3k"; [[ $(ncalls) == 9 && $(nums "$T/r3k.missing") == "14 " && $(nums "$T/r3k.moved") == "14 " ]] || fail "3k: $(ncalls) calls, missing $(nums "$T/r3k.missing")"
 rm -f "$T/spoil" "$T/slow"
+
+# 3l. A site claim (its needed paths: a heads deadline, SITE_HEADS_READ_SECONDS 60 here) whose refused Git fetch took
+# 56 s of it: its REST reads have under 5 s left, none is made, every batch unread (as on 27 Dec, site-4 22:41Z: "out
+# of time" after one call); with BATCH_MAP_REST_OWN_SECONDS=20 they get 20 s of their own: every batch read, the map
+# Git gives. Not a site claim (no deadline): the switch changes nothing (3m)
+echo statements/a.lean > "$T/need"; echo 56 > "$T/gitslow"
+SITE_HEADS_READ_SECONDS=60 map r3l "$T/k3l" "$T/need"; [[ $(ncalls) == 0 && -s $T/r3l.missing ]] || fail "3l: without the switch, $(ncalls) calls, missing $(nums "$T/r3l.missing")"
+SITE_HEADS_READ_SECONDS=60 BATCH_MAP_REST_OWN_SECONDS=20 map r3l2 "$T/k3l2" "$T/need"
+[[ $(ncalls) == 9 && ! -s $T/r3l2.missing ]] && cmp -s "$T/git" "$T/r3l2" || fail "3l: with the switch, $(ncalls) calls, missing $(nums "$T/r3l2.missing"): $(tail -3 "$T/r3l2.log")"
+rm -f "$T/gitslow"
+BATCH_MAP_REST_OWN_SECONDS=20 BATCH_MAP_REST_CALLS=4 map r3m "$T/k3m"; [[ $(ncalls) == 4 ]] || fail "3m: not a site claim: $(ncalls) calls"
+# 3n. (Neon r1 P1) The window never runs past the claim's own end: SITE_DEADLINE 12 s away, calls of 2 s one after the
+# other, a window of 60 s: it stops about 5 s before that end, most batches unread, "out of time"
+echo 2 > "$T/slow"
+SITE_HEADS_READ_SECONDS=60 BATCH_MAP_REST_OWN_SECONDS=60 BATCH_MAP_REST_AT_ONCE=1 SITE_DEADLINE=$(( $(date +%s) + 12 )) map r3n "$T/k3n" "$T/need"
+(( $(ncalls) >= 1 && $(ncalls) <= 5 )) && grep -q 'no other REST call this map: out of time' "$T/r3n.log" || fail "3n: past the claim's end: $(ncalls) calls: $(grep -i rest "$T/r3n.log" | tail -2)"
+rm -f "$T/slow"
 
 # 4. REST refuses too (403, 429): one call, none again in the pause; under half of the allowance left: that call only;
 # three failures in a row: no fourth

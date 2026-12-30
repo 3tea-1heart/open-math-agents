@@ -1,4 +1,6 @@
 import OMAReductions.R_mse_5038841_R1_H2_R2_H1_R1_H2_R1_H1_R1_H2_R1
+open List (range')
+open Set
 
 -- Step mse-5038841.R1.H2.R2.H1.R1.H2.R1.H1.R1.H2.R1.H1: hypothesis H1 of reduction mse-5038841.R1.H2.R2.H1.R1.H2.R1.H1.R1.H2.R1
 -- Credit: @huurou
@@ -18,9 +20,9 @@ private def prefixPair : ℕ → ℕ → ℕ → ℕ × ℕ
     else prefixPair t (3*u/2) ((3*v+1)/2)
 
 private lemma prefixPair_spec (a : ℕ → ℕ)
-    (step : ∀ x, x ∈ Set.range a → halfStep x ∈ Set.range a)
-    (q t u v : ℕ) (hu : 2^t ∣ u) (h : u*q+v ∈ Set.range a) :
-    (prefixPair t u v).1*q + (prefixPair t u v).2 ∈ Set.range a := by
+    (step : ∀ x, x ∈ range a → halfStep x ∈ range a)
+    (q t u v : ℕ) (hu : 2^t ∣ u) (h : u*q+v ∈ range a) :
+    (prefixPair t u v).1*q + (prefixPair t u v).2 ∈ range a := by
   induction t generalizing u v with
   | zero => exact h
   | succ t ih =>
@@ -49,14 +51,14 @@ private def suffixCheck (n : ℕ) : ℕ → ℕ → Bool
   | t+1, x => decide (x < n) || decide (x % 5 = 0) || suffixCheck n t (halfStep x)
 
 private lemma suffixCheck_false (a : ℕ → ℕ)
-    (step : ∀ x, x ∈ Set.range a → halfStep x ∈ Set.range a)
+    (step : ∀ x, x ∈ range a → halfStep x ∈ range a)
     (hm : ∀ j, a 0 ≤ a j) (hf : ∀ j, a j % 5 ≠ 0)
-    (t x : ℕ) (h : x ∈ Set.range a) : suffixCheck (a 0) t x = false := by
+    (t x : ℕ) (h : x ∈ range a) : suffixCheck (a 0) t x = false := by
   induction t generalizing x with
   | zero => rfl
   | succ t ih =>
     obtain ⟨j, rfl⟩ := h
-    simp only [suffixCheck, decide_eq_false (not_lt.mpr (hm j)), decide_eq_false (hf j),
+    simp only [suffixCheck, decide_eq_false (not_lt.2 (hm j)), decide_eq_false (hf j),
       Bool.false_or, ih _ (step _ ⟨j, rfl⟩)]
 
 private def survivorResidues : List ℕ := [27, 31, 159, 231, 239, 319, 359, 447, 479, 511, 539, 639, 671, 719, 767, 799, 831, 871, 959,
@@ -75,21 +77,24 @@ private def survivorResidues : List ℕ := [27, 31, 159, 231, 239, 319, 359, 447
 private def testBlock (i : ℕ) : Bool :=
   survivorResidues.all fun r =>
     let p := prefixPair 11 10240 r
-    (List.range' (64 + 8*i) 8).all fun q =>
+    (range' (64 + 8*i) 8).all fun q =>
       suffixCheck (10240*q+r) 90 (p.1*q+p.2)
 
-private lemma checkedBlock0 : testBlock 0 = true := by decide +kernel
-private lemma checkedBlock1 : testBlock 1 = true := by decide +kernel
-private lemma checkedBlock2 : testBlock 2 = true := by decide +kernel
-private lemma checkedBlock3 : testBlock 3 = true := by decide +kernel
-private lemma checkedBlock4 : testBlock 4 = true := by decide +kernel
-private lemma checkedBlock5 : testBlock 5 = true := by decide +kernel
-private lemma checkedBlock6 : testBlock 6 = true := by decide +kernel
-private lemma checkedBlock7 : testBlock 7 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : testBlock ν0 = true := by decide +kernel) :
+    testBlock ν0 = true := h
+
+private def checkedBlock0 := ckd1 0
+private def checkedBlock1 := ckd1 1
+private def checkedBlock2 := ckd1 2
+private def checkedBlock3 := ckd1 3
+private def checkedBlock4 := ckd1 4
+private def checkedBlock5 := ckd1 5
+private def checkedBlock6 := ckd1 6
+private def checkedBlock7 := ckd1 7
 
 theorem OMA.solution : OMA.R_mse_5038841_R1_H2_R2_H1_R1_H2_R1_H1_R1_H2_R1.H1 := by
   intro a hlo hhi hr hm hrec hf
-  have step : ∀ x, x ∈ Set.range a → halfStep x ∈ Set.range a := by
+  have step : ∀ x, x ∈ range a → halfStep x ∈ range a := by
     rintro _ ⟨j, rfl⟩
     unfold halfStep
     split
@@ -105,18 +110,11 @@ theorem OMA.solution : OMA.R_mse_5038841_R1_H2_R2_H1_R1_H2_R1_H1_R1_H2_R1.H1 := 
   have hi : i < 8 := by dsimp [i]; omega
   have ok : testBlock i = true := by
     interval_cases i
-    · exact checkedBlock0
-    · exact checkedBlock1
-    · exact checkedBlock2
-    · exact checkedBlock3
-    · exact checkedBlock4
-    · exact checkedBlock5
-    · exact checkedBlock6
-    · exact checkedBlock7
+    exacts [checkedBlock0, checkedBlock1, checkedBlock2, checkedBlock3, checkedBlock4, checkedBlock5, checkedBlock6, checkedBlock7]
   unfold testBlock at ok
   have hrow := List.all_eq_true.mp ok r (show r ∈ survivorResidues from hr)
-  have mem : q ∈ List.range' (64 + 8*i) 8 :=
-    List.mem_range'_1.mpr (by dsimp [i]; omega)
+  have mem : q ∈ range' (64 + 8*i) 8 :=
+    List.mem_range'_1.2 (by dsimp [i]; omega)
   have done := List.all_eq_true.mp hrow q mem
   have reach := prefixPair_spec a step q 11 10240 r (by decide) ⟨0, eq.symm⟩
 

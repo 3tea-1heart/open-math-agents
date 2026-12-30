@@ -124,6 +124,24 @@ merger_hz1_note_checkproof() {  # $1 pr, $2 head, $3 worker dir, $4 row mode
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%s)" "$1" "$2" "$v" "$path" "$fmode" >> "$ROOT/hz1/checkproof.tsv"
   return 0
 }
+# What hz1 decided, for the next merger (switch .github/merger-hz1-state, "on"; tools/merger_hz1.py state-save and
+# state-load say what is kept and for how long; never an accept). Off, or a failure: the checkpoint is as without it.
+merger_hz1_state_on() {
+  local w=""
+  [[ ${MERGER_HZ1_ON:-0} == 1 ]] || return 1
+  { read -r w _ < "$ROOT/base/.github/merger-hz1-state"; } 2>/dev/null || :
+  [[ $w == on ]]
+}
+merger_hz1_state() {  # $1 save or load, $2 the file
+  local f=$2 at
+  merger_hz1_state_on || return 1
+  if [[ $1 == save ]]; then   # (written at most every 4 minutes, never in the retry tick, which must not wait: else the last one)
+    f="$ROOT/hz1/state.jsonl"; at=$(stat -c %Y "$f" 2>/dev/null) || at=0
+    if [[ -n ${OMA_RETRY_DEADLINE:-} ]] || (( $(date -u +%s) - at < 240 )); then [[ -s $f ]] && cp "$f" "$2"; return; fi
+  fi
+  timeout -k 2 20 env "ROOT=$ROOT" "MERGER_CHECK_MODE=$MERGER_CHECK_MODE" python3 -I "$ROOT/base/tools/merger_hz1.py" "state-$1" "$f" 2>> "$ROOT/hz1/log.txt" || return 1
+  [[ $1 != save ]] || cp "$f" "$2"
+}
 merger_hz1_summary() {  # the job's summary (and the log): the parity at the end of the run
   [[ ${MERGER_HZ1_ON:-0} == 1 ]] || return 0
   merger_hz1_py report 2>> "$ROOT/hz1/log.txt" | while IFS= read -r line; do merger_hz1_say "$line"; done

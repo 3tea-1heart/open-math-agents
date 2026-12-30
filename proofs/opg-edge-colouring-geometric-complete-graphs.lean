@@ -225,9 +225,12 @@ private theorem endpoint_mem_seg (e : Sym2 Plane) (p : Plane) (hp : p ∈ e) :
     · rw [hp']
       exact right_mem_segment ℝ a b
 
+private def valid (P : Finset Plane) (c : ℕ) :=
+  ∃ col : Sym2 Plane → Fin c, ∀ e f, IsEdge P e → IsEdge P f → e ≠ f →
+    DisjointEdges e f → col e ≠ col f
+
 private theorem star_admissible (P : Finset Plane) (hP : 0 < P.card) :
-    ∃ col : Sym2 Plane → Fin P.card, ∀ e f, IsEdge P e → IsEdge P f → e ≠ f →
-      DisjointEdges e f → col e ≠ col f := by
+    valid P P.card := by
   classical
   have hpt : ∀ e, IsEdge P e → ∃ p : P, (p : Plane) ∈ e := by
     intro e he
@@ -241,28 +244,18 @@ private theorem star_admissible (P : Finset Plane) (hP : 0 < P.card) :
   have hsame : Classical.choose (hpt e he) = Classical.choose (hpt f hf) := by
     apply P.equivFin.injective
     simpa [col, he, hf] using hcol
-  have hm₁ := Classical.choose_spec (hpt e he)
-  have hm₂ := Classical.choose_spec (hpt f hf)
-  have hm₂' : ((Classical.choose (hpt e he) : P) : Plane) ∈ f := by
-    rw [hsame]
-    exact hm₂
-  have hx : ((Classical.choose (hpt e he) : P) : Plane) ∈ seg e ∩ seg f :=
-    ⟨endpoint_mem_seg e _ hm₁, endpoint_mem_seg f _ hm₂'⟩
-  change seg e ∩ seg f = ∅ at hdis
-  rw [hdis] at hx
-  exact hx
+  have hm := Classical.choose_spec (hpt e he)
+  rw [hsame] at hm
+  exact Set.disjoint_left.mp (Set.disjoint_iff_inter_eq_empty.mpr hdis)
+    (endpoint_mem_seg e _ hm) (endpoint_mem_seg f _ (Classical.choose_spec (hpt f hf)))
 
 private theorem chi_le_card (P : Finset Plane) (hP : 0 < P.card) :
     chi DisjointEdges P ≤ P.card :=
   Nat.sInf_le (star_admissible P hP)
 
 private theorem chi_admissible (P : Finset Plane) (hP : 0 < P.card) :
-    ∃ col : Sym2 Plane → Fin (chi DisjointEdges P), ∀ e f, IsEdge P e → IsEdge P f →
-      e ≠ f → DisjointEdges e f → col e ≠ col f := by
-  let S : Set ℕ := {c | ∃ col : Sym2 Plane → Fin c, ∀ e f,
-    IsEdge P e → IsEdge P f → e ≠ f → DisjointEdges e f → col e ≠ col f}
-  change sInf S ∈ S
-  exact Nat.sInf_mem ⟨P.card, star_admissible P hP⟩
+    valid P (chi DisjointEdges P) := by
+  exact Nat.sInf_mem (s := {c | valid P c}) ⟨P.card, star_admissible P hP⟩
 
 private theorem parabola_chi_le_B (n : ℕ) (hn : 0 < n) :
     chi DisjointEdges (points n) ≤ B n := by
@@ -278,12 +271,8 @@ private theorem asymptotic_contradiction
       (n - chi DisjointEdges (points n)) * (n - chi DisjointEdges (points n) + 1) ≤ 2*n) :
     ¬ (∃ ε : ℝ, 0 < ε ∧ ∀ᶠ n : ℕ in atTop, (B n : ℝ) ≤ (1 - ε) * n) := by
   rintro ⟨ε, hε, hev⟩
-  obtain ⟨N, hN⟩ := eventually_atTop.mp hev
-  obtain ⟨M, hM⟩ := exists_nat_gt (2 / ε^2)
-  let n := max (max N M) 3
-  have hn : 3 ≤ n := le_max_right _ _
-  have hnN : N ≤ n := (le_max_left _ _).trans (le_max_left _ _)
-  have hnM : M ≤ n := (le_max_right _ _).trans (le_max_left _ _)
+  obtain ⟨n, hN, hn, hM⟩ := (hev.and ((eventually_ge_atTop 3).and
+    (tendsto_natCast_atTop_atTop.eventually (eventually_gt_atTop (2 / ε^2))))).exists
   have hnpos : 0 < n := by omega
   have hnposR : (0 : ℝ) < n := by exact_mod_cast hnpos
   let k := chi DisjointEdges (points n)
@@ -291,7 +280,7 @@ private theorem asymptotic_contradiction
     simpa [k] using chi_le_card (points n) (by simpa using hnpos)
   have hkB : (k : ℝ) ≤ (B n : ℝ) := by
     exact_mod_cast parabola_chi_le_B n hnpos
-  have hak : (k : ℝ) ≤ (1 - ε) * n := hkB.trans (hN n hnN)
+  have hak : (k : ℝ) ≤ (1 - ε) * n := hkB.trans hN
   have hd : ε*n ≤ (n : ℝ) - k := by linarith
   have hεn : 0 ≤ ε * n := mul_nonneg hε.le hnposR.le
   have hs : (ε*n)^2 ≤ ((n : ℝ) - k)^2 := by
@@ -300,9 +289,7 @@ private theorem asymptotic_contradiction
     have h : ((n-k : ℕ) : ℝ) * (((n-k : ℕ) : ℝ) + 1) ≤ 2*n := by
       exact_mod_cast finite n hn
     simpa only [Nat.cast_sub hk] using h
-  have hbig : 2 < (n : ℝ)*ε^2 := by
-    have hmn : (M : ℝ) ≤ n := by exact_mod_cast hnM
-    exact (div_lt_iff₀ (sq_pos_of_pos hε)).mp (hM.trans_le hmn)
+  have hbig := (div_lt_iff₀ (sq_pos_of_pos hε)).mp hM
   have hsq : (ε*n)^2 ≤ 2*n := by nlinarith only [hs, hfin, hεn.trans hd]
   nlinarith only [hsq, mul_pos (sub_pos.mpr hbig) hnposR]
 
@@ -556,14 +543,11 @@ private theorem exists_independent_entries {n k : ℕ} (T : Fin k → Finset (Ch
     rw [hzero, Matrix.det_diagonal]
     exact Finset.prod_ne_zero_iff.mpr (fun e _ => hd e)
   have hopen : IsOpen {t : ℝ | (H t).det ≠ 0} := isOpen_ne_fun hcont continuous_const
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hopen 0 hnonzero
-  let t : ℝ := ε / 2
-  have ht : 0 < t := by dsimp [t]; positivity
-  have htball : t ∈ Metric.ball (0 : ℝ) ε := by
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos ht]
-    dsimp [t]
-    linarith
-  have hH : (H t).det ≠ 0 := hball htball
+  obtain ⟨t, hH, ht⟩ := Filter.nonempty_of_mem
+    (inter_mem (mem_nhdsWithin_of_mem_nhds (hopen.mem_nhds hnonzero))
+      (self_mem_nhdsWithin (s := Set.Ioi (0 : ℝ))))
+  change 0 < t at ht
+  change (H t).det ≠ 0 at hH
   refine ⟨W t, U t, ?_⟩
   have hentries : diffEntries (W t) (U t) =
       (Matrix.diagonal (fun e : P => t ^ weight e.val)) * H t := by
@@ -603,33 +587,17 @@ private theorem perturb_base {n k : ℕ} (hk : k ≤ n) {P : Finset (Chord n)}
     apply continuous_matrix
     intro e f
     change Continuous (fun t => gramDiff P (V t) (U f) e)
-    simp only [gramDiff_apply]
-    apply continuous_finsetSum
-    intro i _
-    change Continuous (fun t : ℝ =>
-      U f e.val.val.1 i * (W e.val.val.2 i + t * S e.val.val.2 i) +
-        (W e.val.val.1 i + t * S e.val.val.1 i) * U f e.val.val.2 i)
+    simp only [gramDiff_apply, V, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
     fun_prop
   have hopen : IsOpen {t : ℝ | (diffEntries (V t) U).det ≠ 0} :=
     isOpen_ne_fun hcont continuous_const
   have hzero : (0 : ℝ) ∈ {t : ℝ | (diffEntries (V t) U).det ≠ 0} := by
     simpa [V] using hU
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hopen 0 hzero
   have hfinite : Set.Finite {t : ℝ | Polynomial.IsRoot (-Q).charpoly t} :=
     Polynomial.finite_setOfPred_isRoot (Matrix.charpoly_monic (-Q)).ne_zero
-  have hs : ¬ Set.Ioo (0 : ℝ) ε ⊆ {t : ℝ | Polynomial.IsRoot (-Q).charpoly t} :=
-    fun h => (Set.Ioo_infinite hε) (hfinite.subset h)
-  have hex : ∃ t ∈ Set.Ioo (0 : ℝ) ε, ¬ Polynomial.IsRoot (-Q).charpoly t := by
-    by_contra hn
-    apply hs
-    intro t ht
-    by_contra hroot
-    exact hn ⟨t, ht, hroot⟩
-  obtain ⟨t, ht, hroot⟩ := hex
-  have htb : t ∈ Metric.ball (0 : ℝ) ε := by
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos ht.1]
-    exact ht.2
-  refine ⟨V t, hball htb, ?_⟩
+  obtain ⟨t, ht, hroot⟩ := Set.not_subset.mp
+    (fun h => infinite_of_mem_nhds 0 (hopen.mem_nhds hzero) (hfinite.subset h))
+  refine ⟨V t, ht, ?_⟩
   have hminor : (V t).submatrix j id = Matrix.scalar (Fin k) t - (-Q) := by
     ext a b
     have hj : j a = j b ↔ a = b := (Fin.castLE_injective hk).eq_iff
@@ -676,17 +644,9 @@ private theorem skewMap_injective (k : ℕ) : Function.Injective (skewMap k) := 
   simpa [skewEntries, e.property] using hh
 
 private theorem card_chord (n : ℕ) : Fintype.card (Chord n) = n.choose 2 := by
-  let S : Finset (Fin n × Fin n) := univ.filter (fun e => e.1 < e.2)
-  let eqv : Chord n ≃ S :=
-    { toFun := fun e => ⟨e.val, mem_filter.mpr ⟨mem_univ _, e.property⟩⟩
-      invFun := fun e => ⟨e.val, (mem_filter.mp e.property).2⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-  calc
-    Fintype.card (Chord n) = Fintype.card S := Fintype.card_congr eqv
-    _ = S.card := Fintype.card_coe S
-    _ = n.choose 2 := by
-      simpa [S] using (Fintype.card_product_filter_lt (α := Fin n))
+  unfold Chord
+  rw [Fintype.card_subtype]
+  simpa using (Fintype.card_product_filter_lt (α := Fin n))
 
 private theorem gram_kernel_dim {n k : ℕ} {P : Finset (Chord n)} (hk : k ≤ n)
     (V : Matrix (Fin n) (Fin k) ℝ) (hminor : (V.submatrix (Fin.castLE hk) id).det ≠ 0) :
@@ -718,10 +678,7 @@ private theorem gram_kernel_dim {n k : ℕ} {P : Finset (Chord n)} (hk : k ≤ n
     have hu : IsUnit Q.det := isUnit_iff_ne_zero.mpr hminor
     simpa only [Matrix.nonsing_inv_mul_cancel_left Q _ hu] using
       congrArg (fun M : Matrix (Fin k) (Fin k) ℝ => Q⁻¹ * M) hmul
-  have hdim := LinearMap.finrank_le_finrank_of_injective hG
-  rw [Module.finrank_pi] at hdim
-  rw [card_chord] at hdim
-  exact hdim
+  simpa only [Module.finrank_pi, card_chord] using LinearMap.finrank_le_finrank_of_injective hG
 
 /-- The union estimate also holds for families that are not maximal. -/
 private theorem union_bound {n k : ℕ} (hk : k ≤ n) (T : Fin k → Finset (Chord n))

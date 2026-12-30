@@ -7,467 +7,192 @@ In the associative algebra, represent e by the derivation shifting n, and each y
 left multiplication by the generator indexed by (0,y). Acting on 1 recovers the
 associative expression on the replacement generators. On the Lie side, a bracket tree
 containing e becomes a combination of trees with fewer leaves, plus a scalar multiple of e.
+The induction is on the number of leaves and then on a finite set of trees spanning the element:
+setting e to zero discards one tree, and what remains of the element involves e in every tree.
 -/
-
-namespace OMA.S_mo_396680
 
 noncomputable section
 
-universe u v
+namespace OMA.S_mo_396680
 
-local instance commutatorLieRing {A : Type*} [Ring A] : LieRing A :=
-  LieRing.ofAssociativeRing
+local instance {A : Type*} [Ring A] : LieRing A :=
+  .ofAssociativeRing
 
-variable (R : Type u) [CommRing R] {X : Type v}
-
-@[simp] private theorem rho_of (x : X) :
-    rho R X (FreeLieAlgebra.of R x) = FreeAlgebra.ι R x :=
-  FreeLieAlgebra.lift_of_apply _ _
-
-private abbrev Replacement {X : Type v} (e : X) := ℕ × {x : X // x ≠ e}
-
-private def iteratedBracket (e : X) : ℕ → {x : X // x ≠ e} → FreeLieAlgebra R X
-  | 0, x => FreeLieAlgebra.of R x.1
-  | n + 1, x => ⁅FreeLieAlgebra.of R e, iteratedBracket e n x⁆
-
-private def replace (e : X) : FreeLieAlgebra R (Replacement e) →ₗ⁅R⁆ FreeLieAlgebra R X :=
-  FreeLieAlgebra.lift R fun x => iteratedBracket R e x.1 x.2
-
-@[simp] private theorem replace_of (e : X) (x : Replacement e) :
-    replace R e (FreeLieAlgebra.of R x) = iteratedBracket R e x.1 x.2 :=
-  FreeLieAlgebra.lift_of_apply _ _
-
-section Representation
-
-variable {Y : Type v}
+variable (R : Type*) [CommRing R] {X Y : Type*}
 
 /-- The square-zero extension records each generator and its derivative. -/
-private def shiftPair (x : ℕ × Y) :
+def lifted : FreeAlgebra R (ℕ × Y) →ₐ[R]
     TrivSqZeroExt (FreeAlgebra R (ℕ × Y)) (FreeAlgebra R (ℕ × Y)) :=
-  (FreeAlgebra.ι R x, FreeAlgebra.ι R (x.1 + 1, x.2))
+  FreeAlgebra.lift R fun x => .inl (FreeAlgebra.ι R x) + .inr (FreeAlgebra.ι R (x.1 + 1, x.2))
 
-private def shiftLift : FreeAlgebra R (ℕ × Y) →ₐ[R]
-    TrivSqZeroExt (FreeAlgebra R (ℕ × Y)) (FreeAlgebra R (ℕ × Y)) :=
-  FreeAlgebra.lift R (shiftPair R)
+def shift : Module.End R (FreeAlgebra R (ℕ × Y)) :=
+  (TrivSqZeroExt.sndHom _ _).restrictScalars R ∘ₗ (lifted R).toLinearMap
 
-private def shift : Module.End R (FreeAlgebra R (ℕ × Y)) :=
-  ((TrivSqZeroExt.sndHom (FreeAlgebra R (ℕ × Y)) _).restrictScalars R).comp
-    (shiftLift R).toLinearMap
+theorem shift_bracket (x : ℕ × Y) :
+    ⁅shift R (Y := Y), Algebra.lmul R _ (FreeAlgebra.ι R x)⁆ = Algebra.lmul R _ (FreeAlgebra.ι R (x.1 + 1, x.2)) := by
+  have h (a) : (lifted R (Y := Y) a).fst = a := by
+    induction a using FreeAlgebra.induction <;> simp_all [lifted] <;> rfl
+  refine LinearMap.ext fun b => ?_
+  change (lifted R (_ * b)).snd - _ * (lifted R b).snd = _ * b
+  simp_all [lifted]
 
-private theorem shiftLift_fst (a : FreeAlgebra R (ℕ × Y)) : (shiftLift R a).fst = a := by
-  have h : (TrivSqZeroExt.fstHom R _ _).comp (shiftLift R) =
-      AlgHom.id R (FreeAlgebra R (ℕ × Y)) := by
-    apply FreeAlgebra.hom_ext
-    funext x
-    change (shiftLift R (FreeAlgebra.ι R x)).fst = FreeAlgebra.ι R x
-    rw [shiftLift, FreeAlgebra.lift_ι_apply]; rfl
-  exact DFunLike.congr_fun h a
+def replace (e : X) : FreeLieAlgebra R (ℕ × {x // x ≠ e}) →ₗ⁅R⁆ FreeLieAlgebra R X :=
+  FreeLieAlgebra.lift R fun x => (LieAlgebra.ad R _ (FreeLieAlgebra.of R e) ^ x.1) (FreeLieAlgebra.of R x.2.1)
 
-@[simp] private theorem shift_generator (x : ℕ × Y) :
-    shift R (FreeAlgebra.ι R x) = FreeAlgebra.ι R (x.1 + 1, x.2) := by
-  change (shiftLift R (FreeAlgebra.ι R x)).snd = _
-  rw [shiftLift, FreeAlgebra.lift_ι_apply]; rfl
-
-@[simp] private theorem shift_one : shift R (1 : FreeAlgebra R (ℕ × Y)) = 0 := by
-  change (shiftLift R (1 : FreeAlgebra R (ℕ × Y))).snd = 0
-  rw [map_one, TrivSqZeroExt.snd_one]
-
-private theorem shift_mul (a b : FreeAlgebra R (ℕ × Y)) :
-    shift R (a * b) = a * shift R b + shift R a * b := by
-  change (shiftLift R (a * b)).snd = a * (shiftLift R b).snd + (shiftLift R a).snd * b
-  rw [map_mul, TrivSqZeroExt.snd_mul, shiftLift_fst, shiftLift_fst, smul_eq_mul, op_smul_eq_mul]
-
-private def leftMul : FreeAlgebra R (ℕ × Y) →ₐ[R]
-    Module.End R (FreeAlgebra R (ℕ × Y)) :=
-  Algebra.lsmul R R _
-
-@[simp] private theorem leftMul_apply (a b : FreeAlgebra R (ℕ × Y)) :
-    leftMul R a b = a * b := rfl
-
-private theorem shift_bracket (a : FreeAlgebra R (ℕ × Y)) :
-    ⁅shift R (Y := Y), leftMul R a⁆ = leftMul R (shift R a) := by
-  apply LinearMap.ext
-  intro b
-  change shift R (a * b) - a * shift R b = shift R a * b
-  rw [shift_mul, add_comm (a * shift R b), add_sub_cancel_right]
-
-private def act (e : X) : FreeAlgebra R X →ₐ[R]
-    Module.End R (FreeAlgebra R (Replacement e)) := by
+theorem rho_replace (e : X) (c : R) (w : FreeLieAlgebra R (ℕ × {x // x ≠ e}))
+    (h : rho R X (c • FreeLieAlgebra.of R e + replace R e w) = 0) : rho R _ w = 0 := by
   classical
-  exact FreeAlgebra.lift R fun x =>
-    if h : x = e then shift R else leftMul R (FreeAlgebra.ι R (0, ⟨x, h⟩))
+  let φ := (FreeAlgebra.lift R fun x : X => if h : x = e then shift R (Y := {x // x ≠ e}) else
+    Algebra.lmul R _ (FreeAlgebra.ι R (0, ⟨x, h⟩))).toLieHom.comp (rho R X)
+  have hr : φ.comp (replace R e) = (Algebra.lmul R _).toLieHom.comp (rho R _) := by
+    refine FreeLieAlgebra.hom_ext fun ⟨n, y⟩ => ?_
+    induction n with
+    | zero => simp [φ, rho, replace, y.2]
+    | succ n ih =>
+      simp [replace, pow_succ'] at ih ⊢
+      rw [ih]
+      simpa [φ, rho] using shift_bracket R (n, y)
+  have := congr($(show φ (c • FreeLieAlgebra.of R e + replace R e w) = 0 by simp [φ, h]) 1)
+  rw [map_add, map_smul, ← LieHom.comp_apply φ, hr] at this
+  simpa [φ, rho, shift] using this
 
-@[simp] private theorem act_pivot (e : X) :
-    act R e (FreeAlgebra.ι R e) = shift R := by
-  classical
-  simp [act]
+def labels : FreeMagma X → List X
+  | .of x => [x]
+  | .mul a b => labels a ++ labels b
 
-private theorem act_iterated (e : X) (n : ℕ) (y : {x : X // x ≠ e}) :
-    act R e (rho R X (iteratedBracket R e n y)) = leftMul R (FreeAlgebra.ι R (n, y)) := by
-  classical
-  induction n with
-  | zero => simp [iteratedBracket, act, y.property]
-  | succ n ih =>
-    change (act R e).toLieHom (rho R X ⁅FreeLieAlgebra.of R e, iteratedBracket R e n y⁆) = _
-    rw [LieHom.map_lie, LieHom.map_lie]
-    change ⁅act R e (rho R X (FreeLieAlgebra.of R e)),
-      act R e (rho R X (iteratedBracket R e n y))⁆ = _
-    rw [rho_of, act_pivot, ih, shift_bracket, shift_generator]
-
-private theorem act_replace (e : X) (z : FreeLieAlgebra R (Replacement e)) :
-    act R e (rho R X (replace R e z)) = leftMul R (rho R (Replacement e) z) := by
-  have h : (act R e).toLieHom.comp ((rho R X).comp (replace R e)) =
-      (leftMul R).toLieHom.comp (rho R (Replacement e)) := by
-    apply FreeLieAlgebra.hom_ext
-    intro x
-    simpa only [LieHom.comp_apply, AlgHom.toLieHom_apply, rho_of, replace_of] using
-      act_iterated R e x.1 x.2
-  exact DFunLike.congr_fun h z
-
-/-- Evaluating the action at 1 extracts the associative image of the replacement term. -/
-private theorem act_sum (e : X) (c : R) (z : FreeLieAlgebra R (Replacement e)) :
-    act R e (rho R X (c • FreeLieAlgebra.of R e + replace R e z)) 1 =
-      rho R (Replacement e) z := by
-  rw [map_add, map_smul, map_add, map_smul, rho_of, act_pivot, act_replace]
-  simp
-
-end Representation
-
-/-- Evaluate a labelled bracket tree in the free Lie algebra. -/
-private def tree : FreeMagma X → FreeLieAlgebra R X
+def tree : FreeMagma X → FreeLieAlgebra R X
   | .of x => FreeLieAlgebra.of R x
   | .mul a b => ⁅tree a, tree b⁆
 
-@[simp] private theorem tree_of (x : X) : tree R (.of x) = FreeLieAlgebra.of R x := rfl
+def bounded (X : Type*) (n : ℕ) : Submodule R (FreeLieAlgebra R X) :=
+  Submodule.span R (tree R '' {t | (labels t).length ≤ n})
 
-@[simp] private theorem tree_mul (a b : FreeMagma X) :
-    tree R (a * b) = ⁅tree R a, tree R b⁆ := rfl
-
-private def degree (weight : X → ℕ) : FreeMagma X → ℕ
-  | .of x => weight x
-  | .mul a b => degree weight a + degree weight b
-
-@[simp] private theorem degree_of (weight : X → ℕ) (x : X) :
-    degree weight (.of x) = weight x := rfl
-
-@[simp] private theorem degree_mul (weight : X → ℕ) (a b : FreeMagma X) :
-    degree weight (a * b) = degree weight a + degree weight b := rfl
-
-private abbrev leaves (t : FreeMagma X) : ℕ := degree (fun _ => 1) t
-
-private theorem leaves_pos (t : FreeMagma X) : 0 < leaves t := by
-  induction t using FreeMagma.recOnMul with
-  | ih1 x => simp
-  | ih2 a b ha hb => exact Nat.add_pos_left ha _
-
-private def bounded (X : Type v) (n : ℕ) : Submodule R (FreeLieAlgebra R X) :=
-  Submodule.span R {z | ∃ t : FreeMagma X, leaves t ≤ n ∧ tree R t = z}
-
-private theorem tree_mem_bounded (t : FreeMagma X) {n : ℕ} (h : leaves t ≤ n) :
+theorem mem_bounded (t : FreeMagma X) {n : ℕ} (h : (labels t).length ≤ n) :
     tree R t ∈ bounded R X n :=
   Submodule.subset_span ⟨t, h, rfl⟩
 
-private theorem bounded_mono {n m : ℕ} (h : n ≤ m) : bounded R X n ≤ bounded R X m :=
-  Submodule.span_mono (by rintro _ ⟨t, ht, rfl⟩; exact ⟨t, ht.trans h, rfl⟩)
+theorem bounded_mono {n m : ℕ} (h : n ≤ m) : bounded R X n ≤ bounded R X m :=
+  Submodule.span_mono <| Set.image_mono fun _ ht => le_trans ht h
 
-private theorem bracket_mem_bounded {n m : ℕ} {a b : FreeLieAlgebra R X}
-    (ha : a ∈ bounded R X n) (hb : b ∈ bounded R X m) :
-    ⁅a, b⁆ ∈ bounded R X (n + m) := by
-  refine Submodule.span_induction₂ (p := fun a b _ _ => ⁅a, b⁆ ∈ bounded R X (n + m))
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ha hb
-  · rintro _ _ ⟨s, hs, rfl⟩ ⟨t, ht, rfl⟩
-    simpa only [tree_mul] using tree_mem_bounded R (s * t) (Nat.add_le_add hs ht)
-  · intro b hb
-    rw [zero_lie]
-    exact Submodule.zero_mem _
-  · intro a ha
-    rw [lie_zero]
-    exact Submodule.zero_mem _
-  · intro a₁ a₂ b _ _ _ h₁ h₂
-    rw [add_lie]
-    exact Submodule.add_mem _ h₁ h₂
-  · intro a b₁ b₂ _ _ _ h₁ h₂
-    rw [lie_add]
-    exact Submodule.add_mem _ h₁ h₂
-  · intro c a b _ _ h
-    rw [smul_lie]
-    exact Submodule.smul_mem _ c h
-  · intro c a b _ _ h
-    rw [lie_smul]
-    exact Submodule.smul_mem _ c h
+theorem bracket_mem {n m : ℕ} {a b : FreeLieAlgebra R X} (ha : a ∈ bounded R X n)
+    (hb : b ∈ bounded R X m) : ⁅a, b⁆ ∈ bounded R X (n + m) := by
+  have := Submodule.apply_mem_map₂ (LieAlgebra.ad R (FreeLieAlgebra R X)).toLinearMap ha hb
+  rw [bounded, bounded, Submodule.map₂_span_span] at this
+  refine Submodule.span_le.2 ?_ this
+  rintro _ ⟨_, ⟨s, hs, rfl⟩, _, ⟨t, ht, rfl⟩, rfl⟩
+  exact mem_bounded R (.mul s t) (by simpa [labels] using Nat.add_le_add hs ht)
 
-private theorem ofMagma_mk (t : FreeMagma X) :
-    FreeLieAlgebra.mk R (MonoidAlgebra.ofMagma R _ t) = tree R t := by
-  induction t using FreeMagma.recOnMul with
-  | ih1 x => rfl
-  | ih2 a b ha hb =>
-    rw [map_mul, map_mul]
-    change ⁅FreeLieAlgebra.mk R (MonoidAlgebra.ofMagma R _ a),
-      FreeLieAlgebra.mk R (MonoidAlgebra.ofMagma R _ b)⁆ = _
-    rw [ha, hb, tree_mul]; rfl
-
-private theorem exists_bound (z : FreeLieAlgebra R X) : ∃ n, z ∈ bounded R X n := by
-  obtain ⟨z⟩ := z
-  change ∃ n, FreeLieAlgebra.mk R z ∈ bounded R X n
-  induction z using MonoidAlgebra.induction_linear with
-  | zero => exact ⟨0, by rw [map_zero]; exact Submodule.zero_mem _⟩
-  | add a b ha hb =>
-    obtain ⟨n, hn⟩ := ha
-    obtain ⟨m, hm⟩ := hb
-    refine ⟨n + m, ?_⟩
-    rw [map_add]
-    exact Submodule.add_mem _ (bounded_mono R (Nat.le_add_right n m) hn)
-      (bounded_mono R (Nat.le_add_left m n) hm)
-  | single t c =>
-    refine ⟨leaves t, ?_⟩
-    have h : MonoidAlgebra.single t c = c • MonoidAlgebra.ofMagma R _ t := by
-      rw [MonoidAlgebra.ofMagma_apply, MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
-    rw [h, map_smul, ofMagma_mk]
-    exact Submodule.smul_mem _ _ (tree_mem_bounded R t le_rfl)
-
-private theorem bounded_zero (z : FreeLieAlgebra R X) (hz : z ∈ bounded R X 0) : z = 0 := by
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨t, ht, _⟩ := hz
-    exact (Nat.not_lt_zero _ ((leaves_pos t).trans_le ht)).elim
-  | zero => rfl
-  | add a b _ _ ha hb => simp [ha, hb]
-  | smul c a _ ha => simp [ha]
-
-/-- The adjoint action of the pivot preserves the number of replacement leaves. -/
-private theorem shift_tree (e : X) (t : FreeMagma (Replacement e)) :
-    ∃ w ∈ bounded R (Replacement e) (leaves t),
-      replace R e w = ⁅FreeLieAlgebra.of R e, replace R e (tree R t)⁆ := by
-  induction t using FreeMagma.recOnMul with
-  | ih1 x =>
-    refine ⟨tree R (.of (x.1 + 1, x.2)), tree_mem_bounded R _ le_rfl, ?_⟩
-    simp [iteratedBracket]
-  | ih2 a b ha hb =>
-    obtain ⟨wa, hwa, ea⟩ := ha
-    obtain ⟨wb, hwb, eb⟩ := hb
+theorem shift_mem (e : X) {n : ℕ} {z} (hz : z ∈ bounded R (ℕ × {x // x ≠ e}) n) :
+    ⁅FreeLieAlgebra.of R e, replace R e z⁆ ∈ (bounded R _ n).map (replace R e).toLinearMap := by
+  refine (Submodule.map_span_le (LieAlgebra.ad R _ (FreeLieAlgebra.of R e) ∘ₗ (replace R e).toLinearMap) _ _).2
+    ?_ (Submodule.mem_map_of_mem hz)
+  rintro _ ⟨t, ht, rfl⟩
+  refine Submodule.map_mono (bounded_mono R ht) ?_
+  change ⁅FreeLieAlgebra.of R e, replace R e (tree R t)⁆ ∈ (bounded R _ (labels t).length).map (replace R e).toLinearMap
+  clear ht
+  induction t using FreeMagma.rec with
+  | of x => exact ⟨tree R (.of (x.1 + 1, x.2)), mem_bounded R _ le_rfl, by simp [tree, replace, pow_succ']⟩
+  | mul a b ha hb =>
+    obtain ⟨wa, hwa, ea : replace R e wa = _⟩ := ha
+    obtain ⟨wb, hwb, eb : replace R e wb = _⟩ := hb
     refine ⟨⁅wa, tree R b⁆ + ⁅tree R a, wb⁆, ?_, ?_⟩
-    · exact Submodule.add_mem _ (bracket_mem_bounded R hwa (tree_mem_bounded R b le_rfl))
-        (bracket_mem_bounded R (tree_mem_bounded R a le_rfl) hwb)
-    · simp only [tree_mul, map_add, LieHom.map_lie, ea, eb]
+    · rw [labels, List.length_append]
+      exact add_mem (bracket_mem R hwa (mem_bounded R b le_rfl)) (bracket_mem R (mem_bounded R a le_rfl) hwb)
+    · simp only [tree, LieHom.coe_toLinearMap, map_add, LieHom.map_lie, ea, eb]
       exact (leibniz_lie _ _ _).symm
 
-private theorem shift_bounded (e : X) {n : ℕ} {z : FreeLieAlgebra R (Replacement e)}
-    (hz : z ∈ bounded R (Replacement e) n) :
-    ∃ w ∈ bounded R (Replacement e) n, replace R e w = ⁅FreeLieAlgebra.of R e, replace R e z⁆ := by
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨t, ht, rfl⟩ := hz
-    obtain ⟨w, hw, eq⟩ := shift_tree R e t
-    exact ⟨w, bounded_mono R ht hw, eq⟩
-  | zero => exact ⟨0, Submodule.zero_mem _, by simp⟩
-  | add a b _ _ ha hb =>
-    obtain ⟨wa, hwa, ea⟩ := ha
-    obtain ⟨wb, hwb, eb⟩ := hb
-    exact ⟨wa + wb, Submodule.add_mem _ hwa hwb, by simp only [map_add, lie_add, ea, eb]⟩
-  | smul c a _ ha =>
-    obtain ⟨w, hw, eq⟩ := ha
-    exact ⟨c • w, Submodule.smul_mem _ _ hw, by simp only [map_smul, lie_smul, eq]⟩
-
-section Erasure
-
-variable [DecidableEq X]
-
-private def otherWeight (e x : X) : ℕ := if x = e then 0 else 1
-
-private def labels : FreeMagma X → Finset X
-  | .of x => {x}
-  | .mul a b => labels a ∪ labels b
-
-@[simp] private theorem labels_of (x : X) : labels (FreeMagma.of x) = {x} := rfl
-
-@[simp] private theorem labels_mul (a b : FreeMagma X) :
-    labels (a * b) = labels a ∪ labels b := rfl
-
-private theorem labels_nonempty (t : FreeMagma X) : (labels t).Nonempty := by
-  induction t using FreeMagma.recOnMul with
-  | ih1 x => exact ⟨x, by simp⟩
-  | ih2 a b ha hb =>
-    obtain ⟨x, hx⟩ := ha
-    exact ⟨x, by simp [hx]⟩
-
-private theorem otherWeight_bounds (e : X) (t : FreeMagma X) :
-    degree (otherWeight e) t ≤ leaves t ∧
-      (e ∈ labels t → degree (otherWeight e) t < leaves t) := by
-  induction t using FreeMagma.recOnMul with
-  | ih1 x =>
-    by_cases h : e = x
-    · subst x
-      simp [otherWeight]
-    · simp [otherWeight, h, Ne.symm h]
-  | ih2 a b ha hb =>
-    simp only [degree_mul, labels_mul, Finset.mem_union]
-    exact ⟨Nat.add_le_add ha.1 hb.1, fun he =>
-      he.elim (fun h => Nat.add_lt_add_of_lt_of_le (ha.2 h) hb.1)
-        (fun h => Nat.add_lt_add_of_le_of_lt ha.1 (hb.2 h))⟩
-
-/-- Rewrite a tree using a scalar pivot term and a bounded replacement term. -/
-private theorem split_tree (e : X) (t : FreeMagma X) :
-    ∃ c : R, ∃ w ∈ bounded R (Replacement e) (degree (otherWeight e) t),
+theorem split [DecidableEq X] (e : X) (t : FreeMagma X) :
+    ∃ c : R, ∃ w ∈ bounded R (ℕ × {x // x ≠ e}) ((labels t).countP (· ≠ e)),
       tree R t = c • FreeLieAlgebra.of R e + replace R e w := by
-  induction t using FreeMagma.recOnMul with
-  | ih1 x =>
+  induction t using FreeMagma.rec with
+  | of x =>
     by_cases h : x = e
-    · subst x
-      exact ⟨1, 0, Submodule.zero_mem _, by simp⟩
-    · refine ⟨0, tree R (.of (0, ⟨x, h⟩)), tree_mem_bounded R _ ?_, ?_⟩
-      · simp [otherWeight, h]
-      · simp [iteratedBracket]
-  | ih2 a b ha hb =>
+    · exact ⟨1, 0, zero_mem _, by simp [tree, h]⟩
+    · exact ⟨0, tree R (.of (0, ⟨x, h⟩)), mem_bounded R _ (by simp [labels, h]), by simp [tree, replace]⟩
+  | mul a b ha hb =>
     obtain ⟨c, wa, hwa, ea⟩ := ha
     obtain ⟨d, wb, hwb, eb⟩ := hb
-    obtain ⟨sa, hsa, da⟩ := shift_bounded R e hwa
-    obtain ⟨sb, hsb, db⟩ := shift_bounded R e hwb
-    refine ⟨0, c • sb + (-d) • sa + ⁅wa, wb⁆, ?_, ?_⟩
-    · simp only [degree_mul]
-      apply Submodule.add_mem _ _ (bracket_mem_bounded R hwa hwb)
-      apply Submodule.add_mem
-      · exact bounded_mono R (Nat.le_add_left _ _) (Submodule.smul_mem _ c hsb)
-      · exact bounded_mono R (Nat.le_add_right _ _) (Submodule.smul_mem _ (-d) hsa)
-    · have skew : ⁅replace R e wa, FreeLieAlgebra.of R e⁆ =
-          -⁅FreeLieAlgebra.of R e, replace R e wa⁆ := (lie_skew _ _).symm
-      simp only [tree_mul, ea, eb, zero_smul, zero_add, map_add, map_smul, LieHom.map_lie,
-        add_lie, lie_add, smul_lie, lie_smul, lie_self, smul_zero, skew, da, db, neg_smul, smul_neg,
-        map_neg]
-      abel
+    obtain ⟨sa, hsa, da : replace R e sa = _⟩ := shift_mem R e hwa
+    obtain ⟨sb, hsb, db : replace R e sb = _⟩ := shift_mem R e hwb
+    refine ⟨0, c • sb - d • sa + ⁅wa, wb⁆, ?_, ?_⟩
+    · rw [labels, List.countP_append]
+      exact add_mem (sub_mem (Submodule.smul_mem _ c (bounded_mono R (Nat.le_add_left _ _) hsb))
+        (Submodule.smul_mem _ d (bounded_mono R (Nat.le_add_right _ _) hsa))) (bracket_mem R hwa hwb)
+    · simp only [tree, ea, eb, map_add, map_sub, map_smul, LieHom.map_lie, da, db, add_lie, lie_add,
+        smul_lie, lie_smul, lie_self, smul_zero, zero_smul, ← lie_skew (replace R e wa) (FreeLieAlgebra.of R e)]
+      module
 
-private def kill (s : Finset X) : FreeLieAlgebra R X →ₗ⁅R⁆ FreeLieAlgebra R X :=
-  FreeLieAlgebra.lift R fun x => if x ∈ s then 0 else FreeLieAlgebra.of R x
+def kill [DecidableEq X] (e : X) : FreeLieAlgebra R X →ₗ⁅R⁆ FreeLieAlgebra R X :=
+  FreeLieAlgebra.lift R fun x => if x = e then 0 else FreeLieAlgebra.of R x
 
-@[simp] private theorem kill_of (s : Finset X) (x : X) :
-    kill R s (FreeLieAlgebra.of R x) = if x ∈ s then 0 else FreeLieAlgebra.of R x :=
-  FreeLieAlgebra.lift_of_apply _ _
+theorem kill_tree [DecidableEq X] (e : X) (t : FreeMagma X) :
+    kill R e (tree R t) = if e ∈ labels t then 0 else tree R t := by
+  induction t using FreeMagma.rec with
+  | of x => simp [tree, kill, labels, eq_comm]
+  | mul a b ha hb => by_cases h : e ∈ labels a <;> by_cases h' : e ∈ labels b <;> simp [tree, labels, *]
 
-private theorem kill_tree (s : Finset X) (t : FreeMagma X) :
-    kill R s (tree R t) = if Disjoint s (labels t) then tree R t else 0 := by
-  induction t using FreeMagma.recOnMul with
-  | ih1 x => by_cases hx : x ∈ s <;> simp [hx]
-  | ih2 a b ha hb =>
-    simp only [tree_mul, labels_mul, LieHom.map_lie, ha, hb, Finset.disjoint_union_right]
-    by_cases da : Disjoint s (labels a) <;> by_cases db : Disjoint s (labels b) <;> simp [da, db]
-
-private theorem kill_kernel (s : Finset X) {z : FreeLieAlgebra R X}
-    (hz : rho R X z = 0) : rho R X (kill R s z) = 0 := by
-  let f := FreeAlgebra.lift R fun x : X => if x ∈ s then 0 else FreeAlgebra.ι R x
-  have h : (rho R X).comp (kill R s) = f.toLieHom.comp (rho R X) := by
-    apply FreeLieAlgebra.hom_ext
-    intro x
-    simp only [LieHom.comp_apply, kill_of, rho_of, AlgHom.toLieHom_apply, f, FreeAlgebra.lift_ι_apply]
-    by_cases hx : x ∈ s <;> simp [hx]
-  change ((rho R X).comp (kill R s)) z = 0
-  rw [h]
-  simp [hz]
-
-/-- Only trees that contain the erased generator contribute to the difference. -/
-private theorem split_difference (e : X) {n : ℕ} {z : FreeLieAlgebra R X}
-    (hz : z ∈ bounded R X (n + 1)) :
-    ∃ c : R, ∃ w ∈ bounded R (Replacement e) n,
-      z - kill R {e} z = c • FreeLieAlgebra.of R e + replace R e w := by
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨t, ht, rfl⟩ := hz
-    by_cases he : e ∈ labels t
-    · obtain ⟨c, w, hw, eq⟩ := split_tree R e t
-      have hlt := (otherWeight_bounds e t).2 he
-      exact ⟨c, w, bounded_mono R (by omega) hw, by simpa [kill_tree, he] using eq⟩
-    · exact ⟨0, 0, Submodule.zero_mem _, by simp [kill_tree, he]⟩
-  | zero => exact ⟨0, 0, Submodule.zero_mem _, by simp⟩
-  | add a b _ _ ha hb =>
-    obtain ⟨c, wa, hwa, ea⟩ := ha
-    obtain ⟨d, wb, hwb, eb⟩ := hb
-    refine ⟨c + d, wa + wb, Submodule.add_mem _ hwa hwb, ?_⟩
-    calc
-      a + b - kill R {e} (a + b) = (a - kill R {e} a) + (b - kill R {e} b) := by
-        rw [map_add]
-        abel
-      _ = _ := by rw [ea, eb, add_smul, map_add]; abel
-  | smul c a _ ha =>
-    obtain ⟨d, w, hw, eq⟩ := ha
-    refine ⟨c * d, c • w, Submodule.smul_mem _ _ hw, ?_⟩
-    rw [map_smul, ← smul_sub, eq, smul_add, smul_smul, map_smul]
-
-private theorem killed_by_finite_set (z : FreeLieAlgebra R X) :
-    ∃ s : Finset X, ∀ t, s ⊆ t → kill R t z = 0 := by
-  obtain ⟨n, hz⟩ := exists_bound R z
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨a, _, rfl⟩ := hz
-    refine ⟨labels a, fun s hs => ?_⟩
-    obtain ⟨x, hx⟩ := labels_nonempty a
-    have hd : ¬ Disjoint s (labels a) := fun h => Finset.disjoint_left.mp h (hs hx) hx
-    simp [kill_tree, hd]
-  | zero => exact ⟨∅, by simp⟩
-  | add a b _ _ ha hb =>
-    obtain ⟨sa, ea⟩ := ha
-    obtain ⟨sb, eb⟩ := hb
-    refine ⟨sa ∪ sb, fun s hs => ?_⟩
-    rw [map_add, ea s (Finset.subset_union_left.trans hs), eb s (Finset.subset_union_right.trans hs),
-      add_zero]
-  | smul c a _ ha =>
-    obtain ⟨sa, ea⟩ := ha
-    exact ⟨sa, fun s hs => by rw [map_smul, ea s hs, smul_zero]⟩
-
-/-- Every Lie polynomial is killed by erasing a finite set of generators. -/
-private theorem kill_fixed (z : FreeLieAlgebra R X)
-    (h : ∀ e : X, kill R {e} z = z) : z = 0 := by
-  have fixed : ∀ s : Finset X, kill R s z = z := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty =>
-      have h0 : kill R (∅ : Finset X) = LieHom.id := by
-        apply FreeLieAlgebra.hom_ext
-        intro x
-        simp
-      rw [h0]
-      rfl
-    | insert e s he ih =>
-      have hcomp : kill R (insert e s) = (kill R s).comp (kill R {e}) := by
-        apply FreeLieAlgebra.hom_ext
-        intro x
-        by_cases hxe : x = e <;> by_cases hxs : x ∈ s <;> simp [hxe, hxs]
-      rw [hcomp, LieHom.comp_apply, h e, ih]
-  obtain ⟨s, hs⟩ := killed_by_finite_set R z
-  exact (fixed s).symm.trans (hs s (Finset.Subset.refl s))
-
-end Erasure
-
-private theorem bounded_kernel (n : ℕ) (X : Type v) (z : FreeLieAlgebra R X)
-    (hz : z ∈ bounded R X n) (h : rho R X z = 0) : z = 0 := by
+theorem ker (n : ℕ) (X : Type*) (T : Finset (FreeMagma X)) (z : FreeLieAlgebra R X)
+    (hT : ∀ t ∈ T, (labels t).length ≤ n) (hz : z ∈ Submodule.span R (tree R '' T))
+    (h : rho R X z = 0) : z = 0 := by
   classical
-  induction n generalizing X with
-  | zero => exact bounded_zero R z hz
-  | succ n ih =>
-    apply kill_fixed R z
-    intro e
-    obtain ⟨c, w, hw, eq⟩ := split_difference R e hz
-    have hd : rho R X (z - kill R {e} z) = 0 := by
-      rw [map_sub, h, kill_kernel R {e} h, sub_zero]
-    have hsum : rho R X (c • FreeLieAlgebra.of R e + replace R e w) = 0 := by
-      rwa [eq] at hd
-    have hw0 : rho R (Replacement e) w = 0 := by
-      rw [← act_sum R e c w, hsum, map_zero]
-      rfl
-    have hwzero := ih _ w hw hw0
-    rw [hwzero, map_zero, add_zero] at eq hsum
-    -- Evaluation with each original generator set to 1 detects the remaining scalar.
-    have hc : c = 0 := by
-      let f := FreeAlgebra.lift R fun _ : X => (1 : R)
-      have heval := congrArg (fun a => f a) hsum
-      simpa [f] using heval
-    have hdifference : z - kill R {e} z = 0 := by simpa [hc] using eq
-    exact (sub_eq_zero.mp hdifference).symm
+  obtain rfl | ⟨t, ht⟩ := T.eq_empty_or_nonempty
+  · simpa using hz
+  obtain ⟨e, he⟩ := List.exists_mem_of_ne_nil (labels t)
+    (by clear ht; induction t using FreeMagma.rec <;> simp [labels, *])
+  have := (List.length_pos_of_mem he).trans_le (hT t ht)
+  have := Finset.card_erase_lt_of_mem ht
+  have h0 : kill R e z = 0 := by
+    refine ker n X (T.erase t) _ (fun s hs => hT s (Finset.mem_of_mem_erase hs)) ?_ ?_
+    · refine (Submodule.map_span_le (kill R e).toLinearMap _ _).2 ?_ (Submodule.mem_map_of_mem hz)
+      rintro _ ⟨s, hs, rfl⟩
+      change kill R e (tree R s) ∈ Submodule.span R _
+      rw [kill_tree]
+      split_ifs with hs'
+      · exact zero_mem _
+      · exact Submodule.subset_span ⟨s, Finset.mem_erase.2 ⟨fun h => hs' (h ▸ he), hs⟩, rfl⟩
+    · have : (rho R X).comp (kill R e) =
+          (FreeAlgebra.lift R fun x => if x = e then 0 else FreeAlgebra.ι R x).toLieHom.comp (rho R X) :=
+        FreeLieAlgebra.hom_ext fun x => by by_cases hx : x = e <;> simp [kill, rho, hx]
+      exact (DFunLike.congr_fun this z).trans (by simp [h])
+  have h1 : z - kill R e z ∈ Submodule.span R {FreeLieAlgebra.of R e} ⊔ (bounded R _ (n - 1)).map (replace R e).toLinearMap := by
+    refine (Submodule.map_span_le (LinearMap.id - (kill R e).toLinearMap) _ _).2 ?_ (Submodule.mem_map_of_mem hz)
+    rintro _ ⟨s, hs, rfl⟩
+    change tree R s - kill R e (tree R s) ∈ _
+    rw [kill_tree]
+    split_ifs with hs'
+    · obtain ⟨c, w, hw, eq⟩ := split R e s
+      rw [sub_zero, eq]
+      have : (labels s).countP (· ≠ e) < (labels s).length := List.countP_lt_length_iff.2 ⟨e, hs', by simp⟩
+      have := hT s hs
+      exact Submodule.add_mem_sup (Submodule.smul_mem _ c (Submodule.mem_span_singleton_self _))
+        ⟨w, bounded_mono R (by omega) hw, rfl⟩
+    · rw [sub_self]; exact zero_mem _
+  rw [h0, sub_zero] at h1
+  obtain ⟨_, ha, _, ⟨w, hw, rfl⟩, rfl⟩ := Submodule.mem_sup.1 h1
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 ha
+  obtain rfl : w = 0 := by
+    obtain ⟨S, hS, hw'⟩ := Submodule.mem_span_finite_of_mem_span hw
+    obtain ⟨U, hU, rfl⟩ := Finset.subset_set_image_iff.1 hS
+    rw [Finset.coe_image] at hw'
+    exact ker (n - 1) _ U w (fun _ h => hU h) hw' (rho_replace R e c w h)
+  have hc : c = 0 := by simpa [rho] using congr(FreeAlgebra.lift R (fun _ : X => (1 : R)) $h)
+  simp [hc]
+termination_by (n, T.card)
 
-private theorem rho_injective (X : Type v) : Function.Injective (rho R X) := by
-  intro a b h
-  apply sub_eq_zero.mp
-  obtain ⟨n, hn⟩ := exists_bound R (a - b)
-  exact bounded_kernel R n X (a - b) hn (by rw [map_sub, h, sub_self])
+theorem rho_injective (X : Type*) : Function.Injective (rho R X) := by
+  refine (injective_iff_map_eq_zero _).2 fun z hz => ?_
+  obtain ⟨w, rfl⟩ : ∃ w, FreeLieAlgebra.mk R w = z := Quot.mk_surjective z
+  have mk_single (t : FreeMagma X) : FreeLieAlgebra.mk R (.single t 1) = tree R t := by
+    induction t using FreeMagma.rec with
+    | of x => rfl
+    | mul a b ha hb => rw [tree, ← ha, ← hb]; exact (congrArg _ (by simp)).trans (map_mul _ _ _)
+  refine ker R _ X w.coeff.support _ (fun t ht => Finset.le_sup (f := fun s => (labels s).length) ht) ?_ hz
+  refine Submodule.span_mono ?_ (Submodule.apply_mem_span_image_of_mem_span
+    (LinearMapClass.linearMap (FreeLieAlgebra.mk R))
+    (((MonoidAlgebra.basis (FreeMagma X) R).mem_span_image (m := w)).2 subset_rfl))
+  rintro _ ⟨_, ⟨t, ht, rfl⟩, rfl⟩
+  exact ⟨t, ht, (mk_single t).symm⟩
 
-end
 end OMA.S_mo_396680
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_396680.main) := by

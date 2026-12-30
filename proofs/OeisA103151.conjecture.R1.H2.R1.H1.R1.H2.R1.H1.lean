@@ -1,4 +1,5 @@
 import OMAReductions.R_OeisA103151_conjecture_R1_H2_R1_H1_R1_H2_R1
+open Finset
 
 -- Choose a single member of the filtered range.
 open OeisA103151
@@ -8,74 +9,26 @@ private abbrev Row (i : ℕ) : Prop :=
   ∃ p : ℕ, p < n+1 ∧ p.Prime ∧ p ≠ 2 ∧ 2*p < 2*n+1 ∧ Nat.Prime (2*n+1-2*p)
 
 set_option maxHeartbeats 2000000 in
+section
 set_option maxRecDepth 4096 in
+section
 private theorem cases20 (i : ℕ) (lo : 20 ≤ i) (hi : i ≤ 34) : Row i := by
   interval_cases i
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨11, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨11, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨11, by norm_num⟩
-  · exact ⟨17, by norm_num⟩
+  exacts [⟨3, by norm_num⟩, ⟨3, by norm_num⟩, ⟨3, by norm_num⟩, ⟨5, by norm_num⟩, ⟨5, by norm_num⟩, ⟨11, by norm_num⟩, ⟨3, by norm_num⟩, ⟨11, by norm_num⟩, ⟨5, by norm_num⟩, ⟨3, by norm_num⟩, ⟨3, by norm_num⟩, ⟨5, by norm_num⟩, ⟨3, by norm_num⟩, ⟨11, by norm_num⟩, ⟨17, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases35 (i : ℕ) (lo : 35 ≤ i) (hi : i ≤ 49) : Row i := by
   interval_cases i
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨11, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨11, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨11, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
+  exacts [⟨3, by norm_num⟩, ⟨3, by norm_num⟩, ⟨3, by norm_num⟩, ⟨11, by norm_num⟩, ⟨3, by norm_num⟩, ⟨3, by norm_num⟩, ⟨3, by norm_num⟩, ⟨3, by norm_num⟩, ⟨11, by norm_num⟩, ⟨5, by norm_num⟩, ⟨11, by norm_num⟩, ⟨5, by norm_num⟩, ⟨3, by norm_num⟩, ⟨5, by norm_num⟩, ⟨3, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases50 (i : ℕ) (lo : 50 ≤ i) (hi : i ≤ 64) : Row i := by
   interval_cases i
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨17, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨11, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨11, by norm_num⟩
+  exacts [⟨3, by norm_num⟩, ⟨5, by norm_num⟩, ⟨5, by norm_num⟩, ⟨5, by norm_num⟩, ⟨3, by norm_num⟩, ⟨3, by norm_num⟩, ⟨17, by norm_num⟩, ⟨3, by norm_num⟩, ⟨5, by norm_num⟩, ⟨11, by norm_num⟩, ⟨3, by norm_num⟩, ⟨5, by norm_num⟩, ⟨3, by norm_num⟩, ⟨5, by norm_num⟩, ⟨11, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases65 (i : ℕ) (lo : 65 ≤ i) (hi : i ≤ 69) : Row i := by
   interval_cases i
-  · exact ⟨17, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨11, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
+  exacts [⟨17, by norm_num⟩, ⟨5, by norm_num⟩, ⟨11, by norm_num⟩, ⟨5, by norm_num⟩, ⟨3, by norm_num⟩]
+end
+end
 
 set_option maxHeartbeats 1500000 in
 private theorem allCases (i : ℕ) (lo : 20 ≤ i) (hi : i ≤ 69) : Row i := by
@@ -93,4 +46,4 @@ theorem OMA.solution : OMA.R_OeisA103151_conjecture_R1_H2_R1_H1_R1_H2_R1.H1 := b
   dsimp at h
   rw [show 6 * (n/6) + 2 = n by omega] at h
   unfold a
-  exact Finset.card_pos.mpr ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr h.1, h.2⟩⟩
+  exact card_pos.2 ⟨p, mem_filter.2 ⟨mem_range.2 h.1, h.2⟩⟩

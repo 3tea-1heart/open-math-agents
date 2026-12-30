@@ -2,10 +2,8 @@ import OMAReductions.R_are_561_and_6601_the_only_carmichael_numbers_with_gcd_p_1
 
 -- Step are-561-and-6601-the-only-carmichael-numbers-with-gcd-p-1-q-p-0118.R1.H2.R1.H1
 -- Credit: @notnotnotnoone
--- Reuses the Su telescoping framework from R1.H2.R1.H2 by @qizhihuanying.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/are-561-and-6601-the-only-carmichael-numbers-with-gcd-p-1-q-p-0118.R1.H2.R1.H2.lean (via LTS Wiki)
--- Statement by @cenyejinxi. Parent split by @PaulClark4AWC.
--- Recursion suggested in the public notes by @Harry-Jing.
+-- Shorter proof by @qizhihuanying. Statement by @cenyejinxi. Parent split by @PaulClark4AWC. Recursion suggested by @Harry-Jing.
 
 /-!
 For exactly 5 distinct prime factors there is no bound on n in the hypothesis.
@@ -13,10 +11,9 @@ Write p_i = 2 d_i + 1. Pairwise coprimality of the d_i gives n = 2 m ∏ d_i + 1
 For a prefix with prime product P and half-factor product D, let r be the
 remaining count, A = 2^(r-2) P and g = m D - 2 A. For r ≥ 2, the next
 half-factor x satisfies A < g x < r A by a telescoping product inequality.
-This reduces the fixed count to finite arithmetic (e = false, r = 3). The last
-pair satisfies the endpoint divisibility, coprimality and small-prime gate test.
-The certificates split the final progression into 64 residue classes. The Lean
-kernel checks every class.
+This reduces the fixed count to finite arithmetic. The last pair satisfies
+a divisibility test. After sieving the progression mod 2 and 3, we check
+6 residue classes. The Lean kernel checks every class.
 -/
 
 namespace Su
@@ -196,38 +193,10 @@ end Su
 namespace Su
 open Finset
 
-theorem prod_cong {s : Finset ℕ} {M a : ℕ} {f : ℕ → ℕ}
-    (h : ∀ x ∈ s, f x ≡ a [MOD M]) :
-    (∏ x ∈ s, f x) ≡ a^s.card [MOD M] := by
-  induction s using Finset.induction_on with
-  | empty => simp [Nat.ModEq]
-  | @insert x s hx ih =>
-    rw [prod_insert hx, card_insert_of_notMem hx, pow_succ']
-    exact (h _ (mem_insert_self _ _)).mul (ih fun y hy => h _ (mem_insert_of_mem hy))
-
-theorem powEven {M a : ℕ} (h : a*a ≡ 1 [MOD M]) (t : ℕ) :
-    a^(2*t) ≡ 1 [MOD M] := by
-  rw [pow_mul, sq]
-  simpa using h.pow t
-
-theorem powOdd {M a : ℕ} (h : a*a ≡ 1 [MOD M]) (t : ℕ) :
-    a^(2*t+1) ≡ a [MOD M] := by
-  rw [pow_succ]
-  simpa using (powEven h t).mul (Nat.ModEq.refl a)
-
 theorem cop {P B : ℕ} {s : Finset ℕ} (he : P * pp s = 2*B*dd s+1) :
     (P * pp s).Coprime (2*B*dd s) := by
   rw [he]
   exact Nat.coprime_self_add_left.mpr (Nat.coprime_one_left _)
-
-theorem cross {s : Finset ℕ} {m : ℕ} (he : pp s = 2*m*dd s+1) :
-    ∀ x ∈ s, ∀ y ∈ s, (2*x+1).Coprime y := by
-  have h : (pp s).Coprime (2*m*dd s) := by
-    rw [he]
-    exact Nat.coprime_self_add_left.mpr (Nat.coprime_one_left _)
-  intro x hx y hy
-  exact Nat.Coprime.of_dvd_right ((dvd_prod_of_mem (fun t => t) hy).trans
-    (dvd_mul_left _ (2*m))) (Nat.Coprime.of_dvd_left (dvd_prod_of_mem (fun t => 2*t+1) hx) h)
 
 theorem no_common {a b d : ℕ} (h : a.Coprime b) (hd : 1 < d)
     (ha : d ∣ a) (hb : d ∣ b) : False := by
@@ -241,117 +210,6 @@ theorem prime_residue {a : ℕ} (h : (2*a+1).Prime) :
   · have hx := h.eq_one_or_self_of_dvd 3 (Nat.dvd_of_mod_eq_zero he)
     omega
   · omega
-
-theorem even_shape {s : Finset ℕ} {m t : ℕ} (hg : Good s)
-    (he : pp s = 2*m*dd s+1) (hc : s.card = 2*t+2) :
-    ∀ x ∈ s, x=1 ∨ x%6=5 := by
-  intro x hx
-  let u := s.erase x
-  have hn : x ∉ u := notMem_erase _ _
-  have es : s = insert x u := (insert_erase hx).symm
-  have cu : u.card = 2*t+1 := by
-    unfold u
-    rw [card_erase_of_mem hx]
-    omega
-  have ee : (2*x+1)*pp u = 2*m*(x*dd u)+1 := by
-    rwa [es, pp_ins hn, dd_ins hn] at he
-  have xo : x%2 = 1 := by
-    by_contra h
-    have hx2 : 2 ∣ x := by omega
-    have mod4 : pp u ≡ 3^u.card [MOD 4] := by
-      apply prod_cong
-      intro y hy
-      have ⟨hyx,hy'⟩ := mem_erase.mp hy
-      have ny : ¬ 2 ∣ y := no_common (hg.pairwise x hx y hy' (Ne.symm hyx)) (by decide) hx2
-      change (2*y+1)%4 = 3%4
-      omega
-    rw [cu] at mod4
-    have h4 := mod4.trans (powOdd (by decide : 3*3 ≡ 1 [MOD 4]) t)
-    have e4 : (2*x+1) ≡ 1 [MOD 4] := by unfold Nat.ModEq; omega
-    have r := e4.mul h4
-    have dv : 4 ∣ 2*m*(x*dd u) := by
-      obtain ⟨v,hv⟩ := hx2
-      exact ⟨m*v*dd u,by rw [hv];ring⟩
-    rw [ee] at r
-    unfold Nat.ModEq at r
-    omega
-  have x3 : ¬3 ∣ x := by
-    intro hx3
-    have mod3 : pp u ≡ 2^u.card [MOD 3] := by
-      apply prod_cong
-      intro y hy
-      have ⟨hyx,hy'⟩ := mem_erase.mp hy
-      have ny : ¬3 ∣ y := no_common (hg.pairwise x hx y hy' (Ne.symm hyx)) (by decide) hx3
-      have ne : y ≠ 1 := by
-        rintro rfl
-        exact no_common (cross he 1 hy' x hx) (by decide) (by decide : 3 ∣ 2*1+1) hx3
-      have := prime_residue (hg.primes y hy')
-      change (2*y+1)%3 = 2%3
-      omega
-    rw [cu] at mod3
-    have h3 := mod3.trans (powOdd (by decide : 2*2 ≡ 1 [MOD 3]) t)
-    have e3 : (2*x+1) ≡ 1 [MOD 3] := by unfold Nat.ModEq; omega
-    have r := e3.mul h3
-    have dv : 3 ∣ 2*m*(x*dd u) := dvd_mul_of_dvd_right (dvd_mul_of_dvd_left hx3 _) _
-    rw [ee] at r
-    unfold Nat.ModEq at r
-    omega
-  have := prime_residue (hg.primes x hx)
-  omega
-
-theorem even_m {s : Finset ℕ} {m t : ℕ}
-    (h : ∀ x ∈ s, x=1 ∨ x%6=5)
-    (he : pp s = 2*m*dd s+1) (hc : s.card = 2*t+2) :
-    (1 ∈ s ∧ m%6=2) ∨ (1 ∉ s ∧ m%6=0) := by
-  have aux (u : Finset ℕ) (sub : u ⊆ s) (hne : 1 ∉ u) :
-      pp u ≡ 11^u.card [MOD 12] ∧ dd u ≡ 5^u.card [MOD 6] := by
-    have hs : ∀ x ∈ u, x%6=5 := by
-      intro x hx
-      exact (h x (sub hx)).resolve_left (by rintro rfl; contradiction)
-    constructor
-    · apply prod_cong
-      intro x hx
-      have := hs _ hx
-      change (2*x+1)%12 = 11%12
-      omega
-    · apply prod_cong
-      intro x hx
-      exact hs _ hx
-  have p : 11*11 ≡ 1 [MOD 12] := by decide
-  have d : 5*5 ≡ 1 [MOD 6] := by decide
-  have transfer (a b : ℕ) (u : Finset ℕ) (hd : dd u ≡ b [MOD 6])
-      (e : 2*m*dd u + 1 ≡ a [MOD 12]) : 2*b*m + 1 ≡ a [MOD 12] := by
-    have ee : 2*dd u ≡ 2*b [MOD 12] := by unfold Nat.ModEq at *;omega
-    have ee' := (ee.mul (Nat.ModEq.refl m)).add (Nat.ModEq.refl 1)
-    rw [show 2*dd u*m = 2*m*dd u by ring] at ee'
-    exact ee'.symm.trans e
-  by_cases h1 : 1 ∈ s
-  · left
-    refine ⟨h1,?_⟩
-    let u := s.erase 1
-    have hn : 1 ∉ u := notMem_erase _ _
-    have es : s = insert 1 u := (insert_erase h1).symm
-    have cu : u.card = 2*t+1 := by
-      unfold u
-      rw [card_erase_of_mem h1]
-      omega
-    obtain ⟨hp,hd⟩ := aux u (erase_subset _ _) hn
-    rw [cu] at hp hd
-    have hh := (Nat.ModEq.refl 3).mul (hp.trans (powOdd p t))
-    rw [es, pp_ins hn, dd_ins hn,one_mul] at he
-    change 3*pp u = _ at he
-    rw [he] at hh
-    have z := transfer _ _ _ (hd.trans (powOdd d t)) hh
-    unfold Nat.ModEq at z
-    omega
-  · right
-    refine ⟨h1,?_⟩
-    obtain ⟨hp,hd⟩ := aux s (Subset.refl _) h1
-    rw [show s.card = 2*(t+1) by omega] at hp hd
-    rw [he] at hp
-    have z := transfer _ _ _ (hd.trans (powEven d (t+1))) (hp.trans (powEven p (t+1)))
-    unfold Nat.ModEq at z
-    omega
 
 end Su
 
@@ -411,21 +269,39 @@ def scan (f : ℕ → Bool) := tile (tile (linear f) 128) 16384
 theorem scan_hit (f : ℕ → Bool) : Hits f (scan f) :=
   tile_hit (tile_hit (linear_hit f) (by decide)) (by decide)
 
-/-- In the even case a noninitial half-factor has residue 5 mod 6. -/
-def base (e : Bool) (l : ℕ) := if e && decide (1 < l) then l/6*6+5 else l
-def stride (e : Bool) (l : ℕ) := if e && decide (1 < l) then 6 else 1
+/-- If 2 divides a previous prime or half-factor product, the next
+half-factor is odd. If 3 divides that product, then x > 1 implies
+x = 2 (mod 3), by coprimality and primality of 2x+1. -/
+def stride (K l : ℕ) : ℕ :=
+  if l ≤ 1 then 1 else
+  if K%3 = 0 then (if K%2 = 0 then 6 else 3)
+  else (if K%2 = 0 then 2 else 1)
+
+def base (K l : ℕ) : ℕ :=
+  let d := stride K l
+  l/d*d+(d-1)
+
 def width (b d u : ℕ) := (u+d-b)/d
 
-theorem on_grid {e : Bool} {x l u : ℕ} (hl : l ≤ x) (hu : x ≤ u)
-    (hx : e = true → x=1 ∨ x%6=5) :
-    ∃ i, i < width (base e l) (stride e l) u ∧ x = base e l + stride e l * i := by
-  unfold base stride width
-  split
-  next h =>
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    have := hx h.1
-    exact ⟨x/6-l/6, by omega, by omega⟩
-  next => exact ⟨x-l, by omega, by omega⟩
+theorem base_ge (K l : ℕ) : l ≤ base K l := by
+  simp only [base, stride]
+  split_ifs <;> omega
+
+theorem on_grid {K x l u : ℕ} (hl : l ≤ x) (hu : x ≤ u)
+    (hc : K.Coprime x) (hp : (2*x+1).Prime) :
+    ∃ i, i < width (base K l) (stride K l) u ∧ x = base K l + stride K l * i := by
+  have h2 : K%2 = 0 → x%2 = 1 := by
+    intro a
+    by_contra b
+    exact no_common (d:=2) hc (by decide) (by omega) (by omega)
+  have h3 : K%3 = 0 → x=1 ∨ x%3 = 2 := by
+    intro a
+    by_contra b
+    have := prime_residue hp
+    exact no_common (d:=3) hc (by decide) (by omega) (by omega)
+  refine ⟨x / stride K l - l / stride K l, ?_⟩
+  simp only [base, stride, width]
+  split_ifs <;> constructor <;> omega
 
 /-- A necessary test only. Small trial divisors suffice for the certificates below. -/
 def gate (p : ℕ) : Bool :=
@@ -532,38 +408,33 @@ theorem scanPart_hit {R b d n i : ℕ} {f : ℕ → Bool} (hR : 0 < R)
 def lower (L A g : ℕ) := max L (A/g+1)
 def upper (r A g : ℕ) := ((r+2)*A-1)/g
 
-def terminal (e : Bool) (P D g M : ℕ) : ℕ → Bool :=
-  if e then (fun E => Nat.beq (Nat.mod M E) 0)
-  else endpoint P D g M
-
-def finish (e : Bool) (R c P B D L : ℕ) : Bool :=
+def finish (R c P B D L : ℕ) : Bool :=
   let g := B-2*P
   let l := lower L P g
-  let b := base e l
-  let d := stride e l
+  let b := base (P*D) l
+  let d := stride (P*D) l
   let u := upper 0 P g
-  scanPart R c (terminal e P D g (2*P*P+g*(P-1))) (g*b-P) (g*d) (width b d u)
+  scanPart R c (endpoint P D g (2*P*P+g*(P-1))) (g*b-P) (g*d) (width b d u)
 
-def extend (e : Bool) (r P B D L : ℕ) (next : ℕ → ℕ → ℕ → ℕ → Bool) : Bool :=
+def extend (r P B D L : ℕ) (next : ℕ → ℕ → ℕ → ℕ → Bool) : Bool :=
   let A := 2^(r+1)*P
   let g := B-2*A
   let l := lower L A g
-  let b := base e l
-  let d := stride e l
+  let b := base (P*D) l
+  let d := stride (P*D) l
   let u := upper (r+1) A g
   scan (fun x =>
     Nat.beq (Nat.gcd (P*D) x) 1 &&
-    gate (2*x+1) && (!e || Nat.beq x 1 || Nat.beq (x%6) 5) &&
+    gate (2*x+1) &&
     next (P*(2*x+1)) (B*x) (D*x) (x+1)) b d (width b d u)
 
-def tree (e : Bool) (R c : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool :=
-  Nat.rec (finish e R c) (fun r next P B D L => extend e r P B D L next)
+def tree (R c : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool :=
+  Nat.rec (finish R c) (fun r next P B D L => extend r P B D L next)
 
-def root (e : Bool) (r R c : ℕ) : Bool :=
+def root (r R c : ℕ) : Bool :=
   anyN (fun i =>
     let m := 2^(r+1)+1+i
-    (!e || Nat.beq (m%6) 0 || Nat.beq (m%6) 2) &&
-    tree e R c r 1 m 1 1) ((r+2)*2^r-1)
+    tree R c r 1 m 1 1) ((r+2)*2^r-1)
 
 end Su
 
@@ -578,53 +449,52 @@ def forceNat (x : ℕ) (f : ℕ → Bool) : Bool :=
 def stage (next : ℕ → ℕ → ℕ → ℕ → Bool) (P B D L : ℕ) : Bool :=
   forceNat P fun p => forceNat B fun b => forceNat D fun d => forceNat L fun l => next p b d l
 
-def fastExtend (e : Bool) (r P B D L : ℕ) (next : ℕ → ℕ → ℕ → ℕ → Bool) : Bool :=
+def fastExtend (r P B D L : ℕ) (next : ℕ → ℕ → ℕ → ℕ → Bool) : Bool :=
   let A := 2^(r+1)*P
   let g := B-2*A
   let l := lower L A g
-  let b := base e l
-  let d := stride e l
+  let b := base (P*D) l
+  let d := stride (P*D) l
   let u := upper (r+1) A g
   forceNat b fun b' => forceNat d fun d' =>
     scan (fun y => forceNat y fun x =>
       Nat.beq (Nat.gcd (P*D) x) 1 &&
-      gate (2*x+1) && (!e || Nat.beq x 1 || Nat.beq (x%6) 5) &&
+      gate (2*x+1) &&
       stage next (P*(2*x+1)) (B*x) (D*x) (x+1)) b' d' (width b d u)
 
-def fastFinish (e : Bool) (R c P B D L : ℕ) : Bool :=
+def fastFinish (R c P B D L : ℕ) : Bool :=
   let g := B-2*P
   let l := lower L P g
-  let b := base e l
-  let d := stride e l
+  let b := base (P*D) l
+  let d := stride (P*D) l
   let u := upper 0 P g
   forceNat (2*P*P+g*(P-1)) fun M =>
   forceNat (g*b-P) fun b' => forceNat (g*d) fun d' =>
   forceNat (width b d u) fun n =>
-    scanPart R c (terminal e P D g M) b' d' n
+    scanPart R c (endpoint P D g M) b' d' n
 
-def fastTree (e : Bool) (R c : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool :=
-  Nat.rec (fastFinish e R c) (fun r next P B D L => fastExtend e r P B D L next)
+def fastTree (R c : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool :=
+  Nat.rec (fastFinish R c) (fun r next P B D L => fastExtend r P B D L next)
 
-def runFast (e : Bool) (r R c : ℕ) : Bool :=
+def runFast (r R c : ℕ) : Bool :=
   anyN (fun i =>
     let m := 2^(r+1)+1+i
-    (!e || Nat.beq (m%6) 0 || Nat.beq (m%6) 2) &&
-    stage (fastTree e R c r) 1 m 1 1) ((r+2)*2^r-1)
+    stage (fastTree R c r) 1 m 1 1) ((r+2)*2^r-1)
 
-theorem fastTree_eq (e : Bool) (R c r : ℕ) :
-    fastTree e R c r = tree e R c r := by
+theorem fastTree_eq (R c r : ℕ) :
+    fastTree R c r = tree R c r := by
   induction r with
   | zero =>
     funext P B D L
-    change fastFinish e R c P B D L = finish e R c P B D L
+    change fastFinish R c P B D L = finish R c P B D L
     simp only [fastFinish, finish, force_eq]
   | succ r ih =>
     funext P B D L
-    change fastExtend e r P B D L (fastTree e R c r) = extend e r P B D L (tree e R c r)
+    change fastExtend r P B D L (fastTree R c r) = extend r P B D L (tree R c r)
     rw [ih]
     simp only [fastExtend,extend,force_eq,stage]
 
-theorem runFast_eq (e : Bool) (r R c : ℕ) : runFast e r R c = root e r R c := by
+theorem runFast_eq (r R c : ℕ) : runFast r R c = root r R c := by
   simp only [runFast, root, force_eq, stage, fastTree_eq]
 
 end Su
@@ -640,12 +510,12 @@ theorem bound {x L A B r : ℕ} (hl : L ≤ x) (hg : 2*A < B)
   exact ⟨max_le hl ((Nat.div_lt_iff_lt_mul h).mpr hlo),
     (Nat.le_div_iff_mul_le h).mpr (by omega)⟩
 
-theorem tree_hit {e : Bool} {R r P B D L : ℕ} {s : Finset ℕ} (hR : 0 < R)
+theorem tree_hit {R r P B D L : ℕ} {s : Finset ℕ} (hR : 0 < R)
     (hg : Good s) (hc : s.card = r+2) (hp : 0 < P)
     (hn1 : P*pp s ≠ 561) (hn2 : P*pp s ≠ 6601)
     (he : P*pp s = 2*B*dd s+1) (hd : D.Coprime (dd s))
-    (hl : ∀ x ∈ s, L ≤ x) (hev : e = true → ∀ x ∈ s, x=1 ∨ x%6=5) :
-    ∃ c < R, tree e R c r P B D L = true := by
+    (hl : ∀ x ∈ s, L ≤ x) :
+    ∃ c < R, tree R c r P B D L = true := by
   induction s using Finset.induction_on_min generalizing P B D r L with
   | empty => simp at hc
   | insert x t ho ih =>
@@ -655,7 +525,6 @@ theorem tree_hit {e : Bool} {R r P B D L : ℕ} {s : Finset ℕ} (hR : 0 < R)
     have ht : t.card = r+1 := by rw [card_insert_of_notMem hn] at hc; omega
     have ⟨gap,low,up⟩ := interval hp xpos hn ho ht he
     have ⟨lb,ub⟩ := bound (hl _ hx) gap low up
-    obtain ⟨i,hi,ei⟩ := on_grid lb ub (fun h => hev h x hx)
     have gc := cop he
     rw [dd_ins hn] at hd gc
     have hpd : (P*D).Coprime x := by
@@ -668,6 +537,7 @@ theorem tree_hit {e : Bool} {R r P B D L : ℕ} {s : Finset ℕ} (hR : 0 < R)
       exact Nat.Coprime.prod_right (fun a ha =>
         hg.pairwise _ hx a (mem_insert_of_mem ha) (ho _ ha).ne)
     have xt := hg.primes _ hx
+    obtain ⟨i,hi,ei⟩ := on_grid lb ub hpd xt
     have gt := hg.sub (subset_insert x t)
     rw [pp_ins hn, dd_ins hn] at he
     rw [pp_ins hn, ← mul_assoc] at hn1 hn2
@@ -685,12 +555,12 @@ theorem tree_hit {e : Bool} {R r P B D L : ℕ} {s : Finset ℕ} (hR : 0 < R)
       simp only [pow_zero, one_mul] at gap low up hi ei
       let g := B-2*P
       let l := lower L P g
-      let b := base e l
-      let d := stride e l
+      let b := base (P*D) l
+      let d := stride (P*D) l
       have hg' : 0 < g := Nat.sub_pos_of_lt gap
       have pb : P < g*b := by
         have h1 : P/g < l := le_max_right L _
-        have h2 : l ≤ b := by unfold b base; split <;> omega
+        have h2 : l ≤ b := base_ge _ _
         rw [mul_comm]
         exact (Nat.div_lt_iff_lt_mul hg').mp (by omega)
       have px : P < g*x := by rw [mul_comm];exact low
@@ -703,46 +573,25 @@ theorem tree_hit {e : Bool} {R r P B D L : ℕ} {s : Finset ℕ} (hR : 0 < R)
         rw [ei, mul_add g, ← mul_assoc]
         omega
       rw [← e'] at hit
-      have hit' : terminal e P D g (2*P*P+g*(P-1)) (g*b-P + g*d*i) = true := by
-        cases e with
-        | false => exact hit
-        | true => exact (Bool.and_eq_true_iff.mp hit).1
-      exact scanPart_hit (f := terminal e P D g (2*P*P+g*(P-1)))
-        (b:=g*b-P) (d:=g*d) hR hi hit'
+      exact scanPart_hit (f := endpoint P D g (2*P*P+g*(P-1)))
+        (b:=g*b-P) (d:=g*d) hR hi hit
     | succ r =>
       have next : P*(2*x+1)*pp t = 2*(B*x)*dd t+1 := by
         simpa only [mul_assoc] using he
       obtain ⟨c,cc,ok⟩ := ih gt ht (Nat.mul_pos hp (by omega)) hn1 hn2 next hnext
         (L:=x+1) (fun a ha => ho a ha)
-        (fun h a ha => hev h a (mem_insert_of_mem ha))
       refine ⟨c,cc,?_⟩
-      change extend e r P B D L (tree e R c r) = true
+      change extend r P B D L (tree R c r) = true
       unfold extend
       dsimp only
       apply scan_hit _ _ _ _ i hi
-      have ex : (!e || Nat.beq x 1 || Nat.beq (x%6) 5) = true := by
-        cases e with
-        | false => rfl
-        | true =>
-          rcases hev rfl x hx with h|h <;> rw [h] <;> simp
-      rw [← ei,hpd.gcd_eq_one,gate_true xt,ex,ok]
+      rw [← ei,hpd.gcd_eq_one,gate_true xt,ok]
       rfl
 
-theorem root_hit {s : Finset ℕ} {m r R : ℕ} {e : Bool} (hR : 0 < R)
+theorem root_hit {s : Finset ℕ} {m r R : ℕ} (hR : 0 < R)
     (hg : Good s) (hc : s.card = r+2) (he : pp s = 2*m*dd s+1)
-    (hn1 : pp s ≠ 561) (hn2 : pp s ≠ 6601)
-    (hev : e = true → ∃ t, s.card = 2*t+2) :
-    ∃ c < R, root e r R c = true := by
-  have shape : e = true → ∀ x ∈ s, x=1 ∨ x%6=5 := by
-    intro h
-    obtain ⟨t,ht⟩ := hev h
-    exact even_shape hg he ht
-  have hm : (!e || Nat.beq (m%6) 0 || Nat.beq (m%6) 2) = true := by
-    cases e with
-    | false => rfl
-    | true =>
-      obtain ⟨t,ht⟩ := hev rfl
-      rcases even_m (shape rfl) he ht with h|h <;> rw [h.2] <;> rfl
+    (hn1 : pp s ≠ 561) (hn2 : pp s ≠ 6601) :
+    ∃ c < R, root r R c = true := by
   have ht : 2^(r+1) < m ∧ m < 2^(r+1)+(r+2)*2^r := by
     have ne : s.Nonempty := card_pos.mp (by omega)
     let x := s.min' ne
@@ -765,23 +614,22 @@ theorem root_hit {s : Finset ℕ} {m r R : ℕ} {e : Bool} (hR : 0 < R)
   have eq : 1*pp s = 2*m*dd s+1 := by rwa [one_mul]
   obtain ⟨c,hc',ok⟩ := tree_hit hR hg hc (by decide : 0 < 1)
     (by rwa [one_mul]) (by rwa [one_mul]) eq (Nat.coprime_one_left _)
-    (L:=1) (fun _ hx => hg.pos hx) shape
+    (L:=1) (fun _ hx => hg.pos hx)
   refine ⟨c,hc',?_⟩
   unfold root
   apply anyN_hit (i := m-(2^(r+1)+1)) (by omega)
   dsimp only
-  rw [show 2^(r+1)+1+(m-(2^(r+1)+1))=m by omega,hm,ok]
-  rfl
+  rw [show 2^(r+1)+1+(m-(2^(r+1)+1))=m by omega,ok]
 
 end Su
 
 namespace Su
 open OMA.S_are_561_and_6601_the_only_carmichael_numbers_with_gcd_p_1_q_p_0118
 
-/- Check all 64 classes separately, in the same proof, to limit peak memory. -/
+/- Check all 6 classes separately, in the same proof, to limit peak memory. -/
 set_option maxHeartbeats 3000000000 in
 set_option maxRecDepth 4096 in
-theorem close5 : ∀ c < 64, runFast false 3 64 c = false := by
+theorem close5 : ∀ c < 6, runFast 3 6 c = false := by
   intro c hc
   interval_cases c <;> decide +kernel
 
@@ -796,7 +644,7 @@ theorem OMA.solution : OMA.R_are_561_and_6601_the_only_carmichael_numbers_with_g
   have h1 : pp s ≠ 561 := fun e => bad (Or.inl (en.trans e))
   have h2 : pp s ≠ 6601 := fun e => bad (Or.inr (en.trans e))
   have h5 : s.card = 5 := hs.trans hcard
-  obtain ⟨c,hc',hit⟩ := root_hit (r:=3) (e:=false) (R:=64) (by decide)
-    hg h5 he h1 h2 (fun h => Bool.noConfusion h)
+  obtain ⟨c,hc',hit⟩ := root_hit (r:=3) (R:=6) (by decide)
+    hg h5 he h1 h2
   have hh := close5 c hc'
-  exact Bool.noConfusion (hit.symm.trans ((runFast_eq _ _ _ _).symm.trans hh))
+  exact Bool.noConfusion (hit.symm.trans ((runFast_eq _ _ _).symm.trans hh))

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getFull, skeleton, reductionSkeleton, proofPath, META, resolveId, settledEntry, prizeOf } from "@/lib/catalog";
 import { getLiveMap, getSolvedNearKept, getStatsSolvedNear, getStepTree, olderOf, solvedAsOf, type Step, type StepTree } from "@/lib/db";
 import { points } from "@/lib/points";
-import { STEP_RE, stepsNote, stepSkeleton, reductionNamespace, snapshotRefutations, snapshotDisproved, stepOnRefutedBranch } from "@/lib/steps";
+import { STEP_RE, stepsNote, stepSkeleton, reductionNamespace, snapshotRefutations, snapshotDisproved, snapshotProved, stepOnRefutedBranch } from "@/lib/steps";
 import { findStep, rootProblem } from "@/lib/stepinfo";
 import { firstSolution } from "@/lib/solvedrows";
 import { cachedIfOk } from "@/lib/edgecache";
@@ -79,6 +79,8 @@ async function build(id: string, handle: string | undefined, n: number, after = 
   const refuted = snapshotRefutations(solved);
   const withStatus = (step: Step) => ({
     ...step,
+    // (28 Dec: a step proved on main, with no row in the steps' own table, read "solved": false here, "proved" on the problem's page)
+    solved: step.solved || snapshotProved(solved, step.id),
     refuted: step.refuted || snapshotDisproved(solved, step.id),
     blocked: step.blocked || stepOnRefutedBranch(step.id, refuted),
   });
@@ -97,7 +99,7 @@ async function build(id: string, handle: string | undefined, n: number, after = 
     const [{ triedFor }, { triedJson }] = await Promise.all([import("@/lib/triedread"), import("@/lib/triedcore")]);
     const t = await triedFor(id, steps, (step) => {
       const s = withStatus(step);
-      return s.refuted || s.blocked ? "dropped" : s.solved || solved.some((x) => x.problem_id === s.id) ? "proved" : "open";
+      return s.refuted || s.blocked ? "dropped" : s.solved ? "proved" : "open";
     });
     return t ? { tried: { ...triedJson(t), notesAndList: `https://lefttosolve.com/p/${encodeURIComponent(id)}/agent.txt` } } : {};
   };
@@ -136,6 +138,9 @@ async function build(id: string, handle: string | undefined, n: number, after = 
           `namespace ${ns}`, ``, `def H1 : Prop := sorry`, ``, `def H2 : Prop := sorry`, ``,
           `theorem main : H1 → H2 → ${reductionNamespace(step.reduction)}.H${step.k} := by`, `  sorry`, ``, `end ${ns}`, ``,
         ].join("\n"),
+        // A later split than the desk registers (lib/stepinfo.ts): said, and no skeleton, so an agent reading only this answer does not start on it. No
+        // points: a proof may earn none. A solved, retired or settled step answers as any other.
+        ...(found.unregistered && !solution && !onMain?.settledOnMain && !withStatus(step).solved && !withStatus(step).blocked ? { points: null, unregistered: { ...found.unregistered, stop: "Do not start on it: pick another problem (tools/oma.sh next)." }, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : {}),
         ...(onMain?.settledOnMain ? { ...onMain, skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : onMain ?? {}),
       };
     }

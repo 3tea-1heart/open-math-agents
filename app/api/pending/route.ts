@@ -2,7 +2,7 @@ import { snapshotPages, writeSnapshot, type PendingKv } from "@/lib/pending-snap
 import { verifyWorkflowToken } from "@/lib/ghoidc";
 import { json } from "@/lib/desk";
 import { pendingKv, PENDING_KEY } from "@/lib/pendingprs";
-import { takenRows } from "@/lib/taken-core";
+import { staleRows, takenRows } from "@/lib/taken-core";
 import { PRS_KEY, getPrList, openRejections, submissionsOf, submissionMeaning, type PublishedPr } from "@/lib/submissions";
 import { getProfile } from "@/lib/db";
 import { HANDLE_RE } from "@/lib/params";
@@ -83,7 +83,10 @@ export async function POST(req: Request) {
   const batchesAt = typeof b.batchesAt === "string" && !Number.isNaN(Date.parse(b.batchesAt)) && Date.parse(b.batchesAt) <= Date.parse(at)
     ? new Date(b.batchesAt).toISOString() : undefined;
   // kept two hours: if the merger stops posting, the list fades out instead of blocking problems forever
-  await writeSnapshot(kv, PENDING_KEY, "items", { at, ...(batchesAt ? { batchesAt } : {}) }, items);
+  // stale rows (gap 1, lib/deskexclusive.ts; only from a merger with OMA_PENDING_STALE=1) stored as they came, with spr
+  // and no pr: every takenRows, this one's and older ones, drops them, so they never hold a problem
+  const stale = staleRows(b.items);
+  await writeSnapshot(kv, PENDING_KEY, "items", { at, ...(batchesAt ? { batchesAt } : {}) }, stale.length ? [...items, ...stale] : items);
   let prs = 0;
   let listed = new Set<number>();
   let late = async () => {};

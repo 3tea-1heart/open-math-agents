@@ -98,7 +98,9 @@ export function bestCertified(p: { id?: string; verify: string; target?: unknown
   const upT = parseQ(t.beat?.upper ?? t.known?.[1] ?? undefined);
   const out: Best[] = [];
   const ordered = results.filter((r) => r.verify === "certified" && r.outcome === "certified")
-    .slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.pr - b.pr));   // ties: the earliest wins
+    .slice().sort((a, b) => (a.pr || Infinity) - (b.pr || Infinity) || 0);
+  // ties: the earliest FILED wins (the lower pull request number), never the first merged: `date` is the merge date.
+  // (0: no pull request known, last)
   for (const [side, thr] of [["lower", lowT], ["upper", upT]] as const) {
     if (!thr) continue;
     let best: { q: Q; r: BiologyResult } | null = null;

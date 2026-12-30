@@ -1,50 +1,96 @@
 import OMAStatements.S_oeis_a076935
 
-namespace OMA.S_oeis_a076935
+open OMA.S_oeis_a076935
 
+-- Bit i records the increase at i. Build the certificate by joining
+-- repeated blocks of increments, with earlier bits at the low end.
+private def D : ℕ :=
+  let w2 := 0 + (1 <<< 1)
+  let w3 := w2 + (w2 <<< 2)
+  let w4 := 1 + (w3 <<< 1)
+  let w5 := w2 + (w4 <<< 2)
+  let w6 := w5 + (w4 <<< 7)
+  let w7 := 1 + (w6 <<< 1)
+  let w8 := w7 + (w3 <<< 13)
+  let w9 := w8 + (w4 <<< 17)
+  let w10 := w9 + (w7 <<< 22)
+  let w11 := w2 + (w10 <<< 2)
+  let w12 := w11 + (w5 <<< 37)
+  let w13 := w7 + (w12 <<< 13)
+  let w14 := w6 + (w13 <<< 12)
+  let w15 := w14 + (w7 <<< 69)
+  let w16 := w10 + (w15 <<< 35)
+  let w17 := w13 + (w16 <<< 57)
+  let w18 := w17 + (w10 <<< 174)
+  let w19 := w16 + (w18 <<< 117)
+  let w20 := w19 + (w11 <<< 326)
+  let w21 := w16 + (w20 <<< 117)
+  let w22 := w12 + (w21 <<< 44)
+  let w23 := w22 + (w14 <<< 524)
+  let w24 := w15 + (w18 <<< 82)
+  let w25 := w24 + (w23 <<< 291)
+  let w26 := w21 + (w25 <<< 480)
+  let w27 := w16 + (w17 <<< 117)
+  let w28 := w26 + (w27 <<< 1364)
+  let w29 := w19 + (w23 <<< 326)
+  let w30 := w29 + (w28 <<< 919)
+  let w31 := w25 + (w30 <<< 884)
+  let w32 := w19 + (w22 <<< 326)
+  let w33 := w20 + (w31 <<< 363)
+  let w34 := w30 + (w33 <<< 2574)
+  let w35 := w32 + (w25 <<< 850)
+  let w36 := w34 + (w35 <<< 6395)
+  let w37 := w32 + (w31 <<< 850)
+  let w38 := w37 + (w36 <<< 4308)
+  let t0 := w5 + (1 <<< 7)
+  let t1 := 1 + (t0 <<< 1)
+  let t2 := w2 + (t1 <<< 2)
+  let t3 := w7 + (t2 <<< 13)
+  let t4 := w16 + (t3 <<< 117)
+  let t5 := w16 + (t4 <<< 117)
+  let t6 := w12 + (t5 <<< 44)
+  let t7 := w24 + (t6 <<< 291)
+  let t8 := w20 + (t7 <<< 363)
+  let t9 := w28 + (t8 <<< 1655)
+  let t10 := w36 + (t9 <<< 8129)
+  let t11 := w30 + (t10 <<< 2574)
+  let t12 := w26 + (t11 <<< 1364)
+  let t13 := w38 + (t12 <<< 12437)
+  let t14 := w33 + (t13 <<< 3821)
+  let t15 := w28 + (t14 <<< 1655)
+  let t16 := w38 + (t15 <<< 12437)
+  let t17 := w34 + (t16 <<< 6395)
+  let t18 := w34 + (t17 <<< 6395)
+  let t19 := w26 + (t18 <<< 1364)
+  let t20 := w35 + (t19 <<< 1734)
+  let t21 := w27 + (t20 <<< 291)
+  let t22 := w14 + (t21 <<< 69)
+  let t23 := w11 + (t22 <<< 37)
+  let t24 := w10 + (t23 <<< 35)
+  let t25 := w7 + (t24 <<< 13)
+  let t26 := w5 + (t25 <<< 7)
+  let t27 := w3 + (t26 <<< 4)
+  t27
 
-/-- The increments of A076935: bit m is a(m) - a(m-1) for 1 <= m <= 61371 (bit 1 is a(1) = 1). -/
-def D : ℕ := 0xd6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5ad5adad56b6ad6d6ab5b5adad5adad56b6ad6d6b56b6b55adad5adad56b6ad6d6b6b56b6b55adab5b5ad5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d5adad56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6d6ad6d6ab5b56b6b5ab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5aad6d6b6b56b6b55adab5b5ad5adad56b6b56b6b55adab5b5adad5adad56b6ad6d6b56b6b55adad6d6ad6d6ab5b56b6b5ab5b5aad6d6ad6d6ab5b56b6b5b5ab5b5aad6d5adad6ad6d6ab5b5ab5b5aad6d5adad6ad6d6ab5b56b6b55adad6d6a
-
-/-- Bit i of T as a number 0 or 1. -/
-def bitv (T i : ℕ) : ℕ := (T >>> i) % 2
+private def bitv (T i : ℕ) : ℕ := (T >>> i) % 2
 
 /-- Prefix sums: A T m = bits 1..m of T. -/
-def A (T : ℕ) : ℕ → ℕ
+private def A (T : ℕ) : ℕ → ℕ
   | 0 => 0
   | m + 1 => A T m + bitv T (m + 1)
 
 /-- How much a pointer at s advances when the pointer it reads advances by b: bit s + 1 if b = 1. -/
-def u (T b s : ℕ) : ℕ := cond (Nat.beq b 1) (bitv T (s + 1)) 0
+private def u (T b s : ℕ) : ℕ := cond (Nat.beq b 1) (bitv T (s + 1)) 0
 
-/-- The streaming check from step n with pointer state s1..s5, ending in the state e1..e5. -/
-def run (T : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, _, s1, s2, s3, s4, s5, e1, e2, e3, e4, e5 =>
-    Nat.beq s1 e1 && Nat.beq s2 e2 && Nat.beq s3 e3 && Nat.beq s4 e4 && Nat.beq s5 e5
-  | fuel + 1, n, s1, s2, s3, s4, s5, e1, e2, e3, e4, e5 =>
-    Nat.beq (s1 + bitv T n + s1 + s3 + s5) (n + s2 + s4) &&
-      run T fuel (n + 1) (s1 + bitv T n) (s2 + u T (bitv T n) s1)
-        (s3 + u T (u T (bitv T n) s1) s2) (s4 + u T (u T (u T (bitv T n) s1) s2) s3)
-        (s5 + u T (u T (u T (u T (bitv T n) s1) s2) s3) s4) e1 e2 e3 e4 e5
+private lemma bitv_le (T i : ℕ) : bitv T i ≤ 1 := by unfold bitv; omega
 
-/-- The pointer invariant at step n. -/
-def Inv (T n s1 s2 s3 s4 s5 : ℕ) : Prop :=
-  s1 = A T (n - 1) ∧ s2 = A T s1 ∧ s3 = A T s2 ∧ s4 = A T s3 ∧ s5 = A T s4
-
-/-- The recurrence of A076935 for A T at m. -/
-def Rec (T m : ℕ) : Prop :=
-  (A T m : ℤ) = m - A T (m - 1) + A T (A T (m - 1)) - A T (A T (A T (m - 1))) +
-    A T (A T (A T (A T (m - 1)))) - A T (A T (A T (A T (A T (m - 1)))))
-
-lemma bitv_le (T i : ℕ) : bitv T i ≤ 1 := by unfold bitv; omega
-
-lemma u_le (T b s : ℕ) : u T b s ≤ 1 := by
+private lemma u_le (T b s : ℕ) : u T b s ≤ 1 := by
   unfold u
   cases Nat.beq b 1
   · simp
   · exact bitv_le T (s + 1)
 
-lemma A_le (T m : ℕ) : A T m ≤ m := by
+private lemma A_le (T m : ℕ) : A T m ≤ m := by
   induction m with
   | zero => simp [A]
   | succ m ih =>
@@ -52,122 +98,70 @@ lemma A_le (T m : ℕ) : A T m ≤ m := by
     simp only [A]
     omega
 
-lemma adv (T s b : ℕ) (hb : b ≤ 1) : A T (s + b) = A T s + u T b s := by
+private lemma adv (T s b : ℕ) (hb : b ≤ 1) : A T (s + b) = A T s + u T b s := by
   rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
   · rfl
   · simp [u, A]
 
-theorem run_spec {T fuel n s1 s2 s3 s4 s5 e1 e2 e3 e4 e5 : ℕ}
-    (h : run T fuel n s1 s2 s3 s4 s5 e1 e2 e3 e4 e5 = true) (hn : 1 ≤ n)
-    (hi : Inv T n s1 s2 s3 s4 s5) :
-    (∀ m, n ≤ m → m < n + fuel → Rec T m) ∧ Inv T (n + fuel) e1 e2 e3 e4 e5 := by
-  induction fuel generalizing n s1 s2 s3 s4 s5 with
-  | zero =>
-    simp only [run, Bool.and_eq_true, Nat.beq_eq] at h
-    obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
-    subst h1 h2 h3 h4 h5
-    exact ⟨fun m h1 h2 => by omega, by simpa using hi⟩
-  | succ fuel ih =>
-    simp only [run, Bool.and_eq_true, Nat.beq_eq] at h
-    obtain ⟨hc, hr⟩ := h
-    obtain ⟨i1, i2, i3, i4, i5⟩ := hi
-    have hb := bitv_le T n
-    have hn1 : A T n = s1 + bitv T n := by
-      obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-      rw [i1]
-      simp [A]
-    have hi' : Inv T (n + 1) (s1 + bitv T n) (s2 + u T (bitv T n) s1)
-        (s3 + u T (u T (bitv T n) s1) s2) (s4 + u T (u T (u T (bitv T n) s1) s2) s3)
-        (s5 + u T (u T (u T (u T (bitv T n) s1) s2) s3) s4) := by
-      refine ⟨by rw [Nat.add_sub_cancel, hn1], ?_, ?_, ?_, ?_⟩
-      · rw [adv T s1 _ hb, ← i2]
-      · rw [adv T s2 _ (u_le _ _ _), ← i3]
-      · rw [adv T s3 _ (u_le _ _ _), ← i4]
-      · rw [adv T s4 _ (u_le _ _ _), ← i5]
-    obtain ⟨ih1, ih2⟩ := ih hr (by omega) hi'
-    refine ⟨fun m hm1 hm2 => ?_, by rw [show n + (fuel + 1) = n + 1 + fuel by ring]; exact ih2⟩
-    rcases Nat.eq_or_lt_of_le hm1 with rfl | hlt
-    · unfold Rec
-      rw [hn1, ← i1, ← i2, ← i3, ← i4, ← i5]
-      push_cast
-      omega
-    · exact ih1 m (by omega) (by omega)
+-- Track the five successive arguments of the recurrence. The first
+-- unverified term has index m+2.
+private def run (T : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool
+  | 0,_,s,_,_,_,_ => Nat.beq s 36670
+  | f+1,m,s,t,v,w,z =>
+    let b := bitv T (m+2)
+    let c := u T b s
+    let d := u T c t
+    let e := u T d v
+    Nat.beq (s+b+s+v+z) (m+2+t+w) &&
+      run T f (m+1) (s+b) (t+c) (v+d) (w+e) (z+u T e w)
 
-theorem agree (T N : ℕ) (h1 : A T 1 = 1) (hr : ∀ m, 2 ≤ m → m ≤ N → Rec T m) :
-    ∀ m, m ≤ N → a m = A T m := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro hm
-    match m with
-    | 0 => simp [a, A]
-    | 1 => rw [h1]; simp [a]
-    | k + 2 =>
-      have IH : ∀ j, j < k + 2 → a j = A T j := fun j hj => ih j hj (by omega)
-      have l1 := A_le T (k + 1)
-      have l2 := A_le T (A T (k + 1))
-      have l3 := A_le T (A T (A T (k + 1)))
-      have l4 := A_le T (A T (A T (A T (k + 1))))
-      have e1 := IH (k + 1) (by omega)
-      have e2 := IH (A T (k + 1)) (by omega)
-      have e3 := IH (A T (A T (k + 1))) (by omega)
-      have e4 := IH (A T (A T (A T (k + 1)))) (by omega)
-      have e5 := IH (A T (A T (A T (A T (k + 1))))) (by omega)
-      have hrk := hr (k + 2) (by omega) hm
-      unfold Rec at hrk
-      rw [show k + 2 - 1 = k + 1 by omega] at hrk
-      rw [a]
-      simp only [e1, Int.toNat_natCast, dif_pos (show A T (k + 1) < k + 2 by omega), e2,
-        dif_pos (show A T (A T (k + 1)) < k + 2 by omega), e3,
-        dif_pos (show A T (A T (A T (k + 1))) < k + 2 by omega), e4,
-        dif_pos (show A T (A T (A T (A T (k + 1)))) < k + 2 by omega), e5]
-      rw [hrk]
-      push_cast
-      ring
+private lemma spec {T f m s t v w z : ℕ} (h : run T f m s t v w z = true)
+    (p : A T (m+1) = s) (q : A T s = t) (r : A T t = v) (l : A T v = w) (j : A T w = z)
+    (g : ∀ i, i < m+2 → a i = A T i) : a (m+f+1) = 36670 := by
+  induction f generalizing m s t v w z with
+  | zero =>
+    simp only [run,Nat.beq_eq] at h
+    rw [Nat.add_zero,g _ (by omega),p,h]
+    rfl
+  | succ f ih =>
+    simp only [run,Bool.and_eq_true,Nat.beq_eq] at h
+    rw [show m+(f+1)+1 = m+1+f+1 by omega]
+    refine ih h.2 ?_ ?_ ?_ ?_ ?_ ?_
+    · rw [A,p]
+    · rw [adv T s _ (bitv_le _ _),q]
+    · rw [adv T t _ (u_le _ _ _),r]
+    · rw [adv T v _ (u_le _ _ _),l]
+    · rw [adv T w _ (u_le _ _ _),j]
+    intro i hi
+    by_cases e : i < m+2
+    · exact g _ e
+    obtain rfl : i = m+2 := by omega
+    have b1 := A_le T (m+1)
+    have b2 := A_le T s
+    have b3 := A_le T t
+    have b4 := A_le T v
+    rw [a,A]
+    simp (disch := omega) only [show m+1+1=m+2 by rfl,g,Int.toNat_natCast,p,q,r,l,j,dif_pos]
+    omega
 
 set_option maxHeartbeats 20000000 in
-theorem a_N : a 61371 = 36670 := by
-  have i0 : Inv D 2 1 1 1 1 1 := by
-    unfold Inv
-    decide +kernel
-  have h : run D 61370 2 1 1 1 1 1 36670 21910 13091 7822 4673 = true := by
-    decide +kernel
-  have r := run_spec h (by norm_num) i0
-  have hA1 : A D 1 = 1 := by decide +kernel
-  have hrec : ∀ m, 2 ≤ m → m ≤ 61371 → Rec D m := fun m h1 h2 => r.1 m h1 (by omega)
-  have hlast : A D 61371 = 36670 := by
-    have h3 := r.2.1.symm
-    rwa [show 2 + 61370 - 1 = 61371 by norm_num] at h3
-  rw [agree D 61371 hA1 hrec 61371 le_rfl, hlast]
-  norm_num
-/-- The real root of 1 - 2x + x^2 - x^3 + x^4 - x^5 lies in [0.5974970086, 0.5974970087]. -/
-theorem root_exists : ∃ c : ℝ, (5974970086 / 10 ^ 10 : ℝ) ≤ c ∧ c ≤ 5974970087 / 10 ^ 10 ∧
-    1 - 2 * c + c ^ 2 - c ^ 3 + c ^ 4 - c ^ 5 = 0 := by
-  have hcont : ContinuousOn (fun x : ℝ => 1 - 2 * x + x ^ 2 - x ^ 3 + x ^ 4 - x ^ 5)
-      (Set.Icc (5974970086 / 10 ^ 10) (5974970087 / 10 ^ 10)) := by fun_prop
-  have hmem : (0 : ℝ) ∈ Set.Icc ((fun x : ℝ => 1 - 2 * x + x ^ 2 - x ^ 3 + x ^ 4 - x ^ 5)
-      (5974970087 / 10 ^ 10)) ((fun x : ℝ => 1 - 2 * x + x ^ 2 - x ^ 3 + x ^ 4 - x ^ 5)
-      (5974970086 / 10 ^ 10)) := by
-    simp only [Set.mem_Icc]
-    constructor <;> norm_num
-  obtain ⟨c, ⟨hl, hu⟩, hc⟩ := intermediate_value_Icc' (by norm_num) hcont hmem
-  exact ⟨c, hl, hu, hc⟩
-
-/-- Cloitre's conjecture fails: for the real root c, a(61371) = 36670 = floor(61371 c) + 2. -/
-theorem disproof : ¬ (∀ c : ℝ, 1 - 2 * c + c ^ 2 - c ^ 3 + c ^ 4 - c ^ 5 = 0 →
-    ∀ n : ℕ, 1 ≤ n → (a n = ⌊c * n⌋ ∨ a n = ⌊c * n⌋ + 1)) := by
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a076935.main) := by
   intro h
-  obtain ⟨c, hl, hu, hc⟩ := root_exists
-  have hfl : ⌊c * ((61371 : ℕ) : ℝ)⌋ = 36668 := by
-    rw [Int.floor_eq_iff]
+  have endval : a 61371 = 36670 := by
+    have cert : run D 61370 0 1 1 1 1 1 = true := by decide +kernel
+    have one : A D 1 = 1 := by decide +kernel
+    refine spec cert one one one one one ?_
+    intro i hi
+    interval_cases i
+    · simp [a,A]
+    · simp [a,one]
+  let f (x : ℝ) := 1-2*x+x^2-x^3+x^4-x^5
+  have hc : ContinuousOn f (Set.Icc 0 (5974971/10^7)) := by unfold f; fun_prop
+  obtain ⟨c,⟨_,u⟩,e⟩ := intermediate_value_Icc' (by norm_num) hc
+    (show (0:ℝ) ∈ Set.Icc (f (5974971/10^7)) (f 0) by norm_num [Set.mem_Icc,f])
+  have z := h c e 61371 (by decide)
+  have b : ⌊c*((61371:ℕ):ℝ)⌋ < 36669 := by
+    rw [Int.floor_lt]
     push_cast
-    constructor <;> nlinarith
-  have ha : a 61371 = 36670 := by
-    have := a_N
-    exact this
-  rcases h c hc 61371 (by norm_num) with h1 | h1 <;> rw [hfl, ha] at h1 <;> norm_num at h1
-
-end OMA.S_oeis_a076935
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a076935.main) :=
-  OMA.S_oeis_a076935.disproof
+    linarith
+  omega

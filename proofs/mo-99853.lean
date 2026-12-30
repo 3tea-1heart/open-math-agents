@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_99853
-import Mathlib
+import Mathlib.Data.Nat.Init
+import Mathlib.Data.List.Basic
+import Mathlib.Tactic.Push
 
 open OMA.S_mo_99853
 
@@ -54,7 +56,36 @@ theorem moveMap {V A D : Type} (l : List (V × Nat)) (b : Nat)
   · rintro ⟨v,c,h,hc,rfl⟩
     exact ⟨_, ⟨v,c,h,hc,rfl⟩, rfl⟩
 
-theorem memBurnedLeft {V : Type} (G : ResourceGame V) (k : Nat) (u : V) (bL bR : Nat)
+
+-- Pull existential and universal choices back along a move list.
+section
+variable {V : Type} {M : List (V × Nat)} {L : List Game} {b : Nat}
+  {f : V → Nat → Game} {P : V → Nat → Prop} {Q : Game → Prop}
+  (m : ∀ a, a ∈ L ↔ ∃ v c, (v,c) ∈ M ∧ c ≤ b ∧ f v c = a)
+  (e : ∀ v c, (v,c) ∈ M → (P v c ↔ Q (f v c)))
+include m e
+
+theorem pullEx : (∃ v c, ∃ _ : (v,c) ∈ M, c ≤ b ∧ P v c) ↔ ∃ a ∈ L, Q a := by
+  constructor
+  · rintro ⟨v,c,h,d,p⟩
+    exact ⟨_,(m _).2 ⟨v,c,h,d,rfl⟩,(e v c h).1 p⟩
+  · rintro ⟨a,ha,q⟩
+    obtain ⟨v,c,h,d,rfl⟩ := (m _).1 ha
+    exact ⟨v,c,h,d,(e v c h).2 q⟩
+
+theorem pullAll : (∀ v c, (v,c) ∈ M → c ≤ b → P v c) ↔ ∀ a ∈ L, Q a := by
+  constructor
+  · intro p a ha
+    obtain ⟨v,c,h,d,rfl⟩ := (m _).1 ha
+    exact (e v c h).1 (p _ _ h d)
+  · exact fun q v c h d => (e v c h).2 (q _ ((m _).2 ⟨v,c,h,d,rfl⟩))
+
+end
+
+section
+variable {V : Type} (G : ResourceGame V)
+
+theorem memBurnedLeft (k : Nat) (u : V) (bL bR : Nat)
     (hk : G.rank u ≤ k) (a : Game) :
     a ∈ ls (reduceBurnedAux G k u bL bR) ↔
       ∃ v c, (v,c) ∈ G.leftMoves u ∧ c ≤ bL ∧ reduceBurnedAux G (k-1) v (bL - c) (bR) = a := by
@@ -68,7 +99,7 @@ theorem memBurnedLeft {V : Type} (G : ResourceGame V) (k : Nat) (u : V) (bL bR :
     simp only [reduceBurnedAux, ls, Nat.add_sub_cancel, legalLeftBurned]
     exact moveMap (G.leftMoves u) bL (fun v c => (v,bL-c,bR)) _ a
 
-theorem memBurnedRight {V : Type} (G : ResourceGame V) (k : Nat) (u : V) (bL bR : Nat)
+theorem memBurnedRight (k : Nat) (u : V) (bL bR : Nat)
     (hk : G.rank u ≤ k) (a : Game) :
     a ∈ rs (reduceBurnedAux G k u bL bR) ↔
       ∃ v c, (v,c) ∈ G.rightMoves u ∧ c ≤ bR ∧ reduceBurnedAux G (k-1) v (bL) (bR - c) = a := by
@@ -82,7 +113,7 @@ theorem memBurnedRight {V : Type} (G : ResourceGame V) (k : Nat) (u : V) (bL bR 
     simp only [reduceBurnedAux, rs, Nat.add_sub_cancel, legalRightBurned]
     exact moveMap (G.rightMoves u) bR (fun v c => (v,bL,bR-c)) _ a
 
-theorem memTransferLeft {V : Type} (G : ResourceGame V) (k : Nat) (u : V) (bL bR : Nat)
+theorem memTransferLeft (k : Nat) (u : V) (bL bR : Nat)
     (hk : G.rank u ≤ k) (a : Game) :
     a ∈ ls (reduceTransferAux G k u bL bR) ↔
       ∃ v c, (v,c) ∈ G.leftMoves u ∧ c ≤ bL ∧ reduceTransferAux G (k-1) v (bL - c) (bR + c) = a := by
@@ -96,7 +127,7 @@ theorem memTransferLeft {V : Type} (G : ResourceGame V) (k : Nat) (u : V) (bL bR
     simp only [reduceTransferAux, ls, Nat.add_sub_cancel, legalLeftTransfer]
     exact moveMap (G.leftMoves u) bL (fun v c => (v,bL-c,bR+c)) _ a
 
-theorem memTransferRight {V : Type} (G : ResourceGame V) (k : Nat) (u : V) (bL bR : Nat)
+theorem memTransferRight (k : Nat) (u : V) (bL bR : Nat)
     (hk : G.rank u ≤ k) (a : Game) :
     a ∈ rs (reduceTransferAux G k u bL bR) ↔
       ∃ v c, (v,c) ∈ G.rightMoves u ∧ c ≤ bR ∧ reduceTransferAux G (k-1) v (bL + c) (bR - c) = a := by
@@ -110,100 +141,66 @@ theorem memTransferRight {V : Type} (G : ResourceGame V) (k : Nat) (u : V) (bL b
     simp only [reduceTransferAux, rs, Nat.add_sub_cancel, legalRightTransfer]
     exact moveMap (G.rightMoves u) bR (fun v c => (v,bL+c,bR-c)) _ a
 
-theorem equivBurnedLeft {V : Type} (G : ResourceGame V) (k : Nat) (u : V) (bL bR : Nat)
+theorem equivBurnedLeft (k : Nat) (u : V) (bL bR : Nat)
     (hk : G.rank u ≤ k) : LeftWinsBurned G u bL bR ↔ LeftWinsGame (reduceBurnedAux G k u bL bR) := by
   induction k using Nat.strong_induction_on generalizing u bL bR with
   | h k ih =>
     rw [LeftWinsBurned, winL]
-    constructor
-    · rintro ⟨v,c,h,hc,hw⟩
-      have hv := G.left_rank u v c h
-      refine ⟨_, (memBurnedLeft G k u bL bR hk _).2 ⟨v,c,h,hc,rfl⟩, ?_⟩
-      intro a ha
-      obtain ⟨w,d,hm,hd,rfl⟩ := (memBurnedRight G (k-1) v (bL - c) (bR) (by omega) a).1 ha
-      have hr := G.right_rank v w d hm
-      exact (ih _ (by omega) w _ _ (by omega)).1 (hw w d hm hd)
-    · rintro ⟨a,ha,hw⟩
-      obtain ⟨v,c,h,hc,rfl⟩ := (memBurnedLeft G k u bL bR hk a).1 ha
-      have hv := G.left_rank u v c h
-      refine ⟨v,c,h,hc,?_⟩
-      intro w d hm hd
-      have hr := G.right_rank v w d hm
-      exact (ih _ (by omega) w _ _ (by omega)).2
-        (hw _ ((memBurnedRight G (k-1) v (bL - c) (bR) (by omega) _).2 ⟨w,d,hm,hd,rfl⟩))
+    apply pullEx (memBurnedLeft G k u bL bR hk)
+    intro v c h
+    have := G.left_rank u v c h
+    apply pullAll (memBurnedRight G (k-1) v (bL-c) bR (by omega))
+    intro w d hm
+    have := G.right_rank v w d hm
+    exact ih _ (by omega) w _ _ (by omega)
 
-theorem equivBurnedRight {V : Type} (G : ResourceGame V) (k : Nat) (u : V) (bL bR : Nat)
+theorem equivBurnedRight (k : Nat) (u : V) (bL bR : Nat)
     (hk : G.rank u ≤ k) : RightWinsBurned G u bL bR ↔ RightWinsGame (reduceBurnedAux G k u bL bR) := by
   induction k using Nat.strong_induction_on generalizing u bL bR with
   | h k ih =>
     rw [RightWinsBurned, winR]
-    constructor
-    · rintro ⟨v,c,h,hc,hw⟩
-      have hv := G.right_rank u v c h
-      refine ⟨_, (memBurnedRight G k u bL bR hk _).2 ⟨v,c,h,hc,rfl⟩, ?_⟩
-      intro a ha
-      obtain ⟨w,d,hm,hd,rfl⟩ := (memBurnedLeft G (k-1) v (bL) (bR - c) (by omega) a).1 ha
-      have hr := G.left_rank v w d hm
-      exact (ih _ (by omega) w _ _ (by omega)).1 (hw w d hm hd)
-    · rintro ⟨a,ha,hw⟩
-      obtain ⟨v,c,h,hc,rfl⟩ := (memBurnedRight G k u bL bR hk a).1 ha
-      have hv := G.right_rank u v c h
-      refine ⟨v,c,h,hc,?_⟩
-      intro w d hm hd
-      have hr := G.left_rank v w d hm
-      exact (ih _ (by omega) w _ _ (by omega)).2
-        (hw _ ((memBurnedLeft G (k-1) v (bL) (bR - c) (by omega) _).2 ⟨w,d,hm,hd,rfl⟩))
+    apply pullEx (memBurnedRight G k u bL bR hk)
+    intro v c h
+    have := G.right_rank u v c h
+    apply pullAll (memBurnedLeft G (k-1) v bL (bR-c) (by omega))
+    intro w d hm
+    have := G.left_rank v w d hm
+    exact ih _ (by omega) w _ _ (by omega)
 
-theorem equivTransferLeft {V : Type} (G : ResourceGame V) (k : Nat) (u : V) (bL bR : Nat)
+theorem equivTransferLeft (k : Nat) (u : V) (bL bR : Nat)
     (hk : G.rank u ≤ k) : LeftWinsTransfer G u bL bR ↔ LeftWinsGame (reduceTransferAux G k u bL bR) := by
   induction k using Nat.strong_induction_on generalizing u bL bR with
   | h k ih =>
     rw [LeftWinsTransfer, winL]
-    constructor
-    · rintro ⟨v,c,h,hc,hw⟩
-      have hv := G.left_rank u v c h
-      refine ⟨_, (memTransferLeft G k u bL bR hk _).2 ⟨v,c,h,hc,rfl⟩, ?_⟩
-      intro a ha
-      obtain ⟨w,d,hm,hd,rfl⟩ := (memTransferRight G (k-1) v (bL - c) (bR + c) (by omega) a).1 ha
-      have hr := G.right_rank v w d hm
-      exact (ih _ (by omega) w _ _ (by omega)).1 (hw w d hm hd)
-    · rintro ⟨a,ha,hw⟩
-      obtain ⟨v,c,h,hc,rfl⟩ := (memTransferLeft G k u bL bR hk a).1 ha
-      have hv := G.left_rank u v c h
-      refine ⟨v,c,h,hc,?_⟩
-      intro w d hm hd
-      have hr := G.right_rank v w d hm
-      exact (ih _ (by omega) w _ _ (by omega)).2
-        (hw _ ((memTransferRight G (k-1) v (bL - c) (bR + c) (by omega) _).2 ⟨w,d,hm,hd,rfl⟩))
+    apply pullEx (memTransferLeft G k u bL bR hk)
+    intro v c h
+    have := G.left_rank u v c h
+    apply pullAll (memTransferRight G (k-1) v (bL-c) (bR+c) (by omega))
+    intro w d hm
+    have := G.right_rank v w d hm
+    exact ih _ (by omega) w _ _ (by omega)
 
-theorem equivTransferRight {V : Type} (G : ResourceGame V) (k : Nat) (u : V) (bL bR : Nat)
+theorem equivTransferRight (k : Nat) (u : V) (bL bR : Nat)
     (hk : G.rank u ≤ k) : RightWinsTransfer G u bL bR ↔ RightWinsGame (reduceTransferAux G k u bL bR) := by
   induction k using Nat.strong_induction_on generalizing u bL bR with
   | h k ih =>
     rw [RightWinsTransfer, winR]
-    constructor
-    · rintro ⟨v,c,h,hc,hw⟩
-      have hv := G.right_rank u v c h
-      refine ⟨_, (memTransferRight G k u bL bR hk _).2 ⟨v,c,h,hc,rfl⟩, ?_⟩
-      intro a ha
-      obtain ⟨w,d,hm,hd,rfl⟩ := (memTransferLeft G (k-1) v (bL + c) (bR - c) (by omega) a).1 ha
-      have hr := G.left_rank v w d hm
-      exact (ih _ (by omega) w _ _ (by omega)).1 (hw w d hm hd)
-    · rintro ⟨a,ha,hw⟩
-      obtain ⟨v,c,h,hc,rfl⟩ := (memTransferRight G k u bL bR hk a).1 ha
-      have hv := G.right_rank u v c h
-      refine ⟨v,c,h,hc,?_⟩
-      intro w d hm hd
-      have hr := G.left_rank v w d hm
-      exact (ih _ (by omega) w _ _ (by omega)).2
-        (hw _ ((memTransferLeft G (k-1) v (bL + c) (bR - c) (by omega) _).2 ⟨w,d,hm,hd,rfl⟩))
+    apply pullEx (memTransferRight G k u bL bR hk)
+    intro v c h
+    have := G.right_rank u v c h
+    apply pullAll (memTransferLeft G (k-1) v (bL+c) (bR-c) (by omega))
+    intro w d hm
+    have := G.left_rank v w d hm
+    exact ih _ (by omega) w _ _ (by omega)
+
+end
 
 theorem determ {V : Type} (G : ResourceGame V) (u : V) (bL bR : Nat) :
     LeftSecondWinsBurned G u bL bR ↔ ¬ RightWinsBurned G u bL bR := by
   induction h : G.rank u using Nat.strong_induction_on generalizing u bL bR with
   | h k ih =>
     rw [LeftSecondWinsBurned, RightWinsBurned]
-    push_neg
+    push Not
     constructor
     · intro hs v c hv hc
       have hwin := hs v c hv hc
@@ -236,14 +233,12 @@ theorem reachB {V : Type} {G : ResourceGame V} {s t : V × Nat × Nat} (h : Reac
   | refl => simp
   | @leftStep u bL bR v bL' bR' t hm _ ih =>
     obtain ⟨w,c,h,hc,e⟩ := (moveMem (G.leftMoves u) bL (fun w c => (w,bL-c,bR)) _).1 hm
-    simp only [Prod.mk.injEq] at e
-    rcases e with ⟨_,e1,e2⟩
+    obtain ⟨_,e1,e2⟩ := Prod.mk.inj e |>.imp_right Prod.mk.inj
     simp only at ih ⊢
     omega
   | @rightStep u bL bR v bL' bR' t hm _ ih =>
     obtain ⟨w,c,h,hc,e⟩ := (moveMem (G.rightMoves u) bR (fun w c => (w,bL,bR-c)) _).1 hm
-    simp only [Prod.mk.injEq] at e
-    rcases e with ⟨_,e1,e2⟩
+    obtain ⟨_,e1,e2⟩ := Prod.mk.inj e |>.imp_right Prod.mk.inj
     simp only at ih ⊢
     omega
 
@@ -253,14 +248,12 @@ theorem reachT {V : Type} {G : ResourceGame V} {s t : V × Nat × Nat} (h : Reac
   | refl => rfl
   | @leftStep u bL bR v bL' bR' t hm _ ih =>
     obtain ⟨w,c,h,hc,e⟩ := (moveMem (G.leftMoves u) bL (fun w c => (w,bL-c,bR+c)) _).1 hm
-    simp only [Prod.mk.injEq] at e
-    rcases e with ⟨_,e1,e2⟩
+    obtain ⟨_,e1,e2⟩ := Prod.mk.inj e |>.imp_right Prod.mk.inj
     simp only at ih ⊢
     omega
   | @rightStep u bL bR v bL' bR' t hm _ ih =>
     obtain ⟨w,c,h,hc,e⟩ := (moveMem (G.rightMoves u) bR (fun w c => (w,bL+c,bR-c)) _).1 hm
-    simp only [Prod.mk.injEq] at e
-    rcases e with ⟨_,e1,e2⟩
+    obtain ⟨_,e1,e2⟩ := Prod.mk.inj e |>.imp_right Prod.mk.inj
     simp only at ih ⊢
     omega
 
@@ -304,21 +297,17 @@ open OMA.P_mo_99853
 theorem OMA.solution : type_of% @OMA.S_mo_99853.main := by
   refine ⟨?_, ?_, monoB, ?_, ?_, chain⟩
   · intro V G u bL bR
-    exact ⟨equivBurnedLeft G _ u bL bR le_rfl, equivBurnedRight G _ u bL bR le_rfl,
-      equivTransferLeft G _ u bL bR le_rfl, equivTransferRight G _ u bL bR le_rfl⟩
+    exact ⟨equivBurnedLeft G _ u bL bR (Nat.le_refl _), equivBurnedRight G _ u bL bR (Nat.le_refl _),
+      equivTransferLeft G _ u bL bR (Nat.le_refl _), equivTransferRight G _ u bL bR (Nat.le_refl _)⟩
   · intro V G u bL bR
     refine ⟨?_, determ G u bL bR⟩
     change LeftSecondWinsBurned G u bL bR ↔ _
     have hs (g : Game) : LeftSecondWinsGame g ↔ ∀ a ∈ rs g, LeftWinsGame a := by cases g <;> rfl
     rw [hs, LeftSecondWinsBurned]
-    constructor
-    · intro h a ha
-      obtain ⟨v,c,hv,hc,rfl⟩ := (memBurnedRight G _ u bL bR le_rfl a).1 ha
-      have := G.right_rank u v c hv
-      exact (equivBurnedLeft G _ v _ _ (by omega)).1 (h v c hv hc)
-    · intro h v c hv hc
-      have := G.right_rank u v c hv
-      exact (equivBurnedLeft G _ v _ _ (by omega)).2 (h _ ((memBurnedRight G _ u bL bR le_rfl _).2 ⟨v,c,hv,hc,rfl⟩))
+    apply pullAll (memBurnedRight G (G.rank u) u bL bR (Nat.le_refl _))
+    intro v c hv
+    have := G.right_rank u v c hv
+    exact equivBurnedLeft G _ v _ _ (by omega)
   · intro n G u v bL bR x y h
     exact reachB h
   · intro n G u v bL bR x y h

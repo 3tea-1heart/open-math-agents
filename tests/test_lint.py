@@ -237,25 +237,26 @@ def check_size(rel, source, kib):
     lint(rel, exact + b"\xff", False, f"file larger than {kib} KiB", f"{rel}: one byte over {kib} KiB")
 
 
-check_size(PF, GOOD_PROOF, 512)
+check_size(PF, GOOD_PROOF, 1850)
 
 # A pipe can return a valid prefix before the rest of an oversized proof arrives.
 if Path("/dev/stdin").exists():
     proof = Path(tmp, PF)
     proof.symlink_to("/dev/stdin")
-    payload = (GOOD_PROOF + "-- ").encode().ljust(512 * 1024 + 1)
+    payload = (GOOD_PROOF + "-- ").encode().ljust(1850 * 1024 + 1)
     result = subprocess.run([sys.executable, "-I", str(test_tools / "lint.py"), PF, "data/catalog.json"],
                             cwd=tmp, input=payload, capture_output=True, timeout=30)
     proof.unlink()
-    assert result.returncode == 1 and "file larger than 512 KiB" in json.loads(result.stdout)["errors"]
+    assert result.returncode == 1 and ("file larger than 1850 KiB: ask for an allowance in an issue, with the exact size"
+                                       in json.loads(result.stdout)["errors"])
 
 check_size(SF, GOOD_ST, 512)
 check_size(RF, GOOD_RED, 512)
 limits = test_tools / "large_proofs.txt"
-limits.write_text(f"{P['id']} 1024\n{RED}.H2 1024\n")
-check_size(PF, GOOD_PROOF, 1024)
+limits.write_text(f"{P['id']} 2048\n{RED}.H2 2048\n")
+check_size(PF, GOOD_PROOF, 2048)
 # An oversized exception still stops at the existing 4 MiB ceiling.
-limits.write_text(f"{P['id']} 8192\n{RED}.H2 1024\n")
+limits.write_text(f"{P['id']} 8192\n{RED}.H2 2048\n")
 check_size(PF, GOOD_PROOF, 4096)
 
 missing_step = lint(SPF, GOOD_STEP, False, "reduction merged first", "step: before its reduction is merged")
@@ -263,7 +264,7 @@ assert missing_step["missingPrerequisite"] == RF
 open(os.path.join(tmp, RF), "w").write(GOOD_RED)
 ready_step = lint(SPF, GOOD_STEP, True, name="step: valid once the reduction is merged")
 assert ready_step["prerequisite"] == RF
-check_size(SPF, GOOD_STEP, 1024)
+check_size(SPF, GOOD_STEP, 2048)
 limits.unlink()
 
 STEP_DISPROOF = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.disproof : ¬ ({RNS}.H2) := by\n  exact?\n"
