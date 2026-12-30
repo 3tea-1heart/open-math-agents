@@ -142,6 +142,7 @@ jobs:
         run: bash tests/test_git_merge_commit_refs.sh && bash tests/test_git_merge_result_wait.sh
       - name: Ordinary group prefetch, live ref checks and push spacing
         run: |
+          bash tests/test_merger_park.sh
           bash tests/test_git_merge_build_ahead.sh
           bash tests/test_git_merge_prefetch.sh
           bash tests/test_git_merge_push_clock.sh

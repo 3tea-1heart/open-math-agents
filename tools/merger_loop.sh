@@ -230,6 +230,7 @@ SLOTS=${SLOTS:-16}; declare -A SPID; LAST_REFRESH=0; LAST_OLD=0; OLDJOBS=1; LAST
 # (merger_workers.sh is read here only: a running merger takes a change to it when this script changes too, 23 Dec)
 source "$ROOT/base/tools/merger_workers.sh" || exit 1
 source "$ROOT/base/tools/merger_handoff.sh" || exit 1
+if [[ -r "$ROOT/base/tools/merger_park.sh" ]]; then source "$ROOT/base/tools/merger_park.sh" || exit 1; fi
 source "$ROOT/base/tools/merger_step_read.sh" || exit 1
 source "$ROOT/base/tools/merger_order.sh" || exit 1
 source "$ROOT/base/tools/merger_pick.sh" || exit 1
@@ -678,7 +679,7 @@ review_retry_route() (
 note_review_failure() {  # $1 row key, $2 worker log
   local rows=${ORDER_ROWS:-$ROOT/review-rows} f n=0 at
   [[ -e $rows/$1 ]] || return 0
-  if grep -qE ' orderstop=|waiting for an older checked writer|durable group publication not confirmed|writer cooldown|publisher offer deferred|publisher owns main' "$2" 2>/dev/null; then
+  if grep -qE ' orderstop=|waiting for an older checked writer|durable group publication not confirmed|writer cooldown|parked request|publisher offer deferred|publisher owns main' "$2" 2>/dev/null; then
     return 0
   fi
   # a REST file list decided nothing (verdict_one.sh): the row waits MERGER_REST_WAIT, batch rows too (merger_turn.py)
@@ -2584,10 +2585,12 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
   fi
   HANDOFF_SLOTS=$(( TARGET_SLOTS < MAXS ? MAXS - TARGET_SLOTS : 0 ))
   (( HANDOFF_SLOTS <= HANDOFF_LIMIT )) || HANDOFF_SLOTS=$HANDOFF_LIMIT
-  LIVE_SLOT_LIMIT=$(( TARGET_SLOTS + HANDOFF_SLOTS ))
+  if declare -F park_admit >/dev/null; then park_admit "$NOW"; fi
+  LIVE_SLOT_LIMIT=$(( TARGET_SLOTS + HANDOFF_SLOTS + ${PARK_SLOTS:-0} ))
   HIGH_SLOT=$(( ${HIGH_SLOT:-0} > LIVE_SLOT_LIMIT ? HIGH_SLOT : LIVE_SLOT_LIMIT ))
   finish_slot_sync
   reclaim_review_disk
+  if declare -F park_moves >/dev/null; then park_moves; fi
   running_reviews
   if declare -F github_backoff_update >/dev/null; then
     NOW=$(date -u +%s)   # read the clock here: NOW can be 20 s old, the length of a fail-fast pause
@@ -2666,7 +2669,7 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
       pin_batch_verdict "$ROOT/batch/$ID" "$ID" "$SHA" "$UPD" "${TITLE#batch #}"
     fi
     # Clear the previous occupant's marker before the child can be counted.
-    rm -f -- "$ROOT/work_$i/writer-waiting"
+    rm -f -- "$ROOT/work_$i/writer-waiting" "$ROOT/work_$i/parked"
     # Explicit modes (including batch and requeued runs) always use OLD=0.
     OLD=0
     if [[ -z ${MODE:-} ]] && [ "$(date -u -d "$UPD" +%s 2>/dev/null || echo 0)" -lt "$START" ]; then OLD=1; fi
