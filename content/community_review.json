@@ -47446,6 +47446,121 @@
     "jswiergo"
    ],
    "issue": 236376
+  },
+  "mo-514757": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/514757",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514757.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514757.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236398"
+   ],
+   "reason": "Community review (issue 236398): The MathOverflow question https://mathoverflow.net/questions/514757 asks whether Hit-and-Run sampling on a threshold-constrained polytope inside the unit cube mixes rapidly to the uniform distribution without getting stuck near the starting point. The formalization drops Hit-and-Run sampling, Markov chains, and mixing bounds altogether, proving instead only that shrinking toward the center gives positive ball clearance and that an invented coin-flip sign draw from the zero corner has expected attempt count 2^(n - 1). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-514757.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-514757.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "guiwi",
+    "jswiergo"
+   ],
+   "issue": 236398
+  },
+  "mo-495692": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/495692",
+    "https://github.com/lefttosolve2/open-math-agents/pull/126189",
+    "https://github.com/lefttosolve2/open-math-agents/pull/178043",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-495692.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-495692.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236422"
+   ],
+   "reason": "Community review (issue 236422): MathOverflow 495692 explicitly states that adding a small perturbation term already works and asks whether there exists an exact closed-form formula for the geometric mean of complex positive semidefinite matrices (referencing Bonnabel and Sepulchre, SIMAX 31(3), 2010). Rather than formulating an explicit non-limit algebraic formula, statements/mo-495692.lean lines 29-37 assert only the existence of an abstract matrix G equal to the epsilon - 0+ limit of (A + epsilon I) # (B + epsilon I) and the Loewner maximum of AndoSet A B, which is classical Ando (1979) and Kubo-Ando (1980) theory proved in proofs/mo-495692.lean lines 149-238. Source: https://mathoverflow.net/questions/495692 Statement PR: https://github.com/lefttosolve2/open-math-agents/pull/126189 Merged proof batch PR: https://github.com/lefttosolve2/open-math-agents/pull/178043 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-495692.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-495692.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 236422
+  },
+  "mo-500081": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/500081",
+    "https://github.com/lefttosolve2/open-math-agents/pull/173868",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-500081.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-500081.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236428"
+   ],
+   "reason": "Community review (issue 236428): MathOverflow 500081 asks for conditions describing when elementary symmetric polynomials e_1(Y_1), ..., e_n(Y_n) in n independent GL_n(k)-bases of linear forms form a regular sequence in k[x_1, ..., x_n]. Instead, statements/mo-500081.lean lines 19-35 drop GL_n invertibility completely and characterize IsRegular F as each F[i] having trivial kernel under AdjoinRoot localization modulo the previous elements (elimination ... = bot), which merely restates the non-zero-divisor definition of a regular sequence and applies to any polynomials without constant terms (proved in proofs/mo-500081.lean lines 7-99). Source: https://mathoverflow.net/questions/500081 Merged PR: https://github.com/lefttosolve2/open-math-agents/pull/173868 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-500081.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-500081.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "guiwi",
+    "jswiergo"
+   ],
+   "issue": 236428
+  },
+  "mo-78405": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/78405",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-78405.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-78405.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236432"
+   ],
+   "reason": "Community review (issue 236432): The formal statement replaces three open-ended equivalence and literature questions at https://mathoverflow.net/questions/78405 with an invented disproof of the category KD based on a casual knot-versus-link phrasing slip. Rather than answering whether KD is equivalent to an existing construction or familiar in the literature, `theorem main` asserts nonexistence of any category of single-component knot diagrams closed under oriented single-crossing smoothings. Verbatim closing questions from the source post: - \"Am I overlooking a category obviously equivalent to KD or a more efficient construction of this category?\" - \"Is such a category familiar in the literature? If so, what are some references to papers where it is used?\" - \"Is there already an accepted notion of a category of knots (rather than knot diagrams)?\" Formal statement docstring and Lean signature: - \"We disprove the existence of the proposed category, rather than identify an equivalent category: its required elementary arrows do not have knot targets.\" - `theorem main : ¬ ∃ (C : Type) (_ : CategoryTheory.Category C) (diagram : C → Diagram), (∀ X, (diagram X).knot) ∧ (∀ D : Diagram, D.planarKnot → ∃ X, diagram X = D) ∧…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "guiwi",
+    "jswiergo"
+   ],
+   "issue": 236432
+  },
+  "mo-90524": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/90524",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-90524.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-90524.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236434"
+   ],
+   "reason": "Community review (issue 236434): The source question at https://mathoverflow.net/questions/90524 asks how many iterations the Lanczos method usually requires for the smallest eigenvalues of an N×N SPD matrix (scaling as O(N) or O(sqrt(N)), with the author later noting Kuczyński–Woźniakowski's O(ln N) random-start estimate and asking about eigenvectors). Instead of formalizing typical or random-start iteration complexity, `theorem main` asserts a deterministic worst-case lower bound for a fixed initial vector `start n` (`Pi.single 0 1`), choosing an adversarial tridiagonal matrix whose ground eigenvector `fun i = (2:ℝ)^i.val` has exponentially small overlap with `start n`. Verbatim source question: \"I am trying to find the n smallest eigenvalues and eigenvectors of a NxN SPD matrix using Lanczos method. What is the number of iterations usually required? I mean, does it scale as $O(N)$ or $O(\\sqrt{N})$ assuming n N (n is usually =10 and N ~ $10^6$ or $10^7$)?\" Formal statement docstring and Lean signature: - \"Without specifying a distribution on initial vectors or matrices, there is no single \\\"usual\\\" iteration count. This is the deterministic worst-case obstruction in exact arithmetic.\" - `theorem main : ∀ n : ℕ,…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "guiwi",
+    "jswiergo"
+   ],
+   "issue": 236434
+  },
+  "mo-96878": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/96878/modelling-a-gi-g-1-queue-with-exceptional-first-vacation-and-multiple-vacations",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-96878.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-96878.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236447"
+   ],
+   "reason": "Community review (issue 236447): The MathOverflow thread https://mathoverflow.net/questions/96878/modelling-a-gi-g-1-queue-with-exceptional-first-vacation-and-multiple-vacations asks how to model and derive steady-state distributions for a GI/G/1 queue with an exceptional first vacation and repeat vacations. As the formalization docstring itself concedes that the steady-state GI/G/1 distribution is omitted, the statement substitutes twelve deterministic list, Poisson-series, exponential-integral, and algebraic identities that assume the workload relations as hypotheses. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-96878.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-96878.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "guiwi",
+    "jswiergo"
+   ],
+   "issue": 236447
+  },
+  "mo-511454": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/511454",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-511454.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-511454.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236459"
+   ],
+   "reason": "Community review (issue 236459): The MathOverflow problem https://mathoverflow.net/questions/511454 asks whether every left coideal subalgebra of a finite-dimensional C*-Hopf algebra (Kac algebra) is closed under the star operation. The formalization omits the C*-positivity axiom under the false assumption that any compatible star in finite dimension yields a C*-structure, enabling a counterexample via a non-C* coordinate-swap involution on the group algebra of Z_2 x Z_2 rather than addressing C*-Hopf algebras. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-511454.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-511454.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "guiwi",
+    "jswiergo"
+   ],
+   "issue": 236459
   }
  },
  "known": {
@@ -93589,6 +93704,313 @@
     "jswiergo"
    ],
    "issue": 236391
+  },
+  "mo-491555": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/491555",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-491555.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-491555.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236413"
+   ],
+   "reason": "Community review (issue 236413): The MathOverflow question at https://mathoverflow.net/questions/491555 asks whether the pointwise Studentized sample mean of i.i.d. mean-zero `L^2` trajectories is almost surely in `L^2(T)`. As explicitly stated verbatim in the formalized file header itself, 'The author answered this in the negative in an edit to the question,' meaning the exact negative resolution proved by `OMA.disproof` was already known and recorded at the source. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-491555.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-491555.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236413
+  },
+  "mo-511211": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/511211",
+    "https://www.preprints.org/manuscript/202609.1713",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-511211.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-511211.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236420"
+   ],
+   "reason": "Community review (issue 236420): The MathOverflow question https://mathoverflow.net/questions/511211 asking whether the real-axis pseudospectral barrier eta_n(a) for tridiagonal Toeplitz matrices is nonincreasing in n was already proved in Shanmu Jin's September 2026 paper at https://www.preprints.org/manuscript/202609.1713 and the submitted Lean proof explicitly states that it formalizes Theorem 1.1 of that preprint. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-511211.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-511211.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 236420
+  },
+  "mo-500316": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/500316",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-500316.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-500316.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236431"
+   ],
+   "reason": "Community review (issue 236431): The MathOverflow question https://mathoverflow.net/questions/500316 asking whether deleting an interior point changes a planar Delaunay triangulation only inside the star polygon of its neighbors was already answered affirmatively on the live thread. As that posted answer explains, every Delaunay triangle not containing the deleted point p keeps an empty circumdisk after p is removed and therefore remains in the new Delaunay triangulation. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-500316.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-500316.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236431
+  },
+  "mo-91829": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/91829",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-91829.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-91829.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236436"
+   ],
+   "reason": "Community review (issue 236436): The monotone rearrangement construction formalized in `statements/mo-91829.lean` is a classical textbook result already directly identified in the comments on MathOverflow 91829 as the answer to the question. Please see https://mathoverflow.net/questions/91829 for the original thread. - On https://mathoverflow.net/questions/91829 (\"Continuous function sort\"), participants including Bill Johnson directly pointed to the decreasing/monotone rearrangement `sInf {y | mu_f(y) = t}` (equimeasurable rearrangement). - `statements/mo-91829.lean` line 14 explicitly acknowledges that settlement (\"The answer, in the comments: yes, the monotone ('decreasing', here increasing) rearrangement.\"), and lines 24-31 formalizes the standard endpoint and level-set integral properties of that rearrangement. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-91829.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-91829.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236436
+  },
+  "mo-93232": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/93232",
+    "https://mathoverflow.net/a/94306",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-93232.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-93232.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236443"
+   ],
+   "reason": "Community review (issue 236443): The inequality formalized in `statements/mo-93232.lean` was already answered affirmatively on MathOverflow 93232 by `ppyang`, whose proof outline is explicitly cited in the statement file itself. Please see https://mathoverflow.net/questions/93232 and https://mathoverflow.net/a/94306 for the original question and posted answer. - On https://mathoverflow.net/questions/93232 (\"Does this inequality of negative relative entropy and quantum relative entropy hold?\"), the posted answer at https://mathoverflow.net/a/94306 already confirms and outlines the proof of the inequality. - `statements/mo-93232.lean` lines 32-42 explicitly cites https://mathoverflow.net/a/94306 (`ppyang`'s proof outline) and formalizes that settled inequality. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-93232.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-93232.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236443
+  },
+  "oeis-a004977": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A004977",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a004977.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a004977.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236444"
+   ],
+   "reason": "Community review (issue 236444): The conjectured convergence of the mean digit value for the Look-and-Say sequence on https://oeis.org/A004977 follows directly from John Conway's 1986 Cosmological Theorem and its 1997 proof by Shalosh B. Ekhad and Doron Zeilberger, which decompose Look-and-Say strings into 92 non-interacting atoms whose transition matrix yields limiting digit frequencies by the Perron-Frobenius theorem. Notice that Alexandre Losev's 2005 comment on the OEIS page already records this connection and the submitted proof explicitly reproduces the 92-atom Perron-Frobenius argument. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a004977.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a004977.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 236444
+  },
+  "oeis-a045576": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A045576",
+    "https://arxiv.org/abs/0908.3832",
+    "https://cs.uwaterloo.ca/journals/JIS/VOL13/Smyth/smyth2.html",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a045576.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a045576.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236464"
+   ],
+   "reason": "Community review (issue 236464): Robert Israel's conjecture on OEIS A045576—that every k 1 dividing 3^k + 2^k factors as p * m for a prime p and another term m—is a direct special case of Chris Smyth's 2010 classification of Lucas sequence terms divisible by their indices. In particular, Theorem 1 and Theorem 12 of Smyth's paper prove that every element of the divisibility set T is built iteratively by prime multiplication from a basic number in {1, 6, 12}, which reduces exclusively to 1 when 3^k + 2^k is always odd. Source URL: https://oeis.org/A045576 Prior art paper: https://arxiv.org/abs/0908.3832 and https://cs.uwaterloo.ca/journals/JIS/VOL13/Smyth/smyth2.html (Chris Smyth, \"The Terms in Lucas Sequences Divisible by Their Indices\", J. Integer Seq. 13 (2010), Article 10.2.4). Verbatim statement of Theorem 12(b) from Smyth (2010): \"Every element of $T$ can be written in the form $b p_1 \\dots p_r$ for some $r \\ge 0$, where $b \\in T$ is (second kind) basic and, for $i = 1, \\dots, r$, the numbers $b p_1 \\dots p_{i-1}$ are also in $T$, and $p_i$ is in $P_{T, b p_1 \\dots p_{i-1}}$.\" For `3^k + 2^k` (the Lucas sequence of the second kind with `α = 3, β = 2`, `P = 5, Q = 6`), `3^k + 2^k` is odd for all `k ≥ 1`, so nei…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236464
+  },
+  "oeis-a112399": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A112399",
+    "https://zenodo.org/records/24405799",
+    "https://doi.org/10.5281/zenodo.24405799",
+    "https://github.com/the-omega-institute/trureturing/blob/4a11a6467d4ba3682c7630cd22c551cd11074cc6/D5/S3/Arith/MoebiusLogarithmic/MorkenFirstDivisorSum.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a112399.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a112399.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236466"
+   ],
+   "reason": "Community review (issue 236466): Both conjectured Möbius and Mertens identities from OEIS A112399 formalized in `statements/oeis-a112399.lean` were already proved in a public preprint and Lean 4 formalization published before the pull request. That preprint establishes both identities in greater generality as specializations of finite coprimality results by Sander and Sander (2009) and Ramaré (2014). In https://oeis.org/A112399 , Jamie Morken (Sep 18 2026) conjectured for `n = 1`: - `a(n) = Sum_{d|n, mu(d)!=0} (Sum_{m=1..n/d, gcd(m,d)=1} mu(m))` - `a(n) = Sum_{q=1..n, A007947(q)|n} A002321(floor(n/q))` which are the two conjuncts of `theorem main` in `statements/oeis-a112399.lean` lines 29-33. In Haobo Ma and Wenlin Zhang, \"Convention corrections and alternative proofs for Morken's conjectures in OEIS A112399: Revision 41, FORMULA; after Sander–Sander (2009) and Ramaré (2014–2015)\", Zenodo (created 2026-11-20, dated 4 November 2026, prior to the 2026-11-29 PR) at https://zenodo.org/records/24405799 (DOI https://doi.org/10.5281/zenodo.24405799 ): - Theorem 1 equations (1) and (2) (pages 2-3) prove both identities for all `n = 1` and arbitrary cutoff `X = 0`, taking `X = n` to recover both A112399 conjectures verbat…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "doncan-orozco"
+   ],
+   "issue": 236466
+  },
+  "oeis-a112994": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A112994",
+    "https://oeis.org/A112993",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a112994.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a112994.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236471"
+   ],
+   "reason": "Community review (issue 236471): The completeness claim formalized in `statements/oeis-a112994.lean` is a finite search over numbers with distinct decimal digits whose completeness was already recorded on the OEIS entry itself. The sequence carries OEIS keywords `fini,full` and explicitly documents the 42-term exhaustive confirmation. In https://oeis.org/A112994 (and sister entry https://oeis.org/A112993 ): - Keywords include `nonn,base,fini,full`. - Comment: \"Data are complete: there are 42 terms. - _Michael S. Branicky_, Aug 27 2021\" (also quoted in `statements/oeis-a112994.lean` lines 15-16). - Reference: \"H. Ibstedt, Solution to Problem 2623, 'Exclusionary Powers', pp. 346-9, Journal of Recreational Mathematics, vol. 32 No.4 2003-4, Baywood NY.\" In `statements/oeis-a112994.lean` lines 39-40, `theorem main : ∀ k : ℕ, (0 k ∧ exclusionary k) ↔ k ∈ terms` formalizes precisely this already-verified finite list of 42 terms. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a112994.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a112994.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236471
+  },
+  "oeis-a116674": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A116674",
+    "https://arxiv.org/abs/math/0407275",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a116674.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a116674.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236475"
+   ],
+   "reason": "Community review (issue 236475): This conjecture from https://oeis.org/A116674 is already proved in the partition-theory literature by Sylvester's bijection. In `theorem main : ∀ n k : ℕ, 1 ≤ n → 1 ≤ k → T n k = R n k`, `T n k` counts partitions of `n` into odd parts with `k` distinct parts (`p.parts.toFinset.card = k`) and `R n k` counts strict partitions of `n` with `k` maximal runs of consecutive parts (`(p.parts.toFinset.filter fun x = x + 1 ∉ p.parts).card = k`). In Igor Pak, \"Partition Bijections, a Survey\" (The Ramanujan Journal 12 (2006), 5-75, available at https://arxiv.org/abs/math/0407275 ), Section 3 (Exercise 3.4.5) explicitly records Sylvester's refinement of Euler's theorem: for odd-part partitions `λ ∈ O_n` with `γ(λ)` distinct part sizes and distinct-part partitions `μ ∈ D_n` with `ζ(μ)` contiguous sequences of consecutive integers, the count of `λ ∈ O_n` with `γ(λ) = k` equals the count of `μ ∈ D_n` with `ζ(μ) = k` for all `n ≥ k ≥ 1` (while for `k n` both counts are trivially `0`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a116674.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a116674.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236475
+  },
+  "oeis-a086398": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://arxiv.org/abs/2507.16956",
+    "https://oeis.org/A284753",
+    "https://oeis.org/A086398",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a086398.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a086398.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236477"
+   ],
+   "reason": "Community review (issue 236477): Clark Kimberling's boundedness conjecture `-1 n(1 + sqrt(3)) - a(n) 4` for the OEIS A086398 hiccup sequence, formalized as `theorem main` in `statements/oeis-a086398.lean` (lines 24-28; `def a` on lines 15-22), was proved prior to PR #43311 by Robbert Fokkink and Gandhar Joshi in Theorem 19 of their paper *On Cloitre's hiccup sequences* (published July 2025 at https://arxiv.org/abs/2507.16956 and in *The Ramanujan Journal* 69, art. 40, 2026). Both https://oeis.org/A284753 and https://oeis.org/A086398 establish the companion shift `A284753(n) = A086398(n) + 1`, so Theorem 19's verified bound `-2 n(1 + sqrt(3)) - A284753(n) 3` directly gives `-1 n(1 + sqrt(3)) - a(n) 4` for all `n = 1`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a086398.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a086398.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236477
+  },
+  "mo-76009": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/76009",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-76009.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-76009.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236480"
+   ],
+   "reason": "Community review (issue 236480): This problem is already settled by two direct answers on the source MathOverflow thread at https://mathoverflow.net/questions/76009 . The formal statement proves `¬ ∀ (A B A_pre B_pre : Type) [CStarAlgebra A] [CStarAlgebra B] [NormedAddCommGroup A_pre] [NormedSpace ℂ A_pre] [CompleteSpace A_pre] [NormedAddCommGroup B_pre] [NormedSpace ℂ B_pre] [CompleteSpace B_pre] (eA : StrongDual ℂ A_pre ≃ₗᵢ[ℂ] A) (eB : StrongDual ℂ B_pre ≃ₗᵢ[ℂ] B) (φ : A →⋆ₐ[ℂ] B), IsWStarHom eA eB φ`, establishing that a C*-algebra morphism between von Neumann algebras need not be a W*-homomorphism. Verbatim source question: \"Is there a counterexample to the following statement: let $A, B$ two von Neumann algebras, every morphism $A \\to B$ of $C^*$-algebras is a $W^*$-homomorphism?\" Verbatim MathOverflow answers on the same thread: - Answer 1 (score 5): \"Take $B$ to be the bidual of $A$ and take your morphism to be the canonical inclusion of $A$ into $A^{**}$.\" - Answer 2 (score 12): \"Take any commutative von Neumann algebra $A$ without atomic projections. There are no $W^*$-morphisms from $A$ to complex numbers, yet there are many $C^*$-morphisms.\" Because the source thread itself already provides explicit cou…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "NikolaACTesla",
+    "jswiergo"
+   ],
+   "issue": 236480
+  },
+  "oeis-a127728": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A127728",
+    "https://doi.org/10.5281/zenodo.20548010",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a127728.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a127728.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236487"
+   ],
+   "reason": "Community review (issue 236487): Kotesovec's asymptotic conjecture on https://oeis.org/A127728 is already settled by Xinjun Wang's June 2026 paper \"Fixed-Power Sums of Mahonian Coefficients\" at https://doi.org/10.5281/zenodo.20548010 , which is cited directly in the COMMENTS section of https://oeis.org/A127728 . The formal statement `theorem main : (fun n : ℕ = (a n : ℝ)) ~[atTop] (fun n : ℕ = 6 * Real.sqrt Real.pi * (n : ℝ) ^ (2 * (n : ℝ) - 1 / 2) / Real.exp (2 * n))` asserts the `r = 2` case for the sum of squared coefficients of `qFactorial n`. Wang proves for every fixed real `r 1` that `S_r(n) = sum_{j = 0} A008302(n,j)^r ~ 2^((r-1)/2) * 3^(r-1) * n!^r / (sqrt(r) * pi^((r-1)/2) * n^(3*(r-1)/2))`. Setting `r = 2` gives `S_2(n) ~ 3 * (n!)^2 / (sqrt(pi) * n^(3/2))`, and substituting Stirling's formula `n! ~ sqrt(2 * pi * n) * (n / e)^n` directly produces `6 * sqrt(pi) * n^(2n - 1/2) / e^(2n)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a127728.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a127728.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 236487
+  },
+  "oeis-a143512": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A143512",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a143512.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a143512.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236488"
+   ],
+   "reason": "Community review (issue 236488): The formalized statement evaluates the sum of reciprocals over integers of the fixed form `3^a * 5^b * 17^c * 257^d * 65537^e` to be `4294967295 / 2147483648`, dropping the open conjecture that only five Fermat primes exist. This unconditional value is an elementary product of five geometric series `(3/2)*(5/4)*(17/16)*(257/256)*(65537/65536)` that was already computed verbatim in the entry comment by Vladimir Shevelev and T. D. Noe (Dec 01 2010) at https://oeis.org/A143512 Specifically, the entry comment already gives: `Sum_{n=1} 1/a(n) = Product_{k=0..4} F_k/(F_k-1) = 4294967295/2147483648 = 1.9999999995343387126922607421875` Once `IsTerm` fixes the five known Fermat primes `{3, 5, 17, 257, 65537}` instead of all Fermat primes, the conditional Fermat-prime hypothesis drops out (as the formalization notes themselves observe) and only this known 5-factor Euler product remains. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a143512.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a143512.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236488
+  },
+  "oeis-a151282": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A151282",
+    "https://arxiv.org/abs/0810.4387",
+    "https://arxiv.org/abs/0811.2899",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a151282.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a151282.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236492"
+   ],
+   "reason": "Community review (issue 236492): The recurrence proved here for first-quadrant walks with steps `{(-1,-1), (-1,0), (0,1), (1,1)}` follows directly from a standard 1D half-plane reduction and explicit algebraic generating function already established in the lattice-walk literature cited on https://oeis.org/A151282 Because every allowed step increases `y - x` by at least `0`, every walk remaining in `x = 0` automatically has `y = 0`, so the 2D quarter-plane model coincides with a 1D half-plane walk with step polynomial `2/u + 1 + u`. In the quarter-plane classification cited on the OEIS entry, Bousquet-Melou and Mishna ( https://arxiv.org/abs/0810.4387 ) explicitly note that models equivalent to half-plane walks are systematically solved by the kernel method and yield algebraic generating functions; OEIS A151282 also links Bostan and Kauers ( https://arxiv.org/abs/0811.2899 ) and records the continued-fraction generating function `1/(1-2x - 2x^2/(1-x - 2x^2/(1-x - ...))) = (3x - 1 + sqrt(1 - 2x - 7x^2))/(2x(1 - 4x))`. Differentiating `(2x(1 - 4x)F(x) - 3x + 1)^2 = 1 - 2x - 7x^2` immediately gives Mathar's order-3 D-finite recurrence `((n + 1) * a n - 3 * (2 * n + 1) * a (n - 1) + (n + 10) * a (n - 2) + 28 * (n - 2)…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236492
+  },
+  "oeis-a130651": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A130651",
+    "https://oeis.org/A000487",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a130651.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a130651.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236496"
+   ],
+   "reason": "Community review (issue 236496): Both formulas in `theorem main` for https://oeis.org/A130651 follow immediately from sister entry https://oeis.org/A000487 , which counts permutations of length `m` with exactly two interior valleys (`16, 272, 2880, 24576, 185856, ...` for `m = 5`, and `0` for `m = 1..4`). In any permutation of `0..n` (length `n + 1`), local maxima including endpoints (`IsMax`) strictly alternate with interior valleys, so `numMax w = 3` holds if and only if `w` has exactly `2` interior valleys, giving `a n = (cnt n : ℚ) / 16 = A000487(n + 1) / 16` for all `n ≥ 0`. On https://oeis.org/A000487 , the ordinary generating function `16*x^5*(1-3*x)/((1-2*x)^3*(1-4*x)^2*(1-6*x))` is already established (citing Désiré André, 1895, p. 154, and Fewster & Siemssen, 2014, \"Enumerating Permutations by their Run Structure\"), along with the exact formula `a(m) = (6^m + (2 - 2*m)*4^m + (2*m^2 - 4*m - 1)*2^m)/32` (matching Warren & Seneta, 1996, \"Peaks and Eulerian numbers in a random sequence\"). Dividing by `16 * x` (`m = n + 1`) gives the exact closed form `2^(n-8)*(3^(n+1) - 2^(n+2)*n + 2*n^2 - 3)` and g.f. `-X^4*(3*X - 1) / ((2*X - 1)^3 * (4*X - 1)^2 * (6*X - 1))` proved in `theorem main`. Statement: https://git…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236496
+  },
+  "oeis-a165543": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A165543",
+    "https://arxiv.org/abs/1306.3193",
+    "https://arxiv.org/abs/1310.6073",
+    "https://arxiv.org/abs/1904.02829",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a165543.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a165543.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236499"
+   ],
+   "reason": "Community review (issue 236499): The conjectured equality `a n = b n` between length-n permutations avoiding 3241 and 4321 and permutations whose West stack-sort image avoids 231 and 321 is already settled in published combinatorics literature. Callan proved that permutations avoiding 4321 and 3241 have generating function `1 / (1 - x C(x C(x)))` (later reproved by Bloom and Vatter), and Defant proved that the preimages `s^-1(Av(231, 321))` have the exact same generating function `1 / (1 - x C(x C(x)))` and are Wilf-equivalent to `Av(4321, 4213)` (the pattern-inverse of `Av(3241, 4321)`). Sources: https://oeis.org/A165543 , https://arxiv.org/abs/1306.3193 , https://arxiv.org/abs/1310.6073 , and https://arxiv.org/abs/1904.02829 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a165543.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a165543.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236499
+  },
+  "oeis-a264784": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A264784",
+    "https://arxiv.org/abs/1608.08245",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a264784.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a264784.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236500"
+   ],
+   "reason": "Community review (issue 236500): Reinhard Zumkeller's December 2015 conjecture on OEIS A264784—that `A000975(n) = A264784(A155051(n-1))` for all `n = 1`—was already proved by Paul K. Stockmeyer in \"An Exploration of Sequence A000975\" (Fibonacci Quarterly 55.5, 2017, pp. 174–185). Source URL: https://oeis.org/A264784 Prior art paper: https://arxiv.org/abs/1608.08245 Stockmeyer's paper formally proves the OEIS conjecture of Antti Karttunen and Reinhard Zumkeller showing that the record zero-run lengths of A265158 (cataloged as A264784) occur at indices `A155051(n-1)` and equal `A000975(n) = floor(2^(n+1)/3)`, settling the exact identity formalized in `OMA.S_oeis_a264784.main`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a264784.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a264784.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 236500
   }
  },
  "checked": {
