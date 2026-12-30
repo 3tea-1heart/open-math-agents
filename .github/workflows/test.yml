@@ -20,8 +20,8 @@ concurrency:
 jobs:
   # The shared read of the repository. GitHub limits the Git reads of a whole repository (HTTP 429): with a checkout in
   # each job, about half of the runs failed on 22 Dec. This job reads the commit under test once, patiently (.github/read_tree.sh:
-  # GitHub's archive of the commit, checked against the commit's id, or else Git), and the others open its files, checked
-  # by SHA-256. Only the site job, which needs the Lean files too (1.8 GB), reads the commit itself, in the same way.
+  # two small Git reads without the Lean files, or else GitHub's archive of the commit), and the others open its files, checked
+  # by SHA-256. Only the site job, which needs the statements too, reads the commit itself (sparse, two small Git reads).
   # Like this workflow file, the script comes from the commit under test; nothing else of that commit runs here.
   # (In a fork, a push of main is a copy of this repository's main, tested here already: nothing is read or run there.
   # A fork's other branches and its own pull requests are tested as before.)
@@ -142,6 +142,7 @@ jobs:
         run: bash tests/test_git_merge_commit_refs.sh && bash tests/test_git_merge_result_wait.sh
       - name: Ordinary group prefetch, live ref checks and push spacing
         run: |
+          bash tests/test_merger_park.sh
           bash tests/test_git_merge_build_ahead.sh
           bash tests/test_git_merge_prefetch.sh
           bash tests/test_git_merge_push_clock.sh
@@ -546,15 +547,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60   # (14 to 20 of its own; the last 17-minute read can start near the end of the 15-minute retry window)
     steps:
-      # All the files here: build_statements.mjs and build_data.mjs read proofs/, statements/, and reductions/.
-      - name: The repository's files, with the Lean ones
+      # build_statements.mjs reads the files of statements/. build_data.mjs asks only which files proofs/ has, and nothing here reads
+      # reductions/: these two folders, nearly all of the bytes, have their files' names, each an empty file that cannot be opened, so a
+      # step that begins to read one fails here and does not pass on an empty file. It then needs "whole" (.github/read_tree.sh).
+      - name: The repository's files, with the Lean statements
         env:
           GH_TOKEN: ${{ github.token }}
+          PATTERNS: |
+            /*
+            !/proofs/
+            !/reductions/
         run: |
           curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
-          READ_MAX=1000 bash "$RUNNER_TEMP/read_tree.sh" whole
+          bash "$RUNNER_TEMP/read_tree.sh" sparse
+          mkdir -p proofs reductions
+          git ls-tree -r -d -z --name-only HEAD -- proofs/ reductions/ | xargs -0r mkdir -p --
+          (umask 777; git ls-tree -r -z --name-only HEAD -- proofs/ reductions/ | xargs -0r touch --)
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -582,7 +592,7 @@ jobs:
       - name: Light and dark (the script in the page head, the remembered choice, the colours)
         run: node --experimental-strip-types --no-warnings --test tests/theme.test.mjs tests/mobile.test.mjs tests/home-categories.test.mjs
       - name: Hosted MCP (JSON-RPC, tools/list, HTTP errors)
-        run: node --experimental-strip-types --no-warnings --test tests/mcp.test.mjs tests/mcp-tools.test.mjs tests/mcp-write.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/mcp.test.mjs tests/mcp-tools.test.mjs tests/mcp-write.test.mjs tests/mcp-abuse.test.mjs tests/mcp-refusals.test.mjs
       - name: Incremental D1 catalogue import (diff, replay after a stop, same search results as a full import)
         id: d1sync
         run: node --no-warnings --test tests/d1sync.test.mjs
@@ -679,7 +689,7 @@ jobs:
         id: build
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
       - name: Catalogue performance, response size and desk compatibility
-        run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/fast-pages.test.mjs tests/tried.test.mjs tests/problem-history.test.mjs tests/history.test.mjs tests/tour25-res.test.mjs tests/tour25-cross.test.mjs tests/tour25-prob.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/step-tree.test.mjs tests/steps-compact.test.mjs tests/nearrows.test.mjs tests/ledger-renew.test.mjs tests/slices-run.test.mjs tests/week-rankings.test.mjs tests/rankings.test.mjs tests/labstats.test.mjs tests/labsreport.test.mjs tests/labsview.test.mjs tests/compare.test.mjs tests/desk-capabilities.test.mjs tests/desk-flagged.test.mjs tests/desk-step-onmain.test.mjs tests/desk-lease-exclusive.test.mjs tests/deskexclusive.test.mjs tests/desk-site-held.test.mjs tests/desk-holds-store.test.mjs tests/track-cache.test.mjs tests/shared-pages.test.mjs tests/one-step.test.mjs tests/desk-handout-stop.test.mjs tests/desk-unread-pause.test.mjs tests/statement-readings.test.mjs tests/science-reading.test.mjs tests/i18n-cache.test.mjs tests/click-cost.test.mjs tests/cold-reads.test.mjs tests/page-renewal.test.mjs tests/entry-start.test.mjs tests/ahead.test.mjs tests/page-weight.test.mjs tests/logosize.test.mjs tests/site-fonts.test.mjs tests/i18n-pages.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/fast-pages.test.mjs tests/tried.test.mjs tests/problem-history.test.mjs tests/history.test.mjs tests/tour25-res.test.mjs tests/tour25-cross.test.mjs tests/tour25-prob.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/step-tree.test.mjs tests/steps-compact.test.mjs tests/nearrows.test.mjs tests/ledger-renew.test.mjs tests/slices-run.test.mjs tests/week-rankings.test.mjs tests/rankings.test.mjs tests/labstats.test.mjs tests/labsreport.test.mjs tests/labsview.test.mjs tests/compare.test.mjs tests/desk-capabilities.test.mjs tests/desk-other-site.test.mjs tests/desk-flagged.test.mjs tests/desk-step-onmain.test.mjs tests/desk-lease-exclusive.test.mjs tests/deskexclusive.test.mjs tests/desk-site-held.test.mjs tests/desk-holds-store.test.mjs tests/track-cache.test.mjs tests/shared-pages.test.mjs tests/one-step.test.mjs tests/desk-handout-stop.test.mjs tests/desk-unread-pause.test.mjs tests/statement-readings.test.mjs tests/science-reading.test.mjs tests/i18n-cache.test.mjs tests/click-cost.test.mjs tests/cold-reads.test.mjs tests/page-renewal.test.mjs tests/entry-start.test.mjs tests/ahead.test.mjs tests/page-weight.test.mjs tests/logosize.test.mjs tests/site-fonts.test.mjs tests/i18n-pages.test.mjs
       - name: Statement correction chains (build, pages and desk)
         run: node --experimental-strip-types --no-warnings --test tests/corrections.test.mjs tests/corrections-catalog.test.mjs tests/corrections-pages.test.mjs tests/corrections-desk.test.mjs
       - name: Start the Worker locally and load the catalogue into its D1 (desk offline in CI)
@@ -734,6 +744,8 @@ jobs:
       - *open-tree
       - name: The site's claims on the remote checking server (tools/site_batch_remote.sh, tools/leanfast.py, mock server; 6 shards at once)
         run: TEST_PARALLEL=6 bash tests/test_site_batch_remote.sh   # (tests/test_leanfast_sign.py: in the merger job)
+      - name: A site lane's landing reads main through REST while GitHub refuses Git (.github/lanes-main-rest)
+        run: bash tests/test_lanes_main_rest.sh
   # The site lane split (batch-pr.yml's site_claim, site_renew, site_land and site_final jobs, rented-lane.yml's work job;
   # tools/site_split.sh), against the mock site and the mock checking server, with its mutation checks. Same triggers.
   site-split:

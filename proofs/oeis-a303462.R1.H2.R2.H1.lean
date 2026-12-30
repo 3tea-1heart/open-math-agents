@@ -86,7 +86,7 @@ lemma fill_more (k : ℕ) {s : List ℕ} (h : SelfSimilar s) (d : ∀ x ∈ s, x
     obtain ⟨r,hl,hr,hs⟩ := ih (fill_one h) (by simpa [or_imp,forall_and] using And.intro d hd)
     exact ⟨next s :: r,by simp [hl],by simpa using And.intro hd hr,by simpa using hs⟩
 
-theorem grow {l : List ℕ} (h : Good l) : ∃ m, Good (l ++ [m]) := by
+theorem grow {l : List ℕ} (h : Good l) : ∃ m, Good (l ++ [m]) ∧ (word m).length = (tape l).length + 1 := by
   let s := tape l
   have d : ∀ x ∈ s, x < 10 := fun _ hx => tape_mem hx
   have hd := next_lt d
@@ -94,7 +94,7 @@ theorem grow {l : List ℕ} (h : Good l) : ∃ m, Good (l ++ [m]) := by
     (by change ∀ x ∈ s ++ [next s], x < 10; simpa [or_imp,forall_and] using And.intro d hd)
   obtain ⟨m,hm,hw⟩ := encode (r:=r) h.2 (by simpa using And.intro hd hr)
   have H : tape (l ++ [m]) = (s ++ [next s]) ++ r := by simp [hw,s]
-  refine ⟨m,⟨?_,?_,by rw [H]; exact hs⟩,?_⟩
+  refine ⟨m,⟨⟨?_,?_,by rw [H]; exact hs⟩,?_⟩,by rw [hw,List.length_cons,hl]⟩
   · refine List.nodup_append.mpr ⟨h.1.1, by simp, ?_⟩
     intro a ha b hb he
     have e : b = m := by simpa using hb
@@ -166,7 +166,7 @@ lemma needs {l : List ℕ} (h : Extendable l) : Good l := by
     exact he ▸ lead hn
   · decide
 noncomputable def growAt (l : {l // Good l}) : {l // Good l} :=
-  ⟨l.val ++ [(grow l.property).choose],(grow l.property).choose_spec⟩
+  ⟨l.val ++ [(grow l.property).choose],(grow l.property).choose_spec.1⟩
 
 theorem ext_iff (l) : Extendable l ↔ Good l := by
   refine ⟨needs,fun h => ?_⟩
@@ -203,12 +203,8 @@ theorem ext_iff (l) : Extendable l ↔ Good l := by
     exact (r _ (by rw [lg]; omega)).map f
   refine ⟨f,⟨?_,?_,?_⟩, fun i hi => matchL i 0 hi⟩
   · intro i j e
-    let n := i+j+1
-    have hi : i < n := by unfold n;omega
-    have hj : j < n := by unfold n;omega
-    rw [←atSeg f hi,←atSeg f hj,List.getD_eq_getElem _ _ (by rw [seglen]; exact hi),
-      List.getD_eq_getElem _ _ (by rw [seglen];exact hj)] at e
-    exact (all n).1.getElem_inj_iff.mp e
+    exact List.inj_on_of_nodup_map (f := f) (l := List.range (i+j+1)) (all (i+j+1)).1
+      (x := i) (y := j) (List.mem_range.mpr (by omega)) (List.mem_range.mpr (by omega)) e
   · intro i
     exact (all (i+1)).2.1 _ (List.mem_map.mpr ⟨i,List.mem_range.mpr (by omega),rfl⟩)
   · intro n
@@ -244,7 +240,7 @@ lemma good (k : ℕ) : Good (terms k) := by
     change Good []
     simp [Good,Basic,tape,SelfSimilar,Erasure.next]
   | succ k ih =>
-    obtain ⟨x,hx⟩ := grow ih
+    obtain ⟨x,hx,_⟩ := grow ih
     rw [terms]
     exact (ext_iff _).mp (Nat.sInf_mem (s := {m | Extendable (terms k ++ [m])})
       ⟨x,(ext_iff _).mpr hx⟩)
@@ -261,21 +257,12 @@ theorem step (k : ℕ) : IsLeast {m | Fresh (terms k) m} (a (k+1)) := by
     Set.ext fun _ => (allowed (good k) _).symm
   rw [e]
   have hx := grow (good k)
-  obtain ⟨m,hm⟩ := hx
+  obtain ⟨m,hm,_⟩ := hx
   exact ⟨Nat.sInf_mem ⟨m,(ext_iff _).mpr hm⟩,fun _ h => Nat.sInf_le h⟩
 lemma earlier {m k : ℕ} (hp : 0 < m) (hf : Fits (tape (terms k)) m) (h : m < a (k+1)) :
     m ∈ terms k := by
   by_contra hn
   exact (not_le.mpr h) ((step k).2 (show Fresh _ _ from ⟨hp,hn,hf⟩))
-
-lemma longer_tape (k : ℕ) : k ≤ (tape (terms k)).length := by
-  induction k with
-  | zero => omega
-  | succ k ih =>
-    have H : terms (k+1) = terms k ++ [a (k+1)] := by rw [unroll k];rfl
-    have hj := headsize (show 0 < a (k+1) from (step k).1.1)
-    rw [H,tape_add,tape_single,List.length_append]
-    omega
 
 lemma divergent : Filter.Tendsto (fun k => a (k+1)) Filter.atTop Filter.atTop := by
   rw [←Nat.cofinite_eq_atTop]
@@ -347,7 +334,7 @@ theorem stable {i k : ℕ} (hi : i < cut k) : (stream k).getD i 0 = D i := by
       rw [append, List.getD_append _ _ _ _ (hb.trans_le (mono.monotone huv)), ih]
   rcases le_total k (i+1) with e|e
   · exact (keep e hi).symm
-  · exact keep e (lt_of_lt_of_le (by omega) (longer_tape _))
+  · exact keep e (lt_of_lt_of_le (Nat.lt_succ_self i) (mono.id_le (i+1)))
 
 theorem digit (k j : ℕ) (hj : j < (W k).length) :
     D (cut k+j) = (W k).getD j 0 := by
@@ -356,7 +343,7 @@ theorem digit (k j : ℕ) (hj : j < (W k).length) :
   simp [cut]
 
 theorem bounded (i : ℕ) : D i < 10 := by
-  have e : i < (stream (i+1)).length := lt_of_lt_of_le (by omega) (longer_tape _)
+  have e : i < (stream (i+1)).length := lt_of_lt_of_le (Nat.lt_succ_self i) (mono.id_le (i+1))
   rw [D, List.getD_eq_getElem _ _ e]
   exact tape_mem (List.getElem_mem _)
 
@@ -377,25 +364,9 @@ theorem wide (b : ℕ) : ∃ K, ∀ k ≥ K, b < (W k).length := by
 
 /-- The one-step construction in the board's 'grow' proof has exactly L+1 digits. -/
 theorem cap (k : ℕ) : (W k).length ≤ cut k + 1 := by
-  let s := stream k
-  have h := good k
-  have d : ∀ c ∈ s, c < 10 := fun _ hc => tape_mem hc
-  have hd := next_lt d
-  obtain ⟨r,hl,hr,hs⟩ := fill_more s.length (fill_one h.1.2.2)
-    (by change ∀ c ∈ s ++ [Erasure.next s], c < 10
-        simpa [or_imp,forall_and] using And.intro d hd)
-  obtain ⟨m,hm,hw⟩ := encode (r:=r) (show Erasure.next s ≠ 0 from h.2) (by simpa using And.intro hd hr)
-  have lm : (word m).length = cut k + 1 := by rw [hw,List.length_cons,hl]; rfl
-  have hf : Fits s m := by
-    rw [Fits, hw, show s ++ (Erasure.next s :: r) = (s ++ [Erasure.next s]) ++ r by simp]
-    refine ⟨hs,?_⟩
-    rw [Erasure.next, if_neg (by simp only [List.length_append,List.length_singleton,hl]; omega)]
-    decide
-  have hn : m ∉ terms k := by
-    intro he
-    have le : (word m).length ≤ cut k := size he
-    omega
-  have le : a (k+1) ≤ m := (step k).2 (show Fresh _ _ from ⟨hm,hn,hf⟩)
+  obtain ⟨m, hm, lm⟩ := grow (good k)
+  have le := (step k).2 ((allowed (good k) m).mp ((ext_iff _).mpr hm))
+  change (word (a (k+1))).length ≤ (tape (terms k)).length + 1
   rw [←lm]
   exact le_of_not_gt (fun ht => le.not_gt (shorter ht))
 
@@ -486,7 +457,7 @@ def Grid (f : ℕ → ℕ) (t p : ℕ) : Prop :=
   ∀ r b : ℕ, ∃ x ≥ b, ∀ i ≤ r, ∀ j < t, D (x+p*i+j) = f j
 
 theorem locate (u : ℕ) : ∃ k, cut k ≤ u ∧ u < cut (k+1) := by
-  have e : ∃ k, u < cut k := ⟨u+1, lt_of_lt_of_le (by omega) (longer_tape _)⟩
+  have e : ∃ k, u < cut k := ⟨u+1, lt_of_lt_of_le (Nat.lt_succ_self u) (mono.id_le (u+1))⟩
   have h := Nat.find_spec e
   have z : cut 0 = 0 := rfl
   cases eq : Nat.find e with
@@ -515,10 +486,10 @@ theorem room (n b s : ℕ) (hs : b+n+2 ≤ s) :
 
 theorem insert {f : ℕ → ℕ} {t p : ℕ} (hp : 0 < p) (H : Grid f t p)
     (r b n : ℕ) (g : ℕ → ℕ) (hg : ∀ j, g j < 10) :
-    ∃ i o, b < o ∧ o + (2*n+2) = (W i).length ∧
-    ∀ a ≤ r, ∀ j < t, 2*(p*a+j)+2 ≤ 2*n+2 →
-      (W i).getD (o+(2*(p*a+j)+1)) 0 = f j ∧
-      (W i).getD (o+2*(p*a+j)) 0 = g (2*(p*a+j)) := by
+    ∃ i o q, b < o ∧ o + (2*n+2) = (W i).length ∧
+    (∀ a ≤ r, ∀ j < t, D (q+(p*a+j)) = f j) ∧
+    ∀ j < 2*n+2, (W i).getD (o+j) 0 =
+      if j%2 = 0 then g j else D (q+j/2) := by
   let v := b+n+2
   let s := p*v
   have hs : b+n+2 ≤ s := Nat.le_mul_of_pos_left _ hp
@@ -526,17 +497,13 @@ theorem insert {f : ℕ → ℕ} {t p : ℕ} (hp : 0 < p) (H : Grid f t p)
   obtain ⟨x,hx,h⟩ := H (2*v+r) M
   obtain ⟨k,q,hq,hl,hr⟩ := hM x hx
   obtain ⟨i,_,o,ho,eo,hw⟩ := lift (by omega : cut k+1 < 2*q) hr g hg
-  refine ⟨i,o,by omega,ho,?_⟩
-  intro a ha j hj hb
-  have he : D (q+(p*a+j)) = f j := by
-    rcases hq with e|e
-    · rw [e, ←Nat.add_assoc]
-      exact h a (by omega) j hj
-    · rw [e,show x+2*s+(p*a+j) = x+p*(2*v+a)+j by unfold s; ring]
-      exact h (2*v+a) (by omega) j hj
-  rw [hw _ (by omega), hw _ (by omega), if_neg (by omega),if_pos (by omega),
-    show (2*(p*a+j)+1)/2 = p*a+j by omega, he]
-  exact ⟨rfl,rfl⟩
+  refine ⟨i,o,q,by omega,ho,?_,hw⟩
+  intro a ha j hj
+  rcases hq with e|e
+  · rw [e, ←Nat.add_assoc]
+    exact h a (by omega) j hj
+  · rw [e,show x+2*s+(p*a+j) = x+p*(2*v+a)+j by unfold s; ring]
+    exact h (2*v+a) (by omega) j hj
 
 /-- For every pattern length one grid spacing works for *all* patterns.
 The first digit of a copy is placed in a free slot. -/
@@ -552,14 +519,8 @@ theorem grids (t : ℕ) :
     let F := fun j => f (2*j+1)
     let g := fun j => f (j % (2*p))
     let n := p*r+t
-    -- Record the whole even-slot prescription too, including a last unpaired digit.
-    let v := b+n+2
-    let s := p*v
-    have hs : b+n+2 ≤ s := Nat.le_mul_of_pos_left _ (by omega : 0 < p)
-    obtain ⟨M,hM⟩ := room n b s hs
-    obtain ⟨x,hx,H⟩ := h F (fun _ => hf _) (2*v+r) M
-    obtain ⟨k,q,hq,hl,hr⟩ := hM x hx
-    obtain ⟨i,_,o,ho,eo,hw⟩ := lift (by omega : cut k+1 < 2*q) hr g (fun _ => hf _)
+    obtain ⟨i,o,q,hbo,ho,hq,hw⟩ := insert (by omega : 0 < p)
+      (h F (fun _ => hf _)) r b n g (fun _ => hf _)
     refine ⟨cut i+o, by omega, ?_⟩
     intro a ha j hj
     have hb : p*a ≤ p*r := Nat.mul_le_mul_left _ ha
@@ -572,12 +533,7 @@ theorem grids (t : ℕ) :
       rw [show 2*(p*a)+j = j+2*p*a by ring,Nat.add_mul_mod_self_left,
           Nat.mod_eq_of_lt (by omega : j < 2*p)]
     · have jj : j/2 < t/2 := by omega
-      have he : D (q+(p*a+j/2)) = F (j/2) := by
-        rcases hq with e|e
-        · rw [e, ←Nat.add_assoc]
-          exact H a (by omega) _ jj
-        · rw [e,show x+2*s+(p*a+j/2) = x+p*(2*v+a)+j/2 by unfold s; ring]
-          exact H (2*v+a) (by omega) _ jj
+      have he := hq a ha (j/2) jj
       rw [show (2*(p*a)+j)/2 = p*a+j/2 by omega,he]
       unfold F
       rw [show 2*(j/2)+1 = j by omega]
@@ -586,15 +542,16 @@ theorem even_suffix (t : ℕ) (f : ℕ → ℕ) (hf : ∀ j, f j < 10) (b : ℕ)
     ∃ i o, b < o ∧ o + (2*t+2) = (W i).length ∧
     ∀ j < 2*t+2, (W i).getD (o+j) 0 = f j := by
   obtain ⟨p,hp,H⟩ := grids (t+1)
-  obtain ⟨i,o,ho,he,hw⟩ := insert (by omega : 0 < p)
+  obtain ⟨i,o,q,ho,he,hq,hw⟩ := insert (by omega : 0 < p)
     (H (fun j => f (2*j+1)) (fun _ => hf _)) 0 b t f hf
   refine ⟨i,o,ho,he,?_⟩
   intro j hj
-  have e := hw 0 le_rfl (j/2) (by omega) (by simp only [Nat.mul_zero]; omega)
-  simp only [Nat.mul_zero,Nat.zero_add] at e
-  by_cases h : j%2 = 0
-  · simpa only [show 2*(j/2) = j by omega] using e.2
-  · simpa only [show 2*(j/2)+1 = j by omega] using e.1
+  rw [hw _ hj]
+  split
+  · rfl
+  · have h := hq 0 le_rfl (j/2) (by omega)
+    simp only [Nat.mul_zero,Nat.zero_add] at h
+    rw [h, show 2*(j/2)+1 = j by omega]
 
 /-- Every finite string, including one starting with zeros, is a suffix
 of an arbitrarily late term. No normality or recurrence hypothesis. -/

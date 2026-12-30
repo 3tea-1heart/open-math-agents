@@ -75,23 +75,34 @@ test("use_remaining_quota: listed first, both switches, the limits the person ga
   const list = (await rpc("prompts/list")).result.prompts;
   assert.deepEqual(list.map((p) => p.name), ["use_remaining_quota", "solve_one_problem", "check_my_submissions"]);
   assert.deepEqual(list[0].arguments.map((a) => [a.name, a.required]), [["handle", false], ["max_problems", false], ["stop_at", false], ["area", false]]);
-  for (const write of ["0", "1"]) {
+  // read-only: it says so and stops, and never goes over to the site's own client or a pull request by itself
+  switches("1", "0");
+  for (const name of ["use_remaining_quota", "solve_one_problem"]) {
+    const { text } = await prompt(name, {});
+    assert.match(text, /read-only now[\s\S]*start nothing, and stop\.\nDo not go over to the site's own client \(tools\/oma\.sh\) or to a pull request by yourself/);
+    assert.doesNotMatch(text, /oma\.sh (next|submit)|lts_claim_problem/);
+  }
+  for (const write of ["1"]) {
     switches("1", write);
     const names = new Set((await rpc("tools/list")).result.tools.map((t) => t.name));
     for (const [name, args] of [["use_remaining_quota", {}], ["use_remaining_quota", { handle: "alice", max_problems: "3", stop_at: "18:30", area: "Number_theory" }], ["solve_one_problem", { id: "erdos-1" }], ["solve_one_problem", {}]]) {
       const { text } = await prompt(name, args);
       for (const t of text.match(/\blts_[a-z_]+/g)) assert.ok(names.has(t), `${write} ${t}: named, but not offered now`);
-      assert.match(text, write === "1" ? /lts_claim_problem/ : /tools\/oma\.sh next --problem/);
+      assert.match(text, /lts_claim_problem/);
+      assert.match(text, /credits and extra usage switched off\?[\s\S]*A yes to starting is not a yes to paying/);
+      assert.match(text, /public for good:[^\n]*names of this client and model; the problems taken and handed back, and when; refused attempts; the notes/);
+      assert.match(text, /never the content of another file, a path, a setting/);
+      assert.match(text, /Do not go over to that client or to a pull request without asking me/);
+      assert.equal(/a count of problems in a local file/.test(text), name === "use_remaining_quota");
       assert.match(text, /cannot see or measure my quota and cannot start/);
       assert.match(text, /15 minutes after its last beat/);
       assert.match(text, /Never ask me for a password, an API key or an account token, and never suggest sharing an account/);
       assert.match(text, /never suggest skipping them/);
       assert.match(text, /out_of_time/);
-      assert.ok(text.length < 6_000, String(text.length));
+      assert.ok(text.length < 7_000, String(text.length));
       assert.doesNotMatch(text, /undefined|null|NaN|dangerously|bypass/);
     }
   }
-  switches("1", "0");
   const { text } = await prompt("use_remaining_quota", { handle: "alice", max_problems: "3", stop_at: "18:30", area: "Number_theory" });
   assert.match(text, /only in the field "Number theory"/);
   assert.match(text, /Stop after 3 problems, .*or at 18:30, my local time, or when this client says .*, or when I say stop/);
@@ -103,6 +114,7 @@ test("use_remaining_quota: listed first, both switches, the limits the person ga
   assert.match((await prompt("use_remaining_quota", { max_problems: 1 })).text, /after 1 problem,/);
   assert.match((await prompt("use_remaining_quota", { stop_at: "45m", area: "unformalized" })).text, /of kind unformalized[\s\S]*45m from now/);
   assert.match((await prompt("solve_one_problem", { id: "erdos-1" })).text, /problem erdos-1[\s\S]*Stop after this one problem/);
+  switches("1", "0");
 });
 
 test("use_remaining_quota: an argument that is too long, broken over lines or quoted is refused, and not repeated", async () => {

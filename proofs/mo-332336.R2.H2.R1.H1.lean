@@ -1,68 +1,52 @@
 import OMAReductions.R_mo_332336_R2_H2_R1
 
-/-!
-A periodic tail would give a rational continuation of the binary series.
-Splitting off the first block of the tail gives the denominator one minus
-the period power. A root of minus one lies on the unit circle and avoids
-all zeros of this denominator.
--/
+-- Step mo-332336.R2.H2.R1.H1
+-- Credit: @Cube-Oakley
 
-open OMA.S_mo_332336
+open Finset OMA.S_mo_332336
 
-private def blockSum (c : ℕ → Bool) (t b : ℕ) (z : ℂ) : ℂ :=
-  ∑ k ∈ Finset.range t, coefficient c (k + b) * z ^ (k + b)
-
-private lemma block_analytic (c : ℕ → Bool) (t b : ℕ) (z : ℂ) :
-    AnalyticAt ℂ (blockSum c t b) z := by
-  unfold blockSum
-  apply Finset.analyticAt_fun_sum
-  intro k _
-  exact analyticAt_const.mul (analyticAt_id.pow _)
-
-private lemma sum_formula (c : ℕ → Bool) (t : ℕ)
-    (h : ∀ i, c (t + i) = c (2 * t + i)) (z : ℂ) (hz : ‖z‖ < 1)
-    (hd : 1 - z ^ t ≠ 0) :
-    blockSum c t 0 z + blockSum c t t z / (1 - z ^ t) =
-      ∑' k : ℕ, coefficient c k * z ^ k := by
-  let f := fun k => coefficient c k * z ^ k
-  have hf : Summable f := by
-    refine Summable.of_norm_bounded (summable_geometric_of_lt_one (norm_nonneg z) hz) ?_
-    intro k
-    by_cases hk : c k = true
-    · simp [f, coefficient, hk, norm_pow]
-    · simp [f, coefficient, hk, pow_nonneg (norm_nonneg z)]
-  have ht : Summable (fun k => f (k + t)) :=
-    hf.comp_injective (i := fun k => k + t) (fun _ _ he => Nat.add_right_cancel he)
-  have shift (k : ℕ) : f (k + t + t) = f (k + t) * z ^ t := by
-    have hc : c (k + t + t) = c (k + t) := by
-      rw [show k + t + t = 2 * t + k by omega, ← h k, Nat.add_comm]
-    unfold f coefficient
-    rw [hc, pow_add z (k + t), mul_assoc]
-  have tail := ht.sum_add_tsum_nat_add t
-  simp only [shift, tsum_mul_right] at tail
-  change (∑ k ∈ Finset.range t, f k) + (∑ k ∈ Finset.range t, f (k + t)) / (1 - z ^ t) =
-    ∑' k, f k
-  rw [← hf.sum_add_tsum_nat_add t]
-  congr 1
-  apply (div_eq_iff hd).mpr
-  rw [mul_sub, mul_one]
-  exact eq_sub_of_add_eq tail
-
+/-- A periodic tail is a geometric sum of copies of one finite block. -/
 theorem OMA.solution : OMA.R_mo_332336_R2_H2_R1.H1 := by
   intro c hc t ht
   by_contra! h
-  obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_pow_nat_eq (-1 : ℂ) ht
-  have hnorm : ‖ξ‖ = 1 := by
-    apply (pow_left_inj₀ (norm_nonneg ξ) zero_le_one ht.ne').mp
-    rw [← norm_pow, hξ, norm_neg, norm_one, one_pow]
-  let D := fun z : ℂ => 1 - z ^ t
-  have hd : D ξ ≠ 0 := by norm_num [D, hξ]
-  have hcont : ContinuousAt D ξ := by unfold D; fun_prop
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (hcont.eventually_ne hd)
-  apply hc ξ hnorm
-  refine ⟨r, fun z => blockSum c t 0 z + blockSum c t t z / D z, hr, ?_, ?_⟩
+  obtain ⟨ξ,hξ⟩ := IsAlgClosed.exists_pow_nat_eq (-1 : ℂ) ht
+  have hu : ‖ξ‖ = 1 := by
+    rw [← pow_eq_one_iff_of_nonneg (norm_nonneg ξ) ht.ne', ← norm_pow, hξ]
+    simp
+  have ho : IsOpen {z : ℂ | 1 - z^t ≠ 0} :=
+    isOpen_ne_fun (continuous_const.sub (continuous_id.pow t)) continuous_const
+  have hξ' : 1 - ξ^t ≠ 0 := by rw [hξ]; norm_num
+  obtain ⟨r,hr,hr'⟩ := Metric.isOpen_iff.mp ho ξ hξ'
+  let a := fun (z : ℂ) (k : ℕ) => coefficient c k * z^k
+  let P := fun (u : ℕ) (z : ℂ) => ∑ i ∈ range t, a z (i+u)
+  apply hc ξ hu
+  refine ⟨r,fun z => P 0 z + P t z / (1-z^t),hr,?_,?_⟩
   · intro z hz
-    have ha : AnalyticAt ℂ D z := analyticAt_const.sub (analyticAt_id.pow t)
-    exact (block_analytic c t 0 z).add ((block_analytic c t t z).div ha (hball hz))
-  · intro z hz hz'
-    exact sum_formula c t h z hz' (hball hz)
+    have hP (u) : AnalyticAt ℂ (P u) z := by
+      unfold P a
+      fun_prop
+    have hn : 1 - z^t ≠ 0 := hr' hz
+    exact (hP 0).add ((hP t).div (analyticAt_const.sub (analyticAt_id.pow t)) hn)
+  · intro z hz hnorm
+    have hs : Summable (a z) := by
+      apply (summable_geometric_of_lt_one (norm_nonneg z) hnorm).of_norm_bounded
+      intro k
+      unfold a coefficient
+      split <;> simp [norm_pow, pow_nonneg (norm_nonneg z)]
+    have hd := (summable_nat_add_iff t).mpr hs
+    have step (i : ℕ) : a z (i+t+t) = z^t * a z (i+t) := by
+      have he : c (i+t+t) = c (i+t) := by
+        rw [show i+t+t = 2*t+i by omega, show i+t = t+i by omega, h i]
+      unfold a coefficient
+      rw [he, pow_add z (i+t) t]
+      ring
+    have eq : P t z / (1-z^t) = ∑' i, a z (i+t) := by
+      apply (div_eq_iff (show 1 - z^t ≠ 0 from hr' hz)).mpr
+      have he := hd.sum_add_tsum_nat_add t
+      change P t z + (∑' i, a z (i+t+t)) = ∑' i, a z (i+t) at he
+      simp_rw [step] at he
+      rw [hd.tsum_mul_left] at he
+      linear_combination he
+    change P 0 z + P t z / (1-z^t) = ∑' i, a z i
+    rw [eq]
+    exact hs.sum_add_tsum_nat_add t
