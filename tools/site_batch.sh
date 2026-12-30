@@ -1429,8 +1429,10 @@ lmr_on() {  # 0 when this lane may read main through REST now
   elif [[ -f $f && $("${G[@]}" hash-object --no-filters -- "$f" 2>/dev/null) == "$oid" ]]; then
     line=$(cat -- "$f") || return 1
   else return 1; fi
-  [[ $line =~ ^on\ ([1-9][0-9]{9})((\ site-[0-9])+|\ all)$ ]] && (( BASH_REMATCH[1] > $(date +%s) )) || return 1
-  [[ ${BASH_REMATCH[2]} == " all" || "${BASH_REMATCH[2]} " == *" $SHARD "* ]]
+  # ("on <expiry> all", every lane, or the lanes' names; "batch" beside them is the loop's, tools/batch_lib.sh gmr_on: the same line, the
+  # same pattern there. "batch" alone names no lane, "all" alone not the loop)
+  [[ $line =~ ^on\ ([1-9][0-9]{9})(\ all(\ batch)?|(\ site-[0-9]|\ batch)+)$ ]] && (( BASH_REMATCH[1] > $(date +%s) )) || return 1
+  [[ "${BASH_REMATCH[2]} " == " all "* || "${BASH_REMATCH[2]} " == *" $SHARD "* ]]
 }
 lmr_bg() {  # 0 when it is on, read on the newest main that the claims' reads left here (what runs beside them has none of its own)
   local r G=(git -C "$WS")

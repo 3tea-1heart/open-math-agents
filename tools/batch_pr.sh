@@ -626,6 +626,7 @@ case "${1:-}" in
     held=" "   # (members whose path the site reserved for a receipt checked and waiting to land: not in this push, left open)
     tried=()   # (each push tried: its tip; its members and records kept in $BC.tried.<k>: a push whose answer was lost is
                # found on main later, and what it pushed is what is credited, whatever was planned since)
+    kp_base=""; kp_members=(); kp_tip=""; on_rest=""
     chainf="$BC.group.paths"
     : > "$BC.group.log"; rm -rf -- "$BC".tried.[0-9]*
     # Planned first, then the merger's turn (9 Dec, #165: groups planned only once a turn came, one process per member,
@@ -635,10 +636,17 @@ case "${1:-}" in
     # landed files and their prerequisites, and the review files); else it is planned again.
     while (( attempts < 20 )); do
       attempts=$(( attempts + 1 ))
-      main_tips; merger_t0=$(date +%s); git_told "$BC.main.err" git -C "$WS" fetch -q --no-tags "${MAIN_TIPS[@]}" origin "+refs/heads/main:refs/batch/main" || { land_pause "$BC.main.err" || break; sleep "$LAND_PAUSE"; continue; }
+      # (.github/lanes-main-rest, tools/batch_lib.sh gmr_*: main through REST while Git refuses it, for a plan that is made. The
+      # chain made on such a main is in its store alone: the plan is again the one made in the clone, kp_*, at every look)
+      if [[ -n $GMR_TIP ]]; then
+        gmr_off; if [[ -n $plan_base ]]; then plan_base=$kp_base; members=("${kp_members[@]}"); tip=$kp_tip; fi
+      fi
+      if [[ -n $plan_base ]]; then kp_base=$plan_base; kp_members=("${members[@]}"); kp_tip=$tip; fi
+      if (( GMR_HOLD > $(date +%s) )) && ! { [[ -n $plan_base ]] && gmr_read; }; then gmr_wait; fi
+      [[ -n $GMR_TIP ]] || gmr_fetch "$plan_base" || { land_pause "$BC.main.err" || break; sleep "$LAND_PAUSE"; continue; }
       LAND_REFUSED=0 LAND_WAITED=0
       main_read=1
-      live=$(git -C "$WS" rev-parse refs/batch/main)
+      live=${GMR_TIP:-$(git -C "$WS" rev-parse refs/batch/main)}
       # a push GitHub took without answering: that attempt's chain is on main already
       late=0; group_took_late "$live" || late=$?
       (( late == 0 )) && { merged=1; break; }
@@ -653,6 +661,7 @@ case "${1:-}" in
       if [[ -n $plan_base && $plan_base != "$live" ]]; then
         if group_rebase "$plan_base" "$live"; then plan_base=$live
         else echo "$(date -u +%H:%M:%S) main moved since the plan, touching what it read: planned again" >&2; plan_base=""; members=(); fi
+        [[ -n $plan_base || -z $GMR_TIP ]] || { gmr_off; continue; }   # (never planned on a main read through REST)
       fi
       if [[ -z $plan_base ]]; then
         # (planned at most BATCH_GROUP_PLANS (5) times: main touching what each plan read, or members changing, every
@@ -718,12 +727,14 @@ case "${1:-}" in
         sleep $(( 5 + 5 * (attempts % 4) ))   # GitHub failing: a little longer
       fi
     done
+    on_rest=$GMR_TIP; gmr_off
     # Through the publisher (.github/publisher-lanes): no chain, no push. Each member is planned on main and offered as
     # its own [batch] row (BATCH_LANE_ONE, at once, in parallel), and waits for its own decision; the publisher orders
     # members filing the same path by their filing time (the later one fails its inputs and is returned whole, then
     # planned again on the new main without that path: the retry path). A member it merged lands as one landed in the
     # group's push; one not merged is left open (PUSH_FAILED), or closed/moved/nothing-left as its run found.
     if (( lanes )); then
+      on_rest=""   # (each member's run reads main with Git)
       echo "$(date -u +%H:%M:%S) publisher lanes: ${#@} batches offered, each as its own row" >&2
       for n in "$@"; do
         rm -f "$BC.$n.lane.out"
@@ -751,9 +762,11 @@ case "${1:-}" in
     fi
     (( merged )) && [[ -n ${BATCH_PUSH_STAMP:-} ]] && date +%s > "$BATCH_PUSH_STAMP"
     echo "$(date -u +%H:%M:%S) group of ${#@}: ${#members[@]} landed in one push (merged=$merged)" >&2
+    brought=1; [[ -z $on_rest ]] || (( ! merged )) || gmr_bring "$tip" || brought=0
     for n in "$@"; do
       d="$BC.$n"; c=""
       for m in "${members[@]}"; do [[ ${m%%:*} == "$n" ]] && c=${m#*:}; done
+      if (( merged && ! brought )) && [[ -n $c ]]; then echo "#$n: merged in $c, but Git could not read that commit: the credit sweep pays it" >&2; continue; fi
       if [[ -s $d/land.try.sh ]]; then cp "$d/land.try.sh" "$d/land.sh"; else : > "$d/land.sh"; fi
       if (( merged )) && [[ -n $c ]]; then echo "MERGED=$c" >> "$d/land.sh"
       elif grep -qx 'HEAD_MOVED=1' "$d/land.sh"; then :   # left open: its head moved, or it was closed

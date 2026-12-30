@@ -72,7 +72,7 @@ SITE_MAIN_OBSERVE_SECONDS=60 observe 1 0; [[ $RC == 0 ]] || fail "no time to wai
 stand "$was"; SITE_MAIN_OBSERVE_SECONDS=60 observe 1 0; [[ $RC == 1 && $(at) == "$was" && $(grep -c '^fetch' "$fx/reads") == 0 ]] || fail "no time to wait: Git asked: exit $RC"
 echo "ok 1 the look at main: its tip through REST, its fetch once more after GitHub's wait, nothing sent on no answer"
 
-for line in - "on $far site-5" "on 1000000000 site-4"; do
+for line in - "on $far site-5" "on 1000000000 site-4" "on $far batch" "on $far site-5 batch"; do
   lane "$line"; stand "$(tip)"; observe 1 0; [[ $RC == 1 && ! -s $fx/gh.log && $(jq -r .observedAt "$MOCK_SITE/main.json") == "$old" ]] || fail "switch [$line], the tip: exit $RC"
   stand "$was"; observe 0 1; [[ $RC == 1 && $(grep -c '^fetch' "$fx/reads") == 1 && $(at) == "$was" ]] || fail "switch [$line], the fetch: exit $RC, $(cat "$fx/reads")"
 done

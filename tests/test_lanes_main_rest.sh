@@ -215,10 +215,14 @@ for s in 1 3 4; do [[ $(reported $s) == landed* ]] || fail "$what: receipt $s: $
 [[ $(site) == 2 && $(rest) -ge 2 && $(reported 1) != "$(reported 4)" ]] || fail "$what: $(site) landings, $(rest) reads: $(head -20 "$fx/err"; tail -3 "$top/lf.err")"; clean
 echo "ok 2d a landing made while checks still run, then one here: the commit is not asked of GitHub"
 
-for line in - 'off\n' 'on\n' "on $far\n" "on 1000000000 site-5\n" "on $far site-6\n" "on $far site-5 x\n" "on $far site-5\nx\n"; do
+for line in - 'off\n' 'on\n' "on $far\n" "on 1000000000 site-5\n" "on $far site-6\n" "on $far site-5 x\n" "on $far site-5\nx\n" \
+  "on $far batch\n" "on $far site-6 batch\n" "on 1000000000 all batch\n" "on $far batch all\n" "on $far all site-5\n" "on $far all batch x\n" "on $far allbatch\n"; do   # (batch: the loop's alone, tests/test_batch_main_rest.sh)
   what="switch [$line]"; start "$line" 2; go; all_landed; [[ ! -s $fx/calls && $(rest) == 0 && ! -e $fx/bc/main-rest ]] || fail "$what: used"
 done
 what="another lane"; start "on $far site-5\n" 2; SHARD=site-3 go; all_landed; [[ $(rest) == 0 ]] || fail "$what: used"
+for line in "all batch" "site-5 batch" "batch site-5" "site-6 batch site-5"; do   # (the loop named beside the lanes)
+  what="switch [$line]"; start "on $far $line\n" 4; go; all_landed; [[ $(rest) -ge 1 ]] || fail "$what: not used"
+done
 echo "ok 3 off without a valid line that names this lane: as before"
 
 for lie in files tree history side blob refuse low; do
