@@ -2,6 +2,8 @@ import OMAReductions.R_Erdos89_erdos_89_R3_H2_R2_H3_R1_H3_R1_H1_R1
 import Mathlib
 open Filter Finset Real NumberField EuclideanGeometry
 open scoped Classical Pointwise ComplexConjugate nonZeroDivisors
+-- Credit: Liam Price
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/dbec597fb28b745a4ef9e7998a622465501c13b4/proofs/Erdos89.erdos_89.R3.H2.R2.H3.R1.H3.R1.H1.R1.H2.lean
 /- Adapted from Liam Price, Erdos89, Apache-2.0.
 Source: prev_work/tmp/Planar89.lean. No admitted declarations. -/
 
@@ -11,10 +13,6 @@ abbrev Segment := ℂ × ℂ
 def vec (p : Segment) : ℂ := p.2 - p.1
 variable {α β γ : Type*} [DecidableEq β] [DecidableEq γ]
 def freq (A : Finset α) (f : α → β) (y : β) : ℝ := (A.filter fun x => f x = y).card
-theorem freq_sum {A : Finset α} {B : Finset β} {f : α → β}
-    (h : ∀ x ∈ A, f x ∈ B) : ∑ y ∈ B, freq A f y = (A.card:ℝ) := by
-  unfold freq
-  rw [← Nat.cast_sum,← card_eq_sum_card_fiberwise h]
 namespace Classes
 lemma card_or {α : Type*} {D : Finset α} (p q : α → Prop)
     (h : ∀ s ∈ D, p s ∨ q s) {x y : ℝ}
@@ -31,11 +29,11 @@ namespace Levels
 variable {P V : Finset ℂ} {D : Finset Segment} {u : ℝ}
 lemma labels_lower {α β : Type*} [DecidableEq β] {A : Finset α} {J : Finset β} {f : α → β}
     (h : ∀ i ∈ J, u ≤ freq A f i) : J.card*u ≤ (A.card:ℝ) := by
-  have he : J ⊆ J ∪ A.image f := subset_union_left
-  rw [← nsmul_eq_mul,← sum_const]
-  exact (sum_le_sum h).trans ((sum_le_sum_of_subset_of_nonneg he
-    (fun _ _ _ => Nat.cast_nonneg _)).trans_eq (freq_sum (fun x hx =>
-      mem_union_right _ (mem_image_of_mem _ hx))))
+  rw [← nsmul_eq_mul, ← sum_const]
+  refine (sum_le_sum h).trans ?_
+  unfold freq
+  rw [← Nat.cast_sum, sum_card_fiberwise_eq_card_filter]
+  exact Nat.cast_le.mpr (card_filter_le _ _)
 lemma many_steps (hs : ∀ x ∈ V, ∀ y ∈ V,
       P.card/2 ≤ ((P.filter fun z => (x,z) ∈ D ∧ (y,z) ∈ D).card:ℝ)) :
     ((V - V).card:ℝ)*P.card ≤ 2*((D.image vec).card:ℝ)^2 := by
