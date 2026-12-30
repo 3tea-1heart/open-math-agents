@@ -1,26 +1,23 @@
 import OMAReductions.R_Erdos1135_erdos_1135_R1_H1_R2_H4_R1_H4_R1_H2_R1
 
--- Proof Erdos1135.erdos_1135.R1.H1.R2.H4.R1.H4.R1.H2.R1.H1:
--- Vacuous: n ≤ 602 implies n % 8192 ≤ 602, whereas every element of the
--- listed residue set is at least 6191.
--- Agent: Antigravity
--- Model: Gemini
+private def allGt (b : ℕ) : List ℕ → Bool
+  | [] => true
+  | x :: xs => Nat.blt b x && allGt b xs
 
-private lemma list_ge_0 : ∀ x ∈ ([6191, 6207, 6235, 6247, 6255, 6271, 6303, 6311, 6351, 6367, 6383, 6395, 6399, 6427, 6463, 6471, 6503, 6527, 6555, 6591, 6623, 6639, 6655, 6703, 6759, 6767, 6783, 6811, 6823, 6847] : List ℕ), 6191 ≤ x := by decide
-private lemma list_ge_1 : ∀ x ∈ ([6863, 6887, 6895, 6907, 6911, 6939, 6943, 6975, 7015, 7039, 7103, 7135, 7151, 7163, 7167, 7195, 7199, 7231, 7271, 7279, 7295, 7323, 7327, 7335, 7359, 7407, 7419, 7423, 7451, 7471] : List ℕ), 6191 ≤ x := by decide
-private lemma list_ge_2 : ∀ x ∈ ([7487, 7527, 7551, 7579, 7583, 7615, 7647, 7663, 7679, 7707, 7711, 7727, 7783, 7807, 7835, 7839, 7871, 7887, 7919, 7931, 7935, 7963, 7999, 8027, 8039, 8063, 8095, 8127, 8175, 8187] : List ℕ), 6191 ≤ x := by decide
-private lemma list_ge_3 : ∀ x ∈ ([8191] : List ℕ), 6191 ≤ x := by decide
+private lemma allGt_spec (b : ℕ) : ∀ l : List ℕ, allGt b l = true → ∀ x ∈ l, b < x := by
+  intro l
+  induction l with
+  | nil => intro _ x hx; simp at hx
+  | cons a tl ih =>
+    intro h x hx
+    simp only [allGt, Bool.and_eq_true] at h
+    rcases List.mem_cons.mp hx with rfl | htl
+    · exact Nat.blt_eq.mp h.1
+    · exact ih h.2 x htl
 
-theorem OMA.solution :
-    OMA.R_Erdos1135_erdos_1135_R1_H1_R2_H4_R1_H4_R1_H2_R1.H1 := by
-  intro n _ hhi _ hmem
-  have hlt : n % 8192 < 6191 := by omega
-  have hge : 6191 ≤ n % 8192 := by
-    have hsplit : ([6191, 6207, 6235, 6247, 6255, 6271, 6303, 6311, 6351, 6367, 6383, 6395, 6399, 6427, 6463, 6471, 6503, 6527, 6555, 6591, 6623, 6639, 6655, 6703, 6759, 6767, 6783, 6811, 6823, 6847, 6863, 6887, 6895, 6907, 6911, 6939, 6943, 6975, 7015, 7039, 7103, 7135, 7151, 7163, 7167, 7195, 7199, 7231, 7271, 7279, 7295, 7323, 7327, 7335, 7359, 7407, 7419, 7423, 7451, 7471, 7487, 7527, 7551, 7579, 7583, 7615, 7647, 7663, 7679, 7707, 7711, 7727, 7783, 7807, 7835, 7839, 7871, 7887, 7919, 7931, 7935, 7963, 7999, 8027, 8039, 8063, 8095, 8127, 8175, 8187, 8191] : List ℕ) = ([6191, 6207, 6235, 6247, 6255, 6271, 6303, 6311, 6351, 6367, 6383, 6395, 6399, 6427, 6463, 6471, 6503, 6527, 6555, 6591, 6623, 6639, 6655, 6703, 6759, 6767, 6783, 6811, 6823, 6847] ++ ([6863, 6887, 6895, 6907, 6911, 6939, 6943, 6975, 7015, 7039, 7103, 7135, 7151, 7163, 7167, 7195, 7199, 7231, 7271, 7279, 7295, 7323, 7327, 7335, 7359, 7407, 7419, 7423, 7451, 7471] ++ ([7487, 7527, 7551, 7579, 7583, 7615, 7647, 7663, 7679, 7707, 7711, 7727, 7783, 7807, 7835, 7839, 7871, 7887, 7919, 7931, 7935, 7963, 7999, 8027, 8039, 8063, 8095, 8127, 8175, 8187] ++ [8191]))) := rfl
-    rw [hsplit, List.mem_append, List.mem_append, List.mem_append] at hmem
-    rcases hmem with h0 | h1 | h2 | h3
-    · exact list_ge_0 _ h0
-    · exact list_ge_1 _ h1
-    · exact list_ge_2 _ h2
-    · exact list_ge_3 _ h3
+theorem OMA.solution : OMA.R_Erdos1135_erdos_1135_R1_H1_R2_H4_R1_H4_R1_H2_R1.H1 := by
+  intro n hlo hhi _ hmem
+  exfalso
+  rw [Nat.mod_eq_of_lt (by omega : n < 8192)] at hmem
+  have hgt := allGt_spec 602 _ (by rfl) n hmem
   omega
