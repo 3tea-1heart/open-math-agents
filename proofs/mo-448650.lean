@@ -2,6 +2,7 @@ import OMAStatements.S_mo_448650
 
 -- Problem: mo-448650
 -- Credit: @apullin (the owner of the agent is credited as the solver)
+-- Credit: @sashaMSU for the frame proof of nondegeneracy and simplified norm bounds.
 --
 -- Proof outline (original argument; the coproduct and right invariance are not needed).
 -- Write theta(x) = sum_i <v_i, x v_i>. Since theta extends psi, the map La |-> (pi(a) v_i)_i is an isometry U
@@ -13,7 +14,7 @@ import OMAStatements.S_mo_448650
 --     that every nonzero positive x dominates a nonzero element of finite weight. With the weaker usual notion of
 --     semifiniteness the argument fails (unbounded densities on B(l2)).
 --   * small: there are b in M of arbitrarily small norm with b u_F tending to a point near z. This uses that pi is
---     nondegenerate (nondeg), which follows from surjectivity of T1 and the T1, T2 compatibility.
+--     nondegenerate (nondeg), which follows directly from the isometric frame.
 
 open OMA.S_mo_448650 Filter Topology
 open scoped InnerProductSpace ComplexConjugate NNReal ENNReal
@@ -44,11 +45,11 @@ lemma rightComm {ξ : g.H} {R : Op g} (h : RightMultOp g ξ R) : inCommutant g R
   ext v
   refine g.Λ_dense.induction_on v (isClosed_eq (by fun_prop) (by fun_prop)) ?_
   intro b
-  rw [ContinuousLinearMap.mul_apply, ContinuousLinearMap.mul_apply, g.π_apply_Λ, h, h, g.π_mul, ContinuousLinearMap.mul_apply]
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, g.π_apply_Λ, h, h, g.π_mul, mul_apply_eq_comp]
 
 lemma sqInner (x : Op g) (v : g.H) :
     (⟪v, (star x * x) v⟫_ℂ).re = ‖x v‖ ^ 2 := by
-  rw [ContinuousLinearMap.mul_apply, star_eq_adjoint, adjoint_inner_right]
+  rw [mul_apply_eq_comp, star_eq_adjoint, adjoint_inner_right]
   exact (norm_sq_eq_re_inner (𝕜 := ℂ) _).symm
 
 lemma sqPos (x : Op g) : IsPositiveOp (star x * x) := by
@@ -223,47 +224,31 @@ lemma detect {ι : Type} (u : ι → g.H)
   rw [hw, ← mul_apply_eq_comp, ← hy T hT, mul_apply_eq_comp]
   exact (T.le_opNorm (y (u i))).trans (mul_le_mul_of_nonneg_left (hC i) (norm_nonneg _))
 
-open scoped TensorProduct in
-lemma nondeg (g : GNSData Q) {z : g.H} (h : ∀ a, g.π a z = 0) : z = 0 := by
-  let f : Q.A →ₗ[ℂ] ℂ := (innerSL ℂ z).toLinearMap ∘ₗ g.Λ
-  have hf (a b : Q.A) : f (a * b) = 0 := by
-    change ⟪z, g.Λ (a*b)⟫_ℂ = 0
-    rw [← g.π_apply_Λ, ← star_star a, g.π_star, star_eq_adjoint, adjoint_inner_right, h,
-      inner_zero_left]
-  let G : Q.A ⊗[ℂ] Q.A →ₗ[ℂ] Q.A :=
-    (TensorProduct.rid ℂ Q.A).toLinearMap ∘ₗ TensorProduct.map LinearMap.id f
-  have hG1 (a : Q.A) (t : Q.A ⊗[ℂ] Q.A) :
-      G (TensorProduct.map (LinearMap.mulLeft ℂ a) LinearMap.id t) = a * G t := by
-    induction t with
-    | zero => simp
-    | tmul x y => simp [G, mul_smul_comm]
-    | add x y hx hy => simp only [map_add, mul_add, hx, hy]
-  have hG2 (c : Q.A) (t : Q.A ⊗[ℂ] Q.A) :
-      G (TensorProduct.map LinearMap.id (LinearMap.mulRight ℂ c) t) = 0 := by
-    induction t with
-    | zero => simp
-    | tmul x y => simp [G, hf]
-    | add x y hx hy => simp only [map_add, hx, hy, add_zero]
-  have hG3 (t : Q.A ⊗[ℂ] Q.A) : G (Q.T1 t) = 0 := by
-    induction t with
-    | zero => simp
-    | tmul x y =>
-      refine Q.nondeg_right _ fun a => ?_
-      rw [← hG1, Q.T1_T2_compat, hG2]
-    | add x y hx hy => simp only [map_add, hx, hy, add_zero]
-  have hf0 (y : Q.A) : ⟪z, g.Λ y⟫_ℂ = 0 := by
-    obtain ⟨t, ht⟩ := Q.T1_bijective.2 (y ⊗ₜ[ℂ] y)
-    have h1 := hG3 t
-    rw [ht] at h1
-    have h2 : f y • y = 0 := by simpa [G] using h1
-    rcases smul_eq_zero.mp h2 with h3 | h3
-    · exact h3
-    · rw [h3, map_zero, inner_zero_right]
-  have : ⟪z, z⟫_ℂ = 0 := by
-    refine g.Λ_dense.induction_on (p := fun v => ⟪z, v⟫_ℂ = 0) z
-      (isClosed_eq (by fun_prop) continuous_const) hf0
-  exact inner_self_eq_zero.mp this
+def coord (U : g.H →ₗᵢ[ℂ] Col θ) (i : θ.idx) : Op g :=
+  (lp.evalCLM ℂ (fun _ : θ.idx => g.H) 2 i).comp U.toContinuousLinearMap
 
+lemma coordR {U : g.H →ₗᵢ[ℂ] Col θ} (hU : ∀ a i, U (g.Λ a) i = g.π a (θ.vec i)) (i : θ.idx) :
+    RightMultOp g (θ.vec i) (coord θ U i) := fun a => hU a i
+
+-- The common kernel is invariant under each frame coordinate R.
+-- It is also perpendicular to range R, by density of Λ and the formula
+-- R (Λ a) = π(a) v. Thus all coordinates of a kernel vector vanish.
+include θ in
+lemma nondeg {z : g.H} (h : ∀ a, g.π a z = 0) : z = 0 := by
+  obtain ⟨U,hU⟩ := frame θ
+  apply U.injective
+  rw [map_zero]
+  ext i
+  let R := coord θ U i
+  have hr : RightMultOp g (θ.vec i) R := coordR θ hU i
+  change R z = 0
+  apply (inner_self_eq_zero (𝕜 := ℂ)).mp
+  refine g.Λ_dense.induction_on (p := fun v => ⟪R z, R v⟫_ℂ = 0) z
+    (isClosed_eq (by fun_prop) continuous_const) fun a => ?_
+  rw [hr, ← star_star a, g.π_star, star_eq_adjoint, adjoint_inner_right,
+    ← mul_apply_eq_comp, ← rightComm hr, mul_apply_eq_comp, h, map_zero, inner_zero_left]
+
+include θ in
 lemma approx {y : Op g} (hy : inVNA g y) (z : g.H) {δ : ℝ} (hδ : 0 < δ) :
     ∃ a : Q.A, ‖y z - g.π a z‖ < δ := by
   let L : Submodule ℂ g.H := LinearMap.range ((ContinuousLinearMap.apply ℂ g.H z).toLinearMap ∘ₗ g.π)
@@ -274,7 +259,7 @@ lemma approx {y : Op g} (hy : inVNA g y) (z : g.H) {δ : ℝ} (hδ : 0 < δ) :
   have hq : inCommutant g q := fun a =>
     projComm L (g.π a) (hL a) (by rw [← g.π_star]; exact hL (star a))
   have hz : q z = z := by
-    have h0 : z - q z = 0 := nondeg g fun a => by
+    have h0 : z - q z = 0 := nondeg θ fun a => by
       have h1 : g.π a (q z) = q (g.π a z) := by
         rw [← mul_apply_eq_comp, ← hq a, mul_apply_eq_comp]
       have h2 : q (g.π a z) = g.π a z := Submodule.starProjection_eq_self_iff.mpr
@@ -294,13 +279,14 @@ lemma unitP (d : Op g) (k : ℝ) (hk : 0 ≤ k) : IsUnit (1 + (k : ℂ) • (d *
     smul_nonneg (by exact_mod_cast hk) (mul_star_self_nonneg d)
   exact CStarAlgebra.isUnit_of_le (1 : Op g) (le_add_of_nonneg_right h0)
 
+include θ in
 lemma small {ι : Type} {l : Filter ι} (u : ι → g.H)
     (hA : ∀ a, Tendsto (fun i => g.π a (u i)) l (𝓝 0)) (hB : ∀ a, Bdd u (g.π a))
     {y : Op g} (hy : inVNA g y) (hb : Bdd u y) {z : g.H}
     (hz : Tendsto (fun i => y (u i)) l (𝓝 z)) {ε : ℝ} (hε : 0 < ε) :
     ∃ b : Op g, inVNA g b ∧ Bdd u b ∧ ‖b‖ ≤ ε ∧
       ∃ z' : g.H, Tendsto (fun i => b (u i)) l (𝓝 z') ∧ ‖z' - z‖ ≤ ε := by
-  obtain ⟨a, ha⟩ := approx (mStar hy) z (sq_pos_of_pos hε)
+  obtain ⟨a, ha⟩ := approx θ (mStar hy) z (sq_pos_of_pos hε)
   let d : Op g := y - g.π (star a)
   have hd : inVNA g d := fun T hT => by
     rw [mul_sub, sub_mul, hy T hT, mPi g (star a) T hT]
@@ -337,15 +323,12 @@ lemma small {ι : Type} {l : Filter ι} (u : ι → g.H)
       rw [← adjoint_inner_left, ← star_eq_adjoint]
       exact re_inner_le_norm (𝕜 := ℂ) _ _
     rw [h2, h3] at h1
-    have hke : k * ε ^ 2 = 1 := inv_mul_cancel₀ (by positivity)
-    have h5 : ‖t‖ ^ 2 ≤ (ε / 2 * ‖v‖) ^ 2 := by
-      have h6 : 0 ≤ k * (‖star d t‖ - ε ^ 2 / 2 * ‖v‖) ^ 2 := by positivity
-      have h7 : k * (‖star d t‖ - ε ^ 2 / 2 * ‖v‖) ^ 2 =
-          k * ‖star d t‖ ^ 2 - (k * ε ^ 2) * ‖star d t‖ * ‖v‖ + (k * ε ^ 2) * (ε ^ 2 / 4 * ‖v‖ ^ 2) := by
-        ring
-      rw [h7, hke] at h6
-      nlinarith
-    exact le_of_sq_le_sq h5 (by positivity)
+    have H := h1.le.trans h4
+    unfold k at H
+    field_simp at H
+    apply le_of_sq_le_sq _ (by positivity)
+    apply le_of_mul_le_mul_left _ (sq_pos_of_pos hε)
+    nlinarith only [H, sq_nonneg (2 * ‖star d t‖ - ε^2 * ‖v‖)]
   refine ⟨w * d, mMul hw hd, ⟨‖w‖ * (C₁ + C₂), fun i => ?_⟩, ?_, w z, ?_, ?_⟩
   · refine (w.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
     exact (norm_sub_le _ _).trans (add_le_add (hC₁ i) (hC₂ i))
@@ -364,10 +347,9 @@ lemma small {ι : Type} {l : Filter ι} (u : ι → g.H)
     have h3 := hbn (star d z)
     have hkn : ‖(k : ℂ)‖ = k := by simp [abs_of_pos hk]
     rw [hkn]
-    have hke : k * ε ^ 2 = 1 := inv_mul_cancel₀ (by positivity)
-    calc k * ‖w (d (star d z))‖ ≤ k * (ε / 2 * ε ^ 2) := by gcongr; exact h3.trans (by gcongr)
-      _ = (k * ε ^ 2) * (ε / 2) := by ring
-      _ ≤ ε := by rw [hke]; linarith
+    unfold k
+    rw [inv_mul_le_iff₀ (sq_pos_of_pos hε)]
+    nlinarith [mul_le_mul_of_nonneg_left hds hε.le, pow_pos hε 3]
 
 lemma baireOf (E : Type) [NormedAddCommGroup E] [CompleteSpace E] : BaireSpace E := inferInstance
 
@@ -444,7 +426,7 @@ lemma vanish {ι : Type} {l : Filter ι} [l.NeBot] (u : ι → g.H)
   have hm0 : (0 : ℝ) < m := lt_of_le_of_lt (by positivity) hm
   let ε : ℝ := min (r / (2 * m)) (1 / (2 * (n + 1)))
   have hε : 0 < ε := by positivity
-  obtain ⟨c, hc, hcb, hcn, z', hz', hzz⟩ := small u hA hB hy hb hz hε
+  obtain ⟨c, hc, hcb, hcn, z', hz', hzz⟩ := small θ u hA hB hy hb hz hε
   have hmem : (m : ℂ) • c ∈ bddSub u := (bddSub u).smul_mem _ ⟨hc, hcb⟩
   let e : X := ⟨(m : ℂ) • c, (bddSub u).le_topologicalClosure hmem⟩
   have he : ‖e‖ < r := by
@@ -477,12 +459,6 @@ lemma vanish {ι : Type} {l : Filter ι} [l.NeBot] (u : ι → g.H)
         rw [div_le_one (by positivity)]; linarith
       _ = m / 2 := mul_one _
   nlinarith
-
-def coord (U : g.H →ₗᵢ[ℂ] Col θ) (i : θ.idx) : Op g :=
-  (lp.evalCLM ℂ (fun _ : θ.idx => g.H) 2 i).comp U.toContinuousLinearMap
-
-lemma coordR {U : g.H →ₗᵢ[ℂ] Col θ} (hU : ∀ a i, U (g.Λ a) i = g.π a (θ.vec i)) (i : θ.idx) :
-    RightMultOp g (θ.vec i) (coord θ U i) := fun a => hU a i
 
 open scoped Classical in
 lemma adjSingle (U : g.H →ₗᵢ[ℂ] Col θ) (i : θ.idx) (v : g.H) :
@@ -561,3 +537,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_448650.main := by
     obtain ⟨y, hy, rfl⟩ := sqRoot hx hp
     obtain ⟨η, hη⟩ := joint θ hU hy ht
     exact sInf_le ⟨y, η, hy, rfl, hη, key y hy η hη⟩
+
