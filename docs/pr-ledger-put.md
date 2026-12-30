@@ -874,8 +874,10 @@ while an invalidate is owed: the next cycle posts that first, as before.
   again in a later cycle, as are those after it, and the seed goes on. The run's own main and the last verified main
   need their answer: without it `main-unverified`. A merged PR
   over GitHub's 3,000-file cap keeps the ledger unknown until it is retired. An open one over the cap is read as its
-  changes against today's main (28 Dec 2026; one comparison, fewer than 300 files); only when that list may be
-  incomplete or cannot be read does it keep the ledger unknown.
+  changes against today's main (28 Dec 2026; one comparison, fewer than 300 files), or as none when `proofs/`,
+  `reductions/` and `statements/` have the same git ids in its head and in the merge base (30 Dec 2026); only when that
+  list may be incomplete or cannot be read does it keep the ledger unknown. An open PR recorded so, or without a diff
+  (`diff-unavailable`), is read again once an hour.
 - **Seeds**: the first put of a run, after any invalidate, after a complete sweep (which itself waits for a catch-up
   begun after it), after any store write that raised, after a 409, 429/5xx/no answer, a partial answer, or whenever
   the site's state shows a generation in flight or a `through` ahead of the store's claim. A seed carries the held

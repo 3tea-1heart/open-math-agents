@@ -260,6 +260,8 @@ REST_FILES = 'REST pulls/{number}/files'      # r10 (P1-6): previous_filename of
 REST_HEAD = 'REST pulls/{number}'             # r11/r12 (P2): the head and base those REST pages belong to (GraphQL's)
 REST_COMPARE = 'REST compare/{base}...{head}'  # r10 (P1-8, P1-9): ancestry against the site's usable main
 REST_MAIN_DIFF = 'REST compare/main...{head} files'   # 28 Dec: what an open PR over LIST_FILES changes on today's main
+REST_FOLDERS = 'REST git/trees/{commit}: the ids of FOLDERS'   # 30 Dec: a comparison longer than its list (same_folders)
+FOLDERS = ('proofs', 'reductions', 'statements')
 COMPARE_FILES = 300     # GitHub's cap of a comparison's file list: a full one may be cut short (paths unknown)
 REST_MAIN = 'REST git/ref/heads/main'         # r18c: GitHub's live main head (main_tip: a re-run's stale GITHUB_SHA)
 EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
@@ -643,7 +645,7 @@ class Pager:
 
 def github(repo, query, variables, root, budget):
     """Every GitHub read of the ledger: GraphQL (pr_ingest.graphql), or one of the REST reads (REST_FILES, REST_HEAD,
-    REST_COMPARE, REST_MAIN_DIFF, r18c: REST_MAIN), through the same budget, pauses and throttle marks."""
+    REST_COMPARE, REST_MAIN_DIFF, REST_FOLDERS, r18c: REST_MAIN), through the same budget, pauses and throttle marks."""
     if query == REST_FILES:
         return rest(root, budget, f"repos/{repo}/pulls/{int(variables['number'])}/files"
                                   f"?per_page=100&page={int(variables['page'])}")
@@ -661,7 +663,13 @@ def github(repo, query, variables, root, budget):
         if not (isinstance(variables.get('head'), str) and OID.fullmatch(variables['head'])):
             raise ValueError('compare: no commit id')
         return rest(root, budget, f"repos/{repo}/compare/main...{variables['head']}?per_page=1",   # (1 commit, all files)
-                    jq='{files: [.files[] | {filename, status, previous_filename}]}')
+                    jq='{files: [.files[] | {filename, status, previous_filename}], base: .merge_base_commit.sha}')
+    if query == REST_FOLDERS:
+        if not (isinstance(variables.get('commit'), str) and OID.fullmatch(variables['commit'])):
+            raise ValueError('tree: no commit id')
+        return rest(root, budget, f"repos/{repo}/git/trees/{variables['commit']}",
+                    jq='{truncated, n: (.tree | length), folders: [.tree[] | select(.path | IN(' + ', '.join(
+                        f'"{name}"' for name in FOLDERS) + ')) | {path, sha}]}')
     if query == REST_MAIN:
         return rest(root, budget, f'repos/{repo}/git/ref/heads/main', jq='{sha: .object.sha}')
     return ingest.graphql(repo, query, variables, root, budget)
@@ -826,12 +834,31 @@ def at_file_cap(repo, node, root, budget, read):
     return isinstance(last, list) and len(last) == 100
 
 
+def same_folders(repo, base, head, root, budget, read):
+    """True when FOLDERS, every path the ledger holds, have the same git ids in both commits: whatever else differs, no
+    file in them does. An answer that is not whole raises."""
+    seen = []
+    for commit in (base, head):
+        got = read(repo, REST_FOLDERS, dict(commit=commit), root, budget)
+        folders = got.get('folders') if isinstance(got, dict) else None
+        if got is None or not isinstance(folders, list) or got.get('truncated') is not False or not got.get('n'):
+            raise RuntimeError('tree: not whole')
+        ids = {f.get('path'): f.get('sha') for f in folders if isinstance(f, dict)}
+        if len(ids) != len(folders) or not all(
+                name in FOLDERS and isinstance(sha, str) and OID.fullmatch(sha) for name, sha in ids.items()):
+            raise RuntimeError('tree: a folder without its id')
+        seen.append(ids)
+    return seen[0] == seen[1]
+
+
 def main_diff(repo, node, root, budget, read, sleep):
     """The paths an open PR into main over the file cap changes on today's main (from its merge base with that main to its
     head: what merging it changes), a rename's old path too; None when that list may be incomplete or cannot be read.
     28 Dec 2026: #157303 changes one file, but GitHub counts from the main it was opened on, and its branch had taken in
     a later main since: 7,608 files, and the whole ledger stayed hidden. A main that moves on contains more of the
-    branch, never less, so the list read once holds until the PR changes (its updatedAt moves: it is read again)."""
+    branch, never less, so the list read once holds until the PR changes (its updatedAt moves: it is read again).
+    30 Dec, #334416: 13,592 files, all under research/. A list that may be cut short is [] when the ledger's own folders
+    are the same in the head and in that merge base (same_folders())."""
     if node.get('state', 'OPEN') != 'OPEN' or node.get('baseRefName', 'main') != 'main':
         return None
     for attempt in range(READ_TRIES):
@@ -846,7 +873,12 @@ def main_diff(repo, node, root, budget, read, sleep):
                 if not all(isinstance(name, str) and name for name in names):
                     raise RuntimeError('compare: a file without its path')
                 paths += names
-            return paths if len(files) < COMPARE_FILES else None
+            if len(files) < COMPARE_FILES:
+                return paths
+            base = got.get('base')
+            if not isinstance(base, str):
+                return None
+            return [] if same_folders(repo, base, node['headRefOid'], root, budget, read) else None
         except READ_ERRORS:
             if attempt + 1 < READ_TRIES:
                 sleep(retry_delay())
@@ -1588,10 +1620,11 @@ LIVE_SQL = '''SELECT r.* FROM merger_handoff.pr_ingest_pr r WHERE NOT EXISTS (SE
 UNREAD_SQL = ('r.sweep < s.complete_sweep AND NOT EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g '
               'WHERE g.pr = r.pr AND g.observed_at = r.observed_at)')
 # an open PR recorded over GitHub's file cap keeps the whole store 'hidden', and the next sweep may be days from it (29
-# Dec: about 10 PRs a cycle): reread_big() reads it again by number, at most once an hour (main_diff() may read it in full)
+# Dec: about 10 PRs a cycle): reread_big() reads it again by number, at most once an hour (main_diff() may read it in full).
+# 30 Dec: so does one whose diff GitHub could not work out (#402983: two files, listed again some hours later)
 BIG_OPEN_SQL = ("SELECT coalesce(json_agg(r.pr ORDER BY r.pr), '[]') "
                 'FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s '
-                "WHERE s.complete_sweep >= 1 AND r.reason = 'too-many-files' "
+                "WHERE s.complete_sweep >= 1 AND r.reason IN ('too-many-files', 'diff-unavailable') "
                 "AND r.observed_at < clock_timestamp() - interval '1 hour' "
                 'AND NOT EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g '
                 'WHERE g.pr = r.pr AND g.observed_at = r.observed_at);')
@@ -1669,8 +1702,8 @@ def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None,
 
 
 def reread_big(root, repo, budget, read, db, main, clock, sleep, owner=None):
-    """Read the open PRs recorded over GitHub's file cap again (BIG_OPEN_SQL), each at most once an hour. Returns the
-    numbers recorded. A read that fails fails no step: the PR keeps its record, which hides the store as before, and is
+    """Read the open PRs recorded over GitHub's file cap, or without a diff, again (BIG_OPEN_SQL), each at most once an
+    hour. Returns the numbers recorded. A read that fails fails no step: the PR keeps its record, which hides the store as before, and is
     tried again an hour later. (A stop of the run, or a write that fails, stays one.)"""
     done, now = [], clock()
     due = [n for n in json.loads(db(BIG_OPEN_SQL)) if n not in BIG_TRIED or now - BIG_TRIED[n] >= timedelta(hours=1)]
@@ -1681,8 +1714,8 @@ def reread_big(root, repo, budget, read, db, main, clock, sleep, owner=None):
             node = read_nodes(repo, [number], root, budget, read, sleep).get(number)
             row = record_of(repo, number, node, root, budget, read, listed_at, sleep)
         except READ_ERRORS as error:
-            print(f"PR ledger: #{number}: over GitHub's file cap, not read again ({type(error).__name__}): its record "
-                  'stays, next try in an hour', flush=True)
+            print(f"PR ledger: #{number}: over GitHub's file cap or without a diff, not read again ({type(error).__name__}): "
+                  'its record stays, next try in an hour', flush=True)
             continue
         record(db, main, [row], owner=owner)
         done.append(number)

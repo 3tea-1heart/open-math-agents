@@ -80,6 +80,7 @@ class FakeGitHub:
         self.on_file_read = None
         self.invisible, self.unreadable = set(), set()
         self.ancestors = {}     # commit -> set of commits it contains (besides itself)
+        self.folders = {}       # commit -> its answer for ledger.REST_FOLDERS
         self.main = None        # r18c: GitHub's live main head (ledger.REST_MAIN); None: the read fails
 
     def contains(self, ancestor, descendant):
@@ -144,7 +145,12 @@ class FakeGitHub:
             p = next(p for p in self.prs.values() if p['head'] == variables['head'])
             if 'on_main' not in p:
                 raise RuntimeError('GitHub REST read failed')
-            return dict(files=p['on_main'])
+            return dict(files=p['on_main'], **(dict(base=p['fork']) if 'fork' in p else {}))
+        if query == getattr(ledger, 'REST_FOLDERS', None):   # self.folders[commit]: the answer for its top folders
+            answer = self.folders.get(variables['commit'])
+            if answer is None:
+                raise RuntimeError('GitHub REST read failed')
+            return answer
         if query == getattr(ledger, 'REST_COMPARE', None):
             return dict(status='ahead' if self.contains(variables['base'], variables['head']) else 'diverged')
         if query == getattr(ledger, 'REST_HEAD', None):   # r11: the head (r12: and base) the REST pages belong to
@@ -898,6 +904,32 @@ class ListingModeTest(unittest.TestCase):
         self.gh.calls.clear()
         self.assertEqual(read([one('proofs/a.lean')], open=False)['reason'], 'too-many-files')
         self.assertFalse([c for c in self.gh.calls if set(c) == {'head'}])
+
+    def test_a_list_cut_short_is_read_from_the_folder_ids(self):
+        # 30 Dec, #334416: 13,592 files, none in the ledger's folders
+        fork, oid = 'b' * 40, lambda c: c * 40
+        many = [dict(filename=f'research/x{i}', status='added', previous_filename=None) for i in range(300)]
+
+        def tree(proofs='1', **changes):
+            return dict(dict(truncated=False, n=9, folders=[
+                dict(path='proofs', sha=oid(proofs)), dict(path='statements', sha=oid('2'))]), **changes)
+
+        def read(head, base=tree(), **extra):
+            self.gh.add(1, T0 - timedelta(hours=1), [('x', 'MODIFIED')], changed=13592, on_main=many,
+                        **dict(dict(fork=fork), **extra))
+            self.gh.folders = {fork: base, self.gh.prs[1]['head']: head}
+            with redirect_stdout(io.StringIO()):
+                row = ledger.by_number('o/r', 1, self.gh.node(1), self.root, ledger.LedgerBudget(), self.gh, T0, no_sleep)
+            return row.get('reason'), row['files']
+        self.assertEqual(read(tree()), (None, []))
+        for head in (tree('3'),                                                 # a proof differs
+                     tree(folders=tree()['folders'][:1]),                       # a folder gone
+                     tree(folders=tree()['folders'] + [dict(path='reductions', sha=oid('4'))]),   # and one more
+                     tree(truncated=True), tree(n=0), tree(folders=None),       # not whole
+                     tree(folders=[dict(path='proofs', sha=None)]), None):
+            self.assertEqual(read(head), ('too-many-files', []), head)
+        self.assertEqual(read(tree(truncated=True), tree(truncated=True)), ('too-many-files', []))
+        self.assertEqual(read(tree(), fork=None), ('too-many-files', []))
 
     def test_the_sweep_reads_an_open_pr_over_the_cap_too(self):
         self.gh.add(1, T0 - timedelta(hours=1), [('x', 'MODIFIED')], changed=7608,
