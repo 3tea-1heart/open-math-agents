@@ -1462,7 +1462,7 @@ end OMA.SP
 
 namespace OMA.SP
 open OMA.S_mse_23945_c2
-variable {V:Type} [Fintype V] {G:SimpleGraph V} {x y z a b v r:V} {A B C U:Set V}
+variable {V:Type} [Fintype V] {G:SimpleGraph V} {x y z a b v r:V} {A B C U X:Set V}
 
 private def Link (G:SimpleGraph V) (a b:V):Prop :=
  a∈core G∧b∈core G∧a≠b ∧
