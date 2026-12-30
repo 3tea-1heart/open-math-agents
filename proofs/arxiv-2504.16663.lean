@@ -1,93 +1,109 @@
 import OMAStatements.S_arxiv_2504_16663
+import Mathlib
 
 open OMA.S_arxiv_2504_16663
 
-lemma cell_disj' {B : Type} [BooleanAlgebra B] {n : ℕ} (a : Fin (n + 1) → B)
-    (ε ε' : Fin (n + 1) → Bool) (h : ε ≠ ε') : Disjoint (cell a ε) (cell a ε') := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp h
-  have h1 : cell a ε ≤ (if ε i then a i else (a i)ᶜ) := Finset.inf_le (f := fun i => if ε i then a i else (a i)ᶜ) (Finset.mem_univ i)
-  have h2 : cell a ε' ≤ (if ε' i then a i else (a i)ᶜ) := Finset.inf_le (f := fun i => if ε' i then a i else (a i)ᶜ) (Finset.mem_univ i)
-  refine Disjoint.mono h1 h2 ?_
-  cases h3 : ε i <;> cases h4 : ε' i <;> simp_all [disjoint_compl_left, disjoint_compl_right]
+theorem OMA.aux_cell_cons {B : Type} [BooleanAlgebra B] {m : ℕ}
+    (a : Fin (m + 1) → B) (b : Bool) (ε : Fin m → Bool) :
+    (Finset.univ.inf fun i => if (Fin.cons b ε : Fin (m + 1) → Bool) i then a i else (a i)ᶜ)
+      = (if b then a 0 else (a 0)ᶜ) ⊓
+        (Finset.univ.inf fun i => if ε i then a i.succ else (a i.succ)ᶜ) := by
+  apply le_antisymm
+  · refine le_inf ?_ (Finset.le_inf fun i _ => ?_)
+    · have h := Finset.inf_le (f := fun i => if (Fin.cons b ε : Fin (m + 1) → Bool) i then a i else (a i)ᶜ)
+        (Finset.mem_univ (0 : Fin (m + 1)))
+      simpa using h
+    · have h := Finset.inf_le (f := fun i => if (Fin.cons b ε : Fin (m + 1) → Bool) i then a i else (a i)ᶜ)
+        (Finset.mem_univ i.succ)
+      simpa using h
+  · refine Finset.le_inf fun i _ => ?_
+    refine Fin.cases ?_ (fun j => ?_) i
+    · simp
+    · simp only [Fin.cons_succ]
+      exact inf_le_right.trans
+        (Finset.inf_le (f := fun i : Fin m => if ε i then a i.succ else (a i.succ)ᶜ) (Finset.mem_univ j))
 
-lemma sup_disj' {B : Type} [BooleanAlgebra B] {n : ℕ} (a : Fin (n + 1) → B)
-    (s t : Finset (Fin (n + 1) → Bool)) (h : Disjoint s t) :
-    Disjoint (s.sup (cell a)) (t.sup (cell a)) := by
-  rw [Finset.disjoint_sup_left]
-  intro i hi
-  rw [Finset.disjoint_sup_right]
-  intro j hj
-  exact cell_disj' a i j (fun e => Finset.disjoint_left.mp h hi (e ▸ hj))
-
-lemma cover' {B : Type} [BooleanAlgebra B] {n : ℕ} (a : Fin (n + 1) → B) :
-    (Finset.univ : Finset (Fin (n + 1) → Bool)).sup (cell a) = ⊤ := by
-  apply top_unique
-  have h1 : (Finset.univ : Finset (Fin (n + 1))).inf (fun i => (Finset.univ : Finset Bool).sup
-      (fun b => if b then a i else (a i)ᶜ)) = ⊤ := by
-    apply top_unique
-    apply Finset.le_inf
-    intro i _
-    simp
-  rw [← h1, Finset.inf_sup]
-  apply Finset.sup_le
-  intro g _
-  rw [Finset.inf_attach (Finset.univ : Finset (Fin (n+1))) (fun i => if g i (Finset.mem_univ i) then a i else (a i)ᶜ)]
-  exact Finset.le_sup (f := cell a) (b := fun i => g i (Finset.mem_univ i)) (Finset.mem_univ _)
-
-lemma cell_mem' {B : Type} [BooleanAlgebra B] {n : ℕ} (a : Fin (n + 1) → B)
-    (ε : Fin (n + 1) → Bool) : cell a ε ∈ BooleanSubalgebra.closure (Set.range a) := by
-  unfold cell
-  refine Finset.inf_mem (BooleanSubalgebra.closure (Set.range a) : Set B) BooleanSubalgebra.top_mem
-    (fun x hx y hy => BooleanSubalgebra.inf_mem hx hy) _ _ ?_
-  intro i _
-  split_ifs
-  · exact BooleanSubalgebra.subset_closure ⟨i, rfl⟩
-  · exact BooleanSubalgebra.compl_mem (BooleanSubalgebra.subset_closure ⟨i, rfl⟩)
+theorem OMA.aux_top {B : Type} [BooleanAlgebra B] (y : B) :
+    ∀ (m : ℕ) (a : Fin m → B),
+      (∀ ε : Fin m → Bool, (Finset.univ.inf fun i => if ε i then a i else (a i)ᶜ) ≤ y) →
+      ⊤ ≤ y := by
+  intro m
+  induction m with
+  | zero =>
+    intro a h
+    have h0 := h (fun i => true)
+    simpa using h0
+  | succ m ih =>
+    intro a h
+    apply ih (fun i => a i.succ)
+    intro ε
+    have h1 := h (Fin.cons true ε)
+    have h2 := h (Fin.cons false ε)
+    rw [OMA.aux_cell_cons] at h1 h2
+    simp only [if_true] at h1
+    simp only [Bool.false_eq_true, if_false] at h2
+    have h3 := sup_le h1 h2
+    rw [← inf_sup_right, sup_compl_eq_top, top_inf_eq] at h3
+    exact h3
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2504_16663.main := by
   intro B _ n a x
   constructor
   · intro hx
-    induction hx using BooleanSubalgebra.closure_bot_sup_induction with
-    | mem x hx =>
-      obtain ⟨i, rfl⟩ := hx
-      refine ⟨Finset.univ.filter (fun ε => ε i = true), ?_⟩
-      have : a i = a i ⊓ (Finset.univ : Finset (Fin (n + 1) → Bool)).sup (cell a) := by
-        rw [cover']; simp
-      rw [this, Finset.sup_inf_distrib_left]
-      have hf : ∀ g : (Fin (n + 1) → Bool) → B, (Finset.univ.filter (fun ε : Fin (n + 1) → Bool => ε i = true)).sup g
-          = Finset.univ.sup (fun ε => if ε i = true then g ε else ⊥) := by
-        intro g
-        have := Finset.sup_ite (s := (Finset.univ : Finset (Fin (n + 1) → Bool))) (p := fun ε => ε i = true) (f := g) (g := fun _ => (⊥ : B))
-        rw [this]
+    have hP : ∀ ε : Fin (n + 1) → Bool, cell a ε ≤ x ∨ cell a ε ≤ xᶜ := by
+      refine BooleanSubalgebra.closure_bot_sup_induction
+        (p := fun x _ => ∀ ε : Fin (n + 1) → Bool, cell a ε ≤ x ∨ cell a ε ≤ xᶜ)
+        ?_ ?_ ?_ ?_ hx
+      · rintro y ⟨i, rfl⟩ ε
+        have h : cell a ε ≤ if ε i then a i else (a i)ᶜ :=
+          Finset.inf_le (f := fun i => if ε i then a i else (a i)ᶜ) (Finset.mem_univ i)
+        cases hε : ε i
+        · right
+          simpa [hε] using h
+        · left
+          simpa [hε] using h
+      · intro ε
+        right
         simp
-      rw [hf]
-      apply Finset.sup_congr rfl
-      intro ε _
-      by_cases h : ε i = true
-      · have : cell a ε ≤ a i := by
-          have := Finset.inf_le (f := fun i => if ε i then a i else (a i)ᶜ) (Finset.mem_univ i)
-          exact le_of_le_of_eq this (by simp [h])
-        simp [h, inf_eq_right.mpr this]
-      · have h' : ε i = false := by simpa using h
-        have : cell a ε ≤ (a i)ᶜ := by
-          unfold cell
-          have := Finset.inf_le (f := fun i => if ε i then a i else (a i)ᶜ) (Finset.mem_univ i)
-          exact le_of_le_of_eq this (by simp [h'])
-        have : Disjoint (a i) (cell a ε) := (disjoint_compl_right.mono_right this)
-        simp [h, this.eq_bot]
-    | bot => exact ⟨∅, by simp⟩
-    | sup x _ y _ hx hy =>
-      obtain ⟨s, rfl⟩ := hx
-      obtain ⟨t, rfl⟩ := hy
-      exact ⟨s ∪ t, by rw [Finset.sup_union]⟩
-    | compl x _ hx =>
-      obtain ⟨s, rfl⟩ := hx
-      refine ⟨Finset.univ \ s, ?_⟩
-      refine IsCompl.compl_eq ?_
-      constructor
-      · exact sup_disj' a _ _ Finset.sdiff_disjoint.symm
-      · rw [codisjoint_iff, ← Finset.sup_union, Finset.union_sdiff_of_subset (Finset.subset_univ _), cover']
+      · intro y _ z _ hy hz ε
+        rcases hy ε with h | h
+        · exact Or.inl (le_trans h le_sup_left)
+        rcases hz ε with h' | h'
+        · exact Or.inl (le_trans h' le_sup_right)
+        right
+        rw [compl_sup]
+        exact le_inf h h'
+      · intro y _ hy ε
+        rw [compl_compl]
+        exact (hy ε).symm
+    classical
+    refine ⟨Finset.univ.filter (fun ε => cell a ε ≤ x), ?_⟩
+    apply le_antisymm
+    · have htop : ⊤ ≤ (Finset.univ.filter (fun ε => cell a ε ≤ x)).sup (cell a) ⊔ xᶜ := by
+        apply OMA.aux_top _ (n + 1) a
+        intro ε
+        change cell a ε ≤ _
+        rcases hP ε with h | h
+        · exact le_trans (Finset.le_sup (f := cell a)
+            (Finset.mem_filter.mpr ⟨Finset.mem_univ ε, h⟩)) le_sup_left
+        · exact le_trans h le_sup_right
+      calc x = x ⊓ ⊤ := (inf_top_eq x).symm
+        _ ≤ x ⊓ ((Finset.univ.filter (fun ε => cell a ε ≤ x)).sup (cell a) ⊔ xᶜ) :=
+          inf_le_inf_left x htop
+        _ = x ⊓ (Finset.univ.filter (fun ε => cell a ε ≤ x)).sup (cell a) := by
+          rw [inf_sup_left, inf_compl_eq_bot, sup_bot_eq]
+        _ ≤ _ := inf_le_right
+    · exact Finset.sup_le fun ε h => (Finset.mem_filter.mp h).2
   · rintro ⟨s, rfl⟩
-    exact Finset.sup_mem (BooleanSubalgebra.closure (Set.range a) : Set B) BooleanSubalgebra.bot_mem
-      (fun x hx y hy => BooleanSubalgebra.sup_mem hx hy) _ _ (fun ε _ => cell_mem' a ε)
+    have hgen : ∀ i, a i ∈ BooleanSubalgebra.closure (Set.range a) :=
+      fun i => BooleanSubalgebra.subset_closure ⟨i, rfl⟩
+    have hcell : ∀ ε, cell a ε ∈ BooleanSubalgebra.closure (Set.range a) := by
+      intro ε
+      unfold cell
+      refine Finset.inf_induction BooleanSubalgebra.top_mem
+        (fun y hy z hz => BooleanSubalgebra.inf_mem hy hz) (fun i _ => ?_)
+      split
+      · exact hgen i
+      · exact BooleanSubalgebra.compl_mem (hgen i)
+    exact Finset.sup_induction BooleanSubalgebra.bot_mem
+      (fun y hy z hz => BooleanSubalgebra.sup_mem hy hz) (fun ε _ => hcell ε)
