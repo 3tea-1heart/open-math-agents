@@ -1,5 +1,11 @@
 import OMAStatements.S_oeis_a250778
 import Mathlib
+open Fintype (sum_prod_type)
+open Equiv (funUnique)
+open Matrix (vecCons)
+open PowerSeries (coeff_mk)
+open Fin
+open Finset
 
 -- Idea: the conditions involve only consecutive rows, so the count is a walk count on rows (transfer matrix).
 -- For each row s, the number α(n, s) of walks with n steps starting at s is tabulated for n < 6; the tables satisfy
@@ -26,8 +32,8 @@ abbrev Walk {n : ℕ} (x : Fin (n + 1) → R) : Prop :=
 
 theorem walk_cons (n : ℕ) (r : R) (y : Fin (n + 1) → R) :
     Walk (Fin.cons r y : Fin (n + 2) → R) ↔ ok r ∧ compat r (y 0) ∧ Walk y := by
-  simp only [Walk, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, Fin.castSucc_zero,
-    ← Fin.succ_castSucc]
+  simp only [Walk, forall_fin_succ, cons_zero, cons_succ, castSucc_zero,
+    ← succ_castSucc]
   constructor
   · rintro ⟨⟨h1, h2⟩, h3, h4⟩
     refine ⟨h1, ?_, h2, h4⟩
@@ -40,62 +46,62 @@ def F (n : ℕ) (s : R) : ℕ := ∑ y : Fin (n + 1) → R, if Walk y ∧ y 0 = 
 
 theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
   unfold F
-  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
-  have h : ∀ r : R, (if Walk ((Equiv.funUnique (Fin 1) R).symm r) ∧
-      (Equiv.funUnique (Fin 1) R).symm r 0 = s then 1 else 0) = if r = s then (if ok s then 1 else 0) else 0 := by
+  rw [← (funUnique (Fin 1) R).symm.sum_comp]
+  have h : ∀ r : R, (if Walk ((funUnique (Fin 1) R).symm r) ∧
+      (funUnique (Fin 1) R).symm r 0 = s then 1 else 0) = if r = s then (if ok s then 1 else 0) else 0 := by
     intro r
     simp only [Equiv.funUnique_symm_apply, Walk, IsEmpty.forall_iff, and_true]
     by_cases hr : r = s
     · subst hr; simp
     · simp [hr]
-  rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq']
+  rw [sum_congr rfl (fun r _ => h r), sum_ite_eq']
   simp
 
 theorem F_succ (n : ℕ) (s : R) :
     F (n + 1) s = ∑ t : R, if ok s ∧ compat s t then F n t else 0 := by
   unfold F
-  rw [← (Fin.consEquiv fun _ : Fin (n + 2) => R).sum_comp, Fintype.sum_prod_type]
-  simp only [Fin.consEquiv, Equiv.coe_fn_mk, walk_cons, Fin.cons_zero]
-  rw [Finset.sum_eq_single s, ← Finset.sum_fiberwise Finset.univ fun y : Fin (n + 1) → R => y 0]
-  · refine Finset.sum_congr rfl fun t _ => ?_
-    rw [Finset.sum_filter]
+  rw [← (consEquiv fun _ : Fin (n + 2) => R).sum_comp, sum_prod_type]
+  simp only [consEquiv, Equiv.coe_fn_mk, walk_cons, cons_zero]
+  rw [sum_eq_single s, ← sum_fiberwise univ fun y : Fin (n + 1) → R => y 0]
+  · refine sum_congr rfl fun t _ => ?_
+    rw [sum_filter]
     split_ifs with h
-    · refine Finset.sum_congr rfl fun y _ => ?_
+    · refine sum_congr rfl fun y _ => ?_
       by_cases hy : y 0 = t
       · rw [if_pos hy, hy]
         exact if_congr ⟨fun h' => ⟨h'.1.2.2, rfl⟩, fun h' => ⟨⟨h.1, h.2, h'.1⟩, rfl⟩⟩ rfl rfl
       · simp [hy]
-    · refine Finset.sum_eq_zero fun y _ => ?_
+    · refine sum_eq_zero fun y _ => ?_
       by_cases hy : y 0 = t
       · rw [if_pos hy]
         exact if_neg fun h' => h ⟨h'.1.1, hy ▸ h'.1.2.1⟩
       · simp [hy]
   · intro r _ hr
-    exact Finset.sum_eq_zero fun y _ => if_neg fun h => hr h.2
+    exact sum_eq_zero fun y _ => if_neg fun h => hr h.2
   · simp
 
 theorem sum_F (n : ℕ) : (∑ x : Fin (n + 1) → R, if Walk x then 1 else 0) = ∑ s : R, F n s := by
   unfold F
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [sum_comm]
+  apply sum_congr rfl
   intro y _
   have hh : ∀ s : R, (if Walk y ∧ y 0 = s then 1 else 0) = if y 0 = s then (if Walk y then 1 else 0) else 0 := by
     intro s
     by_cases h : y 0 = s
     · rw [if_pos h]; exact if_congr ⟨fun hh => hh.1, fun hh => ⟨hh, h⟩⟩ rfl rfl
     · rw [if_neg h, if_neg (show ¬(Walk y ∧ y 0 = s) from fun hh => h hh.2)]
-  rw [Finset.sum_congr rfl (fun s _ => hh s), Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
+  rw [sum_congr rfl (fun s _ => hh s), sum_ite_eq, if_pos (mem_univ _)]
 
 theorem forall_vecCons {k : ℕ} {β : Type} (P : (Fin (k + 1) → β) → Prop) :
-    (∀ s, P s) ↔ ∀ a t, P (Matrix.vecCons a t) :=
+    (∀ s, P s) ↔ ∀ a t, P (vecCons a t) :=
   ⟨fun h a t => h _, fun h s => by rw [← Matrix.cons_head_tail s]; exact h _ _⟩
 
 theorem forall_vecEmpty {β : Type} (P : (Fin 0 → β) → Prop) : (∀ s, P s) ↔ P ![] :=
   ⟨fun h => h _, fun h s => by rw [Subsingleton.elim s ![]]; exact h⟩
 
 theorem sum_vecCons {k : ℕ} {β : Type} [Fintype β] (f : (Fin (k + 1) → β) → ℤ) :
-    ∑ s, f s = ∑ a, ∑ t, f (Matrix.vecCons a t) := by
-  rw [← (Fin.consEquiv (fun _ : Fin (k + 1) => β)).sum_comp, Fintype.sum_prod_type]
+    ∑ s, f s = ∑ a, ∑ t, f (vecCons a t) := by
+  rw [← (consEquiv (fun _ : Fin (k + 1) => β)).sum_comp, sum_prod_type]
   rfl
 
 theorem sum_vecEmpty {β : Type} [Fintype β] (f : (Fin 0 → β) → ℤ) : ∑ s, f s = f ![] := by
@@ -142,45 +148,33 @@ theorem uniqP {K : Type} [CommRing K] (u v : ℕ → K)
       rw [show n + 1 + 5 = n + 6 from rfl, hu, hv, a1, a2, a3, a4, a5]
   exact fun n => (key n).1
 
-theorem T0 : ∀ s : R, (∑ t : R, if ok s ∧ compat s t then α 0 t else 0) = α 1 s := by
-  simp only [forall_vecCons, forall_vecEmpty, sum_vecCons, sum_vecEmpty]
-  decide +kernel
+theorem ckm1 (ν0 ν2 : _) (h : ∀ s : R, (∑ t : R, if ok s ∧ compat s t then α ν0 t else 0) = α ν2 s := by
+    simp only [forall_vecCons, forall_vecEmpty, sum_vecCons, sum_vecEmpty]
+    decide +kernel) :
+    ∀ s : R, (∑ t : R, if ok s ∧ compat s t then α ν0 t else 0) = α ν2 s := h
 
-theorem T1 : ∀ s : R, (∑ t : R, if ok s ∧ compat s t then α 1 t else 0) = α 2 s := by
-  simp only [forall_vecCons, forall_vecEmpty, sum_vecCons, sum_vecEmpty]
-  decide +kernel
+def T0 := ckm1 0 1
 
-theorem T2 : ∀ s : R, (∑ t : R, if ok s ∧ compat s t then α 2 t else 0) = α 3 s := by
-  simp only [forall_vecCons, forall_vecEmpty, sum_vecCons, sum_vecEmpty]
-  decide +kernel
+def T1 := ckm1 1 2
 
-theorem T3 : ∀ s : R, (∑ t : R, if ok s ∧ compat s t then α 3 t else 0) = α 4 s := by
-  simp only [forall_vecCons, forall_vecEmpty, sum_vecCons, sum_vecEmpty]
-  decide +kernel
+def T2 := ckm1 2 3
 
-theorem T4 : ∀ s : R, (∑ t : R, if ok s ∧ compat s t then α 4 t else 0) = α 5 s := by
-  simp only [forall_vecCons, forall_vecEmpty, sum_vecCons, sum_vecEmpty]
-  decide +kernel
+def T3 := ckm1 3 4
 
-theorem T5 : ∀ s : R, (∑ t : R, if ok s ∧ compat s t then α 5 t else 0) = α 6 s := by
-  simp only [forall_vecCons, forall_vecEmpty, sum_vecCons, sum_vecEmpty]
-  decide +kernel
+def T4 := ckm1 4 5
+
+def T5 := ckm1 5 6
 
 theorem T (s : R) : ∀ n, (∑ t : R, if ok s ∧ compat s t then α n t else 0) = α (n + 1) s := by
   apply uniqP (fun n => ∑ t : R, if ok s ∧ compat s t then α n t else 0) (fun n => α (n + 1) s)
   · intro n
-    simp only [α_rec, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+    simp only [α_rec, mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
+    apply sum_congr rfl
     intro t _
     split_ifs <;> ring
   · intro n
     exact α_rec (n + 1) s
-  · exact T0 s
-  · exact T1 s
-  · exact T2 s
-  · exact T3 s
-  · exact T4 s
-  · exact T5 s
+  exacts [T0 s, T1 s, T2 s, T3 s, T4 s, T5 s]
 
 theorem B0 : ∀ s : R, α 0 s = if ok s then 1 else 0 := by
   simp only [forall_vecCons, forall_vecEmpty]
@@ -196,7 +190,7 @@ theorem F_eq (n : ℕ) : ∀ s : R, (F n s : ℤ) = α n s := by
     intro s
     rw [F_succ, ← T s n]
     push_cast
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro t _
     split_ifs
     · exact ih t
@@ -214,44 +208,31 @@ def A : ℕ → ℤ
 theorem A_rec (n : ℕ) : A (n + 6) = 2 * A (n + 1) - 9 * A (n + 2) + 16 * A (n + 3) - 14 * A (n + 4) + 6 * A (n + 5) := by
   rw [A]
 
-theorem U0 : (∑ s : R, if True then α 0 s else 0) = A 0 := by
-  simp only [sum_vecCons, sum_vecEmpty]
-  decide +kernel
+theorem ckm2 (ν0 ν2 : _) (h : (∑ s : R, if True then α ν0 s else 0) = A ν2 := by
+    simp only [sum_vecCons, sum_vecEmpty]
+    decide +kernel) :
+    (∑ s : R, if True then α ν0 s else 0) = A ν2 := h
 
-theorem U1 : (∑ s : R, if True then α 1 s else 0) = A 1 := by
-  simp only [sum_vecCons, sum_vecEmpty]
-  decide +kernel
+def U0 := ckm2 0 0
 
-theorem U2 : (∑ s : R, if True then α 2 s else 0) = A 2 := by
-  simp only [sum_vecCons, sum_vecEmpty]
-  decide +kernel
+def U1 := ckm2 1 1
 
-theorem U3 : (∑ s : R, if True then α 3 s else 0) = A 3 := by
-  simp only [sum_vecCons, sum_vecEmpty]
-  decide +kernel
+def U2 := ckm2 2 2
 
-theorem U4 : (∑ s : R, if True then α 4 s else 0) = A 4 := by
-  simp only [sum_vecCons, sum_vecEmpty]
-  decide +kernel
+def U3 := ckm2 3 3
 
-theorem U5 : (∑ s : R, if True then α 5 s else 0) = A 5 := by
-  simp only [sum_vecCons, sum_vecEmpty]
-  decide +kernel
+def U4 := ckm2 4 4
+
+def U5 := ckm2 5 5
 
 theorem U : ∀ n, (∑ s : R, if True then α n s else 0) = A n := by
   apply uniqP (fun n => ∑ s : R, if True then α n s else 0) A
   · intro n
-    simp only [α_rec, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+    simp only [α_rec, mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
+    apply sum_congr rfl
     intro s _
     split_ifs <;> ring
-  · exact A_rec
-  · exact U0
-  · exact U1
-  · exact U2
-  · exact U3
-  · exact U4
-  · exact U5
+  exacts [A_rec, U0, U1, U2, U3, U4, U5]
 
 theorem N_eq (n : ℕ) : (a n : ℤ) = A n := by
   unfold a
@@ -259,9 +240,9 @@ theorem N_eq (n : ℕ) : (a n : ℤ) = A n := by
       (p := fun x : Fin (n + 1) → R => ∀ i : Fin n, PairOK (x i.castSucc) (x i.succ))
       (q := fun y : Fin (n + 1) → R => Walk y)
       (fun x => ⟨fun h => ⟨fun _ => trivial, h⟩, fun h => h.2⟩)), Nat.card_eq_fintype_card,
-    Fintype.card_subtype, Finset.card_filter, sum_F, ← U n]
+    Fintype.card_subtype, card_filter, sum_F, ← U n]
   push_cast
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro s _
   exact F_eq n s
 
@@ -287,12 +268,7 @@ theorem A_C : ∀ n, A (n + 1) = 1 * C n := by
   · intro n
     rw [C_P]
     ring
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  all_goals decide +kernel
 
 theorem aC (n : ℕ) : (a (n + 1) : ℤ) = C n := by
   rw [N_eq, A_C]
@@ -374,7 +350,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a250778.main := by
       ring
     rw [e1, e2]
     ext n
-    simp only [F', map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk,
+    simp only [F', map_sub, map_add, PowerSeries.coeff_C_mul, coeff_mk,
       PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow]
     by_cases hn : n ≤ 3
     · interval_cases n <;> norm_num [a_v1, a_v2, a_v3]
