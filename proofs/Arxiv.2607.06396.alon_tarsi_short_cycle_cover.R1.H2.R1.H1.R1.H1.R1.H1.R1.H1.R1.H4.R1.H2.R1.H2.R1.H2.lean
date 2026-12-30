@@ -1,5 +1,6 @@
 import OMAReductions.R_Arxiv_2607_06396_alon_tarsi_short_cycle_cover_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H4_R1_H2_R1_H2_R1
 import Mathlib
+open List (finRange)
 -- Credit: @vincentkoc
 
 /-!
@@ -14,7 +15,6 @@ three specified endpoints on the second cycle after rotation. Their parity tests
 cover every way to complete the cubic graph.
 
 The cycle indexing adapts Open Math Agents PR 254130 for the smaller two-cycle
-profiles. The target and its division by cycle lengths are due to @sovrana
 (Open Math Agents PRs 251193 and 254917).
 -/
 
@@ -43,16 +43,16 @@ theorem fill {V : Type*} [DecidableEq V] {E B T : Finset (Sym2 V)}
     {rows : List (Finset (Sym2 V))} (h : PartialCover B T rows E.card)
     (sub : B⊆E) (cubic : ∀ v,incidence E v=3) : Cover E := by
   classical
-  have dj : Disjoint T (E \ B) := Finset.disjoint_left.mpr (fun _ ht he => (mem_sdiff.mp he).2 (h.thin ht))
+  have dj : Disjoint T (E \ B) := Finset.disjoint_left.2 (fun _ ht he => (mem_sdiff.1 he).2 (h.thin ht))
   let S := T ∪ (E \ B)
   have card : S.card=T.card+(E.card-B.card) := by
     rw [show S=T∪(E\B) by rfl,card_union_of_disjoint dj,card_sdiff_of_subset sub]
   have valid : S⊆E ∧ ∀v,Even (incidence S v) := by
-    refine ⟨Finset.union_subset (h.thin.trans sub) sdiff_subset,?_⟩
+    refine ⟨union_subset (h.thin.trans sub) sdiff_subset,?_⟩
     intro v
     have df : Disjoint (T.filter (v ∈ ·)) ((E\B).filter (v ∈ ·)) := dj.mono (filter_subset ..) (filter_subset ..)
     have fb : B.filter (v ∈ ·) ⊆ E.filter (v ∈ ·) := by
-      intro x hx; exact mem_filter.mpr ⟨sub (mem_filter.mp hx).1,(mem_filter.mp hx).2⟩
+      intro x hx; exact mem_filter.2 ⟨sub (mem_filter.1 hx).1,(mem_filter.1 hx).2⟩
     have cut : (E\B).filter (v ∈ ·) = E.filter (v ∈ ·) \ B.filter (v ∈ ·) := by
       ext e; simp only [mem_filter,mem_sdiff]; tauto
     rw [incidence,show S=T∪(E\B) by rfl,filter_union,card_union_of_disjoint df,cut,
@@ -62,14 +62,14 @@ theorem fill {V : Type*} [DecidableEq V] {E B T : Finset (Sym2 V)}
     exact hp
   refine ⟨S::rows,?_,?_,?_⟩
   · intro D hd
-    rcases List.mem_cons.mp hd with rfl|hd
+    rcases List.mem_cons.1 hd with rfl|hd
     · exact valid
     · exact ⟨(h.rows_ok D hd).1.trans sub,(h.rows_ok D hd).2⟩
   · intro e he
     by_cases hb : e∈B
     · obtain ⟨D,hd,he⟩ := h.covered e hb
       exact ⟨D,List.mem_cons_of_mem _ hd,he⟩
-    · exact ⟨S,List.mem_cons_self ..,mem_union_right _ (mem_sdiff.mpr ⟨he,hb⟩)⟩
+    · exact ⟨S,List.mem_cons_self ..,mem_union_right _ (mem_sdiff.2 ⟨he,hb⟩)⟩
   · simp only [List.map_cons,List.sum_cons,card]
     have hb := h.budget
     omega
@@ -85,8 +85,8 @@ namespace RingArcCover
 
 abbrev Vertex (a b : ℕ) := Fin a ⊕ Fin b
 
-def marks (a b : ℕ) := ((List.finRange a).map Sum.inl : List (Vertex a b)) ++
-    (List.finRange b).map Sum.inr
+def marks (a b : ℕ) := ((finRange a).map Sum.inl : List (Vertex a b)) ++
+    (finRange b).map Sum.inr
 
 theorem mem_marks (v : Vertex a b) : v∈marks a b := by cases v <;> simp [marks]
 
@@ -125,7 +125,7 @@ theorem has_of_check {a b : ℕ} [NeZero a] [NeZero b] {j k : Fin b}
   · intro S hS
     exact ⟨(valid S hS).1,fun v => (valid S hS).2 v (mem_marks v)⟩
   · intro e he
-    exact cover e (List.mem_toFinset.mp he)
+    exact cover e (List.mem_toFinset.1 he)
   · intro v
     exact parity v (mem_marks v)
 
@@ -146,53 +146,28 @@ def witness5_11 : Array ℕ := #[
   0, 1407862568260387802963969, 1412584933617357809770497, 1403140198399819242528769, 1422029659827699269754881, 1384250718957545000787969, 1459808564669065109692417, 1308692801188448033824769, 0, 2619149572242557731282913, 1006461706572881323040737,
   0, 2012325622182890466164737, 2817489106386265336692737, 2007603252322321905729537, 2808044366665128215822337, 1988713772880047663988737, 2770265407780579732340737, 1913155855110950697025537, 2619149572242385798414337, 0, 401998652650378659839969,
   0, 803400090798637443153921, 808122456155607449960449, 798677720938068882718721, 817567182365948909944833, 779788241495794640977921, 855346087207314749882369, 704230323726697674014721, 1006461706572778109632513, 401998652650309806161921, 0]
+theorem ckd1 (ν3 ν5 ν8 ν9 : _) (h : ∀ k : Fin 11, (0:Fin 11)≠ν3 → k≠0 → k≠ν5 → checkArc 5 11 ν8 k (witness5_11[ν9+k.val]!)=true := by decide +kernel) :
+    ∀ k : Fin 11, (0:Fin 11)≠ν3 → k≠0 → k≠ν5 → checkArc 5 11 ν8 k (witness5_11[ν9+k.val]!)=true := h
+
 set_option maxRecDepth 16000 in
+section
 set_option maxHeartbeats 0 in
-private theorem check5_11_0 : ∀ k : Fin 11, (0:Fin 11)≠0 → k≠0 → k≠0 → checkArc 5 11 0 k (witness5_11[0+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_11_1 : ∀ k : Fin 11, (0:Fin 11)≠1 → k≠0 → k≠1 → checkArc 5 11 1 k (witness5_11[11+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_11_2 : ∀ k : Fin 11, (0:Fin 11)≠2 → k≠0 → k≠2 → checkArc 5 11 2 k (witness5_11[22+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_11_3 : ∀ k : Fin 11, (0:Fin 11)≠3 → k≠0 → k≠3 → checkArc 5 11 3 k (witness5_11[33+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_11_4 : ∀ k : Fin 11, (0:Fin 11)≠4 → k≠0 → k≠4 → checkArc 5 11 4 k (witness5_11[44+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_11_5 : ∀ k : Fin 11, (0:Fin 11)≠5 → k≠0 → k≠5 → checkArc 5 11 5 k (witness5_11[55+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_11_6 : ∀ k : Fin 11, (0:Fin 11)≠6 → k≠0 → k≠6 → checkArc 5 11 6 k (witness5_11[66+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_11_7 : ∀ k : Fin 11, (0:Fin 11)≠7 → k≠0 → k≠7 → checkArc 5 11 7 k (witness5_11[77+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_11_8 : ∀ k : Fin 11, (0:Fin 11)≠8 → k≠0 → k≠8 → checkArc 5 11 8 k (witness5_11[88+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_11_9 : ∀ k : Fin 11, (0:Fin 11)≠9 → k≠0 → k≠9 → checkArc 5 11 9 k (witness5_11[99+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_11_10 : ∀ k : Fin 11, (0:Fin 11)≠10 → k≠0 → k≠10 → checkArc 5 11 10 k (witness5_11[110+k.val]!)=true := by decide +kernel
+section
+private def check5_11_0 := ckd1 0 0 0 0
+private def check5_11_1 := ckd1 1 1 1 11
+private def check5_11_2 := ckd1 2 2 2 22
+private def check5_11_3 := ckd1 3 3 3 33
+private def check5_11_4 := ckd1 4 4 4 44
+private def check5_11_5 := ckd1 5 5 5 55
+private def check5_11_6 := ckd1 6 6 6 66
+private def check5_11_7 := ckd1 7 7 7 77
+private def check5_11_8 := ckd1 8 8 8 88
+private def check5_11_9 := ckd1 9 9 9 99
+private def check5_11_10 := ckd1 10 10 10 110
 theorem has5_11 (j k : Fin 11) (hj : j≠0) (hk : k≠0) (hjk : k≠j) : HasArc 5 11 j k := by
   apply has_of_check (w:=witness5_11[j.val*11+k.val]!)
   fin_cases j
-  · exact check5_11_0 k (Ne.symm hj) hk hjk
-  · exact check5_11_1 k (Ne.symm hj) hk hjk
-  · exact check5_11_2 k (Ne.symm hj) hk hjk
-  · exact check5_11_3 k (Ne.symm hj) hk hjk
-  · exact check5_11_4 k (Ne.symm hj) hk hjk
-  · exact check5_11_5 k (Ne.symm hj) hk hjk
-  · exact check5_11_6 k (Ne.symm hj) hk hjk
-  · exact check5_11_7 k (Ne.symm hj) hk hjk
-  · exact check5_11_8 k (Ne.symm hj) hk hjk
-  · exact check5_11_9 k (Ne.symm hj) hk hjk
-  · exact check5_11_10 k (Ne.symm hj) hk hjk
+  exacts [check5_11_0 k (Ne.symm hj) hk hjk, check5_11_1 k (Ne.symm hj) hk hjk, check5_11_2 k (Ne.symm hj) hk hjk, check5_11_3 k (Ne.symm hj) hk hjk, check5_11_4 k (Ne.symm hj) hk hjk, check5_11_5 k (Ne.symm hj) hk hjk, check5_11_6 k (Ne.symm hj) hk hjk, check5_11_7 k (Ne.symm hj) hk hjk, check5_11_8 k (Ne.symm hj) hk hjk, check5_11_9 k (Ne.symm hj) hk hjk, check5_11_10 k (Ne.symm hj) hk hjk]
 def witness5_13 : Array ℕ := #[
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
   0, 0, 6441925849728346271514657, 6451370584945884838756385, 6432481123518004811530273, 6470260064388159080497185, 6394702218676638971592737, 6545817982157256047460385, 6243586599311175611842593, 6848049653233643915313185, 5639124121849322172842017, 8056976337539195386724385, 3221274212001908416839713,
@@ -207,61 +182,26 @@ def witness5_13 : Array ℕ := #[
   0, 5639124121848360234614785, 5643846487205330241421313, 5634401751987791674179585, 5653291213415671701405697, 5615512272545517432438785, 5691070118257037541343233, 5539954354776420465475585, 5842185737622500901093377, 5237722683700032597622785, 0, 10477188584675036162195425, 4028798305237765351833569,
   0, 8056976337538370887417857, 11279991460971004107358209, 8052253967677802326982657, 11270546721249866986487809, 8033364488235528085241857, 11232767762365318503006209, 7957806570466431118278657, 11081651926827124569079809, 7655574899390043250425857, 10477188584674348833374209, 0, 1610946089547754699030497,
   0, 3221274212001358795374593, 3225996577358328802181121, 3216551842140790234939393, 3235441303568670262165505, 3197662362698515993198593, 3273220208410036102103041, 3122104444929419026235393, 3424335827775499461853185, 2819872773853031158382593, 4028798305237352900853761, 1610946089547479686971393, 0]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_0 : ∀ k : Fin 13, (0:Fin 13)≠0 → k≠0 → k≠0 → checkArc 5 13 0 k (witness5_13[0+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_1 : ∀ k : Fin 13, (0:Fin 13)≠1 → k≠0 → k≠1 → checkArc 5 13 1 k (witness5_13[13+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_2 : ∀ k : Fin 13, (0:Fin 13)≠2 → k≠0 → k≠2 → checkArc 5 13 2 k (witness5_13[26+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_3 : ∀ k : Fin 13, (0:Fin 13)≠3 → k≠0 → k≠3 → checkArc 5 13 3 k (witness5_13[39+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_4 : ∀ k : Fin 13, (0:Fin 13)≠4 → k≠0 → k≠4 → checkArc 5 13 4 k (witness5_13[52+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_5 : ∀ k : Fin 13, (0:Fin 13)≠5 → k≠0 → k≠5 → checkArc 5 13 5 k (witness5_13[65+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_6 : ∀ k : Fin 13, (0:Fin 13)≠6 → k≠0 → k≠6 → checkArc 5 13 6 k (witness5_13[78+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_7 : ∀ k : Fin 13, (0:Fin 13)≠7 → k≠0 → k≠7 → checkArc 5 13 7 k (witness5_13[91+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_8 : ∀ k : Fin 13, (0:Fin 13)≠8 → k≠0 → k≠8 → checkArc 5 13 8 k (witness5_13[104+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_9 : ∀ k : Fin 13, (0:Fin 13)≠9 → k≠0 → k≠9 → checkArc 5 13 9 k (witness5_13[117+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_10 : ∀ k : Fin 13, (0:Fin 13)≠10 → k≠0 → k≠10 → checkArc 5 13 10 k (witness5_13[130+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_11 : ∀ k : Fin 13, (0:Fin 13)≠11 → k≠0 → k≠11 → checkArc 5 13 11 k (witness5_13[143+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check5_13_12 : ∀ k : Fin 13, (0:Fin 13)≠12 → k≠0 → k≠12 → checkArc 5 13 12 k (witness5_13[156+k.val]!)=true := by decide +kernel
+theorem ckd2 (ν3 ν5 ν8 ν9 : _) (h : ∀ k : Fin 13, (0:Fin 13)≠ν3 → k≠0 → k≠ν5 → checkArc 5 13 ν8 k (witness5_13[ν9+k.val]!)=true := by decide +kernel) :
+    ∀ k : Fin 13, (0:Fin 13)≠ν3 → k≠0 → k≠ν5 → checkArc 5 13 ν8 k (witness5_13[ν9+k.val]!)=true := h
+
+private def check5_13_0 := ckd2 0 0 0 0
+private def check5_13_1 := ckd2 1 1 1 13
+private def check5_13_2 := ckd2 2 2 2 26
+private def check5_13_3 := ckd2 3 3 3 39
+private def check5_13_4 := ckd2 4 4 4 52
+private def check5_13_5 := ckd2 5 5 5 65
+private def check5_13_6 := ckd2 6 6 6 78
+private def check5_13_7 := ckd2 7 7 7 91
+private def check5_13_8 := ckd2 8 8 8 104
+private def check5_13_9 := ckd2 9 9 9 117
+private def check5_13_10 := ckd2 10 10 10 130
+private def check5_13_11 := ckd2 11 11 11 143
+private def check5_13_12 := ckd2 12 12 12 156
 theorem has5_13 (j k : Fin 13) (hj : j≠0) (hk : k≠0) (hjk : k≠j) : HasArc 5 13 j k := by
   apply has_of_check (w:=witness5_13[j.val*13+k.val]!)
   fin_cases j
-  · exact check5_13_0 k (Ne.symm hj) hk hjk
-  · exact check5_13_1 k (Ne.symm hj) hk hjk
-  · exact check5_13_2 k (Ne.symm hj) hk hjk
-  · exact check5_13_3 k (Ne.symm hj) hk hjk
-  · exact check5_13_4 k (Ne.symm hj) hk hjk
-  · exact check5_13_5 k (Ne.symm hj) hk hjk
-  · exact check5_13_6 k (Ne.symm hj) hk hjk
-  · exact check5_13_7 k (Ne.symm hj) hk hjk
-  · exact check5_13_8 k (Ne.symm hj) hk hjk
-  · exact check5_13_9 k (Ne.symm hj) hk hjk
-  · exact check5_13_10 k (Ne.symm hj) hk hjk
-  · exact check5_13_11 k (Ne.symm hj) hk hjk
-  · exact check5_13_12 k (Ne.symm hj) hk hjk
+  exacts [check5_13_0 k (Ne.symm hj) hk hjk, check5_13_1 k (Ne.symm hj) hk hjk, check5_13_2 k (Ne.symm hj) hk hjk, check5_13_3 k (Ne.symm hj) hk hjk, check5_13_4 k (Ne.symm hj) hk hjk, check5_13_5 k (Ne.symm hj) hk hjk, check5_13_6 k (Ne.symm hj) hk hjk, check5_13_7 k (Ne.symm hj) hk hjk, check5_13_8 k (Ne.symm hj) hk hjk, check5_13_9 k (Ne.symm hj) hk hjk, check5_13_10 k (Ne.symm hj) hk hjk, check5_13_11 k (Ne.symm hj) hk hjk, check5_13_12 k (Ne.symm hj) hk hjk]
 def witness7_7 : Array ℕ := #[
   0, 0, 0, 0, 0, 0, 0,
   0, 0, 380742531602816744603777, 418521472472971013570689, 342963626761450904666241, 494079390242067980533889, 191848007395987544916097,
@@ -270,37 +210,22 @@ def witness7_7 : Array ℕ := #[
   0, 342963626761391312009217, 361853088189271339235329, 324074147319117070268417, 0, 654639819134438526207873, 248516373665225895888769,
   0, 494079390242016977809409, 692418778018943523155969, 475189910799742736068609, 654639819134395039674369, 0, 97400610184600230088577,
   0, 191848007395953722056705, 210737468823833749282817, 172958527953679480315905, 248516373665199589220353, 97400610184582513352705, 0]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check7_7_0 : ∀ k : Fin 7, (0:Fin 7)≠0 → k≠0 → k≠0 → checkArc 7 7 0 k (witness7_7[0+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check7_7_1 : ∀ k : Fin 7, (0:Fin 7)≠1 → k≠0 → k≠1 → checkArc 7 7 1 k (witness7_7[7+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check7_7_2 : ∀ k : Fin 7, (0:Fin 7)≠2 → k≠0 → k≠2 → checkArc 7 7 2 k (witness7_7[14+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check7_7_3 : ∀ k : Fin 7, (0:Fin 7)≠3 → k≠0 → k≠3 → checkArc 7 7 3 k (witness7_7[21+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check7_7_4 : ∀ k : Fin 7, (0:Fin 7)≠4 → k≠0 → k≠4 → checkArc 7 7 4 k (witness7_7[28+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check7_7_5 : ∀ k : Fin 7, (0:Fin 7)≠5 → k≠0 → k≠5 → checkArc 7 7 5 k (witness7_7[35+k.val]!)=true := by decide +kernel
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 0 in
-private theorem check7_7_6 : ∀ k : Fin 7, (0:Fin 7)≠6 → k≠0 → k≠6 → checkArc 7 7 6 k (witness7_7[42+k.val]!)=true := by decide +kernel
+theorem ckd3 (ν3 ν5 ν8 ν9 : _) (h : ∀ k : Fin 7, (0:Fin 7)≠ν3 → k≠0 → k≠ν5 → checkArc 7 7 ν8 k (witness7_7[ν9+k.val]!)=true := by decide +kernel) :
+    ∀ k : Fin 7, (0:Fin 7)≠ν3 → k≠0 → k≠ν5 → checkArc 7 7 ν8 k (witness7_7[ν9+k.val]!)=true := h
+
+private def check7_7_0 := ckd3 0 0 0 0
+private def check7_7_1 := ckd3 1 1 1 7
+private def check7_7_2 := ckd3 2 2 2 14
+private def check7_7_3 := ckd3 3 3 3 21
+private def check7_7_4 := ckd3 4 4 4 28
+private def check7_7_5 := ckd3 5 5 5 35
+private def check7_7_6 := ckd3 6 6 6 42
 theorem has7_7 (j k : Fin 7) (hj : j≠0) (hk : k≠0) (hjk : k≠j) : HasArc 7 7 j k := by
   apply has_of_check (w:=witness7_7[j.val*7+k.val]!)
   fin_cases j
-  · exact check7_7_0 k (Ne.symm hj) hk hjk
-  · exact check7_7_1 k (Ne.symm hj) hk hjk
-  · exact check7_7_2 k (Ne.symm hj) hk hjk
-  · exact check7_7_3 k (Ne.symm hj) hk hjk
-  · exact check7_7_4 k (Ne.symm hj) hk hjk
-  · exact check7_7_5 k (Ne.symm hj) hk hjk
-  · exact check7_7_6 k (Ne.symm hj) hk hjk
+  exacts [check7_7_0 k (Ne.symm hj) hk hjk, check7_7_1 k (Ne.symm hj) hk hjk, check7_7_2 k (Ne.symm hj) hk hjk, check7_7_3 k (Ne.symm hj) hk hjk, check7_7_4 k (Ne.symm hj) hk hjk, check7_7_5 k (Ne.symm hj) hk hjk, check7_7_6 k (Ne.symm hj) hk hjk]
+end
+end
 end RingArcCover
 end
 
@@ -314,7 +239,7 @@ theorem incidence_map {U V : Type*} [DecidableEq U] [DecidableEq V] (e : U≃V)
   have hm (z : Sym2 U) : e v ∈ e.toEmbedding.sym2Map z ↔ v∈z := by
     change e v ∈ Sym2.map e z ↔ v∈z
     simp [Sym2.mem_map]
-  simp [incidence,Finset.filter_map,hm]
+  simp [incidence,filter_map,hm]
 
 theorem fill_equiv {U V : Type*} [DecidableEq U] [DecidableEq V] (e : U≃V)
     (E : Finset (Sym2 V)) {B T : Finset (Sym2 U)} {rs : List (Finset (Sym2 U))}
@@ -325,16 +250,16 @@ theorem fill_equiv {U V : Type*} [DecidableEq U] [DecidableEq V] (e : U≃V)
   apply fill (B:=lift B) (T:=lift T) (rows:=rs.map lift) _ sub cubic
   constructor
   · intro S hS
-    obtain ⟨D,hD,rfl⟩ := List.mem_map.mp hS
-    refine ⟨map_subset_map.mpr (h.rows_ok D hD).1,?_⟩
+    obtain ⟨D,hD,rfl⟩ := List.mem_map.1 hS
+    refine ⟨map_subset_map.2 (h.rows_ok D hD).1,?_⟩
     intro v
     obtain ⟨w,rfl⟩ := e.surjective v
     exact (incidence_map e D w).symm ▸ (h.rows_ok D hD).2 w
   · intro f hf
-    obtain ⟨g,hg,rfl⟩ := mem_map.mp hf
+    obtain ⟨g,hg,rfl⟩ := mem_map.1 hf
     obtain ⟨D,hD,gd⟩ := h.covered g hg
-    exact ⟨lift D,List.mem_map.mpr ⟨D,hD,rfl⟩,mem_map.mpr ⟨g,gd,rfl⟩⟩
-  · exact map_subset_map.mpr h.thin
+    exact ⟨lift D,List.mem_map.2 ⟨D,hD,rfl⟩,mem_map.2 ⟨g,gd,rfl⟩⟩
+  · exact map_subset_map.2 h.thin
   · intro v
     obtain ⟨w,rfl⟩ := e.surjective v
     simpa only [lift,incidence_map] using h.parity w
@@ -354,15 +279,13 @@ theorem from_layout {a b : ℕ} [NeZero a] [NeZero b] {V : Type} [Fintype V] [De
   rw [budget] at h
   apply fill_equiv e _ h
   · intro z hz
-    obtain ⟨u,hu,rfl⟩ := mem_map.mp hz
-    rcases List.mem_append.mp (List.mem_toFinset.mp hu) with h|h
-    · obtain ⟨v,_,rfl⟩ := List.mem_map.mp h
-      exact mem_edgeFinset.mpr (cycle v)
+    obtain ⟨u,hu,rfl⟩ := mem_map.1 hz
+    rcases List.mem_append.1 (List.mem_toFinset.1 hu) with h|h
+    · obtain ⟨v,_,rfl⟩ := List.mem_map.1 h
+      exact mem_edgeFinset.2 (cycle v)
     · simp only [List.mem_cons,List.not_mem_nil,or_false] at h
       rcases h with rfl|rfl|rfl
-      · exact mem_edgeFinset.mpr s0
-      · exact mem_edgeFinset.mpr s1
-      · exact mem_edgeFinset.mpr s2
+      exacts [mem_edgeFinset.2 s0, mem_edgeFinset.2 s1, mem_edgeFinset.2 s2]
   · intro v
     rw [incidence,←G.incidenceFinset_eq_filter v,G.card_incidenceFinset_eq_degree,deg]
 
@@ -399,7 +322,7 @@ theorem three_spokes {a b : ℕ} [NeZero a] [NeZero b] {V : Type} [Fintype V] [D
     | inl x => simpa [e',rot,next,add_assoc] using cycle (.inl (i+x))
     | inr x => simpa [e',rot,next,add_assoc] using cycle (.inr (j₀+x))
   apply from_layout G e' (j₁-j₀) (j₂-j₀)
-    (hcase _ _ (sub_ne_zero.mpr n₁) (sub_ne_zero.mpr n₂) (fun eq => n₃ (sub_left_inj.mp eq))) deg ce
+    (hcase _ _ (sub_ne_zero.2 n₁) (sub_ne_zero.2 n₂) (fun eq => n₃ (sub_left_inj.1 eq))) deg ce
   · have h := matchEdge (e (.inl i)); rw [h₀] at h
     simpa [e',rot] using h
   · have h := matchEdge (e (.inl (i+1))); rw [h₁] at h
@@ -421,12 +344,12 @@ theorem even_closed {V : Type*} [DecidableEq V] (f : V → V) (inv : Function.In
   | _ s ih =>
     by_cases hs : s.Nonempty
     · obtain ⟨x,hx⟩ := hs
-      have hfx : f x∈s.erase x := mem_erase.mpr ⟨fixed x,closed x hx⟩
+      have hfx : f x∈s.erase x := mem_erase.2 ⟨fixed x,closed x hx⟩
       let t := (s.erase x).erase (f x)
       have ht : t⊂s := (erase_subset ..).trans_ssubset (erase_ssubset hx)
       have hcard : t.card+2=s.card := by
-        have h := Finset.card_erase_add_one hfx
-        have j := Finset.card_erase_add_one hx
+        have h := card_erase_add_one hfx
+        have j := card_erase_add_one hx
         dsimp [t]; omega
       have hclosed : ∀ y∈t,f y∈t := by
         intro y hy
@@ -435,7 +358,7 @@ theorem even_closed {V : Type*} [DecidableEq V] (f : V → V) (inv : Function.In
           closed y hy.2.2⟩
       obtain ⟨k,hk⟩ := ih t ht hclosed
       exact ⟨k+1,by omega⟩
-    · simpa [Finset.not_nonempty_iff_eq_empty.mp hs]
+    · simpa [not_nonempty_iff_eq_empty.1 hs]
 
 theorem run_of_five : ∀ X : Finset (Fin 7), 5≤X.card → ∃ i:Fin 7,i∈X ∧ i+1∈X ∧ i+2∈X := by
   decide +kernel
@@ -468,18 +391,18 @@ theorem even_inside {a b : ℕ} {V : Type} [DecidableEq V] (e : Vertex a b≃V)
   have fi : Function.Injective f := fun i j h => Sum.inl.inj (e.injective h)
   have hc : ∀v∈Y.image f,mate v∈Y.image f := by
     intro v hv
-    obtain ⟨i,hi,rfl⟩ := mem_image.mp hv
+    obtain ⟨i,hi,rfl⟩ := mem_image.1 hv
     obtain ⟨j|j,h⟩ := e.surjective (mate (f i))
     · have hrev : mate (f j)=f i := (congrArg mate h).trans (inv _)
       have n : j∉X := by
         intro hj
-        obtain ⟨k,hk⟩ := (hx j).mp hj
+        obtain ⟨k,hk⟩ := (hx j).1 hj
         have clash := e.injective (hrev.symm.trans hk)
         cases clash
-      exact mem_image.mpr ⟨j,mem_sdiff.mpr ⟨mem_univ _,n⟩,h⟩
-    · exact ((mem_sdiff.mp hi).2 ((hx i).mpr ⟨j,h.symm⟩)).elim
+      exact mem_image.2 ⟨j,mem_sdiff.2 ⟨mem_univ _,n⟩,h⟩
+    · exact ((mem_sdiff.1 hi).2 ((hx i).2 ⟨j,h.symm⟩)).elim
   have h := even_closed mate inv fixed _ hc
-  simpa [Y,Finset.card_image_of_injective _ fi,Finset.card_sdiff_of_subset (subset_univ X)] using h
+  simpa [Y,card_image_of_injective _ fi,card_sdiff_of_subset (subset_univ X)] using h
 
 theorem third_neighbor {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {x a b c y : V} (dg : G.degree x=3)
@@ -489,7 +412,7 @@ theorem third_neighbor {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V
     intro z hz; simp only [mem_insert,mem_singleton] at hz
     rcases hz with rfl|rfl|rfl <;> simpa using ‹G.Adj x _›
   have eq := eq_of_subset_of_card_le sub (by simp [ab,ac,bc,dg])
-  have m : y∈({a,b,c}:Finset V) := eq.symm ▸ ((G.mem_neighborFinset x y).mpr hy)
+  have m : y∈({a,b,c}:Finset V) := eq.symm ▸ ((G.mem_neighborFinset x y).2 hy)
   simpa [ya,yb] using m
 
 theorem seven_run {V : Type} [Fintype V] [DecidableEq V] (G F : SimpleGraph V) [DecidableRel G.Adj]
@@ -512,16 +435,16 @@ theorem seven_run {V : Type} [Fintype V] [DecidableEq V] (G F : SimpleGraph V) [
       (incl (leftStep i)) (incl hp) (matchEdge _) hy
       (fun h => yn ⟨i+1,h.symm⟩) (fun h => yn ⟨i-1,h.symm⟩)
     subst y
-    exact mem_image.mpr ⟨i,(hx i).mpr (cross_of_outside yn),rfl⟩
+    exact mem_image.2 ⟨i,(hx i).2 (cross_of_outside yn),rfl⟩
   have lower : 4≤X.card := calc
     4≤(cutSet G (leftSide e)).ncard := cut
     _≤(↑(X.image edge) : Set (Sym2 V)).ncard := Set.ncard_le_ncard sub
     _=(X.image edge).card := Set.ncard_coe_finset _
     _≤X.card := card_image_le
   obtain ⟨d,hd⟩ := even_inside e mate inv fixed X hx
-  have upper : X.card≤7 := (Finset.card_le_univ X).trans_eq (Fintype.card_fin 7)
+  have upper : X.card≤7 := (card_le_univ X).trans_eq (Fintype.card_fin 7)
   obtain ⟨i,hi,hj,hk⟩ := run_of_five X (by omega)
-  exact ⟨i,(hx _).mp hi,(hx _).mp hj,(hx _).mp hk⟩
+  exact ⟨i,(hx _).1 hi,(hx _).1 hj,(hx _).1 hk⟩
 
 end RingArcCover
 end
@@ -549,7 +472,7 @@ theorem range_cycleIndex (p : F.Walk a a) (hp : p.IsCycle) (hlen : p.length = n)
   · rintro ⟨i, rfl⟩
     exact p.getVert_mem_support i.val
   · intro hx
-    obtain ⟨i, hi, hil⟩ := Walk.mem_support_iff_exists_getVert.mp hx
+    obtain ⟨i, hi, hil⟩ := Walk.mem_support_iff_exists_getVert.1 hx
     by_cases he : i = p.length
     · have h0 : 0 < n := by have := hp.three_le_length; omega
       refine ⟨⟨0, h0⟩, ?_⟩
@@ -583,10 +506,7 @@ theorem twoCycleEquiv {m : ℕ} (p : F.Walk a a) (q : F.Walk b b) (hp : p.IsCycl
   have hi : Function.Injective f := by
     intro i j h
     cases i <;> cases j
-    · exact congrArg Sum.inl ((cycleIndex p hp lp).injective h)
-    · exact False.elim (Set.disjoint_left.mp hd ⟨_, rfl⟩ ⟨_, h.symm⟩)
-    · exact False.elim (Set.disjoint_left.mp hd ⟨_, h.symm⟩ ⟨_, rfl⟩)
-    · exact congrArg Sum.inr ((cycleIndex q hq lq).injective h)
+    exacts [congrArg Sum.inl ((cycleIndex p hp lp).injective h), False.elim (Set.disjoint_left.1 hd ⟨_, rfl⟩ ⟨_, h.symm⟩), False.elim (Set.disjoint_left.1 hd ⟨_, h.symm⟩ ⟨_, rfl⟩), congrArg Sum.inr ((cycleIndex q hq lq).injective h)]
   have hs : Function.Surjective f := by
     intro x
     rcases hc x with ⟨i, rfl⟩ | ⟨i, rfl⟩
@@ -620,7 +540,7 @@ theorem five_cycle_mates_outside {G : SimpleGraph V} (mate : V → V) (f : Fin 5
   · exact outside _ (he ▸ adjacent_of_ringAdjacent f step hj)
   · have h := matching (f i)
     rw [he] at h
-    exact ht _ (is3Clique_triple_iff.mpr ⟨h, hFG (adjacent_of_ringAdjacent f step hk),
+    exact ht _ (is3Clique_triple_iff.2 ⟨h, hFG (adjacent_of_ringAdjacent f step hk),
       hFG (adjacent_of_ringAdjacent f step hk')⟩)
 
 end RingArcCover
@@ -662,10 +582,10 @@ theorem from_cycles {m n : ℕ} [NeZero m] [NeZero n]
     simp only [Walk.mem_verts_toSubgraph,Walk.support_mapLe_eq_support]
   have lower : 4≤(cutSet G (leftSide e)).ncard := by
     apply cuts
-    · exact ⟨u,p.mapLe incl,(Walk.isCycle_mapLe incl).mpr hp,by rw [verts,side]⟩
-    · refine ⟨v,q.mapLe incl,(Walk.isCycle_mapLe incl).mpr hq,?_⟩
+    · exact ⟨u,p.mapLe incl,(Walk.isCycle_mapLe incl).2 hp,by rw [verts,side]⟩
+    · refine ⟨v,q.mapLe incl,(Walk.isCycle_mapLe incl).2 hq,?_⟩
       rw [verts,side]
-      exact fun x hx h => Set.disjoint_left.mp hd h hx
+      exact fun x hx h => Set.disjoint_left.1 hd h hx
   have run : ∃i : Fin m,Cross e mate i ∧ Cross e mate (i+1) ∧ Cross e mate (i+2) := by
     rcases lengths with rfl|⟨rfl,rfl⟩
     · have all (i : Fin 5) : Cross e mate i := by
@@ -695,7 +615,7 @@ theorem original :
       | nil =>
         have hp := cycles p (by simp)
         have hq := cycles q (by simp)
-        have hd := (List.pairwise_cons.mp sep).1 q (by simp)
+        have hd := (List.pairwise_cons.1 sep).1 q (by simp)
         have hc (v : V) : v∈p.2.toSubgraph.verts ∨ v∈q.2.toSubgraph.verts := by
           obtain ⟨r,hr,hv⟩ := covers v
           simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
@@ -704,9 +624,7 @@ theorem original :
           · exact Or.inr hv
         simp at lens
         rcases lens with ⟨lp,lq⟩|⟨lp,lq⟩|⟨lp,lq⟩
-        · exact from_cycles (.inl rfl) has5_11 _ _ hp hq lp lq hd hc mate inv loop outside edge tri deg cut
-        · exact from_cycles (.inl rfl) has5_13 _ _ hp hq lp lq hd hc mate inv loop outside edge tri deg cut
-        · exact from_cycles (.inr ⟨rfl,rfl⟩) has7_7 _ _ hp hq lp lq hd hc mate inv loop outside edge tri deg cut
+        exacts [from_cycles (.inl rfl) has5_11 _ _ hp hq lp lq hd hc mate inv loop outside edge tri deg cut, from_cycles (.inl rfl) has5_13 _ _ hp hq lp lq hd hc mate inv loop outside edge tri deg cut, from_cycles (.inr ⟨rfl,rfl⟩) has7_7 _ _ hp hq lp lq hd hc mate inv loop outside edge tri deg cut]
 
 end RingArcCover
 end

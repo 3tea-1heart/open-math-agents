@@ -5,86 +5,61 @@ import Mathlib
 -- Upstream: https://mathoverflow.net/questions/347375
 -- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-
-
 namespace OMA.Aux_mo_347375
 open OMA.S_mo_347375
 
-instance az (A : AbGrp) : Zero A.carrier := ⟨A.zero⟩
-instance aa (A : AbGrp) : Add A.carrier := ⟨A.add⟩
-instance an (A : AbGrp) : Neg A.carrier := ⟨A.neg⟩
-instance ag (A : AbGrp) : AddCommGroup A.carrier where
-  zero := A.zero
-  add := A.add
-  neg := A.neg
-  add_assoc := A.add_assoc
-  add_comm := A.add_comm
-  zero_add := A.zero_add
-  add_zero x := (A.add_comm _ _).trans (A.zero_add _)
-  neg_add_cancel := A.add_left_neg
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-
-def hom {A B : AbGrp} (f : A.carrier → B.carrier)
-    (h : ∀ x y, f (A.add x y) = B.add (f x) (f y)) : A.carrier →+ B.carrier :=
-  AddMonoidHom.mk' f h
+instance ag (A : AbGrp) : AddCommGroup A.carrier :=
+  letI : Add A.carrier := ⟨A.add⟩
+  letI : Neg A.carrier := ⟨A.neg⟩
+  letI : Zero A.carrier := ⟨A.zero⟩
+  { AddGroup.ofLeftAxioms A.add_assoc A.zero_add A.add_left_neg with add_comm := A.add_comm }
 
 def bd (C : AbCochain) : (i : ℕ) → AddSubgroup (C.obj i).carrier
   | 0 => ⊥
-  | i+1 => (hom (C.d i) (C.d_add i)).range
+  | i+1 => (AddMonoidHom.mk' (C.d i) (C.d_add i)).range
 
 lemma mem (C : AbCochain) (i : ℕ) (x : (C.obj i).carrier) :
     x ∈ bd C i ↔ IsCoboundary C i x := by cases i <;> rfl
 
 lemma exactRel {C : AbCochain} {i : ℕ} {x y : Cocycle C i}
-    (h : cohomMk C i x = cohomMk C i y) : CohomRel C i x y := by
-  let f : Cohom C i → (C.obj i).carrier ⧸ bd C i :=
-    Quot.lift (fun z => QuotientAddGroup.mk z.val)
-      (fun a b e => QuotientAddGroup.eq_iff_sub_mem.mpr ((mem C i _).mpr e))
-  exact (mem C i _).mp (QuotientAddGroup.eq_iff_sub_mem.mp (show
-    QuotientAddGroup.mk x.val = (QuotientAddGroup.mk y.val : (C.obj i).carrier ⧸ bd C i)
-    from congrArg f h))
+    (h : cohomMk C i x = cohomMk C i y) : CohomRel C i x y :=
+  (mem C i _).mp (QuotientAddGroup.eq_iff_sub_mem.mp (congrArg
+    (Quot.lift (fun z : Cocycle C i => (z.val : (C.obj i).carrier ⧸ bd C i))
+      fun _ _ e => QuotientAddGroup.eq_iff_sub_mem.mpr ((mem C i _).mpr e)) h))
 
 lemma ns {A : Type} [AddCommGroup A] (n : ℕ) (x : A) :
-    OMA.S_mo_347375.nsmul 0 (· + ·) n x = n • x := by
-  induction n with
-  | zero => exact (zero_smul ℕ x).symm
-  | succ n ih => rw [OMA.S_mo_347375.nsmul, ih, succ_nsmul]
+    S_mo_347375.nsmul 0 (· + ·) n x = n • x := by
+  induction n <;> simp [S_mo_347375.nsmul, succ_nsmul, *]
 
-lemma fs (A : AbGrp) {n : ℕ} (f : Fin n → A.carrier) :
-    finSum A f = ∑ j, f j := by
-  induction n with
-  | zero => exact (Finset.sum_empty).symm
-  | succ n ih => rw [finSum, ih, Fin.sum_univ_castSucc]; rfl
+lemma fs (A : AbGrp) {n : ℕ} (f : Fin n → A.carrier) : finSum A f = ∑ j, f j := by
+  induction n <;> simp [finSum, Fin.sum_univ_castSucc, *] <;> rfl
 
 variable {m : ℕ} {G : FinGroup m}
 def avg (G : FinGroup m) (V : QVec) (f : Fin m → V.carrier) :=
   V.divPos m G.pos (∑ j, f j)
 
-lemma mulAvg (G : FinGroup m) (V : QVec) (f : Fin m → V.carrier) :
-    m • avg G V f = ∑ j, f j := by
+lemma mulDiv (G : FinGroup m) (V : QVec) (x : V.carrier) : m • V.divPos m G.pos x = x := by
   rw [← ns]
   exact V.nsmul_divPos m G.pos _
 
-lemma cancel (G : FinGroup m) (V : QVec) {x y : V.carrier}
-    (h : m • x = m • y) : x = y := by
+lemma mulAvg (G : FinGroup m) (V : QVec) (f : Fin m → V.carrier) :
+    m • avg G V f = ∑ j, f j := mulDiv G ..
+
+lemma cancel (G : FinGroup m) (V : QVec) {x y : V.carrier} (h : m • x = m • y) : x = y := by
   rw [← ns, ← ns] at h
-  exact (V.divPos_nsmul m G.pos x).symm.trans
-    ((congrArg (V.divPos m G.pos) h).trans (V.divPos_nsmul m G.pos y))
+  exact Function.LeftInverse.injective (V.divPos_nsmul m G.pos) h
+
+lemma re (G : FinGroup m) (V : QVec) (a : GroupAction G V.toAbGrp) (x : V.carrier) :
+    reynolds G V a x = avg G V (a.act · x) := congrArg _ (fs _ _)
 
 lemma avgMap (G : FinGroup m) (V W : QVec) (p : V.carrier →+ W.carrier)
-    (f : Fin m → V.carrier) :
-    p (avg G V f) = avg G W (fun j => p (f j)) := by
-  apply cancel G W
-  rw [← map_nsmul, mulAvg, map_sum, mulAvg]
+    (f : Fin m → V.carrier) : p (avg G V f) = avg G W (p <| f ·) :=
+  cancel G W (by rw [← map_nsmul, mulAvg, map_sum, mulAvg])
 
 lemma fixed (G : FinGroup m) (V : QVec) (a : GroupAction G V.toAbGrp)
     (x : V.carrier) (h : IsInvariant G V.toAbGrp a x) : reynolds G V a x = x := by
-  unfold reynolds
-  rw [fs, show (fun g => a.act g x) = fun _ => x from funext h]
-  change avg G V (fun _ => x) = x
-  apply cancel G V
-  rw [mulAvg, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+  rw [re]
+  exact cancel G V (by rw [mulAvg, Fintype.sum_congr _ _ h]; simp)
 
 lemma inv (G : FinGroup m) (V : QVec) (a : GroupAction G V.toAbGrp)
     (x : V.carrier) : IsInvariant G V.toAbGrp a (reynolds G V a x) := by
@@ -92,27 +67,20 @@ lemma inv (G : FinGroup m) (V : QVec) (a : GroupAction G V.toAbGrp)
   let e : Equiv.Perm (Fin m) := ⟨G.mul g, G.mul (G.inv g),
     fun j => by rw [← G.mul_assoc, G.mul_left_inv, G.one_mul],
     fun j => by rw [← G.mul_assoc, G.mul_right_inv, G.one_mul]⟩
-  unfold reynolds
-  rw [fs]
-  let p := hom (a.act g) (a.act_add g)
-  change p (avg G V _) = avg G V _
-  rw [avgMap]
-  apply cancel G V
-  rw [mulAvg, mulAvg]
+  rw [re]
+  refine (avgMap G V V (AddMonoidHom.mk' _ (a.act_add g)) _).trans
+    (congrArg (V.divPos m G.pos) ?_)
   change ∑ j, a.act g (a.act j x) = _
   simp only [← a.act_mul]
-  exact Equiv.sum_comp e (fun j => a.act j x)
+  exact Equiv.sum_comp e (a.act · x)
 
 variable (C : GQCochain G)
 lemma chain (i : ℕ) (x : (C.obj i).carrier) :
     C.d i (reynolds G (C.obj i) (C.action i) x) =
     reynolds G (C.obj (i+1)) (C.action (i+1)) (C.d i x) := by
-  unfold reynolds
-  rw [fs, fs]
-  let p := hom (C.d i) (C.d_add i)
-  change p (avg G (C.obj i) _) = avg G (C.obj (i+1)) _
-  rw [avgMap]
-  exact congrArg (avg G (C.obj (i+1))) (funext fun g => C.d_equiv i g x)
+  rw [re, re]
+  exact (avgMap G _ _ (AddMonoidHom.mk' _ (C.d_add i)) _).trans
+    (congrArg (avg G _) (funext (C.d_equiv i · x)))
 
 abbrev U (C : GQCochain G) := C.toGAbCochain.toAbCochain
 abbrev I (C : GQCochain G) := invCochain C.toGAbCochain
@@ -128,226 +96,106 @@ lemma liftRel {i : ℕ} (x y : Cocycle (I C) i)
   | zero => exact Subtype.ext h
   | succ k =>
     obtain ⟨b,hb⟩ := h
-    let z := ((I C).obj (k+1)).add x.val (((I C).obj (k+1)).neg y.val)
-    have he : C.d k b = z.val := hb
-    refine ⟨⟨reynolds G (C.obj k) (C.action k) b, inv G _ _ _⟩, Subtype.ext ?_⟩
-    change C.d k (reynolds G (C.obj k) (C.action k) b) = z.val
-    erw [chain, he]
-    exact fixed G _ _ _ z.property
+    exact ⟨⟨_, inv G _ _ b⟩, Subtype.ext ((chain C k b).trans
+      ((congrArg _ hb).trans (fixed G _ _ _ (x.val - y.val).property)))⟩
 
-lemma avgBd (i : ℕ) (f : Fin m → (C.obj i).carrier)
-    (h : ∀ g, IsCoboundary (U C) i (f g)) :
-    IsCoboundary (U C) i (avg G (C.obj i) f) := by
+lemma bdCancel (i : ℕ) (z : (C.obj i).carrier) (h : m • z ∈ bd (U C) i) : z ∈ bd (U C) i := by
   cases i with
-  | zero =>
-    change ∀ g, f g = 0 at h
-    change avg G (C.obj 0) f = 0
-    apply cancel G (C.obj 0)
-    rw [mulAvg, Finset.sum_eq_zero (fun g _ => h g), smul_zero]
+  | zero => exact cancel G _ (h.trans (smul_zero m).symm)
   | succ k =>
-    change ∀ g, ∃ b, C.d k b = f g at h
-    choose b hb using h
-    refine ⟨avg G (C.obj k) b, ?_⟩
-    exact (avgMap G _ _ (hom (C.d k) (C.d_add k)) b).trans
-      (congrArg (avg G (C.obj (k+1))) (funext hb))
+    obtain ⟨b,hb⟩ := h
+    refine ⟨(C.obj k).divPos m G.pos b, cancel G _ ?_⟩
+    rw [← hb]
+    exact (map_nsmul (AddMonoidHom.mk' _ (C.d_add k)) m _).symm.trans (congrArg _ (mulDiv G ..))
 
 lemma incl (i : ℕ) : IsBijective (inclCohom C.toGAbCochain i) := by
-  constructor
-  · intro a b
-    induction a using Quot.inductionOn with
-    | _ x =>
-      induction b using Quot.inductionOn with
-      | _ y =>
-        intro h
-        exact liftRel C x y (exactRel (congrArg Subtype.val h))
-  · rintro ⟨c,h⟩
-    induction c using Quot.inductionOn with
-    | _ x =>
-      let V := C.obj i
-      let a := C.action i
-      let u : V.carrier := x.val
-      let y : Cocycle (I C) i := ⟨⟨reynolds G V a u, inv G V a u⟩,
-        Subtype.ext (by
-          change C.d i (reynolds G (C.obj i) (C.action i) u) = (C.obj (i+1)).zero
-          have hx : C.d i u = (C.obj (i+1)).zero := x.property
-          erw [chain, hx]
-          exact fixed G _ _ _ (((I C).obj (i+1)).zero.property))⟩
-      refine ⟨cohomMk (I C) i y, Subtype.ext ?_⟩
-      change cohomMk (U C) i (forget C y) = cohomMk (U C) i x
-      apply Quot.sound
-      change IsCoboundary (U C) i (reynolds G V a u - u)
-      let f : Fin m → V.carrier := fun g => a.act g u - u
-      have he : reynolds G V a u - u = avg G V f := by
-        unfold reynolds
-        rw [fs]
-        change avg G V _ - u = _
-        apply cancel G V
-        rw [smul_sub, mulAvg, mulAvg]
-        simp only [f, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-          Fintype.card_fin]
-      rw [he]
-      apply avgBd C i f
-      intro g
-      let z : Cocycle (U C) i := ⟨a.act g u, by
-        change C.d i ((C.action i).act g u) = (C.obj (i+1)).zero
-        have hx : C.d i u = (C.obj (i+1)).zero := x.property
-        erw [C.d_equiv, hx]
-        exact ((I C).obj (i+1)).zero.property g⟩
-      exact exactRel (C := U C) (i := i) (x := z) (y := x) (h g)
+  refine ⟨fun a b => Quot.induction_on₂ a b fun x y h =>
+    liftRel C x y (exactRel (congrArg Subtype.val h)), ?_⟩
+  rintro ⟨⟨x⟩,h⟩
+  let V := C.obj i
+  let a := C.action i
+  let u : V.carrier := x.val
+  let y : Cocycle (I C) i := ⟨⟨_, inv G V a u⟩, Subtype.ext ((chain C i u).trans
+    ((congrArg _ x.property).trans (fixed G _ _ _ ((I C).obj (i+1)).zero.property)))⟩
+  refine ⟨cohomMk (I C) i y,
+    Subtype.ext (Quot.sound ((mem (U C) i _).mp (bdCancel C i _ ?_)))⟩
+  have : ∑ g, (a.act g u - u) ∈ bd (U C) i :=
+    sum_mem fun g _ => (mem _ _ _).mpr (exactRel (h g))
+  change m • (reynolds G V a u - u) ∈ _
+  simpa [smul_sub, re, mulAvg] using this
 
 variable {X E : GQCochain G} {r : ℕ} (T : ThomData G r X E)
 
-def tc (i : ℕ) (x : Cocycle (I X) i) : Cocycle (I E) (r+i) := by
-  let u : (X.obj i).carrier := x.val.val
-  refine ⟨⟨T.thom i u, fun g => ?_⟩, Subtype.ext ?_⟩
-  · change (E.action (r+i)).act g (T.thom i u) = T.thom i u
-    rw [← T.thom_equiv, show (X.action i).act g u = u from x.val.property g]
-  · change E.d (r+i) (T.thom i u) = (E.obj (r+(i+1))).zero
-    rw [← T.thom_d, show X.d i u = (X.obj (i+1)).zero from congrArg Subtype.val x.property]
-    exact map_zero (hom (T.thom (i+1)) (T.thom_add (i+1)))
+def tc (i : ℕ) (x : Cocycle (I X) i) : Cocycle (I E) (r+i) :=
+  ⟨⟨T.thom i x.val.val, fun g => (T.thom_equiv i g _).symm.trans (congrArg _ (x.val.property g))⟩,
+    Subtype.ext ((T.thom_d i _).symm.trans ((congrArg _ (congrArg Subtype.val x.property)).trans
+      (map_zero (AddMonoidHom.mk' _ (T.thom_add (i+1))))))⟩
 
 lemma tcRel (i : ℕ) (x y : Cocycle (I X) i) (h : CohomRel (I X) i x y) :
     cohomMk (I E) (r+i) (tc T i x) = cohomMk (I E) (r+i) (tc T i y) := by
-  apply liftRel E
-  let p := hom (T.thom i) (T.thom_add i)
-  let u : (X.obj i).carrier := x.val.val
-  let v : (X.obj i).carrier := y.val.val
-  change IsCoboundary (U E) (r+i) (p u - p v)
-  rw [← map_sub]
   cases i with
-  | zero =>
-    have he : u - v = 0 := congrArg Subtype.val h
-    rw [he, map_zero]
-    exact (mem (U E) _ _).mp (bd (U E) _).zero_mem
+  | zero => rw [show x = y from Subtype.ext (sub_eq_zero.mp h)]
   | succ k =>
     obtain ⟨b,hb⟩ := h
-    have he : X.d k b.val = u - v := congrArg Subtype.val hb
-    exact ⟨T.thom k b.val, (T.thom_d k b.val).symm.trans (congrArg p he)⟩
+    exact liftRel E _ _ ⟨T.thom k b.val, (T.thom_d k _).symm.trans
+      ((congrArg (T.thom (k+1)) (congrArg Subtype.val hb)).trans
+        (map_sub (AddMonoidHom.mk' _ (T.thom_add (k+1))) _ _))⟩
 
-lemma thomBij (i : ℕ) : IsBijective (pushInvCohom T i) := by
-  let t : Cohom (I X) i → Cohom (I E) (r+i) :=
-    Quot.lift (fun x => cohomMk (I E) (r+i) (tc T i x)) (tcRel T i)
-  have left : Function.LeftInverse t (pushInvCohom T i) := by
-    intro a
-    induction a using Quot.inductionOn with
-    | _ x =>
-      unfold pushInvCohom
-      dsimp only [t, Quot.lift_mk, cohomMk]
-      apply liftRel E
-      exact T.thom_push_cohom i (forget E x)
-  refine ⟨fun _ _ h => left.injective h, ?_⟩
-  intro b
-  induction b using Quot.inductionOn with
-  | _ y =>
-    refine ⟨t (cohomMk (I X) i y), ?_⟩
-    unfold pushInvCohom
-    dsimp only [t, Quot.lift_mk, cohomMk]
-    apply liftRel X
-    exact T.push_thom_cohom i (forget X y)
+lemma thomBij (i : ℕ) : IsBijective (pushInvCohom T i) :=
+  ⟨Function.LeftInverse.injective
+      (g := Quot.lift (fun x => cohomMk (I E) (r+i) (tc T i x)) (tcRel T i))
+      (Quot.ind fun x => liftRel E _ x (T.thom_push_cohom i (forget E x))),
+    Quot.ind fun y => ⟨cohomMk _ _ (tc T i y),
+      liftRel X _ y (T.push_thom_cohom i (forget X y))⟩⟩
 
-def ratV : QVec where
-  carrier := ℚ
-  zero := 0
-  add := (· + ·)
-  neg := (- ·)
-  add_assoc := add_assoc
-  zero_add := zero_add
-  add_comm := add_comm
-  add_left_neg := neg_add_cancel
-  divPos n _ x := x / n
-  nsmul_divPos n hn x := by
-    rw [ns, nsmul_eq_mul, mul_div_cancel₀ _ (by positivity)]
-  divPos_nsmul n hn x := by
-    rw [ns, nsmul_eq_mul, mul_comm, mul_div_cancel_right₀ _ (by positivity)]
+def ratV : QVec :=
+  ⟨⟨ℚ, 0, (· + ·), (- ·), add_assoc, zero_add, add_comm, neg_add_cancel⟩, fun n _ x => x / n,
+    fun n hn x => by simp [ns, hn.ne', mul_div_cancel₀], fun n hn x => by simp [ns, hn.ne']⟩
 
 def pt (V : QVec) (x : V.carrier) : Cocycle (I (pointComplex V)) 0 :=
   ⟨⟨x, fun _ => rfl⟩, Subtype.ext rfl⟩
 
 lemma lineZero (V : QVec) (x : Cocycle (I (unorientedLineComplex V)) 1) :
     x.val.val = V.zero := by
-  let u : V.carrier := x.val.val
-  have hn : -u = u := x.val.property (1 : Fin 2)
-  apply cancel z2Group V
-  change (2 : ℕ) • u = (2 : ℕ) • (0 : V.carrier)
-  rw [two_smul, smul_zero]
-  exact (congrArg (fun z => z + u) hn.symm).trans (neg_add_cancel u)
+  have hn : -(x.val.val : V.carrier) = x.val.val := x.val.property (1 : Fin 2)
+  exact cancel z2Group V ((two_nsmul _).trans ((add_eq_zero_iff_neg_eq.mpr hn).trans
+    (smul_zero _).symm))
 
-lemma lineEq (V : QVec) (a b : Cohom (I (unorientedLineComplex V)) 1) : a = b := by
-  induction a using Quot.inductionOn with
-  | _ x =>
-    induction b using Quot.inductionOn with
-    | _ y =>
-      exact congrArg (cohomMk _ _) (Subtype.ext (Subtype.ext
-        ((lineZero V x).trans (lineZero V y).symm)))
+lemma lineEq (V : QVec) (a b : Cohom (I (unorientedLineComplex V)) 1) : a = b :=
+  Quot.induction_on₂ a b fun x y => congrArg (cohomMk _ _)
+    (Subtype.ext (Subtype.ext ((lineZero V x).trans (lineZero V y).symm)))
 
 def ic (n : ℤ) : Cocycle (invCochain intSwapComplex) 1 :=
   ⟨⟨n, fun _ => rfl⟩, Subtype.ext rfl⟩
 
-lemma bad : ¬ IsInjective (inclCohom intSwapComplex 1) := by
-  intro hi
-  have eq : cohomMk (invCochain intSwapComplex) 1 (ic 1) =
-      cohomMk (invCochain intSwapComplex) 1 (ic 0) := by
-    apply hi
-    apply Subtype.ext
-    apply Quot.sound
-    exact ⟨((1 : ℤ), (0 : ℤ)), rfl⟩
-  obtain ⟨b,hb⟩ := exactRel eq
-  let p : ℤ × ℤ := b.val
-  have he : p.2 = p.1 := congrArg Prod.fst (show (p.2,p.1) = p from b.property (1 : Fin 2))
-  have hs : p.1 + p.2 = (1 : ℤ) + -0 := congrArg Subtype.val hb
-  omega
+lemma intEq (a b : CohomInv intSwapComplex 1) : a = b :=
+  Subtype.ext (Quot.induction_on₂ a.1 b.1 fun u v =>
+    Quot.sound ⟨((u.val : ℤ) + -(v.val : ℤ), (0 : ℤ)), add_zero _⟩)
 
-lemma intEq (a b : CohomInv intSwapComplex 1) : a = b := by
-  apply Subtype.ext
-  suffices ∀ x y : Cohom intSwapComplex.toAbCochain 1, x = y from this _ _
-  intro x y
-  induction x using Quot.inductionOn with
-  | _ u =>
-    induction y using Quot.inductionOn with
-    | _ v =>
-      apply Quot.sound
-      let k : ℤ := (u.val : ℤ) + -(v.val : ℤ)
-      exact ⟨(k, (0 : ℤ)), add_zero k⟩
+lemma bad : ¬ IsInjective (inclCohom intSwapComplex 1) := fun hi => by
+  obtain ⟨b,hb⟩ := exactRel (hi (cohomMk _ _ (ic 1)) (cohomMk _ _ (ic 0)) (intEq _ _))
+  have he : b.val.2 = b.val.1 := congrArg Prod.fst (b.property (1 : Fin 2))
+  have hs : b.val.1 + b.val.2 = (1 : ℤ) + -0 := congrArg Subtype.val hb
+  omega
 
 end OMA.Aux_mo_347375
 
-open OMA.S_mo_347375 OMA.Aux_mo_347375
-
+open OMA.S_mo_347375 OMA.Aux_mo_347375 in
 theorem OMA.solution : type_of% @OMA.S_mo_347375.main := by
-  refine ⟨?_, ?_, ?_, fun _ _ _ _ T => thomBij T, ⟨ratV, (1 : ℚ), (one_ne_zero : (1 : ℚ) ≠ 0)⟩,
-    ?_, bad, ?_⟩
-  · intro m G C
-    exact ⟨fun i => inv G _ _, fun i => fixed G _ _,
-      fun i x => fixed G _ _ _ (inv G _ _ x), chain C, incl C⟩
-  · intro G V
-    constructor
-    · intro f g h
-      funext q
-      induction q using Quot.inductionOn with
-      | _ x => exact congrFun (congrArg Subtype.val h) x
-    · intro s
-      exact ⟨Quot.lift s.val (fun _ _ h => h.elim fun a => s.property a), Subtype.ext rfl⟩
-  · intro H G F V
-    constructor
-    · intro f g h
-      apply Subtype.ext
-      funext x
-      obtain ⟨y,a⟩ := F.essSurj x
-      exact (f.property a).symm.trans
-        ((congrFun (congrArg Subtype.val h) y).trans (g.property a))
-    · intro s
-      refine ⟨⟨fun x => s.val (F.essSurj x).1, ?_⟩, Subtype.ext ?_⟩
-      · intro x y a
-        exact s.property (F.full (G.comp (F.essSurj x).2
-          (G.comp a (G.inv (F.essSurj y).2))))
-      · funext y
-        exact s.property (F.full (F.essSurj (F.onObj y)).2)
+  refine ⟨fun G C => ⟨fun i => inv G _ _, fun i => fixed G _ _,
+      fun i x => fixed G _ _ _ (inv G _ _ x), chain C, incl C⟩,
+    fun G V => ⟨fun f g h => funext (Quot.ind fun x => congrFun (congrArg Subtype.val h) x),
+      fun s => ⟨Quot.lift s.val fun _ _ h => h.elim s.property, Subtype.ext rfl⟩⟩,
+    fun {H G} F V => ⟨fun f g h => Subtype.ext (funext fun x => ?_), fun s =>
+      ⟨⟨fun x => s.val (F.essSurj x).1, fun a => s.property (F.full (G.comp (F.essSurj _).2
+          (G.comp a (G.inv (F.essSurj _).2))))⟩,
+        Subtype.ext (funext fun y => s.property (F.full (F.essSurj (F.onObj y)).2))⟩⟩,
+    fun _ _ _ _ T => thomBij T, ⟨ratV, (1 : ℚ), one_ne_zero (α := ℚ)⟩, ?_, bad,
+    fun ⟨_,hi,_⟩ => bad fun x y _ => hi x y (intEq _ _)⟩
+  · obtain ⟨y,a⟩ := F.essSurj x
+    exact (f.property a).symm.trans ((congrFun (congrArg Subtype.val h) y).trans (g.property a))
   · rintro V ⟨x,hx⟩ ⟨f,_,sur⟩
     obtain ⟨a,ha⟩ := sur (cohomMk _ _ (pt V x))
     obtain ⟨b,hb⟩ := sur (cohomMk _ _ (pt V V.zero))
-    have h := exactRel (ha.symm.trans ((congrArg f (lineEq V a b)).trans hb))
-    have he : x - (0 : V.carrier) = 0 := congrArg Subtype.val h
-    rw [sub_zero] at he
-    exact hx he
-  · rintro ⟨f,hi,_⟩
-    exact bad (fun x y _ => hi x y (intEq _ _))
+    exact hx (sub_eq_zero.mp (congrArg Subtype.val
+      (exactRel (ha.symm.trans ((congrArg f (lineEq V a b)).trans hb)))))

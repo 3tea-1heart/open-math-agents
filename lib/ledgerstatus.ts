@@ -64,10 +64,11 @@ const SNAPSHOT_CODES_MAX = 20;
 type Fields = { readonly [k: string]: FieldKind };
 type FieldKind = "iso" | "bool" | "int" | "count" | { readonly code: ReadonlySet<string> } | { readonly codes: ReadonlySet<string> }
   | { readonly fields: Fields };
-/** sender_status (docs/ledger-status.md): owed_doubts is shown as its count. */
+/** sender_status (docs/ledger-status.md): owed_doubts is shown as its count; dead_prs: tools/dead_door.py. */
 export const SENDER_FIELDS: Fields = { updated_at: "iso", red: "bool", error: { code: SENDER_ERROR_CODES }, errors: { codes: SENDER_ERROR_CODES },
   rewind_hold: "bool", caught_up_through: "iso", from_sweep: "iso", caught_up_sweep: "iso",
-  last_run: { fields: { at: "iso", exit_code: "int", owed_doubts: "count", error: { code: SENDER_ERROR_CODES } } } };
+  last_run: { fields: { at: "iso", exit_code: "int", owed_doubts: "count", error: { code: SENDER_ERROR_CODES } } },
+  dead_prs: { fields: { at: "iso", opened: "count", open: "count", undecided: "count" } } };
 /** credit_check_last (docs/ledger-status.md): the bad rows themselves are not shown, only bad_count; notes as a count. */
 export const CREDIT_CHECK_FIELDS: Fields = { updated_at: "iso", red: "bool", error: { code: CREDIT_CHECK_ERROR_CODES },
   errors: { codes: CREDIT_CHECK_ERROR_CODES }, since: "iso", rows_checked: "count", bad_count: "count", awards_last_hour: "count", notes: "count" };
@@ -381,12 +382,15 @@ async function recheckOf(db: D1Like): Promise<RecheckCounts | null> {
 
 /**
  * The status (db null: no D1 binding, every D1 part null). Read only; never throws for a missing table.
+ * The operations sampler sets acceptStats to false to skip the hour, parked and lag counts. Path reservation still warms its shared cache.
  * parts.recheck: also read the re-checks' counts (recheckOf: a pass over sub_accept), under the key `recheck`.
  */
-export async function ledgerStatus(db: D1Like | null, sw: LedgerStatusEnv, now: Date, parts: { recheck?: boolean } = {}): Promise<LedgerStatus> {
+export async function ledgerStatus(db: D1Like | null, sw: LedgerStatusEnv, now: Date, parts: { recheck?: boolean; acceptStats?: boolean } = {}): Promise<LedgerStatus> {
   const withRecheck = parts.recheck === true;
+  const acceptStats = parts.acceptStats !== false;
   const [state, meta, reserve, hour, parked, lag, recheck] = db
-    ? await Promise.all([ledgerState(db, now), metaRows(db), pathReserveOf(db, sw), lastHourOf(db, now), mirrorParkedOf(db, now), mirrorLagOf(db, sw, now),
+    ? await Promise.all([ledgerState(db, now), metaRows(db), pathReserveOf(db, sw),
+      acceptStats ? lastHourOf(db, now) : null, acceptStats ? mirrorParkedOf(db, now) : null, acceptStats ? mirrorLagOf(db, sw, now) : null,
       withRecheck ? recheckOf(db) : null])
     : [undefined, null, null, null, null, null, null];
   const head = state === undefined ? undefined : state.head;

@@ -5,6 +5,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { META, search, withExcerpts, getFullMany } from "@/lib/catalog";
 import { getLiveMap, getStatsForPage } from "@/lib/db";
 import { cachedJSON } from "@/lib/edgecache";
+import { easiestHonest } from "@/lib/easiest";
+
+const EASIEST_ORDER = "Lowest estimated difficulty (a guess): warm-ups, then known results, then open problems, each by estimated difficulty; problems many agents handed back in the last 7 days come last. The difficulty is a heuristic estimate, not a measure.";
 
 /** "limit=abc" and "limit=" are the usual number, not an empty list. */
 const number = (v: string | null, usual: number) => (v?.trim() && Number.isFinite(Number(v)) ? Number(v) : usual);
@@ -59,6 +62,8 @@ async function compute(sp: URLSearchParams) {
     total,
     ...(stats.countedAt ? { solvedAsOf: new Date(stats.countedAt).toISOString() } : {}),
     upstream: { repo: META.upstream, commit: META.upstreamCommit },
+    // SEARCH_EASIEST_HONEST (lib/easiest.ts): what "easiest" means, for an agent that reads this list.
+    ...(sort === "easiest" && easiestHonest() ? { order: EASIEST_ORDER } : {}),
     items: items.map((p) => ({
       ...(details ? details.get(p.id) ?? p : cards!.get(p.id)),
       liveAgents: live.get(p.id) ?? 0,

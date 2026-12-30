@@ -228,9 +228,9 @@ def env_block(lines, i):
 
 
 # the new box on one site lane (docs/checking-boxes.md): its address and key, all three secrets, in the one step that runs
-# the lane, each line exactly this one: empty unless this job's lane is the one the variable SITE_AX_LANE names
+# the lane, each line exactly this one: empty unless this job's lane is one the variable SITE_AX_LANE names
 AX_STEP = "Check and land the batch"
-AX = {k: f"          {k}: ${{{{ inputs.lane && inputs.lane == vars.SITE_AX_LANE && secrets.{k} || '' }}}}"
+AX = {k: f"          {k}: ${{{{ inputs.lane && contains(format(',{{0}},', vars.SITE_AX_LANE), format(',{{0}},', inputs.lane)) && secrets.{k} || '' }}}}"
       for k in ("LEANFAST_AX_URL", "LEANFAST_AX_KEY_ID", "LEANFAST_AX_SECRET")}
 AX_REF = re.compile(r"\b(?:secrets|vars)\b[\s.\['\"]*LEANFAST_AX_", re.I)
 
@@ -317,7 +317,7 @@ for k, ln in AX.items():
     BAD.update({
         f"{k} missing": PRY.replace(ln + "\n", ""),
         f"{k} in every lane": PRY.replace(ln, f"          {k}: ${{{{ secrets.{k} }}}}"),
-        f"{k} on any lane's name": PRY.replace(ln, ln.replace("inputs.lane == vars.SITE_AX_LANE && ", "")),
+        f"{k} on any lane's name": PRY.replace(ln, ln.replace("contains(format(',{0},', vars.SITE_AX_LANE), format(',{0},', inputs.lane)) && ", "")),
         f"{k} with a way round": PRY.replace(ln, ln.replace("|| ''", f"|| secrets.{k}")),
         f"{k} a variable": PRY.replace(ln, ln.replace("secrets.", "vars.")),
         f"{k} in a second step": PRY + OTHER + f"          X: ${{{{ secrets['{k.lower()}'] }}}}\n",

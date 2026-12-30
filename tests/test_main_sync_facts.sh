@@ -120,5 +120,21 @@ if node --version > /dev/null 2>&1; then
   [[ $site == '[null,1500]' ]] || fail "10. the site's parse of the facts' own chunk: $site"
 fi
 
+# 11. the flags of 28 Dec 2026 were 7,812 ids (112 KB), past the former 5,000: as many, and 25,000, are sent and taken by the
+# site; 25,001 are left out
+for n in 7812 25000 25001; do
+  ids "$n" 12 > "$fx/seed/content/open_review.json"; c11=$(commit "flags $n")
+  got=$(sync "$fx/seed" "$c11" "$fx/o11"); want=$n; (( n <= 25000 )) || want=null
+  [[ $(jq '.flagged | if . then length else null end' <<< "$got") == "$want" ]] || fail "11. $n flags: $(head -c 200 <<< "$got")"
+  last=$(ls "$fx"/o11/*.json | sort | tail -1)
+  (( $(wc -c < "$last") < 500000 )) || fail "11. $n flags: a body near the site's 512,000 bytes: $(wc -c < "$last")"
+  if node --version > /dev/null 2>&1; then
+    site=$(node --experimental-strip-types --no-warnings -e '
+      import("'"$here"'/lib/mainindex.ts").then((m) => { const r = m.parseMainSync(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")));
+        console.log(JSON.stringify([r.error ?? null, r.facts && r.facts.flagged && r.facts.flagged.length])); });' "$last" 2>&1)
+    [[ $site == "[null,$want]" ]] || fail "11. $n flags: the site's parse: $site"
+  fi
+done
+
 if (( FAILS )); then echo "main sync facts: $FAILS FAILED"; exit 1; fi
 echo "main sync facts: all checks passed"

@@ -1,0 +1,7 @@
+import OMAReductions.R_opg_a_discrete_iteration_related_to_pierce_expansions_R1_H2_R1_H2_R1
+import Mathlib
+
+-- Credit: @bigdegenenergy
+
+theorem OMA.solution : OMA.R_opg_a_discrete_iteration_related_to_pierce_expansions_R1_H2_R1_H2_R1.H1 :=
+  OMA.R_opg_a_discrete_iteration_related_to_pierce_expansions_R1_H2_R1_H2_R1.canonical_pair

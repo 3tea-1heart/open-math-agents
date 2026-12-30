@@ -46,7 +46,7 @@ lane_git_refused() {  # Git was refused less than LANE_GIT_PAUSE s ago
 lane_git() {  # $1 seconds, then git's arguments: one read; a refusal is noted
   local s=$1 err rc=0; shift
   err=$(mktemp "$LANE_NOTES/err.XXXXXX") || return 1
-  timeout -k 5 "$s" git -C "$WS" "$@" 2> "$err" || rc=$?
+  git_read timeout -k 5 "$s" git -C "$WS" "$@" 2> "$err" || rc=$?
   if (( rc )); then
     grep -v '^[[:space:]]*$' "$err" | head -n 4 >&2
     if grep -qE 'error: 429|HTTP 429|rate-limited' "$err"; then date +%s > "$LANE_NOTES/git-refused"; fi
@@ -92,7 +92,7 @@ lane_take() {
       specs=("+refs/heads/main:refs/batch/main") here=1   # (refs/batch/head set to it once main is read, _lane_took)
     fi
   fi
-  if ! lane_rest_on || ! lane_notes; then git -C "$WS" fetch -q --no-tags "${tips[@]}" origin "${specs[@]}" && _lane_took; return; fi
+  if ! lane_rest_on || ! lane_notes; then git_read git -C "$WS" fetch -q --no-tags "${tips[@]}" origin "${specs[@]}" && _lane_took; return; fi
   if lane_git_refused; then skipped=1
   elif lane_git "${LANE_GIT_SECONDS:-300}" fetch -q --no-tags "${tips[@]}" origin "${specs[@]}"; then _lane_took; return; fi
   if said=$(lane_mains | lane_api "${LANE_API_SECONDS:-120}" take "$pr" "$head") && _lane_made "$said" "$head"; then
@@ -154,7 +154,7 @@ lane_blobs() {
 # here are asked for first, in one read, with main's own version of <paths> (a shorter proof is compared with it).
 # The checkout itself reads nothing; only when that fails does it ask Git.
 lane_checkout() {
-  local to=$1 main=$2 dirs at; shift 2
+  local to=$1 main=$2 dirs at all=1; shift 2
   at=$main; [[ $main != "${LANE_START:-}" ]] || at=${LANE_MAIN:-$main}   # (the commit that GitHub has)
   if lane_rest_on; then
     dirs=$(git -C "$WS" sparse-checkout list 2>/dev/null) || dirs=""
@@ -166,8 +166,14 @@ lane_checkout() {
         BEGIN { k = split(dirs, d, "\n"); for (i = 1; i <= k; i++) if (d[i] != "") { in_[d[i]] = 1; some = 1 } }
         { split($1, m, " "); top = $2; if (!sub(/\/.*/, "", top)) top = ""
           if (m[4] !~ /^0+$/ && (!some || top == "" || (top in in_))) print m[4] "\t" main "\t" $2 }'
-    } | lane_blobs || true
-    GIT_NO_LAZY_FETCH=1 git -C "$WS" checkout -q -f --detach "$to" 2>/dev/null && return 0
+    } | lane_blobs || all=0
+    # (29 Dec: a file still not here, GitHub refusing it, and the checkout that asks for nothing does not fail at once: git
+    # first looks whether the missing file is one it was promised, through every pack of main's history. 35 to 46 minutes
+    # each time, with no word, six times in ten shard logs of 28 Dec. So then the checkout below at once, with its time limit.
+    # LANE_CHECKOUT_DIRECT=0: as before)
+    if (( all )) || [[ ${LANE_CHECKOUT_DIRECT:-1} == 0 ]]; then
+      GIT_NO_LAZY_FETCH=1 git -C "$WS" checkout -q -f --detach "$to" 2>/dev/null && return 0
+    fi
     timeout -k 5 "${LANE_GIT_SECONDS:-300}" git -C "$WS" checkout -q -f --detach "$to"; return
   fi
   git -C "$WS" checkout -q -f --detach "$to"
@@ -180,7 +186,7 @@ lane_tree() {
   local at rows dirs left
   at=$(git -C "$WS" rev-parse -q --verify "$1^{commit}") || return 1
   mapfile -t dirs < <(git -C "$WS" sparse-checkout list 2>/dev/null)
-  if ! BATCH_MAIN_REF=$1 lane_rest_on || ! lane_notes || (( ${#dirs[@]} == 0 )) || [[ ! -r $ROOT/.github/read_tree.sh ]]; then git -C "$WS" checkout -q "$1"; return; fi
+  if ! BATCH_MAIN_REF=$1 lane_rest_on || ! lane_notes || (( ${#dirs[@]} == 0 )) || [[ ! -r $ROOT/.github/read_tree.sh ]]; then git_read git -C "$WS" checkout -q "$1"; return; fi
   # (the files at the top as well: a sparse checkout writes them too)
   rows=$( { GIT_NO_LAZY_FETCH=1 git -C "$WS" -c core.quotePath=false ls-tree "$at"
             GIT_NO_LAZY_FETCH=1 git -C "$WS" -c core.quotePath=false ls-tree -r "$at" -- "${dirs[@]/%//}"; } |

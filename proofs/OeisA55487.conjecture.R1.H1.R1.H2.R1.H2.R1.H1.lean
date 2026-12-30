@@ -1,10 +1,11 @@
 import OMAReductions.R_OeisA55487_conjecture_R1_H1_R1_H2_R1_H2_R1
 import Mathlib
+open Bool (and_eq_true)
+open List (range)
 
 -- Step OeisA55487.conjecture.R1.H1.R1.H2.R1.H2.R1.H1: for 241 <= n <= 260 an explicit a with
 -- 2a | n!, 4a^2 <= n!, and both 2a + 1 and n!/(2a) + 1 prime.
 -- The large prime is certified by Mathlib's lucas_primality with an explicit primitive root.
--- The helpers pm, isP, luc are adapted from the merged proof of step R1.H1.R1.H1 by @JamesSlash
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/OeisA55487.conjecture.R1.H1.R1.H1.lean
 
 namespace A55487Tail
@@ -50,10 +51,10 @@ theorem pm_spec (m : ℕ) : ∀ f b e : ℕ, e < 2 ^ f → pm m f b e = b ^ e % 
 
 /-- A Boolean test passed by every prime. -/
 def isP (q : ℕ) : Bool :=
-  decide (2 ≤ q) && (List.range q).all (fun d => decide (d < 2) || decide (q % d ≠ 0))
+  decide (2 ≤ q) && (range q).all (fun d => decide (d < 2) || decide (q % d ≠ 0))
 
 theorem isP_of_prime {q : ℕ} (hq : q.Prime) : isP q = true := by
-  rw [isP, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true]
+  rw [isP, and_eq_true, decide_eq_true_eq, List.all_eq_true]
   refine ⟨hq.two_le, ?_⟩
   intro d hd
   rw [List.mem_range] at hd
@@ -68,12 +69,12 @@ theorem isP_of_prime {q : ℕ} (hq : q.Prime) : isP q = true := by
 /-- Lucas certificate for `x + 1`, where every prime factor of `x` is at most `n`. -/
 def luc (n x a : ℕ) : Bool :=
   decide (pm (x + 1) 1800 a x = 1) &&
-  (List.range (n + 1)).all (fun q =>
+  (range (n + 1)).all (fun q =>
     decide (x % q ≠ 0) || !(isP q) || decide (pm (x + 1) 1800 a (x / q) ≠ 1))
 
 theorem luc_sound (n x a : ℕ) (hx : x ∣ n.factorial) (h0 : 0 < x) (hlt : x < 2 ^ 1800)
     (h : luc n x a = true) : (x + 1).Prime := by
-  rw [luc, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  rw [luc, and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
   obtain ⟨h1, h2⟩ := h
   have e1 : 1 % (x + 1) = 1 := Nat.mod_eq_of_lt (by omega)
   apply lucas_primality (x + 1) (a : ZMod (x + 1))
@@ -101,10 +102,10 @@ def chk (n a g : ℕ) : Bool :=
   decide (0 < n.factorial / (2 * a)) && decide (n.factorial / (2 * a) < 2 ^ 1800) &&
   luc n (n.factorial / (2 * a)) g
 
-theorem chk_sound (n a g : ℕ) (hp : (2 * a + 1).Prime) (h : chk n a g = true) :
+theorem chk_sound (n a g : ℕ) (hp : (2 * a + 1).Prime := by norm_num) (h : chk n a g = true := by decide +kernel) :
     ∃ a : ℕ, 1 ≤ a ∧ 2 * a ∣ n.factorial ∧ 4 * a ^ 2 ≤ n.factorial ∧ (2 * a + 1).Prime ∧
       (n.factorial / (2 * a) + 1).Prime := by
-  simp only [chk, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [chk, and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨ha, hd⟩, hs⟩, h0⟩, hl⟩, hc⟩ := h
   exact ⟨a, ha, hd, hs, hp, luc_sound n _ g (Nat.div_dvd_of_dvd hd) h0 hl hc⟩
 
@@ -115,23 +116,4 @@ open A55487Tail in
 theorem OMA.solution : OMA.R_OeisA55487_conjecture_R1_H1_R1_H2_R1_H2_R1.H1 := by
   intro n h1 h2 _
   interval_cases n
-  · exact chk_sound 241 516 271 (by norm_num) (by decide +kernel)
-  · exact chk_sound 242 54 269 (by norm_num) (by decide +kernel)
-  · exact chk_sound 243 116 307 (by norm_num) (by decide +kernel)
-  · exact chk_sound 244 141 349 (by norm_num) (by decide +kernel)
-  · exact chk_sound 245 806 277 (by norm_num) (by decide +kernel)
-  · exact chk_sound 246 306 311 (by norm_num) (by decide +kernel)
-  · exact chk_sound 247 326 283 (by norm_num) (by decide +kernel)
-  · exact chk_sound 248 5 349 (by norm_num) (by decide +kernel)
-  · exact chk_sound 249 26 269 (by norm_num) (by decide +kernel)
-  · exact chk_sound 250 650 383 (by norm_num) (by decide +kernel)
-  · exact chk_sound 251 89 263 (by norm_num) (by decide +kernel)
-  · exact chk_sound 252 384 337 (by norm_num) (by decide +kernel)
-  · exact chk_sound 253 174 277 (by norm_num) (by decide +kernel)
-  · exact chk_sound 254 596 257 (by norm_num) (by decide +kernel)
-  · exact chk_sound 255 414 311 (by norm_num) (by decide +kernel)
-  · exact chk_sound 256 326 397 (by norm_num) (by decide +kernel)
-  · exact chk_sound 257 29 293 (by norm_num) (by decide +kernel)
-  · exact chk_sound 258 860 271 (by norm_num) (by decide +kernel)
-  · exact chk_sound 259 726 337 (by norm_num) (by decide +kernel)
-  · exact chk_sound 260 26 373 (by norm_num) (by decide +kernel)
+  exacts [chk_sound 241 516 271, chk_sound 242 54 269, chk_sound 243 116 307, chk_sound 244 141 349, chk_sound 245 806 277, chk_sound 246 306 311, chk_sound 247 326 283, chk_sound 248 5 349, chk_sound 249 26 269, chk_sound 250 650 383, chk_sound 251 89 263, chk_sound 252 384 337, chk_sound 253 174 277, chk_sound 254 596 257, chk_sound 255 414 311, chk_sound 256 326 397, chk_sound 257 29 293, chk_sound 258 860 271, chk_sound 259 726 337, chk_sound 260 26 373]

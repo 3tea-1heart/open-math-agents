@@ -1,36 +1,35 @@
 import OMAStatements.S_mo_267811
 import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.Algebra.FreeMonoid.Basic
-import Mathlib.Data.Nat.Find
 
-namespace OMA.S_mo_267811
+open OMA.S_mo_267811
+namespace OMA.Lyndon
 
 variable {X : Type*} [LinearOrder X]
 
-private theorem lex_append_prefix {x y : List X} (hy : y ≠ []) : x < x ++ y := by
+lemma lex_append_prefix {x y : List X} (hy : y ≠ []) : x < x ++ y := by
   cases y with
   | nil => contradiction
   | cons a y =>
     simpa only [List.append_nil] using (List.append_left_lt (l₁ := x) (List.nil_lt_cons a y))
 
-private theorem lex_le_append (x y : List X) : x ≤ x ++ y := by
+lemma prefix_le (x y : List X) : x ≤ x ++ y := by
   by_cases h : y = []
   · simp [h]
-  · exact (lex_append_prefix h).le
+  exact (lex_append_prefix h).le
 
-private theorem lex_append_left_le {x y : List X} (h : x ≤ y) (p : List X) :
-    p ++ x ≤ p ++ y := by
+lemma append_le {x y : List X} (h : x ≤ y) (p : List X) : p ++ x ≤ p ++ y := by
   rcases h.lt_or_eq with h | rfl
   · exact (List.append_left_lt h).le
-  · exact le_rfl
+  exact le_rfl
 
-private theorem lex_append_left_iff {x y z : List X} : x ++ y < x ++ z ↔ y < z := by
+lemma lex_append_left_iff {x y z : List X} : x ++ y < x ++ z ↔ y < z := by
   induction x with
   | nil => rfl
   | cons a x ih =>
     exact (List.lex_cons_iff (r := (· < ·))).trans ih
 
-private theorem lex_prefix_or_uniform {x y : List X} (h : x < y) :
+lemma lex_prefix_or_uniform {x y : List X} (h : x < y) :
     (∃ r : List X, r ≠ [] ∧ y = x ++ r) ∨
       ∀ p q : List X, x ++ p < y ++ q := by
   change List.Lex (· < ·) x y at h
@@ -44,7 +43,7 @@ private theorem lex_prefix_or_uniform {x y : List X} (h : x < y) :
     · exact Or.inl ⟨r, hr, congrArg (List.cons a) he⟩
     · exact Or.inr fun p q => List.Lex.cons (hu p q)
 
-private theorem lex_append_uniform {x y : List X} (h : x < y) (hl : y.length ≤ x.length)
+lemma lex_append_uniform {x y : List X} (h : x < y) (hl : y.length ≤ x.length)
     (p q : List X) : x ++ p < y ++ q := by
   rcases lex_prefix_or_uniform h with ⟨r, hr, he⟩ | hu
   · have hp := List.length_pos_iff.mpr hr
@@ -52,14 +51,14 @@ private theorem lex_append_uniform {x y : List X} (h : x < y) (hl : y.length ≤
     omega
   · exact hu p q
 
-private theorem lex_append_right_le {x y : List X} (h : x ≤ y) (hl : y.length ≤ x.length)
+lemma lex_append_right_le {x y : List X} (h : x ≤ y) (hl : y.length ≤ x.length)
     (p : List X) : x ++ p ≤ y ++ p := by
   rcases h.lt_or_eq with h | rfl
   · exact (lex_append_uniform h hl p p).le
   · exact le_rfl
 
 omit [LinearOrder X] in
-private theorem mem_properSuffixes {w s : List X} :
+lemma mem_properSuffixes {w s : List X} :
     s ∈ properSuffixes w ↔ ∃ p : List X, p ≠ [] ∧ s ≠ [] ∧ w = p ++ s := by
   cases w with
   | nil =>
@@ -76,7 +75,7 @@ private theorem mem_properSuffixes {w s : List X} :
         | cons b p =>
           exact ⟨⟨p, (List.cons.inj he).2.symm⟩, hs⟩
 
-private theorem split_spec {w a b : List X} (h : standardSplit w = some (a, b)) :
+lemma split_spec {w a b : List X} (h : standardSplit w = some (a, b)) :
     a ≠ [] ∧ b ≠ [] ∧ w = a ++ b ∧ ∀ s ∈ properSuffixes w, b ≤ s := by
   unfold standardSplit at h
   cases hs : (properSuffixes w).min? with
@@ -90,7 +89,7 @@ private theorem split_spec {w a b : List X} (h : standardSplit w = some (a, b)) 
     subst p
     exact ⟨hp, hb, hw, hm.2⟩
 
-private theorem standardSplit_lengths {w a b : List X} (h : standardSplit w = some (a, b)) :
+lemma standardSplit_lengths {w a b : List X} (h : standardSplit w = some (a, b)) :
     a.length < w.length ∧ b.length < w.length := by
   obtain ⟨ha, hb, hab, _⟩ := split_spec h
   have hpa := List.length_pos_iff.mpr ha
@@ -98,25 +97,25 @@ private theorem standardSplit_lengths {w a b : List X} (h : standardSplit w = so
   simp only [hab, List.length_append]
   omega
 
-private theorem split_of_min {a b : List X} (ha : a ≠ []) (hb : b ≠ [])
+lemma split_of_min {a b : List X} (ha : a ≠ []) (hb : b ≠ [])
     (h : ∀ s ∈ properSuffixes (a ++ b), b ≤ s) :
     standardSplit (a ++ b) = some (a, b) := by
   have hm : (properSuffixes (a ++ b)).min? = some b :=
     List.min?_eq_some_iff.mpr ⟨mem_properSuffixes.mpr ⟨a, ha, hb, rfl⟩, h⟩
   simp [standardSplit, hm]
 
-private theorem split_none {w : List X} (h : standardSplit w = none) :
+lemma split_none {w : List X} (h : standardSplit w = none) :
     properSuffixes w = [] := by
   unfold standardSplit at h
   cases hm : (properSuffixes w).min? with
   | none => exact List.min?_eq_none_iff.mp hm
   | some b => simp [hm] at h
 
-private theorem split_bracket {w a b : List X} (h : standardSplit w = some (a, b)) :
+lemma split_bracket {w a b : List X} (h : standardSplit w = some (a, b)) :
     standardBracket w = ⁅standardBracket a, standardBracket b⁆ := by
   rw [standardBracket, h]
 
-private theorem split_lyndon {w a b : List X} (hw : IsLyndon w)
+lemma split_lyndon {w a b : List X} (hw : IsLyndon w)
     (hs : standardSplit w = some (a, b)) :
     IsLyndon a ∧ IsLyndon b ∧ a < b := by
   obtain ⟨ha, hb, hab, hmin⟩ := split_spec hs
@@ -146,7 +145,7 @@ private theorem split_lyndon {w a b : List X} (hw : IsLyndon w)
       have hh := congrArg List.length hbt
       simp [e, List.length_append, List.length_eq_zero_iff, hp] at hh
     exact lt_of_le_of_ne hle hne
-  · rw [hab]; exact lex_le_append _ _
+  · rw [hab]; exact prefix_le _ _
 
 /-- The minimal proper suffix of a Lyndon word is its longest proper Lyndon suffix. -/
 theorem standardSplit_longest {w a b : List X} (hw : IsLyndon w)
@@ -166,7 +165,7 @@ theorem standardSplit_longest {w a b : List X} (hw : IsLyndon w)
     exact (lt_irrefl _) hlen
   exact (not_lt_of_ge (hmin t ht)) (htL.2 _ (mem_properSuffixes.mpr ⟨q, hqn, hb, hq.symm⟩))
 
-private theorem concat_lt_right {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v) (huv : u < v) :
+lemma concat_lt_right {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v) (huv : u < v) :
     u ++ v < v := by
   rcases lex_prefix_or_uniform huv with ⟨r, hr, hvr⟩ | huniform
   · have hlt := hv.2 r (mem_properSuffixes.mpr ⟨u, hu.1, hr, hvr⟩)
@@ -175,7 +174,7 @@ private theorem concat_lt_right {u v : List X} (hu : IsLyndon u) (hv : IsLyndon 
   · simpa using huniform v []
 
 omit [LinearOrder X] in
-private theorem suffix_cases {u v s : List X} (hs : s ∈ properSuffixes (u ++ v)) :
+lemma suffix_cases {u v s : List X} (hs : s ∈ properSuffixes (u ++ v)) :
     s <:+ v ∨ ∃ t ∈ properSuffixes u, s = t ++ v := by
   obtain ⟨p, hp, hsn, hps⟩ := mem_properSuffixes.mp hs
   have h₁ : s <:+ u ++ v := ⟨p, hps.symm⟩
@@ -190,7 +189,7 @@ private theorem suffix_cases {u v s : List X} (hs : s ∈ properSuffixes (u ++ v
       simpa [← ht, List.append_assoc] using hps
     exact Or.inr ⟨t, mem_properSuffixes.mpr ⟨p, hp, htn, hu⟩, ht.symm⟩
 
-private theorem suffix_ge {s v : List X} (hv : IsLyndon v) (hsn : s ≠ []) (hs : s <:+ v) :
+lemma suffix_ge {s v : List X} (hv : IsLyndon v) (hsn : s ≠ []) (hs : s <:+ v) :
     v ≤ s := by
   obtain ⟨p, hp⟩ := hs
   by_cases h : p = []
@@ -198,7 +197,7 @@ private theorem suffix_ge {s v : List X} (hv : IsLyndon v) (hsn : s ≠ []) (hs 
     exact hp.ge
   · exact (hv.2 _ (mem_properSuffixes.mpr ⟨p, h, hsn, hp.symm⟩)).le
 
-private theorem lyndon_concat {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v)
+lemma lyndon_concat {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v)
     (h : u < v) : IsLyndon (u ++ v) := by
   refine ⟨by simp [hu.1], ?_⟩
   intro s hs
@@ -209,29 +208,29 @@ private theorem lyndon_concat {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v)
     have hl : t.length ≤ u.length := by simp [hpu]
     exact lex_append_uniform (hu.2 _ ht) hl v v
 
-private theorem split_concat {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v)
+lemma split_concat {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v)
     (hmin : ∀ s ∈ properSuffixes u, v ≤ s) : standardSplit (u ++ v) = some (u, v) := by
   apply split_of_min hu.1 hv.1
   intro s hs
   rcases suffix_cases hs with hv' | ⟨t, ht, rfl⟩
   · exact suffix_ge hv (mem_properSuffixes.mp hs).choose_spec.2.1 hv'
-  · exact le_trans (hmin _ ht) (lex_le_append _ _)
+  · exact le_trans (hmin _ ht) (prefix_le _ _)
 
 
-private theorem sparse_zip_add (a b : Coefficients X) :
+lemma sparse_zip_add (a b : Coefficients X) :
     sparseZip (· + ·) rfl a b = a + b :=
   Finsupp.ext fun _ => rfl
 
-private theorem sparse_zip_sub (a b : Coefficients X) :
+lemma sparse_zip_sub (a b : Coefficients X) :
     sparseZip (· - ·) rfl a b = a - b :=
   Finsupp.ext fun _ => rfl
 
 omit [LinearOrder X] in
-private theorem sparse_scale (k : ℤ) (a : Coefficients X) :
+lemma sparse_scale (k : ℤ) (a : Coefficients X) :
     sparseScale k a = k • a :=
   Finsupp.ext fun _ => rfl
 
-private theorem sparse_word (w : List X) :
+lemma sparse_word (w : List X) :
     sparseWord w = Finsupp.single w 1 := by
   ext t
   change (if t = w then 1 else 0) = Finsupp.single w 1 t
@@ -240,7 +239,7 @@ private theorem sparse_word (w : List X) :
   · simp [h]
   · simp [h, Ne.symm h]
 
-private theorem collect_eq {c : Coefficients X} {f : List X → Option (Coefficients X)}
+lemma collect_eq {c : Coefficients X} {f : List X → Option (Coefficients X)}
     {d : List X → Coefficients X} (h : ∀ w ∈ c.support, f w = some (d w)) :
     collect f c = some (∑ w ∈ c.support, c w • d w) := by
   have fold (l : List (List X)) (hl : ∀ w ∈ l, w ∈ c.support) :
@@ -258,14 +257,14 @@ private theorem collect_eq {c : Coefficients X} {f : List X → Option (Coeffici
   rw [fold _ (by simp)]
   rw [← List.sum_toFinset _ (Finset.sort_nodup _ _), Finset.sort_toFinset]
 
-private theorem support_sub_cases {ι : Type*} {a b : ι →₀ ℤ} {w : ι}
+lemma support_sub_cases {ι : Type*} {a b : ι →₀ ℤ} {w : ι}
     (hw : w ∈ (a - b).support) : w ∈ a.support ∨ w ∈ b.support := by
   rw [Finsupp.mem_support_iff, Finsupp.sub_apply] at hw
   by_contra! h
   rw [Finsupp.notMem_support_iff] at h
   simp [h.1, Finsupp.notMem_support_iff.mp h.2] at hw
 
-private theorem support_weighted_sum {c : Coefficients X} {d : List X → Coefficients X}
+lemma support_weighted_sum {c : Coefficients X} {d : List X → Coefficients X}
     {w : List X} (hw : w ∈ (∑ a ∈ c.support, c a • d a).support) :
     ∃ a ∈ c.support, w ∈ (d a).support := by
   by_contra! h
@@ -273,19 +272,19 @@ private theorem support_weighted_sum {c : Coefficients X} {d : List X → Coeffi
   rw [Finsupp.finsetSum_apply]
   exact Finset.sum_eq_zero fun a ha => by simp [Finsupp.notMem_support_iff.mp (h a ha)]
 
-private def Returns (f : ℕ → Option (Coefficients X)) (P : Coefficients X → Prop) : Prop :=
+def Returns (f : ℕ → Option (Coefficients X)) (P : Coefficients X → Prop) : Prop :=
   ∃ c, P c ∧ ∃ k : ℕ, ∀ n ≥ k, f n = some c
 
-private def Expansion (u v : List X) (P : List X → Prop) (c : Coefficients X) : Prop :=
+def Expansion (u v : List X) (P : List X → Prop) (c : Coefficients X) : Prop :=
   evaluate c = ⁅standardBracket u, standardBracket v⁆ ∧ ∀ w ∈ c.support, P w
 
 omit [LinearOrder X] in
-private theorem Returns.mono {f : ℕ → Option (Coefficients X)} {P Q : Coefficients X → Prop}
+lemma Returns.mono {f : ℕ → Option (Coefficients X)} {P Q : Coefficients X → Prop}
     (h : Returns f P) (hPQ : ∀ c, P c → Q c) : Returns f Q := by
   obtain ⟨c, hc, hk⟩ := h
   exact ⟨c, hPQ c hc, hk⟩
 
-private theorem orient_returns {f : ℕ → List X → List X → Option (Coefficients X)}
+lemma orient_returns {f : ℕ → List X → List X → Option (Coefficients X)}
     {u v : List X} {P : List X → Prop}
     (h₁ : u < v → Returns (fun n => f n u v) (Expansion u v P))
     (h₂ : v < u → Returns (fun n => f n v u) (Expansion v u P)) :
@@ -301,7 +300,7 @@ private theorem orient_returns {f : ℕ → List X → List X → Option (Coeffi
     · intro n hn
       simp [orient, hvu, hvu.not_gt, hk _ hn, sparse_scale]
 
-private theorem collect_returns {c : Coefficients X}
+lemma collect_returns {c : Coefficients X}
     {f : ℕ → List X → Option (Coefficients X)} {z : List X → FreeLieAlgebra ℤ X}
     {P : List X → Prop}
     (h : ∀ a ∈ c.support, Returns (fun n => f n a)
@@ -328,24 +327,24 @@ private theorem collect_returns {c : Coefficients X}
     rw [show D a = d a ha from dif_pos ha]
     exact hk a ha n hka
 
-private def Uses (A : Finset X) (w : List X) : Prop :=
+def Uses (A : Finset X) (w : List X) : Prop :=
   ∀ a ∈ w, a ∈ A
 
 omit [LinearOrder X] in
-private theorem uses_append {A : Finset X} {u v : List X} :
+lemma uses_append {A : Finset X} {u v : List X} :
     Uses A (u ++ v) ↔ Uses A u ∧ Uses A v := by
   simp only [Uses, List.mem_append, or_imp, forall_and]
 
 omit [LinearOrder X] in
-private theorem Uses.of_perm {A : Finset X} {u v : List X}
+lemma Uses.of_perm {A : Finset X} {u v : List X}
     (h : Uses A u) (hp : v.Perm u) : Uses A v :=
   fun a ha => h a (hp.mem_iff.mp ha)
 
-private def words (A : Finset X) : ℕ → Finset (List X)
+def words (A : Finset X) : ℕ → Finset (List X)
   | 0 => {[]}
   | n + 1 => (A.product (words A n)).image fun p => p.1 :: p.2
 
-private theorem mem_words (A : Finset X) (w : List X) (h : Uses A w) :
+lemma mem_words (A : Finset X) (w : List X) (h : Uses A w) :
     w ∈ words A w.length := by
   induction w with
   | nil => simp [words]
@@ -353,10 +352,10 @@ private theorem mem_words (A : Finset X) (w : List X) (h : Uses A w) :
     exact Finset.mem_image.mpr ⟨(a, w), Finset.mem_product.mpr
       ⟨h a (by simp), ih (fun b hb => h b (by simp [hb]))⟩, rfl⟩
 
-private def rank (A : Finset X) (w : List X) : ℕ :=
+def rank (A : Finset X) (w : List X) : ℕ :=
   ((words A w.length).filter fun t => w < t).card
 
-private theorem rank_lt {A : Finset X} {u v : List X} (hu : Uses A u)
+lemma rank_lt {A : Finset X} {u v : List X} (hu : Uses A u)
     (h : v < u) (hl : u.length = v.length) : rank A u < rank A v := by
   unfold rank
   have hm := mem_words A u hu
@@ -371,38 +370,38 @@ private theorem rank_lt {A : Finset X} {u v : List X} (hu : Uses A u)
     rw [← he] at hm'
     exact (lt_irrefl u) (Finset.mem_filter.mp hm').2
 
-private def measure (A : Finset X) (uv : List X × List X) : ℕ × ℕ × ℕ :=
+def measure (A : Finset X) (uv : List X × List X) : ℕ × ℕ × ℕ :=
   ((uv.1 ++ uv.2).length, rank A (uv.1 ++ uv.2), uv.1.length)
 
-private def Precedes (A : Finset X) (p q : List X × List X) : Prop :=
+def Precedes (A : Finset X) (p q : List X × List X) : Prop :=
   Prod.Lex (· < ·) (Prod.Lex (· < ·) (· < ·)) (measure A p) (measure A q)
 
-private theorem precedes_wf (A : Finset X) : WellFounded (Precedes A) :=
+lemma precedes_wf (A : Finset X) : WellFounded (Precedes A) :=
   InvImage.wf (measure A) (Prod.lex Nat.lt_wfRel
     (Prod.lex Nat.lt_wfRel Nat.lt_wfRel)).wf
 
-private theorem precedes_length {A : Finset X} {a b u v : List X}
+lemma precedes_length {A : Finset X} {a b u v : List X}
     (h : (a ++ b).length < (u ++ v).length) : Precedes A (a, b) (u, v) :=
   Prod.Lex.left _ _ h
 
-private theorem precedes_lex {A : Finset X} {a b u v : List X}
+lemma precedes_lex {A : Finset X} {a b u v : List X}
     (hA : Uses A (a ++ b)) (hlen : (a ++ b).length = (u ++ v).length)
     (h : u ++ v < a ++ b) : Precedes A (a, b) (u, v) := by
   unfold Precedes measure
   rw [hlen]
   exact Prod.Lex.right _ (Prod.Lex.left _ _ (rank_lt hA h hlen))
 
-private theorem precedes_left_length {A : Finset X} {a b u v : List X}
+lemma precedes_left_length {A : Finset X} {a b u v : List X}
     (h : a ++ b = u ++ v) (hlen : a.length < u.length) :
     Precedes A (a, b) (u, v) := by
   unfold Precedes measure
   rw [h]
   exact Prod.Lex.right _ (Prod.Lex.right _ hlen)
 
-private def WordSupport (u v w : List X) : Prop :=
+def WordSupport (u v w : List X) : Prop :=
   IsLyndon w ∧ w.Perm (u ++ v) ∧ u ++ v ≤ w
 
-private theorem ordered_base {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v) (h : u < v)
+lemma ordered_base {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v) (h : u < v)
     (hmin : ∀ s ∈ properSuffixes u, v ≤ s)
     (he : ∀ n, normalizeOrdered (n + 1) u v = some (sparseWord (u ++ v))) :
     Returns (fun n => normalizeOrdered n u v) (Expansion u v (WordSupport u v)) := by
@@ -419,13 +418,13 @@ private theorem ordered_base {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v) 
     | succ n => exact he n
 
 
-private theorem evaluate_bracket (u : List X) (c : Coefficients X) :
+lemma evaluate_bracket (u : List X) (c : Coefficients X) :
     ⁅standardBracket u, evaluate c⁆ = ∑ w ∈ c.support, c w • ⁅standardBracket u, standardBracket w⁆ := by
   simp [evaluate, Finsupp.linearCombination_apply, Finsupp.sum, lie_sum, lie_smul]
 
 /-- Termination uses degree, reverse lexicographic rank of the concatenation, then the
 length of the left word. The rank is used only for the proof. -/
-private theorem ordered_terminates_on (A : Finset X) (p : List X × List X) :
+lemma ordered_terminates_on (A : Finset X) (p : List X × List X) :
     IsLyndon p.1 → IsLyndon p.2 → p.1 < p.2 → Uses A (p.1 ++ p.2) →
       Returns (fun n => normalizeOrdered n p.1 p.2) (Expansion p.1 p.2 (WordSupport p.1 p.2)) := by
   refine (precedes_wf A).induction (C := fun q =>
@@ -464,11 +463,11 @@ private theorem ordered_terminates_on (A : Finset X) (p : List X × List X) :
         (Expansion a t (WordSupport u v)) := by
       intro t ht
       obtain ⟨htL, htP, htQ⟩ := hc.2 t ht
-      have hat : a < t := hab.trans_le ((lex_le_append b v).trans htQ)
+      have hat : a < t := hab.trans_le ((prefix_le b v).trans htQ)
       have hP : (a ++ t).Perm (u ++ v) := by
         simpa [huab, List.append_assoc] using htP.append_left a
       have hQ : u ++ v ≤ a ++ t := by
-        simpa [huab, List.append_assoc] using lex_append_left_le htQ a
+        simpa [huab, List.append_assoc] using append_le htQ a
       have hAT : Uses A (a ++ t) := hA.of_perm hP
       have hdec : Precedes A (a, t) (u, v) := by
         rcases hQ.lt_or_eq with hlt | heq
@@ -525,13 +524,13 @@ private theorem ordered_terminates_on (A : Finset X) (p : List X × List X) :
           hnd _ ((le_max_right _ _).trans hcd), hne _ ((le_max_left _ _).trans hef),
           hnf _ ((le_max_right _ _).trans hef), sparse_zip_sub]
 
-private theorem ordered_terminates {u v : List X}
+lemma ordered_terminates {u v : List X}
     (hu : IsLyndon u) (hv : IsLyndon v) (h : u < v) :
     Returns (fun n => normalizeOrdered n u v) (Expansion u v (WordSupport u v)) :=
   ordered_terminates_on (u ++ v).toFinset (u, v) hu hv h
     (fun _ ha => List.mem_toFinset.mpr ha)
 
-private theorem normalization_terminates {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v) :
+lemma normalization_terminates {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v) :
     Returns (fun n => normalize n u v) (Expansion u v fun w =>
       IsLyndon w ∧ w.Perm (u ++ v) ∧ (u < v → u ++ v ≤ w)) := by
   apply orient_returns
@@ -542,17 +541,17 @@ private theorem normalization_terminates {u v : List X} (hu : IsLyndon u) (hv : 
         fun h' => (lt_asymm h h').elim⟩⟩
 
 
-private def Preserves {α : Type*} (x y : Option α) : Prop :=
+def Preserves {α : Type*} (x y : Option α) : Prop :=
   ∀ a, x = some a → y = some a
 
-private theorem Preserves.bind {α β : Type*} {x y : Option α} {f g : α → Option β}
+lemma Preserves.bind {α β : Type*} {x y : Option α} {f g : α → Option β}
     (h : Preserves x y) (hf : ∀ a, Preserves (f a) (g a)) :
     Preserves (x.bind f) (y.bind g) := by
   intro b hb
   obtain ⟨a, ha, hab⟩ := Option.bind_eq_some_iff.mp hb
   exact Option.bind_eq_some_iff.mpr ⟨a, h a ha, hf a b hab⟩
 
-private theorem collect_preserves {f g : List X → Option (Coefficients X)}
+lemma collect_preserves {f g : List X → Option (Coefficients X)}
     (h : ∀ w, Preserves (f w) (g w)) (c : Coefficients X) :
     Preserves (collect f c) (collect g c) := by
   unfold collect
@@ -561,7 +560,7 @@ private theorem collect_preserves {f g : List X → Option (Coefficients X)}
   | cons w l ih =>
     exact (h w).bind fun _ => ih.bind fun _ _ he => he
 
-private theorem orient_preserves {f g : List X → List X → Option (Coefficients X)}
+lemma orient_preserves {f g : List X → List X → Option (Coefficients X)}
     (h : ∀ u v, Preserves (f u v) (g u v)) (u v : List X) :
     Preserves (orient f u v) (orient g u v) := by
   by_cases huv : u < v
@@ -574,7 +573,7 @@ private theorem orient_preserves {f g : List X → List X → Option (Coefficien
   · simp only [orient, huv, hvu, if_false]
     exact fun _ h => h
 
-private theorem ordered_preserves {m n : ℕ} (h : m ≤ n) (u v : List X) :
+lemma ordered_preserves {m n : ℕ} (h : m ≤ n) (u v : List X) :
     Preserves (normalizeOrdered m u v) (normalizeOrdered n u v) := by
   induction m generalizing n u v with
   | zero =>
@@ -599,60 +598,51 @@ private theorem ordered_preserves {m n : ℕ} (h : m ≤ n) (u v : List X) :
         · simp only [normalizeOrdered, hs, if_neg hb]
           exact fun _ h => h
 
-private theorem normalize_preserves {m n : ℕ} (h : m ≤ n) (u v : List X) :
+lemma normalize_preserves {m n : ℕ} (h : m ≤ n) (u v : List X) :
     Preserves (normalize m u v) (normalize n u v) :=
   orient_preserves (ordered_preserves h) u v
 
-private theorem has_success (u v : List X) (hu : IsLyndon u) (hv : IsLyndon v) :
-    ∃ i : ℕ, (normalize (2 ^ i) u v).isSome := by
-  obtain ⟨c, _, k, hk⟩ := normalization_terminates hu hv
-  change ∀ n ≥ k, normalize n u v = some c at hk
-  exact ⟨k, by rw [hk _ Nat.lt_two_pow_self.le]; rfl⟩
+open FreeMonoid
 
-/-- Compute the structure constants by doubling the recursion depth until a result is available. -/
-def structureConstants (u v : List X) (hu : IsLyndon u) (hv : IsLyndon v) : Coefficients X :=
-  let h := has_success u v hu hv
-  (normalize (2 ^ Nat.find h) u v).get (Nat.find_spec h)
-
-private abbrev WordRing (X : Type*) := MonoidAlgebra ℤ (FreeMonoid X)
+abbrev WordRing (X : Type*) := MonoidAlgebra ℤ (FreeMonoid X)
 
 noncomputable local instance : LieRing (WordRing X) := LieRing.ofAssociativeRing
 
-private noncomputable def toWordRing : FreeLieAlgebra ℤ X →ₗ⁅ℤ⁆ WordRing X :=
+noncomputable def toWordRing : FreeLieAlgebra ℤ X →ₗ⁅ℤ⁆ WordRing X :=
   FreeLieAlgebra.lift ℤ fun x => MonoidAlgebra.single (FreeMonoid.of x) 1
 
-private def Leading (p : WordRing X) (w : List X) : Prop :=
-  p.coeff (FreeMonoid.ofList w) = 1 ∧
-    ∀ t ∈ p.coeff.support, (FreeMonoid.toList t).length = w.length ∧ w ≤ FreeMonoid.toList t
+def Leading (p : WordRing X) (w : List X) : Prop :=
+  p.coeff (ofList w) = 1 ∧
+    ∀ t ∈ p.coeff.support, (toList t).length = w.length ∧ w ≤ toList t
 
-private theorem leading_coeff_mem {p : WordRing X} {w : List X} (h : Leading p w) :
-    FreeMonoid.ofList w ∈ p.coeff.support :=
+lemma leading_coeff_mem {p : WordRing X} {w : List X} (h : Leading p w) :
+    ofList w ∈ p.coeff.support :=
   Finsupp.mem_support_iff.mpr (h.1 ▸ one_ne_zero)
 
-private theorem leading_mul {p q : WordRing X} {u v : List X}
+lemma leading_mul {p q : WordRing X} {u v : List X}
     (hp : Leading p u) (hq : Leading q v) : Leading (p * q) (u ++ v) := by
   classical
   constructor
   · rw [MonoidAlgebra.coeff_mul, Finsupp.sum, Finset.sum_eq_single_of_mem
-      (FreeMonoid.ofList u) (leading_coeff_mem hp)]
-    · rw [Finsupp.sum, Finset.sum_eq_single_of_mem (FreeMonoid.ofList v) (leading_coeff_mem hq)]
+      (ofList u) (leading_coeff_mem hp)]
+    · rw [Finsupp.sum, Finset.sum_eq_single_of_mem (ofList v) (leading_coeff_mem hq)]
       · simp [hp.1, hq.1]
       · intro b _ hne
-        have hb : FreeMonoid.ofList u * b ≠ FreeMonoid.ofList (u ++ v) := by
-          rw [FreeMonoid.ofList_append]
+        have hb : ofList u * b ≠ ofList (u ++ v) := by
+          rw [ofList_append]
           exact fun h => hne (mul_left_cancel h)
         exact if_neg hb
     · intro a ha hne
       unfold Finsupp.sum
       apply Finset.sum_eq_zero
       intro b _
-      have hab : a * b ≠ FreeMonoid.ofList (u ++ v) := by
+      have hab : a * b ≠ ofList (u ++ v) := by
         intro he
         apply hne
-        apply FreeMonoid.toList.injective
-        have h := congrArg (fun t : FreeMonoid X => FreeMonoid.toList t) he
-        rw [FreeMonoid.toList_mul, FreeMonoid.toList_ofList] at h
-        rw [FreeMonoid.toList_ofList]
+        apply toList.injective
+        have h := congrArg (fun t : FreeMonoid X => toList t) he
+        rw [toList_mul, toList_ofList] at h
+        rw [toList_ofList]
         exact List.append_inj_left h (hp.2 a ha).1
       exact if_neg hab
   · intro w hw
@@ -662,15 +652,15 @@ private theorem leading_mul {p q : WordRing X} {u v : List X}
       rw [MonoidAlgebra.coeff_mul]
       exact Finset.sum_eq_zero fun a ha => Finset.sum_eq_zero fun b hb => by simp [hn a ha b hb]
     obtain ⟨a, ha, b, hb, rfl⟩ := hpair
-    simp only [FreeMonoid.toList_mul, List.length_append]
+    simp only [toList_mul, List.length_append]
     exact ⟨by rw [(hp.2 a ha).1, (hq.2 b hb).1],
       (lex_append_right_le (hp.2 a ha).2 (hp.2 a ha).1.le v).trans
-        (lex_append_left_le (hq.2 b hb).2 a.toList)⟩
+        (append_le (hq.2 b hb).2 a.toList)⟩
 
-private theorem leading_sub {p q : WordRing X} {u v : List X} (hp : Leading p u)
+lemma leading_sub {p q : WordRing X} {u v : List X} (hp : Leading p u)
     (hq : Leading q v) (h : u < v) (hlen : u.length = v.length) : Leading (p - q) u := by
   constructor
-  · have hz : q.coeff (FreeMonoid.ofList u) = 0 := by
+  · have hz : q.coeff (ofList u) = 0 := by
       by_contra hn
       have hle := (hq.2 _ (Finsupp.mem_support_iff.mpr hn)).2
       exact (not_le_of_gt h) (by simpa using hle)
@@ -681,7 +671,7 @@ private theorem leading_sub {p q : WordRing X} {u v : List X} (hp : Leading p u)
     · exact hp.2 t ht
     · exact ⟨(hq.2 t ht).1.trans hlen.symm, h.le.trans (hq.2 t ht).2⟩
 
-private theorem leading_bracket {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v)
+lemma leading_bracket {u v : List X} (hu : IsLyndon u) (hv : IsLyndon v)
     (h : u < v) {p q : WordRing X} (hp : Leading p u) (hq : Leading q v) :
     Leading ⁅p, q⁆ (u ++ v) := by
   have h' := (concat_lt_right hu hv h).trans (lex_append_prefix hu.1)
@@ -689,7 +679,7 @@ private theorem leading_bracket {u v : List X} (hu : IsLyndon u) (hv : IsLyndon 
 
 /-- Standard bracketings have their own word as the first associative monomial,
 with coefficient one. -/
-private theorem standard_leading (w : List X) (hw : IsLyndon w) :
+lemma standard_leading (w : List X) (hw : IsLyndon w) :
     Leading (toWordRing (standardBracket w)) w := by
   induction w using (_root_.measure (fun w : List X => w.length)).wf.induction with
   | h w ih =>
@@ -726,20 +716,20 @@ private theorem standard_leading (w : List X) (hw : IsLyndon w) :
         rw [MonoidAlgebra.coeff_single, Finsupp.support_single _ one_ne_zero, Finset.mem_singleton] at ht
         simp [ht]
 
-private theorem coefficient_at_first {c : Coefficients X} {w : List X}
+lemma coefficient_at_first {c : Coefficients X} {w : List X}
     (hw : IsLyndon w) (hL : ∀ a ∈ c.support, IsLyndon a)
     (hle : ∀ a ∈ c.support, w ≤ a) :
-    (toWordRing (evaluate c)).coeff (FreeMonoid.ofList w) = c w := by
+    (toWordRing (evaluate c)).coeff (ofList w) = c w := by
   classical
-  have hsum : (toWordRing (evaluate c)).coeff (FreeMonoid.ofList w) =
-      ∑ a ∈ c.support, c a • (toWordRing (standardBracket a)).coeff (FreeMonoid.ofList w) := by
+  have hsum : (toWordRing (evaluate c)).coeff (ofList w) =
+      ∑ a ∈ c.support, c a • (toWordRing (standardBracket a)).coeff (ofList w) := by
     simp only [evaluate, Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul,
       MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply]
   rw [hsum, Finset.sum_eq_single w]
   · simp [(standard_leading w hw).1]
   · intro a ha hne
     have hlt : w < a := lt_of_le_of_ne (hle a ha) hne.symm
-    have hz : (toWordRing (standardBracket a)).coeff (FreeMonoid.ofList w) = 0 := by
+    have hz : (toWordRing (standardBracket a)).coeff (ofList w) = 0 := by
       by_contra hz
       have hb := (standard_leading a (hL a ha)).2 _ (Finsupp.mem_support_iff.mpr hz)
       exact (not_le_of_gt hlt) (by simpa using hb.2)
@@ -747,7 +737,7 @@ private theorem coefficient_at_first {c : Coefficients X} {w : List X}
   · intro h
     simp [Finsupp.notMem_support_iff.mp h]
 
-private theorem evaluate_injective_on_lyndon {c : Coefficients X}
+lemma evaluate_injective_on_lyndon {c : Coefficients X}
     (h : ∀ w ∈ c.support, IsLyndon w) (he : evaluate c = 0) : c = 0 := by
   classical
   by_contra hn
@@ -758,7 +748,7 @@ private theorem evaluate_injective_on_lyndon {c : Coefficients X}
   rw [he, map_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
   exact Finsupp.mem_support_iff.mp hw hcoeff.symm
 
-private theorem first_bracket_coefficient {u v : List X} {c : Coefficients X}
+lemma first_bracket_coefficient {u v : List X} {c : Coefficients X}
     (hu : IsLyndon u) (hv : IsLyndon v) (huv : u < v)
     (hL : ∀ w ∈ c.support, IsLyndon w) (hmin : ∀ w ∈ c.support, u ++ v ≤ w)
     (he : evaluate c = ⁅standardBracket u, standardBracket v⁆) : c (u ++ v) = 1 := by
@@ -767,9 +757,9 @@ private theorem first_bracket_coefficient {u v : List X} {c : Coefficients X}
   rw [he, LieHom.map_lie, hlead.1] at hcoeff
   exact hcoeff.symm
 
-end OMA.S_mo_267811
+end OMA.Lyndon
 
-open OMA.S_mo_267811 in
+open OMA.Lyndon in
 theorem OMA.solution : type_of% @OMA.S_mo_267811.main := by
   intro X _ u v hu hv
   obtain ⟨c, ⟨he, hs⟩, k, hk⟩ := normalization_terminates hu hv
@@ -778,12 +768,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_267811.main := by
     have h := normalize_preserves (le_max_left n k) u v d hd
     rw [hk _ (le_max_right n k), Option.some.injEq] at h
     exact h.symm
-  have hfirst : structureConstants u v hu hv = c :=
-    hresult _ _ (Option.eq_some_of_isSome (Nat.find_spec (has_success u v hu hv)))
   have hL : ∀ w ∈ c.support, IsLyndon w := fun w hw => (hs w hw).1
-  refine ⟨structureConstants u v hu hv, ?_⟩
-  rw [hfirst]
-  refine ⟨hs, he, ?_, ?_, hresult, k, hk⟩
+  -- Termination already supplies the expansion. Preservation identifies
+  -- every successful evaluation, including ones at smaller depth.
+  refine ⟨c, hs, he, ?_, ?_, hresult, k, hk⟩
   · intro d hD hde
     apply sub_eq_zero.mp
     apply evaluate_injective_on_lyndon

@@ -149,6 +149,55 @@ class Corrections(unittest.TestCase):
         self.assertTrue(out["ok"], out)
         self.assertEqual(out["kind"], "known")
 
+    def staged(self, pid, header):
+        """Lint pid in a checkout that holds only what tools/proof_checkout.py restores from main (HEAD^1)."""
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args],
+                           cwd=self.root, check=True, capture_output=True)
+        shutil.copy(ROOT / "tools/proof_checkout.py", self.root / "tools/proof_checkout.py")
+        git("init", "-q")
+        git("add", "-A")
+        git("commit", "-qm", "main")
+        name = f"statements/{pid}.lean"
+        self.write(name, statement(pid, header))
+        git("add", name)
+        git("commit", "-qm", "submission")
+        for f in (self.root / "statements").glob("*.lean"):
+            if f.stem != pid:
+                f.unlink()
+        subprocess.run([sys.executable, "-I", "tools/proof_checkout.py", name], cwd=self.root, check=True,
+                       capture_output=True)
+        restored = sorted(f.name for f in (self.root / "statements").glob("*.lean") if f.stem != pid)
+        out, _ = self.lint(pid, header)
+        return restored, out
+
+    def test_checkout_restores_the_parent_of_a_c2(self):
+        self.write("statements/other.lean", statement("other"))
+        restored, out = self.staged("sample-c2", "-- corrects: sample\n")
+        self.assertEqual(restored, ["sample.lean"])
+        self.assertTrue(out["ok"], out)
+
+    def test_checkout_restores_the_base_and_earlier_editions_of_a_c3(self):
+        self.write("statements/sample-c2.lean", statement("sample-c2", "-- corrects: sample\n"))
+        restored, out = self.staged("sample-c3", "-- corrects: sample-c2\n")
+        self.assertEqual(restored, ["sample-c2.lean", "sample.lean"])
+        self.assertTrue(out["ok"], out)
+
+    def test_checkout_skips_the_missing_editions_of_an_id_ending_in_c7(self):
+        self.write("data/extra.json", {"problems": [{"id": "sample"}, {"id": "shannon-c7"}]})
+        restored, out = self.staged("shannon-c7", "")
+        self.assertEqual(restored, [])
+        self.assertTrue(out["ok"], out)
+
+    def test_checkout_reads_editions_as_the_linter_does(self):
+        pattern = r'r"(.+)-c([2-9]|[1-9][0-9])"'
+        for tool in ("tools/lint.py", "tools/proof_checkout.py"):
+            self.assertIn(pattern, (ROOT / tool).read_text(encoding="utf-8"), tool)
+        for pid in ("sample-c0", "sample-c1", "sample-c02", "sample-c100"):
+            listed = subprocess.run([sys.executable, "-I", str(ROOT / "tools/proof_checkout.py"), "--prerequisites",
+                                     f"statements/{pid}.lean"], check=True, capture_output=True, text=True).stdout
+            self.assertNotIn("statements/", listed, pid)
+
 
 if __name__ == "__main__":
     unittest.main()

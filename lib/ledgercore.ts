@@ -120,6 +120,8 @@ export type World = {
   /** What `held` looks at, one row per registered reduction: [id, number of steps, 1 if its tree is released else 0,
    * its author in lower case]. heldFromTable answers as `held` from these rows alone (lib/profileslice.ts). */
   escrowTable: () => EscrowRow[];
+  /** Its reductions, for lib/splitclose.ts. */
+  splits?: () => Iterable<LReduction>;
   /** The valid compensation records (compensationRecords), as computeWorld was given them; profiles list them from here
    * (compensationRows), never from a profile slice. */
   compensation?: CompensationCredit[];
@@ -321,7 +323,7 @@ export function computeWorld(
   const people = new Set<string>();
   for (const e of entries) people.add(e.handle.toLowerCase());
   for (const c of physics) people.add(c.handle.toLowerCase());
-  return { credits, firsts, byHandle, events, ids, handles: people.size, entries: entries.length, held, escrowTable, compensation: comp };
+  return { credits, firsts, byHandle, events, ids, handles: people.size, entries: entries.length, held, escrowTable, splits: () => reductions.values(), compensation: comp };
 }
 
 /** Ids of physics credits: physics:<problem id>. A colon is in no catalogue, step or reduction id (lib/params.ts

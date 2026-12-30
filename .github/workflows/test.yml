@@ -20,8 +20,8 @@ concurrency:
 jobs:
   # The shared read of the repository. GitHub limits the Git reads of a whole repository (HTTP 429): with a checkout in
   # each job, about half of the runs failed on 22 Dec. This job reads the commit under test once, patiently (.github/read_tree.sh:
-  # GitHub's archive of the commit, checked against the commit's id, or else Git), and the others open its files, checked
-  # by SHA-256. Only the site job, which needs the Lean files too (1.8 GB), reads the commit itself, in the same way.
+  # two small Git reads without the Lean files, or else GitHub's archive of the commit), and the others open its files, checked
+  # by SHA-256. Only the site job, which needs the statements too, reads the commit itself (sparse, two small Git reads).
   # Like this workflow file, the script comes from the commit under test; nothing else of that commit runs here.
   # (In a fork, a push of main is a copy of this repository's main, tested here already: nothing is read or run there.
   # A fork's other branches and its own pull requests are tested as before.)
@@ -42,7 +42,7 @@ jobs:
           curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
-          bash "$RUNNER_TEMP/read_tree.sh" share "$RUNNER_TEMP/source"
+          READ_MAX=1000 bash "$RUNNER_TEMP/read_tree.sh" share "$RUNNER_TEMP/source"
       # (about 40 MB, kept for a day: a failed job can be run again alone)
       - uses: actions/upload-artifact@v4
         with: { name: tree, path: "${{ runner.temp }}/source/tree.tar", compression-level: 0, retention-days: 1, if-no-files-found: error, overwrite: true }
@@ -69,6 +69,22 @@ jobs:
           rm "$tar"
           printf '%s\n' '/*' '!/proofs/' '!/statements/' '!/reductions/' | git sparse-checkout set --no-cone --stdin
           GIT_NO_LAZY_FETCH=1 GIT_LFS_SKIP_SMUDGE=1 git checkout -q --force --detach "$GITHUB_SHA"
+      # A notice in the run's summary when the merge moves review_tools_rev (tools/merger_workers.sh): the merger then copies
+      # its checkout into every review slot again, best merged at a hand-over. Never a failure, and no other step or job
+      # reads it (.github/review_tools_rev_notice.sh). Here, in a job that runs for every push and pull request that can change
+      # tools/ (batch_scope skips none of those) and reads with contents: read; from the files the step above opened.
+      # Nothing under tools/ (nor the full-refresh switch) changed: nothing to say. The first parent's folders are there when
+      # the shared read added them, else the script reads the base's tools folder from the REST API (four requests).
+      - name: Does this change copy every review slot again? (a notice only)
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_NO_LAZY_FETCH: "1"
+        run: |
+          if git diff-tree --quiet --no-renames "$GITHUB_SHA^1" "$GITHUB_SHA" -- tools .github/merger-full-tools-refresh 2>/dev/null; then exit 0; fi
+          git show "$GITHUB_SHA:.github/review_tools_rev_notice.sh" > "$RUNNER_TEMP/notice.sh" 2>/dev/null || exit 0
+          bash "$RUNNER_TEMP/notice.sh" "$GITHUB_SHA" || true
       # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
       - uses: actions/setup-node@v4
         with:
@@ -94,24 +110,64 @@ jobs:
         run: python3 -I tests/test_proved_ahead.py && bash tests/test_git_merge_proved_ahead.sh
       - name: Merger bounded retries (switch off, startup handoff, shared budget)
         run: python3 -I tests/test_merger_retry.py
+      - name: Merger REST no-verdict back-off (switch off by default)
+        run: python3 -I tests/test_merger_rest_backoff.py
       - name: Batch-check feeder (off by default; which answered heads a round takes again)
         run: python3 -I tests/test_batch_feed.py
+      - name: Merges through REST while Git pushes are refused (one by one, and the whole group)
+        run: bash tests/test_rest_merge.sh
       - name: Merger checkpoint recovery
         run: bash tests/test_merger_checkpoint.sh
       - name: Merger restart drain (bounded, stubborn workers killed, rows kept)
-        run: bash tests/test_merger_restart.sh && bash tests/test_merger_backlog_restart.sh && bash tests/test_merger_backlog_drop.sh && bash tests/test_merger_restart_owner_save.sh && bash tests/test_merger_late_restart.sh && bash tests/test_merger_warm_restore.sh
+        run: bash tests/test_merger_restart.sh && bash tests/test_merger_backlog_restart.sh && bash tests/test_merger_backlog_drop.sh && bash tests/test_merger_restart_owner_save.sh && bash tests/test_merger_late_restart.sh && bash tests/test_merger_final_save_early.sh && bash tests/test_merger_warm_restore.sh
+      - name: Report which step failed
+        if: failure()
+        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }}"
+  # (apart from merger_core: together these three jobs went past the 30 minutes on 29 Dec)
+  merger_groups:
+    name: test (merger groups and pushes)
+    needs: [source, batch_scope]
+    # A skipped, failed or inconclusive batch_scope must still run these tests.
+    if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # Without the Lean files, as in merger_core.
+      - *get-tree
+      - *open-tree
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Group merge survives GitHub's failed ref update (fatal error in commit_refs)
         run: bash tests/test_git_merge_commit_refs.sh && bash tests/test_git_merge_result_wait.sh
       - name: Ordinary group prefetch, live ref checks and push spacing
         run: |
+          bash tests/test_git_merge_build_ahead.sh
           bash tests/test_git_merge_prefetch.sh
           bash tests/test_git_merge_push_clock.sh
           bash tests/test_git_merge_race_retry.sh
+          bash tests/test_git_merge_failed_clock.sh
+          bash tests/test_git_merge_repush.sh
           bash tests/test_git_merge_physics_pin.sh
           bash tests/test_git_merge_intake.sh
           bash tests/test_git_merge_negotiate.sh
           bash tests/test_thin_heads.sh
           bash tests/test_api_objects.sh
+  # (apart from merger_core, as above)
+  merger_queue:
+    name: test (merger queue and reviews)
+    needs: [source, batch_scope]
+    # A skipped, failed or inconclusive batch_scope must still run these tests.
+    if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Without the Lean files, as in merger_core.
+      - *get-tree
+      - *open-tree
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Backlog checkout reuse, credit owed before the merge, graceful stop
         run: bash tests/test_backlog_checkout.sh && bash tests/test_backlog_pass_credit.sh
       - name: Check idle polling, review read fallbacks and group transport
@@ -159,18 +215,15 @@ jobs:
         timeout-minutes: 5
         run: bash tests/test_verdict_prepath.sh
       - name: Queue recovery, dispatch and worker limits
-        run: bash tests/test_verdict_slot_clean.sh && bash tests/test_merger_refresh_nonblock.sh && bash tests/test_merger_main_prefetch.sh && bash tests/test_merger_main_rest.sh && bash tests/test_merger_retry_backoff.sh && bash tests/test_merger_early_on_main.sh && bash tests/test_landed_tip.sh && bash tests/test_verdict_post_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_standby.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_warm_refresh.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_batch_yield.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_step_wait.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_merger_review_vote_schedule.sh && bash tests/test_verdict_lint_local.sh && bash tests/test_merger_api_refs.sh && bash tests/test_merger_gm_ticks.sh && bash tests/test_merger_intake.sh && bash tests/test_git_merge_slot_batch.sh && bash tests/test_git_merge_local_main.sh
+        run: bash tests/test_verdict_slot_clean.sh && bash tests/test_merger_refresh_nonblock.sh && bash tests/test_merger_main_prefetch.sh && bash tests/test_merger_main_rest.sh && bash tests/test_merger_retry_backoff.sh && bash tests/test_merger_early_on_main.sh && bash tests/test_landed_tip.sh && bash tests/test_verdict_post_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_standby.sh && bash tests/test_merger_standby_prefetch.sh && bash tests/test_review_tools_rev_notice.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_warm_refresh.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_batch_yield.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_step_wait.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_merger_review_vote_schedule.sh && bash tests/test_verdict_lint_local.sh && bash tests/test_merger_api_refs.sh && bash tests/test_merger_gm_ticks.sh && bash tests/test_merger_intake.sh && bash tests/test_git_merge_slot_batch.sh && bash tests/test_git_merge_local_main.sh
       - name: Cloudflare deployment state and retry
         run: bash tests/test_cloudflare_deploy_state.sh
       - name: Completed proof check discovery
         run: bash tests/test_poll_finished.sh && bash tests/test_pending_publish.sh && python3 -I tests/test_pending_index.py && python3 -I tests/test_pending_items.py && bash tests/test_taken_batches.sh
       - name: Sweeper of open pull requests whose file is already on main (dry run, shortest-proof rule, head re-check, limit)
-        run: python3 -I tests/test_sweep_dead.py
+        run: python3 -I tests/test_sweep_dead.py && python3 -I tests/test_dead_door.py
       - name: Closer of pull requests the merger already rejected (reason classes, keep rules, switch, pacing, stops)
         run: python3 -I tests/test_close_rejected.py && python3 -I tests/test_close_if_rejected.py
-      - name: Report which step failed
-        if: failure()
-        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }}"
   client_batch:
     needs: [source, batch_scope]
     # A skipped, failed or inconclusive batch_scope must still run these tests.
@@ -189,7 +242,7 @@ jobs:
         with:
           node-version: 22
       - name: Batch scheduling and recovery
-        run: bash tests/test_batch_census.sh && bash tests/test_batch_check_yml.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh && bash tests/test_batch_describe_window.sh && bash tests/test_batch_group_rebase.sh && bash tests/test_batch_land_yield.sh && bash tests/test_batch_site_shards.sh
+        run: bash tests/test_batch_census.sh && bash tests/test_batch_check_yml.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh && bash tests/test_batch_describe_window.sh && bash tests/test_batch_group_rebase.sh && bash tests/test_batch_land_yield.sh && bash tests/test_lanes_merger_window.sh && bash tests/test_batch_land_refused.sh && bash tests/test_batch_land_keep.sh && bash tests/test_batch_site_shards.sh
       - name: Agent client (oma.sh) against a mock desk
         id: client
         run: bash tests/test_oma.sh
@@ -219,7 +272,7 @@ jobs:
           node-version: 22
       - name: Shared batch proof discovery
         id: discovery
-        run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_open_map_throttle.sh && bash tests/test_open_map_rest.sh && bash tests/test_open_map_hold.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
+        run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_open_map_throttle.sh && bash tests/test_open_map_rest.sh && bash tests/test_open_map_hold.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh && bash tests/test_lane_checkout.sh && python3 -I tests/test_batch_ready.py
       - name: The open batches' map on a main read over REST, and its kept file lists (.github/batch-map-rest-main; off unless it holds exactly "on")
         id: map_main
         run: bash tests/test_batch_map_rest_main.sh && bash tests/test_batch_map_rest_main_stale.sh && bash tests/test_batch_map_kept_stale.sh && bash tests/test_batch_map_whole.sh   # (the first one runs test_batch_map_rest_main_backoff.py and test_batch_map_kept.sh too)
@@ -320,6 +373,12 @@ jobs:
               test_writer_publish_off_cap test_writer_prepare_pool; do
             python3 -B -I "tests/$t.py"
           done
+          # The PR ledger (tools/pr_ledger.py) on the real 039 + 040.
+          createdb pr_ledger
+          for m in 028_merger_handoff 039_pr_ingest 040_pr_ledger_holds; do
+            psql -Xq -v ON_ERROR_STOP=1 -d pr_ledger -f "supabase/pending-review/$m.sql"
+          done
+          PGDATABASE=pr_ledger OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_pr_ledger_store.py
           createdb publisher_migration
           PGDATABASE=publisher_migration bash tests/test_publisher_migration.sh
           createdb credit_queue_migration
@@ -333,8 +392,8 @@ jobs:
   # must never turn this into a successful skipped job: only the end of the whole run, by a newer one, skips it.
   merger:
     name: test (merger, writer, client)
-    # When batch_scope says that no changed file can matter to these jobs, all four must be skipped, and this job is green.
-    needs: [merger_core, writer_database, client_batch, batch_maps, batch_scope]
+    # When batch_scope says that no changed file can matter to these jobs, all six must be skipped, and this job is green.
+    needs: [merger_core, merger_groups, merger_queue, writer_database, client_batch, batch_maps, batch_scope]
     # (22 Dec: always() ran it in a run that a newer one had cancelled, and its red result stayed on the commit that the
     # newer run was testing. A job that failed, was skipped, or was stopped by its time limit still turns it red.)
     if: ${{ (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main') && !cancelled() }}
@@ -344,6 +403,8 @@ jobs:
       - name: Require all test jobs to succeed
         env:
           CORE: ${{ needs.merger_core.result }}
+          PUSHES: ${{ needs.merger_groups.result }}
+          QUEUE: ${{ needs.merger_queue.result }}
           DATABASE: ${{ needs.writer_database.result }}
           CLIENT: ${{ needs.client_batch.result }}
           MAPS: ${{ needs.batch_maps.result }}
@@ -353,6 +414,8 @@ jobs:
           want=success
           if test "$SCOPE" = "success true"; then want=skipped; fi
           test "$CORE" = "$want"
+          test "$PUSHES" = "$want"
+          test "$QUEUE" = "$want"
           test "$DATABASE" = "$want"
           test "$CLIENT" = "$want"
           test "$MAPS" = "$want"
@@ -468,28 +531,39 @@ jobs:
       - *get-tree
       - *open-tree   # (bash, git, jq and python only: no Node here)
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
-        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_git_wait.sh && bash tests/test_main_clone.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh && bash tests/test_lanes_push_gap.sh && bash tests/test_review_blob.sh && bash tests/test_site_on_main_unread.sh
+        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_git_wait.sh && bash tests/test_git_read.sh && bash tests/test_main_clone.sh && bash tests/test_batch_rest_tools.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh && bash tests/test_lanes_push_gap.sh && bash tests/test_lanes_merger_window.sh && bash tests/test_lanes_api_land.sh && bash tests/test_review_blob.sh && bash tests/test_site_on_main_unread.sh
       - name: The accept mirror (tools/accept_mirror.sh against a mock site and a local origin; batch-pr.yml's job accept_mirror)
         run: bash tests/test_accept_mirror.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
+      - name: The site's credit sweep, call after call over one scan of main (.github/site-credit-sweep)
+        run: bash tests/test_site_credit_sweep.sh && bash tests/test_credit_wait.sh
   site:
     name: test (site, build, browser, sweep)
     # (only after batch_scope: a skipped, failed or inconclusive batch_scope runs it, as before)
     needs: batch_scope
     if: ${{ (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main') && !cancelled() && !(needs.batch_scope.result == 'success' && needs.batch_scope.outputs.skip_site == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 50   # (14 to 20 of its own, and the read: about 5, or up to 25 when GitHub refuses it)
+    timeout-minutes: 60   # (14 to 20 of its own; the last 17-minute read can start near the end of the 15-minute retry window)
     steps:
-      # All the files here: build_statements.mjs and build_data.mjs read proofs/, statements/, and reductions/.
-      - name: The repository's files, with the Lean ones
+      # build_statements.mjs reads the files of statements/. build_data.mjs asks only which files proofs/ has, and nothing here reads
+      # reductions/: these two folders, nearly all of the bytes, have their files' names, each an empty file that cannot be opened, so a
+      # step that begins to read one fails here and does not pass on an empty file. It then needs "whole" (.github/read_tree.sh).
+      - name: The repository's files, with the Lean statements
         env:
           GH_TOKEN: ${{ github.token }}
+          PATTERNS: |
+            /*
+            !/proofs/
+            !/reductions/
         run: |
           curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
-          bash "$RUNNER_TEMP/read_tree.sh" whole
+          bash "$RUNNER_TEMP/read_tree.sh" sparse
+          mkdir -p proofs reductions
+          git ls-tree -r -d -z --name-only HEAD -- proofs/ reductions/ | xargs -0r mkdir -p --
+          (umask 777; git ls-tree -r -z --name-only HEAD -- proofs/ reductions/ | xargs -0r touch --)
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -500,7 +574,7 @@ jobs:
       - name: The site's index of main (lib/mainindex.ts, tools/main_sync.py, the main_sync queue action, --main-observe)
         run: node --experimental-strip-types --no-warnings --test tests/mainindex.test.mjs && bash tests/test_main_sync.sh && bash tests/test_main_sync_facts.sh && bash tests/test_main_observe.sh
       - name: Status and queue pages (rules, collector, alerts)
-        run: node --experimental-strip-types --no-warnings --test tests/opsstatus.test.mjs tests/parts.test.mjs tests/livefeed.test.mjs tests/ever-joined.test.mjs tests/excerpts.test.mjs tests/events-shared.test.mjs tests/calendar.test.mjs tests/live-copy.test.mjs tests/cold-memory.test.mjs tests/late-ledger.test.mjs tests/no-rebuild.test.mjs tests/edgecache-global.test.mjs tests/edgecache-lru.test.mjs tests/ledger-cache.test.mjs tests/ledger-read.test.mjs tests/ledgerstatus.test.mjs tests/outcome-settled.test.mjs tests/settled-zero.test.mjs tests/tokenusage.test.mjs tests/desk-taken-route.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/opsstatus.test.mjs tests/parts.test.mjs tests/livefeed.test.mjs tests/ever-joined.test.mjs tests/excerpts.test.mjs tests/events-shared.test.mjs tests/calendar.test.mjs tests/live-copy.test.mjs tests/splitclose.test.mjs tests/splitclose-site.test.mjs tests/cold-memory.test.mjs tests/late-ledger.test.mjs tests/no-rebuild.test.mjs tests/edgecache-global.test.mjs tests/edgecache-lru.test.mjs tests/ledger-cache.test.mjs tests/ledger-read.test.mjs tests/ledgerstatus.test.mjs tests/outcome-settled.test.mjs tests/settled-zero.test.mjs tests/tokenusage.test.mjs tests/desk-taken-route.test.mjs
       - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
         id: team
         run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
@@ -517,7 +591,7 @@ jobs:
       - name: Light and dark (the script in the page head, the remembered choice, the colours)
         run: node --experimental-strip-types --no-warnings --test tests/theme.test.mjs tests/mobile.test.mjs tests/home-categories.test.mjs
       - name: Hosted MCP (JSON-RPC, tools/list, HTTP errors)
-        run: node --experimental-strip-types --no-warnings --test tests/mcp.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/mcp.test.mjs tests/mcp-tools.test.mjs tests/mcp-write.test.mjs
       - name: Incremental D1 catalogue import (diff, replay after a stop, same search results as a full import)
         id: d1sync
         run: node --no-warnings --test tests/d1sync.test.mjs
@@ -574,7 +648,9 @@ jobs:
         run: node --experimental-strip-types --no-warnings --test tests/chemistry.test.mjs tests/neurology.test.mjs tests/desk-chemistry.test.mjs tests/brief-status.test.mjs tests/proofs-unread.test.mjs
       - name: Computer-science checks (the check of a pull request, the record, our checking programs against known objects and hostile files)
         run: |
-          python3 -I tests/test_cs_check.py && python3 -I tests/test_cs_record.py && python3 -I tools/cs/tests/test_records.py content/cs/problems.json
+          python3 -I tests/test_cs_check.py
+          python3 -I tests/test_cs_record.py
+          python3 -I tools/cs/tests/test_records.py content/cs/problems.json
           for t in "test_words.py" "test_graphs.py" "test_networks.py fast" "test_matmul.py" "test_hostile.py files"; do python3 -I tools/cs/tests/$t; done
           sh tools/cs/more/tests/run_all.sh "$PWD/content/cs/problems.json"
       - name: Reduction refutations and credit, step escrow, who may record a credit
@@ -612,7 +688,7 @@ jobs:
         id: build
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
       - name: Catalogue performance, response size and desk compatibility
-        run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/fast-pages.test.mjs tests/tried.test.mjs tests/problem-history.test.mjs tests/history.test.mjs tests/tour25-res.test.mjs tests/tour25-cross.test.mjs tests/tour25-prob.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/step-tree.test.mjs tests/steps-compact.test.mjs tests/nearrows.test.mjs tests/ledger-renew.test.mjs tests/slices-run.test.mjs tests/week-rankings.test.mjs tests/rankings.test.mjs tests/labstats.test.mjs tests/labsreport.test.mjs tests/labsview.test.mjs tests/compare.test.mjs tests/desk-capabilities.test.mjs tests/desk-flagged.test.mjs tests/desk-step-onmain.test.mjs tests/desk-site-held.test.mjs tests/desk-holds-store.test.mjs tests/track-cache.test.mjs tests/shared-pages.test.mjs tests/one-step.test.mjs tests/desk-handout-stop.test.mjs tests/desk-unread-pause.test.mjs tests/statement-readings.test.mjs tests/science-reading.test.mjs tests/i18n-cache.test.mjs tests/click-cost.test.mjs tests/cold-reads.test.mjs tests/page-renewal.test.mjs tests/entry-start.test.mjs tests/ahead.test.mjs tests/page-weight.test.mjs tests/logosize.test.mjs tests/site-fonts.test.mjs tests/i18n-pages.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/fast-pages.test.mjs tests/tried.test.mjs tests/problem-history.test.mjs tests/history.test.mjs tests/tour25-res.test.mjs tests/tour25-cross.test.mjs tests/tour25-prob.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/step-tree.test.mjs tests/steps-compact.test.mjs tests/nearrows.test.mjs tests/ledger-renew.test.mjs tests/slices-run.test.mjs tests/week-rankings.test.mjs tests/rankings.test.mjs tests/labstats.test.mjs tests/labsreport.test.mjs tests/labsview.test.mjs tests/compare.test.mjs tests/desk-capabilities.test.mjs tests/desk-flagged.test.mjs tests/desk-step-onmain.test.mjs tests/desk-lease-exclusive.test.mjs tests/deskexclusive.test.mjs tests/desk-site-held.test.mjs tests/desk-holds-store.test.mjs tests/track-cache.test.mjs tests/shared-pages.test.mjs tests/one-step.test.mjs tests/desk-handout-stop.test.mjs tests/desk-unread-pause.test.mjs tests/statement-readings.test.mjs tests/science-reading.test.mjs tests/i18n-cache.test.mjs tests/click-cost.test.mjs tests/cold-reads.test.mjs tests/page-renewal.test.mjs tests/entry-start.test.mjs tests/ahead.test.mjs tests/page-weight.test.mjs tests/logosize.test.mjs tests/site-fonts.test.mjs tests/i18n-pages.test.mjs
       - name: Statement correction chains (build, pages and desk)
         run: node --experimental-strip-types --no-warnings --test tests/corrections.test.mjs tests/corrections-catalog.test.mjs tests/corrections-pages.test.mjs tests/corrections-desk.test.mjs
       - name: Start the Worker locally and load the catalogue into its D1 (desk offline in CI)

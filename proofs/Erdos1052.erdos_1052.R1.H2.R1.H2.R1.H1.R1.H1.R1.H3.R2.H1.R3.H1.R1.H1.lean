@@ -1,13 +1,17 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R2_H1_R3_H1_R1
+set_option maxHeartbeats 1000000 in
+section
+set_option maxRecDepth 8192 in
+section
 
 -- Credit: @damred
 -- The parent brief notes a residue obstruction for 16 ∣ a. The three
 -- odd periods below exclude every exponent for the listed primes ≥ 128.
 /- The two modular identities test an odd period directly. Raising a
 putative equality 2^a ≡ -1 to this power gives incompatible residues. -/
-private theorem impossibleBinary {p k a : Nat} (hp : 1 < p)
-    (period : 2 ^ k % p = 1) (neg : (p - 1) ^ k % p ≠ 1)
-    (h : p ∣ 2 ^ a + 1) : False := by
+private theorem impossibleBinary {p k a : Nat}
+    
+    (h : p ∣ 2 ^ a + 1) (hp : 1 < p := by decide) (period : 2 ^ k % p = 1 := by decide +kernel) (neg : (p - 1) ^ k % p ≠ 1 := by decide +kernel) : False := by
   have hm : 2 ^ a % p = p - 1 := by
     have hz := Nat.mod_eq_zero_of_dvd h
     rw [Nat.add_mod, Nat.mod_eq_of_lt hp] at hz
@@ -22,16 +26,14 @@ private theorem impossibleBinary {p k a : Nat} (hp : 1 < p)
   rw [← hm, ← Nat.pow_mod, ← Nat.pow_mul, Nat.mul_comm a k, Nat.pow_mul,
       Nat.pow_mod (2 ^ k) a, period, Nat.one_pow, Nat.mod_eq_of_lt hp]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
 private theorem noSmallBinarySupplier {r a : Nat} (hr : 128 ≤ r)
     (small : r = 2 ∨ r = 3 ∨ r = 5 ∨ r = 7 ∨ r = 19 ∨ r = 31 ∨
       r = 223 ∨ r = 991 ∨ r = 1783) (hd : r ∣ 2 ^ a + 1) : False := by
   have candidates : r = 223 ∨ r = 991 ∨ r = 1783 := by omega
   rcases candidates with h | h | h <;> subst r
-  · exact impossibleBinary (p := 223) (k := 37) (by decide) (by decide +kernel) (by decide +kernel) hd
-  · exact impossibleBinary (p := 991) (k := 495) (by decide) (by decide +kernel) (by decide +kernel) hd
-  · exact impossibleBinary (p := 1783) (k := 891) (by decide) (by decide +kernel) (by decide +kernel) hd
+  · exact impossibleBinary (p := 223) (k := 37) hd
+  · exact impossibleBinary (p := 991) (k := 495) hd
+  · exact impossibleBinary (p := 1783) (k := 891) hd
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R2_H1_R3_H1_R1.H1 := by
   intro r hr _

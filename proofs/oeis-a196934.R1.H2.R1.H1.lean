@@ -1,128 +1,58 @@
 import OMAReductions.R_oeis_a196934_R1_H2_R1
 import Mathlib
 
+-- Step oeis-a196934.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a196934.R1.H2.R1
 -- Credit: @jeonbik
+-- H1 := ∀ p : ℕ, 500 < p → p ≤ 523 → p.Prime → 11 < p → ∃ k : ℕ, 0 < k ∧ (p - 6 * k).Prime ∧ (p + 6 * k).Prime
+namespace OMA.Oa196934s40
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 390625. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with ((h | h) | h) | h <;> exact G h1 h
+/-- A sound compositeness test: `n < 2`, or a divisor `d` with `1 < d < n`. -/
+def cmp (n : ℕ) : Bool :=
+  Nat.blt n 2 || (List.range 24).any fun d => Nat.blt 1 d && Nat.blt d n && Nat.beq (n % d) 0
+lemma CP {n : ℕ} (h : cmp n = true) (hn : n.Prime) : False := by
+  simp only [cmp, Bool.or_eq_true, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at h
+  rcases h with h | ⟨d, -, ⟨h1, h2⟩, h3⟩
+  · have := hn.two_le
+    omega
+  · rcases (Nat.dvd_prime hn).1 (Nat.dvd_of_mod_eq_zero h3) with e | e <;> omega
+/-- Row test: a bounded search for the witness. -/
+def r (p : ℕ) : Bool :=
+  cmp p || (List.range 9).any fun d =>
+    Nat.blt (0) ((d + 1)) && pb (p - 6 * (d + 1)) && pb (p + 6 * (d + 1))
 
-private theorem at_501 (hp : (501).Prime) (h11 : 11 < 501) :
-    ∃ k : ℕ, 0 < k ∧ (501 - 6 * k).Prime ∧ (501 + 6 * k).Prime :=
-  absurd hp (by norm_num)
+lemma T0 : ((List.range 23).all fun k => r (501 + k)) = true := by
+  decide +kernel
+lemma T (n : ℕ) (h1 : 501 ≤ n) (h2 : n < 524) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
-private theorem at_502 (hp : (502).Prime) (h11 : 11 < 502) :
-    ∃ k : ℕ, 0 < k ∧ (502 - 6 * k).Prime ∧ (502 + 6 * k).Prime :=
-  absurd hp (by norm_num)
+end OMA.Oa196934s40
 
-private theorem at_503 (hp : (503).Prime) (h11 : 11 < 503) :
-    ∃ k : ℕ, 0 < k ∧ (503 - 6 * k).Prime ∧ (503 + 6 * k).Prime :=
-  ⟨9, by norm_num, by norm_num, by norm_num⟩
-
-private theorem at_504 (hp : (504).Prime) (h11 : 11 < 504) :
-    ∃ k : ℕ, 0 < k ∧ (504 - 6 * k).Prime ∧ (504 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_505 (hp : (505).Prime) (h11 : 11 < 505) :
-    ∃ k : ℕ, 0 < k ∧ (505 - 6 * k).Prime ∧ (505 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_506 (hp : (506).Prime) (h11 : 11 < 506) :
-    ∃ k : ℕ, 0 < k ∧ (506 - 6 * k).Prime ∧ (506 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_507 (hp : (507).Prime) (h11 : 11 < 507) :
-    ∃ k : ℕ, 0 < k ∧ (507 - 6 * k).Prime ∧ (507 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_508 (hp : (508).Prime) (h11 : 11 < 508) :
-    ∃ k : ℕ, 0 < k ∧ (508 - 6 * k).Prime ∧ (508 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_509 (hp : (509).Prime) (h11 : 11 < 509) :
-    ∃ k : ℕ, 0 < k ∧ (509 - 6 * k).Prime ∧ (509 + 6 * k).Prime :=
-  ⟨8, by norm_num, by norm_num, by norm_num⟩
-
-private theorem at_510 (hp : (510).Prime) (h11 : 11 < 510) :
-    ∃ k : ℕ, 0 < k ∧ (510 - 6 * k).Prime ∧ (510 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_511 (hp : (511).Prime) (h11 : 11 < 511) :
-    ∃ k : ℕ, 0 < k ∧ (511 - 6 * k).Prime ∧ (511 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_512 (hp : (512).Prime) (h11 : 11 < 512) :
-    ∃ k : ℕ, 0 < k ∧ (512 - 6 * k).Prime ∧ (512 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_513 (hp : (513).Prime) (h11 : 11 < 513) :
-    ∃ k : ℕ, 0 < k ∧ (513 - 6 * k).Prime ∧ (513 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_514 (hp : (514).Prime) (h11 : 11 < 514) :
-    ∃ k : ℕ, 0 < k ∧ (514 - 6 * k).Prime ∧ (514 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_515 (hp : (515).Prime) (h11 : 11 < 515) :
-    ∃ k : ℕ, 0 < k ∧ (515 - 6 * k).Prime ∧ (515 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_516 (hp : (516).Prime) (h11 : 11 < 516) :
-    ∃ k : ℕ, 0 < k ∧ (516 - 6 * k).Prime ∧ (516 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_517 (hp : (517).Prime) (h11 : 11 < 517) :
-    ∃ k : ℕ, 0 < k ∧ (517 - 6 * k).Prime ∧ (517 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_518 (hp : (518).Prime) (h11 : 11 < 518) :
-    ∃ k : ℕ, 0 < k ∧ (518 - 6 * k).Prime ∧ (518 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_519 (hp : (519).Prime) (h11 : 11 < 519) :
-    ∃ k : ℕ, 0 < k ∧ (519 - 6 * k).Prime ∧ (519 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_520 (hp : (520).Prime) (h11 : 11 < 520) :
-    ∃ k : ℕ, 0 < k ∧ (520 - 6 * k).Prime ∧ (520 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_521 (hp : (521).Prime) (h11 : 11 < 521) :
-    ∃ k : ℕ, 0 < k ∧ (521 - 6 * k).Prime ∧ (521 + 6 * k).Prime :=
-  ⟨7, by norm_num, by norm_num, by norm_num⟩
-
-private theorem at_522 (hp : (522).Prime) (h11 : 11 < 522) :
-    ∃ k : ℕ, 0 < k ∧ (522 - 6 * k).Prime ∧ (522 + 6 * k).Prime :=
-  absurd hp (by norm_num)
-
-private theorem at_523 (hp : (523).Prime) (h11 : 11 < 523) :
-    ∃ k : ℕ, 0 < k ∧ (523 - 6 * k).Prime ∧ (523 + 6 * k).Prime :=
-  ⟨4, by norm_num, by norm_num, by norm_num⟩
-
-private theorem band (p : ℕ) (hgt : 500 < p) (hle : p ≤ 523) (hp : p.Prime) (h11 : 11 < p) :
-    ∃ k : ℕ, 0 < k ∧ (p - 6 * k).Prime ∧ (p + 6 * k).Prime := by
-  have h0 : 501 ≤ p := Nat.succ_le_of_lt hgt
-  interval_cases p
-  · exact at_501 hp h11
-  · exact at_502 hp h11
-  · exact at_503 hp h11
-  · exact at_504 hp h11
-  · exact at_505 hp h11
-  · exact at_506 hp h11
-  · exact at_507 hp h11
-  · exact at_508 hp h11
-  · exact at_509 hp h11
-  · exact at_510 hp h11
-  · exact at_511 hp h11
-  · exact at_512 hp h11
-  · exact at_513 hp h11
-  · exact at_514 hp h11
-  · exact at_515 hp h11
-  · exact at_516 hp h11
-  · exact at_517 hp h11
-  · exact at_518 hp h11
-  · exact at_519 hp h11
-  · exact at_520 hp h11
-  · exact at_521 hp h11
-  · exact at_522 hp h11
-  · exact at_523 hp h11
-
+open OMA.Oa196934s40 in
 theorem OMA.solution : OMA.R_oeis_a196934_R1_H2_R1.H1 := by
-  intro p hgt hle hp h11
-  exact band p hgt hle hp h11
+  intro p h1 h2 h3 h4
+  have hr := T p (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, Bool.or_eq_true] at hr
+  rcases hr with h | ⟨d, -, ⟨⟨c0, c1⟩, c2⟩⟩
+  · exact (CP h h3).elim
+  · exact ⟨d + 1, c0, L c1, L c2⟩

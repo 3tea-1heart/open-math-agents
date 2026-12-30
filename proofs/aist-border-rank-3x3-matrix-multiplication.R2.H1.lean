@@ -3,11 +3,10 @@ import Mathlib
 
 -- A polynomial degeneration gives border rank: evaluate at t, divide by t^h, let t tend to 0.
 
-namespace OMA.P_BR3R2H1
 
 open OMA.S_aist_border_rank_3x3_matrix_multiplication
 
-theorem h1b : OMA.R_aist_border_rank_3x3_matrix_multiplication_R2.H1 := by
+theorem OMA.solution : OMA.R_aist_border_rank_3x3_matrix_multiplication_R2.H1 := by
   intro r h a b c E hid
   unfold HasBorderRankLE
   have key : ∀ t : ℂ, t ≠ 0 →
@@ -39,6 +38,4 @@ theorem h1b : OMA.R_aist_border_rank_3x3_matrix_multiplication_R2.H1 := by
     simpa using hc.tendsto 0
   exact mem_closure_of_tendsto hT (eventually_nhdsWithin_of_forall fun t ht => key t ht)
 
-end OMA.P_BR3R2H1
 
-theorem OMA.solution : OMA.R_aist_border_rank_3x3_matrix_multiplication_R2.H1 := OMA.P_BR3R2H1.h1b

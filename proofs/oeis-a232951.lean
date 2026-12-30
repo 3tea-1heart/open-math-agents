@@ -394,36 +394,13 @@ lemma a_rec2 (k : ℕ) : (a (k + 3) : ℤ) = 30 * a (k + 2) - 5 * a (k + 1) - 24
 /-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = 3x(9 - 22x + 5x^2)/((1 - x)(1 - 30x + 5x^2)). -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
     ((1 - X) * (1 - 30 * X + 5 * X ^ 2)) = 3 * X * (9 - 22 * X + 5 * X ^ 2) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * ((1 - X) * (1 - 30 * X + 5 * X ^ 2)) =
-      A - A * X ^ 1 * C 31 + A * X ^ 2 * C 35 - A * X ^ 3 * C 5 := by
-    rw [show (C (31 : ℚ) : ℚ⟦X⟧) = 31 from map_ofNat C 31,
-      show (C (35 : ℚ) : ℚ⟦X⟧) = 35 from map_ofNat C 35,
-      show (C (5 : ℚ) : ℚ⟦X⟧) = 5 from map_ofNat C 5]
-    ring
-  have e2 : (3 : ℚ⟦X⟧) * X * (9 - 22 * X + 5 * X ^ 2) = X ^ 1 * C 27 - X ^ 2 * C 66 + X ^ 3 * C 15 := by
-    rw [show (C (27 : ℚ) : ℚ⟦X⟧) = 27 from map_ofNat C 27,
-      show (C (66 : ℚ) : ℚ⟦X⟧) = 66 from map_ofNat C 66,
-      show (C (15 : ℚ) : ℚ⟦X⟧) = 15 from map_ofNat C 15]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | _ | n
-  · simp
-  · simp [a_one]
-  · simp [a_one, a_two] <;> norm_num
-  · simp [a_one, a_two, a_three] <;> norm_num
-  · have h := a_rec n
-    have hq : ((a (n + 4) : ℕ) : ℚ) + 35 * a (n + 2) = 31 * a (n + 3) + 5 * a (n + 1) :=
-      mod_cast h
-    simp only [show ¬ (n + 4 = 0) by omega, show ¬ (n + 4 - 1 = 0) by omega, if_false,
-      show 1 ≤ n + 4 by omega, show 2 ≤ n + 4 by omega, show 3 ≤ n + 4 by omega, if_true,
-      show ¬ (n + 4 = 1) by omega, show ¬ (n + 4 = 2) by omega, show ¬ (n + 4 = 3) by omega,
-      show n + 4 - 1 = n + 3 by omega, show n + 4 - 2 = n + 2 by omega,
-      show n + 4 - 3 = n + 1 by omega, show ¬ (n + 3 = 0) by omega, show ¬ (n + 2 = 0) by omega,
-      show ¬ (n + 1 = 0) by omega]
-    linear_combination hq
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X,
+      Nat.add_assoc, a_one, a_two, a_three] <;> norm_num
+  have h := a_rec m
+  qify at h
+  linarith
 
 /-- The conjugate part of Barker's closed form. -/
 noncomputable def Gf (n : ℕ) : ℝ :=

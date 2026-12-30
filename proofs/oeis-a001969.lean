@@ -76,8 +76,8 @@ lemma walk_step {w r i : ℕ} (hw : w = 2 * r + 1) (hr : 1 ≤ r) (hi : i < w) :
 /-- Rotating a word by one place in either direction keeps its number of ones. -/
 lemma even_rot (w : ℕ) (hw : 1 ≤ w) (v : BitVec w) :
     Even (∑ i ∈ range w, ((v.rotateRight 1 ^^^ v.rotateLeft 1).getLsbD i).toNat) := by
-  obtain ⟨m, rfl⟩ : ∃ m, w = m + 1 := ⟨w - 1, by omega⟩
-  rcases m with _ | m
+  rcases w with _|_|m
+  · omega
   · simp [BitVec.getLsbD_rotateRight, BitVec.getLsbD_rotateLeft]
   have h1 : 1 % (m + 1 + 1) = 1 := Nat.mod_eq_of_lt (by omega)
   have hr : ∑ i ∈ range (m + 1 + 1), ((v.rotateRight 1).getLsbD i).toNat =
@@ -146,19 +146,10 @@ lemma surj (n : ℕ) (hev : Even (ones n)) : ∃ x, rotatedXor x = n := by
   apply Nat.eq_of_testBit_eq; intro i
   rw [BitVec.testBit_toNat, BitVec.getLsbD_xor]
   by_cases hi : i < w
-  · have eR : ((BitVec.ofNat w x).rotateRight 1).getLsbD i =
-        chain n.testBit w c (tau w (if i < w - 1 then 1 + i else i - (w - 1))) := by
-      rw [BitVec.getLsbD_rotateRight, h1w]
-      split_ifs with h
-      · simp [h, hv _ (by omega : 1 + i < w)]
-      · simp [h, hi, hv _ (by omega : i - (w - 1) < w)]
-    have eL : ((BitVec.ofNat w x).rotateLeft 1).getLsbD i =
-        chain n.testBit w c (tau w (if i < 1 then w - 1 + i else i - 1)) := by
-      rw [BitVec.getLsbD_rotateLeft, h1w]
-      split_ifs with h
-      · simp [h, hv _ (by omega : w - 1 + i < w)]
-      · simp [h, hi, hv _ (by omega : i - 1 < w)]
-    rw [eR, eL]
+  · rw [BitVec.getLsbD_rotateRight,BitVec.getLsbD_rotateLeft,h1w]
+    simp only [cond_eq_ite,decide_eq_true_eq,hi,decide_true,Bool.true_and,
+      ← apply_ite (BitVec.ofNat w x).getLsbD]
+    rw [hv _ (by split <;> omega),hv _ (by split <;> omega)]
     obtain ⟨-, hidx, hcase⟩ := walk_step hwr hr hi
     generalize tau w (if i < 1 then w - 1 + i else i - 1) = t at hidx hcase ⊢
     have hnext : chain n.testBit w c (tau w (if i < w - 1 then 1 + i else i - (w - 1))) =
@@ -168,9 +159,8 @@ lemma surj (n : ℕ) (hev : Even (ones n)) : ∃ x, rotatedXor x = n := by
       · rw [h, h', hclose]; rfl
     rw [hnext, chain, hidx]
     cases chain n.testBit w c t <;> cases n.testBit i <;> rfl
-  · rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le hw (Nat.pow_le_pow_right (by decide) (by omega)))]
-    simp [BitVec.getLsbD_rotateRight, BitVec.getLsbD_rotateLeft, h1w, hi,
-      show ¬ i < w - 1 by omega, show ¬ i < 1 by omega]
+  · rw [← BitVec.getLsbD_xor, BitVec.getLsbD_of_ge _ _ (not_lt.mp hi),
+      Nat.testBit_lt_two_pow (hw.trans_le (Nat.pow_le_pow_right (by decide) (not_lt.mp hi)))]
 
 end A001969
 

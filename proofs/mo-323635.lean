@@ -7,184 +7,91 @@ import Mathlib
 
 
 
+section
+
 open OMA.S_mo_323635
 
 namespace OMA.Aux_mo_323635
 
-lemma exactQuad (p q : ℤ) (n : ℕ) (u : ZMod n)
-    (hu : u * ((p : ZMod n)^2 - 4 * q) = 1) (k : ℕ) :
+lemma exactQuad (p q : ℤ) (n : ℕ) (hg : Int.gcd (p^2 - 4 * q) n = 1) (k : ℕ) :
     IsExactAt (hochschildQuad p q n) k := by
-  intro x hx
-  by_cases hk : k % 2 = 0
-  · have hs : (k+1) % 2 ≠ 0 := by omega
-    obtain ⟨a,b⟩ := x
-    refine ⟨(u * (p * a - 2 * q * b), u * (2 * a - p * b)), ?_⟩
-    simp only [hochschildQuad, hs, if_false, quadDerivMul, zmodSqAb, Prod.mk.injEq]
-    constructor
-    · linear_combination a * hu
-    · linear_combination b * hu
-  · have hs : (k+1) % 2 = 0 := by omega
-    obtain ⟨a,b⟩ := x
-    refine ⟨(0,0), ?_⟩
-    simp only [hochschildQuad, hk, hs, if_false, if_true, quadDerivMul, zmodSqAb,
-      Prod.mk.injEq] at hx ⊢
-    constructor
-    · linear_combination a * hu - u * p * hx.1 + 2 * u * q * hx.2
-    · linear_combination b * hu - 2 * u * hx.1 + u * p * hx.2
+  obtain ⟨u,v,h⟩ := Int.isCoprime_iff_gcd_eq_one.mpr hg
+  have hu := congrArg (Int.cast : ℤ → ZMod n) h
+  simp at hu
+  intro ⟨a,b⟩ hx
+  obtain hk | hk := Nat.mod_two_eq_zero_or_one k
+  · refine ⟨((u : ZMod n) * (p * a - 2 * q * b), u * (2 * a - p * b)), ?_⟩
+    simp [hochschildQuad, Nat.add_mod, hk, quadDerivMul, zmodSqAb]
+    exact ⟨by linear_combination a * hu, by linear_combination b * hu⟩
+  · refine ⟨(0,0), ?_⟩
+    simp [hochschildQuad, Nat.add_mod, hk, quadDerivMul, zmodSqAb] at hx ⊢
+    exact ⟨by linear_combination a * hu - u * p * hx.1 + 2 * u * q * hx.2,
+      by linear_combination b * hu - 2 * u * hx.1 + u * p * hx.2⟩
 
 lemma res (p q : ℤ) (k : ℕ) : IsExactAt (quadFreeRes p q) k := by
-  cases k with
-  | zero =>
-    intro ⟨a,b,c,d⟩ h
-    refine ⟨(b,0,d,0), ?_⟩
-    simp [quadFreeRes, quadEnvMu, quadEnvMulU, quadRingAb] at h ⊢
-    all_goals grind
-  | succ k =>
-    intro ⟨a,b,c,d⟩ h
-    by_cases hk : k % 2 = 0
-    · have hs : (k+1) % 2 ≠ 0 := by omega
-      refine ⟨(b,d,0,0), ?_⟩
-      simp [quadFreeRes, hk, hs, quadEnvMulU, quadEnvMulV, quadEnvAb] at h ⊢
-      all_goals grind
-    · have hs : (k+1) % 2 = 0 := by omega
-      refine ⟨(b,0,d,0), ?_⟩
-      simp [quadFreeRes, hk, hs, quadEnvMulU, quadEnvMulV, quadEnvAb] at h ⊢
-      all_goals grind
-
-lemma halfMap (n m : ℕ) (hm : 0 < m) (he : n = 2*m) :
-    ∃ f : ZMod n → ZMod 2, ∀ t : ℤ, f (↑(m : ℤ) * (t : ZMod n)) = t := by
-  classical
-  let g : ℤ → ZMod n := fun t => ↑(m : ℤ) * (t : ZMod n)
-  refine ⟨fun x => if h : ∃ t, g t = x then ↑h.choose else 0, fun t => ?_⟩
-  have ht : ∃ s, g s = g t := ⟨t,rfl⟩
-  change (if h : ∃ s, g s = g t then (↑h.choose : ZMod 2) else 0) = ↑t
-  rw [dif_pos ht]
-  have hz : (↑((m : ℤ) * (ht.choose - t)) : ZMod n) = 0 := by
-    rw [Int.cast_mul, Int.cast_sub, mul_sub, sub_eq_zero]
-    exact ht.choose_spec
-  obtain ⟨r, hr⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hz
-  rw [show (n : ℤ) = ↑(2*m : ℕ) by exact_mod_cast he] at hr
-  push_cast at hr
-  rw [← sub_eq_zero, ← Int.cast_sub, ZMod.intCast_zmod_eq_zero_iff_dvd]
-  refine ⟨r, ?_⟩
-  apply mul_left_cancel₀ (show (m : ℤ) ≠ 0 by omega)
-  push_cast
-  linear_combination hr
-
-lemma liftHalf (n m : ℕ) (he : n = 2*m) (x : ZMod n) (hx : 2*x = 0) :
-    ∃ t : ℤ, ↑(m : ℤ) * (t : ZMod n) = x := by
-  obtain ⟨a,rfl⟩ := ZMod.intCast_surjective x
-  have hz : (↑(2*a) : ZMod n) = 0 := by push_cast; exact hx
-  obtain ⟨r, hr⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hz
-  rw [show (n : ℤ) = ↑(2*m : ℕ) by exact_mod_cast he] at hr
-  push_cast at hr
-  refine ⟨r, ?_⟩
-  rw [← Int.cast_mul]
-  congr 1
-  linarith
-
-lemma twice (n : ℕ) (h : 2 ∣ n) (x : ZMod n) :
-    ZMod.castHom h (ZMod 2) x = 0 ↔ ∃ y : ZMod n, 2*y = x := by
-  constructor
-  · obtain ⟨a,rfl⟩ := ZMod.intCast_surjective x
-    rw [map_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd]
-    rintro ⟨t,rfl⟩
-    exact ⟨t, by push_cast; rfl⟩
-  · rintro ⟨y,rfl⟩
-    rw [map_mul, map_ofNat, show (2 : ZMod 2) = 0 by decide, zero_mul]
+  intro ⟨a,b,c,d⟩ h
+  refine ⟨if k % 2 = 0 then (b,0,d,0) else (b,d,0,0), ?_⟩
+  rcases k with _|j
+  · simp [quadFreeRes, quadEnvMu, quadEnvMulU, quadRingAb] at h ⊢
+    grind
+  obtain hj | hj := Nat.mod_two_eq_zero_or_one j <;>
+    simp [quadFreeRes, Nat.add_mod, hj, quadEnvMulU, quadEnvMulV, quadEnvAb] at h ⊢ <;> grind
 
 lemma ram (n : ℕ) (hn : 2 ≤ n) (he : n % 2 = 0) (k : ℕ) :
     HomologySuccIso (hochschildQuad 0 1 n) k (zmodSqAb 2) := by
   have hd : 2 ∣ n := Nat.dvd_of_mod_eq_zero he
-  by_cases hk : k % 2 = 0
-  · have hs : (k+1) % 2 ≠ 0 := by omega
-    let f := ZMod.castHom hd (ZMod 2)
-    refine ⟨fun x => (f x.1, f x.2), ?_, ?_, ?_⟩
-    · intro x y _ _
-      exact Prod.ext (map_add f _ _) (map_add f _ _)
-    · intro ⟨a,b⟩
-      obtain ⟨s,rfl⟩ := ZMod.intCast_surjective a
-      obtain ⟨t,rfl⟩ := ZMod.intCast_surjective b
-      exact ⟨(s,t), by simp [hochschildQuad,hk], Prod.ext (map_intCast f s) (map_intCast f t)⟩
-    · intro ⟨a,b⟩ _
-      simp only [zmodSqAb, Prod.mk.injEq, f, twice n hd]
-      simp [hochschildQuad, hs, quadDerivMul, zmodSqAb]
-      intro _ _
-      constructor <;> rintro ⟨s,rfl⟩ <;> exact ⟨-s, by ring⟩
-  · have hs : (k+1) % 2 = 0 := by omega
-    obtain ⟨m,hm⟩ := hd
-    obtain ⟨f,hf⟩ := halfMap n m (by omega) hm
-    have kill : (2 : ZMod n) * ↑(m : ℤ) = 0 := by
-      push_cast
-      exact_mod_cast (ZMod.natCast_eq_zero_iff (2*m) n).mpr (by rw [← hm])
-    have addf (x y : ZMod n) (hx : 2*x = 0) (hy : 2*y = 0) :
-        f (x+y) = f x + f y := by
-      obtain ⟨s,rfl⟩ := liftHalf n m hm x hx
-      obtain ⟨t,rfl⟩ := liftHalf n m hm y hy
-      rw [hf, hf, ← mul_add, ← Int.cast_add, hf, Int.cast_add]
-    have zeroF (x : ZMod n) (hx : 2*x = 0) : f x = 0 ↔ 0 = x := by
+  obtain hk | hk := Nat.mod_two_eq_zero_or_one k
+  · let f := ZMod.castHom hd (ZMod 2)
+    have twice (x : ZMod n) : f x = 0 ↔ ∃ y : ZMod n, 2*y = x := by
       constructor
-      · obtain ⟨s,rfl⟩ := liftHalf n m hm x hx
-        rw [hf, ZMod.intCast_zmod_eq_zero_iff_dvd]
+      · obtain ⟨a,rfl⟩ := ZMod.intCast_surjective x
+        rw [map_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd]
         rintro ⟨t,rfl⟩
-        rw [Int.cast_mul, ← mul_assoc, mul_comm _ (↑((2 : ℕ) : ℤ) : ZMod n)]
-        push_cast at kill ⊢
-        rw [kill, zero_mul]
-      · rintro rfl
-        simpa using hf 0
-    refine ⟨fun x => (f x.1, f x.2), ?_, ?_, ?_⟩
-    · intro ⟨a,b⟩ ⟨c,d⟩ hx hy
-      simp [hochschildQuad,hk,quadDerivMul,zmodSqAb] at hx hy
-      exact Prod.ext (addf a c hx.2 hy.2) (addf b d hx.1 hy.1)
-    · intro ⟨a,b⟩
-      obtain ⟨s,rfl⟩ := ZMod.intCast_surjective a
-      obtain ⟨t,rfl⟩ := ZMod.intCast_surjective b
-      refine ⟨(↑(m : ℤ) * (s : ZMod n), ↑(m : ℤ) * (t : ZMod n)), ?_,
-        Prod.ext (hf s) (hf t)⟩
-      push_cast at kill
-      simp [hochschildQuad,hk,quadDerivMul,zmodSqAb,← mul_assoc,kill]
-    · intro ⟨a,b⟩ hx
-      simp [hochschildQuad,hk,quadDerivMul,zmodSqAb] at hx
-      simp [hochschildQuad,hs,zmodSqAb,zeroF a hx.2,zeroF b hx.1]
+        exact ⟨t, by push_cast; rfl⟩
+      · rintro ⟨y,rfl⟩
+        rw [map_mul, map_ofNat]
+        exact zero_mul _
+    refine ⟨fun x => (f x.1, f x.2), fun _ _ _ _ => Prod.ext (map_add f _ _) (map_add f _ _), fun (a,b) => ?_, fun (a,b) _ => ?_⟩
+    · obtain ⟨s,rfl⟩ := ZMod.castHom_surjective hd a
+      obtain ⟨t,rfl⟩ := ZMod.castHom_surjective hd b
+      exact ⟨(s,t), by simp [hochschildQuad,hk], rfl⟩
+    · simp [hochschildQuad, Nat.add_mod, hk, quadDerivMul, zmodSqAb, Prod.ext_iff, twice]
+      exact fun _ _ => ⟨fun ⟨s,h⟩ => ⟨-s, by simp [← h]⟩, fun ⟨s,h⟩ => ⟨-s, by simp [← h]⟩⟩
+  · have : NeZero n := ⟨by omega⟩
+    let c : ZMod n := ↑(n/2)
+    have hc : c ≠ 0 := (ZMod.natCast_eq_zero_iff _ _).not.2
+      (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))
+    have kill : c + c = 0 := by
+      rw [← Nat.cast_add, show n/2 + n/2 = n by omega, ZMod.natCast_self]
+    have two (x : ZMod n) (hx : 2*x = 0) : x = 0 ∨ x = c :=
+      ((ZMod.neg_eq_self_iff x).1 (neg_eq_of_add_eq_zero_left (by rwa [← two_mul]))).imp_right
+        fun h => by simp only [c, show n/2 = x.val by omega, ZMod.natCast_zmod_val]
+    let f (x : ZMod n) : ZMod 2 := if x = 0 then 0 else 1
+    have sec (t : ZMod 2) : ∃ y : ZMod n, 2*y = 0 ∧ f y = t := by
+      fin_cases t
+      exacts [⟨0, mul_zero _, if_pos rfl⟩, ⟨c, by simp [two_mul, kill], if_neg hc⟩]
+    refine ⟨fun x => (f x.1, f x.2), fun (a,b) (c,d) hx hy => ?_, fun (a,b) => ?_, fun (a,b) _ => ?_⟩
+    · simp [hochschildQuad,hk,quadDerivMul,zmodSqAb] at hx hy
+      have add (x y : ZMod n) (hx : 2*x = 0) (hy : 2*y = 0) : f (x+y) = f x + f y := by
+        rcases two x hx with rfl | rfl <;> rcases two y hy with rfl | rfl <;> simp [f, kill, hc]; try rfl
+      exact Prod.ext (add a c hx.2 hy.2) (add b d hx.1 hy.1)
+    · obtain ⟨x, hx, rfl⟩ := sec a
+      obtain ⟨y, hy, rfl⟩ := sec b
+      exact ⟨(x,y), by simp [hochschildQuad,hk,quadDerivMul,zmodSqAb,hx,hy], rfl⟩
+    · simp [hochschildQuad,Nat.add_mod,hk,zmodSqAb,f,Prod.ext_iff,eq_comm]
 
 end OMA.Aux_mo_323635
 
 open OMA.Aux_mo_323635
 
 theorem OMA.solution : type_of% @OMA.S_mo_323635.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro n _
-    constructor
-    · exact ⟨⟨id, fun _ _ => rfl⟩, fun h => ⟨h,rfl⟩, fun z =>
-        ⟨fun h => ⟨z,h.symm⟩, fun ⟨_,h⟩ => h.symm⟩⟩
-    · intro k x hx
-      refine ⟨x, ?_⟩
-      by_cases hk : k % 2 = 0
-      · have hs : (k+1) % 2 ≠ 0 := by omega
-        simp [hochschildZ, hs]
-        rfl
-      · have hs : (k+1) % 2 = 0 := by omega
-        simp [hochschildZ, hk] at hx
-        simp [hochschildZ, hs, hx]
-  · intro p q
-    refine ⟨?_, res p q⟩
-    intro ⟨a,b⟩
-    exact ⟨(a,b,0,0), by simp [quadEnvMu,quadRingAb]⟩
-  · intro p q n _
-    constructor
-    · exact ⟨⟨id, fun _ _ => rfl⟩, fun h => ⟨h,rfl⟩, fun z =>
-        ⟨fun h => ⟨z,h.symm⟩, fun ⟨_,h⟩ => h.symm⟩⟩
-    · intro hg
-      obtain ⟨u,v,h⟩ := Int.isCoprime_iff_gcd_eq_one.mpr hg
-      apply exactQuad p q n u
-      simpa using congrArg (Int.cast : ℤ → ZMod n) h
-  · intro n hn
-    refine ⟨?_, ram n hn⟩
-    intro ho
-    let a : ZMod n := ↑(n/2 + 1 : ℕ)
-    have ha : 2*a = 1 := by
-      have h : 2*(n/2+1) = n+1 := by omega
-      simpa [a] using congrArg (Nat.cast : ℕ → ZMod n) h
-    apply exactQuad 0 1 n (-(a^2))
-    push_cast
-    linear_combination (2*a+1)*ha
+  refine ⟨fun n _ => ⟨?_, fun k x hx => ⟨x, by
+      obtain h | h := Nat.mod_two_eq_zero_or_one k <;> simp [hochschildZ, Nat.add_mod, h] at hx ⊢
+      exacts [rfl, hx.symm]⟩⟩,
+    fun p q => ⟨fun (a,b) => ⟨(a,b,0,0), by simp [quadEnvMu,quadRingAb]⟩, res p q⟩,
+    fun p q n _ => ⟨?_, exactQuad p q n⟩,
+    fun n hn => ⟨fun ho => exactQuad 0 1 n ((Nat.coprime_two_left.2 (Nat.odd_iff.2 ho)).pow_left 2), ram n hn⟩⟩
+  all_goals exact ⟨⟨id, fun _ _ => rfl⟩, fun h => ⟨h,rfl⟩, fun z =>
+    ⟨fun h => ⟨z,h.symm⟩, fun ⟨_,h⟩ => h.symm⟩⟩
+
+end

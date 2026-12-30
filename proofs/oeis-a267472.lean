@@ -15,28 +15,19 @@ fifth difference, which is the recurrence; the generating-series identity follow
 
 open Finset OMA.S_oeis_a267472
 
-private theorem inner (q b : ℕ) (hb : b < q) :
-    ∑ c ∈ range q, (if c = b then (b : ℤ) + 1 else (q : ℤ)) = (q : ℤ) ^ 2 - q + b + 1 := by
-  have h : ∀ c ∈ range q, (if c = b then (b : ℤ) + 1 else (q : ℤ)) =
-      (q : ℤ) + (if c = b then (b : ℤ) + 1 - q else 0) := by
-    intro c _
-    split_ifs <;> ring
-  rw [Finset.sum_congr rfl h, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range,
-    Finset.sum_ite_eq', if_pos (Finset.mem_range.2 hb), nsmul_eq_mul]
+private theorem exceptional (q b : ℕ) (hb : b < q) (u v : ℤ) :
+    (∑ i ∈ range q, if i = b then u else v) = u + (q - 1 : ℤ) * v := by
+  have h (i : ℕ) : (if i = b then u else v) = v + if i = b then u - v else 0 := by
+    split <;> ring
+  simp_rw [h]
+  rw [sum_add_distrib, sum_const, card_range, sum_ite_eq', if_pos (mem_range.2 hb), nsmul_eq_mul]
   ring
 
 private theorem middle (q b : ℕ) (hb : b < q) :
     (∑ a ∈ range q, if a = b then ((b : ℤ) + 1) ^ 2
       else ∑ c ∈ range q, if c = b then (b : ℤ) + 1 else (q : ℤ)) =
       ((b : ℤ) + 1) ^ 2 + ((q : ℤ) - 1) * ((q : ℤ) ^ 2 - q + b + 1) := by
-  rw [inner q b hb]
-  have h : ∀ a ∈ range q, (if a = b then ((b : ℤ) + 1) ^ 2 else (q : ℤ) ^ 2 - q + b + 1) =
-      ((q : ℤ) ^ 2 - q + b + 1) +
-        (if a = b then ((b : ℤ) + 1) ^ 2 - ((q : ℤ) ^ 2 - q + b + 1) else 0) := by
-    intro a _
-    split_ifs <;> ring
-  rw [Finset.sum_congr rfl h, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range,
-    Finset.sum_ite_eq', if_pos (Finset.mem_range.2 hb), nsmul_eq_mul]
+  rw [exceptional q b hb, exceptional q b hb]
   ring
 
 private theorem outer (q : ℕ) : ∀ n : ℕ,
@@ -54,8 +45,6 @@ private theorem words_eq (q : ℕ) :
   unfold words
   rw [Finset.sum_congr rfl fun b hb => middle q b (Finset.mem_range.1 hb), outer q q]
   ring
-
-private theorem coeff_succ (n : ℕ) : coeff (n + 1) = words (n + 2) := rfl
 
 /-- The fifth difference of `words` vanishes. -/
 private theorem rec_words (q : ℕ) :
@@ -77,10 +66,6 @@ private theorem rec_words (q : ℕ) :
 private theorem rec5 (t : ℕ) :
     coeff (t + 6) = 5 * coeff (t + 5) - 10 * coeff (t + 4) + 10 * coeff (t + 3)
       - 5 * coeff (t + 2) + coeff (t + 1) := by
-  show coeff (t + 5 + 1) = 5 * coeff (t + 4 + 1) - 10 * coeff (t + 3 + 1)
-    + 10 * coeff (t + 2 + 1) - 5 * coeff (t + 1 + 1) + coeff (t + 1)
-  rw [coeff_succ (t + 5), coeff_succ (t + 4), coeff_succ (t + 3), coeff_succ (t + 2),
-    coeff_succ (t + 1), coeff_succ t]
   exact rec_words (t + 2)
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a267472.main := by

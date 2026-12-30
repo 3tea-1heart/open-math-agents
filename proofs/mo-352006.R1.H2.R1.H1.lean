@@ -1,89 +1,57 @@
 import OMAReductions.R_mo_352006_R1_H2_R1
 
-/-!
-# Proof of `mo-352006.R1.H2.R1.H1`
-
-Exhibits explicit witnesses `u` for all primes `q ≤ 300` with `q % 12 = 11` such that
-`q ^ 2 - 4 * u` and `16 * u ^ 2 - q` are both prime, certified via depth-9 binary `noDivBin`.
--/
-
-namespace OMA.P_mo_352006_R1_H2_R1_H1
-
-private def noDivBin (n : ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0, lo, hi =>
-    if hi < lo then true
-    else decide (n < lo * lo) || decide (n % lo ≠ 0)
-  | k + 1, lo, hi =>
-    if hi < lo then true
-    else if n < lo * lo then true
-    else
-      let mid := (lo + hi) / 2
-      noDivBin n k lo mid && noDivBin n k (mid + 1) hi
-
-private lemma noDivBin_true {n : ℕ} : ∀ k lo hi, hi - lo < 2 ^ k →
-    noDivBin n k lo hi = true → ∀ d, lo ≤ d → d ≤ hi → d * d ≤ n → ¬ d ∣ n
-  | 0, lo, hi, hlen, h, d, h1, h2, hsq, hdvd => by
-    have hdlo : d = lo := by simp at hlen; omega
-    subst hdlo
-    have hlt : ¬ hi < d := by omega
-    simp only [noDivBin, if_neg hlt, Bool.or_eq_true, decide_eq_true_eq] at h
-    rcases h with hlt2 | hmod
-    · omega
-    · exact hmod (Nat.mod_eq_zero_of_dvd hdvd)
-  | k + 1, lo, hi, hlen, h, d, h1, h2, hsq, hdvd => by
-    have hnotlt : ¬ hi < lo := by omega
-    have hlosq : lo * lo ≤ d * d := Nat.mul_le_mul h1 h1
-    have hnotgt : ¬ n < lo * lo := by omega
-    simp only [noDivBin, if_neg hnotlt, if_neg hnotgt, Bool.and_eq_true] at h
-    set mid := (lo + hi) / 2
-    have hpow : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [Nat.pow_succ]; omega
-    by_cases hdm : d ≤ mid
-    · exact noDivBin_true k lo mid (by omega) h.1 d h1 hdm hsq hdvd
-    · exact noDivBin_true k (mid + 1) hi (by omega) h.2 d (by omega) h2 hsq hdvd
-
-private lemma prime_of_noDivBin (n k hi : ℕ) (h2 : 2 ≤ n) (hsqhi : n < (hi + 1) * (hi + 1))
-    (hlen : hi - 2 < 2 ^ k) (hnd : noDivBin n k 2 hi = true) : n.Prime := by
-  by_contra hnp
-  have hm := Nat.minFac_prime (by omega : n ≠ 1)
-  have hsq : n.minFac * n.minFac ≤ n := by
-    simpa [sq] using Nat.minFac_sq_le_self (by omega) hnp
-  have hmhi : n.minFac ≤ hi := by
-    by_contra hgt
-    have : (hi + 1) * (hi + 1) ≤ n.minFac * n.minFac := Nat.mul_le_mul (by omega) (by omega)
+-- Step mo-352006.R1.H2.R1.H1: hypothesis H1 of reduction mo-352006.R1.H2.R1
+-- H1 := ∀ q : ℕ, q ≤ 300 → q.Prime → q % 12 = 11 → ∃ u : ℕ, (q ^ 2 - 4 * u).Prime ∧ (16 * u ^ 2 - q).Prime
+namespace OMA.mo352006v77
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 390625. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with ((h | h) | h) | h <;> exact G h1 h
+/-- A sound compositeness test: `n < 2`, or a divisor `d` with `1 < d < n`. -/
+def cmp (n : ℕ) : Bool :=
+  Nat.blt n 2 || (List.range 19).any fun d => Nat.blt 1 d && Nat.blt d n && Nat.beq (n % d) 0
+lemma CP {n : ℕ} (h : cmp n = true) (hn : n.Prime) : False := by
+  simp only [cmp, Bool.or_eq_true, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at h
+  rcases h with h | ⟨d, -, ⟨h1, h2⟩, h3⟩
+  · have := hn.two_le
     omega
-  exact noDivBin_true k 2 hi hlen hnd n.minFac hm.two_le hmhi hsq (Nat.minFac_dvd n)
+  · rcases (Nat.dvd_prime hn).1 (Nat.dvd_of_mod_eq_zero h3) with e | e <;> omega
+/-- Row test: a bounded search for the witness. -/
+def r (q : ℕ) : Bool :=
+  cmp q || q % 12 != 11 || (List.range 76).any fun d =>
+    pb (q ^ 2 - 4 * (d)) && pb (16 * (d) ^ 2 - q)
 
-theorem solve : OMA.R_mo_352006_R1_H2_R1.H1 := by
-  intro q hle hq hmod
-  have hcases : q = 11 ∨ q = 23 ∨ q = 35 ∨ q = 47 ∨ q = 59 ∨ q = 71 ∨ q = 83 ∨ q = 95 ∨ q = 107 ∨ q = 119 ∨ q = 131 ∨ q = 143 ∨ q = 155 ∨ q = 167 ∨ q = 179 ∨ q = 191 ∨ q = 203 ∨ q = 215 ∨ q = 227 ∨ q = 239 ∨ q = 251 ∨ q = 263 ∨ q = 275 ∨ q = 287 ∨ q = 299 := by omega
-  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨2, prime_of_noDivBin (11 ^ 2 - 4 * 2) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 2 ^ 2 - 11) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact ⟨2, prime_of_noDivBin (23 ^ 2 - 4 * 2) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 2 ^ 2 - 23) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact absurd hq (by norm_num)
-  · exact ⟨14, prime_of_noDivBin (47 ^ 2 - 4 * 14) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 14 ^ 2 - 47) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact ⟨30, prime_of_noDivBin (59 ^ 2 - 4 * 30) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 30 ^ 2 - 59) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact ⟨8, prime_of_noDivBin (71 ^ 2 - 4 * 8) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 8 ^ 2 - 71) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact ⟨5, prime_of_noDivBin (83 ^ 2 - 4 * 5) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 5 ^ 2 - 83) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact absurd hq (by norm_num)
-  · exact ⟨3, prime_of_noDivBin (107 ^ 2 - 4 * 3) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 3 ^ 2 - 107) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact absurd hq (by norm_num)
-  · exact ⟨17, prime_of_noDivBin (131 ^ 2 - 4 * 17) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 17 ^ 2 - 131) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact absurd hq (by norm_num)
-  · exact absurd hq (by norm_num)
-  · exact ⟨24, prime_of_noDivBin (167 ^ 2 - 4 * 24) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 24 ^ 2 - 167) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact ⟨75, prime_of_noDivBin (179 ^ 2 - 4 * 75) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 75 ^ 2 - 179) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact ⟨12, prime_of_noDivBin (191 ^ 2 - 4 * 12) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 12 ^ 2 - 191) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact absurd hq (by norm_num)
-  · exact absurd hq (by norm_num)
-  · exact ⟨14, prime_of_noDivBin (227 ^ 2 - 4 * 14) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 14 ^ 2 - 227) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact ⟨6, prime_of_noDivBin (239 ^ 2 - 4 * 6) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 6 ^ 2 - 239) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact ⟨5, prime_of_noDivBin (251 ^ 2 - 4 * 5) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 5 ^ 2 - 251) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact ⟨5, prime_of_noDivBin (263 ^ 2 - 4 * 5) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide), prime_of_noDivBin (16 * 5 ^ 2 - 263) 9 512 (by norm_num) (by norm_num) (by norm_num) (by decide)⟩
-  · exact absurd hq (by norm_num)
-  · exact absurd hq (by norm_num)
-  · exact absurd hq (by norm_num)
+lemma T0 : ((List.range 301).all fun k => r (0 + k)) = true := by
+  decide +kernel
+lemma T (n : ℕ) (h1 : 0 ≤ n) (h2 : n < 301) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
-end OMA.P_mo_352006_R1_H2_R1_H1
+end OMA.mo352006v77
 
-theorem OMA.solution : OMA.R_mo_352006_R1_H2_R1.H1 :=
-  OMA.P_mo_352006_R1_H2_R1_H1.solve
+open OMA.mo352006v77 in
+theorem OMA.solution : OMA.R_mo_352006_R1_H2_R1.H1 := by
+  intro q h1 h2 h3
+  have hr := T q (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, bne_iff_ne, ne_eq, Bool.or_eq_true] at hr
+  rcases hr with (h | h) | ⟨d, -, ⟨c0, c1⟩⟩
+  · exact (CP h h2).elim
+  · exact absurd h3 h
+  · exact ⟨d, L c0, L c1⟩

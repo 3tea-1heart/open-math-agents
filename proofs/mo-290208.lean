@@ -1,5 +1,14 @@
 import OMAStatements.S_mo_290208
-import Mathlib
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Data.Int.ModEq
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.NormNum
+
+/- A lift records signed displacements, and its total counts both orders
+of each crossing. Shorten a lift by shifting its extreme displacements
+by one period. Then center the displacement interval by a free rotation. -/
 
 open OMA.S_mo_290208 Finset
 namespace OMA_Helpers
@@ -31,20 +40,8 @@ private def res (n : ℕ) (x : ℤ) : P n :=
   exact_mod_cast (ix_res (n := n) (ix i)).trans
     (Int.emod_eq_of_lt (ix_bounds i).1 (ix_bounds i).2)
 
-private theorem div_bounds (x : ℤ) :
-    0 ≤ x - (x / N n)*N n ∧ x - (x / N n)*N n < N n := by
-  have he := Int.emod_add_mul_ediv x (N n)
-  have hlo := Int.emod_nonneg x (ne_of_gt (npos n))
-  have hhi := Int.emod_lt_of_pos x (npos n)
-  rw [mul_comm] at he
-  omega
-
 private theorem div_unique {x q : ℤ} (h : 0 ≤ x-q*N n ∧ x-q*N n < N n) :
-    x / N n = q := by
-  have hh : x < (q+1)*N n := by rw [add_mul, one_mul]; omega
-  have hu := (Int.ediv_lt_iff_lt_mul (npos n)).mpr hh
-  have hl := (Int.le_ediv_iff_mul_le (npos n)).mpr (show q*N n ≤ x by omega)
-  omega
+    x / N n = q := (Int.ediv_eq_iff_of_pos (npos n)).2 (by omega)
 
 private theorem div_shift (x k : ℤ) : (x+k*N n) / N n = x/N n+k :=
   Int.add_mul_ediv_right _ _ (ne_of_gt (npos n))
@@ -75,24 +72,20 @@ private theorem diff_mod_ne (f : P n → ℤ) (hf : good f) {i j : P n} (h : i �
 
 private theorem div_neg_of_rem {x : ℤ} (h : x % N n ≠ 0) :
     (-x) / N n = -(x/N n)-1 := by
-  have hh := div_bounds (n := n) x
-  have he := decomp (n := n) x
-  rw [ix_res] at he
-  apply div_unique
-  rw [sub_mul, neg_mul, one_mul]
-  omega
+  rw [Int.neg_ediv,if_neg (mt Int.emod_eq_zero_of_dvd h),Int.sign_eq_one_of_pos (npos n)]
+
+private theorem good_ix : good (fun i : P n => ix i) := by
+  intro i j h
+  simpa [Function.comp_def] using h
 
 private theorem cross_flip (f : P n → ℤ) (hf : good f) (i j : P n) :
     cross f j i = -cross f i j := by
   by_cases h : i = j
   · simp [h]
-  · have hid : good (fun i : P n => ix i) := by
-      intro a b hab
-      simpa [Function.comp_def] using hab
-    unfold cross
+  · unfold cross
     rw [show f j-f i = -(f i-f j) by ring, show ix j-ix i = -(ix i-ix j) by ring,
       div_neg_of_rem (diff_mod_ne f hf h),
-      div_neg_of_rem (diff_mod_ne _ hid h)]
+      div_neg_of_rem (diff_mod_ne _ good_ix h)]
     ring
 
 private theorem total_nonneg (f : P n → ℤ) : 0 ≤ total f :=
@@ -114,10 +107,6 @@ private theorem res_eq_iff {x y : ℤ} :
   · intro h
     exact Fin.ext (congrArg Int.toNat h)
 
-private theorem good_ix : good (fun i : P n => ix i) := by
-  intro i j h
-  simpa [Function.comp_def] using h
-
 private theorem cross_mul (f : P n → ℤ) (i j : P n) :
     cross f i j * N n = disp f i - disp f j -
       (ix (res n (f i-f j)) - ix (res n (ix i-ix j))) := by
@@ -129,12 +118,8 @@ private theorem cross_mul (f : P n → ℤ) (i j : P n) :
 
 private theorem cross_nonneg (f : P n → ℤ) (i j : P n) (h : disp f j ≤ disp f i) :
     0 ≤ cross f i j := by
-  by_contra! hneg
-  have hh := mul_le_mul_of_nonneg_right (show cross f i j ≤ -1 by omega) (npos n).le
-  rw [cross_mul, neg_one_mul] at hh
-  have ha := ix_bounds (res n (f i-f j))
-  have hb := ix_bounds (res n (ix i-ix j))
-  omega
+  unfold cross
+  exact sub_nonneg.mpr (Int.ediv_le_ediv (npos n) (by unfold disp at h; omega))
 
 private theorem cross_le_one (f : P n → ℤ) (hf : good f) (i j : P n)
     (h : disp f i-disp f j ≤ N n+1) : cross f i j ≤ 1 := by
@@ -320,9 +305,7 @@ private theorem adjust (f : P n → ℤ) (hf : good f) (hb : spread f (N n+1)) :
           And.intro (cross_nonneg f j b (hmin j)) (cross_le_one f hf j b (hb j b))
 
 private theorem res_add (x y : ℤ) : res n (ix (res n x)+y) = res n (x+y) := by
-  conv_rhs => rw [← decomp (n := n) x]
-  rw [show ix (res n x)+x/N n*N n+y = (ix (res n x)+y)+x/N n*N n by ring,
-    res_shift]
+  rw [res_eq_iff,ix_res,Int.emod_add_emod]
 
 private def rot (n : ℕ) (a : ℤ) : Equiv.Perm (P n) where
   toFun i := res n (ix i+a)
@@ -382,26 +365,14 @@ private theorem ix_one (hn : 0 < n) : ix (1 : P n) = 1 := by
   rfl
 
 private theorem zero_ne_one (hn : 0 < n) : (0 : P n) ≠ 1 := by
-  intro h
-  have hh := congrArg ix h
-  rw [ix_one hn] at hh
-  norm_num at hh
+  exact fun h => by have := (congrArg ix h).trans (ix_one hn); change (0:ℤ)=1 at this; omega
 
 private theorem ix_div (i j : P n) :
     (ix i-ix j)/N n = if i < j then -1 else 0 := by
   have hi := ix_bounds i
   have hj := ix_bounds j
-  split_ifs with h
-  · change i.val < j.val at h
-    apply div_unique
-    simp only [neg_one_mul]
-    unfold ix at *
-    omega
-  · change ¬i.val < j.val at h
-    apply div_unique
-    simp only [zero_mul, sub_zero]
-    unfold ix at *
-    omega
+  split_ifs with h <;> simp only [Fin.lt_def] at h <;> apply div_unique <;> simp only [neg_one_mul,zero_mul] <;>
+    unfold ix at * <;> omega
 
 private theorem swap_corr (hn : 0 < n) (i j : P n) :
     (ix i-ix j)/N n - (ix (sw n i)-ix (sw n j))/N n =
@@ -413,17 +384,7 @@ private theorem swap_corr (hn : 0 < n) (i j : P n) :
     change ((1 : P n).val : ℤ) = 1 at h
     omega
   have classify (x : P n) : x = 0 ∨ x = 1 ∨ (x ≠ 0 ∧ x ≠ 1 ∧ 1 < x) := by
-    by_cases h₀ : x = 0
-    · exact Or.inl h₀
-    by_cases h₁ : x = 1
-    · exact Or.inr (Or.inl h₁)
-    refine Or.inr (Or.inr ⟨h₀,h₁,?_⟩)
-    have hz : x.val ≠ 0 := fun h => h₀ (Fin.ext h)
-    have ho : x.val ≠ 1 := fun h => h₁ (Fin.ext (by
-      rw [Fin.val_one', Nat.mod_eq_of_lt (by omega)]
-      exact h))
-    change (1 : P n).val < x.val
-    rw [Fin.val_one', Nat.mod_eq_of_lt (by omega)]
+    simp only [Ne,Fin.ext_iff,Fin.lt_def,Fin.val_zero,Fin.val_one',Nat.mod_eq_of_lt (show 1<n+1 by omega)]
     omega
   rcases classify i with rfl | rfl | ⟨hi₀, hi₁, hi⟩ <;>
     rcases classify j with rfl | rfl | ⟨hj₀, hj₁, hj⟩
@@ -488,22 +449,12 @@ private theorem total_swap (hn : 0 < n) (f : P n → ℤ) (hf : good f) :
       simp only [Fin.val_zero]
       omega
   have hne : f 0 ≠ f 1 := fun h => hh (hf (congrArg (res n) h))
-  have hd := div_bounds (n := n) (f 0-f 1)
-  have hpos := npos n
-  by_cases h : f 1 < f 0
-  · have hc' : 1 ≤ c := by
-      rw [hc]
-      have := Int.ediv_nonneg (show 0 ≤ f 0-f 1 by omega) hpos.le
-      omega
-    rw [if_pos h, abs_of_nonneg (show 0 ≤ c-1 by omega), abs_of_nonneg (show 0 ≤ c by omega)]
-    ring
-  · have hc' : c ≤ 0 := by
-      rw [hc]
-      by_contra! hgt
-      have hm := mul_nonneg (show 0 ≤ (f 0-f 1)/N n by omega) hpos.le
-      omega
-    rw [if_neg h, abs_of_nonpos (show c-1 ≤ 0 by omega), abs_of_nonpos hc']
-    ring
+  have hpos : f 1 < f 0 ↔ 1 ≤ c := by
+    rw [hc]
+    have := Int.ediv_nonneg_iff_of_pos (a:=f 0-f 1) (npos n)
+    omega
+  rw [abs_eq_max_neg,abs_eq_max_neg]
+  split <;> omega
 
 private def act (w : List Move) (i : P n) :=
   w.foldl (fun x m => step m x) i
@@ -561,17 +512,12 @@ private theorem sw_good (f : P n → ℤ) (hf : good f) : good (f ∘ sw n) :=
 
 private theorem sw_bound (hn : 0 < n) (i : P n) :
     -1 ≤ ix (sw n i)-ix i ∧ ix (sw n i)-ix i ≤ 1 := by
-  by_cases h₀ : i = 0
-  · subst i
-    rw [show sw n 0 = 1 from Equiv.swap_apply_left _ _, ix_one hn]
-    change (-1 : ℤ) ≤ 1 - 0 ∧ 1 - 0 ≤ 1
-    decide
-  by_cases h₁ : i = 1
-  · subst i
-    rw [show sw n 1 = 0 from Equiv.swap_apply_right _ _, ix_one hn]
-    change (-1 : ℤ) ≤ 0 - 1 ∧ 0 - 1 ≤ 1
-    decide
-  simp [sw, Equiv.swap_apply_of_ne_of_ne h₀ h₁]
+  have a : ix (0 : P n) = 0 := rfl
+  rcases eq_or_ne i 0 with rfl|h
+  · rw [sw,Equiv.swap_apply_left,a,ix_one hn];decide
+  rcases eq_or_ne i 1 with rfl|k
+  · rw [sw,Equiv.swap_apply_right,a,ix_one hn];decide
+  simp [sw,Equiv.swap_apply_of_ne_of_ne h k]
 
 private theorem lift_word (hn : 0 < n) (w : List Move) :
     ∃ f : P n → ℤ, good f ∧ spread f (width n) ∧
@@ -632,18 +578,9 @@ private theorem no_descent (hn : 0 < n) (f : P n → ℤ) (hf : good f)
   have hm : Monotone (fun x : ℤ => evalAt f x-x) := by
     apply monotone_int_of_le_succ
     intro x
-    have hh := le_of_not_gt (h x)
-    rw [pull_eval, pull_eval, ix_one hn] at hh
-    change evalAt f (0+x) ≤ evalAt f (1+x) at hh
-    rw [zero_add, add_comm 1 x] at hh
-    have hne : evalAt f x ≠ evalAt f (x+1) := by
-      intro he
-      apply zero_ne_one hn
-      apply (pull_good f hf x)
-      change res n (pull f x 0) = res n (pull f x 1)
-      rw [pull_eval, pull_eval, ix_one hn]
-      change res n (evalAt f (0+x)) = res n (evalAt f (1+x))
-      rw [zero_add, add_comm 1 x, he]
+    have t : pull f x 0 < pull f x 1 :=
+      lt_of_le_of_ne (le_of_not_gt (h x)) fun e => zero_ne_one hn (pull_good f hf x (congrArg (res n) e))
+    rw [pull_eval,pull_eval,ix_one hn,show ix (0:P n)=0 from rfl,zero_add,add_comm 1] at t
     omega
   have hN : evalAt f (N n)-N n = evalAt f 0 := by
     have he := evalAt_shift f 0 1
@@ -698,33 +635,13 @@ private theorem abs_cross_pair (f : P n → ℤ) (hf : good f) (hb : spread f (N
   have hpos := cross_le_one f hf i j (hb i j)
   have hneg := cross_le_one f hf j i (hb j i)
   rw [cross_flip f hf i j] at hneg
-  have hN : f j-f i ≠ N n := by
-    intro he
-    apply diff_mod_ne f hf (ne_of_lt h)
-    rw [show f i-f j = 0+(-1)*N n by rw [neg_one_mul, zero_add]; omega,
-      Int.add_mul_emod_self_right]
-    exact Int.zero_emod _
+  have nz := diff_mod_ne f hf (ne_of_lt h).symm
+  have hN : f j-f i ≠ N n := by intro he; simp [he] at nz
   have hzero : cross f i j = 0 ↔ 0 < f j-f i ∧ f j-f i < N n := by
-    rw [hc]
-    constructor
-    · intro he
-      have hh := div_bounds (n := n) (f i-f j)
-      have hd : (f i-f j)/N n = -1 := by omega
-      rw [hd, neg_one_mul] at hh
-      omega
-    · intro he
-      have hd : (f i-f j)/N n = -1 := by
-        apply div_unique
-        rw [neg_one_mul]
-        omega
-      omega
-  unfold pairScore
-  by_cases hh : f j-f i ≤ 0 ∨ N n ≤ f j-f i
-  · have hne : cross f i j ≠ 0 := fun h0 => by have := hzero.mp h0; omega
-    rw [if_pos ⟨h,hh⟩, abs_eq_max_neg]
+    rw [hc,add_eq_zero_iff_eq_neg,Int.ediv_eq_iff_of_pos (npos n),neg_one_mul]
     omega
-  · have h0 := hzero.mpr (by omega)
-    rw [if_neg (fun h' => hh h'.2), h0, abs_zero]
+  simp only [pairScore,h,true_and,abs_eq_max_neg]
+  split <;> omega
 
 private theorem total_eq_pair (f : P n → ℤ) (hf : good f) (hb : spread f (N n+1)) :
     total f = 2*(∑ i, ∑ j, pairScore f i j) := by
@@ -788,21 +705,9 @@ private theorem total_short (π : Equiv.Perm (P n)) (s : P n) :
 
 private theorem eq_of_res_close {x y : ℤ} (h : res n x = res n y)
     (hlo : -N n < x-y) (hhi : x-y < N n) : x = y := by
-  have hx := decomp (n := n) x
-  have hy := decomp (n := n) y
-  rw [h] at hx
-  let k := x/N n-y/N n
-  have hk : k*N n = x-y := by dsimp [k]; rw [sub_mul]; omega
-  have hn := npos n
-  rcases lt_trichotomy k 0 with hneg | heq | hpos
-  · have hh := mul_le_mul_of_nonneg_right (show k ≤ -1 by omega) hn.le
-    rw [hk, neg_one_mul] at hh
-    omega
-  · rw [heq, zero_mul] at hk
-    omega
-  · have hh := mul_le_mul_of_nonneg_right (show 1 ≤ k by omega) hn.le
-    rw [one_mul, hk] at hh
-    omega
+  have d := Int.emod_eq_emod_iff_emod_sub_eq_zero.mp (res_eq_iff.mp h)
+  exact Int.eq_of_sub_eq_zero (Int.eq_zero_of_dvd_of_natAbs_lt_natAbs
+    (Int.dvd_of_emod_eq_zero d) (by omega))
 
 -- Center the displacement interval so that every route is shorter than half a period.
 private theorem center (π : Equiv.Perm (P n)) (f : P n → ℤ)
@@ -861,11 +766,7 @@ private theorem solution_aux (n : ℕ) (π : Equiv.Perm (P n)) :
     rw [hp]
     refine ⟨⟨[], ?_, rfl⟩, fun _ _ => Nat.zero_le _⟩
     intro i
-    change i = π i
-    apply Fin.ext
-    have := i.isLt
-    have := (π i).isLt
-    omega
+    exact Fin.ext (show i.val = (π i).val by omega)
 
 end OMA_Helpers
 

@@ -1,0 +1,23 @@
+{
+ "id": "schur-van-der-waerden-number-sw-14",
+ "title": "The Schur-van der Waerden number $SW(14)$: is it $379$?",
+ "statement": "For an integer $t \\ge 2$, let $SW(t)$ be the least positive integer $N$ such that every red/blue colouring of $\\{1, \\dots, N\\}$ contains either\n\n* red $x, y, z$ with $x + y = z$ (the case $x = y$ is allowed), or\n* a blue $t$-term arithmetic progression (common difference at least $1$).\n\n**Question.** Is $SW(14) = 379$? If not, what is $SW(14)$?\n\n**What is known.** $SW(14) \\ge 379$: colour $n \\in \\{1, \\dots, 378\\}$ red exactly when $n$ is congruent modulo $29$ to one of $1, 3, 7, 12, 17, 22, 26, 28$ (posted by the reviewer jswiergo); direct enumeration finds no red Schur triple and no blue $14$-term progression. The sources below give no upper bound close to this. An answer *yes* needs a proof that every colouring of $\\{1, \\dots, 379\\}$ contains one of the two patterns, for example a checkable unsatisfiability certificate. An answer *no* only needs one colouring of $\\{1, \\dots, 379\\}$ that avoids both.\n\n**Smaller values.** $SW(2), \\dots, SW(12) = 4, 8, 17, 25, 38, 57, 93, 107, 123, 174, 321$ are certified. $SW(13) \\ge 350$, and solver runs reported in the review of the proposal suggest equality, without a posted certificate. For the next case, $SW(15) \\ge 575$ (red residues $3, 7, 11, 12, 13, 28, 29, 30, 34, 38$ modulo $41$). The growth of $SW(t)$ is a separate problem, listed as schur-van-der-waerden-hybrid-numbers.",
+ "why_open": "The proposer posed this family in December 2026; his preprint certifies the values up to $t = 12$. The review of the proposal reports that exhaustive search over periodic colourings of period at most $60$ gives nothing better than period $29$ for $t = 14$, and that SAT runs for $N = 379$ to $401$ did not finish.",
+ "references": [
+  "https://doi.org/10.5281/zenodo.25464329",
+  "https://github.com/lefttosolve2/open-math-agents/pull/275451",
+  "https://eudml.org/doc/145475",
+  "https://zbmath.org/?q=an:53.0073.12",
+  "https://doi.org/10.1090/stml/073",
+  "https://doi.org/10.1016/0012-365X%2879%2990090-6"
+ ],
+ "fields": [
+  "Combinatorics",
+  "Number Theory"
+ ],
+ "authors": [
+  "Kevin Buehler, with AI assistance"
+ ],
+ "year": 2026,
+ "proposer": "kbuehler17"
+}

@@ -16,7 +16,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_460173.main := by
     · intro h
       rw [h] at h1
       simp at h1
-  · simp only [Complex.sub_re, Complex.one_re]
-    linarith
-  · simp only [Complex.sub_re, Complex.one_re]
+  all_goals
+    simp only [Complex.sub_re, Complex.one_re]
     linarith

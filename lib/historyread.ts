@@ -12,7 +12,7 @@ export { progressOf } from "@/lib/historycore";
 /** The dated changes of a problem's statement: one small static file made at the build (scripts/history_shards.mjs), read when the
  * page is made. No database, no GitHub, nothing kept in memory; the two review files are those lib/outcome.ts already loads. */
 const WAIT_MS = 1500;
-async function shard(id: string): Promise<unknown> {
+export async function shard(id: string): Promise<unknown> {
   const assets = (env as { ASSETS?: { fetch(url: string, init?: RequestInit): Promise<Response> } }).ASSETS;
   if (!assets) return null;
   // (the binding reads the path only; the development server also wants a host it knows)

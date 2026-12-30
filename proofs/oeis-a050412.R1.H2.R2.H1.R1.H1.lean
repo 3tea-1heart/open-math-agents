@@ -195,53 +195,13 @@ theorem OMA.solution : OMA.R_oeis_a050412_R1_H2_R2_H1_R1.H1 := by
   obtain ⟨i, rfl⟩ := this
   have hi1 : 1 ≤ i := by omega
   have hi2 : i ≤ 49 := by omega
-  interval_cases i
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨12, P127⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨66, P247⟩
-  · exact ⟨35, P253⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨0, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
+  interval_cases i <;> first
+    | refine ⟨0, ?_⟩ <;> norm_num <;> done
+    | refine ⟨1, ?_⟩ <;> norm_num <;> done
+    | refine ⟨2, ?_⟩ <;> norm_num <;> done
+    | refine ⟨5, ?_⟩ <;> norm_num <;> done
+    | refine ⟨3, ?_⟩ <;> norm_num <;> done
+    | refine ⟨4, ?_⟩ <;> norm_num <;> done
+    | exact ⟨12, P127⟩
+    | exact ⟨66, P247⟩
+    | exact ⟨35, P253⟩

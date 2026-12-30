@@ -10,7 +10,7 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -601,9 +601,18 @@ class HandoffTest(unittest.TestCase):
             children.append(child)
             return child
 
-        with patch.object(handoff, 'MAX_REPO_FILES', 2), patch.object(handoff, 'COMPACT_SECONDS', .1), \
+        # The time limit passes on this clock, not on the machine's: it stands still until the child has started (however
+        # long that takes), and each look at it after that is 600 s later than the last one.
+        clock, now = Mock(wraps=time), [0]
+
+        def monotonic():
+            now[0] += 600 if children else 0
+            return now[0]
+
+        clock.monotonic.side_effect = monotonic
+        with patch.object(handoff, 'MAX_REPO_FILES', 2), patch.object(handoff, 'time', clock), \
                 patch.object(handoff, '_command', return_value=[sys.executable, '-I', '-c',
-                                                               'import time; time.sleep(10)']), \
+                                                               'import time; time.sleep(120)']), \
                 patch.object(handoff.subprocess, 'Popen', side_effect=spawn):
             handoff.check_repo_capacity(self.consumer)
         self.assertEqual(len(children), 1)

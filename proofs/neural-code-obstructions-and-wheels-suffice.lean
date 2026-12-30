@@ -1,1338 +1,1237 @@
 import OMAStatements.S_neural_code_obstructions_and_wheels_suffice
 import Mathlib
 
-namespace NCQ
+/-!
+# Local obstructions and wheels do not explain every non-convex neural code
 
-open Set
+We refute the statement with an explicit code on 8 neurons with 16 codewords and 5 maximal codewords. The neurons are four
+petals `0, 1, 2, 3`, a rim `4` and three covering neurons `5, 6, 7`. The maximal codewords are `0123`, `04567`, `1467`,
+`2457`, `3456`.
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+* Not convex (`not_convex`). In a convex open realization take points `p₁, p₂, p₃` in the atoms of `1467`, `2457`, `3456`.
+  Their triangle lies in `U₄`, hence is covered by `U₅, U₆, U₇`, and each two of these contain a common vertex, so some
+  point `q` of the triangle lies in all three (`common_point`) and therefore in `U₀`. The four petals meet pairwise exactly
+  in the atom `E` of `0123`, which misses `U₄`. But a point of one petal that is a convex combination of points of the other
+  petals forces the convex hull of those points to meet `E` (`sunflower`), a contradiction.
+* No local obstruction (`no_local_obstruction`). Every nonempty face outside the code has a link that is a cone, except the
+  rim `{4}`, whose link folds onto a simplex.
+* No wheel (`no_wheel`). W(i) and W(ii) leave only wheels whose spokes are three different petals. There is a realization
+  in the plane in which the petals, seen inside the rim, are a small triangle in the middle of a triangle and three small
+  corners; the rim and the covering neurons are convex and no line meets three petals inside the rim. When the rim of the
+  wheel consists of petals only, a realization on a line is used.
 
-lemma seg_in {A : Set E} (hA : IsOpen A) (hc : Convex ℝ A) {y z : E} {u t : ℝ}
-    (hu : 0 ≤ u) (hut : u < t) (hy : y ∈ A)
-    (h : AffineMap.lineMap y z t ∈ closure A) : AffineMap.lineMap y z u ∈ A := by
-  have ht : 0 < t := lt_of_le_of_lt hu hut
-  have key := hc.combo_interior_closure_mem_interior (x := y) (y := AffineMap.lineMap y z t)
-    (by rwa [hA.interior_eq]) h (a := 1 - u / t) (b := u / t)
-    (by rw [sub_pos, div_lt_one ht]; exact hut) (by positivity) (by ring)
-  rw [hA.interior_eq] at key
-  convert key using 1
-  simp only [AffineMap.lineMap_apply_module]
-  have e : u = u / t * t := by field_simp
-  rw [smul_add, smul_smul, smul_smul, ← add_assoc, ← add_smul, ← e]
-  congr 2
-  linear_combination -e
+So a configuration with four spokes can obstruct convexity although no three of its spokes form a wheel.
+-/
 
-lemma mem_closure_left {S : Set E} {y z : E} {a t : ℝ} (ha : a < t)
-    (h : ∀ u, a ≤ u → u < t → AffineMap.lineMap y z u ∈ S) :
-    AffineMap.lineMap y z t ∈ closure S := by
-  have hcont : Continuous (fun u : ℝ => (AffineMap.lineMap y z u : E)) :=
-    AffineMap.lineMap_continuous
-  have h1 : t ∈ closure (Ico a t) := by
-    rw [closure_Ico ha.ne]; exact ⟨ha.le, le_rfl⟩
-  refine closure_mono ?_ (image_closure_subset_closure_image hcont ⟨t, h1, rfl⟩)
-  rintro _ ⟨u, hu, rfl⟩
-  exact h u hu.1 hu.2
+namespace OMA.FourSpokes
 
-/-- Two convex open sets that both have the point `P` of an open set `Z` in their closure and that
-meet, also meet inside `Z`. -/
-lemma meet_near {Z P Q : Set E} (hZ : IsOpen Z) (hP : IsOpen P) (hQ : IsOpen Q)
-    (cP : Convex ℝ P) (cQ : Convex ℝ Q) {w e : E} (hw : w ∈ Z) (hwP : w ∈ closure P)
-    (hwQ : w ∈ closure Q) (eP : e ∈ P) (eQ : e ∈ Q) : ∃ v, v ∈ Z ∧ v ∈ P ∧ v ∈ Q := by
-  by_contra hne
-  push_neg at hne
-  have h1 : AffineMap.lineMap e w (1 : ℝ) ∈ closure Zᶜ := by
-    refine mem_closure_left zero_lt_one fun u h0 h1 hu => ?_
-    exact hne _ hu (seg_in hP cP h0 h1 eP (by simpa using hwP))
-      (seg_in hQ cQ h0 h1 eQ (by simpa using hwQ))
-  rw [hZ.isClosed_compl.closure_eq] at h1
-  exact h1 (by simpa using hw)
-
-/-- The geometric core: a point of `Z` that is a limit of `Z ∩ A \ B` and of `Z ∩ B \ A`. -/
-lemma exists_limit {Z A B : Set E} (hA : IsOpen A) (hB : IsOpen B)
-    (cZ : Convex ℝ Z) (cA : Convex ℝ A) (cB : Convex ℝ B) {c d x : E}
-    (cz : c ∈ Z) (ca : c ∈ A) (dz : d ∈ Z) (db : d ∈ B) (xz : x ∈ Z) (xa : x ∈ A) (xb : x ∈ B)
-    (hcd : ∀ v ∈ segment ℝ c d, v ∈ A → v ∉ B) :
-    ∃ w ∈ Z, w ∈ closure (Z ∩ (A \ B)) ∧ w ∈ closure (Z ∩ (B \ A)) := by
-  let f : ℝ × ℝ → E := fun r =>
-    AffineMap.lineMap (AffineMap.lineMap x c r.1 : E) (AffineMap.lineMap x d r.1 : E) r.2
-  have hf : Continuous f := by
-    simp only [f, AffineMap.lineMap_apply_module]
-    fun_prop
-  -- the uncovered parameters form a nonempty compact set
-  let K : Set (ℝ × ℝ) := (Icc 0 1 ×ˢ Icc 0 1) ∩ f ⁻¹' (A ∪ B)ᶜ
-  have hK : IsCompact K :=
-    (isCompact_Icc.prod isCompact_Icc).inter_right ((hA.union hB).isClosed_compl.preimage hf)
-  have hKne : K.Nonempty := by
-    by_contra hne
-    have hcov : segment ℝ c d ⊆ A ∪ B := by
-      intro v hv
-      rw [segment_eq_image_lineMap] at hv
-      obtain ⟨t, ht, rfl⟩ := hv
-      by_contra hv
-      exact hne ⟨(1, t), ⟨⟨by simp, ht⟩, by simpa [f] using hv⟩⟩
-    obtain ⟨v, hv, hva, hvb⟩ := (convex_segment c d).isPreconnected A B hA hB hcov
-      ⟨c, left_mem_segment ℝ c d, ca⟩ ⟨d, right_mem_segment ℝ c d, db⟩
-    exact hcd v hv hva hvb
-  obtain ⟨⟨s, t⟩, ⟨⟨hs, ht⟩, hst⟩, hmin⟩ := hK.exists_isMinOn hKne continuous_fst.continuousOn
-  simp only [mem_Icc] at hs ht
-  have hstA : f (s, t) ∉ A := fun h => hst (Or.inl h)
-  have hstB : f (s, t) ∉ B := fun h => hst (Or.inr h)
-  have hs0 : 0 < s := by
-    rcases hs.1.eq_or_lt with h | h
-    · subst h
-      exact absurd (by simpa [f] using xa) hstA
-    · exact h
-  have hbefore : ∀ s' t', 0 ≤ s' → s' < s → 0 ≤ t' → t' ≤ 1 → f (s', t') ∈ A ∪ B := by
-    intro s' t' h1 h2 h3 h4
-    by_contra h
-    have := hmin (show (s', t') ∈ K from ⟨⟨⟨h1, h2.le.trans hs.2⟩, ⟨h3, h4⟩⟩, h⟩)
-    simp only [mem_setOf_eq] at this
-    linarith
-  have hclos : ∀ t', 0 ≤ t' → t' ≤ 1 → f (s, t') ∈ closure A ∨ f (s, t') ∈ closure B := by
-    intro t' h3 h4
-    have h1 : s ∈ closure (Ico 0 s) := by
-      rw [closure_Ico hs0.ne]; exact ⟨hs0.le, le_rfl⟩
-    have hg : Continuous fun s' : ℝ => f (s', t') := by fun_prop
-    have h2 : f (s, t') ∈ closure (A ∪ B) := by
-      refine closure_mono ?_ (image_closure_subset_closure_image hg ⟨s, h1, rfl⟩)
-      rintro _ ⟨u, hu, rfl⟩
-      exact hbefore u t' hu.1 hu.2 h3 h4
-    rwa [closure_union] at h2
-  set y : E := AffineMap.lineMap x c s with hy
-  set z : E := AffineMap.lineMap x d s with hz
-  have ya : y ∈ A := cA.lineMap_mem xa ca hs
-  have yz : y ∈ Z := cZ.lineMap_mem xz cz hs
-  have zb : z ∈ B := cB.lineMap_mem xb db hs
-  have zz : z ∈ Z := cZ.lineMap_mem xz dz hs
-  have fdef : ∀ r, f (s, r) = AffineMap.lineMap y z r := fun r => rfl
-  have frev : ∀ r, f (s, r) = AffineMap.lineMap z y (1 - r) := fun r => by
-    rw [fdef, AffineMap.lineMap_apply_one_sub]
-  have fZ : ∀ r, 0 ≤ r → r ≤ 1 → f (s, r) ∈ Z := fun r h0 h1 => cZ.lineMap_mem yz zz ⟨h0, h1⟩
-  -- a point in the closure of `A` puts every earlier point in `A`; likewise for `B` and later
-  have goA : ∀ u r, 0 ≤ u → u < r → f (s, r) ∈ closure A → f (s, u) ∈ A :=
-    fun u r h0 h1 h => seg_in hA cA h0 h1 ya h
-  have goB : ∀ u r, u ≤ 1 → r < u → f (s, r) ∈ closure B → f (s, u) ∈ B := by
-    intro u r h0 h1 h
-    rw [frev] at h ⊢
-    exact seg_in hB cB (by linarith) (by linarith) zb h
-  have t0 : 0 < t := by
-    rcases ht.1.eq_or_lt with h | h
-    · subst h
-      exact absurd (by simpa [f] using ya) hstA
-    · exact h
-  have t1 : t < 1 := by
-    rcases ht.2.eq_or_lt with h | h
-    · subst h
-      exact absurd (by simpa [f] using zb) hstB
-    · exact h
-  have left : ∀ u, 0 ≤ u → u < t → f (s, u) ∈ Z ∩ (A \ B) := by
-    intro u h0 h1
-    refine ⟨fZ u h0 (by linarith), ?_, fun h => hstB (goB t u ht.2 h1 (subset_closure h))⟩
-    rcases hclos ((u + t) / 2) (by linarith) (by linarith) with h | h
-    · exact goA u _ h0 (by linarith) h
-    · exact absurd (goB t _ ht.2 (by linarith) h) hstB
-  have right : ∀ u, t < u → u ≤ 1 → f (s, u) ∈ Z ∩ (B \ A) := by
-    intro u h0 h1
-    refine ⟨fZ u (by linarith) h1, ?_, fun h => hstA (goA t u ht.1 h0 (subset_closure h))⟩
-    rcases hclos ((u + t) / 2) (by linarith) (by linarith) with h | h
-    · exact absurd (goA t _ ht.1 (by linarith) h) hstA
-    · exact goB u _ h1 (by linarith) h
-  refine ⟨f (s, t), fZ t ht.1 ht.2, mem_closure_left t0 left, ?_⟩
-  rw [frev]
-  refine mem_closure_left (a := 0) (by linarith) fun u h0 h1 => ?_
-  have := right (1 - u) (by linarith) (by linarith)
-  rwa [frev, sub_sub_cancel] at this
-
-/-- The general non-convexity criterion, for convex open sets `Z A B G P Q`. -/
-theorem criterion {Z A B G P Q : Set E}
-    (hZ : IsOpen Z) (hA : IsOpen A) (hB : IsOpen B) (hP : IsOpen P) (hQ : IsOpen Q)
-    (cZ : Convex ℝ Z) (cA : Convex ℝ A) (cB : Convex ℝ B) (cG : Convex ℝ G)
-    (cP : Convex ℝ P) (cQ : Convex ℝ Q)
-    (h1 : ∀ v, v ∈ Z → v ∈ A → v ∉ B → v ∈ P)
-    (h2 : ∀ v, v ∈ Z → v ∈ B → v ∉ A → v ∈ Q)
-    (h3 : ∀ v, v ∈ Z → v ∈ A → v ∈ B → v ∉ G)
-    (h4 : ∀ v, v ∈ Z → v ∈ P → v ∉ Q)
-    {c d x e : E} (cz : c ∈ Z) (ca : c ∈ A) (cg : c ∈ G) (dz : d ∈ Z) (db : d ∈ B) (dg : d ∈ G)
-    (xz : x ∈ Z) (xa : x ∈ A) (xb : x ∈ B) (ep : e ∈ P) (eq : e ∈ Q) : False := by
-  obtain ⟨w, wz, w1, w2⟩ := exists_limit hA hB cZ cA cB cz ca dz db xz xa xb
-    fun v hv va vb => h3 v (cZ.segment_subset cz dz hv) va vb (cG.segment_subset cg dg hv)
-  obtain ⟨v, vz, vp, vq⟩ := meet_near hZ hP hQ cP cQ wz
-    (closure_mono (fun v hv => h1 v hv.1 hv.2.1 hv.2.2) w1)
-    (closure_mono (fun v hv => h2 v hv.1 hv.2.1 hv.2.2) w2) ep eq
-  exact h4 v vz vp vq
-
-end NCQ
-
-namespace OMA_H_O
 open OMA.S_neural_code_obstructions_and_wheels_suffice
-open scoped RealInnerProductSpace
 
-/-- A facet of the neural complex is an inclusion-maximal word of the code. -/
-def IsFacet {n : ℕ} (C : Set (Finset (Fin n))) (F : Finset (Fin n)) : Prop :=
-  F ∈ C ∧ ∀ c ∈ C, F ⊆ c → c = F
+/-- The code: petals `0,1,2,3`, rim `4`, cover `5,6,7`. -/
+def words : Finset (Finset (Fin 8)) :=
+  {∅, {0, 1, 2, 3}, {0}, {1}, {2}, {3}, {0, 4, 5, 6, 7}, {1, 4, 6, 7}, {2, 4, 5, 7}, {3, 4, 5, 6},
+    {4, 6, 7}, {4, 5, 7}, {4, 5, 6}, {4, 5}, {4, 6}, {4, 7}}
 
-abbrev E (d : ℕ) := EuclideanSpace ℝ (Fin d)
+/-- The code as a set. -/
+def code : Set (Finset (Fin 8)) := {w | w ∈ words}
 
-/-- Linear coordinates splitting off two extra dimensions. -/
-lemma coords (d : ℕ) : ∃ (P : E (d+2) →ₗ[ℝ] E d) (y s : E (d+2) →ₗ[ℝ] ℝ),
-    ∀ (x : E d) (a b : ℝ), ∃ w, P w = x ∧ y w = a ∧ s w = b := by
-  refine ⟨(WithLp.linearEquiv 2 ℝ (Fin d → ℝ)).symm.toLinearMap ∘ₗ
-    LinearMap.funLeft ℝ ℝ (Fin.castAdd 2) ∘ₗ (WithLp.linearEquiv 2 ℝ (Fin (d+2) → ℝ)).toLinearMap,
-    LinearMap.proj (Fin.natAdd d 0) ∘ₗ (WithLp.linearEquiv 2 ℝ (Fin (d+2) → ℝ)).toLinearMap,
-    LinearMap.proj (Fin.natAdd d 1) ∘ₗ (WithLp.linearEquiv 2 ℝ (Fin (d+2) → ℝ)).toLinearMap, ?_⟩
-  intro x a b
-  refine ⟨WithLp.toLp 2 (Fin.append x.ofLp ![a, b]), ?_, ?_, ?_⟩
-  · ext i
-    simp [LinearMap.funLeft_apply]
-  · simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearEquiv.coe_coe,
-      WithLp.linearEquiv_apply]
-    exact (Fin.append_right x.ofLp ![a, b] 0)
-  · simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearEquiv.coe_coe,
-      WithLp.linearEquiv_apply]
-    exact (Fin.append_right x.ofLp ![a, b] 1)
-
-section Lift
-variable {n d : ℕ} (C : Set (Finset (Fin n))) (U : Fin n → Set (E d))
-  (t t' : Finset (Fin n)) (P : E (d+2) →ₗ[ℝ] E d) (y s : E (d+2) →ₗ[ℝ] ℝ)
-  (q : Finset (Fin n) → E d) (k : Finset (Fin n) → ℕ) (ε : Finset (Fin n) → ℝ)
-
-def dome : Set (E (d+2)) := {w | ‖P w‖ ^ 2 + (y w) ^ 2 < s w}
-
-/-- Complement of a closed cap: an open half-space. -/
-def off (c : Finset (Fin n)) : Set (E (d+2)) :=
-  {w | 2 * ⟪q c, P w⟫ + 2 * k c * y w - ‖q c‖ ^ 2 - (k c : ℝ) ^ 2 + ε c < s w}
-
-def slab (c : Finset (Fin n)) : Set (E (d+2)) := {w | -(k c : ℝ) - 1 < s w ∧ s w < -(k c : ℝ)}
-
-/-- The lifted realization. -/
-def lift (i : Fin n) : Set (E (d+2)) :=
-  {w | (w ∈ dome P y s ∧ P w ∈ region U t' ∧ P w ∈ U i ∧
-      ∀ c ∈ C, t ⊆ c → i ∉ c → w ∈ off P y s q k ε c) ∨
-    ∃ c ∈ C, ¬ t ⊆ c ∧ i ∈ c ∧ w ∈ slab s k c}
-
-lemma dome_pos {w} (h : w ∈ dome P y s) : 0 < s w := by
-  have : ‖P w‖ ^ 2 + (y w) ^ 2 < s w := h
-  nlinarith [sq_nonneg ‖P w‖, sq_nonneg (y w)]
-
-lemma slab_neg {w c} (h : w ∈ slab s k c) : s w < 0 := by
-  have h2 := h.2
-  have : (0:ℝ) ≤ k c := Nat.cast_nonneg _
-  linarith
-
-lemma slab_inj (hk : Function.Injective k) {w c c'} (h : w ∈ slab s k c) (h' : w ∈ slab s k c') :
-    c = c' := by
-  apply hk
-  obtain ⟨h1, h2⟩ := h
-  obtain ⟨h3, h4⟩ := h'
-  have a : (k c : ℝ) < k c' + 1 := by linarith
-  have b : (k c' : ℝ) < k c + 1 := by linarith
-  have a' : k c < k c' + 1 := by exact_mod_cast a
-  have b' : k c' < k c + 1 := by exact_mod_cast b
-  omega
-
-lemma cap_dist {w c} (h : w ∈ dome P y s) (h' : w ∉ off P y s q k ε c) :
-    ‖P w - q c‖ ^ 2 + (y w - k c) ^ 2 < ε c := by
-  have h1 : ‖P w‖ ^ 2 + (y w) ^ 2 < s w := h
-  have h2 : s w ≤ 2 * ⟪q c, P w⟫ + 2 * k c * y w - ‖q c‖ ^ 2 - (k c : ℝ) ^ 2 + ε c := not_lt.mp h'
-  rw [norm_sub_sq_real, real_inner_comm]
-  nlinarith
-
-lemma cap_inj (hk : Function.Injective k) (hε : ∀ c, ε c ≤ 1/9) {w c c'} (h : w ∈ dome P y s)
-    (h1 : w ∉ off P y s q k ε c) (h2 : w ∉ off P y s q k ε c') : c = c' := by
-  apply hk
-  have a1 := cap_dist P y s q k ε h h1
-  have a2 := cap_dist P y s q k ε h h2
-  have e1 := hε c
-  have e2 := hε c'
-  have b1 : (y w - k c) ^ 2 < (1/3) ^ 2 := by nlinarith [sq_nonneg ‖P w - q c‖]
-  have b2 : (y w - k c') ^ 2 < (1/3) ^ 2 := by nlinarith [sq_nonneg ‖P w - q c'‖]
-  have c1 := abs_lt_of_sq_lt_sq' b1 (by norm_num)
-  have c2 := abs_lt_of_sq_lt_sq' b2 (by norm_num)
-  have a : (k c : ℝ) < k c' + 1 := by linarith [c1.1, c1.2, c2.1, c2.2]
-  have b : (k c' : ℝ) < k c + 1 := by linarith [c1.1, c1.2, c2.1, c2.2]
-  have a' : k c < k c' + 1 := by exact_mod_cast a
-  have b' : k c' < k c + 1 := by exact_mod_cast b
-  omega
-
-lemma isOpen_region (hU : ∀ i, IsOpen (U i)) (σ : Finset (Fin n)) : IsOpen (region U σ) := by
-  have : region U σ = ⋂ i ∈ σ, U i := by ext x; simp [region]
-  rw [this]
-  exact isOpen_biInter_finset fun i _ => hU i
-
-lemma isOpen_dome : IsOpen (dome P y s) := by
-  have := P.continuous_of_finiteDimensional
-  have := y.continuous_of_finiteDimensional
-  have := s.continuous_of_finiteDimensional
-  exact isOpen_lt (by fun_prop) (by fun_prop)
-
-lemma isOpen_off (c) : IsOpen (off P y s q k ε c) := by
-  have := P.continuous_of_finiteDimensional
-  have := y.continuous_of_finiteDimensional
-  have := s.continuous_of_finiteDimensional
-  exact isOpen_lt (by fun_prop) (by fun_prop)
-
-lemma isOpen_slab (c) : IsOpen (slab s k c) := by
-  have := s.continuous_of_finiteDimensional
-  have h1 : IsOpen {w : E (d+2) | -(k c : ℝ) - 1 < s w} := isOpen_lt (by fun_prop) (by fun_prop)
-  have h2 : IsOpen {w : E (d+2) | s w < -(k c : ℝ)} := isOpen_lt (by fun_prop) (by fun_prop)
-  exact h1.inter h2
-
-lemma isOpen_lift (hU : ∀ i, IsOpen (U i)) (i) : IsOpen (lift C U t t' P y s q k ε i) := by
-  have hP := P.continuous_of_finiteDimensional
-  have : lift C U t t' P y s q k ε i =
-      (dome P y s ∩ (P ⁻¹' region U t' ∩ (P ⁻¹' U i ∩
-        ⋂ c : Finset (Fin n), ⋂ _ : c ∈ C ∧ t ⊆ c ∧ i ∉ c, off P y s q k ε c))) ∪
-      ⋃ c : Finset (Fin n), ⋃ _ : c ∈ C ∧ ¬ t ⊆ c ∧ i ∈ c, slab s k c := by
-    ext w
-    simp [lift, and_assoc]
-  rw [this]
-  refine IsOpen.union ((isOpen_dome P y s).inter (((isOpen_region U hU t').preimage hP).inter
-    (((hU i).preimage hP).inter ?_))) ?_
-  · exact isOpen_iInter_of_finite fun c => isOpen_iInter_of_finite fun _ => isOpen_off P y s q k ε c
-  · exact isOpen_iUnion fun c => isOpen_iUnion fun _ => isOpen_slab s k c
-
-lemma convex_dome : Convex ℝ (dome P y s) := by
-  have h1 : ConvexOn ℝ Set.univ (fun w : E (d+2) => ‖P w‖ ^ 2) := by
-    have := (convexOn_univ_norm (E := E d)).pow (fun _ _ => norm_nonneg _) 2
-    exact this.comp_linearMap P
-  have h2 : ConvexOn ℝ Set.univ (fun w : E (d+2) => (y w) ^ 2) := by
-    have : ConvexOn ℝ Set.univ (fun x : ℝ => x ^ 2) := even_two.convexOn_pow
-    exact this.comp_linearMap y
-  have h3 : ConcaveOn ℝ Set.univ (fun w : E (d+2) => s w) := s.concaveOn convex_univ
-  have := ((h1.add h2).sub h3).convex_lt 0
-  have e : dome P y s = {w | w ∈ Set.univ ∧ (((fun w => ‖P w‖ ^ 2) + fun w => (y w) ^ 2) -
-      fun w => s w) w < 0} := by
-    ext w
-    simp [dome]
-  rw [e]
-  exact this
-
-lemma convex_off (c) : Convex ℝ (off P y s q k ε c) := by
-  intro u hu v hv a b ha hb hab
-  simp only [off, Set.mem_setOf_eq, map_add, map_smul, inner_add_right, inner_smul_right,
-    smul_eq_mul] at *
-  obtain rfl : b = 1 - a := by linarith
-  rcases eq_or_lt_of_le ha with rfl | ha'
-  · simp; linarith
-  · nlinarith [mul_lt_mul_of_pos_left hu ha', mul_le_mul_of_nonneg_left hv.le hb]
-
-/-- Region of `σ` inside the lifted rim region. -/
-lemma region_lift_rim (htt : t ⊆ t') (ht : t.Nonempty) (hk : Function.Injective k) :
-    region (lift C U t t' P y s q k ε) t = dome P y s ∩ P ⁻¹' region U t' := by
-  ext w
-  constructor
-  · intro h
-    obtain ⟨i, hi⟩ := ht
-    rcases h i hi with h1 | ⟨c, hc, htc, hic, hw⟩
-    · exact ⟨h1.1, h1.2.1⟩
-    · exfalso
-      obtain ⟨j, hj, hjc⟩ := Finset.not_subset.mp htc
-      rcases h j hj with h2 | ⟨c', hc', _, hjc', hw'⟩
-      · have := dome_pos P y s h2.1
-        have := slab_neg s k hw
-        linarith
-      · exact hjc (slab_inj s k hk hw hw' ▸ hjc')
-  · rintro ⟨h1, h2⟩ i hi
-    exact Or.inl ⟨h1, h2, h2 i (htt hi), fun c _ htc hic => absurd (htc hi) hic⟩
-
-lemma region_lift (htt : t ⊆ t') (σ : Finset (Fin n)) {w} (hw : w ∈ dome P y s)
-    (hw' : P w ∈ region U t') :
-    w ∈ region (lift C U t t' P y s q k ε) σ ↔ P w ∈ region U σ ∧
-      ∀ c ∈ C, t ⊆ c → ¬ σ ⊆ c → w ∈ off P y s q k ε c := by
-  have key : ∀ i, w ∈ lift C U t t' P y s q k ε i ↔ (P w ∈ U i ∧
-      ∀ c ∈ C, t ⊆ c → i ∉ c → w ∈ off P y s q k ε c) := by
-    intro i
-    constructor
-    · rintro (h | ⟨c, _, _, _, h⟩)
-      · exact h.2.2
-      · have := dome_pos P y s hw
-        have := slab_neg s k h
-        linarith
-    · intro h
-      exact Or.inl ⟨hw, hw', h⟩
-  constructor
-  · intro h
-    refine ⟨fun i hi => ((key i).1 (h i hi)).1, fun c hc htc hσ => ?_⟩
-    obtain ⟨i, hi, hic⟩ := Finset.not_subset.mp hσ
-    exact ((key i).1 (h i hi)).2 c hc htc hic
-  · rintro ⟨h1, h2⟩ i hi
-    exact (key i).2 ⟨h1 i hi, fun c hc htc hic => h2 c hc htc fun h => hic (h hi)⟩
-
-lemma convex_lift (htt : t ⊆ t') (ht : t.Nonempty) (hk : Function.Injective k)
-    (σ : Finset (Fin n)) (hc : Convex ℝ (region U σ ∩ region U t')) :
-    Convex ℝ (region (lift C U t t' P y s q k ε) σ ∩ region (lift C U t t' P y s q k ε) t) := by
-  have : region (lift C U t t' P y s q k ε) σ ∩ region (lift C U t t' P y s q k ε) t =
-      (dome P y s ∩ P ⁻¹' (region U σ ∩ region U t')) ∩
-        ⋂ c : Finset (Fin n), ⋂ _ : c ∈ C ∧ t ⊆ c ∧ ¬ σ ⊆ c, off P y s q k ε c := by
-    ext w
-    rw [region_lift_rim C U t t' P y s q k ε htt ht hk]
-    constructor
-    · rintro ⟨h1, h2, h3⟩
-      rw [region_lift C U t t' P y s q k ε htt σ h2 h3] at h1
-      refine ⟨⟨h2, h1.1, h3⟩, ?_⟩
-      simp only [Set.mem_iInter]
-      exact fun c hc => h1.2 c hc.1 hc.2.1 hc.2.2
-    · rintro ⟨⟨h2, h1, h3⟩, h4⟩
-      simp only [Set.mem_iInter] at h4
-      exact ⟨(region_lift C U t t' P y s q k ε htt σ h2 h3).2
-        ⟨h1, fun c a b e => h4 c ⟨a, b, e⟩⟩, h2, h3⟩
-  rw [this]
-  exact ((convex_dome P y s).inter (hc.linear_preimage P)).inter
-    (convex_iInter fun c => convex_iInter fun _ => convex_off P y s q k ε c)
-
-end Lift
-
-/-- Facets containing a word. -/
-lemma exists_facet {n : ℕ} {C : Set (Finset (Fin n))} {c} (hc : c ∈ C) :
-    ∃ F, IsFacet C F ∧ c ⊆ F := by
-  obtain ⟨F, hF, hm⟩ := (Set.toFinite C).exists_le_maximal hc
-  exact ⟨F, ⟨hm.prop, fun c' hc' h => le_antisymm (hm.le_of_ge hc' h) h⟩, hF⟩
-
-/-- Key step: a failure of the segment condition for `t'` lifts to one for `t`. -/
-lemma key {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c t t' : Finset (Fin n)}
-    (ht : t.Nonempty) (htt : t ⊆ t') (hF : ∀ c ∈ C, t ⊆ c → ∃ F, IsFacet C F ∧ c ⊆ F ∧ t' ⊆ F)
-    (hw : IsWheel C a b c t) : IsWheel C a b c t' := by
+lemma exists_pattern {d : ℕ} {U : Fin 8 → Set (EuclideanSpace ℝ (Fin d))} (hU : Realizes code U)
+    (x : EuclideanSpace ℝ (Fin d)) : ∃ w ∈ words, ∀ i, x ∈ U i ↔ i ∈ w := by
   classical
-  intro d U hR
-  have hU := hR.1
-  have h1 := hw d U hR
-  refine ⟨h1.1, ?_, ?_⟩
-  · have h2 := h1.2.1
-    rw [Set.eq_empty_iff_forall_notMem] at h2 ⊢
-    exact fun x hx => h2 x ⟨hx.1, fun i hi => hx.2 i (htt hi)⟩
-  intro cT cA cB cD
-  obtain ⟨P, y, s, hP⟩ := coords d
-  obtain ⟨k, hk⟩ := exists_injective_nat (Finset (Fin n))
-  have hq : ∀ e : Finset (Fin n), ∃ (q : E d) (ε : ℝ), 0 < ε ∧ ε ≤ 1/9 ∧ (e ∈ C → t ⊆ e →
-      ∀ x : E d, ‖x - q‖ ^ 2 < ε → ∃ F, e ⊆ F ∧ t' ⊆ F ∧ ∀ i, x ∈ U i ↔ i ∈ F) := by
-    intro e
-    by_cases he : e ∈ C ∧ t ⊆ e
-    · obtain ⟨F, hF1, heF, htF⟩ := hF e he.1 he.2
-      obtain ⟨q, hq⟩ := (hR.2 F).1 hF1.1
-      have ho := isOpen_region U hU F
-      obtain ⟨r, hr, hb⟩ := Metric.isOpen_iff.1 ho q (fun i hi => (hq i).2 hi)
-      refine ⟨q, min (r^2) (1/9), by positivity, min_le_right _ _, fun _ _ x hx => ⟨F, heF, htF, ?_⟩⟩
-      have hx1 : ‖x - q‖ < r := lt_of_pow_lt_pow_left₀ 2 hr.le (hx.trans_le (min_le_left _ _))
-      have hx2 : x ∈ region U F := hb (by simpa [dist_eq_norm] using hx1)
-      have hx3 : (Finset.univ.filter fun i => x ∈ U i) ∈ C := (hR.2 _).2 ⟨x, by simp⟩
-      have := hF1.2 _ hx3 (fun i hi => by simpa using hx2 i hi)
-      intro i
-      rw [← this]; simp
-    · exact ⟨0, 1/9, by norm_num, le_rfl, fun h h' => absurd ⟨h, h'⟩ he⟩
-  choose q ε hε hε' hq using hq
-  set W := lift C U t t' P y s q k ε with hW
-  have hrim := region_lift_rim C U t t' P y s q k ε htt ht hk
-  have hRW : Realizes C W := by
-    refine ⟨isOpen_lift C U t t' P y s q k ε hU, ?_⟩
-    intro σ
-    constructor
-    · intro hσ
-      by_cases hts : t ⊆ σ
-      · obtain ⟨w, w1, w2, w3⟩ := hP (q σ) (k σ) (‖q σ‖ ^ 2 + (k σ : ℝ) ^ 2 + ε σ / 2)
-        have hwd : w ∈ dome P y s := by
-          change ‖P w‖ ^ 2 + (y w) ^ 2 < s w
-          rw [w1, w2, w3]; linarith [hε σ]
-        have hwo : w ∉ off P y s q k ε σ := by
-          change ¬ (2 * ⟪q σ, P w⟫ + 2 * k σ * y w - ‖q σ‖ ^ 2 - (k σ : ℝ) ^ 2 + ε σ < s w)
-          rw [w1, w2, w3, real_inner_self_eq_norm_sq]
-          nlinarith [hε σ]
-        obtain ⟨F, hF1, hF2, hF3⟩ := hq σ hσ hts (P w) (by rw [w1]; simpa using hε σ)
-        refine ⟨w, fun i => ?_⟩
-        constructor
-        · rintro (h | ⟨e, _, _, _, h⟩)
-          · by_contra hi
-            exact hwo (h.2.2.2 σ hσ hts hi)
-          · have := dome_pos P y s hwd
-            have := slab_neg s k h
-            linarith
-        · intro hi
-          refine Or.inl ⟨hwd, fun j hj => (hF3 j).2 (hF2 hj), (hF3 i).2 (hF1 hi), ?_⟩
-          intro e _ _ hie
-          by_contra hoff
-          have := cap_inj P y s q k ε hk hε' hwd hwo hoff
-          exact hie (this ▸ hi)
-      · obtain ⟨w, w1, w2, w3⟩ := hP 0 0 (-(k σ : ℝ) - 1/2)
-        have hws : w ∈ slab s k σ := by
-          constructor <;> rw [w3] <;> linarith
-        refine ⟨w, fun i => ⟨?_, fun hi => Or.inr ⟨σ, hσ, hts, hi, hws⟩⟩⟩
-        rintro (h | ⟨e, _, _, hi, h⟩)
-        · have := dome_pos P y s h.1
-          have := slab_neg s k hws
-          linarith
-        · rwa [slab_inj s k hk hws h]
-    · rintro ⟨w, hw⟩
-      by_cases hr : w ∈ dome P y s ∧ P w ∈ region U t'
-      · by_cases hoff : ∃ e ∈ C, t ⊆ e ∧ w ∉ off P y s q k ε e
-        · obtain ⟨e, he, hte, hwo⟩ := hoff
-          suffices σ = e by rwa [this]
-          have hd := cap_dist P y s q k ε hr.1 hwo
-          obtain ⟨F, hF1, hF2, hF3⟩ := hq e he hte (P w) (by nlinarith [sq_nonneg (y w - k e)])
-          ext i
-          rw [← hw i]
-          constructor
-          · rintro (h | ⟨e', _, _, _, h⟩)
-            · by_contra hi
-              exact hwo (h.2.2.2 e he hte hi)
-            · have := dome_pos P y s hr.1
-              have := slab_neg s k h
-              linarith
-          · intro hi
-            refine Or.inl ⟨hr.1, hr.2, (hF3 i).2 (hF1 hi), ?_⟩
-            intro e' _ _ hie
-            by_contra hoff
-            have := cap_inj P y s q k ε hk hε' hr.1 hwo hoff
-            exact hie (this ▸ hi)
-        · push Not at hoff
-          refine (hR.2 σ).2 ⟨P w, fun i => ?_⟩
-          rw [← hw i]
-          constructor
-          · exact fun h => Or.inl ⟨hr.1, hr.2, h, fun e he hte _ => hoff e he hte⟩
-          · rintro (h | ⟨e', _, _, _, h⟩)
-            · exact h.2.2.1
-            · have := dome_pos P y s hr.1
-              have := slab_neg s k h
-              linarith
-      · by_cases hs : ∃ e ∈ C, ¬ t ⊆ e ∧ w ∈ slab s k e
-        · obtain ⟨e, he, hte, hws⟩ := hs
-          suffices σ = e by rwa [this]
-          ext i
-          rw [← hw i]
-          constructor
-          · rintro (h | ⟨e', _, _, hi, h⟩)
-            · exact absurd ⟨h.1, h.2.1⟩ hr
-            · rwa [slab_inj s k hk hws h]
-          · exact fun hi => Or.inr ⟨e, he, hte, hi, hws⟩
-        · suffices σ = ∅ by rwa [this]
-          ext i
-          rw [← hw i]
-          simp only [Finset.notMem_empty, iff_false]
-          rintro (h | ⟨e', he, hte, hi, h⟩)
-          · exact hr ⟨h.1, h.2.1⟩
-          · exact hs ⟨e', he, hte, h⟩
-  have h2 := (hw (d+2) W hRW).2.2
-  have proj : ∀ σ w, w ∈ region W σ → w ∈ region W t → P w ∈ region U σ ∩ region U t' := by
-    intro σ w h3 h4
-    rw [hrim] at h4
-    exact ⟨((region_lift C U t t' P y s q k ε htt σ h4.1 h4.2).1 h3).1, h4.2⟩
-  have hcT : Convex ℝ (region W t) := by
-    rw [hrim]
-    exact (convex_dome P y s).inter (cT.linear_preimage P)
-  obtain ⟨u, hu, v, hv, z, hz, hz'⟩ := h2 hcT
-    (convex_lift C U t t' P y s q k ε htt ht hk a cA)
-    (convex_lift C U t t' P y s q k ε htt ht hk b cB)
-    (convex_lift C U t t' P y s q k ε htt ht hk c cD)
-  refine ⟨P u, proj a u hu.1 hu.2, P v, proj c v hv.1 hv.2, P z, ?_, proj b z hz'.1 hz'.2⟩
-  obtain ⟨α, β, hα, hβ, hab, rfl⟩ := hz
-  exact ⟨α, β, hα, hβ, hab, by simp⟩
+  exact ⟨Finset.univ.filter (fun i => x ∈ U i), (hU.2 _).mpr ⟨x, fun i => by simp⟩, fun i => by simp⟩
 
-/-- Every code with the empty word has an open realization with convex regions for facets. -/
-lemma slabs {n : ℕ} (C : Set (Finset (Fin n))) (h0 : ∅ ∈ C) :
-    ∃ U : Fin n → Set (E 2), Realizes C U ∧
-      ∀ F, IsFacet C F → F.Nonempty → Convex ℝ (region U F) := by
-  obtain ⟨P, y, s, hP⟩ := coords 0
-  obtain ⟨k, hk⟩ := exists_injective_nat (Finset (Fin n))
-  have hpat : ∀ e ∈ C, ∀ w ∈ slab s k e, ∀ i,
-      (w ∈ ⋃ c : Finset (Fin n), ⋃ _ : c ∈ C ∧ i ∈ c, slab s k c) ↔ i ∈ e := by
-    intro e he w hw i
-    simp only [Set.mem_iUnion]
-    constructor
-    · rintro ⟨c, hc, h⟩
-      rw [slab_inj s k hk hw h]; exact hc.2
-    · exact fun hi => ⟨e, ⟨he, hi⟩, hw⟩
-  refine ⟨fun i => ⋃ c : Finset (Fin n), ⋃ _ : c ∈ C ∧ i ∈ c, slab s k c, ⟨?_, ?_⟩, ?_⟩
-  · exact fun i => isOpen_iUnion fun c => isOpen_iUnion fun _ => isOpen_slab s k c
-  · intro σ
-    constructor
-    · intro hσ
-      obtain ⟨w, -, -, w3⟩ := hP 0 0 (-(k σ : ℝ) - 1/2)
-      have hws : w ∈ slab s k σ := by
-        constructor <;> rw [w3] <;> linarith
-      exact ⟨w, hpat σ hσ w hws⟩
-    · rintro ⟨w, hw⟩
-      by_cases hs : ∃ e ∈ C, w ∈ slab s k e
-      · obtain ⟨e, he, hws⟩ := hs
-        suffices σ = e by rwa [this]
-        ext i
-        rw [← hw i, hpat e he w hws i]
-      · suffices σ = ∅ by rwa [this]
-        ext i
-        rw [← hw i]
-        simp only [Finset.notMem_empty, iff_false, Set.mem_iUnion]
-        rintro ⟨c, hc, h⟩
-        exact hs ⟨c, hc.1, h⟩
-  · intro F hF hne
-    have : region (fun i => ⋃ c : Finset (Fin n), ⋃ _ : c ∈ C ∧ i ∈ c, slab s k c) F
-        = slab s k F := by
-      ext w
-      constructor
-      · intro h
-        obtain ⟨i, hi⟩ := hne
-        have h1 := h i hi
-        simp only [Set.mem_iUnion] at h1
-        obtain ⟨c, hc, hwc⟩ := h1
-        have := hF.2 c hc.1 fun j hj => (hpat c hc.1 w hwc j).1 (h j hj)
-        rwa [this] at hwc
-      · exact fun h i hi => (hpat F hF.1 w h i).2 hi
+section Sunflower
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- Weights of a convex combination of the points indexed by `T`. -/
+def IsW (T : Finset ι) (w : ι → ℝ) : Prop := (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1 ∧ ∀ i, i ∉ T → w i = 0
+
+lemma IsW.combo {T : Finset ι} {w w' : ι → ℝ} (h : IsW T w) (h' : IsW T w') {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hab : a + b = 1) : IsW T (fun i => a * w i + b * w' i) := by
+  refine ⟨fun i => add_nonneg (mul_nonneg ha (h.1 i)) (mul_nonneg hb (h'.1 i)), ?_, fun i hi => ?_⟩
+  · rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, h.2.1, h'.2.1]; linarith
+  · show a * w i + b * w' i = 0
+    rw [h.2.2 i hi, h'.2.2 i hi]; ring
+
+lemma IsW.single {T : Finset ι} {i : ι} (hi : i ∈ T) : IsW T (Pi.single i (1 : ℝ)) := by
+  refine ⟨fun j => ?_, by simp, fun j hj => ?_⟩
+  · by_cases h : j = i
+    · subst h; simp
+    · simp [h]
+  · have : j ≠ i := fun h => hj (h ▸ hi)
+    simp [this]
+
+lemma sum_combo (w w' : ι → ℝ) (x : ι → V) (a b : ℝ) :
+    ∑ i, (a * w i + b * w' i) • x i = a • ∑ i, w i • x i + b • ∑ i, w' i • x i := by
+  simp only [add_smul, mul_smul, Finset.sum_add_distrib, Finset.smul_sum]
+
+lemma isCompact_IsW (T : Finset ι) : IsCompact {w : ι → ℝ | IsW T w} := by
+  have hc : IsClosed {w : ι → ℝ | IsW T w} := by
+    have : {w : ι → ℝ | IsW T w} =
+        (⋂ i, {w | 0 ≤ w i}) ∩ ({w | ∑ i, w i = 1} ∩ ⋂ i, ⋂ (_ : i ∉ T), {w | w i = 0}) := by
+      ext w; simp [IsW]
     rw [this]
-    intro u hu v hv a b ha hb hab
-    have : Convex ℝ (Set.Ioo (-(k F : ℝ) - 1) (-(k F : ℝ))) := convex_Ioo _ _
-    have h := this hu hv ha hb hab
-    simpa [slab] using h
+    refine (isClosed_iInter fun i => isClosed_le (by fun_prop) (by fun_prop)).inter
+      ((isClosed_eq (by fun_prop) (by fun_prop)).inter
+        (isClosed_iInter fun i => isClosed_iInter fun _ => isClosed_eq (by fun_prop) (by fun_prop)))
+  refine (isCompact_stdSimplex ℝ ι).of_isClosed_subset hc fun w hw => ⟨hw.1, hw.2.1⟩
 
-lemma facet_not_rim {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c F : Finset (Fin n)}
-    (hF : IsFacet C F) (hne : F.Nonempty) (hw : IsWheel C a b c F) : False := by
-  classical
-  obtain ⟨U, hR, hc⟩ := slabs C h0
-  have hcF := hc F hF hne
-  obtain ⟨-, h2, h3⟩ := hw 2 U hR
-  have full : ∀ x ∈ region U F, ∀ i, x ∈ U i ↔ i ∈ F := by
-    intro x hx i
-    have hx3 : (Finset.univ.filter fun i => x ∈ U i) ∈ C := (hR.2 _).2 ⟨x, by simp⟩
-    have := hF.2 _ hx3 (fun i hi => by simpa using hx i hi)
-    rw [← this]; simp
-  have sub : ∀ σ, (∃ x, x ∈ region U σ ∩ region U F) → σ ⊆ F := by
-    rintro σ ⟨x, h, h'⟩ i hi
-    exact (full x h' i).1 (h i hi)
-  have cv : ∀ σ, Convex ℝ (region U σ ∩ region U F) := by
-    intro σ
-    by_cases h : σ ⊆ F
-    · rwa [Set.inter_eq_right.2 (show region U F ⊆ region U σ from fun x hx i hi => hx i (h hi))]
-    · have : region U σ ∩ region U F = ∅ := by
-        by_contra hh
-        exact h (sub σ (Set.nonempty_iff_ne_empty.2 hh))
-      rw [this]; exact convex_empty
-  obtain ⟨x, hx, v, hv, z, -, hz⟩ := h3 hcF (cv a) (cv b) (cv c)
-  have ha := sub a ⟨x, hx⟩
-  have hb := sub b ⟨z, hz⟩
-  have hd := sub c ⟨v, hv⟩
-  rw [Set.eq_empty_iff_forall_notMem] at h2
-  exact h2 x ⟨⟨⟨hx.1, fun i hi => hx.2 i (hb hi)⟩, fun i hi => hx.2 i (hd hi)⟩, hx.2⟩
+/-- Points of an open convex set and of its closure. -/
+lemma combo_mem {S : Set V} (hS : IsOpen S) (hc : Convex ℝ S) {z y : V} (hz : z ∈ closure S) (hy : y ∈ S) {a b : ℝ}
+    (ha : 0 ≤ a) (hb : 0 < b) (hab : a + b = 1) : a • z + b • y ∈ S := by
+  have := hc.combo_closure_interior_mem_interior hz (by rwa [hS.interior_eq]) ha hb hab
+  rwa [hS.interior_eq] at this
 
-
-/-- A wheel can be moved to a rim that is the intersection of at least two facets. -/
-lemma bubble {n : ℕ} {C : Set (Finset (Fin n))} (h0 : ∅ ∈ C) {a b c t : Finset (Fin n)}
-    (hw : IsWheel C a b c t) :
-    ∃ t' : Finset (Fin n), IsWheel C a b c t' ∧ ∃ S : Finset (Finset (Fin n)), 2 ≤ S.card ∧
-      (∀ F ∈ S, IsFacet C F) ∧ ∀ j, j ∈ t' ↔ ∀ F ∈ S, j ∈ F := by
-  classical
-  obtain ⟨U, hR, -⟩ := slabs C h0
-  have h1 := hw 2 U hR
-  have ht : t.Nonempty := by
+/-- If convex open sets `S i` meet pairwise exactly in `E` and a point of `S o` is a convex combination of points
+`x i ∈ S i` with `i ≠ o`, then some convex combination of the `x i` lies in `E`. -/
+theorem sunflower {S : ι → Set V} {E : Set V} (hE : IsOpen E) (hS : ∀ i, IsOpen (S i)) (hc : ∀ i, Convex ℝ (S i))
+    (hsub : ∀ i, E ⊆ S i) (hint : ∀ i j, i ≠ j → S i ∩ S j ⊆ E) {c : V} (hcE : c ∈ E) (o : ι) (T : Finset ι) :
+    o ∉ T → ∀ x : ι → V, (∀ i ∈ T, x i ∈ S i) → ∀ l : ι → ℝ, IsW T l → ∑ i, l i • x i ∈ S o →
+      ∃ w, IsW T w ∧ ∑ i, w i • x i ∈ E := by
+  induction T using Finset.strongInduction with
+  | H T ih =>
+  intro ho x hx l hl hq
+  by_contra hno
+  push Not at hno
+  -- slide the simplex towards `c` until it touches the closure of `E`
+  let K : Set (ℝ × (ι → ℝ)) := (Set.Icc 0 1 ×ˢ {w | IsW T w}) ∩
+    {p | (1 - p.1) • ∑ i, p.2 i • x i + p.1 • c ∈ closure E}
+  have hK : IsCompact K := (isCompact_Icc.prod (isCompact_IsW T)).inter_right
+    (isClosed_closure.preimage (by fun_prop))
+  have hKne : K.Nonempty := ⟨(1, l), ⟨⟨by simp, hl⟩, by simpa using subset_closure hcE⟩⟩
+  obtain ⟨⟨t, w⟩, ⟨⟨ht, hw⟩, hz⟩, hmin⟩ := hK.exists_isMinOn hKne continuous_fst.continuousOn
+  simp only [Set.mem_ofPred_eq] at hw hz
+  obtain ⟨ht0, ht1⟩ := ht
+  simp only at ht0 ht1
+  let y : ι → V := fun i => (1 - t) • x i + t • c
+  have hP : ∀ v, IsW T v → ∑ i, v i • y i = (1 - t) • ∑ i, v i • x i + t • c := by
+    intro v hv
+    simp only [y, smul_add, Finset.sum_add_distrib, ← Finset.sum_smul, hv.2.1, one_smul, Finset.smul_sum]
+    congr 1
+    exact Finset.sum_congr rfl fun i _ => smul_comm _ _ _
+  have hy : ∀ i ∈ T, y i ∈ S i := fun i hi =>
+    hc i (hx i hi) (hsub i hcE) (by linarith) ht0 (by ring)
+  have hq' : ∑ i, l i • y i ∈ S o := by
+    rw [hP l hl]; exact hc o hq (hsub o hcE) (by linarith) ht0 (by ring)
+  have hD : ∀ v, IsW T v → ∑ i, v i • y i ∉ E := by
+    intro v hv hvE
+    rw [hP v hv] at hvE
+    rcases ht0.eq_or_lt with h | h
+    · rw [← h] at hvE
+      exact hno v hv (by simpa using hvE)
+    · have hcont : Continuous fun s : ℝ => (1 - s) • ∑ i, v i • x i + s • c := by fun_prop
+      have hopen := (hE.preimage hcont).mem_nhds hvE
+      obtain ⟨ε, hε, hb⟩ := Metric.mem_nhds_iff.mp hopen
+      have hs : max 0 (t - ε / 2) ∈ Metric.ball t ε := by
+        rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+        constructor
+        · linarith [le_max_right 0 (t - ε / 2)]
+        · have : max 0 (t - ε / 2) < t + ε := max_lt (by linarith) (by linarith)
+          linarith
+      have hlt : max 0 (t - ε / 2) < t := max_lt h (by linarith)
+      have hmem : ((max 0 (t - ε / 2), v) : ℝ × (ι → ℝ)) ∈ K :=
+        ⟨⟨⟨le_max_left _ _, hlt.le.trans ht1⟩, hv⟩, subset_closure (hb hs)⟩
+      have := hmin hmem
+      simp only [Set.mem_ofPred_eq] at this
+      linarith
+  rw [← hP w hw] at hz
+  set z := ∑ i, w i • y i with hzdef
+  set q := ∑ i, l i • y i with hqdef
+  have hzS : ∀ i, z ∈ closure (S i) := fun i => closure_mono (hsub i) hz
+  have hTne : T.Nonempty := by
     rw [Finset.nonempty_iff_ne_empty]
     rintro rfl
-    obtain ⟨x, hx⟩ := h1.1.2.2.2
-    have h2 := h1.2.1
-    rw [Set.eq_empty_iff_forall_notMem] at h2
-    exact h2 x ⟨hx, fun i hi => absurd hi (Finset.notMem_empty i)⟩
-  set S : Finset (Finset (Fin n)) := Finset.univ.filter fun F => IsFacet C F ∧ t ⊆ F with hS
-  set t' : Finset (Fin n) := Finset.univ.filter fun j => ∀ F ∈ S, j ∈ F with ht'
-  have htt : t ⊆ t' := by
-    intro i hi
-    simp only [ht', hS, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact fun F hF => hF.2 hi
-  have hSF : ∀ F ∈ S, t' ⊆ F := by
-    intro F hF i hi
-    simp only [ht', Finset.mem_filter, Finset.mem_univ, true_and] at hi
-    exact hi F hF
-  have hw' : IsWheel C a b c t' := by
-    refine key h0 ht htt ?_ hw
-    intro e he hte
-    obtain ⟨F, hF, heF⟩ := exists_facet he
-    exact ⟨F, hF, heF, hSF F (by simp [hS, hF, hte.trans heF])⟩
-  refine ⟨t', hw', S, ?_, fun F hF => (by simpa [hS] using hF : _ ∧ _).1,
-    fun j => by simp [ht']⟩
-  by_contra hcard
-  have hcard : S.card = 0 ∨ S.card = 1 := by omega
-  rcases hcard with h | h
-  · -- no facet contains `t`: every region of `t` is empty
-    have hempty : region U t = ∅ := by
-      rw [Set.eq_empty_iff_forall_notMem]
-      intro x hx
-      have hx3 : (Finset.univ.filter fun i => x ∈ U i) ∈ C := (hR.2 _).2 ⟨x, by simp⟩
-      obtain ⟨F, hF, heF⟩ := exists_facet hx3
-      have : F ∈ S := by
-        simp only [hS, Finset.mem_filter, Finset.mem_univ, true_and]
-        exact ⟨hF, fun i hi => heF (by simpa using hx i hi)⟩
-      rw [Finset.card_eq_zero.1 h] at this
-      exact absurd this (Finset.notMem_empty _)
-    have h3 := h1.2.2
-    simp only [hempty, Set.inter_empty, Set.mem_empty_iff_false, false_and, exists_false] at h3
-    exact h3 convex_empty convex_empty convex_empty convex_empty
-  · obtain ⟨F, hF⟩ := Finset.card_eq_one.1 h
-    have hFS : F ∈ S := by simp [hF]
-    have hF1 : IsFacet C F ∧ t ⊆ F := by simpa [hS] using hFS
-    have : t' = F := by
-      ext j; simp [ht', hF]
-    rw [this] at hw'
-    exact facet_not_rim h0 hF1.1 (ht.mono hF1.2) hw'
-
-/-! ## The code, with words stored as bit masks -/
-
-def mk (s : Finset (Fin 6)) : ℕ := ∑ i ∈ s, 2 ^ (i : ℕ)
-def sb (x w : ℕ) : Bool := x &&& w == x
-def CM : List ℕ := [0, 1, 2, 4, 6, 7, 8, 9, 10, 12, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 32, 33,
-  34, 36, 37, 38, 39, 40, 41, 44, 45, 48]
-def FM : List ℕ := [27, 45, 23, 39, 48]
-def RIMS : List ℕ := [19, 7, 37, 9, 3, 5, 1, 16, 32]
-def C0 : Set (Finset (Fin 6)) := {s | mk s ∈ CM}
-
-lemma mk_lt : ∀ s : Finset (Fin 6), mk s < 64 := by decide +kernel
-lemma br_sub : ∀ s : Finset (Fin 6), ∀ m < 64,
-    ((∀ i ∈ s, m.testBit (i : ℕ) = true) ↔ sb (mk s) m = true) := by decide +kernel
-lemma br_eq : ∀ s : Finset (Fin 6), ∀ m < 64,
-    (∀ i : Fin 6, m.testBit (i : ℕ) = true ↔ i ∈ s) → m = mk s := by decide +kernel
-lemma br_bit : ∀ s : Finset (Fin 6), ∀ i : Fin 6, ((mk s).testBit (i : ℕ) = true ↔ i ∈ s) := by
-  decide +kernel
-lemma cm_lt : ∀ w ∈ CM, w < 64 := by decide
-lemma cm_fm : ∀ w ∈ CM, ∃ F ∈ FM, sb w F = true := by decide
-lemma fm_cm : ∀ F ∈ FM, F ∈ CM := by decide
-
-lemma sb_bit {x w : ℕ} (h : sb x w = true) (i : ℕ) (hi : x.testBit i = true) :
-    w.testBit i = true := by
-  have h' : x &&& w = x := by simpa [sb] using h
-  have h2 := Nat.testBit_and x w i
-  rw [h', hi] at h2
-  simpa using h2.symm
-
-lemma sb_trans {x w F : ℕ} (h1 : sb x w = true) (h2 : sb w F = true) : sb x F = true := by
-  have a : x &&& w = x := by simpa [sb] using h1
-  have b : w &&& F = w := by simpa [sb] using h2
-  have : x &&& F = x := by
-    calc x &&& F = (x &&& w) &&& F := by rw [a]
-      _ = x &&& (w &&& F) := Nat.and_assoc _ _ _
-      _ = x := by rw [b, a]
-  simpa [sb] using this
-
-/-! ## One-dimensional realizations from zigzag walks -/
-
-abbrev Zig (wl : List ℕ) : Prop := ∀ k < wl.length,
-  sb (wl.getD (2 * k) 0) (wl.getD (2 * k + 1) 0) = true ∧
-    sb (wl.getD (2 * k + 2) 0) (wl.getD (2 * k + 1) 0) = true
-abbrev OkW (wl : List ℕ) : Prop := Zig wl ∧ (∀ w ∈ wl, w ∈ CM) ∧ (∀ c ∈ CM, c ∈ wl)
-abbrev PP (wl : List ℕ) (m1 m2 j : ℕ) : Prop :=
-  sb m1 (wl.getD j 0) = true ∧ sb m2 (wl.getD j 0) = true
-abbrev Ctg (wl : List ℕ) (m1 m2 : ℕ) : Prop :=
-  ∀ j1 < wl.length, PP wl m1 m2 j1 → ∀ j3 < wl.length, PP wl m1 m2 j3 → j1 < j3 →
-    PP wl m1 m2 (j3 - 1)
-abbrev Qt (T x y : ℕ) : Prop := (∃ w ∈ CM, sb x w = true ∧ sb y w = true) ∧
-  ∀ w ∈ CM, ¬ (sb x w = true ∧ sb y w = true ∧ sb T w = true)
-def ctg3B (wl : List ℕ) (m1 m2 j1 j3 : ℕ) : Bool :=
-  decide (PP wl m1 m2 j3 → j1 < j3 → PP wl m1 m2 (j3 - 1))
-def ctg2B (wl : List ℕ) (m1 m2 j1 : ℕ) : Bool :=
-  decide (∀ j3 < wl.length, ctg3B wl m1 m2 j1 j3 = true)
-def ctg1B (wl : List ℕ) (m1 m2 j1 : ℕ) : Bool :=
-  decide (PP wl m1 m2 j1 → ctg2B wl m1 m2 j1 = true)
-def ctgB (wl : List ℕ) (m1 m2 : ℕ) : Bool :=
-  decide (∀ j1 < wl.length, ctg1B wl m1 m2 j1 = true)
-
-lemma ctgB_ok {wl : List ℕ} {m1 m2 : ℕ} (h : ctgB wl m1 m2 = true) : Ctg wl m1 m2 := by
-  intro j1 h1 p1 j3 h3 p3 hlt
-  have a1 : ctg1B wl m1 m2 j1 = true := of_decide_eq_true h j1 h1
-  have a2 : ctg2B wl m1 m2 j1 = true := of_decide_eq_true a1 p1
-  have a3 : ctg3B wl m1 m2 j1 j3 = true := of_decide_eq_true a2 j3 h3
-  exact of_decide_eq_true a3 p3 hlt
-def qtB (T x y : ℕ) : Bool := decide (Qt T x y)
-def zigB (wl : List ℕ) : Bool := decide (Zig wl)
-def okB (wl : List ℕ) : Bool := zigB wl && decide ((∀ w ∈ wl, w ∈ CM) ∧ (∀ c ∈ CM, c ∈ wl))
-abbrev H3 (T : ℕ) (w1 w2 : List ℕ) : Prop :=
-  ∀ x < 64, ctgB w1 x T = true ∨
-    ∀ y < 64, qtB T x y = true → ctgB w2 x T = true ∧ ctgB w2 y T = true
-
-lemma okB_ok {wl : List ℕ} (h : okB wl = true) : OkW wl := by
-  unfold okB at h
-  rw [Bool.and_eq_true] at h
-  exact ⟨of_decide_eq_true h.1, of_decide_eq_true h.2⟩
-
-lemma ctg_full {wl : List ℕ} {m1 m2 : ℕ} (h : Ctg wl m1 m2) {j1 j2 j3 : ℕ}
-    (h3 : j3 < wl.length) (p1 : PP wl m1 m2 j1) (p3 : PP wl m1 m2 j3) (h12 : j1 ≤ j2)
-    (h23 : j2 ≤ j3) : PP wl m1 m2 j2 := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h23
-  induction d with
-  | zero => exact p3
-  | succ d ih =>
-    have hlt : j1 < j2 + (d + 1) := by omega
-    have h4 := h j1 (by omega) p1 _ h3 p3 hlt
-    have e : j2 + (d + 1) - 1 = j2 + d := by omega
-    rw [e] at h4
-    exact ih (by omega) h4 (by omega)
-
-lemma zig_all {wl : List ℕ} (h : Zig wl) (k : ℕ) :
-    sb (wl.getD (2 * k) 0) (wl.getD (2 * k + 1) 0) = true ∧
-      sb (wl.getD (2 * k + 2) 0) (wl.getD (2 * k + 1) 0) = true := by
-  by_cases hk : k < wl.length
-  · exact h k hk
-  · have e : ∀ j, wl.length ≤ j → wl.getD j 0 = 0 := fun j hj => List.getD_eq_default _ _ hj
-    rw [e (2 * k) (by omega), e (2 * k + 1) (by omega), e (2 * k + 2) (by omega)]
-    exact ⟨rfl, rfl⟩
-
-noncomputable def idxZ (x : ℝ) : ℤ := 2 * ⌊x⌋ + (if Int.fract x = 0 then 0 else 1)
-noncomputable def wd (wl : List ℕ) (x : ℝ) : ℕ := wl.getD (idxZ x).toNat 0
-def UU (wl : List ℕ) (i : Fin 6) : Set (E 1) := {v | (wd wl (v 0)).testBit (i : ℕ) = true}
-
-lemma wd_mem {wl : List ℕ} (h : ∀ w ∈ wl, w ∈ CM) (x : ℝ) : wd wl x ∈ CM := by
-  unfold wd
-  by_cases hj : (idxZ x).toNat < wl.length
-  · rw [List.getD_eq_getElem _ _ hj]; exact h _ (List.getElem_mem hj)
-  · rw [List.getD_eq_default _ _ (not_lt.mp hj)]; decide
-
-lemma idx_half (j : ℕ) : (idxZ ((j : ℝ) / 2)).toNat = j := by
-  rcases Nat.even_or_odd' j with ⟨m, rfl | rfl⟩
-  · have e : (((2 * m : ℕ) : ℝ)) / 2 = ((m : ℤ) : ℝ) := by push_cast; ring
-    unfold idxZ
-    rw [e, Int.floor_intCast, Int.fract_intCast]
-    simp
-    omega
-  · have e : (((2 * m + 1 : ℕ) : ℝ)) / 2 = ((m : ℤ) : ℝ) + 1 / 2 := by push_cast; ring
-    have hf : ⌊((m : ℤ) : ℝ) + 1 / 2⌋ = (m : ℤ) := by
-      rw [Int.floor_eq_iff]; constructor <;> norm_num
-    have hfr : Int.fract (((m : ℤ) : ℝ) + 1 / 2) ≠ 0 := by
-      unfold Int.fract; rw [hf]; norm_num
-    unfold idxZ
-    rw [e, hf, if_neg hfr]
-    omega
-
-lemma idx_mono : Monotone fun x : ℝ => (idxZ x).toNat := by
-  intro x y hxy
-  apply Int.toNat_le_toNat
-  unfold idxZ
-  have hf : ⌊x⌋ ≤ ⌊y⌋ := Int.floor_mono hxy
-  rcases hf.lt_or_eq with h | h
-  · split_ifs <;> omega
-  · by_cases hx : Int.fract x = 0
-    · rw [if_pos hx, h]; split_ifs <;> omega
-    · have hy : Int.fract y ≠ 0 := by
-        intro hy
-        have h1 : Int.fract x ≤ Int.fract y := by
-          unfold Int.fract; rw [h]; linarith
-        have h2 := Int.fract_nonneg x
-        exact hx (le_antisymm (hy ▸ h1) h2)
-      rw [if_neg hx, if_neg hy, h]
-
-lemma step_bits {wl : List ℕ} (hz : Zig wl) (i : ℕ) (n : ℤ)
-    (h : (wl.getD (2 * n).toNat 0).testBit i = true) :
-    (wl.getD (2 * n - 1).toNat 0).testBit i = true ∧
-      (wl.getD (2 * n + 1).toNat 0).testBit i = true := by
-  rcases lt_trichotomy n 0 with hn | hn | hn
-  · have e1 : (2 * n - 1).toNat = (2 * n).toNat := by omega
-    have e2 : (2 * n + 1).toNat = (2 * n).toNat := by omega
-    rw [e1, e2]; exact ⟨h, h⟩
-  · subst hn
-    have e0 : (2 * (0 : ℤ)).toNat = 0 := by decide
-    have e1 : (2 * (0 : ℤ) - 1).toNat = 0 := by decide
-    have e2 : (2 * (0 : ℤ) + 1).toNat = 1 := by decide
-    rw [e0] at h
-    rw [e1, e2]
-    exact ⟨h, sb_bit (zig_all hz 0).1 i h⟩
-  · obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = (m : ℤ) + 1 := ⟨(n - 1).toNat, by omega⟩
-    have e0 : (2 * ((m : ℤ) + 1)).toNat = 2 * m + 2 := by omega
-    have e1 : (2 * ((m : ℤ) + 1) - 1).toNat = 2 * m + 1 := by omega
-    have e2 : (2 * ((m : ℤ) + 1) + 1).toNat = 2 * (m + 1) + 1 := by omega
-    rw [e0] at h
-    rw [e1, e2]
-    have z2 := (zig_all hz (m + 1)).1
-    rw [show 2 * (m + 1) = 2 * m + 2 by ring] at z2
-    refine ⟨sb_bit (zig_all hz m).2 i h, ?_⟩
-    rw [show 2 * (m + 1) = 2 * m + 2 by ring]
-    exact sb_bit z2 i h
-
-lemma isOpen_UU {wl : List ℕ} (hz : Zig wl) (i : Fin 6) : IsOpen (UU wl i) := by
-  have hc : Continuous fun v : E 1 => v 0 :=
-    (EuclideanSpace.proj (0 : Fin 1) : E 1 →L[ℝ] ℝ).continuous
-  have key : IsOpen {x : ℝ | (wd wl x).testBit (i : ℕ) = true} := by
-    rw [isOpen_iff_forall_mem_open]
-    intro x hx
-    have hx' : (wl.getD (idxZ x).toNat 0).testBit (i : ℕ) = true := hx
-    have hfl := Int.floor_le x
-    have hlt := Int.lt_floor_add_one x
-    have hsf := Int.self_sub_floor x
-    by_cases hfr : Int.fract x = 0
-    · have hxn : ((⌊x⌋ : ℤ) : ℝ) = x := by linarith
-      have ex : idxZ x = 2 * ⌊x⌋ := by unfold idxZ; rw [if_pos hfr]; ring
-      rw [ex] at hx'
-      obtain ⟨b1, b2⟩ := step_bits hz i ⌊x⌋ hx'
-      refine ⟨Set.Ioo (((⌊x⌋ : ℤ) : ℝ) - 1) (((⌊x⌋ : ℤ) : ℝ) + 1), ?_, isOpen_Ioo,
-        ⟨by linarith, by linarith⟩⟩
-      intro y hy
-      show (wl.getD (idxZ y).toNat 0).testBit (i : ℕ) = true
-      rcases lt_trichotomy y x with hyx | hyx | hyx
-      · have hfy : ⌊y⌋ = ⌊x⌋ - 1 := by
-          rw [Int.floor_eq_iff]; push_cast; constructor <;> linarith [hy.1]
-        have hne : Int.fract y ≠ 0 := by
-          intro h0
-          have := Int.self_sub_floor y
-          rw [hfy, h0] at this; push_cast at this; linarith [hy.1]
-        have ey : idxZ y = 2 * ⌊x⌋ - 1 := by unfold idxZ; rw [hfy, if_neg hne]; ring
-        rw [ey]; exact b1
-      · rw [hyx, ex]; exact hx'
-      · have hfy : ⌊y⌋ = ⌊x⌋ := by
-          rw [Int.floor_eq_iff]; constructor <;> linarith [hy.2]
-        have hne : Int.fract y ≠ 0 := by
-          intro h0
-          have := Int.self_sub_floor y
-          rw [hfy, h0] at this; linarith
-        have ey : idxZ y = 2 * ⌊x⌋ + 1 := by unfold idxZ; rw [hfy, if_neg hne]
-        rw [ey]; exact b2
-    · have hpos : 0 < Int.fract x := lt_of_le_of_ne (Int.fract_nonneg x) (Ne.symm hfr)
-      refine ⟨Set.Ioo ((⌊x⌋ : ℤ) : ℝ) (((⌊x⌋ : ℤ) : ℝ) + 1), ?_, isOpen_Ioo,
-        ⟨by linarith, by linarith⟩⟩
-      intro y hy
-      show (wl.getD (idxZ y).toNat 0).testBit (i : ℕ) = true
-      have hfy : ⌊y⌋ = ⌊x⌋ := by
-        rw [Int.floor_eq_iff]; exact ⟨hy.1.le, hy.2⟩
-      have hne : Int.fract y ≠ 0 := by
-        intro h0
-        have := Int.self_sub_floor y
-        rw [hfy, h0] at this; linarith [hy.1]
-      have ey : idxZ y = idxZ x := by unfold idxZ; rw [hfy, if_neg hne, if_neg hfr]
-      rw [ey]; exact hx'
-  exact key.preimage hc
-
-lemma pt_UU {wl : List ℕ} (h : OkW wl) : ∀ w ∈ CM, ∃ v : E 1, wd wl (v 0) = w := by
-  intro w hw
-  obtain ⟨j, hj, hje⟩ := List.getElem_of_mem (h.2.2 w hw)
-  refine ⟨EuclideanSpace.single 0 ((j : ℝ) / 2), ?_⟩
-  have e : (EuclideanSpace.single (0 : Fin 1) ((j : ℝ) / 2) : E 1) 0 = (j : ℝ) / 2 := by simp
-  rw [e]
-  unfold wd
-  rw [idx_half, List.getD_eq_getElem _ _ hj, hje]
-
-lemma real_UU {wl : List ℕ} (h : OkW wl) : Realizes C0 (UU wl) := by
-  refine ⟨isOpen_UU h.1, ?_⟩
-  intro σ
-  constructor
-  · intro hσ
-    obtain ⟨v, hv⟩ := pt_UU h (mk σ) hσ
-    refine ⟨v, fun i => ?_⟩
-    show (wd wl (v 0)).testBit (i : ℕ) = true ↔ i ∈ σ
-    rw [hv]; exact br_bit σ i
-  · rintro ⟨v, hv⟩
-    have hm := wd_mem h.2.1 (v 0)
-    have e : wd wl (v 0) = mk σ := br_eq σ _ (cm_lt _ hm) hv
-    show mk σ ∈ CM
-    rw [← e]; exact hm
-
-lemma reg_UU {wl : List ℕ} (h : OkW wl) (s : Finset (Fin 6)) (v : E 1) :
-    v ∈ region (UU wl) s ↔ sb (mk s) (wd wl (v 0)) = true := by
-  rw [← br_sub s _ (cm_lt _ (wd_mem h.2.1 (v 0)))]
-  rfl
-
-lemma conv_UU {wl : List ℕ} (h : OkW wl) (a t : Finset (Fin 6)) (ht : mk t ≠ 0)
-    (hc : Ctg wl (mk a) (mk t)) : Convex ℝ (region (UU wl) a ∩ region (UU wl) t) := by
-  have hS : Convex ℝ {x : ℝ | PP wl (mk a) (mk t) (idxZ x).toNat} := by
-    apply Set.OrdConnected.convex
-    constructor
-    intro x hx z hz y hy
-    have lt : ∀ w : ℝ, PP wl (mk a) (mk t) (idxZ w).toNat → (idxZ w).toNat < wl.length := by
-      intro w hw
-      by_contra hlt
-      have h0 := hw.2
-      rw [List.getD_eq_default _ _ (not_lt.mp hlt)] at h0
-      have h1 : mk t &&& 0 = mk t := by simpa [sb] using h0
-      rw [Nat.and_zero] at h1
-      exact ht h1.symm
-    exact ctg_full hc (lt z hz) hx hz (idx_mono hy.1) (idx_mono hy.2)
-  intro u hu v hv p q hp hq hpq
-  have hu' : PP wl (mk a) (mk t) (idxZ (u 0)).toNat :=
-    ⟨(reg_UU h a u).1 hu.1, (reg_UU h t u).1 hu.2⟩
-  have hv' : PP wl (mk a) (mk t) (idxZ (v 0)).toNat :=
-    ⟨(reg_UU h a v).1 hv.1, (reg_UU h t v).1 hv.2⟩
-  have h3 := hS hu' hv' hp hq hpq
-  have e : (p • u + q • v) 0 = p • u 0 + q • v 0 := by simp
-  exact ⟨(reg_UU h a _).2 (by rw [e]; exact h3.1), (reg_UU h t _).2 (by rw [e]; exact h3.2)⟩
-
-/-! ## No partial wheel at a max-intersection rim, and the two walks of each rim -/
-
-abbrev lv (t a : ℕ) : Prop := ∃ F ∈ FM, sb a F = true ∧ sb t F = true
-abbrev lv2 (t a b : ℕ) : Prop := ∃ F ∈ FM, sb a F = true ∧ sb b F = true ∧ sb t F = true
-abbrev pr (a b : ℕ) : Prop := ∃ F ∈ FM, sb a F = true ∧ sb b F = true
-abbrev cor (a b c : ℕ) : Prop := ∃ F ∈ FM, sb a F = true ∧ sb b F = true ∧ sb c F = true
-abbrev PI (a b c : ℕ) : Prop := ∀ w ∈ CM,
-  (sb a w = true → sb b w = true → sb c w = true) ∧
-  (sb a w = true → sb c w = true → sb b w = true) ∧
-  (sb b w = true → sb c w = true → sb a w = true)
-
-def piB (a b c : ℕ) : Bool := decide (PI a b c)
-def np3B (t a b c : ℕ) : Bool :=
-  decide (lv t c → cor a b c → ¬ lv2 t a c → ¬ lv2 t b c → piB a b c = false)
-def np2aB (t a b : ℕ) : Bool := (List.range 64).all (fun c => np3B t a b c)
-def np2B (t a b : ℕ) : Bool :=
-  decide (lv t b → pr a b → ¬ lv2 t a b → np2aB t a b = true)
-
-lemma npwB : ∀ t ∈ RIMS, ∀ a < 64, lv t a → ∀ b < 64, np2B t a b = true := by
-  decide +kernel
-
-lemma npw : ∀ t ∈ RIMS, ∀ a < 64, lv t a → ∀ b < 64, lv t b → pr a b → ¬ lv2 t a b →
-    ∀ c < 64, lv t c → cor a b c → ¬ lv2 t a c → ¬ lv2 t b c → ¬ PI a b c := by
-  intro t ht a ha la b hb lb pab n2 c hc lc co n3 n4 hpi
-  have h0 : np2aB t a b = true := of_decide_eq_true (npwB t ht a ha la b hb) lb pab n2
-  have h1 : np3B t a b c = true := List.all_eq_true.1 h0 c (List.mem_range.2 hc)
-  have h2 : piB a b c = false := of_decide_eq_true h1 lc co n3 n4
-  have h3 : piB a b c = true := decide_eq_true hpi
-  rw [h2] at h3
-  exact Bool.false_ne_true h3
-
-lemma fin_step {wl : List ℕ} (h : OkW wl) {a b c t : Finset (Fin 6)} (hT : mk t ∈ RIMS)
-    (W : IsWheelOf (UU wl) a b c t) (ct : Ctg wl (mk t) (mk t))
-    (ga : Ctg wl (mk a) (mk t)) (gb : Ctg wl (mk b) (mk t)) (gc : Ctg wl (mk c) (mk t)) :
-    False := by
-  have ht0 : mk t ≠ 0 := by
-    intro e; rw [e] at hT; revert hT; decide
-  obtain ⟨⟨eAB, eAD, eBD, x0, hx0⟩, hii, hiii⟩ := W
-  have R := fun s v => reg_UU h s v
-  have cT : Convex ℝ (region (UU wl) t) := by
-    have h5 := conv_UU h t t ht0 ct
-    rwa [Set.inter_self] at h5
-  obtain ⟨x, hx, y, hy, p, -, hp⟩ :=
-    hiii cT (conv_UU h a t ht0 ga) (conv_UU h b t ht0 gb) (conv_UU h c t ht0 gc)
-  have fac : ∀ v : E 1, ∃ F ∈ FM, sb (wd wl (v 0)) F = true :=
-    fun v => cm_fm _ (wd_mem h.2.1 _)
-  have no2 : ∀ (s1 s2 : Finset (Fin 6)), region (UU wl) s1 ∩ region (UU wl) s2 ⊆
-      region (UU wl) a ∩ region (UU wl) b ∩ region (UU wl) c →
-      ¬ ∃ F ∈ FM, sb (mk s1) F = true ∧ sb (mk s2) F = true ∧ sb (mk t) F = true := by
-    rintro s1 s2 hsub ⟨F, hF, f1, f2, f3⟩
-    obtain ⟨v, rfl⟩ := pt_UU h F (fm_cm F hF)
-    have hv := hsub ⟨(R s1 v).2 f1, (R s2 v).2 f2⟩
-    have h6 : v ∈ (∅ : Set (E 1)) := hii.subset ⟨hv, (R t v).2 f3⟩
-    exact h6
-  have lvx : ∀ (s : Finset (Fin 6)) (v : E 1), v ∈ region (UU wl) s ∩ region (UU wl) t →
-      ∃ F ∈ FM, sb (mk s) F = true ∧ sb (mk t) F = true := by
-    intro s v hv
-    obtain ⟨F, hF, hF'⟩ := fac v
-    exact ⟨F, hF, sb_trans ((R s v).1 hv.1) hF', sb_trans ((R t v).1 hv.2) hF'⟩
-  obtain ⟨F0, hF0, hF0'⟩ := fac x0
-  have pi : PI (mk a) (mk b) (mk c) := by
-    intro w hw
-    obtain ⟨v, rfl⟩ := pt_UU h w hw
-    exact ⟨fun h1 h2 => (R c v).1 (eAB.subset ⟨(R a v).2 h1, (R b v).2 h2⟩).2,
-      fun h1 h2 => (R b v).1 (eAD.subset ⟨(R a v).2 h1, (R c v).2 h2⟩).1.2,
-      fun h1 h2 => (R a v).1 (eBD.subset ⟨(R b v).2 h1, (R c v).2 h2⟩).1.1⟩
-  exact npw _ hT _ (mk_lt a) (lvx a x hx) _ (mk_lt b) (lvx b p hp)
-    ⟨F0, hF0, sb_trans ((R a x0).1 hx0.1.1) hF0', sb_trans ((R b x0).1 hx0.1.2) hF0'⟩
-    (no2 a b eAB.subset) _ (mk_lt c) (lvx c y hy)
-    ⟨F0, hF0, sb_trans ((R a x0).1 hx0.1.1) hF0', sb_trans ((R b x0).1 hx0.1.2) hF0',
-      sb_trans ((R c x0).1 hx0.2) hF0'⟩
-    (no2 a c eAD.subset) (no2 b c eBD.subset) pi
-
-lemma qsymm {T x y : ℕ} (h : Qt T x y) : Qt T y x := by
-  obtain ⟨⟨w, hw, h1, h2⟩, h3⟩ := h
-  exact ⟨⟨w, hw, h2, h1⟩, fun w hw hh => h3 w hw ⟨hh.2.1, hh.1, hh.2.2⟩⟩
-
-theorem rim_no_wheel (t : Finset (Fin 6)) (w1 w2 : List ℕ) (hT : mk t ∈ RIMS)
-    (o1 : okB w1 = true) (o2 : okB w2 = true) (k1 : ctgB w1 (mk t) (mk t) = true)
-    (k2 : ctgB w2 (mk t) (mk t) = true)
-    (h3 : H3 (mk t) w1 w2) (a b c : Finset (Fin 6)) : ¬ IsWheel C0 a b c t := by
-  intro hw
-  have h1 := okB_ok o1
-  have h2 := okB_ok o2
-  have c1 : Ctg w1 (mk t) (mk t) := ctgB_ok k1
-  have c2 : Ctg w2 (mk t) (mk t) := ctgB_ok k2
-  have W1 := hw 1 (UU w1) (real_UU h1)
-  have W2 := hw 1 (UU w2) (real_UU h2)
-  have R := fun s v => reg_UU h1 s v
-  obtain ⟨x0, hx0⟩ := W1.1.2.2.2
-  have qq : ∀ (s1 s2 : Finset (Fin 6)), x0 ∈ region (UU w1) s1 → x0 ∈ region (UU w1) s2 →
-      region (UU w1) s1 ∩ region (UU w1) s2 ⊆
-        region (UU w1) a ∩ region (UU w1) b ∩ region (UU w1) c →
-      Qt (mk t) (mk s1) (mk s2) := by
-    intro s1 s2 m1 m2 hsub
-    refine ⟨⟨wd w1 (x0 0), wd_mem h1.2.1 _, (R s1 x0).1 m1, (R s2 x0).1 m2⟩, ?_⟩
-    rintro w hw' ⟨f1, f2, f3⟩
-    obtain ⟨v, rfl⟩ := pt_UU h1 w hw'
-    have hv := hsub ⟨(R s1 v).2 f1, (R s2 v).2 f2⟩
-    have h6 : v ∈ (∅ : Set (E 1)) := W1.2.1.subset ⟨hv, (R t v).2 f3⟩
-    exact h6
-  have qab := qq a b hx0.1.1 hx0.1.2 W1.1.1.subset
-  have qac := qq a c hx0.1.1 hx0.2 W1.1.2.1.subset
-  have qbc := qq b c hx0.1.2 hx0.2 W1.1.2.2.1.subset
-  have ma := mk_lt a
-  have mb := mk_lt b
-  have mc := mk_lt c
-  have D : ∀ {x y : ℕ}, Qt (mk t) x y → qtB (mk t) x y = true := fun h => decide_eq_true h
-  have O : ∀ {wl : List ℕ} {x : ℕ}, ctgB wl x (mk t) = true → Ctg wl x (mk t) :=
-    fun h => ctgB_ok h
-  rcases h3 _ ma with ga | ga
-  · rcases h3 _ mb with gb | gb
-    · rcases h3 _ mc with gc | gc
-      · exact fin_step h1 hT W1 c1 (O ga) (O gb) (O gc)
-      · exact fin_step h2 hT W2 c2 (O (gc _ ma (D (qsymm qac))).2) (O (gc _ mb (D (qsymm qbc))).2)
-          (O (gc _ ma (D (qsymm qac))).1)
-    · exact fin_step h2 hT W2 c2 (O (gb _ ma (D (qsymm qab))).2) (O (gb _ ma (D (qsymm qab))).1)
-        (O (gb _ mc (D qbc)).2)
-  · exact fin_step h2 hT W2 c2 (O (ga _ mb (D qab)).1) (O (ga _ mb (D qab)).2)
-      (O (ga _ mc (D qac)).2)
-
-lemma h0C : (∅ : Finset (Fin 6)) ∈ C0 := by
-  show mk ∅ ∈ CM
-  decide
-
-lemma facet_mask : ∀ F : Finset (Fin 6), mk F ∈ CM →
-    (∀ c : Finset (Fin 6), mk c ∈ CM → F ⊆ c → c = F) → mk F ∈ FM := by decide +kernel
-
-def FS : Finset (Finset (Fin 6)) := {{0, 1, 3, 4}, {0, 2, 3, 5}, {0, 1, 2, 4}, {0, 1, 2, 5}, {4, 5}}
-
-lemma fm_fs : ∀ F : Finset (Fin 6), mk F ∈ FM → F ∈ FS := by decide +kernel
-
-lemma rims_of : ∀ t : Finset (Fin 6),
-    (∃ F1 ∈ FS, ∃ F2 ∈ FS, F1 ≠ F2 ∧ t ⊆ F1 ∧ t ⊆ F2) →
-    (∀ j, (∀ F ∈ FS, t ⊆ F → j ∈ F) → j ∈ t) → mk t ∈ 0 :: RIMS := by decide +kernel
-
-lemma mk_zero : ∀ s : Finset (Fin 6), mk s = 0 → s = ∅ := by decide +kernel
-
-def wA19 : List ℕ := [0, 27, 19, 23, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 39, 0, 40, 0, 41, 0, 44, 0, 45, 0, 48, 0]
-def wB19 : List ℕ := [0, 27, 19, 23, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 39, 0, 40, 0, 41, 0, 44, 0, 45, 0, 48, 0]
-def wA7 : List ℕ := [0, 23, 7, 39, 0, 1, 0, 2, 0, 4, 0, 6, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 27, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 40, 0, 41, 0, 44, 0, 45, 0, 48, 0]
-def wB7 : List ℕ := [0, 23, 7, 39, 0, 1, 0, 2, 0, 4, 0, 6, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 27, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 40, 0, 41, 0, 44, 0, 45, 0, 48, 0]
-def wA37 : List ℕ := [0, 45, 37, 39, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 23, 0, 24, 0, 25, 0, 26, 0, 27, 0, 32, 0, 33, 0, 34, 0, 36, 0, 38, 0, 40, 0, 41, 0, 44, 0, 48, 0]
-def wB37 : List ℕ := [0, 45, 37, 39, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 23, 0, 24, 0, 25, 0, 26, 0, 27, 0, 32, 0, 33, 0, 34, 0, 36, 0, 38, 0, 40, 0, 41, 0, 44, 0, 48, 0]
-def wA9 : List ℕ := [0, 27, 25, 25, 9, 41, 41, 45, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 23, 0, 24, 0, 26, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 39, 0, 40, 0, 44, 0, 48, 0]
-def wB9 : List ℕ := [0, 27, 25, 25, 9, 41, 41, 45, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 23, 0, 24, 0, 26, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 39, 0, 40, 0, 44, 0, 48, 0]
-def wA3 : List ℕ := [0, 27, 19, 23, 7, 39, 0, 1, 0, 2, 0, 4, 0, 6, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 40, 0, 41, 0, 44, 0, 45, 0, 48, 0]
-def wB3 : List ℕ := [0, 27, 19, 23, 7, 39, 0, 1, 0, 2, 0, 4, 0, 6, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 40, 0, 41, 0, 44, 0, 45, 0, 48, 0]
-def wA5 : List ℕ := [0, 45, 37, 39, 7, 23, 0, 1, 0, 2, 0, 4, 0, 6, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 27, 0, 32, 0, 33, 0, 34, 0, 36, 0, 38, 0, 40, 0, 41, 0, 44, 0, 48, 0]
-def wB5 : List ℕ := [0, 45, 37, 39, 7, 23, 0, 1, 0, 2, 0, 4, 0, 6, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 24, 0, 25, 0, 26, 0, 27, 0, 32, 0, 33, 0, 34, 0, 36, 0, 38, 0, 40, 0, 41, 0, 44, 0, 48, 0]
-def wA1 : List ℕ := [0, 23, 19, 27, 25, 25, 17, 17, 1, 7, 1, 9, 1, 33, 33, 41, 41, 45, 37, 39, 0, 2, 0, 4, 0, 6, 0, 8, 0, 10, 0, 12, 0, 16, 0, 18, 0, 20, 0, 22, 0, 24, 0, 26, 0, 32, 0, 34, 0, 36, 0, 38, 0, 40, 0, 44, 0, 48, 0]
-def wB1 : List ℕ := [0, 23, 19, 27, 25, 25, 17, 17, 1, 7, 1, 9, 1, 33, 33, 41, 41, 45, 37, 39, 0, 2, 0, 4, 0, 6, 0, 8, 0, 10, 0, 12, 0, 16, 0, 18, 0, 20, 0, 22, 0, 24, 0, 26, 0, 32, 0, 34, 0, 36, 0, 38, 0, 40, 0, 44, 0, 48, 0]
-def wA16 : List ℕ := [0, 20, 20, 22, 22, 23, 19, 19, 17, 25, 25, 27, 26, 26, 24, 24, 16, 18, 16, 48, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 39, 0, 40, 0, 41, 0, 44, 0, 45, 0]
-def wB16 : List ℕ := [0, 17, 17, 25, 25, 27, 19, 23, 22, 22, 18, 26, 24, 24, 16, 20, 16, 48, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 32, 0, 33, 0, 34, 0, 36, 0, 37, 0, 38, 0, 39, 0, 40, 0, 41, 0, 44, 0, 45, 0]
-def wA32 : List ℕ := [0, 34, 34, 38, 38, 39, 37, 37, 33, 41, 41, 45, 44, 44, 40, 40, 32, 36, 32, 48, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 23, 0, 24, 0, 25, 0, 26, 0, 27, 0]
-def wB32 : List ℕ := [0, 33, 33, 41, 41, 45, 37, 39, 38, 38, 36, 44, 40, 40, 32, 34, 32, 48, 0, 1, 0, 2, 0, 4, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 12, 0, 16, 0, 17, 0, 18, 0, 19, 0, 20, 0, 22, 0, 23, 0, 24, 0, 25, 0, 26, 0, 27, 0]
-
-lemma walks : ∀ T ∈ RIMS, ∃ w1 w2 : List ℕ,
-    okB w1 = true ∧ okB w2 = true ∧ ctgB w1 T T = true ∧ ctgB w2 T T = true ∧ H3 T w1 w2 := by
-  intro T hT
-  simp only [RIMS, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hT
-  rcases hT with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨wA19, wB19, by decide +kernel⟩
-  · exact ⟨wA7, wB7, by decide +kernel⟩
-  · exact ⟨wA37, wB37, by decide +kernel⟩
-  · exact ⟨wA9, wB9, by decide +kernel⟩
-  · exact ⟨wA3, wB3, by decide +kernel⟩
-  · exact ⟨wA5, wB5, by decide +kernel⟩
-  · exact ⟨wA1, wB1, by decide +kernel⟩
-  · exact ⟨wA16, wB16, by decide +kernel⟩
-  · exact ⟨wA32, wB32, by decide +kernel⟩
-
-theorem no_wheel (a b c t : Finset (Fin 6)) : ¬ IsWheel C0 a b c t := by
-  intro hw
-  obtain ⟨t', hw', S, hS2, hSF, hSt⟩ := bubble h0C hw
-  have hsub : ∀ F ∈ S, F ∈ FS := by
-    intro F hF
-    exact fm_fs F (facet_mask F (hSF F hF).1 (fun c hc hFc => (hSF F hF).2 c hc hFc))
-  obtain ⟨F1, hF1, F2, hF2, hne⟩ := Finset.one_lt_card.1 hS2
-  have hr := rims_of t' ⟨F1, hsub F1 hF1, F2, hsub F2 hF2, hne,
-    fun j hj => (hSt j).1 hj F1 hF1, fun j hj => (hSt j).1 hj F2 hF2⟩
-    (fun j hj => (hSt j).2 fun F hF => hj F (hsub F hF) fun i hi => (hSt i).1 hi F hF)
-  rcases List.mem_cons.1 hr with h | h
-  · have h7 := mk_zero t' h
-    subst h7
-    obtain ⟨U, hR, -⟩ := slabs C0 h0C
-    have h1 := hw' 2 U hR
-    obtain ⟨x, hx⟩ := h1.1.2.2.2
-    have h2 := h1.2.1
-    rw [Set.eq_empty_iff_forall_notMem] at h2
-    exact h2 x ⟨hx, fun i hi => absurd hi (Finset.notMem_empty i)⟩
-  · obtain ⟨w1, w2, o1, o2, k1, k2, k3⟩ := walks _ h
-    exact rim_no_wheel t' w1 w2 h o1 o2 k1 k2 k3 a b c hw'
-
-/-! ## No local obstruction -/
-
-lemma six : ∀ c : Finset (Fin 6), mk c ∈ CM → ∀ σ : Finset (Fin 6), σ ⊆ c → σ.Nonempty →
-    mk σ ∉ CM → σ ∈ ({{0, 1}, {0, 1, 3}, {0, 1, 5}, {0, 2}, {0, 2, 3}, {0, 2, 4}} :
-      Finset (Finset (Fin 6))) := by decide +kernel
-
-/-- A link that collapses a dominated vertex `u` onto `v` and is then a cone over `w`
-is contractible. -/
-lemma collapse (σ : Finset (Fin 6)) (u v w : Fin 6) (huv : u ≠ v) (hv : v ∉ σ) (hw : w ∉ σ)
-    (hne : ∃ c : Finset (Fin 6), mk c ∈ CM ∧ σ ⊆ c)
-    (d1 : ∀ c : Finset (Fin 6), mk c ∈ CM → σ ⊆ c → u ∈ c →
-      ∃ c' : Finset (Fin 6), mk c' ∈ CM ∧ c ⊆ c' ∧ v ∈ c')
-    (d2 : ∀ c : Finset (Fin 6), mk c ∈ CM → σ ⊆ c →
-      ∃ c' : Finset (Fin 6), mk c' ∈ CM ∧ σ ⊆ c' ∧ w ∈ c' ∧ (∀ i ∈ c, i ≠ u → i ∈ c') ∧
-        (u ∈ c → v ∈ c')) :
-    ContractibleSpace (Link C0 σ) := by
-  classical
-  let g : ℝ → ℝ → (Fin 6 → ℝ) → (Fin 6 → ℝ) := fun l m x i =>
-    (1 - m) * (x i + l * x u * ((if i = v then 1 else 0) - (if i = u then 1 else 0)))
-      + m * (if i = w then 1 else 0)
-  have gi : ∀ l m x i, g l m x i = (1 - m) * (x i + l * x u *
-      ((if i = v then 1 else 0) - (if i = u then 1 else 0))) + m * (if i = w then 1 else 0) :=
-    fun l m x i => rfl
-  have mem : ∀ (l m : ℝ), 0 ≤ l → l ≤ 1 → 0 ≤ m → m ≤ 1 → (m = 0 ∨ l = 1) →
-      ∀ x ∈ Link C0 σ, g l m x ∈ Link C0 σ := by
-    rintro l m hl0 hl1 hm0 hm1 hlm x ⟨hx0, hx1, c, hc, hσc, hsup⟩
-    have hxu := hx0 u
-    have yi : ∀ i, 0 ≤ x i + l * x u *
-        ((if i = v then (1 : ℝ) else 0) - (if i = u then 1 else 0)) := by
+    have := hl.2.1
+    rw [Finset.sum_eq_zero fun i _ => hl.2.2 i (by simp)] at this
+    exact zero_ne_one this
+  have hne : q ≠ z := by
+    intro hqz
+    obtain ⟨i, hi⟩ := hTne
+    have hoi : o ≠ i := fun h => ho (h ▸ hi)
+    have hcont : Continuous fun s : ℝ => (1 - s) • z + s • y i := by fun_prop
+    have h0 : (fun s : ℝ => (1 - s) • z + s • y i) 0 ∈ S o := by simpa [← hqz] using hq'
+    obtain ⟨ε, hε, hb⟩ := Metric.mem_nhds_iff.mp (((hS o).preimage hcont).mem_nhds h0)
+    have hs0 : 0 < min (ε / 2) 1 := lt_min (by linarith) one_pos
+    have hs1 : min (ε / 2) 1 ≤ 1 := min_le_right _ _
+    have hsb : min (ε / 2) 1 ∈ Metric.ball (0 : ℝ) ε := by
+      rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos hs0]
+      exact (min_le_left _ _).trans_lt (by linarith)
+    have m1 : (1 - min (ε / 2) 1) • z + min (ε / 2) 1 • y i ∈ S o := hb hsb
+    have m2 := combo_mem (hS i) (hc i) (hzS i) (hy i hi) (a := 1 - min (ε / 2) 1) (by linarith) hs0 (by ring)
+    refine hD _ (hw.combo (IsW.single hi) (a := 1 - min (ε / 2) 1) (b := min (ε / 2) 1) (by linarith) hs0.le (by ring)) ?_
+    rw [sum_combo]
+    have : ∑ j, (Pi.single i (1 : ℝ) : ι → ℝ) j • y j = y i := by
+      rw [Finset.sum_eq_single i] <;> simp +contextual
+    rw [this]
+    exact hint o i hoi ⟨m1, m2⟩
+  -- the smallest ratio of weights
+  have hpos : (Finset.univ.filter fun i => 0 < w i).Nonempty := by
+    by_contra h
+    rw [Finset.not_nonempty_iff_eq_empty, Finset.filter_eq_empty_iff] at h
+    have : ∑ i, w i = 0 := Finset.sum_eq_zero fun i _ => le_antisymm (not_lt.mp (h (Finset.mem_univ i))) (hw.1 i)
+    rw [hw.2.1] at this
+    exact one_ne_zero this
+  obtain ⟨k, hk, hkmin⟩ := Finset.exists_min_image _ (fun i => l i / w i) hpos
+  have hwk : 0 < w k := (Finset.mem_filter.mp hk).2
+  have hkT : k ∈ T := by
+    by_contra h
+    exact hwk.ne' (hw.2.2 k h)
+  set μ := l k / w k with hμ
+  have hμ0 : 0 ≤ μ := div_nonneg (hl.1 k) hwk.le
+  have hcoef : ∀ i, 0 ≤ l i - μ * w i := by
+    intro i
+    rcases (hw.1 i).eq_or_lt with h | h
+    · rw [← h]; simpa using hl.1 i
+    · have := hkmin i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩)
+      have := (le_div_iff₀ h).mp this
+      linarith
+  have hk0 : l k - μ * w k = 0 := by rw [hμ]; field_simp; ring
+  have hsum : ∑ i, (l i - μ * w i) = 1 - μ := by
+    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, hl.2.1, hw.2.1, mul_one]
+  have hvec : ∑ i, (l i - μ * w i) • y i = q - μ • z := by
+    simp only [sub_smul, Finset.sum_sub_distrib, mul_smul, ← Finset.smul_sum, hzdef, hqdef]
+  have hs0 : 0 < 1 - μ := by
+    rcases (hsum ▸ Finset.sum_nonneg fun i _ => hcoef i : (0 : ℝ) ≤ 1 - μ).eq_or_lt with h | h
+    · exfalso
+      rw [← h] at hsum
+      have hz0 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ => hcoef i).mp hsum
+      rw [Finset.sum_eq_zero fun i hi => by rw [hz0 i hi, zero_smul]] at hvec
+      have : μ = 1 := by linarith
+      rw [this, one_smul] at hvec
+      exact hne (sub_eq_zero.mp hvec.symm)
+    · exact h
+  set s := 1 - μ with hs
+  have hs1 : s ≤ 1 := by linarith
+  have hlast : ∑ i, ((l i - μ * w i) / s) • ((1 - s / 2) • z + (s / 2) • y i) = (1 / 2 : ℝ) • z + (1 / 2 : ℝ) • q := by
+    have e1 : ∀ i, ((l i - μ * w i) / s) • ((1 - s / 2) • z + (s / 2) • y i) =
+        (l i - μ * w i) • (((1 - s / 2) / s) • z) + (1 / 2 : ℝ) • ((l i - μ * w i) • y i) := by
       intro i
-      have hxi := hx0 i
-      by_cases hiv : i = v
-      · have hiu : i ≠ u := fun e => huv (e.symm.trans hiv)
-        rw [if_pos hiv, if_neg hiu]
-        nlinarith [mul_nonneg hl0 hxu]
-      · by_cases hiu : i = u
-        · rw [if_neg hiv, if_pos hiu, hiu]
-          nlinarith [mul_le_of_le_one_left hxu hl1]
-        · rw [if_neg hiv, if_neg hiu]
-          simpa using hxi
-    refine ⟨fun i => ?_, ?_, ?_⟩
-    · rw [gi]
-      have hw1 : (0 : ℝ) ≤ (if i = w then 1 else 0) := by split_ifs <;> norm_num
-      exact add_nonneg (mul_nonneg (by linarith) (yi i)) (mul_nonneg hm0 hw1)
-    · have e1 : ∑ i : Fin 6, (if i = v then (1 : ℝ) else 0) = 1 := by simp
-      have e2 : ∑ i : Fin 6, (if i = u then (1 : ℝ) else 0) = 1 := by simp
-      have e3 : ∑ i : Fin 6, (if i = w then (1 : ℝ) else 0) = 1 := by simp
-      have e4 : ∀ i, g l m x i = (1 - m) * x i + ((1 - m) * (l * x u)) *
-          (if i = v then 1 else 0) - ((1 - m) * (l * x u)) * (if i = u then 1 else 0)
-          + m * (if i = w then 1 else 0) := by
-        intro i; rw [gi]; ring
-      simp only [e4]
-      rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-        ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum, e1, e2, e3, hx1]
-      ring
-    · rcases hlm with rfl | rfl
-      · by_cases hu0 : x u = 0
-        · refine ⟨c, hc, hσc, fun i hi => hsup i ?_⟩
-          intro h0; apply hi; rw [gi, h0, hu0]; ring
-        · obtain ⟨c', hc', hcc', hvc'⟩ := d1 c hc hσc (hsup u hu0).1
-          refine ⟨c', hc', hσc.trans hcc', fun i hi => ?_⟩
-          by_cases hiv : i = v
-          · exact hiv ▸ ⟨hvc', hv⟩
-          · have hxi : x i ≠ 0 := by
-              intro h0; apply hi; rw [gi, h0, if_neg hiv]
-              by_cases hiu : i = u
-              · exact absurd (hiu ▸ h0) hu0
-              · rw [if_neg hiu]; ring
-            exact ⟨hcc' (hsup i hxi).1, (hsup i hxi).2⟩
-      · obtain ⟨c', hc', hσc', hwc', hall, huv'⟩ := d2 c hc hσc
-        refine ⟨c', hc', hσc', fun i hi => ?_⟩
-        by_cases hiw : i = w
-        · exact hiw ▸ ⟨hwc', hw⟩
-        · by_cases hiv : i = v
-          · by_cases hu0 : x u = 0
-            · have hxi : x i ≠ 0 := by
-                intro h0; apply hi; rw [gi, h0, hu0, if_neg hiw]; ring
-              have hiu : i ≠ u := fun e => huv (e.symm.trans hiv)
-              exact ⟨hall i (hsup i hxi).1 hiu, (hsup i hxi).2⟩
-            · exact hiv ▸ ⟨huv' (hsup u hu0).1, hv⟩
-          · by_cases hiu : i = u
-            · exfalso; apply hi; rw [gi, if_neg hiw, if_neg hiv, if_pos hiu, hiu]; ring
-            · have hxi : x i ≠ 0 := by
-                intro h0; apply hi; rw [gi, h0, if_neg hiw, if_neg hiv, if_neg hiu]; ring
-              exact ⟨hall i (hsup i hxi).1 hiu, (hsup i hxi).2⟩
-  obtain ⟨c0, hc0, hσc0⟩ := hne
-  have base : (fun i : Fin 6 => if i = w then (1 : ℝ) else 0) ∈ Link C0 σ := by
-    obtain ⟨c', hc', hσc', hwc', -, -⟩ := d2 c0 hc0 hσc0
-    refine ⟨fun i => ?_, by simp, c', hc', hσc', fun i hi => ?_⟩
-    · show (0 : ℝ) ≤ if i = w then 1 else 0
-      split_ifs <;> norm_num
-    by_cases hiw : i = w
-    · exact hiw ▸ ⟨hwc', hw⟩
-    · exact absurd (if_neg hiw) hi
-  have z1 : min (1 : ℝ) (2 * 0) = 0 := by norm_num
-  have z2 : max (0 : ℝ) (2 * 0 - 1) = 0 := by norm_num
-  have o1 : min (1 : ℝ) (2 * 1) = 1 := by norm_num
-  have o2 : max (0 : ℝ) (2 * 1 - 1) = 1 := by norm_num
-  have hs : Continuous fun p : unitInterval × Link C0 σ => (p.1 : ℝ) :=
-    continuous_subtype_val.comp continuous_fst
-  have hl : Continuous fun p : unitInterval × Link C0 σ => min 1 (2 * (p.1 : ℝ)) :=
-    continuous_const.min (continuous_const.mul hs)
-  have hm : Continuous fun p : unitInterval × Link C0 σ => max 0 (2 * (p.1 : ℝ) - 1) :=
-    continuous_const.max ((continuous_const.mul hs).sub continuous_const)
-  have hxi : ∀ i, Continuous fun p : unitInterval × Link C0 σ => (p.2 : Fin 6 → ℝ) i :=
-    fun i => (continuous_apply i).comp (continuous_subtype_val.comp continuous_snd)
-  refine (contractible_iff_id_nullhomotopic _).2 ⟨⟨_, base⟩, ⟨?_⟩⟩
-  refine
-    { toFun := fun p => ⟨g (min 1 (2 * (p.1 : ℝ))) (max 0 (2 * (p.1 : ℝ) - 1)) p.2.1,
-        mem _ _ (le_min zero_le_one (by linarith [p.1.2.1])) (min_le_left _ _) (le_max_left _ _)
-          (max_le zero_le_one (by linarith [p.1.2.2]))
-          (by
-            rcases le_total (2 * (p.1 : ℝ)) 1 with h | h
-            · exact Or.inl (max_eq_left (by linarith))
-            · exact Or.inr (min_eq_left h)) _ p.2.2⟩
-      continuous_toFun := ?_
-      map_zero_left := ?_
-      map_one_left := ?_ }
-  · refine Continuous.subtype_mk (continuous_pi fun i => ?_) _
-    simp only [gi]
-    exact ((continuous_const.sub hm).mul ((hxi i).add ((hl.mul (hxi u)).mul continuous_const))).add
-      (hm.mul continuous_const)
-  · intro x
-    apply Subtype.ext
-    funext i
-    show g (min 1 (2 * ((0 : unitInterval) : ℝ))) (max 0 (2 * ((0 : unitInterval) : ℝ) - 1)) x.1 i
-      = x.1 i
-    rw [Set.Icc.coe_zero, z1, z2, gi]; ring
-  · intro x
-    apply Subtype.ext
-    funext i
-    show g (min 1 (2 * ((1 : unitInterval) : ℝ))) (max 0 (2 * ((1 : unitInterval) : ℝ) - 1)) x.1 i
-      = if i = w then (1 : ℝ) else 0
-    rw [Set.Icc.coe_one, o1, o2, gi]; ring
+      rw [smul_add, smul_smul, smul_smul, smul_smul, smul_smul]
+      congr 2 <;> field_simp
+    rw [Finset.sum_congr rfl fun i _ => e1 i, Finset.sum_add_distrib, ← Finset.sum_smul, hsum, ← Finset.smul_sum, hvec,
+      smul_smul, smul_sub, smul_smul]
+    have : s * ((1 - s / 2) / s) = 1 - s / 2 := by field_simp
+    rw [this]
+    have h2 : (1 - s / 2) • z = (1 / 2 : ℝ) • z + (1 / 2 * μ) • z := by
+      rw [← add_smul]; congr 1; rw [hs]; ring
+    rw [h2]
+    abel
+  obtain ⟨w', hw', hw'E⟩ := ih (T.erase k) (Finset.erase_ssubset hkT) (fun h => ho (Finset.mem_of_mem_erase h))
+    (fun i => (1 - s / 2) • z + (s / 2) • y i)
+    (fun i hi => combo_mem (hS i) (hc i) (hzS i) (hy i (Finset.mem_of_mem_erase hi)) (by linarith) (by linarith) (by ring))
+    (fun i => (l i - μ * w i) / s)
+    ⟨fun i => div_nonneg (hcoef i) hs0.le, by rw [← Finset.sum_div, hsum, div_self hs0.ne'], fun i hi => by
+      show (l i - μ * w i) / s = 0
+      by_cases h : i = k
+      · rw [h, hk0, zero_div]
+      · have hiT : i ∉ T := fun h' => hi (Finset.mem_erase.mpr ⟨h, h'⟩)
+        rw [hl.2.2 i hiT, hw.2.2 i hiT]; simp⟩
+    (by rw [hlast]; exact combo_mem (hS o) (hc o) (hzS o) hq' (by norm_num) (by norm_num) (by norm_num))
+  have hw'T : IsW T w' := ⟨hw'.1, hw'.2.1, fun i hi => hw'.2.2 i fun h => hi (Finset.mem_of_mem_erase h)⟩
+  refine hD _ (hw.combo hw'T (a := 1 - s / 2) (b := s / 2) (by linarith) (by linarith) (by ring)) ?_
+  rw [sum_combo]
+  have : ∑ i, w' i • ((1 - s / 2) • z + (s / 2) • y i) = (1 - s / 2) • z + (s / 2) • ∑ i, w' i • y i := by
+    simp only [smul_add, Finset.sum_add_distrib, ← Finset.sum_smul, hw'.2.1, one_smul, Finset.smul_sum]
+    congr 1
+    exact Finset.sum_congr rfl fun i _ => smul_comm _ _ _
+  rw [← this]
+  exact hw'E
 
-theorem nlo : NoLocalObstruction C0 := by
-  intro σ hne hface hnc
-  by_contra hσ
-  obtain ⟨c, hc, hσc⟩ := hface
-  have h6 := six c hc σ hσc hne hσ
-  apply hnc
-  have hne' : ∃ c : Finset (Fin 6), mk c ∈ CM ∧ σ ⊆ c := ⟨c, hc, hσc⟩
-  simp only [Finset.mem_insert, Finset.mem_singleton] at h6
-  rcases h6 with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact collapse _ 5 2 4 (by decide) (by decide) (by decide) hne' (by decide +kernel)
-      (by decide +kernel)
-  · exact collapse _ 0 4 4 (by decide) (by decide) (by decide) hne' (by decide +kernel)
-      (by decide +kernel)
-  · exact collapse _ 0 2 2 (by decide) (by decide) (by decide) hne' (by decide +kernel)
-      (by decide +kernel)
-  · exact collapse _ 4 1 5 (by decide) (by decide) (by decide) hne' (by decide +kernel)
-      (by decide +kernel)
-  · exact collapse _ 0 5 5 (by decide) (by decide) (by decide) hne' (by decide +kernel)
-      (by decide +kernel)
-  · exact collapse _ 0 1 1 (by decide) (by decide) (by decide) hne' (by decide +kernel)
-      (by decide +kernel)
+/-- Three convex open sets that cover a convex set `D` and contain the pairs of vertices of a triangle in `D` have a common
+point in `D`. -/
+lemma common_point {D O₁ O₂ O₃ : Set V} (hD : Convex ℝ D) (o₁ : IsOpen O₁) (o₂ : IsOpen O₂) (o₃ : IsOpen O₃)
+    (c₁ : Convex ℝ O₁) (c₂ : Convex ℝ O₂) (c₃ : Convex ℝ O₃) {p₁ p₂ p₃ : V} (h₁ : p₁ ∈ D) (h₂ : p₂ ∈ D) (h₃ : p₃ ∈ D)
+    (h12 : p₂ ∈ O₁) (h13 : p₃ ∈ O₁) (h21 : p₁ ∈ O₂) (h23 : p₃ ∈ O₂) (h31 : p₁ ∈ O₃) (h32 : p₂ ∈ O₃)
+    (hcov : ∀ x ∈ D, x ∈ O₁ ∨ x ∈ O₂ ∨ x ∈ O₃) : ∃ x ∈ D, x ∈ O₁ ∧ x ∈ O₂ ∧ x ∈ O₃ := by
+  by_contra hno
+  push Not at hno
+  have hdisj : Disjoint O₃ (O₁ ∩ O₂ ∩ D) := Set.disjoint_left.mpr fun x hx hx' => hno x hx'.2 hx'.1.1 hx'.1.2 hx
+  obtain ⟨f, u, hf1, hf2⟩ := geometric_hahn_banach_open c₃ o₃ ((c₁.inter c₂).inter hD) hdisj
+  have hp3 : u ≤ f p₃ := hf2 p₃ ⟨⟨h13, h23⟩, h₃⟩
+  -- a segment from a point with `f < u` to `p₃` meets the level `u`
+  have cross : ∀ (p : V) (O : Set V), Convex ℝ O → p ∈ D → p ∈ O → p₃ ∈ O → f p < u →
+      ((D ∩ {x | f x = u}) ∩ O).Nonempty := by
+    intro p O hO hpD hpO hp3O hfp
+    have hd : 0 < f p₃ - f p := by linarith
+    have hr0 : 0 ≤ (u - f p) / (f p₃ - f p) := div_nonneg (by linarith) hd.le
+    have hr1 : (u - f p) / (f p₃ - f p) ≤ 1 := (div_le_one hd).mpr (by linarith)
+    refine ⟨(1 - (u - f p) / (f p₃ - f p)) • p + ((u - f p) / (f p₃ - f p)) • p₃,
+      ⟨hD hpD h₃ (by linarith) hr0 (by ring), ?_⟩, hO hpO hp3O (by linarith) hr0 (by ring)⟩
+    simp only [Set.mem_ofPred_eq, map_add, map_smul, smul_eq_mul]
+    field_simp
+    ring
+  have hL : Convex ℝ (D ∩ {x | f x = u}) := hD.inter (convex_hyperplane f.toLinearMap.isLinear u)
+  obtain ⟨x, ⟨hxD, hxu⟩, hx1, hx2⟩ := hL.isPreconnected O₁ O₂ o₁ o₂
+    (fun x hx => by
+      rcases hcov x hx.1 with h | h | h
+      · exact Or.inl h
+      · exact Or.inr h
+      · exact absurd (hf1 x h) (by rw [hx.2]; exact lt_irrefl _))
+    (cross p₂ O₁ c₁ h₂ h12 h13 (hf1 _ h32)) (cross p₁ O₂ c₂ h₁ h21 h23 (hf1 _ h31))
+  have hcont : Continuous fun s : ℝ => (1 - s) • x + s • p₁ := by fun_prop
+  have h0 : (fun s : ℝ => (1 - s) • x + s • p₁) 0 ∈ O₁ ∩ O₂ := by simpa using ⟨hx1, hx2⟩
+  obtain ⟨ε, hε, hb⟩ := Metric.mem_nhds_iff.mp (((o₁.inter o₂).preimage hcont).mem_nhds h0)
+  have hs0 : 0 < min (ε / 2) 1 := lt_min (by linarith) one_pos
+  have hs1 : min (ε / 2) 1 ≤ 1 := min_le_right _ _
+  have hsb : min (ε / 2) 1 ∈ Metric.ball (0 : ℝ) ε := by
+    rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos hs0]
+    exact (min_le_left _ _).trans_lt (by linarith)
+  have := hf2 _ ⟨hb hsb, hD hxD h₁ (by linarith : 0 ≤ 1 - min (ε / 2) 1) hs0.le (by ring)⟩
+  simp only [map_add, map_smul, smul_eq_mul] at this
+  have hxu' : f x = u := hxu
+  have := hf1 _ h31
+  nlinarith
 
-/-! ## The code is not convex -/
+end Sunflower
 
-lemma v1 : ∀ σ : Finset (Fin 6), mk σ ∈ CM → 0 ∈ σ → 1 ∈ σ → 2 ∉ σ → 4 ∈ σ := by decide +kernel
-lemma v2 : ∀ σ : Finset (Fin 6), mk σ ∈ CM → 0 ∈ σ → 2 ∈ σ → 1 ∉ σ → 5 ∈ σ := by decide +kernel
-lemma v3 : ∀ σ : Finset (Fin 6), mk σ ∈ CM → 0 ∈ σ → 1 ∈ σ → 2 ∈ σ → 3 ∉ σ := by decide +kernel
-lemma v4 : ∀ σ : Finset (Fin 6), mk σ ∈ CM → 0 ∈ σ → 4 ∈ σ → 5 ∉ σ := by decide +kernel
+set_option maxRecDepth 10000 in
+/-- The code has no realization by convex open sets. -/
+theorem not_convex : ¬ IsConvexCode code := by
+  rintro ⟨d, U, hU, hconv⟩
+  have hopen := hU.1
+  have pt : ∀ w ∈ words, ∃ x, ∀ i, x ∈ U i ↔ i ∈ w := fun w hw => (hU.2 w).mp hw
+  obtain ⟨c, hc⟩ := pt {0, 1, 2, 3} (by decide)
+  obtain ⟨p₁, hp₁⟩ := pt {1, 4, 6, 7} (by decide)
+  obtain ⟨p₂, hp₂⟩ := pt {2, 4, 5, 7} (by decide)
+  obtain ⟨p₃, hp₃⟩ := pt {3, 4, 5, 6} (by decide)
+  let em : Fin 4 → Fin 8 := fun i => Fin.castLE (by norm_num) i
+  let x : Fin 4 → EuclideanSpace ℝ (Fin d) := ![c, p₁, p₂, p₃]
+  let T : Finset (Fin 4) := {1, 2, 3}
+  let D : Set (EuclideanSpace ℝ (Fin d)) := {v | ∃ w, IsW T w ∧ ∑ i, w i • x i = v}
+  have hDc : Convex ℝ D := by
+    rintro _ ⟨w, hw, rfl⟩ _ ⟨w', hw', rfl⟩ a b ha hb hab
+    exact ⟨_, hw.combo hw' ha hb hab, sum_combo _ _ _ _ _⟩
+  have hxD : ∀ i ∈ T, x i ∈ D := fun i hi => ⟨_, IsW.single hi, by
+    rw [Finset.sum_eq_single i] <;> simp +contextual⟩
+  have hD4 : D ⊆ U 4 := by
+    rintro _ ⟨w, hw, rfl⟩
+    have h0 : w 0 = 0 := hw.2.2 0 (by decide)
+    have : ∑ i, w i • x i = ∑ i ∈ T, w i • x i := by
+      rw [← Finset.sum_subset (Finset.subset_univ T)]
+      intro i _ hi
+      rw [hw.2.2 i hi, zero_smul]
+    rw [this]
+    refine (hconv 4).sum_mem (fun i _ => hw.1 i) ?_ ?_
+    · rw [← hw.2.1]
+      exact Finset.sum_subset (Finset.subset_univ T) fun i _ hi => hw.2.2 i hi
+    · intro i hi
+      have : i = 1 ∨ i = 2 ∨ i = 3 := by simpa [T] using hi
+      rcases this with rfl | rfl | rfl
+      · exact (hp₁ 4).mpr (by decide)
+      · exact (hp₂ 4).mpr (by decide)
+      · exact (hp₃ 4).mpr (by decide)
+  obtain ⟨q, hqD, q5, q6, q7⟩ := common_point hDc (hopen 5) (hopen 6) (hopen 7) (hconv 5) (hconv 6) (hconv 7)
+    (hxD 1 (by decide)) (hxD 2 (by decide)) (hxD 3 (by decide))
+    ((hp₂ 5).mpr (by decide)) ((hp₃ 5).mpr (by decide)) ((hp₁ 6).mpr (by decide)) ((hp₃ 6).mpr (by decide))
+    ((hp₁ 7).mpr (by decide)) ((hp₂ 7).mpr (by decide)) (by
+      intro v hv
+      obtain ⟨w, hw, hvw⟩ := exists_pattern hU v
+      have h4 : (4 : Fin 8) ∈ w := (hvw 4).mp (hD4 hv)
+      have key : ∀ w ∈ words, 4 ∈ w → 5 ∈ w ∨ 6 ∈ w ∨ 7 ∈ w := by decide
+      rcases key w hw h4 with h | h | h
+      · exact Or.inl ((hvw 5).mpr h)
+      · exact Or.inr (Or.inl ((hvw 6).mpr h))
+      · exact Or.inr (Or.inr ((hvw 7).mpr h)))
+  have q0 : q ∈ U 0 := by
+    obtain ⟨w, hw, hvw⟩ := exists_pattern hU q
+    have key : ∀ w ∈ words, 4 ∈ w → 5 ∈ w → 6 ∈ w → 7 ∈ w → 0 ∈ w := by decide
+    exact (hvw 0).mpr (key w hw ((hvw 4).mp (hD4 hqD)) ((hvw 5).mp q5) ((hvw 6).mp q6) ((hvw 7).mp q7))
+  obtain ⟨l, hl, hlq⟩ := hqD
+  obtain ⟨w, hw, hwE⟩ := sunflower (S := fun i : Fin 4 => U (em i)) (E := U 0 ∩ U 1 ∩ U 2 ∩ U 3)
+    ((((hopen 0).inter (hopen 1)).inter (hopen 2)).inter (hopen 3)) (fun i => hopen _) (fun i => hconv _)
+    (by
+      intro i v hv
+      obtain ⟨⟨⟨v0, v1⟩, v2⟩, v3⟩ := hv
+      fin_cases i
+      exacts [v0, v1, v2, v3])
+    (by
+      rintro i j hij v ⟨hi, hj⟩
+      obtain ⟨w, hw, hvw⟩ := exists_pattern hU v
+      have key : ∀ i j : Fin 4, i ≠ j → ∀ w ∈ words, Fin.castLE (by norm_num : 4 ≤ 8) i ∈ w →
+          Fin.castLE (by norm_num : 4 ≤ 8) j ∈ w → (0 : Fin 8) ∈ w ∧ (1 : Fin 8) ∈ w ∧ (2 : Fin 8) ∈ w ∧ (3 : Fin 8) ∈ w := by
+        decide
+      obtain ⟨k0, k1, k2, k3⟩ := key i j hij w hw ((hvw _).mp hi) ((hvw _).mp hj)
+      exact ⟨⟨⟨(hvw 0).mpr k0, (hvw 1).mpr k1⟩, (hvw 2).mpr k2⟩, (hvw 3).mpr k3⟩)
+    (c := c) ⟨⟨⟨(hc 0).mpr (by decide), (hc 1).mpr (by decide)⟩, (hc 2).mpr (by decide)⟩, (hc 3).mpr (by decide)⟩
+    0 T (by decide) x
+    (by
+      intro i hi
+      have : i = 1 ∨ i = 2 ∨ i = 3 := by simpa [T] using hi
+      rcases this with rfl | rfl | rfl
+      · exact (hp₁ 1).mpr (by decide)
+      · exact (hp₂ 2).mpr (by decide)
+      · exact (hp₃ 3).mpr (by decide))
+    l hl (by rw [hlq]; exact q0)
+  obtain ⟨w', hw', hv⟩ := exists_pattern hU (∑ i, w i • x i)
+  have key : ∀ w ∈ words, 4 ∈ w → 0 ∈ w → 1 ∈ w → False := by decide
+  exact key w' hw' ((hv 4).mp (hD4 ⟨w, hw, rfl⟩)) ((hv 0).mp hwE.1.1.1) ((hv 1).mp hwE.1.1.2)
 
-theorem not_convex : ¬ IsConvexCode C0 := by
-  rintro ⟨d, U, ⟨hO, hC⟩, hU⟩
-  have word : ∀ v, ∃ σ : Finset (Fin 6), mk σ ∈ CM ∧ ∀ i, v ∈ U i ↔ i ∈ σ := by
-    classical
-    intro v
-    refine ⟨Finset.univ.filter fun i => v ∈ U i, ?_, fun i => by simp⟩
-    exact (hC _).2 ⟨v, fun i => by simp⟩
-  have point : ∀ σ : Finset (Fin 6), mk σ ∈ CM → ∃ v, ∀ i, v ∈ U i ↔ i ∈ σ :=
-    fun σ h => (hC σ).1 h
-  obtain ⟨c, hc⟩ := point {0, 1, 3, 4} (by decide)
-  obtain ⟨d', hd⟩ := point {0, 2, 3, 5} (by decide)
-  obtain ⟨x, hx⟩ := point {0, 1, 2} (by decide)
-  obtain ⟨e, he⟩ := point {4, 5} (by decide)
-  refine NCQ.criterion (Z := U 0) (A := U 1) (B := U 2) (G := U 3) (P := U 4) (Q := U 5)
-    (hO _) (hO _) (hO _) (hO _) (hO _)
-    (hU _) (hU _) (hU _) (hU _) (hU _) (hU _) ?_ ?_ ?_ ?_
-    (c := c) (d := d') (x := x) (e := e)
-    ((hc _).2 (by decide)) ((hc _).2 (by decide)) ((hc _).2 (by decide))
-    ((hd _).2 (by decide)) ((hd _).2 (by decide)) ((hd _).2 (by decide))
-    ((hx _).2 (by decide)) ((hx _).2 (by decide)) ((hx _).2 (by decide))
-    ((he _).2 (by decide)) ((he _).2 (by decide))
-  all_goals
-    intro v
-    obtain ⟨σ, hσ, h⟩ := word v
-    simp only [h]
-  · exact v1 σ hσ
-  · exact v2 σ hσ
-  · exact v3 σ hσ
-  · exact v4 σ hσ
+section Links
 
-end OMA_H_O
+/-- A link with a cone vertex is contractible. -/
+lemma cone_contractible {σ : Finset (Fin 8)} {v : Fin 8} (hv : v ∉ σ) (hne : ∃ c ∈ words, σ ⊆ c)
+    (hcone : ∀ c ∈ words, σ ⊆ c → ∃ c' ∈ words, c ⊆ c' ∧ v ∈ c') : ContractibleSpace (Link code σ) := by
+  have hstar : StarConvex ℝ (Pi.single v (1 : ℝ) : Fin 8 → ℝ) (Link code σ) := by
+    rintro x ⟨h0, h1, c, hc, hσ, hsupp⟩ a b ha hb hab
+    obtain ⟨c', hc', hcc', hvc'⟩ := hcone c hc hσ
+    refine ⟨fun i => ?_, ?_, c', hc', hσ.trans hcc', fun i hi => ?_⟩
+    · have : 0 ≤ (Pi.single v (1 : ℝ) : Fin 8 → ℝ) i := by
+        by_cases h : i = v
+        · subst h; simp
+        · simp [h]
+      simpa using add_nonneg (mul_nonneg ha this) (mul_nonneg hb (h0 i))
+    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib, ← Finset.mul_sum, h1]
+      simp [hab]
+    · by_cases h : i = v
+      · subst h; exact ⟨hvc', hv⟩
+      · have hxi : x i ≠ 0 := by
+          intro h'
+          apply hi
+          simp [h, h']
+        exact ⟨hcc' (hsupp i hxi).1, (hsupp i hxi).2⟩
+  refine hstar.contractibleSpace ?_
+  obtain ⟨c, hc, hσ⟩ := hne
+  obtain ⟨c', hc', hcc', hvc'⟩ := hcone c hc hσ
+  refine ⟨Pi.single v 1, fun i => ?_, by simp, c', hc', hσ.trans hcc', fun i hi => ?_⟩
+  · by_cases h : i = v
+    · subst h; simp
+    · simp [h]
+  · have : i = v := by
+      by_contra h
+      exact hi (by simp [h])
+    subst this
+    exact ⟨hvc', hv⟩
 
-open OMA_H_O OMA.S_neural_code_obstructions_and_wheels_suffice in
-/-- The six-neuron code `C0` has no local obstruction and no wheel, but it is not convex. -/
-theorem OMA.disproof :
-    ¬ (type_of% @OMA.S_neural_code_obstructions_and_wheels_suffice.main) := by
-  intro h
-  exact not_convex (h 6 C0 h0C nlo no_wheel)
+/-- The folding map of the link of the rim: petals `1, 2, 3` move to `6, 5, 5`. -/
+def fold (x : Fin 8 → ℝ) : Fin 8 → ℝ := ![x 0, 0, 0, 0, x 4, x 5 + x 2 + x 3, x 6 + x 1, x 7]
+
+lemma continuous_fold : Continuous fold := by
+  unfold fold
+  refine continuous_pi fun i => ?_
+  fin_cases i <;> simp <;> fun_prop
+
+set_option maxRecDepth 10000 in
+lemma fold_segment {x : Fin 8 → ℝ} (hx : x ∈ Link code {4}) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
+    a • x + b • fold x ∈ Link code {4} := by
+  obtain ⟨h0, h1, c, hc, hσ, hsupp⟩ := hx
+  rw [Fin.sum_univ_eight] at h1
+  refine ⟨fun i => ?_, ?_, c, hc, hσ, fun i hi => ?_⟩
+  · have : 0 ≤ fold x i := by
+      fin_cases i <;> simp [fold] <;> linarith [h0 0, h0 1, h0 2, h0 3, h0 4, h0 5, h0 6, h0 7]
+    simpa using add_nonneg (mul_nonneg ha (h0 i)) (mul_nonneg hb this)
+  · rw [Fin.sum_univ_eight]
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, fold, Matrix.cons_val]
+    have hb' : b = 1 - a := by linarith
+    subst hb'
+    linear_combination h1
+  · have key : ∀ c ∈ words, 4 ∈ c → (1 ∈ c → 6 ∈ c) ∧ (2 ∈ c → 5 ∈ c) ∧ (3 ∈ c → 5 ∈ c) := by decide
+    obtain ⟨k1, k2, k3⟩ := key c hc (hσ (by simp))
+    have nz : ∀ j, j ∉ c → x j = 0 := fun j hj => by
+      by_contra h
+      exact hj (hsupp j h).1
+    have x4 : x 4 = 0 := by
+      by_contra h
+      exact (hsupp 4 h).2 (by simp)
+    by_contra hcon
+    apply hi
+    by_cases hi4 : i = 4
+    · subst hi4; simp [fold, x4]
+    have hic : i ∉ c := fun h => hcon ⟨h, by simpa using hi4⟩
+    have hxi := nz i hic
+    fin_cases i
+    · simp [fold]; simp at hxi; simp [hxi]
+    · simp [fold]; simp at hxi; simp [hxi]
+    · simp [fold]; simp at hxi; simp [hxi]
+    · simp [fold]; simp at hxi; simp [hxi]
+    · exact absurd rfl hi4
+    · have a2 := nz 2 fun h => hic (k2 h)
+      have a3 := nz 3 fun h => hic (k3 h)
+      simp [fold]; simp at hxi; simp [hxi, a2, a3]
+    · have a1 := nz 1 fun h => hic (k1 h)
+      simp [fold]; simp at hxi; simp [hxi, a1]
+    · simp [fold]; simp at hxi; simp [hxi]
+
+set_option maxRecDepth 10000 in
+lemma fold_cone {x : Fin 8 → ℝ} (hx : x ∈ Link code {4}) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
+    a • fold x + b • (Pi.single 0 1 : Fin 8 → ℝ) ∈ Link code {4} := by
+  obtain ⟨h0, h1, c, hc, hσ, hsupp⟩ := hx
+  have x4 : x 4 = 0 := by
+    by_contra h
+    exact (hsupp 4 h).2 (by simp)
+  rw [Fin.sum_univ_eight] at h1
+  refine ⟨fun i => ?_, ?_, {0, 4, 5, 6, 7}, by show _ ∈ words; decide, by decide, fun i hi => ?_⟩
+  · have h2 : 0 ≤ fold x i := by
+      fin_cases i <;> simp [fold] <;> linarith [h0 0, h0 1, h0 2, h0 3, h0 4, h0 5, h0 6, h0 7]
+    have h3 : 0 ≤ (Pi.single 0 (1 : ℝ) : Fin 8 → ℝ) i := by
+      by_cases h : i = 0
+      · subst h; simp
+      · simp [h]
+    simpa using add_nonneg (mul_nonneg ha h2) (mul_nonneg hb h3)
+  · rw [Fin.sum_univ_eight]
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, fold, Matrix.cons_val]
+    simp
+    linear_combination a * h1 + hab
+  · fin_cases i
+    · decide
+    · exact absurd (by simp [fold]) hi
+    · exact absurd (by simp [fold]) hi
+    · exact absurd (by simp [fold]) hi
+    · exact absurd (by simp [fold, x4]) hi
+    · decide
+    · decide
+    · decide
+
+/-- The link of the rim is contractible. -/
+lemma rim_contractible : ContractibleSpace (Link code {4}) := by
+  have e0 : (Pi.single 0 1 : Fin 8 → ℝ) ∈ Link code {4} := by
+    refine ⟨fun i => ?_, by simp, {0, 4, 5, 6, 7}, by show _ ∈ words; decide, by decide, fun i hi => ?_⟩
+    · by_cases h : i = 0
+      · subst h; simp
+      · simp [h]
+    · have : i = 0 := by
+        by_contra h
+        exact hi (by simp [h])
+      subst this
+      decide
+  let f : C(Link code {4}, Link code {4}) :=
+    ⟨fun x => ⟨fold x, by simpa using fold_segment x.2 le_rfl zero_le_one (by norm_num)⟩,
+      (continuous_fold.comp continuous_subtype_val).subtype_mk fun x => by
+        simpa using fold_segment x.2 le_rfl zero_le_one (by norm_num)⟩
+  have H1 : ContinuousMap.Homotopic (ContinuousMap.id (Link code {4})) f := ⟨{
+    toFun := fun p => ⟨(1 - (p.1 : ℝ)) • (p.2 : Fin 8 → ℝ) + (p.1 : ℝ) • fold p.2,
+      fold_segment p.2.2 (by linarith [p.1.2.2]) p.1.2.1 (by ring)⟩
+    continuous_toFun := by
+      have := continuous_fold
+      exact Continuous.subtype_mk (by fun_prop) _
+    map_zero_left := fun x => Subtype.ext (by simp)
+    map_one_left := fun x => Subtype.ext (by simp [f]) }⟩
+  have H2 : ContinuousMap.Homotopic f (ContinuousMap.const _ ⟨Pi.single 0 1, e0⟩) := ⟨{
+    toFun := fun p => ⟨(1 - (p.1 : ℝ)) • fold p.2 + (p.1 : ℝ) • (Pi.single 0 1 : Fin 8 → ℝ),
+      fold_cone p.2.2 (by linarith [p.1.2.2]) p.1.2.1 (by ring)⟩
+    continuous_toFun := by
+      have := continuous_fold
+      exact Continuous.subtype_mk (by fun_prop) _
+    map_zero_left := fun x => Subtype.ext (by simp [f])
+    map_one_left := fun x => Subtype.ext (by simp) }⟩
+  exact (contractible_iff_id_nullhomotopic _).mpr ⟨_, H1.trans H2⟩
+
+set_option maxRecDepth 100000 in
+lemma faces : ∀ σ : Finset (Fin 8), σ ∈ words ∨ σ = {4} ∨ σ = ∅ ∨ (∀ c ∈ words, ¬ σ ⊆ c) ∨
+    ∃ v, v ∉ σ ∧ ∀ c ∈ words, σ ⊆ c → ∃ c' ∈ words, c ⊆ c' ∧ v ∈ c' := by
+  decide +kernel
+
+/-- The code has no local obstruction. -/
+theorem no_local_obstruction : NoLocalObstruction code := by
+  intro σ hσ hface hnc
+  rcases faces σ with h | rfl | rfl | h | ⟨v, hv, h⟩
+  · exact h
+  · exact absurd rim_contractible hnc
+  · exact absurd hσ (by simp)
+  · obtain ⟨c, hc, hσc⟩ := hface
+    exact absurd hσc (h c hc)
+  · exact absurd (cone_contractible hv hface h) hnc
+
+end Links
+
+section NoWheel
+
+lemma mem_region {n d : ℕ} {U : Fin n → Set (EuclideanSpace ℝ (Fin d))} {σ : Finset (Fin n)}
+    {x : EuclideanSpace ℝ (Fin d)} : x ∈ region U σ ↔ ∀ i ∈ σ, x ∈ U i := Iff.rfl
+
+lemma region_union {n d : ℕ} (U : Fin n → Set (EuclideanSpace ℝ (Fin d))) (s t : Finset (Fin n)) :
+    region U s ∩ region U t = region U (s ∪ t) := by
+  ext x
+  simp only [Set.mem_inter_iff, mem_region, Finset.mem_union]
+  exact ⟨fun h i hi => hi.elim (h.1 i) (h.2 i), fun h => ⟨fun i hi => h i (Or.inl hi), fun i hi => h i (Or.inr hi)⟩⟩
+
+lemma pos_combo {a b u v : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) (hu : 0 < u) (hv : 0 < v) :
+    0 < a * u + b * v := by
+  rcases ha.eq_or_lt with h | h
+  · have : b = 1 := by linarith
+    subst this; subst h; simpa using hv
+  · have := mul_pos h hu
+    have := mul_nonneg hb hv.le
+    linarith
+
+lemma isOpen_or {X : Type*} [TopologicalSpace X] {p q : X → Prop} (hp : IsOpen {x | p x}) (hq : IsOpen {x | q x}) :
+    IsOpen {x | p x ∨ q x} := hp.union hq
+
+/-! ### First realization: a triangle, with the words that avoid the rim put aside -/
+
+/-- The open triangle. -/
+def Tri (x y : ℝ) : Prop := 0 < x ∧ 0 < y ∧ 0 < 1 - x - y
+
+/-- The receptive fields inside the triangle. -/
+def Q (x y : ℝ) : Fin 8 → Prop :=
+  ![x < 2 / 5 ∧ y < 2 / 5 ∧ 1 - x - y < 2 / 5, 9 / 10 < x, 9 / 10 < y, 9 / 10 < 1 - x - y, True,
+    x < 2 / 5, y < 2 / 5, 1 - x - y < 2 / 5]
+
+/-- The receptive fields outside the triangle. -/
+def O (x y : ℝ) : Fin 8 → Prop :=
+  ![x < -1 ∧ (-1 < y ∧ y < 0 ∨ 0 < y ∧ y < 1), x < -1 ∧ (-1 < y ∧ y < 0 ∨ 1 < y ∧ y < 2),
+    x < -1 ∧ (-1 < y ∧ y < 0 ∨ 2 < y ∧ y < 3), x < -1 ∧ (-1 < y ∧ y < 0 ∨ 3 < y ∧ y < 4), False, False, False, False]
+
+/-- The first realization. -/
+def picU (i : Fin 8) : Set (EuclideanSpace ℝ (Fin 2)) :=
+  {p | (Tri (p 0) (p 1) ∧ Q (p 0) (p 1) i) ∨ O (p 0) (p 1) i}
+
+lemma O_left {x y : ℝ} {i : Fin 8} (h : O x y i) : x < -1 := by
+  fin_cases i <;> simp [O] at h <;> exact h.1
+
+lemma isOpen_picU (i : Fin 8) : IsOpen (picU i) := by
+  have hT : IsOpen {p : EuclideanSpace ℝ (Fin 2) | Tri (p 0) (p 1)} :=
+    IsOpen.and (isOpen_lt (by fun_prop) (by fun_prop)) (IsOpen.and (isOpen_lt (by fun_prop) (by fun_prop)) (isOpen_lt (by fun_prop) (by fun_prop)))
+  have hQ : IsOpen {p : EuclideanSpace ℝ (Fin 2) | Q (p 0) (p 1) i} := by
+    fin_cases i
+    · exact IsOpen.and (isOpen_lt (by fun_prop) (by fun_prop)) (IsOpen.and (isOpen_lt (by fun_prop) (by fun_prop)) (isOpen_lt (by fun_prop) (by fun_prop)))
+    · exact isOpen_lt (by fun_prop) (by fun_prop)
+    · exact isOpen_lt (by fun_prop) (by fun_prop)
+    · exact isOpen_lt (by fun_prop) (by fun_prop)
+    · exact isOpen_univ
+    · exact isOpen_lt (by fun_prop) (by fun_prop)
+    · exact isOpen_lt (by fun_prop) (by fun_prop)
+    · exact isOpen_lt (by fun_prop) (by fun_prop)
+  have hO : IsOpen {p : EuclideanSpace ℝ (Fin 2) | O (p 0) (p 1) i} := by
+    have aux : ∀ a b : ℝ, IsOpen {p : EuclideanSpace ℝ (Fin 2) | p 0 < -1 ∧ (-1 < p 1 ∧ p 1 < 0 ∨ a < p 1 ∧ p 1 < b)} :=
+      fun a b => IsOpen.and (isOpen_lt (by fun_prop) (by fun_prop))
+        (isOpen_or (IsOpen.and (isOpen_lt (by fun_prop) (by fun_prop)) (isOpen_lt (by fun_prop) (by fun_prop))) (IsOpen.and (isOpen_lt (by fun_prop) (by fun_prop)) (isOpen_lt (by fun_prop) (by fun_prop))))
+    fin_cases i
+    · exact aux 0 1
+    · exact aux 1 2
+    · exact aux 2 3
+    · exact aux 3 4
+    all_goals exact isOpen_empty
+  exact (hT.inter hQ).union hO
+
+lemma pattern_Q {x y : ℝ} (h : Tri x y) : ∃ w ∈ words, ∀ i, Q x y i ↔ i ∈ w := by
+  obtain ⟨h1, h2, h3⟩ := h
+  by_cases a1 : x < 2 / 5 <;> by_cases a2 : y < 2 / 5 <;> by_cases a3 : 1 - x - y < 2 / 5
+  · have d1 : ¬ 9 / 10 < x := by linarith
+    have d2 : ¬ 9 / 10 < y := by linarith
+    have d3 : ¬ 9 / 10 < 1 - x - y := by linarith
+    exact ⟨{0, 4, 5, 6, 7}, by decide, fun i => by fin_cases i <;> simp [Q, a1, a2, a3, d1, d2, d3]⟩
+  · have d1 : ¬ 9 / 10 < x := by linarith
+    have d2 : ¬ 9 / 10 < y := by linarith
+    by_cases d3 : 9 / 10 < 1 - x - y
+    · exact ⟨{3, 4, 5, 6}, by decide, fun i => by fin_cases i <;> simp [Q, a1, a2, a3, d1, d2, d3]⟩
+    · exact ⟨{4, 5, 6}, by decide, fun i => by fin_cases i <;> simp [Q, a1, a2, a3, d1, d2, d3]⟩
+  · have d1 : ¬ 9 / 10 < x := by linarith
+    have d3 : ¬ 9 / 10 < 1 - x - y := by linarith
+    by_cases d2 : 9 / 10 < y
+    · exact ⟨{2, 4, 5, 7}, by decide, fun i => by fin_cases i <;> simp [Q, a1, a2, a3, d1, d2, d3]⟩
+    · exact ⟨{4, 5, 7}, by decide, fun i => by fin_cases i <;> simp [Q, a1, a2, a3, d1, d2, d3]⟩
+  · have d1 : ¬ 9 / 10 < x := by linarith
+    have d2 : ¬ 9 / 10 < y := by linarith
+    have d3 : ¬ 9 / 10 < 1 - x - y := by linarith
+    exact ⟨{4, 5}, by decide, fun i => by fin_cases i <;> simp [Q, a1, a2, a3, d1, d2, d3]⟩
+  · have d2 : ¬ 9 / 10 < y := by linarith
+    have d3 : ¬ 9 / 10 < 1 - x - y := by linarith
+    by_cases d1 : 9 / 10 < x
+    · exact ⟨{1, 4, 6, 7}, by decide, fun i => by fin_cases i <;> simp [Q, a1, a2, a3, d1, d2, d3]⟩
+    · exact ⟨{4, 6, 7}, by decide, fun i => by fin_cases i <;> simp [Q, a1, a2, a3, d1, d2, d3]⟩
+  · have d1 : ¬ 9 / 10 < x := by linarith
+    have d2 : ¬ 9 / 10 < y := by linarith
+    have d3 : ¬ 9 / 10 < 1 - x - y := by linarith
+    exact ⟨{4, 6}, by decide, fun i => by fin_cases i <;> simp [Q, a1, a2, a3, d1, d2, d3]⟩
+  · have d1 : ¬ 9 / 10 < x := by linarith
+    have d2 : ¬ 9 / 10 < y := by linarith
+    have d3 : ¬ 9 / 10 < 1 - x - y := by linarith
+    exact ⟨{4, 7}, by decide, fun i => by fin_cases i <;> simp [Q, a1, a2, a3, d1, d2, d3]⟩
+  · exfalso; linarith
+
+lemma pattern_O (x y : ℝ) : ∃ w ∈ words, ∀ i, O x y i ↔ i ∈ w := by
+  by_cases hx : x < -1
+  swap
+  · exact ⟨∅, by decide, fun i => by fin_cases i <;> simp [O, hx]⟩
+  by_cases h0 : -1 < y ∧ y < 0
+  · exact ⟨{0, 1, 2, 3}, by decide, fun i => by fin_cases i <;> simp [O, hx, h0]⟩
+  by_cases h1 : 0 < y ∧ y < 1
+  · have k1 : ¬ (1 < y ∧ y < 2) := fun h => by linarith [h.1, h1.2]
+    have k2 : ¬ (2 < y ∧ y < 3) := fun h => by linarith [h.1, h1.2]
+    have k3 : ¬ (3 < y ∧ y < 4) := fun h => by linarith [h.1, h1.2]
+    exact ⟨{0}, by decide, fun i => by fin_cases i <;> simp only [O] <;> simp [hx, h0, h1, k1, k2, k3]⟩
+  by_cases h2 : 1 < y ∧ y < 2
+  · have k2 : ¬ (2 < y ∧ y < 3) := fun h => by linarith [h.1, h2.2]
+    have k3 : ¬ (3 < y ∧ y < 4) := fun h => by linarith [h.1, h2.2]
+    exact ⟨{1}, by decide, fun i => by fin_cases i <;> simp only [O] <;> simp [hx, h0, h1, h2, k2, k3]⟩
+  by_cases h3 : 2 < y ∧ y < 3
+  · have k3 : ¬ (3 < y ∧ y < 4) := fun h => by linarith [h.1, h3.2]
+    exact ⟨{2}, by decide, fun i => by fin_cases i <;> simp only [O] <;> simp [hx, h0, h1, h2, h3, k3]⟩
+  by_cases h4 : 3 < y ∧ y < 4
+  · exact ⟨{3}, by decide, fun i => by fin_cases i <;> simp only [O] <;> simp [hx, h0, h1, h2, h3, h4]⟩
+  · exact ⟨∅, by decide, fun i => by fin_cases i <;> simp only [O] <;> simp [hx, h0, h1, h2, h3, h4]⟩
+
+set_option maxHeartbeats 2000000 in
+lemma picU_realizes : Realizes code picU := by
+  refine ⟨isOpen_picU, fun σ => ⟨fun hσ => ?_, ?_⟩⟩
+  · have mk : ∀ x y : ℝ, (∀ i, ((Tri x y ∧ Q x y i) ∨ O x y i) ↔ i ∈ σ) →
+        ∃ p : EuclideanSpace ℝ (Fin 2), ∀ i, p ∈ picU i ↔ i ∈ σ := fun x y h => ⟨!₂[x, y], fun i => by simpa [picU] using h i⟩
+    have hσ' : σ ∈ words := hσ
+    simp only [words, Finset.mem_insert, Finset.mem_singleton] at hσ'
+    rcases hσ' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact mk 0 0 fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (-2) (-1 / 2) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (-2) (1 / 2) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (-2) (3 / 2) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (-2) (5 / 2) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (-2) (7 / 2) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (1 / 3) (1 / 3) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (19 / 20) (1 / 40) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (1 / 40) (19 / 20) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (1 / 40) (1 / 40) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (1 / 2) (1 / 4) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (1 / 4) (1 / 2) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (1 / 4) (1 / 4) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (1 / 10) (9 / 20) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (9 / 20) (1 / 10) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+    · exact mk (9 / 20) (9 / 20) fun i => by fin_cases i <;> simp [Tri, Q, O] <;> norm_num
+  · rintro ⟨p, hp⟩
+    show σ ∈ words
+    by_cases hT : Tri (p 0) (p 1)
+    · obtain ⟨w, hw, h⟩ := pattern_Q hT
+      have : σ = w := by
+        ext i
+        rw [← hp i, ← h i]
+        exact ⟨fun h => h.elim (fun h => h.2) fun h => absurd (O_left h) (by linarith [hT.1]), fun h => Or.inl ⟨hT, h⟩⟩
+      rw [this]; exact hw
+    · obtain ⟨w, hw, h⟩ := pattern_O (p 0) (p 1)
+      have : σ = w := by
+        ext i
+        rw [← hp i, ← h i]
+        exact ⟨fun h => h.elim (fun h => absurd h.1 hT) id, Or.inr⟩
+      rw [this]; exact hw
+
+lemma convex_TQ (i : Fin 8) : Convex ℝ {p : EuclideanSpace ℝ (Fin 2) | Tri (p 0) (p 1) ∧ Q (p 0) (p 1) i} := by
+  rintro p ⟨⟨p1, p2, p3⟩, hp⟩ q ⟨⟨q1, q2, q3⟩, hq⟩ a b ha hb hab
+  have hb' : b = 1 - a := by linarith
+  have k := fun {u v : ℝ} => @pos_combo a b u v ha hb hab
+  refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
+  · simpa using k p1 q1
+  · simpa using k p2 q2
+  · have := k p3 q3
+    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+    subst hb'; linarith
+  · simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+    fin_cases i
+    · obtain ⟨r1, r2, r3⟩ : p 0 < 2 / 5 ∧ p 1 < 2 / 5 ∧ 1 - p 0 - p 1 < 2 / 5 := hp
+      obtain ⟨s1, s2, s3⟩ : q 0 < 2 / 5 ∧ q 1 < 2 / 5 ∧ 1 - q 0 - q 1 < 2 / 5 := hq
+      have k1 := k (sub_pos.mpr r1) (sub_pos.mpr s1)
+      have k2 := k (sub_pos.mpr r2) (sub_pos.mpr s2)
+      have k3 := k (sub_pos.mpr r3) (sub_pos.mpr s3)
+      subst hb'
+      refine ⟨?_, ?_, ?_⟩ <;> linarith
+    · have k1 := k (sub_pos.mpr (show 9 / 10 < p 0 from hp)) (sub_pos.mpr (show 9 / 10 < q 0 from hq))
+      show (9 / 10 : ℝ) < _
+      subst hb'; linarith
+    · have k1 := k (sub_pos.mpr (show 9 / 10 < p 1 from hp)) (sub_pos.mpr (show 9 / 10 < q 1 from hq))
+      show (9 / 10 : ℝ) < _
+      subst hb'; linarith
+    · have k1 := k (sub_pos.mpr (show 9 / 10 < 1 - p 0 - p 1 from hp)) (sub_pos.mpr (show 9 / 10 < 1 - q 0 - q 1 from hq))
+      show (9 / 10 : ℝ) < 1 - _ - _
+      subst hb'; linarith
+    · trivial
+    · have k1 := k (sub_pos.mpr (show p 0 < 2 / 5 from hp)) (sub_pos.mpr (show q 0 < 2 / 5 from hq))
+      show _ < (2 / 5 : ℝ)
+      subst hb'; linarith
+    · have k1 := k (sub_pos.mpr (show p 1 < 2 / 5 from hp)) (sub_pos.mpr (show q 1 < 2 / 5 from hq))
+      show _ < (2 / 5 : ℝ)
+      subst hb'; linarith
+    · have k1 := k (sub_pos.mpr (show 1 - p 0 - p 1 < 2 / 5 from hp)) (sub_pos.mpr (show 1 - q 0 - q 1 < 2 / 5 from hq))
+      show 1 - _ - _ < (2 / 5 : ℝ)
+      subst hb'; linarith
+
+lemma pic_tri {k : Fin 8} (hk : 4 ≤ k) {p : EuclideanSpace ℝ (Fin 2)} (hp : p ∈ picU k) : Tri (p 0) (p 1) := by
+  rcases hp with h | h
+  · exact h.1
+  · exfalso
+    fin_cases k <;> simp [O] at h hk
+
+lemma convex_pic {k : Fin 8} (hk : 4 ≤ k) {u : Finset (Fin 8)} (hu : k ∈ u) : Convex ℝ (region picU u) := by
+  have : region picU u = ⋂ i ∈ u, {p : EuclideanSpace ℝ (Fin 2) | Tri (p 0) (p 1) ∧ Q (p 0) (p 1) i} := by
+    ext p
+    simp only [mem_region, Set.mem_iInter]
+    constructor
+    · intro h i hi
+      have hT := pic_tri hk (h k hu)
+      exact ⟨hT, (h i hi).elim (fun h => h.2) fun h => absurd (O_left h) (by linarith [hT.1])⟩
+    · exact fun h i hi => Or.inl (h i hi)
+  rw [this]
+  exact convex_iInter fun i => convex_iInter fun _ => convex_TQ i
+
+/-- Barycentric form of a petal in the triangle. -/
+def Petal (l : Fin 3 → ℝ) (i : Fin 4) : Prop :=
+  (i = 0 → ∀ k, 1 / 5 < l k ∧ l k < 2 / 5) ∧ ∀ k : Fin 3, i = k.succ → 9 / 10 < l k
+
+lemma no_line {x y z : Fin 3 → ℝ} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
+    (hx : ∀ k, 0 < x k) (hy : ∀ k, 0 < y k) (hx1 : x 0 + x 1 + x 2 = 1) (hy1 : y 0 + y 1 + y 2 = 1)
+    (hz : ∀ k, z k = a * x k + b * y k) {i j m : Fin 4} (hij : i ≠ j) (_ : i ≠ m) (hjm : j ≠ m)
+    (h1 : Petal x i) (h2 : Petal z j) (h3 : Petal y m) : False := by
+  have other : ∀ (l : Fin 3 → ℝ), (∀ k, 0 < l k) → l 0 + l 1 + l 2 = 1 → ∀ r k : Fin 3, r ≠ k → 9 / 10 < l r →
+      l k < 1 / 10 := by
+    intro l hl hs r k hrk hr
+    have a0 := hl 0; have a1 := hl 1; have a2 := hl 2
+    fin_cases r <;> fin_cases k <;> simp at hrk hr ⊢ <;> linarith
+  have small : ∀ (l : Fin 3 → ℝ), (∀ k, 0 < l k) → l 0 + l 1 + l 2 = 1 → ∀ (i : Fin 4) (k : Fin 3), i ≠ k.succ →
+      Petal l i → l k < 1 / 2 := by
+    intro l hl hs i k hik hp
+    rcases Fin.eq_zero_or_eq_succ i with h | ⟨r, h⟩
+    · linarith [(hp.1 h k).2]
+    · have : r ≠ k := fun h' => hik (by rw [h, h'])
+      linarith [other l hl hs r k this (hp.2 r h)]
+  rcases Fin.eq_zero_or_eq_succ j with h | ⟨k, h⟩
+  · obtain ⟨r, hr⟩ := Fin.exists_succ_eq_of_ne_zero (fun h' => hij (h'.trans h.symm) : i ≠ 0)
+    obtain ⟨s, hs⟩ := Fin.exists_succ_eq_of_ne_zero (fun h' => hjm (h.trans h'.symm) : m ≠ 0)
+    have : ∀ r s : Fin 3, ∃ k, r ≠ k ∧ s ≠ k := by decide
+    obtain ⟨k, hk1, hk2⟩ := this r s
+    have e1 := other x hx hx1 r k hk1 (h1.2 r hr.symm)
+    have e2 := other y hy hy1 s k hk2 (h3.2 s hs.symm)
+    have e3 := (h2.1 h k).1
+    have e4 := pos_combo ha hb hab (sub_pos.mpr e1) (sub_pos.mpr e2)
+    rw [hz k] at e3
+    have hb' : b = 1 - a := by linarith
+    subst hb'; linarith
+  · have e1 := small x hx hx1 i k (fun h' => hij (h'.trans h.symm)) h1
+    have e2 := small y hy hy1 m k (fun h' => hjm (h.trans h'.symm)) h3
+    have e3 := h2.2 k h
+    have e4 := pos_combo ha hb hab (sub_pos.mpr e1) (sub_pos.mpr e2)
+    rw [hz k] at e3
+    have hb' : b = 1 - a := by linarith
+    subst hb'; linarith
+
+set_option maxRecDepth 10000 in
+lemma petal_of_mem {p : EuclideanSpace ℝ (Fin 2)} (hT : Tri (p 0) (p 1)) (i : Fin 4)
+    (hp : p ∈ picU (Fin.castLE (by norm_num) i)) : Petal ![p 0, p 1, 1 - p 0 - p 1] i := by
+  have hQ : Q (p 0) (p 1) (Fin.castLE (by norm_num) i) :=
+    hp.elim (fun h => h.2) fun h => absurd (O_left h) (by linarith [hT.1])
+  obtain ⟨h1, h2, h3⟩ := hT
+  fin_cases i
+  · obtain ⟨r1, r2, r3⟩ : p 0 < 2 / 5 ∧ p 1 < 2 / 5 ∧ 1 - p 0 - p 1 < 2 / 5 := hQ
+    refine ⟨fun _ k => ?_, fun k hk => absurd hk (Fin.succ_ne_zero k).symm⟩
+    fin_cases k <;> simp <;> constructor <;> linarith
+  · have hQ : 9 / 10 < p 0 := hQ
+    exact ⟨fun h => absurd h (by decide), fun k hk => by fin_cases k <;> first | exact hQ | exact absurd hk (by decide)⟩
+  · have hQ : 9 / 10 < p 1 := hQ
+    exact ⟨fun h => absurd h (by decide), fun k hk => by fin_cases k <;> first | exact hQ | exact absurd hk (by decide)⟩
+  · have hQ : 9 / 10 < 1 - p 0 - p 1 := hQ
+    exact ⟨fun h => absurd h (by decide), fun k hk => by fin_cases k <;> first | exact hQ | exact absurd hk (by decide)⟩
+
+/-! ### Second realization: one petal is an interval -/
+
+/-- Pairwise distinct positive integers attached to the sets of neurons. -/
+noncomputable def rho (c : Finset (Fin 8)) : ℝ := ((((Fintype.equivFin (Finset (Fin 8))) c : ℕ) + 1 : ℕ) : ℝ)
+
+lemma rho_pos (c : Finset (Fin 8)) : 1 ≤ rho c := by
+  exact Nat.one_le_cast.mpr (Nat.le_add_left 1 _)
+
+lemma rho_close {c c' : Finset (Fin 8)} {r : ℝ} (h : |r - rho c| < 1 / 4) (h' : |r - rho c'| < 1 / 4) : c = c' := by
+  have h1 := abs_lt.mp h
+  have h2 := abs_lt.mp h'
+  unfold rho at h1 h2
+  set p : ℕ := ((Fintype.equivFin (Finset (Fin 8))) c : ℕ) + 1 with hp
+  set q : ℕ := ((Fintype.equivFin (Finset (Fin 8))) c' : ℕ) + 1 with hq
+  have a1 : (p : ℝ) < (q : ℝ) + 1 := by linarith
+  have a2 : (q : ℝ) < (p : ℝ) + 1 := by linarith
+  have b1 : p < q + 1 := by exact_mod_cast a1
+  have b2 : q < p + 1 := by exact_mod_cast a2
+  have : ((Fintype.equivFin (Finset (Fin 8))) c : ℕ) = ((Fintype.equivFin (Finset (Fin 8))) c' : ℕ) := by omega
+  exact (Fintype.equivFin (Finset (Fin 8))).injective (Fin.ext this)
+
+/-- The words used on the interval `(-5, 0)`. -/
+def seg (i : Fin 8) (F : Finset (Fin 8)) (x : ℝ) (j : Fin 8) : Prop :=
+  j = i ∨ (-4 < x ∧ x < -3 ∧ j ∈ ({0, 1, 2, 3} : Finset (Fin 8))) ∨ (-2 < x ∧ x < -1 ∧ j ∈ F)
+
+/-- The second realization, for the petal `i` with rim word `F`. -/
+def lineU (i : Fin 8) (F : Finset (Fin 8)) (j : Fin 8) : Set (EuclideanSpace ℝ (Fin 1)) :=
+  {p | (-5 < p 0 ∧ p 0 < 0 ∧ seg i F (p 0) j) ∨ ∃ w ∈ words, i ∉ w ∧ j ∈ w ∧ |p 0 - rho w| < 1 / 4}
+
+/-- `i` is a petal and `F` its word on the rim. -/
+def Good (i : Fin 8) (F : Finset (Fin 8)) : Prop :=
+  {i} ∈ words ∧ F ∈ words ∧ i ∈ F ∧ i ∈ ({0, 1, 2, 3} : Finset (Fin 8)) ∧ ({0, 1, 2, 3} : Finset (Fin 8)) ∩ F = {i} ∧
+    ∀ w ∈ words, i ∈ w → w = {i} ∨ w = {0, 1, 2, 3} ∨ w = F
+
+lemma seg_pattern {i : Fin 8} {F : Finset (Fin 8)} (h : Good i F) (x : ℝ) :
+    ∃ w, (w = {i} ∨ w = {0, 1, 2, 3} ∨ w = F) ∧ ∀ j, seg i F x j ↔ j ∈ w := by
+  obtain ⟨-, -, hF, hA, -, -⟩ := h
+  by_cases h1 : -4 < x ∧ x < -3
+  · refine ⟨{0, 1, 2, 3}, Or.inr (Or.inl rfl), fun j => ⟨?_, fun hj => Or.inr (Or.inl ⟨h1.1, h1.2, hj⟩)⟩⟩
+    rintro (rfl | ⟨-, -, h⟩ | ⟨h, -, -⟩)
+    · exact hA
+    · exact h
+    · linarith [h1.2]
+  by_cases h2 : -2 < x ∧ x < -1
+  · refine ⟨F, Or.inr (Or.inr rfl), fun j => ⟨?_, fun hj => Or.inr (Or.inr ⟨h2.1, h2.2, hj⟩)⟩⟩
+    rintro (rfl | ⟨a, b, -⟩ | ⟨-, -, h⟩)
+    · exact hF
+    · exact absurd ⟨a, b⟩ h1
+    · exact h
+  · refine ⟨{i}, Or.inl rfl, fun j => ⟨?_, fun hj => Or.inl (by simpa using hj)⟩⟩
+    rintro (rfl | ⟨a, b, -⟩ | ⟨a, b, -⟩)
+    · simp
+    · exact absurd ⟨a, b⟩ h1
+    · exact absurd ⟨a, b⟩ h2
+
+lemma words_mem {i : Fin 8} {F w : Finset (Fin 8)} (h : Good i F) (hw : w = {i} ∨ w = {0, 1, 2, 3} ∨ w = F) : w ∈ words := by
+  rcases hw with rfl | rfl | rfl
+  · exact h.1
+  · decide
+  · exact h.2.1
+
+lemma isOpen_lineU (i : Fin 8) (F : Finset (Fin 8)) (j : Fin 8) : IsOpen (lineU i F j) := by
+  have o1 : ∀ (P : Prop) (a b : ℝ), IsOpen {p : EuclideanSpace ℝ (Fin 1) | a < p 0 ∧ p 0 < b ∧ P} := fun P a b =>
+    IsOpen.and (isOpen_lt (by fun_prop) (by fun_prop)) (IsOpen.and (isOpen_lt (by fun_prop) (by fun_prop)) isOpen_const)
+  have o2 : IsOpen {p : EuclideanSpace ℝ (Fin 1) | ∃ w ∈ words, i ∉ w ∧ j ∈ w ∧ |p 0 - rho w| < 1 / 4} := by
+    have : {p : EuclideanSpace ℝ (Fin 1) | ∃ w ∈ words, i ∉ w ∧ j ∈ w ∧ |p 0 - rho w| < 1 / 4} =
+        ⋃ w, ⋃ (_ : w ∈ words ∧ i ∉ w ∧ j ∈ w), {p | |p 0 - rho w| < 1 / 4} := by
+      ext y; simp only [Set.mem_ofPred_eq, Set.mem_iUnion, exists_prop, and_assoc]
+    rw [this]
+    exact isOpen_iUnion fun c => isOpen_iUnion fun _ => isOpen_lt (by fun_prop) (by fun_prop)
+  have o3 : IsOpen {p : EuclideanSpace ℝ (Fin 1) | -5 < p 0 ∧ p 0 < 0 ∧ seg i F (p 0) j} :=
+    IsOpen.and (isOpen_lt (by fun_prop) (by fun_prop)) (IsOpen.and (isOpen_lt (by fun_prop) (by fun_prop))
+      (isOpen_or isOpen_const (isOpen_or (o1 _ _ _) (o1 _ _ _))))
+  exact o3.union o2
+
+lemma line_pattern {i : Fin 8} {F : Finset (Fin 8)} (h : Good i F) {p : EuclideanSpace ℝ (Fin 1)} (h1 : -5 < p 0) (h2 : p 0 < 0)
+    (j : Fin 8) : p ∈ lineU i F j ↔ seg i F (p 0) j := by
+  refine ⟨?_, fun h => Or.inl ⟨h1, h2, h⟩⟩
+  rintro (h | ⟨w, -, -, -, hw⟩)
+  · exact h.2.2
+  · have := (abs_lt.mp hw).1
+    linarith [rho_pos w]
+
+lemma lineU_realizes {i : Fin 8} {F : Finset (Fin 8)} (h : Good i F) : Realizes code (lineU i F) := by
+  refine ⟨isOpen_lineU i F, fun σ => ⟨fun hσ => ?_, ?_⟩⟩
+  · have hσ' : σ ∈ words := hσ
+    by_cases hi : i ∈ σ
+    · have pick : ∃ x : ℝ, -5 < x ∧ x < 0 ∧ ∀ j, seg i F x j ↔ j ∈ σ := by
+        rcases h.2.2.2.2.2 σ hσ' hi with rfl | rfl | rfl
+        · exact ⟨-5 / 2, by norm_num, by norm_num, fun j => by unfold seg; norm_num⟩
+        · refine ⟨-7 / 2, by norm_num, by norm_num, fun j => ⟨?_, fun hj => Or.inr (Or.inl ⟨by norm_num, by norm_num, hj⟩)⟩⟩
+          rintro (rfl | ⟨-, -, h⟩ | ⟨h, -, -⟩)
+          · exact hi
+          · exact h
+          · norm_num at h
+        · refine ⟨-3 / 2, by norm_num, by norm_num, fun j => ⟨?_, fun hj => Or.inr (Or.inr ⟨by norm_num, by norm_num, hj⟩)⟩⟩
+          rintro (rfl | ⟨-, h, -⟩ | ⟨-, -, h⟩)
+          · exact hi
+          · norm_num at h
+          · exact h
+      obtain ⟨x, hx1, hx2, hx⟩ := pick
+      refine ⟨EuclideanSpace.single 0 x, fun j => ?_⟩
+      have e : (EuclideanSpace.single 0 x : EuclideanSpace ℝ (Fin 1)) 0 = x := by simp
+      rw [line_pattern h (by rw [e]; exact hx1) (by rw [e]; exact hx2), e]
+      exact hx j
+    · refine ⟨EuclideanSpace.single 0 (rho σ), fun j => ?_⟩
+      have e : (EuclideanSpace.single 0 (rho σ) : EuclideanSpace ℝ (Fin 1)) 0 = rho σ := by simp
+      have hcl : |(EuclideanSpace.single 0 (rho σ) : EuclideanSpace ℝ (Fin 1)) 0 - rho σ| < 1 / 4 := by rw [e]; norm_num
+      refine ⟨?_, fun hj => Or.inr ⟨σ, hσ', hi, hj, hcl⟩⟩
+      rintro (⟨-, h2, -⟩ | ⟨w, -, -, hj, hw⟩)
+      · rw [e] at h2; linarith [rho_pos σ]
+      · exact rho_close hw hcl ▸ hj
+  · rintro ⟨p, hp⟩
+    show σ ∈ words
+    by_cases hr : -5 < p 0 ∧ p 0 < 0
+    · obtain ⟨w, hw, hwp⟩ := seg_pattern h (p 0)
+      have : σ = w := by
+        ext j
+        rw [← hp j, line_pattern h hr.1 hr.2, hwp j]
+      rw [this]; exact words_mem h hw
+    · by_cases hex : ∃ w ∈ words, i ∉ w ∧ |p 0 - rho w| < 1 / 4
+      · obtain ⟨w, hw, hiw, hcl⟩ := hex
+        have : σ = w := by
+          ext j
+          rw [← hp j]
+          refine ⟨?_, fun hj => Or.inr ⟨w, hw, hiw, hj, hcl⟩⟩
+          rintro (⟨a, b, -⟩ | ⟨w', -, -, hj, hw'⟩)
+          · exact absurd ⟨a, b⟩ hr
+          · exact rho_close hw' hcl ▸ hj
+        rw [this]; exact hw
+      · have : σ = ∅ := by
+          refine Finset.eq_empty_of_forall_notMem fun j hj => ?_
+          rcases (hp j).mpr hj with ⟨a, b, -⟩ | ⟨w, hw, hiw, -, hcl⟩
+          · exact hr ⟨a, b⟩
+          · exact hex ⟨w, hw, hiw, hcl⟩
+        rw [this]; decide
+
+lemma line_range {i : Fin 8} {F : Finset (Fin 8)} {p : EuclideanSpace ℝ (Fin 1)} (hp : p ∈ lineU i F i) :
+    -5 < p 0 ∧ p 0 < 0 := by
+  rcases hp with h | ⟨w, -, h, h', -⟩
+  · exact ⟨h.1, h.2.1⟩
+  · exact absurd h' h
+
+lemma convex_Ioo_coord (a b : ℝ) : Convex ℝ {p : EuclideanSpace ℝ (Fin 1) | a < p 0 ∧ p 0 < b} :=
+  (convex_Ioo a b).linear_preimage (EuclideanSpace.proj (0 : Fin 1) : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ).toLinearMap
+
+lemma convex_line {i : Fin 8} {F : Finset (Fin 8)} (h : Good i F) {u : Finset (Fin 8)} (hu : i ∈ u) :
+    Convex ℝ (region (lineU i F) u) := by
+  have mem : ∀ p, p ∈ region (lineU i F) u ↔ (-5 < p 0 ∧ p 0 < 0) ∧ ∀ j ∈ u, seg i F (p 0) j := by
+    intro p
+    refine ⟨fun hp => ?_, fun hp j hj => Or.inl ⟨hp.1.1, hp.1.2, hp.2 j hj⟩⟩
+    have hr := line_range (hp i hu)
+    exact ⟨hr, fun j hj => (line_pattern h hr.1 hr.2 j).mp (hp j hj)⟩
+  by_cases h0 : ∀ j ∈ u, j = i
+  · have : region (lineU i F) u = {p | -5 < p 0 ∧ p 0 < 0} := by
+      ext p; rw [mem p]
+      exact ⟨fun h => h.1, fun h => ⟨h, fun j hj => Or.inl (h0 j hj)⟩⟩
+    rw [this]; exact convex_Ioo_coord _ _
+  push Not at h0
+  obtain ⟨j, hj, hji⟩ := h0
+  by_cases hA : j ∈ ({0, 1, 2, 3} : Finset (Fin 8))
+  · have hjF : j ∉ F := fun hF => hji (by
+      have : j ∈ ({0, 1, 2, 3} : Finset (Fin 8)) ∩ F := Finset.mem_inter.mpr ⟨hA, hF⟩
+      rw [h.2.2.2.2.1] at this
+      simpa using this)
+    by_cases hall : ∀ j ∈ u, j ∈ ({0, 1, 2, 3} : Finset (Fin 8))
+    · have : region (lineU i F) u = {p | -4 < p 0 ∧ p 0 < -3} := by
+        ext p; rw [mem p]
+        constructor
+        · rintro ⟨-, hp⟩
+          rcases hp j hj with h' | ⟨a, b, -⟩ | ⟨-, -, h'⟩
+          · exact absurd h' hji
+          · exact ⟨a, b⟩
+          · exact absurd h' hjF
+        · rintro ⟨a, b⟩
+          exact ⟨⟨by linarith, by linarith⟩, fun j hj => Or.inr (Or.inl ⟨a, b, hall j hj⟩)⟩
+      rw [this]; exact convex_Ioo_coord _ _
+    · push Not at hall
+      obtain ⟨m, hm, hmA⟩ := hall
+      have : region (lineU i F) u = ∅ := by
+        refine Set.eq_empty_of_forall_notMem fun p hp => ?_
+        have hp := ((mem p).mp hp).2
+        rcases hp j hj with h' | ⟨a, b, -⟩ | ⟨-, -, h'⟩
+        · exact hji h'
+        · rcases hp m hm with h' | ⟨-, -, h'⟩ | ⟨a', -, -⟩
+          · exact hmA (h' ▸ h.2.2.2.1)
+          · exact hmA h'
+          · linarith
+        · exact hjF h'
+      rw [this]; exact convex_empty
+  · by_cases hall : ∀ j ∈ u, j ∈ F
+    · have : region (lineU i F) u = {p | -2 < p 0 ∧ p 0 < -1} := by
+        ext p; rw [mem p]
+        constructor
+        · rintro ⟨-, hp⟩
+          rcases hp j hj with h' | ⟨-, -, h'⟩ | ⟨a, b, -⟩
+          · exact absurd h' hji
+          · exact absurd h' hA
+          · exact ⟨a, b⟩
+        · rintro ⟨a, b⟩
+          exact ⟨⟨by linarith, by linarith⟩, fun j hj => Or.inr (Or.inr ⟨a, b, hall j hj⟩)⟩
+      rw [this]; exact convex_Ioo_coord _ _
+    · push Not at hall
+      obtain ⟨m, hm, hmF⟩ := hall
+      have : region (lineU i F) u = ∅ := by
+        refine Set.eq_empty_of_forall_notMem fun p hp => ?_
+        have hp := ((mem p).mp hp).2
+        rcases hp j hj with h' | ⟨-, -, h'⟩ | ⟨a, b, -⟩
+        · exact hji h'
+        · exact hA h'
+        · rcases hp m hm with h' | ⟨-, b', -⟩ | ⟨-, -, h'⟩
+          · exact hmF (h' ▸ h.2.2.1)
+          · linarith
+          · exact hmF h'
+      rw [this]; exact convex_empty
+
+/-- Every petal has a rim word. -/
+lemma exists_good : ∀ i : Fin 8, i < 4 → ∃ F ∈ words, Good i F := by
+  intro i hi
+  have mk : ∀ F, F ∈ words ∧ {i} ∈ words ∧ i ∈ F ∧ i ∈ ({0, 1, 2, 3} : Finset (Fin 8)) ∧
+      ({0, 1, 2, 3} : Finset (Fin 8)) ∩ F = {i} → (∀ w ∈ words, i ∈ w → w = {i} ∨ w = {0, 1, 2, 3} ∨ w = F) →
+      ∃ F ∈ words, Good i F := fun F h h' => ⟨F, h.1, h.2.1, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, h'⟩
+  have cases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
+  rcases cases with rfl | rfl | rfl | rfl
+  · exact mk {0, 4, 5, 6, 7} (by decide +kernel) (by decide +kernel)
+  · exact mk {1, 4, 6, 7} (by decide +kernel) (by decide +kernel)
+  · exact mk {2, 4, 5, 7} (by decide +kernel) (by decide +kernel)
+  · exact mk {3, 4, 5, 6} (by decide +kernel) (by decide +kernel)
+
+/-! ### No wheel -/
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 1000000 in
+/-- The code has no wheel. -/
+theorem no_wheel (a b c t : Finset (Fin 8)) : ¬ IsWheel code a b c t := by
+  intro hw
+  -- combinatorial consequences of W(i) and W(ii)
+  obtain ⟨⟨e1, e2, e3, e4⟩, e5, e6⟩ := hw 2 picU picU_realizes
+  have pt : ∀ w ∈ words, ∃ x : EuclideanSpace ℝ (Fin 2), ∀ i, x ∈ picU i ↔ i ∈ w := fun w hw =>
+    (picU_realizes.2 w).mp hw
+  have reg : ∀ {w : Finset (Fin 8)} {x : EuclideanSpace ℝ (Fin 2)}, (∀ i, x ∈ picU i ↔ i ∈ w) →
+      ∀ s : Finset (Fin 8), x ∈ region picU s ↔ s ⊆ w := fun hx s =>
+    ⟨fun h i hi => (hx i).mp (h i hi), fun h i hi => (hx i).mpr (h hi)⟩
+  have no : ∀ w ∈ words, a ⊆ w → b ⊆ w → c ⊆ w → t ⊆ w → False := by
+    intro w hw ha hb hc ht
+    obtain ⟨x, hx⟩ := pt w hw
+    have : x ∈ region picU a ∩ region picU b ∩ region picU c ∩ region picU t :=
+      ⟨⟨⟨(reg hx a).mpr ha, (reg hx b).mpr hb⟩, (reg hx c).mpr hc⟩, (reg hx t).mpr ht⟩
+    rw [e5] at this
+    exact this
+  have nab : ∀ w ∈ words, a ⊆ w → b ⊆ w → t ⊆ w → False := by
+    intro w hw ha hb ht
+    obtain ⟨x, hx⟩ := pt w hw
+    have : x ∈ region picU a ∩ region picU b := ⟨(reg hx a).mpr ha, (reg hx b).mpr hb⟩
+    rw [e1] at this
+    exact no w hw ha hb ((reg hx c).mp this.2) ht
+  have nac : ∀ w ∈ words, a ⊆ w → c ⊆ w → t ⊆ w → False := by
+    intro w hw ha hc ht
+    obtain ⟨x, hx⟩ := pt w hw
+    have : x ∈ region picU a ∩ region picU c := ⟨(reg hx a).mpr ha, (reg hx c).mpr hc⟩
+    rw [e2] at this
+    exact no w hw ha ((reg hx b).mp this.1.2) hc ht
+  have nbc : ∀ w ∈ words, b ⊆ w → c ⊆ w → t ⊆ w → False := by
+    intro w hw hb hc ht
+    obtain ⟨x, hx⟩ := pt w hw
+    have : x ∈ region picU b ∩ region picU c := ⟨(reg hx b).mpr hb, (reg hx c).mpr hc⟩
+    rw [e3] at this
+    exact no w hw ((reg hx a).mp this.1.1) hb hc ht
+  obtain ⟨x0, ⟨h0a, h0b⟩, h0c⟩ := e4
+  obtain ⟨w0, hw0, hx0⟩ := exists_pattern picU_realizes x0
+  have ha0 := (reg hx0 a).mp h0a
+  have hb0 := (reg hx0 b).mp h0b
+  have hc0 := (reg hx0 c).mp h0c
+  by_cases hk : ∃ k ∈ t, 4 ≤ k
+  · -- the rim is in the triangle
+    obtain ⟨k, hkt, hk4⟩ := hk
+    have conv : ∀ s, Convex ℝ (region picU s ∩ region picU t) := fun s => by
+      rw [region_union]; exact convex_pic hk4 (Finset.mem_union_right s hkt)
+    obtain ⟨x, ⟨hxa, hxt⟩, y, ⟨hyc, hyt⟩, z, hz, hzb, hzt⟩ := e6 (convex_pic hk4 hkt) (conv a) (conv b) (conv c)
+    obtain ⟨w1, hw1, hx⟩ := exists_pattern picU_realizes x
+    obtain ⟨w2, hw2, hzw⟩ := exists_pattern picU_realizes z
+    obtain ⟨w3, hw3, hy⟩ := exists_pattern picU_realizes y
+    have a1 := (reg hx a).mp hxa
+    have t1 := (reg hx t).mp hxt
+    have b2 := (reg hzw b).mp hzb
+    have t2 := (reg hzw t).mp hzt
+    have c3 := (reg hy c).mp hyc
+    have t3 := (reg hy t).mp hyt
+    have k4 : ∀ w ∈ words, ∀ k ∈ w, 4 ≤ k → 4 ∈ w := by decide
+    have f1 := k4 w1 hw1 k (t1 hkt) hk4
+    have f2 := k4 w2 hw2 k (t2 hkt) hk4
+    have f3 := k4 w3 hw3 k (t3 hkt) hk4
+    -- words on the rim that share a petal are equal
+    have same : ∀ w ∈ words, ∀ w' ∈ words, 4 ∈ w → 4 ∈ w' → ∀ i ∈ w, i ∈ w' → i < 4 → w = w' := by decide +kernel
+    by_cases h40 : 4 ∈ w0
+    · have pa : ∀ i ∈ a, ¬ i < 4 := fun i hi hlt => by
+        have := same w0 hw0 w1 hw1 h40 f1 i (ha0 hi) (a1 hi) hlt
+        exact no w0 hw0 ha0 hb0 hc0 (this ▸ t1)
+      have pb : ∀ i ∈ b, ¬ i < 4 := fun i hi hlt => by
+        have := same w0 hw0 w2 hw2 h40 f2 i (hb0 hi) (b2 hi) hlt
+        exact no w0 hw0 ha0 hb0 hc0 (this ▸ t2)
+      have pc : ∀ i ∈ c, ¬ i < 4 := fun i hi hlt => by
+        have := same w0 hw0 w3 hw3 h40 f3 i (hc0 hi) (c3 hi) hlt
+        exact no w0 hw0 ha0 hb0 hc0 (this ▸ t3)
+      have ptt : ∀ i ∈ t, ¬ i < 4 := fun i hi hlt => by
+        have := same w1 hw1 w2 hw2 f1 f2 i (t1 hi) (t2 hi) hlt
+        exact nab w1 hw1 a1 (this ▸ b2) t1
+      have big : ∀ i : Fin 8, ¬ i < 4 → i ∈ ({0, 4, 5, 6, 7} : Finset (Fin 8)) := by decide
+      exact no {0, 4, 5, 6, 7} (by decide) (fun i hi => big i (pa i hi)) (fun i hi => big i (pb i hi))
+        (fun i hi => big i (pc i hi)) (fun i hi => big i (ptt i hi))
+    · have pet : ∀ w ∈ words, 4 ∉ w → ∀ i ∈ w, i < 4 := by decide
+      have ne_a : a.Nonempty := by
+        rw [Finset.nonempty_iff_ne_empty]; rintro rfl
+        exact nab w2 hw2 (by simp) b2 t2
+      have ne_b : b.Nonempty := by
+        rw [Finset.nonempty_iff_ne_empty]; rintro rfl
+        exact nab w1 hw1 a1 (by simp) t1
+      have ne_c : c.Nonempty := by
+        rw [Finset.nonempty_iff_ne_empty]; rintro rfl
+        exact nac w1 hw1 a1 (by simp) t1
+      obtain ⟨i1, hi1⟩ := ne_a
+      obtain ⟨i2, hi2⟩ := ne_b
+      obtain ⟨i3, hi3⟩ := ne_c
+      have l1 := pet w0 hw0 h40 i1 (ha0 hi1)
+      have l2 := pet w0 hw0 h40 i2 (hb0 hi2)
+      have l3 := pet w0 hw0 h40 i3 (hc0 hi3)
+      have d12 : i1 ≠ i2 := by
+        rintro rfl
+        have := same w1 hw1 w2 hw2 f1 f2 i1 (a1 hi1) (b2 hi2) l1
+        exact nab w1 hw1 a1 (this ▸ b2) t1
+      have d13 : i1 ≠ i3 := by
+        rintro rfl
+        have := same w1 hw1 w3 hw3 f1 f3 i1 (a1 hi1) (c3 hi3) l1
+        exact nac w1 hw1 a1 (this ▸ c3) t1
+      have d23 : i2 ≠ i3 := by
+        rintro rfl
+        have := same w2 hw2 w3 hw3 f2 f3 i2 (b2 hi2) (c3 hi3) l2
+        exact nbc w2 hw2 b2 (this ▸ c3) t2
+      have lift : ∀ i : Fin 8, i < 4 → ∃ j : Fin 4, Fin.castLE (by norm_num) j = i := by decide
+      obtain ⟨j1, rfl⟩ := lift i1 l1
+      obtain ⟨j2, rfl⟩ := lift i2 l2
+      obtain ⟨j3, rfl⟩ := lift i3 l3
+      have tx := pic_tri hk4 (hxt k hkt)
+      have ty := pic_tri hk4 (hyt k hkt)
+      have tz := pic_tri hk4 (hzt k hkt)
+      obtain ⟨r, s, hr, hs, hrs, rfl⟩ := hz
+      refine no_line (x := ![x 0, x 1, 1 - x 0 - x 1]) (y := ![y 0, y 1, 1 - y 0 - y 1]) hr hs hrs ?_ ?_ ?_ ?_ ?_
+        (fun h => d12 (by rw [h])) (fun h => d13 (by rw [h])) (fun h => d23 (by rw [h]))
+        (petal_of_mem tx j1 (hxa _ hi1)) (petal_of_mem tz j2 (hzb _ hi2)) (petal_of_mem ty j3 (hyc _ hi3))
+      · intro m; fin_cases m
+        exacts [tx.1, tx.2.1, tx.2.2]
+      · intro m; fin_cases m
+        exacts [ty.1, ty.2.1, ty.2.2]
+      · simp
+      · simp
+      · have hs' : s = 1 - r := by linarith
+        intro m; fin_cases m
+        · simp
+        · simp
+        · simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, Matrix.cons_val]
+          simp
+          subst hs'; ring
+  · -- the rim consists of petals
+    push Not at hk
+    have ht : t.Nonempty := by
+      rw [Finset.nonempty_iff_ne_empty]; rintro rfl
+      exact no w0 hw0 ha0 hb0 hc0 (by simp)
+    obtain ⟨i, hi⟩ := ht
+    obtain ⟨F, -, hF⟩ := exists_good i (hk i hi)
+    have hR := lineU_realizes hF
+    obtain ⟨-, -, e6'⟩ := hw 1 _ hR
+    have conv : ∀ s, Convex ℝ (region (lineU i F) s ∩ region (lineU i F) t) := fun s => by
+      rw [region_union]; exact convex_line hF (Finset.mem_union_right s hi)
+    obtain ⟨x, ⟨hxa, hxt⟩, y, ⟨hyc, hyt⟩, z, -, hzb, hzt⟩ := e6' (convex_line hF hi) (conv a) (conv b) (conv c)
+    obtain ⟨w1, hw1, hx⟩ := exists_pattern hR x
+    obtain ⟨w2, hw2, hzw⟩ := exists_pattern hR z
+    obtain ⟨w3, hw3, hy⟩ := exists_pattern hR y
+    have a1 : a ⊆ w1 := fun j hj => (hx j).mp (hxa j hj)
+    have t1 : t ⊆ w1 := fun j hj => (hx j).mp (hxt j hj)
+    have b2 : b ⊆ w2 := fun j hj => (hzw j).mp (hzb j hj)
+    have t2 : t ⊆ w2 := fun j hj => (hzw j).mp (hzt j hj)
+    have c3 : c ⊆ w3 := fun j hj => (hy j).mp (hyc j hj)
+    have t3 : t ⊆ w3 := fun j hj => (hy j).mp (hyt j hj)
+    have cls := hF.2.2.2.2.2
+    have s1 : w1 ≠ {i} := by
+      rintro rfl
+      exact nab w2 hw2 (a1.trans (Finset.singleton_subset_iff.mpr (t2 hi))) b2 t2
+    have s2 : w2 ≠ {i} := by
+      rintro rfl
+      exact nab w1 hw1 a1 (b2.trans (Finset.singleton_subset_iff.mpr (t1 hi))) t1
+    have s3 : w3 ≠ {i} := by
+      rintro rfl
+      exact nac w1 hw1 a1 (c3.trans (Finset.singleton_subset_iff.mpr (t1 hi))) t1
+    have n12 : w1 ≠ w2 := fun h => nab w1 hw1 a1 (h ▸ b2) t1
+    have n13 : w1 ≠ w3 := fun h => nac w1 hw1 a1 (h ▸ c3) t1
+    have n23 : w2 ≠ w3 := fun h => nbc w2 hw2 b2 (h ▸ c3) t2
+    rcases (cls w1 hw1 (t1 hi)).resolve_left s1 with q1 | q1 <;>
+    rcases (cls w2 hw2 (t2 hi)).resolve_left s2 with q2 | q2 <;>
+    rcases (cls w3 hw3 (t3 hi)).resolve_left s3 with q3 | q3 <;>
+    first
+      | exact n12 (q1.trans q2.symm)
+      | exact n13 (q1.trans q3.symm)
+      | exact n23 (q2.trans q3.symm)
+
+end NoWheel
+
+/-- Local obstructions and wheels do not suffice. -/
+theorem refutation : ¬ ∀ (n : ℕ) (C : Set (Finset (Fin n))), ∅ ∈ C → NoLocalObstruction C →
+    (∀ a b c t : Finset (Fin n), ¬ IsWheel C a b c t) → IsConvexCode C := fun h =>
+  not_convex (h 8 code (by show ∅ ∈ words; decide) no_local_obstruction no_wheel)
+
+/-- The code has exactly five maximal codewords, so it is a case that Remark 2.33 of the source asks about. -/
+theorem five_maximal : (words.filter fun w => ∀ v ∈ words, w ⊆ v → w = v).card = 5 := by
+  decide +kernel
+
+end OMA.FourSpokes
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_neural_code_obstructions_and_wheels_suffice.main) :=
+  OMA.FourSpokes.refutation

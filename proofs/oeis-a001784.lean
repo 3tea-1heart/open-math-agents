@@ -12,8 +12,8 @@ A fixed-point-free permutation on 2n+1 letters with n-1 cycles has excess
 three above transpositions. Its non-transposition cycles must be one
 5-cycle, one 4-cycle and one 3-cycle, or three 3-cycles. We prove this
 classification and count the three disjoint cycle types using the standard
-cycle-type cardinality theorem. The resulting factorial formula implies
-the first-order recurrence; three adjacent instances give the other one.
+cycle-type cardinality theorem. The resulting factorial formula gives
+both recurrences directly by cancelling the common factorials.
 -/
 
 
@@ -114,19 +114,22 @@ theorem weight_five (k : ℕ) : weight (five k) = 5*2^k*k.factorial := by
   classical
   by_cases hk : k=0
   · subst k; norm_num [weight, five]
-  · simp [weight, five, hk, Multiset.count_replicate] <;> ring_nf <;> simp
+  · simp [weight, five, hk, Multiset.count_replicate]
 
 theorem weight_fourThree (k : ℕ) : weight (fourThree k) = 12*2^k*k.factorial := by
   classical
   by_cases hk : k=0
   · subst k; norm_num [weight, fourThree]
-  · simp [weight, fourThree, hk, Multiset.count_replicate] <;> ring_nf <;> simp
+  · simp [weight, fourThree, hk, Multiset.count_replicate]
+    ring_nf
+    simp
 
 theorem weight_threeThreeThree (k : ℕ) : weight (threeThreeThree k) = 162*2^k*k.factorial := by
   classical
   by_cases hk : k=0
   · subst k; norm_num [weight, threeThreeThree]
-  · simp [weight, threeThreeThree, hk, Multiset.count_replicate] <;> ring_nf <;> simp
+  · simp [weight, threeThreeThree, hk, Multiset.count_replicate]
+    ring_nf
 
 theorem typeCount_mul (N : ℕ) (m : Multiset ℕ) (hs : m.sum=N) (hm : ∀ x ∈ m, 2≤x) :
     typeCount N m * weight m = N.factorial := by
@@ -264,126 +267,38 @@ theorem formula_shift (k : ℕ) :
   rw [f1] at e43
   simp only [pow_succ] at e5 e43 ⊢
   dsimp [N] at e5 e43 e333
-  push_cast
   linear_combination 162*e5 + (135*(k+2 : ℚ))*e43 + (20*(k+2 : ℚ)*(k+1))*e333
 
-theorem formula (n : ℕ) (hn : 2≤n) :
-    (a n : ℚ) * (810*2^(n-2)*((n-2).factorial : ℚ)) =
-      ((2*n+1).factorial : ℚ)*(20*(n : ℚ)^2+35*n+12) := by
-  by_cases h2 : n=2
-  · subst n; norm_num [a_two]
-  by_cases h3 : n=3
-  · subst n; norm_num [a_three]
-  have hh := formula_shift (n-4)
-  have he : n-4+4=n := by omega
-  rw [he] at hh
-  have hcq : ((n-4 : ℕ) : ℚ)+4 = (n : ℚ) := by
-    rw [Nat.cast_sub (by omega : 4 ≤ n)]
-    norm_num
-  rw [hcq] at hh
-  simpa only [show n-4+2=n-2 by omega] using hh
+theorem closed (k : ℕ) :
+    (a (k+2) : ℚ) = ((2*(k+2)+1).factorial : ℚ) *
+      (20*(k+2 : ℚ)^2 + 35*(k+2) + 12) / (810 * 2^k * k.factorial) := by
+  rw [eq_div_iff (by positivity)]
+  match k with
+  | 0 => norm_num [a_two]
+  | 1 => norm_num [a_three]
+  | m+2 =>
+    have h := formula_shift m
+    push_cast
+    linear_combination h
 
 end AssociatedStirling
 
-namespace AssociatedStirling
-open OMA.S_oeis_a001784
-
-def P (x : ℚ) : ℚ := 20*x^2+35*x+12
-
-theorem second_shift (k : ℕ) :
-    ((k:ℚ)+1)*P (k+2)*(a (k+3):ℚ) -
-      ((k:ℚ)+3)*(2*((k:ℚ)+3)+1)*P (k+3)*(a (k+2):ℚ) = 0 := by
-  have h0 := formula (k+3) (by omega)
-  have h1 := formula (k+2) (by omega)
-  rw [show k+3-2=k+1 by omega] at h0
-  rw [show k+2-2=k by omega] at h1
-  have hf : ((2*(k+3)+1).factorial : ℚ) =
-      (2*((k:ℚ)+3)+1)*(2*((k:ℚ)+3))*((2*(k+2)+1).factorial : ℚ) := by
-    rw [show 2*(k+3)+1=(2*(k+2)+1)+2 by omega]
-    simp only [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
-    ring
-  rw [hf, Nat.factorial_succ] at h0
-  simp only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat, Nat.cast_mul, pow_succ] at h0 h1
-  apply mul_left_cancel₀ (show (2*(810*2^k*(k.factorial:ℚ))) ≠ 0 by positivity)
-  rw [mul_zero]
-  dsimp [P]
-  linear_combination (20*((k:ℚ)+2)^2+35*(k+2)+12)*h0 -
-    2*((k:ℚ)+3)*(2*((k:ℚ)+3)+1)*(20*((k:ℚ)+3)^2+35*(k+3)+12)*h1
-
-theorem second_Q (n : ℕ) (hn : 3≤n) :
-    ((n:ℚ)-2)*(20*(n:ℚ)^2-5*n-3)*(a n:ℚ) -
-      (n:ℚ)*(2*(n:ℚ)+1)*(20*(n:ℚ)^2+35*n+12)*(a (n-1):ℚ) = 0 := by
-  have h := second_shift (n-3)
-  have he : n-3+3=n := by omega
-  have he' : n-3+2=n-1 := by omega
-  rw [he, he'] at h
-  rw [Nat.cast_sub hn] at h
-  norm_num only [Nat.cast_ofNat] at h
-  dsimp [P] at h
-  linear_combination h
-
-end AssociatedStirling
-
-namespace AssociatedStirling
-open OMA.S_oeis_a001784
-
-def Acoeff (x : ℚ) : ℚ := (x-2)*(20*x^2-5*x-3)
-def Bcoeff (x : ℚ) : ℚ := x*(2*x+1)*(20*x^2+35*x+12)
-
-theorem Acoeff_pos (x : ℚ) (hx : 3≤x) : 0<Acoeff x := by
-  unfold Acoeff
-  apply mul_pos
-  · linarith
-  · nlinarith [sq_nonneg (x-3)]
-
+open AssociatedStirling OMA.S_oeis_a001784 in
 set_option maxHeartbeats 1000000 in
-theorem ratio_combination (x u v w z : ℚ) (hx : 5≤x)
-    (h0 : Acoeff x*u-Bcoeff x*v=0)
-    (h1 : Acoeff (x-1)*v-Bcoeff (x-1)*w=0)
-    (h2 : Acoeff (x-2)*w-Bcoeff (x-2)*z=0) :
-    480*(x+1)*u+30*(-32*x^2-14821*x+42287)*v+
-      (878700*x^2-403433*x+5134227)*w+(911423*x-656446)*(2*x-3)*z=0 := by
-  have hA0 := Acoeff_pos x (by linarith)
-  have hA1 := Acoeff_pos (x-1) (by linarith)
-  have hA2 := Acoeff_pos (x-2) (by linarith)
-  apply mul_left_cancel₀ (mul_ne_zero (mul_ne_zero (ne_of_gt hA0) (ne_of_gt hA1)) (ne_of_gt hA2))
-  rw [mul_zero]
-  let c0 := 480*(x+1)
-  let c1 := 30*(-32*x^2-14821*x+42287)
-  let c2 := 878700*x^2-403433*x+5134227
-  let u0 := c0*(((x-1)-2)*(20*(x-1)^2-5*(x-1)-3))*(((x-2)-2)*(20*(x-2)^2-5*(x-2)-3))
-  let u1 := (c1*((x-2)*(20*x^2-5*x-3))+c0*(x*(2*x+1)*(20*x^2+35*x+12)))*(((x-2)-2)*(20*(x-2)^2-5*(x-2)-3))
-  let u2 := c2*((x-2)*(20*x^2-5*x-3))*(((x-1)-2)*(20*(x-1)^2-5*(x-1)-3))+(c1*((x-2)*(20*x^2-5*x-3))+c0*(x*(2*x+1)*(20*x^2+35*x+12)))*((x-1)*(2*(x-1)+1)*(20*(x-1)^2+35*(x-1)+12))
-  dsimp [Acoeff, Bcoeff] at h0 h1 h2 ⊢
-  linear_combination u0*h0+u1*h1+u2*h2
-
- theorem first_Q (n : ℕ) (hn : 4≤n) :
-    480*((n:ℚ)+1)*(a n:ℚ)+30*(-32*(n:ℚ)^2-14821*n+42287)*(a (n-1):ℚ)+
-      (878700*(n:ℚ)^2-403433*n+5134227)*(a (n-2):ℚ)+
-      (911423*(n:ℚ)-656446)*(2*(n:ℚ)-3)*(a (n-3):ℚ)=0 := by
-  by_cases h4 : n=4
-  · subst n
-    have hf := formula 4 (by omega)
-    norm_num at hf
-    have ha4 : (a 4 : ℚ)=26432 := by linarith
-    norm_num [ha4, a_three, a_two, show a 1=0 by rfl]
-  have hn5 : 5≤n := by omega
-  have h0 := second_Q n (by omega)
-  have h1 := second_Q (n-1) (by omega)
-  have h2 := second_Q (n-2) (by omega)
-  rw [show n-1-1=n-2 by omega, Nat.cast_sub (by omega : 1≤n)] at h1
-  rw [show n-2-1=n-3 by omega, Nat.cast_sub (by omega : 2≤n)] at h2
-  norm_num only [Nat.cast_one, Nat.cast_ofNat] at h1 h2
-  apply ratio_combination (n:ℚ) (a n:ℚ) (a (n-1):ℚ) (a (n-2):ℚ) (a (n-3):ℚ) (by exact_mod_cast hn5)
-  · exact h0
-  · exact h1
-  · exact h2
-
-end AssociatedStirling
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a001784.main := by
-  constructor
-  · intro n hn
-    exact_mod_cast AssociatedStirling.first_Q n hn
-  · intro n hn
-    exact_mod_cast AssociatedStirling.second_Q n hn
+  constructor <;> intro n hn
+  · rcases eq_or_lt_of_le hn with rfl | h
+    · qify
+      norm_num [closed, a_three, a_two, show a 1 = 0 by rfl]
+    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 5 ≤ n)
+    qify
+    simp only [Nat.reduceSubDiff, closed, Nat.mul_add, Nat.reduceMul, Nat.factorial_succ, pow_succ]
+    push_cast
+    field_simp
+    ring
+  · obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    qify
+    simp only [Nat.reduceSubDiff, closed, Nat.mul_add, Nat.reduceMul, Nat.factorial_succ, pow_succ]
+    push_cast
+    field_simp
+    ring

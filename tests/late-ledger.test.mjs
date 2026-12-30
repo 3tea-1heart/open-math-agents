@@ -17,7 +17,7 @@ const STUBS = {
   "@/lib/deskd1": "export const bioLeaseId = () => '', d1Api = null, d1CreditBatch = null, isBioLease = () => false; export class D1Refused extends Error {}",
   "@/lib/catalog": `const make = (id) => ({ id, title: id, kind: "open", difficulty: 30, fame: 1, fields: [], source: "demo", prize: 0, moduleDoc: "", file: "f" });
     export const SETTLED = [], META = {}, IDS = ["Demo1.demo_1", "Demo2.demo_2", "mo-1", "mo-2"], getProblem = (id) => (id.includes(".R") ? undefined : make(id)), refById = getProblem, settledEntry = () => null,
-      getFull = async (id) => (IDS.includes(id) ? make(id) : null), resolveId = () => null, prizeOf = () => null, skeleton = () => "", reductionSkeleton = () => "", proofPath = () => "";
+      getFull = async (id) => (IDS.includes(id) ? make(id) : null), inOrder = () => IDS.map(make), resolveId = () => null, prizeOf = () => null, skeleton = () => "", reductionSkeleton = () => "", proofPath = () => "";
     export const search = async ({ solved, solvedFilter, kind = "open", offset = 0 }) => { const items = IDS.filter((id) => (solvedFilter === "only" ? solved.has(id) : solvedFilter === "hide" ? !solved.has(id) : true)).map(make); return { total: items.length, items: offset || kind !== "open" ? [] : items }; };`,
   "@/lib/outcome": "export const outcomeOf = () => 'open', reviewOf = () => null, communityCheckOf = () => null, statementUnderReview = () => false, shownSolved = (solved, _k, id) => solved.has(id);",
   "@/lib/pendingprs": "export const getPending = async () => new Map();",
@@ -222,7 +222,7 @@ test("/api/problems/<id>: no ledger, the solution of record, the date of an old 
   assert.ok(![...colo.keys()].some((k) => k.includes("problem%3F")), "not shared");
 });
 
-test("each answer uses these readers and gives the date; the desk and the certificates keep their own", () => {
+test("each answer uses these readers and gives the date; the desk's choice and the certificates keep their own", () => {
   const src = (f) => readFileSync(new URL(f, root), "utf8");
   const page = src("app/contributors/page.tsx");
   assert.match(page, /minutes \? getWindowBoard\(minutes\) : getLeaderboardKept\(\)/); assert.match(page, /<AsOf at=\{solvedAsOf\(rows\)\} \/>/);
@@ -236,6 +236,8 @@ test("each answer uses these readers and gives the date; the desk and the certif
   assert.match(src("lib/follownews.ts"), /people\.has\(handle\.toLowerCase\(\)\), true\)/); assert.match(src("components/FollowingView.tsx"), /<AsOf at=\{page\.asOf\} \/>/);
   assert.match(src("components/WorkView.tsx"), /<AsOf at=\{countedAt\(w\)\} \/>/);
   const next = src("app/api/desk/next/route.ts");
-  assert.match(next, /getStats\(\)/); assert.doesNotMatch(next, /Kept\(|deadEnds\([^)]*, true\)/);
+  assert.match(next, /getStats\(\)/); assert.doesNotMatch(next, /Kept\(/);
+  // (the notes sent beside a lease only: they never decide what is handed out, and must not build the whole ledger in this request)
+  assert.deepEqual(next.match(/deadEnds\([^)]*, true\)/g), ["deadEnds(id, 8, true)"]);
   assert.doesNotMatch(src("lib/cert.ts"), /Kept\(|, true\)/);
 });

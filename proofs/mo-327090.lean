@@ -1,330 +1,115 @@
 import OMAStatements.S_mo_327090
-noncomputable section
-namespace RadialOrbits
-open OMA.S_mo_327090 Set Filter Metric Real
-open scoped Topology
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+section
+open OMA.S_mo_327090 Set Filter Metric Real Topology
 
-theorem derivative (x : E) (t : ℝ) : HasDerivAt (fun s => radial s x) (-radial t x) t := by
-  have H := ((hasDerivAt_id t).neg.exp).smul_const x
-  simpa [radial] using H
-
-theorem unique (u : ℝ → E) (a b : ℝ) (_ab : a ≤ b) (h : ContinuousOn u (Icc a b))
-    (du : ∀ t ∈ Ico a b, HasDerivWithinAt u (-u t) (Ici t) t) :
-    ∀ t ∈ Icc a b, u t = radial (t-a) (u a) := by
-  have d (t : ℝ) : HasDerivAt (fun s => radial (s-a) (u a)) (-radial (t-a) (u a)) t := by
-    simpa [Function.comp_def] using (derivative (u a) (t-a)).scomp t ((hasDerivAt_id t).sub_const a)
-  exact ODE_solution_unique (v := fun _ y => -y) (fun _ => LipschitzWith.id.neg)
-    h du ((continuous_iff_continuousAt.mpr fun t => (d t).continuousAt).continuousOn)
-    (fun t _ => (d t).hasDerivWithinAt) (by simp [radial])
-
-theorem time_iff {U : Set E} (hz : 0 ∉ U) (x : E) :
-    x ∈ approaching U ↔ ∀ t : ℝ, 0 ≤ t → radial t x ∈ U := by
-  constructor
-  · intro hx t ht
-    have nonzero : x ≠ 0 := fun h => hz (h ▸ hx.1)
-    have pos : 0 < exp (-t) * ‖x‖ := mul_pos (exp_pos _) (norm_pos_iff.mpr nonzero)
-    obtain ⟨y,hy,hd⟩ := Metric.mem_closure_iff.mp hx.2 _ pos
-    obtain ⟨s,rfl,good⟩ := hy
-    rw [dist_zero_left,radial,norm_smul,Real.norm_eq_abs,abs_of_pos (exp_pos _)] at hd
-    have lt : exp (-s) < exp (-t) := lt_of_mul_lt_mul_right hd (norm_nonneg _)
-    have ts : t < s := neg_lt_neg_iff.mp (exp_lt_exp.mp lt)
-    exact good t (by rw [uIcc_of_le (ht.trans ts.le)]; exact ⟨ht,ts.le⟩)
-  · intro h
-    refine ⟨by simpa [radial] using h 0 le_rfl,?_⟩
-    have limit : Tendsto (fun t => radial t x) atTop (𝓝 0) := by
-      simpa only [radial,zero_smul] using (tendsto_exp_neg_atTop_nhds_zero.smul_const x)
-    apply mem_closure_of_tendsto limit
-    filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
-    refine ⟨t,rfl,fun s hs => h s ?_⟩
-    exact (uIcc_of_le ht ▸ hs).1
-
-theorem scale_iff {U : Set E} (hz : 0 ∉ U) (x : E) :
+theorem ro_scale {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {U : Set E} (hz : 0 ∉ U) (x : E) :
     x ∈ approaching U ↔ ∀ r ∈ Ioc (0:ℝ) 1, r • x ∈ U := by
-  rw [time_iff hz]
-  constructor
-  · intro H r hr
-    simpa [radial,exp_log hr.1] using H (-log r) (neg_nonneg.mpr (log_nonpos hr.1.le hr.2))
-  · intro H t ht
-    exact H (exp (-t)) ⟨exp_pos _,Real.exp_le_one_iff.mpr (neg_nonpos.mpr ht)⟩
+  refine ⟨fun h r hr => ?_, fun h => ⟨by simpa using h 1, ?_⟩⟩
+  · have p : 0 < ‖x‖ := norm_pos_iff.2 fun e => hz (e ▸ h.1)
+    obtain ⟨_,⟨t,rfl,g⟩,hd⟩ := Metric.mem_closure_iff.1 h.2 _ (mul_pos hr.1 p)
+    simp [radial,norm_smul,p,← lt_log_iff_exp_lt hr.1] at hd
+    simpa [radial,exp_log hr.1] using g (-log r) (mem_uIcc_of_le (by linarith [log_nonpos hr.1.le hr.2]) (by linarith))
+  · apply mem_closure_of_tendsto (f := (radial · x)) (by simpa [radial] using tendsto_exp_neg_atTop_nhds_zero.smul_const x)
+    filter_upwards [eventually_ge_atTop 0] with t ht using ⟨t,rfl,fun s hs => h _ ⟨exp_pos _,by simpa using (uIcc_of_le ht ▸ hs).1⟩⟩
 
-theorem gdelta {U : Set E} (hz : 0 ∉ U) (op : IsOpen U) : IsGδ (approaching U) := by
-  let S := fun n : ℕ => {x : E | ∀ t ∈ Icc (0:ℝ) n, radial t x ∈ U}
-  have eq : approaching U = ⋂ n,S n := by
-    ext x
-    rw [time_iff hz,mem_iInter]
-    exact ⟨fun h n t ht => h t ht.1,fun h t ht => h ⌈t⌉₊ t ⟨ht,Nat.le_ceil t⟩⟩
-  rw [eq]
-  apply IsGδ.iInter
-  intro n
-  apply IsOpen.isGδ
-  apply isOpen_iff_mem_nhds.mpr
-  intro x hx
-  let A : Set (ℝ × E) := (fun z => radial z.1 z.2) ⁻¹' U
-  have C : Continuous (fun z : ℝ × E => radial z.1 z.2) := by unfold radial; fun_prop
-  have sub : Icc (0:ℝ) n ×ˢ {x} ⊆ A := by
-    rintro ⟨t,y⟩ ⟨ht,hy⟩
-    simp only [mem_singleton_iff] at hy
-    exact hy ▸ hx t ht
-  obtain ⟨V,W,_,ow,KV,xW,prod⟩ := generalized_tube_lemma isCompact_Icc isCompact_singleton (op.preimage C) sub
-  exact mem_of_superset (ow.mem_nhds (xW (mem_singleton x))) (fun y hy t ht => prod (show (t,y) ∈ V ×ˢ W from ⟨KV ht,hy⟩))
+theorem ro_small (q : ℕ → ℝ) (n : ℕ) : 0 < factor q n ∧ factor q n < 1 :=
+  ⟨by unfold factor; positivity, (div_lt_one (by positivity)).2 ((pow_lt_one₀ (by norm_num) (by norm_num) n.succ_ne_zero).trans_le (by simp))⟩
 
-theorem convexCase {U : Set E} (hz : 0 ∉ U) (op : IsOpen U) (c : Convex ℝ U)
-    (cl : 0 ∈ closure U) : approaching U = U := by
-  ext x
-  refine ⟨fun h => h.1,fun hx => (scale_iff hz x).mpr ?_⟩
-  intro r hr
-  have inside : x ∈ interior U := op.interior_eq.symm ▸ hx
-  have H := c.combo_closure_interior_mem_interior cl inside (sub_nonneg.mpr hr.2) hr.1 (by ring : 1-r+r=1)
-  simpa only [smul_zero,zero_add,op.interior_eq] using H
-
-theorem radialResult : radialFacts := by
-  intro V _ _
-  exact ⟨analyticOnNhd_id.neg,derivative,unique,fun _ hz => ⟨scale_iff hz,gdelta hz,convexCase hz⟩⟩
-
-end RadialOrbits
-end
-
-noncomputable section
-namespace RadialOrbits
-open OMA.S_mo_327090 Set Filter Metric
-open scoped Topology
-
-theorem general : generalStructure := by
-  intro X _ U p D φ ou od hc
-  let V := fun n : ℕ => ⋃ t,D t ∩ φ t ⁻¹' ball p ((1/2:ℝ)^(n+1))
-  have o (n : ℕ) : IsOpen (V n) := isOpen_iUnion (fun t => (hc t).isOpen_inter_preimage (od t) isOpen_ball)
-  have eq : {x | x ∈ U ∧ p ∈ closure (orbitImage D φ x)} = U ∩ ⋂ n,V n := by
-    ext x
-    refine and_congr_right (fun _ => ?_)
-    rw [Metric.mem_closure_iff,mem_iInter]
-    constructor
-    · intro H n
-      obtain ⟨_,⟨t,ht,rfl⟩,hd⟩ := H ((1/2:ℝ)^(n+1)) (by positivity)
-      exact mem_iUnion.mpr ⟨t,ht,by simpa only [mem_preimage,mem_ball,dist_comm] using hd⟩
-    · intro H ε he
-      obtain ⟨n,hn⟩ := exists_pow_lt_of_lt_one he (by norm_num : (1/2:ℝ) < 1)
-      obtain ⟨t,ht,hm⟩ := mem_iUnion.mp (H n)
-      refine ⟨φ t x,⟨t,ht,rfl⟩,lt_of_lt_of_le ?_ hn.le⟩
-      change dist (φ t x) p < (1/2:ℝ)^(n+1) at hm
-      rw [dist_comm]
-      exact hm.trans_le (pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.le_succ n))
-  rw [eq]
-  exact ou.isGδ.inter (.iInter_of_isOpen o)
-
-end RadialOrbits
-end
-
-noncomputable section
-namespace RadialOrbits
-open OMA.S_mo_327090 Real Set Filter Metric
-open scoped Topology
-
-theorem small (q : ℕ → ℝ) (n : ℕ) : 0 < factor q n ∧ factor q n < 1 := by
-  have powlt := pow_lt_one₀ (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num : (1/2:ℝ)<1) (Nat.succ_ne_zero n)
-  change (1/2:ℝ)^(n+1) < 1 at powlt
-  unfold factor
-  exact ⟨by positivity,(div_lt_one (by positivity)).mpr (powlt.trans_le (le_add_of_nonneg_right (abs_nonneg _)))⟩
-
-theorem shrink (q : ℕ → ℝ) : Tendsto (obstacle q) atTop (𝓝 0) := by
-  apply tendsto_zero_iff_norm_tendsto_zero.mpr
-  have hl : Tendsto (fun n : ℕ => (1/2:ℝ)^n*(1/2)) atTop (𝓝 0) := by
-    simpa only [zero_mul] using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : 0 ≤ (1/2:ℝ)) (by norm_num)).mul_const (1/2:ℝ)
-  apply squeeze_zero (fun _ => norm_nonneg _) _ hl
-  intro n
-  rw [obstacle,norm_smul,Real.norm_eq_abs,abs_of_pos (small q n).1]
-  have h : ‖line (q n)‖ ≤ 1+|q n| := by
-    rw [line,Prod.norm_mk,norm_one,Real.norm_eq_abs]
-    exact max_le (by linarith [abs_nonneg (q n)]) (by linarith)
-  calc factor q n * ‖line (q n)‖ ≤ factor q n * (1+|q n|) := mul_le_mul_of_nonneg_left h (small q n).1.le
-       _ = _ := by unfold factor; rw [div_mul_cancel₀ _ (by positivity),pow_succ]
-
-theorem punctured (q : ℕ → ℝ) : (0:Plane) ∉ domain q := by simp [domain]
-
-theorem sliceDomain (q : ℕ → ℝ) (a : ℝ) : line a ∈ domain q := by
-  rintro (z|⟨n,h⟩)
-  · have := congrArg Prod.fst z
-    norm_num [line] at this
-  · have eq := congrArg Prod.fst h
-    change factor q n * 1 = 1 at eq
-    linarith [(small q n).2]
-
-theorem exactSlice (q : ℕ → ℝ) : line ⁻¹' approaching (domain q) = (range q)ᶜ := by
-  ext a
-  change line a ∈ approaching (domain q) ↔ a ∉ range q
-  rw [scale_iff (punctured q)]
-  constructor
-  · rintro H ⟨n,rfl⟩
-    exact H (factor q n) ⟨(small q n).1,(small q n).2.le⟩ (Or.inr (mem_range_self n))
-  · intro hn r hr
-    rintro (h|⟨n,h⟩)
-    · have eq := congrArg Prod.fst h
-      change r*1 = 0 at eq
-      linarith [hr.1]
-    · have eq := congrArg Prod.fst h
-      change factor q n * 1 = r*1 at eq
-      have eq' := congrArg Prod.snd h
-      change factor q n * q n = r*a at eq'
-      have same : factor q n = r := by linarith
-      rw [same] at eq'
-      exact hn ⟨n,mul_left_cancel₀ hr.1.ne' eq'⟩
-
-theorem construction : realization := by
-  intro q
-  have C := (Set.countable_range (obstacle q)).insert (0:Plane)
-  have openU : IsOpen (domain q) := (shrink q).isCompact_insert_range.isClosed.isOpen_compl
-  refine ⟨openU, C.isPathConnected_compl_of_one_lt_rank ?_,?_,shrink q,sliceDomain q,exactSlice q⟩
-  · apply Module.one_lt_rank_of_one_lt_finrank
-    norm_num [Plane,Module.finrank_prod]
-  · have dense : Dense (domain q) := C.dense_compl ℝ
-    rw [frontier,openU.interior_eq,dense.closure_eq]
-    exact ⟨mem_univ _,punctured q⟩
-
-end RadialOrbits
-end
-
-noncomputable section
-namespace RadialOrbits
-open OMA.S_mo_327090 Real Set Filter Metric
-open scoped Topology
-
-theorem bad : irregularity := by
-  obtain ⟨e,he⟩ := exists_surjective_nat ℚ
-  let q := fun n => (e n : ℝ)
-  have eq : line ⁻¹' approaching (domain q) = {x | Irrational x} := by
-    rw [exactSlice]
-    change (range q)ᶜ = (range ((↑) : ℚ → ℝ))ᶜ
-    have H : range q = range ((↑) : ℚ → ℝ) := by
-      exact he.range_comp ((↑) : ℚ → ℝ)
-    rw [H]
-  refine ⟨q,eq,?_⟩
-  intro a b ab
-  rw [eq]
-  rintro ⟨k,S,cv,hS⟩
-  have inside (i : Fin k) (x : ℝ) (hx : x ∈ S i) : Irrational x := by
-    have h : x ∈ ⋃ i,S i := mem_iUnion.mpr ⟨i,hx⟩
-    rw [← hS] at h
-    exact h.2
-  have smallSet (i : Fin k) : (S i).Subsingleton := by
-    have noLt {x y : ℝ} (hx : x ∈ S i) (hy : y ∈ S i) (hxy : x < y) : False := by
-      obtain ⟨r,hxr,hry⟩ := exists_rat_btwn hxy
-      exact inside i r ((cv i).ordConnected.out hx hy ⟨hxr.le,hry.le⟩) (mem_range_self r)
-    intro x hx y hy
-    exact le_antisymm (le_of_not_gt (noLt hy hx)) (le_of_not_gt (noLt hx hy))
-  have fin : (Ioo a b ∩ {x | Irrational x}).Finite := hS ▸ Set.finite_iUnion (fun i => (smallSet i).finite)
-  obtain ⟨r,ar,rb⟩ := exists_rat_btwn ab
-  have mem := dense_irrational.open_subset_closure_inter (isOpen_Ioo (a := a) (b := b)) (show (r:ℝ) ∈ Ioo a b from ⟨ar,rb⟩)
-  rw [fin.isClosed.closure_eq] at mem
-  exact mem.2 (mem_range_self r)
-
-end RadialOrbits
-end
-
-noncomputable section
-namespace RadialOrbits
-open OMA.S_mo_327090 Real Set Filter Metric
-open scoped Topology
-
-def level (n : ℕ) : ℝ := (1/2:ℝ)^(n+1)
-def gate (O : ℕ → Set ℝ) (n : ℕ) : Set Space :=
-  {z | z.1 ≠ level n ∨ z.2.2 ≠ 0 ∨ z.2.1/level n ∈ O n}
-def room (O : ℕ → Set ℝ) : Set Space := {z | 0 < z.1 ∧ ∀ n,z ∈ gate O n}
-
-theorem levelPos (n : ℕ) : 0 < level n := by unfold level; positivity
-theorem levelSmall (n : ℕ) : level n < 1 := pow_lt_one₀ (by norm_num) (by norm_num) (Nat.succ_ne_zero n)
-theorem levelLim : Tendsto level atTop (𝓝 0) := by
-  have H := (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num)).mul_const (1/2:ℝ)
-  change Tendsto (fun n : ℕ => (1/2:ℝ)^(n+1)) atTop (𝓝 0)
-  simpa only [level,pow_succ,zero_mul] using H
-
-theorem roomOpen {O : ℕ → Set ℝ} (hO : ∀ n, IsOpen (O n)) : IsOpen (room O) := by
-  have gateOpen (n : ℕ) : IsOpen (gate O n) :=
-    (isOpen_ne_fun continuous_fst continuous_const).union
-      ((isOpen_ne_fun (continuous_snd.comp continuous_snd) continuous_const).union
-        ((hO n).preimage ((continuous_fst.comp continuous_snd).div_const _)))
-  apply isOpen_iff_mem_nhds.mpr
-  intro x hx
-  obtain ⟨N,hN⟩ := eventually_atTop.mp (levelLim.eventually_lt_const (half_pos hx.1))
-  let V : Set Space := {z | x.1/2 < z.1} ∩ ⋂ i : Fin N, gate O i
-  have op : IsOpen V := (isOpen_lt continuous_const continuous_fst).inter
-    (isOpen_iInter_of_finite (fun i : Fin N => gateOpen i))
-  have mem : x ∈ V := ⟨half_lt_self hx.1,mem_iInter.mpr fun i => hx.2 i⟩
-  apply mem_of_superset (op.mem_nhds mem)
-  intro z hz
-  refine ⟨(half_pos hx.1).trans hz.1,fun n => ?_⟩
-  by_cases hn : n < N
-  · exact mem_iInter.mp hz.2 (⟨n,hn⟩ : Fin N)
-  · exact Or.inl ((hN n (by omega)).trans hz.1).ne'
-
-theorem free {O : ℕ → Set ℝ} {x : Space} (hx : 0 < x.1) (hz : x.2.2 ≠ 0) : x ∈ room O :=
-  ⟨hx,fun _ => Or.inr (Or.inl hz)⟩
-
-theorem front {O : ℕ → Set ℝ} {x : Space} (hx : 1 ≤ x.1) : x ∈ room O :=
-  ⟨zero_lt_one.trans_le hx,fun n => Or.inl ((levelSmall n).trans_le hx).ne'⟩
-
-theorem joined {O : ℕ → Set ℝ} {x : Space} (hx : x ∈ room O) {s : ℝ}
-    (hs : s ≠ 0) (sign : 0 ≤ x.2.2*s) : JoinedIn (room O) x (2,0,s) := by
-  apply JoinedIn.of_segment_subset
-  rintro _ ⟨a,b,ha,hb,ab,rfl⟩
-  rcases hb.eq_or_lt with h|h
-  · subst b
-    simp only [add_zero] at ab
-    simpa [ab] using hx
-  · apply free
-    · change 0 < a*x.1 + b*2
-      positivity [(hx.1)]
-    · change a*x.2.2+b*s ≠ 0
-      intro eq
-      have pos : 0 < b*(s*s) := mul_pos h (mul_self_pos.mpr hs)
-      have nonneg := mul_nonneg ha sign
-      nlinarith [congrArg (fun y : ℝ => y*s) eq]
-
-theorem connected (O : ℕ → Set ℝ) : IsPathConnected (room O) := by
-  refine ⟨(2,0,1),front (by norm_num),?_⟩
-  intro x hx
-  by_cases h : 0 ≤ x.2.2
-  · exact (joined hx (s := 1) (by norm_num) (by simpa only [mul_one] using h)).symm
-  · have j := joined hx (s := -1) (by norm_num) (by simp; linarith)
-    have bridge : JoinedIn (room O) ((2,0,1):Space) (2,0,-1) := by
-      apply JoinedIn.of_segment_subset
-      rintro _ ⟨a,b,ha,hb,ab,rfl⟩
-      apply front
-      change 1 ≤ a*2+b*2
-      linarith
-    exact bridge.trans j.symm
-
-theorem sharp : sharpness := by
-  intro A hA
-  obtain ⟨O,hO,rfl⟩ := hA.eq_iInter_nat
-  have op := roomOpen hO
-  have out : (0:Space) ∉ room O := fun h => (lt_irrefl 0) h.1
-  refine ⟨room O,op,connected O,?_,fun a => front (by rfl),?_⟩
-  · rw [frontier,op.interior_eq]
-    refine ⟨?_,out⟩
-    let x : Space := (1,0,1)
-    have lim : Tendsto (fun n => level n • x) atTop (𝓝 0) := by
-      simpa only [zero_smul] using levelLim.smul_const x
-    apply mem_closure_of_tendsto lim
-    exact Eventually.of_forall fun n => free (by change 0 < level n*1; simpa using levelPos n)
-      (by change level n*1 ≠ 0; simpa using (levelPos n).ne')
-  · ext a
-    change sectionLine a ∈ approaching (room O) ↔ _
-    rw [scale_iff out,mem_iInter]
-    constructor
-    · intro H n
-      have hn := (H (level n) ⟨levelPos n,(levelSmall n).le⟩).2 n
-      change level n*1 ≠ level n ∨ level n*0 ≠ 0 ∨ (level n*a)/level n ∈ O n at hn
-      simpa [(levelPos n).ne'] using hn
-    · intro h r hr
-      refine ⟨by change 0 < r*1; simpa using hr.1,fun n => ?_⟩
-      by_cases eq : r = level n
-      · right; right
-        change r*a/level n ∈ O n
-        simpa [eq,(levelPos n).ne'] using h n
-      · left; change r*1 ≠ level n; simpa using eq
-
-end RadialOrbits
-end
+theorem ro_shrink (q : ℕ → ℝ) : Tendsto (obstacle q) atTop (𝓝 0) := by
+  refine squeeze_zero_norm (fun n => ?_) ((tendsto_add_atTop_iff_nat 1).2 (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1/2:ℝ)) (by norm_num) (by norm_num)))
+  rw [obstacle,norm_smul,norm_of_nonneg (ro_small q n).1.le,factor,div_mul_eq_mul_div,div_le_iff₀ (by positivity)]
+  gcongr
+  simp [line,Prod.norm_def]
 
 theorem OMA.solution : type_of% @OMA.S_mo_327090.main :=
-  ⟨RadialOrbits.general,RadialOrbits.sharp,RadialOrbits.radialResult,RadialOrbits.construction,RadialOrbits.bad⟩
+  by
+  have R : realization := fun q => by
+    have C := (countable_range (obstacle q)).insert 0
+    have s := ro_small q
+    have k (a r : ℝ) (hr : r ≠ 0) : r • line a ∈ domain q ↔ ∀ n, factor q n = r → q n ≠ a := by
+      simp +contextual [domain,obstacle,line,Prod.ext_iff,hr]
+    refine ⟨(ro_shrink q).isCompact_insert_range.isClosed.isOpen_compl,C.isPathConnected_compl_of_one_lt_rank (by simp; exact_mod_cast one_lt_two),⟨C.dense_compl ℝ 0,fun h => interior_subset h (mem_insert _ _)⟩,ro_shrink q,fun a => ?_,?_⟩
+    · simpa using (k a 1 one_ne_zero).2 fun n e => absurd e (s n).2.ne
+    · ext a
+      rw [mem_preimage,ro_scale (U := domain q) fun h => h (mem_insert _ _)]
+      exact ⟨fun H ⟨n,e⟩ => (k a _ (s n).1.ne').1 (H _ ⟨(s n).1,(s n).2.le⟩) n rfl e,fun H r hr => (k a r hr.1.ne').2 fun n _ e => H ⟨n,e⟩⟩
+  refine ⟨?_,?_,?_,R,?_⟩
+  · intro X _ U p D φ ou od hc
+    convert ou.isGδ.inter (.iInter_of_isOpen fun n : ℕ => isOpen_iUnion fun t => (hc t).isOpen_inter_preimage (od t) (isOpen_ball (x := p) (ε := 1/(n+1)))) using 1
+    ext x
+    simp [mem_closure_iff_nhds_basis nhds_basis_ball_inv_nat_succ,orbitImage]
+  · intro A hA
+    obtain ⟨O,hO,rfl⟩ := hA.eq_iInter_nat
+    let V : Set Space := ⋃ N, {z | factor 0 N < z.1} ∩ ⋂ n : Fin N, {z | z.1 ≠ factor 0 n ∨ z.2.2 ≠ 0 ∨ z.2.1/factor 0 n ∈ O n}
+    have op : IsOpen V := isOpen_iUnion fun N => (isOpen_Ioi.preimage continuous_fst).inter (isOpen_iInter_of_finite fun n => (isOpen_ne.preimage continuous_fst).union ((isOpen_ne.preimage continuous_snd.snd).union ((hO _).preimage (continuous_snd.fst.div_const _))))
+    have sm (x : ℝ) (hx : 0 < x) : ∃ N, factor 0 N < x := by
+      simpa [obstacle,line] using ((ro_shrink 0).fst_nhds.eventually_lt_const hx).exists
+    have free (z : Space) (hx : 0 < z.1) (hz : z.2.2 ≠ 0) : z ∈ V := by
+      obtain ⟨N,hN⟩ := sm _ hx
+      exact mem_iUnion.2 ⟨N,hN,mem_iInter.2 fun _ => .inr (.inl hz)⟩
+    have front (z : Space) (hx : 1 ≤ z.1) : z ∈ V :=
+      mem_iUnion.2 ⟨0,(ro_small 0 0).2.trans_le hx,mem_iInter.2 fun n => n.elim0⟩
+    have pos (z) (hz : z ∈ V) : 0 < z.1 := by
+      obtain ⟨N,h,-⟩ := mem_iUnion.1 hz
+      exact (ro_small 0 N).1.trans h
+    have out : (0:Space) ∉ V := fun h => (pos _ h).false
+    refine ⟨V,op,?_,?_,fun a => front _ le_rfl,?_⟩
+    · refine ⟨(2,0,0),front _ one_le_two,fun x hx => ?_⟩
+      obtain ⟨s,hs,sx⟩ : ∃ s : ℝ, s ≠ 0 ∧ 0 ≤ x.2.2*s :=
+        if h : x.2.2 = 0 then ⟨1,one_ne_zero,by simp [h]⟩ else ⟨_,h,mul_self_nonneg _⟩
+      refine (JoinedIn.of_segment_subset (y := x+(1,0,s)) ?_).trans (JoinedIn.of_segment_subset ?_).symm
+      · rintro _ ⟨c,d,hc,hd,h,rfl⟩
+        have := pos x hx
+        apply front
+        simp
+        nlinarith
+      · rw [segment_eq_image',add_sub_cancel_left]
+        rintro _ ⟨t,⟨ht,-⟩,rfl⟩
+        obtain rfl|ht := ht.eq_or_lt
+        · simpa using hx
+        refine free _ (add_pos (pos x hx) (by simpa)) fun h => ?_
+        simp at h
+        nlinarith [mul_pos ht (mul_self_pos.2 hs),congrArg (·*s) h]
+    · rw [frontier,op.interior_eq]
+      refine ⟨closure_mono ?_ ((ro_scale out (1,0,1)).2 fun r hr => free _ (by simpa using hr.1) (by simpa using hr.1.ne')).2,out⟩
+      rintro _ ⟨t,rfl,h⟩
+      exact h t right_mem_uIcc
+    · ext a
+      rw [mem_preimage,ro_scale out,mem_iInter]
+      refine ⟨fun H n => ?_,fun H r hr => ?_⟩
+      · have p := ro_small 0 n
+        obtain ⟨N,h1,h2⟩ := mem_iUnion.1 (H _ ⟨p.1,p.2.le⟩)
+        simpa [sectionLine,p.1.ne'] using mem_iInter.1 h2 ⟨n,by simpa [sectionLine,factor,inv_lt_inv₀,pow_lt_pow_iff_right₀] using h1⟩
+      · obtain ⟨N,hN⟩ := sm _ hr.1
+        refine mem_iUnion.2 ⟨N,by simpa [sectionLine] using hN,mem_iInter.2 fun n => ?_⟩
+        simp [sectionLine,or_iff_not_imp_left]
+        rintro rfl
+        simpa [(ro_small 0 n).1.ne'] using H n
+  · intro E _ _
+    have d (x : E) (t : ℝ) : HasDerivAt (fun s => radial s x) (-radial t x) t := by
+      simpa [radial] using (hasDerivAt_neg t).exp.smul_const x
+    refine ⟨analyticOnNhd_id.neg,d,fun u a b _ h du => ?_,fun U hz => ⟨ro_scale hz,fun op => ?_,fun op c cl => ?_⟩⟩
+    · have e (t : ℝ) := (d (u a) (t-a)).comp_sub_const t a
+      exact ODE_solution_unique (v := fun _ y => -y) (fun _ => LipschitzWith.id.neg) h du (HasDerivAt.continuousOn fun t _ => e t) (fun t _ => (e t).hasDerivWithinAt) (by simp [radial])
+    · convert IsGδ.iInter_of_isOpen fun n : ℕ => (ContinuousMap.isOpen_setOfPred_mapsTo (isCompact_Icc (a := 1/(n+1:ℝ)) (b := 1)) op).preimage (ContinuousMap.curry ⟨fun z : E × ℝ => z.2 • z.1,by fun_prop⟩).continuous
+      ext x
+      rw [ro_scale hz,mem_iInter]
+      refine ⟨fun h n r hr => h r ⟨lt_of_lt_of_le (by positivity) hr.1,hr.2⟩,fun h r hr => ?_⟩
+      obtain ⟨n,hn⟩ := exists_nat_one_div_lt hr.1
+      exact h n ⟨hn.le,hr.2⟩
+    · exact Set.ext fun x => ⟨And.left,fun hx => (ro_scale hz x).2 fun r hr => by
+        simpa using interior_subset (c.add_smul_sub_mem_interior' cl (by rwa [op.interior_eq]) hr)⟩
+  · obtain ⟨e,he⟩ := exists_surjective_nat ℚ
+    have eq := (R (Rat.cast ∘ e)).2.2.2.2.2
+    rw [he.range_comp] at eq
+    refine ⟨_,eq,fun a b ab => ?_⟩
+    rw [eq]
+    rintro ⟨k,S,cv,hS⟩
+    have fin := finite_iUnion fun i => Set.Subsingleton.finite (s := S i) fun x hx y hy => by
+      by_contra h
+      obtain ⟨r,h1,h2⟩ := exists_rat_btwn (min_lt_max.2 h)
+      exact (hS.ge (mem_iUnion_of_mem i ((cv i).ordConnected.uIcc_subset hx hy ⟨h1.le,h2.le⟩))).2 ⟨r,rfl⟩
+    rw [← hS] at fin
+    exact Ioo_infinite ab (fin.subset ((dense_irrational.open_subset_closure_inter isOpen_Ioo).trans fin.isClosed.closure_eq.le))
+
+end

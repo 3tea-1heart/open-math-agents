@@ -5,8 +5,6 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
-import Mathlib.Order.ConditionallyCompleteLattice.Indexed
-import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-! # An elementary uniform bound for gaps between residues coprime to a modulus -/
@@ -20,7 +18,7 @@ def block (s t l : ℕ) : ℝ := ∑ i∈range l,mark ((t+i+1).Coprime s)
 
 def rad (T : Finset ℕ) : ℕ := ∏ p∈T,p
 
-private theorem prime_prod_test {S T : Finset ℕ} (hs : ∀ p∈S,Nat.Prime p) (ht : T ⊆ S)
+lemma prime_prod_test {S T : Finset ℕ} (hs : ∀ p∈S,Nat.Prime p) (ht : T ⊆ S)
     (n : ℕ) (hn : n≠0) : rad T ∣ n ↔ ∀ p∈T,p ∣ n := by
   constructor
   · intro h p hp
@@ -29,7 +27,7 @@ private theorem prime_prod_test {S T : Finset ℕ} (hs : ∀ p∈S,Nat.Prime p) 
     have inc : T⊆n.primeFactors := fun p hp => Nat.mem_primeFactors.mpr ⟨hs p (ht hp),h p hp,hn⟩
     exact (prod_dvd_prod_of_subset _ _ _ inc).trans n.prod_primeFactors_dvd
 
-theorem indicator (s n : ℕ) (hs : s≠0) (hn : n≠0) :
+lemma indicator (s n : ℕ) (hs : s≠0) (hn : n≠0) :
     mark (n.Coprime s)=∑ T∈s.primeFactors.powerset,(-1:ℝ)^T.card * mark (rad T ∣ n) := by
   classical
   have e : mark (n.Coprime s)=∏ p∈s.primeFactors,(1 + - mark (p∣n)) := by
@@ -54,37 +52,35 @@ theorem indicator (s n : ℕ) (hs : s≠0) (hn : n≠0) :
     rw [prod_eq_zero hp (by simp [mark,nd])]
     simp [mark,d]
 
-theorem multiples_prefix (d n : ℕ) : (∑ i∈range n,mark (d∣i+1))=(n/d:ℕ) := by
+lemma multiples_prefix (d n : ℕ) : (∑ i∈range n,mark (d∣i+1))=(n/d:ℕ) := by
   rw [← Nat.card_multiples n d]
   simp [mark,Finset.sum_boole]
 
-theorem multiples_block (d t l : ℕ) :
+lemma multiples_block (d t l : ℕ) :
     (∑ i∈range l,mark (d∣t+i+1))=((t+l)/d:ℕ)-((t/d:ℕ):ℝ) := by
   have e := multiples_prefix d (t+l)
   rw [sum_range_add,multiples_prefix] at e
   linarith
 
-theorem floor_error (d n : ℕ) (hd : 0<d) :
+lemma floor_error (d n : ℕ) (hd : 0<d) :
     0≤(n:ℝ)/d-(n/d:ℕ) ∧ (n:ℝ)/d-(n/d:ℕ)<1 := by
   have dp : (0:ℝ)<d := by exact_mod_cast hd
   constructor
-  · apply sub_nonneg.mpr
-    rw [le_div_iff₀ dp]
-    exact_mod_cast Nat.div_mul_le_self n d
+  · exact sub_nonneg.mpr Nat.cast_div_le
   · apply sub_lt_iff_lt_add.mpr
     rw [div_lt_iff₀ dp]
     rw [mul_comm,add_comm (1:ℝ)];exact_mod_cast (Nat.lt_mul_div_succ n hd)
 
 def density (s : ℕ) : ℝ := ∏ p∈s.primeFactors,(1+ -(1/(p:ℝ)))
 
-theorem density_expand (s : ℕ) :
+lemma density_expand (s : ℕ) :
     density s=∑ T∈s.primeFactors.powerset,(-1:ℝ)^T.card/(rad T:ℝ) := by
   rw [density,prod_one_add]
   apply sum_congr rfl
   intro T _
   simp [prod_neg,rad,prod_div_distrib,div_eq_mul_inv]
 
-theorem block_error (s t l : ℕ) (hs : 0<s) :
+lemma block_error (s t l : ℕ) (hs : 0<s) :
     |block s t l-(l:ℝ)*density s| ≤ (2:ℝ)^s.primeFactors.card := by
   unfold block
   simp_rw [indicator s _ hs.ne' (Nat.succ_ne_zero _)]
@@ -105,17 +101,9 @@ theorem block_error (s t l : ℕ) (hs : 0<s) :
       exact abs_le.mpr ⟨by linarith,by linarith⟩
     _ = _ := by simp
 
-end
-end Conjectures.CoprimeGaps
-
-/-! # Consecutive reduced residues and the number of prime factors -/
-namespace Conjectures.CoprimeGaps
-open Finset
-noncomputable section
-
 def window (s : ℕ) := 2*4^s.primeFactors.card
 
-theorem density_lower (s : ℕ) : 1 ≤ (2:ℝ)^s.primeFactors.card*density s := by
+lemma density_lower (s : ℕ) : 1 ≤ (2:ℝ)^s.primeFactors.card*density s := by
   rw [density,←prod_const (s:=s.primeFactors),←prod_mul_distrib]
   apply Finset.one_le_prod
   intro p hp
@@ -123,7 +111,7 @@ theorem density_lower (s : ℕ) : 1 ≤ (2:ℝ)^s.primeFactors.card*density s :=
   have e : 1/(p:ℝ)≤1/2 := by gcongr <;> norm_num
   linarith
 
-theorem window_hit (s t : ℕ) (hs : 0<s) :
+lemma window_hit (s t : ℕ) (hs : 0<s) :
     ∃ x, t<x ∧ x≤t+window s ∧ x.Coprime s := by
   have h := (abs_le.mp (block_error s t (window s) hs)).1
   have d := density_lower s
@@ -142,11 +130,14 @@ theorem window_hit (s t : ℕ) (hs : 0<s) :
     simp [mark,e]
   linarith
 
-theorem omega_bound (s : ℕ) (hs : 0<s) : 16^s.primeFactors.card ≤ 16^16*s := by
+lemma omega_bound (s : ℕ) (hs : 0<s) : 16^s.primeFactors.card ≤ 16^6*s := by
   let P := s.primeFactors
-  have hsmall : (P.filter (·<16)).card≤16 := by
-    refine (card_le_card (show P.filter (·<16) ⊆ range 16 from fun p hp => mem_range.mpr (mem_filter.mp hp).2)).trans ?_
-    simp
+  have hsmall : (P.filter (·<16)).card ≤ 6 := by
+    have h : P.filter (·<16) ⊆ (range 16).filter Nat.Prime := by
+      intro p hp
+      obtain ⟨hp,hl⟩ := mem_filter.mp hp
+      exact mem_filter.mpr ⟨mem_range.mpr hl,Nat.prime_of_mem_primeFactors hp⟩
+    exact (card_le_card h).trans (by decide)
   have hf (p : ℕ) (hp : p∈P) : 16≤(if p<16 then 16 else 1)*p := by
     have h := (Nat.prime_of_mem_primeFactors hp).two_le
     split <;> omega
@@ -158,169 +149,123 @@ theorem omega_bound (s : ℕ) (hs : 0<s) : 16^s.primeFactors.card ≤ 16^16*s :=
     _ ≤ _ := Nat.mul_le_mul (Nat.pow_le_pow_right (by decide) hsmall)
       (Nat.le_of_dvd hs s.prod_primeFactors_dvd)
 
-theorem window_sq (s : ℕ) (hs : 0<s) : (3*window s)^2≤(36*16^16)*s := by
+lemma window_sq (s : ℕ) (hs : 0<s) : (3*window s)^2≤(36*16^6)*s := by
   have e : (3*window s)^2=36*16^s.primeFactors.card := by
     unfold window;rw [mul_pow,mul_pow,←pow_mul,Nat.mul_comm _ 2,pow_mul];ring
   rw [e,Nat.mul_assoc]
   exact Nat.mul_le_mul_left _ (omega_bound s hs)
 
-end
-end Conjectures.CoprimeGaps
-
-/-! # Adding the first two reduced residues after the last term -/
-namespace Conjectures.CoprimeGaps
-noncomputable section
-
 export OMA.S_oeis_a308669 (next step state term)
 
-theorem next_spec (p s : ℕ) (hs : 0<s) :
-    p<next p s ∧ (next p s).Coprime s ∧ next p s≤p+window s := by
+lemma next_spec (p s : ℕ) (hs : 0<s) :
+    p<next p s ∧ next p s≤p+window s := by
   obtain ⟨x,hx,hb,hd⟩ := window_hit s p hs
   have h := Nat.sInf_mem (s:={x : ℕ | p<x ∧ x.Coprime s}) ⟨x,hx,hd⟩
-  exact ⟨h.1,h.2,(Nat.sInf_le (s:={x : ℕ | p<x ∧ x.Coprime s}) ⟨hx,hd⟩).trans hb⟩
+  exact ⟨h.1,(Nat.sInf_le (s:={x : ℕ | p<x ∧ x.Coprime s}) ⟨hx,hd⟩).trans hb⟩
 
-theorem next_eq {p s x : ℕ} (hs : 0<s) (hp : p<x) (hx : x.Coprime s)
-    (hb : ∀ i, p < i → i < x → ¬i.Coprime s) : next p s=x := by
-  apply le_antisymm (Nat.sInf_le (s:={x : ℕ | p<x ∧ x.Coprime s}) ⟨hp,hx⟩)
-  by_contra! bad
-  have h := next_spec p s hs
-  exact hb _ h.1 bad h.2.1
-
-theorem step_bounds (p s : ℕ) (hs : 0<s) :
+lemma step_bounds (p s : ℕ) (hs : 0<s) :
     2*p≤(step (p,s)).1 ∧ (step (p,s)).1≤2*p+3*window s := by
   have h := next_spec p s hs
   have h' := next_spec (next p s) s hs
   change _≤next p s+next (next p s) s ∧ next p s+next (next p s) s≤_
   omega
 
-theorem state_bounds (seed : ℕ) (hseed : 1 ≤ seed) (i : ℕ) :
-    0<(state seed i).2 ∧ (state seed i).2 ≤ 2*(state seed i).1 := by
+lemma state_bounds (i : ℕ) :
+    0<(state 3 i).2 ∧ (state 3 i).2 ≤ 2*(state 3 i).1 := by
   induction i with
-  | zero => simp [state];omega
+  | zero => norm_num [state]
   | succ i ih =>
-    rcases h : state seed i with ⟨p,s⟩
+    rcases h : state 3 i with ⟨p,s⟩
     rw [h] at ih
     have b := (step_bounds p s ih.1).1
     rw [state,h]
     change 0<s+(step (p,s)).1 ∧ s+(step (p,s)).1≤2*(step (p,s)).1
     dsimp only at ih;omega
 
-theorem increment (seed i : ℕ) (hseed : 1 ≤ seed) :
-    let a := (state seed i).1
-    let b := (state seed (i+1)).1
-    2*a≤b ∧ (b-2*a)^2 ≤ (72*16^16)*a := by
-  obtain ⟨ps,sp⟩ := state_bounds seed hseed i
-  obtain ⟨lo,hi⟩ := step_bounds (state seed i).1 (state seed i).2 ps
-  have w := window_sq (state seed i).2 ps
+lemma increment (i : ℕ) :
+    let a := (state 3 i).1
+    let b := (state 3 (i+1)).1
+    2*a≤b ∧ (b-2*a)^2 ≤ (72*16^6)*a := by
+  obtain ⟨ps,sp⟩ := state_bounds i
+  obtain ⟨lo,hi⟩ := step_bounds (state 3 i).1 (state 3 i).2 ps
+  have w := window_sq (state 3 i).2 ps
   rw [state]
   dsimp only
   rw [Prod.mk.eta] at lo hi
   refine ⟨lo,?_⟩
   calc
-    _ ≤ (3*window (state seed i).2)^2 := Nat.pow_le_pow_left (by omega) _
+    _ ≤ (3*window (state 3 i).2)^2 := Nat.pow_le_pow_left (by omega) _
     _ ≤ _ := by nlinarith
 
-end
-end Conjectures.CoprimeGaps
 
-/-! # A certified finite evaluator for the two greedy sequences -/
-namespace Conjectures.CoprimeGaps
-
+-- Only a successful bounded search needs to agree with the infimum.
 def seek (s p : ℕ) : ℕ → Option ℕ
   | 0 => none
   | k+1 => if (p+1).Coprime s then some (p+1) else seek s (p+1) k
 
-theorem seek_spec {s p k x : ℕ} (e : seek s p k=some x) :
-    p<x ∧ x.Coprime s ∧ ∀ i, p < i → i < x → ¬i.Coprime s := by
+lemma seek_sound {s p k x : ℕ} (e : seek s p k = some x) : next p s = x := by
   induction k generalizing p with
   | zero => simp [seek] at e
   | succ k ih =>
     rw [seek] at e
     split at e
     · obtain rfl := Option.some.inj e
-      exact ⟨by omega,by assumption,by intros;omega⟩
-    · obtain ⟨hp,hc,hs⟩ := ih e
-      refine ⟨by omega,hc,?_⟩
-      intro i hi hi'
-      by_cases h : i=p+1
-      · subst i;assumption
-      · exact hs i (by omega) hi'
+      have h : p+1 ∈ {y : ℕ | p<y ∧ y.Coprime s} := ⟨by omega,by assumption⟩
+      exact le_antisymm (Nat.sInf_le h) (Nat.sInf_mem (s := {y : ℕ | p<y ∧ y.Coprime s}) ⟨_,h⟩).1
+    · rw [← ih e]
+      unfold next
+      congr 1
+      ext y
+      simp only [Set.mem_setOf_eq]
+      grind
 
-def runStep (v : ℕ×ℕ) : Option (ℕ×ℕ) := do
-  let x ← seek v.2 v.1 16
-  let y ← seek v.2 x 16
-  return (x+y,v.2+(x+y))
+def run : ℕ → Option (ℕ×ℕ)
+  | 0 => some (3,4)
+  | i+1 => (run i).bind fun v =>
+      (seek v.2 v.1 10).bind fun x => (seek v.2 x 10).map fun y => (x+y,v.2+(x+y))
 
-def run (seed : ℕ) : ℕ → Option (ℕ×ℕ)
-  | 0 => some (seed,1+seed)
-  | i+1 => (run seed i).bind runStep
-
-theorem runStep_sound {p s : ℕ} (hs : 0<s) {v : ℕ×ℕ}
-    (e : runStep (p,s)=some v) : step (p,s)=v := by
-  unfold runStep at e
-  cases hx : seek s p 16 with
-  | none => simp [hx] at e
-  | some x =>
-    cases hy : seek s x 16 with
-    | none => simp [hx,hy] at e
-    | some y =>
-      obtain ⟨lx,cx,bx⟩ := seek_spec hx
-      obtain ⟨ly,cy,by'⟩ := seek_spec hy
-      simpa [step,next_eq hs lx cx bx,next_eq hs ly cy by'] using
-        (show (x+y,s+(x+y))=v by simpa [hx,hy] using e)
-
-theorem run_sound {seed : ℕ} (hs : 1 ≤ seed) (i : ℕ) {v : ℕ×ℕ}
-    (e : run seed i=some v) : state seed i=v := by
+lemma sound {i : ℕ} {v : ℕ×ℕ} (e : run i = some v) : state 3 i = v := by
   induction i generalizing v with
   | zero => simpa [run,state] using e
   | succ i ih =>
     rw [run] at e
-    cases h : run seed i with
-    | none => simp [h] at e
-    | some u =>
-      have hu := ih h
-      have pos := (state_bounds seed hs i).1
-      rw [hu] at pos
-      rcases u with ⟨p,s⟩
-      rw [state,hu]
-      exact runStep_sound pos (by simpa [h] using e)
+    obtain ⟨u,hu,h⟩ := Option.bind_eq_some_iff.mp e
+    obtain ⟨x,hx,h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨y,hy,rfl⟩ := Option.map_eq_some_iff.mp h
+    rw [state,ih hu]
+    simp only [step,seek_sound hx,seek_sound hy]
 
-end Conjectures.CoprimeGaps
-
-/-! # A quantitative enclosure of the limiting coefficient -/
-namespace Conjectures.CoprimeGaps
 open Filter
 open scoped Topology
-noncomputable section
 
-def value (seed i : ℕ) : ℝ := (state seed i).1
+def value (i : ℕ) : ℝ := (state 3 i).1
 
-theorem value_step (seed i : ℕ) (hs : 1 ≤ seed) :
-    2*value seed i≤value seed (i+1) ∧
-    (value seed (i+1)-2*value seed i)^2 ≤ (72*16^16)*value seed i := by
-  obtain ⟨lo,hi⟩ := increment seed i hs
+lemma value_step (i : ℕ) :
+    2*value i≤value (i+1) ∧
+    (value (i+1)-2*value i)^2 ≤ (72*16^6)*value i := by
+  obtain ⟨lo,hi⟩ := increment i
   constructor
   · unfold value;exact_mod_cast lo
   · unfold value
     norm_cast
 
-theorem tail_envelope (seed N : ℕ) (hs : 1 ≤ seed) (B : ℝ) (hB : 0≤B)
-    (hroom : 4*(72*16^16)*(value seed N+B)≤B^2) (t : ℕ) :
-    value seed (N+t)+B*(3/2:ℝ)^t ≤ (value seed N+B)*2^t := by
+lemma tail_envelope (N : ℕ) (B : ℝ) (hB : 0≤B)
+    (hroom : 4*(72*16^6)*(value N+B)≤B^2) (t : ℕ) :
+    value (N+t)+B*(3/2:ℝ)^t ≤ (value N+B)*2^t := by
   induction t with
   | zero => simp
   | succ t ih =>
-    let A := value seed N
-    let a := value seed (N+t)
-    let b := value seed (N+t+1)
-    have hi : (b-2*a)^2 ≤ (72*16^16)*a := (value_step seed (N+t) hs).2
+    let A := value N
+    let a := value (N+t)
+    let b := value (N+t+1)
+    have hi : (b-2*a)^2 ≤ (72*16^6)*a := (value_step (N+t)).2
     have w : (2:ℝ)^t≤((3/2:ℝ)^t)^2 := by
       rw [←pow_mul,Nat.mul_comm t 2,pow_mul];gcongr <;> norm_num
-    have K : (0:ℝ)≤72*16^16 := by positivity
+    have K : (0:ℝ)≤72*16^6 := by positivity
     have al : a≤(A+B)*2^t := (le_add_of_nonneg_right (mul_nonneg hB (by positivity))).trans ih
     have u : (b-2*a)^2≤((B/2)*(3/2:ℝ)^t)^2 := by
       calc
-        _ ≤ (72*16^16)*((A+B)*2^t) := hi.trans (mul_le_mul_of_nonneg_left al K)
+        _ ≤ (72*16^6)*((A+B)*2^t) := hi.trans (mul_le_mul_of_nonneg_left al K)
         _ ≤ B^2/4*(2:ℝ)^t := by
           rw [←mul_assoc];exact mul_le_mul_of_nonneg_right (by dsimp [A];linarith) (by positivity)
         _ ≤ B^2/4*((3/2:ℝ)^t)^2 := mul_le_mul_of_nonneg_left w (by positivity)
@@ -331,22 +276,22 @@ theorem tail_envelope (seed N : ℕ) (hs : 1 ≤ seed) (B : ℝ) (hB : 0≤B)
     rw [pow_succ,pow_succ]
     linarith
 
-theorem enclosed_limit (seed N : ℕ) (hs : 1 ≤ seed) (B : ℝ) (hB : 0≤B)
-    (hroom : 4*(72*16^16)*(value seed N+B)≤B^2) :
-    ∃ c : ℝ, value seed N/2^(N+3)≤c ∧ c≤(value seed N+B)/2^(N+3) ∧
-      Tendsto (fun n : ℕ => (term seed n:ℝ)/2^(n+1)) atTop (𝓝 c) := by
-  let f (t : ℕ) := value seed (N+t)/2^(N+t+3)
+lemma enclosed_limit (N : ℕ) (B : ℝ) (hB : 0≤B)
+    (hroom : 4*(72*16^6)*(value N+B)≤B^2) :
+    ∃ c : ℝ, value N/2^(N+3)≤c ∧ c≤(value N+B)/2^(N+3) ∧
+      Tendsto (fun n : ℕ => (term 3 n:ℝ)/2^(n+1)) atTop (𝓝 c) := by
+  let f (t : ℕ) := value (N+t)/2^(N+t+3)
   have mono : Monotone f := monotone_nat_of_le_succ (fun t => by
-    have e := (value_step seed (N+t) hs).1
+    have e := (value_step (N+t)).1
     dsimp [f]
     have d : (2:ℝ)^(N+(t+1)+3)=2^(N+t+3)*2 := by rw [show N+(t+1)+3=(N+t+3)+1 by omega,pow_succ _ (N+t+3)]
     rw [d,div_le_div_iff₀ (by positivity) (by positivity)]
     calc
-      _ = (2*value seed (N+t))*2^(N+t+3) := by ring
+      _ = (2*value (N+t))*2^(N+t+3) := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_right e (by positivity))
-  have upper (t : ℕ) : f t≤(value seed N+B)/2^(N+3) := by
-    have e := tail_envelope seed N hs B hB hroom t
-    have q : value seed (N+t)≤(value seed N+B)*2^t :=
+  have upper (t : ℕ) : f t≤(value N+B)/2^(N+3) := by
+    have e := tail_envelope N B hB hroom t
+    have q : value (N+t)≤(value N+B)*2^t :=
       (le_add_of_nonneg_right (mul_nonneg hB (by positivity))).trans e
     dsimp [f]
     rw [show N+t+3=t+(N+3) by omega,pow_add,←div_div,div_le_div_iff_of_pos_right (by positivity)]
@@ -362,30 +307,20 @@ theorem enclosed_limit (seed N : ℕ) (hs : 1 ≤ seed) (B : ℝ) (hB : 0≤B)
     simp [show t+(N+2)≠1 by omega,show t+(N+2)≠2 by omega,
       show t+(N+2)-2=N+t by omega,show t+(N+2)+1=N+t+3 by omega]
 
-end
-end Conjectures.CoprimeGaps
-
-/-! # OEIS A308669. The limiting coefficient of the coprime-sum recurrence -/
-namespace Conjectures.CoprimeGaps
-open Filter
-open scoped Topology
-noncomputable section
 
 set_option maxRecDepth 10000 in
-private theorem a308669_prefix : value 3 300=16519089394619966345262082748419589276329448867744647500354231419637476516684740157629268730 := by
-  have h : run 3 300=some (16519089394619966345262082748419589276329448867744647500354231419637476516684740157629268730,33038178789239932690524165496839178552658897735489295000708462839274953033369480315258535534) := by decide +kernel
+lemma prefix_value : value 160 = 11851865395571369438635598350023209690119438862598 := by
+  have e : (run 160).map Prod.fst = some 11851865395571369438635598350023209690119438862598 := by decide +kernel
+  obtain ⟨v,hv,hf⟩ := Option.map_eq_some_iff.mp e
   unfold value
-  exact_mod_cast congrArg Prod.fst (run_sound (by decide) 300 h)
-
-theorem a308669_asymptotic :
-    ∃ c : ℝ, 1.0136719224974731811 ≤ c ∧ c < 1.0136719224974731811+1/10^19 ∧
-      Tendsto (fun n : ℕ => (term 3 n:ℝ)/2^(n+1)) atTop (𝓝 c) := by
-  obtain ⟨c,hlo,hhi,hc⟩ := enclosed_limit 3 300 (by decide) (2^195) (by positivity)
-    (by rw [a308669_prefix];norm_num)
-  rw [a308669_prefix] at hlo hhi
-  refine ⟨c,le_trans (by rw [show 300+3=150+153 by decide,pow_add _ 150 153];norm_num) hlo,lt_of_le_of_lt hhi (by rw [show 300+3=150+153 by decide,pow_add _ 150 153];norm_num),hc⟩
+  exact_mod_cast (congrArg Prod.fst (sound hv)).trans hf
 
 end
 end Conjectures.CoprimeGaps
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a308669.main := Conjectures.CoprimeGaps.a308669_asymptotic
+open Conjectures.CoprimeGaps in
+theorem OMA.solution : type_of% @OMA.S_oeis_a308669.main := by
+  obtain ⟨c,hlo,hhi,hc⟩ := enclosed_limit 160 (2^99) (by positivity)
+    (by rw [prefix_value];norm_num)
+  rw [prefix_value] at hlo hhi
+  exact ⟨c,le_trans (by norm_num) hlo,lt_of_le_of_lt hhi (by norm_num),hc⟩

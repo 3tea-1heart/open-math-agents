@@ -79,18 +79,8 @@ lemma scaled_step [Fintype I] [Fintype R] (act : G →* Equiv.Perm P)
     · change A (act g p) (b g j) (a g i) * (1 : Matrix R R ℝ) (r g u) (r g w) =
         A p j i * (1 : Matrix R R ℝ) u w
       rw [hA.equiv g p j i, one_entry]
-  · intro p
-    have ha₁ := hA.gram_left p
-    have ha₂ := hA.gram_right p
-    have hw₁ := hW.gram_left p
-    have hw₂ := hW.gram_right p
-    simp only [stepMatrix, fromBlocks_transpose, transpose_kron, transpose_one, transpose_neg,
-      transpose_transpose, fromBlocks_multiply, neg_mul, mul_neg, neg_neg,
-      ← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul,
-      ha₁, ha₂, hw₁, hw₂, smul_kronecker, kronecker_smul, one_kronecker_one,
-      neg_add_cancel, add_neg_cancel, ← add_smul, add_comm]
-    ext (i | i) (j | j) <;> simp [one_apply]
-  · intro p
+  all_goals
+    intro p
     have ha₁ := hA.gram_left p
     have ha₂ := hA.gram_right p
     have hw₁ := hW.gram_left p
@@ -180,9 +170,8 @@ lemma hasScaled_zero (act : G →* Equiv.Perm P) (ρ : G →* Equiv.Perm F) [Fin
     continuous_const, ?_, ?_, ?_⟩
   · intro g p i j
     rfl
-  · intro p
-    simp
-  · intro p
+  all_goals
+    intro p
     simp
 
 lemma hasScaled_step [Fintype G] [Fintype F] (act : G →* Equiv.Perm P) (ρ : G →* Equiv.Perm F)
@@ -250,11 +239,8 @@ lemma label_scaled (c : PrincipalCover G B P) (U : Set B) (f : C(B, ℝ)) (label
     · have hz : f (c.proj p) = 0 :=
         image_eq_zero_of_notMem_tsupport (fun h => hp (hsupp h))
       simp [labelMatrix, c.invariant, hz]
-  · intro p
-    simp only [labelMatrix, transpose_smul, transpose_submatrix, transpose_one,
-      smul_mul_assoc, mul_smul_comm, smul_smul, submatrix_mul_equiv,
-      Matrix.one_mul, submatrix_one_equiv, pow_two]
-  · intro p
+  all_goals
+    intro p
     simp only [labelMatrix, transpose_smul, transpose_submatrix, transpose_one,
       smul_mul_assoc, mul_smul_comm, smul_smul, submatrix_mul_equiv,
       Matrix.one_mul, submatrix_one_equiv, pow_two]

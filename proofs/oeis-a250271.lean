@@ -466,73 +466,26 @@ def value : ℕ → ℚ
 
 lemma coefficient_eq (n : ℕ) :
     (if n = 0 then (0 : ℚ) else (a n : ℚ)) = value n := by
-  cases n with
-  | zero => rfl
-  | succ n =>
-    cases n with
-    | zero => simp [value, count_one]
-    | succ n =>
-      simp only [Nat.succ_ne_zero, if_false]
-      have hz := count_formula (n + 2) (by omega)
-      have he : n + 2 - 1 = n + 1 := by omega
-      rw [he] at hz
-      have hq : (a (n + 2) : ℚ) =
-          5 * (3 : ℚ) ^ (n + 1) - ((2 : ℚ) ^ (n + 2) - 2) * (n + 2 : ℕ) := by
-        exact_mod_cast hz
-      change (a (n + 2) : ℚ) = value (n + 2)
-      rw [hq]
-      simp only [value, pow_succ, Nat.cast_add, Nat.cast_ofNat]
-      ring
-
-lemma recurrence (n : ℕ) (hn : 6 < n) :
-    value n - 9 * value (n - 1) + 31 * value (n - 2) -
-      51 * value (n - 3) + 40 * value (n - 4) - 12 * value (n - 5) = 0 := by
-  obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k + 7 := ⟨n - 7, by omega⟩
-  have h1 : k + 7 - 1 = k + 6 := by omega
-  have h2 : k + 7 - 2 = k + 5 := by omega
-  have h3 : k + 7 - 3 = k + 4 := by omega
-  have h4 : k + 7 - 4 = k + 3 := by omega
-  have h5 : k + 7 - 5 = k + 2 := by omega
-  rw [h1, h2, h3, h4, h5]
-  norm_num [value, pow_add, Nat.cast_add]
-  ring
-
-lemma coeff_mk_mul_monomial (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
-    coeff n (mk f * (C c * X ^ k)) = if k ≤ n then f (n - k) * c else 0 := by
-  rw [← mul_assoc, coeff_mul_X_pow']
-  split_ifs with h
-  · rw [coeff_mul_C, coeff_mk]
+  obtain _|_|n := n
   · rfl
+  · simp [value,count_one]
+  · have h := count_formula (n+2) (by omega)
+    qify at h
+    simp [value,h,pow_succ]
+    ring
 
-lemma denominator_expansion :
-    ((1 - X) ^ 2 * (1 - 2 * X) ^ 2 * (1 - 3 * X) : PowerSeries ℚ) =
-      C 1 * X ^ 0 + C (-9) * X ^ 1 + C 31 * X ^ 2 + C (-51) * X ^ 3 +
-        C 40 * X ^ 4 + C (-12) * X ^ 5 := by
-  simp only [map_one, map_neg, map_ofNat]
-  ring
-
-lemma numerator_expansion :
-    (X * (3 - 16 * X + 21 * X ^ 2 + 24 * X ^ 3 - 60 * X ^ 4 + 24 * X ^ 5) :
-      PowerSeries ℚ) =
-      C 3 * X ^ 1 + C (-16) * X ^ 2 + C 21 * X ^ 3 + C 24 * X ^ 4 +
-        C (-60) * X ^ 5 + C 24 * X ^ 6 := by
-  simp only [map_neg, map_ofNat]
-  ring
-
+set_option maxHeartbeats 900000 in
 lemma generating_function :
     mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
         ((1 - X) ^ 2 * (1 - 2 * X) ^ 2 * (1 - 3 * X)) =
       X * (3 - 16 * X + 21 * X ^ 2 + 24 * X ^ 3 - 60 * X ^ 4 + 24 * X ^ 5) := by
   simp_rw [coefficient_eq]
-  rw [denominator_expansion, numerator_expansion]
-  ext n
-  simp only [mul_add, map_add, coeff_mk_mul_monomial, coeff_C_mul_X_pow]
-  by_cases hn : 6 < n
-  · have hr := recurrence n hn
-    simp (disch := omega) only [if_pos, if_neg]
-    simp only [Nat.sub_zero]
-    linarith
-  · interval_cases n <;> norm_num [value]
+  rw [show ((1-X)^2*(1-2*X)^2*(1-3*X) : ℚ⟦X⟧) = 1-9*X+31*X^2-51*X^3+40*X^4-12*X^5 by ring,
+    show (X*(3-16*X+21*X^2+24*X^3-60*X^4+24*X^5) : ℚ⟦X⟧) = 3*X-16*X^2+21*X^3+24*X^4-60*X^5+24*X^6 by ring]
+  ext (_|_|_|_|_|_|_|n) <;>
+    simp [pow_succ,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat C] <;>
+    norm_num [value,pow_add]
+  ring
 
 end A250271Finish
 
