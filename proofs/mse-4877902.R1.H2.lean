@@ -1,87 +1,50 @@
 import OMAReductions.R_mse_4877902_R1
+import Mathlib
 
-open OMA.S_mse_4877902
+-- Credit: @bigdegenenergy
 
-private lemma card_divisors_prime_pow' {p k : ℕ} (hp : p.Prime) :
-    (p ^ k).divisors.card = k + 1 := by
-  by_cases hk : k = 0
-  · subst hk; simp
-  · have hp0 : p ≠ 0 := hp.ne_zero
-    rw [Nat.card_divisors (pow_ne_zero k hp0), Nat.primeFactors_prime_pow hk hp,
-        Finset.prod_singleton, Nat.Prime.factorization_pow hp, Finsupp.single_eq_same]
+namespace OMA.P_mse_4877902_R1_H2
+
+end OMA.P_mse_4877902_R1_H2
 
 theorem OMA.solution : OMA.R_mse_4877902_R1.H2 := by
-  intro n hn hhc
-  by_contra hodd
-  have hodd_nat : n % 2 = 1 := by
-    rw [Nat.even_iff] at hodd
+  intro n hn1 hhc
+  by_contra hne
+  have h2ndvd : ¬ 2 ∣ n := by
+    intro h2
+    exact hne (even_iff_two_dvd.mpr h2)
+  have hn0 : n ≠ 0 := by omega
+  have hp : n.minFac.Prime := Nat.minFac_prime (by omega)
+  have hpdvd : n.minFac ∣ n := Nat.minFac_dvd n
+  set p := n.minFac
+  have hp2 : 2 < p := by
+    have hp_ge : 2 ≤ p := hp.two_le
+    have hp_ne : p ≠ 2 := by
+      intro h
+      rw [h] at hpdvd
+      exact h2ndvd hpdvd
     omega
-  have hge3 : 3 ≤ n := by omega
-  have hfac : ∀ p ∈ n.primeFactors, 3 ≤ p := by
-    intro p hp
-    have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
-    have hp_ge2 : 2 ≤ p := hp_prime.two_le
-    by_contra hlt
-    have hp2 : p = 2 := by omega
-    subst hp2
-    have h2dvd : 2 ∣ n := Nat.dvd_of_mem_primeFactors hp
-    omega
-  obtain ⟨q, hq_mem⟩ := Nat.nonempty_primeFactors.mpr (by omega : 1 < n)
-  have hq_ge3 : 3 ≤ q := hfac q hq_mem
-  have hq_dvd : q ∣ n := Nat.dvd_of_mem_primeFactors hq_mem
-  have hq_prime : q.Prime := Nat.prime_of_mem_primeFactors hq_mem
-  let m : ℕ := 2 * (n / q)
-  have hm_pos : 0 < m := by
-    have : 0 < n / q := Nat.div_pos (Nat.le_of_dvd (by omega) hq_dvd) hq_prime.pos
-    omega
+  set a := n.factorization p
+  set k := n / p ^ a
+  have ha : 1 ≤ a := (hp.dvd_iff_one_le_factorization hn0).mp hpdvd
+  have hmul : p ^ a * k = n := Nat.ordProj_mul_ordCompl_eq_self n p
+  have hk_pos : 0 < k := Nat.ordCompl_pos p hn0
+  have hp_ndvd_k : ¬ p ∣ k := Nat.not_dvd_ordCompl hp hn0
+  have h2_ndvd_k : ¬ 2 ∣ k := by
+    intro h2k
+    exact h2ndvd (hmul ▸ dvd_mul_of_dvd_right h2k (p ^ a))
+  have hcop_p : (p ^ a).Coprime k := (hp.coprime_pow_of_not_dvd hp_ndvd_k).symm
+  have hcop_2 : (2 ^ a).Coprime k := (Nat.prime_two.coprime_pow_of_not_dvd h2_ndvd_k).symm
+  set m := 2 ^ a * k
+  have hm_pos : 0 < m := Nat.mul_pos (by positivity) hk_pos
+  have hpow_lt : 2 ^ a < p ^ a := Nat.pow_lt_pow_left hp2 (by omega)
   have hm_lt : m < n := by
-    have hmul : q * (n / q) = n := Nat.mul_div_cancel' hq_dvd
-    have hpos_div : 0 < n / q := Nat.div_pos (Nat.le_of_dvd (by omega) hq_dvd) hq_prime.pos
-    change 2 * (n / q) < n
-    nlinarith
-  have hm_card : n.divisors.card ≤ m.divisors.card := by
-    let e := n.factorization q
-    let r := n / q ^ e
-    have he_pos : 0 < e := Nat.Prime.factorization_pos_of_dvd hq_prime (by omega) hq_dvd
-    have hq_pow_dvd : q ^ e ∣ n := Nat.ordProj_dvd n q
-    have hr_cop : Nat.Coprime r q := (Nat.coprime_ordCompl hq_prime (by omega)).symm
-    have hr_odd : Nat.Coprime r 2 := by
-      have hrdvd : r ∣ n := Nat.div_dvd_of_dvd hq_pow_dvd
-      refine Nat.coprime_two_right.mpr ?_
-      rw [Nat.odd_iff]
-      by_contra h
-      have h2r : 2 ∣ r := by omega
-      have h2n : 2 ∣ n := h2r.trans hrdvd
-      omega
-    have h2_cop_q : Nat.Coprime 2 q := by
-      refine Nat.coprime_two_left.mpr ?_
-      rw [Nat.odd_iff]
-      by_contra h
-      have h2q : 2 ∣ q := by omega
-      have hq2 : 2 = q := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hq_prime).mp h2q
-      omega
-    have hmul_pow : q ^ e * r = n := Nat.mul_div_cancel' hq_pow_dvd
-    have hm_eq : m = 2 * (q ^ (e - 1) * r) := by
-      have hqe : q ^ e = q * q ^ (e - 1) := by
-        rcases Nat.exists_eq_succ_of_ne_zero (by omega : e ≠ 0) with ⟨k, hk⟩
-        rw [hk, Nat.succ_sub_one, pow_succ']
-      have hnq : n / q = q ^ (e - 1) * r := by
-        apply Nat.eq_of_mul_eq_mul_left hq_prime.pos
-        rw [Nat.mul_div_cancel' hq_dvd, ← mul_assoc, ← hqe, hmul_pow]
-      change 2 * (n / q) = 2 * (q ^ (e - 1) * r)
-      rw [hnq]
-    have hdn : n.divisors.card = (e + 1) * r.divisors.card := by
-      rw [← hmul_pow, Nat.Coprime.card_divisors_mul (hr_cop.symm.pow_left e),
-          card_divisors_prime_pow' hq_prime]
-    have hdm : m.divisors.card = 2 * e * r.divisors.card := by
-      have hcop_m2 : Nat.Coprime 2 (q ^ (e - 1) * r) :=
-        (h2_cop_q.pow_right _).mul_right hr_odd.symm
-      rw [hm_eq, Nat.Coprime.card_divisors_mul hcop_m2,
-          Nat.Coprime.card_divisors_mul (hr_cop.symm.pow_left _),
-          card_divisors_prime_pow' hq_prime,
-          (show (2 : ℕ).divisors.card = 2 by decide)]
-      rcases Nat.exists_eq_succ_of_ne_zero (by omega : e ≠ 0) with ⟨k, hk⟩
-      simp [hk, mul_assoc]
-    rw [hdn, hdm]
-    exact Nat.mul_le_mul_right _ (by omega)
-  exact not_lt_of_ge hm_card (hhc.2 m hm_pos hm_lt)
+    rw [← hmul]
+    exact Nat.mul_lt_mul_of_pos_right hpow_lt hk_pos
+  have hcard_eq : m.divisors.card = n.divisors.card := by
+    rw [show m = 2 ^ a * k from rfl, ← hmul,
+      hcop_2.card_divisors_mul, hcop_p.card_divisors_mul,
+      Nat.divisors_prime_pow Nat.prime_two a, Nat.divisors_prime_pow hp a]
+    simp
+  have hlt := hhc.2 m hm_pos hm_lt
+  omega
