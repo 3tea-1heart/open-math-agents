@@ -931,27 +931,79 @@ theorem full_dual_count {r m k l y h u : ℕ} {x : DoubleRow} (ans : ℕ)
   omega
 
 -- Checkpointed computations for r = 87 (k = 6, l = 71)
--- Trimmed to 8 wide6 checkpoints and 6 r71 checkpoints (separate theorems so
--- each kernel type_checker frees its WHNF cache upon completion).
+-- Pareto-optimal 12 wide6 checkpoints (cap <= 2100 MB per step, total env ~3.75 GB)
+-- and 6 r71 checkpoints (~0.60 GB). Each proof is a `def` returning `PLift` so
+-- Lean elaborates them strictly sequentially (one kernel WHNF cache at a time,
+-- freed immediately after each declaration).
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private noncomputable def wide6At76 : List DoubleRow :=
-  eval% ((suggestTwo 6 1417710523 [76]).headD [])
+private noncomputable def wide6At49 : List DoubleRow :=
+  eval% ((suggestTwo 6 1417710523 [49]).headD [])
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem wide6Proof76 : StageTwo 6 1417710523 76 wide6At76 :=
-  by decide +kernel
+private noncomputable def wide6Proof49 : PLift (StageTwo 6 1417710523 49 wide6At49) :=
+  ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private noncomputable def wide6At85 : List DoubleRow :=
-  eval% ((suggestTwo 6 1417710523 [85]).headD [])
+private noncomputable def wide6At62 : List DoubleRow :=
+  eval% ((suggestTwo 6 1417710523 [62]).headD [])
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem wide6Proof85 : StageTwo 6 1417710523 85 wide6At85 :=
-  stepTwo wide6Proof76 85 wide6At85 (by decide) (by decide +kernel)
+private noncomputable def wide6Proof62 : PLift (StageTwo 6 1417710523 62 wide6At62) :=
+  ⟨stepTwo wide6Proof49.down 62 wide6At62 (by decide) (by decide +kernel)⟩
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6At71 : List DoubleRow :=
+  eval% ((suggestTwo 6 1417710523 [71]).headD [])
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6Proof71 : PLift (StageTwo 6 1417710523 71 wide6At71) :=
+  ⟨stepTwo wide6Proof62.down 71 wide6At71 (by decide) (by decide +kernel)⟩
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6At75 : List DoubleRow :=
+  eval% ((suggestTwo 6 1417710523 [75]).headD [])
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6Proof75 : PLift (StageTwo 6 1417710523 75 wide6At75) :=
+  ⟨stepTwo wide6Proof71.down 75 wide6At75 (by decide) (by decide +kernel)⟩
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6At79 : List DoubleRow :=
+  eval% ((suggestTwo 6 1417710523 [79]).headD [])
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6Proof79 : PLift (StageTwo 6 1417710523 79 wide6At79) :=
+  ⟨stepTwo wide6Proof75.down 79 wide6At79 (by decide) (by decide +kernel)⟩
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6At84 : List DoubleRow :=
+  eval% ((suggestTwo 6 1417710523 [84]).headD [])
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6Proof84 : PLift (StageTwo 6 1417710523 84 wide6At84) :=
+  ⟨stepTwo wide6Proof79.down 84 wide6At84 (by decide) (by decide +kernel)⟩
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6At88 : List DoubleRow :=
+  eval% ((suggestTwo 6 1417710523 [88]).headD [])
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6Proof88 : PLift (StageTwo 6 1417710523 88 wide6At88) :=
+  ⟨stepTwo wide6Proof84.down 88 wide6At88 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
@@ -960,18 +1012,28 @@ private noncomputable def wide6At92 : List DoubleRow :=
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem wide6Proof92 : StageTwo 6 1417710523 92 wide6At92 :=
-  stepTwo wide6Proof85 92 wide6At92 (by decide) (by decide +kernel)
+private noncomputable def wide6Proof92 : PLift (StageTwo 6 1417710523 92 wide6At92) :=
+  ⟨stepTwo wide6Proof88.down 92 wide6At92 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private noncomputable def wide6At99 : List DoubleRow :=
-  eval% ((suggestTwo 6 1417710523 [99]).headD [])
+private noncomputable def wide6At96 : List DoubleRow :=
+  eval% ((suggestTwo 6 1417710523 [96]).headD [])
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem wide6Proof99 : StageTwo 6 1417710523 99 wide6At99 :=
-  stepTwo wide6Proof92 99 wide6At99 (by decide) (by decide +kernel)
+private noncomputable def wide6Proof96 : PLift (StageTwo 6 1417710523 96 wide6At96) :=
+  ⟨stepTwo wide6Proof92.down 96 wide6At96 (by decide) (by decide +kernel)⟩
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6At101 : List DoubleRow :=
+  eval% ((suggestTwo 6 1417710523 [101]).headD [])
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6Proof101 : PLift (StageTwo 6 1417710523 101 wide6At101) :=
+  ⟨stepTwo wide6Proof96.down 101 wide6At101 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
@@ -980,28 +1042,38 @@ private noncomputable def wide6At107 : List DoubleRow :=
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem wide6Proof107 : StageTwo 6 1417710523 107 wide6At107 :=
-  stepTwo wide6Proof99 107 wide6At107 (by decide) (by decide +kernel)
+private noncomputable def wide6Proof107 : PLift (StageTwo 6 1417710523 107 wide6At107) :=
+  ⟨stepTwo wide6Proof101.down 107 wide6At107 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private noncomputable def wide6At115 : List DoubleRow :=
-  eval% ((suggestTwo 6 1417710523 [115]).headD [])
+private noncomputable def wide6At114 : List DoubleRow :=
+  eval% ((suggestTwo 6 1417710523 [114]).headD [])
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem wide6Proof115 : StageTwo 6 1417710523 115 wide6At115 :=
-  stepTwo wide6Proof107 115 wide6At115 (by decide) (by decide +kernel)
+private noncomputable def wide6Proof114 : PLift (StageTwo 6 1417710523 114 wide6At114) :=
+  ⟨stepTwo wide6Proof107.down 114 wide6At114 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private noncomputable def wide6At123 : List DoubleRow :=
-  eval% ((suggestTwo 6 1417710523 [123]).headD [])
+private noncomputable def wide6At122 : List DoubleRow :=
+  eval% ((suggestTwo 6 1417710523 [122]).headD [])
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem wide6Proof123 : StageTwo 6 1417710523 123 wide6At123 :=
-  stepTwo wide6Proof115 123 wide6At123 (by decide) (by decide +kernel)
+private noncomputable def wide6Proof122 : PLift (StageTwo 6 1417710523 122 wide6At122) :=
+  ⟨stepTwo wide6Proof114.down 122 wide6At122 (by decide) (by decide +kernel)⟩
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6At127 : List DoubleRow :=
+  eval% ((suggestTwo 6 1417710523 [127]).headD [])
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide6Proof127 : PLift (StageTwo 6 1417710523 127 wide6At127) :=
+  ⟨stepTwo wide6Proof122.down 127 wide6At127 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
@@ -1010,13 +1082,23 @@ private noncomputable def wide6At132 : List DoubleRow :=
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem wide6Proof132 : StageTwo 6 1417710523 132 wide6At132 :=
-  stepTwo wide6Proof123 132 wide6At132 (by decide) (by decide +kernel)
+private noncomputable def wide6Proof132 : PLift (StageTwo 6 1417710523 132 wide6At132) :=
+  ⟨stepTwo wide6Proof127.down 132 wide6At132 (by decide) (by decide +kernel)⟩
 
 private noncomputable def wide6Value : DoubleRow := readTwo wide6At132 6
 
 private theorem wide6Verified : GoodTwo 1417710524 6 wide6Value :=
-  goodTwo_from_stage (by decide) (by decide) wide6Proof132
+  goodTwo_from_stage (by decide) (by decide) wide6Proof132.down
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r71At60 : List ℕ :=
+  eval% ((suggestSingle 71 1417710523 [60]).headD [])
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r71Proof60 : PLift (Stage 71 1417710523 60 r71At60) :=
+  ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
@@ -1025,8 +1107,18 @@ private noncomputable def r71At68 : List ℕ :=
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r71Proof68 : Stage 71 1417710523 68 r71At68 :=
-  by decide +kernel
+private noncomputable def r71Proof68 : PLift (Stage 71 1417710523 68 r71At68) :=
+  ⟨stepSingle r71Proof60.down 68 r71At68 (by decide) (by decide +kernel)⟩
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r71At73 : List ℕ :=
+  eval% ((suggestSingle 71 1417710523 [73]).headD [])
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r71Proof73 : PLift (Stage 71 1417710523 73 r71At73) :=
+  ⟨stepSingle r71Proof68.down 73 r71At73 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
@@ -1035,38 +1127,48 @@ private noncomputable def r71At78 : List ℕ :=
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r71Proof78 : Stage 71 1417710523 78 r71At78 :=
-  stepSingle r71Proof68 78 r71At78 (by decide) (by decide +kernel)
+private noncomputable def r71Proof78 : PLift (Stage 71 1417710523 78 r71At78) :=
+  ⟨stepSingle r71Proof73.down 78 r71At78 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private noncomputable def r71At88 : List ℕ :=
-  eval% ((suggestSingle 71 1417710523 [88]).headD [])
+private noncomputable def r71At84 : List ℕ :=
+  eval% ((suggestSingle 71 1417710523 [84]).headD [])
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r71Proof88 : Stage 71 1417710523 88 r71At88 :=
-  stepSingle r71Proof78 88 r71At88 (by decide) (by decide +kernel)
+private noncomputable def r71Proof84 : PLift (Stage 71 1417710523 84 r71At84) :=
+  ⟨stepSingle r71Proof78.down 84 r71At84 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private noncomputable def r71At102 : List ℕ :=
-  eval% ((suggestSingle 71 1417710523 [102]).headD [])
+private noncomputable def r71At92 : List ℕ :=
+  eval% ((suggestSingle 71 1417710523 [92]).headD [])
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r71Proof102 : Stage 71 1417710523 102 r71At102 :=
-  stepSingle r71Proof88 102 r71At102 (by decide) (by decide +kernel)
+private noncomputable def r71Proof92 : PLift (Stage 71 1417710523 92 r71At92) :=
+  ⟨stepSingle r71Proof84.down 92 r71At92 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private noncomputable def r71At117 : List ℕ :=
-  eval% ((suggestSingle 71 1417710523 [117]).headD [])
+private noncomputable def r71At105 : List ℕ :=
+  eval% ((suggestSingle 71 1417710523 [105]).headD [])
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r71Proof117 : Stage 71 1417710523 117 r71At117 :=
-  stepSingle r71Proof102 117 r71At117 (by decide) (by decide +kernel)
+private noncomputable def r71Proof105 : PLift (Stage 71 1417710523 105 r71At105) :=
+  ⟨stepSingle r71Proof92.down 105 r71At105 (by decide) (by decide +kernel)⟩
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r71At118 : List ℕ :=
+  eval% ((suggestSingle 71 1417710523 [118]).headD [])
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r71Proof118 : PLift (Stage 71 1417710523 118 r71At118) :=
+  ⟨stepSingle r71Proof105.down 118 r71At118 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
@@ -1075,87 +1177,87 @@ private noncomputable def r71At132 : List ℕ :=
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r71Proof132 : Stage 71 1417710523 132 r71At132 :=
-  stepSingle r71Proof117 132 r71At132 (by decide) (by decide +kernel)
+private noncomputable def r71Proof132 : PLift (Stage 71 1417710523 132 r71At132) :=
+  ⟨stepSingle r71Proof118.down 132 r71At132 (by decide) (by decide +kernel)⟩
 
 private noncomputable def r71Value : ℕ := readAt r71At132 71
 
 private theorem r71Verified : Verified 1417710524 71 r71Value :=
-  verified_from_stage (by decide) r71Proof132
+  verified_from_stage (by decide) r71Proof132.down
 
 private noncomputable def joint6 : DoubleRow := joinTwo 1417710524 6 71 wide6Value r71Value
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Lo0 : panel 22500000 joint6.1 0 = 69528432 := by decide +kernel
+private noncomputable def pick6Lo0 : PLift (panel 22500000 joint6.1 0 = 69528432) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Lo1 : panel 22500000 joint6.1 4 = 69530394 := by decide +kernel
+private noncomputable def pick6Lo1 : PLift (panel 22500000 joint6.1 4 = 69530394) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Lo2 : panel 22500000 joint6.1 8 = 69532648 := by decide +kernel
+private noncomputable def pick6Lo2 : PLift (panel 22500000 joint6.1 8 = 69532648) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Lo3 : panel 22500000 joint6.1 12 = 69533063 := by decide +kernel
+private noncomputable def pick6Lo3 : PLift (panel 22500000 joint6.1 12 = 69533063) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Lo4 : panel 22500000 joint6.1 16 = 69528902 := by decide +kernel
+private noncomputable def pick6Lo4 : PLift (panel 22500000 joint6.1 16 = 69528902) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Lo5 : panel 22500000 joint6.1 20 = 69526624 := by decide +kernel
+private noncomputable def pick6Lo5 : PLift (panel 22500000 joint6.1 20 = 69526624) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Lo6 : panel 22500000 joint6.1 24 = 69530598 := by decide +kernel
+private noncomputable def pick6Lo6 : PLift (panel 22500000 joint6.1 24 = 69530598) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Lo7 : panel 22500000 joint6.1 28 = 69529255 := by decide +kernel
+private noncomputable def pick6Lo7 : PLift (panel 22500000 joint6.1 28 = 69529255) := ⟨by decide +kernel⟩
 
 private theorem tally6Lo : pop 22500000 joint6.1 = 556239916 :=
-  eightPanels 556239916 pick6Lo0 pick6Lo1 pick6Lo2 pick6Lo3
-    pick6Lo4 pick6Lo5 pick6Lo6 pick6Lo7 (by decide)
+  eightPanels 556239916 pick6Lo0.down pick6Lo1.down pick6Lo2.down pick6Lo3.down
+    pick6Lo4.down pick6Lo5.down pick6Lo6.down pick6Lo7.down (by decide)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Hi0 : panel 21803454 (upperPart 1417710524 joint6) 0 = 79379814 := by decide +kernel
+private noncomputable def pick6Hi0 : PLift (panel 21803454 (upperPart 1417710524 joint6) 0 = 79379814) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Hi1 : panel 21803454 (upperPart 1417710524 joint6) 4 = 79375803 := by decide +kernel
+private noncomputable def pick6Hi1 : PLift (panel 21803454 (upperPart 1417710524 joint6) 4 = 79375803) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Hi2 : panel 21803454 (upperPart 1417710524 joint6) 8 = 79375285 := by decide +kernel
+private noncomputable def pick6Hi2 : PLift (panel 21803454 (upperPart 1417710524 joint6) 8 = 79375285) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Hi3 : panel 21803454 (upperPart 1417710524 joint6) 12 = 79376446 := by decide +kernel
+private noncomputable def pick6Hi3 : PLift (panel 21803454 (upperPart 1417710524 joint6) 12 = 79376446) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Hi4 : panel 21803454 (upperPart 1417710524 joint6) 16 = 79376633 := by decide +kernel
+private noncomputable def pick6Hi4 : PLift (panel 21803454 (upperPart 1417710524 joint6) 16 = 79376633) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Hi5 : panel 21803454 (upperPart 1417710524 joint6) 20 = 79376501 := by decide +kernel
+private noncomputable def pick6Hi5 : PLift (panel 21803454 (upperPart 1417710524 joint6) 20 = 79376501) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Hi6 : panel 21803454 (upperPart 1417710524 joint6) 24 = 79376431 := by decide +kernel
+private noncomputable def pick6Hi6 : PLift (panel 21803454 (upperPart 1417710524 joint6) 24 = 79376431) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick6Hi7 : panel 21803454 (upperPart 1417710524 joint6) 28 = 79370395 := by decide +kernel
+private noncomputable def pick6Hi7 : PLift (panel 21803454 (upperPart 1417710524 joint6) 28 = 79370395) := ⟨by decide +kernel⟩
 
 private theorem tally6Hi : pop 21803454 (upperPart 1417710524 joint6) = 635007308 :=
-  eightPanels 635007308 pick6Hi0 pick6Hi1 pick6Hi2 pick6Hi3
-    pick6Hi4 pick6Hi5 pick6Hi6 pick6Hi7 (by decide)
+  eightPanels 635007308 pick6Hi0.down pick6Hi1.down pick6Hi2.down pick6Hi3.down
+    pick6Hi4.down pick6Hi5.down pick6Hi6.down pick6Hi7.down (by decide)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
