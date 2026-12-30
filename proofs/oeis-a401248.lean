@@ -18,20 +18,11 @@ abbrev r : ℕ → ℕ → Bool := fun d e => decide (e ≤ 2 * d)
 
 lemma le_getLast_of_pw {l : List ℕ} (hl : l.Pairwise (· < ·)) (hne : l ≠ []) {x : ℕ}
     (hx : x ∈ l) : x ≤ l.getLast hne := by
-  have e := List.dropLast_append_getLast hne
-  rw [← e] at hl hx
-  rw [List.pairwise_append] at hl
-  rcases List.mem_append.mp hx with h | h
-  · exact (hl.2.2 x h _ (by simp)).le
-  · simp at h; omega
+  exact (show l.Pairwise (· ≤ ·) from hl.imp (fun h => le_of_lt h)).rel_getLast hx
 
 lemma head_le_of_pw {l : List ℕ} (hl : l.Pairwise (· < ·)) (hne : l ≠ []) {x : ℕ}
     (hx : x ∈ l) : l.head hne ≤ x := by
-  obtain ⟨y, t, rfl⟩ := List.exists_cons_of_ne_nil hne
-  simp only [List.head_cons]
-  rcases List.mem_cons.mp hx with h | h
-  · omega
-  · exact (List.rel_of_pairwise_cons hl h).le
+  exact (show l.Pairwise (· ≤ ·) from hl.imp (fun h => le_of_lt h)).rel_head hx
 
 lemma pred_exists : ∀ {l : List ℕ}, l.Pairwise (· < ·) → l.IsChain (fun x y => r x y = true) →
     ∀ (hne : l ≠ []) {a : ℕ}, a ∈ l → a ≠ l.head hne → ∃ b ∈ l, b < a ∧ a ≤ 2 * b
@@ -43,12 +34,8 @@ lemma pred_exists : ∀ {l : List ℕ}, l.Pairwise (· < ·) → l.IsChain (fun 
       have hxy : x < y := List.rel_of_pairwise_cons hp (by simp)
       by_cases hay : a = y
       · subst hay; exact ⟨x, by simp, hxy, by simpa using hc.1⟩
-      · have ha' : a ∈ y :: t := by
-          rcases List.mem_cons.mp ha with h | h
-          · exact absurd h hah
-          · exact h
-        obtain ⟨b, hb, h1, h2⟩ :=
-          pred_exists (List.Pairwise.of_cons hp) hc.2 (List.cons_ne_nil _ _) ha' (by simpa using hay)
+      · obtain ⟨b,hb,h1,h2⟩ := pred_exists (List.Pairwise.of_cons hp) hc.2 (by simp)
+          ((List.mem_cons.mp ha).resolve_left hah) hay
         exact ⟨b, List.mem_cons_of_mem _ hb, h1, h2⟩
 
 
@@ -101,19 +88,14 @@ lemma gap_before (hP : P ≠ []) {x : ℕ} (hx : x ∈ l) (hlt : x < K.head (K_n
     (by rw [hb]; exact List.mem_append_left _ (List.getLast_mem hP))
   have hch := List.isChain_getLast_head_splitBy r l
   rw [hb, hPe, List.append_assoc, List.singleton_append, List.isChain_append] at hch
-  have hch2 := hch.2.1
-  rw [List.isChain_cons_cons] at hch2
-  obtain ⟨_, _, hrel⟩ := hch2.1
+  obtain ⟨_,_,hrel⟩ := (List.isChain_cons_cons.mp hch.2.1).1
   simp only [r, decide_eq_false_iff_not, not_le] at hrel
   have hpw : (P.dropLast.flatten ++ Q).Pairwise (· < ·) := by
     have h := hl; rw [l_eq hl hb, List.pairwise_append, List.pairwise_append] at h
     have := h.1.1; rw [hPe] at this; simpa using this
-  have hxle : x ≤ Q.getLast hQne := by
-    have hxP' : x ∈ P.dropLast.flatten ++ Q := by rw [hPe] at hxP; simpa using hxP
-    rcases List.mem_append.mp hxP' with h | h
-    · rw [List.pairwise_append] at hpw
-      exact (hpw.2.2 x h _ (List.getLast_mem hQne)).le
-    · exact le_getLast_of_pw (List.pairwise_append.mp hpw).2.1 hQne h
+  have hxQ : x ∈ P.dropLast.flatten ++ Q := by rw [hPe] at hxP; simpa using hxP
+  have le := le_getLast_of_pw hpw (List.ne_nil_of_mem hxQ) hxQ
+  rw [List.getLast_append_of_ne_nil _ hQne] at le
   omega
 
 lemma gap_after (hT : T ≠ []) {x : ℕ} (hx : x ∈ l) (hlt : K.getLast (K_ne hl hb) < x) :
@@ -129,19 +111,14 @@ lemma gap_after (hT : T ≠ []) {x : ℕ} (hx : x ∈ l) (hlt : K.getLast (K_ne 
   have hUne : U ≠ [] := List.ne_nil_of_mem_splitBy (r := r) (l := l) (by rw [hb]; simp)
   have hch := List.isChain_getLast_head_splitBy r l
   rw [hb, List.isChain_append] at hch
-  have hch2 := hch.2.1
-  rw [List.isChain_cons_cons] at hch2
-  obtain ⟨_, _, hrel⟩ := hch2.1
+  obtain ⟨_,_,hrel⟩ := (List.isChain_cons_cons.mp hch.2.1).1
   simp only [r, decide_eq_false_iff_not, not_le] at hrel
   have hpw : (U ++ T'.flatten).Pairwise (· < ·) := by
     have h := hl; rw [l_eq hl hb, List.pairwise_append] at h
     simpa using h.2.1
-  have hxge : U.head hUne ≤ x := by
-    have hxT' : x ∈ U ++ T'.flatten := by simpa using hxT
-    rcases List.mem_append.mp hxT' with h | h
-    · exact head_le_of_pw (List.pairwise_append.mp hpw).1 hUne h
-    · rw [List.pairwise_append] at hpw
-      exact (hpw.2.2 _ (List.head_mem hUne) x h).le
+  have hxU : x ∈ U ++ T'.flatten := by simpa using hxT
+  have le := head_le_of_pw hpw (List.ne_nil_of_mem hxU) hxU
+  rw [List.head_append_of_ne_nil hUne] at le
   omega
 
 end blocks
