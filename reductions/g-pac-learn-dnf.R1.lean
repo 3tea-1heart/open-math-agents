@@ -33,7 +33,7 @@ def H1 : Prop :=
       ∃ (k : ℕ) (C : Finset (List Bool)), C.card ≤ 2^k ∧
         a * (k + b) ≤ M.eval (n+s+a+b) ∧
         ∀ S : Fin (M.eval (n+s+a+b)) → Fin n → Bool,
-          let h := L (learnerInput s a b f S (fun _ : Fin 0 => false))
+          let h := L (learnerInput s a b f S (fun _ : Fin ((0 : Polynomial ℕ).eval (n+s+a+b)) => false))
           h ∈ C ∧ ∀ i, E (pair h (List.ofFn (S i))) = f.eval (S i)
 
 def H2 : Prop :=
@@ -49,7 +49,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_g_pac_learn_dnf.main := by
   let m := M.eval (n+s+a+b)
   let W := fun S : Fin m → Fin n → Bool => ∏ i, D (S i)
   let out := fun S : Fin m → Fin n → Bool =>
-    L (learnerInput s a b f S (fun _ : Fin 0 => false))
+    L (learnerInput s a b f S (fun _ : Fin ((0 : Polynomial ℕ).eval (n+s+a+b)) => false))
   let ok := fun h x => E (pair h (List.ofFn x)) = f.eval x
   let B := C.filter fun h => ¬ error E D f h ≤ 1 / (a:ℝ)
   let hit := fun h (S : Fin m → Fin n → Bool) =>
@@ -93,7 +93,8 @@ theorem main : H1 → H2 → type_of% @OMA.S_g_pac_learn_dnf.main := by
           (pow_nonneg (sub_nonneg.mpr (one_div_le_one_div_of_le zero_lt_one ha' |>.trans
             (by simp))) _)
       _ ≤ _ := tail a b k m ha hb hm
-  simp only [Polynomial.eval_zero, pow_zero, div_one]
+  have denom : (2 : ℝ) ^ ((0 : Polynomial ℕ).eval (n+s+a+b)) = 1 := by simp
+  simp only [denom, div_one]
   apply sub_le_iff_le_add.mpr
   refine le_trans ?_ (add_le_add le_rfl risk)
   refine le_trans hone.ge ?_
