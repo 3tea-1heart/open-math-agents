@@ -1550,7 +1550,7 @@ lemma descent_on {E : Type} [MetricSpace E] {K Z : Set E} (compact : IsCompact K
     (hV.comp continuous_subtype_val) (fun x => nonneg _ x.property)
     (fun x => decr _ x.property) (fun x h => zero _ (stop' x h))
   let R : E → E := fun x => if h : x ∈ K then (r ⟨x,h⟩).val else x
-  have hit (x) (h : x ∈ K) : R x = (r ⟨x,h⟩).val := dite_eq_left h
+  have hit (x) (h : x ∈ K) : R x = (r ⟨x,h⟩).val := dif_pos h
   have cr : ContinuousOn R K := by
     apply continuousOn_iff_continuous_domRestrict.mpr
     have eq : K.domRestrict R = fun x => (r x).val := funext fun x => hit _ x.property
@@ -2852,7 +2852,7 @@ lemma close_push {X Y U : Set E} {R : E → E} (cont : ContinuousOn R U)
       cont.comp_continuous (segment_cont s (cq n s h)) (ok n s h)⟩
     else ⟨fun p => s p.1,s.continuous.comp continuous_fst⟩
   have run (n s) (h : G n s) (p) : H n s p = R (segment s (q n s) p) := by
-    simp only [H,dite_eq_left h,ContinuousMap.coe_mk,Function.comp_apply]
+    simp only [H,dif_pos h,ContinuousMap.coe_mk,Function.comp_apply]
   refine ⟨sweep H j c,sweep_inside H ?_,sweep_bound G H f ?_ ?_ ?_ c hc good⟩
   · intro s hs p
     rw [run _ _ (good s hs)]
@@ -2998,7 +2998,7 @@ lemma two_chart {T K : Set E} (ct : IsCompact T) (sub : K ⊆ T)
   let f : (n : ℕ) → Simplex n E → Simplex n E := fun n s =>
     if h : G n s then ⟨P ∘ s,cP n s h⟩ else s
   have eq (n s) (h:G n s) (t) : f n s t=P (s t) := by
-    simp only [f,dite_eq_left h,ContinuousMap.coe_mk,Function.comp_apply]
+    simp only [f,dif_pos h,ContinuousMap.coe_mk,Function.comp_apply]
   let W := fun l => T ∩ (B l ∩ V)
   let M := fun l => Submodule.map (edge (r+1)) (localChains (r+2) (W l))
   have trans (l) (x : Chain (r+1) E) (hx:x∈M l) :
