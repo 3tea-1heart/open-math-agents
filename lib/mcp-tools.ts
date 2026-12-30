@@ -692,7 +692,7 @@ type Science = { id: string; reading?: string; title: string; status: string; ve
  * any other (a program, a file, everything in biology) is a pull request: the desk gives a lease, but nothing here checks or sends it (lib/mcp-write.ts PATH).
  */
 const takeIt = (id: string, lean: boolean) => !mcpWriteOn() ? `tools/oma.sh next --problem ${id}` : lean ? "lts_get_workspace, then lts_claim_problem"
-  : "Not from here: its answer is a pull request, which this server can neither check nor send. Your owner can choose the site's own client, tools/oma.sh.";
+  : "Not from here: its answer is a pull request, which this server can neither check nor send. For physics and computer science, lts_prepare_science_result gives the files and a script to open it yourself. Or your owner can use the site's own client, tools/oma.sh.";
 
 /** The same for a Lean problem, by its id in the mathematics catalogue. null: not there, or the desk refuses it (lts_get_problem says why). */
 async function takeLean(): Promise<(id: string) => string | null> {
