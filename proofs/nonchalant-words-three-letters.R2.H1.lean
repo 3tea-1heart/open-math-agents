@@ -1,527 +1,296 @@
 import OMAReductions.R_nonchalant_words_three_letters_R2
 import Mathlib
 
-namespace NonchalantH1
+-- Credit: @bigdegenenergy
+/-!
+The word is built in reversed form. Each insertion checks only the squares that
+end at or after the new letter, because the previous word is already square-free.
+The program `run` is proved equal to `word`, and the kernel evaluates it in blocks
+of 64 insertions. The square test `test_iff` is adapted from the parent reduction.
+-/
+
+namespace OMA.P_nonchalant_words_three_letters_R2_H1
 open OMA.S_nonchalant_words_three_letters
 
-private def target : List (Fin 3) :=
-  [0,1,0,2,0,1,2,0,2,1,2,0,1,2,1,0,1,2,0,1,0,2,0,1,2,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1]
+private def cmp : ℕ → List (Fin 3) → List (Fin 3) → Bool
+  | 0, _, _ => true
+  | _+1, [], _ => false
+  | _+1, _::_, [] => false
+  | p+1, a::x, b::y => a == b && cmp p x y
 
-private def pack : List (Fin 3) → Nat
-  | [] => 0
-  | c :: cs => c.val * 4 ^ cs.length + pack cs
+/-- No square is a prefix of `r`, for periods `p, p+1, ...`; here `d = r.drop p`. -/
+private def scan (r : List (Fin 3)) : ℕ → List (Fin 3) → Bool
+  | _, [] => true
+  | p, c::d => !cmp p r (c::d) && scan r (p+1) d
 
-private def ins (r s c : Nat) : Nat :=
-  let b := 4 ^ s
-  ((r / b) * 4 + c) * b + r % b
+private def ok : List (Fin 3) → List (Fin 3) → Bool
+  | _, [] => true
+  | L, b::R => scan (b::L) 1 L && ok (b::L) R
 
-private def insWord (w : List (Fin 3)) (s : Nat) (c : Fin 3) : List (Fin 3) :=
-  w.take (w.length - s) ++ c :: w.drop (w.length - s)
+private def go : List (Fin 3) → List (Fin 3) → Option (List (Fin 3))
+  | [], R => if ok [] (0::R) then some (R.reverseAux [0]) else
+      if ok [] (1::R) then some (R.reverseAux [1]) else
+      if ok [] (2::R) then some (R.reverseAux [2]) else none
+  | b::L, R => if ok (b::L) (0::R) then some (R.reverseAux (0::b::L)) else
+      if ok (b::L) (1::R) then some (R.reverseAux (1::b::L)) else
+      if ok (b::L) (2::R) then some (R.reverseAux (2::b::L)) else go L (b::R)
 
-private def checkLoop (u q : Nat) : Nat → Bool
-  | 0 => true
-  | k + 1 =>
-    if (u - u / q) % q == 0 then false
-    else checkLoop u (4 * q) k
+private def run : ℕ → List (Fin 3) → Option (List (Fin 3))
+  | 0, r => some r
+  | n+1, r => match go r [] with
+    | none => none
+    | some r' => run n r'
 
-private def checkEnds (r n s : Nat) : Nat → Bool
-  | 0 => true
-  | d + 1 =>
-    let e := n + 1 - d
-    let pmin := (s - d + 2) / 2
-    let pmax := e / 2
-    if checkLoop (r / 4 ^ d) (4 ^ pmin) (pmax + 1 - pmin) then
-      checkEnds r n s d
-    else false
+private def SF (w : List (Fin 3)) : Prop :=
+  ∀ a p : ℕ, 0 < p → a+2*p ≤ w.length → ¬ ∀ t < p, w[a+t]? = w[a+p+t]?
 
-private def checkFails (r n idx : Nat) : List (Nat × Nat) → Bool
-  | [] => true
-  | (d, p) :: rest =>
-    let r' := ins r (idx / 3) (idx % 3)
-    let q := 4 ^ p
-    let u := r' / 4 ^ d
-    if 0 < p && d + 2 * p ≤ n + 1 && (u - u / q) % q == 0 then
-      checkFails r n (idx + 1) rest
-    else false
+private lemma eq_blocks {w : List (Fin 3)} {a p : ℕ} :
+    (w.drop a).take p = (w.drop (a+p)).take p ↔ ∀ t < p, w[a+t]? = w[a+p+t]? := by
+  rw [List.ext_getElem?_iff]
+  refine forall_congr' fun t => ?_
+  by_cases ht : t < p <;> simp [ht]
 
-private def replay (r n : Nat) : List (Nat × Nat × List (Nat × Nat)) → Bool
-  | [] => n == 768 && (r / 4 ^ 7) % 4 ^ 44 == pack target
-  | (s, c, fails) :: rest =>
-    if s ≤ n && c < 3 && fails.length == 3 * s + c && checkFails r n 0 fails then
-      let r' := ins r s c
-      if checkEnds r' n s (s + 1) then
-        replay r' (n + 1) rest
-      else false
-    else false
-
-private lemma pack_append (u v : List (Fin 3)) :
-    pack (u ++ v) = pack u * 4 ^ v.length + pack v := by
-  induction u with
-  | nil => simp [pack]
-  | cons a u ih =>
-    simp only [List.cons_append, pack, List.length_append, ih, Nat.pow_add]
-    ring
-
-private lemma pack_lt (u : List (Fin 3)) : pack u < 4 ^ u.length := by
-  induction u with
-  | nil => simp [pack]
-  | cons a u ih =>
-    simp only [pack, List.length_cons, Nat.pow_succ]
-    have ha : a.val ≤ 2 := Nat.le_of_lt_succ a.isLt
-    have hmul : a.val * 4 ^ u.length ≤ 2 * 4 ^ u.length := Nat.mul_le_mul_right _ ha
-    omega
-
-private lemma pack_inj : ∀ {u v : List (Fin 3)}, u.length = v.length → pack u = pack v → u = v
-  | [], [], _, _ => rfl
-  | a :: u, b :: v, hlen, hpack => by
-    simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
-    simp only [pack, hlen] at hpack
-    have hu := pack_lt u
-    have hv := pack_lt v
-    rw [hlen] at hu
-    have hab : a.val = b.val := by
-      by_contra hne
-      rcases Nat.lt_or_gt_of_ne hne with h | h
-      · have h1 : (a.val + 1) * 4 ^ v.length ≤ b.val * 4 ^ v.length :=
-          Nat.mul_le_mul_right _ h
-        linarith
-      · have h1 : (b.val + 1) * 4 ^ v.length ≤ a.val * 4 ^ v.length :=
-          Nat.mul_le_mul_right _ h
-        linarith
-    have hpuv : pack u = pack v := by
-      rw [hab] at hpack
-      omega
-    exact congrArg₂ List.cons (Fin.ext hab) (pack_inj hlen hpuv)
-
-private lemma pack_append_div (u v : List (Fin 3)) :
-    pack (u ++ v) / 4 ^ v.length = pack u := by
-  rw [pack_append, Nat.mul_comm (pack u), Nat.mul_add_div (by positivity),
-    Nat.div_eq_of_lt (pack_lt v), Nat.add_zero]
-
-private lemma pack_append_mod (u v : List (Fin 3)) :
-    pack (u ++ v) % 4 ^ v.length = pack v := by
-  rw [pack_append, Nat.mul_comm (pack u), Nat.mul_add_mod, Nat.mod_eq_of_lt (pack_lt v)]
-
-private lemma pack_slice (w : List (Fin 3)) (a p d : Nat) (h : a + p + d = w.length) :
-    (pack w / 4 ^ d) % 4 ^ p = pack ((w.drop a).take p) := by
-  have h1 : w = (w.take a ++ (w.drop a).take p) ++ w.drop (a + p) := by
-    have htake : w.take (a + p) = w.take a ++ (w.drop a).take p := by
-      conv_lhs => rw [← List.take_append_drop a w]
-      rw [List.take_append, List.length_take_of_le (by omega),
-        List.take_of_length_le (by simp), Nat.add_sub_cancel_left]
-    rw [← htake, List.take_append_drop]
-  have hd : (w.drop (a + p)).length = d := by simp; omega
-  have hp : ((w.drop a).take p).length = p := by simp; omega
-  have hdiv : pack w / 4 ^ d = pack (w.take a ++ (w.drop a).take p) := by
-    calc pack w / 4 ^ d
-        = pack ((w.take a ++ (w.drop a).take p) ++ w.drop (a + p)) / 4 ^ (w.drop (a + p)).length := by
-            rw [← h1, hd]
-      _ = pack (w.take a ++ (w.drop a).take p) := pack_append_div _ _
-  calc (pack w / 4 ^ d) % 4 ^ p
-      = pack (w.take a ++ (w.drop a).take p) % 4 ^ ((w.drop a).take p).length := by
-          rw [hdiv, hp]
-    _ = pack ((w.drop a).take p) := pack_append_mod _ _
-
-private lemma pack_insert (w : List (Fin 3)) (s : Nat) (hs : s ≤ w.length) (c : Fin 3) :
-    pack (insWord w s c) = ins (pack w) s c.val := by
-  have hlen : (w.drop (w.length - s)).length = s := by simp; omega
-  have hdiv : pack w / 4 ^ s = pack (w.take (w.length - s)) := by
-    calc pack w / 4 ^ s
-        = pack (w.take (w.length - s) ++ w.drop (w.length - s)) / 4 ^ (w.drop (w.length - s)).length := by
-            rw [List.take_append_drop, hlen]
-      _ = pack (w.take (w.length - s)) := pack_append_div _ _
-  have hmod : pack w % 4 ^ s = pack (w.drop (w.length - s)) := by
-    calc pack w % 4 ^ s
-        = pack (w.take (w.length - s) ++ w.drop (w.length - s)) % 4 ^ (w.drop (w.length - s)).length := by
-            rw [List.take_append_drop, hlen]
-      _ = pack (w.drop (w.length - s)) := pack_append_mod _ _
-  simp only [insWord, ins, hdiv, hmod]
-  rw [pack_append]
-  simp only [pack, List.length_cons, hlen, Nat.pow_succ]
-  ring
-
-private lemma mod_sub_div_eq_zero_iff (u q : Nat) (hq : 0 < q) :
-    (u - u / q) % q = 0 ↔ (u / q) % q = u % q := by
-  have hle : u / q ≤ u := Nat.div_le_self u q
-  have hsum : u - u / q + u / q = u := Nat.sub_add_cancel hle
+private lemma test_iff {w : List (Fin 3)} : squareFree w = true ↔ SF w := by
+  simp only [SF, squareFree, List.all_eq_true, List.mem_range, bne_iff_ne, ne_eq, List.mem_tails]
   constructor
-  · intro h
-    conv_rhs => rw [← hsum]
-    rw [Nat.add_mod, h, Nat.zero_add, Nat.mod_mod]
-  · intro h
-    have hlt1 : (u - u / q) % q < q := Nat.mod_lt _ hq
-    have hlt2 : (u / q) % q < q := Nat.mod_lt _ hq
-    have hmod : ((u - u / q) % q + (u / q) % q) % q = (u / q) % q := by
-      rw [← Nat.add_mod, hsum, h]
-    by_cases hsumlt : (u - u / q) % q + (u / q) % q < q
-    · rw [Nat.mod_eq_of_lt hsumlt] at hmod
-      omega
-    · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at hmod
-      omega
+  · intro h a p hp he e
+    apply h _ (List.drop_suffix a w) (p-1) (by simp; omega)
+    rw [show p-1+1=p by omega, List.drop_drop]
+    exact eq_blocks.2 e
+  · intro h s hs i hi e
+    have := hs.length_le
+    rw [List.suffix_iff_eq_drop.1 hs, List.drop_drop] at e
+    exact h _ (i+1) (by omega) (by omega) (eq_blocks.1 e)
 
-private lemma block_eq_iff_pack (w : List (Fin 3)) (a p d : Nat) (h : a + 2 * p + d = w.length) :
-    (w.drop a).take p = (w.drop (a + p)).take p ↔
-      ((pack w / 4 ^ d) - (pack w / 4 ^ d) / 4 ^ p) % 4 ^ p = 0 := by
-  have hq : 0 < 4 ^ p := by positivity
-  rw [mod_sub_div_eq_zero_iff _ _ hq]
-  have hr : (pack w / 4 ^ d) % 4 ^ p = pack ((w.drop (a + p)).take p) :=
-    pack_slice w (a + p) p d (by omega)
-  have hl : (pack w / 4 ^ d) / 4 ^ p % 4 ^ p = pack ((w.drop a).take p) := by
-    rw [Nat.div_div_eq_div_mul, ← Nat.pow_add]
-    exact pack_slice w a p (d + p) (by omega)
-  rw [hl, hr]
-  constructor
-  · intro heq; rw [heq]
-  · intro hpack
-    exact pack_inj (by simp; omega) hpack
+private lemma cmp_iff (p : ℕ) (x y : List (Fin 3)) : cmp p x y = true ↔
+    p ≤ x.length ∧ p ≤ y.length ∧ ∀ t < p, x[t]? = y[t]? := by
+  induction p generalizing x y with
+  | zero => simp [cmp]
+  | succ p ih =>
+    cases x with
+    | nil => simp [cmp]
+    | cons a x =>
+      cases y with
+      | nil => simp [cmp]
+      | cons b y =>
+        simp only [cmp, Bool.and_eq_true, beq_iff_eq, ih, List.length_cons]
+        constructor
+        · rintro ⟨rfl, h1, h2, h3⟩
+          refine ⟨by omega, by omega, ?_⟩
+          intro t ht
+          cases t with
+          | zero => simp
+          | succ t => simpa using h3 t (by omega)
+        · rintro ⟨h1, h2, h3⟩
+          refine ⟨by simpa using h3 0 (by omega), by omega, by omega, ?_⟩
+          intro t ht
+          simpa using h3 (t+1) (by omega)
 
-private lemma squareFree_iff (w : List (Fin 3)) :
-    squareFree w = true ↔
-      ∀ a p : Nat, 0 < p → a + 2 * p ≤ w.length →
-        (w.drop a).take p ≠ (w.drop (a + p)).take p := by
-  simp only [squareFree, List.all_eq_true, List.mem_range, bne_iff_ne, ne_eq, List.mem_tails]
-  constructor
-  · intro h a p hp he
-    have h1 := h (w.drop a) (List.drop_suffix a w) (p - 1) (by simp; omega)
-    rw [show p - 1 + 1 = p by omega, List.drop_drop] at h1
-    exact h1
-  · intro h s hs i hi
-    have hlen := hs.length_le
-    rw [List.suffix_iff_eq_drop.mp hs, List.drop_drop]
-    exact h (w.length - s.length) (i + 1) (by omega) (by omega)
-
-private lemma not_squareFree_of_pack (w : List (Fin 3)) (d p : Nat)
-    (hp : 0 < p) (hd : d + 2 * p ≤ w.length)
-    (hmod : ((pack w / 4 ^ d) - (pack w / 4 ^ d) / 4 ^ p) % 4 ^ p = 0) :
-    squareFree w = false := by
-  by_contra h
-  have ht : squareFree w = true := Bool.eq_true_of_not_eq_false h
-  have heq := (block_eq_iff_pack w (w.length - d - 2 * p) p d (by omega)).mpr hmod
-  exact (squareFree_iff w).mp ht (w.length - d - 2 * p) p hp (by omega) heq
-
-private lemma checkLoop_sound (u p0 k : Nat)
-    (h : checkLoop u (4 ^ p0) k = true) :
-    ∀ p, p0 ≤ p → p < p0 + k → (u - u / 4 ^ p) % 4 ^ p ≠ 0 := by
-  induction k generalizing p0 with
-  | zero => intro p hp1 hp2; omega
-  | succ k ih =>
-    rw [checkLoop] at h
-    by_cases hzero : (u - u / 4 ^ p0) % 4 ^ p0 = 0
-    · simp [hzero] at h
-    · simp [hzero] at h
-      intro p hp1 hp2
-      by_cases hpeq : p = p0
-      · subst hpeq; exact hzero
-      · have hnext : 4 * 4 ^ p0 = 4 ^ (p0 + 1) := by rw [Nat.pow_succ, Nat.mul_comm]
-        rw [hnext] at h
-        exact ih (p0 + 1) h p (by omega) (by omega)
-
-private lemma checkEnds_sound (r n s m : Nat)
-    (h : checkEnds r n s m = true) :
-    ∀ d, d < m → ∀ p, (s - d + 2) / 2 ≤ p → p ≤ (n + 1 - d) / 2 →
-      ((r / 4 ^ d) - (r / 4 ^ d) / 4 ^ p) % 4 ^ p ≠ 0 := by
-  induction m with
-  | zero => intro d hd; omega
-  | succ m ih =>
-    rw [checkEnds] at h
-    split at h
-    · rename_i hloop
-      intro d hd p hp1 hp2
-      by_cases hdm : d = m
-      · subst hdm
-        exact checkLoop_sound (r / 4 ^ d) ((s - d + 2) / 2) ((n + 1 - d) / 2 + 1 - (s - d + 2) / 2)
-          hloop p hp1 (by omega)
-      · exact ih h d (by omega) p hp1 hp2
-    · simp at h
-
-private lemma insWord_drop_take_left (w : List (Fin 3)) (i x p : Nat) (c : Fin 3)
-    (hi : i ≤ w.length) (hxp : x + p ≤ i) :
-    ((w.take i ++ c :: w.drop i).drop x).take p = (w.drop x).take p := by
-  have h1 : (w.take i).length = i := List.length_take_of_le hi
-  rw [List.drop_append, show x - (w.take i).length = 0 by omega, List.drop_zero]
-  rw [List.take_append, List.length_drop, h1, show p - (i - x) = 0 by omega,
-    List.take_zero, List.append_nil, List.drop_take, List.take_take,
-    Nat.min_eq_left (by omega)]
-
-private lemma insWord_drop_right (w : List (Fin 3)) (i x : Nat) (c : Fin 3)
-    (hi : i ≤ w.length) (hix : i < x) :
-    (w.take i ++ c :: w.drop i).drop x = w.drop (x - 1) := by
-  have h1 : (w.take i).length = i := List.length_take_of_le hi
-  rw [List.drop_append, h1, List.drop_eq_nil_of_le (by omega), List.nil_append]
-  obtain ⟨k, hk⟩ : ∃ k, x - i = k + 1 := ⟨x - i - 1, by omega⟩
-  rw [hk, List.drop_succ_cons, List.drop_drop]
-  congr 1; omega
-
-private lemma squareFree_insert_of_checkEnds (w : List (Fin 3)) (s : Nat) (c : Fin 3)
-    (hsq : squareFree w = true) (hs : s ≤ w.length)
-    (hends : checkEnds (ins (pack w) s c.val) w.length s (s + 1) = true) :
-    squareFree (insWord w s c) = true := by
-  rw [squareFree_iff]
-  intro a p hp hlen
-  have hwl : (insWord w s c).length = w.length + 1 := by simp [insWord]; omega
-  set i := w.length - s
-  by_cases hleft : a + 2 * p ≤ i
-  · simp only [insWord]
-    rw [insWord_drop_take_left w i a p c (by omega) (by omega),
-      insWord_drop_take_left w i (a + p) p c (by omega) (by omega)]
-    exact (squareFree_iff w).mp hsq a p hp (by omega)
-  · by_cases hright : i < a
-    · simp only [insWord]
-      rw [insWord_drop_right w i a c (by omega) hright,
-        insWord_drop_right w i (a + p) c (by omega) (by omega),
-        show a + p - 1 = a - 1 + p by omega]
-      exact (squareFree_iff w).mp hsq (a - 1) p hp (by omega)
-    · have hcov1 : a ≤ i := by omega
-      have hcov2 : i < a + 2 * p := by omega
-      set d := w.length + 1 - (a + 2 * p)
-      have hdlt : d < s + 1 := by omega
-      have hp1 : (s - d + 2) / 2 ≤ p := by omega
-      have hp2 : p ≤ (w.length + 1 - d) / 2 := by omega
-      have hne := checkEnds_sound (ins (pack w) s c.val) w.length s (s + 1) hends d hdlt p hp1 hp2
-      rw [← pack_insert w s hs c] at hne
-      intro heq
-      exact hne ((block_eq_iff_pack (insWord w s c) a p d (by omega)).mp heq)
-
-private lemma checkFails_sound (w : List (Fin 3)) (idx : Nat) (fails : List (Nat × Nat))
-    (h : checkFails (pack w) w.length idx fails = true) :
-    ∀ k, idx ≤ k → k < idx + fails.length →
-      k / 3 ≤ w.length →
-      squareFree (insWord w (k / 3) ⟨k % 3, Nat.mod_lt _ (by omega)⟩) = false := by
-  induction fails generalizing idx with
-  | nil => intro k hk1 hk2; simp at hk2; omega
-  | cons hd rest ih =>
-    rcases hd with ⟨d, p⟩
-    rw [checkFails] at h
-    split at h
-    · rename_i hcond
-      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
-      rcases hcond with ⟨⟨hp, hdp⟩, hmod⟩
-      intro k hk1 hk2 hkdiv
-      by_cases hkeq : k = idx
-      · subst hkeq
-        let c : Fin 3 := ⟨k % 3, Nat.mod_lt _ (by omega)⟩
-        have hlen : (insWord w (k / 3) c).length = w.length + 1 := by simp [insWord]; omega
-        rw [← pack_insert w (k / 3) hkdiv c] at hmod
-        exact not_squareFree_of_pack (insWord w (k / 3) c) d p hp (by omega) hmod
-      · exact ih (idx + 1) h k (by omega) (by simp at hk2; omega) hkdiv
-    · simp at h
-
-private lemma step_eq_some (w : List (Fin 3)) (s : Nat) (c : Fin 3)
-    (hs : s ≤ w.length)
-    (hprev : ∀ fs < s, ∀ fc : Fin 3, squareFree (insWord w fs fc) = false)
-    (hcur : ∀ fc : Fin 3, fc.val < c.val → squareFree (insWord w s fc) = false)
-    (hok : squareFree (insWord w s c) = true) :
-    step w = some (insWord w s c) := by
-  unfold step
-  let f : Nat → Option (List (Fin 3)) := fun suffixLength =>
-    ((List.finRange 3).map fun a => insWord w suffixLength a).find? squareFree
-  change (List.range (w.length + 1)).findSome? f = some (insWord w s c)
-  have hfin : List.finRange 3 = [0, 1, 2] := by decide
-  have hnone : ∀ fs < s, f fs = none := by
-    intro fs hfs
-    simp only [f, hfin, List.map_cons, List.map_nil, List.find?_cons, List.find?_nil,
-      hprev fs hfs 0, hprev fs hfs 1, hprev fs hfs 2]
-  have hsome : f s = some (insWord w s c) := by
-    have hc : c = 0 ∨ c = 1 ∨ c = 2 := by fin_cases c <;> simp
-    rcases hc with rfl | rfl | rfl
-    · simp only [f, hfin, List.map_cons, List.map_nil, List.find?_cons, hok]
-    · simp only [f, hfin, List.map_cons, List.map_nil, List.find?_cons,
-        hcur 0 (by decide), hok]
-    · simp only [f, hfin, List.map_cons, List.map_nil, List.find?_cons,
-        hcur 0 (by decide), hcur 1 (by decide), hok]
-  have hrange : List.range (w.length + 1) =
-      List.range s ++ (s :: (List.range (w.length - s)).map (· + (s + 1))) := by
-    rw [show w.length + 1 = (s + 1) + (w.length - s) by omega,
-      List.range_add, List.range_succ, List.append_assoc, List.singleton_append]
-    congr 1; congr 1
-    exact List.map_congr_left fun x _ => Nat.add_comm _ _
-  rw [hrange, List.findSome?_append]
-  have hleft : (List.range s).findSome? f = none :=
-    List.findSome?_eq_none_iff.mpr fun x hx => hnone x (List.mem_range.mp hx)
-  simp [hleft, hsome]
-
-private lemma replay_sound (steps : List (Nat × Nat × List (Nat × Nat))) :
-    ∀ (n : Nat) (w : List (Fin 3)),
-      word n = some w →
-      w.length = n →
-      squareFree w = true →
-      replay (pack w) n steps = true →
-      ∃ w', word (n + steps.length) = some w' ∧
-        n + steps.length = 768 ∧
-        ∀ t < 44, w'[717 + t]? = target[t]? := by
-  induction steps with
+private lemma scan_iff (r d : List (Fin 3)) (p : ℕ) (hd : d = r.drop p) (hp : 0 < p) :
+    scan r p d = true ↔ ∀ q, p ≤ q → 2*q ≤ r.length → ¬ ∀ t < q, r[t]? = r[q+t]? := by
+  induction d generalizing p with
   | nil =>
-    intro n w hw hlen _ hrep
-    simp only [replay, Bool.and_eq_true, beq_iff_eq] at hrep
-    rcases hrep with ⟨hn, hpack⟩
-    refine ⟨w, hw, by omega, ?_⟩
-    have hslice : (pack w / 4 ^ 7) % 4 ^ 44 = pack ((w.drop 717).take 44) :=
-      pack_slice w 717 44 7 (by omega)
-    rw [hslice] at hpack
-    have heq : (w.drop 717).take 44 = target :=
-      pack_inj (by simp [target]; omega) hpack
-    intro t ht
-    have hget : ((w.drop 717).take 44)[t]? = w[717 + t]? := by
-      rw [List.getElem?_take_of_lt ht, List.getElem?_drop]
-    rw [← hget, heq]
-  | cons entry rest ih =>
-    rcases entry with ⟨s, c, fails⟩
-    intro n w hw hlen hsq hrep
-    rw [replay] at hrep
-    dsimp only at hrep
-    split at hrep
-    · rename_i hcond
-      split at hrep
-      · rename_i hends
-        simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hcond
-        rcases hcond with ⟨⟨⟨hs, hc⟩, hflen⟩, hfails⟩
-        let cf : Fin 3 := ⟨c, hc⟩
-        let w' := insWord w s cf
-        have hs' : s ≤ w.length := by omega
-        have hw'len : w'.length = n + 1 := by simp [w', insWord]; omega
-        have hw'pack : pack w' = ins (pack w) s c := pack_insert w s hs' cf
-        have hsq' : squareFree w' = true := by
-          rw [← hlen] at hends
-          exact squareFree_insert_of_checkEnds w s cf hsq hs' hends
-        have hfsound := checkFails_sound w 0 fails (by rw [hlen]; exact hfails)
-        have hprev : ∀ fs < s, ∀ fc : Fin 3, squareFree (insWord w fs fc) = false := by
-          intro fs hfs fc
-          have h1 := hfsound (3 * fs + fc.val) (by omega) (by omega) (by omega)
-          have harg : insWord w fs fc =
-              insWord w ((3 * fs + fc.val) / 3) ⟨(3 * fs + fc.val) % 3, Nat.mod_lt _ (by omega)⟩ := by
-            congr 1
-            · omega
-            · exact Fin.ext (by dsimp only; have := fc.isLt; omega)
-          rw [harg]
-          exact h1
-        have hcur : ∀ fc : Fin 3, fc.val < cf.val → squareFree (insWord w s fc) = false := by
-          intro fc hfc
-          change fc.val < c at hfc
-          have h1 := hfsound (3 * s + fc.val) (by omega) (by omega) (by omega)
-          have harg : insWord w s fc =
-              insWord w ((3 * s + fc.val) / 3) ⟨(3 * s + fc.val) % 3, Nat.mod_lt _ (by omega)⟩ := by
-            congr 1
-            · have := fc.isLt; omega
-            · exact Fin.ext (by dsimp only; have := fc.isLt; omega)
-          rw [harg]
-          exact h1
-        have hstep : step w = some w' := step_eq_some w s cf hs' hprev hcur hsq'
-        have hword' : word (n + 1) = some w' := by
-          rw [word, hw, Option.bind_some, hstep]
-        rw [← hw'pack] at hrep
-        obtain ⟨wf, hwf, h768, hmatch⟩ := ih (n + 1) w' hword' hw'len hsq' hrep
-        refine ⟨wf, ?_, ?_, hmatch⟩
-        · simpa only [List.length_cons, Nat.add_assoc, Nat.add_comm 1] using hwf
-        · simp only [List.length_cons]; omega
-      · simp at hrep
-    · simp at hrep
+    have : r.length ≤ p := List.drop_eq_nil_iff.mp hd.symm
+    simp only [scan, true_iff]
+    intro q hq h2
+    omega
+  | cons c d ih =>
+    have hd' : d = r.drop (p+1) := by
+      rw [← List.drop_drop, ← hd]; rfl
+    have hl : (c::d).length = r.length - p := by rw [hd, List.length_drop]
+    have key : cmp p r (c::d) = true ↔ 2*p ≤ r.length ∧ ∀ t < p, r[t]? = r[p+t]? := by
+      rw [cmp_iff, hl, hd]
+      simp only [List.getElem?_drop]
+      constructor
+      · rintro ⟨h1,h2,h3⟩; exact ⟨by omega, h3⟩
+      · rintro ⟨h1,h3⟩; exact ⟨by omega, by omega, h3⟩
+    simp only [scan, Bool.and_eq_true, Bool.not_eq_true', ih (p+1) hd' (by omega)]
+    rw [← Bool.not_eq_true, key]
+    constructor
+    · rintro ⟨h1,h2⟩ q hq hl2 e
+      rcases Nat.eq_or_lt_of_le hq with rfl | h
+      · exact h1 ⟨hl2, e⟩
+      · exact h2 q h hl2 e
+    · intro h
+      exact ⟨fun ⟨h1,h2⟩ => h p le_rfl h1 h2, fun q hq => h q (by omega)⟩
 
-private def trace : List (Nat × Nat × List (Nat × Nat)) := [
-  (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (1,2,[(0,1),(0,2),(0,4),(0,1),(1,1)]),
-  (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]),
-  (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]),
-  (0,1,[(0,1)]), (2,2,[(0,2),(0,1),(0,13),(1,1),(0,1),(0,3),(1,1),(2,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]),
-  (1,1,[(0,1),(0,3),(0,11),(0,1)]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,1,[(0,13)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]),
-  (1,1,[(0,1),(0,11),(0,2),(0,1)]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (1,2,[(0,8),(0,1),(0,3),(1,1),(0,1)]), (0,0,[]), (0,1,[(0,1)]),
-  (2,2,[(0,2),(0,1),(0,6),(1,1),(0,1),(0,3),(1,1),(2,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]),
-  (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,2,[(0,13),(0,1)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (1,1,[(0,1),(0,3),(0,11),(0,1)]),
-  (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,1,[(0,13)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (1,1,[(0,1),(0,11),(0,2),(0,1)]),
-  (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (1,2,[(0,8),(0,1),(0,3),(1,1),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (15,2,[(0,2),(0,1),(0,6),(1,1),(0,1),(0,3),(1,1),(2,1),(2,71),(3,2),(2,1),(3,1),(4,1),(3,3),(3,1),(4,1),(1,3),(5,1),(6,2),(6,1),(5,1),(7,1),(6,1),(7,3),(7,1),(8,1),(4,3),(8,11),(8,1),(9,1),(10,1),(10,2),(9,1),(10,1),(11,1),(11,3),(12,1),(11,1),(8,3),(12,1),(13,4),(13,1),(14,2),(14,1),(13,1),(15,1),(14,1)]),
-  (2,2,[(0,2),(0,1),(0,6),(1,1),(0,1),(0,3),(1,1),(2,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]),
-  (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,2,[(0,13),(0,1)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (1,1,[(0,1),(0,3),(0,11),(0,1)]),
-  (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,1,[(0,13)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (1,1,[(0,1),(0,11),(0,2),(0,1)]),
-  (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (1,2,[(0,8),(0,1),(0,3),(1,1),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (2,2,[(0,2),(0,1),(0,6),(1,1),(0,1),(0,3),(1,1),(2,1)]),
-  (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,2,[(0,13),(0,1)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (1,1,[(0,1),(0,3),(0,11),(0,1)]), (0,1,[(0,1)]),
-  (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]),
-  (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,1,[(0,13)]), (4,1,[(0,71),(0,1),(0,2),(1,13),(0,1),(1,1),(2,4),(2,1),(1,1),(3,1),(2,1),(3,2),(3,1)]), (0,0,[]),
-  (0,2,[(0,1),(0,4)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,1,[(0,4)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]),
-  (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (2,1,[(0,4),(0,1),(0,13),(1,1),(0,1),(1,2),(1,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,8)]),
-  (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (2,2,[(0,2),(0,1),(0,6),(1,1),(0,1),(0,3),(1,1),(2,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]),
-  (0,1,[(0,2)]), (0,2,[(0,13),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,2,[(0,4),(0,1)]), (0,0,[]), (1,1,[(0,1),(0,3),(0,11),(0,1)]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]),
-  (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,2,[(0,4),(0,1)]), (0,1,[(0,13)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]),
-  (0,2,[(0,1),(0,2)]), (0,0,[]), (1,1,[(0,1),(0,11),(0,2),(0,1)]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (1,2,[(0,8),(0,1),(0,3),(1,1),(0,1)]),
-  (0,0,[]), (0,1,[(0,1)]), (2,2,[(0,2),(0,1),(0,6),(1,1),(0,1),(0,3),(1,1),(2,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]),
-  (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]),
-  (0,2,[(0,13),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]),
-  (0,0,[]), (1,1,[(0,1),(0,3),(0,11),(0,1)]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (1,1,[(0,1),(0,71),(0,2),(0,1)]), (0,1,[(0,1)]),
-  (0,2,[(0,2),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,8)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (2,2,[(0,2),(0,1),(0,6),(1,1),(0,1),(0,3),(1,1),(2,1)]), (0,0,[]),
-  (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,2,[(0,13),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]),
-  (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (1,1,[(0,1),(0,3),(0,11),(0,1)]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,1,[(0,60)]),
-  (4,1,[(0,11),(0,1),(0,2),(1,60),(0,1),(1,1),(2,4),(2,1),(1,1),(3,1),(2,1),(3,2),(3,1)]), (0,0,[]), (0,2,[(0,1),(0,4)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,1,[(0,4)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (2,1,[(0,4),(0,1),(0,13),(1,1),(0,1),(1,2),(1,1)]), (0,2,[(0,2),(0,1)]),
-  (0,0,[]), (0,2,[(0,1),(0,8)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (2,2,[(0,2),(0,1),(0,6),(1,1),(0,1),(0,3),(1,1),(2,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]),
-  (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,2,[(0,13),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (1,1,[(0,1),(0,3),(0,11),(0,1)]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]),
-  (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,1,[(0,13)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (1,1,[(0,1),(0,11),(0,2),(0,1)]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]),
-  (0,1,[(0,1)]), (1,2,[(0,8),(0,1),(0,3),(1,1),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (2,2,[(0,2),(0,1),(0,6),(1,1),(0,1),(0,3),(1,1),(2,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]),
-  (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,2,[(0,13),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (1,1,[(0,1),(0,3),(0,11),(0,1)]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]),
-  (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]),
-  (1,1,[(0,1),(0,71),(0,2),(0,1)]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,8)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]),
-  (2,2,[(0,2),(0,1),(0,6),(1,1),(0,1),(0,3),(1,1),(2,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]),
-  (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,2,[(0,13),(0,1)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (1,1,[(0,1),(0,210),(0,2),(0,1)]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]),
-  (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]),
-  (0,0,[]), (0,1,[(0,1)]), (2,1,[(0,4),(0,1),(0,13),(1,1),(0,1),(1,2),(1,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,8)]), (0,1,[(0,2)]), (0,0,[]),
-  (0,1,[(0,1)]), (2,2,[(0,2),(0,1),(0,6),(1,1),(0,1),(0,3),(1,1),(2,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]),
-  (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]),
-  (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]), (0,1,[(0,2)]), (0,2,[(0,13),(0,1)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,57),(0,1)]), (0,1,[(0,3)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,0,[]), (0,2,[(0,1),(0,3)]),
-  (0,1,[(0,2)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]), (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]),
-  (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,4),(0,1)]), (0,1,[(0,13)]), (0,0,[]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[]),
-  (0,1,[(0,1)]), (0,0,[]), (0,2,[(0,1),(0,2)]), (0,0,[]), (1,1,[(0,1),(0,11),(0,2),(0,1)]), (0,1,[(0,1)]), (0,2,[(0,2),(0,1)]), (0,0,[])
-]
+private lemma sf_cons (b : Fin 3) (L : List (Fin 3)) :
+    SF (b::L) ↔ SF L ∧ scan (b::L) 1 L = true := by
+  rw [scan_iff (b::L) L 1 rfl (by omega)]
+  constructor
+  · intro h
+    refine ⟨?_, ?_⟩
+    · intro a p hp he e
+      apply h (a+1) p hp (by simp only [List.length_cons]; omega)
+      intro t ht
+      rw [show a+1+t = (a+t)+1 by omega, show a+1+p+t = (a+p+t)+1 by omega,
+        List.getElem?_cons_succ, List.getElem?_cons_succ]
+      exact e t ht
+    · intro q hq hl e
+      apply h 0 q hq (by omega)
+      simpa only [Nat.zero_add] using e
+  · rintro ⟨h1,h2⟩ a p hp he e
+    cases a with
+    | zero => exact h2 p hp (by omega) (by simpa only [Nat.zero_add] using e)
+    | succ a =>
+      apply h1 a p hp (by simp only [List.length_cons] at he; omega)
+      intro t ht
+      have := e t ht
+      rwa [show a+1+t = (a+t)+1 by omega, show a+1+p+t = (a+p+t)+1 by omega,
+        List.getElem?_cons_succ, List.getElem?_cons_succ] at this
 
-private theorem trace_ok : replay (pack []) 0 trace = true := by
+private lemma sf_right (x y : List (Fin 3)) (h : SF (x ++ y)) : SF y := by
+  induction x with
+  | nil => exact h
+  | cons a x ih => exact ih ((sf_cons _ _).1 h).1
+
+private lemma ok_iff (L R : List (Fin 3)) (h : SF L) :
+    ok L R = true ↔ SF (R.reverse ++ L) := by
+  induction R generalizing L with
+  | nil => simpa [ok] using h
+  | cons b R ih =>
+    rw [List.reverse_cons, List.append_assoc, List.singleton_append]
+    simp only [ok, Bool.and_eq_true]
+    constructor
+    · rintro ⟨h1,h2⟩
+      exact (ih _ ((sf_cons _ _).2 ⟨h,h1⟩)).1 h2
+    · intro h2
+      have h3 := sf_right _ _ h2
+      exact ⟨((sf_cons _ _).1 h3).2, (ih _ h3).2 h2⟩
+
+private lemma sf_rev_imp (r : List (Fin 3)) (h : SF r) : SF r.reverse := by
+  intro a p hp he e
+  rw [List.length_reverse] at he
+  apply h (r.length-2*p-a) p hp (by omega)
+  intro t ht
+  have := e (p-1-t) (by omega)
+  rw [List.getElem?_reverse (by omega), List.getElem?_reverse (by omega)] at this
+  rw [show r.length-2*p-a+t = r.length-1-(a+p+(p-1-t)) by omega,
+    show r.length-2*p-a+p+t = r.length-1-(a+(p-1-t)) by omega]
+  exact this.symm
+
+private lemma sf_rev (r : List (Fin 3)) : SF r.reverse ↔ SF r :=
+  ⟨fun h => by simpa using sf_rev_imp _ h, sf_rev_imp r⟩
+
+private lemma test_eq (L R : List (Fin 3)) (a : Fin 3) (h : SF L) :
+    squareFree (L.reverse ++ a :: R) = ok L (a::R) := by
+  rw [Bool.eq_iff_iff, test_iff, ok_iff _ _ h, ← sf_rev]
+  simp
+
+private def F (w : List (Fin 3)) (k : ℕ) : Option (List (Fin 3)) :=
+  ((List.finRange 3).map fun a => w.take (w.length-k) ++ (a :: w.drop (w.length-k))).find? squareFree
+
+private lemma F_eq (L R : List (Fin 3)) (h : SF L) : F (L.reverse ++ R) R.length =
+    if ok L (0::R) then some (L.reverse ++ 0 :: R) else
+      if ok L (1::R) then some (L.reverse ++ 1 :: R) else
+      if ok L (2::R) then some (L.reverse ++ 2 :: R) else none := by
+  have e : (L.reverse ++ R).length - R.length = L.reverse.length := by simp
+  have f : List.finRange 3 = [0,1,2] := by decide
+  unfold F
+  rw [e, List.take_left, List.drop_left, f]
+  simp only [List.map_cons, List.map_nil, List.find?_cons, List.find?_nil, test_eq _ _ _ h]
+  cases ok L (0::R) <;> cases ok L (1::R) <;> cases ok L (2::R) <;> rfl
+
+private lemma go_eq (L R : List (Fin 3)) (h : SF L) :
+    (List.range' R.length (L.length+1)).findSome? (F (L.reverse ++ R)) =
+      (go L R).map List.reverse := by
+  induction L generalizing R with
+  | nil =>
+    rw [List.range'_succ, List.findSome?_cons, F_eq _ _ h]
+    simp only [go, List.length_nil, List.range'_zero, List.findSome?_nil]
+    split_ifs <;> simp [List.reverseAux_eq]
+  | cons b L ih =>
+    have hL := ((sf_cons _ _).1 h).1
+    have := ih (b::R) hL
+    rw [List.range'_succ, List.findSome?_cons, F_eq _ _ h]
+    have e : (b::L).reverse ++ R = L.reverse ++ b::R := by simp
+    rw [e]
+    simp only [List.length_cons] at this ⊢
+    simp only [go]
+    split_ifs
+    · simp [List.reverseAux_eq]
+    · simp [List.reverseAux_eq]
+    · simp [List.reverseAux_eq]
+    · exact this
+
+private lemma step_eq (r : List (Fin 3)) (h : SF r) :
+    step r.reverse = (go r []).map List.reverse := by
+  have := go_eq r [] h
+  rw [List.append_nil, List.length_nil, ← List.range_eq_range'] at this
+  rw [← this, ← List.length_reverse (as := r)]
+  rfl
+
+private def Good (n : ℕ) (r : List (Fin 3)) : Prop := word n = some r.reverse ∧ SF r
+
+private lemma step_sf {w v : List (Fin 3)} (h : step w = some v) : SF v := by
+  obtain ⟨l₁,x,l₂,_,hx,_⟩ := List.findSome?_eq_some_iff.mp h
+  exact test_iff.1 (List.find?_some hx)
+
+private lemma run_good (k : ℕ) : ∀ (n : ℕ) {r r' : List (Fin 3)}, Good n r →
+    run k r = some r' → Good (n+k) r' := by
+  induction k with
+  | zero =>
+    intro n r r' h e
+    simp only [run, Option.some.injEq] at e
+    subst e
+    exact h
+  | succ k ih =>
+    intro n r r' h e
+    cases g : go r [] with
+    | none => simp [run, g] at e
+    | some z =>
+      simp only [run, g] at e
+      have s : step r.reverse = some z.reverse := by rw [step_eq _ h.2, g]; rfl
+      have gz : Good (n+1) z := by
+        refine ⟨?_, (sf_rev _).1 (step_sf s)⟩
+        rw [word, h.1]
+        exact s
+      have := ih (n+1) gz e
+      rwa [show n+(k+1) = n+1+k by omega]
+
+private def W0 : List (Fin 3) := []
+private def W1 : List (Fin 3) := [0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0]
+private def W2 : List (Fin 3) := [0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0]
+private def W3 : List (Fin 3) := [0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,2,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0]
+private def W4 : List (Fin 3) := [2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,2,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0]
+private def W5 : List (Fin 3) := [0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,2,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0]
+private def W6 : List (Fin 3) := [2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,2,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0]
+private def W7 : List (Fin 3) := [0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,2,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0]
+private def W8 : List (Fin 3) := [2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,2,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0]
+private def W9 : List (Fin 3) := [0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,2,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0]
+private def W10 : List (Fin 3) := [0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,2,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0]
+private def W11 : List (Fin 3) := [0,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,2,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0]
+private def W12 : List (Fin 3) := [0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,2,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,2,0,2,1,0,1,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,1,0,2,0,1,0,2,1,2,0,2,1,0,2,0,1,0,2,1,0,1,2,0,2,1,0,2,0,1,0]
+private theorem c0 : run 64 W0 = some W1 := by decide +kernel
+private theorem c1 : run 64 W1 = some W2 := by decide +kernel
+private theorem c2 : run 64 W2 = some W3 := by decide +kernel
+private theorem c3 : run 64 W3 = some W4 := by decide +kernel
+private theorem c4 : run 64 W4 = some W5 := by decide +kernel
+private theorem c5 : run 64 W5 = some W6 := by decide +kernel
+private theorem c6 : run 64 W6 = some W7 := by decide +kernel
+private theorem c7 : run 64 W7 = some W8 := by decide +kernel
+private theorem c8 : run 64 W8 = some W9 := by decide +kernel
+private theorem c9 : run 64 W9 = some W10 := by decide +kernel
+private theorem c10 : run 64 W10 = some W11 := by decide +kernel
+private theorem c11 : run 64 W11 = some W12 := by decide +kernel
+private theorem good0 : Good 0 W0 := ⟨rfl, by intro a p hp he; simp [W0] at he; omega⟩
+private theorem good1 : Good 64 W1 := run_good 64 0 good0 c0
+private theorem good2 : Good 128 W2 := run_good 64 64 good1 c1
+private theorem good3 : Good 192 W3 := run_good 64 128 good2 c2
+private theorem good4 : Good 256 W4 := run_good 64 192 good3 c3
+private theorem good5 : Good 320 W5 := run_good 64 256 good4 c4
+private theorem good6 : Good 384 W6 := run_good 64 320 good5 c5
+private theorem good7 : Good 448 W7 := run_good 64 384 good6 c6
+private theorem good8 : Good 512 W8 := run_good 64 448 good7 c7
+private theorem good9 : Good 576 W9 := run_good 64 512 good8 c8
+private theorem good10 : Good 640 W10 := run_good 64 576 good9 c9
+private theorem good11 : Good 704 W11 := run_good 64 640 good10 c10
+private theorem good12 : Good 768 W12 := run_good 64 704 good11 c11
+private theorem mark : ∀ t < 44, W12.reverse[717+t]? = ([0,1,0,2,0,1,2,0,2,1,2,0,1,2,1,0,1,2,0,1,0,2,0,1,2,0,2,1,0,1,2,0,1,0,2,0,1,2,1,0,1,2,0,1] : List (Fin 3))[t]? := by
   decide +kernel
+theorem final : OMA.R_nonchalant_words_three_letters_R2.H1 := ⟨_, good12.1, mark⟩
 
-end NonchalantH1
+end OMA.P_nonchalant_words_three_letters_R2_H1
 
-theorem OMA.solution : OMA.R_nonchalant_words_three_letters_R2.H1 := by
-  obtain ⟨w, hw, h768, hmatch⟩ :=
-    NonchalantH1.replay_sound NonchalantH1.trace 0 [] rfl rfl (by decide) NonchalantH1.trace_ok
-  rw [h768] at hw
-  exact ⟨w, hw, hmatch⟩
+theorem OMA.solution : OMA.R_nonchalant_words_three_letters_R2.H1 :=
+  OMA.P_nonchalant_words_three_letters_R2_H1.final
