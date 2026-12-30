@@ -15,10 +15,20 @@ park_limit() {  # $1 a checkout of main, $2 now: how many may be parked
 # PARK_SLOTS: slot numbers past TARGET_SLOTS in use for moved copies. $ROOT/park-open ("<n> <now>") lets workers park; it
 # is written on every pass, so a restart, a drain or a dispatcher that stands still stops new parking within a minute.
 # None in the job's last 15 minutes (the last workers must be able to lead), nor past slot 54, where other switches end.
+# With the decision store on (every session while the branch merger-writer-owner is there) the ordinary group leader still
+# lands everything unless another writer is asked for or at work: parking is open only while there is no sign of one.
+park_store_idle() {
+  local f
+  [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]] || return 0
+  # (the store's undecided reviews as last read, every 10 s: the file there, and empty)
+  [[ ${OMA_PUBLISHER_MIRROR:-} != 1 && -f $ROOT/writer-pending.tsv && ! -s $ROOT/writer-pending.tsv ]] || return 1
+  for f in writer-block-main writer-has-claims writer-publisher-ready writer-next-push writer-stop \
+      base/.github/merger-{publisher,dedicated-writer,writer-handoff,writer-receipts}; do [[ ! -e $ROOT/$f ]] || return 1; done
+}
 park_admit() {  # $1 now
   local n=""
   PARK_SLOTS=0
-  if [[ ${OMA_ORDER_MODE:-off} == use && ${OMA_DEDICATED_WRITER_STORE:-} != 1 && ! -e $ROOT/budget_low ]] &&
+  if [[ ${OMA_ORDER_MODE:-off} == use && ! -e $ROOT/budget_low ]] && park_store_idle &&
      (( $1 < ${END:-0} - 900 )) && n=$(park_limit "$ROOT/base" "$1"); then
     (( TARGET_SLOTS + n <= 54 )) || n=$(( 54 - TARGET_SLOTS ))
     # (a copy renewed at the highest number must be a sparse one too)
@@ -61,8 +71,9 @@ park_moves() {
 park_copy_allowed() {  # $1 slot
   local d n=0 s
   park_on && [[ ! -d $ROOT/base_$1 ]] || return 0
-  for d in "$ROOT"/base_[0-9]*; do [[ ! -d $d ]] || n=$(( n + 1 )); done
+  # (those on their way first: one that appears meanwhile counts twice, never not at all)
   for s in "${!SYNC_PIDS[@]}"; do [[ -d $ROOT/base_$s ]] || n=$(( n + 1 )); done
+  for d in "$ROOT"/base_[0-9]*; do [[ ! -d $d ]] || n=$(( n + 1 )); done
   (( n < TARGET_SLOTS ))
 }
 
@@ -73,6 +84,7 @@ park_worker() {
   local root=${GITHUB_WORKSPACE:-} n="" at="" leader="" i fd
   [[ -f $Q/req/$RID && ! -f $Q/res/$RID ]] && { read -r leader < "$Q/req/.ah.$RID"; } 2>/dev/null &&
     [[ $leader =~ ^[1-9][0-9]*$ && $leader != "$$" ]] && kill -0 "$leader" 2>/dev/null || return 1
+  [[ ! -e $root/writer-block-main && ! -e $root/writer-has-claims ]] || return 1   # (before the dispatcher's next pass)
   { read -r n at < "$root/park-open"; } 2>/dev/null && [[ $n =~ ^[1-9][0-9]?$ && $at =~ ^[1-9][0-9]{9}$ ]] &&
     (( n <= 28 && $(date +%s) - at <= 60 )) || return 1
   [[ $PWD == "$root"/work_* && -L base && -d $root/base/tools ]] && mkdir -p "$root/park-leases" || return 1
@@ -88,6 +100,7 @@ park_worker() {
   (( ! ${THIN:-0} )) || thin_forget
   if ! { ln -sfn "$root/base" base.shared && mv -T base.shared base; }; then exec {fd}>&-; return 1; fi
   THIN=0   # (nothing here may write to that checkout: the EXIT trap forgets nothing more)
+  rm -f intake-evidence   # (nor tools/publisher_offer.sh, whose head fetch needs this file)
   : > parked || :
 }
 # Only waits. The result comes from the leader; with no leader and no publisher at all for PARK_IDLE seconds the request

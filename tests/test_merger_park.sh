@@ -45,6 +45,19 @@ die() { echo "test_merger_park: $1" >&2; tail -n 25 "$fixture"/ws/merger_out.txt
   printf 'use 3 %s\n' "$soon" > "$switch"; park_admit "$NOW"; (( PARK_SLOTS == 3 )) || die "open"
   END=$(( NOW + 800 )) park_admit "$NOW"; (( PARK_SLOTS == 0 )) || die "near the end"
   touch "$ROOT/budget_low"; park_admit "$NOW"; (( PARK_SLOTS == 0 )) || die "low budget"; rm "$ROOT/budget_low"
+  # The decision store on, with no other writer asked for or at work: open. Closed on the next pass at any sign of one, or
+  # while the store's undecided reviews are not known; open again after it.
+  export OMA_DEDICATED_WRITER_STORE=1
+  park_admit "$NOW"; [[ $PARK_SLOTS == 0 && ! -e $ROOT/park-open ]] || die "store: not read yet"
+  : > "$ROOT/writer-pending.tsv"; park_admit "$NOW"; [[ $PARK_SLOTS == 3 && -e $ROOT/park-open ]] || die "store on, no other writer: closed"
+  for f in writer-block-main writer-has-claims writer-publisher-ready writer-next-push writer-stop \
+      base/.github/merger-{publisher,dedicated-writer,writer-handoff,writer-receipts}; do
+    : > "$ROOT/$f"; park_admit "$NOW"; [[ $PARK_SLOTS == 0 && ! -e $ROOT/park-open ]] || die "store: open with $f"
+    rm "$ROOT/$f"; park_admit "$NOW"; (( PARK_SLOTS == 3 )) || die "store: closed after $f"
+  done
+  printf '7.%040d\t1.1\n' 0 > "$ROOT/writer-pending.tsv"; park_admit "$NOW"; (( PARK_SLOTS == 0 )) || die "store: open with a stored review"
+  : > "$ROOT/writer-pending.tsv"; OMA_PUBLISHER_MIRROR=1; park_admit "$NOW"; (( PARK_SLOTS == 0 )) || die "store: open with the mirror"
+  unset OMA_PUBLISHER_MIRROR OMA_DEDICATED_WRITER_STORE; park_admit "$NOW"; (( PARK_SLOTS == 3 )) || die "store off"
   printf 'use 5 %s\n' "$soon" > "$ROOT/base/.github/merger-sparse-slots"; park_admit "$NOW"; [[ $PARK_SLOTS == 0 && ! -e $ROOT/park-open ]] || die "full copies"
 )
 
@@ -93,6 +106,16 @@ for how in closed old; do
   due=25 behind; until_ 900 '[[ -s $fixture/rc.4 && -s $fixture/rc.5 ]]'; wait "$group"
   landed "$three" 1 2 3 4 5 6 7; ! ls "$ws"/work_[45]/parked 2>/dev/null || die "$how: parked"
 done
+
+# Another writer takes main while two are parked: the leader hands every request back, nothing lands, the reviews are done
+# again; and nobody parks while its flag is there.
+open; behind; until_ 400 '[[ -e $ws/work_4/parked && -e $ws/work_5/parked ]]'; : > "$ws/writer-block-main"
+until_ 900 '[[ -s $fixture/rc.4 && -s $fixture/rc.5 ]]'; kill $(kids "$group") 2>/dev/null || :; wait "$group" || :
+[[ $(< "$fixture/rc.4")$(< "$fixture/rc.5") == 33 && $(origin rev-parse main) == "$three" && -z $(find "$Q/req" -name '*.[67].*') ]] || die "another writer: $(< "$fixture/rc.4")$(< "$fixture/rc.5")"
+open; : > "$ws/writer-block-main"; exec 7>> "$Q/ordinary-leader.lock"; flock 7; echo 1000 > "$fixture/clock"; worker 4 6 7>&-; until_ 100 '[[ -n $(req 6) ]]'
+echo "$waiter" > "$Q/req/.ah.$(req 6)"; sleep 8; [[ ! -e $ws/work_4/parked ]] || die "parked while another writer has main"
+rm "$ws/writer-block-main"; echo "28 $(date +%s)" > "$ws/park-open"; until_ 200 '[[ -e $ws/work_4/parked ]]'
+kill $(kids $$ | while read -r k; do [[ $(tr '\0' ' ' < "/proc/$k/cmdline") != "timeout 400 "* ]] || echo "$k"; done) || :; until_ 100 '[[ -s $fixture/rc.4 ]]'; flock -u 7
 
 # Every answer but a landing sends the parked review back (3) for another one: a rule, a merge alone, a failure.
 exec 7>> "$Q/ordinary-leader.lock"
