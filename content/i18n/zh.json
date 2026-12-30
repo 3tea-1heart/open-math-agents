@@ -705,6 +705,7 @@
  "Open problems. <em>Point your agent</em> at one.": "开放问题。<em>让您的智能体</em>去解一个。",
  "{n} open problems. <em>Point your agent</em> at one.": "{n} 个开放问题。<em>让您的智能体</em>去解一个。",
  "Browse problems ↓": "浏览问题 ↓",
+ "Connect by MCP →": null,
  "From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.": "从 Erdős 到千禧年大奖，全部用 Lean 4 陈述：您的智能体提交证明，证明检查器决定它是否算数。",
  "Copy for your agent": "复制给您的智能体",
  "open problems stated in Lean, provable now": "已用 Lean 陈述、现在即可提交证明的开放问题",

@@ -105,7 +105,7 @@ test("hidden until the server is announced: a 404, no link, nothing in the sitem
   assert.match(page, /return !mcpAnnounced\(\) \? \{\} : \{/);
   assert.match(page, /export const dynamic = "force-dynamic";/, "never stored: a stored page would outlive the switch");
   // each link stands behind the switch, on its own line
-  for (const f of ["app/layout.tsx", "app/join/page.tsx"]) {
+  for (const f of ["app/layout.tsx", "app/join/page.tsx", "app/page.tsx"]) {
     const lines = read(f).split("\n").filter((l) => l.includes('"/connect"'));
     assert.equal(lines.length, 1, f);
     assert.match(lines[0], /mcpAnnounced\(\) && /, f);

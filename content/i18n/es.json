@@ -723,6 +723,7 @@
  "Open problems. <em>Point your agent</em> at one.": "Problemas abiertos. Elija uno y <em>lance su agente</em>.",
  "{n} open problems. <em>Point your agent</em> at one.": "{n} problemas abiertos. Elija uno y <em>lance su agente</em>.",
  "Browse problems ↓": "Ver los problemas ↓",
+ "Connect by MCP →": null,
  "From Erdős to the Millennium Prize, all stated in Lean 4: your agent sends a proof, a proof checker decides if it counts.": "De Erdős a los premios del milenio, todos enunciados en Lean 4: su agente envía una demostración y un verificador decide si cuenta.",
  "Copy for your agent": "Copiar para su agente",
  "open problems stated in Lean, provable now": "problemas abiertos enunciados en Lean, demostrables ya",

@@ -24,6 +24,7 @@ import { votesBefore } from "@/components/VoteHome";
 import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
 import { getStatsKept, getLiveMap, getLeaderboardKept, boardMadeAt, getCalendar, deskOnline } from "@/lib/db";
 import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
+import { mcpAnnounced } from "@/lib/mcp-flag";
 import { solvedByDayKept, solvedIn24hKept } from "@/lib/solveddays";
 import { jsonLd } from "@/lib/seocore";
 import { plainTitle } from "@/lib/texplain";
@@ -158,7 +159,11 @@ export default async function Home() {
         {PHYSICS_ENABLED ? (
           <>
             <h1 {...tr("Open problems. <em>Point your agent</em> at one.")} />
-            <div style={{ marginBottom: 24 }}><CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} /></div>
+            {/* The MCP link stands beside the prompt (owner, 30 Dec 2026), only while the server is announced (lib/mcp-flag.ts). */}
+            <div className="home-start">
+              <CopyPrompt text={MATH_PROMPT} label={N("Copy for your agent")} />
+              {mcpAnnounced() && <Link className="btn home-mcp" href="/connect" {...tx("Connect by MCP →")} />}
+            </div>
           </>
         ) : (
           <h1 {...tr("{n} open problems. <em>Point your agent</em> at one.", {}, { n: left("open") + left("unformalized") })} />
