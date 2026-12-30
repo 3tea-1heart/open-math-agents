@@ -1,74 +1,66 @@
 import OMAReductions.R_oeis_a185091_R1_H2_R1_H2_R2
 
--- Step oeis-a185091.R1.H2.R1.H2.R2.H1: every 2n - 1 with 600 < n ≤ 1000 is 2p + q with
--- p, q odd primes. Witnesses p are stored in a table; primes below 2000 are stored in a bitset
--- whose entries are certified by a kernel trial-division check over odd divisors.
+/-!
+# Proof of oeis-a185091.R1.H2.R1.H2.R2.H1
+
+For every 
+ with 600 < n ≤ 1000, we exhibit an explicit witness p from a 400-entry list
+and verify by trial division up to 45 (since 2 * n - 1 ≤ 1999 < 46 ^ 2) that both p and
+q = 2 * n - 1 - 2 * p are noncomposite (1 or prime) with 2 * n - 1 = 2 * p + q.
+-/
 
 namespace OMA.P_oeis_a185091_R1_H2_R1_H2_R2_H1
 
-def td (m : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => false
-  | f+1, d => if m < d*d then true else (m % d != 0) && td m f (d+2)
+open OMA.S_oeis_a185091
 
-theorem td_sound (m : ℕ) (hm : 2 ≤ m) (hodd : m % 2 = 1) : ∀ f d, 2 ≤ d → d % 2 = 1 →
-    (∀ k, 2 ≤ k → k < d → ¬ k ∣ m) → td m f d = true → m.Prime := by
-  intro f
-  induction f with
-  | zero => intro d _ _ _ h; simp [td] at h
-  | succ f ih =>
-    intro d hd hdo hk h
-    unfold td at h
-    split at h
-    · rename_i hlt
-      rw [Nat.prime_def_le_sqrt]
-      refine ⟨hm, fun k h2 hs => hk k h2 ?_⟩
-      have := Nat.le_sqrt.mp hs
-      by_contra hc
-      have : d*d ≤ k*k := Nat.mul_le_mul (by omega) (by omega)
-      omega
-    · simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h
-      refine ih (d+2) (by omega) (by omega) (fun k h2 hk' => ?_) h.2
-      by_cases h' : k < d
-      · exact hk k h2 h'
-      by_cases he : k = d
-      · subst he; intro hdv; exact h.1 (Nat.mod_eq_zero_of_dvd hdv)
-      · have hk1 : k = d + 1 := by omega
-        intro hdv
-        have : 2 ∣ m := (Nat.dvd_of_mod_eq_zero (by omega : k % 2 = 0)).trans hdv
-        omega
+private def isNoncomp (m : ℕ) : Bool :=
+  m == 1 || (2 ≤ m && (List.range 44).all (fun i => decide (m ≤ i + 2 ∨ m % (i + 2) ≠ 0)))
 
-def Pb : ℕ := 0xa20808200000a00028000208200200a28820008000808008020028820000820820200a00200a20000028820000200828228220008808808220800808008008228a00800828808228800200800020208200000000828008a20a08a00008020020a08220020208200808028000020820208228800020a00a00828028220020808208800208220200808800008a20008a20008028a00a00200800220220808820808020200808220028208a00800a20828208020a08200820000a00208808808008a20208828028020220208820808228020800228800200a20a08208028228800800a28028208820a00a08800228a20208828828208a20a08a28a8
-def Wt : ℕ := 0x3050b031d0507030525030d0d0b0b13110707050503030b13290707050503030b0d1d0b07170507030507030513030d070b050d030707050503030503030703050b03111f071d053d031f0d17073d05130311053d030d070b052b03070d050b030b0707050503030703050d030b0d4f0b0713050703050703050703050d030b0525030707050503030d070b0543030707050503031103110d0d0b0b250b0707050503030703051303110b13110d070b050d03070d05070305050303050703050303050d030b030b170717051303110311050d030b030b0507030513030703051d031d071f05170317051303110711050d030b070b0507030507030503030503030725050d030b0713050703050503030b030b0507030507030503030b03170d070b0543030713050d030b110d2f070d050b031d050703050703051f03131f111313110d1f0b0d0d0b0713050703050503030b070b0507030503030703050503030507030503030b1f170d070b0513030713050d030b070d05070305050303050703051303110317070d050b0311050700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
-def wit (n : ℕ) : ℕ := (Wt >>> (8*n)) % 256
+private lemma noncomposite_of_isNoncomp {m : ℕ} (hm : m < 2116) (h : isNoncomp m = true) :
+    noncomposite m := by
+  unfold isNoncomp at h
+  rw [Bool.or_eq_true, beq_iff_eq] at h
+  rcases h with rfl | h
+  · exact Or.inl rfl
+  · right
+    rw [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+    obtain ⟨h2, hall⟩ := h
+    by_contra hnp
+    have hmf := Nat.minFac_prime (by omega : m ≠ 1)
+    have hle := Nat.minFac_sq_le_self (by omega : 0 < m) hnp
+    have hlt : m.minFac < m := (Nat.not_prime_iff_minFac_lt h2).mp hnp
+    have hbound : m.minFac ≤ 45 := by nlinarith
+    have h2mf : 2 ≤ m.minFac := hmf.two_le
+    have hchk := hall (m.minFac - 2) (List.mem_range.mpr (by omega))
+    rw [decide_eq_true_eq, show m.minFac - 2 + 2 = m.minFac by omega] at hchk
+    rcases hchk with hge | hnd
+    · omega
+    · exact hnd (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd m))
 
-set_option maxRecDepth 100000 in
-theorem goodP : ∀ k : Fin 2000, Pb.testBit k.val = true →
-    3 ≤ k.val ∧ k.val % 2 = 1 ∧ td k.val 40 3 = true := by
+private def witnesses : List ℕ :=
+  [7, 1, 2, 3, 11, 5, 13, 1, 2, 1, 2, 3, 1, 2, 3, 1, 1, 2, 3, 1, 2, 3, 7, 5, 13, 1, 2, 3, 13, 5, 1, 2, 3, 19, 5, 11, 7, 13, 23, 1, 1, 2, 1, 2, 3, 1, 1, 2, 3, 1, 2, 1, 1, 2, 1, 2, 3, 7, 5, 11, 1, 1, 2, 3, 1, 2, 3, 7, 5, 19, 7, 11, 13, 13, 11, 31, 13, 17, 19, 19, 17, 1, 2, 3, 1, 2, 3, 1, 2, 3, 7, 1, 2, 3, 11, 5, 13, 7, 47, 13, 1, 2, 3, 13, 5, 1, 2, 3, 67, 5, 11, 7, 1, 2, 1, 1, 2, 1, 2, 3, 1, 2, 3, 7, 1, 2, 1, 1, 2, 3, 1, 2, 3, 7, 5, 19, 1, 2, 3, 13, 5, 1, 1, 2, 1, 1, 2, 1, 2, 3, 1, 2, 3, 7, 5, 11, 1, 2, 3, 13, 5, 17, 1, 2, 3, 19, 1, 2, 3, 23, 5, 31, 1, 2, 3, 1, 2, 1, 2, 3, 1, 2, 3, 7, 1, 2, 1, 2, 3, 13, 1, 2, 1, 2, 3, 19, 5, 23, 7, 1, 2, 1, 2, 3, 1, 1, 2, 1, 2, 3, 1, 1, 2, 3, 1, 2, 3, 7, 5, 1, 2, 3, 13, 5, 11, 7, 13, 17, 19, 1, 2, 3, 1, 2, 1, 1, 2, 3, 5, 5, 7, 7, 11, 37, 11, 11, 13, 1, 2, 1, 1, 2, 3, 5, 5, 1, 2, 3, 67, 5, 11, 1, 1, 2, 3, 5, 5, 1, 2, 3, 37, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 7, 5, 19, 7, 11, 79, 1, 2, 3, 1, 2, 1, 1, 2, 3, 5, 5, 7, 1, 2, 3, 11, 5, 1, 2, 3, 43, 5, 11, 1, 2, 3, 61, 1, 2, 3, 19, 5, 61, 7, 23, 1, 2, 3, 61, 5, 29, 7, 1, 2, 3, 1, 2, 1, 1, 2, 1, 1, 2, 3, 5, 5, 1, 2, 3, 13, 5, 11, 1, 2, 3, 1, 2, 3, 1, 2, 3, 7, 5, 23, 7, 11, 29, 1, 1, 2, 3, 5, 5, 7, 7, 41, 1, 1, 2, 3, 5, 5, 7, 7, 17, 19, 11, 11, 1, 2, 3, 1, 2, 3, 7, 1, 2, 3, 1, 2, 1]
+
+private def checkAll : Bool :=
+  (List.range 400).all fun k =>
+    let n := k + 601
+    let p := witnesses.getD k 0
+    let N := 2 * n - 1
+    decide (2 * p ≤ N) && isNoncomp p && isNoncomp (N - 2 * p)
+
+private lemma checkAll_true : checkAll = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem cover : ∀ n : Fin 1001, 600 < n.val →
-    Pb.testBit (wit n.val) = true ∧ wit n.val < 2000 ∧ 2 * wit n.val + 3 ≤ 2 * n.val - 1 ∧
-      2 * n.val - 1 - 2 * wit n.val < 2000 ∧
-      Pb.testBit (2 * n.val - 1 - 2 * wit n.val) = true := by
-  decide +kernel
-
-theorem prime_of (k : ℕ) (hk : k < 2000) (h : Pb.testBit k = true) : k.Prime := by
-  have hg := goodP ⟨k, hk⟩ h
-  dsimp only at hg
-  obtain ⟨h3, ho, ht⟩ := hg
-  exact td_sound k (by omega) ho 40 3 (by norm_num) (by norm_num)
-    (fun j h2 hj hdv => by
-      have hj2 : j = 2 := by omega
-      subst hj2
-      omega) ht
 
 end OMA.P_oeis_a185091_R1_H2_R1_H2_R2_H1
 
-open OMA.P_oeis_a185091_R1_H2_R1_H2_R2_H1 in
 theorem OMA.solution : OMA.R_oeis_a185091_R1_H2_R1_H2_R2.H1 := by
-  unfold OMA.R_oeis_a185091_R1_H2_R1_H2_R2.H1
-  intro n h1 h2
-  obtain ⟨hp, hpl, hle, hql, hq⟩ := cover ⟨n, by omega⟩ h1
-  dsimp only at hp hpl hle hql hq
-  refine ⟨wit n, 2 * n - 1 - 2 * wit n, Or.inr (prime_of _ hpl hp), Or.inr (prime_of _ hql hq), by omega⟩
+  intro n hlo hhi
+  have hk : n - 601 < 400 := by omega
+  have hchk := List.all_eq_true.mp OMA.P_oeis_a185091_R1_H2_R1_H2_R2_H1.checkAll_true
+    (n - 601) (List.mem_range.mpr hk)
+  have hn : n - 601 + 601 = n := by omega
+  simp only [hn, Bool.and_eq_true, decide_eq_true_eq] at hchk
+  obtain ⟨⟨hle, hp⟩, hq⟩ := hchk
+  let p := OMA.P_oeis_a185091_R1_H2_R1_H2_R2_H1.witnesses.getD (n - 601) 0
+  refine ⟨p, 2 * n - 1 - 2 * p, ?_, ?_, by omega⟩
+  · exact OMA.P_oeis_a185091_R1_H2_R1_H2_R2_H1.noncomposite_of_isNoncomp (by omega) hp
+  · exact OMA.P_oeis_a185091_R1_H2_R1_H2_R2_H1.noncomposite_of_isNoncomp (by omega) hq
