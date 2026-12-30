@@ -468,7 +468,9 @@ private theorem base_eq_45 {T : Finset ℕ} (hT : T ⊆ primes45.toFinset) :
 
 private def weights45 : List ℕ := primes45.map (fun p => p ^ 4 / 240)
 
-private def mask11M : ℕ := widePow 11000000 - 1
+private def B11M : ℕ := 11000000
+
+private def mask11M : ℕ := widePow B11M - 1
 
 private def tbl45 : List ℕ := tableWide 11000000 31 weights45
 
@@ -479,14 +481,15 @@ private def termFor (tbl : List ℕ) (r a : ℕ) : ℕ :=
 private def resWordWith (tbl : List ℕ) (r : ℕ) : ℕ :=
   offs.foldl (fun acc a => acc ||| termFor tbl r a) 0
 
-private theorem mask11M_lt : mask11M < 2 ^ 11000000 := by
+private theorem mask11M_lt : mask11M < 2 ^ B11M := by
   rw [mask11M, widePow_eq]
-  exact Nat.sub_lt (Nat.two_pow_pos 11000000) (by decide)
+  exact Nat.sub_lt (Nat.two_pow_pos B11M) (by decide)
 
 private theorem mask11M_testBit (q : ℕ) : mask11M.testBit q = decide (q < 11000000) := by
   rw [mask11M, widePow_eq, Nat.testBit_two_pow_sub_one]
+  rfl
 
-private theorem and_mask11M_lt (x : ℕ) : x &&& mask11M < 2 ^ 11000000 :=
+private theorem and_mask11M_lt (x : ℕ) : x &&& mask11M < 2 ^ B11M :=
   Nat.and_le_right.trans_lt mask11M_lt
 
 private theorem foldl_or_testBit (l : List ℕ) (f : ℕ → ℕ) (acc q : ℕ) :
@@ -510,14 +513,14 @@ private theorem foldl_or_lt (l : List ℕ) (f : ℕ → ℕ) (B acc : ℕ)
       (fun b hb => hf b (by simp [hb]))
 
 private theorem resWord_lt (tbl : List ℕ) (r : ℕ) :
-    resWordWith tbl r < 2 ^ 11000000 := by
+    resWordWith tbl r < 2 ^ B11M := by
   apply foldl_or_lt
-  · exact Nat.two_pow_pos 11000000
+  · exact Nat.two_pow_pos B11M
   · intro a _
     dsimp only [termFor]
     split
     · exact and_mask11M_lt _
-    · exact Nat.two_pow_pos 11000000
+    · exact Nat.two_pow_pos B11M
 
 private theorem tbl45_testBit {k q : ℕ} (hk : k ≤ 31) (hq : q < 11000000) :
     (tbl45[k]?.getD 0).testBit q = true ↔
@@ -616,7 +619,7 @@ private theorem missing_eq (r : ℕ) (hr : r < 240) :
     ((Finset.range 11000000).filter (fun q => ¬ OMA.S_oeis_a121571.Rep (240 * q + r))).card =
       11000000 - ones 11000000 (resWordWith tbl45 r) := by
   let w := resWordWith tbl45 r
-  have hfit : w < 2 ^ 11000000 := resWord_lt tbl45 r
+  have hfit : w < 2 ^ B11M := resWord_lt tbl45 r
   have hrep : ((Finset.range 11000000).filter (fun q => OMA.S_oeis_a121571.Rep (240 * q + r))).card =
       w.bitIndices.toFinset.card := by
     apply congrArg Finset.card
@@ -627,11 +630,11 @@ private theorem missing_eq (r : ℕ) (hr : r < 240) :
       exact rep_iff_resWord hr hq
     · simp only [hq, false_and, false_iff]
       intro hbit
-      have hlt : w < 2 ^ q := lt_of_lt_of_le hfit (Nat.pow_le_pow_right (by decide) (by omega))
+      have hlt : w < 2 ^ q := lt_of_lt_of_le hfit (Nat.pow_le_pow_right (by decide) (by dsimp [B11M]; omega))
       rw [Nat.testBit_lt_two_pow hlt] at hbit
       exact Bool.false_ne_true hbit
   rw [List.toFinset_card_of_nodup (Nat.bitIndices_nodup (n := w)),
-    ← ones_eq 11000000 w hfit (by decide)] at hrep
+    ← ones_eq B11M w hfit (by decide)] at hrep
   have hsum := (Finset.range 11000000).card_filter_add_card_filter_not
     (fun q => OMA.S_oeis_a121571.Rep (240 * q + r))
   rw [card_range, hrep] at hsum
