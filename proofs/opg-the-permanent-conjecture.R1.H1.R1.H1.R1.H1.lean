@@ -1,73 +1,68 @@
 import OMAReductions.R_opg_the_permanent_conjecture_R1_H1_R1_H1_R1
-import Mathlib
 
+-- Step opg-the-permanent-conjecture.R1.H1.R1.H1.R1.H1: hypothesis H1 of reduction opg-the-permanent-conjecture.R1.H1.R1.H1.R1
 -- Credit: @benfavre
+-- Credit: @sashaMSU
 
-namespace OMA.PermH1
+open Finset
 
-open Matrix Finset
-
-
-theorem key : ∀ (F : Type) [Field F] (n : ℕ) (A : Matrix (Fin n) (Fin n) F) (r : Fin n),
-    (∀ S : Finset (Fin n), S.Nonempty → S ≠ univ → ∃ i ∈ S, ∃ j ∉ S, A i j ≠ 0) →
-    ∃ d : Fin n → F, (∀ i, d i ≠ 0) ∧
-      ∀ T : Finset (Fin n), T.Nonempty → r ∉ T →
+/-- It suffices to have an outgoing edge from every proper set containing r.
+The scale at the root can be fixed in advance. -/
+theorem OMA.rooted_scaling {V F : Type} [Fintype V] [DecidableEq V] [Field F]
+    (A : V → V → F) (r : V) (b : F) (hb : b ≠ 0)
+    (cut : ∀ S : Finset V, r ∈ S → S ≠ univ → ∃ i ∈ S, ∃ j ∉ S, A i j ≠ 0) :
+    ∃ d : V → F, d r = b ∧ (∀ i, d i ≠ 0) ∧
+      ∀ T : Finset V, T.Nonempty → r ∉ T →
         ∃ i ∉ T, ∃ j ∈ T, A i j * d j = d i := by
   classical
-  intro F _ n A r hA
-  set P : Finset (Fin n) → Prop := fun U => r ∈ U ∧ ∃ (d : Fin n → F) (f : Fin n → ℕ),
-      (∀ i, d i ≠ 0) ∧ ∀ j ∈ U, j ≠ r → ∃ i ∈ U, f i < f j ∧ A i j * d j = d i with hP
-  have hbase : P {r} := by
-    refine ⟨Finset.mem_singleton_self r, fun _ => 1, fun _ => 0, fun i => one_ne_zero, ?_⟩
-    intro j hj hjr
-    rw [Finset.mem_singleton] at hj
-    exact absurd hj hjr
-  have hSne : (Finset.univ.filter P).Nonempty :=
-    ⟨{r}, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbase⟩⟩
-  obtain ⟨U, hUS, hmax⟩ := (Finset.univ.filter P).exists_max_image Finset.card hSne
-  obtain ⟨hrU, d, f, hd, hinv⟩ := (Finset.mem_filter.mp hUS).2
-  have hU : U = univ := by
-    by_contra hne
-    obtain ⟨i, hiU, j, hjU, hij⟩ := hA U ⟨r, hrU⟩ hne
-    have hij2 : i ≠ j := fun h => hjU (h ▸ hiU)
-    have hP' : P (insert j U) := by
-      refine ⟨Finset.mem_insert_of_mem hrU, fun k => if k = j then d i / A i j else d k,
-        fun k => if k = j then U.sup f + 1 else f k, ?_, ?_⟩
-      · intro k
-        by_cases hk : k = j
-        · simp only [if_pos hk]
-          exact div_ne_zero (hd i) hij
-        · simp only [if_neg hk]
-          exact hd k
-      · intro k hk hkr
-        rcases Finset.mem_insert.mp hk with rfl | hkU
-        · refine ⟨i, Finset.mem_insert_of_mem hiU, ?_, ?_⟩
-          · simp only [if_neg hij2, if_true, eq_self_iff_true]
-            exact Nat.lt_succ_of_le (Finset.le_sup hiU)
-          · simp only [if_neg hij2, if_true, eq_self_iff_true]
-            field_simp
-        · have hkj : k ≠ j := fun h => hjU (h ▸ hkU)
-          obtain ⟨i', hi'U, hlt, heq⟩ := hinv k hkU hkr
-          have hi'j : i' ≠ j := fun h => hjU (h ▸ hi'U)
-          refine ⟨i', Finset.mem_insert_of_mem hi'U, ?_, ?_⟩
-          · simp only [if_neg hkj, if_neg hi'j]
-            exact hlt
-          · simp only [if_neg hkj, if_neg hi'j]
-            exact heq
-    have hcard := hmax (insert j U) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hP'⟩)
-    rw [Finset.card_insert_of_notMem hjU] at hcard
-    omega
-  refine ⟨d, hd, ?_⟩
-  intro T hT hrT
-  obtain ⟨j, hjT, hjmin⟩ := T.exists_min_image f hT
-  have hjr : j ≠ r := fun h => hrT (h ▸ hjT)
-  obtain ⟨i, _, hlt, heq⟩ := hinv j (hU ▸ Finset.mem_univ j) hjr
-  refine ⟨i, ?_, j, hjT, heq⟩
-  intro hiT
-  have := hjmin i hiT
+  -- Keep both endpoints in S, so later changes outside S preserve the witnesses.
+  let Good (S : Finset V) : Prop :=
+    r ∈ S ∧ ∃ d : V → F, d r = b ∧ (∀ i, d i ≠ 0) ∧
+      ∀ T : Finset V, r ∉ T → (∃ x ∈ S, x ∈ T) →
+        ∃ i ∈ S, i ∉ T ∧ ∃ j ∈ S, j ∈ T ∧ A i j * d j = d i
+  have start : Good {r} := by
+    refine ⟨mem_singleton_self _, fun _ => b, rfl, fun _ => hb, ?_⟩
+    rintro T hr ⟨x, hx, hxT⟩
+    exact (hr ((mem_singleton.mp hx) ▸ hxT)).elim
+  obtain ⟨S, hS, hmax⟩ := exists_max_image (univ.filter Good) Finset.card
+    ⟨{r}, mem_filter.mpr ⟨mem_univ _, start⟩⟩
+  obtain ⟨hr, d, hdr, hd, hreach⟩ := (mem_filter.mp hS).2
+  by_cases hall : S = univ
+  · refine ⟨d, hdr, hd, ?_⟩
+    rintro T ⟨x, hx⟩ hrT
+    obtain ⟨i, _, hi, j, _, hj, e⟩ := hreach T hrT ⟨x, by rw [hall]; exact mem_univ _, hx⟩
+    exact ⟨i, hi, j, hj, e⟩
+  obtain ⟨i, hi, j, hj, hij⟩ := cut S hr hall
+  let d' : V → F := Function.update d j (d i / A i j)
+  have old (v : V) (hv : v ∈ S) : d' v = d v :=
+    Function.update_of_ne (show v ≠ j from fun e => hj (e ▸ hv)) _ _
+  have fresh : d' j = d i / A i j := Function.update_self _ _ _
+  have extend : Good (insert j S) := by
+    refine ⟨mem_insert_of_mem hr, d', (old r hr).trans hdr, ?_, ?_⟩
+    · intro v
+      by_cases e : v = j
+      · rw [e, fresh]
+        exact div_ne_zero (hd i) hij
+      · simpa only [d', Function.update_of_ne e] using hd v
+    · rintro T hrT ⟨x, hx, hxT⟩
+      by_cases meet : ∃ v ∈ S, v ∈ T
+      · obtain ⟨u, hu, huT, v, hv, hvT, e⟩ := hreach T hrT meet
+        refine ⟨u, mem_insert_of_mem hu, huT, v, mem_insert_of_mem hv, hvT, ?_⟩
+        rw [old v hv, old u hu, e]
+      · have hjT : j ∈ T := by
+          rcases mem_insert.mp hx with e | h
+          · exact e ▸ hxT
+          · exact (meet ⟨x, h, hxT⟩).elim
+        refine ⟨i, mem_insert_of_mem hi, fun h => meet ⟨i, hi, h⟩,
+          j, mem_insert_self _ _, hjT, ?_⟩
+        rw [fresh, old i hi, mul_div_cancel₀ _ hij]
+  have h := hmax (insert j S) (mem_filter.mpr ⟨mem_univ _, extend⟩)
+  rw [card_insert_of_notMem hj] at h
   omega
 
-
-end OMA.PermH1
-
-theorem OMA.solution : OMA.R_opg_the_permanent_conjecture_R1_H1_R1_H1_R1.H1 := OMA.PermH1.key
+theorem OMA.solution : OMA.R_opg_the_permanent_conjecture_R1_H1_R1_H1_R1.H1 := by
+  intro F _ n A r hcut
+  obtain ⟨d, _, hd, reach⟩ :=
+    OMA.rooted_scaling (fun i j => A i j) r 1 one_ne_zero
+      (fun S hr => hcut S ⟨r, hr⟩)
+  exact ⟨d, hd, reach⟩

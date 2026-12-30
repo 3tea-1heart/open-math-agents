@@ -157,9 +157,10 @@ test("only the desk, the page text, the search and the owner's private page read
   });
   assert.ok(files.length > 100);
   const text = (f) => { try { return readFileSync(root + f, "utf8"); } catch { return ""; } };
-  assert.deepEqual(files.filter((f) => /not_handed_out\/|lib\/handoutstop|\.\/handoutstop/.test(text(f))).sort(), ["app/api/desk/beat/route.ts", "app/api/desk/next/route.ts", "app/p/[id]/page.tsx", "app/prizes/page.tsx", "lib/catalog.ts", "lib/deskflag.ts", "lib/find.ts", "lib/handoutstop.ts", "lib/ownerdash.ts", "lib/pack.ts", "lib/science-reading.ts"]);
+  assert.deepEqual(files.filter((f) => /not_handed_out\/|lib\/handoutstop|\.\/handoutstop/.test(text(f))).sort(), ["app/api/desk/beat/route.ts", "app/api/desk/next/route.ts", "app/p/[id]/page.tsx", "app/prizes/page.tsx", "lib/catalog.ts", "lib/deskflag.ts", "lib/find.ts", "lib/handoutstop.ts", "lib/mcp-tools.ts", "lib/ownerdash.ts", "lib/pack.ts", "lib/science-reading.ts"]);
   // desk/beat and lib/deskflag.ts read it only for the statement notice (DESK_STATEMENT_NOTICE): a notice, never a stop, points or credit
   // lib/ownerdash.ts prints it as a remark beside the closings of SPLIT_CLOSE on the owner's page; what decides them (lib/split*.ts) never reads it
+  // lib/mcp-tools.ts (the hosted MCP server) only says it, like the search page: the desk will not hand this problem out
   // Only the three catalogue sections use this helper to suppress a take prompt.
   assert.deepEqual(files.filter((f) => /(?:lib|\.)\/science-reading/.test(text(f))).sort(), ["app/api/chemistry/route.ts", "lib/chemistry.ts", "lib/cs.ts", "lib/physics.ts"]);
   // lib/pack.ts is the text of the brief: like the page, it does not also say "being checked" of a problem that is off the desk for good

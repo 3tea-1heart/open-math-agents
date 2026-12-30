@@ -10,11 +10,12 @@ import OMAReductions.R_oeis_a073330_R2_H1_R1_H2_R1
 /-!
 To evaluate ⌊π n⌋ use the integer quotient from Mathlib's lower decimal
 bound on π. Check that the upper bound stays below the next integer at
-each step actually needed. All odd starts through 600 reach an even
-value within twelve steps.
+each step actually needed. Odd starts in (300,600] reach an even value
+in at most eleven steps. The start 317 needs all eleven.
 -/
 
-namespace PiOddRuns
+-- Credit: @benfavre
+-- Source: https://lefttosolve.com/r/176737
 
 private def low : ℕ := 314159265358979323846
 private def den : ℕ := 10 ^ 20
@@ -22,28 +23,15 @@ private def step (n : ℕ) : ℕ := low * n / den
 
 private lemma floor_eq (n : ℕ) (h : (low + 1) * n < (step n + 1) * den) :
     ⌊Real.pi * (n : ℝ)⌋₊ = step n := by
-  have hd : (0 : ℝ) < den := by norm_num [den]
-  have h₁ : (low : ℝ) / den ≤ Real.pi := by
-    apply le_trans _ Real.pi_gt_d20.le
-    norm_num [low, den]
-  have h₂ : Real.pi ≤ ((low : ℝ) + 1) / den := by
-    apply le_trans Real.pi_lt_d20.le
-    norm_num [low, den]
+  have a : (step n : ℝ) * den ≤ (low : ℝ) * n := by
+    exact_mod_cast Nat.div_mul_le_self (low * n) den
+  have b : ((low : ℝ) + 1) * n < ((step n : ℝ) + 1) * den := by exact_mod_cast h
+  have hn : (0 : ℝ) ≤ n := by positivity
+  have l := mul_le_mul_of_nonneg_right Real.pi_gt_d20.le hn
+  have u := mul_le_mul_of_nonneg_right Real.pi_lt_d20.le hn
+  norm_num [low, den] at a b l u
   apply (Nat.floor_eq_iff (by positivity : 0 ≤ Real.pi * (n : ℝ))).mpr
-  constructor
-  · calc
-      (step n : ℝ) ≤ (low : ℝ) * n / den := by
-        apply (le_div_iff₀ hd).mpr
-        exact_mod_cast (Nat.div_mul_le_self (low * n) den)
-      _ = (low : ℝ) / den * n := (div_mul_eq_mul_div _ _ _).symm
-      _ ≤ Real.pi * n := mul_le_mul_of_nonneg_right h₁ (by positivity)
-  · calc
-      Real.pi * n ≤ ((low : ℝ) + 1) / den * n :=
-        mul_le_mul_of_nonneg_right h₂ (by positivity)
-      _ = ((low : ℝ) + 1) * n / den := div_mul_eq_mul_div _ _ _
-      _ < (step n : ℝ) + 1 := by
-        apply (div_lt_iff₀ hd).mpr
-        exact_mod_cast h
+  constructor <;> linarith
 
 private def escapes : ℕ → ℕ → Bool
   | 0, n => n % 2 == 0
@@ -66,11 +54,7 @@ private lemma sound (b n : ℕ) (ok : escapes b n = true) :
     exact hr
 
 set_option maxRecDepth 4096 in
-private lemma all_starts : ∀ n : Fin 601, escapes 12 n.val = true := by
-  decide +kernel
-
-end PiOddRuns
-
 theorem OMA.solution : OMA.R_oeis_a073330_R2_H1_R1_H2_R1.H1 := by
-  intro n _ hn _
-  exact PiOddRuns.sound 12 n (PiOddRuns.all_starts ⟨n, Nat.lt_succ_of_le hn⟩)
+  intro n lo hi _
+  have ok : ∀ n ∈ List.range 601, 300 < n → escapes 11 n = true := by decide +kernel
+  exact sound 11 n (ok n (List.mem_range.mpr (by omega)) lo)

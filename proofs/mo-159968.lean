@@ -1,32 +1,37 @@
 import OMAStatements.S_mo_159968
-import Mathlib
 
 open OMA.S_mo_159968 Finset
 
-def c : Fin 5 → ℚ := ![12/13, 8/17, -15/17, -40/41, -9/41]
+-- Each pair (c i, s i) has squared norm 325. This makes every distance integral.
+def c := ![(15 : ℚ), 6, 18, -17, -6]
+def s := ![(10 : ℚ), 17, 1, 6, 17]
 
-def s : Fin 5 → ℚ := ![5/13, 15/17, 8/17, 9/41, 40/41]
-
-def Q (i j : Fin 5) := |c i * s j - s i * c j|
+def Q i j := |c i * s j - s i * c j|
 
 noncomputable def P (i : Fin 5) : Point := (↑(c i * s i), ↑(c i ^ 2))
 
-def d (A B : Cluster 5) := (A.product B).image fun x => Q x.1 x.2
+section
+variable (A B : Cluster 5)
 
-def q (A B : Cluster 5) := (∑ i ∈ A, ∑ j ∈ B, Q i j) / (#A * #B)
+def d := (A ×ˢ B).image λ x ↦ Q x.1 x.2
 
-def z (f : Fin 5 → ℚ) (A B : Cluster 5) := ((∑ i ∈ A, f i) / #A - (∑ i ∈ B, f i) / #B) ^ 2
+def q := (∑ i ∈ A, ∑ j ∈ B, Q i j) / (#A * #B)
 
-def L (j : Fin 5) (A B : Cluster 5) : ℚ :=
-  ![if h : (d A B).Nonempty then (d A B).min' h else 0, if h : (d A B).Nonempty then (d A B).max' h else 0, q A B, z (fun i => c i * s i) A B + z (fun i => c i ^ 2) A B, 2 * q A B - q A A - q B B] j
+def z (f : Fin 5 → ℚ) := ((∑ i ∈ A, f i) / #A - (∑ i ∈ B, f i) / #B) ^ 2
 
-theorem e i j : euclid (P i) (P j) = Q i j := by
+def L (j : Fin 5) : ℚ :=
+  let D := d A B
+  ![if h : D.Nonempty then D.min' h else 0, if h : D.Nonempty then D.max' h else 0, q A B, z A B (c*s) + z A B (c^2), 2 * q A B - q A A - q B B] j
+
+end
+
+lemma e i j : euclid (P i) (P j) = Q i j := by
   simp only [euclid, P, Q, Rat.cast_abs, ← Real.sqrt_sq_eq_abs]
   congr 1
   norm_cast
   decide +revert +kernel
 
-theorem K {j A B C D} (h : L j A B < L j C D) : link j P A B < link j P C D := by
+lemma K {j A B C D} (h : L A B j < L C D j) : link j P A B < link j P C D := by
   have m A B : meanDist P A B = q A B := by simp [meanDist, q, e]
   have t A B : distances P A B = (d A B).image (↑) := by simp [distances, d, image_image, Function.comp_def, e]
   fin_cases j <;>
@@ -37,16 +42,16 @@ theorem K {j A B C D} (h : L j A B < L j C D) : link j P A B < link j P C D := b
     | split_ifs at * <;> exact_mod_cast h
     | exact Real.sqrt_lt_sqrt (by positivity) (mod_cast h)
 
-theorem st {j a N} (A B) (r : Builds (link j P) (merge a A B) N) (h : A ∈ a ∧ B ∈ a ∧ A ≠ B ∧ ∀ C ∈ a, ∀ D ∈ a, C ≠ D → ¬(A = C ∧ B = D ∨ A = D ∧ B = C) → L j A B < L j C D) : Builds (link j P) a (insert (A ∪ B) N) :=
-  .step ⟨h.1, h.2.1, h.2.2.1, fun C x D y n t => K (h.2.2.2 C x D y n t)⟩ r
+lemma st {j a N} (A B) (r : Builds (link j P) (merge a A B) N) (h : A ∈ a ∧ B ∈ a ∧ A ≠ B ∧ ∀ C ∈ a, ∀ D ∈ a, C ≠ D → ¬(A = C ∧ B = D ∨ A = D ∧ B = C) → L A B j < L C D j) : Builds (link j P) a (insert (A ∪ B) N) :=
+  .step ⟨h.1, h.2.1, h.2.2.1, λ C x D y n t ↦ K (h.2.2.2 C x D y n t)⟩ r
 
-def m : Matrix (Fin 5) (Fin 4) (Cluster 5) := !![{2, 3}, {0}, {1}, {0, 2, 3}; {0}, {1}, {2, 3}, {4}; {0}, {1}, {4}, {0, 1}; {0}, {1}, {2, 3}, {0, 1}; {2, 3}, {0}, {1}, {4}]
+def m := !![({2, 3} : Cluster 5), {0}, {1}, {0, 2, 3}; {0}, {1}, {2, 3}, {4}; {0}, {1}, {4}, {0, 1}; {0}, {1}, {2, 3}, {0, 1}; {2, 3}, {0}, {1}, {4}]
 
 def G {n} : ℕ → Family n → Finset (Family n)
   | 0, _ => univ
-  | k + 1, a => if #a ≤ 1 then {∅} else (a ×ˢ a).biUnion fun x => if x.1 = x.2 then ∅ else (G k (merge a x.1 x.2)).image (insert (x.1 ∪ x.2))
+  | k + 1, a => if #a ≤ 1 then {∅} else (a ×ˢ a).biUnion λ x ↦ if x.1 = x.2 then ∅ else (G k (merge a x.1 x.2)).image (insert (x.1 ∪ x.2))
 
-theorem g {n s a T} (h : Builds (n := n) s a T) : ∀ k, T ∈ G k a := by
+lemma g {n s a T} (h : Builds (n := n) s a T) : ∀ k, T ∈ G k a := by
   induction h with
   | stop h => rintro (_ | k) <;> simp [G, h]
   | step w r i =>
@@ -68,10 +73,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_159968.main := by
   rotate_right
   · rintro n ⟨p, -, a, b, h, -, t, i, y⟩
     by_contra H
-    have := card_le_card_of_injOn t (s := univ) (fun j _ => g (y j) 3) fun x _ y _ e => i congr(insert _ $e)
+    have := card_le_card_of_injOn t (s := univ) (λ j _ ↦ g (y j) 3) λ x _ y _ e ↦ i congr(insert _ $e)
     have : ∀ a b : Fin n, a ≠ b → #(G 3 (merge (initial n) {a} {b})) < 5 := by
       simp at H
       clear * - H
       interval_cases n <;> decide +kernel
-    grind [this a b h, Finset.card_fin 5]
+    grind [this a b h, card_fin 5]
   all_goals decide +revert +kernel

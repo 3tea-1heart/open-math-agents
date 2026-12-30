@@ -775,7 +775,7 @@ if [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-writ
     begin_writer_handoff "$GITHUB_WORKSPACE" "$PWD/writer-waiting" "$LIMIT" || :
   fi
 fi
-trap 'rm -f -- "$Q/req/.$RID" "$Q/req/$RID" "$Q/req/.rq.$RID" "$Q/req/.t0.$RID" "$Q/res/.alone.$RID" "$PWD/writer-waiting" "$Q/req/.hd.$RID" "$Q/req/.pin.$RID"; (( ! ${THIN:-0} )) || thin_forget' EXIT
+trap 'rm -f -- "$Q/req/.$RID" "$Q/req/$RID" "$Q/req/.rq.$RID" "$Q/req/.t0.$RID" "$Q/res/.alone.$RID" "$PWD/writer-waiting" "$Q/req/.hd.$RID" "$Q/req/.pin.$RID" "$Q/req/.ah.$RID"; (( ! ${THIN:-0} )) || thin_forget' EXIT
 # Intake: this request's head is left to the leader's live read (HEAD_DEFERRED); the leader tells it apart (DEFER
 # "head", confirm_paced_refs) when that read does not show the head. Without the marker results are written as today.
 (( ! HEAD_DEFERRED )) || : > "$Q/req/.hd.$RID" || :
@@ -2614,12 +2614,13 @@ finish_group() {
 # for the lock to read its result, and a new leader that took the lock first held it through the whole next push gap
 # (1 Dec: at 300 s that came within ~90 s of the 900 s worker limit; landed merges then timed out and were redone).
 # 0: lock held; 1: result ready without the lock; 2: no lock and no result after 1200 s (the worker's limit).
-# 3: the file landed meanwhile (landed_while_waiting).
+# 3: the file landed meanwhile (landed_while_waiting). 4: parked (tools/merger_park.sh): no lead any more, only the result.
 wait_request_lock() {
   local fd=$1 waited=0
   until flock -w 5 "$fd"; do
     [ -f "$Q/res/$RID" ] && return 1
     ! landed_while_waiting || return 3
+    if (( fd == 7 )) && declare -F park_worker >/dev/null && park_worker; then return 4; fi
     waited=$(( waited + 5 ))
     (( waited < 1200 )) || return 2
   done
@@ -2636,7 +2637,12 @@ wait_main_lock() {
 shared_paced=0
 if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
   exec 7>> "$Q/ordinary-leader.lock" || fail "cannot open ordinary leader lock" 3
+  # Parking (.github/merger-park, open while the dispatcher says so), for an ordinary request only.
+  if [[ -f ${GITHUB_WORKSPACE:-}/park-open && $RID != .* && $RID != *.handoff && -r base/tools/merger_park.sh ]]; then
+    source base/tools/merger_park.sh || :
+  fi
 fi
+PARKED=0
 for (( ROUND=1; ROUND<=12; ROUND++ )); do
   if landed_while_waiting; then GOT=3; else wait_main_lock; GOT=$?; fi
   if (( GOT == 3 )); then
@@ -2646,6 +2652,7 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
     [[ $RID != *.handoff ]] || fail "handed-off review is still waiting for the writer" 3
     rm -f "$Q/req/$RID"; fail "main locked"
   fi
+  if (( GOT == 4 )); then PARKED=1; gm_tick gmparked; park_wait; fi
   LOCKED=0
   if (( GOT == 0 )); then LOCKED=1; [ -f "$Q/res/$RID" ] || lead; fi
   if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then flock -u 7; fi
@@ -2659,6 +2666,8 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
     if [[ $RID == *.handoff ]]; then
       case "$S" in JOURNALED|RULE|HOLD) ;; *) fail "handed-off review needs the ordinary retry queue" 3 ;; esac
     fi
+    # Every other answer needs a copy of main (its own landing recognised, a merge alone): the review is done again.
+    if (( PARKED )); then case "$S" in OK|JOURNALED|DEFER|HOLD) ;; *) fail "parked request (${S:-none}): reviewed again" 3 ;; esac; fi
     case "$S" in
       OK) echo "$X"; exit 0 ;;
       JOURNALED) : > writer-receipt.flag; echo "$X"; exit 0 ;;
@@ -2673,6 +2682,7 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
       *) (( ! alternate_head )) || fail "alternate head needs a freshly confirmed group" 3; merge_alone ;;
     esac
   fi
+  (( ! PARKED )) || fail "parked request without a result: reviewed again" 3
   (( LOCKED )) && flock -u 8
   if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
     # The outer verdict timeout bounds a wait. Keep the registered request

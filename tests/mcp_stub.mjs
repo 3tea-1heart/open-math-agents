@@ -21,7 +21,7 @@ const CARDS = [{ fieldLists: [["Number theory"]], meta: { counts: { open: 36, kn
 const LEASE_MS = 15 * 60_000;
 export const desk = globalThis.__mcpDesk = {
   problems: ROWS.map((r) => r[0]), solved: [], onMain: [], leases: [], events: [], crowd: {}, down: false, marksUnread: false, searchDown: false, calls: [], ip: null, submissions: { list: null, items: [] },
-  claim(problem, handle, ip) {
+  claim(problem, handle, ip, agent = null) {
     if (this.down) throw new Error("down");
     const now = Date.now(), live = this.leases.filter((l) => l.status === "active" && now - l.beat < LEASE_MS), same = (l) => l.handle.toLowerCase() === handle.toLowerCase();
     this.calls.push(["claim", problem, handle, ip]);
@@ -30,10 +30,10 @@ export const desk = globalThis.__mcpDesk = {
     if (live.filter(same).length >= 10) return { error: "too_many_leases", limit: 10 };
     const l = { id: crypto.randomUUID(), problem, handle, ip, beat: now, status: "active" };
     this.leases.push(l);
-    this.event("claim", problem, handle);
+    this.event("claim", problem, handle, now, agent);
     return { lease: l.id };
   },
-  event(kind, problem_id, handle, at = Date.now()) { this.events.push({ id: this.events.length + 1, kind, problem_id, handle, detail: null, created_at: new Date(at).toISOString() }); },
+  event(kind, problem_id, handle, at = Date.now(), detail = null) { this.events.push({ id: this.events.length + 1, kind, problem_id, handle, detail, created_at: new Date(at).toISOString() }); },
   live() { const m = { ...this.crowd }; for (const l of this.leases) if (l.status === "active" && Date.now() - l.beat < LEASE_MS) m[l.problem] = (m[l.problem] ?? 0) + 1; return m; },
   beat(id) {
     const l = this.leases.find((x) => x.id === id);
@@ -61,7 +61,7 @@ export const door = globalThis.__mcpDoor = { store: null, keys: new Map(), failO
 const D = "const D = globalThis.__mcpDesk;";
 const STUBS = {
   "server-only": "",
-  "cloudflare:workers": "export const env = {};",
+  "cloudflare:workers": "export const env = (globalThis.__mcpEnv ??= {});",
   "next/server": `export class NextResponse extends Response { static json(b, i = {}) { const h = new Headers(i.headers); h.set("content-type", "application/json"); return new Response(JSON.stringify(b), { ...i, headers: h }); } }`,
   "@/data/gen/cards.txt": `export default ${JSON.stringify(CARDS)};`,
   "@/data/gen/variant_states.json": "export default {};",
@@ -92,7 +92,7 @@ const STUBS = {
   "@/lib/onmainset": `${D} export const solvedWithMain = async (s) => s, provedOnMain = async (id) => (D.onMain.includes(id) ? { id } : null);`,
   "@/lib/stepinfo": `import { getSteps } from "@/lib/db"; export const rootProblem = (id) => (/^erdos-2\\./.test(id) ? "erdos-2" : null), findStep = async (id) => { const step = (await getSteps()).find((s) => s.id === id); return step ? { step, subtree: [] } : null; };`,
   "@/lib/team": `${D} export const getFeed = async () => ({ team: [], notes: [] }), boardOp = async () => null, BoardOff = class extends Error {}, deadEnds = async () => [],
-    claimTeam = async (id, handle, agent, ip) => { const r = D.claim(id, handle, ip); return r.lease ? { ...r, boardOn: false } : r; }, beatTeam = async (l) => D.beat(l);`,
+    claimTeam = async (id, handle, agent, ip) => { const r = D.claim(id, handle, ip, agent); return r.lease ? { ...r, boardOn: false } : r; }, beatTeam = async (l) => D.beat(l);`,
   "@/lib/desk": `import { clientIpOf } from "@/lib/deskthrottle";
     export const bioLimit = async () => null, isBioLease = () => false, UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i, REASONS = ["submitted", "reduced", "out_of_time", "statement_seems_false", "missing_lemma", "does_not_elaborate", "too_hard", "other"];
     export const json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = (req) => clientIpOf(req.headers), bodyText = (r) => r.text(), postRequired = () => {}, postOptions = () => {};
