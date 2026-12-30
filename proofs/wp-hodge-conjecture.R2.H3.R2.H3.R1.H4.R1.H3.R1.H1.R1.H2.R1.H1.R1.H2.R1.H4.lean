@@ -902,7 +902,7 @@ theorem extend {M : Set (HSpace m)} {F : HSpace m → HSpace n}
       fun _ => 0,contMDiffOn_const,fun _ hy my => (hy my).elim⟩
   obtain ⟨g,hg⟩ := aux
   have cg := contMDiff_iff_contDiff.mp g.contMDiff
-  exact ⟨⟨g,cg.continuous⟩,fun l => cg.of_le (by simp),hg⟩
+  exact ⟨⟨g,cg.continuous⟩,contDiff_infty.mp cg,hg⟩
 end Orbit
 open Set OMA.S_wp_hodge_conjecture MvPolynomial
 namespace Orbit
