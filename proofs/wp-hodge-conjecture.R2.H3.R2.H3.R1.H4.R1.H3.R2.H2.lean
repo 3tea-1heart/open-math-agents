@@ -3,7 +3,7 @@ import Mathlib
 
 -- Credit: @drdedge. Uniform slice lifting on arbitrary projective supports.
 -- Smooth covers and homological descent are from @William7743 (#400606,
--- #402251). Adapted for Lean 4.34. All prior credits are retained.
+-- #402251). Compatible with both TFAE orderings. All prior credits are retained.
 -- Source: https://github.com/lefttosolve2/open-math-agents/pull/402251
 -- Source: https://github.com/lefttosolve2/open-math-agents/pull/400606
 
@@ -9982,7 +9982,7 @@ lemma torsion {x} (hx : x ∈ room r) (b a) :
       P.dual b x (fderiv ℝ A.F x (fderiv ℝ (P.w a) x (P.w b x))) -
       P.dual b x (fderiv ℝ A.F x (fderiv ℝ (P.w b) x (P.w a x))) := by
   have sym := A.regF.contDiffAt (x := x) |>.isSymmSndFDerivAt (by
-    simp)
+    simp <;> exact WithTop.coe_le_coe.mpr (show (2 : ℕ∞) ≤ ⊤ from le_top))
   have e := P.spin_diag hx (P.w a x) b
   rw [P.spin_derivative hx] at e
   rw [P.spin_derivative hx,sym.eq (P.w b x) (P.w a x)]
@@ -10835,7 +10835,7 @@ theorem formPull_exterior {η : AmbientForm F q} {g : E → F}
   funext x
   unfold formPull
   rw [extDeriv_pullback (hη.differentiable (by simp) (g x)) hg.contDiffAt (by
-    simp)]
+    simp <;> exact WithTop.coe_le_coe.mpr (show (2 : ℕ∞) ≤ ⊤ from le_top))]
 end SmallHodge
 
 -- FiniteForm
@@ -13453,7 +13453,7 @@ theorem pull_at {E F : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
     ).continuousAlternatingMapCompContinuousLinearMap (dd.differentiableAt (by simp)),?_⟩
   unfold formPull
   rw [extDeriv_pullback (hα.differentiable (by simp) (g u)) hg (by
-    simp)]
+    simp <;> exact WithTop.coe_le_coe.mpr (show (2 : ℕ∞) ≤ ⊤ from le_top))]
 end SmallHodge
 
 -- TangentialExtension
@@ -16033,7 +16033,7 @@ theorem smooth_exterior (h : ContDiff ℝ ∞ η) : ContDiff ℝ ∞ (extDeriv �
 
 theorem d_squared (h : ContDiff ℝ ∞ η) : extDeriv (extDeriv η) = 0 := by
   exact extDeriv_extDeriv h (by
-    simp)
+    simp <;> exact WithTop.coe_le_coe.mpr (show (2 : ℕ∞) ≤ ⊤ from le_top))
 
 theorem exterior_sum {F : I → AmbientForm E t} (h : ∀ i, ContDiff ℝ ∞ (F i))
     (a : I → ℝ) (x : E) :
@@ -20463,7 +20463,9 @@ variable {k R : Type} [Field k] [CharZero k] [CommRing R] [Algebra k R]
 lemma principal_of_height [IsLocalRing R] [IsDomain R] [IsNoetherianRing R]
     [IsIntegrallyClosed R] (h : (maximalIdeal R).height ≤ 1) :
     (maximalIdeal R).IsPrincipal := by
-  apply ((tfae_of_isNoetherianRing_of_isLocalRing_of_isDomain R).out 4 5).mp
+  first
+  | apply ((tfae_of_isNoetherianRing_of_isLocalRing_of_isDomain R).out 3 4).mp
+  | apply ((tfae_of_isNoetherianRing_of_isLocalRing_of_isDomain R).out 4 5).mp
   refine ⟨inferInstance, ?_⟩
   intro P hp hprime
   have := hprime
