@@ -1515,24 +1515,24 @@ private noncomputable def block65At64 : List ℕ := block65Tables[0]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem block65Proof64 : Stage 64 (833504036+60668699-1) 64 block65At64 :=
-  by decide +kernel
+private noncomputable def block65Proof64 : PLift (Stage 64 (833504036+60668699-1) 64 block65At64) :=
+  ⟨by decide +kernel⟩
 
 private noncomputable def block65At70 : List ℕ := block65Tables[1]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem block65Proof70 : Stage 64 (833504036+60668699-1) 70 block65At70 :=
-  next_stage block65Proof64 70 block65At70 (by decide) (by decide +kernel)
+private noncomputable def block65Proof70 : PLift (Stage 64 (833504036+60668699-1) 70 block65At70) :=
+  ⟨next_stage block65Proof64.down 70 block65At70 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem block65Filled : filled 76 64 833504036 60668699 = mask 60668699 :=
-  final_dense (k:=64) (a:=833504036) (m:=60668699) block65Proof70 76
-    (by decide) (by decide) (by decide +kernel)
+private noncomputable def block65Filled : PLift (filled 76 64 833504036 60668699 = mask 60668699) :=
+  ⟨final_dense (k:=64) (a:=833504036) (m:=60668699) block65Proof70.down 76
+    (by decide) (by decide) (by decide +kernel)⟩
 
 private theorem dense65 : ∀ q, 950099616 ≤ q → q ≤ 1417710523 → Reach 132 65 q := by
-  have h := certify (by decide) (by decide +kernel) block65Filled
+  have h := certify (by decide) (by decide +kernel) block65Filled.down
   exact tail h (by decide) (by decide +kernel)
 
 private noncomputable def r0Value : ℕ := 1
@@ -1543,78 +1543,99 @@ private theorem r0Verified : Verified 950099616 0 r0Value :=
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
 private noncomputable def r65Tables : List (List ℕ) :=
-  eval% suggest 65 (950099616-1) [66, 72, 79, 132]
+  eval% suggest 65 (950099616-1) [64, 70, 76, 84, 96, 114, 132]
 
-private noncomputable def r65At66 : List ℕ := r65Tables[0]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r65Proof66 : Stage 65 (950099616-1) 66 r65At66 :=
-  by decide +kernel
-
-private noncomputable def r65At72 : List ℕ := r65Tables[1]?.getD []
+private noncomputable def r65At64 : List ℕ := r65Tables[0]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r65Proof72 : Stage 65 (950099616-1) 72 r65At72 :=
-  next_stage r65Proof66 72 r65At72 (by decide) (by decide +kernel)
+private noncomputable def r65Proof64 : PLift (Stage 65 (950099616-1) 64 r65At64) :=
+  ⟨by decide +kernel⟩
 
-private noncomputable def r65At79 : List ℕ := r65Tables[2]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r65Proof79 : Stage 65 (950099616-1) 79 r65At79 :=
-  next_stage r65Proof72 79 r65At79 (by decide) (by decide +kernel)
-
-private noncomputable def r65At132 : List ℕ := r65Tables[3]?.getD []
+private noncomputable def r65At70 : List ℕ := r65Tables[1]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r65Proof132 : Stage 65 (950099616-1) 132 r65At132 :=
-  next_stage r65Proof79 132 r65At132 (by decide) (by decide +kernel)
+private noncomputable def r65Proof70 : PLift (Stage 65 (950099616-1) 70 r65At70) :=
+  ⟨next_stage r65Proof64.down 70 r65At70 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r65At76 : List ℕ := r65Tables[2]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r65Proof76 : PLift (Stage 65 (950099616-1) 76 r65At76) :=
+  ⟨next_stage r65Proof70.down 76 r65At76 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r65At84 : List ℕ := r65Tables[3]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r65Proof84 : PLift (Stage 65 (950099616-1) 84 r65At84) :=
+  ⟨next_stage r65Proof76.down 84 r65At84 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r65At96 : List ℕ := r65Tables[4]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r65Proof96 : PLift (Stage 65 (950099616-1) 96 r65At96) :=
+  ⟨next_stage r65Proof84.down 96 r65At96 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r65At114 : List ℕ := r65Tables[5]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r65Proof114 : PLift (Stage 65 (950099616-1) 114 r65At114) :=
+  ⟨next_stage r65Proof96.down 114 r65At114 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r65At132 : List ℕ := r65Tables[6]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r65Proof132 : PLift (Stage 65 (950099616-1) 132 r65At132) :=
+  ⟨next_stage r65Proof114.down 132 r65At132 (by decide) (by decide +kernel)⟩
 
 private noncomputable def r65Value : ℕ := readAt r65At132 65
 
 private theorem r65Verified : Verified 950099616 65 r65Value :=
-  verified (by decide) (checked_at_end r65Proof132)
+  verified (by decide) (checked_at_end r65Proof132.down)
 
 private noncomputable def marks0 : ℕ := mergedBits 950099616 0 65 r0Value r65Value
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part0Of0 : panel 29690613 marks0 0 = 16170351 := by decide +kernel
+private noncomputable def part0Of0 : PLift (panel 29690613 marks0 0 = 16170351) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part0Of1 : panel 29690613 marks0 4 = 16169760 := by decide +kernel
+private noncomputable def part0Of1 : PLift (panel 29690613 marks0 4 = 16169760) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part0Of2 : panel 29690613 marks0 8 = 16170953 := by decide +kernel
+private noncomputable def part0Of2 : PLift (panel 29690613 marks0 8 = 16170953) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part0Of3 : panel 29690613 marks0 12 = 16170078 := by decide +kernel
+private noncomputable def part0Of3 : PLift (panel 29690613 marks0 12 = 16170078) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part0Of4 : panel 29690613 marks0 16 = 16170489 := by decide +kernel
+private noncomputable def part0Of4 : PLift (panel 29690613 marks0 16 = 16170489) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part0Of5 : panel 29690613 marks0 20 = 16171092 := by decide +kernel
+private noncomputable def part0Of5 : PLift (panel 29690613 marks0 20 = 16171092) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part0Of6 : panel 29690613 marks0 24 = 16169283 := by decide +kernel
+private noncomputable def part0Of6 : PLift (panel 29690613 marks0 24 = 16169283) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part0Of7 : panel 29690613 marks0 28 = 16171085 := by decide +kernel
+private noncomputable def part0Of7 : PLift (panel 29690613 marks0 28 = 16171085) := ⟨by decide +kernel⟩
 
 private theorem markings0 : pop 29690613 marks0 = 129363091 :=
-  eightPanels 129363091 part0Of0 part0Of1 part0Of2 part0Of3
-    part0Of4 part0Of5 part0Of6 part0Of7 (by decide)
+  eightPanels 129363091 part0Of0.down part0Of1.down part0Of2.down part0Of3.down
+    part0Of4.down part0Of5.down part0Of6.down part0Of7.down (by decide)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
@@ -1636,125 +1657,160 @@ private noncomputable def block66At64 : List ℕ := block66Tables[0]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem block66Proof64 : Stage 65 (916484334+60668699-1) 64 block66At64 :=
-  by decide +kernel
+private noncomputable def block66Proof64 : PLift (Stage 65 (916484334+60668699-1) 64 block66At64) :=
+  ⟨by decide +kernel⟩
 
 private noncomputable def block66At69 : List ℕ := block66Tables[1]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem block66Proof69 : Stage 65 (916484334+60668699-1) 69 block66At69 :=
-  next_stage block66Proof64 69 block66At69 (by decide) (by decide +kernel)
+private noncomputable def block66Proof69 : PLift (Stage 65 (916484334+60668699-1) 69 block66At69) :=
+  ⟨next_stage block66Proof64.down 69 block66At69 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem block66Filled : filled 75 65 916484334 60668699 = mask 60668699 :=
-  final_dense (k:=65) (a:=916484334) (m:=60668699) block66Proof69 75
-    (by decide) (by decide) (by decide +kernel)
+private noncomputable def block66Filled : PLift (filled 75 65 916484334 60668699 = mask 60668699) :=
+  ⟨final_dense (k:=65) (a:=916484334) (m:=60668699) block66Proof69.down 75
+    (by decide) (by decide) (by decide +kernel)⟩
 
 private theorem dense66 : ∀ q, 1024221696 ≤ q → q ≤ 1417710523 → Reach 132 66 q := by
-  have h := certify (by decide) (by decide +kernel) block66Filled
+  have h := certify (by decide) (by decide +kernel) block66Filled.down
   exact tail h (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
 private noncomputable def r1Tables : List (List ℕ) :=
-  eval% suggest 1 (1024221696-1) [110, 132]
+  eval% suggest 1 (1024221696-1) [105, 116, 125, 132]
 
-private noncomputable def r1At110 : List ℕ := r1Tables[0]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r1Proof110 : Stage 1 (1024221696-1) 110 r1At110 :=
-  by decide +kernel
-
-private noncomputable def r1At132 : List ℕ := r1Tables[1]?.getD []
+private noncomputable def r1At105 : List ℕ := r1Tables[0]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r1Proof132 : Stage 1 (1024221696-1) 132 r1At132 :=
-  next_stage r1Proof110 132 r1At132 (by decide) (by decide +kernel)
+private noncomputable def r1Proof105 : PLift (Stage 1 (1024221696-1) 105 r1At105) :=
+  ⟨by decide +kernel⟩
+
+private noncomputable def r1At116 : List ℕ := r1Tables[1]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r1Proof116 : PLift (Stage 1 (1024221696-1) 116 r1At116) :=
+  ⟨next_stage r1Proof105.down 116 r1At116 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r1At125 : List ℕ := r1Tables[2]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r1Proof125 : PLift (Stage 1 (1024221696-1) 125 r1At125) :=
+  ⟨next_stage r1Proof116.down 125 r1At125 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r1At132 : List ℕ := r1Tables[3]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r1Proof132 : PLift (Stage 1 (1024221696-1) 132 r1At132) :=
+  ⟨next_stage r1Proof125.down 132 r1At132 (by decide) (by decide +kernel)⟩
 
 private noncomputable def r1Value : ℕ := readAt r1At132 1
 
 private theorem r1Verified : Verified 1024221696 1 r1Value :=
-  verified (by decide) (checked_at_end r1Proof132)
+  verified (by decide) (checked_at_end r1Proof132.down)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
 private noncomputable def r66Tables : List (List ℕ) :=
-  eval% suggest 66 (1024221696-1) [67, 73, 80, 132]
+  eval% suggest 66 (1024221696-1) [65, 71, 77, 85, 97, 114, 132]
 
-private noncomputable def r66At67 : List ℕ := r66Tables[0]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r66Proof67 : Stage 66 (1024221696-1) 67 r66At67 :=
-  by decide +kernel
-
-private noncomputable def r66At73 : List ℕ := r66Tables[1]?.getD []
+private noncomputable def r66At65 : List ℕ := r66Tables[0]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r66Proof73 : Stage 66 (1024221696-1) 73 r66At73 :=
-  next_stage r66Proof67 73 r66At73 (by decide) (by decide +kernel)
+private noncomputable def r66Proof65 : PLift (Stage 66 (1024221696-1) 65 r66At65) :=
+  ⟨by decide +kernel⟩
 
-private noncomputable def r66At80 : List ℕ := r66Tables[2]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r66Proof80 : Stage 66 (1024221696-1) 80 r66At80 :=
-  next_stage r66Proof73 80 r66At80 (by decide) (by decide +kernel)
-
-private noncomputable def r66At132 : List ℕ := r66Tables[3]?.getD []
+private noncomputable def r66At71 : List ℕ := r66Tables[1]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r66Proof132 : Stage 66 (1024221696-1) 132 r66At132 :=
-  next_stage r66Proof80 132 r66At132 (by decide) (by decide +kernel)
+private noncomputable def r66Proof71 : PLift (Stage 66 (1024221696-1) 71 r66At71) :=
+  ⟨next_stage r66Proof65.down 71 r66At71 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r66At77 : List ℕ := r66Tables[2]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r66Proof77 : PLift (Stage 66 (1024221696-1) 77 r66At77) :=
+  ⟨next_stage r66Proof71.down 77 r66At77 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r66At85 : List ℕ := r66Tables[3]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r66Proof85 : PLift (Stage 66 (1024221696-1) 85 r66At85) :=
+  ⟨next_stage r66Proof77.down 85 r66At85 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r66At97 : List ℕ := r66Tables[4]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r66Proof97 : PLift (Stage 66 (1024221696-1) 97 r66At97) :=
+  ⟨next_stage r66Proof85.down 97 r66At97 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r66At114 : List ℕ := r66Tables[5]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r66Proof114 : PLift (Stage 66 (1024221696-1) 114 r66At114) :=
+  ⟨next_stage r66Proof97.down 114 r66At114 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r66At132 : List ℕ := r66Tables[6]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r66Proof132 : PLift (Stage 66 (1024221696-1) 132 r66At132) :=
+  ⟨next_stage r66Proof114.down 132 r66At132 (by decide) (by decide +kernel)⟩
 
 private noncomputable def r66Value : ℕ := readAt r66At132 66
 
 private theorem r66Verified : Verified 1024221696 66 r66Value :=
-  verified (by decide) (checked_at_end r66Proof132)
+  verified (by decide) (checked_at_end r66Proof132.down)
 
 private noncomputable def marks1 : ℕ := mergedBits 1024221696 1 66 r1Value r66Value
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part1Of0 : panel 32006928 marks1 0 = 16661931 := by decide +kernel
+private noncomputable def part1Of0 : PLift (panel 32006928 marks1 0 = 16661931) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part1Of1 : panel 32006928 marks1 4 = 16663037 := by decide +kernel
+private noncomputable def part1Of1 : PLift (panel 32006928 marks1 4 = 16663037) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part1Of2 : panel 32006928 marks1 8 = 16663550 := by decide +kernel
+private noncomputable def part1Of2 : PLift (panel 32006928 marks1 8 = 16663550) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part1Of3 : panel 32006928 marks1 12 = 16663208 := by decide +kernel
+private noncomputable def part1Of3 : PLift (panel 32006928 marks1 12 = 16663208) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part1Of4 : panel 32006928 marks1 16 = 16663083 := by decide +kernel
+private noncomputable def part1Of4 : PLift (panel 32006928 marks1 16 = 16663083) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part1Of5 : panel 32006928 marks1 20 = 16663559 := by decide +kernel
+private noncomputable def part1Of5 : PLift (panel 32006928 marks1 20 = 16663559) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part1Of6 : panel 32006928 marks1 24 = 16663652 := by decide +kernel
+private noncomputable def part1Of6 : PLift (panel 32006928 marks1 24 = 16663652) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem part1Of7 : panel 32006928 marks1 28 = 16662879 := by decide +kernel
+private noncomputable def part1Of7 : PLift (panel 32006928 marks1 28 = 16662879) := ⟨by decide +kernel⟩
 
 private theorem markings1 : pop 32006928 marks1 = 133304899 :=
-  eightPanels 133304899 part1Of0 part1Of1 part1Of2 part1Of3
-    part1Of4 part1Of5 part1Of6 part1Of7 (by decide)
+  eightPanels 133304899 part1Of0.down part1Of1.down part1Of2.down part1Of3.down
+    part1Of4.down part1Of5.down part1Of6.down part1Of7.down (by decide)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
@@ -1776,175 +1832,217 @@ private noncomputable def block67At65 : List ℕ := block67Tables[0]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem block67Proof65 : Stage 66 (992439313+60668699-1) 65 block67At65 :=
-  by decide +kernel
+private noncomputable def block67Proof65 : PLift (Stage 66 (992439313+60668699-1) 65 block67At65) :=
+  ⟨by decide +kernel⟩
 
 private noncomputable def block67At70 : List ℕ := block67Tables[1]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem block67Proof70 : Stage 66 (992439313+60668699-1) 70 block67At70 :=
-  next_stage block67Proof65 70 block67At70 (by decide) (by decide +kernel)
+private noncomputable def block67Proof70 : PLift (Stage 66 (992439313+60668699-1) 70 block67At70) :=
+  ⟨next_stage block67Proof65.down 70 block67At70 (by decide) (by decide +kernel)⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem block67Filled : filled 76 66 992439313 60668699 = mask 60668699 :=
-  final_dense (k:=66) (a:=992439313) (m:=60668699) block67Proof70 76
-    (by decide) (by decide) (by decide +kernel)
+private noncomputable def block67Filled : PLift (filled 76 66 992439313 60668699 = mask 60668699) :=
+  ⟨final_dense (k:=66) (a:=992439313) (m:=60668699) block67Proof70.down 76
+    (by decide) (by decide) (by decide +kernel)⟩
 
 private theorem dense67 : ∀ q, 1109034880 ≤ q → q ≤ 1417710523 → Reach 132 67 q := by
-  have h := certify (by decide) (by decide +kernel) block67Filled
+  have h := certify (by decide) (by decide +kernel) block67Filled.down
   exact tail h (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
 private noncomputable def wide2Tables : List (List DoubleRow) :=
-  eval% suggestTwo 2 (1109034880-1) [94, 106, 115, 132]
+  eval% suggestTwo 2 (1109034880-1) [88, 96, 103, 109, 115, 123, 132]
 
-private noncomputable def wide2At94 : List DoubleRow := wide2Tables[0]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem wide2Proof94 : StageTwo 2 (1109034880-1) 94 wide2At94 :=
-  by decide +kernel
-
-private noncomputable def wide2At106 : List DoubleRow := wide2Tables[1]?.getD []
+private noncomputable def wide2At88 : List DoubleRow := wide2Tables[0]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem wide2Proof106 : StageTwo 2 (1109034880-1) 106 wide2At106 :=
-  stepTwo wide2Proof94 106 wide2At106 (by decide) (by decide +kernel)
+private noncomputable def wide2Proof88 : PLift (StageTwo 2 (1109034880-1) 88 wide2At88) :=
+  ⟨by decide +kernel⟩
 
-private noncomputable def wide2At115 : List DoubleRow := wide2Tables[2]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem wide2Proof115 : StageTwo 2 (1109034880-1) 115 wide2At115 :=
-  stepTwo wide2Proof106 115 wide2At115 (by decide) (by decide +kernel)
-
-private noncomputable def wide2At132 : List DoubleRow := wide2Tables[3]?.getD []
+private noncomputable def wide2At96 : List DoubleRow := wide2Tables[1]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem wide2Proof132 : StageTwo 2 (1109034880-1) 132 wide2At132 :=
-  stepTwo wide2Proof115 132 wide2At132 (by decide) (by decide +kernel)
+private noncomputable def wide2Proof96 : PLift (StageTwo 2 (1109034880-1) 96 wide2At96) :=
+  ⟨stepTwo wide2Proof88.down 96 wide2At96 (by decide) (by decide +kernel)⟩
+
+private noncomputable def wide2At103 : List DoubleRow := wide2Tables[2]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide2Proof103 : PLift (StageTwo 2 (1109034880-1) 103 wide2At103) :=
+  ⟨stepTwo wide2Proof96.down 103 wide2At103 (by decide) (by decide +kernel)⟩
+
+private noncomputable def wide2At109 : List DoubleRow := wide2Tables[3]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide2Proof109 : PLift (StageTwo 2 (1109034880-1) 109 wide2At109) :=
+  ⟨stepTwo wide2Proof103.down 109 wide2At109 (by decide) (by decide +kernel)⟩
+
+private noncomputable def wide2At115 : List DoubleRow := wide2Tables[4]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide2Proof115 : PLift (StageTwo 2 (1109034880-1) 115 wide2At115) :=
+  ⟨stepTwo wide2Proof109.down 115 wide2At115 (by decide) (by decide +kernel)⟩
+
+private noncomputable def wide2At123 : List DoubleRow := wide2Tables[5]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide2Proof123 : PLift (StageTwo 2 (1109034880-1) 123 wide2At123) :=
+  ⟨stepTwo wide2Proof115.down 123 wide2At123 (by decide) (by decide +kernel)⟩
+
+private noncomputable def wide2At132 : List DoubleRow := wide2Tables[6]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def wide2Proof132 : PLift (StageTwo 2 (1109034880-1) 132 wide2At132) :=
+  ⟨stepTwo wide2Proof123.down 132 wide2At132 (by decide) (by decide +kernel)⟩
 
 private noncomputable def wide2Value : DoubleRow := readTwo wide2At132 2
 
 private theorem wide2Verified : GoodTwo 1109034880 2 wide2Value :=
-  good_two (by decide) (by decide) (checkedTwo wide2Proof132)
+  good_two (by decide) (by decide) (checkedTwo wide2Proof132.down)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
 private noncomputable def r67Tables : List (List ℕ) :=
-  eval% suggest 67 (1109034880-1) [68, 74, 81, 132]
+  eval% suggest 67 (1109034880-1) [66, 72, 78, 86, 98, 115, 132]
 
-private noncomputable def r67At68 : List ℕ := r67Tables[0]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r67Proof68 : Stage 67 (1109034880-1) 68 r67At68 :=
-  by decide +kernel
-
-private noncomputable def r67At74 : List ℕ := r67Tables[1]?.getD []
+private noncomputable def r67At66 : List ℕ := r67Tables[0]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r67Proof74 : Stage 67 (1109034880-1) 74 r67At74 :=
-  next_stage r67Proof68 74 r67At74 (by decide) (by decide +kernel)
+private noncomputable def r67Proof66 : PLift (Stage 67 (1109034880-1) 66 r67At66) :=
+  ⟨by decide +kernel⟩
 
-private noncomputable def r67At81 : List ℕ := r67Tables[2]?.getD []
-
-set_option maxRecDepth 40000 in
-set_option maxHeartbeats 12000000 in
-private theorem r67Proof81 : Stage 67 (1109034880-1) 81 r67At81 :=
-  next_stage r67Proof74 81 r67At81 (by decide) (by decide +kernel)
-
-private noncomputable def r67At132 : List ℕ := r67Tables[3]?.getD []
+private noncomputable def r67At72 : List ℕ := r67Tables[1]?.getD []
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem r67Proof132 : Stage 67 (1109034880-1) 132 r67At132 :=
-  next_stage r67Proof81 132 r67At132 (by decide) (by decide +kernel)
+private noncomputable def r67Proof72 : PLift (Stage 67 (1109034880-1) 72 r67At72) :=
+  ⟨next_stage r67Proof66.down 72 r67At72 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r67At78 : List ℕ := r67Tables[2]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r67Proof78 : PLift (Stage 67 (1109034880-1) 78 r67At78) :=
+  ⟨next_stage r67Proof72.down 78 r67At78 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r67At86 : List ℕ := r67Tables[3]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r67Proof86 : PLift (Stage 67 (1109034880-1) 86 r67At86) :=
+  ⟨next_stage r67Proof78.down 86 r67At86 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r67At98 : List ℕ := r67Tables[4]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r67Proof98 : PLift (Stage 67 (1109034880-1) 98 r67At98) :=
+  ⟨next_stage r67Proof86.down 98 r67At98 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r67At115 : List ℕ := r67Tables[5]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r67Proof115 : PLift (Stage 67 (1109034880-1) 115 r67At115) :=
+  ⟨next_stage r67Proof98.down 115 r67At115 (by decide) (by decide +kernel)⟩
+
+private noncomputable def r67At132 : List ℕ := r67Tables[6]?.getD []
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 12000000 in
+private noncomputable def r67Proof132 : PLift (Stage 67 (1109034880-1) 132 r67At132) :=
+  ⟨next_stage r67Proof115.down 132 r67At132 (by decide) (by decide +kernel)⟩
 
 private noncomputable def r67Value : ℕ := readAt r67At132 67
 
 private theorem r67Verified : Verified 1109034880 67 r67Value :=
-  verified (by decide) (checked_at_end r67Proof132)
+  verified (by decide) (checked_at_end r67Proof132.down)
 
 private noncomputable def joint2 : DoubleRow := joinTwo 1109034880 2 67 wide2Value r67Value
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Lo0 : panel 22500000 joint2.1 0 = 746 := by decide +kernel
+private noncomputable def pick2Lo0 : PLift (panel 22500000 joint2.1 0 = 746) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Lo1 : panel 22500000 joint2.1 4 = 746 := by decide +kernel
+private noncomputable def pick2Lo1 : PLift (panel 22500000 joint2.1 4 = 746) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Lo2 : panel 22500000 joint2.1 8 = 766 := by decide +kernel
+private noncomputable def pick2Lo2 : PLift (panel 22500000 joint2.1 8 = 766) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Lo3 : panel 22500000 joint2.1 12 = 751 := by decide +kernel
+private noncomputable def pick2Lo3 : PLift (panel 22500000 joint2.1 12 = 751) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Lo4 : panel 22500000 joint2.1 16 = 768 := by decide +kernel
+private noncomputable def pick2Lo4 : PLift (panel 22500000 joint2.1 16 = 768) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Lo5 : panel 22500000 joint2.1 20 = 750 := by decide +kernel
+private noncomputable def pick2Lo5 : PLift (panel 22500000 joint2.1 20 = 750) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Lo6 : panel 22500000 joint2.1 24 = 747 := by decide +kernel
+private noncomputable def pick2Lo6 : PLift (panel 22500000 joint2.1 24 = 747) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Lo7 : panel 22500000 joint2.1 28 = 762 := by decide +kernel
+private noncomputable def pick2Lo7 : PLift (panel 22500000 joint2.1 28 = 762) := ⟨by decide +kernel⟩
 
 private theorem tally2Lo : pop 22500000 joint2.1 = 6036 :=
-  eightPanels 6036 pick2Lo0 pick2Lo1 pick2Lo2 pick2Lo3
-    pick2Lo4 pick2Lo5 pick2Lo6 pick2Lo7 (by decide)
+  eightPanels 6036 pick2Lo0.down pick2Lo1.down pick2Lo2.down pick2Lo3.down
+    pick2Lo4.down pick2Lo5.down pick2Lo6.down pick2Lo7.down (by decide)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Hi0 : panel 12157340 (upperPart 1109034880 joint2) 0 = 17891355 := by decide +kernel
+private noncomputable def pick2Hi0 : PLift (panel 12157340 (upperPart 1109034880 joint2) 0 = 17891355) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Hi1 : panel 12157340 (upperPart 1109034880 joint2) 4 = 17891456 := by decide +kernel
+private noncomputable def pick2Hi1 : PLift (panel 12157340 (upperPart 1109034880 joint2) 4 = 17891456) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Hi2 : panel 12157340 (upperPart 1109034880 joint2) 8 = 17892911 := by decide +kernel
+private noncomputable def pick2Hi2 : PLift (panel 12157340 (upperPart 1109034880 joint2) 8 = 17892911) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Hi3 : panel 12157340 (upperPart 1109034880 joint2) 12 = 17892690 := by decide +kernel
+private noncomputable def pick2Hi3 : PLift (panel 12157340 (upperPart 1109034880 joint2) 12 = 17892690) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Hi4 : panel 12157340 (upperPart 1109034880 joint2) 16 = 17892618 := by decide +kernel
+private noncomputable def pick2Hi4 : PLift (panel 12157340 (upperPart 1109034880 joint2) 16 = 17892618) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Hi5 : panel 12157340 (upperPart 1109034880 joint2) 20 = 17892821 := by decide +kernel
+private noncomputable def pick2Hi5 : PLift (panel 12157340 (upperPart 1109034880 joint2) 20 = 17892821) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Hi6 : panel 12157340 (upperPart 1109034880 joint2) 24 = 17891874 := by decide +kernel
+private noncomputable def pick2Hi6 : PLift (panel 12157340 (upperPart 1109034880 joint2) 24 = 17891874) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
-private theorem pick2Hi7 : panel 12157340 (upperPart 1109034880 joint2) 28 = 17891900 := by decide +kernel
+private noncomputable def pick2Hi7 : PLift (panel 12157340 (upperPart 1109034880 joint2) 28 = 17891900) := ⟨by decide +kernel⟩
 
 private theorem tally2Hi : pop 12157340 (upperPart 1109034880 joint2) = 143137625 :=
-  eightPanels 143137625 pick2Hi0 pick2Hi1 pick2Hi2 pick2Hi3
-    pick2Hi4 pick2Hi5 pick2Hi6 pick2Hi7 (by decide)
+  eightPanels 143137625 pick2Hi0.down pick2Hi1.down pick2Hi2.down pick2Hi3.down
+    pick2Hi4.down pick2Hi5.down pick2Hi6.down pick2Hi7.down (by decide)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 12000000 in
@@ -1972,4 +2070,3 @@ end PrimeWindows
 
 theorem OMA.solution : OMA.R_oeis_a121571_R1_H3_R1_H3_R1_H1_R1_H1_R1.H1 := by
   exact PrimeWindows.band8183
-
