@@ -75,6 +75,20 @@ private theorem polynomial_test {I S V : Type} [Fintype S] [DecidableEq S]
   exact hk q (by rw [LinearMap.comp_apply, hq, map_zero])
 
 open MvPolynomial in
+-- Package evaluation once so proofs of linearity need no expansion of a projected sum.
+private noncomputable def sample {m : ℕ} {S : Type} (V : Submodule ℂ (MvPolynomial (Fin m) ℂ))
+    (x : S → Fin m → ℂ) : V →ₗ[ℂ] (S → ℂ) where
+  toFun p a := eval (x a) p.val
+  map_add' p q := by
+    funext a
+    change eval (x a) (p.val + q.val) = eval (x a) p.val + eval (x a) q.val
+    rw [map_add]
+  map_smul' c p := by
+    funext a
+    change eval (x a) (c • p.val) = c * eval (x a) p.val
+    rw [smul_eval]
+
+open MvPolynomial in
 theorem OMA.solution : OMA.R_wp_hodge_conjecture_R3_H2_R2_H2_R2_H1_R1_H1_R1_H1_R1.H2 := by
   classical
   intro n m d z S L h
@@ -82,23 +96,31 @@ theorem OMA.solution : OMA.R_wp_hodge_conjecture_R3_H2_R2_H2_R2_H1_R1_H1_R1_H1_R
   have : Module.Finite ℂ V := Module.Finite.of_fg (homogeneousSubmodule_fg (Fin m) ℂ d)
   let I := Fin m × Fin n
   let E (A : I → ℂ) : V →ₗ[ℂ] (S → ℂ) :=
-    { toFun := fun p a => eval (fun j => ∑ l, A (j,l) * z a l) p.val
-      map_add' := by intro p q; funext a; exact map_add _ p.val q.val
-      map_smul' := by intro c p; funext a; exact smul_eval _ p.val c }
+    sample V (fun a j => ∑ l, A (j,l) * z a l)
+  -- Rewrite at the level of evaluations before reducing polynomial expressions.
+  have app (A : I → ℂ) (q : V) (a : S) :
+      E A q a = eval (fun j => ∑ l, A (j,l) * z a l) q.val := rfl
   let u : I → ℂ := Function.uncurry L
   have hu : (E u).ker = ⊥ := by
     refine LinearMap.ker_eq_bot'.mpr fun p hp => Subtype.ext ?_
-    exact h p.val p.property fun a ha => congrFun hp ⟨a,ha⟩
+    apply h p.val p.property
+    intro a ha
+    have hh := app u p ⟨a,ha⟩
+    rw [hp, Pi.zero_apply] at hh
+    exact hh.symm
   let P (a : S) (q : V) : MvPolynomial I ℂ :=
     eval₂ C (fun j => ∑ l, X (j,l) * C (z a l)) q.val
   obtain ⟨D,hD,test⟩ := polynomial_test E P
-    (fun a q A => projected_eval (z a) A q.val) u hu
+    (fun a q A => (projected_eval (z a) A q.val).trans (app A q a).symm) u hu
   refine IsMeagre.mono ?_ (realZeros D hD)
   rintro A ⟨p,hp,hd,hz⟩
   let r : I → ℂ := fun i => A i
   change eval r D = 0
   by_contra he
   let q : V := ⟨p,hd⟩
-  have hq : E r q = 0 := funext fun a => hz a a.property
+  have hq : E r q = 0 := by
+    funext a
+    rw [app, Pi.zero_apply]
+    exact hz a a.property
   exact hp (congrArg Subtype.val (test r he q hq))
 
