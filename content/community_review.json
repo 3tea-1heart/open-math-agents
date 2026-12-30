@@ -50194,6 +50194,189 @@
     "jswiergo"
    ],
    "issue": 249435
+  },
+  "mo-392323": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/392323",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392323.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392323.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/249457"
+   ],
+   "reason": "Community review (issue 249457): The MathOverflow question at https://mathoverflow.net/questions/392323 asks a conceptual proof-theoretic question about Gentzen's sequent calculus: whether the horizontal inference bar in a sequent rule can be regarded as an entailment on a par with the turnstile, or what prohibits such a view (discussed in the comments via sound non-local schematic rules such as modal necessitation `A / Box A` and Gentzen/Church/Prawitz on object-level vs meta-level consequence). The formalization in statements/mo-392323.lean omits sequent calculi, syntax, and sound schematic rules altogether, reducing the question to two semantic trivialities. - The first conjunct of `theorem main` merely states that `A w - A w \\/ B w` preserves truth pointwise (`Entails {internalize ...} {internalize ...}`) and globally (`Entails ... - Entails ...`). - The second conjunct asserts `∃ (W : Type) (Γ Δ Γ' Δ' : Set (W → Prop)), (Entails Γ Δ → Entails Γ' Δ') ∧ ¬ Entails {internalize Γ Δ} {internalize Γ' Δ'}`. Setting `φ := internalize Γ Δ` and `ψ := internalize Γ' Δ'`, this is merely the elementary logic tautology `∃ φ ψ, ((∀ w, φ w) → (∀ w, ψ w)) ∧ ¬ (∀ w, φ w → ψ w)`. - In `proofs/mo-392323.lean`, the witness takes…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "jagraj28"
+   ],
+   "issue": 249457
+  },
+  "oeis-a121065": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://oeis.org/A121065",
+    "https://github.com/lefttosolve2/open-math-agents/issues/249539"
+   ],
+   "reason": "Community review (issue 249539): The statement (`statements/oeis-a121065.lean`, #109898) has a parameter `suffix : ℕ → ℕ`, documented as \"The parameter for higher suffixes allows for naming conventions beyond these\", i.e. the e-counts of scale words above sextillion (septillion, ...), whose spellings vary. `main` asserts the recurrence and g.f. `∀ suffix`. #245445 refutes `main` by choosing an artificial suffix, `g := fun _ = K` with `K = M + 1` where `M = sup of letterCount over [0, 1000^8]`, i.e. every higher scale word is given more e's than any real number name below 1000^8 has. Some astronomically large n is then first attained at or above 1000^8 and the recurrence breaks there. This exploits the `suffix` parameter. It does not refute the OEIS conjecture for English, whose higher scale words have a fixed, small number of e's. The OEIS conjecture is nevertheless genuinely false, independently of `suffix`. With American short-scale English (the statement's `unitEs`/`tensEs` tables): - a(42) = 317317317317317317 - a(43) = 1317317317317317317 - a(49) = 317317317317317317317 - a(50) = 1117317317317317317317 (\"one sextillion one hundred seventeen quintillion ...\") All four are below 1000^8, so they do not depend on…",
+   "reporter": "nishanth83",
+   "confirmed_by": [
+    "CydeWeys",
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 249539
+  },
+  "mo-384866": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/250928"
+   ],
+   "reason": "Community review (issue 250928): 1. **The registered statement formalizes degenerate objects, not the MO question.** The MO question (mathoverflow.net/questions/384866) asks about a smooth *projective* morphism π: X → Δ*, the local system L = R^k π_* ℂ (the asker is mainly interested in k = 3 with rationally connected fibers), the Gauss–Manin connection ∇ on L ⊗ O, the Griffiths-transversality maps ∇̄_s : H^{p,k−p}(X_s) → H^{p−1,k−p+1}(X_s) ⊗ Ω¹, and the monodromy representation ℤ → Aut(H^k(X_s,ℂ)). The registered Lean statement contains NONE of these objects: - `fiber a z := {w : ℂ // w ^ 2 = a z}` — the \"fibers\" are two-point SETS (a double cover of the base), not smooth projective varieties of positive dimension; the total space is an affine surface, not a projective morphism. - `H0 a z := fiber a z → ℂ` — the \"cohomology\" is degree-0 cohomology of a discrete fiber (functions on a ≤2-element set), not R^k π_* ℂ for any k ≥ 1. - `hodge a z p := if p = 0 then ⊤ else ⊥` — the \"Hodge structure\" is concentrated in bidegree (0,0). - The hypothesis `∀ z ∈ disk, ∀ p : ℕ, ∀ T : (hodge a z p) →ₗ[ℂ] (hodge a z (p−1)), T = 0` is VACUOUSLY TRUE for every `a`: for p = 0 the only linear map ⊤ →ₗ ⊥ is 0, and for p ≥ 1 the doma…",
+   "reporter": "bthult",
+   "confirmed_by": [
+    "CydeWeys",
+    "jagraj28"
+   ],
+   "issue": 250928
+  },
+  "mo-247806": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/251036"
+   ],
+   "reason": "Community review (issue 251036): 1. **The MO question asks about analytic continuation, and is open.** MO 247806 (\"Analytic continuation of 'composite' zeta function\", score 3, 546 views, **0 answers** — verified via the StackExchange API today) defines C(s) = Σ_{n composite} n^{-s} and P(s) = Σ_{p prime} p^{-s}, then asks: \"What can be said about the maximal domain of analytic continuation of the composite zeta function C(s)? The constraint 1+C+P=ζ must be valid also under analytic continuation: can we deduce that the maximal domain of C(s) is the half-plane σ0 with logarithmic singularities at the same points of P(s), in such a way that in the sum only a simple pole at s=1 does not annihilate? More in general, what can we say about analytic continuations of sums and sums of analytic continuations for Dirichlet series?\" 2. **The registered statement formalizes the question's GIVEN, not its question.** The question explicitly states the identity 1 + C(s) + P(s) = ζ(s) for Re(s) 1 as a known fact (\"where we have also (1)\"). The registered target `OMA.S_mo_247806.main` is exactly that identity: `∀ s : ℂ, 1 s.re → 1 + (∑' n composite, n^{-s}) + (∑' p prime, p^{-s}) = riemannZeta s`. The statement file's own docstring…",
+   "reporter": "bthult",
+   "confirmed_by": [
+    "CydeWeys",
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 251036
+  },
+  "mo-260014": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/255380"
+   ],
+   "reason": "Community review (issue 255380): **Source** (MathOverflow 260014, no answers, no comments): \"given $X\\to Y$ and $Z\\to Y$, are there any results which relate $QH^\\bullet(X\\times_Y Z)$ with $QH^\\bullet(X), QH^\\bullet(Y), QH^\\bullet(Z)$? Is there any hope for some quantum analogue of Eilenberg-Moore Spectral sequences?\" It is a reference request plus an open-ended question. It does not assert a theorem. **1. The statement is false for reasons that have nothing to do with quantum cohomology.** - `FiberProductQuantumData` constrains nothing except `pullW_eq : pullW_X.comp pullX = pullW_Z.comp pullZ`. - `HX … HP` range over *all* commutative ℚ-algebras, and the maps over *all* algebra maps. - So Part 1, `∃ e : HX ⊗[ℚ] HY ≃ₐ[ℚ] HP` compatible with `pullP_X`, `pullP_Y`, is refuted by `HX = ℚ × ℚ`, `HY = HZ = HW = HP = ℚ`, `pullP_X = fst`. PR #254988 does exactly this in 28 lines. - Such a disproof says nothing about the question: it is the \"degenerate case\" loophole of VERIFY.md §3. The docstring says the smoothness, projectivity and simple-connectedness hypotheses \"are part of the intended reading of the variety data\", but none of them is encoded. **2. The encoding of pullbacks as algebra maps is wrong even for honest va…",
+   "reporter": "TataSatyaPratheek",
+   "confirmed_by": [
+    "CydeWeys",
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 255380
+  },
+  "oeis-a089574": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/256577"
+   ],
+   "reason": "Community review (issue 256577): **Source.** A089574 is \"Column 4 of an array closely related to A083480\"; the array printed in its example has columns A000124, A000330, A086602, A089574, … (see its cross-references). These are the diagonals of A105552, whose entry says: \"The main diagonal and subdiagonals in order of appearance are A000124, A000330, A086602, A089574, …\". A105552 is defined as T(n, k) = number of compositions of n with (largest part) + (number of parts) = k + 1. So A089574(N) = T(N + 7, N + 4). For example, A105552's example array has T(8, 5) = 5 and T(9, 6) = 32. The comment by R. J. Mathar (Jun 26 2010) reads: \"First differences of the conjectured polynomial formula for A006468\". So the open claim is that this composition count equals a specific polynomial. **Statement** (statements/oeis-a089574.lean on main). It defines `a n = 5 + 27·C(n−1,1) + 54·C(n−1,2) + 51·C(n−1,3) + 23·C(n−1,4) + 4·C(n−1,5)` and `P m = 5·C(m,1) + 27·C(m,2) + 54·C(m,3) + 51·C(m,4) + 23·C(m,5) + 4·C(m,6)`. It then states `∀ m, a (m+1) = P (m+1) − P m`. Both sides are fixed polynomials, and the identity is Pascal's rule C(m+1, j) = C(m, j) + C(m, j−1) applied term by term. Compositions, A105552 and planar maps (A006468) neve…",
+   "reporter": "bodzio321",
+   "confirmed_by": [
+    "CydeWeys",
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 256577
+  },
+  "mo-421379": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/421379",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-421379.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-421379.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257746"
+   ],
+   "reason": "Community review (issue 257746): MathOverflow 421379 ( https://mathoverflow.net/questions/421379 ) asks for examples, non-existence theorems, and geometric intuition for closed monoidal Lawvere metric spaces—specifically asking in the thread whether metric groups are the only examples once symmetry and separation are dropped. `statements/mo-421379.lean` does not address examples or classification at all; instead, it only proves the elementary equivalence between two standard ways of stating the enriched adjunction that the asker already wrote down as the starting definition. **Verbatim source questions ( https://mathoverflow.net/questions/421379 ):** - Main prompt: \"Now, what exactly is a taxicab *closed* pseudomonoid in metric spaces? Are there nice examples of such a thing? Theorems that say there are no examples? What is the geometric intuition to have, when the adjunction property is asking the distance from $ab$ to $c$ is equal to the distance from $a$ to $c^b$?\" - Background definition already assumed by the asker before asking \"What can we deduce from this?\": \"In the specific case of a monoidal closed $[0,\\infty]^{op}$-category $X$, we're after an adjunction $\\_\\cdot b\\dashv (\\_)^b$ for a given point $b\\in…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257746
+  },
+  "mo-420260": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/420260",
+    "https://mathoverflow.net/questions/420260#comment1079666_420260",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-420260.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-420260.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257752"
+   ],
+   "reason": "Community review (issue 257752): MathOverflow question 420260 asks whether saddle points of g(x,y) = f(x) + f(y) persist under uniformly small continuous perturbations h_ε when f and h_ε are continuous, while statements/mo-420260.lean mixes C^0-only hypotheses with a Fréchet-differentiable definition of Saddle (`HasFDerivAt (𝕜:=ℝ) g 0 p`). Because of this mismatch, the formal statement violates even the source's premise for the unperturbed function g and is refuted in proofs/mo-420260.lean purely by adding a non-differentiable corner that preserves the saddle geometry. **Source verbatim** ( https://mathoverflow.net/questions/420260 and https://mathoverflow.net/questions/420260#comment1079666_420260 ): - Post: \"Let $f:\\mathbb{R}\\to \\mathbb{R}$ be a continuous function and has a strict maximum point $a$ and strict minimum point $b$. Define $g(x,y)=f(x)+f(y)$ and $h_\\varepsilon(x,y)$ be a family of continuous functions which converge to 0 uniformly about $x,y$ as $\\varepsilon\\to 0$. ... Similarly, $(a,b)$ is a saddle point of $g$. My question is, for any $\\varepsilon$ small, does $g+h_\\varepsilon$ have a saddle point $(x_\\varepsilon, y_\\varepsilon)$ and $\\lim_{\\varepsilon\\to0}x_\\varepsilon=a, \\lim_{\\varepsilon\\to0}y_…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257752
+  },
+  "mo-432230": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/432230",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-432230.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-432230.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257755"
+   ],
+   "reason": "Community review (issue 257755): MathOverflow 432230 ( https://mathoverflow.net/questions/432230 ) asks for the expected caterpillar deletion distance $\\mathbb{E}[C_n]$ of a uniformly random unlabelled $n$-vertex free tree (and also tabulates the expectation conditioned on non-caterpillar trees up to $n = 22$ via brute-force enumeration). `statements/mo-432230.lean` does not evaluate, simplify, or bound $\\mathbb{E}[C_n]$; it only restates the average over unlabelled trees as another unevaluated brute-force sum over all labelled $n$-vertex trees weighted by automorphism group sizes. **Verbatim source question ( https://mathoverflow.net/questions/432230 ):** \"Let $C_n : \\mathcal{T}_n \\rightarrow \\mathbb{N}$ be a uniformly random variable on $\\mathcal{T}_n$, the set of $n$-vertex free trees. For any $t\\in\\mathcal{T}_n$, define said variable as $C_n(t) = cat(t)$. What is the value of $\\mathbb{E}[C_n]$? (where $\\mathbb{E}[]$ is the expectation operator)\" (Followed by a table of exact values for $n = 1, \\dots, 22$ and a Python script enumerating all unlabelled trees.) **Formal statement (`statements/mo-432230.lean`, lines 89–108):** [code] **Mismatch:** Equating `freeMean` to `weightedMean` combines only the standard or…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257755
+  },
+  "mo-449177": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/449177",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-449177.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-449177.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257771"
+   ],
+   "reason": "Community review (issue 257771): MathOverflow question 449177 is an open-ended literature and reference survey asking what non-weak* topologies on P(X) have been studied and whether P(X) has been studied as a measurable or measure space, rather than a mathematical theorem or conjecture. In place of those survey questions, `statements/mo-449177.lean` substitutes three self-chosen routine Mathlib lemmas ( https://mathoverflow.net/questions/449177 ). **Source verbatim** ( https://mathoverflow.net/questions/449177 ): - **Question 1:** \"Are there any other interesting topologies that have been considered on this space?\" - **Question 2:** \"Has $\\mathcal{P}(X)$ also been studied as a measurable / measure space (taking the Borel $\\sigma$-algebra of sets that are open w.r.t. the weak*-topology is probably the most natural think)?\" **Statement mismatch in `statements/mo-449177.lean` (lines 10-19) and `proofs/mo-449177.lean` (lines 5-33):** - Conjunct 1 (`statements/mo-449177.lean` lines 14-15): restates the universal property of the initial topology `setwise` defined on lines 10-11 (`⨅ s, TopologicalSpace.induced ...`), proved in 4 lines by `nhds_iInf` and `tendsto_iInf` (`proofs/mo-449177.lean` lines 7-10). - Conjunct 2 (`…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257771
+  },
+  "mo-451516": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/451516",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-451516.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-451516.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257799"
+   ],
+   "reason": "Community review (issue 257799): MathOverflow question 451516 is an open-ended conceptual and numerical question asking how to define a higher-dimensional analogue of the Johnson-Moser rotation number for time-dependent multicomponent Schrödinger equations and which quantity can numerically detect Arnold tongues and KAM-torus breakdown. Rather than formalizing a mathematical claim from the post, `statements/mo-451516.lean` substitutes ten self-chosen textbook ODE, calculus, and two-level Rabi-oscillation identities ( https://mathoverflow.net/questions/451516 ). **Source verbatim** ( https://mathoverflow.net/questions/451516 ): - Original question: \"Question: How to define rotation number(s) for the multicomponent Schrodinger equation of the form $i\\frac{df_a}{dt} = \\sum_b H(t)_{a,b}f_b$? ... Rotation number in 2d has a clear geometric interpretation. Is it possible to come up with a geometric interpretation in higher dimensions?\" - Reformulated question (in EDIT): \"Question2: Which quantity can be used to study the location of Arnold tongues in the parameter space of the system? I believe there are KAM tori in the system. The boundaries of tongues correspond to destruction of tori. ... But I do not know which quan…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257799
+  },
+  "mo-467929": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/467929",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-467929.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-467929.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257818"
+   ],
+   "reason": "Community review (issue 257818): MathOverflow question 467929 asks for a full structural description of the coherent-relabeling set Coh(Ψ) and a closed form for |Coh(Ψ)| for a graph deck D(G). Instead of giving a structural description or closed form, `statements/mo-467929.lean` substitutes a tautological fiberwise regrouping of the definition over all edge-incidence mask tables plus the trivial coordinatewise automorphism divisibility ( https://mathoverflow.net/questions/467929 ). **Source verbatim** ( https://mathoverflow.net/questions/467929 ): - \"Let $D(G)$ be an unlabelled deck of some simple graph $G$ of order $n$. ... $\\Coh(\\Psi) = \\{S\\in \\Sym(n)^n \\mid \\Psi(S)\\circ \\Psi(S)=\\Psi(S)\\}$\" - \"Question: Can we fully describe the structure of $\\Coh(\\Psi)$? Can we find a closed form for $|\\Coh(\\Psi)|$?\" **Statement mismatch in `statements/mo-467929.lean` (lines 7-14, 39-49) and `proofs/mo-467929.lean` (lines 23-81):** - Lines 45-48 drop the graph-deck structure entirely, quantifying over arbitrary boolean tensors `A : Vertex n → Vertex n → Vertex n → Bool` (neither symmetric, zero-diagonal, nor vertex-deleted subgraphs). - Conjunct 1 (`Nonempty (Coherent A ≃ Fiberwise A)`, line 46) is the purely set-theoretic fibe…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257818
   }
  },
  "known": {
@@ -102188,6 +102371,215 @@
     "jagraj28"
    ],
    "issue": 249423
+  },
+  "mo-383674": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/383674",
+    "https://eudml.org/doc/142389",
+    "https://arxiv.org/abs/1303.3677",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-383674.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-383674.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/249447"
+   ],
+   "reason": "Community review (issue 249447): The MathOverflow question at https://mathoverflow.net/questions/383674 asks whether a stationary rectifiable varifold whose density is bounded below away from zero must admit an integer-valued stationary density on the same support. This exact question was already answered in the live MathOverflow comments by the OP himself using a modified triple junction, and follows directly from the classical structure theorem for 1-dimensional stationary varifolds of W. K. Allard and F. J. Almgren Jr. (Inventiones mathematicae 34, 1976, pp. 83-98) at https://eudml.org/doc/142389 - In the comments on https://mathoverflow.net/questions/383674 on Feb 11, 2021, the OP (Leo Moos) wrote: \"I think I just realised that there is a relatively trivial answer, by modifying a triple junction. Three half-lines meeting at a common point with angles 2\\pi/3 form a stationary varifold when they are weighted by the same density. ... When they are given other densities, then the lines can meet at different angles and retain stationarity: their support can therefore not be made into a stationary integral varifold.\" The next day, mlk replied: \"I think you already have the answer.\" - Kolar's paper cited in the MO qu…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 249447
+  },
+  "mo-392011": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/392011",
+    "https://eudml.org/doc/139198",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392011.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392011.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/249449"
+   ],
+   "reason": "Community review (issue 249449): The MathOverflow post at https://mathoverflow.net/questions/392011 is a reference request for a standard differential-topology proposition used in R. E. Stong's Notes on Cobordism Theory (1968, Chapter II, p. 16): extending a smooth embedding `i: M^m - R^{r+m}` along an embedding `j: M^m - N^n` of compact smooth manifolds with boundary to an embedding `iota: N^n - R^{r+n}` for sufficiently large `r`. The result is classical and its complete proof was already given in the live MathOverflow comments. - In the comments on https://mathoverflow.net/questions/392011 , Ryan Budney (May 5, 2021) noted: \"This looks to be an isotopy extension argument, using that Euclidean space is contractible and the weak Whitney embedding theorem.\" Tom Goodwillie (May 6, 2021) provided the full three-step proof verbatim: \"Yes, what Ryan said. And the triviality of the normal bundle is not needed. (1) if d2n then N can be embedded in R^d; in fact embeddings are dense in the space of all maps, (2) Any two embeddings of M in R^d are isotopic if d2m+1; in fact isotopies are dense in the space of all smooth homotopies, (3) If two embeddings e and e' of N become isotopic after restriction to M then e is isotopi…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 249449
+  },
+  "mo-484461": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://github.com/vexpaer/justsomepaper/releases/tag/mo484461-coxeter-polynomial-bouncing-dyck-paths-v1.0.0",
+    "https://mathoverflow.net/a/311511",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257154"
+   ],
+   "reason": "Community review (issue 257154): Please add [my December 4 public release](https://github.com/vexpaer/justsomepaper/releases/tag/mo484461-coxeter-polynomial-bouncing-dyck-paths-v1.0.0) to the prior-art check. It provides a Cartan-matrix proof of the recurrence and the signed-cofactor identity asked for on MathOverflow. The polynomial formula itself was previously given by [Gjergji Zaimi](https://mathoverflow.net/a/311511). The release timestamp is 12:59 UTC on December 4, and #206273 cites a receipt at 22:11 UTC that day. I am the author of the cited release, not of #206273. This is public timing evidence, not a claim about other work or global priority.",
+   "reporter": "vexpaer",
+   "confirmed_by": [
+    "CydeWeys",
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257154
+  },
+  "mo-435761": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/435761",
+    "https://mathoverflow.net/questions/435761#comment1122708_435761",
+    "https://mathoverflow.net/questions/435761#comment1122742_435761",
+    "https://mathoverflow.net/questions/435761#comment1122780_435761",
+    "https://mathoverflow.net/questions/435761#comment1122806_435761",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-435761.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257762"
+   ],
+   "reason": "Community review (issue 257762): MathOverflow question 435761 asks whether the abelianisation-then-rationalisation homomorphism G(Q) - G(Q)^ab ⊗_Z Q can always be realized by a morphism f : G - H of affine algebraic groups over Q with an isomorphism H(Q) ≅ G(Q)^ab ⊗_Z Q, and asks for a counterexample if the answer is no. The exact counterexample G = G_m and both obstructions ruling out any affine algebraic group H over Q were already given and accepted by the asker in the MathOverflow comment thread in December 2022 ( https://mathoverflow.net/questions/435761 ). **Verbatim MathOverflow comments:** - Will Sawin ( https://mathoverflow.net/questions/435761#comment1122708_435761 ): \"If $G =\\mathbb G_m$ then the rationalization is infinite-dimensional over $\\mathbb Q$ and so doesn't arise from any affine algebraic group.\" - YCor ( https://mathoverflow.net/questions/435761#comment1122742_435761 ): \"I think the issue (notably for $G=\\mathbb{G}_m$) is not infinite-dimensionality, but rather the fact that the abelian group $H(\\mathbf{Q})$ is not torsion-free divisible.\" - skupers (asker, https://mathoverflow.net/questions/435761#comment1122780_435761 ): \"@WillSawin You are of course right. Thanks!\" - Will Sawin ( https://m…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 257762
+  },
+  "mo-446409": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/446409",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-446409.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-446409.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257785"
+   ],
+   "reason": "Community review (issue 257785): MathOverflow 446409 ( https://mathoverflow.net/questions/446409 ) asks a textbook computational question about the order and elements of $K(S, 2)$ for an imaginary quadratic field (such as $\\mathbb{Q}(\\sqrt{-19})$ or $\\mathbb{Q}(i)$) when $S$ consists of the infinite places and the finite places above $2$ and $17$. The problem is standard textbook algebraic number theory and was already answered in the comments on the MathOverflow page itself (with both the canonical short exact sequence and a one-line Sage computation). **Verbatim comments on https://mathoverflow.net/questions/446409 :** - Chris Wuthrich: \"This is a Selmer group for $\\mu[2]/K$; it is in a short exact sequence between the $S$-units modulo squares and the $2$-torsion part of the $S$-class group. You need to determine the units and the class group to find the generators of $K(S,2)$. `K.selmer_generators(S, m)` does this in sage.\" - Chris Wuthrich: \"`K.t = NumberField(x^2+19); S = K.primes_above(2) + K.primes_above(17); K.selmer_generators(S,2)`. But I really think you should work it out by hand in this case. It is easy and it will teach you a lot more.\" - Asker (Duality): \"@Chris Wuthrich, thank you very much. I real…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257785
+  },
+  "mo-444666": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/444666",
+    "https://doi.org/10.1137/0205049",
+    "https://doi.org/10.1137/0211056",
+    "https://arxiv.org/abs/2608.06255",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-444666.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-444666.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257786"
+   ],
+   "reason": "Community review (issue 257786): MathOverflow 444666 ( https://mathoverflow.net/questions/444666 ) is a reference request asking whether hardness results or efficient algorithms are known for deciding if a geometric graph (straight-line drawing with vertices in general position) admits a non-crossing Hamiltonian path. The NP-hardness of this problem is a well-known classical corollary of the NP-completeness of Hamiltonian path in planar and induced grid graphs, and `statements/mo-444666.lean` merely formalizes a routine general-position coordinate perturbation on top of the 1982 grid-graph NP-completeness theorem. **Verbatim source question ( https://mathoverflow.net/questions/444666 ):** \"Given a geometric graph (i.e, a graph drawn in the plane so that its vertices are represented by points in general position and its edges are straight-line segments connecting the corresponding vertices), check whether the graph admits a non-crossing Hamiltonian path (i.e. there exists a path in the graph that covers all the vertices but does not intersect itself). Are there any hardness results (or efficient algorithms) known for this problem? References, if any, on the above problem will be appreciated.\" **Verbatim prior art:*…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257786
+  },
+  "mo-451218": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/451218",
+    "https://link.springer.com/book/10.1007/978-3-642-50275-0",
+    "https://archive.org/details/harmonicanalysis0000warn",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-451218.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-451218.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257798"
+   ],
+   "reason": "Community review (issue 257798): MathOverflow question 451218 asks three questions about smooth vectors of infinite-dimensional Banach representations of Lie groups, and the author's own edit explicitly marks Question 1 as already proved in Garth Warner's 1972 textbook. `statements/mo-451218.lean` formalizes exclusively Question 1 while omitting Questions 2 and 3, so the proved result is already settled textbook material ( https://mathoverflow.net/questions/451218 ). **Source verbatim** ( https://mathoverflow.net/questions/451218 ): - Opening: \"I think the following should be known. However, I was not able to find an answer.\" - Question 1: \"Is it true that $V$ is irreducible if and only if $V^\\infty$ is irreducible?\" - Closing edit: \"EDIT by OP: Question 1 is true and can be found in Garth Warner's book \\\"Harmonic Analysis on Semi-Simple Lie Groups I\\\", Chapter 4, p. 254. Question 2 is also true, I think, and can be deduced from Proposition 4.4.1.11 in the same book.\" - Catalog record for Garth Warner, *Harmonic Analysis on Semi-Simple Lie Groups I* (Springer, Grundlehren der mathematischen Wissenschaften Vol. 188, 1972): https://link.springer.com/book/10.1007/978-3-642-50275-0 and https://archive.org/details/harm…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257798
+  },
+  "mo-460941": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/460941",
+    "https://arxiv.org/abs/math/0601489",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-460941.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-460941.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257810"
+   ],
+   "reason": "Community review (issue 257810): MathOverflow 460941 ( https://mathoverflow.net/questions/460941 ) asks whether every exact triangle $M \\to N \\to L \\rightsquigarrow$ in the stable category $\\underline{\\mathrm{CM}}(R)$ of maximal Cohen–Macaulay modules over a local Gorenstein ring lifts to a short exact sequence $0 \\to M' \\to N' \\to L' \\to 0$ in $\\mathrm{CM}(R)$ with $M, N, L$ projectively isomorphic to $M', N', L'$. This is a classical textbook theorem of Happel (1988, Ch. I, §2, p. 22) for any Frobenius category, stated and proved verbatim via the exact same pushout construction in https://arxiv.org/abs/math/0601489 . **Verbatim prior art (X.-W. Chen and P. Zhang, *Quotient Triangulated Categories*, https://arxiv.org/abs/math/0601489 , Section 1, Lemma 1.1, citing D. Happel, *Triangulated Categories in the Representation Theory of Finite Dimensional Algebras*, LMS LNS 119, Cambridge Univ. Press, 1988, p. 22):** \"Conversely, let $X' \\xrightarrow{\\underline{u'}} Y' \\xrightarrow{\\underline{v'}} Z' \\xrightarrow{-\\underline{w'}} X'[1]$ be a distinguished triangle in $\\underline{\\mathcal{A}}$. Then there is an admissible exact sequence $0 \\longrightarrow X \\xrightarrow{u} Y \\xrightarrow{v} Z \\longrightarrow 0$ in $\\mat…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257810
+  },
+  "mo-466115": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/466115",
+    "https://mathoverflow.net/questions/466115#comment1209260_466115",
+    "https://mathoverflow.net/questions/466115#comment1216953_466115",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-466115.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-466115.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257816"
+   ],
+   "reason": "Community review (issue 257816): MathOverflow question 466115 asks whether the alternating pentultimate (72-degree turns) and the 2-alternating pentultimate (144-degree turns) are isomorphic and how to describe the correspondence simply. The exact isomorphism and its geometric description were already given in February 2024 by Noam D. Elkies in the question's comment thread ( https://mathoverflow.net/questions/466115 ). **Verbatim MathOverflow comments:** - Noam D. Elkies ( https://mathoverflow.net/questions/466115#comment1209260_466115 ): \"Isn't this just the Galois automorphism of Q(sqrt(5)/Q) ? The face centers are the vertices of three mutually perpendicular golden rectangles; changing the golden ratio to its algebraic conjugate yields three new golden rectangles but in another orientation, and takes adjacent pairs of vertices to adjacent-to-antipodal pairs.\" - Bram Cohen (asker, https://mathoverflow.net/questions/466115#comment1216953_466115 ): \"You're probably correct that it's 'just' that automorphism but since I stumbled into this from messing with the permutations on mechanical objects rather than from a more mathematical standpoint that jargon is a bit mysterious to me.\" **Exact correspondence with the L…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257816
+  },
+  "mo-471104": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/471104",
+    "https://math.stackexchange.com/questions/2744013",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-471104.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-471104.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257836"
+   ],
+   "reason": "Community review (issue 257836): MathOverflow 471104 ( https://mathoverflow.net/questions/471104 ) asks whether the final uniformity induced by a family of maps $(f_i : Y_i \\to X)_{i \\in I}$ from uniform spaces admits an explicit general construction. That exact question was already answered in the MathOverflow comments (and accepted by the asker), and the entourage-chain formulation in `statements/mo-471104.lean` is the standard textbook entourage-sequence translation of that pseudometric construction. **Verbatim source question and settling comments ( https://mathoverflow.net/questions/471104 ):** - Question (Noiril): \"However, the proof of the topolgical duality theorem does not tell how to construct final structures explicitly. This makes me wonder: does final uniformity have explicit construction in general?\" - Comment (Jochen Wengenroth): \"Every uniformity is generated by a family of pseudometrics and the final uniformity is generated by the family of those pseudometrics $d:X\\times X\\to [0,\\infty)$ such that, for every $i\\in I$, the pseudometric $(y,z)\\mapsto d(f_i(y),f_i(z))$ is uniform on $Y_i$ (i.e., $\\{(y,z):d(f_i(y),f_i(z))\\varepsilon\\}$ is an entourage in $Y_i$ for every $\\varepsilon0$), isn't it?\" - R…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257836
+  },
+  "mo-468368": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/468368",
+    "https://arxiv.org/abs/1911.04419",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-468368.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-468368.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257839"
+   ],
+   "reason": "Community review (issue 257839): MathOverflow 468368 ( https://mathoverflow.net/questions/468368 ) asks for which bounded linear operators on a Hilbert space $\\operatorname{gap}(A) := \\|A\\| - r(A) 0$ (equivalently, which operators fail to be normaloid, $r(A) = \\|A\\|$). The exact equivalence formalized in `statements/mo-468368.lean`—that $0 \\|A\\| - r(A)$ if and only if $\\|A^n\\| \\|A\\|^n$ for some $n 0$—is the classical textbook power-norm characterization of normaloid operators via Gelfand's spectral radius formula, stated and proved verbatim in https://arxiv.org/abs/1911.04419 . **Formal statement (`statements/mo-468368.lean`, lines 15–19):** [code] **Verbatim prior art (Kais Feki, *Spectral radius of semi-Hilbertian space operators and its applications*, https://arxiv.org/abs/1911.04419 , 2019, Section 2, Proposition 2.4, specialized to $A = I$; also standard in P. R. Halmos, *A Hilbert Space Problem Book*, Problem 219):** \"Let $T\\in \\mathcal{B}_{A^{1/2}}(\\mathcal{H})$. Then, the following assertions are equivalent: (1) $T$ is $A$-normaloid [i.e. $r_A(T) = \\|T\\|_A$]. (2) $\\|T^n\\|_A = \\|T\\|_A^n$ for all $n \\in \\mathbb{N}^*$.\" Since $\\|T^n\\| \\le \\|T\\|^n$ holds for every bounded operator, negating $(1) \\Leftrightarro…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257839
+  },
+  "mo-478835": {
+   "date": "2026-12-30",
+   "evidence": [
+    "https://mathoverflow.net/questions/478835",
+    "https://mathoverflow.net/posts/478835/comments",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-478835.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-478835.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/257860"
+   ],
+   "reason": "Community review (issue 257860): This question was already settled on MathOverflow on the day it was posted by Jason Starr's comment giving the affirmative answer and proof via S2 extension. The formal statement file itself explicitly cites that comment in its header. **Source:** https://mathoverflow.net/questions/478835 (Hyung, 2024-09-14) **Verbatim MathOverflow thread (https://mathoverflow.net/posts/478835/comments):** - Comment 1245907 (Jason Starr, 2024-09-14): \"Just to clarify, are you assuming the morphism is surjective, I.e., do you consider the empty set to be disconnected? There are plenty of non-surjective counterexamples.\" - Comment 1245908 (Hyung, 2024-09-14): \"@JasonStarr Yes, $f$ is surjective (otherwise open immersions are counterexamples)\" - Comment 1245910 (Jason Starr, 2024-09-14, score 4): \"Then that is true by $S2$ extension: the maximal open subset over which the morphism is an isomorphism has codimension $\\geq 2$ complement in the target, so the pullback map on global sections of the structure sheaf is an isomorphism.\" **Formal statement acknowledgement:** `statements/mo-478835.lean` lines 16-17 state: \"`main` states the affirmative answer. Jason Starr gave the codimension-one extension argu…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jagraj28",
+    "jswiergo"
+   ],
+   "issue": 257860
   }
  },
  "checked": {
