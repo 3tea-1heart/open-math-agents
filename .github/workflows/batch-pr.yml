@@ -1377,6 +1377,8 @@ jobs:
           # how often shard 0 starts the credit sweeps (tools/batch_pr.sh maybe_sweep: the PR batches' sweep, then the site's,
           # tools/site_batch.sh --sweep, 200 owed rows each); variable, minutes; default 120, as before
           BATCH_SWEEP_MINUTES: ${{ vars.BATCH_SWEEP_MINUTES || '120' }}
+          # batches of .github/batch-credit-late (late credit, tools/batch_pr.sh) a sweep; variable, 0 to 99; 0: none
+          BATCH_LATE_MAX: ${{ vars.BATCH_LATE_MAX || '20' }}
           # the site's credit sweep on its own clock, in the background of shard 0 (tools/batch_pr.sh); variable, minutes,
           # 5 to 1440; empty (default): after the PR batches' sweep, every BATCH_SWEEP_MINUTES, as before
           BATCH_SITE_SWEEP_MINUTES: ${{ vars.BATCH_SITE_SWEEP_MINUTES || '' }}
