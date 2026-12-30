@@ -20,7 +20,7 @@ const CARDS = [{ fieldLists: [["Number theory"]], meta: { counts: { open: 36, kn
 
 const LEASE_MS = 15 * 60_000;
 export const desk = globalThis.__mcpDesk = {
-  problems: ROWS.map((r) => r[0]), solved: [], onMain: [], leases: [], events: [], crowd: {}, down: false, marksUnread: false, searchDown: false, calls: [], ip: null, submissions: { list: null, items: [] },
+  problems: ROWS.map((r) => r[0]), solved: [], onMain: [], leases: [], events: [], crowd: {}, down: false, reads: 0, failReads: [], textDown: false, marksUnread: false, searchDown: false, calls: [], ip: null, submissions: { list: null, items: [] },
   claim(problem, handle, ip, agent = null) {
     if (this.down) throw new Error("down");
     const now = Date.now(), live = this.leases.filter((l) => l.status === "active" && now - l.beat < LEASE_MS), same = (l) => l.handle.toLowerCase() === handle.toLowerCase();
@@ -51,6 +51,7 @@ export const desk = globalThis.__mcpDesk = {
   },
   read(fn, a) {
     if (this.down) throw new Error("down");
+    if (fn === "events" && this.failReads.includes(++this.reads)) throw new Error("one read failed");
     if (fn === "events") return this.events.filter((e) => e.problem_id === a.problem && (!a.kind || e.kind === a.kind)).slice(-a.limit).reverse();
     if (fn === "live") return Object.entries(this.live()).map(([problem_id, agents]) => ({ problem_id, agents }));
     throw new Error(`desk read ${fn}`);
@@ -78,7 +79,7 @@ const STUBS = {
       : { statement: "EXAMPLE ONLY: the statement of " + id, lean: "theorem x : True := sorry", module: "FormalConjectures.Example", file: "FormalConjectures/Example/1.lean", line: 3, ref: null };
     export const catalogSearch = async (q) => (D.searchDown ? [] : D.problems.filter((id) => id.includes(q.toLowerCase()))),
       catalogMatch = async () => { if (D.searchDown) throw new Error("D1 down"); return { ids: ["x"], full: false }; },
-      problemDetail = async (p) => full(p.id ?? p), problemDetails = async (ps) => new Map(ps.map((p) => [p.id ?? p, full(p.id ?? p)])), excerpts = async () => new Map();`,
+      problemDetail = async (p) => { if (D.textDown) throw new Error("D1 down"); return full(p.id ?? p); }, problemDetails = async (ps) => new Map(ps.map((p) => [p.id ?? p, full(p.id ?? p)])), excerpts = async () => new Map();`,
   "@/lib/db": `${D}
     export const deskCall = async (fn, args) => D.read(fn, args), deskScopeOf = () => "main", deskOnline = true, deskOnlineFor = () => true, deskDown = () => false, d1Backed = () => false, hashIp = (ip) => ip;
     export const getLiveMap = async () => new Map(Object.entries(D.live())), touchProblem = async () => {}, addNote = async (lease, note) => { D.note = note; return { ok: true, id: 1 }; };
@@ -105,7 +106,7 @@ const STUBS = {
   "@/lib/sitewait": "export const siteWait = async () => null, siteWaitOn = () => false;",
   "@/lib/submissions": `${D} export const getPrList = async () => (D.prListDown ? null : { at: new Date().toISOString(), prs: [] }), submissionsOf = async () => ({ ...D.submissions, ledgerAvailable: true, now: null }), submissionMeaning = () => "";`,
   "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id }), pendingStale = () => new Map();`,
-  "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f(), cachedIfOk = async (key, ttl, f) => f(), inBackground = (p) => { p?.catch?.(() => {}); };`,
+  "@/lib/edgecache": `${D} export const cachedJSON = async (key, ttl, f) => f(), cachedIfOk = async (key, ttl, f) => { const r = await f(); (D.kept ??= {})[key] = r.ok; return r; }, inBackground = (p) => { p?.catch?.(() => {}); };`,
   "@/lib/acceptholds": "export const acceptHolds = async () => false;",
   "@/lib/biology-openprs": "export const getOpenPrs = async () => new Map();",
   "@/lib/biology-challenges": "export const biologyChallenges = () => [], biologyChallenge = () => null, challengeRefusal = () => null;",

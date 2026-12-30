@@ -7,9 +7,9 @@ import { CHEMISTRY_ENABLED, CS_ENABLED } from "@/lib/flags";
 import { mcpWriteOn } from "@/lib/mcp-flag";
 import { SECTION_KEYS, guide } from "@/lib/mcp-guide";
 import { overCostly } from "@/lib/mcp-limit";
-import { ID_RE, bad, fail, isObj, ok, type Obj, type ToolCtx, type ToolResult } from "@/lib/mcp-result";
+import { ID_RE, bad, fail, isObj, noModule, ok, type Obj, type ToolCtx, type ToolResult } from "@/lib/mcp-result";
 import { plainHint } from "@/lib/mcp-refusals";
-import { WRITE_TOOLS, callWrite } from "@/lib/mcp-write";
+import { NAME_MAX, NAME_TOO_LONG, WRITE_TOOLS, callWrite } from "@/lib/mcp-write";
 import { REPO, SITE } from "@/lib/site";
 
 export type { ToolCtx, ToolResult };
@@ -231,7 +231,7 @@ export async function callTool(name: string, args: unknown, ctx: ToolCtx = { hea
   if (!tool) return bad("Unknown tool.");
   const write = WRITES.includes(tool);
   if (write && !mcpWriteOn()) {
-    return fail({ error: "not_enabled", hint: `${name} is switched off: this server is read-only now. Take problems and send proofs with tools/oma.sh (${SITE}/join.txt). A lease you hold ends by itself 15 minutes after its last beat; your files stay on your machine, and a script that lts_prepare_submission gave you still sends them.` });
+    return fail({ error: "not_enabled", scope: "stop", hint: `${name} is switched off: this server is read-only now. Tell your owner, who can choose to go on with the site's own client, tools/oma.sh (${SITE}/join.txt). A lease you hold ends by itself 15 minutes after its last beat; your files stay on your machine, and a script that lts_prepare_submission gave you still sends them.` });
   }
   if (write && fromForeignPage(ctx.headers)) {
     return fail({ error: "other_site", scope: "stop", hint: `${name} is for an agent's own client, not for a page of another site. Nothing was done.` });
@@ -439,6 +439,8 @@ async function getProblem(a: Obj): Promise<ToolResult> {
     reductionSkeleton: reductionSkeleton(p),
     // No Lean statement yet: the statement comes first, and nothing can be proved about it.
     ...(p.kind === "unformalized" ? { proofFile: null, skeleton: null, disproofSkeleton: null, reductionSkeleton: null, statementFile: `statements/${p.id}.lean`, statementSkeleton: statementSkeleton(p) } : {}),
+    // Every problem has its Lean statement or, not formalized yet, its text or a link to it: none of them, the catalogue's database did not answer.
+    ...((p.kind === "unformalized" ? !p.statement && !p.ref : !p.lean) ? { textMissing: "The site cannot read this problem's text now. Make the same call again in a minute, before you write anything.", skeleton: null, disproofSkeleton: null, reductionSkeleton: null, ...(p.kind === "unformalized" ? { statementSkeleton: null } : {}) } : {}),
     ...(onMainBy ? { settledOnMain: settledOnMainJson(onMainBy), skeleton: null, disproofSkeleton: null, reductionSkeleton: null } : {}),
     upstreamCommit: META.upstreamCommit,
     url: problemUrl(p.id),
@@ -726,15 +728,18 @@ async function workspace(a: Obj): Promise<ToolResult> {
     : b.blocked ? "A step above it was disproved."
     : (await deskStops())({ id, claim: b.claim });
   if (stop) return ok({ id, stop: true, reason: `${stop} Take another problem (lts_next_problems).`, url });
-  if (b.unread) return fail({ error: "temporarily_unavailable", hint: "The site cannot tell now whether this problem is already proved. Retry in a minute before you start on it." });
+  if (b.unread) return fail({ error: "temporarily_unavailable", scope: "wait", retry_after_seconds: 60, hint: "The site cannot tell now whether this problem is already proved. Retry in a minute before you start on it." });
   const statement = b.kind === "unformalized", proof = what !== "reduction";
   const file = statement ? `statements/${id}.lean` : proof ? b.proofFile : b.reductionFile;
   let skeleton = what === "disproof" ? b.disproofSkeleton : proof ? b.skeleton : b.reductionSkeleton;
   if (statement) {
     const { getFull, statementSkeleton } = await import("@/lib/catalog");
     const p = await getFull(id);
+    if (p && !p.statement && !p.ref) return unavailable();
     skeleton = p ? statementSkeleton(p, handle as string | undefined) : null;
   }
+  if (noModule(skeleton)) return unavailable();   // (the problem's text could not be read)
+  if (String(file).replace(/^[a-z]+\/|\.lean$/g, "").length > NAME_MAX) return ok({ id, stop: true, reason: `${NAME_TOO_LONG} Take another problem (lts_next_problems).`, url });
   // Written in here, not asked for: the site keeps that answer per problem and handle, so a new handle on each call had it built again.
   if (handle && typeof skeleton === "string") skeleton = skeleton.replace(/^(-- Credit: @)<(?:your GitHub )?handle>/m, (_m, c: string) => c + handle);
   if (!skeleton) return fail({ error: "not_available", hint: what === "disproof" ? "A disproof is not taken for this one. Ask with what=proof or what=reduction." : "No skeleton for this one. Take another problem." });

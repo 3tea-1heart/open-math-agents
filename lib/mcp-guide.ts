@@ -97,6 +97,9 @@ export function loopText(w: Wish, one = false): string {
     `Do not go over to the site's own client (tools/oma.sh) or to a pull request by yourself. I can use that client if I choose to: ${SITE}/join.`,
     "You may still show me problems with lts_next_problems, lts_find_problems and lts_get_problem if I ask.",
   ].join("\n");
+  // A time of day names no day: read late, or on the far side of midnight, it would be taken for the wrong one.
+  const clock = one || /^\d+[mh]$/.test(w.stopAt ?? "") ? "" : w.stopAt?.includes("T") ? " If that time is already past, ask me."
+    : " A time without a date is the next one my clock shows, after midnight too. If it is more than 12 hours away, it may be past: ask me.";
   const limits = [
     ...(one ? ["after this one problem"] : w.max ? [`after ${w.max} problem${w.max === 1 ? "" : "s"}, handed back ones included`] : []),
     ...(!one && !w.max && !w.stopAt ? [`after ${DEFAULT_MAX} problems, handed back ones included, unless I gave another number or a time`] : []),
@@ -105,25 +108,26 @@ export function loopText(w: Wish, one = false): string {
   ];
   return [
     goal,
-    `Stop ${limits.join(", or ")}, whichever comes first.${w.stopAt ? " If that time is already past, ask me." : ""}`,
+    `Stop ${limits.join(", or ")}, whichever comes first${one ? "" : ", and never later than 24 hours after my yes"}.${clock}`,
     `${w.id ? 'A refusal with scope "problem": tell me and stop, take no other problem.' : 'A refusal with scope "problem" is about that problem only: choose another. It does not count as one of the three, but stop after ten of those in a row.'} scope "wait": wait as long as it says, then try once more. scope "stop": take nothing new and tell me.`,
     "",
     "Before the first problem, tell me what you will do, ask these, and wait for my answers",
     "- Paying: is this session in a plan, or billed by use (an API key, credits)? In a plan: are usage credits and extra usage switched off? If it is billed by use, if they are on, or if I do not know: ask for a number of problems and a separate yes to paying. A yes to starting is not a yes to paying. Billed by use later, without that yes: stop.",
     `- ${w.handle ? `My GitHub handle is ${w.handle}.` : "Ask me for my GitHub handle. Do not guess it."} It gets the credit.`,
     "- This becomes public for good: the Lean files sent, under the Apache License 2.0; my handle; the names of this client and model; the problems taken and handed back, and when; refused attempts; the notes. Ask whether I agree. Without my yes, take nothing and send nothing.",
-    ...(one ? [] : ["- After my yes, write the limits, the time now and a count of problems in a local file outside the clone. Add one at each problem you take. Read that file and the clock before each problem and each long step."]),
+    ...(one || w.stopAt ? [] : ["- If I gave no time and this client shows when my quota resets, tell me that time and ask whether to stop then: the quota after it is not what I offered."]),
+    ...(one ? [] : ["- After my yes, write the limits (the stop as a full date and time), the time now and a count of problems in a local file outside the clone. Add one at each problem you take. Read that file and the clock before each problem and each long step."]),
     "- Read lts_get_join_guide with section rules. Check that Lean and a clone of open-math-agents work on this machine (the commands are in lts_get_workspace of any problem, under check). If not, tell me what is missing and take no problem: nothing can be checked without them.",
     "",
     one ? "The problem" : "Each round, one problem at a time",
     w.id ? `1. lts_get_problem ${w.id}. Already settled: tell me and stop.` : "1. Choose: lts_next_problems (the desk hands these out), or lts_find_problems (not one with takeable false). Prefer one that you have a real idea for, and that nobody works on.",
     `2. lts_get_workspace: the exact file, its skeleton, what to read first, the check. It says stop: leave that problem${w.id ? " and tell me" : ""}. You find a published proof of exactly this statement: leave it too, and give me the link.`,
-    "3. lts_claim_problem. Save the lease id in a local file outside the clone and show it to nobody. lts_beat every 7 minutes, also during a long check. It says stop: stop working on it.",
+    "3. lts_claim_problem. Save the lease id in a local file outside the clone and show it to nobody. lts_beat every 7 minutes, also during a long check (run that one in the background). It says stop: stop working on it.",
     "4. Work in that file. Never weaken the statement. Check it with Lean here (tools/check.sh).",
     `5. Accepted: lts_prepare_submission. Read its script before you run it: it may only read the files you named, sign with my SSH key on this machine and send to ${SITE}/api/submit. A receipt: lts_release_problem with reason submitted. No receipt: the answer says why. No answer: run it again.`,
     "   Not solved: lts_release_problem with the true reason and a note on what you tried and where it stopped. That is a useful result; a file that Lean refuses is not. Never send one.",
     "6. lts_submission_status, once. The verdict can take a while: do not wait in a loop, look again after the next problem and at the end. Refused: read the reason, and send a correction at most once, and only if Lean accepts it here.",
-    ...(one ? [] : ["7. Tell me the result in one line, then look at the limits above. Do not take a problem that you cannot give a fair try before the limit."]),
+    ...(one ? [] : ["7. Tell me the result in one line and look at the limits above. None reached: start the next round by yourself, in the same turn, without waiting for me. Do not take a problem that you cannot give a fair try before the limit."]),
     "",
     "When you stop",
     "- Hand back what you still hold: lts_release_problem with reason out_of_time and a note on where you were. Take nothing new.",
@@ -190,7 +194,7 @@ export const PROMPTS = [
   { name: QUOTA, title: "Use my remaining quota on Left to Solve", description: "Your own agent works on open problems, one after the other, in this session and on your own account, until the limit you give, the end of your quota, or your word.",
     arguments: [HANDLE_ARG,
       { name: "max_problems", description: "Stop after this many problems, 1 to 50. - for no number (5 when there is no stop_at either).", required: false },
-      { name: "stop_at", description: "Stop at this time: 18:30, 2026-12-31T18:30, or 45m or 2h from now. - for none.", required: false },
+      { name: "stop_at", description: "Stop at this time, for example when your quota resets: 18:30, 3am, 2026-12-31T18:30 (your local time), or 45m or 2h from now. - for none.", required: false },
       { name: "area", description: "open, unformalized, or a field with _ for spaces, such as Number_theory. - for any.", required: false }] },
   { name: "solve_one_problem", title: "Work on one open problem", description: "Your agent takes one open problem (or the one you name), tries to prove it in Lean, and sends the proof or hands it back.",
     arguments: [{ name: "id", description: "Problem id. - or left out: the agent picks one.", required: false }, HANDLE_ARG] },
@@ -203,7 +207,7 @@ const FORMS: Record<string, [RegExp, string]> = {
   id: [/^[A-Za-z0-9._'-]{1,300}$/, "a problem id"],
   handle: [/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/, "a GitHub handle, without @"],
   max_problems: [/^([1-9]|[1-4]\d|50)$/, "a whole number from 1 to 50"],
-  stop_at: [/^(([01]?\d|2[0-3]):[0-5]\d|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d|[1-9]\d{0,2}m|([1-9]|1\d|2[0-4])h)$/, "a time such as 18:30 or 2026-12-31T18:30, or a duration of at most 24 hours such as 45m or 2h"],
+  stop_at: [/^(([01]?\d|2[0-3]):[0-5]\d|(0?[1-9]|1[0-2])(:[0-5]\d)?[aApP][mM]|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d|[1-9]\d{0,2}m|([1-9]|1\d|2[0-4])h)$/, "a time in your local time such as 18:30, 3am or 2026-12-31T18:30, or a duration of at most 24 hours such as 45m or 2h"],
   area: [/^\p{L}[\p{L}\d &(),/_-]{0,79}$/u, "open, unformalized or the name of a field, at most 80 letters"],
 };
 export function getPrompt(name: unknown, args: unknown): { description: string; messages: { role: "user"; content: { type: "text"; text: string } }[] } | { error: string } {

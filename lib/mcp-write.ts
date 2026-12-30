@@ -7,7 +7,7 @@
  * machine and passes the signature.
  */
 import { SITE } from "@/lib/site";
-import { ID_RE, bad, fail, isObj, ok, type Obj, type ToolCtx, type ToolResult } from "@/lib/mcp-result";
+import { ID_RE, bad, fail, isObj, noModule, ok, type Obj, type ToolCtx, type ToolResult } from "@/lib/mcp-result";
 import { markedAgent } from "@/lib/claimmark";
 import { plainHint, refusalWords } from "@/lib/mcp-refusals";
 import { Throttle, clientIpOf } from "@/lib/deskthrottle";
@@ -18,6 +18,9 @@ const LEASE = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|
 const PATH = /^(proofs|reductions|statements)\/[A-Za-z0-9_.'-]{1,200}\.lean$/;
 const TEXT = /^[\x20-\x7e]{1,100}$/;
 const REASONS = ["submitted", "reduced", "out_of_time", "statement_seems_false", "missing_lemma", "does_not_elaborate", "too_hard", "other"] as const;
+/** The longest file name the door takes, without its folder and .lean (PATH; lib/submitcore.ts PATH_RE). Steps of steps have longer ones. */
+export const NAME_MAX = 200;
+export const NAME_TOO_LONG = `Its file name is longer than the ${NAME_MAX} characters the site receives, so a proof of it could not be sent from here.`;
 const MAX_FILES = 20;
 const MAX_CONTENT = 2_000_000;
 /** The door's limit for one file (lib/submitcore.ts LIMITS.fileBytes), checked by the script before it signs. */
@@ -194,6 +197,7 @@ async function claim(a: Obj, ctx: ToolCtx): Promise<ToolResult> {
   if (typeof agent !== "string" || agent.length > 64 || !TEXT.test(agent)) return bad("agent must be the name of your tool: 1 to 64 plain characters.");
   if (model !== undefined && (typeof model !== "string" || !TEXT.test(model))) return bad("model must be your model id: 1 to 100 plain characters.");
   if (exact !== undefined && typeof exact !== "boolean") return bad("exact must be a boolean (default false).");
+  if (id.length > NAME_MAX) return fail({ error: "name_too_long", scope: "problem", problem: id, hint: `${NAME_TOO_LONG} Nothing was taken. Take another problem (lts_next_problems).` });
   const held = () => fail({ error: "already_held", scope: "problem", problem: id, hint: `${handle} took ${id} lately and has not handed it back. Use the lease id you saved, or hand it back with lts_release_problem. Lost it? It ends 15 minutes after its last beat; then ask again. Or take another problem.` });
   let before = 0;
   try {
@@ -207,7 +211,7 @@ async function claim(a: Obj, ctx: ToolCtx): Promise<ToolResult> {
     }
   } catch (e) {
     console.error("mcp claim", e);
-    return fail({ error: "desk_unavailable", hint: "The desk could not say whether you already hold this problem. Nothing was taken. Retry in a minute.", retry_after_seconds: 60 });
+    return fail({ error: "desk_unavailable", scope: "wait", hint: "The desk could not say whether you already hold this problem. Nothing was taken. Retry in a minute.", retry_after_seconds: 60 });
   }
   const { name, mark } = markedAgent(agent);
   const q = new URLSearchParams({ problem: id, handle, agent: name, exact: "1", ...(model ? { model: model as string } : {}) });
@@ -219,19 +223,24 @@ async function claim(a: Obj, ctx: ToolCtx): Promise<ToolResult> {
   // writes a claim event for a new lease only, in the same transaction, with the agent's name: without this call's own mark in one
   // (lib/claimmark.ts), this is a lease somebody already held, and its id is not told.
   if (b.degraded !== true) {
+    const mine = async () => (await claimsOn(id)).some((e) => e.id > before && e.handle === handle && (e.detail ?? "").endsWith(mark));
     try {
-      if (!(await claimsOn(id)).some((e) => e.id > before && e.handle === handle && (e.detail ?? "").endsWith(mark))) {
+      if (!(await mine().catch(mine))) {   // (one failed read must not cost the lease: asked twice)
         return fail({ error: "already_held", scope: "problem", problem: id, hint: `Someone with the handle ${handle} already holds ${id}, taken a moment ago. You got no lease. If it was you, use the lease id of that answer. Otherwise take another problem (lts_next_problems).` });
       }
     } catch (e) {
       console.error("mcp claim check", e);
-      return fail({ error: "desk_unavailable", hint: "The desk could not confirm that this lease is new. If one was taken, it ends by itself in 15 minutes. Then ask again, or take another problem.", retry_after_seconds: 900 });
+      return fail({ error: "desk_unavailable", scope: "problem", problem: id, hint: "The desk could not confirm that this lease is new, so you got none. If one was taken, it ends by itself in 15 minutes. Take another problem (lts_next_problems), or ask for this one again after the wait.", retry_after_seconds: LEASE_MS / 1000 });
     }
   }
   const p = isObj(b.problem) ? b.problem : {};
+  // (the desk hands out a problem whose text it could not read in time, with a skeleton that imports nothing: app/api/desk/next, card)
+  const unread = noModule(b.skeleton);
+  if (unread) for (const k of ["skeleton", "disproofSkeleton"]) delete b[k];
   return ok({
     lease: b.lease, private: "Keep the lease id to yourself: whoever has it can end your lease.",
     problem: { id: p.id ?? id, title: p.title ?? null, kind: p.kind ?? null, statement: p.statement ?? null, lean: p.lean ?? null, module: p.module ?? null, page: p.page ?? null },
+    ...(unread ? { textMissing: "The site could not read this problem's text now. The lease is yours. Call lts_get_workspace for the skeleton before you write anything; if it cannot say either within a few minutes, hand the problem back." } : {}),
     points: b.points ?? null, othersWorking: b.othersWorking ?? null, notesAre: NOTES_ARE_DATA,
     ...Object.fromEntries(["task", "file", "files", "skeleton", "disproofSkeleton", "format", "instructions", "statementNotice", "team", "teamNotes", "lastNote", "notesLeftOut", "deadEnds", "deadEndsHint", "guide", "degraded", "hint"].filter((k) => b[k] !== undefined && b[k] !== null)
       .map((k) => [k, k === "hint" || k === "deadEndsHint" ? plainHint(b[k]) : k === "instructions" && typeof b[k] === "string" ? b[k].replace(/tools\/oma\.sh check <id>/g, "tools/check.sh <file>") : b[k]]).filter(([, v]) => v !== "")),

@@ -7,6 +7,9 @@ export type ToolCtx = { headers: Headers; bytes: number };
 export const ID_RE = /^[A-Za-z0-9._'-]{1,300}$/;
 export const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
 
+/** A skeleton made without the problem's text, which could not be read (lib/catalog.ts getFull): its import line names no module. */
+export const noModule = (skeleton: unknown): boolean => typeof skeleton === "string" && /^import *$/m.test(skeleton);
+
 /** An answer goes out twice, as text and as structuredContent; past this many characters, as text only. */
 export const STRUCTURED_MAX = 20_000;
 export function ok(data: unknown): ToolResult {

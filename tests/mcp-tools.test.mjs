@@ -135,6 +135,29 @@ test("use_remaining_quota: an argument that is too long, broken over lines or qu
   for (const a of ["x", [], 3]) assert.equal((await prompt("use_remaining_quota", a)).error.code, -32602);
 });
 
+test("use_remaining_quota: goes on by itself; a time of day is the next one, kept as a full date", async () => {
+  switches("1", "1");
+  try {
+    const text = async (a) => (await prompt("use_remaining_quota", a)).text;
+    const any = await text({});
+    assert.match(any, /start the next round by yourself, in the same turn, without waiting for me/);
+    assert.match(any, /the stop as a full date and time/);
+    assert.match(any, /never later than 24 hours after my yes/);
+    assert.match(any, /A time without a date is the next one[\s\S]*shows when my quota resets/);
+    for (const t of ["23:30", "3am", "3:30PM", "12am"]) {
+      const got = await text({ stop_at: t });
+      assert.match(got, new RegExp(`at ${t}, my local time`));
+      assert.match(got, /A time without a date is the next one my clock shows, after midnight too/);
+      assert.doesNotMatch(got, /If I gave no time/);
+    }
+    assert.match(await text({ stop_at: "2026-12-31T03:00" }), /If that time is already past, ask me\./);
+    assert.doesNotMatch(await text({ stop_at: "45m" }), /without a date|already past/);
+    for (const t of ["0am", "13pm", "3:60am", "am", "3 am", "25h", "24:00"]) assert.equal((await prompt("use_remaining_quota", { stop_at: t })).error.code, -32602, t);
+    assert.doesNotMatch((await prompt("solve_one_problem", {})).text, /next round|without a date/);
+    assert.ok(any.length < 8000 && (await text({ handle: "a".repeat(39), stop_at: "3am", max_problems: "50", area: "Number_theory" })).length < 8000);
+  } finally { switches("1", "0"); }
+});
+
 test("use_remaining_quota: the same loop for a client without prompts", async () => {
   for (const write of ["0", "1"]) {
     switches("1", write);

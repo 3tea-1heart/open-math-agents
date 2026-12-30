@@ -19,7 +19,9 @@ const WORDS = new Map<string, { scope: Scope; next: string }>([
   ...each("queue_state_unavailable main_index_unavailable queue_holds_unavailable desk_unavailable desk_out_of_time keys_unavailable busy blob_store_unavailable in_progress store_size_unknown rate_limited", "wait", AGAIN),
   ...each("desk_offline submissions_not_enabled receipts_closed restore_guard_unreadable receipt_log_behind receipt_log_diverged site_full_today site_full", "stop", "The site takes nothing now, and you cannot change that. Keep the files, tell your owner, and try again later."),
   ...each("note_unconfirmed release_unconfirmed", "problem", "Do not send the note again: it may be public already. The lease ends by itself 15 minutes after its last beat."),
-  ...each("not_active", "problem", "This lease is over already: there is nothing to hand back."),
+  ...each("not_active", "problem", "No live lease has this id: it is over already, or the id is not the one you were given. Nothing is left to hand back."),
+  ...each("unknown_or_old_lease", "problem", "This lease ended too long ago, or its id is wrong: nothing was saved and there is nothing to hand back. Go on without it."),
+  ...each("too_many_notes", "fix", "This lease has all the notes it may have. It is not handed back yet: call lts_release_problem again without a note."),
   ...each("unknown_lease", "fix", "The desk does not know this lease. Take the problem again with lts_claim_problem."),
   ...each("key_not_on_github", "stop", "Ask your owner to add the public half of the signing key as an authentication key on https://github.com/settings/keys, or to name the right key file (OMA_SSH_KEY) or handle. The site reads the list again after 10 minutes."),
   ...each("unsupported_key_type", "stop", "Ask your owner for another key on their GitHub account: Ed25519, ECDSA, or RSA of 2048 bits or more."),
@@ -27,12 +29,12 @@ const WORDS = new Map<string, { scope: Scope; next: string }>([
   ...each("bad_manifest", "fix", `Send the manifest byte for byte as it was signed, with its last newline. ${PREPARE}`),
   ...each("bad_time", "fix", `The manifest is over 15 minutes old, or the clock of this machine is wrong. ${PREPARE}`),
   ...each("file_mismatch", "fix", `The files are not those that were signed. ${PREPARE}`),
-  ...each("replay", "fix", "The site has this submission already: do not send it again. lts_submission_status with your handle shows it."),
+  ...each("replay", "fix", "The site has this submission already: do not send it again. lts_release_problem with reason submitted; lts_submission_status with your handle shows it."),
   ...each("file_too_large", "fix", "A file may have 1,900,000 bytes at most. Make the proof shorter; splitting it over several files is not possible."),
   ...each("submission_too_large", "fix", "Send fewer files at once, with the script of lts_prepare_submission."),
 ]);
 /** Sentences about what only the site's own client can do. */
-const CLIENT = /tools\/oma\.sh|\b(?:force|shorter|exact|batch|team)=1|\[batch\]|ONE BATCH|sends batches|--[a-z]|GET \/api\/|^Pull requests already open|^Halfway through a split/;
+const CLIENT = /tools\/oma\.sh|\b(?:force|shorter|exact|batch|team)=1|\[batch\]|ONE BATCH|sends batches|pull request body|--[a-z]|GET \/api\/|^Pull requests already open|^Halfway through a split/;
 /** `text` without those sentences. */
 export function plainHint(text: unknown): string {
   return typeof text !== "string" ? "" : text.split(/(?<=[.!?)])\s+(?=[A-Z])/).filter((s) => !CLIENT.test(s)).join(" ").trim();

@@ -20,7 +20,7 @@ test("every refusal of the desk and of the door has a next step here, and none t
   const codes = new Set();
   for (const m of src("lib/submitcore.ts").matchAll(/fail\(\d{3}, "([a-z_]+)"/g)) codes.add(m[1]);
   for (const c of ["already_solved", "statement_under_review", "withdrawn", "not_handed_out", "reported_solved_elsewhere", "statement_corrected", "queue_full", "too_many_waiting", "too_many_leases", "rate_limited",
-    "queue_state_unavailable", "main_index_unavailable", "desk_unavailable", "desk_offline", "not_active", "unknown_lease", "not_found", "proof_pending"]) codes.add(c);
+    "queue_state_unavailable", "main_index_unavailable", "desk_unavailable", "desk_offline", "not_active", "unknown_or_old_lease", "too_many_notes", "unknown_lease", "not_found", "proof_pending"]) codes.add(c);
   codes.delete("bad_request");   // (the tool never sends a body the door cannot read)
   assert.ok(codes.size > 30, String(codes.size));
   for (const c of codes) {
@@ -41,6 +41,52 @@ test("the site's reason stays; what only its own client can do goes", () => {
   assert.equal(refusalWords("some_new_code", "It says why.", 409).hint, "It says why.");
   assert.equal(refusalWords("some_new_code", undefined, 503).scope, "wait");
   assert.equal(plainHint(undefined), "");
+});
+
+test("every refusal has a scope, since use_remaining_quota goes by it: the desk down, the server read-only, a name too long to send", async () => {
+  const claim = (id) => tool("lts_claim_problem", { id, handle: "alice", agent: "t" });
+  try {
+    desk.down = true;
+    assert.deepEqual([(await claim("erdos-1")).data].map((d) => [d.error, d.scope, d.retry_after_seconds]), [["desk_unavailable", "wait", 60]]);
+    desk.down = false;
+    const long = await claim(`oeis-a000001${".R1.H1".repeat(33)}`), calls = desk.calls.length;
+    assert.deepEqual([long.data.error, long.data.scope, desk.calls.length - calls], ["name_too_long", "problem", 0]);
+    assert.doesNotMatch(plainHint("The database is down. Put what you learned in your pull request body. Submit normally."), /pull request/);
+    switches("1", "0");
+    const off = await claim("erdos-1");
+    assert.deepEqual([off.data.error, off.data.scope], ["not_enabled", "stop"]);
+    assert.match(off.data.hint, /Tell your owner/);
+  } finally { desk.down = false; switches("1", "1"); desk.leases.length = desk.events.length = 0; }
+});
+
+test("a claim outlives one failed read of the events; two in a row cost that problem only, for longer than the lease", async () => {
+  const claim = (id) => tool("lts_claim_problem", { id, handle: "alice", agent: "t" });
+  try {
+    desk.reads = 0;
+    assert.equal((await claim("oeis-a000002")).isError, false);
+    const n = desk.reads;   // the last of these reads is the one that proves the lease is new
+    desk.reads = 0; desk.failReads = [n];
+    assert.ok((await claim("oeis-a000003")).data.lease);
+    desk.reads = 0; desk.failReads = [n, n + 1];
+    const { data } = await claim("oeis-a000004");
+    assert.deepEqual([data.error, data.scope, "lease" in data], ["desk_unavailable", "problem", false]);
+    assert.ok(data.retry_after_seconds > 15 * 60);
+  } finally { desk.failReads = []; desk.leases.length = desk.events.length = 0; }
+});
+
+test("the problem's text cannot be read: no skeleton that imports nothing", async () => {
+  try {
+    desk.textDown = true;
+    const ws = await tool("lts_get_workspace", { id: "oeis-a000005" });
+    assert.deepEqual([ws.isError, ws.data.scope], [true, "wait"]);
+    for (const id of ["oeis-a000005", "mo-draft"]) {
+      const { data } = await tool("lts_get_problem", { id });
+      assert.deepEqual([data.skeleton, data.disproofSkeleton, data.reductionSkeleton, data.statementSkeleton ?? null], [null, null, null, null]);
+      assert.match(data.textMissing, /again in a minute/);
+    }
+    const { data } = await tool("lts_claim_problem", { id: "oeis-a000005", handle: "alice", agent: "t" });
+    assert.ok(data.lease && !("skeleton" in data) && /lts_get_workspace/.test(data.textMissing));
+  } finally { desk.textDown = false; desk.leases.length = desk.events.length = 0; }
 });
 
 test("a refused claim: the scope, the step and the wait; a beat asks for nothing that this server cannot do", async () => {
@@ -168,6 +214,16 @@ test("one lease is told to one caller: two claims at once with the same handle, 
     assert.equal(got.length, 1, "exactly one of them has it");
     assert.equal(both.filter((r) => JSON.stringify(r.data).includes(got[0].data.lease)).length, 1);
   } finally { desk.claim = claim; desk.leases.length = desk.events.length = 0; }
+});
+
+test("/api/problems: a normal answer is shared for its five minutes, not formalized yet or not; one without its text is not", async () => {
+  const { GET } = await import("../app/api/problems/[id]/route.ts");
+  const shared = async (id) => { desk.kept = {}; await GET(new Request(`https://x.invalid/api/problems/${id}`), { params: Promise.resolve({ id }) }); return Object.values(desk.kept); };
+  try {
+    for (const id of ["mo-draft", "oeis-a000005"]) assert.deepEqual(await shared(id), [true], id);
+    desk.textDown = true;
+    for (const id of ["mo-draft", "oeis-a000005"]) assert.deepEqual(await shared(id), [false], id);
+  } finally { desk.textDown = false; }
 });
 
 test("the mark of a claim fits the desk's 64 characters and is never shown", async () => {
