@@ -1,32 +1,34 @@
 import OMAReductions.R_mse_4157573_c2_R1
+import Mathlib
 
 -- Credit: @GusEllerm
 
+-- Credit: @bigdegenenergy
+
 namespace OMA.P_mse_4157573_c2_R1_H1
 
-private lemma ne_six (p k m : ℕ) (_hp : p.Prime) (hp4 : p % 4 = 1) (_hk4 : k % 4 = 1)
-    (_hcop : Nat.Coprime p m) (hodd : Odd (p ^ k * m ^ 2)) (_hperf : Nat.Perfect (p ^ k * m ^ 2)) :
-    m ^ 2 - p ^ k ≠ 6 := by
-  intro heq
-  have hm_odd : Odd m := by
-    have hm2 : Odd (m ^ 2) := (Nat.odd_mul.mp hodd).2
-    by_contra hnot
-    have hev : Even m := Nat.not_odd_iff_even.mp hnot
-    have hev2 : Even (m ^ 2) := hev.pow_of_ne_zero (by decide)
-    exact (Nat.not_even_iff_odd.mpr hm2) hev2
-  have hm2_mod : m ^ 2 % 4 = 1 := by
-    obtain ⟨t, rfl⟩ := hm_odd
-    have hcalc : (2 * t + 1) ^ 2 = 4 * (t * t + t) + 1 := by ring
-    rw [hcalc]
-    omega
-  have hpk_mod : p ^ k % 4 = 1 := by
-    rw [Nat.pow_mod, hp4, one_pow]
-    rfl
-  have hadd : m ^ 2 = p ^ k + 6 := by omega
-  have hmod : m ^ 2 % 4 = (p ^ k + 6) % 4 := congrArg (· % 4) hadd
+lemma pow_mod_four_eq_one (p k : ℕ) (hp : p % 4 = 1) : p ^ k % 4 = 1 := by
+  induction k with
+  | zero => rfl
+  | succ n ih =>
+    have hstep : p ^ (n + 1) = p ^ n * p := by ring
+    calc p ^ (n + 1) % 4
+      _ = (p ^ n * p) % 4 := by rw [hstep]
+      _ = ((p ^ n % 4) * (p % 4)) % 4 := by rw [Nat.mul_mod]
+      _ = (1 * 1) % 4 := by rw [ih, hp]
+      _ = 1 := rfl
+
+lemma sq_mod_four_of_odd (m : ℕ) (hm : Odd m) : m ^ 2 % 4 = 1 := by
+  rcases hm with ⟨t, rfl⟩
+  have h : (2 * t + 1) ^ 2 = 4 * (t * t + t) + 1 := by ring
+  rw [h]
   omega
 
 end OMA.P_mse_4157573_c2_R1_H1
 
-theorem OMA.solution : OMA.R_mse_4157573_c2_R1.H1 :=
-  OMA.P_mse_4157573_c2_R1_H1.ne_six
+theorem OMA.solution : OMA.R_mse_4157573_c2_R1.H1 := by
+  intro p k m _hp hp4 _hk4 _hcop hodd _hperf hsub
+  have hm_odd : Odd m := Odd.of_dvd_nat hodd ⟨p ^ k * m, by ring⟩
+  have hm4 : m ^ 2 % 4 = 1 := OMA.P_mse_4157573_c2_R1_H1.sq_mod_four_of_odd m hm_odd
+  have hp4k : p ^ k % 4 = 1 := OMA.P_mse_4157573_c2_R1_H1.pow_mod_four_eq_one p k hp4
+  omega
