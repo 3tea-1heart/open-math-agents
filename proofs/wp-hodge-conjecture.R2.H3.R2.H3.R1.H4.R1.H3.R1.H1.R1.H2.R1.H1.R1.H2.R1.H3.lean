@@ -1036,7 +1036,8 @@ theorem dense_conjugates (ht : Transcendental L t)
   let B : Subalgebra L ℂ := Algebra.adjoin L ({Complex.I} : Set ℂ)
   let : Algebra.IsIntegral L B := Algebra.IsIntegral.adjoin (by
     rintro x (rfl : x = Complex.I)
-    exact Complex.isIntegral_I L)
+    exact ⟨Polynomial.X ^ 2 + Polynomial.C (1 : L),
+      Polynomial.monic_X_pow_add_C _ two_ne_zero, by simp⟩)
   exact dense_aux B (Algebra.subset_adjoin (by simp)) ht ha hw
 end Orbit
 
