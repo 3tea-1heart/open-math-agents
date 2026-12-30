@@ -3,6 +3,9 @@ import Mathlib
 
 -- Credit: @charlesbreeze
 -- Credit: @walterreade (parent)
+-- Credit: @xlh1551 (Lean formalization)
+-- Credit: Rémi Eismann (conjecture)
+-- Credit: OEIS Foundation (A124129, CC BY-SA 4.0)
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/oeis-a124129.R1.H2.R1.H2.R1.H1.R1.lean
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/839c2bbfb82c5d075ab29d8774ca3a8113ee447a/reductions/oeis-a124129.R1.H2.R1.H2.R1.H1.R1.lean
 -- Source: https://lefttosolve.com/r/168042#reductions/oeis-a124129.R1.H2.R1.H2.R1.H1.R1.lean
