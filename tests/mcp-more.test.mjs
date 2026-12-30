@@ -27,7 +27,7 @@ beforeEach(() => {
   more.board = [leader("Bob", 90, 9), leader("Alice", 37, 3), leader("carol", 37, 1), leader("dan", 1, 1)];
   Object.assign(desk, { solved: [], onMain: [], outcomes: {}, crowd: {}, down: false, submissions: { list: { at: "2026-12-30T08:05:00Z", queue: more.queue, prs: [] }, items: [] } });
   desk.events.length = desk.leases.length = 0;
-  door.store = { recentReceipts: async () => [], receiptsAfter: async () => [], submission: async () => null };
+  door.store = { recentReceipts: async () => [], receiptsAfter: async () => [], submission: async () => null, deskWindowHolds: async () => new Map() };
 });
 
 const REASONS = { fixable: "lint: proofs/wiki-1.lean: 'sorry' is not allowed", late: "already on main: another proof of this problem was merged first" };
@@ -584,4 +584,33 @@ test("withdrawn: a problem that its list has withdrawn is not takeable, in find,
     assert.deepEqual([got.takeable, got.reason, ws.stop], [false, "It was withdrawn from its list.", true]);
     assert.ok((await good("lts_next_problems", { limit: 20 })).items.every((x) => x.id !== "erdos-2"));
   } finally { more.gone = []; }
+});
+
+test("your own file that waits: the problem is not called free, not proposed, and named", async () => {
+  const { id } = (await good("lts_pick_for_budget", { limit: 20, handle: "carol" })).problems[0];
+  door.store.deskWindowHolds = async (paths) => new Map(paths.filter((p) => p === `proofs/${id}.lean`).map((p) => [p, [{ seq: 41, handle: "bob", receivedAt: "2026-12-30T01:00:00Z" }, { seq: 42, handle: "Alice", receivedAt: "2026-12-30T02:00:00Z" }]]));
+  const [w, m] = (await good("lts_check_problems", { ids: [id, "mo-1"], handle: "alice" })).problems;
+  assert.equal(w.state, "your own file for it waits for its check");
+  assert.match(w.receipt, /\/r\/42$/);
+  assert.doesNotMatch(m.state, /your own/);
+  assert.doesNotMatch((await good("lts_check_problems", { ids: [id] })).problems[0].state, /your own/);   // (no handle: whose it is cannot be said)
+  assert.doesNotMatch((await good("lts_check_problems", { ids: [id], handle: "carol" })).problems[0].state, /your own/);
+  const all = await good("lts_pick_for_budget", { limit: 20, handle: "carol" }), mine = await good("lts_pick_for_budget", { limit: 20, handle: "alice" });
+  assert.ok(all.problems.some((p) => p.id === id));
+  assert.ok(!mine.problems.some((p) => p.id === id));
+  assert.deepEqual(mine.left_out_as_yours_waits, [id]);
+  // the read fails: it is named, never "you have none"
+  door.store.deskWindowHolds = async () => { throw new Error("D1 is down"); };
+  const d = await good("lts_check_problems", { ids: [id], handle: "alice" });
+  assert.ok(d.could_not_read.includes("your own files waiting at the site"));
+});
+
+test("a check that ran out of time can be fixed, one that stopped on the site's side is sent again: both are in what_now", async () => {
+  assert.equal((await good("lts_explain_refusal", { reason: "timeout" })).can_be_fixed, true);
+  const stopped = "checker infrastructure: Lean ran out of memory", e = await good("lts_explain_refusal", { reason: stopped });
+  assert.deepEqual([e.can_be_fixed, e.our_side], [false, true]);
+  door.store.recentReceipts = async () => [{ seq: 7, path: "proofs/erdos-2.lean", submission: "a".repeat(24), state: "rejected", reason: stopped }, { seq: 6, path: "proofs/erdos-1.lean", submission: "b".repeat(24), state: "rejected", reason: "timeout" }];
+  const { plan } = await good("lts_what_now", { handle: "alice" });
+  assert.deepEqual(plan.find((x) => /^Look at your refused/.test(x.do)).files.map((f) => f.problem), ["proofs/erdos-1.lean"]);
+  assert.deepEqual(plan.find((x) => /^Send these again/.test(x.do)).files.map((f) => f.problem), ["proofs/erdos-2.lean"]);
 });

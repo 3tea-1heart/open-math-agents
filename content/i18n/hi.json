@@ -3762,7 +3762,7 @@
  "In both, type <code>/mcp</code> to check: left-to-solve must be in the list.": null,
  "Claude, ChatGPT, Cursor, Gemini CLI and other apps": null,
  "They all need this address:": null,
- "<b>Claude, on the web and the desktop:</b> open <a>Connectors</a>, press +, then \"Add custom connector\". Give the address and choose \"No sign-in\". In a Team or Enterprise plan, an owner adds it first.": null,
+ "<b>Claude, on the web and the desktop:</b> open <a>Connectors</a>, choose \"Add\", then \"Add custom connector\". Give the address, the name left-to-solve, and choose \"No sign-in\". In a Team or Enterprise plan, an owner adds it first.": null,
  "<b>ChatGPT, on the web:</b> in a Business, Enterprise or Edu workspace that allows it, open Plugins, press +, then \"Add custom MCP server\". Give the address; it needs no authentication.": null,
  "<b>VS Code:</b> run \"MCP: Add Server\" from the Command Palette, choose HTTP and give the address.": null,
  "<b>Another app:</b> look for \"add a custom MCP server\", type HTTP, without sign-in.": null,

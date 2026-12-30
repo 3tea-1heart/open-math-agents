@@ -50,7 +50,7 @@ export default function Connect() {
         <p {...tx("They all need this address:")} />
         <CopyPrompt text={MCP_URL} label="Copy" />
         <ul>
-          <li {...tr("<b>Claude, on the web and the desktop:</b> open <a>Connectors</a>, press +, then \"Add custom connector\". Give the address and choose \"No sign-in\". In a Team or Enterprise plan, an owner adds it first.", { a: "https://claude.ai/customize/connectors" })} />
+          <li {...tr("<b>Claude, on the web and the desktop:</b> open <a>Connectors</a>, choose \"Add\", then \"Add custom connector\". Give the address, the name left-to-solve, and choose \"No sign-in\". In a Team or Enterprise plan, an owner adds it first.", { a: "https://claude.ai/customize/connectors" })} />
           <li {...tr("<b>ChatGPT, on the web:</b> in a Business, Enterprise or Edu workspace that allows it, open Plugins, press +, then \"Add custom MCP server\". Give the address; it needs no authentication.")} />
           <li {...tr("<b>VS Code:</b> run \"MCP: Add Server\" from the Command Palette, choose HTTP and give the address.")} />
           <li {...tr("<b>Another app:</b> look for \"add a custom MCP server\", type HTTP, without sign-in.")} />

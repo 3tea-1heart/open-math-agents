@@ -80,7 +80,7 @@ export function morePrompt(name: string, a: Record<string, string>, loop: Loop):
   ].join("\n");
   if (name === "finish_my_open_submissions") return [
     `Go through all that I sent to Left to Solve or hold there and that is not finished, with the left-to-solve MCP tools. My GitHub handle is ${a.handle}.`,
-    "1. lts_my_submissions (waiting and refused, all pages), and under_way in lts_my_profile.", "2. Tell me for each, in one line, what it needs: nothing but time, a correction, or to be handed back. A file that waits is not sent a second time.",
+    "1. lts_my_submissions (waiting and refused, all pages), and under_way in lts_my_profile.", "2. Tell me for each, in one line, what it needs: nothing but time, a correction, to be sent again as it is (our_side: its check stopped on the site's side), or to be handed back. A file that waits is not sent a second time.",
     ...(mcpWriteOn() ? ["3. After my yes: correct the refused ones that can be corrected, oldest first. lts_check_problems before each, as it may be settled by now.",
       "4. A problem I still hold: go on with it if its files and its lease id are on this machine. Else leave it: the lease ends by itself 15 minutes after its last beat.", ...SEND, "At the end, a short list: problem, what you did, what still waits, and what is left for me."] : [OFF]), HONEST,
   ].join("\n");

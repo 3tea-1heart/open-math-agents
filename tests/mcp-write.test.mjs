@@ -210,6 +210,14 @@ test("a full conversation: initialize, list, find, claim, workspace, sign, submi
   assert.equal(sent.data.receipts[0].path, path);
   assert.equal((await tool("lts_submit_proof", args)).isError, true);   // the same again: replay
   assert.equal((await tool("lts_release_problem", { lease: held.lease, reason: "submitted" })).isError, false);
+  // its file waits: the desk would lease it to its sender again, for the same work twice; exact takes it all the same
+  const twice = await claim(id);
+  assert.deepEqual([twice.isError, twice.data.error, twice.data.scope], [true, "your_file_waits", "problem"]);
+  assert.match(twice.data.receipt, /\/r\/1$/);
+  assert.equal((await claim(id, "bob")).data.error === "your_file_waits", false);
+  const again = await tool("lts_claim_problem", { id, handle: "alice", agent: "t", exact: true });
+  assert.equal(again.isError, false, JSON.stringify(again.data));
+  await tool("lts_release_problem", { lease: again.data.lease, reason: "submitted" });
   const { data: status } = await tool("lts_submission_status", { submission: sent.data.submission });
   assert.equal(status.handle, "alice");
   assert.deepEqual(status.files.map((f) => f.path), [path]);
@@ -254,6 +262,7 @@ test("submit: another's key, a changed file, a sorry, a private key, no local ch
   await refuse({ ...good, files: [{ path: "../x.lean", content: "x" }] }, /files must be/);
   await refuse({ ...good, files: [{ path, content: "x".repeat(2_000_001) }] }, /too large/);
   assert.equal(await door.store.head().then((h) => h?.seq ?? 0), 0);
+  assert.equal((await tool("lts_prepare_submission", { ...WHO, agent: "a".repeat(65), paths: [path] })).isError, true);   // (the schema and lts_claim_problem say 64)
   for (const bad of [{ owner_agrees: false }, { paths: ["proofs/a.lean", "proofs/a.lean"] }, { paths: ["/etc/passwd"] }, { model: "x\nhandle mallory" }]) assert.equal((await tool("lts_prepare_submission", { ...WHO, paths: [path], ...bad })).isError, true);
   let last;
   for (let i = 0; i < 25; i++) last = await tool("lts_submit_proof", good, { ip: "192.0.2.77" });

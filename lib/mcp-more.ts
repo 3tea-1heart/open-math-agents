@@ -167,7 +167,7 @@ async function refused(reason: string | null | undefined): Promise<Obj> {
   return {
     means: words(r.title), explained: words(r.say),
     next_step: words(r.next) ?? "Read checker_said. If it names something in the file, correct that, check it with Lean, then send it again.",
-    can_be_fixed: r.fix ? true : r.known && r.key !== "none" ? false : null, ...(r.ours ? { our_side: true } : {}),
+    can_be_fixed: r.fix || r.key === "timeout" ? true : r.known && r.key !== "none" ? false : null, ...(r.ours ? { our_side: true } : {}),
     ...(reason ? { checker_said: quote(reason, 400) } : {}), ...(helpOn() ? { help: `${SITE}${helpHref(r.key)}` } : {}),
   };
 }
@@ -333,6 +333,22 @@ async function takenOf(asked: string[], handle: string | undefined, unread: stri
   if (read.sources.includes("pending") && !(await import("@/lib/pendingprs")).pendingListed()) unread.push("open pull requests");
   return read.taken;
 }
+/** The person's own files that wait at the site for their verdict, by problem: /api/desk/taken leaves the asker's own out, and the desk leases
+ * such a problem to its sender again, so without this an agent would be sent to do the same work twice. */
+export async function ownWaiting(ids: string[], handle: string | undefined, unread: string[]): Promise<Map<string, { receipt: string; since: string }>> {
+  const out = new Map<string, { receipt: string; since: string }>(), asked = ids.filter((id) => id.length <= TAKEN_ID).slice(0, 45);
+  if (!handle || !asked.length) return out;
+  const paths = new Map<string, string>(asked.flatMap((id) => [[`proofs/${id}.lean`, id], [`statements/${id}.lean`, id]] as const));
+  const held = await soft("your own files waiting at the site", unread, async () => {
+    const { submitStore } = await import("@/lib/submitenv");
+    return submitStore()?.deskWindowHolds([...paths.keys()], 1, new Date(Date.now() - 30 * 86_400_000).toISOString());
+  });
+  for (const [path, list] of held ?? []) {
+    const mine = list.find((x) => x.handle.toLowerCase() === handle.toLowerCase());
+    if (mine) out.set(paths.get(path)!, { receipt: `${SITE}/r/${mine.seq}`, since: mine.receivedAt });
+  }
+  return out;
+}
 async function checkProblems(a: Obj): Promise<ToolResult> {
   const unread: string[] = [], asked = [...new Set(a.ids as string[])];
   const found = await Promise.all(asked.map(target)), all = found.filter(isTarget), none = asked.filter((_, i) => !isTarget(found[i]));
@@ -361,12 +377,13 @@ async function checkProblems(a: Obj): Promise<ToolResult> {
     return null;
   };
   if (!solved && unread.includes("proofs already waiting")) return wait("Neither the accepted proofs nor those waiting can be read.");
-  const blind = unread.some((x) => x !== "agents at work"), rows: Obj[] = [];
+  const own = await ownWaiting(ids, a.handle as string | undefined, unread), blind = unread.some((x) => x !== "agents at work"), rows: Obj[] = [];
   for (const id of ids) {
     const t = all.find((x) => x.id === id)!, s = solved?.find((r) => r.problem_id === id), w = Object.hasOwn(taken, id) ? taken[id] : undefined, stop = refusal(t), outcome = outcomeOf(t.kind, id);
     const state = s ? { state: t.step ? (s.polarity === "disproof" ? "step refuted" : "step proved") : outcome === "pending" ? "proof accepted, its statement is still being verified: not counted as solved yet" : outcome === "misstated" ? "only a wrong version of it was proved: the problem is not solved" : "solved", by: s.handle, at: s.created_at }
       : w?.why === "on_main" ? { state: "its proof is on main, the credit is not recorded yet" }
       : w ? { state: "a proof is waiting", by: w.by ?? null, since: w.since, ...(w.pr ? { pr: `${REPO_URL}/pull/${w.pr}` } : {}), check_passed: w.passed ?? null }
+      : own.has(id) ? { state: "your own file for it waits for its check", ...own.get(id) }
       : stop ?? { state: blind ? "nothing found, but not everything was read" : "free", ...(reported(t) ? { note: "Someone reported a solution published elsewhere. It is not confirmed. lts_prior_work gives the link." } : stopped.claimNote(getProblem(t.root)?.claim)) };
     rows.push({ id, title: clip(t.title, 80), ...state, agents: live ? live.get(id) ?? 0 : null });
   }
@@ -392,14 +409,16 @@ async function pickForBudget(a: Obj): Promise<ToolResult> {
   const field = spelt(FIELDS, a.field as string | undefined), source = spelt(SOURCES, a.source as string | undefined), unknown = unknownName(SOURCES, source, FIELDS, field);
   if (unknown) return bad(unknown);
   const level = (a.level as string | undefined) ?? levelFor(a.minutes as number | undefined, a.tokens as number | undefined), unread: string[] = [], want = num(a.limit, 8), min = num(a.min_points, 0);
-  const rows: Obj[] = [], stopped = await deskStops();
+  const rows: Obj[] = [], stopped = await deskStops(), yours: string[] = [];
   let total = 0, seen = 0, asOf: string | null = null, unsure = false;
   for (let n = 1; n <= 4 && rows.length < want; n++) {
     const r = await answer({ ...NONE, field: field ?? "", source: source ?? "", level, state: a.known ? "known" : "open", sort: "easiest", page: n });
     total = r.total; asOf ??= r.asOf?.time ?? null; unsure ||= r.unsure; seen += r.items.length;
     const cards = r.items.flatMap((c) => { const p = getProblem(c.id), points = p ? quotePoints(p) : 0; return p && points >= min && !c.liveAgents && !stopped({ id: p.id, kind: p.kind }) ? [{ c, points }] : []; });
     const taken = cards.length ? await takenOf(cards.map((x) => x.c.id), a.handle as string | undefined, unread) : {};
-    for (const { c, points } of cards) if (!Object.hasOwn(taken, c.id)) rows.push({ id: c.id, title: clip(c.title, 140), source: sourceLabel(getProblem(c.id)!), takeable: unsure || unread.length ? null : true, field: c.fields[0] ?? null, level: c.level, points, url: page(c.id) });
+    const own = cards.length ? await ownWaiting(cards.map((x) => x.c.id), a.handle as string | undefined, unread) : new Map();
+    yours.push(...own.keys());
+    for (const { c, points } of cards) if (!Object.hasOwn(taken, c.id) && !own.has(c.id)) rows.push({ id: c.id, title: clip(c.title, 140), source: sourceLabel(getProblem(c.id)!), takeable: unsure || unread.length ? null : true, field: c.fields[0] ?? null, level: c.level, points, url: page(c.id) });
     if (!r.items.length || seen >= total) break;
   }
   return whole({
@@ -407,7 +426,7 @@ async function pickForBudget(a: Obj): Promise<ToolResult> {
     ...(a.level === undefined && (a.minutes !== undefined || a.tokens !== undefined) ? { budget_note: "A rule of thumb: under 1 hour or 500,000 tokens, easier; under 4 hours or 3 million, medium; under 12 hours or 20 million, hard. The site has no measured time for a problem and cannot see your quota." } : {}),
     ...(field !== a.field ? { field_used: field } : {}), ...(source !== a.source ? { source_used: source } : {}), matching: total, ...(asOf ? { accepted_proofs_as_of: asOf } : {}), ...(unsure ? { unsure: "Reports of solutions elsewhere could not be read: one of these may be reported." } : {}),
     ...(rows.length ? {} : { hint: seen < total ? "None of the first ones is free and matches. Lower min_points, or name a field or source." : "Nothing free matches. Try another level, a lower min_points, or known true." }),
-  }, "problems", rows.slice(0, want), { ...(rows.length ? { next_step: "Read lts_problem_notes and lts_prior_work of one, then take it." } : {}), ...(a.handle ? {} : { note: "Without handle, a problem may be listed although a file for it waits at the site for its first check." }), ...unreadOf(unread) });
+  }, "problems", rows.slice(0, want), { ...(rows.length ? { next_step: "Read lts_problem_notes and lts_prior_work of one, then take it." } : {}), ...(yours.length ? { left_out_as_yours_waits: yours.slice(0, 10) } : {}), ...(a.handle ? {} : { note: "Without handle, a problem may be listed although a file for it, yours too, waits at the site for its first check." }), ...unreadOf(unread) });
 }
 
 const byNumber = new Intl.Collator("en", { numeric: true });
@@ -639,12 +658,17 @@ async function listNeurology(a: Obj): Promise<ToolResult> {
 /** What to do now: only pieces of the tools above. One that cannot be read is named and left out. */
 async function whatNow(a: Obj, ctx: ToolCtx): Promise<ToolResult> {
   const unread: string[] = [], handle = a.handle as string | undefined;
-  const part = (what: string, run: () => Promise<ToolResult>) => soft(what, unread, async () => { const r = await run(); return r.isError || !isObj(r.data) ? null : r.data.problems as Obj[]; });
+  const part = (what: string, run: () => Promise<ToolResult>) => soft(what, unread, async () => {
+    const r = await run(), d = isObj(r.data) ? r.data : null;
+    if (Array.isArray(d?.could_not_read)) unread.push(...(d.could_not_read as string[]));
+    return r.isError || !d ? null : d.problems as Obj[];
+  });
   // (one after the other: at once, on a cold start, each would read the whole list of proofs, 13 MB, into the 128 MB of a Worker)
   const sent = handle ? await soft("your submissions", unread, () => sentBy(handle, unread)) : null, got = handle ? await soft("your profile", unread, () => profileOf(handle)) : null;
   const last = await part("problems with one step left", almostDone), easy = await part("free problems", () => callMore("lts_pick_for_budget", { limit: 4, ...(handle ? { handle } : {}) }, ctx));
-  const fix = (sent?.rows ?? []).filter((r) => r.can_be_fixed === true), live = got?.profile?.live ?? [], plan: Obj[] = [];
+  const fix = (sent?.rows ?? []).filter((r) => r.can_be_fixed === true), again = (sent?.rows ?? []).filter((r) => r.group === "refused" && r.our_side === true && r.can_be_fixed !== true), live = got?.profile?.live ?? [], plan: Obj[] = [];
   if (fix.length) plan.push({ do: "Look at your refused files that can be corrected.", files: fix.slice(0, 5).map((r) => ({ problem: r.problem ?? r.file, means: r.means, next_step: r.next_step, link: r.pr ?? r.receipt })), ...(fix.length > 5 ? { more: fix.length - 5, all_of_them: "lts_my_submissions with state refused" } : {}) });
+  if (again.length) plan.push({ do: "Send these again after your owner's yes: their check stopped on the site's side, and the files were not judged.", files: again.slice(0, 5).map((r) => ({ problem: r.problem ?? r.file, means: r.means, next_step: r.next_step, link: r.pr ?? r.receipt })) });
   if (live.length) plan.push({ do: "Go on with what you hold, or hand it back with a note.", problems: live.slice(0, 5).map((l) => ({ problem: l.problem_id, since: l.created_at })) });
   if (easy?.length) plan.push({ do: "Start on a free problem. These are among the easiest, by estimate.", problems: easy.slice(0, 4).map((p) => ({ id: p.id, title: p.title, points: p.points })), more: "lts_pick_for_budget takes your time, tokens, field and level." });
   if (last?.length) plan.push({ do: "Finish a problem that has one step left. It is often a hard one.", problems: last.slice(0, 3).map((p) => ({ problem: p.problem, title: p.title, last_step: p.last_step })) });

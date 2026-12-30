@@ -45,5 +45,5 @@ export function refusalWords(error: unknown, hint: unknown, status?: number): { 
   const w = WORDS.get(String(error)) ?? (status !== undefined && status >= 500 ? { scope: "wait" as const, next: AGAIN } : { scope: "fix" as const, next: "" });
   // (queue_full: every sentence of the site's own is about pull requests, which this server does not send; _unconfirmed: about a retry)
   const why = error === "queue_full" || error === "too_many_waiting" || error === "note_unconfirmed" || error === "release_unconfirmed" ? "" : plainHint(hint).replace(/ ?Pick another problem\./g, "").trim();
-  return { hint: [why && !/[.!?)]$/.test(why) ? `${why}.` : why, w.next].filter(Boolean).join(" ") || "The site gave no reason. Tell your owner.", scope: w.scope };
+  return { hint: [why && !/[.!?]\)?$/.test(why) ? `${why}.` : why, w.next].filter(Boolean).join(" ") || "The site gave no reason. Tell your owner.", scope: w.scope };
 }

@@ -40,6 +40,7 @@ test("the site's reason stays; what only its own client can do goes", () => {
   assert.match(refusalWords("file_too_large", "proofs/a.lean", 413).hint, /^proofs\/a\.lean\. A file may have 1,900,000 bytes/);
   assert.equal(refusalWords("some_new_code", "It says why.", 409).hint, "It says why.");
   assert.equal(refusalWords("some_new_code", undefined, 503).scope, "wait");
+  assert.match(refusalWords("some_new_code", "Send it again later (nothing was received)", 503).hint, /received\)\. [A-Z]/);   // (two sentences, not one)
   assert.equal(plainHint(undefined), "");
 });
 

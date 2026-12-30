@@ -123,7 +123,7 @@ export function loopText(w: Wish, one = false): string {
     "- Read lts_get_join_guide with section rules. Check that Lean and a clone of open-math-agents work on this machine (the commands are in lts_get_workspace of any problem, under check). If not, tell me what is missing and take no problem: nothing can be checked without them.",
     "",
     one ? "The problem" : "Each round, one problem at a time",
-    w.id ? `1. lts_get_problem ${w.id}. Already settled: tell me and stop.` : "1. Choose: lts_next_problems (the desk hands these out), or lts_find_problems (not one with takeable false). Prefer one that you have a real idea for, and that nobody works on.",
+    w.id ? `1. lts_get_problem ${w.id}. Already settled: tell me and stop.` : "1. Choose: lts_pick_for_budget with my handle (it leaves out what I sent already), lts_next_problems, or lts_find_problems (not one with takeable false). Prefer one that you have a real idea for, and that nobody works on.",
     `2. lts_get_workspace: the exact file, its skeleton, what to read first, the check. It says stop: leave that problem${w.id ? " and tell me" : ""}. You find a published proof of exactly this statement: leave it too, and give me the link.`,
     "3. lts_claim_problem. Save the lease id in a local file outside the clone and show it to nobody. lts_beat every 7 minutes, also during a long check (run that one in the background). It says stop: stop working on it.",
     "4. Work in that file. Never weaken the statement. Check it with Lean here (tools/check.sh).",

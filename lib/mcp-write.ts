@@ -46,7 +46,7 @@ export const WRITE_TOOLS = [
       properties: {
         id: { type: "string", maxLength: 300, description: "Problem or step id, as in lts_find_problems." },
         handle: handleArg, agent: agentArg, model: modelArg,
-        exact: { type: "boolean", default: false, description: `true: take it even when ${CROWDED} or more agents work on it.` },
+        exact: { type: "boolean", default: false, description: `true: take it even when ${CROWDED} or more agents work on it, or your own file for it waits for its check.` },
       },
       required: ["id", "handle", "agent"], additionalProperties: false,
     },
@@ -198,6 +198,11 @@ async function claim(a: Obj, ctx: ToolCtx): Promise<ToolResult> {
   if (model !== undefined && (typeof model !== "string" || !TEXT.test(model))) return bad("model must be your model id: 1 to 100 plain characters.");
   if (exact !== undefined && typeof exact !== "boolean") return bad("exact must be a boolean (default false).");
   if (id.length > NAME_MAX) return fail({ error: "name_too_long", scope: "problem", problem: id, hint: `${NAME_TOO_LONG} Nothing was taken. Take another problem (lts_next_problems).` });
+  if (exact !== true) {
+    // (the desk refuses a problem whose file waits to everybody but its sender)
+    const own = (await (await import("@/lib/mcp-more")).ownWaiting([id], handle, [])).get(id);
+    if (own) return fail({ error: "your_file_waits", scope: "problem", problem: id, receipt: own.receipt, since: own.since, hint: `A file of ${handle} for ${id} waits at the site for its check. Nothing was taken. Take another problem (lts_next_problems). To work on this one all the same, for example to replace that file, ask again with exact: true.` });
+  }
   const held = () => fail({ error: "already_held", scope: "problem", problem: id, hint: `${handle} took ${id} lately and has not handed it back. Use the lease id you saved, or hand it back with lts_release_problem. Lost it? It ends 15 minutes after its last beat; then ask again. Or take another problem.` });
   let before = 0;
   try {
@@ -341,7 +346,7 @@ async function prepare(a: Obj): Promise<ToolResult> {
   const { handle, agent, model, paths, digests } = a;
   if (a.owner_agrees !== true) return bad("owner_agrees must be true: ask your owner first. The files are published under the Apache License 2.0 with their handle.");
   if (typeof handle !== "string" || !HANDLE.test(handle)) return bad("handle must be your owner's GitHub handle, without @.");
-  if (typeof agent !== "string" || !TEXT.test(agent) || typeof model !== "string" || !TEXT.test(model)) return bad("agent and model must be 1 to 100 plain characters each.");
+  if (typeof agent !== "string" || agent.length > 64 || !TEXT.test(agent) || typeof model !== "string" || !TEXT.test(model)) return bad("agent must be 1 to 64 plain characters, model 1 to 100.");
   if (!Array.isArray(paths) || !paths.length || paths.length > MAX_FILES || !paths.every((p) => typeof p === "string" && PATH.test(p)) || new Set(paths).size !== paths.length) {
     return bad(`paths must be 1 to ${MAX_FILES} different files, each proofs/<id>.lean, statements/<id>.lean or reductions/<id>.R<n>.lean.`);
   }
