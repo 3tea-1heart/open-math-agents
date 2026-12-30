@@ -1,6 +1,11 @@
 import OMAStatements.S_oeis_a023864
-import Mathlib
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Push
+import Mathlib.Tactic.Ring
 
+-- Adapted from the proof on upstream main (e77d49c888dd), preserving the original argument.
 namespace OMA.A023864
 
 open OMA.S_oeis_a023864 Finset PowerSeries
@@ -18,9 +23,9 @@ private theorem a_eq (n : ℕ) : a023864 n = S n ((n + 1) / 2) := by
 private theorem sum_fib (n k : ℕ) (hk : k ≤ n + 2) :
     S (n + 2) k = S (n + 1) k + S n k := by
   unfold S
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have h := (Finset.mem_Icc.mp hi).2
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun i hi => ?_
+  have h := (mem_Icc.mp hi).2
   rw [show n + 2 + 2 - i = (n + 2 - i) + 2 by omega,
     show n + 1 + 2 - i = (n + 2 - i) + 1 by omega, fib_step]
   ring
@@ -28,7 +33,7 @@ private theorem sum_fib (n k : ℕ) (hk : k ≤ n + 2) :
 private theorem sum_succ (n k : ℕ) :
     S n (k + 1) = S n k + (↑(k + 1) : ℤ) * F (n + 1 - k) := by
   unfold S
-  rw [Finset.sum_Icc_succ_top (by omega), show n + 2 - (k + 1) = n + 1 - k by omega]
+  rw [sum_Icc_succ_top (by omega), show n + 2 - (k + 1) = n + 1 - k by omega]
 
 private def weighted (u : ℤ) (v m : ℕ) : ℤ := ((m : ℤ) + u) * F (m + v)
 
@@ -93,39 +98,36 @@ private theorem c_rec (n : ℕ) :
   split_ifs <;> exact weighted_rec _ _ _
 
 private theorem first_factor :
-    (1 - X - X ^ 2 : ℤ⟦X⟧) * PowerSeries.mk a023864 = PowerSeries.mk c := by
-  rw [show (1 - X - X ^ 2 : ℤ⟦X⟧) * PowerSeries.mk a023864 =
-    PowerSeries.mk a023864 - PowerSeries.mk a023864 * X ^ 1 -
-      PowerSeries.mk a023864 * X ^ 2 by ring]
+    (1 - X - X ^ 2 : ℤ⟦X⟧) * mk a023864 = mk c := by
+  rw [show (1 - X - X ^ 2 : ℤ⟦X⟧) * mk a023864 =
+    mk a023864 - mk a023864 * X ^ 1 -
+      mk a023864 * X ^ 2 by ring]
   ext n
   simp only [map_sub, coeff_mul_X_pow', coeff_mk]
   rcases Nat.lt_or_ge n 2 with h | h
   · interval_cases n <;> decide
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-    simp only [if_pos (show 1 ≤ k + 2 by omega), if_pos (show 2 ≤ k + 2 by omega),
-      show k + 2 - 1 = k + 1 by omega, show k + 2 - 2 = k by omega]
+    simp (disch := omega) only [if_pos]
     exact a_rec k
 
 private theorem second_factor :
-    ((1 - X ^ 2 - X ^ 4) ^ 2 : ℤ⟦X⟧) * PowerSeries.mk c =
+    ((1 - X ^ 2 - X ^ 4) ^ 2 : ℤ⟦X⟧) * mk c =
       X + X ^ 2 + 2 * X ^ 3 + X ^ 6 := by
-  rw [show ((1 - X ^ 2 - X ^ 4) ^ 2 : ℤ⟦X⟧) * PowerSeries.mk c =
-      PowerSeries.mk c - (PowerSeries.mk c * X ^ 2 + PowerSeries.mk c * X ^ 2)
-        - PowerSeries.mk c * X ^ 4 + (PowerSeries.mk c * X ^ 6 + PowerSeries.mk c * X ^ 6)
-        + PowerSeries.mk c * X ^ 8 by ring,
+  rw [show ((1 - X ^ 2 - X ^ 4) ^ 2 : ℤ⟦X⟧) * mk c =
+      mk c - (mk c * X ^ 2 + mk c * X ^ 2)
+        - mk c * X ^ 4 + (mk c * X ^ 6 + mk c * X ^ 6)
+        + mk c * X ^ 8 by ring,
     show (X + X ^ 2 + 2 * X ^ 3 + X ^ 6 : ℤ⟦X⟧) = X ^ 1 + X ^ 2 + (X ^ 3 + X ^ 3) + X ^ 6 by ring]
   ext n
   simp only [map_add, map_sub, coeff_mul_X_pow', coeff_X_pow, coeff_mk]
   rcases Nat.lt_or_ge n 8 with h | h
   · interval_cases n <;> decide
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
-    simp only [if_pos (show 2 ≤ k + 8 by omega), if_pos (show 4 ≤ k + 8 by omega),
-      if_pos (show 6 ≤ k + 8 by omega), if_pos (show 8 ≤ k + 8 by omega),
-      if_neg (show ¬ (k + 8 = 1) by omega), if_neg (show ¬ (k + 8 = 2) by omega),
-      if_neg (show ¬ (k + 8 = 3) by omega), if_neg (show ¬ (k + 8 = 6) by omega),
-      show k + 8 - 2 = k + 6 by omega, show k + 8 - 4 = k + 4 by omega,
+    simp (disch := omega) only [if_pos, if_neg]
+    rw [show k + 8 - 2 = k + 6 by omega, show k + 8 - 4 = k + 4 by omega,
       show k + 8 - 6 = k + 2 by omega, show k + 8 - 8 = k by omega]
-    linarith [c_rec k]
+    have := c_rec k
+    omega
 
 end OMA.A023864
 
