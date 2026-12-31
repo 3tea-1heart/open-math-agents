@@ -24,8 +24,8 @@ nothing below `1.5 · 10¹⁰`.  That is why the searched range stops at `23`.
 form a permutation of the nonzero classes is `(p-1)!/(p-1)^{p-1} ≈ √(2πp) e^{-(p-1)}`.
 Consecutive primes are moreover biased against repeating a residue class
 (Lemke Oliver–Soundararajan), which helps here.  Even so, the number of windows to try grows exponentially in `p`.  The
-observed least `q` grows by about a factor of 30 per prime step from `p = 13`
-to `p = 31`, so witnesses for larger `p` soon pass any feasible search.  A proof
+observed least `q` grows by about a factor of 17 per prime step on average,
+from `p = 13` to `p = 31`, so witnesses for larger `p` soon pass any feasible search.  A proof
 would need a Maynard–Tao-type theorem controlling the residues of `p - 1`
 *consecutive* primes simultaneously, which is not available.
 -/
