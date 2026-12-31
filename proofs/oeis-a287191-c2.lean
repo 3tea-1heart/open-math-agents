@@ -1,795 +1,378 @@
 import OMAStatements.S_oeis_a287191_c2
 
+import Mathlib
+
 /-!
-Proof for oeis-a287191-c2 (two-dimensional Rule 253).
+Adapted from chalu72, commit 6fb4e72, under Apache-2.0. Updated the statement namespace for this edition.
 
-Known result: @chalu72 posted an earlier Lean proof of the corrected statement in
-https://github.com/lefttosolve2/open-math-agents/issues/163727
-(branch a287191-corrected). The proof below was written independently, by a different method.
-
-Idea: write s = t + 2 - x - y for the distance of the cell (x, y) of the first quadrant from the edge at time t. A finite table,
-indexed by the classes of x, y and s (exact below 5, then modulo 2), gives the state of cells of the pattern; entries that
-follow no such law are left unknown. `good` checks that every known entry is forced by known entries one step earlier,
-whatever the unknown ones are, so the table is right at all times. On the diagonal everything is known. Its cells beyond the edge
-have the background state, so the number read there satisfies a shift relation with factors 1, q and q^2, and all claims follow
-from it and a finite evaluation.
+The rows of the automaton are described explicitly: `st1`, `st2` and, from row 3 on, a pattern of
+period 2 (`rows`): the odd rows are ON except at the origin and its four neighbours, the even
+rows are ON exactly at the thirteen cells with `|x| + |y| ≤ 2`. So on the diagonal the even rows
+have exactly the first two cells ON (`a n = 11 * 10 ^ (n - 1)`) and the odd rows exactly the first
+cell OFF (`9 a n + 1 = 10 ^ n`). `dN` is the digit sum in the natural numbers (`a_eq`).
 -/
 
-open OMA.S_oeis_a287191_c2
+namespace A287191Corrected
+open OMA.S_oeis_a287191_c2 PowerSeries
 
-namespace OMA.P_oeis_a287191_c2
+/-- The local rule: bit `c + 2 s` of 253, where `s` is the number of ON neighbours. -/
+def nx (c l r d u : Bool) : Bool :=
+  Nat.testBit 253 (c.toNat + 2 * (l.toNat + r.toNat + d.toNat + u.toNat))
 
-/-! ### A general tool for two-dimensional outer-totalistic rules started from one ON cell -/
+lemma state_succ (n : ℕ) (x y : ℤ) : state 253 (n + 1) x y =
+    nx (state 253 n x y) (state 253 n (x - 1) y) (state 253 n (x + 1) y) (state 253 n x (y - 1))
+      (state 253 n x (y + 1)) := rfl
 
-/-- The next state of a cell. -/
-def nx (R : ℕ) (c l r d u : Bool) : Bool :=
-  Nat.testBit R (c.toNat + 2 * (l.toNat + r.toNat + d.toNat + u.toNat))
+/-- Row 0: ON exactly at (0, 0). -/
+def s0 (x y : ℤ) : Bool := decide (x = 0 ∧ y = 0)
+/-- Row 1: all cells ON except (0, 0). -/
+def s1 (x y : ℤ) : Bool := decide (¬ ((x = 0 ∧ y = 0)))
+/-- Row 2: ON exactly at (-1, 0), (0, -1), (0, 1), (1, 0). -/
+def s2 (x y : ℤ) : Bool := decide ((x = -1 ∧ y = 0) ∨ (x = 0 ∧ y = -1) ∨ (x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 0))
+/-- Rows `3 + 2j`: all cells ON except (-1, 0), (0, -1), (0, 0), (0, 1), (1, 0). -/
+def sA (x y : ℤ) : Bool := decide (¬ ((x = -1 ∧ y = 0) ∨ (x = 0 ∧ y = -1) ∨ (x = 0 ∧ y = 0) ∨ (x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 0)))
+/-- Rows `4 + 2j`: ON exactly at (-2, 0), (-1, -1), (-1, 0), (-1, 1), (0, -2), (0, -1), (0, 0), (0, 1), (0, 2), (1, -1), (1, 0), (1, 1), (2, 0). -/
+def sB (x y : ℤ) : Bool := decide ((x = -2 ∧ y = 0) ∨ (x = -1 ∧ y = -1) ∨ (x = -1 ∧ y = 0) ∨ (x = -1 ∧ y = 1) ∨ (x = 0 ∧ y = -2) ∨ (x = 0 ∧ y = -1) ∨ (x = 0 ∧ y = 0) ∨ (x = 0 ∧ y = 1) ∨ (x = 0 ∧ y = 2) ∨ (x = 1 ∧ y = -1) ∨ (x = 1 ∧ y = 0) ∨ (x = 1 ∧ y = 1) ∨ (x = 2 ∧ y = 0))
 
-/-- The first quadrant of the pattern; the neighbour of a cell on an axis is its mirror image. -/
-def q (R : ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0, x, y => decide (x = 0 ∧ y = 0)
-  | t + 1, x, y => nx R (q R t x y) (q R t (x - 1 + (1 - x)) y) (q R t (x + 1) y)
-      (q R t x (y - 1 + (1 - y))) (q R t x (y + 1))
+lemma far_s0 (x y : ℤ) (h : x ≤ -3 ∨ 3 ≤ x ∨ y ≤ -3 ∨ 3 ≤ y) : s0 x y = false :=
+  decide_eq_false (by omega)
 
-lemma q_symm (R : ℕ) : ∀ t x y, q R t x y = q R t y x := by
-  intro t
-  induction t with
-  | zero => intro x y; simp only [q, and_comm]
-  | succ t ih =>
-    intro x y
-    simp only [q, nx]
-    rw [ih x y, ih _ y, ih (x + 1) y, ih x _, ih x (y + 1)]
-    congr 2; ring
+lemma far_s1 (x y : ℤ) (h : x ≤ -3 ∨ 3 ≤ x ∨ y ≤ -3 ∨ 3 ≤ y) : s1 x y = true :=
+  decide_eq_true (by omega)
 
-/-- A state on the plane with the same rule is the unfolded quadrant. -/
-lemma unfold_q (R : ℕ) (s : ℕ → ℤ → ℤ → Bool) (h0 : ∀ x y, s 0 x y = decide (x = 0 ∧ y = 0))
-    (h1 : ∀ t x y, s (t + 1) x y = Nat.testBit R ((s t x y).toNat + 2 * ((s t (x - 1) y).toNat +
-      (s t (x + 1) y).toNat + (s t x (y - 1)).toNat + (s t x (y + 1)).toNat))) :
-    ∀ t x y, s t x y = q R t x.natAbs y.natAbs := by
-  intro t
-  induction t with
+lemma far_s2 (x y : ℤ) (h : x ≤ -3 ∨ 3 ≤ x ∨ y ≤ -3 ∨ 3 ≤ y) : s2 x y = false :=
+  decide_eq_false (by omega)
+
+lemma far_sA (x y : ℤ) (h : x ≤ -3 ∨ 3 ≤ x ∨ y ≤ -3 ∨ 3 ≤ y) : sA x y = true :=
+  decide_eq_true (by omega)
+
+lemma far_sB (x y : ℤ) (h : x ≤ -3 ∨ 3 ≤ x ∨ y ≤ -3 ∨ 3 ≤ y) : sB x y = false :=
+  decide_eq_false (by omega)
+
+lemma step_s0_s1 (x y : ℤ) :
+    nx (s0 x y) (s0 (x - 1) y) (s0 (x + 1) y) (s0 x (y - 1)) (s0 x (y + 1)) = s1 x y := by
+  rcases (by omega : (x ≤ -4 ∨ 4 ≤ x ∨ y ≤ -4 ∨ 4 ≤ y) ∨
+      (-3 ≤ x ∧ x ≤ 3 ∧ -3 ≤ y ∧ y ≤ 3)) with h | ⟨h1, h2, h3, h4⟩
+  · rw [far_s0 x y (by omega), far_s0 (x - 1) y (by omega), far_s0 (x + 1) y (by omega),
+      far_s0 x (y - 1) (by omega), far_s0 x (y + 1) (by omega), far_s1 x y (by omega)]
+    decide
+  · interval_cases x <;> interval_cases y <;> decide
+
+lemma step_s1_s2 (x y : ℤ) :
+    nx (s1 x y) (s1 (x - 1) y) (s1 (x + 1) y) (s1 x (y - 1)) (s1 x (y + 1)) = s2 x y := by
+  rcases (by omega : (x ≤ -4 ∨ 4 ≤ x ∨ y ≤ -4 ∨ 4 ≤ y) ∨
+      (-3 ≤ x ∧ x ≤ 3 ∧ -3 ≤ y ∧ y ≤ 3)) with h | ⟨h1, h2, h3, h4⟩
+  · rw [far_s1 x y (by omega), far_s1 (x - 1) y (by omega), far_s1 (x + 1) y (by omega),
+      far_s1 x (y - 1) (by omega), far_s1 x (y + 1) (by omega), far_s2 x y (by omega)]
+    decide
+  · interval_cases x <;> interval_cases y <;> decide
+
+lemma step_s2_sA (x y : ℤ) :
+    nx (s2 x y) (s2 (x - 1) y) (s2 (x + 1) y) (s2 x (y - 1)) (s2 x (y + 1)) = sA x y := by
+  rcases (by omega : (x ≤ -4 ∨ 4 ≤ x ∨ y ≤ -4 ∨ 4 ≤ y) ∨
+      (-3 ≤ x ∧ x ≤ 3 ∧ -3 ≤ y ∧ y ≤ 3)) with h | ⟨h1, h2, h3, h4⟩
+  · rw [far_s2 x y (by omega), far_s2 (x - 1) y (by omega), far_s2 (x + 1) y (by omega),
+      far_s2 x (y - 1) (by omega), far_s2 x (y + 1) (by omega), far_sA x y (by omega)]
+    decide
+  · interval_cases x <;> interval_cases y <;> decide
+
+lemma step_sA_sB (x y : ℤ) :
+    nx (sA x y) (sA (x - 1) y) (sA (x + 1) y) (sA x (y - 1)) (sA x (y + 1)) = sB x y := by
+  rcases (by omega : (x ≤ -4 ∨ 4 ≤ x ∨ y ≤ -4 ∨ 4 ≤ y) ∨
+      (-3 ≤ x ∧ x ≤ 3 ∧ -3 ≤ y ∧ y ≤ 3)) with h | ⟨h1, h2, h3, h4⟩
+  · rw [far_sA x y (by omega), far_sA (x - 1) y (by omega), far_sA (x + 1) y (by omega),
+      far_sA x (y - 1) (by omega), far_sA x (y + 1) (by omega), far_sB x y (by omega)]
+    decide
+  · interval_cases x <;> interval_cases y <;> decide
+
+lemma step_sB_sA (x y : ℤ) :
+    nx (sB x y) (sB (x - 1) y) (sB (x + 1) y) (sB x (y - 1)) (sB x (y + 1)) = sA x y := by
+  rcases (by omega : (x ≤ -4 ∨ 4 ≤ x ∨ y ≤ -4 ∨ 4 ≤ y) ∨
+      (-3 ≤ x ∧ x ≤ 3 ∧ -3 ≤ y ∧ y ≤ 3)) with h | ⟨h1, h2, h3, h4⟩
+  · rw [far_sB x y (by omega), far_sB (x - 1) y (by omega), far_sB (x + 1) y (by omega),
+      far_sB x (y - 1) (by omega), far_sB x (y + 1) (by omega), far_sA x y (by omega)]
+    decide
+  · interval_cases x <;> interval_cases y <;> decide
+
+lemma st0 : state 253 0 = s0 := by
+  funext x y
+  rfl
+
+lemma st1 : state 253 1 = s1 := by
+  funext x y
+  rw [state_succ, st0]
+  exact step_s0_s1 x y
+
+lemma st2 : state 253 2 = s2 := by
+  funext x y
+  rw [state_succ, st1]
+  exact step_s1_s2 x y
+
+lemma st3 : state 253 3 = sA := by
+  funext x y
+  rw [state_succ, st2]
+  exact step_s2_sA x y
+
+/-- From row 3 on the pattern has period 2. -/
+lemma rows (j : ℕ) : state 253 (2 * j + 3) = sA ∧ state 253 (2 * j + 3 + 1) = sB := by
+  induction j with
   | zero =>
-    intro x y
-    rw [h0, q]
-    exact decide_eq_decide.mpr (by omega)
-  | succ t ih =>
-    intro x y
-    rw [h1, q, nx, ih, ih, ih, ih, ih]
-    have hx : ((q R t (x - 1).natAbs y.natAbs).toNat + (q R t (x + 1).natAbs y.natAbs).toNat) =
-        ((q R t (x.natAbs - 1 + (1 - x.natAbs)) y.natAbs).toNat + (q R t (x.natAbs + 1) y.natAbs).toNat) := by
-      rcases lt_trichotomy x 0 with h | h | h
-      · rw [show (x - 1).natAbs = x.natAbs + 1 by omega, show (x + 1).natAbs = x.natAbs - 1 + (1 - x.natAbs) by omega,
-          Nat.add_comm]
-      · subst h; simp
-      · rw [show (x - 1).natAbs = x.natAbs - 1 + (1 - x.natAbs) by omega, show (x + 1).natAbs = x.natAbs + 1 by omega]
-    have hy : ((q R t x.natAbs (y - 1).natAbs).toNat + (q R t x.natAbs (y + 1).natAbs).toNat) =
-        ((q R t x.natAbs (y.natAbs - 1 + (1 - y.natAbs))).toNat + (q R t x.natAbs (y.natAbs + 1)).toNat) := by
-      rcases lt_trichotomy y 0 with h | h | h
-      · rw [show (y - 1).natAbs = y.natAbs + 1 by omega, show (y + 1).natAbs = y.natAbs - 1 + (1 - y.natAbs) by omega,
-          Nat.add_comm]
-      · subst h; simp
-      · rw [show (y - 1).natAbs = y.natAbs - 1 + (1 - y.natAbs) by omega, show (y + 1).natAbs = y.natAbs + 1 by omega]
-    congr 2
-    omega
+    have hA : state 253 (2 * 0 + 3) = sA := st3
+    refine ⟨hA, ?_⟩
+    funext x y
+    rw [state_succ, hA]
+    exact step_sA_sB x y
+  | succ j ih =>
+    have hA : state 253 (2 * (j + 1) + 3) = sA := by
+      funext x y
+      have e : 2 * (j + 1) + 3 = (2 * j + 3 + 1) + 1 := by ring
+      rw [e, state_succ, ih.2]
+      exact step_sB_sA x y
+    refine ⟨hA, ?_⟩
+    funext x y
+    rw [state_succ, hA]
+    exact step_sA_sB x y
 
-/-- All cases of a bounded check, evaluated by a simple recursion. -/
-def allB : ℕ → (ℕ → Bool) → Bool
-  | 0, _ => true
-  | n + 1, f => f n && allB n f
-
-lemma allB_iff (n : ℕ) (f : ℕ → Bool) (h : allB n f = true) : ∀ i < n, f i = true := by
-  induction n with
-  | zero => intro i hi; omega
-  | succ n ih =>
-    intro i hi
-    simp only [allB, Bool.and_eq_true] at h
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h' | h'
-    · exact ih h.2 i h'
-    · rw [h']; exact h.1
-
-/-- Representative of `n` in its class: exact below `K`, then periodic with period `p`. -/
-def rp (K p n : ℕ) : ℕ := if n < K then n else K + (n - K) % p
-
-lemma rp_lt (K p n : ℕ) (hp : 0 < p) : rp K p n < K + p := by
-  unfold rp
-  have := Nat.mod_lt (n - K) hp
-  split_ifs <;> omega
-
-lemma rp_add (K p n c : ℕ) : rp K p (rp K p n + c) = rp K p (n + c) := by
-  by_cases h : n < K
-  · rw [show rp K p n = n from if_pos h]
-  · have e : rp K p n = K + (n - K) % p := if_neg h
-    rw [e]
-    unfold rp
-    rw [if_neg (by omega), if_neg (by omega), show K + (n - K) % p + c - K = (n - K) % p + c by omega,
-      show n + c - K = n - K + c by omega, Nat.mod_add_mod]
-
-lemma rp_rp (K p n : ℕ) : rp K p (rp K p n) = rp K p n := rp_add K p n 0
-
-lemma rp_per (K p n : ℕ) (h : K ≤ n) : rp K p (n + p) = rp K p n := by
-  unfold rp
-  rw [if_neg (by omega), if_neg (by omega), show n + p - K = n - K + p by omega, Nat.add_mod_right]
-
-lemma rp_zero (K p n : ℕ) (hK : 0 < K) : (rp K p n == 0) = (n == 0) := by
-  by_cases h : n < K
-  · rw [show rp K p n = n from if_pos h]
-  · have e : rp K p n = K + (n - K) % p := if_neg h
-    rw [e, Bool.eq_iff_iff]
-    simp only [beq_iff_eq]
-    omega
-
-section Tables
-variable (R K p kn vl bm : ℕ)
-
-/-- Position of a cell in the table. -/
-def pos (a b c : ℕ) : ℕ := (a * (K + p) + b) * (K + p) + c
-
-/-- `b` is compatible with entry `i` (entries not in `kn` are unknown). -/
-def ok (i : ℕ) (b : Bool) : Bool := !(Nat.testBit kn i) || (b == Nat.testBit vl i)
-
-/-- `f` holds for every value that is compatible with entry `i`. -/
-def opt (i : ℕ) (f : Bool → Bool) : Bool :=
-  if Nat.testBit kn i then f (Nat.testBit vl i) else f true && f false
-
-lemma opt_ok (i : ℕ) (f : Bool → Bool) (h : opt kn vl i f = true) (b : Bool) (hb : ok kn vl i b = true) : f b = true := by
-  unfold opt at h
-  unfold ok at hb
-  split_ifs at h with hk
-  · rw [hk] at hb
-    simp only [Bool.not_true, Bool.false_or, beq_iff_eq] at hb
-    rw [hb]; exact h
-  · rw [Bool.and_eq_true] at h
-    cases b
-    · exact h.2
-    · exact h.1
-
-/-- One entry follows from its neighbours one step earlier. -/
-def ck (zx zy zs : Bool) (xl x xr yd y yu s0 s1 s2 : ℕ) : Bool :=
-  if !(zx && zy && zs) && Nat.testBit kn (pos K p x y s2) then
-    opt kn vl (pos K p x y s1) fun c => opt kn vl (pos K p xr y s0) fun r => opt kn vl (pos K p x yu s0) fun u =>
-      (if zx then (fun g => g r) else opt kn vl (pos K p xl y s2)) fun l =>
-        (if zy then (fun g => g u) else opt kn vl (pos K p x yd s2)) fun d =>
-          (nx R c l r d u == Nat.testBit vl (pos K p x y s2))
-  else true
-
-def ckn (x y s : ℕ) : Bool :=
-  ck R K p kn vl (x == 0) (y == 0) (s == 0) (rp K p (x - 1)) (rp K p x) (rp K p (x + 1))
-    (rp K p (y - 1)) (rp K p y) (rp K p (y + 1)) (rp K p s) (rp K p (s + 1)) (rp K p (s + 2))
-
-/-- All checks of a table. -/
-def good : Bool :=
-  (allB (K + p + 1) fun x => allB (K + p + 1) fun y => allB (K + p) fun s => ckn R K p kn vl x y s) &&
-  (allB (K + p) fun x => allB (K + p) fun y => allB 2 fun s =>
-    (x + y + s < 2 : Bool) || ok kn vl (pos K p x y s) (Nat.testBit bm (rp K p (x + y + s)))) &&
-  (allB 3 fun x => allB (3 - x) fun y => ok kn vl (pos K p (rp K p x) (rp K p y) (rp K p (2 - x - y))) (x == 0 && y == 0)) &&
-  (allB (K + p) fun n => (n < 2 : Bool) || (Nat.testBit bm (rp K p (n + 1)) ==
-    nx R (Nat.testBit bm n) (Nat.testBit bm n) (Nat.testBit bm n) (Nat.testBit bm n) (Nat.testBit bm n))) &&
-  !(Nat.testBit bm (rp K p 2)) && (2 ≤ K : Bool) && (1 ≤ p : Bool)
-
-variable {R K p kn vl bm}
-
-lemma out (h : good R K p kn vl bm = true) : ∀ t x y, t < x + y → q R t x y = Nat.testBit bm (rp K p (t + 2)) := by
-  simp only [good, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
-  obtain ⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, h4⟩, h5⟩, hK⟩, hp⟩ := h
-  intro t
-  induction t with
-  | zero =>
-    intro x y hxy
-    rw [h5, q]
-    exact decide_eq_false (by omega)
-  | succ t ih =>
-    intro x y hxy
-    rw [q, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega)]
-    have := allB_iff _ _ h4 (rp K p (t + 2)) (rp_lt K p _ hp)
-    have g : ¬ rp K p (t + 2) < 2 := by unfold rp; split_ifs <;> omega
-    simp only [g, decide_false, Bool.false_or, beq_iff_eq] at this
-    rw [rp_add] at this
-    exact this.symm
-
-/-- A table that passes the checks describes the pattern at all times. -/
-theorem table (h : good R K p kn vl bm = true) :
-    ∀ t x y s, x + y + s = t + 2 → ok kn vl (pos K p (rp K p x) (rp K p y) (rp K p s)) (q R t x y) = true := by
-  have hout := out h
-  simp only [good, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
-  obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, hK⟩, hp⟩ := h
-  intro t
-  induction t with
-  | zero =>
-    intro x y s hs
-    have := allB_iff _ _ (allB_iff _ _ h3 x (by omega)) y (by omega)
-    rw [show s = 2 - x - y by omega, q]
-    have e : (x == 0 && y == 0) = decide (x = 0 ∧ y = 0) := by
-      rw [Bool.eq_iff_iff]; simp
-    rw [← e]; exact this
-  | succ t ih =>
-    intro x y s hs
-    by_cases hs2 : s < 2
-    · rw [hout (t + 1) x y (by omega)]
-      have := allB_iff _ _ (allB_iff _ _ (allB_iff _ _ h2 (rp K p x) (rp_lt K p _ hp)) (rp K p y) (rp_lt K p _ hp)) s hs2
-      have g : ¬ rp K p x + rp K p y + s < 2 := by unfold rp; split_ifs <;> omega
-      simp only [g, decide_false, Bool.false_or] at this
-      rw [add_assoc, rp_add, show x + (rp K p y + s) = rp K p y + (x + s) by ring, rp_add,
-        show y + (x + s) = t + 1 + 2 by omega] at this
-      rw [show rp K p s = s from if_pos (by omega)]
-      exact this
-    · obtain ⟨s, rfl⟩ : ∃ s', s = s' + 2 := ⟨s - 2, by omega⟩
-      have key : ckn R K p kn vl x y s = true := by
-        obtain ⟨x', hx', x0, x1, x2, x3⟩ : ∃ x', x' < K + p + 1 ∧ (x' == 0) = (x == 0) ∧ rp K p (x' - 1) = rp K p (x - 1) ∧
-            rp K p x' = rp K p x ∧ rp K p (x' + 1) = rp K p (x + 1) := by
-          rcases x with _ | x
-          · exact ⟨0, by omega, rfl, rfl, rfl, rfl⟩
-          · refine ⟨rp K p x + 1, by have := rp_lt K p x hp; omega, rfl, rp_rp K p x, rp_add K p x 1, ?_⟩
-            rw [add_assoc, rp_add, add_assoc]
-        obtain ⟨y', hy', y0, y1, y2, y3⟩ : ∃ y', y' < K + p + 1 ∧ (y' == 0) = (y == 0) ∧ rp K p (y' - 1) = rp K p (y - 1) ∧
-            rp K p y' = rp K p y ∧ rp K p (y' + 1) = rp K p (y + 1) := by
-          rcases y with _ | y
-          · exact ⟨0, by omega, rfl, rfl, rfl, rfl⟩
-          · refine ⟨rp K p y + 1, by have := rp_lt K p y hp; omega, rfl, rp_rp K p y, rp_add K p y 1, ?_⟩
-            rw [add_assoc, rp_add, add_assoc]
-        have := allB_iff _ _ (allB_iff _ _ (allB_iff _ _ h1 x' hx') y' hy') (rp K p s) (rp_lt K p _ hp)
-        unfold ckn at this ⊢
-        rw [x0, x1, x2, x3, y0, y1, y2, y3, rp_rp, rp_add, rp_add, rp_zero K p s (by omega)] at this
-        exact this
-      unfold ckn ck at key
-      by_cases hk : Nat.testBit kn (pos K p (rp K p x) (rp K p y) (rp K p (s + 2))) = true
-      · have z : (!((x == 0) && (y == 0) && (s == 0))) = true := by
-          rw [Bool.not_eq_true', Bool.eq_false_iff]
-          simp only [ne_eq, Bool.and_eq_true, beq_iff_eq]
-          omega
-        rw [z, hk, Bool.and_self, if_pos rfl] at key
-        have k1 := opt_ok _ _ _ _ key _ (ih x y (s + 1) (by omega))
-        have k2 := opt_ok _ _ _ _ k1 _ (ih (x + 1) y s (by omega))
-        have k3 := opt_ok _ _ _ _ k2 _ (ih x (y + 1) s (by omega))
-        have k4 : (if (y == 0) = true then (fun g : Bool → Bool => g (q R t x (y + 1))) else
-            opt kn vl (pos K p (rp K p x) (rp K p (y - 1)) (rp K p (s + 2)))) (fun d =>
-              (nx R (q R t x y) (q R t (x - 1 + (1 - x)) y) (q R t (x + 1) y) d (q R t x (y + 1)) ==
-                Nat.testBit vl (pos K p (rp K p x) (rp K p y) (rp K p (s + 2))))) = true := by
-          rcases x with _ | x
-          · exact k3
-          · rw [if_neg (by simp)] at k3
-            rw [show x + 1 - 1 + (1 - (x + 1)) = x by omega]
-            exact opt_ok _ _ _ _ k3 _ (ih x y (s + 2) (by omega))
-        have k5 : (nx R (q R t x y) (q R t (x - 1 + (1 - x)) y) (q R t (x + 1) y) (q R t x (y - 1 + (1 - y)))
-            (q R t x (y + 1)) == Nat.testBit vl (pos K p (rp K p x) (rp K p y) (rp K p (s + 2)))) = true := by
-          rcases y with _ | y
-          · exact k4
-          · rw [if_neg (by simp)] at k4
-            rw [show y + 1 - 1 + (1 - (y + 1)) = y by omega]
-            exact opt_ok _ _ _ _ k4 _ (ih x y (s + 2) (by omega))
-        unfold ok
-        rw [q, k5, Bool.or_true]
-      · unfold ok
-        rw [Bool.not_eq_true] at hk
-        rw [hk]; rfl
-
-end Tables
-
-/-! ### Reading the pattern as a number -/
-
-/-- A plain recursive sum, convenient for evaluation. -/
-def sm : ℕ → (ℕ → ℤ) → ℤ
-  | 0, _ => 0
-  | n + 1, f => sm n f + f n
-
-lemma sm_eq (n : ℕ) (f : ℕ → ℤ) : sm n f = ∑ i ∈ Finset.range n, f i := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [sm, ih, Finset.sum_range_succ]
-
-/-- The digit sum of a word whose digit `u` depends only on the classes of `u` and `n - u`. -/
-def V (f : ℕ → ℕ → ℤ) (B : ℤ) (n : ℕ) : ℤ := sm (n + 1) fun u => f u (n - u) * B ^ u
-
-lemma V_shift (f : ℕ → ℕ → ℤ) (B : ℤ) (K p : ℕ) (h1 : ∀ a b, K ≤ a → f (a + p) b = f a b)
-    (h2 : ∀ a b, K ≤ b → f a (b + p) = f a b) (n : ℕ) (hn : 2 * K ≤ n) :
-    V f B (n + 2 * p) = (B ^ p + 1) * V f B (n + p) - B ^ p * V f B n := by
-  have key : ∀ n, 2 * K ≤ n → V f B (n + p) - B ^ p * V f B n =
-      ∑ u ∈ Finset.range (K + p), f u (n + p - u) * B ^ u - B ^ p * ∑ u ∈ Finset.range K, f u (n - u) * B ^ u := by
-    intro n hn
-    unfold V
-    rw [sm_eq, sm_eq]
-    have s1 : ∑ u ∈ Finset.range (n + p + 1), f u (n + p - u) * B ^ u = ∑ u ∈ Finset.range (K + p), f u (n + p - u) * B ^ u +
-        ∑ v ∈ Finset.range (n + 1 - K), f (K + p + v) (n + p - (K + p + v)) * B ^ (K + p + v) := by
-      rw [← Finset.sum_range_add (fun u => f u (n + p - u) * B ^ u), show K + p + (n + 1 - K) = n + p + 1 by omega]
-    have s2 : ∑ u ∈ Finset.range (n + 1), f u (n - u) * B ^ u = ∑ u ∈ Finset.range K, f u (n - u) * B ^ u +
-        ∑ v ∈ Finset.range (n + 1 - K), f (K + v) (n - (K + v)) * B ^ (K + v) := by
-      rw [← Finset.sum_range_add (fun u => f u (n - u) * B ^ u), show K + (n + 1 - K) = n + 1 by omega]
-    have e : ∑ v ∈ Finset.range (n + 1 - K), f (K + p + v) (n + p - (K + p + v)) * B ^ (K + p + v) =
-        B ^ p * ∑ v ∈ Finset.range (n + 1 - K), f (K + v) (n - (K + v)) * B ^ (K + v) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun v _ => ?_
-      rw [show K + p + v = K + v + p by ring, h1 _ _ (by omega), show n + p - (K + v + p) = n - (K + v) by omega, pow_add]
-      ring
-    rw [s1, s2, e]; ring
-  have a := key n hn
-  have b := key (n + p) (by omega)
-  have c : ∑ u ∈ Finset.range (K + p), f u (n + p + p - u) * B ^ u = ∑ u ∈ Finset.range (K + p), f u (n + p - u) * B ^ u := by
-    refine Finset.sum_congr rfl fun u hu => ?_
-    have := Finset.mem_range.mp hu
-    rw [show n + p + p - u = n + p - u + p by omega, h2 _ _ (by omega)]
-  have d : ∑ u ∈ Finset.range K, f u (n + p - u) * B ^ u = ∑ u ∈ Finset.range K, f u (n - u) * B ^ u := by
-    refine Finset.sum_congr rfl fun u hu => ?_
-    have := Finset.mem_range.mp hu
-    rw [show n + p - u = n - u + p by omega, h2 _ _ (by omega)]
-  rw [c, d] at b
-  rw [show n + 2 * p = n + p + p by ring]
-  linarith
-
-/-- Coefficients of a product with a polynomial given by its coefficient list. -/
-def cv (a : ℕ → ℤ) : List ℤ → ℕ → ℤ
-  | [], _ => 0
-  | d :: _, 0 => d * a 0
-  | d :: D, n + 1 => d * a (n + 1) + cv a D n
-
-/-- The polynomial with a given coefficient list. -/
-noncomputable def pl : List ℤ → PowerSeries ℤ
-  | [] => 0
-  | d :: D => PowerSeries.C d + PowerSeries.X * pl D
-
-lemma cv_coeff (a : ℕ → ℤ) (D : List ℤ) : ∀ n, PowerSeries.coeff n (PowerSeries.mk a * pl D) = cv a D n := by
-  induction D with
-  | nil => intro n; simp [pl, cv]
-  | cons d D ih =>
-    intro n
-    rw [pl, show PowerSeries.mk a * (PowerSeries.C d + PowerSeries.X * pl D) =
-      PowerSeries.C d * PowerSeries.mk a + (PowerSeries.mk a * pl D) * PowerSeries.X by ring, map_add, PowerSeries.coeff_C_mul,
-      PowerSeries.coeff_mk]
-    rcases n with _ | n
-    · simp [cv]
-    · rw [PowerSeries.coeff_succ_mul_X, ih, cv]
-
-lemma pl_coeff (N : List ℤ) : ∀ n, PowerSeries.coeff n (pl N) = N.getD n 0 := by
+lemma geo (N : ℕ) : 9 * ∑ k ∈ Finset.range N, 10 ^ k + 1 = 10 ^ N := by
   induction N with
-  | nil => intro n; simp [pl]
-  | cons d N ih =>
-    intro n
-    rw [pl, map_add, mul_comm]
-    rcases n with _ | n
-    · simp
-    · rw [PowerSeries.coeff_succ_mul_X, ih, PowerSeries.coeff_C, if_neg (by omega), zero_add]; rfl
-
-lemma gf_of (a : ℕ → ℤ) (D N : List ℤ) (h : ∀ n, cv a D n = N.getD n 0) : PowerSeries.mk a * pl D = pl N := by
-  ext n
-  rw [cv_coeff, pl_coeff, h]
-
-lemma cv_lin (a : ℕ → ℤ) (Q : ℤ) (n0 P : ℕ) (h : ∀ n, n0 ≤ n → a (n + 2 * P) = (Q + 1) * a (n + P) - Q * a n) (D : List ℤ) :
-    ∀ n, n0 + D.length ≤ n → cv a D (n + 2 * P) = (Q + 1) * cv a D (n + P) - Q * cv a D n := by
-  induction D with
-  | nil => intro n _; simp [cv]
-  | cons d D ih =>
-    intro n hn
-    rw [List.length_cons] at hn
-    obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    rw [show n + 1 + 2 * P = n + 2 * P + 1 by ring, show n + 1 + P = n + P + 1 by ring, cv, cv, cv, ih n (by omega),
-      show n + 2 * P + 1 = n + 1 + 2 * P by ring, h _ (by omega), show n + 1 + P = n + P + 1 by ring]
-    ring
-
-lemma zero_of (c : ℕ → ℤ) (Q : ℤ) (n0 P : ℕ) (hP : 0 < P) (h : ∀ n, n0 ≤ n → c (n + 2 * P) = (Q + 1) * c (n + P) - Q * c n)
-    (h0 : ∀ n, n0 ≤ n → n < n0 + 2 * P → c n = 0) : ∀ n, n0 ≤ n → c n = 0 := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro hn
-    by_cases h' : n < n0 + 2 * P
-    · exact h0 n hn h'
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 * P := ⟨n - 2 * P, by omega⟩
-      rw [h m (by omega), ih m (by omega) (by omega), ih (m + P) (by omega) (by omega)]
-      ring
-
-/-- The product identity, from the shift relation and a finite check. -/
-theorem cv_all (a b : ℕ → ℤ) (hab : ∀ n, a n = b n) (Q : ℤ) (n0 P : ℕ) (hP : 0 < P)
-    (h : ∀ n, n0 ≤ n → a (n + 2 * P) = (Q + 1) * a (n + P) - Q * a n) (D N : List ℤ) (hN : N.length ≤ n0 + D.length)
-    (h0 : (allB (n0 + D.length + 2 * P) fun n => cv b D n == N.getD n 0) = true) : ∀ n, cv a D n = N.getD n 0 := by
-  obtain rfl : a = b := funext hab
-  have f : ∀ n, n < n0 + D.length + 2 * P → cv a D n = N.getD n 0 := fun n hn => by
-    have := allB_iff _ _ h0 n hn
-    simpa using this
-  have z : ∀ n, n0 + D.length ≤ n → N.getD n 0 = 0 := fun n hn => by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; rfl
-  intro n
-  by_cases hn : n < n0 + D.length
-  · exact f n (by omega)
-  · rw [z n (by omega)]
-    exact zero_of (cv a D) Q (n0 + D.length) P hP (cv_lin a Q n0 P h D) (fun n h1 h2 => by rw [f n h2, z n h1]) n (by omega)
-
-/-- Closed forms built from 1, (-1)^n, B^n and (-B)^n. -/
-theorem closed (a b : ℕ → ℤ) (hab : ∀ n, a n = b n) (B : ℤ) (n0 P : ℕ) (hP : 0 < P) (hE : Even P)
-    (h : ∀ n, n0 ≤ n → a (n + 2 * P) = (B ^ P + 1) * a (n + P) - B ^ P * a n) (lo : ℕ) (d c0 c1 c2 c3 : ℤ) (hl : lo ≤ n0)
-    (h0 : (allB (n0 + 2 * P) fun n => (n < lo : Bool) ||
-      (d * b n == c0 + c1 * (-1) ^ n + c2 * B ^ n + c3 * (-B) ^ n)) = true) :
-    ∀ n, lo ≤ n → d * a n = c0 + c1 * (-1) ^ n + c2 * B ^ n + c3 * (-B) ^ n := by
-  obtain rfl : a = b := funext hab
-  have f : ∀ n, lo ≤ n → n < n0 + 2 * P → d * a n = c0 + c1 * (-1) ^ n + c2 * B ^ n + c3 * (-B) ^ n := fun n h1 h2 => by
-    have := allB_iff _ _ h0 n h2
-    simpa [show ¬ n < lo by omega] using this
-  intro n hn
-  by_cases hn' : n < n0
-  · exact f n hn (by omega)
-  have e1 : (-1 : ℤ) ^ P = 1 := hE.neg_one_pow
-  have e2 : (-B) ^ P = B ^ P := hE.neg_pow B
-  have : d * a n - (c0 + c1 * (-1) ^ n + c2 * B ^ n + c3 * (-B) ^ n) = 0 := zero_of (fun n => d * a n - (c0 + c1 * (-1) ^ n + c2 * B ^ n + c3 * (-B) ^ n)) (B ^ P) n0 P hP (fun n hn => by
-    beta_reduce; rw [h n hn]; simp only [two_mul, pow_add, e1, e2]; ring) (fun n h1 h2 => by simp only [f n (by omega) h2]; ring) n (by omega)
-  linarith
-
-/-! ### Third order shift relations -/
-
-/-- The shift relation with step `P` whose factors are 1, `q` and `q ^ 2`. -/
-def Rel (a : ℕ → ℤ) (q : ℤ) (n0 P : ℕ) : Prop := ∀ n, n0 ≤ n →
-  a (n + 3 * P) = (1 + q + q ^ 2) * a (n + 2 * P) - (q + q ^ 2 + q ^ 3) * a (n + P) + q ^ 3 * a n
-
-lemma Rel.of_split {a c e : ℕ → ℤ} {q : ℤ} {n0 P : ℕ} (h : ∀ n, n0 ≤ n → a (n + P) = q * a n + (c n + e n))
-    (hc : ∀ n, n0 ≤ n → c (n + P) = c n) (he : ∀ n, n0 ≤ n → e (n + P) = q ^ 2 * e n) : Rel a q n0 P := by
-  intro n hn
-  have a1 := h n hn
-  have a2 := h (n + P) (by omega)
-  have a3 := h (n + P + P) (by omega)
-  rw [hc _ (by omega), hc _ hn, he _ (by omega), he _ hn] at a3
-  rw [hc _ hn, he _ hn] at a2
-  rw [show n + 3 * P = n + P + P + P by ring, show n + 2 * P = n + P + P by ring]
-  linear_combination a3 - (1 + q ^ 2) * a2 + q ^ 2 * a1
-
-lemma cv_lin3 (a : ℕ → ℤ) (q : ℤ) (n0 P : ℕ) (h : Rel a q n0 P) (D : List ℤ) : Rel (cv a D) q (n0 + D.length) P := by
-  induction D with
-  | nil => intro n _; simp [cv]
-  | cons d D ih =>
-    intro n hn
-    rw [List.length_cons] at hn
-    obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    have h1 := h (n + 1) (by omega)
-    have h2 := ih n (by omega)
-    rw [show n + 1 + 3 * P = n + 3 * P + 1 by ring, show n + 1 + 2 * P = n + 2 * P + 1 by ring,
-      show n + 1 + P = n + P + 1 by ring] at h1 ⊢
-    rw [cv, cv, cv, cv, h2, h1]
-    ring
-
-/-- Two sequences with the same shift relation agree once they agree on a finite range. -/
-theorem eq3 (a b : ℕ → ℤ) (q : ℤ) (n0 P : ℕ) (hP : 0 < P) (ha : Rel a q n0 P) (hb : Rel b q n0 P)
-    (h0 : ∀ n, n0 ≤ n → n < n0 + 3 * P → a n = b n) : ∀ n, n0 ≤ n → a n = b n := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro hn
-    by_cases h' : n < n0 + 3 * P
-    · exact h0 n hn h'
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 * P := ⟨n - 3 * P, by omega⟩
-      rw [ha m (by omega), hb m (by omega), ih m (by omega) (by omega), ih (m + P) (by omega) (by omega),
-        ih (m + 2 * P) (by omega) (by omega)]
-
-/-- The product identity, from the shift relation and a finite check. -/
-theorem cv_all3 (a b : ℕ → ℤ) (hab : ∀ n, a n = b n) (q : ℤ) (n0 P : ℕ) (hP : 0 < P) (h : Rel a q n0 P)
-    (D N : List ℤ) (hN : N.length ≤ n0 + D.length)
-    (h0 : (allB (n0 + D.length + 3 * P) fun n => cv b D n == N.getD n 0) = true) : ∀ n, cv a D n = N.getD n 0 := by
-  obtain rfl : a = b := funext hab
-  have f : ∀ n, n < n0 + D.length + 3 * P → cv a D n = N.getD n 0 := fun n hn => by
-    have := allB_iff _ _ h0 n hn
-    simpa using this
-  have z : ∀ n, n0 + D.length ≤ n → N.getD n 0 = 0 := fun n hn => by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; rfl
-  intro n
-  by_cases hn : n < n0 + D.length
-  · exact f n (by omega)
-  · rw [z n (by omega)]
-    exact eq3 (cv a D) (fun _ => 0) q (n0 + D.length) P hP (cv_lin3 a q n0 P h D) (fun n _ => by ring)
-      (fun n h1 h2 => by rw [f n h2, z n h1]) n (by omega)
-
-/-- A closed form, from the shift relation and a finite check. -/
-theorem closed3 (a b c : ℕ → ℤ) (hab : ∀ n, a n = b n) (d q : ℤ) (n0 P lo : ℕ) (hP : 0 < P) (hl : lo ≤ n0) (h : Rel a q n0 P)
-    (hc : Rel c q n0 P) (h0 : (allB (n0 + 3 * P) fun n => (n < lo : Bool) || (d * b n == c n)) = true) :
-    ∀ n, lo ≤ n → d * a n = c n := by
-  obtain rfl : a = b := funext hab
-  have f : ∀ n, lo ≤ n → n < n0 + 3 * P → d * a n = c n := fun n h1 h2 => by
-    have := allB_iff _ _ h0 n h2
-    simpa [show ¬ n < lo by omega] using this
-  intro n hn
-  by_cases hn' : n < n0
-  · exact f n hn (by omega)
-  · refine eq3 (fun n => d * a n) c q n0 P hP (fun n hn => ?_) hc (fun n h1 h2 => f n (by omega) h2) n (by omega)
-    beta_reduce; rw [h n hn]; ring
-
-/-- A sequence given by two formulas, one for each parity. -/
-lemma Rel.par (E O : ℕ → ℤ) (q : ℤ) (n0 p : ℕ)
-    (hE : ∀ m, E (m + 3 * p) = (1 + q + q ^ 2) * E (m + 2 * p) - (q + q ^ 2 + q ^ 3) * E (m + p) + q ^ 3 * E m)
-    (hO : ∀ m, O (m + 3 * p) = (1 + q + q ^ 2) * O (m + 2 * p) - (q + q ^ 2 + q ^ 3) * O (m + p) + q ^ 3 * O m) :
-    Rel (fun n => if n % 2 = 0 then E (n / 2) else O (n / 2)) q n0 (2 * p) := by
-  intro n _
-  beta_reduce
-  rw [show (n + 3 * (2 * p)) % 2 = n % 2 by omega, show (n + 2 * (2 * p)) % 2 = n % 2 by omega,
-    show (n + 2 * p) % 2 = n % 2 by omega, show (n + 3 * (2 * p)) / 2 = n / 2 + 3 * p by omega,
-    show (n + 2 * (2 * p)) / 2 = n / 2 + 2 * p by omega, show (n + 2 * p) / 2 = n / 2 + p by omega]
-  split_ifs
-  · exact hE _
-  · exact hO _
-
-/-! ### Reading the diagonal as a number -/
-
-section Diag
-
-/-- The word `g 0 n, ..., g n n` with `g 0 n` as unit digit. -/
-def WL (g : ℕ → ℕ → ℤ) (B : ℤ) (n : ℕ) : ℤ := sm (n + 1) fun u => g u n * B ^ u
-
-/-- The word `g 0 n, ..., g n n` with `g n n` as unit digit. -/
-def WR (g : ℕ → ℕ → ℤ) (B : ℤ) (n : ℕ) : ℤ := sm (n + 1) fun u => g u n * B ^ (n - u)
-
-variable (g : ℕ → ℕ → ℤ) (B : ℤ) (K p : ℕ)
-
-lemma WL_rel (h1 : ∀ u n, K ≤ u → K ≤ n → g (u + p) (n + 2 * p) = g u n)
-    (h2 : ∀ u n, 2 * u + K ≤ n + 2 → g u (n + 2 * p) = g u n)
-    (h4 : ∀ u n, K ≤ n → n < u → g (u + 2 * p) (n + 2 * p) = g u n) :
-    Rel (WL g B) (B ^ p) (3 * K) (2 * p) := by
-  refine Rel.of_split (c := fun n => ∑ u ∈ Finset.range (K + p), g u (n + 2 * p) * B ^ u -
-    B ^ p * ∑ u ∈ Finset.range K, g u n * B ^ u) (e := fun n => B ^ p * ∑ j ∈ Finset.range p, g (n + 1 + j) n * B ^ (n + 1 + j)) ?_ ?_ ?_
-  · intro n hn
-    unfold WL
-    rw [sm_eq, sm_eq, show n + 2 * p + 1 = K + p + ((n + 1 - K) + p) by omega,
-      Finset.sum_range_add (fun u => g u (n + 2 * p) * B ^ u) (K + p), Finset.sum_range_add _ (n + 1 - K) p]
-    conv_rhs => rw [show n + 1 = K + (n + 1 - K) by omega, Finset.sum_range_add (fun u => g u n * B ^ u) K]
-    have e1 : ∑ v ∈ Finset.range (n + 1 - K), g (K + p + v) (n + 2 * p) * B ^ (K + p + v) =
-        B ^ p * ∑ v ∈ Finset.range (n + 1 - K), g (K + v) n * B ^ (K + v) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun v _ => ?_
-      rw [show K + p + v = K + v + p by ring, h1 _ _ (by omega) (by omega), pow_add]; ring
-    have e2 : ∑ j ∈ Finset.range p, g (K + p + (n + 1 - K + j)) (n + 2 * p) * B ^ (K + p + (n + 1 - K + j)) =
-        B ^ p * ∑ j ∈ Finset.range p, g (K + (n + 1 - K) + j) n * B ^ (K + (n + 1 - K) + j) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [show K + p + (n + 1 - K + j) = K + (n + 1 - K) + j + p by ring, h1 _ _ (by omega) (by omega), pow_add]; ring
-    rw [e1, e2]; ring
-  · intro n hn
-    beta_reduce
-    congr 1
-    · refine Finset.sum_congr rfl fun u hu => ?_
-      have := Finset.mem_range.mp hu
-      rw [h2 u (n + 2 * p) (by omega)]
-    · congr 1
-      refine Finset.sum_congr rfl fun u hu => ?_
-      have := Finset.mem_range.mp hu
-      rw [h2 u n (by omega)]
-  · intro n hn
-    beta_reduce
-    rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [show n + 2 * p + 1 + j = n + 1 + j + 2 * p by ring, h4 _ _ (by omega) (by omega), pow_add, two_mul, pow_add]; ring
-
-lemma WR_rel (h1 : ∀ u n, K ≤ u → K ≤ n → g (u + p) (n + 2 * p) = g u n)
-    (h2 : ∀ u n, 2 * u + K ≤ n + 2 → g u (n + 2 * p) = g u n)
-    (h4 : ∀ u n, K ≤ n → n < u → g (u + 2 * p) (n + 2 * p) = g u n) :
-    Rel (WR g B) (B ^ p) (3 * K) (2 * p) := by
-  refine Rel.of_split (c := fun n => ∑ j ∈ Finset.range p, g (n + 1 + j) n * B ^ (p - 1 - j))
-    (e := fun n => ∑ u ∈ Finset.range (K + p), g u (n + 2 * p) * B ^ (n + 2 * p - u) -
-      B ^ p * ∑ u ∈ Finset.range K, g u n * B ^ (n - u)) ?_ ?_ ?_
-  · intro n hn
-    unfold WR
-    rw [sm_eq, sm_eq, show n + 2 * p + 1 = K + p + ((n + 1 - K) + p) by omega,
-      Finset.sum_range_add (fun u => g u (n + 2 * p) * B ^ (n + 2 * p - u)) (K + p), Finset.sum_range_add _ (n + 1 - K) p]
-    conv_rhs => rw [show n + 1 = K + (n + 1 - K) by omega, Finset.sum_range_add (fun u => g u n * B ^ (n - u)) K]
-    have e1 : ∑ v ∈ Finset.range (n + 1 - K), g (K + p + v) (n + 2 * p) * B ^ (n + 2 * p - (K + p + v)) =
-        B ^ p * ∑ v ∈ Finset.range (n + 1 - K), g (K + v) n * B ^ (n - (K + v)) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun v hv => ?_
-      have := Finset.mem_range.mp hv
-      rw [show K + p + v = K + v + p by ring, h1 _ _ (by omega) (by omega),
-        show n + 2 * p - (K + v + p) = p + (n - (K + v)) by omega, pow_add]; ring
-    have e2 : ∑ j ∈ Finset.range p, g (K + p + (n + 1 - K + j)) (n + 2 * p) * B ^ (n + 2 * p - (K + p + (n + 1 - K + j))) =
-        ∑ j ∈ Finset.range p, g (K + (n + 1 - K) + j) n * B ^ (p - 1 - j) := by
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [show K + p + (n + 1 - K + j) = K + (n + 1 - K) + j + p by ring, h1 _ _ (by omega) (by omega),
-        show n + 2 * p - (K + (n + 1 - K) + j + p) = p - 1 - j by omega]
-    rw [e1, e2]; ring
-  · intro n hn
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [show n + 2 * p + 1 + j = n + 1 + j + 2 * p by ring, h4 _ _ (by omega) (by omega)]
-  · intro n hn
-    beta_reduce
-    rw [mul_sub, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-    congr 1
-    · refine Finset.sum_congr rfl fun u hu => ?_
-      have := Finset.mem_range.mp hu
-      rw [h2 u (n + 2 * p) (by omega), show n + 2 * p + 2 * p - u = p + p + (n + 2 * p - u) by omega, pow_add, pow_add]; ring
-    · refine Finset.sum_congr rfl fun u hu => ?_
-      have := Finset.mem_range.mp hu
-      rw [h2 u n (by omega), show n + 2 * p - u = p + p + (n - u) by omega, pow_add, pow_add]; ring
-
-variable {R K p} {kn vl bm : ℕ}
-
-/-- The diagonal entries of the table, as numbers; beyond the edge the background. -/
-def dgn (K p vl bm u n : ℕ) : ℤ :=
-  if (if 2 * u ≤ n then Nat.testBit vl (pos K p (rp K p u) (rp K p u) (rp K p (n + 2 - 2 * u))) else
-    Nat.testBit bm (rp K p (n + 2))) then 1 else 0
-
-lemma rp_per2 (n : ℕ) (h : K ≤ n) : rp K p (n + 2 * p) = rp K p n := by
-  rw [show n + 2 * p = n + p + p by ring, rp_per K p _ (by omega), rp_per K p _ h]
-
-lemma dgn1 (u n : ℕ) (hu : K ≤ u) (hn : K ≤ n) : dgn K p vl bm (u + p) (n + 2 * p) = dgn K p vl bm u n := by
-  unfold dgn
-  rw [rp_per K p u hu, show n + 2 * p + 2 = n + 2 + 2 * p by ring, rp_per2 (n + 2) (by omega)]
-  by_cases h : 2 * u ≤ n
-  · rw [if_pos h, if_pos (show 2 * (u + p) ≤ n + 2 * p by omega), show n + 2 + 2 * p - 2 * (u + p) = n + 2 - 2 * u by omega]
-  · rw [if_neg h, if_neg (show ¬ 2 * (u + p) ≤ n + 2 * p by omega)]
-
-lemma dgn2 (hK : 2 ≤ K) (u n : ℕ) (h : 2 * u + K ≤ n + 2) : dgn K p vl bm u (n + 2 * p) = dgn K p vl bm u n := by
-  unfold dgn
-  rw [if_pos (show 2 * u ≤ n by omega), if_pos (show 2 * u ≤ n + 2 * p by omega),
-    show n + 2 * p + 2 - 2 * u = n + 2 - 2 * u + 2 * p by omega, rp_per2 (n + 2 - 2 * u) (by omega)]
-
-lemma dgn4 (u n : ℕ) (hn : K ≤ n) (h : n < u) : dgn K p vl bm (u + 2 * p) (n + 2 * p) = dgn K p vl bm u n := by
-  unfold dgn
-  rw [if_neg (show ¬ 2 * u ≤ n by omega), if_neg (show ¬ 2 * (u + 2 * p) ≤ n + 2 * p by omega),
-    show n + 2 * p + 2 = n + 2 + 2 * p by ring, rp_per2 (n + 2) (by omega)]
-
-lemma diag_eq (h : good R K p kn vl bm = true) (hk : (allB (K + p) fun a => allB (K + p) fun c =>
-    (2 * a + c < 2 : Bool) || Nat.testBit kn (pos K p a a c)) = true) (n u : ℕ) :
-    ((q R n u u).toNat : ℤ) = dgn K p vl bm u n := by
-  have hp : 0 < p ∧ 2 ≤ K := by
-    simp only [good, Bool.and_eq_true, decide_eq_true_eq] at h
-    exact ⟨h.2, h.1.2⟩
-  have e : q R n u u = (if 2 * u ≤ n then Nat.testBit vl (pos K p (rp K p u) (rp K p u) (rp K p (n + 2 - 2 * u))) else
-      Nat.testBit bm (rp K p (n + 2))) := by
-    split_ifs with hu
-    · have a := table h n u u (n + 2 - 2 * u) (by omega)
-      have b := allB_iff _ _ (allB_iff _ _ hk (rp K p u) (rp_lt K p _ hp.1)) (rp K p (n + 2 - 2 * u)) (rp_lt K p _ hp.1)
-      have z : ¬ 2 * rp K p u + rp K p (n + 2 - 2 * u) < 2 := by unfold rp; split_ifs <;> omega
-      simp only [z, decide_false, Bool.false_or] at b
-      unfold ok at a
-      rw [b] at a
-      simpa using a
-    · exact out h n u u (by omega)
-  rw [e, dgn]
-  generalize (if 2 * u ≤ n then Nat.testBit vl (pos K p (rp K p u) (rp K p u) (rp K p (n + 2 - 2 * u))) else
-      Nat.testBit bm (rp K p (n + 2))) = z
-  cases z <;> rfl
-
-/-- Reading the diagonal from the corner to the origin: the origin is the unit digit. -/
-lemma dleft_eq (h : good R K p kn vl bm = true) (hk : (allB (K + p) fun a => allB (K + p) fun c =>
-    (2 * a + c < 2 : Bool) || Nat.testBit kn (pos K p a a c)) = true) (B : ℤ) (n : ℕ) :
-    ∑ i ∈ Finset.range (n + 1), ((q R n (n - i) (n - i)).toNat : ℤ) * B ^ (n - i) = WL (dgn K p vl bm) B n := by
-  unfold WL
-  rw [sm_eq, ← Finset.sum_range_reflect]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have := Finset.mem_range.mp hi
-  rw [show n - (n + 1 - 1 - i) = i by omega, diag_eq h hk n i]
-
-/-- Reading the diagonal from the origin to the corner: the corner is the unit digit. -/
-lemma dright_eq (h : good R K p kn vl bm = true) (hk : (allB (K + p) fun a => allB (K + p) fun c =>
-    (2 * a + c < 2 : Bool) || Nat.testBit kn (pos K p a a c)) = true) (B : ℤ) (n : ℕ) :
-    ∑ i ∈ Finset.range (n + 1), ((q R n i i).toNat : ℤ) * B ^ (n - i) = WR (dgn K p vl bm) B n := by
-  unfold WR
-  rw [sm_eq]
-  exact Finset.sum_congr rfl fun i _ => by rw [diag_eq h hk n i]
-
-lemma dleft_rel (hK : 2 ≤ K) (B : ℤ) : Rel (WL (dgn K p vl bm) B) (B ^ p) (3 * K) (2 * p) :=
-  WL_rel _ B K p (fun u n a b => dgn1 u n a b) (fun u n a => dgn2 hK u n a) (fun u n a b => dgn4 u n a b)
-
-lemma dright_rel (hK : 2 ≤ K) (B : ℤ) : Rel (WR (dgn K p vl bm) B) (B ^ p) (3 * K) (2 * p) :=
-  WR_rel _ B K p (fun u n a b => dgn1 u n a b) (fun u n a => dgn2 hK u n a) (fun u n a b => dgn4 u n a b)
-
-end Diag
-
-/-! ### Binary digits read in base 10 -/
-
-lemma bd_odd (m : ℕ) : Nat.ofDigits 10 (Nat.digits 2 (2 * m + 1)) = 10 * Nat.ofDigits 10 (Nat.digits 2 m) + 1 := by
-  have h : Nat.digits 2 (2 * m + 1) = ((2 * m + 1) % 2) :: Nat.digits 2 ((2 * m + 1) / 2) := Nat.digits_add_two_add_one 0 (2 * m)
-  rw [h, Nat.ofDigits_cons, show (2 * m + 1) % 2 = 1 by omega, show (2 * m + 1) / 2 = m by omega]
-  push_cast; ring
-
-lemma bd_even (m : ℕ) (hm : 0 < m) : Nat.ofDigits 10 (Nat.digits 2 (2 * m)) = 10 * Nat.ofDigits 10 (Nat.digits 2 m) := by
-  rw [Nat.digits_of_two_le_of_pos (by norm_num) (by omega), Nat.ofDigits_cons, show 2 * m % 2 = 0 by omega,
-    show 2 * m / 2 = m by omega]
-  simp
-
-lemma bd_ones (k : ℕ) : 9 * Nat.ofDigits 10 (Nat.digits 2 (2 ^ k - 1)) + 1 = 10 ^ k := by
-  induction k with
   | zero => simp
-  | succ k ih =>
-    have : 0 < 2 ^ k := by positivity
-    rw [show 2 ^ (k + 1) - 1 = 2 * (2 ^ k - 1) + 1 by rw [pow_succ]; omega, bd_odd, pow_succ]
+  | succ N ih =>
+    rw [Finset.sum_range_succ, pow_succ]
     omega
 
-lemma bd_three (k : ℕ) : 9 * Nat.ofDigits 10 (Nat.digits 2 (3 * 2 ^ k - 1)) + 1 = 91 * 10 ^ k := by
-  induction k with
-  | zero => norm_num [Nat.ofDigits_cons]
-  | succ k ih =>
-    have : 0 < 2 ^ k := by positivity
-    rw [show 3 * 2 ^ (k + 1) - 1 = 2 * (3 * 2 ^ k - 1) + 1 by rw [pow_succ]; omega, bd_odd, pow_succ]
-    omega
+lemma geo_rev (n : ℕ) : 9 * ∑ i ∈ Finset.range (n + 1), 10 ^ (n - i) + 1 = 10 ^ (n + 1) := by
+  have h : ∑ i ∈ Finset.range (n + 1), 10 ^ (n - i) = ∑ k ∈ Finset.range (n + 1), 10 ^ k := by
+    rw [← Finset.sum_range_reflect (fun k => 10 ^ k) (n + 1)]
+    rfl
+  rw [h]
+  exact geo (n + 1)
 
-/-! ### The table for this rule -/
+/-- A digit string with a single 1, at place `c`. -/
+lemma only_on (n c : ℕ) (hc : c ≤ n) :
+    ∑ i ∈ Finset.range (n + 1), (if i = c then 10 ^ (n - i) else 0) = 10 ^ (n - c) := by
+  rw [Finset.sum_ite_eq', if_pos (Finset.mem_range.mpr (by omega))]
 
-def kn : ℕ := 17917957937422433684459538244547554224973163977877196279199912807710334969441287563047019946172856926207
-def vl : ℕ := 5972652645807477894819846081515851408324387992625732093066637602570111681833441192252669538566628349508
+/-- A digit string with exactly two 1s, at the places `c` and `d`. -/
+lemma two_on (n c d : ℕ) (hc : c ≤ n) (hd : d ≤ n) (hcd : c ≠ d) :
+    ∑ i ∈ Finset.range (n + 1), (if i = c ∨ i = d then 10 ^ (n - i) else 0) =
+      10 ^ (n - c) + 10 ^ (n - d) := by
+  have h : ∀ i ∈ Finset.range (n + 1), (if i = c ∨ i = d then 10 ^ (n - i) else 0) =
+      (if i = c then 10 ^ (n - i) else 0) + (if i = d then 10 ^ (n - i) else 0) := by
+    intro i _
+    by_cases h1 : i = c
+    · have h2 : ¬ i = d := fun hh => hcd (h1.symm.trans hh)
+      rw [if_pos (Or.inl h1), if_pos h1, if_neg h2, add_zero]
+    · by_cases h2 : i = d
+      · rw [if_pos (Or.inr h2), if_neg h1, if_pos h2, zero_add]
+      · rw [if_neg (by tauto), if_neg h1, if_neg h2]
+  rw [Finset.sum_congr rfl h, Finset.sum_add_distrib, only_on n c hc, only_on n d hd]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
-lemma tab : good 253 5 2 kn vl 40 = true := by decide +kernel
+/-- A digit string of 1s with a single 0, at place `c`. -/
+lemma all_but (n c : ℕ) (hc : c ≤ n) :
+    9 * ∑ i ∈ Finset.range (n + 1), (if i = c then 0 else 10 ^ (n - i)) + 9 * 10 ^ (n - c) + 1 =
+      10 ^ (n + 1) := by
+  have h : ∑ i ∈ Finset.range (n + 1), (if i = c then 0 else 10 ^ (n - i)) +
+      ∑ i ∈ Finset.range (n + 1), (if i = c then 10 ^ (n - i) else 0) =
+      ∑ i ∈ Finset.range (n + 1), 10 ^ (n - i) := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    split_ifs <;> simp
+  rw [only_on n c hc] at h
+  have h2 := geo_rev n
+  omega
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
-lemma known : (allB (5 + 2) fun a => allB (5 + 2) fun c =>
-    (2 * a + c < 2 : Bool) || Nat.testBit kn (pos 5 2 a a c)) = true := by decide +kernel
+/-- A digit string of 1s with exactly two 0s, at the places `c` and `d`. -/
+lemma all_but_two (n c d : ℕ) (hc : c ≤ n) (hd : d ≤ n) (hcd : c ≠ d) :
+    9 * ∑ i ∈ Finset.range (n + 1), (if i = c ∨ i = d then 0 else 10 ^ (n - i)) +
+      9 * 10 ^ (n - c) + 9 * 10 ^ (n - d) + 1 = 10 ^ (n + 1) := by
+  have h : ∑ i ∈ Finset.range (n + 1), (if i = c ∨ i = d then 0 else 10 ^ (n - i)) +
+      ∑ i ∈ Finset.range (n + 1), (if i = c ∨ i = d then 10 ^ (n - i) else 0) =
+      ∑ i ∈ Finset.range (n + 1), 10 ^ (n - i) := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    split_ifs <;> simp
+  rw [two_on n c d hc hd hcd] at h
+  have h2 := geo_rev n
+  omega
 
-lemma st : ∀ t x y, state 253 t x y = q 253 t x.natAbs y.natAbs :=
-  unfold_q 253 (state 253) (fun x y => rfl) (fun t x y => by first | rfl | (rw [state, ca, Nat.add_comm]))
+/-- The same digit sum in the natural numbers. -/
+def dN (n : ℕ) : ℕ :=
+  ∑ i ∈ Finset.range (n + 1), (state 253 n (i : ℤ) (i : ℤ)).toNat * 10 ^ (n - i)
 
-def aZ (n : ℕ) : ℤ := (a n : ℤ)
-def G : ℕ → ℕ → ℤ := dgn 5 2 vl 40
-
-lemma a_W (n : ℕ) : aZ n = WR G 10 n := by
-  refine Eq.trans ?_ (dright_eq tab known (10 : ℤ) n)
-  unfold aZ a digits
+lemma a_eq (n : ℕ) : a n = (dN n : ℤ) := by
+  unfold a digits dN
   push_cast
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have := Finset.mem_range.mp hi
-  rw [st, show (((i : ℕ) : ℤ)).natAbs = i by omega] <;> first
-  | rfl
-  | (rcases Bool.eq_false_or_eq_true (q 253 n (i) (i)) with hz | hz <;> simp [hz])
+  rfl
 
-lemma rl : Rel aZ 100 15 4 := by
-  rw [show aZ = WR G 10 from funext a_W]
-  exact dright_rel (K := 5) (p := 2) (vl := vl) (bm := 40) (by norm_num) (10 : ℤ)
+/-- Even rows from row 4 on. -/
+lemma dN_even (j : ℕ) : dN (2 * j + 3 + 1) = 11 * 10 ^ (2 * j + 3) := by
+  unfold dN
+  rw [(rows j).2]
+  have e : ∀ i ∈ Finset.range (2 * j + 3 + 1 + 1),
+      ((sB ((i : ℤ)) ((i : ℤ))).toNat) * 10 ^ (2 * j + 3 + 1 - i) = (if i = 0 ∨ i = 1 then 10 ^ (2 * j + 3 + 1 - i) else 0) := by
+    intro i hi
+    have h := Finset.mem_range.mp hi
+    have hd : sB ((i : ℤ)) ((i : ℤ)) = decide (i = 0 ∨ i = 1) := by
+      unfold sB
+      rw [decide_eq_decide]
+      omega
+    rw [hd]
+    by_cases hc : i = 0 ∨ i = 1
+    · rw [if_pos hc, decide_eq_true hc]
+      simp
+    · rw [if_neg hc, decide_eq_false hc]
+      simp
+  rw [Finset.sum_congr rfl e, two_on _ 0 1 (Nat.zero_le _) (by omega) (by omega)]
+  have x2 : 2 * j + 3 + 1 - 1 = 2 * j + 3 := by omega
+  rw [Nat.sub_zero, x2]
+  ring
 
-def D : List ℤ := [1, 0, -101, 0, 100]
-def N : List ℤ := [1, 1, -101, 10, 11100, 0, -11000]
+/-- Odd rows from row 3 on: only the origin is OFF on the diagonal. -/
+lemma dN_odd (j : ℕ) : 9 * dN (2 * j + 3) + 1 = 10 ^ (2 * j + 3) := by
+  unfold dN
+  rw [(rows j).1]
+  have e : ∀ i ∈ Finset.range (2 * j + 3 + 1),
+      ((sA ((i : ℤ)) ((i : ℤ))).toNat) * 10 ^ (2 * j + 3 - i) = (if i = 0 then 0 else 10 ^ (2 * j + 3 - i)) := by
+    intro i hi
+    have h := Finset.mem_range.mp hi
+    have hd : sA ((i : ℤ)) ((i : ℤ)) = decide (¬ (i = 0)) := by
+      unfold sA
+      rw [decide_eq_decide]
+      omega
+    rw [hd]
+    by_cases hc : i = 0
+    · rw [if_pos hc, decide_eq_false (not_not.mpr hc)]
+      simp
+    · rw [if_neg hc, decide_eq_true hc]
+      simp
+  rw [Finset.sum_congr rfl e]
+  have h := all_but (2 * j + 3) 0 (Nat.zero_le _)
+  simp only [Nat.sub_zero] at h
+  have e2 : 10 ^ (2 * j + 3 + 1) = 10 * 10 ^ (2 * j + 3) := by ring
+  rw [e2] at h
+  omega
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
-lemma hc : ∀ n, cv aZ D n = N.getD n 0 :=
-  cv_all3 aZ (WR G 10) a_W 100 15 4 (by norm_num) rl D N (by decide) (by decide +kernel)
-
-def Ev (m : ℕ) : ℤ := 198 * 100 ^ m
-def Od (m : ℕ) : ℤ := 200 * 100 ^ m - 20
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
-lemma cl : ∀ n, 3 ≤ n → 180 * aZ n = (fun n => if n % 2 = 0 then Ev (n / 2) else Od (n / 2)) n :=
-  closed3 aZ (WR G 10) _ a_W 180 100 15 4 3 (by norm_num) (by norm_num) rl
-    (Rel.par Ev Od 100 15 2 (fun m => by unfold Ev; ring) (fun m => by unfold Od; ring)) (by decide +kernel)
-
-lemma cle (m : ℕ) (hm : 3 ≤ 2 * m) : 180 * aZ (2 * m) = 198 * 100 ^ m := by
-  have h := cl (2 * m) hm
-  beta_reduce at h
-  rw [if_pos (by omega), show 2 * m / 2 = m by omega] at h
+lemma d0 : dN 0 = 1 := by decide
+lemma d1 : dN 1 = 1 := by
+  unfold dN
+  rw [st1]
+  decide
+lemma d2 : dN 2 = 0 := by
+  unfold dN
+  rw [st2]
+  decide
+lemma d3 : dN 3 = 111 := by
+  have h := dN_odd 0
+  norm_num at h
+  omega
+lemma d4 : dN 4 = 11000 := by
+  have h := dN_even 0
+  norm_num at h
+  exact h
+lemma d5 : dN 5 = 11111 := by
+  have h := dN_odd 1
+  norm_num at h
+  omega
+lemma d6 : dN 6 = 1100000 := by
+  have h := dN_even 1
+  norm_num at h
   exact h
 
-lemma clo (m : ℕ) (hm : 3 ≤ 2 * m + 1) : 180 * aZ (2 * m + 1) = 200 * 100 ^ m - 20 := by
-  have h := cl (2 * m + 1) hm
-  beta_reduce at h
-  rw [if_neg (by omega), show (2 * m + 1) / 2 = m by omega] at h
-  exact h
+lemma a0 : a 0 = 1 := by
+  rw [a_eq, d0]
+  norm_num
+lemma a1 : a 1 = 1 := by
+  rw [a_eq, d1]
+  norm_num
+lemma a2 : a 2 = 0 := by
+  rw [a_eq, d2]
+  norm_num
+lemma a3 : a 3 = 111 := by
+  rw [a_eq, d3]
+  norm_num
+lemma a4 : a 4 = 11000 := by
+  rw [a_eq, d4]
+  norm_num
+lemma a5 : a 5 = 11111 := by
+  rw [a_eq, d5]
+  norm_num
+lemma a6 : a 6 = 1100000 := by
+  rw [a_eq, d6]
+  norm_num
 
-open PowerSeries in
-theorem result :
-    (PowerSeries.mk a * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X)) =
-      1 + X - 101 * X ^ 2 + 10 * X ^ 3 + 11100 * X ^ 4 - 11000 * X ^ 6) ∧
-    (∀ n : ℕ, 2 < n → (a n : ℚ) = 1 / 180 * (-10 + 89 * (-10) ^ n + 10 * (-1) ^ n + 109 * 10 ^ n)) ∧
-    (∀ n : ℕ, 6 < n → a n = 101 * a (n - 2) - 100 * a (n - 4)) := by
+lemma rec_big (m : ℕ) : a (m + 7) = 101 * a (m + 5) - 100 * a (m + 3) := by
+  rw [a_eq, a_eq, a_eq]
+  rcases Nat.even_or_odd' m with ⟨i, rfl | rfl⟩
+  · have h1 : 9 * dN (2 * i + 7) + 1 = 10 ^ (2 * (i + 2) + 3) := dN_odd (i + 2)
+    have h2 : 9 * dN (2 * i + 5) + 1 = 10 ^ (2 * (i + 1) + 3) := dN_odd (i + 1)
+    have h3 : 9 * dN (2 * i + 3) + 1 = 10 ^ (2 * i + 3) := dN_odd i
+    have e1 : (10 : ℕ) ^ (2 * (i + 2) + 3) = 10000 * 10 ^ (2 * i + 3) := by ring
+    have e2 : (10 : ℕ) ^ (2 * (i + 1) + 3) = 100 * 10 ^ (2 * i + 3) := by ring
+    rw [e1] at h1
+    rw [e2] at h2
+    omega
+  · have h1 : dN (2 * i + 1 + 7) = 11 * 10 ^ (2 * (i + 2) + 3) := dN_even (i + 2)
+    have h2 : dN (2 * i + 1 + 5) = 11 * 10 ^ (2 * (i + 1) + 3) := dN_even (i + 1)
+    have h3 : dN (2 * i + 1 + 3) = 11 * 10 ^ (2 * i + 3) := dN_even i
+    rw [h1, h2, h3]
+    push_cast
+    ring
+
+end A287191Corrected
+
+open OMA.S_oeis_a287191_c2 A287191Corrected PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a287191_c2.main := by
   refine ⟨?_, ?_, ?_⟩
-  · have h := gf_of aZ D N hc
-    have e1 : pl D = (1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) := by
-      simp only [D, pl, map_neg, map_ofNat, map_one, map_zero]; ring
-    have e2 : pl N = 1 + X - 101 * X ^ 2 + 10 * X ^ 3 + 11100 * X ^ 4 - 11000 * X ^ 6 := by
-      simp only [N, pl, map_neg, map_ofNat, map_one, map_zero]; ring
-    rw [e1, e2] at h
-    exact h
-  · intro n hn
-    obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
-    · have h := cle m (by omega)
-      have h' : (180 : ℚ) * (a (2 * m) : ℚ) = 198 * 100 ^ m := by exact_mod_cast h
-      simp only [pow_mul]
-      norm_num
+  · have hC : ∀ c : ℕ, [c.AtLeastTwo] → (OfNat.ofNat c : ℤ⟦X⟧) = C (OfNat.ofNat c) :=
+      fun c _ => (map_ofNat C c).symm
+    have h1 : ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) : ℤ⟦X⟧) =
+        1 - C 101 * X ^ 2 + C 100 * X ^ 4 := by
+      rw [← hC 101, ← hC 100]
+      ring
+    have h2 : (1 + X - 101 * X ^ 2 + 10 * X ^ 3 + 11100 * X ^ 4 - 11000 * X ^ 6 : ℤ⟦X⟧) =
+        1 + X ^ 1 - C 101 * X ^ 2 + C 10 * X ^ 3 + C 11100 * X ^ 4 - C 11000 * X ^ 6 := by
+      rw [← hC 101, ← hC 10, ← hC 11100, ← hC 11000]
+      ring
+    rw [h1, h2, mul_add, mul_sub, mul_one,
+      mul_left_comm (mk a) (C 101) (X ^ 2), mul_left_comm (mk a) (C 100) (X ^ 4)]
+    ext n
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_one, coeff_C, coeff_X_pow,
+      coeff_mk]
+    rcases Nat.lt_or_ge n 7 with h | h
+    · interval_cases n <;> simp [a0, a1, a2, a3, a4, a5, a6]
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
+      have e1 : m + 7 - 2 = m + 5 := by omega
+      have e2 : m + 7 - 4 = m + 3 := by omega
+      simp only [e1, e2]
+      have hr := rec_big m
+      simp
       linarith
-    · have h := clo m (by omega)
-      have h' : (180 : ℚ) * (a (2 * m + 1) : ℚ) = 200 * 100 ^ m - 20 := by exact_mod_cast h
-      simp only [pow_succ, pow_mul]
-      norm_num
-      linarith
   · intro n hn
-    obtain ⟨t, rfl⟩ : ∃ t, n = t + 7 := ⟨n - 7, by omega⟩
-    have h := hc (t + 7)
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp only [N, List.length_cons, List.length_nil]; omega)] at h
-    have h' : (1) * aZ (t + 7) + ((0) * aZ (t + 6) + ((-101) * aZ (t + 5) + ((0) * aZ (t + 4) + ((100) * aZ (t + 3) + (0))))) = 0 := h
-    simp only [aZ] at h'
-    simp only [show t + 7 - 2 = t + 5 by omega, show t + 7 - 4 = t + 3 by omega]
-    linarith
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
+    rcases Nat.even_or_odd' m with ⟨j, rfl | rfl⟩
+    · have h := dN_odd j
+      have hq : ((9 * dN (2 * j + 3) + 1 : ℕ) : ℚ) = ((10 ^ (2 * j + 3) : ℕ) : ℚ) := by rw [h]
+      have p1 : (-10 : ℚ) ^ (2 * j + 3) = -(10 ^ (2 * j + 3)) := by
+        rw [show (-10 : ℚ) = (-1) * 10 by norm_num, mul_pow, Odd.neg_one_pow ⟨j + 1, by ring⟩]
+        ring
+      have p2 : (-1 : ℚ) ^ (2 * j + 3) = -1 := Odd.neg_one_pow ⟨j + 1, by ring⟩
+      rw [a_eq, p1, p2]
+      push_cast at hq ⊢
+      linarith
+    · have h : dN (2 * j + 1 + 3) = 11 * 10 ^ (2 * j + 3) := dN_even j
+      have p1 : (-10 : ℚ) ^ (2 * j + 1 + 3) = 10 ^ (2 * j + 1 + 3) := by
+        rw [show (-10 : ℚ) = (-1) * 10 by norm_num, mul_pow, Even.neg_one_pow ⟨j + 2, by ring⟩]
+        ring
+      have p2 : (-1 : ℚ) ^ (2 * j + 1 + 3) = 1 := Even.neg_one_pow ⟨j + 2, by ring⟩
+      rw [a_eq, h, p1, p2]
+      push_cast
+      ring
+  · intro n hn
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
+    have e1 : m + 7 - 2 = m + 5 := by omega
+    have e2 : m + 7 - 4 = m + 3 := by omega
+    rw [e1, e2]
+    exact rec_big m
 
-end OMA.P_oeis_a287191_c2
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a287191_c2.main :=
-  OMA.P_oeis_a287191_c2.result
