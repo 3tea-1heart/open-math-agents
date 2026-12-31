@@ -1,94 +1,39 @@
 import OMAStatements.S_oeis_a279557
 
+-- Credit: @eitan654 (original proof, Left to Solve PR #32310).
+-- Source: https://oeis.org/A279557 and Martinez–Savage, Theorem 58.
+-- This version replaces the convolution induction with coefficient extraction.
 namespace OeisA279557Proof
 
 open Finset
 open OMA.S_oeis_a279557
 
-/-! ### Part A: Ballot triangle G and Catalan identities -/
+/-! The ballot triangle is the array of coefficients of the powers of the
+Catalan series. Multiplying C = 1 + X*C² by C^d gives its two-term recursion. -/
 
-def G : ℕ → ℕ → ℕ
-  | 0, _ => 1
-  | _ + 1, 0 => 0
-  | m + 1, d + 1 => G (m + 1) d + G m (d + 2)
-termination_by m d => (m, d)
+namespace Ballot
+open PowerSeries
 
-@[simp] lemma G_zero_left (d : ℕ) : G 0 d = 1 := by simp [G]
+noncomputable def G (m d : ℕ) : ℕ := coeff m (catalanSeries ^ d)
 
-@[simp] lemma G_succ_zero (m : ℕ) : G (m + 1) 0 = 0 := by simp [G]
+@[simp] lemma G_zero_left (d : ℕ) : G 0 d = 1 := by simp [G, catalanSeries]
+
+@[simp] lemma G_succ_zero (m : ℕ) : G (m + 1) 0 = 0 := by
+  simp [G, PowerSeries.coeff_one]
 
 lemma G_succ_succ (m d : ℕ) : G (m + 1) (d + 1) = G (m + 1) d + G m (d + 2) := by
-  rw [G]
+  have h : catalanSeries ^ (d + 1) =
+      catalanSeries ^ d + X * catalanSeries ^ (d + 2) := by
+    calc
+      _ = catalanSeries ^ d * (catalanSeries ^ 2 * X + 1) := by
+        rw [catalanSeries_sq_mul_X_add_one, pow_succ]
+      _ = _ := by rw [pow_add]; ring
+  simp only [G, h, map_add, coeff_succ_X_mul]
 
-lemma G_succ_right (m d : ℕ) :
-    G m (d + 1) = ∑ i ∈ Finset.range (m + 1), catalan i * G (m - i) d := by
-  induction m using Nat.strongRecOn generalizing d with
-  | ind m ih =>
-    cases m with
-    | zero =>
-      simp [catalan_zero]
-    | succ m =>
-      have h_zero : ∀ k ≤ m, G k 1 = catalan k := by
-        intro k hk
-        rw [ih k (by omega) 0]
-        rw [Finset.sum_eq_single k]
-        · simp
-        · intro i hi hne
-          have hlt : i < k := by
-            have := Finset.mem_range.mp hi
-            omega
-          have hsub : k - i = (k - i - 1) + 1 := by omega
-          rw [hsub, G_succ_zero, mul_zero]
-        · intro hk_not
-          exfalso
-          exact hk_not (Finset.mem_range.mpr (by omega))
-      induction d with
-      | zero =>
-        have hlhs : G (m + 1) 1 = catalan (m + 1) := by
-          rw [G_succ_succ, G_succ_zero, zero_add, ih m (by omega) 1]
-          have hcongr : ∑ i ∈ Finset.range (m + 1), catalan i * G (m - i) 1 =
-              ∑ i ∈ Finset.range (m + 1), catalan i * catalan (m - i) := by
-            refine Finset.sum_congr rfl fun i hi => ?_
-            have := Finset.mem_range.mp hi
-            rw [h_zero (m - i) (by omega)]
-          rw [hcongr, catalan_succ, Finset.sum_range]
-        rw [hlhs]
-        symm
-        rw [Finset.sum_eq_single (m + 1)]
-        · simp
-        · intro i hi hne
-          have hlt : i < m + 1 := by
-            have := Finset.mem_range.mp hi
-            omega
-          have hsub : m + 1 - i = (m - i) + 1 := by omega
-          rw [hsub, G_succ_zero, mul_zero]
-        · intro hnot
-          exfalso
-          exact hnot (Finset.mem_range.mpr (by omega))
-      | succ d ih_d =>
-        rw [G_succ_succ, ih_d, ih m (by omega) (d + 2)]
-        rw [Finset.sum_range_succ (fun i => catalan i * G (m + 1 - i) d) (m + 1)]
-        rw [Finset.sum_range_succ (fun i => catalan i * G (m + 1 - i) (d + 1)) (m + 1)]
-        simp only [Nat.sub_self, G_zero_left, mul_one]
-        rw [add_right_comm, ← Finset.sum_add_distrib]
-        congr 1
-        refine Finset.sum_congr rfl fun i hi => ?_
-        have hlt : i < m + 1 := Finset.mem_range.mp hi
-        have hsub : m + 1 - i = (m - i) + 1 := by omega
-        rw [hsub, ← mul_add, ← G_succ_succ]
+lemma G_one (m : ℕ) : G m 1 = catalan m := by simp [G, catalanSeries]
 
-lemma G_one (m : ℕ) : G m 1 = catalan m := by
-  rw [G_succ_right m 0, Finset.sum_eq_single m]
-  · simp
-  · intro i hi hne
-    have hlt : i < m := by
-      have := Finset.mem_range.mp hi
-      omega
-    have hsub : m - i = (m - i - 1) + 1 := by omega
-    rw [hsub, G_succ_zero, mul_zero]
-  · intro hnot
-    exfalso
-    exact hnot (Finset.mem_range.mpr (by omega))
+end Ballot
+open Ballot
 
 lemma G_horiz_sum (m a L : ℕ) :
     G (m + 1) a + ∑ j ∈ Finset.range L, G m (a + 2 + j) = G (m + 1) (a + L) := by
