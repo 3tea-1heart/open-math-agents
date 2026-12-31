@@ -44,7 +44,7 @@ cat verdict.json
 
 | 工作 | 可以看到什么 |
 | --- | --- |
-| [保持奇偶的 321 避免排列（MO 424040）](https://github.com/3tea-1heart/open-math-agents/blob/research/mo-424040-queue-bounds/research/mo-424040/README.md) | 双队列计数、C++ 复算和增长率上下界。尚非精确增长率或任意规模的 Lean 形式化。 |
+| [保持奇偶的 321 避免排列（MO 424040）](https://github.com/3tea-1heart/open-math-agents/blob/research/mo-424040-queue-bounds/research/mo-424040/README.md) | [增长率界](https://github.com/3tea-1heart/open-math-agents/blob/6b117b36f3da5e0b8d042fc65e1e298e153d2af5/research/mo-424040/BOUNDS.md)为 **2.251893 ≤ L ≤ 2.3832**。[Lean 证明](https://github.com/3tea-1heart/open-math-agents/blob/6b117b36f3da5e0b8d042fc65e1e298e153d2af5/research/mo-424040/QueueBounds.lean)覆盖任意长度的双队列计数不等式。排列与队列的双射及取极限步骤见文字证明。 |
 | [Shi 排列的 Weyl 群作用（MO 370892）](https://github.com/3tea-1heart/open-math-agents/blob/fa6e2f5269f63c1b2757db5df4f773be512ab3ca/statements/mo-370892.lean) | 研究分支上的 Lean 陈述草案，仍有待证明项 `sorry`。 |
 | [理想商问题的文献审阅（MO 322503）](https://github.com/lefttosolve2/open-math-agents/issues/185433) | 对照原题、Lean 陈述和既有文献的上游审阅记录；状态以该 issue 为准。 |
 
